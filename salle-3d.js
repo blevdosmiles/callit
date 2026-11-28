@@ -5,7 +5,9 @@
      l'écran, le cadre est retiré : la 3D ne tourne pas en arrière-plan.
    - L'appli lui envoie la collection (postMessage, rien ne quitte l'appareil) : dans les cadres, les 3 cartes de la
      vitrine de l'accueil ; ses 30 cartes les plus chères à choisir pour les cadres ; ses 3 cartes gradées les plus chères ;
-     un classeur par set commencé (jusqu'à 21, les plus remplis d'abord) ; ses produits de « Mes scellés ».
+     un classeur par set commencé (jusqu'à 21, les plus remplis d'abord) ; ses produits de « Mes scellés » ; toutes ses
+     cartes (5 000 au plus, les plus chères d'abord), pour remplir les classeurs que l'on se fait soi-même dans la salle
+     (nom, couleur, format 2×2, 3×3 ou 4×3, gardés sur l'appareil comme le reste de la salle).
      Collection vide : la salle d'exemple.
    - « Donner mon avis » : table « retours » (type « idee », texte « Avis salle 3D : … »), avec l'image de la salle si on
      la joint, la taille de l'écran et le temps que la salle a mis à se construire sur cet appareil.
@@ -67,8 +69,10 @@
         cartes: all.map(c => { const it = g.a.get(c.key), p = price(c) || 0; return [String(c.num), cardName(c), p, c.t == null ? -1 : c.t, brille(c, it) ? 1 : 0, it ? 1 : 0, it ? images(c, it.lang, 'low')[0] || '' : '', p ? eur(p) : '']; })
       };
     });
+    // toutes ses cartes, pour ses classeurs à soi : [id, nom, set, numéro, cartes du set, cote, prix affiché, type, brillante, image]
+    const possedees = items.slice(0, 5000).map(x => { const st = x.c.set; return [String(x.it.id), cardName(x.c), st ? setName(st) : '', String(x.c.num), (st && st.count) || '', x.v || 0, x.v ? eur(x.v) : '', x.c.t == null ? -1 : x.c.t, brille(x.c, x.it) ? 1 : 0, images(x.c, x.it.lang, 'low')[0] || '']; });
     Object.assign(compte, { sets: sets.size, gradees: grad.length });
-    return Object.assign(D, { cartes: choix.map(fiche), murCartes: mur.map(x => x.it.id), gradees, classeurs, scelles: sc });
+    return Object.assign(D, { cartes: choix.map(fiche), murCartes: mur.map(x => x.it.id), gradees, classeurs, scelles: sc, possedees });
   }
 
   /* ---------- L'écran ---------- */
