@@ -34,3 +34,8 @@ prix moyen vendu, 30 j	average sold, 30 d	Ø Verkaufspreis, 30 T.	precio medio v
 prix moyen vendu, 7 j	average sold, 7 d	Ø Verkaufspreis, 7 T.	precio medio vendido, 7 d	prezzo medio venduto, 7 gg
 cote du jour	today's value	heutiger Wert	cotización de hoy	quotazione di oggi
 tendance du jour	today's trend	heutiger Trend	tendencia de hoy	tendenza di oggi
+En attendant, les mesures Cardmarket des 30 derniers jours :	Meanwhile, Cardmarket's figures for the last 30 days:	Bis dahin die Cardmarket-Werte der letzten 30 Tage:	Mientras tanto, las cifras de Cardmarket de los últimos 30 días:	Nel frattempo, i dati Cardmarket degli ultimi 30 giorni:
+prix moyen vendu hier	average sold yesterday	Ø Verkaufspreis gestern	precio medio vendido ayer	prezzo medio venduto ieri
+tendance Cardmarket	Cardmarket trend	Cardmarket-Trend	tendencia de Cardmarket	tendenza Cardmarket
+, la cote est {0} sur 30 jours	, the value is {0} over 30 days	, der Wert liegt bei {0} über 30 Tage	, la cotización está en {0} en 30 días	, la quotazione è a {0} su 30 giorni
+(cotes du jour comparées au prix moyen vendu sur 30 jours).	(today's values compared with the 30-day average sold price).	(heutige Werte im Vergleich zum Ø Verkaufspreis über 30 Tage).	(cotizaciones de hoy frente al precio medio vendido en 30 días).	(quotazioni di oggi rispetto al prezzo medio venduto in 30 giorni).
