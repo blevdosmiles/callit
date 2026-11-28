@@ -298,11 +298,11 @@
   // Centrage : la carte redressée garde jusqu'à 1 600 px de large (900 avant le 28/11/2026). L'Analyse complète lit alors
   // les coins, les bords et la surface dans une photo de téléphone presque deux fois plus fine (l'IA lit jusqu'à 3,75 Mpx).
   const CTR_W = 1600;
-  function apply(straighten) {
+  function apply(straighten, fin) {
     const url = straighten ? warp(RD.img, RD.q, MARGIN, CTR_W) : RD.src;
     const img = new Image();
     const keep = RD.back && CTR.L ? CTR.L.slice() : null; RD.back = false;
-    img.onload = () => { CTR.img = url; CTR.asp = img.naturalWidth / img.naturalHeight; if (keep) CTR.L = keep; else { try { CTR.L = ctrDetect(img, straighten ? { x: MARGIN / (1 + 2 * MARGIN) * 100, y: MARGIN / (RATIO + 2 * MARGIN) * 100 } : null); } catch (e) { CTR.L = [3, 8, 92, 97, 3, 8, 92, 97]; } CTR.sel = 0; } RD.open = false; render(); saveSoon(); };
+    img.onload = () => { CTR.img = url; CTR.asp = img.naturalWidth / img.naturalHeight; if (keep) CTR.L = keep; else { try { CTR.L = ctrDetect(img, straighten ? { x: MARGIN / (1 + 2 * MARGIN) * 100, y: MARGIN / (RATIO + 2 * MARGIN) * 100 } : null); } catch (e) { CTR.L = [3, 8, 92, 97, 3, 8, 92, 97]; } CTR.sel = 0; } RD.open = false; render(); saveSoon(); if (fin) fin(); };
     img.src = url;
   }
 
@@ -665,10 +665,12 @@
 
   // Recto / verso : chaque face garde aussi sa photo d'origine et son calage
   const RDF = {};
+  let RDT = 0; // rdPut : une photo chargée pendant le changement de face passe avant le calage gardé de cette face
   const rdSnap = () => RD.src ? { src: RD.src, fr: { ...FR }, auto: RD.auto, h0: RD.h0, q: RD.q } : null;
   function rdPut(o, done) {
+    const tok = ++RDT;
     if (!o) { RD.src = null; RD.img = null; if (done) done(); return; }
-    const img = new Image(); img.onload = () => { RD.img = img; RD.src = o.src; Object.assign(FR, o.fr); RD.auto = o.auto; RD.h0 = o.h0; RD.q = o.q; if (done) done(); }; img.src = o.src;
+    const img = new Image(); img.onload = () => { if (tok !== RDT) return; RD.img = img; RD.src = o.src; Object.assign(FR, o.fr); RD.auto = o.auto; RD.h0 = o.h0; RD.q = o.q; if (done) done(); }; img.src = o.src;
   }
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-act="ctrside"]'); if (!b || b.dataset.v === CTR.side) return;
@@ -707,5 +709,26 @@
     clearTimeout(saveT); delete RDF.recto; delete RDF.verso; RD.src = null; RD.img = null; RD.open = false; UNDO.m = []; UNDO.c = [];
     try { idbDo('readwrite', st => st.delete('work')).catch(() => {}); } catch (e) { /* stockage indisponible */ }
   });
+  /* « Scanner une carte » (scanner-carte.js) : la photo est calée toute seule quand ses coins sont trouvés, sans passer par
+     l'écran du calage. Sinon le calage reste ouvert (RD.open) : scanner-carte.js l'affiche dans #/analyse. */
+  function chargerAuto(file) {
+    return new Promise(done => {
+      const ko = () => { loadFail(); done({ ok: false, err: true }); }, r = new FileReader();
+      r.onerror = ko;
+      r.onload = () => { const img0 = new Image(); img0.onerror = ko; img0.onload = () => shrink(img0, r.result, (img, src) => {
+        try {
+          RDT++; UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; CTR.ia = null; CTR.zoom = 1; CTR.sx = CTR.sy = 0;
+          const det = detectCorners(img); RD.src = src; RD.img = img; RD.q = det.q; RD.auto = det.ok; frameFrom(det.q, det.ok); RD.h0 = FR.h;
+          if (!det.ok) { RD.open = true; done({ ok: false }); return; }
+          const W = img.naturalWidth, H = img.naturalHeight; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]);
+          apply(true, () => done({ ok: true }));
+        } catch (e) { ko(); }
+      }); img0.src = r.result; };
+      r.readAsDataURL(file);
+    });
+  }
+  // Rouvrir le calage de la face affichée (bouton « Recaler »)
+  const recaler = () => { if (!RD.src) return false; RD.back = !!CTR.img; RD.open = true; return true; };
+  Object.assign(window.CallItRedresse, { chargerAuto, recaler, ouvert: () => !!(RD.open && RD.src), fermer: () => { RD.open = false; } });
   window.addEventListener('pagehide', () => { if (route() === 'centrage') save(); });
 })();

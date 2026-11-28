@@ -35,7 +35,8 @@
   const idsOf = f => { const d = etat(f); return [d.p[1], d.p[2], ...d.g].filter(Boolean).map(x => x.id).join('-'); };
   const fait = f => { const d = etat(f), i = idsOf(f); return !!(d.fait && i && d.fait.ids === i); };
   const aFaire = () => FACES.filter(k => lue(k) && nb(k) && !fait(k));
-  window.CallItLumiere = { LUM, etat };
+  // « Scanner une carte » (scanner-carte.js, 28/11/2026) reprend l'Analyse poussée : ses détails deviennent les gros plans
+  window.CallItLumiere = { LUM, etat, analyser: () => analyser() };
 
   const LAMPE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21h8"/><path d="M8 21l2.6-7.2 4.4-3.3"/><path d="M13.2 6.4l3.6-2.9 3.9 4.9-3.6 2.9z"/><path d="M19.6 12.6l1.1 1.5M17.4 13.9l.5 1.8M21.7 10.4l1.7.5"/></svg>';
   const CHEV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
@@ -52,11 +53,11 @@
   function ligne() {
     const fs = FACES.filter(lue); if (!fs.length) return '';
     // Analyse en cours (écran d'attente refermé) : on le dit, le résultat se met à jour tout seul
-    if (LUM.run) return `<div class="lum-bloc"><a class="lum-row" href="#/lumiere"><span class="lum-ic">${LAMPE}</span><b>${T('Analyse poussée en cours…')}</b>${beta()}<span class="lum-end"><span class="lum-spin" aria-hidden="true"></span></span></a></div>`;
+    if (LUM.run) return `<div class="lum-bloc"><a class="lum-row" href="#/scanner"><span class="lum-ic">${LAMPE}</span><b>${T('Analyse poussée en cours…')}</b>${beta()}<span class="lum-end"><span class="lum-spin" aria-hidden="true"></span></span></a></div>`;
     const ok = fs.filter(fait);
-    if (!ok.length) return `<div class="lum-bloc"><a class="lum-row" href="#/lumiere"><span class="lum-ic">${LAMPE}</span><b>${T('Analyse poussée')}</b>${beta()}${conseil() ? `<span class="lum-tag">${T('Conseillé')}</span>` : ''}<span class="lum-end">${CHEV}</span></a></div>`;
+    if (!ok.length) return `<div class="lum-bloc"><a class="lum-row" href="#/scanner"><span class="lum-ic">${LAMPE}</span><b>${T('Analyse poussée')}</b>${beta()}${conseil() ? `<span class="lum-tag">${T('Conseillé')}</span>` : ''}<span class="lum-end">${CHEV}</span></a></div>`;
     const np = ok.reduce((a, k) => a + nb(k), 0), quoi = np > 1 ? T('{0} photos', np) : T('1 photo');
-    return `<div class="lum-bloc"><a class="lum-row fait" href="#/lumiere"><span class="lum-ic">${LAMPE}</span><b>${T('Analyse poussée faite')}</b>${beta()}<span class="lum-end">${quoi ? `<span>${esc(quoi)}</span>` : ''}${CHEV}</span></a>
+    return `<div class="lum-bloc"><a class="lum-row fait" href="#/scanner"><span class="lum-ic">${LAMPE}</span><b>${T('Analyse poussée faite')}</b>${beta()}<span class="lum-end">${quoi ? `<span>${esc(quoi)}</span>` : ''}${CHEV}</span></a>
       <button type="button" class="linkbtn lum-avis" data-lum="avis">${T('Donner mon avis sur cette bêta')}</button></div>`;
   }
 
@@ -373,9 +374,11 @@
   const baseRender = render;
   render = function (keepFocus) {
     const r = route(), res = r === 'centrage' || r === 'analyse' || r === 'analysis';
-    if (r !== 'lumiere' && !res) LUM.retour = null;
+    if (r !== 'lumiere' && r !== 'scanner' && !res) LUM.retour = null;
     // Retour sur le résultat : on reste dans « Analyser la carte » (app.js repasse en « Mesurer » en revenant sur #/centrage)
     if (r === 'centrage' && LUM.retour) { CTR.mode = LUM.retour; LUM.retour = null; }
+    // L'écran de l'Analyse poussée est devenu « Scanner une carte » (les détails = les gros plans)
+    if (r === 'lumiere' && window.CallItScanner) { location.replace('#/scanner'); return; }
     if (typeof DB !== 'undefined' && DB && r === 'lumiere') {
       document.body.dataset.face = G() ? 'galerie' : 'marche';
       app.innerHTML = view(); document.title = T('Analyse poussée') + ' · CallIt!';

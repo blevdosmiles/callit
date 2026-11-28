@@ -503,9 +503,8 @@ ${esc(tr(n ? 'Continuer le scan' : 'Commencer le scan'))}</button>${n ? `<button
     pickInput('sc-pick1', false); pickInput('sc-pick2', true);
     const albumTxt = n ? F('En continu : les cartes s’ajoutent une à une, avec le total. Session en cours : {0}.', nCards(n)) : tr('En continu : les cartes s’ajoutent une à une, avec le total.');
     d.innerHTML = `<div class="sheet-in"><div class="between"><b style="font-size:var(--t-l)">${esc(tr('Que veux-tu scanner ?'))}</b><button class="iconbtn" data-close aria-label="${esc(tr('Fermer'))}">${X}</button></div>
-      <div class="sc-opt"><span class="sc-ic">${CAM}</span><span class="sc-txt"><b>${esc(tr('Une carte'))}</b><span class="small">${esc(tr('Sa cote tout de suite, puis sa fiche ou la mesure du centrage avec la même photo.'))}</span></span>
-        <span class="sc-acts">${tel ? `<label class="btn small primary" for="scanfile" data-close>${esc(tr('Prendre une photo'))}</label><label class="btn small" for="sc-pick1" data-close>${esc(tr('Choisir une photo'))}</label>`
-          : `<label class="btn small primary" for="sc-pick1" data-close>${esc(tr('Choisir une photo'))}</label><span class="small sc-drop">${esc(tr('ou glisse-la ici'))}</span>`}</span></div>
+      <div class="sc-opt"><span class="sc-ic">${CAM}</span><span class="sc-txt"><b>${esc(tr('Une carte'))}</b><span class="small">${esc(tr('Sa cote, et son état avec le verso et des détails.'))}</span></span>
+        <span class="sc-acts"><a class="btn small primary" href="#/scanner" data-scneuf data-close>${esc(tr('Scanner une carte'))}</a>${tel ? '' : `<span class="small sc-drop">${esc(tr('ou glisse-la ici'))}</span>`}</span></div>
       <div class="sc-opt"><span class="sc-ic">${ALBUM}</span><span class="sc-txt"><b>${esc(tr('Mon album'))}</b><span class="small">${esc(albumTxt)}</span></span>
         <span class="sc-acts">${tel ? `<a class="btn small" href="#/scan" data-close>${esc(tr('Scanner en continu'))}</a>` : ''}<label class="btn small" for="sc-pick2" data-close>${esc(tr('Choisir des photos'))}</label>${tel ? '' : `<a class="btn small" href="#/scan" data-close>${esc(tr('Avec la caméra'))}</a>`}</span></div></div>`;
     d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) setTimeout(() => d.close(), 0); });
