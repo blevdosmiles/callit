@@ -476,6 +476,10 @@ let DUP_CM = new Set(); // liens Cardmarket qui servent à plusieurs cartes : le
 // d (moyenne 7 j contre moyenne 30 j), dup } ou null
 function quoteFill(q, m, c) {
   q.m = m; q.d = m[3] > 0 && m[4] > 0 ? m[3] / m[4] - 1 : null;
+  // Évolution de la cote sur 30 jours : la cote du jour comparée au prix moyen vendu sur 30 jours, le premier point de la courbe
+  // « 1 mois ». C'est le seul « x % sur 30 jours » affiché à côté d'une cote (fiche, « Ça bouge », listes, collection) (28/11/2026).
+  // q.d (ventes 7 j contre 30 j) ne sert plus qu'aux phrases qui parlent des ventes.
+  q.dc = q.src === 'moy' && m[4] > 0 ? q.v / m[4] - 1 : null;
   if (c.cm && DUP_CM.has(c.cm)) { q.dup = true; q.conf = 0; q.lo = Math.min(q.lo, q.v * COTE.FOURCHETTE[0][0]); q.hi = Math.max(q.hi, q.v * COTE.FOURCHETTE[0][1]); }
   return q;
 }
@@ -566,7 +570,7 @@ const confDot = q => `<i class="cdot c${q.conf}"></i>`;
 function coteSection(c, inTab) {
   const q = quote(c), [low, trend, a1, a7, a30] = q.m, why = coteWhy(q), qh = quoteHolo(c), r = setRank(c);
   const ventes = q.src === 'moy', gros = ventes && q.v >= 1; // sans vente récente, ou en dessous d'un euro (on parle de centimes) : ni fourchette ni évolution
-  const d = gros && q.d != null ? Math.round(q.d * 100) : null; // même chiffre que la courbe « 1 mois » (moy. 7 j contre moy. 30 j)
+  const d = gros && q.dc != null ? Math.round(q.dc * 100) : null; // même chiffre que la courbe « 1 mois » (cote contre prix moyen vendu 30 j)
   const steps = [['Moy. 30 j', a30], ['Moy. 7 j', a7], ['Hier', a1], ['Tendance', trend > COTE.ARTEFACT ? trend : 0]].filter(x => x[1] > 0);
   const pick = steps.findIndex(x => x[1] === q.v);
   const line = (lab, val) => `<div class="cs-line"><span>${lab}</span><b class="num">${val}</b></div>`;
@@ -2398,7 +2402,7 @@ function vitrine() {
   if (!items.length) return '';
   const cfg = vtCfg(), picks = vtPicks(cfg, items), p = portfolio();
   let sv = 0, sd = 0;
-  if (PKM) for (const x of items) { const q = quote(x.c); if (q && q.v >= 1 && q.conf > 0 && q.d != null) { sv += x.v; sd += x.v * q.d; } }
+  if (PKM) for (const x of items) { const q = quote(x.c); if (q && q.v >= 1 && q.conf > 0 && q.dc != null) { sv += x.v; sd += x.v * q.dc; } }
   const ch = sv ? Math.round(sd / sv * 100) : null;
   const now = performance.now(); if (!vtT0) vtT0 = (window.CALLIT_PRE && window.CALLIT_PRE.apercuT) || now; const t = now - vtT0, lit = t < 1100;
   return `<section class="${vtClass(cfg)}${lit ? ' vn-on' : ''}" style="${vtVars(cfg)}${lit ? `;--vn-delay:-${Math.round(t)}ms` : ''}" aria-label="Ma vitrine">
@@ -2656,12 +2660,12 @@ function movers() {
   let list;
   if (PKM) {
     // Mouvement fiable : cote à 5 € et plus, confiance bonne ou moyenne, et le dernier jour de ventes va dans le même sens que la semaine
-    list = en.map(c => [c, quote(c)]).filter(([, q]) => q.v >= 5 && q.conf > 0 && q.src === 'moy' && q.d != null && q.m[2] > 0 && (q.d > 0 ? q.m[2] >= q.m[4] * 1.05 : q.m[2] <= q.m[4] * 0.95)).map(([c, q]) => [c, q.d]);
+    list = en.map(c => [c, quote(c)]).filter(([, q]) => q.v >= 5 && q.conf > 0 && q.src === 'moy' && q.dc != null && q.m[2] > 0 && (q.dc > 0 ? q.m[2] >= q.m[4] * 1.05 : q.m[2] <= q.m[4] * 0.95)).map(([c, q]) => [c, q.dc]); // la cote elle-même, pas les ventes 7 j
   } else {
     // Autres jeux : tendance proche de la moyenne 7 j, pas d'offre isolée
     list = en.filter(c => c.p[1] >= 5 && c.p[2] >= 5 && c.p[0] >= 1 && pf(c, 'avg7') > 0 && Math.abs(c.p[1] / pf(c, 'avg7') - 1) < 0.35).map(c => [c, (c.p[1] - c.p[2]) / c.p[2]]);
   }
-  const evol = c => { if (PKM) { const q = quote(c); return q.conf > 0 ? q.d : null; } return c.p[2] ? (c.p[1] - c.p[2]) / c.p[2] : 0; };
+  const evol = c => { if (PKM) { const q = quote(c); return q.conf > 0 ? q.dc : null; } return c.p[2] ? (c.p[1] - c.p[2]) / c.p[2] : 0; };
   moversCache = { up: list.filter(x => x[1] > 0.05).sort((a, b) => b[1] - a[1]).slice(0, 20), down: list.filter(x => x[1] < -0.05 && x[1] > -0.6).sort((a, b) => a[1] - b[1]).slice(0, 20), top: en.slice().sort((a, b) => price(b) - price(a)).slice(0, 20).map(c => [c, evol(c)]) };
   return moversCache;
 }
@@ -3955,7 +3959,9 @@ function histPer(c, rel, days = 30) {
   const r = pts.filter(p => !p[3]), cl = r.length >= 5 ? cleanSeries(r).pts : r, out = [...pts.filter(p => p[3]), ...cl];
   if (out.length < 2) return null;
   // Variation : celle de la cote relevée dès qu'il y a deux relevés (les moyennes de vente ne sont pas la même mesure)
-  const base = cl.length >= 2 ? cl[0][1] : out[0][1];
+  // Variation de la courbe : la cote du jour contre le prix moyen vendu 30 j quand ce repère est visible (même chiffre que la fiche),
+  // sinon contre le premier relevé ; jamais contre la moyenne 7 j (autre mesure : 388 € contre une cote de 200 € faisait −48 %)
+  const r30 = out.find(p => p[3] && p[4] === tr('prix moyen vendu, 30 j')), base = r30 ? r30[1] : cl.length ? cl[0][1] : out[0][1];
   return { pts: out, pc: Math.round((out[out.length - 1][1] / base - 1) * 100), rel: cl.length, rep: out.length > cl.length, days, av };
 }
 function drawHist() {
@@ -3990,10 +3996,10 @@ function histCles(pts) {
 }
 function cmCurve(box) {
   const c = BYKEY.get(box.dataset.key); if (!c) return '';
-  const now = Date.now(), pts = [[30, 'moy. 30 j', pf(c, 'avg30')], [7, 'moy. 7 j', pf(c, 'avg7')], [1, 'hier', pf(c, 'avg1')], [0, 'auj.', pf(c, 'trend')]]
-    .filter(x => x[2] > (x[0] ? 0 : COTE.ARTEFACT)).map(x => [new Date(now - x[0] * 864e5), x[2], x[1]]);
+  const now = Date.now(), pts = [[30, 'prix moyen vendu, 30 j', pf(c, 'avg30')], [7, 'prix moyen vendu, 7 j', pf(c, 'avg7')], [1, 'prix moyen vendu hier', pf(c, 'avg1')], [0, 'tendance Cardmarket', pf(c, 'trend')]]
+    .filter(x => x[2] > (x[0] ? 0 : COTE.ARTEFACT)).map(x => [new Date(now - x[0] * 864e5), x[2], x[1], 'moy', tr(x[1])]);
   if (pts.length < 2) return '';
-  return `<div class="small" style="margin-top:4px">En attendant, la tendance des 30 derniers jours selon les moyennes Cardmarket :</div>${lineChart(pts, 'Tendance sur 30 jours')}`;
+  return `<div class="small" style="margin-top:4px">${tr('En attendant, les mesures Cardmarket des 30 derniers jours :')}</div>${lineChart(pts, 'Mesures Cardmarket', { labels: true })}${histCles(pts)}`;
 }
 /* Courbe sobre : hauteur fixe, trait fin, axe qui part de 0, valeur au survol.
    Points : [date, valeur, libellé ?, 'moy' ?]. L'axe des dates suit le temps réel (un repère à 30 jours est loin à gauche).
@@ -4069,7 +4075,9 @@ function summary(c) {
   const q = PKM ? quote(c) : null, a30 = pf(c, 'avg30'), d = q ? (q.v >= 1 && q.conf > 0 ? q.d : null) : (a30 ? (pr - a30) / a30 : null), r = setRank(c);
   let t = q && q.src === 'bas' ? F('Pas de vente récente : l’offre la moins chère est à {0}', `<b>${eurC(pr)}</b>`) : F('Vaut environ {0} aujourd’hui', `<b>${eurC(pr)}</b>`);
   const pc = `<span class="${d >= 0 ? 'gain' : 'loss'}">${Math.abs(Math.round(d * 100))} %</span>`;
-  if (q && d >= 0.03) t += '. ' + F('Les ventes des 7 derniers jours sont {0} plus hautes : hausse à confirmer', pc); // la cote ne suit pas une hausse tant qu'elle n'est pas installée
+  const dc = q && q.v >= 1 && q.conf > 0 ? q.dc : null, pcc = dc == null ? '' : `<span class="${dc >= 0 ? 'gain' : 'loss'}">${Math.abs(Math.round(dc * 100))} %</span>`;
+  if (q && d >= 0.03 && !coteSuit7j(q)) { t += '. ' + F('Les ventes des 7 derniers jours sont {0} plus hautes : hausse à confirmer', pc); if (dc != null && Math.abs(dc) >= 0.03) t += F(', la cote est {0} sur 30 jours', `${dc >= 0 ? '+' : '−'}${pcc}`); } // la cote ne suit pas une hausse tant qu'elle n'est pas installée
+  else if (q) { if (dc != null && Math.abs(dc) >= 0.03) t += F(dc >= 0 ? ', en hausse de {0} sur 30 jours' : ', en baisse de {0} sur 30 jours', pcc); else if (dc != null) t += F(', stable sur 30 jours'); }
   else if (d != null && Math.abs(d) >= 0.03) t += F(d >= 0 ? ', en hausse de {0} sur 30 jours' : ', en baisse de {0} sur 30 jours', pc);
   else if (d != null) t += F(', stable sur 30 jours');
   t += '.';
@@ -4220,11 +4228,11 @@ function idxM(c) {
   return (c._ix = m);
 }
 // Évolution d'une carte dans la liste d'un indice : la même que sur sa fiche (rien si la confiance est faible)
-const idxCardCh = c => { const m = idxM(c); if (!PKM) return m[1] / m[2] - 1; const q = quote(c); return q.conf > 0 ? q.d : null; };
+const idxCardCh = c => { const m = idxM(c); if (!PKM) return m[1] / m[2] - 1; const q = quote(c); return q.conf > 0 ? q.dc : null; };
 // Un lien Cardmarket partagé par plusieurs cartes ne compte qu'une fois
 const idxUniq = cards => { const vu = new Set(); return cards.filter(c => idxM(c) && !(c.cm && vu.has(c.cm)) && (!c.cm || vu.add(c.cm))); };
 // v : cotes additionnées (n cartes) ; ch : variation, donnée seulement si les cartes qui comptent pèsent au moins la moitié de l'indice
-const agg = (cards) => { let v = 0, vk = 0, v7 = 0, v30 = 0, n = 0; for (const c of idxUniq(cards)) { const m = idxM(c); v += m[0]; n++; if (m[3]) { vk += m[0]; v7 += m[1]; v30 += m[2]; } } return { v, ch: v30 && vk >= v / 2 ? v7 / v30 - 1 : null, n }; };
+const agg = (cards) => { let v = 0, vk = 0, v7 = 0, v30 = 0, n = 0; for (const c of idxUniq(cards)) { const m = idxM(c); v += m[0]; n++; if (m[3]) { vk += m[0]; v7 += m[1]; v30 += m[2]; } } return { v, ch: v30 && vk >= v / 2 ? (PKM ? vk : v7) / v30 - 1 : null, n }; }; // Pokémon : les cotes contre le prix moyen vendu 30 j
 let SIDX = new Map();
 function setIndex(sIdx) {
   if (SIDX.has(sIdx)) return SIDX.get(sIdx);
@@ -4283,20 +4291,17 @@ function viewIndices() {
   return `<div class="top">${backBtn()}<h1 class="title">Indices de prix</h1></div>
   <div class="pad"><div class="face" role="group" aria-label="Indices" style="display:inline-flex">${tabsH}</div></div>${body}
 
-  <div class="pad" style="margin-top:14px"><div class="note">Calculé sur le guide de prix Cardmarket du ${fdate(priceDate())} ${PKM ? '(ventes des 7 derniers jours comparées à celles des 30 derniers jours).' : '(cote tendance comparée à la moyenne sur 30 jours).'}</div></div>
+  <div class="pad" style="margin-top:14px"><div class="note">Calculé sur le guide de prix Cardmarket du ${fdate(priceDate())} ${PKM ? '(cotes du jour comparées au prix moyen vendu sur 30 jours).' : '(cote tendance comparée à la moyenne sur 30 jours).'}</div></div>
   ${tabs('')}`;
 }
 
 /* Fiche carte : en haut, l'image, le prix et la décision (Ajouter, Envie) ; le reste dans des onglets.
    Une seule variation s'affiche (celle du bloc prix, la même règle que la cote). */
 let ficheTab = 'prix';
-// Variation affichée en haut de la fiche : Pokémon = ventes des 7 derniers jours contre celles des 30 (comme la cote) ;
-// autres jeux = tendance contre moyenne sur 30 jours. null quand on ne peut rien dire.
+// Variation affichée en haut de la fiche : Pokémon = la cote du jour contre le prix moyen vendu sur 30 jours (q.dc, la même que
+// la courbe « 1 mois » et que « Ça bouge ») ; autres jeux = tendance contre moyenne sur 30 jours. null quand on ne peut rien dire.
 function ficheDelta(c) {
-  // Pokémon : quand la cote est la moyenne des 7 derniers jours, la pastille dit son évolution sur 30 jours (la même que la courbe).
-  // Sinon la cote ne suit pas les ventes de la semaine (elle garde la moyenne du mois, ou l'offre la moins chère) : la pastille dit
-  // alors « Ventes 7 j », sans couleur, pour ne pas annoncer une hausse ou une baisse que la cote et la courbe ne montrent pas.
-  if (PKM) { const q = quote(c); if (!q || q.src !== 'moy' || !(q.v >= 1) || q.d == null) return null; return { d: Math.round(q.d * 100), weak: q.conf === 0, ventes: !coteSuit7j(q) }; }
+  if (PKM) { const q = quote(c); if (!q || q.src !== 'moy' || !(q.v >= 1) || q.dc == null) return null; return { d: Math.round(q.dc * 100), weak: q.conf === 0 }; }
   const t = pf(c, 'trend'), lo = pf(c, 'low'), a30 = pf(c, 'avg30'), m = t != null ? t : lo;
   return m != null && a30 ? { d: Math.round((m - a30) / a30 * 100), weak: false } : null;
 }
@@ -4304,8 +4309,7 @@ function fichePrice(c, lang) {
   const pr = price(c);
   if (!(pr > 0)) return `<div class="panel fc-price"><div class="fc-lab">${tr('Pas encore de cote')}</div><div class="small">${c.cml ? F('La version la moins chère de cette carte (toutes impressions) est à {0} sur Cardmarket.', `<b>${eur(c.cml)}</b>`) : c.set.reg === 'ja' ? tr('Les cartes asiatiques sont peu vendues en Europe.') : ''}</div><div style="margin-top:8px">${cmQuick(c, lang)}</div></div>`;
   const q = PKM ? quote(c) : null, bas = q && q.src === 'bas', dl = ficheDelta(c);
-  const pill = !dl ? '' : dl.ventes ? `<span class="fc-pill">${F('Ventes 7 j : {0} % sur le mois', (dl.d > 0 ? '+' : dl.d < 0 ? '−' : '') + Math.abs(dl.d))}${dl.weak ? ' · ' + tr('à confirmer') : ''}</span>`
-    : `<span class="fc-pill ${dl.weak || !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}">${dl.d > 0 ? '+' : ''}${dl.d} % ${tr('sur 30 jours')}${dl.weak ? ' · ' + tr('à confirmer') : ''}</span>`;
+  const pill = !dl ? '' : `<span class="fc-pill ${dl.weak || !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}">${dl.d > 0 ? '+' : ''}${dl.d} % ${tr('sur 30 jours')}${dl.weak ? ' · ' + tr('à confirmer') : ''}</span>`;
   const src = PKM ? F('Cote Cardmarket du {0}, toutes langues', new Date((priceDate() || '').slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })) : F('{0}, toutes langues', esc(SRC()));
   return `<div class="panel fc-price"><div class="fc-lab">${bas ? tr('Pas de vente récente. Offre la moins chère :') : tr('Vaut environ')}</div><div class="fc-vrow"><div class="fc-v num">${eurC(pr)}</div>${cmQuick(c, lang)}</div><div class="small">${src}</div>${pill}</div>`;
 }
