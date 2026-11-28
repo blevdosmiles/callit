@@ -283,10 +283,16 @@
       im2.onload = () => done(im2, url); im2.onerror = () => done(img, src); im2.src = url;
     } catch (e) { done(img, src); }
   }
+  /* « Analyser la carte » : une nouvelle photo du recto, c'est une nouvelle analyse. Le verso d'avant (et son calage) est oublié,
+     sinon il revenait tout seul à l'étape Verso (vu le 28/11/2026). « Mesurer le centrage » garde les deux faces. */
+  function nouveauRecto() {
+    if (CTR.mode !== 'analyser' || CTR.side !== 'recto') return;
+    delete CTR.faces.verso; delete RDF.verso;
+  }
   ctrLoad = function (file) {
     const r = new FileReader();
     r.onerror = loadFail;
-    r.onload = () => { const img0 = new Image(); img0.onerror = loadFail; img0.onload = () => shrink(img0, r.result, (img, src) => { try { UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; const det = detectCorners(img); RD.src = src; RD.img = img; RD.q = det.q; RD.auto = det.ok; frameFrom(det.q, det.ok); RD.h0 = FR.h; CTR.zoom = 1; CTR.sx = CTR.sy = 0; CTR.ia = null; RD.open = true; render(); window.scrollTo(0, 0); } catch (e) { loadFail(); } }); img0.src = r.result; };
+    r.onload = () => { const img0 = new Image(); img0.onerror = loadFail; img0.onload = () => shrink(img0, r.result, (img, src) => { try { nouveauRecto(); UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; const det = detectCorners(img); RD.src = src; RD.img = img; RD.q = det.q; RD.auto = det.ok; frameFrom(det.q, det.ok); RD.h0 = FR.h; CTR.zoom = 1; CTR.sx = CTR.sy = 0; CTR.ia = null; RD.open = true; render(); window.scrollTo(0, 0); } catch (e) { loadFail(); } }); img0.src = r.result; };
     r.readAsDataURL(file);
   };
   // Centrage : la carte redressée garde jusqu'à 1 600 px de large (900 avant le 28/11/2026). L'Analyse complète lit alors
@@ -688,6 +694,7 @@
     try {
       idbDo('readonly', st => st.get('work')).then(w => {
         if (!w || CTR.img || RD.src || route() !== 'centrage') return;
+        if (w.key && CTR.key && w.key !== CTR.key) return; // le travail gardé est celui d'une autre carte
         CTR.side = w.side || 'recto'; if (w.key && !CTR.key) CTR.key = w.key; CTR.img = w.img || null; CTR.L = w.L || null; CTR.sel = w.sel || 0;
         for (const k of ['recto', 'verso']) { const f = w.faces && w.faces[k]; if (f) { RDF[k] = f.rd || null; delete f.rd; CTR.faces[k] = sansEchec(f); } }
         rdPut(w.rd, () => { RD.open = false; render(); // on revient sur l'écran avec « Prendre une photo » et « Reprendre ma photo », jamais bloqué dans le calage
@@ -695,5 +702,10 @@
       }).catch(() => {});
     } catch (e) { /* stockage indisponible */ }
   }
+  // ctrRepart (app.js) : on oublie aussi les calages des deux faces et la sauvegarde sur l'appareil
+  document.addEventListener('callit-ctr-repart', () => {
+    clearTimeout(saveT); delete RDF.recto; delete RDF.verso; RD.src = null; RD.img = null; RD.open = false; UNDO.m = []; UNDO.c = [];
+    try { idbDo('readwrite', st => st.delete('work')).catch(() => {}); } catch (e) { /* stockage indisponible */ }
+  });
   window.addEventListener('pagehide', () => { if (route() === 'centrage') save(); });
 })();
