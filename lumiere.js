@@ -36,7 +36,16 @@
   const fait = f => { const d = etat(f), i = idsOf(f); return !!(d.fait && i && d.fait.ids === i); };
   const aFaire = () => FACES.filter(k => lue(k) && nb(k) && !fait(k));
   // « Scanner une carte » (scanner-carte.js, 28/11/2026) reprend l'Analyse poussée : ses détails deviennent les gros plans
-  window.CallItLumiere = { LUM, etat, analyser: () => analyser() };
+  /* Une photo sous la lampe, donnée par « Scanner une carte » : carte retrouvée, remise droite, dans le bon sens et posée à la
+     place de la carte de la photo à plat de la face f (comme une photo prise ici). null si on ne trouve pas la carte. */
+  async function lampe(src, f) {
+    const img = imgOf(f), L = LOf(f); if (!img || !okL(L)) return null;
+    const im = await reduire(await charger(src)), pl = await plat(img);
+    const carte = await carteDroite(im, Math.round((L[3] - L[0]) / 100 * pl.naturalWidth)); if (!carte) return null;
+    const a = aligner(carte, pl, L); a.id = ++NUM; a.msg = a.corr < SEUIL_FACE ? 'face' : a.force < SEUIL_LUM ? 'cote' : '';
+    return a;
+  }
+  window.CallItLumiere = { LUM, etat, analyser: () => analyser(), lampe };
 
   const LAMPE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21h8"/><path d="M8 21l2.6-7.2 4.4-3.3"/><path d="M13.2 6.4l3.6-2.9 3.9 4.9-3.6 2.9z"/><path d="M19.6 12.6l1.1 1.5M17.4 13.9l.5 1.8M21.7 10.4l1.7.5"/></svg>';
   const CHEV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
