@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SA6pnNxxt9npPXAUSQ8Vx7aO3Wgye3JgPz1662BN5FM=' 'sha256-mYc1QkBTQetcuFULwDf6ZB3gnZFMtyvObDMwrSyB7oE=' 'sha256-exGnhYG4fU+cxRD3aB/c+BAFpv5k22JHZj9hfQaOD3M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SA6pnNxxt9npPXAUSQ8Vx7aO3Wgye3JgPz1662BN5FM=' 'sha256-mYc1QkBTQetcuFULwDf6ZB3gnZFMtyvObDMwrSyB7oE=' 'sha256-bHek6l5ZbRxG60txgABs1PG7cPAQnJhOD7uDAeRsZlo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0e100f">
@@ -247,6 +247,71 @@ body.amenage .mode { display: none; }
 .liste-classeurs i { width: 9px; height: 28px; border-radius: 3px; background: var(--c); flex: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
 .liste-classeurs .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .liste-classeurs .n { flex: none; font-size: 13px; color: var(--doux); }
+/* ses classeurs à soi : en tête de liste, en faire un ; un crayon pour changer les siens */
+.liste-classeurs .nouveau, .liste-classeurs .nouveau:hover { color: var(--gain); font-weight: 600; }
+.liste-classeurs .nouveau:hover { background: rgba(76, 201, 138, .08); }
+.liste-classeurs .nouveau i { display: grid; place-items: center; background: transparent; box-shadow: none; font-style: normal; font-size: 20px; font-weight: 500; line-height: 1; }
+.liste-classeurs .a-moi { display: flex; align-items: center; gap: 2px; }
+.liste-classeurs .a-moi > button[data-classeur] { flex: 1; min-width: 0; }
+.liste-classeurs .modifier, .liste-classeurs .modifier:hover { width: 36px; height: 36px; flex: none; background: transparent; color: var(--doux); }
+.liste-classeurs .modifier:hover { background: rgba(255, 255, 255, .06); color: var(--texte); }
+.liste-classeurs .modifier svg { width: 16px; height: 16px; }
+.cl-note { margin: 0; padding: 8px; color: var(--doux); font-size: 13px; line-height: 1.45; }
+#cl-vue-liste { display: flex; flex-direction: column; gap: 12px; }
+#cl-editeur { display: flex; flex-direction: column; gap: 12px; }
+#cl-editeur[hidden], #cl-vue-liste[hidden] { display: none; }
+.cl-tete { display: flex; align-items: center; gap: 8px; margin-left: -6px; }
+.cl-tete strong { font-size: 15.5px; font-weight: 600; }
+.cl-tete .rond { background: transparent; }
+.cl-tete .rond:hover { background: rgba(255, 255, 255, .08); }
+#cl-nom { width: 100%; box-sizing: border-box; font: 500 15px var(--sans); color: var(--texte); background: rgba(255, 255, 255, .07); border: 0; border-radius: 10px; padding: 9px 12px; }
+#cl-nom::placeholder { color: var(--doux); }
+#cl-nom:focus { outline: 2px solid var(--gain); outline-offset: 1px; }
+.cl-avec { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.cl-aide { color: var(--doux); font-size: 13px; }
+.cl-apercu { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.cl-apercu .vign { width: 24px; }
+.cl-apercu .plus-de { color: var(--doux); font-size: 12.5px; margin-left: 4px; }
+.vign { position: relative; display: block; width: 100%; aspect-ratio: 63 / 88; border-radius: 4px; overflow: hidden; background: var(--c); background: linear-gradient(160deg, color-mix(in srgb, var(--c) 78%, #fff), color-mix(in srgb, var(--c) 72%, #000)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+.vign img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.cl-pied { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 2px; }
+.cl-pied .principal { padding: 9px 18px; }
+.cl-danger, .cl-danger:hover { color: var(--alerte); }
+.cl-danger.plein { background: rgba(240, 140, 122, .16); }
+.cl-danger.plein:hover { background: rgba(240, 140, 122, .26); }
+.cl-confirmer span { flex: 1 1 100%; color: var(--doux); font-size: 13px; line-height: 1.45; }
+/* choisir ses cartes : une grille de ses cartes, la place dans le classeur en pastille verte */
+#cl-choix { position: fixed; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .55); padding: 16px; box-sizing: border-box; }
+#cl-choix[hidden] { display: none; }
+#cl-choix .boite { width: min(760px, 100%); height: min(760px, 100%); border-radius: 18px; padding: 16px 16px 14px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; }
+.cl-choix-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cl-choix-tete h3 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 20px; }
+.cl-choix-tete .rond { background: transparent; }
+.cl-choix-tete .rond:hover { background: rgba(255, 255, 255, .08); }
+#cl-cherche { width: 100%; box-sizing: border-box; font: 500 15px var(--sans); color: var(--texte); background: rgba(255, 255, 255, .07); border: 0; border-radius: 10px; padding: 10px 12px; }
+#cl-cherche::placeholder { color: var(--doux); }
+#cl-cherche:focus { outline: 2px solid var(--gain); outline-offset: 1px; }
+.cl-grille { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 12px 8px; align-content: start; padding: 4px 2px; margin: 0 -2px; }
+.cl-carte, .cl-carte:hover { position: relative; display: flex; flex-direction: column; gap: 5px; padding: 3px; border-radius: 8px; background: transparent; color: var(--texte); text-align: left; min-width: 0; }
+.cl-carte:hover { background: rgba(255, 255, 255, .05); }
+.cl-carte .vign { border-radius: 5px; }
+.cl-carte .nom { font-size: 12px; line-height: 1.25; color: var(--doux); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-carte[aria-pressed], .cl-carte[aria-pressed]:hover { color: var(--texte); }
+.cl-carte[aria-pressed="true"], .cl-carte[aria-pressed="true"]:hover { background: rgba(76, 201, 138, .12); color: #fff; }
+.cl-carte[aria-pressed="true"] .vign { box-shadow: 0 0 0 2px var(--gain); }
+.cl-carte[aria-pressed="true"] .nom { color: var(--texte); }
+.cl-carte .rang { position: absolute; top: -3px; right: -3px; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: var(--gain); color: #0d1410; font-size: 12px; font-weight: 700; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
+.cl-carte .rang:empty { display: none; }
+.cl-plus { grid-column: 1 / -1; justify-self: center; margin: 4px 0 8px; }
+.cl-vide { grid-column: 1 / -1; margin: 24px 0; text-align: center; color: var(--doux); font-size: 13.5px; }
+.cl-choix-pied { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding-top: 2px; }
+#cl-choix-compte { color: var(--doux); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.cl-choix-pied .principal { padding: 9px 20px; }
+@media (max-width: 640px) {
+  #cl-choix { padding: 0; }
+  #cl-choix .boite { width: 100%; height: 100%; border-radius: 0; border: 0; padding: calc(12px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); }
+  .cl-grille { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px 6px; }
+}
 #amenager-ouvrir { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; }
 #amenager-ouvrir svg { width: 16px; height: 16px; }
 .cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -389,8 +454,34 @@ body.appli .titre, body.appli .mode { display: none; }
     </div>
   </div>
   <div class="page" id="page-classeurs" data-page="classeurs" role="tabpanel">
-    <div class="sur-table"><span id="sur-table">La table est libre</span><button id="classeur-ranger" hidden>Ranger</button></div>
-    <div class="liste-classeurs" id="liste-classeurs" role="group" aria-label="Classeur à poser sur la table"></div>
+    <div id="cl-vue-liste">
+      <div class="sur-table"><span id="sur-table">La table est libre</span><button id="classeur-ranger" hidden>Ranger</button></div>
+      <div class="liste-classeurs" id="liste-classeurs" role="group" aria-label="Classeur à poser sur la table"></div>
+    </div>
+    <form id="cl-editeur" aria-labelledby="cl-titre" hidden>
+      <div class="cl-tete">
+        <button type="button" class="rond" id="cl-retour" aria-label="Revenir aux classeurs" title="Revenir aux classeurs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+        <strong id="cl-titre">Nouveau classeur</strong>
+      </div>
+      <div class="ligne"><label class="nom-ligne" for="cl-nom">Nom</label><input id="cl-nom" maxlength="28" autocomplete="off" spellcheck="false" placeholder="Mon classeur"></div>
+      <div class="ligne"><span class="nom-ligne">Couleur</span><div class="rangee" id="cl-couleurs" role="group" aria-label="Couleur du classeur"></div></div>
+      <div class="ligne"><span class="nom-ligne">Format</span>
+        <div class="cl-avec">
+          <div class="segments" role="group" aria-label="Cartes par page">
+            <button type="button" data-clformat="2x2" title="Classeur 4 cases, 17,5 × 21 cm">2×2</button>
+            <button type="button" data-clformat="3x3" title="Classeur 9 cases, 26 × 35 cm">3×3</button>
+            <button type="button" data-clformat="4x3" title="Classeur 12 cases, 33 × 35 cm">4×3</button>
+          </div>
+          <span class="cl-aide" id="cl-format-aide">9 cartes par page</span>
+        </div>
+      </div>
+      <div class="ligne"><span class="nom-ligne">Cartes</span>
+        <div class="cl-avec"><button type="button" id="cl-choisir">Choisir les cartes</button><span class="cl-aide" id="cl-compte">Aucune carte</span></div>
+        <div class="suite cl-apercu" id="cl-apercu" hidden></div>
+      </div>
+      <div class="cl-pied" id="cl-pied"><button type="submit" class="principal" id="cl-ok">Créer le classeur</button><button type="button" class="discret cl-danger" id="cl-supprimer" hidden>Supprimer</button></div>
+      <div class="cl-pied cl-confirmer" id="cl-confirmer" hidden><span>Supprimer ce classeur ? Tes cartes restent dans ta collection.</span><button type="button" id="cl-non">Annuler</button><button type="button" class="cl-danger plein" id="cl-oui">Supprimer</button></div>
+    </form>
   </div>
   </div>
 </aside>
@@ -487,6 +578,19 @@ body.appli .titre, body.appli .mode { display: none; }
   </form>
 </div>
 
+<div id="cl-choix" role="dialog" aria-modal="true" aria-labelledby="cl-choix-titre" hidden>
+  <div class="boite verre">
+    <div class="cl-choix-tete">
+      <h3 id="cl-choix-titre">Choisir les cartes</h3>
+      <button type="button" class="rond" id="cl-choix-fermer" aria-label="Fermer sans changer" title="Fermer sans changer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+    <label class="cache" for="cl-cherche">Chercher une carte</label>
+    <input id="cl-cherche" type="search" autocomplete="off" spellcheck="false" placeholder="Chercher un nom, un set, un numéro">
+    <div class="cl-grille" id="cl-grille" role="group" aria-label="Tes cartes, dans l’ordre où tu les touches"></div>
+    <div class="cl-choix-pied"><span id="cl-choix-compte">Aucune carte</span><button type="button" class="principal" id="cl-valider">Valider</button></div>
+  </div>
+</div>
+
 <div id="toast" role="status" hidden></div>
 <div id="chargement"><p>La 3D se prépare…</p></div>
 
@@ -496,7 +600,7 @@ body.appli .titre, body.appli .mode { display: none; }
   function lancer(d, origine) {
     if (window.CALLIT_SALLE) return;
     window.CALLIT_SALLE = d; window.CALLIT_ORIGINE = origine;
-    var s = document.createElement('script'); s.type = 'module'; s.src = 'salle.js?v=111fc03892'; document.body.appendChild(s);
+    var s = document.createElement('script'); s.type = 'module'; s.src = 'salle.js?v=26117d3018'; document.body.appendChild(s);
   }
   addEventListener('message', function (e) {
     if (e.source !== parent || !e.data || e.data.type !== 'callit-salle-donnees') return;
