@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SA6pnNxxt9npPXAUSQ8Vx7aO3Wgye3JgPz1662BN5FM=' 'sha256-mYc1QkBTQetcuFULwDf6ZB3gnZFMtyvObDMwrSyB7oE=' 'sha256-bHek6l5ZbRxG60txgABs1PG7cPAQnJhOD7uDAeRsZlo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SA6pnNxxt9npPXAUSQ8Vx7aO3Wgye3JgPz1662BN5FM=' 'sha256-mYc1QkBTQetcuFULwDf6ZB3gnZFMtyvObDMwrSyB7oE=' 'sha256-kakPqUDptBeIJMgpFfihghDlcvzA6Y0xtrG9PmWUXII='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0e100f">
@@ -600,7 +600,7 @@ body.appli .titre, body.appli .mode { display: none; }
   function lancer(d, origine) {
     if (window.CALLIT_SALLE) return;
     window.CALLIT_SALLE = d; window.CALLIT_ORIGINE = origine;
-    var s = document.createElement('script'); s.type = 'module'; s.src = 'salle.js?v=26117d3018'; document.body.appendChild(s);
+    var s = document.createElement('script'); s.type = 'module'; s.src = 'salle.js?v=c6aef4c65b'; document.body.appendChild(s);
   }
   addEventListener('message', function (e) {
     if (e.source !== parent || !e.data || e.data.type !== 'callit-salle-donnees') return;
