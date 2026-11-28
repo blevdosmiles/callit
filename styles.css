@@ -1107,3 +1107,5 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .cm-go-row .btn { flex: none; width: 140px; white-space: nowrap; padding-left: 10px; padding-right: 10px; justify-content: center; }
 .cm-go-row .small { color: var(--muted); line-height: 1.35; min-width: 0; }
 .line .px .cm-go { display: block; }
+/* Fenêtre « Voir les offres » : au milieu de l'écran dès qu'il est assez large (en bas seulement sur téléphone) */
+@media (min-width: 700px) { dialog.sheet.cm-sheet { max-width: 480px; margin: auto; border-radius: var(--r-m); box-shadow: 0 24px 60px -20px rgba(0,0,0,.45); } }
