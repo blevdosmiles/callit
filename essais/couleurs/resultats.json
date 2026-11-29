@@ -68,19 +68,19 @@
   "decors": [
    {
     "nom": "forêt",
-    "score": 0.216
+    "score": 0.279
    },
    {
-    "nom": "volcan",
-    "score": 0.194
+    "nom": "fond simple",
+    "score": 0.219
    },
    {
-    "nom": "rivière",
-    "score": 0.147
+    "nom": "herbe",
+    "score": 0.171
    },
    {
     "nom": "montagne",
-    "score": 0.072
+    "score": 0.069
    }
   ]
  },
@@ -152,20 +152,20 @@
   },
   "decors": [
    {
-    "nom": "plage",
-    "score": 0.828
-   },
-   {
-    "nom": "désert",
-    "score": 0.061
-   },
-   {
     "nom": "rivière",
-    "score": 0.041
+    "score": 0.361
+   },
+   {
+    "nom": "plage",
+    "score": 0.282
+   },
+   {
+    "nom": "fond simple",
+    "score": 0.098
    },
    {
     "nom": "mer",
-    "score": 0.021
+    "score": 0.073
    }
   ]
  },
@@ -237,20 +237,20 @@
   },
   "decors": [
    {
-    "nom": "fond simple",
-    "score": 0.213
-   },
-   {
-    "nom": "fleurs",
-    "score": 0.179
+    "nom": "herbe",
+    "score": 0.414
    },
    {
     "nom": "forêt",
-    "score": 0.158
+    "score": 0.206
    },
    {
-    "nom": "rivière",
-    "score": 0.118
+    "nom": "fond simple",
+    "score": 0.13
+   },
+   {
+    "nom": "fleurs",
+    "score": 0.096
    }
   ]
  },
@@ -322,20 +322,20 @@
   },
   "decors": [
    {
-    "nom": "mer",
-    "score": 0.555
+    "nom": "rivière",
+    "score": 0.456
    },
    {
-    "nom": "rivière",
-    "score": 0.277
+    "nom": "fond simple",
+    "score": 0.19
+   },
+   {
+    "nom": "mer",
+    "score": 0.07
    },
    {
     "nom": "plage",
-    "score": 0.061
-   },
-   {
-    "nom": "montagne",
-    "score": 0.034
+    "score": 0.057
    }
   ]
  },
@@ -407,20 +407,20 @@
   },
   "decors": [
    {
-    "nom": "mer",
-    "score": 0.314
-   },
-   {
-    "nom": "neige",
-    "score": 0.237
+    "nom": "fond simple",
+    "score": 0.395
    },
    {
     "nom": "rivière",
-    "score": 0.203
+    "score": 0.257
    },
    {
-    "nom": "montagne",
-    "score": 0.066
+    "nom": "mer",
+    "score": 0.078
+   },
+   {
+    "nom": "neige",
+    "score": 0.062
    }
   ]
  },
@@ -493,19 +493,19 @@
   "decors": [
    {
     "nom": "volcan",
-    "score": 0.955
-   },
-   {
-    "nom": "montagne",
-    "score": 0.012
-   },
-   {
-    "nom": "nuit",
-    "score": 0.005
+    "score": 0.915
    },
    {
     "nom": "fond simple",
-    "score": 0.004
+    "score": 0.023
+   },
+   {
+    "nom": "montagne",
+    "score": 0.02
+   },
+   {
+    "nom": "nuit",
+    "score": 0.009
    }
   ]
  },
@@ -578,19 +578,19 @@
   "decors": [
    {
     "nom": "volcan",
-    "score": 0.731
-   },
-   {
-    "nom": "espace",
-    "score": 0.175
+    "score": 0.486
    },
    {
     "nom": "fond simple",
-    "score": 0.036
+    "score": 0.122
+   },
+   {
+    "nom": "tempête",
+    "score": 0.09
    },
    {
     "nom": "ciel",
-    "score": 0.012
+    "score": 0.074
    }
   ]
  },
@@ -662,20 +662,20 @@
   },
   "decors": [
    {
-    "nom": "fleurs",
-    "score": 0.387
+    "nom": "herbe",
+    "score": 0.518
+   },
+   {
+    "nom": "fond simple",
+    "score": 0.268
    },
    {
     "nom": "volcan",
-    "score": 0.139
+    "score": 0.075
    },
    {
-    "nom": "montagne",
-    "score": 0.126
-   },
-   {
-    "nom": "forêt",
-    "score": 0.106
+    "nom": "fleurs",
+    "score": 0.039
    }
   ]
  },
@@ -747,20 +747,20 @@
   },
   "decors": [
    {
-    "nom": "forêt",
-    "score": 0.387
-   },
-   {
-    "nom": "fleurs",
-    "score": 0.146
-   },
-   {
-    "nom": "désert",
-    "score": 0.13
-   },
-   {
     "nom": "fond simple",
-    "score": 0.084
+    "score": 0.235
+   },
+   {
+    "nom": "herbe",
+    "score": 0.224
+   },
+   {
+    "nom": "forêt",
+    "score": 0.207
+   },
+   {
+    "nom": "montagne",
+    "score": 0.143
    }
   ]
  },
@@ -833,19 +833,19 @@
   "decors": [
    {
     "nom": "fleurs",
-    "score": 0.44
+    "score": 0.522
+   },
+   {
+    "nom": "herbe",
+    "score": 0.226
    },
    {
     "nom": "forêt",
-    "score": 0.406
-   },
-   {
-    "nom": "rivière",
-    "score": 0.051
+    "score": 0.187
    },
    {
     "nom": "fond simple",
-    "score": 0.02
+    "score": 0.023
    }
   ]
  },
@@ -918,19 +918,19 @@
   "decors": [
    {
     "nom": "désert",
-    "score": 0.758
+    "score": 0.517
    },
    {
-    "nom": "plage",
-    "score": 0.042
+    "nom": "montagne",
+    "score": 0.156
    },
    {
-    "nom": "fleurs",
-    "score": 0.032
+    "nom": "grotte",
+    "score": 0.058
    },
    {
-    "nom": "mer",
-    "score": 0.027
+    "nom": "ruines",
+    "score": 0.053
    }
   ]
  },
@@ -1002,20 +1002,20 @@
   },
   "decors": [
    {
-    "nom": "plage",
-    "score": 0.528
+    "nom": "mer",
+    "score": 0.729
    },
    {
     "nom": "rivière",
-    "score": 0.124
+    "score": 0.168
    },
    {
-    "nom": "mer",
-    "score": 0.095
+    "nom": "plage",
+    "score": 0.072
    },
    {
     "nom": "ville",
-    "score": 0.049
+    "score": 0.006
    }
   ]
  },
@@ -1087,20 +1087,20 @@
   },
   "decors": [
    {
-    "nom": "désert",
-    "score": 0.391
-   },
-   {
     "nom": "montagne",
-    "score": 0.244
-   },
-   {
-    "nom": "plage",
-    "score": 0.102
+    "score": 0.401
    },
    {
     "nom": "volcan",
-    "score": 0.06
+    "score": 0.144
+   },
+   {
+    "nom": "fond simple",
+    "score": 0.106
+   },
+   {
+    "nom": "désert",
+    "score": 0.102
    }
   ]
  },
@@ -1172,20 +1172,20 @@
   },
   "decors": [
    {
-    "nom": "montagne",
-    "score": 0.18
-   },
-   {
-    "nom": "grotte",
-    "score": 0.156
-   },
-   {
     "nom": "nuit",
-    "score": 0.123
+    "score": 0.214
    },
    {
-    "nom": "fond simple",
-    "score": 0.101
+    "nom": "mer",
+    "score": 0.152
+   },
+   {
+    "nom": "plage",
+    "score": 0.126
+   },
+   {
+    "nom": "rivière",
+    "score": 0.097
    }
   ]
  },
@@ -1257,20 +1257,20 @@
   },
   "decors": [
    {
-    "nom": "fleurs",
-    "score": 0.587
+    "nom": "tempête",
+    "score": 0.886
    },
    {
     "nom": "fond simple",
-    "score": 0.151
+    "score": 0.026
    },
    {
-    "nom": "plage",
-    "score": 0.065
+    "nom": "montagne",
+    "score": 0.018
    },
    {
-    "nom": "maison",
-    "score": 0.063
+    "nom": "nuit",
+    "score": 0.01
    }
   ]
  },
@@ -1343,19 +1343,19 @@
   "decors": [
    {
     "nom": "fleurs",
-    "score": 0.483
+    "score": 0.504
    },
    {
-    "nom": "maison",
-    "score": 0.121
+    "nom": "fond simple",
+    "score": 0.136
    },
    {
     "nom": "montagne",
-    "score": 0.099
+    "score": 0.061
    },
    {
-    "nom": "rivière",
-    "score": 0.085
+    "nom": "herbe",
+    "score": 0.058
    }
   ]
  },
@@ -1427,20 +1427,20 @@
   },
   "decors": [
    {
-    "nom": "désert",
-    "score": 0.339
-   },
-   {
-    "nom": "fleurs",
-    "score": 0.14
-   },
-   {
-    "nom": "plage",
-    "score": 0.12
-   },
-   {
     "nom": "maison",
-    "score": 0.093
+    "score": 0.523
+   },
+   {
+    "nom": "espace",
+    "score": 0.1
+   },
+   {
+    "nom": "volcan",
+    "score": 0.078
+   },
+   {
+    "nom": "fond simple",
+    "score": 0.075
    }
   ]
  },
@@ -1512,20 +1512,20 @@
   },
   "decors": [
    {
-    "nom": "fond simple",
-    "score": 0.904
-   },
-   {
     "nom": "mer",
-    "score": 0.036
+    "score": 0.378
    },
    {
-    "nom": "neige",
-    "score": 0.035
+    "nom": "rivière",
+    "score": 0.263
    },
    {
-    "nom": "désert",
-    "score": 0.006
+    "nom": "fond simple",
+    "score": 0.074
+   },
+   {
+    "nom": "tempête",
+    "score": 0.068
    }
   ]
  },
@@ -1597,20 +1597,20 @@
   },
   "decors": [
    {
-    "nom": "fleurs",
-    "score": 0.55
-   },
-   {
-    "nom": "fond simple",
-    "score": 0.192
-   },
-   {
-    "nom": "espace",
-    "score": 0.104
+    "nom": "rivière",
+    "score": 0.369
    },
    {
     "nom": "neige",
-    "score": 0.028
+    "score": 0.289
+   },
+   {
+    "nom": "plage",
+    "score": 0.063
+   },
+   {
+    "nom": "fleurs",
+    "score": 0.04
    }
   ]
  },
@@ -1683,19 +1683,19 @@
   "decors": [
    {
     "nom": "forêt",
-    "score": 0.483
+    "score": 0.451
    },
    {
     "nom": "fleurs",
-    "score": 0.291
+    "score": 0.201
    },
    {
-    "nom": "désert",
-    "score": 0.05
+    "nom": "maison",
+    "score": 0.097
    },
    {
-    "nom": "rivière",
-    "score": 0.044
+    "nom": "herbe",
+    "score": 0.055
    }
   ]
  },
@@ -1768,2059 +1768,19 @@
   "decors": [
    {
     "nom": "fleurs",
-    "score": 0.635
-   },
-   {
-    "nom": "grotte",
-    "score": 0.101
+    "score": 0.444
    },
    {
     "nom": "forêt",
-    "score": 0.065
-   },
-   {
-    "nom": "espace",
-    "score": 0.062
-   }
-  ]
- },
- {
-  "id": "sv01-217",
-  "nom": "Craparoi",
-  "en": "Klawf",
-  "num": "217",
-  "set": "Scarlet & Violet",
-  "setId": "sv01",
-  "serie": "sv",
-  "date": "2023-03-31",
-  "ill": "Mina Nakai",
-  "rar": "Illustration rare",
-  "dex": 950,
-  "type": "Fighting",
-  "cote": 3.27,
-  "cm": 702513,
-  "couleurs": [
-   {
-    "hex": "#c89c7b",
-    "part": 0.297,
-    "teinte": 26,
-    "lum": 0.63,
-    "sat": 0.41
-   },
-   {
-    "hex": "#dfb794",
-    "part": 0.228,
-    "teinte": 28,
-    "lum": 0.73,
-    "sat": 0.54
-   },
-   {
-    "hex": "#b27d5d",
-    "part": 0.189,
-    "teinte": 22,
-    "lum": 0.53,
-    "sat": 0.36
-   },
-   {
-    "hex": "#fcfdfc",
-    "part": 0.136,
-    "teinte": 130,
-    "lum": 0.99,
-    "sat": 0.21
-   },
-   {
-    "hex": "#716c51",
-    "part": 0.12,
-    "teinte": 51,
-    "lum": 0.38,
-    "sat": 0.16
-   },
-   {
-    "hex": "#d4d9c6",
-    "part": 0.031,
-    "teinte": 76,
-    "lum": 0.82,
-    "sat": 0.2
-   }
-  ],
-  "principale": {
-   "hex": "#c89c7b",
-   "part": 0.297,
-   "teinte": 26,
-   "lum": 0.63,
-   "sat": 0.41
-  },
-  "decors": [
-   {
-    "nom": "désert",
-    "score": 0.737
-   },
-   {
-    "nom": "montagne",
-    "score": 0.118
-   },
-   {
-    "nom": "ville",
-    "score": 0.104
-   },
-   {
-    "nom": "rivière",
-    "score": 0.009
-   }
-  ]
- },
- {
-  "id": "sv10.5b-098",
-  "nom": "Darumacho",
-  "en": "Darmanitan",
-  "num": "098",
-  "set": "Black Bolt",
-  "setId": "sv10.5b",
-  "serie": "sv",
-  "date": "2025-07-17",
-  "ill": "Nisota Niso",
-  "rar": "Illustration rare",
-  "dex": 555,
-  "type": "Fire",
-  "cote": 10.14,
-  "cm": 836102,
-  "couleurs": [
-   {
-    "hex": "#923e2f",
-    "part": 0.23,
-    "teinte": 9,
-    "lum": 0.38,
-    "sat": 0.51
-   },
-   {
-    "hex": "#627957",
-    "part": 0.224,
-    "teinte": 102,
-    "lum": 0.41,
-    "sat": 0.16
-   },
-   {
-    "hex": "#ca825b",
-    "part": 0.161,
-    "teinte": 21,
-    "lum": 0.58,
-    "sat": 0.51
-   },
-   {
-    "hex": "#90a47c",
-    "part": 0.154,
-    "teinte": 90,
-    "lum": 0.57,
-    "sat": 0.18
-   },
-   {
-    "hex": "#324830",
-    "part": 0.136,
-    "teinte": 116,
-    "lum": 0.24,
-    "sat": 0.19
-   },
-   {
-    "hex": "#d0d1b1",
-    "part": 0.094,
-    "teinte": 61,
-    "lum": 0.76,
-    "sat": 0.26
-   }
-  ],
-  "principale": {
-   "hex": "#923e2f",
-   "part": 0.23,
-   "teinte": 9,
-   "lum": 0.38,
-   "sat": 0.51
-  },
-  "decors": [
-   {
-    "nom": "volcan",
-    "score": 0.885
-   },
-   {
-    "nom": "fleurs",
-    "score": 0.023
-   },
-   {
-    "nom": "forêt",
-    "score": 0.017
-   },
-   {
-    "nom": "grotte",
-    "score": 0.016
-   }
-  ]
- },
- {
-  "id": "sv10.5w-092",
-  "nom": "Haydaim",
-  "en": "Sawsbuck",
-  "num": "092",
-  "set": "White Flare",
-  "setId": "sv10.5w",
-  "serie": "sv",
-  "date": "2025-07-17",
-  "ill": "Yano Keiji",
-  "rar": "Illustration rare",
-  "dex": 586,
-  "type": "Grass",
-  "cote": 25.31,
-  "cm": 836079,
-  "couleurs": [
-   {
-    "hex": "#6b9447",
-    "part": 0.3,
-    "teinte": 92,
-    "lum": 0.43,
-    "sat": 0.35
-   },
-   {
-    "hex": "#1d7143",
-    "part": 0.221,
-    "teinte": 147,
-    "lum": 0.28,
-    "sat": 0.58
-   },
-   {
-    "hex": "#b99f35",
-    "part": 0.165,
-    "teinte": 48,
-    "lum": 0.47,
-    "sat": 0.55
-   },
-   {
-    "hex": "#8a5435",
-    "part": 0.145,
-    "teinte": 22,
-    "lum": 0.38,
-    "sat": 0.44
-   },
-   {
-    "hex": "#313f32",
-    "part": 0.143,
-    "teinte": 125,
-    "lum": 0.22,
-    "sat": 0.12
-   },
-   {
-    "hex": "#babbb4",
-    "part": 0.026,
-    "teinte": 70,
-    "lum": 0.72,
-    "sat": 0.05
-   }
-  ],
-  "principale": {
-   "hex": "#1d7143",
-   "part": 0.221,
-   "teinte": 147,
-   "lum": 0.28,
-   "sat": 0.58
-  },
-  "decors": [
-   {
-    "nom": "forêt",
-    "score": 0.929
-   },
-   {
-    "nom": "fond simple",
-    "score": 0.019
-   },
-   {
-    "nom": "montagne",
-    "score": 0.012
-   },
-   {
-    "nom": "désert",
-    "score": 0.007
-   }
-  ]
- },
- {
-  "id": "sv08.5-158",
-  "nom": "Chef-de-Fer-ex",
-  "en": "Iron Crown ex",
-  "num": "158",
-  "set": "Prismatic Evolutions",
-  "setId": "sv08.5",
-  "serie": "sv",
-  "date": "2025-01-17",
-  "ill": "OKUBO",
-  "rar": "Special illustration rare",
-  "dex": 1023,
-  "type": "Psychic",
-  "cote": 28.94,
-  "cm": 805552,
-  "couleurs": [
-   {
-    "hex": "#255b97",
-    "part": 0.263,
-    "teinte": 211,
-    "lum": 0.37,
-    "sat": 0.6
-   },
-   {
-    "hex": "#3793bd",
-    "part": 0.263,
-    "teinte": 199,
-    "lum": 0.48,
-    "sat": 0.55
-   },
-   {
-    "hex": "#58b7d2",
-    "part": 0.158,
-    "teinte": 193,
-    "lum": 0.59,
-    "sat": 0.58
-   },
-   {
-    "hex": "#2d2e4e",
-    "part": 0.131,
-    "teinte": 239,
-    "lum": 0.24,
-    "sat": 0.27
-   },
-   {
-    "hex": "#517792",
-    "part": 0.098,
-    "teinte": 205,
-    "lum": 0.45,
-    "sat": 0.28
-   },
-   {
-    "hex": "#cdb889",
-    "part": 0.088,
-    "teinte": 42,
-    "lum": 0.67,
-    "sat": 0.4
-   }
-  ],
-  "principale": {
-   "hex": "#255b97",
-   "part": 0.263,
-   "teinte": 211,
-   "lum": 0.37,
-   "sat": 0.6
-  },
-  "decors": [
-   {
-    "nom": "espace",
-    "score": 0.61
-   },
-   {
-    "nom": "désert",
-    "score": 0.072
-   },
-   {
-    "nom": "mer",
-    "score": 0.07
-   },
-   {
-    "nom": "ville",
-    "score": 0.069
-   }
-  ]
- },
- {
-  "id": "sv10-187",
-  "nom": "Filentrappe de la Team Rocket",
-  "en": "Team Rocket's Spidops",
-  "num": "187",
-  "set": "Destined Rivals",
-  "setId": "sv10",
-  "serie": "sv",
-  "date": "2025-05-30",
-  "ill": "NC Empire",
-  "rar": "Illustration rare",
-  "dex": 918,
-  "type": "Grass",
-  "cote": 2.62,
-  "cm": 826062,
-  "couleurs": [
-   {
-    "hex": "#020302",
-    "part": 0.394,
-    "teinte": 113,
-    "lum": 0.01,
-    "sat": 0.19
-   },
-   {
-    "hex": "#44b34d",
-    "part": 0.163,
-    "teinte": 125,
-    "lum": 0.49,
-    "sat": 0.45
-   },
-   {
-    "hex": "#283b26",
-    "part": 0.13,
-    "teinte": 114,
-    "lum": 0.19,
-    "sat": 0.22
-   },
-   {
-    "hex": "#506b46",
-    "part": 0.126,
-    "teinte": 105,
-    "lum": 0.35,
-    "sat": 0.21
-   },
-   {
-    "hex": "#afc991",
-    "part": 0.104,
-    "teinte": 88,
-    "lum": 0.68,
-    "sat": 0.34
-   },
-   {
-    "hex": "#998368",
-    "part": 0.083,
-    "teinte": 33,
-    "lum": 0.51,
-    "sat": 0.19
-   }
-  ],
-  "principale": {
-   "hex": "#44b34d",
-   "part": 0.163,
-   "teinte": 125,
-   "lum": 0.49,
-   "sat": 0.45
-  },
-  "decors": [
-   {
-    "nom": "grotte",
-    "score": 0.419
-   },
-   {
-    "nom": "espace",
-    "score": 0.298
-   },
-   {
-    "nom": "maison",
-    "score": 0.084
-   },
-   {
-    "nom": "désert",
-    "score": 0.048
-   }
-  ]
- },
- {
-  "id": "sv03.5-175",
-  "nom": "Psykokwak",
-  "en": "Psyduck",
-  "num": "175",
-  "set": "151",
-  "setId": "sv03.5",
-  "serie": "sv",
-  "date": "2023-09-22",
-  "ill": "Whisker",
-  "rar": "Illustration rare",
-  "dex": 54,
-  "type": "Water",
-  "cote": 46.33,
-  "cm": 733770,
-  "couleurs": [
-   {
-    "hex": "#054340",
-    "part": 0.314,
-    "teinte": 177,
-    "lum": 0.14,
-    "sat": 0.85
-   },
-   {
-    "hex": "#1e2928",
-    "part": 0.254,
-    "teinte": 170,
-    "lum": 0.14,
-    "sat": 0.16
-   },
-   {
-    "hex": "#2c594f",
-    "part": 0.139,
-    "teinte": 167,
-    "lum": 0.26,
-    "sat": 0.34
-   },
-   {
-    "hex": "#90b389",
-    "part": 0.126,
-    "teinte": 110,
-    "lum": 0.62,
-    "sat": 0.22
-   },
-   {
-    "hex": "#5b7e64",
-    "part": 0.108,
-    "teinte": 136,
-    "lum": 0.43,
-    "sat": 0.16
-   },
-   {
-    "hex": "#c7e6ec",
-    "part": 0.059,
-    "teinte": 190,
-    "lum": 0.85,
-    "sat": 0.49
-   }
-  ],
-  "principale": {
-   "hex": "#054340",
-   "part": 0.314,
-   "teinte": 177,
-   "lum": 0.14,
-   "sat": 0.85
-  },
-  "decors": [
-   {
-    "nom": "forêt",
-    "score": 0.824
-   },
-   {
-    "nom": "rivière",
-    "score": 0.046
-   },
-   {
-    "nom": "maison",
-    "score": 0.044
-   },
-   {
-    "nom": "montagne",
-    "score": 0.02
-   }
-  ]
- },
- {
-  "id": "sv10.5b-099",
-  "nom": "Pyronille",
-  "en": "Larvesta",
-  "num": "099",
-  "set": "Black Bolt",
-  "setId": "sv10.5b",
-  "serie": "sv",
-  "date": "2025-07-17",
-  "ill": "Katsunori Sato",
-  "rar": "Illustration rare",
-  "dex": 636,
-  "type": "Fire",
-  "cote": 13.19,
-  "cm": 836105,
-  "couleurs": [
-   {
-    "hex": "#e7655d",
-    "part": 0.3,
-    "teinte": 3,
-    "lum": 0.64,
-    "sat": 0.74
-   },
-   {
-    "hex": "#953b39",
-    "part": 0.197,
-    "teinte": 1,
-    "lum": 0.4,
-    "sat": 0.44
-   },
-   {
-    "hex": "#4a2e35",
-    "part": 0.179,
-    "teinte": 345,
-    "lum": 0.24,
-    "sat": 0.24
-   },
-   {
-    "hex": "#e5aa9d",
-    "part": 0.138,
-    "teinte": 11,
-    "lum": 0.76,
-    "sat": 0.58
-   },
-   {
-    "hex": "#6a573d",
-    "part": 0.102,
-    "teinte": 35,
-    "lum": 0.33,
-    "sat": 0.27
-   },
-   {
-    "hex": "#a28350",
-    "part": 0.084,
-    "teinte": 37,
-    "lum": 0.48,
-    "sat": 0.33
-   }
-  ],
-  "principale": {
-   "hex": "#e7655d",
-   "part": 0.3,
-   "teinte": 3,
-   "lum": 0.64,
-   "sat": 0.74
-  },
-  "decors": [
-   {
-    "nom": "désert",
-    "score": 0.453
-   },
-   {
-    "nom": "forêt",
-    "score": 0.212
-   },
-   {
-    "nom": "montagne",
-    "score": 0.107
-   },
-   {
-    "nom": "volcan",
-    "score": 0.042
-   }
-  ]
- },
- {
-  "id": "sv04-197",
-  "nom": "Cléopsytra",
-  "en": "Espathra",
-  "num": "197",
-  "set": "Paradox Rift",
-  "setId": "sv04",
-  "serie": "sv",
-  "date": "2023-11-03",
-  "ill": "AKIRA EGAWA",
-  "rar": "Illustration rare",
-  "dex": 956,
-  "type": "Psychic",
-  "cote": 8.31,
-  "cm": 740740,
-  "couleurs": [
-   {
-    "hex": "#4f6d87",
-    "part": 0.229,
-    "teinte": 208,
-    "lum": 0.42,
-    "sat": 0.26
-   },
-   {
-    "hex": "#c77547",
-    "part": 0.194,
-    "teinte": 22,
-    "lum": 0.53,
-    "sat": 0.53
-   },
-   {
-    "hex": "#e5aa66",
-    "part": 0.171,
-    "teinte": 32,
-    "lum": 0.65,
-    "sat": 0.71
-   },
-   {
-    "hex": "#a2948c",
-    "part": 0.142,
-    "teinte": 24,
-    "lum": 0.59,
-    "sat": 0.1
-   },
-   {
-    "hex": "#e5d4a4",
-    "part": 0.142,
-    "teinte": 44,
-    "lum": 0.77,
-    "sat": 0.56
-   },
-   {
-    "hex": "#825849",
-    "part": 0.122,
-    "teinte": 16,
-    "lum": 0.4,
-    "sat": 0.28
-   }
-  ],
-  "principale": {
-   "hex": "#e5aa66",
-   "part": 0.171,
-   "teinte": 32,
-   "lum": 0.65,
-   "sat": 0.71
-  },
-  "decors": [
-   {
-    "nom": "volcan",
-    "score": 0.352
-   },
-   {
-    "nom": "désert",
-    "score": 0.214
-   },
-   {
-    "nom": "espace",
-    "score": 0.134
-   },
-   {
-    "nom": "fleurs",
-    "score": 0.083
-   }
-  ]
- },
- {
-  "id": "sv04-200",
-  "nom": "Shaofouine",
-  "en": "Mienshao",
-  "num": "200",
-  "set": "Paradox Rift",
-  "setId": "sv04",
-  "serie": "sv",
-  "date": "2023-11-03",
-  "ill": "Taira Akitsu",
-  "rar": "Illustration rare",
-  "dex": 620,
-  "type": "Fighting",
-  "cote": 6.19,
-  "cm": 740743,
-  "couleurs": [
-   {
-    "hex": "#8596a6",
-    "part": 0.219,
-    "teinte": 208,
-    "lum": 0.59,
-    "sat": 0.16
-   },
-   {
-    "hex": "#bac7cf",
-    "part": 0.214,
-    "teinte": 202,
-    "lum": 0.77,
-    "sat": 0.19
-   },
-   {
-    "hex": "#a2b2ba",
-    "part": 0.201,
-    "teinte": 200,
-    "lum": 0.68,
-    "sat": 0.15
-   },
-   {
-    "hex": "#cfdee0",
-    "part": 0.174,
-    "teinte": 187,
-    "lum": 0.85,
-    "sat": 0.21
-   },
-   {
-    "hex": "#e7efe8",
-    "part": 0.112,
-    "teinte": 123,
-    "lum": 0.92,
-    "sat": 0.19
-   },
-   {
-    "hex": "#718171",
-    "part": 0.081,
-    "teinte": 121,
-    "lum": 0.48,
-    "sat": 0.07
-   }
-  ],
-  "principale": {
-   "hex": "#bac7cf",
-   "part": 0.214,
-   "teinte": 202,
-   "lum": 0.77,
-   "sat": 0.19
-  },
-  "decors": [
-   {
-    "nom": "neige",
-    "score": 0.204
-   },
-   {
-    "nom": "maison",
-    "score": 0.203
-   },
-   {
-    "nom": "grotte",
-    "score": 0.184
-   },
-   {
-    "nom": "désert",
-    "score": 0.1
-   }
-  ]
- },
- {
-  "id": "sv10.5b-100",
-  "nom": "Pyrax",
-  "en": "Volcarona",
-  "num": "100",
-  "set": "Black Bolt",
-  "setId": "sv10.5b",
-  "serie": "sv",
-  "date": "2025-07-17",
-  "ill": "AKIRA EGAWA",
-  "rar": "Illustration rare",
-  "dex": 637,
-  "type": "Fire",
-  "cote": 39.02,
-  "cm": 836107,
-  "couleurs": [
-   {
-    "hex": "#3f2723",
-    "part": 0.289,
-    "teinte": 8,
-    "lum": 0.19,
-    "sat": 0.28
-   },
-   {
-    "hex": "#725044",
-    "part": 0.232,
-    "teinte": 17,
-    "lum": 0.36,
-    "sat": 0.25
-   },
-   {
-    "hex": "#a2796b",
-    "part": 0.159,
-    "teinte": 16,
-    "lum": 0.53,
-    "sat": 0.23
-   },
-   {
-    "hex": "#d7522f",
-    "part": 0.121,
-    "teinte": 13,
-    "lum": 0.52,
-    "sat": 0.68
-   },
-   {
-    "hex": "#8d2e2d",
-    "part": 0.114,
-    "teinte": 1,
-    "lum": 0.37,
-    "sat": 0.51
-   },
-   {
-    "hex": "#d7a291",
-    "part": 0.085,
-    "teinte": 15,
-    "lum": 0.71,
-    "sat": 0.47
-   }
-  ],
-  "principale": {
-   "hex": "#3f2723",
-   "part": 0.289,
-   "teinte": 8,
-   "lum": 0.19,
-   "sat": 0.28
-  },
-  "decors": [
-   {
-    "nom": "grotte",
-    "score": 0.182
-   },
-   {
-    "nom": "volcan",
-    "score": 0.133
-   },
-   {
-    "nom": "rivière",
-    "score": 0.132
-   },
-   {
-    "nom": "mer",
-    "score": 0.089
-   }
-  ]
- },
- {
-  "id": "sv10-233",
-  "nom": "Nidoking-ex de la Team Rocket",
-  "en": "Team Rocket's Nidoking ex",
-  "num": "233",
-  "set": "Destined Rivals",
-  "setId": "sv10",
-  "serie": "sv",
-  "date": "2025-05-30",
-  "ill": "Uninori",
-  "rar": "Special illustration rare",
-  "dex": 34,
-  "type": "Darkness",
-  "cote": 119.69,
-  "cm": 826107,
-  "couleurs": [
-   {
-    "hex": "#9b7583",
-    "part": 0.272,
-    "teinte": 338,
-    "lum": 0.53,
-    "sat": 0.16
-   },
-   {
-    "hex": "#6b6366",
-    "part": 0.257,
-    "teinte": 334,
-    "lum": 0.41,
-    "sat": 0.04
-   },
-   {
-    "hex": "#b092a2",
-    "part": 0.212,
-    "teinte": 329,
-    "lum": 0.63,
-    "sat": 0.16
-   },
-   {
-    "hex": "#3e3a3e",
-    "part": 0.128,
-    "teinte": 304,
-    "lum": 0.24,
-    "sat": 0.04
-   },
-   {
-    "hex": "#d3c7c7",
-    "part": 0.105,
-    "teinte": 359,
-    "lum": 0.81,
-    "sat": 0.12
-   },
-   {
-    "hex": "#0e7882",
-    "part": 0.025,
-    "teinte": 185,
-    "lum": 0.29,
-    "sat": 0.79
-   }
-  ],
-  "principale": {
-   "hex": "#0e7882",
-   "part": 0.025,
-   "teinte": 185,
-   "lum": 0.29,
-   "sat": 0.79
-  },
-  "decors": [
-   {
-    "nom": "ville",
-    "score": 0.366
-   },
-   {
-    "nom": "désert",
-    "score": 0.132
-   },
-   {
-    "nom": "maison",
-    "score": 0.087
-   },
-   {
-    "nom": "espace",
-    "score": 0.069
-   }
-  ]
- },
- {
-  "id": "sv10.5b-138",
-  "nom": "Lançargot",
-  "en": "Escavalier",
-  "num": "138",
-  "set": "Black Bolt",
-  "setId": "sv10.5b",
-  "serie": "sv",
-  "date": "2025-07-17",
-  "ill": "Uta",
-  "rar": "Illustration rare",
-  "dex": 589,
-  "type": "Metal",
-  "cote": 22.18,
-  "cm": 836197,
-  "couleurs": [
-   {
-    "hex": "#394747",
-    "part": 0.344,
-    "teinte": 180,
-    "lum": 0.25,
-    "sat": 0.11
-   },
-   {
-    "hex": "#5a6a66",
-    "part": 0.29,
-    "teinte": 165,
-    "lum": 0.39,
-    "sat": 0.08
-   },
-   {
-    "hex": "#888e85",
-    "part": 0.143,
-    "teinte": 105,
-    "lum": 0.54,
-    "sat": 0.04
-   },
-   {
-    "hex": "#823b3f",
-    "part": 0.1,
-    "teinte": 357,
-    "lum": 0.37,
-    "sat": 0.37
-   },
-   {
-    "hex": "#d59271",
-    "part": 0.072,
-    "teinte": 20,
-    "lum": 0.64,
-    "sat": 0.54
-   },
-   {
-    "hex": "#c4beb5",
-    "part": 0.05,
-    "teinte": 38,
-    "lum": 0.74,
-    "sat": 0.11
-   }
-  ],
-  "principale": {
-   "hex": "#823b3f",
-   "part": 0.1,
-   "teinte": 357,
-   "lum": 0.37,
-   "sat": 0.37
-  },
-  "decors": [
-   {
-    "nom": "fond simple",
-    "score": 0.204
-   },
-   {
-    "nom": "forêt",
-    "score": 0.191
-   },
-   {
-    "nom": "montagne",
-    "score": 0.15
-   },
-   {
-    "nom": "espace",
-    "score": 0.107
-   }
-  ]
- },
- {
-  "id": "sv01-243",
-  "nom": "Filentrappe-ex",
-  "en": "Spidops ex",
-  "num": "243",
-  "set": "Scarlet & Violet",
-  "setId": "sv01",
-  "serie": "sv",
-  "date": "2023-03-31",
-  "ill": "Miki Tanaka",
-  "rar": "Special illustration rare",
-  "dex": 918,
-  "type": "Grass",
-  "cote": 6.46,
-  "cm": 702539,
-  "couleurs": [
-   {
-    "hex": "#067452",
-    "part": 0.406,
-    "teinte": 161,
-    "lum": 0.24,
-    "sat": 0.89
-   },
-   {
-    "hex": "#6d9e5a",
-    "part": 0.203,
-    "teinte": 103,
-    "lum": 0.49,
-    "sat": 0.27
-   },
-   {
-    "hex": "#7b4432",
-    "part": 0.152,
-    "teinte": 14,
-    "lum": 0.34,
-    "sat": 0.42
-   },
-   {
-    "hex": "#bea265",
-    "part": 0.13,
-    "teinte": 41,
-    "lum": 0.57,
-    "sat": 0.41
-   },
-   {
-    "hex": "#becdce",
-    "part": 0.064,
-    "teinte": 181,
-    "lum": 0.78,
-    "sat": 0.14
-   },
-   {
-    "hex": "#27a3d3",
-    "part": 0.045,
-    "teinte": 197,
-    "lum": 0.49,
-    "sat": 0.69
-   }
-  ],
-  "principale": {
-   "hex": "#067452",
-   "part": 0.406,
-   "teinte": 161,
-   "lum": 0.24,
-   "sat": 0.89
-  },
-  "decors": [
-   {
-    "nom": "désert",
-    "score": 0.307
-   },
-   {
-    "nom": "espace",
-    "score": 0.21
-   },
-   {
-    "nom": "montagne",
-    "score": 0.125
-   },
-   {
-    "nom": "forêt",
-    "score": 0.105
-   }
-  ]
- },
- {
-  "id": "sv04-194",
-  "nom": "Négapi",
-  "en": "Minun",
-  "num": "194",
-  "set": "Paradox Rift",
-  "setId": "sv04",
-  "serie": "sv",
-  "date": "2023-11-03",
-  "ill": "OKACHEKE",
-  "rar": "Illustration rare",
-  "dex": 312,
-  "type": "Lightning",
-  "cote": 23.68,
-  "cm": 740737,
-  "couleurs": [
-   {
-    "hex": "#5d624d",
-    "part": 0.223,
-    "teinte": 73,
-    "lum": 0.35,
-    "sat": 0.12
-   },
-   {
-    "hex": "#ebbd75",
-    "part": 0.191,
-    "teinte": 37,
-    "lum": 0.69,
-    "sat": 0.75
-   },
-   {
-    "hex": "#c77a47",
-    "part": 0.191,
-    "teinte": 24,
-    "lum": 0.53,
-    "sat": 0.53
-   },
-   {
-    "hex": "#a89f99",
-    "part": 0.147,
-    "teinte": 23,
-    "lum": 0.63,
-    "sat": 0.08
-   },
-   {
-    "hex": "#dfe1d1",
-    "part": 0.133,
-    "teinte": 69,
-    "lum": 0.85,
-    "sat": 0.21
-   },
-   {
-    "hex": "#299fcf",
-    "part": 0.114,
-    "teinte": 197,
-    "lum": 0.49,
-    "sat": 0.67
-   }
-  ],
-  "principale": {
-   "hex": "#ebbd75",
-   "part": 0.191,
-   "teinte": 37,
-   "lum": 0.69,
-   "sat": 0.75
-  },
-  "decors": [
-   {
-    "nom": "plage",
-    "score": 0.267
-   },
-   {
-    "nom": "désert",
-    "score": 0.239
-   },
-   {
-    "nom": "maison",
-    "score": 0.145
-   },
-   {
-    "nom": "espace",
-    "score": 0.126
-   }
-  ]
- },
- {
-  "id": "sv10.5b-094",
-  "nom": "Carabing",
-  "en": "Karrablast",
-  "num": "094",
-  "set": "Black Bolt",
-  "setId": "sv10.5b",
-  "serie": "sv",
-  "date": "2025-07-17",
-  "ill": "Tomokazu Komiya",
-  "rar": "Illustration rare",
-  "dex": 588,
-  "type": "Grass",
-  "cote": 14.16,
-  "cm": 836096,
-  "couleurs": [
-   {
-    "hex": "#756759",
-    "part": 0.237,
-    "teinte": 29,
-    "lum": 0.41,
-    "sat": 0.14
-   },
-   {
-    "hex": "#423933",
-    "part": 0.224,
-    "teinte": 22,
-    "lum": 0.23,
-    "sat": 0.13
-   },
-   {
-    "hex": "#a19995",
-    "part": 0.217,
-    "teinte": 18,
-    "lum": 0.61,
-    "sat": 0.06
-   },
-   {
-    "hex": "#cfcdcc",
-    "part": 0.142,
-    "teinte": 20,
-    "lum": 0.81,
-    "sat": 0.03
-   },
-   {
-    "hex": "#d37b47",
-    "part": 0.12,
-    "teinte": 22,
-    "lum": 0.56,
-    "sat": 0.61
-   },
-   {
-    "hex": "#2c809f",
-    "part": 0.061,
-    "teinte": 196,
-    "lum": 0.4,
-    "sat": 0.57
-   }
-  ],
-  "principale": {
-   "hex": "#d37b47",
-   "part": 0.12,
-   "teinte": 22,
-   "lum": 0.56,
-   "sat": 0.61
-  },
-  "decors": [
-   {
-    "nom": "ville",
-    "score": 0.23
-   },
-   {
-    "nom": "espace",
-    "score": 0.211
-   },
-   {
-    "nom": "fond simple",
-    "score": 0.138
-   },
-   {
-    "nom": "neige",
-    "score": 0.101
-   }
-  ]
- },
- {
-  "id": "sv06-182",
-  "nom": "Tarinorme",
-  "en": "Probopass",
-  "num": "182",
-  "set": "Twilight Masquerade",
-  "setId": "sv06",
-  "serie": "sv",
-  "date": "2024-05-24",
-  "ill": "Kariya",
-  "rar": "Illustration rare",
-  "dex": 476,
-  "type": "Fighting",
-  "cote": 2.94,
-  "cm": 769356,
-  "couleurs": [
-   {
-    "hex": "#a69e8c",
-    "part": 0.25,
-    "teinte": 42,
-    "lum": 0.6,
-    "sat": 0.13
-   },
-   {
-    "hex": "#d3ceb8",
-    "part": 0.198,
-    "teinte": 48,
-    "lum": 0.78,
-    "sat": 0.24
-   },
-   {
-    "hex": "#70645e",
-    "part": 0.173,
-    "teinte": 21,
-    "lum": 0.4,
-    "sat": 0.09
-   },
-   {
-    "hex": "#627f92",
-    "part": 0.154,
-    "teinte": 204,
-    "lum": 0.48,
-    "sat": 0.19
-   },
-   {
-    "hex": "#39373b",
-    "part": 0.114,
-    "teinte": 278,
-    "lum": 0.22,
-    "sat": 0.03
-   },
-   {
-    "hex": "#c2705c",
-    "part": 0.111,
-    "teinte": 12,
-    "lum": 0.56,
-    "sat": 0.46
-   }
-  ],
-  "principale": {
-   "hex": "#d3ceb8",
-   "part": 0.198,
-   "teinte": 48,
-   "lum": 0.78,
-   "sat": 0.24
-  },
-  "decors": [
-   {
-    "nom": "ville",
     "score": 0.437
    },
    {
-    "nom": "rivière",
-    "score": 0.141
+    "nom": "herbe",
+    "score": 0.038
    },
    {
     "nom": "maison",
-    "score": 0.087
-   },
-   {
-    "nom": "désert",
-    "score": 0.083
-   }
-  ]
- },
- {
-  "id": "sv01-206",
-  "nom": "Taupikeau",
-  "en": "Wiglett",
-  "num": "206",
-  "set": "Scarlet & Violet",
-  "setId": "sv01",
-  "serie": "sv",
-  "date": "2023-03-31",
-  "ill": "You Iribi",
-  "rar": "Illustration rare",
-  "dex": 960,
-  "type": "Water",
-  "cote": 13.05,
-  "cm": 702502,
-  "couleurs": [
-   {
-    "hex": "#0a9ed1",
-    "part": 0.334,
-    "teinte": 195,
-    "lum": 0.43,
-    "sat": 0.91
-   },
-   {
-    "hex": "#10659c",
-    "part": 0.155,
-    "teinte": 204,
-    "lum": 0.34,
-    "sat": 0.81
-   },
-   {
-    "hex": "#a3d7e1",
-    "part": 0.147,
-    "teinte": 189,
-    "lum": 0.76,
-    "sat": 0.51
-   },
-   {
-    "hex": "#e3e8d9",
-    "part": 0.145,
-    "teinte": 77,
-    "lum": 0.88,
-    "sat": 0.25
-   },
-   {
-    "hex": "#5abcd8",
-    "part": 0.145,
-    "teinte": 194,
-    "lum": 0.6,
-    "sat": 0.62
-   },
-   {
-    "hex": "#9c8280",
-    "part": 0.073,
-    "teinte": 4,
-    "lum": 0.56,
-    "sat": 0.13
-   }
-  ],
-  "principale": {
-   "hex": "#0a9ed1",
-   "part": 0.334,
-   "teinte": 195,
-   "lum": 0.43,
-   "sat": 0.91
-  },
-  "decors": [
-   {
-    "nom": "mer",
-    "score": 0.772
-   },
-   {
-    "nom": "fond simple",
-    "score": 0.084
-   },
-   {
-    "nom": "rivière",
-    "score": 0.057
-   },
-   {
-    "nom": "plage",
-    "score": 0.046
-   }
-  ]
- },
- {
-  "id": "sv10.5b-151",
-  "nom": "Nanméouïe",
-  "en": "Audino",
-  "num": "151",
-  "set": "Black Bolt",
-  "setId": "sv10.5b",
-  "serie": "sv",
-  "date": "2025-07-17",
-  "ill": "Asako Ito",
-  "rar": "Illustration rare",
-  "dex": 531,
-  "type": "Colorless",
-  "cote": 37.96,
-  "cm": 836223,
-  "couleurs": [
-   {
-    "hex": "#dbd5c9",
-    "part": 0.219,
-    "teinte": 40,
-    "lum": 0.83,
-    "sat": 0.2
-   },
-   {
-    "hex": "#0198d1",
-    "part": 0.178,
-    "teinte": 197,
-    "lum": 0.41,
-    "sat": 0.99
-   },
-   {
-    "hex": "#55a353",
-    "part": 0.169,
-    "teinte": 119,
-    "lum": 0.49,
-    "sat": 0.32
-   },
-   {
-    "hex": "#d3a189",
-    "part": 0.168,
-    "teinte": 19,
-    "lum": 0.69,
-    "sat": 0.46
-   },
-   {
-    "hex": "#0eb0df",
-    "part": 0.141,
-    "teinte": 193,
-    "lum": 0.47,
-    "sat": 0.88
-   },
-   {
-    "hex": "#66472a",
-    "part": 0.125,
-    "teinte": 29,
-    "lum": 0.28,
-    "sat": 0.41
-   }
-  ],
-  "principale": {
-   "hex": "#0198d1",
-   "part": 0.178,
-   "teinte": 197,
-   "lum": 0.41,
-   "sat": 0.99
-  },
-  "decors": [
-   {
-    "nom": "plage",
-    "score": 0.4
-   },
-   {
-    "nom": "fleurs",
-    "score": 0.229
-   },
-   {
-    "nom": "désert",
-    "score": 0.175
-   },
-   {
-    "nom": "montagne",
-    "score": 0.153
-   }
-  ]
- },
- {
-  "id": "sv10-235",
-  "nom": "Dogrino-ex de Pepper",
-  "en": "Arven's Mabosstiff ex",
-  "num": "235",
-  "set": "Destined Rivals",
-  "setId": "sv10",
-  "serie": "sv",
-  "date": "2025-05-30",
-  "ill": "Yuriko Akase",
-  "rar": "Special illustration rare",
-  "dex": 943,
-  "type": "Darkness",
-  "cote": 22.42,
-  "cm": 826109,
-  "couleurs": [
-   {
-    "hex": "#9f563d",
-    "part": 0.286,
-    "teinte": 15,
-    "lum": 0.43,
-    "sat": 0.44
-   },
-   {
-    "hex": "#dea061",
-    "part": 0.277,
-    "teinte": 30,
-    "lum": 0.63,
-    "sat": 0.66
-   },
-   {
-    "hex": "#949d64",
-    "part": 0.152,
-    "teinte": 70,
-    "lum": 0.51,
-    "sat": 0.23
-   },
-   {
-    "hex": "#676a82",
-    "part": 0.113,
-    "teinte": 232,
-    "lum": 0.46,
-    "sat": 0.12
-   },
-   {
-    "hex": "#532c2a",
-    "part": 0.104,
-    "teinte": 3,
-    "lum": 0.25,
-    "sat": 0.33
-   },
-   {
-    "hex": "#cebdaf",
-    "part": 0.068,
-    "teinte": 28,
-    "lum": 0.75,
-    "sat": 0.24
-   }
-  ],
-  "principale": {
-   "hex": "#dea061",
-   "part": 0.277,
-   "teinte": 30,
-   "lum": 0.63,
-   "sat": 0.66
-  },
-  "decors": [
-   {
-    "nom": "montagne",
-    "score": 0.443
-   },
-   {
-    "nom": "désert",
-    "score": 0.351
-   },
-   {
-    "nom": "grotte",
-    "score": 0.052
-   },
-   {
-    "nom": "rivière",
-    "score": 0.03
-   }
-  ]
- },
- {
-  "id": "sv06.5-067",
-  "nom": "Hypotrempe",
-  "en": "Horsea",
-  "num": "067",
-  "set": "Shrouded Fable",
-  "setId": "sv06.5",
-  "serie": "sv",
-  "date": "2024-08-02",
-  "ill": "Shinya Komatsu",
-  "rar": "Illustration rare",
-  "dex": 116,
-  "type": "Water",
-  "cote": 28.11,
-  "cm": 780962,
-  "couleurs": [
-   {
-    "hex": "#136fb6",
-    "part": 0.379,
-    "teinte": 206,
-    "lum": 0.4,
-    "sat": 0.81
-   },
-   {
-    "hex": "#56c0da",
-    "part": 0.2,
-    "teinte": 192,
-    "lum": 0.6,
-    "sat": 0.65
-   },
-   {
-    "hex": "#88cee0",
-    "part": 0.169,
-    "teinte": 193,
-    "lum": 0.71,
-    "sat": 0.59
-   },
-   {
-    "hex": "#11aacc",
-    "part": 0.133,
-    "teinte": 191,
-    "lum": 0.44,
-    "sat": 0.84
-   },
-   {
-    "hex": "#3d8dc2",
-    "part": 0.074,
-    "teinte": 204,
-    "lum": 0.5,
-    "sat": 0.52
-   },
-   {
-    "hex": "#d0e1d8",
-    "part": 0.045,
-    "teinte": 150,
-    "lum": 0.85,
-    "sat": 0.22
-   }
-  ],
-  "principale": {
-   "hex": "#136fb6",
-   "part": 0.379,
-   "teinte": 206,
-   "lum": 0.4,
-   "sat": 0.81
-  },
-  "decors": [
-   {
-    "nom": "mer",
-    "score": 0.883
-   },
-   {
-    "nom": "rivière",
-    "score": 0.054
-   },
-   {
-    "nom": "neige",
-    "score": 0.016
-   },
-   {
-    "nom": "espace",
-    "score": 0.013
-   }
-  ]
- },
- {
-  "id": "sv06.5-075",
-  "nom": "Zorua",
-  "en": "Zorua",
-  "num": "075",
-  "set": "Shrouded Fable",
-  "setId": "sv06.5",
-  "serie": "sv",
-  "date": "2024-08-02",
-  "ill": "REND",
-  "rar": "Illustration rare",
-  "dex": 570,
-  "type": "Darkness",
-  "cote": 15.13,
-  "cm": 780970,
-  "couleurs": [
-   {
-    "hex": "#2f3243",
-    "part": 0.26,
-    "teinte": 231,
-    "lum": 0.23,
-    "sat": 0.18
-   },
-   {
-    "hex": "#181d26",
-    "part": 0.223,
-    "teinte": 216,
-    "lum": 0.12,
-    "sat": 0.22
-   },
-   {
-    "hex": "#434c60",
-    "part": 0.189,
-    "teinte": 220,
-    "lum": 0.32,
-    "sat": 0.18
-   },
-   {
-    "hex": "#5d6b81",
-    "part": 0.153,
-    "teinte": 216,
-    "lum": 0.44,
-    "sat": 0.16
-   },
-   {
-    "hex": "#659fca",
-    "part": 0.112,
-    "teinte": 206,
-    "lum": 0.6,
-    "sat": 0.49
-   },
-   {
-    "hex": "#b5d6e4",
-    "part": 0.063,
-    "teinte": 197,
-    "lum": 0.8,
-    "sat": 0.47
-   }
-  ],
-  "principale": {
-   "hex": "#659fca",
-   "part": 0.112,
-   "teinte": 206,
-   "lum": 0.6,
-   "sat": 0.49
-  },
-  "decors": [
-   {
-    "nom": "volcan",
-    "score": 0.201
-   },
-   {
-    "nom": "espace",
-    "score": 0.134
-   },
-   {
-    "nom": "nuit",
-    "score": 0.085
-   },
-   {
-    "nom": "forêt",
-    "score": 0.081
-   }
-  ]
- },
- {
-  "id": "sv10.5b-115",
-  "nom": "Ohmassacre",
-  "en": "Eelektross",
-  "num": "115",
-  "set": "Black Bolt",
-  "setId": "sv10.5b",
-  "serie": "sv",
-  "date": "2025-07-17",
-  "ill": "Yukiko Baba",
-  "rar": "Illustration rare",
-  "dex": 604,
-  "type": "Lightning",
-  "cote": 22.49,
-  "cm": 836139,
-  "couleurs": [
-   {
-    "hex": "#94cfcb",
-    "part": 0.261,
-    "teinte": 176,
-    "lum": 0.7,
-    "sat": 0.38
-   },
-   {
-    "hex": "#126e7b",
-    "part": 0.219,
-    "teinte": 188,
-    "lum": 0.28,
-    "sat": 0.74
-   },
-   {
-    "hex": "#cbe6da",
-    "part": 0.19,
-    "teinte": 154,
-    "lum": 0.85,
-    "sat": 0.35
-   },
-   {
-    "hex": "#8e7869",
-    "part": 0.139,
-    "teinte": 24,
-    "lum": 0.49,
-    "sat": 0.15
-   },
-   {
-    "hex": "#eacd87",
-    "part": 0.096,
-    "teinte": 43,
-    "lum": 0.73,
-    "sat": 0.71
-   },
-   {
-    "hex": "#47c1c4",
-    "part": 0.094,
-    "teinte": 181,
-    "lum": 0.53,
-    "sat": 0.51
-   }
-  ],
-  "principale": {
-   "hex": "#126e7b",
-   "part": 0.219,
-   "teinte": 188,
-   "lum": 0.28,
-   "sat": 0.74
-  },
-  "decors": [
-   {
-    "nom": "rivière",
-    "score": 0.32
-   },
-   {
-    "nom": "mer",
-    "score": 0.306
-   },
-   {
-    "nom": "fond simple",
-    "score": 0.107
-   },
-   {
-    "nom": "plage",
-    "score": 0.06
-   }
-  ]
- },
- {
-  "id": "sv01-213",
-  "nom": "Pâtachiot",
-  "en": "Fidough",
-  "num": "213",
-  "set": "Scarlet & Violet",
-  "setId": "sv01",
-  "serie": "sv",
-  "date": "2023-03-31",
-  "ill": "Tika Matsuno",
-  "rar": "Illustration rare",
-  "dex": 926,
-  "type": "Psychic",
-  "cote": 11.1,
-  "cm": 702509,
-  "couleurs": [
-   {
-    "hex": "#d18d70",
-    "part": 0.306,
-    "teinte": 18,
-    "lum": 0.63,
-    "sat": 0.52
-   },
-   {
-    "hex": "#e5d089",
-    "part": 0.196,
-    "teinte": 46,
-    "lum": 0.72,
-    "sat": 0.65
-   },
-   {
-    "hex": "#a57266",
-    "part": 0.167,
-    "teinte": 11,
-    "lum": 0.53,
-    "sat": 0.26
-   },
-   {
-    "hex": "#f4e7d3",
-    "part": 0.123,
-    "teinte": 36,
-    "lum": 0.89,
-    "sat": 0.62
-   },
-   {
-    "hex": "#64ae9f",
-    "part": 0.117,
-    "teinte": 168,
-    "lum": 0.54,
-    "sat": 0.31
-   },
-   {
-    "hex": "#60445b",
-    "part": 0.09,
-    "teinte": 311,
-    "lum": 0.32,
-    "sat": 0.17
-   }
-  ],
-  "principale": {
-   "hex": "#d18d70",
-   "part": 0.306,
-   "teinte": 18,
-   "lum": 0.63,
-   "sat": 0.52
-  },
-  "decors": [
-   {
-    "nom": "plage",
-    "score": 0.212
-   },
-   {
-    "nom": "maison",
-    "score": 0.186
-   },
-   {
-    "nom": "montagne",
-    "score": 0.149
-   },
-   {
-    "nom": "désert",
-    "score": 0.139
-   }
-  ]
- },
- {
-  "id": "sv01-218",
-  "nom": "Dogrino",
-  "en": "Mabosstiff",
-  "num": "218",
-  "set": "Scarlet & Violet",
-  "setId": "sv01",
-  "serie": "sv",
-  "date": "2023-03-31",
-  "ill": "OKACHEKE",
-  "rar": "Illustration rare",
-  "dex": 943,
-  "type": "Darkness",
-  "cote": 4.04,
-  "cm": 702514,
-  "couleurs": [
-   {
-    "hex": "#594f3d",
-    "part": 0.296,
-    "teinte": 39,
-    "lum": 0.3,
-    "sat": 0.19
-   },
-   {
-    "hex": "#7a7b60",
-    "part": 0.187,
-    "teinte": 62,
-    "lum": 0.43,
-    "sat": 0.13
-   },
-   {
-    "hex": "#f5eac3",
-    "part": 0.163,
-    "teinte": 47,
-    "lum": 0.86,
-    "sat": 0.72
-   },
-   {
-    "hex": "#c08551",
-    "part": 0.127,
-    "teinte": 28,
-    "lum": 0.54,
-    "sat": 0.47
-   },
-   {
-    "hex": "#b3a796",
-    "part": 0.117,
-    "teinte": 36,
-    "lum": 0.65,
-    "sat": 0.16
-   },
-   {
-    "hex": "#e2c875",
-    "part": 0.11,
-    "teinte": 46,
-    "lum": 0.67,
-    "sat": 0.65
-   }
-  ],
-  "principale": {
-   "hex": "#f5eac3",
-   "part": 0.163,
-   "teinte": 47,
-   "lum": 0.86,
-   "sat": 0.72
-  },
-  "decors": [
-   {
-    "nom": "maison",
-    "score": 0.194
-   },
-   {
-    "nom": "fleurs",
-    "score": 0.114
-   },
-   {
-    "nom": "désert",
-    "score": 0.111
-   },
-   {
-    "nom": "montagne",
-    "score": 0.102
+    "score": 0.02
    }
   ]
  },
@@ -3893,19 +1853,19 @@
   "decors": [
    {
     "nom": "forêt",
-    "score": 0.886
+    "score": 0.966
    },
    {
     "nom": "grotte",
-    "score": 0.052
+    "score": 0.014
    },
    {
-    "nom": "montagne",
-    "score": 0.013
+    "nom": "maison",
+    "score": 0.009
    },
    {
-    "nom": "désert",
-    "score": 0.01
+    "nom": "ruines",
+    "score": 0.003
    }
   ]
  },
@@ -3978,19 +1938,19 @@
   "decors": [
    {
     "nom": "forêt",
-    "score": 0.941
+    "score": 0.857
+   },
+   {
+    "nom": "herbe",
+    "score": 0.058
    },
    {
     "nom": "fond simple",
-    "score": 0.019
+    "score": 0.031
    },
    {
     "nom": "fleurs",
-    "score": 0.009
-   },
-   {
-    "nom": "rivière",
-    "score": 0.009
+    "score": 0.019
    }
   ]
  },
@@ -4062,20 +2022,20 @@
   },
   "decors": [
    {
-    "nom": "maison",
-    "score": 0.539
-   },
-   {
     "nom": "ville",
-    "score": 0.104
+    "score": 0.335
    },
    {
-    "nom": "montagne",
-    "score": 0.08
+    "nom": "maison",
+    "score": 0.3
    },
    {
-    "nom": "volcan",
-    "score": 0.079
+    "nom": "ruines",
+    "score": 0.095
+   },
+   {
+    "nom": "plage",
+    "score": 0.082
    }
   ]
  },
@@ -4148,19 +2108,19 @@
   "decors": [
    {
     "nom": "maison",
-    "score": 0.933
+    "score": 0.997
    },
    {
-    "nom": "désert",
-    "score": 0.036
+    "nom": "ciel",
+    "score": 0.001
    },
    {
-    "nom": "fond simple",
-    "score": 0.008
+    "nom": "montagne",
+    "score": 0.001
    },
    {
-    "nom": "nuit",
-    "score": 0.007
+    "nom": "grotte",
+    "score": 0.0
    }
   ]
  },
@@ -4232,20 +2192,20 @@
   },
   "decors": [
    {
-    "nom": "mer",
-    "score": 0.561
+    "nom": "fleurs",
+    "score": 0.468
+   },
+   {
+    "nom": "herbe",
+    "score": 0.138
    },
    {
     "nom": "rivière",
-    "score": 0.167
+    "score": 0.1
    },
    {
-    "nom": "fleurs",
-    "score": 0.133
-   },
-   {
-    "nom": "forêt",
-    "score": 0.059
+    "nom": "grotte",
+    "score": 0.069
    }
   ]
  },
@@ -4318,19 +2278,19 @@
   "decors": [
    {
     "nom": "plage",
-    "score": 0.445
+    "score": 0.689
    },
    {
-    "nom": "mer",
-    "score": 0.195
+    "nom": "volcan",
+    "score": 0.084
+   },
+   {
+    "nom": "rivière",
+    "score": 0.062
    },
    {
     "nom": "désert",
-    "score": 0.123
-   },
-   {
-    "nom": "montagne",
-    "score": 0.079
+    "score": 0.05
    }
   ]
  },
@@ -4402,20 +2362,20 @@
   },
   "decors": [
    {
-    "nom": "espace",
-    "score": 0.881
-   },
-   {
-    "nom": "fond simple",
-    "score": 0.046
-   },
-   {
     "nom": "mer",
-    "score": 0.017
+    "score": 0.582
    },
    {
-    "nom": "fleurs",
-    "score": 0.011
+    "nom": "espace",
+    "score": 0.136
+   },
+   {
+    "nom": "volcan",
+    "score": 0.065
+   },
+   {
+    "nom": "nuit",
+    "score": 0.044
    }
   ]
  },
@@ -4488,19 +2448,19 @@
   "decors": [
    {
     "nom": "mer",
-    "score": 0.31
-   },
-   {
-    "nom": "désert",
-    "score": 0.171
-   },
-   {
-    "nom": "neige",
-    "score": 0.166
+    "score": 0.37
    },
    {
     "nom": "fond simple",
-    "score": 0.115
+    "score": 0.26
+   },
+   {
+    "nom": "rivière",
+    "score": 0.226
+   },
+   {
+    "nom": "montagne",
+    "score": 0.028
    }
   ]
  },
@@ -4573,19 +2533,19 @@
   "decors": [
    {
     "nom": "espace",
-    "score": 0.636
+    "score": 0.45
    },
    {
-    "nom": "ville",
-    "score": 0.135
+    "nom": "ciel",
+    "score": 0.321
    },
    {
-    "nom": "maison",
+    "nom": "nuit",
     "score": 0.076
    },
    {
     "nom": "fond simple",
-    "score": 0.051
+    "score": 0.059
    }
   ]
  },
@@ -4657,20 +2617,20 @@
   },
   "decors": [
    {
-    "nom": "espace",
-    "score": 0.564
-   },
-   {
     "nom": "mer",
-    "score": 0.284
+    "score": 0.524
    },
    {
-    "nom": "neige",
-    "score": 0.051
+    "nom": "nuit",
+    "score": 0.146
+   },
+   {
+    "nom": "fond simple",
+    "score": 0.145
    },
    {
     "nom": "rivière",
-    "score": 0.033
+    "score": 0.085
    }
   ]
  },
@@ -4742,20 +2702,20 @@
   },
   "decors": [
    {
+    "nom": "fond simple",
+    "score": 0.215
+   },
+   {
     "nom": "désert",
-    "score": 0.703
+    "score": 0.145
    },
    {
-    "nom": "espace",
-    "score": 0.095
+    "nom": "rivière",
+    "score": 0.112
    },
    {
-    "nom": "montagne",
-    "score": 0.047
-   },
-   {
-    "nom": "ville",
-    "score": 0.04
+    "nom": "herbe",
+    "score": 0.104
    }
   ]
  },
@@ -4827,20 +2787,20 @@
   },
   "decors": [
    {
-    "nom": "désert",
-    "score": 0.549
-   },
-   {
     "nom": "montagne",
-    "score": 0.288
+    "score": 0.574
    },
    {
-    "nom": "rivière",
-    "score": 0.056
+    "nom": "désert",
+    "score": 0.227
    },
    {
-    "nom": "plage",
-    "score": 0.023
+    "nom": "fond simple",
+    "score": 0.053
+   },
+   {
+    "nom": "grotte",
+    "score": 0.035
    }
   ]
  },
@@ -4913,19 +2873,19 @@
   "decors": [
    {
     "nom": "désert",
-    "score": 0.506
-   },
-   {
-    "nom": "montagne",
-    "score": 0.249
+    "score": 0.324
    },
    {
     "nom": "volcan",
-    "score": 0.076
+    "score": 0.167
    },
    {
-    "nom": "plage",
-    "score": 0.055
+    "nom": "fond simple",
+    "score": 0.155
+   },
+   {
+    "nom": "fleurs",
+    "score": 0.115
    }
   ]
  }
