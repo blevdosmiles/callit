@@ -96,7 +96,7 @@
       <div class="stack" style="gap:2px"><div class="row" style="justify-content:space-between;align-items:baseline"><b style="font-size:var(--t-m)">${T('Mes crédits IA')}</b><b class="num" style="font-size:var(--t-l);color:var(--gain)">${e.reste}</b></div>
         <div class="small">${sous}</div></div>
       <div class="stack" style="gap:6px">
-        ${ligne(T('Lecture d’une carte'), k.live)}${ligne(T('Analyse Rapide'), k.rapide)}${ligne(T('Analyse Précise'), k.precise)}${ligne(T('Photo en plus'), k.photo)}${ligne(T('Centrage et scan d’album'), `<span style="color:var(--gain)">${T('Gratuit')}</span>`)}
+        ${ligne(T('Lecture d’une carte'), k.live)}${ligne(T('Analyse Rapide'), k.rapide)}${ligne(T('Analyse Précise'), k.precise)}${ligne(T('Détail (Zoom ou Angles)'), k.photo)}${ligne(T('Centrage et scan d’album'), `<span style="color:var(--gain)">${T('Gratuit')}</span>`)}
       </div>
       <div class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:14px">
         <b style="font-size:var(--t-m)">${T('Inviter des amis')}</b>
