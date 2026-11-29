@@ -3,16 +3,19 @@
    Chaque lien porte data-q (recherche dans chaque langue) ; on garde l'identifiant partenaire du pays. */
 (function () {
   var TAG = { fr: 'callitcards0b-21', it: 'callitcards-21', de: 'callitcards04-21', es: 'callitcards06-21', 'co.uk': 'callitcards0c-21',
-    nl: 'callitcards0f-21', pl: 'callitcards03-21', se: 'callitcard076-21' };
+    nl: 'callitcards0f-21', pl: 'callitcards03-21', se: 'callitcard076-21',
+    com: 'callitcards-20' };
   var DOM = { FR: 'fr', MC: 'fr', LU: 'fr', BE: 'fr', IT: 'it', SM: 'it', VA: 'it', DE: 'de', AT: 'de', CH: 'de', LI: 'de', ES: 'es', AD: 'es', PT: 'es',
-    GB: 'co.uk', IE: 'co.uk', MT: 'co.uk', CY: 'co.uk', IS: 'co.uk', NL: 'nl', PL: 'pl', SE: 'se' };
+    GB: 'co.uk', IE: 'co.uk', MT: 'co.uk', CY: 'co.uk', IS: 'co.uk', NL: 'nl', PL: 'pl', SE: 'se', US: 'com' };
   var TZ = { 'Europe/Paris': 'FR', 'Europe/Monaco': 'FR', 'Europe/Luxembourg': 'LU', 'Europe/Brussels': 'BE', 'Europe/Rome': 'IT', 'Europe/San_Marino': 'IT',
     'Europe/Vatican': 'IT', 'Europe/Berlin': 'DE', 'Europe/Busingen': 'DE', 'Europe/Vienna': 'AT', 'Europe/Zurich': 'CH', 'Europe/Vaduz': 'LI',
     'Europe/Madrid': 'ES', 'Atlantic/Canary': 'ES', 'Africa/Ceuta': 'ES', 'Europe/Andorra': 'AD', 'Europe/Lisbon': 'PT', 'Atlantic/Madeira': 'PT',
     'Atlantic/Azores': 'PT', 'Europe/London': 'GB', 'Europe/Dublin': 'IE', 'Europe/Malta': 'MT', 'Asia/Nicosia': 'CY', 'Atlantic/Reykjavik': 'IS',
-    'Europe/Amsterdam': 'NL', 'Europe/Warsaw': 'PL', 'Europe/Stockholm': 'SE' };
-  // Langue des recherches pour chaque Amazon (nl, pl, se : recherche en anglais)
-  var QL = { fr: 'fr', it: 'it', de: 'de', es: 'es', 'co.uk': 'en', nl: 'en', pl: 'en', se: 'en' };
+    'Europe/Amsterdam': 'NL', 'Europe/Warsaw': 'PL', 'Europe/Stockholm': 'SE',
+    'America/New_York': 'US', 'America/Chicago': 'US', 'America/Denver': 'US', 'America/Phoenix': 'US', 'America/Los_Angeles': 'US',
+    'America/Anchorage': 'US', 'Pacific/Honolulu': 'US', 'America/Detroit': 'US', 'America/Boise': 'US', 'America/Indiana/Indianapolis': 'US' };
+  // Langue des recherches pour chaque Amazon (nl, pl, se, com : recherche en anglais)
+  var QL = { fr: 'fr', it: 'it', de: 'de', es: 'es', 'co.uk': 'en', nl: 'en', pl: 'en', se: 'en', com: 'en' };
   function pays() {
     try { var s = JSON.parse(localStorage.getItem('callit.v1.settings') || '{}'); if (s && s.country) return s.country; } catch (e) { /* rien */ }
     try { var z = Intl.DateTimeFormat().resolvedOptions().timeZone; if (TZ[z]) return TZ[z]; } catch (e) { /* rien */ }
