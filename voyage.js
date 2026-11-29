@@ -590,18 +590,19 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       <div class="dw-item dw-siderow"><b>Mode</b><div class="dw-mode" role="group" aria-label="Mode clair ou sombre"><button class="m-sun${isDark() ? '' : ' on'}" data-act="vydark" data-v="clair" aria-pressed="${!isDark()}" aria-label="Mode clair">${SUN}</button><button class="m-moon${isDark() ? ' on' : ''}" data-act="vydark" data-v="sombre" aria-pressed="${isDark()}" aria-label="Mode sombre">${MOON}</button></div></div>
       <div class="dw-item dw-siderow"><b>Menu</b><div class="dw-side" role="group" aria-label="Côté du menu"><button data-act="vymenuside" data-side="g" class="${menuRight() ? '' : 'on'}" aria-pressed="${!menuRight()}">Gauche</button><button data-act="vymenuside" data-side="d" class="${menuRight() ? 'on' : ''}" aria-pressed="${menuRight()}">Droite</button></div></div>`;
   }
-  /* Tuiles « Tout CallIt! » de l'accueil (29/11/2026) : 8 fonctions avec les mêmes logos que ce menu. « Masquer » les retire
+  /* Tuiles « Tout CallIt! » de l'accueil (29/11/2026) : 8 fonctions (7 sans la salle 3D) avec les mêmes logos que ce menu. « Masquer » les retire
      (elles restent ici, et reviennent dans Réglages > Affichage). */
   const CUBE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>';
   function tuiles() {
     const t = [
       PKM ? ['scan', 'Scanner', icon('camera', 18), '#0a7a44'] : ['#/recherche', 'Rechercher une carte', icon('search', 18), '#16161a'],
-      ['#/live', 'Mode Live', LIVE_DOT, null],
+      // Le Mode Live garde son bouton au-dessus des tuiles (app.js, homeRow) : il se voyait moins bien en tuile (Jérémie, 29/11)
       ['#/collection', G() ? 'Ma collection' : 'Portefeuille', icon('coll', 18), '#0a7a44'],
       ['#/envies', 'Mes envies', HEART_RED, 'soft'],
       ['#/annonce', 'Vérifier une annonce', GAVEL, '#b4232a'],
       ['#/salles', 'Social', icon('social', 18), '#3a6ea5'],
-      window.CallItSalle && window.CallItSalle.dispo() ? ['#/salle', 'Ma salle 3D', CUBE, '#4a2328'] : PKM ? ['#/indices', 'Indices de prix', icon('chart', 18), 'green'] : ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
+      ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', CUBE, '#4a2328']] : []),
+      PKM ? ['#/indices', 'Indices de prix', icon('chart', 18), 'green'] : ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
       ['#/voyage', 'En voyage', PIN, '#0a7a44']
     ];
     const sw = (ic, c) => !c ? `<span class="hl-sw sw-live">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw" style="background:${c}">${ic}</span>`;
