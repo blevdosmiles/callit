@@ -114,7 +114,8 @@ const entetes = env => ({ apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bear
 
 // Cherche les demandes à inviter, réserve chacune (invite_le), puis envoie le mail.
 export async function inviterTesteurs(env) {
-  if (!env.SUPABASE_SERVICE_KEY || !env.BREVO_API_KEY) return 0;
+  const cle = env.BREVO_API_KEY || env.brevo_api_key; // le secret a été créé en minuscules le 29/11
+  if (!env.SUPABASE_SERVICE_KEY || !cle) return 0;
   const filtre = MODE === 'groupe' && LIEN_GROUPE ? '' : '&or=(plateforme.eq.ios,ajoute.is.true)';
   const r = await fetch(SUPA + '/rest/v1/testeurs?select=id,email,plateforme,langue&invite_le=is.null' + filtre + '&order=id&limit=20', { headers: entetes(env) });
   if (!r.ok) return 0;
@@ -127,7 +128,7 @@ export async function inviterTesteurs(env) {
     if (!pris.length) continue;
     const m = mailTesteur(t);
     const e = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST',
-      headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
+      headers: { 'api-key': cle, 'content-type': 'application/json', accept: 'application/json' },
       body: JSON.stringify({ sender: { name: 'Jérémie · CallIt!', email: 'request@callitcards.com' }, replyTo: { email: 'request@callitcards.com' },
         to: [{ email: t.email }], subject: m.sujet, textContent: m.texte, htmlContent: html(m.texte), tags: ['testeur'] }) }).catch(() => null);
     if (e && e.ok) n++;
