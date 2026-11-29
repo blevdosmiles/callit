@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SA6pnNxxt9npPXAUSQ8Vx7aO3Wgye3JgPz1662BN5FM=' 'sha256-mYc1QkBTQetcuFULwDf6ZB3gnZFMtyvObDMwrSyB7oE=' 'sha256-kakPqUDptBeIJMgpFfihghDlcvzA6Y0xtrG9PmWUXII='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SA6pnNxxt9npPXAUSQ8Vx7aO3Wgye3JgPz1662BN5FM=' 'sha256-46FBgesIaZhoDZ/YMu4Bs5h00QkP64WkB9coaPD41UM=' 'sha256-nBe7b6Wrbnp/qqGHqJhYruKYdUSVO3fg2bHpy2xYScM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://callitcards.com https://www.callitcards.com https://assets.tcgdex.net https://images.pokemontcg.io https://cards.scryfall.io https://en.onepiece-cardgame.com; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0e100f">
@@ -207,6 +207,14 @@ body.amenage .mode { display: none; }
 .tour .rond:hover { background: rgba(255, 255, 255, .08); }
 .tour .rond svg { width: 18px; height: 18px; }
 #zone-nom { min-width: 112px; padding: 0 2px; text-align: center; font-size: 14.5px; font-weight: 500; white-space: nowrap; }
+/* joystick (écrans tactiles) : en bas à gauche, au-dessus de la barre ; vers le haut pour avancer, sur les côtés pour tourner */
+#manette { position: fixed; z-index: 2; left: max(16px, calc(env(safe-area-inset-left, 0px) + 10px)); bottom: calc(var(--feuille, 64px) + 14px); width: 108px; height: 108px; box-sizing: border-box; border-radius: 50%; display: none; place-items: center; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; color: rgba(236, 236, 234, .5); background: rgba(16, 17, 19, .3); border: 1px solid rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+body.tactile #manette { display: grid; }
+body.tactile.lecture #manette, body.tactile.amenage #manette { display: none; }
+.manette-fleches { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#manette-bouton { width: 46px; height: 46px; border-radius: 50%; background: rgba(236, 236, 234, .9); box-shadow: 0 2px 10px rgba(0, 0, 0, .45); pointer-events: none; transition: transform .2s cubic-bezier(.2, .8, .3, 1.15); }
+#manette.actif { background: rgba(16, 17, 19, .48); }
+#manette.actif #manette-bouton { transition: none; }
 #bascule { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; font-size: 14.5px; font-weight: 600; border: 0; }
 #bascule svg { width: 17px; height: 17px; }
 #bascule[aria-expanded="true"] { background: rgba(255, 255, 255, .2); }
@@ -302,6 +310,14 @@ body.amenage .mode { display: none; }
 .cl-carte[aria-pressed="true"] .nom { color: var(--texte); }
 .cl-carte .rang { position: absolute; top: -3px; right: -3px; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: var(--gain); color: #0d1410; font-size: 12px; font-weight: 700; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
 .cl-carte .rang:empty { display: none; }
+/* « Toutes les cartes » : ce qu'on n'a pas porte « ★ envie » (seul le propriétaire le voit) */
+.cl-source { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, .07); }
+.cl-source [role="tab"], .cl-source [role="tab"]:hover { flex: 1; min-width: 0; padding: 9px 10px; border-radius: 999px; background: transparent; color: var(--texte); font-size: 14.5px; font-weight: 500; white-space: nowrap; }
+.cl-source [role="tab"]:hover { background: rgba(255, 255, 255, .06); }
+.cl-source [role="tab"][aria-selected="true"] { background: #ececea; color: #111214; }
+.cl-carte .envie { position: absolute; left: 7px; top: 7px; padding: 2px 7px; border-radius: 999px; background: rgba(16, 17, 19, .82); color: #fff; font-size: 11px; font-weight: 600; line-height: 1.4; pointer-events: none; }
+.cl-note-envie { margin: 0; color: var(--doux); font-size: 12.5px; }
+.etoile-envie { color: var(--texte); }
 .cl-plus { grid-column: 1 / -1; justify-self: center; margin: 4px 0 8px; }
 .cl-vide { grid-column: 1 / -1; margin: 24px 0; text-align: center; color: var(--doux); font-size: 13.5px; }
 .cl-choix-pied { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding-top: 2px; }
@@ -328,7 +344,11 @@ body.amenage .mode { display: none; }
   #panneau .onglets { order: 2; margin: 0 -8px; padding-top: 6px; border-top: 1px solid var(--trait); }
 }
 @media (max-width: 370px) { #zone-nom { min-width: 96px; font-size: 14px; } #bascule { padding: 0 14px; } .tour .rond { width: 36px; } .onglets [role="tab"], .onglets [role="tab"]:hover { padding: 9px 6px; font-size: 14px; } }
-@media (prefers-reduced-motion: reduce) { #dock { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #dock { transition: none; } #manette-bouton { transition: none; } }
+/* téléphone : la fiche d'un objet et la feuille des réglages sont en bas, à la place du joystick */
+@media (max-width: 859px) { body.tactile.reglage #manette, body.tactile.fiche-ouverte #manette { display: none; } }
+/* visite de la salle d'un autre : on se promène et on feuillette, sans rien changer */
+body.visite #bascule, body.visite #lc-ranger, body.visite #panneau { display: none; }
 body.appli #toast { top: calc(12px + env(safe-area-inset-top, 0px)); }
 
 /* image d'attente : la salle telle qu'on l'a laissée (ou la salle d'exemple), remplacée en fondu par la 3D */
@@ -351,12 +371,13 @@ body.appli .titre, body.appli .mode { display: none; }
 <img id="apercu" alt="" decoding="async" fetchpriority="high">
 <div id="voile" aria-hidden="true"></div>
 <script>
-/* la salle s'affiche tout de suite : photo prise à sa dernière visite (même forme d'écran) */
-(function () {
-  var im = document.getElementById('apercu'), a = innerWidth / innerHeight, d = null;
-  try { d = JSON.parse(localStorage.getItem('callit-salle-3d-appli-apercu') || 'null'); } catch (e) {}
+/* la salle s'affiche tout de suite : photo prise à sa dernière visite (même forme d'écran, même jeu) */
+window.CALLIT_APERCU = function (jeu) {
+  var im = document.getElementById('apercu'), a = innerWidth / innerHeight, d = null; if (!im) return;
+  var j = typeof jeu === 'string' && /^[a-z]{2,8}$/.test(jeu) && jeu !== 'pkm' ? '-' + jeu : '';
+  try { d = JSON.parse(localStorage.getItem('callit-salle-3d-appli' + j + '-apercu') || 'null'); } catch (e) {}
   if (d && d.img && Math.abs(d.a - a) < .12) im.src = d.img; else im.remove();
-})();
+};
 </script>
 
 <header class="titre">
@@ -495,6 +516,11 @@ body.appli .titre, body.appli .mode { display: none; }
   <button id="bascule" class="verre" aria-expanded="false" aria-controls="panneau"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10"/><path d="M18 6h2"/><circle cx="16" cy="6" r="2"/><path d="M4 12h4"/><path d="M12 12h8"/><circle cx="10" cy="12" r="2"/><path d="M4 18h12"/><path d="M20 18h0"/><circle cx="18" cy="18" r="2"/></svg>Personnaliser</button>
 </nav>
 
+<div id="manette" aria-hidden="true">
+  <svg class="manette-fleches" viewBox="0 0 108 108" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m48 17 6-6 6 6"/><path d="m48 91 6 6 6-6"/><path d="m17 48-6 6 6 6"/><path d="m91 48 6 6-6 6"/></svg>
+  <span id="manette-bouton"></span>
+</div>
+
 <aside id="visite" class="verre" aria-label="Vue visiteur" hidden>
   <div class="section">
     <p class="aide">Ce que voit quelqu’un qui ouvre le lien de ta salle. Touche un objet pour voir ce que c’est et où l’acheter.</p>
@@ -584,9 +610,11 @@ body.appli .titre, body.appli .mode { display: none; }
       <h3 id="cl-choix-titre">Choisir les cartes</h3>
       <button type="button" class="rond" id="cl-choix-fermer" aria-label="Fermer sans changer" title="Fermer sans changer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
+    <div class="cl-source" id="cl-source" role="tablist" aria-label="Où chercher" hidden><button type="button" role="tab" data-source="moi" aria-selected="true">Ma collection</button><button type="button" role="tab" data-source="tout" aria-selected="false">Toutes les cartes</button></div>
     <label class="cache" for="cl-cherche">Chercher une carte</label>
     <input id="cl-cherche" type="search" autocomplete="off" spellcheck="false" placeholder="Chercher un nom, un set, un numéro">
     <div class="cl-grille" id="cl-grille" role="group" aria-label="Tes cartes, dans l’ordre où tu les touches"></div>
+    <p class="cl-note-envie" id="cl-note-envie" hidden>★ = pas dans ta collection. Toi seul le vois.</p>
     <div class="cl-choix-pied"><span id="cl-choix-compte">Aucune carte</span><button type="button" class="principal" id="cl-valider">Valider</button></div>
   </div>
 </div>
@@ -600,16 +628,24 @@ body.appli .titre, body.appli .mode { display: none; }
   function lancer(d, origine) {
     if (window.CALLIT_SALLE) return;
     window.CALLIT_SALLE = d; window.CALLIT_ORIGINE = origine;
-    var s = document.createElement('script'); s.type = 'module'; s.src = 'salle.js?v=c6aef4c65b'; document.body.appendChild(s);
+    var s = document.createElement('script'); s.type = 'module'; s.src = 'salle.js?v=2a59dfcd4f'; document.body.appendChild(s);
   }
   addEventListener('message', function (e) {
-    if (e.source !== parent || !e.data || e.data.type !== 'callit-salle-donnees') return;
+    if (e.source !== parent || !e.data || (e.data.type !== 'callit-salle-donnees' && e.data.type !== 'callit-salle-visite')) return;
     if (e.origin !== location.origin && !OK.test(e.origin)) return;
-    lancer(e.data.donnees || { vide: true }, e.origin);
+    if (window.CALLIT_SALLE) return;
+    var d = e.data.donnees && typeof e.data.donnees === 'object' ? e.data.donnees : { vide: true };
+    if (e.data.type === 'callit-salle-visite') {
+      // la salle d'un autre (« Salles ») : son état arrive avec ses données ; rien n'est écrit sur cet appareil
+      window.CALLIT_VISITE = { etat: e.data.etat && typeof e.data.etat === 'object' ? e.data.etat : null };
+      var im = document.getElementById('apercu'); if (im) im.remove();
+    } else window.CALLIT_APERCU(d.jeu);
+    lancer(d, e.origin);
   });
   // ouverte seule (sans l'appli autour) : la salle d'exemple
-  if (parent === window) lancer({ vide: true }, location.origin);
-  else parent.postMessage({ type: 'callit-salle-pret' }, '*');
+  if (parent === window) { window.CALLIT_APERCU('pkm'); lancer({ vide: true }, location.origin); }
+  // « visite » : cette salle sait montrer la salle d'un autre sans rien garder (l'appli peut proposer la visite)
+  else parent.postMessage({ type: 'callit-salle-pret', visite: true }, '*');
 })();
 </script>
 </body>
