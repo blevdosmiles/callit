@@ -1419,9 +1419,9 @@ async function ctrIaRun(o) {
       if (q.raison === 'connexion') { save('retourConnexion', '#/centrage'); toast(F('Connecte-toi pour l’analyse complète : le compte est gratuit.')); location.hash = '#/reglages'; } else toast(CallItCredits.refus(q));
       return;
     }
-    let restent = todo.length;
-    todo.forEach(j => CallItIA.bords(j.img, j.f, j.L, plus(j.f)).then(r => { garde(j, r); if (o && o.fin) o.fin(j, r); if (window.CallItAttente) CallItAttente.fin(j.img, r); render(); })
-      .finally(() => { if (--restent === 0) { if (CallItIA.ticket) CallItIA.ticket(null); ctrSoumettreApres(); } }));
+    let restent = todo.length, reussie = false;
+    todo.forEach(j => CallItIA.bords(j.img, j.f, j.L, plus(j.f)).then(r => { garde(j, r); if (r && r.j && !r.err) reussie = true; if (o && o.fin) o.fin(j, r); if (window.CallItAttente) CallItAttente.fin(j.img, r); render(); })
+      .finally(() => { if (--restent === 0) { if (CallItIA.ticket) CallItIA.ticket(null); ctrSoumettreApres(); if (window.CallItEtape) CallItEtape(reussie ? 'parcours/5-analyse-finie' : 'parcours/5-analyse-echec'); } }));
   });
 }
 // Sans compte, le bouton de l'analyse complète n'existe pas : on dit pourquoi et on propose le compte gratuit
@@ -1885,7 +1885,7 @@ function ctrAvisVisiteurs(l = lienPour()) {
   d.addEventListener('click', async e => {
     const b = e.target.closest('[data-av]'); if (!b) return; const a = b.dataset.av;
     if (a === 'compte') { save('retourConnexion', location.hash); d.close(); location.hash = '#/reglages'; return; }
-    if (a === 'copier') { try { await navigator.clipboard.writeText(l.url); toast(tr('Lien copié')); } catch (er) { prompt('', l.url); } return; }
+    if (a === 'copier') { try { await navigator.clipboard.writeText(l.url); toast(tr('Lien copié')); if (window.CallItEtape) CallItEtape('partage/analyse/lien-copie'); } catch (er) { prompt('', l.url); } return; }
     if (a === 'ajouter') {
       const x = (R.defauts || []).find(y => y.id === b.dataset.id), f = x && (l.faces || {})[x.f]; if (!x || !f) return;
       const img = ['recto', 'verso'].map(k => k === CTR.side ? CTR.img : (CTR.faces[k] || {}).img).find(i => ctrCleImg(i) === f.k);
@@ -1955,15 +1955,16 @@ function ctrShare() {
     // Le lien seul (beaucoup d'applis gardent l'image et jettent le texte quand on partage les deux) : menu de partage, sinon copié
     // Le lien porte le code d'invitation du membre (parrainage, credits.js)
     const lienP = link && window.CallItCredits ? CallItCredits.lien(link.url) : link && link.url;
-    if (b.dataset.sl === 'lien') { if (!link) return; try { if (navigator.share) { await navigator.share({ url: lienP }); return; } } catch (er) { if (er && er.name === 'AbortError') return; }
-      try { await navigator.clipboard.writeText(lienP); toast(tr('Lien copié')); } catch (er) { prompt('', lienP); } return; }
+    if (b.dataset.sl === 'lien') { if (!link) return; try { if (navigator.share) { window.__ciPartage = 'lien'; await navigator.share({ url: lienP }); return; } } catch (er) { if (er && er.name === 'AbortError') return; }
+      try { await navigator.clipboard.writeText(lienP); toast(tr('Lien copié')); if (window.CallItEtape) CallItEtape('partage/analyse/lien-copie'); } catch (er) { prompt('', lienP); } return; }
     if (b.dataset.sl !== 'go') { if (b.dataset.sl !== lang) { lang = b.dataset.sl; S.shareLang = lang; saveS(); make(); } return; }
     if (!blob) return;
     const D = await shareDict(lang), file = new File([blob], 'callit-centrage.jpg', { type: 'image/jpeg' });
     try {
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: (D['Mon centrage mesuré avec CallIt!'] || 'Mon centrage mesuré avec CallIt!') + ' · ' + (link ? lienP : 'https://callitcards.com') }); return; }
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { window.__ciPartage = 'image'; await navigator.share({ files: [file], text: (D['Mon centrage mesuré avec CallIt!'] || 'Mon centrage mesuré avec CallIt!') + ' · ' + (link ? lienP : 'https://callitcards.com') }); return; }
     } catch (er) { if (er && er.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = url; a.download = 'callit-centrage.jpg'; document.body.appendChild(a); a.click(); a.remove();
+    if (window.CallItEtape) CallItEtape('partage/analyse/image-enregistree');
   });
   d.addEventListener('close', () => { tok++; if (url) setTimeout(() => URL.revokeObjectURL(url), 4000); d.remove(); });
   document.body.appendChild(d); d.showModal(); make();
@@ -3916,14 +3917,19 @@ function accountPanel() {
 /* ---------- Statistiques (réservées au propriétaire) ----------
    Le serveur vérifie lui-même que le compte connecté a le droit (fonction stats_globales, voir outils/supabase/schema.sql).
    Seuls des totaux anonymes arrivent ici : jamais d'e-mail ni « qui possède quoi ». */
-let statsAdmin = false, STATS = null, statsLoading = false, statsErr = '';
+let statsAdmin = false, STATS = null, STATS_ACT = null, statsLoading = false, statsErr = '';
 async function checkStatsAdmin() {
   try { const { data, error } = await sb.rpc('stats_suis_je_admin'); statsAdmin = !error && data === true; } catch (e) { statsAdmin = false; }
   if (statsAdmin && /^#\/(reglages|stats)/.test(location.hash)) render();
 }
 async function loadStats() {
   if (statsLoading) return; statsLoading = true; statsErr = '';
-  try { const { data, error } = await sb.rpc('stats_globales'); if (error) throw error; STATS = data; }
+  try {
+    const [g, a] = await Promise.all([sb.rpc('stats_globales'), sb.rpc('stats_activite').catch(e => ({ error: e }))]);
+    if (g.error) throw g.error; STATS = g.data;
+    // Activité des autres comptes (outils/supabase/stats_activite.sql) : absente tant que le SQL n'est pas lancé
+    STATS_ACT = a && !a.error ? a.data : null;
+  }
   catch (e) { statsErr = e && e.code === '42501' ? 'refus' : 'reseau'; }
   statsLoading = false; render();
 }
@@ -3955,6 +3961,7 @@ function viewStats() {
   };
   const top = X.top_envies || [], topc = X.top_collection || [];
   return head + `<div class="pad stack" style="gap:6px;margin-top:4px"><div class="small">Chiffres globaux et anonymes, mis à jour à l’ouverture de la page (${esc(new Date(X.maj).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' }))}). <a href="#" data-act="statsreload">Actualiser</a></div></div>
+  ${statsActivite(n, tile)}
   <div class="sect"><h2 class="h2">Comptes</h2></div>
   <div class="pad statgrid">${tile(X.utilisateurs, 'comptes créés')}${tile(X.actifs_30j, 'connectés ces 30 jours', pctOf(X.actifs_30j, X.utilisateurs))}</div>
   <div class="sect"><h2 class="h2">Envies</h2></div>
@@ -3967,6 +3974,16 @@ function viewStats() {
   ${top.length ? `<div class="list">${top.map(cardLine).join('')}</div>` : '<div class="pad small">Aucune envie pour le moment.</div>'}
   <div class="sect"><h2 class="h2">Cartes les plus collectionnées</h2></div>
   ${topc.length ? `<div class="list">${topc.map(cardLine).join('')}</div>` : '<div class="pad small">Aucune carte pour le moment.</div>'}`;
+}
+// Ce que font les autres (ton compte et ceux de stats_admins retirés) : analyses, lectures de carte, nouveaux comptes.
+// Les étapes du parcours et les partages anonymes sont dans GoatCounter (événements parcours/… et partage/…).
+function statsActivite(n, tile) {
+  const A = STATS_ACT;
+  if (!A) return `<div class="sect"><h2 class="h2">Activité des visiteurs</h2></div><div class="pad small">Pas encore installée : lance outils/supabase/stats_activite.sql dans Supabase.</div>`;
+  const depuis = A.depuis ? new Date(A.depuis).toLocaleString(LOCALE, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+  return `<div class="sect"><h2 class="h2">Activité des visiteurs</h2><div class="small" style="margin-top:4px">Sans ton compte. ${depuis ? 'Analyses comptées depuis le ' + esc(depuis) + '.' : 'Aucune analyse comptée pour l’instant.'}</div></div>
+  <div class="pad statgrid">${tile(A.analyses_jour, 'analyses complètes aujourd’hui', n(A.analyseurs_jour) + (A.analyseurs_jour > 1 ? ' comptes' : ' compte'))}${tile(A.analyses_total, 'analyses complètes en tout', n(A.analyseurs_total) + (A.analyseurs_total > 1 ? ' comptes' : ' compte'))}${tile(A.lectures_jour, 'lectures de carte aujourd’hui', n(A.lectures_total) + ' en tout')}${tile(A.comptes_jour, 'nouveaux comptes aujourd’hui', n(A.comptes_total) + ' en tout')}</div>
+  <div class="pad small">Étapes du scan et partages (sans compte aussi) : <a href="https://callit.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a>, lignes « parcours/… » et « partage/… ».</div>`;
 }
 // Lien d'analyse expiré (callitcards.com/zu42g après 48 h) : l'accueil, avec l'invitation à analyser sa carte, au lieu d'une erreur
 let LIEN_EXPIRE = /[?&]lien=expire\b/.test(location.search);
