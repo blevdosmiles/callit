@@ -99,7 +99,7 @@
   }
   function phStart() {
     if (!PH.ok) return;
-    phOpen().then(db => new Promise((ok, ko) => { const t = db.transaction('t'), o = t.objectStore('t'), k = o.getAllKeys(), v = o.getAll(); t.oncomplete = () => ok([k.result, v.result]); t.onerror = t.onabort = () => ko(t.error); }))
+    PH.pret = phOpen().then(db => new Promise((ok, ko) => { const t = db.transaction('t'), o = t.objectStore('t'), k = o.getAllKeys(), v = o.getAll(); t.oncomplete = () => ok([k.result, v.result]); t.onerror = t.onabort = () => ko(t.error); }))
       .then(([keys, vals]) => {
         const have = new Set(mine().map(it => it.id)), gone = [];
         // Une carte retirée emporte ses photos (sauf si la collection n'a pas pu être lue : on ne touche à rien)
@@ -442,7 +442,18 @@
     if (!list.length) return `<div class="panel stack" style="gap:8px"><b style="font-size:var(--t-m)">${F('Quelle carte ?')}</b><div class="small">${F('Ajoute ta carte dans CallIt! pour voir sa valeur à côté du centrage.')}</div><a class="btn small" href="#/sport/ajout" style="align-self:flex-start">${F('Ajouter une carte')}</a></div>`;
     return `<div class="panel stack" style="gap:8px"><b style="font-size:var(--t-m)">${F('Quelle carte ?')}</b><div class="list">${list.slice(0, 30).map(it => `<button class="line" data-act="agcard" data-key="${esc(PFX + it.id)}" style="width:100%;text-align:left;font:inherit;color:inherit"><span class="thumb">${pic(it)}</span><span class="mid"><b>${esc(title(it))}</b><span>${esc(line(it))}</span></span></button>`).join('')}</div></div>`;
   }
-  window.CallItSport = { agInfo, agPick, get on() { return isOn(); } };
+  // La salle 3D (salle-3d.js) : mes cartes, leur valeur (la mienne, sinon le prix payé, en euros) et leur petite photo (recto).
+  // Dans l'appli téléphone, la salle vient du site : les photos partent en images (data:), 400 au plus, les plus chères d'abord.
+  async function salle(o = {}) {
+    phOnce(); try { await PH.pret; } catch (e) { /* sans photos */ }
+    const l = mine().map(it => ({ it, nom: title(it), ligne: line(it), sport: SPORT[it.sp] && it.sp !== 'autre' ? tr(SPORT[it.sp]) : '', v: (value(it) || {}).v || 0, photo: PH.urls.get(it.id + ':r') || '' }));
+    if (!o.dataUrl) return l;
+    const lire = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result || '')); r.onerror = () => ok(''); r.readAsDataURL(b); });
+    const tri = l.slice().sort((a, b) => b.v - a.v), garde = new Set(tri.slice(0, 400));
+    for (const x of l) { if (!x.photo) continue; if (!garde.has(x)) { x.photo = ''; continue; } try { x.photo = await lire(await phGet('t', x.it.id + ':r')); } catch (e) { x.photo = ''; } }
+    return l;
+  }
+  window.CallItSport = { agInfo, agPick, salle, get on() { return isOn(); } };
 
 
   /* ---------- Événements ---------- */
