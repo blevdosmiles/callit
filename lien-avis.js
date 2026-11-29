@@ -73,7 +73,7 @@
         : `<div class="row sp small"><span></span><button type="button" class="lnk" data-av="signaler">${esc(T.signaler)}</button></div>`}
       <div class="row"><button type="button" class="btn s${moi.dt ? ' on' : ''}" data-av="doute" aria-pressed="${moi.dt}">${esc(moi.dt ? '✓ ' + T.doute : T.doute)}</button><span class="small">${esc(T.douteS)}</span></div>
       ${pts ? `<div class="box row sp av-oeil"><span class="av-rg r${pts.rang}" aria-hidden="true"></span><div style="flex:1;min-width:0"><div class="small">${esc(T.tonOeil)}</div><b>${esc(T.rangs[pts.rang])}</b><div class="small">${esc(fmt(T.pts, pts.total))}${pts.mois ? ' · ' + esc(fmt(T.ptsMois, pts.mois)) : ''}${pts.place ? ' (' + esc(fmt(T.place, pts.place)) + ')' : ''}</div></div><button type="button" class="btn s" data-av="classement">${esc(T.classer)}</button></div>`
-        : `<div class="box row sp av-oeil"><span class="small" style="flex:1">${esc(T.gagner)}</span><a class="btn s" href="/#/reglages">${esc(T.connecter)}</a></div>
+        : `<div class="box row sp av-oeil"><span class="small" style="flex:1">${esc(T.gagner).replace('CallIt!', 'Call<i class="it">It!</i>')}</span><a class="btn s" href="/#/reglages">${esc(T.connecter)}</a></div>
       <div class="row"><button type="button" class="lnk" data-av="classement">${esc(T.classement)}</button></div>`}`;
     feuilleDessine(); ctrDessine(); quiDessine();
   }
