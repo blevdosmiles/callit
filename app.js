@@ -1107,9 +1107,9 @@ CTR.courbeDe = new Map();
 const ctrCourbeDe = img => { const r = img && CTR.courbeDe.get(img); return r && r.v && r.v.courbe && !CTR.courbeNon.has(img) ? r : null; };
 // Parcours « Scanner une carte » : l'écran des contours n'est pas montré, on relève donc la courbure de chaque face validée ici
 CTR.courbeVu = new Set();
-function ctrCourbeLance(img, L) {
+function ctrCourbeLance(img, L, side) {
   if (!img || !L || !window.CallItCourbure || CTR.courbeDe.has(img) || CTR.courbeVu.has(img)) return; CTR.courbeVu.add(img);
-  CallItCourbure.pour(img, L.slice()).then(r => { if (!r) return; CTR.courbeDe.set(img, r); if (r.v && r.v.courbe) render(); }).catch(() => {});
+  CallItCourbure.pour(img, L.slice(), { sansBord: CTR.type === 'full' && side === 'recto' }).then(r => { if (!r) return; CTR.courbeDe.set(img, r); if (r.v && r.v.courbe) render(); }).catch(() => {});
 }
 const ctrCourbeIgn = img => !!(img && CTR.courbeIgn.has(img));
 function ctrCourbeMaj() {
@@ -1117,7 +1117,7 @@ function ctrCourbeMaj() {
   const k = CTR.img.length + ':' + CTR.img.slice(-40) + ':' + CTR.L.map(v => Math.round(v * 2)).join(',');
   if (CTR.courbe && CTR.courbe.k === k) return;
   const img = CTR.img; CTR.courbe = { k, img, v: null };
-  CallItCourbure.pour(img, CTR.L.slice()).then(r => { if (CTR.courbe && CTR.courbe.k === k) { CTR.courbe.v = r && r.v; CTR.courbe.m = r && r.m; CTR.courbe.z = r && r.z; if (r) CTR.courbeDe.set(img, r); if (r && r.v && r.v.courbe && CTR.img === img) render(); } });
+  CallItCourbure.pour(img, CTR.L.slice(), { sansBord: CTR.type === 'full' && CTR.side === 'recto' }).then(r => { if (CTR.courbe && CTR.courbe.k === k) { CTR.courbe.v = r && r.v; CTR.courbe.m = r && r.m; CTR.courbe.z = r && r.z; if (r) CTR.courbeDe.set(img, r); if (r && r.v && r.v.courbe && CTR.img === img) render(); } });
 }
 // Ce que l'appli a vraiment relevé : le cadre (ou le bord) tracé en pointillé rouge sur la photo, à côté du trait droit
 const CTR_COTE_NOM = { l: 'Le bord gauche', r: 'Le bord droit', t: 'Le bord du haut', b: 'Le bord du bas' };
@@ -1153,11 +1153,13 @@ function ctrCourbeBloc() {
   // Compact (retour de Jérémie, 29/11) : chaque bouton a son explication à côté, sur la même ligne
   const ligne = 'gap:8px;flex-wrap:wrap;align-items:center';
   const V = ctrCourbeVu(), mm = V && V.mm ? V.mm.toLocaleString(LOCALE, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) : '';
-  const pourquoi = mm ? F('{0} se bombe de {1} mm (en rouge sur la photo) : le centrage risque d’être faux.', F(CTR_COTE_NOM[V.pire]), mm) : F('La bordure n’a pas la même épaisseur près des coins qu’au milieu (en rouge sur la photo) : le centrage risque d’être faux.');
-  return `<div class="panel stack ctr-courbe"><h2 class="h2">${F('Carte courbée ?')}</h2><p class="small" style="margin:0">${pourquoi}</p>
+  const pourquoi = mm ? F('{0} se bombe de {1} mm : le centrage risque d’être faux.', F(CTR_COTE_NOM[V.pire]), mm) : F('La bordure n’a pas la même épaisseur près des coins qu’au milieu : le centrage risque d’être faux.');
+  return `<div class="panel stack ctr-courbe"><h2 class="h2">${F('Carte courbée ?')}</h2><p class="small" style="margin:0">${pourquoi}</p>${ctrCourbeLegende()}
     <div class="row" style="${ligne}"><label class="btn small primary" style="flex:none">${icon('camera', 16)} ${F('Refaire la photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile3"></label><span class="small" style="flex:1;min-width:140px">${F('dans un toploader ou sous une vitre')}</span></div>
     <div class="row" style="${ligne}"><button class="btn small" data-act="ctrcourbeign" style="flex:none">${F('Ignorer le centrage')}</button><button class="linkbtn small" data-act="ctrcourbenon">${F('Elle est bien plate')}</button></div></div>`;
 }
+// Légende des zones (29/11, idée de Jérémie) : en trop en rouge, manquante en orange
+const ctrCourbeLegende = () => `<span class="ctr-courbe-leg small"><span><i class="trop"></i>${F('Bordure en trop')}</span><span><i class="manque"></i>${F('Bordure manquante')}</span></span>`;
 // Ligne Centrage de l'Analyse pour une face repérée courbée : ce qui se bombe, et de combien (mêmes chiffres que l'encadré)
 function ctrCourbeTxt(r, T2 = F) {
   const V = ctrCourbeVu(r, null), mm = V && V.mm ? V.mm.toLocaleString(LOCALE, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) : '';
@@ -1170,7 +1172,7 @@ function ctrCourbeMini(img, L) {
   // Les traits de la mesure (bleu = bord de la carte, vert = début du dessin), comme sur l'écran des contours
   const tr = Array.isArray(L) && L.length === 8 ? `<svg class="ctr-courbe-zones" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${L.map((v, i) => { const h = i >= 4, c = [1, 2, 5, 6].includes(i) ? '#18a35a' : '#2f6fe0';
     return h ? `<line x1="0" x2="100" y1="${v}" y2="${v}" stroke="${c}" stroke-width="1" stroke-opacity=".8" vector-effect="non-scaling-stroke"/>` : `<line y1="0" y2="100" x1="${v}" x2="${v}" stroke="${c}" stroke-width="1" stroke-opacity=".8" vector-effect="non-scaling-stroke"/>`; }).join('')}</svg>` : '';
-  return `<span class="ctr-courbe-mini"><span><img src="${esc(ctrSrc(img))}" alt=""><img class="ctr-courbe-zones" src="${r.z.url}" alt="">${tr}</span><span class="small">${F('En rouge : la bordure qui dépasse ou qui rentre, là où la carte n’est pas à plat. Pour un centrage exact, refais la photo dans un toploader ou sous une vitre.')}</span></span>`;
+  return `<span class="ctr-courbe-mini"><span><img src="${esc(ctrSrc(img))}" alt=""><img class="ctr-courbe-zones" src="${r.z.url}" alt="">${tr}</span><span class="stack" style="gap:4px">${ctrCourbeLegende()}<span class="small">${F('Pour un centrage exact, refais la photo dans un toploader ou sous une vitre.')}</span></span></span>`;
 }
 const CTR_NAMES = ['Bord gauche', 'Cadre gauche', 'Cadre droit', 'Bord droit', 'Bord haut', 'Cadre haut', 'Cadre bas', 'Bord bas'];
 function ctrDetect(img, hint, type = CTR.type) {
@@ -2171,7 +2173,7 @@ function agWhere(p) {
 function agFace(side) {
   const f = side === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[side] || {};
   if (!f.img || !f.L || !CTR.okd.has(f.img)) return null;
-  const r = ctrResult(f.L, side); ctrCourbeLance(f.img, f.L); return r && !r.bad ? (ctrCourbeIgn(f.img) ? { ...r, courbe: true } : ctrCourbeDe(f.img) ? { ...r, approx: ctrCourbeDe(f.img), img: f.img, L: f.L } : r) : null;
+  const r = ctrResult(f.L, side); ctrCourbeLance(f.img, f.L, side); return r && !r.bad ? (ctrCourbeIgn(f.img) ? { ...r, courbe: true } : ctrCourbeDe(f.img) ? { ...r, approx: ctrCourbeDe(f.img), img: f.img, L: f.L } : r) : null;
 }
 // Bordures pas symétriques par design (cartes cristal, certaines holo) : la comparaison avec l'image officielle corrige la mesure
 function agRef(c) {

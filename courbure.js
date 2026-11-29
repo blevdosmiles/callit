@@ -98,11 +98,14 @@
      Si le cadre imprimé se lit bien et ne suit pas du tout le bord, c'est le bord seul qui est abîmé (coupe, bord blanchi,
      reflet) : le côté ne compte pas. Sur une carte courbée, le cadre se bombe avec le bord. */
   const SEUIL = 0.45, SEUIL_EP = 0.06;
-  function verdict(m) {
+  /* sansBord (cartes sans bordure, full art / AR, 29/11) : pas de bordure unie, donc ni cadre ni épaisseur de bordure à
+     comparer. Seul compte le bord de la carte contre le fond. */
+  function verdict(m, sansBord) {
     if (!m) return null;
     const cotes = ['l', 'r', 't', 'b'].filter(k => { const { bord: b, cadre: c } = m[k];
       if (!b || b.rms > 0.12 || Math.abs(b.sag) < SEUIL) return false;
-      return !(c && c.rms < 0.2 && Math.abs(c.sag - b.sag) > Math.abs(b.sag) * 0.6); });
+      return sansBord || !(c && c.rms < 0.2 && Math.abs(c.sag - b.sag) > Math.abs(b.sag) * 0.6); });
+    if (sansBord) return { courbe: cotes.length > 0, fort: cotes.some(k => Math.abs(m[k].bord.sag) >= SEUIL * 2) || cotes.length >= 2, cotes };
     // 2e signe (idée de Jérémie) : bordures plus épaisses ou plus fines près des coins qu'au milieu, à épaisseur totale égale
     // sur une carte plate. Vraies photos à plat lues proprement : 3,4 % d'écart au plus ; dos du Gengar du 28/11 : 7,7 %.
     const sens = ['sx', 'sy'].filter(k => m[k] && m[k].tot >= 5 && Math.abs(m[k].var) >= SEUIL_EP);
@@ -149,7 +152,7 @@
        vraiment la bordure en venant du fond (vrai bord) et où elle finit en venant du dessin (vrai cadre). Les positions
        sont lissées sur toute la longueur, puis la zone entre le trait droit et la vraie limite est coloriée en rouge. */
     const mi = cw * 0.015, run = 3, out = document.createElement('canvas'); out.width = W; out.height = H; const og = out.getContext('2d');
-    og.fillStyle = 'rgba(230,30,30,0.62)'; let aire = 0;
+    const ROUGE = 'rgba(230,30,30,0.62)', ORANGE = 'rgba(255,145,0,0.8)'; let aire = 0;
     /* Une carte courbée se bombe d'un seul tenant : la vraie limite d'un côté est une droite ou une courbe douce, jamais une
        vague (retour de Jérémie, 29/11). On ajuste donc une parabole sur les positions relevées, en écartant les points
        qui s'en éloignent trop (ombre d'un doigt, reflet, tache) : ils ne forment pas de zone. */
@@ -194,8 +197,17 @@
         // on ne colorie que là où l'écart dépasse 0,35 % de la largeur (≈ 0,2 mm ; 0,6 % avant, trop haut pour le haut droit du dos du Gengar, 29/11) : en dessous, c'est le flou normal de la photo
         // ou un trait posé à un pixel près. Les bouts de zone sont fondus vers le trait pour un dessin continu.
         const seuil = Math.max(1.5, cw * 0.0035), e = vals.map(v => { const dv = v - ligne, ad = Math.abs(dv); return ad > seuil ? ligne + dv * Math.min(1, (ad - seuil) / seuil + 0.5) : ligne; });
-        og.beginPath(); T.forEach((u, i) => { const [x, y] = at(u, e[i]); i ? og.lineTo(x, y) : og.moveTo(x, y); });
-        for (let i = T.length - 1; i >= 0; i--) { const [x, y] = at(T[i], ligne); og.lineTo(x, y); } og.closePath(); og.fill();
+        /* « En trop » (rouge) et « manquant » (orange), idée de Jérémie (29/11) : la bordure est en trop quand le vrai bord sort
+           du trait bleu ou que la bordure entre dans le dessin ; elle manque quand le bord rentre (le fond se voit entre le
+           trait et la carte) ou que le dessin entre dans la bordure. */
+        const estBordLigne = ligne === b0;
+        for (const sg of [1, -1]) {
+          const e2 = e.map(v => (v - ligne) * dir * sg > 0 ? v : ligne); if (e2.every(v => v === ligne)) continue;
+          const trop = estBordLigne ? sg < 0 : sg > 0;
+          og.fillStyle = trop ? ROUGE : ORANGE;
+          og.beginPath(); T.forEach((u, i) => { const [x, y] = at(u, e2[i]); i ? og.lineTo(x, y) : og.moveTo(x, y); });
+          for (let i = T.length - 1; i >= 0; i--) { const [x, y] = at(T[i], ligne); og.lineTo(x, y); } og.closePath(); og.fill();
+        }
         e.forEach(v => { aire += Math.abs(v - ligne); });
       }
     }
@@ -215,8 +227,9 @@
     return { url: out.toDataURL('image/png'), part: aire / (cw * (Y3 - Y0)) * 100 };
   }
 
-  function pour(src, L) {
-    return new Promise(ok => { const im = new Image(); im.onload = () => { try { const m = mesure(im, L); ok({ m, v: verdict(m), z: zones(im, L) }); } catch (e) { ok(null); } }; im.onerror = () => ok(null); im.src = src; });
+  // o.sansBord : carte sans bordure (pas de zones en couleur : il n'y a pas de couleur de bordure à suivre)
+  function pour(src, L, o = {}) {
+    return new Promise(ok => { const im = new Image(); im.onload = () => { try { const m = mesure(im, L); if (o.sansBord) { ['l', 'r', 't', 'b'].forEach(k => { if (m[k]) { m[k].cadre = null; if (m[k].pts) m[k].pts.cadre = null; } }); m.sx = m.sy = null; } ok({ m, v: verdict(m, o.sansBord), z: o.sansBord ? null : zones(im, L) }); } catch (e) { ok(null); } }; im.onerror = () => ok(null); im.src = src; });
   }
   window.CallItCourbure = { mesure, verdict, zones, pour, SEUIL };
 })();
