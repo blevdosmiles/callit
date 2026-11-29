@@ -12,7 +12,8 @@
 
 const SUPA = 'https://gumeodpxjyjtkihynnsu.supabase.co';
 export const MODE = 'liste';
-const LIEN_TEST = 'https://play.google.com/apps/internaltest/4699287945396749951';
+// Lien d'inscription au TEST FERMÉ (« Alpha ») : seul ce test compte pour la règle Google des 12 testeurs × 14 jours.
+const LIEN_TEST = 'https://play.google.com/apps/testing/com.callitcards.app';
 const LIEN_GROUPE = ''; // à remplir au passage en MODE 'groupe'
 
 const T = {
@@ -23,7 +24,7 @@ const T = {
     ouvert: 'Ton accès au test de l’appli CallIt! est maintenant ouvert. Pour l’installer sur ton téléphone Android :',
     groupe: 'Pour installer l’appli CallIt! sur ton téléphone Android :',
     etapeGroupe: 'Rejoins le groupe des testeurs (un seul clic) : {0}',
-    etapeLien: 'Ouvre ce lien sur ton téléphone et appuie sur « Accepter l’invitation » (ou « Devenir testeur ») : {0}',
+    etapeLien: 'Ouvre ce lien et appuie sur « Devenir testeur » : {0}',
     etapeInstaller: 'Installe CallIt! depuis le Play Store.',
     compte: 'Utilise le même compte Google que celui de ton Play Store ({0}). Si Google Play dit que l’appli n’est pas disponible, attends une heure et réessaie.',
     bonus: 'Bonus testeur : connecte-toi à CallIt! avec cette même adresse pour profiter de la lecture des cartes par IA, offerte pendant les tests.',
@@ -38,7 +39,7 @@ const T = {
     ouvert: 'Your access to the CallIt! app test is now open. To install it on your Android phone:',
     groupe: 'To install the CallIt! app on your Android phone:',
     etapeGroupe: 'Join the testers group (one click): {0}',
-    etapeLien: 'Open this link on your phone and tap "Accept invite" (or "Become a tester"): {0}',
+    etapeLien: 'Open this link and tap "Become a tester": {0}',
     etapeInstaller: 'Install CallIt! from the Play Store.',
     compte: 'Use the same Google account as your Play Store ({0}). If Google Play says the app isn’t available, wait an hour and try again.',
     bonus: 'Tester bonus: sign in to CallIt! with this same address to get AI card reading, free during testing.',
@@ -53,7 +54,7 @@ const T = {
     ouvert: 'Il tuo accesso al test dell’app CallIt! ora è aperto. Per installarla sul tuo telefono Android:',
     groupe: 'Per installare l’app CallIt! sul tuo telefono Android:',
     etapeGroupe: 'Entra nel gruppo dei tester (un solo clic): {0}',
-    etapeLien: 'Apri questo link sul telefono e tocca « Accetta l’invito » (o « Diventa tester »): {0}',
+    etapeLien: 'Apri questo link e tocca « Diventa un tester »: {0}',
     etapeInstaller: 'Installa CallIt! dal Play Store.',
     compte: 'Usa lo stesso account Google del tuo Play Store ({0}). Se Google Play dice che l’app non è disponibile, aspetta un’ora e riprova.',
     bonus: 'Bonus tester: accedi a CallIt! con questo stesso indirizzo per avere la lettura delle carte con l’IA, offerta durante i test.',
@@ -68,7 +69,7 @@ const T = {
     ouvert: 'Tu acceso a la prueba de la app CallIt! ya está abierto. Para instalarla en tu móvil Android:',
     groupe: 'Para instalar la app CallIt! en tu móvil Android:',
     etapeGroupe: 'Únete al grupo de testers (un solo clic): {0}',
-    etapeLien: 'Abre este enlace en tu móvil y toca « Aceptar invitación » (o « Hazte tester »): {0}',
+    etapeLien: 'Abre este enlace y toca « Convertirse en tester »: {0}',
     etapeInstaller: 'Instala CallIt! desde Play Store.',
     compte: 'Usa la misma cuenta de Google que la de tu Play Store ({0}). Si Google Play dice que la app no está disponible, espera una hora y vuelve a intentarlo.',
     bonus: 'Bonus tester: inicia sesión en CallIt! con esta misma dirección para tener la lectura de cartas con IA, gratis durante las pruebas.',
@@ -83,7 +84,7 @@ const T = {
     ouvert: 'Dein Zugang zum Test der CallIt!-App ist jetzt offen. So installierst du sie auf deinem Android-Handy:',
     groupe: 'So installierst du die CallIt!-App auf deinem Android-Handy:',
     etapeGroupe: 'Tritt der Tester-Gruppe bei (ein Klick): {0}',
-    etapeLien: 'Öffne diesen Link auf deinem Handy und tippe auf „Einladung annehmen“ (oder „Tester werden“): {0}',
+    etapeLien: 'Öffne diesen Link und tippe auf „Tester werden“: {0}',
     etapeInstaller: 'Installiere CallIt! aus dem Play Store.',
     compte: 'Nutze dasselbe Google-Konto wie im Play Store ({0}). Wenn Google Play sagt, die App sei nicht verfügbar, warte eine Stunde und versuche es erneut.',
     bonus: 'Tester-Bonus: Melde dich mit derselben Adresse bei CallIt! an und nutze die KI-Kartenerkennung, kostenlos während der Tests.',
