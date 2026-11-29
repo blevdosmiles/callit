@@ -19,7 +19,8 @@
     GB: 'co.uk', IE: 'co.uk', MT: 'co.uk', CY: 'co.uk', IS: 'co.uk', PL: 'pl', SE: 'se', US: 'com', CA: 'ca', JP: 'co.jp', AU: 'com.au' };
   // Identifiants Amazon Partenaires, créés le 26/11/2026 (un programme par pays ; la Belgique n'en a pas : amazon.fr)
   const SHOP_TAG = { amazon: { it: 'callitcards-21', fr: 'callitcards0b-21', de: 'callitcards04-21', es: 'callitcards06-21',
-    'co.uk': 'callitcards0c-21', nl: 'callitcards0f-21', pl: 'callitcards03-21', se: 'callitcard076-21' }, etsy: null };
+    'co.uk': 'callitcards0c-21', nl: 'callitcards0f-21', pl: 'callitcards03-21', se: 'callitcard076-21',
+    com: 'callitcards-20' }, etsy: null };  // com : États-Unis, créé le 29/11/2026
   function shopLink(store, q) {
     if (store === 'amazon') {
       const d = AMAZON[S.country] || 'de', tag = SHOP_TAG.amazon[d];

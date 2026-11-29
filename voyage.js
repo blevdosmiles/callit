@@ -554,6 +554,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
       ...(PKM ? [['#/indices', 'Indices de prix', icon('chart', 18), 'green']] : []),
       // « Ma salle 3D » en bêta (salle-3d.js, 28/11/2026), avec son étiquette
+      // Le côté social a son onglet « Social » dans la barre du bas (29/11/2026) : plus d’entrée ici
       ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>', '#4a2328', 'Bêta']] : [])
     ];
     const tools = PKM ? [
