@@ -14,7 +14,9 @@
    - Appli téléphone : la page de la salle vient du site (callitcards.com/salle3d), dans un cadre que la politique de
      sécurité de l'appli doit accepter (frame-src, depuis le 28/11/2026). Dans les versions d'avant, l'entrée du menu
      n'apparaît pas et l'écran dit que la salle arrive avec la prochaine version.
-   - Pokémon seulement pour l'instant : les classeurs, les scellés et les images sont faits pour Pokémon. */
+   - Tous les jeux (29/11/2026) : une salle par jeu, chacune avec son rangement (gardé sur l'appareil). Pokémon, Magic,
+     Yu-Gi-Oh! et One Piece : les images de la base du jeu (Magic : on attend leurs adresses) ; les scellés, Pokémon seulement.
+     Sport : pas de base de cartes, donc mes cartes avec leur photo (sur l'appareil) et ma valeur, un classeur par sport. */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
@@ -29,28 +31,35 @@
   const CADRE_OK = !NATIF || /frame-src[^;]*https:\/\/callitcards\.com/.test(CSP);
   const ORIGINE = NATIF ? SITE : location.origin;
   const SRC = NATIF ? SITE + '/salle3d/index.html' : 'salle3d/index.html';
-  window.CallItSalle = { dispo: () => PKM && CADRE_OK };
+  window.CallItSalle = { dispo: () => CADRE_OK };
 
   /* ---------- Ce que la salle reçoit de la collection ---------- */
   const CATS = ['Pokémon Booster', 'Pokémon Display', 'Pokémon Theme Decks', 'Pokémon Trainer Kits', 'Pokémon Tins', 'Pokémon Elite Trainer Boxes', 'Pokémon Box Set', 'Pokémon Lot', 'Pokémon Blisters', 'PCG Set'];
   const PAS_HOLO = new Set(['', 'Common', 'Uncommon', 'Rare', 'None', 'Promo']);
-  const brille = (c, it) => !PAS_HOLO.has(rar(c)) || !!(it && it.rev); // holo, ou mon exemplaire en reverse
-  const abs = u => { try { return new URL(u, location.href).href; } catch (e) { return ''; } };
+  // les raretés qui brillent, jeu par jeu (Magic : mythiques et spéciales ; Yu-Gi-Oh! : super, ultra, secrètes… ; One Piece : SR, SEC, trésors, SP)
+  const HOLO = { mtg: r => r === 'Mythique' || r === 'Spéciale', ygo: r => /super|ultra|secret|ghost|starlight|gold|platinum|parallel|mosaic|foil|prismatic|collector|ultimate|master|quarter/i.test(r), op: r => /super|secrète|trésor|spéciale/i.test(r) };
+  const brille = (c, it) => (HOLO[GAME] ? HOLO[GAME](rar(c)) : !PAS_HOLO.has(rar(c))) || !!(it && it.rev); // holo, ou mon exemplaire en reverse
+  // teinte des pochettes (types d'énergie Pokémon) : Magic par couleur, Yu-Gi-Oh! magie/monstre/piège ; One Piece sans teinte
+  const TEINTE = { mtg: [6, 1, 4, 3, 0, 9, 8, 7], ygo: [0, 6, 2] };
+  const teinte = c => { if (c.t == null) return -1; if (PKM) return c.t; const t = (TEINTE[GAME] || [])[c.t]; return t == null ? -1 : t; };
+  // appli téléphone : la salle vient du site, les images de nos copies (Yu-Gi-Oh!, One Piece) aussi
+  const abs = u => { try { return new URL(u, NATIF ? SITE + '/' : location.href).href; } catch (e) { return ''; } };
   // les images de la carte, la meilleure d'abord (dans la langue de mon exemplaire), puis deux de secours
   const images = (c, lang, q) => imgOrder(c, lang || prefLang(c)).slice(0, 3).map(l => imgUrl(c, l, q)).filter(u => u && !/^data:/.test(u)).map(abs).filter(Boolean);
   let compte = null; // pour l'avis : combien de cartes, de sets, de gradées et de scellés
 
   function scelles() {
-    if (!SEALED || !sealedCol.length) return [];
+    if (!PKM || !SEALED || !sealedCol.length) return [];
     return sealedCol.map(s => {
       const x = SEALED.byId.get(s.pid); if (!x) return null;
       const st = sealSet(x);
       return { id: String(s.id), nom: x.name, cat: CATS.indexOf(x.cat), ext: st ? String(st.id) : '', extNom: st ? setName(st) : '', serie: st ? st.serie || '' : '', qte: Math.max(1, +s.qty || 1) };
     }).filter(Boolean);
   }
-  function donnees() {
+  function donnees(sport) {
     const cfg = vtCfg(), items = vtItems(), sc = scelles();
-    const D = { neon: { texte: cfg.neon || '', couleur: cfg.couleur, police: cfg.ecriture }, mur: cfg.mur };
+    const D = { jeu: GAME, neon: { texte: cfg.neon || '', couleur: cfg.couleur, police: cfg.ecriture }, mur: cfg.mur };
+    if (sport) return donneesSport(D, cfg, sport);
     compte = { cartes: items.length, sets: 0, gradees: 0, scelles: sc.length };
     if (!items.length && !sc.length) return Object.assign(D, { vide: true });
     const fiche = x => ({ id: x.it.id, nom: cardName(x.c), detail: setName(x.c.set) + ' · ' + numLabel(x.c), holo: brille(x.c, x.it), urls: images(x.c, x.it.lang, 'high'), petite: images(x.c, x.it.lang, 'low')[0] || '' });
@@ -69,13 +78,38 @@
       const st = g.c.set, all = setCards(g.c).all;
       return {
         cle: String(st.id), titre: setName(st), set: setName(st), total: st.count || all.length, possede: g.a.size,
-        cartes: all.map(c => { const it = g.a.get(c.key), p = price(c) || 0; return [String(c.num), cardName(c), p, c.t == null ? -1 : c.t, brille(c, it) ? 1 : 0, it ? 1 : 0, it ? images(c, it.lang, 'low')[0] || '' : '', p ? eur(p) : '']; })
+        cartes: all.map(c => { const it = g.a.get(c.key), p = price(c) || 0; return [String(c.num), cardName(c), p, teinte(c), brille(c, it) ? 1 : 0, it ? 1 : 0, it ? images(c, it.lang, 'low')[0] || '' : '', p ? eur(p) : '']; })
       };
     });
-    // toutes ses cartes, pour ses classeurs à soi : [id, nom, set, numéro, cartes du set, cote, prix affiché, type, brillante, image]
-    const possedees = items.slice(0, 5000).map(x => { const st = x.c.set; return [String(x.it.id), cardName(x.c), st ? setName(st) : '', String(x.c.num), (st && st.count) || '', x.v || 0, x.v ? eur(x.v) : '', x.c.t == null ? -1 : x.c.t, brille(x.c, x.it) ? 1 : 0, images(x.c, x.it.lang, 'low')[0] || '']; });
+    // toutes ses cartes, pour ses classeurs à soi : [id, nom, set, numéro, cartes du set, cote, prix affiché, type, brillante, image, clé]
+    // (la valeur en euros : x.v est déjà dans la monnaie de l'utilisateur, eur() le convertirait une 2e fois)
+    const possedees = items.slice(0, 5000).map(x => { const st = x.c.set, e = (ownValue(x.it, x.c) || {}).v || 0; return [String(x.it.id), cardName(x.c), st ? setName(st) : '', String(x.c.num), (st && st.count) || '', e, e ? eur(e) : '', teinte(x.c), brille(x.c, x.it) ? 1 : 0, images(x.c, x.it.lang, 'low')[0] || '', x.c.key]; });
     Object.assign(compte, { sets: sets.size, gradees: grad.length });
-    return Object.assign(D, { recherche: typeof searchCards === 'function', cartes: choix.map(fiche), murCartes: mur.map(x => x.it.id), gradees, classeurs, scelles: sc, possedees });
+    // recherche : la salle peut chercher dans toute la base (onglet « Toutes les cartes ») ; offres : elle peut demander la fenêtre
+    // « Voir les offres » d'une carte qu'on n'a pas (classeurs à soi)
+    return Object.assign(D, { recherche: typeof searchCards === 'function', cartes: choix.map(fiche), murCartes: mur.map(x => x.it.id), gradees, classeurs, scelles: sc, possedees, offres: true });
+  }
+  // Cartes de sport (sport.js) : [{ it, nom, ligne, sport, v (ma valeur en euros), photo }], la plus chère d'abord.
+  // Une parallèle, un autographe ou un patch brille ; un classeur par sport, avec seulement les cartes que j'ai.
+  function donneesSport(D, cfg, liste) {
+    const items = liste.slice().sort((a, b) => b.v - a.v), luit = x => !!(x.it.par || x.it.auto === true || x.it.patch === true);
+    compte = { cartes: items.length, sets: 0, gradees: 0, scelles: 0 };
+    if (!items.length) return Object.assign(D, { vide: true });
+    const urls = x => (x.photo ? [x.photo] : []);
+    const fiche = x => ({ id: x.it.id, nom: x.nom, detail: x.ligne, holo: luit(x), urls: urls(x), petite: x.photo || '' });
+    const mur = vtPicks(cfg, items), choix = items.slice(0, 30);
+    for (const x of mur) if (!choix.includes(x)) choix.push(x);
+    const grad = items.filter(x => x.it.grader);
+    const gradees = grad.slice(0, 3).map(x => ({ id: x.it.id, nom: x.nom, serie: x.ligne, note: x.it.grade == null ? '' : String(x.it.grade), societe: x.it.grader === 'Autre' ? '' : String(x.it.grader), holo: luit(x), urls: urls(x) }));
+    const parSport = new Map();
+    for (const x of items) { const k = x.sport || tr('Sport'); if (!parSport.has(k)) parSport.set(k, []); parSport.get(k).push(x); }
+    const classeurs = [...parSport.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 21).map(([nom, l], i) => ({
+      cle: 'sport-' + i, titre: nom, set: nom, total: '', possede: l.length, // pas de « 12/5 » : un classeur de sport n'a pas de total de set
+      cartes: l.map(x => [String(x.it.num || '').replace(/^#/, ''), x.nom, x.v || 0, -1, luit(x) ? 1 : 0, 1, x.photo || '', x.v ? eur(x.v) : ''])
+    }));
+    const possedees = items.slice(0, 5000).map(x => [String(x.it.id), x.nom, x.sport || '', String(x.it.num || '').replace(/^#/, ''), '', x.v || 0, x.v ? eur(x.v) : '', -1, luit(x) ? 1 : 0, x.photo || '']);
+    Object.assign(compte, { sets: parSport.size, gradees: grad.length });
+    return Object.assign(D, { cartes: choix.map(fiche), murCartes: mur.map(x => x.it.id), gradees, classeurs, scelles: [], possedees });
   }
 
   /* ---------- L'écran ---------- */
@@ -120,9 +154,13 @@
       } catch (e) { if (cadre === moi) { clearTimeout(attente); root.querySelector('.sl-cadre').innerHTML = message('reseau'); cadre = null; } return; }
       D = visite.donnees; envoyer(); return;
     }
-    if (sealedCol.length && !SEALED) { try { await loadSealed(); } catch (e) { /* sans les scellés */ } }
+    if (PKM && sealedCol.length && !SEALED) { try { await loadSealed(); } catch (e) { /* sans les scellés */ } }
+    // Magic : les adresses des images arrivent juste après l'ouverture du jeu ; sport : les photos sur l'appareil
+    if (!PKM && GAME !== 'sport' && typeof imagesPretes === 'function') { try { await imagesPretes(); } catch (e) { /* sans images */ } }
+    let sport = null;
+    if (GAME === 'sport') { try { sport = window.CallItSport && CallItSport.salle ? await CallItSport.salle({ dataUrl: NATIF }) : []; } catch (e) { console.error(e); sport = []; } }
     if (cadre !== moi) return; // écran quitté entre-temps
-    try { D = donnees(); } catch (e) { console.error(e); D = { vide: true }; }
+    try { D = donnees(sport); } catch (e) { console.error(e); D = { vide: true }; }
     envoyer();
   }
   // une fois par « prête » : si la page de la salle se recharge, elle reçoit de nouveau la collection
@@ -147,6 +185,8 @@
     else if (m.type === 'callit-salle-photo' && photoCb) photoCb(m);
     else if (m.type === 'callit-salle-etat' && etatCb) etatCb(m);
     else if (m.type === 'callit-salle-recherche' && !visite) chercher(m);
+    // une carte qu'on n'a pas, dans un classeur à soi : la fenêtre « Voir les offres » s'ouvre par-dessus la salle
+    else if (m.type === 'callit-salle-offres' && !visite && typeof m.cle === 'string' && BYKEY.has(m.cle) && typeof openCmSheet === 'function') openCmSheet(m.cle);
   });
 
   /* ---------- Classeurs à soi : « Toutes les cartes » (28/11/2026) ----------
@@ -176,7 +216,7 @@
   function sansPrix(d, etat) {
     // ni prix, ni photos de l'appareil (adresses data: et blob:, comme les photos de cartes de sport) : rien de privé ne part
     const x = JSON.parse(JSON.stringify(d || {}, (k, v) => typeof v === 'string' && /^(data|blob):/i.test(v) ? '' : v));
-    delete x.recherche;
+    delete x.recherche; delete x.offres; // la visite ne cherche rien et n'ouvre aucune offre
     (x.classeurs || []).forEach(k => { (k.cartes || []).forEach(c => { c[2] = 0; c[7] = ''; }); });
     if (Array.isArray(x.possedees)) {
       // seulement les cartes rangées dans ses classeurs à soi (les autres ne servent pas à la visite)
@@ -287,13 +327,14 @@
 
   /* ---------- Branchement dans l'appli ---------- */
   const baseRender = render;
+  let jeuMonte = '';
   render = function (keepFocus) {
     if (isHere()) {
       document.body.dataset.face = G() ? 'galerie' : 'marche';
       document.title = (visiteDe() ? tr('Salle 3D') : tr('Ma salle 3D')) + ' · CallIt!';
-      if (!PKM) { quitter(); location.hash = '#/'; return; }
-      if (root && app.contains(root) && montee === visiteDe()) return; // déjà ouverte (un autre écran a demandé à se redessiner)
-      montee = visiteDe();
+      // déjà ouverte (un autre écran a demandé à se redessiner) ; un autre jeu choisi ou une autre salle visitée : on remonte
+      if (root && app.contains(root) && jeuMonte === GAME && montee === visiteDe()) return;
+      jeuMonte = GAME; montee = visiteDe();
       monter();
       return;
     }
