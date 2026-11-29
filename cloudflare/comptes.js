@@ -14,20 +14,21 @@ const json = (o, status = 200) => new Response(JSON.stringify(o), { status, head
 const ecrire = (env, k, o, exp) => env.R2.put(k, JSON.stringify(o), { httpMetadata: { contentType: 'application/json' }, customMetadata: exp ? { exp: String(exp) } : undefined });
 
 // Compte CallIt! (Supabase) : la clé publique de l'appli suffit pour demander « à qui est ce jeton ? »
-export async function compteDe(jeton) {
+export async function compteInfo(jeton) {
   if (typeof jeton !== 'string' || jeton.length < 20 || jeton.length > 4000) return null;
   try {
     const r = await fetch(SUPA.url + '/auth/v1/user', { headers: { apikey: SUPA.key, authorization: 'Bearer ' + jeton } });
-    const u = r.ok ? await r.json() : null; return u && typeof u.id === 'string' && /^[\w-]{8,64}$/.test(u.id) ? u.id : null;
+    const u = r.ok ? await r.json() : null; return u && typeof u.id === 'string' && /^[\w-]{8,64}$/.test(u.id) ? { id: u.id, email: typeof u.email === 'string' ? u.email : '' } : null;
   } catch (e) { return null; }
 }
+export const compteDe = jeton => compteInfo(jeton).then(u => u ? u.id : null);
 export const jetonDe = request => (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
 
 // Vivante : pas encore passée, ou gardée dans un compte
 export const vivante = a => !!a && (a.garde === true || (a.exp && a.exp > Date.now()));
 export const estGardee = (env, code) => env.R2.head(GARDE + code).then(h => !!h).catch(() => false);
 
-async function lireIndex(env, uid) {
+export async function lireIndex(env, uid) {
   const o = await env.R2.get(INDEX + uid + '.json').catch(() => null);
   const l = o ? await o.json().catch(() => null) : null;
   return Array.isArray(l) ? l : [];
@@ -70,7 +71,7 @@ export async function codesGardes(env) {
   return s;
 }
 
-async function nbAvis(env, code) {
+export async function nbAvis(env, code) {
   const l = await env.R2.list({ prefix: DOSSIER + code + '-avis/', limit: 1000 }).catch(() => null);
   return l ? l.objects.length : 0;
 }
@@ -105,6 +106,7 @@ export async function routesCompte(request, env, url) {
     for (const x of l) { const a = await lireAnalyse(env, x.code); if (!a || a.uid === uid) await effacerAnalyse(env, x.code); }
     await env.R2.delete(INDEX + uid + '.json').catch(() => {});
     await effacerPoints(env, uid); // points de participation et place dans les classements
+    await env.R2.delete(INDEX + uid + '-mail.json').catch(() => {}); // adresse gardée pour les e-mails d'avis
     return json({ ok: true, n: l.length });
   }
   return json({ erreur: 'inconnu' }, 404);

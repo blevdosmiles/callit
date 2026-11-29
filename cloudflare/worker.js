@@ -4,6 +4,7 @@
 // Tout le reste : fichiers du site (env.ASSETS), comme sur GitHub Pages.
 
 import { analyse, nettoyer } from './analyse.js';
+import { prevenir } from './mails.js';
 
 const TYPES = {
   html: 'text/html; charset=utf-8', xml: 'application/xml; charset=utf-8',
@@ -119,5 +120,7 @@ export default {
   // Chaque heure (wrangler.jsonc, « triggers ») : efface les analyses partagées de plus de 7 jours
   async scheduled(event, env, ctx) {
     ctx.waitUntil(nettoyer(env));
+    // E-mails « nouveaux avis » (cloudflare/mails.js), une fois par jour au plus par compte, si la clé Brevo est en place
+    ctx.waitUntil(prevenir(env));
   },
 };
