@@ -446,7 +446,8 @@ def troisieme_source(d, a_image, ancien):
 # Les tout premiers sets japonais (1996-2001) ne portent pas de numéro : CardCorpus les range par numéro de Pokédex,
 # nous dans un autre ordre. Pour eux, si les numéros ne concordent pas, une carte est reliée par son nom japonais
 # quand ce nom n'apparaît qu'une fois dans le set, chez nous comme chez CardCorpus, et que 80 % de nos espèces s'y trouvent.
-CATALOGUES_CC = {'ja': 'japanese', 'zh-tw': 'zh-hant', 'zh-cn': 'zh-hans', 'th': 'thai', 'id': 'indonesian', 'ko': 'korean'}
+CATALOGUES_CC = {'ja': 'japanese', 'zh-tw': 'zh-hant', 'zh-cn': 'zh-hans', 'th': 'thai', 'id': 'indonesian', 'ko': 'korean',
+                 'en': 'english', 'fr': 'french'}
 
 
 def date_cc(x):
@@ -463,7 +464,7 @@ def par_series(d, a_image):
     cards, sets = d['cards'], d['sets']
     restes = collections.defaultdict(list)
     for i, c in enumerate(cards):
-        if not a_image[i] and sets[c['s']]['reg'] == 'ja':
+        if not a_image[i]:
             restes[c['s']].append(i)
     if not restes:
         return {}
@@ -552,6 +553,18 @@ def par_series(d, a_image):
                             continue
                         p = next(p for p in tout if p['nom'] == nom)
                         if p['img'] and (not cards[i].get('dex') or not p['dex'] or cards[i]['dex'] in p['dex']):
+                            out[str(i)] = p['img']
+                            n += 1
+                    # Puis par l'espèce, quand elle n'apparaît qu'une fois dans le set, chez nous comme chez CardCorpus
+                    # (nos noms japonais de ces sets sont parfois mal écrits)
+                    eux_dex = collections.Counter(x for p in tout for x in p['dex'])
+                    nous_dex = collections.Counter(cards[i].get('dex') for i in tous)
+                    for i in sans:
+                        x = cards[i].get('dex')
+                        if not x or str(i) in out or eux_dex[x] != 1 or nous_dex[x] != 1:
+                            continue
+                        p = next(p for p in tout if x in p['dex'])
+                        if p['img'] and len(p['dex']) == 1:
                             out[str(i)] = p['img']
                             n += 1
                     retenu = sid + ' (par nom)'
