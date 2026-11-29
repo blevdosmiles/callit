@@ -1165,3 +1165,8 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .ctr-courbe-leg i.manque { background: rgb(255,145,0); }
 .ctr-courbe-on .ctr-line.v.sel { border-left-width: 1px; transform: translateX(-.5px); }
 .ctr-courbe-on .ctr-line.h.sel { border-top-width: 1px; transform: translateY(-.5px); }
+/* Case « Soumettre aux Graders » avant l'Analyse complète (29/11/2026) */
+.ctr-graders { display: flex; align-items: flex-start; gap: 10px; margin: 12px auto 0; max-width: 420px; padding: 10px 12px; border: 1px solid var(--line, rgba(0,0,0,.12)); border-radius: 10px; cursor: pointer; text-align: left; }
+.ctr-graders input { width: 22px; height: 22px; flex: 0 0 22px; margin: 1px 0 0; accent-color: var(--gain); }
+.ctr-graders > span { display: flex; flex-direction: column; gap: 2px; }
+.ctr-res-liens .btn.small { display: inline-flex; align-items: center; gap: 6px; }
