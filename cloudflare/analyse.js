@@ -1,5 +1,5 @@
 // Lien court d'une analyse partagée (27/11/2026) : callitcards.com/zu42g, valable 7 jours (48 h jusqu'au 29/11/2026).
-// Depuis le 29/11/2026 : il faut un compte gratuit pour créer un lien, et l'onglet « Analyse publique » (avis des visiteurs,
+// Depuis le 29/11/2026 : l'onglet « Analyse publique » (avis des visiteurs,
 // cloudflare/avis.js) s'ajoute quand le propriétaire le demande. L'onglet « Analyse CallIt! » reste la page d'avant.
 // L'appli envoie les mesures (POST /api/analyse), reçoit le code, dessine l'image avec le lien en haut à droite,
 // puis envoie l'image (PUT /api/analyse/<code>/image). La page du lien montre l'image, le résumé, le choix de la
@@ -70,9 +70,9 @@ async function creer(request, env) {
   const brut = await request.text();
   if (brut.length > 12000) return json({ erreur: 'trop gros' }, 413);
   let d; try { d = JSON.parse(brut); } catch (e) { return json({ erreur: 'illisible' }, 400); }
-  // Compte gratuit obligatoire pour créer un lien (décision du 29/11/2026) ; l'image seule se partage sans compte
-  const uid = await compteDe(d.jeton);
-  if (!uid) return json({ erreur: 'compte' }, 401);
+  // Compte (facultatif, décision du 29/11/2026, 14 h) : le lien se crée sans compte ; avec un compte, il lui est rattaché.
+  // Le compte sert au propriétaire pour suivre les avis des visiteurs (écran de l'appli, étape 2 : garder, prévenir).
+  const uid = d.jeton ? await compteDe(d.jeton) : null;
   const recto = face(d.recto), verso = face(d.verso);
   if (!recto && !verso) return json({ erreur: 'aucune mesure' }, 400);
   const a = {
