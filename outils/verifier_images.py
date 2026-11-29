@@ -9,14 +9,16 @@ Pour chaque carte de data/cards.json :
    Si son service ne répond pas, on lit la copie publique de ses fiches (GitHub) ; si elle non plus, on garde les
    images déjà relevées dans les séries connues pour être les mêmes. Les images sont vérifiées une à une.
  - Images connues pour être fausses à la source (liste FAUSSES) : écartées, comme si elles n'existaient pas.
+ - Cartes encore sans image : CardCorpus (3e source), relié par le produit Cardmarket et le numéro (« cc »).
  - Cartes qui restent sans image : celle de la même carte imprimée dans un autre set, quand la règle mesurée plus
    bas dit que le dessin est le même (« alt »). L'appli l'affiche avec une mention sous l'image.
-Sortie data/images.json : {"cards": date de data/cards.json, "mask": "…", "ptcg": {"index": "set/numéro"},
+Sortie data/images.json : {"cards": date de data/cards.json, "mask": "…", "ptcg": {"index": "set/numéro"}, "cc": {"index": "image"},
                            "alt": {"index de la carte sans image": index de la carte qui prête la sienne}}
 
 Usage :
   python3 outils/verifier_images.py [catalogue]             tout (environ 1 h)
   python3 outils/verifier_images.py --source2 [catalogue]   garde le relevé TCGdex du fichier, refait la 2e source
+  python3 outils/verifier_images.py --source3 [catalogue]   garde TCGdex et pokemontcg.io, refait CardCorpus (3e source)
   python3 outils/verifier_images.py --editions catalogue    garde les deux relevés, refait seulement « alt » (sans réseau)
   python3 outils/verifier_images.py --bilan                 n'écrit rien : ce que les sources annoncent pour les cartes sans image
 catalogue = catalogue-cardmarket.json.gz (release « catalogue ») ; sans lui, les liens « alt » du fichier sont gardés.
@@ -373,6 +375,68 @@ def seconde_source(d, mask, ancien):
     return ptcg
 
 
+# ---------- 3e source : CardCorpus ----------
+# Base ouverte (github.com/cardcorpus/pokemon-card-dataset, données sous licence CC BY 4.0 : citer « CardCorpus »).
+# Ses images sont servies pour les applis sur img.cardcorpus.com ; comme pour TCGdex, les dessins restent à Pokémon.
+# Elle a surtout ce qui manque ailleurs : cartes japonaises, chinoises, thaïes, indonésiennes, sets très récents.
+# Une carte n'est reliée que par son produit Cardmarket (le même numéro chez nous et chez eux) ET le même numéro de
+# carte ; les images portant le filigrane d'un autre site sont écartées.
+CC_API = 'https://pokemon.cardcorpus.com/v1/'
+
+
+def num_cc(n):
+    """« 001 » → « 1 », « R » → « r », « 001/ADV-P » → « 1 »."""
+    n = str(n or '').split('/')[0].strip().lower()
+    return re.sub(r'^0+(?=\d)', '', n)
+
+
+def troisieme_source(d, a_image, ancien):
+    """{rang d'une carte sans image : identifiant de l'image CardCorpus}."""
+    cards = d['cards']
+    vieux = ancien.get('cc') or {}
+    m = lire_json(CC_API + 'marketplaces.json', essais=3, pause=10)
+    if not m or not m.get('sets'):
+        garde = {i: v for i, v in vieux.items() if int(i) < len(cards) and not a_image[int(i)]}
+        print('CardCorpus ne répond pas : %d images gardées du relevé précédent' % len(garde))
+        return garde
+
+    def serie(sid):
+        q = urllib.parse.quote(sid)
+        return sid, lire_json(CC_API + 'marketplaces/%s.json' % q, essais=2, pause=5), lire_json(CC_API + 'sets/%s.json' % q, essais=2, pause=5)
+    par_cm, pannes = collections.defaultdict(set), 0
+    with cf.ThreadPoolExecutor(8) as ex:
+        for sid, mk, st in ex.map(serie, m['sets']):
+            if not mk or not st:
+                pannes += 1
+                continue
+            images = {}
+            for c in st.get('cards') or []:
+                f = (c.get('picture') or {}).get('front') or {}
+                if f.get('image') and not f.get('watermark'):
+                    images[c['id']] = (num_cc((c.get('number') or {}).get('short') or c['id']), f['image'])
+            for cid, v in (mk.get('cards') or {}).items():
+                if cid in images:
+                    for prod in v.get('cardmarket') or []:
+                        par_cm[prod].add(images[cid])
+    out, refus = {}, 0
+    for i, c in enumerate(cards):
+        if a_image[i] or not c.get('cm') or c['cm'] not in par_cm:
+            continue
+        ok = {img for n, img in par_cm[c['cm']] if n == num_cc(c['num'])}
+        if len(ok) == 1:
+            out[str(i)] = ok.pop()
+        else:
+            refus += 1
+    # Série en panne pendant le lancement : l'image déjà relevée reste
+    if pannes:
+        for i, v in vieux.items():
+            if i not in out and int(i) < len(cards) and not a_image[int(i)]:
+                out[i] = v
+    print('CardCorpus : %d séries lues (%d en panne), %d cartes reçoivent une image, %d écartées (numéro différent ou plusieurs images)'
+          % (len(m['sets']) - pannes, pannes, len(out), refus))
+    return out
+
+
 # ---------- Image d'un autre set ----------
 # Une carte sans image peut montrer celle de la même carte imprimée dans un autre set : même fiche Cardmarket (même nom,
 # mêmes attaques) et même illustrateur. Cela ne suffit pas. Mesuré image contre image sur 38 000 paires de cartes qui
@@ -588,7 +652,7 @@ def main():
     args = sys.argv[1:]
     mode = args[0] if args and args[0].startswith('--') else ''
     catalogue = next((a for a in args if not a.startswith('--')), None)
-    if mode not in ('', '--source2', '--bilan', '--editions') or (mode == '--editions' and not catalogue):
+    if mode not in ('', '--source2', '--source3', '--bilan', '--editions') or (mode == '--editions' and not catalogue):
         sys.exit(__doc__)
     d = json.load(open('data/cards.json', encoding='utf-8'))
     try:
@@ -609,7 +673,7 @@ def main():
         bilan(d, mask, ancien.get('ptcg') or {})
         print('\nréponses inattendues :', dict(REPONSES))
         return
-    if mode == '--editions':
+    if mode in ('--editions', '--source3'):
         ptcg = ancien.get('ptcg') or {}
     else:
         ptcg = seconde_source(d, mask, ancien)
@@ -617,10 +681,13 @@ def main():
               '; fichiers lus dans sa copie publique : %d' % COPIE_LUE[0] if COPIE_LUE[0] else '')
         print('réponses inattendues des serveurs :', dict(REPONSES))
     a_image = [bool(mask[i]) or str(i) in ptcg for i in range(len(mask))]
+    cc = (ancien.get('cc') or {}) if mode == '--editions' else troisieme_source(d, a_image, ancien)
+    cc = {i: v for i, v in cc.items() if int(i) < len(mask) and not a_image[int(i)]}
+    a_image = [a or str(i) in cc for i, a in enumerate(a_image)]
     alt = liens_editions(d, a_image, ancien, catalogue)
     alt.update({k: v for k, v in liens_reeditions(d, a_image).items() if k not in alt})
     print('cartes sans aucune image : %d ; avec l’image d’un autre set : %d ; restent sans image : %d' % (a_image.count(False), len(alt), a_image.count(False) - len(alt)))
-    out = {'cards': d['generated'], 'ptcg': ptcg, 'alt': alt, 'mask': ''.join(D36[m // 36] + D36[m % 36] for m in mask)}
+    out = {'cards': d['generated'], 'ptcg': ptcg, 'cc': cc, 'alt': alt, 'mask': ''.join(D36[m // 36] + D36[m % 36] for m in mask)}
     json.dump(out, open(FICHIER, 'w'), separators=(',', ':'))
     print('ok')
 

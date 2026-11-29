@@ -322,6 +322,32 @@ verifie('images fausses : la carte montre l’image de sa jumelle', all(str(i) i
 V.FAUSSES = []
 verifie('images fausses : liste vide, rien d’écarté', V.ecarte_fausses(ED, [1] * len(ECARDS)) == 0)
 
+# ---------- 3e source : CardCorpus ----------
+CC_D = {'cards': [{'num': '001', 'cm': 10}, {'num': 'R', 'cm': 11}, {'num': '005', 'cm': 12}, {'num': '006', 'cm': 13},
+                  {'num': '007', 'cm': 14}, {'num': '008'}]}
+CC_PAGES = {
+    'marketplaces.json': {'sets': ['japanese/a', 'japanese/b']},
+    'marketplaces/japanese/a.json': {'cards': {'001': {'cardmarket': [10]}, 'r': {'cardmarket': [11]}, '099': {'cardmarket': [12]}, '006': {'cardmarket': [13]}}},
+    'sets/japanese/a.json': {'cards': [
+        {'id': '001', 'number': {'short': '001'}, 'picture': {'front': {'image': 'a' * 32}}},
+        {'id': 'r', 'number': {'short': 'r'}, 'picture': {'front': {'image': 'b' * 32}}},
+        {'id': '099', 'number': {'short': '099'}, 'picture': {'front': {'image': 'c' * 32}}},
+        {'id': '006', 'number': {'short': '006'}, 'picture': {'front': {'image': 'd' * 32, 'watermark': 'autre site'}}}]},
+    'marketplaces/japanese/b.json': {'cards': {'7': {'cardmarket': [14]}}},
+    'sets/japanese/b.json': {'cards': [{'id': '7', 'number': {'short': '7'}, 'picture': {'front': {'image': 'e' * 32}}}]},
+}
+V.print = lambda *x, **k: None
+V.lire_json = lambda url, essais=3, pause=5: CC_PAGES.get(url.replace(V.CC_API, '').replace('%2F', '/'))
+cc = V.troisieme_source(CC_D, [False, False, False, False, True, False], {})
+verifie('CardCorpus : même produit Cardmarket et même numéro (001 = 1, R = r)', cc.get('0') == 'a' * 32 and cc.get('1') == 'b' * 32)
+verifie('CardCorpus : numéro différent refusé', '2' not in cc)
+verifie('CardCorpus : image avec le filigrane d’un autre site refusée', '3' not in cc)
+verifie('CardCorpus : carte qui a déjà son image, ou sans produit Cardmarket, laissée', '4' not in cc and '5' not in cc)
+V.lire_json = lambda url, essais=3, pause=5: None
+verifie('CardCorpus en panne : images du relevé précédent gardées si la carte est toujours sans image',
+        V.troisieme_source(CC_D, [False, True, False, False, False, False], {'cc': {'0': 'x' * 32, '1': 'y' * 32}}) == {'0': 'x' * 32})
+V.lire_json = VRAIES[2]
+
 # La vraie base : chaque rareté et chaque série japonaise doit être rangée, sinon la règle la traiterait au hasard
 racine = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if os.path.exists(os.path.join(racine, 'data', 'cards.json')):
