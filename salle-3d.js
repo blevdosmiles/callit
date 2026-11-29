@@ -21,6 +21,9 @@
 
   const SITE = 'https://callitcards.com';
   const route = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+  // Visite de la salle publique d'un autre collectionneur (« Salles », social.js) : #/salle/v/<son id>
+  const visiteDe = () => { const m = /^#\/salle\/v\/([0-9a-f-]{36})/.exec(location.hash); return m ? m[1] : ''; };
+  const veutPublier = () => /^#\/salle\?(.*&)?publier=1/.test(location.hash);
   const isHere = () => DB && S.face && route() === 'salle';
   const CSP = (document.querySelector('meta[http-equiv="Content-Security-Policy"]') || {}).content || '';
   const CADRE_OK = !NATIF || /frame-src[^;]*https:\/\/callitcards\.com/.test(CSP);
@@ -72,12 +75,13 @@
     // toutes ses cartes, pour ses classeurs à soi : [id, nom, set, numéro, cartes du set, cote, prix affiché, type, brillante, image]
     const possedees = items.slice(0, 5000).map(x => { const st = x.c.set; return [String(x.it.id), cardName(x.c), st ? setName(st) : '', String(x.c.num), (st && st.count) || '', x.v || 0, x.v ? eur(x.v) : '', x.c.t == null ? -1 : x.c.t, brille(x.c, x.it) ? 1 : 0, images(x.c, x.it.lang, 'low')[0] || '']; });
     Object.assign(compte, { sets: sets.size, gradees: grad.length });
-    return Object.assign(D, { cartes: choix.map(fiche), murCartes: mur.map(x => x.it.id), gradees, classeurs, scelles: sc, possedees });
+    return Object.assign(D, { recherche: typeof searchCards === 'function', cartes: choix.map(fiche), murCartes: mur.map(x => x.it.id), gradees, classeurs, scelles: sc, possedees });
   }
 
   /* ---------- L'écran ---------- */
-  let root = null, cadre = null, pret = false, D = null, attente = 0, photoCb = null;
-  const entete = () => `<div class="top sl-top">${backBtn()}<h1 class="title">${esc(tr('Ma salle 3D'))}</h1><span class="sl-beta">${esc(tr('Bêta'))}</span>${CADRE_OK
+  let root = null, cadre = null, pret = false, D = null, attente = 0, photoCb = null, etatCb = null, visite = null, publie = false;
+  const entete = () => visite ? `<div class="top sl-top">${backBtn()}<h1 class="title">${esc(visite.pseudo ? F('Salle de {0}', visite.pseudo) : tr('Salle 3D'))}</h1>${visite.pseudo ? `<a class="btn small primary sl-avis" href="#/salles/u/${esc(visite.uid)}">${esc(tr('Profil'))}</a>` : ''}</div>`
+    : `<div class="top sl-top">${backBtn()}<h1 class="title">${esc(tr('Ma salle 3D'))}</h1><span class="sl-beta">${esc(tr('Bêta'))}</span>${CADRE_OK
     ? `<button class="btn small primary sl-avis" data-sl="avis"><span class="sl-long">${esc(tr('Donner mon avis'))}</span><span class="sl-court">${esc(UI === 'fr' ? 'Mon avis' : tr('Avis'))}</span></button>` : ''}</div>`;
   const message = k => k === 'appli'
     ? `<div class="sl-msg"><p>${esc(tr('La salle 3D arrive avec la prochaine version de l’appli. Tu peux déjà l’essayer sur callitcards.com.'))}</p><a class="btn" href="${SITE}/#/salle" target="_blank" rel="noopener">${esc(tr('Ouvrir callitcards.com'))}</a></div>`
@@ -86,7 +90,7 @@
   function quitter() {
     clearTimeout(attente); attente = 0;
     if (root) root.remove();
-    root = cadre = null; pret = false; D = null; photoCb = null;
+    root = cadre = null; pret = false; D = null; photoCb = null; etatCb = null; visite = null; publie = false;
     document.body.classList.remove('sl-on');
     if (typeof applyTheme === 'function') applyTheme(); // la barre du navigateur reprend la couleur du thème
   }
@@ -103,23 +107,118 @@
     preparer(cadre);
   }
   async function preparer(moi) {
+    // Visite : la salle publiée (son état et ses données, sans aucun prix) vient de Supabase, pas de ma collection
+    const uid = visiteDe();
+    if (uid) {
+      try {
+        const c = await supa(); if (!c) throw new Error('hors ligne');
+        const [sa, pr] = await Promise.all([c.from('sl_salles').select('etat,donnees,vignette').eq('user_id', uid).maybeSingle(), c.from('sl_profils').select('pseudo').eq('user_id', uid).maybeSingle()]);
+        if (cadre !== moi) return;
+        if (!sa.data) { quitter(); app.innerHTML = `<div class="sl">${backBtn ? `<div class="top sl-top">${backBtn()}</div>` : ''}<div class="sl-cadre">${`<div class="sl-msg"><p>${esc(tr('Cette salle n’est plus publique.'))}</p><a class="btn" href="#/salles">${esc(tr('Retour à Salles'))}</a></div>`}</div></div>`; return; }
+        visite = { uid, pseudo: pr.data && pr.data.pseudo, etat: sa.data.etat, donnees: sa.data.donnees, vignette: sa.data.vignette };
+        root.querySelector('.top').outerHTML = entete();
+      } catch (e) { if (cadre === moi) { clearTimeout(attente); root.querySelector('.sl-cadre').innerHTML = message('reseau'); cadre = null; } return; }
+      D = visite.donnees; envoyer(); return;
+    }
     if (sealedCol.length && !SEALED) { try { await loadSealed(); } catch (e) { /* sans les scellés */ } }
     if (cadre !== moi) return; // écran quitté entre-temps
     try { D = donnees(); } catch (e) { console.error(e); D = { vide: true }; }
     envoyer();
   }
   // une fois par « prête » : si la page de la salle se recharge, elle reçoit de nouveau la collection
+  let saitVisiter = false, montee = null; // la salle chargée connaît la visite (elle l'a dit dans « prête »)
   function envoyer() {
     if (!pret || !D || !cadre || !cadre.contentWindow) return;
     pret = false;
+    if (visite) {
+      // Une salle d'avant la visite (sans { visite: true }) écrirait dans le localStorage du visiteur : on montre la vignette
+      if (!saitVisiter) { clearTimeout(attente); const v = window.CallItSalles && CallItSalles.PHOTO_URL(visite.vignette);
+        root.querySelector('.sl-cadre').innerHTML = `<div class="sl-msg">${v ? `<img class="sl-vign" src="${esc(v)}" alt="">` : ''}<p>${esc(tr('La visite en 3D arrive très bientôt. Voici sa salle en image.'))}</p></div>`; cadre = null; return; }
+      try { cadre.contentWindow.postMessage({ type: 'callit-salle-visite', etat: visite.etat || null, donnees: D }, ORIGINE); } catch (e) { console.error(e); }
+      return;
+    }
     try { cadre.contentWindow.postMessage({ type: 'callit-salle-donnees', donnees: D }, ORIGINE); } catch (e) { console.error(e); }
+    if (veutPublier() && !publie) { publie = true; setTimeout(publier, 2500); }
   }
   addEventListener('message', e => {
     if (!cadre || e.source !== cadre.contentWindow || e.origin !== ORIGINE) return;
     const m = e.data || {};
-    if (m.type === 'callit-salle-pret') { pret = true; clearTimeout(attente); envoyer(); }
+    if (m.type === 'callit-salle-pret') { pret = true; saitVisiter = !!m.visite; clearTimeout(attente); envoyer(); }
     else if (m.type === 'callit-salle-photo' && photoCb) photoCb(m);
+    else if (m.type === 'callit-salle-etat' && etatCb) etatCb(m);
+    else if (m.type === 'callit-salle-recherche' && !visite) chercher(m);
   });
+
+  /* ---------- Classeurs à soi : « Toutes les cartes » (28/11/2026) ----------
+     La salle n'a pas la base des cartes : elle demande, l'appli répond au format de « possedees », id = clé de la carte.
+     Une carte qu'on n'a pas garde sa ☆ côté salle (visible par le propriétaire seulement) et ne compte dans aucun total. */
+  function chercher(m) {
+    const q = String(m.q || '').slice(0, 80), max = Math.min(200, Math.max(1, +m.max || 60));
+    let cartes = [];
+    try {
+      const l = q.trim().length >= 2 && typeof searchCards === 'function' ? searchCards(new URLSearchParams({ q })) || [] : [];
+      cartes = l.slice(0, max).map(c => { const st = c.set, p = price(c) || 0; return [c.key, cardName(c), st ? setName(st) : '', String(c.num), (st && st.count) || '', p, p ? eur(p) : '', (typeof teinte === 'function' ? teinte(c) : c.t) == null ? -1 : (typeof teinte === 'function' ? teinte(c) : c.t), brille(c, null) ? 1 : 0, images(c, null, 'low')[0] || '']; });
+    } catch (e) { console.error(e); }
+    try { cadre.contentWindow.postMessage({ type: 'callit-salle-recherche', q, cartes }, ORIGINE); } catch (e) { /* écran quitté */ }
+  }
+
+  /* ---------- Publier ma salle dans « Salles » (social.js) ----------
+     Ouvert depuis Salles (#/salle?publier=1). On envoie : la vignette (ce que l'on voit), l'état de la salle (rangement,
+     néon, murs, classeurs à soi ; sans les photos des boîtes) et ses données SANS AUCUN PRIX. Rien n'est public avant « Publier ». */
+  function etatSalle() {
+    return new Promise(ok => {
+      if (!cadre || !cadre.contentWindow) return ok(null);
+      const t = setTimeout(() => { etatCb = null; ok(null); }, 3000);
+      etatCb = m => { clearTimeout(t); etatCb = null; ok(m.etat || null); };
+      try { cadre.contentWindow.postMessage({ type: 'callit-salle-etat' }, ORIGINE); } catch (e) { clearTimeout(t); etatCb = null; ok(null); }
+    });
+  }
+  function sansPrix(d, etat) {
+    // ni prix, ni photos de l'appareil (adresses data: et blob:, comme les photos de cartes de sport) : rien de privé ne part
+    const x = JSON.parse(JSON.stringify(d || {}, (k, v) => typeof v === 'string' && /^(data|blob):/i.test(v) ? '' : v));
+    delete x.recherche;
+    (x.classeurs || []).forEach(k => { (k.cartes || []).forEach(c => { c[2] = 0; c[7] = ''; }); });
+    if (Array.isArray(x.possedees)) {
+      // seulement les cartes rangées dans ses classeurs à soi (les autres ne servent pas à la visite)
+      const dans = JSON.stringify((etat && etat.appli && etat.appli.mesClasseurs) || []);
+      x.possedees = x.possedees.filter(c => dans.includes(JSON.stringify(String(c[0])))).map(c => { c = c.slice(); c[5] = 0; c[6] = ''; return c; });
+    }
+    return x;
+  }
+  async function publier() {
+    if (!root || !cadre || !window.CallItSalles) return;
+    if (!(await CallItSalles.pret())) return;
+    let photo = await photoSalle();
+    const d = document.createElement('dialog'); d.className = 'sheet';
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(tr('Publier ma salle'))}</b>
+    ${photo && photo.img ? `<img src="${photo.img}" alt="" class="sl-pub-img">` : ''}
+    <p class="small" style="margin:0">${esc(tr('Les autres pourront la visiter et feuilleter tes classeurs, sans rien changer. Aucun prix n’est montré. Place la vue comme tu veux avant de publier : c’est l’image du fil.'))}</p>
+    <textarea class="fld" name="t" rows="2" maxlength="500" placeholder="${esc(tr('Un mot ? (facultatif)'))}"></textarea>
+    <div class="sl-pub-err small" role="alert"></div>
+    <div class="btns"><button class="btn" value="cancel" formnovalidate>${esc(tr('Plus tard'))}</button><button class="btn primary" value="ok">${esc(tr('Publier'))}</button></div></form>`;
+    document.body.appendChild(d);
+    const err = m => { d.querySelector('.sl-pub-err').textContent = m; };
+    d.querySelector('form').addEventListener('submit', async e => {
+      if (!e.submitter || e.submitter.value !== 'ok') return; e.preventDefault();
+      const t = d.querySelector('[name=t]').value.trim();
+      if (/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}|https?:\/\/|www\./i.test(t) || /\+?\d{8,}/.test(t.replace(/[\s.\-()/]/g, ''))) return err(tr('Pas d’e-mail, de téléphone ni de lien, pour ta sécurité.'));
+      e.submitter.disabled = true; err(tr('Envoi…'));
+      try {
+        const c = await CallItSalles.client(), etat = await etatSalle();
+        let vignette = null;
+        if (!photo || !photo.img) photo = await photoSalle(); // la salle n'était pas encore prête à l'ouverture de la feuille
+        if (!photo || !photo.img) { e.submitter.disabled = false; return err(tr('La salle se construit encore : réessaie dans quelques secondes.')); }
+        vignette = await CallItSalles.envoyerPhoto(await CallItSalles.redessiner(photo.img, 1280, 16 / 9));
+        const { error } = await c.from('sl_salles').upsert({ user_id: me.id, etat, donnees: sansPrix(D, etat), vignette, maj: new Date().toISOString() });
+        if (error) throw error;
+        const r = await c.from('sl_posts').insert({ kind: 'salle', texte: t || null }).select('id').single();
+        if (r.error) throw r.error;
+        d.close(); toast(tr('Ta salle est publique !')); location.hash = '#/salles';
+      } catch (er) { e.submitter.disabled = false; err(tr('Envoi impossible. Réessaie plus tard.')); }
+    });
+    d.addEventListener('close', () => d.remove());
+    d.showModal();
+  }
 
   /* ---------- Donner mon avis ---------- */
   // l'image de ce que l'on voit dans la salle, et le temps qu'elle a mis à se construire
@@ -191,9 +290,10 @@
   render = function (keepFocus) {
     if (isHere()) {
       document.body.dataset.face = G() ? 'galerie' : 'marche';
-      document.title = tr('Ma salle 3D') + ' · CallIt!';
+      document.title = (visiteDe() ? tr('Salle 3D') : tr('Ma salle 3D')) + ' · CallIt!';
       if (!PKM) { quitter(); location.hash = '#/'; return; }
-      if (root && app.contains(root)) return; // déjà ouverte (un autre écran a demandé à se redessiner)
+      if (root && app.contains(root) && montee === visiteDe()) return; // déjà ouverte (un autre écran a demandé à se redessiner)
+      montee = visiteDe();
       monter();
       return;
     }

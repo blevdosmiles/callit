@@ -27,3 +27,7 @@ body.sl-on { overflow: hidden; }
 .sl-joindre-zone:empty { display: none; }
 /* menu : la petite étiquette « Bêta » à côté de « Ma salle 3D » */
 .dw-item .dw-tag { font-size: 12px; font-weight: 700; line-height: 1; padding: 4px 8px; border-radius: var(--r-pill); background: var(--chip); color: var(--ink); }
+/* Salles (social.js) : vignette d'une salle publiée quand la visite 3D n'est pas encore possible, image avant de publier */
+.sl-vign { width: min(100%, 560px); border-radius: 14px; box-shadow: 0 16px 40px rgba(0, 0, 0, .5); }
+.sl-pub-img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: #0e100f; }
+.sl-pub-err:empty { display: none; }
