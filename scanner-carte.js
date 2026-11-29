@@ -16,6 +16,10 @@
   const FACES = ['recto', 'verso'], MAXD = 6;
   // files : la photo d'origine de chaque face (la reconnaissance la lit telle quelle) ; det : les détails { id, url, th, face }
   const SC = { busy: '', files: {}, det: [], recal: '', depart: null };
+  // Après le scan (demandé par Jérémie le 29/11/2026) : « Ma collection », « Analyse » ou « Les deux ». Choix gardé sur l'appareil.
+  const BUTS = [['col', 'Ma collection'], ['ana', 'Analyse'], ['deux', 'Les deux']];
+  let BUT = 'deux'; try { const b = localStorage.getItem('callit.scanBut'); if (BUTS.some(x => x[0] === b)) BUT = b; } catch (e) { /* stockage indisponible */ }
+  const but = () => (iaOk() ? BUT : 'col');
   let NUM = 0;
   const imgOf = f => f === CTR.side ? CTR.img : (CTR.faces[f] || {}).img;
   const LOf = f => f === CTR.side ? CTR.L : (CTR.faces[f] || {}).L;
@@ -140,9 +144,13 @@
   async function scanner() {
     if (SC.busy || !imgOf('recto')) return;
     FACES.forEach(f => { const i = imgOf(f); if (i) CTR.okd.add(i); });
-    // Sans compte : la reconnaissance gratuite (la carte et sa cote). Avec un compte, même le recto seul part en Analyse
-    // complète (29/11/2026 : Jérémie, recto seul, n'avait que « Laquelle est-ce ? » et pas d'analyse)
-    if (!iaOk()) { runScan(SC.files.recto || await enFile(imgOf('recto'))); return; }
+    // « Ma collection » (et toujours sans compte) : la reconnaissance gratuite, puis la carte sûre est ajoutée seule ;
+    // pas sûre, la liste « Laquelle est-ce ? » reste pour la choisir (et l'ajouter d'un toucher)
+    const mode = but(), fichier = SC.files.recto || await enFile(imgOf('recto'));
+    if (mode === 'col') { await runScan(fichier); if (typeof scanState !== 'undefined' && scanState && window.CallItCollection && CallItCollection.ajouteScan) CallItCollection.ajouteScan(scanState); return; }
+    // « Les deux » : la carte est ajoutée dès qu'elle est reconnue à coup sûr, pendant l'analyse
+    const ajout = mode === 'deux' && aRelancer().length > 0 && window.CallItCollection && CallItCollection.ajouteScan, ajoute = c => ajout && CallItCollection.ajouteScan({ sure: true, results: [c], langs: [] });
+    if (ajout && CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key)) ajoute(BYKEY.get(CTR.key));
     const o = parFace(), todo = aRelancer();
     // Photos sous la lampe : recalées sur la photo à plat de leur face (lumiere.js) ; carte pas retrouvée = gros plan
     const prep = { recto: { p: [], g: [] }, verso: { p: [], g: [] } };
@@ -163,7 +171,11 @@
       CallItLumiere.analyser(); return;
     }
     // Reconnaissance par le dessin pendant l'analyse, pour le nom de la carte (gratuite, sur l'appareil)
-    if (!CTR.key && SC.files.recto && window.CallItEmpreinte && typeof PKM !== 'undefined' && PKM) CallItEmpreinte.match(SC.files.recto).then(m => { if (m && m.sure && m.list[0] && !CTR.key) { CTR.key = m.list[0].c.key; render(); } }).catch(() => {});
+    if (!CTR.key && SC.files.recto && window.CallItEmpreinte && typeof PKM !== 'undefined' && PKM) CallItEmpreinte.match(SC.files.recto).then(m => {
+      if (m && m.sure && m.list[0] && !CTR.key) { CTR.key = m.list[0].c.key; render(); if (ajout) ajoute(m.list[0].c); }
+      else if (ajout && !CTR.key && typeof toastAction === 'function') toastAction(T('Carte pas reconnue : choisis-la pour l’ajouter'), T('Choisir'), () => runScan(fichier));
+    }).catch(() => {});
+    else if (ajout && !CTR.key && typeof toastAction === 'function') toastAction(T('Carte pas reconnue : choisis-la pour l’ajouter'), T('Choisir'), () => runScan(fichier));
     // On attend l'arrivée sur #/analyse : sinon app.js, en voyant l'adresse déjà réécrite en #/centrage, repasse en « Mesurer »
     face('recto'); const arrive = new Promise(r => { window.addEventListener('hashchange', r, { once: true }); setTimeout(r, 400); });
     SC.lance = true; voirRes(); await arrive; SC.lance = false; // pas de retour ici avant que l'analyse démarre
@@ -208,8 +220,10 @@
     if (SC.busy === 'prep') return `<div class="scn-go"><button type="button" class="btn primary" disabled>${T('Préparation…')}</button></div>`;
     if (!r) return `<div class="scn-go"><button type="button" class="btn primary" disabled>${T('Scanner la carte')}</button><span class="small">${T('Ajoute au moins le recto.')}</span></div>`;
     if (!iaOk()) return `<div class="scn-go"><button type="button" class="btn primary" data-sc="go"${off}>${T('Scanner la carte')}</button><span class="small">${T('État et note : compte gratuit.')} <button type="button" class="linkbtn" data-act="ctrcompte">${T('Créer mon compte')}</button></span></div>`;
-    if (!aRelancer().length) return `<div class="scn-go"><button type="button" class="btn primary" data-sc="go"${off}>${T('Voir le résultat')}</button><span class="small">${T('Déjà analysée.')}</span></div>`;
-    return `<div class="scn-go"><button type="button" class="btn primary" data-sc="go"${off}>${T('Scanner et analyser')}</button><span class="small">${T('Carte, état et note.')}</span></div>`;
+    const m = but(), deja = m !== 'col' && !aRelancer().length;
+    const txt = deja ? T('Déjà analysée.') : T(m === 'col' ? 'Carte et cote, ajoutée à ta collection.' : m === 'ana' ? 'Carte, état et note.' : 'État et note, carte ajoutée à ta collection.');
+    return `<div class="scn-but"><span class="face" role="group" aria-label="${esc(T('Après le scan'))}">${BUTS.map(([k, l]) => `<button type="button" data-scbut="${k}" aria-pressed="${m === k}"${off}>${T(l)}</button>`).join('')}</span></div>
+      <div class="scn-go"><button type="button" class="btn primary" data-sc="go"${off}>${T(deja ? 'Voir le résultat' : 'Scanner la carte')}</button><span class="small">${txt}</span></div>`;
   }
   function view() {
     const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key);
@@ -226,6 +240,8 @@
   /* ---------- Gestes ---------- */
   document.addEventListener('click', e => {
     const n = e.target.closest && e.target.closest('[data-scneuf]'); if (n) { neuf(''); if (route() === 'scanner') render(); return; } // « Une carte » de la fenêtre du scan
+    const bb = e.target.closest && e.target.closest('[data-scbut]');
+    if (bb && route() === 'scanner') { BUT = bb.dataset.scbut; try { localStorage.setItem('callit.scanBut', BUT); } catch (er) { /* stockage indisponible */ } render(); return; }
     const t = e.target.closest && e.target.closest('[data-sc]'); if (!t || route() !== 'scanner') return;
     const a = t.dataset.sc;
     if (a === 'recaler') recaler(t.dataset.v);

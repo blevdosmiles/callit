@@ -41,3 +41,6 @@
   .scn-acts.row2 .scn-b { flex: none; padding: 0 18px; }
   .scn-ths { grid-template-columns: repeat(6, 88px); }
 }
+/* Après le scan : Ma collection / Analyse / Les deux (29/11/2026) */
+.scn-but { display: flex; }
+.scn-but .face { max-width: 100%; overflow-x: auto; }
