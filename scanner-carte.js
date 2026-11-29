@@ -24,7 +24,7 @@
   const tel = () => !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
   const souffle = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
   // Changer de face comme le bouton Recto / Verso de l'écran du centrage (redresse.js garde aussi le calage de chaque face)
-  function face(f) { if (CTR.side === f) return; const b = app.querySelector(`[data-act="ctrside"][data-v="${f}"]`); if (b) b.click(); }
+  function face(f) { if (typeof ctrFace === "function") ctrFace(f); } // ctrFace (app.js) pose un bouton caché si l’écran n’en a pas
 
   /* ---------- Nouvelle carte ---------- */
   function neuf(key) {
@@ -51,6 +51,15 @@
     // Le calage gardé de cette face revient en un instant (redresse.js) : on l'attend avant d'ouvrir l'écran
     for (let k = 0; k < 40 && !(R().recaler && R().recaler()); k++) await new Promise(r => setTimeout(r, 25));
     if (R().ouvert && R().ouvert()) ouvrirCalage();
+  }
+
+  // Carte à l'envers sur la photo : un demi-tour, puis la carte est redressée à nouveau
+  async function tourner(f) {
+    if (SC.busy) return; face(f);
+    for (let k = 0; k < 40 && !(R().recaler && CTR.side === f && CTR.img); k++) await new Promise(r => setTimeout(r, 25));
+    SC.busy = f; render(); await souffle();
+    await new Promise(r => { if (!(R().retourner && R().retourner(r))) r(); });
+    SC.busy = ''; if (CTR.img) CTR.okd.add(CTR.img); render();
   }
 
   /* ---------- Détails : tels quels, 2 000 px au plus, une vignette ; la face se devine aux couleurs ---------- */
@@ -181,7 +190,7 @@
   function bloc(f) {
     const img = imgOf(f), busy = SC.busy === f, off = SC.busy ? ' disabled' : '';
     const choix = `<span class="scn-acts">${tel() ? `<label class="scn-b">${CAM} ${T('Photo')}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${off}></label>` : ''}<label class="scn-b">${IMG} ${T(tel() ? 'Choisir' : 'Choisir une photo')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>`;
-    const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `<img src="${img}" alt=""><span class="scn-ok" aria-hidden="true">✓</span>` : `<span class="scn-vide">${CARTE}${choix}</span>`;
+    const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `<img src="${img}" alt=""><button type="button" class="scn-tourne" data-sc="tourne" data-v="${f}" aria-label="${T('Retourner')}" title="${T('Retourner')}"${off}>↻</button><span class="scn-ok" aria-hidden="true">✓</span>` : `<span class="scn-vide">${CARTE}${choix}</span>`;
     const fait = img && !busy ? `<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recaler')}</button><label class="scn-b soft">${T('Changer')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>` : '';
     return `<div class="scn-face"><div class="scn-h"><b>${T(f === 'recto' ? 'Recto' : 'Verso')}</b>${f === 'verso' ? `<span>${T('Facultatif')}</span>` : ''}</div><div class="scn-slot${img && !busy ? ' plein' : ''}">${slot}</div>${fait}</div>`;
   }
@@ -221,6 +230,7 @@
     const t = e.target.closest && e.target.closest('[data-sc]'); if (!t || route() !== 'scanner') return;
     const a = t.dataset.sc;
     if (a === 'recaler') recaler(t.dataset.v);
+    else if (a === 'tourne') tourner(t.dataset.v);
     else if (a === 'voir') voir(+t.dataset.i);
     else if (a === 'go') scanner();
   });
