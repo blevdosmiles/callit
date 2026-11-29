@@ -1111,3 +1111,5 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .line .px .cm-go { display: block; }
 /* Fenêtre « Voir les offres » : au milieu de l'écran dès qu'il est assez large (en bas seulement sur téléphone) */
 @media (min-width: 700px) { dialog.sheet.cm-sheet { max-width: 480px; margin: auto; border-radius: var(--r-m); box-shadow: 0 24px 60px -20px rgba(0,0,0,.45); } }
+/* États minimum (Voir les offres, onglet Prix) : nom complet à côté de l'abréviation, plus discret (29/11/2026) */
+.chip .cnd-n { margin-left: 6px; font-weight: 500; opacity: .7; }
