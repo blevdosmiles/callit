@@ -550,6 +550,8 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     const cards = [
       ['#/collection', G() ? 'Ma collection' : 'Portefeuille', icon('coll', 18), '#0a7a44'],
       ['#/envies', 'Mes envies', HEART_RED, 'soft'],
+      // « Mes analyses » (29/11/2026) : analyses partagées gardées dans le compte, avec les avis des visiteurs
+      ['#/analyses', 'Mes analyses', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M9 12.5l2 2 4-4.5"/></svg>', '#3a6ea5', window.CallItAvisNouveaux && window.CallItAvisNouveaux() ? String(window.CallItAvisNouveaux()) : ''],
       ['#/recherche', 'Rechercher une carte', icon('search', 18), '#16161a'],
       ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
       ...(PKM ? [['#/indices', 'Indices de prix', icon('chart', 18), 'green']] : []),
@@ -571,8 +573,6 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     ];
     const mine = [
       ['#/reglages', 'Réglages', icon('user', 18), '#16161a'],
-      // « Mes analyses » (29/11/2026) : analyses partagées gardées dans le compte, avec les avis des visiteurs
-      ['#/analyses', 'Mes analyses', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M9 12.5l2 2 4-4.5"/></svg>', '#3a6ea5'],
       ['#/confidentialite', 'Données personnelles', icon('shield', 18), '#5c5c56'],
       ['#/signaler', 'Signaler un bug', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V5h11l-1.5 3.5L15 12H4"/></svg>', '#8a6a12'],
       ['#/testeur', 'Devenir testeur', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>', '#0a7a44']

@@ -3735,7 +3735,7 @@ async function supa() {
     render();
   });
   const { data } = await sb.auth.getSession(); me = data.session ? data.session.user : null;
-  if (me) checkStatsAdmin();
+  if (me) { checkStatsAdmin(); setTimeout(avisAlerte, 4000); }
   if (/[?&]code=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
   return sb;
 }
@@ -5006,13 +5006,27 @@ function ctrAvis() {
    Liste lue sur le serveur (cloudflare/comptes.js) une fois par minute au plus. */
 let MESA = null, mesaT = 0, mesaBusy = false, mesaErr = false;
 function mesaCharger() {
-  if (mesaBusy || (MESA && Date.now() - mesaT < 60e3)) return; mesaBusy = true;
-  jetonCompte().then(j => j ? fetch(SHARE_API + '/api/compte/analyses', { headers: { authorization: 'Bearer ' + j }, cache: 'no-store' }) : null)
+  if (mesaBusy || (MESA && Date.now() - mesaT < 60e3)) return Promise.resolve(); mesaBusy = true;
+  return jetonCompte().then(j => j ? fetch(SHARE_API + '/api/compte/analyses', { headers: { authorization: 'Bearer ' + j }, cache: 'no-store' }) : null)
     .then(r => r && r.ok ? r.json() : Promise.reject(r ? r.status : 0))
     .then(o => { MESA = o; mesaT = Date.now(); mesaErr = false; }).catch(() => { mesaErr = true; })
     .finally(() => { mesaBusy = false; if (location.hash.startsWith('#/analyses')) render(); });
 }
 const avisVus = () => load('avisVus', {}) || {};
+// Avis pas encore vus sur ses analyses (pastille du menu « Mes analyses », voyage.js)
+const avisNouveaux = () => { if (!me || !MESA) return 0; const v = avisVus(); return MESA.analyses.reduce((n, x) => n + Math.max(0, (x.avis || 0) - (v[x.code] || 0)), 0); };
+window.CallItAvisNouveaux = avisNouveaux;
+/* Alerte de nouveaux avis (étape 2b, 29/11/2026) : à l'ouverture de l'appli avec un compte, une petite phrase une fois par
+   jour au plus, et la pastille du menu. Les notifications sur le téléphone et les e-mails viendront quand l'envoi sera prêt
+   (Firebase pour le téléphone, PUSH_PRET dans mobile/natif/natif.js). */
+function avisAlerte() {
+  if (!me) return;
+  mesaCharger().then(() => {
+    const n = avisNouveaux(), j = new Date().toDateString();
+    if (!n || load('avisAlerteJour', '') === j || location.hash.startsWith('#/analyses')) return;
+    save('avisAlerteJour', j); toast(n > 1 ? F('{0} nouveaux avis sur tes analyses · Menu ☰, Mes analyses', n) : F('Un nouvel avis sur tes analyses · Menu ☰, Mes analyses'));
+  });
+}
 function viewMesAnalyses() {
   const loc = load('liensAvis', []).filter(lienVivant);
   if (me) mesaCharger();
