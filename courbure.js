@@ -209,8 +209,11 @@
           const e2 = e.map(v => (v - ligne) * dir * sg > 0 ? v : ligne); if (e2.every(v => v === ligne)) continue;
           const trop = estBordLigne ? sg < 0 : sg > 0;
           og.fillStyle = trop ? ROUGE : ORANGE;
-          og.beginPath(); T.forEach((u, i) => { const [x, y] = at(u, e2[i]); i ? og.lineTo(x, y) : og.moveTo(x, y); });
-          for (let i = T.length - 1; i >= 0; i--) { const [x, y] = at(T[i], ligne); og.lineTo(x, y); } og.closePath(); og.fill();
+          const base0 = ligne + dir * sg * Math.max(1, cw * 0.0025); og.beginPath(); T.forEach((u, i) => { const [x, y] = at(u, e2[i] === ligne ? base0 : e2[i]); i ? og.lineTo(x, y) : og.moveTo(x, y); });
+          // la zone part un peu du bon côté du trait (le trait affiché est calé au pixel de l'écran, l'image non) : rien ne doit
+          // apparaître de l'autre côté du trait (retour de Jérémie, 29/11)
+          const base = base0;
+          for (let i = T.length - 1; i >= 0; i--) { const [x, y] = at(T[i], base); og.lineTo(x, y); } og.closePath(); og.fill();
         }
         e.forEach(v => { aire += Math.abs(v - ligne); });
       }
