@@ -16,6 +16,12 @@ const ALERTE_COMPTES = false;
 
 const PLATEFORME = { android: 'Android', ios: 'iPhone' };
 const LANGUE = { fr: 'français', en: 'anglais', it: 'italien', es: 'espagnol', de: 'allemand' };
+// Pays (29/11) : nom en français ; XX = « autre pays » ; sans pays (anciennes demandes) on garde la langue
+function pays(c) {
+  if (!c) return '';
+  if (c === 'XX') return 'autre pays';
+  try { return new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) || c; } catch (e) { return c; }
+}
 
 const entetes = env => ({ apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY });
 async function lire(env, chemin, extra = {}) {
@@ -29,7 +35,7 @@ export function texteTesteurs(nouvelles, total) {
   const n = nouvelles.length;
   const titre = n === 1 ? 'Nouvelle demande testeur' : n + ' nouvelles demandes testeur';
   const detail = n === 1
-    ? [PLATEFORME[nouvelles[0].plateforme] || nouvelles[0].plateforme, LANGUE[nouvelles[0].langue] || nouvelles[0].langue].filter(Boolean).join(', ')
+    ? [PLATEFORME[nouvelles[0].plateforme] || nouvelles[0].plateforme, pays(nouvelles[0].pays) || LANGUE[nouvelles[0].langue] || nouvelles[0].langue].filter(Boolean).join(', ')
     : Object.entries(nouvelles.reduce((o, x) => (o[x.plateforme] = (o[x.plateforme] || 0) + 1, o), {})).map(([p, k]) => k + ' ' + (PLATEFORME[p] || p)).join(', ');
   const fin = total ? total + (total > 1 ? ' demandes en tout' : ' demande en tout') : '';
   return { titre, texte: [detail, fin].filter(Boolean).join(' · ') };
@@ -55,7 +61,7 @@ export async function verifierAlertes(env) {
 
   // Demandes testeur
   try {
-    const r = await lire(env, '/rest/v1/testeurs?select=id,plateforme,langue&order=id.desc&limit=50', { prefer: 'count=exact' });
+    const r = await lire(env, '/rest/v1/testeurs?select=id,plateforme,langue,pays&order=id.desc&limit=50', { prefer: 'count=exact' });
     const lignes = await r.json();
     const total = Number((r.headers.get('content-range') || '').split('/')[1]) || lignes.length;
     const max = lignes.length ? lignes[0].id : 0;
