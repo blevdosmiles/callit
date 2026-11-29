@@ -554,18 +554,20 @@
   // Une loupe par coin, posée à côté de son coin (deux au-dessus de la photo, deux en dessous)
   const lp = i => `<div class="rd-lp"><canvas class="rd-loupe" data-i="${i}"></canvas><span class="rd-lb rd-lb${i}" aria-label="${T(['Coin en haut à gauche', 'Coin en haut à droite', 'Coin en bas à droite', 'Coin en bas à gauche'][i])}">${cornerIcon(i)}</span></div>`;
   function view() { return pmSliders(view0()); }
+  // Calage ouvert depuis « Scanner une carte » (scanner-carte.js) : pas d'étape « Mesurer », on revient au scan (29/11/2026)
+  const scanEnCours = () => !!(window.CallItScanner && window.CallItScanner.SC && window.CallItScanner.SC.recal);
   // Chaque curseur a un − à gauche et un + à droite pour avancer d'un cran
   const pmSliders = h => h.replace(/(<input type="range" id="(\w+)"[^>]*>)/g, (m, inp, id) => `<button type="button" class="rs-pm" data-rs="${id}" data-d="-1" aria-label="−">−</button>${inp}<button type="button" class="rs-pm" data-rs="${id}" data-d="1" aria-label="+">+</button>`);
   function view0() {
     const deg = Math.round(-FR.a * 1800 / Math.PI) / 10;
     return `<div class="top top-start">${backBtn()}<h1 class="title">${T('Caler la carte')}</h1></div>
     <div class="pad stack" style="gap:12px">
-      <div class="rd-step"><span class="rd-dot on">1</span><b>${T('Caler la carte')}</b><span class="rd-sep"></span><span class="rd-dot">2</span><span>${T('Mesurer')}</span></div>
+      ${scanEnCours() ? '' : `<div class="rd-step"><span class="rd-dot on">1</span><b>${T('Caler la carte')}</b><span class="rd-sep"></span><span class="rd-dot">2</span><span>${T('Mesurer')}</span></div>`}
       <div class="rd-cal stack" style="gap:10px"><div class="rd-crow">${lp(0)}<div class="rd-mid"><div class="rd-state${RD.auto ? ' ok' : ''}">${RD.auto ? '✓ ' + T('Carte trouvée') : T('Carte pas trouvée')}</div><button class="btn small" data-rd="snap">⌖ ${T('Recaler tout seul')}</button></div>${lp(1)}</div>
       <div class="rd-view" id="rdview"><canvas id="rdcv"></canvas><svg class="rd-frame" id="rdframe"><path class="rd-dim" fill-rule="evenodd"/><path class="rd-fr"/><g class="rd-hs">${[0, 1, 2, 3].map(i => `<g class="rd-h" data-i="${i}"><circle class="rd-h-o" r="17"/><circle class="rd-h-i" r="8"/></g>`).join('')}</g></svg></div>
       <div class="rd-crow">${lp(3)}<div class="rd-mid small rd-aide">${T('Tire un rond sur le coin de la carte')}<span>${T('1 doigt : déplacer · 2 doigts : agrandir, tourner')}</span></div>${lp(2)}</div></div>
       <div class="row" style="gap:8px;justify-content:center"><label class="btn small">${T('Changer la photo')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label><button class="btn primary" data-rd="ok">${T('Valider')}</button></div>
-      ${CTR.img ? `<button class="linkbtn" data-rd="back" style="align-self:center">${T('Revenir à la mesure')}</button>` : ''}
+      ${CTR.img ? `<button class="linkbtn" data-rd="back" style="align-self:center">${T(scanEnCours() ? 'Revenir au scan' : 'Revenir à la mesure')}</button>` : ''}
       <details class="rd-fin"${RD.fin ? ' open' : ''}><summary>${T('Réglages fins')}</summary><div class="stack" style="gap:12px;margin-top:10px">
       <label class="rd-slider"><span>${T('Échelle')}</span><input type="range" id="rdscale" min="-100" max="100" step="1" value="0"><b class="num" id="rdzoom">×1</b></label>
       <label class="rd-slider"><span>${T('Angle')}</span><input type="range" id="rdangle" min="-300" max="300" step="1" value="${Math.round(deg * 10)}"><b class="num" id="rddeg">${deg}°</b></label>

@@ -16,10 +16,9 @@
   const FACES = ['recto', 'verso'], MAXD = 6;
   // files : la photo d'origine de chaque face (la reconnaissance la lit telle quelle) ; det : les détails { id, url, th, face }
   const SC = { busy: '', files: {}, det: [], recal: '', depart: null };
-  // Après le scan (demandé par Jérémie le 29/11/2026) : « Ma collection », « Analyse » ou « Les deux ». Choix gardé sur l'appareil.
-  const BUTS = [['col', 'Ma collection'], ['ana', 'Analyse'], ['deux', 'Les deux']];
-  let BUT = 'deux'; try { const b = localStorage.getItem('callit.scanBut'); if (BUTS.some(x => x[0] === b)) BUT = b; } catch (e) { /* stockage indisponible */ }
-  const but = () => (iaOk() ? BUT : 'col');
+  // Après le scan : une seule case « L'ajouter à ma collection » (parcours carte unique validé par Jérémie le 29/11/2026 ; elle remplace
+  // le choix « Ma collection / Analyse / Les deux »). Le résultat est toujours le même : « Ma carte » (ma-carte.js). Choix gardé sur l'appareil.
+  let AJOUT = true; try { const b = localStorage.getItem('callit.scanAjout'); if (b === '0') AJOUT = false; } catch (e) { /* stockage indisponible */ }
   let NUM = 0;
   const imgOf = f => f === CTR.side ? CTR.img : (CTR.faces[f] || {}).img;
   const LOf = f => f === CTR.side ? CTR.L : (CTR.faces[f] || {}).L;
@@ -149,21 +148,39 @@
   const ids = (o, f) => trie(o[f]).map(x => x.id).join('-');
   function aRelancer() { const o = parFace(); return FACES.filter(f => imgOf(f) && (!lu(f) || ids(o, f) !== idsLus(f))); }
   function enFile(src) { return fetch(src).then(r => r.blob()).then(b => new File([b], 'carte.jpg', { type: b.type || 'image/jpeg' })); }
+  const ajouteCarte = c => { if (c && window.CallItCollection && CallItCollection.ajouteScan) CallItCollection.ajouteScan({ sure: true, results: [c], langs: [] }); };
+  // La carte : reconnue sur la photo du recto (lecture gratuite, sur l'appareil), sauf si elle est déjà connue (fiche de la carte).
+  // Sûre : elle devient la carte de « Ma carte » (et entre dans la collection si la case est cochée). Pas sûre : « Ma carte » montre
+  // les cartes possibles, à toucher.
+  async function reconnaitre(fichier) {
+    if (CTR.key) { if (SC.ajout && typeof BYKEY !== 'undefined') ajouteCarte(BYKEY.get(CTR.key)); return; }
+    if (typeof runScan !== 'function') return;
+    await runScan(fichier, { reste: true });
+    const st = typeof scanState !== 'undefined' ? scanState : null;
+    if (st && st.sure && st.results && st.results[0] && !CTR.key) { CTR.key = st.results[0].key; if (SC.ajout && window.CallItCollection && CallItCollection.ajouteScan) CallItCollection.ajouteScan(st); render(); }
+  }
   async function scanner() {
     if (SC.busy || !imgOf('recto')) return;
     FACES.forEach(f => { const i = imgOf(f); if (i) CTR.okd.add(i); });
-    // « Ma collection » (et toujours sans compte) : la reconnaissance gratuite, puis la carte sûre est ajoutée seule ;
-    // pas sûre, la liste « Laquelle est-ce ? » reste pour la choisir (et l'ajouter d'un toucher)
-    const mode = but(), fichier = SC.files.recto || await enFile(imgOf('recto'));
-    if (mode === 'col') { await runScan(fichier); if (typeof scanState !== 'undefined' && scanState && window.CallItCollection && CallItCollection.ajouteScan) CallItCollection.ajouteScan(scanState); return; }
-    // « Les deux » : la carte est ajoutée dès qu'elle est reconnue à coup sûr, pendant l'analyse
-    const ajout = mode === 'deux' && aRelancer().length > 0 && window.CallItCollection && CallItCollection.ajouteScan, ajoute = c => ajout && CallItCollection.ajouteScan({ sure: true, results: [c], langs: [] });
-    if (ajout && CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key)) ajoute(BYKEY.get(CTR.key));
-    const o = parFace(), todo = aRelancer();
-    // Photos sous la lampe : recalées sur la photo à plat de leur face (lumiere.js) ; carte pas retrouvée = gros plan
-    const prep = { recto: { p: [], g: [] }, verso: { p: [], g: [] } };
-    if (todo.length) { SC.busy = 'prep'; render(); await souffle(); }
-    if (todo.length) for (const f of FACES) for (const x of trie(o[f])) {
+    SC.ajout = AJOUT; SC.lu = true;
+    const fichier = SC.files.recto || await enFile(imgOf('recto'));
+    const aMaCarte = () => { CTR.mode = 'scanner'; face('recto'); location.hash = '#/ma-carte' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); };
+    // Sans compte : la carte, sa cote et le centrage ; l'état se propose sur « Ma carte »
+    if (!iaOk()) { aMaCarte(); reconnaitre(fichier); return; }
+    if (!aRelancer().length) { aMaCarte(); reconnaitre(fichier); return; }
+    // La carte est déjà analysée et des détails nouveaux arrivent : l'Analyse poussée refait les faces qui en ont
+    if (FACES.every(f => !imgOf(f) || lu(f)) && window.CallItLumiere && CallItLumiere.analyser) { await preparer(); FACES.forEach(f => { if (!imgOf(f)) return; const d = CallItLumiere.etat(f), P = SC.prep[f]; d.p = { 1: P.p[0], 2: P.p[1] }; d.g = P.g.map(x => ({ id: x.id, url: x.url, th: x.th, ou: '' })); d.skip = true; }); CallItLumiere.analyser(); return; }
+    await preparer();
+    reconnaitre(fichier);
+    const arrive = new Promise(r => { window.addEventListener('hashchange', r, { once: true }); setTimeout(r, 400); });
+    SC.lance = true; aMaCarte(); await arrive; SC.lance = false;
+    analyser();
+  }
+  // Photos sous la lampe : recalées sur la photo à plat de leur face (lumiere.js) ; carte pas retrouvée = gros plan
+  async function preparer() {
+    const o = parFace(), prep = SC.prep = { recto: { p: [], g: [] }, verso: { p: [], g: [] } };
+    SC.busy = 'prep'; render(); await souffle();
+    for (const f of FACES) for (const x of trie(o[f])) {
       if (x.type === 'lampe' && prep[f].p.length < 2 && window.CallItLumiere && CallItLumiere.lampe) {
         if (!x.al || x.alPour !== imgOf(f)) { x.al = null; try { const a = await CallItLumiere.lampe(x.url, f); if (a) { a.id = x.id; x.al = a; x.alPour = imgOf(f); } } catch (e) { x.al = null; } }
         if (x.al) { prep[f].p.push(x.al); continue; }
@@ -171,22 +188,12 @@
       prep[f].g.push(x);
     }
     SC.busy = '';
-    const voirRes = () => { CTR.mode = 'analyser'; location.hash = '#/analyse' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); };
-    if (!todo.length) { face('recto'); voirRes(); return; }
-    // La carte est déjà analysée (faces lues) : l'Analyse poussée refait les faces qui ont des détails nouveaux
-    if (FACES.every(f => !imgOf(f) || lu(f)) && window.CallItLumiere && CallItLumiere.analyser) {
-      FACES.forEach(f => { if (!imgOf(f)) return; const d = CallItLumiere.etat(f); d.p = { 1: prep[f].p[0], 2: prep[f].p[1] }; d.g = prep[f].g.map(x => ({ id: x.id, url: x.url, th: x.th, ou: '' })); d.skip = true; });
-      CallItLumiere.analyser(); return;
-    }
-    // Reconnaissance par le dessin pendant l'analyse, pour le nom de la carte (gratuite, sur l'appareil)
-    if (!CTR.key && SC.files.recto && window.CallItEmpreinte && typeof PKM !== 'undefined' && PKM) CallItEmpreinte.match(SC.files.recto).then(m => {
-      if (m && m.sure && m.list[0] && !CTR.key) { CTR.key = m.list[0].c.key; render(); if (ajout) ajoute(m.list[0].c); }
-      else if (ajout && !CTR.key && typeof toastAction === 'function') toastAction(T('Carte pas reconnue : choisis-la pour l’ajouter'), T('Choisir'), () => runScan(fichier));
-    }).catch(() => {});
-    else if (ajout && !CTR.key && typeof toastAction === 'function') toastAction(T('Carte pas reconnue : choisis-la pour l’ajouter'), T('Choisir'), () => runScan(fichier));
-    // On attend l'arrivée sur #/analyse : sinon app.js, en voyant l'adresse déjà réécrite en #/centrage, repasse en « Mesurer »
-    face('recto'); const arrive = new Promise(r => { window.addEventListener('hashchange', r, { once: true }); setTimeout(r, 400); });
-    SC.lance = true; voirRes(); await arrive; SC.lance = false; // pas de retour ici avant que l'analyse démarre
+  }
+  // L'Analyse complète (coins, bords, surface) des photos du Scanner ; le résultat s'affiche sur « Ma carte »
+  async function analyser() {
+    if (!iaOk() || !imgOf('recto')) return;
+    if (!SC.prep) await preparer();
+    const prep = SC.prep; face('recto');
     ctrIaRun({
       gros: { recto: prep.recto.g.map(x => x.url), verso: prep.verso.g.map(x => x.url) },
       lum: { recto: prep.recto.p.map(x => x.al), verso: prep.verso.p.map(x => x.al) },
@@ -223,15 +230,16 @@
     return `<div class="scn-det"><div class="between"><div class="scn-h"><b>${T('Détails')}</b><span>${T('Facultatif')}</span></div><span class="small">${T('{0} sur {1}', n, MAXD)}</span></div>
       <div class="scn-ths">${ths}${plus}${vides}</div><span class="small">${T('Zoom : de près. Angles : sous une lampe de côté.')}</span></div>`;
   }
+  // La case de la collection, le bouton, puis « Tu vas obtenir » (ce que le résultat montrera)
   function bouton() {
-    const r = imgOf('recto'), off = SC.busy ? ' disabled' : '';
+    const r = imgOf('recto'), off = SC.busy ? ' disabled' : '', ok = iaOk();
     if (SC.busy === 'prep') return `<div class="scn-go"><button type="button" class="btn primary" disabled>${T('Préparation…')}</button></div>`;
-    if (!r) return `<div class="scn-go"><button type="button" class="btn primary" disabled>${T('Scanner la carte')}</button><span class="small">${T('Ajoute au moins le recto.')}</span></div>`;
-    if (!iaOk()) return `<div class="scn-go"><button type="button" class="btn primary" data-sc="go"${off}>${T('Scanner la carte')}</button><span class="small">${T('État et note : compte gratuit.')} <button type="button" class="linkbtn" data-act="ctrcompte">${T('Créer mon compte')}</button></span></div>`;
-    const m = but(), deja = m !== 'col' && !aRelancer().length;
-    const txt = deja ? T('Déjà analysée.') : T(m === 'col' ? 'Carte et cote, ajoutée à ta collection.' : m === 'ana' ? 'Carte, état et note.' : 'État et note, carte ajoutée à ta collection.');
-    return `<div class="scn-but"><span class="face" role="group" aria-label="${esc(T('Après le scan'))}">${BUTS.map(([k, l]) => `<button type="button" data-scbut="${k}" aria-pressed="${m === k}"${off}>${T(l)}</button>`).join('')}</span></div>
-      <div class="scn-go"><button type="button" class="btn primary" data-sc="go"${off}>${T(deja ? 'Voir le résultat' : 'Scanner la carte')}</button><span class="small">${txt}</span></div>`;
+    const li = (t, x) => `<li><span aria-hidden="true">✓</span><span>${T(t)}${x ? ` <b>${T(x)}</b>` : ''}</span></li>`;
+    const quoi = `<div class="scn-quoi"><b>${T('Tu vas obtenir')}</b><ul>${li('La carte et sa cote')}${li('Le centrage, mesuré sur ta photo')}${li('Coins, bords, surface et note', ok ? '' : '(compte gratuit)')}${li('Notre avis : à faire grader ou pas')}</ul></div>`;
+    const caseCol = `<label class="scn-case"><input type="checkbox" data-scajout="1"${AJOUT ? ' checked' : ''}${off}><span>${T('L’ajouter à ma collection')}</span></label>`;
+    if (!r) return `<div class="scn-go"><button type="button" class="btn primary" disabled>${T('Scanner la carte')}</button><span class="small">${T('Ajoute au moins le recto.')}</span></div>${quoi}`;
+    const deja = ok && !aRelancer().length;
+    return `${caseCol}<div class="scn-go"><button type="button" class="btn primary" data-sc="go"${off}>${T(deja ? 'Voir le résultat' : 'Scanner la carte')}</button>${deja ? `<span class="small">${T('Déjà analysée.')}</span>` : ''}</div>${quoi}`;
   }
   function view() {
     const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key);
@@ -248,8 +256,6 @@
   /* ---------- Gestes ---------- */
   document.addEventListener('click', e => {
     const n = e.target.closest && e.target.closest('[data-scneuf]'); if (n) { neuf(''); if (route() === 'scanner') render(); return; } // « Une carte » de la fenêtre du scan
-    const bb = e.target.closest && e.target.closest('[data-scbut]');
-    if (bb && route() === 'scanner') { BUT = bb.dataset.scbut; try { localStorage.setItem('callit.scanBut', BUT); } catch (er) { /* stockage indisponible */ } render(); return; }
     const t = e.target.closest && e.target.closest('[data-sc]'); if (!t || route() !== 'scanner') return;
     const a = t.dataset.sc;
     if (a === 'recaler') recaler(t.dataset.v);
@@ -259,7 +265,9 @@
     else if (a === 'go') scanner();
   });
   document.addEventListener('change', e => {
-    const i = e.target; if (!i || !i.files || !i.files.length || route() !== 'scanner') return;
+    const i = e.target;
+    if (i && i.dataset && i.dataset.scajout && route() === 'scanner') { AJOUT = i.checked; try { localStorage.setItem('callit.scanAjout', AJOUT ? '1' : '0'); } catch (er) { /* stockage indisponible */ } return; }
+    if (!i || !i.files || !i.files.length || route() !== 'scanner') return;
     if (i.dataset.scface) { const f = i.files[0]; i.value = ''; charger(i.dataset.scface, f); }
     else if (i.dataset.scdet) { const fs = [...i.files]; i.value = ''; ajouter(fs); }
   });
@@ -292,7 +300,7 @@
   };
   // Depuis le résultat du scan (« Analyser son état ») : la même photo devient le recto
   window.CallItScanner = {
-    SC, neuf,
+    SC, neuf, traits, analyser, imgOf, iaOk, ajouteCarte, lu,
     depuisScan(file, key) { neuf(key); location.hash = '#/scanner' + (key ? '?carte=' + encodeURIComponent(key) : ''); setTimeout(() => charger('recto', file), 80); },
   };
   if (route() === 'scanner') render();
