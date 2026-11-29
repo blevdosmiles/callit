@@ -309,7 +309,7 @@
     const img = new Image();
     const keep = RD.back && CTR.L ? CTR.L.slice() : null; RD.back = false;
     // Image partagée : « Photo redressée automatiquement » seulement si les coins ont été trouvés par l'appli (RD.auto)
-    if (straighten) (CTR.redr = CTR.redr || {})[url] = RD.auto ? 'auto' : 'main';
+    if (straighten) (CTR.redr = CTR.redr || {})[url] = RD.auto && !RD.main ? 'auto' : 'main';
     img.onload = () => { CTR.img = url; CTR.asp = img.naturalWidth / img.naturalHeight; if (keep) CTR.L = keep; else { try { CTR.L = ctrDetect(img, straighten ? { x: MARGIN / (1 + 2 * MARGIN) * 100, y: MARGIN / (RATIO + 2 * MARGIN) * 100 } : null); } catch (e) { CTR.L = [3, 8, 92, 97, 3, 8, 92, 97]; } CTR.sel = 0; } RD.open = false; render(); saveSoon(); if (fin) fin(); };
     img.src = url;
   }
@@ -397,7 +397,7 @@
     // Carte posée sur un carton ou dans une toploader : on prend la carte (coins arrondis) ; sinon, carte dans un boîtier gradé ?
     let carte = null; // la carte trouvée dans son fond : déjà calée sur son bord, le recalage fin pourrait repartir sur le fond
     if (ok) { const v = versCarte(q); if (v) q = carte = v; else { const b = dansBoitier(RD.img, q); if (b) q = b.q; } }
-    RD.auto = ok;
+    RD.auto = ok; RD.main = false;
     if (!ok) { FR.c = [W / 2, H / 2]; FR.h = Math.min(H * 0.75, W * 0.75 * RATIO); FR.a = 0; return false; }
     frameFromQuad(q); if (!carte) refineSnap(q);
     return true;
@@ -750,7 +750,7 @@
       const src = RD.src; RD.iaWait = true; RD.iaErr = ''; render();
       CallItIA.coins(src).then(r => {
         RD.iaWait = false; if (RD.src !== src) return;
-        if (r.err) RD.iaErr = r.err; else { push('c'); frameFromQuad(r.q); RD.auto = true; }
+        if (r.err) RD.iaErr = r.err; else { push('c'); frameFromQuad(r.q); RD.auto = true; RD.main = false; }
         render(); saveSoon();
       });
     }
@@ -759,10 +759,10 @@
       // « Recaler tout seul » : les bords dans toute la photo ; si rien, l'IA quand elle est disponible
       if (b.disabled) return; b.disabled = true; push('c'); b.textContent = T('Recherche de la carte…');
       pause().then(() => {
-      if (snapAnywhere()) { RD.auto = true; render(); saveSoon(); toast(T('Cadre collé aux bords de la carte')); }
+      if (snapAnywhere()) { RD.auto = true; RD.main = false; render(); saveSoon(); toast(T('Cadre collé aux bords de la carte')); }
       else if (window.CallItIA && CallItIA.ready() && !RD.iaWait) {
         const src = RD.src; RD.iaWait = true; toast(T('Recherche de la carte…'));
-        CallItIA.coins(src).then(r => { RD.iaWait = false; if (RD.src !== src) return; if (r.err || !r.q) { RD.auto = false; toast(T('Carte pas trouvée : cale le cadre avec les doigts')); } else { frameFromQuad(r.q); RD.auto = true; } render(); saveSoon(); });
+        CallItIA.coins(src).then(r => { RD.iaWait = false; if (RD.src !== src) return; if (r.err || !r.q) { RD.auto = false; toast(T('Carte pas trouvée : cale le cadre avec les doigts')); } else { frameFromQuad(r.q); RD.auto = true; RD.main = false; } render(); saveSoon(); });
       } else { RD.auto = false; render(); toast(T('Carte pas trouvée : cale le cadre avec les doigts')); }
       });
     }
@@ -819,7 +819,8 @@
   // Avant chaque geste, on garde l'état (phase de capture : avant que le geste ne change quoi que ce soit)
   document.addEventListener('pointerdown', e => {
     if (route() !== 'centrage' || !e.target.closest) return;
-    if (RD.open) { if (e.target.closest('#rdview, canvas.rd-loupe, [data-rn], [data-rp], #rdpad, .rd-slider input, [data-rd="flat"]')) push('c'); }
+    // Un geste à la main sur le cadre : l'image partagée ne dira plus « Photo redressée automatiquement » (vu sur la Mew, 29/11/2026)
+    if (RD.open) { if (e.target.closest('#rdview, canvas.rd-loupe, [data-rn], [data-rp], #rdpad, .rd-slider input, [data-rd="flat"], .rs-pm')) { push('c'); RD.main = true; } }
     else if (CTR.L && e.target.closest('#ctrwrap, #ctrloupe, [data-act="ctrnudge"]')) push('m');
   }, true);
   document.addEventListener('keydown', e => { if (RD.open && e.target.closest && e.target.closest('.rd-slider input')) push('c'); }, true);
@@ -829,11 +830,11 @@
   // Recto / verso : chaque face garde aussi sa photo d'origine et son calage
   const RDF = {};
   let RDT = 0; // rdPut : une photo chargée pendant le changement de face passe avant le calage gardé de cette face
-  const rdSnap = () => RD.src ? { src: RD.src, fr: { ...FR }, auto: RD.auto, h0: RD.h0, q: RD.q } : null;
+  const rdSnap = () => RD.src ? { src: RD.src, fr: { ...FR }, auto: RD.auto, main: !!RD.main, h0: RD.h0, q: RD.q } : null;
   function rdPut(o, done) {
     const tok = ++RDT;
     if (!o) { RD.src = null; RD.img = null; if (done) done(); return; }
-    const img = new Image(); img.onload = () => { if (tok !== RDT) return; RD.img = img; RD.src = o.src; Object.assign(FR, o.fr); RD.auto = o.auto; RD.h0 = o.h0; RD.q = o.q; if (done) done(); }; img.src = o.src;
+    const img = new Image(); img.onload = () => { if (tok !== RDT) return; RD.img = img; RD.src = o.src; Object.assign(FR, o.fr); RD.auto = o.auto; RD.main = !!o.main; RD.h0 = o.h0; RD.q = o.q; if (done) done(); }; img.src = o.src;
   }
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-act="ctrside"]'); if (!b || b.dataset.v === CTR.side) return;
