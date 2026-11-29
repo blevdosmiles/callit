@@ -549,6 +549,9 @@
     // Set reconnu par l'IA (ex. « Fossil ») : les cartes de ce set au nom lu entrent toujours dans la liste
     const setIs = c => !!hs && hs.length >= 3 && setSkel(c.set.name.en || '') === hs;
     if (hs.length >= 3 && lines.size) for (const c of CARDS) if (setIs(c) && (exactName(c) || m.nums.some(([a]) => a === c.numN))) cand.set(c.key, c);
+    // Numéro qui n'est pas « 4/102 » (ex. « R » de la Mew RGB, « TG05 », « H21 ») lu seul sur sa ligne : il compte s'il est celui de la carte
+    const toks = new Set(text.split('\n').map(x => x.trim().toLowerCase().replace(/^(?:no\.?|n°|#)\s*/, '').replace(/^0+(?=\w)/, '')).filter(x => x && x.length <= 6 && /^[a-z0-9-]+$/.test(x) && !/^\d+$/.test(x)));
+    const tokHit = c => toks.size > 0 && toks.has(String(c.num).toLowerCase().replace(/^0+(?=\w)/, ''));
     const ed1 = !!h.edition1 || /\b(1st|first) edition\b|\bedition 1\b/.test(t);
     const codeIn = id => id && id.length >= 3 && /\d/.test(id) && up.includes(' ' + id.toUpperCase().replace(/[^A-Z0-9]+/g, ' ') + ' ');
     const scored = [...cand.values()].map(c => {
@@ -556,6 +559,7 @@
       for (const [a, b] of m.nums) if (c.numN === a) { sc = Math.max(sc, 3 + (String(c.set.count || '') === b.replace(/\D/g, '') ? 3 : 0)); }
       if (codeIn(c.set.id)) sc += 4;
       if (promos.length && promoHit(c)) sc += 6;
+      if (tokHit(c)) sc += 4;
       // Nom du set lu (ou donné par l'IA, ex. « Gym Challenge ») ; les fiches Cardmarket seules (sans image) passent après
       const sn = c.set && c.set.name && c.set.name.en ? norm(c.set.name.en) : '';
       if (setIs(c)) sc += 5; else if (sn.length >= 4 && t.includes(sn)) sc += 3;
@@ -571,7 +575,7 @@
     }).filter(x => x[1] >= 3);
     scored.sort((a, b) => b[1] - a[1] || ((basePrice(b[0]) || {}).v || 0) - ((basePrice(a[0]) || {}).v || 0));
     const top = scored.length ? scored[0][1] : 0;
-    return { nums: m.nums, text, promo: !!(scored[0] && promos.length && promoHit(scored[0][0])), results: scored.filter(x => x[1] >= top - 2).slice(0, 30).map(x => x[0]) };
+    return { nums: m.nums, text, promo: !!(scored[0] && ((promos.length && promoHit(scored[0][0])) || tokHit(scored[0][0]))), results: scored.filter(x => x[1] >= top - 2).slice(0, 30).map(x => x[0]) };
   }
   // Le numéro lu correspond-il à la carte proposée en premier ?
   const numHit = m => !!(m.results[0] && (m.promo || m.nums && m.nums.some(([a]) => a === m.results[0].numN)));
