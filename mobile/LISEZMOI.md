@@ -48,8 +48,8 @@ Icônes et écran de démarrage : `node outils/images-natives.js && npm run icon
 - Les données lues en ligne doivent rester compatibles avec les anciennes versions de l'appli
   (une mise à jour sur les stores prend plusieurs jours).
 
-## Notifications sur le téléphone (préparé le 26/11/2026)
-Tout est écrit, rien n'est allumé. Pour les allumer, une fois le projet Firebase créé (gratuit) :
+## Notifications sur le téléphone (préparé le 26/11/2026, allumé sur Android le 29/11/2026)
+Projet Firebase gratuit « callit-5a1f6 » (compte Google de la Play Console). Étapes faites :
 1. Firebase : ajouter l'appli Android `com.callitcards.app`, télécharger `google-services.json` dans `mobile/android/app/`.
 2. Firebase → Paramètres du projet → Comptes de service → Générer une clé : coller le JSON dans Supabase
    (Edge Functions → Secrets) sous le nom `FIREBASE_COMPTE_SERVICE`. Jamais dans le dépôt.
