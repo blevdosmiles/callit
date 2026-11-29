@@ -148,7 +148,7 @@
         const c = await supa(); if (!c) throw new Error('hors ligne');
         const [sa, pr] = await Promise.all([c.from('sl_salles').select('etat,donnees,vignette').eq('user_id', uid).maybeSingle(), c.from('sl_profils').select('pseudo').eq('user_id', uid).maybeSingle()]);
         if (cadre !== moi) return;
-        if (!sa.data) { quitter(); app.innerHTML = `<div class="sl">${backBtn ? `<div class="top sl-top">${backBtn()}</div>` : ''}<div class="sl-cadre">${`<div class="sl-msg"><p>${esc(tr('Cette salle n’est plus publique.'))}</p><a class="btn" href="#/salles">${esc(tr('Retour à Salles'))}</a></div>`}</div></div>`; return; }
+        if (!sa.data) { quitter(); app.innerHTML = `<div class="sl">${backBtn ? `<div class="top sl-top">${backBtn()}</div>` : ''}<div class="sl-cadre">${`<div class="sl-msg"><p>${esc(tr('Cette salle n’est plus publique.'))}</p><a class="btn" href="#/salles">${esc(tr('Retour au Social'))}</a></div>`}</div></div>`; return; }
         visite = { uid, pseudo: pr.data && pr.data.pseudo, etat: sa.data.etat, donnees: sa.data.donnees, vignette: sa.data.vignette };
         root.querySelector('.top').outerHTML = entete();
       } catch (e) { if (cadre === moi) { clearTimeout(attente); root.querySelector('.sl-cadre').innerHTML = message('reseau'); cadre = null; } return; }
