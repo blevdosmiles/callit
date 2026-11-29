@@ -43,7 +43,7 @@
     const res = R().chargerAuto ? await R().chargerAuto(file) : { ok: false, err: true };
     SC.busy = '';
     if (res.err) { render(); return; }
-    SC.files[f] = file;
+    SC.files[f] = file; if (window.CallItEtape) CallItEtape('parcours/2-photo-' + f);
     if (res.ok) { if (CTR.img) CTR.okd.add(CTR.img); render(); return; }
     ouvrirCalage(); // coins pas trouvés : la personne cale la carte elle-même
   }
@@ -153,16 +153,17 @@
   // Sûre : elle devient la carte de « Ma carte » (et entre dans la collection si la case est cochée). Pas sûre : « Ma carte » montre
   // les cartes possibles, à toucher.
   async function reconnaitre(fichier) {
-    if (CTR.key) { if (SC.ajout && typeof BYKEY !== 'undefined') ajouteCarte(BYKEY.get(CTR.key)); return; }
+    if (CTR.key) { if (window.CallItEtape) CallItEtape('parcours/4-carte-deja-choisie'); if (SC.ajout && typeof BYKEY !== 'undefined') ajouteCarte(BYKEY.get(CTR.key)); return; }
     if (typeof runScan !== 'function') return;
     await runScan(fichier, { reste: true });
     const st = typeof scanState !== 'undefined' ? scanState : null;
+    if (window.CallItEtape) CallItEtape(st && st.sure && st.results && st.results[0] ? 'parcours/4-carte-reconnue' : 'parcours/4-carte-pas-reconnue');
     if (st && st.sure && st.results && st.results[0] && !CTR.key) { CTR.key = st.results[0].key; if (SC.ajout && window.CallItCollection && CallItCollection.ajouteScan) CallItCollection.ajouteScan(st); render(); }
   }
   async function scanner() {
     if (SC.busy || !imgOf('recto')) return;
     FACES.forEach(f => { const i = imgOf(f); if (i) CTR.okd.add(i); });
-    SC.ajout = AJOUT; SC.lu = true;
+    SC.ajout = AJOUT; SC.lu = true; if (window.CallItEtape) CallItEtape('parcours/3-scanner-la-carte');
     const fichier = SC.files.recto || await enFile(imgOf('recto'));
     const aMaCarte = () => { CTR.mode = 'scanner'; face('recto'); location.hash = '#/ma-carte' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); };
     // Sans compte : la carte, sa cote et le centrage ; l'état se propose sur « Ma carte »
@@ -283,6 +284,7 @@
       SC.recal = ''; if (SC.traits && CTR.img === SC.traits) CTR.okd.add(SC.traits); SC.traits = ''; CTR.mode = 'scanner';
       document.body.dataset.face = typeof G === 'function' && G() ? 'galerie' : 'marche';
       app.innerHTML = view(); document.title = T('Scanner une carte') + ' · CallIt!';
+      if (!SC.vu) { SC.vu = true; if (window.CallItEtape) CallItEtape('parcours/1-scanner-ouvert'); }
       return;
     }
     // Retour de « Traits » : contours validés (ou une autre photo) → retour au Scanner
