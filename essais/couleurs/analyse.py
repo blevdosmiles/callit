@@ -13,6 +13,16 @@ os.makedirs(os.path.join(ICI, 'vignettes'), exist_ok=True)
 PLEIN = ('Illustration rare', 'Special illustration rare')
 
 def image(c):
+    v = os.path.join(ICI, 'vignettes', c['id'] + '.jpg')
+    if os.path.exists(v): return Image.open(v).convert('RGB')  # déjà téléchargée (même image, réduite)
+    import time
+    for essai in range(4):
+        try: return telecharger(c)
+        except Exception:
+            if essai == 3: raise
+            time.sleep(5 * (essai + 1))
+
+def telecharger(c):
     u = f"https://assets.tcgdex.net/en/{c['serie']}/{c['setId']}/{c['num']}/high.webp"
     req = urllib.request.Request(u, headers={'User-Agent': 'callit-essai'})
     return Image.open(io.BytesIO(urllib.request.urlopen(req, timeout=30).read())).convert('RGB')

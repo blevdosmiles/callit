@@ -25,13 +25,17 @@ def dist(a, b):  # écart entre deux palettes (couleurs pondérées par leur par
     return s / 2 + .6 * math.dist(lab(a['principale']['hex']), lab(b['principale']['hex']))
 
 def cle_arc(c):
-    p = c['principale']
-    if p['sat'] < .18 or p['lum'] < .12 or p['lum'] > .9: return (1, -p['lum'])
-    return (0, (p['teinte'] + 20) % 360)
+    # teinte moyenne des couleurs vives, pondérée par leur part et leur saturation
+    v = [x for x in c['couleurs'] if x['sat'] > .2 and .15 < x['lum'] < .88]
+    poids = sum(x['part'] * x['sat'] for x in v)
+    if poids < .12: return (1, -sum(x['lum'] * x['part'] for x in c['couleurs']))  # carte terne : à la fin
+    sx = sum(x['part'] * x['sat'] * math.cos(math.radians(x['teinte'])) for x in v)
+    sy = sum(x['part'] * x['sat'] * math.sin(math.radians(x['teinte'])) for x in v)
+    return (0, (math.degrees(math.atan2(sy, sx)) + 20) % 360)
 
 def decor(c):  # décor retenu seulement si le modèle est assez sûr
     d = c['decors'][0]
-    return d['nom'] if d['score'] >= .25 and d['nom'] != 'fond simple' else None
+    return d['nom'] if d['score'] >= .45 and d['nom'] != 'fond simple' else None
 
 def eur(v):
     if v is None: return '–'
