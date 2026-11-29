@@ -220,7 +220,15 @@
         const lissage = a2 => { const R = Math.ceil(sig * 3), g = []; for (let t = -R; t <= R; t++) g.push(Math.exp(-t * t / (2 * sig * sig))); return a2.map((_, i) => { let sw = 0, sv = 0; for (let t = -R; t <= R; t++) { const j2 = i + t; if (j2 < 0 || j2 >= n) continue; sw += g[t + R]; sv += g[t + R] * a2[j2]; } return sv / sw; }); };
         const bande = sg => { // écart (>= 0) au-delà du trait dans le sens sg * dir
           const f = med(fil.map(v => Math.max(0, (v - ligne) * dir * sg)), 4), mx = f.map((_, i) => Math.max(...f.slice(Math.max(0, i - win), i + win + 1)));
-          return lissage(mx).map(v => v < 0.8 ? 0 : v + 0.6); };
+          /* Bord de zone = UNE droite ou UN arc (Jérémie, 29/11 : « un trait droit et continu ») : parabole ajustée sur
+             l'écart, poussée vers l'extérieur juste assez pour couvrir la couleur (97 % des points), coupée au trait. */
+          const g2 = lissage(mx); if (g2.filter(v => v >= 0.8).length < n * 0.04) return g2.map(() => 0);
+          const xs = T.map((_, i) => i / (n - 1) * 2 - 1); let S = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+          xs.forEach((x, i) => { const r3 = [1, x, x * x]; for (let a3 = 0; a3 < 3; a3++) { for (let b3 = 0; b3 < 3; b3++) S[a3][b3] += r3[a3] * r3[b3]; S[a3][3] += r3[a3] * g2[i]; } });
+          for (let c = 0; c < 3; c++) { for (let r2 = 0; r2 < 3; r2++) if (r2 !== c) { const fct = S[r2][c] / S[c][c]; for (let q2 = c; q2 < 4; q2++) S[r2][q2] -= fct * S[c][q2]; } }
+          const kk = [S[0][3] / S[0][0], S[1][3] / S[1][1], S[2][3] / S[2][2]], fit = xs.map(x => kk[0] + kk[1] * x + kk[2] * x * x);
+          const rr = f.map((v, i) => v - fit[i]).filter((_, i) => f[i] >= 0.8).sort((x, y) => x - y), q3 = rr.length ? Math.max(0, rr[Math.floor(rr.length * 0.97)]) : 0;
+          return fit.map(v => { const w3 = v + q3 + 0.6; return w3 < 1 ? 0 : w3; }); };
         /* « En trop » (rouge) et « manquant » (orange), idée de Jérémie (29/11) : la bordure est en trop quand le vrai bord sort
            du trait bleu ou que la bordure entre dans le dessin ; elle manque quand le bord rentre (le fond se voit entre le
            trait et la carte) ou que le dessin entre dans la bordure. */
