@@ -101,9 +101,9 @@
   });
 
   /* 6. Notifications push (alertes prix, sorties, illustrateurs suivis).
-        Éteintes tant que PUSH_PRET vaut false : il faut d'abord un projet Firebase (gratuit)
-        et, pour l'iPhone, le compte Apple Developer. Voir mobile/LISEZMOI.md. */
-  var PUSH_PRET = false;
+        Allumées le 29/11/2026 (projet Firebase « callit-5a1f6 ») pour Android ;
+        l'iPhone attend le compte Apple Developer. Voir mobile/LISEZMOI.md. */
+  var PUSH_PRET = plateforme === 'android';
   var notifications = {
     pret: PUSH_PRET,
     activer: function () {

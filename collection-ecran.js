@@ -144,7 +144,7 @@
   function groupKey(r) {
     const { it, c } = r;
     if (V.group === 'ill') return ill(c) || F('Illustrateur inconnu');
-    if (V.group === 'poke') return speciesFr(c) || cardName(c);
+    if (V.group === 'poke') return speciesName(c.dex) || cardName(c);
     if (V.group === 'lang') return langName(it.lang);
     return 's' + c.s;
   }

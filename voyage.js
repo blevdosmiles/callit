@@ -550,17 +550,19 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     const cards = [
       ['#/collection', G() ? 'Ma collection' : 'Portefeuille', icon('coll', 18), '#0a7a44'],
       ['#/envies', 'Mes envies', HEART_RED, 'soft'],
+      // « Mes analyses » (29/11/2026) : analyses partagées gardées dans le compte, avec les avis des visiteurs
+      ['#/analyses', 'Mes analyses', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M9 12.5l2 2 4-4.5"/></svg>', '#3a6ea5', window.CallItAvisNouveaux && window.CallItAvisNouveaux() ? String(window.CallItAvisNouveaux()) : ''],
       ['#/recherche', 'Rechercher une carte', icon('search', 18), '#16161a'],
       ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
       ...(PKM ? [['#/indices', 'Indices de prix', icon('chart', 18), 'green']] : []),
       // « Ma salle 3D » en bêta (salle-3d.js, 28/11/2026), avec son étiquette
       // Le côté social a son onglet « Social » dans la barre du bas (29/11/2026) : plus d’entrée ici
-      ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>', '#4a2328', 'Bêta']] : [])
+      ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9.2" y="4.4" width="3.1" height="4.2" rx=".6"/><rect x="15" y="3" width="6.4" height="8.6" rx=".8"/><rect x="16.9" y="5" width="2.6" height="4.6" rx=".4" fill="currentColor" fill-opacity=".5" stroke="none"/><path d="M2.5 20.6h19"/><path d="M12.2 17.6h7.4M13.4 17.6v3M18.4 17.6v3"/><g stroke-width="1.1"><path d="M3.4 18h2.6l-.35 2.6H3.75z"/><path d="M4.7 18v-3.6"/><path d="M4.7 16.4c-1.2-.1-1.9-.9-1.9-2.2 1.2.1 1.8.9 1.9 2.2zM4.7 15.1c.1-1.4.8-2.2 2-2.4 0 1.4-.8 2.2-2 2.4z"/></g></svg>', '#4a2328', 'Bêta']] : [])
     ];
     const tools = PKM ? [
-      ['scan', 'Scanner', icon('camera', 18), '#0a7a44'],
-      ['#/centrage', 'Mesurer le centrage', icon('ruler', 18), '#16161a'],
-      ['#/analyse', 'Analyser la carte', LOUPE, '#16161a']
+      // Parcours carte unique (29/11/2026) : « Scanner » donne la carte, sa cote, le centrage et l'état sur un seul résultat
+      // (ma-carte.js). « Mesurer le centrage » et « Analyser la carte » n'ont plus d'entrée : ils sont dans ce résultat.
+      ['scan', 'Scanner', icon('camera', 18), '#0a7a44']
     ] : [];
     const buy = [
       ['#/live', 'Mode Live', LIVE_DOT, null],
@@ -585,9 +587,34 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       <div class="dw-sec">Mon espace</div>${mine.map(row).join('')}
       <div class="dw-sec">Préférences</div>
       <button class="dw-item dw-toggle" data-act="facemenu" aria-haspopup="dialog"><span class="hl-sw sw-green">${faceIcon(curFace(), 18)}</span><b>Affichage</b><span class="dw-val">${esc((FACES.find(f => f[0] === curFace()) || [])[1] || '')}</span></button>
-      <div class="dw-item dw-siderow"><b>Mode</b><div class="dw-mode" role="group" aria-label="Mode clair ou sombre"><button class="m-sun${isDark() ? '' : ' on'}" data-act="vydark" data-v="clair" aria-pressed="${!isDark()}" aria-label="Mode clair">${SUN}</button><button class="m-moon${isDark() ? ' on' : ''}" data-act="vydark" data-v="sombre" aria-pressed="${isDark()}" aria-label="Mode sombre">${MOON}</button></div></div>
+      <div class="dw-item dw-siderow"><b>${tr('Mode')}</b><div class="dw-mode" role="group" aria-label="${tr('Mode clair ou sombre')}"><button class="m-sun${isDark() ? '' : ' on'}" data-act="vydark" data-v="clair" aria-pressed="${!isDark()}" aria-label="${tr('Mode clair')}">${SUN}</button><button class="m-moon${isDark() ? ' on' : ''}" data-act="vydark" data-v="sombre" aria-pressed="${isDark()}" aria-label="Mode sombre">${MOON}</button></div></div>
       <div class="dw-item dw-siderow"><b>Menu</b><div class="dw-side" role="group" aria-label="Côté du menu"><button data-act="vymenuside" data-side="g" class="${menuRight() ? '' : 'on'}" aria-pressed="${!menuRight()}">Gauche</button><button data-act="vymenuside" data-side="d" class="${menuRight() ? 'on' : ''}" aria-pressed="${menuRight()}">Droite</button></div></div>`;
   }
+  /* Tuiles « Tout CallIt! » de l'accueil (29/11/2026) : 8 fonctions (7 sans la salle 3D) avec les mêmes logos que ce menu. « Masquer » les retire
+     (elles restent ici, et reviennent dans Réglages > Affichage). */
+  // Picto de la salle 3D (29/11/2026) : un petit tableau, un grand à droite avec une carte, un banc, une plante en pot (sans symétrie : sinon on y voit un visage)
+  const CUBE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9.2" y="4.4" width="3.1" height="4.2" rx=".6"/><rect x="15" y="3" width="6.4" height="8.6" rx=".8"/><rect x="16.9" y="5" width="2.6" height="4.6" rx=".4" fill="currentColor" fill-opacity=".5" stroke="none"/><path d="M2.5 20.6h19"/><path d="M12.2 17.6h7.4M13.4 17.6v3M18.4 17.6v3"/><g stroke-width="1.1"><path d="M3.4 18h2.6l-.35 2.6H3.75z"/><path d="M4.7 18v-3.6"/><path d="M4.7 16.4c-1.2-.1-1.9-.9-1.9-2.2 1.2.1 1.8.9 1.9 2.2zM4.7 15.1c.1-1.4.8-2.2 2-2.4 0 1.4-.8 2.2-2 2.4z"/></g></svg>';
+  function tuiles() {
+    const t = [
+      PKM ? ['scan', 'Scanner', icon('camera', 18), '#0a7a44'] : ['#/recherche', 'Rechercher une carte', icon('search', 18), '#16161a'],
+      // Le Mode Live garde son bouton au-dessus des tuiles (app.js, homeRow) : il se voyait moins bien en tuile (Jérémie, 29/11)
+      ['#/collection', G() ? 'Ma collection' : 'Portefeuille', icon('coll', 18), '#0a7a44'],
+      ['#/envies', 'Mes envies', HEART_RED, 'soft'],
+      ['#/annonce', 'Vérifier une annonce', GAVEL, '#b4232a'],
+      ['#/salles', 'Social', icon('social', 18), 'var(--ink)'],
+      ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', CUBE, '#7a3a44']] : []),
+      PKM ? ['#/indices', 'Indices de prix', icon('chart', 18), 'green'] : ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
+      ['#/voyage', 'En voyage', PIN, '#0a7a44']
+    ];
+    // Couleurs calmes (29/11/2026, Jérémie : « bcp mieux ») : seul « Scanner » est un carré vert plein ; les autres ont un fond
+    // clair et leur logo en couleur (règle 60-30-10)
+    const sw = (ic, c, h) => h === 'scan' ? `<span class="hl-sw" style="background:${c}">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw sw-calme" style="--c:${c}">${ic}</span>`;
+    const tile = ([h, n, ic, c]) => h === 'scan'
+      ? `<button type="button" class="tc-t" data-act="vyscan" aria-haspopup="dialog">${sw(ic, c, h)}<span>${esc(tr(n))}</span></button>`
+      : `<a class="tc-t" href="${h}">${sw(ic, c, h)}<span>${esc(tr(n))}</span></a>`;
+    return `<section class="tc" aria-label="${esc(tr('Tout CallIt!'))}"><div class="tc-h"><h2 class="h2">${esc(tr('Tout CallIt!'))}</h2><button type="button" class="tc-x" data-act="vytuilesx">${esc(tr('Masquer'))}</button></div><div class="tc-g">${t.map(tile).join('')}</div></section>`;
+  }
+  window.CallItTuiles = tuiles;
   let drawer = null;
   const isDark = () => document.documentElement.dataset.theme === 'dark';
   const SUN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
@@ -655,6 +682,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     }
     else if (a === 'vymenuclose') closeMenu();
     else if (a === 'vyscan') openScanChoice();
+    else if (a === 'vytuilesx') { S.tuiles = false; saveS(); render(); toast(tr('Tuiles masquées. Elles reviennent dans Réglages > Affichage.')); }
     else if (a === 'vyme') aroundMe();
     else if (a === 'vygo') { const s = findShop(el.dataset.id); if (s) openRoute(s); }
     else if (a === 'vyretry') { st.err = ''; loadTrip(); }

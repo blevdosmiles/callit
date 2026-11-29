@@ -8,7 +8,7 @@
       les cartes soient prêtes ; app.js le remplace par le vrai dès qu'elles le sont. Les liens marchent tout de suite,
       les boutons attendent ce moment (une seconde environ). */
 (function () {
-  const SITE = '9c409a2fa'; // numéro de version du site, écrit automatiquement à chaque mise en ligne (.github/workflows/version.yml)
+  const SITE = 'f4b027f41'; // numéro de version du site, écrit automatiquement à chaque mise en ligne (.github/workflows/version.yml)
   let s = {};
   try { s = JSON.parse(localStorage.getItem('callit.v1.settings') || '{}') || {}; } catch (e) { /* stockage indisponible */ }
   // Mêmes fichiers que GAMES dans app.js, même langue que pickUiLang dans i18n.js
@@ -59,3 +59,9 @@
     }, true);
   } catch (e) { /* aperçu illisible : écran de chargement normal */ }
 })();
+/* Parrainage (credits.js) : un lien partagé par un membre porte son code (?p=ABC1234). On le garde tout de suite,
+   avant que la connexion ne nettoie l'adresse ; le nouveau compte sera relié à ce parrain après son inscription. */
+try {
+  const p = (location.search.match(/[?&]p=([A-Za-z0-9]{5,12})/) || location.hash.match(/[?&]p=([A-Za-z0-9]{5,12})/) || [])[1];
+  if (p && !localStorage.getItem('callit.parrain')) localStorage.setItem('callit.parrain', JSON.stringify({ c: p.toUpperCase(), t: Date.now() }));
+} catch (e) { /* stockage indisponible */ }

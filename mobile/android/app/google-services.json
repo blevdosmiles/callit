@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "773320665857",
+    "project_id": "callit-5a1f6",
+    "storage_bucket": "callit-5a1f6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:773320665857:android:be74c675417037ea65c900",
+        "android_client_info": {
+          "package_name": "com.callitcards.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAq6WIzZ_2XhoNYWRIAcZvfvdf93dSzcD4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

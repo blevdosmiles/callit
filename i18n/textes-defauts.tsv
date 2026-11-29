@@ -48,3 +48,31 @@ en bas à gauche	bottom left	unten links	abajo a la izquierda	in basso a sinistr
 en bas	bottom	unten	abajo	in basso
 en bas à droite	bottom right	unten rechts	abajo a la derecha	in basso a destra
 Corrigée par le propriétaire, note de l’appli : {0}	Corrected by the owner, app grade: {0}	Vom Besitzer korrigiert, Note der App: {0}	Corregida por el propietario, nota de la app: {0}	Corretta dal proprietario, voto dell’app: {0}
+(facultatif)	(optional)	(optional)	(opcional)	(facoltativo)
++ J’ai vu un défaut oublié	+ I saw a missed defect	+ Ich habe einen übersehenen Mangel gesehen	+ He visto un defecto olvidado	+ Ho visto un difetto dimenticato
+Aucun défaut repéré par l’analyse	No defect found by the analysis	Keine Mängel von der Analyse gefunden	El análisis no encontró ningún defecto	Nessun difetto trovato dall’analisi
+Avant tes corrections : {0}	Before your corrections: {0}	Vor deinen Korrekturen: {0}	Antes de tus correcciones: {0}	Prima delle tue correzioni: {0}
+C’est quoi ?	What is it?	Was ist es?	¿Qué es?	Cos’è?
+C’est vérifié	All checked	Alles geprüft	Todo revisado	Tutto verificato
+C’était quoi ?	What was it?	Was war es?	¿Qué era?	Cos’era?
+Défaut oublié	Missed defect	Übersehener Mangel	Defecto olvidado	Difetto dimenticato
+Défaut suivant	Next defect	Nächster Mangel	Siguiente defecto	Difetto successivo
+Défaut {0} sur {1}	Defect {0} of {1}	Mangel {0} von {1}	Defecto {0} de {1}	Difetto {0} di {1}
+Je ne sais pas, passer	I don’t know, skip	Weiß nicht, überspringen	No sé, saltar	Non lo so, salta
+L’analyse a vu :	The analysis saw:	Die Analyse hat gesehen:	El análisis vio:	L’analisi ha visto:
+Pas vérifié	Not checked	Nicht geprüft	Sin revisar	Non verificato
+Retiré · la note passe à {0}	Removed · the grade goes up to {0}	Entfernt · die Note steigt auf {0}	Quitado · la nota sube a {0}	Tolto · il voto sale a {0}
+Sur ta carte, c’est un vrai défaut ?	On your card, is it a real defect?	Ist das auf deiner Karte ein echter Mangel?	En tu carta, ¿es un defecto real?	Sulla tua carta, è un vero difetto?
+Tes corrections : {0}	Your corrections: {0}	Deine Korrekturen: {0}	Tus correcciones: {0}	Le tue correzioni: {0}
+Voir le bilan	See the summary	Zusammenfassung ansehen	Ver el resumen	Vedi il riepilogo
+Vérifier les défauts	Check the defects	Mängel prüfen	Revisar los defectos	Verifica i difetti
+c’est abîmé	it’s damaged	es ist beschädigt	está dañado	è rovinato
+la carte est propre ici	the card is clean here	die Karte ist hier sauber	la carta está limpia aquí	la carta è pulita qui
+{0} ajouté	{0} added	{0} hinzugefügt	{0} añadido	{0} aggiunto
+{0} ajoutés	{0} added	{0} hinzugefügt	{0} añadidos	{0} aggiunti
+{0} confirmé	{0} confirmed	{0} bestätigt	{0} confirmado	{0} confermato
+{0} confirmés	{0} confirmed	{0} bestätigt	{0} confirmados	{0} confermati
+{0} retiré	{0} removed	{0} entfernt	{0} quitado	{0} tolto
+{0} retirés	{0} removed	{0} entfernt	{0} quitados	{0} tolti
+Les 10 rangs	The 10 ranks	Die 10 Ränge	Los 10 rangos	I 10 gradi
+On monte en pointant des défauts justes, confirmés par les autres.	You rank up by spotting real defects that others confirm.	Du steigst auf, wenn du echte Mängel zeigst, die andere bestätigen.	Subes señalando defectos reales que otros confirman.	Sali di grado indicando difetti veri, confermati dagli altri.

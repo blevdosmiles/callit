@@ -666,6 +666,14 @@
     // Page d'un set (recherche filtrée) : cocher mes cartes de ce set
     setLink: si => (DB.sets[si] && !DB.sets[si].x ? `<div class="pad col-tools"><a class="btn small" href="#/set/${si}">${CHECK}<span>Cocher les cartes que j’ai</span></a></div>` : ''),
     scanAdd,
+    // « Scanner une carte » avec « Ma collection » ou « Les deux » choisi : la carte reconnue à coup sûr est ajoutée seule
+    // (langue lue sur la carte, état habituel, « Modifier » dans le message). Renvoie false si la carte n'est pas sûre.
+    ajouteScan: st => {
+      const c = st && st.sure && st.results && st.results[0]; if (!c || c.x) return false;
+      if (collection.some(it => it.key === c.key)) { toast('Déjà dans ta collection'); return true; }
+      const langs = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'], read = (st.langs || []).filter(l => langs.includes(l)), u = usual(langs);
+      const pref = u.lang || prefLang(c); quickAdd(c.key, !read.length || read.includes(pref) ? pref : read[0], u.cond); return true;
+    },
     // Portefeuille : la courbe complète (pour les autres jeux, sans relevé quotidien : celle que l'appareil a notée)
     curve: () => (!hasCards() ? '' : !PKM ? `<div class="pad" style="margin-top:6px">${spark()}</div>` : `<div class="pad" id="col-curve" style="margin-top:16px">${curveHtml(curveNow())}</div>`),
     // Écran Ma collection : le mouvement de la valeur sur 30 jours (sinon 7 jours, sinon depuis le début du suivi)

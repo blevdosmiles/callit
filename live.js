@@ -518,7 +518,12 @@
   /* Croise tout ce qui a été lu : NUMÉRO (65/82), CODE DU SET (imprimé en lettres latines, ex. SV2a, S12a, même sur
      les cartes japonaises) et NOM (toutes langues). Le numéro + le code du set suffisent à trouver une carte japonaise
      sans lire le japonais. */
-  function liveMatch(text) {
+  /* h (facultatif) : ce que l'IA a vu en plus du texte. h.set = nom du set (reconnu au symbole, sous l'illustration),
+     h.promo = mot PROMO ou étoile noire vus, h.edition1 = tampon « Edition 1 ». La recherche commence alors par ces cartes-là. */
+  const setSkel = s => norm(s).replace(/^(pokemon|pokémon|ex) /, '').replace(/\b(set|the)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+  const isPromoSet = c => /promo/i.test(c.set.name.en || '');
+  function liveMatch(text, h) {
+    h = h || {};
     const m = matchScan(text), t = norm(text), up = ' ' + text.toUpperCase().replace(/[^A-Z0-9]+/g, ' ') + ' ';
     const cand = new Map(m.results.map(c => [c.key, c]));
     // Ligne qui est exactement un nom de carte (ex. « Mew », donné par l'IA) : même un nom court compte
@@ -533,16 +538,35 @@
     const dg = x => String(+x.replace(/O/g, '0').replace(/[IL]/g, '1'));
     for (const r of up.matchAll(/ (SWSH|SM|XY|BW|HGSS|DP) ?([0-9OIL]{1,4}) /g)) if (/\d/.test(r[2])) promos.push([null, r[1].toLowerCase() + dg(r[2])]);
     for (const r of up.matchAll(/ (SVP|MEP)(?: [A-Z]{2})? ?([0-9OIL]{1,4}) /g)) if (/\d/.test(r[2])) promos.push([r[1].toLowerCase(), dg(r[2])]);
-    const promoHit = c => promos.some(([set, n]) => (!set || c.set.id === set) && /promo/i.test(c.set.name.en || '') && pn(c.num) === n);
+    // Mot PROMO (ou « Black Star ») vu : les anciennes promos n'ont qu'un numéro seul (« 17 », « No. 17 ») ; on cherche ce numéro
+    // parmi les promos d'abord
+    const hs = setSkel(h.set || '');
+    const promoSeen = !!h.promo || / PROMO /.test(up) || /promo|black star/.test(hs);
+    const lone = promoSeen ? [...new Set(text.split('\n').map(x => (x.match(/^\s*(?:no\.?\s*|n°\s*|#\s*)?(?:promo\s*)?0*(\d{1,3})\s*$/i) || [])[1]).filter(Boolean))] : [];
+    for (const n of lone) promos.push(['*', n]);
+    const promoHit = c => promos.some(([set, n]) => (!set || set === '*' || c.set.id === set) && isPromoSet(c) && pn(c.num) === n);
     if (promos.length) for (const c of CARDS) if (promoHit(c)) cand.set(c.key, c);
+    // Set reconnu par l'IA (ex. « Fossil ») : les cartes de ce set au nom lu entrent toujours dans la liste
+    const setIs = c => !!hs && hs.length >= 3 && setSkel(c.set.name.en || '') === hs;
+    if (hs.length >= 3 && lines.size) for (const c of CARDS) if (setIs(c) && (exactName(c) || m.nums.some(([a]) => a === c.numN))) cand.set(c.key, c);
+    // Numéro qui n'est pas « 4/102 » (ex. « R » de la Mew RGB, « TG05 », « H21 ») lu seul sur sa ligne : il compte s'il est celui de la carte
+    const toks = new Set(text.split('\n').map(x => x.trim().toLowerCase().replace(/^(?:no\.?|n°|#)\s*/, '').replace(/^0+(?=\w)/, '')).filter(x => x && x.length <= 6 && /^[a-z0-9-]+$/.test(x) && !/^\d+$/.test(x)));
+    const tokHit = c => toks.size > 0 && toks.has(String(c.num).toLowerCase().replace(/^0+(?=\w)/, ''));
+    const ed1 = !!h.edition1 || /\b(1st|first) edition\b|\bedition 1\b/.test(t);
     const codeIn = id => id && id.length >= 3 && /\d/.test(id) && up.includes(' ' + id.toUpperCase().replace(/[^A-Z0-9]+/g, ' ') + ' ');
     const scored = [...cand.values()].map(c => {
       let sc = 0;
       for (const [a, b] of m.nums) if (c.numN === a) { sc = Math.max(sc, 3 + (String(c.set.count || '') === b.replace(/\D/g, '') ? 3 : 0)); }
       if (codeIn(c.set.id)) sc += 4;
       if (promos.length && promoHit(c)) sc += 6;
+      if (tokHit(c)) sc += 4;
       // Nom du set lu (ou donné par l'IA, ex. « Gym Challenge ») ; les fiches Cardmarket seules (sans image) passent après
-      const sn = c.set && c.set.name && c.set.name.en ? norm(c.set.name.en) : ''; if (sn.length >= 4 && t.includes(sn)) sc += 3;
+      const sn = c.set && c.set.name && c.set.name.en ? norm(c.set.name.en) : '';
+      if (setIs(c)) sc += 5; else if (sn.length >= 4 && t.includes(sn)) sc += 3;
+      // Promo vue sans numéro lisible : les cartes promo d'abord
+      else if (promoSeen && !lone.length && isPromoSet(c)) sc += 2;
+      // Tampon 1re édition vu : seuls les sets qui ont eu une 1re édition (Wizards) gardent la tête
+      if (ed1 && (c.f & 2)) sc += 2;
       if (c.x) sc -= 1;
       let nm = 0; for (const n of Object.values(c.n)) { const k = norm(n); if ((k.length >= 4 && t.includes(k)) || lines.has(k)) nm = Math.max(nm, 3 + k.length / 20); }
       // Nom lu en lettres latines sans code de set japonais : c'est une carte internationale (EN, FR, DE…)
@@ -551,7 +575,7 @@
     }).filter(x => x[1] >= 3);
     scored.sort((a, b) => b[1] - a[1] || ((basePrice(b[0]) || {}).v || 0) - ((basePrice(a[0]) || {}).v || 0));
     const top = scored.length ? scored[0][1] : 0;
-    return { nums: m.nums, text, promo: !!(scored[0] && promos.length && promoHit(scored[0][0])), results: scored.filter(x => x[1] >= top - 2).slice(0, 30).map(x => x[0]) };
+    return { nums: m.nums, text, promo: !!(scored[0] && ((promos.length && promoHit(scored[0][0])) || tokHit(scored[0][0]))), results: scored.filter(x => x[1] >= top - 2).slice(0, 30).map(x => x[0]) };
   }
   // Le numéro lu correspond-il à la carte proposée en premier ?
   const numHit = m => !!(m.results[0] && (m.promo || m.nums && m.nums.some(([a]) => a === m.results[0].numN)));
@@ -625,13 +649,13 @@
         const named = k => CARDS.filter(c => bare(cardName(c)) === k || bare(c.n.en || '') === k);
         if (via === 'ia' && root0 !== bare(name)) named(root0).forEach(c => same.push(c));
         const pool = (same.length ? named(bare(name)).concat(same) : m.results);
-        const setHit = c => !!(h.set && h.set.length >= 4 && c.set && c.set.name && [c.set.name.en, setName(c.set)].some(n => n && norm(n).replace(/^ex /, '') === h.set));
+        const setHit = c => !!(h.set && h.set.length >= 4 && c.set && c.set.name && ([c.set.name.en, setName(c.set)].some(n => n && norm(n).replace(/^ex /, '') === h.set) || (h.skel && setSkel(c.set.name.en || '') === h.skel)));
         // L'IA a donné l'époque (style du cadre) ou vu le δ : les versions de cette époque d'abord, sinon les plus chères d'abord
         const yr = c => +year(c.set) || 0, dl = c => /δ/.test(cardName(c)) || /δ/.test(c.n.en || '');
         // Fiches Cardmarket seules (sans image) toujours après les vraies cartes
         // Langue lue par l'IA : carte internationale (EN, FR, IT…) → les sets japonais, coréens… passent après, et inversement
         const asia = l => ['ja', 'ko', 'zh-tw', 'zh-cn', 'th', 'id'].includes(l), regOff = c => h.lang && c.set && c.set.reg ? (asia(h.lang) !== (c.set.reg !== 'en') ? 60 : 0) : 0;
-        const near = c => (c.x ? 200 : 0) + regOff(c) + (setHit(c) ? -40 : 0) + (h.delta && !dl(c) ? 50 : 0) + (h.year && yr(c) ? Math.min(30, Math.abs(yr(c) - h.year)) : 0);
+        const near = c => (c.x ? 200 : 0) + regOff(c) + (setHit(c) ? -40 : 0) + (h.delta && !dl(c) ? 50 : 0) + (h.ed1 && !(c.f & 2) ? 20 : 0) + (h.promo && !isPromoSet(c) ? 40 : 0) + (h.year && yr(c) ? Math.min(30, Math.abs(yr(c) - h.year)) : 0);
         const seen = new Set(); st.results = pool.filter(c => !seen.has(c.key) && seen.add(c.key)).sort((a, b) => near(a) - near(b) || ((basePrice(b) || {}).v || 0) - ((basePrice(a) || {}).v || 0)).slice(0, 24);
         st.key = null; st.scan.status = 'versions'; st.scan.name = name;
         draw();
@@ -664,8 +688,11 @@
   const iaFree = () => relayOn() && relay.offre === 'gratuit';
   // Lectures IA du mois toutes utilisées : on revient à la lecture sans IA, avec un mot pour dire quand elles reviennent
   const relayOut = () => !iaKey() && !!(relay && relay.testeur) && relay.reste <= 0;
-  const relayNote = () => !relay ? '' : relay.offre === 'gratuit'
+  // Depuis le 29/11/2026, un seul solde de crédits pour toute l'IA (outils/supabase/credits.sql) : relay.credits
+  const relayNote = () => !relay ? '' : relay.credits ? F('Crédits IA : {0}', relay.reste) : relay.offre === 'gratuit'
     ? F('Lectures IA ce mois-ci : {0} sur {1}', relay.reste, relay.quota) : F('Lectures IA offertes : {0} restantes', relay.reste);
+  // Analyse complète payée d'avance (credits.js) : son ticket accompagne les appels au relais tant qu'elle tourne
+  let anaTicket = null;
   const iaOn = () => ls(IA_FLAG) === '1' || relayOn();
   // Ce qu'on passe aux appels IA : la clé de l'appareil, ou « relais » pour passer par CallIt!
   const iaAuth = () => iaKey() || (relayOn() ? 'relais' : null);
@@ -696,10 +723,11 @@
       return client.messages.create(body);
     }
     const tok = await relayToken(); if (!tok) throw new Error('relais:connexion');
+    const tk = anaTicket; if (tk) body = Object.assign({}, body, { ticket: tk });
     let r;
     try { r = await fetch(relayUrl(), { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
     catch (e) { throw new Error('relais:reseau'); }
-    const left = r.headers.get('X-CallIt-Reste'); if (left != null && relay) { relay.reste = +left; relay.reste_jour = Math.max(0, (relay.reste_jour || 1) - 1); if (relay.reste <= 0) setTimeout(draw, 0); }
+    const left = tk ? null : r.headers.get('X-CallIt-Reste'); if (left != null && left !== '' && relay) { relay.reste = +left; relay.reste_jour = Math.max(0, (relay.reste_jour || 1) - 1); if (relay.reste <= 0) setTimeout(draw, 0); }
     const j = await r.json().catch(() => null);
     if (!r.ok) { if (relay && j && j.erreur === 'quota') { relay.reste = 0; setTimeout(draw, 0); } throw new Error('relais:' + ((j && j.erreur) || r.status) + (j && j.erreur === 'anthropic' && j.statut ? j.statut : '')); }
     return j;
@@ -783,13 +811,13 @@
 S'il y a une 2e image, c'est un ZOOM de la carte, découpé et remis droit par l'appli : lis le nom, le numéro et les petits détails dessus. Si ce zoom ne montre pas la carte principale (découpe ratée), ignore-le.
 Où lire : le nom est en haut. Le numéro est en bas, à gauche sur les cartes récentes (ex. « 025/198 », souvent avec le code du set et une lettre de règlement G, H, I… à côté), à droite sur les anciennes (ex. « 4/102 ») ; les promos ont un code comme SWSH020, SVP 045 ou MEP 012.
 Réponds avec un objet JSON :
-{"type": "carte" | "dos" | "scelle" | "rien" ("dos" si on ne voit que le dos d'une carte), "nom": "nom imprimé en haut de la carte, dans sa langue, sans le symbole δ (« ex », « EX », « GX », « V »… seulement s'ils sont écrits juste après le nom, pas le logo d'un set comme « EX Holon Phantoms »)", "nom_en": "nom anglais de la carte si tu le connais", "numero": "numéro imprimé tel quel, ex. 150/165 ou SWSH020", "code_set": "code du set imprimé s'il est visible, ex. SV2a ou PAL", "langue": "code de langue de la carte, d'après le texte imprimé (pas le nom seul, souvent identique d'une langue à l'autre) : en, fr, de, it, es, pt, ja, ko, zh-tw…", "edition1": true si le tampon « Edition 1 » (1st edition) est visible sur la carte, sinon false, "set": "nom anglais du set si tu le reconnais (symbole, style du cadre, illustration), ex. Base Set, Dragon Frontiers", "annee": année de sortie probable de cette version de la carte (nombre, d'après le style du cadre et du texte, 0 si tu ne sais pas), "delta": true si le symbole δ (Delta Species) est à côté du nom, sinon false, "reverse": true si c'est une version reverse holo (l'effet brillant est sur le cadre et le fond de la carte, HORS de l'illustration), sinon false, "holo": true si l'illustration elle-même est brillante (holographique), sinon false, "tampon": "texte ou logo d'un tampon imprimé sur l'illustration s'il y en a un (ex. Prerelease, Staff, Pokémon Center, logo d'un événement, W), sinon chaîne vide (pas « Edition 1 », déjà demandé)", "cartes": nombre de cartes différentes bien visibles dans l'image (1 le plus souvent), "produit": "pour un produit scellé : nom anglais du set et type de produit, ex. Obsidian Flames Elite Trainer Box"}
+{"type": "carte" | "dos" | "scelle" | "rien" ("dos" si on ne voit que le dos d'une carte), "nom": "nom imprimé en haut de la carte, dans sa langue, sans le symbole δ (« ex », « EX », « GX », « V »… seulement s'ils sont écrits juste après le nom, pas le logo d'un set comme « EX Holon Phantoms »)", "nom_en": "nom anglais de la carte si tu le connais", "numero": "numéro imprimé tel quel, ex. 150/165 ou SWSH020", "code_set": "code du set imprimé s'il est visible, ex. SV2a ou PAL", "langue": "code de langue de la carte, d'après le texte imprimé (pas le nom seul, souvent identique d'une langue à l'autre) : en, fr, de, it, es, pt, ja, ko, zh-tw…", "edition1": true si le tampon « Edition 1 » (1st edition) est visible sur la carte, sinon false, "promo": true si c'est une carte promo (mot PROMO ou étoile noire « Black Star » à la place du symbole du set), sinon false, "set": "nom anglais du set si tu le reconnais : regarde d'abord le petit symbole du set, imprimé juste sous l'illustration à droite (anciennes cartes) ou en bas à gauche près du numéro (cartes récentes) ; sinon le style du cadre et l'illustration. Ex. Base Set, Fossil, Jungle, Dragon Frontiers, Wizards Black Star Promos", "annee": année de sortie probable de cette version de la carte (nombre, d'après le style du cadre et du texte, 0 si tu ne sais pas), "delta": true si le symbole δ (Delta Species) est à côté du nom, sinon false, "reverse": true si c'est une version reverse holo (l'effet brillant est sur le cadre et le fond de la carte, HORS de l'illustration), sinon false, "holo": true si l'illustration elle-même est brillante (holographique), sinon false, "tampon": "texte ou logo d'un tampon imprimé sur l'illustration s'il y en a un (ex. Prerelease, Staff, Pokémon Center, logo d'un événement, W), sinon chaîne vide (pas « Edition 1 », déjà demandé)", "cartes": nombre de cartes différentes bien visibles dans l'image (1 le plus souvent), "produit": "pour un produit scellé : nom anglais du set et type de produit, ex. Obsidian Flames Elite Trainer Box"}
 Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas de numéro : mieux vaut un numéro vide qu'un numéro deviné. Un reflet de lumière sur une pochette n'est pas un effet holo.`;
   const IA_PROMPT = cardPrompt('live');
   // Formats de réponse imposés (JSON garanti) : plus de réponse illisible à reprendre.
   const S_ = { type: 'string' }, B_ = { type: 'boolean' }, N_ = { type: 'number' };
   const obj = props => ({ type: 'object', properties: props, required: Object.keys(props), additionalProperties: false });
-  const CARD_SCHEMA = obj({ type: { type: 'string', enum: ['carte', 'dos', 'scelle', 'rien'] }, nom: S_, nom_en: S_, numero: S_, code_set: S_, langue: S_, edition1: B_, set: S_, annee: N_, delta: B_, reverse: B_, holo: B_, tampon: S_, cartes: N_, produit: S_ });
+  const CARD_SCHEMA = obj({ type: { type: 'string', enum: ['carte', 'dos', 'scelle', 'rien'] }, nom: S_, nom_en: S_, numero: S_, code_set: S_, langue: S_, edition1: B_, promo: B_, set: S_, annee: N_, delta: B_, reverse: B_, holo: B_, tampon: S_, cartes: N_, produit: S_ });
   const LOT_SCHEMA = obj({ cartes: { type: 'array', items: obj({ nom: S_, nom_en: S_, numero: S_, code_set: S_, langue: S_, set: S_, etat: S_, position: S_, cadre: { type: 'array', items: N_ } }) } });
   const VERSION_SCHEMA = obj({ version: N_, sur: B_ });
   // La carte trouvée dans l'image, remise droite et en pleine définition (2e image envoyée à l'IA, comme une loupe).
@@ -813,6 +841,8 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
   const jpegBlock = url => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: url.split(',')[1] } });
   const zoomBlocks = z => z ? [{ type: 'text', text: 'Image 2 : zoom sur la carte (découpée et remise droite par l’appli).' }, jpegBlock(z)] : [];
   const S2 = x => typeof x === 'string' ? x.trim() : '';
+  // Ce que l'IA a vu en plus du texte (set au symbole, promo, tampon 1re édition) : liveMatch cherche d'abord parmi ces cartes
+  const iaSeen = j => ({ set: S2(j.set), promo: j.promo === true, edition1: j.edition1 === true });
   // Un appel à Claude avec l'image de la zone lue ; renvoie le JSON de la réponse
   let fmtOff = false; // l'API a refusé un format imposé une fois : on n'en envoie plus de toute la session
   async function askClaude(key, prompt, maxTokens, dataUrl, extra, schema) {
@@ -866,6 +896,8 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
       : A.PermissionDeniedError && e instanceof A.PermissionDeniedError ? 'Cette clé n’a pas accès à ce modèle.'
       : A.RateLimitError && e instanceof A.RateLimitError ? 'Trop de demandes ou limite de dépense atteinte : réessaie dans un moment.'
       : A.APIConnectionError && e instanceof A.APIConnectionError ? 'Pas de connexion avec Anthropic.'
+      : e && e.message === 'relais:quota' && relay && relay.credits ? 'Tes crédits IA sont tous utilisés : ils reviennent le 1er du mois.'
+      : e && e.message === 'relais:ticket' ? 'Analyse interrompue : relance-la.'
       : e && e.message === 'relais:quota' ? (relay && relay.offre === 'gratuit' ? 'Tes lectures IA du mois sont toutes utilisées. Tape le nom de la carte juste au-dessus.' : 'Tu as utilisé toutes tes lectures IA offertes. Merci d’avoir testé !')
       : e && e.message === 'relais:jour' ? 'Limite de lectures IA du jour atteinte : reviens demain.'
       : e && (e.message === 'relais:connexion' || e.message === 'relais:401') ? 'Reconnecte-toi à ton compte pour utiliser l’IA.'
@@ -904,7 +936,7 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
       const j = await askClaude(key, LOT_PROMPT, 4096, shotUrl, null, LOT_SCHEMA);
       const list = Array.isArray(j.cartes) ? j.cartes.slice(0, 40) : [];
       if (!list.length) { st.scan = { status: 'rien', preview, via: 'ia' }; draw(); return; }
-      const items = list.map(x => Object.assign(lotItem(liveMatch([S2(x.nom), S2(x.nom_en), S2(x.numero), S2(x.code_set), S2(x.set)].join('\n')), S2(x.langue).toLowerCase(), [S2(x.nom) || S2(x.nom_en), S2(x.numero)].filter(Boolean).join(' ')), CONDS.some(c => c[0] === S2(x.etat).toUpperCase()) ? { cond: S2(x.etat).toUpperCase(), iaCond: true } : {}, { pos: S2(x.position), nonum: !S2(x.numero), img: shotUrl, box: lotBox(x.cadre) }));
+      const items = list.map(x => Object.assign(lotItem(liveMatch([S2(x.nom), S2(x.nom_en), S2(x.numero), S2(x.code_set), S2(x.set)].join('\n'), iaSeen(x)), S2(x.langue).toLowerCase(), [S2(x.nom) || S2(x.nom_en), S2(x.numero)].filter(Boolean).join(' ')), CONDS.some(c => c[0] === S2(x.etat).toUpperCase()) ? { cond: S2(x.etat).toUpperCase(), iaCond: true } : {}, { pos: S2(x.position), nonum: !S2(x.numero), img: shotUrl, box: lotBox(x.cadre) }));
       if (st.lot) {
         // Lot déjà ouvert : on n'ajoute que les cartes nouvelles (le vendeur ajoute ses cartes au fur et à mesure).
         // Même carte vue plusieurs fois : on n'en ajoute que ce qui dépasse ce que le lot contient déjà.
@@ -1009,8 +1041,10 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
   /* Règles communes à l'Analyse complète (BORDS_PROMPT) et à la pré-gradation du Mode Live (PG_PROMPT) :
      même méthode, mêmes niveaux, même grille PSA, puis même plafond (psaPlafond). */
   const PSA_METHODE = `Méthode, dans cet ordre, sans rien sauter : regarde les 4 coins UN PAR UN (haut gauche, haut droit, bas droit, bas gauche), puis les 4 bords un par un, puis l'holo ou l'illustration, puis la zone de texte. Les images suivantes, si elles sont jointes, sont des gros plans des 4 coins de la même carte : sers-t'en.`;
-  const PSA_DOUTE = `Dans le doute (reflet ou pli ? saleté ou tache ?), compte-le comme un défaut et dis « à vérifier » dans son constat : ne l'ignore jamais.`;
-  const PSA_CHAMPS = `"plis_recherche": "une phrase : ce que montre la recherche des plis dans la zone de texte, l'illustration et les coins (ligne courbe qui traverse les lettres, reflet cassé…)", "plis": "aucun" | "leger" | "net" | "plusieurs", "taches": "aucune" | "legere" | "nette", "coins_niveau": "parfaits" | "tres_leger" | "leger" | "debut_arrondi" | "arrondis" | "tres_abimes", "bords_niveau": "parfaits" | "points" | "encoches" | "eclats" | "usure_nette", "surface_recherche": "une phrase : les traits fins, lignes claires ou marques vus sur l'holo, l'illustration (ciel, fonds unis) et la zone de texte, avec leur place, même légers ou à vérifier ; « rien » si tu n'en vois pas", "surface_niveau": "parfaite" | "usure_legere" | "une_rayure" | "rayures" | "eraflures"`;
+  const PSA_DOUTE = `Dans le doute pour une tache, un coin ou un bord (saleté ou tache ? ombre ou blanchiment ?), compte-le comme un défaut et dis « à vérifier » dans son constat : ne l'ignore jamais. Pour un pli ou une rayure que la photo ne permet pas de trancher, suis leur règle : « à vérifier » avec sa place, sans baisser la note.`;
+  // Foils texturés (29/11/2026, Mew RGB du 30e anniversaire) : leurs stries gravées passaient pour des rayures et une marque pour un pli
+  const PSA_TEXTURE = `Foils texturés : beaucoup de cartes récentes (illustrations rares spéciales, full art, cartes or, RGB, gravées ou « etched », holo cosmos, reverse) ont une surface en relief couverte de fines lignes, stries, rayons, hachures ou motifs réguliers, qui suivent le dessin ou couvrent toute la carte. C'est l'impression normale de la carte, pas une rayure ni un pli : ne la mets ni dans "defauts" ni dans "zones", et ne baisse aucune note pour elle. Sur ces cartes, un défaut doit casser la texture : un trait isolé qui la traverse dans une autre direction, une ligne qui coupe aussi la bordure ou les lettres, un creux ou une bosse qui déforme le reflet.`;
+  const PSA_CHAMPS = `"plis_recherche": "une phrase : ce que montre la recherche des plis dans la zone de texte, l'illustration et les coins (ligne courbe qui traverse les lettres, reflet cassé…)", "plis": "aucun" | "doute" | "leger" | "net" | "plusieurs", "taches": "aucune" | "legere" | "nette", "coins_niveau": "parfaits" | "tres_leger" | "leger" | "debut_arrondi" | "arrondis" | "tres_abimes", "bords_niveau": "parfaits" | "points" | "encoches" | "eclats" | "usure_nette", "surface_recherche": "une phrase : les traits fins, lignes claires ou marques vus sur l'holo, l'illustration (ciel, fonds unis) et la zone de texte, avec leur place, même légers ou à vérifier ; « rien » si tu n'en vois pas", "surface_niveau": "parfaite" | "usure_legere" | "une_rayure" | "rayures" | "eraflures"`;
   const PSA_REGLES = `Grille PSA à suivre pour la note PSA : aucun pli jusqu'au PSA 5 ; pli léger = PSA 4 au plus ; pli net = 3 ; plusieurs plis = 2. Tache au recto = PSA 3 au plus (au verso, seule une légère tache de cire reste compatible avec 7 à 9). Coins : très léger effilochage sur 1 ou 2 coins = 8 ; léger = 7 ; début d'arrondi = 5 ; arrondis = 3. Surface : usure visible de près = 7 ; une rayure très légère = 6 ; plusieurs rayures légères = 5 ; éraflures = 4. Bords : très légères encoches = 6 ; petits éclats = 5 ; usure nette = 3.`;
   const PG_PROMPT = `Cette image montre une carte à collectionner. Fais une PRÉ-ÉVALUATION de son état, comme un collectionneur expérimenté avant un envoi en gradation (PSA). Regarde le centrage (bordures gauche/droite et haut/bas), les coins, les bords et la surface (rayures, plis, taches, reflets anormaux).
 Le vendeur tient souvent la carte avec les doigts, parfois en plein milieu : un doigt ou une main qui cache une partie de la carte n'est PAS un défaut. Ignore-le, juge seulement ce qui est visible, et prolonge les bords et les lignes du cadre par la pensée sous le doigt. Si un coin ou un bord est caché, dis-le dans son constat (« caché par un doigt ») et baisse un peu la fiabilité.
@@ -1116,8 +1150,9 @@ ${IA_WRITE}`;
     : `Cette photo est le RECTO (la face) de la carte.`;
   const BORDS_PROMPT = `Cette photo montre une face d'une carte à collectionner, prise par son propriétaire avant un envoi en gradation. Examine uniquement l'état physique, comme un correcteur PSA. Ne juge pas le centrage.
 ${PSA_METHODE}
-Plis et bosses, étape à part : balaye ensuite toute la carte bande par bande, surtout la zone de texte et l'illustration. Un pli léger se voit comme une ligne courbe ou droite, plus claire ou plus sombre, qui traverse les lettres ou le motif sans suivre l'impression, ou comme un reflet qui se casse. Décris ce que tu vois dans "plis_recherche" AVANT de choisir "plis". Une marque de ce genre dans la zone de texte est un pli (au moins « leger ») tant qu'on ne peut pas prouver que c'est un reflet.
-Rayures, étape à part : balaye aussi l'holo et l'illustration (surtout le ciel et les fonds unis), puis la zone de texte. Une rayure se voit comme un trait fin, droit ou un peu courbe, plus clair ou plus sombre, qui coupe le motif sans en suivre les lignes. Décris ce que tu vois dans "surface_recherche" AVANT de choisir "surface_niveau". Le décor imprimé n'est pas une rayure : contours des nuages, tourbillons et dégradés du dos de la carte, texture régulière de l'holo. Choisis « une_rayure » ou plus seulement pour un trait qui coupe nettement le motif. Un trait que la photo ne permet pas de trancher ne change pas "surface_niveau" (exception à la règle du doute ci-dessous) : écris « à vérifier » et sa place dans le constat de la surface.
+Plis et bosses, étape à part : balaye ensuite toute la carte bande par bande, surtout la zone de texte et l'illustration. Un pli léger se voit comme une ligne courbe ou droite, plus claire ou plus sombre, qui traverse les lettres ou le motif sans suivre l'impression, ou comme un reflet qui se casse. Décris ce que tu vois dans "plis_recherche" AVANT de choisir "plis". Choisis « leger » ou plus quand la ligne se voit bien : elle traverse les lettres, la bordure unie ou le motif sans suivre l'impression, ou le reflet se casse nettement dessus. Quand la photo ne permet pas de trancher (marque très faible, reflet du toploader ou de la pochette, foil texturé), choisis « doute » : la note ne baisse pas, mais écris « pli possible, à vérifier » et sa place dans le constat de la surface.
+Rayures, étape à part : balaye aussi l'holo et l'illustration (surtout le ciel et les fonds unis), puis la zone de texte. Une rayure se voit comme un trait fin, droit ou un peu courbe, plus clair ou plus sombre, qui coupe le motif sans en suivre les lignes. Décris ce que tu vois dans "surface_recherche" AVANT de choisir "surface_niveau". Le décor imprimé n'est pas une rayure : contours des nuages, tourbillons et dégradés du dos de la carte, texture régulière de l'holo. Choisis « une_rayure » ou plus seulement pour un trait qui coupe nettement le motif.
+${PSA_TEXTURE} Un trait que la photo ne permet pas de trancher ne change pas "surface_niveau" (exception à la règle du doute ci-dessous) : écris « à vérifier » et sa place dans le constat de la surface.
 Cherche surtout : plis (même petits, souvent dans un coin, visibles comme une ligne claire ou un reflet cassé), coins corné, arrondis, écrasés ou blanchis, points blancs, éclats et encoches sur les bords, taches (brunes, d'humidité, d'encre) y compris sur les bords, rayures sur l'holo et dans le texte, bosses.
 ${PSA_DOUTE}
 Le holo bleed et les erreurs d'impression ne sont pas des défauts d'état. Un reflet de lumière, le flou ou la pochette ne sont pas des défauts de la carte.
@@ -1182,7 +1217,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     if (Array.isArray(j.psa) && j.psa.length === 2) { const a = Math.min(+j.psa[0], +j.psa[1]), b = Math.max(+j.psa[0], +j.psa[1]); const hi = Math.min(b, cap); j.psa = [Math.max(1, Math.min(a, hi - 1)), hi]; } // toujours une fourchette : la photo cache une partie de la surface
     else if (cap < 10) j.psa = [Math.max(1, cap - 1), cap];
     // Un pli : la surface n'est pas mieux que « abîmée ou pliée » (2/5), et la carte est au mieux PL chez Cardmarket
-    if (S2(j.plis) && S2(j.plis) !== 'aucun') {
+    if (S2(j.plis) && !['aucun', 'doute'].includes(S2(j.plis))) { // « doute » : pli possible, à vérifier, sans baisser la note
       if (j.notes) j.notes.surface = Math.min(+j.notes.surface || 2, 2);
       if (['MT', 'NM', 'EX', 'GD', 'LP'].includes(S2(j.etat))) j.etat = 'PL';
     }
@@ -1304,7 +1339,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      (28/11/2026). Des contours déplacés de plus de 1,5 % (carte mal trouvée, corrigée) relancent la lecture. La langue n'entre
      pas dans la clé : les constats courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de
      l'analyse : les anciennes réponses ne reviennent plus. */
-  const LU_V = '2026-11-28-rayures-doute', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
+  const LU_V = '2026-11-29-foils-textures', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
   async function cleLu(url, side) {
     try {
       if (typeof url !== 'string' || !url.startsWith('data:') || !window.crypto || !crypto.subtle) return null;
@@ -1394,7 +1429,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         const j = await askClaude(key, cardPrompt('photo'), 1024, small, zoomBlocks(zoom), CARD_SCHEMA);
         if (j.type === 'dos') return { none: 'dos' };
         if (j.type !== 'carte' || (!S2(j.nom) && !S2(j.nom_en) && !S2(j.numero))) return { none: j.type === 'scelle' ? 'scelle' : 'rien' };
-        const m = liveMatch([S2(j.nom), S2(j.nom_en), S2(j.numero), S2(j.code_set), S2(j.set)].join('\n'));
+        const m = liveMatch([S2(j.nom), S2(j.nom_en), S2(j.numero), S2(j.code_set), S2(j.set)].join('\n'), iaSeen(j));
         const lang = S2(j.langue).toLowerCase(), asia = l => ['ja', 'ko', 'zh-tw', 'zh-cn', 'th', 'id'].includes(l);
         let results = m.results.slice();
         // Langue lue : les cartes de la bonne région d'abord (japonaises si la carte est japonaise, et inversement)
@@ -1440,6 +1475,11 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       } catch (e) { return { err: iaError(e) }; }
     },
     plafond: psaCap,
+    // Crédits (credits.js) : les analyses passent-elles par le relais de CallIt! (crédits comptés) ? Quel mode sera payé ?
+    relais: () => !iaKey() && relayOn(),
+    mode: () => iaModel() === 'claude-sonnet-5-5' ? 'precise' : 'rapide',
+    ticket: t => { anaTicket = t || null; },
+    rafraichir: () => relayCheck(true),
     dejaLu: (url, side, L) => dejaLu(url, side, L).catch(() => null),
   };
   const nearGrade = g => (g >= 9.75 ? '10' : g >= 9.25 ? '9.5' : g >= 8.5 ? '9' : g >= 7.5 ? '8' : g >= 6.5 ? '7' : '6');
@@ -1525,8 +1565,8 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         if (!wasSealed) { L.kind = 'scelles'; saveL(); const host = root.parentNode; mount(host); }
         await showSealed([S2(j.produit), S2(j.nom), S2(j.nom_en)].join('\n'), preview, 'ia'); return;
       }
-      const m = liveMatch([S2(j.nom), S2(j.nom_en), S2(j.numero), S2(j.code_set), S2(j.set)].join('\n'));
-      st.iaHint = { year: +j.annee > 1990 ? +j.annee : 0, delta: j.delta === true, set: norm(S2(j.set)).replace(/^ex /, ''), lang: S2(j.langue).toLowerCase() };
+      const m = liveMatch([S2(j.nom), S2(j.nom_en), S2(j.numero), S2(j.code_set), S2(j.set)].join('\n'), iaSeen(j));
+      st.iaHint = { year: +j.annee > 1990 ? +j.annee : 0, delta: j.delta === true, set: norm(S2(j.set)).replace(/^ex /, ''), lang: S2(j.langue).toLowerCase(), ed1: j.edition1 === true, promo: j.promo === true, skel: setSkel(S2(j.set)) };
       showResult(m, preview, 'ia');
       const c = card(), lg = S2(j.langue).toLowerCase();
       if (c && lg && lvLangs(c).includes(lg)) st.lang = lg;

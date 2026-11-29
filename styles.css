@@ -223,6 +223,7 @@ body[data-face="marche"] .fiche-img { max-width: 170px; }
 .setrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 54px; border-bottom: 1px solid var(--line-soft); padding: 6px 0; }
 .setrow:last-child { border-bottom: 0; }
 .setrow input[type="checkbox"] { width: 22px; height: 22px; flex: none; }
+.setrow input.sw[type="checkbox"] { width: 42px; height: 24px; }
 .setrow select { height: var(--h-m); border-radius: var(--r-s); border: 1px solid var(--field-line); background: var(--field); padding: 0 8px; max-width: 60%; }
 
 .bar { height: 8px; border-radius: 4px; background: var(--line-soft); overflow: hidden; }
@@ -447,6 +448,21 @@ textarea.fld { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font
 .ctr-line.v.sel { border-left-width: 3px; }
 .ctr-line.h.sel { border-top-width: 3px; }
 
+/* Résultat du centrage : verso à mesurer, puis « Et maintenant ? » avec deux choix expliqués (29/11/2026) */
+.ctr-etape { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-m); }
+.ctr-etape > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ctr-etape .btn { flex: none; }
+.ctr-suite { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.ctr-suite-t { font-family: var(--serif); font-weight: 700; font-size: var(--t-m); }
+.ctr-choix-g { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ctr-choix { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 12px 26px 12px 12px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--soft); color: inherit; text-decoration: none; }
+.ctr-choix:hover { border-color: var(--ink); }
+.ctr-choix .small { color: var(--muted); line-height: 1.35; }
+.ctr-choix-go { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 22px; color: var(--muted); }
+.ctr-res-liens { gap: 6px 18px; flex-wrap: wrap; justify-content: center; }
+.ctr-res-liens .linkbtn { font-size: var(--t-s); }
+.ctr-seuils summary { cursor: pointer; font-size: var(--t-s); color: var(--muted); }
+.ctr-seuils p { margin: 6px 0 0; }
 .ctr-homelink { display: flex; align-items: center; gap: 8px; margin: 10px 2px 2px; font-size: var(--t-s); text-decoration: none; color: inherit; }
 .ctr-homelink span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -1117,3 +1133,8 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 @media (min-width: 700px) { dialog.sheet.cm-sheet { max-width: 480px; margin: auto; border-radius: var(--r-m); box-shadow: 0 24px 60px -20px rgba(0,0,0,.45); } }
 /* États minimum (Voir les offres, onglet Prix) : nom complet à côté de l'abréviation, plus discret (29/11/2026) */
 .chip .cnd-n { margin-left: 6px; font-weight: 500; opacity: .7; }
+/* Case « Soumettre aux Graders » avant l'Analyse complète (29/11/2026) */
+.ctr-graders { display: flex; align-items: flex-start; gap: 10px; margin: 12px auto 0; max-width: 420px; padding: 10px 12px; border: 1px solid var(--line, rgba(0,0,0,.12)); border-radius: 10px; cursor: pointer; text-align: left; }
+.ctr-graders input { width: 22px; height: 22px; flex: 0 0 22px; margin: 1px 0 0; accent-color: var(--gain); }
+.ctr-graders > span { display: flex; flex-direction: column; gap: 2px; }
+.ctr-res-liens .btn.small { display: inline-flex; align-items: center; gap: 6px; }

@@ -157,6 +157,9 @@ create unique index if not exists testeurs_email_plateforme on public.testeurs (
 alter table public.testeurs enable row level security;
 revoke all on public.testeurs from anon, authenticated;
 grant insert (email, plateforme, langue) on public.testeurs to anon, authenticated;
+-- 29/11/2026 : pays du testeur (code à 2 lettres, XX = autre pays), demandé dans le formulaire.
+alter table public.testeurs add column if not exists pays text check (pays ~ '^[A-Z]{2}$');
+grant insert (pays) on public.testeurs to anon, authenticated;
 drop policy if exists "devenir testeur" on public.testeurs;
 create policy "devenir testeur" on public.testeurs for insert to anon, authenticated with check (true);
 
@@ -176,6 +179,8 @@ grant select, insert, update, delete on public.appareils to authenticated;
 drop policy if exists "mes appareils" on public.appareils;
 create policy "mes appareils" on public.appareils for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+-- 29/11/2026 : types de notifications gardés par chacun (Réglages). notifier n'envoie un « type » qu'aux téléphones qui l'ont.
+alter table public.appareils add column if not exists types text[] not null default '{cartes,avis,nouveautes}';
 
 -- 27/11/2026 : relevé du matin pour le Tableau CallIt! (appelé chaque matin sans connexion, avec l'en-tête x-releve-cle).
 -- Seulement des nombres globaux et anonymes : jamais d'e-mail, d'identifiant ni « qui possède quoi ».
