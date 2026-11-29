@@ -27,7 +27,7 @@
     ['vintage', 'Cartes anciennes (vintage)'], ['gradees', 'Cartes gradées'], ['japonais', 'Cartes japonaises'],
     ['rachat', 'Rachète des cartes'], ['echange', 'Échanges sur place'], ['tournois', 'Tournois'],
     ['prixok', 'Prix du marché'], ['affaire', 'Bonnes affaires'], ['prixhaut', 'Prix au-dessus du marché', 'warn'], ['horaires', 'Horaires pas toujours respectés', true],
-    ['dimanche', 'Ouvert le dimanche', false, false]
+    ['dimanche', 'Ouvert le dimanche', false, false], ['reco', 'Recommandée', false, false]
   ].map(([id, label, alert, user]) => ({ id, label, alert: alert === true, warn: !!alert, user: user !== false }));
   const TAG = Object.fromEntries(TAGS.map(t => [t.id, t]));
 
@@ -354,7 +354,7 @@
     for (const k in cache) { const s = (cache[k].list || []).find(x => x.id === id); if (s) return s; }
     if (marks[id] && marks[id].snap) return marks[id].snap;
     const c = CURATED && (CURATED.shops || []).find(x => x.id === id);
-    return c ? { id, name: c.name, city: c.city, kind: 'other', score: 3, hours: '', web: '', addr: '', curatedOnly: true } : null;
+    return c ? { id, name: c.name, city: c.city, kind: 'other', score: 3, hours: '', web: '', addr: c.addr || '', curatedOnly: true } : null;
   }
   function mark(s) {
     const m = marks[s.id] || (marks[s.id] = { tags: [] });
@@ -491,7 +491,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     ${voteBlock(s)}
     <div class="sect"><h2 class="h2">Profil CallIt!</h2></div>
     <div class="pad stack" style="gap:8px">${tg.length ? `<div class="vy-tags big">${tg.map(t => { const n = tagCounts(s)[t.id]; return `<span class="vy-tag ${t.warn ? 'alert' : ''}">${esc(t.label)}${n > 1 ? ` <span class="vy-n">${n}</span>` : ''}</span>`; }).join('')}</div>` : '<p class="small" style="margin:0">Pas encore de profil. Ajoute tes étiquettes ci-dessous après ta visite.</p>'}
-    ${cur ? `<div class="note"><b>Repérée par CallIt!</b> · ${esc(tr(cur.text))}<div class="small" style="margin-top:4px">${esc(F('Relevé du {0} à partir d’avis publics. À confirmer sur place.', fdateShort(CURATED.date)))}</div></div>` : ''}</div>
+    ${cur ? `<div class="note"><b>Repérée par CallIt!</b> · ${esc(tr(cur.text))}<div class="small" style="margin-top:4px">${esc(F('Relevé du {0} à partir de sources publiques. À confirmer sur place.', fdateShort(cur.date || CURATED.date)))}${cur.src && cur.src.length ? '<br>' + esc(tr('Sources :')) + ' ' + cur.src.map(x => esc(tr(x))).join(', ') : ''}</div></div>` : ''}</div>
     <div class="sect"><h2 class="h2">Horaires</h2></div><div class="pad">${hours}${h ? '<div class="small" style="margin-top:6px">D’après OpenStreetMap. Vérifie sur le site de la boutique avant de faire le trajet.</div>' : ''}</div>
     ${s.curatedOnly ? '' : reviews(s)}
     <div class="sect"><h2 class="h2">Mon avis</h2></div>
