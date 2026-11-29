@@ -209,6 +209,12 @@
         const seuil = Math.max(1.5, cw * 0.002), e = vals.map((v, i) => { const dv = v - ligne, ad = Math.abs(dv); if (ad <= seuil) return ligne;
           const r0 = brut[i], sg = Math.sign(dv), cible = r0 != null && Math.sign(r0 - ligne) === sg && Math.abs(r0 - v) < Math.max(3, seuil * 2) ? r0 : v;
           return cible + sg; });
+        /* Bord de zone continu (29/11, « c'est plus une ligne continue ») : on prend, de chaque côté du trait, le plus grand
+           écart sur ±5 px (pour rester rempli jusqu'à la couleur), puis la moyenne sur ±8 px (pour un trait sans dents). */
+        { const n = e.length, pos = e.map(v => Math.max(0, v - ligne)), neg = e.map(v => Math.max(0, ligne - v));
+          const lis = a0 => { const mx = a0.map((_, i) => { let m = 0; for (let j = Math.max(0, i - 5); j <= Math.min(n - 1, i + 5); j++) m = Math.max(m, a0[j]); return a0[i] > 0 ? m : 0; });
+            return mx.map((_, i) => { if (!mx[i]) return 0; let t = 0, c = 0; for (let j = Math.max(0, i - 8); j <= Math.min(n - 1, i + 8); j++) { t += mx[j]; c++; } return Math.max(t / c, Math.min(mx[i], seuil)); }); };
+          const P2 = lis(pos), N2 = lis(neg); for (let i = 0; i < n; i++) e[i] = P2[i] >= N2[i] ? (P2[i] > 0 ? ligne + P2[i] : ligne) : ligne - N2[i]; }
         /* « En trop » (rouge) et « manquant » (orange), idée de Jérémie (29/11) : la bordure est en trop quand le vrai bord sort
            du trait bleu ou que la bordure entre dans le dessin ; elle manque quand le bord rentre (le fond se voit entre le
            trait et la carte) ou que le dessin entre dans la bordure. */
