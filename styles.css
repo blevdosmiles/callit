@@ -441,6 +441,25 @@ textarea.fld { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font
 .ctr-line.sel { border-color: #facc15; }
 .ctr-line.v.sel { border-left-width: 3px; }
 .ctr-line.h.sel { border-top-width: 3px; }
+/* Carte courbée ? (courbure.js) : le vrai cadre relevé, en pointillé rose, à côté des traits droits. Le rose n'est pris par
+   aucun trait (bleu = bord, vert = cadre, jaune = trait choisi) : on voit tout de suite l'écart. */
+:root { --courbe: #e8337a; }
+:root[data-theme="dark"] { --courbe: #ff5c9c; }
+.ctr-courbe-trace { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.ctr-courbe-trace polyline { fill: none; stroke: var(--courbe); stroke-width: 2.5px; stroke-dasharray: 5 4; stroke-linecap: round; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 1.5px rgba(0,0,0,.55)); }
+.ctr-courbe-pill { position: absolute; transform: translate(-50%, 6px); pointer-events: none; background: var(--courbe); color: #fff; font: 600 12px/1 var(--sans); padding: 4px 8px; border-radius: var(--r-pill); white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.ctr-courbe { gap: 10px; border-left: 4px solid var(--courbe); }
+.ctr-courbe .h2 { font-size: var(--t-l); }
+/* Résultat du centrage : chiffres sur une ligne, actions alignées à gauche, liens discrets dessous */
+.ctr-res { gap: 12px; }
+.ctr-res-num { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ctr-res-num > div { display: flex; flex-direction: column; gap: 2px; }
+.ctr-res-num b { font-family: var(--serif); font-size: var(--t-l); font-weight: 700; }
+.ctr-res-act { gap: 8px; flex-wrap: wrap; }
+.ctr-res-liens { gap: 6px 18px; flex-wrap: wrap; font-size: var(--t-s); }
+.ctr-res-liens .linkbtn { font-size: var(--t-s); }
+.ctr-seuils summary { cursor: pointer; font-size: var(--t-s); color: var(--muted); }
+.ctr-seuils p { margin: 6px 0 0; }
 
 .ctr-homelink { display: flex; align-items: center; gap: 8px; margin: 10px 2px 2px; font-size: var(--t-s); text-decoration: none; color: inherit; }
 .ctr-homelink span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

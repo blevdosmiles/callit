@@ -75,7 +75,9 @@
       const moy = ep.length ? ep.reduce((s, v) => s + v, 0) / ep.length : 0;
       // flèche positive = le milieu du trait part vers l'intérieur de la carte
       out[k] = { bord: fo && { sag: fo.sag * dir / cw * 100, rms: fo.rms / cw * 100 }, cadre: fi && { sag: fi.sag * dir / cw * 100, rms: fi.rms / cw * 100 },
-        ecart: ep.length >= 7 && moy > 2 ? (Math.max(...ep) - Math.min(...ep)) / moy : null };
+        ecart: ep.length >= 7 && moy > 2 ? (Math.max(...ep) - Math.min(...ep)) / moy : null,
+        // points relevés, en % de la photo, pour tracer le vrai bord et le vrai cadre sur l'écran
+        pts: { t: ts.map(t => (vert ? Y[0] + ch * t : X[0] + cw * t) / (vert ? H : W) * 100), bord: po.map(v => v == null ? null : v / (vert ? W : H) * 100), cadre: pi.map(v => v == null ? null : v / (vert ? W : H) * 100) } };
     }
     // Idée de Jérémie (29/11) : l'épaisseur totale des bordures d'un même sens (gauche + droite, haut + bas) ne dépend pas
     // du centrage. Sur une carte plate elle est la même près des coins et au milieu ; sur une carte courbée, elle change.
