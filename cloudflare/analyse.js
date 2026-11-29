@@ -154,6 +154,7 @@ function page(a, code, lang) {
 <meta property="og:type" content="website"><meta property="og:site_name" content="CallIt!"><meta property="og:title" content="${esc(titre)}"><meta property="og:description" content="${esc(t.desc)}"><meta property="og:url" content="https://callitcards.com/${code}">
 ${img ? `<meta property="og:image" content="https://callitcards.com${a.image ? `/a/${code}.jpg?v=${a.image}` : img}"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1350"><meta name="twitter:card" content="summary_large_image">` : ''}
 <script>(()=>{let t='';try{t=localStorage.getItem('callit.lienTheme')||'';if(!t){const s=JSON.parse(localStorage.getItem('callit.v1.settings')||'{}');t=s.theme==='sombre'?'dark':s.theme==='clair'?'light':''}}catch(e){}if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script>try{const p=new URLSearchParams(location.search).get('p');if(p&&/^[A-Za-z0-9]{5,12}$/.test(p)&&!localStorage.getItem('callit.parrain'))localStorage.setItem('callit.parrain',JSON.stringify({c:p.toUpperCase(),t:Date.now()}))}catch(e){}</script>
 ${a.pub ? '<link rel="stylesheet" href="/lien-avis.css?v=1">' : ''}<link rel="icon" href="/icons/icon-192.png"><link rel="preload" href="/polices/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Fraunces;font-weight:500 700;font-display:swap;src:url(/polices/fraunces-latin.woff2) format("woff2")}

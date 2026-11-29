@@ -664,8 +664,11 @@
   const iaFree = () => relayOn() && relay.offre === 'gratuit';
   // Lectures IA du mois toutes utilisées : on revient à la lecture sans IA, avec un mot pour dire quand elles reviennent
   const relayOut = () => !iaKey() && !!(relay && relay.testeur) && relay.reste <= 0;
-  const relayNote = () => !relay ? '' : relay.offre === 'gratuit'
+  // Depuis le 29/11/2026, un seul solde de crédits pour toute l'IA (outils/supabase/credits.sql) : relay.credits
+  const relayNote = () => !relay ? '' : relay.credits ? F('Crédits IA : {0}', relay.reste) : relay.offre === 'gratuit'
     ? F('Lectures IA ce mois-ci : {0} sur {1}', relay.reste, relay.quota) : F('Lectures IA offertes : {0} restantes', relay.reste);
+  // Analyse complète payée d'avance (credits.js) : son ticket accompagne les appels au relais tant qu'elle tourne
+  let anaTicket = null;
   const iaOn = () => ls(IA_FLAG) === '1' || relayOn();
   // Ce qu'on passe aux appels IA : la clé de l'appareil, ou « relais » pour passer par CallIt!
   const iaAuth = () => iaKey() || (relayOn() ? 'relais' : null);
@@ -696,10 +699,11 @@
       return client.messages.create(body);
     }
     const tok = await relayToken(); if (!tok) throw new Error('relais:connexion');
+    const tk = anaTicket; if (tk) body = Object.assign({}, body, { ticket: tk });
     let r;
     try { r = await fetch(relayUrl(), { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
     catch (e) { throw new Error('relais:reseau'); }
-    const left = r.headers.get('X-CallIt-Reste'); if (left != null && relay) { relay.reste = +left; relay.reste_jour = Math.max(0, (relay.reste_jour || 1) - 1); if (relay.reste <= 0) setTimeout(draw, 0); }
+    const left = tk ? null : r.headers.get('X-CallIt-Reste'); if (left != null && left !== '' && relay) { relay.reste = +left; relay.reste_jour = Math.max(0, (relay.reste_jour || 1) - 1); if (relay.reste <= 0) setTimeout(draw, 0); }
     const j = await r.json().catch(() => null);
     if (!r.ok) { if (relay && j && j.erreur === 'quota') { relay.reste = 0; setTimeout(draw, 0); } throw new Error('relais:' + ((j && j.erreur) || r.status) + (j && j.erreur === 'anthropic' && j.statut ? j.statut : '')); }
     return j;
@@ -866,6 +870,8 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
       : A.PermissionDeniedError && e instanceof A.PermissionDeniedError ? 'Cette clé n’a pas accès à ce modèle.'
       : A.RateLimitError && e instanceof A.RateLimitError ? 'Trop de demandes ou limite de dépense atteinte : réessaie dans un moment.'
       : A.APIConnectionError && e instanceof A.APIConnectionError ? 'Pas de connexion avec Anthropic.'
+      : e && e.message === 'relais:quota' && relay && relay.credits ? 'Tes crédits IA sont tous utilisés : ils reviennent le 1er du mois.'
+      : e && e.message === 'relais:ticket' ? 'Analyse interrompue : relance-la.'
       : e && e.message === 'relais:quota' ? (relay && relay.offre === 'gratuit' ? 'Tes lectures IA du mois sont toutes utilisées. Tape le nom de la carte juste au-dessus.' : 'Tu as utilisé toutes tes lectures IA offertes. Merci d’avoir testé !')
       : e && e.message === 'relais:jour' ? 'Limite de lectures IA du jour atteinte : reviens demain.'
       : e && (e.message === 'relais:connexion' || e.message === 'relais:401') ? 'Reconnecte-toi à ton compte pour utiliser l’IA.'
@@ -1440,6 +1446,11 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       } catch (e) { return { err: iaError(e) }; }
     },
     plafond: psaCap,
+    // Crédits (credits.js) : les analyses passent-elles par le relais de CallIt! (crédits comptés) ? Quel mode sera payé ?
+    relais: () => !iaKey() && relayOn(),
+    mode: () => iaModel() === 'claude-sonnet-5-5' ? 'precise' : 'rapide',
+    ticket: t => { anaTicket = t || null; },
+    rafraichir: () => relayCheck(true),
     dejaLu: (url, side, L) => dejaLu(url, side, L).catch(() => null),
   };
   const nearGrade = g => (g >= 9.75 ? '10' : g >= 9.25 ? '9.5' : g >= 8.5 ? '9' : g >= 7.5 ? '8' : g >= 6.5 ? '7' : '6');

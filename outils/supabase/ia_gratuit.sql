@@ -1,5 +1,6 @@
 -- Lectures IA offertes à tous les comptes connectés : 30 par mois, en mode Rapide (choix de Jérémie du 27/11/2026)
 -- À coller dans Supabase → SQL Editor → Run, APRÈS ia_testeurs.sql. On peut le relancer sans risque.
+-- ATTENTION (29/11/2026) : credits.sql remplace ia_consommer et ia_statut (un seul solde de crédits). Si tu relances ce fichier, relance credits.sql juste après.
 --
 -- Qui a droit à quoi :
 --   1. Testeur (liste ia_testeurs, actif) tant qu'il lui reste des lectures : son quota à lui, Rapide ou Précis.
