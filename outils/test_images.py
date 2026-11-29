@@ -372,6 +372,37 @@ verifie('CardCorpus par set : dresseur sans espèce accepté dans un set qui con
 verifie('CardCorpus par set : set qui ne concorde pas à 80 % écarté', not any(k in ps for k in ('7', '8', '9')))
 V.lire_json = VRAIES[2]
 
+# Cartes chinoises sans espèce chez nous : comparées par leur nom chinois
+def pn(n, nom, img, dex=()):
+    return {'id': n, 'number': {'short': n}, 'name': nom, 'species': [{'id': x} for x in dex], 'picture': {'front': {'image': img}}}
+ZH_D = {'sets': [{'id': 'SC1b', 'reg': 'ja', 'date': ''}], 'cards': [
+    {'s': 0, 'num': '001', 'n': {'zh-tw': '巴大蝶'}}, {'s': 0, 'num': '002', 'n': {'zh-tw': '風速狗'}},
+    {'s': 0, 'num': '003', 'n': {'zh-tw': '啪咚猴'}}, {'s': 0, 'num': '004', 'n': {'zh-tw': '毛毛角羊 V'}},
+    {'s': 0, 'num': '005', 'n': {'zh-tw': '耿鬼'}}]}
+ZH_PAGES = {'sets/zh-hant.json': {'sets': [{'id': 'zh-hant/b', 'code': 'SC1b'}]},
+            'sets/zh-hant/b.json': {'cards': [pn('001', '巴大蝶', '1' * 32, [12]), pn('002', '風速狗', '2' * 32, [59]),
+                                              pn('003', '啪咚猴', '3' * 32, [811]), pn('004', '毛毛角羊V', '4' * 32, [673]),
+                                              pn('005', '鬼斯', '5' * 32, [92])]}}
+V.lire_json = lambda url, essais=3, pause=5: ZH_PAGES.get(url.replace(V.CC_API, '').replace('%2F', '/'))
+zh = V.par_series(ZH_D, [False] * 5)
+verifie('CardCorpus par set : cartes chinoises reliées par leur nom (espaces ignorés)', all(zh.get(str(k)) == str(k + 1) * 32 for k in range(4)))
+verifie('CardCorpus par set : nom chinois différent refusé', '4' not in zh)
+
+# Premiers sets japonais sans numéro : reliés par le nom japonais unique, dans un set de même date
+VI_D = {'sets': [{'id': 'PMCG1', 'reg': 'ja', 'date': '1996-10-20'}], 'cards': [
+    {'s': 0, 'num': '001', 'n': {'ja': 'リザードン'}, 'dex': 6}, {'s': 0, 'num': '002', 'n': {'ja': 'フシギダネ'}, 'dex': 1},
+    {'s': 0, 'num': '003', 'n': {'ja': 'ゼニガメ'}, 'dex': 7}, {'s': 0, 'num': '004', 'n': {'ja': 'ゼニガメ'}, 'dex': 7},
+    {'s': 0, 'num': '005', 'n': {'ja': 'きずぐすり'}}]}
+VI_PAGES = {'sets/japanese.json': {'sets': [{'id': 'japanese/base', 'released': {'date': '1996-10-20'}}]},
+            'sets/japanese/base.json': {'cards': [pn('No. 001', 'フシギダネ', 'a' * 32, [1]), pn('No. 006', 'リザードン', 'b' * 32, [6]),
+                                                  pn('No. 007', 'ゼニガメ', 'c' * 32, [7]), pn('t1', 'きずぐすり', 'd' * 32)]}}
+V.lire_json = lambda url, essais=3, pause=5: VI_PAGES.get(url.replace(V.CC_API, '').replace('%2F', '/'))
+vi = V.par_series(VI_D, [False] * 5)
+verifie('CardCorpus premiers sets : nom japonais unique relié malgré des numéros différents',
+        vi.get('0') == 'b' * 32 and vi.get('1') == 'a' * 32 and vi.get('4') == 'd' * 32)
+verifie('CardCorpus premiers sets : nom présent deux fois chez nous refusé', '2' not in vi and '3' not in vi)
+V.lire_json = VRAIES[2]
+
 # La vraie base : chaque rareté et chaque série japonaise doit être rangée, sinon la règle la traiterait au hasard
 racine = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if os.path.exists(os.path.join(racine, 'data', 'cards.json')):
