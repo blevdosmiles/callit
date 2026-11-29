@@ -186,7 +186,7 @@
     if (a === 'cenvoyer') { const m = mesure(ctrEd.l[ctrEd.f]); if (!m) return; moi.c = Object.assign({}, moi.c, { [ctrEd.f]: m }); ctrEd = null; await envoyer(T.merci); return; }
   });
 
-  // Onglets : Analyse publique (ouvert d'abord) et Analyse CallIt! (la page d'avant, sans changement)
+  // Onglets : Analyse CallIt! (ouverte d'abord, mise en page v25) et Analyse publique (avis des visiteurs)
   document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('[data-tab]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
     document.getElementById('t-pub').hidden = b.dataset.tab !== 'pub'; document.getElementById('t-app').hidden = b.dataset.tab !== 'app';
