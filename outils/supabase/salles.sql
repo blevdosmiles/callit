@@ -118,7 +118,7 @@ create policy "ma salle suppr" on public.sl_salles for delete to authenticated u
 -- ---------- Publications ----------
 -- kind : 'salle' (j'ai rendu ma salle publique ou je l'ai changée), 'carte' (photos d'une carte), 'analyse' (photos d'une analyse CallIt!),
 --        'classeur' (photos d'un classeur, sans la 3D).
--- carte : { jeu, cle, nom, info, note, photos:[recto, verso] } ; jamais de prix.
+-- carte : { jeu, cle, nom, info, note, photos:[8 au plus], roles:[recto, verso, angle ×4, surface ×2] } ; jamais de prix.
 -- a_grader : la publication pose la question « À grader ? » (votes oui/non + note facultative).
 -- grade : { etat: 'envoyee'|'recue', societe, note, cert, quand } rempli par l'auteur quand la carte part puis revient.
 create table if not exists public.sl_posts (

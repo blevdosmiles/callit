@@ -101,7 +101,21 @@
 
   /* ---------- Dessin d'une publication ---------- */
   const QUOI = { salle: 'a ouvert sa salle', carte: 'a posté une carte', analyse: 'a analysé une carte', classeur: 'a posté un classeur' };
-  function photosDe(p) { return ((p.carte && p.carte.photos) || []).map(PHOTO_URL).filter(Boolean).slice(0, 4); }
+  // Jusqu'à 8 photos : recto, verso, 4 angles et 2 surface (carte, analyse) ou 8 photos d'un classeur
+  const MAXPH = 8, PLACES = ['recto', 'verso', 'angle', 'angle', 'angle', 'angle', 'surface', 'surface'];
+  function photosDe(p) {
+    const ph = (p.carte && p.carte.photos) || [], ro = (p.carte && p.carte.roles) || [];
+    return ph.slice(0, MAXPH).map((n, i) => ({ u: PHOTO_URL(n), r: PLACES.includes(ro[i]) ? ro[i] : '' })).filter(x => x.u);
+  }
+  // Nom de chaque photo : « Recto », « Angle 2 », « Surface 1 »… (ou « Photo 3 » sans rôle)
+  function nomsPhotos(ph, analyse) {
+    const n = {}; return ph.map((x, i) => {
+      const r = x.r || (analyse ? ['recto', 'verso'][i] : '');
+      if (r === 'recto') return tr('Recto'); if (r === 'verso') return tr('Verso');
+      if (r === 'angle' || r === 'surface') { n[r] = (n[r] || 0) + 1; return F(r === 'angle' ? 'Angle {0}' : 'Surface {0}', n[r]); }
+      return F('Photo {0}', i + 1);
+    });
+  }
   function blocVote(p, court) {
     if (!p.a_grader) return '';
     const a = me && p.user_id === me.id, voted = p.mon_vote, n = p.oui + p.non, recu = p.grade && p.grade.etat === 'recue';
@@ -131,7 +145,7 @@
       const v = PHOTO_URL(p.vignette);
       corps = `<a class="so-salle" href="#/salle/v/${p.user_id}">${v ? `<img src="${v}" alt="" loading="lazy">` : '<span class="so-salle-vide"></span>'}<span class="btn small so-visiter">${tr('Visiter')}</span></a>`;
     } else if (ph.length) {
-      corps = `<button class="so-duo n${Math.min(ph.length, 2)}" data-so="voir" data-id="${p.id}" aria-label="${tr('Voir les photos en grand')}">${ph.slice(0, 2).map(u => `<img src="${u}" alt="" loading="lazy">`).join('')}<span class="so-zoom">⤢ ${p.kind === 'analyse' ? tr('Recto, verso, 4 coins') : F(ph.length > 1 ? '{0} photos' : '{0} photo', ph.length)}</span></button>`;
+      corps = `<button class="so-duo n${Math.min(ph.length, 2)}" data-so="voir" data-id="${p.id}" aria-label="${tr('Voir les photos en grand')}">${ph.slice(0, 2).map(x => `<img src="${x.u}" alt="" loading="lazy">`).join('')}<span class="so-zoom">⤢ ${p.kind === 'analyse' && ph.length <= 2 ? tr('Recto, verso, 4 coins') : F(ph.length > 1 ? '{0} photos' : '{0} photo', ph.length)}</span></button>`;
     }
     const txt = p.texte ? `<p class="so-txt">${esc(p.texte)}</p>` : '';
     const pied = `<div class="so-acts"><button class="so-act${p.j_aime ? ' on' : ''}" data-so="aime" data-id="${p.id}" aria-pressed="${!!p.j_aime}">${p.j_aime ? '♥' : '♡'} ${p.aime}</button>${detail ? `<span class="so-act">💬 ${p.nb_com}</span>` : `<a class="so-act" href="#/salles/p/${p.id}">💬 ${p.nb_com}</a>`}<span class="grow"></span>${!detail && p.a_grader && !p.mon_vote && !moi && p.oui + p.non ? `<span class="small">${tr('vote pour voir l’avis')}</span>` : ''}</div>`;
@@ -264,7 +278,7 @@
   async function voir(id) {
     const p = trouve(id); if (!p) return;
     const ph = photosDe(p); if (!ph.length) return;
-    const vues = ph.map((u, i) => ({ u, l: p.kind === 'analyse' ? [tr('Recto'), tr('Verso')][i] || '' : F('Photo {0}', i + 1) }));
+    const noms = nomsPhotos(ph, p.kind === 'analyse'), vues = ph.map((x, i) => ({ u: x.u, l: noms[i] }));
     let cur = 0, oui = p.mon_vote ? p.mon_vote.oui : null, note = p.mon_vote && p.mon_vote.note != null ? +p.mon_vote.note : null;
     const peutVoter = p.a_grader && !(me && p.user_id === me.id) && !(p.grade && p.grade.etat === 'recue');
     const d = document.createElement('dialog'); d.className = 'so-vue';
@@ -299,7 +313,8 @@
     });
     d.addEventListener('close', () => d.remove());
     document.body.appendChild(d); draw(); d.showModal();
-    if (p.kind === 'analyse' && ph[0]) { const cs = await coins(ph[0]); if (cs.length && d.open) { vues.push(...cs.map((u, i) => ({ u, l: F('Coin {0}', i + 1) }))); draw(); } }
+    // Analyse sans photos d'angles : les 4 coins sont découpés dans le recto
+    if (p.kind === 'analyse' && ph[0] && !ph.some(x => x.r === 'angle')) { const cs = await coins(ph[0].u); if (cs.length && d.open) { vues.push(...cs.map((u, i) => ({ u, l: F('Coin {0}', i + 1) }))); draw(); } }
   }
   async function voter(id, oui, note) {
     try {
@@ -352,14 +367,14 @@
     const info = { kind: 'analyse', jeu: S.game, cle: CTR.key || '', nom: c ? cardName(c) : sc ? sc.name || '' : '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '', note: N && N.hi ? N.hi : null };
     const [r, v] = await Promise.all([faceAnalyse('recto'), faceAnalyse('verso')]);
     if (!r && !v) { toast(tr('Valide d’abord les contours de ta carte.')); return; }
-    feuillePublier(info, [r, v].filter(Boolean));
+    feuillePublier(info, [r && { b: r, r: 'recto', fixe: true }, v && { b: v, r: 'verso', fixe: true }].filter(Boolean));
   }
   // Depuis le fil : photos d'une carte ou d'un classeur (sans la 3D)
   function choisirPublier() {
     const d = document.createElement('dialog'); d.className = 'sheet';
     d.innerHTML = `<form class="sheet-in so-pub" method="dialog"><b style="font-size:var(--t-l)">${tr('Publier')}</b>
-    <button class="btn full between" value="carte"><span>${tr('Photos d’une carte')}</span><span class="small">${tr('jusqu’à 4')}</span></button>
-    <button class="btn full between" value="classeur"><span>${tr('Photos d’un classeur')}</span><span class="small">${tr('jusqu’à 4')}</span></button>
+    <button class="btn full between" value="carte"><span>${tr('Photos d’une carte')}</span><span class="small">${tr('jusqu’à 8')}</span></button>
+    <button class="btn full between" value="classeur"><span>${tr('Photos d’un classeur')}</span><span class="small">${tr('jusqu’à 8')}</span></button>
     <a class="btn full between" href="#/analyse"><span>${tr('Une analyse de carte')}</span><span class="small">${tr('recto, verso, note')}</span></a>
     ${window.CallItSalle && CallItSalle.dispo() ? `<a class="btn full between" href="#/salle?publier=1"><span>${tr('Ma salle 3D')}</span><span class="small">${tr('les autres la visitent')}</span></a>` : ''}
     <button class="btn" value="cancel">${tr('Annuler')}</button></form>`;
@@ -367,23 +382,32 @@
     d.addEventListener('click', e => { if (e.target.closest('a')) d.close(); });
     d.addEventListener('close', () => {
       const k = d.returnValue; d.remove(); if (k !== 'carte' && k !== 'classeur') return;
-      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
-      inp.addEventListener('change', async () => {
-        const fs = [...inp.files].slice(0, 4); if (!fs.length) return;
-        try { const bs = await Promise.all(fs.map(f => redessiner(f, 1600))); feuillePublier({ kind: k, jeu: S.game }, bs); }
-        catch (e) { toast(tr('Image illisible ou trop lourde')); }
-      });
-      inp.click();
+      feuillePublier({ kind: k, jeu: S.game }, []);
     });
     d.showModal();
   }
-  function feuillePublier(info, blobs) {
-    const urls = blobs.map(b => URL.createObjectURL(b));
+  // Choisir des photos (elles sont redessinées : sans GPS ni autres données)
+  function prendrePhotos(max) {
+    return new Promise(ok => {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = max > 1;
+      inp.addEventListener('change', async () => {
+        const fs = [...inp.files].slice(0, max); if (!fs.length) return ok([]);
+        try { ok(await Promise.all(fs.map(f => redessiner(f, 1600)))); } catch (e) { toast(tr('Image illisible ou trop lourde')); ok([]); }
+      });
+      inp.click();
+    });
+  }
+  function feuillePublier(info, depart) {
+    // Places : recto, verso, 4 angles, 2 surface (carte, analyse) ou 8 photos libres (classeur)
+    const libre = info.kind === 'classeur', places = libre ? Array(MAXPH).fill('') : PLACES.slice();
+    const ph = places.map(() => null), url = b => URL.createObjectURL(b), urls = [];
+    for (const x of depart) { const i = libre ? ph.indexOf(null) : places.findIndex((r, j) => r === x.r && !ph[j]); if (i >= 0) { ph[i] = { ...x, u: url(x.b) }; urls.push(ph[i].u); } }
     let grader = info.kind === 'analyse' || info.kind === 'carte', pour = 'tous', coms = true, envoi = false;
     const d = document.createElement('dialog'); d.className = 'sheet';
     const titre = info.kind === 'analyse' ? [info.nom, info.info].filter(Boolean).join(' · ') : tr(info.kind === 'classeur' ? 'Photos d’un classeur' : 'Photos d’une carte');
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Partager dans Salles')}</b>
-    <div class="so-prev">${urls.map(u => `<img src="${u}" alt="">`).join('')}<div class="grow"><b>${esc(titre)}</b>${info.note ? `<div class="small"><b class="so-n">${esc(noteTxt(info.note))}</b> ${tr('note maximale espérée')}</div>` : ''}</div></div>
+    <div><b>${esc(titre)}</b>${info.note ? ` <span class="small"><b class="so-n">${esc(noteTxt(info.note))}</b> ${tr('note maximale espérée')}</span>` : ''}</div>
+    <div class="so-places"></div>
     ${info.kind === 'carte' ? `<input class="fld" name="nom" maxlength="80" placeholder="${tr('Nom de la carte (facultatif)')}" autocomplete="off">` : ''}
     <textarea class="fld" name="t" rows="2" maxlength="500" placeholder="${tr('Un mot ? (facultatif)')}"></textarea>
     <div class="so-opts">
@@ -395,24 +419,41 @@
     <div class="row"><span class="small grow">${tr('Pas d’adresse, de téléphone ni de nom de famille.')}</span><button class="btn" value="cancel" formnovalidate>${tr('Annuler')}</button><button class="btn primary" value="ok">${tr('Publier')}</button></div></form>`;
     document.body.appendChild(d);
     const err = m => { d.querySelector('.so-err').textContent = m; };
+    const dessinePlaces = () => {
+      const n = {}, noms = places.map((r, i) => { if (!r) return F('Photo {0}', i + 1); if (r === 'recto') return tr('Recto'); if (r === 'verso') return tr('Verso'); n[r] = (n[r] || 0) + 1; return F(r === 'angle' ? 'Angle {0}' : 'Surface {0}', n[r]); });
+      d.querySelector('.so-places').innerHTML = ph.map((x, i) => `<button type="button" class="so-place${x ? ' on' : ''}" data-pl="${i}"${x && x.fixe ? ' disabled' : ''} aria-label="${esc(noms[i])}">${x ? `<img src="${x.u}" alt="">${x.fixe ? '' : '<span class="so-pl-x">✕</span>'}` : '<span class="so-pl-plus">+</span>'}<span class="so-pl-l">${esc(noms[i])}</span></button>`).join('')
+        + `<span class="small so-pl-n">${F('{0} sur {1}', ph.filter(Boolean).length, MAXPH)}${libre ? '' : ' · ' + tr('angles et surface facultatifs')}</span>`;
+    };
+    dessinePlaces();
+    d.addEventListener('click', async e => {
+      const b = e.target.closest('[data-pl]'); if (!b) return;
+      const i = +b.dataset.pl;
+      if (ph[i]) { ph[i] = null; return dessinePlaces(); }
+      // Classeur : plusieurs photos d'un coup dans les places libres ; carte : une photo pour cette place
+      const vides = ph.map((x, j) => x ? -1 : j).filter(j => j >= 0), cibles = libre ? vides : [i];
+      const bs = await prendrePhotos(cibles.length);
+      bs.forEach((bl, j) => { ph[cibles[j]] = { b: bl, r: places[cibles[j]], u: url(bl) }; urls.push(ph[cibles[j]].u); });
+      err(''); dessinePlaces();
+    });
     d.addEventListener('click', e => { const b = e.target.closest('[data-pour]'); if (!b) return; pour = b.dataset.pour; d.querySelectorAll('[data-pour]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
     d.querySelector('form').addEventListener('submit', async e => {
       if (!e.submitter || e.submitter.value !== 'ok') return;
       e.preventDefault(); if (envoi) return;
+      const pris = ph.filter(Boolean); if (!pris.length) return err(tr('Ajoute au moins une photo.'));
       const t = d.querySelector('[name=t]').value.trim(), nom = (d.querySelector('[name=nom]') || { value: '' }).value.trim();
       if (aCoord(t) || aCoord(nom)) return err(tr('Pas d’e-mail, de téléphone ni de lien, pour ta sécurité.'));
       const g = d.querySelector('[name=g]'); grader = !!(g && g.checked); coms = d.querySelector('[name=c]').checked;
       envoi = true; e.submitter.disabled = true; err(tr('Envoi des photos…'));
       try {
-        const noms = []; for (const b of blobs) noms.push(await envoyerPhoto(b));
-        const carteJ = { photos: noms }; if (info.cle) carteJ.cle = info.cle; if (info.nom || nom) carteJ.nom = (info.nom || nom).slice(0, 80); if (info.info) carteJ.info = info.info.slice(0, 120); if (info.note) carteJ.note = info.note;
+        const noms = []; for (const x of pris) noms.push(await envoyerPhoto(x.b));
+        const carteJ = { photos: noms }; if (!libre) carteJ.roles = pris.map(x => x.r); if (info.cle) carteJ.cle = info.cle; if (info.nom || nom) carteJ.nom = (info.nom || nom).slice(0, 80); if (info.info) carteJ.info = info.info.slice(0, 120); if (info.note) carteJ.note = info.note;
         const c = await client();
         const { data, error } = await c.from('sl_posts').insert({ kind: info.kind, jeu: info.jeu || null, carte: carteJ, texte: t || null, a_grader: grader, pour, commentaires_ok: coms }).select('id').single();
         if (error) throw error;
         d.close(); toast(tr('Publié dans Salles !')); fil.cle = ''; location.hash = '#/salles/p/' + data.id;
       } catch (er) { envoi = false; e.submitter.disabled = false; err(/trop de publications/.test(er && er.message) ? tr('20 publications par jour au plus.') : tr('Envoi impossible. Réessaie plus tard.')); }
     });
-    d.addEventListener('close', () => { d.remove(); setTimeout(() => urls.forEach(u => URL.revokeObjectURL(u)), 3000); });
+    d.addEventListener('close', () => { d.remove(); setTimeout(() => urls.forEach(x => URL.revokeObjectURL(x)), 3000); });
     d.showModal();
   }
 
