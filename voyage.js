@@ -601,15 +601,17 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       ['#/collection', G() ? 'Ma collection' : 'Portefeuille', icon('coll', 18), '#0a7a44'],
       ['#/envies', 'Mes envies', HEART_RED, 'soft'],
       ['#/annonce', 'Vérifier une annonce', GAVEL, '#b4232a'],
-      ['#/salles', 'Social', icon('social', 18), '#16161a'],
-      ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', CUBE, '#4a2328']] : []),
+      ['#/salles', 'Social', icon('social', 18), 'var(--ink)'],
+      ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', CUBE, '#7a3a44']] : []),
       PKM ? ['#/indices', 'Indices de prix', icon('chart', 18), 'green'] : ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
       ['#/voyage', 'En voyage', PIN, '#0a7a44']
     ];
-    const sw = (ic, c) => !c ? `<span class="hl-sw sw-live">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw" style="background:${c}">${ic}</span>`;
+    // Couleurs calmes (29/11/2026, Jérémie : « bcp mieux ») : seul « Scanner » est un carré vert plein ; les autres ont un fond
+    // clair et leur logo en couleur (règle 60-30-10)
+    const sw = (ic, c, h) => h === 'scan' ? `<span class="hl-sw" style="background:${c}">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw sw-calme" style="--c:${c}">${ic}</span>`;
     const tile = ([h, n, ic, c]) => h === 'scan'
-      ? `<button type="button" class="tc-t" data-act="vyscan" aria-haspopup="dialog">${sw(ic, c)}<span>${esc(tr(n))}</span></button>`
-      : `<a class="tc-t" href="${h}">${sw(ic, c)}<span>${esc(tr(n))}</span></a>`;
+      ? `<button type="button" class="tc-t" data-act="vyscan" aria-haspopup="dialog">${sw(ic, c, h)}<span>${esc(tr(n))}</span></button>`
+      : `<a class="tc-t" href="${h}">${sw(ic, c, h)}<span>${esc(tr(n))}</span></a>`;
     return `<section class="tc" aria-label="${esc(tr('Tout CallIt!'))}"><div class="tc-h"><h2 class="h2">${esc(tr('Tout CallIt!'))}</h2><button type="button" class="tc-x" data-act="vytuilesx">${esc(tr('Masquer'))}</button></div><div class="tc-g">${t.map(tile).join('')}</div></section>`;
   }
   window.CallItTuiles = tuiles;
