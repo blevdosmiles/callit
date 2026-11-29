@@ -112,8 +112,58 @@
   }
 
   // CTR.courbe = { img, v } : calculé une fois par photo et par position des traits
-  function pour(src, L) {
-    return new Promise(ok => { const im = new Image(); im.onload = () => { try { const m = mesure(im, L); ok({ m, v: verdict(m) }); } catch (e) { ok(null); } }; im.onerror = () => ok(null); im.src = src; });
+  /* Zones hors bordure (demande de Jérémie, 29/11) : la bordure attendue est la bande entre le trait bleu (bord, coins
+     arrondis compris) et le trait vert (cadre). On compare chaque pixel autour de cette bande à la couleur de la bordure de
+     son côté : un pixel de la bande d'une autre couleur (le violet qui rentre, le fond dans un coin), ou un pixel de la
+     couleur de la bordure hors de la bande (le jaune qui dépasse), forme une zone. Les petites taches isolées sont ignorées.
+     Renvoie une image transparente (contour rouge en pointillé, fond rouge léger) à poser sur la photo, et la surface. */
+  function zones(img, L) {
+    if (!img || !L || L.length !== 8) return null;
+    const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height, W = Math.min(720, nw), H = Math.round(nh * W / nw);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H); const d = g.getImageData(0, 0, W, H).data;
+    const [X0, X1, X2, X3] = L.slice(0, 4).map(v => v / 100 * W), [Y0, Y1, Y2, Y3] = L.slice(4).map(v => v / 100 * H), cw = X3 - X0;
+    if (!(cw > 120 && Y3 - Y0 > 120 && X1 > X0 && X2 > X1 && X3 > X2 && Y1 > Y0 && Y2 > Y1 && Y3 > Y2)) return null;
+    const R = cw * 0.048, m = cw * 0.03, tol = Math.max(1.5, cw * 0.004);
+    // distance (signée) au rectangle arrondi de la carte : < 0 dedans
+    const sdCard = (x, y) => { const cx = (X0 + X3) / 2, cy = (Y0 + Y3) / 2, hx = (X3 - X0) / 2 - R, hy = (Y3 - Y0) / 2 - R, qx = Math.abs(x - cx) - hx, qy = Math.abs(y - cy) - hy;
+      return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - R; };
+    const sdIn = (x, y) => Math.max(X1 - x, x - X2, Y1 - y, y - Y2); // < 0 dans le cadre
+    // côté le plus proche (pour la couleur de référence) : 0 gauche, 1 droite, 2 haut, 3 bas
+    const cote = (x, y) => { const e = [x - X0, X3 - x, y - Y0, Y3 - y]; let k = 0; for (let i = 1; i < 4; i++) if (e[i] < e[k]) k = i; return k; };
+    // couleur de la bordure de chaque côté : médiane sur le milieu de la bande (30 % à 70 %)
+    const ech = [[], [], [], []], pousse = (k, x, y) => { x = Math.round(x); y = Math.round(y); const o = (y * W + x) * 4; ech[k].push([d[o], d[o + 1], d[o + 2]]); };
+    for (let y = Y0 + (Y3 - Y0) * 0.3; y < Y0 + (Y3 - Y0) * 0.7; y += 2) { for (let x = X0 + tol * 2; x < X1 - tol * 2; x++) pousse(0, x, y); for (let x = X2 + tol * 2; x < X3 - tol * 2; x++) pousse(1, x, y); }
+    for (let x = X0 + cw * 0.3; x < X0 + cw * 0.7; x += 2) { for (let y = Y0 + tol * 2; y < Y1 - tol * 2; y++) pousse(2, x, y); for (let y = Y2 + tol * 2; y < Y3 - tol * 2; y++) pousse(3, x, y); }
+    const med = a => { const s = [...a].sort((p, q) => p - q); return s[s.length >> 1]; };
+    const ref = ech.map(e => { if (e.length < 20) return null; const c = [0, 1, 2].map(i => med(e.map(p => p[i]))), dd = e.map(p => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2])); return { c, th: Math.max(38, med(dd) * 3.5) }; });
+    if (ref.filter(Boolean).length < 3) return null;
+    const M = new Uint8Array(W * H);
+    const xa = Math.max(0, Math.floor(X0 - m)), xb = Math.min(W - 1, Math.ceil(X3 + m)), ya = Math.max(0, Math.floor(Y0 - m)), yb = Math.min(H - 1, Math.ceil(Y3 + m));
+    for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
+      const si = sdIn(x, y); if (si < -m) continue; // loin à l'intérieur du dessin
+      const sc = sdCard(x, y); if (sc > m) continue;
+      if (Math.abs(sc) < tol || Math.abs(si) < tol) continue; // juste sur un trait : pixels mélangés
+      const k = cote(x, y), r = ref[k] || ref.find(Boolean), o = (y * W + x) * 4;
+      const bordure = Math.hypot(d[o] - r.c[0], d[o + 1] - r.c[1], d[o + 2] - r.c[2]) < r.th, bande = sc < 0 && si > 0;
+      if (bande ? !bordure : bordure) M[y * W + x] = 1;
+    }
+    // taches : 4-connexité ; on garde celles d'au moins aMin pixels
+    const aMin = Math.max(14, Math.round(cw * cw * 0.00012)), lab = new Int32Array(W * H), keep = [0]; let n = 0, total = 0;
+    const st = [];
+    for (let i = 0; i < W * H; i++) if (M[i] && !lab[i]) { n++; let a = 0; st.push(i); lab[i] = n; while (st.length) { const j = st.pop(); a++; const x = j % W, y = (j / W) | 0;
+        for (const q of [x > 0 ? j - 1 : -1, x < W - 1 ? j + 1 : -1, y > 0 ? j - W : -1, y < H - 1 ? j + W : -1]) if (q >= 0 && M[q] && !lab[q]) { lab[q] = n; st.push(q); } }
+      keep.push(a >= aMin); if (a >= aMin) total += a; }
+    const out = document.createElement('canvas'); out.width = W; out.height = H; const og = out.getContext('2d'), od = og.createImageData(W, H), p = od.data;
+    for (let i = 0; i < W * H; i++) { if (!lab[i] || !keep[lab[i]]) continue; const x = i % W, y = (i / W) | 0;
+      const bordZone = [-2, -1, 1, 2].some(dx => { const q = i + dx; return x + dx < 0 || x + dx >= W || !lab[q] || !keep[lab[q]]; }) || [-2, -1, 1, 2].some(dy => { const q = i + dy * W; return y + dy < 0 || y + dy >= H || !lab[q] || !keep[lab[q]]; });
+      const o = i * 4; if (bordZone) { if (((x + y) >> 2) % 2 === 0) { p[o] = 224; p[o + 1] = 36; p[o + 2] = 36; p[o + 3] = 255; } } else { p[o] = 224; p[o + 1] = 36; p[o + 2] = 36; p[o + 3] = 46; } }
+    og.putImageData(od, 0, 0);
+    return { url: out.toDataURL('image/png'), part: total / (cw * (Y3 - Y0)) * 100 };
   }
-  window.CallItCourbure = { mesure, verdict, pour, SEUIL };
+
+  function pour(src, L) {
+    return new Promise(ok => { const im = new Image(); im.onload = () => { try { const m = mesure(im, L); ok({ m, v: verdict(m), z: zones(im, L) }); } catch (e) { ok(null); } }; im.onerror = () => ok(null); im.src = src; });
+  }
+  window.CallItCourbure = { mesure, verdict, zones, pour, SEUIL };
 })();

@@ -1108,7 +1108,7 @@ function ctrCourbeMaj() {
   const k = CTR.img.length + ':' + CTR.img.slice(-40) + ':' + CTR.L.map(v => Math.round(v * 2)).join(',');
   if (CTR.courbe && CTR.courbe.k === k) return;
   const img = CTR.img; CTR.courbe = { k, img, v: null };
-  CallItCourbure.pour(img, CTR.L.slice()).then(r => { if (CTR.courbe && CTR.courbe.k === k) { CTR.courbe.v = r && r.v; CTR.courbe.m = r && r.m; if (r && r.v && r.v.courbe && CTR.img === img) render(); } });
+  CallItCourbure.pour(img, CTR.L.slice()).then(r => { if (CTR.courbe && CTR.courbe.k === k) { CTR.courbe.v = r && r.v; CTR.courbe.m = r && r.m; CTR.courbe.z = r && r.z; if (r && r.v && r.v.courbe && CTR.img === img) render(); } });
 }
 // Ce que l'appli a vraiment relevé : le cadre (ou le bord) tracé en pointillé rouge sur la photo, à côté du trait droit
 const CTR_COTE_NOM = { l: 'Le bord gauche', r: 'Le bord droit', t: 'Le bord du haut', b: 'Le bord du bas' };
@@ -1133,7 +1133,9 @@ function ctrCourbeTrace() {
   if (V.pire && V.mm) { const P = V.m[V.pire].pts, i = P.t.length >> 1, s2 = P.cadre || P.bord; if (s2) {
     const x = vert(V.pire) ? s2[i] : P.t[i], y = vert(V.pire) ? P.t[i] : s2[i];
     pill = `<span class="ctr-courbe-pill" style="left:${x}%;top:${y}%">${V.mm.toLocaleString(LOCALE, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} mm</span>`; } }
-  return `<svg class="ctr-courbe-trace" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${pl}</svg>${pill}`;
+  // Zones relevées pixel par pixel (coins et intérieur compris) ; les surfaces lissées restent en secours
+  const z = CTR.courbe && CTR.courbe.z;
+  return `${z && z.url ? `<img class="ctr-courbe-zones" src="${z.url}" alt="">` : `<svg class="ctr-courbe-trace" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${pl}</svg>`}${pill}`;
 }
 function ctrCourbeBloc() {
   ctrCourbeMaj();
