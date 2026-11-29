@@ -5253,6 +5253,7 @@ async function sendTester(f) {
     const { error } = await c.from('testeurs').insert({ email, plateforme: testerOs, langue: UI });
     if (error && error.code !== '23505') throw error; // 23505 : déjà inscrit, c'est bon aussi
     const m = load('testeurInscrit', {}) || {}; m[testerOs] = email; save('testeurInscrit', m);
+    if (!error) fetch(SHARE_API + '/api/alerte', { method: 'POST', keepalive: true }).catch(() => {}); // prévient Jérémie sur son téléphone
   } catch (er) { toast(tr('Envoi impossible. Réessaie plus tard ou écris à request@callitcards.com')); }
   testerBusy = false; render();
 }
