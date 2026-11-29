@@ -70,7 +70,8 @@ ROWS = [
     ("Ton pays", "Your country", "Dein Land", "Tu país", "Il tuo paese"),
     ("Choisis ton pays", "Choose your country", "Wähle dein Land", "Elige tu país", "Scegli il tuo paese"),
     ("Autre pays", "Other country", "Anderes Land", "Otro país", "Altro paese"),
-    ("Choisis ton pays.", "Choose your country.", "Wähle dein Land.", "Elige tu país.", "Scegli il tuo paese."),
+    ("Ton pays (facultatif)", "Your country (optional)", "Dein Land (optional)", "Tu país (opcional)", "Il tuo paese (facoltativo)"),
+    ("Pour adapter le mail d’accès au test.", "So we can tailor your test access email.", "Damit wir die E-Mail mit dem Testzugang anpassen können.", "Para adaptar el correo de acceso a la prueba.", "Per adattare l’email di accesso al test."),
     # Page « Données personnelles »
     ("Si tu t’inscris comme testeur, on garde l’adresse e-mail que tu donnes, ton téléphone (Android ou iPhone), ton pays et la langue de l’appli. L’adresse sert seulement à t’ajouter au test de l’appli sur Google Play (ou sur l’App Store) et à te prévenir. Elle est effacée à la fin des tests, ou plus tôt sur simple demande à request@callitcards.com.",
      "If you sign up as a tester, we keep the email address you give, your phone type (Android or iPhone), your country and the app language. The address is only used to add you to the app test on Google Play (or the App Store) and to let you know. It is deleted when testing ends, or earlier on request to request@callitcards.com.",
