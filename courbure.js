@@ -194,11 +194,11 @@
       }
       for (const [vals, ligne, brut] of [[lisse(T, vb), b0, vb], [lisse(T, vc), c0, vc]]) {
         if (!vals) continue;
-        // on ne colorie que là où l'écart dépasse 0,35 % de la largeur (≈ 0,2 mm ; 0,6 % avant, trop haut pour le haut droit du dos du Gengar, 29/11) : en dessous, c'est le flou normal de la photo
+        // on ne colorie que là où l'écart dépasse 0,2 % de la largeur (≈ 0,13 mm ; 0,6 % puis 0,35 % avant : le haut droit et le bord droit du dos du Gengar n'étaient pas remplis, 29/11) : en dessous, c'est le flou normal de la photo
         // ou un trait posé à un pixel près. Les bouts de zone sont fondus vers le trait pour un dessin continu.
         /* La courbe dit OÙ il y a une zone (pas de vague) ; la zone est remplie jusqu'à la vraie limite de la couleur relevée
            sur la photo, plus un pixel, pour ne pas laisser de bleu foncé entre le rouge et le dessin (retour de Jérémie, 29/11). */
-        const seuil = Math.max(1.5, cw * 0.0035), e = vals.map((v, i) => { const dv = v - ligne, ad = Math.abs(dv); if (ad <= seuil) return ligne;
+        const seuil = Math.max(1.5, cw * 0.002), e = vals.map((v, i) => { const dv = v - ligne, ad = Math.abs(dv); if (ad <= seuil) return ligne;
           const r0 = brut[i], sg = Math.sign(dv), cible = r0 != null && Math.sign(r0 - ligne) === sg && Math.abs(r0 - v) < Math.max(3, seuil * 2) ? r0 : v;
           return cible + sg; });
         /* « En trop » (rouge) et « manquant » (orange), idée de Jérémie (29/11) : la bordure est en trop quand le vrai bord sort
@@ -209,7 +209,7 @@
           const e2 = e.map(v => (v - ligne) * dir * sg > 0 ? v : ligne); if (e2.every(v => v === ligne)) continue;
           const trop = estBordLigne ? sg < 0 : sg > 0;
           og.fillStyle = trop ? ROUGE : ORANGE;
-          const base0 = ligne + dir * sg * Math.max(1, cw * 0.0025); og.beginPath(); T.forEach((u, i) => { const [x, y] = at(u, e2[i] === ligne ? base0 : e2[i]); i ? og.lineTo(x, y) : og.moveTo(x, y); });
+          const base0 = ligne + dir * sg * Math.max(1, W / 700); og.beginPath(); T.forEach((u, i) => { const [x, y] = at(u, e2[i] === ligne ? base0 : e2[i]); i ? og.lineTo(x, y) : og.moveTo(x, y); });
           // la zone part un peu du bon côté du trait (le trait affiché est calé au pixel de l'écran, l'image non) : rien ne doit
           // apparaître de l'autre côté du trait (retour de Jérémie, 29/11)
           const base = base0;
