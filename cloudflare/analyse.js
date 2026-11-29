@@ -10,8 +10,7 @@
 // sauf les analyses gardées dans un compte (cloudflare/comptes.js : 50 dernières, effacées avec le compte).
 import { routesAvis, TA } from './avis.js';
 import { routesPoints } from './points.js';
-import { routesMails, retenirMail } from './mails.js';
-import { compteInfo, compteDe, vivante, estGardee, garder, codesGardes, routesCompte, jetonDe } from './comptes.js';
+import { compteDe, vivante, estGardee, garder, codesGardes, routesCompte, jetonDe } from './comptes.js';
 
 const DUREE = 7 * 24 * 3600 * 1000;
 const DOSSIER = 'analyses/';
@@ -66,7 +65,7 @@ async function creer(request, env) {
   let d; try { d = JSON.parse(brut); } catch (e) { return json({ erreur: 'illisible' }, 400); }
   // Compte (facultatif, décision du 29/11/2026, 14 h) : le lien se crée sans compte ; avec un compte, il lui est rattaché.
   // Le compte sert au propriétaire pour suivre les avis des visiteurs (écran de l'appli, étape 2 : garder, prévenir).
-  const qui = d.jeton ? await compteInfo(d.jeton) : null, uid = qui ? qui.id : null;
+  const uid = d.jeton ? await compteDe(d.jeton) : null;
   const recto = face(d.recto), verso = face(d.verso);
   if (!recto && !verso) return json({ erreur: 'aucune mesure' }, 400);
   const a = {
@@ -87,7 +86,7 @@ async function creer(request, env) {
   for (let n = 0; n < 6 && !code; n++) { const c = nouveauCode(); if (!(await env.R2.head(DOSSIER + c + '.json'))) code = c; }
   if (!code) return json({ erreur: 'réessaie' }, 503);
   await env.R2.put(DOSSIER + code + '.json', JSON.stringify(a), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
-  if (uid) { await garder(env, uid, code, a); if (a.pub) await retenirMail(env, uid, qui.email, a.lang); }
+  if (uid) await garder(env, uid, code, a);
   return json({ code, url: 'https://callitcards.com/' + code, cle, exp: a.exp, garde: !!uid });
 }
 
@@ -210,8 +209,6 @@ export async function analyse(request, env, url) {
     if (av) return av;
     return json({ erreur: 'inconnu' }, 404);
   }
-  const ml = await routesMails(request, env, url);
-  if (ml) return ml;
   const cpt = await routesCompte(request, env, url);
   if (cpt) return cpt;
   const pts = await routesPoints(request, env, url, r => compteDe(jetonDe(r)));
