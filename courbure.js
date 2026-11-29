@@ -119,7 +119,7 @@
      Renvoie une image transparente (contour rouge en pointillé, fond rouge léger) à poser sur la photo, et la surface. */
   function zones(img, L) {
     if (!img || !L || L.length !== 8) return null;
-    const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height, W = Math.min(720, nw), H = Math.round(nh * W / nw);
+    const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height, W = Math.min(1200, nw), H = Math.round(nh * W / nw);
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H); const d = g.getImageData(0, 0, W, H).data;
     const [X0, X1, X2, X3] = L.slice(0, 4).map(v => v / 100 * W), [Y0, Y1, Y2, Y3] = L.slice(4).map(v => v / 100 * H), cw = X3 - X0;
@@ -178,14 +178,22 @@
         // vrai bord : du fond vers l'intérieur, premier pixel de bordure suivi de run-1 autres
         let pb = null; for (let v = b0 - dir * m; dir > 0 ? v <= c0 : v >= c0; v += dir) { let ok = true; for (let t = 0; t < run && ok; t++) ok = estBord(...at(u, v + dir * t), r); if (ok) { pb = v; break; } }
         // vrai cadre : du dessin vers l'extérieur, premier pixel de bordure (critère strict : le dessin peut avoir sa couleur)
-        let pc = null; for (let v = c0 + dir * mi; dir > 0 ? v >= b0 : v <= b0; v -= dir) { let ok = true; for (let t = 0; t < run && ok; t++) ok = estBord(...at(u, v - dir * t), r, true); if (ok) { pc = v; break; } }
+        // (29/11, haut droit du dos du Gengar) : la limite est prise là où la couleur change le plus, à ±1,5 % du trait vert,
+        // et pas au dernier pixel franchement « bordure » : le flou de la photo la faisait remonter d'un ou deux pixels.
+        let pc = null, best = 40;
+        for (let v = Math.round(c0 - dir * mi); dir > 0 ? v <= c0 + mi : v >= c0 - mi; v += dir) {
+          const p1 = at(u, v - dir), p2 = at(u, v + dir); if (Math.min(...p1, ...p2) < 0 || p1[0] >= W || p2[0] >= W || p1[1] >= H || p2[1] >= H) continue;
+          const o1 = (Math.round(p1[1]) * W + Math.round(p1[0])) * 4, o2 = (Math.round(p2[1]) * W + Math.round(p2[0])) * 4;
+          const dd = Math.hypot(d[o1] - d[o2], d[o1 + 1] - d[o2 + 1], d[o1 + 2] - d[o2 + 2]);
+          // le côté « bordure » doit être vers l'extérieur
+          if (dd > best && estBord(...p1, r) && !estBord(...p2, r, true)) { best = dd; pc = v; } }
         vb.push(pb); vc.push(pc);
       }
       for (const [vals, ligne] of [[lisse(T, vb), b0], [lisse(T, vc), c0]]) {
         if (!vals) continue;
-        // on ne colorie que là où l'écart dépasse 0,6 % de la largeur (≈ 0,4 mm) : en dessous, c'est le flou normal de la photo
+        // on ne colorie que là où l'écart dépasse 0,35 % de la largeur (≈ 0,2 mm ; 0,6 % avant, trop haut pour le haut droit du dos du Gengar, 29/11) : en dessous, c'est le flou normal de la photo
         // ou un trait posé à un pixel près. Les bouts de zone sont fondus vers le trait pour un dessin continu.
-        const seuil = Math.max(2, cw * 0.006), e = vals.map(v => { const dv = v - ligne, ad = Math.abs(dv); return ad > seuil ? ligne + dv * Math.min(1, (ad - seuil) / seuil + 0.5) : ligne; });
+        const seuil = Math.max(1.5, cw * 0.0035), e = vals.map(v => { const dv = v - ligne, ad = Math.abs(dv); return ad > seuil ? ligne + dv * Math.min(1, (ad - seuil) / seuil + 0.5) : ligne; });
         og.beginPath(); T.forEach((u, i) => { const [x, y] = at(u, e[i]); i ? og.lineTo(x, y) : og.moveTo(x, y); });
         for (let i = T.length - 1; i >= 0; i--) { const [x, y] = at(T[i], ligne); og.lineTo(x, y); } og.closePath(); og.fill();
         e.forEach(v => { aire += Math.abs(v - ligne); });

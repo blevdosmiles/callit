@@ -1136,3 +1136,6 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 @media (min-width: 700px) { dialog.sheet.cm-sheet { max-width: 480px; margin: auto; border-radius: var(--r-m); box-shadow: 0 24px 60px -20px rgba(0,0,0,.45); } }
 /* États minimum (Voir les offres, onglet Prix) : nom complet à côté de l'abréviation, plus discret (29/11/2026) */
 .chip .cnd-n { margin-left: 6px; font-weight: 500; opacity: .7; }
+/* Carte courbée : les zones rouges font souvent 1 ou 2 pixels, les traits fins et un peu transparents les laissent voir (29/11) */
+.ctr-courbe-on .ctr-line.v:not(.sel) { border-left-width: 1px; transform: none; opacity: .75; }
+.ctr-courbe-on .ctr-line.h:not(.sel) { border-top-width: 1px; transform: none; opacity: .75; }
