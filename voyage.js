@@ -550,6 +550,8 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     const cards = [
       ['#/collection', G() ? 'Ma collection' : 'Portefeuille', icon('coll', 18), '#0a7a44'],
       ['#/envies', 'Mes envies', HEART_RED, 'soft'],
+      // « Mes analyses » (29/11/2026) : analyses partagées gardées dans le compte, avec les avis des visiteurs
+      ['#/analyses', 'Mes analyses', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M9 12.5l2 2 4-4.5"/></svg>', '#3a6ea5', window.CallItAvisNouveaux && window.CallItAvisNouveaux() ? String(window.CallItAvisNouveaux()) : ''],
       ['#/recherche', 'Rechercher une carte', icon('search', 18), '#16161a'],
       ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
       ...(PKM ? [['#/indices', 'Indices de prix', icon('chart', 18), 'green']] : []),
@@ -558,9 +560,9 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>', '#4a2328', 'Bêta']] : [])
     ];
     const tools = PKM ? [
-      ['scan', 'Scanner', icon('camera', 18), '#0a7a44'],
-      ['#/centrage', 'Mesurer le centrage', icon('ruler', 18), '#16161a'],
-      ['#/analyse', 'Analyser la carte', LOUPE, '#16161a']
+      // Parcours carte unique (29/11/2026) : « Scanner » donne la carte, sa cote, le centrage et l'état sur un seul résultat
+      // (ma-carte.js). « Mesurer le centrage » et « Analyser la carte » n'ont plus d'entrée : ils sont dans ce résultat.
+      ['scan', 'Scanner', icon('camera', 18), '#0a7a44']
     ] : [];
     const buy = [
       ['#/live', 'Mode Live', LIVE_DOT, null],

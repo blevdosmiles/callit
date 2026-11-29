@@ -50,6 +50,32 @@
       }; im.onerror = () => ok([]); im.src = src;
     });
   }
+  // Couleur de la nébuleuse au choix (29/11/2026, demande de Jérémie, comme sur le profil) : « Auto » = teintes de la carte ;
+  // sinon la teinte choisie et deux voisines. Le choix est gardé sur l'appareil (callit.nebuleuse) et sert à toutes les nébuleuses.
+  const NEB = 'callit.nebuleuse';
+  const nebChoix = () => { try { const v = localStorage.getItem(NEB); return v == null || v === '' || isNaN(+v) ? null : +v; } catch (e) { return null; } };
+  function teintes(st, c) {
+    if (c) st._pal = c; c = st._pal || []; const h = nebChoix();
+    const hs = h != null ? [h, (h + 35) % 360, (h + 320) % 360] : c.length ? [0, 1, 2].map(i => c[i] ? c[i].h : (c[0].h + 40 * i) % 360) : null;
+    if (hs) hs.forEach((v, i) => st.style.setProperty('--aa-h' + (i + 1), v)); else [1, 2, 3].forEach(i => st.style.removeProperty('--aa-h' + i));
+    c.forEach((v, i) => st.style.setProperty('--aa-c' + (i + 1), v.c));
+    const b = st.querySelector('.aa-nebb'); if (b) b.style.setProperty('--nb', `hsl(${hs ? hs[0] : 270} 80% 58%)`);
+  }
+  const NEB_BTN = () => `<button type="button" class="aa-nebb" aria-label="${esc(tx('Couleur de la nébuleuse'))}"><i></i></button><div class="aa-nebp" hidden></div>`;
+  function nebPicker(st) {
+    const b = st.querySelector('.aa-nebb'), pp = st.querySelector('.aa-nebp'); if (!b) return;
+    const stop = e => e.stopPropagation(); [b, pp].forEach(x => { x.addEventListener('pointerdown', stop); x.addEventListener('click', stop); });
+    const pose = v => { try { if (v == null) localStorage.removeItem(NEB); else localStorage.setItem(NEB, String(v)); } catch (e) {} document.querySelectorAll('.aa-stage').forEach(x => teintes(x)); remplir(); };
+    const remplir = () => { const cur = nebChoix(), hs = (st._pal || []).map(v => v.h); [265, 190, 330].forEach(h => { if (hs.length < 5 && hs.every(x => Math.min(Math.abs(x - h), 360 - Math.abs(x - h)) > 30)) hs.push(h); });
+      pp.innerHTML = `<button type="button" data-h="" class="auto${cur == null ? ' on' : ''}">${esc(tx('Auto'))}</button>` + hs.map(h => `<button type="button" data-h="${h}" style="background:hsl(${h} 80% 58%)" class="${cur === h ? 'on' : ''}" aria-label="${h}"></button>`).join('') + `<button type="button" class="plus${cur != null && !hs.includes(cur) ? ' on' : ''}" aria-label="${esc(tx('Autre couleur'))}"${cur != null && !hs.includes(cur) ? ` style="background:hsl(${cur} 80% 58%)"` : ''}>${cur != null && !hs.includes(cur) ? '' : '+'}</button>` +
+        `<div class="aa-teinte"${barre ? '' : ' hidden'}><input type="range" min="0" max="359" value="${cur != null ? cur : 265}" style="--h:hsl(${cur != null ? cur : 265} 80% 58%)" aria-label="${esc(tx('Couleur de la nébuleuse'))}"></div>`; };
+    let barre = false;
+    b.addEventListener('click', () => { if (pp.hidden) remplir(); pp.hidden = !pp.hidden; });
+    pp.addEventListener('click', e => { if (e.target.closest('.plus')) { barre = !barre; remplir(); return; } const x = e.target.closest('[data-h]'); if (x) { barre = false; pose(x.dataset.h === '' ? null : +x.dataset.h); } });
+    pp.addEventListener('input', e => { if (e.target.type !== 'range') return; const h = +e.target.value; e.target.style.setProperty('--h', `hsl(${h} 80% 58%)`);
+      try { localStorage.setItem(NEB, String(h)); } catch (x) {} document.querySelectorAll('.aa-stage').forEach(x => teintes(x));
+      const pl = pp.querySelector('.plus'); if (pl) { pl.textContent = ''; pl.style.background = `hsl(${h} 80% 58%)`; pl.classList.add('on'); } pp.querySelectorAll('[data-h]').forEach(x => x.classList.remove('on')); });
+  }
   // Traits du centrage rapportés à la carte recadrée (0 à 100 sur la carte)
   const onCard = L => { const X = v => (v - L[0]) / (L[3] - L[0]) * 100, Y = v => (v - L[4]) / (L[7] - L[4]) * 100; return [X(L[0]), X(L[1]), X(L[2]), X(L[3]), Y(L[4]), Y(L[5]), Y(L[6]), Y(L[7])]; };
   const ratio = (a, b) => { const s = a + b; return s > 0 ? Math.round(a / s * 100) : null; };
@@ -66,7 +92,7 @@
     const el = document.createElement('div'); el.className = 'aa'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', tx('Analyse complète'));
     el.innerHTML = `<div class="aa-in">
       <div class="aa-head"><button type="button" class="iconbtn" data-aa="close" aria-label="${esc(tx('Retour'))}">${typeof icon === 'function' ? icon('back') : '←'}</button><h2>${esc(tx('Analyse complète'))}</h2></div>
-      <div class="aa-stage"><div class="aa-bg" aria-hidden="true"></div><div class="aa-status"><span class="aa-tt">${esc(tx('Analyse en cours'))}</span><b class="aa-time">0:00</b></div>
+      <div class="aa-stage"><div class="aa-bg" aria-hidden="true"></div>${NEB_BTN()}<div class="aa-status"><span class="aa-tt">${esc(tx('Analyse en cours'))}</span><b class="aa-time">0:00</b></div>
         <div class="aa-shadow"></div>
         <div class="aa-cw"><div class="aa-card">
           <div class="aa-face" data-f="recto"></div><i class="aa-edge l"></i><i class="aa-edge r"></i><i class="aa-edge t"></i><i class="aa-edge b"></i><div class="aa-face v" data-f="verso"></div>
@@ -81,13 +107,14 @@
       <button type="button" class="btn primary aa-go" data-aa="close">${esc(tx('Voir le résultat'))}</button>
     </div>`;
     document.body.appendChild(el); me.el = el;
+    { const st = el.querySelector('.aa-stage'); teintes(st); nebPicker(st); }
     el.addEventListener('click', e => { if (e.target.closest('[data-aa="close"]')) fermer(true); });
     me.key = e => { if (e.key === 'Escape') fermer(true); }; document.addEventListener('keydown', me.key);
     // Les deux faces de la carte 3D : la photo recadrée, sinon un dos uni
     for (const f of [devant, autre]) {
       const d = faces[f], box = el.querySelector(`.aa-face[data-f="${f}"]`); if (!d) continue;
       const src = d.L ? await crop(d.img, d.L) : d.img; if (S !== me) return;
-      if (src && f === devant) palette(src).then(c => { if (S !== me || !c.length) return; const st = el.querySelector('.aa-stage'); c.forEach((v, i) => { st.style.setProperty('--aa-c' + (i + 1), v.c); st.style.setProperty('--aa-h' + (i + 1), v.h); }); if (c.length < 3) for (let i = c.length; i < 3; i++) st.style.setProperty('--aa-h' + (i + 1), (c[0].h + 40 * i) % 360);  });
+      if (src && f === devant) palette(src).then(c => { if (S !== me) return; teintes(el.querySelector('.aa-stage'), c); });
       if (src) { d.src = src; box.innerHTML = `<img src="${src}" alt="" draggable="false"><div class="aa-spec"></div><div class="aa-rake"></div>`; }
     }
     glFond(me); run(me);
@@ -300,17 +327,17 @@ void main(){
   function vitBuild(faces, devant, key) {
     const autre = devant === 'recto' ? 'verso' : 'recto';
     const el = document.createElement('div'); el.className = 'aa-vit';
-    el.innerHTML = `<div class="aa-stage"><div class="aa-bg" aria-hidden="true"></div><div class="aa-shadow"></div>
+    el.innerHTML = `<div class="aa-stage"><div class="aa-bg" aria-hidden="true"></div>${NEB_BTN()}<div class="aa-shadow"></div>
       <div class="aa-cw"><div class="aa-card"><div class="aa-face" data-f="recto"></div><i class="aa-edge l"></i><i class="aa-edge r"></i><i class="aa-edge t"></i><i class="aa-edge b"></i><div class="aa-face v" data-f="verso"></div></div></div></div>`;
     const me = { el, key, faces, devant, ang: devant === 'recto' ? -16 : 164, tilt: 4, to: null, drag: null, sleep: false };
     for (const f of [devant, autre]) {
       const d = faces[f], box = el.querySelector(`.aa-face[data-f="${f}"]`); if (!d) continue;
       (d.L ? crop(d.img, d.L) : Promise.resolve(d.img)).then(src => {
         if (!src) return; box.innerHTML = `<img src="${src}" alt="" draggable="false"><div class="aa-spec"></div><div class="aa-rake"></div>`;
-        if (f === devant) { palette(src).then(c => { const st = el.querySelector('.aa-stage'); c.forEach((v, i) => { st.style.setProperty('--aa-h' + (i + 1), v.h); }); if (c.length && c.length < 3) for (let i = c.length; i < 3; i++) st.style.setProperty('--aa-h' + (i + 1), (c[0].h + 40 * i) % 360); }); setTimeout(() => vitRake(me), 500); }
+        if (f === devant) { palette(src).then(c => teintes(el.querySelector('.aa-stage'), c)); setTimeout(() => vitRake(me), 500); }
       });
     }
-    const st = el.querySelector('.aa-stage');
+    const st = el.querySelector('.aa-stage'); teintes(st); nebPicker(st);
     st.addEventListener('pointerdown', e => { me.drag = { x: e.clientX, y: e.clientY, a: me.ang, t: me.tilt, m: 0 }; me.to = null; st.setPointerCapture(e.pointerId); e.preventDefault(); });
     st.addEventListener('pointermove', e => { const d = me.drag; if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.m = Math.max(d.m, Math.abs(dx), Math.abs(dy)); me.ang = d.a + dx * .6; me.tilt = Math.max(-25, Math.min(25, d.t - dy * .25)); });
     const up = () => { const d = me.drag; if (!d) return; me.drag = null; const next = d.m < 6 ? me.ang + 180 : me.ang; me.to = Math.round((next + 16) / 180) * 180 - 16; me.tiltTo = 4; };
@@ -340,5 +367,7 @@ void main(){
     if (montrer) { const b = document.querySelector('.ctr-full'); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   }
 
-  window.CallItAttente = { ouvrir, fin, fermer, vitrine, ouvert: () => !!S };
+  // Nébuleuse seule sur un fond donné (écran « Vérifier les défauts », 29/11/2026) : mêmes couleurs que l'Analyse
+  function nebuleuse(st, bg, src, alive) { teintes(st); if (src) palette(src).then(c => { if (alive()) teintes(st, c); }); glSur(st, bg, alive); }
+  window.CallItAttente = { ouvrir, fin, fermer, vitrine, nebuleuse, ouvert: () => !!S };
 })();
