@@ -43,7 +43,10 @@
     catch (e) { profil = null; }
     return profil;
   }
-  // Avant toute action : un compte, puis un pseudo (avec « J'ai 15 ans ou plus »)
+  // Âge minimum sans accord des parents (RGPD, art. 8) : 16 ans dans les pays qui n'ont pas abaissé l'âge, 15 ailleurs (notre règle)
+  const AGE16 = ['DE', 'NL', 'IE', 'LU', 'SK', 'HU', 'RO', 'HR', 'PL'];
+  const ageMin = () => AGE16.includes(S.country) ? 16 : 15;
+  // Avant toute action : un compte, puis un pseudo (avec « J'ai 15 ans ou plus », 16 dans certains pays)
   async function pret() {
     if (!me) { save('retourConnexion', location.hash); toast(tr('Crée ton compte gratuit pour participer')); location.hash = '#/reglages'; return false; }
     if (profil === undefined) await lireProfil();
@@ -56,7 +59,7 @@
       d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Ton pseudo dans Salles')}</b>
       <p class="small" style="margin:0">${tr('C’est le seul nom que les autres verront. Pas de nom de famille.')}</p>
       <input class="fld" name="p" maxlength="20" autocomplete="off" placeholder="${tr('3 à 20 lettres, chiffres, . _ -')}" pattern="[A-Za-z0-9._\\-]{3,20}" required>
-      <label class="row so-check"><input type="checkbox" name="age" required><span>${tr('J’ai 15 ans ou plus')}</span></label>
+      <label class="row so-check"><input type="checkbox" name="age" required><span>${F('J’ai {0} ans ou plus', ageMin())}</span></label>
       <div class="small">${F('En participant, tu acceptes les {0}.', `<a href="#/confidentialite">${tr('règles de Salles')}</a>`)}</div>
       <div class="so-err small" role="alert"></div>
       <div class="btns"><button class="btn" value="cancel" formnovalidate>${tr('Annuler')}</button><button class="btn primary" value="ok">${tr('Valider')}</button></div></form>`;
@@ -67,7 +70,7 @@
         e.preventDefault();
         const p = d.querySelector('[name=p]').value.trim();
         if (!/^[A-Za-z0-9._-]{3,20}$/.test(p)) return err(tr('3 à 20 lettres, chiffres, . _ -'));
-        if (!d.querySelector('[name=age]').checked) return err(tr('Salles est réservé aux 15 ans et plus.'));
+        if (!d.querySelector('[name=age]').checked) return err(F('Salles est réservé aux {0} ans et plus.', ageMin()));
         try {
           const c = await client(); const { error } = await c.from('sl_profils').insert({ pseudo: p, quinze_ans: true });
           if (error) return err(error.code === '23505' ? tr('Ce pseudo est déjà pris.') : tr('Envoi impossible. Réessaie plus tard.'));
