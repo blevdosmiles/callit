@@ -1132,3 +1132,8 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 @media (min-width: 700px) { dialog.sheet.cm-sheet { max-width: 480px; margin: auto; border-radius: var(--r-m); box-shadow: 0 24px 60px -20px rgba(0,0,0,.45); } }
 /* États minimum (Voir les offres, onglet Prix) : nom complet à côté de l'abréviation, plus discret (29/11/2026) */
 .chip .cnd-n { margin-left: 6px; font-weight: 500; opacity: .7; }
+/* Case « Soumettre aux Graders » avant l'Analyse complète (29/11/2026) */
+.ctr-graders { display: flex; align-items: flex-start; gap: 10px; margin: 12px auto 0; max-width: 420px; padding: 10px 12px; border: 1px solid var(--line, rgba(0,0,0,.12)); border-radius: 10px; cursor: pointer; text-align: left; }
+.ctr-graders input { width: 22px; height: 22px; flex: 0 0 22px; margin: 1px 0 0; accent-color: var(--gain); }
+.ctr-graders > span { display: flex; flex-direction: column; gap: 2px; }
+.ctr-res-liens .btn.small { display: inline-flex; align-items: center; gap: 6px; }
