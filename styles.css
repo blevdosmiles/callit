@@ -468,6 +468,21 @@ textarea.fld { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font
 .ctr-seuils summary { cursor: pointer; font-size: var(--t-s); color: var(--muted); }
 .ctr-seuils p { margin: 6px 0 0; }
 
+/* Résultat du centrage : verso à mesurer, puis « Et maintenant ? » avec deux choix expliqués (29/11/2026) */
+.ctr-etape { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-m); }
+.ctr-etape > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ctr-etape .btn { flex: none; }
+.ctr-suite { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.ctr-suite-t { font-family: var(--serif); font-weight: 700; font-size: var(--t-m); }
+.ctr-choix-g { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ctr-choix { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 12px 26px 12px 12px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--soft); color: inherit; text-decoration: none; }
+.ctr-choix:hover { border-color: var(--ink); }
+.ctr-choix .small { color: var(--muted); line-height: 1.35; }
+.ctr-choix-go { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 22px; color: var(--muted); }
+.ctr-res-liens { gap: 6px 18px; flex-wrap: wrap; justify-content: center; }
+.ctr-res-liens .linkbtn { font-size: var(--t-s); }
+.ctr-seuils summary { cursor: pointer; font-size: var(--t-s); color: var(--muted); }
+.ctr-seuils p { margin: 6px 0 0; }
 .ctr-homelink { display: flex; align-items: center; gap: 8px; margin: 10px 2px 2px; font-size: var(--t-s); text-decoration: none; color: inherit; }
 .ctr-homelink span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 

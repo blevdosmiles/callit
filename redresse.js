@@ -307,7 +307,10 @@
   function apply(straighten, fin) {
     const url = straighten ? warp(RD.img, RD.q, MARGIN, CTR_W) : RD.src;
     const img = new Image();
-    const keep = RD.back && CTR.L ? CTR.L.slice() : null; RD.back = false;
+    // Retour au calage : on garde les traits seulement si les coins n'ont pas bougé. Sinon la carte redressée n'est plus la
+    // même et les anciens traits tombaient à côté (Noctali du 29/11/2026 : coins replacés, traits de l'ancien calage).
+    const memeQ = RD.qBack && RD.q && RD.q.every((p, i) => Math.abs(p[0] - RD.qBack[i][0]) < 0.002 && Math.abs(p[1] - RD.qBack[i][1]) < 0.002);
+    const keep = RD.back && memeQ && CTR.L ? CTR.L.slice() : null; RD.back = false;
     // Image partagée : « Photo redressée automatiquement » seulement si les coins ont été trouvés par l'appli (RD.auto)
     if (straighten) (CTR.redr = CTR.redr || {})[url] = RD.auto && !RD.main ? 'auto' : 'main';
     img.onload = () => { CTR.img = url; CTR.asp = img.naturalWidth / img.naturalHeight; if (keep) CTR.L = keep; else { try { CTR.L = ctrDetect(img, straighten ? { x: MARGIN / (1 + 2 * MARGIN) * 100, y: MARGIN / (RATIO + 2 * MARGIN) * 100 } : null); } catch (e) { CTR.L = [3, 8, 92, 97, 3, 8, 92, 97]; } CTR.sel = 0; } RD.open = false; render(); saveSoon(); if (fin) fin(); };
@@ -396,7 +399,7 @@
     if (cov < 0.6) { const f = findCard(RD.img); if (f && f.score > cov) { q = f.q; ok = true; } }
     // Carte posée sur un carton ou dans une toploader : on prend la carte (coins arrondis) ; sinon, carte dans un boîtier gradé ?
     let carte = null; // la carte trouvée dans son fond : déjà calée sur son bord, le recalage fin pourrait repartir sur le fond
-    if (ok) { const v = versCarte(q); if (v) q = carte = v; else { const b = dansBoitier(RD.img, q); if (b) q = b.q; } }
+    if (ok) { const v = versCarte(q); if (v) q = carte = v; else if (!dejaCarte(q)) { const b = dansBoitier(RD.img, q); if (b) q = b.q; } }
     RD.auto = ok; RD.main = false;
     if (!ok) { FR.c = [W / 2, H / 2]; FR.h = Math.min(H * 0.75, W * 0.75 * RATIO); FR.a = 0; return false; }
     frameFromQuad(q); if (!carte) refineSnap(q);
@@ -544,6 +547,13 @@
     const v = versCarte(f.q); if (v) pose(v); else { pose(f.q); if (!surCarte || estCarte(f.q)) refineSnap(f.q); } return true;
   }
   // Rectangle aux coins arrondis (au moins deux arrondis, aucun carré) : c'est une carte
+  // Le cadre trouvé est déjà la carte (format carte à 3 % près et coins arrondis) : on ne cherche pas de carte dans un boîtier,
+  // sinon le cadre noir d'une Neo (Noctali du 29/11/2026), lui aussi au format carte, était pris pour la carte.
+  function dejaCarte(q) {
+    const W = RD.img.naturalWidth, H = RD.img.naturalHeight, P = q.map(([x, y]) => [x * W, y * H]), dd = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const w = (dd(P[0], P[1]) + dd(P[3], P[2])) / 2, h = (dd(P[0], P[3]) + dd(P[1], P[2])) / 2;
+    return Math.abs(h / w / RATIO - 1) < 0.03 && estCarte(q);
+  }
   function estCarte(q) { const S = pix(RD.img), ar = coinsArrondis(S, q.map(([x, y]) => [x * S.w, y * S.h])); return ar.filter(x => x === 1).length >= 2 && !ar.includes(0); }
   /* Le cadre au format carte reste fixe à l'écran ; c'est la photo qui bouge, grandit et tourne dessous
      (comme le recadrage d'une photo de profil). FR décrit où tombe le cadre sur la photo d'origine. */
@@ -746,7 +756,7 @@
     else if (a === 'tourne') retourner();
     else if (a === 'skip') apply(false);
     else if (a === 'back') { RD.open = false; RD.back = false; render(); window.scrollTo(0, 0); }
-    else if (a === 'again' && RD.src) { RD.back = !!CTR.img; RD.open = true; render(); window.scrollTo(0, 0); }
+    else if (a === 'again' && RD.src) { RD.back = !!CTR.img; RD.qBack = RD.q && RD.q.map(p => p.slice()); RD.open = true; render(); window.scrollTo(0, 0); }
     else if (a === 'undo') undo();
     else if (a === 'ia' && window.CallItIA && !RD.iaWait) {
       const src = RD.src; RD.iaWait = true; RD.iaErr = ''; render();
@@ -776,6 +786,8 @@
   const baseRender = render;
   render = function (keepFocus) {
     if (DB && route() === 'centrage' && RD.open && RD.src) {
+      // « Analyse terminée » restait par-dessus le calage quand on touchait Recaler (29/11/2026) : on le referme
+      if (window.CallItAttente && CallItAttente.ouvert()) CallItAttente.fermer();
       app.innerHTML = view(); document.title = 'Centrage · CallIt!';
       refresh(); return;
     }
@@ -904,7 +916,7 @@
     RD.back = false; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); apply(true, fin); return true;
   }
   // Rouvrir le calage de la face affichée (bouton « Recaler »)
-  const recaler = () => { if (!RD.src) return false; RD.back = !!CTR.img; RD.open = true; return true; };
+  const recaler = () => { if (!RD.src) return false; RD.back = !!CTR.img; RD.qBack = RD.q && RD.q.map(p => p.slice()); RD.open = true; return true; };
   Object.assign(window.CallItRedresse, { cadre: () => RD.img && frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), chargerAuto, recaler, retourner, ouvert: () => !!(RD.open && RD.src), fermer: () => { RD.open = false; } });
   window.addEventListener('pagehide', () => { if (route() === 'centrage') save(); });
 })();
