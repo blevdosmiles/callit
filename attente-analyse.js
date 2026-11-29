@@ -82,6 +82,13 @@
   const lrOf = L => ratio(L[1] - L[0], L[3] - L[2]), tbOf = L => ratio(L[5] - L[4], L[7] - L[6]);
   const okL = L => Array.isArray(L) && L.length === 8 && L[3] > L[0] && L[7] > L[4];
 
+  // Pas de photo du verso : le dos est dessiné, sobre, avec le jeu de la carte (demande de Jérémie du 29/11/2026),
+  // et dit clairement qu'il n'a pas été photographié (rien n'est analysé sur ce dos)
+  const DOS_TEINTE = { pkm: '#1d3c8c', mtg: '#4a3426', ygo: '#5b3a1c', op: '#2b2b30', sport: '#2f3a33' };
+  function dosType() {
+    const g = typeof GAME !== 'undefined' ? GAME : 'pkm', nom = typeof GAMES !== 'undefined' && GAMES[g] ? GAMES[g].name : '';
+    return `<div class="aa-dos" style="--dos:${DOS_TEINTE[g] || '#2b2b30'}"><div class="aa-dos-in"><b>${esc(nom)}</b><span>${esc(tx('Verso non photographié'))}</span></div></div>`;
+  }
   async function ouvrir(o) {
     fermer();
     const faces = {}; for (const k of ['recto', 'verso']) { const d = (o.faces || {})[k]; if (d && d.img) faces[k] = { img: d.img, L: okL(d.L) ? d.L : null }; }
@@ -112,7 +119,7 @@
     me.key = e => { if (e.key === 'Escape') fermer(true); }; document.addEventListener('keydown', me.key);
     // Les deux faces de la carte 3D : la photo recadrée, sinon un dos uni
     for (const f of [devant, autre]) {
-      const d = faces[f], box = el.querySelector(`.aa-face[data-f="${f}"]`); if (!d) continue;
+      const d = faces[f], box = el.querySelector(`.aa-face[data-f="${f}"]`); if (!d) { if (box) box.innerHTML = dosType(); continue; }
       const src = d.L ? await crop(d.img, d.L) : d.img; if (S !== me) return;
       if (src && f === devant) palette(src).then(c => { if (S !== me) return; teintes(el.querySelector('.aa-stage'), c); });
       if (src) { d.src = src; box.innerHTML = `<img src="${src}" alt="" draggable="false"><div class="aa-spec"></div><div class="aa-rake"></div>`; }
@@ -331,7 +338,7 @@ void main(){
       <div class="aa-cw"><div class="aa-card"><div class="aa-face" data-f="recto"></div><i class="aa-edge l"></i><i class="aa-edge r"></i><i class="aa-edge t"></i><i class="aa-edge b"></i><div class="aa-face v" data-f="verso"></div></div></div></div>`;
     const me = { el, key, faces, devant, ang: devant === 'recto' ? -16 : 164, tilt: 4, to: null, drag: null, sleep: false };
     for (const f of [devant, autre]) {
-      const d = faces[f], box = el.querySelector(`.aa-face[data-f="${f}"]`); if (!d) continue;
+      const d = faces[f], box = el.querySelector(`.aa-face[data-f="${f}"]`); if (!d) { if (box) box.innerHTML = dosType(); continue; }
       (d.L ? crop(d.img, d.L) : Promise.resolve(d.img)).then(src => {
         if (!src) return; box.innerHTML = `<img src="${src}" alt="" draggable="false"><div class="aa-spec"></div><div class="aa-rake"></div>`;
         if (f === devant) { palette(src).then(c => teintes(el.querySelector('.aa-stage'), c)); setTimeout(() => vitRake(me), 500); }
