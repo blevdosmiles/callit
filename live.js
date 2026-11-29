@@ -328,7 +328,7 @@
   }
   function blockHtml(id, c) {
     const e = estimate(c);
-    if (id === 'carte') return `<div class="lv-card"><div class="lv-img">${cimg(c, { lang: st.lang || undefined })}</div><div style="min-width:0;flex:1"><b class="lv-name">${esc(cardName(c, st.lang || undefined))}</b><div class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${rarFr(c) ? ' · ' + esc(rarFr(c)) : ''}</div>${iaVarNote(c)}
+    if (id === 'carte') return `<div class="lv-card"><div class="lv-img">${cimg(c, { lang: st.lang || undefined })}</div><div style="min-width:0;flex:1"><b class="lv-name">${esc(cardName(c, st.lang || undefined))}</b><div class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${rarFr(c) ? ' · ' + esc(rarFr(c)) : ''}</div>${iaVarNote(c)}${st.scanRead && typeof scanCheck === 'function' ? scanCheck(st.scanRead.text, st.scanRead.nums, c) : ''}${typeof errBrief === 'function' ? errBrief(c) : ''}
       <div class="row" style="gap:10px;margin-top:6px;flex-wrap:wrap"><button type="button" class="linkbtn" data-lv="fiche">Fiche complète</button><button type="button" class="linkbtn" data-lv="wish">${wished(c.key) ? 'Dans mes envies ✓' : '+ Mes envies'}</button><button type="button" class="linkbtn" data-lv="clear">Autre carte</button></div></div></div>`;
     if (id === 'prix') {
       // Deux choix indépendants : la VERSION (normale ou reverse/holo, si elle existe) et la CONSERVATION (brute ou gradée)
@@ -368,7 +368,7 @@
     if (id === 'courbe') {
       const { pts, label, pc, days, av } = curvePts(c);
       if (pts.length < 2) return '';
-      return `<div class="lv-block lv-curve">${av ? `<div class="hp" style="margin-bottom:6px">${HIST_PER.map(([n, l]) => B(days === n, 'hp', n, tr(l), av.includes(n) ? '' : `disabled title="${tr('Pas encore assez de jours relevés')}"`)).join('')}</div>` : ''}<div class="between"><span class="small">${esc(label)}</span>${pc != null ? `<b class="num small ${!pc ? '' : pc > 0 ? 'gain' : 'loss'}">${pc > 0 ? '▲ +' : pc < 0 ? '▼ ' : ''}${pc} %</b>` : ''}</div>${lineChart(pts, 'Courbe des prix')}</div>`;
+      return `<div class="lv-block lv-curve">${av ? `<div class="hp" style="margin-bottom:6px">${HIST_PER.map(([n, l]) => B(days === n, 'hp', n, tr(l), av.includes(n) ? '' : `disabled title="${tr('Pas encore assez de jours relevés')}"`)).join('')}</div>` : ''}<div class="between"><span class="small">${esc(label)}</span>${pc != null ? `<b class="num small ${!pc ? '' : pc > 0 ? 'gain' : 'loss'}">${pc > 0 ? '▲ +' : pc < 0 ? '▼ ' : ''}${pc} %</b>` : ''}</div>${lineChart(pts, 'Courbe des prix', { labels: pts.some(p => p[3]) })}${pts.some(p => p[3]) && typeof histCles === 'function' ? histCles(pts) : ''}</div>`;
     }
     if (id === 'collection') {
       const own = collection.filter(it => it.key === c.key);
@@ -499,6 +499,21 @@
     const g = cv.getContext('2d'); g.filter = 'grayscale(1) contrast(1.4)'; g.drawImage(src, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
     return cv;
   }
+  // La zone lue, en couleur (pour la comparaison du dessin)
+  function zoneColor(src, zone) {
+    const W = src.width, H = src.height, z = zone || { x: 0, y: 0, w: 1, h: 1 };
+    const sx = z.x * W, sy = z.y * H, sw = Math.max(8, z.w * W), sh = Math.max(8, z.h * H), k = Math.min(1, 1200 / Math.max(sw, sh));
+    const cv = document.createElement('canvas'); cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
+    cv.getContext('2d').drawImage(src, sx, sy, sw, sh, 0, 0, cv.width, cv.height); return cv;
+  }
+  /* Texte lu et dessin ensemble (fuseScan dans app.js). Carte sûre par le dessin : elle passe en tête et m.dessin = true
+     (elle s'affiche tout de suite, comme quand le numéro est lu). Le format de m (nums, results) ne change pas. */
+  function withDrawing(m, im) {
+    if (!im || typeof fuseScan !== 'function') return m;
+    const f = fuseScan({ nums: m.nums, results: m.results, sure: numHit(m) && m.results.filter(c => c.numN === m.results[0].numN).length === 1, langs: [] }, im);
+    if (f === m || !f.results.length) return m;
+    return Object.assign({}, m, { results: f.results, dessin: !!f.sure && f.via === 'dessin' });
+  }
   let ocrReady = false;
   /* Croise tout ce qui a été lu : NUMÉRO (65/82), CODE DU SET (imprimé en lettres latines, ex. SV2a, S12a, même sur
      les cartes japonaises) et NOM (toutes langues). Le numéro + le code du set suffisent à trouver une carte japonaise
@@ -536,7 +551,7 @@
     }).filter(x => x[1] >= 3);
     scored.sort((a, b) => b[1] - a[1] || ((basePrice(b[0]) || {}).v || 0) - ((basePrice(a[0]) || {}).v || 0));
     const top = scored.length ? scored[0][1] : 0;
-    return { nums: m.nums, promo: !!(scored[0] && promos.length && promoHit(scored[0][0])), results: scored.filter(x => x[1] >= top - 2).slice(0, 30).map(x => x[0]) };
+    return { nums: m.nums, text, promo: !!(scored[0] && promos.length && promoHit(scored[0][0])), results: scored.filter(x => x[1] >= top - 2).slice(0, 30).map(x => x[0]) };
   }
   // Le numéro lu correspond-il à la carte proposée en premier ?
   const numHit = m => !!(m.results[0] && (m.promo || m.nums && m.nums.some(([a]) => a === m.results[0].numN)));
@@ -551,6 +566,8 @@
     await waitOcr(); ocrBusy = true;
     try {
       const cv = prep(src, zone); st.shot = { src, zone };
+      // Le dessin de la carte (empreinte.js) se compare pendant que le texte se lit, sur la zone en couleur
+      const imP = !sealedMode() && PKM && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(zoneColor(src, zone)).catch(() => null) : Promise.resolve(null);
       const prev = document.createElement('canvas'); const pk = Math.min(1, 360 / cv.width); prev.width = Math.round(cv.width * pk); prev.height = Math.round(cv.height * pk); prev.getContext('2d').drawImage(cv, 0, 0, prev.width, prev.height);
       const w = await getOcr(); ocrReady = true;
       const { data } = await w.recognize(cv);
@@ -568,6 +585,7 @@
         } catch (e) { /* on garde la 1re lecture */ }
         finally { try { await w.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '3' }); } catch (e) {} }
       }
+      m = withDrawing(m, await imP);
       showResult(m, prev.toDataURL('image/jpeg', 0.7));
       // Rien trouvé par la lecture gratuite et une clé IA est là : l'IA prend le relais tout de suite (carte holo, penchée, petite…)
       if (!m.results.length && iaOn() && iaAuth()) setTimeout(aiScan, 0);
@@ -581,6 +599,7 @@
     const qi = root && root.querySelector('#lvq'); if (qi) { qi.value = ''; if (!r.length) qi.focus(); } draw();
   }
   function showResult(m, preview, via) {
+    st.scanRead = m.dessin || !m.text ? null : { text: m.text, nums: m.nums }; // points à vérifier (scanCheck, app.js)
     {
       if (!m.results.length) {
         // Rien trouvé : on bascule tout de suite sur la recherche, avec le numéro lu s'il y en a un (le plus fiable)
@@ -591,7 +610,7 @@
       }
       st.scan = { status: 'fini', preview, via };
       st.q = ''; const qi = root && root.querySelector('#lvq'); if (qi) qi.value = '';
-      if (numHit(m) || m.results.length === 1) {
+      if (numHit(m) || m.results.length === 1 || m.dessin) {
         // Numéro lu : la plus probable s'affiche tout de suite ; les autres restent à un clic (« Pas celle-ci ? »)
         pick(m.results[0].key); st.alts = withSameName(m.results[0].key, m.results.slice(1, 6).map(c => c.key), 8); draw();
       } else {
@@ -812,8 +831,34 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
       fmtOff = true; res = await iaCall(key, body(false));
     }
     if (res.stop_reason === 'refusal') throw new Error('refus');
-    const txt = res.content.filter(b => b.type === 'text').map(b => b.text).join('');
-    const mj = txt.match(/\{[\s\S]*\}/); return mj ? JSON.parse(mj[0]) : {};
+    return jsonOf(res.content.filter(b => b.type === 'text').map(b => b.text).join(''));
+  }
+  /* L'objet JSON de la réponse. Le 28/11/2026, Sonnet 5.5 cassait souvent l'Analyse complète : une accolade de trop à la fin
+     (« …}}}} »), ou l'objet refermé trop tôt puis un champ de plus (« …"de":{…}}},"caches":[…]} », car la consigne demandait
+     d'« ajouter » ce champ après le modèle de réponse). La lecture échouait et l'écran affichait « L'IA n'a pas pu lire cette
+     image », sur les deux faces. 1. Le texte de la 1re à la dernière accolade (comme avant) ; 2. sinon on relit l'objet en
+     sautant les chaînes : une accolade qui le refermerait alors qu'un autre champ suit (« },"cle": ») est en trop, on l'enlève ;
+     ce qui suit la vraie fin (accolades en trop, texte, ```) est ignoré. Une réponse coupée reste une erreur. */
+  function jsonOf(txt) {
+    const a = txt.indexOf('{'); if (a < 0) return {};
+    try { return JSON.parse(txt.slice(a, txt.lastIndexOf('}') + 1)); } catch (e) { /* on répare ci-dessous */ }
+    let out = '', d = 0, inS = false, esc = false;
+    for (let i = a; i < txt.length; i++) {
+      const ch = txt[i];
+      if (inS) { out += ch; if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inS = false; continue; }
+      if (ch === '"') { inS = true; out += ch; continue; }
+      if (ch === '{' || ch === '[') { d++; out += ch; continue; }
+      if (ch === '}' || ch === ']') {
+        if (d === 1) {
+          const k = txt.slice(i + 1).match(/^[\s}\]]*,\s*"(?:[^"\\]|\\.)*"\s*:/);
+          if (k) { i += 1 + k[0].lastIndexOf(','); out += ','; continue; } // refermé trop tôt : l'objet continue après la virgule
+          return JSON.parse(out + ch);
+        }
+        d--; out += ch; continue;
+      }
+      out += ch;
+    }
+    throw new Error('json');
   }
   function iaError(e) {
     const A = window.AnthropicSDK || {};
@@ -961,12 +1006,21 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
   // Langue des constats écrits par l'IA : celle de l'appli (les mots-clés du JSON restent en français)
   const IA_LANG = { fr: 'français', en: 'anglais', de: 'allemand', es: 'espagnol', it: 'italien' }[UI] || 'français';
   const IA_WRITE = `Écris les constats et les défauts en ${IA_LANG}, mais garde "faible", "moyenne" ou "bonne" tels quels pour la fiabilité.`;
+  /* Règles communes à l'Analyse complète (BORDS_PROMPT) et à la pré-gradation du Mode Live (PG_PROMPT) :
+     même méthode, mêmes niveaux, même grille PSA, puis même plafond (psaPlafond). */
+  const PSA_METHODE = `Méthode, dans cet ordre, sans rien sauter : regarde les 4 coins UN PAR UN (haut gauche, haut droit, bas droit, bas gauche), puis les 4 bords un par un, puis l'holo ou l'illustration, puis la zone de texte. Les images suivantes, si elles sont jointes, sont des gros plans des 4 coins de la même carte : sers-t'en.`;
+  const PSA_DOUTE = `Dans le doute (reflet ou pli ? saleté ou tache ?), compte-le comme un défaut et dis « à vérifier » dans son constat : ne l'ignore jamais.`;
+  const PSA_CHAMPS = `"plis_recherche": "une phrase : ce que montre la recherche des plis dans la zone de texte, l'illustration et les coins (ligne courbe qui traverse les lettres, reflet cassé…)", "plis": "aucun" | "leger" | "net" | "plusieurs", "taches": "aucune" | "legere" | "nette", "coins_niveau": "parfaits" | "tres_leger" | "leger" | "debut_arrondi" | "arrondis" | "tres_abimes", "bords_niveau": "parfaits" | "points" | "encoches" | "eclats" | "usure_nette", "surface_recherche": "une phrase : les traits fins, lignes claires ou marques vus sur l'holo, l'illustration (ciel, fonds unis) et la zone de texte, avec leur place, même légers ou à vérifier ; « rien » si tu n'en vois pas", "surface_niveau": "parfaite" | "usure_legere" | "une_rayure" | "rayures" | "eraflures"`;
+  const PSA_REGLES = `Grille PSA à suivre pour la note PSA : aucun pli jusqu'au PSA 5 ; pli léger = PSA 4 au plus ; pli net = 3 ; plusieurs plis = 2. Tache au recto = PSA 3 au plus (au verso, seule une légère tache de cire reste compatible avec 7 à 9). Coins : très léger effilochage sur 1 ou 2 coins = 8 ; léger = 7 ; début d'arrondi = 5 ; arrondis = 3. Surface : usure visible de près = 7 ; une rayure très légère = 6 ; plusieurs rayures légères = 5 ; éraflures = 4. Bords : très légères encoches = 6 ; petits éclats = 5 ; usure nette = 3.`;
   const PG_PROMPT = `Cette image montre une carte à collectionner. Fais une PRÉ-ÉVALUATION de son état, comme un collectionneur expérimenté avant un envoi en gradation (PSA). Regarde le centrage (bordures gauche/droite et haut/bas), les coins, les bords et la surface (rayures, plis, taches, reflets anormaux).
 Le vendeur tient souvent la carte avec les doigts, parfois en plein milieu : un doigt ou une main qui cache une partie de la carte n'est PAS un défaut. Ignore-le, juge seulement ce qui est visible, et prolonge les bords et les lignes du cadre par la pensée sous le doigt. Si un coin ou un bord est caché, dis-le dans son constat (« caché par un doigt ») et baisse un peu la fiabilité.
+${PSA_METHODE}
+${PSA_DOUTE}
 Réponds uniquement avec un objet JSON, sans texte autour :
-{"visible": true ou false (false si l'image est trop floue, trop petite ou si la carte sort de l'image ; une carte tenue avec des doigts reste visible), "face": "recto" ou "verso" (verso = le dos de la carte), "centrage": "estimation gauche/droite, ex. 55/45", "centrage_hb": "estimation haut/bas", "coins": "court constat", "bords": "court constat", "surface": "court constat", "niveaux": {"coins": "bon" | "moyen" | "abime", "bords": "bon" | "moyen" | "abime", "surface": "bon" | "moyen" | "abime"}, "defauts": ["liste courte des défauts DE LA CARTE vus (pli, coin abîmé, rayure…), vide s'il n'y en a pas"], "psa_min": nombre, "psa_max": nombre, "fiabilite": "faible" | "moyenne" | "bonne", "holo_bleed": true seulement si tu vois nettement le motif holographique déborder hors du cadre de l'illustration (sur la bordure jaune, le texte ou le bas de la carte), sinon false}
+{${PSA_CHAMPS}, "visible": true ou false (false si l'image est trop floue, trop petite ou si la carte sort de l'image ; une carte tenue avec des doigts reste visible), "face": "recto" ou "verso" (verso = le dos de la carte), "centrage": "estimation gauche/droite, ex. 55/45", "centrage_hb": "estimation haut/bas", "coins": "court constat", "bords": "court constat", "surface": "court constat", "niveaux": {"coins": "bon" | "moyen" | "abime", "bords": "bon" | "moyen" | "abime", "surface": "bon" | "moyen" | "abime"}, "defauts": ["liste courte des défauts DE LA CARTE vus (pli, coin abîmé, rayure…), vide s'il n'y en a pas"], "psa_min": nombre, "psa_max": nombre, "fiabilite": "faible" | "moyenne" | "bonne", "holo_bleed": true seulement si tu vois nettement le motif holographique déborder hors du cadre de l'illustration (sur la bordure jaune, le texte ou le bas de la carte), sinon false}
 Le holo bleed est une erreur d'impression, pas un défaut d'état : ne baisse pas la note pour lui et ne le mets pas dans "defauts". Un simple reflet de lumière n'est pas un holo bleed.
 Sois prudent : une photo ou une capture de live cache beaucoup de défauts, donc reste large et mets "faible" si tu n'es pas sûr. La qualité de l'image (flou, reflets du plastique, compression, étui) n'est JAMAIS un défaut de la carte : n'en parle pas dans "defauts", elle se traduit seulement par la fiabilité. Constats en quelques mots (5 au plus).
+${PSA_REGLES}
 ${IA_WRITE}`;
   async function aiPregrade() {
     const key = iaAuth(), c = card(); if (!key || !c || !(await freshShot())) return;
@@ -975,11 +1029,16 @@ ${IA_WRITE}`;
     const url = colorShot(true);
     try {
       // En même temps : l'avis de l'IA, et les 4 coins pour redresser la carte et mesurer le centrage (même outil que le Centrage)
-      const [j, m] = await Promise.all([askClaude(key, PG_PROMPT, 2048, url), straightMeasure(url, c)]);
+      // Mêmes gros plans des 4 coins que l'Analyse complète (quand la carte est trouvée sur l'image)
+      const zs = await cornerZooms(await loadImg(url)).catch(() => null);
+      const extra = zs ? zs.flatMap((z, i) => [{ type: 'text', text: `Gros plan du coin ${['haut gauche', 'haut droit', 'bas droit', 'bas gauche'][i]} :` }, jpegBlock(z)]) : [];
+      const [j, m] = await Promise.all([askClaude(key, PG_PROMPT, 3072, url, extra), straightMeasure(url, c)]);
       const n = x => { const v = parseFloat(x); return isNaN(v) ? null : Math.max(1, Math.min(10, v)); };
       // Recto ou verso : le vendeur montre souvent les deux. Chaque face garde son résultat ; on peut corriger le sens.
       const side = (m && m.face) || (j.face === 'verso' ? 'verso' : 'recto');
-      const r = Object.assign({ key: c.key, j, lo: n(j.psa_min), hi: n(j.psa_max), url }, m || {});
+      // Même plafond que l'Analyse complète (grille PSA : la note du pire défaut), toujours une fourchette
+      j.psa = [n(j.psa_min), n(j.psa_max)]; if (j.psa[0] == null || j.psa[1] == null) delete j.psa; psaPlafond(j, side);
+      const r = Object.assign({ key: c.key, j, lo: j.psa ? j.psa[0] : null, hi: j.psa ? j.psa[1] : null, url }, m || {});
       setSide(r, side); st.pgFaces[side] = r; st.pregrade = r;
     } catch (e) { st.pregrade = { key: c.key, err: iaError(e) }; }
     draw();
@@ -1051,11 +1110,25 @@ ${IA_WRITE}`;
     return [o[0], h[0] / W * 100, h[1] / W * 100, o[1], o[2], v[0] / H * 100, v[1] / H * 100, o[3]];
   }
   /* ---------- Bords et surface sur la page Centrage (même test IA, même clé) ---------- */
-  const BORDS_PROMPT = `Cette photo montre une face d'une carte à collectionner, prise par son propriétaire avant un envoi en gradation. Examine uniquement l'état physique : les 4 coins (arrondis, écrasés, blanchis), les 4 bords (points blancs, blanchiment, éclats, encoches) et la surface (rayures, plis, bosses, taches, défauts d'impression). Ne juge pas le centrage.
+  // Face examinée : le verso est analysé avec les mêmes critères, plus ce qu'il montre mieux que le recto
+  const BORDS_FACE = side => side === 'verso'
+    ? `Cette photo est le VERSO (le dos) de la carte : examine-le avec les mêmes critères que le recto. Sur un dos, regarde surtout les points blancs et le blanchiment des bords et des coins (très visibles sur un dos bleu ou foncé), les plis et les bosses vus par l'arrière, les taches (cire, humidité, encre), l'usure et les rayures de la surface, les marques de stylo ou d'autocollant.`
+    : `Cette photo est le RECTO (la face) de la carte.`;
+  const BORDS_PROMPT = `Cette photo montre une face d'une carte à collectionner, prise par son propriétaire avant un envoi en gradation. Examine uniquement l'état physique, comme un correcteur PSA. Ne juge pas le centrage.
+${PSA_METHODE}
+Plis et bosses, étape à part : balaye ensuite toute la carte bande par bande, surtout la zone de texte et l'illustration. Un pli léger se voit comme une ligne courbe ou droite, plus claire ou plus sombre, qui traverse les lettres ou le motif sans suivre l'impression, ou comme un reflet qui se casse. Décris ce que tu vois dans "plis_recherche" AVANT de choisir "plis". Une marque de ce genre dans la zone de texte est un pli (au moins « leger ») tant qu'on ne peut pas prouver que c'est un reflet.
+Rayures, étape à part : balaye aussi l'holo et l'illustration (surtout le ciel et les fonds unis), puis la zone de texte. Une rayure se voit comme un trait fin, droit ou un peu courbe, plus clair ou plus sombre, qui coupe le motif sans en suivre les lignes. Décris ce que tu vois dans "surface_recherche" AVANT de choisir "surface_niveau". Le décor imprimé n'est pas une rayure : contours des nuages, tourbillons et dégradés du dos de la carte, texture régulière de l'holo. Choisis « une_rayure » ou plus seulement pour un trait qui coupe nettement le motif. Un trait que la photo ne permet pas de trancher ne change pas "surface_niveau" (exception à la règle du doute ci-dessous) : écris « à vérifier » et sa place dans le constat de la surface.
+Cherche surtout : plis (même petits, souvent dans un coin, visibles comme une ligne claire ou un reflet cassé), coins corné, arrondis, écrasés ou blanchis, points blancs, éclats et encoches sur les bords, taches (brunes, d'humidité, d'encre) y compris sur les bords, rayures sur l'holo et dans le texte, bosses.
+${PSA_DOUTE}
+Le holo bleed et les erreurs d'impression ne sont pas des défauts d'état. Un reflet de lumière, le flou ou la pochette ne sont pas des défauts de la carte.
 Réponds uniquement avec un objet JSON, sans texte autour :
-{"visible": true ou false (false si la photo est trop floue, trop sombre ou ne montre pas la carte en entier), "coins": "court constat, en précisant lesquels (haut gauche, bas droit…)", "bords": "court constat, en précisant où", "surface": "court constat", "defauts": ["liste courte des défauts vus, avec leur position"], "fiabilite": "faible" | "moyenne" | "bonne", "notes": {"coins": 1 à 5, "bords": 1 à 5, "surface": 1 à 5} (5 = parfait, 4 = très léger défaut, 3 = usure visible, 2 = abîmé, 1 = très abîmé), "etat": "MT" | "NM" | "EX" | "GD" | "LP" | "PL" | "PO" (état Cardmarket probable de cette face), "psa": [note PSA basse, note PSA haute] (fourchette probable d'après coins, bords et surface seulement, entiers de 1 à 10), "zones": [{"critere": "coins" | "bords" | "surface", "x": position du défaut en % de la largeur de la photo, "y": en % de la hauteur, "taille": rayon de la zone en % de la largeur}] (les défauts les plus visibles d'abord, 4 au plus, vide si aucun), "courts": {"fr": {"coins": "constat en 8 mots maximum", "bords": "…", "surface": "…"}, "en": {…}, "it": {…}, "es": {…}, "de": {…}} (les mêmes constats très courts dans ces 5 langues, pour une image partagée)}
-Ne signale que ce que tu vois vraiment. Une photo cache les petits défauts : mets "faible" si l'image ne permet pas de bien voir.
+{"visible": true ou false (false si la photo est trop floue, trop sombre ou ne montre pas la carte en entier), "coins_detail": {"hg": "constat du coin haut gauche", "hd": "…", "bd": "…", "bg": "…"}, "coins": "court constat, en précisant lesquels (haut gauche, bas droit…)", "bords": "court constat, en précisant où", "surface": "court constat", "defauts": ["liste des défauts vus, avec leur position"], "caches": ["parties de la carte cachées (doigt, reflet très fort, pochette, bord de la photo), avec leur position ; vide si rien n'est caché"], ${PSA_CHAMPS}, "fiabilite": "faible" | "moyenne" | "bonne", "notes": {"coins": 1 à 5, "bords": 1 à 5, "surface": 1 à 5} (5 = parfait, 4 = très léger défaut, 3 = usure visible, 2 = abîmé ou plié, 1 = très abîmé), "etat": "MT" | "NM" | "EX" | "GD" | "LP" | "PL" | "PO" (état Cardmarket probable de cette face ; une carte pliée est au mieux PL), "psa": [note PSA basse, note PSA haute] (fourchette probable d'après coins, bords et surface seulement, entiers de 1 à 10 ; la note est celle du PIRE défaut, jamais une moyenne), "zones": [{"critere": "coins" | "bords" | "surface", "x": position du défaut en % de la largeur de la PREMIÈRE photo, "y": en % de sa hauteur, "taille": rayon de la zone en % de la largeur}] (les défauts les plus graves d'abord, 4 au plus, vide si aucun), "courts": {"fr": {"coins": "constat en 8 mots maximum", "bords": "…", "surface": "…"}, "en": {…}, "it": {…}, "es": {…}, "de": {…}} (les mêmes constats très courts dans ces 5 langues, pour une image partagée)}
+${PSA_REGLES}
+Une photo cache les petits défauts : mets "faible" si l'image ne permet pas de bien voir.
 ${IA_WRITE}`;
+  // Ce qu'un doigt cache n'est ni parfait ni abîmé : sans cette règle, le doigt posé sur le bord droit du Gengar (28/11/2026)
+  // passait pour une « irrégularité du bord », ou le bord sous le doigt pour « parfait ». Placée après BORDS_FACE, comme essayé.
+  const BORDS_CACHES = `Parties cachées : la carte est souvent tenue avec les doigts. Un doigt, un reflet très fort, une pochette opaque ou le bord de la photo peuvent cacher une partie d'un bord, d'un coin ou de la surface. Ce n'est pas un défaut de la carte, mais tu ne peux pas juger cette partie. Liste-les dans le champ "caches" de l'objet JSON, avec ce qui les cache (par exemple « bord droit, au milieu : doigt »), vide si rien n'est caché. Pour le critère concerné, ne mets pas 5, et écris « à vérifier » avec la partie cachée dans son constat et dans ses constats courts.`;
   function smallJpeg(url) {
     return new Promise((ok, ko) => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1568 / Math.max(im.width, im.height)); const cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); ok(cv.toDataURL('image/jpeg', 0.9)); }; im.onerror = ko; im.src = url; });
   }
@@ -1065,11 +1138,16 @@ Réponds uniquement avec un objet JSON, sans texte autour :
 {"visible": true ou false, "face": "recto" ou "verso" (verso = le dos de la carte), "hg": [x, y], "hd": [x, y], "bd": [x, y], "bg": [x, y]}
 (hg = haut gauche, hd = haut droit, bd = bas droit, bg = bas gauche de la carte, telle qu'on la lit).`;
   // Réponse libre (questions sur la carte), avec l'historique de la conversation
-  async function askText(key, msgs, dataUrl) {
-    const data = dataUrl.split(',')[1];
-    const sys = `Tu aides un collectionneur de cartes (Pokémon, Magic, Yu-Gi-Oh!, One Piece) qui prépare un envoi en gradation. Tu vois une photo d'une face de sa carte. Réponds en ${IA_LANG}, simplement, en 2 à 5 phrases, sans titres ni listes longues. Sois honnête sur ce qu'une photo ne permet pas de voir. Ne donne pas de note officielle : parle d'estimation.`;
+  async function askText(key, msgs, dataUrl, ctx, dataUrl2) {
+    const img = u => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: u.split(',')[1] } });
+    const sys = `Tu aides un collectionneur de cartes (Pokémon, Magic, Yu-Gi-Oh!, One Piece) qui prépare un envoi en gradation. Tu vois une photo d'une face de sa carte${dataUrl2 ? ', puis une photo de l\'autre face' : ''}. Réponds en ${IA_LANG}, simplement, en 2 à 5 phrases, sans titres ni listes longues. Sois honnête sur ce qu'une photo ne permet pas de voir. Ne donne pas de note officielle : parle d'estimation.${ctx ? `
+
+Voici ce que l'écran lui montre déjà (mesuré ou calculé par l'appli, ce n'est pas lui qui l'a écrit : ne dis jamais « comme tu le dis ») :
+${ctx}
+
+Si une Analyse complète est indiquée, ne donne jamais une autre note ni une autre fourchette : reprends celle-ci telle quelle. Ne contredis pas ses constats ; tu peux les expliquer, préciser ce qui reste à vérifier et comment le vérifier. Si tu crois voir un défaut qu'elle ne cite pas, dis-le comme « à vérifier », sans changer la note.` : ''}`;
     const content = [];
-    msgs.forEach((m, i) => content.push({ role: 'user', content: i === 0 ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } }, { type: 'text', text: m.q }] : m.q }, ...(m.a ? [{ role: 'assistant', content: m.a }] : [])));
+    msgs.forEach((m, i) => content.push({ role: 'user', content: i === 0 ? [img(dataUrl), ...(dataUrl2 ? [img(dataUrl2)] : []), { type: 'text', text: m.q }] : m.q }, ...(m.a ? [{ role: 'assistant', content: m.a }] : [])));
     const res = await iaCall(key, { model: iaModel(), max_tokens: 4096, output_config: { effort: iaEffort() }, system: sys, messages: content });
     return res.content.filter(b => b.type === 'text').map(b => b.text).join('').trim();
   }
@@ -1081,6 +1159,212 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     const j = await askClaude(key, `La première image est une photo d'une carte « ${name} ». ${zoom ? 'L’image annoncée comme zoom est la même carte, en gros plan. ' : ''}Les images annoncées « Version 1 », « Version 2 »… sont les versions officielles possibles de cette carte. Compare l'illustration, le cadre, la couleur, le symbole et le texte, et dis laquelle est sur la photo.
 Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si aucune ne correspond ou si tu hésites vraiment), "sur": true ou false}`, 300, url, extra, VERSION_SCHEMA);
     const n = parseInt(j.version, 10); return n >= 1 && n <= cands.length && j.sur !== false ? cands[n - 1].c : null;
+  }
+  /* Grille officielle PSA (psacard.com/gradingstandards) : la note ne dépasse jamais celle du pire défaut.
+     Les niveaux viennent de l'IA (BORDS_PROMPT) ; ici on borne sa fourchette, pour qu'un pli ne ressorte jamais en PSA 6. */
+  const PSA_PLAF = {
+    plis: { leger: 4, net: 3, plusieurs: 2 },
+    coins_niveau: { tres_leger: 8, leger: 7, debut_arrondi: 5, arrondis: 3, tres_abimes: 2 },
+    bords_niveau: { points: 8, encoches: 6, eclats: 5, usure_nette: 3 },
+    surface_niveau: { usure_legere: 7, une_rayure: 6, rayures: 5, eraflures: 4 },
+  };
+  // Plafond PSA d'une face : { cap, k } (k = ce qui limite : plis, taches, coins_niveau…), ou cap 10 si rien
+  function psaCap(j, side) {
+    let cap = 10, k = '';
+    const t = (c, kk) => { if (c && c < cap) { cap = c; k = kk; } };
+    Object.entries(PSA_PLAF).forEach(([kk, m]) => t(m[S2(j && j[kk])], kk));
+    const ta = S2(j && j.taches); if (ta === 'legere' || ta === 'nette') t(side === 'verso' ? (ta === 'nette' ? 4 : 7) : 3, 'taches');
+    return { cap, k };
+  }
+  function psaPlafond(j, side) {
+    if (!j || typeof j !== 'object') return j;
+    const { cap, k } = psaCap(j, side);
+    if (Array.isArray(j.psa) && j.psa.length === 2) { const a = Math.min(+j.psa[0], +j.psa[1]), b = Math.max(+j.psa[0], +j.psa[1]); const hi = Math.min(b, cap); j.psa = [Math.max(1, Math.min(a, hi - 1)), hi]; } // toujours une fourchette : la photo cache une partie de la surface
+    else if (cap < 10) j.psa = [Math.max(1, cap - 1), cap];
+    // Un pli : la surface n'est pas mieux que « abîmée ou pliée » (2/5), et la carte est au mieux PL chez Cardmarket
+    if (S2(j.plis) && S2(j.plis) !== 'aucun') {
+      if (j.notes) j.notes.surface = Math.min(+j.notes.surface || 2, 2);
+      if (['MT', 'NM', 'EX', 'GD', 'LP'].includes(S2(j.etat))) j.etat = 'PL';
+    }
+    j.plafond = { cap, k }; return j;
+  }
+  // Gros plans des 4 coins (carte trouvée et remise droite sur l'appareil, en pleine résolution) : l'IA voit les petits plis
+  // L : contours validés sur la page Centrage (en % de l'image, comme CTR.L). Ils servent quand la carte n'est pas trouvée
+  // toute seule (dos bleu sur fond sombre, par exemple) : sans eux, pas de gros plans, et les points blancs passent inaperçus.
+  // Cadrage serré sur la pointe (28/11/2026 ; avant : 28 % du petit côté, sans fond autour) : 17 % du petit côté de la carte
+  // (environ 11 mm) plus un peu de fond à l'extérieur, pour voir le blanchiment et l'effilochage même si un trait est posé un
+  // peu à l'intérieur du bord. 640 px de côté (agrandi 3 fois au plus : une photo floue ne gagne rien au-delà).
+  function cornerCrops(st, x0, y0, w, h) {
+    const W = st.naturalWidth || st.width, H = st.naturalHeight || st.height;
+    const c = Math.round(Math.min(w, h) * 0.17), m = Math.round(c * 0.2), s = c + m; if (c < 40) return null;
+    return [[x0 - m, y0 - m], [x0 + w - c, y0 - m], [x0 + w - c, y0 + h - c], [x0 - m, y0 + h - c]].map(([x, y]) => {
+      x = Math.max(0, Math.min(W - s, x)); y = Math.max(0, Math.min(H - s, y));
+      const z = document.createElement('canvas'), n = Math.min(640, Math.round(s * 3)); z.width = n; z.height = n;
+      const g = z.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(st, x, y, s, s, 0, 0, n, n); return z.toDataURL('image/jpeg', 0.9); });
+  }
+  // La face envoyée à l'Analyse complète : recadrée sur les contours validés, avec une marge pour garder les bords en entier,
+  // jusqu'à 2 576 px de côté et 3,75 Mpx. C'est la taille la plus fine que lisent Sonnet 5.5 et Haiku 5.5 (mesuré le 28/11/2026 :
+  // 4 777 jetons pour une image de 1 844 × 2 576) ; au-delà, l'API réduirait l'image elle-même.
+  // Renvoie { url, box } : box = [x, y, largeur, hauteur] de la zone envoyée, en % de la photo.
+  // max : côté, pixels et signes au plus (les photos « sous la lumière » partent plus petites, voir lumBlocs)
+  function faceJpeg(src, L, max) {
+    const W = src.naturalWidth || src.width, H = src.naturalHeight || src.height, M = Object.assign({ cote: 2576, px: 3750000, signes: 3800000 }, max);
+    let x = 0, y = 0, w = W, h = H;
+    if (Array.isArray(L) && L.length === 8 && L.every(v => isFinite(v)) && L[3] - L[0] > 20 && L[7] - L[4] > 20) {
+      const m = 0.03 * Math.max((L[3] - L[0]) / 100 * W, (L[7] - L[4]) / 100 * H);
+      x = Math.max(0, L[0] / 100 * W - m); y = Math.max(0, L[4] / 100 * H - m);
+      w = Math.min(W, L[3] / 100 * W + m) - x; h = Math.min(H, L[7] / 100 * H + m) - y;
+    }
+    // Au plus 3,8 millions de signes (environ 2,8 Mo) : avec les gros plans, la demande reste sous la limite du relais (6 Mo)
+    let k = Math.min(1, M.cote / Math.max(w, h), Math.sqrt(M.px / (w * h))), out = '', ku = k;
+    for (let i = 0; i < 4 && (!out || out.length > M.signes); i++) {
+      ku = k; const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+      cv.getContext('2d').drawImage(src, x, y, w, h, 0, 0, cv.width, cv.height);
+      out = cv.toDataURL('image/jpeg', [0.9, 0.82, 0.75, 0.75][i]); if (i >= 2) k *= 0.8;
+    }
+    // k : échelle de l'image envoyée par rapport à la photo (1 = pixels d'origine)
+    return { url: out, box: [x / W * 100, y / H * 100, w / W * 100, h / H * 100], k: ku };
+  }
+  // Positions des défauts données par l'IA en % de l'image envoyée, remises en % de la photo entière (celle qu'affiche l'appli)
+  function zonesPhoto(j, box) {
+    if (!j || !Array.isArray(j.zones) || !box) return j;
+    const [bx, by, bw, bh] = box, n = v => v !== null && v !== '' && isFinite(+v);
+    j.zones = j.zones.map(z => z && typeof z === 'object' && n(z.x) && n(z.y)
+      ? Object.assign({}, z, { x: bx + +z.x * bw / 100, y: by + +z.y * bh / 100 }, n(z.taille) ? { taille: +z.taille * bw / 100 } : {}) : z);
+    return j;
+  }
+  /* Gros plans agrandis des moitiés haute et basse de la carte (dans ses contours). Sur la carte entière, l'IA rate souvent
+     un pli léger d'une photo de groupe Facebook (environ 1 000 px) ; sur ces gros plans, elle le trouve (Gengar, 28/11/2026).
+     Seulement s'ils agrandissent vraiment la carte par rapport à l'image entière (kFace : son échelle, de faceJpeg) : sur une
+     photo de téléphone en haute résolution, la carte entière part déjà aussi fine, et les moitiés coûteraient sans rien montrer.
+     place : signes encore libres sous la limite du relais (6 Mo), partagés entre les deux images. */
+  const HALF_TXT = (side, i) => side === 'verso'
+    ? `Gros plan agrandi de la moitié ${i ? 'basse' : 'haute'} du dos de la carte, pour chercher les plis et les rayures :`
+    : i ? 'Gros plan agrandi de la moitié basse de la carte (zone de texte), pour chercher les plis et les rayures :'
+      : 'Gros plan agrandi de la moitié haute de la carte (illustration), pour chercher les plis et les rayures :';
+  function halfZooms(src, L, side, place, kFace) {
+    const W = src.naturalWidth || src.width, H = src.naturalHeight || src.height, max = place / 2;
+    if (!W || !H || max < 150000) return [];
+    const box = Array.isArray(L) && L.length === 8 && L.every(v => isFinite(v)) && L[3] - L[0] > 20 && L[7] - L[4] > 20;
+    const x = box ? L[0] / 100 * W : 0, y = box ? L[4] / 100 * H : 0, w = box ? (L[3] - L[0]) / 100 * W : W, h = box ? (L[7] - L[4]) / 100 * H : H;
+    if (Math.min(2, 1600 / Math.max(w, h * 0.55)) < 1.15 * (kFace || 0)) return [];
+    return [[0, 0.55], [0.5, 1]].flatMap(([a, b], i) => {
+      const hh = h * (b - a); let k = Math.min(2, 1600 / Math.max(w, hh)), out = '';
+      for (let n = 0; n < 4 && (!out || out.length > max); n++) {
+        const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(hh * k));
+        cv.getContext('2d').drawImage(src, x, y + h * a, w, hh, 0, 0, cv.width, cv.height);
+        out = cv.toDataURL('image/jpeg', [0.9, 0.8, 0.7, 0.7][n]); if (n >= 2) k *= 0.8;
+      }
+      return out.length > max ? [] : [{ type: 'text', text: HALF_TXT(side, i) }, jpegBlock(out)];
+    });
+  }
+  /* « Vérifier sous la lumière » (bêta, 28/11/2026) : deux photos de la même face sous une lampe posée sur le côté (lumière
+     rasante), la carte retrouvée, remise droite et posée à la place de la carte de la photo à plat par lumiere.js. On les
+     recadre exactement comme la face (mêmes contours, même marge) : l'IA compare zone par zone, et ses positions restent
+     en % de la première photo. Plus petites que la face (1 600 px au plus) : elles servent au relief, pas aux détails fins. */
+  const LUM_TXT = [
+    'Photo sous la lampe n° 1 : la même face, éclairée par une lampe posée sur le côté, presque au ras de la table (lumière rasante), avec le même cadrage que la première photo :',
+    'Photo sous la lampe n° 2 : la même face, la carte tournée d’un quart de tour sous la même lampe puis remise droite : la lumière arrive d’un autre côté. Même cadrage :',
+  ];
+  const BORDS_LUM2 = `Photos sous la lampe : en plus de la première photo, tu as deux photos de la même face sous une lampe posée sur le côté (lumière rasante), avec le même cadrage. Cette lumière fait ressortir le relief : un pli ou une bosse apparaît comme une ligne claire bordée d'ombre ; une rayure, même très fine, comme un trait clair, souvent droit, qui coupe le motif de l'holo ou de l'illustration. Un défaut de relief reste au même endroit sur les deux photos ; un reflet ou une ombre de la lampe change de place ou de forme. Compare chaque zone avec la première photo, l'illustration et l'holo compris. Un pli vu sous la lampe compte : décris-le dans "plis_recherche" et mets-le dans "plis". Une rayure vue sous la lampe compte aussi, même une seule : mets-la dans "surface" et "surface_niveau". Mets-les aussi dans "defauts" et "zones". Si ces photos ne montrent aucun relief anormal là où la première photo laissait un doute, dis-le dans "plis_recherche". Le dégradé de lumière, l'ombre de la carte et les reflets de la lampe ne sont pas des défauts. Les positions restent en % de la première photo.`;
+  /* « Scanner une carte » (28/11/2026) : la personne peut n'envoyer qu'une photo « Angles » pour une face. La consigne parlait
+     toujours de deux photos : avec une seule, on le dit, et on remplace la comparaison entre les deux photos. */
+  const BORDS_LUM = n => n > 1 ? BORDS_LUM2 : BORDS_LUM2
+    .replace('tu as deux photos de la même face', 'tu as une photo de la même face')
+    .replace("Un défaut de relief reste au même endroit sur les deux photos ; un reflet ou une ombre de la lampe change de place ou de forme.", "Avec une seule photo, ne compte un relief que s'il a une ligne claire ET une ombre nette du côté opposé à la lampe ; une tache brillante sans ombre est un reflet.")
+    .replace('Si ces photos ne montrent', 'Si cette photo ne montre');
+  async function lumBlocs(urls, L, place) {
+    const out = [], max = Math.min(1300000, place / 2);
+    if (!Array.isArray(urls) || max < 200000) return out;
+    for (let i = 0; i < Math.min(2, urls.length); i++) {
+      try {
+        const f = faceJpeg(await loadImg(urls[i]), L, { cote: 1600, px: 2600000, signes: max });
+        if (f.url && f.url.length <= max) out.push({ type: 'text', text: LUM_TXT[i] }, jpegBlock(f.url));
+      } catch (e) { /* photo illisible : l'analyse se fait sans elle */ }
+    }
+    return out;
+  }
+  /* Analyse poussée (bêta, 28/11/2026) : en plus du recto et du verso, jusqu'à 8 photos pour la carte, dont des gros
+     plans pris de près par la personne (un coin, un bord, un défaut). Ils ne sont pas recadrés : l'IA les situe elle-même sur
+     la première photo (champ "gros_plans", ajouté au modèle de réponse seulement quand il y en a). */
+  const GROS_CHAMP = '"gros_plans": [{"n": numéro du gros plan, "ou": "où il est sur la carte, en quelques mots", "x": centre de la zone montrée en % de la largeur de la PREMIÈRE photo, "y": en % de sa hauteur, "l": largeur de la zone en % de la largeur, "h": hauteur en % de la hauteur}], ';
+  const BORDS_GROS = n => `Gros plans : tu as aussi ${n > 1 ? n + ' photos prises' : 'une photo prise'} de près par la personne, sur des zones de cette face (un coin, un bord, une rayure, un pli…). ${n > 1 ? 'Elles peuvent être tournées' : 'Elle peut être tournée'} ou un peu floue${n > 1 ? 's' : ''}. Pour chaque gros plan, trouve la zone qu'il montre sur la première photo et regarde-la en détail : un défaut vu sur un gros plan compte, même s'il ne se voit pas sur la première photo (rayure fine, blanchiment d'un coin, petit pli, point blanc). Mets-le dans le constat de son critère, dans "defauts" et dans "zones" (position sur la première photo). Remplis le champ "gros_plans", un objet par gros plan, dans l'ordre. Si un gros plan ne montre pas cette carte, mets "ou": "autre carte" et ne t'en sers pas.`;
+  /* Analyse poussée : la lecture précédente de la face est donnée à l'IA, qui la vérifie point par point avec les photos en plus.
+     Sans elle, chaque lecture repartait de zéro et la note pouvait bouger sans que les photos en plus n'y soient pour rien
+     (même photo du Poussifeu : 8 au mieux, puis 9 au mieux, 28/11/2026). Au plus 1 500 signes (limite du relais : 12 000). */
+  const BORDS_AVANT = a => {
+    const t = (v, n) => S2(v).replace(/\s+/g, ' ').slice(0, n), d = (Array.isArray(a.defauts) ? a.defauts : []).map(v => t(v, 110)).filter(Boolean).slice(0, 4);
+    const niv = [['plis', 'plis'], ['taches', 'taches'], ['coins', 'coins_niveau'], ['bords', 'bords_niveau'], ['surface', 'surface_niveau']].map(([l, k]) => `${l} ${t(a[k], 20) || '?'}`).join(', ');
+    return `Lecture précédente de cette face : coins : ${t(a.coins, 150) || '?'} ; bords : ${t(a.bords, 150) || '?'} ; surface : ${t(a.surface, 150) || '?'} ; défauts : ${d.length ? d.join(' ; ') : 'aucun'}. Niveaux donnés : ${niv}. Vérifie chacun de ces points avec les photos en plus : garde ce qu'elles ne montrent pas mieux, écarte seulement ce qu'elles prouvent être un reflet, une ombre ou une saleté, et ajoute ce qu'elles montrent de nouveau. Dis dans les constats ce qui est confirmé ou écarté.`.slice(0, 1500);
+  };
+  /* Même photo, mêmes contours (à 1,5 % près), même mode : la réponse déjà reçue est gardée 30 jours sur l'appareil et revient
+     telle quelle (CallItIA.dejaLu, appelé par l'Analyse complète d'app.js avant de lancer l'IA). L'IA ne lit jamais deux fois
+     une photo exactement pareil, et Sonnet 5.5 et Haiku 5.5 refusent le réglage qui enlevait ce hasard (temperature) : la même
+     photo du Poussifeu donnait 8 au mieux, puis 9 au mieux, avec les traits du verso replacés à la main à peine ailleurs
+     (28/11/2026). Des contours déplacés de plus de 1,5 % (carte mal trouvée, corrigée) relancent la lecture. La langue n'entre
+     pas dans la clé : les constats courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de
+     l'analyse : les anciennes réponses ne reviennent plus. */
+  const LU_V = '2026-11-28-rayures-doute', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
+  async function cleLu(url, side) {
+    try {
+      if (typeof url !== 'string' || !url.startsWith('data:') || !window.crypto || !crypto.subtle) return null;
+      const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(url)));
+      return [LU_V, iaModel(), side, Array.from(h.slice(0, 16), b => b.toString(16).padStart(2, '0')).join('')].join('|');
+    } catch (e) { return null; }
+  }
+  const luTout = () => { try { const o = JSON.parse(localStorage.getItem(LU_CLE) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
+  const memesContours = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => Math.abs(+v - +b[i]) <= LU_ECART);
+  async function dejaLu(url, side, L) {
+    const k = await cleLu(url, side), e = k && luTout()[k];
+    return e && e.r && e.r.j && Date.now() - e.t < LU_DUREE && memesContours(e.L, L) ? JSON.parse(JSON.stringify(e.r)) : null;
+  }
+  async function garderLu(url, side, L, r) {
+    // Seulement une vraie lecture (notes données) : une réponse vide ou illisible ne doit pas revenir pendant 30 jours
+    const bon = r && !r.err && r.j && r.j.visible !== false && r.j.notes && ['coins', 'bords', 'surface'].some(c => +r.j.notes[c] >= 1);
+    const k = bon && Array.isArray(L) ? await cleLu(url, side) : null; if (!k) return;
+    const tout = Object.assign(luTout(), { [k]: { t: Date.now(), L: L.map(v => Math.round(+v * 100) / 100), r } }), now = Date.now();
+    const garde = Object.entries(tout).filter(([, e]) => e && e.t && now - e.t < LU_DUREE).sort((a, b) => b[1].t - a[1].t).slice(0, LU_MAX);
+    try { localStorage.setItem(LU_CLE, JSON.stringify(Object.fromEntries(garde))); } catch (e) { /* appareil plein : la réponse reste seulement à l'écran */ }
+  }
+  async function grosBlocs(urls, place) {
+    const out = []; if (!Array.isArray(urls) || !urls.length) return out;
+    const max = Math.min(900000, place / urls.length); if (max < 120000) return out;
+    for (let i = 0; i < urls.length; i++) {
+      try {
+        const im = await loadImg(urls[i]), W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
+        let k = Math.min(1, 1400 / Math.max(W, H)), url = '';
+        for (let t = 0; t < 4; t++) {
+          const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); url = c.toDataURL('image/jpeg', 0.86);
+          if (url.length <= max) break; k *= 0.75;
+        }
+        if (url.length <= max) out.push({ type: 'text', text: `Gros plan n° ${i + 1} de cette face, pris de près :` }, jpegBlock(url));
+      } catch (e) { /* gros plan illisible : l'analyse se fait sans lui */ }
+    }
+    return out;
+  }
+  // Positions des gros plans : du cadrage envoyé (carte et sa marge) à la photo d'origine, comme zonesPhoto
+  function grosPhoto(j, box) {
+    if (!j || !Array.isArray(j.gros_plans) || !box) return j;
+    const [bx, by, bw, bh] = box, n = v => v !== null && v !== '' && isFinite(+v);
+    j.gros_plans = j.gros_plans.map(g => g && typeof g === 'object' && n(g.x) && n(g.y)
+      ? Object.assign({}, g, { x: bx + +g.x * bw / 100, y: by + +g.y * bh / 100 }, n(g.l) ? { l: +g.l * bw / 100 } : {}, n(g.h) ? { h: +g.h * bh / 100 } : {}) : g);
+    return j;
+  }
+  async function cornerZooms(src, L) {
+    const R = window.CallItRedresse; if (!src) return null;
+    try {
+      const W = src.naturalWidth || src.width, H = src.naturalHeight || src.height; if (!W || !H) return null;
+      const box = Array.isArray(L) && L.length === 8 && L.every(v => isFinite(v)) && L[3] - L[0] > 20 && L[7] - L[4] > 20;
+      if (box) return cornerCrops(src, L[0] / 100 * W, L[4] / 100 * H, (L[3] - L[0]) / 100 * W, (L[7] - L[4]) / 100 * H);
+      if (!R) return null;
+      const k = Math.min(1, 2400 / Math.max(W, H)), cv = document.createElement('canvas'); cv.width = Math.round(W * k); cv.height = Math.round(H * k);
+      cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
+      const im = await loadImg(cv.toDataURL('image/jpeg', 0.95)), d = R.detectCorners(im); if (!d || !d.ok || !d.q) return null;
+      const out = R.warp(im, d.q, 0.02, 1600); if (typeof out !== 'string') return null;
+      const st = await loadImg(out);
+      return cornerCrops(st, 0, 0, st.naturalWidth || st.width, st.naturalHeight || st.height);
+    } catch (e) { return null; }
   }
   // Aujourd'hui : clé de test sur l'appareil. Plus tard : réservé à l'abonnement (même porte d'entrée, ready()).
   window.CallItIA = {
@@ -1098,8 +1382,8 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         return { q, face: j.face === 'verso' ? 'verso' : j.face === 'recto' ? 'recto' : null };
       } catch (e) { return { err: iaError(e) }; }
     },
-    async question(url, msgs) {
-      try { return { a: await askText(iaAuth(), msgs, await smallJpeg(url)) }; }
+    async question(url, msgs, ctx, url2) {
+      try { return { a: await askText(iaAuth(), msgs, await smallJpeg(url), ctx || '', url2 ? await smallJpeg(url2) : null) }; }
       catch (e) { return { err: iaError(e) }; }
     },
     // Photo d'une carte (scan de l'appli) : l'IA lit la carte, on la retrouve dans la base, et si seul le nom est lu,
@@ -1117,17 +1401,46 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         if (lang) results.sort((a, b) => ((asia(lang) !== (a.set.reg !== 'en')) - (asia(lang) !== (b.set.reg !== 'en'))));
         // Sûre : le numéro lu est celui de la 1re carte, et aucune autre carte proposée ne porte ce numéro
         const sure = numHit(m) && results.filter(c => c.numN === results[0].numN).length === 1;
-        if (!numHit(m) && results.length > 1) {
+        // Seul le nom est lu : le dessin de la carte (empreinte.js, gratuit, sur l'appareil) choisit la version s'il est sûr ;
+        // sinon il range les versions, et l'IA compare les images officielles (une lecture de plus)
+        let byDrawing = false;
+        if (!numHit(m) && results.length > 1 && window.CallItEmpreinte) {
+          const im = await CallItEmpreinte.match(url).catch(() => null);
+          if (im) {
+            const rank = new Map(im.list.map((x, i) => [x.c, i])), g = im.group.filter(c => results.includes(c));
+            results.sort((a, b) => (rank.has(a) ? rank.get(a) : 999) - (rank.has(b) ? rank.get(b) : 999));
+            if (im.sure && g.length === 1) { results = [g[0], ...results.filter(c => c !== g[0])]; byDrawing = true; }
+          }
+        }
+        if (!numHit(m) && results.length > 1 && !byDrawing) {
           const hit = await pickVersion(key, small, zoom, results.slice(0, 12), S2(j.nom) || S2(j.nom_en));
           if (hit) results = [hit, ...results.filter(c => c !== hit)];
         }
         return { results: results.slice(0, 30), sure: !!sure && results.length > 0, lang: results[0] && lvLangs(results[0]).includes(lang) ? lang : '', reverse: j.reverse === true, edition1: j.edition1 === true, tampon: S2(j.tampon).slice(0, 60), cartes: +j.cartes || 1 };
       } catch (e) { return { err: iaError(e) }; }
     },
-    async bords(url) {
-      try { const j = await askClaude(iaAuth(), BORDS_PROMPT, 3072, await smallJpeg(url)); return { j }; }
-      catch (e) { return { err: iaError(e) }; }
+    // side : « recto » ou « verso » (une tache au recto pèse bien plus lourd chez PSA)
+    // o.lum : les deux photos « sous la lumière » de cette face (lumiere.js), à la même échelle que url
+    // o.gros : gros plans de la face ; o.avant : sa lecture précédente (j), que l'IA vérifie avec ces photos en plus
+    async bords(url, side, L, o) {
+      try {
+        const im = await loadImg(url), zs = await cornerZooms(im, L), f = faceJpeg(im, L);
+        const coins = zs ? zs.flatMap((z, i) => [{ type: 'text', text: `Gros plan du coin ${['haut gauche', 'haut droit', 'bas droit', 'bas gauche'][i]} :` }, jpegBlock(z)]) : [];
+        const poids = l => l.reduce((a, b) => a + (b.source ? b.source.data.length : 0), 0);
+        const lum = o && o.lum ? await lumBlocs(o.lum, L, 5500000 - f.url.length - poids(coins)) : [];
+        const gros = o && o.gros ? await grosBlocs(o.gros, 5500000 - f.url.length - poids(coins) - poids(lum) - 700000) : [];
+        const extra = [...lum, ...gros, ...coins];
+        extra.push(...halfZooms(im, L, side, 5500000 - f.url.length - poids(extra), f.k));
+        const modele = gros.length ? BORDS_PROMPT.replace('"caches": [', GROS_CHAMP + '"caches": [') : BORDS_PROMPT;
+        const plus = lum.length || gros.length, avant = plus && o && o.avant && typeof o.avant === 'object' ? '\n' + BORDS_AVANT(o.avant) : '';
+        const j = await askClaude(iaAuth(), modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (gros.length ? '\n' + BORDS_GROS(gros.length / 2) : '') + avant, 4096, f.url, extra);
+        const r = { j: psaPlafond(grosPhoto(zonesPhoto(j, f.box), f.box), side), lum: lum.length / 2, gros: gros.length / 2 };
+        if (!plus) await garderLu(url, side, L, r);
+        return r;
+      } catch (e) { return { err: iaError(e) }; }
     },
+    plafond: psaCap,
+    dejaLu: (url, side, L) => dejaLu(url, side, L).catch(() => null),
   };
   const nearGrade = g => (g >= 9.75 ? '10' : g >= 9.25 ? '9.5' : g >= 8.5 ? '9' : g >= 7.5 ? '8' : g >= 6.5 ? '7' : '6');
   function pgHtml() {
@@ -1147,7 +1460,8 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     const both = ok(PF.recto) && ok(PF.verso) ? [PF.recto, PF.verso] : null;
     const sum = both ? (() => { const lo2 = Math.min(...both.map(r => Math.min(r.lo, r.hi || r.lo))), hi2 = Math.min(...both.map(r => Math.max(r.lo, r.hi || r.lo))), cp = both.every(r => r.ctrPsa && !r.doubt) ? Math.min(...both.map(r => r.ctrPsa)) : null;
       return `<div class="lv-pgboth"><span>${esc(tr('Recto + verso'))}</span><b class="num">${lo2 === hi2 ? 'PSA ' + lo2 : esc(F('PSA {0} à {1}', lo2, Math.max(lo2, hi2)))}</b>${cp ? `<span>${esc(F('centrage au mieux PSA {0}', cp))}</span>` : ''}</div>`; })() : '';
-    const lo = Math.min(p.lo, p.hi || p.lo), hi = Math.max(p.lo, p.hi || p.lo), g = nearGrade((lo + hi) / 2);
+    // Une seule face vue : PSA 8 au plus, comme dans l'Analyse complète (l'autre face peut cacher un pli ou une tache)
+    const une = !both, hi = Math.min(Math.max(p.lo, p.hi || p.lo), une ? 8 : 10), lo = Math.min(Math.min(p.lo, p.hi || p.lo), hi), g = nearGrade((lo + hi) / 2);
     const def = Array.isArray(j.defauts) ? j.defauts.map(S2).filter(Boolean).slice(0, 6) : [];
     const fig = p.straight ? `<div class="lv-pgfigw"><div class="lv-pgfig${st.pgBig ? ' big' : ''}"><img src="${p.straight}" alt="${esc(tr('Carte redressée'))}" draggable="false">${p.L ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[0, 1, 2, 3].map(i => `<line data-i="${i}" x1="${p.L[i]}" x2="${p.L[i]}" y1="0" y2="100" class="${i === 0 || i === 3 ? 'o' : 'i'}"/>`).join('')}${[4, 5, 6, 7].map(i => `<line data-i="${i}" y1="${p.L[i]}" y2="${p.L[i]}" x1="0" x2="100" class="${i === 4 || i === 7 ? 'o' : 'i'}"/>`).join('')}</svg>` : ''}</div>
       <div class="lv-pgfigbar"><button type="button" class="btn small" data-lv="pgzoom">${esc(tr(st.pgBig ? 'Réduire' : 'Agrandir'))}</button>${p.L ? `<span class="small">${esc(tr('Fais glisser un trait pour l’ajuster.'))}</span>` : ''}</div></div>` : '';
