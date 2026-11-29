@@ -180,6 +180,12 @@
         T.push(u);
         // vrai bord : du fond vers l'intérieur, premier pixel de bordure suivi de run-1 autres
         let pb = null; for (let v = b0 - dir * m; dir > 0 ? v <= c0 : v >= c0; v += dir) { let ok = true; for (let t = 0; t < run && ok; t++) ok = estBord(...at(u, v + dir * t), r); if (ok) { pb = v; break; } }
+        /* Bord flou (29/11, Jérémie : « il ne prend pas tout ce qui dépasse à gauche du trait jaune ») : les 2-3 pixels de
+           transition entre le fond et la bordure sont déjà de la carte. On recule tant que le pixel ressemble plus à la
+           bordure qu'au fond. */
+        if (pb != null) { const px2 = (v2) => { const [x2, y2] = at(u, v2).map(Math.round); if (x2 < 0 || y2 < 0 || x2 >= W || y2 >= H) return null; const o = (y2 * W + x2) * 4; return [d[o], d[o + 1], d[o + 2]]; };
+          const fond = px2(pb - dir * 7); if (fond) { const dist = c2 => Math.hypot(c2[0] - r.c[0], c2[1] - r.c[1], c2[2] - r.c[2]), dF = dist(fond);
+            for (let t = 1; t <= 4; t++) { const c2 = px2(pb - dir); if (!c2 || dist(c2) > dF * 0.75) break; pb -= dir; } } }
         // vrai cadre : du dessin vers l'extérieur, premier pixel de bordure (critère strict : le dessin peut avoir sa couleur)
         // (29/11, haut droit du dos du Gengar) : la limite est prise là où la couleur change le plus, à ±1,5 % du trait vert,
         // et pas au dernier pixel franchement « bordure » : le flou de la photo la faisait remonter d'un ou deux pixels.
