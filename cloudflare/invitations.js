@@ -17,7 +17,7 @@ const LIEN_GROUPE = ''; // à remplir au passage en MODE 'groupe'
 
 const T = {
   fr: {
-    garder: 'Important : garde l’appli installée et reste inscrit au test au moins 14 jours. Google exige 12 testeurs pendant 14 jours d’affilée avant que CallIt! puisse sortir sur le Play Store, chaque testeur compte vraiment.',
+    garder: 'Je compte sur toi : garde l’appli installée et reste inscrit au test au moins 14 jours, c’est ce qui permettra à CallIt! de sortir sur le Play Store. Je te souhaite d’atteindre le rang de Dark Grader ! D’ici là, profite de tes scans offerts pendant le test.',
     sujet: 'Ton accès au test de CallIt!', sujetIos: 'Ton inscription au test de CallIt!',
     bonjour: 'Bonjour,', merci: 'Merci pour ton inscription !',
     ouvert: 'Ton accès au test de l’appli CallIt! est maintenant ouvert. Pour l’installer sur ton téléphone Android :',
@@ -32,7 +32,7 @@ const T = {
     iosSite: 'En attendant, tu peux déjà utiliser CallIt! sur ton iPhone depuis le site : https://callitcards.com',
   },
   en: {
-    garder: 'Important: keep the app installed and stay in the test for at least 14 days. Google requires 12 testers for 14 days in a row before CallIt! can launch on the Play Store, so every tester really counts.',
+    garder: 'I’m counting on you: keep the app installed and stay in the test for at least 14 days, that’s what will let CallIt! launch on the Play Store. I hope you reach the Dark Grader rank! Until then, enjoy your free scans during the test.',
     sujet: 'Your access to the CallIt! test', sujetIos: 'Your CallIt! test sign-up',
     bonjour: 'Hi,', merci: 'Thanks for signing up!',
     ouvert: 'Your access to the CallIt! app test is now open. To install it on your Android phone:',
@@ -47,7 +47,7 @@ const T = {
     iosSite: 'In the meantime, you can already use CallIt! on your iPhone from the website: https://callitcards.com',
   },
   it: {
-    garder: 'Importante: tieni l’app installata e resta iscritto al test per almeno 14 giorni. Google richiede 12 tester per 14 giorni di fila prima che CallIt! possa uscire sul Play Store, ogni tester conta davvero.',
+    garder: 'Conto su di te: tieni l’app installata e resta iscritto al test per almeno 14 giorni, è questo che permetterà a CallIt! di uscire sul Play Store. Ti auguro di raggiungere il rango di Dark Grader! Nel frattempo, goditi le scansioni offerte durante il test.',
     sujet: 'Il tuo accesso al test di CallIt!', sujetIos: 'La tua iscrizione al test di CallIt!',
     bonjour: 'Ciao,', merci: 'Grazie per l’iscrizione!',
     ouvert: 'Il tuo accesso al test dell’app CallIt! ora è aperto. Per installarla sul tuo telefono Android:',
@@ -62,7 +62,7 @@ const T = {
     iosSite: 'Nel frattempo puoi già usare CallIt! sul tuo iPhone dal sito: https://callitcards.com',
   },
   es: {
-    garder: 'Importante: mantén la app instalada y sigue en la prueba al menos 14 días. Google exige 12 testers durante 14 días seguidos antes de que CallIt! pueda salir en Play Store, cada tester cuenta de verdad.',
+    garder: 'Cuento contigo: mantén la app instalada y sigue en la prueba al menos 14 días, es lo que permitirá que CallIt! salga en Play Store. ¡Te deseo que llegues al rango de Dark Grader! Mientras tanto, disfruta de tus escaneos gratis durante la prueba.',
     sujet: 'Tu acceso a la prueba de CallIt!', sujetIos: 'Tu inscripción en la prueba de CallIt!',
     bonjour: 'Hola:', merci: '¡Gracias por apuntarte!',
     ouvert: 'Tu acceso a la prueba de la app CallIt! ya está abierto. Para instalarla en tu móvil Android:',
@@ -77,7 +77,7 @@ const T = {
     iosSite: 'Mientras tanto, ya puedes usar CallIt! en tu iPhone desde la web: https://callitcards.com',
   },
   de: {
-    garder: 'Wichtig: Lass die App installiert und bleib mindestens 14 Tage im Test. Google verlangt 12 Tester für 14 Tage am Stück, bevor CallIt! im Play Store erscheinen kann, jeder Tester zählt wirklich.',
+    garder: 'Ich zähle auf dich: Lass die App installiert und bleib mindestens 14 Tage im Test, nur so kann CallIt! im Play Store erscheinen. Ich wünsche dir, dass du den Rang Dark Grader erreichst! Bis dahin viel Spaß mit deinen kostenlosen Scans während des Tests.',
     sujet: 'Dein Zugang zum CallIt!-Test', sujetIos: 'Deine Anmeldung zum CallIt!-Test',
     bonjour: 'Hallo,', merci: 'danke für deine Anmeldung!',
     ouvert: 'Dein Zugang zum Test der CallIt!-App ist jetzt offen. So installierst du sie auf deinem Android-Handy:',
