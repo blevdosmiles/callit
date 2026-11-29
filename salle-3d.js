@@ -75,7 +75,7 @@
     // toutes ses cartes, pour ses classeurs à soi : [id, nom, set, numéro, cartes du set, cote, prix affiché, type, brillante, image]
     const possedees = items.slice(0, 5000).map(x => { const st = x.c.set; return [String(x.it.id), cardName(x.c), st ? setName(st) : '', String(x.c.num), (st && st.count) || '', x.v || 0, x.v ? eur(x.v) : '', x.c.t == null ? -1 : x.c.t, brille(x.c, x.it) ? 1 : 0, images(x.c, x.it.lang, 'low')[0] || '']; });
     Object.assign(compte, { sets: sets.size, gradees: grad.length });
-    return Object.assign(D, { cartes: choix.map(fiche), murCartes: mur.map(x => x.it.id), gradees, classeurs, scelles: sc, possedees });
+    return Object.assign(D, { recherche: typeof searchCards === 'function', cartes: choix.map(fiche), murCartes: mur.map(x => x.it.id), gradees, classeurs, scelles: sc, possedees });
   }
 
   /* ---------- L'écran ---------- */
@@ -157,7 +157,7 @@
     let cartes = [];
     try {
       const l = q.trim().length >= 2 && typeof searchCards === 'function' ? searchCards(new URLSearchParams({ q })) || [] : [];
-      cartes = l.slice(0, max).map(c => { const st = c.set, p = price(c) || 0; return [c.key, cardName(c), st ? setName(st) : '', String(c.num), (st && st.count) || '', p, p ? eur(p) : '', c.t == null ? -1 : c.t, brille(c, null) ? 1 : 0, images(c, null, 'low')[0] || '']; });
+      cartes = l.slice(0, max).map(c => { const st = c.set, p = price(c) || 0; return [c.key, cardName(c), st ? setName(st) : '', String(c.num), (st && st.count) || '', p, p ? eur(p) : '', (typeof teinte === 'function' ? teinte(c) : c.t) == null ? -1 : (typeof teinte === 'function' ? teinte(c) : c.t), brille(c, null) ? 1 : 0, images(c, null, 'low')[0] || '']; });
     } catch (e) { console.error(e); }
     try { cadre.contentWindow.postMessage({ type: 'callit-salle-recherche', q, cartes }, ORIGINE); } catch (e) { /* écran quitté */ }
   }
@@ -174,7 +174,9 @@
     });
   }
   function sansPrix(d, etat) {
-    const x = JSON.parse(JSON.stringify(d || {}));
+    // ni prix, ni photos de l'appareil (adresses data: et blob:, comme les photos de cartes de sport) : rien de privé ne part
+    const x = JSON.parse(JSON.stringify(d || {}, (k, v) => typeof v === 'string' && /^(data|blob):/i.test(v) ? '' : v));
+    delete x.recherche;
     (x.classeurs || []).forEach(k => { (k.cartes || []).forEach(c => { c[2] = 0; c[7] = ''; }); });
     if (Array.isArray(x.possedees)) {
       // seulement les cartes rangées dans ses classeurs à soi (les autres ne servent pas à la visite)
