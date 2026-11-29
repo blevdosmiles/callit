@@ -183,13 +183,15 @@
         // vrai cadre : du dessin vers l'extérieur, premier pixel de bordure (critère strict : le dessin peut avoir sa couleur)
         // (29/11, haut droit du dos du Gengar) : la limite est prise là où la couleur change le plus, à ±1,5 % du trait vert,
         // et pas au dernier pixel franchement « bordure » : le flou de la photo la faisait remonter d'un ou deux pixels.
-        let pc = null, best = 40;
+        let pc = null, best = 22;
         for (let v = Math.round(c0 - dir * mi); dir > 0 ? v <= c0 + mi : v >= c0 - mi; v += dir) {
-          const p1 = at(u, v - dir), p2 = at(u, v + dir); if (Math.min(...p1, ...p2) < 0 || p1[0] >= W || p2[0] >= W || p1[1] >= H || p2[1] >= H) continue;
+          const p1 = at(u, v - dir * 3), p2 = at(u, v + dir * 3); // ±3 px : un passage progressif (dessin sombre) se voit aussi if (Math.min(...p1, ...p2) < 0 || p1[0] >= W || p2[0] >= W || p1[1] >= H || p2[1] >= H) continue;
           const o1 = (Math.round(p1[1]) * W + Math.round(p1[0])) * 4, o2 = (Math.round(p2[1]) * W + Math.round(p2[0])) * 4;
           const dd = Math.hypot(d[o1] - d[o2], d[o1 + 1] - d[o2 + 1], d[o1 + 2] - d[o2 + 2]);
           // le côté « bordure » doit être vers l'extérieur
-          if (dd > best && estBord(...p1, r) && !estBord(...p2, r, true)) { best = dd; pc = v; } }
+          // dessin sombre (haut gauche du dos) : il suffit que le côté dessin s'éloigne nettement de la couleur de la bordure
+          const ec = q => { const o = (Math.round(q[1]) * W + Math.round(q[0])) * 4; return Math.hypot(d[o] - r.c[0], d[o + 1] - r.c[1], d[o + 2] - r.c[2]); };
+          if (dd > best && estBord(...p1, r) && ec(p2) > ec(p1) + 18) { best = dd; pc = v; } }
         vb.push(pb); vc.push(pc);
       }
       const IDX = [[0, 1], [3, 2], [4, 5], [7, 6]][k];

@@ -1144,3 +1144,5 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .ctr-courbe-leg i { width: 14px; height: 8px; border-radius: 2px; }
 .ctr-courbe-leg i.trop { background: rgb(230,30,30); }
 .ctr-courbe-leg i.manque { background: rgb(255,145,0); }
+.ctr-courbe-on .ctr-line.v.sel { border-left-width: 1px; transform: none; }
+.ctr-courbe-on .ctr-line.h.sel { border-top-width: 1px; transform: none; }
