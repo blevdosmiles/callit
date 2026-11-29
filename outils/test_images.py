@@ -392,15 +392,16 @@ verifie('CardCorpus par set : nom chinois différent refusé', '4' not in zh)
 VI_D = {'sets': [{'id': 'PMCG1', 'reg': 'ja', 'date': '1996-10-20'}], 'cards': [
     {'s': 0, 'num': '001', 'n': {'ja': 'リザードン'}, 'dex': 6}, {'s': 0, 'num': '002', 'n': {'ja': 'フシギダネ'}, 'dex': 1},
     {'s': 0, 'num': '003', 'n': {'ja': 'ゼニガメ'}, 'dex': 7}, {'s': 0, 'num': '004', 'n': {'ja': 'ゼニガメ'}, 'dex': 7},
-    {'s': 0, 'num': '005', 'n': {'ja': 'きずぐすり'}}]}
+    {'s': 0, 'num': '005', 'n': {'ja': 'きずぐすり'}}, {'s': 0, 'num': '006', 'n': {'ja': '染色'}, 'dex': 4}]}
 VI_PAGES = {'sets/japanese.json': {'sets': [{'id': 'japanese/base', 'released': {'date': '1996-10-20'}}]},
             'sets/japanese/base.json': {'cards': [pn('No. 001', 'フシギダネ', 'a' * 32, [1]), pn('No. 006', 'リザードン', 'b' * 32, [6]),
-                                                  pn('No. 007', 'ゼニガメ', 'c' * 32, [7]), pn('t1', 'きずぐすり', 'd' * 32)]}}
+                                                  pn('No. 007', 'ゼニガメ', 'c' * 32, [7]), pn('t1', 'きずぐすり', 'd' * 32), pn('No. 004', 'ヒトカゲ', 'e' * 32, [4])]}}
 V.lire_json = lambda url, essais=3, pause=5: VI_PAGES.get(url.replace(V.CC_API, '').replace('%2F', '/'))
-vi = V.par_series(VI_D, [False] * 5)
+vi = V.par_series(VI_D, [False] * 6)
 verifie('CardCorpus premiers sets : nom japonais unique relié malgré des numéros différents',
         vi.get('0') == 'b' * 32 and vi.get('1') == 'a' * 32 and vi.get('4') == 'd' * 32)
 verifie('CardCorpus premiers sets : nom présent deux fois chez nous refusé', '2' not in vi and '3' not in vi)
+verifie('CardCorpus premiers sets : nom mal écrit chez nous, relié par l\'espèce unique', vi.get('5') == 'e' * 32)
 V.lire_json = VRAIES[2]
 
 # La vraie base : chaque rareté et chaque série japonaise doit être rangée, sinon la règle la traiterait au hasard
