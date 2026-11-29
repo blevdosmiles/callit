@@ -138,27 +138,38 @@
     const med = a => { const s = [...a].sort((p, q) => p - q); return s[s.length >> 1]; };
     const ref = ech.map(e => { if (e.length < 20) return null; const c = [0, 1, 2].map(i => med(e.map(p => p[i]))), dd = e.map(p => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2])); return { c, th: Math.max(38, med(dd) * 3.5) }; });
     if (ref.filter(Boolean).length < 3) return null;
-    const M = new Uint8Array(W * H);
+    let M = new Uint8Array(W * H);
+    // Règle des parties sombres (dos, 29/11) : à l'intérieur du cadre, le dessin peut avoir la couleur de la bordure (tourbillon
+    // bleu foncé du dos). On n'y cherche donc la bordure qui « rentre » que sur une faible profondeur (1,5 % de la largeur)
+    // et avec un écart de couleur plus strict ; dehors, le fond se distingue bien de la bordure.
+    const mi = cw * 0.015;
     const xa = Math.max(0, Math.floor(X0 - m)), xb = Math.min(W - 1, Math.ceil(X3 + m)), ya = Math.max(0, Math.floor(Y0 - m)), yb = Math.min(H - 1, Math.ceil(Y3 + m));
     for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
-      const si = sdIn(x, y); if (si < -m) continue; // loin à l'intérieur du dessin
+      const si = sdIn(x, y); if (si < -mi) continue; // trop loin dans le dessin
       const sc = sdCard(x, y); if (sc > m) continue;
-      if (Math.abs(sc) < tol || Math.abs(si) < tol) continue; // juste sur un trait : pixels mélangés
-      const k = cote(x, y), r = ref[k] || ref.find(Boolean), o = (y * W + x) * 4;
-      const bordure = Math.hypot(d[o] - r.c[0], d[o + 1] - r.c[1], d[o + 2] - r.c[2]) < r.th, bande = sc < 0 && si > 0;
-      if (bande ? !bordure : bordure) M[y * W + x] = 1;
+      if (Math.abs(sc) < tol || Math.abs(si) < tol) continue; // juste sur un trait : pixels mélangés (bouchés plus bas)
+      const k = cote(x, y), r = ref[k] || ref.find(Boolean), o = (y * W + x) * 4, dc = Math.hypot(d[o] - r.c[0], d[o + 1] - r.c[1], d[o + 2] - r.c[2]);
+      const bande = sc < 0 && si > 0, dedans = si < 0;
+      if (bande ? dc >= r.th : dc < (dedans ? r.th * 0.6 : r.th)) M[y * W + x] = 1;
     }
-    // taches : 4-connexité ; on garde celles d'au moins aMin pixels
+    // Lissage : on bouche les fentes laissées sur les traits (fermeture), puis on retire les poussières (ouverture)
+    const morph = (A, rr, dil) => { const B = new Uint8Array(W * H), T = new Uint8Array(W * H);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let v = dil ? 0 : 1; for (let dx = -rr; dx <= rr; dx++) { const xx = x + dx; const a = xx >= 0 && xx < W ? A[y * W + xx] : 0; if (dil ? a : !a) { v = dil ? 1 : 0; break; } } T[y * W + x] = v; }
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let v = dil ? 0 : 1; for (let dy = -rr; dy <= rr; dy++) { const yy = y + dy; const a = yy >= 0 && yy < H ? T[yy * W + x] : 0; if (dil ? a : !a) { v = dil ? 1 : 0; break; } } B[y * W + x] = v; }
+      return B; };
+    const rc = Math.max(2, Math.round(tol + 1));
+    M = morph(morph(M, rc, true), rc, false); M = morph(morph(M, 1, false), 1, true);
+    // taches : 4-connexité ; on garde celles d'au moins aMin pixels qui touchent un trait (un défaut part toujours du bord ou du cadre)
     const aMin = Math.max(14, Math.round(cw * cw * 0.00012)), lab = new Int32Array(W * H), keep = [0]; let n = 0, total = 0;
-    const st = [];
-    for (let i = 0; i < W * H; i++) if (M[i] && !lab[i]) { n++; let a = 0; st.push(i); lab[i] = n; while (st.length) { const j = st.pop(); a++; const x = j % W, y = (j / W) | 0;
+    const st = [], pres = (x, y) => Math.abs(sdCard(x, y)) < tol * 3 || Math.abs(sdIn(x, y)) < tol * 3;
+    for (let i = 0; i < W * H; i++) if (M[i] && !lab[i]) { n++; let a = 0, touche = false; st.push(i); lab[i] = n; while (st.length) { const j = st.pop(); a++; const x = j % W, y = (j / W) | 0; if (!touche && pres(x, y)) touche = true;
         for (const q of [x > 0 ? j - 1 : -1, x < W - 1 ? j + 1 : -1, y > 0 ? j - W : -1, y < H - 1 ? j + W : -1]) if (q >= 0 && M[q] && !lab[q]) { lab[q] = n; st.push(q); } }
-      keep.push(a >= aMin); if (a >= aMin) total += a; }
-    const out = document.createElement('canvas'); out.width = W; out.height = H; const og = out.getContext('2d'), od = og.createImageData(W, H), p = od.data;
-    for (let i = 0; i < W * H; i++) { if (!lab[i] || !keep[lab[i]]) continue; const x = i % W, y = (i / W) | 0;
-      const bordZone = [-2, -1, 1, 2].some(dx => { const q = i + dx; return x + dx < 0 || x + dx >= W || !lab[q] || !keep[lab[q]]; }) || [-2, -1, 1, 2].some(dy => { const q = i + dy * W; return y + dy < 0 || y + dy >= H || !lab[q] || !keep[lab[q]]; });
-      const o = i * 4; if (bordZone) { if (((x + y) >> 2) % 2 === 0) { p[o] = 224; p[o + 1] = 36; p[o + 2] = 36; p[o + 3] = 255; } } else { p[o] = 224; p[o + 1] = 36; p[o + 2] = 36; p[o + 3] = 46; } }
-    og.putImageData(od, 0, 0);
+      const ok = a >= aMin && touche; keep.push(ok); if (ok) total += a; }
+    // Rendu (demande de Jérémie) : une zone rouge pleine et douce, sans pointillés
+    const mk = document.createElement('canvas'); mk.width = W; mk.height = H; const mg = mk.getContext('2d'), md = mg.createImageData(W, H), p = md.data;
+    for (let i = 0; i < W * H; i++) if (lab[i] && keep[lab[i]]) { const o = i * 4; p[o] = 230; p[o + 1] = 30; p[o + 2] = 30; p[o + 3] = 170; }
+    mg.putImageData(md, 0, 0);
+    const out = document.createElement('canvas'); out.width = W; out.height = H; const og = out.getContext('2d'); og.filter = 'blur(1.2px)'; og.drawImage(mk, 0, 0);
     return { url: out.toDataURL('image/png'), part: total / (cw * (Y3 - Y0)) * 100 };
   }
 
