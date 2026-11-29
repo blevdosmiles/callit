@@ -83,21 +83,26 @@
   }
 
   // ── Bloc « Mes crédits » des Réglages ─────────────────────────────────────────────────────────────────────
-  const dateCourte = d => { try { return new Date(d).toLocaleDateString(document.documentElement.lang || 'fr', { day: 'numeric', month: 'long' }); } catch (e) { return d; } };
+  const dateCourte = d => {
+    try { const l = document.documentElement.lang || 'fr', t = new Date(d).toLocaleDateString(l, { day: 'numeric', month: 'long' }); return l.startsWith('fr') ? t.replace(/^1 /, '1er ') : t; } catch (e) { return d; }
+  };
+  const ligne = (l, v) => `<div class="row" style="justify-content:space-between;gap:12px"><span>${l}</span><b class="num">${v}</b></div>`;
   function bloc() {
     if (!uid() || absent) return '';
     if (!etat || etatUid !== uid()) { statut().then(e => e && typeof render === 'function' && location.hash.startsWith('#/reglages') && render()); return ''; }
     const e = etat, k = couts(), url = e.code ? 'https://callitcards.com/?p=' + e.code : '';
-    const gains = e.bonus > 0 ? `<div class="small">${T('Dont {0} crédits gagnés, à utiliser avant le {1}.', e.bonus, dateCourte(e.bonus_expire))}</div>` : '';
-    return `<div class="pad" id="credits"><div class="panel stack" style="gap:10px">
-      <div class="row" style="justify-content:space-between;align-items:baseline"><b>${T('Mes crédits IA')}</b><b class="num" style="font-size:var(--t-xl)">${e.reste}</b></div>
-      <div class="small">${T('{0} offerts chaque mois, renouvelés le {1}.', e.mois, dateCourte(e.renouvelle))}</div>${gains}
-      <div class="small">${T('Lecture de carte : {0} · Analyse Rapide : {1} · Précise : {2} · photo en plus : {3}. Le centrage et le scan d’album restent gratuits.', k.live, k.rapide, k.precise, k.photo)}</div>
-      <div class="stack" style="gap:6px;border-top:1px solid var(--line);padding-top:10px">
-        <b>${T('Inviter des amis')}</b>
-        <div class="small">${T('{0} crédits pour toi et {1} pour ton ami, dès sa 1re analyse complète. Tes analyses partagées portent aussi ton lien.', e.gain_parrain, e.gain_filleul)}</div>
-        ${url ? `<div class="row" style="gap:8px;flex-wrap:wrap"><code class="small" style="user-select:all">${esc(url.replace('https://', ''))}</code><button class="btn small" data-act="crlien">${T('Copier mon lien')}</button></div>` : `<button class="btn small" data-act="crcode" style="align-self:flex-start">${T('Créer mon lien d’invitation')}</button>`}
-        <div class="small">${T('Ce mois-ci : {0} ami(s) sur {1}', e.filleuls_mois, e.parrain_max_mois)}${e.filleuls_attente ? ' · ' + T('{0} en attente de leur 1re analyse', e.filleuls_attente) : ''}</div>
+    const sous = e.bonus > 0 ? T('Dont {0} gagnés, valables jusqu’au {1}.', e.bonus, dateCourte(e.bonus_expire)) : T('Renouvelés le {0}.', dateCourte(e.renouvelle));
+    return `<div class="pad" id="credits"><div class="panel stack" style="gap:14px">
+      <div class="stack" style="gap:2px"><div class="row" style="justify-content:space-between;align-items:baseline"><b style="font-size:var(--t-m)">${T('Mes crédits IA')}</b><b class="num" style="font-size:var(--t-xl)">${e.reste}</b></div>
+        <div class="small">${sous}</div></div>
+      <div class="stack" style="gap:6px">
+        ${ligne(T('Lecture d’une carte'), k.live)}${ligne(T('Analyse Rapide'), k.rapide)}${ligne(T('Analyse Précise'), k.precise)}${ligne(T('Photo en plus'), k.photo)}${ligne(T('Centrage et scan d’album'), T('Gratuit'))}
+      </div>
+      <div class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:14px">
+        <b style="font-size:var(--t-m)">${T('Inviter des amis')}</b>
+        <div class="small">${T('{0} crédits pour toi et {1} pour ton ami, dès sa 1re analyse.', e.gain_parrain, e.gain_filleul)}</div>
+        ${url ? `<input class="fld" readonly value="${esc(url.replace('https://', ''))}" aria-label="${esc(T('Mon lien d’invitation'))}" onfocus="this.select()"><button class="btn" data-act="crlien" style="align-self:flex-start">${T('Copier mon lien')}</button>` : `<button class="btn" data-act="crcode" style="align-self:flex-start">${T('Créer mon lien d’invitation')}</button>`}
+        ${e.filleuls_mois || e.filleuls_attente ? `<div class="small">${T('Amis invités ce mois-ci : {0} sur {1}.', e.filleuls_mois, e.parrain_max_mois)}${e.filleuls_attente ? ' ' + (e.filleuls_attente === 1 ? T('Un ami attend sa 1re analyse.') : T('{0} attendent leur 1re analyse.', e.filleuls_attente)) : ''}</div>` : ''}
       </div></div></div>`;
   }
   document.addEventListener('click', async ev => {
