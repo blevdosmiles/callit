@@ -1352,7 +1352,7 @@ async function ctrIaRun(o) {
   const prev = (CTR.iaAll || {})[oimg] || {}, memeL = (a, b) => !!(a && b) && a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 0.05);
   if (oimg && oimg !== CTR.img && !(prev.j && (!prev.L || memeL(prev.L, of.L)))) jobs.push({ f: other, img: oimg, L: of.L });
   const put = (img, v) => { if (CTR.img === img) CTR.ia = v; else for (const k of ['recto', 'verso']) if (CTR.faces[k] && CTR.faces[k].img === img) CTR.faces[k].ia = v; };
-  const garde = (j, r) => { (CTR.iaAll = CTR.iaAll || {})[j.img] = { img: j.img, ...r, L: j.L && j.L.slice() }; put(j.img, { img: j.img, ...r }); };
+  const garde = (j, r) => { (CTR.iaAll = CTR.iaAll || {})[j.img] = { img: j.img, ...r, L: j.L && j.L.slice(), ...(lum(j.f).length ? { lampe: 1 } : {}) }; put(j.img, { img: j.img, ...r }); };
   put(CTR.img, { img: CTR.img, wait: true }); render();
   // Même photo, mêmes contours, même mode qu'une analyse déjà faite sur cet appareil : sa réponse revient telle quelle, sans
   // relancer l'IA ni compter une analyse (CallItIA.dejaLu, live.js). Avant, la même photo du Poussifeu donnait 8 au mieux,
@@ -1749,7 +1749,8 @@ async function ctrLink(rr, rv, lang) {
     const j = r.ok ? await r.json() : null;
     if (!j || !j.code) return null;
     CTR.link = { k, ...j, sent: '', pub: d.pub };
-    if (d.pub) lienGarder({ code: j.code, cle: j.cle, url: j.url, exp: j.exp, nom: d.nom, img: ctrCleImg(CTR.img), faces: ctrLienFaces() });
+    if (d.pub || j.garde) lienGarder({ code: j.code, cle: j.cle, url: j.url, exp: j.exp, garde: !!j.garde, pub: d.pub, nom: d.nom, carte: d.carte, img: ctrCleImg(CTR.img), faces: ctrLienFaces() });
+    if (j.garde) MESA = null; // « Mes analyses » se relira
     return CTR.link;
   } catch (e) { return null; } finally { clearTimeout(t); }
 }
@@ -1775,16 +1776,22 @@ const ctrCleImg = img => { if (typeof img !== 'string' || !img) return ''; let h
 function ctrLienFaces() {
   const o = {}; ['recto', 'verso'].forEach(k => { const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {}; if (f.img && f.L) o[k] = { k: ctrCleImg(f.img), L: f.L.slice() }; }); return o;
 }
-function lienGarder(o) { const l = load('liensAvis', []).filter(x => x.code !== o.code && x.exp > Date.now()); l.unshift(o); save('liensAvis', l.slice(0, 30)); }
+const lienVivant = x => x && (x.garde || x.exp > Date.now()); // gardé dans le compte : pas de date de fin
+function lienGarder(o) { const l = load('liensAvis', []).filter(x => x.code !== o.code && lienVivant(x)); l.unshift(o); save('liensAvis', l.slice(0, 50)); }
 // Le lien avec avis des visiteurs de l'analyse affichée (une des deux faces correspond)
 function lienPour() {
   const ks = ['recto', 'verso'].map(k => ctrCleImg(k === CTR.side ? CTR.img : (CTR.faces[k] || {}).img)).filter(Boolean);
-  return load('liensAvis', []).find(x => x.exp > Date.now() && Object.values(x.faces || {}).some(f => ks.includes(f.k))) || null;
+  return load('liensAvis', []).find(x => lienVivant(x) && x.pub !== false && Object.values(x.faces || {}).some(f => ks.includes(f.k))) || null;
 }
 const AV_TYPES = { rayure: 'Rayure', pli: 'Pli', tache: 'Tache', coin_blanchi: 'Coin blanchi', coin_arrondi: 'Coin arrondi', bord_blanchi: 'Bord blanchi', eclat: 'Éclat au bord', autre: 'Autre' };
 const AV_PART = { rayure: 'Surface', pli: 'Surface', tache: 'Surface', coin_blanchi: 'Coins', coin_arrondi: 'Coins', bord_blanchi: 'Bords', eclat: 'Bords', autre: '' };
+// Propriétaire : la clé du lien (cet appareil) ou, depuis « Mes analyses » sur un autre appareil, le jeton du compte
+async function avisFetch(l, quoi, o = {}) {
+  const h = { ...(o.headers || {}) }; if (!l.cle) { const j = await jetonCompte(); if (j) h.authorization = 'Bearer ' + j; }
+  return fetch(`${SHARE_API}/api/analyse/${l.code}/${quoi}${l.cle ? '?cle=' + encodeURIComponent(l.cle) : ''}`, { cache: 'no-store', ...o, headers: h });
+}
 async function avisLire(l) {
-  const r = await fetch(`${SHARE_API}/api/analyse/${l.code}/avis?cle=${encodeURIComponent(l.cle)}`, { cache: 'no-store' });
+  const r = await avisFetch(l, 'avis');
   if (!r.ok) throw new Error(r.status); return r.json();
 }
 // Bouton « Avis des visiteurs (n nouveaux) » sous l'Analyse : le nombre se lit une fois par minute au plus
@@ -1798,11 +1805,12 @@ function ctrAvisBtn() {
 /* Écran « Avis des visiteurs » du propriétaire : sa note de l'appli et celle des visiteurs côte à côte (jamais mélangées),
    chaque défaut avec le nombre de personnes, « Ajouter » vers son analyse (comme une correction à lui), « Masquer un avis »,
    le doute sur l'authenticité (lui seul le voit) et l'onglet public masqué après 3 signalements. */
-function ctrAvisVisiteurs() {
-  const l = lienPour(); if (!l) return;
+function ctrAvisVisiteurs(l = lienPour()) {
+  if (!l) return;
   const d = document.createElement('dialog'); d.className = 'sheet'; document.body.appendChild(d);
   let R = null, err = false;
-  const N = ctrNote();
+  // Ouvert depuis « Mes analyses » : la note gardée avec le lien, pas celle de l'analyse affichée en ce moment
+  const N = l.psa != null ? { hi: l.appli != null ? l.appli : l.psa, lo: l.appli != null ? l.appli : l.psa } : ctrNote();
   const draw = () => {
     const D = R ? R.defauts || [] : [], ajoutes = new Set(l.ajoutes || []);
     const row = (x, i) => `<div class="ctr-avr${x.retenu ? '' : ' off'}"><span class="ctr-avnum${x.retenu ? '' : ' k'}">${i + 1}</span><div style="flex:1;min-width:0"><b>${esc(x.t === 'autre' && x.a ? x.a : F(AV_TYPES[x.t] || x.t))}</b><div class="small">${[AV_PART[x.t] ? F(AV_PART[x.t]) : '', F(x.f === 'verso' ? 'Verso' : 'Recto'), x.retenu ? F('{0} personnes', x.oui) : F('{0} personne, pas encore compté', x.oui)].filter(Boolean).join(' · ')}${x.non ? ` · ✕ ${x.non}` : ''}</div></div>
@@ -1815,12 +1823,12 @@ function ctrAvisVisiteurs() {
       ${!me ? `<div class="small">${R.defauts && R.defauts.length ? F('{0} défauts signalés', R.defauts.length) : ''}</div><div class="banner ctr-pubc"><div style="flex:1"><b>${F('Crée ton compte gratuit pour suivre les avis')}</b><div class="small">${F('Le détail des défauts, les doutes sur l’authenticité et « Ajouter » à ton analyse.')}</div></div></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary small" type="button" data-av="compte">${F('Créer mon compte gratuit')}</button><button class="linkbtn small" type="button" data-av="compte">${F('J’ai déjà un compte')}</button></div>` : `
       ${D.length ? `<div class="ctr-avl">${D.map(row).join('')}</div><div class="small">${F('« Ajouter » le met dans ton analyse, avec « Corrigée par toi ». Un défaut compte dès que 2 personnes le voient.')}</div>` : ''}
       ${cf ? `<div class="small">${F('Centrage des visiteurs')} : ${cf}</div>` : ''}
-      ${R.doute ? `<div class="banner ctr-avd"><div style="flex:1"><b>${R.doute > 1 ? F('{0} personnes doutent de l’authenticité', R.doute) : F('Une personne doute de l’authenticité')}</b><div class="small">${F('Visible par toi seul.')}</div></div>${CTR.key && BYKEY.get(CTR.key) ? `<a class="btn small" href="#/carte/${encodeURIComponent(CTR.key)}">${F('Vérifier l’authenticité')}</a>` : ''}</div>` : ''}
+      ${R.doute ? `<div class="banner ctr-avd"><div style="flex:1"><b>${R.doute > 1 ? F('{0} personnes doutent de l’authenticité', R.doute) : F('Une personne doute de l’authenticité')}</b><div class="small">${F('Visible par toi seul.')}</div></div>${(l.carte || CTR.key) && BYKEY.get(l.carte || CTR.key) ? `<a class="btn small" href="#/carte/${encodeURIComponent(l.carte || CTR.key)}">${F('Vérifier l’authenticité')}</a>` : ''}</div>` : ''}
       ${R.signalements >= 3 ? `<div class="banner"><div style="flex:1"><b>${F('Avis masqués au public')}</b><div class="small">${F('Plusieurs visiteurs ont signalé un abus. Masque les avis méchants puis remets l’onglet en ligne.')}</div></div><button type="button" class="btn small" data-av="remettre">${F('Remettre en ligne')}</button></div>` : ''}`}`}
-      <div class="small">${F('Lien')} <b data-noi18n>${esc(l.url.replace('https://', ''))}</b> · ${F('jusqu’au {0}', new Date(l.exp).toLocaleDateString(UI, { day: 'numeric', month: 'long' }))}</div>
+      <div class="small">${F('Lien')} <b data-noi18n>${esc(l.url.replace('https://', ''))}</b> · ${l.garde ? F('gardé dans ton compte') : F('jusqu’au {0}', new Date(l.exp).toLocaleDateString(UI, { day: 'numeric', month: 'long' }))}</div>
       <div class="btns"><button class="btn" value="cancel">${tr('Fermer')}</button><button class="btn" type="button" data-av="copier">${F('Copier le lien')}</button></div></form>`;
   };
-  const charger = () => avisLire(l).then(r => { R = r; err = false; const L = load('liensAvis', []); const o = L.find(x => x.code === l.code); if (o) { o.vu = r.personnes || 0; save('liensAvis', L); } CTR.avisN = { code: l.code, t: Date.now(), n: r.personnes || 0 }; draw(); }).catch(() => { err = true; draw(); });
+  const charger = () => avisLire(l).then(r => { R = r; err = false; const L = load('liensAvis', []); const o = L.find(x => x.code === l.code); if (o) { o.vu = r.personnes || 0; save('liensAvis', L); } CTR.avisN = { code: l.code, t: Date.now(), n: r.personnes || 0 }; const V = avisVus(); V[l.code] = r.personnes || 0; save('avisVus', V); draw(); if (location.hash.startsWith('#/analyses')) render(); }).catch(() => { err = true; draw(); });
   d.addEventListener('click', async e => {
     const b = e.target.closest('[data-av]'); if (!b) return; const a = b.dataset.av;
     if (a === 'compte') { save('retourConnexion', location.hash); d.close(); location.hash = '#/reglages'; return; }
@@ -1838,7 +1846,7 @@ function ctrAvisVisiteurs() {
     }
     if (a === 'masquer' || a === 'remettre') {
       const body = a === 'masquer' ? { par: b.dataset.par } : { signalements: 0 };
-      try { const r = await fetch(`${SHARE_API}/api/analyse/${l.code}/masquer?cle=${encodeURIComponent(l.cle)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw 0; toast(F(a === 'masquer' ? 'Avis masqué' : 'Onglet remis en ligne')); charger(); } catch (er) { toast(F('Envoi impossible, réessaie.')); }
+      try { const r = await avisFetch(l, 'masquer', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw 0; toast(F(a === 'masquer' ? 'Avis masqué' : 'Onglet remis en ligne')); charger(); } catch (er) { toast(F('Envoi impossible, réessaie.')); }
     }
   });
   d.addEventListener('close', () => d.remove());
@@ -1869,7 +1877,7 @@ function ctrShare() {
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Partager ma mesure')}</b>
     <div class="stack" style="gap:6px"><b style="font-size:var(--t-m)">${tr('Langue de l’image')}</b><div class="chips" data-noi18n>${SHARE_LANGS.map(l => `<button type="button" class="chip${l === lang ? ' on' : ''}" data-sl="${l}" aria-pressed="${l === lang}" aria-label="${UI_LANGS[l]}">${l.toUpperCase()}</button>`).join('')}</div></div>
     <div class="ctr-share-prev">${url ? `<img src="${url}" alt="">` : `<div class="small">${tr('Préparation de l’image…')}</div>`}</div>
-    <div class="small">${tr('Une seule image avec le recto, le verso et le verdict : elle passe dans un commentaire Facebook.')}${link ? ' ' + F('Le lien {0} montre l’analyse complète pendant 7 jours, puis s’efface.', `<b data-noi18n>${esc(link.url.replace('https://', ''))}</b>`) : ''}</div>
+    <div class="small">${tr('Une seule image avec le recto, le verso et le verdict : elle passe dans un commentaire Facebook.')}${link ? ' ' + (link.garde ? F('Le lien {0} montre l’analyse complète. Il est gardé dans ton compte, dans « Mes analyses ».', `<b data-noi18n>${esc(link.url.replace('https://', ''))}</b>`) : F('Le lien {0} montre l’analyse complète pendant 7 jours, puis s’efface.', `<b data-noi18n>${esc(link.url.replace('https://', ''))}</b>`)) : ''}</div>
     <label class="ctr-pub"><span><b>${F('Demander l’avis des visiteurs')}</b><span class="small">${F('Ils pointent les défauts et votent.')}</span></span><input type="checkbox" class="sw" data-sl="pub"${S.avisPub !== false ? ' checked' : ''}></label>
     ${me || S.avisPub === false ? '' : `<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn small" type="button" data-sl="compte">${F('Créer mon compte gratuit')}</button><span class="small">${F('Pour suivre les avis.')}</span></div>`}
     <div class="btns"><button class="btn" value="cancel">${tr('Fermer')}</button>${window.CallItSalles ? `<button class="btn" type="button" data-sl="salles">${tr('Publier dans Social')}</button>` : ''}${link ? `<button class="btn" type="button" data-sl="lien">${tr('Partager le lien')}</button>` : ''}<button class="btn primary" type="button" data-sl="go"${blob ? '' : ' disabled'}>${icon('share', 16)} ${tr('Partager l’image')}</button></div></form>`;
@@ -2755,10 +2763,10 @@ function viewGalerieHome() {
   if (!PKM) DB.sets.map((st, i) => [st, i]).filter(([st]) => st.count >= 20 && st.date).sort((x, y) => y[0].date.localeCompare(x[0].date)).slice(0, 6).forEach(([st, i]) => explore.push([setName(st), '#/recherche?set=' + i]));
   const cheap = CARDS.filter(c => PRESETS.petitprix.test(c) && !isHidden(c)).sort((x, y) => (y.set.date || '').localeCompare(x.set.date || '')).slice(0, 12);
   const vt = vitrine();
-  const myBlock = vt ? `<div class="pad vt-pad">${vt}</div>${acctBanner(true)}${bougeBlock()}${pokeVogueBlock()}`
+  const myBlock = vt ? `<div class="pad vt-pad">${vt}</div>${acctBanner(true)}${pushSuggestBanner()}${bougeBlock()}${pokeVogueBlock()}`
     : `<div class="sect"><h2 class="h2">Ma collection</h2></div><div class="pad">${startCta()}</div>${bougeBlock()}${pokeVogueBlock()}`;
   return `${homeTop()}
-  ${vt ? '' : acctBanner()}${newcomerBlock()}
+  ${vt ? '' : acctBanner() + pushSuggestBanner()}${newcomerBlock()}
   <div class="home-cols"><div class="col-a col-vt">${myBlock}
   <div class="pad stack" style="gap:8px;margin-top:18px"><div class="small eyebrow">${PKM ? 'Explorer par' : 'Explorer'}</div>
   <div class="chips wrap">${explore.map(([l, h]) => `<a class="chip" href="${h}">${esc(l)}</a>`).join('')}</div></div></div>
@@ -2880,7 +2888,7 @@ function viewMarcheHome() {
   ${p.base ? `<div style="font-size:var(--t-m);font-weight:600" class="${p.gain >= 0 ? 'gain' : 'loss'}">${gainTxt(p)} par rapport au prix payé</div>` : ''}
   ${colExtra('alert')}${colExtra('spark') || spark()}</div>` : `<div class="sect"><h2 class="h2" style="font-family:var(--sans)">Mon portefeuille</h2></div><div class="pad">${startCta()}</div>`;
   return `${homeTop()}
-  ${acctBanner()}${newcomerBlock()}
+  ${acctBanner()}${pushSuggestBanner()}${newcomerBlock()}
   <div class="home-cols"><div class="col-a">${myBlock}
   ${PKM ? `<div class="pad" style="margin-top:16px"><a class="panel row" href="#/indices" style="text-decoration:none"><div style="flex:1"><div class="small" style="font-weight:600">Indice Vintage 100</div><div class="num" style="font-weight:700;font-size:var(--t-l)">${eur(I.vint.v)} ${pct(I.vint.ch)}</div><div class="small">Les 100 cartes vintage de référence · aussi par set et par Pokémon</div></div><span style="transform:scaleX(-1);display:flex">${icon('back')}</span></a></div>` : ''}
   <div class="pad" style="margin-top:14px"><div class="note">${SRC() === 'Cardmarket' ? F('Cotes : guide de prix public Cardmarket du {0}, toutes langues et tous états confondus.', fdate(priceDate())) : F('Cotes : {0} (États-Unis), converties en euros puis dans ta devise.', esc(SRC()))}</div></div></div>
@@ -3736,7 +3744,7 @@ async function supa() {
     render();
   });
   const { data } = await sb.auth.getSession(); me = data.session ? data.session.user : null;
-  if (me) checkStatsAdmin();
+  if (me) { checkStatsAdmin(); setTimeout(avisAlerte, 4000); }
   if (/[?&]code=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
   return sb;
 }
@@ -3746,7 +3754,30 @@ async function savePushToken() {
   let jeton = null; try { jeton = localStorage.getItem('callit.push'); } catch (e) { /* stockage indisponible */ }
   if (!jeton || !me || !sb) return;
   const plateforme = (window.CallItNatif && window.CallItNatif.plateforme) === 'ios' ? 'ios' : 'android';
-  try { await sb.from('appareils').upsert({ user_id: me.id, jeton, plateforme, langue: UI, maj: new Date().toISOString() }); } catch (e) { /* réessayé à la prochaine connexion */ }
+  try { await sb.from('appareils').upsert({ user_id: me.id, jeton, plateforme, langue: UI, types: pushTypesOn(), maj: new Date().toISOString() }); } catch (e) { /* réessayé à la prochaine connexion */ }
+}
+/* Types de notifications : chacun choisit les siens. Une notification coupée depuis 30 jours est
+   proposée de nouveau, une seule fois par mois, en bas des Réglages et sur l'accueil. */
+const PUSH_TYPES = [
+  ['cartes', 'Cartes recherchées', 'Quand on trouve une carte de tes envies.'],
+  ['avis', 'Avis sur mes analyses', 'Quand des visiteurs donnent leur avis sur ta carte.'],
+  ['nouveautes', 'Nouveautés CallIt!', 'Rarement : une nouvelle fonction utile.']
+];
+const pushPrefs = () => load('pushTypes', {}); // { avis: { off: 1764423000000 } } : seules les notifications coupées y sont
+const pushTypesOn = () => { const p = pushPrefs(); return PUSH_TYPES.map(t => t[0]).filter(k => !p[k]); };
+function pushSetType(k, on) {
+  const p = pushPrefs(); if (on) delete p[k]; else p[k] = { off: Date.now() };
+  save('pushTypes', p); savePushToken();
+}
+const MOIS = 30 * 864e5;
+function pushSuggest() { // une notification coupée depuis 30 jours, si on n'en a rien proposé ce mois-ci
+  let on = false; try { on = !!localStorage.getItem('callit.push'); } catch (e) { /* stockage indisponible */ }
+  if (!pushOk() || !on || Date.now() - load('pushSuggestAt', 0) < MOIS) return null;
+  const p = pushPrefs(); return PUSH_TYPES.find(t => p[t[0]] && Date.now() - p[t[0]].off > MOIS) || null;
+}
+function pushSuggestBanner() {
+  const t = pushSuggest(); if (!t) return '';
+  return `<div class="pad" style="margin-top:12px"><div class="banner short"><div style="flex:1"><b>${tr('Remettre « {0} » ?').replace('{0}', tr(t[1]))}</b><div class="small">${tr(t[2])}</div></div><button class="btn small primary" data-act="pushtype1" data-k="${t[0]}">${tr('Remettre')}</button><button class="iconbtn" data-act="pushsuggestno" aria-label="${tr('Fermer')}">✕</button></div></div>`;
 }
 window.addEventListener('callit:push', () => { savePushToken(); });
 // Réglages : n'apparaît que dans l'appli du téléphone, une fois Firebase branché (PUSH_PRET dans natif.js)
@@ -3754,7 +3785,10 @@ const pushOk = () => !!(window.CallItNatif && window.CallItNatif.notifications &
 function pushRow() {
   if (!pushOk()) return '';
   let on = false; try { on = !!localStorage.getItem('callit.push'); } catch (e) { /* stockage indisponible */ }
-  return `<div class="pad" style="margin-top:10px"><div class="panel setrow" style="border-bottom:0"><span><b style="font-size:var(--t-m)">${tr('Alertes sur ce téléphone')}</b><div class="small">${tr(on ? (me ? 'Activées.' : 'Activées. Connecte-toi pour les recevoir.') : 'Une notification quand on trouve une carte que tu cherches.')}</div></span>${on ? '' : `<button class="btn small" data-act="pushon">${tr('Activer')}</button>`}</div></div>`;
+  const head = `<div class="setrow"${on ? '' : ' style="border-bottom:0"'}><span><b style="font-size:var(--t-m)">${tr('Alertes sur ce téléphone')}</b><div class="small">${tr(on ? (me ? 'Choisis celles que tu veux recevoir.' : 'Activées. Connecte-toi pour les recevoir.') : 'Une notification quand on trouve une carte que tu cherches.')}</div></span>${on ? '' : `<button class="btn small" data-act="pushon">${tr('Activer')}</button>`}</div>`;
+  const p = pushPrefs();
+  const rows = on ? PUSH_TYPES.map(([k, l, d], i) => `<label class="setrow"${i === PUSH_TYPES.length - 1 ? ' style="border-bottom:0"' : ''}><span><span style="font-size:var(--t-m);font-weight:600">${tr(l)}</span><div class="small">${tr(d)}</div></span><input type="checkbox" class="sw" data-act="pushtype" data-k="${k}"${p[k] ? '' : ' checked'}></label>`).join('') : '';
+  return `<div class="pad" style="margin-top:10px"><div class="panel">${head}${rows}</div></div>`;
 }
 const hadSession = () => { try { return Object.keys(localStorage).some(k => /^sb-.*-auth-token/.test(k)); } catch (e) { return false; } };
 function syncSoon() { if (!me) return; clearTimeout(syncT); syncT = setTimeout(() => syncNow(false), 1500); }
@@ -3883,7 +3917,7 @@ function viewPrivacy() {
   <p>Hébergement : Supabase, sur des serveurs situés dans l’Union européenne. Chaque compte ne peut lire que ses propres données (règles de sécurité de la base).</p>
   <p>Durée : tant que ton compte existe. Le bouton « Supprimer mon compte » efface immédiatement ton compte et toute ta collection en ligne.</p>
   <h2 class="h2">Tes droits (RGPD)</h2><p>Tu peux consulter, corriger, exporter (bouton « Exporter ma collection ») ou supprimer tes données à tout moment, et t’opposer à leur traitement. Tu peux aussi saisir le Garante privacy (garanteprivacy.it), l’autorité italienne dont dépend CallIt!, ou celle de ton pays (en France, la CNIL).</p>
-  <h2 class="h2">Partager une analyse (lien de 7 jours)</h2><p>Si tu touches « Partager mon analyse », l’image préparée (photos de la carte, mesures et verdict) et le nom de la carte sont envoyés à CallIt! pour créer un lien court (callitcards.com/xxxxx). Si tu es connecté à ton compte CallIt!, le lien y est rattaché, mais ton nom et ton e-mail n’apparaissent jamais sur la page. Le lien, l’image et les avis restent en ligne 7 jours, puis sont effacés automatiquement.</p><p>Avis des visiteurs (si tu le demandes) : les visiteurs du lien peuvent pointer des défauts sur les photos, voter, donner une note, ajuster le centrage ou dire un doute sur l’authenticité (que toi seul vois). Pour qu’une personne ne donne qu’un avis, son appareil garde un nombre tiré au hasard ; CallIt! n’en garde qu’une empreinte, sans nom, sans e-mail ni adresse IP. Ces avis sont effacés avec le lien.</p>
+  <h2 class="h2">Partager une analyse</h2><p>Si tu touches « Partager mon analyse », l’image préparée (photos de la carte, mesures et verdict) et le nom de la carte sont envoyés à CallIt! pour créer un lien court (callitcards.com/xxxxx). Sans compte, le lien, l’image et les avis restent en ligne 7 jours, puis sont effacés automatiquement. Si tu es connecté à ton compte CallIt!, le lien y est rattaché et gardé (tes 50 dernières analyses partagées, dans « Mes analyses ») ; ton nom et ton e-mail n’apparaissent jamais sur la page. Tu peux effacer une analyse à tout moment, et tout est effacé quand tu supprimes ton compte.</p><p>Avis des visiteurs (si tu le demandes) : les visiteurs du lien peuvent pointer des défauts sur les photos, voter, donner une note, ajuster le centrage ou dire un doute sur l’authenticité (que toi seul vois). Pour qu’une personne ne donne qu’un avis, son appareil garde un nombre tiré au hasard ; CallIt! n’en garde qu’une empreinte, sans nom, sans e-mail ni adresse IP. Ces avis sont effacés avec le lien. Si tu es connecté à ton compte CallIt! en donnant un avis, il est rattaché à ton compte : ton pseudo des Salles (si tu en as un) et ton rang apparaissent à côté de tes votes, et les défauts confirmés te rapportent des points de participation (classement du mois). Tes points et ta place au classement sont effacés avec ton compte.</p>
   <h2 class="h2">En voyage (boutiques de cartes)</h2><p>Pour trouver les boutiques autour d’une ville, le nom de la ville que tu tapes est envoyé à OpenStreetMap (services Nominatim et Overpass). Si tu choisis « Autour de moi », ta position est d’abord arrondie à environ 1 km, envoyée seulement pour cette recherche et jamais conservée. Tes étiquettes et ton passeport restent sur ton appareil. CallIt! n’enregistre que des commerces, jamais l’adresse d’un particulier.</p>
   <h2 class="h2">Devenir testeur de l’appli</h2><p>Si tu t’inscris comme testeur, on garde l’adresse e-mail que tu donnes, ton téléphone (Android ou iPhone) et la langue de l’appli. L’adresse sert seulement à t’ajouter au test de l’appli sur Google Play (ou sur l’App Store) et à te prévenir. Elle est effacée à la fin des tests, ou plus tôt sur simple demande à request@callitcards.com.</p>
   <h2 class="h2">Signaler un bug ou une idée</h2><p>Si tu nous écris depuis l’appli, on reçoit ton texte, ta capture d’écran si tu en ajoutes une, la page ouverte, la langue de l’appli et le type d’appareil (et ton compte si tu es connecté). Ces messages servent seulement à corriger et améliorer CallIt!. Ils sont effacés après traitement, au plus tard au bout d’un an.</p>
@@ -5003,6 +5037,75 @@ function ctrAvis() {
   });
   d.showModal();
 }
+/* « Mes analyses » (29/11/2026) : les analyses partagées gardées dans le compte (les 50 dernières ; Pro sans limite quand
+   l'abonnement existera), avec le nombre d'avis des visiteurs. Sans compte : celles de cet appareil, effacées après 7 jours.
+   Liste lue sur le serveur (cloudflare/comptes.js) une fois par minute au plus. */
+let MESA = null, mesaT = 0, mesaBusy = false, mesaErr = false;
+function mesaCharger() {
+  if (mesaBusy || (MESA && Date.now() - mesaT < 60e3)) return Promise.resolve(); mesaBusy = true;
+  return jetonCompte().then(j => j ? fetch(SHARE_API + '/api/compte/analyses', { headers: { authorization: 'Bearer ' + j }, cache: 'no-store' }) : null)
+    .then(r => r && r.ok ? r.json() : Promise.reject(r ? r.status : 0))
+    .then(o => { MESA = o; mesaT = Date.now(); mesaErr = false; }).catch(() => { mesaErr = true; })
+    .finally(() => { mesaBusy = false; if (location.hash.startsWith('#/analyses')) render(); });
+}
+const avisVus = () => load('avisVus', {}) || {};
+/* « Mon œil de grader » (étape 2c) : rang et points de participation (cloudflare/points.js), classement du mois. */
+const RANGS_NOMS = ['Débutant', 'Apprenti', 'Œil de lynx', 'Œil d’or', 'Loupe d’argent', 'Loupe d’or', 'Fin connaisseur', 'Maître Grader', 'Empereur du Grade', 'Dark Grader'];
+let MESP = null, mespT = 0;
+function mespCharger() {
+  if (!me || (MESP && Date.now() - mespT < 60e3)) return; mespT = Date.now();
+  jetonCompte().then(j => j ? fetch(SHARE_API + '/api/points/moi', { headers: { authorization: 'Bearer ' + j }, cache: 'no-store' }) : null)
+    .then(r => r && r.ok ? r.json() : null).then(o => { if (o) { MESP = o; if (location.hash.startsWith('#/analyses')) render(); } }).catch(() => {});
+}
+function mesOeil() {
+  if (!me) return ''; mespCharger(); const P = MESP; if (!P) return '';
+  const lo = [0, 10, 30, 60, 120, 250, 500, 1000, 2000, 4000][P.rang], pc = P.prochain ? Math.round((P.total - lo) / (P.prochain - lo) * 100) : 100;
+  return `<div class="panel mesa-oeil"><span class="mesa-rg r${P.rang}" aria-hidden="true"></span><div style="flex:1;min-width:0"><div class="small">${F('Mon œil de grader')}</div><b>${F(RANGS_NOMS[P.rang])}</b>
+    <div class="small">${F('{0} points', P.total)}${P.mois ? ' · ' + F('{0} ce mois', P.mois) : ''}${P.place ? ' (' + F('{0}e', P.place) + ')' : ''}</div>
+    ${P.prochain ? `<div class="mesa-bar" title="${esc(F(RANGS_NOMS[P.rang + 1]))}"><i style="width:${Math.max(3, Math.min(100, pc))}%"></i></div><div class="small">${F('{0} points pour {1}', P.prochain - P.total, F(RANGS_NOMS[P.rang + 1]))}</div>` : ''}</div>
+    <button type="button" class="btn small" data-act="mesclass">${F('Classement')}</button></div>`;
+}
+function mesClassement() {
+  const d = document.createElement('dialog'); d.className = 'sheet'; document.body.appendChild(d);
+  const draw = c => { d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${F('Classement du mois')}</b>
+    ${!c ? `<div class="small">${F('Chargement…')}</div>` : c.top.length ? `<div class="mesa-l">${c.top.map((x, i) => `<div class="mesa-it"><span class="mesa-rg r${x.r}" aria-hidden="true"></span><div class="mesa-tx"><b data-noi18n>${i + 1}. ${esc(x.p)}</b><div class="small">${F(RANGS_NOMS[x.r])}</div></div><span class="small">${F('{0} points', x.n)}</span></div>`).join('')}</div>` : `<div class="small">${F('Personne encore ce mois-ci. Pointe un défaut sur le lien d’une analyse pour entrer dans le classement.')}</div>`}
+    <div class="small">${F('Un point par défaut que tu pointes et que d’autres confirment, sur le lien d’une analyse partagée. Remis à zéro chaque 1er du mois. Seuls les membres avec un pseudo (Salles) apparaissent.')}</div>
+    <div class="btns"><button class="btn" value="cancel">${tr('Fermer')}</button></div></form>`; };
+  draw(null); d.addEventListener('close', () => d.remove()); d.showModal();
+  jetonCompte().then(j => fetch(SHARE_API + '/api/classement', { headers: j ? { authorization: 'Bearer ' + j } : {} })).then(r => r.json()).then(draw).catch(() => draw({ top: [] }));
+}
+// Avis pas encore vus sur ses analyses (pastille du menu « Mes analyses », voyage.js)
+const avisNouveaux = () => { if (!me || !MESA) return 0; const v = avisVus(); return MESA.analyses.reduce((n, x) => n + Math.max(0, (x.avis || 0) - (v[x.code] || 0)), 0); };
+window.CallItAvisNouveaux = avisNouveaux;
+/* Alerte de nouveaux avis (étape 2b, 29/11/2026) : à l'ouverture de l'appli avec un compte, une petite phrase une fois par
+   jour au plus, et la pastille du menu. Les notifications sur le téléphone et les e-mails viendront quand l'envoi sera prêt
+   (Firebase pour le téléphone, PUSH_PRET dans mobile/natif/natif.js). */
+function avisAlerte() {
+  if (!me) return;
+  mesaCharger().then(() => {
+    const n = avisNouveaux(), j = new Date().toDateString();
+    if (!n || load('avisAlerteJour', '') === j || location.hash.startsWith('#/analyses')) return;
+    save('avisAlerteJour', j); toast(n > 1 ? F('{0} nouveaux avis sur tes analyses · Menu ☰, Mes analyses', n) : F('Un nouvel avis sur tes analyses · Menu ☰, Mes analyses'));
+  });
+}
+function viewMesAnalyses() {
+  const loc = load('liensAvis', []).filter(lienVivant);
+  if (me) mesaCharger();
+  const L = me ? (MESA ? MESA.analyses : null) : loc.map(x => ({ code: x.code, url: x.url, nom: x.nom, cree: x.exp - 7 * 864e5, exp: x.exp, pub: x.pub !== false, avis: null }));
+  const vus = avisVus();
+  const date = t => new Date(t).toLocaleDateString(UI, { day: 'numeric', month: 'short' });
+  const row = x => { const nv = x.avis != null ? Math.max(0, x.avis - (vus[x.code] || 0)) : 0;
+    return `<div class="mesa-it"><a class="mesa-img" href="${esc(x.url)}" target="_blank" rel="noopener" aria-label="${F('Ouvrir')}" style="background-image:url('${SHARE_API}/a/${x.code}-recto.jpg'),url('${SHARE_API}/a/${x.code}.jpg')"></a>
+    <div class="mesa-tx"><b>${esc(x.nom || F('Analyse'))}</b><div class="small">${[date(x.cree), x.psa != null ? F('{0} au mieux', x.psa) : '', !me && x.exp ? F('jusqu’au {0}', date(x.exp)) : ''].filter(Boolean).join(' · ')}</div>
+    ${x.pub ? `<button type="button" class="mesa-av" data-act="mesav" data-c="${x.code}">${x.avis == null ? F('Avis des visiteurs') : x.avis ? (x.avis > 1 ? F('{0} avis', x.avis) : F('1 avis')) : F('Pas encore d’avis')}${nv ? ` <span class="ctr-avn on">${F('{0} nouveaux', nv)}</span>` : ''}</button>` : ''}</div>
+    <div class="mesa-bt"><a class="btn small" href="${esc(x.url)}" target="_blank" rel="noopener">${F('Ouvrir')}</a>${me ? `<button type="button" class="linkbtn small" data-act="mesdel" data-c="${x.code}">${F('Effacer')}</button>` : ''}</div></div>`; };
+  const head = `<div class="top">${backBtn()}<h1 class="title">${F('Mes analyses')}</h1></div>`;
+  const info = me ? `${mesOeil()}<div class="small">${MESA ? F('{0} sur {1} gardées dans ton compte. Les plus anciennes laissent la place aux nouvelles.', MESA.analyses.length, MESA.max) : ''}</div>`
+    : `<div class="panel row" style="gap:12px;align-items:center"><span class="small" style="flex:1;min-width:0">${F('Sans compte, tes analyses partagées s’effacent après 7 jours. Avec un compte, tes 50 dernières sont gardées.')}</span><a class="btn primary small" style="flex:none" href="#/reglages" data-act="mesacompte">${F('Créer mon compte')}</a></div>`;
+  const vide = `<div class="panel stack" style="gap:8px"><b>${F('Aucune analyse partagée')}</b><div class="small">${F('Partage une analyse depuis « Analyser la carte » : elle apparaît ici, avec les avis des visiteurs.')}</div><a class="btn primary small" style="align-self:flex-start" href="#/analyse">${F('Analyser la carte')}</a></div>`;
+  const corps = !L ? `<div class="small">${mesaErr ? F('Lecture impossible. Vérifie ta connexion.') : F('Chargement…')}</div>` : L.length ? `<div class="mesa-l">${L.map(row).join('')}</div>` : vide;
+  return head + `<div class="pad stack" style="gap:12px;margin-top:8px;max-width:640px">${info}${corps}</div>${tabs('')}`;
+}
 /* Devenir testeur de l'appli téléphone : une adresse e-mail, enregistrée dans la table « testeurs » (écriture seule).
    On ajoute ensuite l'adresse à la liste de test Google Play (ou TestFlight pour l'iPhone, plus tard).
    Pas de lien Google Play sur l'écran : il ne marche qu'une fois l'adresse ajoutée à la liste du test, sinon Play affiche une erreur
@@ -5095,6 +5198,21 @@ document.addEventListener('click', e => {
   else if (a === 'ctrcarte') { const d = document.createElement('dialog'); d.className = 'ph-view ctr-zv'; d.innerHTML = `<form method="dialog"><button class="ph-view-in" aria-label="${F('Fermer')}"><img class="ctr-carte-big" src="${esc(ctrSrc(CTR.img))}" alt=""></button></form>`; document.body.appendChild(d); d.addEventListener('close', () => d.remove()); d.addEventListener('click', () => d.close()); d.showModal(); }
   else if (a === 'ctravis') ctrAvis();
   else if (a === 'ctravisv') ctrAvisVisiteurs();
+  else if (a === 'mesacompte') save('retourConnexion', '#/analyses');
+  else if (a === 'mesclass') mesClassement();
+  else if (a === 'mesav') {
+    const c = el.dataset.c, x = ((MESA && MESA.analyses) || []).find(y => y.code === c), o = load('liensAvis', []).find(y => y.code === c);
+    ctrAvisVisiteurs({ ...(x || {}), ...(o || {}), code: c, url: (o || x || {}).url || 'https://callitcards.com/' + c, garde: !!x || !!(o && o.garde), carte: (x && x.carte) || (o && o.carte) || '' });
+  }
+  else if (a === 'mesdel') {
+    const c = el.dataset.c;
+    ask(F('Effacer cette analyse ? Le lien, les photos et les avis des visiteurs disparaissent pour tout le monde.'), F('Effacer'), async () => {
+      const j = await jetonCompte(); const r = j ? await fetch(SHARE_API + '/api/compte/analyses/' + c, { method: 'DELETE', headers: { authorization: 'Bearer ' + j } }).catch(() => null) : null;
+      if (!r || !r.ok) { toast(F('Envoi impossible, réessaie.')); return; }
+      save('liensAvis', load('liensAvis', []).filter(y => y.code !== c)); if (MESA) MESA.analyses = MESA.analyses.filter(y => y.code !== c);
+      if (CTR.link && CTR.link.code === c) CTR.link = null; toast(F('Analyse effacée')); render();
+    });
+  }
   else if (a === 'artsort') { artSort = el.dataset.v; render(); }
   else if (a === 'artmissing') { artMissing = !artMissing; artShown = 48; render(); }
   else if (a === 'artmore') { artShown += 48; render(); }
@@ -5146,11 +5264,16 @@ document.addEventListener('click', e => {
   else if (a === 'wfren') { const f = wish.folders.find(x => x.id === el.dataset.v); if (f) prompt0('Nouveau nom', f.name, v => { f.name = v; saveWish(); render(); }); }
   else if (a === 'wfdel') { const f = wish.folders.find(x => x.id === el.dataset.v); if (f) ask(F('Supprimer le dossier « {0} » ? Ses envies vont dans « Mes envies ».', f.name), 'Supprimer', () => { wish.items.forEach(x => { if (x.folder === f.id) x.folder = 'f0'; }); wish.folders = wish.folders.filter(x => x !== f); markDeleted(f.id, 'folder'); wishFolder = ''; saveWish(); render(); }); }
   else if (a === 'expclose') { LIEN_EXPIRE = false; if (el.tagName !== 'A') render(); }
+  else if (a === 'pushtype1') { pushSetType(el.dataset.k, true); save('pushSuggestAt', Date.now()); toast(tr('C’est remis.')); render(); }
+  else if (a === 'pushsuggestno') { save('pushSuggestAt', Date.now()); render(); }
   else if (a === 'bannerclose') { save('bannerClosedAt', collection.length + sealedCol.length); render(); }
   else if (a === 'syncnow') syncNow(true);
   else if (a === 'logout') { if (sb) sb.auth.signOut().then(() => { me = null; toast('Déconnecté. Ta collection reste sur cet appareil.'); render(); }); }
   else if (a === 'statsreload') { e.preventDefault(); STATS = null; statsErr = ''; loadStats(); }
-  else if (a === 'delacct') { e.preventDefault(); ask('Supprimer ton compte et ta collection en ligne ? La collection reste sur cet appareil.', 'Supprimer', async () => { const { error } = await sb.rpc('supprimer_mon_compte'); if (error) { toast('Suppression impossible, réessaie'); return; } await sb.auth.signOut(); me = null; lastSync = null; save('lastSync', null); toast('Compte supprimé'); render(); }); }
+  else if (a === 'delacct') { e.preventDefault(); ask('Supprimer ton compte et ta collection en ligne ? La collection reste sur cet appareil. Tes analyses partagées sont effacées.', 'Supprimer', async () => {
+    // Analyses partagées gardées dans le compte (cloudflare/comptes.js) : effacées d'abord, sinon on ne supprime pas le compte
+    const jt = await jetonCompte(); if (jt) { const r = await fetch(SHARE_API + '/api/compte/effacer', { method: 'POST', headers: { authorization: 'Bearer ' + jt } }).catch(() => null); if (!r || !r.ok) { toast('Suppression impossible, réessaie'); return; } save('liensAvis', load('liensAvis', []).filter(x => !x.garde)); MESA = null; }
+    const { error } = await sb.rpc('supprimer_mon_compte'); if (error) { toast('Suppression impossible, réessaie'); return; } await sb.auth.signOut(); me = null; lastSync = null; save('lastSync', null); toast('Compte supprimé'); render(); }); }
   else if (a === 'slang') { sealedLang = el.dataset.v; render(); }
   else if (a === 'sadd') openSealedSheet(el.dataset.id, el.dataset.lang);
   else if (a === 'sdel') ask('Retirer ce produit de ta collection ?', 'Retirer', () => { sealedCol = sealedCol.filter(x => x.id !== el.dataset.id); markDeleted(el.dataset.id, 'sealed'); saveSealed(); render(); });
@@ -5183,6 +5306,7 @@ document.addEventListener('change', e => {
   else if (a === 'uilang') { S.ui = el.value; S.nameLang = el.value; presetLangs(); saveS(); location.reload(); }
   else if (a === 'set') { S[el.dataset.k] = el.value; saveS(); render(); }
   else if (a === 'exclsearch') { S.exclSearch = el.checked; saveS(); }
+  else if (a === 'pushtype') { pushSetType(el.dataset.k, el.checked); }
   else if (a === 'anylang') { el.checked ? anyLang.add(el.dataset.key) : anyLang.delete(el.dataset.key); save('anyLang', [...anyLang]); toast(el.checked ? 'Cette carte s\'affichera dans toutes les langues' : 'Exception retirée'); }
   else if (a === 'import') importCol(el.files[0]);
   else if (a === 'hclean') { histClean = el.checked; drawHist(); }
@@ -5255,6 +5379,7 @@ function render(keepFocus) {
   else if (r === 'envies') { html = viewWish(); title = 'Mes envies · CallIt!'; }
   else if (r === 'stats') { html = viewStats(); title = 'Statistiques · CallIt!'; }
   else if (r === 'testeur') { html = viewTester(); title = 'Devenir testeur · CallIt!'; }
+  else if (r === 'analyses') { html = viewMesAnalyses(); title = 'Mes analyses · CallIt!'; }
   else if (r === 'confidentialite') { html = viewPrivacy(); title = 'Données personnelles · CallIt!'; }
   else if (r === 'scelle') { html = viewSealed(parts[1]); title = 'Produit scellé · CallIt!'; }
   else if (r === 'centrage') {

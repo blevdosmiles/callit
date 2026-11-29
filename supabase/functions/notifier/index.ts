@@ -2,7 +2,8 @@
 // Appelée par les autres fonctions du serveur (alertes « J'ai trouvé ton Bulbizarre ! », prix visé atteint…),
 // jamais par l'appli : il faut la clé de service de Supabase.
 //
-// Corps : { "comptes": ["uuid", …], "titre": "J'ai trouvé ton Bulbizarre !", "texte": "42 € · cote 55 € · ⏱ 4 min", "lien": "#/carte/…" }
+// Corps : { "comptes": ["uuid", …], "type": "cartes", "titre": "J'ai trouvé ton Bulbizarre !", "texte": "42 € · cote 55 € · ⏱ 4 min", "lien": "#/carte/…" }
+// type (cartes, avis, nouveautes) : seuls les téléphones qui ont gardé ce type de notification la reçoivent (Réglages de l'appli).
 // Secret à mettre dans Supabase (Edge Functions → Secrets) : FIREBASE_COMPTE_SERVICE = le fichier JSON du compte de
 // service Firebase (Paramètres du projet → Comptes de service → Générer une clé). Il ne va jamais dans le dépôt.
 // Déploiement : supabase functions deploy notifier
@@ -39,14 +40,14 @@ Deno.serve(async req => {
   const brut = Deno.env.get('FIREBASE_COMPTE_SERVICE');
   if (!brut) return new Response('Firebase pas encore configuré', { status: 503 });
   const sa = JSON.parse(brut);
-  const { comptes, titre, texte, lien } = await req.json();
+  const { comptes, titre, texte, lien, type } = await req.json();
   if (!Array.isArray(comptes) || !comptes.length || !titre) return new Response('comptes et titre obligatoires', { status: 400 });
 
-  const { data: apps, error } = await sb.from('appareils').select('user_id, jeton').in('user_id', comptes);
+  const { data: apps, error } = await sb.from('appareils').select('user_id, jeton, types').in('user_id', comptes);
   if (error) return new Response(error.message, { status: 500 });
   const jeton = await jetonGoogle(sa);
   let envoyees = 0; const perimes: string[] = [];
-  for (const a of apps || []) {
+  for (const a of (apps || []).filter(a => !type || !a.types || a.types.includes(type))) {
     const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
       method: 'POST', headers: { Authorization: `Bearer ${jeton}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ message: { token: a.jeton, notification: { title: titre, body: texte || '' }, data: lien ? { lien } : {}, android: { priority: 'high' } } })

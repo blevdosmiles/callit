@@ -46,3 +46,10 @@
 .av-ln.b::after{border-color:#3b82f6}.av-ln.g::after{border-color:#22c55e}
 .num{font-variant-numeric:tabular-nums}
 .av-toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--on);padding:10px 16px;border-radius:12px;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+/* Rangs (cloudflare/points.js) : une pastille de couleur par palier, sobre ; Dark Grader noir et or */
+.av-qui{font-size:12.5px}
+.av-oeil b{font:700 16px Fraunces,Georgia,serif}
+.av-rg{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);background:var(--chip)}
+.av-rg.r1{background:#c9c4b8}.av-rg.r2{background:#7aa37a}.av-rg.r3{background:#d4a72c}.av-rg.r4{background:#b8bcc4}.av-rg.r5{background:#c9962e}
+.av-rg.r6{background:#3a6ea5}.av-rg.r7{background:#6b3fa0}.av-rg.r8{background:#8c1d2c}.av-rg.r9{background:#111;border-color:#d4a72c}
+#av-qui .list{margin-top:6px}
