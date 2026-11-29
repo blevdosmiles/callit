@@ -80,3 +80,18 @@
 .rd-lb1, .rd-lb2 { left: auto; right: 5px; }
 .rd-lb2, .rd-lb3 { top: auto; bottom: 5px; }
 .rd-fin > summary { cursor: pointer; font-weight: 600; font-size: var(--t-s); padding: 6px 0; }
+
+/* 29/11/2026 : une loupe à côté de chaque coin (deux au-dessus de la photo, deux en dessous) et un rond sur chaque coin du cadre */
+.rd-crow { display: grid; grid-template-columns: 92px minmax(0, 1fr) 92px; gap: 8px; align-items: center; }
+.rd-crow .rd-loupe { height: 92px; border-radius: 14px; }
+.rd-mid { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; min-width: 0; }
+.rd-mid .rd-state { align-self: center; }
+.rd-aide { color: var(--ink); font-weight: 600; line-height: 1.3; }
+.rd-aide span { display: block; font-weight: 400; color: var(--muted); margin-top: 2px; }
+.rd-h-o { fill: rgba(76, 201, 138, .22); stroke: rgba(255, 255, 255, .85); stroke-width: 1.5; }
+.rd-h-i { fill: #fff; stroke: #4cc98a; stroke-width: 3; }
+.rd-h.on .rd-h-o { fill: rgba(76, 201, 138, .4); }
+@media (min-width: 700px) { .rd-crow { grid-template-columns: 120px minmax(0, 1fr) 120px; } .rd-crow .rd-loupe { height: 110px; } }
+/* Sur ordinateur, le bloc reste à la taille d'un téléphone : les loupes restent à côté de leurs coins */
+.rd-cal { width: 100%; max-width: 520px; margin: 0 auto; }
+.rd-cal .rd-view { max-height: 60vh; }
