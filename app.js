@@ -3943,7 +3943,7 @@ async function checkStatsAdmin() {
 async function loadStats() {
   if (statsLoading) return; statsLoading = true; statsErr = '';
   try {
-    const [g, a] = await Promise.all([sb.rpc('stats_globales'), sb.rpc('stats_activite').catch(e => ({ error: e }))]);
+    const [g, a] = await Promise.all([sb.rpc('stats_globales'), sb.rpc('stats_activite').then(r => r, e => ({ error: e })) /* l'objet de supabase n'a pas de .catch : seulement .then */]);
     if (g.error) throw g.error; STATS = g.data;
     // Activité des autres comptes (outils/supabase/stats_activite.sql) : absente tant que le SQL n'est pas lancé
     STATS_ACT = a && !a.error ? a.data : null;
