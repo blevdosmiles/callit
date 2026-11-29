@@ -607,13 +607,29 @@ function cardName(c, lang) {
   // Carte asiatique sans nom dans ta langue : nom français de l'espèce + suffixe (ex, V, VMAX, GX…)
   if (!lang && c.set.reg === 'ja' && !n[S.nameLang] && !n.fr && !n.en && c.dex && DB.species[c.dex]) {
     const m = (n.ja || Object.values(n)[0] || '').match(/[A-Za-z][A-Za-z0-9.\-]*$/);
-    return DB.species[c.dex] + (m ? (m[0] === 'ex' ? '-ex' : ' ' + m[0]) : '');
+    return speciesName(c.dex) + (m ? (m[0] === 'ex' ? '-ex' : ' ' + m[0]) : '');
   }
   const order = [lang || S.nameLang, ...(UI === 'fr' ? ['fr', 'en'] : ['en', 'fr']), 'ja', ...Object.keys(n)];
   for (const l of order) if (n[l]) return n[l];
   return '?';
 }
 const speciesFr = c => (c.dex && DB.species[c.dex]) || '';
+// Nom de l'espèce dans la langue des noms de cartes (DB.species est en français) : le nom le plus fréquent
+// des cartes de ce n° de Pokédex dans cette langue (« Mudkip » et pas « Gobou » en anglais)
+let SPL = null;
+function speciesName(dex) {
+  if (!dex) return '';
+  const l = S.nameLang || 'fr';
+  if (l === 'fr' || !PKM) return DB.species[dex] || '';
+  if (!SPL || SPL.l !== l) {
+    const cnt = new Map();
+    for (const c of CARDS) { const v = c.dex && c.n && c.n[l]; if (!v) continue; const m = cnt.get(c.dex) || cnt.set(c.dex, new Map()).get(c.dex); m.set(v, (m.get(v) || 0) + 1); }
+    const best = new Map();
+    for (const [d, m] of cnt) { let b = '', n = 0; for (const [v, k] of m) if (k > n || (k === n && v.length < b.length)) { b = v; n = k; } best.set(d, b); }
+    SPL = { l, best };
+  }
+  return SPL.best.get(+dex) || SPL.best.get(String(dex)) || DB.species[dex] || '';
+}
 const latin = t => t && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0e00-\u0e7f]/.test(t);
 function setName(s) { const n = s.name; return n[S.nameLang] || (UI === 'fr' ? n.fr || n.en : n.en || n.fr) || (latin(n.ja) ? n.ja : '') || n.id || n.ja || Object.values(n)[0] || s.id; }
 const year = s => (s.date || '').slice(0, 4);
@@ -2503,7 +2519,7 @@ function viewWelcome() {
     <button class="choice" data-act="welcome" data-v="galerie"><span style="width:52px;height:72px;flex:none;position:relative">${art(W[2], 38, 53, -8, 'left:0;top:6px')}${art(W[3], 38, 53, 6, 'right:0;top:12px')}</span><span><b>Un peu des deux</b><span>Galerie par défaut, Marché à un geste</span></span></button>
     ${SPORT_ON ? '' : `<button class="choice" data-act="welcome" data-v="joueur">${art(W[4] || W[1], 52, 72, 0)}<span><b>Pour jouer en tournoi</b><span>Decks du moment, prix d'un deck</span></span></button>`}
   </div>
-  <p class="sub" style="text-align:center;margin-top:40px">Les prix restent visibles partout, juste plus discrets en Galerie.</p><p class="small" style="text-align:center">${SPORT_ON ? '' : PKM ? 'Illustrations : Soporifik par Tomokazu Komiya (Écarlate et Violet), Gromago-ex par Shigenori Negishi (Évolutions Prismatiques), Nymphali-ex par Cona Nitanda, Mentali-ex par sui et Lanssorien-ex par Jerky (Évolutions Prismatiques).' : 'Illustrations : ' + esc(joinFr(W.map(k => BYKEY.get(k)).filter(Boolean).map(c => cardName(c) + (ill(c) ? ' par ' + ill(c) : '') + ' (' + setName(c.set) + ')')))+ '.'}</p></div>`;
+  <p class="sub" style="text-align:center;margin-top:40px">Les prix restent visibles partout, juste plus discrets en Galerie.</p><p class="small" style="text-align:center">${SPORT_ON ? '' : PKM ? 'Illustrations : Soporifik par Tomokazu Komiya (Écarlate et Violet), Gromago-ex par Shigenori Negishi (Évolutions Prismatiques), Nymphali-ex par Cona Nitanda, Mentali-ex par sui et Lanssorien-ex par Jerky (Évolutions Prismatiques).' : F('Illustrations : {0}.', esc(andList(W.map(k => BYKEY.get(k)).filter(Boolean).map(c => (ill(c) ? F('{0} par {1}', cardName(c), ill(c)) : cardName(c)) + ' (' + setName(c.set) + ')'))))}</p></div>`;
 }
 
 /* Carte « Mon profil » en haut de l'accueil : visage, collection, devise, langues */
@@ -2604,7 +2620,7 @@ function homeSkeleton() {
 function newcomerBlock() {
   if (collection.length || sealedCol.length || me || tuilesOn()) return ''; // les tuiles disent déjà ce que fait CallIt!
   // Déjà vu sur l'écran de bienvenue : ici, une seule ligne repliée qu'on ouvre si besoin
-  return `<div class="pad" style="padding-top:14px"><details class="panel authguide newcomer"><summary>${icon('info', 20)}<span><b>C'est quoi, Call<span class="it">It!</span> ?</b></span></summary><div class="stack" style="gap:10px;margin-top:12px"><div class="small" style="font-size:var(--t-m)">Un outil gratuit pour savoir ce que valent tes cartes, repérer les bonnes affaires et suivre ta collection. On ne vend rien et on n'achète rien à ta place.</div>${pitchList()}</div></details></div>`;
+  return `<div class="pad" style="padding-top:14px"><details class="panel authguide newcomer"><summary>${icon('info', 20)}<span><b>${F('C\'est quoi, {0} ?', 'Call<span class="it">It!</span>')}</b></span></summary><div class="stack" style="gap:10px;margin-top:12px"><div class="small" style="font-size:var(--t-m)">Un outil gratuit pour savoir ce que valent tes cartes, repérer les bonnes affaires et suivre ta collection. On ne vend rien et on n'achète rien à ta place.</div>${pitchList()}</div></details></div>`;
 }
 function startCta() {
   return `<a class="panel cta" href="#/recherche" data-act="gosearch"><div style="flex:1"><b style="font-size:var(--t-m)">Ajoute ta première carte</b><div class="small" style="margin-top:3px">Cherche-la, puis « Ajouter à ma collection ».</div></div><span class="cta-plus">+</span></a>`;
@@ -2962,7 +2978,7 @@ function viewMarcheHome() {
   const p = portfolio(); const I = indices();
   const myBlock = p.n ? `<div class="pad" style="padding-top:18px"><a class="sub" href="#/collection" style="text-decoration:none">Valeur de ma collection ›</a>
   <div class="num" style="font-weight:700;font-size:var(--t-prix);letter-spacing:-.03em;line-height:1.05">${money(p.value)}</div>
-  ${p.base ? `<div style="font-size:var(--t-m);font-weight:600" class="${p.gain >= 0 ? 'gain' : 'loss'}">${gainTxt(p)} par rapport au prix payé</div>` : ''}
+  ${p.base ? `<div style="font-size:var(--t-m);font-weight:600" class="${p.gain >= 0 ? 'gain' : 'loss'}">${F('{0} par rapport au prix payé', gainTxt(p))}</div>` : ''}
   ${colExtra('alert')}${colExtra('spark') || spark()}</div>` : `<div class="sect"><h2 class="h2" style="font-family:var(--sans)">Mon portefeuille</h2></div><div class="pad">${startCta()}</div>`;
   return `${homeTop()}
   ${acctBanner()}${pushSuggestBanner()}${newcomerBlock()}
@@ -3141,7 +3157,7 @@ function viewDeck(id) {
     return c ? `<a class="line" href="#/carte/${encodeURIComponent(key)}"><span class="thumb">${cimg(c)}</span>${inner}</a>` : `<div class="line"><span class="thumb"></span>${inner}</div>`; };
   return `<div class="top">${backBtn()}<h1 class="title">${esc(d.name)}</h1></div>
   <div class="pad"><p class="sub" style="margin:0">${(Math.round(d.share * 1000) / 10).toLocaleString(LOCALE)} % des joueurs · ${d.top8} fois dans un top 8 sur 30 jours</p>
-  <div class="num" style="font-weight:700;font-size:var(--t-prix);margin-top:12px">${eur(k.t)}</div><div class="small">${F('pour les {0} cartes', deckSize(d))}${k.miss ? ` (${k.miss} carte${k.miss > 1 ? 's' : ''} sans cote, non comptée${k.miss > 1 ? 's' : ''})` : ''}</div>
+  <div class="num" style="font-weight:700;font-size:var(--t-prix);margin-top:12px">${eur(k.t)}</div><div class="small">${F('pour les {0} cartes', deckSize(d))}${k.miss ? ' ' + (k.miss > 1 ? F('({0} cartes sans cote, non comptées)', k.miss) : F('(1 carte sans cote, non comptée)')) : ''}</div>
   ${d.best ? `<p class="small" style="margin-top:10px">${F(d.best.placing === 1 ? 'Liste : 1re place sur {1} joueurs, {2} ({3}).' : 'Liste : {0}e place sur {1} joueurs, {2} ({3}).', d.best.placing, d.best.players, esc(d.best.tournament || ''), fdate(d.best.date))}</p>` : ''}
   <div class="btns" style="margin-top:12px"><button class="btn primary" data-act="deckwish" data-id="${esc(d.id)}">${icon('heart', 18)} Mettre les cartes dans mes envies</button><button class="btn" data-act="deckcopy" data-id="${esc(d.id)}">Copier dans mes decks</button></div></div>
   ${deckHow(d)}
@@ -3245,13 +3261,15 @@ function viewSearch(params) {
   const condLabel = 'État : ' + CONDS.find(c => c[0] === S.minCond)[1] + (S.minCond === 'PO' ? '' : ' et mieux');
   const filt = [];
   if (params.get('ill')) filt.push(['Illustrateur : ' + params.get('ill'), 'ill']);
-  if (params.get('dex')) filt.push(['Pokémon n° ' + params.get('dex') + (DB.species[params.get('dex')] ? ' · ' + DB.species[params.get('dex')] : ''), 'dex']);
+  if (params.get('dex')) filt.push(['Pokémon n° ' + params.get('dex') + (speciesName(params.get('dex')) ? ' · ' + speciesName(params.get('dex')) : ''), 'dex']);
   if (params.get('set')) { const s = DB.sets[+params.get('set')]; if (s) filt.push(['Set : ' + setName(s), 'set']); }
   if (PRESETS[params.get('preset')]) filt.push([PRESETS[params.get('preset')].label, 'preset']);
   let body = '';
   if (!res) {
     // Exemple en japonais seulement si l'appli est en japonais : ailleurs, presque personne n'a le clavier japonais
-    const ideas = ['Dracaufeu', 'Pikachu', 'Psykokwak Team Rocket 65/82', 'Ectoplasma', 'Mew', 'Évoli', 'Lugia Neo', ...(UI === 'ja' ? ['ピカチュウ'] : [])];
+    const ideas = [...(UI === 'fr' ? ['Dracaufeu', 'Pikachu', 'Psykokwak Team Rocket 65/82', 'Ectoplasma', 'Mew', 'Évoli', 'Lugia Neo']
+      : UI === 'de' ? ['Glurak', 'Pikachu', 'Enton Team Rocket 65/82', 'Gengar', 'Mew', 'Evoli', 'Lugia Neo']
+      : ['Charizard', 'Pikachu', 'Psyduck Team Rocket 65/82', 'Gengar', 'Mew', 'Eevee', 'Lugia Neo']), ...(UI === 'ja' ? ['ピカチュウ'] : [])];
     body = `<div class="pad stack" style="margin-top:18px"><div class="small eyebrow">Essaie par exemple</div><div class="chips">${ideas.map(i => `<a class="chip" href="#/recherche?q=${encodeURIComponent(i)}">${esc(i)}</a>`).join('')}</div></div>`
     + setBrowser(params);
   } else {
@@ -3764,7 +3782,7 @@ function viewSealed(id) {
   const ebay = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(x.name + ' ' + (EBAY_WORD[lang] || ''))}`);
   return `<div class="top">${backBtn()}<h1 class="title">${esc(x.name)}</h1></div>
   <div class="pad"><div class="seal-hero"><div class="seal-pic">${sealPic(x, 56)}</div><span class="seal-cat">${SEAL_ICON(x.catFr, 16)} ${esc(x.catFr)}</span></div>
-  <div class="sub" style="margin-top:10px">${esc(x.catFr)}${x.asia ? ' · produit asiatique' : ' · édition européenne'}${x.added && x.added > '2008' ? ' · au catalogue depuis ' + x.added.slice(0, 4) : ''}</div>
+  <div class="sub" style="margin-top:10px">${esc(x.catFr)}${x.asia ? ' · ' + tr('produit asiatique') : ' · ' + tr('édition européenne')}${x.added && x.added > '2008' ? ' · ' + F('au catalogue depuis {0}', x.added.slice(0, 4)) : ''}</div>
   ${p ? `<p class="summary">${x.low ? F('Vaut environ {0} ; l’offre la moins chère sur Cardmarket est à {1}.', `<b>${eur(p)}</b>`, `<b>${eur(x.low)}</b>`) : F('Vaut environ {0}.', `<b>${eur(p)}</b>`)}</p>` : '<p class="summary">Pas encore de cote pour ce produit.</p>'}</div>
   <div class="sect"><div class="small" style="font-weight:600">Langue</div></div>
   <div class="pad chips scroll">${langs.map(l => `<button class="chip ${l === lang ? 'on' : ''}" data-act="slang" data-v="${l}">${LANG[l].name}</button>`).join('')}</div>
@@ -3925,7 +3943,7 @@ async function checkStatsAdmin() {
 async function loadStats() {
   if (statsLoading) return; statsLoading = true; statsErr = '';
   try {
-    const [g, a] = await Promise.all([sb.rpc('stats_globales'), sb.rpc('stats_activite').catch(e => ({ error: e }))]);
+    const [g, a] = await Promise.all([sb.rpc('stats_globales'), sb.rpc('stats_activite').then(r => r, e => ({ error: e })) /* l'objet de supabase n'a pas de .catch : seulement .then */]);
     if (g.error) throw g.error; STATS = g.data;
     // Activité des autres comptes (outils/supabase/stats_activite.sql) : absente tant que le SQL n'est pas lancé
     STATS_ACT = a && !a.error ? a.data : null;
@@ -4218,11 +4236,11 @@ function priceSection(c, inTab) {
   const steps = [['Moy. 30 j', a30], ['Moy. 7 j', a7], ['Hier', a1], ['Aujourd’hui', tr]].filter(x => x[1] != null && x[1] > 0);
   const chart = steps.length >= 2 ? `<div class="steps">${steps.map(([l, v]) => `<div><div class="lab">${l}</div><div class="num">${eur(v)}</div></div>`).join('')}</div>` : '';
   const delta = a30 ? (main - a30) / a30 : null;
-  return `<div class="sect between"><h2 class="h2">Prix</h2><span class="sub">${esc(SRC())}${SRC() === 'Cardmarket' ? ', toutes langues' : ' (États-Unis)'}</span></div>
+  return `<div class="sect between"><h2 class="h2">Prix</h2><span class="sub">${esc(SRC())}${SRC() === 'Cardmarket' ? ', ' + tr('toutes langues') : ' (' + tr('États-Unis') + ')'}</span></div>
   <div class="pad stack">
     <div class="prices"><div><div class="lab">Tendance</div><div class="val num">${eur(main)}</div></div><div><div class="lab">Prix bas</div><div class="val num">${eur(low)}</div></div>${inTab ? '' : `<div><div class="lab">Sur 30 jours</div><div class="val num ${delta == null ? '' : delta >= 0 ? 'gain' : 'loss'}">${delta == null ? '—' : (delta >= 0 ? '+' : '') + Math.round(delta * 100) + ' %'}</div></div>`}</div>
     <div class="panel">${chart || '<div class="small">Pas assez de ventes récentes pour comparer.</div>'}
-      ${holo ? `<div class="small" style="margin-top:6px">Version reverse / holo : ${eur(holo)}</div>` : ''}
+      ${holo ? `<div class="small" style="margin-top:6px">${F('Version reverse / holo : {0}', eur(holo))}</div>` : ''}
       ${eurNote(main) ? `<div class="small" style="margin-top:4px">${eurNote(main)} · taux ${RATES.approx ? 'approximatif' : 'BCE du ' + fdate(RATES.date)}</div>` : ''}
       ${(() => { const r = setRank(c); return r && r.of >= 5 ? `<div class="small" style="margin-top:6px">${F('Rang dans le set : {0} sur {1} cartes cotées · cote médiane du set {2}', `${r.rank}<sup>${ordSuffix(r.rank)}</sup>`, r.of, eur(r.median))}</div>` : ''; })()}
       <div class="small" style="margin-top:6px">${SRC() === 'Cardmarket' ? `Guide de prix Cardmarket du ${fdate(priceDate())} : une seule cote, toutes langues et tous états confondus.` : `Prix de cette impression sur ${esc(SRC())} (marché américain), converti depuis le dollar.${c.cml ? ` Sur Cardmarket, la version la moins chère de cette carte (toutes impressions) est à ${eur(c.cml)}.` : ''}`}</div></div>
@@ -4612,7 +4630,7 @@ function pokeIdx() {
     const top = idxUniq(cs).sort((a, b) => idxM(b)[0] - idxM(a)[0]).slice(0, POKE_TOP);
     if (top.length < POKE_MIN) continue;
     const a = agg(top), g = varGroupe(top), avg = a.v / a.n;
-    all.push({ dex, name: DB.species[dex] || cardName(top[0]), cards: top, n: a.n, avg, ch: g.k >= POKE_MIN && avg >= POKE_MIN_V ? g.ch : null });
+    all.push({ dex, name: speciesName(dex) || cardName(top[0]), cards: top, n: a.n, avg, ch: g.k >= POKE_MIN && avg >= POKE_MIN_V ? g.ch : null });
   }
   const l = all.filter(x => x.ch != null).sort((a, b) => b.ch - a.ch);
   // Dresseurs (29/11/2026) : la base ne dit pas quel Pokémon est dessiné sur une carte Dresseur ; on les regroupe par nom
@@ -4786,7 +4804,7 @@ function viewCard(key, params) {
   ${panel('prix', prixTab)}${panel('infos', infosTab)}${panel('vendre', vendreTab)}${panel('centrage', centrageTab)}
   </div></div>
   ${c.x ? `<div class="pad" style="margin-top:12px"><div class="note">${tr('Pas encore d’image ni de détails pour cette carte.')}</div></div>` : neighbours(c)}
-  ${samePoke.length ? `<div class="sect between"><h2 class="h2">${F('Autres versions de {0}', esc(speciesFr(c) || cardName(c)))}</h2><a class="sub" href="#/recherche?dex=${c.dex}">tout voir</a></div><div class="pad chips scroll" style="padding-bottom:10px">${[['prix-', 'Prix ↓'], ['prix+', 'Prix ↑'], ['recent', 'Plus récentes'], ['ancien', 'Plus anciennes']].map(([k, l]) => `<button class="chip${verSort === k ? ' on' : ''}" data-act="vsort" data-v="${k}">${l}</button>`).join('')}</div><div class="hrow versions">${samePoke.map(x => tile(x, { meta: (verSort.startsWith('prix') ? (price(x) ? eurC(price(x)) : 'sans cote') : year(x.set)) + ' · ' + setName(x.set) })).join('')}</div>` : ''}
+  ${samePoke.length ? `<div class="sect between"><h2 class="h2">${F('Autres versions de {0}', esc(speciesName(c.dex) || cardName(c)))}</h2><a class="sub" href="#/recherche?dex=${c.dex}">tout voir</a></div><div class="pad chips scroll" style="padding-bottom:10px">${[['prix-', 'Prix ↓'], ['prix+', 'Prix ↑'], ['recent', 'Plus récentes'], ['ancien', 'Plus anciennes']].map(([k, l]) => `<button class="chip${verSort === k ? ' on' : ''}" data-act="vsort" data-v="${k}">${l}</button>`).join('')}</div><div class="hrow versions">${samePoke.map(x => tile(x, { meta: (verSort.startsWith('prix') ? (price(x) ? eurC(price(x)) : 'sans cote') : year(x.set)) + ' · ' + setName(x.set) })).join('')}</div>` : ''}
   ${sameIll.length ? `<div class="sect between"><h2 class="h2">Du même illustrateur</h2><a class="sub" href="${artistHref(ill(c))}">tout voir</a></div><div class="hrow">${sameIll.map(x => tile(x)).join('')}</div>` : ''}
   <div style="height:20px"></div>${tabs('')}`;
 }
@@ -4902,7 +4920,7 @@ function viewCollection() {
   }
   // Galerie : regroupements
   const groups = new Map();
-  const gk = ({ it, c }) => groupBy === 'ill' ? (ill(c) || 'Illustrateur inconnu') : groupBy === 'poke' ? (speciesFr(c) || cardName(c)) : groupBy === 'set' ? setName(c.set) : (LANG[it.lang] ? LANG[it.lang].name : it.lang);
+  const gk = ({ it, c }) => groupBy === 'ill' ? (ill(c) || 'Illustrateur inconnu') : groupBy === 'poke' ? (speciesName(c.dex) || cardName(c)) : groupBy === 'set' ? setName(c.set) : (LANG[it.lang] ? LANG[it.lang].name : it.lang);
   for (const x of items) { const k = gk(x); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); }
   const sorted = [...groups].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
   // Avancement par set (les deux plus remplis). « 3 sur 237 » et « Les 234 manquantes » comptent les mêmes cartes : celles de la base.
@@ -5583,7 +5601,7 @@ window.addEventListener('hashchange', () => {
   const pre = window.CALLIT_PRE || {};
   document.body.dataset.face = G() ? 'galerie' : 'marche';
   // Accueil de la dernière visite déjà remis par demarrage.js : il reste affiché le temps que les cartes soient prêtes
-  if (!app.dataset.apercu) app.innerHTML = `<div class="loading"><div class="title">${logo(30)}</div><div class="sub">Chargement des cartes ${esc(GI.name)}…</div></div>`;
+  if (!app.dataset.apercu) app.innerHTML = `<div class="loading"><div class="title">${logo(30)}</div><div class="sub">${esc(F('Chargement des cartes {0}…', GI.name))}</div></div>`;
   await i18nReady;
   // Accueil sans aperçu de la dernière visite : on montre tout de suite sa forme (haut de page, choix du jeu, blocs gris).
   // Ses boutons attendent les cartes (comme ceux de l'aperçu, voir demarrage.js) ; les liens et la recherche marchent.
