@@ -51,15 +51,17 @@ DECORS = {
     'ville': 'in a city with buildings', 'désert': 'in a sandy desert', 'grotte': 'inside a dark cave',
     'volcan': 'near fire, lava or a volcano', 'fleurs': 'in a field of flowers', 'espace': 'in outer space',
     'maison': 'inside a house or a room', 'montagne': 'in rocky mountains', 'rivière': 'by a river or a lake',
-    'fond simple': 'on a plain abstract background',
+    'fond simple': 'on a plain abstract background with no scenery',
+    'herbe': 'in a grassy meadow', 'tempête': 'in a storm with lightning', 'ruines': 'among ancient ruins',
 }
 
 def main():
     import torch
     from transformers import CLIPModel, CLIPProcessor
-    nom = 'openai/clip-vit-base-patch32'
+    nom = 'openai/clip-vit-large-patch14'
     model, proc = CLIPModel.from_pretrained(nom), CLIPProcessor.from_pretrained(nom)
-    textes = [f'an illustration of a Pokémon {v}' for v in DECORS.values()]
+    modeles = ['an illustration of a Pokémon {}.', 'a drawing of a creature {}.', 'artwork showing a scene {}.']
+    textes = [m.format(v) for v in DECORS.values() for m in modeles]
     out = []
     for c in cartes:
         try:
@@ -70,7 +72,8 @@ def main():
         cols, princ = palette(art)
         with torch.no_grad():
             x = proc(text=textes, images=art, return_tensors='pt', padding=True)
-            pr = model(**x).logits_per_image.softmax(-1)[0].tolist()
+            lg = model(**x).logits_per_image[0].view(len(DECORS), len(modeles)).mean(1)
+            pr = lg.softmax(-1).tolist()
         sc = sorted(zip(DECORS, pr), key=lambda t: -t[1])
         im.thumbnail((360, 502)); im.save(os.path.join(ICI, 'vignettes', c['id'] + '.jpg'), quality=84)
         out.append({**c, 'couleurs': cols, 'principale': princ,
