@@ -24,7 +24,7 @@
   "ratelimits": [
     { "name": "LIMITE", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }
   ],
-  // Chaque heure : efface les analyses partagées de plus de 48 h
+  // Chaque heure : efface les analyses partagées de plus de 7 jours
   "triggers": { "crons": ["23 * * * *"] },
   "observability": { "enabled": true }
 }

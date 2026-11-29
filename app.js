@@ -1437,6 +1437,7 @@ function ctrIa() {
   ${ctr3d()}
   <div class="ctr-lns">${rows}</div>
   ${window.CTR_COURT ? `<div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn primary" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon analyse')}</button><a class="btn" href="#/a-grader">${F('À grader ?')}</a></div>` : `<div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon analyse')}</button></div>`}
+  ${(() => { const x = ctrAvisBtn(); return x ? `<div class="row" style="justify-content:center">${x}</div>` : ''; })()}
   ${ctrCmLien(ce && ce.k2)}
   <button class="linkbtn ctr-avis" data-act="ctravis">${F('Donner mon avis')}</button>
   <details class="ctr-calc"><summary><span>${F('Comment c’est calculé')}</span><span class="ctr-chev" aria-hidden="true">›</span></summary><div class="stack" style="gap:8px">
@@ -1719,8 +1720,9 @@ async function shareDict(l) {
   if (!SHARE_DICT[l]) { try { const r = await fetch('i18n/' + l + '.json'); SHARE_DICT[l] = r.ok ? await r.json() : {}; } catch (e) { return {}; } }
   return SHARE_DICT[l];
 }
-/* Lien court de l'analyse (callitcards.com/zu42g), valable 48 h : une page avec l'image, le résumé et l'invitation à analyser
-   sa carte (cloudflare/analyse.js). Un lien par mesure, gardé tant que les traits ne bougent pas. Sans réseau : pas de lien. */
+/* Lien court de l'analyse (callitcards.com/zu42g), valable 7 jours : une page avec l'image, le résumé et l'invitation à analyser
+   sa carte (cloudflare/analyse.js). Un lien par mesure, gardé tant que les traits ne bougent pas. Sans réseau : pas de lien.
+   Depuis le 29/11/2026 : le propriétaire peut demander l'avis des visiteurs (sans compte) ; il les suit avec un compte gratuit (onglet « Analyse publique », lien-avis.js, écran ctrAvisVisiteurs). */
 const SHARE_API = /^https:\/\/(www\.)?callitcards\.com$|^http:\/\/localhost(:\d+)?$|\.workers\.dev$/.test(location.origin) ? '' : 'https://callitcards.com';
 async function ctrLink(rr, rv, lang) {
   const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null, G = ctrGrades(rr, rv), nl = CTR.lang || lang;
@@ -1730,13 +1732,18 @@ async function ctrLink(rr, rv, lang) {
   const N = ctrNote(); if (N.by !== 'seul' && N.hi < G.psa) { d.psa = N.hi; d.bgs = 0; d.cgc = 0; }
   // Corrigée par le propriétaire : la page du lien le dit, avec la note de l'appli (defauts.js)
   if (N.corr) d.appli = Math.min(G.psa, N.corr.hi);
-  const k = JSON.stringify([d.nom, d.info, d.recto, d.verso, d.psa, d.appli]);
+  d.pub = S.avisPub !== false;
+  const k = JSON.stringify([d.nom, d.info, d.recto, d.verso, d.psa, d.appli, d.pub]);
   if (CTR.link && CTR.link.k === k && CTR.link.exp > Date.now() + 3600e3) return CTR.link;
+  const jeton = await jetonCompte(); if (jeton) d.jeton = jeton;
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 4000);
   try {
     const r = await fetch(SHARE_API + '/api/analyse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d), signal: ac.signal });
     const j = r.ok ? await r.json() : null;
-    return j && j.code ? (CTR.link = { k, ...j, sent: '' }) : null;
+    if (!j || !j.code) return null;
+    CTR.link = { k, ...j, sent: '', pub: d.pub };
+    if (d.pub) lienGarder({ code: j.code, cle: j.cle, url: j.url, exp: j.exp, nom: d.nom, img: ctrCleImg(CTR.img), faces: ctrLienFaces() });
+    return CTR.link;
   } catch (e) { return null; } finally { clearTimeout(t); }
 }
 // Photos recto et verso recadrées sur les bords de la carte, pour la carte 3D de la page du lien (une fois par lien)
@@ -1750,6 +1757,85 @@ function ctrLinkFaces(link) {
       cv.toBlob(b => b && fetch(`${SHARE_API}/api/analyse/${link.code}/${k}?cle=${encodeURIComponent(link.cle)}`, { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: b }).catch(() => {}), 'image/jpeg', .85);
     }; i.src = f.img;
   });
+}
+/* Compte et liens du propriétaire (29/11/2026). Jeton du compte connecté, pour que le serveur sache à qui est le lien. */
+async function jetonCompte() {
+  const c = await supa().catch(() => null); if (!c || !me) return '';
+  try { const { data } = await c.auth.getSession(); return data.session ? data.session.access_token : ''; } catch (e) { return ''; }
+}
+// Empreinte courte d'une photo (pour retrouver le lien d'une analyse sans garder la photo)
+const ctrCleImg = img => { if (typeof img !== 'string' || !img) return ''; let h = 2166136261 >>> 0; const n = img.length, st = Math.max(1, Math.floor(n / 4000)); for (let i = 0; i < n; i += st) { h ^= img.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return n.toString(36) + '-' + h.toString(36); };
+function ctrLienFaces() {
+  const o = {}; ['recto', 'verso'].forEach(k => { const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {}; if (f.img && f.L) o[k] = { k: ctrCleImg(f.img), L: f.L.slice() }; }); return o;
+}
+function lienGarder(o) { const l = load('liensAvis', []).filter(x => x.code !== o.code && x.exp > Date.now()); l.unshift(o); save('liensAvis', l.slice(0, 30)); }
+// Le lien avec avis des visiteurs de l'analyse affichée (une des deux faces correspond)
+function lienPour() {
+  const ks = ['recto', 'verso'].map(k => ctrCleImg(k === CTR.side ? CTR.img : (CTR.faces[k] || {}).img)).filter(Boolean);
+  return load('liensAvis', []).find(x => x.exp > Date.now() && Object.values(x.faces || {}).some(f => ks.includes(f.k))) || null;
+}
+const AV_TYPES = { rayure: 'Rayure', pli: 'Pli', tache: 'Tache', coin_blanchi: 'Coin blanchi', coin_arrondi: 'Coin arrondi', bord_blanchi: 'Bord blanchi', eclat: 'Éclat au bord', autre: 'Autre' };
+const AV_PART = { rayure: 'Surface', pli: 'Surface', tache: 'Surface', coin_blanchi: 'Coins', coin_arrondi: 'Coins', bord_blanchi: 'Bords', eclat: 'Bords', autre: '' };
+async function avisLire(l) {
+  const r = await fetch(`${SHARE_API}/api/analyse/${l.code}/avis?cle=${encodeURIComponent(l.cle)}`, { cache: 'no-store' });
+  if (!r.ok) throw new Error(r.status); return r.json();
+}
+// Bouton « Avis des visiteurs (n nouveaux) » sous l'Analyse : le nombre se lit une fois par minute au plus
+function ctrAvisBtn() {
+  const l = lienPour(); if (!l) return '';
+  const c = CTR.avisN && CTR.avisN.code === l.code ? CTR.avisN : null;
+  if (!c || Date.now() - c.t > 60e3) { CTR.avisN = { code: l.code, t: Date.now(), n: c ? c.n : null }; avisLire(l).then(r => { CTR.avisN = { code: l.code, t: Date.now(), n: r.personnes || 0 }; if ((c ? c.n : null) !== CTR.avisN.n) render(); }).catch(() => {}); }
+  const n = CTR.avisN.n, nv = n != null ? Math.max(0, n - (l.vu || 0)) : 0;
+  return `<button class="btn" data-act="ctravisv">${F('Avis des visiteurs')}${n != null ? ` <span class="ctr-avn${nv ? ' on' : ''}">${nv ? F('{0} nouveaux', nv) : n}</span>` : ''}</button>`;
+}
+/* Écran « Avis des visiteurs » du propriétaire : sa note de l'appli et celle des visiteurs côte à côte (jamais mélangées),
+   chaque défaut avec le nombre de personnes, « Ajouter » vers son analyse (comme une correction à lui), « Masquer un avis »,
+   le doute sur l'authenticité (lui seul le voit) et l'onglet public masqué après 3 signalements. */
+function ctrAvisVisiteurs() {
+  const l = lienPour(); if (!l) return;
+  const d = document.createElement('dialog'); d.className = 'sheet'; document.body.appendChild(d);
+  let R = null, err = false;
+  const N = ctrNote();
+  const draw = () => {
+    const D = R ? R.defauts || [] : [], ajoutes = new Set(l.ajoutes || []);
+    const row = (x, i) => `<div class="ctr-avr${x.retenu ? '' : ' off'}"><span class="ctr-avnum${x.retenu ? '' : ' k'}">${i + 1}</span><div style="flex:1;min-width:0"><b>${esc(x.t === 'autre' && x.a ? x.a : F(AV_TYPES[x.t] || x.t))}</b><div class="small">${[AV_PART[x.t] ? F(AV_PART[x.t]) : '', F(x.f === 'verso' ? 'Verso' : 'Recto'), x.retenu ? F('{0} personnes', x.oui) : F('{0} personne, pas encore compté', x.oui)].filter(Boolean).join(' · ')}${x.non ? ` · ✕ ${x.non}` : ''}</div></div>
+      ${ajoutes.has(x.id) ? `<span class="small">${F('Ajouté')}</span>` : x.retenu ? `<button type="button" class="btn small" data-av="ajouter" data-id="${x.id}">${F('Ajouter')}</button>` : ''}<button type="button" class="linkbtn small" data-av="masquer" data-par="${x.par}">${F('Masquer')}</button></div>`;
+    const cf = R && R.centrage ? ['recto', 'verso'].filter(k => R.centrage[k]).map(k => `${F(k === 'recto' ? 'Recto' : 'Verso')} ${R.centrage[k].lr}/${100 - R.centrage[k].lr} · ${R.centrage[k].tb}/${100 - R.centrage[k].tb} (${F('{0} avis', R.centrage[k].n)})`).join(' · ') : '';
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${F('Avis des visiteurs')}</b>
+      ${!R ? `<div class="small">${err ? F('Lecture impossible. Vérifie ta connexion.') : F('Chargement…')}</div>` : `
+      <div class="ctr-av2"><div><div class="small">${F('Note de l’appli')}</div><b class="ctr-avbig">${N.hi}</b>${N.lo < N.hi ? ` <span class="small">${F('plutôt {0} à {1}', N.lo, N.hi)}</span>` : ''}</div>
+      <div><div class="small">${R.personnes ? (R.personnes > 1 ? F('Avis de {0} personnes', R.personnes) : F('Avis d’une personne')) : F('Pas encore d’avis')}</div>${R.note != null ? `<b class="ctr-avbig v">${R.note}</b> <span class="small">${F('au mieux')}</span>` : '<b class="ctr-avbig v">–</b>'}</div></div>
+      ${!me ? `<div class="small">${R.defauts && R.defauts.length ? F('{0} défauts signalés', R.defauts.length) : ''}</div><div class="banner ctr-pubc"><div style="flex:1"><b>${F('Crée ton compte gratuit pour suivre les avis')}</b><div class="small">${F('Le détail des défauts, les doutes sur l’authenticité et « Ajouter » à ton analyse.')}</div></div></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary small" type="button" data-av="compte">${F('Créer mon compte gratuit')}</button><button class="linkbtn small" type="button" data-av="compte">${F('J’ai déjà un compte')}</button></div>` : `
+      ${D.length ? `<div class="ctr-avl">${D.map(row).join('')}</div><div class="small">${F('« Ajouter » le met dans ton analyse, avec « Corrigée par toi ». Un défaut compte dès que 2 personnes le voient.')}</div>` : ''}
+      ${cf ? `<div class="small">${F('Centrage des visiteurs')} : ${cf}</div>` : ''}
+      ${R.doute ? `<div class="banner ctr-avd"><div style="flex:1"><b>${R.doute > 1 ? F('{0} personnes doutent de l’authenticité', R.doute) : F('Une personne doute de l’authenticité')}</b><div class="small">${F('Visible par toi seul.')}</div></div>${CTR.key && BYKEY.get(CTR.key) ? `<a class="btn small" href="#/carte/${encodeURIComponent(CTR.key)}">${F('Vérifier l’authenticité')}</a>` : ''}</div>` : ''}
+      ${R.signalements >= 3 ? `<div class="banner"><div style="flex:1"><b>${F('Avis masqués au public')}</b><div class="small">${F('Plusieurs visiteurs ont signalé un abus. Masque les avis méchants puis remets l’onglet en ligne.')}</div></div><button type="button" class="btn small" data-av="remettre">${F('Remettre en ligne')}</button></div>` : ''}`}`}
+      <div class="small">${F('Lien')} <b data-noi18n>${esc(l.url.replace('https://', ''))}</b> · ${F('jusqu’au {0}', new Date(l.exp).toLocaleDateString(UI, { day: 'numeric', month: 'long' }))}</div>
+      <div class="btns"><button class="btn" value="cancel">${tr('Fermer')}</button><button class="btn" type="button" data-av="copier">${F('Copier le lien')}</button></div></form>`;
+  };
+  const charger = () => avisLire(l).then(r => { R = r; err = false; const L = load('liensAvis', []); const o = L.find(x => x.code === l.code); if (o) { o.vu = r.personnes || 0; save('liensAvis', L); } CTR.avisN = { code: l.code, t: Date.now(), n: r.personnes || 0 }; draw(); }).catch(() => { err = true; draw(); });
+  d.addEventListener('click', async e => {
+    const b = e.target.closest('[data-av]'); if (!b) return; const a = b.dataset.av;
+    if (a === 'compte') { save('retourConnexion', location.hash); d.close(); location.hash = '#/reglages'; return; }
+    if (a === 'copier') { try { await navigator.clipboard.writeText(l.url); toast(tr('Lien copié')); } catch (er) { prompt('', l.url); } return; }
+    if (a === 'ajouter') {
+      const x = (R.defauts || []).find(y => y.id === b.dataset.id), f = x && (l.faces || {})[x.f]; if (!x || !f) return;
+      const img = ['recto', 'verso'].map(k => k === CTR.side ? CTR.img : (CTR.faces[k] || {}).img).find(i => ctrCleImg(i) === f.k);
+      if (!img || !window.CallItDefauts) { toast(F('Ouvre d’abord cette analyse pour ajouter le défaut.')); return; }
+      const L = f.L, px = L[0] + x.x / 100 * (L[3] - L[0]), py = L[4] + x.y / 100 * (L[7] - L[4]);
+      if (CallItDefauts.ajouterVisiteur(img, { tag: x.t, x: px, y: py, autre: x.a })) {
+        const LL = load('liensAvis', []), o = LL.find(y => y.code === l.code); if (o) { o.ajoutes = [...new Set([...(o.ajoutes || []), x.id])]; save('liensAvis', LL); l.ajoutes = o.ajoutes; }
+        toast(F('Ajouté à ton analyse')); draw(); render();
+      }
+      return;
+    }
+    if (a === 'masquer' || a === 'remettre') {
+      const body = a === 'masquer' ? { par: b.dataset.par } : { signalements: 0 };
+      try { const r = await fetch(`${SHARE_API}/api/analyse/${l.code}/masquer?cle=${encodeURIComponent(l.cle)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw 0; toast(F(a === 'masquer' ? 'Avis masqué' : 'Onglet remis en ligne')); charger(); } catch (er) { toast(F('Envoi impossible, réessaie.')); }
+    }
+  });
+  d.addEventListener('close', () => d.remove());
+  draw(); d.showModal(); charger();
 }
 // L'image de la langue choisie devient l'image du lien ; puis les autres langues, une à la fois en arrière-plan,
 // pour que la page du lien montre l'image dans la langue de chaque visiteur.
@@ -1776,11 +1862,15 @@ function ctrShare() {
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Partager ma mesure')}</b>
     <div class="stack" style="gap:6px"><b style="font-size:var(--t-m)">${tr('Langue de l’image')}</b><div class="chips" data-noi18n>${SHARE_LANGS.map(l => `<button type="button" class="chip${l === lang ? ' on' : ''}" data-sl="${l}" aria-pressed="${l === lang}" aria-label="${UI_LANGS[l]}">${l.toUpperCase()}</button>`).join('')}</div></div>
     <div class="ctr-share-prev">${url ? `<img src="${url}" alt="">` : `<div class="small">${tr('Préparation de l’image…')}</div>`}</div>
-    <div class="small">${tr('Une seule image avec le recto, le verso et le verdict : elle passe dans un commentaire Facebook.')}${link ? ' ' + F('Le lien {0} montre l’analyse complète pendant 48 h, puis s’efface.', `<b data-noi18n>${esc(link.url.replace('https://', ''))}</b>`) : ''}</div>
+    <div class="small">${tr('Une seule image avec le recto, le verso et le verdict : elle passe dans un commentaire Facebook.')}${link ? ' ' + F('Le lien {0} montre l’analyse complète pendant 7 jours, puis s’efface.', `<b data-noi18n>${esc(link.url.replace('https://', ''))}</b>`) : ''}</div>
+    <label class="ctr-pub"><span><b>${F('Demander l’avis des visiteurs')}</b><span class="small">${F('Ils pointent les défauts et votent.')}</span></span><input type="checkbox" class="sw" data-sl="pub"${S.avisPub !== false ? ' checked' : ''}></label>
+    ${me || S.avisPub === false ? '' : `<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn small" type="button" data-sl="compte">${F('Créer mon compte gratuit')}</button><span class="small">${F('Pour suivre les avis.')}</span></div>`}
     <div class="btns"><button class="btn" value="cancel">${tr('Fermer')}</button>${window.CallItSalles ? `<button class="btn" type="button" data-sl="salles">${tr('Publier dans Salles')}</button>` : ''}${link ? `<button class="btn" type="button" data-sl="lien">${tr('Partager le lien')}</button>` : ''}<button class="btn primary" type="button" data-sl="go"${blob ? '' : ' disabled'}>${icon('share', 16)} ${tr('Partager l’image')}</button></div></form>`;
   };
   const make = async () => {
-    const t = ++tok; blob = null; if (url) URL.revokeObjectURL(url); url = ''; draw();
+    const t = ++tok; blob = null; if (url) URL.revokeObjectURL(url); url = '';
+    if (!me && hadSession()) await supa().catch(() => null);
+    draw();
     if (!link) link = await ctrLink(rr, rv, lang);
     if (t !== tok || !d.open) return;
     const bl = await ctrShareImage(lang, rr, rv, link).catch(() => null);
@@ -1791,6 +1881,8 @@ function ctrShare() {
   d.addEventListener('click', async e => {
     const b = e.target.closest('[data-sl]'); if (!b) return;
     // « Salles » (social.js) : la publication avec recto, verso et note, et la question « À grader ? »
+    if (b.dataset.sl === 'compte') { save('retourConnexion', location.hash); d.close(); location.hash = '#/reglages'; return; }
+    if (b.dataset.sl === 'pub') { S.avisPub = b.checked; saveS(); link = null; make(); return; }
     if (b.dataset.sl === 'salles') { d.close(); window.CallItSalles.depuisAnalyse(); return; }
     // Le lien seul (beaucoup d'applis gardent l'image et jettent le texte quand on partage les deux) : menu de partage, sinon copié
     if (b.dataset.sl === 'lien') { if (!link) return; try { if (navigator.share) { await navigator.share({ url: link.url }); return; } } catch (er) { if (er && er.name === 'AbortError') return; }
@@ -3761,7 +3853,7 @@ let LIEN_EXPIRE = /[?&]lien=expire\b/.test(location.search);
 if (LIEN_EXPIRE) history.replaceState(null, '', location.pathname + location.hash);
 function expiredBanner() {
   if (!LIEN_EXPIRE) return '';
-  return `<div class="pad" style="padding-top:max(14px, env(safe-area-inset-top))"><div class="banner"><div style="flex:1"><b>${F('Analyse ta carte gratuitement')}</b><div class="small">${F('Ce lien d’analyse a expiré : il dure 48 h. Une photo suffit pour mesurer la tienne.')}</div></div><a class="btn small primary" href="#/centrage" data-act="expclose">${F('Analyser')}</a><button class="iconbtn" data-act="expclose" aria-label="${F('Fermer')}" style="width:32px;height:32px">✕</button></div></div>`;
+  return `<div class="pad" style="padding-top:max(14px, env(safe-area-inset-top))"><div class="banner"><div style="flex:1"><b>${F('Analyse ta carte gratuitement')}</b><div class="small">${F('Ce lien d’analyse a expiré : il dure 7 jours. Une photo suffit pour mesurer la tienne.')}</div></div><a class="btn small primary" href="#/centrage" data-act="expclose">${F('Analyser')}</a><button class="iconbtn" data-act="expclose" aria-label="${F('Fermer')}" style="width:32px;height:32px">✕</button></div></div>`;
 }
 // Bandeau : après la 1re carte, puis de nouveau à partir de 5 si on l'a fermé
 function acctBanner(short) {
@@ -3782,7 +3874,7 @@ function viewPrivacy() {
   <p>Hébergement : Supabase, sur des serveurs situés dans l’Union européenne. Chaque compte ne peut lire que ses propres données (règles de sécurité de la base).</p>
   <p>Durée : tant que ton compte existe. Le bouton « Supprimer mon compte » efface immédiatement ton compte et toute ta collection en ligne.</p>
   <h2 class="h2">Tes droits (RGPD)</h2><p>Tu peux consulter, corriger, exporter (bouton « Exporter ma collection ») ou supprimer tes données à tout moment, et t’opposer à leur traitement. Tu peux aussi saisir le Garante privacy (garanteprivacy.it), l’autorité italienne dont dépend CallIt!, ou celle de ton pays (en France, la CNIL).</p>
-  <h2 class="h2">Partager une mesure (lien de 48 h)</h2><p>Si tu touches « Partager ma mesure » (centrage), l’image préparée (photos de la carte, mesures et verdict) et le nom de la carte sont envoyés à CallIt! pour créer un lien court (callitcards.com/xxxxx). Ce lien et l’image restent en ligne 48 h, puis sont effacés automatiquement. Rien d’autre n’est envoyé : ni compte, ni e-mail, ni position.</p>
+  <h2 class="h2">Partager une analyse (lien de 7 jours)</h2><p>Si tu touches « Partager mon analyse », l’image préparée (photos de la carte, mesures et verdict) et le nom de la carte sont envoyés à CallIt! pour créer un lien court (callitcards.com/xxxxx). Si tu es connecté à ton compte CallIt!, le lien y est rattaché, mais ton nom et ton e-mail n’apparaissent jamais sur la page. Le lien, l’image et les avis restent en ligne 7 jours, puis sont effacés automatiquement.</p><p>Avis des visiteurs (si tu le demandes) : les visiteurs du lien peuvent pointer des défauts sur les photos, voter, donner une note, ajuster le centrage ou dire un doute sur l’authenticité (que toi seul vois). Pour qu’une personne ne donne qu’un avis, son appareil garde un nombre tiré au hasard ; CallIt! n’en garde qu’une empreinte, sans nom, sans e-mail ni adresse IP. Ces avis sont effacés avec le lien.</p>
   <h2 class="h2">En voyage (boutiques de cartes)</h2><p>Pour trouver les boutiques autour d’une ville, le nom de la ville que tu tapes est envoyé à OpenStreetMap (services Nominatim et Overpass). Si tu choisis « Autour de moi », ta position est d’abord arrondie à environ 1 km, envoyée seulement pour cette recherche et jamais conservée. Tes étiquettes et ton passeport restent sur ton appareil. CallIt! n’enregistre que des commerces, jamais l’adresse d’un particulier.</p>
   <h2 class="h2">Devenir testeur de l’appli</h2><p>Si tu t’inscris comme testeur, on garde l’adresse e-mail que tu donnes, ton téléphone (Android ou iPhone) et la langue de l’appli. L’adresse sert seulement à t’ajouter au test de l’appli sur Google Play (ou sur l’App Store) et à te prévenir. Elle est effacée à la fin des tests, ou plus tôt sur simple demande à request@callitcards.com.</p>
   <h2 class="h2">Signaler un bug ou une idée</h2><p>Si tu nous écris depuis l’appli, on reçoit ton texte, ta capture d’écran si tu en ajoutes une, la page ouverte, la langue de l’appli et le type d’appareil (et ton compte si tu es connecté). Ces messages servent seulement à corriger et améliorer CallIt!. Ils sont effacés après traitement, au plus tard au bout d’un an.</p>
@@ -4992,6 +5084,7 @@ document.addEventListener('click', e => {
   else if (a === 'ctrcarte' && window.CallItDefauts && CallItDefauts.ouvrir()) { /* grande image avec les défauts numérotés */ }
   else if (a === 'ctrcarte') { const d = document.createElement('dialog'); d.className = 'ph-view ctr-zv'; d.innerHTML = `<form method="dialog"><button class="ph-view-in" aria-label="${F('Fermer')}"><img class="ctr-carte-big" src="${esc(ctrSrc(CTR.img))}" alt=""></button></form>`; document.body.appendChild(d); d.addEventListener('close', () => d.remove()); d.addEventListener('click', () => d.close()); d.showModal(); }
   else if (a === 'ctravis') ctrAvis();
+  else if (a === 'ctravisv') ctrAvisVisiteurs();
   else if (a === 'artsort') { artSort = el.dataset.v; render(); }
   else if (a === 'artmissing') { artMissing = !artMissing; artShown = 48; render(); }
   else if (a === 'artmore') { artShown += 48; render(); }
