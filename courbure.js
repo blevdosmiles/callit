@@ -176,7 +176,7 @@
     for (const [k, vert, b0, c0, dir, a, z] of cotes) {
       const r = ref[k] || ref.find(Boolean), at = (u, v) => vert ? [v, u] : [u, v];
       const T = [], vb = [], vc = [];
-      for (let u = Math.ceil(a + tol); u <= z - tol; u++) {
+      for (let u = Math.floor(a); u <= Math.ceil(z); u++) {
         T.push(u);
         // vrai bord : du fond vers l'intérieur, premier pixel de bordure suivi de run-1 autres
         let pb = null; for (let v = b0 - dir * m; dir > 0 ? v <= c0 : v >= c0; v += dir) { let ok = true; for (let t = 0; t < run && ok; t++) ok = estBord(...at(u, v + dir * t), r); if (ok) { pb = v; break; } }
@@ -192,11 +192,15 @@
           if (dd > best && estBord(...p1, r) && !estBord(...p2, r, true)) { best = dd; pc = v; } }
         vb.push(pb); vc.push(pc);
       }
-      for (const [vals, ligne] of [[lisse(T, vb), b0], [lisse(T, vc), c0]]) {
+      for (const [vals, ligne, brut] of [[lisse(T, vb), b0, vb], [lisse(T, vc), c0, vc]]) {
         if (!vals) continue;
         // on ne colorie que là où l'écart dépasse 0,35 % de la largeur (≈ 0,2 mm ; 0,6 % avant, trop haut pour le haut droit du dos du Gengar, 29/11) : en dessous, c'est le flou normal de la photo
         // ou un trait posé à un pixel près. Les bouts de zone sont fondus vers le trait pour un dessin continu.
-        const seuil = Math.max(1.5, cw * 0.0035), e = vals.map(v => { const dv = v - ligne, ad = Math.abs(dv); return ad > seuil ? ligne + dv * Math.min(1, (ad - seuil) / seuil + 0.5) : ligne; });
+        /* La courbe dit OÙ il y a une zone (pas de vague) ; la zone est remplie jusqu'à la vraie limite de la couleur relevée
+           sur la photo, plus un pixel, pour ne pas laisser de bleu foncé entre le rouge et le dessin (retour de Jérémie, 29/11). */
+        const seuil = Math.max(1.5, cw * 0.0035), e = vals.map((v, i) => { const dv = v - ligne, ad = Math.abs(dv); if (ad <= seuil) return ligne;
+          const r0 = brut[i], sg = Math.sign(dv), cible = r0 != null && Math.sign(r0 - ligne) === sg && Math.abs(r0 - v) < Math.max(3, seuil * 2) ? r0 : v;
+          return cible + sg; });
         /* « En trop » (rouge) et « manquant » (orange), idée de Jérémie (29/11) : la bordure est en trop quand le vrai bord sort
            du trait bleu ou que la bordure entre dans le dessin ; elle manque quand le bord rentre (le fond se voit entre le
            trait et la carte) ou que le dessin entre dans la bordure. */
