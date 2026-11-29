@@ -434,6 +434,79 @@ def troisieme_source(d, a_image, ancien):
                 out[i] = v
     print('CardCorpus : %d séries lues (%d en panne), %d cartes reçoivent une image, %d écartées (numéro différent ou plusieurs images)'
           % (len(m['sets']) - pannes, pannes, len(out), refus))
+    out.update(par_series(d, [a or str(i) in out for i, a in enumerate(a_image)]))
+    return out
+
+
+# Cartes sans produit Cardmarket (vieilles séries japonaises, cartes chinoises, thaïes, indonésiennes) : on relie d'abord
+# nos sets aux siens (même code de set, ou même date de sortie, dans le catalogue de la langue de la carte), puis les
+# cartes par leur numéro. Un set n'est retenu que si au moins 3 de ses cartes sont comparables par l'espèce et que 80 %
+# concordent ; chaque carte doit ensuite avoir la même espèce (ou, sans espèce, le même nom anglais s'il est connu).
+CATALOGUES_CC = {'ja': 'japanese', 'zh-tw': 'zh-hant', 'zh-cn': 'zh-hans', 'th': 'thai', 'id': 'indonesian', 'ko': 'korean'}
+
+
+def date_cc(x):
+    r = x.get('released')
+    return str((r.get('date') if isinstance(r, dict) else r) or '')[:10]
+
+
+def par_series(d, a_image):
+    cards, sets = d['cards'], d['sets']
+    restes = collections.defaultdict(list)
+    for i, c in enumerate(cards):
+        if not a_image[i] and sets[c['s']]['reg'] == 'ja':
+            restes[c['s']].append(i)
+    if not restes:
+        return {}
+    listes = {}
+    for cat in sorted(set(CATALOGUES_CC.values())):
+        j = lire_json(CC_API + 'sets/%s.json' % cat, essais=2, pause=5)
+        listes[cat] = (j.get('sets') if isinstance(j, dict) else j) or []
+    _sets = {}
+
+    def lire(sid):
+        if sid not in _sets:
+            j = lire_json(CC_API + 'sets/%s.json' % urllib.parse.quote(sid), essais=2, pause=5)
+            par = {}
+            for c in (j or {}).get('cards') or []:
+                f = (c.get('picture') or {}).get('front') or {}
+                par.setdefault(num_cc((c.get('number') or {}).get('short') or c['id']), []).append({
+                    'dex': {x.get('id') for x in c.get('species') or []}, 'en': norm(c.get('englishName') or ''),
+                    'img': f.get('image') if not f.get('watermark') else None})
+            _sets[sid] = par
+        return _sets[sid]
+    out, notes = {}, []
+    for si, sans in sorted(restes.items()):
+        s = sets[si]
+        langues = [l for l in CATALOGUES_CC if any(l in cards[i]['n'] for i in sans)] or ['ja']
+        tous = [i for i, c in enumerate(cards) if c['s'] == si]
+        for l in langues:
+            cands = [x['id'] for x in listes.get(CATALOGUES_CC[l], [])
+                     if norm(x.get('code') or '') == norm(s['id']) or (s.get('date') and date_cc(x) == s['date'])]
+            retenu = None
+            for sid in cands:
+                par = lire(sid)
+                comp = [(i, par[num_cc(cards[i]['num'])]) for i in tous if cards[i].get('dex') and len(par.get(num_cc(cards[i]['num']), [])) == 1]
+                comp = [(i, p[0]) for i, p in comp if p[0]['dex']]
+                bons = sum(1 for i, p in comp if cards[i]['dex'] in p['dex'])
+                if len(comp) >= min(3, len(tous)) and bons >= 0.8 * len(comp):
+                    retenu = sid
+                    break
+            if not retenu:
+                continue
+            par, n = lire(retenu), 0
+            for i in sans:
+                c, p = cards[i], par.get(num_cc(cards[i]['num']), [])
+                if str(i) in out or len(p) != 1 or not p[0]['img']:
+                    continue
+                p = p[0]
+                if (c.get('dex') and p['dex'] and c['dex'] in p['dex']) or (not c.get('dex') and not p['dex'] and (
+                        not c['n'].get('en') or not p['en'] or norm(c['n']['en']) == p['en'])):
+                    out[str(i)] = p['img']
+                    n += 1
+            if n:
+                notes.append('%s ← %s %d' % (s['id'], retenu, n))
+    print('CardCorpus par set et numéro : %d cartes | %s' % (len(out), ', '.join(notes[:40])))
     return out
 
 
