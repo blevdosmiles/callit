@@ -1113,13 +1113,13 @@ function ctrCourbeMaj() {
 function ctrCourbeBloc() {
   ctrCourbeMaj();
   const c = CTR.courbe, img = CTR.img;
-  if (ctrCourbeIgn(img)) return `<div class="panel stack ctr-courbe" style="gap:6px"><b>${F('Centrage non compté')}</b><div class="small">${F('Tu as choisi d’ignorer le centrage de cette photo : carte courbée, mesure approximative.')}</div><button class="linkbtn" data-act="ctrcourbecompte" style="align-self:flex-start">${F('Le compter quand même')}</button></div>`;
+  if (ctrCourbeIgn(img)) return ''; // le résultat montre déjà « non compté » (ctrVerdict)
   if (!c || c.img !== img || !c.v || !c.v.courbe || CTR.courbeNon.has(img)) return '';
-  return `<div class="panel stack ctr-courbe" style="gap:8px"><b style="font-size:var(--t-m)">${F('Carte courbée ?')}</b>
-    <div class="small">${F('Les bords de la carte ne sont pas tout à fait droits sur la photo. Une carte courbée (humidité, usure) fausse la mesure du centrage.')}</div>
-    <div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F('Refaire la photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile3"></label><button class="btn small" data-act="ctrcourbeign">${F('Ignorer le centrage')}</button></div>
-    <div class="small">${F('Pour une photo à plat : glisse la carte dans un toploader, ou pose une vitre dessus, sans reflet.')}</div>
-    <button class="linkbtn" data-act="ctrcourbenon" style="align-self:flex-start">${F('Elle est bien plate')}</button></div>`;
+  // Compact (retour de Jérémie, 29/11) : chaque bouton a son explication à côté, sur la même ligne
+  const ligne = 'gap:8px;flex-wrap:wrap;align-items:center';
+  return `<div class="panel stack ctr-courbe" style="gap:10px"><div><b>${F('Carte courbée ?')}</b> <span class="small">${F('Les bords ne sont pas droits sur la photo : le centrage risque d’être faux.')}</span></div>
+    <div class="row" style="${ligne}"><label class="btn small primary" style="flex:none">${icon('camera', 16)} ${F('Refaire la photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile3"></label><span class="small" style="flex:1;min-width:140px">${F('dans un toploader ou sous une vitre')}</span></div>
+    <div class="row" style="${ligne}"><button class="btn small" data-act="ctrcourbeign" style="flex:none">${F('Ignorer le centrage')}</button><button class="linkbtn small" data-act="ctrcourbenon">${F('Elle est bien plate')}</button></div></div>`;
 }
 const CTR_NAMES = ['Bord gauche', 'Cadre gauche', 'Cadre droit', 'Bord droit', 'Bord haut', 'Cadre haut', 'Cadre bas', 'Bord bas'];
 function ctrDetect(img, hint, type = CTR.type) {
@@ -1690,7 +1690,7 @@ function ctrGrades(rr, rv) {
 }
 function ctrVerdict() {
   let rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return '';
-  const crb = [rr, rv].filter(r => r && r.courbe).length, crbTxt = `<div class="note">${F('Carte courbée : centrage approximatif, non compté dans la note.')}</div>`;
+  const crb = [rr, rv].filter(r => r && r.courbe).length, crbTxt = `<div class="row small" style="gap:8px;flex-wrap:wrap;align-items:center;justify-content:center"><span class="chip" style="pointer-events:none">≈ ${F('Carte courbée : non compté')}</span><button class="linkbtn small" data-act="ctrcourbecompte">${F('Le compter')}</button></div>`;
   if (crb && !(rr && !rr.courbe) && !(rv && !rv.courbe)) return crbTxt;
   if (rr && rr.courbe) rr = null; if (rv && rv.courbe) rv = null;
   const G = ctrGrades(rr, rv), n = x => x.toLocaleString(LOCALE), b = (x, ok) => `<b class="${ok ? 'gain' : ''}">${x}</b>`, mid = `<b class="ctr-mid">${F('limite')}</b>`;

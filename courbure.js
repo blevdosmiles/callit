@@ -65,11 +65,11 @@
     const R_OUT = Math.round(cw * 0.03), R_IN = Math.round(cw * 0.02);
     // [côté, trait du bord, trait du cadre, vertical ?, coordonnée qui grandit vers l'intérieur]
     const cotes = [['l', 0, 1, true, 1], ['r', 3, 2, true, -1], ['t', 4, 5, false, 1], ['b', 7, 6, false, -1]];
-    const out = {};
+    const out = {}, raw = {};
     for (const [k, io, ii, vert, dir] of cotes) {
       const go = vert ? X[io] : Y[io - 4], gi = vert ? X[ii] : Y[ii - 4];
       const po = ts.map(t => saut(vert, t, go, R_OUT)), pi = ts.map(t => saut(vert, t, gi, R_IN));
-      const fo = fit(ts, po), fi = fit(ts, pi);
+      const fo = fit(ts, po), fi = fit(ts, pi); raw[k] = { po, pi };
       // Épaisseur de la bordure le long du côté : écart entre le plus épais et le plus fin, rapporté à l'épaisseur moyenne
       const ep = ts.map((_, i) => po[i] != null && pi[i] != null ? (pi[i] - po[i]) * dir : null).filter(v => v != null && v > 0);
       const moy = ep.length ? ep.reduce((s, v) => s + v, 0) / ep.length : 0;
@@ -77,6 +77,14 @@
       out[k] = { bord: fo && { sag: fo.sag * dir / cw * 100, rms: fo.rms / cw * 100 }, cadre: fi && { sag: fi.sag * dir / cw * 100, rms: fi.rms / cw * 100 },
         ecart: ep.length >= 7 && moy > 2 ? (Math.max(...ep) - Math.min(...ep)) / moy : null };
     }
+    // Idée de Jérémie (29/11) : l'épaisseur totale des bordures d'un même sens (gauche + droite, haut + bas) ne dépend pas
+    // du centrage. Sur une carte plate elle est la même près des coins et au milieu ; sur une carte courbée, elle change.
+    const tot = (a1, a2) => ts.map((_, i) => { const A = a1.po[i], B = a1.pi[i], C = a2.po[i], D = a2.pi[i]; return [A, B, C, D].every(v => v != null) ? Math.abs(B - A) + Math.abs(C - D) : null; });
+    const varie = T => { const bout = [T[0], T[1], T[N - 2], T[N - 1]].filter(v => v != null), mil = T.slice(3, N - 3).filter(v => v != null);
+      if (bout.length < 3 || mil.length < 3) return null; const m = l => l.reduce((x, y) => x + y, 0) / l.length, mm = m(mil); return mm > 2 ? { var: (m(bout) - mm) / mm, tot: mm / cw * 100 } : null; };
+    // Seulement si les 4 traits de ce sens sont lus proprement (holo, full art : le cadre se lit mal, l'écart ne veut rien dire)
+    const net = (a1, a2) => [out[a1].bord, out[a1].cadre, out[a2].bord, out[a2].cadre].every(f => f && f.rms < 0.12);
+    out.sx = net('l', 'r') ? varie(tot(raw.l, raw.r)) : null; out.sy = net('t', 'b') ? varie(tot(raw.t, raw.b)) : null;
     return out;
   }
 
@@ -85,13 +93,17 @@
      forte flèche nette était 0,28 % (léger effet d'objectif) ; une carte simulée relevée de 3 mm aux bouts donne 0,65 %.
      Si le cadre imprimé se lit bien et ne suit pas du tout le bord, c'est le bord seul qui est abîmé (coupe, bord blanchi,
      reflet) : le côté ne compte pas. Sur une carte courbée, le cadre se bombe avec le bord. */
-  const SEUIL = 0.45;
+  const SEUIL = 0.45, SEUIL_EP = 0.06;
   function verdict(m) {
     if (!m) return null;
-    const cotes = Object.keys(m).filter(k => { const { bord: b, cadre: c } = m[k];
+    const cotes = ['l', 'r', 't', 'b'].filter(k => { const { bord: b, cadre: c } = m[k];
       if (!b || b.rms > 0.12 || Math.abs(b.sag) < SEUIL) return false;
       return !(c && c.rms < 0.2 && Math.abs(c.sag - b.sag) > Math.abs(b.sag) * 0.6); });
-    const fort = cotes.some(k => Math.abs(m[k].bord.sag) >= SEUIL * 2) || cotes.length >= 2;
+    // 2e signe (idée de Jérémie) : bordures plus épaisses ou plus fines près des coins qu'au milieu, à épaisseur totale égale
+    // sur une carte plate. Vraies photos à plat lues proprement : 3,4 % d'écart au plus ; dos du Gengar du 28/11 : 7,7 %.
+    const sens = ['sx', 'sy'].filter(k => m[k] && m[k].tot >= 5 && Math.abs(m[k].var) >= SEUIL_EP);
+    cotes.push(...sens);
+    const fort = cotes.some(k => (m[k].bord ? Math.abs(m[k].bord.sag) >= SEUIL * 2 : Math.abs(m[k].var) >= SEUIL_EP * 1.7)) || cotes.length >= 2;
     return { courbe: cotes.length > 0, fort, cotes };
   }
 
