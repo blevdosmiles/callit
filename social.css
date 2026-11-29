@@ -138,3 +138,4 @@ dialog.so-vue { position: fixed; inset: 0; width: 100%; height: 100%; max-width:
 .so-why { display: flex; align-items: center; gap: 6px; margin: 0 12px 8px; font-size: 12px; font-weight: 600; color: var(--gain); }
 .so-why i { font-style: normal; flex: none; width: 18px; height: 18px; border-radius: 9px; background: var(--soft, var(--surface)); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
 .so-why.n { color: var(--muted); }
+.so-com-aime { padding: 0; font-weight: 600; }

@@ -87,6 +87,7 @@
       if (a.k === 'vote') await voter(a.id, a.oui === '1', null);
       else if (a.k === 'suivre') { await c.from('sl_abonnements').insert({ suivi: a.u }); fil.posts.forEach(p => { if (p.user_id === a.u) p.suivi = true; }); dessiner(); toast(tr('C’est fait.')); }
       else if (a.k === 'aime') { await c.from('sl_aime').insert({ post_id: +a.id }); rafraichir(a.id); }
+      else if (a.k === 'aimecom') { await c.from('sl_aime_com').insert({ com_id: +a.id }); if (a.p) rafraichir(a.p); }
       else if (a.k === 'publier') choisirPublier();
     } catch (e) { /* rien : la personne peut refaire l'action */ }
     finally { reprise = false; }
@@ -305,7 +306,7 @@
     const cmp = p.a_grader && (p.mon_vote || moi || (p.grade && p.grade.etat === 'recue')) ? `<div class="so-blk"><div class="so-cmp"><div><span class="small">${tr('Analyse CallIt!')}</span><b>${p.carte && p.carte.note ? esc(noteTxt(p.carte.note)) : '–'}</b> <span class="small">${tr('au mieux')}</span></div><div><span class="small">${tr('Avis de la communauté')}</span><b>${p.note_moy != null ? esc(noteTxt(p.note_moy)) : '–'}</b> <span class="small">${F(p.oui + p.non > 1 ? '{0} votes' : '{0} vote', p.oui + p.non)}</span></div></div>${p.mon_vote ? `<div class="small" style="margin-top:6px">${F('Tu as voté {0}.', (p.mon_vote.oui ? tr('oui') : tr('non')) + (p.mon_vote.note != null ? ', ' + noteTxt(p.mon_vote.note) : ''))} <button class="linkbtn" data-so="voir" data-id="${p.id}">${tr('Changer')}</button></div>` : ''}</div>` : '';
     const suivi = moi && p.a_grader ? (!p.grade ? `<div class="so-blk row"><span class="grow small">${tr('Tu l’envoies faire grader ? Dis-le, les votants verront qui avait raison.')}</span><button class="btn small" data-so="envoyee" data-id="${p.id}">${tr('Envoyée')}</button></div>`
       : p.grade.etat === 'envoyee' ? `<div class="so-blk row"><span class="grow small">${tr('Ta carte est revenue ? Entre la note et le numéro du certificat.')}</span><button class="btn small" data-so="recue" data-id="${p.id}">${tr('Note reçue')}</button></div>` : '') : '';
-    const coms = (x.coms || []).map(c => `<div class="so-com">${av(c.user_id, c.pseudo, 'p')}<div class="grow"><a class="so-name" href="#/salles/u/${c.user_id}">${esc(c.pseudo || '?')}</a>${c.vote ? `<span class="so-vt">${c.vote.oui ? tr('oui') : tr('non')}${c.vote.note != null ? ' · ' + esc(noteTxt(c.vote.note)) : ''}</span>` : ''}<div data-noi18n>${esc(c.texte)}</div><div class="small">${quand(c.cree)}${(me && (c.user_id === me.id || moi)) ? ` · <button class="linkbtn" data-so="suppcom" data-c="${c.id}">${tr('Supprimer')}</button>` : me ? ` · <button class="linkbtn" data-so="signaler" data-t="commentaire" data-c="${c.id}">${tr('Signaler')}</button>` : ''}</div></div></div>`).join('');
+    const coms = (x.coms || []).map(c => `<div class="so-com">${av(c.user_id, c.pseudo, 'p')}<div class="grow"><a class="so-name" href="#/salles/u/${c.user_id}">${esc(c.pseudo || '?')}</a>${c.vote ? `<span class="so-vt">${c.vote.oui ? tr('oui') : tr('non')}${c.vote.note != null ? ' · ' + esc(noteTxt(c.vote.note)) : ''}</span>` : ''}<div data-noi18n>${esc(c.texte)}</div><div class="small so-com-pied"><button class="so-act so-com-aime${c.j_aime ? ' on' : ''}" data-so="aimecom" data-id="${c.id}" data-p="${p.id}" aria-pressed="${!!c.j_aime}" aria-label="${tr('J’aime')}">${c.j_aime ? '♥' : '♡'}${c.aime ? ' ' + c.aime : ''}</button> · ${quand(c.cree)}${(me && (c.user_id === me.id || moi)) ? ` · <button class="linkbtn" data-so="suppcom" data-c="${c.id}">${tr('Supprimer')}</button>` : me ? ` · <button class="linkbtn" data-so="signaler" data-t="commentaire" data-c="${c.id}">${tr('Signaler')}</button>` : ''}</div></div></div>`).join('');
     const ecrire = p.commentaires_ok ? `<form class="so-ecrire" data-so-form="com" data-id="${p.id}"><input class="fld" name="t" maxlength="500" placeholder="${tr('Écrire un commentaire…')}" autocomplete="off"><button class="btn">${tr('Envoyer')}</button></form>` : `<div class="small">${tr('Commentaires fermés par l’auteur.')}</div>`;
     return `<div class="so">${tete}<div class="so-feed">${carte(p, true)}${cmp}${suivi}<div class="so-blk"><b>${F(p.nb_com > 1 ? '{0} commentaires' : '{0} commentaire', p.nb_com)}</b>${coms}${ecrire}</div></div></div>`;
   }
@@ -353,6 +354,10 @@
       const ids = [...new Set(cl.map(x => x.user_id))];
       const [pr, vo] = ids.length ? await Promise.all([c.from('sl_profils').select('user_id,pseudo').in('user_id', ids), c.from('sl_votes').select('user_id,oui,note').eq('post_id', id).in('user_id', ids)]) : [{ data: [] }, { data: [] }];
       const ps = new Map((pr.data || []).map(x => [x.user_id, x.pseudo])), vs = new Map((vo.data || []).map(x => [x.user_id, x]));
+      // j'aime des commentaires (une ligne par j'aime) : nombre + le mien ; les plus aimés passent en haut
+      const cids = cl.map(x => x.id), ai = cids.length ? ((await c.from('sl_aime_com').select('com_id,user_id').in('com_id', cids)).data || []) : [];
+      cl.forEach(x => { const l = ai.filter(a => a.com_id === x.id); x.aime = l.length; x.j_aime = !!(me && l.some(a => a.user_id === me.id)); });
+      cl.sort((a, b) => (b.aime - a.aime) || String(a.cree).localeCompare(String(b.cree)));
       // l'avis des autres reste caché tant que je n'ai pas voté (sauf l'auteur et une fois la carte revenue)
       const montre = post && (post.mon_vote || (me && post.user_id === me.id) || (post.grade && post.grade.etat === 'recue'));
       cache.set(k, { post, coms: cl.filter(x => ps.has(x.user_id)).map(x => ({ ...x, pseudo: ps.get(x.user_id), vote: montre ? vs.get(x.user_id) : null })) });
@@ -700,7 +705,7 @@
     if (k === 'signaler') { if (await pret()) signaler(b.dataset.t, b.dataset.c); return; }
     if (k === 'envoyee' || k === 'recue') { feuilleGrade(id, k); return; }
     if (occupe.has(k + id + b.dataset.u)) return;
-    if (!(await pret({ k, id, u: b.dataset.u, oui: b.dataset.oui }))) return;
+    if (!(await pret({ k, id, u: b.dataset.u, oui: b.dataset.oui, p: b.dataset.p }))) return;
     occupe.add(k + id + b.dataset.u);
     try {
       const c = await client();
@@ -709,6 +714,11 @@
         const avant = p.j_aime; p.j_aime = !avant; p.aime += avant ? -1 : 1; dessiner(); // tout de suite à l'écran
         const r = avant ? await c.from('sl_aime').delete().eq('post_id', p.id).eq('user_id', me.id) : await c.from('sl_aime').insert({ post_id: p.id });
         if (r.error && r.error.code !== '23505') { p.j_aime = avant; p.aime += avant ? 1 : -1; dessiner(); toast(tr('Envoi impossible. Réessaie plus tard.')); }
+      } else if (k === 'aimecom') {
+        const x = cache.get('p' + b.dataset.p), cm = x && (x.coms || []).find(y => String(y.id) === String(id)); if (!cm) return;
+        const avant = cm.j_aime; cm.j_aime = !avant; cm.aime += avant ? -1 : 1; dessiner();
+        const r = avant ? await c.from('sl_aime_com').delete().eq('com_id', cm.id).eq('user_id', me.id) : await c.from('sl_aime_com').insert({ com_id: cm.id });
+        if (r.error && r.error.code !== '23505') { cm.j_aime = avant; cm.aime += avant ? 1 : -1; dessiner(); toast(tr('Envoi impossible. Réessaie plus tard.')); }
       } else if (k === 'vote') {
         await voter(id, b.dataset.oui === '1', null);
       } else if (k === 'suivre' || k === 'nesuisplus') {
