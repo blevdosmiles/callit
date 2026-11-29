@@ -1865,6 +1865,11 @@ async function ctrShareImage(lang, rr, rv, link) {
     geo[n] = { i, nw, nh, sx0, sy0, k2, dx, dy, dw, dh };
     g.save(); g.shadowColor = 'rgba(20,20,10,.45)'; g.shadowBlur = 36; g.shadowOffsetY = 18; g.fillStyle = '#ebebe8'; rr2(dx, dy, dw, dh, 12); g.fill(); g.restore();
     g.save(); rr2(dx, dy, dw, dh, 12); g.clip(); g.drawImage(i, sx0, sy0, sx1 - sx0, sy1 - sy0, dx, dy, dw, dh);
+    // Ce qui sort de la carte (fond, doigt, pochette, au-delà des traits bleus) est estompé dans la couleur de l'image
+    // (demande de Jérémie, 29/11/2026) : l'œil va sur la carte, et on voit quand même que les bords ont été trouvés.
+    { const bx0 = dx + (cx0 - sx0) * k2, bx1 = dx + (cx1 - sx0) * k2, by0 = dy + (cy0 - sy0) * k2, by1 = dy + (cy1 - sy0) * k2, rc = (bx1 - bx0) * 0.045;
+      g.save(); g.beginPath(); g.rect(dx, dy, dw, dh); g.roundRect ? g.roundRect(bx0, by0, bx1 - bx0, by1 - by0, rc) : g.rect(bx0, by0, bx1 - bx0, by1 - by0);
+      g.fillStyle = 'rgba(235,235,232,.82)'; g.fill('evenodd'); g.restore(); }
     g.lineWidth = 2; g.setLineDash([7, 5]);
     L.forEach((v, j) => {
       g.strokeStyle = [0, 3, 4, 7].includes(j) ? '#6fb0ff' : '#47e08f'; g.beginPath();
