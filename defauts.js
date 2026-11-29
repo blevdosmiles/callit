@@ -7,8 +7,7 @@
    côté (écran, image partagée, lien court), avec « Corrigée par toi » / « Corrigée par le propriétaire ».
    Seul le propriétaire corrige, sur son appareil : les corrections sont gardées dans localStorage (callit.corr), par photo.
 
-   Gros plan et étiquette envoyés à CallIt! seulement si la case est cochée (table « retours », page « #/centrage
-   etiquette ») : ils servent d'exemples pour mieux reconnaître les défauts, quand plusieurs personnes disent la même chose. */
+   Gros plan et étiquette envoyés à CallIt! seulement si la case est cochée (table « exemples_defauts ») : ils servent d'exemples pour mieux reconnaître les défauts, quand plusieurs personnes disent la même chose. */
 (function () {
   'use strict';
   const S2 = x => typeof x === 'string' ? x.trim() : '';
@@ -248,21 +247,35 @@
     return true;
   }
 
-  // Gros plan + étiquette envoyés à CallIt! (case cochée seulement). Rien de personnel : la zone de la carte et le mot choisi.
+  // Gros plan + étiquette envoyés à CallIt! (case cochée seulement), dans la table exemples_defauts (outils/supabase/
+  // exemples_defauts.sql) : la zone de la carte, le mot choisi et ce que l'analyse avait lu. Rien de personnel : un numéro
+  // d'appareil tiré au hasard (pour compter une voix par appareil), jamais le nom ni le navigateur. Envoi seul, pas de relecture.
+  const CONSENT = '2026-11-29'; // version du texte de la case « Envoyer ce gros plan… » ; à changer si ce texte change
+  const appareil = () => { try { let v = localStorage.getItem('callit.appareil'); if (!v || v.length < 8 || v.length > 64) { const a = new Uint8Array(12); crypto.getRandomValues(a); v = Array.from(a, x => x.toString(16).padStart(2, '0')).join(''); localStorage.setItem('callit.appareil', v); } return v; } catch (e) { return 'sans-stockage-' + Math.random().toString(36).slice(2, 12); } };
+  const surCarte = (v, a, b) => b - a > 1 ? Math.max(0, Math.min(100, Math.round((v - a) / (b - a) * 1000) / 10)) : Math.max(0, Math.min(100, Math.round(v * 10) / 10));
   async function envoyer(s, it, autre) {
     try {
       const im = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = it.img; });
       const W = im.naturalWidth, H = im.naturalHeight, half = Math.max(0.06, it.t / 100 * 1.4) * W, cx = it.x / 100 * W, cy = it.y / 100 * H;
-      const cv = document.createElement('canvas'), k = Math.min(2, 640 / (2 * half)); cv.width = cv.height = Math.round(2 * half * k);
-      cv.getContext('2d').drawImage(im, cx - half, cy - half, 2 * half, 2 * half, 0, 0, cv.width, cv.height);
-      let shot = cv.toDataURL('image/jpeg', 0.85); if (shot.length > 580000) shot = cv.toDataURL('image/jpeg', 0.6);
-      const nom = s.side === 'no' ? (PASK[s.tag] || s.tag) : (DEFK[s.tag] || [, s.tag])[1];
-      const texte = [`Étiquette défaut : ${s.side === 'no' ? 'pas un défaut' : 'défaut'} · ${nom}${autre ? ` (« ${autre} »)` : ''}`,
-        `Partie : ${it.k || s.k || '?'} · face ${it.f} · zone ${Math.round(it.x)} %, ${Math.round(it.y)} %${it.i == null && it.ai == null ? ' · ajouté par la personne' : ''}`,
-        `Analyse : coins ${S2(it.j.coins_niveau) || '?'}, bords ${S2(it.j.bords_niveau) || '?'}, surface ${S2(it.j.surface_niveau) || '?'}, plis ${S2(it.j.plis) || '?'}`,
-        `Carte : ${CTR.key || '?'}`].join('\n');
+      const cv = document.createElement('canvas'), k = Math.min(1, 320 / (2 * half)); cv.width = cv.height = Math.max(32, Math.round(2 * half * k));
+      const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
+      g.drawImage(im, cx - half, cy - half, 2 * half, 2 * half, 0, 0, cv.width, cv.height);
+      let image = ''; for (const q of [0.85, 0.7, 0.5]) { image = cv.toDataURL('image/jpeg', q); if (image.length < 160000) break; }
+      if (!image.startsWith('data:image/jpeg;base64,') || image.length >= 160000) return;
+      const L = facesL()[it.img], j = it.j || {}, partie = it.k || s.k;
+      const lu = { coins: S2(j.coins_niveau) || null, bords: S2(j.bords_niveau) || null, surface: S2(j.surface_niveau) || null, plis: S2(j.plis) || null };
+      const r = (CTR.iaAll || {})[it.img] || {};
+      const ligne = {
+        appareil: appareil(), verdict: s.side === 'no' ? 'pas_defaut' : 'defaut', etiquette: s.tag, autre: autre || null,
+        source: it.i == null ? 'ajout' : 'analyse', partie: ['coins', 'bords', 'surface'].includes(partie) ? partie : null,
+        face: it.f === 'verso' ? 'verso' : it.f === 'recto' ? 'recto' : null,
+        x: Array.isArray(L) && L.length === 8 ? surCarte(it.x, L[0], L[3]) : surCarte(it.x, 0, 0),
+        y: Array.isArray(L) && L.length === 8 ? surCarte(it.y, L[4], L[7]) : surCarte(it.y, 0, 0),
+        lecture_ia: lu, carte: CTR.key ? String(CTR.key).slice(0, 80) : null, photo: cleDe(it.img).slice(0, 80), image,
+        lumiere: r.lampe ? 'lampe' : 'normal', consentement: CONSENT, langue: String(UI || '').slice(0, 10) || null
+      };
       const c = typeof supa === 'function' ? await supa() : null; if (!c) return;
-      await c.from('retours').insert({ kind: 'bug', texte: texte.slice(0, 3000), capture: shot.length < 590000 ? shot : null, page: '#/centrage etiquette', langue: UI, appareil: navigator.userAgent.slice(0, 300) });
+      await c.from('exemples_defauts').insert(ligne); // pas de .select() : la table n'est pas lisible depuis l'appli
     } catch (e) { /* pas de réseau : la correction reste sur l'appareil */ }
   }
 
