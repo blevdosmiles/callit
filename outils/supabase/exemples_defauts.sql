@@ -29,8 +29,8 @@ create table if not exists public.exemples_defauts (
   -- position du centre de la zone, en % de la carte redressée
   x real check (x is null or (x >= 0 and x <= 100)),
   y real check (y is null or (y >= 0 and y <= 100)),
-  -- ce que l'analyse avait écrit (niveaux coins/bords/surface/plis), pour mesurer où elle se trompe
-  analyse jsonb check (analyse is null or length(analyse::text) <= 2000),
+  -- ce que l'analyse avait écrit (niveaux coins/bords/surface/plis), pour mesurer où elle se trompe (« analyse » est un mot réservé de PostgreSQL)
+  lecture_ia jsonb check (lecture_ia is null or length(lecture_ia::text) <= 2000),
   carte text check (carte is null or length(carte) <= 80),
   -- identifiant de la photo (empreinte) : plusieurs personnes qui parlent de la même zone de la même photo = concordance
   photo text check (photo is null or length(photo) <= 80),
@@ -49,7 +49,7 @@ create index if not exists exemples_defauts_photo on public.exemples_defauts (ph
 create index if not exists exemples_defauts_date on public.exemples_defauts (created_at);
 alter table public.exemples_defauts enable row level security;
 revoke all on public.exemples_defauts from anon, authenticated;
-grant insert (appareil, verdict, etiquette, autre, source, partie, face, x, y, analyse, carte, photo, image, lumiere, consentement, langue)
+grant insert (appareil, verdict, etiquette, autre, source, partie, face, x, y, lecture_ia, carte, photo, image, lumiere, consentement, langue)
   on public.exemples_defauts to anon, authenticated;
 drop policy if exists "envoyer un exemple" on public.exemples_defauts;
 create policy "envoyer un exemple" on public.exemples_defauts for insert to anon, authenticated
