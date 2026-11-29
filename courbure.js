@@ -150,10 +150,24 @@
        sont lissées sur toute la longueur, puis la zone entre le trait droit et la vraie limite est coloriée en rouge. */
     const mi = cw * 0.015, run = 3, out = document.createElement('canvas'); out.width = W; out.height = H; const og = out.getContext('2d');
     og.fillStyle = 'rgba(230,30,30,0.62)'; let aire = 0;
-    const lisse = (v) => { const n = v.length, idx = v.map((x, i) => x == null ? -1 : i).filter(i => i >= 0); if (idx.length < n * 0.5) return null;
-      const f = v.map((x, i) => { if (x != null) return x; let a = idx.filter(j => j < i).pop(), b = idx.find(j => j > i); a = a == null ? b : a; b = b == null ? a : b; return a === b ? v[a] : v[a] + (v[b] - v[a]) * (i - a) / (b - a); });
-      const w = Math.max(2, Math.round(n * 0.02)), med = f.map((_, i) => { const s2 = f.slice(Math.max(0, i - w), i + w + 1).sort((p2, q) => p2 - q); return s2[s2.length >> 1]; });
-      return med.map((_, i) => { const s2 = med.slice(Math.max(0, i - w), i + w + 1); return s2.reduce((p2, q) => p2 + q, 0) / s2.length; }); };
+    /* Une carte courbée se bombe d'un seul tenant : la vraie limite d'un côté est une droite ou une courbe douce, jamais une
+       vague (retour de Jérémie, 29/11). On ajuste donc une parabole sur les positions relevées, en écartant les points
+       qui s'en éloignent trop (ombre d'un doigt, reflet, tache) : ils ne forment pas de zone. */
+    const lisse = (T, v) => {
+      let P = T.map((u, i) => [u, v[i]]).filter(p2 => p2[1] != null); const n0 = P.length; if (n0 < T.length * 0.5) return null;
+      const u0 = (T[0] + T[T.length - 1]) / 2, sc2 = (T[T.length - 1] - T[0]) / 2 || 1; let k = null;
+      for (let pass = 0; pass < 5; pass++) {
+        let s0 = 0, s1 = 0, s2 = 0, s3 = 0, s4 = 0, y0 = 0, y1 = 0, y2 = 0;
+        for (const [u, y] of P) { const x = (u - u0) / sc2, x2 = x * x; s0++; s1 += x; s2 += x2; s3 += x2 * x; s4 += x2 * x2; y0 += y; y1 += x * y; y2 += x2 * y; }
+        const M = [[s0, s1, s2, y0], [s1, s2, s3, y1], [s2, s3, s4, y2]];
+        for (let c = 0; c < 3; c++) { let pv = c; for (let r2 = c + 1; r2 < 3; r2++) if (Math.abs(M[r2][c]) > Math.abs(M[pv][c])) pv = r2; [M[c], M[pv]] = [M[pv], M[c]]; if (Math.abs(M[c][c]) < 1e-9) return null; for (let r2 = 0; r2 < 3; r2++) if (r2 !== c) { const f = M[r2][c] / M[c][c]; for (let q = c; q < 4; q++) M[r2][q] -= f * M[c][q]; } }
+        k = [M[0][3] / M[0][0], M[1][3] / M[1][1], M[2][3] / M[2][2]];
+        const res = P.map(([u, y]) => { const x = (u - u0) / sc2; return Math.abs(y - (k[0] + k[1] * x + k[2] * x * x)); });
+        const mad = [...res].sort((a2, b2) => a2 - b2)[res.length >> 1], lim = Math.max(1.5, mad * 3);
+        const P2 = P.filter((_, i2) => res[i2] <= lim); if (P2.length === P.length || P2.length < n0 * 0.5) break; P = P2;
+      }
+      return T.map(u => { const x = (u - u0) / sc2; return k[0] + k[1] * x + k[2] * x * x; });
+    };
     // [côté, vertical ?, position du trait bleu, du trait vert, sens vers l'intérieur, début et fin le long du côté]
     const cotes = [[0, true, X0, X1, 1, Y1, Y2], [1, true, X3, X2, -1, Y1, Y2], [2, false, Y0, Y1, 1, X1, X2], [3, false, Y3, Y2, -1, X1, X2]];
     for (const [k, vert, b0, c0, dir, a, z] of cotes) {
@@ -167,7 +181,7 @@
         let pc = null; for (let v = c0 + dir * mi; dir > 0 ? v >= b0 : v <= b0; v -= dir) { let ok = true; for (let t = 0; t < run && ok; t++) ok = estBord(...at(u, v - dir * t), r, true); if (ok) { pc = v; break; } }
         vb.push(pb); vc.push(pc);
       }
-      for (const [vals, ligne] of [[lisse(vb), b0], [lisse(vc), c0]]) {
+      for (const [vals, ligne] of [[lisse(T, vb), b0], [lisse(T, vc), c0]]) {
         if (!vals) continue;
         // on ne colorie que là où l'écart dépasse 0,6 % de la largeur (≈ 0,4 mm) : en dessous, c'est le flou normal de la photo
         // ou un trait posé à un pixel près. Les bouts de zone sont fondus vers le trait pour un dessin continu.
@@ -177,6 +191,19 @@
         e.forEach(v => { aire += Math.abs(v - ligne); });
       }
     }
+    // Coins (29/11) : au-delà de l'arrondi attendu, il ne devrait y avoir que le fond. De la couleur de la bordure qui dépasse
+    // là est soulignée aussi. Le creux à l'intérieur de l'arrondi, lui, est normal : on n'y marque rien.
+    const cm = document.createElement('canvas'); cm.width = W; cm.height = H; const cg = cm.getContext('2d'), cd2 = cg.createImageData(W, H), px = cd2.data;
+    const coins = [[X0, Y0, X1, Y1], [X2, Y0, X3, Y1], [X0, Y2, X1, Y3], [X2, Y2, X3, Y3]];
+    for (const [ax, ay, bx, by] of coins) {
+      const k = ref[ay === Y0 ? 2 : 3] || ref.find(Boolean);
+      for (let y = Math.max(0, Math.floor(ay - m)); y <= Math.min(H - 1, Math.ceil(by + m)); y++) for (let x = Math.max(0, Math.floor(ax - m)); x <= Math.min(W - 1, Math.ceil(bx + m)); x++) {
+        if (x > X1 && x < X2 || y > Y1 && y < Y2) continue;
+        const sc = sdCard(x, y); if (sc < tol * 1.5 || sc > m) continue;
+        if (estBord(x, y, k, true)) { const o = (y * W + x) * 4; px[o] = 230; px[o + 1] = 30; px[o + 2] = 30; px[o + 3] = 158; aire += 1 / Math.max(1, (Y3 - Y0) / 100); }
+      }
+    }
+    cg.putImageData(cd2, 0, 0); og.save(); og.filter = 'blur(0.8px)'; og.drawImage(cm, 0, 0); og.restore();
     return { url: out.toDataURL('image/png'), part: aire / (cw * (Y3 - Y0)) * 100 };
   }
 
