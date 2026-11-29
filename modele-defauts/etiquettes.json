@@ -1,0 +1,20 @@
+{
+  "_lisezmoi": "Liste des étiquettes du petit modèle CallIt!. Mêmes codes que defauts.js (PR #174) et que la table exemples_defauts. « autre » n'entre pas dans l'entraînement (trop varié).",
+  "defaut": {
+    "rayure": "Rayure",
+    "pli": "Pli",
+    "tache": "Tache",
+    "coin_blanchi": "Coin blanchi",
+    "coin_arrondi": "Coin arrondi",
+    "bord_blanchi": "Bord blanchi",
+    "eclat": "Éclat au bord"
+  },
+  "pas_defaut": {
+    "cheveu": "Cheveu",
+    "poussiere": "Poussière",
+    "reflet": "Reflet",
+    "dessin": "Dessin de la carte",
+    "pochette": "Pochette",
+    "doigt": "Trace de doigt"
+  }
+}

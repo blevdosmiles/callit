@@ -1,0 +1,71 @@
+name: Modèle de défauts (entraînement)
+# Entraîne le petit modèle qui trie les marques des gros plans (modele-defauts/LISEZMOI.md).
+# Lancé à la main seulement (onglet Actions → « Modèle de défauts » → Run workflow). Gratuit : le dépôt est public.
+#
+# Les images des gens ne quittent jamais la machine de GitHub qui entraîne : elles ne sont ni poussées dans
+# le dépôt (public) ni jointes au résultat. Seuls le modèle, son rapport et le bilan (des nombres) sont joints.
+# Le modèle n'est jamais mis en ligne par ce workflow : on le relit, puis une PR l'ajoute si Jérémie est d'accord.
+on:
+  workflow_dispatch:
+    inputs:
+      donnees:
+        description: "Exemples : « synthetique » (images dessinées, pour tester) ou « supabase » (vrais exemples)"
+        required: true
+        default: synthetique
+        type: choice
+        options: [synthetique, supabase]
+      epoques:
+        description: "Époques d'apprentissage"
+        required: false
+        default: '12'
+permissions:
+  contents: read
+jobs:
+  entrainer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: modele-defauts
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Outils
+        run: |
+          pip install -q -r modele-defauts/requirements.txt
+          pip install -q --no-deps tensorflowjs==4.22.0
+      - name: Exemples dessinés (test)
+        if: inputs.donnees == 'synthetique'
+        run: python modele-defauts/synthetique.py --sortie "$RUNNER_TEMP/exemples" --par-classe 150
+      - name: Vrais exemples (Supabase)
+        if: inputs.donnees == 'supabase'
+        env:
+          SUPABASE_URL: https://gumeodpxjyjtkihynnsu.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python modele-defauts/exporter.py --sortie "$RUNNER_TEMP/exemples"
+      - name: Entraînement
+        run: python modele-defauts/entrainer.py --donnees "$RUNNER_TEMP/exemples" --sortie "$RUNNER_TEMP/modele" --epoques "${{ inputs.epoques }}"
+      - name: Résumé
+        if: always()
+        run: |
+          {
+            echo '## Rapport du modèle'
+            echo '```json'
+            cat "$RUNNER_TEMP/modele/rapport.json" 2>/dev/null || echo 'pas de rapport (voir le journal)'
+            echo '```'
+            if [ -f "$RUNNER_TEMP/exemples/bilan.json" ]; then
+              echo '## Où l’analyse actuelle se trompe (avis des gens)'
+              echo '```json'; cat "$RUNNER_TEMP/exemples/bilan.json"; echo '```'
+              cp "$RUNNER_TEMP/exemples/bilan.json" "$RUNNER_TEMP/modele/" 2>/dev/null || true
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Joindre le modèle (sans aucune image)
+        uses: actions/upload-artifact@v4
+        with:
+          name: modele-defauts
+          path: ${{ runner.temp }}/modele
+          retention-days: 30
+      - name: Effacer les exemples
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/exemples"
