@@ -134,11 +134,92 @@
     fil.charge = true; if (!plus) dessiner();
     try {
       const avant = plus && fil.posts.length ? fil.posts[fil.posts.length - 1].id : null;
-      const l = await page(V.onglet === 'moi' ? 'moi' : V.onglet, avant);
+      let l = await page(V.onglet === 'moi' ? 'moi' : V.onglet, avant);
+      if (V.onglet === 'grader') { if (!plus) mixVu = new Set(); l = melanger(l); }
       fil.posts.push(...l); fil.fin = l.length < 20; fil.err = '';
     } catch (e) { fil.err = tr('Le fil ne s’est pas chargé. Vérifie ta connexion.'); }
     fil.charge = false; dessiner();
   }
+
+  /* ---------- Fil « À grader ? » mélangé selon mes préférés ----------
+     Sur le téléphone seulement : les préférés viennent de ma collection et de mes envies (rien n'est envoyé).
+     Ordre de départ : 3 cartes de mes Pokémon (ou personnages) préférés, 2 de mes illustrateurs, 1 de mes sets,
+     1 « découverte » (le reste, les cartes sans vote d'abord). Ces poids bougent tout seuls : un type de carte
+     sur lequel je vote ou que j'ouvre souvent monte, un type devant lequel je quitte le fil descend.
+     GoatCounter compte aussi, sans nom ni identifiant, les vues, les gestes et les départs par type (social-grader/…),
+     pour régler les poids de départ. */
+  const MIX0 = { P: 3, I: 2, S: 1, D: 1 }, MIXK = ['P', 'I', 'S', 'D'];
+  const mixCat = new Map(); // id de publication → type (P, I, S, D)
+  let mixVu = new Set(), mixDernier = '';
+  const sujet = c => PKM ? (c.dex ? 'd' + c.dex : '') : (cardName(c, 'en') || '').toLowerCase();
+  const nomSujet = c => (PKM && UI === 'fr' && speciesFr(c)) || cardName(c);
+  function prefs() {
+    const k = GAME + '|' + collection.length + '|' + wish.items.length;
+    if (prefs.k === k) return prefs.v;
+    const P = new Map(), I = new Map(), St = new Map(), noms = new Map();
+    const add = (key, w) => {
+      const c = BYKEY.get(key); if (!c) return;
+      const s = sujet(c); if (s) { P.set(s, (P.get(s) || 0) + w); if (!noms.has(s)) noms.set(s, nomSujet(c)); }
+      const i = ill(c); if (i && !/^(none|unknown|n\/a)$/i.test(i)) I.set(i, (I.get(i) || 0) + w);
+      if (c.set) St.set(c.set.id, (St.get(c.set.id) || 0) + w);
+    };
+    for (const x of collection) add(x.key, Math.min(x.qty || 1, 3));
+    for (const x of wish.items) add(x.key, 2);
+    const top = (m, n) => new Set([...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]));
+    prefs.k = k; return (prefs.v = { P: top(P, 10), I: top(I, 8), S: top(St, 6), noms });
+  }
+  function classer(p, pr) {
+    const c = p.carte && p.carte.cle && (!p.jeu || p.jeu === GAME) ? BYKEY.get(p.carte.cle) : null;
+    const n = (p.oui || 0) + (p.non || 0);
+    if (c) {
+      const s = sujet(c), i = ill(c);
+      if (s && pr.P.has(s)) return { k: 'P', ic: '★', why: F(PKM ? 'Ton Pokémon préféré : {0}' : 'Une carte que tu collectionnes : {0}', pr.noms.get(s) || nomSujet(c)) };
+      if (i && pr.I.has(i)) return { k: 'I', ic: '✎', why: F('Illustrée par {0}, que tu aimes', i) };
+      if (c.set && pr.S.has(c.set.id)) return { k: 'S', ic: '◆', why: F('Un set que tu collectionnes : {0}', setName(c.set)) };
+    }
+    return { k: 'D', ic: n ? '' : '1', why: n ? '' : tr('Personne n’a encore voté : sois le premier') };
+  }
+  function poids() {
+    const st = load('slMix', {}), w = {};
+    const taux = k => { const x = st[k] || {}; return ((x.c || 0) + 1) / ((x.v || 0) + (x.d || 0) * 2 + 4); };
+    const vus = MIXK.reduce((a, k) => a + ((st[k] || {}).v || 0), 0);
+    const moy = MIXK.reduce((a, k) => a + taux(k), 0) / MIXK.length;
+    for (const k of MIXK) w[k] = vus < 20 ? MIX0[k] : Math.max(1, Math.round(MIX0[k] * Math.min(2, Math.max(0.5, taux(k) / moy))));
+    return w;
+  }
+  function melanger(l) {
+    const pr = prefs(), w = poids(), q = { P: [], I: [], S: [], D: [] }, fin = [];
+    for (const p of l) {
+      const x = classer(p, pr); p._why = x.why; p._ic = x.ic; mixCat.set(String(p.id), x.k);
+      // déjà votée, ou la mienne : rien à juger, en bas
+      if (p.mon_vote || (me && p.user_id === me.id) || !p.a_grader) fin.push(p); else q[x.k].push(p);
+    }
+    // découverte : les cartes avec peu de votes passent devant
+    q.D.sort((a, b) => (((a.oui || 0) + (a.non || 0)) >= 3) - (((b.oui || 0) + (b.non || 0)) >= 3));
+    const motif = MIXK.flatMap(k => Array(w[k]).fill(k)), out = [];
+    while (MIXK.some(k => q[k].length)) for (const k of motif) if (q[k].length) out.push(q[k].shift());
+    return out.concat(fin);
+  }
+  function compter(quoi, k) {
+    if (!k) return;
+    const st = load('slMix', {}); st[k] = st[k] || {}; st[k][quoi] = (st[k][quoi] || 0) + 1; save('slMix', st);
+    try { if (window.goatcounter && goatcounter.count) goatcounter.count({ path: 'social-grader/' + { v: 'vu', c: 'geste', d: 'depart' }[quoi] + '/' + k, title: '', event: true }); } catch (e) { /* rien */ }
+  }
+  const mixGeste = id => { if (V.onglet === 'grader' && !parts()[1]) compter('c', mixCat.get(String(id))); };
+  const mixDepart = () => { if (mixDernier) { compter('d', mixCat.get(mixDernier)); mixDernier = ''; } };
+  let mixObs = null;
+  function observer() {
+    if (mixObs) mixObs.disconnect();
+    if (V.onglet !== 'grader' || parts()[1] || !('IntersectionObserver' in window)) return;
+    mixObs = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return;
+      const id = e.target.dataset.pid; mixDernier = id;
+      if (!mixVu.has(id)) { mixVu.add(id); compter('v', mixCat.get(id)); }
+    }), { threshold: 0.6 });
+    app.querySelectorAll('.so-post[data-pid]').forEach(el => mixObs.observe(el));
+  }
+  document.addEventListener('click', e => { const l = e.target.closest && e.target.closest('.so-post a[href^="#/salles/p/"]'); if (l) mixGeste(l.closest('[data-pid]').dataset.pid); }, true);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && isHere() && V.onglet === 'grader') mixDepart(); });
 
   /* ---------- Dessin d'une publication ---------- */
   // Icônes au trait (pas d'emoji)
@@ -196,7 +277,8 @@
     }
     const txt = p.texte ? `<p class="so-txt" data-noi18n>${esc(p.texte)}</p>` : '';
     const pied = `<div class="so-acts"><button class="so-act${p.j_aime ? ' on' : ''}" data-so="aime" data-id="${p.id}" aria-pressed="${!!p.j_aime}">${p.j_aime ? '♥' : '♡'} ${p.aime}</button>${detail ? `<span class="so-act">${ICO.com} ${p.nb_com}</span>` : `<a class="so-act" href="#/salles/p/${p.id}" aria-label="${tr('Commentaires')}">${ICO.com} ${p.nb_com}</a>`}</div>`;
-    return `<article class="so-post" data-pid="${p.id}">${tete}${corps}${blocVote(p)}${txt}${suiviGrade(p, detail)}${pied}</article>`;
+    const why = !detail && V.onglet === 'grader' && p._why && !p.mon_vote ? `<div class="so-why${p._ic === '1' ? ' n' : ''}" data-noi18n><i aria-hidden="true">${p._ic}</i>${esc(p._why)}</div>` : '';
+    return `<article class="so-post" data-pid="${p.id}">${tete}${why}${corps}${blocVote(p)}${txt}${suiviGrade(p, detail)}${pied}</article>`;
   }
 
   /* ---------- Écrans ---------- */
@@ -258,6 +340,7 @@
     app.innerHTML = a === 'p' ? ecranPost(b) : a === 'u' ? ecranProfil(b) : a === 'moderation' ? ecranModeration() : ecranFil();
     if (typeof i18nApply === 'function') i18nApply(app);
     scrollTo(0, y);
+    if (a !== 'p' && a !== 'u') observer();
   }
 
   /* ---------- Chargements par écran ---------- */
@@ -603,7 +686,8 @@
   document.addEventListener('click', async e => {
     const b = e.target.closest && e.target.closest('[data-so]'); if (!b) return;
     const k = b.dataset.so, id = b.dataset.id;
-    if (k === 'onglet') { V.onglet = b.dataset.k; saveV(); chargerFil(false); return; }
+    if (['vote', 'voir', 'aime', 'suivre'].includes(k)) { const art = b.closest('[data-pid]'); if (art) mixGeste(art.dataset.pid); }
+    if (k === 'onglet') { if (V.onglet === 'grader' && b.dataset.k !== 'grader') mixDepart(); V.onglet = b.dataset.k; saveV(); chargerFil(false); return; }
     if (k === 'recharger') { fil.cle = ''; chargerFil(false); return; }
     if (k === 'encore') { chargerFil(true); return; }
     if (k === 'voir') { voir(id); return; }
@@ -671,6 +755,7 @@
       else dessiner();
       return;
     }
+    if (derniere) mixDepart();
     derniere = '';
     baseRender(keepFocus);
   };
