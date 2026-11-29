@@ -74,3 +74,10 @@ input.sw:checked::after { transform: translateX(18px); }
 .ctr-avnum.k { background: #9a9a92; }
 .ctr-avd { background: #fdf1de; }
 :root[data-theme="dark"] .ctr-avd { background: #3a2e1c; }
+/* « Mes analyses » (app.js, viewMesAnalyses) */
+.mesa-l{background:var(--surface,var(--card));border-radius:16px;padding:2px 12px}
+.mesa-it{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.mesa-it:last-child{border:0}
+.mesa-img{flex:none;width:46px;aspect-ratio:63/88;border-radius:6px;background:var(--chip,rgba(127,127,127,.15)) center/cover no-repeat}
+.mesa-tx{flex:1;min-width:0}.mesa-tx b{display:block;font-size:var(--t-m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mesa-av{appearance:none;background:none;border:0;padding:2px 0 0;font:inherit;font-size:13px;font-weight:600;color:var(--av-blue,#2f6fd6);cursor:pointer}
+.mesa-bt{flex:none;display:flex;align-items:center;gap:10px}

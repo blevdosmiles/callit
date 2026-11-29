@@ -9,6 +9,7 @@
 // Un défaut est « retenu » quand au moins 2 personnes le voient (celle qui l'a pointé compte) et plus qu'il n'y a de « non ».
 // Le doute sur l'authenticité n'est montré qu'au propriétaire (avec la clé du lien), jamais au public.
 
+import { vivante } from './comptes.js';
 const DOSSIER = 'analyses/';
 const TYPES = ['rayure', 'pli', 'tache', 'coin_blanchi', 'coin_arrondi', 'bord_blanchi', 'eclat', 'autre'];
 const MAX_AVIS = 300, MAX_DEF = 8, MAX_VOTES = 80;
@@ -66,18 +67,19 @@ export function agreger(avis, proprio) {
 async function lireAnalyse(env, code) {
   const o = await env.R2.get(DOSSIER + code + '.json');
   const a = o ? await o.json().catch(() => null) : null;
-  return a && a.exp > Date.now() ? a : null;
+  return vivante(a) ? a : null;
 }
 const ecrireAnalyse = (env, code, a) => env.R2.put(DOSSIER + code + '.json', JSON.stringify(a), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
 
 // Routes /api/analyse/<code>/avis (GET : lire ; POST : donner son avis), /signaler, /masquer. null si rien ne correspond.
-export async function routesAvis(request, env, url, cleDe, tropDEnvois) {
+export async function routesAvis(request, env, url, cleDe, tropDEnvois, estProprio) {
   const m = url.pathname.match(/^\/api\/analyse\/([a-z2-9]{5})\/(avis|signaler|masquer)$/);
   if (!m) return null;
   const [, code, quoi] = m, meth = request.method;
   const a = await lireAnalyse(env, code);
   if (!a || !a.pub) return json({ erreur: 'introuvable' }, 404);
-  const proprio = !!url.searchParams.get('cle') && a.cle === await cleDe(url.searchParams.get('cle'));
+  // Propriétaire : la clé du lien (appareil qui l'a créé) ou son compte (« Mes analyses », sur n'importe quel appareil)
+  const proprio = (!!url.searchParams.get('cle') && a.cle === await cleDe(url.searchParams.get('cle'))) || (!!estProprio && !!request.headers.get('authorization') && await estProprio(a));
 
   if (quoi === 'avis' && meth === 'GET') {
     if (a.sign >= 3 && !proprio) return json({ cache: true });

@@ -6,19 +6,12 @@
 // langue et l'invitation à analyser sa carte. Lien expiré ou inconnu : retour à l'accueil (« Analyse ta carte
 // gratuitement »), car l'image reste sur Facebook bien après 48 h.
 // Rangement : R2 (bucket callit-site), dossier analyses/. Rien de personnel : la photo de la carte et ses mesures.
-// Effacement : chaque heure (scheduled, wrangler.jsonc), tout ce qui a passé 7 jours, avis des visiteurs compris.
+// Effacement : chaque heure (scheduled, wrangler.jsonc), tout ce qui a passé 7 jours, avis des visiteurs compris,
+// sauf les analyses gardées dans un compte (cloudflare/comptes.js : 50 dernières, effacées avec le compte).
 import { routesAvis, TA } from './avis.js';
+import { compteDe, vivante, estGardee, garder, codesGardes, routesCompte, jetonDe } from './comptes.js';
 
 const DUREE = 7 * 24 * 3600 * 1000;
-// Compte CallIt! (Supabase) : la clé publique de l'appli suffit pour demander « à qui est ce jeton ? »
-const SUPA = { url: 'https://gumeodpxjyjtkihynnsu.supabase.co', key: 'sb_publishable_y02CYGCGjZsO-PkMXFo5-w_ApGd1ilc' };
-async function compteDe(jeton) {
-  if (typeof jeton !== 'string' || jeton.length < 20 || jeton.length > 4000) return null;
-  try {
-    const r = await fetch(SUPA.url + '/auth/v1/user', { headers: { apikey: SUPA.key, authorization: 'Bearer ' + jeton } });
-    const u = r.ok ? await r.json() : null; return u && typeof u.id === 'string' ? u.id : null;
-  } catch (e) { return null; }
-}
 const DOSSIER = 'analyses/';
 // Sans 0/o, 1/l/i : un code se recopie sans erreur. Toujours au moins un chiffre : jamais un mot comme « icons ».
 const LETTRES = 'abcdefghjkmnpqrstuvwxyz', CHIFFRES = '23456789', TOUT = LETTRES + CHIFFRES;
@@ -54,8 +47,7 @@ async function lire(env, code) {
   const o = await env.R2.get(DOSSIER + code + '.json');
   if (!o) return null;
   const a = await o.json().catch(() => null);
-  if (!a || !a.exp || a.exp < Date.now()) return null;
-  return a;
+  return vivante(a) ? a : null; // gardée dans un compte : pas de date de fin (cloudflare/comptes.js)
 }
 
 // Trop d'envois depuis la même adresse : refusé (règle Cloudflare « ratelimits », wrangler.jsonc)
@@ -85,6 +77,7 @@ async function creer(request, env) {
     appli: d.appli == null ? null : note(d.appli),
     image: false,
     uid, pub: d.pub === true, // pub : le propriétaire demande l'avis des visiteurs (onglet « Analyse publique »)
+    garde: !!uid, // avec un compte : gardée dans le compte (50 dernières), sinon effacée après 7 jours
   };
   const cle = hasard(24, TOUT);
   a.cle = await empreinte(cle);
@@ -92,7 +85,8 @@ async function creer(request, env) {
   for (let n = 0; n < 6 && !code; n++) { const c = nouveauCode(); if (!(await env.R2.head(DOSSIER + c + '.json'))) code = c; }
   if (!code) return json({ erreur: 'réessaie' }, 503);
   await env.R2.put(DOSSIER + code + '.json', JSON.stringify(a), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
-  return json({ code, url: 'https://callitcards.com/' + code, cle, exp: a.exp });
+  if (uid) await garder(env, uid, code, a);
+  return json({ code, url: 'https://callitcards.com/' + code, cle, exp: a.exp, garde: !!uid });
 }
 
 async function mettreImage(request, env, code, face = '') { // face : '' (image de partage), 'recto' ou 'verso' (photo recadrée pour la carte 3D)
@@ -122,7 +116,7 @@ async function mettreImage(request, env, code, face = '') { // face : '' (image 
 
 async function servirImage(request, env, code, face = '') {
   const o = await env.R2.get(DOSSIER + code + (face ? '-' + face : '') + '.jpg');
-  if (!o || +(o.customMetadata || {}).exp < Date.now()) return new Response('Lien expiré', { status: 404 });
+  if (!o || (+(o.customMetadata || {}).exp < Date.now() && !(await estGardee(env, code)))) return new Response('Lien expiré', { status: 404 });
   return new Response(request.method === 'HEAD' ? null : o.body, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=3600', etag: o.httpEtag } });
 }
 
@@ -187,7 +181,7 @@ ${img ? `<div class="shot"><img src="${img}" width="1080" height="1350" alt="${e
 <div class="res">${a.recto ? `<span><span class="m">${esc(t.recto)}</span> <b>${mes(a.recto)}</b></span>` : ''}${a.verso ? `<span><span class="m">${esc(t.verso)}</span> <b>${mes(a.verso)}</b></span>` : ''}${notes}</div>
 ${a.pub ? '</section>' : ''}
 <div class="cta"><b>${esc(t.colT)}</b><p>${esc(t.colS)}</p><div class="btns"><a class="btn" href="/?ref=lien-analyse#/scan">${esc(t.scan)}</a><a class="small" href="/?ref=lien-analyse#/reglages">${esc(t.compte)}</a></div></div>
-<div class="foot small"><span>${esc(t.note)}</span><span>${esc(fmt(t.expire, fin))}</span></div>
+<div class="foot small"><span>${esc(t.note)}</span>${a.garde ? '' : `<span>${esc(fmt(t.expire, fin))}</span>`}</div>
 <div class="bar"><a class="btn p" href="/?ref=lien-analyse#/analyse">${esc(t.cta)}</a><span class="small">${esc(t.barS)}</span></div>
 </main><script>window.goatcounter={path:'/lien-analyse'}</script><script data-goatcounter="https://callit.goatcounter.com/count" async src="/vendor/goatcounter/count.js"></script>${c3d ? `<script>
 (()=>{const z=document.getElementById('c3'),c=document.getElementById('c3c');let ry=-18,rx=6,x0=null,y0,r0,q0,moved=0,t;
@@ -205,14 +199,16 @@ z.addEventListener('pointerup',up);z.addEventListener('pointercancel',up);})();
 export async function analyse(request, env, url) {
   const p = url.pathname, m = request.method;
   if (p === '/api/analyse' || p.startsWith('/api/analyse/')) {
-    if (m === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, PUT', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
+    if (m === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, PUT', 'access-control-allow-headers': 'content-type, authorization', 'access-control-max-age': '86400' } });
     if (p === '/api/analyse' && m === 'POST') return creer(request, env);
     const i = p.match(/^\/api\/analyse\/([a-z2-9]{5})\/(image|recto|verso)$/);
     if (i && m === 'PUT') return mettreImage(request, env, i[1], i[2] === 'image' ? '' : i[2]);
-    const av = await routesAvis(request, env, url, empreinte, tropDEnvois);
+    const av = await routesAvis(request, env, url, empreinte, tropDEnvois, async a => !!a.uid && a.uid === await compteDe(jetonDe(request)));
     if (av) return av;
     return json({ erreur: 'inconnu' }, 404);
   }
+  const cpt = await routesCompte(request, env, url);
+  if (cpt) return cpt;
   const im = p.match(/^\/a\/([a-z2-9]{5})(?:-(recto|verso|fr|en|it|es|de))?\.jpg$/);
   if (im && (m === 'GET' || m === 'HEAD')) return servirImage(request, env, im[1], im[2] || '');
   const c = p.match(CODE);
@@ -235,12 +231,13 @@ export async function analyse(request, env, url) {
   return null;
 }
 
-// Chaque heure : efface les analyses de plus de 7 jours (avis des visiteurs compris)
+// Chaque heure : efface les analyses de plus de 7 jours (avis des visiteurs compris), sauf celles gardées dans un compte
 export async function nettoyer(env) {
   let cursor, n = 0;
+  const gardes = await codesGardes(env);
   do {
     const l = await env.R2.list({ prefix: DOSSIER, cursor, include: ['customMetadata'], limit: 1000 });
-    const vieux = l.objects.filter(o => { const e = +(o.customMetadata || {}).exp; return (e || o.uploaded.getTime() + DUREE) < Date.now(); }).map(o => o.key);
+    const vieux = l.objects.filter(o => !gardes.has(o.key.slice(DOSSIER.length, DOSSIER.length + 5))).filter(o => { const e = +(o.customMetadata || {}).exp; return (e || o.uploaded.getTime() + DUREE) < Date.now(); }).map(o => o.key);
     if (vieux.length) { await env.R2.delete(vieux); n += vieux.length; }
     cursor = l.truncated ? l.cursor : undefined;
   } while (cursor);
