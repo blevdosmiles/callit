@@ -49,3 +49,12 @@
 .scn-acts.row2 .scn-b { justify-content: center; padding: 0 6px; min-width: 0; }
 .scn-acts.row2 > :nth-child(3) { grid-column: 1 / -1; }
 @media (min-width: 700px) { .scn-acts.row2 { display: flex; justify-content: center; width: auto; } .scn-acts.row2 .scn-b { flex: none; padding: 0 16px; } }
+
+/* Parcours carte unique (29/11/2026) : « Tu vas obtenir » et la case de la collection, à la place du choix Ma collection / Analyse / Les deux */
+.scn-quoi { background: var(--surface); border-radius: var(--r-m); padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.scn-quoi ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--t-s); color: var(--muted); }
+.scn-quoi li { display: flex; gap: 8px; }
+.scn-quoi li > span:first-child { color: var(--gain); font-weight: 700; }
+.scn-quoi li b { color: var(--ink); font-weight: 600; }
+.scn-case { display: flex; align-items: center; gap: 10px; padding: 2px; font-size: var(--t-m); cursor: pointer; }
+.scn-case input { width: 22px; height: 22px; accent-color: var(--gain); margin: 0; }
