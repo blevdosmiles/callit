@@ -266,5 +266,13 @@
     } catch (e) { /* pas de réseau : la correction reste sur l'appareil */ }
   }
 
-  window.CallItDefauts = { corrige, resume, ouvrir, ligne, _capOf: capOf };
+  // Un défaut vu par les visiteurs du lien, que le propriétaire choisit d'ajouter à son analyse (lien-avis, 29/11/2026).
+  // x, y : en % de la photo d'origine. Il compte comme un ajout du propriétaire (« Corrigée par toi »).
+  function ajouterVisiteur(img, v) {
+    const d = DEFK[v.tag]; if (!d || typeof img !== 'string' || !img) return false;
+    const c = lire(img), k = d[2] || 'surface', x = Math.round(v.x * 10) / 10, y = Math.round(v.y * 10) / 10;
+    if (c.add.some(a => Math.abs(a.x - x) < 2 && Math.abs(a.y - y) < 2 && a.tag === v.tag)) return true;
+    c.add.push({ k, x, y, tag: v.tag, ...(v.tag === 'autre' ? { autre: S2(v.autre).slice(0, 40) } : {}) }); garder(img, c); return true;
+  }
+  window.CallItDefauts = { corrige, resume, ouvrir, ligne, ajouterVisiteur, _capOf: capOf };
 })();

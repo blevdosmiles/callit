@@ -43,21 +43,62 @@
     catch (e) { profil = null; }
     return profil;
   }
-  // Avant toute action : un compte, puis un pseudo (avec « J'ai 15 ans ou plus »)
-  async function pret() {
-    if (!me) { save('retourConnexion', location.hash); toast(tr('Crée ton compte gratuit pour participer')); location.hash = '#/reglages'; return false; }
+  // Âge minimum sans accord des parents (RGPD, art. 8) : 16 ans dans les pays qui n'ont pas abaissé l'âge, 15 ailleurs (notre règle)
+  const AGE16 = ['DE', 'NL', 'IE', 'LU', 'SK', 'HU', 'RO', 'HR', 'PL'];
+  const ageMin = () => AGE16.includes(S.country) ? 16 : 15;
+  // Avant toute action : un compte, puis un pseudo (avec « J'ai 15 ans ou plus », 16 dans certains pays)
+  // act = ce que la personne voulait faire (voter, suivre…) : gardé pendant la création du compte, puis refait tout seul
+  async function pret(act) {
+    if (!me) { if (act) save('slAttente', { ...act, t: Date.now() }); feuilleCompte(act); return false; }
     if (profil === undefined) await lireProfil();
     if (profil) return true;
     return choisirPseudo();
   }
+  // Créer son compte (ou se connecter) sans quitter le fil : lien de connexion par e-mail
+  function feuilleCompte(act) {
+    const quoi = act && act.k === 'vote' ? tr('Pour que ton vote compte') : act && act.k === 'publier' ? tr('Pour publier tes cartes') : tr('Pour voter, publier et suivre des collectionneurs');
+    const d = document.createElement('dialog'); d.className = 'sheet';
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Crée ton compte gratuit')}</b>
+    <p class="small" style="margin:0">${esc(quoi)}. ${tr('Les autres ne voient que ton pseudo, jamais ton e-mail.')}</p>
+    <input class="fld" name="e" type="email" inputmode="email" autocomplete="email" placeholder="${tr('Ton adresse e-mail')}" required>
+    <div class="so-err small" role="alert"></div>
+    <div class="small">${tr('Déjà un compte ? Mets la même adresse : le lien te connecte.')}</div>
+    <div class="btns"><button class="btn" value="cancel" formnovalidate>${tr('Annuler')}</button><button class="btn primary" value="ok">${tr('Recevoir le lien')}</button></div></form>`;
+    document.body.appendChild(d);
+    d.querySelector('form').addEventListener('submit', async e => {
+      if (!e.submitter || e.submitter.value !== 'ok') { save('slAttente', null); return; }
+      e.preventDefault();
+      const em = d.querySelector('[name=e]').value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { d.querySelector('.so-err').textContent = tr('Vérifie ton adresse e-mail.'); return; }
+      e.submitter.disabled = true; save('retourConnexion', location.hash);
+      try { await sendMagicLink(em); } catch (er) { /* le message d'erreur vient de sendMagicLink */ }
+      d.querySelector('form').innerHTML = `<b style="font-size:var(--t-l)">${tr('Regarde tes e-mails')}</b><p style="margin:0">${F('Lien envoyé à {0}. Ouvre-le sur cet appareil : tu reviens ici, connecté.', `<b>${esc(em)}</b>`)}${act && act.k === 'vote' ? ' ' + tr('Ton vote partira tout seul.') : ''}</p><p class="small" style="margin:0">${tr('Pense à regarder dans les indésirables.')}</p><div class="btns"><button class="btn primary" value="cancel">${tr('OK')}</button></div>`;
+    });
+    d.addEventListener('close', () => d.remove());
+    d.showModal();
+  }
+  // Après la connexion : refaire l'action laissée en attente (au plus 1 jour)
+  let reprise = false;
+  async function reprendre() {
+    const a = load('slAttente', null); if (reprise || !me || !a) return;
+    reprise = true; save('slAttente', null);
+    try {
+      if (Date.now() - (a.t || 0) > 864e5 || !(await pret())) return;
+      const c = await client();
+      if (a.k === 'vote') await voter(a.id, a.oui === '1', null);
+      else if (a.k === 'suivre') { await c.from('sl_abonnements').insert({ suivi: a.u }); fil.posts.forEach(p => { if (p.user_id === a.u) p.suivi = true; }); dessiner(); toast(tr('C’est fait.')); }
+      else if (a.k === 'aime') { await c.from('sl_aime').insert({ post_id: +a.id }); rafraichir(a.id); }
+      else if (a.k === 'publier') choisirPublier();
+    } catch (e) { /* rien : la personne peut refaire l'action */ }
+    finally { reprise = false; }
+  }
   function choisirPseudo() {
     return new Promise(ok => {
       const d = document.createElement('dialog'); d.className = 'sheet';
-      d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Ton pseudo dans Salles')}</b>
+      d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Ton pseudo')}</b>
       <p class="small" style="margin:0">${tr('C’est le seul nom que les autres verront. Pas de nom de famille.')}</p>
       <input class="fld" name="p" maxlength="20" autocomplete="off" placeholder="${tr('3 à 20 lettres, chiffres, . _ -')}" pattern="[A-Za-z0-9._\\-]{3,20}" required>
-      <label class="row so-check"><input type="checkbox" name="age" required><span>${tr('J’ai 15 ans ou plus')}</span></label>
-      <div class="small">${F('En participant, tu acceptes les {0}.', `<a href="#/confidentialite">${tr('règles de Salles')}</a>`)}</div>
+      <label class="row so-check"><input type="checkbox" name="age" required><span>${F('J’ai {0} ans ou plus', ageMin())}</span></label>
+      <div class="small">${F('En participant, tu acceptes les {0}.', `<a href="#/confidentialite">${tr('règles du Social')}</a>`)}</div>
       <div class="so-err small" role="alert"></div>
       <div class="btns"><button class="btn" value="cancel" formnovalidate>${tr('Annuler')}</button><button class="btn primary" value="ok">${tr('Valider')}</button></div></form>`;
       document.body.appendChild(d);
@@ -67,7 +108,7 @@
         e.preventDefault();
         const p = d.querySelector('[name=p]').value.trim();
         if (!/^[A-Za-z0-9._-]{3,20}$/.test(p)) return err(tr('3 à 20 lettres, chiffres, . _ -'));
-        if (!d.querySelector('[name=age]').checked) return err(tr('Salles est réservé aux 15 ans et plus.'));
+        if (!d.querySelector('[name=age]').checked) return err(F('Le Social est réservé aux {0} ans et plus.', ageMin()));
         try {
           const c = await client(); const { error } = await c.from('sl_profils').insert({ pseudo: p, quinze_ans: true });
           if (error) return err(error.code === '23505' ? tr('Ce pseudo est déjà pris.') : tr('Envoi impossible. Réessaie plus tard.'));
@@ -100,6 +141,12 @@
   }
 
   /* ---------- Dessin d'une publication ---------- */
+  // Icônes au trait (pas d'emoji)
+  const ICO = {
+    oui: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',
+    non: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    com: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>'
+  };
   const QUOI = { salle: 'a ouvert sa salle', carte: 'a posté une carte', analyse: 'a analysé une carte', classeur: 'a posté un classeur' };
   // Jusqu'à 8 photos : recto, verso, 4 angles et 2 surface (carte, analyse) ou 8 photos d'un classeur
   const MAXPH = 8, PLACES = ['recto', 'verso', 'angle', 'angle', 'angle', 'angle', 'surface', 'surface'];
@@ -124,7 +171,7 @@
     const tete = `<div class="so-q"><b>${tr('À grader ?')}</b>${voted || a || recu ? `<span class="so-pill">${avis}</span>` : pill}</div>`;
     if (court === 'mini') return tete;
     if (voted || a || recu) return tete + (n ? `<div class="so-bar-l"><span>${tr('À grader')}</span><div class="so-bar"><i style="width:${Math.round(100 * p.oui / n)}%"></i></div><span>${F('{0} % oui', Math.round(100 * p.oui / n))}</span></div>` : '');
-    return tete + `<div class="so-vote"><button class="btn" data-so="vote" data-id="${p.id}" data-oui="1">👍 ${tr('Oui')}</button><button class="btn" data-so="vote" data-id="${p.id}" data-oui="0">👎 ${tr('Non')}</button></div>`;
+    return tete + `<div class="so-vote"><button class="btn" data-so="vote" data-id="${p.id}" data-oui="1">${ICO.oui} ${tr('Oui, à grader')}</button><button class="btn" data-so="vote" data-id="${p.id}" data-oui="0">${ICO.non} ${tr('Non')}</button></div>${n ? `<div class="small so-hint">${tr('Vote pour voir l’avis des autres')}</div>` : ''}`;
   }
   function suiviGrade(p, detail) {
     const g = p.grade; if (!g) return '';
@@ -147,24 +194,25 @@
     } else if (ph.length) {
       corps = `<button class="so-duo n${Math.min(ph.length, 2)}" data-so="voir" data-id="${p.id}" aria-label="${tr('Voir les photos en grand')}">${ph.slice(0, 2).map(x => `<img src="${x.u}" alt="" loading="lazy">`).join('')}<span class="so-zoom">⤢ ${p.kind === 'analyse' && ph.length <= 2 ? tr('Recto, verso, 4 coins') : F(ph.length > 1 ? '{0} photos' : '{0} photo', ph.length)}</span></button>`;
     }
-    const txt = p.texte ? `<p class="so-txt">${esc(p.texte)}</p>` : '';
-    const pied = `<div class="so-acts"><button class="so-act${p.j_aime ? ' on' : ''}" data-so="aime" data-id="${p.id}" aria-pressed="${!!p.j_aime}">${p.j_aime ? '♥' : '♡'} ${p.aime}</button>${detail ? `<span class="so-act">💬 ${p.nb_com}</span>` : `<a class="so-act" href="#/salles/p/${p.id}">💬 ${p.nb_com}</a>`}<span class="grow"></span>${!detail && p.a_grader && !p.mon_vote && !moi && p.oui + p.non ? `<span class="small">${tr('vote pour voir l’avis')}</span>` : ''}</div>`;
+    const txt = p.texte ? `<p class="so-txt" data-noi18n>${esc(p.texte)}</p>` : '';
+    const pied = `<div class="so-acts"><button class="so-act${p.j_aime ? ' on' : ''}" data-so="aime" data-id="${p.id}" aria-pressed="${!!p.j_aime}">${p.j_aime ? '♥' : '♡'} ${p.aime}</button>${detail ? `<span class="so-act">${ICO.com} ${p.nb_com}</span>` : `<a class="so-act" href="#/salles/p/${p.id}" aria-label="${tr('Commentaires')}">${ICO.com} ${p.nb_com}</a>`}</div>`;
     return `<article class="so-post" data-pid="${p.id}">${tete}${corps}${blocVote(p)}${txt}${suiviGrade(p, detail)}${pied}</article>`;
   }
 
   /* ---------- Écrans ---------- */
-  const ONGLETS = [['pour', 'Pour toi'], ['abos', 'Abonnements'], ['grader', 'À grader ?'], ['moi', 'Moi']];
+  const ONGLETS = [['pour', 'Pour toi'], ['abos', 'Suivis'], ['grader', 'À grader ?'], ['moi', 'Moi']];
   function ecranFil() {
     const jeux = JEUX();
-    const tete = `<div class="top">${`<button class="iconbtn dw-btn" data-act="vymenu" aria-label="${tr('Menu')}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>`}<h1 class="title grow">${tr('Salles')}</h1><span class="so-beta">${tr('Bêta')}</span><button class="btn primary" data-so="publier">+ ${tr('Publier')}</button></div>`;
+    const tete = `<div class="top">${`<button class="iconbtn dw-btn" data-act="vymenu" aria-label="${tr('Menu')}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>`}<h1 class="title grow">${tr('Social')}</h1><span class="so-beta">${tr('Bêta')}</span><button class="btn primary" data-so="publier">+ ${tr('Publier')}</button></div>`;
     const ch = `<div class="chips so-chips">${ONGLETS.map(([k, l]) => `<button class="chip${V.onglet === k ? ' on' : ''}" data-so="onglet" data-k="${k}" aria-pressed="${V.onglet === k}">${tr(l)}</button>`).join('')}${jeux.length > 1 ? `<select class="chip so-jeu" data-so="jeu" aria-label="${tr('Jeu')}"><option value="">${tr('Tous les jeux')}</option>${jeux.map(k => `<option value="${k}"${V.jeu === k ? ' selected' : ''}>${esc(nomJeu(k))}</option>`).join('')}</select>` : ''}</div>`;
     let liste;
     if (fil.err) liste = `<div class="so-vide"><p>${esc(fil.err)}</p><button class="btn" data-so="recharger">${tr('Réessayer')}</button></div>`;
     else if (!fil.posts.length && fil.charge) liste = `<div class="so-vide small">${tr('Chargement…')}</div>`;
     else if (!fil.posts.length) liste = `<div class="so-vide"><p>${V.onglet === 'abos' ? tr('Tu ne suis encore personne. Touche « Suivre » sur une publication.') : V.onglet === 'moi' ? tr('Tu n’as encore rien publié.') : tr('Rien pour l’instant. Sois le premier à publier !')}</p><button class="btn primary" data-so="publier">+ ${tr('Publier')}</button></div>`;
     else liste = fil.posts.map(p => carte(p)).join('') + (fil.fin ? '' : `<button class="btn so-plus-btn" data-so="encore">${fil.charge ? tr('Chargement…') : tr('Voir plus')}</button>`);
+    const accueil = load('slAccueilVu', false) ? '' : `<div class="so-blk so-accueil"><div class="so-accueil-h"><b class="grow">${tr('Bienvenue dans le Social')}</b><button class="iconbtn so-plus" data-so="accueilvu" aria-label="${tr('Fermer')}">✕</button></div><p class="small" style="margin:4px 0 0">${tr('Montre tes cartes, demande aux autres si elles valent le grading, vote sur les leurs et visite leurs salles 3D.')}</p></div>`;
     const maSalle = V.onglet === 'moi' && window.CallItSalle && CallItSalle.dispo() ? `<div class="so-blk row"><span class="grow small">${tr('Ta salle 3D reste privée tant que tu ne la publies pas.')}</span><a class="btn small" href="#/salle?publier=1">${tr('Publier ma salle')}</a></div>` : '';
-    return `<div class="so">${tete}${ch}<div class="so-feed">${maSalle}${liste}</div></div>${tabs('salles')}`;
+    return `<div class="so">${tete}${ch}<div class="so-feed">${accueil}${maSalle}${liste}</div></div>${tabs('salles')}`;
   }
   function ecranPost(id) {
     const x = cache.get('p' + id);
@@ -175,7 +223,7 @@
     const cmp = p.a_grader && (p.mon_vote || moi || (p.grade && p.grade.etat === 'recue')) ? `<div class="so-blk"><div class="so-cmp"><div><span class="small">${tr('Analyse CallIt!')}</span><b>${p.carte && p.carte.note ? esc(noteTxt(p.carte.note)) : '–'}</b> <span class="small">${tr('au mieux')}</span></div><div><span class="small">${tr('Avis de la communauté')}</span><b>${p.note_moy != null ? esc(noteTxt(p.note_moy)) : '–'}</b> <span class="small">${F(p.oui + p.non > 1 ? '{0} votes' : '{0} vote', p.oui + p.non)}</span></div></div>${p.mon_vote ? `<div class="small" style="margin-top:6px">${F('Tu as voté {0}.', (p.mon_vote.oui ? tr('oui') : tr('non')) + (p.mon_vote.note != null ? ', ' + noteTxt(p.mon_vote.note) : ''))} <button class="linkbtn" data-so="voir" data-id="${p.id}">${tr('Changer')}</button></div>` : ''}</div>` : '';
     const suivi = moi && p.a_grader ? (!p.grade ? `<div class="so-blk row"><span class="grow small">${tr('Tu l’envoies faire grader ? Dis-le, les votants verront qui avait raison.')}</span><button class="btn small" data-so="envoyee" data-id="${p.id}">${tr('Envoyée')}</button></div>`
       : p.grade.etat === 'envoyee' ? `<div class="so-blk row"><span class="grow small">${tr('Ta carte est revenue ? Entre la note et le numéro du certificat.')}</span><button class="btn small" data-so="recue" data-id="${p.id}">${tr('Note reçue')}</button></div>` : '') : '';
-    const coms = (x.coms || []).map(c => `<div class="so-com">${av(c.user_id, c.pseudo, 'p')}<div class="grow"><a class="so-name" href="#/salles/u/${c.user_id}">${esc(c.pseudo || '?')}</a>${c.vote ? `<span class="so-vt">${c.vote.oui ? tr('oui') : tr('non')}${c.vote.note != null ? ' · ' + esc(noteTxt(c.vote.note)) : ''}</span>` : ''}<div>${esc(c.texte)}</div><div class="small">${quand(c.cree)}${(me && (c.user_id === me.id || moi)) ? ` · <button class="linkbtn" data-so="suppcom" data-c="${c.id}">${tr('Supprimer')}</button>` : me ? ` · <button class="linkbtn" data-so="signaler" data-t="commentaire" data-c="${c.id}">${tr('Signaler')}</button>` : ''}</div></div></div>`).join('');
+    const coms = (x.coms || []).map(c => `<div class="so-com">${av(c.user_id, c.pseudo, 'p')}<div class="grow"><a class="so-name" href="#/salles/u/${c.user_id}">${esc(c.pseudo || '?')}</a>${c.vote ? `<span class="so-vt">${c.vote.oui ? tr('oui') : tr('non')}${c.vote.note != null ? ' · ' + esc(noteTxt(c.vote.note)) : ''}</span>` : ''}<div data-noi18n>${esc(c.texte)}</div><div class="small">${quand(c.cree)}${(me && (c.user_id === me.id || moi)) ? ` · <button class="linkbtn" data-so="suppcom" data-c="${c.id}">${tr('Supprimer')}</button>` : me ? ` · <button class="linkbtn" data-so="signaler" data-t="commentaire" data-c="${c.id}">${tr('Signaler')}</button>` : ''}</div></div></div>`).join('');
     const ecrire = p.commentaires_ok ? `<form class="so-ecrire" data-so-form="com" data-id="${p.id}"><input class="fld" name="t" maxlength="500" placeholder="${tr('Écrire un commentaire…')}" autocomplete="off"><button class="btn">${tr('Envoyer')}</button></form>` : `<div class="small">${tr('Commentaires fermés par l’auteur.')}</div>`;
     return `<div class="so">${tete}<div class="so-feed">${carte(p, true)}${cmp}${suivi}<div class="so-blk"><b>${F(p.nb_com > 1 ? '{0} commentaires' : '{0} commentaire', p.nb_com)}</b>${coms}${ecrire}</div></div></div>`;
   }
@@ -198,7 +246,7 @@
     const l = x.liste.map(s => { const c = s.contenu || {}, ph = c.carte ? (c.carte.photos || []).map(PHOTO_URL).filter(Boolean) : c.vignette ? [PHOTO_URL(c.vignette)].filter(Boolean) : [];
       return `<div class="so-blk"><div class="row"><b class="grow">${esc(s.cible)} · ${F(s.nb > 1 ? '{0} signalements' : '{0} signalement', s.nb)}</b>${c.cache ? `<span class="so-pill">${tr('masqué')}</span>` : ''}</div>
       <div class="small">${tr('Auteur')} : ${esc(c.pseudo || '?')} · ${(s.motifs || []).map(m => esc(tr(MOTIF[m.motif] || m.motif)) + (m.texte ? ' « ' + esc(m.texte) + ' »' : '')).join(' · ')}</div>
-      ${c.texte ? `<p class="so-txt">${esc(c.texte)}</p>` : ''}${ph.length ? `<div class="so-mod-ph">${ph.map(u => `<img src="${u}" alt="">`).join('')}</div>` : ''}
+      ${c.texte ? `<p class="so-txt" data-noi18n>${esc(c.texte)}</p>` : ''}${ph.length ? `<div class="so-mod-ph">${ph.map(u => `<img src="${u}" alt="">`).join('')}</div>` : ''}
       <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn small" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="garder">${tr('Garder')}</button><button class="btn small" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="retirer">${tr('Retirer')}</button><button class="btn small primary ink" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="suspendre">${tr('Retirer et suspendre')}</button></div></div>`; }).join('');
     return `<div class="so">${tete}<div class="so-feed">${l || `<div class="so-vide small">${tr('Aucun signalement en attente.')}</div>`}<p class="small">${tr('Au retrait, l’auteur doit pouvoir savoir pourquoi : réponds-lui depuis request@callitcards.com s’il écrit.')}</p></div></div>`;
   }
@@ -287,7 +335,7 @@
       <div class="so-vue-big"><img src="${vues[cur].u}" alt="" draggable="false"><span class="so-loupe" hidden></span></div>
       <div class="so-strip">${vues.map((v, i) => `<button class="so-t${i === cur ? ' on' : ''}" data-v="t" data-i="${i}"><img src="${v.u}" alt="">${esc(v.l)}</button>`).join('')}</div>
       ${peutVoter ? `<div class="so-dock"><div class="row"><b class="grow">${tr('Ta note')}</b><span class="small">${tr('facultatif')}</span></div><div class="so-notes">${NOTES.map(n => `<button class="${note === n ? 'on' : ''}" data-v="n" data-n="${n}" aria-pressed="${note === n}">${n}</button>`).join('')}</div>
-      <div class="so-dock-b"><button class="btn lg${oui === true ? ' on' : ''}" data-v="o" data-o="1" aria-pressed="${oui === true}">👍 ${tr('Oui')}</button><button class="btn lg${oui === false ? ' on' : ''}" data-v="o" data-o="0" aria-pressed="${oui === false}">👎 ${tr('Non')}</button><button class="btn lg primary" data-v="go"${oui == null ? ' disabled' : ''}>${tr('Voter')}</button></div></div>` : ''}</div>`;
+      <div class="so-dock-b"><button class="btn lg${oui === true ? ' on' : ''}" data-v="o" data-o="1" aria-pressed="${oui === true}">${ICO.oui} ${tr('Oui')}</button><button class="btn lg${oui === false ? ' on' : ''}" data-v="o" data-o="0" aria-pressed="${oui === false}">${ICO.non} ${tr('Non')}</button><button class="btn lg primary" data-v="go"${oui == null ? ' disabled' : ''}>${tr('Voter')}</button></div></div>` : ''}</div>`;
       loupe();
     };
     // Loupe qui suit le doigt (ou la souris) sur la grande photo
@@ -309,7 +357,7 @@
       if (k === 't') { cur = +b.dataset.i; return draw(); }
       if (k === 'n') { note = note === +b.dataset.n ? null : +b.dataset.n; return draw(); }
       if (k === 'o') { oui = b.dataset.o === '1'; return draw(); }
-      if (k === 'go') { if (oui == null || !(await pret())) return; b.disabled = true; if (await voter(p.id, oui, note)) d.close(); else b.disabled = false; }
+      if (k === 'go') { if (oui == null || !(await pret({ k: 'vote', id: p.id, oui: oui ? '1' : '0' }))) return; b.disabled = true; if (await voter(p.id, oui, note)) d.close(); else b.disabled = false; }
     });
     d.addEventListener('close', () => d.remove());
     document.body.appendChild(d); draw(); d.showModal();
@@ -321,7 +369,11 @@
       const c = await client();
       const { error } = await c.from('sl_votes').upsert({ post_id: +id, user_id: me.id, oui, note: note == null ? null : note }, { onConflict: 'post_id,user_id' });
       if (error) throw error;
-      toast(tr('Merci pour ton vote !')); rafraichir(id); return true;
+      const p0 = trouve(id); if (p0) p0.mon_vote = { oui, note };
+      const suiv = fil.posts.find(p => p.a_grader && !p.mon_vote && !(me && p.user_id === me.id) && String(p.id) !== String(id));
+      if (suiv) toastAction(tr('Merci pour ton vote !'), tr('Carte suivante'), () => { const el = document.querySelector(`[data-pid="${suiv.id}"]`); if (el && !parts()[1]) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else location.hash = '#/salles/p/' + suiv.id; });
+      else toast(tr('Merci pour ton vote !'));
+      rafraichir(id); return true;
     } catch (e) { toast(tr('Vote impossible. Réessaie plus tard.')); return false; }
   }
 
@@ -405,7 +457,7 @@
     let grader = info.kind === 'analyse' || info.kind === 'carte', pour = 'tous', coms = true, envoi = false;
     const d = document.createElement('dialog'); d.className = 'sheet';
     const titre = info.kind === 'analyse' ? [info.nom, info.info].filter(Boolean).join(' · ') : tr(info.kind === 'classeur' ? 'Photos d’un classeur' : 'Photos d’une carte');
-    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Partager dans Salles')}</b>
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Partager avec la communauté')}</b>
     <div><b>${esc(titre)}</b>${info.note ? ` <span class="small"><b class="so-n">${esc(noteTxt(info.note))}</b> ${tr('note maximale espérée')}</span>` : ''}</div>
     <div class="so-places"></div>
     ${info.kind === 'carte' ? `<input class="fld" name="nom" maxlength="80" placeholder="${tr('Nom de la carte (facultatif)')}" autocomplete="off">` : ''}
@@ -450,7 +502,9 @@
         const c = await client();
         const { data, error } = await c.from('sl_posts').insert({ kind: info.kind, jeu: info.jeu || null, carte: carteJ, texte: t || null, a_grader: grader, pour, commentaires_ok: coms }).select('id').single();
         if (error) throw error;
-        d.close(); toast(tr('Publié dans Salles !')); fil.cle = ''; location.hash = '#/salles/p/' + data.id;
+        d.close(); fil.cle = ''; location.hash = '#/salles/p/' + data.id;
+        const url = location.origin + location.pathname + '#/salles/p/' + data.id;
+        setTimeout(() => toastAction(tr('C’est publié !'), tr('Partager le lien'), async () => { try { if (navigator.share) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); toast(tr('Lien copié')); } } catch (e) { /* partage annulé */ } }), 300);
       } catch (er) { envoi = false; e.submitter.disabled = false; err(/trop de publications/.test(er && er.message) ? tr('20 publications par jour au plus.') : tr('Envoi impossible. Réessaie plus tard.')); }
     });
     d.addEventListener('close', () => { d.remove(); setTimeout(() => urls.forEach(x => URL.revokeObjectURL(x)), 3000); });
@@ -557,11 +611,12 @@
     if (k === 'plusu') { const uid = b.dataset.u, x = cache.get('u' + uid) || {}; const d = document.createElement('dialog'); d.className = 'sheet';
       d.innerHTML = `<form class="sheet-in" method="dialog"><button class="btn" value="sig">${tr('Signaler ce profil')}</button><button class="btn" value="bloq">${F('Bloquer {0}', esc(x.pseudo || ''))}</button><button class="btn" value="cancel">${tr('Annuler')}</button></form>`;
       document.body.appendChild(d); d.addEventListener('close', async () => { const v = d.returnValue; d.remove(); if (v === 'sig' && await pret()) signaler('profil', uid); else if (v === 'bloq') bloquer(uid, x.pseudo); }); d.showModal(); return; }
-    if (k === 'publier') { if (await pret()) choisirPublier(); return; }
+    if (k === 'accueilvu') { save('slAccueilVu', true); dessiner(); return; }
+    if (k === 'publier') { if (await pret({ k })) choisirPublier(); return; }
     if (k === 'signaler') { if (await pret()) signaler(b.dataset.t, b.dataset.c); return; }
     if (k === 'envoyee' || k === 'recue') { feuilleGrade(id, k); return; }
     if (occupe.has(k + id + b.dataset.u)) return;
-    if (!(await pret())) return;
+    if (!(await pret({ k, id, u: b.dataset.u, oui: b.dataset.oui }))) return;
     occupe.add(k + id + b.dataset.u);
     try {
       const c = await client();
@@ -609,9 +664,10 @@
   render = function (keepFocus) {
     if (isHere()) {
       document.body.dataset.face = G() ? 'galerie' : 'marche';
-      document.title = tr('Salles') + ' · CallIt!';
+      document.title = tr('Social') + ' · CallIt!';
       const h = location.hash;
       if (h !== derniere) { derniere = h; if (me && profil === undefined) lireProfil(); charger(); if (!parts()[1]) rappel(); }
+      if (me) setTimeout(reprendre, 600);
       else dessiner();
       return;
     }
