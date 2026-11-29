@@ -79,6 +79,23 @@ async function lireAnalyse(env, code) {
 }
 const ecrireAnalyse = (env, code, a) => env.R2.put(DOSSIER + code + '.json', JSON.stringify(a), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
 
+// Notification sur le téléphone du propriétaire (fonction Supabase « notifier », type « avis » que chacun peut couper
+// dans ses Réglages) : un nouvel avis, au plus une fois toutes les 12 heures par analyse. Jamais d'e-mail (Jérémie, 29/11).
+// Rien ne part sans le secret SUPABASE_SERVICE_KEY du Worker ; si Firebase n'est pas prêt, notifier répond 503 : on ignore.
+const NOTIF = { fr: ['Nouvel avis sur ton analyse', 'Quelqu’un a donné son avis sur {0}.'], en: ['New review on your analysis', 'Someone reviewed {0}.'], it: ['Nuovo parere sulla tua analisi', 'Qualcuno ha dato il suo parere su {0}.'], es: ['Nueva opinión sobre tu análisis', 'Alguien ha opinado sobre {0}.'], de: ['Neue Bewertung zu deiner Analyse', 'Jemand hat {0} bewertet.'] };
+const CARTE = { fr: 'ta carte', en: 'your card', it: 'la tua carta', es: 'tu carta', de: 'deine Karte' };
+async function prevenir(env, code, a) {
+  if (!env.SUPABASE_SERVICE_KEY) return;
+  const k = DOSSIER + code + '-notif.json', o = await env.R2.get(k).then(x => x ? x.json() : null).catch(() => null);
+  if (o && Date.now() - o.t < 12 * 3600e3) return;
+  await env.R2.put(k, JSON.stringify({ t: Date.now() }), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
+  const lg = NOTIF[a.lang] ? a.lang : 'fr', [titre, texte] = NOTIF[lg];
+  try {
+    await fetch('https://gumeodpxjyjtkihynnsu.supabase.co/functions/v1/notifier', { method: 'POST', headers: { authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({ comptes: [a.uid], type: 'avis', titre, texte: texte.replace('{0}', a.nom || CARTE[lg]), lien: '#/analyses' }) });
+  } catch (e) { /* pas de notification : l'alerte reste dans l'appli */ }
+}
+
 // Points de tous ceux qui ont pointé un défaut sur cette analyse, recomptés après chaque avis
 async function points(env, code, a) {
   try {
@@ -126,6 +143,7 @@ export async function routesAvis(request, env, url, cleDe, tropDEnvois, estPropr
     const rec = { h, t0: (ancien && ancien.t0) || Date.now(), t: Date.now(), ...p, ...(u ? { u } : {}) };
     await env.R2.put(cle, JSON.stringify(rec), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
     await points(env, code, a);
+    if (!ancien && a.uid && u !== a.uid) await prevenir(env, code, a);
     return json({ ok: true, id: h.slice(0, 6) });
   }
   if (quoi === 'signaler' && meth === 'POST') { a.sign = (a.sign || 0) + 1; await ecrireAnalyse(env, code, a); return json({ ok: true }); }
