@@ -1,0 +1,132 @@
+// Mails d'invitation des testeurs (29/11/2026, demande de Jérémie : « envoyer l'invitation direct au testeur, dans sa langue »).
+// Envoyés par Brevo (domaine callitcards.com déjà authentifié), depuis request@callitcards.com, dans la langue de l'appli
+// au moment de l'inscription (fr, en, it, es, de ; sinon anglais). Clé : secret BREVO_API_KEY du Worker (jamais dans le dépôt).
+//
+// Quand :
+//  - iPhone : tout de suite (« l'appli iPhone arrive, on t'écrit à l'ouverture du test ») ;
+//  - Android, MODE 'liste' (aujourd'hui) : dès que la demande est cochée « ajoute » dans Supabase, c'est-à-dire une fois
+//    l'adresse ajoutée à la liste Google Play. Avant, le lien Play affiche une erreur (vu avec le père de Jérémie le 29/11) ;
+//  - Android, MODE 'groupe' (après la fin des 14 jours du test fermé, si Jérémie bascule sur un groupe Google) : tout de suite,
+//    avec le lien pour rejoindre le groupe.
+// Une seule fois par demande : colonne testeurs.invite_le, posée AVANT l'envoi (PATCH … invite_le=is.null : atomique).
+
+const SUPA = 'https://gumeodpxjyjtkihynnsu.supabase.co';
+export const MODE = 'liste';
+const LIEN_TEST = 'https://play.google.com/apps/internaltest/4699287945396749951';
+const LIEN_GROUPE = ''; // à remplir au passage en MODE 'groupe'
+
+const T = {
+  fr: {
+    sujet: 'Ton accès au test de CallIt!', sujetIos: 'Ton inscription au test de CallIt!',
+    bonjour: 'Bonjour,', merci: 'Merci pour ton inscription !',
+    ouvert: 'Ton accès au test de l’appli CallIt! est maintenant ouvert. Pour l’installer sur ton téléphone Android :',
+    groupe: 'Pour installer l’appli CallIt! sur ton téléphone Android :',
+    etapeGroupe: 'Rejoins le groupe des testeurs (un seul clic) : {0}',
+    etapeLien: 'Ouvre ce lien sur ton téléphone et appuie sur « Accepter l’invitation » (ou « Devenir testeur ») : {0}',
+    etapeInstaller: 'Installe CallIt! depuis le Play Store.',
+    compte: 'Utilise le même compte Google que celui de ton Play Store ({0}). Si Google Play dit que l’appli n’est pas disponible, attends une heure et réessaie.',
+    bonus: 'Bonus testeur : connecte-toi à CallIt! avec cette même adresse pour profiter de la lecture des cartes par IA, offerte pendant les tests.',
+    avis: 'Dis-moi ce qui va et ce qui ne va pas, il suffit de répondre à ce mail.',
+    ios: 'L’appli CallIt! pour iPhone n’est pas encore prête. Je t’écris dès que le test est ouvert.',
+    iosSite: 'En attendant, tu peux déjà utiliser CallIt! sur ton iPhone depuis le site : https://callitcards.com',
+  },
+  en: {
+    sujet: 'Your access to the CallIt! test', sujetIos: 'Your CallIt! test sign-up',
+    bonjour: 'Hi,', merci: 'Thanks for signing up!',
+    ouvert: 'Your access to the CallIt! app test is now open. To install it on your Android phone:',
+    groupe: 'To install the CallIt! app on your Android phone:',
+    etapeGroupe: 'Join the testers group (one click): {0}',
+    etapeLien: 'Open this link on your phone and tap "Accept invite" (or "Become a tester"): {0}',
+    etapeInstaller: 'Install CallIt! from the Play Store.',
+    compte: 'Use the same Google account as your Play Store ({0}). If Google Play says the app isn’t available, wait an hour and try again.',
+    bonus: 'Tester bonus: sign in to CallIt! with this same address to get AI card reading, free during testing.',
+    avis: 'Tell me what works and what doesn’t, just reply to this email.',
+    ios: 'The CallIt! iPhone app isn’t ready yet. I’ll email you as soon as testing opens.',
+    iosSite: 'In the meantime, you can already use CallIt! on your iPhone from the website: https://callitcards.com',
+  },
+  it: {
+    sujet: 'Il tuo accesso al test di CallIt!', sujetIos: 'La tua iscrizione al test di CallIt!',
+    bonjour: 'Ciao,', merci: 'Grazie per l’iscrizione!',
+    ouvert: 'Il tuo accesso al test dell’app CallIt! ora è aperto. Per installarla sul tuo telefono Android:',
+    groupe: 'Per installare l’app CallIt! sul tuo telefono Android:',
+    etapeGroupe: 'Entra nel gruppo dei tester (un solo clic): {0}',
+    etapeLien: 'Apri questo link sul telefono e tocca « Accetta l’invito » (o « Diventa tester »): {0}',
+    etapeInstaller: 'Installa CallIt! dal Play Store.',
+    compte: 'Usa lo stesso account Google del tuo Play Store ({0}). Se Google Play dice che l’app non è disponibile, aspetta un’ora e riprova.',
+    bonus: 'Bonus tester: accedi a CallIt! con questo stesso indirizzo per avere la lettura delle carte con l’IA, offerta durante i test.',
+    avis: 'Dimmi cosa va e cosa non va, basta rispondere a questa email.',
+    ios: 'L’app CallIt! per iPhone non è ancora pronta. Ti scrivo appena si apre il test.',
+    iosSite: 'Nel frattempo puoi già usare CallIt! sul tuo iPhone dal sito: https://callitcards.com',
+  },
+  es: {
+    sujet: 'Tu acceso a la prueba de CallIt!', sujetIos: 'Tu inscripción en la prueba de CallIt!',
+    bonjour: 'Hola:', merci: '¡Gracias por apuntarte!',
+    ouvert: 'Tu acceso a la prueba de la app CallIt! ya está abierto. Para instalarla en tu móvil Android:',
+    groupe: 'Para instalar la app CallIt! en tu móvil Android:',
+    etapeGroupe: 'Únete al grupo de testers (un solo clic): {0}',
+    etapeLien: 'Abre este enlace en tu móvil y toca « Aceptar invitación » (o « Hazte tester »): {0}',
+    etapeInstaller: 'Instala CallIt! desde Play Store.',
+    compte: 'Usa la misma cuenta de Google que la de tu Play Store ({0}). Si Google Play dice que la app no está disponible, espera una hora y vuelve a intentarlo.',
+    bonus: 'Bonus tester: inicia sesión en CallIt! con esta misma dirección para tener la lectura de cartas con IA, gratis durante las pruebas.',
+    avis: 'Dime qué funciona y qué no, basta con responder a este correo.',
+    ios: 'La app CallIt! para iPhone todavía no está lista. Te escribo en cuanto se abra la prueba.',
+    iosSite: 'Mientras tanto, ya puedes usar CallIt! en tu iPhone desde la web: https://callitcards.com',
+  },
+  de: {
+    sujet: 'Dein Zugang zum CallIt!-Test', sujetIos: 'Deine Anmeldung zum CallIt!-Test',
+    bonjour: 'Hallo,', merci: 'danke für deine Anmeldung!',
+    ouvert: 'Dein Zugang zum Test der CallIt!-App ist jetzt offen. So installierst du sie auf deinem Android-Handy:',
+    groupe: 'So installierst du die CallIt!-App auf deinem Android-Handy:',
+    etapeGroupe: 'Tritt der Tester-Gruppe bei (ein Klick): {0}',
+    etapeLien: 'Öffne diesen Link auf deinem Handy und tippe auf „Einladung annehmen“ (oder „Tester werden“): {0}',
+    etapeInstaller: 'Installiere CallIt! aus dem Play Store.',
+    compte: 'Nutze dasselbe Google-Konto wie im Play Store ({0}). Wenn Google Play sagt, die App sei nicht verfügbar, warte eine Stunde und versuche es erneut.',
+    bonus: 'Tester-Bonus: Melde dich mit derselben Adresse bei CallIt! an und nutze die KI-Kartenerkennung, kostenlos während der Tests.',
+    avis: 'Sag mir, was gut läuft und was nicht, antworte einfach auf diese E-Mail.',
+    ios: 'Die CallIt!-App fürs iPhone ist noch nicht fertig. Ich schreibe dir, sobald der Test startet.',
+    iosSite: 'Bis dahin kannst du CallIt! schon auf deinem iPhone über die Website nutzen: https://callitcards.com',
+  },
+};
+
+const f = (s, v) => s.replace('{0}', v);
+
+// Sujet et texte du mail (exporté pour les essais et pour montrer les textes à Jérémie)
+export function mailTesteur(t, mode = MODE) {
+  const L = T[t.langue] || T.en, sig = 'Jérémie, CallIt!';
+  if (t.plateforme === 'ios') return { sujet: L.sujetIos, texte: [L.bonjour, L.merci + ' ' + L.ios, L.iosSite, sig].join('\n\n') };
+  const etapes = mode === 'groupe' && LIEN_GROUPE
+    ? [f(L.etapeGroupe, LIEN_GROUPE), f(L.etapeLien, LIEN_TEST), L.etapeInstaller]
+    : [f(L.etapeLien, LIEN_TEST), L.etapeInstaller];
+  const intro = mode === 'groupe' && LIEN_GROUPE ? L.merci + ' ' + L.groupe : L.merci + ' ' + L.ouvert;
+  return { sujet: L.sujet, texte: [L.bonjour, intro + '\n' + etapes.map((e, i) => (i + 1) + '. ' + e).join('\n'), f(L.compte, t.email), L.bonus, L.avis, sig].join('\n\n') };
+}
+
+const html = s => '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1a1a1a">'
+  + s.split('\n\n').map(p => '<p>' + p.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/(https:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').replace(/\n/g, '<br>') + '</p>').join('') + '</div>';
+
+const entetes = env => ({ apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY });
+
+// Cherche les demandes à inviter, réserve chacune (invite_le), puis envoie le mail.
+export async function inviterTesteurs(env) {
+  if (!env.SUPABASE_SERVICE_KEY || !env.BREVO_API_KEY) return 0;
+  const filtre = MODE === 'groupe' && LIEN_GROUPE ? '' : '&or=(plateforme.eq.ios,ajoute.is.true)';
+  const r = await fetch(SUPA + '/rest/v1/testeurs?select=id,email,plateforme,langue&invite_le=is.null' + filtre + '&order=id&limit=20', { headers: entetes(env) });
+  if (!r.ok) return 0;
+  let n = 0;
+  for (const t of await r.json()) {
+    // Réservation : seule la requête qui passe invite_le de vide à maintenant envoie le mail
+    const p = await fetch(SUPA + '/rest/v1/testeurs?id=eq.' + t.id + '&invite_le=is.null', { method: 'PATCH',
+      headers: { ...entetes(env), 'content-type': 'application/json', prefer: 'return=representation' }, body: JSON.stringify({ invite_le: new Date().toISOString() }) });
+    const pris = p.ok ? await p.json() : [];
+    if (!pris.length) continue;
+    const m = mailTesteur(t);
+    const e = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST',
+      headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ sender: { name: 'Jérémie · CallIt!', email: 'request@callitcards.com' }, replyTo: { email: 'request@callitcards.com' },
+        to: [{ email: t.email }], subject: m.sujet, textContent: m.texte, htmlContent: html(m.texte), tags: ['testeur'] }) }).catch(() => null);
+    if (e && e.ok) n++;
+    else // échec : on libère la demande pour réessayer au prochain passage
+      await fetch(SUPA + '/rest/v1/testeurs?id=eq.' + t.id, { method: 'PATCH', headers: { ...entetes(env), 'content-type': 'application/json' }, body: JSON.stringify({ invite_le: null }) }).catch(() => {});
+  }
+  return n;
+}
