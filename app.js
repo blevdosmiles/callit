@@ -1124,7 +1124,17 @@ function ctrDetect(img, hint, type = CTR.type) {
     for (let i = Math.min(s0, s1); i <= Math.max(s0, s1); i++) { c[0] += P[i * 3]; c[1] += P[i * 3 + 1]; c[2] += P[i * 3 + 2]; k++; }
     c = c.map(x => x / k); let sd = 0; for (let i = Math.min(s0, s1); i <= Math.max(s0, s1); i++) sd = Math.max(sd, cd(i, c));
     const th = Math.max(28, sd * 2.5);
-    for (let i = s1; Math.abs(i - o) < span * 0.15; i += dir) if (cd(i, c) > th && cd(i + dir, c) > th && cd(i + 2 * dir, c) > th) return i;
+    // Bord flou (carte tenue en main, Gengar du 29/11/2026) : la bordure fonce un peu avant le cadre et le premier
+    // changement tombait dans le jaune. On prend le milieu de la transition : là où la couleur a fait la moitié du
+    // chemin entre la bordure et ce qui suit, un peu plus loin.
+    for (let i = s1; Math.abs(i - o) < span * 0.15; i += dir) if (cd(i, c) > th && cd(i + dir, c) > th && cd(i + 2 * dir, c) > th) {
+      const a = i + dir * Math.round(span * 0.012), b = i + dir * Math.round(span * 0.02); let c2 = [0, 0, 0], k2 = 0;
+      for (let j = Math.min(a, b); j <= Math.max(a, b); j++) if (j >= 0 && j * 3 + 2 < P.length) { c2[0] += P[j * 3]; c2[1] += P[j * 3 + 1]; c2[2] += P[j * 3 + 2]; k2++; }
+      if (!k2) return i; c2 = c2.map(x => x / k2); const half = Math.hypot(c2[0] - c[0], c2[1] - c[1], c2[2] - c[2]) / 2;
+      if (half <= th) return i;
+      for (let j = i; Math.abs(j - i) <= span * 0.012; j += dir) if (cd(j, c) >= half) return j;
+      return i;
+    }
     return null;
   };
   // Bordure holo / dorée : les paillettes brouillent la couleur de la bordure. On prend le changement de couleur
