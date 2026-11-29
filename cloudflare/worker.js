@@ -120,7 +120,7 @@ export default {
   // Chaque heure (wrangler.jsonc, « triggers ») : efface les analyses partagées de plus de 7 jours
   async scheduled(event, env, ctx) {
     ctx.waitUntil(nettoyer(env));
-    // E-mails « nouveaux avis » (cloudflare/mails.js), une fois par semaine au plus par compte, si la clé Brevo est en place
+    // E-mails « nouveaux avis » (cloudflare/mails.js), une fois par jour au plus par compte, si la clé Brevo est en place
     ctx.waitUntil(prevenir(env));
   },
 };
