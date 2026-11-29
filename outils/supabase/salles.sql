@@ -103,7 +103,7 @@ create table if not exists public.sl_salles (
 alter table public.sl_salles enable row level security;
 revoke all on public.sl_salles from anon, authenticated;
 grant select (user_id, etat, donnees, vignette, maj) on public.sl_salles to anon, authenticated;
-grant insert (etat, donnees, vignette), update (etat, donnees, vignette, maj) on public.sl_salles to authenticated;
+grant insert (user_id, etat, donnees, vignette, maj), update (user_id, etat, donnees, vignette, maj) on public.sl_salles to authenticated; -- user_id : pour l'upsert (la règle impose le sien)
 grant delete on public.sl_salles to authenticated;
 drop policy if exists "salles visibles" on public.sl_salles;
 create policy "salles visibles" on public.sl_salles for select to anon, authenticated
@@ -225,7 +225,7 @@ create table if not exists public.sl_votes (
 );
 alter table public.sl_votes enable row level security;
 grant select on public.sl_votes to anon, authenticated;            -- l'historique des votes est public (« Bon œil »)
-grant insert, update (oui, note), delete on public.sl_votes to authenticated;
+grant insert, update, delete on public.sl_votes to authenticated; -- update complet pour l'upsert ; la règle « mon vote modif » garde son propre vote
 drop policy if exists "votes visibles" on public.sl_votes;
 create policy "votes visibles" on public.sl_votes for select to anon, authenticated using (true);
 drop policy if exists "voter" on public.sl_votes;
