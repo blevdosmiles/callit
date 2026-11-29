@@ -1103,7 +1103,7 @@ const PSA_CTR = [[10, 55, 75], [9, 60, 90], [8, 65, 90], [7, 70, 90], [6, 80, 90
    d'ignorer le centrage ; courbeNon = photos dont elle dit qu'elles sont bien à plat (la question ne revient plus). */
 CTR.courbeIgn = new Set(); CTR.courbeNon = new Set();
 // Dernier relevé de chaque photo (recto, verso) : l'Analyse dit « centrage approximatif » pour une face repérée courbée (29/11)
-CTR.courbeDe = new Map();
+CTR.courbeDe = new Map(); CTR.courbeCale = new Set();
 const ctrCourbeDe = img => { const r = img && CTR.courbeDe.get(img); return r && r.v && r.v.courbe && !CTR.courbeNon.has(img) ? r : null; };
 // Parcours « Scanner une carte » : l'écran des contours n'est pas montré, on relève donc la courbure de chaque face validée ici
 CTR.courbeVu = new Set();
@@ -1117,7 +1117,9 @@ function ctrCourbeMaj() {
   const k = CTR.img.length + ':' + CTR.img.slice(-40) + ':' + CTR.L.map(v => Math.round(v * 2)).join(',');
   if (CTR.courbe && CTR.courbe.k === k) return;
   const img = CTR.img; CTR.courbe = { k, img, v: null };
-  CallItCourbure.pour(img, CTR.L.slice(), { sansBord: CTR.type === 'full' && CTR.side === 'recto' }).then(r => { if (CTR.courbe && CTR.courbe.k === k) { CTR.courbe.v = r && r.v; CTR.courbe.m = r && r.m; CTR.courbe.z = r && r.z; if (r) CTR.courbeDe.set(img, r); if (r && r.v && r.v.courbe && CTR.img === img) render(); } });
+  CallItCourbure.pour(img, CTR.L.slice(), { sansBord: CTR.type === 'full' && CTR.side === 'recto' }).then(r => { if (CTR.courbe && CTR.courbe.k === k) { CTR.courbe.v = r && r.v; CTR.courbe.m = r && r.m; CTR.courbe.z = r && r.z; if (r) CTR.courbeDe.set(img, r);
+    // Trait posé à côté de la vraie limite sur tout un côté : on le recale une fois, avant « Valider les contours » (29/11)
+    const dc = r && r.z && r.z.decal; if (dc && Object.keys(dc).length && CTR.img === img && !CTR.okd.has(img) && !CTR.courbeCale.has(img)) { CTR.courbeCale.add(img); Object.entries(dc).forEach(([i, d]) => { CTR.L[+i] = Math.round((CTR.L[+i] + d) * 100) / 100; }); render(); return; } if (r && r.v && r.v.courbe && CTR.img === img) render(); } });
 }
 // Ce que l'appli a vraiment relevé : le cadre (ou le bord) tracé en pointillé rouge sur la photo, à côté du trait droit
 const CTR_COTE_NOM = { l: 'Le bord gauche', r: 'Le bord droit', t: 'Le bord du haut', b: 'Le bord du bas' };
