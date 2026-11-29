@@ -331,7 +331,13 @@
       <div class="small">${tr('Auteur')} : ${esc(c.pseudo || '?')} · ${(s.motifs || []).map(m => esc(tr(MOTIF[m.motif] || m.motif)) + (m.texte ? ' « ' + esc(m.texte) + ' »' : '')).join(' · ')}</div>
       ${c.texte ? `<p class="so-txt" data-noi18n>${esc(c.texte)}</p>` : ''}${ph.length ? `<div class="so-mod-ph">${ph.map(u => `<img src="${u}" alt="">`).join('')}</div>` : ''}
       <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn small" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="garder">${tr('Garder')}</button><button class="btn small" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="retirer">${tr('Retirer')}</button><button class="btn small primary ink" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="suspendre">${tr('Retirer et suspendre')}</button></div></div>`; }).join('');
-    return `<div class="so">${tete}<div class="so-feed">${l || `<div class="so-vide small">${tr('Aucun signalement en attente.')}</div>`}<p class="small">${tr('Au retrait, l’auteur doit pouvoir savoir pourquoi : réponds-lui depuis request@callitcards.com s’il écrit.')}</p></div></div>`;
+    const PSC = window.CallItSalle && CallItSalle.PHOTO_SC;
+    const bx = (x.boites || []).map(p => { const u = PSC ? PSC(p.photo) : '', pr = SEALED ? SEALED.byId.get(+p.pid) : null;
+      return `<div class="so-blk"><div class="row"><b class="grow" data-noi18n>${esc(pr ? pr.name : tr('Produit') + ' ' + p.pid)}</b>${p.deja ? `<span class="so-pill">${F(p.deja > 1 ? '{0} déjà acceptées' : '{0} déjà acceptée', p.deja)}</span>` : ''}</div>
+      ${u ? `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" style="display:block;width:100%;max-width:420px;height:auto;border-radius:8px"></a>` : ''}<div class="small">${tr('La bonne boîte, vue de face, sans visage, reflet ni objet perso ?')}</div>
+      <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn small primary" data-so="boite" data-c="${esc(String(p.id))}" data-a="1">${tr('Accepter')}</button><button class="btn small" data-so="boite" data-c="${esc(String(p.id))}" data-a="0">${tr('Refuser')}</button></div></div>`; }).join('');
+    const titreBx = bx ? `<b>${tr('Photos de boîtes à vérifier')}</b>${bx}<b>${tr('Signalements')}</b>` : '';
+    return `<div class="so">${tete}<div class="so-feed">${titreBx}${l || `<div class="so-vide small">${tr('Aucun signalement en attente.')}</div>`}<p class="small">${tr('Au retrait, l’auteur doit pouvoir savoir pourquoi : réponds-lui depuis request@callitcards.com s’il écrit.')}</p></div></div>`;
   }
 
   function dessiner() {
@@ -378,7 +384,13 @@
   }
   async function chargerModeration() {
     cache.set('mod', { charge: true }); dessiner();
-    try { const c = await client(); const { data, error } = await c.rpc('sl_moderation'); if (error) throw error; cache.set('mod', { liste: data || [] }); }
+    try {
+      const c = await client(); const { data, error } = await c.rpc('sl_moderation'); if (error) throw error;
+      // photos de boîtes prêtées pour la salle 3D, à vérifier avant d'être montrées (29/11/2026) ; sans la table : rien
+      let boites = []; try { const r = await c.rpc('sc_a_verifier'); if (!r.error) boites = r.data || []; } catch (e) { /* table pas encore créée */ }
+      if (boites.length && !SEALED) { try { await loadSealed(); } catch (e) { /* sans les noms */ } }
+      cache.set('mod', { liste: data || [], boites });
+    }
     catch (e) { cache.set('mod', { err: tr('Réservé à l’équipe CallIt!.') }); }
     dessiner();
   }
@@ -753,6 +765,9 @@
       } else if (k === 'suppcom') {
         const { error } = await c.from('sl_commentaires').delete().eq('id', b.dataset.c); if (error) throw error;
         const [, , pid] = parts(); rafraichir(pid);
+      } else if (k === 'boite') {
+        const { error } = await c.rpc('sc_decider', { pid_photo: +b.dataset.c, accepter: b.dataset.a === '1' }); if (error) throw error;
+        toast(tr('C’est fait.')); chargerModeration();
       } else if (k === 'moderer') {
         const { error } = await c.rpc('sl_moderer', { c: b.dataset.t, cid: b.dataset.c, action: b.dataset.a }); if (error) throw error;
         toast(tr('C’est fait.')); chargerModeration();

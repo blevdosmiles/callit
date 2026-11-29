@@ -53,7 +53,7 @@
     return sealedCol.map(s => {
       const x = SEALED.byId.get(s.pid); if (!x) return null;
       const st = sealSet(x);
-      return { id: String(s.id), nom: x.name, cat: CATS.indexOf(x.cat), ext: st ? String(st.id) : '', extNom: st ? setName(st) : '', serie: st ? st.serie || '' : '', qte: Math.max(1, +s.qty || 1) };
+      return { id: String(s.id), pid: +s.pid || 0, nom: x.name, cat: CATS.indexOf(x.cat), ext: st ? String(st.id) : '', extNom: st ? setName(st) : '', serie: st ? st.serie || '' : '', qte: Math.max(1, +s.qty || 1) };
     }).filter(Boolean);
   }
   function donnees(sport) {
@@ -185,9 +185,62 @@
     else if (m.type === 'callit-salle-photo' && photoCb) photoCb(m);
     else if (m.type === 'callit-salle-etat' && etatCb) etatCb(m);
     else if (m.type === 'callit-salle-recherche' && !visite) chercher(m);
+    else if (m.type === 'callit-salle-photos-demande') photosPretees();
+    else if (m.type === 'callit-salle-partager' && !visite) partager(m);
     // une carte qu'on n'a pas, dans un classeur à soi : la fenêtre « Voir les offres » s'ouvre par-dessus la salle
     else if (m.type === 'callit-salle-offres' && !visite && typeof m.cle === 'string' && BYKEY.has(m.cle) && typeof openCmSheet === 'function') openCmSheet(m.cle);
   });
+
+  /* ---------- Photos de boîtes prêtées entre joueurs (29/11/2026) ----------
+     Aucune source d'images ne permet d'habiller une boîte 3D avec une photo officielle : les joueurs prêtent la leur.
+     Dans la fiche d'une boîte de la salle, on coche « J'accepte que CallIt! montre ma photo aux autres », la photo (face avant
+     redressée, 720 px au plus) part dans le stockage « scelles » et la table photos_scelles, en attente. L'équipe CallIt! la
+     vérifie (#/salles/moderation : la bonne boîte, ni visage ni reflet), puis tous ceux qui ont ce produit la voient sur
+     leur boîte (sauf s'ils ont mis la leur). La salle ne reçoit que des images déjà chargées (data:), jamais une adresse. */
+  const PHOTO_SC = p => /^[0-9a-f-]{36}\/[a-z0-9-]{6,60}\.jpg$/.test(p || '') ? `${SUPA.url}/storage/v1/object/public/scelles/${p}` : '';
+  const enData = u => fetch(u).then(r => r.ok ? r.blob() : null).then(b => !b || b.size > 500000 ? '' : new Promise(ok => { const f = new FileReader(); f.onload = () => ok(String(f.result).replace(/^data:[^;,]*/, 'data:image/jpeg')); f.onerror = () => ok(''); f.readAsDataURL(b); })).catch(() => '');
+  const posterSalle = m => { try { if (cadre && cadre.contentWindow) cadre.contentWindow.postMessage(m, ORIGINE); } catch (e) { /* écran quitté */ } };
+  async function photosPretees() {
+    const moi = cadre, sc = (D && D.scelles) || [], parPid = new Map();
+    for (const x of sc) { const p = +x.pid; if (p > 0) { if (!parPid.has(p)) parPid.set(p, []); parPid.get(p).push(String(x.id)); } }
+    const partage = !visite && !!D && !D.vide && PKM;
+    const vide = () => posterSalle({ type: 'callit-salle-scelles-photos', photos: {}, miennes: {}, partage });
+    if (!parPid.size) return vide();
+    let lignes = [];
+    try { const c = await supa(); if (!c) return vide(); const { data, error } = await c.from('photos_scelles').select('pid,photo,statut,user_id,decide').in('pid', [...parPid.keys()].slice(0, 200)); if (error) throw error; lignes = data || []; }
+    catch (e) { return vide(); }
+    const mien = !visite && me ? me.id : '', photos = {}, miennes = {}, choisie = new Map();
+    // pour chaque produit : la photo acceptée la plus récente (la mienne aussi : sur un autre appareil, je ne l'ai pas)
+    for (const l of lignes.slice().sort((a, b) => String(b.decide || '').localeCompare(String(a.decide || '')))) {
+      if (mien && l.user_id === mien) for (const id of parPid.get(+l.pid) || []) miennes[id] = l.statut;
+      if (l.statut === 'ok' && !choisie.has(+l.pid) && PHOTO_SC(l.photo)) choisie.set(+l.pid, PHOTO_SC(l.photo));
+    }
+    await Promise.all([...choisie].map(async ([pid, u]) => { const d = await enData(u); if (d) for (const id of parPid.get(pid) || []) photos[id] = d; }));
+    if (cadre === moi) posterSalle({ type: 'callit-salle-scelles-photos', photos, miennes, partage });
+  }
+  async function partager(m) {
+    const id = String(m.id || ''), rep = r => posterSalle({ type: 'callit-salle-partager', id, ...r });
+    const s = sealedCol.find(x => String(x.id) === id), pid = s ? +s.pid || 0 : 0;
+    if (!pid) return rep({ erreur: 'produit' });
+    if (!me) return rep({ erreur: 'compte' });
+    try {
+      const c = await supa(); if (!c) throw new Error('hors ligne');
+      // une photo par produit et par joueur : l'ancienne s'en va
+      const { data: old } = await c.from('photos_scelles').select('id,photo').eq('user_id', me.id).eq('pid', pid);
+      if (old && old.length) {
+        await c.storage.from('scelles').remove(old.map(o => o.photo).filter(p => PHOTO_SC(p)));
+        const { error } = await c.from('photos_scelles').delete().eq('user_id', me.id).eq('pid', pid); if (error) throw error;
+      }
+      if (!m.oui) return rep({ statut: '' });
+      if (typeof m.img !== 'string' || !/^data:image\/jpeg;base64,/.test(m.img)) return rep({ erreur: 'image' });
+      const b = dataBlob(m.img); if (b.size > 400000) return rep({ erreur: 'image' });
+      const nom = `${me.id}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+      const up = await c.storage.from('scelles').upload(nom, b, { contentType: 'image/jpeg', upsert: false }); if (up.error) throw up.error;
+      const { error } = await c.from('photos_scelles').insert({ pid, photo: nom }); if (error) { c.storage.from('scelles').remove([nom]).catch(() => null); throw error; }
+      rep({ statut: 'attente' });
+    } catch (e) { console.error(e); rep({ erreur: 'reseau' }); }
+  }
+  window.CallItSalle.PHOTO_SC = PHOTO_SC;
 
   /* ---------- Classeurs à soi : « Toutes les cartes » (28/11/2026) ----------
      La salle n'a pas la base des cartes : elle demande, l'appli répond au format de « possedees », id = clé de la carte.
