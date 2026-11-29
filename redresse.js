@@ -396,7 +396,11 @@
     const W = RD.img.naturalWidth, H = RD.img.naturalHeight;
     FR.t = 0; FR.s = 0; FR.q = 1; FR.w = 1; FR.d = null;
     const cov = ok ? frameCover(RD.img, q) : 0;
-    if (cov < 0.6) { const f = findCard(RD.img); if (f && f.score > cov) { q = f.q; ok = true; } }
+    // Un coin hors de la photo : le repérage a suivi un reflet ou le plastique d'une toploader, et le cadre penche
+    // (Dracaufeu 1re édition du 29/11/2026, coin haut droit à -1,7 % : carte pas redressée, 58/42 · 36/64). On reprend
+    // alors le rectangle au format carte, s'il est net.
+    const dehors = ok && q.some(([x, y]) => x < -0.005 || x > 1.005 || y < -0.005 || y > 1.005);
+    if (cov < 0.6 || dehors) { const f = findCard(RD.img); if (f && (f.score > cov || dehors && f.score >= 0.9)) { q = f.q; ok = true; } }
     // Carte posée sur un carton ou dans une toploader : on prend la carte (coins arrondis) ; sinon, carte dans un boîtier gradé ?
     let carte = null; // la carte trouvée dans son fond : déjà calée sur son bord, le recalage fin pourrait repartir sur le fond
     if (ok) { const v = versCarte(q); if (v) q = carte = v; else if (!dejaCarte(q)) { const b = dansBoitier(RD.img, q); if (b) q = b.q; } }
