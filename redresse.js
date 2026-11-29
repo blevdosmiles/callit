@@ -307,7 +307,9 @@
   function apply(straighten, fin) {
     const url = straighten ? warp(RD.img, RD.q, MARGIN, CTR_W) : RD.src;
     const img = new Image();
-    const keep = RD.back && CTR.L ? CTR.L.slice() : null; RD.back = false;
+    // Retour du calage : les traits sont gardés seulement si le cadre n'a pas bougé. Cadre déplacé = nouvelle image redressée,
+    // les anciens traits n'y sont plus à leur place (Noctali recalé à la main le 29/11/2026 : 71/29 avec les traits d'avant).
+    const qs = JSON.stringify(RD.q), keep = RD.back && CTR.L && qs === RD.qFait ? CTR.L.slice() : null; RD.back = false; RD.qFait = straighten ? qs : null;
     // Image partagée : « Photo redressée automatiquement » seulement si les coins ont été trouvés par l'appli (RD.auto)
     if (straighten) (CTR.redr = CTR.redr || {})[url] = RD.auto && !RD.main ? 'auto' : 'main';
     img.onload = () => { CTR.img = url; CTR.asp = img.naturalWidth / img.naturalHeight; if (keep) CTR.L = keep; else { try { CTR.L = ctrDetect(img, straighten ? { x: MARGIN / (1 + 2 * MARGIN) * 100, y: MARGIN / (RATIO + 2 * MARGIN) * 100 } : null); } catch (e) { CTR.L = [3, 8, 92, 97, 3, 8, 92, 97]; } CTR.sel = 0; } RD.open = false; render(); saveSoon(); if (fin) fin(); };
@@ -444,6 +446,13 @@
     if (dbg) return { VX, HY, cands: cands.sort((x, y) => y.s - x.s).slice(0, 40).map(o => ({ ...o, s: +o.s.toFixed(2), A: +o.A.toFixed(2) })) };
     if (!cands.length) return null;
     cands.sort((x, y) => y.s - x.s); const best = cands[0]; if (best.s < 0.85) return null;
+    // Bande entre ce rectangle et le contour trouvé : dans un boîtier, du plastique transparent (gris, peu coloré) ; sur une carte
+    // seule, sa bordure, d'une couleur franche (jaune, bleu du dos). Sans ce contrôle, le corps noir d'une carte Neo dans sa bordure
+    // jaune passait pour « la carte dans le boîtier » : Noctali Neo Discovery recadré sur son cadre noir, 38/62 (29/11/2026).
+    { let sat = 0, n2 = 0; for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) { if (x >= best.l && x <= best.r && y >= best.t && y <= best.b) continue;
+        if (x < best.l * 0.3 || x > W - (W - best.r) * 0.3 || y < best.t * 0.3 || y > H - (H - best.b) * 0.3) continue; // le bord du contour peut déborder sur le fond
+        const o = (y * W + x) * 4, mx = Math.max(d[o], d[o + 1], d[o + 2]), mn = Math.min(d[o], d[o + 1], d[o + 2]); sat += mx > 30 ? (mx - mn) / mx : 0; n2++; }
+      if (n2 && sat / n2 > 0.4) return null; }
     const P = [[best.l, best.t], [best.r, best.t], [best.r, best.b], [best.l, best.b]].map(([x, y]) => [(bx + x / k) / W0, (by + y / k) / H0]);
     // Carte couchée : le premier coin devient celui du haut à gauche de la carte debout
     let Q = best.port ? P : [P[3], P[0], P[1], P[2]];
