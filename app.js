@@ -1111,7 +1111,7 @@ function ctrCourbeMaj() {
   CallItCourbure.pour(img, CTR.L.slice()).then(r => { if (CTR.courbe && CTR.courbe.k === k) { CTR.courbe.v = r && r.v; CTR.courbe.m = r && r.m; if (r && r.v && r.v.courbe && CTR.img === img) render(); } });
 }
 // Ce que l'appli a vraiment relevé : le cadre (ou le bord) tracé en pointillé rouge sur la photo, à côté du trait droit
-const CTR_COTE_NOM = { l: 'Le cadre de gauche', r: 'Le cadre de droite', t: 'Le cadre du haut', b: 'Le cadre du bas' };
+const CTR_COTE_NOM = { l: 'Le bord gauche', r: 'Le bord droit', t: 'Le bord du haut', b: 'Le bord du bas' };
 function ctrCourbeVu() {
   const c = CTR.courbe, img = CTR.img;
   if (!c || c.img !== img || !c.v || !c.v.courbe || !c.m || CTR.courbeNon.has(img)) return null;
