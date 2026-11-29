@@ -57,6 +57,14 @@
     if (R().ouvert && R().ouvert()) ouvrirCalage();
   }
 
+  // « Traits » : l'écran de la mesure, traits à glisser (demandé par Jérémie le 29/11/2026 : sur une full art, il n'a pas pu
+  // les placer, ils étaient validés tout seuls). « Valider les contours » ramène ici.
+  async function traits(f) {
+    if (SC.busy) return; face(f);
+    for (let k = 0; k < 40 && !(CTR.side === f && CTR.img && CTR.L); k++) await new Promise(r => setTimeout(r, 25));
+    if (!CTR.img) return;
+    CTR.okd.delete(CTR.img); SC.traits = CTR.img; location.hash = '#/centrage';
+  }
   // Carte à l'envers sur la photo : un demi-tour, puis la carte est redressée à nouveau
   async function tourner(f) {
     if (SC.busy) return; face(f);
@@ -203,7 +211,7 @@
     const img = imgOf(f), busy = SC.busy === f, off = SC.busy ? ' disabled' : '';
     const choix = `<span class="scn-acts">${tel() ? `<label class="scn-b">${CAM} ${T('Photo')}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${off}></label>` : ''}<label class="scn-b">${IMG} ${T(tel() ? 'Choisir' : 'Choisir une photo')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>`;
     const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `<img src="${img}" alt=""><button type="button" class="scn-tourne" data-sc="tourne" data-v="${f}" aria-label="${T('Retourner')}" title="${T('Retourner')}"${off}>↻</button><span class="scn-ok" aria-hidden="true">✓</span>` : `<span class="scn-vide">${CARTE}${choix}</span>`;
-    const fait = img && !busy ? `<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recaler')}</button><label class="scn-b soft">${T('Changer')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>` : '';
+    const fait = img && !busy ? `<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recaler')}</button><button type="button" class="scn-b soft" data-sc="traits" data-v="${f}"${off}>${T('Traits')}</button><label class="scn-b soft">${T('Changer')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>` : '';
     return `<div class="scn-face"><div class="scn-h"><b>${T(f === 'recto' ? 'Recto' : 'Verso')}</b>${f === 'verso' ? `<span>${T('Facultatif')}</span>` : ''}</div><div class="scn-slot${img && !busy ? ' plein' : ''}">${slot}</div>${fait}</div>`;
   }
   function details() {
@@ -247,6 +255,7 @@
     if (a === 'recaler') recaler(t.dataset.v);
     else if (a === 'tourne') tourner(t.dataset.v);
     else if (a === 'voir') voir(+t.dataset.i);
+    else if (a === 'traits') traits(t.dataset.v);
     else if (a === 'go') scanner();
   });
   document.addEventListener('change', e => {
@@ -263,11 +272,14 @@
     if (r === 'scanner' && typeof DB !== 'undefined' && DB) {
       const key = param('carte'); if (key && key !== CTR.key) neuf(key);
       if (R().fermer) R().fermer(); // calage laissé par un retour arrière : on le rouvre avec « Recaler »
-      SC.recal = ''; CTR.mode = 'scanner';
+      SC.recal = ''; if (SC.traits && CTR.img === SC.traits) CTR.okd.add(SC.traits); SC.traits = ''; CTR.mode = 'scanner';
       document.body.dataset.face = typeof G === 'function' && G() ? 'galerie' : 'marche';
       app.innerHTML = view(); document.title = T('Scanner une carte') + ' · CallIt!';
       return;
     }
+    // Retour de « Traits » : contours validés (ou une autre photo) → retour au Scanner
+    if (SC.traits && r === 'centrage') { if (CTR.img !== SC.traits || CTR.okd.has(SC.traits)) { SC.traits = ''; if (typeof goingBack !== 'undefined') goingBack = true; history.back(); return; } }
+    else if (SC.traits && r !== 'centrage') { if (!CTR.okd.has(SC.traits)) CTR.okd.add(SC.traits); SC.traits = ''; }
     if (ana) {
       // Retour du calage ouvert depuis cet écran
       if (SC.recal && !(R().ouvert && R().ouvert())) { if (CTR.img) CTR.okd.add(CTR.img); SC.recal = ''; if (typeof goingBack !== 'undefined') goingBack = true; history.back(); return; }

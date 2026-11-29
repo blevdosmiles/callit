@@ -2856,6 +2856,7 @@
 "Trace un rectangle autour de l’endroit où la carte apparaît, puis valide.": "Draw a rectangle around where the card appears, then confirm.",
 "Trace un rectangle serré autour du montant de l’enchère (seulement le prix), puis valide.": "Draw a tight rectangle around the bid amount (just the price), then confirm.",
 "Trait suivant : {0}": "Next line: {0}",
+"Traits": "Lines",
 "Traits ajustés à la main.": "Lines adjusted by hand.",
 "Transparence": "Transparency",
 "Trier": "Sort",
