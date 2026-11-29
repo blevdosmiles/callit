@@ -240,8 +240,10 @@
     const h = v.map((x, i) => x / M[i][i]); h.push(1); return h;
   }
   function warp(img, q, margin = MARGIN, maxW = 900) {
-    const sw = img.naturalWidth, sh = img.naturalHeight;
-    const s = document.createElement('canvas'); s.width = sw; s.height = sh; const sg = s.getContext('2d'); sg.drawImage(img, 0, 0);
+    const len0 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), Q0 = q.map(([x, y]) => [x * img.naturalWidth, y * img.naturalHeight]);
+    const cw0 = Math.max(len0(Q0[0], Q0[1]), len0(Q0[3], Q0[2])), red = Math.min(1, maxW * 1.25 / Math.max(1, cw0));
+    const sw = Math.max(1, Math.round(img.naturalWidth * red)), sh = Math.max(1, Math.round(img.naturalHeight * red));
+    const s = document.createElement('canvas'); s.width = sw; s.height = sh; const sg = s.getContext('2d'); sg.drawImage(img, 0, 0, sw, sh);
     const sd = sg.getImageData(0, 0, sw, sh).data;
     // Taille de sortie : largeur de la carte ≈ largeur mesurée sur la photo (au plus maxW : 900 px par défaut, 1 600 px pour le centrage
     // et le scan, qui relit le numéro en 1 600 px). Jamais agrandie : une petite photo reste à sa taille.
@@ -265,7 +267,7 @@
   }
 
   // La collection s'en sert pour la photo d'un exemplaire (collection.js) : mêmes coins, même remise à plat, sans fond autour.
-  window.CallItRedresse = { detectCorners, warp, findCard, frameCover };
+  window.CallItRedresse = { detectCorners, warp, findCard, frameCover, dansBoitier: (img, q, dbg) => dansBoitier(img, q, dbg) };
 
   /* ---------- Chargement de la photo : on passe d'abord par les coins ---------- */
   // Photo illisible (format HEIC sur ordinateur, fichier abîmé…) : on le dit au lieu de ne rien faire
@@ -273,6 +275,7 @@
   // Très grandes photos (24 ou 48 Mpx) : l'iPhone refuse les images de plus de 16 Mpx dans un canvas. On les réduit
   // à 12 Mpx au chargement (la carte garde bien plus que les 2 576 px envoyés à l'analyse complète).
   const MAX_PX = 12e6;
+  const pause = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
   function shrink(img, src, done) {
     const W = img.naturalWidth, H = img.naturalHeight;
     if (W * H <= MAX_PX) { done(img, src); return; }
@@ -284,10 +287,13 @@
     } catch (e) { done(img, src); }
   }
   /* « Analyser la carte » : une nouvelle photo du recto, c'est une nouvelle analyse. Le verso d'avant (et son calage) est oublié,
-     sinon il revenait tout seul à l'étape Verso (vu le 28/11/2026). « Mesurer le centrage » garde les deux faces. */
+     sinon il revenait tout seul à l'étape Verso (vu le 28/11/2026). Pareil dans « Mesurer le centrage » depuis le 29/11/2026. */
   function nouveauRecto() {
-    if (CTR.mode !== 'analyser' || CTR.side !== 'recto') return;
+    if (CTR.side !== 'recto') return;
     delete CTR.faces.verso; delete RDF.verso;
+    // Sans carte dans l'adresse, l'ancienne carte (son nom, sa cote) ne suit pas la nouvelle photo
+    if (!/[?&]carte=/.test(location.hash)) CTR.key = '';
+    try { idbDo('readwrite', st => st.delete('work')).catch(() => {}); } catch (e) { /* stockage indisponible */ }
   }
   ctrLoad = function (file) {
     const r = new FileReader();
@@ -353,11 +359,13 @@
         const bx = A[0] + (B[0] - A[0]) * u, by = A[1] + (B[1] - A[1]) * u; let best = 0; const G = [];
         for (let r = -R; r <= R; r += 0.5) { const a = px(bx + nx * (r - 1.5), by + ny * (r - 1.5)), b = px(bx + nx * (r + 1.5), by + ny * (r + 1.5)); const g2 = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]); G.push([r, g2]); if (g2 > best) best = g2; }
         const cand = []; if (best > 40) for (let j = 1; j < G.length - 1; j++) if (G[j][1] >= best * 0.4 && G[j][1] >= G[j - 1][1] && G[j][1] >= G[j + 1][1]) cand.push([G[j][0], G[j][1] / best]);
+        cand.sort((a, b) => b[1] - a[1]); cand.length = Math.min(cand.length, 6);
         S.push({ u: u * L, bx, by, cand });
       }
       const used = S.filter(x => x.cand.length); if (used.length < 8) return null;
       const tol = 1.5, fits = [];
-      for (let i = 0; i < used.length; i++) for (let j = i + 4; j < used.length; j++) for (const [ri] of used[i].cand) for (const [rj] of used[j].cand) {
+      const ecart = Math.max(4, Math.floor(used.length / 3)); // deux points assez éloignés donnent la pente : 3 fois moins de paires
+      for (let i = 0; i < used.length; i++) for (let j = i + ecart; j < used.length; j++) for (const [ri] of used[i].cand) for (const [rj] of used[j].cand) {
         const sl = (rj - ri) / (used[j].u - used[i].u); if (Math.abs(sl) > 0.08) continue;
         // score : force des sauts que la droite traverse ; d : distance moyenne au cadre repéré
         let n = 0, dsum = 0; for (const x of used) { const e = ri + sl * (x.u - used[i].u); let w = 0; for (const [r, g3] of x.cand) if (Math.abs(r - e) <= tol && g3 > w) w = g3; n += w; dsum += Math.abs(e); }
@@ -386,10 +394,64 @@
     FR.t = 0; FR.s = 0; FR.q = 1; FR.w = 1; FR.d = null;
     const cov = ok ? frameCover(RD.img, q) : 0;
     if (cov < 0.6) { const f = findCard(RD.img); if (f && f.score > cov) { q = f.q; ok = true; } }
+    if (ok) { const b = dansBoitier(RD.img, q); if (b) q = b.q; }
     RD.auto = ok;
     if (!ok) { FR.c = [W / 2, H / 2]; FR.h = Math.min(H * 0.75, W * 0.75 * RATIO); FR.a = 0; return false; }
     frameFromQuad(q); refineSnap(q);
     return true;
+  }
+  /* ---------- Carte dans un boîtier (PSA, Beckett, CGC…) ----------
+     Le repérage trouve d'abord le boîtier ou sa fenêtre (vu le 28/11/2026 sur un Méga-Ectoplasma Beckett : 83/17 au lieu de 51/49).
+     Dans la zone trouvée, on cherche les longues droites horizontales et verticales, puis le rectangle au format exact d'une carte
+     (63 × 88 mm, à 3 % près) dont les 4 côtés suivent un bord. Renvoie { q, liste } (coins en fractions de la photo) ou null. */
+  function dansBoitier(img, q, dbg) {
+    const W0 = img.naturalWidth, H0 = img.naturalHeight, xs = q.map(p => p[0] * W0), ys = q.map(p => p[1] * H0);
+    const bx = Math.max(0, Math.min(...xs)), by = Math.max(0, Math.min(...ys)), bw = Math.min(W0, Math.max(...xs)) - bx, bh = Math.min(H0, Math.max(...ys)) - by;
+    if (bw < 50 || bh < 50) return null;
+    const k = 700 / Math.max(bw, bh), W = Math.round(bw * k), H = Math.round(bh * k);
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, bx, by, bw, bh, 0, 0, W, H);
+    const d = g.getImageData(0, 0, W, H).data, N = W * H, lum = new Float32Array(N);
+    for (let i = 0; i < N; i++) lum[i] = Math.max(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
+    const GX = new Float32Array(N), GY = new Float32Array(N);
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x;
+      GX[i] = Math.abs(lum[i - W + 1] + 2 * lum[i + 1] + lum[i + W + 1] - lum[i - W - 1] - 2 * lum[i - 1] - lum[i + W - 1]);
+      GY[i] = Math.abs(lum[i + W - 1] + 2 * lum[i + W] + lum[i + W + 1] - lum[i - W - 1] - 2 * lum[i - W] - lum[i - W + 1]); }
+    // Profils : force moyenne d'un bord vertical à chaque x (sur la partie centrale de la hauteur), pareil en y
+    const prof = (n, m, at) => { const v = new Float32Array(n); for (let a = 2; a < n - 2; a++) { let t = 0, c2 = 0; for (let b = Math.round(m * 0.2); b < m * 0.8; b += 2) { t += at(a, b); c2++; } v[a] = t / c2; } return v; };
+    const PV = prof(W, H, (x, y) => Math.max(GX[y * W + x], GX[y * W + x - 1], GX[y * W + x + 1])), PH = prof(H, W, (y, x) => Math.max(GY[y * W + x], GY[(y - 1) * W + x], GY[(y + 1) * W + x]));
+    const pics = v => { const mx = Math.max(...v), out = []; for (let a = 3; a < v.length - 3; a++) { let ok = v[a] > mx * 0.15; for (let e = -4; e <= 4 && ok; e++) if (e && v[a + e] > v[a]) ok = false; if (ok && a > v.length * 0.03 && a < v.length * 0.97) out.push([a, v[a] / mx]); } return out.sort((p1, p2) => p2[1] - p1[1]).slice(0, 20); };
+    const VX = pics(PV), HY = pics(PH);
+    // Part d'un côté qui suit vraiment un bord (et pas un reflet sur une partie seulement)
+    const suit = (vert, pos, a0, a1) => { let n = 0, t = 0; const G = vert ? GX : GY;
+      for (let a = a0 + (a1 - a0) * 0.08; a <= a0 + (a1 - a0) * 0.92; a += 2) { t++; let m = 0; for (let e = -1; e <= 1; e++) { const i = vert ? Math.round(a) * W + pos + e : (pos + e) * W + Math.round(a); m = Math.max(m, G[i] || 0); } if (m > 60) n++; }
+      return t ? n / t : 0; };
+    const cands = [];
+    for (const [l] of VX) for (const [r] of VX) if (r > l) for (const [t] of HY) for (const [b] of HY) if (b > t) {
+      const w = r - l, h = b - t, ra = h / w, port = Math.abs(ra / RATIO - 1) < 0.03, pays = Math.abs(ra * RATIO - 1) < 0.03;
+      if (!port && !pays) continue;
+      const A = w * h / N; if (A < 0.25 || A > 0.78) continue; // une carte seule a son cadre intérieur à ~85 % : écarté
+      // Dans un boîtier, la carte est tournée comme lui et au milieu (le cadre de l'illustration d'une carte seule, lui, est couché ou tout en haut)
+      if (port !== H > W) continue;
+      const eq = (u, v) => Math.max(u, v) <= 3 * Math.max(4, Math.min(u, v));
+      if (!eq(l, W - r) || !eq(t, H - b)) continue;
+      const cv = [suit(true, l, t, b), suit(true, r, t, b), suit(false, t, l, r), suit(false, b, l, r)], mn = Math.min(...cv);
+      if (mn < 0.5) continue;
+      cands.push({ l, r, t, b, port, A, s: mn * 0.6 + cv.reduce((x, y) => x + y, 0) / 4 * 0.4 });
+    }
+    if (dbg) return { VX, HY, cands: cands.sort((x, y) => y.s - x.s).slice(0, 40).map(o => ({ ...o, s: +o.s.toFixed(2), A: +o.A.toFixed(2) })) };
+    if (!cands.length) return null;
+    cands.sort((x, y) => y.s - x.s); const best = cands[0]; if (best.s < 0.85) return null;
+    const P = [[best.l, best.t], [best.r, best.t], [best.r, best.b], [best.l, best.b]].map(([x, y]) => [(bx + x / k) / W0, (by + y / k) / H0]);
+    // Carte couchée : le premier coin devient celui du haut à gauche de la carte debout
+    let Q = best.port ? P : [P[3], P[0], P[1], P[2]];
+    // Étiquette en haut : beaucoup plus de contours (texte, code-barres) au-delà d'un petit côté que de l'autre
+    const E = edgeMap(img), bande = i => { const Z = Q.map(([x, y]) => [x * E.W, y * E.H]), a = Z[i], b = Z[i + 1], c2 = Z[(i + 2) % 4], h = Math.hypot(c2[0] - b[0], c2[1] - b[1]) || 1, nx = (b[0] - c2[0]) / h, ny = (b[1] - c2[1]) / h; let n = 0, t = 0;
+      for (let u = 0.08; u <= 0.92; u += 0.04) for (let o = 0.04; o <= 0.35; o += 0.015) { const x = Math.round(a[0] + (b[0] - a[0]) * u + nx * o * h), y = Math.round(a[1] + (b[1] - a[1]) * u + ny * o * h); if (x < 1 || y < 1 || x >= E.W - 1 || y >= E.H - 1) continue; t++; if (E.mag[y * E.W + x] > E.thr) n++; }
+      return t ? n / t : 0; };
+    const haut = bande(0), bas = bande(2);
+    if (bas > haut * 1.4 && bas > 0.05) Q = [Q[2], Q[3], Q[0], Q[1]];
+    return { q: Q, s: best.s };
   }
   // Recalage fin sur le bord exact ; il ne doit qu'affiner : s'il déplace un coin de plus de 3 % de la hauteur, on garde le repérage
   function refineSnap(q) {
@@ -582,7 +644,8 @@
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-rd]'); if (!b) return;
     const a = b.dataset.rd;
-    if (a === 'ok') { const W = RD.img.naturalWidth, H = RD.img.naturalHeight; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); apply(true); }
+    if (a === 'ok') { if (b.disabled) return; b.disabled = true; const W = RD.img.naturalWidth, H = RD.img.naturalHeight; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); pause().then(() => apply(true)); }
+    else if (a === 'tourne') retourner();
     else if (a === 'skip') apply(false);
     else if (a === 'back') { RD.open = false; RD.back = false; render(); window.scrollTo(0, 0); }
     else if (a === 'again' && RD.src) { RD.back = !!CTR.img; RD.open = true; render(); window.scrollTo(0, 0); }
@@ -598,12 +661,14 @@
     else if (a === 'flat') { push('c'); FR.t = 0; FR.s = 0; FR.q = 1; FR.w = 1; FR.d = null; render(); saveSoon(); }
     else if (a === 'snap') {
       // « Recaler tout seul » : les bords dans toute la photo ; si rien, l'IA quand elle est disponible
-      push('c');
+      if (b.disabled) return; b.disabled = true; push('c'); b.textContent = T('Recherche de la carte…');
+      pause().then(() => {
       if (snapAnywhere()) { RD.auto = true; render(); saveSoon(); toast(T('Cadre collé aux bords de la carte')); }
       else if (window.CallItIA && CallItIA.ready() && !RD.iaWait) {
         const src = RD.src; RD.iaWait = true; toast(T('Recherche de la carte…'));
         CallItIA.coins(src).then(r => { RD.iaWait = false; if (RD.src !== src) return; if (r.err || !r.q) { RD.auto = false; toast(T('Carte pas trouvée : cale le cadre avec les doigts')); } else { frameFromQuad(r.q); RD.auto = true; } render(); saveSoon(); });
       } else { RD.auto = false; render(); toast(T('Carte pas trouvée : cale le cadre avec les doigts')); }
+      });
     }
   });
 
@@ -698,6 +763,7 @@
     try {
       idbDo('readonly', st => st.get('work')).then(w => {
         if (!w || CTR.img || RD.src || route() !== 'centrage') return;
+        if (!w.at || Date.now() - w.at > 30 * 60e3) return; // vieux travail (une autre carte, plus tôt) : on part de zéro
         if (w.key && CTR.key && w.key !== CTR.key) return; // le travail gardé est celui d'une autre carte
         CTR.side = w.side || 'recto'; if (w.key && !CTR.key) CTR.key = w.key; CTR.img = w.img || null; CTR.L = w.L || null; CTR.sel = w.sel || 0;
         for (const k of ['recto', 'verso']) { const f = w.faces && w.faces[k]; if (f) { RDF[k] = f.rd || null; delete f.rd; CTR.faces[k] = sansEchec(f); } }
@@ -717,20 +783,29 @@
     return new Promise(done => {
       const ko = () => { loadFail(); done({ ok: false, err: true }); }, r = new FileReader();
       r.onerror = ko;
-      r.onload = () => { const img0 = new Image(); img0.onerror = ko; img0.onload = () => shrink(img0, r.result, (img, src) => {
+      r.onload = () => { const img0 = new Image(); img0.onerror = ko; img0.onload = () => pause().then(() => shrink(img0, r.result, async (img, src) => {
         try {
           RDT++; UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; CTR.ia = null; CTR.zoom = 1; CTR.sx = CTR.sy = 0;
-          const det = detectCorners(img); RD.src = src; RD.img = img; RD.q = det.q; RD.auto = det.ok; frameFrom(det.q, det.ok); RD.h0 = FR.h;
+          await pause(); const det = detectCorners(img); RD.src = src; RD.img = img; RD.q = det.q; RD.auto = det.ok;
+          await pause(); frameFrom(det.q, det.ok); RD.h0 = FR.h; await pause();
           if (!det.ok) { RD.open = true; done({ ok: false }); return; }
           const W = img.naturalWidth, H = img.naturalHeight; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]);
           apply(true, () => done({ ok: true }));
         } catch (e) { ko(); }
-      }); img0.src = r.result; };
+      })); img0.src = r.result; };
       r.readAsDataURL(file);
     });
   }
+  // Mettre la carte à l'endroit : le cadre tourne d'un demi-tour et la carte est redressée à nouveau
+  function retourner(fin) {
+    if (!RD.src || !RD.img) return false;
+    const W = RD.img.naturalWidth, H = RD.img.naturalHeight, C = frameCorners();
+    push('c'); frameFromQuad([C[2], C[3], C[0], C[1]].map(([x, y]) => [x / W, y / H]));
+    if (RD.open) { render(); saveSoon(); if (fin) fin(); return true; }
+    RD.back = false; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); apply(true, fin); return true;
+  }
   // Rouvrir le calage de la face affichée (bouton « Recaler »)
   const recaler = () => { if (!RD.src) return false; RD.back = !!CTR.img; RD.open = true; return true; };
-  Object.assign(window.CallItRedresse, { chargerAuto, recaler, ouvert: () => !!(RD.open && RD.src), fermer: () => { RD.open = false; } });
+  Object.assign(window.CallItRedresse, { chargerAuto, recaler, retourner, ouvert: () => !!(RD.open && RD.src), fermer: () => { RD.open = false; } });
   window.addEventListener('pagehide', () => { if (route() === 'centrage') save(); });
 })();

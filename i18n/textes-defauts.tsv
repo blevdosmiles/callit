@@ -1,0 +1,50 @@
+fr	en	de	es	it
+Défauts repérés	Defects found	Gefundene Mängel	Defectos encontrados	Difetti trovati
+Corrigée par toi	Corrected by you	Von dir korrigiert	Corregida por ti	Corretta da te
+Note de l’appli : {0}	App grade: {0}	Note der App: {0}	Nota de la app: {0}	Voto dell’app: {0}
+Vérifier les défauts ({0})	Check the defects ({0})	Mängel prüfen ({0})	Revisar los defectos ({0})	Controlla i difetti ({0})
+Ajouter un défaut	Add a defect	Mangel hinzufügen	Añadir un defecto	Aggiungi un difetto
+corrigé par toi	corrected by you	von dir korrigiert	corregido por ti	corretto da te
+Touche la carte là où est le défaut	Tap the card where the defect is	Tippe auf die Stelle mit dem Mangel	Toca la carta donde está el defecto	Tocca la carta dove si trova il difetto
+Touche un défaut pour le voir de près	Tap a defect to see it up close	Tippe auf einen Mangel, um ihn nah zu sehen	Toca un defecto para verlo de cerca	Tocca un difetto per vederlo da vicino
+Aucun défaut repéré sur cette face	No defect found on this side	Kein Mangel auf dieser Seite gefunden	Ningún defecto en esta cara	Nessun difetto su questo lato
++ Ajouter	+ Add	+ Hinzufügen	+ Añadir	+ Aggiungi
+✓ c’est bien un défaut · ✕ ce n’en est pas un. La note se recalcule, et la note de l’appli reste affichée.	✓ it is a defect · ✕ it is not. The grade is recalculated, and the app grade stays visible.	✓ ist ein Mangel · ✕ ist keiner. Die Note wird neu berechnet, die Note der App bleibt sichtbar.	✓ es un defecto · ✕ no lo es. La nota se recalcula y la nota de la app sigue visible.	✓ è un difetto · ✕ non lo è. Il voto viene ricalcolato e il voto dell’app resta visibile.
+C’est bien un défaut	It is a defect	Das ist ein Mangel	Es un defecto	È un difetto
+Ce n’est pas un défaut	It is not a defect	Das ist kein Mangel	No es un defecto	Non è un difetto
+Défaut n° {0}	Defect no. {0}	Mangel Nr. {0}	Defecto n.º {0}	Difetto n. {0}
+Nouveau défaut	New defect	Neuer Mangel	Nuevo defecto	Nuovo difetto
+C’est un défaut :	It is a defect:	Das ist ein Mangel:	Es un defecto:	È un difetto:
+Ce n’en est pas un :	It is not one:	Das ist keiner:	No lo es:	Non lo è:
+Précise (ex. : trace de colle)	Specify (e.g. glue mark)	Genauer (z. B. Klebespur)	Precisa (p. ej.: resto de pegamento)	Specifica (es.: traccia di colla)
+Sur :	On:	Auf:	En:	Su:
+Envoyer ce gros plan à CallIt! pour apprendre à mieux reconnaître les défauts	Send this close-up to CallIt! to help recognise defects better	Diese Nahaufnahme an CallIt! senden, damit Mängel besser erkannt werden	Enviar este primer plano a CallIt! para reconocer mejor los defectos	Invia questo primo piano a CallIt! per riconoscere meglio i difetti
+Ajouté par toi	Added by you	Von dir hinzugefügt	Añadido por ti	Aggiunto da te
+Retiré : {0}	Removed: {0}	Entfernt: {0}	Quitado: {0}	Tolto: {0}
+Retiré	Removed	Entfernt	Quitado	Tolto
+Confirmé : {0}	Confirmed: {0}	Bestätigt: {0}	Confirmado: {0}	Confermato: {0}
+Confirmé	Confirmed	Bestätigt	Confirmado	Confermato
+Autre défaut	Other defect	Anderer Mangel	Otro defecto	Altro difetto
+Rayure	Scratch	Kratzer	Rayón	Graffio
+Pli	Crease	Knick	Pliegue	Piega
+Tache	Stain	Fleck	Mancha	Macchia
+Coin blanchi	Whitened corner	Weiße Ecke	Esquina blanqueada	Angolo sbiancato
+Coin arrondi	Rounded corner	Runde Ecke	Esquina redondeada	Angolo arrotondato
+Bord blanchi	Whitened edge	Weiße Kante	Borde blanqueado	Bordo sbiancato
+Éclat au bord	Edge chip	Kantenausbruch	Astilla en el borde	Scheggiatura sul bordo
+Cheveu	Hair	Haar	Pelo	Capello
+Poussière	Dust	Staub	Polvo	Polvere
+Reflet	Reflection	Spiegelung	Reflejo	Riflesso
+Dessin de la carte	Card artwork	Kartenmotiv	Dibujo de la carta	Disegno della carta
+Pochette	Sleeve	Hülle	Funda	Bustina
+Trace de doigt	Fingerprint	Fingerabdruck	Huella de dedo	Impronta di dito
+en haut à gauche	top left	oben links	arriba a la izquierda	in alto a sinistra
+en haut	top	oben	arriba	in alto
+en haut à droite	top right	oben rechts	arriba a la derecha	in alto a destra
+à gauche	left	links	a la izquierda	a sinistra
+au centre	centre	Mitte	en el centro	al centro
+à droite	right	rechts	a la derecha	a destra
+en bas à gauche	bottom left	unten links	abajo a la izquierda	in basso a sinistra
+en bas	bottom	unten	abajo	in basso
+en bas à droite	bottom right	unten rechts	abajo a la derecha	in basso a destra
+Corrigée par le propriétaire, note de l’appli : {0}	Corrected by the owner, app grade: {0}	Vom Besitzer korrigiert, Note der App: {0}	Corregida por el propietario, nota de la app: {0}	Corretta dal proprietario, voto dell’app: {0}
