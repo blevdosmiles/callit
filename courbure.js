@@ -152,7 +152,7 @@
        vraiment la bordure en venant du fond (vrai bord) et où elle finit en venant du dessin (vrai cadre). Les positions
        sont lissées sur toute la longueur, puis la zone entre le trait droit et la vraie limite est coloriée en rouge. */
     const mi = cw * 0.015, run = 3, out = document.createElement('canvas'); out.width = W; out.height = H; const og = out.getContext('2d');
-    const ROUGE = 'rgba(230,30,30,0.62)', ORANGE = 'rgba(255,145,0,0.8)'; let aire = 0; const decal = {};
+    const ROUGE = 'rgba(230,30,30,0.62)', ORANGE = 'rgba(255,145,0,0.8)'; let aire = 0; const decal = {}, chemins = [];
     /* Une carte courbée se bombe d'un seul tenant : la vraie limite d'un côté est une droite ou une courbe douce, jamais une
        vague (retour de Jérémie, 29/11). On ajuste donc une parabole sur les positions relevées, en écartant les points
        qui s'en éloignent trop (ombre d'un doigt, reflet, tache) : ils ne forment pas de zone. */
@@ -185,7 +185,7 @@
            bordure qu'au fond. */
         if (pb != null) { const px2 = (v2) => { const [x2, y2] = at(u, v2).map(Math.round); if (x2 < 0 || y2 < 0 || x2 >= W || y2 >= H) return null; const o = (y2 * W + x2) * 4; return [d[o], d[o + 1], d[o + 2]]; };
           const fond = px2(pb - dir * 7); if (fond) { const dist = c2 => Math.hypot(c2[0] - r.c[0], c2[1] - r.c[1], c2[2] - r.c[2]), dF = dist(fond);
-            for (let t = 1; t <= 4; t++) { const c2 = px2(pb - dir); if (!c2 || dist(c2) > dF * 0.75) break; pb -= dir; } } }
+            for (let t = 1; t <= 4; t++) { const c2 = px2(pb - dir); if (!c2 || dist(c2) > dF * 0.5) break; pb -= dir; } } }
         // vrai cadre : du dessin vers l'extérieur, premier pixel de bordure (critère strict : le dessin peut avoir sa couleur)
         // (29/11, haut droit du dos du Gengar) : la limite est prise là où la couleur change le plus, à ±1,5 % du trait vert,
         // et pas au dernier pixel franchement « bordure » : le flou de la photo la faisait remonter d'un ou deux pixels.
@@ -225,7 +225,7 @@
         const sig = Math.max(3, n * 0.012), win = Math.round(sig), med = (a2, h) => a2.map((_, i) => { const w2 = a2.slice(Math.max(0, i - h), i + h + 1).sort((x, y) => x - y); return w2[w2.length >> 1]; });
         const lissage = a2 => { const R = Math.ceil(sig * 3), g = []; for (let t = -R; t <= R; t++) g.push(Math.exp(-t * t / (2 * sig * sig))); return a2.map((_, i) => { let sw = 0, sv = 0; for (let t = -R; t <= R; t++) { const j2 = i + t; if (j2 < 0 || j2 >= n) continue; sw += g[t + R]; sv += g[t + R] * a2[j2]; } return sv / sw; }); };
         const bande = sg => { // écart (>= 0) au-delà du trait dans le sens sg * dir
-          const f = med(fil.map(v => Math.max(0, (v - ligne) * dir * sg)), 4), mx = f.map((_, i) => Math.max(...f.slice(Math.max(0, i - win), i + win + 1)));
+          const f = med(fil.map(v => { const e3 = (v - ligne) * dir * sg; return e3 < 1.5 ? 0 : e3; }), 4) /* moins de 1,5 px : précision du relevé, pas un défaut (29/11, haut du dos) */, mx = f.map((_, i) => Math.max(...f.slice(Math.max(0, i - win), i + win + 1)));
           /* Bord de zone = UNE droite ou UN arc (Jérémie, 29/11 : « un trait droit et continu ») : parabole ajustée sur
              l'écart, poussée vers l'extérieur juste assez pour couvrir la couleur (97 % des points), coupée au trait. */
           const g2 = lissage(mx); if (g2.filter(v => v >= 0.8).length < n * 0.04) return g2.map(() => 0);
@@ -242,12 +242,12 @@
         for (const sg of [1, -1]) {
           const off = 0, bd = bande(sg), e2 = bd.map(v => v ? ligne + dir * sg * Math.max(v, off + 0.5) : ligne); if (e2.every(v => v === ligne)) continue;
           const trop = estBordLigne ? sg < 0 : sg > 0;
-          og.fillStyle = trop ? ROUGE : ORANGE;
-          /* la zone touche le trait (29/11, Jérémie : « pourquoi il y a toujours quelque chose entre les deux ») */ const base0 = ligne; og.beginPath(); T.forEach((u, i) => { const [x, y] = at(u, e2[i] === ligne ? base0 : e2[i]); i ? og.lineTo(x, y) : og.moveTo(x, y); });
-          // la zone part un peu du bon côté du trait (le trait affiché est calé au pixel de l'écran, l'image non) : rien ne doit
-          // apparaître de l'autre côté du trait (retour de Jérémie, 29/11)
-          const base = base0;
-          for (let i = T.length - 1; i >= 0; i--) { const [x, y] = at(T[i], base); og.lineTo(x, y); } og.closePath(); og.fill();
+          /* Zone dessinée en vecteur (SVG), pas en image (29/11, Jérémie : orange au-dessus du trait du haut une fois
+             zoomé) : une image agrandie bave d'un demi-pixel de l'autre côté du trait ; un tracé reste exact à tout zoom.
+             La zone part exactement du trait et ne passe jamais de l'autre côté. */
+          const pts = []; T.forEach((u, i) => pts.push(at(u, e2[i]))); for (let i = T.length - 1; i >= 0; i--) pts.push(at(T[i], ligne));
+          const pas = Math.max(1, Math.floor(T.length / 300)), pp = pts.filter((_, i) => i % pas === 0 || i === T.length - 1 || i === T.length || i === pts.length - 1);
+          chemins.push(`<path d="M${pp.map(q4 => q4[0].toFixed(1) + ' ' + q4[1].toFixed(1)).join('L')}Z" fill="${trop ? ROUGE : ORANGE}"/>`);
           bd.forEach(v => { aire += v; });
         }
       }
@@ -265,7 +265,7 @@
       }
     }
     cg.putImageData(cd2, 0, 0); og.save(); og.filter = 'blur(0.8px)'; og.drawImage(cm, 0, 0); og.restore();
-    return { url: out.toDataURL('image/png'), part: aire / (cw * (Y3 - Y0)) * 100, decal };
+    return { url: out.toDataURL('image/png'), svg: `<svg class="ctr-courbe-zones" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${chemins.join('')}</svg>`, part: aire / (cw * (Y3 - Y0)) * 100, decal };
   }
 
   // o.sansBord : carte sans bordure (pas de zones en couleur : il n'y a pas de couleur de bordure à suivre)

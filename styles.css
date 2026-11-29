@@ -1156,12 +1156,12 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 /* États minimum (Voir les offres, onglet Prix) : nom complet à côté de l'abréviation, plus discret (29/11/2026) */
 .chip .cnd-n { margin-left: 6px; font-weight: 500; opacity: .7; }
 /* Carte courbée : les zones rouges font souvent 1 ou 2 pixels, les traits fins et un peu transparents les laissent voir (29/11) */
-.ctr-courbe-on .ctr-line.v:not(.sel) { border-left-width: 1px; transform: none; opacity: .75; }
-.ctr-courbe-on .ctr-line.h:not(.sel) { border-top-width: 1px; transform: none; opacity: .75; }
+.ctr-courbe-on .ctr-line.v:not(.sel) { border-left-width: 1px; transform: translateX(-.5px); opacity: .75; }
+.ctr-courbe-on .ctr-line.h:not(.sel) { border-top-width: 1px; transform: translateY(-.5px); opacity: .75; }
 .ctr-courbe-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .ctr-courbe-leg > span { display: inline-flex; align-items: center; gap: 6px; }
 .ctr-courbe-leg i { width: 14px; height: 8px; border-radius: 2px; }
 .ctr-courbe-leg i.trop { background: rgb(230,30,30); }
 .ctr-courbe-leg i.manque { background: rgb(255,145,0); }
-.ctr-courbe-on .ctr-line.v.sel { border-left-width: 1px; transform: none; }
-.ctr-courbe-on .ctr-line.h.sel { border-top-width: 1px; transform: none; }
+.ctr-courbe-on .ctr-line.v.sel { border-left-width: 1px; transform: translateX(-.5px); }
+.ctr-courbe-on .ctr-line.h.sel { border-top-width: 1px; transform: translateY(-.5px); }
