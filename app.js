@@ -3943,7 +3943,7 @@ async function checkStatsAdmin() {
 async function loadStats() {
   if (statsLoading) return; statsLoading = true; statsErr = '';
   try {
-    const [g, a] = await Promise.all([sb.rpc('stats_globales'), sb.rpc('stats_activite').catch(e => ({ error: e }))]);
+    const [g, a] = await Promise.all([sb.rpc('stats_globales'), sb.rpc('stats_activite').then(r => r, e => ({ error: e })) /* l'objet de supabase n'a pas de .catch : seulement .then */]);
     if (g.error) throw g.error; STATS = g.data;
     // Activité des autres comptes (outils/supabase/stats_activite.sql) : absente tant que le SQL n'est pas lancé
     STATS_ACT = a && !a.error ? a.data : null;
@@ -5262,8 +5262,8 @@ function viewTester() {
   : `<form class="panel stack" data-act="testeur" style="gap:10px">
     <label class="stack" style="gap:6px"><b style="font-size:var(--t-m)">${ios ? 'Ton adresse e-mail' : 'Ton adresse Gmail'}</b>
     <input class="fld" type="email" name="email" required maxlength="254" autocomplete="email" value="${esc(mail)}" placeholder="${ios ? 'nom@exemple.com' : 'nom@gmail.com'}"></label>
-    <label class="stack" style="gap:6px"><b style="font-size:var(--t-m)">Ton pays</b>
-    <select class="fld" name="pays" required><option value="">Choisis ton pays</option>${TESTEUR_PAYS.map(c => `<option value="${c}" data-noi18n>${esc(nomPays(c))}</option>`).join('')}<option value="XX">Autre pays</option></select></label>
+    <label class="stack" style="gap:6px"><b style="font-size:var(--t-m)">Ton pays (facultatif)</b>
+    <select class="fld" name="pays"><option value="">Choisis ton pays</option>${TESTEUR_PAYS.map(c => `<option value="${c}" data-noi18n${S.country === c ? ' selected' : ''}>${esc(nomPays(c))}</option>`).join('')}<option value="XX">Autre pays</option></select><span class="small">Pour adapter le mail d’accès au test.</span></label>
     <button class="btn primary" style="align-self:flex-start"${testerBusy ? ' disabled' : ''}>${ios ? 'Me prévenir' : 'M’inscrire'}</button></form>
     <div class="note">${ios ? 'L’appli iPhone n’est pas encore prête. Laisse ton adresse, on te prévient dès l’ouverture du test.' : 'Celle du compte Google de ton téléphone (celle du Play Store).'}</div>`}
   ${ios ? '' : `<div class="note">Bonus testeur : connecte-toi à CallIt! avec la même adresse pour profiter de la lecture des cartes par IA, offerte pendant les tests.</div>`}
@@ -5274,11 +5274,11 @@ async function sendTester(f) {
   const email = (f.email.value || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) { toast(tr('Adresse e-mail invalide')); return; }
   const pays = f.pays ? f.pays.value : '';
-  if (f.pays && !/^[A-Z]{2}$/.test(pays)) { toast(tr('Choisis ton pays.')); return; }
+
   testerBusy = true; render();
   try {
     const c = await supa(); if (!c) throw new Error('hors ligne');
-    const { error } = await c.from('testeurs').insert({ email, plateforme: testerOs, langue: UI, pays });
+    const { error } = await c.from('testeurs').insert({ email, plateforme: testerOs, langue: UI, pays: /^[A-Z]{2}$/.test(pays) ? pays : null });
     if (error && error.code !== '23505') throw error; // 23505 : déjà inscrit, c'est bon aussi
     const m = load('testeurInscrit', {}) || {}; m[testerOs] = email; save('testeurInscrit', m);
     if (!error) fetch(SHARE_API + '/api/alerte', { method: 'POST', keepalive: true }).catch(() => {}); // prévient Jérémie sur son téléphone

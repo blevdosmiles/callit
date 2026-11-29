@@ -689,5 +689,24 @@ with open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8') as f:
 with open(os.path.join(smdir, 'racine.xml'), 'w', encoding='utf-8') as f:
     f.write(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>{SITE}/</loc></url>\n<url><loc>{SITE}/confidentialite.html</loc></url>\n</urlset>\n')
 
+# ---------- Anciennes adresses ----------
+# Quand un nom d'illustrateur est corrigé (outils/corrections.json), sa page change d'adresse et l'ancienne
+# donne « Page introuvable » à Google. Le Worker (cloudflare/worker.js) renvoie l'ancienne adresse vers la
+# nouvelle (301) grâce à cette liste. On ne garde que les cibles qui existent vraiment.
+anciennes = {}
+try:
+    corr = json.load(open(os.path.join(ROOT, 'outils/corrections.json'), encoding='utf-8'))
+except Exception:
+    corr = {}
+for c in corr.get('illustrateurs', []):
+    for l in LANGS:
+        vieux, neuf = ill_path(c['faux'], l), ill_path(c['vrai'], l)
+        if vieux != neuf and os.path.join(ROOT, neuf.lstrip('/')) in written \
+                and os.path.join(ROOT, vieux.lstrip('/')) not in written:
+            anciennes[vieux] = neuf
+with open(os.path.join(ROOT, 'cloudflare/anciennes-adresses.json'), 'w', encoding='utf-8') as f:
+    json.dump(dict(sorted(anciennes.items())), f, ensure_ascii=False, indent=0)
+    f.write('\n')
+
 total = sum(len(v) for v in sitemap.values())
 print(f'pages : {total} · inchangées : {kept} · supprimées : {removed}', {l: len(v) for l, v in sitemap.items()})

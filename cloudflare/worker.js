@@ -5,6 +5,8 @@
 
 import { analyse, nettoyer, tropDEnvois } from './analyse.js';
 import { routeAlerte, verifierAlertes } from './alertes.js';
+// Anciennes adresses de pages renommées (nom d'illustrateur corrigé) → nouvelle adresse. Fait par outils/pages_seo.py.
+import ANCIENNES from './anciennes-adresses.json';
 
 const TYPES = {
   html: 'text/html; charset=utf-8', xml: 'application/xml; charset=utf-8',
@@ -108,6 +110,8 @@ export default {
       const dossier = await env.R2.head(chemin + '/index.html');
       if (dossier) return Response.redirect(url.origin + '/' + chemin + '/' + url.search, 301);
     }
+    // Page renommée : on renvoie vers la nouvelle adresse (Google suit le 301 et oublie l'ancienne).
+    if (!objet && ANCIENNES['/' + chemin]) return Response.redirect(url.origin + ANCIENNES['/' + chemin], 301);
     if (!objet) return new Response('Page introuvable', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
 
     const ext = cle.split('.').pop().toLowerCase();

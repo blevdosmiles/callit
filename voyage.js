@@ -253,16 +253,18 @@
   }
 
   /* ---------- Profil : fiches CallIt! + étiquettes de l'utilisateur ---------- */
+  // Villes au même nom des deux côtés de l'Atlantique (Boston, Paris au Texas…) : une fiche des États-Unis ne sort que pour un voyage aux États-Unis, et inversement.
+  const sameSide = c => !V.trip || !V.trip.cc || (c.cc === 'us') === (V.trip.cc === 'US');
   function curatedHere() {
     if (!CURATED || !V.trip) return [];
     const n = norm(V.trip.name + ' ' + V.trip.label);
-    return (CURATED.shops || []).filter(c => (c.cities || []).some(k => new RegExp('(^|[^a-z])' + k + '([^a-z]|$)').test(n)));
+    return (CURATED.shops || []).filter(c => sameSide(c) && (c.cities || []).some(k => new RegExp('(^|[^a-z])' + k + '([^a-z]|$)').test(n)));
   }
   // Fiche CallIt! d'une boutique OpenStreetMap : même nom, dans la même ville (la ville cherchée ou celle de la boutique)
   function curatedFor(s) {
     if (!s || !CURATED) return null;
     const where = norm([V.trip && V.trip.name, V.trip && V.trip.label, s.city, s.addr].filter(Boolean).join(' '));
-    return (CURATED.shops || []).find(c => (c.match || []).some(m => norm(s.name).includes(m)) && (c.cities || []).some(k => new RegExp('(^|[^a-z])' + k + '([^a-z]|$)').test(where))) || null;
+    return (CURATED.shops || []).find(c => sameSide(c) && (c.match || []).some(m => norm(s.name).includes(m)) && (c.cities || []).some(k => new RegExp('(^|[^a-z])' + k + '([^a-z]|$)').test(where))) || null;
   }
   function tagsOf(s, cur) {
     const set = new Set([...(cur ? cur.tags : []), ...((marks[s.id] && marks[s.id].tags) || []), ...Object.keys(tagCounts(s)).filter(k => tagCounts(s)[k] > 0)]);

@@ -18,6 +18,6 @@ jobs:
       - run: |
           git config user.name "callit-bot"
           git config user.email "callit-bot@users.noreply.github.com"
-          git add -A fr en de es it sitemaps sitemap.xml
+          git add -A fr en de es it sitemaps sitemap.xml cloudflare/anciennes-adresses.json
           git diff --cached --quiet || git commit -m "Pages pour le référencement : mise à jour"
           git pull --rebase -q && git push
