@@ -138,12 +138,16 @@
   const SEND = 'callit.corrEnvoi';
   const envoiOk = () => { try { return localStorage.getItem(SEND) === '1'; } catch (e) { return false; } };
 
+  /* Écran « Vérifier les défauts » (v2, 29/11/2026, maquette apercus/defauts-verifier-v2, validée par Jérémie) :
+     la grande carte sur sa nébuleuse (comme l'Analyse), un défaut à la fois avec son gros plan, une seule question
+     « Sur ta carte, c'est un vrai défaut ? » (Oui / Non / passer), puis ce que c'était (facultatif), et un bilan à la fin
+     avec « J'ai vu un défaut oublié ». Sur son propre écran, plus de « Corrigée par toi » : ses corrections se voient dans le
+     bilan (et l'image partagée / le lien court les disent toujours aux autres). */
   function ouvrir(faceVoulue) {
     const fx = typeof ctrIaFaces === 'function' ? ctrIaFaces(true) : []; if (!fx.length) return false;
-    const Ls = facesL();
-    let face = fx.some(x => x.face === faceVoulue) ? faceVoulue : fx.some(x => x.face === CTR.side) ? CTR.side : fx[0].face, ajout = false, feuille = null;
-    const tailles = {};
-    const d = document.createElement('dialog'); d.className = 'ctr-dv';
+    const Ls = facesL(), tailles = {};
+    let mode = 'q', cur = null, face = fx.some(x => x.face === faceVoulue) ? faceVoulue : fx[0].face, s = null, point = null, avant = null;
+    const d = document.createElement('dialog'); d.className = 'ctr-dv dv2';
     const items = () => { // tous les défauts, recto puis verso : zones de l'analyse puis ajouts, numérotés à la suite
       const out = []; let n = 0;
       fx.forEach(({ j, face: f, img }) => {
@@ -153,97 +157,108 @@
       });
       return out;
     };
-    const titre = it => it.ai != null ? Fx(it.e.tag === 'autre' ? (S2(it.e.autre) || 'Autre défaut') : DEFK[it.e.tag][1]) : S2(((it.j.courts || {})[UI] || {})[it.k] || it.j[it.k]) || Fx(CRIT[it.k]);
-    const etatTxt = it => { const e = it.e; if (!e) return '';
-      const nom = e.tag ? (e.v === 'no' ? (e.tag === 'autre' ? S2(e.autre) || Fx('Autre') : Fx(PASK[e.tag])) : (e.tag === 'autre' ? S2(e.autre) || Fx('Autre') : Fx(DEFK[e.tag][1]))) : '';
+    const aVoir = () => items().filter(it => it.ai == null);
+    const nomTag = e => !e || !e.tag ? '' : e.tag === 'autre' ? S2(e.autre) || Fx('Autre') : Fx(e.v === 'no' ? PASK[e.tag] : DEFK[e.tag][1]);
+    const titre = it => it.ai != null ? nomTag(it.e) : S2(((it.j.courts || {})[UI] || {})[it.k] || it.j[it.k]) || Fx(CRIT[it.k]);
+    const etatTxt = it => { const e = it.e, nom = nomTag(e); if (!e) return Fx('Pas vérifié');
       return e.v === 'add' ? Fx('Ajouté par toi') : e.v === 'no' ? (nom ? Fx('Retiré : {0}', nom) : Fx('Retiré')) : (nom ? Fx('Confirmé : {0}', nom) : Fx('Confirmé')); };
-    const vignette = (it, cls) => { const hw = it.t / 100, hh = Math.min(0.5, hw * 63 / 88), cx = Math.min(1 - hw, Math.max(hw, it.x / 100)), cy = Math.min(1 - hh, Math.max(hh, it.y / 100));
-      return `<span class="${cls}" style="background-image:url('${esc(ctrSrc(it.img))}');background-size:${(100 / (2 * hw)).toFixed(1)}% ${(100 / (2 * hh)).toFixed(1)}%;background-position:${((cx - hw) / (1 - 2 * hw) * 100).toFixed(1)}% ${((cy - hh) / (1 - 2 * hh) * 100).toFixed(1)}%"></span>`; };
-    const noteTxt = () => {
-      const N = ctrNote(), R = N.corr;
-      return `<div class="ctr-dv-note"><span class="small">${Fx('Note maximale espérée')}</span> <b>${N.hi}</b>${N.lo < N.hi ? ` <span class="small">${Fx('plutôt {0} à {1}', N.lo, N.hi)}</span>` : ''}${R ? `<span class="ctr-corr">✎ ${Fx('Corrigée par toi')}</span><span class="small ctr-dv-app">${Fx('Note de l’appli : {0}', R.hi)}</span>` : ''}</div>`;
-    };
-    const dessine = () => {
-      const all = items(), here = all.filter(it => it.f === face), f0 = fx.find(x => x.face === face), b = boite(Ls[f0.img]), sz = tailles[f0.img];
-      const ar = sz ? (b[2] * sz[0]) / (b[3] * sz[1]) : 63 / 88;
-      const mk = it => `<button type="button" class="ctr-dv-mk${it.e ? ' ' + it.e.v : ''}" data-dv="voir" data-n="${it.n}" style="left:${((it.x - b[0]) / b[2] * 100).toFixed(2)}%;top:${((it.y - b[1]) / b[3] * 100).toFixed(2)}%" aria-label="${esc(Fx('Défaut n° {0}', it.n))}">${it.n}</button>`;
-      const ligne = it => `<div class="ctr-dv-it${it.e && it.e.v === 'no' ? ' no' : ''}"><span class="ctr-dv-n ${it.e ? it.e.v : ''}">${it.n}</span><button type="button" class="ctr-dv-txt" data-dv="voir" data-n="${it.n}">${vignette(it, 'ctr-dv-th')}<span><b>${esc(it.ai != null ? titre(it) : `${Fx(CRIT[it.k])} · ${ou(it.x, it.y, b)}`)}</b><small>${esc(it.e ? etatTxt(it) : titre(it))}</small></span></button>${it.e ? `<button type="button" class="linkbtn" data-dv="annule" data-n="${it.n}">${Fx(it.e.v === 'add' ? 'Retirer' : 'Annuler')}</button>` : `<span class="ctr-dv-yn"><button type="button" class="ctr-dv-y" data-dv="ok" data-n="${it.n}" aria-label="${esc(Fx('C’est bien un défaut'))}">✓</button><button type="button" class="ctr-dv-y" data-dv="no" data-n="${it.n}" aria-label="${esc(Fx('Ce n’est pas un défaut'))}">✕</button></span>`}</div>`;
-      d.innerHTML = `<div class="ctr-dv-in"><div class="top"><button type="button" class="iconbtn" data-dv="fermer" aria-label="${esc(Fx('Retour'))}">←</button><h1 class="title">${Fx('Défauts repérés')}</h1></div>
-      <div class="pad stack" style="gap:12px">
-      ${fx.length > 1 ? `<div class="face" role="group">${fx.map(x => `<button type="button" data-dv="face" data-v="${x.face}" aria-pressed="${x.face === face}">${Fx(x.face === 'recto' ? 'Recto' : 'Verso')}</button>`).join('')}</div>` : ''}
-      ${noteTxt()}
-      <div class="ctr-dv-card${ajout ? ' ajout' : ''}" style="aspect-ratio:${ar.toFixed(4)}"><img src="${esc(ctrSrc(f0.img))}" alt="" style="width:${(10000 / b[2]).toFixed(2)}%;height:${(10000 / b[3]).toFixed(2)}%;left:${(-b[0] / b[2] * 100).toFixed(2)}%;top:${(-b[1] / b[3] * 100).toFixed(2)}%">${here.map(mk).join('')}</div>
-      <div class="row ctr-dv-bar"><span class="small">${Fx(ajout ? 'Touche la carte là où est le défaut' : here.length ? 'Touche un défaut pour le voir de près' : 'Aucun défaut repéré sur cette face')}</span><button type="button" class="btn small${ajout ? ' on' : ''}" data-dv="ajout">${Fx(ajout ? 'Annuler' : '+ Ajouter')}</button></div>
-      ${here.length ? `<div class="ctr-dv-list">${here.map(ligne).join('')}</div><div class="small">${Fx('✓ c’est bien un défaut · ✕ ce n’en est pas un. La note se recalcule, et la note de l’appli reste affichée.')}</div>` : ''}
-      </div></div>${feuille ? feuilleHtml() : ''}`;
+    const note = () => { const N = ctrNote(); return { hi: N.hi, lo: N.lo }; };
+    const noteHtml = () => { const N = note(); return `<div class="dv2-note">${Fx('Note maximale espérée')} <b>${N.hi}</b>${N.lo < N.hi ? ` · ${Fx('plutôt {0} à {1}', N.lo, N.hi)}` : ''}</div>`; };
+    const carteHtml = () => {
+      const f0 = fx.find(x => x.face === face), b = boite(Ls[f0.img]), sz = tailles[f0.img], ar = sz ? (b[2] * sz[0]) / (b[3] * sz[1]) : 63 / 88;
+      const here = items().filter(it => it.f === face);
+      const mk = it => { const on = cur && it.n === cur.n && mode !== 'bilan', v = it.e ? it.e.v : '';
+        return `<button type="button" class="ctr-dv-mk dv2-mk${v ? ' ' + v : ''}${on ? ' cur' : ''}" data-dv="voir" data-n="${it.n}" style="left:${((it.x - b[0]) / b[2] * 100).toFixed(2)}%;top:${((it.y - b[1]) / b[3] * 100).toFixed(2)}%" aria-label="${esc(Fx('Défaut n° {0}', it.n))}">${v === 'no' ? '✓' : it.n}</button>`; };
       if (!sz) { const im = new Image(); im.onload = () => { tailles[f0.img] = [im.naturalWidth, im.naturalHeight]; if (d.isConnected) dessine(); }; im.src = f0.img; }
+      return `<div class="ctr-dv-card dv2-card${mode === 'ajout' ? ' ajout' : ''}" style="aspect-ratio:${ar.toFixed(4)}"><img src="${esc(ctrSrc(f0.img))}" alt="" style="width:${(10000 / b[2]).toFixed(2)}%;height:${(10000 / b[3]).toFixed(2)}%;left:${(-b[0] / b[2] * 100).toFixed(2)}%;top:${(-b[1] / b[3] * 100).toFixed(2)}%">${here.map(mk).join('')}${point && point.f === face ? `<span class="ctr-dv-mk dv2-mk add cur" style="left:${((point.x - b[0]) / b[2] * 100).toFixed(2)}%;top:${((point.y - b[1]) / b[3] * 100).toFixed(2)}%">+</span>` : ''}</div>`;
     };
-    // Feuille du bas : gros plan + « qu'est-ce que c'est ? »
-    const feuilleHtml = () => {
-      const s = feuille, it = s.it, nouveau = it.ai == null && it.i == null, ajoute = it.i == null;
-      const chips = (lst, side) => lst.map(([code, lab]) => `<button type="button" class="chip${s.side === side && s.tag === code ? ' on' : ''}" data-dv="tag" data-side="${side}" data-v="${code}">${Fx(lab)}</button>`).join('');
-      const autre = s.tag === 'autre';
-      return `<div class="ctr-dv-sh" data-dv="fond"><div class="ctr-dv-sheet" role="dialog" aria-label="${esc(Fx('Défaut'))}">
-      <div class="between"><b class="h2">${nouveau ? Fx('Nouveau défaut') : `${it.n} · ${esc(Fx(CRIT[it.k]))}`}</b><span class="small">${Fx(it.f === 'recto' ? 'Recto' : 'Verso')}</span></div>
-      <canvas class="ctr-dv-zoom" width="10" height="10"></canvas>
-      <div class="small">${Fx('C’est un défaut :')}</div><div class="chips ctr-dv-chips">${chips(DEF.map(x => [x[0], x[1]]), 'ok')}</div>
-      ${ajoute ? '' : `<div class="small">${Fx('Ce n’en est pas un :')}</div><div class="chips ctr-dv-chips">${chips(PAS, 'no')}</div>`}
-      ${autre ? `<input class="fld" data-dv="autre" maxlength="60" placeholder="${esc(Fx('Précise (ex. : trace de colle)'))}" value="${esc(s.autre || '')}">` : ''}
-      ${autre && s.side === 'ok' && ajoute ? `<div class="row" style="flex-wrap:wrap;gap:6px"><span class="small">${Fx('Sur :')}</span>${['coins', 'bords', 'surface'].map(k => `<button type="button" class="chip${s.k === k ? ' on' : ''}" data-dv="crit" data-v="${k}">${Fx(CRIT[k])}</button>`).join('')}</div>` : ''}
-      <label class="row small ctr-dv-envoi"><input type="checkbox" data-dv="envoi"${s.envoi ? ' checked' : ''}> ${Fx('Envoyer ce gros plan à CallIt! pour apprendre à mieux reconnaître les défauts')}</label>
-      <div class="row" style="justify-content:flex-end;gap:8px"><button type="button" class="btn" data-dv="fermerf">${Fx('Annuler')}</button><button type="button" class="btn primary" data-dv="valider"${s.tag && !(autre && s.side === 'ok' && ajoute && !s.k) ? '' : ' disabled'}>${Fx('Valider')}</button></div>
-      </div></div>`;
+    const chips = (lst, side) => lst.map(([code, lab]) => `<button type="button" class="chip${s && s.side === side && s.tag === code ? ' on' : ''}" data-dv="tag" data-side="${side}" data-v="${code}">${Fx(lab)}</button>`).join('');
+    const envoiHtml = () => `<label class="row small ctr-dv-envoi"><input type="checkbox" data-dv="envoi"${s.envoi ? ' checked' : ''}> ${Fx('Envoyer ce gros plan à CallIt! pour apprendre à mieux reconnaître les défauts')}</label>`;
+    const autreHtml = () => s.tag === 'autre' ? `<input class="fld" data-dv="autre" maxlength="60" placeholder="${esc(Fx('Précise (ex. : trace de colle)'))}" value="${esc(s.autre || '')}">` : '';
+    const suivantTxt = () => { const rest = aVoir().filter(it => !it.e && (!cur || it.n !== cur.n)); return Fx(rest.length ? 'Défaut suivant' : 'Voir le bilan'); };
+    const feuille = () => {
+      if (mode === 'q') return `<div class="dv2-row"><canvas class="dv2-zoom" width="10" height="10"></canvas><p class="dv2-ia">${Fx('L’analyse a vu :')}<b>${esc(titre(cur))}</b>${esc(Fx(CRIT[cur.k]))} · ${esc(ou(cur.x, cur.y, boite(Ls[cur.img])))} · ${Fx(cur.f === 'recto' ? 'recto' : 'verso')}</p></div>
+        <p class="dv2-q">${Fx('Sur ta carte, c’est un vrai défaut ?')}</p>
+        <div class="dv2-two"><button type="button" class="btn dv2-oui" data-dv="oui">${Fx('Oui')}<small>${Fx('c’est abîmé')}</small></button><button type="button" class="btn primary dv2-non" data-dv="non">${Fx('Non')}<small>${Fx('la carte est propre ici')}</small></button></div>
+        <button type="button" class="linkbtn dv2-skip" data-dv="passer">${Fx('Je ne sais pas, passer')}</button>`;
+      if (mode === 'type') { const N = note(), non = s.side === 'no';
+        return `<span class="dv2-ok${non ? '' : ' ko'}">${non ? `✓ ${avant != null && N.hi > avant ? Fx('Retiré · la note passe à {0}', N.hi) : Fx('Retiré')}` : Fx('Confirmé')}</span>
+        <p class="dv2-q">${Fx(non ? 'C’était quoi ?' : 'C’est quoi ?')} <span class="small">${Fx('(facultatif)')}</span></p>
+        <div class="chips ctr-dv-chips">${non ? chips(PAS, 'no') : chips(DEF.map(x => [x[0], x[1]]), 'ok')}</div>${autreHtml()}${s.tag ? envoiHtml() : ''}
+        <button type="button" class="btn primary dv2-next" data-dv="suivant">${suivantTxt()}</button>`; }
+      if (mode === 'ajout') return `<p class="dv2-q">${Fx('Touche la carte là où est le défaut')}</p>${fx.length > 1 ? faceHtml() : ''}<button type="button" class="btn dv2-next" data-dv="bilan">${Fx('Annuler')}</button>`;
+      if (mode === 'ajtype') return `<p class="dv2-q">${Fx('C’est quoi ?')}</p><div class="chips ctr-dv-chips">${chips(DEF.map(x => [x[0], x[1]]), 'ok')}</div>${autreHtml()}
+        ${s.tag === 'autre' ? `<div class="row" style="flex-wrap:wrap;gap:6px"><span class="small">${Fx('Sur :')}</span>${['coins', 'bords', 'surface'].map(k => `<button type="button" class="chip${s.k === k ? ' on' : ''}" data-dv="crit" data-v="${k}">${Fx(CRIT[k])}</button>`).join('')}</div>` : ''}${s.tag ? envoiHtml() : ''}
+        <div class="dv2-two"><button type="button" class="btn" data-dv="bilan">${Fx('Annuler')}</button><button type="button" class="btn primary" data-dv="ajouter"${s.tag && s.k ? '' : ' disabled'}>${Fx('Ajouter')}</button></div>`;
+      // Bilan
+      const all = items();
+      return `${all.length ? `<div class="ctr-dv-list dv2-list">${all.map(it => `<div class="ctr-dv-it${it.e && it.e.v === 'no' ? ' no' : ''}"><span class="ctr-dv-n ${it.e ? it.e.v : ''}">${it.n}</span><button type="button" class="ctr-dv-txt" data-dv="voir" data-n="${it.n}"><span><b>${esc(titre(it))}</b><small>${esc(etatTxt(it))}</small></span></button>${it.e ? `<button type="button" class="linkbtn" data-dv="annule" data-n="${it.n}">${Fx(it.e.v === 'add' ? 'Retirer' : 'Annuler')}</button>` : ''}</div>`).join('')}</div>` : `<p class="dv2-q">${Fx('Aucun défaut repéré par l’analyse')}</p>`}
+        <button type="button" class="btn dv2-next" data-dv="ajout">${Fx('+ J’ai vu un défaut oublié')}</button>
+        <button type="button" class="btn primary dv2-next" data-dv="fermer">${Fx('Voir l’analyse')}</button>`;
+    };
+    const faceHtml = () => `<div class="face dv2-face" role="group">${fx.map(x => `<button type="button" data-dv="face" data-v="${x.face}" aria-pressed="${x.face === face}">${Fx(x.face === 'recto' ? 'Recto' : 'Verso')}</button>`).join('')}</div>`;
+    const titreEcran = () => { const L = aVoir(); if (mode === 'q' || mode === 'type') return Fx('Défaut {0} sur {1}', L.findIndex(it => it.n === cur.n) + 1, L.length);
+      return Fx(mode === 'bilan' ? (L.length ? 'C’est vérifié' : 'Défauts') : 'Défaut oublié'); };
+    const prog = () => { if (mode !== 'q' && mode !== 'type') return ''; return `<div class="dv2-prog">${aVoir().map(it => `<i class="${it.e ? (it.e.v === 'no' ? 'ok' : 'ko') : cur && it.n === cur.n ? 'on' : ''}"></i>`).join('')}</div>`; };
+    const dessine = () => { // la coquille (nébuleuse) est posée une fois, seul le contenu est refait
+      let st = d.querySelector('.dv2-in');
+      if (!st) {
+        d.innerHTML = `<div class="dv2-in aa-stage"><div class="aa-bg" aria-hidden="true"></div><div class="dv2-body"></div></div>`; st = d.querySelector('.dv2-in');
+        if (window.CallItAttente && CallItAttente.nebuleuse) CallItAttente.nebuleuse(st, st.querySelector('.aa-bg'), ctrSrc(fx[0].img), () => d.isConnected);
+      }
+      st.querySelector('.dv2-body').innerHTML = `<div class="dv2-top"><button type="button" class="dv2-back" data-dv="fermer" aria-label="${esc(Fx('Retour'))}">←</button><h1 class="title">${titreEcran()}</h1></div>${prog()}
+        <div class="dv2-scene">${carteHtml()}</div>${noteHtml()}
+        <div class="dv2-sheet">${feuille()}</div>`;
+      if (mode === 'q') zoomDraw();
     };
     const zoomDraw = () => {
-      const cv = d.querySelector('.ctr-dv-zoom'); if (!cv || !feuille) return; const it = feuille.it, im = new Image();
-      im.onload = () => { const W = im.naturalWidth, H = im.naturalHeight, hw = it.t / 100 * 1.4;
-        const sw = Math.min(W, 2 * hw * W), sh = Math.min(H, sw * 0.62), cx = Math.min(W - sw / 2, Math.max(sw / 2, it.x / 100 * W)), cy = Math.min(H - sh / 2, Math.max(sh / 2, it.y / 100 * H));
-        const k = Math.min(3, 900 / sw); cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
-        const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, cx - sw / 2, cy - sh / 2, sw, sh, 0, 0, cv.width, cv.height);
-        g.strokeStyle = '#fff'; g.lineWidth = 3; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 4; g.beginPath();
-        g.arc((it.x / 100 * W - (cx - sw / 2)) * k, (it.y / 100 * H - (cy - sh / 2)) * k, Math.max(18, it.t / 100 * W * k * 0.8), 0, 7); g.stroke(); };
+      const cv = d.querySelector('.dv2-zoom'); if (!cv || !cur) return; const it = cur, im = new Image();
+      im.onload = () => { const W = im.naturalWidth, H = im.naturalHeight, r = Math.max(0.05, it.t / 100 * 1.3) * W;
+        const S = 184; cv.width = cv.height = S; const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
+        g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, 7); g.clip(); g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
+        g.drawImage(im, it.x / 100 * W - r, it.y / 100 * H - r, 2 * r, 2 * r, 0, 0, S, S); g.restore(); };
       im.src = it.img;
     };
-    const ouvreFeuille = (it, side, tag) => { feuille = { it, side: side || '', tag: tag || '', autre: '', k: it.k || '', envoi: envoiOk() }; dessine(); zoomDraw(); };
+    const premier = () => aVoir().find(it => !it.e) || null;
+    const va = it => { cur = it; if (it) { face = it.f; mode = 'q'; } else { mode = 'bilan'; } s = null; point = null; dessine(); };
     const majAppli = () => { try { if (typeof render === 'function') render(); } catch (e) { /* l'écran se refera au prochain passage */ } };
     const change = (img, fn) => { const c = lire(img); fn(c); garder(img, c); majAppli(); };
+    const reprend = n => items().find(x => x.n === n);
+    const fini = () => { // garde l'étiquette choisie, envoie le gros plan si la case est cochée
+      if (s && s.tag && cur && cur.i != null) { const autre = s.tag === 'autre' ? S2(s.autre).slice(0, 60) : '';
+        change(cur.img, c => { c.z[cur.i] = { v: s.side, tag: s.tag, ...(autre ? { autre } : {}) }; });
+        if (s.envoi) envoyer(s, cur, autre); }
+    };
     d.addEventListener('click', e => {
       const b = e.target.closest('[data-dv]');
-      if (!b) { // carte touchée en mode ajout
-        const card = e.target.closest('.ctr-dv-card'); if (!card || !ajout) return;
+      if (!b) { // carte touchée pour ajouter un défaut oublié
+        const card = e.target.closest('.dv2-card'); if (!card || mode !== 'ajout') return;
         const r = card.getBoundingClientRect(), f0 = fx.find(x => x.face === face), bx = boite(Ls[f0.img]);
-        const x = bx[0] + (e.clientX - r.left) / r.width * bx[2], y = bx[1] + (e.clientY - r.top) / r.height * bx[3];
-        ajout = false; ouvreFeuille({ f: face, img: f0.img, j: f0.j, x, y, t: 6, k: '' }, 'ok'); return;
+        point = { f: face, img: f0.img, j: f0.j, x: bx[0] + (e.clientX - r.left) / r.width * bx[2], y: bx[1] + (e.clientY - r.top) / r.height * bx[3], t: 6, k: '' };
+        mode = 'ajtype'; s = { side: 'ok', tag: '', autre: '', k: '', envoi: envoiOk() }; dessine(); return;
       }
-      const a = b.dataset.dv, all = items(), it = all.find(x => x.n === +b.dataset.n);
-      if (a === 'fond' && e.target !== b) return;
+      const a = b.dataset.dv;
       if (a === 'autre') return; // champ « Précise » : pas de nouveau dessin, il perdrait le clavier
-      if (a === 'envoi') { feuille.envoi = b.checked; try { localStorage.setItem(SEND, b.checked ? '1' : '0'); } catch (er) { /* rien */ } return; }
-      if (a === 'fermer') d.close();
-      else if (a === 'face') { face = b.dataset.v; ajout = false; dessine(); }
-      else if (a === 'ajout') { ajout = !ajout; dessine(); }
-      else if (a === 'voir' && it) { ouvreFeuille(it, it.e ? (it.e.v === 'add' ? 'ok' : it.e.v) : '', it.e ? it.e.tag || '' : ''); if (it.e && it.e.autre) feuille.autre = it.e.autre; }
-      else if (a === 'ok' && it) change(it.img, c => { c.z[it.i] = { v: 'ok' }; });
-      else if (a === 'no' && it) ouvreFeuille(it, 'no', '');
-      else if (a === 'annule' && it) change(it.img, c => { if (it.ai != null) c.add.splice(it.ai, 1); else delete c.z[it.i]; });
-      else if (a === 'tag') { feuille.side = b.dataset.side; feuille.tag = b.dataset.v; if (feuille.side === 'ok' && DEFK[feuille.tag][2] && feuille.it.i == null) feuille.k = DEFK[feuille.tag][2]; dessine(); zoomDraw(); const inp = d.querySelector('[data-dv="autre"]'); if (inp && feuille.tag === 'autre') inp.focus(); return; }
-      else if (a === 'crit') { feuille.k = b.dataset.v; dessine(); zoomDraw(); return; }
-      else if (a === 'fermerf' || a === 'fond') feuille = null;
-      else if (a === 'valider' && feuille && feuille.tag) {
-        const s = feuille, t = s.it, autre = s.tag === 'autre' ? S2(s.autre).slice(0, 60) : '';
-        change(t.img, c => {
-          if (t.i != null) c.z[t.i] = { v: s.side, tag: s.tag, ...(autre ? { autre } : {}) };
-          else { const k = s.k || t.k; const v = { k, x: Math.round(t.x * 10) / 10, y: Math.round(t.y * 10) / 10, tag: s.tag, ...(autre ? { autre } : {}) }; if (t.ai != null) c.add[t.ai] = v; else c.add.push(v); }
-        });
-        if (s.envoi) envoyer(s, t, autre);
-        feuille = null;
-      }
-      if (a !== 'fermer') { dessine(); if (feuille) zoomDraw(); }
+      if (a === 'envoi') { s.envoi = b.checked; try { localStorage.setItem(SEND, b.checked ? '1' : '0'); } catch (er) { /* rien */ } return; }
+      if (a === 'fermer') { if (mode === 'type') fini(); d.close(); return; }
+      if (a === 'oui' || a === 'non') { avant = note().hi; const it = cur; change(it.img, c => { c.z[it.i] = { v: a === 'oui' ? 'ok' : 'no' }; }); cur = reprend(it.n); s = { side: a === 'oui' ? 'ok' : 'no', tag: '', autre: '', k: it.k, envoi: envoiOk() }; mode = 'type'; dessine(); return; }
+      if (a === 'passer') { const L = aVoir().filter(it => !it.e), i = L.findIndex(it => it.n === cur.n); va(L[i + 1] || null); return; }
+      if (a === 'tag') { s.side = b.dataset.side; s.tag = s.tag === b.dataset.v ? '' : b.dataset.v; if (mode === 'ajtype') s.k = s.tag && DEFK[s.tag][2] ? DEFK[s.tag][2] : s.tag === 'autre' ? s.k : ''; dessine(); const inp = d.querySelector('[data-dv="autre"]'); if (inp && s.tag === 'autre') inp.focus(); return; }
+      if (a === 'crit') { s.k = b.dataset.v; dessine(); return; }
+      if (a === 'suivant') { fini(); const nx = aVoir().find(it => !it.e && it.n !== cur.n); va(nx || null); return; }
+      if (a === 'bilan') { va(null); return; }
+      if (a === 'ajout') { mode = 'ajout'; point = null; cur = null; dessine(); return; }
+      if (a === 'face') { face = b.dataset.v; dessine(); return; }
+      if (a === 'ajouter' && point && s.tag && s.k) { const autre = s.tag === 'autre' ? S2(s.autre).slice(0, 60) : '', p = point;
+        change(p.img, c => { c.add.push({ k: s.k, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, tag: s.tag, ...(autre ? { autre } : {}) }); });
+        if (s.envoi) envoyer(s, { ...p, k: s.k }, autre); va(null); return; }
+      const it = reprend(+b.dataset.n);
+      if (a === 'annule' && it) { change(it.img, c => { if (it.ai != null) c.add.splice(it.ai, 1); else delete c.z[it.i]; }); dessine(); return; }
+      if (a === 'voir' && it && it.ai == null && (mode === 'bilan' || mode === 'q')) { va(it); return; }
     });
-    d.addEventListener('input', e => { if (e.target.dataset.dv === 'autre' && feuille) feuille.autre = e.target.value; });
-    d.addEventListener('cancel', e => { if (feuille) { e.preventDefault(); feuille = null; dessine(); } });
+    d.addEventListener('input', e => { if (e.target.dataset.dv === 'autre' && s) s.autre = e.target.value; });
     document.body.appendChild(d); d.addEventListener('close', () => d.remove());
-    dessine(); d.showModal();
+    va(premier()); d.showModal();
     return true;
   }
 
@@ -287,5 +302,14 @@
     if (c.add.some(a => Math.abs(a.x - x) < 2 && Math.abs(a.y - y) < 2 && a.tag === v.tag)) return true;
     c.add.push({ k, x, y, tag: v.tag, ...(v.tag === 'autre' ? { autre: S2(v.autre).slice(0, 40) } : {}) }); garder(img, c); return true;
   }
-  window.CallItDefauts = { corrige, resume, ouvrir, ligne, ajouterVisiteur, _capOf: capOf };
+  // Les corrections, une par ligne, pour le lien court (29/11/2026, Jérémie : « faut qu'on puisse voir les corrections ») :
+  // partie de la carte, verdict (no = retiré, ok = confirmé, add = ajouté) et ce que c'était si le propriétaire l'a dit.
+  function liste(fx) {
+    const out = [];
+    (fx || []).forEach(({ j, img }) => { const c = lire(img), zs = Array.isArray(j && j.zones) ? j.zones : [];
+      Object.entries(c.z).forEach(([i, e]) => { const z = zs[+i]; if (z && CRIT[z.critere] && (e.v === 'no' || e.v === 'ok')) out.push({ k: z.critere, v: e.v, tag: e.tag || '' }); });
+      c.add.forEach(a => { if (CRIT[a.k]) out.push({ k: a.k, v: 'add', tag: a.tag || '' }); }); });
+    return out.slice(0, 12);
+  }
+  window.CallItDefauts = { corrige, resume, liste, ouvrir, ligne, ajouterVisiteur, _capOf: capOf };
 })();

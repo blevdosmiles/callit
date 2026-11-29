@@ -1453,13 +1453,20 @@ function ctrIa() {
   ${def.length ? `<div class="small"><b>${F('Défauts')}</b> ${esc(def.join(' · '))}</div>` : ''}
   <div class="small">${same}</div><details class="ctr-grids"><summary>${F('Leurs grilles en bref')}</summary><div class="ctr-grid">${CTR_GRIDS.map(([n, t, u]) => `<b>${n}</b><span>${F(t)} <a href="${u}" target="_blank" rel="noopener">${F('Grille officielle')}</a></span>`).join('')}</div><div class="small" style="color:var(--muted)">${F('Les notes au-dessus du 10 Gem Mint (Pristine, Black Label, 10+) dépendent de détails invisibles sur une photo : CallIt! ne les promet pas.')}</div></details></div></details></div>`;
 }
-/* Défauts validés ou retirés par le propriétaire (defauts.js) : « Corrigée par toi » et la note de l'appli, toujours à côté.
-   Le bouton ouvre la grande image avec les défauts numérotés (comme toucher la carte). */
+/* Défauts validés ou retirés par le propriétaire (defauts.js). Sur son propre écran (29/11/2026, Jérémie) : plus de
+   « Corrigée par toi » (il n'a pas de raison de se mentir), mais ses corrections restent visibles, avec la note de l'appli
+   d'avant ses corrections. L'image partagée et le lien court gardent « Corrigée par le propriétaire ».
+   Le bouton ouvre l'écran « Vérifier les défauts » : un défaut à la fois, sur la grande carte et sa nébuleuse. */
 function ctrCorrHero(N) {
   if (!window.CallItDefauts) return '';
   const nb = N.zooms.length ? ctrIaFaces(true).reduce((a, x) => a + (Array.isArray(x.j.zones) ? x.j.zones.length : 0), 0) : 0, C = N.corr;
-  const app = C ? `<div class="ctr-corr-l"><span class="ctr-corr">✎ ${F('Corrigée par toi')}</span><span class="small">${F('Note de l’appli : {0}', C.lo < C.hi ? `${C.hi} (${F('plutôt {0} à {1}', C.lo, C.hi)})` : C.hi)}</span></div>` : '';
-  return `${app}<button type="button" class="linkbtn ctr-dv-open" data-act="ctrdefauts">${F(nb ? 'Vérifier les défauts ({0})' : 'Ajouter un défaut', nb)}</button>`;
+  let app = '';
+  if (C && C.n) {
+    const bouts = [C.retires && F(C.retires > 1 ? '{0} retirés' : '{0} retiré', C.retires), C.confirmes && F(C.confirmes > 1 ? '{0} confirmés' : '{0} confirmé', C.confirmes), C.ajoutes && F(C.ajoutes > 1 ? '{0} ajoutés' : '{0} ajouté', C.ajoutes)].filter(Boolean);
+    const avant = C.hi !== N.hi || C.lo !== N.lo ? ` · ${F('Avant tes corrections : {0}', C.lo < C.hi ? `${C.lo}-${C.hi}` : C.hi)}` : '';
+    app = `<div class="ctr-corr-l small">${F('Tes corrections : {0}', bouts.join(', '))}${avant}</div>`;
+  }
+  return `${app}<button type="button" class="btn ctr-dv-open" data-act="ctrdefauts">${nb ? `${F('Vérifier les défauts')} <span class="ctr-dv-nb">${nb}</span>` : F('Ajouter un défaut')}</button>`;
 }
 /* Grande carte de l'analyse, sur ordinateur seulement (28/11/2026, idée de Jérémie) : la carte de l'écran d'attente, sur sa
    nébuleuse, à faire tourner à la souris (attente-analyse.js, CallItAttente.vitrine). Sur téléphone, la petite carte reste (CSS).
@@ -1739,8 +1746,9 @@ async function ctrLink(rr, rv, lang) {
   const N = ctrNote(); if (N.by !== 'seul' && N.hi < G.psa) { d.psa = N.hi; d.bgs = 0; d.cgc = 0; }
   // Corrigée par le propriétaire : la page du lien le dit, avec la note de l'appli (defauts.js)
   if (N.corr) d.appli = Math.min(G.psa, N.corr.hi);
+  if (N.corr && window.CallItDefauts && CallItDefauts.liste) d.corr = CallItDefauts.liste(ctrIaFaces(true));
   d.pub = S.avisPub !== false;
-  const k = JSON.stringify([d.nom, d.info, d.recto, d.verso, d.psa, d.appli, d.pub]);
+  const k = JSON.stringify([d.nom, d.info, d.recto, d.verso, d.psa, d.appli, d.corr, d.pub]);
   if (CTR.link && CTR.link.k === k && CTR.link.exp > Date.now() + 3600e3) return CTR.link;
   const jeton = await jetonCompte(); if (jeton) d.jeton = jeton;
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 4000);

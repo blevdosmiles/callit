@@ -29,6 +29,22 @@ const T = {
 };
 const LOCALE = { fr: 'fr-FR', en: 'en-GB', it: 'it-IT', es: 'es-ES', de: 'de-DE' };
 
+// Corrections du propriétaire montrées sur la page (29/11/2026) : textes dans les 5 langues
+const CORR_K = ['coins', 'bords', 'surface'];
+const CORR_P = { coins: { fr: 'Coins', en: 'Corners', it: 'Angoli', es: 'Esquinas', de: 'Ecken' }, bords: { fr: 'Bords', en: 'Edges', it: 'Bordi', es: 'Bordes', de: 'Kanten' }, surface: { fr: 'Surface', en: 'Surface', it: 'Superficie', es: 'Superficie', de: 'Oberfläche' } };
+const CORR_V = { no: { fr: 'défaut retiré', en: 'defect removed', it: 'difetto tolto', es: 'defecto quitado', de: 'Mangel entfernt' }, ok: { fr: 'défaut confirmé', en: 'defect confirmed', it: 'difetto confermato', es: 'defecto confirmado', de: 'Mangel bestätigt' }, add: { fr: 'défaut ajouté', en: 'defect added', it: 'difetto aggiunto', es: 'defecto añadido', de: 'Mangel hinzugefügt' } };
+const CORR_TAG = {
+  rayure: { fr: 'rayure', en: 'scratch', it: 'graffio', es: 'rayón', de: 'Kratzer' }, pli: { fr: 'pli', en: 'crease', it: 'piega', es: 'pliegue', de: 'Knick' },
+  tache: { fr: 'tache', en: 'stain', it: 'macchia', es: 'mancha', de: 'Fleck' }, coin_blanchi: { fr: 'coin blanchi', en: 'whitened corner', it: 'angolo sbiancato', es: 'esquina blanqueada', de: 'weiße Ecke' },
+  coin_arrondi: { fr: 'coin arrondi', en: 'rounded corner', it: 'angolo arrotondato', es: 'esquina redondeada', de: 'runde Ecke' }, bord_blanchi: { fr: 'bord blanchi', en: 'whitened edge', it: 'bordo sbiancato', es: 'borde blanqueado', de: 'weiße Kante' },
+  eclat: { fr: 'éclat au bord', en: 'edge chip', it: 'scheggiatura sul bordo', es: 'astilla en el borde', de: 'Kantenausbruch' },
+  cheveu: { fr: 'c’était un cheveu', en: 'it was a hair', it: 'era un capello', es: 'era un pelo', de: 'es war ein Haar' }, poussiere: { fr: 'c’était de la poussière', en: 'it was dust', it: 'era polvere', es: 'era polvo', de: 'es war Staub' },
+  reflet: { fr: 'c’était un reflet', en: 'it was a reflection', it: 'era un riflesso', es: 'era un reflejo', de: 'es war eine Spiegelung' }, dessin: { fr: 'c’était le dessin de la carte', en: 'it was the card’s artwork', it: 'era il disegno della carta', es: 'era el dibujo de la carta', de: 'es war das Motiv der Karte' },
+  pochette: { fr: 'c’était la pochette', en: 'it was the sleeve', it: 'era la bustina', es: 'era la funda', de: 'es war die Hülle' }, doigt: { fr: 'c’était une trace de doigt', en: 'it was a fingerprint', it: 'era un’impronta', es: 'era una huella', de: 'es war ein Fingerabdruck' },
+  autre: { fr: 'autre', en: 'other', it: 'altro', es: 'otro', de: 'anderes' }
+};
+const corrTxt = (c, l) => { const p = (CORR_P[c.k] || {})[l] || CORR_P[c.k].en, v = CORR_V[c.v][l] || CORR_V[c.v].en, g = c.tag && CORR_TAG[c.tag] ? CORR_TAG[c.tag][l] || CORR_TAG[c.tag].en : '';
+  return `${p} : ${v}${g ? ` (${g})` : ''}`.replace(' : ', l === 'fr' ? ' : ' : ': '); };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*' } });
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const texte = (s, n) => typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n) : '';
@@ -76,6 +92,8 @@ async function creer(request, env) {
     psa: note(d.psa), bgs: d.bgs === 0 ? 0 : note(d.bgs), cgc: d.cgc === 0 ? 0 : note(d.cgc),
     // Défauts validés ou retirés par celui qui partage (29/11/2026) : la note de l'appli, dite à côté de la note corrigée
     appli: d.appli == null ? null : note(d.appli),
+    // … et la liste de ses corrections (partie, retiré / confirmé / ajouté, ce que c'était), pour que les visiteurs les voient
+    corr: Array.isArray(d.corr) ? d.corr.slice(0, 12).filter(c => c && CORR_K.includes(c.k) && ['no', 'ok', 'add'].includes(c.v)).map(c => ({ k: c.k, v: c.v, tag: CORR_TAG[c.tag] ? c.tag : '' })) : [],
     image: false,
     uid, pub: d.pub === true, // pub : le propriétaire demande l'avis des visiteurs (onglet « Analyse publique »)
     garde: !!uid, // avec un compte : gardée dans le compte (50 dernières), sinon effacée après 7 jours
@@ -143,6 +161,7 @@ function page(a, code, lang) {
   const c3d = fr || fv ? `<div class="c3" id="c3" aria-label="${esc(t.tourne)}"><div class="c3c" id="c3c"><div class="c3f" style="background-image:url('${fr || fv}')"><i class="sh"></i></div><div class="c3f c3b" style="background-image:url('${fv || fr}')"><i class="sh"></i></div></div></div><div class="small c3t">${esc(t.tourne)}</div>` : '';
   const notes = [a.psa != null ? `<span><b>PSA ${nb(a.psa)}</b> ${esc(t.auMieux)}</span>` : '', a.bgs ? `<span><b>BGS ${nb(a.bgs)}</b></span>` : '', a.cgc ? `<span><b>CGC ${nb(a.cgc)}</b></span>` : '',
     a.appli != null ? `<span class="m">✎ ${esc(fmt(t.corr, nb(a.appli)))}</span>` : ''].filter(Boolean).join('');
+  const corrs = a.appli != null && Array.isArray(a.corr) && a.corr.length ? `<ul class="corrs">${a.corr.map(c => `<li>${esc(corrTxt(c, lang))}</li>`).join('')}</ul>` : '';
   const langues = LANGUES.map(l => `<a href="?l=${l}" class="chip${l === lang ? ' on' : ''}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ''}>${l.toUpperCase()}</a>`).join('');
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(titre)} · CallIt!</title><meta name="description" content="${esc(t.desc)}"><meta name="robots" content="noindex">
@@ -163,7 +182,7 @@ a{color:inherit}main{max-width:560px;margin:0 auto;padding:max(14px,env(safe-are
 .chips{display:flex;gap:6px}.chip{min-width:38px;padding:7px 10px;border-radius:999px;background:var(--chip);text-decoration:none;font-weight:600;font-size:13px;text-align:center}.chip.on{background:var(--ink);color:var(--on)}
 h1{font:700 24px/1.15 Fraunces,Georgia,serif;margin:0}.sub{color:var(--muted);font-size:14px;margin-top:2px}
 .shot{background:var(--surface);border-radius:16px;overflow:hidden}.shot img{display:block;width:100%;height:auto;max-height:78vh;object-fit:contain}
-.res{background:var(--surface);border-radius:16px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:6px 16px;font-variant-numeric:tabular-nums}.res span{white-space:nowrap}.res .m{color:var(--muted)}
+.res{background:var(--surface);border-radius:16px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:6px 16px;font-variant-numeric:tabular-nums}.res span{white-space:nowrap}.res .m{color:var(--muted)}.res .corrs{flex-basis:100%;margin:0;padding:0 0 0 18px;color:var(--muted);font-size:14px}.res .corrs li{margin:2px 0}
 .cta{background:var(--surface);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .cta b{font-size:17px}.cta p{margin:0;color:var(--muted);font-size:14px}.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .btn{display:inline-flex;align-items:center;gap:6px;padding:11px 16px;border-radius:12px;background:var(--chip);text-decoration:none;font-weight:600;font-size:15px}.btn.p{background:var(--gain);color:#fff}
@@ -180,7 +199,7 @@ h1{font:700 24px/1.15 Fraunces,Georgia,serif;margin:0}.sub{color:var(--muted);fo
 ${a.pub ? `<div class="tabs" role="tablist"><button type="button" role="tab" class="on" aria-selected="true" data-tab="pub">${esc(ta.pub)}</button><button type="button" role="tab" aria-selected="false" data-tab="app">${esc(ta.app)}</button></div><section id="t-pub" class="stack14"></section><section id="t-app" class="stack14" hidden>` : ''}
 ${c3d}
 ${img ? `<div class="shot"><img src="${img}" width="1080" height="1350" alt="${esc(titre)}"></div>` : ''}
-<div class="res">${a.recto ? `<span><span class="m">${esc(t.recto)}</span> <b>${mes(a.recto)}</b></span>` : ''}${a.verso ? `<span><span class="m">${esc(t.verso)}</span> <b>${mes(a.verso)}</b></span>` : ''}${notes}</div>
+<div class="res">${a.recto ? `<span><span class="m">${esc(t.recto)}</span> <b>${mes(a.recto)}</b></span>` : ''}${a.verso ? `<span><span class="m">${esc(t.verso)}</span> <b>${mes(a.verso)}</b></span>` : ''}${notes}${corrs}</div>
 ${a.pub ? '</section>' : ''}
 <div class="cta"><b>${esc(t.colT)}</b><p>${esc(t.colS)}</p><div class="btns"><a class="btn" href="/?ref=lien-analyse#/scan">${esc(t.scan)}</a><a class="small" href="/?ref=lien-analyse#/reglages">${esc(t.compte)}</a></div></div>
 <div class="foot small"><span>${esc(t.note)}</span>${a.garde ? '' : `<span>${esc(fmt(t.expire, fin))}</span>`}</div>
