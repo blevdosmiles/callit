@@ -106,9 +106,10 @@
       o.psa = [Math.max(1, hi - 1), hi];
     }
     o.plafond = c1;
-    // Un pli ajouté : au mieux PL, comme l'analyse. Le seul pli retiré : l'état « PL » de l'analyse ne tient plus.
+    // Un pli ajouté : au mieux PL, comme l'analyse.
     if (S2(o.plis) && S2(o.plis) !== 'aucun' && S2(j.plis) !== S2(o.plis) && ['MT', 'NM', 'EX', 'GD', 'LP'].includes(S2(o.etat))) o.etat = 'PL';
-    if (S2(j.plis) && S2(j.plis) !== 'aucun' && S2(o.plis) === 'aucun' && S2(j.etat) === 'PL') delete o.etat;
+    // Un défaut retiré : l'état lu par l'analyse ne tient plus, il se déduit des notes corrigées (ctrEtat d'app.js)
+    if (Object.values(marks).some(m => m.t === 'retire')) delete o.etat;
     // Textes des lignes corrigées (écran et image partagée)
     o.courts = Object.assign({}, o.courts);
     Object.entries(marks).forEach(([k, m]) => {
