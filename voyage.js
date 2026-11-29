@@ -590,6 +590,27 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       <div class="dw-item dw-siderow"><b>Mode</b><div class="dw-mode" role="group" aria-label="Mode clair ou sombre"><button class="m-sun${isDark() ? '' : ' on'}" data-act="vydark" data-v="clair" aria-pressed="${!isDark()}" aria-label="Mode clair">${SUN}</button><button class="m-moon${isDark() ? ' on' : ''}" data-act="vydark" data-v="sombre" aria-pressed="${isDark()}" aria-label="Mode sombre">${MOON}</button></div></div>
       <div class="dw-item dw-siderow"><b>Menu</b><div class="dw-side" role="group" aria-label="Côté du menu"><button data-act="vymenuside" data-side="g" class="${menuRight() ? '' : 'on'}" aria-pressed="${!menuRight()}">Gauche</button><button data-act="vymenuside" data-side="d" class="${menuRight() ? 'on' : ''}" aria-pressed="${menuRight()}">Droite</button></div></div>`;
   }
+  /* Tuiles « Tout CallIt! » de l'accueil (29/11/2026) : 8 fonctions avec les mêmes logos que ce menu. « Masquer » les retire
+     (elles restent ici, et reviennent dans Réglages > Affichage). */
+  const CUBE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>';
+  function tuiles() {
+    const t = [
+      PKM ? ['scan', 'Scanner', icon('camera', 18), '#0a7a44'] : ['#/recherche', 'Rechercher une carte', icon('search', 18), '#16161a'],
+      ['#/live', 'Mode Live', LIVE_DOT, null],
+      ['#/collection', G() ? 'Ma collection' : 'Portefeuille', icon('coll', 18), '#0a7a44'],
+      ['#/envies', 'Mes envies', HEART_RED, 'soft'],
+      ['#/annonce', 'Vérifier une annonce', GAVEL, '#b4232a'],
+      ['#/salles', 'Social', icon('social', 18), '#3a6ea5'],
+      window.CallItSalle && window.CallItSalle.dispo() ? ['#/salle', 'Ma salle 3D', CUBE, '#4a2328'] : PKM ? ['#/indices', 'Indices de prix', icon('chart', 18), 'green'] : ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
+      ['#/voyage', 'En voyage', PIN, '#0a7a44']
+    ];
+    const sw = (ic, c) => !c ? `<span class="hl-sw sw-live">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw" style="background:${c}">${ic}</span>`;
+    const tile = ([h, n, ic, c]) => h === 'scan'
+      ? `<button type="button" class="tc-t" data-act="vyscan" aria-haspopup="dialog">${sw(ic, c)}<span>${esc(tr(n))}</span></button>`
+      : `<a class="tc-t" href="${h}">${sw(ic, c)}<span>${esc(tr(n))}</span></a>`;
+    return `<section class="tc" aria-label="${esc(tr('Tout CallIt!'))}"><div class="tc-h"><h2 class="h2">${esc(tr('Tout CallIt!'))}</h2><button type="button" class="tc-x" data-act="vytuilesx">${esc(tr('Masquer'))}</button></div><div class="tc-g">${t.map(tile).join('')}</div></section>`;
+  }
+  window.CallItTuiles = tuiles;
   let drawer = null;
   const isDark = () => document.documentElement.dataset.theme === 'dark';
   const SUN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
@@ -657,6 +678,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     }
     else if (a === 'vymenuclose') closeMenu();
     else if (a === 'vyscan') openScanChoice();
+    else if (a === 'vytuilesx') { S.tuiles = false; saveS(); render(); toast(tr('Tuiles masquées. Elles reviennent dans Réglages > Affichage.')); }
     else if (a === 'vyme') aroundMe();
     else if (a === 'vygo') { const s = findShop(el.dataset.id); if (s) openRoute(s); }
     else if (a === 'vyretry') { st.err = ''; loadTrip(); }
