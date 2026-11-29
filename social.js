@@ -87,6 +87,7 @@
       if (a.k === 'vote') await voter(a.id, a.oui === '1', null);
       else if (a.k === 'suivre') { await c.from('sl_abonnements').insert({ suivi: a.u }); fil.posts.forEach(p => { if (p.user_id === a.u) p.suivi = true; }); dessiner(); toast(tr('C’est fait.')); }
       else if (a.k === 'aime') { await c.from('sl_aime').insert({ post_id: +a.id }); rafraichir(a.id); }
+      else if (a.k === 'aimecom') { await c.from('sl_aime_com').insert({ com_id: +a.id }); if (a.p) rafraichir(a.p); }
       else if (a.k === 'publier') choisirPublier();
     } catch (e) { /* rien : la personne peut refaire l'action */ }
     finally { reprise = false; }
@@ -134,11 +135,92 @@
     fil.charge = true; if (!plus) dessiner();
     try {
       const avant = plus && fil.posts.length ? fil.posts[fil.posts.length - 1].id : null;
-      const l = await page(V.onglet === 'moi' ? 'moi' : V.onglet, avant);
+      let l = await page(V.onglet === 'moi' ? 'moi' : V.onglet, avant);
+      if (V.onglet === 'grader') { if (!plus) mixVu = new Set(); l = melanger(l); }
       fil.posts.push(...l); fil.fin = l.length < 20; fil.err = '';
     } catch (e) { fil.err = tr('Le fil ne s’est pas chargé. Vérifie ta connexion.'); }
     fil.charge = false; dessiner();
   }
+
+  /* ---------- Fil « À grader ? » mélangé selon mes préférés ----------
+     Sur le téléphone seulement : les préférés viennent de ma collection et de mes envies (rien n'est envoyé).
+     Ordre de départ : 3 cartes de mes Pokémon (ou personnages) préférés, 2 de mes illustrateurs, 1 de mes sets,
+     1 « découverte » (le reste, les cartes sans vote d'abord). Ces poids bougent tout seuls : un type de carte
+     sur lequel je vote ou que j'ouvre souvent monte, un type devant lequel je quitte le fil descend.
+     GoatCounter compte aussi, sans nom ni identifiant, les vues, les gestes et les départs par type (social-grader/…),
+     pour régler les poids de départ. */
+  const MIX0 = { P: 3, I: 2, S: 1, D: 1 }, MIXK = ['P', 'I', 'S', 'D'];
+  const mixCat = new Map(); // id de publication → type (P, I, S, D)
+  let mixVu = new Set(), mixDernier = '';
+  const sujet = c => PKM ? (c.dex ? 'd' + c.dex : '') : (cardName(c, 'en') || '').toLowerCase();
+  const nomSujet = c => (PKM && UI === 'fr' && speciesFr(c)) || cardName(c);
+  function prefs() {
+    const k = GAME + '|' + collection.length + '|' + wish.items.length;
+    if (prefs.k === k) return prefs.v;
+    const P = new Map(), I = new Map(), St = new Map(), noms = new Map();
+    const add = (key, w) => {
+      const c = BYKEY.get(key); if (!c) return;
+      const s = sujet(c); if (s) { P.set(s, (P.get(s) || 0) + w); if (!noms.has(s)) noms.set(s, nomSujet(c)); }
+      const i = ill(c); if (i && !/^(none|unknown|n\/a)$/i.test(i)) I.set(i, (I.get(i) || 0) + w);
+      if (c.set) St.set(c.set.id, (St.get(c.set.id) || 0) + w);
+    };
+    for (const x of collection) add(x.key, Math.min(x.qty || 1, 3));
+    for (const x of wish.items) add(x.key, 2);
+    const top = (m, n) => new Set([...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]));
+    prefs.k = k; return (prefs.v = { P: top(P, 10), I: top(I, 8), S: top(St, 6), noms });
+  }
+  function classer(p, pr) {
+    const c = p.carte && p.carte.cle && (!p.jeu || p.jeu === GAME) ? BYKEY.get(p.carte.cle) : null;
+    const n = (p.oui || 0) + (p.non || 0);
+    if (c) {
+      const s = sujet(c), i = ill(c);
+      if (s && pr.P.has(s)) return { k: 'P', ic: '★', why: F(PKM ? 'Ton Pokémon préféré : {0}' : 'Une carte que tu collectionnes : {0}', pr.noms.get(s) || nomSujet(c)) };
+      if (i && pr.I.has(i)) return { k: 'I', ic: '✎', why: F('Illustrée par {0}, que tu aimes', i) };
+      if (c.set && pr.S.has(c.set.id)) return { k: 'S', ic: '◆', why: F('Un set que tu collectionnes : {0}', setName(c.set)) };
+    }
+    return { k: 'D', ic: n ? '' : '1', why: n ? '' : tr('Personne n’a encore voté : sois le premier') };
+  }
+  function poids() {
+    const st = load('slMix', {}), w = {};
+    const taux = k => { const x = st[k] || {}; return ((x.c || 0) + 1) / ((x.v || 0) + (x.d || 0) * 2 + 4); };
+    const vus = MIXK.reduce((a, k) => a + ((st[k] || {}).v || 0), 0);
+    const moy = MIXK.reduce((a, k) => a + taux(k), 0) / MIXK.length;
+    for (const k of MIXK) w[k] = vus < 20 ? MIX0[k] : Math.max(1, Math.round(MIX0[k] * Math.min(2, Math.max(0.5, taux(k) / moy))));
+    return w;
+  }
+  function melanger(l) {
+    const pr = prefs(), w = poids(), q = { P: [], I: [], S: [], D: [] }, fin = [];
+    for (const p of l) {
+      const x = classer(p, pr); p._why = x.why; p._ic = x.ic; mixCat.set(String(p.id), x.k);
+      // déjà votée, ou la mienne : rien à juger, en bas
+      if (p.mon_vote || (me && p.user_id === me.id) || !p.a_grader) fin.push(p); else q[x.k].push(p);
+    }
+    // découverte : les cartes avec peu de votes passent devant
+    q.D.sort((a, b) => (((a.oui || 0) + (a.non || 0)) >= 3) - (((b.oui || 0) + (b.non || 0)) >= 3));
+    const motif = MIXK.flatMap(k => Array(w[k]).fill(k)), out = [];
+    while (MIXK.some(k => q[k].length)) for (const k of motif) if (q[k].length) out.push(q[k].shift());
+    return out.concat(fin);
+  }
+  function compter(quoi, k) {
+    if (!k) return;
+    const st = load('slMix', {}); st[k] = st[k] || {}; st[k][quoi] = (st[k][quoi] || 0) + 1; save('slMix', st);
+    try { if (window.goatcounter && goatcounter.count) goatcounter.count({ path: 'social-grader/' + { v: 'vu', c: 'geste', d: 'depart' }[quoi] + '/' + k, title: '', event: true }); } catch (e) { /* rien */ }
+  }
+  const mixGeste = id => { if (V.onglet === 'grader' && !parts()[1]) compter('c', mixCat.get(String(id))); };
+  const mixDepart = () => { if (mixDernier) { compter('d', mixCat.get(mixDernier)); mixDernier = ''; } };
+  let mixObs = null;
+  function observer() {
+    if (mixObs) mixObs.disconnect();
+    if (V.onglet !== 'grader' || parts()[1] || !('IntersectionObserver' in window)) return;
+    mixObs = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return;
+      const id = e.target.dataset.pid; mixDernier = id;
+      if (!mixVu.has(id)) { mixVu.add(id); compter('v', mixCat.get(id)); }
+    }), { threshold: 0.6 });
+    app.querySelectorAll('.so-post[data-pid]').forEach(el => mixObs.observe(el));
+  }
+  document.addEventListener('click', e => { const l = e.target.closest && e.target.closest('.so-post a[href^="#/salles/p/"]'); if (l) mixGeste(l.closest('[data-pid]').dataset.pid); }, true);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && isHere() && V.onglet === 'grader') mixDepart(); });
 
   /* ---------- Dessin d'une publication ---------- */
   // Icônes au trait (pas d'emoji)
@@ -196,7 +278,8 @@
     }
     const txt = p.texte ? `<p class="so-txt" data-noi18n>${esc(p.texte)}</p>` : '';
     const pied = `<div class="so-acts"><button class="so-act${p.j_aime ? ' on' : ''}" data-so="aime" data-id="${p.id}" aria-pressed="${!!p.j_aime}">${p.j_aime ? '♥' : '♡'} ${p.aime}</button>${detail ? `<span class="so-act">${ICO.com} ${p.nb_com}</span>` : `<a class="so-act" href="#/salles/p/${p.id}" aria-label="${tr('Commentaires')}">${ICO.com} ${p.nb_com}</a>`}</div>`;
-    return `<article class="so-post" data-pid="${p.id}">${tete}${corps}${blocVote(p)}${txt}${suiviGrade(p, detail)}${pied}</article>`;
+    const why = !detail && V.onglet === 'grader' && p._why && !p.mon_vote ? `<div class="so-why${p._ic === '1' ? ' n' : ''}" data-noi18n><i aria-hidden="true">${p._ic}</i>${esc(p._why)}</div>` : '';
+    return `<article class="so-post" data-pid="${p.id}">${tete}${why}${corps}${blocVote(p)}${txt}${suiviGrade(p, detail)}${pied}</article>`;
   }
 
   /* ---------- Écrans ---------- */
@@ -223,9 +306,9 @@
     const cmp = p.a_grader && (p.mon_vote || moi || (p.grade && p.grade.etat === 'recue')) ? `<div class="so-blk"><div class="so-cmp"><div><span class="small">${tr('Analyse CallIt!')}</span><b>${p.carte && p.carte.note ? esc(noteTxt(p.carte.note)) : '–'}</b> <span class="small">${tr('au mieux')}</span></div><div><span class="small">${tr('Avis de la communauté')}</span><b>${p.note_moy != null ? esc(noteTxt(p.note_moy)) : '–'}</b> <span class="small">${F(p.oui + p.non > 1 ? '{0} votes' : '{0} vote', p.oui + p.non)}</span></div></div>${p.mon_vote ? `<div class="small" style="margin-top:6px">${F('Tu as voté {0}.', (p.mon_vote.oui ? tr('oui') : tr('non')) + (p.mon_vote.note != null ? ', ' + noteTxt(p.mon_vote.note) : ''))} <button class="linkbtn" data-so="voir" data-id="${p.id}">${tr('Changer')}</button></div>` : ''}</div>` : '';
     const suivi = moi && p.a_grader ? (!p.grade ? `<div class="so-blk row"><span class="grow small">${tr('Tu l’envoies faire grader ? Dis-le, les votants verront qui avait raison.')}</span><button class="btn small" data-so="envoyee" data-id="${p.id}">${tr('Envoyée')}</button></div>`
       : p.grade.etat === 'envoyee' ? `<div class="so-blk row"><span class="grow small">${tr('Ta carte est revenue ? Entre la note et le numéro du certificat.')}</span><button class="btn small" data-so="recue" data-id="${p.id}">${tr('Note reçue')}</button></div>` : '') : '';
-    const coms = (x.coms || []).map(c => `<div class="so-com">${av(c.user_id, c.pseudo, 'p')}<div class="grow"><a class="so-name" href="#/salles/u/${c.user_id}">${esc(c.pseudo || '?')}</a>${c.vote ? `<span class="so-vt">${c.vote.oui ? tr('oui') : tr('non')}${c.vote.note != null ? ' · ' + esc(noteTxt(c.vote.note)) : ''}</span>` : ''}<div data-noi18n>${esc(c.texte)}</div><div class="small">${quand(c.cree)}${(me && (c.user_id === me.id || moi)) ? ` · <button class="linkbtn" data-so="suppcom" data-c="${c.id}">${tr('Supprimer')}</button>` : me ? ` · <button class="linkbtn" data-so="signaler" data-t="commentaire" data-c="${c.id}">${tr('Signaler')}</button>` : ''}</div></div></div>`).join('');
+    const coms = (x.coms || []).map(c => `<div class="so-com">${av(c.user_id, c.pseudo, 'p')}<div class="grow"><a class="so-name" href="#/salles/u/${c.user_id}">${esc(c.pseudo || '?')}</a>${c.vote ? `<span class="so-vt">${c.vote.oui ? tr('oui') : tr('non')}${c.vote.note != null ? ' · ' + esc(noteTxt(c.vote.note)) : ''}</span>` : ''}<div data-noi18n>${esc(c.texte)}</div><div class="small so-com-pied"><button class="so-act so-com-aime${c.j_aime ? ' on' : ''}" data-so="aimecom" data-id="${c.id}" data-p="${p.id}" aria-pressed="${!!c.j_aime}" aria-label="${tr('J’aime')}">${c.j_aime ? '♥' : '♡'}${c.aime ? ' ' + c.aime : ''}</button> · ${quand(c.cree)}${(me && (c.user_id === me.id || moi)) ? ` · <button class="linkbtn" data-so="suppcom" data-c="${c.id}">${tr('Supprimer')}</button>` : me ? ` · <button class="linkbtn" data-so="signaler" data-t="commentaire" data-c="${c.id}">${tr('Signaler')}</button>` : ''}</div></div></div>`).join('');
     const ecrire = p.commentaires_ok ? `<form class="so-ecrire" data-so-form="com" data-id="${p.id}"><input class="fld" name="t" maxlength="500" placeholder="${tr('Écrire un commentaire…')}" autocomplete="off"><button class="btn">${tr('Envoyer')}</button></form>` : `<div class="small">${tr('Commentaires fermés par l’auteur.')}</div>`;
-    return `<div class="so">${tete}<div class="so-feed">${carte(p, true)}${cmp}${suivi}<div class="so-blk"><b>${F(p.nb_com > 1 ? '{0} commentaires' : '{0} commentaire', p.nb_com)}</b>${coms}${ecrire}</div></div></div>`;
+    return `<div class="so">${tete}<div class="so-feed">${carte(p, true)}${lienOk(p.carte && p.carte.lien) ? `<a class="so-blk row so-lien-an" href="${esc(lienOk(p.carte.lien))}" target="_blank" rel="noopener"><span class="grow"><b>${tr('Voir l’analyse')}</b><span class="small" style="display:block">${tr('Défauts, gros plans et centrage')}</span></span><span class="btn small">${tr('Ouvrir')}</span></a>` : ''}${cmp}${suivi}<div class="so-blk"><b>${F(p.nb_com > 1 ? '{0} commentaires' : '{0} commentaire', p.nb_com)}</b>${coms}${ecrire}</div></div></div>`;
   }
   function ecranProfil(uid) {
     const x = cache.get('u' + uid), moi = me && me.id === uid;
@@ -258,6 +341,7 @@
     app.innerHTML = a === 'p' ? ecranPost(b) : a === 'u' ? ecranProfil(b) : a === 'moderation' ? ecranModeration() : ecranFil();
     if (typeof i18nApply === 'function') i18nApply(app);
     scrollTo(0, y);
+    if (a !== 'p' && a !== 'u') observer();
   }
 
   /* ---------- Chargements par écran ---------- */
@@ -270,6 +354,10 @@
       const ids = [...new Set(cl.map(x => x.user_id))];
       const [pr, vo] = ids.length ? await Promise.all([c.from('sl_profils').select('user_id,pseudo').in('user_id', ids), c.from('sl_votes').select('user_id,oui,note').eq('post_id', id).in('user_id', ids)]) : [{ data: [] }, { data: [] }];
       const ps = new Map((pr.data || []).map(x => [x.user_id, x.pseudo])), vs = new Map((vo.data || []).map(x => [x.user_id, x]));
+      // j'aime des commentaires (une ligne par j'aime) : nombre + le mien ; les plus aimés passent en haut
+      const cids = cl.map(x => x.id), ai = cids.length ? ((await c.from('sl_aime_com').select('com_id,user_id').in('com_id', cids)).data || []) : [];
+      cl.forEach(x => { const l = ai.filter(a => a.com_id === x.id); x.aime = l.length; x.j_aime = !!(me && l.some(a => a.user_id === me.id)); });
+      cl.sort((a, b) => (b.aime - a.aime) || String(a.cree).localeCompare(String(b.cree)));
       // l'avis des autres reste caché tant que je n'ai pas voté (sauf l'auteur et une fois la carte revenue)
       const montre = post && (post.mon_vote || (me && post.user_id === me.id) || (post.grade && post.grade.etat === 'recue'));
       cache.set(k, { post, coms: cl.filter(x => ps.has(x.user_id)).map(x => ({ ...x, pseudo: ps.get(x.user_id), vote: montre ? vs.get(x.user_id) : null })) });
@@ -331,24 +419,34 @@
     const peutVoter = p.a_grader && !(me && p.user_id === me.id) && !(p.grade && p.grade.etat === 'recue');
     const d = document.createElement('dialog'); d.className = 'so-vue';
     const draw = () => {
-      d.innerHTML = `<div class="so-vue-in"><div class="so-vue-top"><button class="iconbtn" data-v="x" aria-label="${tr('Fermer')}">✕</button><div class="grow"><b>${esc(p.carte && p.carte.nom || tr(QUOI[p.kind]))}</b><div class="small">${F('de {0}', esc(p.pseudo))}</div></div></div>
-      <div class="so-vue-big"><img src="${vues[cur].u}" alt="" draggable="false"><span class="so-loupe" hidden></span></div>
+      d.innerHTML = `<div class="so-vue-in"><div class="so-vue-top"><button class="iconbtn" data-v="x" aria-label="${tr('Fermer')}">✕</button><div class="grow"><b>${esc(p.carte && p.carte.nom || tr(QUOI[p.kind]))}</b><div class="small">${F('de {0}', esc(p.pseudo))}</div></div>${lienOk(p.carte && p.carte.lien) ? `<a class="btn small so-vue-lien" href="${esc(lienOk(p.carte.lien))}" target="_blank" rel="noopener">${tr('Voir l’analyse')}</a>` : ''}</div>
+      <div class="so-vue-big"><img src="${vues[cur].u}" alt="" draggable="false"><span class="so-vue-aide small">${matchMedia('(pointer: fine)').matches ? tr('Molette ou double clic pour zoomer') : tr('Deux doigts ou double toucher pour zoomer')}</span></div>
       <div class="so-strip">${vues.map((v, i) => `<button class="so-t${i === cur ? ' on' : ''}" data-v="t" data-i="${i}"><img src="${v.u}" alt="">${esc(v.l)}</button>`).join('')}</div>
       ${peutVoter ? `<div class="so-dock"><div class="row"><b class="grow">${tr('Ta note')}</b><span class="small">${tr('facultatif')}</span></div><div class="so-notes">${NOTES.map(n => `<button class="${note === n ? 'on' : ''}" data-v="n" data-n="${n}" aria-pressed="${note === n}">${n}</button>`).join('')}</div>
       <div class="so-dock-b"><button class="btn lg${oui === true ? ' on' : ''}" data-v="o" data-o="1" aria-pressed="${oui === true}">${ICO.oui} ${tr('Oui')}</button><button class="btn lg${oui === false ? ' on' : ''}" data-v="o" data-o="0" aria-pressed="${oui === false}">${ICO.non} ${tr('Non')}</button><button class="btn lg primary" data-v="go"${oui == null ? ' disabled' : ''}>${tr('Voter')}</button></div></div>` : ''}</div>`;
       loupe();
     };
-    // Loupe qui suit le doigt (ou la souris) sur la grande photo
+    // Zoom : deux doigts pour grossir (jusqu'à ×5), un doigt pour se déplacer, double toucher pour ×2,5 ou revenir ; molette sur ordinateur
     const loupe = () => {
-      const big = d.querySelector('.so-vue-big img'), lp = d.querySelector('.so-loupe'); if (!big) return;
-      const bouge = e => { const r = big.getBoundingClientRect(), t = e.touches ? e.touches[0] : e, x = (t.clientX - r.left) / r.width, y = (t.clientY - r.top) / r.height;
-        if (x < 0 || y < 0 || x > 1 || y > 1) { lp.hidden = true; return; }
-        lp.hidden = false; lp.style.left = (t.clientX - r.left - 70) + 'px'; lp.style.top = (t.clientY - r.top - 160) + 'px';
-        lp.style.backgroundImage = `url("${big.src}")`; lp.style.backgroundSize = `${r.width * 3}px ${r.height * 3}px`; lp.style.backgroundPosition = `${-(x * r.width * 3 - 70)}px ${-(y * r.height * 3 - 70)}px`; };
-      big.addEventListener('pointerdown', e => { big.setPointerCapture(e.pointerId); bouge(e); });
-      big.addEventListener('pointermove', e => { if (e.buttons || e.pointerType !== 'mouse') bouge(e); });
-      big.addEventListener('pointerup', () => { lp.hidden = true; });
-      big.addEventListener('pointerleave', () => { lp.hidden = true; });
+      const big = d.querySelector('.so-vue-big img'); if (!big) return;
+      let z = 1, tx = 0, ty = 0, dern = 0; const pts = new Map(); let dep = null;
+      const borne = () => { const w = big.offsetWidth, h = big.offsetHeight, mx = w * (z - 1) / 2, my = h * (z - 1) / 2; tx = Math.max(-mx, Math.min(mx, tx)); ty = Math.max(-my, Math.min(my, ty)); };
+      const pose = anim => { if (z <= 1.01) { z = 1; tx = ty = 0; } borne(); big.style.transition = anim ? 'transform .2s' : 'none'; big.style.transform = `translate(${tx}px, ${ty}px) scale(${z})`; d.querySelector('.so-vue-big').classList.toggle('zoom', z > 1); };
+      // grossir autour d'un point de l'écran (x, y)
+      const vers = (nz, x, y) => { nz = Math.max(1, Math.min(5, nz)); const r = big.parentNode.getBoundingClientRect(), cx = x - (r.left + r.width / 2), cy = y - (r.top + r.height / 2); tx = cx - (cx - tx) * nz / z; ty = cy - (cy - ty) * nz / z; z = nz; };
+      big.addEventListener('pointerdown', e => {
+        big.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pts.size === 2) { const [a, b] = [...pts.values()]; dep = { dist: Math.hypot(a.x - b.x, a.y - b.y), z, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; }
+        else { const t = Date.now(); if (t - dern < 300) { if (z > 1) { z = 1; tx = ty = 0; } else vers(2.5, e.clientX, e.clientY); pose(true); dern = 0; } else dern = t; }
+      });
+      big.addEventListener('pointermove', e => {
+        const old = pts.get(e.pointerId); if (!old) return; const now = { x: e.clientX, y: e.clientY }; pts.set(e.pointerId, now);
+        if (pts.size >= 2 && dep) { const [a, b] = [...pts.values()]; const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; vers(dep.z * Math.hypot(a.x - b.x, a.y - b.y) / dep.dist, mx, my); tx += mx - dep.mx; ty += my - dep.my; dep.mx = mx; dep.my = my; pose(); }
+        else if (z > 1) { tx += now.x - old.x; ty += now.y - old.y; pose(); }
+      });
+      const fin = e => { pts.delete(e.pointerId); if (pts.size < 2) dep = null; };
+      big.addEventListener('pointerup', fin); big.addEventListener('pointercancel', fin);
+      big.parentNode.addEventListener('wheel', e => { e.preventDefault(); vers(z * (e.deltaY < 0 ? 1.25 : 0.8), e.clientX, e.clientY); pose(); }, { passive: false });
     };
     d.addEventListener('click', async e => {
       const b = e.target.closest('[data-v]'); if (!b) return;
@@ -412,6 +510,16 @@
       const essai = q => cv.toBlob(b => !b ? ok(null) : b.size > 600000 && q > .5 ? essai(q - .1) : ok(b), 'image/jpeg', q); essai(.88);
     }; i.onerror = () => ok(null); i.src = f.img; });
   }
+  // Lien court de l'analyse (même page que « Partager ma mesure », 7 jours) : les membres y voient les défauts, les gros plans et le centrage
+  const lienOk = l => l && /^https:\/\/(www\.)?callitcards\.com\/[a-z0-9]{4,12}$/.test(l.u || '') && +l.e > Date.now() ? l.u : '';
+  async function lienAnalyse() {
+    try {
+      const rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return null;
+      const link = await ctrLink(rr, rv, UI); if (!link || !link.code) return null;
+      if (!link.sent) { const bl = await ctrShareImage(UI, rr, rv, link).catch(() => null); if (bl) ctrLinkImage(link, bl, UI, rr, rv); }
+      ctrLinkFaces(link); return link;
+    } catch (e) { return null; }
+  }
   async function depuisAnalyse() {
     if (!(await pret())) return;
     const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null;
@@ -419,6 +527,7 @@
     const info = { kind: 'analyse', jeu: S.game, cle: CTR.key || '', nom: c ? cardName(c) : sc ? sc.name || '' : '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '', note: N && N.hi ? N.hi : null };
     const [r, v] = await Promise.all([faceAnalyse('recto'), faceAnalyse('verso')]);
     if (!r && !v) { toast(tr('Valide d’abord les contours de ta carte.')); return; }
+    info.lienP = lienAnalyse();
     feuillePublier(info, [r && { b: r, r: 'recto', fixe: true }, v && { b: v, r: 'verso', fixe: true }].filter(Boolean));
   }
   // Depuis le fil : photos d'une carte ou d'un classeur (sans la 3D)
@@ -499,6 +608,7 @@
       try {
         const noms = []; for (const x of pris) noms.push(await envoyerPhoto(x.b));
         const carteJ = { photos: noms }; if (!libre) carteJ.roles = pris.map(x => x.r); if (info.cle) carteJ.cle = info.cle; if (info.nom || nom) carteJ.nom = (info.nom || nom).slice(0, 80); if (info.info) carteJ.info = info.info.slice(0, 120); if (info.note) carteJ.note = info.note;
+        if (info.lienP) { const l = await Promise.race([info.lienP, new Promise(ok => setTimeout(() => ok(null), 6000))]); if (l && l.url && l.exp) carteJ.lien = { u: String(l.url).replace('://www.', '://'), e: +l.exp }; }
         const c = await client();
         const { data, error } = await c.from('sl_posts').insert({ kind: info.kind, jeu: info.jeu || null, carte: carteJ, texte: t || null, a_grader: grader, pour, commentaires_ok: coms }).select('id').single();
         if (error) throw error;
@@ -603,7 +713,8 @@
   document.addEventListener('click', async e => {
     const b = e.target.closest && e.target.closest('[data-so]'); if (!b) return;
     const k = b.dataset.so, id = b.dataset.id;
-    if (k === 'onglet') { V.onglet = b.dataset.k; saveV(); chargerFil(false); return; }
+    if (['vote', 'voir', 'aime', 'suivre'].includes(k)) { const art = b.closest('[data-pid]'); if (art) mixGeste(art.dataset.pid); }
+    if (k === 'onglet') { if (V.onglet === 'grader' && b.dataset.k !== 'grader') mixDepart(); V.onglet = b.dataset.k; saveV(); chargerFil(false); return; }
     if (k === 'recharger') { fil.cle = ''; chargerFil(false); return; }
     if (k === 'encore') { chargerFil(true); return; }
     if (k === 'voir') { voir(id); return; }
@@ -616,7 +727,7 @@
     if (k === 'signaler') { if (await pret()) signaler(b.dataset.t, b.dataset.c); return; }
     if (k === 'envoyee' || k === 'recue') { feuilleGrade(id, k); return; }
     if (occupe.has(k + id + b.dataset.u)) return;
-    if (!(await pret({ k, id, u: b.dataset.u, oui: b.dataset.oui }))) return;
+    if (!(await pret({ k, id, u: b.dataset.u, oui: b.dataset.oui, p: b.dataset.p }))) return;
     occupe.add(k + id + b.dataset.u);
     try {
       const c = await client();
@@ -625,6 +736,11 @@
         const avant = p.j_aime; p.j_aime = !avant; p.aime += avant ? -1 : 1; dessiner(); // tout de suite à l'écran
         const r = avant ? await c.from('sl_aime').delete().eq('post_id', p.id).eq('user_id', me.id) : await c.from('sl_aime').insert({ post_id: p.id });
         if (r.error && r.error.code !== '23505') { p.j_aime = avant; p.aime += avant ? 1 : -1; dessiner(); toast(tr('Envoi impossible. Réessaie plus tard.')); }
+      } else if (k === 'aimecom') {
+        const x = cache.get('p' + b.dataset.p), cm = x && (x.coms || []).find(y => String(y.id) === String(id)); if (!cm) return;
+        const avant = cm.j_aime; cm.j_aime = !avant; cm.aime += avant ? -1 : 1; dessiner();
+        const r = avant ? await c.from('sl_aime_com').delete().eq('com_id', cm.id).eq('user_id', me.id) : await c.from('sl_aime_com').insert({ com_id: cm.id });
+        if (r.error && r.error.code !== '23505') { cm.j_aime = avant; cm.aime += avant ? 1 : -1; dessiner(); toast(tr('Envoi impossible. Réessaie plus tard.')); }
       } else if (k === 'vote') {
         await voter(id, b.dataset.oui === '1', null);
       } else if (k === 'suivre' || k === 'nesuisplus') {
@@ -671,6 +787,7 @@
       else dessiner();
       return;
     }
+    if (derniere) mixDepart();
     derniere = '';
     baseRender(keepFocus);
   };

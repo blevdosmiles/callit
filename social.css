@@ -133,3 +133,18 @@ dialog.so-vue { position: fixed; inset: 0; width: 100%; height: 100%; max-width:
 .so-accueil .so-plus { width: 32px; height: 32px; font-size: 14px; }
 .so-accueil-h { display: flex; align-items: center; gap: 8px; }
 .so-accueil-h b { flex: 1; } .so-accueil-h button { margin-left: auto; }
+
+/* Fil « À grader ? » : pourquoi cette carte est là */
+.so-why { display: flex; align-items: center; gap: 6px; margin: 0 12px 8px; font-size: 12px; font-weight: 600; color: var(--gain); }
+.so-why i { font-style: normal; flex: none; width: 18px; height: 18px; border-radius: 9px; background: var(--soft, var(--surface)); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+.so-why.n { color: var(--muted); }
+.so-com-aime { padding: 0; font-weight: 600; }
+
+/* Visionneuse : zoom à deux doigts, lien vers l'analyse */
+.so-vue-big { overflow: hidden; }
+.so-vue-big img { touch-action: none; transform-origin: center; will-change: transform; }
+.so-vue-big.zoom img { border-radius: 0; }
+.so-vue-aide { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 4px 10px; border-radius: 999px; background: rgba(0, 0, 0, .55); color: #ececea; white-space: nowrap; pointer-events: none; }
+.so-vue-big.zoom .so-vue-aide { display: none; }
+.so-vue-top .so-vue-lien { background: #26262b; color: #ececea; border-color: #3a3a40; flex: none; }
+.so-lien-an { text-decoration: none; color: inherit; align-items: center; }
