@@ -440,14 +440,23 @@ def troisieme_source(d, a_image, ancien):
 
 # Cartes sans produit Cardmarket (vieilles séries japonaises, cartes chinoises, thaïes, indonésiennes) : on relie d'abord
 # nos sets aux siens (même code de set, ou même date de sortie, dans le catalogue de la langue de la carte), puis les
-# cartes par leur numéro. Un set n'est retenu que si au moins 3 de ses cartes sont comparables par l'espèce et que 80 %
-# concordent ; chaque carte doit ensuite avoir la même espèce (ou, sans espèce, le même nom anglais s'il est connu).
+# cartes par leur numéro. Un set n'est retenu que si au moins 3 de ses cartes sont comparables (par l'espèce, ou par le
+# nom dans la langue de la carte quand nous n'avons pas l'espèce, comme pour les cartes chinoises) et que 80 % concordent ;
+# chaque carte doit ensuite avoir la même espèce ou le même nom dans sa langue (ou, sans espèce, le même nom anglais).
+# Les tout premiers sets japonais (1996-2001) ne portent pas de numéro : CardCorpus les range par numéro de Pokédex,
+# nous dans un autre ordre. Pour eux, si les numéros ne concordent pas, une carte est reliée par son nom japonais
+# quand ce nom n'apparaît qu'une fois dans le set, chez nous comme chez CardCorpus, et que 80 % de nos espèces s'y trouvent.
 CATALOGUES_CC = {'ja': 'japanese', 'zh-tw': 'zh-hant', 'zh-cn': 'zh-hans', 'th': 'thai', 'id': 'indonesian', 'ko': 'korean'}
 
 
 def date_cc(x):
     r = x.get('released')
     return str((r.get('date') if isinstance(r, dict) else r) or '')[:10]
+
+
+def nom_cc(t):
+    """Nom comparé dans sa langue (japonais, chinois…) : mêmes caractères, sans espaces ni ponctuation."""
+    return re.sub(r'[\W_]', '', unicodedata.normalize('NFKC', t or '').lower())
 
 
 def par_series(d, a_image):
@@ -472,9 +481,27 @@ def par_series(d, a_image):
                 f = (c.get('picture') or {}).get('front') or {}
                 par.setdefault(num_cc((c.get('number') or {}).get('short') or c['id']), []).append({
                     'dex': {x.get('id') for x in c.get('species') or []}, 'en': norm(c.get('englishName') or ''),
-                    'img': f.get('image') if not f.get('watermark') else None})
+                    'nom': nom_cc(c.get('name')), 'img': f.get('image') if not f.get('watermark') else None})
             _sets[sid] = par
         return _sets[sid]
+
+    def meme(c, l, p):
+        """Même carte ? True / False, ou None si rien ne permet de comparer."""
+        if c.get('dex') and p['dex']:
+            return c['dex'] in p['dex']
+        nom = nom_cc(c['n'].get(l))
+        if nom and p['nom']:
+            return nom == p['nom']
+        return None
+
+    def bon_set(tous, juge):
+        # Par l'espèce d'abord ; par le nom seulement quand trop peu de cartes ont une espèce des deux côtés
+        res = [juge(i) for i in tous]
+        for comp in ([r for r, par_espece in res if par_espece], [r for r, _ in res if r is not None]):
+            if len(comp) >= min(3, len(tous)):
+                return sum(comp) >= 0.8 * len(comp)
+        return False
+
     out, notes = {}, []
     for si, sans in sorted(restes.items()):
         s = sets[si]
@@ -482,31 +509,56 @@ def par_series(d, a_image):
         tous = [i for i, c in enumerate(cards) if c['s'] == si]
         for l in langues:
             cands = [x['id'] for x in listes.get(CATALOGUES_CC[l], [])
-                     if norm(x.get('code') or '') == norm(s['id']) or (s.get('date') and date_cc(x) == s['date'])]
-            retenu = None
+                     if norm(x.get('code') or x.get('printedCode') or '') == norm(s['id']) or (s.get('date') and date_cc(x) == s['date'])]
+            retenu, n = None, 0
             for sid in cands:
                 par = lire(sid)
-                comp = [(i, par[num_cc(cards[i]['num'])]) for i in tous if cards[i].get('dex') and len(par.get(num_cc(cards[i]['num']), [])) == 1]
-                comp = [(i, p[0]) for i, p in comp if p[0]['dex']]
-                bons = sum(1 for i, p in comp if cards[i]['dex'] in p['dex'])
-                if len(comp) >= min(3, len(tous)) and bons >= 0.8 * len(comp):
+
+                def juge(i):
+                    p = par.get(num_cc(cards[i]['num']), [])
+                    if len(p) != 1:
+                        return None, False
+                    return meme(cards[i], l, p[0]), bool(cards[i].get('dex') and p[0]['dex'])
+                if bon_set(tous, juge):
                     retenu = sid
                     break
-            if not retenu:
-                continue
-            par, n = lire(retenu), 0
-            for i in sans:
-                c, p = cards[i], par.get(num_cc(cards[i]['num']), [])
-                if str(i) in out or len(p) != 1 or not p[0]['img']:
-                    continue
-                p = p[0]
-                if (c.get('dex') and p['dex'] and c['dex'] in p['dex']) or (not c.get('dex') and not p['dex'] and (
-                        not c['n'].get('en') or not p['en'] or norm(c['n']['en']) == p['en'])):
-                    out[str(i)] = p['img']
-                    n += 1
+            if retenu:
+                par = lire(retenu)
+                for i in sans:
+                    c, p = cards[i], par.get(num_cc(cards[i]['num']), [])
+                    if str(i) in out or len(p) != 1 or not p[0]['img']:
+                        continue
+                    p = p[0]
+                    ok = meme(c, l, p)
+                    if not ok and not (c.get('dex') and p['dex']):
+                        # sans espèce des deux côtés (dresseurs, énergies) : même nom anglais s'il est connu des deux côtés
+                        ok = not c.get('dex') and not p['dex'] and (not c['n'].get('en') or not p['en'] or norm(c['n']['en']) == p['en'])
+                    if ok:
+                        out[str(i)] = p['img']
+                        n += 1
+            elif l == 'ja' and s.get('date', '9') < '2002':
+                # Sets sans numéro imprimé : relier par le nom japonais, unique des deux côtés
+                for sid in cands:
+                    tout = [p for ps in lire(sid).values() for p in ps]
+                    dexs = {x for p in tout for x in p['dex']}
+                    nos = [i for i in tous if cards[i].get('dex')]
+                    if len(nos) < 3 or sum(cards[i]['dex'] in dexs for i in nos) < 0.8 * len(nos):
+                        continue
+                    chez_eux = collections.Counter(p['nom'] for p in tout)
+                    chez_nous = collections.Counter(nom_cc(cards[i]['n'].get('ja')) for i in tous)
+                    for i in sans:
+                        nom = nom_cc(cards[i]['n'].get('ja'))
+                        if not nom or str(i) in out or chez_eux[nom] != 1 or chez_nous[nom] != 1:
+                            continue
+                        p = next(p for p in tout if p['nom'] == nom)
+                        if p['img'] and (not cards[i].get('dex') or not p['dex'] or cards[i]['dex'] in p['dex']):
+                            out[str(i)] = p['img']
+                            n += 1
+                    retenu = sid + ' (par nom)'
+                    break
             if n:
                 notes.append('%s ← %s %d' % (s['id'], retenu, n))
-    print('CardCorpus par set et numéro : %d cartes | %s' % (len(out), ', '.join(notes[:40])))
+    print('CardCorpus par set et numéro : %d cartes | %s' % (len(out), ', '.join(notes[:60])))
     return out
 
 
