@@ -4,8 +4,8 @@
    carte » (#/analyse sans photo renvoie ici). Le résultat de l'analyse reste l'écran d'avant (présentation v25 verrouillée).
    - Chaque photo de face est calée toute seule (CallItRedresse.chargerAuto, redresse.js). Coins pas trouvés, ou « Recaler » :
      l'écran du calage de #/analyse s'ouvre, puis on revient ici.
-   - Recto seul (ou sans compte) : « Scanner la carte » = la reconnaissance gratuite d'avant (runScan, app.js).
-   - Avec le verso ou des détails : « Scanner et analyser » = l'Analyse complète (ctrIaRun), les détails partant avec leur
+   - Sans compte : « Scanner la carte » = la reconnaissance gratuite d'avant (runScan, app.js).
+   - Avec un compte (recto seul aussi, depuis le 29/11/2026) : « Scanner et analyser » = l'Analyse complète (ctrIaRun), les détails partant avec leur
      face comme gros plans (CallItIA.bords, option gros). Une carte déjà analysée : l'Analyse poussée (CallItLumiere.analyser). */
 (function () {
   'use strict';
@@ -131,7 +131,6 @@
   // Les détails de chaque face (sans verso, tous avec le recto)
   const parFace = () => { const v = !!imgOf('verso'), o = { recto: [], verso: [] }; SC.det.forEach(x => o[v ? x.face : 'recto'].push(x)); return o; };
   const iaOk = () => !!(window.CallItIA && CallItIA.ready());
-  const avecEtat = () => !!imgOf('verso') || SC.det.length > 0;
   // Les détails de la face déjà lus, à l'identique (rien de nouveau : on montre le résultat sans relancer)
   const idsLus = f => { const L = window.CallItLumiere && CallItLumiere.etat(f), d = L && L.fait; return d ? d.ids : ''; };
   const trie = l => [...l.filter(x => x.type === 'lampe').slice(0, 2), ...l.filter(x => x.type !== 'lampe')];
@@ -141,8 +140,9 @@
   async function scanner() {
     if (SC.busy || !imgOf('recto')) return;
     FACES.forEach(f => { const i = imgOf(f); if (i) CTR.okd.add(i); });
-    // Recto seul, ou sans compte : la reconnaissance gratuite (la carte et sa cote)
-    if (!avecEtat() || !iaOk()) { runScan(SC.files.recto || await enFile(imgOf('recto'))); return; }
+    // Sans compte : la reconnaissance gratuite (la carte et sa cote). Avec un compte, même le recto seul part en Analyse
+    // complète (29/11/2026 : Jérémie, recto seul, n'avait que « Laquelle est-ce ? » et pas d'analyse)
+    if (!iaOk()) { runScan(SC.files.recto || await enFile(imgOf('recto'))); return; }
     const o = parFace(), todo = aRelancer();
     // Photos sous la lampe : recalées sur la photo à plat de leur face (lumiere.js) ; carte pas retrouvée = gros plan
     const prep = { recto: { p: [], g: [] }, verso: { p: [], g: [] } };
@@ -207,7 +207,6 @@
     const r = imgOf('recto'), off = SC.busy ? ' disabled' : '';
     if (SC.busy === 'prep') return `<div class="scn-go"><button type="button" class="btn primary" disabled>${T('Préparation…')}</button></div>`;
     if (!r) return `<div class="scn-go"><button type="button" class="btn primary" disabled>${T('Scanner la carte')}</button><span class="small">${T('Ajoute au moins le recto.')}</span></div>`;
-    if (!avecEtat()) return `<div class="scn-go"><button type="button" class="btn primary" data-sc="go"${off}>${T('Scanner la carte')}</button><span class="small">${T('Avec le verso : l’état en plus.')}</span></div>`;
     if (!iaOk()) return `<div class="scn-go"><button type="button" class="btn primary" data-sc="go"${off}>${T('Scanner la carte')}</button><span class="small">${T('État et note : compte gratuit.')} <button type="button" class="linkbtn" data-act="ctrcompte">${T('Créer mon compte')}</button></span></div>`;
     if (!aRelancer().length) return `<div class="scn-go"><button type="button" class="btn primary" data-sc="go"${off}>${T('Voir le résultat')}</button><span class="small">${T('Déjà analysée.')}</span></div>`;
     return `<div class="scn-go"><button type="button" class="btn primary" data-sc="go"${off}>${T('Scanner et analyser')}</button><span class="small">${T('Carte, état et note.')}</span></div>`;

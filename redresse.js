@@ -267,7 +267,7 @@
   }
 
   // La collection s'en sert pour la photo d'un exemplaire (collection.js) : mêmes coins, même remise à plat, sans fond autour.
-  window.CallItRedresse = { detectCorners, warp, findCard, frameCover, dansBoitier: (img, q, dbg) => dansBoitier(img, q, dbg) };
+  window.CallItRedresse = { detectCorners, warp, findCard, frameCover, dansBoitier: (img, q, dbg) => dansBoitier(img, q, dbg), versCarte: (q, dbg, im) => versCarte(q, dbg, im) };
 
   /* ---------- Chargement de la photo : on passe d'abord par les coins ---------- */
   // Photo illisible (format HEIC sur ordinateur, fichier abîmé…) : on le dit au lieu de ne rien faire
@@ -394,10 +394,12 @@
     FR.t = 0; FR.s = 0; FR.q = 1; FR.w = 1; FR.d = null;
     const cov = ok ? frameCover(RD.img, q) : 0;
     if (cov < 0.6) { const f = findCard(RD.img); if (f && f.score > cov) { q = f.q; ok = true; } }
-    if (ok) { const b = dansBoitier(RD.img, q); if (b) q = b.q; }
+    // Carte posée sur un carton ou dans une toploader : on prend la carte (coins arrondis) ; sinon, carte dans un boîtier gradé ?
+    let carte = null; // la carte trouvée dans son fond : déjà calée sur son bord, le recalage fin pourrait repartir sur le fond
+    if (ok) { const v = versCarte(q); if (v) q = carte = v; else { const b = dansBoitier(RD.img, q); if (b) q = b.q; } }
     RD.auto = ok;
     if (!ok) { FR.c = [W / 2, H / 2]; FR.h = Math.min(H * 0.75, W * 0.75 * RATIO); FR.a = 0; return false; }
-    frameFromQuad(q); refineSnap(q);
+    frameFromQuad(q); if (!carte) refineSnap(q);
     return true;
   }
   /* ---------- Carte dans un boîtier (PSA, Beckett, CGC…) ----------
@@ -458,18 +460,99 @@
     const W = RD.img.naturalWidth, H = RD.img.naturalHeight, s2 = snapEdges();
     if (s2 && s2.every((p, i) => Math.hypot((p[0] - q[i][0]) * W, (p[1] - q[i][1]) * H) < FR.h * 0.03)) frameFromQuad(s2);
   }
+  /* ---------- Carte posée sur un fond plus grand (toploader avec un carton noir, boîtier, cadre) ----------
+     Vu le 29/11/2026 sur une Mew RGB en toploader posée sur un carton noir : le calage prenait le carton (coins carrés)
+     au lieu de la carte rouge. Repère sûr (règle des contours) : une carte a des COINS ARRONDIS. Si le rectangle trouvé a
+     des coins carrés, on cherche juste à l'intérieur un bord parallèle sur les 4 côtés ; s'il a des coins arrondis, c'est la carte. */
+  let PIX = null;
+  function pix(img) {
+    if (!PIX || PIX.img !== img) { const k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight)), w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, w, h); PIX = { img, w, h, d: g.getImageData(0, 0, w, h).data }; }
+    return PIX;
+  }
+  // Couleur moyenne (3 × 3) autour d'un point
+  const coul = (S, x, y) => { let r = 0, g = 0, b = 0, n = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const X = Math.round(x) + i, Y = Math.round(y) + j; if (X < 0 || Y < 0 || X >= S.w || Y >= S.h) continue; const o = (Y * S.w + X) * 4; r += S.d[o]; g += S.d[o + 1]; b += S.d[o + 2]; n++; } return n ? [r / n, g / n, b / n] : null; };
+  const dc = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+  const moy = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+  const unit = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+  // Pour chaque coin : 1 = arrondi (le point tout près du coin, à l'intérieur du rectangle, a la couleur du dehors),
+  // 0 = carré (il a la couleur du dedans), null = on ne sait pas (pas assez de contraste)
+  function coinsArrondis(S, Q) {
+    const w = Math.min(Math.hypot(Q[1][0] - Q[0][0], Q[1][1] - Q[0][1]), Math.hypot(Q[3][0] - Q[0][0], Q[3][1] - Q[0][1]));
+    return Q.map((P, i) => {
+      const a = unit(P, Q[(i + 1) % 4]), b = unit(P, Q[(i + 3) % 4]), at = (u, v) => coul(S, P[0] + a[0] * u * w + b[0] * v * w, P[1] + a[1] * u * w + b[1] * v * w);
+      const c = at(0.009, 0.009), d1 = at(0.12, 0.022), d2 = at(0.022, 0.12), h1 = at(0.12, -0.009), h2 = at(-0.009, 0.12);
+      if (!c || !d1 || !d2 || !h1 || !h2) return null;
+      const dedans = moy(d1, d2), dehors = moy(h1, h2); if (dc(dedans, dehors) < 45) return null;
+      const r = dc(c, dedans) / (dc(c, dedans) + dc(c, dehors) || 1);
+      return r > 0.6 ? 1 : r < 0.4 ? 0 : null;
+    });
+  }
+  // Le bord parallèle le plus net juste à l'intérieur de chaque côté (de 0,6 % à 9 % de la largeur), puis le rectangle qu'ils forment
+  function bordInterieur(S, Q) {
+    const cx = Q.reduce((t, p) => t + p[0], 0) / 4, cy = Q.reduce((t, p) => t + p[1], 0) / 4;
+    const w = Math.min(Math.hypot(Q[1][0] - Q[0][0], Q[1][1] - Q[0][1]), Math.hypot(Q[3][0] - Q[0][0], Q[3][1] - Q[0][1]));
+    const L = [];
+    for (let s0 = 0; s0 < 4; s0++) {
+      const A = Q[s0], B = Q[(s0 + 1) % 4], t = unit(A, B); let n = [-t[1], t[0]];
+      const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2; if ((cx - mx) * n[0] + (cy - my) * n[1] < 0) n = [-n[0], -n[1]]; // vers l'intérieur
+      const pts = [];
+      for (let u = 0.15; u <= 0.851; u += 0.02) {
+        const bx = A[0] + (B[0] - A[0]) * u, by = A[1] + (B[1] - A[1]) * u, G = [];
+        for (let r = 0.006 * w; r <= 0.09 * w; r += 0.5) { const p1 = coul(S, bx + n[0] * (r - 2), by + n[1] * (r - 2)), p2 = coul(S, bx + n[0] * (r + 2), by + n[1] * (r + 2)); G.push({ r, g: p1 && p2 ? dc(p1, p2) : 0, p1, p2 }); }
+        const best = G.reduce((m, x) => Math.max(m, x.g), 0); if (best <= 45) continue;
+        // les sauts nets en entrant, dans l'ordre. Le PREMIER est le bord de la carte (le liseré doré d'une full art est souvent plus vif)
+        const pk = []; for (let j = 1; j < G.length - 1; j++) if (G[j].g >= Math.max(45, best * 0.3) && G[j].g >= G[j - 1].g && G[j].g >= G[j + 1].g && (!pk.length || G[j].r - pk[pk.length - 1].r > 3)) pk.push(G[j]);
+        if (!pk.length) continue;
+        // Carton ou intercalaire sombre derrière la carte (le cas de la Mew) : le saut qui part du sombre vers plus clair
+        const mx = q => Math.max(q[0], q[1], q[2]), c = pk.find(x => mx(x.p1) < 70 && mx(x.p2) >= mx(x.p1) + 30) || pk[0];
+        pts.push([u, c.r]);
+      }
+      if (pts.length < 18) return null;
+      const med = pts.map(p => p[1]).sort((x, y) => x - y)[pts.length >> 1], ok = pts.filter(p => Math.abs(p[1] - med) < 0.008 * w);
+      if (ok.length < 15) return null;
+      // droite r(u) = r0 + pente·u (le bord intérieur peut être un peu penché par rapport au fond)
+      const mu = ok.reduce((t, p) => t + p[0], 0) / ok.length, mr = ok.reduce((t, p) => t + p[1], 0) / ok.length;
+      let sxx = 0, sxy = 0; for (const [u, r] of ok) { sxx += (u - mu) ** 2; sxy += (u - mu) * (r - mr); }
+      const sl = sxx ? sxy / sxx : 0, r0 = mr - sl * mu, rA = r0, rB = r0 + sl;
+      L.push({ p: [A[0] + n[0] * rA, A[1] + n[1] * rA], d: [B[0] + n[0] * rB - A[0] - n[0] * rA, B[1] + n[1] * rB - A[1] - n[1] * rA] });
+    }
+    const X = (u, v) => { const den = u.d[0] * v.d[1] - u.d[1] * v.d[0]; if (Math.abs(den) < 1e-9) return null; const k = ((v.p[0] - u.p[0]) * v.d[1] - (v.p[1] - u.p[1]) * v.d[0]) / den; return [u.p[0] + u.d[0] * k, u.p[1] + u.d[1] * k]; };
+    const R = [0, 1, 2, 3].map(i => X(L[(i + 3) % 4], L[i]));
+    return R.some(p => !p) ? null : R;
+  }
+  // Renvoie les coins de la carte (fractions de la photo) si q est un fond aux coins carrés avec la carte dedans, sinon null
+  function versCarte(q, dbg, im) {
+    const img = im || RD.img; if (!img || !q) return null;
+    const S = pix(img); let Q = q.map(([x, y]) => [x * S.w, y * S.h]); const trace = [];
+    const nb = (a, v) => a.filter(x => x === v).length, aire = P => Math.abs(P.reduce((t, p, i) => t + p[0] * P[(i + 1) % 4][1] - P[(i + 1) % 4][0] * p[1], 0)) / 2;
+    for (let niv = 0; niv < 3; niv++) {
+      const ar = coinsArrondis(S, Q); trace.push({ Q, ar });
+      if (nb(ar, 1) >= 2 && !nb(ar, 0)) return niv ? (dbg ? trace : Q.map(([x, y]) => [x / S.w, y / S.h])) : (dbg ? trace : null); // coins arrondis : c'est la carte
+      const I = bordInterieur(S, Q); if (!I) break;
+      if (aire(I) < aire(Q) * 0.75) break; // trop petit : ce serait le dessin, pas la carte
+      Q = I;
+    }
+    return dbg ? trace : null;
+  }
   // « Coller aux bords » : d'abord autour du cadre posé à la main ; si rien de convaincant là, dans toute la photo
   function snapAnywhere() {
-    const q = snapEdges(); if (q && frameCover(RD.img, q) >= 0.55) { frameFromQuad(q); return true; }
+    // Le cadre est déjà sur une carte (coins arrondis) : un recalage qui l'envoie sur un fond aux coins carrés est refusé
+    const W = RD.img.naturalWidth, H = RD.img.naturalHeight, ici = frameCorners().map(([x, y]) => [x / W, y / H]), surCarte = estCarte(ici);
+    const pose = q => { if (surCarte && !estCarte(q)) return; frameFromQuad(q); };
+    const q = snapEdges(); if (q && frameCover(RD.img, q) >= 0.55) { pose(versCarte(q) || q); return true; }
     const f = findCard(RD.img); if (!f) return false;
-    frameFromQuad(f.q); refineSnap(f.q); return true;
+    const v = versCarte(f.q); if (v) pose(v); else { pose(f.q); if (!surCarte || estCarte(f.q)) refineSnap(f.q); } return true;
   }
+  // Rectangle aux coins arrondis (au moins deux arrondis, aucun carré) : c'est une carte
+  function estCarte(q) { const S = pix(RD.img), ar = coinsArrondis(S, q.map(([x, y]) => [x * S.w, y * S.h])); return ar.filter(x => x === 1).length >= 2 && !ar.includes(0); }
   /* Le cadre au format carte reste fixe à l'écran ; c'est la photo qui bouge, grandit et tourne dessous
      (comme le recadrage d'une photo de profil). FR décrit où tombe le cadre sur la photo d'origine. */
   const LZ = 4; // grossissement des loupes
   // Petit picto d'une carte avec le coin montré par la loupe en vert
   const cornerIcon = i => { const c = [['M1.5 8V4Q1.5 1.5 4 1.5H8'], ['M10 1.5H14Q16.5 1.5 16.5 4V8'], ['M16.5 16V20Q16.5 22.5 14 22.5H10'], ['M8 22.5H4Q1.5 22.5 1.5 20V16']][i][0];
     return `<svg width="16" height="22" viewBox="0 0 18 24" aria-hidden="true"><rect x="1.5" y="1.5" width="15" height="21" rx="2.5" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1.6"/><path d="${c}" fill="none" stroke="var(--gain)" stroke-width="3" stroke-linecap="round"/></svg>`; };
+  // Une loupe par coin, posée à côté de son coin (deux au-dessus de la photo, deux en dessous)
+  const lp = i => `<div class="rd-lp"><canvas class="rd-loupe" data-i="${i}"></canvas><span class="rd-lb rd-lb${i}" aria-label="${T(['Coin en haut à gauche', 'Coin en haut à droite', 'Coin en bas à droite', 'Coin en bas à gauche'][i])}">${cornerIcon(i)}</span></div>`;
   function view() { return pmSliders(view0()); }
   // Chaque curseur a un − à gauche et un + à droite pour avancer d'un cran
   const pmSliders = h => h.replace(/(<input type="range" id="(\w+)"[^>]*>)/g, (m, inp, id) => `<button type="button" class="rs-pm" data-rs="${id}" data-d="-1" aria-label="−">−</button>${inp}<button type="button" class="rs-pm" data-rs="${id}" data-d="1" aria-label="+">+</button>`);
@@ -478,10 +561,9 @@
     return `<div class="top top-start">${backBtn()}<h1 class="title">${T('Caler la carte')}</h1></div>
     <div class="pad stack" style="gap:12px">
       <div class="rd-step"><span class="rd-dot on">1</span><b>${T('Caler la carte')}</b><span class="rd-sep"></span><span class="rd-dot">2</span><span>${T('Mesurer')}</span></div>
-      <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><div class="rd-state${RD.auto ? ' ok' : ''}">${RD.auto ? '✓ ' + T('Carte trouvée') : T('Carte pas trouvée')}</div><button class="btn small" data-rd="snap">⌖ ${T('Recaler tout seul')}</button></div>
-      <div class="rd-view" id="rdview"><canvas id="rdcv"></canvas><svg class="rd-frame" id="rdframe"><path class="rd-dim" fill-rule="evenodd"/><path class="rd-fr"/></svg></div>
-      <div class="small" style="text-align:center">${T('1 doigt : déplacer · 2 doigts : agrandir, tourner')}</div>
-      <div class="rd-loupes rd-loupes4">${[0, 1, 3, 2].map(i => `<div class="rd-lp"><canvas class="rd-loupe" data-i="${i}"></canvas><span class="rd-lb rd-lb${i}" aria-label="${T(['Coin en haut à gauche', 'Coin en haut à droite', 'Coin en bas à droite', 'Coin en bas à gauche'][i])}">${cornerIcon(i)}</span></div>`).join('')}</div>
+      <div class="rd-cal stack" style="gap:10px"><div class="rd-crow">${lp(0)}<div class="rd-mid"><div class="rd-state${RD.auto ? ' ok' : ''}">${RD.auto ? '✓ ' + T('Carte trouvée') : T('Carte pas trouvée')}</div><button class="btn small" data-rd="snap">⌖ ${T('Recaler tout seul')}</button></div>${lp(1)}</div>
+      <div class="rd-view" id="rdview"><canvas id="rdcv"></canvas><svg class="rd-frame" id="rdframe"><path class="rd-dim" fill-rule="evenodd"/><path class="rd-fr"/><g class="rd-hs">${[0, 1, 2, 3].map(i => `<g class="rd-h" data-i="${i}"><circle class="rd-h-o" r="17"/><circle class="rd-h-i" r="8"/></g>`).join('')}</g></svg></div>
+      <div class="rd-crow">${lp(3)}<div class="rd-mid small rd-aide">${T('Tire un rond sur le coin de la carte')}<span>${T('1 doigt : déplacer · 2 doigts : agrandir, tourner')}</span></div>${lp(2)}</div></div>
       <div class="row" style="gap:8px;justify-content:center"><label class="btn small">${T('Changer la photo')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label><button class="btn primary" data-rd="ok">${T('Valider')}</button></div>
       ${CTR.img ? `<button class="linkbtn" data-rd="back" style="align-self:center">${T('Revenir à la mesure')}</button>` : ''}
       <details class="rd-fin"${RD.fin ? ' open' : ''}><summary>${T('Réglages fins')}</summary><div class="stack" style="gap:12px;margin-top:10px">
@@ -523,13 +605,18 @@
     C.forEach((p, i) => { const a = at(p, C[(i + 3) % 4], r), b = at(p, C[(i + 1) % 4], r); d += `${i ? 'L' : 'M'}${a[0]} ${a[1]}Q${p[0]} ${p[1]} ${b[0]} ${b[1]}`; });
     return d + 'Z';
   }
+  // Coins du cadre à l'écran (repère de la vue de la photo)
+  function coinsEcran(G) {
+    const ca = Math.cos(FR.a), sa = Math.sin(FR.a), toS = ([x, y]) => { const dx = x - FR.c[0], dy = y - FR.c[1]; return [G.F[0] + (ca * dx + sa * dy) * G.k, G.F[1] + (-sa * dx + ca * dy) * G.k]; };
+    return frameCorners().map(toS);
+  }
   function fit(cv) { const r = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); } return r; }
   function refresh() {
     const G = geo(); if (!G || !RD.img) return; padShow();
     const cv = document.getElementById('rdcv'), r = fit(cv), ctx = cv.getContext('2d');
     ctx.setTransform(r, 0, 0, r, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, G.vw, G.vh); ctx.save(); paint(ctx, G); ctx.restore();
-    const ca = Math.cos(FR.a), sa = Math.sin(FR.a), toS = ([x, y]) => { const dx = x - FR.c[0], dy = y - FR.c[1]; return [G.F[0] + (ca * dx + sa * dy) * G.k, G.F[1] + (-sa * dx + ca * dy) * G.k]; };
-    const C = frameCorners().map(toS), fr = document.getElementById('rdframe'), pts = C.map(p => p.join(',')).join(' ');
+    const C = coinsEcran(G), fr = document.getElementById('rdframe');
+    fr.querySelectorAll('.rd-h').forEach(h => { const p = C[+h.dataset.i]; h.setAttribute('transform', `translate(${p[0]} ${p[1]})`); h.classList.toggle('on', !!(CD && CD.i === +h.dataset.i)); });
     fr.setAttribute('viewBox', `0 0 ${G.vw} ${G.vh}`); const rp = roundPath(C, G.fw * 0.05); fr.querySelector('.rd-fr').setAttribute('d', rp);
     fr.querySelector('.rd-dim').setAttribute('d', `M0 0H${G.vw}V${G.vh}H0Z ${rp}`);
     document.querySelectorAll('canvas.rd-loupe').forEach(el => {
@@ -552,10 +639,12 @@
   document.addEventListener('pointermove', e => {
     if (!CD || e.pointerId !== CD.id) return; const G = geo(); if (!G) return;
     const dx = e.clientX - CD.xy[0], dy = e.clientY - CD.xy[1]; CD.xy = [e.clientX, e.clientY];
-    const D = (FR.d || [[0, 0], [0, 0], [0, 0], [0, 0]]).map(p => p.slice()), f = 1 / (LZ * G.k * FR.h);
+    // Rond sur la photo : le coin suit le doigt. Loupe : la photo suit le doigt sous la croix fixe (comme sur la grande vue),
+    // donc le coin bouge en sens inverse ; avant, la photo partait à l'opposé du doigt dans la loupe (« inversé », 29/11).
+    const D = (FR.d || [[0, 0], [0, 0], [0, 0], [0, 0]]).map(p => p.slice()), f = CD.rond ? 1 / (G.k * FR.h) : -1 / (LZ * G.k * FR.h);
     D[CD.i] = [D[CD.i][0] + dx * f, D[CD.i][1] + dy * f]; FR.d = D; refresh();
   });
-  const cdUp = e => { if (CD && e.pointerId === CD.id) { CD = null; saveSoon(); } };
+  const cdUp = e => { if (CD && e.pointerId === CD.id) { CD = null; refresh(); saveSoon(); } };
   document.addEventListener('pointerup', cdUp); document.addEventListener('pointercancel', cdUp);
   const gesture = () => {
     const v = [...PTS.values()].map(p => p.xy);
@@ -568,6 +657,13 @@
     e.preventDefault();
     // Dans une loupe, le doigt déplace seulement CE coin du cadre (les trois autres restent en place)
     if (lp) { CD = { id: e.pointerId, i: +lp.dataset.i, xy: [e.clientX, e.clientY] }; try { lp.setPointerCapture(e.pointerId); } catch (er) {} return; }
+    // Un doigt posé sur un rond de coin (ou tout près) : on tire ce coin seul, pour suivre un bord penché
+    const G = geo();
+    if (G && !PTS.size) {
+      const R0 = G.v.getBoundingClientRect(), x = e.clientX - R0.left, y = e.clientY - R0.top, C = coinsEcran(G);
+      let i = -1, dmin = 30; C.forEach((p, j) => { const d = Math.hypot(p[0] - x, p[1] - y); if (d < dmin) { dmin = d; i = j; } });
+      if (i >= 0) { CD = { id: e.pointerId, i, xy: [e.clientX, e.clientY], rond: true }; try { G.v.setPointerCapture(e.pointerId); } catch (er) {} refresh(); return; }
+    }
     PTS.set(e.pointerId, { xy: [e.clientX, e.clientY], gain: 1 }); g0 = gesture();
   });
   document.addEventListener('pointermove', e => {
@@ -806,6 +902,6 @@
   }
   // Rouvrir le calage de la face affichée (bouton « Recaler »)
   const recaler = () => { if (!RD.src) return false; RD.back = !!CTR.img; RD.open = true; return true; };
-  Object.assign(window.CallItRedresse, { chargerAuto, recaler, retourner, ouvert: () => !!(RD.open && RD.src), fermer: () => { RD.open = false; } });
+  Object.assign(window.CallItRedresse, { cadre: () => RD.img && frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), chargerAuto, recaler, retourner, ouvert: () => !!(RD.open && RD.src), fermer: () => { RD.open = false; } });
   window.addEventListener('pagehide', () => { if (route() === 'centrage') save(); });
 })();
