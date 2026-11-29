@@ -5,6 +5,7 @@
 // Rangement (R2) : analyses/<code>.json porte « garde: true » ; gardees/<code> (contenu : l'id du compte) dit au
 // ménage horaire de ne pas l'effacer ; comptes/<id>.json liste les analyses du compte, la plus récente d'abord.
 // Une analyse qui sort des 50 reprend la règle des 7 jours après sa création (déjà passés : effacée dans l'heure).
+import { effacerPoints } from './points.js';
 const SUPA = { url: 'https://gumeodpxjyjtkihynnsu.supabase.co', key: 'sb_publishable_y02CYGCGjZsO-PkMXFo5-w_ApGd1ilc' };
 const DOSSIER = 'analyses/', GARDE = 'gardees/', INDEX = 'comptes/';
 export const MAX_GRATUIT = 50;
@@ -103,6 +104,7 @@ export async function routesCompte(request, env, url) {
     const l = await lireIndex(env, uid);
     for (const x of l) { const a = await lireAnalyse(env, x.code); if (!a || a.uid === uid) await effacerAnalyse(env, x.code); }
     await env.R2.delete(INDEX + uid + '.json').catch(() => {});
+    await effacerPoints(env, uid); // points de participation et place dans les classements
     return json({ ok: true, n: l.length });
   }
   return json({ erreur: 'inconnu' }, 404);

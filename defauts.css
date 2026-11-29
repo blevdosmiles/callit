@@ -82,3 +82,9 @@ input.sw:checked::after { transform: translateX(18px); }
 .mesa-av{appearance:none;background:none;border:0;padding:2px 0 0;font:inherit;font-size:13px;font-weight:600;color:var(--av-blue,#2f6fd6);cursor:pointer}
 .mesa-bt{flex:none;display:flex;align-items:center;gap:10px}
 .dw-item[href="#/analyses"] .dw-tag{background:var(--av-blue,#2563eb);color:#fff}
+.mesa-oeil{display:flex;align-items:center;gap:12px}
+.mesa-oeil b{font:700 18px Fraunces,Georgia,serif}
+.mesa-bar{height:6px;border-radius:6px;background:var(--line);margin:6px 0 2px;overflow:hidden;max-width:260px}.mesa-bar i{display:block;height:100%;background:var(--av-blue,#2563eb)}
+.mesa-rg{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:var(--chip,#ddd)}
+.mesa-rg.r1{background:#c9c4b8}.mesa-rg.r2{background:#7aa37a}.mesa-rg.r3{background:#d4a72c}.mesa-rg.r4{background:#b8bcc4}.mesa-rg.r5{background:#c9962e}
+.mesa-rg.r6{background:#3a6ea5}.mesa-rg.r7{background:#6b3fa0}.mesa-rg.r8{background:#8c1d2c}.mesa-rg.r9{background:#111;border-color:#d4a72c}
