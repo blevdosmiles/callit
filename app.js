@@ -1364,15 +1364,19 @@ async function ctrIaRun(o) {
   if (window.CallItAttente) CallItAttente.ouvrir({ devant: side, faces: Object.fromEntries([[side, { img: CTR.img, L: CTR.L }], ...(oimg && oimg !== CTR.img ? [[other, { img: oimg, L: of.L }]] : [])]) });
   // L'autre face déjà analysée (ou retrouvée telle quelle) : sa réponse compte tout de suite pour l'écran d'attente
   if (window.CallItAttente) jobs.concat(oimg && oimg !== CTR.img && jobs.length === 1 ? [{ img: oimg }] : []).filter(j => !todo.includes(j)).forEach(j => CallItAttente.fin(j.img, (CTR.iaAll || {})[j.img]));
-  // Quota de l'analyse complète (3 par jour, 100 en Pro) : pro.consommer() de pro.js (PR #105) si présent, avant la lecture IA
-  const quota = typeof pro === 'object' && pro && typeof pro.consommer === 'function' ? pro.consommer().catch(() => ({ ok: true })) : Promise.resolve({ ok: true });
+  // Crédits (credits.js, 29/11/2026) : l'analyse est payée d'avance (Rapide 10, Précise 80, +10 par photo en plus), une seule
+  // fois pour recto + verso ; le ticket reçu accompagne ses appels au relais. Avec la clé de l'appareil, rien n'est compté.
+  const photos = todo.reduce((n, j) => n + gros(j.f).length + lum(j.f).length, 0);
+  const quota = window.CallItCredits ? CallItCredits.analyse({ mode: CallItIA.mode ? CallItIA.mode() : 'rapide', photos, faces: todo.length }).catch(() => ({ ok: false, raison: 'reseau' })) : Promise.resolve({ ok: true });
   quota.then(q => {
-    if (q && q.ok === false && q.raison !== 'reseau') {
+    if (q && q.ok === false) {
       if (todo.includes(jobs[0])) put(CTR.img, null); if (window.CallItAttente) CallItAttente.fermer(); render();
-      if (q.raison === 'connexion') { save('retourConnexion', '#/centrage'); toast(F('Connecte-toi pour l’analyse complète : 3 par jour offertes.')); location.hash = '#/reglages'; } else toast(F('Tes 3 analyses complètes du jour sont faites. Avec CallIt! Pro : 100 par jour.'));
+      if (q.raison === 'connexion') { save('retourConnexion', '#/centrage'); toast(F('Connecte-toi pour l’analyse complète : le compte est gratuit.')); location.hash = '#/reglages'; } else toast(CallItCredits.refus(q));
       return;
     }
-    todo.forEach(j => CallItIA.bords(j.img, j.f, j.L, plus(j.f)).then(r => { garde(j, r); if (o && o.fin) o.fin(j, r); if (window.CallItAttente) CallItAttente.fin(j.img, r); render(); }));
+    let restent = todo.length;
+    todo.forEach(j => CallItIA.bords(j.img, j.f, j.L, plus(j.f)).then(r => { garde(j, r); if (o && o.fin) o.fin(j, r); if (window.CallItAttente) CallItAttente.fin(j.img, r); render(); })
+      .finally(() => { if (--restent === 0 && CallItIA.ticket) CallItIA.ticket(null); }));
   });
 }
 // Sans compte, le bouton de l'analyse complète n'existe pas : on dit pourquoi et on propose le compte gratuit
@@ -1414,7 +1418,9 @@ function ctrIa() {
   if (CTR.img && !me && !sessionGardee() && !(window.CallItIA && CallItIA.ready())) return `<div class="row" style="justify-content:center;gap:10px"><button class="btn" data-act="ctrcompte" style="flex:none">${F('Créer mon compte gratuit')}</button><span class="small" style="max-width:190px">${F('L’analyse complète (coins, bords, surface) est réservée aux comptes. Le compte est gratuit.')}</span></div>`;
   if (!window.CallItIA || !CallItIA.ready() || !CTR.img) return '';
   const r = CTR.ia && CTR.ia.img === CTR.img ? CTR.ia : null;
-  if (!r) return `<div class="row" style="justify-content:center;gap:10px"><!-- quota de l'analyse complète (3 par jour, 100 en Pro) : posé par le fil Stripe --><button class="btn" data-act="ctria" style="flex:none">✦ ${F('Analyse complète')}</button><span class="small" style="max-width:190px">${F('3 par jour : coins, bords, surface, état et note estimée')}</span></div>`;
+  // Avec des crédits (relais de CallIt!) : le prix de l'analyse est écrit à côté du bouton
+  const cr = window.CallItCredits && CallItCredits.etat() && CallItIA.relais && CallItIA.relais() ? CallItCredits.cout(CallItIA.mode ? CallItIA.mode() : 'rapide', 0) : 0;
+  if (!r) return `<div class="row" style="justify-content:center;gap:10px"><button class="btn" data-act="ctria" style="flex:none">✦ ${F('Analyse complète')}</button><span class="small" style="max-width:190px">${cr ? F('{0} crédits : coins, bords, surface, état et note estimée', cr) : F('Coins, bords, surface, état et note estimée')}</span></div>`;
   if (r.wait) return `<div class="small" style="text-align:center">${F('L’IA examine la carte…')}</div>`;
   if (r.err) return `<div class="small">${esc(r.err)}</div>`;
   const j = r.j || {}, S2 = x => typeof x === 'string' ? x.trim() : '';
@@ -1894,13 +1900,15 @@ function ctrShare() {
     if (b.dataset.sl === 'pub') { S.avisPub = b.checked; saveS(); link = null; make(); return; }
     if (b.dataset.sl === 'salles') { d.close(); window.CallItSalles.depuisAnalyse(); return; }
     // Le lien seul (beaucoup d'applis gardent l'image et jettent le texte quand on partage les deux) : menu de partage, sinon copié
-    if (b.dataset.sl === 'lien') { if (!link) return; try { if (navigator.share) { await navigator.share({ url: link.url }); return; } } catch (er) { if (er && er.name === 'AbortError') return; }
-      try { await navigator.clipboard.writeText(link.url); toast(tr('Lien copié')); } catch (er) { prompt('', link.url); } return; }
+    // Le lien porte le code d'invitation du membre (parrainage, credits.js)
+    const lienP = link && window.CallItCredits ? CallItCredits.lien(link.url) : link && link.url;
+    if (b.dataset.sl === 'lien') { if (!link) return; try { if (navigator.share) { await navigator.share({ url: lienP }); return; } } catch (er) { if (er && er.name === 'AbortError') return; }
+      try { await navigator.clipboard.writeText(lienP); toast(tr('Lien copié')); } catch (er) { prompt('', lienP); } return; }
     if (b.dataset.sl !== 'go') { if (b.dataset.sl !== lang) { lang = b.dataset.sl; S.shareLang = lang; saveS(); make(); } return; }
     if (!blob) return;
     const D = await shareDict(lang), file = new File([blob], 'callit-centrage.jpg', { type: 'image/jpeg' });
     try {
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: (D['Mon centrage mesuré avec CallIt!'] || 'Mon centrage mesuré avec CallIt!') + ' · ' + (link ? link.url : 'https://callitcards.com') }); return; }
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: (D['Mon centrage mesuré avec CallIt!'] || 'Mon centrage mesuré avec CallIt!') + ' · ' + (link ? lienP : 'https://callitcards.com') }); return; }
     } catch (er) { if (er && er.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = url; a.download = 'callit-centrage.jpg'; document.body.appendChild(a); a.click(); a.remove();
   });
@@ -4832,6 +4840,7 @@ function viewSettings() {
   ${setH('Mes jeux')}${myGamesPanel()}
   ${setH('Compte')}
   ${accountPanel()}
+  ${window.CallItCredits ? CallItCredits.bloc() : ''}
   ${pushRow()}
   ${setH('Thème et langue')}
   <div class="pad"><div class="panel" style="padding-top:2px;padding-bottom:2px"><div class="setrow"><span style="font-weight:600;font-size:var(--t-m)">Thème</span><div class="face" role="group" aria-label="Thème">${[['auto', 'Auto'], ['clair', 'Clair'], ['sombre', 'Sombre']].map(([k, l]) => `<button data-act="theme" data-v="${k}" aria-pressed="${S.theme === k}">${l}</button>`).join('')}</div></div><div class="setrow"><span style="font-weight:600;font-size:var(--t-m)">Langue de l'appli</span>${uiLangSel()}</div></div></div>

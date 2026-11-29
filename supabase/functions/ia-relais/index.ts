@@ -6,6 +6,9 @@
 // - Testeurs (liste ia_testeurs, voir outils/supabase/ia_testeurs.sql) : leur quota, Rapide ou Précis.
 //   Tout autre compte connecté : 30 lectures par mois en Rapide seulement (outils/supabase/ia_gratuit.sql).
 //   Quotas et plafonds par jour comptés par la base (ia_consommer).
+// - Depuis le 29/11/2026, un seul solde de crédits (outils/supabase/credits.sql) : une lecture coûte 1 crédit (ia_consommer),
+//   une Analyse complète est payée d'avance par l'appli (credits_analyse) qui reçoit un « ticket » ; avec ce ticket,
+//   le relais laisse passer ses appels (2 par face) avec le modèle payé, sans recompter de crédit.
 // - Seuls les modèles Rapide (Haiku) et Précis (Sonnet) passent, avec une taille de réponse bornée.
 // - Seules des demandes « carte » passent : une capture en JPEG d'abord, du texte court, des images de
 //   référence prises sur les sites d'images de cartes connus. Pas d'outils, pas de long texte libre.
@@ -14,7 +17,7 @@
 //
 // Demandes acceptées (POST, JSON) :
 //   { "statut": true }                        → { acces, testeur, offre, reste, quota, reste_jour, renouvelle? }
-//   { model, max_tokens, messages, system?, output_config? (effort, format json_schema) } → la réponse d'Anthropic, telle quelle
+//   { model, max_tokens, messages, system?, output_config? (effort, format json_schema), ticket? } → la réponse d'Anthropic, telle quelle
 
 // Sites autorisés (l'appli Android charge callitcards.com, elle a donc la même origine)
 const ORIGINES = [
@@ -48,13 +51,13 @@ const reponse = (h: Record<string, string>, statut: number, corps: unknown) =>
   new Response(JSON.stringify(corps), { status: statut, headers: h });
 
 // Appel d'une fonction de la base AU NOM du compte connecté (son jeton), comme le ferait l'appli
-async function rpc(nom: string, jeton: string): Promise<any> {
+async function rpc(nom: string, jeton: string, args: Record<string, unknown> = {}): Promise<any> {
   const url = Deno.env.get("SUPABASE_URL")!;
   const cle = Deno.env.get("SUPABASE_ANON_KEY") || CLE_PUBLIQUE;
   const r = await fetch(`${url}/rest/v1/rpc/${nom}`, {
     method: "POST",
     headers: { apikey: cle, Authorization: `Bearer ${jeton}`, "Content-Type": "application/json" },
-    body: "{}",
+    body: JSON.stringify(args),
   });
   if (!r.ok) return null;
   return await r.json();
@@ -135,12 +138,23 @@ Deno.serve(async (req) => {
   const cleIA = Deno.env.get("ANTHROPIC_API_KEY");
   if (!cleIA) return reponse(h, 503, { erreur: "pas_de_cle" });
 
-  // Compte la lecture d'abord : si le quota est atteint, rien ne part chez Anthropic
-  const c = await rpc("ia_consommer", jeton);
-  if (!c) return reponse(h, 401, { erreur: "connexion" });
-  if (!c.ok) return reponse(h, c.raison === "pas_testeur" ? 403 : c.raison === "connexion" ? 401 : 429, { erreur: c.raison, reste: c.reste ?? 0 });
-  // Lectures offertes à tous : toujours en Rapide (Haiku), quel que soit le mode demandé
-  if (c.offre === "gratuit") corps.model = "claude-haiku-5-5";
+  // Analyse complète déjà payée : son ticket donne le modèle payé (Rapide = Haiku, Précise = Sonnet)
+  let c: any;
+  const ticket = typeof d.ticket === "string" && /^[0-9a-f-]{36}$/i.test(d.ticket) ? d.ticket : null;
+  if (ticket) {
+    const t = await rpc("credits_ticket", jeton, { ticket });
+    if (!t) return reponse(h, 401, { erreur: "connexion" });
+    if (!t.ok) return reponse(h, t.raison === "connexion" ? 401 : 429, { erreur: t.raison });
+    corps.model = MODELES.includes(t.modele) ? t.modele : "claude-haiku-5-5";
+    c = {};
+  } else {
+    // Compte la lecture d'abord : si le quota est atteint, rien ne part chez Anthropic
+    c = await rpc("ia_consommer", jeton);
+    if (!c) return reponse(h, 401, { erreur: "connexion" });
+    if (!c.ok) return reponse(h, c.raison === "pas_testeur" ? 403 : c.raison === "connexion" ? 401 : 429, { erreur: c.raison, reste: c.reste ?? 0 });
+    // Lectures offertes à tous : toujours en Rapide (Haiku), quel que soit le mode demandé
+    if (c.offre === "gratuit") corps.model = "claude-haiku-5-5";
+  }
 
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -151,6 +165,6 @@ Deno.serve(async (req) => {
   if (!r.ok) { await r.body?.cancel(); return reponse(h, 502, { erreur: "anthropic", statut: r.status }); }
   const j = await r.json();
   // On ne renvoie que la réponse de l'IA, avec le nombre de lectures restantes
-  const hh = { ...h, "X-CallIt-Reste": String(c.reste), "Access-Control-Expose-Headers": "X-CallIt-Reste" };
+  const hh = ticket ? h : { ...h, "X-CallIt-Reste": String(c.reste), "Access-Control-Expose-Headers": "X-CallIt-Reste" };
   return new Response(JSON.stringify({ stop_reason: j.stop_reason, content: (j.content || []).filter((b: any) => b.type === "text").map((b: any) => ({ type: "text", text: b.text })) }), { status: 200, headers: hh });
 });
