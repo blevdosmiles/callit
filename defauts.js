@@ -106,7 +106,7 @@
     }
     o.plafond = c1;
     // Un pli ajouté : au mieux PL, comme l'analyse.
-    if (S2(o.plis) && S2(o.plis) !== 'aucun' && S2(j.plis) !== S2(o.plis) && ['MT', 'NM', 'EX', 'GD', 'LP'].includes(S2(o.etat))) o.etat = 'PL';
+    if (S2(o.plis) && !['aucun', 'doute'].includes(S2(o.plis)) && S2(j.plis) !== S2(o.plis) && ['MT', 'NM', 'EX', 'GD', 'LP'].includes(S2(o.etat))) o.etat = 'PL';
     // Un défaut retiré : l'état lu par l'analyse ne tient plus, il se déduit des notes corrigées (ctrEtat d'app.js)
     if (Object.values(marks).some(m => m.t === 'retire')) delete o.etat;
     // Textes des lignes corrigées (écran et image partagée)
