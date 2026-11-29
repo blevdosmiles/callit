@@ -240,10 +240,10 @@
            trait et la carte) ou que le dessin entre dans la bordure. */
         const estBordLigne = ligne === b0;
         for (const sg of [1, -1]) {
-          const off = Math.max(1, W / 700), bd = bande(sg), e2 = bd.map(v => v ? ligne + dir * sg * Math.max(v, off + 0.5) : ligne); if (e2.every(v => v === ligne)) continue;
+          const off = 0, bd = bande(sg), e2 = bd.map(v => v ? ligne + dir * sg * Math.max(v, off + 0.5) : ligne); if (e2.every(v => v === ligne)) continue;
           const trop = estBordLigne ? sg < 0 : sg > 0;
           og.fillStyle = trop ? ROUGE : ORANGE;
-          const base0 = ligne + dir * sg * Math.max(1, W / 700); og.beginPath(); T.forEach((u, i) => { const [x, y] = at(u, e2[i] === ligne ? base0 : e2[i]); i ? og.lineTo(x, y) : og.moveTo(x, y); });
+          /* la zone touche le trait (29/11, Jérémie : « pourquoi il y a toujours quelque chose entre les deux ») */ const base0 = ligne; og.beginPath(); T.forEach((u, i) => { const [x, y] = at(u, e2[i] === ligne ? base0 : e2[i]); i ? og.lineTo(x, y) : og.moveTo(x, y); });
           // la zone part un peu du bon côté du trait (le trait affiché est calé au pixel de l'écran, l'image non) : rien ne doit
           // apparaître de l'autre côté du trait (retour de Jérémie, 29/11)
           const base = base0;
