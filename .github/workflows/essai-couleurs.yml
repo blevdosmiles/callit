@@ -1,0 +1,26 @@
+name: Essai couleurs des cartes
+# Essai unique (fil « Ranger les classeurs par couleur ») : calcule les couleurs et les décors
+# de ~58 cartes depuis les images officielles et pousse le résultat sur la branche d'essai.
+# À retirer avant toute fusion.
+on:
+  push:
+    branches: [claude/project-thread-dopch7]
+    paths: [essais/couleurs/cartes.json, essais/couleurs/analyse.py, .github/workflows/essai-couleurs.yml]
+permissions:
+  contents: write
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q numpy pillow transformers torch --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: python essais/couleurs/analyse.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add essais/couleurs/resultats.json essais/couleurs/vignettes
+          git commit -m "Essai couleurs : résultats" && git push
