@@ -1128,21 +1128,36 @@ function ctrDetect(img, hint, type = CTR.type) {
   };
   // Bordure holo / dorée : les paillettes brouillent la couleur de la bordure. On prend le changement de couleur
   // le plus franc (moyenné sur toute la bande) entre 2,5 % et 15 % : c'est le cadre de l'illustration et du texte.
-  const holo = (P, o, dir, span) => {
+  const holo = (P, o, dir, span, part = 0.6) => {
     const avg = (a, b) => { let r = 0, g2 = 0, bb = 0, k = 0; for (let i = Math.min(a, b); i <= Math.max(a, b); i++) { r += P[i * 3]; g2 += P[i * 3 + 1]; bb += P[i * 3 + 2]; k++; } return [r / k, g2 / k, bb / k]; };
     const w = Math.max(2, Math.round(span * 0.006)), V = [];
     for (let i = o + dir * Math.round(span * 0.03); Math.abs(i - o) < span * 0.15; i += dir) { const a = avg(i - dir * w, i - dir), b = avg(i, i + dir * (w - 1)); V.push([i, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])]); }
     if (!V.length) return null; const mx = Math.max(...V.map(v => v[1]));
     // le premier saut franc en partant du bord (le cadre peut commencer par une barre de nom moins contrastée)
-    for (let k = 0; k < V.length; k++) if (V[k][1] >= mx * 0.6) { while (k + 1 < V.length && V[k + 1][1] > V[k][1]) k++; return V[k][0]; }
+    for (let k = 0; k < V.length; k++) if (V[k][1] >= mx * part) { while (k + 1 < V.length && V[k + 1][1] > V[k][1]) k++; return V[k][0]; }
     return null;
   };
-  const pair = (p, P, n, h) => {
-    const w = n * 0.025, o1 = h ? peak(p, h / 100 * n - w, h / 100 * n + w) : peak(p, 1, n * 0.2), o2 = h ? peak(p, (1 - h / 100) * n - w, (1 - h / 100) * n + w) : peak(p, n * 0.8, n - 1), span = o2 - o1;
-    const i1 = (type === 'holo' || type === 'ecard' ? holo(P, o1, 1, span) : inner(P, o1, 1, span)) ?? first(p, o1 + span * 0.02, o1 + span * 0.14, 1), i2 = (type === 'holo' || type === 'ecard' ? holo(P, o2 - 1, -1, span) : inner(P, o2 - 1, -1, span)) ?? first(p, o2 - span * 0.14, o2 - span * 0.02, -1);
+  const outer = (p, n, h) => { const w = n * 0.025; return h ? [peak(p, h / 100 * n - w, h / 100 * n + w), peak(p, (1 - h / 100) * n - w, (1 - h / 100) * n + w)] : [peak(p, 1, n * 0.2), peak(p, n * 0.8, n - 1)]; };
+  // Dos Pokémon classique (bordure bleu foncé) : le tourbillon qui touche le cadre est bleu lui aussi,
+  // la recherche « couleur différente de la bordure » s'arrêtait dans le dessin (dos du Noctali et du Gengar, 29/11/2026).
+  // Le bord du cadre y est une droite nette : on prend le saut de couleur moyenné sur toute la bande, comme pour une bordure holo.
+  const ox = outer(col, W, hint && hint.x), oy = outer(row, H, hint && hint.y);
+  const bord = (P, o, dir, span) => { let r = 0, g2 = 0, bb = 0, k = 0; for (let i = o + dir * Math.max(2, Math.round(span * 0.008)); Math.abs(i - o) <= span * 0.02; i += dir) { r += P[i * 3]; g2 += P[i * 3 + 1]; bb += P[i * 3 + 2]; k++; } return k ? [r / k, g2 / k, bb / k] : [0, 0, 0]; };
+  const marine = c => c[2] > c[0] + 25 && c[2] > c[1] + 10 && c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11 < 110;
+  const dos = [[colC, ox, 1, 0], [colC, ox, -1, 1], [rowC, oy, 1, 0], [rowC, oy, -1, 1]].filter(([P, o, dir, j]) => marine(bord(P, o[j] - (dir < 0 ? 1 : 0), dir, o[1] - o[0]))).length >= 3; // 3 côtés sur 4 : un bord mal trouvé ne fait pas rater le dos
+  const nette = type === 'holo' || type === 'ecard' || dos;
+  // Dos : la photo n'est jamais tout à fait droite, et un trait de cadre un peu penché se noie dans la moyenne de toute la
+  // hauteur (Gengar Fossil, photo de 720 px : trait droit posé dans le tourbillon). On cherche le saut dans 6 bandes
+  // et on garde la position du milieu (médiane) : une bande trompée par le dessin ne tire plus le trait.
+  const bandes = (n, m, idx) => [0.2, 0.3, 0.4, 0.5, 0.6, 0.7].map(a => { const P = new Float32Array(n * 3); for (let i = 0; i < n; i++) { let r = 0, gg = 0, bb = 0, k = 0; for (let j = Math.round(m * a); j < m * (a + 0.1); j++) { const o = idx(i, j) * 4; r += d[o]; gg += d[o + 1]; bb += d[o + 2]; k++; } P[i * 3] = r / k; P[i * 3 + 1] = gg / k; P[i * 3 + 2] = bb / k; } return P; });
+  const med = l => { l = l.filter(v => v != null).sort((a, b) => a - b); return l.length >= 3 ? l[l.length >> 1] : null; };
+  const pair = (p, P, n, o, B) => {
+    const [o1, o2] = o, span = o2 - o1;
+    const i1 = (B ? med(B.map(Q => holo(Q, o1, 1, span, 0.4))) ?? holo(P, o1, 1, span) : nette ? holo(P, o1, 1, span) : inner(P, o1, 1, span)) ?? first(p, o1 + span * 0.02, o1 + span * 0.14, 1);
+    const i2 = (B ? med(B.map(Q => holo(Q, o2 - 1, -1, span, 0.4))) ?? holo(P, o2 - 1, -1, span) : nette ? holo(P, o2 - 1, -1, span) : inner(P, o2 - 1, -1, span)) ?? first(p, o2 - span * 0.14, o2 - span * 0.02, -1);
     return [o1, i1, i2 + 1, o2].map(v => v / n * 100);
   };
-  return [...pair(col, colC, W, hint && hint.x), ...pair(row, rowC, H, hint && hint.y)];
+  return [...pair(col, colC, W, ox, dos && bandes(W, H, (x, y) => y * W + x)), ...pair(row, rowC, H, oy, dos && bandes(H, W, (y, x) => y * W + x))];
 }
 // Parts gauche et haut (en %) d'une mesure
 const ctrShares = L => { const l = L[1] - L[0], r = L[3] - L[2], t = L[5] - L[4], b = L[7] - L[6]; return l > 0 && r > 0 && t > 0 && b > 0 ? [l / (l + r) * 100, t / (t + b) * 100] : null; };
@@ -1246,7 +1261,13 @@ function ctrBascule(vers) {
 }
 const ctrFaceOk = k => { const img = k === CTR.side ? CTR.img : (CTR.faces[k] || {}).img; return !!(img && CTR.okd.has(img)); };
 // Changer de face comme si on touchait Recto / Verso (redresse.js écoute ce même bouton pour la photo à caler)
-function ctrFace(v) { if (v === CTR.side) return; const b = app.querySelector(`[data-act="ctrside"][data-v="${v}"]`); if (b) b.click(); }
+// Sans bouton Recto / Verso à l'écran, on en pose un, caché, le temps du clic : avant, le changement de face était
+// sauté et l'analyse repartait sur la mauvaise face (verso retouché, 29/11/2026).
+function ctrFace(v) {
+  if (v === CTR.side) return; let b = app.querySelector(`[data-act="ctrside"][data-v="${v}"]`);
+  if (!b) { b = document.createElement('button'); b.dataset.act = 'ctrside'; b.dataset.v = v; b.hidden = true; app.appendChild(b); }
+  b.click(); b.remove();
+}
 // Après « Valider les contours » dans « Analyser la carte » : le verso s'il manque, sinon l'analyse (recto devant)
 function ctrSuite() {
   if (CTR.side === 'recto' && !ctrFaceOk('verso')) { ctrFace('verso'); return; }
@@ -1325,9 +1346,12 @@ async function ctrIaRun(o) {
   if (!window.CallItIA || !CTR.img) return;
   const side = CTR.side, other = side === 'recto' ? 'verso' : 'recto', of = CTR.faces[other], oimg = of && of.img;
   const jobs = [{ f: side, img: CTR.img, L: CTR.L }];
-  if (oimg && oimg !== CTR.img && !((CTR.iaAll || {})[oimg] || {}).j) jobs.push({ f: other, img: oimg, L: of.L });
+  // L'autre face est relue si elle n'a pas encore de réponse, ou si ses contours ont changé depuis (« Modifier les contours »
+  // du verso, puis Valider : avant, seul le recto repartait et le verso gardait l'analyse faite avec ses anciens traits, 29/11/2026)
+  const prev = (CTR.iaAll || {})[oimg] || {}, memeL = (a, b) => !!(a && b) && a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 0.05);
+  if (oimg && oimg !== CTR.img && !(prev.j && (!prev.L || memeL(prev.L, of.L)))) jobs.push({ f: other, img: oimg, L: of.L });
   const put = (img, v) => { if (CTR.img === img) CTR.ia = v; else for (const k of ['recto', 'verso']) if (CTR.faces[k] && CTR.faces[k].img === img) CTR.faces[k].ia = v; };
-  const garde = (j, r) => { (CTR.iaAll = CTR.iaAll || {})[j.img] = { img: j.img, ...r }; put(j.img, { img: j.img, ...r }); };
+  const garde = (j, r) => { (CTR.iaAll = CTR.iaAll || {})[j.img] = { img: j.img, ...r, L: j.L && j.L.slice() }; put(j.img, { img: j.img, ...r }); };
   put(CTR.img, { img: CTR.img, wait: true }); render();
   // Même photo, mêmes contours, même mode qu'une analyse déjà faite sur cet appareil : sa réponse revient telle quelle, sans
   // relancer l'IA ni compter une analyse (CallItIA.dejaLu, live.js). Avant, la même photo du Poussifeu donnait 8 au mieux,
@@ -1405,18 +1429,19 @@ function ctrIa() {
   const rows = N.rows.map(([k, lab, sc, word, txt, t]) => { const zk = zs.filter(z => z.k === k).slice(0, 2), z0 = zk[0];
     const th = z0 ? (() => { const { hw, hh, cx, cy } = ctrZoomBox(z0); return `<span class="ctr-th" style="background-image:url('${esc(ctrSrc(z0.img))}');background-size:${(100 / (2 * hw)).toFixed(1)}% ${(100 / (2 * hh)).toFixed(1)}%;background-position:${((cx - hw) / (1 - 2 * hw) * 100).toFixed(1)}% ${((cy - hh) / (1 - 2 * hh) * 100).toFixed(1)}%"></span>`; })() : '';
     return `<details class="ctr-ln"><summary>${CTR_PICTO[k]}<b class="ctr-lab">${F(lab)}</b><span class="ctr-w">${th}${F(word)}</span><span class="ctr-sc s${sc || 0}">${!sc ? '–' : k === 'surface' && sc > 1 ? `${sc - 1}–${sc}` : sc}<small>/5</small></span><span class="ctr-chev" aria-hidden="true">›</span></summary><div class="ctr-ln-in">${tag(t)}${txt ? `<span>${esc(txt)}</span>` : ''}${ctrZooms(zk)}</div></details>`; }).join('');
-  const cc = N.cond, ccl = cc ? (['MT', 'NM'].includes(cc) ? 'gain' : ['EX', 'GD'].includes(cc) ? 'mid' : 'loss') : '';
+  const cc = N.cond, ce = N.etat, ccl = cc ? (['MT', 'NM'].includes(ce.k2) ? 'gain' : ['EX', 'GD'].includes(ce.k2) ? 'mid' : 'loss') : '';
   const same = N.hi >= 10 && !N.bl ? F('Même note chez toutes les sociétés, sauf Beckett (BGS) où un 10 PSA correspond à un 9,5.') : F('Même note chez toutes les sociétés : PSA, BGS, CGC, TAG, PCA, CCC, Collect Aura et GRAAD.');
   const sub = `${N.bl ? F('Black Label possible chez Beckett (BGS)') + ', ' : ''}${N.lo < N.hi ? F('plutôt {0} à {1}', N.lo, N.hi) + ', ' : ''}${F(N.by === 'etat' ? N.lim : N.by === 'ctr' ? 'limitée par le centrage' : N.by === 'face' ? 'une seule face vue' : 'centrage seul : coins, bords et surface pas lus')}`;
   return `<div class="ctr-full"><b style="font-size:var(--t-m)">${F('Analyse complète')}</b>
-  <div class="ctr-hero"><button type="button" class="ctr-hero-img" data-act="ctrcarte" aria-label="${F('Agrandir')}"><img src="${esc(ctrSrc(CTR.img))}" alt=""></button><div><div class="small">${F('Note maximale espérée')}</div><div class="ctr-big"><b>${N.hi}</b><span class="small">${sub}</span></div>${cc ? `<span class="ctr-etat ${ccl}">${F('État')} <b>${cc}</b> ${UI === 'en' ? CTR_COND_NAME[cc] : `${F(CTR_COND_FR[cc])} (${CTR_COND_NAME[cc]})`}</span>` : ''}</div></div>
+  <div class="ctr-hero"><button type="button" class="ctr-hero-img" data-act="ctrcarte" aria-label="${F('Agrandir')}"><img src="${esc(ctrSrc(CTR.img))}" alt=""></button><div><div class="small">${F('Note maximale espérée')}</div><div class="ctr-big"><b>${N.hi}</b><span class="small">${sub}</span></div>${cc ? `<span class="ctr-etat ${ccl}">${F('État')} <b>${cc}</b> ${ctrEtatNom(ce, UI === 'en' ? 'en' : UI === 'fr' ? 'fr' : 'x', F)}</span>` : ''}</div></div>
   ${ctr3d()}
   <div class="ctr-lns">${rows}</div>
   ${window.CTR_COURT ? `<div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn primary" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon analyse')}</button><a class="btn" href="#/a-grader">${F('À grader ?')}</a></div>` : `<div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon analyse')}</button></div>`}
-  ${ctrCmLien(cc)}
+  ${ctrCmLien(ce && ce.k2)}
   <button class="linkbtn ctr-avis" data-act="ctravis">${F('Donner mon avis')}</button>
   <details class="ctr-calc"><summary><span>${F('Comment c’est calculé')}</span><span class="ctr-chev" aria-hidden="true">›</span></summary><div class="stack" style="gap:8px">
   <div class="small">${F('Centrage mesuré sur tes contours. Coins, bords et surface estimés sur photo, fiabilité : {0}. La surface se voit mal en photo, d’où sa fourchette. Les sociétés ne sont pas toutes aussi sévères : la note réelle peut varier d’un point.', esc(F(S2(j.fiabilite) || 'faible')))}</div>
+  ${N.etat ? `<div class="small">${F('État : la grille Cardmarket, jamais meilleur que les coins, les bords et la surface. Deux états (NM/EX) : la carte est entre les deux. L’EX de Cardmarket correspond à peu près au « LP » des groupes américains.')}</div>` : ''}
   ${def.length ? `<div class="small"><b>${F('Défauts')}</b> ${esc(def.join(' · '))}</div>` : ''}
   <div class="small">${same}</div><details class="ctr-grids"><summary>${F('Leurs grilles en bref')}</summary><div class="ctr-grid">${CTR_GRIDS.map(([n, t, u]) => `<b>${n}</b><span>${F(t)} <a href="${u}" target="_blank" rel="noopener">${F('Grille officielle')}</a></span>`).join('')}</div><div class="small" style="color:var(--muted)">${F('Les notes au-dessus du 10 Gem Mint (Pristine, Black Label, 10+) dépendent de détails invisibles sur une photo : CallIt! ne les promet pas.')}</div></details></div></details></div>`;
 }
@@ -1552,8 +1577,8 @@ function ctrNote() {
   // Zooms sur les défauts repérés par l'IA (« zones »), choisis comme sur l'image partagée (ctrZonesChoix)
   const txtFace = Object.fromEntries(['coins', 'bords', 'surface'].map(k => [k, (crit(k) || {}).face]));
   const zooms = ctrZonesChoix(fx.map((x, n) => ({ face: x.face, j: x.j, n })), txtFace).map(z => ({ k: z.k, img: fx[z.n].img, x: z.x, y: z.y, t: Math.max(5, Math.min(20, +z.taille || 6)) }));
-  const order = Object.keys(CTR_COND_NAME), cond = ias.map(j => j.etat).filter(e => CTR_COND_NAME[e]).sort((a, b) => order.indexOf(b) - order.indexOf(a))[0];
-  return { rows, lo, hi, by, bl: bl && !une, une, cond, zooms, lim: ctrLimite(ias) };
+  const etat = ctrEtat(ias), cond = etat ? etat.code : undefined;
+  return { rows, lo, hi, by, bl: bl && !une, une, cond, etat, zooms, lim: ctrLimite(ias) };
 }
 /* Leurs grilles en bref, d'après les pages officielles (relevé du 27/11/2026, à revoir tous les 3 mois avec les tarifs).
    Les notes au-dessus du Gem Mint 10 (Pristine, Black Label, 10+, Perfect) ne sont jamais promises par CallIt!. */
@@ -1769,6 +1794,28 @@ function ctrShare() {
    seuils ; 4 critères notés sur 5 (Centrage mesuré ici, Coins, Bords, Surface par la lecture IA si elle a été faite) ;
    bandeau État + Note estimée ; mention « Pré-analyse approximative générée par IA ». */
 const CTR_COND_NAME = { MT: 'Mint', NM: 'Near Mint', EX: 'Excellent', GD: 'Good', LP: 'Light Played', PL: 'Played', PO: 'Poor' };
+/* État affiché (29/11/2026) : avant, c'était l'état choisi par l'IA, souvent « NM » alors qu'elle notait elle-même un léger
+   blanchiment des coins du dos (Noctali Neo Discovery : NM pour nous, LP pour tout le groupe Facebook). L'état ne peut plus
+   être meilleur que ce que disent les notes des coins, des bords et de la surface (le pire des deux faces), d'après la grille
+   Cardmarket : 5 partout = l'avis de l'IA (MT ou NM) ; des défauts très légers (4) = NM, ou « NM/EX » s'ils sont 3 ou plus ;
+   une usure visible (3) = EX, « EX/GD » si elle touche 2 critères ou plus ; abîmé (2) = « GD/LP », LP si plusieurs ; 1 = PL.
+   Quand c'est limite, on montre les deux états (k = le meilleur, k2 = le moins bon ; les liens Cardmarket prennent k2).
+   Repère : l'EX de Cardmarket correspond en gros au « LP » (Lightly Played) des groupes américains (TCGplayer). */
+function ctrEtat(js) {
+  const order = Object.keys(CTR_COND_NAME), pire = (...l) => l.filter(Boolean).sort((a, b) => order.indexOf(b) - order.indexOf(a))[0];
+  const ia = pire(...js.map(j => j && j.etat).filter(e => CTR_COND_NAME[e]));
+  const sc = []; js.forEach(j => ['coins', 'bords', 'surface'].forEach(k => { const v = Math.round(+((j && j.notes) || {})[k]); if (v >= 1 && v <= 5) sc.push(v); }));
+  if (!ia && !sc.length) return null;
+  const min = sc.length ? Math.min(...sc) : 5, n = v => sc.filter(x => x === v).length;
+  const regle = min >= 5 ? null : min === 4 ? (n(4) >= 3 ? ['NM', 'EX'] : ['NM']) : min === 3 ? (n(3) >= 2 ? ['EX', 'GD'] : ['EX']) : min === 2 ? (n(2) >= 2 ? ['LP'] : ['GD', 'LP']) : ['PL'];
+  let k = regle ? regle[0] : ia || 'NM', k2 = regle ? regle[regle.length - 1] : k;
+  if (ia && order.indexOf(ia) > order.indexOf(k)) { k = ia; if (order.indexOf(ia) >= order.indexOf(k2)) k2 = ia; }
+  if (min >= 5 && ia) k = k2 = ia;
+  return { k, k2, code: k === k2 ? k : `${k}/${k2}` };
+}
+// Nom de l'état dans la langue de l'écran ou de l'image (T : traduction de l'image partagée, F : celle de l'écran)
+const ctrEtatNom = (e, lang, T) => e.k === e.k2 ? (lang === 'fr' ? `${CTR_COND_FR[e.k]} (${CTR_COND_NAME[e.k]})` : lang === 'en' ? CTR_COND_NAME[e.k] : `${T(CTR_COND_FR[e.k])} (${CTR_COND_NAME[e.k]})`)
+  : (lang === 'en' ? `${CTR_COND_NAME[e.k]} / ${CTR_COND_NAME[e.k2]}` : `${T(CTR_COND_FR[e.k])} / ${T(CTR_COND_FR[e.k2])}`);
 const CTR_COND_FR = { MT: 'Neuve', NM: 'Proche du neuf', EX: 'Excellente', GD: 'Bonne', LP: 'Légèrement jouée', PL: 'Jouée', PO: 'Abîmée' };
 // Centrage /5 sur le côté le plus décalé du recto (verso si seul) : 5 ≤ 52/48, 4 ≤ 55/45, 3 ≤ 60/40, 2 ≤ 70/30, 1 au-delà
 const ctrScore = w => w <= 52 ? 5 : w <= 55 ? 4 : w <= 60 ? 3 : w <= 70 ? 2 : 1;
@@ -1818,6 +1865,11 @@ async function ctrShareImage(lang, rr, rv, link) {
     geo[n] = { i, nw, nh, sx0, sy0, k2, dx, dy, dw, dh };
     g.save(); g.shadowColor = 'rgba(20,20,10,.45)'; g.shadowBlur = 36; g.shadowOffsetY = 18; g.fillStyle = '#ebebe8'; rr2(dx, dy, dw, dh, 12); g.fill(); g.restore();
     g.save(); rr2(dx, dy, dw, dh, 12); g.clip(); g.drawImage(i, sx0, sy0, sx1 - sx0, sy1 - sy0, dx, dy, dw, dh);
+    // Ce qui sort de la carte (fond, doigt, pochette, au-delà des traits bleus) est estompé dans la couleur de l'image
+    // (demande de Jérémie, 29/11/2026) : l'œil va sur la carte, et on voit quand même que les bords ont été trouvés.
+    { const bx0 = dx + (cx0 - sx0) * k2, bx1 = dx + (cx1 - sx0) * k2, by0 = dy + (cy0 - sy0) * k2, by1 = dy + (cy1 - sy0) * k2, rc = (bx1 - bx0) * 0.045;
+      g.save(); g.beginPath(); g.rect(dx, dy, dw, dh); g.roundRect ? g.roundRect(bx0, by0, bx1 - bx0, by1 - by0, rc) : g.rect(bx0, by0, bx1 - bx0, by1 - by0);
+      g.fillStyle = 'rgba(235,235,232,.82)'; g.fill('evenodd'); g.restore(); }
     g.lineWidth = 2; g.setLineDash([7, 5]);
     L.forEach((v, j) => {
       g.strokeStyle = [0, 3, 4, 7].includes(j) ? '#6fb0ff' : '#47e08f'; g.beginPath();
@@ -1825,6 +1877,15 @@ async function ctrShareImage(lang, rr, rv, link) {
       g.stroke();
     });
     g.restore();
+    // Photo redressée toute seule par l'appli (coins trouvés, redresse.js → CTR.redr) : 4 équerres autour de la photo et une
+    // mention verticale sur le côté extérieur (demande de Jérémie, 29/11/2026). Calée à la main : rien n'est écrit.
+    if ((CTR.redr || {})[pics[n].img] === 'auto') {
+      const e = 9, a = 22; g.save(); g.strokeStyle = green; g.lineWidth = 2.5; g.lineCap = 'round';
+      [[dx - e, dy - e, 1, 1], [dx + dw + e, dy - e, -1, 1], [dx + dw + e, dy + dh + e, -1, -1], [dx - e, dy + dh + e, 1, -1]].forEach(([x, y, sx, sy]) => { g.beginPath(); g.moveTo(x, y + sy * a); g.lineTo(x, y); g.lineTo(x + sx * a, y); g.stroke(); });
+      const gauche = n === 0, tx = gauche ? dx - e - 22 : dx + dw + e + 22, t = T('Photo redressée automatiquement');
+      g.translate(tx, dy + dh / 2); g.rotate(gauche ? -Math.PI / 2 : Math.PI / 2); g.font = `500 17px ${sans}`; g.fillStyle = muted; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(fit(t, dh - 2 * a - 20), 0, 0); g.restore();
+    }
     // « Recto  ↔ 49/51  ↕ 56/44 »
     let x = left + 2; const y = top + slotH + 40; g.textAlign = 'left';
     g.fillStyle = ink; g.font = `700 25px ${serif}`; const lab = T(k === 'recto' ? 'Recto' : 'Verso'); g.fillText(lab, x, y); x += g.measureText(lab).width + 18;
@@ -1892,8 +1953,7 @@ async function ctrShareImage(lang, rr, rv, link) {
   });
 
   // Bandeau : État + Note estimée (une seule taille), ou ce que permet le centrage quand l'état n'a pas été lu
-  const G = ctrGrades(rr, rv), conds = ias.map(x => x.j.etat).filter(e => CTR_COND_NAME[e]), order = Object.keys(CTR_COND_NAME);
-  const cond = conds.sort((a, b) => order.indexOf(b) - order.indexOf(a))[0];
+  const G = ctrGrades(rr, rv), etat = ctrEtat(ias.map(x => x.j)), cond = etat && etat.code;
   const psas = ias.map(x => x.j.psa).filter(p => Array.isArray(p) && p.length === 2 && p.every(v => v >= 1 && v <= 10));
   const bl = G.bl === 'oui' && G.psa >= 10 && ias.length && (rr && rv || ias.length > 1) && ['coins', 'bords', 'surface'].every(k => (crit(k) || {}).s === 5);
   let parts;
@@ -1904,7 +1964,7 @@ async function ctrShareImage(lang, rr, rv, link) {
     if (une) { hi = CTR_UNE_FACE; lo = Math.min(lo, hi); }
     parts = [[T('Note maximale espérée'), muted, 'k'], [String(hi), ink, 'b'], [lo < hi ? T('plutôt {0} à {1}', lo, hi) + (une ? ', ' + T('une seule face vue') : byCond ? ', ' + T(ctrLimite(ias.map(x => x.j))) : '') : T(une ? 'une seule face vue' : byCond ? ctrLimite(ias.map(x => x.j)) : 'limitée par le centrage'), muted, 's']];
   } else parts = [[T('Centrage compatible'), muted, 'k'], [[`PSA ${G.psa}`, G.bgs ? `BGS ${lang === 'en' ? G.bgs : String(G.bgs).replace('.', ',')}` : '', G.cgc ? `CGC ${G.cgc}` : ''].filter(Boolean).join(' · '), ink, 'b']];
-  if (cond) parts = [[T('État'), muted, 'k'], [cond, ['MT', 'NM'].includes(cond) ? green : ['EX', 'GD'].includes(cond) ? amber : brick, 'b'], [lang === 'fr' ? `${CTR_COND_FR[cond]} (${CTR_COND_NAME[cond]})` : lang === 'en' ? CTR_COND_NAME[cond] : `${T(CTR_COND_FR[cond])} (${CTR_COND_NAME[cond]})`, muted, 's'], ['|'], ...parts];
+  if (cond) parts = [[T('État'), muted, 'k'], [cond, ['MT', 'NM'].includes(etat.k2) ? green : ['EX', 'GD'].includes(etat.k2) ? amber : brick, 'b'], [ctrEtatNom(etat, lang, T), muted, 's'], ['|'], ...parts];
   const by2 = sy + sh + 16, bh = 74; g.fillStyle = '#ffffff'; rr2(P, by2, W - 2 * P, bh, 18); g.fill();
   let fs = 26; const fnt = (st) => st === 'b' ? `700 ${fs}px ${serif}` : `500 ${fs}px ${sans}`, gapOf = p => p[0] === '|' ? 60 : 12;
   const meas = () => parts.reduce((a, p) => { if (p[0] === '|') return a + 60; g.font = fnt(p[2]); return a + g.measureText(p[0]).width + 12; }, -12);
@@ -4890,8 +4950,8 @@ document.addEventListener('click', e => {
   else if (a === 'cond') openCondSheet();
   else if (a === 'add') openItemSheet(el.dataset.key);
   else if (a === 'ctradd') { // depuis l'analyse : la langue de l'exemplaire et l'état lu par l'IA (le plus abîmé des deux faces)
-    const order = CONDS.map(x => x[0]), conds = Object.values(CTR.iaAll || {}).map(r => r && r.j && r.j.etat).filter(e => order.includes(e)).sort((a2, b2) => order.indexOf(b2) - order.indexOf(a2));
-    openItemSheet(CTR.key, null, { lang: CTR.lang, cond: conds[0] });
+    const order = CONDS.map(x => x[0]), e = ctrEtat(ctrIaFaces().map(x => x.j)), cond = e && order.includes(e.k2) ? e.k2 : undefined;
+    openItemSheet(CTR.key, null, { lang: CTR.lang, cond });
   }
   else if (a === 'edit') { const it = collection.find(x => x.id === el.dataset.id); if (it) openItemSheet(it.key, it.id); }
   else if (a === 'group') { groupBy = el.dataset.v; render(); }

@@ -302,6 +302,8 @@
     const url = straighten ? warp(RD.img, RD.q, MARGIN, CTR_W) : RD.src;
     const img = new Image();
     const keep = RD.back && CTR.L ? CTR.L.slice() : null; RD.back = false;
+    // Image partagée : « Photo redressée automatiquement » seulement si les coins ont été trouvés par l'appli (RD.auto)
+    if (straighten) (CTR.redr = CTR.redr || {})[url] = RD.auto ? 'auto' : 'main';
     img.onload = () => { CTR.img = url; CTR.asp = img.naturalWidth / img.naturalHeight; if (keep) CTR.L = keep; else { try { CTR.L = ctrDetect(img, straighten ? { x: MARGIN / (1 + 2 * MARGIN) * 100, y: MARGIN / (RATIO + 2 * MARGIN) * 100 } : null); } catch (e) { CTR.L = [3, 8, 92, 97, 3, 8, 92, 97]; } CTR.sel = 0; } RD.open = false; render(); saveSoon(); if (fin) fin(); };
     img.src = url;
   }
