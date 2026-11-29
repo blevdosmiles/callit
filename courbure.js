@@ -31,7 +31,7 @@
       // On écarte au plus deux points isolés (une paillette holo, un doigt, une étiquette)
       if (pass < 2 && srt[srt.length - 1] > Math.max(1.5, mad * 4)) { P = P.filter((_, i) => i !== worst); continue; }
       const h = (T1 - T0) / 2, rms = Math.sqrt(res.reduce((s, r) => s + r * r, 0) / res.length);
-      return { sag: k[2] * h * h, rms, n: P.length };
+      return { sag: k[2] * h * h, rms, n: P.length, k };
     }
     return null;
   }
@@ -77,7 +77,9 @@
       out[k] = { bord: fo && { sag: fo.sag * dir / cw * 100, rms: fo.rms / cw * 100 }, cadre: fi && { sag: fi.sag * dir / cw * 100, rms: fi.rms / cw * 100 },
         ecart: ep.length >= 7 && moy > 2 ? (Math.max(...ep) - Math.min(...ep)) / moy : null,
         // points relevés, en % de la photo, pour tracer le vrai bord et le vrai cadre sur l'écran
-        pts: { t: ts.map(t => (vert ? Y[0] + ch * t : X[0] + cw * t) / (vert ? H : W) * 100), bord: po.map(v => v == null ? null : v / (vert ? W : H) * 100), cadre: pi.map(v => v == null ? null : v / (vert ? W : H) * 100) } };
+        // courbes lissées (parabole ajustée), en % de la photo, pour tracer le vrai bord et le vrai cadre sans zigzag
+        pts: (() => { const U = [...Array(21).keys()].map(n => 0.06 + 0.88 * n / 20), pos = f => f ? U.map(t => { const u = t - 0.5; return (f.k[0] + f.k[1] * u + f.k[2] * u * u) / (vert ? W : H) * 100; }) : null;
+          return { t: U.map(t => (vert ? Y[0] + ch * t : X[0] + cw * t) / (vert ? H : W) * 100), bord: pos(fo), cadre: fi && fi.rms / cw * 100 < 0.12 ? pos(fi) : null }; })() };
     }
     // Idée de Jérémie (29/11) : l'épaisseur totale des bordures d'un même sens (gauche + droite, haut + bas) ne dépend pas
     // du centrage. Sur une carte plate elle est la même près des coins et au milieu ; sur une carte courbée, elle change.

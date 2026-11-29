@@ -1110,7 +1110,7 @@ function ctrCourbeMaj() {
   const img = CTR.img; CTR.courbe = { k, img, v: null };
   CallItCourbure.pour(img, CTR.L.slice()).then(r => { if (CTR.courbe && CTR.courbe.k === k) { CTR.courbe.v = r && r.v; CTR.courbe.m = r && r.m; if (r && r.v && r.v.courbe && CTR.img === img) render(); } });
 }
-// Ce que l'appli a vraiment relevé : le cadre (ou le bord) tracé en pointillé rose sur la photo, à côté du trait droit
+// Ce que l'appli a vraiment relevé : le cadre (ou le bord) tracé en pointillé rouge sur la photo, à côté du trait droit
 const CTR_COTE_NOM = { l: 'Le cadre de gauche', r: 'Le cadre de droite', t: 'Le cadre du haut', b: 'Le cadre du bas' };
 function ctrCourbeVu() {
   const c = CTR.courbe, img = CTR.img;
@@ -1122,11 +1122,15 @@ function ctrCourbeVu() {
 function ctrCourbeTrace() {
   const V = ctrCourbeVu(); if (!V) return '';
   const vert = k => k === 'l' || k === 'r';
-  const pl = V.sides.map(k => { const P = V.m[k] && V.m[k].pts; if (!P) return ''; const serie = P.cadre.filter(v => v != null).length >= 7 ? P.cadre : P.bord;
-    const pts = P.t.map((t, i) => serie[i] == null ? null : vert(k) ? `${serie[i].toFixed(2)},${t.toFixed(2)}` : `${t.toFixed(2)},${serie[i].toFixed(2)}`).filter(Boolean).join(' ');
-    return `<polyline points="${pts}"/>`; }).join('');
+  // Demande de Jérémie (29/11) : contourner en pointillé rouge les zones entre le trait droit et le vrai cadre (ou le vrai
+  // bord), là où la couleur de la bordure dépasse ou rentre. Courbe = parabole ajustée sur les points relevés (pas de zigzag).
+  const IDX = { l: [0, 1], r: [3, 2], t: [4, 5], b: [7, 6] };
+  const pl = V.sides.map(k => { const P = V.m[k] && V.m[k].pts; if (!P || !CTR.L) return ''; const cad = !!P.cadre, serie = P.cadre || P.bord; if (!serie) return '';
+    const ref = CTR.L[IDX[k][cad ? 1 : 0]], pt = (t, v) => vert(k) ? `${v.toFixed(2)},${t.toFixed(2)}` : `${t.toFixed(2)},${v.toFixed(2)}`;
+    const pts = [...P.t.map((t, i) => pt(t, serie[i])), pt(P.t[P.t.length - 1], ref), pt(P.t[0], ref)].join(' ');
+    return `<polygon points="${pts}"/>`; }).join('');
   let pill = '';
-  if (V.pire && V.mm) { const P = V.m[V.pire].pts, i = P.t.length >> 1, s2 = P.cadre[i] != null ? P.cadre : P.bord; if (s2[i] != null) {
+  if (V.pire && V.mm) { const P = V.m[V.pire].pts, i = P.t.length >> 1, s2 = P.cadre || P.bord; if (s2) {
     const x = vert(V.pire) ? s2[i] : P.t[i], y = vert(V.pire) ? P.t[i] : s2[i];
     pill = `<span class="ctr-courbe-pill" style="left:${x}%;top:${y}%">${V.mm.toLocaleString(LOCALE, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} mm</span>`; } }
   return `<svg class="ctr-courbe-trace" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${pl}</svg>${pill}`;
@@ -1139,7 +1143,7 @@ function ctrCourbeBloc() {
   // Compact (retour de Jérémie, 29/11) : chaque bouton a son explication à côté, sur la même ligne
   const ligne = 'gap:8px;flex-wrap:wrap;align-items:center';
   const V = ctrCourbeVu(), mm = V && V.mm ? V.mm.toLocaleString(LOCALE, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) : '';
-  const pourquoi = mm ? F('{0} se bombe de {1} mm (en rose sur la photo) : le centrage risque d’être faux.', F(CTR_COTE_NOM[V.pire]), mm) : F('La bordure n’a pas la même épaisseur près des coins qu’au milieu (en rose sur la photo) : le centrage risque d’être faux.');
+  const pourquoi = mm ? F('{0} se bombe de {1} mm (en rouge sur la photo) : le centrage risque d’être faux.', F(CTR_COTE_NOM[V.pire]), mm) : F('La bordure n’a pas la même épaisseur près des coins qu’au milieu (en rouge sur la photo) : le centrage risque d’être faux.');
   return `<div class="panel stack ctr-courbe"><h2 class="h2">${F('Carte courbée ?')}</h2><p class="small" style="margin:0">${pourquoi}</p>
     <div class="row" style="${ligne}"><label class="btn small primary" style="flex:none">${icon('camera', 16)} ${F('Refaire la photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile3"></label><span class="small" style="flex:1;min-width:140px">${F('dans un toploader ou sous une vitre')}</span></div>
     <div class="row" style="${ligne}"><button class="btn small" data-act="ctrcourbeign" style="flex:none">${F('Ignorer le centrage')}</button><button class="linkbtn small" data-act="ctrcourbenon">${F('Elle est bien plate')}</button></div></div>`;
