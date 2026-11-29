@@ -1,0 +1,129 @@
+// Avis des visiteurs sur le lien court d'une analyse (29/11/2026, idée de Jérémie, maquette apercus/avis-visiteurs).
+// Onglet « Analyse publique » de la page du lien : les visiteurs (groupes Facebook) pointent des défauts sur les photos,
+// votent « Je le vois » / « Je ne le vois pas », donnent leur note et ajustent le centrage s'ils le trouvent faux.
+// Règle absolue : rien de tout ça ne touche l'analyse de l'appli. La note et le centrage des visiteurs s'affichent à part.
+//
+// Rangement : R2, analyses/<code>-avis/<empreinte>.json, un fichier par appareil (un avis par appareil, modifiable).
+// L'empreinte vient d'un nombre tiré au hasard et gardé sur l'appareil du visiteur : rien de personnel n'est gardé.
+// Chaque fichier porte la date d'effacement de l'analyse (customMetadata exp) : le ménage horaire (nettoyer) l'efface avec elle.
+// Un défaut est « retenu » quand au moins 2 personnes le voient (celle qui l'a pointé compte) et plus qu'il n'y a de « non ».
+// Le doute sur l'authenticité n'est montré qu'au propriétaire (avec la clé du lien), jamais au public.
+
+const DOSSIER = 'analyses/';
+const TYPES = ['rayure', 'pli', 'tache', 'coin_blanchi', 'coin_arrondi', 'bord_blanchi', 'eclat', 'autre'];
+const MAX_AVIS = 300, MAX_DEF = 8, MAX_VOTES = 80;
+
+const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*' } });
+const pc = x => Number.isFinite(+x) && +x >= 0 && +x <= 100 ? Math.round(+x * 10) / 10 : null;
+const texte = (s, n) => typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f<>]/g, ' ').trim().slice(0, n) : '';
+async function empreinte(s) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(h), b => b.toString(16).padStart(2, '0')).join('');
+}
+const mediane = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const face = f => f && typeof f === 'object' && pc(f.lr) != null && pc(f.tb) != null ? { lr: pc(f.lr), tb: pc(f.tb) } : null;
+
+// Avis d'un appareil, nettoyé : ce qui n'a pas la bonne forme est simplement ignoré
+function propre(d) {
+  const def = (Array.isArray(d.d) ? d.d : []).slice(0, MAX_DEF).map((x, i) => x && (x.f === 'recto' || x.f === 'verso') && pc(x.x) != null && pc(x.y) != null && TYPES.includes(x.t)
+    ? { i, f: x.f, x: pc(x.x), y: pc(x.y), t: x.t, a: x.t === 'autre' ? texte(x.a, 40) : '' } : null).filter(Boolean);
+  const v = {}; if (d.v && typeof d.v === 'object') Object.entries(d.v).slice(0, MAX_VOTES).forEach(([k, s]) => { if (/^[a-f0-9]{6}\d$/.test(k) && (s === 1 || s === -1)) v[k] = s; });
+  const n = Number.isInteger(+d.n) && +d.n >= 1 && +d.n <= 10 ? +d.n : null;
+  const c = {}; ['recto', 'verso'].forEach(k => { const f = face(d.c && d.c[k]); if (f) c[k] = f; });
+  return { d: def, v, n, c, dt: d.dt === true };
+}
+
+export async function lireTous(env, code, masque) {
+  const keys = [];
+  let cursor;
+  do {
+    const l = await env.R2.list({ prefix: DOSSIER + code + '-avis/', cursor, limit: 1000 });
+    l.objects.forEach(o => keys.push(o.key)); cursor = l.truncated && keys.length < MAX_AVIS ? l.cursor : undefined;
+  } while (cursor);
+  const out = await Promise.all(keys.slice(0, MAX_AVIS).map(k => env.R2.get(k).then(o => o ? o.json() : null).catch(() => null)));
+  const m = new Set(masque || []);
+  return out.filter(x => x && x.h && !m.has(x.h));
+}
+
+// Ce que montre l'onglet public : défauts avec leurs votes, note et centrage des visiteurs (médianes).
+// proprio = true : en plus, le doute sur l'authenticité et l'empreinte de chaque avis (pour en masquer un).
+export function agreger(avis, proprio) {
+  const D = new Map();
+  avis.forEach(a => a.d.forEach(x => D.set(a.h.slice(0, 6) + x.i, { id: a.h.slice(0, 6) + x.i, f: x.f, x: x.x, y: x.y, t: x.t, a: x.a, oui: 1, non: 0, par: a.h, quand: a.t0 || a.t || 0 })));
+  avis.forEach(a => Object.entries(a.v).forEach(([id, s]) => { const d = D.get(id); if (!d || d.par === a.h) return; if (s > 0) d.oui++; else d.non++; }));
+  const defauts = [...D.values()].sort((p, q) => p.quand - q.quand).map(d => {
+    const o = { id: d.id, f: d.f, x: d.x, y: d.y, t: d.t, a: d.a, oui: d.oui, non: d.non, retenu: d.oui >= 2 && d.oui > d.non };
+    if (proprio) o.par = d.par;
+    return o;
+  });
+  const notes = avis.map(a => a.n).filter(n => n != null);
+  const ctr = {}; ['recto', 'verso'].forEach(k => { const l = avis.map(a => a.c[k]).filter(Boolean); if (l.length) ctr[k] = { lr: Math.round(mediane(l.map(f => f.lr))), tb: Math.round(mediane(l.map(f => f.tb))), n: l.length }; });
+  const r = { personnes: avis.length, note: notes.length ? Math.floor(mediane(notes)) : null, notes: notes.length, defauts, centrage: ctr };
+  if (proprio) r.doute = avis.filter(a => a.dt).length;
+  return r;
+}
+
+async function lireAnalyse(env, code) {
+  const o = await env.R2.get(DOSSIER + code + '.json');
+  const a = o ? await o.json().catch(() => null) : null;
+  return a && a.exp > Date.now() ? a : null;
+}
+const ecrireAnalyse = (env, code, a) => env.R2.put(DOSSIER + code + '.json', JSON.stringify(a), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
+
+// Routes /api/analyse/<code>/avis (GET : lire ; POST : donner son avis), /signaler, /masquer. null si rien ne correspond.
+export async function routesAvis(request, env, url, cleDe, tropDEnvois) {
+  const m = url.pathname.match(/^\/api\/analyse\/([a-z2-9]{5})\/(avis|signaler|masquer)$/);
+  if (!m) return null;
+  const [, code, quoi] = m, meth = request.method;
+  const a = await lireAnalyse(env, code);
+  if (!a || !a.pub) return json({ erreur: 'introuvable' }, 404);
+  const proprio = !!url.searchParams.get('cle') && a.cle === await cleDe(url.searchParams.get('cle'));
+
+  if (quoi === 'avis' && meth === 'GET') {
+    if (a.sign >= 3 && !proprio) return json({ cache: true });
+    const tous = await lireTous(env, code, a.masque);
+    const r = agreger(tous, proprio);
+    const app = url.searchParams.get('app');
+    if (app && /^[a-z0-9]{16,40}$/.test(app)) { const h = await empreinte(app + code); const moi = tous.find(x => x.h === h); r.moi = moi ? { d: moi.d, v: moi.v, n: moi.n, c: moi.c, dt: moi.dt, id: h.slice(0, 6) } : { id: h.slice(0, 6) }; }
+    if (proprio) { r.masques = (a.masque || []).length; r.signalements = a.sign || 0; }
+    return json(r);
+  }
+  if (tropDEnvois && await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
+  const brut = await request.text();
+  if (brut.length > 6000) return json({ erreur: 'trop gros' }, 413);
+  let d; try { d = JSON.parse(brut || '{}'); } catch (e) { return json({ erreur: 'illisible' }, 400); }
+
+  if (quoi === 'avis' && meth === 'POST') {
+    if (typeof d.app !== 'string' || !/^[a-z0-9]{16,40}$/.test(d.app)) return json({ erreur: 'appareil' }, 400);
+    const h = await empreinte(d.app + code), cle = DOSSIER + code + '-avis/' + h.slice(0, 32) + '.json';
+    const ancien = await env.R2.get(cle).then(o => o ? o.json() : null).catch(() => null);
+    const p = propre(d);
+    const vide = !p.d.length && !Object.keys(p.v).length && p.n == null && !Object.keys(p.c).length && !p.dt;
+    if (vide) { await env.R2.delete(cle); return json({ ok: true, id: h.slice(0, 6) }); }
+    const rec = { h, t0: (ancien && ancien.t0) || Date.now(), t: Date.now(), ...p };
+    await env.R2.put(cle, JSON.stringify(rec), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
+    return json({ ok: true, id: h.slice(0, 6) });
+  }
+  if (quoi === 'signaler' && meth === 'POST') { a.sign = (a.sign || 0) + 1; await ecrireAnalyse(env, code, a); return json({ ok: true }); }
+  if (quoi === 'masquer' && meth === 'POST') {
+    if (!proprio) return json({ erreur: 'introuvable' }, 404);
+    if (typeof d.par === 'string' && /^[a-f0-9]{64}$/.test(d.par)) { const s = new Set(a.masque || []); if (d.annuler) s.delete(d.par); else s.add(d.par); a.masque = [...s].slice(-200); }
+    if (d.signalements === 0) a.sign = 0; // le propriétaire a regardé : l'onglet public revient
+    await ecrireAnalyse(env, code, a); return json({ ok: true });
+  }
+  return json({ erreur: 'inconnu' }, 404);
+}
+
+// Textes de l'onglet public, dans les 5 langues de la page
+export const TA = {
+  fr: { pub: 'Analyse publique', app: 'Analyse CallIt!', avisDe: 'Avis de {0} personnes', avisDe1: 'Avis d’une personne', aucun: 'Pas encore d’avis. Tu vois un défaut ? Montre-le sur la photo.', auMieux: 'au mieux', retenus: '{0} défauts retenus', retenu1: '1 défaut retenu', ctr: 'Centrage {0} ({1} avis)', pointer: 'Pointer un défaut', touche: 'Touche la carte là où est le défaut', annuler: 'Annuler', quoi: 'Qu’est-ce que c’est ?', precise: 'Précise', taNote: 'Ta note (facultatif) :', envoyer: 'Envoyer', unAvis: 'Un avis par personne.', voit: 'Je le vois', voitPas: 'Je ne le vois pas', pasRetenu: 'Pas encore retenu', ajCtr: 'Ajuster le centrage', ctrT: 'Ton centrage', ctrAide: 'Bleu : bord de la carte · Vert : début du dessin', ctrApp: 'Appli', doute: 'Doute sur l’authenticité', douteS: 'Seul le propriétaire le voit.', douteOn: 'Doute envoyé au propriétaire', signaler: 'Signaler', signale: 'Merci, c’est noté.', merci: 'Merci, ton avis est envoyé.', erreur: 'Envoi impossible, réessaie.', cache: 'Avis masqués le temps que le propriétaire regarde.', legende: '✓ Je le vois · ✕ Je ne le vois pas', retirer: 'Retirer', sombre: 'Mode sombre', clair: 'Mode clair', partie: { coins: 'Coins', bords: 'Bords', surface: 'Surface' },
+    types: { rayure: 'Rayure', pli: 'Pli', tache: 'Tache', coin_blanchi: 'Coin blanchi', coin_arrondi: 'Coin arrondi', bord_blanchi: 'Bord blanchi', eclat: 'Éclat au bord', autre: 'Autre' } },
+  en: { pub: 'Public analysis', app: 'CallIt! analysis', avisDe: 'Opinion of {0} people', avisDe1: 'Opinion of one person', aucun: 'No opinions yet. See a defect? Show it on the photo.', auMieux: 'at best', retenus: '{0} defects agreed', retenu1: '1 defect agreed', ctr: 'Centering {0} ({1} opinions)', pointer: 'Point out a defect', touche: 'Tap the card where the defect is', annuler: 'Cancel', quoi: 'What is it?', precise: 'Specify', taNote: 'Your grade (optional):', envoyer: 'Send', unAvis: 'One opinion per person.', voit: 'I see it', voitPas: 'I don’t see it', pasRetenu: 'Not agreed yet', ajCtr: 'Adjust the centering', ctrT: 'Your centering', ctrAide: 'Blue: card edge · Green: start of the artwork', ctrApp: 'App', doute: 'Doubt about authenticity', douteS: 'Only the owner sees it.', douteOn: 'Doubt sent to the owner', signaler: 'Report', signale: 'Thanks, noted.', merci: 'Thanks, your opinion is sent.', erreur: 'Could not send, try again.', cache: 'Opinions hidden while the owner takes a look.', legende: '✓ I see it · ✕ I don’t see it', retirer: 'Remove', sombre: 'Dark mode', clair: 'Light mode', partie: { coins: 'Corners', bords: 'Edges', surface: 'Surface' },
+    types: { rayure: 'Scratch', pli: 'Crease', tache: 'Stain', coin_blanchi: 'Whitened corner', coin_arrondi: 'Rounded corner', bord_blanchi: 'Whitened edge', eclat: 'Edge chip', autre: 'Other' } },
+  it: { pub: 'Analisi pubblica', app: 'Analisi CallIt!', avisDe: 'Parere di {0} persone', avisDe1: 'Parere di una persona', aucun: 'Ancora nessun parere. Vedi un difetto? Mostralo sulla foto.', auMieux: 'al massimo', retenus: '{0} difetti confermati', retenu1: '1 difetto confermato', ctr: 'Centratura {0} ({1} pareri)', pointer: 'Segnala un difetto', touche: 'Tocca la carta dove c’è il difetto', annuler: 'Annulla', quoi: 'Che cos’è?', precise: 'Specifica', taNote: 'Il tuo voto (facoltativo):', envoyer: 'Invia', unAvis: 'Un parere a persona.', voit: 'Lo vedo', voitPas: 'Non lo vedo', pasRetenu: 'Non ancora confermato', ajCtr: 'Regola la centratura', ctrT: 'La tua centratura', ctrAide: 'Blu: bordo della carta · Verde: inizio del disegno', ctrApp: 'App', doute: 'Dubbio sull’autenticità', douteS: 'Lo vede solo il proprietario.', douteOn: 'Dubbio inviato al proprietario', signaler: 'Segnala', signale: 'Grazie, ricevuto.', merci: 'Grazie, il tuo parere è inviato.', erreur: 'Invio non riuscito, riprova.', cache: 'Pareri nascosti finché il proprietario non controlla.', legende: '✓ Lo vedo · ✕ Non lo vedo', retirer: 'Togli', sombre: 'Modalità scura', clair: 'Modalità chiara', partie: { coins: 'Angoli', bords: 'Bordi', surface: 'Superficie' },
+    types: { rayure: 'Graffio', pli: 'Piega', tache: 'Macchia', coin_blanchi: 'Angolo sbiancato', coin_arrondi: 'Angolo arrotondato', bord_blanchi: 'Bordo sbiancato', eclat: 'Scheggiatura sul bordo', autre: 'Altro' } },
+  es: { pub: 'Análisis público', app: 'Análisis CallIt!', avisDe: 'Opinión de {0} personas', avisDe1: 'Opinión de una persona', aucun: 'Aún no hay opiniones. ¿Ves un defecto? Muéstralo en la foto.', auMieux: 'como máximo', retenus: '{0} defectos confirmados', retenu1: '1 defecto confirmado', ctr: 'Centrado {0} ({1} opiniones)', pointer: 'Señalar un defecto', touche: 'Toca la carta donde está el defecto', annuler: 'Cancelar', quoi: '¿Qué es?', precise: 'Precisa', taNote: 'Tu nota (opcional):', envoyer: 'Enviar', unAvis: 'Una opinión por persona.', voit: 'Lo veo', voitPas: 'No lo veo', pasRetenu: 'Aún no confirmado', ajCtr: 'Ajustar el centrado', ctrT: 'Tu centrado', ctrAide: 'Azul: borde de la carta · Verde: inicio del dibujo', ctrApp: 'App', doute: 'Duda sobre la autenticidad', douteS: 'Solo lo ve el propietario.', douteOn: 'Duda enviada al propietario', signaler: 'Denunciar', signale: 'Gracias, anotado.', merci: 'Gracias, tu opinión se ha enviado.', erreur: 'No se pudo enviar, inténtalo de nuevo.', cache: 'Opiniones ocultas mientras el propietario las revisa.', legende: '✓ Lo veo · ✕ No lo veo', retirer: 'Quitar', sombre: 'Modo oscuro', clair: 'Modo claro', partie: { coins: 'Esquinas', bords: 'Bordes', surface: 'Superficie' },
+    types: { rayure: 'Rayón', pli: 'Pliegue', tache: 'Mancha', coin_blanchi: 'Esquina blanqueada', coin_arrondi: 'Esquina redondeada', bord_blanchi: 'Borde blanqueado', eclat: 'Astilla en el borde', autre: 'Otro' } },
+  de: { pub: 'Öffentliche Analyse', app: 'CallIt!-Analyse', avisDe: 'Meinung von {0} Personen', avisDe1: 'Meinung einer Person', aucun: 'Noch keine Meinungen. Siehst du einen Mangel? Zeig ihn auf dem Foto.', auMieux: 'höchstens', retenus: '{0} Mängel bestätigt', retenu1: '1 Mangel bestätigt', ctr: 'Zentrierung {0} ({1} Meinungen)', pointer: 'Mangel zeigen', touche: 'Tippe auf die Stelle mit dem Mangel', annuler: 'Abbrechen', quoi: 'Was ist es?', precise: 'Genauer', taNote: 'Deine Note (freiwillig):', envoyer: 'Senden', unAvis: 'Eine Meinung pro Person.', voit: 'Sehe ich', voitPas: 'Sehe ich nicht', pasRetenu: 'Noch nicht bestätigt', ajCtr: 'Zentrierung anpassen', ctrT: 'Deine Zentrierung', ctrAide: 'Blau: Kartenrand · Grün: Beginn des Bildes', ctrApp: 'App', doute: 'Zweifel an der Echtheit', douteS: 'Nur der Besitzer sieht es.', douteOn: 'Zweifel an den Besitzer gesendet', signaler: 'Melden', signale: 'Danke, notiert.', merci: 'Danke, deine Meinung ist gesendet.', erreur: 'Senden fehlgeschlagen, versuch es noch einmal.', cache: 'Meinungen ausgeblendet, bis der Besitzer nachsieht.', legende: '✓ Sehe ich · ✕ Sehe ich nicht', retirer: 'Entfernen', sombre: 'Dunkler Modus', clair: 'Heller Modus', partie: { coins: 'Ecken', bords: 'Kanten', surface: 'Oberfläche' },
+    types: { rayure: 'Kratzer', pli: 'Knick', tache: 'Fleck', coin_blanchi: 'Weiße Ecke', coin_arrondi: 'Runde Ecke', bord_blanchi: 'Weiße Kante', eclat: 'Kantenausbruch', autre: 'Sonstiges' } }
+};
