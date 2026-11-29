@@ -363,7 +363,7 @@ if os.path.exists(os.path.join(racine, 'data', 'cards.json')):
         im = {}
     if im.get('cards') == base['generated']:
         masque = V.lire_masque(im['mask'], len(base['cards']))
-        img = [bool(m) or str(i) in im.get('ptcg', {}) for i, m in enumerate(masque)]
+        img = [bool(m) or str(i) in im.get('ptcg', {}) or str(i) in im.get('cc', {}) for i, m in enumerate(masque)]
         liens = im.get('alt') or {}
         verifie('data/images.json : %d liens « alt », tous d’une carte sans image vers une carte qui a la sienne' % len(liens),
                 all(int(i) < len(img) and isinstance(j, int) and 0 <= j < len(img) and not img[int(i)] and img[j] for i, j in liens.items()))
