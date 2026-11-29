@@ -494,9 +494,13 @@ def par_series(d, a_image):
             return nom == p['nom']
         return None
 
-    def bon_set(tous, l, juge):
-        comp = [r for r in (juge(i) for i in tous) if r is not None]
-        return len(comp) >= min(3, len(tous)) and sum(comp) >= 0.8 * len(comp)
+    def bon_set(tous, juge):
+        # Par l'espèce d'abord ; par le nom seulement quand trop peu de cartes ont une espèce des deux côtés
+        res = [juge(i) for i in tous]
+        for comp in ([r for r, par_espece in res if par_espece], [r for r, _ in res if r is not None]):
+            if len(comp) >= min(3, len(tous)):
+                return sum(comp) >= 0.8 * len(comp)
+        return False
 
     out, notes = {}, []
     for si, sans in sorted(restes.items()):
@@ -512,8 +516,10 @@ def par_series(d, a_image):
 
                 def juge(i):
                     p = par.get(num_cc(cards[i]['num']), [])
-                    return meme(cards[i], l, p[0]) if len(p) == 1 else None
-                if bon_set(tous, l, juge):
+                    if len(p) != 1:
+                        return None, False
+                    return meme(cards[i], l, p[0]), bool(cards[i].get('dex') and p[0]['dex'])
+                if bon_set(tous, juge):
                     retenu = sid
                     break
             if retenu:
@@ -524,7 +530,8 @@ def par_series(d, a_image):
                         continue
                     p = p[0]
                     ok = meme(c, l, p)
-                    if ok is None:  # sans espèce ni nom local : même nom anglais s'il est connu des deux côtés
+                    if not ok and not (c.get('dex') and p['dex']):
+                        # sans espèce des deux côtés (dresseurs, énergies) : même nom anglais s'il est connu des deux côtés
                         ok = not c.get('dex') and not p['dex'] and (not c['n'].get('en') or not p['en'] or norm(c['n']['en']) == p['en'])
                     if ok:
                         out[str(i)] = p['img']
