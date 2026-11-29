@@ -1,6 +1,6 @@
 // Worker de callitcards.com.
 // Pages des langues (/fr/, /en/, /de/, /es/, /it/) et images (/img/) : lues dans R2.
-// Liens courts des analyses partagées (callitcards.com/zu42g, 48 h) : cloudflare/analyse.js.
+// Liens courts des analyses partagées (callitcards.com/zu42g, 7 jours) : cloudflare/analyse.js.
 // Tout le reste : fichiers du site (env.ASSETS), comme sur GitHub Pages.
 
 import { analyse, nettoyer } from './analyse.js';
@@ -116,7 +116,7 @@ export default {
     return reponse;
   },
 
-  // Chaque heure (wrangler.jsonc, « triggers ») : efface les analyses partagées de plus de 48 h
+  // Chaque heure (wrangler.jsonc, « triggers ») : efface les analyses partagées de plus de 7 jours
   async scheduled(event, env, ctx) {
     ctx.waitUntil(nettoyer(env));
   },
