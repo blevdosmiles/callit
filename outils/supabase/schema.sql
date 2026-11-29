@@ -157,6 +157,9 @@ create unique index if not exists testeurs_email_plateforme on public.testeurs (
 alter table public.testeurs enable row level security;
 revoke all on public.testeurs from anon, authenticated;
 grant insert (email, plateforme, langue) on public.testeurs to anon, authenticated;
+-- 29/11/2026 : pays du testeur (code à 2 lettres, XX = autre pays), demandé dans le formulaire.
+alter table public.testeurs add column if not exists pays text check (pays ~ '^[A-Z]{2}$');
+grant insert (pays) on public.testeurs to anon, authenticated;
 drop policy if exists "devenir testeur" on public.testeurs;
 create policy "devenir testeur" on public.testeurs for insert to anon, authenticated with check (true);
 
