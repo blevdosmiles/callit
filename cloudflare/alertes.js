@@ -9,6 +9,8 @@
 // Mémoire (R2, alertes/etat.json) : le dernier numéro de demande et la date du dernier compte déjà signalés.
 // Au tout premier passage, on note où on en est sans rien envoyer (pas de rafale pour les anciennes demandes).
 
+import { inviterTesteurs } from './invitations.js';
+
 const SUPA = 'https://gumeodpxjyjtkihynnsu.supabase.co';
 const ETAT = 'alertes/etat.json';
 // Nouveaux comptes : Jérémie choisit (false = seulement les testeurs)
@@ -91,6 +93,8 @@ export async function verifierAlertes(env) {
   for (const [titre, texte, lien] of envois) {
     try { await prevenirAdmins(env, titre, texte, lien); } catch (e) { /* pas de notification cette fois */ }
   }
+  // Mail d'invitation aux testeurs, dans leur langue (cloudflare/invitations.js)
+  try { await inviterTesteurs(env); } catch (e) { /* réessayé au prochain passage */ }
 }
 
 // POST /api/alerte : appelé par l'appli après une inscription testeur. Répond tout de suite, vérifie en arrière-plan.
