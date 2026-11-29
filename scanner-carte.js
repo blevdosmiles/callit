@@ -24,7 +24,7 @@
   const tel = () => !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
   const souffle = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
   // Changer de face comme le bouton Recto / Verso de l'écran du centrage (redresse.js garde aussi le calage de chaque face)
-  function face(f) { if (CTR.side === f) return; const b = app.querySelector(`[data-act="ctrside"][data-v="${f}"]`); if (b) b.click(); }
+  function face(f) { if (typeof ctrFace === "function") ctrFace(f); } // ctrFace (app.js) pose un bouton caché si l’écran n’en a pas
 
   /* ---------- Nouvelle carte ---------- */
   function neuf(key) {
