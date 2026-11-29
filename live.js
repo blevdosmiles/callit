@@ -368,7 +368,7 @@
     if (id === 'courbe') {
       const { pts, label, pc, days, av } = curvePts(c);
       if (pts.length < 2) return '';
-      return `<div class="lv-block lv-curve">${av ? `<div class="hp" style="margin-bottom:6px">${HIST_PER.map(([n, l]) => B(days === n, 'hp', n, tr(l), av.includes(n) ? '' : `disabled title="${tr('Pas encore assez de jours relevés')}"`)).join('')}</div>` : ''}<div class="between"><span class="small">${esc(label)}</span>${pc != null ? `<b class="num small ${!pc ? '' : pc > 0 ? 'gain' : 'loss'}">${pc > 0 ? '▲ +' : pc < 0 ? '▼ ' : ''}${pc} %</b>` : ''}</div>${lineChart(pts, 'Courbe des prix')}</div>`;
+      return `<div class="lv-block lv-curve">${av ? `<div class="hp" style="margin-bottom:6px">${HIST_PER.map(([n, l]) => B(days === n, 'hp', n, tr(l), av.includes(n) ? '' : `disabled title="${tr('Pas encore assez de jours relevés')}"`)).join('')}</div>` : ''}<div class="between"><span class="small">${esc(label)}</span>${pc != null ? `<b class="num small ${!pc ? '' : pc > 0 ? 'gain' : 'loss'}">${pc > 0 ? '▲ +' : pc < 0 ? '▼ ' : ''}${pc} %</b>` : ''}</div>${lineChart(pts, 'Courbe des prix', { labels: pts.some(p => p[3]) })}${pts.some(p => p[3]) && typeof histCles === 'function' ? histCles(pts) : ''}</div>`;
     }
     if (id === 'collection') {
       const own = collection.filter(it => it.key === c.key);
@@ -1266,7 +1266,13 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     'Photo sous la lampe n° 1 : la même face, éclairée par une lampe posée sur le côté, presque au ras de la table (lumière rasante), avec le même cadrage que la première photo :',
     'Photo sous la lampe n° 2 : la même face, la carte tournée d’un quart de tour sous la même lampe puis remise droite : la lumière arrive d’un autre côté. Même cadrage :',
   ];
-  const BORDS_LUM = `Photos sous la lampe : en plus de la première photo, tu as deux photos de la même face sous une lampe posée sur le côté (lumière rasante), avec le même cadrage. Cette lumière fait ressortir le relief : un pli ou une bosse apparaît comme une ligne claire bordée d'ombre ; une rayure, même très fine, comme un trait clair, souvent droit, qui coupe le motif de l'holo ou de l'illustration. Un défaut de relief reste au même endroit sur les deux photos ; un reflet ou une ombre de la lampe change de place ou de forme. Compare chaque zone avec la première photo, l'illustration et l'holo compris. Un pli vu sous la lampe compte : décris-le dans "plis_recherche" et mets-le dans "plis". Une rayure vue sous la lampe compte aussi, même une seule : mets-la dans "surface" et "surface_niveau". Mets-les aussi dans "defauts" et "zones". Si ces photos ne montrent aucun relief anormal là où la première photo laissait un doute, dis-le dans "plis_recherche". Le dégradé de lumière, l'ombre de la carte et les reflets de la lampe ne sont pas des défauts. Les positions restent en % de la première photo.`;
+  const BORDS_LUM2 = `Photos sous la lampe : en plus de la première photo, tu as deux photos de la même face sous une lampe posée sur le côté (lumière rasante), avec le même cadrage. Cette lumière fait ressortir le relief : un pli ou une bosse apparaît comme une ligne claire bordée d'ombre ; une rayure, même très fine, comme un trait clair, souvent droit, qui coupe le motif de l'holo ou de l'illustration. Un défaut de relief reste au même endroit sur les deux photos ; un reflet ou une ombre de la lampe change de place ou de forme. Compare chaque zone avec la première photo, l'illustration et l'holo compris. Un pli vu sous la lampe compte : décris-le dans "plis_recherche" et mets-le dans "plis". Une rayure vue sous la lampe compte aussi, même une seule : mets-la dans "surface" et "surface_niveau". Mets-les aussi dans "defauts" et "zones". Si ces photos ne montrent aucun relief anormal là où la première photo laissait un doute, dis-le dans "plis_recherche". Le dégradé de lumière, l'ombre de la carte et les reflets de la lampe ne sont pas des défauts. Les positions restent en % de la première photo.`;
+  /* « Scanner une carte » (28/11/2026) : la personne peut n'envoyer qu'une photo « Angles » pour une face. La consigne parlait
+     toujours de deux photos : avec une seule, on le dit, et on remplace la comparaison entre les deux photos. */
+  const BORDS_LUM = n => n > 1 ? BORDS_LUM2 : BORDS_LUM2
+    .replace('tu as deux photos de la même face', 'tu as une photo de la même face')
+    .replace("Un défaut de relief reste au même endroit sur les deux photos ; un reflet ou une ombre de la lampe change de place ou de forme.", "Avec une seule photo, ne compte un relief que s'il a une ligne claire ET une ombre nette du côté opposé à la lampe ; une tache brillante sans ombre est un reflet.")
+    .replace('Si ces photos ne montrent', 'Si cette photo ne montre');
   async function lumBlocs(urls, L, place) {
     const out = [], max = Math.min(1300000, place / 2);
     if (!Array.isArray(urls) || max < 200000) return out;
@@ -1427,7 +1433,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         extra.push(...halfZooms(im, L, side, 5500000 - f.url.length - poids(extra), f.k));
         const modele = gros.length ? BORDS_PROMPT.replace('"caches": [', GROS_CHAMP + '"caches": [') : BORDS_PROMPT;
         const plus = lum.length || gros.length, avant = plus && o && o.avant && typeof o.avant === 'object' ? '\n' + BORDS_AVANT(o.avant) : '';
-        const j = await askClaude(iaAuth(), modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM : '') + (gros.length ? '\n' + BORDS_GROS(gros.length / 2) : '') + avant, 4096, f.url, extra);
+        const j = await askClaude(iaAuth(), modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (gros.length ? '\n' + BORDS_GROS(gros.length / 2) : '') + avant, 4096, f.url, extra);
         const r = { j: psaPlafond(grosPhoto(zonesPhoto(j, f.box), f.box), side), lum: lum.length / 2, gros: gros.length / 2 };
         if (!plus) await garderLu(url, side, L, r);
         return r;

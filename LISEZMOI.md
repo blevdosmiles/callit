@@ -189,3 +189,12 @@ Les prix n'y sont pas, pour que le dépôt ne grossisse pas chaque jour. Taille 
 - Règles : tout montrer, partenaire ou non ; l'ordre ne dépend jamais de la commission ; chaque lien partenaire est signalé.
 - Liens eBay de l'appli : `ebayLink()` dans `app.js` (lien partenaire si possible), étiquette `linkTag()`.
 - Textes : `python3 outils/textes_revenus.py && python3 outils/i18n_build.py`.
+
+## Salles : le côté social (bêta, 28/11/2026)
+
+- Écrans : `social.js` + `social.css` (#/salles, #/salles/p/<id>, #/salles/u/<id>, #/salles/moderation) ; publier sa salle et la visiter : `salle-3d.js` (#/salle?publier=1, #/salle/v/<id>).
+- Base : `outils/supabase/salles.sql` (tables `sl_*`, fonctions `sl_fil`, `sl_bon_oeil`, `sl_moderation`, `sl_moderer`, stockage `social`). À coller dans Supabase → SQL Editor → Run.
+- Règles : rien de public par défaut, 15 ans et plus, masqué au 3e signalement, pas d'e-mail/téléphone/lien dans les textes, photos redessinées (sans GPS), aucun prix dans une salle publiée. Modérateurs = comptes de `stats_admins`.
+- Visite 3D : la salle (salle3d/) doit répondre à `callit-salle-etat` et accepter `callit-salle-visite` (sans rien écrire dans le localStorage) et dire `{ visite: true }` dans `callit-salle-pret`. Sans ça, la visite montre la vignette.
+- Textes en français seulement pour l'instant (traductions à ajouter avec `outils/i18n_build.py`).
+- Photos : stockage Supabase (1 Go gratuit). Si le trafic grossit, passer les images sur Cloudflare R2.
