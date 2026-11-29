@@ -557,7 +557,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       ...(PKM ? [['#/indices', 'Indices de prix', icon('chart', 18), 'green']] : []),
       // « Ma salle 3D » en bêta (salle-3d.js, 28/11/2026), avec son étiquette
       // Le côté social a son onglet « Social » dans la barre du bas (29/11/2026) : plus d’entrée ici
-      ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="2.5"/><rect x="7.5" y="6.5" width="9" height="9"/><path d="M3.2 3.2l4.3 3.3M20.8 3.2l-4.3 3.3M3.2 20.8l4.3-5.3M20.8 20.8l-4.3-5.3"/><rect x="10.4" y="8.4" width="3.2" height="4.6" rx=".5"/></svg>', '#4a2328', 'Bêta']] : [])
+      ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="4" height="5.5" rx=".7"/><rect x="9" y="4" width="6" height="8.5" rx=".9"/><rect x="10.9" y="6" width="2.2" height="4.5" rx=".4" fill="currentColor" fill-opacity=".55" stroke="none"/><rect x="17.5" y="6" width="4" height="5.5" rx=".7"/><rect x="6" y="16" width="12" height="2" rx="1"/><path d="M8 18c0 1.3-.2 2.2-.6 3M16 18c0 1.3.2 2.2.6 3"/></svg>', '#4a2328', 'Bêta']] : [])
     ];
     const tools = PKM ? [
       // Parcours carte unique (29/11/2026) : « Scanner » donne la carte, sa cote, le centrage et l'état sur un seul résultat
@@ -592,8 +592,8 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   }
   /* Tuiles « Tout CallIt! » de l'accueil (29/11/2026) : 8 fonctions (7 sans la salle 3D) avec les mêmes logos que ce menu. « Masquer » les retire
      (elles restent ici, et reviennent dans Réglages > Affichage). */
-  // Picto de la salle 3D (29/11/2026) : une pièce vue de face, une carte encadrée au mur du fond
-  const CUBE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="2.5"/><rect x="7.5" y="6.5" width="9" height="9"/><path d="M3.2 3.2l4.3 3.3M20.8 3.2l-4.3 3.3M3.2 20.8l4.3-5.3M20.8 20.8l-4.3-5.3"/><rect x="10.4" y="8.4" width="3.2" height="4.6" rx=".5"/></svg>';
+  // Picto de la salle 3D (29/11/2026) : trois tableaux au mur (une carte dans celui du milieu) et un banc, choix C1 de Jérémie
+  const CUBE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="4" height="5.5" rx=".7"/><rect x="9" y="4" width="6" height="8.5" rx=".9"/><rect x="10.9" y="6" width="2.2" height="4.5" rx=".4" fill="currentColor" fill-opacity=".55" stroke="none"/><rect x="17.5" y="6" width="4" height="5.5" rx=".7"/><rect x="6" y="16" width="12" height="2" rx="1"/><path d="M8 18c0 1.3-.2 2.2-.6 3M16 18c0 1.3.2 2.2.6 3"/></svg>';
   function tuiles() {
     const t = [
       PKM ? ['scan', 'Scanner', icon('camera', 18), '#0a7a44'] : ['#/recherche', 'Rechercher une carte', icon('search', 18), '#16161a'],

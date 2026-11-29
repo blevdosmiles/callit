@@ -206,6 +206,7 @@ body.dw-right .home-top .dw-btn { margin-right: 0; margin-left: 8px; }
 .tc-t:active, .tc-t:hover { background: var(--soft); }
 .tc-t > span:last-child { font-weight: 600; overflow-wrap: anywhere; }
 .tc-t .hl-sw { width: 38px; height: 38px; }
+.tc-t .hl-sw svg:not(.nofix) { width: 20px; height: 20px; }
 .hl-sw.sw-live { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 .hl-sw.sw-live .lv-dot { background: #b4232a; width: 12px; height: 12px; }
 .sk-tuiles { height: 232px; margin-top: 16px; border-radius: var(--r-m); }
