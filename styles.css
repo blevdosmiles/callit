@@ -183,6 +183,9 @@ body[data-face="marche"] .fiche-img { max-width: 170px; }
 .tabs a[aria-current="page"] { color: var(--ink); background: var(--chip); }
 .tabs svg { width: 22px; height: 22px; }
 .tabs .brand, .tabs .tabs-end { display: none; }
+/* 5 onglets (avec Social) : chacun prend la même largeur, les noms restent entiers */
+@media (max-width: 699px) { .tabs nav a { flex: 1 1 0; min-width: 0; padding: 6px 2px; } }
+@media (max-width: 380px) { .tabs nav a { font-size: 11px; } }
 @media (min-width: 700px) {
   #app { max-width: 980px; padding-bottom: 40px; padding-top: 64px; }
   .tabs { top: 0; bottom: auto; border-top: 0; border-bottom: 1px solid var(--line); box-shadow: 0 6px 20px -16px rgba(0,0,0,.3); }
@@ -220,6 +223,7 @@ body[data-face="marche"] .fiche-img { max-width: 170px; }
 .setrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 54px; border-bottom: 1px solid var(--line-soft); padding: 6px 0; }
 .setrow:last-child { border-bottom: 0; }
 .setrow input[type="checkbox"] { width: 22px; height: 22px; flex: none; }
+.setrow input.sw[type="checkbox"] { width: 42px; height: 24px; }
 .setrow select { height: var(--h-m); border-radius: var(--r-s); border: 1px solid var(--field-line); background: var(--field); padding: 0 8px; max-width: 60%; }
 
 .bar { height: 8px; border-radius: 4px; background: var(--line-soft); overflow: hidden; }
@@ -228,6 +232,8 @@ body[data-face="marche"] .fiche-img { max-width: 170px; }
 /* Feuille (formulaire d'ajout, filtres) */
 dialog.sheet { border: 0; padding: 0; width: 100%; max-width: 560px; margin: auto auto 0; border-radius: var(--r-m) var(--r-m) 0 0; background: var(--surface); color: var(--ink); max-height: 88vh; }
 dialog.sheet::backdrop { background: rgba(22,22,26,.4); }
+/* Ordinateur : toutes les fenêtres au milieu de l'écran (la règle du bloc ordinateur plus haut était écrasée par celle-ci) */
+@media (min-width: 700px) { dialog.sheet { margin: auto; border-radius: var(--r-m); box-shadow: 0 24px 60px -20px rgba(0,0,0,.45); } }
 .sheet-in { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
 
 /* Petit message de confirmation : discret, aux couleurs de la page (plus de gros bandeau noir) */
@@ -304,6 +310,16 @@ dialog.sheet::backdrop { background: rgba(22,22,26,.4); }
 .lc-leg span { display: inline-flex; align-items: center; gap: 6px; }
 .lc-k { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--muted); flex: none; }
 .lc-k.moy { border-top-style: dashed; }
+/* Fiche carte : les prix des repères sous la courbe (28/11/2026). Moyennes de vente en gris, cote en couleur. */
+.lc-labs { height: 130px; }
+.lc-brk { stroke: var(--line); stroke-dasharray: 2 4; vector-effect: non-scaling-stroke; }
+.lc-jour { width: 6px; height: 6px; }
+.lc-cles { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 12px; padding: 12px 0 2px; border-top: 1px solid var(--line-soft); margin-top: 6px; }
+.lc-cle { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lc-cle b { font-size: var(--t-l, 1.15rem); font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
+.lc-cle span { display: flex; align-items: center; gap: 6px; font-size: var(--t-s); color: var(--muted); line-height: 1.25; }
+.lc-cle:last-child { text-align: right; align-items: flex-end; }
+.lc-k.pt { width: 9px; height: 9px; border: 2px solid var(--muted); border-radius: 50%; background: var(--surface); }
 .lc-cur[hidden], .lc-tip[hidden] { display: none; }
 /* Autres versions : on n'affiche pas les cartes dont aucune image n'existe */
 .hrow.versions .tile:has(.noimg) { display: none; }
@@ -407,7 +423,7 @@ ul.how { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size
 .loss { color: var(--loss); }
 /* Écrans étroits : textes plus longs en allemand, espagnol, italien (le titre de l'écran passe sur deux lignes) */
 @media (max-width: 420px) {
-  .tabs nav a span { text-align: center; line-height: 1.15; hyphens: auto; overflow-wrap: anywhere; }
+  .tabs nav a span { text-align: center; line-height: 1.15; hyphens: manual; overflow-wrap: normal; }
 }
 
 /* Champs de formulaire (Mes decks) */
@@ -432,6 +448,21 @@ textarea.fld { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font
 .ctr-line.v.sel { border-left-width: 3px; }
 .ctr-line.h.sel { border-top-width: 3px; }
 
+/* Résultat du centrage : verso à mesurer, puis « Et maintenant ? » avec deux choix expliqués (29/11/2026) */
+.ctr-etape { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-m); }
+.ctr-etape > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ctr-etape .btn { flex: none; }
+.ctr-suite { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.ctr-suite-t { font-family: var(--serif); font-weight: 700; font-size: var(--t-m); }
+.ctr-choix-g { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ctr-choix { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 12px 26px 12px 12px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--soft); color: inherit; text-decoration: none; }
+.ctr-choix:hover { border-color: var(--ink); }
+.ctr-choix .small { color: var(--muted); line-height: 1.35; }
+.ctr-choix-go { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 22px; color: var(--muted); }
+.ctr-res-liens { gap: 6px 18px; flex-wrap: wrap; justify-content: center; }
+.ctr-res-liens .linkbtn { font-size: var(--t-s); }
+.ctr-seuils summary { cursor: pointer; font-size: var(--t-s); color: var(--muted); }
+.ctr-seuils p { margin: 6px 0 0; }
 .ctr-homelink { display: flex; align-items: center; gap: 8px; margin: 10px 2px 2px; font-size: var(--t-s); text-decoration: none; color: inherit; }
 .ctr-homelink span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -505,9 +536,7 @@ button.ctr-homelink { color: inherit; background: none; border: 0; padding: 0; f
 /* Où faire grader : une carte par société (maquette Gradation) */
 .ag-co { display: flex; flex-direction: column; gap: 3px; border: 1px solid var(--line); text-decoration: none; }
 .ag-co-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: var(--t-m); }
-.ag-plus, .ag-minus { font-size: var(--t-s); line-height: 1.35; }
-.ag-plus { color: #0a5c34; } .ag-minus { color: #8a3a12; }
-:root[data-theme="dark"] .ag-plus { color: var(--gain); } :root[data-theme="dark"] .ag-minus { color: #e3a57a; }
+.ag-info { font-size: var(--t-s); line-height: 1.35; }
 .chips.ctr-types { flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .chips.ctr-types .chip { padding: 0 12px; font-size: var(--t-s); white-space: nowrap; flex: none; }
 .seal-sect { padding-top: 18px; align-items: center; }
@@ -686,6 +715,14 @@ a.seal-coll { text-decoration: none; }
 .ctr-txt { font-size: var(--t-m); }
 .ctr-zooms { display: flex; gap: 6px; margin-top: 6px; }
 .ctr-zoom { width: 52px; height: 52px; border-radius: 10px; background-repeat: no-repeat; border: 1px solid var(--line); }
+/* Vignette touchable : un bouton qui garde exactement l'allure de l'ancienne vignette */
+button.ctr-zoom { flex: none; padding: 0; margin: 0; background-color: transparent; cursor: zoom-in; -webkit-appearance: none; appearance: none; }
+/* Gros plan ouvert en grand (même fenêtre que la photo d'un exemplaire, collection.css : dialog.ph-view) */
+.ctr-zv .ph-view-in .ctr-carte-big { display: block; width: min(92vw, 64vh); height: auto; border-radius: 14px; }
+.ctr-zv .ph-view-in canvas { display: block; width: min(92vw, 72vh); height: auto; border-radius: 14px; }
+.ctr-zv form { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.ctr-zv-cap { display: flex; flex-direction: column; gap: 2px; max-width: min(92vw, 72vh); padding: 8px 14px; border-radius: 12px; background: rgba(10,10,12,.72); text-align: center; color: #fff; font-size: var(--t-s); }
+.ctr-zv-cap span { color: rgba(255,255,255,.78); }
 .ctr-why { display: block; font-size: var(--t-s); color: var(--muted); margin-top: 2px; }
 .ctr-tag { display: inline-block; vertical-align: 1px; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: var(--r-pill); white-space: nowrap; color: var(--muted); border: 1px solid var(--line); }
 .ctr-tag.m { color: var(--gain); border-color: color-mix(in srgb, var(--gain) 35%, transparent); }
@@ -989,3 +1026,109 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .mj { display: flex; flex-wrap: wrap; gap: 8px; }
 .mj .chip { gap: 6px; background: var(--surface); border-color: var(--line); color: var(--ink); }
 .mj .chip.on { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+
+/* Page Centrage après l'Analyse complète : lignes repliées (viewCentrageCourt) */
+.ctr-pli{border:1px solid var(--line);border-radius:var(--r-s,12px);background:var(--surface,#fff);padding:0 14px}
+.ctr-pli summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;font:600 15px var(--sans);cursor:pointer;list-style:none}
+.ctr-pli summary::-webkit-details-marker{display:none}
+.ctr-pli-hint{display:flex;align-items:center;gap:8px;font-weight:500;font-size:13px;color:var(--muted)}
+.ctr-pli-hint b{font-size:18px;color:var(--ink);transition:transform .2s}
+.ctr-pli[open] .ctr-pli-hint b{transform:rotate(90deg)}
+.ctr-pli-in{gap:10px;padding:0 0 14px}
+.ctr-pli .ctr-ask{border-top:0;padding-top:0}
+
+/* Bloc Analyse complète réorganisé (28/11/2026, maquette apercus/analyse-reorganisee) */
+.ctr-hero { display: flex; gap: 14px; align-items: center; }
+.ctr-hero-img { flex: none; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 6px; }
+.ctr-hero-img img { display: block; width: 84px; aspect-ratio: 63 / 88; object-fit: cover; border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.ctr-big { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 6px; }
+.ctr-big > b { font: 700 44px/1 var(--serif); }
+.ctr-hero .ctr-etat { display: inline-flex; flex-wrap: wrap; gap: 4px 6px; align-items: baseline; font-size: 13px; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--gain) 14%, transparent); }
+.ctr-hero .ctr-etat b { color: var(--gain); }
+.ctr-hero .ctr-etat.mid { background: color-mix(in srgb, #b86e00 14%, transparent); } .ctr-hero .ctr-etat.mid b { color: #b86e00; }
+.ctr-hero .ctr-etat.loss { background: color-mix(in srgb, var(--loss) 14%, transparent); } .ctr-hero .ctr-etat.loss b { color: var(--loss); }
+.ctr-lns { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.ctr-ln { border-bottom: 1px solid var(--line); }
+.ctr-ln > summary { list-style: none; display: grid; grid-template-columns: 22px 1fr auto auto 12px; gap: 10px; align-items: center; min-height: 48px; cursor: pointer; }
+.ctr-ln > summary::-webkit-details-marker, .ctr-calc > summary::-webkit-details-marker { display: none; }
+.ctr-ln .ctr-lab { font-weight: 600; }
+.ctr-w { display: flex; gap: 8px; align-items: center; justify-content: flex-end; font-size: 13px; color: var(--muted); text-align: right; }
+.ctr-th { width: 30px; height: 30px; flex: none; border-radius: 6px; border: 1px solid var(--line); background-repeat: no-repeat; }
+.ctr-chev { color: var(--muted); transition: transform .2s; }
+.ctr-ln[open] .ctr-chev, .ctr-calc[open] > summary .ctr-chev { transform: rotate(90deg); }
+.ctr-ln-in { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; padding: 0 0 12px 32px; font-size: 13px; }
+.ctr-avis { align-self: center; color: var(--muted); font-weight: 500; font-size: 13px; padding: 4px; }
+.ctr-calc { font-size: 13px; }
+.ctr-calc > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; min-height: 40px; cursor: pointer; color: var(--muted); }
+.ctr-calc > .stack { padding-bottom: 6px; }
+/* Lien vers les offres Cardmarket sous l'analyse complète : bouton et explication sur la même ligne */
+.ctr-cm { justify-content: center; gap: 12px; flex-wrap: nowrap; align-items: center; }
+.ctr-cm .small { color: var(--muted); line-height: 1.35; min-width: 0; }
+.ctr-cm .small b { color: var(--ink, inherit); font-weight: 600; }
+/* Analyse complète sur ordinateur (28/11/2026) : la carte de l'écran d'attente sur sa nébuleuse à gauche (attente-analyse.css, .aa-vit), note, critères et boutons à droite.
+   Le téléphone garde la petite carte et la présentation validée. */
+.ctr-3dw { display: none; }
+@media (min-width: 900px) {
+  .ctr-full { display: grid; grid-template-columns: 300px minmax(0, 1fr); column-gap: 48px; row-gap: 12px; align-items: start; }
+  .ctr-full > * { grid-column: 2; }
+  .ctr-full > b:first-child { grid-column: 1 / -1; }
+  .ctr-full:has(.ctr-3dw) .ctr-hero-img { display: none; }
+  .ctr-full > .ctr-3dw { display: flex; flex-direction: column; align-items: center; gap: 10px; grid-column: 1; grid-row: 2 / span 7; position: sticky; top: 96px; }
+  .ctr-3dw .small { color: var(--muted); text-align: center; }
+  .ctr-vit { width: 100%; }
+  .ctr-full > .row { justify-content: flex-start !important; }
+  .ctr-full > .ctr-avis { justify-self: start; padding-left: 0; }
+  .ctr-big > b { font-size: 56px; }
+}
+
+/* Résultat du scan d'une carte (28/11/2026) : ta photo et la carte côte à côte, sa cote, puis ce qu'on fait avec la même photo */
+.scan-res .scan-title { font-family: var(--serif); font-weight: 700; font-size: var(--t-l); }
+.scan-res .scan-head .iconbtn { width: 36px; height: 36px; }
+.scan-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: start; }
+.scan-pick { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: start; }
+.scan-pics { display: flex; gap: 10px; }
+.scan-ph, .scan-pics .scan-art { width: 150px; aspect-ratio: 63 / 88; border-radius: 8px; overflow: hidden; flex: none; }
+.scan-ph { object-fit: cover; display: block; background: var(--chip); }
+.scan-art .cimg { padding: 0; border-radius: 8px; height: 100%; }
+.scan-art .cimg img { width: 100%; height: 100%; object-fit: cover; }
+.scan-art .badge, .scan-art .fallback { display: none; }
+.scan-info { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.scan-name { font-family: var(--serif); font-weight: 700; font-size: var(--t-xl); line-height: 1.15; }
+.scan-info .small, .scan-tile .small, .scan-pick .small { color: var(--muted); }
+.scan-px { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.scan-px b { font-size: var(--t-l); }
+.scan-info .col-quick { padding: 0; margin: 0; }
+.scan-acts, .scan-iarow, .scan-foot { gap: 8px; flex-wrap: wrap; align-items: center; }
+.scan-more summary, .scan-txt summary { cursor: pointer; font-weight: 600; }
+.scan-more .scan-tiles { margin-top: 12px; }
+.scan-more .scan-iarow, .scan-more .scan-txt { margin-top: 12px; }
+.scan-more summary { font-size: var(--t-m); }
+.scan-txt summary { font-weight: 500; color: var(--muted); }
+.scan-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 12px; }
+.scan-tile { display: flex; flex-direction: column; gap: 2px; color: var(--ink); text-decoration: none; min-width: 0; font-size: var(--t-s); }
+.scan-tile .scan-art { width: 100%; aspect-ratio: 63 / 88; border-radius: 8px; overflow: hidden; margin-bottom: 6px; }
+.scan-tile b, .scan-tile .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scan-foot { border-top: 1px solid var(--line); padding-top: 12px; }
+@media (max-width: 640px) {
+  .scan-hero, .scan-pick { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .scan-pics { justify-content: center; }
+  .scan-ph, .scan-pics .scan-art { width: calc(50% - 5px); max-width: 132px; }
+  .scan-name { font-size: var(--t-l); }
+  .scan-info { gap: 12px; }
+  .scan-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+}
+/* Accès direct à Cardmarket : à droite de la cote sur la fiche, et petit lien dans les résultats de recherche (28/11/2026) */
+.fc-price .fc-vrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+.fc-cm { flex: none; display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; line-height: 1.2; text-decoration: none; color: var(--ink); }
+.btn.small.fc-cm { padding: 7px 16px; }
+.fc-cmwhat { font-weight: 500; color: var(--muted); font-size: var(--t-s); }
+.cm-go { display: inline-block; margin-top: 3px; font-size: var(--t-s); font-weight: 500; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; white-space: nowrap; }
+.cm-go:hover { color: var(--ink); }
+.cm-go-row { display: flex; align-items: center; gap: 12px; }
+.cm-go-row .btn { flex: none; width: 140px; white-space: nowrap; padding-left: 10px; padding-right: 10px; justify-content: center; }
+.cm-go-row .small { color: var(--muted); line-height: 1.35; min-width: 0; }
+.line .px .cm-go { display: block; }
+/* Fenêtre « Voir les offres » : au milieu de l'écran dès qu'il est assez large (en bas seulement sur téléphone) */
+@media (min-width: 700px) { dialog.sheet.cm-sheet { max-width: 480px; margin: auto; border-radius: var(--r-m); box-shadow: 0 24px 60px -20px rgba(0,0,0,.45); } }
+/* États minimum (Voir les offres, onglet Prix) : nom complet à côté de l'abréviation, plus discret (29/11/2026) */
+.chip .cnd-n { margin-left: 6px; font-weight: 500; opacity: .7; }

@@ -1,0 +1,795 @@
+/* CallIt! · « Salles », le côté social (bêta, 28/11/2026, fil « Ajouter un fil social avec les salles 3D »).
+   Maquettes validées par Jérémie : apercus/salles-social/ (fil, visite, publier, « À grader ? », classeurs envies).
+   - #/salles : le fil. Onglets Pour toi, Abonnements, À grader ?, Moi ; filtre par jeu (tous les jeux, pas que Pokémon).
+   - #/salles/p/<id> : une publication, ses commentaires, le vote « À grader ? » et le suivi de la carte chez PSA, CGC…
+   - #/salles/u/<id> : un collectionneur (pseudo, « Bon œil », ses publications, suivre, bloquer, signaler).
+   - #/salles/moderation : les signalements (comptes de stats_admins seulement).
+   Ce qu'on publie : une analyse CallIt! (photos recto/verso recadrées), des photos d'une carte ou d'un classeur (sans la 3D),
+   ou sa salle 3D (salle-3d.js, #/salle?publier=1). Rien n'est public par défaut.
+   Règles (validées le 28/11/2026) : 15 ans et plus ; masqué tout seul au 3e signalement ; pas d'e-mail, de téléphone ni de lien
+   dans les textes (refusés aussi par la base) ; GPS et autres données des photos retirés (photo redessinée avant l'envoi).
+   Base : outils/supabase/salles.sql (tables sl_*, stockage « social »). */
+(function () {
+  'use strict';
+  if (typeof render !== 'function') return;
+
+  const parts = () => location.hash.replace(/^#\/?/, '').split('?')[0].split('/');
+  const isHere = () => DB && S.face && parts()[0] === 'salles';
+  const PHOTO_URL = p => /^[0-9a-f-]{36}\/[a-z0-9-]{6,60}\.jpg$/.test(p || '') ? `${SUPA.url}/storage/v1/object/public/social/${p}` : '';
+  const COORD = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}|https?:\/\/|www\./i;
+  const aCoord = t => COORD.test(t) || /\+?\d{8,}/.test(String(t).replace(/[\s.\-()/]/g, ''));
+  const NOTES = [6, 7, 8, 9, 10];
+  const SOCIETES = ['PSA', 'CGC', 'Beckett', 'PCA', 'Collect Aura', 'Autre'];
+  const CERT = { PSA: n => 'https://www.psacard.com/cert/' + encodeURIComponent(n), CGC: n => 'https://www.cgccards.com/certlookup/' + encodeURIComponent(n) + '/' };
+  const JEUX = () => Object.keys(GAMES || {});
+  const nomJeu = k => (GAMES[k] && GAMES[k].name) || k;
+  const V = Object.assign({ onglet: 'pour', jeu: '' }, load('salles', {}));
+  const saveV = () => save('salles', { onglet: V.onglet, jeu: V.jeu });
+
+  let profil; // undefined : pas encore lu ; null : pas de profil ; { pseudo }
+  let fil = { cle: '', posts: [], fin: false, charge: false, err: '' };
+  const cache = new Map(); // publications et profils ouverts : { post, coms } / { pseudo, posts, oeil, suivi, nb }
+  const quand = d => { const s = (Date.now() - new Date(d)) / 1000; return s < 3600 ? F('{0} min', Math.max(1, Math.round(s / 60))) : s < 86400 ? F('{0} h', Math.round(s / 3600)) : s < 172800 ? tr('hier') : F('{0} j', Math.round(s / 86400)); };
+  const initiale = p => esc((p || '?').slice(0, 1).toUpperCase());
+  const couleur = id => ['#3a6ea5', '#b04a7a', '#b07a2a', '#5b8a5a', '#7a5ab0', '#a54a3a', '#3a8a8a'][parseInt(String(id).replace(/[^0-9a-f]/g, '').slice(0, 6) || '0', 16) % 7];
+  const av = (id, p, cl = '') => `<span class="so-av ${cl}" style="background:${couleur(id)}">${initiale(p)}</span>`;
+  const noteTxt = n => n == null ? '' : String(n).replace('.', ',');
+
+  /* ---------- Compte et profil ---------- */
+  async function client() { const c = await supa(); if (!c) throw new Error(tr('Pas de connexion')); return c; }
+  async function lireProfil() {
+    if (!me) { profil = null; return null; }
+    try { const c = await client(); const { data } = await c.from('sl_profils').select('pseudo').eq('user_id', me.id).maybeSingle(); profil = data || null; }
+    catch (e) { profil = null; }
+    return profil;
+  }
+  // Âge minimum sans accord des parents (RGPD, art. 8) : 16 ans dans les pays qui n'ont pas abaissé l'âge, 15 ailleurs (notre règle)
+  const AGE16 = ['DE', 'NL', 'IE', 'LU', 'SK', 'HU', 'RO', 'HR', 'PL'];
+  const ageMin = () => AGE16.includes(S.country) ? 16 : 15;
+  // Avant toute action : un compte, puis un pseudo (avec « J'ai 15 ans ou plus », 16 dans certains pays)
+  // act = ce que la personne voulait faire (voter, suivre…) : gardé pendant la création du compte, puis refait tout seul
+  async function pret(act) {
+    if (!me) { if (act) save('slAttente', { ...act, t: Date.now() }); feuilleCompte(act); return false; }
+    if (profil === undefined) await lireProfil();
+    if (profil) return true;
+    return choisirPseudo();
+  }
+  // Créer son compte (ou se connecter) sans quitter le fil : lien de connexion par e-mail
+  function feuilleCompte(act) {
+    const quoi = act && act.k === 'vote' ? tr('Pour que ton vote compte') : act && act.k === 'publier' ? tr('Pour publier tes cartes') : tr('Pour voter, publier et suivre des collectionneurs');
+    const d = document.createElement('dialog'); d.className = 'sheet';
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Crée ton compte gratuit')}</b>
+    <p class="small" style="margin:0">${esc(quoi)}. ${tr('Les autres ne voient que ton pseudo, jamais ton e-mail.')}</p>
+    <input class="fld" name="e" type="email" inputmode="email" autocomplete="email" placeholder="${tr('Ton adresse e-mail')}" required>
+    <div class="so-err small" role="alert"></div>
+    <div class="small">${tr('Déjà un compte ? Mets la même adresse : le lien te connecte.')}</div>
+    <div class="btns"><button class="btn" value="cancel" formnovalidate>${tr('Annuler')}</button><button class="btn primary" value="ok">${tr('Recevoir le lien')}</button></div></form>`;
+    document.body.appendChild(d);
+    d.querySelector('form').addEventListener('submit', async e => {
+      if (!e.submitter || e.submitter.value !== 'ok') { save('slAttente', null); return; }
+      e.preventDefault();
+      const em = d.querySelector('[name=e]').value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { d.querySelector('.so-err').textContent = tr('Vérifie ton adresse e-mail.'); return; }
+      e.submitter.disabled = true; save('retourConnexion', location.hash);
+      try { await sendMagicLink(em); } catch (er) { /* le message d'erreur vient de sendMagicLink */ }
+      d.querySelector('form').innerHTML = `<b style="font-size:var(--t-l)">${tr('Regarde tes e-mails')}</b><p style="margin:0">${F('Lien envoyé à {0}. Ouvre-le sur cet appareil : tu reviens ici, connecté.', `<b>${esc(em)}</b>`)}${act && act.k === 'vote' ? ' ' + tr('Ton vote partira tout seul.') : ''}</p><p class="small" style="margin:0">${tr('Pense à regarder dans les indésirables.')}</p><div class="btns"><button class="btn primary" value="cancel">${tr('OK')}</button></div>`;
+    });
+    d.addEventListener('close', () => d.remove());
+    d.showModal();
+  }
+  // Après la connexion : refaire l'action laissée en attente (au plus 1 jour)
+  let reprise = false;
+  async function reprendre() {
+    const a = load('slAttente', null); if (reprise || !me || !a) return;
+    reprise = true; save('slAttente', null);
+    try {
+      if (Date.now() - (a.t || 0) > 864e5 || !(await pret())) return;
+      const c = await client();
+      if (a.k === 'vote') await voter(a.id, a.oui === '1', null);
+      else if (a.k === 'suivre') { await c.from('sl_abonnements').insert({ suivi: a.u }); fil.posts.forEach(p => { if (p.user_id === a.u) p.suivi = true; }); dessiner(); toast(tr('C’est fait.')); }
+      else if (a.k === 'aime') { await c.from('sl_aime').insert({ post_id: +a.id }); rafraichir(a.id); }
+      else if (a.k === 'aimecom') { await c.from('sl_aime_com').insert({ com_id: +a.id }); if (a.p) rafraichir(a.p); }
+      else if (a.k === 'publier') choisirPublier();
+    } catch (e) { /* rien : la personne peut refaire l'action */ }
+    finally { reprise = false; }
+  }
+  function choisirPseudo() {
+    return new Promise(ok => {
+      const d = document.createElement('dialog'); d.className = 'sheet';
+      d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Ton pseudo')}</b>
+      <p class="small" style="margin:0">${tr('C’est le seul nom que les autres verront. Pas de nom de famille.')}</p>
+      <input class="fld" name="p" maxlength="20" autocomplete="off" placeholder="${tr('3 à 20 lettres, chiffres, . _ -')}" pattern="[A-Za-z0-9._\\-]{3,20}" required>
+      <label class="row so-check"><input type="checkbox" name="age" required><span>${F('J’ai {0} ans ou plus', ageMin())}</span></label>
+      <div class="small">${F('En participant, tu acceptes les {0}.', `<a href="#/confidentialite">${tr('règles du Social')}</a>`)}</div>
+      <div class="so-err small" role="alert"></div>
+      <div class="btns"><button class="btn" value="cancel" formnovalidate>${tr('Annuler')}</button><button class="btn primary" value="ok">${tr('Valider')}</button></div></form>`;
+      document.body.appendChild(d);
+      const err = m => { d.querySelector('.so-err').textContent = m; };
+      d.querySelector('form').addEventListener('submit', async e => {
+        if (e.submitter && e.submitter.value !== 'ok') return;
+        e.preventDefault();
+        const p = d.querySelector('[name=p]').value.trim();
+        if (!/^[A-Za-z0-9._-]{3,20}$/.test(p)) return err(tr('3 à 20 lettres, chiffres, . _ -'));
+        if (!d.querySelector('[name=age]').checked) return err(F('Le Social est réservé aux {0} ans et plus.', ageMin()));
+        try {
+          const c = await client(); const { error } = await c.from('sl_profils').insert({ pseudo: p, quinze_ans: true });
+          if (error) return err(error.code === '23505' ? tr('Ce pseudo est déjà pris.') : tr('Envoi impossible. Réessaie plus tard.'));
+          profil = { pseudo: p }; d.close('ok');
+        } catch (er) { err(tr('Envoi impossible. Réessaie plus tard.')); }
+      });
+      d.addEventListener('close', () => { d.remove(); ok(!!profil); });
+      d.showModal();
+    });
+  }
+
+  /* ---------- Lecture ---------- */
+  async function page(onglet, avant, qui, un) {
+    const c = await client();
+    const { data, error } = await c.rpc('sl_fil', { onglet, jeu_choisi: onglet === 'profil' || un ? null : V.jeu || null, avant: avant || null, qui: qui || null, un: un || null });
+    if (error) throw error;
+    return data || [];
+  }
+  async function chargerFil(plus) {
+    const cle = V.onglet + '|' + V.jeu + '|' + (me ? me.id : '');
+    if (fil.charge || (plus && fil.fin)) return;
+    if (!plus || fil.cle !== cle) fil = { cle, posts: [], fin: false, charge: false, err: '' };
+    fil.charge = true; if (!plus) dessiner();
+    try {
+      const avant = plus && fil.posts.length ? fil.posts[fil.posts.length - 1].id : null;
+      let l = await page(V.onglet === 'moi' ? 'moi' : V.onglet, avant);
+      if (V.onglet === 'grader') { if (!plus) mixVu = new Set(); l = melanger(l); }
+      fil.posts.push(...l); fil.fin = l.length < 20; fil.err = '';
+    } catch (e) { fil.err = tr('Le fil ne s’est pas chargé. Vérifie ta connexion.'); }
+    fil.charge = false; dessiner();
+  }
+
+  /* ---------- Fil « À grader ? » mélangé selon mes préférés ----------
+     Sur le téléphone seulement : les préférés viennent de ma collection et de mes envies (rien n'est envoyé).
+     Ordre de départ : 3 cartes de mes Pokémon (ou personnages) préférés, 2 de mes illustrateurs, 1 de mes sets,
+     1 « découverte » (le reste, les cartes sans vote d'abord). Ces poids bougent tout seuls : un type de carte
+     sur lequel je vote ou que j'ouvre souvent monte, un type devant lequel je quitte le fil descend.
+     GoatCounter compte aussi, sans nom ni identifiant, les vues, les gestes et les départs par type (social-grader/…),
+     pour régler les poids de départ. */
+  const MIX0 = { P: 3, I: 2, S: 1, D: 1 }, MIXK = ['P', 'I', 'S', 'D'];
+  const mixCat = new Map(); // id de publication → type (P, I, S, D)
+  let mixVu = new Set(), mixDernier = '';
+  const sujet = c => PKM ? (c.dex ? 'd' + c.dex : '') : (cardName(c, 'en') || '').toLowerCase();
+  const nomSujet = c => (PKM && UI === 'fr' && speciesFr(c)) || cardName(c);
+  function prefs() {
+    const k = GAME + '|' + collection.length + '|' + wish.items.length;
+    if (prefs.k === k) return prefs.v;
+    const P = new Map(), I = new Map(), St = new Map(), noms = new Map();
+    const add = (key, w) => {
+      const c = BYKEY.get(key); if (!c) return;
+      const s = sujet(c); if (s) { P.set(s, (P.get(s) || 0) + w); if (!noms.has(s)) noms.set(s, nomSujet(c)); }
+      const i = ill(c); if (i && !/^(none|unknown|n\/a)$/i.test(i)) I.set(i, (I.get(i) || 0) + w);
+      if (c.set) St.set(c.set.id, (St.get(c.set.id) || 0) + w);
+    };
+    for (const x of collection) add(x.key, Math.min(x.qty || 1, 3));
+    for (const x of wish.items) add(x.key, 2);
+    const top = (m, n) => new Set([...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]));
+    prefs.k = k; return (prefs.v = { P: top(P, 10), I: top(I, 8), S: top(St, 6), noms });
+  }
+  function classer(p, pr) {
+    const c = p.carte && p.carte.cle && (!p.jeu || p.jeu === GAME) ? BYKEY.get(p.carte.cle) : null;
+    const n = (p.oui || 0) + (p.non || 0);
+    if (c) {
+      const s = sujet(c), i = ill(c);
+      if (s && pr.P.has(s)) return { k: 'P', ic: '★', why: F(PKM ? 'Ton Pokémon préféré : {0}' : 'Une carte que tu collectionnes : {0}', pr.noms.get(s) || nomSujet(c)) };
+      if (i && pr.I.has(i)) return { k: 'I', ic: '✎', why: F('Illustrée par {0}, que tu aimes', i) };
+      if (c.set && pr.S.has(c.set.id)) return { k: 'S', ic: '◆', why: F('Un set que tu collectionnes : {0}', setName(c.set)) };
+    }
+    return { k: 'D', ic: n ? '' : '1', why: n ? '' : tr('Personne n’a encore voté : sois le premier') };
+  }
+  function poids() {
+    const st = load('slMix', {}), w = {};
+    const taux = k => { const x = st[k] || {}; return ((x.c || 0) + 1) / ((x.v || 0) + (x.d || 0) * 2 + 4); };
+    const vus = MIXK.reduce((a, k) => a + ((st[k] || {}).v || 0), 0);
+    const moy = MIXK.reduce((a, k) => a + taux(k), 0) / MIXK.length;
+    for (const k of MIXK) w[k] = vus < 20 ? MIX0[k] : Math.max(1, Math.round(MIX0[k] * Math.min(2, Math.max(0.5, taux(k) / moy))));
+    return w;
+  }
+  function melanger(l) {
+    const pr = prefs(), w = poids(), q = { P: [], I: [], S: [], D: [] }, fin = [];
+    for (const p of l) {
+      const x = classer(p, pr); p._why = x.why; p._ic = x.ic; mixCat.set(String(p.id), x.k);
+      // déjà votée, ou la mienne : rien à juger, en bas
+      if (p.mon_vote || (me && p.user_id === me.id) || !p.a_grader) fin.push(p); else q[x.k].push(p);
+    }
+    // découverte : les cartes avec peu de votes passent devant
+    q.D.sort((a, b) => (((a.oui || 0) + (a.non || 0)) >= 3) - (((b.oui || 0) + (b.non || 0)) >= 3));
+    const motif = MIXK.flatMap(k => Array(w[k]).fill(k)), out = [];
+    while (MIXK.some(k => q[k].length)) for (const k of motif) if (q[k].length) out.push(q[k].shift());
+    return out.concat(fin);
+  }
+  function compter(quoi, k) {
+    if (!k) return;
+    const st = load('slMix', {}); st[k] = st[k] || {}; st[k][quoi] = (st[k][quoi] || 0) + 1; save('slMix', st);
+    try { if (window.goatcounter && goatcounter.count) goatcounter.count({ path: 'social-grader/' + { v: 'vu', c: 'geste', d: 'depart' }[quoi] + '/' + k, title: '', event: true }); } catch (e) { /* rien */ }
+  }
+  const mixGeste = id => { if (V.onglet === 'grader' && !parts()[1]) compter('c', mixCat.get(String(id))); };
+  const mixDepart = () => { if (mixDernier) { compter('d', mixCat.get(mixDernier)); mixDernier = ''; } };
+  let mixObs = null;
+  function observer() {
+    if (mixObs) mixObs.disconnect();
+    if (V.onglet !== 'grader' || parts()[1] || !('IntersectionObserver' in window)) return;
+    mixObs = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return;
+      const id = e.target.dataset.pid; mixDernier = id;
+      if (!mixVu.has(id)) { mixVu.add(id); compter('v', mixCat.get(id)); }
+    }), { threshold: 0.6 });
+    app.querySelectorAll('.so-post[data-pid]').forEach(el => mixObs.observe(el));
+  }
+  document.addEventListener('click', e => { const l = e.target.closest && e.target.closest('.so-post a[href^="#/salles/p/"]'); if (l) mixGeste(l.closest('[data-pid]').dataset.pid); }, true);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && isHere() && V.onglet === 'grader') mixDepart(); });
+
+  /* ---------- Dessin d'une publication ---------- */
+  // Icônes au trait (pas d'emoji)
+  const ICO = {
+    oui: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',
+    non: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    com: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>'
+  };
+  const QUOI = { salle: 'a ouvert sa salle', carte: 'a posté une carte', analyse: 'a analysé une carte', classeur: 'a posté un classeur' };
+  // Jusqu'à 8 photos : recto, verso, 4 angles et 2 surface (carte, analyse) ou 8 photos d'un classeur
+  const MAXPH = 8, PLACES = ['recto', 'verso', 'angle', 'angle', 'angle', 'angle', 'surface', 'surface'];
+  function photosDe(p) {
+    const ph = (p.carte && p.carte.photos) || [], ro = (p.carte && p.carte.roles) || [];
+    return ph.slice(0, MAXPH).map((n, i) => ({ u: PHOTO_URL(n), r: PLACES.includes(ro[i]) ? ro[i] : '' })).filter(x => x.u);
+  }
+  // Nom de chaque photo : « Recto », « Angle 2 », « Surface 1 »… (ou « Photo 3 » sans rôle)
+  function nomsPhotos(ph, analyse) {
+    const n = {}; return ph.map((x, i) => {
+      const r = x.r || (analyse ? ['recto', 'verso'][i] : '');
+      if (r === 'recto') return tr('Recto'); if (r === 'verso') return tr('Verso');
+      if (r === 'angle' || r === 'surface') { n[r] = (n[r] || 0) + 1; return F(r === 'angle' ? 'Angle {0}' : 'Surface {0}', n[r]); }
+      return F('Photo {0}', i + 1);
+    });
+  }
+  function blocVote(p, court) {
+    if (!p.a_grader) return '';
+    const a = me && p.user_id === me.id, voted = p.mon_vote, n = p.oui + p.non, recu = p.grade && p.grade.etat === 'recue';
+    const avis = n ? `${p.note_moy != null ? `${tr('Avis')} <b>${noteTxt(p.note_moy)}</b> · ` : ''}${F(n > 1 ? '{0} votes' : '{0} vote', n)}` : tr('Pas encore de vote');
+    const pill = p.carte && p.carte.note ? `<span class="so-pill">CallIt! <b>${esc(noteTxt(p.carte.note))}</b> ${tr('max')}</span>` : '';
+    const tete = `<div class="so-q"><b>${tr('À grader ?')}</b>${voted || a || recu ? `<span class="so-pill">${avis}</span>` : pill}</div>`;
+    if (court === 'mini') return tete;
+    if (voted || a || recu) return tete + (n ? `<div class="so-bar-l"><span>${tr('À grader')}</span><div class="so-bar"><i style="width:${Math.round(100 * p.oui / n)}%"></i></div><span>${F('{0} % oui', Math.round(100 * p.oui / n))}</span></div>` : '');
+    return tete + `<div class="so-vote"><button class="btn" data-so="vote" data-id="${p.id}" data-oui="1">${ICO.oui} ${tr('Oui, à grader')}</button><button class="btn" data-so="vote" data-id="${p.id}" data-oui="0">${ICO.non} ${tr('Non')}</button></div>${n ? `<div class="small so-hint">${tr('Vote pour voir l’avis des autres')}</div>` : ''}`;
+  }
+  function suiviGrade(p, detail) {
+    const g = p.grade; if (!g) return '';
+    if (g.etat === 'envoyee') return `<div class="so-status"><span class="so-dot"></span><span><b>${F('Envoyée chez {0}', esc(g.societe || ''))}</b> · ${quand(g.quand)}</span></div>`;
+    if (g.etat === 'recue') {
+      const lien = CERT[g.societe] && g.cert ? `<a class="btn small" href="${CERT[g.societe](g.cert)}" target="_blank" rel="noopener">${tr('Vérifier')}</a>` : '';
+      return `<div class="so-status ok"><span class="so-dot"></span><span class="grow"><b>${esc(g.societe || '')} ${esc(noteTxt(g.note))}</b>${detail && g.cert ? ` · ${tr('certificat')} ${esc(g.cert)}` : ''}</span>${lien}</div>`;
+    }
+    return '';
+  }
+  function carte(p, detail) {
+    const ph = photosDe(p), titre = p.carte ? [p.carte.nom, p.carte.info].filter(Boolean).join(' · ') : '';
+    const sous = p.kind === 'salle' ? tr(QUOI.salle) : titre || tr(QUOI[p.kind] || '');
+    const moi = me && p.user_id === me.id;
+    const tete = `<div class="so-who">${av(p.user_id, p.pseudo)}<a class="grow so-lien" href="#/salles/u/${p.user_id}"><span class="so-name">${esc(p.pseudo)}</span><span class="small">${esc(sous)} · ${quand(p.cree)}${p.jeu && p.kind !== 'salle' ? ' · ' + esc(nomJeu(p.jeu)) : ''}</span></a>${moi ? '' : p.suivi ? '' : `<button class="btn small" data-so="suivre" data-u="${p.user_id}">${tr('Suivre')}</button>`}<button class="iconbtn so-plus" data-so="plus" data-id="${p.id}" aria-label="${tr('Plus')}">⋯</button></div>`;
+    let corps = '';
+    if (p.kind === 'salle') {
+      const v = PHOTO_URL(p.vignette);
+      corps = `<a class="so-salle" href="#/salle/v/${p.user_id}">${v ? `<img src="${v}" alt="" loading="lazy">` : '<span class="so-salle-vide"></span>'}<span class="btn small so-visiter">${tr('Visiter')}</span></a>`;
+    } else if (ph.length) {
+      corps = `<button class="so-duo n${Math.min(ph.length, 2)}" data-so="voir" data-id="${p.id}" aria-label="${tr('Voir les photos en grand')}">${ph.slice(0, 2).map(x => `<img src="${x.u}" alt="" loading="lazy">`).join('')}<span class="so-zoom">⤢ ${p.kind === 'analyse' && ph.length <= 2 ? tr('Recto, verso, 4 coins') : F(ph.length > 1 ? '{0} photos' : '{0} photo', ph.length)}</span></button>`;
+    }
+    const txt = p.texte ? `<p class="so-txt" data-noi18n>${esc(p.texte)}</p>` : '';
+    const pied = `<div class="so-acts"><button class="so-act${p.j_aime ? ' on' : ''}" data-so="aime" data-id="${p.id}" aria-pressed="${!!p.j_aime}">${p.j_aime ? '♥' : '♡'} ${p.aime}</button>${detail ? `<span class="so-act">${ICO.com} ${p.nb_com}</span>` : `<a class="so-act" href="#/salles/p/${p.id}" aria-label="${tr('Commentaires')}">${ICO.com} ${p.nb_com}</a>`}</div>`;
+    const why = !detail && V.onglet === 'grader' && p._why && !p.mon_vote ? `<div class="so-why${p._ic === '1' ? ' n' : ''}" data-noi18n><i aria-hidden="true">${p._ic}</i>${esc(p._why)}</div>` : '';
+    return `<article class="so-post" data-pid="${p.id}">${tete}${why}${corps}${blocVote(p)}${txt}${suiviGrade(p, detail)}${pied}</article>`;
+  }
+
+  /* ---------- Écrans ---------- */
+  const ONGLETS = [['pour', 'Pour toi'], ['abos', 'Suivis'], ['grader', 'À grader ?'], ['moi', 'Moi']];
+  function ecranFil() {
+    const jeux = JEUX();
+    const tete = `<div class="top">${`<button class="iconbtn dw-btn" data-act="vymenu" aria-label="${tr('Menu')}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>`}<h1 class="title grow">${tr('Social')}</h1><span class="so-beta">${tr('Bêta')}</span><button class="btn primary" data-so="publier">+ ${tr('Publier')}</button></div>`;
+    const ch = `<div class="chips so-chips">${ONGLETS.map(([k, l]) => `<button class="chip${V.onglet === k ? ' on' : ''}" data-so="onglet" data-k="${k}" aria-pressed="${V.onglet === k}">${tr(l)}</button>`).join('')}${jeux.length > 1 ? `<select class="chip so-jeu" data-so="jeu" aria-label="${tr('Jeu')}"><option value="">${tr('Tous les jeux')}</option>${jeux.map(k => `<option value="${k}"${V.jeu === k ? ' selected' : ''}>${esc(nomJeu(k))}</option>`).join('')}</select>` : ''}</div>`;
+    let liste;
+    if (fil.err) liste = `<div class="so-vide"><p>${esc(fil.err)}</p><button class="btn" data-so="recharger">${tr('Réessayer')}</button></div>`;
+    else if (!fil.posts.length && fil.charge) liste = `<div class="so-vide small">${tr('Chargement…')}</div>`;
+    else if (!fil.posts.length) liste = `<div class="so-vide"><p>${V.onglet === 'abos' ? tr('Tu ne suis encore personne. Touche « Suivre » sur une publication.') : V.onglet === 'moi' ? tr('Tu n’as encore rien publié.') : tr('Rien pour l’instant. Sois le premier à publier !')}</p><button class="btn primary" data-so="publier">+ ${tr('Publier')}</button></div>`;
+    else liste = fil.posts.map(p => carte(p)).join('') + (fil.fin ? '' : `<button class="btn so-plus-btn" data-so="encore">${fil.charge ? tr('Chargement…') : tr('Voir plus')}</button>`);
+    const accueil = load('slAccueilVu', false) ? '' : `<div class="so-blk so-accueil"><div class="so-accueil-h"><b class="grow">${tr('Bienvenue dans le Social')}</b><button class="iconbtn so-plus" data-so="accueilvu" aria-label="${tr('Fermer')}">✕</button></div><p class="small" style="margin:4px 0 0">${tr('Montre tes cartes, demande aux autres si elles valent le grading, vote sur les leurs et visite leurs salles 3D.')}</p></div>`;
+    const maSalle = V.onglet === 'moi' && window.CallItSalle && CallItSalle.dispo() ? `<div class="so-blk row"><span class="grow small">${tr('Ta salle 3D reste privée tant que tu ne la publies pas.')}</span><a class="btn small" href="#/salle?publier=1">${tr('Publier ma salle')}</a></div>` : '';
+    return `<div class="so">${tete}${ch}<div class="so-feed">${accueil}${maSalle}${liste}</div></div>${tabs('salles')}`;
+  }
+  function ecranPost(id) {
+    const x = cache.get('p' + id);
+    const tete = `<div class="top">${backBtn()}<h1 class="title grow">${x && x.post && x.post.a_grader ? tr('À grader ?') : tr('Publication')}</h1></div>`;
+    if (!x || x.charge) return `<div class="so">${tete}<div class="so-vide small">${tr('Chargement…')}</div></div>`;
+    if (!x.post) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Cette publication n’existe plus ou n’est pas visible.')}</p></div></div>`;
+    const p = x.post, moi = me && p.user_id === me.id;
+    const cmp = p.a_grader && (p.mon_vote || moi || (p.grade && p.grade.etat === 'recue')) ? `<div class="so-blk"><div class="so-cmp"><div><span class="small">${tr('Analyse CallIt!')}</span><b>${p.carte && p.carte.note ? esc(noteTxt(p.carte.note)) : '–'}</b> <span class="small">${tr('au mieux')}</span></div><div><span class="small">${tr('Avis de la communauté')}</span><b>${p.note_moy != null ? esc(noteTxt(p.note_moy)) : '–'}</b> <span class="small">${F(p.oui + p.non > 1 ? '{0} votes' : '{0} vote', p.oui + p.non)}</span></div></div>${p.mon_vote ? `<div class="small" style="margin-top:6px">${F('Tu as voté {0}.', (p.mon_vote.oui ? tr('oui') : tr('non')) + (p.mon_vote.note != null ? ', ' + noteTxt(p.mon_vote.note) : ''))} <button class="linkbtn" data-so="voir" data-id="${p.id}">${tr('Changer')}</button></div>` : ''}</div>` : '';
+    const suivi = moi && p.a_grader ? (!p.grade ? `<div class="so-blk row"><span class="grow small">${tr('Tu l’envoies faire grader ? Dis-le, les votants verront qui avait raison.')}</span><button class="btn small" data-so="envoyee" data-id="${p.id}">${tr('Envoyée')}</button></div>`
+      : p.grade.etat === 'envoyee' ? `<div class="so-blk row"><span class="grow small">${tr('Ta carte est revenue ? Entre la note et le numéro du certificat.')}</span><button class="btn small" data-so="recue" data-id="${p.id}">${tr('Note reçue')}</button></div>` : '') : '';
+    const coms = (x.coms || []).map(c => `<div class="so-com">${av(c.user_id, c.pseudo, 'p')}<div class="grow"><a class="so-name" href="#/salles/u/${c.user_id}">${esc(c.pseudo || '?')}</a>${c.vote ? `<span class="so-vt">${c.vote.oui ? tr('oui') : tr('non')}${c.vote.note != null ? ' · ' + esc(noteTxt(c.vote.note)) : ''}</span>` : ''}<div data-noi18n>${esc(c.texte)}</div><div class="small so-com-pied"><button class="so-act so-com-aime${c.j_aime ? ' on' : ''}" data-so="aimecom" data-id="${c.id}" data-p="${p.id}" aria-pressed="${!!c.j_aime}" aria-label="${tr('J’aime')}">${c.j_aime ? '♥' : '♡'}${c.aime ? ' ' + c.aime : ''}</button> · ${quand(c.cree)}${(me && (c.user_id === me.id || moi)) ? ` · <button class="linkbtn" data-so="suppcom" data-c="${c.id}">${tr('Supprimer')}</button>` : me ? ` · <button class="linkbtn" data-so="signaler" data-t="commentaire" data-c="${c.id}">${tr('Signaler')}</button>` : ''}</div></div></div>`).join('');
+    const ecrire = p.commentaires_ok ? `<form class="so-ecrire" data-so-form="com" data-id="${p.id}"><input class="fld" name="t" maxlength="500" placeholder="${tr('Écrire un commentaire…')}" autocomplete="off"><button class="btn">${tr('Envoyer')}</button></form>` : `<div class="small">${tr('Commentaires fermés par l’auteur.')}</div>`;
+    return `<div class="so">${tete}<div class="so-feed">${carte(p, true)}${lienOk(p.carte && p.carte.lien) ? `<a class="so-blk row so-lien-an" href="${esc(lienOk(p.carte.lien))}" target="_blank" rel="noopener"><span class="grow"><b>${tr('Voir l’analyse')}</b><span class="small" style="display:block">${tr('Défauts, gros plans et centrage')}</span></span><span class="btn small">${tr('Ouvrir')}</span></a>` : ''}${cmp}${suivi}<div class="so-blk"><b>${F(p.nb_com > 1 ? '{0} commentaires' : '{0} commentaire', p.nb_com)}</b>${coms}${ecrire}</div></div></div>`;
+  }
+  function ecranProfil(uid) {
+    const x = cache.get('u' + uid), moi = me && me.id === uid;
+    const tete = `<div class="top">${backBtn()}<h1 class="title grow">${x && x.pseudo ? esc(x.pseudo) : tr('Collectionneur')}</h1>${x && x.pseudo && !moi ? `<button class="iconbtn" data-so="plusu" data-u="${uid}" aria-label="${tr('Plus')}">⋯</button>` : ''}</div>`;
+    if (!x || x.charge) return `<div class="so">${tete}<div class="so-vide small">${tr('Chargement…')}</div></div>`;
+    if (!x.pseudo) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Ce profil n’existe plus ou n’est pas visible.')}</p></div></div>`;
+    const o = x.oeil || { total: 0, justes: 0 };
+    const info = `<div class="so-blk so-prof">${av(uid, x.pseudo, 'g')}<div class="grow"><div class="small">${F(x.nb > 1 ? '{0} abonnés' : '{0} abonné', x.nb || 0)}</div>${o.total ? `<span class="so-oeil">◉ ${tr('Bon œil')} ${o.justes}/${o.total}</span>` : `<span class="small">${tr('Bon œil : pas encore de carte revenue gradée')}</span>`}</div>${moi ? '' : `<button class="btn ${x.suivi ? '' : 'primary'}" data-so="${x.suivi ? 'nesuisplus' : 'suivre'}" data-u="${uid}">${x.suivi ? tr('Abonné') : tr('Suivre')}</button>`}</div>`;
+    const salle = x.salle ? `<a class="so-blk row" href="#/salle/v/${uid}"><span class="grow"><b>${tr('Sa salle 3D')}</b></span><span class="btn small">${tr('Visiter')}</span></a>` : '';
+    return `<div class="so">${tete}<div class="so-feed">${info}${salle}${(x.posts || []).map(p => carte(p)).join('') || `<div class="so-vide small">${tr('Rien de publié pour l’instant.')}</div>`}</div></div>`;
+  }
+  function ecranModeration() {
+    const x = cache.get('mod');
+    const tete = `<div class="top">${backBtn()}<h1 class="title grow">${tr('Modération')}</h1></div>`;
+    if (!x || x.charge) return `<div class="so">${tete}<div class="so-vide small">${tr('Chargement…')}</div></div>`;
+    if (x.err) return `<div class="so">${tete}<div class="so-vide"><p>${esc(x.err)}</p></div></div>`;
+    const MOTIF = { insulte: 'Insulte', choquant: 'Contenu choquant', arnaque: 'Arnaque', perso: 'Données personnelles', autre: 'Autre' };
+    const l = x.liste.map(s => { const c = s.contenu || {}, ph = c.carte ? (c.carte.photos || []).map(PHOTO_URL).filter(Boolean) : c.vignette ? [PHOTO_URL(c.vignette)].filter(Boolean) : [];
+      return `<div class="so-blk"><div class="row"><b class="grow">${esc(s.cible)} · ${F(s.nb > 1 ? '{0} signalements' : '{0} signalement', s.nb)}</b>${c.cache ? `<span class="so-pill">${tr('masqué')}</span>` : ''}</div>
+      <div class="small">${tr('Auteur')} : ${esc(c.pseudo || '?')} · ${(s.motifs || []).map(m => esc(tr(MOTIF[m.motif] || m.motif)) + (m.texte ? ' « ' + esc(m.texte) + ' »' : '')).join(' · ')}</div>
+      ${c.texte ? `<p class="so-txt" data-noi18n>${esc(c.texte)}</p>` : ''}${ph.length ? `<div class="so-mod-ph">${ph.map(u => `<img src="${u}" alt="">`).join('')}</div>` : ''}
+      <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn small" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="garder">${tr('Garder')}</button><button class="btn small" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="retirer">${tr('Retirer')}</button><button class="btn small primary ink" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="suspendre">${tr('Retirer et suspendre')}</button></div></div>`; }).join('');
+    return `<div class="so">${tete}<div class="so-feed">${l || `<div class="so-vide small">${tr('Aucun signalement en attente.')}</div>`}<p class="small">${tr('Au retrait, l’auteur doit pouvoir savoir pourquoi : réponds-lui depuis request@callitcards.com s’il écrit.')}</p></div></div>`;
+  }
+
+  function dessiner() {
+    if (!isHere()) return;
+    const [, a, b] = parts();
+    const y = scrollY;
+    app.innerHTML = a === 'p' ? ecranPost(b) : a === 'u' ? ecranProfil(b) : a === 'moderation' ? ecranModeration() : ecranFil();
+    if (typeof i18nApply === 'function') i18nApply(app);
+    scrollTo(0, y);
+    if (a !== 'p' && a !== 'u') observer();
+  }
+
+  /* ---------- Chargements par écran ---------- */
+  async function chargerPost(id) {
+    const k = 'p' + id; cache.set(k, { charge: true }); dessiner();
+    try {
+      const c = await client();
+      const [l, coms] = await Promise.all([page('pour', null, null, +id), c.from('sl_commentaires').select('id,user_id,texte,cree').eq('post_id', id).order('cree').limit(200)]);
+      const post = l[0] || null, cl = coms.data || [];
+      const ids = [...new Set(cl.map(x => x.user_id))];
+      const [pr, vo] = ids.length ? await Promise.all([c.from('sl_profils').select('user_id,pseudo').in('user_id', ids), c.from('sl_votes').select('user_id,oui,note').eq('post_id', id).in('user_id', ids)]) : [{ data: [] }, { data: [] }];
+      const ps = new Map((pr.data || []).map(x => [x.user_id, x.pseudo])), vs = new Map((vo.data || []).map(x => [x.user_id, x]));
+      // j'aime des commentaires (une ligne par j'aime) : nombre + le mien ; les plus aimés passent en haut
+      const cids = cl.map(x => x.id), ai = cids.length ? ((await c.from('sl_aime_com').select('com_id,user_id').in('com_id', cids)).data || []) : [];
+      cl.forEach(x => { const l = ai.filter(a => a.com_id === x.id); x.aime = l.length; x.j_aime = !!(me && l.some(a => a.user_id === me.id)); });
+      cl.sort((a, b) => (b.aime - a.aime) || String(a.cree).localeCompare(String(b.cree)));
+      // l'avis des autres reste caché tant que je n'ai pas voté (sauf l'auteur et une fois la carte revenue)
+      const montre = post && (post.mon_vote || (me && post.user_id === me.id) || (post.grade && post.grade.etat === 'recue'));
+      cache.set(k, { post, coms: cl.filter(x => ps.has(x.user_id)).map(x => ({ ...x, pseudo: ps.get(x.user_id), vote: montre ? vs.get(x.user_id) : null })) });
+    } catch (e) { cache.set(k, { post: null }); }
+    dessiner();
+  }
+  async function chargerProfil(uid) {
+    const k = 'u' + uid; cache.set(k, { charge: true }); dessiner();
+    try {
+      const c = await client();
+      const [pr, posts, oeil, ab, sa] = await Promise.all([
+        c.from('sl_profils').select('pseudo').eq('user_id', uid).maybeSingle(), page('profil', null, uid), c.rpc('sl_bon_oeil', { qui: uid }),
+        c.from('sl_abonnements').select('suiveur').eq('suivi', uid), c.from('sl_salles').select('user_id').eq('user_id', uid).maybeSingle()]);
+      const abos = ab.data || [];
+      cache.set(k, { pseudo: pr.data && pr.data.pseudo, posts, oeil: oeil.data, nb: abos.length, suivi: !!(me && abos.some(x => x.suiveur === me.id)), salle: !!sa.data });
+    } catch (e) { cache.set(k, {}); }
+    dessiner();
+  }
+  async function chargerModeration() {
+    cache.set('mod', { charge: true }); dessiner();
+    try { const c = await client(); const { data, error } = await c.rpc('sl_moderation'); if (error) throw error; cache.set('mod', { liste: data || [] }); }
+    catch (e) { cache.set('mod', { err: tr('Réservé à l’équipe CallIt!.') }); }
+    dessiner();
+  }
+  function charger() {
+    const [, a, b] = parts();
+    if (a === 'p' && b) chargerPost(b);
+    else if (a === 'u' && b) chargerProfil(b);
+    else if (a === 'moderation') chargerModeration();
+    else chargerFil(false);
+  }
+  // Une publication a changé : on la relit partout où elle est affichée
+  async function rafraichir(id) {
+    try {
+      const l = await page('pour', null, null, +id), p = l[0];
+      fil.posts = fil.posts.map(x => x.id === +id ? p || x : x).filter(x => x.id !== +id || p);
+      for (const [k, v] of cache) { if (k === 'p' + id && v) v.post = p || null; if (k[0] === 'u' && v && v.posts) v.posts = v.posts.map(x => x.id === +id ? p || x : x); }
+    } catch (e) { /* on garde l'ancien */ }
+    if (parts()[1] === 'p') chargerPost(id); else dessiner();
+  }
+  const trouve = id => fil.posts.find(x => x.id === +id) || ((cache.get('p' + id) || {}).post) || [...cache.values()].flatMap(v => v && v.posts || []).find(x => x.id === +id);
+
+  /* ---------- Visionneuse et vote « À grader ? » ---------- */
+  // Les 4 coins sont découpés sur l'appareil dans la photo du recto (22 % de la largeur), rien de plus n'est envoyé
+  function coins(url) {
+    return new Promise(ok => {
+      const i = new Image(); i.crossOrigin = 'anonymous';
+      i.onload = () => { const w = i.naturalWidth, h = i.naturalHeight, s = Math.round(w * .22), out = [];
+        for (const [x, y] of [[0, 0], [w - s, 0], [0, h - s], [w - s, h - s]]) { const cv = document.createElement('canvas'); cv.width = cv.height = 360; cv.getContext('2d').drawImage(i, x, y, s, s, 0, 0, 360, 360); try { out.push(cv.toDataURL('image/jpeg', .88)); } catch (e) { return ok([]); } }
+        ok(out); };
+      i.onerror = () => ok([]); i.src = url;
+    });
+  }
+  async function voir(id) {
+    const p = trouve(id); if (!p) return;
+    const ph = photosDe(p); if (!ph.length) return;
+    const noms = nomsPhotos(ph, p.kind === 'analyse'), vues = ph.map((x, i) => ({ u: x.u, l: noms[i] }));
+    let cur = 0, oui = p.mon_vote ? p.mon_vote.oui : null, note = p.mon_vote && p.mon_vote.note != null ? +p.mon_vote.note : null;
+    const peutVoter = p.a_grader && !(me && p.user_id === me.id) && !(p.grade && p.grade.etat === 'recue');
+    const d = document.createElement('dialog'); d.className = 'so-vue';
+    const draw = () => {
+      d.innerHTML = `<div class="so-vue-in"><div class="so-vue-top"><button class="iconbtn" data-v="x" aria-label="${tr('Fermer')}">✕</button><div class="grow"><b>${esc(p.carte && p.carte.nom || tr(QUOI[p.kind]))}</b><div class="small">${F('de {0}', esc(p.pseudo))}</div></div>${lienOk(p.carte && p.carte.lien) ? `<a class="btn small so-vue-lien" href="${esc(lienOk(p.carte.lien))}" target="_blank" rel="noopener">${tr('Voir l’analyse')}</a>` : ''}</div>
+      <div class="so-vue-big"><img src="${vues[cur].u}" alt="" draggable="false"><span class="so-vue-aide small">${matchMedia('(pointer: fine)').matches ? tr('Molette ou double clic pour zoomer') : tr('Deux doigts ou double toucher pour zoomer')}</span></div>
+      <div class="so-strip">${vues.map((v, i) => `<button class="so-t${i === cur ? ' on' : ''}" data-v="t" data-i="${i}"><img src="${v.u}" alt="">${esc(v.l)}</button>`).join('')}</div>
+      ${peutVoter ? `<div class="so-dock"><div class="row"><b class="grow">${tr('Ta note')}</b><span class="small">${tr('facultatif')}</span></div><div class="so-notes">${NOTES.map(n => `<button class="${note === n ? 'on' : ''}" data-v="n" data-n="${n}" aria-pressed="${note === n}">${n}</button>`).join('')}</div>
+      <div class="so-dock-b"><button class="btn lg${oui === true ? ' on' : ''}" data-v="o" data-o="1" aria-pressed="${oui === true}">${ICO.oui} ${tr('Oui')}</button><button class="btn lg${oui === false ? ' on' : ''}" data-v="o" data-o="0" aria-pressed="${oui === false}">${ICO.non} ${tr('Non')}</button><button class="btn lg primary" data-v="go"${oui == null ? ' disabled' : ''}>${tr('Voter')}</button></div></div>` : ''}</div>`;
+      loupe();
+    };
+    // Zoom : deux doigts pour grossir (jusqu'à ×5), un doigt pour se déplacer, double toucher pour ×2,5 ou revenir ; molette sur ordinateur
+    const loupe = () => {
+      const big = d.querySelector('.so-vue-big img'); if (!big) return;
+      let z = 1, tx = 0, ty = 0, dern = 0; const pts = new Map(); let dep = null;
+      const borne = () => { const w = big.offsetWidth, h = big.offsetHeight, mx = w * (z - 1) / 2, my = h * (z - 1) / 2; tx = Math.max(-mx, Math.min(mx, tx)); ty = Math.max(-my, Math.min(my, ty)); };
+      const pose = anim => { if (z <= 1.01) { z = 1; tx = ty = 0; } borne(); big.style.transition = anim ? 'transform .2s' : 'none'; big.style.transform = `translate(${tx}px, ${ty}px) scale(${z})`; d.querySelector('.so-vue-big').classList.toggle('zoom', z > 1); };
+      // grossir autour d'un point de l'écran (x, y)
+      const vers = (nz, x, y) => { nz = Math.max(1, Math.min(5, nz)); const r = big.parentNode.getBoundingClientRect(), cx = x - (r.left + r.width / 2), cy = y - (r.top + r.height / 2); tx = cx - (cx - tx) * nz / z; ty = cy - (cy - ty) * nz / z; z = nz; };
+      big.addEventListener('pointerdown', e => {
+        big.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pts.size === 2) { const [a, b] = [...pts.values()]; dep = { dist: Math.hypot(a.x - b.x, a.y - b.y), z, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; }
+        else { const t = Date.now(); if (t - dern < 300) { if (z > 1) { z = 1; tx = ty = 0; } else vers(2.5, e.clientX, e.clientY); pose(true); dern = 0; } else dern = t; }
+      });
+      big.addEventListener('pointermove', e => {
+        const old = pts.get(e.pointerId); if (!old) return; const now = { x: e.clientX, y: e.clientY }; pts.set(e.pointerId, now);
+        if (pts.size >= 2 && dep) { const [a, b] = [...pts.values()]; const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; vers(dep.z * Math.hypot(a.x - b.x, a.y - b.y) / dep.dist, mx, my); tx += mx - dep.mx; ty += my - dep.my; dep.mx = mx; dep.my = my; pose(); }
+        else if (z > 1) { tx += now.x - old.x; ty += now.y - old.y; pose(); }
+      });
+      const fin = e => { pts.delete(e.pointerId); if (pts.size < 2) dep = null; };
+      big.addEventListener('pointerup', fin); big.addEventListener('pointercancel', fin);
+      big.parentNode.addEventListener('wheel', e => { e.preventDefault(); vers(z * (e.deltaY < 0 ? 1.25 : 0.8), e.clientX, e.clientY); pose(); }, { passive: false });
+    };
+    d.addEventListener('click', async e => {
+      const b = e.target.closest('[data-v]'); if (!b) return;
+      const k = b.dataset.v;
+      if (k === 'x') return d.close();
+      if (k === 't') { cur = +b.dataset.i; return draw(); }
+      if (k === 'n') { note = note === +b.dataset.n ? null : +b.dataset.n; return draw(); }
+      if (k === 'o') { oui = b.dataset.o === '1'; return draw(); }
+      if (k === 'go') { if (oui == null || !(await pret({ k: 'vote', id: p.id, oui: oui ? '1' : '0' }))) return; b.disabled = true; if (await voter(p.id, oui, note)) d.close(); else b.disabled = false; }
+    });
+    d.addEventListener('close', () => d.remove());
+    document.body.appendChild(d); draw(); d.showModal();
+    // Analyse sans photos d'angles : les 4 coins sont découpés dans le recto
+    if (p.kind === 'analyse' && ph[0] && !ph.some(x => x.r === 'angle')) { const cs = await coins(ph[0].u); if (cs.length && d.open) { vues.push(...cs.map((u, i) => ({ u, l: F('Coin {0}', i + 1) }))); draw(); } }
+  }
+  async function voter(id, oui, note) {
+    try {
+      const c = await client();
+      const { error } = await c.from('sl_votes').upsert({ post_id: +id, user_id: me.id, oui, note: note == null ? null : note }, { onConflict: 'post_id,user_id' });
+      if (error) throw error;
+      const p0 = trouve(id); if (p0) p0.mon_vote = { oui, note };
+      const suiv = fil.posts.find(p => p.a_grader && !p.mon_vote && !(me && p.user_id === me.id) && String(p.id) !== String(id));
+      if (suiv) toastAction(tr('Merci pour ton vote !'), tr('Carte suivante'), () => { const el = document.querySelector(`[data-pid="${suiv.id}"]`); if (el && !parts()[1]) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else location.hash = '#/salles/p/' + suiv.id; });
+      else toast(tr('Merci pour ton vote !'));
+      rafraichir(id); return true;
+    } catch (e) { toast(tr('Vote impossible. Réessaie plus tard.')); return false; }
+  }
+
+  /* ---------- Photos : redessinées (sans GPS ni autres données), JPEG de 600 Ko au plus, envoyées dans son dossier ---------- */
+  function redessiner(src, max, ratio) {
+    return new Promise((ok, ko) => {
+      const i = new Image(), u = typeof src === 'string' ? src : URL.createObjectURL(src);
+      i.onload = () => {
+        if (typeof src !== 'string') URL.revokeObjectURL(u);
+        let sw = i.naturalWidth, sh = i.naturalHeight, sx = 0, sy = 0;
+        if (ratio) { if (sw / sh > ratio) { const w = sh * ratio; sx = (sw - w) / 2; sw = w; } else { const h = sw / ratio; sy = (sh - h) / 2; sh = h; } }
+        const k = Math.min(1, max / Math.max(sw, sh)), cv = document.createElement('canvas'); cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
+        cv.getContext('2d').drawImage(i, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+        const essai = q => cv.toBlob(b => !b ? ko(new Error('image')) : b.size > 600000 && q > .5 ? essai(q - .1) : ok(b), 'image/jpeg', q);
+        essai(.86);
+      };
+      i.onerror = () => { if (typeof src !== 'string') URL.revokeObjectURL(u); ko(new Error('image')); };
+      i.src = u;
+    });
+  }
+  async function envoyerPhoto(blob) {
+    const c = await client(), nom = `${me.id}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+    const { error } = await c.storage.from('social').upload(nom, blob, { contentType: 'image/jpeg', upsert: false });
+    if (error) throw error;
+    return nom;
+  }
+
+  /* ---------- Publier ---------- */
+  // Depuis l'Analyse : photos recto/verso recadrées sur les bords de la carte (contours validés), note maximale espérée
+  function faceAnalyse(k) {
+    const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {};
+    if (!f.img || !f.L || !CTR.okd.has(f.img)) return Promise.resolve(null);
+    return new Promise(ok => { const i = new Image(); i.onload = () => {
+      const L = f.L, nw = i.naturalWidth, nh = i.naturalHeight, x = L[0] / 100 * nw, y = L[4] / 100 * nh, w = (L[3] - L[0]) / 100 * nw, h = (L[7] - L[4]) / 100 * nh;
+      const cv = document.createElement('canvas'); cv.width = 900; cv.height = 1257; cv.getContext('2d').drawImage(i, x, y, w, h, 0, 0, 900, 1257);
+      const essai = q => cv.toBlob(b => !b ? ok(null) : b.size > 600000 && q > .5 ? essai(q - .1) : ok(b), 'image/jpeg', q); essai(.88);
+    }; i.onerror = () => ok(null); i.src = f.img; });
+  }
+  // Lien court de l'analyse (même page que « Partager ma mesure », 7 jours) : les membres y voient les défauts, les gros plans et le centrage
+  const lienOk = l => l && /^https:\/\/(www\.)?callitcards\.com\/[a-z0-9]{4,12}$/.test(l.u || '') && +l.e > Date.now() ? l.u : '';
+  async function lienAnalyse() {
+    try {
+      const rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return null;
+      const link = await ctrLink(rr, rv, UI); if (!link || !link.code) return null;
+      if (!link.sent) { const bl = await ctrShareImage(UI, rr, rv, link).catch(() => null); if (bl) ctrLinkImage(link, bl, UI, rr, rv); }
+      ctrLinkFaces(link); return link;
+    } catch (e) { return null; }
+  }
+  async function depuisAnalyse() {
+    if (!(await pret())) return;
+    const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null;
+    const N = typeof ctrNote === 'function' ? ctrNote() : null;
+    const info = { kind: 'analyse', jeu: S.game, cle: CTR.key || '', nom: c ? cardName(c) : sc ? sc.name || '' : '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '', note: N && N.hi ? N.hi : null };
+    const [r, v] = await Promise.all([faceAnalyse('recto'), faceAnalyse('verso')]);
+    if (!r && !v) { toast(tr('Valide d’abord les contours de ta carte.')); return; }
+    info.lienP = lienAnalyse();
+    feuillePublier(info, [r && { b: r, r: 'recto', fixe: true }, v && { b: v, r: 'verso', fixe: true }].filter(Boolean));
+  }
+  // Depuis le fil : photos d'une carte ou d'un classeur (sans la 3D)
+  function choisirPublier() {
+    const d = document.createElement('dialog'); d.className = 'sheet';
+    d.innerHTML = `<form class="sheet-in so-pub" method="dialog"><b style="font-size:var(--t-l)">${tr('Publier')}</b>
+    <button class="btn full between" value="carte"><span>${tr('Photos d’une carte')}</span><span class="small">${tr('jusqu’à 8')}</span></button>
+    <button class="btn full between" value="classeur"><span>${tr('Photos d’un classeur')}</span><span class="small">${tr('jusqu’à 8')}</span></button>
+    <a class="btn full between" href="#/analyse"><span>${tr('Une analyse de carte')}</span><span class="small">${tr('recto, verso, note')}</span></a>
+    ${window.CallItSalle && CallItSalle.dispo() ? `<a class="btn full between" href="#/salle?publier=1"><span>${tr('Ma salle 3D')}</span><span class="small">${tr('les autres la visitent')}</span></a>` : ''}
+    <button class="btn" value="cancel">${tr('Annuler')}</button></form>`;
+    document.body.appendChild(d);
+    d.addEventListener('click', e => { if (e.target.closest('a')) d.close(); });
+    d.addEventListener('close', () => {
+      const k = d.returnValue; d.remove(); if (k !== 'carte' && k !== 'classeur') return;
+      feuillePublier({ kind: k, jeu: S.game }, []);
+    });
+    d.showModal();
+  }
+  // Choisir des photos (elles sont redessinées : sans GPS ni autres données)
+  function prendrePhotos(max) {
+    return new Promise(ok => {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = max > 1;
+      inp.addEventListener('change', async () => {
+        const fs = [...inp.files].slice(0, max); if (!fs.length) return ok([]);
+        try { ok(await Promise.all(fs.map(f => redessiner(f, 1600)))); } catch (e) { toast(tr('Image illisible ou trop lourde')); ok([]); }
+      });
+      inp.click();
+    });
+  }
+  function feuillePublier(info, depart) {
+    // Places : recto, verso, 4 angles, 2 surface (carte, analyse) ou 8 photos libres (classeur)
+    const libre = info.kind === 'classeur', places = libre ? Array(MAXPH).fill('') : PLACES.slice();
+    const ph = places.map(() => null), url = b => URL.createObjectURL(b), urls = [];
+    for (const x of depart) { const i = libre ? ph.indexOf(null) : places.findIndex((r, j) => r === x.r && !ph[j]); if (i >= 0) { ph[i] = { ...x, u: url(x.b) }; urls.push(ph[i].u); } }
+    let grader = info.kind === 'analyse' || info.kind === 'carte', pour = 'tous', coms = true, envoi = false;
+    const d = document.createElement('dialog'); d.className = 'sheet';
+    const titre = info.kind === 'analyse' ? [info.nom, info.info].filter(Boolean).join(' · ') : tr(info.kind === 'classeur' ? 'Photos d’un classeur' : 'Photos d’une carte');
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Partager avec la communauté')}</b>
+    <div><b>${esc(titre)}</b>${info.note ? ` <span class="small"><b class="so-n">${esc(noteTxt(info.note))}</b> ${tr('note maximale espérée')}</span>` : ''}</div>
+    <div class="so-places"></div>
+    ${info.kind === 'carte' ? `<input class="fld" name="nom" maxlength="80" placeholder="${tr('Nom de la carte (facultatif)')}" autocomplete="off">` : ''}
+    <textarea class="fld" name="t" rows="2" maxlength="500" placeholder="${tr('Un mot ? (facultatif)')}"></textarea>
+    <div class="so-opts">
+      ${info.kind !== 'classeur' ? `<label class="so-opt"><span>${tr('Demander « À grader ? »')}</span><input type="checkbox" name="g"${grader ? ' checked' : ''}></label>` : ''}
+      <div class="so-opt"><span>${tr('Qui peut voir')}</span><span class="face" role="group"><button type="button" data-pour="tous" aria-pressed="true">${tr('Tout le monde')}</button><button type="button" data-pour="abonnes" aria-pressed="false">${tr('Abonnés')}</button></span></div>
+      <label class="so-opt"><span>${tr('Autoriser les commentaires')}</span><input type="checkbox" name="c" checked></label>
+    </div>
+    <div class="so-err small" role="alert"></div>
+    <div class="row"><span class="small grow">${tr('Pas d’adresse, de téléphone ni de nom de famille.')}</span><button class="btn" value="cancel" formnovalidate>${tr('Annuler')}</button><button class="btn primary" value="ok">${tr('Publier')}</button></div></form>`;
+    document.body.appendChild(d);
+    const err = m => { d.querySelector('.so-err').textContent = m; };
+    const dessinePlaces = () => {
+      const n = {}, noms = places.map((r, i) => { if (!r) return F('Photo {0}', i + 1); if (r === 'recto') return tr('Recto'); if (r === 'verso') return tr('Verso'); n[r] = (n[r] || 0) + 1; return F(r === 'angle' ? 'Angle {0}' : 'Surface {0}', n[r]); });
+      d.querySelector('.so-places').innerHTML = ph.map((x, i) => `<button type="button" class="so-place${x ? ' on' : ''}" data-pl="${i}"${x && x.fixe ? ' disabled' : ''} aria-label="${esc(noms[i])}">${x ? `<img src="${x.u}" alt="">${x.fixe ? '' : '<span class="so-pl-x">✕</span>'}` : '<span class="so-pl-plus">+</span>'}<span class="so-pl-l">${esc(noms[i])}</span></button>`).join('')
+        + `<span class="small so-pl-n">${F('{0} sur {1}', ph.filter(Boolean).length, MAXPH)}${libre ? '' : ' · ' + tr('angles et surface facultatifs')}</span>`;
+    };
+    dessinePlaces();
+    d.addEventListener('click', async e => {
+      const b = e.target.closest('[data-pl]'); if (!b) return;
+      const i = +b.dataset.pl;
+      if (ph[i]) { ph[i] = null; return dessinePlaces(); }
+      // Classeur : plusieurs photos d'un coup dans les places libres ; carte : une photo pour cette place
+      const vides = ph.map((x, j) => x ? -1 : j).filter(j => j >= 0), cibles = libre ? vides : [i];
+      const bs = await prendrePhotos(cibles.length);
+      bs.forEach((bl, j) => { ph[cibles[j]] = { b: bl, r: places[cibles[j]], u: url(bl) }; urls.push(ph[cibles[j]].u); });
+      err(''); dessinePlaces();
+    });
+    d.addEventListener('click', e => { const b = e.target.closest('[data-pour]'); if (!b) return; pour = b.dataset.pour; d.querySelectorAll('[data-pour]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+    d.querySelector('form').addEventListener('submit', async e => {
+      if (!e.submitter || e.submitter.value !== 'ok') return;
+      e.preventDefault(); if (envoi) return;
+      const pris = ph.filter(Boolean); if (!pris.length) return err(tr('Ajoute au moins une photo.'));
+      const t = d.querySelector('[name=t]').value.trim(), nom = (d.querySelector('[name=nom]') || { value: '' }).value.trim();
+      if (aCoord(t) || aCoord(nom)) return err(tr('Pas d’e-mail, de téléphone ni de lien, pour ta sécurité.'));
+      const g = d.querySelector('[name=g]'); grader = !!(g && g.checked); coms = d.querySelector('[name=c]').checked;
+      envoi = true; e.submitter.disabled = true; err(tr('Envoi des photos…'));
+      try {
+        const noms = []; for (const x of pris) noms.push(await envoyerPhoto(x.b));
+        const carteJ = { photos: noms }; if (!libre) carteJ.roles = pris.map(x => x.r); if (info.cle) carteJ.cle = info.cle; if (info.nom || nom) carteJ.nom = (info.nom || nom).slice(0, 80); if (info.info) carteJ.info = info.info.slice(0, 120); if (info.note) carteJ.note = info.note;
+        if (info.lienP) { const l = await Promise.race([info.lienP, new Promise(ok => setTimeout(() => ok(null), 6000))]); if (l && l.url && l.exp) carteJ.lien = { u: String(l.url).replace('://www.', '://'), e: +l.exp }; }
+        const c = await client();
+        const { data, error } = await c.from('sl_posts').insert({ kind: info.kind, jeu: info.jeu || null, carte: carteJ, texte: t || null, a_grader: grader, pour, commentaires_ok: coms }).select('id').single();
+        if (error) throw error;
+        d.close(); fil.cle = ''; location.hash = '#/salles/p/' + data.id;
+        const url = location.origin + location.pathname + '#/salles/p/' + data.id;
+        setTimeout(() => toastAction(tr('C’est publié !'), tr('Partager le lien'), async () => { try { if (navigator.share) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); toast(tr('Lien copié')); } } catch (e) { /* partage annulé */ } }), 300);
+      } catch (er) { envoi = false; e.submitter.disabled = false; err(/trop de publications/.test(er && er.message) ? tr('20 publications par jour au plus.') : tr('Envoi impossible. Réessaie plus tard.')); }
+    });
+    d.addEventListener('close', () => { d.remove(); setTimeout(() => urls.forEach(x => URL.revokeObjectURL(x)), 3000); });
+    d.showModal();
+  }
+
+  /* ---------- Suivi de la carte gradée ---------- */
+  function feuilleGrade(id, etape) {
+    const p = trouve(id); if (!p) return;
+    const d = document.createElement('dialog'); d.className = 'sheet';
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${etape === 'envoyee' ? tr('Envoyée faire grader') : tr('Note reçue')}</b>
+    <select class="fld" name="s">${SOCIETES.map(s => `<option${p.grade && p.grade.societe === s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>
+    ${etape === 'recue' ? `<input class="fld" name="n" inputmode="decimal" placeholder="${tr('Note, par exemple 9 ou 9,5')}" required>
+    <input class="fld" name="cert" inputmode="numeric" maxlength="20" placeholder="${tr('Numéro du certificat')}" required>
+    <div class="small">${tr('Le numéro permet à chacun de vérifier la note sur le site de la société. Seules ces notes comptent pour « Bon œil ».')}</div>` : `<div class="small">${tr('Dans 8 semaines environ, on te demandera la note reçue.')}</div>`}
+    <div class="so-err small" role="alert"></div>
+    <div class="btns"><button class="btn" value="cancel" formnovalidate>${tr('Annuler')}</button><button class="btn primary" value="ok">${tr('Valider')}</button></div></form>`;
+    document.body.appendChild(d);
+    d.querySelector('form').addEventListener('submit', async e => {
+      if (!e.submitter || e.submitter.value !== 'ok') return; e.preventDefault();
+      const s = d.querySelector('[name=s]').value, g = { etat: etape, societe: s, quand: new Date().toISOString() };
+      if (etape === 'recue') {
+        const n = parseFloat(d.querySelector('[name=n]').value.replace(',', '.')), cert = d.querySelector('[name=cert]').value.replace(/\s/g, '');
+        if (!(n >= 1 && n <= 10 && n * 2 === Math.round(n * 2))) { d.querySelector('.so-err').textContent = tr('Note de 1 à 10, par demi-point.'); return; }
+        if (!/^[A-Za-z0-9-]{4,20}$/.test(cert)) { d.querySelector('.so-err').textContent = tr('Numéro du certificat invalide.'); return; }
+        Object.assign(g, { note: n, cert });
+      }
+      try { const c = await client(); const { error } = await c.from('sl_posts').update({ grade: g }).eq('id', id); if (error) throw error; d.close(); rafraichir(id); }
+      catch (er) { d.querySelector('.so-err').textContent = tr('Envoi impossible. Réessaie plus tard.'); }
+    });
+    d.addEventListener('close', () => d.remove());
+    d.showModal();
+  }
+  // « Ta carte est revenue ? » : à l'ouverture de Salles, une fois par jour, pour une carte envoyée il y a 8 semaines ou plus
+  async function rappel() {
+    if (!me || load('sallesRappel', '') === new Date().toDateString()) return;
+    save('sallesRappel', new Date().toDateString());
+    try {
+      const c = await client();
+      const { data } = await c.from('sl_posts').select('id,carte,grade').eq('user_id', me.id).eq('a_grader', true).not('grade', 'is', null).limit(50);
+      const p = (data || []).find(x => x.grade && x.grade.etat === 'envoyee' && Date.now() - new Date(x.grade.quand) > 56 * 864e5);
+      if (p && typeof toastAction === 'function') toastAction(F('Ta carte est revenue de chez {0} ?', p.grade.societe || 'PSA'), tr('Note reçue'), () => { location.hash = '#/salles/p/' + p.id; setTimeout(() => feuilleGrade(p.id, 'recue'), 600); });
+    } catch (e) { /* plus tard */ }
+  }
+
+  /* ---------- Signaler, bloquer, supprimer ---------- */
+  function signaler(cible, cid) {
+    const d = document.createElement('dialog'); d.className = 'sheet';
+    const M = [['insulte', 'Insulte ou harcèlement'], ['choquant', 'Contenu choquant'], ['arnaque', 'Arnaque ou fausse carte vendue'], ['perso', 'Données personnelles'], ['autre', 'Autre']];
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Signaler')}</b>
+    ${M.map(([k, l], i) => `<label class="row so-check"><input type="radio" name="m" value="${k}"${i ? '' : ' checked'}><span>${tr(l)}</span></label>`).join('')}
+    <textarea class="fld" name="t" rows="2" maxlength="500" placeholder="${tr('Un détail ? (facultatif)')}"></textarea>
+    <div class="small">${tr('Après 3 signalements, le contenu est masqué en attendant notre décision.')}</div>
+    <div class="btns"><button class="btn" value="cancel">${tr('Annuler')}</button><button class="btn primary ink" value="ok">${tr('Signaler')}</button></div></form>`;
+    document.body.appendChild(d);
+    d.addEventListener('close', async () => {
+      const ok = d.returnValue === 'ok', m = (d.querySelector('[name=m]:checked') || {}).value, t = d.querySelector('[name=t]').value.trim(); d.remove();
+      if (!ok || !m) return;
+      try { const c = await client(); const { error } = await c.from('sl_signalements').insert({ cible, cible_id: String(cid), motif: m, texte: t || null });
+        if (error && error.code !== '23505') throw error; toast(tr('Merci, c’est signalé.')); }
+      catch (e) { toast(tr('Envoi impossible. Réessaie plus tard ou écris à request@callitcards.com')); }
+    });
+    d.showModal();
+  }
+  function menuPost(id) {
+    const p = trouve(id); if (!p) return;
+    const moi = me && p.user_id === me.id;
+    const d = document.createElement('dialog'); d.className = 'sheet';
+    d.innerHTML = `<form class="sheet-in" method="dialog">${moi ? `<button class="btn" value="supp">${tr('Supprimer ma publication')}</button>` : `<button class="btn" value="sig">${tr('Signaler')}</button><button class="btn" value="bloq">${F('Bloquer {0}', esc(p.pseudo))}</button>`}<button class="btn" value="cancel">${tr('Annuler')}</button></form>`;
+    document.body.appendChild(d);
+    d.addEventListener('close', async () => {
+      const v = d.returnValue; d.remove();
+      if (v === 'sig') { if (await pret()) signaler(p.kind === 'salle' ? 'salle' : 'post', p.kind === 'salle' ? p.user_id : p.id); }
+      else if (v === 'bloq') bloquer(p.user_id, p.pseudo);
+      else if (v === 'supp' && confirm(tr('Supprimer cette publication ? Ses photos, ses votes et ses commentaires disparaissent aussi.'))) {
+        try {
+          const c = await client();
+          const { error } = await c.from('sl_posts').delete().eq('id', p.id); if (error) throw error;
+          const noms = ((p.carte && p.carte.photos) || []).filter(x => PHOTO_URL(x)); if (noms.length) await c.storage.from('social').remove(noms);
+          if (p.kind === 'salle') { await c.from('sl_salles').delete().eq('user_id', me.id); }
+          fil.posts = fil.posts.filter(x => x.id !== p.id); toast(tr('Supprimé')); if (parts()[1] === 'p') location.hash = '#/salles'; else dessiner();
+        } catch (e) { toast(tr('Suppression impossible. Réessaie plus tard.')); }
+      }
+    });
+    d.showModal();
+  }
+  async function bloquer(uid, pseudo) {
+    if (!(await pret()) || !confirm(F('Bloquer {0} ? Vous ne verrez plus vos publications, l’un comme l’autre.', pseudo || ''))) return;
+    try { const c = await client(); await c.from('sl_abonnements').delete().eq('suiveur', me.id).eq('suivi', uid); const { error } = await c.from('sl_blocages').insert({ bloque: uid }); if (error && error.code !== '23505') throw error;
+      fil.posts = fil.posts.filter(x => x.user_id !== uid); toast(tr('Bloqué')); if (parts()[1] === 'u') location.hash = '#/salles'; else dessiner(); }
+    catch (e) { toast(tr('Envoi impossible. Réessaie plus tard.')); }
+  }
+
+  /* ---------- Gestes ---------- */
+  const occupe = new Set();
+  document.addEventListener('click', async e => {
+    const b = e.target.closest && e.target.closest('[data-so]'); if (!b) return;
+    const k = b.dataset.so, id = b.dataset.id;
+    if (['vote', 'voir', 'aime', 'suivre'].includes(k)) { const art = b.closest('[data-pid]'); if (art) mixGeste(art.dataset.pid); }
+    if (k === 'onglet') { if (V.onglet === 'grader' && b.dataset.k !== 'grader') mixDepart(); V.onglet = b.dataset.k; saveV(); chargerFil(false); return; }
+    if (k === 'recharger') { fil.cle = ''; chargerFil(false); return; }
+    if (k === 'encore') { chargerFil(true); return; }
+    if (k === 'voir') { voir(id); return; }
+    if (k === 'plus') { menuPost(id); return; }
+    if (k === 'plusu') { const uid = b.dataset.u, x = cache.get('u' + uid) || {}; const d = document.createElement('dialog'); d.className = 'sheet';
+      d.innerHTML = `<form class="sheet-in" method="dialog"><button class="btn" value="sig">${tr('Signaler ce profil')}</button><button class="btn" value="bloq">${F('Bloquer {0}', esc(x.pseudo || ''))}</button><button class="btn" value="cancel">${tr('Annuler')}</button></form>`;
+      document.body.appendChild(d); d.addEventListener('close', async () => { const v = d.returnValue; d.remove(); if (v === 'sig' && await pret()) signaler('profil', uid); else if (v === 'bloq') bloquer(uid, x.pseudo); }); d.showModal(); return; }
+    if (k === 'accueilvu') { save('slAccueilVu', true); dessiner(); return; }
+    if (k === 'publier') { if (await pret({ k })) choisirPublier(); return; }
+    if (k === 'signaler') { if (await pret()) signaler(b.dataset.t, b.dataset.c); return; }
+    if (k === 'envoyee' || k === 'recue') { feuilleGrade(id, k); return; }
+    if (occupe.has(k + id + b.dataset.u)) return;
+    if (!(await pret({ k, id, u: b.dataset.u, oui: b.dataset.oui, p: b.dataset.p }))) return;
+    occupe.add(k + id + b.dataset.u);
+    try {
+      const c = await client();
+      if (k === 'aime') {
+        const p = trouve(id); if (!p) return;
+        const avant = p.j_aime; p.j_aime = !avant; p.aime += avant ? -1 : 1; dessiner(); // tout de suite à l'écran
+        const r = avant ? await c.from('sl_aime').delete().eq('post_id', p.id).eq('user_id', me.id) : await c.from('sl_aime').insert({ post_id: p.id });
+        if (r.error && r.error.code !== '23505') { p.j_aime = avant; p.aime += avant ? 1 : -1; dessiner(); toast(tr('Envoi impossible. Réessaie plus tard.')); }
+      } else if (k === 'aimecom') {
+        const x = cache.get('p' + b.dataset.p), cm = x && (x.coms || []).find(y => String(y.id) === String(id)); if (!cm) return;
+        const avant = cm.j_aime; cm.j_aime = !avant; cm.aime += avant ? -1 : 1; dessiner();
+        const r = avant ? await c.from('sl_aime_com').delete().eq('com_id', cm.id).eq('user_id', me.id) : await c.from('sl_aime_com').insert({ com_id: cm.id });
+        if (r.error && r.error.code !== '23505') { cm.j_aime = avant; cm.aime += avant ? 1 : -1; dessiner(); toast(tr('Envoi impossible. Réessaie plus tard.')); }
+      } else if (k === 'vote') {
+        await voter(id, b.dataset.oui === '1', null);
+      } else if (k === 'suivre' || k === 'nesuisplus') {
+        const uid = b.dataset.u;
+        const r = k === 'suivre' ? await c.from('sl_abonnements').insert({ suivi: uid }) : await c.from('sl_abonnements').delete().eq('suiveur', me.id).eq('suivi', uid);
+        if (r.error && r.error.code !== '23505') throw r.error;
+        fil.posts.forEach(p => { if (p.user_id === uid) p.suivi = k === 'suivre'; });
+        const x = cache.get('u' + uid); if (x && x.pseudo) { x.suivi = k === 'suivre'; x.nb += k === 'suivre' ? 1 : -1; }
+        dessiner();
+      } else if (k === 'suppcom') {
+        const { error } = await c.from('sl_commentaires').delete().eq('id', b.dataset.c); if (error) throw error;
+        const [, , pid] = parts(); rafraichir(pid);
+      } else if (k === 'moderer') {
+        const { error } = await c.rpc('sl_moderer', { c: b.dataset.t, cid: b.dataset.c, action: b.dataset.a }); if (error) throw error;
+        toast(tr('C’est fait.')); chargerModeration();
+      }
+    } catch (er) { toast(tr('Envoi impossible. Réessaie plus tard.')); }
+    finally { occupe.delete(k + id + b.dataset.u); }
+  });
+  document.addEventListener('change', e => { const s = e.target.closest && e.target.closest('[data-so="jeu"]'); if (!s) return; V.jeu = s.value; saveV(); chargerFil(false); });
+  document.addEventListener('submit', async e => {
+    const f = e.target.closest && e.target.closest('[data-so-form="com"]'); if (!f) return;
+    e.preventDefault();
+    const inp = f.querySelector('[name=t]'), t = inp.value.trim(); if (!t) return;
+    if (aCoord(t)) { toast(tr('Pas d’e-mail, de téléphone ni de lien, pour ta sécurité.')); return; }
+    if (!(await pret())) return;
+    inp.disabled = true;
+    try { const c = await client(); const { error } = await c.from('sl_commentaires').insert({ post_id: +f.dataset.id, texte: t });
+      if (error) throw error; rafraichir(f.dataset.id); }
+    catch (er) { inp.disabled = false; toast(/trop de commentaires/.test(er && er.message) ? tr('Trop de commentaires d’un coup, réessaie dans un moment.') : tr('Envoi impossible. Réessaie plus tard.')); }
+  });
+
+  /* ---------- Branchement dans l'appli ---------- */
+  window.CallItSalles = { depuisAnalyse, pret, envoyerPhoto, redessiner, client, PHOTO_URL };
+  let derniere = '';
+  const baseRender = render;
+  render = function (keepFocus) {
+    if (isHere()) {
+      document.body.dataset.face = G() ? 'galerie' : 'marche';
+      document.title = tr('Social') + ' · CallIt!';
+      const h = location.hash;
+      if (h !== derniere) { derniere = h; if (me && profil === undefined) lireProfil(); charger(); if (!parts()[1]) rappel(); }
+      if (me) setTimeout(reprendre, 600);
+      else dessiner();
+      return;
+    }
+    if (derniere) mixDepart();
+    derniere = '';
+    baseRender(keepFocus);
+  };
+  if (isHere()) render();
+})();

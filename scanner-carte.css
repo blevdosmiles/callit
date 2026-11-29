@@ -1,0 +1,60 @@
+/* CallIt! · « Scanner une carte » (#/scanner, scanner-carte.js) : recto et verso côte à côte, 6 détails, un seul bouton vert */
+.scn-faces { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.scn-face, .scn-det { background: var(--surface); border-radius: var(--r-m); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.scn-det { padding: 14px; }
+.scn-h { display: flex; align-items: baseline; gap: 8px; }
+.scn-h b { font-family: var(--serif); font-size: var(--t-l); }
+.scn-h span { font-size: var(--t-s); color: var(--muted); }
+.scn-slot { width: 100%; aspect-ratio: 63 / 88; border-radius: 10px; border: 1.5px dashed var(--field-line); background: var(--soft2); display: grid; place-items: center; overflow: hidden; position: relative; }
+.scn-slot.plein { border: 0; background: var(--ph1); }
+.scn-slot img { width: 100%; height: 100%; object-fit: cover; }
+.scn-tourne { position: absolute; right: 8px; top: 8px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(10,10,12,.62); color: #fff; font-size: 18px; line-height: 1; display: grid; place-items: center; cursor: pointer; }
+.scn-tourne:disabled { opacity: .5; }
+.scn-ok { position: absolute; right: 8px; bottom: 8px; width: 24px; height: 24px; border-radius: 50%; background: var(--gain); color: #fff; font-size: 13px; display: grid; place-items: center; }
+.scn-vide { display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--muted); }
+.scn-vide > svg { opacity: .5; }
+.scn-acts { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.scn-acts.row2 { flex-direction: row; }
+.scn-acts.row2 .scn-b { flex: 1; justify-content: center; padding: 0 8px; }
+.scn-b { position: relative; height: var(--h-s); padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--surface); color: var(--ink); display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.scn-b.soft { border: 0; background: var(--chip); }
+.scn-b:has(input:disabled), .scn-b:disabled { opacity: .5; cursor: default; }
+.scn-ths { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.scn-th { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; border: 0; padding: 0; background: var(--soft2); display: grid; place-items: center; cursor: pointer; }
+.scn-th img { width: 100%; height: 100%; object-fit: cover; }
+.scn-th small { position: absolute; left: 4px; top: 4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: rgba(10,10,12,.7); color: #fff; font-size: 11px; font-weight: 600; display: grid; place-items: center; }
+.scn-lampe { position: absolute; right: 4px; bottom: 4px; width: 20px; height: 20px; border-radius: 50%; background: rgba(10,10,12,.7); color: #ffd66b; display: grid; place-items: center; }
+.scn-plus { border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 22px; }
+.scn-libre { border: 1.5px dashed var(--field-line); cursor: default; }
+.scn-go { display: flex; align-items: center; gap: 12px; padding: 4px 2px; }
+.scn-go .btn.primary { height: var(--h-l); padding: 0 24px; white-space: nowrap; flex: none; }
+.scn-go .btn.primary:disabled { opacity: .45; }
+.scn-go .linkbtn { font-size: inherit; }
+.scn-cap { align-items: center; gap: 8px; }
+.scn-cap .face { background: rgba(255,255,255,.16); }
+.scn-cap .face button { color: #fff; min-height: 32px; }
+.scn-cap .face button[aria-pressed="true"] { background: #fff; color: #16161a; }
+.scn-cap .linkbtn { color: #fff; }
+@media (min-width: 900px) {
+  .scn-slot { max-width: 200px; margin: 0 auto; }
+  .scn-acts.row2 { justify-content: center; }
+  .scn-acts.row2 .scn-b { flex: none; padding: 0 18px; }
+  .scn-ths { grid-template-columns: repeat(6, 88px); }
+}
+/* Après le scan : Ma collection / Analyse / Les deux (29/11/2026) */
+.scn-but { display: flex; }
+.scn-but .face { max-width: 100%; overflow-x: auto; }
+/* Trois boutons sous la photo : Recaler et Traits côte à côte, Changer dessous (téléphone de 360 px compris) */
+.scn-acts.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
+.scn-acts.row2 .scn-b { justify-content: center; padding: 0 6px; min-width: 0; }
+.scn-acts.row2 > :nth-child(3) { grid-column: 1 / -1; }
+@media (min-width: 700px) { .scn-acts.row2 { display: flex; justify-content: center; width: auto; } .scn-acts.row2 .scn-b { flex: none; padding: 0 16px; } }
+
+/* Parcours carte unique (29/11/2026) : « Tu vas obtenir » et la case de la collection, à la place du choix Ma collection / Analyse / Les deux */
+.scn-quoi { background: var(--surface); border-radius: var(--r-m); padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.scn-quoi ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--t-s); color: var(--muted); }
+.scn-quoi li { display: flex; gap: 8px; }
+.scn-quoi li > span:first-child { color: var(--gain); font-weight: 700; }
+.scn-quoi li b { color: var(--ink); font-weight: 600; }
+.scn-case { display: flex; align-items: center; gap: 10px; padding: 2px; font-size: var(--t-m); cursor: pointer; }
+.scn-case input { width: 22px; height: 22px; accent-color: var(--gain); margin: 0; }

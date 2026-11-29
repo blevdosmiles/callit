@@ -431,7 +431,7 @@
     const { it, c, n, est, goal, paid, gain, hit } = r;
     const sums = [paid != null ? `<span>payé</span> <span class="num">${ownMoney(paid)}</span>` : '<span>prix payé à indiquer</span>', goal != null ? `<span>visé</span> <span class="num">${ownMoney(goal)}</span>` : '<span>pas de prix visé</span>', n > 1 && (paid != null || goal != null) ? '<span>par carte</span>' : ''].filter(Boolean).join(' · ');
     // Mouvement de la cote, le même que sur la fiche de la carte (rien si la cote est peu sûre ou si la carte est gradée)
-    const q = PKM && !it.grader ? quote(c) : null, d = q && q.v >= 1 && q.conf > 0 && q.d != null ? q.d : null;
+    const q = PKM && !it.grader ? quote(c) : null, d = q && q.v >= 1 && q.conf > 0 && q.dc != null ? q.dc : null;
     const more = [hit ? '<span class="rs-hit">Prix visé atteint</span>' : '', d != null ? `<span>${pct(d)} <span>sur 30 j</span></span>` : ''].filter(Boolean).join(' · ');
     return `<button type="button" class="line rs-line" data-col="sellrow" data-id="${esc(it.id)}"><span class="thumb">${cimg(c, { lang: it.lang, it })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(metaOf(it, c))}</span><span class="rs-m">${sums}</span>${more ? `<span class="rs-m">${more}</span>` : ''}</span><span class="px"><b class="num">${est != null ? ownMoney(est * n) : '—'}</b>${gain != null ? `<span class="${gain > -0.005 ? 'gain' : 'loss'}" style="font-weight:600"><span class="num">${signed(gain * n)}</span> <span>net</span></span>` : ''}</span></button>`;
   }
@@ -666,6 +666,14 @@
     // Page d'un set (recherche filtrée) : cocher mes cartes de ce set
     setLink: si => (DB.sets[si] && !DB.sets[si].x ? `<div class="pad col-tools"><a class="btn small" href="#/set/${si}">${CHECK}<span>Cocher les cartes que j’ai</span></a></div>` : ''),
     scanAdd,
+    // « Scanner une carte » avec « Ma collection » ou « Les deux » choisi : la carte reconnue à coup sûr est ajoutée seule
+    // (langue lue sur la carte, état habituel, « Modifier » dans le message). Renvoie false si la carte n'est pas sûre.
+    ajouteScan: st => {
+      const c = st && st.sure && st.results && st.results[0]; if (!c || c.x) return false;
+      if (collection.some(it => it.key === c.key)) { toast('Déjà dans ta collection'); return true; }
+      const langs = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'], read = (st.langs || []).filter(l => langs.includes(l)), u = usual(langs);
+      const pref = u.lang || prefLang(c); quickAdd(c.key, !read.length || read.includes(pref) ? pref : read[0], u.cond); return true;
+    },
     // Portefeuille : la courbe complète (pour les autres jeux, sans relevé quotidien : celle que l'appareil a notée)
     curve: () => (!hasCards() ? '' : !PKM ? `<div class="pad" style="margin-top:6px">${spark()}</div>` : `<div class="pad" id="col-curve" style="margin-top:16px">${curveHtml(curveNow())}</div>`),
     // Écran Ma collection : le mouvement de la valeur sur 30 jours (sinon 7 jours, sinon depuis le début du suivi)

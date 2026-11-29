@@ -1,0 +1,150 @@
+/* CallIt! · « Salles », le côté social (social.js). Maquettes : apercus/salles-social/ */
+.so { max-width: 640px; margin: 0 auto; padding-bottom: 96px; }
+.so-beta { font-size: 12px; font-weight: 600; background: var(--chip); border-radius: 999px; padding: 2px 8px; flex: none; }
+.so .top > .title { flex: 0 1 auto; }
+.so .top > .btn.primary { margin-left: auto; flex: none; }
+.so-chips { display: flex; flex-wrap: nowrap; gap: 8px; padding: 2px 16px 10px; overflow-x: auto; scrollbar-width: none; }
+.so-chips::-webkit-scrollbar { display: none; }
+.so-chips .chip { flex: none; }
+.so-jeu { appearance: none; padding-right: 13px; color: var(--ink); }
+.so-feed { padding: 0 16px; display: flex; flex-direction: column; gap: 12px; }
+.so-vide { text-align: center; padding: 32px 8px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.so-vide p { margin: 0; color: var(--muted); }
+.so-plus-btn { align-self: center; }
+.so-blk { background: var(--surface); border-radius: 18px; padding: 12px; color: inherit; text-decoration: none; gap: 10px; }
+.so-blk.row { display: flex; align-items: center; }
+
+.so-post { background: var(--surface); border-radius: 18px; overflow: hidden; }
+.so-who { display: flex; align-items: center; gap: 10px; padding: 10px 8px 8px 12px; }
+.so-av { width: 32px; height: 32px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; color: #fff; }
+.so-av.p { width: 28px; height: 28px; font-size: 12px; }
+.so-av.g { width: 48px; height: 48px; font-size: 18px; }
+.so-lien { flex: 1; min-width: 0; color: inherit; text-decoration: none; display: flex; flex-direction: column; }
+.so-lien .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.so-name { font-weight: 600; font-size: 14px; color: inherit; text-decoration: none; }
+.so-plus { width: 36px; height: 36px; background: none; color: var(--muted); font-size: 20px; }
+.so-salle { display: block; position: relative; }
+.so-salle img, .so-salle-vide { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #0e100f; }
+.so-visiter { position: absolute; right: 12px; bottom: 12px; }
+.so-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 12px; border: 0; background: none; width: 100%; position: relative; cursor: zoom-in; }
+.so-duo.n1 { grid-template-columns: 1fr; }
+.so-duo img { width: 100%; aspect-ratio: 63 / 88; object-fit: cover; border-radius: 8px; display: block; background: var(--soft); }
+.so-duo.n1 img { aspect-ratio: 4 / 3; }
+.so-zoom { position: absolute; right: 20px; bottom: 8px; height: 28px; padding: 0 10px; border-radius: 999px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; }
+.so-q { display: flex; align-items: center; gap: 8px; padding: 10px 12px 4px; }
+.so-q b { font-family: var(--serif); font-size: 18px; flex: 1; }
+.so-pill { display: inline-flex; height: 26px; align-items: center; gap: 4px; padding: 0 10px; border-radius: 999px; background: var(--soft); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.so-pill b { font-family: var(--serif); font-size: 15px; }
+.so-vote { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 12px 4px; }
+.so-vote .btn { min-height: 44px; }
+.so-bar-l { display: flex; align-items: center; gap: 10px; padding: 6px 12px 2px; font-size: 13px; font-weight: 600; }
+.so-bar { flex: 1; height: 8px; border-radius: 4px; background: var(--chip); overflow: hidden; }
+.so-bar i { display: block; height: 100%; background: var(--gain); }
+.so-txt { margin: 6px 12px 0; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.so-blk .so-txt { margin: 6px 0; }
+.so-acts { display: flex; align-items: center; gap: 14px; padding: 8px 12px 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.so-act { background: none; border: 0; padding: 6px 0; font: inherit; color: inherit; text-decoration: none; cursor: pointer; }
+.so-act.on { color: var(--loss); }
+.so-status { display: flex; align-items: center; gap: 10px; margin: 8px 12px 0; background: var(--soft); border-radius: 14px; padding: 8px 12px; font-size: 14px; }
+.so-status .grow { flex: 1; }
+.so-dot { width: 10px; height: 10px; border-radius: 50%; background: #c58a1a; flex: none; }
+.so-status.ok .so-dot { background: var(--gain); }
+.so-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.so-cmp > div { background: var(--soft); border-radius: 14px; padding: 10px 12px; }
+.so-cmp .small { display: block; }
+.so-cmp b { font-family: var(--serif); font-size: 22px; }
+.so-com { display: flex; gap: 10px; padding: 10px 0; font-size: 14px; border-top: 1px solid var(--line); }
+.so-com:first-of-type { border-top: 0; }
+.so-com .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.so-vt { display: inline-flex; height: 20px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--line); font-size: 11px; font-weight: 600; margin-left: 6px; align-items: center; }
+.so-oeil { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--soft); font-size: 12px; font-weight: 600; color: var(--gain); }
+.so-ecrire { display: flex; gap: 8px; margin-top: 10px; }
+.so-ecrire .fld { border-radius: 999px; padding: 0 16px; min-height: 44px; }
+.so-prof { display: flex; align-items: center; gap: 12px; }
+.so-prof .grow { flex: 1; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.so-mod-ph { display: flex; gap: 6px; margin: 8px 0; }
+.so-mod-ph img { width: 72px; border-radius: 6px; }
+.so-check { display: flex; align-items: center; gap: 10px; }
+.so-err:empty { display: none; }
+.so-err { color: var(--loss); }
+
+/* Feuille « Partager dans Salles » */
+.so-prev { display: flex; gap: 10px; align-items: center; background: var(--soft); border-radius: 14px; padding: 10px; }
+.so-prev img { width: 56px; height: 78px; object-fit: cover; border-radius: 5px; flex: none; }
+.so-prev .grow { flex: 1; min-width: 0; }
+.so-n { font-family: var(--serif); font-size: 18px; }
+.so-opts { display: flex; flex-direction: column; }
+.so-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.so-opt:first-child { border-top: 0; }
+.so-opt input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--gain); }
+
+/* Visionneuse (photos en grand, loupe, vote) */
+dialog.so-vue { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0c0c0e; color: #ececea; }
+.so-vue-in { height: 100%; display: flex; flex-direction: column; max-width: 640px; margin: 0 auto; }
+.so-vue-top { display: flex; align-items: center; gap: 10px; padding: max(14px, env(safe-area-inset-top)) 16px 8px; }
+.so-vue-top .iconbtn { background: #26262b; color: #ececea; }
+.so-vue-top .small { color: #a3a39b; }
+.so-vue-big { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; padding: 0 20px; touch-action: none; }
+.so-vue-big img { max-width: 100%; max-height: 100%; border-radius: 10px; box-shadow: 0 20px 50px rgba(0, 0, 0, .6); user-select: none; -webkit-user-select: none; }
+.so-loupe { position: absolute; width: 140px; height: 140px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, .6); background-repeat: no-repeat; pointer-events: none; }
+.so-strip { display: flex; gap: 8px; padding: 12px 16px; overflow-x: auto; scrollbar-width: none; }
+.so-t { width: 56px; flex: none; text-align: center; font-size: 11px; color: #a3a39b; background: none; border: 0; padding: 0; font-family: inherit; }
+.so-t img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; display: block; margin-bottom: 3px; border: 2px solid transparent; }
+.so-t.on { color: #ececea; }
+.so-t.on img { border-color: #4cc98a; }
+.so-dock { background: #1c1c1f; border-radius: 20px 20px 0 0; padding: 14px 16px max(20px, env(safe-area-inset-bottom)); }
+.so-dock .row { display: flex; align-items: center; }
+.so-dock .small { color: #a3a39b; }
+.so-notes { display: flex; gap: 6px; margin: 8px 0 12px; }
+.so-notes button { flex: 1; height: 40px; border-radius: 12px; border: 0; background: #2a2a2f; color: #ececea; font: 700 15px var(--serif); cursor: pointer; }
+.so-notes button.on { background: #ececea; color: #16161a; }
+.so-dock-b { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 8px; }
+.so-dock .btn { min-height: 44px; background: #2a2a2f; border-color: #3a3a40; color: #ececea; }
+.so-dock .btn.on { background: #ececea; color: #16161a; border-color: #ececea; }
+.so-dock .btn.primary { background: #4cc98a; border-color: #4cc98a; color: #0d2a1c; }
+.so-dock .btn:disabled { opacity: .5; }
+
+@media (min-width: 700px) {
+  .so-feed { padding: 0 24px; }
+  .so-duo { grid-template-columns: repeat(2, minmax(0, 220px)); justify-content: center; }
+  .so-duo.n1 { grid-template-columns: minmax(0, 460px); }
+  .so-zoom { right: calc(50% - 212px); }
+}
+.so-pub .btn.full.between { justify-content: space-between; padding: 0 16px; }
+
+/* Places des photos : recto, verso, 4 angles, 2 surface (ou 8 photos d'un classeur) */
+.so-places { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.so-place { position: relative; aspect-ratio: 63 / 88; border-radius: 10px; border: 1.5px dashed var(--line); background: var(--soft); padding: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--muted); font: inherit; cursor: pointer; }
+.so-place.on { border: 0; }
+.so-place:disabled { cursor: default; opacity: 1; }
+.so-place img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.so-pl-plus { font-size: 24px; line-height: 1; margin-bottom: 14px; }
+.so-pl-l { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 2px; font-size: 11px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.so-place.on .so-pl-l { background: rgba(0, 0, 0, .55); color: #fff; }
+.so-pl-x { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 11px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+.so-pl-n { grid-column: 1 / -1; }
+
+/* Parcours Social (29/11) : icônes au trait, aide au vote, carte d'accueil */
+.so-act { display: inline-flex; align-items: center; gap: 5px; }
+.so-vote .btn, .so-dock-b .btn { gap: 6px; }
+.so-vote .btn svg, .so-dock-b .btn svg { flex: none; }
+.so-hint { padding: 4px 12px 0; color: var(--muted); }
+.so-accueil { border: 1px solid var(--line); }
+.so-accueil .so-plus { width: 32px; height: 32px; font-size: 14px; }
+.so-accueil-h { display: flex; align-items: center; gap: 8px; }
+.so-accueil-h b { flex: 1; } .so-accueil-h button { margin-left: auto; }
+
+/* Fil « À grader ? » : pourquoi cette carte est là */
+.so-why { display: flex; align-items: center; gap: 6px; margin: 0 12px 8px; font-size: 12px; font-weight: 600; color: var(--gain); }
+.so-why i { font-style: normal; flex: none; width: 18px; height: 18px; border-radius: 9px; background: var(--soft, var(--surface)); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+.so-why.n { color: var(--muted); }
+.so-com-aime { padding: 0; font-weight: 600; }
+
+/* Visionneuse : zoom à deux doigts, lien vers l'analyse */
+.so-vue-big { overflow: hidden; }
+.so-vue-big img { touch-action: none; transform-origin: center; will-change: transform; }
+.so-vue-big.zoom img { border-radius: 0; }
+.so-vue-aide { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 4px 10px; border-radius: 999px; background: rgba(0, 0, 0, .55); color: #ececea; white-space: nowrap; pointer-events: none; }
+.so-vue-big.zoom .so-vue-aide { display: none; }
+.so-vue-top .so-vue-lien { background: #26262b; color: #ececea; border-color: #3a3a40; flex: none; }
+.so-lien-an { text-decoration: none; color: inherit; align-items: center; }
