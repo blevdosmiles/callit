@@ -138,39 +138,46 @@
     const med = a => { const s = [...a].sort((p, q) => p - q); return s[s.length >> 1]; };
     const ref = ech.map(e => { if (e.length < 20) return null; const c = [0, 1, 2].map(i => med(e.map(p => p[i]))), dd = e.map(p => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2])); return { c, th: Math.max(38, med(dd) * 3.5) }; });
     if (ref.filter(Boolean).length < 3) return null;
-    let M = new Uint8Array(W * H);
-    // Règle des parties sombres (dos, 29/11) : à l'intérieur du cadre, le dessin peut avoir la couleur de la bordure (tourbillon
-    // bleu foncé du dos). On n'y cherche donc la bordure qui « rentre » que sur une faible profondeur (1,5 % de la largeur)
-    // et avec un écart de couleur plus strict ; dehors, le fond se distingue bien de la bordure.
-    const mi = cw * 0.015;
-    const xa = Math.max(0, Math.floor(X0 - m)), xb = Math.min(W - 1, Math.ceil(X3 + m)), ya = Math.max(0, Math.floor(Y0 - m)), yb = Math.min(H - 1, Math.ceil(Y3 + m));
-    for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
-      const si = sdIn(x, y); if (si < -mi) continue; // trop loin dans le dessin
-      const sc = sdCard(x, y); if (sc > m) continue;
-      if (Math.abs(sc) < tol || Math.abs(si) < tol) continue; // juste sur un trait : pixels mélangés (bouchés plus bas)
-      const k = cote(x, y), r = ref[k] || ref.find(Boolean), o = (y * W + x) * 4, dc = Math.hypot(d[o] - r.c[0], d[o + 1] - r.c[1], d[o + 2] - r.c[2]);
-      const bande = sc < 0 && si > 0, dedans = si < 0;
-      if (bande ? dc >= r.th : dc < (dedans ? r.th * 0.6 : r.th)) M[y * W + x] = 1;
+    // Couleur de bordure, ombres comprises (29/11, doigts et ombres sur la photo) : une ombre garde la teinte de la bordure et
+    // n'en change que la clarté. Un pixel plus sombre ou plus clair mais de même teinte compte donc comme de la bordure.
+    const chroma = (r, g2, b) => { const t = r + g2 + b + 1; return [r / t, g2 / t]; };
+    ref.forEach(r => { if (r) { r.ch = chroma(...r.c); r.l = r.c[0] + r.c[1] + r.c[2] + 1; } });
+    const estBord = (x, y, r, strict) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= H) return false; const o = (y * W + x) * 4, a = d[o], b = d[o + 1], c = d[o + 2];
+      if (Math.hypot(a - r.c[0], b - r.c[1], c - r.c[2]) < r.th * (strict ? 0.6 : 1)) return true;
+      const q = chroma(a, b, c), k = (a + b + c + 1) / r.l; return !strict && k > 0.35 && k < 1.35 && Math.hypot(q[0] - r.ch[0], q[1] - r.ch[1]) < 0.035; };
+    /* Le long de chaque côté, en dehors des carrés des coins (là, l'arrondi fait un creux normal) : on cherche où commence
+       vraiment la bordure en venant du fond (vrai bord) et où elle finit en venant du dessin (vrai cadre). Les positions
+       sont lissées sur toute la longueur, puis la zone entre le trait droit et la vraie limite est coloriée en rouge. */
+    const mi = cw * 0.015, run = 3, out = document.createElement('canvas'); out.width = W; out.height = H; const og = out.getContext('2d');
+    og.fillStyle = 'rgba(230,30,30,0.62)'; let aire = 0;
+    const lisse = (v) => { const n = v.length, idx = v.map((x, i) => x == null ? -1 : i).filter(i => i >= 0); if (idx.length < n * 0.5) return null;
+      const f = v.map((x, i) => { if (x != null) return x; let a = idx.filter(j => j < i).pop(), b = idx.find(j => j > i); a = a == null ? b : a; b = b == null ? a : b; return a === b ? v[a] : v[a] + (v[b] - v[a]) * (i - a) / (b - a); });
+      const w = Math.max(2, Math.round(n * 0.02)), med = f.map((_, i) => { const s2 = f.slice(Math.max(0, i - w), i + w + 1).sort((p2, q) => p2 - q); return s2[s2.length >> 1]; });
+      return med.map((_, i) => { const s2 = med.slice(Math.max(0, i - w), i + w + 1); return s2.reduce((p2, q) => p2 + q, 0) / s2.length; }); };
+    // [côté, vertical ?, position du trait bleu, du trait vert, sens vers l'intérieur, début et fin le long du côté]
+    const cotes = [[0, true, X0, X1, 1, Y1, Y2], [1, true, X3, X2, -1, Y1, Y2], [2, false, Y0, Y1, 1, X1, X2], [3, false, Y3, Y2, -1, X1, X2]];
+    for (const [k, vert, b0, c0, dir, a, z] of cotes) {
+      const r = ref[k] || ref.find(Boolean), at = (u, v) => vert ? [v, u] : [u, v];
+      const T = [], vb = [], vc = [];
+      for (let u = Math.ceil(a + tol); u <= z - tol; u++) {
+        T.push(u);
+        // vrai bord : du fond vers l'intérieur, premier pixel de bordure suivi de run-1 autres
+        let pb = null; for (let v = b0 - dir * m; dir > 0 ? v <= c0 : v >= c0; v += dir) { let ok = true; for (let t = 0; t < run && ok; t++) ok = estBord(...at(u, v + dir * t), r); if (ok) { pb = v; break; } }
+        // vrai cadre : du dessin vers l'extérieur, premier pixel de bordure (critère strict : le dessin peut avoir sa couleur)
+        let pc = null; for (let v = c0 + dir * mi; dir > 0 ? v >= b0 : v <= b0; v -= dir) { let ok = true; for (let t = 0; t < run && ok; t++) ok = estBord(...at(u, v - dir * t), r, true); if (ok) { pc = v; break; } }
+        vb.push(pb); vc.push(pc);
+      }
+      for (const [vals, ligne] of [[lisse(vb), b0], [lisse(vc), c0]]) {
+        if (!vals) continue;
+        // on ne colorie que là où l'écart dépasse 0,6 % de la largeur (≈ 0,4 mm) : en dessous, c'est le flou normal de la photo
+        // ou un trait posé à un pixel près. Les bouts de zone sont fondus vers le trait pour un dessin continu.
+        const seuil = Math.max(2, cw * 0.006), e = vals.map(v => { const dv = v - ligne, ad = Math.abs(dv); return ad > seuil ? ligne + dv * Math.min(1, (ad - seuil) / seuil + 0.5) : ligne; });
+        og.beginPath(); T.forEach((u, i) => { const [x, y] = at(u, e[i]); i ? og.lineTo(x, y) : og.moveTo(x, y); });
+        for (let i = T.length - 1; i >= 0; i--) { const [x, y] = at(T[i], ligne); og.lineTo(x, y); } og.closePath(); og.fill();
+        e.forEach(v => { aire += Math.abs(v - ligne); });
+      }
     }
-    // Lissage : on bouche les fentes laissées sur les traits (fermeture), puis on retire les poussières (ouverture)
-    const morph = (A, rr, dil) => { const B = new Uint8Array(W * H), T = new Uint8Array(W * H);
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let v = dil ? 0 : 1; for (let dx = -rr; dx <= rr; dx++) { const xx = x + dx; const a = xx >= 0 && xx < W ? A[y * W + xx] : 0; if (dil ? a : !a) { v = dil ? 1 : 0; break; } } T[y * W + x] = v; }
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let v = dil ? 0 : 1; for (let dy = -rr; dy <= rr; dy++) { const yy = y + dy; const a = yy >= 0 && yy < H ? T[yy * W + x] : 0; if (dil ? a : !a) { v = dil ? 1 : 0; break; } } B[y * W + x] = v; }
-      return B; };
-    const rc = Math.max(2, Math.round(tol + 1));
-    M = morph(morph(M, rc, true), rc, false); M = morph(morph(M, 1, false), 1, true);
-    // taches : 4-connexité ; on garde celles d'au moins aMin pixels qui touchent un trait (un défaut part toujours du bord ou du cadre)
-    const aMin = Math.max(14, Math.round(cw * cw * 0.00012)), lab = new Int32Array(W * H), keep = [0]; let n = 0, total = 0;
-    const st = [], pres = (x, y) => Math.abs(sdCard(x, y)) < tol * 3 || Math.abs(sdIn(x, y)) < tol * 3;
-    for (let i = 0; i < W * H; i++) if (M[i] && !lab[i]) { n++; let a = 0, touche = false; st.push(i); lab[i] = n; while (st.length) { const j = st.pop(); a++; const x = j % W, y = (j / W) | 0; if (!touche && pres(x, y)) touche = true;
-        for (const q of [x > 0 ? j - 1 : -1, x < W - 1 ? j + 1 : -1, y > 0 ? j - W : -1, y < H - 1 ? j + W : -1]) if (q >= 0 && M[q] && !lab[q]) { lab[q] = n; st.push(q); } }
-      const ok = a >= aMin && touche; keep.push(ok); if (ok) total += a; }
-    // Rendu (demande de Jérémie) : une zone rouge pleine et douce, sans pointillés
-    const mk = document.createElement('canvas'); mk.width = W; mk.height = H; const mg = mk.getContext('2d'), md = mg.createImageData(W, H), p = md.data;
-    for (let i = 0; i < W * H; i++) if (lab[i] && keep[lab[i]]) { const o = i * 4; p[o] = 230; p[o + 1] = 30; p[o + 2] = 30; p[o + 3] = 170; }
-    mg.putImageData(md, 0, 0);
-    const out = document.createElement('canvas'); out.width = W; out.height = H; const og = out.getContext('2d'); og.filter = 'blur(1.2px)'; og.drawImage(mk, 0, 0);
-    return { url: out.toDataURL('image/png'), part: total / (cw * (Y3 - Y0)) * 100 };
+    return { url: out.toDataURL('image/png'), part: aire / (cw * (Y3 - Y0)) * 100 };
   }
 
   function pour(src, L) {
