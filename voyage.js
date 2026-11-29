@@ -557,7 +557,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       ...(PKM ? [['#/indices', 'Indices de prix', icon('chart', 18), 'green']] : []),
       // « Ma salle 3D » en bêta (salle-3d.js, 28/11/2026), avec son étiquette
       // Le côté social a son onglet « Social » dans la barre du bas (29/11/2026) : plus d’entrée ici
-      ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="9" height="12" rx="1"/><rect x="6.6" y="5.6" width="3.8" height="6.8" rx=".5" fill="currentColor" fill-opacity=".55" stroke="none"/><rect x="16" y="5" width="4.5" height="6" rx=".7"/><path d="M2 20.5h20"/><path d="M12 17.5h8.5M13.5 17.5v3M19 17.5v3"/></svg>', '#4a2328', 'Bêta']] : [])
+      ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.7" y="2" width="7.6" height="10.5" rx="1"/><rect x="10.9" y="4.3" width="3.2" height="5.9" rx=".5" fill="currentColor" fill-opacity=".55" stroke="none"/><rect x="18.4" y="3.6" width="3.6" height="5" rx=".7"/><path d="M2 20.5h20"/><path d="M12 17.3h8.3M13.4 17.3v3.2M18.9 17.3v3.2"/><path d="M2.6 17.3h3.4l-.45 3.2H3.05z"/><path d="M4.3 17.3v-4.4"/><path d="M4.3 15.3c-1.6-.1-2.5-1.2-2.5-2.9 1.6.1 2.4 1.2 2.5 2.9zM4.3 13.6c.1-1.8 1.1-2.9 2.7-3.1 0 1.8-1 2.9-2.7 3.1z"/></svg>', '#4a2328', 'Bêta']] : [])
     ];
     const tools = PKM ? [
       // Parcours carte unique (29/11/2026) : « Scanner » donne la carte, sa cote, le centrage et l'état sur un seul résultat
@@ -592,8 +592,8 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   }
   /* Tuiles « Tout CallIt! » de l'accueil (29/11/2026) : 8 fonctions (7 sans la salle 3D) avec les mêmes logos que ce menu. « Masquer » les retire
      (elles restent ici, et reviennent dans Réglages > Affichage). */
-  // Picto de la salle 3D (29/11/2026) : un grand tableau avec une carte, un petit à droite, un banc (sans symétrie : sinon on y voit un visage)
-  const CUBE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="9" height="12" rx="1"/><rect x="6.6" y="5.6" width="3.8" height="6.8" rx=".5" fill="currentColor" fill-opacity=".55" stroke="none"/><rect x="16" y="5" width="4.5" height="6" rx=".7"/><path d="M2 20.5h20"/><path d="M12 17.5h8.5M13.5 17.5v3M19 17.5v3"/></svg>';
+  // Picto de la salle 3D (29/11/2026) : un grand tableau avec une carte, un petit à droite, un banc, une plante en pot (sans symétrie : sinon on y voit un visage)
+  const CUBE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.7" y="2" width="7.6" height="10.5" rx="1"/><rect x="10.9" y="4.3" width="3.2" height="5.9" rx=".5" fill="currentColor" fill-opacity=".55" stroke="none"/><rect x="18.4" y="3.6" width="3.6" height="5" rx=".7"/><path d="M2 20.5h20"/><path d="M12 17.3h8.3M13.4 17.3v3.2M18.9 17.3v3.2"/><path d="M2.6 17.3h3.4l-.45 3.2H3.05z"/><path d="M4.3 17.3v-4.4"/><path d="M4.3 15.3c-1.6-.1-2.5-1.2-2.5-2.9 1.6.1 2.4 1.2 2.5 2.9zM4.3 13.6c.1-1.8 1.1-2.9 2.7-3.1 0 1.8-1 2.9-2.7 3.1z"/></svg>';
   function tuiles() {
     const t = [
       PKM ? ['scan', 'Scanner', icon('camera', 18), '#0a7a44'] : ['#/recherche', 'Rechercher une carte', icon('search', 18), '#16161a'],
