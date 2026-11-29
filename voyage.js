@@ -600,7 +600,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       ['#/collection', G() ? 'Ma collection' : 'Portefeuille', icon('coll', 18), '#0a7a44'],
       ['#/envies', 'Mes envies', HEART_RED, 'soft'],
       ['#/annonce', 'Vérifier une annonce', GAVEL, '#b4232a'],
-      ['#/salles', 'Social', icon('social', 18), '#3a6ea5'],
+      ['#/salles', 'Social', icon('social', 18), '#16161a'],
       ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', CUBE, '#4a2328']] : []),
       PKM ? ['#/indices', 'Indices de prix', icon('chart', 18), 'green'] : ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
       ['#/voyage', 'En voyage', PIN, '#0a7a44']
