@@ -211,3 +211,6 @@ body.dw-right .home-top .dw-btn { margin-right: 0; margin-left: 8px; }
 .hl-sw.sw-live .lv-dot { background: #b4232a; width: 12px; height: 12px; }
 .sk-tuiles { height: 232px; margin-top: 16px; border-radius: var(--r-m); }
 @media (min-width: 700px) { .tc-g { grid-template-columns: repeat(8, minmax(0, 1fr)); } .sk-tuiles { height: 140px; } }
+.hl-sw.sw-calme { background: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
+.hl-sw.sw-calme svg:not(.nofix) { color: var(--c) !important; stroke: var(--c); }
+:root[data-theme="dark"] .hl-sw.sw-calme svg:not(.nofix) { filter: brightness(1.6); }
