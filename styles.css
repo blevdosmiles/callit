@@ -228,6 +228,8 @@ body[data-face="marche"] .fiche-img { max-width: 170px; }
 /* Feuille (formulaire d'ajout, filtres) */
 dialog.sheet { border: 0; padding: 0; width: 100%; max-width: 560px; margin: auto auto 0; border-radius: var(--r-m) var(--r-m) 0 0; background: var(--surface); color: var(--ink); max-height: 88vh; }
 dialog.sheet::backdrop { background: rgba(22,22,26,.4); }
+/* Ordinateur : toutes les fenêtres au milieu de l'écran (la règle du bloc ordinateur plus haut était écrasée par celle-ci) */
+@media (min-width: 700px) { dialog.sheet { margin: auto; border-radius: var(--r-m); box-shadow: 0 24px 60px -20px rgba(0,0,0,.45); } }
 .sheet-in { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
 
 /* Petit message de confirmation : discret, aux couleurs de la page (plus de gros bandeau noir) */
@@ -1107,3 +1109,5 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .cm-go-row .btn { flex: none; width: 140px; white-space: nowrap; padding-left: 10px; padding-right: 10px; justify-content: center; }
 .cm-go-row .small { color: var(--muted); line-height: 1.35; min-width: 0; }
 .line .px .cm-go { display: block; }
+/* Fenêtre « Voir les offres » : au milieu de l'écran dès qu'il est assez large (en bas seulement sur téléphone) */
+@media (min-width: 700px) { dialog.sheet.cm-sheet { max-width: 480px; margin: auto; border-radius: var(--r-m); box-shadow: 0 24px 60px -20px rgba(0,0,0,.45); } }
