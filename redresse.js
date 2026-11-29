@@ -267,7 +267,7 @@
   }
 
   // La collection s'en sert pour la photo d'un exemplaire (collection.js) : mêmes coins, même remise à plat, sans fond autour.
-  window.CallItRedresse = { detectCorners, warp, findCard, frameCover };
+  window.CallItRedresse = { detectCorners, warp, findCard, frameCover, dansBoitier: (img, q, dbg) => dansBoitier(img, q, dbg) };
 
   /* ---------- Chargement de la photo : on passe d'abord par les coins ---------- */
   // Photo illisible (format HEIC sur ordinateur, fichier abîmé…) : on le dit au lieu de ne rien faire
@@ -392,10 +392,64 @@
     FR.t = 0; FR.s = 0; FR.q = 1; FR.w = 1; FR.d = null;
     const cov = ok ? frameCover(RD.img, q) : 0;
     if (cov < 0.6) { const f = findCard(RD.img); if (f && f.score > cov) { q = f.q; ok = true; } }
+    if (ok) { const b = dansBoitier(RD.img, q); if (b) q = b.q; }
     RD.auto = ok;
     if (!ok) { FR.c = [W / 2, H / 2]; FR.h = Math.min(H * 0.75, W * 0.75 * RATIO); FR.a = 0; return false; }
     frameFromQuad(q); refineSnap(q);
     return true;
+  }
+  /* ---------- Carte dans un boîtier (PSA, Beckett, CGC…) ----------
+     Le repérage trouve d'abord le boîtier ou sa fenêtre (vu le 28/11/2026 sur un Méga-Ectoplasma Beckett : 83/17 au lieu de 51/49).
+     Dans la zone trouvée, on cherche les longues droites horizontales et verticales, puis le rectangle au format exact d'une carte
+     (63 × 88 mm, à 3 % près) dont les 4 côtés suivent un bord. Renvoie { q, liste } (coins en fractions de la photo) ou null. */
+  function dansBoitier(img, q, dbg) {
+    const W0 = img.naturalWidth, H0 = img.naturalHeight, xs = q.map(p => p[0] * W0), ys = q.map(p => p[1] * H0);
+    const bx = Math.max(0, Math.min(...xs)), by = Math.max(0, Math.min(...ys)), bw = Math.min(W0, Math.max(...xs)) - bx, bh = Math.min(H0, Math.max(...ys)) - by;
+    if (bw < 50 || bh < 50) return null;
+    const k = 700 / Math.max(bw, bh), W = Math.round(bw * k), H = Math.round(bh * k);
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, bx, by, bw, bh, 0, 0, W, H);
+    const d = g.getImageData(0, 0, W, H).data, N = W * H, lum = new Float32Array(N);
+    for (let i = 0; i < N; i++) lum[i] = Math.max(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
+    const GX = new Float32Array(N), GY = new Float32Array(N);
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x;
+      GX[i] = Math.abs(lum[i - W + 1] + 2 * lum[i + 1] + lum[i + W + 1] - lum[i - W - 1] - 2 * lum[i - 1] - lum[i + W - 1]);
+      GY[i] = Math.abs(lum[i + W - 1] + 2 * lum[i + W] + lum[i + W + 1] - lum[i - W - 1] - 2 * lum[i - W] - lum[i - W + 1]); }
+    // Profils : force moyenne d'un bord vertical à chaque x (sur la partie centrale de la hauteur), pareil en y
+    const prof = (n, m, at) => { const v = new Float32Array(n); for (let a = 2; a < n - 2; a++) { let t = 0, c2 = 0; for (let b = Math.round(m * 0.2); b < m * 0.8; b += 2) { t += at(a, b); c2++; } v[a] = t / c2; } return v; };
+    const PV = prof(W, H, (x, y) => Math.max(GX[y * W + x], GX[y * W + x - 1], GX[y * W + x + 1])), PH = prof(H, W, (y, x) => Math.max(GY[y * W + x], GY[(y - 1) * W + x], GY[(y + 1) * W + x]));
+    const pics = v => { const mx = Math.max(...v), out = []; for (let a = 3; a < v.length - 3; a++) { let ok = v[a] > mx * 0.15; for (let e = -4; e <= 4 && ok; e++) if (e && v[a + e] > v[a]) ok = false; if (ok && a > v.length * 0.03 && a < v.length * 0.97) out.push([a, v[a] / mx]); } return out.sort((p1, p2) => p2[1] - p1[1]).slice(0, 20); };
+    const VX = pics(PV), HY = pics(PH);
+    // Part d'un côté qui suit vraiment un bord (et pas un reflet sur une partie seulement)
+    const suit = (vert, pos, a0, a1) => { let n = 0, t = 0; const G = vert ? GX : GY;
+      for (let a = a0 + (a1 - a0) * 0.08; a <= a0 + (a1 - a0) * 0.92; a += 2) { t++; let m = 0; for (let e = -1; e <= 1; e++) { const i = vert ? Math.round(a) * W + pos + e : (pos + e) * W + Math.round(a); m = Math.max(m, G[i] || 0); } if (m > 60) n++; }
+      return t ? n / t : 0; };
+    const cands = [];
+    for (const [l] of VX) for (const [r] of VX) if (r > l) for (const [t] of HY) for (const [b] of HY) if (b > t) {
+      const w = r - l, h = b - t, ra = h / w, port = Math.abs(ra / RATIO - 1) < 0.03, pays = Math.abs(ra * RATIO - 1) < 0.03;
+      if (!port && !pays) continue;
+      const A = w * h / N; if (A < 0.25 || A > 0.78) continue; // une carte seule a son cadre intérieur à ~85 % : écarté
+      // Dans un boîtier, la carte est tournée comme lui et au milieu (le cadre de l'illustration d'une carte seule, lui, est couché ou tout en haut)
+      if (port !== H > W) continue;
+      const eq = (u, v) => Math.max(u, v) <= 3 * Math.max(4, Math.min(u, v));
+      if (!eq(l, W - r) || !eq(t, H - b)) continue;
+      const cv = [suit(true, l, t, b), suit(true, r, t, b), suit(false, t, l, r), suit(false, b, l, r)], mn = Math.min(...cv);
+      if (mn < 0.5) continue;
+      cands.push({ l, r, t, b, port, A, s: mn * 0.6 + cv.reduce((x, y) => x + y, 0) / 4 * 0.4 });
+    }
+    if (dbg) return { VX, HY, cands: cands.sort((x, y) => y.s - x.s).slice(0, 40).map(o => ({ ...o, s: +o.s.toFixed(2), A: +o.A.toFixed(2) })) };
+    if (!cands.length) return null;
+    cands.sort((x, y) => y.s - x.s); const best = cands[0]; if (best.s < 0.85) return null;
+    const P = [[best.l, best.t], [best.r, best.t], [best.r, best.b], [best.l, best.b]].map(([x, y]) => [(bx + x / k) / W0, (by + y / k) / H0]);
+    // Carte couchée : le premier coin devient celui du haut à gauche de la carte debout
+    let Q = best.port ? P : [P[3], P[0], P[1], P[2]];
+    // Étiquette en haut : beaucoup plus de contours (texte, code-barres) au-delà d'un petit côté que de l'autre
+    const E = edgeMap(img), bande = i => { const Z = Q.map(([x, y]) => [x * E.W, y * E.H]), a = Z[i], b = Z[i + 1], c2 = Z[(i + 2) % 4], h = Math.hypot(c2[0] - b[0], c2[1] - b[1]) || 1, nx = (b[0] - c2[0]) / h, ny = (b[1] - c2[1]) / h; let n = 0, t = 0;
+      for (let u = 0.08; u <= 0.92; u += 0.04) for (let o = 0.04; o <= 0.35; o += 0.015) { const x = Math.round(a[0] + (b[0] - a[0]) * u + nx * o * h), y = Math.round(a[1] + (b[1] - a[1]) * u + ny * o * h); if (x < 1 || y < 1 || x >= E.W - 1 || y >= E.H - 1) continue; t++; if (E.mag[y * E.W + x] > E.thr) n++; }
+      return t ? n / t : 0; };
+    const haut = bande(0), bas = bande(2);
+    if (bas > haut * 1.4 && bas > 0.05) Q = [Q[2], Q[3], Q[0], Q[1]];
+    return { q: Q, s: best.s };
   }
   // Recalage fin sur le bord exact ; il ne doit qu'affiner : s'il déplace un coin de plus de 3 % de la hauteur, on garde le repérage
   function refineSnap(q) {
