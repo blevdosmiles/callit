@@ -16,6 +16,19 @@
   const dansCol = key => typeof collection !== 'undefined' && collection.some(it => it.key === key);
   const fr = r => (r ? `${r.lr}/${100 - r.lr} · ${r.tb}/${100 - r.tb}` : '');
 
+  /* La cote dépend de l'état (demande de Jérémie, 29/11/2026) : une fois l'état lu par l'Analyse complète, son estimation
+     (mêmes coefficients que « Selon l'état » de la fiche) et les offres Cardmarket filtrées sur cet état et la langue
+     (ctrCmLien, comme sous l'Analyse complète). Sans état : « Voir les offres » (fenêtre langue + état, Cardmarket ou eBay). */
+  const etatLu = () => { if (!ctrIaFaces().length) return null; const e = ctrNote().etat; return e && COND_RANK[e.k2] != null ? e.k2 : null; };
+  function pourEtat(c, p) {
+    const k2 = etatLu(); if (!k2 || p == null || !(p >= 1) || OWN_COND_K[k2] == null || OWN_COND_K[k2] === 1) return '';
+    return `<span class="small">${F('Pour son état ({0}) : environ {1}', k2, eurR(p * OWN_COND_K[k2]))}</span>`;
+  }
+  function offres(c) {
+    const k2 = etatLu(), lien = k2 && typeof ctrCmLien === 'function' ? ctrCmLien(k2) : '';
+    return `<div class="mc-offres">${lien || (typeof cmQuick === 'function' ? cmQuick(c, CTR.lang || '') : '')}</div>`;
+  }
+
   /* ---------- La carte et sa cote ---------- */
   function tuile(c) {
     const p = price(c);
@@ -32,9 +45,10 @@
       const autres = st && st.results ? st.results.filter(x => x.key !== c.key).slice(0, 8) : [];
       return `<div class="panel mc-carte"><div class="mc-row">${photo || `<span class="mc-art">${cimg(c)}</span>`}<div class="stack" style="gap:2px;min-width:0">
         <a class="mc-nom" href="#/carte/${encodeURIComponent(c.key)}">${esc(cardName(c))}</a><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span>
-        <b class="mc-prix num">${p != null ? eurC(p) : '—'}</b>
+        <b class="mc-prix num">${p != null ? eurC(p) : '—'}</b>${pourEtat(c, p)}
         ${dedans ? `<span class="small mc-ok">✓ ${F('Dans ta collection')}</span>` : `<button type="button" class="btn small" data-act="ctradd" style="align-self:flex-start">${F('Ajouter à ma collection')}</button>`}
         <button type="button" class="linkbtn mc-lien" data-mc="autre">${F('Ce n’est pas elle ?')}</button></div></div>
+        ${offres(c)}
         ${MC.autre ? `<div class="stack" style="gap:10px;margin-top:12px">${autres.length ? `<div class="mc-tiles">${autres.map(tuile).join('')}</div>` : ''}${chercher()}</div>` : ''}</div>`;
     }
     if (st && (st.status === 'lecture' || st.status === 'ia')) {
