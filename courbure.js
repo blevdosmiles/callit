@@ -185,7 +185,8 @@
         // et pas au dernier pixel franchement « bordure » : le flou de la photo la faisait remonter d'un ou deux pixels.
         let pc = null, best = 22;
         for (let v = Math.round(c0 - dir * mi); dir > 0 ? v <= c0 + mi : v >= c0 - mi; v += dir) {
-          const p1 = at(u, v - dir * 3), p2 = at(u, v + dir * 3); // ±3 px : un passage progressif (dessin sombre) se voit aussi if (Math.min(...p1, ...p2) < 0 || p1[0] >= W || p2[0] >= W || p1[1] >= H || p2[1] >= H) continue;
+          const p1 = at(u, v - dir * 3), p2 = at(u, v + dir * 3); // ±3 px : un passage progressif (dessin sombre) se voit aussi
+          if (Math.min(...p1, ...p2) < 0 || p1[0] >= W || p2[0] >= W || p1[1] >= H || p2[1] >= H) continue;
           const o1 = (Math.round(p1[1]) * W + Math.round(p1[0])) * 4, o2 = (Math.round(p2[1]) * W + Math.round(p2[0])) * 4;
           const dd = Math.hypot(d[o1] - d[o2], d[o1 + 1] - d[o2 + 1], d[o1 + 2] - d[o2 + 2]);
           // le côté « bordure » doit être vers l'extérieur
@@ -206,21 +207,26 @@
         // ou un trait posé à un pixel près. Les bouts de zone sont fondus vers le trait pour un dessin continu.
         /* La courbe dit OÙ il y a une zone (pas de vague) ; la zone est remplie jusqu'à la vraie limite de la couleur relevée
            sur la photo, plus un pixel, pour ne pas laisser de bleu foncé entre le rouge et le dessin (retour de Jérémie, 29/11). */
-        const seuil = Math.max(1.5, cw * 0.002), e = vals.map((v, i) => { const dv = v - ligne, ad = Math.abs(dv); if (ad <= seuil) return ligne;
-          const r0 = brut[i], sg = Math.sign(dv), cible = r0 != null && Math.sign(r0 - ligne) === sg && Math.abs(r0 - v) < Math.max(3, seuil * 2) ? r0 : v;
-          return cible + sg; });
-        /* Bord de zone continu (29/11, « c'est plus une ligne continue ») : on prend, de chaque côté du trait, le plus grand
-           écart sur ±5 px (pour rester rempli jusqu'à la couleur), puis la moyenne sur ±8 px (pour un trait sans dents). */
-        { const n = e.length, pos = e.map(v => Math.max(0, v - ligne)), neg = e.map(v => Math.max(0, ligne - v));
-          const lis = a0 => { const mx = a0.map((_, i) => { let m = 0; for (let j = Math.max(0, i - 5); j <= Math.min(n - 1, i + 5); j++) m = Math.max(m, a0[j]); return a0[i] > 0 ? m : 0; });
-            return mx.map((_, i) => { if (!mx[i]) return 0; let t = 0, c = 0; for (let j = Math.max(0, i - 8); j <= Math.min(n - 1, i + 8); j++) { t += mx[j]; c++; } return Math.max(t / c, Math.min(mx[i], seuil)); }); };
-          const P2 = lis(pos), N2 = lis(neg); for (let i = 0; i < n; i++) e[i] = P2[i] >= N2[i] ? (P2[i] > 0 ? ligne + P2[i] : ligne) : ligne - N2[i]; }
+        /* Bord de zone (29/11, Jérémie) : une ligne continue, sans dents de scie, qui va jusqu'à la vraie couleur, même pour
+           un dépassement de 2 ou 3 pixels (« plein de trucs qui débordent pas notés »). Pour chaque sens, on prend l'écart
+           relevé au-delà du trait, on enlève les pixels isolés (médiane), on garde le plus grand écart du voisinage puis on
+           adoucit : le bord suit la couleur en douceur et la couvre entièrement. */
+        const n = T.length, fil = brut.map(v => v), lis = vals;
+        { let last = null; for (let i = 0; i < n; i++) { if (fil[i] != null) { if (last != null && i - last > 1) for (let t = last + 1; t < i; t++) fil[t] = fil[last] + (fil[i] - fil[last]) * (t - last) / (i - last); last = i; } }
+          const f0 = fil.findIndex(v => v != null); let f1 = n - 1; while (f1 >= 0 && fil[f1] == null) f1--; for (let i = 0; i < f0; i++) fil[i] = f0 >= 0 ? fil[f0] : lis[i]; for (let i = f1 + 1; i < n; i++) fil[i] = f1 >= 0 ? fil[f1] : lis[i]; }
+        // points très loin de la courbe d'ensemble (ombre du doigt, reflet) : écartés comme dans le lissage
+        { const rs = fil.map((v, i) => Math.abs(v - lis[i])), md2 = [...rs].sort((x, y) => x - y)[rs.length >> 1], lim = Math.max(3, md2 * 4); for (let i = 0; i < n; i++) if (rs[i] > lim) fil[i] = lis[i]; }
+        const sig = Math.max(3, n * 0.012), win = Math.round(sig), med = (a2, h) => a2.map((_, i) => { const w2 = a2.slice(Math.max(0, i - h), i + h + 1).sort((x, y) => x - y); return w2[w2.length >> 1]; });
+        const lissage = a2 => { const R = Math.ceil(sig * 3), g = []; for (let t = -R; t <= R; t++) g.push(Math.exp(-t * t / (2 * sig * sig))); return a2.map((_, i) => { let sw = 0, sv = 0; for (let t = -R; t <= R; t++) { const j2 = i + t; if (j2 < 0 || j2 >= n) continue; sw += g[t + R]; sv += g[t + R] * a2[j2]; } return sv / sw; }); };
+        const bande = sg => { // écart (>= 0) au-delà du trait dans le sens sg * dir
+          const f = med(fil.map(v => Math.max(0, (v - ligne) * dir * sg)), 4), mx = f.map((_, i) => Math.max(...f.slice(Math.max(0, i - win), i + win + 1)));
+          return lissage(mx).map(v => v < 0.8 ? 0 : v + 0.6); };
         /* « En trop » (rouge) et « manquant » (orange), idée de Jérémie (29/11) : la bordure est en trop quand le vrai bord sort
            du trait bleu ou que la bordure entre dans le dessin ; elle manque quand le bord rentre (le fond se voit entre le
            trait et la carte) ou que le dessin entre dans la bordure. */
         const estBordLigne = ligne === b0;
         for (const sg of [1, -1]) {
-          const e2 = e.map(v => (v - ligne) * dir * sg > 0 ? v : ligne); if (e2.every(v => v === ligne)) continue;
+          const off = Math.max(1, W / 700), bd = bande(sg), e2 = bd.map(v => v ? ligne + dir * sg * Math.max(v, off + 0.5) : ligne); if (e2.every(v => v === ligne)) continue;
           const trop = estBordLigne ? sg < 0 : sg > 0;
           og.fillStyle = trop ? ROUGE : ORANGE;
           const base0 = ligne + dir * sg * Math.max(1, W / 700); og.beginPath(); T.forEach((u, i) => { const [x, y] = at(u, e2[i] === ligne ? base0 : e2[i]); i ? og.lineTo(x, y) : og.moveTo(x, y); });
@@ -228,8 +234,8 @@
           // apparaître de l'autre côté du trait (retour de Jérémie, 29/11)
           const base = base0;
           for (let i = T.length - 1; i >= 0; i--) { const [x, y] = at(T[i], base); og.lineTo(x, y); } og.closePath(); og.fill();
+          bd.forEach(v => { aire += v; });
         }
-        e.forEach(v => { aire += Math.abs(v - ligne); });
       }
     }
     // Coins (29/11) : au-delà de l'arrondi attendu, il ne devrait y avoir que le fond. De la couleur de la bordure qui dépasse
