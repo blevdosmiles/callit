@@ -1127,3 +1127,6 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .cm-go-row .btn { flex: none; width: 140px; white-space: nowrap; padding-left: 10px; padding-right: 10px; justify-content: center; }
 .cm-go-row .small { color: var(--muted); line-height: 1.35; min-width: 0; }
 .line .px .cm-go { display: block; }
+.ctr-courbe-mini { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.ctr-courbe-mini > span:first-child { position: relative; width: 100%; max-width: 340px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line, rgba(0,0,0,.15)); }
+.ctr-courbe-mini > span:first-child img:first-child { display: block; width: 100%; }
