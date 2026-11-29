@@ -367,5 +367,7 @@ void main(){
     if (montrer) { const b = document.querySelector('.ctr-full'); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   }
 
-  window.CallItAttente = { ouvrir, fin, fermer, vitrine, ouvert: () => !!S };
+  // Nébuleuse seule sur un fond donné (écran « Vérifier les défauts », 29/11/2026) : mêmes couleurs que l'Analyse
+  function nebuleuse(st, bg, src, alive) { teintes(st); if (src) palette(src).then(c => { if (alive()) teintes(st, c); }); glSur(st, bg, alive); }
+  window.CallItAttente = { ouvrir, fin, fermer, vitrine, nebuleuse, ouvert: () => !!S };
 })();
