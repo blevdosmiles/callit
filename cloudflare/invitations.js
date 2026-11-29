@@ -18,6 +18,7 @@ const LIEN_GROUPE = ''; // à remplir au passage en MODE 'groupe'
 
 const T = {
   fr: {
+    recu: 'Bien reçu ! On t’ajoute au test de l’appli CallIt! sous 24 heures. Tu recevras alors un second mail avec le lien pour l’installer sur ton téléphone Android.',
     garder: 'Je compte sur toi : garde l’appli installée et reste inscrit au test au moins 14 jours, c’est ce qui permettra à CallIt! de sortir sur le Play Store. Je te souhaite d’atteindre le rang de Dark Grader ! D’ici là, profite de tes scans offerts pendant le test.',
     sujet: 'Ton accès au test de CallIt!', sujetIos: 'Ton inscription au test de CallIt!',
     bonjour: 'Bonjour,', merci: 'Merci pour ton inscription !',
@@ -33,6 +34,7 @@ const T = {
     iosSite: 'En attendant, tu peux déjà utiliser CallIt! sur ton iPhone depuis le site : https://callitcards.com',
   },
   en: {
+    recu: 'Got it! We’ll add you to the CallIt! app test within 24 hours. You’ll then get a second email with the link to install it on your Android phone.',
     garder: 'I’m counting on you: keep the app installed and stay in the test for at least 14 days, that’s what will let CallIt! launch on the Play Store. I hope you reach the Dark Grader rank! Until then, enjoy your free scans during the test.',
     sujet: 'Your access to the CallIt! test', sujetIos: 'Your CallIt! test sign-up',
     bonjour: 'Hi,', merci: 'Thanks for signing up!',
@@ -48,6 +50,7 @@ const T = {
     iosSite: 'In the meantime, you can already use CallIt! on your iPhone from the website: https://callitcards.com',
   },
   it: {
+    recu: 'Ricevuto! Ti aggiungiamo al test dell’app CallIt! entro 24 ore. Riceverai poi una seconda email con il link per installarla sul tuo telefono Android.',
     garder: 'Conto su di te: tieni l’app installata e resta iscritto al test per almeno 14 giorni, è questo che permetterà a CallIt! di uscire sul Play Store. Ti auguro di raggiungere il rango di Dark Grader! Nel frattempo, goditi le scansioni offerte durante il test.',
     sujet: 'Il tuo accesso al test di CallIt!', sujetIos: 'La tua iscrizione al test di CallIt!',
     bonjour: 'Ciao,', merci: 'Grazie per l’iscrizione!',
@@ -63,6 +66,7 @@ const T = {
     iosSite: 'Nel frattempo puoi già usare CallIt! sul tuo iPhone dal sito: https://callitcards.com',
   },
   es: {
+    recu: '¡Recibido! Te añadimos a la prueba de la app CallIt! en 24 horas. Después recibirás un segundo correo con el enlace para instalarla en tu móvil Android.',
     garder: 'Cuento contigo: mantén la app instalada y sigue en la prueba al menos 14 días, es lo que permitirá que CallIt! salga en Play Store. ¡Te deseo que llegues al rango de Dark Grader! Mientras tanto, disfruta de tus escaneos gratis durante la prueba.',
     sujet: 'Tu acceso a la prueba de CallIt!', sujetIos: 'Tu inscripción en la prueba de CallIt!',
     bonjour: 'Hola:', merci: '¡Gracias por apuntarte!',
@@ -78,6 +82,7 @@ const T = {
     iosSite: 'Mientras tanto, ya puedes usar CallIt! en tu iPhone desde la web: https://callitcards.com',
   },
   de: {
+    recu: 'Erhalten! Wir fügen dich innerhalb von 24 Stunden zum Test der CallIt!-App hinzu. Danach bekommst du eine zweite E-Mail mit dem Link zur Installation auf deinem Android-Handy.',
     garder: 'Ich zähle auf dich: Lass die App installiert und bleib mindestens 14 Tage im Test, nur so kann CallIt! im Play Store erscheinen. Ich wünsche dir, dass du den Rang Dark Grader erreichst! Bis dahin viel Spaß mit deinen kostenlosen Scans während des Tests.',
     sujet: 'Dein Zugang zum CallIt!-Test', sujetIos: 'Deine Anmeldung zum CallIt!-Test',
     bonjour: 'Hallo,', merci: 'danke für deine Anmeldung!',
@@ -97,8 +102,10 @@ const T = {
 const f = (s, v) => s.replace('{0}', v);
 
 // Sujet et texte du mail (exporté pour les essais et pour montrer les textes à Jérémie)
-export function mailTesteur(t, mode = MODE) {
+export function mailTesteur(t, mode = MODE, recu = false) {
   const L = T[t.langue] || T.en, sig = 'Jérémie, CallIt!';
+  // « Bien reçu » : Android pas encore ajouté à la liste Play (ex. la nuit), pour qu'il n'attende pas sans nouvelles
+  if (recu) return { sujet: L.sujetIos, texte: [L.bonjour, L.recu, sig].join('\n\n') };
   if (t.plateforme === 'ios') return { sujet: L.sujetIos, texte: [L.bonjour, L.merci + ' ' + L.ios, L.iosSite, sig].join('\n\n') };
   const etapes = mode === 'groupe' && LIEN_GROUPE
     ? [f(L.etapeGroupe, LIEN_GROUPE), f(L.etapeLien, LIEN_TEST), L.etapeInstaller]
@@ -112,28 +119,36 @@ const html = s => '<div style="font-family:Arial,sans-serif;font-size:15px;line-
 
 const entetes = env => ({ apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY });
 
-// Cherche les demandes à inviter, réserve chacune (invite_le), puis envoie le mail.
+async function envoyer(cle, t, m) {
+  const e = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST',
+    headers: { 'api-key': cle, 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ sender: { name: 'Jérémie · CallIt!', email: 'request@callitcards.com' }, replyTo: { email: 'request@callitcards.com' },
+      to: [{ email: t.email }], subject: m.sujet, textContent: m.texte, htmlContent: html(m.texte), tags: ['testeur'] }) }).catch(() => null);
+  return !!(e && e.ok);
+}
+
+// Réserve la ligne (colonne vide → maintenant), envoie, libère si l'envoi échoue. Une seule requête gagne la réservation.
+async function unFois(env, cle, t, col, m) {
+  const p = await fetch(SUPA + '/rest/v1/testeurs?id=eq.' + t.id + '&' + col + '=is.null', { method: 'PATCH',
+    headers: { ...entetes(env), 'content-type': 'application/json', prefer: 'return=representation' }, body: JSON.stringify({ [col]: new Date().toISOString() }) });
+  const pris = p.ok ? await p.json() : [];
+  if (!pris.length) return false;
+  if (await envoyer(cle, t, m)) return true;
+  await fetch(SUPA + '/rest/v1/testeurs?id=eq.' + t.id, { method: 'PATCH', headers: { ...entetes(env), 'content-type': 'application/json' }, body: JSON.stringify({ [col]: null }) }).catch(() => {});
+  return false;
+}
+
+// Passe en revue les demandes : invitation (iPhone, ou Android ajouté à la liste Play) ; sinon « bien reçu » pour un Android en attente.
 export async function inviterTesteurs(env) {
   const cle = env.BREVO_API_KEY || env.brevo_api_key; // le secret a été créé en minuscules le 29/11
   if (!env.SUPABASE_SERVICE_KEY || !cle) return 0;
-  const filtre = MODE === 'groupe' && LIEN_GROUPE ? '' : '&or=(plateforme.eq.ios,ajoute.is.true)';
-  const r = await fetch(SUPA + '/rest/v1/testeurs?select=id,email,plateforme,langue&invite_le=is.null' + filtre + '&order=id&limit=20', { headers: entetes(env) });
+  const r = await fetch(SUPA + '/rest/v1/testeurs?select=id,email,plateforme,langue,ajoute,recu_le&invite_le=is.null&order=id&limit=20', { headers: entetes(env) });
   if (!r.ok) return 0;
+  const groupe = MODE === 'groupe' && LIEN_GROUPE;
   let n = 0;
   for (const t of await r.json()) {
-    // Réservation : seule la requête qui passe invite_le de vide à maintenant envoie le mail
-    const p = await fetch(SUPA + '/rest/v1/testeurs?id=eq.' + t.id + '&invite_le=is.null', { method: 'PATCH',
-      headers: { ...entetes(env), 'content-type': 'application/json', prefer: 'return=representation' }, body: JSON.stringify({ invite_le: new Date().toISOString() }) });
-    const pris = p.ok ? await p.json() : [];
-    if (!pris.length) continue;
-    const m = mailTesteur(t);
-    const e = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST',
-      headers: { 'api-key': cle, 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ sender: { name: 'Jérémie · CallIt!', email: 'request@callitcards.com' }, replyTo: { email: 'request@callitcards.com' },
-        to: [{ email: t.email }], subject: m.sujet, textContent: m.texte, htmlContent: html(m.texte), tags: ['testeur'] }) }).catch(() => null);
-    if (e && e.ok) n++;
-    else // échec : on libère la demande pour réessayer au prochain passage
-      await fetch(SUPA + '/rest/v1/testeurs?id=eq.' + t.id, { method: 'PATCH', headers: { ...entetes(env), 'content-type': 'application/json' }, body: JSON.stringify({ invite_le: null }) }).catch(() => {});
+    if (t.plateforme === 'ios' || t.ajoute || groupe) { if (await unFois(env, cle, t, 'invite_le', mailTesteur(t))) n++; }
+    else if (!t.recu_le) { if (await unFois(env, cle, t, 'recu_le', mailTesteur(t, MODE, true))) n++; }
   }
   return n;
 }

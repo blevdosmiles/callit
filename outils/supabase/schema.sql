@@ -164,6 +164,8 @@ grant insert (pays) on public.testeurs to anon, authenticated;
 -- Les demandes déjà traitées à la main avant la mise en ligne sont marquées pour ne pas recevoir un 2e mail.
 alter table public.testeurs add column if not exists invite_le timestamptz;
 update public.testeurs set invite_le = now() where invite_le is null and created_at < '2026-11-30';
+-- Date du mail « bien reçu, accès sous 24 h » (Android pas encore ajouté à la liste Play).
+alter table public.testeurs add column if not exists recu_le timestamptz;
 drop policy if exists "devenir testeur" on public.testeurs;
 create policy "devenir testeur" on public.testeurs for insert to anon, authenticated with check (true);
 
