@@ -252,6 +252,26 @@
     });
   }
 
+  /* ---------- La barre de progression ---------- */
+  // Demandée par Jérémie le 30/11/2026 (« une barre en % qui évolue au fur et à mesure ») : recto 35, carte validée 25, verso 20,
+  // détails 10, l'analyse les 10 derniers. Sous la barre, la prochaine chose à faire. Montrée aussi pendant le calage du recto.
+  function pct() {
+    const r = !!imgOf('recto'), c = r && !!(CTR.key || SC.sans);
+    if (SC.recal && !r) return 20;
+    return (r ? 35 : 0) + (c ? 25 : 0) + (imgOf('verso') ? 20 : 0) + (SC.det.length ? 10 : 0);
+  }
+  function prochaine() {
+    if (SC.recal) return T('Cale la carte sur ses quatre coins, puis Valider.');
+    if (!imgOf('recto')) return T('Ajoute la photo du recto.');
+    if (!CTR.key && !SC.sans) return T(enLecture() ? 'Lecture de la carte…' : 'Valide la carte ci-dessous.');
+    if (!imgOf('verso')) return T('Ajoute le verso pour une note plus juste, ou lance le scan.');
+    return T('Tout est prêt : lance le scan.');
+  }
+  function progres() {
+    const p = pct();
+    return `<div class="scn-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><div class="scn-prog-bar"><span style="width:${p}%"></span></div><span class="small"><b class="num">${p} %</b> · ${prochaine()}</span></div>`;
+  }
+
   /* ---------- L'écran ---------- */
   const CAM = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
   const IMG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 3-3 4 4"/></svg>';
@@ -290,6 +310,7 @@
     const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key);
     return `<div class="top top-start">${backBtn()}<h1 class="title">${T('Scanner une carte')}</h1></div>
     <div class="pad stack scn" style="gap:12px">
+      ${progres()}
       ${c && !imgOf('recto') ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numLabel(c))}</div>` : ''}
       <div hidden>${FACES.map(f => `<button type="button" data-act="ctrside" data-v="${f}" tabindex="-1"></button>`).join('')}</div>
       <div class="scn-faces">${bloc('recto')}${bloc('verso')}</div>
@@ -373,6 +394,10 @@
       if (!lue && !SC.recal && !SC.lance && !(R().ouvert && R().ouvert())) { location.replace('#/scanner' + (key || CTR.key ? '?carte=' + encodeURIComponent(key || CTR.key) : '')); return; }
     }
     baseRender(keepFocus);
+    // Pendant le calage ouvert depuis le Scanner : la même barre, sous le titre
+    if (ana && SC.recal && R().ouvert && R().ouvert() && !app.querySelector('.scn-prog')) {
+      const top = app.querySelector('.top'); if (top) top.insertAdjacentHTML('afterend', `<div class="pad scn-prog-pad">${progres()}</div>`);
+    }
   };
   // Depuis le résultat du scan (« Analyser son état ») : la même photo devient le recto
   window.CallItScanner = {
