@@ -611,8 +611,10 @@ function cardName(c, lang) {
   const n = c.n;
   // Carte asiatique sans nom dans ta langue : nom français de l'espèce + suffixe (ex, V, VMAX, GX…)
   if (!lang && c.set.reg === 'ja' && !n[S.nameLang] && !n.fr && !n.en && c.dex && DB.species[c.dex]) {
-    const m = (n.ja || Object.values(n)[0] || '').match(/[A-Za-z][A-Za-z0-9.\-]*$/);
-    return speciesName(c.dex) + (m ? (m[0] === 'ex' ? '-ex' : ' ' + m[0]) : '');
+    // Seulement les vrais suffixes : un nom anglais collé (« Psyduck ») ne doit pas donner « Psykokwak Psyduck »
+    const m = (n.ja || Object.values(n)[0] || '').match(/(?:^|[^A-Za-z])([XY]?(?:ex|Ex)|EX|GX|V|VMAX|VSTAR|V-UNION|LEGEND|BREAK|LV\.X|Prime)$/);
+    const sfx = !m ? '' : /^[XY]?(ex|Ex)$/.test(m[1]) ? (m[1].length > 2 ? ' ' + m[1][0] : '') + '-ex' : ' ' + m[1]; // « Dracaufeu X-ex »
+    return speciesName(c.dex) + sfx;
   }
   const order = [lang || S.nameLang, ...(UI === 'fr' ? ['fr', 'en'] : ['en', 'fr']), 'ja', ...Object.keys(n)];
   for (const l of order) if (n[l]) return n[l];
@@ -833,11 +835,15 @@ function searchCards(params) {
   const tokens = norm(raw).split(/\s+/).filter(Boolean);
   const ill = params.get('ill'), dex = params.get('dex'), set = params.get('set'), preset = PRESETS[params.get('preset')];
   const illSet = ill != null ? ((artistIndex().byKey.get(illKey(ill)) || {}).idx || new Set([DB.ills.indexOf(ill)])) : null;
-  if (!tokens.length && illSet == null && !dex && set == null && !preset) return null;
+  // Caméos : les cartes où ce Pokémon est dessiné sans en être le sujet (le nom tapé ne compte plus)
+  const camSet = params.get('cameo') ? new Set((CAMEOS && CAMEOS.d[params.get('cameo')]) || []) : null;
+  if (camSet) tokens.length = 0;
+  if (!tokens.length && illSet == null && !dex && set == null && !preset && !camSet) return null;
   // Un mot qui n'existe dans aucun nom, set ou illustrateur (faute de frappe) : inutile de parcourir les cartes
   if (FZ && FZ.n === CARDS.length && FZ.db === DB && tokens.some(t => /^[a-z0-9'.]+$/.test(t) && !/^0*\d+[a-z]?(\/\d+)?$/.test(t) && !FZ.blob.includes(t))) return [];
   const out = [];
   for (const c of CARDS) {
+    if (camSet && !camSet.has(c.key)) continue;
     if (illSet && !illSet.has(c.i)) continue;
     if (dex && String(c.dex) !== dex) continue;
     if (set != null && String(c.s) !== set) continue;
@@ -865,6 +871,24 @@ function searchCards(params) {
     by === 'recent' ? (b[0].set.date || '').localeCompare(a[0].set.date || '') :
     (b[1] - a[1]) || (b[0].set.date || '').localeCompare(a[0].set.date || ''));
   return out.map(x => x[0]);
+}
+
+/* ---------- Caméos ----------
+   Un Pokémon dessiné dans l'illustration d'une autre carte (Dresseur, Stade, autre Pokémon…), sans en être le sujet.
+   Liste de RotomAmiti (« RotomAmiti's Cameo Pokémon Card Database », Google Sheets public), utilisée avec son accord
+   du 29/11/2026 : gratuite pour tous (jamais réservée à Pro) et toujours créditée avec le lien vers son tableau.
+   data/cameos.json est construit par outils/cameos.py : seules les lignes dont le set et le numéro collent à une de nos
+   cartes y sont, rien n'est deviné. Chargé à la première recherche d'un Pokémon. */
+let CAMEOS = null, cameosLoading = null;
+const loadCameos = () => cameosLoading || (cameosLoading = fetch('data/cameos.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => (CAMEOS = d || { d: {} })));
+const cameoCount = dex => CAMEOS ? ((CAMEOS.d[dex] || []).filter(k => BYKEY.get(k)).length) : 0;
+// Le Pokémon que la recherche nomme (« Psykokwak », « Psyduck », « Enton ») : celui des cartes qui portent exactement ce nom
+function querySpecies(params, res) {
+  if (!PKM || !res || !res.length || params.get('dex') || params.get('set') || params.get('ill') || params.get('preset')) return '';
+  const qn = nameTight(norm((params.get('q') || '').trim())); if (!qn) return '';
+  const found = new Set();
+  for (const c of res) if (c.dex && Object.values(c.n || {}).concat(cardName(c)).some(n => nameTight(norm(n)) === qn)) { found.add(String(c.dex)); if (found.size > 1) return ''; }
+  return found.size ? [...found][0] : '';
 }
 
 /* ---------- Fautes de frappe : « dracofeu » trouve Dracaufeu ----------
@@ -3387,9 +3411,17 @@ let shown = 60, showHidden = false, lastQueryKey = '';
 function viewSearch(params) {
   const qkey = params.toString();
   if (qkey !== lastQueryKey) { shown = 60; showHidden = false; lastQueryKey = qkey; }
+  const cam = PKM ? params.get('cameo') || '' : '';
   const res0 = searchCards(params);
   // Rien trouvé : on corrige la faute (« dracofeu » → Dracaufeu) et on montre directement ces résultats
-  const fx = res0 && !res0.length ? fuzzySearch(params, res0) : null, res = fx ? fx.res : res0;
+  const fx = res0 && !res0.length && !cam ? fuzzySearch(params, res0) : null, res = fx ? fx.res : res0;
+  // Un Pokémon cherché par son nom : onglets « Psykokwak » / « Caméos » (cartes où il apparaît sans en être le sujet)
+  const spDex = cam || querySpecies(params, res);
+  if (spDex && !CAMEOS) loadCameos().then(() => { if (location.hash.startsWith('#/recherche')) render(true); });
+  const camN = spDex ? cameoCount(spDex) : 0;
+  const camQ = v => { const u = new URLSearchParams(params); v ? u.set('cameo', v) : u.delete('cameo'); return '#/recherche?' + u; };
+  const camTabs = spDex && (camN || cam) ? `<div class="pad" style="padding-top:12px"><div class="face" role="tablist" aria-label="${esc(tr('Cartes ou caméos'))}"><a role="tab" aria-selected="${!cam}" class="${cam ? '' : 'on'}" href="${camQ('')}">${esc(speciesName(spDex))}</a><a role="tab" aria-selected="${!!cam}" class="${cam ? 'on' : ''}" href="${camQ(spDex)}">${esc(tr('Caméos'))}${camN ? ' · ' + camN.toLocaleString(LOCALE) : ''}</a></div></div>` : '';
+  const camNote = cam ? `<div class="pad small cameo-note">${esc(F('{0} apparaît dans l’illustration de ces cartes, sans en être le sujet.', speciesName(cam)))} ${tr('Liste :')} <a href="${esc((CAMEOS && CAMEOS.url) || 'https://docs.google.com/spreadsheets/d/18nIkOgqQrHZTz0TrH_gL1e1nL1RcHiCmPF5finAjToY/htmlview')}" target="_blank" rel="noopener">RotomAmiti ↗</a></div>` : '';
   const ex = excluded();
   const sortL = { pert: 'pertinence', 'prix-': 'prix décroissant', 'prix+': 'prix croissant', recent: 'plus récentes', ancien: 'plus anciennes' };
   const langLabel = S.excluded.length ? tr('Langues :') + ' ' + LANGS.filter(([c]) => !ex.has(c)).map(l => l[2]).slice(0, 6).join(', ') + (LANGS.length - ex.size > 6 ? '…' : '') : 'Toutes les langues';
@@ -3400,7 +3432,8 @@ function viewSearch(params) {
   if (params.get('set')) { const s = DB.sets[+params.get('set')]; if (s) filt.push(['Set : ' + setName(s), 'set']); }
   if (PRESETS[params.get('preset')]) filt.push([PRESETS[params.get('preset')].label, 'preset']);
   let body = '';
-  if (!res) {
+  if (cam && !CAMEOS) body = `<div class="pad small" style="margin-top:16px">${tr('Chargement des caméos…')}</div>`;
+  else if (!res) {
     // Exemple en japonais seulement si l'appli est en japonais : ailleurs, presque personne n'a le clavier japonais
     const ideas = [...(UI === 'fr' ? ['Dracaufeu', 'Pikachu', 'Psykokwak Team Rocket 65/82', 'Ectoplasma', 'Mew', 'Évoli', 'Lugia Neo']
       : UI === 'de' ? ['Glurak', 'Pikachu', 'Enton Team Rocket 65/82', 'Gengar', 'Mew', 'Evoli', 'Lugia Neo']
@@ -3428,6 +3461,7 @@ function viewSearch(params) {
   return `<div class="top"><h1 class="title">Recherche${PKM ? '' : ' · ' + esc(GI.name)}</h1>${PKM ? scanBtn('btn small scanlab', 'Scanner') : ''}</div>
   ${typeTabs}<form class="pad" style="padding-top:12px" data-act="search"><label for="q" class="sr">Chercher une carte</label><input id="q" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nom, set, numéro, illustrateur…" value="${esc(params.get('q') || '')}"></form>
   <div class="pad chips" style="padding-top:12px"><a class="chip ${S.excluded.length ? 'on' : ''}" href="#/langues">${esc(langLabel)}</a><button class="chip on" data-act="cond">${esc(condLabel)}</button>${filt.map(([l, k]) => `<button class="chip on" data-act="unfilter" data-k="${k}" aria-label="${esc(F('Retirer le filtre {0}', tr(l)))}">${esc(l)} ✕</button>`).join('')}</div>
+  ${camTabs}${camNote}
   ${scanPanel()}
   ${params.get('set') && DB.sets[+params.get('set')] ? colExtra('setLink', +params.get('set')) + setIndexPanel(+params.get('set')) : ''}
   ${scanState && !params.get('q') && !params.get('set') ? '' : body}${tabs('recherche')}`;
@@ -5800,7 +5834,7 @@ document.addEventListener('input', e => {
   if (e.target.id === 'homeq') { const v = e.target.value; if (v.trim()) { focusSearch = true; location.hash = '#/recherche?q=' + encodeURIComponent(v); } return; }
   if (e.target.id !== 'q') return;
   clearTimeout(searchT);
-  searchT = setTimeout(() => { const { q } = parseHash(); const raw = e.target.value; raw.trim() ? q.set('q', raw) : q.delete('q'); history.replaceState(null, '', '#/recherche' + (q.toString() ? '?' + q : '')); render(true); }, 180);
+  searchT = setTimeout(() => { const { q } = parseHash(); const raw = e.target.value; raw.trim() ? q.set('q', raw) : q.delete('q'); q.delete('cameo'); history.replaceState(null, '', '#/recherche' + (q.toString() ? '?' + q : '')); render(true); }, 180);
 });
 document.addEventListener('submit', e => {
   const fm = e.target.dataset.form;

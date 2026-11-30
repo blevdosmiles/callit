@@ -1147,3 +1147,6 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .guide-links .guide-ic { flex: none; display: inline-flex; margin-top: 1px; color: var(--gain); }
 .guide-links a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .authguide .guide-links { margin-top: 10px; }
+/* Recherche d'un Pokémon : onglets « Psykokwak » / « Caméos » et la source de la liste */
+.cameo-note { padding-top: 8px; color: var(--text2); }
+.cameo-note a { color: inherit; font-weight: 600; }
