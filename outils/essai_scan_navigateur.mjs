@@ -23,7 +23,7 @@ const sameArt = (a, b) => { if (a === b) return true; const i = pos.get(a), j = 
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const all = {};
 for (const mode of MODES) {
-  const ctx = await browser.newContext({ viewport: { width: 420, height: 900 } });
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 900 }, bypassCSP: true });
   const page = await ctx.newPage();
   page.on('pageerror', e => console.log('  erreur de la page :', e.message));
   await page.addInitScript(([m, j]) => { try { localStorage.setItem('scanEmpreinte', m === 'avant' ? 'non' : 'oui'); localStorage.setItem('onboarded', '1'); if (j) localStorage.setItem('callit.v1.settings', JSON.stringify({ face: 'galerie', langsSet: true, game: j })); } catch (e) {} }, [mode, JEU]);
