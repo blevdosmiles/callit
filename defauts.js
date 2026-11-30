@@ -199,7 +199,7 @@
     const defPartie = () => DEF.filter(x => (PAR[s.k] || []).includes(x[0])).map(x => [x[0], x[1]]);
     const chipOn = (side, code) => s && s.side === side && (Array.isArray(s.tags) ? s.tags.includes(code) : s.tag === code);
     const chips = (lst, side) => lst.map(([code, lab]) => `<button type="button" class="chip${chipOn(side, code) ? ' on' : ''}" data-dv="tag" data-side="${side}" data-v="${code}">${Fx(lab)}</button>`).join('');
-    const envoiHtml = () => `<label class="row small ctr-dv-envoi"><input type="checkbox" data-dv="envoi"${s.envoi ? ' checked' : ''}> ${Fx('Envoyer ce gros plan à CallIt! pour apprendre à mieux reconnaître les défauts')}</label>`;
+    const envoiHtml = () => `<label class="row small ctr-dv-envoi"><input type="checkbox" data-dv="envoi"${s.envoi ? ' checked' : ''}> <span>${Fx('Envoyer ce gros plan à CallIt! pour apprendre à mieux reconnaître les défauts')}</span></label>`;
     const autreHtml = () => s.tag === 'autre' || (s.tags || []).includes('autre') ? `<input class="fld" data-dv="autre" maxlength="60" placeholder="${esc(Fx('Précise (ex. : trace de colle)'))}" value="${esc(s.autre || '')}">` : '';
     const suivantTxt = () => { const rest = aVoir().filter(it => !it.e && (!cur || it.n !== cur.n)); return Fx(rest.length ? 'Défaut suivant' : 'Voir le bilan'); };
     const feuille = () => {
@@ -213,7 +213,7 @@
         return `<span class="dv2-ok${non ? '' : ' ko'}">${non ? `✓ ${avant != null && N.hi > avant ? Fx('Retiré · la note passe à {0}', N.hi) : Fx('Retiré')}` : Fx('Confirmé')}</span>
         <p class="dv2-q">${Fx(non ? 'C’était quoi ?' : 'C’est quoi ?')} <span class="small">${Fx('(facultatif)')}</span></p>
         ${non ? '' : `${partieHtml()}<p class="small" style="margin:-4px 0 6px">${Fx('Plusieurs choix possibles')}</p>`}
-        <div class="chips ctr-dv-chips">${non ? chips(PAS, 'no') : chips([...(s.k === cur.k ? [['ia', Fx('C’est bien ça : {0}', titre(cur))]] : []), ...defPartie()], 'ok')}</div>${autreHtml()}${s.tag ? envoiHtml() : ''}
+        <div class="chips ctr-dv-chips">${non ? chips(PAS, 'no') : chips([...(s.k === cur.k ? [['ia', Fx('C’est bien ça')]] : []), ...defPartie()], 'ok')}</div>${autreHtml()}${s.tag ? envoiHtml() : ''}
         ${non ? `<button type="button" class="linkbtn dv2-skip" data-dv="envrai">${Fx('En fait, c’est un vrai défaut')}</button>` : ''}
         <button type="button" class="btn primary dv2-next" data-dv="suivant">${suivantTxt()}</button>`; }
       if (mode === 'ajout') return `<p class="dv2-q">${Fx('Touche la carte là où est le défaut')}</p>${fx.length > 1 ? faceHtml() : ''}<button type="button" class="btn dv2-next" data-dv="bilan">${Fx('Annuler')}</button>`;
