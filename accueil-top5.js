@@ -19,9 +19,14 @@
         const h = (mx === r ? (gg - b) / d : mx === gg ? 2 + (b - r) / d : 4 + (r - gg) / d) * 60; bins[Math.floor(((h + 360) % 360) / 30)] += Math.pow(d / mx, 3); }
       const out = []; for (const [, i] of bins.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0])) { const h = i * 30 + 15; if (out.every(o => dist(o, h) > 50)) out.push(h); if (out.length === 3) break; }
       while (out.length < 3) out.push(((out[0] || DEF[0]) + 40 * out.length) % 360); ok(out);
-    } catch (e) { ok(DEF); } };
-    im.onerror = () => ok(DEF); im.src = src;
+    } catch (e) { ok(null); } };
+    im.onerror = () => ok(null);
+    // adresse marquée (?cors=1) : sur téléphone, l'image déjà affichée sans « crossOrigin » était resservie depuis le cache
+    // et refusée ; toutes les cartes prenaient alors les mêmes teintes et la nébuleuse ne changeait plus (Jérémie, 30/11/2026)
+    im.src = /^https?:/.test(src) ? src + (src.includes('?') ? '&' : '?') + 'cors=1' : src;
   });
+  // carte dont on n'a pas pu lire les couleurs : des teintes de l'accueil décalées selon sa place, pour que la nébuleuse change quand même
+  const repli = i => DEF.map(h => (h + 55 * i) % 360);
 
   let S = null; // le carrousel en cours, gardé tant que l'accueil reste affiché avec les mêmes cartes
 
@@ -57,7 +62,7 @@
     new IntersectionObserver(es => { vis = es[0].isIntersecting; }).observe(st);
     // Sur un écran large (ordinateur), cartes plus grandes et plus écartées
     let L = 1; new ResizeObserver(() => { L = Math.max(1, Math.min(1.9, st.clientWidth / 420)); }).observe(st);
-    Promise.all(top.map(x => hueOf(x.src))).then(hs => { hues = hs; });
+    Promise.all(top.map(x => hueOf(x.src))).then(hs => { hues = hs.map((h, i) => h || repli(i)); });
     st._aaW = [.7, .5]; st._aaH = DEF.slice();
     const info = i => { const x = top[i]; inf.classList.add('out'); setTimeout(() => { if (shown !== i) return;
       inf.innerHTML = `<div><b>${esc(cardName(x.c))}</b><span class="s">${esc(setName(x.c.set))}</span></div><div class="px"><b>${eurC(price(x.c))}</b><span class="g">+${Math.round(x.d * 100)} % ${esc(tr('en 30 jours'))}</span></div>`; inf.classList.remove('out'); }, shown < 0 ? 0 : 140); shown = i; };
