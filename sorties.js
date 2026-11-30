@@ -225,7 +225,7 @@
     if (on) RAPPELS.delete(id); else RAPPELS.add(id);
     garder(); render();
     const r = on ? await c.from('rappels_sorties').delete().eq('sortie', id).then(x => x, () => ({ error: 1 }))
-      : await c.from('rappels_sorties').upsert({ user_id: me.id, sortie: id, jour: s.d, nom: nomSortie(s).slice(0, 120) }).then(x => x, () => ({ error: 1 }));
+      : await c.from('rappels_sorties').upsert({ user_id: me.id, sortie: id, jour: s.d, nom: nomSortie(s).slice(0, 120), envoye: false }).then(x => x, () => ({ error: 1 }));
     if (r && r.error) { if (on) RAPPELS.add(id); else RAPPELS.delete(id); garder(); render(); toast(tr('Pas de connexion : réessaie dans un instant')); return; }
     toast(on ? tr('Rappel retiré') : NATIF ? tr('C’est noté : notification la veille à 18 h') : tr('C’est noté : notification la veille à 18 h, dans l’appli CallIt! sur ton téléphone'));
   }

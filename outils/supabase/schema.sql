@@ -251,7 +251,7 @@ create table if not exists public.rappels_sorties (
   primary key (user_id, sortie)
 );
 alter table public.rappels_sorties enable row level security;
-grant select, insert, delete on public.rappels_sorties to authenticated;
+grant select, insert, update, delete on public.rappels_sorties to authenticated;
 drop policy if exists "mes rappels" on public.rappels_sorties;
 create policy "mes rappels" on public.rappels_sorties for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id and envoye = false);
