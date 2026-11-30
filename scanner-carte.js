@@ -33,18 +33,57 @@
   function neuf(key) {
     if (typeof ctrRepart === 'function') ctrRepart();
     CTR.key = key || ''; CTR.first = false; CTR.lang = '';
-    SC.files = {}; SC.det = []; SC.busy = ''; SC.recal = '';
+    SC.files = {}; SC.det = []; SC.busy = ''; SC.recal = ''; SC.cle = false; SC.sans = false; SC.autre = false; SC.lireApres = null;
+  }
+
+  /* ---------- La carte, validée dès le recto ---------- */
+  // Jérémie, 30/11/2026 : « on peut juste faire valider la carte quand on fait le recto ». La lecture gratuite (runScan) part
+  // dès la photo du recto ; sûre, la carte est prise ; pas sûre, « Laquelle est-ce ? » se choisit ici. Ainsi, après l'analyse,
+  // on arrive toujours sur la page de l'Analyse complète, à partager. SC.cle : la carte vient de cet écran (une autre photo du
+  // recto la remet en jeu) ; SC.sans : « Je ne la trouve pas », on continue sans carte.
+  async function lireCarte(file) {
+    if (SC.cle) { CTR.key = ''; CTR.ref = null; SC.cle = false; }
+    SC.autre = false; SC.sans = false;
+    if (CTR.key || typeof runScan !== 'function') return;
+    await runScan(file, { reste: true });
+    if (SC.files.recto !== file) return; // une autre photo entre-temps
+    const st = typeof scanState !== 'undefined' ? scanState : null;
+    if (st && st.sure && st.results && st.results[0] && !CTR.key) { CTR.key = st.results[0].key; CTR.ref = null; SC.cle = true; }
+    if (route() === 'scanner') render();
+  }
+  const stLu = () => (typeof scanState !== 'undefined' && scanState && scanState.reste ? scanState : null);
+  const enLecture = () => { const st = stLu(); return !!(st && (st.status === 'lecture' || st.status === 'ia')); };
+  function carte() {
+    if (!imgOf('recto') || SC.busy === 'recto') return '';
+    const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key), st = stLu();
+    const tuile = x => `<button type="button" class="mc-tile" data-sc="pick" data-key="${esc(x.key)}"><span class="mc-art">${cimg(x)}</span><b>${esc(cardName(x))}</b><span class="small">${esc(setName(x.set))} · ${esc(numLabel(x))}</span></button>`;
+    const chercher = `<input class="fld" id="agq" placeholder="${esc(T('Nom ou numéro, ex. Lugia 149'))}" autocomplete="off"><div class="list" id="agres"></div>`;
+    const res = st && st.results ? st.results.filter(x => x && x.key && (!c || x.key !== c.key)).slice(0, 6) : [];
+    if (c) {
+      return `<div class="panel scn-carte"><div class="mc-row"><span class="mc-art">${cimg(c)}</span><div class="stack" style="gap:2px;min-width:0">
+        <span class="small">${T('La carte')}</span><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span>
+        <span class="small mc-ok">✓ ${T('Validée')}</span>${SC.cle ? `<button type="button" class="linkbtn mc-lien" data-sc="autre">${T('Ce n’est pas elle ?')}</button>` : ''}</div></div>
+        ${SC.autre ? `<div class="stack" style="gap:10px;margin-top:12px">${res.length ? `<div class="mc-tiles">${res.map(tuile).join('')}</div>` : ''}${chercher}</div>` : ''}</div>`;
+    }
+    if (enLecture()) return `<div class="panel scn-carte stack" style="gap:8px"><b>${T('Lecture de la carte…')}</b><div class="scan-bar"><span style="width:${Math.round((st.progress || 0) * 100)}%"></span></div></div>`;
+    if (SC.sans) return `<div class="panel scn-carte stack" style="gap:6px"><b>${T('Carte non choisie')}</b><span class="small">${T('L’analyse se fera sans la cote.')} <button type="button" class="linkbtn mc-lien" data-sc="choisir">${T('Choisir la carte')}</button></span></div>`;
+    return `<div class="panel scn-carte stack" style="gap:10px"><div class="stack" style="gap:4px"><b>${T(res.length ? 'Laquelle est-ce ?' : 'Quelle carte ?')}</b><span class="small">${T(res.length ? 'Les plus probables d’abord. Touche la bonne carte.' : 'Carte pas reconnue : cherche-la par son nom ou son numéro.')}</span></div>
+      ${res.length ? `<div class="mc-tiles">${res.map(tuile).join('')}</div>` : ''}${chercher}<button type="button" class="linkbtn mc-lien" data-sc="sans" style="align-self:flex-start">${T('Je ne la trouve pas')}</button></div>`;
   }
 
   /* ---------- Photo d'une face ---------- */
   async function charger(f, file) {
     if (SC.busy || !file) return;
     SC.busy = f; face(f); render(); await souffle();
-    const res = R().chargerAuto ? await R().chargerAuto(file) : { ok: false, err: true };
+    // Une erreur du calage ne doit jamais laisser l'écran bloqué (boutons grisés)
+    let res; try { res = R().chargerAuto ? await R().chargerAuto(file) : { ok: false, err: true }; } catch (er) { res = { ok: false, err: true }; }
     SC.busy = '';
     if (res.err) { render(); return; }
     SC.files[f] = file; if (window.CallItEtape) CallItEtape('parcours/2-photo-' + f);
-    if (res.ok) { if (CTR.img) CTR.okd.add(CTR.img); render(); return; }
+    // La lecture de la carte part une fois la photo en place : jamais pendant le calage (son render() refermait le calage et
+    // la photo du recto était perdue, 30/11/2026). Coins pas trouvés : elle part au retour sur cet écran.
+    if (res.ok) { if (CTR.img) CTR.okd.add(CTR.img); render(); if (f === 'recto') lireCarte(file); return; }
+    if (f === 'recto') SC.lireApres = file;
     ouvrirCalage(); // coins pas trouvés : la personne cale la carte elle-même
   }
   // Le calage est l'écran de #/analyse (redresse.js) ; en revenant de lui, render() nous ramène ici
@@ -168,7 +207,8 @@
     const aMaCarte = () => { CTR.mode = 'scanner'; face('recto'); location.hash = '#/ma-carte' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); };
     // Sans compte : la carte, sa cote et le centrage ; l'état se propose sur « Ma carte »
     if (!iaOk()) { aMaCarte(); reconnaitre(fichier); return; }
-    if (!aRelancer().length) { aMaCarte(); reconnaitre(fichier); return; }
+    // Déjà analysée (« Voir le résultat ») : la page de l'Analyse complète, comme à la fin d'une analyse
+    if (!aRelancer().length) { SC.versAnalyse = true; aMaCarte(); reconnaitre(fichier); return; }
     // La carte est déjà analysée et des détails nouveaux arrivent : l'Analyse poussée refait les faces qui en ont
     if (FACES.every(f => !imgOf(f) || lu(f)) && window.CallItLumiere && CallItLumiere.analyser) { await preparer(); FACES.forEach(f => { if (!imgOf(f)) return; const d = CallItLumiere.etat(f), P = SC.prep[f]; d.p = { 1: P.p[0], 2: P.p[1] }; d.g = P.g.map(x => ({ id: x.id, url: x.url, th: x.th, ou: '' })); d.skip = true; }); CallItLumiere.analyser(); return; }
     await preparer();
@@ -195,6 +235,8 @@
     if (!iaOk() || !imgOf('recto')) return;
     if (!SC.prep) await preparer();
     const prep = SC.prep; face('recto');
+    // Fin de l'analyse : on mène tout droit à la page de l'Analyse complète (ma-carte.js), « Ma carte » reste au retour
+    SC.versAnalyse = true;
     ctrIaRun({
       gros: { recto: prep.recto.g.map(x => x.url), verso: prep.verso.g.map(x => x.url) },
       lum: { recto: prep.recto.p.map(x => x.al), verso: prep.verso.p.map(x => x.al) },
@@ -219,8 +261,8 @@
     const img = imgOf(f), busy = SC.busy === f, off = SC.busy ? ' disabled' : '';
     const choix = `<span class="scn-acts">${tel() ? `<label class="scn-b">${CAM} ${T('Photo')}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${off}></label>` : ''}<label class="scn-b">${IMG} ${T(tel() ? 'Choisir' : 'Choisir une photo')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>`;
     const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `<img src="${img}" alt=""><button type="button" class="scn-tourne" data-sc="tourne" data-v="${f}" aria-label="${T('Retourner')}" title="${T('Retourner')}"${off}>↻</button><span class="scn-ok" aria-hidden="true">✓</span>` : `<span class="scn-vide">${CARTE}${choix}</span>`;
-    const fait = img && !busy ? `<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recaler')}</button><button type="button" class="scn-b soft" data-sc="traits" data-v="${f}"${off}>${T('Traits')}</button><label class="scn-b soft">${T('Changer')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>` : '';
-    return `<div class="scn-face"><div class="scn-h"><b>${T(f === 'recto' ? 'Recto' : 'Verso')}</b>${f === 'verso' ? `<span>${T('Facultatif')}</span>` : ''}</div><div class="scn-slot${img && !busy ? ' plein' : ''}">${slot}</div>${fait}</div>`;
+    const fait = img && !busy ? `<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recaler')}</button><button type="button" class="scn-b soft" data-sc="traits" data-v="${f}"${off}>${T('Centrage')}</button><label class="scn-b soft">${T('Changer')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>` : '';
+    return `<div class="scn-face" data-scdrop="${f}"><div class="scn-h"><b>${T(f === 'recto' ? 'Recto' : 'Verso')}</b>${f === 'verso' ? `<span>${T('Facultatif')}</span>` : ''}</div><div class="scn-slot${img && !busy ? ' plein' : ''}">${slot}</div>${fait}</div>`;
   }
   function details() {
     const n = SC.det.length, busy = SC.busy === 'det', off = SC.busy ? ' disabled' : '', v = !!imgOf('verso');
@@ -239,6 +281,8 @@
     const quoi = `<div class="scn-quoi"><b>${T('Tu vas obtenir')}</b><ul>${li('La carte et sa cote')}${li('Le centrage, mesuré sur ta photo')}${li('Coins, bords, surface et note', ok ? '' : '(compte gratuit)')}${li('Notre avis : à faire grader ou pas')}</ul></div>`;
     const caseCol = `<label class="scn-case"><input type="checkbox" data-scajout="1"${AJOUT ? ' checked' : ''}${off}><span>${T('L’ajouter à ma collection')}</span></label>`;
     if (!r) return `<div class="scn-go"><button type="button" class="btn primary" disabled>${T('Scanner la carte')}</button><span class="small">${T('Ajoute au moins le recto.')}</span></div>${quoi}`;
+    // La carte d'abord (« Laquelle est-ce ? » au-dessus), ou « Je ne la trouve pas »
+    if (!CTR.key && !SC.sans) return `${caseCol}<div class="scn-go"><button type="button" class="btn primary" disabled>${T('Scanner la carte')}</button><span class="small">${T(enLecture() ? 'Lecture de la carte…' : 'Valide d’abord la carte.')}</span></div>${quoi}`;
     const deja = ok && !aRelancer().length;
     return `${caseCol}<div class="scn-go"><button type="button" class="btn primary" data-sc="go"${off}>${T(deja ? 'Voir le résultat' : 'Scanner la carte')}</button>${deja ? `<span class="small">${T('Déjà analysée.')}</span>` : ''}</div>${quoi}`;
   }
@@ -246,11 +290,13 @@
     const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key);
     return `<div class="top top-start">${backBtn()}<h1 class="title">${T('Scanner une carte')}</h1></div>
     <div class="pad stack scn" style="gap:12px">
-      ${c ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numLabel(c))}</div>` : ''}
+      ${c && !imgOf('recto') ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numLabel(c))}</div>` : ''}
       <div hidden>${FACES.map(f => `<button type="button" data-act="ctrside" data-v="${f}" tabindex="-1"></button>`).join('')}</div>
       <div class="scn-faces">${bloc('recto')}${bloc('verso')}</div>
+      ${carte()}
       ${details()}
       ${bouton()}
+      <div class="small scn-album">${T('Tout un album ?')} <a href="#/scan">${T('Scanner mon album')}</a></div>
     </div>${tabs('')}`;
   }
 
@@ -264,13 +310,38 @@
     else if (a === 'voir') voir(+t.dataset.i);
     else if (a === 'traits') traits(t.dataset.v);
     else if (a === 'go') scanner();
+    else if (a === 'pick') { CTR.key = t.dataset.key; CTR.ref = null; SC.cle = true; SC.autre = false; SC.sans = false; render(); }
+    else if (a === 'autre') { SC.autre = !SC.autre; render(); }
+    else if (a === 'sans') { SC.sans = true; render(); }
+    else if (a === 'choisir') { SC.sans = false; render(); }
   });
+  // Une carte trouvée par la recherche (#agres, app.js pose CTR.key) : elle vient de cet écran
+  document.addEventListener('click', e => { if (route() === 'scanner' && e.target.closest && e.target.closest('[data-act="agcard"]')) { SC.cle = true; SC.autre = false; SC.sans = false; } }, true);
   document.addEventListener('change', e => {
     const i = e.target;
     if (i && i.dataset && i.dataset.scajout && route() === 'scanner') { AJOUT = i.checked; try { localStorage.setItem('callit.scanAjout', AJOUT ? '1' : '0'); } catch (er) { /* stockage indisponible */ } return; }
     if (!i || !i.files || !i.files.length || route() !== 'scanner') return;
     if (i.dataset.scface) { const f = i.files[0]; i.value = ''; charger(i.dataset.scface, f); }
     else if (i.dataset.scdet) { const fs = [...i.files]; i.value = ''; ajouter(fs); }
+  });
+
+  // Ordinateur : une photo glissée sur l'écran (30/11/2026 : Jérémie n'arrivait pas à mettre le recto, l'ancienne fenêtre
+  // acceptait les photos glissées). Sur Recto ou Verso : cette face ; ailleurs : le recto s'il manque, sinon le verso, sinon les détails.
+  const images = e => [...((e.dataTransfer && e.dataTransfer.files) || [])].filter(f => /^image\//.test(f.type));
+  document.addEventListener('dragover', e => {
+    if (route() !== 'scanner' || !e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return;
+    e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
+    document.querySelectorAll('.scn-face.scn-over').forEach(x => x.classList.remove('scn-over'));
+    const z = e.target.closest && e.target.closest('[data-scdrop]'); if (z) z.classList.add('scn-over');
+  });
+  document.addEventListener('dragleave', e => { if (!e.relatedTarget) document.querySelectorAll('.scn-face.scn-over').forEach(x => x.classList.remove('scn-over')); });
+  document.addEventListener('drop', e => {
+    if (route() !== 'scanner') return;
+    e.preventDefault(); document.querySelectorAll('.scn-face.scn-over').forEach(x => x.classList.remove('scn-over'));
+    const fs = images(e); if (!fs.length || SC.busy) return;
+    const z = e.target.closest && e.target.closest('[data-scdrop]');
+    const f = z ? z.dataset.scdrop : !imgOf('recto') ? 'recto' : !imgOf('verso') ? 'verso' : '';
+    if (f) charger(f, fs[0]); else ajouter(fs);
   });
 
   /* ---------- Branchement dans l'appli ---------- */
@@ -283,8 +354,11 @@
       if (R().fermer) R().fermer(); // calage laissé par un retour arrière : on le rouvre avec « Recaler »
       SC.recal = ''; if (SC.traits && CTR.img === SC.traits) CTR.okd.add(SC.traits); SC.traits = ''; CTR.mode = 'scanner';
       document.body.dataset.face = typeof G === 'function' && G() ? 'galerie' : 'marche';
+      const q = document.getElementById('agq'), val = q && q.value, focus = q && document.activeElement === q;
       app.innerHTML = view(); document.title = T('Scanner une carte') + ' · CallIt!';
+      const q2 = document.getElementById('agq'); if (q2 && val) { q2.value = val; if (typeof agSearch === 'function') agSearch(val); } if (q2 && focus) q2.focus();
       if (!SC.vu) { SC.vu = true; if (window.CallItEtape) CallItEtape('parcours/1-scanner-ouvert'); }
+      if (SC.lireApres) { const f = SC.lireApres; SC.lireApres = null; if (SC.files.recto === f && imgOf('recto')) setTimeout(() => lireCarte(f), 0); }
       return;
     }
     // Retour de « Traits » : contours validés (ou une autre photo) → retour au Scanner

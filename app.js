@@ -642,6 +642,26 @@ const numLabel = c => c.x ? (c.att || '').slice(0, 28) : c.num + (PKM && c.set.c
 const ill = c => (c.i != null ? DB.ills[c.i] : '');
 const RAR_FR = { Common: 'Commune', Uncommon: 'Peu commune', Rare: 'Rare', 'Rare Holo': 'Rare holo', 'Holo Rare': 'Rare holo', 'Secret Rare': 'Rare secrète', 'Ultra Rare': 'Ultra rare', 'Double rare': 'Double rare', 'Illustration rare': 'Illustration rare', 'Special illustration rare': 'Illustration spéciale rare', 'Hyper rare': 'Hyper rare', 'Shiny rare': 'Rare chromatique', 'Shiny Ultra Rare': 'Ultra rare chromatique', 'Full Art Trainer': 'Dresseur pleine illustration', 'Amazing Rare': 'Magnifique rare', 'Radiant Rare': 'Radieuse', None: '' };
 const rar = c => (c.r != null ? DB.rars[c.r] : '');
+// Finition d'une carte reconnue, que l'Analyse complète doit connaître sans qu'on ait à la dire (30/11/2026, Lugia Aquapolis
+// cristal) : e-Card (bordures inégales par design), « Cristal » (numéros au-delà du set dans Aquapolis et Skyridge), holo,
+// foils texturés des raretés récentes. Renvoie null si la carte n'est pas reconnue.
+const RAR_TEXTURE = /illustration rare|special illustration|ultra rare|hyper rare|secret rare|rgb|shiny|full art|amazing|radiant|gold|rainbow/i;
+function finitionCarte(c) {
+  if (!c || !PKM || !c.set) return null;
+  const serie = c.set.serie || '', ecard = serie === 'ecard' || (c.set.reg === 'ja' && serie === 'e'), n = parseInt(c.num, 10), r = rar(c) || '';
+  const cristal = (c.set.id === 'ecard2' || c.set.id === 'ecard3') && n > c.set.count;
+  return { ecard, cristal, holo: !!(c.f & 1), texture: RAR_TEXTURE.test(r), nom: cardName(c, 'en'), set: setName(c.set), annee: (c.set.date || '').slice(0, 4), num: numLabel(c), rarete: r };
+}
+// Phrase donnée à l'IA de l'Analyse complète (recto seulement) : la carte reconnue et ce qui, sur elle, n'est pas un défaut
+function finitionIA(c, side) {
+  const f = side === 'recto' && finitionCarte(c); if (!f || !(f.cristal || f.holo || f.texture || f.ecard)) return ''; // carte simple : rien à préciser, la lecture reste la même
+  const t = [`Carte reconnue par l'appli : ${f.nom}, ${f.set}${f.annee ? ' (' + f.annee + ')' : ''}, n° ${f.num}${f.rarete && f.rarete !== 'None' ? ', rareté ' + f.rarete : ''}.`];
+  if (f.cristal) t.push("C'est une carte « Cristal » de l'époque e-Card : tout le recto, cadre et bordures compris, est recouvert d'un holo cristal en relief, avec des paillettes, des reflets en éclats et un motif régulier qui scintille. Ce motif et ses reflets sont l'impression normale de la carte : ce ne sont ni des rayures, ni des points blancs, ni des plis, ni des taches. Un défaut doit casser ce motif (trait isolé qui le coupe, creux, bosse, blanc sur l'arête).");
+  else if (f.holo) t.push("L'illustration est holographique : ses reflets et son motif brillant ne sont pas des défauts.");
+  if (f.texture && !f.cristal) t.push('Cette rareté a souvent une surface texturée en relief : voir la règle des foils texturés.');
+  if (f.ecard) t.push("Carte de l'époque e-Card : la bordure gauche et la bordure du bas sont plus larges par design (ce n'est ni un défaut ni un décentrage).");
+  return t.join(' ');
+}
 const rarFr = c => { const r = rar(c); return r in RAR_FR ? RAR_FR[r] : r; };
 const excluded = () => new Set(S.excluded);
 function visibleLangs(c) { const ex = excluded(); return c.langs.filter(l => !ex.has(l)); }
@@ -1123,7 +1143,10 @@ const AUTH_TIPS = {
 };
 /* ---------- Centrage : photo de la carte, 8 traits (bords extérieurs et cadre intérieur), rapports et note PSA possible.
    La photo reste dans le navigateur : rien n'est envoyé. ---------- */
-const CTR = { img: null, side: 'recto', sel: 0, L: null, key: '', faces: {}, type: 'cls', okd: new Set() }; // okd : photos dont les contours ont été validés // faces : la mesure de l'autre face, gardée pendant qu'on mesure celle-ci
+const CTR = { img: null, side: 'recto', sel: 0, L: null, key: '', faces: {}, okd: new Set(), _t: 'cls', tm: '',
+  // Type de carte : choisi par la personne pour cette carte, sinon déduit de la carte reconnue (e-Card → bordures e-Card, 30/11/2026)
+  get type() { if (this.tm && (this.tm === this.key || !this.key)) return this._t; const f = finitionCarte(this.key && BYKEY.get(this.key)); return f && f.ecard ? 'ecard' : this._t; },
+  set type(v) { this._t = v; this.tm = this.key || '*'; } }; // okd : photos dont les contours ont été validés // faces : la mesure de l'autre face, gardée pendant qu'on mesure celle-ci
 // Seuils PSA (côté le plus large toléré) : recto puis verso
 const PSA_CTR = [[10, 55, 75], [9, 60, 90], [8, 65, 90], [7, 70, 90], [6, 80, 90], [5, 85, 90], [4, 85, 90], [3, 90, 90], [2, 90, 90], [1, 100, 100]];
 const CTR_NAMES = ['Bord gauche', 'Cadre gauche', 'Cadre droit', 'Bord droit', 'Bord haut', 'Cadre haut', 'Cadre bas', 'Bord bas'];
@@ -1423,7 +1446,7 @@ async function ctrIaRun(o) {
   // Même photo, mêmes contours, même mode qu'une analyse déjà faite sur cet appareil : sa réponse revient telle quelle, sans
   // relancer l'IA ni compter une analyse (CallItIA.dejaLu, live.js). Avant, la même photo du Poussifeu donnait 8 au mieux,
   // puis 9 au mieux (28/11/2026). Pour aller plus loin, on ajoute des photos (analyse poussée) ou on change de photo.
-  const deja = await Promise.all(jobs.map(j => CallItIA.dejaLu && !plus(j.f) ? CallItIA.dejaLu(j.img, j.f, j.L) : null));
+  const deja = await Promise.all(jobs.map(j => CallItIA.dejaLu && !plus(j.f) ? CallItIA.dejaLu(j.img, j.f, j.L, finitionIA(CTR.key && BYKEY.get(CTR.key), j.f)) : null));
   jobs.forEach((j, i) => { if (deja[i]) garde(j, deja[i]); });
   const todo = jobs.filter((j, i) => !deja[i]);
   if (!todo.length) { render(); toast(F('Photo déjà analysée : même résultat qu’avant')); ctrSoumettreApres(); return; }
@@ -1441,7 +1464,7 @@ async function ctrIaRun(o) {
       return;
     }
     let restent = todo.length, reussie = false;
-    todo.forEach(j => CallItIA.bords(j.img, j.f, j.L, plus(j.f)).then(r => { garde(j, r); if (r && r.j && !r.err) reussie = true; if (o && o.fin) o.fin(j, r); if (window.CallItAttente) CallItAttente.fin(j.img, r); render(); })
+    todo.forEach(j => CallItIA.bords(j.img, j.f, j.L, Object.assign({ carte: finitionIA(CTR.key && BYKEY.get(CTR.key), j.f) }, plus(j.f))).then(r => { garde(j, r); if (r && r.j && !r.err) reussie = true; if (o && o.fin) o.fin(j, r); if (window.CallItAttente) CallItAttente.fin(j.img, r); render(); })
       .finally(() => { if (--restent === 0) { if (CallItIA.ticket) CallItIA.ticket(null); ctrSoumettreApres(); if (window.CallItEtape) CallItEtape(reussie ? 'parcours/5-analyse-finie' : 'parcours/5-analyse-echec'); } }));
   });
 }
@@ -1492,7 +1515,7 @@ function ctrIa() {
   const j = r.j || {}, S2 = x => typeof x === 'string' ? x.trim() : '';
   if (j.visible === false) return `<div class="small">${F('La photo ne montre pas assez bien la carte : reprends-la de près, nette et bien éclairée.')}</div>`;
   // Défauts des deux faces lues (avant le 28/11/2026 : seulement la face affichée, et le pli du recto manquait vu du verso)
-  const fx = ctrIaFaces(), def = fx.map(({ j: jf, face }) => { const l = Array.isArray(jf.defauts) ? jf.defauts.map(S2).filter(Boolean).slice(0, 6) : [];
+  const fx = ctrIaFaces(), def = fx.map(({ j: jf, face }) => { const l = Array.isArray(jf.defauts) ? jf.defauts.map(S2).filter(Boolean) : [];
     return !l.length ? '' : fx.length > 1 ? F(face === 'recto' ? 'Recto : {0}' : 'Verso : {0}', l.join(', ')) : l.join(', '); }).filter(Boolean);
   const N = ctrNote(), tag = t => `<span class="ctr-tag ${t}">${F({ m: 'mesuré', e: 'estimé', v: 'à vérifier', c: 'corrigé par toi' }[t])}</span>`;
   /* Présentation validée par Jérémie le 28/11/2026 (maquette apercus/analyse-reorganisee) : la note et l'état en haut à côté de
@@ -1515,6 +1538,7 @@ function ctrIa() {
   <button class="linkbtn ctr-avis" data-act="ctravis">${F('Donner mon avis')}</button>
   <details class="ctr-calc"><summary><span>${F('Comment c’est calculé')}</span><span class="ctr-chev" aria-hidden="true">›</span></summary><div class="stack" style="gap:8px">
   <div class="small">${F('Centrage mesuré sur tes contours. Coins, bords et surface estimés sur photo, fiabilité : {0}. La surface se voit mal en photo, d’où sa fourchette. Les sociétés ne sont pas toutes aussi sévères : la note réelle peut varier d’un point.', esc(F(S2(j.fiabilite) || 'faible')))}</div>
+  ${(() => { const f = Object.values(CTR.iaAll || {}).some(r => r && r.carte) && finitionCarte(BYKEY.get(CTR.key)); /* seulement si l'analyse a vraiment reçu la finition */ return f ? `<div class="small">${F(f.cristal ? 'Carte reconnue : {0}, carte « Cristal ». L’analyse sait que son holo cristal (cadre compris) n’est pas un défaut.' : f.texture ? 'Carte reconnue : {0}. L’analyse sait que sa surface texturée n’est pas un défaut.' : f.holo ? 'Carte reconnue : {0}. L’analyse sait que son holo n’est pas un défaut.' : 'Carte reconnue : {0}. L’analyse sait que ses bordures gauche et bas sont plus larges par design.', esc(f.nom + ' · ' + f.set))}</div>` : ''; })()}
   ${N.etat ? `<div class="small">${F('État : la grille Cardmarket, jamais meilleur que les coins, les bords et la surface. Deux états (NM/EX) : la carte est entre les deux. L’EX de Cardmarket correspond à peu près au « LP » des groupes américains.')}</div>` : ''}
   ${def.length ? `<div class="small"><b>${F('Défauts')}</b> ${esc(def.join(' · '))}</div>` : ''}
   <div class="small">${same}</div><details class="ctr-grids"><summary>${F('Leurs grilles en bref')}</summary><div class="ctr-grid">${CTR_GRIDS.map(([n, t, u]) => `<b>${n}</b><span>${F(t)} <a href="${u}" target="_blank" rel="noopener">${F('Grille officielle')}</a></span>`).join('')}</div><div class="small" style="color:var(--muted)">${F('Les notes au-dessus du 10 Gem Mint (Pristine, Black Label, 10+) dépendent de détails invisibles sur une photo : CallIt! ne les promet pas.')}</div></details></div></details></div>`;
@@ -1525,10 +1549,11 @@ function ctrIa() {
    Le bouton ouvre l'écran « Vérifier les défauts » : un défaut à la fois, sur la grande carte et sa nébuleuse. */
 function ctrCorrHero(N) {
   if (!window.CallItDefauts) return '';
-  const nb = N.zooms.length ? ctrIaFaces(true).reduce((a, x) => a + (Array.isArray(x.j.zones) ? x.j.zones.length : 0), 0) : 0, C = N.corr;
+  // les défauts de l'analyse + ceux ajoutés par la personne (30/11/2026 : « 4 » à côté de « 3 ajoutés » prêtait à confusion)
+  const nb = ctrIaFaces(true).reduce((a, x) => a + (Array.isArray(x.j.zones) ? x.j.zones.length : 0), 0) + ((N.corr || {}).ajoutes || 0), C = N.corr;
   let app = '';
   if (C && C.n) {
-    const bouts = [C.retires && F(C.retires > 1 ? '{0} retirés' : '{0} retiré', C.retires), C.confirmes && F(C.confirmes > 1 ? '{0} confirmés' : '{0} confirmé', C.confirmes), C.ajoutes && F(C.ajoutes > 1 ? '{0} ajoutés' : '{0} ajouté', C.ajoutes)].filter(Boolean);
+    const bouts = [C.retires && F(C.retires > 1 ? '{0} retirés' : '{0} retiré', C.retires), C.confirmes && F(C.confirmes > 1 ? '{0} confirmés' : '{0} confirmé', C.confirmes), C.ajoutes && F(C.ajoutes > 1 ? '{0} ajoutés' : '{0} ajouté', C.ajoutes), C.deplaces && F(C.deplaces > 1 ? '{0} déplacés' : '{0} déplacé', C.deplaces)].filter(Boolean);
     const avant = C.hi !== N.hi || C.lo !== N.lo ? ` · ${F('Avant tes corrections : {0}', C.lo < C.hi ? `${C.lo}-${C.hi}` : C.hi)}` : '';
     app = `<div class="ctr-corr-l small">${F('Tes corrections : {0}', bouts.join(', '))}${avant}</div>`;
   }
@@ -1607,7 +1632,7 @@ const CTR_PICTO = (() => { const sv = b => `<svg class="ctr-pic" viewBox="0 0 24
 const CTR_UNE_FACE = 8; // plafond PSA quand une seule face a été vue
 /* Ce qui bloque la note quand l'état la limite : le défaut au plafond PSA le plus bas (pli, tache…), sinon le critère le plus bas.
    Sans ça, « PSA 3 » à côté de 3 critères en vert ne s'explique pas. */
-const CTR_LIM = { plis: 'limitée par le pli', taches: 'limitée par une tache', coins_niveau: 'limitée par les coins', bords_niveau: 'limitée par les bords', surface_niveau: 'limitée par la surface' };
+const CTR_LIM = { plis: 'limitée par le pli', taches: 'limitée par une tache', coins_niveau: 'limitée par les coins', bords_niveau: 'limitée par les bords', surface_niveau: 'limitée par la surface', nombre: 'limitée par le nombre de défauts' };
 // À note égale, la face où l'IA a vu un défaut (points blancs du dos, coin effiloché…) donne le texte : sinon « coins propres » du recto cache le dos
 const ctrDefaut = (j, k) => { const v = String((j || {})[k + '_niveau'] || ''); return !!v && !/^parfait/.test(v); };
 /* Pour départager deux faces à note égale : un défaut nommé (niveau autre que « parfait ») compte, puis un défaut pointé sur la
@@ -1633,6 +1658,13 @@ function ctrZonesChoix(fs, txtFace) {
   // Seulement les défauts de la face qui donne le texte de la ligne : sinon la vignette montre autre chose que le texte
   // (Poussifeu du 28/11 : « rayure dans le ciel » au recto, vignette sur un coin du verso).
   return ['coins', 'bords', 'surface'].flatMap(k => all.filter(z => z.k === k && (!txtFace[k] || z.face === txtFace[k])).slice(0, 2)).sort((a, b) => a.o - b.o);
+}
+/* Défauts repérés en plus de ceux qui ont leur gros plan dans la ligne (30/11/2026, Tyranocif 8n4zd : carte très abîmée,
+   coins et bords du recto repérés mais jamais écrits, la ligne ne reprenant que le texte du verso). La ligne dit alors
+   « + N autres défauts » ; la liste complète, une phrase par défaut, est dans « Vérifier les défauts ». */
+function ctrAutres(fs, k, vus) {
+  let n = 0; fs.forEach(({ j }) => (j && j.visible !== false && Array.isArray(j.zones) ? j.zones : []).forEach(z => { if (z && z.critere === k && isFinite(+z.x) && isFinite(+z.y)) n++; }));
+  return Math.max(0, n - vus);
 }
 function ctrLimite(js) {
   let p = null; js.forEach(j => { const c = j && j.plafond; if (c && CTR_LIM[c.k] && c.cap < 10 && (!p || c.cap < p.cap)) p = c; });
@@ -1668,6 +1700,7 @@ function ctrNote(raw) {
   // Zooms sur les défauts repérés par l'IA (« zones »), choisis comme sur l'image partagée (ctrZonesChoix)
   const txtFace = Object.fromEntries(['coins', 'bords', 'surface'].map(k => [k, (crit(k) || {}).face]));
   const zooms = ctrZonesChoix(fx.map((x, n) => ({ face: x.face, j: x.j, n })), txtFace).map(z => ({ k: z.k, img: fx[z.n].img, x: z.x, y: z.y, t: Math.max(5, Math.min(20, +z.taille || 6)) }));
+  rows.forEach(r => { if (r[2] == null) return; const n = ctrAutres(fx, r[0], zooms.filter(z => z.k === r[0]).length); if (n) r[4] = `${r[4]} · ${F(n > 1 ? '+{0} autres' : '+1 autre', n)}`; });
   const etat = ctrEtat(ias), cond = etat ? etat.code : undefined;
   // Corrigée par le propriétaire : la note de l'appli (sans les corrections) reste donnée à côté, partout
   let corr = null;
@@ -2159,9 +2192,11 @@ async function ctrShareImage(lang, rr, rv, link) {
     zs.forEach((mk, z) => { const o = geo[mk.face], half = Math.max(mk.r, o.nw * 0.05), zx = W - P - 24 - (zs.length - z) * (zw + 10) + 10, zy = cy - zw / 2;
       g.save(); rr2(zx, zy, zw, zw, 10); g.clip(); g.drawImage(o.i, mk.x - half, mk.y - half, half * 2, half * 2, zx, zy, zw, zw); g.restore(); badge(zx + 4, zy + 4, mk.n, 13); }); g.textAlign = 'left';
     const ox = sx + 96 + 14, ow = W - P - 24 - ox - (zs.length ? zs.length * (zw + 10) + 6 : 0);
-    g.font = `700 22px ${sans}`; g.fillStyle = s ? ink : muted; g.fillText(fit(word, ow), ox, txt ? cy - 4 : cy + 8);
+    // Défauts repérés sans gros plan dans la ligne : « + N autres défauts », toujours lisible même si le constat est coupé
+    const nA = k === 'ctr' || !s ? 0 : ctrAutres(ias, k, zs.length), suf = nA ? ' · ' + T(nA > 1 ? '+{0} autres' : '+1 autre', nA) : '';
+    g.font = `700 22px ${sans}`; g.fillStyle = s ? ink : muted; g.fillText(fit(word, ow), ox, txt || suf ? cy - 4 : cy + 8);
     if (k === 'ctr' && s === 5) { const ww = g.measureText(word).width + 14, t = T('Digne d’un 10'); g.font = `700 18px ${sans}`; const tw = g.measureText(t).width; g.fillStyle = '#e3f2ea'; rr2(ox + ww, cy - 27, tw + 24, 30, 15); g.fill(); g.fillStyle = green; g.fillText(t, ox + ww + 12, cy - 6); }
-    if (txt) { g.font = `500 19px ${sans}`; g.fillStyle = muted; g.fillText(fit(txt, ow), ox, cy + 24); }
+    if (txt || suf) { g.font = `500 19px ${sans}`; g.fillStyle = muted; const sw = suf ? g.measureText(suf).width : 0; g.fillText(fit(txt, ow - sw) + suf, ox, cy + 24); }
   });
 
   // Bandeau : État + Note estimée (une seule taille), ou ce que permet le centrage quand l'état n'a pas été lu
@@ -4154,9 +4189,10 @@ async function sendMagicLink(email, connecter) {
   toast(error ? 'Envoi impossible : vérifie l’adresse' : 'Lien envoyé ! Ouvre ton e-mail sur cet appareil');
   if (!error) { acctSent = email; acctInconnu = ''; if (/^#\/stats/.test(location.hash)) save('retourConnexion', '#/stats'); render(); }
 }
-let acctSent = '', acctInconnu = '', acctMode = 'creer', acctVoir = false;
+let acctSent = '', acctInconnu = '', acctMode = 'creer', acctVoir = false, lienCompteVu = false; // lienCompteVu : ancien lien partagé vers #/reglages, compte montré une fois
 // Boutons « Créer mon compte » / « Me connecter » partout dans l'appli (data-cm) : Réglages s'ouvre sur le bloc du compte, avec ce choix en vert
-document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('[data-cm]'); if (el) { acctMode = el.dataset.cm; acctVoir = true; acctInconnu = ''; } }, true);
+// (data-cm sert aussi d'identifiant Cardmarket sur #hist : seules les valeurs creer / connecter comptent ici)
+document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('[data-cm="creer"],[data-cm="connecter"]'); if (el) { acctMode = el.dataset.cm; acctVoir = true; acctInconnu = ''; } }, true);
 function accountPanel() {
   if (!acctReady()) return `<div class="pad"><div class="note">Les comptes gratuits arrivent très bientôt : ta collection sera sauvegardée et retrouvée sur tous tes appareils.</div></div>`;
   if (me) return `<div class="pad"><div class="panel stack" style="gap:10px"><div class="between"><b style="font-size:var(--t-m)">Mon compte</b><span class="lg" style="font-size:var(--t-s);padding:2px 8px">gratuit</span></div>
@@ -5607,7 +5643,8 @@ document.addEventListener('click', e => {
   if (a === 'welcome') { welcomeFace = el.dataset.v; presetLangs(); saveS(); window.scrollTo(0, 0); render(); }
   else if (a === 'wback') { welcomeFace = null; render(); }
   else if (a === 'wconnect') { presetLangs(); S.face = 'galerie'; S.langsSet = true; welcomeFace = null; saveS(); applyTheme(); acctMode = 'connecter'; acctVoir = true; acctInconnu = ''; location.hash = '#/reglages'; render(); }
-  else if (a === 'wdone') { S.face = welcomeFace || 'galerie'; S.langsSet = true; welcomeFace = null; saveS(); applyTheme(); if (!/^#\/(encheres|annonce)\?/.test(location.hash)) location.hash = '#/'; render(); window.scrollTo(0, 0); }
+  // « C'est parti » : arrivé par un lien vers une page précise (compte, recherche, annonce…), on y reste ; sinon l'accueil
+  else if (a === 'wdone') { S.face = welcomeFace || 'galerie'; S.langsSet = true; welcomeFace = null; saveS(); applyTheme(); if (!/^#\/./.test(location.hash)) location.hash = '#/'; render(); window.scrollTo(0, 0); }
   else if (a === 'pushon') { window.CallItNatif.notifications.activer().then(r => { toast(tr(r.ok ? 'Alertes activées' : 'Les notifications sont refusées dans les réglages du téléphone.')); render(); }); }
   else if (a === 'facemenu') openFaceSheet();
   else if (a === 'face') { S.face = el.dataset.v; saveS(); applyTheme(); render(); }
@@ -5806,14 +5843,17 @@ function render(keepFocus) {
   else if (!location.hash && /[?&]ouvrir=centrage\b/.test(location.search)) history.replaceState(null, '', location.pathname + '#/centrage');
   const { parts, q } = parseHash();
   // Bienvenue d'abord, sauf pour une fiche carte, le centrage (ouverts depuis un lien partagé : on va droit au but) ou l'écran testeur
-  if (!S.face && !['carte', 'centrage', 'testeur'].includes(parts[0])) { app.innerHTML = (welcomeFace ? '' : expiredBanner()) + viewWelcome(); app.dataset.r = 'bienvenue'; document.title = 'CallIt!'; return; }
+  // Pages ouvertes exprès (30/11/2026) : le compte (Réglages), le scanner et ses suites passent avant Bienvenue. Avant, « Créer mon
+  // compte » (page du lien partagé, « Ma carte », Mes analyses) montrait Bienvenue puis l'accueil : le formulaire n'apparaissait jamais.
+  // Les autres pages (ex. #/scan, qui a besoin du profil) gardent Bienvenue, puis « C'est parti » y mène (wdone).
+  if (!S.face && !['carte', 'centrage', 'testeur', 'reglages', 'scanner', 'ma-carte', 'analyses'].includes(parts[0])) { app.innerHTML = (welcomeFace ? '' : expiredBanner()) + viewWelcome(); app.dataset.r = 'bienvenue'; document.title = 'CallIt!'; return; }
   const r = parts[0] || '';
   app.dataset.r = r; delete app.dataset.apercu;
   let html, title = 'CallIt!';
   if (r === 'recherche') { html = viewSearch(q); title = 'Recherche · CallIt!'; }
   else if (r === 'carte') { html = viewCard(parts[1], q); const c = BYKEY.get(parts[1]); if (c) title = cardName(c) + ' · CallIt!'; }
   else if (r === 'collection') { html = viewCollection(q); title = (G() ? 'Ma collection' : 'Portefeuille') + ' · CallIt!'; }
-  else if (r === 'reglages') { html = viewSettings(); title = 'Réglages · CallIt!'; }
+  else if (r === 'reglages') { if (q.get('compte') || (!me && !lienCompteVu && /[?&]ref=lien-analyse\b/.test(location.search) && (lienCompteVu = true))) { acctMode = q.get('compte') === 'connecter' ? 'connecter' : 'creer'; acctVoir = true; acctInconnu = ''; history.replaceState(null, '', '#/reglages'); } html = viewSettings(); title = 'Réglages · CallIt!'; }
   else if (r === 'signaler') { history.replaceState(null, '', '#/reglages'); html = viewSettings(); title = 'Réglages · CallIt!'; setTimeout(openFeedback, 60); }
   else if (r === 'langues') { html = viewLangs(); title = 'Langues · CallIt!'; }
   else if (r === 'illustrateurs') { html = viewArtists(); title = 'Illustrateurs · CallIt!'; }

@@ -36,11 +36,11 @@ La cote s’ouvre dans une fenêtre flottante, par-dessus eBay. Choisis ensuite 
 Démarrer	Start	Starten	Iniciar	Avvia
 Sans fenêtre flottante	Without floating window	Ohne schwebendes Fenster	Sin ventana flotante	Senza finestra fluttuante
 Live connecté. Clique sur « Scanner » quand la carte est montrée.	Live connected. Click “Scan” when the card is shown.	Live verbunden. Klick auf „Scannen“, wenn die Karte gezeigt wird.	Directo conectado. Haz clic en «Escanear» cuando se muestre la carta.	Live collegata. Clicca su «Scansiona» quando viene mostrata la carta.
-C’est le recto	It’s the front	Das ist die Vorderseite	Es el anverso	È il fronte
+C’est le recto	It’s the front	Das ist die Vorderseite	Es el frente	È il fronte
 C’est le verso	It’s the back	Das ist die Rückseite	Es el reverso	È il retro
 Pas encore de verso : quand le vendeur montre le dos de la carte, clique sur « Pré-gradation ».	No back yet: when the seller shows the back of the card, click “Pre-grading”.	Noch keine Rückseite: Wenn der Verkäufer die Rückseite zeigt, klick auf „Vor-Grading“.	Aún no hay reverso: cuando el vendedor muestre el dorso de la carta, haz clic en «Pregradación».	Ancora nessun retro: quando il venditore mostra il retro della carta, clicca su «Pre-gradazione».
-Pas encore de recto : quand le vendeur montre la face de la carte, clique sur « Pré-gradation ».	No front yet: when the seller shows the front of the card, click “Pre-grading”.	Noch keine Vorderseite: Wenn der Verkäufer die Vorderseite zeigt, klick auf „Vor-Grading“.	Aún no hay anverso: cuando el vendedor muestre la cara de la carta, haz clic en «Pregradación».	Ancora nessun fronte: quando il venditore mostra il fronte della carta, clicca su «Pre-gradazione».
-Recto + verso	Front + back	Vorder- + Rückseite	Anverso + reverso	Fronte + retro
+Pas encore de recto : quand le vendeur montre la face de la carte, clique sur « Pré-gradation ».	No front yet: when the seller shows the front of the card, click “Pre-grading”.	Noch keine Vorderseite: Wenn der Verkäufer die Vorderseite zeigt, klick auf „Vor-Grading“.	Aún no hay frente: cuando el vendedor muestre la cara de la carta, haz clic en «Pregradación».	Ancora nessun fronte: quando il venditore mostra il fronte della carta, clicca su «Pre-gradazione».
+Recto + verso	Front + back	Vorder- + Rückseite	Frente + reverso	Fronte + retro
 centrage au mieux PSA {0}	centering PSA {0} at best	Zentrierung höchstens PSA {0}	centrado PSA {0} como máximo	centratura al massimo PSA {0}
 ✦ Pré-gradation (autre face)	✦ Pre-grading (other side)	✦ Vor-Grading (andere Seite)	✦ Pregradación (otra cara)	✦ Pre-gradazione (altro lato)
 C’est le dos de la carte. Pour l’évaluer, clique sur « Pré-gradation ».	That’s the back of the card. To assess it, click “Pre-grading”.	Das ist die Rückseite der Karte. Zum Bewerten klick auf „Vor-Grading“.	Es el dorso de la carta. Para evaluarlo, haz clic en «Pregradación».	È il retro della carta. Per valutarlo, clicca su «Pre-gradazione».
@@ -103,12 +103,12 @@ Réglages	Settings	Einstellungen	Ajustes	Impostazioni
 Lecture sans IA (gratuite)	Read without AI (free)	Ohne KI lesen (kostenlos)	Leer sin IA (gratis)	Leggi senza IA (gratis)
 Zone (lecture sans IA)	Area (reading without AI)	Bereich (Lesen ohne KI)	Zona (lectura sin IA)	Zona (lettura senza IA)
 Choisir la zone (lecture sans IA)	Choose the area (reading without AI)	Bereich wählen (Lesen ohne KI)	Elegir la zona (lectura sin IA)	Scegli la zona (lettura senza IA)
-Recto fait. Quand le vendeur retourne la carte :	Front done. When the seller turns the card over:	Vorderseite fertig. Wenn der Verkäufer die Karte umdreht:	Anverso hecho. Cuando el vendedor dé la vuelta a la carta:	Fronte fatto. Quando il venditore gira la carta:
-Verso fait. Quand le vendeur montre la face :	Back done. When the seller shows the front:	Rückseite fertig. Wenn der Verkäufer die Vorderseite zeigt:	Reverso hecho. Cuando el vendedor muestre el anverso:	Retro fatto. Quando il venditore mostra il fronte:
+Recto fait. Quand le vendeur retourne la carte :	Front done. When the seller turns the card over:	Vorderseite fertig. Wenn der Verkäufer die Karte umdreht:	Frente hecho. Cuando el vendedor dé la vuelta a la carta:	Fronte fatto. Quando il venditore gira la carta:
+Verso fait. Quand le vendeur montre la face :	Back done. When the seller shows the front:	Rückseite fertig. Wenn der Verkäufer die Vorderseite zeigt:	Reverso hecho. Cuando el vendedor muestre el frente:	Retro fatto. Quando il venditore mostra il fronte:
 Prendre le verso	Capture the back	Rückseite aufnehmen	Capturar el reverso	Cattura il retro
-Prendre le recto	Capture the front	Vorderseite aufnehmen	Capturar el anverso	Cattura il fronte
+Prendre le recto	Capture the front	Vorderseite aufnehmen	Capturar el frente	Cattura il fronte
 Pré-gradation : verso	Pre-grading: back	Vorbewertung: Rückseite	Pregradación: reverso	Pre-gradazione: retro
-Pré-gradation : recto	Pre-grading: front	Vorbewertung: Vorderseite	Pregradación: anverso	Pre-gradazione: fronte
+Pré-gradation : recto	Pre-grading: front	Vorbewertung: Vorderseite	Pregradación: frente	Pre-gradazione: fronte
 G/D	L/R	L/R	I/D	S/D
 H/B	T/B	O/U	S/I	A/B
 Agrandir pour ajuster les traits	Enlarge to adjust the lines	Vergrößern, um die Linien anzupassen	Ampliar para ajustar las líneas	Ingrandisci per regolare le linee

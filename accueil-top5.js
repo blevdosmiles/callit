@@ -13,15 +13,25 @@
     const im = new Image(); im.crossOrigin = 'anonymous';
     im.onload = () => { try {
       const cv = document.createElement('canvas'); cv.width = 24; cv.height = 34; const g = cv.getContext('2d');
-      if (PKM) g.drawImage(im, im.width * .1, im.height * .12, im.width * .8, im.height * .38, 0, 0, 24, 34); else g.drawImage(im, 0, im.height * .86, im.width, im.height * .1, 0, 0, 24, 34);
+      if (PKM) g.drawImage(im, im.width * .1, im.height * .08, im.width * .8, im.height * .84, 0, 0, 24, 34); // toute la carte sans la bordure (30/11/2026 : le violet du fond d'un Roigada, hors du dessin, était ignoré) else g.drawImage(im, 0, im.height * .86, im.width, im.height * .1, 0, 0, 24, 34);
       const px = g.getImageData(0, 0, 24, 34).data, bins = new Array(12).fill(0);
-      for (let i = 0; i < px.length; i += 4) { const r = px[i], gg = px[i + 1], b = px[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn; if (mx < 60 || d / mx < .35) continue;
+      for (let i = 0; i < px.length; i += 4) { const r = px[i], gg = px[i + 1], b = px[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn; if (mx < 35 || d / mx < .3) continue; // couleurs sombres comptées aussi (violet foncé)
         const h = (mx === r ? (gg - b) / d : mx === gg ? 2 + (b - r) / d : 4 + (r - gg) / d) * 60; bins[Math.floor(((h + 360) % 360) / 30)] += Math.pow(d / mx, 3); }
       const out = []; for (const [, i] of bins.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0])) { const h = i * 30 + 15; if (out.every(o => dist(o, h) > 50)) out.push(h); if (out.length === 3) break; }
-      while (out.length < 3) out.push(((out[0] || DEF[0]) + 40 * out.length) % 360); ok(out);
-    } catch (e) { ok(DEF); } };
-    im.onerror = () => ok(DEF); im.src = src;
+      // jaunes et verts (40 à 110°) : sur le fond sombre ils donnent un nuage olive terne qu'on ne voit presque pas (5e carte du Top 5,
+      // Jérémie, 30/11/2026) ; on en garde un seul, en petites nappes (3e place), et on complète avec les violets et bleus de l'accueil
+      const terne = h => h >= 40 && h <= 110, vifs = out.filter(h => !terne(h)), ternes = out.filter(terne);
+      for (const h of DEF.concat([330, 190])) if (vifs.length < 2 && [...vifs, ...ternes.slice(0, 1)].every(o => dist(o, h) > 50)) vifs.push(h);
+      const res = vifs.slice(0, 2).concat(ternes.slice(0, 1), vifs.slice(2)).slice(0, 3);
+      while (res.length < 3) res.push(((res[0] || DEF[0]) + 40 * res.length) % 360); ok(res);
+    } catch (e) { ok(null); } };
+    im.onerror = () => ok(null);
+    // adresse marquée (?cors=1) : sur téléphone, l'image déjà affichée sans « crossOrigin » était resservie depuis le cache
+    // et refusée ; toutes les cartes prenaient alors les mêmes teintes et la nébuleuse ne changeait plus (Jérémie, 30/11/2026)
+    im.src = /^https?:/.test(src) ? src + (src.includes('?') ? '&' : '?') + 'cors=1' : src;
   });
+  // carte dont on n'a pas pu lire les couleurs : des teintes de l'accueil décalées selon sa place, pour que la nébuleuse change quand même
+  const repli = i => DEF.map(h => (h + 55 * i) % 360);
 
   let S = null; // le carrousel en cours, gardé tant que l'accueil reste affiché avec les mêmes cartes
 
@@ -57,7 +67,7 @@
     new IntersectionObserver(es => { vis = es[0].isIntersecting; }).observe(st);
     // Sur un écran large (ordinateur), cartes plus grandes et plus écartées
     let L = 1; new ResizeObserver(() => { L = Math.max(1, Math.min(1.9, st.clientWidth / 420)); }).observe(st);
-    Promise.all(top.map(x => hueOf(x.src))).then(hs => { hues = hs; });
+    Promise.all(top.map(x => hueOf(x.src))).then(hs => { hues = hs.map((h, i) => h || repli(i)); });
     st._aaW = [.7, .5]; st._aaH = DEF.slice();
     const info = i => { const x = top[i]; inf.classList.add('out'); setTimeout(() => { if (shown !== i) return;
       inf.innerHTML = `<div><b>${esc(cardName(x.c))}</b><span class="s">${esc(setName(x.c.set))}</span></div><div class="px"><b>${eurC(price(x.c))}</b><span class="g">+${Math.round(x.d * 100)} % ${esc(tr('en 30 jours'))}</span></div>`; inf.classList.remove('out'); }, shown < 0 ? 0 : 140); shown = i; };
