@@ -48,9 +48,12 @@
           // d'un Dracaufeu orange), pour que la nébuleuse ne soit pas d'une seule teinte ; chacune pèse selon sa place sur la carte
           const dist = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b)), tri = Object.values(box).sort((a, b) => b.n - a.n), tot = tri.reduce((t, e) => t + e.n, 0) || 1;
           const out = [], mk = h => ({ h: (h + 360) % 360 | 0, c: `hsl(${(h + 360) % 360 | 0} 85% 62%)` });
-          for (const e of tri) { const h = (hue(e) + 360) % 360; if (out.every(o => dist(o.h, h) > 22)) out.push(mk(h)); if (out.length === 2) break; }
+          // 30/11/2026 (soir) : trois teintes bien séparées (50° au moins), comme la nébuleuse de l'accueil ; une carte presque d'une
+          // seule couleur (Dracaufeu jaune-orange) est complétée par les violets et bleus de l'accueil, sinon la nébuleuse restait unie
+          for (const e of tri) { const h = (hue(e) + 360) % 360; if (out.every(o => dist(o.h, h) > 50)) out.push(mk(h)); if (out.length === 2) break; }
           const loin = tri.find(e => { const h = (hue(e) + 360) % 360; return out.every(o => dist(o.h, h) > 70); });
-          if (loin) out.push(mk((hue(loin) + 360) % 360)); else for (const e of tri) { const h = (hue(e) + 360) % 360; if (out.length < 3 && out.every(o => dist(o.h, h) > 22)) out.push(mk(h)); }
+          if (loin) out.push(mk((hue(loin) + 360) % 360)); else for (const e of tri) { const h = (hue(e) + 360) % 360; if (out.length < 3 && out.every(o => dist(o.h, h) > 50)) out.push(mk(h)); }
+          for (const h of [265, 300, 230, 190, 330]) if (out.length > 0 && out.length < 3 && out.every(o => dist(o.h, h) > 50)) out.push(mk(h));
           out.forEach(o => { o.n = 0; });
           for (const e of tri) { const h = (hue(e) + 360) % 360; let best = null; for (const o of out) if (!best || dist(o.h, h) < dist(best.h, h)) best = o; if (best && dist(best.h, h) <= 40) best.n += e.n; }
           out.forEach(o => { o.part = o.n / tot; });
@@ -65,11 +68,15 @@
   const nebChoix = () => { try { const v = localStorage.getItem(NEB); return v == null || v === '' || isNaN(+v) ? null : +v; } catch (e) { return null; } };
   function teintes(st, c) {
     if (c) st._pal = c; c = st._pal || []; const h = nebChoix();
-    const hs = h != null ? [h, (h + 35) % 360, (h + 320) % 360] : c.length ? [0, 1, 2].map(i => c[i] ? c[i].h : (c[0].h + 40 * i) % 360) : null;
+    // 30/11/2026 (soir) : même recette que la nébuleuse de l'accueil (trois teintes bien séparées, poids 0,7 et 0,5). Dans le dessin,
+    // la 2e teinte fait le grand nuage : on y met la couleur principale (de la carte, ou celle choisie à la main), les deux
+    // autres autour. Couleur choisie à la main : elle et deux teintes voisines à 40° et 80° (comme les violets et bleus de l'accueil ; avant, 35° de part et
+    // d'autre donnait une nébuleuse presque unie, rose et rouge).
+    const hs = h != null ? [h, (h + 320) % 360, (h + 280) % 360] : c.length ? [0, 1, 2].map(i => c[i] ? c[i].h : (c[0].h + 120 * i) % 360) : null;
     if (hs) hs.forEach((v, i) => st.style.setProperty('--aa-h' + (i + 1), v)); else [1, 2, 3].forEach(i => st.style.removeProperty('--aa-h' + i));
+    st._glH = hs ? [hs[1], hs[0], hs[2]] : null; // ordre du dessin (frise, loupe et bouton gardent --aa-h1 = couleur principale)
     c.forEach((v, i) => st.style.setProperty('--aa-c' + (i + 1), v.c));
-    // poids des couleurs 2 et 3 par rapport à la principale (couleur choisie à la main : à égalité ; couleur absente de la carte : 0)
-    const n1 = c[0] && c[0].n; [2, 3].forEach(i => { const w = h != null || !n1 ? 1 : !c[i - 1] ? 0 : Math.max(.35, Math.min(1, Math.sqrt((c[i - 1].n || 0) / n1))); st.style.setProperty('--aa-w' + i, w); });
+    st.style.setProperty('--aa-w2', .7); st.style.setProperty('--aa-w3', .5);
     const b = st.querySelector('.aa-nebb'); if (b) b.style.setProperty('--nb', `hsl(${hs ? hs[0] : 270} 80% 58%)`);
   }
   const NEB_BTN = () => `<button type="button" class="aa-nebb" aria-label="${esc(tx('Couleur de la nébuleuse'))}"><i></i></button><div class="aa-nebp" hidden></div>`;
@@ -284,15 +291,22 @@ uniform vec2 R, W; uniform float T, RI; uniform vec3 C1, C2, C3;
 float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
 float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 5; i++) { v += a * n(p); p = p * 2.03 + 3.1; a *= .5; } return v; }
-// étoiles : au plus une par case, à un endroit et d'une taille au hasard ; dens règle combien de cases en ont (amas et vides)
-vec3 star(vec2 uv, float sc, float sz, float dens){
-  vec2 g = uv * sc, id = floor(g), f = fract(g) - .5; float r = h(id), r2 = h(id + 7.3), r3 = h(id + 3.9);
+// étoiles : au plus une par case, à un endroit et d'une taille au hasard ; dens règle combien de cases en ont (amas et vides).
+// Chaque point regarde les 4 cases les plus proches et le halo s'éteint avant 0,5 case : plus de halo coupé net au bord de sa
+// case (les « carrés » autour des grosses étoiles vus par Jérémie sur téléphone le 30/11/2026).
+vec3 star1(vec2 id, vec2 f, float sz, float dens){
+  float r = h(id), r2 = h(id + 7.3), r3 = h(id + 3.9);
   if (r3 > dens) return vec3(0.);
-  vec2 d = f - (vec2(r, r2) - .5) * .9; float rad = (.015 + .09 * pow(h(id + 1.7), 6.)) * sz;
+  vec2 d = f - (vec2(r, r2) - .5) * .9; float rad = (.015 + .09 * pow(h(id + 1.7), 6.)) * sz, l = length(d);
   float tw = .75 + .25 * sin(T * (.3 + r * 1.7) + r2 * 40.) * sin(T * (.17 + r2) + r * 9.);
-  float core = smoothstep(rad, 0., length(d)), halo = exp(-dot(d, d) / (rad * rad * 12.)) * .3;
+  float core = smoothstep(rad, 0., l), halo = exp(-dot(d, d) / (rad * rad * 12.)) * .3 * smoothstep(.5, .2, l);
   vec3 tint = mix(vec3(.72, .82, 1.), vec3(1., .86, .68), h(id + 5.5));
   return tint * (core + halo) * tw * (.35 + .65 * h(id + 2.2));
+}
+vec3 star(vec2 uv, float sc, float sz, float dens){
+  vec2 g = uv * sc, b = floor(g - .5); vec3 s = vec3(0.);
+  for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) { vec2 id = b + vec2(float(i), float(j)); s += star1(id, g - id - .5, sz, dens); }
+  return s;
 }
 void main(){
   vec2 uv = gl_FragCoord.xy / R.y, q = gl_FragCoord.xy / R; vec2 c = uv - vec2(R.x / R.y * .5, .55);
@@ -335,7 +349,7 @@ void main(){
       if (gl) {
         const r = st.getBoundingClientRect(), k = Math.min(1.5, window.devicePixelRatio || 1), w = Math.round(r.width * k), hh = Math.round(r.height * k);
         if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; gl.viewport(0, 0, w, hh); }
-        const cs = st._aaH ? null : getComputedStyle(st), hu = i => st._aaH ? st._aaH[i - 1] : parseFloat(cs.getPropertyValue('--aa-h' + i)) || [270, 30, 190][i - 1]; // _aaH / _aaW : teintes et poids donnés directement (Top 5 de l'accueil, sans relire le style à chaque image)
+        const gh = st._aaH || st._glH, cs = gh ? null : getComputedStyle(st), hu = i => gh ? gh[i - 1] : parseFloat(cs.getPropertyValue('--aa-h' + i)) || [270, 30, 190][i - 1]; // _aaH / _aaW : teintes et poids donnés directement (Top 5 de l'accueil, sans relire le style à chaque image)
         gl.uniform2f(u.R, w, hh); gl.uniform1f(u.RI, riche ? 1 : 0); if (st._aaW) gl.uniform2f(u.W, st._aaW[0], st._aaW[1]); else { const cw = getComputedStyle(st), wv = i => { const v = parseFloat(cw.getPropertyValue('--aa-w' + i)); return isNaN(v) ? 1 : v; }; gl.uniform2f(u.W, wv(2), wv(3)); } gl.uniform1f(u.T, calm() ? 4 : (performance.now() - t0) / 1000);
         [1, 2, 3].forEach(i => gl.uniform3fv(u['C' + i], hsl2rgb(hu(i), .8, .55)));
         gl.drawArrays(gl.TRIANGLES, 0, 3);
