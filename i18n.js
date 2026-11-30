@@ -104,11 +104,13 @@ function brandApply(root) {
   const bodyL = lum(getComputedStyle(document.body).color);
   for (const n of nodes) {
     const p = n.parentElement;
-    if (!p || p.closest('script,style,textarea,title,option,select,svg,noscript,.it,[contenteditable],[data-nobrand]') || brandGreenBg(p)) continue;
+    if (!p || p.closest('script,style,textarea,title,option,select,svg,noscript,.it,.call,[contenteditable],[data-nobrand]') || brandGreenBg(p)) continue;
     const L = lum(getComputedStyle(p).color), inv = L != null && bodyL != null && (L > 0.5) !== (bodyL > 0.5);
-    const parts = n.nodeValue.split(/(?<=Call)(It!)/), frag = document.createDocumentFragment();
+    // « Call » en noir gras (blanc en mode sombre), jamais gris, même dans une petite phrase grise (30/11/2026, Jérémie)
+    const parts = n.nodeValue.split(/(Call)(?=It!)|(?<=Call)(It!)/).filter(t => t != null), frag = document.createDocumentFragment();
     for (const t of parts) {
-      if (t === 'It!') { const s = document.createElement('span'); s.className = inv ? 'it it-inv' : 'it'; s.textContent = t; frag.appendChild(s); }
+      if (t === 'Call') { const s = document.createElement('span'); s.className = inv ? 'call call-inv' : 'call'; s.textContent = t; frag.appendChild(s); }
+      else if (t === 'It!') { const s = document.createElement('span'); s.className = inv ? 'it it-inv' : 'it'; s.textContent = t; frag.appendChild(s); }
       else if (t) frag.appendChild(document.createTextNode(t));
     }
     n.parentNode.replaceChild(frag, n);
