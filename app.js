@@ -1724,13 +1724,24 @@ const ctrNudge = d => {
   const el = document.querySelector(`#ctrwrap [data-i="${i}"]`); if (el) el.style[i < 4 ? 'left' : 'top'] = CTR.L[i] + '%'; ctrLoupe();
 };
 let ctrHold = null, ctrHoldClick = false;
+/* Au doigt (30/11/2026, retour d'un testeur : « dès que je défilais, les traits rouges et bleus bougeaient ») :
+   un doigt qui passe sur une flèche pour faire défiler la page ne bouge plus le trait. Le pas part au lâcher (appui court)
+   ou après 0,4 s d'appui immobile ; si la page défile, le navigateur annule le geste et rien ne bouge. */
+let ctrTouchNudge = null;
 document.addEventListener('pointerdown', e => {
   const b = e.target.closest && e.target.closest('[data-act="ctrnudge"]'); if (!b || !CTR.L) return;
   e.preventDefault(); const d = +b.dataset.v; let n = 0;
-  ctrNudge(d); ctrHoldClick = true; clearTimeout(ctrHold);
-  ctrHold = setTimeout(function rep() { n++; ctrNudge(n > 25 ? d * 4 : d); ctrHold = setTimeout(rep, 55); }, 400);
+  const touch = e.pointerType === 'touch';
+  if (!touch) ctrNudge(d);
+  ctrTouchNudge = touch ? { id: e.pointerId, d, rep: false } : null;
+  ctrHoldClick = true; clearTimeout(ctrHold);
+  ctrHold = setTimeout(function rep() { if (ctrTouchNudge) ctrTouchNudge.rep = true; n++; ctrNudge(n > 25 ? d * 4 : d); ctrHold = setTimeout(rep, 55); }, 400);
 });
-const ctrHoldEnd = () => { if (ctrHold) { clearTimeout(ctrHold); ctrHold = null; ctrSoft(); } };
+const ctrHoldEnd = e => {
+  const t = ctrTouchNudge; ctrTouchNudge = null;
+  if (t && e.type === 'pointerup' && e.pointerId === t.id && !t.rep) ctrNudge(t.d);
+  if (ctrHold) { clearTimeout(ctrHold); ctrHold = null; ctrSoft(); }
+};
 document.addEventListener('pointerup', ctrHoldEnd); document.addEventListener('pointercancel', ctrHoldEnd);
 document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.ctr-arrow')) e.preventDefault(); });
 
@@ -2379,10 +2390,33 @@ const ctrZoomTo = (z, mx, my) => {
   sc.scrollLeft = cx * nz - ox; sc.scrollTop = cy * nz - oy; CTR.sx = sc.scrollLeft; CTR.sy = sc.scrollTop;
   const z2 = document.querySelector('[data-act="ctrzoom"] + span'); if (z2) z2.textContent = F('Zoom') + ' ×' + Math.round(nz * 10) / 10;
 };
+/* Défiler la page sans bouger les traits (30/11/2026, retour d'un testeur sur téléphone : « dès que je défilais, les traits
+   rouges et bleus bougeaient »). Au doigt, la photo laisse défiler la page, et un trait ne se prend que :
+   - s'il est sous le doigt (à CTR_GRAB pixels près) ;
+   - trait vertical (gauche, droite) : si le doigt part sur le côté ; vers le haut ou le bas, c'est la page qui défile ;
+   - trait horizontal (haut, bas) : si le doigt reste posé un instant (CTR_HOLD ms) avant de glisser ; sinon la page défile.
+   Un simple appui choisit le trait le plus proche (pour la loupe et les flèches). À la souris, rien ne change. */
+const CTR_GRAB = 26, CTR_HOLD = 220;
+const ctrNear = (wrap, x, y) => {
+  const rc = wrap.getBoundingClientRect(), px = (x - rc.left) / rc.width * 100, py = (y - rc.top) / rc.height * 100;
+  let best = CTR.sel, dist = 1e9;
+  CTR.L.forEach((v, i) => { const dd = i < 4 ? Math.abs(v - px) * rc.width / 100 : Math.abs(v - py) * rc.height / 100; if (dd < dist) { dist = dd; best = i; } });
+  return { best, dist };
+};
+// Deux doigts : zoom de la photo, pas de la page. Trait pris : la page ne défile pas pendant qu'on le glisse.
+document.addEventListener('touchstart', e => {
+  const wrap = e.target.closest && e.target.closest('#ctrwrap'); if (!wrap || !CTR.L || CTR.okd.has(CTR.img)) return;
+  if (e.touches.length >= 2 && e.cancelable) e.preventDefault();
+}, { passive: false });
+document.addEventListener('touchmove', e => {
+  if (!e.cancelable || !CTR.L) return;
+  if ((ctrDrag && ctrDrag.armed) || (ctrPinch && e.target.closest && e.target.closest('#ctrwrap'))) e.preventDefault();
+}, { passive: false });
 document.addEventListener('pointerdown', e => {
   const wrap = e.target.closest && e.target.closest('#ctrwrap'); if (!wrap || !CTR.L) return;
   const locked = CTR.okd.has(CTR.img); // contours validés : les traits ne bougent plus (« Modifier les contours » les débloque)
-  if (!locked) e.preventDefault(); CTRP.set(e.pointerId, [e.clientX, e.clientY]);
+  const touch = e.pointerType === 'touch';
+  if (!locked && !touch) e.preventDefault(); CTRP.set(e.pointerId, [e.clientX, e.clientY]);
   if (CTRP.size === 2) {
     if (ctrDrag) { CTR.L[ctrDrag.i] = ctrDrag.v0; const el = wrap.querySelector(`[data-i="${ctrDrag.i}"]`); if (el) el.style[ctrDrag.i < 4 ? 'left' : 'top'] = ctrDrag.v0 + '%'; ctrDrag = null; }
     const [a, b] = [...CTRP.values()], sc = document.getElementById('ctrscroll');
@@ -2390,10 +2424,10 @@ document.addEventListener('pointerdown', e => {
     return;
   }
   if (CTRP.size > 2 || ctrPinch || locked) return;
-  const rc = wrap.getBoundingClientRect(), px = (e.clientX - rc.left) / rc.width * 100, py = (e.clientY - rc.top) / rc.height * 100;
-  let best = CTR.sel, dist = 1e9;
-  CTR.L.forEach((v, i) => { const dd = i < 4 ? Math.abs(v - px) * rc.width : Math.abs(v - py) * rc.height; if (dd < dist) { dist = dd; best = i; } });
-  CTR.sel = best; ctrDrag = { id: e.pointerId, i: best, v0: CTR.L[best], moved: false, x0: e.clientX, y0: e.clientY };
+  const { best, dist } = ctrNear(wrap, e.clientX, e.clientY);
+  // Au doigt : rien ne bouge encore ; le premier mouvement dit si on prend le trait ou si on fait défiler la page
+  if (touch) { ctrDrag = { id: e.pointerId, i: best, v0: CTR.L[best], moved: false, x0: e.clientX, y0: e.clientY, tap: true, near: dist <= CTR_GRAB, t0: e.timeStamp }; return; }
+  CTR.sel = best; ctrDrag = { id: e.pointerId, i: best, v0: CTR.L[best], moved: false, x0: e.clientX, y0: e.clientY, armed: true };
   wrap.querySelectorAll('.ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === best)); ctrLoupe();
 });
 document.addEventListener('pointermove', e => {
@@ -2408,6 +2442,13 @@ document.addEventListener('pointermove', e => {
     return;
   }
   if (!ctrDrag || ctrDrag.id !== e.pointerId) return;
+  if (ctrDrag.tap) {
+    const dx = e.clientX - ctrDrag.x0, dy = e.clientY - ctrDrag.y0; if (Math.hypot(dx, dy) < 4) return;
+    const i = ctrDrag.i, take = ctrDrag.near && !ctrDrag.moved && (i < 4 ? Math.abs(dx) > Math.abs(dy) : e.timeStamp - ctrDrag.t0 >= CTR_HOLD);
+    if (!take) { ctrDrag.moved = true; return; } // la page défile : le trait ne bouge pas
+    ctrDrag.tap = false; ctrDrag.armed = true; CTR.sel = i;
+    wrap.querySelectorAll('.ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === i)); ctrLoupe();
+  }
   if (!ctrDrag.moved && Math.hypot(e.clientX - ctrDrag.x0, e.clientY - ctrDrag.y0) < 3) return;
   ctrDrag.moved = true;
   const rc = wrap.getBoundingClientRect(), i = ctrDrag.i, x = (e.clientX - rc.left) / rc.width * 100, y = (e.clientY - rc.top) / rc.height * 100;
@@ -2426,12 +2467,22 @@ document.addEventListener('pointermove', e => {
   CTR.L[i] = Math.max(0, Math.min(100, ctrLp.v0 + (v ? (e.clientX - ctrLp.x0) / ctrLp.w : (e.clientY - ctrLp.y0) / ctrLp.h) * 100));
   const el = document.querySelector(`#ctrwrap [data-i="${i}"]`); if (el) el.style[v ? 'left' : 'top'] = CTR.L[i] + '%'; ctrLoupe();
 });
-const ctrLpUp = e => { if (ctrLp && ctrLp.id === e.pointerId) { ctrLp = null; render(); } };
+const ctrLpUp = e => {
+  if (!ctrLp || ctrLp.id !== e.pointerId) return;
+  // La page a défilé (loupe d'un trait vertical : le doigt peut monter ou descendre pour défiler) : le trait revient où il était
+  if (e.type === 'pointercancel') { CTR.L[CTR.sel] = ctrLp.v0; ctrLp = null; ctrSoft(); return; }
+  ctrLp = null; render();
+};
 document.addEventListener('pointerup', ctrLpUp); document.addEventListener('pointercancel', ctrLpUp);
 const ctrUp = e => {
   if (!CTRP.has(e.pointerId)) return; CTRP.delete(e.pointerId);
   if (ctrPinch) { if (CTRP.size === 0) ctrPinch = null; return; }
-  if (ctrDrag && ctrDrag.id === e.pointerId) { ctrDrag = null; render(); }
+  if (ctrDrag && ctrDrag.id === e.pointerId) {
+    const d = ctrDrag; ctrDrag = null;
+    if (d.tap) { if (e.type === 'pointerup' && !d.moved && CTR.sel !== d.i) { CTR.sel = d.i; ctrSoft(); } return; } // simple appui : choisir le trait
+    if (e.type === 'pointercancel' && !d.moved) { CTR.L[d.i] = d.v0; ctrSoft(); return; } // geste repris par le navigateur : le trait reste où il était
+    render();
+  }
 };
 document.addEventListener('pointerup', ctrUp); document.addEventListener('pointercancel', ctrUp);
 document.addEventListener('scroll', e => { if (e.target && e.target.id === 'ctrscroll') { CTR.sx = e.target.scrollLeft; CTR.sy = e.target.scrollTop; } }, true);
