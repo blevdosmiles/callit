@@ -11,6 +11,10 @@ on:
         description: 'Mesurer aussi la reconnaissance (photos simulées, environ 30 min)'
         type: boolean
         default: false
+      propre:
+        description: 'Essai sur des photos « bien prises » (carte grande, peu penchée) au lieu des photos difficiles'
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency: empreintes-${{ github.ref }}
@@ -45,7 +49,7 @@ jobs:
         run: node outils/empreintes_jeux.mjs --jeu mtg --cache cache-empreintes
       - name: Essai sur photos simulées (empreinte seule)
         if: inputs.essai
-        run: node outils/essai_empreintes.mjs --n 300 --dossier /tmp/essai-photos
+        run: node outils/essai_empreintes.mjs --n 300 --dossier /tmp/essai-photos ${{ inputs.propre && '--propre' || '' }}
       - name: Essai dans le navigateur, avant / après
         if: inputs.essai
         run: |

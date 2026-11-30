@@ -25,7 +25,7 @@ const src = c => c.im == null ? null : db.imageBase.replace('{size}', 'small').r
 fs.mkdirSync(CACHE_DIR, { recursive: true });
 const CF = path.join(CACHE_DIR, `empreintes-${G}.json`);
 const cache = fs.existsSync(CF) ? JSON.parse(fs.readFileSync(CF, 'utf8')) : {};
-const ver = 'v1'; // à changer si empreinte.js change de calcul : tout le cache est refait
+const ver = E.BANDES[G] ? 'v1-bande' + E.BANDES[G].join('-') : 'v1'; // à changer si empreinte.js change de calcul : tout le cache est refait
 
 async function hashOf(u) {
   const local = !/^https?:/.test(u);
@@ -42,7 +42,7 @@ async function hashOf(u) {
         buf = Buffer.from(await r.arrayBuffer());
       }
       const { data, info } = await sharp(buf).flatten({ background: '#808080' }).resize({ width: 240 }).raw().toBuffer({ resolveWithObject: true });
-      const h = E.describe(data, info.width, info.height, info.channels, false);
+      const h = E.describe(data, info.width, info.height, info.channels, false, null, E.BANDES[G] || null);
       cache[k] = Array.from(h, x => x.toString(16).padStart(8, '0')).join('');
       return cache[k];
     } catch (e) { if (t === 2) { console.log('échec', u, e.message); return undefined; } await new Promise(s => setTimeout(s, 2000 * (t + 1))); }
