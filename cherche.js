@@ -97,7 +97,7 @@
     const p = price(c); if (p) { g.fillStyle = '#7a7e83'; g.font = `500 22px ${SAN}`; wrap(g, F('Cote {0} du jour : {1}', SRC(), eurC(p)), tw, `500 22px ${SAN}`).forEach(t => { g.fillText(t, tx, y); y += 30; }); }
     // bas : appel à répondre + adresse
     g.fillStyle = '#16181a'; g.font = `600 34px ${SAN}`; g.textBaseline = 'middle'; g.fillText(tr('Les offres pour cette carte :'), 64, 1060);
-    g.fillStyle = '#7a7e83'; g.font = `500 24px ${SAN}`; g.fillText(tr('Cardmarket et eBay, filtrés, sur callitcards.com'), 64, 1108);
+    g.fillStyle = '#7a7e83'; g.font = `500 24px ${SAN}`; g.fillText(tr('eBay et Cardmarket, filtrés, sur callitcards.com'), 64, 1108);
     g.fillStyle = '#1f8a4c'; g.fillRect(0, 1180, 1080, 20);
     g.restore();
   }
@@ -120,13 +120,14 @@
     } catch (e) { if (!e || e.name !== 'AbortError') toast(F('Partage impossible')); }
   }
 
-  /* Pas d'échange entre membres (décision du 30/11/2026) : la page renvoie vers les offres Cardmarket (filtrées état + langues)
-     et eBay (nom + numéro ; eBay ne filtre pas l'état des cartes). Lien eBay partenaire signalé comme partout. */
+  /* Pas d'échange entre membres (décision du 30/11/2026) : la page renvoie vers les offres eBay puis Cardmarket (filtrées état + langues) ;
+     eBay (nom + numéro ; eBay ne filtre pas l'état des cartes). Lien eBay partenaire signalé comme partout. */
   function offers(c, w) {
-    const cm = c.cm ? `<a class="btn primary" href="${esc(cmProductUrl(c, w.l, w.e))}" target="_blank" rel="noopener">${esc(F('Offres Cardmarket'))} ↗</a>` : '';
+    const cm = c.cm ? ` <a class="btn" href="${esc(cmProductUrl(c, w.l, w.e))}" target="_blank" rel="noopener">${esc(F('Offres Cardmarket'))} ↗</a>` : '';
     const ql = w.l.length === 1 ? w.l[0] : undefined;
     const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(PKM ? cardName(c, ql) + ' ' + numLabel(c) : (c.n.en || cardName(c)) + ' ' + c.num)}`);
-    return cm + `<a class="btn${cm ? '' : ' primary'}" href="${esc(eb.url)}" target="_blank" rel="noopener sponsored">${esc(F('Offres eBay'))} ↗</a><span class="small" style="align-self:center">eBay : ${esc(linkTag(eb))}</span>`;
+    // eBay toujours avant Cardmarket (règle de Jérémie du 30/11/2026)
+    return `<a class="btn primary" href="${esc(eb.url)}" target="_blank" rel="noopener sponsored">${esc(F('Offres eBay'))} ↗</a>` + cm + `<span class="small" style="align-self:center">eBay : ${esc(linkTag(eb))}</span>`;
   }
 
   /* ---------- La page du lien ---------- */
