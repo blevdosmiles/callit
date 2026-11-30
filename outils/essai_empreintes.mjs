@@ -5,7 +5,7 @@
 //    teinte de la lampe, reflet blanc (une fois sur deux), pochette (une fois sur trois), flou, bruit, JPEG.
 // 3) Les photos sont écrites dans un dossier (pour l'essai dans le navigateur, outils/essai_scan_navigateur.mjs) avec la
 //    bonne réponse, et on mesure ici l'empreinte seule : coins de la carte connus à ±2,5 % près (le repérage n'est jamais parfait).
-// Usage : node outils/essai_empreintes.mjs [--n 300] [--dossier essai-photos] [--index data/empreintes.json] [--jeu ygo|op|mtg]
+// Usage : node outils/essai_empreintes.mjs [--n 300] [--dossier essai-photos] [--index data/empreintes.json] [--jeu ygo|op|mtg|lor|fab|rb]
 // --jeu : Magic, Yu-Gi-Oh! ou One Piece (index data/empreintes-<jeu>.json ; images du dépôt, ou Scryfall « normal » pour Magic).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -86,7 +86,7 @@ function unwarp(px, W, Hh, q) {
 const bigUrl = key => {
   const c = byKey.get(key); if (!c) return [];
   // Grande image (pas la miniature de l'index) : One Piece site officiel, Yu-Gi-Oh! YGOPRODeck (essai seulement), Magic Scryfall « normal »
-  if (JEU) { if (c.im == null) return []; const im = String(c.im); return [JEU === 'op' ? db.fullImage.replace('{im}', im) : JEU === 'ygo' ? 'https://images.ygoprodeck.com/images/cards/' + im + '.jpg' : db.imageBase.replace('{size}', 'normal').replace('{im}', im), db.imageBase.replace('{size}', 'normal').replace('{im}', im)]; }
+  if (JEU) { if (c.im == null) return []; const im = String(c.im); return [JEU === 'ygo' ? 'https://images.ygoprodeck.com/images/cards/' + im + '.jpg' : JEU === 'mtg' ? db.imageBase.replace('{size}', 'normal').replace('{im}', im) : db.fullImage ? db.fullImage.replace('{im}', im) : '', db.imageBase.replace('{size}', 'normal').replace('{im}', im)].filter(Boolean); }
   const L = c.set.reg === 'en' ? ['en', 'fr', 'es', 'it', 'pt', 'de'] : ['ja', 'zh-tw', 'th', 'id', 'ko', 'zh-cn'];
   return L.map(l => db.imageBase.replace('{lang}', l).replace('{serie}', encodeURIComponent(c.set.serie)).replace('{set}', encodeURIComponent(c.set.id)).replace('{num}', encodeURIComponent(c.num)));
 };
