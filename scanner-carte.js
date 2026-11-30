@@ -33,7 +33,7 @@
   function neuf(key) {
     if (typeof ctrRepart === 'function') ctrRepart();
     CTR.key = key || ''; CTR.first = false; CTR.lang = '';
-    SC.files = {}; SC.det = []; SC.busy = ''; SC.recal = ''; SC.cle = false; SC.sans = false; SC.autre = false; SC.lireApres = null;
+    SC.files = {}; SC.det = []; SC.busy = ''; SC.recal = ''; SC.cle = false; SC.sans = false; SC.autre = false; SC.lireApres = null; CTR.scan = false;
   }
 
   /* ---------- La carte, validée dès le recto ---------- */
@@ -199,10 +199,20 @@
     if (window.CallItEtape) CallItEtape(st && st.sure && st.results && st.results[0] ? 'parcours/4-carte-reconnue' : 'parcours/4-carte-pas-reconnue');
     if (st && st.sure && st.results && st.results[0] && !CTR.key) { CTR.key = st.results[0].key; if (SC.ajout && window.CallItCollection && CallItCollection.ajouteScan) CallItCollection.ajouteScan(st); render(); }
   }
+  /* Parcours voulu par Jérémie le 30/11/2026 : les photos (recto, verso, détails), puis le centrage (traits à vérifier,
+     explication du calcul), puis au choix « Partager mon centrage » ou « Lancer l'analyse » (page à partager). */
+  async function mesurer() {
+    if (SC.busy || !imgOf('recto')) return;
+    SC.ajout = AJOUT; SC.lu = true; if (window.CallItEtape) CallItEtape('parcours/3-mesurer-le-centrage');
+    if (SC.ajout && CTR.key && typeof BYKEY !== 'undefined') ajouteCarte(BYKEY.get(CTR.key));
+    // Les traits se vérifient sur l'écran du centrage : rien n'est validé d'avance, sauf une face déjà analysée
+    FACES.forEach(f => { const i = imgOf(f); if (i && !lu(f)) CTR.okd.delete(i); });
+    CTR.scan = true; face('recto'); location.hash = '#/centrage' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : '');
+  }
   async function scanner() {
     if (SC.busy || !imgOf('recto')) return;
     FACES.forEach(f => { const i = imgOf(f); if (i) CTR.okd.add(i); });
-    SC.ajout = AJOUT; SC.lu = true; if (window.CallItEtape) CallItEtape('parcours/3-scanner-la-carte');
+    SC.ajout = AJOUT; SC.lu = true; if (window.CallItEtape) CallItEtape('parcours/4-lancer-l-analyse');
     const fichier = SC.files.recto || await enFile(imgOf('recto'));
     const aMaCarte = () => { CTR.mode = 'scanner'; face('recto'); location.hash = '#/ma-carte' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); };
     // Sans compte : la carte, sa cote et le centrage ; l'état se propose sur « Ma carte »
@@ -252,6 +262,32 @@
     });
   }
 
+  /* ---------- La barre de progression ---------- */
+  // Demandée par Jérémie le 30/11/2026 (« une barre en % qui évolue au fur et à mesure ») : recto 35, carte validée 25, verso 20,
+  // détails 10, l'analyse les 10 derniers. Sous la barre, la prochaine chose à faire. Montrée aussi pendant le calage du recto.
+  function pct() {
+    const r = !!imgOf('recto'), c = r && !!(CTR.key || SC.sans);
+    if (SC.recal && !r) return 15;
+    const ok = f => { const i = imgOf(f); return !!(i && CTR.okd.has(i)); };
+    const centrage = CTR.scan ? (ok('recto') ? 15 : 0) + (imgOf('verso') ? (ok('verso') ? 10 : 0) : (ok('recto') ? 10 : 0)) : 0;
+    return (r ? 30 : 0) + (c ? 15 : 0) + (imgOf('verso') ? 15 : 0) + (SC.det.length ? 5 : 0) + centrage;
+  }
+  function prochaine() {
+    if (SC.recal) return T('Cale la carte sur ses quatre coins, puis Valider.');
+    if (CTR.scan) {
+      const manque = FACES.find(f => imgOf(f) && !CTR.okd.has(imgOf(f)));
+      return manque ? T(manque === 'recto' ? 'Vérifie les traits du recto, puis Valider les contours.' : 'Vérifie les traits du verso, puis Valider les contours.') : T('Centrage mesuré : partage-le ou lance l’analyse.');
+    }
+    if (!imgOf('recto')) return T('Ajoute la photo du recto.');
+    if (!CTR.key && !SC.sans) return T(enLecture() ? 'Lecture de la carte…' : 'Valide la carte ci-dessous.');
+    if (!imgOf('verso')) return T('Ajoute le verso pour une note plus juste, puis mesure le centrage.');
+    return T('Tout est prêt : mesure le centrage.');
+  }
+  function progres() {
+    const p = pct();
+    return `<div class="scn-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><div class="scn-prog-bar"><span style="width:${p}%"></span></div><span class="small"><b class="num">${p} %</b> · ${prochaine()}</span></div>`;
+  }
+
   /* ---------- L'écran ---------- */
   const CAM = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
   const IMG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 3-3 4 4"/></svg>';
@@ -280,16 +316,17 @@
     const li = (t, x) => `<li><span aria-hidden="true">✓</span><span>${T(t)}${x ? ` <b>${T(x)}</b>` : ''}</span></li>`;
     const quoi = `<div class="scn-quoi"><b>${T('Tu vas obtenir')}</b><ul>${li('La carte et sa cote')}${li('Le centrage, mesuré sur ta photo')}${li('Coins, bords, surface et note', ok ? '' : '(compte gratuit)')}${li('Notre avis : à faire grader ou pas')}</ul></div>`;
     const caseCol = `<label class="scn-case"><input type="checkbox" data-scajout="1"${AJOUT ? ' checked' : ''}${off}><span>${T('L’ajouter à ma collection')}</span></label>`;
-    if (!r) return `<div class="scn-go"><button type="button" class="btn primary" disabled>${T('Scanner la carte')}</button><span class="small">${T('Ajoute au moins le recto.')}</span></div>${quoi}`;
+    if (!r) return `<div class="scn-go"><button type="button" class="btn primary" disabled>${T('Mesurer le centrage')}</button><span class="small">${T('Ajoute au moins le recto.')}</span></div>${quoi}`;
     // La carte d'abord (« Laquelle est-ce ? » au-dessus), ou « Je ne la trouve pas »
-    if (!CTR.key && !SC.sans) return `${caseCol}<div class="scn-go"><button type="button" class="btn primary" disabled>${T('Scanner la carte')}</button><span class="small">${T(enLecture() ? 'Lecture de la carte…' : 'Valide d’abord la carte.')}</span></div>${quoi}`;
+    if (!CTR.key && !SC.sans) return `${caseCol}<div class="scn-go"><button type="button" class="btn primary" disabled>${T('Mesurer le centrage')}</button><span class="small">${T(enLecture() ? 'Lecture de la carte…' : 'Valide d’abord la carte.')}</span></div>${quoi}`;
     const deja = ok && !aRelancer().length;
-    return `${caseCol}<div class="scn-go"><button type="button" class="btn primary" data-sc="go"${off}>${T(deja ? 'Voir le résultat' : 'Scanner la carte')}</button>${deja ? `<span class="small">${T('Déjà analysée.')}</span>` : ''}</div>${quoi}`;
+    return `${caseCol}<div class="scn-go"><button type="button" class="btn primary" data-sc="go"${off}>${T('Mesurer le centrage')}</button><span class="small">${T(deja ? 'Déjà analysée : le résultat suit.' : 'Ensuite : partager ton centrage ou lancer l’analyse.')}</span></div>${quoi}`;
   }
   function view() {
     const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key);
     return `<div class="top top-start">${backBtn()}<h1 class="title">${T('Scanner une carte')}</h1></div>
     <div class="pad stack scn" style="gap:12px">
+      ${progres()}
       ${c && !imgOf('recto') ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numLabel(c))}</div>` : ''}
       <div hidden>${FACES.map(f => `<button type="button" data-act="ctrside" data-v="${f}" tabindex="-1"></button>`).join('')}</div>
       <div class="scn-faces">${bloc('recto')}${bloc('verso')}</div>
@@ -309,7 +346,7 @@
     else if (a === 'tourne') tourner(t.dataset.v);
     else if (a === 'voir') voir(+t.dataset.i);
     else if (a === 'traits') traits(t.dataset.v);
-    else if (a === 'go') scanner();
+    else if (a === 'go') mesurer();
     else if (a === 'pick') { CTR.key = t.dataset.key; CTR.ref = null; SC.cle = true; SC.autre = false; SC.sans = false; render(); }
     else if (a === 'autre') { SC.autre = !SC.autre; render(); }
     else if (a === 'sans') { SC.sans = true; render(); }
@@ -349,6 +386,7 @@
   render = function (keepFocus) {
     // #/analyse devient #/centrage au premier rendu (app.js) : « Analyser la carte » = #/centrage en mode analyser
     const r = route(), ana = r === 'analyse' || r === 'analysis' || (r === 'centrage' && CTR.mode === 'analyser');
+    if (CTR.scan && !['scanner', 'centrage', 'analyse', 'analysis', 'ma-carte', 'reglages'].includes(r)) CTR.scan = false;
     if (r === 'scanner' && typeof DB !== 'undefined' && DB) {
       const key = param('carte'); if (key && key !== CTR.key) neuf(key);
       if (R().fermer) R().fermer(); // calage laissé par un retour arrière : on le rouvre avec « Recaler »
@@ -373,10 +411,15 @@
       if (!lue && !SC.recal && !SC.lance && !(R().ouvert && R().ouvert())) { location.replace('#/scanner' + (key || CTR.key ? '?carte=' + encodeURIComponent(key || CTR.key) : '')); return; }
     }
     baseRender(keepFocus);
+    // Pendant le calage ouvert depuis le Scanner, et sur l'écran du centrage du parcours : la même barre, sous le titre
+    const etapeCentrage = r === 'centrage' && CTR.scan && CTR.mode !== 'analyser' && !(R().ouvert && R().ouvert());
+    if (((ana && SC.recal && R().ouvert && R().ouvert()) || etapeCentrage) && !app.querySelector('.scn-prog')) {
+      const top = app.querySelector('.top'); if (top) top.insertAdjacentHTML('afterend', `<div class="pad scn-prog-pad">${progres()}</div>`);
+    }
   };
   // Depuis le résultat du scan (« Analyser son état ») : la même photo devient le recto
   window.CallItScanner = {
-    SC, neuf, traits, analyser, imgOf, iaOk, ajouteCarte, lu,
+    SC, neuf, traits, analyser, imgOf, iaOk, ajouteCarte, lu, lancer: scanner,
     depuisScan(file, key) { neuf(key); location.hash = '#/scanner' + (key ? '?carte=' + encodeURIComponent(key) : ''); setTimeout(() => charger('recto', file), 80); },
   };
   if (route() === 'scanner') render();

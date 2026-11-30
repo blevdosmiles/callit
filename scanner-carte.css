@@ -62,3 +62,8 @@
 .scn-album a { color: var(--ink); font-weight: 600; }
 .scn-carte .mc-row > .mc-art { width: 64px; }
 .scn-face.scn-over { outline: 2px dashed var(--gain); outline-offset: 2px; }
+.scn-prog { display: flex; flex-direction: column; gap: 6px; }
+.scn-prog-bar { height: 6px; border-radius: 3px; background: var(--chip); overflow: hidden; }
+.scn-prog-bar span { display: block; height: 100%; background: var(--gain); border-radius: 3px; transition: width .35s ease; }
+.scn-prog .small b { color: var(--ink); }
+.scn-prog-pad { padding-top: 0; padding-bottom: 8px; }
