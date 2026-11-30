@@ -147,11 +147,15 @@
     const im = await ld(cv.toDataURL('image/jpeg', 0.92)), R = window.CallItRedresse;
     let card = null, how = 'photo';
     const d = R && R.detectCorners(im);
-    if (d && d.ok && d.q) {
-      const P = d.q.map(([x, y]) => [x * cv.width, y * cv.height]), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    // Bords pas trouvés par la couleur (fond de la couleur du bord, carte petite ou penchée) : on cherche les 4 bords droits
+    // de la carte sur toute la photo (findCard, le même outil que « Coller aux bords »)
+    let q = d && d.ok && d.q ? d.q : null;
+    if (!q && R && R.findCard) { try { const f = R.findCard(im); if (f && f.score >= BORDS_MIN) q = f.q; } catch (e) { q = null; } }
+    if (q) {
+      const P = q.map(([x, y]) => [x * cv.width, y * cv.height]), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
       const w = (len(P[0], P[1]) + len(P[3], P[2])) / 2, h = (len(P[0], P[3]) + len(P[1], P[2])) / 2, ar = w / h, area = w * h / (cv.width * cv.height);
       // Carte remise droite avec 5 % de fond autour : de quoi essayer un cadrage un peu plus grand (describeAll)
-      if (ar > 0.6 && ar < 0.8 && area > 0.03 && Math.min(w, h) >= 80) { card = await ld(R.warp(im, d.q, MARGE, 300)); how = 'carte'; }
+      if (ar > 0.6 && ar < 0.8 && area > 0.03 && Math.min(w, h) >= 80) { card = await ld(R.warp(im, q, MARGE, 300)); how = 'carte'; }
     }
     if (!card) {
       /* Carte pas repérée (fond chargé, carte tenue en main, dans un toploader ou un boîtier gradé…) : on essaie des cadres de
@@ -187,7 +191,7 @@
      sure : la 1re est nettement plus proche que toute carte au dessin différent. Les réimpressions (même dessin dans un autre set,
      même carte dans une autre langue) ont presque la même empreinte : elles restent groupées en tête (group), et c'est le texte lu
      (numéro, nom) qui choisit entre elles. Seuils mesurés sur des photos (outils/essai_empreintes.mjs). */
-  const SURE_MAX = 64, SURE_GAP = 12, SAME = 14, MARGE = 0.05;
+  const SURE_MAX = 64, SURE_GAP = 12, SAME = 14, MARGE = 0.05, BORDS_MIN = 0.7;
   const GRID_MAX = 40, GRID_GAP = 16; // carte trouvée par les cadres essayés (pas par le repérage) : plus strict
   async function match(src, opts = {}) {
     if (typeof CARDS === 'undefined' || typeof BYKEY === 'undefined' || jeu() === 'sport') return null;
