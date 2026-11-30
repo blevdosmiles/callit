@@ -3620,6 +3620,19 @@ async function scanCloser(file, st, base) {
 /* Entonnoir, dernière étape (30/11/2026) : le dessin a trouvé la carte, mais la même illustration existe dans plusieurs éditions
    (Yu-Gi-Oh! réimprimé dans plusieurs sets, Magic, One Piece). Seule la petite zone du code imprimé les sépare : on ne lit
    qu'elle, agrandie, et on la compare aux quelques éditions possibles. Renvoie la carte si une seule édition y correspond. */
+// Réimpressions au même dessin qui n'ont pas d'image dans la base (sets japonais récents : M2a, MC…) : même Pokémon (ou même nom
+// pour un dresseur) et même illustrateur. Sans image, elles n'ont pas d'empreinte : le dessin seul ne peut pas les proposer (30/11/2026).
+function scanSoeurs(list) {
+  if (GAME !== 'pkm' || !list || !list.length || typeof CARDS === 'undefined') return [];
+  const sig = c => c.i == null ? '' : (c.dex ? 'd' + c.dex : 'n' + norm((c.n && (c.n.en || c.n.ja || c.n.fr)) || '')) + '|' + c.i;
+  const want = new Set(list.map(sig).filter(Boolean)), have = new Set(list);
+  return want.size ? CARDS.filter(c => !have.has(c) && !c.x && c.i != null && want.has(sig(c))).slice(0, 12) : [];
+}
+// Numéro « 102/193 » lu sur la photo qui correspond à cette carte (numéro et nombre de cartes du set)
+function scanNumLu(c, text) {
+  const t = norm(text || '');
+  return [...t.matchAll(/\b([a-z]{0,3}\d{1,3}[a-z]?)\s*\/\s*([a-z]{0,3}\d{1,3})\b/g)].some(m => c.numN === m[1].replace(/^0+(?=\d)/, '') && String(c.set.count || '') === m[2].replace(/\D/g, ''));
+}
 const CODE_ZONES = { ygo: [0.68, 0.79], op: [0.88, 1], mtg: [0.87, 1], pkm: [0.86, 1] };
 // O/0, I/L/1, S/5, B/8, Z/2 se confondent à la lecture : on les écrit pareil des deux côtés
 const codeNorm = x => String(x || '').toUpperCase().replace(/O/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/Z/g, '2').replace(/[^A-Z0-9]/g, '');
@@ -3736,7 +3749,7 @@ async function runScan(file, o) {
     if (im && im.sure && im.group.length === 1 && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART) m = avecCode(im.group[0]);
     else if (im && im.sure && im.group.length > 1 && scanState === run) {
       codeVu = true;
-      try { const c = await scanCode(file, im.group); if (c) m = avecCode(c); } catch (e) { /* lecture du texte ensuite */ }
+      try { const c = await scanCode(file, [...im.group, ...scanSoeurs(im.group)]); if (c) m = avecCode(c); } catch (e) { /* lecture du texte ensuite */ }
     }
     photo = await phP;
     if (!m && scanState === run) {
@@ -3759,9 +3772,16 @@ async function runScan(file, o) {
     }
     // Le dessin est sûr de l'illustration mais elle existe dans plusieurs éditions : on lit seulement la zone du code
     if (!m.sure && !codeVu && scanState === run && im && im.sure && im.group && im.group.length > 1) {
-      try { const c = await scanCode(file, im.group); if (c) m = { ...m, results: [c, ...m.results.filter(x => x !== c)].slice(0, 30), sure: true, via: 'dessin' }; } catch (e) { /* on garde le reste */ }
+      try { const c = await scanCode(file, [...im.group, ...scanSoeurs(im.group)]); if (c) m = { ...m, results: [c, ...m.results.filter(x => x !== c)].slice(0, 30), sure: true, via: 'dessin' }; } catch (e) { /* on garde le reste */ }
     }
     const shown = [text, ja].map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    // Pas sûre mais dessin sûr : ses éditions, puis les réimpressions sans image ; une édition dont le numéro est lu passe devant
+    if (!m.sure && im && im.sure && im.group && im.group.length) {
+      const eds = [...im.group, ...scanSoeurs(im.group)], lus = eds.filter(c => scanNumLu(c, text));
+      m = { ...m, results: [...new Set([...lus, ...eds, ...m.results])].slice(0, 30) };
+      if (lus.length === 1) m.sure = true, m.via = 'dessin';
+      else im.group = eds;
+    }
     res = { status: 'fini', text: shown.map(x => x.slice(0, 200)).join(' · '), results: m.results, nums: m.nums, sure: m.sure, langs: m.langs, via: m.via, photo, ...(run.reste ? { reste: true } : {}),
       // Dessin sûr mais même illustration dans plusieurs éditions, code pas lu : on ne propose que ces éditions
       ...(!m.sure && im && im.sure && im.group && im.group.length > 1 ? { editions: im.group.length } : {}) };

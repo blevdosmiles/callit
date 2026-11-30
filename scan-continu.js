@@ -115,9 +115,13 @@
   function candidates(m, im, text) {
     let xs = [];
     if (im && im.how === 'carte' && im.best <= CallItEmpreinte.SURE_MAX) xs = im.sure ? im.group.slice() : im.list.filter(x => x.d <= im.best + 4).map(x => x.c);
+    // + les réimpressions au même dessin sans image (M2a, MC…), que le dessin seul ne voit pas (30/11/2026)
+    if (typeof scanSoeurs === 'function') xs = [...xs, ...scanSoeurs(xs)];
     xs = [...new Set([...xs, ...m.results.slice(0, 4)])].filter(c => !c.x && (!c.langs.length || visibleLangs(c).length));
     const west = WEST_WORDS.test(norm(text || '')), reg = SS.lang ? (ASIA.has(SS.lang) ? 'ja' : 'en') : west ? 'en' : (String(text || '').trim() ? 'ja' : '');
     if (reg) xs.sort((a, b) => (b.set.reg === reg) - (a.set.reg === reg));
+    // numéro « 102/193 » lu : cette édition d'abord
+    if (typeof scanNumLu === 'function') xs.sort((a, b) => scanNumLu(b, text) - scanNumLu(a, text));
     return xs.slice(0, 4);
   }
   function onText(text, fromPhoto, im) {
