@@ -14,4 +14,4 @@ jobs:
           curl -fsSL --retry 3 -o /tmp/y/price_guide_3.json $CM/priceGuide/price_guide_3.json
           curl -fsSL --retry 3 -o /tmp/y/cardinfo.json https://db.ygoprodeck.com/api/v7/cardinfo.php
           curl -fsSL --retry 3 -o /tmp/y/cardsets.json https://db.ygoprodeck.com/api/v7/cardsets.php
-          cd outils && python3 jeux_yugioh.py /tmp/y ../data/rates.json /tmp/ygo.json && python3 diag_ygo_cm.py /tmp/ygo.json /tmp/y/price_guide_3.json
+          cd outils && python3 jeux_yugioh.py /tmp/y ../data/rates.json /tmp/ygo.json && python3 diag_ygo_cm.py /tmp/ygo.json /tmp/y/price_guide_3.json /tmp/y/products_singles_3.json
