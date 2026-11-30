@@ -38,8 +38,8 @@
   const keep = () => save('colScreen', { sort: V.sort, group: V.group, view: V.view });
   const viewMode = () => V.view || (G() ? 'grille' : 'liste');
 
-  /* ---------- Jeux : une même collection peut mélanger Pokémon, Magic, Yu-Gi-Oh!, One Piece et sport ---------- */
-  const gameOf = k => { const m = /^(mtg|ygo|op|sport):/.exec(k || ''); return m ? m[1] : 'pkm'; };
+  /* ---------- Jeux : une même collection peut mélanger Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound et sport ---------- */
+  const gameOf = k => { const m = /^(mtg|ygo|op|lor|fab|rb|sport):/.exec(k || ''); return m ? m[1] : 'pkm'; };
   function gameCounts() {
     const m = new Map(Object.keys(GAMES).map(g => [g, 0]));
     for (const it of collection) { const g = gameOf(it.key); m.set(g, (m.get(g) || 0) + (it.qty || 1)); }
