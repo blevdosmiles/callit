@@ -83,7 +83,7 @@
         ${N.cond && ce ? `<span class="small">${F('État')} <b>${esc(N.cond)}</b> ${ctrEtatNom(ce, UI === 'en' ? 'en' : UI === 'fr' ? 'fr' : 'x', F)}</span>` : ''}
         <button type="button" class="btn small" data-mc="analyse" style="align-self:flex-start">${F('Voir l’analyse complète')}</button>`;
     } else if (wait) corps = `<span class="small">${F('Analyse en cours…')}</span>`;
-    else if (!ok) corps = `<span class="small">${F('Pas encore regardés. C’est ce qui pèse le plus dans la note.')}</span><button type="button" class="btn small primary" data-mc="compte" style="align-self:flex-start">${F('Voir l’état · compte gratuit')}</button>`;
+    else if (!ok) corps = `<span class="small">${F('Pas encore regardés. C’est ce qui pèse le plus dans la note.')}</span><button type="button" class="btn small primary" data-mc="compte" data-cm="creer" style="align-self:flex-start">${F('Voir l’état · compte gratuit')}</button>`;
     else corps = `${err ? `<span class="small">${esc(err.err)}</span>` : `<span class="small">${F('Pas encore regardés. C’est ce qui pèse le plus dans la note.')}</span>`}<button type="button" class="btn small primary" data-mc="analyser" style="align-self:flex-start">✦ ${F('Analyser l’état')}</button>`;
     return `<div class="panel mc-bloc"><span class="mc-n${faces.length ? '' : ' off'}">2</span><div class="stack" style="gap:6px;min-width:0;flex:1"><b>${F('Coins, bords et surface')}</b>${corps}</div></div>`;
   }

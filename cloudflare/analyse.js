@@ -202,7 +202,7 @@ ${c3d}
 ${img ? `<div class="shot"><img src="${img}" width="1080" height="1350" alt="${esc(titre)}"></div>` : ''}
 <div class="res">${a.recto ? `<span><span class="m">${esc(t.recto)}</span> <b>${mes(a.recto)}</b></span>` : ''}${a.verso ? `<span><span class="m">${esc(t.verso)}</span> <b>${mes(a.verso)}</b></span>` : ''}${notes}${corrs}</div>
 ${a.pub ? '</section>' : ''}
-<div class="cta"><b>${esc(t.colT)}</b><p>${esc(t.colS)}</p><div class="btns"><a class="btn" href="/?ref=lien-analyse#/scan">${esc(t.scan)}</a><a class="small" href="/?ref=lien-analyse#/reglages">${esc(t.compte)}</a></div></div>
+<div class="cta"><b>${esc(t.colT)}</b><p>${esc(t.colS)}</p><div class="btns"><a class="btn" href="/?ref=lien-analyse#/scan">${esc(t.scan)}</a><a class="small" href="/?ref=lien-analyse#/reglages?compte=creer">${esc(t.compte)}</a></div></div>
 <div class="foot small"><span>${esc(t.note)}</span>${a.garde ? '' : `<span>${esc(fmt(t.expire, fin))}</span>`}</div>
 <div class="bar"><a class="btn p" href="/?ref=lien-analyse#/analyse">${esc(t.cta)}</a><span class="small">${esc(t.barS)}</span></div>
 </main><script>window.goatcounter={path:'/lien-analyse'}</script><script data-goatcounter="https://callit.goatcounter.com/count" async src="/vendor/goatcounter/count.js"></script>${c3d ? `<script>
