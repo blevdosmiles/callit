@@ -511,6 +511,12 @@
   function withDrawing(m, im) {
     if (!im || typeof fuseScan !== 'function') return m;
     const f = fuseScan({ nums: m.nums, results: m.results, sure: numHit(m) && m.results.filter(c => c.numN === m.results[0].numN).length === 1, langs: [] }, im);
+    // Dessin sûr mais texte vide ou sans rapport (Yu-Gi-Oh! : même illustration dans plusieurs éditions) : ses éditions d'abord
+    if (im.sure && im.group && im.group.length && !(f.sure && f.via === 'dessin')) {
+      const eds = [...im.group, ...(typeof scanSoeurs === 'function' ? scanSoeurs(im.group) : [])];
+      const top = m.results[0] && eds.includes(m.results[0]) && numHit(m) ? [m.results[0]] : [];
+      return Object.assign({}, m, { results: [...new Set([...top, ...eds, ...m.results])].slice(0, 30), dessin: eds.length === 1 || top.length === 1 });
+    }
     if (f === m || !f.results.length) return m;
     return Object.assign({}, m, { results: f.results, dessin: !!f.sure && f.via === 'dessin' });
   }
@@ -589,10 +595,22 @@
     st.scan = { status: 'lecture', first: !ocrReady }; st.results = []; st.iaVar = null; st.iaZoom = null; draw();
     await waitOcr(); ocrBusy = true;
     try {
-      const cv = prep(src, zone); st.shot = { src, zone };
-      // Le dessin de la carte (empreinte.js) se compare pendant que le texte se lit, sur la zone en couleur
-      const imP = !sealedMode() && GAME !== 'sport' && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(zoneColor(src, zone)).catch(() => null) : Promise.resolve(null);
+      st.shot = { src, zone };
+      /* 30/11/2026 (retour de Jérémie : « il prend un screen de tout l'écran ») : sans zone choisie, on cherche d'abord la carte
+         dans la capture et on ne lit qu'elle, remise droite ; puis le dessin seul, et le texte seulement s'il ne suffit pas. */
+      let lu = src, z = zone;
+      if (!zone && !sealedMode()) { const u = await cardZoom(src); if (u) { lu = await loadImg(u); z = null; } }
+      const cv = prep(lu, z);
       const prev = document.createElement('canvas'); const pk = Math.min(1, 360 / cv.width); prev.width = Math.round(cv.width * pk); prev.height = Math.round(cv.height * pk); prev.getContext('2d').drawImage(cv, 0, 0, prev.width, prev.height);
+      const imP = !sealedMode() && GAME !== 'sport' && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(zoneColor(lu, z)).catch(() => null) : Promise.resolve(null);
+      // Dessin net, une seule carte, loin de toutes les autres : réponse tout de suite, sans lire le texte (1 à 3 s de moins)
+      const im0 = await imP;
+      if (im0 && im0.sure && im0.group && im0.group.length === 1 && im0.best <= 40 && im0.gap >= 16 && typeof fuseScan === 'function') {
+        const c = im0.group[0];
+        showResult({ nums: [], text: '', results: [c, ...im0.list.map(x => x.c).filter(x => x !== c)].slice(0, 30), dessin: true }, prev.toDataURL('image/jpeg', 0.7));
+        try { performance.mark('callit-live-fini'); } catch (e) {}
+        return;
+      }
       const w = await getOcr(); ocrReady = true;
       const { data } = await w.recognize(cv);
       let text = data.text || '';
@@ -609,8 +627,9 @@
         } catch (e) { /* on garde la 1re lecture */ }
         finally { try { await w.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '3' }); } catch (e) {} }
       }
-      m = withDrawing(m, await imP);
+      m = withDrawing(m, im0);
       showResult(m, prev.toDataURL('image/jpeg', 0.7));
+      try { performance.mark('callit-live-fini'); } catch (e) {}
       // Rien trouvé par la lecture gratuite et une clé IA est là : l'IA prend le relais tout de suite (carte holo, penchée, petite…)
       if (!m.results.length && iaOn() && iaAuth()) setTimeout(aiScan, 0);
     } catch (e) { st.scan = { status: 'erreur', text: 'La lecture n’a pas marché. Réessaie, ou tape le nom.' }; draw(); }
@@ -828,7 +847,16 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
       const W = src.naturalWidth || src.videoWidth || src.width, H = src.naturalHeight || src.videoHeight || src.height; if (!W || !H) return null;
       const k = Math.min(1, 2400 / Math.max(W, H)), cv = document.createElement('canvas'); cv.width = Math.round(W * k); cv.height = Math.round(H * k);
       cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
-      const im = await loadImg(cv.toDataURL('image/jpeg', 0.92)), d = R.detectCorners(im); if (!d || !d.ok || !d.q) return null;
+      const im = await loadImg(cv.toDataURL('image/jpeg', 0.92));
+      // Repérage par les couleurs, sinon par les 4 bords droits (capture d'écran d'un live : la carte est petite dans la page).
+      // Les bords droits se cherchent sur une copie de 1 200 px (4 fois moins de calcul) ; la découpe se fait en grand.
+      let d = R.detectCorners(im);
+      if ((!d || !d.ok || !d.q) && R.findCard) {
+        const k2 = Math.min(1, 1200 / Math.max(cv.width, cv.height)), c2 = document.createElement('canvas'); c2.width = Math.round(cv.width * k2); c2.height = Math.round(cv.height * k2);
+        c2.getContext('2d').drawImage(cv, 0, 0, c2.width, c2.height);
+        const f = R.findCard(k2 < 1 ? await loadImg(c2.toDataURL('image/jpeg', 0.9)) : im); d = f && f.score >= 0.7 ? { ok: true, q: f.q } : null;
+      }
+      if (!d || !d.ok || !d.q) return null;
       const P = d.q.map(([x, y]) => [x * cv.width, y * cv.height]), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
       const w = (len(P[0], P[1]) + len(P[3], P[2])) / 2, h = (len(P[0], P[3]) + len(P[1], P[2])) / 2;
       const ar = w / h, area = w * h / (cv.width * cv.height);
