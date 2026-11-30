@@ -1,21 +1,22 @@
-"""Essai : à quoi ressemblent les produits Yu-Gi-Oh! de Cardmarket (products_singles_3.json), pour les relier aux
-cartes de YGOPRODeck. Affiche des exemples et quelques comptes. Usage : python3 outils/diag_ygo_cm.py dossier/"""
-import json, sys, collections, re, os, random
-src = sys.argv[1]
-P = json.load(open(os.path.join(src, 'products_singles_3.json'), encoding='utf-8'))
-print('clés du fichier', list(P.keys())[:5])
-prods = P['products']
-print('produits', len(prods))
-print(json.dumps(prods[:3]))
-random.seed(1)
-for p in random.sample(prods, 40):
-    print(p['idProduct'], p['idExpansion'], p.get('idMetacard'), p.get('dateAdded'), '|', p['name'])
-v = [p for p in prods if '(V.' in p['name']]
-print('noms avec « (V. »', len(v))
-for p in v[:15]:
-    print('  ', p['name'])
-par = collections.Counter((p['idExpansion'], re.sub(r' \(V\..*\)$', '', p['name'])) for p in prods)
-print('nom répété dans une extension', sum(1 for n in par.values() if n > 1), 'sur', len(par))
-print('extensions', len({p['idExpansion'] for p in prods}))
-G = json.load(open(os.path.join(src, 'price_guide_3.json'), encoding='utf-8'))
-print('guide', G.get('createdAt'), len(G['priceGuides']), json.dumps(G['priceGuides'][0]))
+"""Essai du lien Yu-Gi-Oh! → Cardmarket : compare, pour chaque impression reliée, le prix Cardmarket (tendance) au prix
+TCGplayer converti en euros. Un bon lien donne des prix proches ; un écart énorme et fréquent trahit des liens faux.
+Usage : python3 outils/diag_ygo_cm.py data/jeux/ygo.json price_guide_3.json"""
+import json, sys, statistics
+base = json.load(open(sys.argv[1], encoding='utf-8'))
+g = {r['idProduct']: r for r in json.load(open(sys.argv[2], encoding='utf-8'))['priceGuides']}
+rap, sans_prix, sous_cml = [], 0, 0
+for c in base['cards']:
+    if not c.get('cm'): continue
+    r = g.get(c['cm'])
+    t = r and (r.get('trend') or r.get('low'))
+    if not t: sans_prix += 1; continue
+    if c.get('cml') and t < c['cml'] * 0.9: sous_cml += 1
+    tp = c.get('p') and c['p'][1]
+    if tp and tp >= 1 and t >= 1: rap.append(t / tp)
+rap.sort()
+print(f'reliées avec prix Cardmarket comparables (≥ 1 € des deux côtés) : {len(rap)} ; sans prix Cardmarket : {sans_prix}')
+if rap:
+    q = lambda x: rap[int(x * (len(rap) - 1))]
+    print(f'Cardmarket / TCGplayer : médiane {statistics.median(rap):.2f}, 10 % {q(.1):.2f}, 90 % {q(.9):.2f}')
+    print(f'écart de plus de 3 fois : {sum(1 for x in rap if x > 3 or x < 1/3) / len(rap):.1%}')
+print(f'tendance sous la moins chère de toutes les impressions (cml), impossible si le lien est bon : {sous_cml}')
