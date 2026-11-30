@@ -127,11 +127,12 @@
   render = function (keepFocus) {
     if (route() === 'ma-carte' && typeof DB !== 'undefined' && DB) {
       const key = param('carte'); if (key && !CTR.key) CTR.key = key;
-      // Analyse lancée depuis le Scanner et finie, carte connue : la belle page de l'Analyse complète tout de suite (Jérémie,
+      // Analyse lancée depuis le Scanner et finie : la belle page de l'Analyse complète tout de suite (Jérémie,
       // 30/11/2026 : « ça m'envoie même pas sur la belle page avec analyse direct »). Le retour ramène ici. Pendant l'écran
       // d'attente, la page change en dessous : « Voir le résultat » la montre. En cas d'erreur, on reste ici (message affiché).
       const sc = SCN().SC;
-      if (sc && sc.versAnalyse && CTR.key) {
+      // Même si la carte n'est pas sûre (« Laquelle est-ce ? ») : l'analyse d'abord, le choix de la carte reste ici au retour (30/11/2026)
+      if (sc && sc.versAnalyse) {
         const rep = f => { const i = imgOf(f); return i && (CTR.iaAll || {})[i]; };
         const fini = ['recto', 'verso'].every(f => !imgOf(f) || (rep(f) && !rep(f).wait));
         if (fini && ctrIaFaces().length) { sc.versAnalyse = false; if (typeof ctrFace === 'function') ctrFace('recto'); CTR.mode = 'analyser'; location.hash = '#/analyse' + k(); return; }
