@@ -65,7 +65,7 @@
         requestAnimationFrame(loop);
       };
       requestAnimationFrame(loop);
-      couleurs(src).then(u => { if (vivant()) window.CallItAttente.nebuleuse(el, el.querySelector('.aa-bg'), u, vivant); });
+      couleurs(src).then(u => { if (vivant()) window.CallItAttente.nebuleuse(el, el.querySelector('.aa-bg'), u, vivant, true); });
     };
     return me;
   }
