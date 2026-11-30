@@ -25,3 +25,5 @@ body[data-face="galerie"] .so-card { border-color: transparent; }
 .so-src { font-size: 12px; color: var(--muted); margin-top: 8px; }
 .so-src a { color: inherit; }
 .so-mid .btn.small { white-space: nowrap; }
+.so-btns { margin-top: 10px; flex-wrap: wrap; gap: 6px; }
+.so-btns .btn.small { padding: 0 11px; }

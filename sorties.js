@@ -190,10 +190,48 @@
     const cm = `https://www.cardmarket.com/${UI === 'it' ? 'it' : UI === 'de' ? 'de' : UI === 'es' ? 'es' : UI === 'en' ? 'en' : 'fr'}/Pokemon/Products/Search?searchString=${encodeURIComponent((s.n.en || '').replace(/^Mega Evolution—/, ''))}`;
     return `<div class="so-card"><div class="so-date">${jour ? `<div class="d">${+s.d.slice(8)}</div><div class="m">${esc(MOIS(s.d, { month: 'short' }))}</div>${s.d.slice(0, 4) !== new Date().toISOString().slice(0, 4) ? `<div class="m">${s.d.slice(0, 4)}</div>` : ''}` : `<div class="m" style="margin-top:4px">${esc(MOIS(s.d, { month: 'short' }))}</div><div class="m">${s.d.slice(0, 4)}</div>`}</div>
     <div class="so-mid"><b>${esc(nomSortie(s))}</b>${s.info ? `<span class="sub">${esc(tr(s.info))}</span>` : ''}${prods ? `<div class="so-tags">${prods}</div>` : ''}
-    ${avenir && s.zone !== 'jp' && s.n.en ? `<div class="row" style="margin-top:10px;flex-wrap:wrap"><a class="btn small soft" href="${cm}" target="_blank" rel="noopener">${tr('Précommandes Cardmarket')}</a></div>` : ''}
-    <div class="so-src">${tr('Source')} : ${s.src.map(x => `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(tr(x.t))}</a>`).join(' · ')}</div></div></div>`;
+    ${avenir && jour ? `<div class="row so-btns">${boutonRappel(s)}${s.zone !== 'jp' && s.n.en ? `<a class="btn small soft" href="${cm}" target="_blank" rel="noopener">${tr('Précommandes')} ↗</a>` : ''}</div>` : ''}
+    <div class="so-src">${tr('Source :')} ${s.src.map(x => `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(tr(x.t))}</a>`).join(' · ')}</div></div></div>`;
   }
+  /* « Me prévenir » : une notification sur le téléphone la veille, à 18 h (Paris), envoyée par le serveur
+     (cloudflare/rappels.js) à partir de la table rappels_sorties. Il faut un compte (le serveur doit savoir à qui
+     l'envoyer) ; la liste est gardée aussi sur l'appareil pour que le bouton s'affiche tout de suite. */
+  const RAPPELS = new Set(load('rappelsSorties', []));
+  const garder = () => save('rappelsSorties', [...RAPPELS]);
+  let rappelsLus = false;
+  function lireRappels() {
+    if (rappelsLus || typeof supa !== 'function' || !acctReady()) return; rappelsLus = true;
+    supa().then(c => c && me ? c.from('rappels_sorties').select('sortie') : null).then(r => {
+      if (!r || r.error || !r.data) return;
+      RAPPELS.clear(); r.data.forEach(x => RAPPELS.add(x.sortie)); garder(); if (route() === 'sorties') render();
+    }).catch(() => { rappelsLus = false; });
+  }
+  function boutonRappel(s) {
+    const on = RAPPELS.has(s.id);
+    return on ? `<button class="btn small soft" data-rappel="${esc(s.id)}" aria-pressed="true">✓ ${tr('Rappel mis')}</button>`
+      : `<button class="btn small" data-rappel="${esc(s.id)}" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg> ${tr('Me prévenir')}</button>`;
+  }
+  async function basculer(id) {
+    const s = SORTIES && SORTIES.sorties.find(x => x.id === id); if (!s) return;
+    if (!acctReady()) { toast(tr('Les rappels arrivent bientôt')); return; }
+    const c = await supa().catch(() => null);
+    if (!c || !me) {
+      save('retourConnexion', '#/sorties');
+      toast(tr('Crée ton compte gratuit pour être prévenu'));
+      try { acctVoir = true; } catch (e) { /* ancienne version */ }
+      location.hash = '#/reglages'; return;
+    }
+    const on = RAPPELS.has(id);
+    if (on) RAPPELS.delete(id); else RAPPELS.add(id);
+    garder(); render();
+    const r = on ? await c.from('rappels_sorties').delete().eq('sortie', id).then(x => x, () => ({ error: 1 }))
+      : await c.from('rappels_sorties').upsert({ user_id: me.id, sortie: id, jour: s.d, nom: nomSortie(s).slice(0, 120) }).then(x => x, () => ({ error: 1 }));
+    if (r && r.error) { if (on) RAPPELS.add(id); else RAPPELS.delete(id); garder(); render(); toast(tr('Pas de connexion : réessaie dans un instant')); return; }
+    toast(on ? tr('Rappel retiré') : NATIF ? tr('C’est noté : notification la veille à 18 h') : tr('C’est noté : notification la veille à 18 h, dans l’appli CallIt! sur ton téléphone'));
+  }
+
   function vueSorties() {
+    lireRappels();
     const D = sorties();
     if (zone == null) zone = S.country === 'JP' ? 'jp' : 'int';
     const chips = [['int', 'Europe et États-Unis'], ['jp', 'Japon']].map(([k, n]) => `<button class="chip ${zone === k ? 'on' : ''}" data-so="${k}">${esc(tr(n))}</button>`).join('');
@@ -215,6 +253,10 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-so]'); if (!b || route() !== 'sorties') return;
     e.preventDefault(); zone = b.dataset.so; render();
+  });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-rappel]'); if (!b || route() !== 'sorties') return;
+    e.preventDefault(); basculer(b.dataset.rappel);
   });
   const baseRender = render;
   render = function (keepFocus) {
