@@ -23,11 +23,18 @@ def assorties(i, n=5, style=.0):
     sc = [(dcol(i, j) - style * 100 * float(E[i] @ E[j]), j) for j in cand]
     return [j for _, j in sorted(sc)[:n]]
 LC = [[(lab(x['hex']), x['part']) for x in c.get('couleurs_carte', c['couleurs'])] for c in R]
+PLEINE = {'Illustration rare', 'Special illustration rare', 'Ultra Rare', 'Hyper rare', 'Shiny Ultra Rare',
+          'Mega Hyper Rare', 'Black White Rare', 'Futuristic Rare', 'Mega Attack Rare'}
+def famille(c):  # « pleine » : illustration sur toute la carte (IR, SIR, Ultra…) ; « classique » : commune, peu commune, rare, holo, ex…
+    if c.get('rar') in PLEINE: return 'pleine'
+    if c.get('rar') == 'Double rare' or ' ex' in c['en'] or c['en'].endswith('ex'): return 'ex'
+    return 'classique'
+
 def assorties_page(ids, n=3):
     # case vide : la carte dont la carte entière (cadre compris) va le mieux avec toute la page
     sc = []
     for j in range(len(R)):
-        if j in ids: continue
+        if j in ids or famille(R[j]) != famille(R[ids[0]]): continue
         s = sum(sum(p * min(np.linalg.norm(a - b) for b, _ in LC[i]) for a, p in LC[j]) for i in ids) / len(ids)
         sc.append((s, j))
     return [j for _, j in sorted(sc)[:n]]

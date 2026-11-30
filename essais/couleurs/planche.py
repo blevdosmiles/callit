@@ -58,13 +58,13 @@ def carte(c, small=False, etiq=False, sw=True):
 out = {}
 random.seed(3)
 classeur = random.sample(R, 54)
-tri_tout = sorted(classeur, key=cle_arc)
+tri_tout = sorted(classeur, key=lambda c: (['classique', 'ex', 'pleine'].index(AS.famille(c)), cle_arc(c)))
 tri = tri_tout[:9]
 pageA = classeur[:9]
 mini = lambda cs: '<div class=mp>' + ''.join(f'<img src="{c["img"]}">' for c in cs) + '</div>'
 out['1-ranger-par-couleur'] = page('Classeur « Mes préférées »', f'''
 <div class=tabs><span>Ordre à moi</span><span class=on>Couleur</span><span>Pokédex</span><span>Illustrateur</span><span>Valeur</span><span>Année</span></div>
-<p class=muted>54 cartes, 6 pages · du rouge au violet, les cartes grises à la fin.</p>
+<p class=muted>54 cartes, 6 pages · d'abord les cartes classiques (communes, rares, holo), puis les ex, puis les illustrées en pleine carte (IR, SIR, Ultra…), chaque groupe du rouge au violet.</p>
 <div class=g3>{''.join(carte(c, sw=False) for c in tri)}</div>
 <h3>Les 6 pages après le rangement</h3><div class=mps>{''.join(mini(tri_tout[i*9:i*9+9]) for i in range(6))}</div>
 <h3>Avant</h3><div class=mps>{''.join(mini(classeur[i*9:i*9+9]) for i in range(6))}</div>
