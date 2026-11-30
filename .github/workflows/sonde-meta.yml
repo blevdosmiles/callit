@@ -22,21 +22,26 @@ jobs:
               req = urllib.request.Request(u, data=json.dumps(data).encode() if data else None, headers={'User-Agent': 'CallIt/1.0', 'Content-Type': 'application/json', **(h or {})})
               try: return json.load(urllib.request.urlopen(req, timeout=60))
               except Exception as e: return {'erreur': str(e)[:200]}
-          out['limitless_games'] = get('https://play.limitlesstcg.com/api/games')
-          for g in ('LORCANA', 'FAB', 'RIFTBOUND', 'DBS', 'DBSFW', 'GUNDAM'):
-              r = get(f'https://play.limitlesstcg.com/api/tournaments?game={g}&limit=50')
-              out['limitless_' + g] = r if isinstance(r, dict) else {'n': len(r), 'ex': r[:3], 'formats': sorted({str(t.get('format')) for t in r})}
+          for g in ('RB', 'FW', 'LORCANA'):
+              r = get(f'https://play.limitlesstcg.com/api/tournaments?game={g}&limit=100')
+              if isinstance(r, list):
+                  rec = [t for t in r if t['date'] >= '2026-10-30']
+                  out['limitless_' + g] = {'n100': len(r), 'n30j': len(rec), 'joueurs30j': sum(t.get('players') or 0 for t in rec), 'grands30j': sum(1 for t in rec if (t.get('players') or 0) >= 16), 'formats': sorted({str(t.get('format')) for t in r}), 'dernier': r[0]['date'] if r else None}
+                  if rec:
+                      st = get(f"https://play.limitlesstcg.com/api/tournaments/{max(rec, key=lambda t: t.get('players') or 0)['id']}/standings")
+                      out['limitless_' + g]['ex_standing'] = st[:2] if isinstance(st, list) else st
+              else: out['limitless_' + g] = r
               time.sleep(1.5)
           k = os.environ.get('TOPDECK_KEY', '').strip()
-          now = int(time.time())
-          for g in ('Disney Lorcana', 'Lorcana', 'Flesh and Blood', 'Riftbound', 'Dragon Ball Super Fusion World', 'Gundam'):
-              r = get('https://topdeck.gg/api/v2/tournaments', {'game': g, 'start': now - 30*86400, 'end': now, 'columns': ['decklist', 'wins'], 'participantMin': 8}, {'Authorization': k})
-              if isinstance(r, list):
-                  out['topdeck_' + g] = {'tournois': len(r), 'formats': sorted({str(t.get('format')) for t in r}),
-                                         'listes': sum(1 for t in r for s in t.get('standings') or [] if s.get('decklist')),
-                                         'ex_liste': next((s.get('decklist') for t in r for s in t.get('standings') or [] if s.get('decklist')), None)}
-              else: out['topdeck_' + g] = r
-              time.sleep(2)
+          for g, fs in (('Disney Lorcana', ['Core', 'Infinity', 'Constructed']), ('Flesh and Blood', ['Classic Constructed', 'Silver Age', 'Blitz', 'Living Legend']), ('Riftbound', ['Constructed', 'Standard'])):
+              for f in fs:
+                  r = get('https://topdeck.gg/api/v2/tournaments', {'game': g, 'format': f, 'last': 30, 'participantMin': 8, 'columns': ['decklist', 'wins', 'draws', 'losses']}, {'Authorization': k})
+                  if isinstance(r, list):
+                      st = [s for t in r for s in t.get('standings') or []]
+                      out[f'topdeck_{g}_{f}'] = {'tournois': len(r), 'joueurs': len(st), 'listes': sum(1 for s in st if s.get('decklist') or s.get('deckObj')), 'archetypes': sum(1 for s in st if s.get('archetype')),
+                                                'ex': next(({kk: s.get(kk) for kk in ('archetype', 'decklist', 'deckObj')} for s in st if s.get('decklist') or s.get('deckObj')), None)}
+                  else: out[f'topdeck_{g}_{f}'] = r
+                  time.sleep(13)
           json.dump(out, open('sonde/meta.json', 'w'), ensure_ascii=False, indent=1, default=str)
           PY
           git config user.name "callit-bot"; git config user.email "callit-bot@users.noreply.github.com"
