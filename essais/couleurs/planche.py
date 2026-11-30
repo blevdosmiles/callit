@@ -128,7 +128,7 @@ out['7-image-a-partager'] = f'''<!doctype html><meta charset=utf-8><style>{CSS}<
 
 # défi du mois
 bleus = sorted(R, key=lambda c: abs(((c['principale']['teinte'] - 215 + 180) % 360) - 180) + (200 if c['principale']['sat'] < .2 else 0))
-jeux = [bleus[i*3:i*3+9][:4] for i in range(3)]
+jeux = [bleus[i*4:i*4+4] for i in range(3)]
 noms = ['Lisa_cards', 'Marco.tcg', 'Paul P.']
 out['8-defi-du-mois'] = page('Défi du mois', f'''
 <div class=defi><span class=eyebrow>Décembre</span><h2>Ta plus belle page bleue</h2><p class=muted>Range une page de ton classeur, partage-la dans les Salles. Les membres votent jusqu'au 31.</p><span class="btn primary">Participer avec une page</span></div>
