@@ -271,9 +271,16 @@
   }
 
   // Fond « nébuleuse » dessiné par la carte graphique, aux teintes de l'illustration (--aa-h1..3). Sans WebGL, le dégradé CSS reste.
-  const FRAG = `precision mediump float;
-uniform vec2 R, W; uniform float T, RI; uniform vec3 C1, C2, C3;
+  // highp quand le téléphone l'a : en mediump (16 bits sur beaucoup de téléphones), sin(x) * 43758 dépasse et la nébuleuse
+  // devenait noire (vu par Jérémie le 30/11/2026). Sans highp, un hachage à petits nombres qui tient en 16 bits.
+  const FRAG = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+#else
+precision mediump float;
+float h(vec2 p){ p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+#endif
+uniform vec2 R, W; uniform float T, RI; uniform vec3 C1, C2, C3;
 float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
 float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 5; i++) { v += a * n(p); p = p * 2.03 + 3.1; a *= .5; } return v; }
@@ -328,8 +335,8 @@ void main(){
       if (gl) {
         const r = st.getBoundingClientRect(), k = Math.min(1.5, window.devicePixelRatio || 1), w = Math.round(r.width * k), hh = Math.round(r.height * k);
         if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; gl.viewport(0, 0, w, hh); }
-        const cs = getComputedStyle(st), hu = i => parseFloat(cs.getPropertyValue('--aa-h' + i)) || [270, 30, 190][i - 1];
-        gl.uniform2f(u.R, w, hh); gl.uniform1f(u.RI, riche ? 1 : 0); { const cw = getComputedStyle(st), wv = i => { const v = parseFloat(cw.getPropertyValue('--aa-w' + i)); return isNaN(v) ? 1 : v; }; gl.uniform2f(u.W, wv(2), wv(3)); } gl.uniform1f(u.T, calm() ? 4 : (performance.now() - t0) / 1000);
+        const cs = st._aaH ? null : getComputedStyle(st), hu = i => st._aaH ? st._aaH[i - 1] : parseFloat(cs.getPropertyValue('--aa-h' + i)) || [270, 30, 190][i - 1]; // _aaH / _aaW : teintes et poids donnés directement (Top 5 de l'accueil, sans relire le style à chaque image)
+        gl.uniform2f(u.R, w, hh); gl.uniform1f(u.RI, riche ? 1 : 0); if (st._aaW) gl.uniform2f(u.W, st._aaW[0], st._aaW[1]); else { const cw = getComputedStyle(st), wv = i => { const v = parseFloat(cw.getPropertyValue('--aa-w' + i)); return isNaN(v) ? 1 : v; }; gl.uniform2f(u.W, wv(2), wv(3)); } gl.uniform1f(u.T, calm() ? 4 : (performance.now() - t0) / 1000);
         [1, 2, 3].forEach(i => gl.uniform3fv(u['C' + i], hsl2rgb(hu(i), .8, .55)));
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
