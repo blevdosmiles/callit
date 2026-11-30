@@ -3762,7 +3762,9 @@ async function runScan(file, o) {
       try { const c = await scanCode(file, im.group); if (c) m = { ...m, results: [c, ...m.results.filter(x => x !== c)].slice(0, 30), sure: true, via: 'dessin' }; } catch (e) { /* on garde le reste */ }
     }
     const shown = [text, ja].map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
-    res = { status: 'fini', text: shown.map(x => x.slice(0, 200)).join(' · '), results: m.results, nums: m.nums, sure: m.sure, langs: m.langs, via: m.via, photo, ...(run.reste ? { reste: true } : {}) };
+    res = { status: 'fini', text: shown.map(x => x.slice(0, 200)).join(' · '), results: m.results, nums: m.nums, sure: m.sure, langs: m.langs, via: m.via, photo, ...(run.reste ? { reste: true } : {}),
+      // Dessin sûr mais même illustration dans plusieurs éditions, code pas lu : on ne propose que ces éditions
+      ...(!m.sure && im && im.sure && im.group && im.group.length > 1 ? { editions: im.group.length } : {}) };
     res.read = { text, nums: m.nums }; // pour les points à vérifier (scanCheck)
   } catch (e) { res = { status: 'erreur', text: String(e && e.message || e), photo, ...(run.reste ? { reste: true } : {}) }; }
   if (scanState !== run) return; // fermé, ou une autre carte scannée entre-temps
@@ -3827,8 +3829,9 @@ function scanPanel() {
   const iaLeft = scanIaReady() && CallItIA.compte ? CallItIA.compte() : ''; // « Lectures IA ce mois-ci : 28 sur 30 »
   const iaBtn = done && st.photo && st.via !== 'ia' && !st.sure && scanIaReady() ? `<div class="row scan-iarow"><button class="btn small primary" data-act="scania">✦ ${esc(tr('Lire avec l’IA'))}</button>${iaLeft ? `<span class="small">${esc(iaLeft)}</span>` : ''}</div>` : '';
   const notes = (st.iaErr ? `<div class="small">${esc(st.iaErr)}</div>` : '') + (iaNotes.length ? `<div class="small scan-ianotes">${iaNotes.map(esc).join('<br>')}</div>` : '');
-  const tile = c => { const p = price(c); return `<a class="scan-tile" href="#/carte/${encodeURIComponent(c.key)}"><span class="scan-art">${cimg(c)}</span><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span><span class="small num">${p != null ? eurC(p) : '—'}</span></a>`; };
-  const head = `<div class="between scan-head"><b class="scan-title">${esc(tr(done && st.sure && st.results.length ? 'Carte reconnue' : done && st.results.length ? 'Laquelle est-ce ?' : 'Scan de carte'))}</b><button class="iconbtn" data-act="scanclose" aria-label="${esc(tr('Fermer'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+  const tile = c => { const p = price(c); return `<a class="scan-tile" href="#/carte/${encodeURIComponent(c.key)}"><span class="scan-art">${cimg(c)}</span><b>${esc(cardName(c))}</b><span class="small">${ed1 ? `<b>${esc(numLabel(c))}</b> · ${esc(setName(c.set))}` : `${esc(setName(c.set))} · ${esc(numLabel(c))}`}</span><span class="small num">${p != null ? eurC(p) : '—'}</span></a>`; };
+  const ed1 = st.editions > 1; // éditions au même dessin : le numéro imprimé d'abord, c'est lui qu'on compare
+  const head = `<div class="between scan-head"><b class="scan-title">${esc(tr(done && st.sure && st.results.length ? 'Carte reconnue' : done && st.results.length ? (st.editions > 1 ? 'Quelle édition ?' : 'Laquelle est-ce ?') : 'Scan de carte'))}</b><button class="iconbtn" data-act="scanclose" aria-label="${esc(tr('Fermer'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
   const again = st.status !== 'lecture' && st.status !== 'ia' ? `<button class="btn small" data-act="scanagain">${icon('camera', 16)} ${F('Scanner une autre carte')}</button>` : '';
   const txt = st.text ? `<details class="small scan-txt"><summary>${F('Texte lu')}</summary>${esc(st.text)}</details>` : '';
   let body;
@@ -3845,8 +3848,10 @@ function scanPanel() {
       ${check}${notes}</div></div>
       ${rest.length ? `<details class="scan-more"><summary>${F('Ce n’est pas elle ?')}</summary><div class="scan-tiles">${rest.map(tile).join('')}</div>${iaBtn}${scanEnvoiBtn()}${txt}</details>` : iaBtn + txt}`;
   } else if (done && st.results.length) {
-    // Pas sûre : ta photo à côté des cartes possibles, la plus probable d'abord
-    body = `<div class="scan-pick">${ph ? `<div class="scan-pics">${ph}</div>` : ''}<div class="stack" style="gap:10px;min-width:0"><div class="small">${F('Les plus probables d’abord. Touche la bonne carte.')}</div><div class="scan-tiles">${st.results.slice(0, 8).map(tile).join('')}</div>${notes}${iaBtn}${st.photo ? scanEnvoiBtn() : ''}</div></div>`;
+    // Pas sûre : ta photo à côté des cartes possibles, la plus probable d'abord.
+    // Même dessin dans plusieurs éditions (30/11/2026) : seulement ces éditions, avec le set et le numéro à comparer
+    const ed = st.editions && st.editions > 1, liste = ed ? st.results.slice(0, Math.min(st.editions, 12)) : st.results.slice(0, 8);
+    body = `<div class="scan-pick">${ph ? `<div class="scan-pics">${ph}</div>` : ''}<div class="stack" style="gap:10px;min-width:0"><div class="small">${ed ? F('Même illustration dans {0} éditions. Compare le set et le numéro imprimés sur ta carte, puis touche la bonne.', st.editions) : F('Les plus probables d’abord. Touche la bonne carte.')}</div><div class="scan-tiles">${liste.map(tile).join('')}</div>${notes}${iaBtn}${st.photo ? scanEnvoiBtn() : ''}</div></div>`;
   } else {
     body = `<div class="scan-pick">${ph ? `<div class="scan-pics">${ph}</div>` : ''}<div class="stack" style="gap:10px;min-width:0">${msg}${notes}${iaBtn}${done && st.photo ? scanEnvoiBtn() : ''}</div></div>`;
   }
