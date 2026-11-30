@@ -61,3 +61,4 @@
 .scn-album { text-align: center; color: var(--muted); padding: 4px 0 8px; }
 .scn-album a { color: var(--ink); font-weight: 600; }
 .scn-carte .mc-row > .mc-art { width: 64px; }
+.scn-face.scn-over { outline: 2px dashed var(--gain); outline-offset: 2px; }
