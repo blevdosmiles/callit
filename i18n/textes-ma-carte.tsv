@@ -2,7 +2,7 @@ fr	en	de	es	it
 Ma carte	My card	Meine Karte	Mi carta	La mia carta
 Recto seulement.	Front only.	Nur Vorderseite.	Solo el anverso.	Solo il fronte.
 Ajouter le verso	Add the back	Rückseite hinzufügen	Añadir el reverso	Aggiungi il retro
-Ajuster les traits	Adjust the lines	Linien anpassen	Ajustar las líneas	Regola le linee
+Vérifier le centrage	Check the centering	Zentrierung prüfen	Comprobar el centrado	Verifica la centratura
 Vérifie les traits pour avoir le centrage.	Check the lines to get the centering.	Prüfe die Linien, um die Zentrierung zu erhalten.	Revisa las líneas para obtener el centrado.	Controlla le linee per avere la centratura.
 Coins, bords et surface	Corners, edges and surface	Ecken, Kanten und Oberfläche	Esquinas, bordes y superficie	Angoli, bordi e superficie
 Pas encore regardés. C’est ce qui pèse le plus dans la note.	Not checked yet. This weighs the most in the grade.	Noch nicht geprüft. Das zählt am meisten für die Note.	Aún no revisados. Es lo que más pesa en la nota.	Non ancora controllati. È ciò che pesa di più sul voto.
@@ -26,5 +26,5 @@ Note maximale espérée : PSA {0}, centrage et état compris.	Best expected grad
 PSA 8 au mieux : la note rapporte moins.	PSA 8 at best: the grade adds less value.	Höchstens PSA 8: die Note bringt weniger.	PSA 8 como mucho: la nota aporta menos.	PSA 8 al massimo: il voto rende meno.
 Voir l’état de la carte	See the card’s condition	Zustand der Karte ansehen	Ver el estado de la carta	Vedi lo stato della carta
 Revenir au scan	Back to the scan	Zurück zum Scan	Volver al escaneo	Torna alla scansione
-Mesuré tout seul sur ta photo : touche « Ajuster les traits » pour vérifier.	Measured automatically on your photo: tap “Adjust the lines” to check.	Automatisch auf deinem Foto gemessen: tippe auf „Linien anpassen“, um es zu prüfen.	Medido automáticamente en tu foto: toca «Ajustar las líneas» para comprobarlo.	Misurato in automatico sulla tua foto: tocca «Regola le linee» per verificare.
+Mesuré tout seul sur ta photo : touche « Vérifier le centrage » pour le contrôler.	Measured automatically on your photo: tap “Check the centering” to confirm it.	Automatisch auf deinem Foto gemessen: tippe auf „Zentrierung prüfen“, um es zu kontrollieren.	Medido automáticamente en tu foto: toca «Comprobar el centrado» para confirmarlo.	Misurato in automatico sulla tua foto: tocca «Verifica la centratura» per controllarla.
 Pour son état ({0}) : environ {1}	For its condition ({0}): about {1}	Für ihren Zustand ({0}): etwa {1}	Para su estado ({0}): unos {1}	Per il suo stato ({0}): circa {1}

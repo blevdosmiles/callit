@@ -80,8 +80,9 @@
         V.busy = true;
         // D'abord le dessin de la carte (empreinte.js, une fraction de seconde) : s'il désigne une seule carte sans hésiter,
         // pas besoin de lire le texte (plusieurs secondes). Sinon on lit le texte, et les deux se combinent (fuseScan).
-        const im = await drawing(grabFrame(true));
+        const fr = grabFrame(true); let im = await drawing(fr);
         if (!V.on || !isScan()) break;
+        if (im && im.sure && im.group.length > 1) im = await parCode(fr, im);
         if (im && im.sure && im.group.length === 1 && im.best <= 36 && im.gap >= 20) onText('', false, im); // dessin très net (sur nos photos, les bonnes cartes sont à ≤ 18)
         else {
           const w = await getOcr();
@@ -94,6 +95,18 @@
     }
   }
   const wait = ms => new Promise(r => setTimeout(r, ms));
+  /* Même illustration dans plusieurs éditions (ou réimpressions sans image, M2a, MC…) : on lit seulement la petite zone du
+     code (« M2a 070/193 ») ; une seule édition qui correspond → le dessin ne désigne plus qu'elle (30/11/2026). */
+  async function parCode(src, im) {
+    if (!im || !im.sure || !im.group || typeof scanCode !== 'function') return im;
+    const eds = [...im.group, ...(typeof scanSoeurs === 'function' ? scanSoeurs(im.group) : [])]; if (eds.length < 2) return im;
+    try {
+      const blob = src instanceof Blob ? src : await new Promise(ok => src.toBlob(ok, 'image/jpeg', 0.92));
+      const c = blob && await scanCode(blob, eds);
+      if (c) return { ...im, group: [c], list: [{ c, d: im.best }, ...im.list.filter(x => x.c !== c)], gap: Math.max(im.gap, 20) };
+    } catch (e) { /* on garde le dessin seul */ }
+    return im;
+  }
 
   /* ---------- Une lecture → une carte ajoutée (ou un conseil) ---------- */
   // Mots imprimés sur toutes les cartes d'une langue (faiblesse, retraite…) : ils trahissent la langue même quand le nom
@@ -115,9 +128,13 @@
   function candidates(m, im, text) {
     let xs = [];
     if (im && im.how === 'carte' && im.best <= CallItEmpreinte.SURE_MAX) xs = im.sure ? im.group.slice() : im.list.filter(x => x.d <= im.best + 4).map(x => x.c);
+    // + les réimpressions au même dessin sans image (M2a, MC…), que le dessin seul ne voit pas (30/11/2026)
+    if (typeof scanSoeurs === 'function') xs = [...xs, ...scanSoeurs(xs)];
     xs = [...new Set([...xs, ...m.results.slice(0, 4)])].filter(c => !c.x && (!c.langs.length || visibleLangs(c).length));
     const west = WEST_WORDS.test(norm(text || '')), reg = SS.lang ? (ASIA.has(SS.lang) ? 'ja' : 'en') : west ? 'en' : (String(text || '').trim() ? 'ja' : '');
     if (reg) xs.sort((a, b) => (b.set.reg === reg) - (a.set.reg === reg));
+    // numéro « 102/193 » lu : cette édition d'abord
+    if (typeof scanNumLu === 'function') xs.sort((a, b) => scanNumLu(b, text) - scanNumLu(a, text));
     return xs.slice(0, 4);
   }
   function onText(text, fromPhoto, im) {
@@ -189,10 +206,11 @@
     let ok = 0, ko = 0; V.photos = files.length; drawHint();
     for (const f of files) {
       try {
-        const imP = drawing(f);
+        const imP = drawing(f).then(im => im && im.sure && im.group.length > 1 ? parCode(f, im) : im);
         const [cv, w] = await Promise.all([prepImage(f), getOcr()]);
+        const im = await imP; // la lecture de la zone du code utilise le même lecteur : elle passe avant le texte entier
         const { data } = await w.recognize(cv);
-        if (onText(data.text || '', true, await imP)) ok++; else ko++;
+        if (onText(data.text || '', true, im)) ok++; else ko++;
       } catch (e) { ko++; }
       V.photos--; drawHint();
     }
@@ -491,52 +509,17 @@ ${esc(tr(n ? 'Continuer le scan' : 'Commencer le scan'))}</button>${n ? `<button
     else if (isScan() && V.view === 'cam' && root && app.contains(root)) startCam();
   });
 
-  /* ---------- Le bouton de scan : « Une carte » ou « Mon album » ---------- */
-  // Sur ordinateur : fenêtre centrée, une photo déjà prise (ou glissée dans la fenêtre).
-  // Sur téléphone : feuille en bas, « Prendre une photo » ou une photo déjà prise dans la galerie.
-  const CHEV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
-  const pickInput = (id, multi) => { let i = document.getElementById(id); if (!i) { i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.id = id; i.hidden = true; if (multi) i.multiple = true; document.body.appendChild(i); } return i; };
-  function openChoice() {
-    const tel = matchMedia('(pointer: coarse)').matches;
-    const d = document.createElement('dialog'); d.className = 'sheet sc-choice' + (tel ? '' : ' sc-choice-pc');
-    const n = live().length;
-    pickInput('sc-pick1', false); pickInput('sc-pick2', true);
-    const albumTxt = n ? F('En continu : les cartes s’ajoutent une à une, avec le total. Session en cours : {0}.', nCards(n)) : tr('En continu : les cartes s’ajoutent une à une, avec le total.');
-    d.innerHTML = `<div class="sheet-in"><div class="between"><b style="font-size:var(--t-l)">${esc(tr('Que veux-tu scanner ?'))}</b><button class="iconbtn" data-close aria-label="${esc(tr('Fermer'))}">${X}</button></div>
-      <div class="sc-opt"><span class="sc-ic">${CAM}</span><span class="sc-txt"><b>${esc(tr('Une carte'))}</b><span class="small">${esc(tr('Sa cote et son état.'))}</span></span>
-        <span class="sc-acts"><a class="btn small primary" href="#/scanner" data-scneuf data-close>${esc(tr('Scanner une carte'))}</a>${tel ? '' : `<span class="small sc-drop">${esc(tr('ou glisse-la ici'))}</span>`}</span></div>
-      <div class="sc-opt"><span class="sc-ic">${ALBUM}</span><span class="sc-txt"><b>${esc(tr('Mon album'))}</b><span class="small">${esc(albumTxt)}</span></span>
-        <span class="sc-acts">${tel ? `<a class="btn small" href="#/scan" data-close>${esc(tr('Scanner en continu'))}</a>` : ''}<label class="btn small" for="sc-pick2" data-close>${esc(tr('Choisir des photos'))}</label>${tel ? '' : `<a class="btn small" href="#/scan" data-close>${esc(tr('Avec la caméra'))}</a>`}</span></div></div>`;
-    d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) setTimeout(() => d.close(), 0); });
-    d.addEventListener('close', () => d.remove());
-    // Ordinateur : on peut lâcher une photo de carte directement dans la fenêtre
-    d.addEventListener('dragover', e => { e.preventDefault(); d.classList.add('sc-over'); });
-    d.addEventListener('dragleave', e => { if (e.target === d) d.classList.remove('sc-over'); });
-    d.addEventListener('drop', e => {
-      e.preventDefault(); d.classList.remove('sc-over');
-      const fs = [...(e.dataTransfer && e.dataTransfer.files || [])].filter(f => /^image\//.test(f.type));
-      if (!fs.length) return; d.close();
-      if (fs.length === 1) runScan(fs[0]); else albumPhotos(fs);
-    });
-    d.tabIndex = -1; document.body.appendChild(d); d.showModal(); d.focus();
-  }
-  window.CallItScanChoice = () => { if (PKM) openChoice(); else { const i = document.getElementById('scanfile'); if (i) i.click(); } };
-  // Photos d'album déjà prises : on ouvre l'écran du scan puis on lit les photos une à une
-  function albumPhotos(fs) {
-    if (!isScan()) location.hash = '#/scan';
-    const go = (k) => (root && app.contains(root)) ? fromPhotos(fs) : (k < 40 && setTimeout(() => go(k + 1), 50));
-    go(0);
-  }
-  document.addEventListener('change', e => {
-    const t = e.target; if (!t.files || !t.files.length) return;
-    if (t.id === 'sc-pick1') { const f = t.files[0]; t.value = ''; runScan(f); }
-    else if (t.id === 'sc-pick2') { const fs = [...t.files]; t.value = ''; albumPhotos(fs); }
-  });
-  // Les boutons appareil photo de l'accueil et de la recherche ouvrent d'abord ce choix
+  /* ---------- Le bouton de scan ---------- */
+  // Depuis le 30/11/2026 (Jérémie) : « Scanner » ouvre le choix « Une carte / Un album » (voyage.js) ; « Une carte » mène à
+  // « Scanner une carte » (#/scanner : recto, verso, détails), qui mesure le centrage et analyse l'état.
+  const versScanner = () => { if (window.CallItScanner) CallItScanner.neuf(''); if (location.hash.startsWith('#/scanner')) render(); else location.hash = '#/scanner'; };
+  const choix = () => { if (window.CallItScanSheet) CallItScanSheet(); else versScanner(); };
+  window.CallItScanChoice = () => { if (PKM) choix(); else { const i = document.getElementById('scanfile'); if (i) i.click(); } };
+  // Le bouton appareil photo de l'accueil ouvre le même choix
   document.addEventListener('click', e => {
     const l = e.target.closest && e.target.closest('label.iconbtn[for="scanfile"]');
     if (!l || !PKM || e.target.closest('dialog')) return;
-    e.preventDefault(); openChoice();
+    e.preventDefault(); choix();
   }, true);
 
   /* ---------- Branchement dans l'appli ---------- */

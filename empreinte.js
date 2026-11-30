@@ -57,7 +57,19 @@
   // Zone r (parts de la carte) dans l'image, quand la carte n'occupe que la boîte box de l'image (marge, cadrage un peu faux)
   const inBox = (r, box) => !box ? r : [box[0] + r[0] * (box[2] - box[0]), box[1] + r[1] * (box[3] - box[1]), box[0] + r[2] * (box[2] - box[0]), box[1] + r[3] * (box[3] - box[1])];
   // Empreinte d'une image de carte droite (pixels RGB ou RGBA, ch = 3 ou 4). rot : la lire tête en bas. box : où est la carte dans l'image.
-  function describe(px, W, H, ch, rot, box) {
+  /* bande : une bande horizontale de la carte (parts de sa hauteur, carte à l'endroit) remplacée par du gris neutre, sur
+     l'image officielle comme sur la photo. Sert à One Piece : les images officielles portent « SAMPLE » en travers, pas les
+     vraies cartes. Les deux côtés sont masqués pareil, donc le filigrane ne compte plus. */
+  const BANDES = { op: [0.42, 0.64] };
+  function masque(px, W, H, ch, rot, box, bande) {
+    const b = box || [0, 0, 1, 1], q = new Uint8ClampedArray(px), a = rot ? 1 - bande[1] : bande[0], z = rot ? 1 - bande[0] : bande[1];
+    const y0 = Math.max(0, Math.floor((b[1] + a * (b[3] - b[1])) * H)), y1 = Math.min(H, Math.ceil((b[1] + z * (b[3] - b[1])) * H));
+    const x0 = Math.max(0, Math.floor(b[0] * W)), x1 = Math.min(W, Math.ceil(b[2] * W));
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const k = (y * W + x) * ch; q[k] = q[k + 1] = q[k + 2] = 128; }
+    return q;
+  }
+  function describe(px, W, H, ch, rot, box, bande) {
+    if (bande) px = masque(px, W, H, ch, rot, box, bande);
     const out = new Uint32Array(6), A = inBox(ART, box), Fu = inBox(FULL, box);
     phash(px, W, H, ch, A, rot, out, 0);
     phash(px, W, H, ch, Fu, rot, out, 2);
@@ -100,27 +112,38 @@
   /* Le repérage des coins de la carte n'est jamais exact (pochette, ombre, coin caché) : on calcule aussi l'empreinte de la
      carte un peu plus grande et un peu plus petite (±3 %), à l'endroit et tête en bas, et chaque carte de l'index garde
      la plus petite distance. box : la carte dans l'image (sans box : toute l'image). */
-  function describeAll(px, W, H, ch, box) {
+  function describeAll(px, W, H, ch, box, bande) {
     const b = box || [0, 0, 1, 1], out = [];
     for (const k of [0, -0.03, 0.03]) {
       const dx = (b[2] - b[0]) * k / 2, dy = (b[3] - b[1]) * k / 2, bb = [b[0] - dx, b[1] - dy, b[2] + dx, b[3] + dy];
-      out.push(describe(px, W, H, ch, false, bb), describe(px, W, H, ch, true, bb));
+      out.push(describe(px, W, H, ch, false, bb, bande), describe(px, W, H, ch, true, bb, bande));
     }
     return out;
   }
-  const CORE = { describe, describeAll, parts, dist, nearest, decode, encode, pop, ART, FULL, W_COL };
+  const CORE = { describe, describeAll, BANDES, parts, dist, nearest, decode, encode, pop, ART, FULL, W_COL };
   if (typeof module !== 'undefined' && module.exports) { module.exports = CORE; return; }
 
   /* ---------- Dans l'appli ---------- */
-  let IDX = null, idxP = null;
-  // L'index n'est chargé qu'au premier scan (environ 1 Mo), puis gardé (service worker)
-  function load() {
-    if (IDX) return Promise.resolve(IDX);
-    return idxP || (idxP = fetch('data/empreintes.json').then(r => { if (!r.ok) throw new Error('empreintes ' + r.status); return r.json(); }).then(j => {
-      const H = decode(j.h), keys = j.k;
-      IDX = { H, keys, n: Math.min(keys.length, H.length / 6 | 0), v: j.v };
-      return IDX;
-    }).catch(e => { idxP = null; throw e; }));
+  /* Un index par jeu : data/empreintes.json (Pokémon), data/empreintes-<jeu>.json (Magic, Yu-Gi-Oh!, One Piece, depuis le 30/11/2026).
+     Les autres jeux gardent une empreinte par image différente (h) et, pour chaque carte, le rang de son empreinte (m) :
+     les cartes à la même illustration (Yu-Gi-Oh! réimprimé dans plusieurs sets) partagent la leur. */
+  const IDXS = new Map(), idxPs = new Map();
+  const jeu = () => (typeof GAME !== 'undefined' && GAME) || 'pkm';
+  const ficher = g => g === 'pkm' ? 'data/empreintes.json' : 'data/empreintes-' + g + '.json';
+  // L'index n'est chargé qu'au premier scan (de 0,3 à 1,8 Mo selon le jeu), puis gardé (service worker)
+  function load(g) {
+    g = g || jeu(); if (g === 'sport') return Promise.reject(new Error('pas d’images pour le sport'));
+    if (IDXS.has(g)) return Promise.resolve(IDXS.get(g));
+    if (idxPs.has(g)) return idxPs.get(g);
+    const p = fetch(ficher(g)).then(r => { if (!r.ok) throw new Error('empreintes ' + r.status); return r.json(); }).then(j => {
+      const H = decode(j.h), keys = j.k, n = Math.min(j.m ? j.n : keys.length, H.length / 6 | 0);
+      // keysOf[i] : les cartes de l'empreinte i
+      const keysOf = j.m ? Array.from({ length: n }, () => []) : null;
+      if (j.m) j.m.forEach((h, i) => { if (h < n) keysOf[h].push(keys[i]); });
+      const ix = { H, keys, keysOf, n, v: j.v, jeu: g };
+      IDXS.set(g, ix); return ix;
+    }).catch(e => { idxPs.delete(g); throw e; });
+    idxPs.set(g, p); return p;
   }
   const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
   // La carte sur la photo, remise droite : { px, W, H } ; null si on ne la trouve pas.
@@ -136,11 +159,15 @@
     const im = await ld(cv.toDataURL('image/jpeg', 0.92)), R = window.CallItRedresse;
     let card = null, how = 'photo';
     const d = R && R.detectCorners(im);
-    if (d && d.ok && d.q) {
-      const P = d.q.map(([x, y]) => [x * cv.width, y * cv.height]), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    // Bords pas trouvés par la couleur (fond de la couleur du bord, carte petite ou penchée) : on cherche les 4 bords droits
+    // de la carte sur toute la photo (findCard, le même outil que « Coller aux bords »)
+    let q = d && d.ok && d.q ? d.q : null;
+    if (!q && R && R.findCard) { try { const f = R.findCard(im); if (f && f.score >= BORDS_MIN) q = f.q; } catch (e) { q = null; } }
+    if (q) {
+      const P = q.map(([x, y]) => [x * cv.width, y * cv.height]), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
       const w = (len(P[0], P[1]) + len(P[3], P[2])) / 2, h = (len(P[0], P[3]) + len(P[1], P[2])) / 2, ar = w / h, area = w * h / (cv.width * cv.height);
       // Carte remise droite avec 5 % de fond autour : de quoi essayer un cadrage un peu plus grand (describeAll)
-      if (ar > 0.6 && ar < 0.8 && area > 0.03 && Math.min(w, h) >= 80) { card = await ld(R.warp(im, d.q, MARGE, 300)); how = 'carte'; }
+      if (ar > 0.6 && ar < 0.8 && area > 0.03 && Math.min(w, h) >= 80) { card = await ld(R.warp(im, q, MARGE, 300)); how = 'carte'; }
     }
     if (!card) {
       /* Carte pas repérée (fond chargé, carte tenue en main, dans un toploader ou un boîtier gradé…) : on essaie des cadres de
@@ -176,25 +203,26 @@
      sure : la 1re est nettement plus proche que toute carte au dessin différent. Les réimpressions (même dessin dans un autre set,
      même carte dans une autre langue) ont presque la même empreinte : elles restent groupées en tête (group), et c'est le texte lu
      (numéro, nom) qui choisit entre elles. Seuils mesurés sur des photos (outils/essai_empreintes.mjs). */
-  const SURE_MAX = 64, SURE_GAP = 12, SAME = 14, MARGE = 0.05;
+  const SURE_MAX = 64, SURE_GAP = 12, SAME = 14, MARGE = 0.05, BORDS_MIN = 0.7;
   const GRID_MAX = 40, GRID_GAP = 16; // carte trouvée par les cadres essayés (pas par le repérage) : plus strict
   async function match(src, opts = {}) {
-    if (typeof CARDS === 'undefined' || typeof BYKEY === 'undefined' || (typeof PKM !== 'undefined' && !PKM)) return null;
-    const [ix, cp] = await Promise.all([load(), cardPixels(src)]);
+    if (typeof CARDS === 'undefined' || typeof BYKEY === 'undefined' || jeu() === 'sport') return null;
+    const g = jeu(), [ix, cp] = await Promise.all([load(g), cardPixels(src)]);
     if (!cp) return null;
-    let box = cp.box;
+    let box = cp.box; const bande = BANDES[g] || null;
     if (cp.how === 'grille') {
       // Le cadre dont le dessin est le plus proche d'une carte de l'index
       let bd = Infinity;
       for (const b of cp.boxes) {
-        const r = nearest([describe(cp.px, cp.W, cp.H, 4, false, b), describe(cp.px, cp.W, cp.H, 4, true, b)], ix.H, ix.n, 1)[0];
+        const r = nearest([describe(cp.px, cp.W, cp.H, 4, false, b, bande), describe(cp.px, cp.W, cp.H, 4, true, b, bande)], ix.H, ix.n, 1)[0];
         if (r && r[1] < bd) { bd = r[1]; box = b; }
       }
       if (!box) return null;
     }
-    const qs = describeAll(cp.px, cp.W, cp.H, 4, box);
+    const qs = describeAll(cp.px, cp.W, cp.H, 4, box, bande);
     const near = nearest(qs, ix.H, ix.n, opts.top || 40);
-    const list = []; for (const [i, d] of near) { const c = BYKEY.get(ix.keys[i]); if (c) list.push({ c, d, i }); }
+    if (jeu() !== g) return null; // le jeu a changé pendant la lecture
+    const list = []; for (const [i, d] of near) for (const k of ix.keysOf ? ix.keysOf[i] : [ix.keys[i]]) { const c = BYKEY.get(k); if (c) list.push({ c, d, i }); }
     if (!list.length) return null;
     // Même dessin que la 1re (réimpression, autre langue) : distance entre leurs empreintes officielles
     const ref = Uint32Array.from(ix.H.subarray(list[0].i * 6, list[0].i * 6 + 6));

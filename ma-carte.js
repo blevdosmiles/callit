@@ -49,24 +49,26 @@
         ${dedans ? `<span class="small mc-ok">✓ ${F('Dans ta collection')}</span>` : `<button type="button" class="btn small" data-act="ctradd" style="align-self:flex-start">${F('Ajouter à ma collection')}</button>`}
         <button type="button" class="linkbtn mc-lien" data-mc="autre">${F('Ce n’est pas elle ?')}</button></div></div>
         ${offres(c)}
-        ${MC.autre ? `<div class="stack" style="gap:10px;margin-top:12px">${autres.length ? `<div class="mc-tiles">${autres.map(tuile).join('')}</div>` : ''}${chercher()}</div>` : ''}</div>`;
+        ${MC.autre ? `<div class="stack" style="gap:10px;margin-top:12px">${autres.length ? `<div class="mc-tiles">${autres.map(tuile).join('')}</div>` : ''}${chercher()}${envoi(st)}</div>` : ''}</div>`;
     }
     if (st && (st.status === 'lecture' || st.status === 'ia')) {
       return `<div class="panel mc-carte"><div class="mc-row">${photo}<div class="stack" style="gap:8px;min-width:0"><b>${F('Lecture de la carte…')}</b><div class="scan-bar"><span style="width:${Math.round((st.progress || 0) * 100)}%"></span></div></div></div></div>`;
     }
     const res = st && st.results ? st.results.slice(0, 8) : [];
     return `<div class="panel mc-carte"><div class="mc-row">${photo}<div class="stack" style="gap:4px;min-width:0"><b class="mc-nom">${F(res.length ? 'Laquelle est-ce ?' : 'Quelle carte ?')}</b><span class="small">${F(res.length ? 'Les plus probables d’abord. Touche la bonne carte.' : 'Carte pas reconnue : cherche-la par son nom ou son numéro.')}</span></div></div>
-      <div class="stack" style="gap:10px;margin-top:12px">${res.length ? `<div class="mc-tiles">${res.map(tuile).join('')}</div>` : ''}${chercher()}</div></div>`;
+      <div class="stack" style="gap:10px;margin-top:12px">${res.length ? `<div class="mc-tiles">${res.map(tuile).join('')}</div>` : ''}${chercher()}${envoi(st)}</div></div>`;
   }
+  // « Envoyer ce scan à CallIt! » (app.js) : seulement après un scan fini de cette photo
+  const envoi = st => st && st.status === 'fini' && typeof scanEnvoiBtn === 'function' ? scanEnvoiBtn() : '';
 
   /* ---------- 1 · Le centrage ---------- */
   function blocCentrage() {
     const rr = agFace('recto'), rv = agFace('verso'), fait = rr || rv;
-    const ligne = (f, r) => `<div class="mc-l"><span>${F(f === 'recto' ? 'Recto' : 'Verso')}</span><b class="num">${r ? fr(r) : '—'}</b>${imgOf(f) ? `<button type="button" class="linkbtn mc-lien" data-mc="traits" data-v="${f}">${F('Ajuster les traits')}</button>` : ''}</div>`;
+    const ligne = (f, r) => `<div class="mc-l"><span>${F(f === 'recto' ? 'Recto' : 'Verso')}</span><b class="num">${r ? fr(r) : '—'}</b>${imgOf(f) ? `<button type="button" class="linkbtn mc-lien" data-mc="traits" data-v="${f}">${F('Vérifier le centrage')}</button>` : ''}</div>`;
     return `<div class="panel mc-bloc"><span class="mc-n${fait ? '' : ' off'}">1</span><div class="stack" style="gap:6px;min-width:0;flex:1">
       <b>${F('Centrage')}</b>
       ${ligne('recto', rr)}${imgOf('verso') ? ligne('verso', rv) : `<span class="small">${F('Recto seulement.')} <a class="mc-lien" href="#/scanner${k()}">${F('Ajouter le verso')}</a></span>`}
-      ${!fait ? `<span class="small">${F('Vérifie les traits pour avoir le centrage.')}</span>` : ['recto', 'verso'].some(f => imgOf(f) && MC.vu[f] !== imgOf(f)) ? `<span class="small">${F('Mesuré tout seul sur ta photo : touche « Ajuster les traits » pour vérifier.')}</span>` : ''}</div></div>`;
+      ${!fait ? `<span class="small">${F('Vérifie les traits pour avoir le centrage.')}</span>` : ['recto', 'verso'].some(f => imgOf(f) && MC.vu[f] !== imgOf(f)) ? `<span class="small">${F('Mesuré tout seul sur ta photo : touche « Vérifier le centrage » pour le contrôler.')}</span>` : ''}</div></div>`;
   }
 
   /* ---------- 2 · Coins, bords et surface ---------- */
@@ -125,6 +127,17 @@
   render = function (keepFocus) {
     if (route() === 'ma-carte' && typeof DB !== 'undefined' && DB) {
       const key = param('carte'); if (key && !CTR.key) CTR.key = key;
+      // Analyse lancée depuis le Scanner et finie : la belle page de l'Analyse complète tout de suite (Jérémie,
+      // 30/11/2026 : « ça m'envoie même pas sur la belle page avec analyse direct »). Le retour ramène ici. Pendant l'écran
+      // d'attente, la page change en dessous : « Voir le résultat » la montre. En cas d'erreur, on reste ici (message affiché).
+      const sc = SCN().SC;
+      // Même si la carte n'est pas sûre (« Laquelle est-ce ? ») : l'analyse d'abord, le choix de la carte reste ici au retour (30/11/2026)
+      if (sc && sc.versAnalyse) {
+        const rep = f => { const i = imgOf(f); return i && (CTR.iaAll || {})[i]; };
+        const fini = ['recto', 'verso'].every(f => !imgOf(f) || (rep(f) && !rep(f).wait));
+        if (fini && ctrIaFaces().length) { sc.versAnalyse = false; if (typeof ctrFace === 'function') ctrFace('recto'); CTR.mode = 'analyser'; location.hash = '#/analyse' + k(); return; }
+        if (fini) sc.versAnalyse = false;
+      }
       document.body.dataset.face = typeof G === 'function' && G() ? 'galerie' : 'marche';
       // Les champs de recherche gardent ce qui est tapé quand la page se redessine (fin de l'analyse, lecture de la carte)
       const q = document.getElementById('agq'), val = q && q.value, focus = q && document.activeElement === q;

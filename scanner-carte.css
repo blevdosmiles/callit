@@ -58,3 +58,6 @@
 .scn-quoi li b { color: var(--ink); font-weight: 600; }
 .scn-case { display: flex; align-items: center; gap: 10px; padding: 2px; font-size: var(--t-m); cursor: pointer; }
 .scn-case input { width: 22px; height: 22px; accent-color: var(--gain); margin: 0; }
+.scn-album { text-align: center; color: var(--muted); padding: 4px 0 8px; }
+.scn-album a { color: var(--ink); font-weight: 600; }
+.scn-carte .mc-row > .mc-art { width: 64px; }

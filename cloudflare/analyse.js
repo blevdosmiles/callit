@@ -32,7 +32,7 @@ const LOCALE = { fr: 'fr-FR', en: 'en-GB', it: 'it-IT', es: 'es-ES', de: 'de-DE'
 // Corrections du propriétaire montrées sur la page (29/11/2026) : textes dans les 5 langues
 const CORR_K = ['coins', 'bords', 'surface'];
 const CORR_P = { coins: { fr: 'Coins', en: 'Corners', it: 'Angoli', es: 'Esquinas', de: 'Ecken' }, bords: { fr: 'Bords', en: 'Edges', it: 'Bordi', es: 'Bordes', de: 'Kanten' }, surface: { fr: 'Surface', en: 'Surface', it: 'Superficie', es: 'Superficie', de: 'Oberfläche' } };
-const CORR_V = { no: { fr: 'défaut retiré', en: 'defect removed', it: 'difetto tolto', es: 'defecto quitado', de: 'Mangel entfernt' }, ok: { fr: 'défaut confirmé', en: 'defect confirmed', it: 'difetto confermato', es: 'defecto confirmado', de: 'Mangel bestätigt' }, add: { fr: 'défaut ajouté', en: 'defect added', it: 'difetto aggiunto', es: 'defecto añadido', de: 'Mangel hinzugefügt' } };
+const CORR_V = { mv: { fr: 'repère déplacé', en: 'marker moved', it: 'segno spostato', es: 'marca movida', de: 'Markierung verschoben' }, no: { fr: 'défaut retiré', en: 'defect removed', it: 'difetto tolto', es: 'defecto quitado', de: 'Mangel entfernt' }, ok: { fr: 'défaut confirmé', en: 'defect confirmed', it: 'difetto confermato', es: 'defecto confirmado', de: 'Mangel bestätigt' }, add: { fr: 'défaut ajouté', en: 'defect added', it: 'difetto aggiunto', es: 'defecto añadido', de: 'Mangel hinzugefügt' } };
 const CORR_TAG = {
   rayure: { fr: 'rayure', en: 'scratch', it: 'graffio', es: 'rayón', de: 'Kratzer' }, pli: { fr: 'pli', en: 'crease', it: 'piega', es: 'pliegue', de: 'Knick' },
   tache: { fr: 'tache', en: 'stain', it: 'macchia', es: 'mancha', de: 'Fleck' }, coin_blanchi: { fr: 'coin blanchi', en: 'whitened corner', it: 'angolo sbiancato', es: 'esquina blanqueada', de: 'weiße Ecke' },
@@ -41,6 +41,7 @@ const CORR_TAG = {
   cheveu: { fr: 'c’était un cheveu', en: 'it was a hair', it: 'era un capello', es: 'era un pelo', de: 'es war ein Haar' }, poussiere: { fr: 'c’était de la poussière', en: 'it was dust', it: 'era polvere', es: 'era polvo', de: 'es war Staub' },
   reflet: { fr: 'c’était un reflet', en: 'it was a reflection', it: 'era un riflesso', es: 'era un reflejo', de: 'es war eine Spiegelung' }, dessin: { fr: 'c’était le dessin de la carte', en: 'it was the card’s artwork', it: 'era il disegno della carta', es: 'era el dibujo de la carta', de: 'es war das Motiv der Karte' },
   pochette: { fr: 'c’était la pochette', en: 'it was the sleeve', it: 'era la bustina', es: 'era la funda', de: 'es war die Hülle' }, doigt: { fr: 'c’était une trace de doigt', en: 'it was a fingerprint', it: 'era un’impronta', es: 'era una huella', de: 'es war ein Fingerabdruck' },
+  points_blancs: { fr: 'points blancs', en: 'white spots', it: 'punti bianchi', es: 'puntos blancos', de: 'weiße Punkte' }, coin_abime: { fr: 'coin abîmé', en: 'damaged corner', it: 'angolo rovinato', es: 'esquina dañada', de: 'beschädigte Ecke' },
   autre: { fr: 'autre', en: 'other', it: 'altro', es: 'otro', de: 'anderes' }
 };
 const corrTxt = (c, l) => { const p = (CORR_P[c.k] || {})[l] || CORR_P[c.k].en, v = CORR_V[c.v][l] || CORR_V[c.v].en, g = c.tag && CORR_TAG[c.tag] ? CORR_TAG[c.tag][l] || CORR_TAG[c.tag].en : '';
@@ -68,7 +69,7 @@ async function lire(env, code) {
 }
 
 // Trop d'envois depuis la même adresse : refusé (règle Cloudflare « ratelimits », wrangler.jsonc)
-async function tropDEnvois(env, request) {
+export async function tropDEnvois(env, request) {
   if (!env.LIMITE) return false;
   const ip = request.headers.get('cf-connecting-ip') || 'inconnu';
   try { const { success } = await env.LIMITE.limit({ key: ip }); return !success; } catch (e) { return false; }
@@ -93,7 +94,7 @@ async function creer(request, env) {
     // Défauts validés ou retirés par celui qui partage (29/11/2026) : la note de l'appli, dite à côté de la note corrigée
     appli: d.appli == null ? null : note(d.appli),
     // … et la liste de ses corrections (partie, retiré / confirmé / ajouté, ce que c'était), pour que les visiteurs les voient
-    corr: Array.isArray(d.corr) ? d.corr.slice(0, 12).filter(c => c && CORR_K.includes(c.k) && ['no', 'ok', 'add'].includes(c.v)).map(c => ({ k: c.k, v: c.v, tag: CORR_TAG[c.tag] ? c.tag : '' })) : [],
+    corr: Array.isArray(d.corr) ? d.corr.slice(0, 12).filter(c => c && CORR_K.includes(c.k) && ['no', 'ok', 'add', 'mv'].includes(c.v)).map(c => ({ k: c.k, v: c.v, tag: CORR_TAG[c.tag] ? c.tag : '' })) : [],
     image: false,
     uid, pub: d.pub === true, // pub : le propriétaire demande l'avis des visiteurs (onglet « Analyse publique »)
     garde: !!uid, // avec un compte : gardée dans le compte (50 dernières), sinon effacée après 7 jours
@@ -169,7 +170,7 @@ function page(a, code, lang) {
 ${img ? `<meta property="og:image" content="https://callitcards.com${a.image ? `/a/${code}.jpg?v=${a.image}` : img}"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1350"><meta name="twitter:card" content="summary_large_image">` : ''}
 <script>(()=>{let t='';try{t=localStorage.getItem('callit.lienTheme')||'';if(!t){const s=JSON.parse(localStorage.getItem('callit.v1.settings')||'{}');t=s.theme==='sombre'?'dark':s.theme==='clair'?'light':''}}catch(e){}if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
 <script>try{const p=new URLSearchParams(location.search).get('p');if(p&&/^[A-Za-z0-9]{5,12}$/.test(p)&&!localStorage.getItem('callit.parrain'))localStorage.setItem('callit.parrain',JSON.stringify({c:p.toUpperCase(),t:Date.now()}))}catch(e){}</script>
-${a.pub ? '<link rel="stylesheet" href="/lien-avis.css?v=2">' : ''}<link rel="icon" href="/icons/icon-192.png"><link rel="preload" href="/polices/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+${a.pub ? '<link rel="stylesheet" href="/lien-avis.css?v=3">' : ''}<link rel="icon" href="/icons/icon-192.png"><link rel="preload" href="/polices/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Fraunces;font-weight:500 700;font-display:swap;src:url(/polices/fraunces-latin.woff2) format("woff2")}
 @font-face{font-family:Geist;font-weight:400 700;font-display:swap;src:url(/polices/geist-latin.woff2) format("woff2")}
@@ -196,7 +197,7 @@ h1{font:700 24px/1.15 Fraunces,Georgia,serif;margin:0}.sub{color:var(--muted);fo
 </style></head><body><main>
 <div class="top"><a class="logo" href="/"><span aria-hidden="true"></span><b>Call<i>It!</i></b></a><nav class="chips" aria-label="${esc(t.langue)}">${langues}</nav></div>
 <div class="ttl"><div><h1>${esc(a.nom || t.titre)}</h1><div class="sub">${esc([a.nom ? t.titre : '', a.info].filter(Boolean).join(' · '))}</div></div><button type="button" class="chip thb" id="thb" aria-label="${esc(ta.sombre)}">☾</button></div>
-${a.pub ? `<div class="tabs" role="tablist"><button type="button" role="tab" class="on" aria-selected="true" data-tab="app">${esc(ta.app)}</button><button type="button" role="tab" aria-selected="false" data-tab="pub">${esc(ta.pub)}</button></div><section id="t-pub" class="stack14" hidden></section><section id="t-app" class="stack14">` : ''}
+${a.pub ? `<div class="tabs" role="tablist"><button type="button" role="tab" class="on" aria-selected="true" data-tab="app">${esc(ta.app).replace('CallIt!', 'Call<i class="it">It!</i>')}</button><button type="button" role="tab" aria-selected="false" data-tab="pub">${esc(ta.pub)}</button></div><section id="t-pub" class="stack14" hidden></section><section id="t-app" class="stack14">` : ''}
 ${c3d}
 ${img ? `<div class="shot"><img src="${img}" width="1080" height="1350" alt="${esc(titre)}"></div>` : ''}
 <div class="res">${a.recto ? `<span><span class="m">${esc(t.recto)}</span> <b>${mes(a.recto)}</b></span>` : ''}${a.verso ? `<span><span class="m">${esc(t.verso)}</span> <b>${mes(a.verso)}</b></span>` : ''}${notes}${corrs}</div>
@@ -212,7 +213,7 @@ z.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;r0=ry;q0=rx;moved
 z.addEventListener('pointermove',e=>{if(x0==null)return;const dx=e.clientX-x0,dy=e.clientY-y0;moved=Math.max(moved,Math.abs(dx));ry=r0+dx*.6;rx=Math.max(-25,Math.min(25,q0-dy*.25));put();});
 const up=()=>{if(x0==null)return;x0=null;c.classList.remove('drag');if(moved<6)ry+=180;else ry=Math.round(ry/180)*180+10;rx=4;put();};
 z.addEventListener('pointerup',up);z.addEventListener('pointercancel',up);})();
-</script>` : ''}${a.pub ? `<script type="application/json" id="avis-cfg">${JSON.stringify({ code, lang, T: { ...ta, recto: t.recto, verso: t.verso }, faces: { recto: fr, verso: fv }, appli: { recto: a.recto, verso: a.verso } }).replace(/</g, '\\u003c')}</script><script src="/lien-avis.js?v=3" defer></script>` : ''}
+</script>` : ''}${a.pub ? `<script type="application/json" id="avis-cfg">${JSON.stringify({ code, lang, T: { ...ta, recto: t.recto, verso: t.verso }, faces: { recto: fr, verso: fv }, appli: { recto: a.recto, verso: a.verso } }).replace(/</g, '\\u003c')}</script><script src="/lien-avis.js?v=4" defer></script>` : ''}
 <script>(()=>{const b=document.getElementById('thb'),h=document.documentElement,put=()=>{const d=h.dataset.theme==='dark';b.textContent=d?'☀':'☾';b.setAttribute('aria-label',d?${JSON.stringify(ta.clair)}:${JSON.stringify(ta.sombre)})};put();b.addEventListener('click',()=>{h.dataset.theme=h.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('callit.lienTheme',h.dataset.theme)}catch(e){}put()})})()</script></body></html>`;
 }
 

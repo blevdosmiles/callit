@@ -1,0 +1,108 @@
+// Alertes pour Jérémie sur son téléphone (29/11/2026) : chaque nouvelle demande « Devenir testeur » (#/testeur)
+// et, en option, chaque nouveau compte. Jamais d'e-mail pour ces alertes courantes (règle du projet).
+// Qui est prévenu : les comptes de public.stats_admins (ceux qui ouvrent #/stats), sur les téléphones où
+// l'appli a les notifications (table appareils), par la fonction Supabase « notifier » (sans type : jamais filtrée).
+// Quand : tout de suite (l'appli appelle POST /api/alerte juste après l'inscription) et, en secours,
+// toutes les 5 minutes par le cron du Worker (wrangler.jsonc).
+// L'appel /api/alerte est sans danger : il ne fait que regarder s'il y a de vraies nouvelles lignes ; rien n'est
+// lu ni renvoyé au visiteur. La notification ne contient jamais l'adresse e-mail du testeur.
+// Mémoire (R2, alertes/etat.json) : le dernier numéro de demande et la date du dernier compte déjà signalés.
+// Au tout premier passage, on note où on en est sans rien envoyer (pas de rafale pour les anciennes demandes).
+
+import { inviterTesteurs } from './invitations.js';
+
+const SUPA = 'https://gumeodpxjyjtkihynnsu.supabase.co';
+const ETAT = 'alertes/etat.json';
+// Nouveaux comptes : Jérémie choisit (false = seulement les testeurs)
+const ALERTE_COMPTES = false;
+
+const PLATEFORME = { android: 'Android', ios: 'iPhone' };
+const LANGUE = { fr: 'français', en: 'anglais', it: 'italien', es: 'espagnol', de: 'allemand' };
+// Pays (29/11) : nom en français ; XX = « autre pays » ; sans pays (anciennes demandes) on garde la langue
+function pays(c) {
+  if (!c) return '';
+  if (c === 'XX') return 'autre pays';
+  try { return new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) || c; } catch (e) { return c; }
+}
+
+const entetes = env => ({ apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY });
+async function lire(env, chemin, extra = {}) {
+  const r = await fetch(SUPA + chemin, { headers: { ...entetes(env), ...extra } });
+  if (!r.ok) throw new Error('Supabase ' + r.status);
+  return r;
+}
+
+// Textes de la notification (exportés pour les essais)
+export function texteTesteurs(nouvelles, total) {
+  const n = nouvelles.length;
+  const titre = n === 1 ? 'Nouvelle demande testeur' : n + ' nouvelles demandes testeur';
+  const detail = n === 1
+    ? [PLATEFORME[nouvelles[0].plateforme] || nouvelles[0].plateforme, pays(nouvelles[0].pays) || LANGUE[nouvelles[0].langue] || nouvelles[0].langue].filter(Boolean).join(', ')
+    : Object.entries(nouvelles.reduce((o, x) => (o[x.plateforme] = (o[x.plateforme] || 0) + 1, o), {})).map(([p, k]) => k + ' ' + (PLATEFORME[p] || p)).join(', ');
+  const fin = total ? total + (total > 1 ? ' demandes en tout' : ' demande en tout') : '';
+  return { titre, texte: [detail, fin].filter(Boolean).join(' · ') };
+}
+export function texteComptes(n) {
+  return { titre: n === 1 ? 'Nouveau compte CallIt!' : n + ' nouveaux comptes CallIt!', texte: 'Ouvre tes stats pour voir l’activité.' };
+}
+
+async function prevenirAdmins(env, titre, texte, lien) {
+  const admins = await (await lire(env, '/rest/v1/stats_admins?select=user_id')).json();
+  const comptes = (admins || []).map(a => a.user_id).filter(Boolean);
+  if (!comptes.length) return;
+  await fetch(SUPA + '/functions/v1/notifier', { method: 'POST', headers: { ...entetes(env), 'content-type': 'application/json' },
+    body: JSON.stringify({ comptes, titre, texte, lien }) });
+}
+
+export async function verifierAlertes(env) {
+  if (!env.SUPABASE_SERVICE_KEY || !env.R2) return;
+  const o = await env.R2.get(ETAT).catch(() => null);
+  const etat = (o && await o.json().catch(() => null)) || {};
+  const avant = JSON.stringify(etat);
+  const envois = [];
+
+  // Demandes testeur
+  try {
+    const r = await lire(env, '/rest/v1/testeurs?select=id,plateforme,langue,pays&order=id.desc&limit=50', { prefer: 'count=exact' });
+    const lignes = await r.json();
+    const total = Number((r.headers.get('content-range') || '').split('/')[1]) || lignes.length;
+    const max = lignes.length ? lignes[0].id : 0;
+    if (typeof etat.testeur !== 'number') etat.testeur = max; // premier passage : rien d'envoyé
+    else {
+      const nouvelles = lignes.filter(x => x.id > etat.testeur).reverse();
+      if (nouvelles.length) { etat.testeur = max; const t = texteTesteurs(nouvelles, total); envois.push([t.titre, t.texte, '#/stats']); }
+    }
+  } catch (e) { /* on réessaie au prochain passage */ }
+
+  // Nouveaux comptes (option)
+  if (ALERTE_COMPTES) {
+    try {
+      const { users } = await (await lire(env, '/auth/v1/admin/users?page=1&per_page=1000')).json();
+      const dates = (users || []).map(u => Date.parse(u.created_at)).filter(Boolean);
+      const max = dates.length ? Math.max(...dates) : 0;
+      if (typeof etat.compte !== 'number') etat.compte = max;
+      else {
+        const n = dates.filter(d => d > etat.compte).length;
+        if (n) { etat.compte = max; const t = texteComptes(n); envois.push([t.titre, t.texte, '#/stats']); }
+      }
+    } catch (e) { /* idem */ }
+  }
+
+  // On note d'abord, on envoie ensuite : deux passages en même temps n'envoient pas deux fois la même alerte
+  if (JSON.stringify(etat) !== avant) await env.R2.put(ETAT, JSON.stringify(etat), { httpMetadata: { contentType: 'application/json' } });
+  for (const [titre, texte, lien] of envois) {
+    try { await prevenirAdmins(env, titre, texte, lien); } catch (e) { /* pas de notification cette fois */ }
+  }
+  // Mail d'invitation aux testeurs, dans leur langue (cloudflare/invitations.js)
+  try { await inviterTesteurs(env); } catch (e) { /* réessayé au prochain passage */ }
+}
+
+// POST /api/alerte : appelé par l'appli après une inscription testeur. Répond tout de suite, vérifie en arrière-plan.
+export function routeAlerte(request, env, url, ctx, tropDEnvois) {
+  if (url.pathname !== '/api/alerte') return null;
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', 'cache-control': 'no-store' };
+  if (request.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'access-control-max-age': '86400' } });
+  if (request.method !== 'POST') return new Response('POST seulement', { status: 405, headers: cors });
+  ctx.waitUntil(tropDEnvois(env, request).then(trop => trop ? null : verifierAlertes(env)));
+  return new Response(null, { status: 204, headers: cors });
+}

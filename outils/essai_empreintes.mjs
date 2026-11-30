@@ -5,7 +5,8 @@
 //    teinte de la lampe, reflet blanc (une fois sur deux), pochette (une fois sur trois), flou, bruit, JPEG.
 // 3) Les photos sont écrites dans un dossier (pour l'essai dans le navigateur, outils/essai_scan_navigateur.mjs) avec la
 //    bonne réponse, et on mesure ici l'empreinte seule : coins de la carte connus à ±2,5 % près (le repérage n'est jamais parfait).
-// Usage : node outils/essai_empreintes.mjs [--n 300] [--dossier essai-photos] [--index data/empreintes.json]
+// Usage : node outils/essai_empreintes.mjs [--n 300] [--dossier essai-photos] [--index data/empreintes.json] [--jeu ygo|op|mtg|lor|fab|rb]
+// --jeu : Magic, Yu-Gi-Oh! ou One Piece (index data/empreintes-<jeu>.json ; images du dépôt, ou Scryfall « normal » pour Magic).
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -13,10 +14,14 @@ const require = createRequire(import.meta.url);
 const E = require('../empreinte.js');
 const sharp = (await import('sharp')).default;
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
-const NB = +arg('--n', 300), DIR = arg('--dossier', 'essai-photos'), IDX = JSON.parse(fs.readFileSync(arg('--index', 'data/empreintes.json'), 'utf8'));
-const db = JSON.parse(fs.readFileSync('data/cards.json', 'utf8'));
-const byKey = new Map(db.cards.map(c => { c.set = db.sets[c.s]; return [c.set.reg + ':' + c.set.id + ':' + c.num, c]; }));
-const H = E.decode(IDX.h), n = IDX.k.length;
+const JEU = arg('--jeu', '');
+// --propre : photos « bien prises » (carte de 45 à 75 % de la photo, peu penchée, perspective légère, reflet 1 fois sur 4)
+const PROPRE = process.argv.includes('--propre');
+const NB = +arg('--n', 300), DIR = arg('--dossier', 'essai-photos'), IDX = JSON.parse(fs.readFileSync(arg('--index', JEU ? `data/empreintes-${JEU}.json` : 'data/empreintes.json'), 'utf8'));
+const db = JSON.parse(fs.readFileSync(JEU ? `data/jeux/${JEU}.json` : 'data/cards.json', 'utf8'));
+const byKey = new Map(db.cards.map(c => { c.set = db.sets[c.s]; return [(JEU || c.set.reg) + ':' + c.set.id + ':' + c.num, c]; }));
+// Index v2 (autres jeux) : une empreinte par image (IDX.n), et pour chaque carte le rang de la sienne (IDX.m)
+const H = E.decode(IDX.h), n = IDX.m ? IDX.n : IDX.k.length, rowOf = k => IDX.m ? IDX.m[k] : k;
 let seed = 20261127; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const U = (a, b) => a + (b - a) * rnd();
 
@@ -37,14 +42,14 @@ async function simulate(card, cw, chh) {
   const bg = [[U(20, 90), U(20, 90), U(20, 90)], [U(120, 200), U(90, 160), U(50, 110)], [U(170, 240), U(170, 240), U(170, 240)], [U(10, 60), U(40, 110), U(20, 90)]][(rnd() * 4) | 0];
   const wood = rnd() < 0.3, gx = U(-0.4, 0.4), gy = U(-0.4, 0.4);
   // La carte : 30 à 60 % de la largeur, penchée, en perspective
-  const W0 = Math.min(PW, PH) * U(0.3, 0.62), H0 = W0 * 88 / 63, cx = PW / 2 + U(-0.12, 0.12) * PW, cy = PH / 2 + U(-0.1, 0.1) * PH, ang = U(-12, 12) * Math.PI / 180;
+  const W0 = Math.min(PW, PH) * (PROPRE ? U(0.45, 0.75) : U(0.3, 0.62)), H0 = W0 * chh / cw, cx = PW / 2 + (PROPRE ? U(-0.04, 0.04) : U(-0.12, 0.12)) * PW, cy = PH / 2 + (PROPRE ? U(-0.04, 0.04) : U(-0.1, 0.1)) * PH, ang = (PROPRE ? U(-8, 8) : U(-12, 12)) * Math.PI / 180;
   const base = [[-W0 / 2, -H0 / 2], [W0 / 2, -H0 / 2], [W0 / 2, H0 / 2], [-W0 / 2, H0 / 2]];
   const flip = rnd() < 0.1; // carte tête en bas
-  const P = base.map(([x, y]) => { x += U(-0.06, 0.06) * W0; y += U(-0.05, 0.05) * H0; return [cx + x * Math.cos(ang) - y * Math.sin(ang), cy + x * Math.sin(ang) + y * Math.cos(ang)]; });
+  const pj = PROPRE ? 0.02 : 0.06; const P = base.map(([x, y]) => { x += U(-pj, pj) * W0; y += U(-pj * 0.8, pj * 0.8) * H0; return [cx + x * Math.cos(ang) - y * Math.sin(ang), cy + x * Math.sin(ang) + y * Math.cos(ang)]; });
   const src = flip ? [[cw, chh], [0, chh], [0, 0], [cw, 0]] : [[0, 0], [cw, 0], [cw, chh], [0, chh]];
   const h = homography(P, src); // de la photo vers l'image de la carte
   const light = [U(0.85, 1.15), U(0.85, 1.15), U(0.8, 1.15)], lg = [U(-0.35, 0.35), U(-0.35, 0.35)], bright = U(0.7, 1.1);
-  const glare = rnd() < 0.5 ? { x: U(0.15, 0.85), y: U(0.15, 0.85), r: U(0.08, 0.25), a: U(0.35, 0.85) } : null;
+  const glare = rnd() < (PROPRE ? 0.25 : 0.5) ? { x: U(0.15, 0.85), y: U(0.15, 0.85), r: U(0.08, 0.25), a: U(0.35, 0.85) } : null;
   const sleeve = rnd() < 0.33 ? U(0.04, 0.12) : 0, rad = 0.045 * cw;
   for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
     const o = (y * PW + x) * 3, nx = x / PW - 0.5, ny = y / PH - 0.5;
@@ -80,17 +85,19 @@ function unwarp(px, W, Hh, q) {
 }
 const bigUrl = key => {
   const c = byKey.get(key); if (!c) return [];
+  // Grande image (pas la miniature de l'index) : One Piece site officiel, Yu-Gi-Oh! YGOPRODeck (essai seulement), Magic Scryfall « normal »
+  if (JEU) { if (c.im == null) return []; const im = String(c.im); return [JEU === 'ygo' ? 'https://images.ygoprodeck.com/images/cards/' + im + '.jpg' : JEU === 'mtg' ? db.imageBase.replace('{size}', 'normal').replace('{im}', im) : db.fullImage ? db.fullImage.replace('{im}', im) : '', db.imageBase.replace('{size}', 'normal').replace('{im}', im)].filter(Boolean); }
   const L = c.set.reg === 'en' ? ['en', 'fr', 'es', 'it', 'pt', 'de'] : ['ja', 'zh-tw', 'th', 'id', 'ko', 'zh-cn'];
   return L.map(l => db.imageBase.replace('{lang}', l).replace('{serie}', encodeURIComponent(c.set.serie)).replace('{set}', encodeURIComponent(c.set.id)).replace('{num}', encodeURIComponent(c.num)));
 };
 
 fs.mkdirSync(DIR, { recursive: true });
-const picks = new Set(); while (picks.size < Math.min(NB, n)) picks.add((rnd() * n) | 0);
+const nk = IDX.k.length, picks = new Set(); while (picks.size < Math.min(NB, nk)) picks.add((rnd() * nk) | 0);
 const rows = [], meta = [];
 let k = 0;
-for (const i of picks) {
-  const key = IDX.k[i]; let img = null;
-  for (const u of bigUrl(key)) { try { const r = await fetch(u, { signal: AbortSignal.timeout(30000) }); if (r.ok) { img = Buffer.from(await r.arrayBuffer()); break; } } catch (e) {} }
+for (const ki of picks) {
+  const key = IDX.k[ki], i = rowOf(ki); let img = null;
+  for (const u of bigUrl(key)) { if (!/^https?:/.test(u)) { if (fs.existsSync(u)) { img = fs.readFileSync(u); break; } continue; } try { if (JEU === 'ygo') await new Promise(z => setTimeout(z, 120)); const r = await fetch(u, { headers: { 'User-Agent': 'CallIt/1.0' }, signal: AbortSignal.timeout(30000) }); if (r.ok) { img = Buffer.from(await r.arrayBuffer()); break; } } catch (e) {} }
   if (!img) continue;
   const { data, info } = await sharp(img).ensureAlpha().resize({ width: 600 }).raw().toBuffer({ resolveWithObject: true });
   const ph = await simulate(data, info.width, info.height);
@@ -100,7 +107,7 @@ for (const i of picks) {
   const dec = await sharp(ph.buf).raw().toBuffer({ resolveWithObject: true });
   const jit = ph.q.map(([x, y]) => [x + U(-0.025, 0.025) * 0.4, y + U(-0.025, 0.025) * 0.4 * 0.75]);
   const w = unwarp(dec.data, dec.info.width, dec.info.height, jit);
-  const qs = E.describeAll(w.px, w.W, w.H, 3);
+  const qs = E.describeAll(w.px, w.W, w.H, 3, null, JEU && E.BANDES[JEU] || null);
   rows.push({ i, key, qs, glare: ph.glare, sleeve: ph.sleeve, flip: ph.flip });
 }
 fs.writeFileSync(path.join(DIR, 'reponses.json'), JSON.stringify(meta, null, 1));

@@ -83,7 +83,7 @@ input.sw:checked::after { transform: translateX(18px); }
 .mesa-av{appearance:none;background:none;border:0;padding:2px 0 0;font:inherit;font-size:13px;font-weight:600;color:var(--av-blue,#2f6fd6);cursor:pointer}
 .mesa-bt{flex:none;display:flex;align-items:center;gap:10px}
 .dw-item[href="#/analyses"] .dw-tag{background:var(--av-blue,#2563eb);color:#fff}
-.mesa-oeil{display:flex;align-items:center;gap:12px}
+.mesa-oeil{display:flex;align-items:center;gap:8px}
 .mesa-oeil b{font:700 18px Fraunces,Georgia,serif}
 .mesa-bar{height:6px;border-radius:6px;background:var(--line);margin:6px 0 2px;overflow:hidden;max-width:260px}.mesa-bar i{display:block;height:100%;background:var(--av-blue,#2563eb)}
 .mesa-rg{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:var(--chip,#ddd)}
@@ -136,3 +136,16 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 @media (min-width: 900px) { .dv2-sheet { border-radius: 22px; margin-bottom: 16px; } }
 .dv2-mk.cur.no, .dv2-mk.cur.ok { background: transparent; border-color: #fff; color: transparent; }
 .dv2-mk.cur.no { box-shadow: 0 0 0 3px rgba(79,194,138,.95), 0 0 18px rgba(255,255,255,.55); }
+
+/* Badges des rangs (rangs-badges.js, 29/11/2026) */
+.mesa-bdg{flex:none;display:inline-grid;place-items:center;line-height:0}
+.mesa-bdg svg{display:block;max-width:100%;height:auto}
+.mesa-bdgb{flex:none;border:0;background:none;padding:0;cursor:pointer;border-radius:12px}
+.mesa-rgs{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-height:60dvh;overflow:auto}
+.mesa-rgc{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 6px 10px}
+.mesa-rgc b{font:700 15px var(--serif)}
+.mesa-rgc.on{border:2px solid var(--gain)}
+.mesa-rgc.dk{background:#16161a;color:#f3e6c4;border-color:#16161a}.mesa-rgc.dk .small{color:#bba98a}
+@media (min-width:700px){.mesa-rgs{grid-template-columns:repeat(5,1fr)}}
+.mesa-bt{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.mesa-bt .btn{padding-left:12px;padding-right:12px}
