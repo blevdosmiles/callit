@@ -142,7 +142,7 @@
 </div></div>
       <div class="pad"><div class="small cw-note">${esc(F('Les offres qui correspondent à cette recherche :'))}</div>
       <div class="row" style="gap:8px;flex-wrap:wrap">${offers(c, w)}</div>
-      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn" href="#/carte/${encodeURIComponent(c.key)}">${esc(F('Voir la fiche'))}</a>${wi ? '' : `<button class="btn" data-act="heart" data-key="${esc(c.key)}">${icon('heart', 16)} ${esc(F('Moi aussi, je la cherche'))}</button>`}</div></div>${tabs('')}`;
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn" href="#/carte/${encodeURIComponent(c.key)}">${esc(F('Voir la fiche'))}</a>${wi ? '' : `<button class="btn" data-act="heart" data-key="${esc(c.key)}">${icon('heart', 16)} ${esc(F('Ajouter à mes envies'))}</button>`}</div></div>${tabs('')}`;
   }
 
   /* ---------- Branchement ---------- */
