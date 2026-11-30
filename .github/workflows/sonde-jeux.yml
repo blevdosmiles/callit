@@ -1,0 +1,38 @@
+name: Sonde nouveaux jeux (temporaire)
+on:
+  push:
+    branches: [claude/project-thread-onb302]
+    paths: ['.github/workflows/sonde-jeux.yml']
+permissions:
+  contents: write
+jobs:
+  sonde:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fichiers bruts (compressés)
+        run: |
+          mkdir -p sonde; cd sonde
+          CM=https://downloads.s3.cardmarket.com/productCatalog
+          for g in 24 $(seq 7 30); do
+            [ -f products_singles_$g.json ] && continue
+            curl -fsSL -o products_singles_$g.json $CM/productList/products_singles_$g.json || rm -f products_singles_$g.json
+          done
+          python3 -c "
+          import json,glob
+          for f in sorted(glob.glob('products_singles_*.json')):
+              p=json.load(open(f))['products']; print(f, len(p), [x['name'] for x in p[:3]])
+          "
+          curl -fsSL -o price_guide_24.json $CM/priceGuide/price_guide_24.json
+          D=https://digimoncard.io/api-public
+          curl -fsSL -A 'CallIt/1.0' -o dg_all.json "$D/getAllCards?sort=name&series=Digimon%20Card%20Game&sortdirection=asc" || echo echec all
+          sleep 2
+          curl -fsSL -A 'CallIt/1.0' -o dg_search.json "$D/search?series=Digimon%20Card%20Game" || echo echec search
+          sleep 2
+          curl -fsSL -A 'CallIt/1.0' -o dg_bt1.json "$D/search?card=BT1-001" || echo echec bt1
+          ls -la
+          gzip -9 *.json
+      - name: Enregistrer
+        run: |
+          git config user.name "callit-bot"; git config user.email "callit-bot@users.noreply.github.com"
+          git add sonde; git commit -qm "Sonde : Gundam et Digimon (temporaire)" && git push
