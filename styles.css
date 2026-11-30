@@ -1137,3 +1137,9 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .ctr-graders input { width: 22px; height: 22px; flex: 0 0 22px; margin: 1px 0 0; accent-color: var(--gain); }
 .ctr-graders > span { display: flex; flex-direction: column; gap: 2px; }
 .ctr-res-liens .btn.small { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Guides placés là où ils servent (30/11/2026) : une ligne discrète avec un petit livre */
+.guide-links { display: flex; gap: 8px; align-items: flex-start; color: var(--muted); line-height: 1.45; }
+.guide-links .guide-ic { flex: none; display: inline-flex; margin-top: 1px; color: var(--gain); }
+.guide-links a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.authguide .guide-links { margin-top: 10px; }
