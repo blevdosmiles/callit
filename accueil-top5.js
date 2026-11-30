@@ -1,8 +1,8 @@
 /* CallIt! · Top 5 de la semaine sur l'accueil (30/11/2026, demande de Jérémie, maquette testée sur son téléphone) :
    les 5 plus fortes hausses sur 30 jours (Pokémon : cartes à 20 € et plus) en carrousel 3D sur la nébuleuse de l'Analyse,
    juste avant « Tout CallIt! ». Un seul mouvement continu : pos suit le doigt puis glisse vers la carte la plus proche ;
-   cartes, ombres posées au sol, reflets et couleurs de la nébuleuse (celles de la carte de devant, option A) sont tous
-   calculés à partir de pos. Allégé pour le téléphone : un voile noir au lieu d'un filtre, pas de reflet (il laissait des traces au bas de la scène).
+   cartes et couleurs de la nébuleuse (celles de la carte de devant, option A) sont tous
+   calculés à partir de pos. Allégé pour le téléphone : un voile noir au lieu d'un filtre, ni reflet ni ombre au sol (retirés à la demande de Jérémie, 30/11).
    En bas, les grandes cartes s'inclinent sous le doigt (seulement pendant le toucher). Sans WebGL, le fond reste un dégradé. */
 (() => {
   const dist = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
@@ -25,27 +25,38 @@
 
   let S = null; // le carrousel en cours, gardé tant que l'accueil reste affiché avec les mêmes cartes
 
+  // Les 5 plus fortes hausses qui ont vraiment une image : chaque langue de la carte est essayée dans l'ordre de l'appli,
+  // une carte sans aucune image est sautée (Latias Promo Nintendo et Mimiqui Promo SM s'affichaient vides, 30/11/2026)
+  const charge = src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im.naturalWidth > 40); im.onerror = () => ok(false); im.src = src; });
+  async function imageDe(c) {
+    const t = document.createElement('div'); t.innerHTML = cimg(c, { big: true }); const im = t.querySelector('img'); if (!im) return null;
+    const order = (im.dataset.order || '').split(',').filter(Boolean), essais = [im.getAttribute('src')]; try { essais.push(imgUrl(c, im.dataset.lang, 'high')); } catch (e) {}
+    for (const l of order.slice(order.indexOf(im.dataset.lang) + 1)) { try { essais.push(imgUrl(c, l, 'high')); } catch (e) {} }
+    for (const u of essais) if (u && await charge(u)) return u;
+    return null;
+  }
+  let enCours = null;
   function choisir() {
-    return movers().up.filter(([c]) => (!PKM || c.dex) && price(c) >= 20).slice(0, 5).map(([c, d]) => {
-      const t = document.createElement('div'); t.innerHTML = cimg(c, { big: true }); const im = t.querySelector('img');
-      return { c, d, src: im && im.getAttribute('src') };
-    }).filter(x => x.src);
+    if (enCours) return enCours;
+    const cands = movers().up.filter(([c]) => (!PKM || c.dex) && price(c) >= 20).slice(0, 12);
+    enCours = Promise.all(cands.map(([c]) => imageDe(c))).then(srcs => cands.map(([c, d], i) => ({ c, d, src: srcs[i] })).filter(x => x.src).slice(0, 5));
+    enCours.then(() => setTimeout(() => { enCours = null; }, 60000));
+    return enCours;
   }
 
   function construire(top) {
     const n = top.length, sec = document.createElement('section'); sec.className = 't5'; sec.setAttribute('aria-label', tr('Top 5 de la semaine'));
-    sec.innerHTML = `<h2 class="h2">${esc(tr('Top 5 de la semaine'))}</h2><div class="t5-st"><div class="aa-bg" aria-hidden="true"></div><div class="t5-sol"></div><div class="t5-cw">${top.map(() => '<i class="t5-sh"></i>').join('')}${top.map((x, i) => `<a class="t5-c" href="#/carte/${encodeURIComponent(x.c.key)}" draggable="false" aria-label="${esc(cardName(x.c))}"><div class="t5-f"><img src="${esc(x.src)}" alt="" draggable="false"><div class="t5-sp"></div><div class="t5-dk"></div><span class="t5-rk">${i + 1}</span></div></a>`).join('')}</div>
+    sec.innerHTML = `<h2 class="h2">${esc(tr('Top 5 de la semaine'))}</h2><div class="t5-st"><div class="aa-bg" aria-hidden="true"></div><div class="t5-sol"></div><div class="t5-cw">${top.map((x, i) => `<a class="t5-c" href="#/carte/${encodeURIComponent(x.c.key)}" draggable="false" aria-label="${esc(cardName(x.c))}"><div class="t5-f"><img src="${esc(x.src)}" alt="" draggable="false"><div class="t5-sp"></div><div class="t5-dk"></div><span class="t5-rk">${i + 1}</span></div></a>`).join('')}</div>
       <div class="t5-inf"></div><div class="t5-dots">${top.map(() => '<i></i>').join('')}</div></div>`;
     const st = sec.querySelector('.t5-st'), inf = sec.querySelector('.t5-inf');
-    const cards = [...st.querySelectorAll('.t5-c')].map(el => ({ el, sp: el.querySelector('.t5-sp'), dk: el.querySelector('.t5-dk') })), shs = [...st.querySelectorAll('.t5-sh')], dots = [...st.querySelectorAll('.t5-dots i')];
+    const cards = [...st.querySelectorAll('.t5-c')].map(el => ({ el, sp: el.querySelector('.t5-sp'), dk: el.querySelector('.t5-dk') })), dots = [...st.querySelectorAll('.t5-dots i')];
     const me = { sec, key: top.map(x => x.c.key).join('|'), dort: true };
     const vivant = () => S === me && sec.isConnected;
     let pos = 0, k = 0, drag = null, vel = 0, shown = -1, last = 0, hues = null, vis = true, tire = 0;
     const t0 = performance.now(), sm = t => t * t * (3 - 2 * t), calme = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     new IntersectionObserver(es => { vis = es[0].isIntersecting; }).observe(st);
     // Sur un écran large (ordinateur), cartes plus grandes et plus écartées
-    const cw = st.querySelector('.t5-cw'); let L = 1, HY = 118;
-    new ResizeObserver(() => { L = Math.max(1, Math.min(1.9, st.clientWidth / 420)); HY = cw.offsetHeight / 2 + 6; }).observe(st);
+    let L = 1; new ResizeObserver(() => { L = Math.max(1, Math.min(1.9, st.clientWidth / 420)); }).observe(st);
     Promise.all(top.map(x => hueOf(x.src))).then(hs => { hues = hs; });
     st._aaW = [.7, .5]; st._aaH = DEF.slice();
     const info = i => { const x = top[i]; inf.classList.add('out'); setTimeout(() => { if (shown !== i) return;
@@ -62,8 +73,6 @@
         C.el.style.zIndex = Math.round(100 - a * 10); C.el.style.opacity = op.toFixed(3);
         C.dk.style.opacity = (.28 * Math.min(1, a) + .14 * Math.max(0, a - 1)).toFixed(3);
         C.sp.style.opacity = near.toFixed(3); C.sp.style.transform = `translateX(${(-ry * 1.2).toFixed(1)}%)`;
-        shs[i].style.transform = `translateX(${x.toFixed(1)}px) translateY(${HY}px) translateZ(${z.toFixed(1)}px) rotateX(90deg) scaleX(${(1 - Math.abs(Math.sin(ry * Math.PI / 180)) * .45).toFixed(3)})`;
-        shs[i].style.opacity = (op * (1 - .35 * Math.min(1, a))).toFixed(3);
       }
       for (let i = 0; i < n; i++) { const on = Math.max(0, 1 - Math.abs(i - pos)); dots[i].style.transform = `scaleX(${(1 + 1.7 * on).toFixed(3)})`; dots[i].style.opacity = (.35 + .65 * on).toFixed(3); }
       const r = Math.max(0, Math.min(n - 1, Math.round(pos))); if (r !== shown) info(r);
@@ -102,11 +111,15 @@
     inclinaisons();
     const tc = document.querySelector('.home-head .tc'); if (!tc || !window.CallItAttente || !CallItAttente.nebuleuse) return;
     if (tc.previousElementSibling && tc.previousElementSibling.classList.contains('t5')) return;
-    let top; try { top = choisir(); } catch (e) { return; } if (top.length < 3) return;
-    const key = top.map(x => x.c.key).join('|');
-    if (!S || S.key !== key) S = construire(top);
-    tc.parentNode.insertBefore(S.sec, tc);
-    if (S.dort) { S.dort = false; S.boucle(); }
+    let p; try { p = choisir(); } catch (e) { return; }
+    p.then(top => {
+      if (top.length < 3 || !tc.isConnected) return;
+      if (tc.previousElementSibling && tc.previousElementSibling.classList.contains('t5')) return;
+      const key = top.map(x => x.c.key).join('|');
+      if (!S || S.key !== key) S = construire(top);
+      tc.parentNode.insertBefore(S.sec, tc);
+      if (S.dort) { S.dort = false; S.boucle(); }
+    });
   }
   new MutationObserver(verifier).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
   verifier();

@@ -13,7 +13,6 @@
 .t5-dk { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
 .t5-sp { position: absolute; inset: -30%; pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.28) 48%, rgba(255,255,255,.06) 56%, transparent 64%); }
 .t5-rk { position: absolute; left: 8px; top: 6px; font-family: var(--serif, Georgia, serif); font-weight: 700; font-size: 26px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.7); }
-.t5-sh { position: absolute; left: 50%; top: 50%; width: 170px; height: 46px; margin: -23px 0 0 -85px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.75), rgba(0,0,0,.35) 55%, transparent); pointer-events: none; will-change: transform, opacity; }
 .t5-inf { position: absolute; left: 16px; right: 16px; bottom: 34px; z-index: 200; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.6); transition: opacity .14s; pointer-events: none; }
 .t5-inf.out { opacity: 0; }
 .t5-inf b { display: block; font-family: var(--serif, Georgia, serif); font-size: 19px; line-height: 1.15; }
@@ -28,4 +27,4 @@
 .hrow.hero .tile .cimg::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255,255,255,.4), transparent 55%); opacity: 0; transition: opacity .3s; }
 .hrow.hero .tile.tilt .cimg { transition: transform .08s linear; }
 .hrow.hero .tile.tilt .cimg::after { opacity: 1; }
-@media (min-width: 700px) { .t5-st { height: 440px; } .t5-cw { width: 200px; height: 280px; margin: -140px 0 0 -100px; } .t5-sh { width: 210px; margin-left: -105px; } .t5-inf { left: 28px; right: 28px; } }
+@media (min-width: 700px) { .t5-st { height: 440px; } .t5-cw { width: 200px; height: 280px; margin: -140px 0 0 -100px; } 

@@ -271,15 +271,15 @@
   }
 
   // Fond « nébuleuse » dessiné par la carte graphique, aux teintes de l'illustration (--aa-h1..3). Sans WebGL, le dégradé CSS reste.
-  // highp quand le téléphone l'a : en mediump (16 bits sur beaucoup de téléphones), sin(x) * 43758 dépasse et la nébuleuse
-  // devenait noire (vu par Jérémie le 30/11/2026). Sans highp, un hachage à petits nombres qui tient en 16 bits.
+  // highp quand le téléphone l'a. Le hachage n'utilise plus sin() : sur beaucoup de téléphones, sin() d'un grand nombre est
+  // calculé grossièrement et la nébuleuse sortait noire (mediump, 30/11/2026) puis en gros carrés (vus par Jérémie le même
+  // jour). Ce hachage-ci (fract et multiplications) donne le même bruit sur ordinateur et sur téléphone.
   const FRAG = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
-float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 #else
 precision mediump float;
-float h(vec2 p){ p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 #endif
+float h(vec2 p){ p = mod(p, 289.); vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 uniform vec2 R, W; uniform float T, RI; uniform vec3 C1, C2, C3;
 float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
