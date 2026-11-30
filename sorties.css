@@ -27,3 +27,4 @@ body[data-face="galerie"] .so-card { border-color: transparent; }
 .so-mid .btn.small { white-space: nowrap; }
 .so-btns { margin-top: 10px; flex-wrap: wrap; gap: 6px; }
 .so-btns .btn.small { padding: 0 11px; }
+.so-shops { display: flex; gap: 6px; }

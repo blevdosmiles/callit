@@ -183,6 +183,15 @@
   // À venir : un jour à partir d'aujourd'hui ; un mois seulement s'il n'a pas commencé (« novembre » est déjà là en novembre)
   const estAVenir = s => { const auj = new Date().toISOString().slice(0, 10); return s.d.length === 10 ? s.d >= auj : s.d > auj.slice(0, 7); };
   function nomSortie(s) { return s.n[UI] || s.n[S.nameLang] || s.n.en || s.n.fr; }
+  /* Amazon (lien partenaire du pays du lecteur, revenus.js) : recherche du nom de la sortie, à côté des précommandes Cardmarket. */
+  let amazonVu = false;
+  function boutonAmazon(s) {
+    const R = window.CallItRevenus; if (!R || !R.shopLink) return '';
+    const d = { FR: 'fr', BE: 'fr', LU: 'fr', MC: 'fr', IT: 'it' }[S.country];
+    const l = R.shopLink('amazon', 'Pokémon ' + (s.n[d] || s.n.en).replace(/^Mega Evolution—/, ''));
+    if (l.partner) amazonVu = true;
+    return `<a class="btn small soft" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}" title="${esc(linkTag(l))}">Amazon ↗</a>`;
+  }
   function carteSortie(s) {
     const jour = s.d.length === 10;
     const prods = s.p.map(([nm, n]) => `<span class="so-tag">${esc(tr(nm))}${n ? ' · ' + F(n > 1 ? '{0} boosters' : '{0} booster', n) : ''}</span>`).join('');
@@ -190,7 +199,7 @@
     const cm = `https://www.cardmarket.com/${UI === 'it' ? 'it' : UI === 'de' ? 'de' : UI === 'es' ? 'es' : UI === 'en' ? 'en' : 'fr'}/Pokemon/Products/Search?searchString=${encodeURIComponent((s.n.en || '').replace(/^Mega Evolution—/, ''))}`;
     return `<div class="so-card"><div class="so-date">${jour ? `<div class="d">${+s.d.slice(8)}</div><div class="m">${esc(MOIS(s.d, { month: 'short' }))}</div>${s.d.slice(0, 4) !== new Date().toISOString().slice(0, 4) ? `<div class="m">${s.d.slice(0, 4)}</div>` : ''}` : `<div class="m" style="margin-top:4px">${esc(MOIS(s.d, { month: 'short' }))}</div><div class="m">${s.d.slice(0, 4)}</div>`}</div>
     <div class="so-mid"><b>${esc(nomSortie(s))}</b>${s.info ? `<span class="sub">${esc(tr(s.info))}</span>` : ''}${prods ? `<div class="so-tags">${prods}</div>` : ''}
-    ${avenir && jour ? `<div class="row so-btns">${boutonRappel(s)}${s.zone !== 'jp' && s.n.en ? `<a class="btn small soft" href="${cm}" target="_blank" rel="noopener">${tr('Précommandes')} ↗</a>` : ''}</div>` : ''}
+    ${avenir && jour ? `<div class="row so-btns">${boutonRappel(s)}${s.zone !== 'jp' && s.n.en ? `<span class="so-shops">${boutonAmazon(s)}<a class="btn small soft" href="${cm}" target="_blank" rel="noopener" title="${esc(tr('Précommandes'))}">Cardmarket ↗</a></span>` : ''}</div>` : ''}
     <div class="so-src">${tr('Source :')} ${s.src.map(x => `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(tr(x.t))}</a>`).join(' · ')}</div></div></div>`;
   }
   /* « Me prévenir » : une notification sur le téléphone la veille, à 18 h (Paris), envoyée par le serveur
@@ -242,8 +251,8 @@
       const pas = L.filter(s => !estAVenir(s)).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 8);
       const groupe = (titre, arr, vide) => `<div class="sect between"><h2 class="h2">${tr(titre)}</h2><span class="sub">${arr.length ? F(arr.length > 1 ? '{0} sorties' : '{0} sortie', arr.length) : ''}</span></div>
         ${arr.length ? `<div class="list">${arr.map(carteSortie).join('')}</div>` : `<div class="pad"><div class="note">${tr(vide)}</div></div>`}`;
-      corps = groupe('À venir', fut, 'Pas encore de sortie annoncée officiellement. Les dates arrivent ici dès leur annonce.') + groupe('Déjà sorties', pas, 'Rien pour l’instant.')
-        + `<div class="pad" style="margin-top:14px"><div class="note">${zone === 'int' ? tr('Europe et États-Unis : The Pokémon Company International sort chaque extension le même jour en France, en Italie, en Allemagne, en Espagne, au Royaume-Uni, aux États-Unis… Les coffrets réservés à un pays le disent.') : tr('Japon : dates de The Pokémon Company au Japon. Les extensions japonaises sortent souvent quelques mois avant l’Europe, sous un autre nom.')} ${F('Chaque date vient d’une annonce officielle, mise à jour le {0}.', fdate(D.maj))}</div></div>`;
+      amazonVu = false; corps = groupe('À venir', fut, 'Pas encore de sortie annoncée officiellement. Les dates arrivent ici dès leur annonce.') + groupe('Déjà sorties', pas, 'Rien pour l’instant.')
+        + `<div class="pad" style="margin-top:14px"><div class="note">${zone === 'int' ? tr('Europe et États-Unis : The Pokémon Company International sort chaque extension le même jour en France, en Italie, en Allemagne, en Espagne, au Royaume-Uni, aux États-Unis… Les coffrets réservés à un pays le disent.') : tr('Japon : dates de The Pokémon Company au Japon. Les extensions japonaises sortent souvent quelques mois avant l’Europe, sous un autre nom.')} ${F('Chaque date vient d’une annonce officielle, mise à jour le {0}.', fdate(D.maj))}${amazonVu ? ' ' + tr('Amazon : lien partenaire. En tant que Partenaire Amazon, CallIt! réalise un bénéfice sur les achats remplissant les conditions requises.') : ''}</div></div>`;
     }
     return `<div class="top">${backBtn()}<h1 class="title">${tr('Sorties')}</h1></div>
     <div class="pad chips scroll" style="margin-top:4px">${chips}</div>${corps}${tabs('')}`;
