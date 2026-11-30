@@ -126,7 +126,7 @@
   // Changement de jeu sans recharger la page : la carte choisie et les résultats étaient ceux de l'ancien jeu
   window.addEventListener('callit:jeu', () => { Object.assign(st, { key: null, lang: null, q: '', results: [], alts: [], picking: null }); });
   async function loadHistFor(c) {
-    const n = String(c.cm % 100).padStart(2, '0');
+    const n = histCle(c.cm);
     if (!HIST.has(n)) { try { const r = await fetch('historique/' + n + '.json', { cache: 'no-cache' }); if (r.ok) HIST.set(n, await r.json()); } catch (e) {} }
     const h = HIST.get(n); if (!h) return;
     const start = new Date(h.start + 'T12:00:00').getTime();

@@ -1,0 +1,98 @@
+name: Relevé quotidien des prix des autres jeux
+# Chaque jour, pour Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam et Digimon (Pokémon : prix.yml) :
+# télécharge le guide de prix public de Cardmarket du jeu, le vérifie, puis
+#   - ajoute le prix du jour de chaque carte à son historique (historique/<jeu>/), lu par la courbe de la fiche ;
+#   - range l'archive complète du jour dans les « releases » du dépôt (prix-AAAA-MM, jeu-<jeu>-AAAA-MM-JJ.json.gz), hors du site.
+# Trois passages par jour : le suivant rattrape un passage sauté ou un guide en retard ; un passage sans nouveauté ne change rien.
+# Un jeu en échec n'empêche pas les autres d'être enregistrés ; un ticket « Relevé des prix des autres jeux en échec » est
+# alors ouvert, et se ferme tout seul au relevé réussi suivant.
+on:
+  schedule:
+    - cron: '35 6 * * *'
+    - cron: '35 10 * * *'
+    - cron: '35 16 * * *'
+  workflow_dispatch:
+    inputs:
+      essai:
+        description: 'Essai : vérifier et afficher le bilan, sans rien enregistrer'
+        type: boolean
+        default: false
+      forcer:
+        description: 'Enregistrer même si une vérification de cohérence échoue (après contrôle)'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  issues: write
+concurrency: depot
+env:
+  TICKET: Relevé des prix des autres jeux en échec
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Télécharger les guides de prix Cardmarket
+        run: |
+          mkdir -p /tmp/guides
+          # numéros des jeux chez Cardmarket : Magic 1, Yu-Gi-Oh! 3, Flesh and Blood 16, Digimon 17, One Piece 18, Lorcana 19, Riftbound 22, Gundam 24
+          for n in 1 3 16 17 18 19 22 24; do
+            for essai in 1 2 3; do
+              if curl -fsSL --max-time 300 -o /tmp/guides/price_guide_$n.json \
+                   "https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_$n.json"; then break; fi
+              echo "Guide $n : téléchargement raté (essai $essai)"; rm -f /tmp/guides/price_guide_$n.json; sleep 30
+            done
+          done
+          ls -la /tmp/guides
+      - name: Vérifier et enregistrer les prix
+        id: releve
+        run: python3 outils/releve_jeux.py /tmp/guides --archive /tmp/archive ${{ inputs.essai && '--essai' || '' }} ${{ inputs.forcer && '--forcer' || '' }}
+      - name: Publier l'historique du jour
+        if: ${{ always() && steps.releve.outputs.nouveau == 'oui' }}
+        run: |
+          git config user.name "callit-bot"
+          git config user.email "callit-bot@users.noreply.github.com"
+          git add historique
+          if git diff --cached --quiet; then echo "Rien de nouveau à publier"; exit 0; fi
+          git commit -q -m "Relevé des prix des autres jeux du ${{ steps.releve.outputs.jour }}"
+          for essai in 1 2 3 4 5; do
+            if git pull --rebase -q && git push -q; then echo "Publié"; exit 0; fi
+            sleep 15
+          done
+          echo "Impossible de publier le relevé"; exit 1
+      - name: Archiver les relevés complets
+        if: ${{ always() && !inputs.essai }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls /tmp/archive/jeu-*.json.gz >/dev/null 2>&1 || { echo "Aucune archive à ranger"; exit 0; }
+          for fichier in /tmp/archive/jeu-*.json.gz; do
+            nom=$(basename "$fichier"); jour=${nom: -18:10}; etiquette="prix-${jour:0:7}"
+            if ! gh release view "$etiquette" >/dev/null 2>&1; then
+              gh release create "$etiquette" --latest=false --title "Relevés de prix ${jour:0:7}" \
+                --notes "Archive des relevés quotidiens : un fichier par jour et par jeu, avec tous les produits et toutes les mesures des guides de prix publics de Cardmarket. Sert à refaire l'historique ou à vérifier un prix. Rangée ici pour ne pas alourdir le site." || true
+            fi
+            if ! gh release view "$etiquette" --json assets --jq '.assets[].name' | grep -qx "$nom"; then
+              gh release upload "$etiquette" "$fichier" --clobber && echo "Archive rangée : $etiquette / $nom"
+            fi
+          done
+      - name: Fermer le ticket d'échec s'il y en a un
+        if: ${{ success() && !inputs.essai }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          numero=$(gh issue list --state open --search "\"$TICKET\" in:title" --json number --jq '.[0].number' || true)
+          if [ -n "$numero" ]; then
+            gh issue close "$numero" --comment "Relevé des autres jeux du ${{ steps.releve.outputs.jour }} réussi pour tous les jeux." || true
+          fi
+      - name: Ouvrir un ticket en cas d'échec
+        if: ${{ failure() && github.event_name == 'schedule' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          numero=$(gh issue list --state open --search "\"$TICKET\" in:title" --json number --jq '.[0].number' || true)
+          if [ -z "$numero" ]; then
+            gh issue create --title "$TICKET" \
+              --body "Le relevé automatique des prix des autres jeux a signalé un problème le $(date -u +%d/%m/%Y) pour au moins un jeu (les autres sont enregistrés). Détail : $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" || true
+          fi
