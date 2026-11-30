@@ -3580,7 +3580,7 @@ async function runScan(file, o) {
   let res;
   try {
     // Le dessin de la carte (empreinte.js) se compare pendant que le texte se lit
-    const imP = PKM && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(file).catch(() => null) : Promise.resolve(null);
+    const imP = GAME !== 'sport' && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(file).catch(() => null) : Promise.resolve(null);
     const [cv, w, ph] = await Promise.all([prepImage(file), getOcr(), colorPhoto(file)]); photo = ph;
     const { data } = await w.recognize(cv);
     let text = data.text || '', ja = '', mt = matchScan(text);
