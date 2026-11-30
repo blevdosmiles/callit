@@ -747,6 +747,16 @@
     soldBtn: () => `<button class="btn" value="sold">${esc(F('Vendu'))}</button>`, soldOpen: openSold, soldSum: () => (soldCol.length ? soldSum() : null),
     // Fiche d'un exemplaire : sa photo ; et partout où une image de carte est dessinée pour un exemplaire
     photoField, photo,
+    // Centrage validé (Scanner ou #/centrage) : la photo du recto devient celle de l'exemplaire, s'il n'en a pas déjà une.
+    // box : bords extérieurs de la carte en % de la photo redressée [gauche, droite, haut, bas].
+    photoCarte: async (id, src, box) => {
+      if (!PH.ok || !id || !src || PH.urls.has(id)) return false;
+      const im = await loadImg(src), W = im.naturalWidth, H = im.naturalHeight;
+      const [x0, x1, y0, y1] = box && box.every(v => isFinite(v)) && box[1] > box[0] && box[3] > box[2] ? box.map((v, i) => v / 100 * (i < 2 ? W : H)) : [0, W, 0, H];
+      const sw = x1 - x0, sh = y1 - y0, w = Math.min(800, sw), h = w * sh / sw;
+      const made = { full: await toBlob(piece(im, w, h, x0, y0, sw, sh), 0.85), thumb: await toBlob(piece(im, 360, 360 * sh / sw, x0, y0, sw, sh), 0.8) };
+      await phPut(id, made); return true;
+    },
     // Page d'un set (recherche filtrée) : cocher mes cartes de ce set
     setLink: si => (DB.sets[si] && !DB.sets[si].x ? `<div class="pad col-tools"><a class="btn small" href="#/set/${si}">${CHECK}<span>Cocher les cartes que j’ai</span></a></div>` : ''),
     scanAdd,
