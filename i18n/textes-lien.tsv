@@ -5,7 +5,7 @@ Ce lien d’analyse a expiré : il dure 48 h. Une photo suffit pour mesurer la t
 Analyser	Analyze	Analysieren	Analizar	Analizza
 Analyse complète	Full analysis	Vollständige Analyse	Análisis completo	Analisi completa
 Analyse ta carte	Analyze your card	Analysiere deine Karte	Analiza tu carta	Analizza la tua carta
-Seuils recto :	Front thresholds:	Schwellen Vorderseite:	Umbrales anverso:	Soglie fronte:
+Seuils recto :	Front thresholds:	Schwellen Vorderseite:	Umbrales frente:	Soglie fronte:
 parfait	perfect	perfekt	perfecto	perfetto
 au-delà	beyond	darüber	más allá	oltre
 au verso, 75/25 suffit pour un PSA 10	on the back, 75/25 is enough for a PSA 10	hinten reicht 75/25 für PSA 10	en el reverso, 75/25 basta para un PSA 10	sul retro, 75/25 basta per un PSA 10
@@ -22,10 +22,10 @@ Marquée	Marked	Gezeichnet	Marcada	Segnata
 Rayée	Scratched	Zerkratzt	Rayada	Graffiata
 Belle	Clean	Sauber	Limpia	Pulita
 Parfaite	Perfect	Perfekt	Perfecta	Perfetta
-Centré au recto et au verso	Centered on the front and back	Vorne und hinten zentriert	Centrada en anverso y reverso	Centrata su fronte e retro
+Centré au recto et au verso	Centered on the front and back	Vorne und hinten zentriert	Centrada en frente y reverso	Centrata su fronte e retro
 Décalé en largeur au {0} ({1})	Off left/right on the {0} ({1})	Seitlich verschoben auf der {0} ({1})	Desplazada a lo ancho en el {0} ({1})	Spostata in larghezza sul {0} ({1})
 Décalé en hauteur au {0} ({1})	Off top/bottom on the {0} ({1})	In der Höhe verschoben auf der {0} ({1})	Desplazada a lo alto en el {0} ({1})	Spostata in altezza sul {0} ({1})
-recto	front	Vorderseite	anverso	fronte
+recto	front	Vorderseite	frente	fronte
 verso	back	Rückseite	reverso	retro
 À vérifier	To check	Zu prüfen	Por verificar	Da verificare
 Pas vu sur cette photo	Not checked on this photo	Auf diesem Foto nicht geprüft	No revisado en esta foto	Non verificato su questa foto
