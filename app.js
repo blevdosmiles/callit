@@ -5010,9 +5010,11 @@ function viewCard(key, params) {
   const T = [['prix', tr('Prix')], ['infos', tr('Infos')], ['vendre', tr('Vendre')], ['centrage', tr('Analyse')]];
   if (!T.some(t => t[0] === ficheTab)) ficheTab = 'prix';
   const panel = (k, html) => `<div class="fc-panel" role="tabpanel" id="fp-${k}" aria-labelledby="ft-${k}"${ficheTab === k ? '' : ' hidden'}>${html}</div>`;
-  const prixTab = (c.p && (!PKM || quote(c)) ? upcomingSections(c) + (PKM ? coteSection(c, true) : priceSection(c, true)) : priceSection(c)) + cmOffers(c, langsSel) + `
+  const prixTab = (c.p && (!PKM || quote(c)) ? upcomingSections(c) + (PKM ? coteSection(c, true) : priceSection(c, true)) : priceSection(c)) + `
   <div class="pad stack" style="margin-top:16px">
     <a class="extlink" href="${esc(ebay.url)}" target="_blank" rel="noopener sponsored"><b>${F('Chercher sur eBay.{0}', esc(ebayDom))}</b><span class="small">${esc(linkTag(ebay))}</span></a>
+  </div>` + cmOffers(c, langsSel) + `
+  <div class="pad stack" style="margin-top:16px">
     <label class="panel setrow" style="border-bottom:0"><span style="font-size:var(--t-m);font-weight:600">${tr('N\'importe quelle langue me va pour cette carte')}</span><input type="checkbox" data-act="anylang" data-key="${esc(c.key)}" ${anyLang.has(c.key) ? 'checked' : ''}></label>
   </div>`;
   const infosTab = `<div class="pad" style="margin-top:16px"><div class="panel stack fc-facts" style="gap:10px">
@@ -5066,12 +5068,12 @@ const cmProductUrl = (c, langs, cond) => {
    Mode Live : même page que « Premier prix par langue » (cmProductUrl), filtrée sur l'état minimum choisi et sur la langue
    (celle de l'exemplaire ou du lien, sinon les langues affichées, sinon toutes). CallIt! ne lit rien sur Cardmarket et ce
    n'est pas un lien partenaire : s'il le devient, l'écrire à côté du bouton. Sans produit connu : recherche par nom. */
-// Bouton de la fiche : ouvre la fenêtre « Voir les offres » (langue + état minimum, puis Cardmarket ou eBay)
+// Bouton de la fiche : ouvre la fenêtre « Voir les offres » (langue + état minimum, puis eBay ou Cardmarket ; eBay toujours avant Cardmarket, demande de Jérémie du 30/11/2026)
 function cmQuick(c, lang) {
-  return `<button class="btn small fc-cm" data-act="cmgo" data-key="${esc(c.key)}"${lang ? ` data-lang="${esc(lang)}"` : ''}><span>${tr('Voir les offres')}</span><span class="fc-cmwhat">Cardmarket · eBay</span></button>`;
+  return `<button class="btn small fc-cm" data-act="cmgo" data-key="${esc(c.key)}"${lang ? ` data-lang="${esc(lang)}"` : ''}><span>${tr('Voir les offres')}</span><span class="fc-cmwhat">eBay · Cardmarket</span></button>`;
 }
 // Petit lien des résultats de recherche (la vignette entière reste le lien vers la fiche) : ouvre la même fenêtre
-const cmGo = c => `<span class="cm-go" role="button" tabindex="0" data-act="cmgo" data-key="${esc(c.key)}" aria-label="${esc(F('Voir les offres de {0} sur Cardmarket ou eBay', cardName(c)))}">${tr('Offres')} ↗</span>`;
+const cmGo = c => `<span class="cm-go" role="button" tabindex="0" data-act="cmgo" data-key="${esc(c.key)}" aria-label="${esc(F('Voir les offres de {0} sur eBay ou Cardmarket', cardName(c)))}">${tr('Offres')} ↗</span>`;
 /* Fenêtre « Voir les offres » (28/11/2026, demande de Jérémie) : on choisit la langue parmi ses langues (Réglages > Langues)
    et l'état minimum, puis on part sur Cardmarket (page déjà filtrée langue + état) ou sur eBay (recherche avec le nom de la
    carte dans la langue choisie ; eBay n'a pas de filtre d'état fiable pour les cartes, les vendeurs l'écrivent librement).
@@ -5093,8 +5095,8 @@ function openCmSheet(key, lang0) {
     <div class="stack" style="gap:8px"><div class="small" style="font-weight:600">${tr('Langue')}</div><div class="chips wrap">${mine.length > 1 ? chip(!lang, 'l', '', esc(tr('Toutes mes langues'))) : ''}${mine.map(l => chip(lang === l || mine.length === 1, 'l', l, esc(tr(LANG[l].name)))).join('')}</div>
     ${S.excluded.length ? '' : `<a class="small" href="#/langues">${tr('Choisir mes langues dans les réglages')}</a>`}</div>
     <div class="stack" style="gap:8px"><div class="small" style="font-weight:600">${tr('État minimum')}</div><div class="chips wrap">${CONDS.slice(0, 6).map(([k, n]) => chip(k === cond, 'c', k, `${k}<span class="cnd-n">${esc(tr(n))}</span>`)).join('')}</div></div>
-    <div class="cm-go-row"><a class="btn primary" href="${esc(cmUrl)}" target="_blank" rel="noopener">Cardmarket ↗</a><span class="small">${c.cm ? esc([lang ? tr(LANG[lang].name) : tr('Toutes mes langues'), cond === 'MT' ? 'Mint' : F('{0} ou mieux', cond)].join(' · ')) : tr('recherche par nom')}<br>${tr('lien externe, sans commission')}</span></div>
-    <div class="cm-go-row"><a class="btn" href="${esc(eb.url)}" target="_blank" rel="noopener${eb.partner ? ' sponsored' : ''}">eBay ↗</a><span class="small">${esc(lang ? F('Annonces en {0}', langNames([lang])[0]) : tr('Toutes les annonces'))} · ${tr('état non filtré')}<br>${esc(linkTag(eb))}</span></div>
+    <div class="cm-go-row"><a class="btn primary" href="${esc(eb.url)}" target="_blank" rel="noopener${eb.partner ? ' sponsored' : ''}">eBay ↗</a><span class="small">${esc(lang ? F('Annonces en {0}', langNames([lang])[0]) : tr('Toutes les annonces'))} · ${tr('état non filtré')}<br>${esc(linkTag(eb))}</span></div>
+    <div class="cm-go-row"><a class="btn" href="${esc(cmUrl)}" target="_blank" rel="noopener">Cardmarket ↗</a><span class="small">${c.cm ? esc([lang ? tr(LANG[lang].name) : tr('Toutes mes langues'), cond === 'MT' ? 'Mint' : F('{0} ou mieux', cond)].join(' · ')) : tr('recherche par nom')}<br>${tr('lien externe, sans commission')}</span></div>
     <div class="btns"><button class="btn" value="close">${tr('Fermer')}</button></div></form>`;
   };
   d.addEventListener('click', e => {

@@ -1,0 +1,41 @@
+/* CallIt! · carte 3D de la fiche (fiche-3d.js) : la carte devant la nébuleuse de l'Analyse, ses infos au dos */
+.fiche-img.f3d-on > .cimg { display: none; }
+.fiche-img.f3d-on { max-width: none; margin: 6px 0 0; }
+.f3d { position: relative; height: 410px; border-radius: var(--r-m, 18px); overflow: hidden; perspective: 1100px; isolation: isolate; background: #0b0f1e; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.f3d:active { cursor: grabbing; }
+.f3d .aa-bg { position: absolute; inset: 0; pointer-events: none; }
+.f3d .aa-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.f3d-sh { position: absolute; left: 50%; top: 88%; width: 190px; height: 24px; margin: -12px 0 0 -95px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.55), transparent); filter: blur(3px); }
+.f3d-cw { position: absolute; left: 50%; top: 46%; width: 232px; height: 324px; margin: -162px 0 0 -116px; transform-style: preserve-3d; }
+.f3d-card { position: absolute; inset: 0; transform-style: preserve-3d; }
+.f3d-f { position: absolute; inset: 0; border-radius: 11px; overflow: hidden; -webkit-backface-visibility: hidden; backface-visibility: hidden; transform: translateZ(.8px); box-shadow: 0 18px 40px -16px rgba(0,0,0,.7); }
+.f3d-f.v { transform: rotateY(180deg) translateZ(.8px); }
+.f3d-f img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.f3d-spec { position: absolute; inset: -30%; pointer-events: none; mix-blend-mode: soft-light; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.9) 48%, rgba(255,255,255,.25) 56%, transparent 66%); background-size: 300% 100%; }
+.f3d-ed { position: absolute; background: #1b2240; }
+.f3d-ed.l, .f3d-ed.r { top: 9px; bottom: 9px; width: 1.6px; left: 50%; margin-left: -.8px; }
+.f3d-ed.l { transform: translateX(-116px) rotateY(90deg); }
+.f3d-ed.r { transform: translateX(116px) rotateY(90deg); }
+/* Dos : la cote et ma collection */
+.f3d-dos { height: 100%; box-sizing: border-box; padding: 16px 16px 12px; display: flex; flex-direction: column; gap: 10px; color: #eef1f8; border-radius: 11px; font-variant-numeric: tabular-nums;
+  background: radial-gradient(120% 70% at 20% 0%, rgba(120,140,255,.22), transparent 60%), linear-gradient(160deg, #18203d, #0d1226 70%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), inset 0 0 0 5px rgba(255,255,255,.04); }
+.f3d-dos .t { font-family: var(--serif, Georgia, serif); font-weight: 700; font-size: 18px; line-height: 1.15; }
+.f3d-dos .s { font-size: 12px; color: rgba(238,241,248,.66); margin-top: 2px; }
+.f3d-dos hr { border: 0; border-top: 1px solid rgba(255,255,255,.12); margin: 0; }
+.f3d-dos .lab { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: rgba(238,241,248,.6); font-weight: 600; }
+.f3d-dos .v { font-family: var(--serif, Georgia, serif); font-weight: 700; font-size: 30px; line-height: 1.05; margin-top: 2px; }
+.f3d-dos .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.f3d-dos .pill { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,.1); white-space: nowrap; }
+.f3d-dos .pill.up { background: rgba(52,199,120,.2); color: #7be0a6; }
+.f3d-dos .pill.down { background: rgba(255,99,99,.18); color: #ff9d9d; }
+.f3d-dos .ln { font-size: 12.5px; line-height: 1.35; }
+.f3d-dos .ln b { font-weight: 600; }
+.f3d-dos .pv { font-weight: 700; white-space: nowrap; }
+.f3d-dos .pv.up { color: #7be0a6; }
+.f3d-dos .pv.down { color: #ff9d9d; }
+.f3d-dos .f3d-col { margin-top: 4px; display: grid; gap: 2px; }
+.f3d-dos .f3d-logo { margin-top: auto; text-align: center; font-family: var(--serif, Georgia, serif); font-weight: 700; font-size: 14px; color: rgba(238,241,248,.5); }
+.f3d-dos .f3d-logo i { font-style: normal; color: #3ccf7d; }
+.f3d-hint { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 12px; color: rgba(255,255,255,.7); pointer-events: none; }
+@media (min-width: 900px) { .f3d { height: 440px; } }

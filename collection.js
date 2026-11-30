@@ -452,7 +452,7 @@
     <div class="list" style="margin-top:14px">${rows.map(sellLine).join('')}</div>`
       : `<div class="pad" style="margin-top:16px"><div class="panel stack"><b>Aucune carte à revendre pour l’instant</b><div class="sub">Choisis une carte ci-dessous, coche « À revendre » et donne ton prix visé.</div></div></div>`;
     const feeBox = `<div class="pad" style="margin-top:16px"><div class="panel stack" style="gap:8px"><label class="field rs-fee">Frais de vente (%)<input data-col="fee" inputmode="decimal" maxlength="5" autocomplete="off" value="${esc(fee().toLocaleString(LOCALE))}"></label>
-    <div class="small" style="line-height:1.45">Compte environ 5 % sur Cardmarket. Sur eBay, un particulier ne paie souvent pas de frais de vente : vérifie pour ton pays. Les frais d’envoi ne sont pas comptés.</div></div></div>`;
+    <div class="small" style="line-height:1.45">Sur eBay, un particulier ne paie souvent pas de frais de vente : vérifie pour ton pays. Compte environ 5 % sur Cardmarket. Les frais d’envoi ne sont pas comptés.</div></div></div>`;
     const others = collection.filter(it => !it.sell && BYKEY.has(it.key)).map(it => { const c = BYKEY.get(it.key); return { it, c, e: ownValue(it, c) }; }).sort((a, b) => (b.e ? b.e.u : 0) - (a.e ? a.e.u : 0));
     const shown = SELL.all ? others : others.slice(0, 8);
     const pick = others.length ? `<div class="sect"><h2 class="h2">Ajouter une carte à revendre</h2></div><div class="list">${shown.map(pickLine).join('')}</div>
