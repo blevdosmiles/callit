@@ -75,7 +75,7 @@
     g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, 1080, 1200);
     g.fillStyle = '#16181a'; g.fillRect(0, 0, 1080, 150);
     g.fillStyle = '#f4f1ea'; g.font = `700 64px ${SER}`; g.textBaseline = 'middle'; g.fillText(tr('Je cherche'), 64, 78);
-    g.fillStyle = '#1f8a4c'; g.font = `700 34px ${SER}`; g.textAlign = 'right'; g.fillText('CallIt!', 1016, 80); g.textAlign = 'left';
+    g.font = `700 40px ${SER}`; { const a = 'Call', b = 'It!', wb = g.measureText(b).width, wa = g.measureText(a).width; g.fillStyle = '#f4f1ea'; g.fillText(a, 1016 - wb - wa, 80); g.fillStyle = '#3fbf75'; g.fillText(b, 1016 - wb, 80); } // logo comme dans l'appli : « Call » clair, « It! » vert
     // la carte, à gauche, avec une ombre douce
     const cw = 480, ch = Math.round(cw * 88 / 63), cx = 64, cy = 210;
     g.save(); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 40; g.shadowOffsetY = 14; g.fillStyle = '#d9d5cc';
