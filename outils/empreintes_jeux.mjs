@@ -20,7 +20,12 @@ const CACHE_DIR = arg('--cache', 'cache-empreintes'), LIMIT = +arg('--limite', 0
 const db = JSON.parse(fs.readFileSync(`data/jeux/${G}.json`, 'utf8'));
 
 // Même adresse d'image que l'appli (imageBase du jeu) ; les images du dépôt sont lues sur le disque
-const src = c => c.im == null ? null : db.imageBase.replace('{size}', 'small').replace('{im}', String(c.im));
+// Empreintes calculées sur les GRANDES images (30/11/2026) : seules les empreintes (24 octets par carte) vont dans l'appli,
+// pas les images, donc l'appli ne grossit pas. Magic : Scryfall « normal » (488 px) au lieu de « small » (146 px) ;
+// Yu-Gi-Oh! : grande image YGOPRODeck (calcul seulement, rien n'est gardé) ; One Piece : grande image du site officiel.
+const GRANDE = { mtg: im => db.imageBase.replace('{size}', 'normal').replace('{im}', im), ygo: im => 'https://images.ygoprodeck.com/images/cards/' + im + '.jpg', op: im => db.fullImage ? db.fullImage.replace('{im}', im) : null };
+const PETITE = c => db.imageBase.replace('{size}', 'small').replace('{im}', String(c.im));
+const src = c => c.im == null ? null : (process.argv.includes('--petites') ? PETITE(c) : (GRANDE[G](String(c.im)) || PETITE(c)));
 
 fs.mkdirSync(CACHE_DIR, { recursive: true });
 const CF = path.join(CACHE_DIR, `empreintes-${G}.json`);
@@ -36,6 +41,7 @@ async function hashOf(u) {
       let buf;
       if (local) { if (!fs.existsSync(u)) { cache[k] = null; return null; } buf = fs.readFileSync(u); }
       else {
+        if (G === 'ygo') await new Promise(s => setTimeout(s, 400)); // YGOPRODeck : pas plus de 20 demandes par seconde (8 en parallèle)
         const r = await fetch(u, { headers: { 'User-Agent': 'CallIt/1.0', Accept: 'image/*' }, signal: AbortSignal.timeout(30000) });
         if (r.status === 404) { cache[k] = null; return null; }
         if (!r.ok) throw new Error('HTTP ' + r.status);
