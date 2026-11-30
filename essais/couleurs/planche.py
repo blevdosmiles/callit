@@ -52,7 +52,7 @@ def carte(c, small=False, etiq=False, sw=True):
         chips = [TYPES.get(c['type'], '')] if c.get('type') else []
         if decor(c): chips.append(decor(c).capitalize())
         e = '<div class=chips>' + ''.join(f'<i>{x}</i>' for x in chips if x) + '</div>'
-    s = ('<div class=sw>' + ''.join(f'<b style="background:{x["hex"]};flex:{x["part"]}"></b>' for x in c['couleurs'][:5]) + '</div>') if sw else ''
+    s = ('<div class=sw>' + ''.join(f'<b style="background:{x["hex"]};flex:{x["part"]}"></b>' for x in c['couleurs_carte'][:5]) + '</div>') if sw else ''
     return f'<figure class="{"p" if small else ""}"><img src="{c["img"]}">{s}{e}</figure>'
 
 out = {}
@@ -73,10 +73,10 @@ out['1-ranger-par-couleur'] = page('Classeur « Mes préférées »', f'''
 ref = BY.get('sv03.5-006') or R[0]
 for c in R:
     if c['en'].startswith('Charizard') and c['setId'] == 'sv03.5': ref = c
-proches = [R[j] for j in AS.assorties(IDX[ref['id']], 6, .6)]
+proches = [R[j] for j in AS.assorties_page([IDX[ref['id']]], 30) if R[j]['en'].split(' ')[0] != ref['en'].split(' ')[0]][:6]
 out['2-cartes-assorties'] = page('Cartes assorties', f'''
 <div class=ref>{carte(ref, etiq=True)}<div><h2>{ref['nom']}</h2><p class=muted>{ref['set']} · {ref['num']}</p>
-<p class=small>Couleurs de l'illustration :</p><div class=pal>{''.join(f'<span style="background:{x["hex"]}"></span>' for x in ref['couleurs'][:5])}</div></div></div>
+<p class=small>Couleurs de la carte :</p><div class=pal>{''.join(f'<span style="background:{x["hex"]}"></span>' for x in ref['couleurs_carte'][:5])}</div></div></div>
 <h3>Vont bien à côté</h3><div class=g3>{''.join(carte(c, etiq=True) for c in proches)}</div>
 <p class=muted>Choisies parmi les cartes de ta collection et de ta liste d'envies.</p>''')
 
