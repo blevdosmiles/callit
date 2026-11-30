@@ -5,7 +5,7 @@
 
 import { analyse, nettoyer, tropDEnvois } from './analyse.js';
 import { routeAlerte, verifierAlertes } from './alertes.js';
-import { envoyerRappels } from './rappels.js';
+import { envoyerRappels, annoncerSorties } from './rappels.js';
 // Anciennes adresses de pages renommées (nom d'illustrateur corrigé) → nouvelle adresse. Fait par outils/pages_seo.py.
 import ANCIENNES from './anciennes-adresses.json';
 
@@ -130,7 +130,7 @@ export default {
   // chaque heure aussi, les rappels « Me prévenir » des sorties (cloudflare/rappels.js, envoi à 18 h) ;
   // toutes les 5 minutes, regarde s'il y a de nouvelles demandes testeur à signaler (cloudflare/alertes.js).
   async scheduled(event, env, ctx) {
-    if (event.cron === '23 * * * *') { ctx.waitUntil(nettoyer(env)); ctx.waitUntil(envoyerRappels(env)); } // rappels « Me prévenir » : seulement à 18 h (Paris)
+    if (event.cron === '23 * * * *') { ctx.waitUntil(nettoyer(env)); ctx.waitUntil(envoyerRappels(env)); ctx.waitUntil(annoncerSorties(env)); } // rappels « Me prévenir » : seulement à 18 h (Paris)
     ctx.waitUntil(verifierAlertes(env));
   },
 };

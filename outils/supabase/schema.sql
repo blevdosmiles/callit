@@ -256,3 +256,14 @@ drop policy if exists "mes rappels" on public.rappels_sorties;
 create policy "mes rappels" on public.rappels_sorties for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id and envoye = false);
 create index if not exists rappels_sorties_jour on public.rappels_sorties (jour) where not envoye;
+
+-- 30/11/2026 : notification « Nouvelle sortie annoncée » (cloudflare/rappels.js, annoncerSorties). Une ligne = une sortie
+-- de data/sorties.json déjà annoncée, pour ne l'envoyer qu'une fois. Lue et écrite seulement par le Worker (clé de service).
+create table if not exists public.sorties_annoncees (
+  id text primary key check (char_length(id) <= 80),
+  cree timestamptz not null default now()
+);
+alter table public.sorties_annoncees enable row level security;
+-- Nouveau type de notification « sorties » (Réglages de l'appli), activé par défaut comme les autres.
+alter table public.appareils alter column types set default '{cartes,avis,sorties,nouveautes}';
+update public.appareils set types = array_append(types, 'sorties') where not ('sorties' = any(types));
