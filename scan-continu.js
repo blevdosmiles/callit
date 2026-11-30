@@ -510,15 +510,16 @@ ${esc(tr(n ? 'Continuer le scan' : 'Commencer le scan'))}</button>${n ? `<button
   });
 
   /* ---------- Le bouton de scan ---------- */
-  // Depuis le 30/11/2026 (Jérémie), « Scanner » mène tout droit à « Scanner une carte » (#/scanner : recto, verso, détails),
-  // qui a en bas le lien vers l'album. L'ancienne fenêtre « Que veux-tu scanner ? » n'est plus utilisée.
+  // Depuis le 30/11/2026 (Jérémie) : « Scanner » ouvre le choix « Une carte / Un album » (voyage.js) ; « Une carte » mène à
+  // « Scanner une carte » (#/scanner : recto, verso, détails), qui mesure le centrage et analyse l'état.
   const versScanner = () => { if (window.CallItScanner) CallItScanner.neuf(''); if (location.hash.startsWith('#/scanner')) render(); else location.hash = '#/scanner'; };
-  window.CallItScanChoice = () => { if (PKM) versScanner(); else { const i = document.getElementById('scanfile'); if (i) i.click(); } };
-  // Le bouton appareil photo de l'accueil mène au même écran
+  const choix = () => { if (window.CallItScanSheet) CallItScanSheet(); else versScanner(); };
+  window.CallItScanChoice = () => { if (PKM) choix(); else { const i = document.getElementById('scanfile'); if (i) i.click(); } };
+  // Le bouton appareil photo de l'accueil ouvre le même choix
   document.addEventListener('click', e => {
     const l = e.target.closest && e.target.closest('label.iconbtn[for="scanfile"]');
     if (!l || !PKM || e.target.closest('dialog')) return;
-    e.preventDefault(); versScanner();
+    e.preventDefault(); choix();
   }, true);
 
   /* ---------- Branchement dans l'appli ---------- */
