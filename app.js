@@ -5079,11 +5079,12 @@ const cmGo = c => `<span class="cm-go" role="button" tabindex="0" data-act="cmgo
    carte dans la langue choisie ; eBay n'a pas de filtre d'état fiable pour les cartes, les vendeurs l'écrivent librement).
    Les choix restent pour la session (l'état est le même que les puces de l'onglet Prix). */
 let cmLangSel = null; // null = toutes mes langues
-function openCmSheet(key, lang0) {
-  const c = BYKEY.get(key); if (!c) return;
+// opts.cond : état de départ (lots du Mode Live : l'état choisi pour la carte) ; opts.keep : ne pas redessiner l'écran à la fermeture
+function openCmSheet(key, lang0, opts) {
+  const c = BYKEY.get(key); if (!c) return; opts = opts || {};
   const mine = (visibleLangs(c).length ? visibleLangs(c) : c.langs).filter(l => !(c.inf || []).includes(l));
   let lang = mine.length === 1 ? mine[0] : [lang0, cmLangSel].find(l => l && mine.includes(l)) || null;
-  let cond = COND_RANK[cmCond] != null ? cmCond : S.minCond;
+  let cond = COND_RANK[opts.cond] != null ? opts.cond : COND_RANK[cmCond] != null ? cmCond : S.minCond;
   const d = document.createElement('dialog'); d.className = 'sheet cm-sheet';
   const draw = () => {
     const ls = lang ? [lang] : mine;
@@ -5104,7 +5105,7 @@ function openCmSheet(key, lang0) {
     if (b) { if (b.dataset.c != null) { cond = b.dataset.c; cmCond = cond; } else { lang = b.dataset.l || null; cmLangSel = lang; } draw(); return; }
     if (e.target === d) d.close();
   });
-  d.addEventListener('close', () => { d.remove(); render(); });
+  d.addEventListener('close', () => { d.remove(); if (!opts.keep) render(); });
   draw(); document.body.appendChild(d); d.showModal();
 }
 function cmOffers(c, langsSel) {
