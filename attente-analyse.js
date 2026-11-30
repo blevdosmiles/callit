@@ -44,7 +44,16 @@
             const k = (r >> 5) + '-' + (gg >> 5) + '-' + (b >> 5), e = box[k] || (box[k] = { n: 0, r: 0, g: 0, b: 0, w: 0 }); e.n++; e.r += r; e.g += gg; e.b += b; e.w += sat;
           }
           const hue = e => { const r = e.r / e.n, gg = e.g / e.n, b = e.b / e.n, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn || 1; return (mx === r ? (gg - b) / d : mx === gg ? 2 + (b - r) / d : 4 + (r - gg) / d) * 60; };
-          const out = []; for (const e of Object.values(box).sort((a, b) => b.n - a.n)) { const h = hue(e); if (out.every(o => Math.min(Math.abs(o.h - h), 360 - Math.abs(o.h - h)) > 35)) out.push({ h: (h + 360) % 360 | 0, c: `hsl(${(h + 360) % 360 | 0} 85% 62%)` }); if (out.length === 3) break; }
+          // 30/11/2026 : les deux couleurs les plus présentes, puis la couleur bien différente la plus présente (le bleu des ailes
+          // d'un Dracaufeu orange), pour que la nébuleuse ne soit pas d'une seule teinte ; chacune pèse selon sa place sur la carte
+          const dist = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b)), tri = Object.values(box).sort((a, b) => b.n - a.n), tot = tri.reduce((t, e) => t + e.n, 0) || 1;
+          const out = [], mk = h => ({ h: (h + 360) % 360 | 0, c: `hsl(${(h + 360) % 360 | 0} 85% 62%)` });
+          for (const e of tri) { const h = (hue(e) + 360) % 360; if (out.every(o => dist(o.h, h) > 22)) out.push(mk(h)); if (out.length === 2) break; }
+          const loin = tri.find(e => { const h = (hue(e) + 360) % 360; return out.every(o => dist(o.h, h) > 70); });
+          if (loin) out.push(mk((hue(loin) + 360) % 360)); else for (const e of tri) { const h = (hue(e) + 360) % 360; if (out.length < 3 && out.every(o => dist(o.h, h) > 22)) out.push(mk(h)); }
+          out.forEach(o => { o.n = 0; });
+          for (const e of tri) { const h = (hue(e) + 360) % 360; let best = null; for (const o of out) if (!best || dist(o.h, h) < dist(best.h, h)) best = o; if (best && dist(best.h, h) <= 40) best.n += e.n; }
+          out.forEach(o => { o.part = o.n / tot; });
           ok(out);
         } catch (e) { ok([]); }
       }; im.onerror = () => ok([]); im.src = src;
@@ -59,6 +68,8 @@
     const hs = h != null ? [h, (h + 35) % 360, (h + 320) % 360] : c.length ? [0, 1, 2].map(i => c[i] ? c[i].h : (c[0].h + 40 * i) % 360) : null;
     if (hs) hs.forEach((v, i) => st.style.setProperty('--aa-h' + (i + 1), v)); else [1, 2, 3].forEach(i => st.style.removeProperty('--aa-h' + i));
     c.forEach((v, i) => st.style.setProperty('--aa-c' + (i + 1), v.c));
+    // poids des couleurs 2 et 3 par rapport à la principale (couleur choisie à la main : à égalité ; couleur absente de la carte : 0)
+    const n1 = c[0] && c[0].n; [2, 3].forEach(i => { const w = h != null || !n1 ? 1 : !c[i - 1] ? 0 : Math.max(.35, Math.min(1, Math.sqrt((c[i - 1].n || 0) / n1))); st.style.setProperty('--aa-w' + i, w); });
     const b = st.querySelector('.aa-nebb'); if (b) b.style.setProperty('--nb', `hsl(${hs ? hs[0] : 270} 80% 58%)`);
   }
   const NEB_BTN = () => `<button type="button" class="aa-nebb" aria-label="${esc(tx('Couleur de la nébuleuse'))}"><i></i></button><div class="aa-nebp" hidden></div>`;
@@ -260,9 +271,16 @@
   }
 
   // Fond « nébuleuse » dessiné par la carte graphique, aux teintes de l'illustration (--aa-h1..3). Sans WebGL, le dégradé CSS reste.
-  const FRAG = `precision mediump float;
-uniform vec2 R; uniform float T; uniform vec3 C1, C2, C3;
+  // highp quand le téléphone l'a : en mediump (16 bits sur beaucoup de téléphones), sin(x) * 43758 dépasse et la nébuleuse
+  // devenait noire (vu par Jérémie le 30/11/2026). Sans highp, un hachage à petits nombres qui tient en 16 bits.
+  const FRAG = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+#else
+precision mediump float;
+float h(vec2 p){ p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+#endif
+uniform vec2 R, W; uniform float T, RI; uniform vec3 C1, C2, C3;
 float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
 float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 5; i++) { v += a * n(p); p = p * 2.03 + 3.1; a *= .5; } return v; }
@@ -281,7 +299,15 @@ void main(){
   // Nébuleuse : nuages de couleur irréguliers qui se tordent lentement, bandes de poussière sombre, étoiles en amas
   vec2 p = uv * 1.6 + vec2(.3, -.2); vec2 w = vec2(fbm(p + T * .035), fbm(p * 1.3 + 5.2 - T * .025));
   float f = fbm(p + 2.8 * w + fbm(p * .5 - T * .01)); float big = fbm(uv * .7 + 11.); float lane = smoothstep(.5, .75, fbm(p * 2.2 + w * 1.5 + 21.));
-  vec3 col = vec3(.015, .015, .03) + (C1 * pow(f, 2.) * 1.25 + C2 * pow(w.x, 2.6) * .7 * big + C3 * pow(w.y * big, 3.) * .6) * (.55 + .9 * big);
+  vec3 neb = (C1 * pow(f, 2.) * 1.25 + C2 * pow(w.x, 2.6) * .7 * big + C3 * pow(w.y * big, 3.) * .6) * (.55 + .9 * big);
+  // version riche (partout depuis le 30/11/2026) : les trois couleurs de la carte en nuages d'égale force, comme la maquette du profil
+  float g2 = fbm(p * .8 + w * 1.2 + 41.), g3 = fbm(p * .9 - w * 1.1 + 77.);
+  // chaque couleur selon sa place sur la carte (W) ; la place laissée par une couleur rare revient à la principale
+  // une couleur peu présente garde sa vraie teinte, mais en nappes plus petites (W règle la surface, pas l'intensité)
+  float m2 = smoothstep(.60 - .18 * W.x, .72 - .18 * W.x, g2), m3 = smoothstep(.60 - .18 * W.y, .72 - .18 * W.y, g3);
+  vec3 base = C1 * (pow(f, 2.2) * .95 + pow(g2, 2.) * .35 + pow(g3, 2.) * .35);
+  vec3 rich = (base * (1. - m2 * .75) * (1. - m3 * .75) + C2 * m2 * pow(g2, 1.4) * 1.25 + C3 * m3 * pow(g3, 1.4) * 1.15) * (.6 + .7 * big);
+  vec3 col = vec3(.015, .015, .03) + mix(neb, rich, RI);
   col *= 1. - lane * .65; col *= smoothstep(1.3, .15, length(c - vec2(.08 * sin(T * .05), 0.)));
   float dens = .18 + .6 * smoothstep(.25, .75, f + big * .3);
   col += star(uv, 48., .6, dens) * 1.1 + star(uv + 3.1, 90., .45, dens * .8) * .8 + star(uv + 7.7, 17., 1., .22) * 1.3 + star(uv + 1.9, 8., 1.3, .07) * 1.2;
@@ -289,7 +315,8 @@ void main(){
 }`;
   function hsl2rgb(hh, s, l) { const k = n => (n + hh / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return [f(0), f(8), f(4)]; }
   function glFond(me) { glSur(me.el.querySelector('.aa-stage'), me.el.querySelector('.aa-bg'), () => S === me); }
-  function glSur(st, bg, alive) {
+  function glSur(st, bg, alive, riche) {
+    riche = riche !== false; // nébuleuse riche partout depuis le 30/11/2026 (demande de Jérémie) ; false = l'ancienne
     let gl = null, cv = null, u = null, t0 = performance.now();
     const tick = () => {
       if (!alive()) return;
@@ -301,15 +328,15 @@ void main(){
           if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { gl = null; cv = false; } else {
             gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
             const a = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-            u = Object.fromEntries(['R', 'T', 'C1', 'C2', 'C3'].map(k => [k, gl.getUniformLocation(pr, k)])); bg.appendChild(cv);
+            u = Object.fromEntries(['R', 'W', 'T', 'RI', 'C1', 'C2', 'C3'].map(k => [k, gl.getUniformLocation(pr, k)])); bg.appendChild(cv);
           }
         }
       }
       if (gl) {
         const r = st.getBoundingClientRect(), k = Math.min(1.5, window.devicePixelRatio || 1), w = Math.round(r.width * k), hh = Math.round(r.height * k);
         if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; gl.viewport(0, 0, w, hh); }
-        const cs = getComputedStyle(st), hu = i => parseFloat(cs.getPropertyValue('--aa-h' + i)) || [270, 30, 190][i - 1];
-        gl.uniform2f(u.R, w, hh); gl.uniform1f(u.T, calm() ? 4 : (performance.now() - t0) / 1000);
+        const cs = st._aaH ? null : getComputedStyle(st), hu = i => st._aaH ? st._aaH[i - 1] : parseFloat(cs.getPropertyValue('--aa-h' + i)) || [270, 30, 190][i - 1]; // _aaH / _aaW : teintes et poids donnés directement (Top 5 de l'accueil, sans relire le style à chaque image)
+        gl.uniform2f(u.R, w, hh); gl.uniform1f(u.RI, riche ? 1 : 0); if (st._aaW) gl.uniform2f(u.W, st._aaW[0], st._aaW[1]); else { const cw = getComputedStyle(st), wv = i => { const v = parseFloat(cw.getPropertyValue('--aa-w' + i)); return isNaN(v) ? 1 : v; }; gl.uniform2f(u.W, wv(2), wv(3)); } gl.uniform1f(u.T, calm() ? 4 : (performance.now() - t0) / 1000);
         [1, 2, 3].forEach(i => gl.uniform3fv(u['C' + i], hsl2rgb(hu(i), .8, .55)));
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
@@ -375,6 +402,7 @@ void main(){
   }
 
   // Nébuleuse seule sur un fond donné (écran « Vérifier les défauts », 29/11/2026) : mêmes couleurs que l'Analyse
-  function nebuleuse(st, bg, src, alive) { teintes(st); if (src) palette(src).then(c => { if (alive()) teintes(st, c); }); glSur(st, bg, alive); }
+  // riche (par défaut) : les trois couleurs à égalité ; false = l'ancienne nébuleuse à une couleur dominante
+  function nebuleuse(st, bg, src, alive, riche) { teintes(st); if (src) palette(src).then(c => { if (alive()) teintes(st, c); }); glSur(st, bg, alive, riche); }
   window.CallItAttente = { ouvrir, fin, fermer, vitrine, nebuleuse, ouvert: () => !!S };
 })();
