@@ -69,7 +69,7 @@ function guessCountry() {
 }
 
 const S = Object.assign({
-  game: 'pkm',                // jeu affiché : 'pkm' | 'mtg' | 'ygo' | 'op'
+  game: 'pkm',                // jeu affiché : 'pkm' | 'mtg' | 'ygo' | 'op' | 'lor' | 'fab' | 'rb' | 'sport'
   face: null,                 // 'galerie' | 'marche' (choisi au premier lancement)
   country: guessCountry(),
   currency: 'auto',           // 'auto' = devise du pays
@@ -107,6 +107,9 @@ const GAMES = {
   mtg: { name: 'Magic', long: 'Magic: The Gathering', file: 'data/jeux/mtg.json', cm: 'Magic', ebay: 'mtg', size: '63 × 88 mm' },
   ygo: { name: 'Yu-Gi-Oh!', file: 'data/jeux/ygo.json', cm: 'YuGiOh', ebay: 'yugioh', size: '59 × 86 mm' },
   op: { name: 'One Piece', long: 'One Piece Card Game', file: 'data/jeux/op.json', cm: 'OnePiece', ebay: 'one piece', size: '63 × 88 mm' },
+  lor: { name: 'Lorcana', long: 'Disney Lorcana', file: 'data/jeux/lor.json', cm: 'Lorcana', ebay: 'lorcana', size: '63 × 88 mm' },
+  fab: { name: 'Flesh and Blood', file: 'data/jeux/fab.json', cm: 'FleshAndBlood', ebay: 'flesh and blood', size: '63 × 88 mm' },
+  rb: { name: 'Riftbound', long: 'Riftbound (League of Legends)', file: 'data/jeux/rb.json', cm: 'Riftbound', ebay: 'riftbound', size: '63 × 88 mm' },
   // Sport : pas de base de cartes, chacun ajoute les siennes (sport.js)
   sport: { name: 'Sport', long: 'Cartes de sport', file: 'data/jeux/sport.json', cm: '', ebay: 'card', size: '63,5 × 88,9 mm' }
 };
@@ -114,7 +117,7 @@ if (!GAMES[S.game]) S.game = 'pkm';
 // Jeu affiché : il peut changer sans recharger la page (switchGame), d'où « let »
 let GAME = S.game, PKM = GAME === 'pkm', GI = GAMES[GAME];
 // Clé d'une carte d'un autre jeu que celui chargé (« mtg:… », « en:… » pour Pokémon) : on la garde telle quelle
-const otherGameKey = k => !!k && (PKM ? /^(mtg|ygo|op|sport):/.test(k) : /^(en|ja|mtg|ygo|op|sport):/.test(k) && !k.startsWith(GAME + ':'));
+const otherGameKey = k => !!k && (PKM ? /^(mtg|ygo|op|lor|fab|rb|sport):/.test(k) : /^(en|ja|mtg|ygo|op|lor|fab|rb|sport):/.test(k) && !k.startsWith(GAME + ':'));
 let SPORT_ON = GAME === 'sport'; // cartes de sport : clés « sport:<id> », ajoutées par l'utilisateur (sport.js)
 const knownKey = k => BYKEY.has(k) || otherGameKey(k) || (SPORT_ON && /^sport:/.test(k || ''));
 const SRC = () => (DB && DB.priceSource) || 'Cardmarket';
@@ -2443,7 +2446,10 @@ function authGuide(c) {
 const WELCOME_ART = {
   mtg: [['Serra Angel', '39'], ['Black Lotus', '232'], ['Shivan Dragon', '174'], ['Lightning Bolt', '161']],
   ygo: [['Dark Magician', 'LOB-005'], ['Blue-Eyes White Dragon', 'LOB-001'], ['Dark Magician Girl'], ['Exodia the Forbidden One', 'LOB-124']],
-  op: [['Nami', 'EB05-055 p3'], ['Monkey.D.Luffy', 'P-001 p2'], ['Roronoa Zoro', 'OP09-076 p2'], ['Shanks', 'OP01-120 p2']]
+  op: [['Nami', 'EB05-055 p3'], ['Monkey.D.Luffy', 'P-001 p2'], ['Roronoa Zoro', 'OP09-076 p2'], ['Shanks', 'OP01-120 p2']],
+  lor: [['Elsa - Snow Queen'], ['Stitch - Rock Star'], ['Mickey Mouse - Brave Little Tailor'], ['Maleficent - Monstrous Dragon']],
+  fab: [['Dorinthea Ironsong'], ['Prism, Sculptor of Arc Light'], ['Briar, Warden of Thorns'], ['Kano, Dracai of Aether']],
+  rb: [['Jinx - Loose Cannon'], ['Ahri - Nine-Tailed Fox'], ['Yasuo - Unforgiven'], ['Teemo - Scout']]
 };
 function welcomeArt() {
   if (PKM) return ['en:sv01:210', 'en:sv08.5:164', 'en:sv08.5:156', 'en:sv08.5:155', 'en:sv08.5:165'];
@@ -3010,7 +3016,10 @@ const DECK_PARTS = {
   pkm: [['p', 'Pokémon', 'Pokémon'], ['t', 'Dresseurs', 'Trainer'], ['e', 'Énergies', 'Energy']],
   op: [['l', 'Leader', 'Leader'], ['c', 'Personnages', 'Character'], ['v', 'Événements', 'Event'], ['s', 'Lieux', 'Stage']],
   mtg: [['m', 'Deck principal', 'Deck'], ['r', 'Réserve', 'Sideboard']],
-  ygo: [['m', 'Main Deck', 'Main'], ['x', 'Extra Deck', 'Extra'], ['r', 'Side Deck', 'Side']]
+  ygo: [['m', 'Main Deck', 'Main'], ['x', 'Extra Deck', 'Extra'], ['r', 'Side Deck', 'Side']],
+  lor: [['m', 'Deck', 'Deck']],
+  fab: [['m', 'Deck', 'Deck'], ['r', 'Réserve', 'Sideboard']],
+  rb: [['m', 'Deck', 'Deck'], ['r', 'Réserve', 'Sideboard']]
 };
 const deckParts = () => DECK_PARTS[GAME] || DECK_PARTS.pkm;
 const deckSize = d => (d.list || []).reduce((a, x) => a + x[0], 0);
@@ -3092,7 +3101,10 @@ const DECK_EXAMPLE = {
   pkm: "Pokémon: 12&#10;4 Dreepy TWM 128&#10;4 Drakloak TWM 129&#10;&#10;Trainer: 36&#10;4 Professor's Research JTG 155&#10;&#10;Energy: 12&#10;12 Psychic Energy MEE 5",
   op: '1 Enel OP15-058&#10;4 Ohm OP15-061&#10;4 Satori OP15-066&#10;4 El Thor OP15-075',
   mtg: 'Deck&#10;4 Lightning Bolt&#10;4 Monastery Swiftspear&#10;20 Mountain&#10;&#10;Sideboard&#10;3 Duress',
-  ygo: 'Main&#10;3 Ash Blossom &amp; Joyous Spring&#10;3 Maxx &quot;C&quot;&#10;&#10;Extra&#10;1 Accesscode Talker'
+  ygo: 'Main&#10;3 Ash Blossom &amp; Joyous Spring&#10;3 Maxx &quot;C&quot;&#10;&#10;Extra&#10;1 Accesscode Talker',
+  lor: '4 Elsa - Snow Queen&#10;4 Stitch - Rock Star&#10;4 Be Prepared',
+  fab: '1 Dorinthea Ironsong&#10;3 Steelblade Supremacy (Red)&#10;3 Driving Blade (Red)',
+  rb: '1 Jinx - Loose Cannon&#10;3 Get Excited!&#10;3 Fury Rune'
 };
 function viewMyDeckNew() {
   return `<div class="top">${backBtn()}<h1 class="title">Nouveau deck</h1></div>
@@ -3964,7 +3976,7 @@ function viewStats() {
   const tile = (v, l, sub) => `<div class="panel statt"><div class="num">${n(v)}</div><div class="sub">${l}</div>${sub ? `<div class="small">${sub}</div>` : ''}</div>`;
   const pctOf = (a, b) => b ? Math.round(100 * a / b) + ' % des comptes' : '';
   const cardLine = (r, i) => {
-    const c = BYKEY.get(r.key), g = /^(mtg|ygo|op):/.exec(r.key || ''), lab = c ? cardName(c) : (r.key || '');
+    const c = BYKEY.get(r.key), g = /^(mtg|ygo|op|lor|fab|rb):/.exec(r.key || ''), lab = c ? cardName(c) : (r.key || '');
     const sub = c ? esc(setName(c.set)) + ' · ' + esc(numLabel(c)) : g ? esc(GAMES[g[1]].name) : '';
     const inner = `<span class="statrank">${i + 1}</span>${c ? `<span class="thumb">${cimg(c)}</span>` : ''}<span class="mid"><b>${esc(lab)}</b><span>${sub}</span></span><span class="px"><b class="num">${n(r.n)}</b><span class="small">${r.n > 1 ? 'personnes' : 'personne'}</span></span>`;
     return c ? `<a class="line" href="#/carte/${encodeURIComponent(r.key)}">${inner}</a>` : `<div class="line">${inner}</div>`;

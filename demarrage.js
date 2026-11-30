@@ -12,7 +12,8 @@
   let s = {};
   try { s = JSON.parse(localStorage.getItem('callit.v1.settings') || '{}') || {}; } catch (e) { /* stockage indisponible */ }
   // Mêmes fichiers que GAMES dans app.js, même langue que pickUiLang dans i18n.js
-  const FICHIERS = { pkm: 'data/cards.json', mtg: 'data/jeux/mtg.json', ygo: 'data/jeux/ygo.json', op: 'data/jeux/op.json', sport: 'data/jeux/sport.json' };
+  const FICHIERS = { pkm: 'data/cards.json', mtg: 'data/jeux/mtg.json', ygo: 'data/jeux/ygo.json', op: 'data/jeux/op.json',
+    lor: 'data/jeux/lor.json', fab: 'data/jeux/fab.json', rb: 'data/jeux/rb.json', sport: 'data/jeux/sport.json' };
   const game = Object.prototype.hasOwnProperty.call(FICHIERS, s.game) ? s.game : 'pkm';
   const LANGUES = ['en', 'fr', 'de', 'es', 'it'];
   const pref = (navigator.languages || [navigator.language || 'en']).map(x => String(x).slice(0, 2).toLowerCase()).find(x => LANGUES.includes(x));
