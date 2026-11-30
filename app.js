@@ -2339,6 +2339,7 @@ function viewAGrader() {
   ${c ? `<div class="stack" style="gap:8px"><h2 class="h2">${F('Tendance')}</h2><div class="panel stack" style="gap:6px" id="hist" data-cm="${c.cm || ''}" data-key="${esc(c.key)}">${c.cm ? `<div class="small">${F('Chargement de l’historique…')}</div>` : `<div class="small">${F('Pas d’historique : cette carte n’est pas sur Cardmarket.')}</div>`}</div></div>
   <div class="panel stack" style="gap:6px"><h2 class="h2">${F('Population PSA')}</h2><div class="small">${F('Combien d’exemplaires ont été notés, et combien en 10 : plus une note est rare, plus l’écart de prix est grand.')}</div><a class="extlink" href="https://www.psacard.com/pop" target="_blank" rel="noopener"><b>${F('Rapport de population PSA')}</b><span class="small">${F('lien externe')}</span></a></div>` : ''}
   ${A.N ? '' : `<div class="small">${F('Le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</div>`}
+  ${guideLinks([['gradation', 'Faire grader ses cartes'], ['estimer-note-psa', 'Estimer la note PSA']])}
   </div>${tabs('')}`;
 }
 // Loupe : agrandit la photo d'origine (pleine résolution) autour du trait choisi, pour le placer au pixel près
@@ -2439,7 +2440,7 @@ function authGuide(c) {
   const size = GI.size || '63 × 88 mm';
   return `<div class="pad" style="margin-top:12px"><details class="panel authguide"><summary>${icon('ruler', 20)}<span><b>Vérifier l’authenticité</b><span class="small">Les premiers contrôles à faire soi-même</span></span></summary>
   <ol>${tips.map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(d.replace('{size}', size))}</span></li>`).join('')}</ol>
-  <div class="small">Ces contrôles éliminent la plupart des contrefaçons, mais aucun n’est une garantie. Pour une carte de valeur, la gradation par une société reconnue reste la meilleure preuve.</div></details></div>`;
+  <div class="small">Ces contrôles éliminent la plupart des contrefaçons, mais aucun n’est une garantie. Pour une carte de valeur, la gradation par une société reconnue reste la meilleure preuve.</div>${guideLinks([['fausse-carte', 'Reconnaître une fausse carte']])}</details></div>`;
 }
 /* Premier lancement : illustrations du jeu choisi. Pour les autres jeux : [nom anglais, numéro préféré] ;
    sans numéro (ou s'il manque), la version la plus chère qui a une image. */
@@ -2485,6 +2486,24 @@ function langPicker() {
 /* Premier lancement, étape 2 : pays (devise) et langues collectionnées */
 // Rubrique Guides du site (pages générées par outils/pages_seo.py), selon la langue de l'appli
 const GUIDES_DIR = { fr: 'fr/guides', it: 'it/guide', en: 'en/guides', de: 'de/ratgeber', es: 'es/guias' };
+// Guides placés là où ils servent (30/11/2026) : adresse d'un guide dans la langue de l'appli (même « id » que guides/<langue>/*.html).
+// Sans traduction dans la langue de l'appli : l'anglais, sinon le français.
+const GUIDE_SLUG = {
+  'valeur-carte': { fr: 'valeur-carte-pokemon', it: 'quanto-vale-carta-pokemon', en: 'pokemon-card-value', de: 'pokemon-karten-wert', es: 'cuanto-vale-carta-pokemon' },
+  'fausse-carte': { fr: 'fausse-carte-pokemon', it: 'carte-pokemon-false', en: 'fake-pokemon-cards', de: 'fake-pokemon-karten-erkennen', es: 'cartas-pokemon-falsas' },
+  gradation: { fr: 'faire-grader-cartes-pokemon', it: 'gradare-carte-pokemon', en: 'grading-pokemon-cards', de: 'pokemon-karten-graden', es: 'gradear-cartas-pokemon' },
+  'estimer-note-psa': { fr: 'estimer-note-psa-carte-pokemon', it: 'stimare-voto-psa-carta-pokemon', en: 'estimate-psa-grade-pokemon-card' },
+  vendre: { fr: 'vendre-cartes-pokemon', it: 'vendere-carte-pokemon', en: 'sell-pokemon-cards', de: 'pokemon-karten-verkaufen', es: 'vender-cartas-pokemon' }
+};
+function guideHref(id) {
+  const s = GUIDE_SLUG[id] || {}, l = s[UI] ? UI : s.en ? 'en' : 'fr';
+  return s[l] ? `/${GUIDES_DIR[l]}/${s[l]}.html` : `/${GUIDES_DIR[UI] || 'fr/guides'}/`;
+}
+// Une ligne « Guides » avec un ou plusieurs liens [id, titre] (Pokémon seulement : les guides parlent de Pokémon)
+function guideLinks(list) {
+  if (!PKM || !list.length) return '';
+  return `<div class="guide-links small"><span class="guide-ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg></span><span>${tr('Guide')} : ${list.map(([id, t]) => `<a href="${guideHref(id)}">${tr(t)}</a>`).join(' · ')}</span></div>`;
+}
 const uiLangSel = () => `<select data-act="uilang" aria-label="Langue de l'appli" data-noi18n>${Object.entries(UI_LANGS).map(([c, n]) => `<option value="${c}" ${UI === c ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
 function viewWelcomePrefs() {
   const ex = excluded();
@@ -4827,9 +4846,10 @@ function viewCard(key, params) {
   ${aSavoir(c)}
   ${knownErrors(c)}
   ${c.x ? '' : `<div class="sect"><h2 class="h2">${tr('Noms selon la langue')}</h2></div><div class="pad"><div class="panel" style="padding-top:4px;padding-bottom:4px">${names || '<div class="sub">—</div>'}</div></div>`}
+  ${PKM ? `<div class="pad" style="margin-top:12px">${guideLinks([['valeur-carte', 'Combien vaut ta carte ?']])}</div>` : ''}
   ${authGuide(c)}`;
   const vendreTab = `<div class="pad stack" style="margin-top:16px">
-    <div class="panel stack" style="gap:10px"><b>${tr('Vendre cette carte')}</b><div class="small">${tr('Annonce prête pour eBay, Facebook ou Vinted, avec le prix conseillé selon l’état.')}</div><a class="btn vd-entry" href="#/vendre/${encodeURIComponent(c.key)}" style="align-self:flex-start">${tr('Créer une annonce')}</a></div>
+    <div class="panel stack" style="gap:10px"><b>${tr('Vendre cette carte')}</b><div class="small">${tr('Annonce prête pour eBay, Vinted, Facebook ou les sites d’annonces de ton pays, avec le prix conseillé selon l’état.')}</div><a class="btn vd-entry" href="#/vendre/${encodeURIComponent(c.key)}" style="align-self:flex-start">${tr('Créer une annonce')}</a></div>
   </div>`;
   const centrageTab = `<div class="pad stack" style="margin-top:16px">
     <div class="panel stack" style="gap:10px"><b>${tr('Analyse')}</b><div class="small">${tr('Sa cote, son centrage, son état, et s’il vaut la peine de la faire grader.')}</div><div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn primary" href="#/scanner?carte=${encodeURIComponent(c.key)}">${icon('camera', 18)} ${F('Scanner ma carte')}</a></div></div>
