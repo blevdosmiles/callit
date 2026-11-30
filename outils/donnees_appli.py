@@ -23,7 +23,8 @@ Lancé à chaque mise en ligne (.github/workflows/cloudflare.yml) : les fichiers
 import glob, hashlib, json, os, sys
 
 SOURCES = {'pkm': 'data/cards.json', 'mtg': 'data/jeux/mtg.json', 'ygo': 'data/jeux/ygo.json', 'op': 'data/jeux/op.json',
-           'lor': 'data/jeux/lor.json', 'fab': 'data/jeux/fab.json', 'rb': 'data/jeux/rb.json'}
+           'lor': 'data/jeux/lor.json', 'fab': 'data/jeux/fab.json', 'rb': 'data/jeux/rb.json',
+           'gun': 'data/jeux/gun.json', 'dg': 'data/jeux/dg.json'}
 IMAGES_A_PART = {'mtg'}  # identifiants d'image longs (Scryfall) : un tiers du fichier, inutiles avant le premier affichage
 TETE = 8192  # cartes dont l'image arrive en premier : les plus chères (l'accueil en montre surtout parmi elles)
 SORTIE = 'data/appli'
