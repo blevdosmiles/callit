@@ -1525,7 +1525,8 @@ function ctrIa() {
    Le bouton ouvre l'écran « Vérifier les défauts » : un défaut à la fois, sur la grande carte et sa nébuleuse. */
 function ctrCorrHero(N) {
   if (!window.CallItDefauts) return '';
-  const nb = N.zooms.length ? ctrIaFaces(true).reduce((a, x) => a + (Array.isArray(x.j.zones) ? x.j.zones.length : 0), 0) : 0, C = N.corr;
+  // les défauts de l'analyse + ceux ajoutés par la personne (30/11/2026 : « 4 » à côté de « 3 ajoutés » prêtait à confusion)
+  const nb = ctrIaFaces(true).reduce((a, x) => a + (Array.isArray(x.j.zones) ? x.j.zones.length : 0), 0) + ((N.corr || {}).ajoutes || 0), C = N.corr;
   let app = '';
   if (C && C.n) {
     const bouts = [C.retires && F(C.retires > 1 ? '{0} retirés' : '{0} retiré', C.retires), C.confirmes && F(C.confirmes > 1 ? '{0} confirmés' : '{0} confirmé', C.confirmes), C.ajoutes && F(C.ajoutes > 1 ? '{0} ajoutés' : '{0} ajouté', C.ajoutes), C.deplaces && F(C.deplaces > 1 ? '{0} déplacés' : '{0} déplacé', C.deplaces)].filter(Boolean);
