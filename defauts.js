@@ -98,7 +98,7 @@
     if (!j || typeof j !== 'object') return j;
     const c = lire(img);
     const imgsCarte = (() => { try { const l = ['recto', 'verso'].map(k => k === CTR.side ? CTR.img : (CTR.faces[k] || {}).img).filter(Boolean); return l.includes(img) ? l : [img]; } catch (er) { return [img]; } })();
-    const nDef = imgsCarte.reduce((a, im) => { const cc = lire(im); return a + Object.values(cc.z).filter(e => e && e.v === 'ok').length + cc.add.length; }, 0);
+    const nDef = imgsCarte.reduce((a, im) => { const cc = lire(im); return a + Object.values(cc.z).filter(e => e && e.v === 'ok' && tagsDe(e).length).length + cc.add.length; }, 0); // un simple « Oui » (ou « Tout confirmer ») ne compte pas : l'analyse en tenait déjà compte
     if (vide(c) && nDef < 4) return j;
     const o = JSON.parse(JSON.stringify(j)), Z = Array.isArray(j.zones) ? j.zones : [], marks = {};
     o.notes = Object.assign({}, o.notes);
@@ -200,7 +200,7 @@
       const mk = it => { const on = cur && it.n === cur.n && mode !== 'bilan', v = it.e ? it.e.v : '';
         return `<button type="button" class="ctr-dv-mk dv2-mk${v ? ' ' + v : ''}${on ? ' cur' : ''}" data-dv="voir" data-n="${it.n}" style="left:${((it.x - b[0]) / b[2] * 100).toFixed(2)}%;top:${((it.y - b[1]) / b[3] * 100).toFixed(2)}%" aria-label="${esc(Fx('Défaut n° {0}', it.n))}">${v === 'no' ? '✓' : it.n}</button>`; };
       if (!sz) { const im = new Image(); im.onload = () => { tailles[f0.img] = [im.naturalWidth, im.naturalHeight]; if (d.isConnected) dessine(); }; im.src = f0.img; }
-      return `<div class="ctr-dv-card dv2-card${mode === 'ajout' || mode === 'deplace' ? ' ajout' : ''}" style="aspect-ratio:${ar.toFixed(4)}"><img src="${esc(ctrSrc(f0.img))}" alt="" style="width:${(10000 / b[2]).toFixed(2)}%;height:${(10000 / b[3]).toFixed(2)}%;left:${(-b[0] / b[2] * 100).toFixed(2)}%;top:${(-b[1] / b[3] * 100).toFixed(2)}%">${here.map(mk).join('')}${point && point.f === face ? `<span class="ctr-dv-mk dv2-mk add cur" style="left:${((point.x - b[0]) / b[2] * 100).toFixed(2)}%;top:${((point.y - b[1]) / b[3] * 100).toFixed(2)}%">+</span>` : ''}</div>`;
+      return `<div class="ctr-dv-card dv2-card${mode === 'ajout' || mode === 'deplace' ? ' ajout' : ''}" style="aspect-ratio:${ar.toFixed(4)}"><span class="ctr-dv-clip"><img src="${esc(ctrSrc(f0.img))}" alt="" style="width:${(10000 / b[2]).toFixed(2)}%;height:${(10000 / b[3]).toFixed(2)}%;left:${(-b[0] / b[2] * 100).toFixed(2)}%;top:${(-b[1] / b[3] * 100).toFixed(2)}%"></span>${here.map(mk).join('')}${point && point.f === face ? `<span class="ctr-dv-mk dv2-mk add cur" style="left:${((point.x - b[0]) / b[2] * 100).toFixed(2)}%;top:${((point.y - b[1]) / b[3] * 100).toFixed(2)}%">+</span>` : ''}</div>`;
     };
     // D'abord la partie (Coins, Bords, Surface), puis les défauts de cette partie (30/11/2026, demande de Jérémie)
     const PAR = { coins: ['coin_blanchi', 'coin_arrondi', 'coin_abime', 'points_blancs', 'autre'], bords: ['bord_blanchi', 'eclat', 'points_blancs', 'autre'], surface: ['rayure', 'pli', 'tache', 'points_blancs', 'autre'] };
@@ -208,6 +208,10 @@
     const defPartie = () => DEF.filter(x => (PAR[s.k] || []).includes(x[0])).map(x => [x[0], x[1]]);
     const intHtml = () => { const t = Array.isArray(s.tags) ? s.tags : s.tag ? [s.tag] : []; if (!t.some(x => nivDe(x, s.k))) return '';
       return `<div class="row chips ctr-dv-chips" style="flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center"><span class="small">${Fx('Intensité :')}</span>${[['l', 'Léger'], ['n', 'Net'], ['g', 'Grave']].map(([v, l]) => `<button type="button" class="chip${s.int === v ? ' on' : ''}" data-dv="int" data-v="${v}">${Fx(l)}</button>`).join('')}</div>`; };
+    // « Tout confirmer » (30/11/2026, accord de Jérémie) : avec beaucoup de défauts, tous ceux pas encore vérifiés deviennent
+    // « confirmés » d'un coup (sans type ni intensité : la note de l'analyse ne change pas, seul le nombre peut la baisser)
+    const restants = () => aVoir().filter(it => !it.e);
+    const toutHtml = () => { const n = restants().length; return n > 1 ? `<button type="button" class="linkbtn dv2-skip" data-dv="tout">${Fx('Tout confirmer ({0} restants)', n)}</button>` : ''; };
     const chipOn = (side, code) => s && s.side === side && (Array.isArray(s.tags) ? s.tags.includes(code) : s.tag === code);
     const chips = (lst, side) => lst.map(([code, lab]) => `<button type="button" class="chip${chipOn(side, code) ? ' on' : ''}" data-dv="tag" data-side="${side}" data-v="${code}">${Fx(lab)}</button>`).join('');
     const envoiHtml = () => `<label class="row small ctr-dv-envoi"><input type="checkbox" data-dv="envoi"${s.envoi ? ' checked' : ''}> <span>${Fx('Envoyer ce gros plan à CallIt! pour apprendre à mieux reconnaître les défauts')}</span></label>`;
@@ -218,7 +222,7 @@
         <p class="dv2-q">${Fx('Sur ta carte, c’est un vrai défaut ?')}</p>
         <div class="dv2-two"><button type="button" class="btn dv2-oui" data-dv="oui">${Fx('Oui')}<small>${Fx('c’est abîmé')}</small></button><button type="button" class="btn primary dv2-non" data-dv="non">${Fx('Non')}<small>${Fx('la carte est propre ici')}</small></button></div>
         <button type="button" class="linkbtn dv2-skip" data-dv="deplacer">${Fx('Le défaut est ailleurs : déplacer le repère')}</button>
-        <button type="button" class="linkbtn dv2-skip" data-dv="passer">${Fx('Je ne sais pas, passer')}</button>`;
+        <button type="button" class="linkbtn dv2-skip" data-dv="passer">${Fx('Je ne sais pas, passer')}</button>${toutHtml()}`;
       if (mode === 'deplace') return `<p class="dv2-q">${Fx('Touche la carte là où est vraiment ce défaut')}</p><p class="small">${Fx('Il sera marqué « déplacé par toi », la place donnée par l’analyse reste dans ses données.')}</p><button type="button" class="btn dv2-next" data-dv="annuledep">${Fx('Annuler')}</button>`;
       if (mode === 'type') { const N = note(), non = s.side === 'no';
         return `<span class="dv2-ok${non ? '' : ' ko'}">${non ? `✓ ${avant != null && N.hi > avant ? Fx('Retiré · la note passe à {0}', N.hi) : Fx('Retiré')}` : Fx('Confirmé')}</span>
@@ -234,7 +238,7 @@
       const all = items();
       // Recto / Verso aussi sur le bilan (30/11/2026 : on ne pouvait pas revoir l'autre face)
       return `${fx.length > 1 ? faceHtml() : ''}${all.length ? `<div class="ctr-dv-list dv2-list">${all.map(it => `<div class="ctr-dv-it${it.e && it.e.v === 'no' ? ' no' : ''}"><span class="ctr-dv-n ${it.e ? it.e.v : ''}">${it.n}</span><button type="button" class="ctr-dv-txt" data-dv="voir" data-n="${it.n}"><span><b>${esc(titre(it))}</b><small>${esc(Fx(it.f === 'verso' ? 'Verso' : 'Recto'))} · ${esc(etatTxt(it))}</small></span></button>${it.e ? `<button type="button" class="linkbtn" data-dv="annule" data-n="${it.n}">${Fx(it.e.v === 'add' ? 'Retirer' : 'Annuler')}</button>` : ''}</div>`).join('')}</div>` : `<p class="dv2-q">${Fx('Aucun défaut repéré par l’analyse')}</p>`}
-        <button type="button" class="btn dv2-next" data-dv="ajout">${Fx('+ J’ai vu un défaut oublié')}</button>
+        ${toutHtml()}<button type="button" class="btn dv2-next" data-dv="ajout">${Fx('+ J’ai vu un défaut oublié')}</button>
         <button type="button" class="btn primary dv2-next" data-dv="fermer">${Fx('Voir l’analyse')}</button>`;
     };
     const faceHtml = () => `<div class="face dv2-face" role="group">${fx.map(x => `<button type="button" data-dv="face" data-v="${x.face}" aria-pressed="${x.face === face}">${Fx(x.face === 'recto' ? 'Recto' : 'Verso')}</button>`).join('')}</div>`;
@@ -299,6 +303,8 @@
         t = t.includes(v) ? t.filter(x => x !== v) : v === 'ia' ? ['ia'] : t.filter(x => x !== 'ia').concat(v); s.tags = t; s.tag = t[0] || ''; s.side = 'ok'; dessine(); const inp = d.querySelector('[data-dv="autre"]'); if (inp && v === 'autre' && t.includes('autre')) inp.focus(); return; }
       if (a === 'envrai' && cur) { const it = cur; change(it.img, c => { const mv = (c.z[it.i] || {}).mv; c.z[it.i] = { v: 'ok', ...(mv ? { mv } : {}) }; }); cur = reprend(it.n); s = { side: 'ok', tag: '', tags: [], autre: '', k: it.k, envoi: s.envoi }; dessine(); return; }
       if (a === 'tag') { s.side = b.dataset.side; s.tag = s.tag === b.dataset.v ? '' : b.dataset.v;  dessine(); const inp = d.querySelector('[data-dv="autre"]'); if (inp && s.tag === 'autre') inp.focus(); return; }
+      if (a === 'tout') { if (mode === 'type') fini(); avant = note().hi; const L = restants(); const parImg = {}; L.forEach(it => (parImg[it.img] = parImg[it.img] || []).push(it.i));
+        Object.entries(parImg).forEach(([img, is]) => change(img, c => { is.forEach(i => { if (!c.z[i]) c.z[i] = { v: 'ok' }; }); })); va(null); return; }
       if (a === 'int') { s.int = s.int === b.dataset.v ? '' : b.dataset.v; dessine(); return; }
       if (a === 'crit') { s.k = b.dataset.v; const ok = t => t === 'ia' ? s.k === (cur || {}).k : (PAR[s.k] || []).includes(t); if (Array.isArray(s.tags)) s.tags = s.tags.filter(ok); if (s.tag && !ok(s.tag) && s.side === 'ok') s.tag = (s.tags || [])[0] || ''; dessine(); return; }
       if (a === 'suivant') { fini(); const nx = aVoir().find(it => !it.e && it.n !== cur.n); va(nx || null); return; }

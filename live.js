@@ -126,7 +126,7 @@
   // Changement de jeu sans recharger la page : la carte choisie et les résultats étaient ceux de l'ancien jeu
   window.addEventListener('callit:jeu', () => { Object.assign(st, { key: null, lang: null, q: '', results: [], alts: [], picking: null }); });
   async function loadHistFor(c) {
-    const n = String(c.cm % 100).padStart(2, '0');
+    const n = histCle(c.cm);
     if (!HIST.has(n)) { try { const r = await fetch('historique/' + n + '.json', { cache: 'no-cache' }); if (r.ok) HIST.set(n, await r.json()); } catch (e) {} }
     const h = HIST.get(n); if (!h) return;
     const start = new Date(h.start + 'T12:00:00').getTime();
@@ -1368,23 +1368,24 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      pas dans la clé : les constats courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de
      l'analyse : les anciennes réponses ne reviennent plus. */
   const LU_V = '2026-11-29-foils-textures', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
-  async function cleLu(url, side) {
+  async function cleLu(url, side, carte) {
     try {
       if (typeof url !== 'string' || !url.startsWith('data:') || !window.crypto || !crypto.subtle) return null;
-      const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(url)));
+      // la carte reconnue (sa finition) fait partie de la question : même photo + même carte = même résultat
+      const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(carte ? url + '|' + carte : url)));
       return [LU_V, iaModel(), side, Array.from(h.slice(0, 16), b => b.toString(16).padStart(2, '0')).join('')].join('|');
     } catch (e) { return null; }
   }
   const luTout = () => { try { const o = JSON.parse(localStorage.getItem(LU_CLE) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
   const memesContours = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => Math.abs(+v - +b[i]) <= LU_ECART);
-  async function dejaLu(url, side, L) {
-    const k = await cleLu(url, side), e = k && luTout()[k];
+  async function dejaLu(url, side, L, carte) {
+    const k = await cleLu(url, side, carte), e = k && luTout()[k];
     return e && e.r && e.r.j && Date.now() - e.t < LU_DUREE && memesContours(e.L, L) ? JSON.parse(JSON.stringify(e.r)) : null;
   }
-  async function garderLu(url, side, L, r) {
+  async function garderLu(url, side, L, r, carte) {
     // Seulement une vraie lecture (notes données) : une réponse vide ou illisible ne doit pas revenir pendant 30 jours
     const bon = r && !r.err && r.j && r.j.visible !== false && r.j.notes && ['coins', 'bords', 'surface'].some(c => +r.j.notes[c] >= 1);
-    const k = bon && Array.isArray(L) ? await cleLu(url, side) : null; if (!k) return;
+    const k = bon && Array.isArray(L) ? await cleLu(url, side, carte) : null; if (!k) return;
     const tout = Object.assign(luTout(), { [k]: { t: Date.now(), L: L.map(v => Math.round(+v * 100) / 100), r } }), now = Date.now();
     const garde = Object.entries(tout).filter(([, e]) => e && e.t && now - e.t < LU_DUREE).sort((a, b) => b[1].t - a[1].t).slice(0, LU_MAX);
     try { localStorage.setItem(LU_CLE, JSON.stringify(Object.fromEntries(garde))); } catch (e) { /* appareil plein : la réponse reste seulement à l'écran */ }
@@ -1496,9 +1497,9 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         extra.push(...halfZooms(im, L, side, 5500000 - f.url.length - poids(extra), f.k));
         const modele = gros.length ? BORDS_PROMPT.replace('"caches": [', GROS_CHAMP + '"caches": [') : BORDS_PROMPT;
         const plus = lum.length || gros.length, avant = plus && o && o.avant && typeof o.avant === 'object' ? '\n' + BORDS_AVANT(o.avant) : '';
-        const j = await askClaude(iaAuth(), modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (gros.length ? '\n' + BORDS_GROS(gros.length / 2) : '') + avant, 4096, f.url, extra);
-        const r = { j: psaPlafond(grosPhoto(zonesPhoto(j, f.box), f.box), side), lum: lum.length / 2, gros: gros.length / 2 };
-        if (!plus) await garderLu(url, side, L, r);
+        const j = await askClaude(iaAuth(), modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (gros.length ? '\n' + BORDS_GROS(gros.length / 2) : '') + (o && o.carte ? '\n' + o.carte : '') + avant, 4096, f.url, extra);
+        const r = { j: psaPlafond(grosPhoto(zonesPhoto(j, f.box), f.box), side), lum: lum.length / 2, gros: gros.length / 2, carte: o && o.carte ? 1 : 0 };
+        if (!plus) await garderLu(url, side, L, r, o && o.carte);
         return r;
       } catch (e) { return { err: iaError(e) }; }
     },
@@ -1508,7 +1509,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     mode: () => iaModel() === 'claude-sonnet-5-5' ? 'precise' : 'rapide',
     ticket: t => { anaTicket = t || null; },
     rafraichir: () => relayCheck(true),
-    dejaLu: (url, side, L) => dejaLu(url, side, L).catch(() => null),
+    dejaLu: (url, side, L, carte) => dejaLu(url, side, L, carte).catch(() => null),
   };
   const nearGrade = g => (g >= 9.75 ? '10' : g >= 9.25 ? '9.5' : g >= 8.5 ? '9' : g >= 7.5 ? '8' : g >= 6.5 ? '7' : '6');
   function pgHtml() {
