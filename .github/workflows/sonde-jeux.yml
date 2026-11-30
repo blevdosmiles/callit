@@ -1,4 +1,4 @@
-name: Sonde nouveaux jeux (temporaire)
+name: Bases et miniatures Gundam, Digimon (temporaire, avant la fusion)
 on:
   push:
     branches: [claude/project-thread-onb302]
@@ -6,33 +6,33 @@ on:
 permissions:
   contents: write
 jobs:
-  sonde:
+  jeux:
     runs-on: ubuntu-latest
+    timeout-minutes: 200
     steps:
       - uses: actions/checkout@v4
-      - name: Fichiers bruts (compressés)
+      - run: pip install -q pillow
+      - name: Bases
         run: |
-          mkdir -p sonde; cd sonde
           CM=https://downloads.s3.cardmarket.com/productCatalog
-          for g in 24 $(seq 7 30); do
-            [ -f products_singles_$g.json ] && continue
-            curl -fsSL -o products_singles_$g.json $CM/productList/products_singles_$g.json || rm -f products_singles_$g.json
-          done
-          python3 -c "
-          import json,glob
-          for f in sorted(glob.glob('products_singles_*.json')):
-              p=json.load(open(f))['products']; print(f, len(p), [x['name'] for x in p[:3]])
-          "
-          curl -fsSL -o price_guide_24.json $CM/priceGuide/price_guide_24.json
-          D=https://digimoncard.io/api-public
-          curl -fsSL -A 'CallIt/1.0' -o dg_all.json "$D/getAllCards?sort=name&series=Digimon%20Card%20Game&sortdirection=asc" || echo echec all
-          sleep 2
-          curl -fsSL -A 'CallIt/1.0' -o dg_search.json "$D/search?series=Digimon%20Card%20Game" || echo echec search
-          sleep 2
-          curl -fsSL -A 'CallIt/1.0' -o dg_bt1.json "$D/search?card=BT1-001" || echo echec bt1
-          ls -la
-          gzip -9 *.json
-      - name: Enregistrer
+          mkdir -p /tmp/g /tmp/d; R=https://raw.githubusercontent.com/yzRobo/gcg-api/main/data
+          curl -fsSL --retry 3 -o /tmp/g/cards.json $R/cards.json
+          curl -fsSL --retry 3 -o /tmp/g/products.json $R/products.json
+          curl -fsSL --retry 3 -o /tmp/g/products_singles_24.json $CM/productList/products_singles_24.json
+          curl -fsSL --retry 3 -o /tmp/g/price_guide_24.json $CM/priceGuide/price_guide_24.json
+          curl -fsSL --retry 3 -A 'CallIt/1.0' -o /tmp/d/dg_cards.json "https://digimoncard.io/api-public/search?series=Digimon%20Card%20Game"
+          curl -fsSL --retry 3 -o /tmp/d/products_singles_17.json $CM/productList/products_singles_17.json
+          curl -fsSL --retry 3 -o /tmp/d/price_guide_17.json $CM/priceGuide/price_guide_17.json
+          cd outils && python3 jeux_gundam.py /tmp/g ../data/jeux/gun.json && python3 jeux_digimon.py /tmp/d ../data/jeux/dg.json
+          cd ..; git config user.name "callit-bot"; git config user.email "callit-bot@users.noreply.github.com"
+          git add data/jeux/gun.json data/jeux/dg.json; git commit -qm "Bases Gundam et Digimon" && git push
+      - name: Miniatures (une seule fois par image)
         run: |
-          git config user.name "callit-bot"; git config user.email "callit-bot@users.noreply.github.com"
-          git add sonde; git commit -qm "Sonde : Gundam et Digimon (temporaire)" && git push
+          for passe in 1 2 3; do
+            python3 outils/jeux_images.py data/jeux/gun.json img/gun 'https://www.gundam-gcg.com/en/images/cards/card/{im}.webp' 0.3 &
+            python3 outils/jeux_images.py data/jeux/dg.json img/dg 'https://images.digimoncard.io/images/cards/{im}.jpg' 0.7 &
+            wait
+            du -sh img/gun img/dg || true
+            git add img/gun img/dg; git diff --cached --quiet || git commit -qm "Miniatures Gundam et Digimon (passe $passe)"
+            git pull --rebase -q && git push
+          done

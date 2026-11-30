@@ -63,7 +63,9 @@
     op: ['Luffy', 'Zoro', 'Nami', 'Shanks', 'Ace', 'Law', 'Yamato', 'Sanji', 'Hancock', 'Kaido'],
     lor: ['Mickey Mouse', 'Elsa', 'Stitch', 'Maleficent', 'Ariel', 'Belle', 'Simba', 'Ursula', 'Moana', 'Genie'],
     fab: ['Dorinthea', 'Prism', 'Briar', 'Kano', 'Bravo', 'Katsu', 'Rhinar', 'Fai', 'Dash', 'Iyslander'],
-    rb: ['Jinx', 'Ahri', 'Yasuo', 'Lux', 'Teemo', 'Viktor', 'Miss Fortune', 'Darius', 'Volibear', 'Annie']
+    rb: ['Jinx', 'Ahri', 'Yasuo', 'Lux', 'Teemo', 'Viktor', 'Miss Fortune', 'Darius', 'Volibear', 'Annie'],
+    gun: ['Gundam', 'Zaku', 'Unicorn', 'Wing', 'Freedom', 'Strike', 'Exia', 'Barbatos', 'Amuro', 'Char'],
+    dg: ['Agumon', 'Gabumon', 'Omnimon', 'WarGreymon', 'MetalGarurumon', 'Imperialdramon', 'Gallantmon', 'Beelzemon', 'Jesmon', 'Gammamon']
   };
   const ASK = {
     pkm: ['Tes Pokémon préférés ?', 'On te montrera d’abord leurs cartes et leurs enchères.'],
@@ -73,6 +75,8 @@
     lor: ['Tes personnages préférés ?', 'On te montrera d’abord leurs cartes et leurs enchères.'],
     fab: ['Tes héros préférés ?', 'On te montrera d’abord leurs cartes et leurs enchères.'],
     rb: ['Tes champions préférés ?', 'On te montrera d’abord leurs cartes et leurs enchères.'],
+    gun: ['Tes Mobile Suits préférés ?', 'On te montrera d’abord leurs cartes et leurs enchères.'],
+    dg: ['Tes Digimon préférés ?', 'On te montrera d’abord leurs cartes et leurs enchères.'],
     sport: ['Tes équipes et tes joueurs préférés ?', 'On te montrera d’abord leurs enchères.']
   };
 
@@ -236,7 +240,7 @@
   const top = (xs) => { const m = new Map(); for (const x of xs) if (x) m.set(x, (m.get(x) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]).map(x => x[0]); };
   function univ() {
     if (GAME !== 'sport') {
-      const U = { pkm: ['pokemon', 'Pokémon'], mtg: ['magic the gathering', 'Magic'], ygo: ['yugioh', 'Yu-Gi-Oh!'], op: ['one piece card game', 'One Piece'], lor: ['disney lorcana', 'Lorcana'], fab: ['flesh and blood tcg', 'Flesh and Blood'], rb: ['riftbound', 'Riftbound'] }[GAME] || ['trading card', ''];
+      const U = { pkm: ['pokemon', 'Pokémon'], mtg: ['magic the gathering', 'Magic'], ygo: ['yugioh', 'Yu-Gi-Oh!'], op: ['one piece card game', 'One Piece'], lor: ['disney lorcana', 'Lorcana'], fab: ['flesh and blood tcg', 'Flesh and Blood'], rb: ['riftbound', 'Riftbound'], gun: ['gundam card game', 'Gundam'], dg: ['digimon card game', 'Digimon'] }[GAME] || ['trading card', ''];
       return { w: U[0], label: U[1], player: !PKM || J() };
     }
     const its = mineHere(), sp = top(its.map(it => it.sp))[0] || favSports()[0] || 'foot';

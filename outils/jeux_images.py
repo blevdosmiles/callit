@@ -1,4 +1,4 @@
-"""Miniatures des cartes des autres jeux (Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound),
+"""Miniatures des cartes des autres jeux (Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon),
 hébergées avec l'appli.
 
 YGOPRODeck demande d'héberger les images soi-même (pas de lien direct).

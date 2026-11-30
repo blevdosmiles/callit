@@ -69,7 +69,7 @@ function guessCountry() {
 }
 
 const S = Object.assign({
-  game: 'pkm',                // jeu affiché : 'pkm' | 'mtg' | 'ygo' | 'op' | 'lor' | 'fab' | 'rb' | 'sport'
+  game: 'pkm',                // jeu affiché : 'pkm' | 'mtg' | 'ygo' | 'op' | 'lor' | 'fab' | 'rb' | 'gun' | 'dg' | 'sport'
   face: null,                 // 'galerie' | 'marche' (choisi au premier lancement)
   country: guessCountry(),
   currency: 'auto',           // 'auto' = devise du pays
@@ -110,6 +110,8 @@ const GAMES = {
   lor: { name: 'Lorcana', long: 'Disney Lorcana', file: 'data/jeux/lor.json', cm: 'Lorcana', ebay: 'lorcana', size: '63 × 88 mm' },
   fab: { name: 'Flesh and Blood', file: 'data/jeux/fab.json', cm: 'FleshAndBlood', ebay: 'flesh and blood', size: '63 × 88 mm' },
   rb: { name: 'Riftbound', long: 'Riftbound (League of Legends)', file: 'data/jeux/rb.json', cm: 'Riftbound', ebay: 'riftbound', size: '63 × 88 mm' },
+  gun: { name: 'Gundam', long: 'Gundam Card Game', file: 'data/jeux/gun.json', cm: 'Gundam', ebay: 'gundam card game', size: '63 × 88 mm' },
+  dg: { name: 'Digimon', long: 'Digimon Card Game', file: 'data/jeux/dg.json', cm: 'Digimon', ebay: 'digimon card', size: '63 × 88 mm' },
   // Sport : pas de base de cartes, chacun ajoute les siennes (sport.js)
   sport: { name: 'Sport', long: 'Cartes de sport', file: 'data/jeux/sport.json', cm: '', ebay: 'card', size: '63,5 × 88,9 mm' }
 };
@@ -117,7 +119,7 @@ if (!GAMES[S.game]) S.game = 'pkm';
 // Jeu affiché : il peut changer sans recharger la page (switchGame), d'où « let »
 let GAME = S.game, PKM = GAME === 'pkm', GI = GAMES[GAME];
 // Clé d'une carte d'un autre jeu que celui chargé (« mtg:… », « en:… » pour Pokémon) : on la garde telle quelle
-const otherGameKey = k => !!k && (PKM ? /^(mtg|ygo|op|lor|fab|rb|sport):/.test(k) : /^(en|ja|mtg|ygo|op|lor|fab|rb|sport):/.test(k) && !k.startsWith(GAME + ':'));
+const otherGameKey = k => !!k && (PKM ? /^(mtg|ygo|op|lor|fab|rb|gun|dg|sport):/.test(k) : /^(en|ja|mtg|ygo|op|lor|fab|rb|gun|dg|sport):/.test(k) && !k.startsWith(GAME + ':'));
 let SPORT_ON = GAME === 'sport'; // cartes de sport : clés « sport:<id> », ajoutées par l'utilisateur (sport.js)
 const knownKey = k => BYKEY.has(k) || otherGameKey(k) || (SPORT_ON && /^sport:/.test(k || ''));
 const SRC = () => (DB && DB.priceSource) || 'Cardmarket';
@@ -2450,7 +2452,9 @@ const WELCOME_ART = {
   op: [['Nami', 'EB05-055 p3'], ['Monkey.D.Luffy', 'P-001 p2'], ['Roronoa Zoro', 'OP09-076 p2'], ['Shanks', 'OP01-120 p2']],
   lor: [['Elsa - Snow Queen'], ['Stitch - Rock Star'], ['Mickey Mouse - Brave Little Tailor'], ['Maleficent - Monstrous Dragon']],
   fab: [['Dorinthea Ironsong'], ['Prism, Sculptor of Arc Light'], ['Briar, Warden of Thorns'], ['Kano, Dracai of Aether']],
-  rb: [['Jinx - Loose Cannon'], ['Ahri - Nine-Tailed Fox'], ['Yasuo - Unforgiven'], ['Teemo - Scout']]
+  rb: [['Jinx - Loose Cannon'], ['Ahri - Nine-Tailed Fox'], ['Yasuo - Unforgiven'], ['Teemo - Scout']],
+  gun: [['Gundam', 'GD01-001'], ['Wing Gundam Zero'], ['Unicorn Gundam (Destroy Mode)'], ["Char's Gelgoog"]],
+  dg: [['Omnimon'], ['WarGreymon'], ['MetalGarurumon'], ['Agumon']]
 };
 function welcomeArt() {
   if (PKM) return ['en:sv01:210', 'en:sv08.5:164', 'en:sv08.5:156', 'en:sv08.5:155', 'en:sv08.5:165'];
@@ -3038,7 +3042,9 @@ const DECK_PARTS = {
   ygo: [['m', 'Main Deck', 'Main'], ['x', 'Extra Deck', 'Extra'], ['r', 'Side Deck', 'Side']],
   lor: [['m', 'Deck', 'Deck']],
   fab: [['m', 'Deck', 'Deck'], ['r', 'Réserve', 'Sideboard']],
-  rb: [['l', 'Légende', 'Legend'], ['c', 'Champion', 'Champion'], ['m', 'Deck principal', 'Mainboard'], ['u', 'Runes', 'Runes'], ['b', 'Champs de bataille', 'Battlefields'], ['r', 'Réserve', 'Sideboard']]
+  rb: [['l', 'Légende', 'Legend'], ['c', 'Champion', 'Champion'], ['m', 'Deck principal', 'Mainboard'], ['u', 'Runes', 'Runes'], ['b', 'Champs de bataille', 'Battlefields'], ['r', 'Réserve', 'Sideboard']],
+  gun: [['m', 'Deck', 'Deck'], ['u', 'Ressources', 'Resource']],
+  dg: [['m', 'Deck principal', 'Main'], ['e', 'Digi-Œufs', 'Egg']]
 };
 const deckParts = () => DECK_PARTS[GAME] || DECK_PARTS.pkm;
 const deckSize = d => (d.list || []).reduce((a, x) => a + x[0], 0);
@@ -3061,6 +3067,7 @@ const saveDecks = () => { save('decks', myDecks); syncSoon(); };
 const PART_OF = { pokemon: 'p', 'pokémon': 'p', trainer: 't', trainers: 't', dresseur: 't', dresseurs: 't', energy: 'e', 'énergie': 'e', 'énergies': 'e', energie: 'e', energies: 'e',
   leader: 'l', character: 'c', characters: 'c', personnage: 'c', personnages: 'c', event: 'v', events: 'v', 'événement': 'v', 'événements': 'v', stage: 's', stages: 's', lieu: 's', lieux: 's',
   legend: 'l', 'légende': 'l', champion: 'c', runes: 'u', rune: 'u', battlefields: 'b', battlefield: 'b', 'champs de bataille': 'b',
+  resource: 'u', resources: 'u', ressources: 'u', 'resource deck': 'u', egg: 'e', eggs: 'e', 'egg deck': 'e', 'digi eggs': 'e', 'œufs': 'e', 'digi œufs': 'e',
   deck: 'm', main: 'm', mainboard: 'm', 'main deck': 'm', 'deck principal': 'm', sideboard: 'r', side: 'r', 'side deck': 'r', 'réserve': 'r', reserve: 'r', extra: 'x', 'extra deck': 'x',
   creature: 'm', creatures: 'm', sorcery: 'm', instant: 'm', land: 'm', lands: 'm', monster: 'm', monsters: 'm', spell: 'm', spells: 'm', trap: 'm', traps: 'm' };
 // Codes de sets (TWM, MEG…) appris des listes de tournoi : code + numéro → clé CallIt!
@@ -3124,7 +3131,9 @@ const DECK_EXAMPLE = {
   ygo: 'Main&#10;3 Ash Blossom &amp; Joyous Spring&#10;3 Maxx &quot;C&quot;&#10;&#10;Extra&#10;1 Accesscode Talker',
   lor: '4 Elsa - Snow Queen&#10;4 Stitch - Rock Star&#10;4 Be Prepared',
   fab: '1 Dorinthea Ironsong&#10;3 Steelblade Supremacy (Red)&#10;3 Driving Blade (Red)',
-  rb: 'Legend&#10;1 Jinx - Loose Cannon&#10;&#10;Mainboard&#10;3 Get Excited!&#10;&#10;Runes&#10;6 Fury Rune'
+  rb: 'Legend&#10;1 Jinx - Loose Cannon&#10;&#10;Mainboard&#10;3 Get Excited!&#10;&#10;Runes&#10;6 Fury Rune',
+  gun: '4 Gundam GD01-001&#10;4 Amuro Ray ST01-010&#10;&#10;Resource&#10;10 Resource',
+  dg: 'Egg&#10;4 Koromon&#10;&#10;Main&#10;4 Agumon BT1-010&#10;4 Greymon BT1-015'
 };
 function viewMyDeckNew() {
   return `<div class="top">${backBtn()}<h1 class="title">Nouveau deck</h1></div>
@@ -4025,7 +4034,7 @@ function viewStats() {
   const tile = (v, l, sub) => `<div class="panel statt"><div class="num">${n(v)}</div><div class="sub">${l}</div>${sub ? `<div class="small">${sub}</div>` : ''}</div>`;
   const pctOf = (a, b) => b ? Math.round(100 * a / b) + ' % des comptes' : '';
   const cardLine = (r, i) => {
-    const c = BYKEY.get(r.key), g = /^(mtg|ygo|op|lor|fab|rb):/.exec(r.key || ''), lab = c ? cardName(c) : (r.key || '');
+    const c = BYKEY.get(r.key), g = /^(mtg|ygo|op|lor|fab|rb|gun|dg):/.exec(r.key || ''), lab = c ? cardName(c) : (r.key || '');
     const sub = c ? esc(setName(c.set)) + ' · ' + esc(numLabel(c)) : g ? esc(GAMES[g[1]].name) : '';
     const inner = `<span class="statrank">${i + 1}</span>${c ? `<span class="thumb">${cimg(c)}</span>` : ''}<span class="mid"><b>${esc(lab)}</b><span>${sub}</span></span><span class="px"><b class="num">${n(r.n)}</b><span class="small">${r.n > 1 ? 'personnes' : 'personne'}</span></span>`;
     return c ? `<a class="line" href="#/carte/${encodeURIComponent(r.key)}">${inner}</a>` : `<div class="line">${inner}</div>`;

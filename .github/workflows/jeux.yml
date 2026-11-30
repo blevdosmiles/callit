@@ -70,12 +70,29 @@ jobs:
           curl -fsSL --retry 3 -o products_singles_22.json $CM/productList/products_singles_22.json
           curl -fsSL --retry 3 -o price_guide_22.json $CM/priceGuide/price_guide_22.json
           cd $GITHUB_WORKSPACE/outils && python3 jeux_riftbound.py /tmp/r ../data/jeux/rb.json
+      - name: Gundam (gcg-api + Cardmarket)
+        continue-on-error: true
+        run: |
+          mkdir -p /tmp/g; CM=https://downloads.s3.cardmarket.com/productCatalog; R=https://raw.githubusercontent.com/yzRobo/gcg-api/main/data
+          curl -fsSL --retry 3 -o /tmp/g/cards.json $R/cards.json
+          curl -fsSL --retry 3 -o /tmp/g/products.json $R/products.json || true
+          curl -fsSL --retry 3 -o /tmp/g/products_singles_24.json $CM/productList/products_singles_24.json
+          curl -fsSL --retry 3 -o /tmp/g/price_guide_24.json $CM/priceGuide/price_guide_24.json
+          cd outils && python3 jeux_gundam.py /tmp/g ../data/jeux/gun.json
+      - name: Digimon (DigimonCard.io + Cardmarket)
+        continue-on-error: true
+        run: |
+          mkdir -p /tmp/d; CM=https://downloads.s3.cardmarket.com/productCatalog
+          curl -fsSL --retry 3 -A 'CallIt/1.0' -o /tmp/d/dg_cards.json "https://digimoncard.io/api-public/search?series=Digimon%20Card%20Game"
+          curl -fsSL --retry 3 -o /tmp/d/products_singles_17.json $CM/productList/products_singles_17.json
+          curl -fsSL --retry 3 -o /tmp/d/price_guide_17.json $CM/priceGuide/price_guide_17.json
+          cd outils && python3 jeux_digimon.py /tmp/d ../data/jeux/dg.json
       - name: Enregistrer les bases
         run: |
           ls -la data/jeux
           git config user.name "callit-bot"; git config user.email "callit-bot@users.noreply.github.com"
           git add data/jeux
-          git diff --cached --quiet || git commit -m "Bases des autres jeux (Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound)"
+          git diff --cached --quiet || git commit -m "Bases des autres jeux (Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon)"
           git pull --rebase -q && git push
       - name: Miniatures des autres jeux (une seule fois par image)
         run: |
@@ -84,6 +101,8 @@ jobs:
           python3 outils/jeux_images.py data/jeux/lor.json img/lor 'https://api.lorcana.ravensburger.com/images/en/{im}.jpg' 0.2 &
           python3 outils/jeux_images.py data/jeux/fab.json img/fab 'https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/{im}.webp' 0.1 &
           python3 outils/jeux_images.py data/jeux/rb.json img/rb 'https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/{im}.png' 0.2 &
+          python3 outils/jeux_images.py data/jeux/gun.json img/gun 'https://www.gundam-gcg.com/en/images/cards/card/{im}.webp' 0.3 &
+          python3 outils/jeux_images.py data/jeux/dg.json img/dg 'https://images.digimoncard.io/images/cards/{im}.jpg' 0.7 &
           wait
           du -sh img/* || true
           git add img
