@@ -127,6 +127,16 @@
   render = function (keepFocus) {
     if (route() === 'ma-carte' && typeof DB !== 'undefined' && DB) {
       const key = param('carte'); if (key && !CTR.key) CTR.key = key;
+      // Analyse lancée depuis le Scanner et finie, carte connue : la belle page de l'Analyse complète tout de suite (Jérémie,
+      // 30/11/2026 : « ça m'envoie même pas sur la belle page avec analyse direct »). Le retour ramène ici. Pendant l'écran
+      // d'attente, la page change en dessous : « Voir le résultat » la montre. En cas d'erreur, on reste ici (message affiché).
+      const sc = SCN().SC;
+      if (sc && sc.versAnalyse && CTR.key) {
+        const rep = f => { const i = imgOf(f); return i && (CTR.iaAll || {})[i]; };
+        const fini = ['recto', 'verso'].every(f => !imgOf(f) || (rep(f) && !rep(f).wait));
+        if (fini && ctrIaFaces().length) { sc.versAnalyse = false; if (typeof ctrFace === 'function') ctrFace('recto'); CTR.mode = 'analyser'; location.hash = '#/analyse' + k(); return; }
+        if (fini) sc.versAnalyse = false;
+      }
       document.body.dataset.face = typeof G === 'function' && G() ? 'galerie' : 'marche';
       // Les champs de recherche gardent ce qui est tapé quand la page se redessine (fin de l'analyse, lecture de la carte)
       const q = document.getElementById('agq'), val = q && q.value, focus = q && document.activeElement === q;

@@ -168,7 +168,8 @@
     const aMaCarte = () => { CTR.mode = 'scanner'; face('recto'); location.hash = '#/ma-carte' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); };
     // Sans compte : la carte, sa cote et le centrage ; l'état se propose sur « Ma carte »
     if (!iaOk()) { aMaCarte(); reconnaitre(fichier); return; }
-    if (!aRelancer().length) { aMaCarte(); reconnaitre(fichier); return; }
+    // Déjà analysée (« Voir le résultat ») : la page de l'Analyse complète, comme à la fin d'une analyse
+    if (!aRelancer().length) { SC.versAnalyse = true; aMaCarte(); reconnaitre(fichier); return; }
     // La carte est déjà analysée et des détails nouveaux arrivent : l'Analyse poussée refait les faces qui en ont
     if (FACES.every(f => !imgOf(f) || lu(f)) && window.CallItLumiere && CallItLumiere.analyser) { await preparer(); FACES.forEach(f => { if (!imgOf(f)) return; const d = CallItLumiere.etat(f), P = SC.prep[f]; d.p = { 1: P.p[0], 2: P.p[1] }; d.g = P.g.map(x => ({ id: x.id, url: x.url, th: x.th, ou: '' })); d.skip = true; }); CallItLumiere.analyser(); return; }
     await preparer();
@@ -195,6 +196,8 @@
     if (!iaOk() || !imgOf('recto')) return;
     if (!SC.prep) await preparer();
     const prep = SC.prep; face('recto');
+    // Fin de l'analyse : on mène tout droit à la page de l'Analyse complète (ma-carte.js), « Ma carte » reste au retour
+    SC.versAnalyse = true;
     ctrIaRun({
       gros: { recto: prep.recto.g.map(x => x.url), verso: prep.verso.g.map(x => x.url) },
       lum: { recto: prep.recto.p.map(x => x.al), verso: prep.verso.p.map(x => x.al) },
