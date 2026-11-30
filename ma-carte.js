@@ -64,11 +64,11 @@
   /* ---------- 1 · Le centrage ---------- */
   function blocCentrage() {
     const rr = agFace('recto'), rv = agFace('verso'), fait = rr || rv;
-    const ligne = (f, r) => `<div class="mc-l"><span>${F(f === 'recto' ? 'Recto' : 'Verso')}</span><b class="num">${r ? fr(r) : '—'}</b>${imgOf(f) ? `<button type="button" class="linkbtn mc-lien" data-mc="traits" data-v="${f}">${F('Ajuster les traits')}</button>` : ''}</div>`;
+    const ligne = (f, r) => `<div class="mc-l"><span>${F(f === 'recto' ? 'Recto' : 'Verso')}</span><b class="num">${r ? fr(r) : '—'}</b>${imgOf(f) ? `<button type="button" class="linkbtn mc-lien" data-mc="traits" data-v="${f}">${F('Vérifier le centrage')}</button>` : ''}</div>`;
     return `<div class="panel mc-bloc"><span class="mc-n${fait ? '' : ' off'}">1</span><div class="stack" style="gap:6px;min-width:0;flex:1">
       <b>${F('Centrage')}</b>
       ${ligne('recto', rr)}${imgOf('verso') ? ligne('verso', rv) : `<span class="small">${F('Recto seulement.')} <a class="mc-lien" href="#/scanner${k()}">${F('Ajouter le verso')}</a></span>`}
-      ${!fait ? `<span class="small">${F('Vérifie les traits pour avoir le centrage.')}</span>` : ['recto', 'verso'].some(f => imgOf(f) && MC.vu[f] !== imgOf(f)) ? `<span class="small">${F('Mesuré tout seul sur ta photo : touche « Ajuster les traits » pour vérifier.')}</span>` : ''}</div></div>`;
+      ${!fait ? `<span class="small">${F('Vérifie les traits pour avoir le centrage.')}</span>` : ['recto', 'verso'].some(f => imgOf(f) && MC.vu[f] !== imgOf(f)) ? `<span class="small">${F('Mesuré tout seul sur ta photo : touche « Vérifier le centrage » pour le contrôler.')}</span>` : ''}</div></div>`;
   }
 
   /* ---------- 2 · Coins, bords et surface ---------- */

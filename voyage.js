@@ -519,17 +519,6 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     return apps;
   }
   // « Scanner » du menu : la personne choisit ensuite une carte (photo) ou tout un album
-  function openScanChoice() {
-    closeMenu();
-    const d = document.createElement('dialog'); d.className = 'sheet';
-    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">Scanner…</b><div class="dw-scan"><label class="dw-tile" role="button"><span class="hl-sw" style="background:#0a7a44">${icon('camera', 22)}</span><b>Une carte</b><span>Une photo, et tu as son prix.</span><input type="file" accept="image/*" capture="environment" class="sr" id="scanfile2"></label><a class="dw-tile" href="#/scan"><span class="hl-sw" style="background:#16161a">${icon('deck', 22)}</span><b>Un album</b><span>Page par page, tout va dans ta collection.</span></a></div><button class="btn small" value="" style="align-self:center">Annuler</button></form>`;
-    document.body.appendChild(d);
-    if (typeof i18nApply === 'function') i18nApply(d);
-    d.addEventListener('change', () => setTimeout(() => d.close(), 0));
-    d.addEventListener('click', e => { if (e.target.closest('a[href]')) setTimeout(() => d.close(), 0); });
-    d.addEventListener('close', () => d.remove());
-    d.showModal();
-  }
   function openRoute(s) {
     const d = document.createElement('dialog'); d.className = 'sheet';
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">Y aller avec…</b>${routeApps(s).map(([k, n, u]) => `<a class="btn ${k === V.mapApp ? 'primary' : ''}" href="${esc(u)}" target="_blank" rel="noopener" data-app="${k}">${esc(n)}</a>`).join('')}<button class="btn" value="">Annuler</button><div class="note">L’appli s’ouvre si elle est installée sur ton téléphone, sinon son site. CallIt! retient ton choix pour la prochaine fois.</div></form>`;
@@ -685,7 +674,9 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       app.querySelectorAll('.dw-btn').forEach(b => b.remove()); addMenuBtn();
     }
     else if (a === 'vymenuclose') closeMenu();
-    else if (a === 'vyscan') openScanChoice();
+    // « Scanner » mène tout droit à l'écran Recto / Verso / Détails (Jérémie, 30/11/2026 : il arrivait sur la fiche de la carte
+    // au lieu de pouvoir mesurer et analyser). L'album reste en lien sur cet écran.
+    else if (a === 'vyscan') { closeMenu(); if (window.CallItScanner) CallItScanner.neuf(''); if (location.hash.startsWith('#/scanner')) render(); else location.hash = '#/scanner'; }
     else if (a === 'vytuilesx') { S.tuiles = false; saveS(); render(); toast(tr('Tuiles masquées. Elles reviennent dans Réglages > Affichage.')); }
     else if (a === 'vyme') aroundMe();
     else if (a === 'vygo') { const s = findShop(el.dataset.id); if (s) openRoute(s); }
