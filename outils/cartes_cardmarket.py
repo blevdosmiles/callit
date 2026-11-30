@@ -49,7 +49,16 @@ for p in singles:
     name, att = (m.group(1), m.group(2)) if m else (p['name'], '')
     items.append([p['idProduct'], name, att, p['idExpansion'], f(g, 'low'), f(g, 'trend'), f(g, 'avg30'), f(g, 'avg7'), f(g, 'avg1')])
 used = {x[3] for x in items}
-out = {'generated': d.get('generated'), 'exps': {str(e): n for e, n in exps.items() if e in used}, 'items': items}
+# Nom anglais (Cardmarket) des dresseurs et énergies japonais de la base : leur nom n'y est qu'en japonais, et le scan en a besoin
+# pour retrouver la même carte d'un set japonais sans image (ex. ファイトゴング M2a 155 = Fighting Gong de me01) — 30/11/2026
+sing = {p['idProduct']: p for p in singles}
+noms_en = {}
+for c in d['cards']:
+    if c.get('dex') or not c.get('cm') or 'en' in c['n'] or c['cm'] not in sing: continue
+    nm = re.sub(r'\s*[\[(].*$', '', sing[c['cm']]['name']).strip()
+    if nm: noms_en[str(c['cm'])] = nm
+out = {'generated': d.get('generated'), 'exps': {str(e): n for e, n in exps.items() if e in used}, 'items': items, 'noms_en': noms_en}
 json.dump(out, open('data/cm_extra.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+print('noms anglais des dresseurs japonais :', len(noms_en))
 print('cartes ajoutées :', len(items), '· extensions :', len(used), '· dont nommées :', len(out['exps']))
 for e in list(used)[:25]: print('  ', e, out['exps'].get(str(e), '(sans nom)'))
