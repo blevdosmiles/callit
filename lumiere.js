@@ -264,7 +264,7 @@
     }
     let rates = 0;
     await Promise.all(jobs.map(async J => {
-      const r = await CallItIA.bords(J.img, J.f, J.L, { lum: J.lum.length ? J.lum : null, gros: J.gros.length ? J.gros : null, avant: J.prec }); // avant : la lecture d'avant, vérifiée point par point
+      const r = await CallItIA.bords(J.img, J.f, J.L, { lum: J.lum.length ? J.lum : null, gros: J.gros.length ? J.gros : null, avant: J.prec, carte: typeof finitionIA === 'function' ? finitionIA(CTR.key && BYKEY.get(CTR.key), J.f) : '' }); // avant : la lecture d'avant, vérifiée point par point
       if (r && r.j && !r.err && r.j.visible !== false && imgOf(J.f) === J.img) {
         (CTR.iaAll = CTR.iaAll || {})[J.img] = { img: J.img, ...r }; put(J.img, { img: J.img, ...r });
         const gp = Array.isArray(r.j.gros_plans) ? r.j.gros_plans.filter(g => g && typeof g === 'object') : [];

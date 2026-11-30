@@ -288,6 +288,7 @@ dialog.sheet::backdrop { background: rgba(22,22,26,.4); }
 .logo { display: inline-flex; align-items: center; gap: .35em; font-family: var(--serif); font-weight: 700; letter-spacing: -.02em; line-height: 1; color: var(--ink); }
 .logo svg { flex: none; }
 .logo .it, .it { color: var(--gain); }
+.call { color: var(--ink); font-weight: 700; } .vn-txt .call { color: inherit; font-weight: inherit; } .call + .it { font-weight: 700; } .call-inv { color: inherit; }
 .it-inv { color: #4cc98a; } :root[data-theme="dark"] .it-inv { color: #0a7a44; }
 
 /* Chiffres 30 j / 7 j / hier / aujourd'hui, et courbe sobre */

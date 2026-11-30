@@ -1,0 +1,201 @@
+{
+ "_": "Calendrier des sorties du JCC Pokémon, rempli à la main depuis les annonces officielles (pokemon.com en français, italien et anglais ; pokemon-card.com pour le Japon). zone : int = The Pokémon Company International (même jour en Europe, au Royaume-Uni et aux États-Unis, vérifié sur les pages FR, IT et EN), jp = Japon. d = AAAA-MM-JJ, ou AAAA-MM quand l'annonce ne donne que le mois. n = nom par langue (en par défaut). p = produits [nom FR, boosters ou null]. src = annonce utilisée. Une date n'entre ici qu'avec sa source. id = identifiant fixe (rappels « Me prévenir » : ne jamais le changer une fois publié).",
+ "maj": "2026-11-30",
+ "sorties": [
+  {
+   "id": "int-2027-02-06-mega-evolutionflowing-fists",
+   "d": "2027-02-06",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "fr": "Méga-Évolution – Poings Fluides",
+    "it": "Megaevoluzione - Colpi Danzanti",
+    "en": "Mega Evolution—Flowing Fists"
+   },
+   "info": "Plus de 110 cartes, dont 15 cartes Pokémon et Dresseur à illustration spéciale.",
+   "p": [
+    [
+     "Coffret Dresseur d’élite",
+     null
+    ],
+    [
+     "Présentoir de boosters",
+     null
+    ],
+    [
+     "Blister",
+     3
+    ],
+    [
+     "Boîtier Stratégies et Combats",
+     null
+    ],
+    [
+     "Booster à suspendre",
+     null
+    ]
+   ],
+   "src": [
+    {
+     "t": "pokemon.com (FR), 19/11/2026",
+     "u": "https://www.pokemon.com/fr/actualites/lextension-mega-evolution-poings-fluides-du-jcc-pokemon-arrive-le-6-fevrier-2027"
+    },
+    {
+     "t": "Liste des produits : iCv2, 19/11/2026",
+     "u": "https://icv2.com/articles/news/view/63927/the-pokemon-company-announced-mega-evolution-flowing-fists"
+    }
+   ]
+  },
+  {
+   "id": "jp-2026-11-27-hadou-seeker",
+   "d": "2026-11-27",
+   "zone": "jp",
+   "set": null,
+   "n": {
+    "fr": "Hadou Seeker (ハドウシーカー)",
+    "en": "Hadou Seeker (ハドウシーカー)"
+   },
+   "info": "Booster à 200 ¥.",
+   "p": [
+    [
+     "Booster",
+     1
+    ]
+   ],
+   "src": [
+    {
+     "t": "pokemon-card.com",
+     "u": "https://www.pokemon-card.com/products/"
+    }
+   ]
+  },
+  {
+   "id": "jp-2026-11-13-mega-special-deck-set-mega-feraligatr-me",
+   "d": "2026-11-13",
+   "zone": "jp",
+   "set": null,
+   "n": {
+    "fr": "Coffret de decks spéciaux MEGA (Méga-Aligatueur, Méga-Dracolosse, Méga-Ectoplasma)",
+    "en": "MEGA Special Deck Set (Mega Feraligatr, Mega Dragonite, Mega Gengar)"
+   },
+   "info": "5 500 ¥.",
+   "p": [],
+   "src": [
+    {
+     "t": "pokemon-card.com",
+     "u": "https://www.pokemon-card.com/products/"
+    }
+   ]
+  },
+  {
+   "id": "int-2026-11-30th-celebration-three-new-collections",
+   "d": "2026-11",
+   "zone": "int",
+   "set": "30th",
+   "n": {
+    "fr": "30ᵉ Anniversaire : trois nouveaux coffrets",
+    "en": "30th Celebration: three new collections"
+   },
+   "p": [
+    [
+     "Collection Ultra-Premium 30ᵉ Anniversaire",
+     30
+    ],
+    [
+     "Collection Premium Métamorph 30ᵉ Anniversaire",
+     8
+    ],
+    [
+     "Collection avec figurine 30ᵉ Anniversaire (Mew ou Mewtwo)",
+     5
+    ]
+   ],
+   "src": [
+    {
+     "t": "pokemon.com (FR), 2/11/2026",
+     "u": "https://www.pokemon.com/fr/actualites/decouvrez-tous-les-produits-du-jcc-pokemon-qui-sortiront-en-novembre-2026"
+    }
+   ]
+  },
+  {
+   "id": "int-2026-11-06-mega-evolutiondelta-reign",
+   "d": "2026-11-06",
+   "zone": "int",
+   "set": "me06",
+   "n": {
+    "fr": "Méga-Évolution – Règne Delta",
+    "it": "Megaevoluzione - Dominio Delta",
+    "en": "Mega Evolution—Delta Reign"
+   },
+   "p": [
+    [
+     "Présentoir de boosters",
+     36
+    ],
+    [
+     "Coffret Dresseur d’élite",
+     9
+    ],
+    [
+     "Boîtier Stratégies et Combats",
+     4
+    ],
+    [
+     "Lot de boosters",
+     6
+    ]
+   ],
+   "src": [
+    {
+     "t": "pokemon.com (FR), 2/11/2026",
+     "u": "https://www.pokemon.com/fr/actualites/decouvrez-tous-les-produits-du-jcc-pokemon-qui-sortiront-en-novembre-2026"
+    }
+   ]
+  },
+  {
+   "id": "int-2026-09-16-30th-celebration",
+   "d": "2026-09-16",
+   "zone": "int",
+   "set": "30th",
+   "n": {
+    "fr": "30ᵉ Anniversaire",
+    "en": "30th Celebration"
+   },
+   "info": "Première sortie le même jour dans le monde entier, Japon compris.",
+   "p": [],
+   "src": [
+    {
+     "t": "PokeBeach, 23/09/2026 (première sortie mondiale le même jour)",
+     "u": "https://www.pokebeach.com/2026/09/30th-celebration-pull-rates-and-most-valuable-cards-worldwide-friendliest-pull-rates-of-the-modern-era"
+    },
+    {
+     "t": "pokemon-card.com (date japonaise)",
+     "u": "https://www.pokemon-card.com/products/"
+    }
+   ]
+  },
+  {
+   "id": "jp-2026-09-16-30th-celebration",
+   "d": "2026-09-16",
+   "zone": "jp",
+   "set": "30th",
+   "n": {
+    "fr": "30th CELEBRATION",
+    "en": "30th CELEBRATION"
+   },
+   "info": "Booster à 360 ¥, sortie le même jour que le reste du monde.",
+   "p": [
+    [
+     "Booster",
+     1
+    ]
+   ],
+   "src": [
+    {
+     "t": "pokemon-card.com",
+     "u": "https://www.pokemon-card.com/products/"
+    }
+   ]
+  }
+ ]
+}

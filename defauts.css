@@ -7,7 +7,8 @@ dialog.ctr-dv::backdrop { background: var(--bg); }
 .ctr-dv-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; background: var(--surface); border-radius: var(--r-m); padding: 10px 14px; }
 .ctr-dv-note > b { font-family: var(--serif); font-size: var(--t-l); }
 .ctr-dv-app { flex-basis: 100%; }
-.ctr-dv-card { position: relative; width: min(100%, 300px, 52dvh); margin: 0 auto; overflow: hidden; border-radius: 12px; box-shadow: 0 8px 22px rgba(0,0,0,.25); background: var(--ph1); }
+.ctr-dv-card { position: relative; width: min(100%, 300px, 52dvh); margin: 0 auto; overflow: visible; border-radius: 12px; box-shadow: 0 8px 22px rgba(0,0,0,.25); background: var(--ph1); }
+.ctr-dv-clip { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
 .ctr-dv-card img { position: absolute; max-width: none; pointer-events: none; user-select: none; -webkit-user-select: none; }
 .ctr-dv-card.ajout { cursor: crosshair; outline: 3px dashed #2563eb; outline-offset: 3px; }
 .ctr-dv-mk { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; border: 2px solid #fff; background: #16161a; color: #fff; font: 700 13px var(--sans); display: grid; place-items: center; padding: 0; cursor: pointer; box-shadow: 0 1px 5px rgba(0,0,0,.45); }
@@ -101,7 +102,7 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 .dv2-prog { display: flex; gap: 6px; padding: 0 16px; }
 .dv2-prog i { flex: 1; height: 4px; border-radius: 3px; background: rgba(255,255,255,.2); }
 .dv2-prog i.on { background: #fff; } .dv2-prog i.ok { background: #4fc28a; } .dv2-prog i.ko { background: #e2685e; }
-.dv2-scene { flex: 1 1 auto; min-height: 150px; display: grid; place-items: center; padding: 10px 16px; }
+.dv2-scene { flex: 1 1 auto; min-height: 150px; display: grid; place-items: center; padding: 18px 26px; }
 .dv2-card.ctr-dv-card { width: auto; height: 100%; max-height: 100%; max-width: 100%; border-radius: 10px; background: #111; box-shadow: 0 26px 40px -14px rgba(0,0,0,.9), 0 0 40px rgba(255,255,255,.08); }
 .dv2-card.ajout { outline-color: #fff; }
 .dv2-mk { background: rgba(20,20,24,.78); }
