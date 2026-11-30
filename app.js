@@ -4127,6 +4127,7 @@ async function savePushToken() {
 const PUSH_TYPES = [
   ['cartes', 'Cartes recherchées', 'Quand on trouve une carte de tes envies.'],
   ['avis', 'Avis sur mes analyses', 'Quand des visiteurs donnent leur avis sur ta carte.'],
+  ['sorties', 'Sorties Pokémon', 'Quand une nouvelle extension ou un coffret est annoncé.'],
   ['nouveautes', 'Nouveautés CallIt!', 'Rarement : une nouvelle fonction utile.']
 ];
 const pushPrefs = () => load('pushTypes', {}); // { avis: { off: 1764423000000 } } : seules les notifications coupées y sont

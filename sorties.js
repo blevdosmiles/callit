@@ -1,0 +1,285 @@
+/* CallIt! · Sorties et « ce qu'on tire en moyenne » (30/11/2026, demande de Jérémie)
+   1. Écran #/sorties : calendrier des sorties du JCC Pokémon (data/sorties.json, rempli à la main depuis les annonces
+      officielles, avec la source de chaque date). Deux zones : Europe et États-Unis (même jour partout, The Pokémon Company
+      International) et Japon.
+   2. Fiche d'un produit scellé : ce qu'on tire en moyenne en ouvrant ses boosters = somme, pour chaque rareté, de
+      (taux par booster × cote CallIt! moyenne des cartes de cette rareté) × nombre de boosters, à côté de la cote du produit.
+      Taux : articles « Pull Rates » de TCGplayer (data/taux_drop.json, chaque set cite son article et ses boosters ouverts).
+      On suppose, comme TCGplayer, que chaque carte d'une rareté sort aussi souvent que les autres. Seules les raretés
+      mesurées comptent : communes, peu communes, rares et reverses ne sont jamais ajoutées (la moyenne est donc un plancher).
+      Plus le top 3 des cartes les plus chères du set, avec leur chance par booster.
+   3. Accueil Marché : les scellés qui rendent la plus grande part de leur prix en moyenne, et le classement complet (#/rendement).
+   Nombre de boosters : seulement les formats sûrs (annonces officielles : présentoir 36, coffret Dresseur d'élite 9,
+   lot de boosters 6, Stratégies et Combats 4, blisters « N-Pack », « (N Boosters) » dans le nom) et quelques coffrets
+   relevés un par un. Les autres produits (coffrets Pokémon Center, collections, tins…) n'ont pas de calcul.
+   Fichier séparé de app.js : il réutilise ses fonctions (DB, CARDS, SEALED, loadSealed, sealSet, sPrice, price, eur, cimg…). */
+(function () {
+  'use strict';
+  if (typeof render !== 'function' || typeof viewSealed !== 'function') return;
+
+  let TAUX = null, SORTIES = null;
+  const got = {};
+  function charge(nom, set) {
+    if (got[nom]) return; got[nom] = 1;
+    fetch('data/' + nom + '.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (j) { set(j); render(); } }).catch(() => { got[nom] = 0; });
+  }
+  const taux = () => { if (!TAUX) charge('taux_drop', j => { TAUX = j; EV.clear(); }); return TAUX; };
+  const sorties = () => { if (!SORTIES) charge('sorties', j => { SORTIES = j; }); return SORTIES; };
+
+  const RAR = {
+    'Double rare': 'Double rare', 'Ultra Rare': 'Ultra rare', 'Illustration rare': 'Illustration rare',
+    'Special illustration rare': 'Illustration spéciale', 'Hyper rare': 'Hyper rare (dorée)', 'Mega Hyper Rare': 'Méga hyper rare (dorée)',
+    'Mega Attack Rare': 'Méga attaque rare', 'ACE SPEC Rare': 'ACE SPEC', 'Shiny rare': 'Chromatique', 'Shiny Ultra Rare': 'Ultra rare chromatique',
+    'Futuristic Rare': 'Futuriste rare', 'RGB Rare': 'Rare RVB', 'Black White Rare': 'Rare Noir et Blanc', '30th-c': 'Collection Classique'
+  };
+  const rarNom = k => tr(RAR[k] || k);
+
+  /* Nombre de boosters d'un produit européen. null = on ne sait pas (pas de calcul). */
+  const UN_PAR_UN = { // relevés dans l'annonce officielle du 2/11/2026 (pokemon.com)
+    895577: { n: 29, plus: 'un booster spécial de 3 cartes Collection Classique' }, // Collection Ultra-Premium Mentali-ex : 30 boosters dont 1 spécial
+    895578: { n: 29, plus: 'un booster spécial de 3 cartes Collection Classique' }, // … Noctali-ex
+    895574: { n: 8 }, // Collection Premium Métamorph
+    895575: { n: 5 }, 895576: { n: 5 } // Collections avec figurine Mewtwo et Mew
+  };
+  function boosters(x) {
+    if (!x || x.asia || /\bID\/TH\b|Indonesian|Thai\b/i.test(x.name)) return null; // éditions d'Asie que le repérage « asia » ne voit pas
+    if (UN_PAR_UN[x.id]) return UN_PAR_UN[x.id];
+    const n = x.name; let m;
+    if (/Fun Pack|Jumbo|\(\d+ Cards?\)|Display|Pokémon Center|Classic Collection|Stadium|Case$/i.test(n) && !/24 Sleeved Booster Case$/i.test(n)) return null;
+    if (/24 Sleeved Booster Case$/i.test(n)) return { n: 24 };
+    if ((m = n.match(/\((\d+) Boosters?\)/i))) return { n: +m[1] };
+    if (/Booster Box$/i.test(n)) return { n: 36 };
+    if (/Booster Bundle$/i.test(n)) return { n: 6 };
+    if (/Elite Trainer Box$/i.test(n)) return { n: 9 };
+    if (/Build & Battle Box$/i.test(n)) return { n: 4 };
+    if ((m = n.match(/(\d)-Pack Blister$/i))) return { n: +m[1] };
+    if (/Booster$/i.test(n)) return { n: 1 };
+    return null;
+  }
+  // Set d'un produit : le même repérage que le logo de la fiche (sealSet), plus « 151 » (nom trop court pour lui)
+  function setDe(x) {
+    if (/^151\b/.test(x.name)) return 'sv03.5';
+    const st = typeof sealSet === 'function' ? sealSet(x) : null; return st ? st.id : null;
+  }
+  const setIdx = id => DB.sets.findIndex(s => s.id === id && s.reg === 'en');
+
+  /* Valeur moyenne des cartes tirées par booster, pour un set. Mise en cache jusqu'au prochain relevé de prix. */
+  const EV = new Map();
+  function ev(setId) {
+    const T = taux(); if (!T || !T.sets[setId] || !PKM || !DB) return null;
+    const cle = setId + '|' + (typeof priceDate === 'function' ? priceDate() : '');
+    if (EV.has(cle)) return EV.get(cle);
+    const S0 = T.sets[setId], si = setIdx(setId);
+    const lignes = [], toutes = [];
+    const cartesDe = k => { const sk = DB.sets.some(s => s.id === k) ? setIdx(k) : -1; return CARDS.filter(c => !c.x && (sk >= 0 ? c.s === sk : c.s === si && rar(c) === k)); };
+    for (const [k, pct] of Object.entries(S0.r)) {
+      const cs = cartesDe(k); if (!cs.length) continue;
+      const cotes = cs.map(c => [c, price(c)]).filter(([, p]) => p > 0);
+      if (!cotes.length) continue;
+      const moy = cotes.reduce((s, [, p]) => s + p, 0) / cotes.length;
+      lignes.push({ k, pct, n: cs.length, sansCote: cs.length - cotes.length, moy, v: pct / 100 * moy });
+      for (const [c, p] of cotes) toutes.push({ c, p, k, chance: pct / 100 / cs.length });
+    }
+    for (const k of S0.inconnu || []) for (const c of cartesDe(k)) { const p = price(c); if (p > 0) toutes.push({ c, p, k, chance: null }); }
+    if (!lignes.length) { EV.set(cle, null); return null; }
+    toutes.sort((a, b) => b.p - a.p); lignes.sort((a, b) => b.pct - a.pct);
+    const r = { S: S0, lignes, parBooster: lignes.reduce((s, l) => s + l.v, 0), top: toutes.slice(0, 3), inconnu: (S0.inconnu || []).filter(k => cartesDe(k).length) };
+    EV.set(cle, r); return r;
+  }
+  // Un produit scellé : boosters, valeur moyenne tirée, cote du produit
+  function calcul(x) {
+    const b = boosters(x), sid = b && setDe(x), e = sid && ev(sid), p = sPrice(x);
+    if (!e) return null;
+    const total = e.parBooster * b.n;
+    return { b, e, total, prix: p, part: p ? total / p : null, sid };
+  }
+
+  const pct = v => (v >= 10 ? Math.round(v) : +v.toFixed(v >= 1 ? 1 : 2)).toLocaleString(LOCALE) + ' %';
+  const unSur = f => { const n = Math.round(1 / f); return n.toLocaleString(LOCALE); };
+  const nb = n => n.toLocaleString(LOCALE);
+
+  /* ---------- Bloc de la fiche d'un scellé ---------- */
+  function blocFiche(x) {
+    const k = calcul(x); if (!k) return '';
+    const { b, e, total, prix, part } = k, S0 = e.S;
+    const gros = e.lignes.filter(l => /Special|Hyper|Futuristic|Mega Attack|Shiny Ultra|30th-c/.test(l.k)).reduce((s, l) => s + l.pct / 100, 0);
+    const auMoins = gros ? 1 - Math.pow(1 - gros, b.n) : null;
+    const ecart = prix ? total - prix : null;
+    const top1 = e.top[0];
+    const sansTop = top1 && top1.chance ? total - top1.chance * top1.p * b.n : null;
+    return `<div class="sect between"><h2 class="h2">${tr('Ce qu’on tire en moyenne')}</h2><span class="sub">${F(b.n > 1 ? '{0} boosters' : '{0} booster', nb(b.n))}</span></div>
+  <div class="pad"><div class="ev-box">
+    <div class="ev-big"><div><div class="lab">${tr('Cartes rares tirées')}</div><div class="val num">${eur(total)}</div></div><div><div class="lab">${tr('Cote du produit')}</div><div class="val num">${prix ? eur(prix) : '—'}</div></div></div>
+    <div class="ev-txt">${ecart == null ? '' : ecart < 0 ? `<div class="small">${F('En moyenne, l’ouvrir rapporte {0} que de le revendre fermé.', `<b class="loss">${F('{0} de moins', eur(-ecart))}</b>`)}</div>` : `<div class="small">${F('En moyenne, les cartes rares valent {0} de plus que le produit fermé.', `<b class="gain">${eur(ecart)}</b>`)}</div>`}
+    ${auMoins != null ? `<div class="small" style="margin-top:8px">${F('Au moins une carte illustration spéciale ou plus rare : {0}', `<b style="color:var(--ink)">${pct(auMoins * 100)}</b>`)}</div><div class="ev-bar"><i style="width:${Math.max(2, Math.round(auMoins * 100))}%"></i></div>` : ''}</div>
+    <div class="ev-rt"><span class="lab">${tr('Rareté')}</span><span class="lab r">${tr('1 booster sur')}</span><span class="lab r">${tr('Cote moy.')}</span>
+    ${e.lignes.map(l => `<b>${esc(rarNom(l.k))}</b><span class="r num">${unSur(l.pct / 100)}</span><span class="r num">${eur(l.moy)}</span>`).join('')}</div>
+  </div></div>
+  ${e.top.length ? `<div class="sect between"><h2 class="h2" style="font-size:var(--t-m);font-family:var(--sans)">${tr('Les cartes les plus recherchées')}</h2><span class="sub">${tr('chance par booster')}</span></div>
+  <div class="list">${e.top.map(t => `<a class="line" href="#/carte/${encodeURIComponent(t.c.key)}"><span class="thumb">${cimg(t.c)}</span><span class="mid"><b>${esc(cardName(t.c))}</b><span>${esc(rarNom(t.k))} · ${esc(t.c.num)}</span></span><span class="px"><b class="num">${eur(t.p)}</b><span>${t.chance ? F('1 sur {0}', unSur(t.chance)) : tr('pas encore mesurée')}</span></span></a>`).join('')}</div>` : ''}
+  <div class="pad" style="margin-top:10px"><div class="note">${F('Taux mesurés par TCGplayer sur {0} boosters anglais ({1}).', nb(S0.n), `<a href="${esc(S0.u)}" target="_blank" rel="noopener">${tr('article du')} ${fdate(S0.d)}</a>`)} ${F('Cotes CallIt! du {0}.', fdate(priceDate()))}
+    ${sansTop != null && top1.p * top1.chance * b.n > total * 0.25 ? F('La moyenne est tirée vers le haut par {0} ({1}, 1 chance sur {2} par booster) : sans elle, {3}.', esc(cardName(top1.c)), eur(top1.p), unSur(top1.chance), eur(sansTop)) : ''}
+    ${tr('Communes, peu communes, rares et reverses non comptées : la vraie moyenne est un peu plus haute.')}
+    ${e.inconnu.length ? F('Pas de taux fiable pour : {0} (non comptées).', esc(e.inconnu.map(rarNom).join(', '))) : ''}
+    ${b.plus ? F('Le coffret contient aussi {0}, non compté.', esc(tr(b.plus))) : ''}
+    ${S0.note === 'petit échantillon' ? tr('Échantillon petit : ces taux sont approximatifs.') : ''}
+    ${tr('Chaque ouverture est différente : c’est une moyenne sur beaucoup de boosters, pas une promesse.')}</div></div>`;
+  }
+
+  const baseSealed = viewSealed;
+  viewSealed = function (id) {
+    const html = baseSealed(id);
+    if (!SEALED || !PKM) return html;
+    const x = SEALED.byId.get(+id); if (!x) return html;
+    const bloc = blocFiche(x); if (!bloc) return html;
+    const repere = '<div class="sect between"><h2 class="h2">Historique des prix</h2>';
+    const i = html.indexOf(repere);
+    return i < 0 ? html.replace(/(<nav class="tabs|$)/, bloc + '$1') : html.slice(0, i) + bloc + html.slice(i);
+  };
+
+  /* ---------- Classement : les scellés qui rendent le plus en moyenne ---------- */
+  function classement() {
+    if (!SEALED) { loadSealed(); return null; }
+    if (!taux()) return null;
+    const out = [];
+    for (const x of SEALED.items) {
+      const p = sPrice(x); if (!p || p < 3 || x.asia) continue;
+      const k = calcul(x); if (k && k.part) out.push({ x, k });
+    }
+    return out.sort((a, b) => b.k.part - a.k.part);
+  }
+  function ligne({ x, k }) {
+    const t = k.e.top[0];
+    return `<a class="line" href="#/scelle/${x.id}"><span class="thumb seal">${sealPic(x, 26)}</span><span class="mid"><b>${esc(x.name)}</b><span>${F('{0} de cartes rares pour {1}', eur(k.total), eur(k.prix))}</span>${t ? `<span>${F('Carte phare : {0}, {1}', esc(cardName(t.c)), eur(t.p))}</span>` : ''}</span><span class="px"><b class="num ${k.part >= 1 ? 'gain' : ''}">${Math.round(k.part * 100)} %</b><span>${tr('de son prix')}</span></span></a>`;
+  }
+  function blocMarche() {
+    if (!PKM) return '';
+    const L = classement(); if (!L || !L.length) return '';
+    return `<div class="sect between"><h2 class="h2" style="font-family:var(--sans)">${tr('Scellés : ce qu’on tire en moyenne')}</h2><span class="sub">${tr('part du prix récupérée')}</span></div>
+  <div class="list">${L.slice(0, 5).map(ligne).join('')}</div>
+  <div class="pad" style="margin-top:8px"><a class="btn small" href="#/rendement">${tr('Tout le classement')}</a></div>`;
+  }
+  if (typeof viewMarcheHome === 'function') {
+    const baseMarche = viewMarcheHome;
+    viewMarcheHome = function () {
+      const html = baseMarche(), bloc = blocMarche();
+      if (!bloc) return html;
+      const i = html.indexOf('<div class="sect between"><h2 class="h2" style="font-family:var(--sans)">Par Pokémon</h2>');
+      return i < 0 ? html : html.slice(0, i) + bloc + html.slice(i);
+    };
+  }
+  function vueRendement() {
+    const L = classement();
+    const corps = !L ? `<div class="pad"><div class="note">${tr('Chargement…')}</div></div>` : !L.length ? `<div class="pad"><div class="note">${tr('Pas encore de calcul disponible.')}</div></div>`
+      : `<div class="pad"><p class="summary" style="margin-top:0">${tr('Valeur moyenne des cartes rares qu’on tire en ouvrant le produit, comparée à sa cote. Au-dessus de 100 %, ouvrir rapporte en moyenne plus que revendre fermé.')}</p></div>
+    <div class="list">${L.slice(0, 80).map(ligne).join('')}</div>
+    <div class="pad" style="margin-top:12px"><div class="note">${tr('Taux de tirage : articles « Pull Rates » de TCGplayer, cités sur chaque fiche. Seuls les produits dont on connaît le nombre de boosters sont classés.')}</div></div>`;
+    return `<div class="top">${backBtn()}<h1 class="title">${tr('Ce qu’on tire en moyenne')}</h1></div>${corps}${tabs('')}`;
+  }
+
+  /* ---------- Écran Sorties ---------- */
+  let zone = null;
+  const MOIS = (d, opt) => new Date(d + (d.length === 7 ? '-01' : '') + 'T12:00:00').toLocaleDateString(LOCALE, opt);
+  // À venir : un jour à partir d'aujourd'hui ; un mois seulement s'il n'a pas commencé (« novembre » est déjà là en novembre)
+  const estAVenir = s => { const auj = new Date().toISOString().slice(0, 10); return s.d.length === 10 ? s.d >= auj : s.d > auj.slice(0, 7); };
+  function nomSortie(s) { return s.n[UI] || s.n[S.nameLang] || s.n.en || s.n.fr; }
+  /* Amazon (lien partenaire du pays du lecteur, revenus.js) : recherche du nom de la sortie, à côté des précommandes Cardmarket. */
+  let amazonVu = false;
+  function boutonAmazon(s) {
+    const R = window.CallItRevenus; if (!R || !R.shopLink) return '';
+    const d = { FR: 'fr', BE: 'fr', LU: 'fr', MC: 'fr', IT: 'it' }[S.country];
+    const l = R.shopLink('amazon', 'Pokémon ' + (s.n[d] || s.n.en).replace(/^Mega Evolution—/, ''));
+    if (l.partner) amazonVu = true;
+    return `<a class="btn small soft" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}" title="${esc(linkTag(l))}">Amazon ↗</a>`;
+  }
+  function carteSortie(s) {
+    const jour = s.d.length === 10;
+    const prods = s.p.map(([nm, n]) => `<span class="so-tag">${esc(tr(nm))}${n ? ' · ' + F(n > 1 ? '{0} boosters' : '{0} booster', n) : ''}</span>`).join('');
+    const avenir = estAVenir(s);
+    const cm = `https://www.cardmarket.com/${UI === 'it' ? 'it' : UI === 'de' ? 'de' : UI === 'es' ? 'es' : UI === 'en' ? 'en' : 'fr'}/Pokemon/Products/Search?searchString=${encodeURIComponent((s.n.en || '').replace(/^Mega Evolution—/, ''))}`;
+    return `<div class="so-card"><div class="so-date">${jour ? `<div class="d">${+s.d.slice(8)}</div><div class="m">${esc(MOIS(s.d, { month: 'short' }))}</div>${s.d.slice(0, 4) !== new Date().toISOString().slice(0, 4) ? `<div class="m">${s.d.slice(0, 4)}</div>` : ''}` : `<div class="m" style="margin-top:4px">${esc(MOIS(s.d, { month: 'short' }))}</div><div class="m">${s.d.slice(0, 4)}</div>`}</div>
+    <div class="so-mid"><b>${esc(nomSortie(s))}</b>${s.info ? `<span class="sub">${esc(tr(s.info))}</span>` : ''}${prods ? `<div class="so-tags">${prods}</div>` : ''}
+    ${avenir && jour ? `<div class="row so-btns">${boutonRappel(s)}${s.zone !== 'jp' && s.n.en ? `<span class="so-shops">${boutonAmazon(s)}<a class="btn small soft" href="${cm}" target="_blank" rel="noopener" title="${esc(tr('Précommandes'))}">Cardmarket ↗</a></span>` : ''}</div>` : ''}
+    <div class="so-src">${tr('Source :')} ${s.src.map(x => `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(tr(x.t))}</a>`).join(' · ')}</div></div></div>`;
+  }
+  /* « Me prévenir » : une notification sur le téléphone la veille, à 18 h (Paris), envoyée par le serveur
+     (cloudflare/rappels.js) à partir de la table rappels_sorties. Il faut un compte (le serveur doit savoir à qui
+     l'envoyer) ; la liste est gardée aussi sur l'appareil pour que le bouton s'affiche tout de suite. */
+  const RAPPELS = new Set(load('rappelsSorties', []));
+  const garder = () => save('rappelsSorties', [...RAPPELS]);
+  let rappelsLus = false;
+  function lireRappels() {
+    if (rappelsLus || typeof supa !== 'function' || !acctReady()) return; rappelsLus = true;
+    supa().then(c => c && me ? c.from('rappels_sorties').select('sortie') : null).then(r => {
+      if (!r || r.error || !r.data) return;
+      RAPPELS.clear(); r.data.forEach(x => RAPPELS.add(x.sortie)); garder(); if (route() === 'sorties') render();
+    }).catch(() => { rappelsLus = false; });
+  }
+  function boutonRappel(s) {
+    const on = RAPPELS.has(s.id);
+    return on ? `<button class="btn small soft" data-rappel="${esc(s.id)}" aria-pressed="true">✓ ${tr('Rappel mis')}</button>`
+      : `<button class="btn small" data-rappel="${esc(s.id)}" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg> ${tr('Me prévenir')}</button>`;
+  }
+  async function basculer(id) {
+    const s = SORTIES && SORTIES.sorties.find(x => x.id === id); if (!s) return;
+    if (!acctReady()) { toast(tr('Les rappels arrivent bientôt')); return; }
+    const c = await supa().catch(() => null);
+    if (!c || !me) {
+      save('retourConnexion', '#/sorties');
+      toast(tr('Crée ton compte gratuit pour être prévenu'));
+      try { acctVoir = true; } catch (e) { /* ancienne version */ }
+      location.hash = '#/reglages'; return;
+    }
+    const on = RAPPELS.has(id);
+    if (on) RAPPELS.delete(id); else RAPPELS.add(id);
+    garder(); render();
+    const r = on ? await c.from('rappels_sorties').delete().eq('sortie', id).then(x => x, () => ({ error: 1 }))
+      : await c.from('rappels_sorties').upsert({ user_id: me.id, sortie: id, jour: s.d, nom: nomSortie(s).slice(0, 120), envoye: false }).then(x => x, () => ({ error: 1 }));
+    if (r && r.error) { if (on) RAPPELS.add(id); else RAPPELS.delete(id); garder(); render(); toast(tr('Pas de connexion : réessaie dans un instant')); return; }
+    toast(on ? tr('Rappel retiré') : NATIF ? tr('C’est noté : notification la veille à 18 h') : tr('C’est noté : notification la veille à 18 h, dans l’appli CallIt! sur ton téléphone'));
+  }
+
+  function vueSorties() {
+    lireRappels();
+    const D = sorties();
+    if (zone == null) zone = S.country === 'JP' ? 'jp' : 'int';
+    const chips = [['int', 'Europe et États-Unis'], ['jp', 'Japon']].map(([k, n]) => `<button class="chip ${zone === k ? 'on' : ''}" data-so="${k}">${esc(tr(n))}</button>`).join('');
+    let corps = `<div class="pad"><div class="note">${tr('Chargement…')}</div></div>`;
+    if (D) {
+      const L = D.sorties.filter(s => s.zone === zone);
+      const fut = L.filter(estAVenir).sort((a, b) => a.d.localeCompare(b.d));
+      const pas = L.filter(s => !estAVenir(s)).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 8);
+      const groupe = (titre, arr, vide) => `<div class="sect between"><h2 class="h2">${tr(titre)}</h2><span class="sub">${arr.length ? F(arr.length > 1 ? '{0} sorties' : '{0} sortie', arr.length) : ''}</span></div>
+        ${arr.length ? `<div class="list">${arr.map(carteSortie).join('')}</div>` : `<div class="pad"><div class="note">${tr(vide)}</div></div>`}`;
+      amazonVu = false; corps = groupe('À venir', fut, 'Pas encore de sortie annoncée officiellement. Les dates arrivent ici dès leur annonce.') + groupe('Déjà sorties', pas, 'Rien pour l’instant.')
+        + `<div class="pad" style="margin-top:14px"><div class="note">${zone === 'int' ? tr('Europe et États-Unis : The Pokémon Company International sort chaque extension le même jour en France, en Italie, en Allemagne, en Espagne, au Royaume-Uni, aux États-Unis… Les coffrets réservés à un pays le disent.') : tr('Japon : dates de The Pokémon Company au Japon. Les extensions japonaises sortent souvent quelques mois avant l’Europe, sous un autre nom.')} ${F('Chaque date vient d’une annonce officielle, mise à jour le {0}.', fdate(D.maj))}${amazonVu ? ' ' + tr('Amazon : lien partenaire. En tant que Partenaire Amazon, CallIt! réalise un bénéfice sur les achats remplissant les conditions requises.') : ''}</div></div>`;
+    }
+    return `<div class="top">${backBtn()}<h1 class="title">${tr('Sorties')}</h1></div>
+    <div class="pad chips scroll" style="margin-top:4px">${chips}</div>${corps}${tabs('')}`;
+  }
+
+  const route = () => parseHash().parts[0];
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-so]'); if (!b || route() !== 'sorties') return;
+    e.preventDefault(); zone = b.dataset.so; render();
+  });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-rappel]'); if (!b || route() !== 'sorties') return;
+    e.preventDefault(); basculer(b.dataset.rappel);
+  });
+  const baseRender = render;
+  render = function (keepFocus) {
+    const r = DB && S.face ? route() : null;
+    if (r === 'sorties' || r === 'rendement') {
+      document.body.dataset.face = G() ? 'galerie' : 'marche';
+      app.innerHTML = r === 'sorties' ? vueSorties() : vueRendement();
+      app.dataset.r = r;
+      document.title = (r === 'sorties' ? tr('Sorties') : tr('Ce qu’on tire en moyenne')) + ' · CallIt!';
+      return;
+    }
+    if (r === 'scelle' || r === '') taux(); // les taux arrivent, la fiche ou l'accueil se redessine
+    baseRender(keepFocus);
+  };
+  window.CallItSorties = { boosters, ev, calcul };
+  if (DB && S.face && ['sorties', 'rendement', 'scelle', ''].includes(route())) render();
+})();
