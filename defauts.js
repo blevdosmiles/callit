@@ -258,7 +258,10 @@
         }
         const r = card.getBoundingClientRect(), f0 = fx.find(x => x.face === face), bx = boite(Ls[f0.img]);
         point = { f: face, img: f0.img, j: f0.j, x: bx[0] + (e.clientX - r.left) / r.width * bx[2], y: bx[1] + (e.clientY - r.top) / r.height * bx[3], t: 6, k: '' };
-        mode = 'ajtype'; s = { side: 'ok', tag: '', autre: '', k: '', envoi: envoiOk() }; dessine(); return;
+        // Partie devinée d'après l'endroit touché (30/11/2026 : avec « Autre », Ajouter restait gris sans rien dire) : près d'un coin,
+        // coins ; près d'un bord, bords ; sinon surface. On peut toujours la changer avec « Sur : ».
+        const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height, prx = Math.min(px, 1 - px) < 0.1, pry = Math.min(py, 1 - py) < 0.08;
+        mode = 'ajtype'; s = { side: 'ok', tag: '', autre: '', k: prx && pry ? 'coins' : prx || pry ? 'bords' : 'surface', envoi: envoiOk() }; dessine(); return;
       }
       const a = b.dataset.dv;
       if (a === 'autre') return; // champ « Précise » : pas de nouveau dessin, il perdrait le clavier
@@ -271,7 +274,7 @@
       if (a === 'tag' && mode === 'type' && b.dataset.side === 'ok') { const v = b.dataset.v; let t = Array.isArray(s.tags) ? s.tags.slice() : s.tag ? [s.tag] : [];
         t = t.includes(v) ? t.filter(x => x !== v) : v === 'ia' ? ['ia'] : t.filter(x => x !== 'ia').concat(v); s.tags = t; s.tag = t[0] || ''; s.side = 'ok'; dessine(); const inp = d.querySelector('[data-dv="autre"]'); if (inp && v === 'autre' && t.includes('autre')) inp.focus(); return; }
       if (a === 'envrai' && cur) { const it = cur; change(it.img, c => { const mv = (c.z[it.i] || {}).mv; c.z[it.i] = { v: 'ok', ...(mv ? { mv } : {}) }; }); cur = reprend(it.n); s = { side: 'ok', tag: '', tags: [], autre: '', k: it.k, envoi: s.envoi }; dessine(); return; }
-      if (a === 'tag') { s.side = b.dataset.side; s.tag = s.tag === b.dataset.v ? '' : b.dataset.v; if (mode === 'ajtype') s.k = s.tag && DEFK[s.tag][2] ? DEFK[s.tag][2] : s.tag && !DEFK[s.tag][2] ? s.k : ''; dessine(); const inp = d.querySelector('[data-dv="autre"]'); if (inp && s.tag === 'autre') inp.focus(); return; }
+      if (a === 'tag') { s.side = b.dataset.side; s.tag = s.tag === b.dataset.v ? '' : b.dataset.v; if (mode === 'ajtype') s.k = s.tag && DEFK[s.tag][2] ? DEFK[s.tag][2] : s.k; dessine(); const inp = d.querySelector('[data-dv="autre"]'); if (inp && s.tag === 'autre') inp.focus(); return; }
       if (a === 'crit') { s.k = b.dataset.v; dessine(); return; }
       if (a === 'suivant') { fini(); const nx = aVoir().find(it => !it.e && it.n !== cur.n); va(nx || null); return; }
       if (a === 'bilan') { va(null); return; }
