@@ -307,6 +307,15 @@ def crumbs_ld(items):
 GDIR = {'fr': ('guides', 'Guides'), 'it': ('guide', 'Guide'), 'en': ('guides', 'Guides'), 'de': ('ratgeber', 'Ratgeber'), 'es': ('guias', 'Guías')}
 
 
+# Marque (29/11/2026, règle de Jérémie) : dans « CallIt! » affiché sur la page, le « It! » est toujours en vert (.it, pages.css).
+# Seul le texte visible du <body> est touché : titres, descriptions et données pour Google gardent « CallIt! » tel quel.
+def marque(html):
+    i = html.find('<body>')
+    if i < 0:
+        return html
+    return html[:i] + re.sub(r'>([^<]*)<', lambda m: '>' + m.group(1).replace('CallIt!', 'Call<span class="it">It!</span>') + '<', html[i:])
+
+
 def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='website', light=False):
     """light=True : pages des cartes (100 000 pages), en-tête réduit pour rester sous la limite de 1 Go de GitHub Pages."""
     t = T[l]
@@ -330,7 +339,7 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
     foot = f'''<footer><p><a href="/{l}/set/">{e(t['allsets'])}</a> · <a href="/{l}/pokemon/">{e(t['allpoke'])}</a> · <a href="/{l}/{t['ill']}/">{e(t['allill'])}</a> · <a href="/{l}/{GDIR[l][0]}/">{e(GDIR[l][1])}</a> · <a href="/confidentialite.html">{e(t['privacy'])}</a></p>
 <p class="small">{e(t['legal'])}</p></footer>''' if not light else f'<footer><p class="small">{e(t["legal_short"])} <a href="/{l}/">CallIt!</a> · <a href="/{l}/{GDIR[l][0]}/">{e(GDIR[l][1])}</a></p></footer>'
     hdr = f'<span class="lg">{langsw}</span>' if not light else ''
-    return f'''<!doctype html>
+    return marque(f'''<!doctype html>
 <html lang="{l}">
 <head>
 <meta charset="utf-8">
@@ -353,7 +362,7 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
 {foot}
 </body>
 </html>
-'''
+''')
 
 
 def write(path, content, l, sm=True):

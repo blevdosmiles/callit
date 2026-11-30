@@ -53,3 +53,5 @@
 .av-rg.r1{background:#c9c4b8}.av-rg.r2{background:#7aa37a}.av-rg.r3{background:#d4a72c}.av-rg.r4{background:#b8bcc4}.av-rg.r5{background:#c9962e}
 .av-rg.r6{background:#3a6ea5}.av-rg.r7{background:#6b3fa0}.av-rg.r8{background:#8c1d2c}.av-rg.r9{background:#111;border-color:#d4a72c}
 #av-qui .list{margin-top:6px}
+/* Marque : le « It! » de CallIt! toujours en vert (29/11/2026) */
+.it{font-style:normal;color:var(--gain)}
