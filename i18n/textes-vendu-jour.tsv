@@ -1,0 +1,39 @@
+fr	en	de	es	it
+Vendu	Sold	Verkauft	Vendida	Venduta
+Vendu : {0}	Sold: {0}	Verkauft: {0}	Vendida: {0}	Venduta: {0}
+Prix de vente d’une carte ({0})	Sale price per card ({0})	Verkaufspreis pro Karte ({0})	Precio de venta por carta ({0})	Prezzo di vendita per carta ({0})
+Quantité	Quantity	Anzahl	Cantidad	Quantità
+Date de vente	Sale date	Verkaufsdatum	Fecha de venta	Data di vendita
+Frais (%)	Fees (%)	Gebühren (%)	Comisiones (%)	Commissioni (%)
+Annuler	Cancel	Abbrechen	Cancelar	Annulla
+Enregistrer la vente	Save the sale	Verkauf speichern	Guardar la venta	Salva la vendita
+Indique le prix auquel tu l’as vendue.	Enter the price you sold it for.	Gib den Preis ein, zu dem du sie verkauft hast.	Indica el precio al que la vendiste.	Indica il prezzo a cui l’hai venduta.
+Tu touches {0}.	You receive {0}.	Du erhältst {0}.	Recibes {0}.	Incassi {0}.
+Sans prix payé sur cette carte, le gain réel ne peut pas être calculé.	Without a purchase price on this card, the real profit can’t be calculated.	Ohne Kaufpreis für diese Karte lässt sich der echte Gewinn nicht berechnen.	Sin precio de compra en esta carta, no se puede calcular la ganancia real.	Senza prezzo d’acquisto su questa carta, il guadagno reale non si può calcolare.
+Gain réel : {0}	Real profit: {0}	Echter Gewinn: {0}	Ganancia real: {0}	Guadagno reale: {0}
+{0} touchés, frais déduits, pour {1} payés	{0} received after fees, for {1} paid	{0} erhalten nach Gebühren, für {1} bezahlt	{0} recibidos tras comisiones, por {1} pagados	{0} incassati al netto delle commissioni, per {1} pagati
+Vente notée	Sale saved	Verkauf gespeichert	Venta guardada	Vendita salvata
+payé	paid	bezahlt	pagado	pagato
+prix payé inconnu	purchase price unknown	Kaufpreis unbekannt	precio de compra desconocido	prezzo d’acquisto sconosciuto
+Cartes vendues	Sold cards	Verkaufte Karten	Cartas vendidas	Carte vendute
+Aucune vente pour l’instant	No sales yet	Noch keine Verkäufe	Aún no hay ventas	Nessuna vendita per ora
+Ouvre une carte de ta collection et touche « Vendu » : CallIt! garde le prix de vente et calcule ton gain réel.	Open a card in your collection and tap “Sold”: CallIt! keeps the sale price and works out your real profit.	Öffne eine Karte deiner Sammlung und tippe auf „Verkauft“: CallIt! speichert den Verkaufspreis und berechnet deinen echten Gewinn.	Abre una carta de tu colección y toca «Vendida»: CallIt! guarda el precio de venta y calcula tu ganancia real.	Apri una carta della tua collezione e tocca «Venduta»: CallIt! salva il prezzo di vendita e calcola il tuo guadagno reale.
+{0} vendues	{0} sold	{0} verkauft	{0} vendidas	{0} vendute
+frais déduits	after fees	nach Gebühren	comisiones descontadas	al netto delle commissioni
+Payé	Paid	Bezahlt	Pagado	Pagato
+Gain réel	Real profit	Echter Gewinn	Ganancia real	Guadagno reale
+{0} cartes sans prix payé : elles ne comptent pas dans le gain.	{0} cards without a purchase price: they don’t count in the profit.	{0} Karten ohne Kaufpreis: Sie zählen nicht zum Gewinn.	{0} cartas sin precio de compra: no cuentan en la ganancia.	{0} carte senza prezzo d’acquisto: non contano nel guadagno.
+{#} carte sans prix payé : elle ne compte pas dans le gain.	{#} card without a purchase price: it doesn’t count in the profit.	{#} Karte ohne Kaufpreis: Sie zählt nicht zum Gewinn.	{#} carta sin precio de compra: no cuenta en la ganancia.	{#} carta senza prezzo d’acquisto: non conta nel guadagno.
+Touche une vente pour l’annuler : la carte revient dans ta collection. Les ventes sont gardées sur cet appareil.	Tap a sale to cancel it: the card goes back into your collection. Sales are kept on this device.	Tippe auf einen Verkauf, um ihn rückgängig zu machen: Die Karte kommt zurück in deine Sammlung. Verkäufe bleiben auf diesem Gerät.	Toca una venta para anularla: la carta vuelve a tu colección. Las ventas se guardan en este dispositivo.	Tocca una vendita per annullarla: la carta torna nella tua collezione. Le vendite restano su questo dispositivo.
+Annuler la vente de {0} ? La carte revient dans ta collection.	Cancel the sale of {0}? The card goes back into your collection.	Verkauf von {0} rückgängig machen? Die Karte kommt zurück in deine Sammlung.	¿Anular la venta de {0}? La carta vuelve a tu colección.	Annullare la vendita di {0}? La carta torna nella tua collezione.
+Annuler la vente	Cancel the sale	Verkauf rückgängig machen	Anular la venta	Annulla la vendita
+Carte remise dans ta collection	Card put back in your collection	Karte wieder in deiner Sammlung	Carta devuelta a tu colección	Carta rimessa nella tua collezione
+prix payés inconnus	purchase prices unknown	Kaufpreise unbekannt	precios de compra desconocidos	prezzi d’acquisto sconosciuti
+{0} cartes vendues	{0} cards sold	{0} Karten verkauft	{0} cartas vendidas	{0} carte vendute
+{#} carte vendue	{#} card sold	{#} Karte verkauft	{#} carta vendida	{#} carta venduta
+Aujourd’hui sur tes cartes	Today on your cards	Heute bei deinen Karten	Hoy en tus cartas	Oggi sulle tue carte
+En hausse	Rising	Steigend	Al alza	In rialzo
+En baisse	Falling	Fallend	A la baja	In ribasso
+aucune	none	keine	ninguna	nessuna
+cote du {0}	price of {0}	Preis vom {0}	cotización del {0}	quotazione del {0}
+depuis le {0}	since {0}	seit {0}	desde el {0}	dal {0}

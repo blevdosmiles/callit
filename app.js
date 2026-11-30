@@ -4190,6 +4190,21 @@ function toggleWish(key) {
   saveWish(); render();
   toastAction(F('Ajoutée à « {0} »', f.name), 'Ranger', () => openWishSheet(key));
 }
+// Bouton Partager de la fiche : le lien de la fiche, ou « Je cherche cette carte » (état, langues, prix max, image pour les groupes)
+function shareChoice(key) {
+  const d = document.createElement('dialog'); d.className = 'sheet';
+  d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(F('Partager'))}</b>
+  <button class="btn" value="fiche">${icon('share', 16)} ${esc(F('Le lien de la fiche'))}</button>
+  <button class="btn primary" value="cherche">${icon('search', 16)} ${esc(F('Je cherche cette carte'))}</button>
+  <div class="small">${esc(F('« Je cherche » fait une image et un lien à poster dans les groupes, avec l’état et les langues que tu acceptes.'))}</div></form>`;
+  document.body.appendChild(d);
+  d.addEventListener('close', () => {
+    const v = d.returnValue; d.remove();
+    if (v === 'cherche') window.CallItCherche.open(key);
+    else if (v === 'fiche') { const b = document.createElement('button'); b.dataset.act = 'fshare'; b.dataset.key = key; b.dataset.direct = '1'; b.hidden = true; document.body.appendChild(b); b.click(); b.remove(); }
+  });
+  d.showModal();
+}
 function toastAction(msg, label, fn) {
   toast(msg); const t = document.querySelector('.toast'); if (!t) return;
   const b = document.createElement('button'); b.className = 'toast-btn'; b.textContent = label; b.onclick = () => { t.remove(); fn(); }; t.appendChild(b);
@@ -5145,7 +5160,7 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
   <label class="field">Note (facultatif)<input name="note" maxlength="140" value="${esc(it ? it.note || '' : '')}" placeholder="ex. achetée à Rome, Sccards"></label>
   ${colExtra('sellFields', it)}
   <div class="note" data-est></div>
-  <div class="btns">${it ? '<button class="btn" value="delete">Retirer</button>' : '<button class="btn" value="cancel">Annuler</button>'}<button class="btn primary" value="ok">${it ? 'Enregistrer' : 'Ajouter'}</button></div></form>`;
+  <div class="btns">${it ? '<button class="btn" value="delete">Retirer</button>' + colExtra('soldBtn') : '<button class="btn" value="cancel">Annuler</button>'}<button class="btn primary" value="ok">${it ? 'Enregistrer' : 'Ajouter'}</button></div></form>`;
   document.body.appendChild(d);
   const f = d.querySelector('form'), est = f.querySelector('[data-est]');
   const num = el => { const x = parseFloat(String(el.value).replace(/\s/g, '').replace(',', '.')); return isNaN(x) ? null : x; };
@@ -5174,6 +5189,7 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
       const rec = Object.assign({ id: it ? it.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key }, draft(), { qty: Math.max(1, parseInt(f.qty.value, 10) || 1), date: f.date.value, note: f.note.value.trim() });
       if (it) Object.assign(it, rec); else collection.push(rec);
       saveCol(); recordHistory(); toast(it ? 'Modifié' : 'Ajoutée à ta collection'); render();
+    } else if (v === 'sold' && it) { colExtra('soldOpen', it.id);
     } else if (v === 'delete' && it) {
       collection = collection.filter(x => x !== it); markDeleted(it.id, 'card'); saveCol(); toast('Retirée de ta collection'); render();
     }
@@ -5594,6 +5610,7 @@ document.addEventListener('click', e => {
   else if (a === 'vsort') { const y = window.scrollY; verSort = el.dataset.v; render(); window.scrollTo(0, y); }
   else if (a === 'idx') { idxTab = el.dataset.v; render(); }
   else if (a === 'ftab') { ficheTab = el.dataset.v; app.querySelectorAll('.fc-tabs [role="tab"]').forEach(b => b.setAttribute('aria-selected', b === el)); app.querySelectorAll('.fc-panel').forEach(p => { p.hidden = p.id !== 'fp-' + ficheTab; }); }
+  else if (a === 'fshare' && window.CallItCherche && !el.dataset.direct) shareChoice(el.dataset.key); // Partager la fiche ou « Je cherche cette carte » (cherche.js)
   else if (a === 'fshare') { const c = BYKEY.get(el.dataset.key), url = 'https://callitcards.com/' + location.hash; if (navigator.share) navigator.share({ title: c ? cardName(c) : 'CallIt!', url }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast(tr('Lien copié')), () => toast(F('Copie impossible'))); }
   else if (a === 'hp') { if (el.disabled) return; histPeriod = +el.dataset.v; drawHist(); }
   else if (a === 'amore') { artistShown += 30; render(); }
