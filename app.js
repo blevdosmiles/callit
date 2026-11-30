@@ -1351,7 +1351,7 @@ function viewAnalyser(c, sc, res, okd, lines) {
   const v = CTR.side === 'verso';
   const photoBtns = `<div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F(v ? 'Photo du verso' : 'Photo du recto')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div>`;
   let corps;
-  if (!iaOk) corps = compte ? `<div class="stack" style="gap:6px;align-items:flex-start"><button class="btn primary" data-act="ctrcompte" style="flex:none">${F('Créer mon compte gratuit')}</button><span class="small">${F('L’analyse complète (coins, bords, surface) est réservée aux comptes. Le compte est gratuit.')}</span></div>`
+  if (!iaOk) corps = compte ? `<div class="stack" style="gap:6px;align-items:flex-start"><div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn primary" data-act="ctrcompte" data-cm="creer" style="flex:none">${F('Créer mon compte gratuit')}</button><button class="linkbtn" data-act="ctrcompte" data-cm="connecter" style="flex:none">${F('Me connecter')}</button></div><span class="small">${F('L’analyse complète (coins, bords, surface) est réservée aux comptes. Le compte est gratuit.')}</span></div>`
     : `<div class="note">${F('L’analyse complète n’est pas disponible pour le moment.')}</div>`;
   else if (!CTR.img) corps = `${ctrType()}${ctrNavIntegre()}${photoBtns}<div class="note">${F(v ? 'Recto calé. Retourne la carte et prends le dos de la même façon.' : 'Une photo nette, de face, avec de la lumière. Après le recto, on te demande le verso.')}</div>${v && ro ? `<button class="linkbtn" data-act="ctrgo" style="align-self:flex-start">${F('Analyser sans le verso')}</button>` : ''}`;
   else if (res && !res.bad && !okd) corps = `<div class="panel stack ctr-check" style="gap:8px"><b style="font-size:var(--t-m)">${F('Vérifie les contours')}</b>
@@ -1439,7 +1439,7 @@ async function ctrIaRun(o) {
   quota.then(q => {
     if (q && q.ok === false) {
       if (todo.includes(jobs[0])) put(CTR.img, null); if (window.CallItAttente) CallItAttente.fermer(); render();
-      if (q.raison === 'connexion') { save('retourConnexion', '#/centrage'); toast(F('Connecte-toi pour l’analyse complète : le compte est gratuit.')); location.hash = '#/reglages'; } else toast(CallItCredits.refus(q));
+      if (q.raison === 'connexion') { save('retourConnexion', '#/centrage'); acctVoir = true; toast(F('Connecte-toi pour l’analyse complète : le compte est gratuit.')); location.hash = '#/reglages'; } else toast(CallItCredits.refus(q));
       return;
     }
     let restent = todo.length, reussie = false;
@@ -1483,7 +1483,7 @@ function viewCentrageCourt(c, sc, res, okd, lines) {
   </div>${tabs('')}`;
 }
 function ctrIa() {
-  if (CTR.img && !me && !sessionGardee() && !(window.CallItIA && CallItIA.ready())) return `<div class="row" style="justify-content:center;gap:10px"><button class="btn" data-act="ctrcompte" style="flex:none">${F('Créer mon compte gratuit')}</button><span class="small" style="max-width:190px">${F('L’analyse complète (coins, bords, surface) est réservée aux comptes. Le compte est gratuit.')}</span></div>`;
+  if (CTR.img && !me && !sessionGardee() && !(window.CallItIA && CallItIA.ready())) return `<div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap"><button class="btn" data-act="ctrcompte" data-cm="creer" style="flex:none">${F('Créer mon compte gratuit')}</button><button class="linkbtn" data-act="ctrcompte" data-cm="connecter" style="flex:none">${F('Me connecter')}</button><span class="small" style="flex-basis:100%;text-align:center">${F('L’analyse complète (coins, bords, surface) est réservée aux comptes. Le compte est gratuit.')}</span></div>`;
   if (!window.CallItIA || !CallItIA.ready() || !CTR.img) return '';
   const r = CTR.ia && CTR.ia.img === CTR.img ? CTR.ia : null;
   // Avec des crédits (relais de CallIt!) : le prix de l'analyse est écrit à côté du bouton
@@ -1907,7 +1907,7 @@ function ctrAvisVisiteurs(l = lienPour()) {
       ${!R ? `<div class="small">${err ? F('Lecture impossible. Vérifie ta connexion.') : F('Chargement…')}</div>` : `
       <div class="ctr-av2"><div><div class="small">${F('Note de l’appli')}</div><b class="ctr-avbig">${N.hi}</b>${N.lo < N.hi ? ` <span class="small">${F('plutôt {0} à {1}', N.lo, N.hi)}</span>` : ''}</div>
       <div><div class="small">${R.personnes ? (R.personnes > 1 ? F('Avis de {0} personnes', R.personnes) : F('Avis d’une personne')) : F('Pas encore d’avis')}</div>${R.note != null ? `<b class="ctr-avbig v">${R.note}</b> <span class="small">${F('au mieux')}</span>` : '<b class="ctr-avbig v">–</b>'}</div></div>
-      ${!me ? `<div class="small">${R.defauts && R.defauts.length ? F('{0} défauts signalés', R.defauts.length) : ''}</div><div class="banner ctr-pubc"><div style="flex:1"><b>${F('Crée ton compte gratuit pour suivre les avis')}</b><div class="small">${F('Le détail des défauts, les doutes sur l’authenticité et « Ajouter » à ton analyse.')}</div></div></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary small" type="button" data-av="compte">${F('Créer mon compte gratuit')}</button><button class="linkbtn small" type="button" data-av="compte">${F('J’ai déjà un compte')}</button></div>` : `
+      ${!me ? `<div class="small">${R.defauts && R.defauts.length ? F('{0} défauts signalés', R.defauts.length) : ''}</div><div class="banner ctr-pubc"><div style="flex:1"><b>${F('Crée ton compte gratuit pour suivre les avis')}</b><div class="small">${F('Le détail des défauts, les doutes sur l’authenticité et « Ajouter » à ton analyse.')}</div></div></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary small" type="button" data-av="compte" data-cm="creer">${F('Créer mon compte gratuit')}</button><button class="linkbtn small" type="button" data-av="compte" data-cm="connecter">${F('Me connecter')}</button></div>` : `
       ${D.length ? `<div class="ctr-avl">${D.map(row).join('')}</div><div class="small">${F('« Ajouter » le met dans ton analyse, avec « Corrigée par toi ». Un défaut compte dès que 2 personnes le voient.')}</div>` : ''}
       ${cf ? `<div class="small">${F('Centrage des visiteurs')} : ${cf}</div>` : ''}
       ${R.doute ? `<div class="banner ctr-avd"><div style="flex:1"><b>${R.doute > 1 ? F('{0} personnes doutent de l’authenticité', R.doute) : F('Une personne doute de l’authenticité')}</b><div class="small">${F('Visible par toi seul.')}</div></div>${(l.carte || CTR.key) && BYKEY.get(l.carte || CTR.key) ? `<a class="btn small" href="#/carte/${encodeURIComponent(l.carte || CTR.key)}">${F('Vérifier l’authenticité')}</a>` : ''}</div>` : ''}
@@ -1966,7 +1966,7 @@ function ctrShare() {
     <div class="ctr-share-prev">${url ? `<img src="${url}" alt="">` : `<div class="small">${tr('Préparation de l’image…')}</div>`}</div>
     <div class="small">${tr('Une seule image avec le recto, le verso et le verdict : elle passe dans un commentaire Facebook.')}${link ? ' ' + (link.garde ? F('Le lien {0} montre l’analyse complète. Il est gardé dans ton compte, dans « Mes analyses ».', `<b data-noi18n>${esc(link.url.replace('https://', ''))}</b>`) : F('Le lien {0} montre l’analyse complète pendant 7 jours, puis s’efface.', `<b data-noi18n>${esc(link.url.replace('https://', ''))}</b>`)) : ''}</div>
     <label class="ctr-pub"><span><b>${F('Demander l’avis des visiteurs')}</b><span class="small">${F('Ils pointent les défauts et votent.')}</span></span><input type="checkbox" class="sw" data-sl="pub"${S.avisPub !== false ? ' checked' : ''}></label>
-    ${me || S.avisPub === false ? '' : `<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn small" type="button" data-sl="compte">${F('Créer mon compte gratuit')}</button><span class="small">${F('Pour suivre les avis.')}</span></div>`}
+    ${me || S.avisPub === false ? '' : `<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn small" type="button" data-sl="compte" data-cm="creer">${F('Créer mon compte gratuit')}</button><button class="linkbtn small" type="button" data-sl="compte" data-cm="connecter">${F('Me connecter')}</button><span class="small">${F('Pour suivre les avis.')}</span></div>`}
     <div class="btns"><button class="btn" value="cancel">${tr('Fermer')}</button>${window.CallItSalles ? `<button class="btn" type="button" data-sl="salles">${tr('Soumettre aux Graders')}</button>` : ''}${link ? `<button class="btn" type="button" data-sl="lien">${tr('Partager le lien')}</button>` : ''}<button class="btn primary" type="button" data-sl="go"${blob ? '' : ' disabled'}>${icon('share', 16)} ${tr('Partager l’image')}</button></div></form>`;
   };
   const make = async () => {
@@ -4147,13 +4147,17 @@ async function syncNow(full) {
   syncing = false; render();
 }
 const markDeleted = (id, kind) => { deletedIds.push({ id, kind }); save('deletedIds', deletedIds); };
-async function sendMagicLink(email) {
+// « Me connecter » (30/11/2026) : le lien ne crée pas de compte. Une adresse inconnue (faute de frappe) le dit au lieu de créer un 2e compte vide.
+async function sendMagicLink(email, connecter) {
   const c = await supa(); if (!c) return;
-  const { error } = await c.auth.signInWithOtp({ email, options: { emailRedirectTo: window.CallItNatif ? 'callit://auth' : location.origin + location.pathname, data: { lang: UI } } });
+  const { error } = await c.auth.signInWithOtp({ email, options: { shouldCreateUser: !connecter, emailRedirectTo: window.CallItNatif ? 'callit://auth' : location.origin + location.pathname, data: { lang: UI } } });
+  if (error && connecter && (error.code === 'otp_disabled' || /signups not allowed/i.test(error.message || ''))) { acctSent = ''; acctInconnu = email; render(); return; }
   toast(error ? 'Envoi impossible : vérifie l’adresse' : 'Lien envoyé ! Ouvre ton e-mail sur cet appareil');
-  if (!error) { acctSent = email; if (/^#\/stats/.test(location.hash)) save('retourConnexion', '#/stats'); render(); }
+  if (!error) { acctSent = email; acctInconnu = ''; if (/^#\/stats/.test(location.hash)) save('retourConnexion', '#/stats'); render(); }
 }
-let acctSent = '';
+let acctSent = '', acctInconnu = '', acctMode = 'creer', acctVoir = false;
+// Boutons « Créer mon compte » / « Me connecter » partout dans l'appli (data-cm) : Réglages s'ouvre sur le bloc du compte, avec ce choix en vert
+document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('[data-cm]'); if (el) { acctMode = el.dataset.cm; acctVoir = true; acctInconnu = ''; } }, true);
 function accountPanel() {
   if (!acctReady()) return `<div class="pad"><div class="note">Les comptes gratuits arrivent très bientôt : ta collection sera sauvegardée et retrouvée sur tous tes appareils.</div></div>`;
   if (me) return `<div class="pad"><div class="panel stack" style="gap:10px"><div class="between"><b style="font-size:var(--t-m)">Mon compte</b><span class="lg" style="font-size:var(--t-s);padding:2px 8px">gratuit</span></div>
@@ -4162,10 +4166,15 @@ function accountPanel() {
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn small" data-act="syncnow">Synchroniser</button><button class="btn small" data-act="logout">Se déconnecter</button></div>
     <div class="small"><a href="#/confidentialite">Données personnelles</a> · <a href="#" data-act="delacct">Supprimer mon compte</a></div>
     ${statsAdmin ? `<a class="btn small" href="#/stats" style="align-self:flex-start">${icon('chart', 14)} Statistiques de CallIt!</a>` : ''}</div></div>`;
-  return `<div class="pad"><div class="panel stack" style="gap:10px"><b style="font-size:var(--t-m)">Se connecter ou créer un compte</b>
-    <div class="sub" style="line-height:1.45">Déjà un compte ? Mets la même adresse : le lien reçu te connecte. Sinon, ton compte gratuit est créé. Ta collection sur tous tes appareils, sans mot de passe.</div>
+  // Deux choix visibles (30/11/2026, demandé par Jérémie) : « Créer mon compte » et « Me connecter », sous la même adresse.
+  // Le bouton vert est celui qu'on est venu chercher (« Me connecter » touché ailleurs dans l'appli = vert ici).
+  const cx = acctMode === 'connecter';
+  const bC = `<button class="btn${cx ? '' : ' primary'}" style="height:44px" value="creer">Créer mon compte</button>`, bX = `<button class="btn${cx ? ' primary' : ''}" style="height:44px" value="connecter">Me connecter</button>`;
+  return `<div class="pad" id="compte"><div class="panel stack" style="gap:10px"><b style="font-size:var(--t-m)">Ton compte gratuit</b>
+    <div class="sub" style="line-height:1.45">Ta collection sur tous tes appareils, sans mot de passe. Tu reçois un lien par e-mail.</div>
     ${acctSent ? `<div class="note">Lien envoyé à <b>${esc(acctSent)}</b>. Ouvre l’e-mail et touche le lien : tu reviens ici, connecté. Pense à regarder dans les indésirables.</div>` : ''}
-    <form class="row" style="gap:8px" data-act="magic"><input class="search" style="flex:1;height:44px" type="email" name="email" required autocomplete="email" placeholder="ton@email.fr"><button class="btn primary" style="height:44px">Recevoir le lien</button></form>
+    ${acctInconnu ? `<div class="note">Aucun compte avec <b>${esc(acctInconnu)}</b>. Vérifie l’adresse, ou touche « Créer mon compte ».</div>` : ''}
+    <form class="stack" style="gap:8px" data-act="magic"><input class="fld" style="height:44px" type="email" name="email" required autocomplete="email" placeholder="ton@email.fr" value="${esc(acctInconnu || acctSent || '')}"><div class="row" style="gap:8px;flex-wrap:wrap">${cx ? bX + bC : bC + bX}</div></form>
     <div class="small"><a href="#/confidentialite">Données personnelles</a></div></div></div>`;
 
 }
@@ -4253,9 +4262,9 @@ function acctBanner(short) {
   const n = collection.length + sealedCol.length, closedAt = load('bannerClosedAt', 0);
   if (n < 5 || (closedAt && closedAt >= 5 && n < 20)) return '';
   // Sous la vitrine : une ligne, sans phrase d'explication
-  if (short) return `<div class="pad" style="margin-top:12px"><div class="banner short"><b style="flex:1">Garde ta collection en sécurité</b><a class="btn small primary" href="#/reglages">Créer un compte</a><button class="iconbtn" data-act="bannerclose" aria-label="Fermer">✕</button></div></div>`;
+  if (short) return `<div class="pad" style="margin-top:12px"><div class="banner short"><b style="flex:1">Garde ta collection en sécurité</b><span class="stack" style="gap:4px;align-items:center;flex:none"><a class="btn small primary" style="white-space:nowrap" href="#/reglages" data-cm="creer">Créer un compte</a><a class="linkbtn small" href="#/reglages" data-cm="connecter">Me connecter</a></span><button class="iconbtn" data-act="bannerclose" aria-label="Fermer">✕</button></div></div>`;
   return `<div class="pad" style="margin-top:12px"><div class="banner">
-<div style="flex:1"><b>Garde ta collection en sécurité</b><div class="small">Crée ton compte gratuit en 10 secondes pour la retrouver sur tous tes appareils.</div></div><a class="btn small primary" href="#/reglages">Créer</a><button class="iconbtn" data-act="bannerclose" aria-label="Fermer" style="width:32px;height:32px">✕</button></div></div>`;
+<div style="flex:1"><b>Garde ta collection en sécurité</b><div class="small">Crée ton compte gratuit en 10 secondes pour la retrouver sur tous tes appareils.</div></div><span class="stack" style="gap:4px;align-items:center;flex:none"><a class="btn small primary" style="white-space:nowrap" href="#/reglages" data-cm="creer">Créer</a><a class="linkbtn small" href="#/reglages" data-cm="connecter">Me connecter</a></span><button class="iconbtn" data-act="bannerclose" aria-label="Fermer" style="width:32px;height:32px">✕</button></div></div>`;
 }
 function viewPrivacy() {
   return `<div class="top">${backBtn()}<h1 class="title">Données personnelles</h1></div>
@@ -5520,7 +5529,7 @@ function viewMesAnalyses() {
     <div class="mesa-bt"><a class="btn small" href="${esc(x.url)}" target="_blank" rel="noopener">${F('Ouvrir')}</a>${me ? `<button type="button" class="linkbtn small" data-act="mesdel" data-c="${x.code}">${F('Effacer')}</button>` : ''}</div></div>`; };
   const head = `<div class="top">${backBtn()}<h1 class="title">${F('Mes analyses')}</h1></div>`;
   const info = me ? `${mesOeil()}<div class="small">${MESA ? F('{0} sur {1} gardées dans ton compte. Les plus anciennes laissent la place aux nouvelles.', MESA.analyses.length, MESA.max) : ''}</div>`
-    : `<div class="panel row" style="gap:12px;align-items:center"><span class="small" style="flex:1;min-width:0">${F('Sans compte, tes analyses partagées s’effacent après 7 jours. Avec un compte, tes 50 dernières sont gardées.')}</span><a class="btn primary small" style="flex:none" href="#/reglages" data-act="mesacompte">${F('Créer mon compte')}</a></div>`;
+    : `<div class="panel stack" style="gap:10px"><span class="small">${F('Sans compte, tes analyses partagées s’effacent après 7 jours. Avec un compte, tes 50 dernières sont gardées.')}</span><span class="row" style="gap:14px;align-items:center;flex-wrap:wrap"><a class="btn primary small" style="flex:none" href="#/reglages" data-act="mesacompte" data-cm="creer">${F('Créer mon compte')}</a><a class="linkbtn small" style="flex:none" href="#/reglages" data-act="mesacompte" data-cm="connecter">${F('Me connecter')}</a></span></div>`;
   const vide = `<div class="panel stack" style="gap:8px"><b>${F('Aucune analyse partagée')}</b><div class="small">${F('Partage une analyse depuis « Analyser la carte » : elle apparaît ici, avec les avis des visiteurs.')}</div><a class="btn primary small" style="align-self:flex-start" href="#/analyse">${F('Analyser la carte')}</a></div>`;
   const corps = !L ? `<div class="small">${mesaErr ? F('Lecture impossible. Vérifie ta connexion.') : F('Chargement…')}</div>` : L.length ? `<div class="mesa-l">${L.map(row).join('')}</div>` : vide;
   return head + `<div class="pad stack" style="gap:12px;margin-top:8px;max-width:640px">${info}${corps}</div>${tabs('')}`;
@@ -5764,7 +5773,7 @@ document.addEventListener('submit', e => {
     const bad = list.filter(x => !x[4]).length; toast(bad ? F(bad > 1 ? '{0} lignes non reconnues : vérifie le nom' : '{0} ligne non reconnue : vérifie le nom', bad) : F('Deck enregistré')); return;
   }
   if (e.target.dataset.act === 'testeur') { e.preventDefault(); sendTester(e.target); return; }
-  if (e.target.dataset.act === 'magic') { e.preventDefault(); const v = e.target.email.value.trim(); if (v) sendMagicLink(v); return; }
+  if (e.target.dataset.act === 'magic') { e.preventDefault(); const v = e.target.email.value.trim(), x = e.submitter ? e.submitter.value === 'connecter' : acctMode === 'connecter'; if (x !== (acctMode === 'connecter')) acctMode = x ? 'connecter' : 'creer'; if (v) sendMagicLink(v, x); return; }
   if (e.target.dataset.act !== 'search') return; e.preventDefault(); const i = e.target.querySelector('input'); i.blur();
 });
 
@@ -5854,6 +5863,7 @@ function render(keepFocus) {
   if (r === 'centrage') { const im = document.querySelector('#ctrwrap img'); if (im) { if (im.complete) ctrLoupe(); else im.addEventListener('load', ctrLoupe); } }
   if (focusSearch) { focusSearch = false; const i = document.getElementById('q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   if (keepFocus && pos != null && !kept) { const i = document.getElementById('q'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } }
+  if (r === 'reglages' && acctVoir) { acctVoir = false; setTimeout(() => { const el = document.getElementById('compte'); if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - 90)); }, 40); }
   if (r === '') keepHome();
 }
 /* Accueil gardé sur l'appareil : demarrage.js le remet tout de suite à la prochaine ouverture, le temps que les cartes

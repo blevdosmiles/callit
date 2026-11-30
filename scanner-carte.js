@@ -168,7 +168,8 @@
     const aMaCarte = () => { CTR.mode = 'scanner'; face('recto'); location.hash = '#/ma-carte' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); };
     // Sans compte : la carte, sa cote et le centrage ; l'état se propose sur « Ma carte »
     if (!iaOk()) { aMaCarte(); reconnaitre(fichier); return; }
-    if (!aRelancer().length) { aMaCarte(); reconnaitre(fichier); return; }
+    // Déjà analysée (« Voir le résultat ») : la page de l'Analyse complète, comme à la fin d'une analyse
+    if (!aRelancer().length) { SC.versAnalyse = true; aMaCarte(); reconnaitre(fichier); return; }
     // La carte est déjà analysée et des détails nouveaux arrivent : l'Analyse poussée refait les faces qui en ont
     if (FACES.every(f => !imgOf(f) || lu(f)) && window.CallItLumiere && CallItLumiere.analyser) { await preparer(); FACES.forEach(f => { if (!imgOf(f)) return; const d = CallItLumiere.etat(f), P = SC.prep[f]; d.p = { 1: P.p[0], 2: P.p[1] }; d.g = P.g.map(x => ({ id: x.id, url: x.url, th: x.th, ou: '' })); d.skip = true; }); CallItLumiere.analyser(); return; }
     await preparer();
@@ -195,6 +196,8 @@
     if (!iaOk() || !imgOf('recto')) return;
     if (!SC.prep) await preparer();
     const prep = SC.prep; face('recto');
+    // Fin de l'analyse : on mène tout droit à la page de l'Analyse complète (ma-carte.js), « Ma carte » reste au retour
+    SC.versAnalyse = true;
     ctrIaRun({
       gros: { recto: prep.recto.g.map(x => x.url), verso: prep.verso.g.map(x => x.url) },
       lum: { recto: prep.recto.p.map(x => x.al), verso: prep.verso.p.map(x => x.al) },
@@ -219,7 +222,7 @@
     const img = imgOf(f), busy = SC.busy === f, off = SC.busy ? ' disabled' : '';
     const choix = `<span class="scn-acts">${tel() ? `<label class="scn-b">${CAM} ${T('Photo')}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${off}></label>` : ''}<label class="scn-b">${IMG} ${T(tel() ? 'Choisir' : 'Choisir une photo')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>`;
     const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `<img src="${img}" alt=""><button type="button" class="scn-tourne" data-sc="tourne" data-v="${f}" aria-label="${T('Retourner')}" title="${T('Retourner')}"${off}>↻</button><span class="scn-ok" aria-hidden="true">✓</span>` : `<span class="scn-vide">${CARTE}${choix}</span>`;
-    const fait = img && !busy ? `<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recaler')}</button><button type="button" class="scn-b soft" data-sc="traits" data-v="${f}"${off}>${T('Traits')}</button><label class="scn-b soft">${T('Changer')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>` : '';
+    const fait = img && !busy ? `<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recaler')}</button><button type="button" class="scn-b soft" data-sc="traits" data-v="${f}"${off}>${T('Centrage')}</button><label class="scn-b soft">${T('Changer')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>` : '';
     return `<div class="scn-face"><div class="scn-h"><b>${T(f === 'recto' ? 'Recto' : 'Verso')}</b>${f === 'verso' ? `<span>${T('Facultatif')}</span>` : ''}</div><div class="scn-slot${img && !busy ? ' plein' : ''}">${slot}</div>${fait}</div>`;
   }
   function details() {
@@ -251,6 +254,7 @@
       <div class="scn-faces">${bloc('recto')}${bloc('verso')}</div>
       ${details()}
       ${bouton()}
+      <div class="small scn-album">${T('Tout un album ?')} <a href="#/scan">${T('Scanner mon album')}</a></div>
     </div>${tabs('')}`;
   }
 
