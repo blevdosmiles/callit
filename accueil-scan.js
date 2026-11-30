@@ -11,7 +11,7 @@
   const etape = n => { if (window.CallItEtape) CallItEtape(n); };
   const lu = () => { try { return localStorage.getItem(VU); } catch (e) { return '1'; } };
   const note = () => { try { localStorage.setItem(VU, '1'); } catch (e) {} };
-  const srcDe = root => { const im = root && root.querySelector('img'); return im ? (im.currentSrc || im.src) : ''; };
+  const srcDe = root => { const im = root && root.querySelector('img'); return im && im.complete && im.naturalWidth > 0 ? (im.currentSrc || im.src) : ''; }; // seulement une image vraiment chargée
 
   function allumer() {
     if (!window.CallItAttente || !CallItAttente.nebuleuse) return;

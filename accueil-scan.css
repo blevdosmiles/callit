@@ -35,7 +35,7 @@
 .scd-tx span { display: block; margin-top: 6px; font-size: 14px; color: rgba(255, 255, 255, .82); }
 .scd-go { position: absolute; left: 18px; bottom: 18px; z-index: 2; height: 38px; padding: 0 16px 0 12px; border-radius: 999px; background: #fff; color: #16161a; display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 15px; }
 @media (max-width: 374px) { .scd-tx { right: 124px; } .scd-tx b { font-size: 23px; } .scd-cw { right: 22px; } }
-@media (min-width: 700px) { .scd { margin-top: 12px; } }
+@media (min-width: 700px) { .scd { margin-top: 12px; } .scd-tx { right: auto; width: 270px; } .scd-cw { right: auto; left: 320px; } }
 
 /* Fenêtre de la première visite */
 .scs-back { position: fixed; inset: 0; z-index: 9000; background: rgba(10, 10, 12, .55); animation: scsf .25s ease; }
