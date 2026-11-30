@@ -84,7 +84,7 @@
 
   // Pas de photo du verso : le dos est dessiné, sobre, avec le jeu de la carte (demande de Jérémie du 29/11/2026),
   // et dit clairement qu'il n'a pas été photographié (rien n'est analysé sur ce dos)
-  const DOS_TEINTE = { pkm: '#1d3c8c', mtg: '#4a3426', ygo: '#5b3a1c', op: '#2b2b30', lor: '#3a2f52', fab: '#3b2a24', rb: '#1f3346', sport: '#2f3a33' };
+  const DOS_TEINTE = { pkm: '#1d3c8c', mtg: '#4a3426', ygo: '#5b3a1c', op: '#2b2b30', lor: '#3a2f52', fab: '#3b2a24', rb: '#1f3346', gun: '#2a3446', dg: '#3a2d1e', sport: '#2f3a33' };
   function dosType() {
     const g = typeof GAME !== 'undefined' ? GAME : 'pkm', nom = typeof GAMES !== 'undefined' && GAMES[g] ? GAMES[g].name : '';
     return `<div class="aa-dos" style="--dos:${DOS_TEINTE[g] || '#2b2b30'}"><div class="aa-dos-in"><b>${esc(nom)}</b><span>${esc(tx('Verso non photographié'))}</span></div></div>`;

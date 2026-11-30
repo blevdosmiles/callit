@@ -69,7 +69,7 @@ function guessCountry() {
 }
 
 const S = Object.assign({
-  game: 'pkm',                // jeu affiché : 'pkm' | 'mtg' | 'ygo' | 'op' | 'lor' | 'fab' | 'rb' | 'sport'
+  game: 'pkm',                // jeu affiché : 'pkm' | 'mtg' | 'ygo' | 'op' | 'lor' | 'fab' | 'rb' | 'gun' | 'dg' | 'sport'
   face: null,                 // 'galerie' | 'marche' (choisi au premier lancement)
   country: guessCountry(),
   currency: 'auto',           // 'auto' = devise du pays
@@ -110,6 +110,8 @@ const GAMES = {
   lor: { name: 'Lorcana', long: 'Disney Lorcana', file: 'data/jeux/lor.json', cm: 'Lorcana', ebay: 'lorcana', size: '63 × 88 mm' },
   fab: { name: 'Flesh and Blood', file: 'data/jeux/fab.json', cm: 'FleshAndBlood', ebay: 'flesh and blood', size: '63 × 88 mm' },
   rb: { name: 'Riftbound', long: 'Riftbound (League of Legends)', file: 'data/jeux/rb.json', cm: 'Riftbound', ebay: 'riftbound', size: '63 × 88 mm' },
+  gun: { name: 'Gundam', long: 'Gundam Card Game', file: 'data/jeux/gun.json', cm: 'Gundam', ebay: 'gundam card game', size: '63 × 88 mm' },
+  dg: { name: 'Digimon', long: 'Digimon Card Game', file: 'data/jeux/dg.json', cm: 'Digimon', ebay: 'digimon card', size: '63 × 88 mm' },
   // Sport : pas de base de cartes, chacun ajoute les siennes (sport.js)
   sport: { name: 'Sport', long: 'Cartes de sport', file: 'data/jeux/sport.json', cm: '', ebay: 'card', size: '63,5 × 88,9 mm' }
 };
@@ -117,7 +119,7 @@ if (!GAMES[S.game]) S.game = 'pkm';
 // Jeu affiché : il peut changer sans recharger la page (switchGame), d'où « let »
 let GAME = S.game, PKM = GAME === 'pkm', GI = GAMES[GAME];
 // Clé d'une carte d'un autre jeu que celui chargé (« mtg:… », « en:… » pour Pokémon) : on la garde telle quelle
-const otherGameKey = k => !!k && (PKM ? /^(mtg|ygo|op|lor|fab|rb|sport):/.test(k) : /^(en|ja|mtg|ygo|op|lor|fab|rb|sport):/.test(k) && !k.startsWith(GAME + ':'));
+const otherGameKey = k => !!k && (PKM ? /^(mtg|ygo|op|lor|fab|rb|gun|dg|sport):/.test(k) : /^(en|ja|mtg|ygo|op|lor|fab|rb|gun|dg|sport):/.test(k) && !k.startsWith(GAME + ':'));
 let SPORT_ON = GAME === 'sport'; // cartes de sport : clés « sport:<id> », ajoutées par l'utilisateur (sport.js)
 const knownKey = k => BYKEY.has(k) || otherGameKey(k) || (SPORT_ON && /^sport:/.test(k || ''));
 const SRC = () => (DB && DB.priceSource) || 'Cardmarket';
@@ -2501,7 +2503,9 @@ const WELCOME_ART = {
   op: [['Nami', 'EB05-055 p3'], ['Monkey.D.Luffy', 'P-001 p2'], ['Roronoa Zoro', 'OP09-076 p2'], ['Shanks', 'OP01-120 p2'], ['Rocks.D.Xebec', 'OP17-039 p1']],
   lor: [['Elsa - Snow Queen'], ['Mickey Mouse - Brave Little Prince', '242'], ['Mickey Mouse - Brave Little Tailor'], ['Maleficent - Monstrous Dragon'], ['Tinker Bell - Giant Fairy']],
   fab: [['Dorinthea Ironsong'], ['Heart of Fyendal (Blue)'], ['Briar, Warden of Thorns'], ['Kano, Dracai of Aether'], ['Snatch (Red)']],
-  rb: [['Jinx - Loose Cannon'], ['Ahri - Nine-Tailed Fox (Signature)'], ['Yasuo - Unforgiven'], ['Teemo - Scout'], ["Kai'Sa - Survivor"]]
+  rb: [['Jinx - Loose Cannon'], ['Ahri - Nine-Tailed Fox (Signature)'], ['Yasuo - Unforgiven'], ['Teemo - Scout'], ["Kai'Sa - Survivor"]],
+  gun: [['Gundam', 'GD01-001'], ['Wing Gundam Zero'], ['Unicorn Gundam (Destroy Mode)'], ["Char's Gelgoog"], ['Strike Freedom Gundam']],
+  dg: [['Omnimon'], ['WarGreymon'], ['MetalGarurumon'], ['Agumon'], ['Imperialdramon Paladin Mode']]
 };
 // Ordre : [0] beauté, [1] investir et revendre (une carte qui vaut cher), [2] et [3] un peu des deux, [4] tournoi.
 // Tournoi : la carte phare du deck le plus joué du moment (data/meta, comme le visage Joueur), sinon la carte [4] ci-dessus.
@@ -3097,7 +3101,9 @@ const DECK_PARTS = {
   ygo: [['m', 'Main Deck', 'Main'], ['x', 'Extra Deck', 'Extra'], ['r', 'Side Deck', 'Side']],
   lor: [['m', 'Deck', 'Deck']],
   fab: [['m', 'Deck', 'Deck'], ['r', 'Réserve', 'Sideboard']],
-  rb: [['l', 'Légende', 'Legend'], ['c', 'Champion', 'Champion'], ['m', 'Deck principal', 'Mainboard'], ['u', 'Runes', 'Runes'], ['b', 'Champs de bataille', 'Battlefields'], ['r', 'Réserve', 'Sideboard']]
+  rb: [['l', 'Légende', 'Legend'], ['c', 'Champion', 'Champion'], ['m', 'Deck principal', 'Mainboard'], ['u', 'Runes', 'Runes'], ['b', 'Champs de bataille', 'Battlefields'], ['r', 'Réserve', 'Sideboard']],
+  gun: [['m', 'Deck', 'Deck'], ['u', 'Ressources', 'Resource']],
+  dg: [['m', 'Deck principal', 'Main'], ['e', 'Digi-Œufs', 'Egg']]
 };
 const deckParts = () => DECK_PARTS[GAME] || DECK_PARTS.pkm;
 const deckSize = d => (d.list || []).reduce((a, x) => a + x[0], 0);
@@ -3120,6 +3126,7 @@ const saveDecks = () => { save('decks', myDecks); syncSoon(); };
 const PART_OF = { pokemon: 'p', 'pokémon': 'p', trainer: 't', trainers: 't', dresseur: 't', dresseurs: 't', energy: 'e', 'énergie': 'e', 'énergies': 'e', energie: 'e', energies: 'e',
   leader: 'l', character: 'c', characters: 'c', personnage: 'c', personnages: 'c', event: 'v', events: 'v', 'événement': 'v', 'événements': 'v', stage: 's', stages: 's', lieu: 's', lieux: 's',
   legend: 'l', 'légende': 'l', champion: 'c', runes: 'u', rune: 'u', battlefields: 'b', battlefield: 'b', 'champs de bataille': 'b',
+  resource: 'u', resources: 'u', ressources: 'u', 'resource deck': 'u', egg: 'e', eggs: 'e', 'egg deck': 'e', 'digi eggs': 'e', 'œufs': 'e', 'digi œufs': 'e',
   deck: 'm', main: 'm', mainboard: 'm', 'main deck': 'm', 'deck principal': 'm', sideboard: 'r', side: 'r', 'side deck': 'r', 'réserve': 'r', reserve: 'r', extra: 'x', 'extra deck': 'x',
   creature: 'm', creatures: 'm', sorcery: 'm', instant: 'm', land: 'm', lands: 'm', monster: 'm', monsters: 'm', spell: 'm', spells: 'm', trap: 'm', traps: 'm' };
 // Codes de sets (TWM, MEG…) appris des listes de tournoi : code + numéro → clé CallIt!
@@ -3183,7 +3190,9 @@ const DECK_EXAMPLE = {
   ygo: 'Main&#10;3 Ash Blossom &amp; Joyous Spring&#10;3 Maxx &quot;C&quot;&#10;&#10;Extra&#10;1 Accesscode Talker',
   lor: '4 Elsa - Snow Queen&#10;4 Stitch - Rock Star&#10;4 Be Prepared',
   fab: '1 Dorinthea Ironsong&#10;3 Steelblade Supremacy (Red)&#10;3 Driving Blade (Red)',
-  rb: 'Legend&#10;1 Jinx - Loose Cannon&#10;&#10;Mainboard&#10;3 Get Excited!&#10;&#10;Runes&#10;6 Fury Rune'
+  rb: 'Legend&#10;1 Jinx - Loose Cannon&#10;&#10;Mainboard&#10;3 Get Excited!&#10;&#10;Runes&#10;6 Fury Rune',
+  gun: '4 Gundam GD01-001&#10;4 Amuro Ray ST01-010&#10;&#10;Resource&#10;10 Resource',
+  dg: 'Egg&#10;4 Koromon&#10;&#10;Main&#10;4 Agumon BT1-010&#10;4 Greymon BT1-015'
 };
 function viewMyDeckNew() {
   return `<div class="top">${backBtn()}<h1 class="title">Nouveau deck</h1></div>
@@ -4182,7 +4191,7 @@ function viewStats() {
   const tile = (v, l, sub) => `<div class="panel statt"><div class="num">${n(v)}</div><div class="sub">${l}</div>${sub ? `<div class="small">${sub}</div>` : ''}</div>`;
   const pctOf = (a, b) => b ? Math.round(100 * a / b) + ' % des comptes' : '';
   const cardLine = (r, i) => {
-    const c = BYKEY.get(r.key), g = /^(mtg|ygo|op|lor|fab|rb):/.exec(r.key || ''), lab = c ? cardName(c) : (r.key || '');
+    const c = BYKEY.get(r.key), g = /^(mtg|ygo|op|lor|fab|rb|gun|dg):/.exec(r.key || ''), lab = c ? cardName(c) : (r.key || '');
     const sub = c ? esc(setName(c.set)) + ' · ' + esc(numLabel(c)) : g ? esc(GAMES[g[1]].name) : '';
     const inner = `<span class="statrank">${i + 1}</span>${c ? `<span class="thumb">${cimg(c)}</span>` : ''}<span class="mid"><b>${esc(lab)}</b><span>${sub}</span></span><span class="px"><b class="num">${n(r.n)}</b><span class="small">${r.n > 1 ? 'personnes' : 'personne'}</span></span>`;
     return c ? `<a class="line" href="#/carte/${encodeURIComponent(r.key)}">${inner}</a>` : `<div class="line">${inner}</div>`;
@@ -4278,6 +4287,21 @@ function toggleWish(key) {
   wish.items.push({ id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), key, folder: f.id, max: null, lang: '', added: new Date().toISOString().slice(0, 10) });
   saveWish(); render();
   toastAction(F('Ajoutée à « {0} »', f.name), 'Ranger', () => openWishSheet(key));
+}
+// Bouton Partager de la fiche : le lien de la fiche, ou « Je cherche cette carte » (état, langues, prix max, image pour les groupes)
+function shareChoice(key) {
+  const d = document.createElement('dialog'); d.className = 'sheet';
+  d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(F('Partager'))}</b>
+  <button class="btn" value="fiche">${icon('share', 16)} ${esc(F('Le lien de la fiche'))}</button>
+  <button class="btn primary" value="cherche">${icon('search', 16)} ${esc(F('Je cherche cette carte'))}</button>
+  <div class="small">${esc(F('« Je cherche » fait une image et un lien à poster dans les groupes, avec l’état et les langues que tu acceptes.'))}</div></form>`;
+  document.body.appendChild(d);
+  d.addEventListener('close', () => {
+    const v = d.returnValue; d.remove();
+    if (v === 'cherche') window.CallItCherche.open(key);
+    else if (v === 'fiche') { const b = document.createElement('button'); b.dataset.act = 'fshare'; b.dataset.key = key; b.dataset.direct = '1'; b.hidden = true; document.body.appendChild(b); b.click(); b.remove(); }
+  });
+  d.showModal();
 }
 function toastAction(msg, label, fn) {
   toast(msg); const t = document.querySelector('.toast'); if (!t) return;
@@ -4456,8 +4480,8 @@ function priceSection(c, inTab) {
   const delta = a30 ? (main - a30) / a30 : null;
   return `<div class="sect between"><h2 class="h2">Prix</h2><span class="sub">${esc(SRC())}${SRC() === 'Cardmarket' ? ', ' + tr('toutes langues') : ' (' + tr('États-Unis') + ')'}</span></div>
   <div class="pad stack">
-    <div class="prices"><div><div class="lab">Tendance</div><div class="val num">${eur(main)}</div></div><div><div class="lab">Prix bas</div><div class="val num">${eur(low)}</div></div>${inTab ? '' : `<div><div class="lab">Sur 30 jours</div><div class="val num ${delta == null ? '' : delta >= 0 ? 'gain' : 'loss'}">${delta == null ? '—' : (delta >= 0 ? '+' : '') + Math.round(delta * 100) + ' %'}</div></div>`}</div>
-    <div class="panel">${chart || '<div class="small">Pas assez de ventes récentes pour comparer.</div>'}
+    <div class="prices">${trd != null ? `<div><div class="lab">Tendance</div><div class="val num">${eur(main)}</div></div>` : ''}<div><div class="lab">Prix bas</div><div class="val num">${eur(low)}</div></div>${inTab ? '' : `<div><div class="lab">Sur 30 jours</div><div class="val num ${delta == null ? '' : delta >= 0 ? 'gain' : 'loss'}">${delta == null ? '—' : (delta >= 0 ? '+' : '') + Math.round(delta * 100) + ' %'}</div></div>`}</div>
+    <div class="panel">${chart || `<div class="small">${trd == null ? 'Cardmarket ne calcule pas encore de tendance pour cette carte : seul le prix le plus bas en vente est connu.' : 'Pas assez de ventes récentes pour comparer.'}</div>`}
       ${holo ? `<div class="small" style="margin-top:6px">${F('Version reverse / holo : {0}', eur(holo))}</div>` : ''}
       ${eurNote(main) ? `<div class="small" style="margin-top:4px">${eurNote(main)} · taux ${RATES.approx ? 'approximatif' : 'BCE du ' + fdate(RATES.date)}</div>` : ''}
       ${(() => { const r = setRank(c); return r && r.of >= 5 ? `<div class="small" style="margin-top:6px">${F('Rang dans le set : {0} sur {1} cartes cotées · cote médiane du set {2}', `${r.rank}<sup>${ordSuffix(r.rank)}</sup>`, r.of, eur(r.median))}</div>` : ''; })()}
@@ -5234,7 +5258,7 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
   <label class="field">Note (facultatif)<input name="note" maxlength="140" value="${esc(it ? it.note || '' : '')}" placeholder="ex. achetée à Rome, Sccards"></label>
   ${colExtra('sellFields', it)}
   <div class="note" data-est></div>
-  <div class="btns">${it ? '<button class="btn" value="delete">Retirer</button>' : '<button class="btn" value="cancel">Annuler</button>'}<button class="btn primary" value="ok">${it ? 'Enregistrer' : 'Ajouter'}</button></div></form>`;
+  <div class="btns">${it ? '<button class="btn" value="delete">Retirer</button>' + colExtra('soldBtn') : '<button class="btn" value="cancel">Annuler</button>'}<button class="btn primary" value="ok">${it ? 'Enregistrer' : 'Ajouter'}</button></div></form>`;
   document.body.appendChild(d);
   const f = d.querySelector('form'), est = f.querySelector('[data-est]');
   const num = el => { const x = parseFloat(String(el.value).replace(/\s/g, '').replace(',', '.')); return isNaN(x) ? null : x; };
@@ -5263,6 +5287,7 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
       const rec = Object.assign({ id: it ? it.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key }, draft(), { qty: Math.max(1, parseInt(f.qty.value, 10) || 1), date: f.date.value, note: f.note.value.trim() });
       if (it) Object.assign(it, rec); else collection.push(rec);
       saveCol(); recordHistory(); toast(it ? 'Modifié' : 'Ajoutée à ta collection'); render();
+    } else if (v === 'sold' && it) { colExtra('soldOpen', it.id);
     } else if (v === 'delete' && it) {
       collection = collection.filter(x => x !== it); markDeleted(it.id, 'card'); saveCol(); toast('Retirée de ta collection'); render();
     }
@@ -5683,6 +5708,7 @@ document.addEventListener('click', e => {
   else if (a === 'vsort') { const y = window.scrollY; verSort = el.dataset.v; render(); window.scrollTo(0, y); }
   else if (a === 'idx') { idxTab = el.dataset.v; render(); }
   else if (a === 'ftab') { ficheTab = el.dataset.v; app.querySelectorAll('.fc-tabs [role="tab"]').forEach(b => b.setAttribute('aria-selected', b === el)); app.querySelectorAll('.fc-panel').forEach(p => { p.hidden = p.id !== 'fp-' + ficheTab; }); }
+  else if (a === 'fshare' && window.CallItCherche && !el.dataset.direct) shareChoice(el.dataset.key); // Partager la fiche ou « Je cherche cette carte » (cherche.js)
   else if (a === 'fshare') { const c = BYKEY.get(el.dataset.key), url = 'https://callitcards.com/' + location.hash; if (navigator.share) navigator.share({ title: c ? cardName(c) : 'CallIt!', url }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast(tr('Lien copié')), () => toast(F('Copie impossible'))); }
   else if (a === 'hp') { if (el.disabled) return; histPeriod = +el.dataset.v; drawHist(); }
   else if (a === 'amore') { artistShown += 30; render(); }
