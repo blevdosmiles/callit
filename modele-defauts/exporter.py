@@ -15,7 +15,8 @@ Les images des gens ne doivent JAMAIS être poussées dans le dépôt (il est pu
 
 Variables d'environnement :
   SUPABASE_URL                 ex. https://gumeodpxjyjtkihynnsu.supabase.co
-  SUPABASE_SERVICE_ROLE_KEY    clé de service (secret GitHub), seule capable de lire ces tables
+  SUPABASE_SERVICE_ROLE_KEY    clé secrète « sb_secret_… » (ou l'ancienne « service_role »), secret GitHub,
+                               seule capable de lire ces tables
 
 Usage : python modele-defauts/exporter.py --sortie /tmp/exemples
 """
@@ -46,9 +47,12 @@ def lire_table(url, cle, table, select, filtre):
     lignes, debut = [], 0
     while True:
         q = f"{url}/rest/v1/{table}?select={urllib.parse.quote(select, safe=',*')}&{filtre}&order=id"
-        req = urllib.request.Request(q, headers={
-            'apikey': cle, 'Authorization': f'Bearer {cle}',
-            'Range-Unit': 'items', 'Range': f'{debut}-{debut + 499}'})
+        entetes = {'apikey': cle, 'Range-Unit': 'items', 'Range': f'{debut}-{debut + 499}'}
+        # Ancienne clé (JWT « service_role ») : aussi dans Authorization. Nouvelle clé « sb_secret_… » :
+        # seulement dans apikey, Supabase refuse de la recevoir comme jeton Bearer.
+        if not cle.startswith('sb_'):
+            entetes['Authorization'] = f'Bearer {cle}'
+        req = urllib.request.Request(q, headers=entetes)
         with urllib.request.urlopen(req, timeout=60) as r:
             page = json.load(r)
         lignes += page
