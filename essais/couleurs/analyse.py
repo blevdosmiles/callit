@@ -1,8 +1,8 @@
 """Essai « Ranger par couleur » (lancé une fois par GitHub Actions, gratuit).
 Pour chaque carte de cartes.json : image officielle (TCGdex), couleurs dominantes de
-l'illustration seule (sans le cadre), puis étiquettes de décor par un petit modèle CLIP.
-Sortie : resultats.json + vignettes/ (pour fabriquer la planche)."""
-import json, io, os, sys, colorsys, urllib.request
+l'illustration seule (sans le cadre), décors par un modèle CLIP, et « empreinte » d'image
+(pour les cartes assorties). Sortie : resultats.json, empreintes.npy, vignettes/."""
+import json, io, os, time, colorsys, urllib.request
 import numpy as np
 from PIL import Image
 
@@ -10,28 +10,28 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 cartes = json.load(open(os.path.join(ICI, 'cartes.json')))
 os.makedirs(os.path.join(ICI, 'vignettes'), exist_ok=True)
 
-PLEIN = ('Illustration rare', 'Special illustration rare')
-
-def image(c):
-    v = os.path.join(ICI, 'vignettes', c['id'] + '.jpg')
-    if os.path.exists(v): return Image.open(v).convert('RGB')  # déjà téléchargée (même image, réduite)
-    import time
-    for essai in range(4):
-        try: return telecharger(c)
-        except Exception:
-            if essai == 3: raise
-            time.sleep(5 * (essai + 1))
+PLEIN = {'Illustration rare', 'Special illustration rare', 'Ultra Rare', 'Hyper rare', 'Shiny Ultra Rare',
+         'Mega Hyper Rare', 'Black White Rare', 'Futuristic Rare'}
 
 def telecharger(c):
     u = f"https://assets.tcgdex.net/en/{c['serie']}/{c['setId']}/{c['num']}/high.webp"
     req = urllib.request.Request(u, headers={'User-Agent': 'callit-essai'})
     return Image.open(io.BytesIO(urllib.request.urlopen(req, timeout=30).read())).convert('RGB')
 
+def image(c):
+    for essai in range(5):
+        try:
+            time.sleep(.15)
+            return telecharger(c)
+        except Exception as e:
+            if '404' in str(e) or essai == 4: raise
+            time.sleep(4 * (essai + 1))
+
 def illustration(im, c):
     w, h = im.size
-    if c['rar'] in PLEIN:  # illustration sur toute la carte : on retire juste le bord et le bas (texte)
-        return im.crop((int(w*.06), int(h*.10), int(w*.94), int(h*.62)))
-    return im.crop((int(w*.10), int(h*.13), int(w*.90), int(h*.49)))  # fenêtre d'illustration classique
+    if c['rar'] in PLEIN:  # illustration sur toute la carte : on retire le bord, le nom et le texte du bas
+        return im.crop((int(w*.06), int(h*.10), int(w*.94), int(h*.60)))
+    return im.crop((int(w*.09), int(h*.115), int(w*.91), int(h*.49)))  # fenêtre d'illustration classique
 
 def kmeans(px, k=6, it=25):
     rng = np.random.default_rng(1)
@@ -50,46 +50,46 @@ def palette(art):
         hh, ll, ss = colorsys.rgb_to_hls(r, g, b)
         cols.append({'hex': '#%02x%02x%02x' % tuple(int(v) for v in c), 'part': round(float(p), 3),
                      'teinte': round(hh * 360), 'lum': round(ll, 2), 'sat': round(ss, 2)})
-    # couleur « principale » : la plus visible (part × saturation), pas forcément la plus grande
-    vives = [x for x in cols if x['sat'] > .18 and .12 < x['lum'] < .9]
-    princ = max(vives, key=lambda x: x['part'] * (x['sat'] + .2)) if vives else cols[0]
-    return cols, princ
+    return cols
 
 DECORS = {
     'nuit': 'at night with a dark starry sky', 'neige': 'in snow and ice', 'forêt': 'in a green forest',
-    'mer': 'in the sea or underwater', 'plage': 'on a sunny beach', 'ciel': 'flying in the sky among clouds',
-    'ville': 'in a city with buildings', 'désert': 'in a sandy desert', 'grotte': 'inside a dark cave',
-    'volcan': 'near fire, lava or a volcano', 'fleurs': 'in a field of flowers', 'espace': 'in outer space',
-    'maison': 'inside a house or a room', 'montagne': 'in rocky mountains', 'rivière': 'by a river or a lake',
-    'fond simple': 'on a plain abstract background with no scenery',
-    'herbe': 'in a grassy meadow', 'tempête': 'in a storm with lightning', 'ruines': 'among ancient ruins',
+    'sous l\'eau': 'underwater', 'mer': 'by the sea or on the ocean', 'plage': 'on a sunny beach',
+    'ciel': 'flying in the sky among clouds', 'ville': 'in a city street with buildings', 'désert': 'in a sandy desert',
+    'grotte': 'inside a dark cave', 'feu': 'surrounded by fire, lava or a volcano', 'fleurs': 'in a field of flowers',
+    'espace': 'in outer space', 'maison': 'inside a house or a room', 'montagne': 'in rocky mountains',
+    'rivière': 'by a river or a lake', 'herbe': 'in a grassy meadow', 'tempête': 'in a storm with lightning',
+    'ruines': 'among ancient ruins', 'fond simple': 'on a plain abstract background with no scenery',
 }
 
 def main():
     import torch
     from transformers import CLIPModel, CLIPProcessor
     nom = 'openai/clip-vit-large-patch14'
-    model, proc = CLIPModel.from_pretrained(nom), CLIPProcessor.from_pretrained(nom)
+    model, proc = CLIPModel.from_pretrained(nom).eval(), CLIPProcessor.from_pretrained(nom)
     modeles = ['an illustration of a Pokémon {}.', 'a drawing of a creature {}.', 'artwork showing a scene {}.']
-    textes = [m.format(v) for v in DECORS.values() for m in modeles]
-    out = []
-    for c in cartes:
+    with torch.no_grad():
+        t = proc(text=[m.format(v) for v in DECORS.values() for m in modeles], return_tensors='pt', padding=True)
+        te = model.get_text_features(**t); te = te / te.norm(dim=-1, keepdim=True)
+        te = te.view(len(DECORS), len(modeles), -1).mean(1); te = te / te.norm(dim=-1, keepdim=True)
+    out, emb = [], []
+    for k, c in enumerate(cartes):
         try:
             im = image(c)
         except Exception as e:
             print('image manquante', c['id'], e); continue
         art = illustration(im, c)
-        cols, princ = palette(art)
         with torch.no_grad():
-            x = proc(text=textes, images=art, return_tensors='pt', padding=True)
-            lg = model(**x).logits_per_image[0].view(len(DECORS), len(modeles)).mean(1)
-            pr = lg.softmax(-1).tolist()
-        sc = sorted(zip(DECORS, pr), key=lambda t: -t[1])
-        im.thumbnail((360, 502)); im.save(os.path.join(ICI, 'vignettes', c['id'] + '.jpg'), quality=84)
-        out.append({**c, 'couleurs': cols, 'principale': princ,
-                    'decors': [{'nom': n, 'score': round(p, 3)} for n, p in sc[:4]]})
-        print(c['id'], princ['hex'], sc[0])
-    json.dump(out, open(os.path.join(ICI, 'resultats.json'), 'w'), ensure_ascii=False, indent=1)
+            ie = model.get_image_features(**proc(images=art, return_tensors='pt'))
+            ie = ie / ie.norm(dim=-1, keepdim=True)
+            pr = (100 * ie @ te.T).softmax(-1)[0].tolist()
+        emb.append(ie[0].numpy().astype(np.float16))
+        im.thumbnail((260, 363)); im.save(os.path.join(ICI, 'vignettes', c['id'] + '.jpg'), quality=80)
+        out.append({**c, 'couleurs': palette(art), 'decors': {n: round(p, 3) for n, p in zip(DECORS, pr)}})
+        if k % 50 == 0: print(k, c['id'])
+    json.dump(out, open(os.path.join(ICI, 'resultats.json'), 'w'), ensure_ascii=False)
+    np.save(os.path.join(ICI, 'empreintes.npy'), np.stack(emb))
+    print('cartes', len(out))
 
 if __name__ == '__main__':
     main()
