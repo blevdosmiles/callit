@@ -98,3 +98,5 @@ body[data-face="galerie"] .ce-t .badge { left: 10px; top: 10px; }
 .ce-sort { max-width: 132px; }
 .ce-grp .chips { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 16px; }
 .ce-src { padding-top: 24px; font-size: 13px; color: var(--muted); }
+.ce-links { display: flex; gap: 18px; flex-wrap: wrap; }
+.ce-bl a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
