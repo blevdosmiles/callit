@@ -18,7 +18,12 @@
       for (let i = 0; i < px.length; i += 4) { const r = px[i], gg = px[i + 1], b = px[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn; if (mx < 60 || d / mx < .35) continue;
         const h = (mx === r ? (gg - b) / d : mx === gg ? 2 + (b - r) / d : 4 + (r - gg) / d) * 60; bins[Math.floor(((h + 360) % 360) / 30)] += Math.pow(d / mx, 3); }
       const out = []; for (const [, i] of bins.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0])) { const h = i * 30 + 15; if (out.every(o => dist(o, h) > 50)) out.push(h); if (out.length === 3) break; }
-      while (out.length < 3) out.push(((out[0] || DEF[0]) + 40 * out.length) % 360); ok(out);
+      // jaunes et verts (40 à 110°) : sur le fond sombre ils donnent un nuage olive terne qu'on ne voit presque pas (5e carte du Top 5,
+      // Jérémie, 30/11/2026) ; on en garde un seul, en petites nappes (3e place), et on complète avec les violets et bleus de l'accueil
+      const terne = h => h >= 40 && h <= 110, vifs = out.filter(h => !terne(h)), ternes = out.filter(terne);
+      for (const h of DEF.concat([330, 190])) if (vifs.length < 2 && [...vifs, ...ternes.slice(0, 1)].every(o => dist(o, h) > 50)) vifs.push(h);
+      const res = vifs.slice(0, 2).concat(ternes.slice(0, 1), vifs.slice(2)).slice(0, 3);
+      while (res.length < 3) res.push(((res[0] || DEF[0]) + 40 * res.length) % 360); ok(res);
     } catch (e) { ok(null); } };
     im.onerror = () => ok(null);
     // adresse marquée (?cors=1) : sur téléphone, l'image déjà affichée sans « crossOrigin » était resservie depuis le cache
