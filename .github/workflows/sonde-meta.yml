@@ -1,0 +1,43 @@
+name: Sonde méta nouveaux jeux (temporaire)
+on:
+  push:
+    branches: [claude/project-thread-onb302]
+    paths: ['.github/workflows/sonde-meta.yml']
+permissions:
+  contents: write
+jobs:
+  sonde:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Jeux et tournois disponibles (sans clé affichée)
+        env:
+          TOPDECK_KEY: ${{ secrets.TOPDECK_KEY }}
+        run: |
+          mkdir -p sonde
+          python3 - <<'PY'
+          import json, urllib.request, os, time, datetime
+          out = {}
+          def get(u, data=None, h=None):
+              req = urllib.request.Request(u, data=json.dumps(data).encode() if data else None, headers={'User-Agent': 'CallIt/1.0', 'Content-Type': 'application/json', **(h or {})})
+              try: return json.load(urllib.request.urlopen(req, timeout=60))
+              except Exception as e: return {'erreur': str(e)[:200]}
+          out['limitless_games'] = get('https://play.limitlesstcg.com/api/games')
+          for g in ('LORCANA', 'FAB', 'RIFTBOUND', 'DBS', 'DBSFW', 'GUNDAM'):
+              r = get(f'https://play.limitlesstcg.com/api/tournaments?game={g}&limit=50')
+              out['limitless_' + g] = r if isinstance(r, dict) else {'n': len(r), 'ex': r[:3], 'formats': sorted({str(t.get('format')) for t in r})}
+              time.sleep(1.5)
+          k = os.environ.get('TOPDECK_KEY', '').strip()
+          now = int(time.time())
+          for g in ('Disney Lorcana', 'Lorcana', 'Flesh and Blood', 'Riftbound', 'Dragon Ball Super Fusion World', 'Gundam'):
+              r = get('https://topdeck.gg/api/v2/tournaments', {'game': g, 'start': now - 30*86400, 'end': now, 'columns': ['decklist', 'wins'], 'participantMin': 8}, {'Authorization': k})
+              if isinstance(r, list):
+                  out['topdeck_' + g] = {'tournois': len(r), 'formats': sorted({str(t.get('format')) for t in r}),
+                                         'listes': sum(1 for t in r for s in t.get('standings') or [] if s.get('decklist')),
+                                         'ex_liste': next((s.get('decklist') for t in r for s in t.get('standings') or [] if s.get('decklist')), None)}
+              else: out['topdeck_' + g] = r
+              time.sleep(2)
+          json.dump(out, open('sonde/meta.json', 'w'), ensure_ascii=False, indent=1, default=str)
+          PY
+          git config user.name "callit-bot"; git config user.email "callit-bot@users.noreply.github.com"
+          git add sonde; git commit -qm "Sonde méta (temporaire)" && git push
