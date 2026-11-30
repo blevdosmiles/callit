@@ -5015,7 +5015,7 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
   <label class="field">Note (facultatif)<input name="note" maxlength="140" value="${esc(it ? it.note || '' : '')}" placeholder="ex. achetée à Rome, Sccards"></label>
   ${colExtra('sellFields', it)}
   <div class="note" data-est></div>
-  <div class="btns">${it ? '<button class="btn" value="delete">Retirer</button>' : '<button class="btn" value="cancel">Annuler</button>'}<button class="btn primary" value="ok">${it ? 'Enregistrer' : 'Ajouter'}</button></div></form>`;
+  <div class="btns">${it ? '<button class="btn" value="delete">Retirer</button>' + colExtra('soldBtn') : '<button class="btn" value="cancel">Annuler</button>'}<button class="btn primary" value="ok">${it ? 'Enregistrer' : 'Ajouter'}</button></div></form>`;
   document.body.appendChild(d);
   const f = d.querySelector('form'), est = f.querySelector('[data-est]');
   const num = el => { const x = parseFloat(String(el.value).replace(/\s/g, '').replace(',', '.')); return isNaN(x) ? null : x; };
@@ -5044,6 +5044,7 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
       const rec = Object.assign({ id: it ? it.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key }, draft(), { qty: Math.max(1, parseInt(f.qty.value, 10) || 1), date: f.date.value, note: f.note.value.trim() });
       if (it) Object.assign(it, rec); else collection.push(rec);
       saveCol(); recordHistory(); toast(it ? 'Modifié' : 'Ajoutée à ta collection'); render();
+    } else if (v === 'sold' && it) { colExtra('soldOpen', it.id);
     } else if (v === 'delete' && it) {
       collection = collection.filter(x => x !== it); markDeleted(it.id, 'card'); saveCol(); toast('Retirée de ta collection'); render();
     }
