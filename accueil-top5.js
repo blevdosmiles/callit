@@ -25,11 +25,23 @@
 
   let S = null; // le carrousel en cours, gardé tant que l'accueil reste affiché avec les mêmes cartes
 
+  // Les 5 plus fortes hausses qui ont vraiment une image : chaque langue de la carte est essayée dans l'ordre de l'appli,
+  // une carte sans aucune image est sautée (Latias Promo Nintendo et Mimiqui Promo SM s'affichaient vides, 30/11/2026)
+  const charge = src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im.naturalWidth > 40); im.onerror = () => ok(false); im.src = src; });
+  async function imageDe(c) {
+    const t = document.createElement('div'); t.innerHTML = cimg(c, { big: true }); const im = t.querySelector('img'); if (!im) return null;
+    const order = (im.dataset.order || '').split(',').filter(Boolean), essais = [im.getAttribute('src')]; try { essais.push(imgUrl(c, im.dataset.lang, 'high')); } catch (e) {}
+    for (const l of order.slice(order.indexOf(im.dataset.lang) + 1)) { try { essais.push(imgUrl(c, l, 'high')); } catch (e) {} }
+    for (const u of essais) if (u && await charge(u)) return u;
+    return null;
+  }
+  let enCours = null;
   function choisir() {
-    return movers().up.filter(([c]) => (!PKM || c.dex) && price(c) >= 20).slice(0, 5).map(([c, d]) => {
-      const t = document.createElement('div'); t.innerHTML = cimg(c, { big: true }); const im = t.querySelector('img');
-      return { c, d, src: im && im.getAttribute('src') };
-    }).filter(x => x.src);
+    if (enCours) return enCours;
+    const cands = movers().up.filter(([c]) => (!PKM || c.dex) && price(c) >= 20).slice(0, 12);
+    enCours = Promise.all(cands.map(([c]) => imageDe(c))).then(srcs => cands.map(([c, d], i) => ({ c, d, src: srcs[i] })).filter(x => x.src).slice(0, 5));
+    enCours.then(() => setTimeout(() => { enCours = null; }, 60000));
+    return enCours;
   }
 
   function construire(top) {
@@ -99,11 +111,15 @@
     inclinaisons();
     const tc = document.querySelector('.home-head .tc'); if (!tc || !window.CallItAttente || !CallItAttente.nebuleuse) return;
     if (tc.previousElementSibling && tc.previousElementSibling.classList.contains('t5')) return;
-    let top; try { top = choisir(); } catch (e) { return; } if (top.length < 3) return;
-    const key = top.map(x => x.c.key).join('|');
-    if (!S || S.key !== key) S = construire(top);
-    tc.parentNode.insertBefore(S.sec, tc);
-    if (S.dort) { S.dort = false; S.boucle(); }
+    let p; try { p = choisir(); } catch (e) { return; }
+    p.then(top => {
+      if (top.length < 3 || !tc.isConnected) return;
+      if (tc.previousElementSibling && tc.previousElementSibling.classList.contains('t5')) return;
+      const key = top.map(x => x.c.key).join('|');
+      if (!S || S.key !== key) S = construire(top);
+      tc.parentNode.insertBefore(S.sec, tc);
+      if (S.dort) { S.dort = false; S.boucle(); }
+    });
   }
   new MutationObserver(verifier).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
   verifier();
