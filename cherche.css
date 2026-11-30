@@ -5,12 +5,14 @@
 .cw-chips .cnd-n { font-weight: 400; opacity: .75; }
 .cw-prev { display: flex; justify-content: center; }
 .cw-prev canvas { width: 100%; max-width: 260px; height: auto; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.14); }
-.cw-page { display: grid; grid-template-columns: minmax(0, 140px) 1fr; gap: 16px; align-items: start; margin-top: 16px; }
+.cw-page { display: grid; grid-template-columns: minmax(0, 42%) 1fr; gap: 16px; align-items: start; margin-top: 16px; }
 .cw-card .cimg { width: 100%; }
 .cw-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .cw-name { font-family: var(--serif); font-size: 24px; margin: 0; line-height: 1.2; }
-.cw-rows { margin: 10px 0 6px; display: flex; flex-direction: column; gap: 6px; }
-.cw-row { display: flex; flex-direction: column; gap: 1px; padding: 6px 12px; background: var(--soft2); border-radius: 12px; }
+.cw-rows { margin: 10px 0 6px; display: flex; flex-direction: column; background: var(--surface); border-radius: var(--r-s); }
+.cw-row { display: flex; flex-direction: column; gap: 1px; padding: 8px 12px; } .cw-row + .cw-row { border-top: 1px solid var(--line); }
 .cw-row span { font-size: 13px; color: var(--muted); } .cw-row b { font-size: 15px; }
 .cw-note { margin: 14px 0 10px; line-height: 1.4; }
 @media (min-width: 700px) { .cw-page { grid-template-columns: 260px 1fr; gap: 28px; max-width: 760px; } .cw-name { font-size: 30px; } }
+.cw-tag { align-self: center; color: var(--muted); }
+body[data-face="marche"] .cw-rows { border: 1px solid var(--line); }

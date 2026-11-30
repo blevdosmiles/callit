@@ -72,10 +72,10 @@
     const W = 1080 * k, H = 1200 * k; cv.width = W; cv.height = H;
     const g = cv.getContext('2d'); g.save(); g.scale(k, k);
     const SER = 'Fraunces, Georgia, serif', SAN = 'Geist, system-ui, sans-serif';
-    g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, 1080, 1200);
-    g.fillStyle = '#16181a'; g.fillRect(0, 0, 1080, 150);
-    g.fillStyle = '#f4f1ea'; g.font = `700 64px ${SER}`; g.textBaseline = 'middle'; g.fillText(tr('Je cherche'), 64, 78);
-    g.font = `700 40px ${SER}`; { const a = 'Call', b = 'It!', wb = g.measureText(b).width, wa = g.measureText(a).width; g.fillStyle = '#f4f1ea'; g.fillText(a, 1016 - wb - wa, 80); g.fillStyle = '#3fbf75'; g.fillText(b, 1016 - wb, 80); } // logo comme dans l'appli : « Call » clair, « It! » vert
+    g.fillStyle = '#ebebe8'; g.fillRect(0, 0, 1080, 1200); // couleurs de l'appli (visage Galerie), vert CallIt! en touches
+    g.fillStyle = '#16161a'; g.fillRect(0, 0, 1080, 150);
+    g.fillStyle = '#ffffff'; g.font = `700 64px ${SER}`; g.textBaseline = 'middle'; g.fillText(tr('Je cherche'), 64, 78);
+    g.font = `700 40px ${SER}`; { const a = 'Call', b = 'It!', wb = g.measureText(b).width, wa = g.measureText(a).width; g.fillStyle = '#ffffff'; g.fillText(a, 1016 - wb - wa, 80); g.fillStyle = '#4cc98a'; g.fillText(b, 1016 - wb, 80); } // logo comme dans l'appli : « Call » clair, « It! » vert
     // la carte, à gauche, avec une ombre douce
     const cw = 480, ch = Math.round(cw * 88 / 63), cx = 64, cy = 210;
     g.save(); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 40; g.shadowOffsetY = 14; g.fillStyle = '#d9d5cc';
@@ -84,21 +84,21 @@
     else { g.fillStyle = '#6b6f73'; g.font = `600 30px ${SAN}`; g.textAlign = 'center'; g.fillText(cardName(c), cx + cw / 2, cy + ch / 2); g.textAlign = 'left'; }
     // à droite : nom, set, puis ce qui est cherché
     const tx = 580, tw = 1016 - tx; let y = 240;
-    g.fillStyle = '#16181a'; g.textBaseline = 'top';
+    g.fillStyle = '#16161a'; g.textBaseline = 'top';
     const name = cardName(c); fit(g, name, tw, 46, 700, SER); g.fillText(name, tx, y); y += 64;
     g.fillStyle = '#5d6166'; const sub = `${setName(c.set)} · ${numLabel(c)}`; fit(g, sub, tw, 28, 500, SAN); g.fillText(sub, tx, y); y += 74;
     const row = (lab, val) => {
       g.fillStyle = '#7a7e83'; g.font = `500 24px ${SAN}`; g.fillText(lab, tx, y); y += 34;
-      g.fillStyle = '#16181a'; const lines = wrap(g, val, tw, `600 32px ${SAN}`); lines.forEach(t => { g.fillText(t, tx, y); y += 42; }); y += 26;
+      g.fillStyle = '#16161a'; const lines = wrap(g, val, tw, `600 32px ${SAN}`); lines.forEach(t => { g.fillText(t, tx, y); y += 42; }); y += 26;
     };
     row(tr('État'), condTxt(w).replace(/<[^>]+>/g, ''));
     row(tr('Langues'), langsTxt(c, w));
     if (w.m) row(tr('Prix maximum'), maxTxt(w));
     const p = price(c); if (p) { g.fillStyle = '#7a7e83'; g.font = `500 22px ${SAN}`; wrap(g, F('Cote {0} du jour : {1}', SRC(), eurC(p)), tw, `500 22px ${SAN}`).forEach(t => { g.fillText(t, tx, y); y += 30; }); }
     // bas : appel à répondre + adresse
-    g.fillStyle = '#16181a'; g.font = `600 34px ${SAN}`; g.textBaseline = 'middle'; g.fillText(tr('Les offres pour cette carte :'), 64, 1060);
+    g.fillStyle = '#16161a'; g.font = `600 34px ${SAN}`; g.textBaseline = 'middle'; g.fillText(tr('Les offres pour cette carte :'), 64, 1060);
     g.fillStyle = '#7a7e83'; g.font = `500 24px ${SAN}`; g.fillText(tr('eBay et Cardmarket, filtrés, sur callitcards.com'), 64, 1108);
-    g.fillStyle = '#1f8a4c'; g.fillRect(0, 1180, 1080, 20);
+    g.fillStyle = '#0a7a44'; g.fillRect(0, 1180, 1080, 20);
     g.restore();
   }
   function wrap(g, t, max, font) {
@@ -127,7 +127,7 @@
     const ql = w.l.length === 1 ? w.l[0] : undefined;
     const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(PKM ? cardName(c, ql) + ' ' + numLabel(c) : (c.n.en || cardName(c)) + ' ' + c.num)}`);
     // eBay toujours avant Cardmarket (règle de Jérémie du 30/11/2026)
-    return `<a class="btn primary" href="${esc(eb.url)}" target="_blank" rel="noopener sponsored">${esc(F('Offres eBay'))} ↗</a>` + cm + `<span class="small" style="align-self:center">eBay : ${esc(linkTag(eb))}</span>`;
+    return `<a class="btn primary" href="${esc(eb.url)}" target="_blank" rel="noopener sponsored">${esc(F('Offres eBay'))} ↗</a>` + cm ;
   }
 
   /* ---------- La page du lien ---------- */
@@ -140,9 +140,9 @@
       <div class="cw-info"><div class="sub">${esc(F('Quelqu’un cherche cette carte'))}</div><h2 class="cw-name">${esc(cardName(c))}</h2><div class="sub">${esc(setName(c.set))} · ${esc(numLabel(c))}</div>
       <div class="cw-rows">${line(F('État'), esc(condTxt(w)))}${line(F('Langues'), esc(langsTxt(c, w)))}${w.m ? line(F('Prix maximum'), `<span class="num">${esc(maxTxt(w))}</span>`) : ''}${p ? line(F('Cote {0} du jour', SRC()), `<span class="num">${esc(eurC(p))}</span>`) : ''}</div>
 </div></div>
-      <div class="pad"><div class="small cw-note">${esc(F('Les offres qui correspondent à cette recherche :'))}</div>
+      <div class="pad"><div class="small cw-note">${esc(F('Les offres qui correspondent à cette recherche'))} <span class="cw-tag">(eBay : ${esc(linkTag(ebayLink('https://www.ebay.fr/')))})</span></div>
       <div class="row" style="gap:8px;flex-wrap:wrap">${offers(c, w)}</div>
-      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn" href="#/carte/${encodeURIComponent(c.key)}">${esc(F('Voir la fiche'))}</a>${wi ? '' : `<button class="btn" data-act="heart" data-key="${esc(c.key)}">${icon('heart', 16)} ${esc(F('Ajouter à mes envies'))}</button>`}</div></div>${tabs('')}`;
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn small soft" href="#/carte/${encodeURIComponent(c.key)}">${esc(F('Voir la fiche'))}</a>${wi ? '' : `<button class="btn small soft" data-act="heart" data-key="${esc(c.key)}">${icon('heart', 16)} ${esc(F('Ajouter à mes envies'))}</button>`}</div></div>${tabs('')}`;
   }
 
   /* ---------- Branchement ---------- */
