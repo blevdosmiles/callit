@@ -96,8 +96,8 @@
     if (w.m) row(tr('Prix maximum'), maxTxt(w));
     const p = price(c); if (p) { g.fillStyle = '#7a7e83'; g.font = `500 22px ${SAN}`; wrap(g, F('Cote {0} du jour : {1}', SRC(), eurC(p)), tw, `500 22px ${SAN}`).forEach(t => { g.fillText(t, tx, y); y += 30; }); }
     // bas : appel à répondre + adresse
-    g.fillStyle = '#16181a'; g.font = `600 34px ${SAN}`; g.textBaseline = 'middle'; g.fillText(tr('Tu l’as ? Réponds-moi ici !'), 64, 1060);
-    g.fillStyle = '#7a7e83'; g.font = `500 24px ${SAN}`; g.fillText(tr('Fiche et cote de la carte sur callitcards.com'), 64, 1108);
+    g.fillStyle = '#16181a'; g.font = `600 34px ${SAN}`; g.textBaseline = 'middle'; g.fillText(tr('Les offres pour cette carte :'), 64, 1060);
+    g.fillStyle = '#7a7e83'; g.font = `500 24px ${SAN}`; g.fillText(tr('Cardmarket et eBay, filtrés, sur callitcards.com'), 64, 1108);
     g.fillStyle = '#1f8a4c'; g.fillRect(0, 1180, 1080, 20);
     g.restore();
   }
@@ -120,6 +120,15 @@
     } catch (e) { if (!e || e.name !== 'AbortError') toast(F('Partage impossible')); }
   }
 
+  /* Pas d'échange entre membres (décision du 30/11/2026) : la page renvoie vers les offres Cardmarket (filtrées état + langues)
+     et eBay (nom + numéro ; eBay ne filtre pas l'état des cartes). Lien eBay partenaire signalé comme partout. */
+  function offers(c, w) {
+    const cm = c.cm ? `<a class="btn primary" href="${esc(cmProductUrl(c, w.l, w.e))}" target="_blank" rel="noopener">${esc(F('Offres Cardmarket'))} ↗</a>` : '';
+    const ql = w.l.length === 1 ? w.l[0] : undefined;
+    const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(PKM ? cardName(c, ql) + ' ' + numLabel(c) : (c.n.en || cardName(c)) + ' ' + c.num)}`);
+    return cm + `<a class="btn${cm ? '' : ' primary'}" href="${esc(eb.url)}" target="_blank" rel="noopener sponsored">${esc(F('Offres eBay'))} ↗</a><span class="small" style="align-self:center">eBay : ${esc(linkTag(eb))}</span>`;
+  }
+
   /* ---------- La page du lien ---------- */
   function viewWant(key, q) {
     const c = BYKEY.get(key), top = `<div class="top top-start">${backBtn()}<h1 class="title">${esc(F('Carte recherchée'))}</h1></div>`;
@@ -130,8 +139,9 @@
       <div class="cw-info"><div class="sub">${esc(F('Quelqu’un cherche cette carte'))}</div><h2 class="cw-name">${esc(cardName(c))}</h2><div class="sub">${esc(setName(c.set))} · ${esc(numLabel(c))}</div>
       <div class="cw-rows">${line(F('État'), esc(condTxt(w)))}${line(F('Langues'), esc(langsTxt(c, w)))}${w.m ? line(F('Prix maximum'), `<span class="num">${esc(maxTxt(w))}</span>`) : ''}${p ? line(F('Cote {0} du jour', SRC()), `<span class="num">${esc(eurC(p))}</span>`) : ''}</div>
 </div></div>
-      <div class="pad"><div class="small cw-note">${esc(F('Tu l’as ? Réponds à la personne là où elle a partagé ce lien.'))}</div>
-      <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn primary" href="#/carte/${encodeURIComponent(c.key)}">${esc(F('Voir la fiche'))}</a>${wi ? '' : `<button class="btn" data-act="heart" data-key="${esc(c.key)}">${icon('heart', 16)} ${esc(F('Moi aussi, je la cherche'))}</button>`}</div></div>${tabs('')}`;
+      <div class="pad"><div class="small cw-note">${esc(F('Les offres qui correspondent à cette recherche :'))}</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">${offers(c, w)}</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn" href="#/carte/${encodeURIComponent(c.key)}">${esc(F('Voir la fiche'))}</a>${wi ? '' : `<button class="btn" data-act="heart" data-key="${esc(c.key)}">${icon('heart', 16)} ${esc(F('Moi aussi, je la cherche'))}</button>`}</div></div>${tabs('')}`;
   }
 
   /* ---------- Branchement ---------- */
