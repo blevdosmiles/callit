@@ -38,8 +38,8 @@
   const keep = () => save('colScreen', { sort: V.sort, group: V.group, view: V.view });
   const viewMode = () => V.view || (G() ? 'grille' : 'liste');
 
-  /* ---------- Jeux : une même collection peut mélanger Pokémon, Magic, Yu-Gi-Oh!, One Piece et sport ---------- */
-  const gameOf = k => { const m = /^(mtg|ygo|op|sport):/.exec(k || ''); return m ? m[1] : 'pkm'; };
+  /* ---------- Jeux : une même collection peut mélanger Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon et sport ---------- */
+  const gameOf = k => { const m = /^(mtg|ygo|op|lor|fab|rb|gun|dg|sport):/.exec(k || ''); return m ? m[1] : 'pkm'; };
   function gameCounts() {
     const m = new Map(Object.keys(GAMES).map(g => [g, 0]));
     for (const it of collection) { const g = gameOf(it.key); m.set(g, (m.get(g) || 0) + (it.qty || 1)); }
@@ -165,13 +165,13 @@
     const right = `<span class="ce-gv"><b class="num">${moneyR(g.tot)}</b><span>${esc(F(nb > 1 ? '{0} cartes' : '{0} carte', nb.toLocaleString(LOCALE)))}</span></span>`;
     if (V.group !== 'set') return `<div class="ce-g"><div class="ce-gh"><h2 class="h2">${esc(g.k)}</h2>${right}</div></div>`;
     const si = +g.k.slice(1), st = DB.sets[si], p = setProgress(si);
-    const rest = p.have >= p.total ? `<b class="gain">${esc(F('Set complet !'))}</b>` : p.missing ? `<span>${esc(F('il manque {0}', moneyR(p.cost)))}${p.unpriced ? ' *' : ''}</span>` : '';
+    const rest = p.have >= p.total ? `<b class="gain">${esc(F('Set complet !'))}</b>` : p.missing ? `<a href="#/manque/${si}">${esc(F('il manque {0}', moneyR(p.cost)))}${p.unpriced ? ' *' : ''}</a>` : '';
     return `<div class="ce-g"><div class="ce-gh"><h2 class="h2"><a href="#/recherche?set=${si}">${esc(setName(st))}</a></h2>${right}</div>
       <div class="ce-bar" role="img" aria-label="${esc(F('Set : {0} sur {1}', p.have, p.total))}"><i style="width:${pct(p.have, p.total)}%"></i></div>
       <div class="ce-bl"><span>${esc(F('Set : {0} sur {1}', p.have, p.total))}</span>${rest}</div>
       ${p.master ? `<div class="ce-bar m" role="img" aria-label="${esc(F('Master set : {0} sur {1}', p.master.have, p.master.total))}"><i style="width:${pct(p.master.have, p.master.total)}%"></i></div>
       <div class="ce-bl"><span>${esc(F('Master set : {0} sur {1}', p.master.have, p.master.total))}</span><span>${esc(F('reverses comprises'))}</span></div>` : ''}
-      ${st && !st.x ? `<a class="ce-link" href="#/set/${si}">${esc(F(p.have < p.total ? 'Cocher les cartes que j’ai' : 'Gérer ce set'))}${I.chev}</a>` : ''}
+      ${st && !st.x ? `<span class="ce-links"><a class="ce-link" href="#/set/${si}">${esc(F(p.have < p.total ? 'Cocher les cartes que j’ai' : 'Gérer ce set'))}${I.chev}</a>${p.missing && window.CallItManque ? `<a class="ce-link" href="#/manque/${si}">${esc(F('Compléter le set'))}${I.chev}</a>` : ''}</span>` : ''}
       ${p.unpriced && p.missing ? `<div class="ce-foot">* ${esc(p.unpriced > 1 ? F('{0} cartes manquantes n’ont pas de cote.', p.unpriced) : F('Une carte manquante n’a pas de cote.'))}</div>` : ''}</div>`;
   }
 
@@ -264,7 +264,66 @@
     const p = portfolio();
     const gain = p.base ? `<b class="num ${p.gain >= 0 ? 'gain' : 'loss'}">${esc(`${p.gain >= 0 ? '+' : ''}${moneyR(p.gain)} · ${p.gain >= 0 ? '+' : ''}${Math.round(p.gain / p.base * 100)} %`)}</b>` : `<b class="ce-wait">${esc(F('indique tes prix payés'))}</b>`;
     return `<div class="ce-val"><div class="ce-lab">${esc(F('Valeur de ta collection'))}</div><div class="ce-big num">${moneyR(p.value)}</div>
-      <div class="ce-two"><div id="ce-chg">${moveBox()}</div><div><span>${esc(F('Plus-value'))}</span>${gain}${p.paid ? `<span>${esc(F('pour {0} payés', moneyR(p.paid)))}</span>` : ''}</div></div></div>`;
+      <div class="ce-two"><div id="ce-chg">${moveBox()}</div><div><span>${esc(F('Plus-value'))}</span>${gain}${p.paid ? `<span>${esc(F('pour {0} payés', moneyR(p.paid)))}</span>` : ''}</div></div>${soldBox()}<div id="ce-day">${DAY.html}</div></div>`;
+  }
+
+  // Gain réel : ce que les cartes vendues ont rapporté, frais déduits, par rapport à leur prix payé (seulement s'il y a des ventes)
+  function soldBox() {
+    const m = window.CallItCollection && window.CallItCollection.soldSum ? window.CallItCollection.soldSum() : null; if (!m) return '';
+    const g = m.base > 0 ? `<b class="num ${m.gain > -0.005 ? 'gain' : 'loss'}">${esc(`${m.gain >= 0 ? '+' : ''}${moneyR(m.gain)} · ${m.gain >= 0 ? '+' : ''}${Math.round(m.gain / m.base * 100)} %`)}</b>` : `<b class="ce-wait">${esc(F('prix payés inconnus'))}</b>`;
+    return `<a class="ce-sold" href="#/vendues"><div><span>${esc(F('Gain réel'))}</span>${g}</div><span class="ce-sn">${esc(m.n > 1 ? F('{0} cartes vendues', m.n) : F('1 carte vendue'))}</span>${I.chev}</a>`;
+  }
+
+  /* ---------- Hausses et baisses du jour sur MES cartes (30/11/2026) ----------
+     Cote CallIt! du dernier relevé du matin comparée à celle du relevé d'avant (historique/NN.json, le même que la courbe d'une carte).
+     Pokémon seulement : les autres jeux n'ont pas encore de relevé quotidien. Cartes gradées à part (leur valeur est celle de l'utilisateur).
+     Rien ne s'affiche tant que les relevés ne sont pas chargés, ni quand aucune de mes cartes n'a bougé d'au moins 2 %. */
+  const DAY = { sig: '', html: '', busy: false };
+  const histNum = cm => String(cm % 100).padStart(2, '0');
+  async function histFile(n) {
+    if (HIST.has(n)) return HIST.get(n);
+    let h = null; try { const r = await fetch('historique/' + n + '.json', { cache: 'no-cache' }); h = r.ok ? await r.json() : null; } catch (e) { h = null; }
+    if (h) HIST.set(n, h); return h;
+  }
+  function dayRow(x) {
+    const up = x.r > 0, pct = Math.round(x.r * 100) || (up ? 1 : -1);
+    return `<a class="ce-dl" href="#/carte/${encodeURIComponent(x.c.key)}"><span class="ce-dn">${esc(cardName(x.c))}</span><b class="num ${up ? 'gain' : 'loss'}">${up ? '+' : '−'}${Math.abs(pct)} %</b></a>`;
+  }
+  function dayHtml(moves, day, prev) {
+    if (!moves.length) return '';
+    const up = moves.filter(x => x.r > 0).sort((a, b) => b.d - a.d).slice(0, 3), dn = moves.filter(x => x.r < 0).sort((a, b) => a.d - b.d).slice(0, 3);
+    const fd = s => new Date(s + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
+    // Relevé de la veille manquant (jour sans guide Cardmarket) : on dit depuis quand on compare
+    const gap = prev ? Math.round((Date.parse(day) - Date.parse(prev)) / 864e5) : 1, when = gap > 1 ? F('depuis le {0}', fd(prev)) : F('cote du {0}', fd(day));
+    const col = (l, xs) => `<div><span>${esc(F(l))}</span>${xs.length ? xs.map(dayRow).join('') : `<b class="ce-wait">${esc(F('aucune'))}</b>`}</div>`;
+    return `<div class="ce-day"><div class="ce-dh">${esc(F('Aujourd’hui sur tes cartes'))}<span>${esc(when)}</span></div><div class="ce-two">${col('En hausse', up)}${col('En baisse', dn)}</div></div>`;
+  }
+  async function fillDay() {
+    if (!PKM || typeof HIST === 'undefined') { DAY.html = ''; return; }
+    const items = collection.map(it => [it, BYKEY.get(it.key)]).filter(([it, c]) => c && c.cm && !it.grader);
+    const sig = items.length + ':' + items.reduce((s, [it]) => s + (it.qty || 1), 0) + ':' + (typeof priceDate === 'function' ? priceDate() : '');
+    if (sig === DAY.sig || DAY.busy) return;
+    DAY.busy = true;
+    try {
+      const files = {}; await Promise.all([...new Set(items.map(([, c]) => histNum(c.cm)))].map(async n => { files[n] = await histFile(n); }));
+      // Dernier jour du relevé : le plus long tableau trouvé (une carte sans relevé ce jour-là a « null » à la fin)
+      let last = null; for (const h of Object.values(files)) if (h && h.p) { const k = Object.values(h.p)[0]; if (k) { const d = new Date(Date.parse(h.start + 'T12:00:00') + (k.length - 1) * 864e5).toISOString().slice(0, 10); if (!last || d > last) last = d; } }
+      const per = new Map(); let prevDay = null;
+      for (const [it, c] of items) {
+        const h = files[histNum(c.cm)], a = h && h.p && h.p[c.cm]; if (!a || a.length < 2) continue;
+        const day = new Date(Date.parse(h.start + 'T12:00:00') + (a.length - 1) * 864e5).toISOString().slice(0, 10);
+        const v1 = a[a.length - 1]; if (day !== last || v1 == null) continue; // pas de relevé ce matin pour cette carte
+        let i = a.length - 2; while (i >= 0 && a[i] == null) i--; if (i < 0 || !a[i]) continue;
+        const r = v1 / a[i] - 1, e = ownValue(it, c); if (!e || !isFinite(r)) continue;
+        const pd = new Date(Date.parse(h.start + 'T12:00:00') + i * 864e5).toISOString().slice(0, 10); if (!prevDay || pd > prevDay) prevDay = pd;
+        const d = e.u * (1 - 1 / (1 + r)) * (it.qty || 1); // ce que l'exemplaire a gagné ou perdu depuis le relevé d'avant
+        // Moins de 2 % : pas un mouvement. Plus de 50 % d'un relevé à l'autre : presque toujours une erreur du guide, pas montrée ici
+        if (Math.abs(r) < 0.02 || Math.abs(r) > 0.5 || Math.abs(d) < 0.05) continue;
+        const x = per.get(c.key); if (x) x.d += d; else per.set(c.key, { c, r, d });
+      }
+      DAY.html = last ? dayHtml([...per.values()], last, prevDay) : ''; DAY.sig = sig;
+    } finally { DAY.busy = false; }
+    const b = document.getElementById('ce-day'); if (b && b.innerHTML !== DAY.html) b.innerHTML = DAY.html;
   }
   const seg = () => `<div class="pad"><div class="ce-seg" role="tablist" aria-label="${esc(F('Collection ou envies'))}"><a role="tab" aria-selected="true" class="on" href="#/collection">${esc(F('Mes cartes'))} <span class="num">(${allRows().reduce((s, r) => s + r.n, 0).toLocaleString(LOCALE)})</span></a><a role="tab" aria-selected="false" href="#/envies">${esc(F('Mes envies'))}${wish.items.length ? ` <span class="num">(${wish.items.length})</span>` : ''}</a></div></div>`;
   const filterBtn = () => { const n = filtCount(); return `<button class="btn small ce-fbtn${n ? ' on' : ''}" data-ce="filters" aria-haspopup="dialog">${I.filt}<span>${esc(F('Filtres'))}</span>${n ? `<span class="num">(${n})</span>` : ''}</button>`; };
@@ -371,7 +430,7 @@
   document.addEventListener('callit:curve', () => { const b = document.getElementById('ce-chg'); if (b) b.innerHTML = moveBox(); });
 
   window.CallItColScreen = {
-    view: () => { const h = screen(); setTimeout(watchMore, 0); return h; },
+    view: () => { const h = screen(); setTimeout(watchMore, 0); setTimeout(() => { fillDay().catch(() => {}); }, 0); return h; },
     reset: () => { V.rows = null; V.q = ''; V.f = { lang: '', cond: '', grade: '', rev: false, sell: false }; }
   };
   // Les cartes ont pu finir de charger avant ce fichier : on refait alors l'affichage

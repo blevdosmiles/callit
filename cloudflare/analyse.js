@@ -169,7 +169,7 @@ function page(a, code, lang) {
 ${img ? `<meta property="og:image" content="https://callitcards.com${a.image ? `/a/${code}.jpg?v=${a.image}` : img}"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1350"><meta name="twitter:card" content="summary_large_image">` : ''}
 <script>(()=>{let t='';try{t=localStorage.getItem('callit.lienTheme')||'';if(!t){const s=JSON.parse(localStorage.getItem('callit.v1.settings')||'{}');t=s.theme==='sombre'?'dark':s.theme==='clair'?'light':''}}catch(e){}if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
 <script>try{const p=new URLSearchParams(location.search).get('p');if(p&&/^[A-Za-z0-9]{5,12}$/.test(p)&&!localStorage.getItem('callit.parrain'))localStorage.setItem('callit.parrain',JSON.stringify({c:p.toUpperCase(),t:Date.now()}))}catch(e){}</script>
-${a.pub ? '<link rel="stylesheet" href="/lien-avis.css?v=2">' : ''}<link rel="icon" href="/icons/icon-192.png"><link rel="preload" href="/polices/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+${a.pub ? '<link rel="stylesheet" href="/lien-avis.css?v=3">' : ''}<link rel="icon" href="/icons/icon-192.png"><link rel="preload" href="/polices/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Fraunces;font-weight:500 700;font-display:swap;src:url(/polices/fraunces-latin.woff2) format("woff2")}
 @font-face{font-family:Geist;font-weight:400 700;font-display:swap;src:url(/polices/geist-latin.woff2) format("woff2")}
@@ -196,7 +196,7 @@ h1{font:700 24px/1.15 Fraunces,Georgia,serif;margin:0}.sub{color:var(--muted);fo
 </style></head><body><main>
 <div class="top"><a class="logo" href="/"><span aria-hidden="true"></span><b>Call<i>It!</i></b></a><nav class="chips" aria-label="${esc(t.langue)}">${langues}</nav></div>
 <div class="ttl"><div><h1>${esc(a.nom || t.titre)}</h1><div class="sub">${esc([a.nom ? t.titre : '', a.info].filter(Boolean).join(' · '))}</div></div><button type="button" class="chip thb" id="thb" aria-label="${esc(ta.sombre)}">☾</button></div>
-${a.pub ? `<div class="tabs" role="tablist"><button type="button" role="tab" class="on" aria-selected="true" data-tab="app">${esc(ta.app)}</button><button type="button" role="tab" aria-selected="false" data-tab="pub">${esc(ta.pub)}</button></div><section id="t-pub" class="stack14" hidden></section><section id="t-app" class="stack14">` : ''}
+${a.pub ? `<div class="tabs" role="tablist"><button type="button" role="tab" class="on" aria-selected="true" data-tab="app">${esc(ta.app).replace('CallIt!', 'Call<i class="it">It!</i>')}</button><button type="button" role="tab" aria-selected="false" data-tab="pub">${esc(ta.pub)}</button></div><section id="t-pub" class="stack14" hidden></section><section id="t-app" class="stack14">` : ''}
 ${c3d}
 ${img ? `<div class="shot"><img src="${img}" width="1080" height="1350" alt="${esc(titre)}"></div>` : ''}
 <div class="res">${a.recto ? `<span><span class="m">${esc(t.recto)}</span> <b>${mes(a.recto)}</b></span>` : ''}${a.verso ? `<span><span class="m">${esc(t.verso)}</span> <b>${mes(a.verso)}</b></span>` : ''}${notes}${corrs}</div>
@@ -212,7 +212,7 @@ z.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;r0=ry;q0=rx;moved
 z.addEventListener('pointermove',e=>{if(x0==null)return;const dx=e.clientX-x0,dy=e.clientY-y0;moved=Math.max(moved,Math.abs(dx));ry=r0+dx*.6;rx=Math.max(-25,Math.min(25,q0-dy*.25));put();});
 const up=()=>{if(x0==null)return;x0=null;c.classList.remove('drag');if(moved<6)ry+=180;else ry=Math.round(ry/180)*180+10;rx=4;put();};
 z.addEventListener('pointerup',up);z.addEventListener('pointercancel',up);})();
-</script>` : ''}${a.pub ? `<script type="application/json" id="avis-cfg">${JSON.stringify({ code, lang, T: { ...ta, recto: t.recto, verso: t.verso }, faces: { recto: fr, verso: fv }, appli: { recto: a.recto, verso: a.verso } }).replace(/</g, '\\u003c')}</script><script src="/lien-avis.js?v=3" defer></script>` : ''}
+</script>` : ''}${a.pub ? `<script type="application/json" id="avis-cfg">${JSON.stringify({ code, lang, T: { ...ta, recto: t.recto, verso: t.verso }, faces: { recto: fr, verso: fv }, appli: { recto: a.recto, verso: a.verso } }).replace(/</g, '\\u003c')}</script><script src="/lien-avis.js?v=4" defer></script>` : ''}
 <script>(()=>{const b=document.getElementById('thb'),h=document.documentElement,put=()=>{const d=h.dataset.theme==='dark';b.textContent=d?'☀':'☾';b.setAttribute('aria-label',d?${JSON.stringify(ta.clair)}:${JSON.stringify(ta.sombre)})};put();b.addEventListener('click',()=>{h.dataset.theme=h.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('callit.lienTheme',h.dataset.theme)}catch(e){}put()})})()</script></body></html>`;
 }
 

@@ -591,7 +591,7 @@
     try {
       const cv = prep(src, zone); st.shot = { src, zone };
       // Le dessin de la carte (empreinte.js) se compare pendant que le texte se lit, sur la zone en couleur
-      const imP = !sealedMode() && PKM && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(zoneColor(src, zone)).catch(() => null) : Promise.resolve(null);
+      const imP = !sealedMode() && GAME !== 'sport' && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(zoneColor(src, zone)).catch(() => null) : Promise.resolve(null);
       const prev = document.createElement('canvas'); const pk = Math.min(1, 360 / cv.width); prev.width = Math.round(cv.width * pk); prev.height = Math.round(cv.height * pk); prev.getContext('2d').drawImage(cv, 0, 0, prev.width, prev.height);
       const w = await getOcr(); ocrReady = true;
       const { data } = await w.recognize(cv);
@@ -807,7 +807,7 @@
     return cv.toDataURL('image/jpeg', 0.85);
   }
   // Consignes de lecture d'une carte. ctx : d'où vient l'image (capture de live ou photo du collectionneur).
-  const cardPrompt = ctx => `${ctx === 'photo' ? "Cette image est une photo prise par un collectionneur : elle montre une carte à collectionner (Pokémon, Magic, Yu-Gi-Oh!, One Piece) ou un produit scellé (booster, display, coffret, ETB, tin…), parfois dans une pochette, un toploader ou un classeur." : "Cette image est une capture de l'écran d'un live de vente de cartes à collectionner (Pokémon, Magic, Yu-Gi-Oh!, One Piece) : la vidéo du vendeur montre une carte ou un produit scellé (booster, display, coffret, ETB, tin…), souvent tenu à la main. Regarde la carte ou le produit montré en grand dans la vidéo (pas les petites images autour, ni le texte de l'interface)."} Identifie-le.
+  const cardPrompt = ctx => `${ctx === 'photo' ? "Cette image est une photo prise par un collectionneur : elle montre une carte à collectionner (Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon) ou un produit scellé (booster, display, coffret, ETB, tin…), parfois dans une pochette, un toploader ou un classeur." : "Cette image est une capture de l'écran d'un live de vente de cartes à collectionner (Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon) : la vidéo du vendeur montre une carte ou un produit scellé (booster, display, coffret, ETB, tin…), souvent tenu à la main. Regarde la carte ou le produit montré en grand dans la vidéo (pas les petites images autour, ni le texte de l'interface)."} Identifie-le.
 S'il y a une 2e image, c'est un ZOOM de la carte, découpé et remis droit par l'appli : lis le nom, le numéro et les petits détails dessus. Si ce zoom ne montre pas la carte principale (découpe ratée), ignore-le.
 Où lire : le nom est en haut. Le numéro est en bas, à gauche sur les cartes récentes (ex. « 025/198 », souvent avec le code du set et une lettre de règlement G, H, I… à côté), à droite sur les anciennes (ex. « 4/102 ») ; les promos ont un code comme SWSH020, SVP 045 ou MEP 012.
 Réponds avec un objet JSON :
@@ -909,7 +909,7 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
       : 'L’IA n’a pas pu lire cette image.';
   }
   /* ---------- Lot : plusieurs cartes sur une même image (annonce, live, photo d'un tas) ---------- */
-  const LOT_PROMPT = `Cette image montre une ou plusieurs cartes à collectionner (Pokémon, Magic, Yu-Gi-Oh!, One Piece), par exemple un lot vendu en live ou en annonce. Liste chaque carte visible, une entrée par carte (si la même carte apparaît 3 fois, mets 3 entrées).
+  const LOT_PROMPT = `Cette image montre une ou plusieurs cartes à collectionner (Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon), par exemple un lot vendu en live ou en annonce. Liste chaque carte visible, une entrée par carte (si la même carte apparaît 3 fois, mets 3 entrées).
 Réponds uniquement avec un objet JSON, sans texte autour :
 {"cartes": [{"nom": "nom imprimé, dans sa langue", "nom_en": "nom anglais si tu le connais", "numero": "numéro imprimé tel quel, ex. 18/132", "code_set": "code du set s'il est visible", "langue": "en, fr, de, it, es, pt, ja, ko…", "set": "nom anglais du set si tu le reconnais", "etat": "état apparent si on le voit assez bien : NM, EX, GD, LP, PL ou PO ; vide sinon", "position": "où est la carte dans l'image, ex. « 2e en partant de la gauche, rangée du haut »", "cadre": [gauche, haut, droite, bas] (le rectangle de la carte dans l'image, en fractions de 0 à 1 de la largeur et de la hauteur)}]}
 Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas de numéro. 40 cartes au plus.`;
@@ -1175,7 +1175,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
   // Réponse libre (questions sur la carte), avec l'historique de la conversation
   async function askText(key, msgs, dataUrl, ctx, dataUrl2) {
     const img = u => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: u.split(',')[1] } });
-    const sys = `Tu aides un collectionneur de cartes (Pokémon, Magic, Yu-Gi-Oh!, One Piece) qui prépare un envoi en gradation. Tu vois une photo d'une face de sa carte${dataUrl2 ? ', puis une photo de l\'autre face' : ''}. Réponds en ${IA_LANG}, simplement, en 2 à 5 phrases, sans titres ni listes longues. Sois honnête sur ce qu'une photo ne permet pas de voir. Ne donne pas de note officielle : parle d'estimation.${ctx ? `
+    const sys = `Tu aides un collectionneur de cartes (Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon) qui prépare un envoi en gradation. Tu vois une photo d'une face de sa carte${dataUrl2 ? ', puis une photo de l\'autre face' : ''}. Réponds en ${IA_LANG}, simplement, en 2 à 5 phrases, sans titres ni listes longues. Sois honnête sur ce qu'une photo ne permet pas de voir. Ne donne pas de note officielle : parle d'estimation.${ctx ? `
 
 Voici ce que l'écran lui montre déjà (mesuré ou calculé par l'appli, ce n'est pas lui qui l'a écrit : ne dis jamais « comme tu le dis ») :
 ${ctx}

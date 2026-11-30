@@ -1,5 +1,5 @@
 name: Empreintes des images (scan gratuit)
-# data/empreintes.json : l'empreinte du dessin de chaque carte Pokémon, pour reconnaître une carte en photo sans IA (empreinte.js).
+# data/empreintes.json : l'empreinte du dessin de chaque carte Pokémon (data/empreintes-<jeu>.json : Magic, Yu-Gi-Oh!, One Piece), pour reconnaître une carte en photo sans IA (empreinte.js).
 # Refait chaque dimanche après la vérification des images (images.yml) ; seules les images nouvelles sont relues (cache).
 # « essai » : mesure la reconnaissance sur des photos simulées, avant (texte seul) et après (texte + dessin), dans un vrai navigateur.
 on:
@@ -32,6 +32,17 @@ jobs:
           restore-keys: empreintes-
       - name: Empreintes de toutes les cartes
         run: node outils/empreintes.mjs --cache cache-empreintes
+      # Autres jeux (30/11/2026) : Yu-Gi-Oh! et One Piece avec les images du dépôt, Magic avec les images Scryfall.
+      # Un jeu en échec n'empêche pas les autres d'être enregistrés.
+      - name: Empreintes Yu-Gi-Oh!
+        continue-on-error: true
+        run: node outils/empreintes_jeux.mjs --jeu ygo --cache cache-empreintes
+      - name: Empreintes One Piece
+        continue-on-error: true
+        run: node outils/empreintes_jeux.mjs --jeu op --cache cache-empreintes
+      - name: Empreintes Magic
+        continue-on-error: true
+        run: node outils/empreintes_jeux.mjs --jeu mtg --cache cache-empreintes
       - name: Essai sur photos simulées (empreinte seule)
         if: inputs.essai
         run: node outils/essai_empreintes.mjs --n 300 --dossier /tmp/essai-photos
@@ -52,7 +63,7 @@ jobs:
         run: |
           git config user.name "callit-bot"
           git config user.email "callit-bot@users.noreply.github.com"
-          git add data/empreintes.json
+          git add data/empreintes.json data/empreintes-*.json
           git diff --cached --quiet && exit 0
           git commit -m "Empreintes des images des cartes (scan gratuit)"
           for i in 1 2 3; do git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0; git rebase --abort 2>/dev/null || true; sleep 10; done

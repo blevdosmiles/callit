@@ -30,6 +30,7 @@
 .btn.go { background: var(--gain); border-color: var(--gain); color: #fff; }
 /* Choix des étapes : une ligne qui défile, le choix fait en noir (le vert reste pour le bouton principal) */
 .vd-step .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; }
+.vd-step .chips.wrap { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; } /* « Sur » : tous les sites visibles (30/11/2026) */
 .vd-step .chips::-webkit-scrollbar { display: none; }
 .vd-step .chips .chip { flex: none; }
 .vd-step .chip.on { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }

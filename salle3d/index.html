@@ -45,7 +45,7 @@ body { margin: 0; background: var(--nuit); color: var(--texte); font-family: var
 
 .titre { position: fixed; z-index: 2; top: calc(14px + env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); max-width: calc(100% - 32px); pointer-events: none; text-shadow: 0 1px 12px rgba(0, 0, 0, .6); }
 .titre h1 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 24px; letter-spacing: -.01em; }
-.titre h1 em { font-style: normal; color: var(--gain); }
+.titre h1 em, .titre h1 .it { font-style: normal; color: var(--gain); }
 .titre p { margin: 2px 0 0; color: var(--doux); font-size: 13px; }
 .mode { position: fixed; z-index: 2; top: calc(70px + env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--verre); border: 1px solid var(--trait); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .mode button { border: none; background: transparent; padding: 6px 12px; }
@@ -382,7 +382,7 @@ window.CALLIT_APERCU = function (jeu) {
 </script>
 
 <header class="titre">
-  <h1 id="titre">Ma salle <em>·</em> CallIt!</h1>
+  <h1 id="titre">Ma salle <em>·</em> Call<span class="it">It!</span></h1>
   <p id="sous-titre">Touche un objet pour t’en approcher, puis pour le changer</p>
 </header>
 <div class="mode" role="group" aria-label="Affichage">
