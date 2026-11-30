@@ -5148,17 +5148,18 @@ function openFeedback() {
 /* « Envoyer ce scan à CallIt! » (30/11/2026, demandé par Jérémie) : quand le scan ne reconnaît pas la carte (ou pas la bonne),
    la personne peut, si elle le veut, nous envoyer la photo du recto et ce que le scanner a lu, pour qu'on corrige la
    reconnaissance. Rien ne part sans son geste. Table « retours » (kind « bug », texte commençant par « Scan pas reconnu »). */
-const scanEnvoiBtn = () => `<button type="button" class="linkbtn small scan-envoi" data-act="scanenvoi">${esc(tr('Envoyer ce scan à CallIt!'))}</button>`;
+const itVert = t => esc(t).replace(/CallIt!/g, 'Call<span class="it">It!</span>'); // « It! » toujours en vert
+const scanEnvoiBtn = () => `<button type="button" class="linkbtn small scan-envoi" data-act="scanenvoi">${itVert(tr('Carte pas reconnue ? Aide-nous à comprendre pourquoi : envoie ce scan à CallIt!'))}</button>`;
 function openEnvoiScan() {
   const st = scanState; if (!st) return;
   const photo = st.photo || (CTR.side === 'recto' ? CTR.img : (CTR.faces.recto || {}).img) || '';
   const choisie = st.reste && CTR.key && BYKEY.get(CTR.key);
   const d = document.createElement('dialog'); d.className = 'sheet';
-  d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(tr('Envoyer ce scan à CallIt!'))}</b>
+  d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(tr('Aide-nous à comprendre pourquoi'))}</b>
     ${photo ? `<img src="${esc(photo)}" alt="" class="fb-shot">` : ''}
     <div class="small">${esc(tr('On regardera pourquoi la carte n’a pas été reconnue, pour corriger le scanner. On reçoit la photo et ce que l’appli a lu (et ton compte si tu es connecté), jamais ta collection.'))}</div>
     <label class="stack" style="gap:6px"><b style="font-size:var(--t-m)">${esc(tr('C’est quelle carte ? (facultatif)'))}</b><input name="t" class="fld" maxlength="200" placeholder="${esc(tr('Nom, set, numéro…'))}" value="${choisie ? esc(cardName(choisie) + ' · ' + setName(choisie.set) + ' · ' + numLabel(choisie)) : ''}"></label>
-    <div class="btns"><button class="btn" value="cancel" formnovalidate>${esc(tr('Annuler'))}</button><button class="btn primary" value="ok">${esc(tr('Envoyer'))}</button></div></form>`;
+    <div class="btns"><button class="btn" value="cancel" formnovalidate>${esc(tr('Annuler'))}</button><button class="btn primary" value="ok">${esc(tr('Envoyer à CallIt!'))}</button></div></form>`;
   document.body.appendChild(d);
   d.addEventListener('close', async () => {
     const t = (d.querySelector('input[name=t]').value || '').trim(); d.remove();
