@@ -10,34 +10,50 @@
   const astuce = () => window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches ? tr('Clique sur la carte pour la retourner') : tr('Touche la carte pour la retourner');
   const reduit = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
+  /* Dos de la carte (30/11/2026 soir, Jérémie : « pas très sexy ») : un vrai dos de carte, teinté par la couleur principale
+     de la carte (--aa-h1, la même que la nébuleuse), cadre fin intérieur. Les infos en lignes « nom à gauche, valeur à
+     droite » séparées par de fins traits, sans étiquette en majuscules, chiffres en taille normale. */
   function dos(c) {
     const pr = price(c), dl = ficheDelta(c), owned = collection.filter(it => it.key === c.key);
     const n = owned.reduce((s, it) => s + (it.qty || 1), 0);
-    const pill = dl ? `<span class="pill ${dl.weak || !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}">${dl.d > 0 ? '+' : ''}${dl.d} % ${tr('sur 30 jours')}</span>` : '';
     const pd = priceDate(), date = pd ? new Date(pd.slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }) : '';
     const src = PKM ? (date ? F('Cardmarket, {0}', date) : 'Cardmarket') : esc(SRC());
-    const col = !owned.length ? `<div class="ln">${tr('Pas encore dans ta collection')}</div>` : owned.slice(0, 2).map(it => {
+    const evo = dl && pr > 0 ? `<span class="${dl.weak || !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}">${dl.d > 0 ? '+' : ''}${dl.d} %</span>` : '';
+    const ligne = (k, v, cl) => `<div class="f3d-l${cl ? ' ' + cl : ''}"><span>${k}</span><b>${v}</b></div>`;
+    const lignes = [
+      ligne(esc(tr('Cote')), pr > 0 ? `${evo ? `<small>${evo}</small>` : ''}<span class="num">${eurC(pr)}</span>` : esc(tr('Pas encore de cote')), 'cote'),
+      rarFr(c) ? ligne(esc(tr('Rareté')), esc(rarFr(c))) : '',
+      ill(c) ? ligne(esc(tr('Illustrateur')), esc(ill(c))) : ''
+    ].join('');
+    const col = !owned.length ? `<div class="f3d-l vide"><span>${tr('Pas encore dans ta collection')}</span></div>` : owned.slice(0, 2).map(it => {
       const e = ownValue(it, c), paid = ownPaid(it), q = it.qty || 1;
       const pv = e && paid != null ? e.u * q - toUser(paid) * q : null;
       const etat = it.grader ? esc(it.grader + ' ' + (it.grade || '')) : esc(tr((CONDS.find(x => x[0] === it.cond) || ['', '—'])[1]));
-      const prix = [paid != null ? F('payée {0}', ownMoney(toUser(paid))) : '', e ? F('vaut {0}', ownMoney(e.u)) : ''].filter(Boolean).join(' · ');
-      return `<div class="ln"><b>${esc(tr(LANG[it.lang] ? LANG[it.lang].name : it.lang || ''))} · ${etat}</b>${q > 1 ? ' · ' + q + ' ×' : ''}</div>
-        <div class="row ln"><span>${prix}</span>${pv != null && Math.round(pv) !== 0 ? `<span class="pv ${pv > 0 ? 'up' : 'down'}">${pv > 0 ? '+' : ''}${ownMoney(pv)}</span>` : ''}</div>`;
-    }).join('') + (owned.length > 2 ? `<div class="ln s">${F('et {0} de plus', owned.length - 2)}</div>` : '');
-    return `<div class="f3d-dos"><div><div class="t">${esc(cardName(c))}</div><div class="s">${esc(setName(c.set))} · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}</div></div><hr>
-      <div><div class="lab">${tr('Cote')}</div><div class="row"><div class="v num">${pr > 0 ? eurC(pr) : '—'}</div>${pr > 0 ? pill : ''}</div><div class="s">${pr > 0 ? src : tr('Pas encore de cote')}</div></div><hr>
-      <div><div class="row"><div class="lab">${tr('Ma collection')}</div>${n ? `<span class="s" style="margin:0">${pl(n, 'exemplaire', 'exemplaires')}</span>` : ''}</div><div class="f3d-col">${col}</div></div>
-      <div class="f3d-logo">Call<i>It!</i></div></div>`;
+      const lang = esc(tr(LANG[it.lang] ? LANG[it.lang].name : it.lang || ''));
+      const val = pv != null && Math.round(pv) !== 0 ? `<span class="${pv > 0 ? 'up' : 'down'}">${pv > 0 ? '+' : ''}${ownMoney(pv)}</span>` : e ? ownMoney(e.u) : '';
+      return ligne(`${q > 1 ? q + ' × ' : ''}${lang} · ${etat}`, val);
+    }).join('') + (owned.length > 2 ? `<div class="f3d-l vide"><span>${F('et {0} de plus', owned.length - 2)}</span></div>` : '');
+    return `<div class="f3d-dos"><div class="f3d-cadre">
+      <div class="f3d-tete"><div class="t">${esc(cardName(c))}</div><div class="s">${esc(setName(c.set))} · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}</div></div>
+      <div class="f3d-bloc">${lignes}</div>
+      <div class="f3d-bloc"><div class="f3d-l titre"><span>${tr('Ma collection')}</span>${n > 1 ? `<b>${n}</b>` : ''}</div>${col}</div>
+      <div class="f3d-pied"><span>${pr > 0 ? src : ''}</span><span class="f3d-logo">Call<i>It!</i></span></div>
+    </div></div>`;
   }
 
-  // Petite copie de l'image (CORS) pour prendre les couleurs de la carte ; sinon la nébuleuse garde ses teintes par défaut
-  function couleurs(src) {
+  // Petite copie de l'image (CORS) pour prendre les couleurs de la carte. Si l'hébergeur ne le permet pas (CardCorpus, par
+  // exemple le Mew RGB : nébuleuse aux teintes par défaut, 30/11/2026), la copie passe par callitcards.com/api/image.
+  // Sinon la nébuleuse garde ses teintes par défaut.
+  function copie(src) {
     return new Promise(ok => {
       const im = new Image(); im.crossOrigin = 'anonymous';
       im.onload = () => { try { const cv = document.createElement('canvas'); cv.width = 96; cv.height = 134; cv.getContext('2d').drawImage(im, 0, 0, 96, 134); ok(cv.toDataURL('image/jpeg', .8)); } catch (e) { ok(null); } };
       im.onerror = () => ok(null); im.src = src;
     });
   }
+  const parCallit = src => /^https:/.test(src) && location.protocol === 'https:' ? '/api/image?u=' + encodeURIComponent(src) : null;
+  function couleurs(src) { return copie(src).then(u => u || (parCallit(src) ? copie(parCallit(src)) : null)); }
+  window.CallItCouleursImage = couleurs;
 
   function construire(c, src) {
     const el = document.createElement('div'); el.className = 'f3d';

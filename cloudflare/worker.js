@@ -57,6 +57,21 @@ function apercuLangue(reponse, l) {
     .transform(reponse);
 }
 
+const HOTES_IMAGES = new Set(['img.cardcorpus.com', 'assets.tcgdex.net', 'images.pokemontcg.io', 'cards.scryfall.io', 'en.onepiece-cardgame.com']);
+async function copieImage(url, ctx) {
+  let u; try { u = new URL(url.searchParams.get('u') || ''); } catch (e) { return new Response('Adresse invalide', { status: 400 }); }
+  if (u.protocol !== 'https:' || !HOTES_IMAGES.has(u.hostname)) return new Response('Hébergeur non autorisé', { status: 403 });
+  const cache = caches.default, cle = new Request('https://callitcards.com/api/image?u=' + encodeURIComponent(u.href));
+  let r = await cache.match(cle);
+  if (!r) {
+    const o = await fetch(u.href, { cf: { cacheEverything: true, cacheTtl: 2592000 } });
+    if (!o.ok || !/^image\//.test(o.headers.get('content-type') || '')) return new Response('Image introuvable', { status: 404 });
+    r = new Response(o.body, { headers: { 'content-type': o.headers.get('content-type'), 'cache-control': 'public, max-age=2592000', 'access-control-allow-origin': '*' } });
+    ctx.waitUntil(cache.put(cle, r.clone()));
+  }
+  return r;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -75,6 +90,10 @@ export default {
     // Alerte téléphone de Jérémie après une demande testeur (cloudflare/alertes.js)
     const al = routeAlerte(request, env, url, ctx, tropDEnvois);
     if (al) return al;
+
+    // Copie d'une image de carte pour lire ses couleurs (nébuleuse de la fiche et du Top 5) : certains hébergeurs d'images
+    // (CardCorpus) ne permettent pas à la page de lire les pixels ; seulement les hébergeurs d'images de cartes déjà utilisés.
+    if (url.pathname === '/api/image' && request.method === 'GET') return copieImage(url, ctx);
 
     const a = await analyse(request, env, url);
     if (a) return a;
