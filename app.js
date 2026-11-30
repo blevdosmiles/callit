@@ -1492,7 +1492,7 @@ function ctrIa() {
   const j = r.j || {}, S2 = x => typeof x === 'string' ? x.trim() : '';
   if (j.visible === false) return `<div class="small">${F('La photo ne montre pas assez bien la carte : reprends-la de près, nette et bien éclairée.')}</div>`;
   // Défauts des deux faces lues (avant le 28/11/2026 : seulement la face affichée, et le pli du recto manquait vu du verso)
-  const fx = ctrIaFaces(), def = fx.map(({ j: jf, face }) => { const l = Array.isArray(jf.defauts) ? jf.defauts.map(S2).filter(Boolean).slice(0, 6) : [];
+  const fx = ctrIaFaces(), def = fx.map(({ j: jf, face }) => { const l = Array.isArray(jf.defauts) ? jf.defauts.map(S2).filter(Boolean) : [];
     return !l.length ? '' : fx.length > 1 ? F(face === 'recto' ? 'Recto : {0}' : 'Verso : {0}', l.join(', ')) : l.join(', '); }).filter(Boolean);
   const N = ctrNote(), tag = t => `<span class="ctr-tag ${t}">${F({ m: 'mesuré', e: 'estimé', v: 'à vérifier', c: 'corrigé par toi' }[t])}</span>`;
   /* Présentation validée par Jérémie le 28/11/2026 (maquette apercus/analyse-reorganisee) : la note et l'état en haut à côté de
@@ -1528,7 +1528,7 @@ function ctrCorrHero(N) {
   const nb = N.zooms.length ? ctrIaFaces(true).reduce((a, x) => a + (Array.isArray(x.j.zones) ? x.j.zones.length : 0), 0) : 0, C = N.corr;
   let app = '';
   if (C && C.n) {
-    const bouts = [C.retires && F(C.retires > 1 ? '{0} retirés' : '{0} retiré', C.retires), C.confirmes && F(C.confirmes > 1 ? '{0} confirmés' : '{0} confirmé', C.confirmes), C.ajoutes && F(C.ajoutes > 1 ? '{0} ajoutés' : '{0} ajouté', C.ajoutes)].filter(Boolean);
+    const bouts = [C.retires && F(C.retires > 1 ? '{0} retirés' : '{0} retiré', C.retires), C.confirmes && F(C.confirmes > 1 ? '{0} confirmés' : '{0} confirmé', C.confirmes), C.ajoutes && F(C.ajoutes > 1 ? '{0} ajoutés' : '{0} ajouté', C.ajoutes), C.deplaces && F(C.deplaces > 1 ? '{0} déplacés' : '{0} déplacé', C.deplaces)].filter(Boolean);
     const avant = C.hi !== N.hi || C.lo !== N.lo ? ` · ${F('Avant tes corrections : {0}', C.lo < C.hi ? `${C.lo}-${C.hi}` : C.hi)}` : '';
     app = `<div class="ctr-corr-l small">${F('Tes corrections : {0}', bouts.join(', '))}${avant}</div>`;
   }
@@ -1634,6 +1634,13 @@ function ctrZonesChoix(fs, txtFace) {
   // (Poussifeu du 28/11 : « rayure dans le ciel » au recto, vignette sur un coin du verso).
   return ['coins', 'bords', 'surface'].flatMap(k => all.filter(z => z.k === k && (!txtFace[k] || z.face === txtFace[k])).slice(0, 2)).sort((a, b) => a.o - b.o);
 }
+/* Défauts repérés en plus de ceux qui ont leur gros plan dans la ligne (30/11/2026, Tyranocif 8n4zd : carte très abîmée,
+   coins et bords du recto repérés mais jamais écrits, la ligne ne reprenant que le texte du verso). La ligne dit alors
+   « + N autres défauts » ; la liste complète, une phrase par défaut, est dans « Vérifier les défauts ». */
+function ctrAutres(fs, k, vus) {
+  let n = 0; fs.forEach(({ j }) => (j && j.visible !== false && Array.isArray(j.zones) ? j.zones : []).forEach(z => { if (z && z.critere === k && isFinite(+z.x) && isFinite(+z.y)) n++; }));
+  return Math.max(0, n - vus);
+}
 function ctrLimite(js) {
   let p = null; js.forEach(j => { const c = j && j.plafond; if (c && CTR_LIM[c.k] && c.cap < 10 && (!p || c.cap < p.cap)) p = c; });
   if (p) return CTR_LIM[p.k];
@@ -1668,6 +1675,7 @@ function ctrNote(raw) {
   // Zooms sur les défauts repérés par l'IA (« zones »), choisis comme sur l'image partagée (ctrZonesChoix)
   const txtFace = Object.fromEntries(['coins', 'bords', 'surface'].map(k => [k, (crit(k) || {}).face]));
   const zooms = ctrZonesChoix(fx.map((x, n) => ({ face: x.face, j: x.j, n })), txtFace).map(z => ({ k: z.k, img: fx[z.n].img, x: z.x, y: z.y, t: Math.max(5, Math.min(20, +z.taille || 6)) }));
+  rows.forEach(r => { if (r[2] == null) return; const n = ctrAutres(fx, r[0], zooms.filter(z => z.k === r[0]).length); if (n) r[4] = `${r[4]} · ${F(n > 1 ? '+{0} autres' : '+1 autre', n)}`; });
   const etat = ctrEtat(ias), cond = etat ? etat.code : undefined;
   // Corrigée par le propriétaire : la note de l'appli (sans les corrections) reste donnée à côté, partout
   let corr = null;
@@ -2159,9 +2167,11 @@ async function ctrShareImage(lang, rr, rv, link) {
     zs.forEach((mk, z) => { const o = geo[mk.face], half = Math.max(mk.r, o.nw * 0.05), zx = W - P - 24 - (zs.length - z) * (zw + 10) + 10, zy = cy - zw / 2;
       g.save(); rr2(zx, zy, zw, zw, 10); g.clip(); g.drawImage(o.i, mk.x - half, mk.y - half, half * 2, half * 2, zx, zy, zw, zw); g.restore(); badge(zx + 4, zy + 4, mk.n, 13); }); g.textAlign = 'left';
     const ox = sx + 96 + 14, ow = W - P - 24 - ox - (zs.length ? zs.length * (zw + 10) + 6 : 0);
-    g.font = `700 22px ${sans}`; g.fillStyle = s ? ink : muted; g.fillText(fit(word, ow), ox, txt ? cy - 4 : cy + 8);
+    // Défauts repérés sans gros plan dans la ligne : « + N autres défauts », toujours lisible même si le constat est coupé
+    const nA = k === 'ctr' || !s ? 0 : ctrAutres(ias, k, zs.length), suf = nA ? ' · ' + T(nA > 1 ? '+{0} autres' : '+1 autre', nA) : '';
+    g.font = `700 22px ${sans}`; g.fillStyle = s ? ink : muted; g.fillText(fit(word, ow), ox, txt || suf ? cy - 4 : cy + 8);
     if (k === 'ctr' && s === 5) { const ww = g.measureText(word).width + 14, t = T('Digne d’un 10'); g.font = `700 18px ${sans}`; const tw = g.measureText(t).width; g.fillStyle = '#e3f2ea'; rr2(ox + ww, cy - 27, tw + 24, 30, 15); g.fill(); g.fillStyle = green; g.fillText(t, ox + ww + 12, cy - 6); }
-    if (txt) { g.font = `500 19px ${sans}`; g.fillStyle = muted; g.fillText(fit(txt, ow), ox, cy + 24); }
+    if (txt || suf) { g.font = `500 19px ${sans}`; g.fillStyle = muted; const sw = suf ? g.measureText(suf).width : 0; g.fillText(fit(txt, ow - sw) + suf, ox, cy + 24); }
   });
 
   // Bandeau : État + Note estimée (une seule taille), ou ce que permet le centrage quand l'état n'a pas été lu

@@ -1,0 +1,15 @@
+fr	en	de	es	it
++{0} autres	+{0} more	+{0} weitere	+{0} más	+{0} altri
++1 autre	+1 more	+1 weiterer	+1 más	+1 altro
+{0} déplacé	{0} moved	{0} verschoben	{0} movido	{0} spostato
+{0} déplacés	{0} moved	{0} verschoben	{0} movidos	{0} spostati
+déplacé par toi	moved by you	von dir verschoben	movido por ti	spostato da te
+Le défaut est ailleurs : déplacer le repère	The defect is elsewhere: move the marker	Der Mangel ist woanders: Markierung verschieben	El defecto está en otro sitio: mover la marca	Il difetto è altrove: sposta il segno
+Touche la carte là où est vraiment ce défaut	Tap the card where this defect really is	Tippe auf die Stelle, wo der Mangel wirklich ist	Toca la carta donde está realmente este defecto	Tocca la carta dove si trova davvero questo difetto
+Il sera marqué « déplacé par toi », la place donnée par l’analyse reste dans ses données.	It will be marked “moved by you”; the place given by the analysis stays in its data.	Er wird als „von dir verschoben“ markiert, die Stelle der Analyse bleibt in ihren Daten.	Se marcará «movido por ti»; el lugar dado por el análisis queda en sus datos.	Sarà segnato «spostato da te», il punto dato dall’analisi resta nei suoi dati.
+Points blancs	White spots	Weiße Punkte	Puntos blancos	Punti bianchi
+Coin abîmé	Damaged corner	Beschädigte Ecke	Esquina dañada	Angolo rovinato
+Plusieurs choix possibles	You can pick several	Mehrere Antworten möglich	Puedes elegir varias	Puoi sceglierne più di una
+C’est bien ça : {0}	That’s right: {0}	Stimmt: {0}	Es eso: {0}	È proprio questo: {0}
+comme l’analyse	as the analysis said	wie die Analyse	como el análisis	come l’analisi
+En fait, c’est un vrai défaut	Actually, it is a real defect	Doch, es ist ein echter Mangel	En realidad, es un defecto real	In realtà è un vero difetto
