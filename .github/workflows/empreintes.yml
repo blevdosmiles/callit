@@ -57,11 +57,21 @@ jobs:
           python3 -m http.server 8000 >/dev/null 2>&1 &
           sleep 2
           node outils/essai_scan_navigateur.mjs --dossier /tmp/essai-photos --site http://localhost:8000/ --max 150 --sortie /tmp/essai-scan.json
+      # Autres jeux : même essai, avec les grandes images (le texte imprimé y est lisible), 100 photos par jeu
+      - name: Essai One Piece, Yu-Gi-Oh!, Magic
+        if: inputs.essai
+        continue-on-error: true
+        run: |
+          curl -s -o /dev/null http://localhost:8000/ || { python3 -m http.server 8000 >/dev/null 2>&1 & sleep 2; }
+          for g in op ygo mtg; do
+            node outils/essai_empreintes.mjs --jeu $g --n 100 --dossier /tmp/essai-$g ${{ inputs.propre && '--propre' || '' }} | grep -E 'photos|sûre si distance ≤ 64 et écart ≥ 12' || true
+            node outils/essai_scan_navigateur.mjs --jeu $g --dossier /tmp/essai-$g --site http://localhost:8000/ --max 100 --sortie /tmp/essai-scan-$g.json || true
+          done
       - uses: actions/upload-artifact@v4
         if: always() && (inputs.essai)
         with:
           name: essai-scan
-          path: /tmp/essai-scan.json
+          path: /tmp/essai-scan*.json
           retention-days: 14
       - name: Enregistrer
         run: |

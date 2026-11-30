@@ -85,7 +85,8 @@ function unwarp(px, W, Hh, q) {
 }
 const bigUrl = key => {
   const c = byKey.get(key); if (!c) return [];
-  if (JEU) return c.im == null ? [] : [db.imageBase.replace('{size}', 'normal').replace('{im}', String(c.im))];
+  // Grande image (pas la miniature de l'index) : One Piece site officiel, Yu-Gi-Oh! YGOPRODeck (essai seulement), Magic Scryfall « normal »
+  if (JEU) { if (c.im == null) return []; const im = String(c.im); return [JEU === 'op' ? db.fullImage.replace('{im}', im) : JEU === 'ygo' ? 'https://images.ygoprodeck.com/images/cards/' + im + '.jpg' : db.imageBase.replace('{size}', 'normal').replace('{im}', im), db.imageBase.replace('{size}', 'normal').replace('{im}', im)]; }
   const L = c.set.reg === 'en' ? ['en', 'fr', 'es', 'it', 'pt', 'de'] : ['ja', 'zh-tw', 'th', 'id', 'ko', 'zh-cn'];
   return L.map(l => db.imageBase.replace('{lang}', l).replace('{serie}', encodeURIComponent(c.set.serie)).replace('{set}', encodeURIComponent(c.set.id)).replace('{num}', encodeURIComponent(c.num)));
 };
@@ -96,7 +97,7 @@ const rows = [], meta = [];
 let k = 0;
 for (const ki of picks) {
   const key = IDX.k[ki], i = rowOf(ki); let img = null;
-  for (const u of bigUrl(key)) { if (!/^https?:/.test(u)) { if (fs.existsSync(u)) { img = fs.readFileSync(u); break; } continue; } try { const r = await fetch(u, { signal: AbortSignal.timeout(30000) }); if (r.ok) { img = Buffer.from(await r.arrayBuffer()); break; } } catch (e) {} }
+  for (const u of bigUrl(key)) { if (!/^https?:/.test(u)) { if (fs.existsSync(u)) { img = fs.readFileSync(u); break; } continue; } try { if (JEU === 'ygo') await new Promise(z => setTimeout(z, 120)); const r = await fetch(u, { headers: { 'User-Agent': 'CallIt/1.0' }, signal: AbortSignal.timeout(30000) }); if (r.ok) { img = Buffer.from(await r.arrayBuffer()); break; } } catch (e) {} }
   if (!img) continue;
   const { data, info } = await sharp(img).ensureAlpha().resize({ width: 600 }).raw().toBuffer({ resolveWithObject: true });
   const ph = await simulate(data, info.width, info.height);
