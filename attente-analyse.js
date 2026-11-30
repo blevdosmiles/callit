@@ -57,7 +57,10 @@
           out.forEach(o => { o.n = 0; });
           for (const e of tri) { const h = (hue(e) + 360) % 360; let best = null; for (const o of out) if (!best || dist(o.h, h) < dist(best.h, h)) best = o; if (best && dist(best.h, h) <= 40) best.n += e.n; }
           out.forEach(o => { o.part = o.n / tot; });
-          ok(out);
+          // une couleur à peine présente (moins de 5 % de l'illustration : le vert d'un Dracaufeu) est remplacée par un violet ou un bleu de l'accueil
+          const garde = out.filter((o, i) => i === 0 || o.part >= .05);
+          for (const h of [265, 300, 230, 190, 330]) if (garde.length < 3 && garde.every(o => dist(o.h, h) > 50)) garde.push(Object.assign(mk(h), { n: 0, part: 0 }));
+          ok(garde);
         } catch (e) { ok([]); }
       }; im.onerror = () => ok([]); im.src = src;
     });
@@ -287,7 +290,7 @@ precision highp float;
 precision mediump float;
 #endif
 float h(vec2 p){ p = mod(p, 289.); vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
-uniform vec2 R, W; uniform float T, RI; uniform vec3 C1, C2, C3;
+uniform vec2 R, W; uniform float T, RI, TR; uniform vec3 C1, C2, C3;
 float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
 float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 5; i++) { v += a * n(p); p = p * 2.03 + 3.1; a *= .5; } return v; }
@@ -321,6 +324,11 @@ void main(){
   float m2 = smoothstep(.60 - .18 * W.x, .72 - .18 * W.x, g2), m3 = smoothstep(.60 - .18 * W.y, .72 - .18 * W.y, g3);
   vec3 base = C1 * (pow(f, 2.2) * .95 + pow(g2, 2.) * .35 + pow(g3, 2.) * .35);
   vec3 rich = (base * (1. - m2 * .75) * (1. - m3 * .75) + C2 * m2 * pow(g2, 1.4) * 1.25 + C3 * m3 * pow(g3, 1.4) * 1.15) * (.6 + .7 * big);
+  // TR (30/11/2026, « je vois pas trois couleurs ») : les trois couleurs par grandes zones qui glissent lentement (une à gauche,
+  // une au milieu, une à droite selon le bruit), la forme et la lumière du nuage restent les mêmes. L'accueil (TR = 0) ne change pas.
+  float sel = fbm(uv * .8 + vec2(T * .012, -T * .008) + 31.);
+  vec3 cz = mix(C1, C2, smoothstep(.39, .45, sel)); cz = mix(cz, C3, smoothstep(.54, .60, sel));
+  float lum = max(rich.r, max(rich.g, rich.b)); rich = mix(rich, cz / max(cz.r, max(cz.g, cz.b)) * lum * 1.15, TR * .85);
   vec3 col = vec3(.015, .015, .03) + mix(neb, rich, RI);
   col *= 1. - lane * .65; col *= smoothstep(1.3, .15, length(c - vec2(.08 * sin(T * .05), 0.)));
   float dens = .18 + .6 * smoothstep(.25, .75, f + big * .3);
@@ -342,7 +350,7 @@ void main(){
           if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { gl = null; cv = false; } else {
             gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
             const a = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-            u = Object.fromEntries(['R', 'W', 'T', 'RI', 'C1', 'C2', 'C3'].map(k => [k, gl.getUniformLocation(pr, k)])); bg.appendChild(cv);
+            u = Object.fromEntries(['R', 'W', 'T', 'RI', 'TR', 'C1', 'C2', 'C3'].map(k => [k, gl.getUniformLocation(pr, k)])); bg.appendChild(cv);
           }
         }
       }
@@ -350,7 +358,7 @@ void main(){
         const r = st.getBoundingClientRect(), k = Math.min(1.5, window.devicePixelRatio || 1), w = Math.round(r.width * k), hh = Math.round(r.height * k);
         if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; gl.viewport(0, 0, w, hh); }
         const gh = st._aaH || st._glH, cs = gh ? null : getComputedStyle(st), hu = i => gh ? gh[i - 1] : parseFloat(cs.getPropertyValue('--aa-h' + i)) || [270, 30, 190][i - 1]; // _aaH / _aaW : teintes et poids donnés directement (Top 5 de l'accueil, sans relire le style à chaque image)
-        gl.uniform2f(u.R, w, hh); gl.uniform1f(u.RI, riche ? 1 : 0); if (st._aaW) gl.uniform2f(u.W, st._aaW[0], st._aaW[1]); else { const cw = getComputedStyle(st), wv = i => { const v = parseFloat(cw.getPropertyValue('--aa-w' + i)); return isNaN(v) ? 1 : v; }; gl.uniform2f(u.W, wv(2), wv(3)); } gl.uniform1f(u.T, calm() ? 4 : (performance.now() - t0) / 1000);
+        gl.uniform2f(u.R, w, hh); gl.uniform1f(u.RI, riche ? 1 : 0); gl.uniform1f(u.TR, st._aaH ? 0 : 1); // l'accueil garde son mélange if (st._aaW) gl.uniform2f(u.W, st._aaW[0], st._aaW[1]); else { const cw = getComputedStyle(st), wv = i => { const v = parseFloat(cw.getPropertyValue('--aa-w' + i)); return isNaN(v) ? 1 : v; }; gl.uniform2f(u.W, wv(2), wv(3)); } gl.uniform1f(u.T, calm() ? 4 : (performance.now() - t0) / 1000);
         [1, 2, 3].forEach(i => gl.uniform3fv(u['C' + i], hsl2rgb(hu(i), .8, .55)));
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
