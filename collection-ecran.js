@@ -38,8 +38,8 @@
   const keep = () => save('colScreen', { sort: V.sort, group: V.group, view: V.view });
   const viewMode = () => V.view || (G() ? 'grille' : 'liste');
 
-  /* ---------- Jeux : une même collection peut mélanger Pokémon, Magic, Yu-Gi-Oh!, One Piece et sport ---------- */
-  const gameOf = k => { const m = /^(mtg|ygo|op|sport):/.exec(k || ''); return m ? m[1] : 'pkm'; };
+  /* ---------- Jeux : une même collection peut mélanger Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon et sport ---------- */
+  const gameOf = k => { const m = /^(mtg|ygo|op|lor|fab|rb|gun|dg|sport):/.exec(k || ''); return m ? m[1] : 'pkm'; };
   function gameCounts() {
     const m = new Map(Object.keys(GAMES).map(g => [g, 0]));
     for (const it of collection) { const g = gameOf(it.key); m.set(g, (m.get(g) || 0) + (it.qty || 1)); }
@@ -144,7 +144,7 @@
   function groupKey(r) {
     const { it, c } = r;
     if (V.group === 'ill') return ill(c) || F('Illustrateur inconnu');
-    if (V.group === 'poke') return speciesFr(c) || cardName(c);
+    if (V.group === 'poke') return speciesName(c.dex) || cardName(c);
     if (V.group === 'lang') return langName(it.lang);
     return 's' + c.s;
   }
@@ -165,13 +165,13 @@
     const right = `<span class="ce-gv"><b class="num">${moneyR(g.tot)}</b><span>${esc(F(nb > 1 ? '{0} cartes' : '{0} carte', nb.toLocaleString(LOCALE)))}</span></span>`;
     if (V.group !== 'set') return `<div class="ce-g"><div class="ce-gh"><h2 class="h2">${esc(g.k)}</h2>${right}</div></div>`;
     const si = +g.k.slice(1), st = DB.sets[si], p = setProgress(si);
-    const rest = p.have >= p.total ? `<b class="gain">${esc(F('Set complet !'))}</b>` : p.missing ? `<span>${esc(F('il manque {0}', moneyR(p.cost)))}${p.unpriced ? ' *' : ''}</span>` : '';
+    const rest = p.have >= p.total ? `<b class="gain">${esc(F('Set complet !'))}</b>` : p.missing ? `<a href="#/manque/${si}">${esc(F('il manque {0}', moneyR(p.cost)))}${p.unpriced ? ' *' : ''}</a>` : '';
     return `<div class="ce-g"><div class="ce-gh"><h2 class="h2"><a href="#/recherche?set=${si}">${esc(setName(st))}</a></h2>${right}</div>
       <div class="ce-bar" role="img" aria-label="${esc(F('Set : {0} sur {1}', p.have, p.total))}"><i style="width:${pct(p.have, p.total)}%"></i></div>
       <div class="ce-bl"><span>${esc(F('Set : {0} sur {1}', p.have, p.total))}</span>${rest}</div>
       ${p.master ? `<div class="ce-bar m" role="img" aria-label="${esc(F('Master set : {0} sur {1}', p.master.have, p.master.total))}"><i style="width:${pct(p.master.have, p.master.total)}%"></i></div>
       <div class="ce-bl"><span>${esc(F('Master set : {0} sur {1}', p.master.have, p.master.total))}</span><span>${esc(F('reverses comprises'))}</span></div>` : ''}
-      ${st && !st.x ? `<a class="ce-link" href="#/set/${si}">${esc(F(p.have < p.total ? 'Cocher les cartes que j’ai' : 'Gérer ce set'))}${I.chev}</a>` : ''}
+      ${st && !st.x ? `<span class="ce-links"><a class="ce-link" href="#/set/${si}">${esc(F(p.have < p.total ? 'Cocher les cartes que j’ai' : 'Gérer ce set'))}${I.chev}</a>${p.missing && window.CallItManque ? `<a class="ce-link" href="#/manque/${si}">${esc(F('Compléter le set'))}${I.chev}</a>` : ''}</span>` : ''}
       ${p.unpriced && p.missing ? `<div class="ce-foot">* ${esc(p.unpriced > 1 ? F('{0} cartes manquantes n’ont pas de cote.', p.unpriced) : F('Une carte manquante n’a pas de cote.'))}</div>` : ''}</div>`;
   }
 

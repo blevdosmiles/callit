@@ -39,13 +39,24 @@
   if (navigator.share && !navigator.share.__callit) {
     const share = navigator.share.bind(navigator);
     const wrapped = async function (data) {
+      // Fenêtre de partage de l'analyse : on sait si c'est le lien ou l'image (menu du téléphone : WhatsApp, Messenger, MP…)
+      const quoi = window.__ciPartage; window.__ciPartage = '';
       const r = await share(data);
-      try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: 'partage' + screenPath().replace(/^\/app/, '').replace(/^\/carte\/.*/, '/carte'), title: '', event: true }); } catch (e) { /* rien */ }
+      try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: quoi ? 'partage/analyse/' + quoi + '-menu' : 'partage' + screenPath().replace(/^\/app/, '').replace(/^\/carte\/.*/, '/carte'), title: '', event: true }); } catch (e) { /* rien */ }
       return r;
     };
     wrapped.__callit = true;
     try { navigator.share = wrapped; } catch (e) { /* navigateur qui refuse : on ne compte pas */ }
   }
+  /* Étapes du parcours (29/11/2026, demandé par Jérémie) : un compteur anonyme par étape, sans cookie ni donnée sur la personne
+     ni sur la carte. Scanner ouvert → photo → « Scanner la carte » → carte reconnue → analyse finie, et les partages
+     (lien ou image, par le menu du téléphone, copié ou enregistré). GoatCounter → onglet des événements (« parcours/… », « partage/… »). */
+  window.CallItEtape = function (nom) {
+    try {
+      if (!window.goatcounter || !window.goatcounter.count || !/^[a-z0-9/-]{1,60}$/.test(nom)) return;
+      window.goatcounter.count({ path: nom, title: '', event: true });
+    } catch (e) { /* rien */ }
+  };
   // Premier écran : un peu après le chargement, une fois le lien de connexion éventuel effacé de l'adresse
   window.addEventListener('load', () => setTimeout(count, 1500));
 })();
