@@ -26,3 +26,4 @@ figure.p img{border-radius:3px}figcaption{font-size:10px;color:var(--muted);text
 .vote{background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px;margin-bottom:8px}.vote .row b{flex:1}
 .partage{width:540px;padding:28px;background:#14141a}.partage .g3{gap:12px}.pied{display:flex;justify-content:space-between;align-items:center;margin-top:18px;color:#fff}
 .pied b{display:block;font:600 22px Fraunces,serif}.pied span{font-size:13px;color:#b9b9b2}.logo{font:600 24px Fraunces,serif;color:#5fd39a}
+.mps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mp{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px}.mp img{width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:2px;display:block}

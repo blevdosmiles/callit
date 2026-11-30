@@ -2,6 +2,8 @@
 import json, os, colorsys, random, math, sys
 ICI = os.path.dirname(os.path.abspath(__file__))
 R = json.load(open(os.path.join(ICI, 'resultats.json')))
+import assorties as AS
+IDX = {c['id']: k for k, c in enumerate(R)}
 POL = os.path.abspath(os.path.join(ICI, '..', '..', 'polices'))
 TYPES = {'Grass': 'Plante', 'Fire': 'Feu', 'Water': 'Eau', 'Lightning': 'Électrique', 'Psychic': 'Psy', 'Fighting': 'Combat',
          'Darkness': 'Obscurité', 'Metal': 'Métal', 'Fairy': 'Fée', 'Dragon': 'Dragon', 'Colorless': 'Incolore'}
@@ -24,18 +26,16 @@ def dist(a, b):  # écart entre deux palettes (couleurs pondérées par leur par
         s += y['part'] * min(math.dist(lab(y['hex']), lab(x['hex'])) for x in a['couleurs'][:4])
     return s / 2 + .6 * math.dist(lab(a['principale']['hex']), lab(b['principale']['hex']))
 
-def cle_arc(c):
-    # teinte moyenne des couleurs vives, pondérée par leur part et leur saturation
-    v = [x for x in c['couleurs'] if x['sat'] > .2 and .15 < x['lum'] < .88]
-    poids = sum(x['part'] * x['sat'] for x in v)
-    if poids < .12: return (1, -sum(x['lum'] * x['part'] for x in c['couleurs']))  # carte terne : à la fin
-    sx = sum(x['part'] * x['sat'] * math.cos(math.radians(x['teinte'])) for x in v)
-    sy = sum(x['part'] * x['sat'] * math.sin(math.radians(x['teinte'])) for x in v)
-    return (0, (math.degrees(math.atan2(sy, sx)) + 20) % 360)
+def cle_arc(c, champ='couleurs_carte'):
+    # couleur dominante vive de la carte (part × saturation) ; cartes ternes à la fin, de la plus claire à la plus sombre
+    v = [x for x in c[champ] if x['sat'] > .25 and .18 < x['lum'] < .85]
+    if not v or max(x['part'] * x['sat'] for x in v) < .08: return (1, -sum(x['lum'] * x['part'] for x in c[champ]))
+    d = max(v, key=lambda x: x['part'] * x['sat'])
+    return (0, (d['teinte'] + 15) % 360)
 
-def decor(c):  # décor retenu seulement si le modèle est assez sûr
-    d = c['decors'][0]
-    return d['nom'] if d['score'] >= .45 and d['nom'] != 'fond simple' else None
+def decor(c):  # décor retenu seulement si le modèle est assez sûr (seuil 0,6 : ~9 sur 10 justes à l'œil)
+    n, p = max(c['decors'].items(), key=lambda t: t[1])
+    return ('flammes' if n == 'feu' else n) if p >= .6 and n != 'fond simple' else None
 
 def eur(v):
     if v is None: return '–'
@@ -57,20 +57,23 @@ def carte(c, small=False, etiq=False, sw=True):
 
 out = {}
 random.seed(3)
-pageA = random.sample(R, 9)
-tri = sorted(pageA, key=cle_arc)
+classeur = random.sample(R, 54)
+tri_tout = sorted(classeur, key=cle_arc)
+tri = tri_tout[:9]
+pageA = classeur[:9]
+mini = lambda cs: '<div class=mp>' + ''.join(f'<img src="{c["img"]}">' for c in cs) + '</div>'
 out['1-ranger-par-couleur'] = page('Classeur « Mes préférées »', f'''
 <div class=tabs><span>Ordre à moi</span><span class=on>Couleur</span><span>Pokédex</span><span>Illustrateur</span><span>Valeur</span><span>Année</span></div>
-<p class=muted>Page 1 sur 6 · rangée de la couleur la plus chaude à la plus froide, les cartes sombres à la fin.</p>
-<div class=g3>{''.join(carte(c) for c in tri)}</div>
-<p class=muted style="margin-top:14px">Avant le rangement :</p>
-<div class=g9>{''.join(carte(c, True, sw=False) for c in pageA)}</div>
+<p class=muted>54 cartes, 6 pages · du rouge au violet, les cartes grises à la fin.</p>
+<div class=g3>{''.join(carte(c, sw=False) for c in tri)}</div>
+<h3>Les 6 pages après le rangement</h3><div class=mps>{''.join(mini(tri_tout[i*9:i*9+9]) for i in range(6))}</div>
+<h3>Avant</h3><div class=mps>{''.join(mini(classeur[i*9:i*9+9]) for i in range(6))}</div>
 <div class=bar><span class="btn">Annuler</span><span class="btn primary">Garder ce rangement</span></div>''')
 
 ref = BY.get('sv03.5-006') or R[0]
 for c in R:
     if c['en'].startswith('Charizard') and c['setId'] == 'sv03.5': ref = c
-proches = sorted([c for c in R if c is not ref], key=lambda c: dist(ref, c))[:6]
+proches = [R[j] for j in AS.assorties(IDX[ref['id']], 6, .6)]
 out['2-cartes-assorties'] = page('Cartes assorties', f'''
 <div class=ref>{carte(ref, etiq=True)}<div><h2>{ref['nom']}</h2><p class=muted>{ref['set']} · {ref['num']}</p>
 <p class=small>Couleurs de l'illustration :</p><div class=pal>{''.join(f'<span style="background:{x["hex"]}"></span>' for x in ref['couleurs'][:5])}</div></div></div>
@@ -92,10 +95,10 @@ out['3-etiquettes'] = page('Ma collection', f'''
 <div class=g3>{''.join(carte(c, etiq=True, sw=False) for c in filt)}</div>''')
 
 # compléter ma page
-pg = sorted(random.sample([c for c in R if c not in pageA], 8), key=cle_arc)
+pg = tri_tout[27:36]; pg = pg[:4] + pg[5:]
 trou = 4
 voisins = pg[trou-1:trou+1]
-cand = sorted([c for c in R if c not in pg], key=lambda c: dist(voisins[0], c) + dist(voisins[1], c))[:3]
+cand = [R[j] for j in AS.assorties_page([IDX[v['id']] for v in pg], 30) if R[j] not in classeur][:3]
 cases = ''.join(carte(c, sw=False) for c in pg[:trou]) + '<figure class=vide><span>+</span></figure>' + ''.join(carte(c, sw=False) for c in pg[trou:])
 out['4-completer-ma-page'] = page('Compléter ma page', f'''
 <div class=g3 style="max-width:300px;margin:0 auto">{cases}</div>
@@ -112,13 +115,20 @@ lignes = [('Pokédex', sorted([c for c in R if c.get('dex')], key=lambda c: c['d
 out['5-autres-tris'] = page('Trier le classeur', ''.join(f'''<h3>{t}</h3><div class=g6>{''.join(f'<figure class=p><img src="{c["img"]}"><figcaption>{f(c)}</figcaption></figure>' for c in cs)}</div>''' for t, cs, f in lignes))
 
 # pages à thème
-st = {c['num'].lstrip('0'): c for c in R if c['setId'] == 'sv03.5'}
-evo = [st.get(str(n)) for n in range(1, 10)]
-ill = [c for c in R if c.get('ill') == 'Teeziro']
+lignes_dex = [(1,2,3),(4,5,6),(7,8,9),(152,153,154),(155,156,157),(158,159,160),(252,253,254),(255,256,257),(258,259,260),
+              (387,388,389),(390,391,392),(393,394,395),(495,496,497),(498,499,500),(501,502,503),(650,651,652),(653,654,655),
+              (656,657,658),(722,723,724),(725,726,727),(728,729,730),(810,811,812),(813,814,815),(816,817,818),(906,907,908),(909,910,911),(912,913,914)]
+pardex = {}
+for c in R: pardex.setdefault(c['dex'], c)
+completes = [l for l in lignes_dex if all(d in pardex for d in l)]
+evo = [pardex.get(d) for l in (completes + [l for l in lignes_dex if l not in completes])[:3] for d in l]
+from collections import Counter
+illn = [n for n, _ in Counter(c['ill'] for c in R if c.get('ill') and c['ill'] != '5ban Graphics').most_common(1)][0]
+ill = [c for c in R if c.get('ill') == illn]
 out['6-pages-a-theme'] = page('Pages à thème', f'''
 <p class=muted>CallIt! prépare la page, tu choisis les cartes à garder.</p>
-<h3>Starters de Kanto, une évolution par ligne</h3><div class=g3>{''.join(carte(c, sw=False) if c else '<figure class=vide><span>+</span></figure>' for c in evo)}</div>
-<h3>Une page par illustrateur : Teeziro</h3><div class=g4>{''.join(carte(c, sw=False) for c in ill[:4])}</div>
+<h3>Starters, une évolution par ligne</h3><div class=g3>{''.join(carte(c, sw=False) if c else '<figure class=vide><span>+</span></figure>' for c in evo)}</div>
+<h3>Une page par illustrateur : {illn}</h3><div class=g4>{''.join(carte(c, sw=False) for c in ill[:4])}</div>
 <div class=tabs wrap><span>Même Pokémon</span><span>Un set</span><span>Un type</span><span>Un décor</span><span>Une couleur</span></div>''')
 
 # image à partager
@@ -127,7 +137,7 @@ out['7-image-a-partager'] = f'''<!doctype html><meta charset=utf-8><style>{CSS}<
 <div class=pied><div><b>Mes préférées</b><span>page 1 · 9 cartes · rangée par couleur</span></div><div class=logo>CallIt!</div></div></div>'''
 
 # défi du mois
-bleus = sorted(R, key=lambda c: abs(((c['principale']['teinte'] - 215 + 180) % 360) - 180) + (200 if c['principale']['sat'] < .2 else 0))
+bleus = sorted(R, key=lambda c: 999 if cle_arc(c)[0] else abs(((cle_arc(c)[1] - 20 - 215 + 180) % 360) - 180))
 jeux = [bleus[i*4:i*4+4] for i in range(3)]
 noms = ['Lisa_cards', 'Marco.tcg', 'Paul P.']
 out['8-defi-du-mois'] = page('Défi du mois', f'''
