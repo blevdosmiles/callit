@@ -32,7 +32,7 @@ const LOCALE = { fr: 'fr-FR', en: 'en-GB', it: 'it-IT', es: 'es-ES', de: 'de-DE'
 // Corrections du propriétaire montrées sur la page (29/11/2026) : textes dans les 5 langues
 const CORR_K = ['coins', 'bords', 'surface'];
 const CORR_P = { coins: { fr: 'Coins', en: 'Corners', it: 'Angoli', es: 'Esquinas', de: 'Ecken' }, bords: { fr: 'Bords', en: 'Edges', it: 'Bordi', es: 'Bordes', de: 'Kanten' }, surface: { fr: 'Surface', en: 'Surface', it: 'Superficie', es: 'Superficie', de: 'Oberfläche' } };
-const CORR_V = { no: { fr: 'défaut retiré', en: 'defect removed', it: 'difetto tolto', es: 'defecto quitado', de: 'Mangel entfernt' }, ok: { fr: 'défaut confirmé', en: 'defect confirmed', it: 'difetto confermato', es: 'defecto confirmado', de: 'Mangel bestätigt' }, add: { fr: 'défaut ajouté', en: 'defect added', it: 'difetto aggiunto', es: 'defecto añadido', de: 'Mangel hinzugefügt' } };
+const CORR_V = { mv: { fr: 'repère déplacé', en: 'marker moved', it: 'segno spostato', es: 'marca movida', de: 'Markierung verschoben' }, no: { fr: 'défaut retiré', en: 'defect removed', it: 'difetto tolto', es: 'defecto quitado', de: 'Mangel entfernt' }, ok: { fr: 'défaut confirmé', en: 'defect confirmed', it: 'difetto confermato', es: 'defecto confirmado', de: 'Mangel bestätigt' }, add: { fr: 'défaut ajouté', en: 'defect added', it: 'difetto aggiunto', es: 'defecto añadido', de: 'Mangel hinzugefügt' } };
 const CORR_TAG = {
   rayure: { fr: 'rayure', en: 'scratch', it: 'graffio', es: 'rayón', de: 'Kratzer' }, pli: { fr: 'pli', en: 'crease', it: 'piega', es: 'pliegue', de: 'Knick' },
   tache: { fr: 'tache', en: 'stain', it: 'macchia', es: 'mancha', de: 'Fleck' }, coin_blanchi: { fr: 'coin blanchi', en: 'whitened corner', it: 'angolo sbiancato', es: 'esquina blanqueada', de: 'weiße Ecke' },
@@ -41,6 +41,7 @@ const CORR_TAG = {
   cheveu: { fr: 'c’était un cheveu', en: 'it was a hair', it: 'era un capello', es: 'era un pelo', de: 'es war ein Haar' }, poussiere: { fr: 'c’était de la poussière', en: 'it was dust', it: 'era polvere', es: 'era polvo', de: 'es war Staub' },
   reflet: { fr: 'c’était un reflet', en: 'it was a reflection', it: 'era un riflesso', es: 'era un reflejo', de: 'es war eine Spiegelung' }, dessin: { fr: 'c’était le dessin de la carte', en: 'it was the card’s artwork', it: 'era il disegno della carta', es: 'era el dibujo de la carta', de: 'es war das Motiv der Karte' },
   pochette: { fr: 'c’était la pochette', en: 'it was the sleeve', it: 'era la bustina', es: 'era la funda', de: 'es war die Hülle' }, doigt: { fr: 'c’était une trace de doigt', en: 'it was a fingerprint', it: 'era un’impronta', es: 'era una huella', de: 'es war ein Fingerabdruck' },
+  points_blancs: { fr: 'points blancs', en: 'white spots', it: 'punti bianchi', es: 'puntos blancos', de: 'weiße Punkte' }, coin_abime: { fr: 'coin abîmé', en: 'damaged corner', it: 'angolo rovinato', es: 'esquina dañada', de: 'beschädigte Ecke' },
   autre: { fr: 'autre', en: 'other', it: 'altro', es: 'otro', de: 'anderes' }
 };
 const corrTxt = (c, l) => { const p = (CORR_P[c.k] || {})[l] || CORR_P[c.k].en, v = CORR_V[c.v][l] || CORR_V[c.v].en, g = c.tag && CORR_TAG[c.tag] ? CORR_TAG[c.tag][l] || CORR_TAG[c.tag].en : '';
@@ -93,7 +94,7 @@ async function creer(request, env) {
     // Défauts validés ou retirés par celui qui partage (29/11/2026) : la note de l'appli, dite à côté de la note corrigée
     appli: d.appli == null ? null : note(d.appli),
     // … et la liste de ses corrections (partie, retiré / confirmé / ajouté, ce que c'était), pour que les visiteurs les voient
-    corr: Array.isArray(d.corr) ? d.corr.slice(0, 12).filter(c => c && CORR_K.includes(c.k) && ['no', 'ok', 'add'].includes(c.v)).map(c => ({ k: c.k, v: c.v, tag: CORR_TAG[c.tag] ? c.tag : '' })) : [],
+    corr: Array.isArray(d.corr) ? d.corr.slice(0, 12).filter(c => c && CORR_K.includes(c.k) && ['no', 'ok', 'add', 'mv'].includes(c.v)).map(c => ({ k: c.k, v: c.v, tag: CORR_TAG[c.tag] ? c.tag : '' })) : [],
     image: false,
     uid, pub: d.pub === true, // pub : le propriétaire demande l'avis des visiteurs (onglet « Analyse publique »)
     garde: !!uid, // avec un compte : gardée dans le compte (50 dernières), sinon effacée après 7 jours
