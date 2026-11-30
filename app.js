@@ -1262,7 +1262,7 @@ function ctrNavIntegre() {
    scan : sans ça, le verso d'avant revenait dans la nouvelle analyse (vu le 28/11/2026 sur le Dracaufeu de Blaine).
    redresse.js écoute l'évènement pour oublier aussi ses calages et la sauvegarde sur l'appareil. */
 function ctrRepart() {
-  CTR.gardeVu = false; CTR.img = null; CTR.L = null; CTR.sel = 0; CTR.ia = null; CTR.faces = {}; CTR.side = 'recto'; CTR.okd.clear(); CTR.zoom = 1; CTR.sx = CTR.sy = 0;
+  CTR.gardeVu = false; CTR.itemId = null; CTR.img = null; CTR.L = null; CTR.sel = 0; CTR.ia = null; CTR.faces = {}; CTR.side = 'recto'; CTR.okd.clear(); CTR.zoom = 1; CTR.sx = CTR.sy = 0;
   document.dispatchEvent(new Event('callit-ctr-repart'));
 }
 function viewCentrage(params) {
@@ -1810,19 +1810,69 @@ function ctrVerdict() {
   ${CTR.type === 'full' && rr ? `<div class="small" style="grid-column:1/-1">${F('Carte sans bordure : simple indication, les gradeurs jugent à l’œil.')}</div>` : ''}</div>`;
 }
 
-/* Centrage gardé avec la carte de ma collection : à chaque « Valider les contours », la dernière mesure va sur
-   l'exemplaire (le plus récent de cette carte), et la photo du recto devient sa photo s'il n'en a pas. */
+/* Centrage gardé avec la carte de ma collection : à chaque « Valider les contours », la mesure va sur l'exemplaire
+   (celui qu'on a rouvert, sinon le plus récent de cette carte). Les photos redressées et leurs traits sont gardés sur
+   l'appareil (base locale « callit-centrages », clé = identifiant de l'exemplaire) pour revoir ou modifier le centrage.
+   La photo du recto devient aussi la photo de l'exemplaire s'il n'en a pas. */
+const CTRDB = { db: null };
+const ctrDb = () => CTRDB.db || (CTRDB.db = new Promise((ok, ko) => {
+  if (typeof indexedDB === 'undefined') return ko(new Error('idb'));
+  const r = indexedDB.open('callit-centrages', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('c');
+  r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); r.onblocked = () => ko(new Error('blocked'));
+}));
+const ctrDbDo = (mode, fn) => ctrDb().then(db => new Promise((ok, ko) => { const t = db.transaction('c', mode), st = t.objectStore('c'), r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => ko(t.error); }));
+const ctrDbGet = id => ctrDbDo('readonly', st => st.get(id));
+const ctrDbPut = (id, v) => ctrDbDo('readwrite', st => st.put(v, id));
+const ctrDbDel = id => ctrDbDo('readwrite', st => st.delete(id));
 function ctrGarde() {
   const c = CTR.key && BYKEY.get(CTR.key); if (!c) return;
-  const it = [...collection].reverse().find(x => x.key === c.key); if (!it) return;
+  const it = (CTR.itemId && collection.find(x => x.id === CTR.itemId && x.key === c.key)) || [...collection].reverse().find(x => x.key === c.key); if (!it) return;
   const rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return;
   const G = ctrGrades(rr, rv);
-  it.ctr = { r: rr ? [rr.lr, rr.tb] : null, v: rv ? [rv.lr, rv.tb] : null, e: rr && rr.ecard ? 1 : 0, psa: G.psa, d: new Date().toISOString().slice(0, 10) };
+  it.ctr = { r: rr ? [rr.lr, rr.tb] : null, v: rv ? [rv.lr, rv.tb] : null, e: rr && rr.ecard ? 1 : 0, psa: G.psa, d: new Date().toISOString().slice(0, 10), traits: it.ctr && it.ctr.traits === false ? false : true };
   saveCol();
-  const f = CTR.side === 'recto' ? { img: CTR.img, L: CTR.L } : CTR.faces.recto;
-  if (rr && f && f.img && f.L) colExtra('photoCarte', it.id, f.img, [f.L[0], f.L[3], f.L[4], f.L[7]]);
+  const face = k => { const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k]; return f && f.img && f.L && CTR.okd.has(f.img) ? { img: f.img, L: f.L.slice() } : null; };
+  const rec = { type: CTR.type, recto: face('recto'), verso: face('verso') };
+  ctrDbPut(it.id, rec).then(() => { if (/^#\/carte\//.test(location.hash)) render(); }).catch(() => {});
+  if (rec.recto) colExtra('photoCarte', it.id, rec.recto.img, [rec.recto.L[0], rec.recto.L[3], rec.recto.L[4], rec.recto.L[7]]);
   if (!CTR.gardeVu) { CTR.gardeVu = true; toast(F('Centrage enregistré avec ta carte')); }
 }
+// Rouvrir le centrage gardé d'un exemplaire, contours validés : « Ajuster le centrage » permet de le modifier
+async function ctrOuvrir(id) {
+  const it = collection.find(x => x.id === id); if (!it) return;
+  let rec = null; try { rec = await ctrDbGet(id); } catch (e) {}
+  if (!rec || !rec.recto && !rec.verso) { toast(F('Photos du centrage introuvables sur cet appareil')); return; }
+  ctrRepart(); CTR.scan = false; CTR.mode = ''; CTR.key = it.key; CTR.itemId = id; CTR.gardeVu = true; if (rec.type) CTR.type = rec.type;
+  const first = rec.recto ? 'recto' : 'verso', other = first === 'recto' ? 'verso' : 'recto';
+  CTR.side = first; CTR.img = rec[first].img; CTR.L = rec[first].L.slice(); CTR.okd.add(CTR.img);
+  if (rec[other]) { CTR.faces[other] = { img: rec[other].img, L: rec[other].L.slice() }; CTR.okd.add(rec[other].img); }
+  location.hash = '#/centrage?carte=' + encodeURIComponent(it.key);
+}
+// Photo du centrage avec ses traits (bleus : bords de la carte, verts : cadre de l'illustration), traits masquables
+function ctrVue(img, L, traits) {
+  const v = x => [`<line x1="${x}" y1="0" x2="${x}" y2="100"`], h = y => [`<line x1="0" y1="${y}" x2="100" y2="${y}"`];
+  const ln = (a, col) => a.map(t => `${t} stroke="${col}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`).join('');
+  const svg = traits ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${ln([...v(L[0]), ...v(L[3]), ...h(L[4]), ...h(L[7])], '#3b82f6')}${ln([...v(L[1]), ...v(L[2]), ...h(L[5]), ...h(L[6])], '#22c55e')}</svg>` : '';
+  return `<div class="ctr-vue"><img src="${img}" alt="">${svg}</div>`;
+}
+async function ctrVueRemplir(box, it) {
+  let rec = null; try { rec = await ctrDbGet(it.id); } catch (e) {}
+  if (!rec || !box.isConnected) return;
+  const on = !(it.ctr && it.ctr.traits === false);
+  box.innerHTML = `<div class="ctr-vues">${['recto', 'verso'].filter(k => rec[k]).map(k => `<figure>${ctrVue(rec[k].img, rec[k].L, on)}<figcaption class="small">${esc(F(k === 'recto' ? 'Recto' : 'Verso'))}</figcaption></figure>`).join('')}</div>
+  <div class="row ctr-vue-act"><label class="small"><input type="checkbox" data-ctrtraits="${esc(it.id)}" ${on ? 'checked' : ''}> ${esc(F('Afficher les traits'))}</label><button type="button" class="btn small" data-ctrouvrir="${esc(it.id)}">${esc(F('Modifier le centrage'))}</button></div>`;
+}
+document.addEventListener('change', e => {
+  const el = e.target; if (!el.dataset || !el.dataset.ctrtraits) return;
+  const it = collection.find(x => x.id === el.dataset.ctrtraits); if (!it || !it.ctr) return;
+  it.ctr.traits = el.checked; saveCol();
+  const box = el.closest('.ctr-garde-vue'); if (box) ctrVueRemplir(box, it);
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-ctrouvrir]'); if (!b) return;
+  e.preventDefault(); const d = b.closest('dialog'); if (d) d.close('cancel'); ctrOuvrir(b.dataset.ctrouvrir);
+});
 // Le centrage gardé sur un exemplaire, en une ligne (fiche de l'exemplaire, « Dans ma collection »)
 function ctrLigne(it) {
   const m = it && it.ctr; if (!m || (!m.r && !m.v)) return '';
@@ -5317,7 +5367,7 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
   const d = document.createElement('dialog'); d.className = 'sheet';
   d.innerHTML = `<form class="sheet-in" method="dialog"><div class="between"><b style="font-size:var(--t-l)">${esc(cardName(c))}</b><span class="sub">${esc(setName(c.set))} · ${esc(numLabel(c))}</span></div>
   ${colExtra('photoField', it, c)}
-  ${it && ctrLigne(it) ? `<div class="small ctr-garde"><b>${esc(F('Centrage'))}</b> ${esc(ctrLigne(it))}${it.ctr.d ? ` <span class="sub">(${esc(new Date(it.ctr.d + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }))})</span>` : ''}</div>` : ''}
+  ${it && ctrLigne(it) ? `<div class="small ctr-garde"><b>${esc(F('Centrage'))}</b> ${esc(ctrLigne(it))}${it.ctr.d ? ` <span class="sub">(${esc(new Date(it.ctr.d + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }))})</span>` : ''}</div>` : ''}${it && it.ctr ? `<div class="ctr-garde-vue" data-ctrvue="${esc(it.id)}"></div>` : ''}
   <label class="field">Langue de mon exemplaire<select name="lang">${langs.map(l => `<option value="${l}" ${l === defLang ? 'selected' : ''}>${LANG[l].name}</option>`).join('')}${others.length ? `<optgroup label="Autres langues">${others.map(l => `<option value="${l}" ${l === defLang ? 'selected' : ''}>${LANG[l].name}</option>`).join('')}</optgroup>` : ''}</select></label>
   <div class="row"><label class="field" style="flex:1">Brute ou gradée<select name="grader"><option value="">Brute</option>${GRADERS.map(g => `<option ${it && it.grader === g ? 'selected' : ''}>${g}</option>`).join('')}</select></label><label class="field" style="flex:1" data-show="graded">Note<input name="grade" inputmode="decimal" placeholder="ex. 9" value="${esc(it ? it.grade || '' : '')}"></label></div>
   <div class="row" data-show="raw"><label class="field" style="flex:1">État<select name="cond">${CONDS.map(([k, n]) => `<option value="${k}" ${(it ? it.cond : pre && pre.cond || 'NM') === k ? 'selected' : ''}>${n}</option>`).join('')}</select><button type="button" class="linkbtn small" data-sc="guide" style="align-self:flex-start;margin-top:4px">Comment estimer l’état ?</button></label>${hasRev ? `<label class="field" style="flex:1">Version<select name="rev"><option value="">Normale</option><option value="1" ${it && it.rev ? 'selected' : ''}>Reverse ou holo</option></select></label>` : ''}</div>
@@ -5329,6 +5379,7 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
   <div class="note" data-est></div>
   <div class="btns">${it ? '<button class="btn" value="delete">Retirer</button>' + colExtra('soldBtn') : '<button class="btn" value="cancel">Annuler</button>'}<button class="btn primary" value="ok">${it ? 'Enregistrer' : 'Ajouter'}</button></div></form>`;
   document.body.appendChild(d);
+  { const bx = d.querySelector('[data-ctrvue]'); if (bx && it) ctrVueRemplir(bx, it); }
   const f = d.querySelector('form'), est = f.querySelector('[data-est]');
   const num = el => { const x = parseFloat(String(el.value).replace(/\s/g, '').replace(',', '.')); return isNaN(x) ? null : x; };
   // L'exemplaire tel que le formulaire le décrit en ce moment
@@ -5358,7 +5409,7 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
       saveCol(); recordHistory(); toast(it ? 'Modifié' : 'Ajoutée à ta collection'); render();
     } else if (v === 'sold' && it) { colExtra('soldOpen', it.id);
     } else if (v === 'delete' && it) {
-      collection = collection.filter(x => x !== it); markDeleted(it.id, 'card'); saveCol(); toast('Retirée de ta collection'); render();
+      collection = collection.filter(x => x !== it); markDeleted(it.id, 'card'); ctrDbDel(it.id).catch(() => {}); saveCol(); toast('Retirée de ta collection'); render();
     }
     d.remove();
   });

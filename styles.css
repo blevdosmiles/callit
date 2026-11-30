@@ -1157,3 +1157,13 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .fb-fab[hidden] { display: none; }
 @media (max-width: 699px) { .fb-fab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .fb-fab { width: 38px; height: 38px; padding: 0; justify-content: center; } }
 @media (min-width: 700px) { .fb-fab { bottom: 20px; right: 20px; } }
+/* Centrage gardé sur un exemplaire : photos avec leurs traits */
+.ctr-garde-vue:empty { display: none; }
+.ctr-garde-vue { margin-top: 8px; }
+.ctr-vues { display: flex; gap: 10px; }
+.ctr-vues figure { margin: 0; flex: 0 1 140px; text-align: center; }
+.ctr-vue { position: relative; line-height: 0; border-radius: 8px; overflow: hidden; background: #111; }
+.ctr-vue img { width: 100%; height: auto; display: block; }
+.ctr-vue svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ctr-vue-act { align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.ctr-vue-act label { display: inline-flex; align-items: center; gap: 6px; }
