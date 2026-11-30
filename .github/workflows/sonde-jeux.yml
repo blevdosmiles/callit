@@ -1,4 +1,4 @@
-name: Bases et miniatures Gundam, Digimon (temporaire, avant la fusion)
+name: Bases et miniatures Gundam, Digimon (temporaire, avant la fusion, 2e passage)
 on:
   push:
     branches: [claude/project-thread-onb302]
