@@ -62,6 +62,9 @@ DECORS = {
     'ruines': 'among ancient ruins', 'fond simple': 'on a plain abstract background with no scenery',
 }
 
+def vec(x):
+    return x if hasattr(x, 'norm') else x.pooler_output
+
 def main():
     import torch
     from transformers import CLIPModel, CLIPProcessor
@@ -70,7 +73,7 @@ def main():
     modeles = ['an illustration of a Pokémon {}.', 'a drawing of a creature {}.', 'artwork showing a scene {}.']
     with torch.no_grad():
         t = proc(text=[m.format(v) for v in DECORS.values() for m in modeles], return_tensors='pt', padding=True)
-        te = model.get_text_features(**t); te = te / te.norm(dim=-1, keepdim=True)
+        te = vec(model.get_text_features(**t)); te = te / te.norm(dim=-1, keepdim=True)
         te = te.view(len(DECORS), len(modeles), -1).mean(1); te = te / te.norm(dim=-1, keepdim=True)
     out, emb = [], []
     for k, c in enumerate(cartes):
@@ -80,7 +83,7 @@ def main():
             print('image manquante', c['id'], e); continue
         art = illustration(im, c)
         with torch.no_grad():
-            ie = model.get_image_features(**proc(images=art, return_tensors='pt'))
+            ie = vec(model.get_image_features(**proc(images=art, return_tensors='pt')))
             ie = ie / ie.norm(dim=-1, keepdim=True)
             pr = (100 * ie @ te.T).softmax(-1)[0].tolist()
         emb.append(ie[0].numpy().astype(np.float16))
