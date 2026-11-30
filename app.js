@@ -3603,6 +3603,7 @@ async function runScan(file, o) {
   } catch (e) { res = { status: 'erreur', text: String(e && e.message || e), photo, ...(run.reste ? { reste: true } : {}) }; }
   if (scanState !== run) return; // fermé, ou une autre carte scannée entre-temps
   scanState = res; render();
+  scanReleve(res.status === 'erreur' ? 'erreur' : res.sure && res.results.length ? 'sure' : res.results.length ? 'propose' : 'rien', res.results, res.via);
   // Rien de reconnu (ou lecture ratée) : l'IA prend le relais tout de suite, seulement si ses lectures ne sont pas comptées
   // (clé de l'appareil). Avec les lectures offertes, le bouton « Lire avec l'IA » attend un geste de l'utilisateur.
   if (scanState && scanState.photo && !(scanState.results || []).length && scanIaReady() && CallItIA.auto && CallItIA.auto()) scanIa();
@@ -3617,7 +3618,35 @@ async function scanIa() {
   else if (r.none) scanState = Object.assign({}, st0, { status: 'fini', via: 'ia', results: [], sure: false, iaNone: r.none });
   else scanState = Object.assign({}, st0, { status: 'fini', via: 'ia', results: r.results, sure: r.sure, langs: r.lang ? [r.lang] : [], ia: r });
   render();
+  const fin = scanState;
+  scanReleve(r.err ? 'erreur' : r.none ? 'rien-' + String(r.none).replace(/[^a-z]/g, '').slice(0, 12) : fin.sure && fin.results.length ? 'sure' : fin.results.length ? 'propose' : 'rien', fin.results, 'ia');
 }
+/* Relevé anonyme de chaque scan (30/11/2026, demandé par Jérémie) : ce que le scanner a vu, pour savoir quelles cartes il
+   reconnaît mal. Un événement GoatCounter, sans photo, sans texte lu et sans compte : scan/<résultat>/<lecture>/<cartes>.
+   Résultat : sure (reconnue), propose (pas sûre, cartes proposées), rien, erreur, choisie (la carte touchée par la personne
+   après un scan pas sûr). Lecture : texte, dessin, ia… Cartes : les 3 premières proposées, par leur clé (en:ex14:100). */
+function scanReleve(quoi, cartes, via) {
+  try {
+    if (!window.goatcounter || !window.goatcounter.count) return;
+    const k = (cartes || []).map(c => c && (c.key || c)).filter(x => typeof x === 'string' && x).slice(0, 3).map(encodeURIComponent).join('+');
+    const v = String(via || 'texte').replace(/[^a-z]/g, '').slice(0, 12) || 'texte';
+    window.goatcounter.count({ path: ('scan/' + quoi + '/' + v + (k ? '/' + k : '')).slice(0, 300), title: '', event: true });
+  } catch (e) { /* rien */ }
+}
+// Après un scan pas sûr (ou une carte reconnue mais « Ce n’est pas elle ? ») : la carte que la personne touche
+let scanChoixVu = null;
+// (choisie : parmi les cartes proposées ; cherchee : trouvée avec la recherche par nom de « Ma carte »)
+function scanChoisie(key, cherchee) {
+  const st = scanState; if (!st || st.status !== 'fini' || !key || scanChoixVu === st) return;
+  if (st.sure && st.results && st.results[0] && st.results[0].key === key) return;
+  scanChoixVu = st; scanReleve(cherchee ? 'cherchee' : 'choisie', [key], st.via);
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a.scan-tile, button.mc-tile[data-key], button[data-act="agcard"]'); if (!a) return;
+  const cherchee = a.dataset.act === 'agcard'; if (cherchee && !(scanState && scanState.reste && /^#\/?ma-carte/.test(location.hash))) return;
+  const key = a.dataset.key || decodeURIComponent((a.getAttribute('href') || '').replace(/^#\/carte\//, ''));
+  scanChoisie(key, cherchee);
+}, true);
 function scanPanel() {
   if (!scanState) return '';
   const st = scanState, done = st.status === 'fini';
@@ -3650,12 +3679,12 @@ function scanPanel() {
       ${colExtra('scanAdd', st)}
       <div class="row scan-acts"><a class="btn small" href="#/carte/${k}">${F('Voir la fiche')}</a>${scanFile ? `<button class="btn small" data-act="scanana">✦ ${F('Analyser son état')}</button><button class="btn small" data-act="scanctr">${icon('ruler', 16)} ${F('Mesurer le centrage')}</button>` : ''}</div>
       ${check}${notes}</div></div>
-      ${rest.length ? `<details class="scan-more"><summary>${F('Ce n’est pas elle ?')}</summary><div class="scan-tiles">${rest.map(tile).join('')}</div>${iaBtn}${txt}</details>` : iaBtn + txt}`;
+      ${rest.length ? `<details class="scan-more"><summary>${F('Ce n’est pas elle ?')}</summary><div class="scan-tiles">${rest.map(tile).join('')}</div>${iaBtn}${scanEnvoiBtn()}${txt}</details>` : iaBtn + txt}`;
   } else if (done && st.results.length) {
     // Pas sûre : ta photo à côté des cartes possibles, la plus probable d'abord
-    body = `<div class="scan-pick">${ph ? `<div class="scan-pics">${ph}</div>` : ''}<div class="stack" style="gap:10px;min-width:0"><div class="small">${F('Les plus probables d’abord. Touche la bonne carte.')}</div><div class="scan-tiles">${st.results.slice(0, 8).map(tile).join('')}</div>${notes}${iaBtn}</div></div>`;
+    body = `<div class="scan-pick">${ph ? `<div class="scan-pics">${ph}</div>` : ''}<div class="stack" style="gap:10px;min-width:0"><div class="small">${F('Les plus probables d’abord. Touche la bonne carte.')}</div><div class="scan-tiles">${st.results.slice(0, 8).map(tile).join('')}</div>${notes}${iaBtn}${st.photo ? scanEnvoiBtn() : ''}</div></div>`;
   } else {
-    body = `<div class="scan-pick">${ph ? `<div class="scan-pics">${ph}</div>` : ''}<div class="stack" style="gap:10px;min-width:0">${msg}${notes}${iaBtn}</div></div>`;
+    body = `<div class="scan-pick">${ph ? `<div class="scan-pics">${ph}</div>` : ''}<div class="stack" style="gap:10px;min-width:0">${msg}${notes}${iaBtn}${done && st.photo ? scanEnvoiBtn() : ''}</div></div>`;
   }
   return `<div class="pad" style="margin-top:12px"><div class="panel stack scan-res" style="gap:14px">${head}${body}
   ${done && st.sure && st.results.length ? '' : txt}
@@ -5063,9 +5092,9 @@ function openCondSheet() {
 /* Signaler un bug ou proposer une amélioration : un texte et une capture, envoyés à l'équipe (table « retours » en écriture seule) */
 function shrinkShot(file) {
   return new Promise((ok, ko) => {
-    const im = new Image(), u = URL.createObjectURL(file);
+    const txt = typeof file === 'string', im = new Image(), u = txt ? file : URL.createObjectURL(file); // file : un fichier, ou une image data:
     im.onload = () => {
-      URL.revokeObjectURL(u);
+      if (!txt) URL.revokeObjectURL(u);
       let out = '';
       for (const [max, q] of [[1400, .75], [1000, .65], [700, .6]]) {
         const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
@@ -5075,7 +5104,7 @@ function shrinkShot(file) {
       }
       ok(out.length < 580000 ? out : '');
     };
-    im.onerror = () => { URL.revokeObjectURL(u); ko(new Error('image')); };
+    im.onerror = () => { if (!txt) URL.revokeObjectURL(u); ko(new Error('image')); };
     im.src = u;
   });
 }
@@ -5115,6 +5144,40 @@ function openFeedback() {
     } catch (er) { toast(tr('Envoi impossible. Réessaie plus tard ou écris à request@callitcards.com')); }
   });
   d.showModal(); d.querySelector('textarea').focus();
+}
+/* « Envoyer ce scan à CallIt! » (30/11/2026, demandé par Jérémie) : quand le scan ne reconnaît pas la carte (ou pas la bonne),
+   la personne peut, si elle le veut, nous envoyer la photo du recto et ce que le scanner a lu, pour qu'on corrige la
+   reconnaissance. Rien ne part sans son geste. Table « retours » (kind « bug », texte commençant par « Scan pas reconnu »). */
+const scanEnvoiBtn = () => `<button type="button" class="linkbtn small scan-envoi" data-act="scanenvoi">${esc(tr('Envoyer ce scan à CallIt!'))}</button>`;
+function openEnvoiScan() {
+  const st = scanState; if (!st) return;
+  const photo = st.photo || (CTR.side === 'recto' ? CTR.img : (CTR.faces.recto || {}).img) || '';
+  const choisie = st.reste && CTR.key && BYKEY.get(CTR.key);
+  const d = document.createElement('dialog'); d.className = 'sheet';
+  d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(tr('Envoyer ce scan à CallIt!'))}</b>
+    ${photo ? `<img src="${esc(photo)}" alt="" class="fb-shot">` : ''}
+    <div class="small">${esc(tr('On regardera pourquoi la carte n’a pas été reconnue, pour corriger le scanner. On reçoit la photo et ce que l’appli a lu (et ton compte si tu es connecté), jamais ta collection.'))}</div>
+    <label class="stack" style="gap:6px"><b style="font-size:var(--t-m)">${esc(tr('C’est quelle carte ? (facultatif)'))}</b><input name="t" class="fld" maxlength="200" placeholder="${esc(tr('Nom, set, numéro…'))}" value="${choisie ? esc(cardName(choisie) + ' · ' + setName(choisie.set) + ' · ' + numLabel(choisie)) : ''}"></label>
+    <div class="btns"><button class="btn" value="cancel" formnovalidate>${esc(tr('Annuler'))}</button><button class="btn primary" value="ok">${esc(tr('Envoyer'))}</button></div></form>`;
+  document.body.appendChild(d);
+  d.addEventListener('close', async () => {
+    const t = (d.querySelector('input[name=t]').value || '').trim(); d.remove();
+    if (d.returnValue !== 'ok') return;
+    let shot = '';
+    try { if (photo) shot = await shrinkShot(photo); } catch (er) { shot = ''; }
+    const keys = (st.results || []).slice(0, 8).map(c => c.key).join(', ');
+    const texte = ['Scan pas reconnu', 'Résultat : ' + (st.status === 'erreur' ? 'erreur' : st.sure ? 'reconnue' : (st.results || []).length ? 'pas sûre' : 'rien'), 'Lecture : ' + (st.via || 'texte'),
+      keys ? 'Proposées : ' + keys : '', choisie ? 'Choisie : ' + choisie.key : '', t ? 'Selon la personne : ' + t : '', st.iaNone ? 'IA : ' + st.iaNone : '', st.iaErr ? 'Erreur IA : ' + st.iaErr : '',
+      'Texte lu : ' + (st.text || '—')].filter(Boolean).join('\n');
+    try {
+      const c = await supa(); if (!c) throw new Error('hors ligne');
+      const { error } = await c.from('retours').insert({ kind: 'bug', texte: texte.slice(0, 3000), capture: shot || null, page: location.hash.slice(0, 200), langue: UI, appareil: navigator.userAgent.slice(0, 300) });
+      if (error) throw error;
+      scanReleve('envoye', [], st.via);
+      toast(tr('Merci, c’est bien reçu !'));
+    } catch (er) { toast(tr('Envoi impossible. Réessaie plus tard ou écris à request@callitcards.com')); }
+  });
+  d.showModal();
 }
 /* Donner mon avis sur l'Analyse complète (28/11/2026, idée de Jérémie) : juste, trop sévère ou pas assez, et ce que l'IA
    n'a pas vu alors que ça se voit sur la photo. Envoyé dans « retours » (kind « bug », texte commençant par « Avis analyse »),
@@ -5368,6 +5431,7 @@ document.addEventListener('click', e => {
   else if (a === 'ctria') ctrIaRun();
   else if (a === 'ctrcompte') { save('retourConnexion', CTR.mode === 'analyser' ? '#/analyse' : '#/centrage'); location.hash = '#/reglages'; }
   else if (a === 'ctrask') ctrAskSend(el.dataset.q);
+  else if (a === 'scanenvoi') openEnvoiScan();
   else if (a === 'agpick') { CTR.pick = true; render(); const i = document.getElementById('agq'); if (i) i.focus(); }
   else if (a === 'agcard') { CTR.key = el.dataset.key; CTR.ref = null; CTR.pick = false; render(); window.scrollTo(0, 0); }
   else if (a === 'ctrok') { if (CTR.img) CTR.okd.add(CTR.img); render(); window.scrollTo(0, 0); if (CTR.mode === 'analyser') ctrSuite(); }
