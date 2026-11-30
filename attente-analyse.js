@@ -282,7 +282,7 @@ void main(){
   vec2 p = uv * 1.6 + vec2(.3, -.2); vec2 w = vec2(fbm(p + T * .035), fbm(p * 1.3 + 5.2 - T * .025));
   float f = fbm(p + 2.8 * w + fbm(p * .5 - T * .01)); float big = fbm(uv * .7 + 11.); float lane = smoothstep(.5, .75, fbm(p * 2.2 + w * 1.5 + 21.));
   vec3 neb = (C1 * pow(f, 2.) * 1.25 + C2 * pow(w.x, 2.6) * .7 * big + C3 * pow(w.y * big, 3.) * .6) * (.55 + .9 * big);
-  // version riche (fiche, accueil) : les trois couleurs de la carte en nuages d'égale force, comme la maquette du profil
+  // version riche (partout depuis le 30/11/2026) : les trois couleurs de la carte en nuages d'égale force, comme la maquette du profil
   float g2 = fbm(p * .8 + w * 1.2 + 41.), g3 = fbm(p * .9 - w * 1.1 + 77.);
   vec3 rich = (C1 * pow(f, 2.2) * .95 + C2 * pow(g2, 2.) * 1.15 + C3 * pow(g3, 2.) * 1.05) * (.6 + .7 * big);
   vec3 col = vec3(.015, .015, .03) + mix(neb, rich, RI);
@@ -294,6 +294,7 @@ void main(){
   function hsl2rgb(hh, s, l) { const k = n => (n + hh / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return [f(0), f(8), f(4)]; }
   function glFond(me) { glSur(me.el.querySelector('.aa-stage'), me.el.querySelector('.aa-bg'), () => S === me); }
   function glSur(st, bg, alive, riche) {
+    riche = riche !== false; // nébuleuse riche partout depuis le 30/11/2026 (demande de Jérémie) ; false = l'ancienne
     let gl = null, cv = null, u = null, t0 = performance.now();
     const tick = () => {
       if (!alive()) return;
@@ -379,7 +380,7 @@ void main(){
   }
 
   // Nébuleuse seule sur un fond donné (écran « Vérifier les défauts », 29/11/2026) : mêmes couleurs que l'Analyse
-  // riche : les trois couleurs à égalité (fiche carte et accueil, 30/11/2026) ; l'Analyse garde sa nébuleuse validée
+  // riche (par défaut) : les trois couleurs à égalité ; false = l'ancienne nébuleuse à une couleur dominante
   function nebuleuse(st, bg, src, alive, riche) { teintes(st); if (src) palette(src).then(c => { if (alive()) teintes(st, c); }); glSur(st, bg, alive, riche); }
   window.CallItAttente = { ouvrir, fin, fermer, vitrine, nebuleuse, ouvert: () => !!S };
 })();
