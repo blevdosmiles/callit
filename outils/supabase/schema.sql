@@ -157,6 +157,15 @@ create unique index if not exists testeurs_email_plateforme on public.testeurs (
 alter table public.testeurs enable row level security;
 revoke all on public.testeurs from anon, authenticated;
 grant insert (email, plateforme, langue) on public.testeurs to anon, authenticated;
+-- 29/11/2026 : pays du testeur (code à 2 lettres, XX = autre pays), demandé dans le formulaire.
+alter table public.testeurs add column if not exists pays text check (pays ~ '^[A-Z]{2}$');
+grant insert (pays) on public.testeurs to anon, authenticated;
+-- 29/11/2026 : date du mail d'invitation envoyé par le Worker (cloudflare/invitations.js). Vide = pas encore invité.
+-- Les demandes déjà traitées à la main avant la mise en ligne sont marquées pour ne pas recevoir un 2e mail.
+alter table public.testeurs add column if not exists invite_le timestamptz;
+update public.testeurs set invite_le = now() where invite_le is null and created_at < '2026-11-30';
+-- Date du mail « bien reçu, accès sous 24 h » (Android pas encore ajouté à la liste Play).
+alter table public.testeurs add column if not exists recu_le timestamptz;
 drop policy if exists "devenir testeur" on public.testeurs;
 create policy "devenir testeur" on public.testeurs for insert to anon, authenticated with check (true);
 

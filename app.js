@@ -69,7 +69,7 @@ function guessCountry() {
 }
 
 const S = Object.assign({
-  game: 'pkm',                // jeu affiché : 'pkm' | 'mtg' | 'ygo' | 'op'
+  game: 'pkm',                // jeu affiché : 'pkm' | 'mtg' | 'ygo' | 'op' | 'lor' | 'fab' | 'rb' | 'sport'
   face: null,                 // 'galerie' | 'marche' (choisi au premier lancement)
   country: guessCountry(),
   currency: 'auto',           // 'auto' = devise du pays
@@ -107,6 +107,9 @@ const GAMES = {
   mtg: { name: 'Magic', long: 'Magic: The Gathering', file: 'data/jeux/mtg.json', cm: 'Magic', ebay: 'mtg', size: '63 × 88 mm' },
   ygo: { name: 'Yu-Gi-Oh!', file: 'data/jeux/ygo.json', cm: 'YuGiOh', ebay: 'yugioh', size: '59 × 86 mm' },
   op: { name: 'One Piece', long: 'One Piece Card Game', file: 'data/jeux/op.json', cm: 'OnePiece', ebay: 'one piece', size: '63 × 88 mm' },
+  lor: { name: 'Lorcana', long: 'Disney Lorcana', file: 'data/jeux/lor.json', cm: 'Lorcana', ebay: 'lorcana', size: '63 × 88 mm' },
+  fab: { name: 'Flesh and Blood', file: 'data/jeux/fab.json', cm: 'FleshAndBlood', ebay: 'flesh and blood', size: '63 × 88 mm' },
+  rb: { name: 'Riftbound', long: 'Riftbound (League of Legends)', file: 'data/jeux/rb.json', cm: 'Riftbound', ebay: 'riftbound', size: '63 × 88 mm' },
   // Sport : pas de base de cartes, chacun ajoute les siennes (sport.js)
   sport: { name: 'Sport', long: 'Cartes de sport', file: 'data/jeux/sport.json', cm: '', ebay: 'card', size: '63,5 × 88,9 mm' }
 };
@@ -114,7 +117,7 @@ if (!GAMES[S.game]) S.game = 'pkm';
 // Jeu affiché : il peut changer sans recharger la page (switchGame), d'où « let »
 let GAME = S.game, PKM = GAME === 'pkm', GI = GAMES[GAME];
 // Clé d'une carte d'un autre jeu que celui chargé (« mtg:… », « en:… » pour Pokémon) : on la garde telle quelle
-const otherGameKey = k => !!k && (PKM ? /^(mtg|ygo|op|sport):/.test(k) : /^(en|ja|mtg|ygo|op|sport):/.test(k) && !k.startsWith(GAME + ':'));
+const otherGameKey = k => !!k && (PKM ? /^(mtg|ygo|op|lor|fab|rb|sport):/.test(k) : /^(en|ja|mtg|ygo|op|lor|fab|rb|sport):/.test(k) && !k.startsWith(GAME + ':'));
 let SPORT_ON = GAME === 'sport'; // cartes de sport : clés « sport:<id> », ajoutées par l'utilisateur (sport.js)
 const knownKey = k => BYKEY.has(k) || otherGameKey(k) || (SPORT_ON && /^sport:/.test(k || ''));
 const SRC = () => (DB && DB.priceSource) || 'Cardmarket';
@@ -607,13 +610,29 @@ function cardName(c, lang) {
   // Carte asiatique sans nom dans ta langue : nom français de l'espèce + suffixe (ex, V, VMAX, GX…)
   if (!lang && c.set.reg === 'ja' && !n[S.nameLang] && !n.fr && !n.en && c.dex && DB.species[c.dex]) {
     const m = (n.ja || Object.values(n)[0] || '').match(/[A-Za-z][A-Za-z0-9.\-]*$/);
-    return DB.species[c.dex] + (m ? (m[0] === 'ex' ? '-ex' : ' ' + m[0]) : '');
+    return speciesName(c.dex) + (m ? (m[0] === 'ex' ? '-ex' : ' ' + m[0]) : '');
   }
   const order = [lang || S.nameLang, ...(UI === 'fr' ? ['fr', 'en'] : ['en', 'fr']), 'ja', ...Object.keys(n)];
   for (const l of order) if (n[l]) return n[l];
   return '?';
 }
 const speciesFr = c => (c.dex && DB.species[c.dex]) || '';
+// Nom de l'espèce dans la langue des noms de cartes (DB.species est en français) : le nom le plus fréquent
+// des cartes de ce n° de Pokédex dans cette langue (« Mudkip » et pas « Gobou » en anglais)
+let SPL = null;
+function speciesName(dex) {
+  if (!dex) return '';
+  const l = S.nameLang || 'fr';
+  if (l === 'fr' || !PKM) return DB.species[dex] || '';
+  if (!SPL || SPL.l !== l) {
+    const cnt = new Map();
+    for (const c of CARDS) { const v = c.dex && c.n && c.n[l]; if (!v) continue; const m = cnt.get(c.dex) || cnt.set(c.dex, new Map()).get(c.dex); m.set(v, (m.get(v) || 0) + 1); }
+    const best = new Map();
+    for (const [d, m] of cnt) { let b = '', n = 0; for (const [v, k] of m) if (k > n || (k === n && v.length < b.length)) { b = v; n = k; } best.set(d, b); }
+    SPL = { l, best };
+  }
+  return SPL.best.get(+dex) || SPL.best.get(String(dex)) || DB.species[dex] || '';
+}
 const latin = t => t && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0e00-\u0e7f]/.test(t);
 function setName(s) { const n = s.name; return n[S.nameLang] || (UI === 'fr' ? n.fr || n.en : n.en || n.fr) || (latin(n.ja) ? n.ja : '') || n.id || n.ja || Object.values(n)[0] || s.id; }
 const year = s => (s.date || '').slice(0, 4);
@@ -2427,7 +2446,10 @@ function authGuide(c) {
 const WELCOME_ART = {
   mtg: [['Serra Angel', '39'], ['Black Lotus', '232'], ['Shivan Dragon', '174'], ['Lightning Bolt', '161']],
   ygo: [['Dark Magician', 'LOB-005'], ['Blue-Eyes White Dragon', 'LOB-001'], ['Dark Magician Girl'], ['Exodia the Forbidden One', 'LOB-124']],
-  op: [['Nami', 'EB05-055 p3'], ['Monkey.D.Luffy', 'P-001 p2'], ['Roronoa Zoro', 'OP09-076 p2'], ['Shanks', 'OP01-120 p2']]
+  op: [['Nami', 'EB05-055 p3'], ['Monkey.D.Luffy', 'P-001 p2'], ['Roronoa Zoro', 'OP09-076 p2'], ['Shanks', 'OP01-120 p2']],
+  lor: [['Elsa - Snow Queen'], ['Stitch - Rock Star'], ['Mickey Mouse - Brave Little Tailor'], ['Maleficent - Monstrous Dragon']],
+  fab: [['Dorinthea Ironsong'], ['Prism, Sculptor of Arc Light'], ['Briar, Warden of Thorns'], ['Kano, Dracai of Aether']],
+  rb: [['Jinx - Loose Cannon'], ['Ahri - Nine-Tailed Fox'], ['Yasuo - Unforgiven'], ['Teemo - Scout']]
 };
 function welcomeArt() {
   if (PKM) return ['en:sv01:210', 'en:sv08.5:164', 'en:sv08.5:156', 'en:sv08.5:155', 'en:sv08.5:165'];
@@ -2503,7 +2525,7 @@ function viewWelcome() {
     <button class="choice" data-act="welcome" data-v="galerie"><span style="width:52px;height:72px;flex:none;position:relative">${art(W[2], 38, 53, -8, 'left:0;top:6px')}${art(W[3], 38, 53, 6, 'right:0;top:12px')}</span><span><b>Un peu des deux</b><span>Galerie par défaut, Marché à un geste</span></span></button>
     ${SPORT_ON ? '' : `<button class="choice" data-act="welcome" data-v="joueur">${art(W[4] || W[1], 52, 72, 0)}<span><b>Pour jouer en tournoi</b><span>Decks du moment, prix d'un deck</span></span></button>`}
   </div>
-  <p class="sub" style="text-align:center;margin-top:40px">Les prix restent visibles partout, juste plus discrets en Galerie.</p><p class="small" style="text-align:center">${SPORT_ON ? '' : PKM ? 'Illustrations : Soporifik par Tomokazu Komiya (Écarlate et Violet), Gromago-ex par Shigenori Negishi (Évolutions Prismatiques), Nymphali-ex par Cona Nitanda, Mentali-ex par sui et Lanssorien-ex par Jerky (Évolutions Prismatiques).' : 'Illustrations : ' + esc(joinFr(W.map(k => BYKEY.get(k)).filter(Boolean).map(c => cardName(c) + (ill(c) ? ' par ' + ill(c) : '') + ' (' + setName(c.set) + ')')))+ '.'}</p></div>`;
+  <p class="sub" style="text-align:center;margin-top:40px">Les prix restent visibles partout, juste plus discrets en Galerie.</p><p class="small" style="text-align:center">${SPORT_ON ? '' : PKM ? 'Illustrations : Soporifik par Tomokazu Komiya (Écarlate et Violet), Gromago-ex par Shigenori Negishi (Évolutions Prismatiques), Nymphali-ex par Cona Nitanda, Mentali-ex par sui et Lanssorien-ex par Jerky (Évolutions Prismatiques).' : F('Illustrations : {0}.', esc(andList(W.map(k => BYKEY.get(k)).filter(Boolean).map(c => (ill(c) ? F('{0} par {1}', cardName(c), ill(c)) : cardName(c)) + ' (' + setName(c.set) + ')'))))}</p></div>`;
 }
 
 /* Carte « Mon profil » en haut de l'accueil : visage, collection, devise, langues */
@@ -2604,7 +2626,7 @@ function homeSkeleton() {
 function newcomerBlock() {
   if (collection.length || sealedCol.length || me || tuilesOn()) return ''; // les tuiles disent déjà ce que fait CallIt!
   // Déjà vu sur l'écran de bienvenue : ici, une seule ligne repliée qu'on ouvre si besoin
-  return `<div class="pad" style="padding-top:14px"><details class="panel authguide newcomer"><summary>${icon('info', 20)}<span><b>C'est quoi, Call<span class="it">It!</span> ?</b></span></summary><div class="stack" style="gap:10px;margin-top:12px"><div class="small" style="font-size:var(--t-m)">Un outil gratuit pour savoir ce que valent tes cartes, repérer les bonnes affaires et suivre ta collection. On ne vend rien et on n'achète rien à ta place.</div>${pitchList()}</div></details></div>`;
+  return `<div class="pad" style="padding-top:14px"><details class="panel authguide newcomer"><summary>${icon('info', 20)}<span><b>${F('C\'est quoi, {0} ?', 'Call<span class="it">It!</span>')}</b></span></summary><div class="stack" style="gap:10px;margin-top:12px"><div class="small" style="font-size:var(--t-m)">Un outil gratuit pour savoir ce que valent tes cartes, repérer les bonnes affaires et suivre ta collection. On ne vend rien et on n'achète rien à ta place.</div>${pitchList()}</div></details></div>`;
 }
 function startCta() {
   return `<a class="panel cta" href="#/recherche" data-act="gosearch"><div style="flex:1"><b style="font-size:var(--t-m)">Ajoute ta première carte</b><div class="small" style="margin-top:3px">Cherche-la, puis « Ajouter à ma collection ».</div></div><span class="cta-plus">+</span></a>`;
@@ -2962,7 +2984,7 @@ function viewMarcheHome() {
   const p = portfolio(); const I = indices();
   const myBlock = p.n ? `<div class="pad" style="padding-top:18px"><a class="sub" href="#/collection" style="text-decoration:none">Valeur de ma collection ›</a>
   <div class="num" style="font-weight:700;font-size:var(--t-prix);letter-spacing:-.03em;line-height:1.05">${money(p.value)}</div>
-  ${p.base ? `<div style="font-size:var(--t-m);font-weight:600" class="${p.gain >= 0 ? 'gain' : 'loss'}">${gainTxt(p)} par rapport au prix payé</div>` : ''}
+  ${p.base ? `<div style="font-size:var(--t-m);font-weight:600" class="${p.gain >= 0 ? 'gain' : 'loss'}">${F('{0} par rapport au prix payé', gainTxt(p))}</div>` : ''}
   ${colExtra('alert')}${colExtra('spark') || spark()}</div>` : `<div class="sect"><h2 class="h2" style="font-family:var(--sans)">Mon portefeuille</h2></div><div class="pad">${startCta()}</div>`;
   return `${homeTop()}
   ${acctBanner()}${pushSuggestBanner()}${newcomerBlock()}
@@ -2994,7 +3016,10 @@ const DECK_PARTS = {
   pkm: [['p', 'Pokémon', 'Pokémon'], ['t', 'Dresseurs', 'Trainer'], ['e', 'Énergies', 'Energy']],
   op: [['l', 'Leader', 'Leader'], ['c', 'Personnages', 'Character'], ['v', 'Événements', 'Event'], ['s', 'Lieux', 'Stage']],
   mtg: [['m', 'Deck principal', 'Deck'], ['r', 'Réserve', 'Sideboard']],
-  ygo: [['m', 'Main Deck', 'Main'], ['x', 'Extra Deck', 'Extra'], ['r', 'Side Deck', 'Side']]
+  ygo: [['m', 'Main Deck', 'Main'], ['x', 'Extra Deck', 'Extra'], ['r', 'Side Deck', 'Side']],
+  lor: [['m', 'Deck', 'Deck']],
+  fab: [['m', 'Deck', 'Deck'], ['r', 'Réserve', 'Sideboard']],
+  rb: [['m', 'Deck', 'Deck'], ['r', 'Réserve', 'Sideboard']]
 };
 const deckParts = () => DECK_PARTS[GAME] || DECK_PARTS.pkm;
 const deckSize = d => (d.list || []).reduce((a, x) => a + x[0], 0);
@@ -3076,7 +3101,10 @@ const DECK_EXAMPLE = {
   pkm: "Pokémon: 12&#10;4 Dreepy TWM 128&#10;4 Drakloak TWM 129&#10;&#10;Trainer: 36&#10;4 Professor's Research JTG 155&#10;&#10;Energy: 12&#10;12 Psychic Energy MEE 5",
   op: '1 Enel OP15-058&#10;4 Ohm OP15-061&#10;4 Satori OP15-066&#10;4 El Thor OP15-075',
   mtg: 'Deck&#10;4 Lightning Bolt&#10;4 Monastery Swiftspear&#10;20 Mountain&#10;&#10;Sideboard&#10;3 Duress',
-  ygo: 'Main&#10;3 Ash Blossom &amp; Joyous Spring&#10;3 Maxx &quot;C&quot;&#10;&#10;Extra&#10;1 Accesscode Talker'
+  ygo: 'Main&#10;3 Ash Blossom &amp; Joyous Spring&#10;3 Maxx &quot;C&quot;&#10;&#10;Extra&#10;1 Accesscode Talker',
+  lor: '4 Elsa - Snow Queen&#10;4 Stitch - Rock Star&#10;4 Be Prepared',
+  fab: '1 Dorinthea Ironsong&#10;3 Steelblade Supremacy (Red)&#10;3 Driving Blade (Red)',
+  rb: '1 Jinx - Loose Cannon&#10;3 Get Excited!&#10;3 Fury Rune'
 };
 function viewMyDeckNew() {
   return `<div class="top">${backBtn()}<h1 class="title">Nouveau deck</h1></div>
@@ -3141,7 +3169,7 @@ function viewDeck(id) {
     return c ? `<a class="line" href="#/carte/${encodeURIComponent(key)}"><span class="thumb">${cimg(c)}</span>${inner}</a>` : `<div class="line"><span class="thumb"></span>${inner}</div>`; };
   return `<div class="top">${backBtn()}<h1 class="title">${esc(d.name)}</h1></div>
   <div class="pad"><p class="sub" style="margin:0">${(Math.round(d.share * 1000) / 10).toLocaleString(LOCALE)} % des joueurs · ${d.top8} fois dans un top 8 sur 30 jours</p>
-  <div class="num" style="font-weight:700;font-size:var(--t-prix);margin-top:12px">${eur(k.t)}</div><div class="small">${F('pour les {0} cartes', deckSize(d))}${k.miss ? ` (${k.miss} carte${k.miss > 1 ? 's' : ''} sans cote, non comptée${k.miss > 1 ? 's' : ''})` : ''}</div>
+  <div class="num" style="font-weight:700;font-size:var(--t-prix);margin-top:12px">${eur(k.t)}</div><div class="small">${F('pour les {0} cartes', deckSize(d))}${k.miss ? ' ' + (k.miss > 1 ? F('({0} cartes sans cote, non comptées)', k.miss) : F('(1 carte sans cote, non comptée)')) : ''}</div>
   ${d.best ? `<p class="small" style="margin-top:10px">${F(d.best.placing === 1 ? 'Liste : 1re place sur {1} joueurs, {2} ({3}).' : 'Liste : {0}e place sur {1} joueurs, {2} ({3}).', d.best.placing, d.best.players, esc(d.best.tournament || ''), fdate(d.best.date))}</p>` : ''}
   <div class="btns" style="margin-top:12px"><button class="btn primary" data-act="deckwish" data-id="${esc(d.id)}">${icon('heart', 18)} Mettre les cartes dans mes envies</button><button class="btn" data-act="deckcopy" data-id="${esc(d.id)}">Copier dans mes decks</button></div></div>
   ${deckHow(d)}
@@ -3245,13 +3273,15 @@ function viewSearch(params) {
   const condLabel = 'État : ' + CONDS.find(c => c[0] === S.minCond)[1] + (S.minCond === 'PO' ? '' : ' et mieux');
   const filt = [];
   if (params.get('ill')) filt.push(['Illustrateur : ' + params.get('ill'), 'ill']);
-  if (params.get('dex')) filt.push(['Pokémon n° ' + params.get('dex') + (DB.species[params.get('dex')] ? ' · ' + DB.species[params.get('dex')] : ''), 'dex']);
+  if (params.get('dex')) filt.push(['Pokémon n° ' + params.get('dex') + (speciesName(params.get('dex')) ? ' · ' + speciesName(params.get('dex')) : ''), 'dex']);
   if (params.get('set')) { const s = DB.sets[+params.get('set')]; if (s) filt.push(['Set : ' + setName(s), 'set']); }
   if (PRESETS[params.get('preset')]) filt.push([PRESETS[params.get('preset')].label, 'preset']);
   let body = '';
   if (!res) {
     // Exemple en japonais seulement si l'appli est en japonais : ailleurs, presque personne n'a le clavier japonais
-    const ideas = ['Dracaufeu', 'Pikachu', 'Psykokwak Team Rocket 65/82', 'Ectoplasma', 'Mew', 'Évoli', 'Lugia Neo', ...(UI === 'ja' ? ['ピカチュウ'] : [])];
+    const ideas = [...(UI === 'fr' ? ['Dracaufeu', 'Pikachu', 'Psykokwak Team Rocket 65/82', 'Ectoplasma', 'Mew', 'Évoli', 'Lugia Neo']
+      : UI === 'de' ? ['Glurak', 'Pikachu', 'Enton Team Rocket 65/82', 'Gengar', 'Mew', 'Evoli', 'Lugia Neo']
+      : ['Charizard', 'Pikachu', 'Psyduck Team Rocket 65/82', 'Gengar', 'Mew', 'Eevee', 'Lugia Neo']), ...(UI === 'ja' ? ['ピカチュウ'] : [])];
     body = `<div class="pad stack" style="margin-top:18px"><div class="small eyebrow">Essaie par exemple</div><div class="chips">${ideas.map(i => `<a class="chip" href="#/recherche?q=${encodeURIComponent(i)}">${esc(i)}</a>`).join('')}</div></div>`
     + setBrowser(params);
   } else {
@@ -3562,7 +3592,7 @@ async function runScan(file, o) {
   let res;
   try {
     // Le dessin de la carte (empreinte.js) se compare pendant que le texte se lit
-    const imP = PKM && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(file).catch(() => null) : Promise.resolve(null);
+    const imP = GAME !== 'sport' && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(file).catch(() => null) : Promise.resolve(null);
     const [cv, w, ph] = await Promise.all([prepImage(file), getOcr(), colorPhoto(file)]); photo = ph;
     const { data } = await w.recognize(cv);
     let text = data.text || '', ja = '', mt = matchScan(text);
@@ -3585,6 +3615,7 @@ async function runScan(file, o) {
   } catch (e) { res = { status: 'erreur', text: String(e && e.message || e), photo, ...(run.reste ? { reste: true } : {}) }; }
   if (scanState !== run) return; // fermé, ou une autre carte scannée entre-temps
   scanState = res; render();
+  scanReleve(res.status === 'erreur' ? 'erreur' : res.sure && res.results.length ? 'sure' : res.results.length ? 'propose' : 'rien', res.results, res.via);
   // Rien de reconnu (ou lecture ratée) : l'IA prend le relais tout de suite, seulement si ses lectures ne sont pas comptées
   // (clé de l'appareil). Avec les lectures offertes, le bouton « Lire avec l'IA » attend un geste de l'utilisateur.
   if (scanState && scanState.photo && !(scanState.results || []).length && scanIaReady() && CallItIA.auto && CallItIA.auto()) scanIa();
@@ -3599,7 +3630,35 @@ async function scanIa() {
   else if (r.none) scanState = Object.assign({}, st0, { status: 'fini', via: 'ia', results: [], sure: false, iaNone: r.none });
   else scanState = Object.assign({}, st0, { status: 'fini', via: 'ia', results: r.results, sure: r.sure, langs: r.lang ? [r.lang] : [], ia: r });
   render();
+  const fin = scanState;
+  scanReleve(r.err ? 'erreur' : r.none ? 'rien-' + String(r.none).replace(/[^a-z]/g, '').slice(0, 12) : fin.sure && fin.results.length ? 'sure' : fin.results.length ? 'propose' : 'rien', fin.results, 'ia');
 }
+/* Relevé anonyme de chaque scan (30/11/2026, demandé par Jérémie) : ce que le scanner a vu, pour savoir quelles cartes il
+   reconnaît mal. Un événement GoatCounter, sans photo, sans texte lu et sans compte : scan/<résultat>/<lecture>/<cartes>.
+   Résultat : sure (reconnue), propose (pas sûre, cartes proposées), rien, erreur, choisie (la carte touchée par la personne
+   après un scan pas sûr). Lecture : texte, dessin, ia… Cartes : les 3 premières proposées, par leur clé (en:ex14:100). */
+function scanReleve(quoi, cartes, via) {
+  try {
+    if (!window.goatcounter || !window.goatcounter.count) return;
+    const k = (cartes || []).map(c => c && (c.key || c)).filter(x => typeof x === 'string' && x).slice(0, 3).map(encodeURIComponent).join('+');
+    const v = String(via || 'texte').replace(/[^a-z]/g, '').slice(0, 12) || 'texte';
+    window.goatcounter.count({ path: ('scan/' + quoi + '/' + v + (k ? '/' + k : '')).slice(0, 300), title: '', event: true });
+  } catch (e) { /* rien */ }
+}
+// Après un scan pas sûr (ou une carte reconnue mais « Ce n’est pas elle ? ») : la carte que la personne touche
+let scanChoixVu = null;
+// (choisie : parmi les cartes proposées ; cherchee : trouvée avec la recherche par nom de « Ma carte »)
+function scanChoisie(key, cherchee) {
+  const st = scanState; if (!st || st.status !== 'fini' || !key || scanChoixVu === st) return;
+  if (st.sure && st.results && st.results[0] && st.results[0].key === key) return;
+  scanChoixVu = st; scanReleve(cherchee ? 'cherchee' : 'choisie', [key], st.via);
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a.scan-tile, button.mc-tile[data-key], button[data-act="agcard"]'); if (!a) return;
+  const cherchee = a.dataset.act === 'agcard'; if (cherchee && !(scanState && scanState.reste && /^#\/?ma-carte/.test(location.hash))) return;
+  const key = a.dataset.key || decodeURIComponent((a.getAttribute('href') || '').replace(/^#\/carte\//, ''));
+  scanChoisie(key, cherchee);
+}, true);
 function scanPanel() {
   if (!scanState) return '';
   const st = scanState, done = st.status === 'fini';
@@ -3632,12 +3691,12 @@ function scanPanel() {
       ${colExtra('scanAdd', st)}
       <div class="row scan-acts"><a class="btn small" href="#/carte/${k}">${F('Voir la fiche')}</a>${scanFile ? `<button class="btn small" data-act="scanana">✦ ${F('Analyser son état')}</button><button class="btn small" data-act="scanctr">${icon('ruler', 16)} ${F('Mesurer le centrage')}</button>` : ''}</div>
       ${check}${notes}</div></div>
-      ${rest.length ? `<details class="scan-more"><summary>${F('Ce n’est pas elle ?')}</summary><div class="scan-tiles">${rest.map(tile).join('')}</div>${iaBtn}${txt}</details>` : iaBtn + txt}`;
+      ${rest.length ? `<details class="scan-more"><summary>${F('Ce n’est pas elle ?')}</summary><div class="scan-tiles">${rest.map(tile).join('')}</div>${iaBtn}${scanEnvoiBtn()}${txt}</details>` : iaBtn + txt}`;
   } else if (done && st.results.length) {
     // Pas sûre : ta photo à côté des cartes possibles, la plus probable d'abord
-    body = `<div class="scan-pick">${ph ? `<div class="scan-pics">${ph}</div>` : ''}<div class="stack" style="gap:10px;min-width:0"><div class="small">${F('Les plus probables d’abord. Touche la bonne carte.')}</div><div class="scan-tiles">${st.results.slice(0, 8).map(tile).join('')}</div>${notes}${iaBtn}</div></div>`;
+    body = `<div class="scan-pick">${ph ? `<div class="scan-pics">${ph}</div>` : ''}<div class="stack" style="gap:10px;min-width:0"><div class="small">${F('Les plus probables d’abord. Touche la bonne carte.')}</div><div class="scan-tiles">${st.results.slice(0, 8).map(tile).join('')}</div>${notes}${iaBtn}${st.photo ? scanEnvoiBtn() : ''}</div></div>`;
   } else {
-    body = `<div class="scan-pick">${ph ? `<div class="scan-pics">${ph}</div>` : ''}<div class="stack" style="gap:10px;min-width:0">${msg}${notes}${iaBtn}</div></div>`;
+    body = `<div class="scan-pick">${ph ? `<div class="scan-pics">${ph}</div>` : ''}<div class="stack" style="gap:10px;min-width:0">${msg}${notes}${iaBtn}${done && st.photo ? scanEnvoiBtn() : ''}</div></div>`;
   }
   return `<div class="pad" style="margin-top:12px"><div class="panel stack scan-res" style="gap:14px">${head}${body}
   ${done && st.sure && st.results.length ? '' : txt}
@@ -3764,7 +3823,7 @@ function viewSealed(id) {
   const ebay = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(x.name + ' ' + (EBAY_WORD[lang] || ''))}`);
   return `<div class="top">${backBtn()}<h1 class="title">${esc(x.name)}</h1></div>
   <div class="pad"><div class="seal-hero"><div class="seal-pic">${sealPic(x, 56)}</div><span class="seal-cat">${SEAL_ICON(x.catFr, 16)} ${esc(x.catFr)}</span></div>
-  <div class="sub" style="margin-top:10px">${esc(x.catFr)}${x.asia ? ' · produit asiatique' : ' · édition européenne'}${x.added && x.added > '2008' ? ' · au catalogue depuis ' + x.added.slice(0, 4) : ''}</div>
+  <div class="sub" style="margin-top:10px">${esc(x.catFr)}${x.asia ? ' · ' + tr('produit asiatique') : ' · ' + tr('édition européenne')}${x.added && x.added > '2008' ? ' · ' + F('au catalogue depuis {0}', x.added.slice(0, 4)) : ''}</div>
   ${p ? `<p class="summary">${x.low ? F('Vaut environ {0} ; l’offre la moins chère sur Cardmarket est à {1}.', `<b>${eur(p)}</b>`, `<b>${eur(x.low)}</b>`) : F('Vaut environ {0}.', `<b>${eur(p)}</b>`)}</p>` : '<p class="summary">Pas encore de cote pour ce produit.</p>'}</div>
   <div class="sect"><div class="small" style="font-weight:600">Langue</div></div>
   <div class="pad chips scroll">${langs.map(l => `<button class="chip ${l === lang ? 'on' : ''}" data-act="slang" data-v="${l}">${LANG[l].name}</button>`).join('')}</div>
@@ -3925,7 +3984,7 @@ async function checkStatsAdmin() {
 async function loadStats() {
   if (statsLoading) return; statsLoading = true; statsErr = '';
   try {
-    const [g, a] = await Promise.all([sb.rpc('stats_globales'), sb.rpc('stats_activite').catch(e => ({ error: e }))]);
+    const [g, a] = await Promise.all([sb.rpc('stats_globales'), sb.rpc('stats_activite').then(r => r, e => ({ error: e })) /* l'objet de supabase n'a pas de .catch : seulement .then */]);
     if (g.error) throw g.error; STATS = g.data;
     // Activité des autres comptes (outils/supabase/stats_activite.sql) : absente tant que le SQL n'est pas lancé
     STATS_ACT = a && !a.error ? a.data : null;
@@ -3946,7 +4005,7 @@ function viewStats() {
   const tile = (v, l, sub) => `<div class="panel statt"><div class="num">${n(v)}</div><div class="sub">${l}</div>${sub ? `<div class="small">${sub}</div>` : ''}</div>`;
   const pctOf = (a, b) => b ? Math.round(100 * a / b) + ' % des comptes' : '';
   const cardLine = (r, i) => {
-    const c = BYKEY.get(r.key), g = /^(mtg|ygo|op):/.exec(r.key || ''), lab = c ? cardName(c) : (r.key || '');
+    const c = BYKEY.get(r.key), g = /^(mtg|ygo|op|lor|fab|rb):/.exec(r.key || ''), lab = c ? cardName(c) : (r.key || '');
     const sub = c ? esc(setName(c.set)) + ' · ' + esc(numLabel(c)) : g ? esc(GAMES[g[1]].name) : '';
     const inner = `<span class="statrank">${i + 1}</span>${c ? `<span class="thumb">${cimg(c)}</span>` : ''}<span class="mid"><b>${esc(lab)}</b><span>${sub}</span></span><span class="px"><b class="num">${n(r.n)}</b><span class="small">${r.n > 1 ? 'personnes' : 'personne'}</span></span>`;
     return c ? `<a class="line" href="#/carte/${encodeURIComponent(r.key)}">${inner}</a>` : `<div class="line">${inner}</div>`;
@@ -4013,7 +4072,7 @@ function viewPrivacy() {
   <h2 class="h2">Tes droits (RGPD)</h2><p>Tu peux consulter, corriger, exporter (bouton « Exporter ma collection ») ou supprimer tes données à tout moment, et t’opposer à leur traitement. Tu peux aussi saisir le Garante privacy (garanteprivacy.it), l’autorité italienne dont dépend CallIt!, ou celle de ton pays (en France, la CNIL).</p>
   <h2 class="h2">Partager une analyse</h2><p>Si tu touches « Partager mon analyse », l’image préparée (photos de la carte, mesures et verdict) et le nom de la carte sont envoyés à CallIt! pour créer un lien court (callitcards.com/xxxxx). Sans compte, le lien, l’image et les avis restent en ligne 7 jours, puis sont effacés automatiquement. Si tu es connecté à ton compte CallIt!, le lien y est rattaché et gardé (tes 50 dernières analyses partagées, dans « Mes analyses ») ; ton nom et ton e-mail n’apparaissent jamais sur la page. Tu peux effacer une analyse à tout moment, et tout est effacé quand tu supprimes ton compte.</p><p>Avis des visiteurs (si tu le demandes) : les visiteurs du lien peuvent pointer des défauts sur les photos, voter, donner une note, ajuster le centrage ou dire un doute sur l’authenticité (que toi seul vois). Pour qu’une personne ne donne qu’un avis, son appareil garde un nombre tiré au hasard ; CallIt! n’en garde qu’une empreinte, sans nom, sans e-mail ni adresse IP. Ces avis sont effacés avec le lien. Si tu es connecté à ton compte CallIt! en donnant un avis, il est rattaché à ton compte : ton pseudo des Salles (si tu en as un) et ton rang apparaissent à côté de tes votes, et les défauts confirmés te rapportent des points de participation (classement du mois). Tes points et ta place au classement sont effacés avec ton compte.</p>
   <h2 class="h2">En voyage (boutiques de cartes)</h2><p>Pour trouver les boutiques autour d’une ville, le nom de la ville que tu tapes est envoyé à OpenStreetMap (services Nominatim et Overpass). Si tu choisis « Autour de moi », ta position est d’abord arrondie à environ 1 km, envoyée seulement pour cette recherche et jamais conservée. Tes étiquettes et ton passeport restent sur ton appareil. CallIt! n’enregistre que des commerces, jamais l’adresse d’un particulier.</p>
-  <h2 class="h2">Devenir testeur de l’appli</h2><p>Si tu t’inscris comme testeur, on garde l’adresse e-mail que tu donnes, ton téléphone (Android ou iPhone) et la langue de l’appli. L’adresse sert seulement à t’ajouter au test de l’appli sur Google Play (ou sur l’App Store) et à te prévenir. Elle est effacée à la fin des tests, ou plus tôt sur simple demande à request@callitcards.com.</p>
+  <h2 class="h2">Devenir testeur de l’appli</h2><p>Si tu t’inscris comme testeur, on garde l’adresse e-mail que tu donnes, ton téléphone (Android ou iPhone), ton pays et la langue de l’appli. L’adresse sert seulement à t’ajouter au test de l’appli sur Google Play (ou sur l’App Store) et à te prévenir. Elle est effacée à la fin des tests, ou plus tôt sur simple demande à request@callitcards.com.</p>
   <h2 class="h2">Signaler un bug ou une idée</h2><p>Si tu nous écris depuis l’appli, on reçoit ton texte, ta capture d’écran si tu en ajoutes une, la page ouverte, la langue de l’appli et le type d’appareil (et ton compte si tu es connecté). Ces messages servent seulement à corriger et améliorer CallIt!. Ils sont effacés après traitement, au plus tard au bout d’un an.</p>
   <h2 class="h2" id="salles">Social (bêta)</h2><p>Rien n’est public tant que tu ne publies pas. Pour participer, tu choisis un pseudo (le seul nom que les autres voient) et tu confirmes avoir 15 ans ou plus (16 ans en Allemagne, aux Pays-Bas, en Irlande, au Luxembourg, en Slovaquie, en Hongrie, en Roumanie, en Croatie et en Pologne, comme le veut leur loi). Ce que tu publies (photos de cartes ou de classeurs, analyses, ta salle 3D sans aucun prix, textes), tes « j’aime », tes votes « À grader ? », tes commentaires, tes abonnements et tes blocages sont gardés sur Supabase (Union européenne). Tes votes sont visibles sur ton profil, pour le score « Bon œil ». Les photos sont redessinées sur ton appareil avant l’envoi : leur position GPS et leurs autres informations sont retirées.</p>
   <p>Règles : pas d’insulte, de harcèlement, de contenu choquant, d’arnaque, ni d’adresse, de téléphone, d’e-mail ou de lien (refusés automatiquement). Chacun peut signaler une publication, un commentaire, une salle ou un profil. Après 3 signalements, le contenu est masqué en attendant notre décision ; nous pouvons le retirer et suspendre un compte. Si ton contenu est retiré, écris-nous pour en connaître la raison ou contester : <a href="mailto:request@callitcards.com">request@callitcards.com</a>.</p>
@@ -4213,16 +4272,16 @@ function followedBlock() {
 function priceSection(c, inTab) {
   if (!c.p || (PKM && !quote(c))) return `<div class="sect"><h2 class="h2">Prix</h2></div><div class="pad"><div class="note">Pas encore de cote ${esc(SRC())} pour cette ${PKM ? 'carte' : 'impression'}${c.cml ? `. Sur Cardmarket, la version la moins chère de cette carte est à ${eur(c.cml)}` : ''}${c.set.reg === 'ja' ? ' (les cartes asiatiques sont moins suivies)' : ''}.</div></div>`;
   if (PKM) return coteSection(c);
-  const low = pf(c, 'low'), tr = pf(c, 'trend'), a30 = pf(c, 'avg30'), a7 = pf(c, 'avg7'), a1 = pf(c, 'avg1'), holo = pf(c, 'trendHolo');
-  const main = tr != null ? tr : low;
-  const steps = [['Moy. 30 j', a30], ['Moy. 7 j', a7], ['Hier', a1], ['Aujourd’hui', tr]].filter(x => x[1] != null && x[1] > 0);
+  const low = pf(c, 'low'), trd = pf(c, 'trend'), a30 = pf(c, 'avg30'), a7 = pf(c, 'avg7'), a1 = pf(c, 'avg1'), holo = pf(c, 'trendHolo');
+  const main = trd != null ? trd : low;
+  const steps = [['Moy. 30 j', a30], ['Moy. 7 j', a7], ['Hier', a1], ['Aujourd’hui', trd]].filter(x => x[1] != null && x[1] > 0);
   const chart = steps.length >= 2 ? `<div class="steps">${steps.map(([l, v]) => `<div><div class="lab">${l}</div><div class="num">${eur(v)}</div></div>`).join('')}</div>` : '';
   const delta = a30 ? (main - a30) / a30 : null;
-  return `<div class="sect between"><h2 class="h2">Prix</h2><span class="sub">${esc(SRC())}${SRC() === 'Cardmarket' ? ', toutes langues' : ' (États-Unis)'}</span></div>
+  return `<div class="sect between"><h2 class="h2">Prix</h2><span class="sub">${esc(SRC())}${SRC() === 'Cardmarket' ? ', ' + tr('toutes langues') : ' (' + tr('États-Unis') + ')'}</span></div>
   <div class="pad stack">
     <div class="prices"><div><div class="lab">Tendance</div><div class="val num">${eur(main)}</div></div><div><div class="lab">Prix bas</div><div class="val num">${eur(low)}</div></div>${inTab ? '' : `<div><div class="lab">Sur 30 jours</div><div class="val num ${delta == null ? '' : delta >= 0 ? 'gain' : 'loss'}">${delta == null ? '—' : (delta >= 0 ? '+' : '') + Math.round(delta * 100) + ' %'}</div></div>`}</div>
     <div class="panel">${chart || '<div class="small">Pas assez de ventes récentes pour comparer.</div>'}
-      ${holo ? `<div class="small" style="margin-top:6px">Version reverse / holo : ${eur(holo)}</div>` : ''}
+      ${holo ? `<div class="small" style="margin-top:6px">${F('Version reverse / holo : {0}', eur(holo))}</div>` : ''}
       ${eurNote(main) ? `<div class="small" style="margin-top:4px">${eurNote(main)} · taux ${RATES.approx ? 'approximatif' : 'BCE du ' + fdate(RATES.date)}</div>` : ''}
       ${(() => { const r = setRank(c); return r && r.of >= 5 ? `<div class="small" style="margin-top:6px">${F('Rang dans le set : {0} sur {1} cartes cotées · cote médiane du set {2}', `${r.rank}<sup>${ordSuffix(r.rank)}</sup>`, r.of, eur(r.median))}</div>` : ''; })()}
       <div class="small" style="margin-top:6px">${SRC() === 'Cardmarket' ? `Guide de prix Cardmarket du ${fdate(priceDate())} : une seule cote, toutes langues et tous états confondus.` : `Prix de cette impression sur ${esc(SRC())} (marché américain), converti depuis le dollar.${c.cml ? ` Sur Cardmarket, la version la moins chère de cette carte (toutes impressions) est à ${eur(c.cml)}.` : ''}`}</div></div>
@@ -4612,7 +4671,7 @@ function pokeIdx() {
     const top = idxUniq(cs).sort((a, b) => idxM(b)[0] - idxM(a)[0]).slice(0, POKE_TOP);
     if (top.length < POKE_MIN) continue;
     const a = agg(top), g = varGroupe(top), avg = a.v / a.n;
-    all.push({ dex, name: DB.species[dex] || cardName(top[0]), cards: top, n: a.n, avg, ch: g.k >= POKE_MIN && avg >= POKE_MIN_V ? g.ch : null });
+    all.push({ dex, name: speciesName(dex) || cardName(top[0]), cards: top, n: a.n, avg, ch: g.k >= POKE_MIN && avg >= POKE_MIN_V ? g.ch : null });
   }
   const l = all.filter(x => x.ch != null).sort((a, b) => b.ch - a.ch);
   // Dresseurs (29/11/2026) : la base ne dit pas quel Pokémon est dessiné sur une carte Dresseur ; on les regroupe par nom
@@ -4786,7 +4845,7 @@ function viewCard(key, params) {
   ${panel('prix', prixTab)}${panel('infos', infosTab)}${panel('vendre', vendreTab)}${panel('centrage', centrageTab)}
   </div></div>
   ${c.x ? `<div class="pad" style="margin-top:12px"><div class="note">${tr('Pas encore d’image ni de détails pour cette carte.')}</div></div>` : neighbours(c)}
-  ${samePoke.length ? `<div class="sect between"><h2 class="h2">${F('Autres versions de {0}', esc(speciesFr(c) || cardName(c)))}</h2><a class="sub" href="#/recherche?dex=${c.dex}">tout voir</a></div><div class="pad chips scroll" style="padding-bottom:10px">${[['prix-', 'Prix ↓'], ['prix+', 'Prix ↑'], ['recent', 'Plus récentes'], ['ancien', 'Plus anciennes']].map(([k, l]) => `<button class="chip${verSort === k ? ' on' : ''}" data-act="vsort" data-v="${k}">${l}</button>`).join('')}</div><div class="hrow versions">${samePoke.map(x => tile(x, { meta: (verSort.startsWith('prix') ? (price(x) ? eurC(price(x)) : 'sans cote') : year(x.set)) + ' · ' + setName(x.set) })).join('')}</div>` : ''}
+  ${samePoke.length ? `<div class="sect between"><h2 class="h2">${F('Autres versions de {0}', esc(speciesName(c.dex) || cardName(c)))}</h2><a class="sub" href="#/recherche?dex=${c.dex}">tout voir</a></div><div class="pad chips scroll" style="padding-bottom:10px">${[['prix-', 'Prix ↓'], ['prix+', 'Prix ↑'], ['recent', 'Plus récentes'], ['ancien', 'Plus anciennes']].map(([k, l]) => `<button class="chip${verSort === k ? ' on' : ''}" data-act="vsort" data-v="${k}">${l}</button>`).join('')}</div><div class="hrow versions">${samePoke.map(x => tile(x, { meta: (verSort.startsWith('prix') ? (price(x) ? eurC(price(x)) : 'sans cote') : year(x.set)) + ' · ' + setName(x.set) })).join('')}</div>` : ''}
   ${sameIll.length ? `<div class="sect between"><h2 class="h2">Du même illustrateur</h2><a class="sub" href="${artistHref(ill(c))}">tout voir</a></div><div class="hrow">${sameIll.map(x => tile(x)).join('')}</div>` : ''}
   <div style="height:20px"></div>${tabs('')}`;
 }
@@ -4902,7 +4961,7 @@ function viewCollection() {
   }
   // Galerie : regroupements
   const groups = new Map();
-  const gk = ({ it, c }) => groupBy === 'ill' ? (ill(c) || 'Illustrateur inconnu') : groupBy === 'poke' ? (speciesFr(c) || cardName(c)) : groupBy === 'set' ? setName(c.set) : (LANG[it.lang] ? LANG[it.lang].name : it.lang);
+  const gk = ({ it, c }) => groupBy === 'ill' ? (ill(c) || 'Illustrateur inconnu') : groupBy === 'poke' ? (speciesName(c.dex) || cardName(c)) : groupBy === 'set' ? setName(c.set) : (LANG[it.lang] ? LANG[it.lang].name : it.lang);
   for (const x of items) { const k = gk(x); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); }
   const sorted = [...groups].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
   // Avancement par set (les deux plus remplis). « 3 sur 237 » et « Les 234 manquantes » comptent les mêmes cartes : celles de la base.
@@ -5045,9 +5104,9 @@ function openCondSheet() {
 /* Signaler un bug ou proposer une amélioration : un texte et une capture, envoyés à l'équipe (table « retours » en écriture seule) */
 function shrinkShot(file) {
   return new Promise((ok, ko) => {
-    const im = new Image(), u = URL.createObjectURL(file);
+    const txt = typeof file === 'string', im = new Image(), u = txt ? file : URL.createObjectURL(file); // file : un fichier, ou une image data:
     im.onload = () => {
-      URL.revokeObjectURL(u);
+      if (!txt) URL.revokeObjectURL(u);
       let out = '';
       for (const [max, q] of [[1400, .75], [1000, .65], [700, .6]]) {
         const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
@@ -5057,7 +5116,7 @@ function shrinkShot(file) {
       }
       ok(out.length < 580000 ? out : '');
     };
-    im.onerror = () => { URL.revokeObjectURL(u); ko(new Error('image')); };
+    im.onerror = () => { if (!txt) URL.revokeObjectURL(u); ko(new Error('image')); };
     im.src = u;
   });
 }
@@ -5097,6 +5156,41 @@ function openFeedback() {
     } catch (er) { toast(tr('Envoi impossible. Réessaie plus tard ou écris à request@callitcards.com')); }
   });
   d.showModal(); d.querySelector('textarea').focus();
+}
+/* « Envoyer ce scan à CallIt! » (30/11/2026, demandé par Jérémie) : quand le scan ne reconnaît pas la carte (ou pas la bonne),
+   la personne peut, si elle le veut, nous envoyer la photo du recto et ce que le scanner a lu, pour qu'on corrige la
+   reconnaissance. Rien ne part sans son geste. Table « retours » (kind « bug », texte commençant par « Scan pas reconnu »). */
+const itVert = t => esc(t).replace(/CallIt!/g, 'Call<span class="it">It!</span>'); // « It! » toujours en vert
+const scanEnvoiBtn = () => `<button type="button" class="linkbtn small scan-envoi" data-act="scanenvoi">${itVert(tr('Carte pas reconnue ? Aide-nous à comprendre pourquoi : envoie ce scan à CallIt!'))}</button>`;
+function openEnvoiScan() {
+  const st = scanState; if (!st) return;
+  const photo = st.photo || (CTR.side === 'recto' ? CTR.img : (CTR.faces.recto || {}).img) || '';
+  const choisie = st.reste && CTR.key && BYKEY.get(CTR.key);
+  const d = document.createElement('dialog'); d.className = 'sheet';
+  d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(tr('Aide-nous à comprendre pourquoi'))}</b>
+    ${photo ? `<img src="${esc(photo)}" alt="" class="fb-shot">` : ''}
+    <div class="small">${esc(tr('On regardera pourquoi la carte n’a pas été reconnue, pour corriger le scanner. On reçoit la photo et ce que l’appli a lu (et ton compte si tu es connecté), jamais ta collection.'))}</div>
+    <label class="stack" style="gap:6px"><b style="font-size:var(--t-m)">${esc(tr('C’est quelle carte ? (facultatif)'))}</b><input name="t" class="fld" maxlength="200" placeholder="${esc(tr('Nom, set, numéro…'))}" value="${choisie ? esc(cardName(choisie) + ' · ' + setName(choisie.set) + ' · ' + numLabel(choisie)) : ''}"></label>
+    <div class="btns"><button class="btn" value="cancel" formnovalidate>${esc(tr('Annuler'))}</button><button class="btn primary" value="ok">${esc(tr('Envoyer à CallIt!'))}</button></div></form>`;
+  document.body.appendChild(d);
+  d.addEventListener('close', async () => {
+    const t = (d.querySelector('input[name=t]').value || '').trim(); d.remove();
+    if (d.returnValue !== 'ok') return;
+    let shot = '';
+    try { if (photo) shot = await shrinkShot(photo); } catch (er) { shot = ''; }
+    const keys = (st.results || []).slice(0, 8).map(c => c.key).join(', ');
+    const texte = ['Scan pas reconnu', 'Résultat : ' + (st.status === 'erreur' ? 'erreur' : st.sure ? 'reconnue' : (st.results || []).length ? 'pas sûre' : 'rien'), 'Lecture : ' + (st.via || 'texte'),
+      keys ? 'Proposées : ' + keys : '', choisie ? 'Choisie : ' + choisie.key : '', t ? 'Selon la personne : ' + t : '', st.iaNone ? 'IA : ' + st.iaNone : '', st.iaErr ? 'Erreur IA : ' + st.iaErr : '',
+      'Texte lu : ' + (st.text || '—')].filter(Boolean).join('\n');
+    try {
+      const c = await supa(); if (!c) throw new Error('hors ligne');
+      const { error } = await c.from('retours').insert({ kind: 'bug', texte: texte.slice(0, 3000), capture: shot || null, page: location.hash.slice(0, 200), langue: UI, appareil: navigator.userAgent.slice(0, 300) });
+      if (error) throw error;
+      scanReleve('envoye', [], st.via);
+      toast(tr('Merci, c’est bien reçu !'));
+    } catch (er) { toast(tr('Envoi impossible. Réessaie plus tard ou écris à request@callitcards.com')); }
+  });
+  d.showModal();
 }
 /* Donner mon avis sur l'Analyse complète (28/11/2026, idée de Jérémie) : juste, trop sévère ou pas assez, et ce que l'IA
    n'a pas vu alors que ça se voit sur la photo. Envoyé dans « retours » (kind « bug », texte commençant par « Avis analyse »),
@@ -5221,6 +5315,9 @@ function viewMesAnalyses() {
    Pas de lien Google Play sur l'écran : il ne marche qu'une fois l'adresse ajoutée à la liste du test, sinon Play affiche une erreur
    et le testeur croit que son inscription a raté (29/11). Le lien part par e-mail, avec l'ajout.
    L'inscription est gardée sur l'appareil : en revenant sur la page, on voit « Tu es inscrit » et non un formulaire vide. */
+// Pays proposés (29/11, Jérémie veut savoir d'où viennent les testeurs) : Europe d'abord (FR, IT, UK), noms donnés par le navigateur.
+const TESTEUR_PAYS = ['FR', 'IT', 'GB', 'BE', 'CH', 'LU', 'ES', 'DE', 'PT', 'NL', 'CA'];
+function nomPays(c) { try { return new Intl.DisplayNames([UI, 'fr'], { type: 'region' }).of(c) || c; } catch (e) { return c; } }
 let testerOs = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'ios' : 'android', testerBusy = false;
 const testerDoneFor = os => (load('testeurInscrit', {}) || {})[os] || '';
 function viewTester() {
@@ -5238,6 +5335,8 @@ function viewTester() {
   : `<form class="panel stack" data-act="testeur" style="gap:10px">
     <label class="stack" style="gap:6px"><b style="font-size:var(--t-m)">${ios ? 'Ton adresse e-mail' : 'Ton adresse Gmail'}</b>
     <input class="fld" type="email" name="email" required maxlength="254" autocomplete="email" value="${esc(mail)}" placeholder="${ios ? 'nom@exemple.com' : 'nom@gmail.com'}"></label>
+    <label class="stack" style="gap:6px"><b style="font-size:var(--t-m)">Ton pays (facultatif)</b>
+    <select class="fld" name="pays"><option value="">Choisis ton pays</option>${TESTEUR_PAYS.map(c => `<option value="${c}" data-noi18n${S.country === c ? ' selected' : ''}>${esc(nomPays(c))}</option>`).join('')}<option value="XX">Autre pays</option></select><span class="small">Pour adapter le mail d’accès au test.</span></label>
     <button class="btn primary" style="align-self:flex-start"${testerBusy ? ' disabled' : ''}>${ios ? 'Me prévenir' : 'M’inscrire'}</button></form>
     <div class="note">${ios ? 'L’appli iPhone n’est pas encore prête. Laisse ton adresse, on te prévient dès l’ouverture du test.' : 'Celle du compte Google de ton téléphone (celle du Play Store).'}</div>`}
   ${ios ? '' : `<div class="note">Bonus testeur : connecte-toi à CallIt! avec la même adresse pour profiter de la lecture des cartes par IA, offerte pendant les tests.</div>`}
@@ -5247,12 +5346,15 @@ function viewTester() {
 async function sendTester(f) {
   const email = (f.email.value || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) { toast(tr('Adresse e-mail invalide')); return; }
+  const pays = f.pays ? f.pays.value : '';
+
   testerBusy = true; render();
   try {
     const c = await supa(); if (!c) throw new Error('hors ligne');
-    const { error } = await c.from('testeurs').insert({ email, plateforme: testerOs, langue: UI });
+    const { error } = await c.from('testeurs').insert({ email, plateforme: testerOs, langue: UI, pays: /^[A-Z]{2}$/.test(pays) ? pays : null });
     if (error && error.code !== '23505') throw error; // 23505 : déjà inscrit, c'est bon aussi
     const m = load('testeurInscrit', {}) || {}; m[testerOs] = email; save('testeurInscrit', m);
+    if (!error) fetch(SHARE_API + '/api/alerte', { method: 'POST', keepalive: true }).catch(() => {}); // prévient Jérémie sur son téléphone
   } catch (er) { toast(tr('Envoi impossible. Réessaie plus tard ou écris à request@callitcards.com')); }
   testerBusy = false; render();
 }
@@ -5342,6 +5444,7 @@ document.addEventListener('click', e => {
   else if (a === 'ctria') ctrIaRun();
   else if (a === 'ctrcompte') { save('retourConnexion', CTR.mode === 'analyser' ? '#/analyse' : '#/centrage'); location.hash = '#/reglages'; }
   else if (a === 'ctrask') ctrAskSend(el.dataset.q);
+  else if (a === 'scanenvoi') openEnvoiScan();
   else if (a === 'agpick') { CTR.pick = true; render(); const i = document.getElementById('agq'); if (i) i.focus(); }
   else if (a === 'agcard') { CTR.key = el.dataset.key; CTR.ref = null; CTR.pick = false; render(); window.scrollTo(0, 0); }
   else if (a === 'ctrok') { if (CTR.img) CTR.okd.add(CTR.img); render(); window.scrollTo(0, 0); if (CTR.mode === 'analyser') ctrSuite(); }
@@ -5575,7 +5678,7 @@ window.addEventListener('hashchange', () => {
   const pre = window.CALLIT_PRE || {};
   document.body.dataset.face = G() ? 'galerie' : 'marche';
   // Accueil de la dernière visite déjà remis par demarrage.js : il reste affiché le temps que les cartes soient prêtes
-  if (!app.dataset.apercu) app.innerHTML = `<div class="loading"><div class="title">${logo(30)}</div><div class="sub">Chargement des cartes ${esc(GI.name)}…</div></div>`;
+  if (!app.dataset.apercu) app.innerHTML = `<div class="loading"><div class="title">${logo(30)}</div><div class="sub">${esc(F('Chargement des cartes {0}…', GI.name))}</div></div>`;
   await i18nReady;
   // Accueil sans aperçu de la dernière visite : on montre tout de suite sa forme (haut de page, choix du jeu, blocs gris).
   // Ses boutons attendent les cartes (comme ceux de l'aperçu, voir demarrage.js) ; les liens et la recherche marchent.

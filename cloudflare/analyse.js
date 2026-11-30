@@ -68,7 +68,7 @@ async function lire(env, code) {
 }
 
 // Trop d'envois depuis la même adresse : refusé (règle Cloudflare « ratelimits », wrangler.jsonc)
-async function tropDEnvois(env, request) {
+export async function tropDEnvois(env, request) {
   if (!env.LIMITE) return false;
   const ip = request.headers.get('cf-connecting-ip') || 'inconnu';
   try { const { success } = await env.LIMITE.limit({ key: ip }); return !success; } catch (e) { return false; }

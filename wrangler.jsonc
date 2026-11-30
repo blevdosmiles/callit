@@ -24,7 +24,8 @@
   "ratelimits": [
     { "name": "LIMITE", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }
   ],
-  // Chaque heure : efface les analyses partagées de plus de 7 jours
-  "triggers": { "crons": ["23 * * * *"] },
+  // Chaque heure : efface les analyses partagées de plus de 7 jours.
+  // Toutes les 5 minutes : nouvelles demandes testeur à signaler sur le téléphone de Jérémie (cloudflare/alertes.js).
+  "triggers": { "crons": ["23 * * * *", "*/5 * * * *"] },
   "observability": { "enabled": true }
 }

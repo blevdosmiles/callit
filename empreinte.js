@@ -112,15 +112,26 @@
   if (typeof module !== 'undefined' && module.exports) { module.exports = CORE; return; }
 
   /* ---------- Dans l'appli ---------- */
-  let IDX = null, idxP = null;
-  // L'index n'est chargé qu'au premier scan (environ 1 Mo), puis gardé (service worker)
-  function load() {
-    if (IDX) return Promise.resolve(IDX);
-    return idxP || (idxP = fetch('data/empreintes.json').then(r => { if (!r.ok) throw new Error('empreintes ' + r.status); return r.json(); }).then(j => {
-      const H = decode(j.h), keys = j.k;
-      IDX = { H, keys, n: Math.min(keys.length, H.length / 6 | 0), v: j.v };
-      return IDX;
-    }).catch(e => { idxP = null; throw e; }));
+  /* Un index par jeu : data/empreintes.json (Pokémon), data/empreintes-<jeu>.json (Magic, Yu-Gi-Oh!, One Piece, depuis le 30/11/2026).
+     Les autres jeux gardent une empreinte par image différente (h) et, pour chaque carte, le rang de son empreinte (m) :
+     les cartes à la même illustration (Yu-Gi-Oh! réimprimé dans plusieurs sets) partagent la leur. */
+  const IDXS = new Map(), idxPs = new Map();
+  const jeu = () => (typeof GAME !== 'undefined' && GAME) || 'pkm';
+  const ficher = g => g === 'pkm' ? 'data/empreintes.json' : 'data/empreintes-' + g + '.json';
+  // L'index n'est chargé qu'au premier scan (de 0,3 à 1,8 Mo selon le jeu), puis gardé (service worker)
+  function load(g) {
+    g = g || jeu(); if (g === 'sport') return Promise.reject(new Error('pas d’images pour le sport'));
+    if (IDXS.has(g)) return Promise.resolve(IDXS.get(g));
+    if (idxPs.has(g)) return idxPs.get(g);
+    const p = fetch(ficher(g)).then(r => { if (!r.ok) throw new Error('empreintes ' + r.status); return r.json(); }).then(j => {
+      const H = decode(j.h), keys = j.k, n = Math.min(j.m ? j.n : keys.length, H.length / 6 | 0);
+      // keysOf[i] : les cartes de l'empreinte i
+      const keysOf = j.m ? Array.from({ length: n }, () => []) : null;
+      if (j.m) j.m.forEach((h, i) => { if (h < n) keysOf[h].push(keys[i]); });
+      const ix = { H, keys, keysOf, n, v: j.v, jeu: g };
+      IDXS.set(g, ix); return ix;
+    }).catch(e => { idxPs.delete(g); throw e; });
+    idxPs.set(g, p); return p;
   }
   const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
   // La carte sur la photo, remise droite : { px, W, H } ; null si on ne la trouve pas.
@@ -179,8 +190,8 @@
   const SURE_MAX = 64, SURE_GAP = 12, SAME = 14, MARGE = 0.05;
   const GRID_MAX = 40, GRID_GAP = 16; // carte trouvée par les cadres essayés (pas par le repérage) : plus strict
   async function match(src, opts = {}) {
-    if (typeof CARDS === 'undefined' || typeof BYKEY === 'undefined' || (typeof PKM !== 'undefined' && !PKM)) return null;
-    const [ix, cp] = await Promise.all([load(), cardPixels(src)]);
+    if (typeof CARDS === 'undefined' || typeof BYKEY === 'undefined' || jeu() === 'sport') return null;
+    const g = jeu(), [ix, cp] = await Promise.all([load(g), cardPixels(src)]);
     if (!cp) return null;
     let box = cp.box;
     if (cp.how === 'grille') {
@@ -194,7 +205,8 @@
     }
     const qs = describeAll(cp.px, cp.W, cp.H, 4, box);
     const near = nearest(qs, ix.H, ix.n, opts.top || 40);
-    const list = []; for (const [i, d] of near) { const c = BYKEY.get(ix.keys[i]); if (c) list.push({ c, d, i }); }
+    if (jeu() !== g) return null; // le jeu a changé pendant la lecture
+    const list = []; for (const [i, d] of near) for (const k of ix.keysOf ? ix.keysOf[i] : [ix.keys[i]]) { const c = BYKEY.get(k); if (c) list.push({ c, d, i }); }
     if (!list.length) return null;
     // Même dessin que la 1re (réimpression, autre langue) : distance entre leurs empreintes officielles
     const ref = Uint32Array.from(ix.H.subarray(list[0].i * 6, list[0].i * 6 + 6));

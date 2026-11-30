@@ -3,7 +3,10 @@
 // Liens courts des analyses partagées (callitcards.com/zu42g, 7 jours) : cloudflare/analyse.js.
 // Tout le reste : fichiers du site (env.ASSETS), comme sur GitHub Pages.
 
-import { analyse, nettoyer } from './analyse.js';
+import { analyse, nettoyer, tropDEnvois } from './analyse.js';
+import { routeAlerte, verifierAlertes } from './alertes.js';
+// Anciennes adresses de pages renommées (nom d'illustrateur corrigé) → nouvelle adresse. Fait par outils/pages_seo.py.
+import ANCIENNES from './anciennes-adresses.json';
 
 const TYPES = {
   html: 'text/html; charset=utf-8', xml: 'application/xml; charset=utf-8',
@@ -68,6 +71,10 @@ export default {
       return Response.redirect(url.origin + '/#/testeur', 302);
     }
 
+    // Alerte téléphone de Jérémie après une demande testeur (cloudflare/alertes.js)
+    const al = routeAlerte(request, env, url, ctx, tropDEnvois);
+    if (al) return al;
+
     const a = await analyse(request, env, url);
     if (a) return a;
 
@@ -103,6 +110,8 @@ export default {
       const dossier = await env.R2.head(chemin + '/index.html');
       if (dossier) return Response.redirect(url.origin + '/' + chemin + '/' + url.search, 301);
     }
+    // Page renommée : on renvoie vers la nouvelle adresse (Google suit le 301 et oublie l'ancienne).
+    if (!objet && ANCIENNES['/' + chemin]) return Response.redirect(url.origin + ANCIENNES['/' + chemin], 301);
     if (!objet) return new Response('Page introuvable', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
 
     const ext = cle.split('.').pop().toLowerCase();
@@ -116,8 +125,10 @@ export default {
     return reponse;
   },
 
-  // Chaque heure (wrangler.jsonc, « triggers ») : efface les analyses partagées de plus de 7 jours
+  // Crons (wrangler.jsonc, « triggers ») : chaque heure, efface les analyses partagées de plus de 7 jours ;
+  // toutes les 5 minutes, regarde s'il y a de nouvelles demandes testeur à signaler (cloudflare/alertes.js).
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(nettoyer(env));
+    if (event.cron === '23 * * * *') ctx.waitUntil(nettoyer(env));
+    ctx.waitUntil(verifierAlertes(env));
   },
 };

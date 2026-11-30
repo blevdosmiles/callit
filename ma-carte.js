@@ -49,15 +49,17 @@
         ${dedans ? `<span class="small mc-ok">✓ ${F('Dans ta collection')}</span>` : `<button type="button" class="btn small" data-act="ctradd" style="align-self:flex-start">${F('Ajouter à ma collection')}</button>`}
         <button type="button" class="linkbtn mc-lien" data-mc="autre">${F('Ce n’est pas elle ?')}</button></div></div>
         ${offres(c)}
-        ${MC.autre ? `<div class="stack" style="gap:10px;margin-top:12px">${autres.length ? `<div class="mc-tiles">${autres.map(tuile).join('')}</div>` : ''}${chercher()}</div>` : ''}</div>`;
+        ${MC.autre ? `<div class="stack" style="gap:10px;margin-top:12px">${autres.length ? `<div class="mc-tiles">${autres.map(tuile).join('')}</div>` : ''}${chercher()}${envoi(st)}</div>` : ''}</div>`;
     }
     if (st && (st.status === 'lecture' || st.status === 'ia')) {
       return `<div class="panel mc-carte"><div class="mc-row">${photo}<div class="stack" style="gap:8px;min-width:0"><b>${F('Lecture de la carte…')}</b><div class="scan-bar"><span style="width:${Math.round((st.progress || 0) * 100)}%"></span></div></div></div></div>`;
     }
     const res = st && st.results ? st.results.slice(0, 8) : [];
     return `<div class="panel mc-carte"><div class="mc-row">${photo}<div class="stack" style="gap:4px;min-width:0"><b class="mc-nom">${F(res.length ? 'Laquelle est-ce ?' : 'Quelle carte ?')}</b><span class="small">${F(res.length ? 'Les plus probables d’abord. Touche la bonne carte.' : 'Carte pas reconnue : cherche-la par son nom ou son numéro.')}</span></div></div>
-      <div class="stack" style="gap:10px;margin-top:12px">${res.length ? `<div class="mc-tiles">${res.map(tuile).join('')}</div>` : ''}${chercher()}</div></div>`;
+      <div class="stack" style="gap:10px;margin-top:12px">${res.length ? `<div class="mc-tiles">${res.map(tuile).join('')}</div>` : ''}${chercher()}${envoi(st)}</div></div>`;
   }
+  // « Envoyer ce scan à CallIt! » (app.js) : seulement après un scan fini de cette photo
+  const envoi = st => st && st.status === 'fini' && typeof scanEnvoiBtn === 'function' ? scanEnvoiBtn() : '';
 
   /* ---------- 1 · Le centrage ---------- */
   function blocCentrage() {

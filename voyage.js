@@ -253,16 +253,18 @@
   }
 
   /* ---------- Profil : fiches CallIt! + étiquettes de l'utilisateur ---------- */
+  // Villes au même nom des deux côtés de l'Atlantique (Boston, Paris au Texas…) : une fiche des États-Unis ne sort que pour un voyage aux États-Unis, et inversement.
+  const sameSide = c => !V.trip || !V.trip.cc || (c.cc === 'us') === (V.trip.cc === 'US');
   function curatedHere() {
     if (!CURATED || !V.trip) return [];
     const n = norm(V.trip.name + ' ' + V.trip.label);
-    return (CURATED.shops || []).filter(c => (c.cities || []).some(k => new RegExp('(^|[^a-z])' + k + '([^a-z]|$)').test(n)));
+    return (CURATED.shops || []).filter(c => sameSide(c) && (c.cities || []).some(k => new RegExp('(^|[^a-z])' + k + '([^a-z]|$)').test(n)));
   }
   // Fiche CallIt! d'une boutique OpenStreetMap : même nom, dans la même ville (la ville cherchée ou celle de la boutique)
   function curatedFor(s) {
     if (!s || !CURATED) return null;
     const where = norm([V.trip && V.trip.name, V.trip && V.trip.label, s.city, s.addr].filter(Boolean).join(' '));
-    return (CURATED.shops || []).find(c => (c.match || []).some(m => norm(s.name).includes(m)) && (c.cities || []).some(k => new RegExp('(^|[^a-z])' + k + '([^a-z]|$)').test(where))) || null;
+    return (CURATED.shops || []).find(c => sameSide(c) && (c.match || []).some(m => norm(s.name).includes(m)) && (c.cities || []).some(k => new RegExp('(^|[^a-z])' + k + '([^a-z]|$)').test(where))) || null;
   }
   function tagsOf(s, cur) {
     const set = new Set([...(cur ? cur.tags : []), ...((marks[s.id] && marks[s.id].tags) || []), ...Object.keys(tagCounts(s)).filter(k => tagCounts(s)[k] > 0)]);
@@ -587,7 +589,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       <div class="dw-sec">Mon espace</div>${mine.map(row).join('')}
       <div class="dw-sec">Préférences</div>
       <button class="dw-item dw-toggle" data-act="facemenu" aria-haspopup="dialog"><span class="hl-sw sw-green">${faceIcon(curFace(), 18)}</span><b>Affichage</b><span class="dw-val">${esc((FACES.find(f => f[0] === curFace()) || [])[1] || '')}</span></button>
-      <div class="dw-item dw-siderow"><b>Mode</b><div class="dw-mode" role="group" aria-label="Mode clair ou sombre"><button class="m-sun${isDark() ? '' : ' on'}" data-act="vydark" data-v="clair" aria-pressed="${!isDark()}" aria-label="Mode clair">${SUN}</button><button class="m-moon${isDark() ? ' on' : ''}" data-act="vydark" data-v="sombre" aria-pressed="${isDark()}" aria-label="Mode sombre">${MOON}</button></div></div>
+      <div class="dw-item dw-siderow"><b>${tr('Mode')}</b><div class="dw-mode" role="group" aria-label="${tr('Mode clair ou sombre')}"><button class="m-sun${isDark() ? '' : ' on'}" data-act="vydark" data-v="clair" aria-pressed="${!isDark()}" aria-label="${tr('Mode clair')}">${SUN}</button><button class="m-moon${isDark() ? ' on' : ''}" data-act="vydark" data-v="sombre" aria-pressed="${isDark()}" aria-label="Mode sombre">${MOON}</button></div></div>
       <div class="dw-item dw-siderow"><b>Menu</b><div class="dw-side" role="group" aria-label="Côté du menu"><button data-act="vymenuside" data-side="g" class="${menuRight() ? '' : 'on'}" aria-pressed="${!menuRight()}">Gauche</button><button data-act="vymenuside" data-side="d" class="${menuRight() ? 'on' : ''}" aria-pressed="${menuRight()}">Droite</button></div></div>`;
   }
   /* Tuiles « Tout CallIt! » de l'accueil (29/11/2026) : 8 fonctions (7 sans la salle 3D) avec les mêmes logos que ce menu. « Masquer » les retire

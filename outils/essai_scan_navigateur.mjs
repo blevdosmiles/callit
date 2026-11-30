@@ -14,10 +14,10 @@ const E = require('../empreinte.js');
 const { chromium } = require('playwright');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const DIR = arg('--dossier', 'essai-photos'), SITE = arg('--site', 'http://localhost:8000/'), MAX = +arg('--max', 120);
-const MODES = arg('--modes', 'avant,apres').split(','), OUT = arg('--sortie', '');
+const MODES = arg('--modes', 'avant,apres').split(','), OUT = arg('--sortie', ''), JEU = arg('--jeu', ''); // --jeu ygo|op|mtg : autres jeux
 const rep = JSON.parse(fs.readFileSync(path.join(DIR, 'reponses.json'), 'utf8')).slice(0, MAX);
-let IDX = null; try { IDX = JSON.parse(fs.readFileSync(arg('--index', 'data/empreintes.json'), 'utf8')); } catch (e) {}
-const H = IDX ? E.decode(IDX.h) : null, pos = IDX ? new Map(IDX.k.map((k, i) => [k, i])) : new Map();
+let IDX = null; try { IDX = JSON.parse(fs.readFileSync(arg('--index', JEU ? `data/empreintes-${JEU}.json` : 'data/empreintes.json'), 'utf8')); } catch (e) {}
+const H = IDX ? E.decode(IDX.h) : null, pos = IDX ? new Map(IDX.k.map((k, i) => [k, IDX.m ? IDX.m[i] : i])) : new Map();
 const sameArt = (a, b) => { if (a === b) return true; const i = pos.get(a), j = pos.get(b); if (i == null || j == null) return false; return E.dist(Uint32Array.from(H.subarray(i * 6, i * 6 + 6)), H, j) <= 14; };
 
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
@@ -26,7 +26,7 @@ for (const mode of MODES) {
   const ctx = await browser.newContext({ viewport: { width: 420, height: 900 } });
   const page = await ctx.newPage();
   page.on('pageerror', e => console.log('  erreur de la page :', e.message));
-  await page.addInitScript(m => { try { localStorage.setItem('scanEmpreinte', m === 'avant' ? 'non' : 'oui'); localStorage.setItem('onboarded', '1'); } catch (e) {} }, mode);
+  await page.addInitScript(([m, j]) => { try { localStorage.setItem('scanEmpreinte', m === 'avant' ? 'non' : 'oui'); localStorage.setItem('onboarded', '1'); if (j) localStorage.setItem('callit.v1.settings', JSON.stringify({ face: 'galerie', langsSet: true, game: j })); } catch (e) {} }, [mode, JEU]);
   await page.goto(SITE + '#/recherche', { waitUntil: 'load' });
   await page.waitForFunction(() => typeof CARDS !== 'undefined' && CARDS.length > 1000, null, { timeout: 120000 });
   const rows = []; const t0 = Date.now();
