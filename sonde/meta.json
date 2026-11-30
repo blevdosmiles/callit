@@ -1,0 +1,345 @@
+{
+ "limitless_games": [
+  {
+   "id": "PTCG",
+   "name": "Pokémon TCG",
+   "formats": {
+    "2004": "Worlds 2004 (EXP–HL)",
+    "2005": "Worlds 2005 (RS–EM)",
+    "2006": "Worlds 2006 (HL–HP)",
+    "2007": "Worlds 2007 (DX–DP)",
+    "2008": "Worlds 2008 (HP–MD)",
+    "2009": "Worlds 2009 (DP–RR)",
+    "2010": "Worlds 2010 (DP–UL)",
+    "2011": "Worlds 2011 (HS–BLW)",
+    "2012": "Worlds 2012 (HS–DEX)",
+    "2013": "Worlds 2013 (BLW–PLF)",
+    "2014": "Worlds 2014 (NXD–FLF)",
+    "2015": "Worlds 2015 (BCR–ROS)",
+    "2016": "Worlds 2016 (XY–STS)",
+    "2017": "Worlds 2017 (PRC–BUS)",
+    "2018": "Worlds 2018 (BKT–CES)",
+    "2019": "Worlds 2019 (UPR–UNM)",
+    "2022": "Worlds 2022 (SSH–PGO)",
+    "2023": "Worlds 2023 (BST–PAL)",
+    "2024": "Worlds 2024 (BRS–SFA)",
+    "2025": "Worlds 2025 (SVI–BLK)",
+    "2026": "Worlds 2026 (TEF–PBL)",
+    "STANDARD": "Standard",
+    "EXPANDED": "Expanded",
+    "SS": "Sword & Shield Series",
+    "SM": "Sun & Moon Series",
+    "XY": "XY Series",
+    "BW": "Black & White Series",
+    "HS": "HeartGold & SoulSilver Series",
+    "DP": "Diamond & Pearl / Platinum Series",
+    "EX": "EX Series (RS–PK)",
+    "BASE": "Base Only",
+    "BASEFOSSIL": "Base–Fossil",
+    "BASEROCKET": "Base–Rocket",
+    "BASEGYM": "Base–Gym",
+    "PROP153": "Prop 15/3",
+    "BASENEO": "Base–Neo",
+    "ROCKETLC": "Rocket–LC Modified",
+    "NEOSKR": "Neo–Skyridge Modified",
+    "ECARD": "e-Card (EXP–SKR)",
+    "RMCP": "C+ Regulation",
+    "RMDP": "D+ Regulation",
+    "RMEP": "E+ Regulation",
+    "RMFP": "F+ Regulation",
+    "RMGP": "G+ Regulation",
+    "SUMON": "PTCGL Expanded (SUM-on)",
+    "BSTPAR": "E-F-G Regulation (BST–PAR)",
+    "LEGACY": "Legacy (HS + BW Series)",
+    "EX2": "Modern EX (BW + XY Series)",
+    "TEUEVS": "POG 2021 (TEU–EVS)",
+    "UPRDAA": "POG 2020 (UPR–DAA)",
+    "SUMUNB": "NAIC 2019 (SUM–UNB)",
+    "SUMLOT": "LAIC 18/19 (SUM–LOT)",
+    "PRCGRI": "NAIC 2017 (PRC–GRI)",
+    "MDCL": "2011 Pre-Rotation (MD–CL)",
+    "GEN4": "Generation 4 (DP–CL)",
+    "GB1": "Pokémon TCG for Game Boy",
+    "GLC": "Gym Leader Challenge"
+   },
+   "platforms": {
+    "PTCGL": "Pokémon TCG Live",
+    "PTCGO": "Pokémon TCG Online",
+    "SIM": "Simulator",
+    "CAM": "Webcam & Discord"
+   },
+   "metagame": true
+  },
+  {
+   "id": "VGC",
+   "name": "Pokémon VGC",
+   "formats": {
+    "M-C": "Regulation Set M-C",
+    "M-B": "Regulation Set M-B",
+    "M-A": "Regulation Set M-A",
+    "SVI": "Scarlet & Violet - Regulation I",
+    "SVH": "Scarlet & Violet - Regulation H",
+    "SVG": "Scarlet & Violet - Regulation G",
+    "SVF": "Scarlet & Violet - Regulation F",
+    "SVE": "Scarlet & Violet - Regulation E",
+    "VGC23": "Scarlet & Violet - Regulation D",
+    "23S3": "Scarlet & Violet - Regulation C",
+    "23S2": "Scarlet & Violet - Regulation B",
+    "23S1": "Scarlet & Violet - Regulation A",
+    "VGC22": "VGC 2022 (Series 12)"
+   },
+   "platforms": {
+    "SWITCH": "Nintendo Switch",
+    "SIM": "Simulator"
+   },
+   "metagame": true
+  },
+  {
+   "id": "OP",
+   "name": "One Piece Card Game",
+   "formats": {
+    "STANDARD": "Standard",
+    "EXTRA": "Extra"
+   },
+   "platforms": {
+    "CAM": "Webcam & Discord",
+    "SIM": "Simulator"
+   },
+   "metagame": true
+  },
+  {
+   "id": "DCG",
+   "name": "Digimon Card Game",
+   "formats": {
+    "STANDARD": "Standard",
+    "UC": "Ultimate Cup"
+   },
+   "platforms": {},
+   "metagame": true
+  },
+  {
+   "id": "FW",
+   "name": "DBS: Fusion World",
+   "formats": {},
+   "platforms": {
+    "SIM": "Fusion World Digital",
+    "CAM": "Webcam & Discord"
+   },
+   "metagame": true
+  },
+  {
+   "id": "DBS",
+   "name": "DBS: Masters",
+   "formats": {},
+   "platforms": {},
+   "metagame": true
+  },
+  {
+   "id": "BSS",
+   "name": "Battle Spirits Saga",
+   "formats": {},
+   "platforms": {},
+   "metagame": false
+  },
+  {
+   "id": "GUNDAM",
+   "name": "Gundam Card Game",
+   "formats": {},
+   "platforms": {},
+   "metagame": true
+  },
+  {
+   "id": "LORCANA",
+   "name": "Disney Lorcana",
+   "formats": {
+    "CONSTRUCTED": "Constructed",
+    "LIMITED": "Limited"
+   },
+   "platforms": {
+    "PB": "Pixelborn",
+    "TTS": "Tabletop Simulator",
+    "CAM": "Webcam & Discord"
+   },
+   "metagame": true
+  },
+  {
+   "id": "SWU",
+   "name": "Star Wars: Unlimited",
+   "formats": {},
+   "platforms": {},
+   "metagame": true
+  },
+  {
+   "id": "RB",
+   "name": "Riftbound",
+   "formats": {},
+   "platforms": {},
+   "metagame": true
+  },
+  {
+   "id": "POCKET",
+   "name": "Pokémon TCG Pocket",
+   "formats": {
+    "STANDARD": "Standard",
+    "NOEX": "NOEX"
+   },
+   "platforms": {},
+   "metagame": true
+  },
+  {
+   "id": "PGO",
+   "name": "Pokémon GO",
+   "formats": {},
+   "platforms": {},
+   "metagame": true
+  },
+  {
+   "id": "other",
+   "name": "Other",
+   "formats": {},
+   "platforms": {},
+   "metagame": false
+  }
+ ],
+ "limitless_LORCANA": {
+  "n": 50,
+  "ex": [
+   {
+    "game": "LORCANA",
+    "name": "pos release WILDS UNKNOWN",
+    "date": "2026-07-18T15:00:00.000Z",
+    "format": null,
+    "id": "6a5bb3ad52c24ac2da645aa6",
+    "players": 8,
+    "organizerId": 438
+   },
+   {
+    "game": "LORCANA",
+    "name": "Eternatus Card House Liga Semanal (Lorcana TCG)",
+    "date": "2026-02-13T22:30:00.000Z",
+    "format": "CONSTRUCTED",
+    "id": "698f1ff4545d43631df02177",
+    "players": 6,
+    "organizerId": 1270
+   },
+   {
+    "game": "LORCANA",
+    "name": "Draft Lorcana",
+    "date": "2026-02-06T22:30:00.000Z",
+    "format": "CONSTRUCTED",
+    "id": "698671486235e3ab106bc151",
+    "players": 6,
+    "organizerId": 1270
+   }
+  ],
+  "formats": [
+   "",
+   "CONSTRUCTED",
+   "LIMITED",
+   "None"
+  ]
+ },
+ "limitless_FAB": {
+  "n": 0,
+  "ex": [],
+  "formats": []
+ },
+ "limitless_RIFTBOUND": {
+  "n": 0,
+  "ex": [],
+  "formats": []
+ },
+ "limitless_DBS": {
+  "n": 14,
+  "ex": [
+   {
+    "game": "DBS",
+    "name": "XI Aniversario Homelands - DBS Masters",
+    "date": "2025-11-29T08:00:00.000Z",
+    "format": null,
+    "id": "68eedcc0dd7011c665c38842",
+    "players": 12,
+    "organizerId": 537
+   },
+   {
+    "game": "DBS",
+    "name": "Amsterdam Regional March 2025",
+    "date": "2025-03-16T07:00:00.000Z",
+    "format": null,
+    "id": "67cae5888f99a44fce346ef7",
+    "players": 66,
+    "organizerId": 1716
+   },
+   {
+    "game": "DBS",
+    "name": "Regional DBS Masters Homelands",
+    "date": "2024-09-14T08:30:00.000Z",
+    "format": null,
+    "id": "66771bf130c276060508011a",
+    "players": 58,
+    "organizerId": 537
+   }
+  ],
+  "formats": [
+   "None"
+  ]
+ },
+ "limitless_DBSFW": {
+  "n": 0,
+  "ex": [],
+  "formats": []
+ },
+ "limitless_GUNDAM": {
+  "n": 50,
+  "ex": [
+   {
+    "game": "GUNDAM",
+    "name": "Gundam",
+    "date": "2026-11-23T16:00:00.000Z",
+    "format": null,
+    "id": "6b03cfabe0b5cca158bbb96b",
+    "players": 7,
+    "organizerId": 1093
+   },
+   {
+    "game": "GUNDAM",
+    "name": "MOKI TOYS SHOP GCG NTA S4 - 1",
+    "date": "2026-11-23T12:00:00.000Z",
+    "format": null,
+    "id": "6b018827ada8eea1c94cf786",
+    "players": 4,
+    "organizerId": 2560
+   },
+   {
+    "game": "GUNDAM",
+    "name": "Starlight Hangar - GUNDAM CG GD06 Pre-release",
+    "date": "2026-11-21T08:30:00.000Z",
+    "format": null,
+    "id": "6af6bd3eb2fccaf0272d0b22",
+    "players": 6,
+    "organizerId": 2684
+   }
+  ],
+  "formats": [
+   "None"
+  ]
+ },
+ "topdeck_Disney Lorcana": {
+  "erreur": "HTTP Error 400: Bad Request"
+ },
+ "topdeck_Lorcana": {
+  "erreur": "HTTP Error 400: Bad Request"
+ },
+ "topdeck_Flesh and Blood": {
+  "erreur": "HTTP Error 400: Bad Request"
+ },
+ "topdeck_Riftbound": {
+  "erreur": "HTTP Error 400: Bad Request"
+ },
+ "topdeck_Dragon Ball Super Fusion World": {
+  "erreur": "HTTP Error 400: Bad Request"
+ },
+ "topdeck_Gundam": {
+  "erreur": "HTTP Error 429: Too Many Requests"
+ }
+}
