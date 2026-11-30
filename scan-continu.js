@@ -80,8 +80,9 @@
         V.busy = true;
         // D'abord le dessin de la carte (empreinte.js, une fraction de seconde) : s'il désigne une seule carte sans hésiter,
         // pas besoin de lire le texte (plusieurs secondes). Sinon on lit le texte, et les deux se combinent (fuseScan).
-        const im = await drawing(grabFrame(true));
+        const fr = grabFrame(true); let im = await drawing(fr);
         if (!V.on || !isScan()) break;
+        if (im && im.sure && im.group.length > 1) im = await parCode(fr, im);
         if (im && im.sure && im.group.length === 1 && im.best <= 36 && im.gap >= 20) onText('', false, im); // dessin très net (sur nos photos, les bonnes cartes sont à ≤ 18)
         else {
           const w = await getOcr();
@@ -94,6 +95,18 @@
     }
   }
   const wait = ms => new Promise(r => setTimeout(r, ms));
+  /* Même illustration dans plusieurs éditions (ou réimpressions sans image, M2a, MC…) : on lit seulement la petite zone du
+     code (« M2a 070/193 ») ; une seule édition qui correspond → le dessin ne désigne plus qu'elle (30/11/2026). */
+  async function parCode(src, im) {
+    if (!im || !im.sure || !im.group || typeof scanCode !== 'function') return im;
+    const eds = [...im.group, ...(typeof scanSoeurs === 'function' ? scanSoeurs(im.group) : [])]; if (eds.length < 2) return im;
+    try {
+      const blob = src instanceof Blob ? src : await new Promise(ok => src.toBlob(ok, 'image/jpeg', 0.92));
+      const c = blob && await scanCode(blob, eds);
+      if (c) return { ...im, group: [c], list: [{ c, d: im.best }, ...im.list.filter(x => x.c !== c)], gap: Math.max(im.gap, 20) };
+    } catch (e) { /* on garde le dessin seul */ }
+    return im;
+  }
 
   /* ---------- Une lecture → une carte ajoutée (ou un conseil) ---------- */
   // Mots imprimés sur toutes les cartes d'une langue (faiblesse, retraite…) : ils trahissent la langue même quand le nom
@@ -193,10 +206,11 @@
     let ok = 0, ko = 0; V.photos = files.length; drawHint();
     for (const f of files) {
       try {
-        const imP = drawing(f);
+        const imP = drawing(f).then(im => im && im.sure && im.group.length > 1 ? parCode(f, im) : im);
         const [cv, w] = await Promise.all([prepImage(f), getOcr()]);
+        const im = await imP; // la lecture de la zone du code utilise le même lecteur : elle passe avant le texte entier
         const { data } = await w.recognize(cv);
-        if (onText(data.text || '', true, await imP)) ok++; else ko++;
+        if (onText(data.text || '', true, im)) ok++; else ko++;
       } catch (e) { ko++; }
       V.photos--; drawHint();
     }
