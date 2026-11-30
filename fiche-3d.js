@@ -15,7 +15,7 @@
     const n = owned.reduce((s, it) => s + (it.qty || 1), 0);
     const pill = dl ? `<span class="pill ${dl.weak || !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}">${dl.d > 0 ? '+' : ''}${dl.d} % ${tr('sur 30 jours')}</span>` : '';
     const pd = priceDate(), date = pd ? new Date(pd.slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }) : '';
-    const src = PKM ? (date ? F('Cardmarket, {0}', date) : 'Cardmarket') : esc(SRC());
+    const src = PKM ? (date ? F('Cardmarket, {0}', date) : 'Cardmarket') : esc(SRCc(c));
     const col = !owned.length ? `<div class="ln">${tr('Pas encore dans ta collection')}</div>` : owned.slice(0, 2).map(it => {
       const e = ownValue(it, c), paid = ownPaid(it), q = it.qty || 1;
       const pv = e && paid != null ? e.u * q - toUser(paid) * q : null;

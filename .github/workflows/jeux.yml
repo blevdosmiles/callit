@@ -31,6 +31,7 @@ jobs:
           for l in fr de it pt; do sleep 1; curl -fsSL --retry 3 -o /tmp/y/cardinfo_$l.json "https://db.ygoprodeck.com/api/v7/cardinfo.php?language=$l" || true; done
           curl -fsSL --retry 3 -o /tmp/y/cardsets.json https://db.ygoprodeck.com/api/v7/cardsets.php
           curl -fsSL --retry 3 -o /tmp/y/products_singles_3.json https://downloads.s3.cardmarket.com/productCatalog/productList/products_singles_3.json || true
+          curl -fsSL --retry 3 -o /tmp/y/price_guide_3.json https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_3.json || true
           cd outils && python3 jeux_yugioh.py /tmp/y ../data/rates.json ../data/jeux/ygo.json
       - name: One Piece (liste officielle via punk-records + Cardmarket)
         continue-on-error: true
