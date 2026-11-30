@@ -1,0 +1,24 @@
+name: Pages HTML
+# Vérifie toutes les pages HTML du site (outils/verifier_html.py, sans réseau) : balises mal fermées,
+# id en double, titre/description/canonical/hreflang, liens et images qui pointent vers un fichier absent,
+# adresses du sitemap sans page. Lancé à chaque PR qui touche une page, et à la main.
+on:
+  pull_request:
+    paths:
+      - '**.html'
+      - sitemap.xml
+      - 'sitemaps/**'
+      - outils/verifier_html.py
+      - outils/pages_seo.py
+      - .github/workflows/pages_html.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Les pages HTML n'ont pas d'erreur
+        run: python3 outils/verifier_html.py --max 200
