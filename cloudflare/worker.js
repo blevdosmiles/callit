@@ -38,10 +38,10 @@ async function servirFichier(request, env, url) {
 // Aperçu du lien de l'accueil (Facebook, WhatsApp…) dans la langue du lecteur : callitcards.com/?l=en (le # qui suit
 // éventuellement, comme #/analyse, n'est pas lu par Facebook). Sans ?l, l'aperçu reste en français (index.html).
 const APERCU = {
-  en: { titre: 'CallIt! (Call It Cards) · daily prices and card collection', desc: 'Search in every language, daily prices in your currency, collection and wishlist. Pokémon, Magic, Yu-Gi-Oh! and One Piece. Free, nothing to install.', locale: 'en_GB' },
-  it: { titre: 'CallIt! (Call It Cards) · quotazione del giorno e collezione di carte', desc: 'Ricerca in tutte le lingue, quotazione del giorno nella tua valuta, collezione e lista dei desideri. Pokémon, Magic, Yu-Gi-Oh! e One Piece. Gratis, senza installazione.', locale: 'it_IT' },
-  es: { titre: 'CallIt! (Call It Cards) · cotización del día y colección de cartas', desc: 'Búsqueda en todos los idiomas, cotización del día en tu moneda, colección y lista de deseos. Pokémon, Magic, Yu-Gi-Oh! y One Piece. Gratis, sin instalación.', locale: 'es_ES' },
-  de: { titre: 'CallIt! (Call It Cards) · Tagespreise und Kartensammlung', desc: 'Suche in allen Sprachen, Tagespreise in deiner Währung, Sammlung und Wunschliste. Pokémon, Magic, Yu-Gi-Oh! und One Piece. Kostenlos, ohne Installation.', locale: 'de_DE' },
+  en: { titre: 'CallIt! (Call It Cards) · daily prices and card collection', desc: 'Search in every language, daily prices in your currency, collection and wishlist. Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood and Riftbound. Free, nothing to install.', locale: 'en_GB' },
+  it: { titre: 'CallIt! (Call It Cards) · quotazione del giorno e collezione di carte', desc: 'Ricerca in tutte le lingue, quotazione del giorno nella tua valuta, collezione e lista dei desideri. Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood e Riftbound. Gratis, senza installazione.', locale: 'it_IT' },
+  es: { titre: 'CallIt! (Call It Cards) · cotización del día y colección de cartas', desc: 'Búsqueda en todos los idiomas, cotización del día en tu moneda, colección y lista de deseos. Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood y Riftbound. Gratis, sin instalación.', locale: 'es_ES' },
+  de: { titre: 'CallIt! (Call It Cards) · Tagespreise und Kartensammlung', desc: 'Suche in allen Sprachen, Tagespreise in deiner Währung, Sammlung und Wunschliste. Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood und Riftbound. Kostenlos, ohne Installation.', locale: 'de_DE' },
 };
 function apercuLangue(reponse, l) {
   const t = APERCU[l], contenu = v => ({ element(e) { e.setAttribute('content', v); } });
