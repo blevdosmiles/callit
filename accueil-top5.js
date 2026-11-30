@@ -13,9 +13,9 @@
     const im = new Image(); im.crossOrigin = 'anonymous';
     im.onload = () => { try {
       const cv = document.createElement('canvas'); cv.width = 24; cv.height = 34; const g = cv.getContext('2d');
-      if (PKM) g.drawImage(im, im.width * .1, im.height * .12, im.width * .8, im.height * .38, 0, 0, 24, 34); else g.drawImage(im, 0, im.height * .86, im.width, im.height * .1, 0, 0, 24, 34);
+      if (PKM) g.drawImage(im, im.width * .1, im.height * .08, im.width * .8, im.height * .84, 0, 0, 24, 34); // toute la carte sans la bordure (30/11/2026 : le violet du fond d'un Roigada, hors du dessin, était ignoré) else g.drawImage(im, 0, im.height * .86, im.width, im.height * .1, 0, 0, 24, 34);
       const px = g.getImageData(0, 0, 24, 34).data, bins = new Array(12).fill(0);
-      for (let i = 0; i < px.length; i += 4) { const r = px[i], gg = px[i + 1], b = px[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn; if (mx < 60 || d / mx < .35) continue;
+      for (let i = 0; i < px.length; i += 4) { const r = px[i], gg = px[i + 1], b = px[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn; if (mx < 35 || d / mx < .3) continue; // couleurs sombres comptées aussi (violet foncé)
         const h = (mx === r ? (gg - b) / d : mx === gg ? 2 + (b - r) / d : 4 + (r - gg) / d) * 60; bins[Math.floor(((h + 360) % 360) / 30)] += Math.pow(d / mx, 3); }
       const out = []; for (const [, i] of bins.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0])) { const h = i * 30 + 15; if (out.every(o => dist(o, h) > 50)) out.push(h); if (out.length === 3) break; }
       // jaunes et verts (40 à 110°) : sur le fond sombre ils donnent un nuage olive terne qu'on ne voit presque pas (5e carte du Top 5,
