@@ -58,19 +58,21 @@
   function feuilleCompte(act) {
     const quoi = act && act.k === 'vote' ? tr('Pour que ton vote compte') : act && act.k === 'publier' ? tr('Pour publier tes cartes') : tr('Pour voter, publier et suivre des collectionneurs');
     const d = document.createElement('dialog'); d.className = 'sheet';
-    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Crée ton compte gratuit')}</b>
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Ton compte gratuit')}</b>
     <p class="small" style="margin:0">${esc(quoi)}. ${tr('Les autres ne voient que ton pseudo, jamais ton e-mail.')}</p>
     <input class="fld" name="e" type="email" inputmode="email" autocomplete="email" placeholder="${tr('Ton adresse e-mail')}" required>
     <div class="so-err small" role="alert"></div>
-    <div class="small">${tr('Déjà un compte ? Mets la même adresse : le lien te connecte.')}</div>
-    <div class="btns"><button class="btn" value="cancel" formnovalidate>${tr('Annuler')}</button><button class="btn primary" value="ok">${tr('Recevoir le lien')}</button></div></form>`;
+    <div class="row" style="gap:8px"><button class="btn primary" style="flex:1" value="ok">${tr('Créer mon compte')}</button><button class="btn" style="flex:1" value="connecter">${tr('Me connecter')}</button></div>
+    <button class="linkbtn" style="align-self:center" value="cancel" formnovalidate>${tr('Annuler')}</button></form>`;
     document.body.appendChild(d);
     d.querySelector('form').addEventListener('submit', async e => {
-      if (!e.submitter || e.submitter.value !== 'ok') { save('slAttente', null); return; }
+      if (!e.submitter || (e.submitter.value !== 'ok' && e.submitter.value !== 'connecter')) { save('slAttente', null); return; }
+      const cx = e.submitter.value === 'connecter';
       e.preventDefault();
       const em = d.querySelector('[name=e]').value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { d.querySelector('.so-err').textContent = tr('Vérifie ton adresse e-mail.'); return; }
       e.submitter.disabled = true; save('retourConnexion', location.hash);
-      try { await sendMagicLink(em); } catch (er) { /* le message d'erreur vient de sendMagicLink */ }
+      try { await sendMagicLink(em, cx); } catch (er) { /* le message d'erreur vient de sendMagicLink */ }
+      if (cx && acctInconnu === em) { e.submitter.disabled = false; d.querySelector('.so-err').textContent = F('Aucun compte avec {0}. Vérifie l’adresse, ou touche « Créer mon compte ».', em); return; }
       d.querySelector('form').innerHTML = `<b style="font-size:var(--t-l)">${tr('Regarde tes e-mails')}</b><p style="margin:0">${F('Lien envoyé à {0}. Ouvre-le sur cet appareil : tu reviens ici, connecté.', `<b>${esc(em)}</b>`)}${act && act.k === 'vote' ? ' ' + tr('Ton vote partira tout seul.') : ''}</p><p class="small" style="margin:0">${tr('Pense à regarder dans les indésirables.')}</p><div class="btns"><button class="btn primary" value="cancel">${tr('OK')}</button></div>`;
     });
     d.addEventListener('close', () => d.remove());

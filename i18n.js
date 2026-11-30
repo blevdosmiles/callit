@@ -78,8 +78,49 @@ function i18nApply(root) {
   const els = root.querySelectorAll ? [root, ...root.querySelectorAll('[placeholder],[aria-label],[title]')] : [];
   for (const el of els) for (const a of I18N_ATTRS) { const v0 = el.getAttribute && el.getAttribute(a); if (v0) { const v = tr(v0); if (v !== v0) el.setAttribute(a, v); } }
 }
+/* Marque (29/11/2026, règle de Jérémie) : dans « CallIt! », le « It! » est toujours en vert CallIt!, partout où le nom
+   s'affiche en texte. Plutôt que de retoucher chaque phrase (et de casser les traductions, qui cherchent la phrase entière),
+   on habille le texte affiché, après la traduction : « Call » + <span class="it">It!</span>.
+   Pas touché : champs de saisie, listes déroulantes, dessins (svg, canvas, images partagées) et textes posés sur un fond vert
+   (bouton principal), où le vert disparaîtrait. Sur un bloc inversé (texte clair en mode clair, foncé en mode sombre),
+   le vert de l'autre mode est pris (.it-inv) pour rester lisible. */
+const BRAND_RE = /CallIt!/;
+const lum = c => { const m = String(c).match(/[\d.]+/g); if (!m || m.length < 3) return null; const [r, g, b] = m.map(Number); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
+function brandGreenBg(el) {
+  for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
+    const bg = getComputedStyle(e).backgroundColor, m = String(bg).match(/[\d.]+/g);
+    if (!m || (m.length > 3 && +m[3] < 0.5)) continue;
+    const [r, g, b] = m.map(Number); return g > r + 40 && g > b + 20;
+  }
+  return false;
+}
+function brandApply(root) {
+  if (!root) return;
+  const el = root.nodeType === 3 ? root.parentElement : root;
+  if (!el || el.nodeType !== 1 || !BRAND_RE.test(el.textContent || '')) return;
+  const nodes = [];
+  if (root.nodeType === 3) { if (BRAND_RE.test(root.nodeValue)) nodes.push(root); }
+  else { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => BRAND_RE.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT }); while (w.nextNode()) nodes.push(w.currentNode); }
+  const bodyL = lum(getComputedStyle(document.body).color);
+  for (const n of nodes) {
+    const p = n.parentElement;
+    if (!p || p.closest('script,style,textarea,title,option,select,svg,noscript,.it,.call,[contenteditable],[data-nobrand]') || brandGreenBg(p)) continue;
+    const L = lum(getComputedStyle(p).color), inv = L != null && bodyL != null && (L > 0.5) !== (bodyL > 0.5);
+    // « Call » en noir gras (blanc en mode sombre), jamais gris, même dans une petite phrase grise (30/11/2026, Jérémie)
+    const parts = n.nodeValue.split(/(Call)(?=It!)|(?<=Call)(It!)/).filter(t => t != null), frag = document.createDocumentFragment();
+    for (const t of parts) {
+      if (t === 'Call') { const s = document.createElement('span'); s.className = inv ? 'call call-inv' : 'call'; s.textContent = t; frag.appendChild(s); }
+      else if (t === 'It!') { const s = document.createElement('span'); s.className = inv ? 'it it-inv' : 'it'; s.textContent = t; frag.appendChild(s); }
+      else if (t) frag.appendChild(document.createTextNode(t));
+    }
+    n.parentNode.replaceChild(frag, n);
+  }
+}
 i18nReady.then(() => {
-  if (UI === 'fr') return;
-  const go = () => { i18nApply(document.body); new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) i18nApply(n); }).observe(document.body, { childList: true, subtree: true }); };
+  const go = () => {
+    const apply = n => { if (UI !== 'fr') i18nApply(n); brandApply(n); };
+    apply(document.body);
+    new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.isConnected) apply(n); }).observe(document.body, { childList: true, subtree: true });
+  };
   if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
 });

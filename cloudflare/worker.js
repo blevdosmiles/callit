@@ -5,6 +5,7 @@
 
 import { analyse, nettoyer, tropDEnvois } from './analyse.js';
 import { routeAlerte, verifierAlertes } from './alertes.js';
+import { envoyerRappels, annoncerSorties } from './rappels.js';
 // Anciennes adresses de pages renommées (nom d'illustrateur corrigé) → nouvelle adresse. Fait par outils/pages_seo.py.
 import ANCIENNES from './anciennes-adresses.json';
 
@@ -38,10 +39,10 @@ async function servirFichier(request, env, url) {
 // Aperçu du lien de l'accueil (Facebook, WhatsApp…) dans la langue du lecteur : callitcards.com/?l=en (le # qui suit
 // éventuellement, comme #/analyse, n'est pas lu par Facebook). Sans ?l, l'aperçu reste en français (index.html).
 const APERCU = {
-  en: { titre: 'CallIt! (Call It Cards) · daily prices and card collection', desc: 'Search in every language, daily prices in your currency, collection and wishlist. Pokémon, Magic, Yu-Gi-Oh! and One Piece. Free, nothing to install.', locale: 'en_GB' },
-  it: { titre: 'CallIt! (Call It Cards) · quotazione del giorno e collezione di carte', desc: 'Ricerca in tutte le lingue, quotazione del giorno nella tua valuta, collezione e lista dei desideri. Pokémon, Magic, Yu-Gi-Oh! e One Piece. Gratis, senza installazione.', locale: 'it_IT' },
-  es: { titre: 'CallIt! (Call It Cards) · cotización del día y colección de cartas', desc: 'Búsqueda en todos los idiomas, cotización del día en tu moneda, colección y lista de deseos. Pokémon, Magic, Yu-Gi-Oh! y One Piece. Gratis, sin instalación.', locale: 'es_ES' },
-  de: { titre: 'CallIt! (Call It Cards) · Tagespreise und Kartensammlung', desc: 'Suche in allen Sprachen, Tagespreise in deiner Währung, Sammlung und Wunschliste. Pokémon, Magic, Yu-Gi-Oh! und One Piece. Kostenlos, ohne Installation.', locale: 'de_DE' },
+  en: { titre: 'CallIt! (Call It Cards) · daily prices and card collection', desc: 'Search in every language, daily prices in your currency, collection and wishlist. Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam and Digimon. Free, nothing to install.', locale: 'en_GB' },
+  it: { titre: 'CallIt! (Call It Cards) · quotazione del giorno e collezione di carte', desc: 'Ricerca in tutte le lingue, quotazione del giorno nella tua valuta, collezione e lista dei desideri. Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam e Digimon. Gratis, senza installazione.', locale: 'it_IT' },
+  es: { titre: 'CallIt! (Call It Cards) · cotización del día y colección de cartas', desc: 'Búsqueda en todos los idiomas, cotización del día en tu moneda, colección y lista de deseos. Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam y Digimon. Gratis, sin instalación.', locale: 'es_ES' },
+  de: { titre: 'CallIt! (Call It Cards) · Tagespreise und Kartensammlung', desc: 'Suche in allen Sprachen, Tagespreise in deiner Währung, Sammlung und Wunschliste. Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam und Digimon. Kostenlos, ohne Installation.', locale: 'de_DE' },
 };
 function apercuLangue(reponse, l) {
   const t = APERCU[l], contenu = v => ({ element(e) { e.setAttribute('content', v); } });
@@ -126,9 +127,10 @@ export default {
   },
 
   // Crons (wrangler.jsonc, « triggers ») : chaque heure, efface les analyses partagées de plus de 7 jours ;
+  // chaque heure aussi, les rappels « Me prévenir » des sorties (cloudflare/rappels.js, envoi à 18 h) ;
   // toutes les 5 minutes, regarde s'il y a de nouvelles demandes testeur à signaler (cloudflare/alertes.js).
   async scheduled(event, env, ctx) {
-    if (event.cron === '23 * * * *') ctx.waitUntil(nettoyer(env));
+    if (event.cron === '23 * * * *') { ctx.waitUntil(nettoyer(env)); ctx.waitUntil(envoyerRappels(env)); ctx.waitUntil(annoncerSorties(env)); } // rappels « Me prévenir » : seulement à 18 h (Paris)
     ctx.waitUntil(verifierAlertes(env));
   },
 };

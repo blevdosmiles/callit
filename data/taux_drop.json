@@ -1,0 +1,277 @@
+{
+ "_": "Taux de tirage par booster (en %, cartes d'une rareté, n'importe laquelle) relevés à la main dans les articles « Pull Rates » de TCGplayer (boosters anglais ouverts par le TCGplayer Authentication Center). n = boosters ouverts, d = date de l'article ou de sa mise à jour, u = article. Une clé de set (ex. 30th-c) vise toutes les cartes de ce set (Collection Classique). inconnu = raretés que TCGplayer n'a pas pu mesurer. Prismatic : la ligne Double rare de l'article reprend le chiffre exact de Surging Sparks (même marge d'erreur, impossible sur 1 200 boosters), on ne l'utilise pas. Relevé le 30/11/2026.",
+ "source": "TCGplayer",
+ "releve": "2026-11-30",
+ "sets": {
+  "me05": {
+   "n": 4000,
+   "d": "2026-11-09",
+   "u": "https://www.tcgplayer.com/content/article/Pok%C3%A9mon-TCG-Pitch-Black-Pull-Rates/069a5fda-2d1f-44a1-97de-b6dcdc5abfb8/",
+   "r": {
+    "Double rare": 21.02,
+    "Ultra Rare": 8.3,
+    "Illustration rare": 11.01,
+    "Special illustration rare": 1.25,
+    "Mega Hyper Rare": 0.09
+   }
+  },
+  "me04": {
+   "n": 8500,
+   "d": "2026-11-09",
+   "u": "https://www.tcgplayer.com/content/article/Pok%C3%A9mon-TCG-Chaos-Rising-Pull-Rates/304e8bfc-175a-4d31-93fe-5bb1be11e5d2/",
+   "r": {
+    "Double rare": 20.3,
+    "Ultra Rare": 8.29,
+    "Illustration rare": 10.66,
+    "Special illustration rare": 1.21,
+    "Mega Hyper Rare": 0.1
+   }
+  },
+  "me03": {
+   "n": 3500,
+   "d": "2026-11-09",
+   "u": "https://www.tcgplayer.com/content/article/Pok%C3%A9mon-TCG-Perfect-Order-Pull-Rates/73148119-ebcb-40b7-84b6-52b3a6d0c631/",
+   "r": {
+    "Double rare": 20.97,
+    "Ultra Rare": 8.54,
+    "Illustration rare": 11.2,
+    "Special illustration rare": 1.23,
+    "Mega Hyper Rare": 0.06
+   }
+  },
+  "me02.5": {
+   "n": 2000,
+   "d": "2026-11-09",
+   "u": "https://www.tcgplayer.com/content/article/Pok%C3%A9mon-TCG-Ascended-Heroes-Pull-Rates/60143d94-88a7-42ce-8e73-babd7b3fabd6/",
+   "r": {
+    "Double rare": 20.37,
+    "Ultra Rare": 4.81,
+    "Mega Attack Rare": 3.47,
+    "Illustration rare": 11.25,
+    "Special illustration rare": 1.44,
+    "Mega Hyper Rare": 0.19
+   }
+  },
+  "me02": {
+   "n": 5000,
+   "d": "2026-11-09",
+   "u": "https://www.tcgplayer.com/content/article/Pok%C3%A9mon-TCG-Phantasmal-Flames-Pull-Rates/9abae60d-b7fb-448f-874e-176f78d6a6ca/",
+   "r": {
+    "Double rare": 20.77,
+    "Ultra Rare": 8.06,
+    "Illustration rare": 10.97,
+    "Special illustration rare": 1.25,
+    "Mega Hyper Rare": 0.08
+   }
+  },
+  "me01": {
+   "n": 5000,
+   "d": "2026-11-09",
+   "u": "https://www.tcgplayer.com/content/article/Pok%C3%A9mon-TCG-Mega-Evolution-Pull-Rates/40cbeedc-21ce-473b-aef1-74e3969d9f91/",
+   "r": {
+    "Double rare": 20.91,
+    "Ultra Rare": 8.23,
+    "Illustration rare": 10.89,
+    "Special illustration rare": 0.99,
+    "Mega Hyper Rare": 0.08
+   }
+  },
+  "30th": {
+   "n": 3000,
+   "d": "2026-09-24",
+   "u": "https://www.tcgplayer.com/content/article/Pok%C3%A9mon-TCG-30th-Celebration-Pull-Rates/587b3657-481a-4ab8-827c-68cd3ab585b0/",
+   "r": {
+    "Double rare": 21.02,
+    "Illustration rare": 19.72,
+    "30th-c": 10.15,
+    "Special illustration rare": 4.88,
+    "Futuristic Rare": 0.83
+   },
+   "inconnu": [
+    "RGB Rare"
+   ]
+  },
+  "sv10.5b": {
+   "n": 700,
+   "d": "2025-07-21",
+   "u": "https://www.tcgplayer.com/content/article/Pok%C3%A9mon-TCG-Black-Bolt-and-White-Flare-Pull-Rates/bac92199-a2a7-4668-b4a4-2647a111776f/",
+   "r": {
+    "Double rare": 21.11,
+    "Ultra Rare": 5.83,
+    "Illustration rare": 16.39,
+    "Special illustration rare": 1.25
+   },
+   "inconnu": [
+    "Black White Rare"
+   ],
+   "note": "petit échantillon"
+  },
+  "sv10.5w": {
+   "n": 700,
+   "d": "2025-07-21",
+   "u": "https://www.tcgplayer.com/content/article/Pok%C3%A9mon-TCG-Black-Bolt-and-White-Flare-Pull-Rates/bac92199-a2a7-4668-b4a4-2647a111776f/",
+   "r": {
+    "Double rare": 21.11,
+    "Ultra Rare": 5.83,
+    "Illustration rare": 16.39,
+    "Special illustration rare": 1.25
+   },
+   "inconnu": [
+    "Black White Rare"
+   ],
+   "note": "petit échantillon"
+  },
+  "sv10": {
+   "n": 8000,
+   "d": "2025-05-30",
+   "u": "https://www.tcgplayer.com/content/article/Pok%C3%A9mon-TCG-Destined-Rivals-Pull-Rates/43ba832e-44c9-45a4-ae2e-594df2defdda/",
+   "r": {
+    "Double rare": 19.83,
+    "Ultra Rare": 6.39,
+    "Illustration rare": 8.29,
+    "Special illustration rare": 1.06,
+    "Hyper rare": 0.67
+   }
+  },
+  "sv09": {
+   "n": 8000,
+   "d": "2025-03-28",
+   "u": "https://www.tcgplayer.com/content/article/Pok%C3%A9mon-TCG-Journey-Together-Pull-Rates/1b9f379f-97cb-45cc-b6f6-a1a070a422cd/",
+   "r": {
+    "Double rare": 20.29,
+    "Ultra Rare": 6.54,
+    "Illustration rare": 8.5,
+    "Special illustration rare": 1.16,
+    "Hyper rare": 0.73
+   }
+  },
+  "sv08.5": {
+   "n": 1200,
+   "d": "2025-01-17",
+   "u": "https://www.tcgplayer.com/content/article/Pok%C3%A9mon-TCG-Prismatic-Evolutions-Pull-Rates/d94889ea-f76a-4a13-b74d-5b0b071220a7/",
+   "r": {
+    "Ultra Rare": 7.46,
+    "ACE SPEC Rare": 4.68,
+    "Special illustration rare": 2.22,
+    "Hyper rare": 0.56
+   },
+   "inconnu": [
+    "Double rare"
+   ]
+  },
+  "sv08": {
+   "n": 8000,
+   "d": "2024-11-08",
+   "u": "https://www.tcgplayer.com/content/article/Pok%C3%A9mon-TCG-Surging-Sparks-Pull-Rates/6ccfb6ab-f26a-4ce8-bab5-5f91c85ec70e/",
+   "r": {
+    "Double rare": 16.94,
+    "Ultra Rare": 6.74,
+    "ACE SPEC Rare": 5.03,
+    "Illustration rare": 7.67,
+    "Special illustration rare": 1.15,
+    "Hyper rare": 0.53
+   }
+  },
+  "sv07": {
+   "n": 8000,
+   "d": "2024-09-13",
+   "u": "https://www.tcgplayer.com/content/article/Pok%C3%A9mon-TCG-Stellar-Crown-Pull-Rates/2c0743dd-dbd0-4504-9ff8-be5a72dd04d1/",
+   "r": {
+    "Double rare": 16.9,
+    "Ultra Rare": 6.75,
+    "ACE SPEC Rare": 4.94,
+    "Illustration rare": 7.79,
+    "Special illustration rare": 1.11,
+    "Hyper rare": 0.73
+   }
+  },
+  "sv06": {
+   "n": 8000,
+   "d": "2024-05-24",
+   "u": "https://www.tcgplayer.com/content/article/Pok%C3%A9mon-TCG-Twilight-Masquerade-Pull-Rates/f3eea967-e5fb-4108-8655-bb1c89587628/",
+   "r": {
+    "Double rare": 16.93,
+    "Ultra Rare": 6.61,
+    "ACE SPEC Rare": 5.06,
+    "Illustration rare": 7.73,
+    "Special illustration rare": 1.17,
+    "Hyper rare": 0.68
+   }
+  },
+  "sv05": {
+   "n": 8000,
+   "d": "2024-03-22",
+   "u": "https://www.tcgplayer.com/content/article/Pok%C3%A9mon-TCG-Temporal-Forces-Pull-Rates/28c0ad22-00a4-428f-b22d-e7fee9ec50bc/",
+   "r": {
+    "Double rare": 16.83,
+    "Ultra Rare": 6.67,
+    "ACE SPEC Rare": 5.0,
+    "Illustration rare": 7.72,
+    "Special illustration rare": 1.17,
+    "Hyper rare": 0.72
+   }
+  },
+  "sv04.5": {
+   "n": 1500,
+   "d": "2024-01-26",
+   "u": "https://www.tcgplayer.com/content/article/Pok%C3%A9mon-TCG-Paldean-Fates-Pull-Rates/23de3e93-0d0f-4ae0-abc4-13664f3001a3/",
+   "r": {
+    "Double rare": 15.89,
+    "Ultra Rare": 6.61,
+    "Shiny rare": 25.44,
+    "Shiny Ultra Rare": 7.72,
+    "Illustration rare": 7.22,
+    "Special illustration rare": 1.72,
+    "Hyper rare": 1.61
+   }
+  },
+  "sv04": {
+   "n": 8000,
+   "d": "2023-11-04",
+   "u": "https://www.tcgplayer.com/content/article/Pok%C3%A9mon-TCG-Paradox-Rift-Pull-Rates/0b5fb648-38fc-4f61-a6af-57c2737b4a48/",
+   "r": {
+    "Double rare": 15.57,
+    "Ultra Rare": 6.64,
+    "Illustration rare": 7.7,
+    "Special illustration rare": 2.11,
+    "Hyper rare": 1.22
+   }
+  },
+  "sv03.5": {
+   "n": 1500,
+   "d": "2023-09-22",
+   "u": "https://www.tcgplayer.com/content/article/Pok%C3%A9mon-TCG-Scarlet-Violet%E2%80%94151-Pull-Rates/b237df74-fbb0-40d0-9e13-d69ee6e804d9/",
+   "r": {
+    "Double rare": 13.28,
+    "Ultra Rare": 6.44,
+    "Illustration rare": 8.5,
+    "Special illustration rare": 3.11,
+    "Hyper rare": 1.94
+   }
+  },
+  "sv03": {
+   "n": 8000,
+   "d": "2023-08-11",
+   "u": "https://www.tcgplayer.com/content/article/Pok%C3%A9mon-TCG-Obsidian-Flames-Pull-Rates/e2a66999-a7b5-4621-9765-c9a132e04bd2/",
+   "r": {
+    "Double rare": 13.61,
+    "Ultra Rare": 6.63,
+    "Illustration rare": 7.6,
+    "Special illustration rare": 3.13,
+    "Hyper rare": 1.92
+   }
+  },
+  "sv02": {
+   "n": 8000,
+   "d": "2023-06-09",
+   "u": "https://www.tcgplayer.com/content/article/Pok%C3%A9mon-TCG-Paldea-Evolved-Pull-Rates/1b7d3e70-9542-4a50-8692-1661e2316521/",
+   "r": {
+    "Double rare": 13.72,
+    "Ultra Rare": 6.64,
+    "Illustration rare": 7.7,
+    "Special illustration rare": 3.17,
+    "Hyper rare": 1.76
+   }
+  }
+ }
+}

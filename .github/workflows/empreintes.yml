@@ -11,6 +11,10 @@ on:
         description: 'Mesurer aussi la reconnaissance (photos simulées, environ 30 min)'
         type: boolean
         default: false
+      propre:
+        description: 'Essai sur des photos « bien prises » (carte grande, peu penchée) au lieu des photos difficiles'
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency: empreintes-${{ github.ref }}
@@ -43,9 +47,15 @@ jobs:
       - name: Empreintes Magic
         continue-on-error: true
         run: node outils/empreintes_jeux.mjs --jeu mtg --cache cache-empreintes
+      # Nouveaux jeux (30/11/2026) : Lorcana, Flesh and Blood, Riftbound, et tout jeu ajouté ensuite dans data/jeux/
+      - name: Empreintes des nouveaux jeux
+        continue-on-error: true
+        run: |
+          for f in data/jeux/*.json; do g=$(basename $f .json); case $g in sport|ygo|op|mtg) continue;; esac
+            node outils/empreintes_jeux.mjs --jeu $g --cache cache-empreintes || echo "::warning::empreintes $g en échec"; done
       - name: Essai sur photos simulées (empreinte seule)
         if: inputs.essai
-        run: node outils/essai_empreintes.mjs --n 300 --dossier /tmp/essai-photos
+        run: node outils/essai_empreintes.mjs --n 300 --dossier /tmp/essai-photos ${{ inputs.propre && '--propre' || '' }}
       - name: Essai dans le navigateur, avant / après
         if: inputs.essai
         run: |
@@ -53,11 +63,21 @@ jobs:
           python3 -m http.server 8000 >/dev/null 2>&1 &
           sleep 2
           node outils/essai_scan_navigateur.mjs --dossier /tmp/essai-photos --site http://localhost:8000/ --max 150 --sortie /tmp/essai-scan.json
+      # Autres jeux : même essai, avec les grandes images (le texte imprimé y est lisible), 100 photos par jeu
+      - name: Essai des autres jeux
+        if: inputs.essai
+        continue-on-error: true
+        run: |
+          curl -s -o /dev/null http://localhost:8000/ || { python3 -m http.server 8000 >/dev/null 2>&1 & sleep 2; }
+          for g in $(ls data/empreintes-*.json | sed 's/.*empreintes-\(.*\)\.json/\1/'); do
+            node outils/essai_empreintes.mjs --jeu $g --n 100 --dossier /tmp/essai-$g ${{ inputs.propre && '--propre' || '' }} | grep -E 'photos|sûre si distance ≤ 64 et écart ≥ 12' || true
+            node outils/essai_scan_navigateur.mjs --jeu $g --dossier /tmp/essai-$g --site http://localhost:8000/ --max 100 --sortie /tmp/essai-scan-$g.json || true
+          done
       - uses: actions/upload-artifact@v4
         if: always() && (inputs.essai)
         with:
           name: essai-scan
-          path: /tmp/essai-scan.json
+          path: /tmp/essai-scan*.json
           retention-days: 14
       - name: Enregistrer
         run: |

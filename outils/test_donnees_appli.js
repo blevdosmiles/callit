@@ -12,7 +12,8 @@ if (!m) { console.error('app.js : bloc <colonnes> introuvable'); process.exit(1)
 const { lireBase, lireImages } = new Function(m[0] + '\nreturn { lireBase, lireImages };')();
 
 const SOURCES = { pkm: 'data/cards.json', mtg: 'data/jeux/mtg.json', ygo: 'data/jeux/ygo.json', op: 'data/jeux/op.json',
-  lor: 'data/jeux/lor.json', fab: 'data/jeux/fab.json', rb: 'data/jeux/rb.json' };
+  lor: 'data/jeux/lor.json', fab: 'data/jeux/fab.json', rb: 'data/jeux/rb.json',
+  gun: 'data/jeux/gun.json', dg: 'data/jeux/dg.json' };
 const lire = f => JSON.parse(fs.readFileSync(path.join(racine, f), 'utf8'));
 let erreurs = 0;
 const faute = msg => { erreurs++; if (erreurs <= 20) console.log('  ERREUR', msg); };

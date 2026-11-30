@@ -36,11 +36,11 @@ T = {
                t_sets='Tous les sets de cartes Pokémon, du plus récent au plus ancien | CallIt!', d_sets='Les {n} sets de cartes Pokémon, avec la liste complète de leurs cartes.',
                t_pokes='Cartes Pokémon par Pokémon | CallIt!', d_pokes='Trouve toutes les cartes de ton Pokémon préféré, set par set.',
                t_ills='Illustrateurs des cartes Pokémon | CallIt!', d_ills='Les illustrateurs des cartes Pokémon et toutes leurs cartes.',
-               t_home='CallIt! (Call It Cards) · collection de cartes Pokémon, Magic, Yu-Gi-Oh! et One Piece, pensée pour l\'Europe',
+               t_home='CallIt! (callitcards) · collection de cartes Pokémon, Magic, Yu-Gi-Oh! et One Piece, pensée pour l\'Europe',
                d_home='Recherche tes cartes dans toutes les langues, suis leur cote du jour dans ta devise et gère ta collection et ta liste d\'envies. Gratuit, sans installation.',
                h_home='Tes cartes, leur cote, ta collection.', pitch=['Recherche parmi plus de 40 000 cartes Pokémon, en français, anglais, allemand, espagnol, italien, japonais et plus.',
                'Cote du jour (guide de prix public Cardmarket), affichée dans la devise de ton pays.', 'Collection et liste d\'envies, synchronisées si tu crées un compte.',
-               'Aussi pour Magic, Yu-Gi-Oh! et One Piece.'],
+               'Aussi pour Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam et Digimon.'],
                of='{0} cartes', of1='1 carte', t_ill1='{name} : 1 carte Pokémon illustrée | CallIt!', d_ill1='La carte Pokémon illustrée par {name}. Cote du jour et collection avec CallIt!', d_poke1='La carte {name} : set, numéro, année et illustrateur. Cote du jour et collection avec CallIt!', see='Voir', legal='Pokémon et les noms des Pokémon sont des marques de Nintendo, Creatures et GAME FREAK. CallIt! est un site indépendant, non affilié à The Pokémon Company, Nintendo ni Cardmarket. Images : TCGdex.',
                legal_short='Site indépendant, non affilié à The Pokémon Company ni à Nintendo. Images : TCGdex.', privacy='Confidentialité', unknown_ill='Illustrateur inconnu', other='Autres cartes de ce Pokémon'),
     'en': dict(card='card', ill='illustrator', sets='Sets', set='Set', number='Number', rarity='Rarity', illustrator='Illustrator', type='Type',
@@ -57,11 +57,11 @@ T = {
                t_sets='All Pokémon card sets, newest first | CallIt!', d_sets='All {n} Pokémon card sets, with the complete list of their cards.',
                t_pokes='Pokémon cards by Pokémon | CallIt!', d_pokes='Find every card of your favourite Pokémon, set by set.',
                t_ills='Pokémon card illustrators | CallIt!', d_ills='The illustrators of Pokémon cards and all their cards.',
-               t_home='CallIt! (Call It Cards) · Pokémon, Magic, Yu-Gi-Oh! and One Piece card collection, made for Europe',
+               t_home='CallIt! (callitcards) · Pokémon, Magic, Yu-Gi-Oh! and One Piece card collection, made for Europe',
                d_home='Search your cards in every language, follow today\'s price in your currency, manage your collection and wishlist. Free, nothing to install.',
                h_home='Your cards, their price, your collection.', pitch=['Search more than 40,000 Pokémon cards in English, French, German, Spanish, Italian, Japanese and more.',
                'Today\'s price (Cardmarket public price guide), shown in your country\'s currency.', 'Collection and wishlist, synced if you create an account.',
-               'Also for Magic, Yu-Gi-Oh! and One Piece.'],
+               'Also for Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam and Digimon.'],
                of='{0} cards', of1='1 card', t_ill1='{name}: 1 illustrated Pokémon card | CallIt!', d_ill1='The Pokémon card illustrated by {name}. Today\'s price and collection with CallIt!', d_poke1='The {name} card: set, number, year and illustrator. Today\'s price and collection with CallIt!', see='See', legal='Pokémon and Pokémon character names are trademarks of Nintendo, Creatures and GAME FREAK. CallIt! is an independent website, not affiliated with The Pokémon Company, Nintendo or Cardmarket. Images: TCGdex.',
                legal_short='Independent website, not affiliated with The Pokémon Company or Nintendo. Images: TCGdex.', privacy='Privacy', unknown_ill='Unknown illustrator', other='Other cards of this Pokémon'),
     'de': dict(card='karte', ill='illustrator', sets='Sets', set='Set', number='Nummer', rarity='Seltenheit', illustrator='Illustration', type='Typ',
@@ -78,11 +78,11 @@ T = {
                t_sets='Alle Pokémon-Kartensets, neueste zuerst | CallIt!', d_sets='Alle {n} Pokémon-Kartensets mit der vollständigen Liste ihrer Karten.',
                t_pokes='Pokémon-Karten nach Pokémon | CallIt!', d_pokes='Finde alle Karten deines Lieblings-Pokémon, Set für Set.',
                t_ills='Illustratoren der Pokémon-Karten | CallIt!', d_ills='Die Illustratoren der Pokémon-Karten und alle ihre Karten.',
-               t_home='CallIt! (Call It Cards) · Sammlung für Pokémon-, Magic-, Yu-Gi-Oh!- und One-Piece-Karten, gemacht für Europa',
+               t_home='CallIt! (callitcards) · Sammlung für Pokémon-, Magic-, Yu-Gi-Oh!- und One-Piece-Karten, gemacht für Europa',
                d_home='Suche deine Karten in allen Sprachen, verfolge den Tagespreis in deiner Währung, verwalte Sammlung und Wunschliste. Kostenlos, ohne Installation.',
                h_home='Deine Karten, ihr Preis, deine Sammlung.', pitch=['Suche unter mehr als 40.000 Pokémon-Karten, auf Deutsch, Englisch, Französisch, Spanisch, Italienisch, Japanisch und mehr.',
                'Tagespreis (öffentlicher Cardmarket-Preisführer), angezeigt in der Währung deines Landes.', 'Sammlung und Wunschliste, synchronisiert mit einem Konto.',
-               'Auch für Magic, Yu-Gi-Oh! und One Piece.'],
+               'Auch für Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam und Digimon.'],
                of='{0} Karten', of1='1 Karte', t_ill1='{name}: 1 illustrierte Pokémon-Karte | CallIt!', d_ill1='Die von {name} illustrierte Pokémon-Karte. Tagespreis und Sammlung mit CallIt!', d_poke1='Die Karte {name}: Set, Nummer, Jahr und Illustrator. Tagespreis und Sammlung mit CallIt!', see='Ansehen', legal='Pokémon und die Namen der Pokémon sind Marken von Nintendo, Creatures und GAME FREAK. CallIt! ist eine unabhängige Website, nicht verbunden mit The Pokémon Company, Nintendo oder Cardmarket. Bilder: TCGdex.',
                legal_short='Unabhängige Website, nicht verbunden mit The Pokémon Company oder Nintendo. Bilder: TCGdex.', privacy='Datenschutz', unknown_ill='Unbekannter Illustrator', other='Weitere Karten dieses Pokémon'),
     'es': dict(card='carta', ill='ilustrador', sets='Sets', set='Set', number='Número', rarity='Rareza', illustrator='Ilustración', type='Tipo',
@@ -99,11 +99,11 @@ T = {
                t_sets='Todos los sets de cartas Pokémon, del más reciente al más antiguo | CallIt!', d_sets='Los {n} sets de cartas Pokémon, con la lista completa de sus cartas.',
                t_pokes='Cartas Pokémon por Pokémon | CallIt!', d_pokes='Encuentra todas las cartas de tu Pokémon favorito, set por set.',
                t_ills='Ilustradores de las cartas Pokémon | CallIt!', d_ills='Los ilustradores de las cartas Pokémon y todas sus cartas.',
-               t_home='CallIt! (Call It Cards) · colección de cartas Pokémon, Magic, Yu-Gi-Oh! y One Piece, pensada para Europa',
+               t_home='CallIt! (callitcards) · colección de cartas Pokémon, Magic, Yu-Gi-Oh! y One Piece, pensada para Europa',
                d_home='Busca tus cartas en todos los idiomas, sigue su precio de hoy en tu moneda y gestiona tu colección y tu lista de deseos. Gratis, sin instalación.',
                h_home='Tus cartas, su precio, tu colección.', pitch=['Busca entre más de 40 000 cartas Pokémon, en español, inglés, francés, alemán, italiano, japonés y más.',
                'Precio de hoy (guía pública de precios de Cardmarket), en la moneda de tu país.', 'Colección y lista de deseos, sincronizadas si creas una cuenta.',
-               'También para Magic, Yu-Gi-Oh! y One Piece.'],
+               'También para Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam y Digimon.'],
                of='{0} cartas', of1='1 carta', t_ill1='{name}: 1 carta Pokémon ilustrada | CallIt!', d_ill1='La carta Pokémon ilustrada por {name}. Precio de hoy y colección con CallIt!', d_poke1='La carta {name}: set, número, año e ilustrador. Precio de hoy y colección con CallIt!', see='Ver', legal='Pokémon y los nombres de los Pokémon son marcas de Nintendo, Creatures y GAME FREAK. CallIt! es un sitio independiente, no afiliado a The Pokémon Company, Nintendo ni Cardmarket. Imágenes: TCGdex.',
                legal_short='Sitio independiente, no afiliado a The Pokémon Company ni a Nintendo. Imágenes: TCGdex.', privacy='Privacidad', unknown_ill='Ilustrador desconocido', other='Otras cartas de este Pokémon'),
     'it': dict(card='carta', ill='illustratore', sets='Set', set='Set', number='Numero', rarity='Rarità', illustrator='Illustrazione', type='Tipo',
@@ -120,11 +120,11 @@ T = {
                t_sets='Tutti i set di carte Pokémon, dal più recente | CallIt!', d_sets='I {n} set di carte Pokémon, con l\'elenco completo delle loro carte.',
                t_pokes='Carte Pokémon per Pokémon | CallIt!', d_pokes='Trova tutte le carte del tuo Pokémon preferito, set per set.',
                t_ills='Illustratori delle carte Pokémon | CallIt!', d_ills='Gli illustratori delle carte Pokémon e tutte le loro carte.',
-               t_home='CallIt! (Call It Cards) · collezione di carte Pokémon, Magic, Yu-Gi-Oh! e One Piece, pensata per l\'Europa',
+               t_home='CallIt! (callitcards) · collezione di carte Pokémon, Magic, Yu-Gi-Oh! e One Piece, pensata per l\'Europa',
                d_home='Cerca le tue carte in tutte le lingue, segui il loro prezzo di oggi nella tua valuta e gestisci collezione e lista dei desideri. Gratis, senza installazione.',
                h_home='Le tue carte, il loro prezzo, la tua collezione.', pitch=['Cerca tra più di 40.000 carte Pokémon, in italiano, inglese, francese, tedesco, spagnolo, giapponese e altro.',
                'Prezzo di oggi (guida prezzi pubblica di Cardmarket), nella valuta del tuo paese.', 'Collezione e lista dei desideri, sincronizzate se crei un account.',
-               'Anche per Magic, Yu-Gi-Oh! e One Piece.'],
+               'Anche per Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam e Digimon.'],
                of='{0} carte', of1='1 carta', t_ill1='{name}: 1 carta Pokémon illustrata | CallIt!', d_ill1='La carta Pokémon illustrata da {name}. Prezzo di oggi e collezione con CallIt!', d_poke1='La carta {name}: set, numero, anno e illustratore. Prezzo di oggi e collezione con CallIt!', see='Vedi', legal='Pokémon e i nomi dei Pokémon sono marchi di Nintendo, Creatures e GAME FREAK. CallIt! è un sito indipendente, non affiliato a The Pokémon Company, Nintendo o Cardmarket. Immagini: TCGdex.',
                legal_short='Sito indipendente, non affiliato a The Pokémon Company o Nintendo. Immagini: TCGdex.', privacy='Privacy', unknown_ill='Illustratore sconosciuto', other='Altre carte di questo Pokémon'),
 }
@@ -307,6 +307,15 @@ def crumbs_ld(items):
 GDIR = {'fr': ('guides', 'Guides'), 'it': ('guide', 'Guide'), 'en': ('guides', 'Guides'), 'de': ('ratgeber', 'Ratgeber'), 'es': ('guias', 'Guías')}
 
 
+# Marque (29/11/2026, règle de Jérémie) : dans « CallIt! » affiché sur la page, le « It! » est toujours en vert (.it, pages.css).
+# Seul le texte visible du <body> est touché : titres, descriptions et données pour Google gardent « CallIt! » tel quel.
+def marque(html):
+    i = html.find('<body>')
+    if i < 0:
+        return html
+    return html[:i] + re.sub(r'>([^<]*)<', lambda m: '>' + m.group(1).replace('CallIt!', 'Call<span class="it">It!</span>') + '<', html[i:])
+
+
 def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='website', light=False):
     """light=True : pages des cartes (100 000 pages), en-tête réduit pour rester sous la limite de 1 Go de GitHub Pages."""
     t = T[l]
@@ -330,7 +339,7 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
     foot = f'''<footer><p><a href="/{l}/set/">{e(t['allsets'])}</a> · <a href="/{l}/pokemon/">{e(t['allpoke'])}</a> · <a href="/{l}/{t['ill']}/">{e(t['allill'])}</a> · <a href="/{l}/{GDIR[l][0]}/">{e(GDIR[l][1])}</a> · <a href="/confidentialite.html">{e(t['privacy'])}</a></p>
 <p class="small">{e(t['legal'])}</p></footer>''' if not light else f'<footer><p class="small">{e(t["legal_short"])} <a href="/{l}/">CallIt!</a> · <a href="/{l}/{GDIR[l][0]}/">{e(GDIR[l][1])}</a></p></footer>'
     hdr = f'<span class="lg">{langsw}</span>' if not light else ''
-    return f'''<!doctype html>
+    return marque(f'''<!doctype html>
 <html lang="{l}">
 <head>
 <meta charset="utf-8">
@@ -353,7 +362,7 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
 {foot}
 </body>
 </html>
-'''
+''')
 
 
 def write(path, content, l, sm=True):
@@ -485,10 +494,10 @@ for name in ill_list:
 # Les liens partenaires portent rel="sponsored nofollow" et la mention « lien partenaire ».
 GT = {
     'fr': dict(dir='guides', name='Guides', t_index='Guides pour collectionneurs de cartes | CallIt!',
-               d_index='Conseils simples pour commencer, protéger, vérifier et estimer ta collection de cartes Pokémon, Magic, Yu-Gi-Oh!, One Piece et cartes de sport.',
+               d_index='Conseils simples pour commencer, protéger, vérifier et estimer ta collection de cartes Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon et cartes de sport.',
                home='Guides pour bien collectionner', all='Autres guides', upd='Mis à jour le {0}'),
     'it': dict(dir='guide', name='Guide', t_index='Guide per collezionisti di carte | CallIt!',
-               d_index='Consigli semplici per iniziare, proteggere, verificare e valutare la tua collezione di carte Pokémon, Magic, Yu-Gi-Oh!, One Piece e carte sportive.',
+               d_index='Consigli semplici per iniziare, proteggere, verificare e valutare la tua collezione di carte Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon e carte sportive.',
                home='Guide per collezionare', all='Altre guide', upd='Aggiornata il {0}'),
     'en': dict(dir='guides', name='Guides', t_index='Guides for card collectors | CallIt!', d_index='Simple advice to start, protect, check and value your card collection.',
                home='Collecting guides', all='More guides', upd='Updated {0}'),
@@ -652,8 +661,8 @@ for l in LANGS:
     if GUIDES[l]:
         body += f'''<h2>{e(GT[l]['home'])}</h2><ul class="cards">{''.join(f'<li><a href="{g["path"]}">{e(g["h1"])}</a></li>' for g in GUIDES[l][:6])}</ul>
 <p><a href="/{l}/{GDIR[l][0]}/">{e(GT[l]['all'] if len(GUIDES[l]) > 6 else GT[l]['name'])} ›</a></p>'''
-    ld = [{'@context': 'https://schema.org', '@type': 'WebSite', 'name': 'CallIt!', 'alternateName': ['CallIt Cards', 'Call It Cards', 'callitcards.com'], 'url': SITE + '/', 'inLanguage': l},
-          {'@context': 'https://schema.org', '@type': 'Organization', 'name': 'CallIt!', 'url': SITE + '/', 'logo': SITE + '/icons/icon-512.png', 'email': 'request@callitcards.com'}]
+    ld = [{'@context': 'https://schema.org', '@type': 'WebSite', 'name': 'CallIt!', 'alternateName': ['CallIt! Cards', 'CallIt Cards', 'Call It Cards', 'callitcards', 'callitcards.com'], 'url': SITE + '/', 'inLanguage': l},
+          {'@context': 'https://schema.org', '@type': 'Organization', 'name': 'CallIt!', 'alternateName': ['CallIt! Cards', 'callitcards'], 'url': SITE + '/', 'logo': SITE + '/icons/icon-512.png', 'email': 'request@callitcards.com'}]
     write(f'/{l}/index.html', page(l, alts, t['t_home'], t['d_home'], body, ld=ld), l)
     sitemap[l][-1] = f'{SITE}/{l}/'
 

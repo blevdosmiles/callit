@@ -519,17 +519,23 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     return apps;
   }
   // « Scanner » du menu : la personne choisit ensuite une carte (photo) ou tout un album
+  // « Scanner… » : d'abord Une carte ou Un album (Jérémie, 30/11/2026). « Une carte » mène à l'écran Recto / Verso / Détails
+  // (#/scanner), qui mesure le centrage et analyse l'état ; avant, elle ouvrait l'appareil photo et affichait seulement la carte.
   function openScanChoice() {
     closeMenu();
     const d = document.createElement('dialog'); d.className = 'sheet';
-    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">Scanner…</b><div class="dw-scan"><label class="dw-tile" role="button"><span class="hl-sw" style="background:#0a7a44">${icon('camera', 22)}</span><b>Une carte</b><span>Une photo, et tu as son prix.</span><input type="file" accept="image/*" capture="environment" class="sr" id="scanfile2"></label><a class="dw-tile" href="#/scan"><span class="hl-sw" style="background:#16161a">${icon('deck', 22)}</span><b>Un album</b><span>Page par page, tout va dans ta collection.</span></a></div><button class="btn small" value="" style="align-self:center">Annuler</button></form>`;
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">Scanner…</b><div class="dw-scan"><a class="dw-tile" href="#/scanner" data-carte><span class="hl-sw" style="background:#0a7a44">${icon('camera', 22)}</span><b>Une carte</b><span>Recto, verso, détails : sa cote, son centrage et son état.</span></a><a class="dw-tile" href="#/scan"><span class="hl-sw" style="background:#16161a">${icon('deck', 22)}</span><b>Un album</b><span>Page par page, tout va dans ta collection.</span></a></div><button class="btn small" value="" style="align-self:center">Annuler</button></form>`;
     document.body.appendChild(d);
     if (typeof i18nApply === 'function') i18nApply(d);
-    d.addEventListener('change', () => setTimeout(() => d.close(), 0));
-    d.addEventListener('click', e => { if (e.target.closest('a[href]')) setTimeout(() => d.close(), 0); });
+    d.addEventListener('click', e => {
+      const a = e.target.closest('a[href]'); if (!a) return;
+      if (a.hasAttribute('data-carte')) { if (window.CallItScanner) CallItScanner.neuf(''); if (location.hash.startsWith('#/scanner')) { e.preventDefault(); render(); } }
+      setTimeout(() => d.close(), 0);
+    });
     d.addEventListener('close', () => d.remove());
     d.showModal();
   }
+  window.CallItScanSheet = openScanChoice;
   function openRoute(s) {
     const d = document.createElement('dialog'); d.className = 'sheet';
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">Y aller avec…</b>${routeApps(s).map(([k, n, u]) => `<a class="btn ${k === V.mapApp ? 'primary' : ''}" href="${esc(u)}" target="_blank" rel="noopener" data-app="${k}">${esc(n)}</a>`).join('')}<button class="btn" value="">Annuler</button><div class="note">L’appli s’ouvre si elle est installée sur ton téléphone, sinon son site. CallIt! retient ton choix pour la prochaine fois.</div></form>`;
@@ -570,9 +576,13 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       ['#/live', 'Mode Live', LIVE_DOT, null],
       // « Mes enchères » cachée en attendant l'accès eBay (27/11/2026) : la page reste à #/encheres
       ['#/annonce', 'Vérifier une annonce eBay', GAVEL, '#b4232a'],
-      ['#/voyage', 'En voyage', PIN, '#0a7a44']
+      ['#/voyage', 'En voyage', PIN, '#0a7a44'],
+      // Calendrier des sorties (sorties.js, 30/11/2026)
+      ...(PKM ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', '#3b5bdb']] : [])
     ];
     const mine = [
+      // Guides du collectionneur (30/11/2026) : avant, seulement tout en bas des Réglages
+      ...(PKM && typeof GUIDES_DIR !== 'undefined' ? [['/' + (GUIDES_DIR[UI] || 'fr/guides') + '/', 'Guides du collectionneur', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>', '#3a6ea5']] : []),
       ['#/reglages', 'Réglages', icon('user', 18), '#16161a'],
       ['#/confidentialite', 'Données personnelles', icon('shield', 18), '#5c5c56'],
       ['#/signaler', 'Signaler un bug', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V5h11l-1.5 3.5L15 12H4"/></svg>', '#8a6a12'],
@@ -683,6 +693,8 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       app.querySelectorAll('.dw-btn').forEach(b => b.remove()); addMenuBtn();
     }
     else if (a === 'vymenuclose') closeMenu();
+    // « Scanner » mène tout droit à l'écran Recto / Verso / Détails (Jérémie, 30/11/2026 : il arrivait sur la fiche de la carte
+    // au lieu de pouvoir mesurer et analyser). L'album reste en lien sur cet écran.
     else if (a === 'vyscan') openScanChoice();
     else if (a === 'vytuilesx') { S.tuiles = false; saveS(); render(); toast(tr('Tuiles masquées. Elles reviennent dans Réglages > Affichage.')); }
     else if (a === 'vyme') aroundMe();

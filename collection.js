@@ -175,6 +175,7 @@
   }
   function draw() {
     const p = parseHash().parts;
+    if (p[0] === 'vendues') { app.innerHTML = viewSold(); document.title = tr('Cartes vendues') + ' · CallIt!'; return; }
     if (p[0] === 'revente') {
       app.innerHTML = viewSell(); document.title = tr('À revendre') + ' · CallIt!';
       const t = document.querySelector('.toast[data-sell]'); if (t) t.remove(); // on y est : le message d'alerte n'a plus lieu d'être
@@ -451,7 +452,7 @@
     <div class="list" style="margin-top:14px">${rows.map(sellLine).join('')}</div>`
       : `<div class="pad" style="margin-top:16px"><div class="panel stack"><b>Aucune carte à revendre pour l’instant</b><div class="sub">Choisis une carte ci-dessous, coche « À revendre » et donne ton prix visé.</div></div></div>`;
     const feeBox = `<div class="pad" style="margin-top:16px"><div class="panel stack" style="gap:8px"><label class="field rs-fee">Frais de vente (%)<input data-col="fee" inputmode="decimal" maxlength="5" autocomplete="off" value="${esc(fee().toLocaleString(LOCALE))}"></label>
-    <div class="small" style="line-height:1.45">Compte environ 5 % sur Cardmarket. Sur eBay, un particulier ne paie souvent pas de frais de vente : vérifie pour ton pays. Les frais d’envoi ne sont pas comptés.</div></div></div>`;
+    <div class="small" style="line-height:1.45">Sur eBay, un particulier ne paie souvent pas de frais de vente : vérifie pour ton pays. Compte environ 5 % sur Cardmarket. Les frais d’envoi ne sont pas comptés.</div></div></div>`;
     const others = collection.filter(it => !it.sell && BYKEY.has(it.key)).map(it => { const c = BYKEY.get(it.key); return { it, c, e: ownValue(it, c) }; }).sort((a, b) => (b.e ? b.e.u : 0) - (a.e ? a.e.u : 0));
     const shown = SELL.all ? others : others.slice(0, 8);
     const pick = others.length ? `<div class="sect"><h2 class="h2">Ajouter une carte à revendre</h2></div><div class="list">${shown.map(pickLine).join('')}</div>
@@ -649,6 +650,87 @@
   // Une image de carte (cimg, app.js) : la photo de cet exemplaire, s'il en a une
   const photo = (it, c, o) => { const u = it && PH.urls.get(it.id); return u ? `<div class="cimg own"><img loading="${o && o.eager ? 'eager' : 'lazy'}" decoding="async" alt="${esc(cardName(c))}" src="${esc(u)}">${o && o.badge ? `<span class="badge">${esc(o.badge)}</span>` : ''}</div>` : ''; };
 
+  /* ---------- 5. Cartes vendues : le gain réel (30/11/2026) ----------
+     « Vendu » sur la fiche d'un exemplaire : prix de vente d'une carte, quantité, date, frais de vente. L'exemplaire sort de la collection
+     et la vente est gardée ici, en euros (prix et prix payé ramenés en euros au moment de la vente), pour que le gain ne bouge plus avec les taux.
+     Gain réel d'une vente = (prix de vente × (1 − frais) − prix payé) × quantité ; une vente sans prix payé ne compte pas dans le gain.
+     Gardées sur l'appareil (clé « sold ») : la table des comptes n'accepte pas encore ce type de ligne. */
+  let soldCol = (load('sold', []) || []).filter(x => x && x.id && x.key && x.price >= 0);
+  const saveSold = () => save('sold', soldCol);
+  const numIn = el => { const x = parseFloat(String(el && el.value || '').replace(/\s/g, '').replace(',', '.')); return isFinite(x) ? x : null; };
+  const soldNet = s => s.price * (1 - (s.fee || 0) / 100);
+  const soldGain = s => (s.paid != null ? (soldNet(s) - s.paid) * (s.qty || 1) : null);
+  function soldSum() {
+    let n = 0, net = 0, gain = 0, base = 0, noPaid = 0;
+    for (const s of soldCol) { const q = s.qty || 1; n += q; net += soldNet(s) * q; const g = soldGain(s); if (g == null) noPaid += q; else { gain += g; base += s.paid * q; } }
+    return { n, net: toUser(net), gain: toUser(gain), base: toUser(base), noPaid };
+  }
+  function openSold(id) {
+    const it = collection.find(x => x.id === id), c = it && BYKEY.get(it.key); if (!c) return;
+    const q = it.qty || 1, paidE = ownPaid(it), e = ownValue(it, c);
+    const d = document.createElement('dialog'); d.className = 'sheet';
+    d.innerHTML = `<form class="sheet-in" method="dialog"><div class="between"><b style="font-size:var(--t-l)">${esc(F('Vendu : {0}', cardName(c)))}</b><span class="sub">${esc(metaOf(it, c))}</span></div>
+  <div class="row"><label class="field" style="flex:1">${esc(F('Prix de vente d’une carte ({0})', userCur()))}<input name="price" inputmode="decimal" placeholder="${e ? esc(String(Math.round(e.u * 100) / 100).replace('.', ',')) : 'ex. 25'}" required></label>${q > 1 ? `<label class="field" style="width:96px">${esc(F('Quantité'))}<input name="qty" type="number" min="1" max="${q}" value="${q}"></label>` : ''}</div>
+  <div class="row"><label class="field" style="flex:1">${esc(F('Date de vente'))}<input name="date" type="date" value="${new Date().toISOString().slice(0, 10)}"></label><label class="field" style="width:120px">${esc(F('Frais (%)'))}<input name="fee" inputmode="decimal" value="${esc(fee().toLocaleString(LOCALE))}"></label></div>
+  <div class="note" data-gain></div>
+  <div class="btns"><button class="btn" value="cancel" formnovalidate>${esc(F('Annuler'))}</button><button class="btn primary" value="ok">${esc(F('Enregistrer la vente'))}</button></div></form>`;
+    document.body.appendChild(d);
+    const f = d.querySelector('form'), box = f.querySelector('[data-gain]');
+    const read = () => { const price = numIn(f.price), k = numIn(f.fee), n = f.qty ? Math.min(q, Math.max(1, parseInt(f.qty.value, 10) || 1)) : 1; return { price, fee: k != null && k >= 0 && k <= 50 ? k : fee(), n }; };
+    function sync() {
+      const r = read();
+      if (r.price == null) { box.innerHTML = esc(F('Indique le prix auquel tu l’as vendue.')); return; }
+      const net1 = r.price * (1 - r.fee / 100);
+      if (paidE == null) { box.innerHTML = F('Tu touches {0}.', `<b class="num">${ownMoney(net1 * r.n)}</b>`) + ' ' + esc(F('Sans prix payé sur cette carte, le gain réel ne peut pas être calculé.')); return; }
+      const g = (net1 - toUser(paidE)) * r.n;
+      box.innerHTML = F('Gain réel : {0}', `<b class="num ${g > -0.005 ? 'gain' : 'loss'}">${signed(g)}</b>`) + `<div class="small" style="margin-top:4px">${esc(F('{0} touchés, frais déduits, pour {1} payés', ownMoney(net1 * r.n), ownMoney(toUser(paidE) * r.n)))}</div>`;
+    }
+    f.addEventListener('input', sync); sync();
+    d.addEventListener('close', () => {
+      const r = read();
+      if (d.returnValue === 'ok' && r.price != null && r.price >= 0) {
+        const s = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: it.key, lang: it.lang, cond: it.cond, rev: !!it.rev, grader: it.grader || '', grade: it.grade || '',
+          qty: r.n, price: curToEur(r.price, userCur()), paid: paidE, fee: r.fee, date: f.date.value || new Date().toISOString().slice(0, 10), from: it.id };
+        const before = JSON.stringify(it), was = collection.indexOf(it);
+        if (r.n >= q) { collection = collection.filter(x => x !== it); markDeleted(it.id, 'card'); } else it.qty = q - r.n;
+        soldCol.unshift(s); saveSold(); saveCol(); recordHistory(); render();
+        toastAction(F('Vente notée'), F('Annuler'), () => { // remet l'exemplaire tel qu'il était
+          soldCol = soldCol.filter(x => x !== s); saveSold();
+          const back = JSON.parse(before), cur = collection.find(x => x.id === back.id);
+          if (cur) Object.assign(cur, back); else { collection.splice(Math.max(0, Math.min(was, collection.length)), 0, back); deletedIds = deletedIds.filter(x => x.id !== back.id); save('deletedIds', deletedIds); }
+          saveCol(); recordHistory(); render();
+        });
+      }
+      d.remove();
+    });
+    d.showModal(); setTimeout(() => f.price.focus(), 50);
+  }
+  function soldLine(s) {
+    const c = BYKEY.get(s.key), q = s.qty || 1, g = soldGain(s);
+    const when = new Date(s.date + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
+    const meta = [when, LANG[s.lang] ? LANG[s.lang].short : s.lang, s.grader ? (s.grader + ' ' + s.grade).trim() : s.cond, q > 1 ? q + ' ×' : ''].filter(Boolean).join(' · ');
+    return `<button type="button" class="line rs-line" data-col="soldrow" data-id="${esc(s.id)}"><span class="thumb">${c ? cimg(c, { lang: s.lang }) : ''}</span><span class="mid"><b>${esc(c ? cardName(c) : s.key)}</b><span>${esc(meta)}</span><span class="rs-m">${s.paid != null ? `<span>${esc(F('payé'))}</span> <span class="num">${ownMoney(toUser(s.paid) * q)}</span>` : `<span>${esc(F('prix payé inconnu'))}</span>`}</span></span><span class="px"><b class="num">${ownMoney(toUser(soldNet(s)) * q)}</b>${g != null ? `<span class="${g > -0.005 ? 'gain' : 'loss'}" style="font-weight:600"><span class="num">${signed(toUser(g))}</span></span>` : ''}</span></button>`;
+  }
+  function viewSold() {
+    const top = `<div class="top">${backBtn()}<h1 class="title">${esc(F('Cartes vendues'))}</h1></div>`;
+    if (!soldCol.length) return top + `<div class="pad" style="margin-top:16px"><div class="panel stack"><b>${esc(F('Aucune vente pour l’instant'))}</b><div class="sub">${esc(F('Ouvre une carte de ta collection et touche « Vendu » : CallIt! garde le prix de vente et calcule ton gain réel.'))}</div></div></div>${tabs('collection')}`;
+    const m = soldSum(), list = soldCol.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    return top + `<div class="pad" style="padding-top:14px"><div class="sub">${esc(F('{0} vendues', nCards(m.n)))} · ${esc(F('frais déduits'))}</div><div class="num" style="font-weight:700;font-size:var(--t-prix);letter-spacing:-.03em">${ownMoney(m.net)}</div>
+    <div class="row" style="gap:18px;margin-top:4px;flex-wrap:wrap;align-items:flex-start">${m.base > 0 ? `<div><div class="small">${esc(F('Payé'))}</div><b class="num">${ownMoney(m.base)}</b></div><div><div class="small">${esc(F('Gain réel'))}</div><b class="num ${m.gain > -0.005 ? 'gain' : 'loss'}">${signed(m.gain)} · ${m.gain > -0.005 ? '+' : ''}${Math.round(m.gain / m.base * 100) || 0} %</b></div>` : ''}</div>
+    ${m.noPaid ? `<div class="small" style="margin-top:6px">${esc(m.noPaid > 1 ? F('{0} cartes sans prix payé : elles ne comptent pas dans le gain.', m.noPaid) : F('1 carte sans prix payé : elle ne compte pas dans le gain.'))}</div>` : ''}</div>
+    <div class="list" style="margin-top:14px">${list.map(soldLine).join('')}</div>
+    <div class="pad" style="margin-top:16px"><div class="note">${esc(F('Touche une vente pour l’annuler : la carte revient dans ta collection. Les ventes sont gardées sur cet appareil.'))}</div></div>${tabs('collection')}`;
+  }
+  function undoSold(id) {
+    const s = soldCol.find(x => x.id === id); if (!s) return;
+    const c = BYKEY.get(s.key);
+    ask(F('Annuler la vente de {0} ? La carte revient dans ta collection.', c ? cardName(c) : s.key), F('Annuler la vente'), () => {
+      soldCol = soldCol.filter(x => x !== s); saveSold();
+      collection.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: s.key, lang: s.lang, cond: s.cond, rev: !!s.rev, grader: s.grader, grade: s.grade, qty: s.qty || 1, paid: s.paid, cur: 'EUR', date: '', note: '' });
+      saveCol(); recordHistory(); toast(F('Carte remise dans ta collection')); render();
+    });
+  }
+
   /* ---------- Morceaux de page demandés par app.js ---------- */
   window.CallItCollection = {
     horsSet,
@@ -661,6 +743,8 @@
     alert: () => { const al = hasCards() ? alertHtml() : ''; return al ? `<div style="margin:10px 0 2px">${al}</div>` : ''; },
     // Fiche d'un exemplaire : « À revendre » et prix visé
     sellFields, sellSync,
+    // Cartes vendues : bouton de la fiche d'un exemplaire, la fenêtre « Vendu » et le total pour l'écran Ma collection
+    soldBtn: () => `<button class="btn" value="sold">${esc(F('Vendu'))}</button>`, soldOpen: openSold, soldSum: () => (soldCol.length ? soldSum() : null),
     // Fiche d'un exemplaire : sa photo ; et partout où une image de carte est dessinée pour un exemplaire
     photoField, photo,
     // Page d'un set (recherche filtrée) : cocher mes cartes de ce set
@@ -704,6 +788,7 @@
     else if (a === 'addcard') setTimeout(() => { const q = document.getElementById('q'); if (q) q.focus(); }, 120); // la recherche s'ouvre prête à taper le nom
     else if (a === 'edit' || a === 'sellrow') { const it = collection.find(x => x.id === el.dataset.id); if (it) openItemSheet(it.key, it.id); }
     else if (a === 'sellpick') { const it = collection.find(x => x.id === el.dataset.id); if (it) { SELL.pre = it.id; openItemSheet(it.key, it.id); } } // la fiche s'ouvre avec « À revendre » coché
+    else if (a === 'soldrow') undoSold(el.dataset.id);
     else if (a === 'sellall') { SELL.all = true; redraw('[data-col="sellall"]'); }
     else if (a === 'phdel') phRemove();
     else if (a === 'phwhole') phWhole();
@@ -726,7 +811,7 @@
   });
 
   /* ---------- Branchement dans l'appli ---------- */
-  const mine = () => { const r = parseHash().parts[0]; return r === 'set' || r === 'revente'; };
+  const mine = () => { const r = parseHash().parts[0]; return r === 'set' || r === 'revente' || r === 'vendues'; };
   const baseRender = render;
   render = function (keepFocus) {
     if (DB && S.face) warn();

@@ -38,7 +38,8 @@
   const PAS_HOLO = new Set(['', 'Common', 'Uncommon', 'Rare', 'None', 'Promo']);
   // les raretés qui brillent, jeu par jeu (Magic : mythiques et spéciales ; Yu-Gi-Oh! : super, ultra, secrètes… ; One Piece : SR, SEC, trésors, SP)
   const HOLO = { mtg: r => r === 'Mythique' || r === 'Spéciale', ygo: r => /super|ultra|secret|ghost|starlight|gold|platinum|parallel|mosaic|foil|prismatic|collector|ultimate|master|quarter/i.test(r), op: r => /super|secrète|trésor|spéciale/i.test(r),
-    lor: r => /enchantée|épique|iconique|légendaire|spéciale/i.test(r), fab: r => /majestique|légendaire|fabuleuse|marvel/i.test(r), rb: r => /épique|vitrine/i.test(r) };
+    lor: r => /enchantée|épique|iconique|légendaire|spéciale/i.test(r), fab: r => /majestique|légendaire|fabuleuse|marvel/i.test(r), rb: r => /épique|vitrine/i.test(r),
+    gun: r => /légendaire|parallèle/i.test(r), dg: r => /secrète|ultra|super/i.test(r) };
   const brille = (c, it) => (HOLO[GAME] ? HOLO[GAME](rar(c)) : !PAS_HOLO.has(rar(c))) || !!(it && it.rev); // holo, ou mon exemplaire en reverse
   // teinte des pochettes (types d'énergie Pokémon) : Magic par couleur, Yu-Gi-Oh! magie/monstre/piège ; One Piece sans teinte
   const TEINTE = { mtg: [6, 1, 4, 3, 0, 9, 8, 7], ygo: [0, 6, 2] };

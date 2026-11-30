@@ -14,6 +14,7 @@ on:
   workflow_run:
     workflows:
       - Relevé quotidien des prix
+      - Relevé quotidien des prix des autres jeux
       - Taux de change BCE
       - Pages pour le référencement
       - Numéro de version du site

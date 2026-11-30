@@ -21,10 +21,14 @@ GAMES = {
     'mtg': {'game': 'Magic: The Gathering', 'formats': [('Standard', 'Standard'), ('Modern', 'Modern'), ('Pioneer', 'Pioneer'),
                                                         ('Pauper', 'Pauper'), ('Legacy', 'Legacy')]},
     'ygo': {'game': 'Yu-Gi-Oh', 'formats': [('Advanced', 'Avancé (TCG)'), ('Edison', 'Edison (règles de 2010)'), ('Goat', 'Goat (règles de 2005)')]},
+    # Riftbound : TopDeck ne donne pas d'archétype ; le deck porte le nom de sa Légende (comme les joueurs le nomment).
+    # Inventaire du 30/11/2026 sur 30 jours : Constructed 52 tournois, 1 466 listes. Lorcana et Flesh and Blood : aucune liste.
+    'rb': {'game': 'Riftbound', 'formats': [('Constructed', 'Constructed')], 'arch': 'l'},
 }
 SECTION = {'mainboard': 'm', 'main': 'm', 'main deck': 'm', 'maindeck': 'm', 'deck': 'm', 'monsters': 'm', 'spells': 'm', 'traps': 'm',
            'extra': 'x', 'extra deck': 'x', 'extradeck': 'x', 'sideboard': 'r', 'side': 'r', 'side deck': 'r', 'sidedeck': 'r',
-           'companion': 'r', 'commanders': 'm', 'commander': 'm', '#main': 'm', '#extra': 'x', '!side': 'r'}
+           'companion': 'r', 'commanders': 'm', 'commander': 'm', '#main': 'm', '#extra': 'x', '!side': 'r',
+           'legend': 'l', 'champion': 'c', 'runes': 'u', 'battlefields': 'b'}
 KEY = os.environ.get('TOPDECK_KEY', '').strip()
 
 
@@ -69,7 +73,7 @@ def run(code):
                                                             'columns': ['decklist', 'wins', 'draws', 'losses']})
         time.sleep(15)   # 5 appels par minute au plus
         res = res if isinstance(res, list) else []
-        n = sum(1 for t in res for r in t.get('standings') or [] if r.get('archetype') and (r.get('deckObj') or r.get('decklist')))
+        n = sum(1 for t in res for r in t.get('standings') or [] if (r.get('archetype') or cfg.get('arch')) and (r.get('deckObj') or r.get('decklist')))
         print(code, 'format', f, ':', len(res), 'tournois,', n, 'listes avec archétype')
         if n > best_n: tours, fmt, label, best_n = res, f, lab, n
         if n >= MIN_LISTS: break
@@ -83,6 +87,8 @@ def run(code):
         for i, row in enumerate(st):
             arch = (row.get('archetype') or '').strip()
             lst = parse_obj(row.get('deckObj')) or parse_text(row.get('decklist') if not str(row.get('decklist') or '').startswith('http') else '')
+            if not arch and cfg.get('arch'):  # nom du deck = sa carte de tête (Légende pour Riftbound)
+                arch = next((nm for n, nm, part in lst if part == cfg['arch']), '')
             if not arch or not lst: continue
             players += 1
             did = re.sub(r'[^a-z0-9]+', '-', arch.lower()).strip('-')[:60]
@@ -97,7 +103,8 @@ def run(code):
                 e['_score'] = score
                 e['best'] = {'placing': pl, 'players': n_players, 'tournament': t.get('tournamentName'),
                              'date': datetime.datetime.utcfromtimestamp(t.get('startDate') or 0).strftime('%Y-%m-%d')}
-                e['list'] = [[n, nm, '', '', by_name.get(norm_name(nm)), part] for n, nm, part in lst]
+                # « Ornn, Blacksmith » chez TopDeck = « Ornn - Blacksmith » dans nos fiches Riftbound
+                e['list'] = [[n, nm, '', '', by_name.get(norm_name(nm)) or by_name.get(norm_name(nm.replace(', ', ' - ', 1))), part] for n, nm, part in lst]
     out = sorted(decks.values(), key=lambda e: (-e['top8'], -e['n']))[:15]
     for e in out:
         e.pop('_score', None)

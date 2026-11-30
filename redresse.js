@@ -193,7 +193,7 @@
       const cx = P0.reduce((s, p) => s + p[0], 0) / 4, cy = P0.reduce((s, p) => s + p[1], 0) / 4;
       const P = P0.slice().sort((p, q) => Math.atan2(p[1] - cy, p[0] - cx) - Math.atan2(q[1] - cy, q[0] - cx));
       const s0 = (len(P[0], P[1]) + len(P[2], P[3])) / 2, s1 = (len(P[1], P[2]) + len(P[3], P[0])) / 2, ratio = Math.max(s0, s1) / Math.min(s0, s1);
-      if (ratio < RATIO * 0.82 || ratio > RATIO * 1.22 || s0 * s1 < W * H * 0.04) continue;
+      if (ratio < RATIO * 0.82 || ratio > Math.min(RATIO * 1.22, 1.72) || s0 * s1 < W * H * 0.04) continue; // 1,72 : pas un cadre vidéo 16:9 (Mode Live)
       const c = quadCover(E, P); if (c.min < 0.45) continue;
       const score = c.min * 0.6 + c.mean * 0.4; const la = len(P0[3], P0[0]) + len(P0[1], P0[2]), lb = len(P0[0], P0[1]) + len(P0[2], P0[3]);
       cands.push({ P, score, area: s0 * s1, sh: la < lb ? pairs[i] : pairs[j], lg: la < lb ? pairs[j] : pairs[i] });
