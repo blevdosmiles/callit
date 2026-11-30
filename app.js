@@ -3646,6 +3646,17 @@ function fuseScan(m, im) {
 }
 const scanIaReady = () => !!(window.CallItIA && CallItIA.ready() && CallItIA.identify);
 let scanFile = null; // la photo du dernier scan d'une carte : « Mesurer le centrage » la reprend telle quelle
+// Dessin assez net pour répondre sans lire le texte : distance à la carte et écart avec toute autre illustration
+const DESSIN_NET = 40, DESSIN_ECART = 16;
+// Le lecteur de texte et l'index des dessins se préparent dès qu'un écran de scan s'ouvre, pas au premier scan
+let scanPret = '';
+function scanPrechauffe() {
+  if (!/^#\/?(scanner|scan|live|ma-carte|recherche\?scan)/.test(location.hash) || scanPret === GAME) return;
+  scanPret = GAME;
+  const go = () => { try { getOcr().catch(() => {}); if (GAME !== 'sport' && window.CallItEmpreinte) CallItEmpreinte.load().catch(() => {}); } catch (e) { /* rien */ } };
+  if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2000 }); else setTimeout(go, 500);
+}
+window.addEventListener('hashchange', scanPrechauffe); setTimeout(scanPrechauffe, 1500);
 async function runScan(file, o) {
   scanFile = file;
   const run = scanState = { status: 'lecture', progress: 0, text: '', results: [], ...(o && o.reste ? { reste: true } : {}) };
@@ -3655,11 +3666,26 @@ async function runScan(file, o) {
   let res;
   try {
     // Le dessin de la carte (empreinte.js) se compare pendant que le texte se lit
+    /* Entonnoir (30/11/2026), du plus rapide au plus lent :
+       1. le dessin (moins de 0,2 s) : une seule carte, très nette et loin de toutes les autres → réponse tout de suite ;
+       2. même illustration dans plusieurs éditions → on lit seulement la petite zone du code (scanCode) ;
+       3. sinon la lecture du texte de toute la carte, puis de plus près (scanCloser). */
     const imP = GAME !== 'sport' && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(file).catch(() => null) : Promise.resolve(null);
-    const [cv, w, ph] = await Promise.all([prepImage(file), getOcr(), colorPhoto(file)]); photo = ph;
-    const { data } = await w.recognize(cv);
-    let text = data.text || '', ja = '', mt = matchScan(text);
-    const im = await imP; let m = fuseScan(mt, im);
+    const phP = colorPhoto(file), im = await imP;
+    let text = '', ja = '', mt = { nums: [], results: [], sure: false, langs: [] }, m = null, codeVu = false;
+    const avecCode = c => ({ nums: [], ...m, results: [...new Set([c, ...((m && m.results) || []), ...im.list.map(x => x.c)])].slice(0, 30), sure: true, langs: [], via: 'dessin' });
+    if (im && im.sure && im.group.length === 1 && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART) m = avecCode(im.group[0]);
+    else if (im && im.sure && im.group.length > 1 && scanState === run) {
+      codeVu = true;
+      try { const c = await scanCode(file, im.group); if (c) m = avecCode(c); } catch (e) { /* lecture du texte ensuite */ }
+    }
+    photo = await phP;
+    if (!m && scanState === run) {
+      const [cv, w] = await Promise.all([prepImage(file), getOcr()]);
+      const { data } = await w.recognize(cv);
+      text = data.text || ''; mt = matchScan(text); m = fuseScan(mt, im);
+    }
+    if (!m) m = fuseScan(mt, im);
     // Pas sûre : 2e lecture, de plus près et en japonais (cartes japonaises, numéro trop petit, nom pas lu)
     if (!m.sure && scanState === run) {
       run.step = 2; run.progress = 0; render();
@@ -3673,7 +3699,7 @@ async function runScan(file, o) {
       } catch (e) { /* on garde la 1re lecture */ }
     }
     // Le dessin est sûr de l'illustration mais elle existe dans plusieurs éditions : on lit seulement la zone du code
-    if (!m.sure && scanState === run && im && im.sure && im.group && im.group.length > 1) {
+    if (!m.sure && !codeVu && scanState === run && im && im.sure && im.group && im.group.length > 1) {
       try { const c = await scanCode(file, im.group); if (c) m = { ...m, results: [c, ...m.results.filter(x => x !== c)].slice(0, 30), sure: true, via: 'dessin' }; } catch (e) { /* on garde le reste */ }
     }
     const shown = [text, ja].map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
