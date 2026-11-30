@@ -1,0 +1,13 @@
+/* Compléter le set (#/manque/<set>) */
+.mq-bud { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mq-in { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--field-line); border-radius: var(--r-m); padding: 0 10px; background: var(--surface); }
+.mq-in input { width: 84px; border: 0; background: transparent; font: inherit; font-weight: 600; padding: 8px 0; color: var(--ink); outline: none; }
+.mq-in:focus-within { border-color: var(--gain); }
+.mq-q { gap: 6px; }
+.mq-res { display: flex; align-items: center; justify-content: space-between; gap: 12px; line-height: 1.4; }
+.mq-res .btn { flex: none; }
+.mq-l.in { box-shadow: inset 3px 0 0 var(--gain); }
+.mq-cut { margin: 10px 16px 2px; color: var(--muted); display: flex; align-items: center; gap: 10px; }
+.mq-cut::before, .mq-cut::after { content: ''; flex: 1; border-top: 1px dashed var(--field-line); }
+.mq-x { border: 0; background: none; color: var(--muted); font-size: 20px; line-height: 1; padding: 4px 2px 6px; cursor: pointer; }
+.mq-q .chip:not(.on) { background: var(--chip); }
