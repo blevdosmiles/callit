@@ -87,7 +87,10 @@
      o.corr : { coins: { t: 'retire' | 'ajoute', tag, autre }, … } pour écrire « corrigé par toi » sur la ligne. */
   function corrige(j, img, face) {
     if (!j || typeof j !== 'object') return j;
-    const c = lire(img); if (vide(c)) return j;
+    const c = lire(img);
+    const imgsCarte = (() => { try { const l = ['recto', 'verso'].map(k => k === CTR.side ? CTR.img : (CTR.faces[k] || {}).img).filter(Boolean); return l.includes(img) ? l : [img]; } catch (er) { return [img]; } })();
+    const nDef = imgsCarte.reduce((a, im) => { const cc = lire(im); return a + Object.values(cc.z).filter(e => e && e.v === 'ok').length + cc.add.length; }, 0);
+    if (vide(c) && nDef < 4) return j;
     const o = JSON.parse(JSON.stringify(j)), Z = Array.isArray(j.zones) ? j.zones : [], marks = {};
     o.notes = Object.assign({}, o.notes);
     ['coins', 'bords', 'surface'].forEach(k => {
@@ -112,6 +115,10 @@
       o.psa = [Math.max(1, hi - 1), hi];
     }
     o.plafond = c1;
+    // Beaucoup de défauts confirmés ou ajoutés sur la carte, recto et verso ensemble (30/11/2026, choix de Jérémie, Jérémie : « elle devrait avoir encore moins ») :
+    // -1 dès 4, -2 dès 8, comme PSA qui baisse la note quand les petits défauts s'accumulent. Jamais sous 1.
+    const moins = nDef >= 8 ? 2 : nDef >= 4 ? 1 : 0;
+    if (moins && Array.isArray(o.psa) && o.psa.length === 2) { const hi = Math.max(1, Math.max(+o.psa[0], +o.psa[1]) - moins); o.psa = [Math.max(1, hi - 1), hi]; o.nombre = { n: nDef, moins }; }
     // Un pli ajouté : au mieux PL, comme l'analyse.
     if (S2(o.plis) && !['aucun', 'doute'].includes(S2(o.plis)) && S2(j.plis) !== S2(o.plis) && ['MT', 'NM', 'EX', 'GD', 'LP'].includes(S2(o.etat))) o.etat = 'PL';
     // Un défaut retiré : l'état lu par l'analyse ne tient plus, il se déduit des notes corrigées (ctrEtat d'app.js)
