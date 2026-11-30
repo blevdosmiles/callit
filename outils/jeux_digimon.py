@@ -6,7 +6,8 @@ Images : DigimonCard.io demande de ne pas afficher ses images par lien direct : 
 en fait des miniatures hébergées avec l'appli (img/dg/), lentement, sans image grand format.
 Prix : guide de prix public Cardmarket (price_guide_17.json). Cardmarket écrit le numéro dans le
 nom (« Yokomon (BT1-001) ») ; DigimonCard.io n'a qu'une fiche par numéro : on la relie au premier
-produit Cardmarket de ce numéro (la version normale, les illustrations alternatives viennent après).
+produit Cardmarket de ce numéro dans l'extension principale du set (celle qui a le plus de ses numéros) :
+les promos, avant-premières et illustrations alternatives sont rangées ailleurs ou viennent après.
 Sets : celui du numéro (« BT5-103 » → « BT-05: Booster Battle Of Omni »), date = première date
 d'ajout sur Cardmarket.
 
@@ -25,7 +26,7 @@ CODE = re.compile(r'\(?\b([A-Z]+\d*-\d+)\)?')
 cm_by_code = collections.defaultdict(list)
 for p in cm_prod:
     m = CODE.search(p['name'])
-    if m: cm_by_code[m.group(1)].append(p['idProduct'])
+    if m: cm_by_code[m.group(1)].append((p['idProduct'], p['idExpansion']))
 for v in cm_by_code.values(): v.sort()
 added = {p['idProduct']: (p.get('dateAdded') or '')[:10] for p in cm_prod}
 
@@ -57,6 +58,18 @@ def nom_set(p):
     if pn in NOMS_PROMO: return NOMS_PROMO[pn]
     return noms[pn].most_common(1)[0][0] if noms[pn] else pn
 
+# extension Cardmarket principale de chaque set : celle où l'on trouve le plus de ses numéros
+ext_set = collections.defaultdict(collections.Counter)
+for c in raw:
+    for e in {e for _, e in cm_by_code.get(c['id']) or []}:
+        ext_set[pref_norm(prefixe(c['id']))][e] += 1
+def produit(cid):
+    ids = cm_by_code.get(cid) or []
+    if not ids: return None
+    ext = ext_set[pref_norm(prefixe(cid))].most_common(1)
+    dans = [i for i, e in ids if ext and e == ext[0][0]]
+    return (dans or [i for i, _ in ids])[0]
+
 ills, rars, types = Index(), Index(), Index()
 sets, set_pos, cards = [], {}, []
 for c in sorted(raw, key=lambda c: c['id']):
@@ -65,8 +78,7 @@ for c in sorted(raw, key=lambda c: c['id']):
     if sid not in set_pos:
         set_pos[sid] = len(sets)
         sets.append({'id': sid, 'reg': 'dg', 'date': '', 'count': 0, 'name': {'en': nom_set(p)}})
-    ids = cm_by_code.get(c['id']) or []
-    cm = ids[0] if ids else None
+    cm = produit(c['id'])
     r = (c.get('rarity') or '').upper()
     coul = ' / '.join(COUL.get(x, x) for x in dict.fromkeys((c.get('color'), c.get('color2'))) if x) or None
     cards.append({'n': {'en': c['name']}, 'num': c['id'], 's': set_pos[sid], 'i': ills(c.get('artist')),

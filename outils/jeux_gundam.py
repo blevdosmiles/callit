@@ -7,8 +7,10 @@ Images : celles de Bandai. Le site de Bandai refuse qu'une autre adresse les aff
 (Cross-Origin-Resource-Policy: same-site) : outils/jeux_images.py en fait des miniatures
 hébergées avec l'appli (img/gun/), sans image grand format.
 Prix : guide de prix public Cardmarket (price_guide_24.json). Cardmarket écrit le numéro dans
-le nom (« Gundam (GD01-001) ») ; les versions d'une même carte (normale, _p1, _p2…) sont reliées
-dans l'ordre des produits, seulement quand les deux listes ont le même nombre de versions.
+le nom (« Gundam (GD01-001) ») et range les rééditions (promos, decks) dans d'autres extensions :
+on garde l'extension principale du set (celle qui a le plus de ses numéros), et les versions d'une
+même carte (normale, _p1, _p2…) y sont reliées dans l'ordre des produits, seulement quand les deux
+listes ont le même nombre de versions (sinon, seule la version normale reçoit un prix).
 
 Usage : python3 outils/jeux_gundam.py dossier/ data/jeux/gun.json
   dossier/ contient cards.json, products.json (gcg-api), products_singles_24.json, price_guide_24.json
@@ -25,7 +27,7 @@ cm_prod = J('products_singles_24.json')['products']
 cm_by_code = collections.defaultdict(list)
 for p in cm_prod:
     m = re.search(r'\(([A-Z0-9]+-\d+)\)', p['name'])
-    if m: cm_by_code[m.group(1)].append(p['idProduct'])
+    if m: cm_by_code[m.group(1)].append((p['idProduct'], p['idExpansion']))
 for v in cm_by_code.values(): v.sort()
 added = {p['idProduct']: (p.get('dateAdded') or '')[:10] for p in cm_prod}
 
@@ -45,6 +47,15 @@ def rarete(r):
     return t + (' (parallèle)' if plus == '+' else ' (parallèle spéciale)' if plus == '++' else '') if t else None
 
 nb_versions = collections.Counter(c['card_number'] for c in raw)
+ext_set = collections.defaultdict(collections.Counter)
+for code in nb_versions:
+    for e in {e for _, e in cm_by_code.get(code) or []}:
+        ext_set[code.rsplit('-', 1)[0]][e] += 1
+def produits(code):
+    ids = cm_by_code.get(code) or []
+    ext = ext_set[code.rsplit('-', 1)[0]].most_common(1)
+    dans = [i for i, e in ids if ext and e == ext[0][0]]
+    return dans or [i for i, _ in ids][:1]
 ills, rars, types = Index(), Index(), Index()
 sets, set_pos, cards = [], {}, []
 for c in sorted(raw, key=lambda c: (c['set_code'], c['card_number'], c['product_id'])):
@@ -54,7 +65,7 @@ for c in sorted(raw, key=lambda c: (c['set_code'], c['card_number'], c['product_
         sets.append({'id': sid, 'reg': 'gun', 'date': sortie.get(sid, ''), 'count': 0, 'name': {'en': c.get('set_name') or sid}})
     code, _, var = c['product_id'].partition('_p')
     k = int(var) if var.isdigit() else 0
-    ids = cm_by_code.get(code) or []
+    ids = produits(code)
     cm = ids[k] if ids and (k == 0 or len(ids) == nb_versions[code]) and k < len(ids) else None
     m = IMG.search(c.get('image_url') or '')
     cards.append({'n': {'en': c['name']}, 'num': c['product_id'].replace('_p', ' p'), 's': set_pos[sid],
