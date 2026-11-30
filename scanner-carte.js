@@ -33,7 +33,7 @@
   function neuf(key) {
     if (typeof ctrRepart === 'function') ctrRepart();
     CTR.key = key || ''; CTR.first = false; CTR.lang = '';
-    SC.files = {}; SC.det = []; SC.busy = ''; SC.recal = ''; SC.cle = false; SC.sans = false; SC.autre = false;
+    SC.files = {}; SC.det = []; SC.busy = ''; SC.recal = ''; SC.cle = false; SC.sans = false; SC.autre = false; SC.lireApres = null;
   }
 
   /* ---------- La carte, validée dès le recto ---------- */
@@ -75,12 +75,15 @@
   async function charger(f, file) {
     if (SC.busy || !file) return;
     SC.busy = f; face(f); render(); await souffle();
-    const res = R().chargerAuto ? await R().chargerAuto(file) : { ok: false, err: true };
+    // Une erreur du calage ne doit jamais laisser l'écran bloqué (boutons grisés)
+    let res; try { res = R().chargerAuto ? await R().chargerAuto(file) : { ok: false, err: true }; } catch (er) { res = { ok: false, err: true }; }
     SC.busy = '';
     if (res.err) { render(); return; }
     SC.files[f] = file; if (window.CallItEtape) CallItEtape('parcours/2-photo-' + f);
-    if (f === 'recto') lireCarte(file);
-    if (res.ok) { if (CTR.img) CTR.okd.add(CTR.img); render(); return; }
+    // La lecture de la carte part une fois la photo en place : jamais pendant le calage (son render() refermait le calage et
+    // la photo du recto était perdue, 30/11/2026). Coins pas trouvés : elle part au retour sur cet écran.
+    if (res.ok) { if (CTR.img) CTR.okd.add(CTR.img); render(); if (f === 'recto') lireCarte(file); return; }
+    if (f === 'recto') SC.lireApres = file;
     ouvrirCalage(); // coins pas trouvés : la personne cale la carte elle-même
   }
   // Le calage est l'écran de #/analyse (redresse.js) ; en revenant de lui, render() nous ramène ici
@@ -259,7 +262,7 @@
     const choix = `<span class="scn-acts">${tel() ? `<label class="scn-b">${CAM} ${T('Photo')}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${off}></label>` : ''}<label class="scn-b">${IMG} ${T(tel() ? 'Choisir' : 'Choisir une photo')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>`;
     const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `<img src="${img}" alt=""><button type="button" class="scn-tourne" data-sc="tourne" data-v="${f}" aria-label="${T('Retourner')}" title="${T('Retourner')}"${off}>↻</button><span class="scn-ok" aria-hidden="true">✓</span>` : `<span class="scn-vide">${CARTE}${choix}</span>`;
     const fait = img && !busy ? `<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recaler')}</button><button type="button" class="scn-b soft" data-sc="traits" data-v="${f}"${off}>${T('Centrage')}</button><label class="scn-b soft">${T('Changer')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>` : '';
-    return `<div class="scn-face"><div class="scn-h"><b>${T(f === 'recto' ? 'Recto' : 'Verso')}</b>${f === 'verso' ? `<span>${T('Facultatif')}</span>` : ''}</div><div class="scn-slot${img && !busy ? ' plein' : ''}">${slot}</div>${fait}</div>`;
+    return `<div class="scn-face" data-scdrop="${f}"><div class="scn-h"><b>${T(f === 'recto' ? 'Recto' : 'Verso')}</b>${f === 'verso' ? `<span>${T('Facultatif')}</span>` : ''}</div><div class="scn-slot${img && !busy ? ' plein' : ''}">${slot}</div>${fait}</div>`;
   }
   function details() {
     const n = SC.det.length, busy = SC.busy === 'det', off = SC.busy ? ' disabled' : '', v = !!imgOf('verso');
@@ -322,6 +325,25 @@
     else if (i.dataset.scdet) { const fs = [...i.files]; i.value = ''; ajouter(fs); }
   });
 
+  // Ordinateur : une photo glissée sur l'écran (30/11/2026 : Jérémie n'arrivait pas à mettre le recto, l'ancienne fenêtre
+  // acceptait les photos glissées). Sur Recto ou Verso : cette face ; ailleurs : le recto s'il manque, sinon le verso, sinon les détails.
+  const images = e => [...((e.dataTransfer && e.dataTransfer.files) || [])].filter(f => /^image\//.test(f.type));
+  document.addEventListener('dragover', e => {
+    if (route() !== 'scanner' || !e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return;
+    e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
+    document.querySelectorAll('.scn-face.scn-over').forEach(x => x.classList.remove('scn-over'));
+    const z = e.target.closest && e.target.closest('[data-scdrop]'); if (z) z.classList.add('scn-over');
+  });
+  document.addEventListener('dragleave', e => { if (!e.relatedTarget) document.querySelectorAll('.scn-face.scn-over').forEach(x => x.classList.remove('scn-over')); });
+  document.addEventListener('drop', e => {
+    if (route() !== 'scanner') return;
+    e.preventDefault(); document.querySelectorAll('.scn-face.scn-over').forEach(x => x.classList.remove('scn-over'));
+    const fs = images(e); if (!fs.length || SC.busy) return;
+    const z = e.target.closest && e.target.closest('[data-scdrop]');
+    const f = z ? z.dataset.scdrop : !imgOf('recto') ? 'recto' : !imgOf('verso') ? 'verso' : '';
+    if (f) charger(f, fs[0]); else ajouter(fs);
+  });
+
   /* ---------- Branchement dans l'appli ---------- */
   const baseRender = render;
   render = function (keepFocus) {
@@ -336,6 +358,7 @@
       app.innerHTML = view(); document.title = T('Scanner une carte') + ' · CallIt!';
       const q2 = document.getElementById('agq'); if (q2 && val) { q2.value = val; if (typeof agSearch === 'function') agSearch(val); } if (q2 && focus) q2.focus();
       if (!SC.vu) { SC.vu = true; if (window.CallItEtape) CallItEtape('parcours/1-scanner-ouvert'); }
+      if (SC.lireApres) { const f = SC.lireApres; SC.lireApres = null; if (SC.files.recto === f && imgOf('recto')) setTimeout(() => lireCarte(f), 0); }
       return;
     }
     // Retour de « Traits » : contours validés (ou une autre photo) → retour au Scanner
