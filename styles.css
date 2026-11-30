@@ -1168,3 +1168,6 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .ctr-vue svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ctr-vue-act { align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
 .ctr-vue-act label { display: inline-flex; align-items: center; gap: 6px; }
+/* Recherche d'un Pokémon : onglets « Psykokwak » / « Caméos » et la source de la liste */
+.cameo-note { padding-top: 8px; color: var(--text2); }
+.cameo-note a { color: inherit; font-weight: 600; }
