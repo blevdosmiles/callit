@@ -44,10 +44,16 @@
             const k = (r >> 5) + '-' + (gg >> 5) + '-' + (b >> 5), e = box[k] || (box[k] = { n: 0, r: 0, g: 0, b: 0, w: 0 }); e.n++; e.r += r; e.g += gg; e.b += b; e.w += sat;
           }
           const hue = e => { const r = e.r / e.n, gg = e.g / e.n, b = e.b / e.n, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn || 1; return (mx === r ? (gg - b) / d : mx === gg ? 2 + (b - r) / d : 4 + (r - gg) / d) * 60; };
-          const out = []; for (const e of Object.values(box).sort((a, b) => b.n - a.n)) { const h = hue(e); if (out.every(o => Math.min(Math.abs(o.h - h), 360 - Math.abs(o.h - h)) > 35)) out.push({ h: (h + 360) % 360 | 0, c: `hsl(${(h + 360) % 360 | 0} 85% 62%)` }); if (out.length === 3) break; }
-          // place de chaque couleur sur la carte (toutes les nuances proches comptent) : la nébuleuse riche les dose ainsi (30/11/2026)
-          const dist = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b)); out.forEach(o => { o.n = 0; });
-          for (const e of Object.values(box)) { const h = (hue(e) + 360) % 360; let best = null; for (const o of out) if (dist(o.h, h) <= 35 && (!best || dist(o.h, h) < dist(best.h, h))) best = o; if (best) best.n += e.n; }
+          // 30/11/2026 : les deux couleurs les plus présentes, puis la couleur bien différente la plus présente (le bleu des ailes
+          // d'un Dracaufeu orange), pour que la nébuleuse ne soit pas d'une seule teinte ; chacune pèse selon sa place sur la carte
+          const dist = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b)), tri = Object.values(box).sort((a, b) => b.n - a.n), tot = tri.reduce((t, e) => t + e.n, 0) || 1;
+          const out = [], mk = h => ({ h: (h + 360) % 360 | 0, c: `hsl(${(h + 360) % 360 | 0} 85% 62%)` });
+          for (const e of tri) { const h = (hue(e) + 360) % 360; if (out.every(o => dist(o.h, h) > 22)) out.push(mk(h)); if (out.length === 2) break; }
+          const loin = tri.find(e => { const h = (hue(e) + 360) % 360; return out.every(o => dist(o.h, h) > 70); });
+          if (loin) out.push(mk((hue(loin) + 360) % 360)); else for (const e of tri) { const h = (hue(e) + 360) % 360; if (out.length < 3 && out.every(o => dist(o.h, h) > 22)) out.push(mk(h)); }
+          out.forEach(o => { o.n = 0; });
+          for (const e of tri) { const h = (hue(e) + 360) % 360; let best = null; for (const o of out) if (!best || dist(o.h, h) < dist(best.h, h)) best = o; if (best && dist(best.h, h) <= 40) best.n += e.n; }
+          out.forEach(o => { o.part = o.n / tot; });
           ok(out);
         } catch (e) { ok([]); }
       }; im.onerror = () => ok([]); im.src = src;
@@ -63,7 +69,7 @@
     if (hs) hs.forEach((v, i) => st.style.setProperty('--aa-h' + (i + 1), v)); else [1, 2, 3].forEach(i => st.style.removeProperty('--aa-h' + i));
     c.forEach((v, i) => st.style.setProperty('--aa-c' + (i + 1), v.c));
     // poids des couleurs 2 et 3 par rapport à la principale (couleur choisie à la main : à égalité ; couleur absente de la carte : 0)
-    const n1 = c[0] && c[0].n; [2, 3].forEach(i => { const w = h != null || !n1 ? 1 : !c[i - 1] ? 0 : Math.max(.22, Math.min(1, Math.sqrt((c[i - 1].n || 0) / n1))); st.style.setProperty('--aa-w' + i, w); });
+    const n1 = c[0] && c[0].n; [2, 3].forEach(i => { const w = h != null || !n1 ? 1 : !c[i - 1] ? 0 : Math.max(.35, Math.min(1, Math.sqrt((c[i - 1].n || 0) / n1))); st.style.setProperty('--aa-w' + i, w); });
     const b = st.querySelector('.aa-nebb'); if (b) b.style.setProperty('--nb', `hsl(${hs ? hs[0] : 270} 80% 58%)`);
   }
   const NEB_BTN = () => `<button type="button" class="aa-nebb" aria-label="${esc(tx('Couleur de la nébuleuse'))}"><i></i></button><div class="aa-nebp" hidden></div>`;
@@ -290,8 +296,10 @@ void main(){
   // version riche (partout depuis le 30/11/2026) : les trois couleurs de la carte en nuages d'égale force, comme la maquette du profil
   float g2 = fbm(p * .8 + w * 1.2 + 41.), g3 = fbm(p * .9 - w * 1.1 + 77.);
   // chaque couleur selon sa place sur la carte (W) ; la place laissée par une couleur rare revient à la principale
-  float a2 = pow(g2, 2.) * 1.15, a3 = pow(g3, 2.) * 1.05;
-  vec3 rich = (C1 * (pow(f, 2.2) * .95 + a2 * (1. - W.x) * .8 + a3 * (1. - W.y) * .8) + C2 * a2 * W.x + C3 * a3 * W.y) * (.6 + .7 * big);
+  // une couleur peu présente garde sa vraie teinte, mais en nappes plus petites (W règle la surface, pas l'intensité)
+  float m2 = smoothstep(.60 - .18 * W.x, .72 - .18 * W.x, g2), m3 = smoothstep(.60 - .18 * W.y, .72 - .18 * W.y, g3);
+  vec3 base = C1 * (pow(f, 2.2) * .95 + pow(g2, 2.) * .35 + pow(g3, 2.) * .35);
+  vec3 rich = (base * (1. - m2 * .75) * (1. - m3 * .75) + C2 * m2 * pow(g2, 1.4) * 1.25 + C3 * m3 * pow(g3, 1.4) * 1.15) * (.6 + .7 * big);
   vec3 col = vec3(.015, .015, .03) + mix(neb, rich, RI);
   col *= 1. - lane * .65; col *= smoothstep(1.3, .15, length(c - vec2(.08 * sin(T * .05), 0.)));
   float dens = .18 + .6 * smoothstep(.25, .75, f + big * .3);
