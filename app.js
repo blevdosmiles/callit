@@ -3561,10 +3561,12 @@ async function scanCloser(file, st, base) {
 /* Entonnoir, dernière étape (30/11/2026) : le dessin a trouvé la carte, mais la même illustration existe dans plusieurs éditions
    (Yu-Gi-Oh! réimprimé dans plusieurs sets, Magic, One Piece). Seule la petite zone du code imprimé les sépare : on ne lit
    qu'elle, agrandie, et on la compare aux quelques éditions possibles. Renvoie la carte si une seule édition y correspond. */
-const CODE_ZONES = { ygo: [0.68, 0.79], op: [0.88, 1], mtg: [0.87, 1] };
+const CODE_ZONES = { ygo: [0.68, 0.79], op: [0.88, 1], mtg: [0.87, 1], pkm: [0.86, 1] };
 // O/0, I/L/1, S/5, B/8, Z/2 se confondent à la lecture : on les écrit pareil des deux côtés
 const codeNorm = x => String(x || '').toUpperCase().replace(/O/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/Z/g, '2').replace(/[^A-Z0-9]/g, '');
 function codeMotif(c) {
+  // Pokémon : « 4/102 » (le numéro et le total du set) ; les promos sans total (SWSH241) par leur numéro
+  if (PKM) { const a = String(c.numN || ''), b = String(c.set.count || ''); if (/^\d+$/.test(a) && /^\d+$/.test(b)) { const re = new RegExp('(^|[^0-9])0*' + a + '/0*' + b + '([^0-9]|$)'); re.slash = true; return re; } }
   if (GAME === 'ygo') { const m = String(c.num).match(/^([A-Z0-9]+)-([A-Z]{0,2})(\d+)$/i); if (m) return new RegExp(codeNorm(m[1]) + '[A-Z0-9]{0,2}' + codeNorm(m[3])); }
   const k = codeNorm(c.num); return k.length >= 3 ? new RegExp(k) : null;
 }
@@ -3587,8 +3589,10 @@ async function scanCode(file, cands) {
   try {
     for (const psm of ['11', '6']) {
       await w.setParameters({ tessedit_pageseg_mode: psm });
-      const T = codeNorm((await w.recognize(c)).data.text || '');
-      const ok = motifs.filter(([, re]) => re.test(T)).map(x => x[0]);
+      const raw = (await w.recognize(c)).data.text || '', T = codeNorm(raw);
+      // Avec la barre : « 4/102 » (Pokémon), chiffres mal lus corrigés, barre gardée
+      const TS = String(raw).toUpperCase().replace(/O/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/\s+/g, '');
+      const ok = motifs.filter(([, re]) => re.test(re.slash ? TS : T)).map(x => x[0]);
       if (ok.length === 1) { found = ok[0]; break; }
     }
   } finally { try { await w.setParameters({ tessedit_pageseg_mode: '3' }); } catch (e) {} }
@@ -3619,6 +3623,9 @@ function fuseScan(m, im) {
   const out = (results, sure, langs) => ({ nums: m.nums, results: [...new Set(results)].slice(0, 30), sure, langs: langs || [], via: 'dessin' });
   if (m.sure) { // le texte suffit ; le dessin ne fait que ranger les autres propositions
     if (!im.sure || im.group.includes(m.results[0])) return m;
+    // Dessin presque identique à une carte, loin de toutes les autres : il l'emporte sur un nom lu (terrain de base Magic,
+    // nom commun à plusieurs cartes). Seuils mesurés sur photos simulées (30/11/2026).
+    if (im.best <= 24 && im.gap >= 16) return out([...im.group, m.results[0], ...m.results], im.group.length === 1, []);
     return { ...m, sure: false, results: [...new Set([m.results[0], ...im.group, ...m.results])].slice(0, 30) }; // le texte et le dessin ne disent pas la même carte
   }
   if (im.sure) {
