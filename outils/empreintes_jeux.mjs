@@ -4,7 +4,7 @@
 // Une image partagée par plusieurs cartes (Yu-Gi-Oh! : la même illustration dans plusieurs sets) n'est lue qu'une fois :
 // ces cartes ont la même empreinte, et c'est le texte lu (code du set, ex. LOB-EN001) qui les départage.
 // Les empreintes déjà calculées sont gardées dans un cache (adresse de l'image → empreinte) : seules les nouvelles sont lues.
-// Usage : node outils/empreintes_jeux.mjs --jeu ygo|op|mtg [--cache dossier] [--limite N] [--sortie fichier]
+// Usage : node outils/empreintes_jeux.mjs --jeu ygo|op|mtg|lor|fab|rb [--cache dossier] [--limite N] [--sortie fichier]
 // Il faut sharp (npm install sharp) pour lire les images.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,17 +15,24 @@ const sharp = (await import('sharp')).default;
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const G = arg('--jeu', '');
-if (!['ygo', 'op', 'mtg'].includes(G)) { console.log('--jeu ygo, op ou mtg'); process.exit(1); }
+if (!G || G === 'sport' || G === 'pkm' || !fs.existsSync(`data/jeux/${G}.json`)) { console.log('--jeu ygo, op, mtg, lor, fab, rb… (un fichier data/jeux/<jeu>.json)'); process.exit(1); }
 const CACHE_DIR = arg('--cache', 'cache-empreintes'), LIMIT = +arg('--limite', 0) || Infinity, OUT = arg('--sortie', `data/empreintes-${G}.json`);
 const db = JSON.parse(fs.readFileSync(`data/jeux/${G}.json`, 'utf8'));
 
 // Même adresse d'image que l'appli (imageBase du jeu) ; les images du dépôt sont lues sur le disque
-const src = c => c.im == null ? null : db.imageBase.replace('{size}', 'small').replace('{im}', String(c.im));
+// Empreintes calculées sur les GRANDES images (30/11/2026) : seules les empreintes (24 octets par carte) vont dans l'appli,
+// pas les images, donc l'appli ne grossit pas. Magic : Scryfall « normal » (488 px) au lieu de « small » (146 px) ;
+// Yu-Gi-Oh! : grande image YGOPRODeck (calcul seulement, rien n'est gardé) ; One Piece : grande image du site officiel.
+const GRANDE = { mtg: im => db.imageBase.replace('{size}', 'normal').replace('{im}', im), ygo: im => 'https://images.ygoprodeck.com/images/cards/' + im + '.jpg', op: im => db.fullImage ? db.fullImage.replace('{im}', im) : null };
+// Lorcana, Flesh and Blood, Riftbound… : la grande image officielle (fullImage) de la base du jeu, sinon la miniature
+const grande = im => (GRANDE[G] || (x => db.fullImage ? db.fullImage.replace('{im}', x) : null))(im);
+const PETITE = c => db.imageBase.replace('{size}', 'small').replace('{im}', String(c.im));
+const src = c => c.im == null ? null : (process.argv.includes('--petites') ? PETITE(c) : (grande(String(c.im)) || PETITE(c)));
 
 fs.mkdirSync(CACHE_DIR, { recursive: true });
 const CF = path.join(CACHE_DIR, `empreintes-${G}.json`);
 const cache = fs.existsSync(CF) ? JSON.parse(fs.readFileSync(CF, 'utf8')) : {};
-const ver = 'v1'; // à changer si empreinte.js change de calcul : tout le cache est refait
+const ver = E.BANDES[G] ? 'v1-bande' + E.BANDES[G].join('-') : 'v1'; // à changer si empreinte.js change de calcul : tout le cache est refait
 
 async function hashOf(u) {
   const local = !/^https?:/.test(u);
@@ -36,13 +43,14 @@ async function hashOf(u) {
       let buf;
       if (local) { if (!fs.existsSync(u)) { cache[k] = null; return null; } buf = fs.readFileSync(u); }
       else {
+        if (G === 'ygo') await new Promise(s => setTimeout(s, 400)); // YGOPRODeck : pas plus de 20 demandes par seconde (8 en parallèle)
         const r = await fetch(u, { headers: { 'User-Agent': 'CallIt/1.0', Accept: 'image/*' }, signal: AbortSignal.timeout(30000) });
         if (r.status === 404) { cache[k] = null; return null; }
         if (!r.ok) throw new Error('HTTP ' + r.status);
         buf = Buffer.from(await r.arrayBuffer());
       }
       const { data, info } = await sharp(buf).flatten({ background: '#808080' }).resize({ width: 240 }).raw().toBuffer({ resolveWithObject: true });
-      const h = E.describe(data, info.width, info.height, info.channels, false);
+      const h = E.describe(data, info.width, info.height, info.channels, false, null, E.BANDES[G] || null);
       cache[k] = Array.from(h, x => x.toString(16).padStart(8, '0')).join('');
       return cache[k];
     } catch (e) { if (t === 2) { console.log('échec', u, e.message); return undefined; } await new Promise(s => setTimeout(s, 2000 * (t + 1))); }
