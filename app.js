@@ -3650,12 +3650,14 @@ function scanTampons(c) {
 }
 // Langue de la carte d'après le texte lu : 'ja' (kana), 'en' (beaucoup de mots en lettres latines : textes d'attaque en anglais,
 // français, allemand…), '' si on ne sait pas. Une carte japonaise a aussi un peu de latin (illustrateur, © Nintendo) : d'où le seuil.
-const SCAN_MOTS_LATINS = 12;
+const SCAN_MOTS_LATINS = 12, SCAN_KANA = 15;
 function scanRegion(text, ja) {
-  const kana = ((ja || '') + ' ' + (text || '')).match(/[\u3040-\u30ff]/g) || [];
-  if (kana.length >= 4) return 'ja';
+  // Le latin d'abord : le lecteur japonais, passé sur une carte anglaise, « voit » aussi des kana
   const mots = (String(text || '').match(/[A-Za-zÀ-ÿ]{4,}/g) || []).filter(w => /[aeiouyàâéèêëîïôûü]/i.test(w) && !/(.)\1\1/.test(w));
-  return mots.length >= SCAN_MOTS_LATINS ? 'en' : '';
+  const kana = ((ja || '') + ' ' + (text || '')).match(/[\u3040-\u30ff]/g) || [];
+  scanRegion.vu = mots.length + '/' + kana.length;
+  if (mots.length >= SCAN_MOTS_LATINS) return 'en';
+  return kana.length >= SCAN_KANA && mots.length <= 6 ? 'ja' : '';
 }
 // Numéro « 102/193 » lu sur la photo qui correspond à cette carte (numéro et nombre de cartes du set)
 function scanNumLu(c, text) {
@@ -3823,7 +3825,7 @@ async function runScan(file, o) {
         const reg = scanRegion(text, ja), dansReg = reg ? eds.filter(c => c.set && c.set.reg === reg) : [];
         if (dansReg.length === 1 && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART) m = { ...m, results: [dansReg[0], ...m.results.filter(x => x !== dansReg[0])], sure: true, via: 'dessin' };
         else { im.group = dansReg.length ? [...dansReg, ...eds.filter(c => !dansReg.includes(c))] : eds; if (dansReg.length) m = { ...m, results: [...new Set([...dansReg, ...m.results])].slice(0, 30) }; }
-        if (reg) run.region = reg;
+        run.region = (reg || '?') + ' ' + scanRegion.vu;
       }
     } else if (!m.sure && im && !im.weak && m.results.length) {
       // Dessin pas sûr : les éditions sans image des 2 premières cartes (Dracaufeu japonais du set de base…) dans les propositions
