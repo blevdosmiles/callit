@@ -241,7 +241,8 @@
     SC.ajout = AJOUT; SC.lu = true; if (window.CallItEtape) CallItEtape('parcours/3-mesurer-le-centrage');
     if (SC.ajout && CTR.key && typeof BYKEY !== 'undefined') ajouteCarte(BYKEY.get(CTR.key));
     // Les traits se vérifient sur l'écran du centrage : rien n'est validé d'avance, sauf une face déjà analysée
-    FACES.forEach(f => { const i = imgOf(f); if (i && !lu(f)) CTR.okd.delete(i); });
+    // … sauf une face dont la personne a déjà validé les traits (01/12/2026, Jérémie : « je dois encore revalider le centrage »)
+    FACES.forEach(f => { const i = imgOf(f); if (i && !lu(f) && !(CTR.vu && CTR.vu.has(i))) CTR.okd.delete(i); });
     CTR.scan = true; face('recto'); location.hash = '#/centrage' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : '');
   }
   async function scanner() {

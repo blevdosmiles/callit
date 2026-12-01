@@ -70,7 +70,7 @@
     return `<div class="panel mc-bloc"><span class="mc-n${fait ? '' : ' off'}">1</span><div class="stack" style="gap:6px;min-width:0;flex:1">
       <b>${F('Centrage')}</b>
       ${ligne('recto', rr)}${imgOf('verso') ? ligne('verso', rv) : `<span class="small">${F('Recto seulement.')} <a class="mc-lien" href="#/scanner${k()}">${F('Ajouter le verso')}</a></span>`}
-      ${!fait ? `<span class="small">${F('Vérifie les traits pour avoir le centrage.')}</span>` : ['recto', 'verso'].some(f => imgOf(f) && MC.vu[f] !== imgOf(f)) ? `<span class="small">${F('Mesuré tout seul sur ta photo : touche « Vérifier le centrage » pour le contrôler.')}</span>` : ''}</div></div>`;
+      ${!fait ? `<span class="small">${F('Vérifie les traits pour avoir le centrage.')}</span>` : ['recto', 'verso'].some(f => imgOf(f) && MC.vu[f] !== imgOf(f) && !(CTR.vu && CTR.vu.has(imgOf(f)))) ? `<span class="small">${F('Mesuré tout seul sur ta photo : touche « Vérifier le centrage » pour le contrôler.')}</span>` : ''}</div></div>`;
   }
 
   /* ---------- 2 · Coins, bords et surface ---------- */
