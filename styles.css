@@ -1184,3 +1184,6 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .tst-row .btn svg { margin-right: 6px; }
 .tst-lbl { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .tst-lbl .small { color: var(--muted); }
+.tst-case { display: flex; align-items: center; gap: 10px; font-size: var(--t-s); cursor: pointer; }
+.tst-case input { width: 20px; height: 20px; flex: none; accent-color: var(--gain); margin: 0; }
+.tst-case .small { color: var(--muted); }
