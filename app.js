@@ -2751,7 +2751,7 @@ function viewWelcome() {
     <button class="choice" data-act="welcome" data-v="galerie"><span style="width:52px;height:72px;flex:none;position:relative">${art(W[2], 38, 53, -8, 'left:0;top:6px')}${art(W[3], 38, 53, 6, 'right:0;top:12px')}</span><span><b>Un peu des deux</b><span>Galerie par défaut, Marché à un geste</span></span></button>
     ${SPORT_ON ? '' : `<button class="choice" data-act="welcome" data-v="joueur">${art(W[4], 52, 72, 0)}<span><b>Pour jouer en tournoi</b><span>Decks du moment, prix d'un deck</span></span></button>`}
   </div>
-  <p class="sub" style="text-align:center;margin-top:40px">Les prix restent visibles partout, juste plus discrets en Galerie.</p><p class="small" style="text-align:center">${SPORT_ON ? '' : PKM && W[4] === 'en:sv08.5:165' ? 'Illustrations : Soporifik par Tomokazu Komiya (Écarlate et Violet), Gromago-ex par Shigenori Negishi (Évolutions Prismatiques), Nymphali-ex par Cona Nitanda, Mentali-ex par sui et Lanssorien-ex par Jerky (Évolutions Prismatiques).' : F('Illustrations : {0}.', esc(andList(W.map(k => BYKEY.get(k)).filter(Boolean).map(c => (ill(c) ? F('{0} par {1}', cardName(c), ill(c)) : cardName(c)) + ' (' + setName(c.set) + ')'))))}</p></div>`;
+  <p class="sub" style="text-align:center;margin-top:40px">Les prix restent visibles partout, juste plus discrets en Galerie.</p>${testerPromo() ? `<p class="small" style="text-align:center;margin:10px 0 0"><a href="#/testeur">Devenir testeur de l’appli</a> <span>Android et iPhone, avant sa sortie</span></p>` : ''}<p class="small" style="text-align:center">${SPORT_ON ? '' : PKM && W[4] === 'en:sv08.5:165' ? 'Illustrations : Soporifik par Tomokazu Komiya (Écarlate et Violet), Gromago-ex par Shigenori Negishi (Évolutions Prismatiques), Nymphali-ex par Cona Nitanda, Mentali-ex par sui et Lanssorien-ex par Jerky (Évolutions Prismatiques).' : F('Illustrations : {0}.', esc(andList(W.map(k => BYKEY.get(k)).filter(Boolean).map(c => (ill(c) ? F('{0} par {1}', cardName(c), ill(c)) : cardName(c)) + ' (' + setName(c.set) + ')'))))}</p></div>`;
 }
 
 /* Carte « Mon profil » en haut de l'accueil : visage, collection, devise, langues */
@@ -2830,7 +2830,10 @@ function homeRow() {
   // Le bouton Mode Live reste ici, tuiles ou non : il se voyait moins bien en tuile (Jérémie, 29/11/2026)
   const live = '<a class="btn lv-btn" href="#/live"><span class="lv-dot" aria-hidden="true"></span>Mode Live</a>';
   const games = g.length > 1 ? `<div class="face home-games" role="group" aria-label="Mes jeux">${g.map(k => `<button data-act="gamechip" data-v="${k}" aria-pressed="${k === GAME}">${esc(GAMES[k].name)}</button>`).join('')}</div>` : '';
-  return `<div class="home-row">${live}${games}</div>`;
+  // « Devenir testeur » à droite du Mode Live (01/12/2026, Jérémie : inscription « plus simple et accessible »), seulement
+  // s'il n'y a pas le choix des jeux à cet endroit
+  const test = !games && testerPromo() ? `<a class="home-test" href="#/testeur">${phoneIc()}<span>Devenir testeur de l’appli</span></a>` : '';
+  return `<div class="home-row">${live}${games}${test}</div>`;
 }
 // Forme de l'accueil pendant le chargement des cartes (première visite, ou nouvelle version de l'appli) : les vrais boutons
 // du haut, le jeu choisi avec son petit cercle qui tourne, et des blocs gris à la place du contenu. Rien de cliquable ne
@@ -5711,43 +5714,60 @@ function viewMesAnalyses() {
    Pas de lien Google Play sur l'écran : il ne marche qu'une fois l'adresse ajoutée à la liste du test, sinon Play affiche une erreur
    et le testeur croit que son inscription a raté (29/11). Le lien part par e-mail, avec l'ajout.
    L'inscription est gardée sur l'appareil : en revenant sur la page, on voit « Tu es inscrit » et non un formulaire vide. */
-// Pays proposés (29/11, Jérémie veut savoir d'où viennent les testeurs) : Europe d'abord (FR, IT, UK), noms donnés par le navigateur.
-const TESTEUR_PAYS = ['FR', 'IT', 'GB', 'BE', 'CH', 'LU', 'ES', 'DE', 'PT', 'NL', 'CA'];
-function nomPays(c) { try { return new Intl.DisplayNames([UI, 'fr'], { type: 'region' }).of(c) || c; } catch (e) { return c; } }
+// Pays (29/11, Jérémie veut savoir d'où viennent les testeurs) : depuis le 01/12, plus de question, on envoie le pays déjà
+// choisi dans l'appli (Réglages), un champ de moins à remplir.
+// iPhone (01/12/2026) : dès que le test TestFlight a un lien public, le mettre ici. L'écran iPhone montre alors un bouton
+// « Rejoindre le test iPhone » qui marche tout de suite (TestFlight n'a pas besoin qu'on ajoute l'adresse à la main).
+// Tant qu'il est vide : « Me prévenir » avec l'adresse, comme avant.
+const TESTFLIGHT_LIEN = '';
+const TESTEUR_LIEN = 'https://callitcards.com/testeur';
 let testerOs = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'ios' : 'android', testerBusy = false;
-const testerDoneFor = os => (load('testeurInscrit', {}) || {})[os] || '';
+// Fonctions (et non const) : l'accueil peut s'afficher avant que cette partie du fichier soit lue
+function testerDoneFor(os) { return (load('testeurInscrit', {}) || {})[os] || ''; }
+// Lien « Devenir testeur » sur l'accueil et la bienvenue : pas dans l'appli téléphone (déjà installée), ni une fois inscrit
+function testerPromo() { return !window.CallItNatif && !testerDoneFor('android') && !testerDoneFor('ios'); }
+function phoneIc() { return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>'; }
 function viewTester() {
   const ios = testerOs === 'ios', mail = (typeof me !== 'undefined' && me && me.email) || '';
-  const doneMail = testerDoneFor(testerOs), done = !!doneMail;
+  const doneMail = testerDoneFor(testerOs), done = !!doneMail, tf = ios && TESTFLIGHT_LIEN;
+  // Les 3 étapes, pour savoir tout de suite ce qui va se passer (01/12 : « plus simple »)
+  const steps = ios ? (tf ? ['Installe TestFlight, l’appli gratuite d’Apple.', 'Touche « Rejoindre le test iPhone ».', 'Installe CallIt! depuis TestFlight.'] : null)
+    : ['Tu laisses ton adresse Gmail.', 'Sous 48 h, tu reçois un e-mail avec le lien.', 'Tu installes CallIt! depuis le Play Store.'];
+  const invite = `<button type="button" class="btn" data-act="testinvite">${phoneIc()}Inviter un ami</button>`;
   return `<div class="top">${backBtn()}<h1 class="title">Devenir testeur</h1></div>
   <div class="pad stack" style="gap:14px;margin-top:8px;max-width:560px">
   <p style="font-size:var(--t-m);line-height:1.45;margin:0">Essaie l’appli Call<span class="it">It!</span> sur ton téléphone avant sa sortie. Tu l’installes gratuitement et tu nous dis ce qui va et ce qui ne va pas.</p>
   <div class="face" role="group" aria-label="Ton téléphone" style="align-self:flex-start">${[['android', 'Android'], ['ios', 'iPhone']].map(([k, l]) => `<button type="button" data-act="testos" data-v="${k}" aria-pressed="${testerOs === k}">${l}</button>`).join('')}</div>
-  ${done ? `<div class="panel stack" style="gap:10px"><b style="font-size:var(--t-l)">C’est noté, merci !</b>
+  ${steps && !done ? `<ol class="tst-steps">${steps.map(t => `<li>${t}</li>`).join('')}</ol>` : ''}
+  ${tf ? `<div class="panel tst-row"><a class="btn primary" href="${esc(TESTFLIGHT_LIEN)}" target="_blank" rel="noopener">Rejoindre le test iPhone</a><span class="small">Ça marche tout de suite, sans inscription.</span></div>`
+  : done ? `<div class="panel stack" style="gap:10px"><b style="font-size:var(--t-l)">C’est noté, merci !</b>
     <p style="font-size:var(--t-m);margin:0">Ton inscription est bien enregistrée avec l’adresse <b data-noi18n>${esc(doneMail)}</b>. <span>Tu n’as rien d’autre à faire pour l’instant.</span></p>
     ${ios ? `<p style="font-size:var(--t-m);margin:0">L’appli iPhone arrive bientôt. On t’écrit dès que le test est ouvert.</p>`
     : `<p style="font-size:var(--t-m);margin:0">Dès que ton accès au test est ouvert, on t’envoie un e-mail avec le lien pour installer CallIt! depuis le Play Store.</p>`}
-    <button type="button" class="btn" style="align-self:flex-start" data-act="testautre">Inscrire une autre adresse</button></div>`
+    <div class="tst-row">${invite}<button type="button" class="linkbtn" data-act="testautre">Inscrire une autre adresse</button></div></div>`
   : `<form class="panel stack" data-act="testeur" style="gap:10px">
-    <label class="stack" style="gap:6px"><b style="font-size:var(--t-m)">${ios ? 'Ton adresse e-mail' : 'Ton adresse Gmail'}</b>
+    <label class="stack" style="gap:6px"><span class="tst-lbl"><b style="font-size:var(--t-m)">${ios ? 'Ton adresse e-mail' : 'Ton adresse Gmail'}</b>${ios ? '' : '<span class="small">celle du Play Store</span>'}</span>
     <input class="fld" type="email" name="email" required maxlength="254" autocomplete="email" value="${esc(mail)}" placeholder="${ios ? 'nom@exemple.com' : 'nom@gmail.com'}"></label>
-    <label class="stack" style="gap:6px"><b style="font-size:var(--t-m)">Ton pays (facultatif)</b>
-    <select class="fld" name="pays"><option value="">Choisis ton pays</option>${TESTEUR_PAYS.map(c => `<option value="${c}" data-noi18n${S.country === c ? ' selected' : ''}>${esc(nomPays(c))}</option>`).join('')}<option value="XX">Autre pays</option></select><span class="small">Pour adapter le mail d’accès au test.</span></label>
-    <button class="btn primary" style="align-self:flex-start"${testerBusy ? ' disabled' : ''}>${ios ? 'Me prévenir' : 'M’inscrire'}</button></form>
-    <div class="note">${ios ? 'L’appli iPhone n’est pas encore prête. Laisse ton adresse, on te prévient dès l’ouverture du test.' : 'Celle du compte Google de ton téléphone (celle du Play Store).'}</div>`}
+    <div class="tst-row"><button class="btn primary"${testerBusy ? ' disabled' : ''}>${ios ? 'Me prévenir' : 'M’inscrire'}</button><span class="small">${ios ? 'L’appli iPhone arrive bientôt : on t’écrit dès l’ouverture du test.' : 'Gratuit, sans engagement.'}</span></div></form>`}
   ${ios ? '' : `<div class="note">Bonus testeur : connecte-toi à CallIt! avec la même adresse pour profiter de la lecture des cartes par IA, offerte pendant les tests.</div>`}
+  ${done ? '' : `<div class="tst-row">${invite}<span class="small">Plus on est de testeurs, plus vite l’appli sort.</span></div>`}
   <p class="small" style="margin:0">Ton adresse sert seulement au test de l’appli. Elle n’est ni vendue ni utilisée pour de la publicité. <a href="#/confidentialite">Données personnelles</a></p>
   </div>${tabs('')}`;
+}
+async function testerInvite() {
+  const text = tr('Essaie l’appli CallIt! avant sa sortie, c’est gratuit :');
+  try { if (navigator.share) { await navigator.share({ title: 'CallIt!', text, url: TESTEUR_LIEN }); return; } } catch (er) { if (er && er.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(TESTEUR_LIEN); toast(tr('Lien copié')); } catch (er) { toast(TESTEUR_LIEN); }
 }
 async function sendTester(f) {
   const email = (f.email.value || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) { toast(tr('Adresse e-mail invalide')); return; }
-  const pays = f.pays ? f.pays.value : '';
+  const pays = /^[A-Z]{2}$/.test(S.country || '') ? S.country : null;
 
   testerBusy = true; render();
   try {
     const c = await supa(); if (!c) throw new Error('hors ligne');
-    const { error } = await c.from('testeurs').insert({ email, plateforme: testerOs, langue: UI, pays: /^[A-Z]{2}$/.test(pays) ? pays : null });
+    const { error } = await c.from('testeurs').insert({ email, plateforme: testerOs, langue: UI, pays });
     if (error && error.code !== '23505') throw error; // 23505 : déjà inscrit, c'est bon aussi
     const m = load('testeurInscrit', {}) || {}; m[testerOs] = email; save('testeurInscrit', m);
     if (!error) fetch(SHARE_API + '/api/alerte', { method: 'POST', keepalive: true }).catch(() => {}); // prévient Jérémie sur son téléphone
@@ -5800,6 +5820,7 @@ document.addEventListener('click', e => {
   else if (a === 'follow') toggleFollow(el.dataset.v);
   else if (a === 'feedback') openFeedback();
   else if (a === 'testos') { testerOs = el.dataset.v; render(); }
+  else if (a === 'testinvite') testerInvite();
   else if (a === 'testautre') { const m = load('testeurInscrit', {}) || {}; delete m[testerOs]; save('testeurInscrit', m); render(); }
   else if (a === 'ctrshare') ctrShare();
   else if (a === 'ctrsocial') { if (window.CallItSalles) CallItSalles.depuisAnalyse(); }
