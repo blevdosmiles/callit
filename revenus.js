@@ -353,7 +353,7 @@
 
   // Profil : la liste de ses préférés du jeu affiché, modifiable à tout moment
   const prefsRow = () => { const fs = myFavs(); return `<a class="setrow" href="#/preferes" style="text-decoration:none"><span><b style="font-size:var(--t-m)">${esc(tr('Mes préférés'))}</b><div class="small">${esc(fs.length ? fs.map(favLabel).slice(0, 4).join(', ') + (fs.length > 4 ? '…' : '') : tr('Univers, sets, personnages ou joueurs que tu suis'))}</div></span>${icon('heart')}</a>`; };
-  window.CallItRevenus = { home: homeFavs, careBtn, insurance, prefsRow };
+  window.CallItRevenus = { home: homeFavs, careBtn, insurance, prefsRow, shopLink };
 
   /* ---------- Actions ---------- */
   function toggleFav(el) {
