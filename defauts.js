@@ -68,7 +68,7 @@
   const NOMS = {
     rayure: { en: 'scratch', de: 'Kratzer', es: 'rayón', it: 'graffio' }, pli: { en: 'crease', de: 'Knick', es: 'pliegue', it: 'piega' },
     tache: { en: 'stain', de: 'Fleck', es: 'mancha', it: 'macchia' }, coin_blanchi: { en: 'whitened corner', de: 'weiße Ecke', es: 'esquina blanqueada', it: 'angolo sbiancato' },
-    coin_arrondi: { en: 'worn corner', de: 'abgenutzte Ecke', es: 'esquina desgastada', it: 'angolo smussato' }, bord_blanchi: { en: 'whitened edge', de: 'weiße Kante', es: 'borde blanqueado', it: 'bordo sbiancato' },
+    coin_arrondi: { en: 'corner rounding', de: 'abgenutzte Ecke', es: 'esquina desgastada', it: 'angolo smussato' }, bord_blanchi: { en: 'whitened edge', de: 'weiße Kante', es: 'borde blanqueado', it: 'bordo sbiancato' },
     eclat: { en: 'edge chip', de: 'Kantenausbruch', es: 'astilla en el borde', it: 'scheggiatura sul bordo' },
     points_blancs: { en: 'white spots', de: 'weiße Punkte', es: 'puntos blancos', it: 'punti bianchi' }, coin_abime: { en: 'damaged corner', de: 'beschädigte Ecke', es: 'esquina dañada', it: 'angolo rovinato' }
   };
