@@ -31,7 +31,7 @@
       const etat = it.grader ? esc(it.grader + ' ' + (it.grade || '')) : esc(tr((CONDS.find(x => x[0] === it.cond) || ['', '—'])[1]));
       const lang = esc(tr(LANG[it.lang] ? LANG[it.lang].name : it.lang || ''));
       const val = pv != null && Math.round(pv) !== 0 ? `<span class="${pv > 0 ? 'up' : 'down'}">${pv > 0 ? '+' : ''}${ownMoney(pv)}</span>` : e ? ownMoney(e.u) : '';
-      return ligne(`${q > 1 ? q + ' × ' : ''}${lang} · ${etat}`, val);
+      return ligne(`${q > 1 ? q + ' × ' : ''}${lang} · ${etat}`, val, 'moi');
     }).join('') + (owned.length > 2 ? `<div class="f3d-l vide"><span>${F('et {0} de plus', owned.length - 2)}</span></div>` : '');
     return `<div class="f3d-dos"><div class="f3d-cadre">
       <div class="f3d-tete"><div class="t">${esc(cardName(c))}</div><div class="s">${esc(setName(c.set))} · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}</div></div>
