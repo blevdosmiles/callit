@@ -61,3 +61,11 @@ Gros plan : la photo part telle quelle.	Close-up: the photo is sent as it is.	Na
 C’est la carte entière : placer le contour	It’s the whole card: place the outline	Es ist die ganze Karte: Umriss setzen	Es la carta entera: colocar el contorno	È la carta intera: posiziona il contorno
 Ce qui part à l’analyse : la carte et ses 4 coins de près. Déplace les ronds si le contour est faux.	What goes to the analysis: the card and its 4 corners up close. Move the dots if the outline is wrong.	Das geht in die Analyse: die Karte und ihre 4 Ecken aus der Nähe. Verschiebe die Punkte, wenn der Umriss falsch ist.	Lo que va al análisis: la carta y sus 4 esquinas de cerca. Mueve los puntos si el contorno está mal.	Ciò che va all’analisi: la carta e i suoi 4 angoli da vicino. Sposta i punti se il contorno è sbagliato.
 Ce n’est pas la carte entière	It’s not the whole card	Es ist nicht die ganze Karte	No es la carta entera	Non è la carta intera
+En test : ces photos aident l’IA à mieux repérer les défauts.	In testing: these photos help the AI spot defects better.	Im Test: Diese Fotos helfen der KI, Mängel besser zu erkennen.	En pruebas: estas fotos ayudan a la IA a detectar mejor los defectos.	In prova: queste foto aiutano l’IA a individuare meglio i difetti.
+Gros plan : la photo part telle quelle. Où est-ce sur la carte ?	Close-up: the photo is sent as it is. Where is it on the card?	Nahaufnahme: Das Foto wird so gesendet, wie es ist. Wo ist das auf der Karte?	Primer plano: la foto se envía tal cual. ¿Dónde está en la carta?	Primo piano: la foto viene inviata così com’è. Dov’è sulla carta?
+Coin haut gauche	Top left corner	Ecke oben links	Esquina superior izquierda	Angolo in alto a sinistra
+Coin haut droit	Top right corner	Ecke oben rechts	Esquina superior derecha	Angolo in alto a destra
+Coin bas gauche	Bottom left corner	Ecke unten links	Esquina inferior izquierda	Angolo in basso a sinistra
+Coin bas droit	Bottom right corner	Ecke unten rechts	Esquina inferior derecha	Angolo in basso a destra
+Un bord	An edge	Eine Kante	Un borde	Un bordo
+La surface	The surface	Die Oberfläche	La superficie	La superficie

@@ -82,3 +82,6 @@
 .scn-dv-acts { display: flex; gap: 18px; justify-content: center; }
 .scn-dv .ctr-zv-cap { gap: 6px; max-width: min(92vw, 460px); }
 .scn-dv .ctr-zv-cap { background: rgba(10,10,12,.94); }
+.scn-ou { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.scn-ou .chip { background: rgba(255,255,255,.12); color: #fff; border-color: transparent; }
+.scn-ou .chip.on { background: #fff; color: #16161a; }

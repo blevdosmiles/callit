@@ -1408,6 +1408,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      réduite à 1 400 px, carte comprise : ses coins n'étaient pas plus nets que sur la première photo et l'IA n'en tirait rien.
      Maintenant la carte y est retrouvée et redressée, et ses 4 coins partent de près (comme ceux de la première photo), avec
      la carte entière si la place le permet. imgs : nombre d'images encore permises par le relais. Renvoie { blocs, n }. */
+  const OU_TXT = { hg: 'le coin en haut à gauche', hd: 'le coin en haut à droite', bg: 'le coin en bas à gauche', bd: 'le coin en bas à droite', bord: 'un bord', surface: 'une zone de la surface' };
   async function grosBlocs(urls, place, imgs) {
     const out = [], R = window.CallItRedresse; let n = 0; if (!Array.isArray(urls) || !urls.length) return { blocs: out, n };
     const max = Math.min(900000, place / urls.length); if (max < 120000) return { blocs: out, n };
@@ -1433,7 +1434,8 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         }
         if (fait) continue;
         const url = reduit(im, max);
-        if (url) { out.push({ type: 'text', text: `Gros plan n° ${i + 1} de cette face, pris de près :` }, jpegBlock(url)); n++; }
+        const ou = u && typeof u === 'object' && OU_TXT[u.ou];
+        if (url) { out.push({ type: 'text', text: `Gros plan n° ${i + 1} de cette face, pris de près${ou ? ` ; d'après la personne, il montre ${ou} : regarde cette zone en détail` : ''} :` }, jpegBlock(url)); n++; }
       } catch (e) { /* gros plan illisible : l'analyse se fait sans lui */ }
     }
     return { blocs: out, n };
