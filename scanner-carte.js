@@ -153,15 +153,43 @@
     if (rate) toast(T('Cette photo ne s’ouvre pas. Reprends-la, ou choisis une photo JPEG ou PNG.'));
     if (files.length > liste.length) toast(T('Tu as déjà 6 détails : c’est le maximum.'));
   }
-  // Un détail touché : en grand, sa face (recto ou verso), son type (gros plan ou sous la lampe) et « Retirer »
+  // Un détail touché : en grand, sa face (recto ou verso), son type (gros plan ou sous la lampe) et « Retirer ».
+  // En « Zoom », on montre ce qui part vraiment à l'analyse (01/12/2026, Jérémie : « il coupe mal, je sais même pas ce qu'il
+  // garde ») : le contour de la carte trouvé sur la photo, à corriger au doigt, et ses 4 coins tels qu'envoyés. Pas de carte
+  // entière : la photo part telle quelle. x.q : contour (fractions de la photo), null = la photo telle quelle.
   function voir(i) {
     const x = SC.det[i]; if (!x) return;
-    const deux = !!imgOf('verso'), dlg = document.createElement('dialog'); dlg.className = 'ph-view ctr-zv';
-    const draw = () => { dlg.innerHTML = `<form method="dialog"><button class="ph-view-in" aria-label="${esc(T('Fermer'))}"><img class="lum-gros-img" src="${x.url}" alt=""></button><div class="ctr-zv-cap scn-cap"><b>${T('Détail {0}', i + 1)}</b>
+    const deux = !!imgOf('verso'), dlg = document.createElement('dialog'); dlg.className = 'ph-view ctr-zv scn-dv';
+    const IA = () => window.CallItIA && CallItIA.carteGros;
+    let apercu = null, calc = 0;
+    const majApercu = async () => { if (!IA()) return; const n = ++calc; const C = x.q === null ? null : await CallItIA.carteGros(x.url, x.q);
+      if (n !== calc) return; if (x.q === undefined) x.q = C ? C.q : null; apercu = C; draw(); };
+    const quad = () => { if (!x.q) return ''; const P = x.q.map(([a, b]) => `${(a * 100).toFixed(2)},${(b * 100).toFixed(2)}`).join(' ');
+      return `<svg class="scn-gq-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="${P}"/></svg>${x.q.map(([a, b], k) => `<span class="scn-gq-pt" data-pt="${k}" style="left:${a * 100}%;top:${b * 100}%"></span>`).join('')}`; };
+    const zoomHtml = () => {
+      if (x.q === undefined) return `<span class="small">${T('Recherche de la carte sur la photo…')}</span>`;
+      if (!x.q) return `<span>${T('Gros plan : la photo part telle quelle.')}</span><button type="button" class="linkbtn" data-scf-q="placer">${T('C’est la carte entière : placer le contour')}</button>`;
+      return `<span>${T('Ce qui part à l’analyse : la carte et ses 4 coins de près. Déplace les ronds si le contour est faux.')}</span>
+        <span class="scn-gq-coins">${apercu ? apercu.coins.map(z => `<img src="${z}" alt="">`).join('') : '<span class="lum-spin" aria-hidden="true"></span>'}</span>
+        <button type="button" class="linkbtn" data-scf-q="non">${T('Ce n’est pas la carte entière')}</button>`;
+    };
+    const draw = () => { const gros = x.type === 'gros';
+      dlg.innerHTML = `<form method="dialog">${gros ? `<div class="scn-gq"><img class="lum-gros-img" src="${x.url}" alt="">${quad()}</div>` : `<button class="ph-view-in" aria-label="${esc(T('Fermer'))}"><img class="lum-gros-img" src="${x.url}" alt=""></button>`}<div class="ctr-zv-cap scn-cap"><b>${T('Détail {0}', i + 1)}</b>
       ${deux ? `<span class="face" role="group" aria-label="${esc(T('Face de la carte'))}">${FACES.map(f => `<button type="button" data-scf-face="${f}" aria-pressed="${x.face === f}">${T(f === 'recto' ? 'Recto' : 'Verso')}</button>`).join('')}</span>` : ''}
       <span class="face" role="group" aria-label="${esc(T('Type de photo'))}">${[['gros', 'Zoom'], ['lampe', 'Angles']].map(([k, l]) => `<button type="button" data-scf-type="${k}" aria-pressed="${x.type === k}">${T(l)}</button>`).join('')}</span>
-      <button type="button" class="linkbtn" data-retirer="1">${T('Retirer')}</button></div></form>`; };
-    draw(); document.body.appendChild(dlg); dlg.addEventListener('close', () => { dlg.remove(); render(); });
+      ${gros ? zoomHtml() : ''}
+      <span class="scn-dv-acts"><button type="button" class="linkbtn" data-retirer="1">${T('Retirer')}</button>${gros ? `<button type="button" class="linkbtn" data-fermer="1">${T('Fermer')}</button>` : ''}</span></div></form>`; };
+    draw(); document.body.appendChild(dlg); dlg.addEventListener('close', () => { calc++; dlg.remove(); render(); });
+    if (x.type === 'gros') majApercu();
+    // Un rond du contour déplacé au doigt : le contour suit, les 4 coins envoyés sont recalculés au lâcher
+    let tire = -1;
+    dlg.addEventListener('pointerdown', e => { const pt = e.target.closest('[data-pt]'); if (!pt || !x.q) return; e.preventDefault(); tire = +pt.dataset.pt; pt.setPointerCapture && pt.setPointerCapture(e.pointerId); });
+    dlg.addEventListener('pointermove', e => { if (tire < 0) return; const box = dlg.querySelector('.scn-gq img').getBoundingClientRect();
+      x.q[tire] = [Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)), Math.max(0, Math.min(1, (e.clientY - box.top) / box.height))];
+      const pt = dlg.querySelector(`[data-pt="${tire}"]`); if (pt) { pt.style.left = x.q[tire][0] * 100 + '%'; pt.style.top = x.q[tire][1] * 100 + '%'; }
+      const pg = dlg.querySelector('.scn-gq-svg polygon'); if (pg) pg.setAttribute('points', x.q.map(([a, b]) => `${a * 100},${b * 100}`).join(' ')); });
+    const lache = () => { if (tire < 0) return; tire = -1; x.choisi = true; x.id = 'd' + (++NUM); /* contour changé : la photo sera relue */ apercu = null; draw(); majApercu(); };
+    dlg.addEventListener('pointerup', lache); dlg.addEventListener('pointercancel', lache);
     dlg.addEventListener('click', e => {
       const fb = e.target.closest('[data-scf-face]');
       if (fb) { e.preventDefault(); x.face = fb.dataset.scfFace; draw(); return; }
@@ -169,9 +197,12 @@
       if (tb) {
         e.preventDefault(); const t = tb.dataset.scfType, f = imgOf('verso') ? x.face : 'recto';
         if (t === 'lampe' && x.type !== 'lampe' && SC.det.filter(z => z.type === 'lampe' && (imgOf('verso') ? z.face : 'recto') === f).length >= 2) { toast(T('2 photos Angles au plus par face.')); return; }
-        x.type = t; x.choisi = true; draw(); return;
+        x.type = t; x.choisi = true; draw(); if (t === 'gros' && !apercu) majApercu(); return;
       }
+      const qb = e.target.closest('[data-scf-q]');
+      if (qb) { e.preventDefault(); x.id = 'd' + (++NUM); x.q = qb.dataset.scfQ === 'non' ? null : [[0.12, 0.1], [0.88, 0.1], [0.88, 0.9], [0.12, 0.9]]; apercu = null; draw(); majApercu(); return; }
       if (e.target.closest('[data-retirer]')) { e.preventDefault(); SC.det.splice(i, 1); dlg.close(); return; }
+      if (e.target.closest('[data-fermer]')) { e.preventDefault(); dlg.close(); return; }
       if (e.target.closest('.ph-view-in') || e.target === dlg) dlg.close();
     });
     dlg.showModal();
@@ -220,7 +251,7 @@
     // Déjà analysée (« Voir le résultat ») : la page de l'Analyse complète, comme à la fin d'une analyse
     if (!aRelancer().length) { SC.versAnalyse = true; aMaCarte(); reconnaitre(fichier); return; }
     // La carte est déjà analysée et des détails nouveaux arrivent : l'Analyse poussée refait les faces qui en ont
-    if (FACES.every(f => !imgOf(f) || lu(f)) && window.CallItLumiere && CallItLumiere.analyser) { await preparer(); FACES.forEach(f => { if (!imgOf(f)) return; const d = CallItLumiere.etat(f), P = SC.prep[f]; d.p = { 1: P.p[0], 2: P.p[1] }; d.g = P.g.map(x => ({ id: x.id, url: x.url, th: x.th, ou: '' })); d.skip = true; }); CallItLumiere.analyser(); return; }
+    if (FACES.every(f => !imgOf(f) || lu(f)) && window.CallItLumiere && CallItLumiere.analyser) { await preparer(); FACES.forEach(f => { if (!imgOf(f)) return; const d = CallItLumiere.etat(f), P = SC.prep[f]; d.p = { 1: P.p[0], 2: P.p[1] }; d.g = P.g.map(x => ({ id: x.id, url: x.url, q: x.q, th: x.th, ou: '' })); d.skip = true; }); CallItLumiere.analyser(); return; }
     await preparer();
     reconnaitre(fichier);
     const arrive = new Promise(r => { window.addEventListener('hashchange', r, { once: true }); setTimeout(r, 400); });
@@ -251,7 +282,7 @@
     // Fin de l'analyse : on mène tout droit à la page de l'Analyse complète (ma-carte.js), « Ma carte » reste au retour
     SC.versAnalyse = true;
     ctrIaRun({
-      gros: { recto: prep.recto.g.map(x => x.url), verso: prep.verso.g.map(x => x.url) },
+      gros: { recto: prep.recto.g.map(x => ({ url: x.url, q: x.q })), verso: prep.verso.g.map(x => ({ url: x.url, q: x.q })) },
       lum: { recto: prep.recto.p.map(x => x.al), verso: prep.verso.p.map(x => x.al) },
       // Les détails lus deviennent les gros plans de l'Analyse poussée : « Gros plan » à côté de « À plat » en touchant un défaut
       fin: (j, r) => {
@@ -259,7 +290,7 @@
         const d = L.etat(j.f); if (d.img !== j.img) return;
         const gp = Array.isArray(r.j.gros_plans) ? r.j.gros_plans.filter(g => g && typeof g === 'object') : [];
         d.p = { 1: P.p[0], 2: P.p[1] };
-        d.g = P.g.map((x, i) => { const g = gp.find(z => +z.n === i + 1); return { id: x.id, url: x.url, th: x.th, ou: g && g.ou ? String(g.ou).slice(0, 60) : '', box: g && isFinite(g.x) && isFinite(g.y) && isFinite(g.l) ? { x: +g.x, y: +g.y, l: +g.l, h: isFinite(g.h) ? +g.h : +g.l * 88 / 63 } : null }; });
+        d.g = P.g.map((x, i) => { const g = gp.find(z => +z.n === i + 1); return { id: x.id, url: x.url, q: x.q, th: x.th, ou: g && g.ou ? String(g.ou).slice(0, 60) : '', box: g && isFinite(g.x) && isFinite(g.y) && isFinite(g.l) ? { x: +g.x, y: +g.y, l: +g.l, h: isFinite(g.h) ? +g.h : +g.l * 88 / 63 } : null }; });
         d.skip = true; d.fait = { ids: [...P.p, ...d.g].map(x => x.id).join('-'), avant: null, apres: null, lum: r.lum || 0, gros: r.gros || 0, at: Date.now() };
       },
     });

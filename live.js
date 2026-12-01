@@ -1391,6 +1391,19 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     const garde = Object.entries(tout).filter(([, e]) => e && e.t && now - e.t < LU_DUREE).sort((a, b) => b[1].t - a[1].t).slice(0, LU_MAX);
     try { localStorage.setItem(LU_CLE, JSON.stringify(Object.fromEntries(garde))); } catch (e) { /* appareil plein : la réponse reste seulement à l'écran */ }
   }
+  // La carte entière sur une photo en plus : contour donné (q) ou trouvé ici, carte redressée et ses 4 coins de près.
+  // Les mêmes images que celles montrées dans « Scanner une carte » (ce qui part vraiment à l'analyse). null : pas de carte entière.
+  async function carteGros(im, q) {
+    const R = window.CallItRedresse; if (!R || !R.warp) return null;
+    const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, dist = (a, b) => Math.hypot((a[0] - b[0]) * W, (a[1] - b[1]) * H); // q en fractions de la photo
+    const donne = Array.isArray(q) && q.length === 4;
+    if (!donne) { const d = R.detectCorners && R.detectCorners(im); q = d && d.ok ? d.q : null; }
+    const ok = q && q.length === 4 && (donne || (() => { const l = (dist(q[0], q[1]) + dist(q[3], q[2])) / 2, h = (dist(q[0], q[3]) + dist(q[1], q[2])) / 2, r = Math.min(l, h) / Math.max(l, h); return r > 0.62 && r < 0.82 && l * h > 0.2 * W * H; })());
+    if (!ok) return null;
+    const st = R.warp(im, q, 0.02, 1600), sim = typeof st === 'string' ? await loadImg(st) : null;
+    const cz = sim ? cornerCrops(sim, 0, 0, sim.naturalWidth || sim.width, sim.naturalHeight || sim.height) : null;
+    return cz ? { q, sim, carte: st, cz } : null;
+  }
   /* Gros plans de la face. Une photo où la carte est en entier (« les coins sur une autre photo », Jérémie, 01/12/2026) partait
      réduite à 1 400 px, carte comprise : ses coins n'étaient pas plus nets que sur la première photo et l'IA n'en tirait rien.
      Maintenant la carte y est retrouvée et redressée, et ses 4 coins partent de près (comme ceux de la première photo), avec
@@ -1404,14 +1417,13 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       return url.length <= max ? url : ''; };
     for (let i = 0; i < urls.length; i++) {
       try {
-        const im = await loadImg(urls[i]), reste = urls.length - i - 1; let fait = false;
+        const im = await loadImg(urls[i] && typeof urls[i] === 'object' ? urls[i].url : urls[i]), reste = urls.length - i - 1; let fait = false;
         // La carte entière sur ce gros plan ? (coins trouvés, rectangle aux proportions d'une carte, assez grand)
-        if (R && R.detectCorners && imgs - out.filter(b => b.type === 'image').length - reste >= 4) {
-          const d = R.detectCorners(im), q = d && d.ok && d.q;
-          const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, dist = (a, b) => Math.hypot((a[0] - b[0]) * W, (a[1] - b[1]) * H); // q en fractions de la photo
-          const ok = q && q.length === 4 && (() => { const l = (dist(q[0], q[1]) + dist(q[3], q[2])) / 2, h = (dist(q[0], q[3]) + dist(q[1], q[2])) / 2, r = Math.min(l, h) / Math.max(l, h); return r > 0.62 && r < 0.82 && l * h > 0.2 * W * H; })();
-          const st = ok ? R.warp(im, q, 0.02, 1600) : null, sim = typeof st === 'string' ? await loadImg(st) : null;
-          const cz = sim ? cornerCrops(sim, 0, 0, sim.naturalWidth || sim.width, sim.naturalHeight || sim.height) : null;
+        // u : l'adresse de la photo, ou { url, q } : q = contour posé dans « Scanner une carte » (fractions de la photo), null = la
+        // personne a dit « pas la carte entière » (la photo part telle quelle)
+        const u = urls[i], q0 = u && typeof u === 'object' ? u.q : undefined;
+        if (q0 !== null && imgs - out.filter(b => b.type === 'image').length - reste >= 4) {
+          const C = await carteGros(im, q0), sim = C && C.sim, cz = C && C.cz;
           if (cz && cz.every(z => z.length <= max / 4)) {
             const entiere = imgs - out.filter(b => b.type === 'image').length - reste >= 5 ? reduit(sim, max - cz.reduce((a, z) => a + z.length, 0)) : '';
             out.push({ type: 'text', text: `Gros plan n° ${i + 1} de cette face : une autre photo de la carte en entier${entiere ? ' (ci-dessous), puis ses 4 coins de près' : ', dont voici les 4 coins de près'} (haut gauche, haut droit, bas droit, bas gauche, dans le sens de cette photo, qui peut être tournée par rapport à la première). Les défauts de ces coins comptent :` });
@@ -1532,6 +1544,8 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     ticket: t => { anaTicket = t || null; },
     rafraichir: () => relayCheck(true),
     dejaLu: (url, side, L, carte) => dejaLu(url, side, L, carte).catch(() => null),
+    // « Scanner une carte » : ce qui partira d'une photo en plus (contour, carte redressée, 4 coins), pour le montrer
+    carteGros: async (url, q) => { try { const C = await carteGros(await loadImg(url), q); return C ? { q: C.q, carte: C.carte, coins: C.cz } : null; } catch (e) { return null; } },
   };
   const nearGrade = g => (g >= 9.75 ? '10' : g >= 9.25 ? '9.5' : g >= 8.5 ? '9' : g >= 7.5 ? '8' : g >= 6.5 ? '7' : '6');
   function pgHtml() {
