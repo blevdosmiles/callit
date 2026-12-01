@@ -1329,12 +1329,13 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     'Photo sous la lampe n° 1 : la même face, éclairée par une lampe posée sur le côté, presque au ras de la table (lumière rasante), avec le même cadrage que la première photo :',
     'Photo sous la lampe n° 2 : la même face, la carte tournée d’un quart de tour sous la même lampe puis remise droite : la lumière arrive d’un autre côté. Même cadrage :',
   ];
-  const BORDS_LUM2 = `Photos sous la lampe : en plus de la première photo, tu as deux photos de la même face sous une lampe posée sur le côté (lumière rasante), avec le même cadrage. Cette lumière fait ressortir le relief : un pli ou une bosse apparaît comme une ligne claire bordée d'ombre ; une rayure, même très fine, comme un trait clair, souvent droit, qui coupe le motif de l'holo ou de l'illustration. Un défaut de relief reste au même endroit sur les deux photos ; un reflet ou une ombre de la lampe change de place ou de forme. Compare chaque zone avec la première photo, l'illustration et l'holo compris. Un pli vu sous la lampe compte : décris-le dans "plis_recherche" et mets-le dans "plis". Une rayure vue sous la lampe compte aussi, même une seule : mets-la dans "surface" et "surface_niveau". Mets-les aussi dans "defauts" et "zones". Si ces photos ne montrent aucun relief anormal là où la première photo laissait un doute, dis-le dans "plis_recherche". Le dégradé de lumière, l'ombre de la carte et les reflets de la lampe ne sont pas des défauts. Les positions restent en % de la première photo.`;
+  const BORDS_LUM2 = `Photos sous la lampe : en plus de la première photo, tu as deux photos de la même face sous une lampe posée sur le côté (lumière rasante), avec le même cadrage. Cette lumière fait ressortir le relief : un pli ou une bosse apparaît comme une ligne claire bordée d'ombre ; une rayure, même très fine, comme un trait clair, souvent droit, qui coupe le motif de l'holo ou de l'illustration. Un défaut de relief reste au même endroit sur les deux photos ; un reflet ou une ombre de la lampe change de place ou de forme. Compare chaque zone avec la première photo, l'illustration et l'holo compris. Un pli vu sous la lampe compte : décris-le dans "plis_recherche" et mets-le dans "plis". Une rayure vue sous la lampe compte aussi, même une seule : mets-la dans "surface" et "surface_niveau". Mets-les aussi dans "defauts" et "zones". Ces photos montrent aussi les 4 coins et les bords de la carte : un coin blanchi, émoussé ou abîmé, des points blancs ou un éclat au bord vus ici comptent aussi, même s'ils ne se voient pas sur la première photo (mets-les dans "coins", "coins_niveau", "bords", "bords_niveau", "defauts" et "zones"). Si ces photos ne montrent aucun relief anormal là où la première photo laissait un doute, dis-le dans "plis_recherche". Le dégradé de lumière, l'ombre de la carte et les reflets de la lampe ne sont pas des défauts. Les positions restent en % de la première photo.`;
   /* « Scanner une carte » (28/11/2026) : la personne peut n'envoyer qu'une photo « Angles » pour une face. La consigne parlait
      toujours de deux photos : avec une seule, on le dit, et on remplace la comparaison entre les deux photos. */
   const BORDS_LUM = n => n > 1 ? BORDS_LUM2 : BORDS_LUM2
     .replace('tu as deux photos de la même face', 'tu as une photo de la même face')
     .replace("Un défaut de relief reste au même endroit sur les deux photos ; un reflet ou une ombre de la lampe change de place ou de forme.", "Avec une seule photo, ne compte un relief que s'il a une ligne claire ET une ombre nette du côté opposé à la lampe ; une tache brillante sans ombre est un reflet.")
+    .replace('Ces photos montrent aussi', 'Cette photo montre aussi')
     .replace('Si ces photos ne montrent', 'Si cette photo ne montre');
   async function lumBlocs(urls, L, place) {
     const out = [], max = Math.min(1300000, place / 2);
@@ -1390,22 +1391,40 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     const garde = Object.entries(tout).filter(([, e]) => e && e.t && now - e.t < LU_DUREE).sort((a, b) => b[1].t - a[1].t).slice(0, LU_MAX);
     try { localStorage.setItem(LU_CLE, JSON.stringify(Object.fromEntries(garde))); } catch (e) { /* appareil plein : la réponse reste seulement à l'écran */ }
   }
-  async function grosBlocs(urls, place) {
-    const out = []; if (!Array.isArray(urls) || !urls.length) return out;
-    const max = Math.min(900000, place / urls.length); if (max < 120000) return out;
+  /* Gros plans de la face. Une photo où la carte est en entier (« les coins sur une autre photo », Jérémie, 01/12/2026) partait
+     réduite à 1 400 px, carte comprise : ses coins n'étaient pas plus nets que sur la première photo et l'IA n'en tirait rien.
+     Maintenant la carte y est retrouvée et redressée, et ses 4 coins partent de près (comme ceux de la première photo), avec
+     la carte entière si la place le permet. imgs : nombre d'images encore permises par le relais. Renvoie { blocs, n }. */
+  async function grosBlocs(urls, place, imgs) {
+    const out = [], R = window.CallItRedresse; let n = 0; if (!Array.isArray(urls) || !urls.length) return { blocs: out, n };
+    const max = Math.min(900000, place / urls.length); if (max < 120000) return { blocs: out, n };
+    const reduit = (im, max) => { const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height; let k = Math.min(1, 1400 / Math.max(W, H)), url = '';
+      for (let t = 0; t < 4; t++) { const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); url = c.toDataURL('image/jpeg', 0.86); if (url.length <= max) break; k *= 0.75; }
+      return url.length <= max ? url : ''; };
     for (let i = 0; i < urls.length; i++) {
       try {
-        const im = await loadImg(urls[i]), W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
-        let k = Math.min(1, 1400 / Math.max(W, H)), url = '';
-        for (let t = 0; t < 4; t++) {
-          const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
-          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); url = c.toDataURL('image/jpeg', 0.86);
-          if (url.length <= max) break; k *= 0.75;
+        const im = await loadImg(urls[i]), reste = urls.length - i - 1; let fait = false;
+        // La carte entière sur ce gros plan ? (coins trouvés, rectangle aux proportions d'une carte, assez grand)
+        if (R && R.detectCorners && imgs - out.filter(b => b.type === 'image').length - reste >= 4) {
+          const d = R.detectCorners(im), q = d && d.ok && d.q;
+          const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, dist = (a, b) => Math.hypot((a[0] - b[0]) * W, (a[1] - b[1]) * H); // q en fractions de la photo
+          const ok = q && q.length === 4 && (() => { const l = (dist(q[0], q[1]) + dist(q[3], q[2])) / 2, h = (dist(q[0], q[3]) + dist(q[1], q[2])) / 2, r = Math.min(l, h) / Math.max(l, h); return r > 0.62 && r < 0.82 && l * h > 0.2 * W * H; })();
+          const st = ok ? R.warp(im, q, 0.02, 1600) : null, sim = typeof st === 'string' ? await loadImg(st) : null;
+          const cz = sim ? cornerCrops(sim, 0, 0, sim.naturalWidth || sim.width, sim.naturalHeight || sim.height) : null;
+          if (cz && cz.every(z => z.length <= max / 4)) {
+            const entiere = imgs - out.filter(b => b.type === 'image').length - reste >= 5 ? reduit(sim, max - cz.reduce((a, z) => a + z.length, 0)) : '';
+            out.push({ type: 'text', text: `Gros plan n° ${i + 1} de cette face : une autre photo de la carte en entier${entiere ? ' (ci-dessous), puis ses 4 coins de près' : ', dont voici les 4 coins de près'} (haut gauche, haut droit, bas droit, bas gauche, dans le sens de cette photo, qui peut être tournée par rapport à la première). Les défauts de ces coins comptent :` });
+            if (entiere) out.push(jpegBlock(entiere));
+            cz.forEach(z => out.push(jpegBlock(z))); n++; fait = true;
+          }
         }
-        if (url.length <= max) out.push({ type: 'text', text: `Gros plan n° ${i + 1} de cette face, pris de près :` }, jpegBlock(url));
+        if (fait) continue;
+        const url = reduit(im, max);
+        if (url) { out.push({ type: 'text', text: `Gros plan n° ${i + 1} de cette face, pris de près :` }, jpegBlock(url)); n++; }
       } catch (e) { /* gros plan illisible : l'analyse se fait sans lui */ }
     }
-    return out;
+    return { blocs: out, n };
   }
   // Positions des gros plans : du cadrage envoyé (carte et sa marge) à la photo d'origine, comme zonesPhoto
   function grosPhoto(j, box) {
@@ -1492,13 +1511,16 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         const coins = zs ? zs.flatMap((z, i) => [{ type: 'text', text: `Gros plan du coin ${['haut gauche', 'haut droit', 'bas droit', 'bas gauche'][i]} :` }, jpegBlock(z)]) : [];
         const poids = l => l.reduce((a, b) => a + (b.source ? b.source.data.length : 0), 0);
         const lum = o && o.lum ? await lumBlocs(o.lum, L, 5500000 - f.url.length - poids(coins)) : [];
-        const gros = o && o.gros ? await grosBlocs(o.gros, 5500000 - f.url.length - poids(coins) - poids(lum) - 700000) : [];
+        // Le relais prend 18 images au plus : la face, ses 4 coins, les photos sous la lampe, puis les gros plans ; les deux
+        // moitiés agrandies passent en dernier, s'il reste de la place
+        const nImg = l => l.filter(b => b.type === 'image').length;
+        const G = o && o.gros ? await grosBlocs(o.gros, 5500000 - f.url.length - poids(coins) - poids(lum) - 700000, 18 - 1 - nImg(coins) - nImg(lum)) : { blocs: [], n: 0 }, gros = G.blocs;
         const extra = [...lum, ...gros, ...coins];
-        extra.push(...halfZooms(im, L, side, 5500000 - f.url.length - poids(extra), f.k));
+        if (1 + nImg(extra) + 2 <= 18) extra.push(...halfZooms(im, L, side, 5500000 - f.url.length - poids(extra), f.k));
         const modele = gros.length ? BORDS_PROMPT.replace('"caches": [', GROS_CHAMP + '"caches": [') : BORDS_PROMPT;
         const plus = lum.length || gros.length, avant = plus && o && o.avant && typeof o.avant === 'object' ? '\n' + BORDS_AVANT(o.avant) : '';
-        const j = await askClaude(iaAuth(), modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (gros.length ? '\n' + BORDS_GROS(gros.length / 2) : '') + (o && o.carte ? '\n' + o.carte : '') + avant, 4096, f.url, extra);
-        const r = { j: psaPlafond(grosPhoto(zonesPhoto(j, f.box), f.box), side), lum: lum.length / 2, gros: gros.length / 2, carte: o && o.carte ? 1 : 0 };
+        const j = await askClaude(iaAuth(), modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (G.n ? '\n' + BORDS_GROS(G.n) : '') + (o && o.carte ? '\n' + o.carte : '') + avant, 4096, f.url, extra);
+        const r = { j: psaPlafond(grosPhoto(zonesPhoto(j, f.box), f.box), side), lum: lum.length / 2, gros: G.n, carte: o && o.carte ? 1 : 0 };
         if (!plus) await garderLu(url, side, L, r, o && o.carte);
         return r;
       } catch (e) { return { err: iaError(e) }; }

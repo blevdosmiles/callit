@@ -169,7 +169,7 @@
       if (tb) {
         e.preventDefault(); const t = tb.dataset.scfType, f = imgOf('verso') ? x.face : 'recto';
         if (t === 'lampe' && x.type !== 'lampe' && SC.det.filter(z => z.type === 'lampe' && (imgOf('verso') ? z.face : 'recto') === f).length >= 2) { toast(T('2 photos Angles au plus par face.')); return; }
-        x.type = t; draw(); return;
+        x.type = t; x.choisi = true; draw(); return;
       }
       if (e.target.closest('[data-retirer]')) { e.preventDefault(); SC.det.splice(i, 1); dlg.close(); return; }
       if (e.target.closest('.ph-view-in') || e.target === dlg) dlg.close();
@@ -234,6 +234,9 @@
     for (const f of FACES) for (const x of trie(o[f])) {
       if (x.type === 'lampe' && prep[f].p.length < 2 && window.CallItLumiere && CallItLumiere.lampe) {
         if (!x.al || x.alPour !== imgOf(f)) { x.al = null; try { const a = await CallItLumiere.lampe(x.url, f); if (a) { a.id = x.id; x.al = a; x.alPour = imgOf(f); } } catch (e) { x.al = null; } }
+        // Devinée « Angles » mais prise sans lampe sur le côté (lumière de face) : c'est une autre photo de la carte, lue comme un
+        // gros plan, ses coins de près (01/12/2026 : « les coins sur une autre photo » ne comptaient pas). Choisie par la personne : on garde.
+        if (x.al && x.al.msg === 'cote' && !x.choisi) { x.type = 'gros'; x.al = null; prep[f].g.push(x); continue; }
         if (x.al) { prep[f].p.push(x.al); continue; }
       }
       prep[f].g.push(x);
