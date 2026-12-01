@@ -3650,14 +3650,16 @@ function scanTampons(c) {
 }
 // Langue de la carte d'après le texte lu : 'ja' (kana), 'en' (beaucoup de mots en lettres latines : textes d'attaque en anglais,
 // français, allemand…), '' si on ne sait pas. Une carte japonaise a aussi un peu de latin (illustrateur, © Nintendo) : d'où le seuil.
-const SCAN_MOTS_LATINS = 12, SCAN_KANA = 15;
+const SCAN_KANA = 30, SCAN_MOTS_OUEST = /\b(weakness|resistance|retreat|faiblesse|retraite|schwache|resistenz|ruckzug|debilidad|resistencia|retirada|debolezza|resistenza|ritirata|fraqueza|recuo|damage|degats|schaden|danni|dano|energy|energie|energia|opponent|adversaire|gegner|avversario|rival|pokemon actif|active pokemon|benched|banc|evolves|evolue|stage|niveau|basic|attack|attaque)\b/g;
 function scanRegion(text, ja) {
-  // Le latin d'abord : le lecteur japonais, passé sur une carte anglaise, « voit » aussi des kana
-  const mots = (String(text || '').match(/[A-Za-zÀ-ÿ]{4,}/g) || []).filter(w => /[aeiouyàâéèêëîïôûü]/i.test(w) && !/(.)\1\1/.test(w));
+  // Mots du texte des cartes occidentales (faiblesse, dégâts, énergie…) : le lecteur japonais, passé sur une carte anglaise,
+  // « voit » aussi des kana, et le latin seul ne suffit pas (illustrateur, © Nintendo sur les cartes japonaises)
+  const t = norm(text || ''), ouest = new Set(t.match(SCAN_MOTS_OUEST) || []).size;
   const kana = ((ja || '') + ' ' + (text || '')).match(/[\u3040-\u30ff]/g) || [];
-  scanRegion.vu = mots.length + '/' + kana.length;
-  if (mots.length >= SCAN_MOTS_LATINS) return 'en';
-  return kana.length >= SCAN_KANA && mots.length <= 6 ? 'ja' : '';
+  const mots = (String(text || '').match(/[A-Za-zÀ-ÿ]{4,}/g) || []).length;
+  scanRegion.vu = ouest + '/' + mots + '/' + kana.length;
+  if (ouest >= 2) return 'en';
+  return !ouest && kana.length >= SCAN_KANA && mots <= 6 ? 'ja' : '';
 }
 // Numéro « 102/193 » lu sur la photo qui correspond à cette carte (numéro et nombre de cartes du set)
 function scanNumLu(c, text) {

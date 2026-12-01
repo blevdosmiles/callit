@@ -59,6 +59,7 @@ for (const mode of MODES) {
     exacte_en_premier: rows.filter(r => r.exact).length,
     dans_les_5: rows.filter(r => r.in5).length,
     sure_mais_fausse: rows.filter(r => r.sure && !r.ok1).length,
+    sure_autre_edition: rows.filter(r => r.sure && r.ok1 && !r.exact).length,
     rien: rows.filter(r => !r.keys.length).length,
     secondes_par_photo: +((Date.now() - t0) / 1000 / N).toFixed(1),
   };
@@ -68,6 +69,7 @@ for (const mode of MODES) {
   console.log(`  bonne carte en 1re proposition    ${pc(sum.juste_en_premier)}  (exactement la même fiche : ${pc(sum.exacte_en_premier)})`);
   console.log(`  bonne carte dans les 5 premières  ${pc(sum.dans_les_5)}`);
   console.log(`  « sûre » mais fausse              ${pc(sum.sure_mais_fausse)}`);
+  console.log(`  « sûre », même dessin, autre édition ${pc(sum.sure_autre_edition)}`);
   console.log(`  rien trouvé                       ${pc(sum.rien)}`);
   console.log(`  temps moyen                       ${sum.secondes_par_photo} s par photo\n`);
   await ctx.close();
