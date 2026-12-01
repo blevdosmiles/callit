@@ -1171,3 +1171,19 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 /* Recherche d'un Pokémon : onglets « Psykokwak » / « Caméos » et la source de la liste */
 .cameo-note { padding-top: 8px; color: var(--text2); }
 .cameo-note a { color: inherit; font-weight: 600; }
+
+/* Devenir testeur (01/12/2026) : lien discret à droite du Mode Live, étapes, texte à côté du bouton */
+.home-row .home-test { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--t-s); color: var(--muted); text-decoration: none; padding: 6px 2px; }
+.home-row .home-test span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
+.home-row .home-test svg { flex: none; color: var(--gain); }
+.home-row .home-test:hover { color: var(--ink); }
+.tst-steps { margin: 0; padding-left: 22px; display: grid; gap: 4px; font-size: var(--t-m); line-height: 1.4; }
+.tst-steps li::marker { color: var(--gain); font-weight: 700; }
+.tst-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.tst-row .small { flex: 1 1 110px; color: var(--muted); }
+.tst-row .btn svg { margin-right: 6px; }
+.tst-lbl { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.tst-lbl .small { color: var(--muted); }
+.tst-case { display: flex; align-items: center; gap: 10px; font-size: var(--t-s); cursor: pointer; }
+.tst-case input { width: 20px; height: 20px; flex: none; accent-color: var(--gain); margin: 0; }
+.tst-case .small { color: var(--muted); }
