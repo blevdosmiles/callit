@@ -1171,7 +1171,7 @@ const AUTH_TIPS = {
    La photo reste dans le navigateur : rien n'est envoyé. ---------- */
 const CTR = { img: null, side: 'recto', sel: 0, L: null, key: '', faces: {}, okd: new Set(), _t: 'cls', tm: '',
   // Type de carte : choisi par la personne pour cette carte, sinon déduit de la carte reconnue (e-Card → bordures e-Card, 30/11/2026)
-  get type() { if (this.tm && (this.tm === this.key || !this.key)) return this._t; const f = finitionCarte(this.key && BYKEY.get(this.key)); return f && f.ecard ? 'ecard' : this._t; },
+  get type() { if (this.tm && (this.tm === this.key || !this.key)) return this._t; const f = finitionCarte(this.key && BYKEY.get(this.key)); return f && f.ecard ? 'ecard' : this.tm && this.tm !== '*' ? 'cls' : this._t; }, // un choix fait pour une autre carte (e-Card) ne s'applique plus (01/12/2026 : Célébrations CC002 mesurée en e-Card)
   set type(v) { this._t = v; this.tm = this.key || '*'; } }; // okd : photos dont les contours ont été validés // faces : la mesure de l'autre face, gardée pendant qu'on mesure celle-ci
 // Seuils PSA (côté le plus large toléré) : recto puis verso
 const PSA_CTR = [[10, 55, 75], [9, 60, 90], [8, 65, 90], [7, 70, 90], [6, 80, 90], [5, 85, 90], [4, 85, 90], [3, 90, 90], [2, 90, 90], [1, 100, 100]];
@@ -1527,7 +1527,11 @@ function ctrPli(k, titre, hint, corps) {
 }
 function viewCentrageCourt(c, sc, res, okd, lines) {
   window.CTR_COURT = true; const ia = ctrIa(); window.CTR_COURT = false;
-  const mes = `<div class="row" style="justify-content:space-around;text-align:center"><div><div class="small">${F(res.labs[0])}</div><b class="num" style="font-size:var(--t-xl)">${res.lr}/${100 - res.lr}</b></div><div><div class="small">${F(res.labs[1])}</div><b class="num" style="font-size:var(--t-xl)">${res.tb}/${100 - res.tb}</b></div></div>
+  // Recto / Verso aussi dans le bloc Centrage (01/12/2026, Jérémie : après l'analyse, il ne trouvait pas comment retoucher
+  // le centrage du verso ; le choix de la face n'était qu'en haut de la page)
+  const faces = CTR.faces && CTR.faces[CTR.side === 'recto' ? 'verso' : 'recto'] && CTR.faces[CTR.side === 'recto' ? 'verso' : 'recto'].img
+    ? `<div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:center">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}</button>`).join('')}</div>` : '';
+  const mes = faces + `<div class="row" style="justify-content:space-around;text-align:center"><div><div class="small">${F(res.labs[0])}</div><b class="num" style="font-size:var(--t-xl)">${res.lr}/${100 - res.lr}</b></div><div><div class="small">${F(res.labs[1])}</div><b class="num" style="font-size:var(--t-xl)">${res.tb}/${100 - res.tb}</b></div></div>
       ${ctrRef()}${ctrVerdict()}${ctrBoth()}<div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" data-act="ctrshare">${icon('share', 16)} ${F('Partager ma mesure')}</button>${CTR.key && BYKEY.get(CTR.key) ? `<button class="btn" data-act="ctradd">${F('Ajouter à ma collection')}</button>` : ''}</div><div class="small">${F('Seuils officiels pour un 10 : PSA et CGC 55/45 au recto et 75/25 au verso ; Beckett 50/50 au recto et 60/40 au verso. Black Label : 10 partout, donc 50/50 au recto. Une photo se mesure à 1 ou 2 points près, et le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</div>`;
   const photo = `<div class="ctr-scroll${okd ? ' locked' : ''}" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${lines}</div></div>
     <div class="row" style="gap:8px;align-items:center;justify-content:center"><button class="btn small" data-act="ctrzoom" data-v="-1" aria-label="${F('Dézoomer')}">−</button><span class="small">${F('Zoom')} ×${Math.round((CTR.zoom || 1) * 10) / 10}</span><button class="btn small" data-act="ctrzoom" data-v="1" aria-label="${F('Zoomer')}">+</button></div>
@@ -2015,7 +2019,7 @@ function lienPour() {
   const ks = ['recto', 'verso'].map(k => ctrCleImg(k === CTR.side ? CTR.img : (CTR.faces[k] || {}).img)).filter(Boolean);
   return load('liensAvis', []).find(x => lienVivant(x) && x.pub !== false && Object.values(x.faces || {}).some(f => ks.includes(f.k))) || null;
 }
-const AV_TYPES = { rayure: 'Rayure', pli: 'Pli', tache: 'Tache', coin_blanchi: 'Coin blanchi', coin_arrondi: 'Coin arrondi', bord_blanchi: 'Bord blanchi', eclat: 'Éclat au bord', autre: 'Autre' };
+const AV_TYPES = { rayure: 'Rayure', pli: 'Pli', tache: 'Tache', coin_blanchi: 'Coin blanchi', coin_arrondi: 'Coin émoussé', bord_blanchi: 'Bord blanchi', eclat: 'Éclat au bord', autre: 'Autre' };
 const AV_PART = { rayure: 'Surface', pli: 'Surface', tache: 'Surface', coin_blanchi: 'Coins', coin_arrondi: 'Coins', bord_blanchi: 'Bords', eclat: 'Bords', autre: '' };
 // Propriétaire : la clé du lien (cet appareil) ou, depuis « Mes analyses » sur un autre appareil, le jeton du compte
 async function avisFetch(l, quoi, o = {}) {
@@ -5926,7 +5930,7 @@ document.addEventListener('click', e => {
   else if (a === 'heart') { e.preventDefault(); e.stopPropagation(); toggleWish(el.dataset.key); }
   else if (a === 'cmgo') { e.preventDefault(); e.stopPropagation(); openCmSheet(el.dataset.key, el.dataset.lang); }
   else if (a === 'deckwish') { e.preventDefault(); deckWish(el.dataset.id); }
-  else if (a === 'ctrside') { if (el.dataset.v !== CTR.side) { CTR.faces[CTR.side] = { img: CTR.img, L: CTR.L, sel: CTR.sel, ia: CTR.ia }; CTR.side = el.dataset.v; const f = CTR.faces[CTR.side] || {}; CTR.img = f.img || null; CTR.L = f.L || null; CTR.sel = f.sel || 0; CTR.ia = f.ia || null; CTR.zoom = 1; CTR.sx = CTR.sy = 0; if (typeof RD !== 'undefined') RD.open = false; } render(); window.scrollTo(0, 0); }
+  else if (a === 'ctrside') { if (el.dataset.v !== CTR.side) { CTR.faces[CTR.side] = { img: CTR.img, L: CTR.L, sel: CTR.sel, ia: CTR.ia }; CTR.side = el.dataset.v; const f = CTR.faces[CTR.side] || {}; CTR.img = f.img || null; CTR.L = f.L || null; CTR.sel = f.sel || 0; CTR.ia = f.ia || null; CTR.zoom = 1; CTR.sx = CTR.sy = 0; if (typeof RD !== 'undefined') RD.open = false; } render(); if (!el.closest('.ctr-pli')) window.scrollTo(0, 0); }
   else if (a === 'ctria') ctrIaRun();
   else if (a === 'ctrscanana') { if (window.CallItScanner && CallItScanner.lancer) CallItScanner.lancer(); }
   else if (a === 'ctrcompte') { save('retourConnexion', CTR.mode === 'analyser' ? '#/analyse' : '#/centrage'); location.hash = '#/reglages'; }
@@ -5934,7 +5938,7 @@ document.addEventListener('click', e => {
   else if (a === 'scanenvoi') openEnvoiScan();
   else if (a === 'agpick') { CTR.pick = true; render(); const i = document.getElementById('agq'); if (i) i.focus(); }
   else if (a === 'agcard') { CTR.key = el.dataset.key; CTR.ref = null; CTR.pick = false; render(); window.scrollTo(0, 0); }
-  else if (a === 'ctrok') { if (CTR.img) CTR.okd.add(CTR.img); ctrGarde(); render(); window.scrollTo(0, 0); if (CTR.mode === 'analyser') ctrSuite(); else if (CTR.scan && CTR.side === 'recto' && CTR.faces.verso && CTR.faces.verso.img && !CTR.okd.has(CTR.faces.verso.img)) ctrFace('verso'); }
+  else if (a === 'ctrok') { if (CTR.img) { CTR.okd.add(CTR.img); (CTR.vu = CTR.vu || new Set()).add(CTR.img); } /* vu : traits vérifiés par la personne, pas à refaire (01/12/2026) */ ctrGarde(); render(); window.scrollTo(0, 0); if (CTR.mode === 'analyser') ctrSuite(); else if (CTR.scan && CTR.side === 'recto' && CTR.faces.verso && CTR.faces.verso.img && !CTR.okd.has(CTR.faces.verso.img)) ctrFace('verso'); }
   else if (a === 'ctrgo') { ctrFace('recto'); ctrIaRun(); }
   else if (a === 'ctredit') { CTR.okd.delete(CTR.img); render(); }
   else if (a === 'ctrzoom') { ctrZoomTo((CTR.zoom || 1) * (+el.dataset.v > 0 ? 1.5 : 1 / 1.5)); }

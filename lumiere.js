@@ -256,7 +256,7 @@
     const fs = aFaire(); if (!fs.length || LUM.run) return;
     if (!window.CallItIA || !CallItIA.ready()) { toast(T('L’analyse complète (coins, bords, surface) est réservée aux comptes. Le compte est gratuit.')); return; }
     const avant = resume();
-    const jobs = fs.map(f => { const d = etat(f); return { f, d, img: d.img, L: LOf(f), ids: idsOf(f), prec: (iaOf(d.img) || {}).j || null, lum: [d.p[1], d.p[2]].filter(Boolean).map(p => p.al), gros: d.g.map(x => x.url) }; });
+    const jobs = fs.map(f => { const d = etat(f); return { f, d, img: d.img, L: LOf(f), ids: idsOf(f), prec: (iaOf(d.img) || {}).j || null, lum: [d.p[1], d.p[2]].filter(Boolean).map(p => p.al), gros: d.g.map(x => x.q !== undefined || x.ou ? { url: x.url, q: x.q, ou: x.ou } : x.url) }; });
     LUM.run = jobs.map(j => j.f).join(' '); retour();
     if (window.CallItAttente) {
       CallItAttente.ouvrir({ devant: jobs[0].f, faces: Object.fromEntries(FACES.filter(lue).map(k => [k, { img: imgOf(k), L: LOf(k) }])) });
