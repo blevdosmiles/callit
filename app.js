@@ -398,6 +398,8 @@ function loadCmExtra(b) {
         hay: norm(name + ' | ' + (NAME_ALIAS[name] || '') + ' | ' + set.name.en + ' | ' + att + ' | ' + nameTight(name) + ' | ' + name.replace(/^M(?=[A-Z][a-z])/, 'M ')), key: 'cm:' + id, numN: '' };
       CARDS.push(c); BYKEY.set(c.key, c); b.extraN++;
     }
+    // Nom anglais Cardmarket des dresseurs japonais (scan : même carte dans un set japonais sans image, voir scanSoeurs)
+    if (j.noms_en) for (const c of b.db.cards) { const ne = c.cm && !c.n.en && j.noms_en[c.cm]; if (ne) c.nEn = ne; }
     b.cache = null; // listes calculées sans ces cartes : à refaire
     // render(true) : la recherche en cours de frappe garde son champ
     if (GAME_MEM.get(GAME) === b) { cmExtraN = b.extraN; SET_TOP = null; setSizes = null; NAME_IDX = null; NUM_IDX = null; render(true); fzWarm(); }
@@ -3793,9 +3795,31 @@ async function scanCloser(file, st, base) {
 // pour un dresseur) et même illustrateur. Sans image, elles n'ont pas d'empreinte : le dessin seul ne peut pas les proposer (30/11/2026).
 function scanSoeurs(list) {
   if (GAME !== 'pkm' || !list || !list.length || typeof CARDS === 'undefined') return [];
-  const sig = c => c.i == null ? '' : (c.dex ? 'd' + c.dex : 'n' + norm((c.n && (c.n.en || c.n.ja || c.n.fr)) || '')) + '|' + c.i;
+  const sig = c => c.i == null ? '' : (c.dex ? 'd' + c.dex : 'n' + norm((c.n && (c.n.en || c.nEn || c.n.ja || c.n.fr)) || '')) + '|' + c.i;
   const want = new Set(list.map(sig).filter(Boolean)), have = new Set(list);
   return want.size ? CARDS.filter(c => !have.has(c) && !c.x && c.i != null && want.has(sig(c))).slice(0, 12) : [];
+}
+// Réimpressions à tampon anniversaire d'une carte : même nom anglais et même illustrateur dans une Collection Classique plus récente
+const TAMPON_SETS = new Set(['cel25cc', '30th-c']);
+let tamponIdx = null;
+function scanTampons(c) {
+  if (GAME !== 'pkm' || !c || !c.set || TAMPON_SETS.has(c.set.id) || c.i == null || typeof CARDS === 'undefined') return [];
+  const nk = x => norm((x.n && x.n.en) || x.nEn || '').replace(/[^a-z0-9]/g, '') + '|' + x.i;
+  if (!tamponIdx) { tamponIdx = new Map(); for (const x of CARDS) if (x.set && TAMPON_SETS.has(x.set.id) && x.i != null) { const k = nk(x); if (!tamponIdx.has(k)) tamponIdx.set(k, []); tamponIdx.get(k).push(x); } }
+  return (tamponIdx.get(nk(c)) || []).filter(x => !c.set.date || !x.set.date || x.set.date > c.set.date);
+}
+// Langue de la carte d'après le texte lu : 'ja' (kana), 'en' (beaucoup de mots en lettres latines : textes d'attaque en anglais,
+// français, allemand…), '' si on ne sait pas. Une carte japonaise a aussi un peu de latin (illustrateur, © Nintendo) : d'où le seuil.
+const SCAN_KANA = 30, SCAN_MOTS_OUEST = /\b(weakness|resistance|retreat|faiblesse|retraite|schwache|resistenz|ruckzug|debilidad|resistencia|retirada|debolezza|resistenza|ritirata|fraqueza|recuo|damage|degats|schaden|danni|dano|energy|energie|energia|opponent|adversaire|gegner|avversario|rival|pokemon actif|active pokemon|benched|banc|evolves|evolue|stage|niveau|basic|attack|attaque)\b/g;
+function scanRegion(text, ja) {
+  // Mots du texte des cartes occidentales (faiblesse, dégâts, énergie…) : le lecteur japonais, passé sur une carte anglaise,
+  // « voit » aussi des kana, et le latin seul ne suffit pas (illustrateur, © Nintendo sur les cartes japonaises)
+  const t = norm(text || ''), ouest = new Set(t.match(SCAN_MOTS_OUEST) || []).size;
+  const kana = ((ja || '') + ' ' + (text || '')).match(/[\u3040-\u30ff]/g) || [];
+  const mots = (String(text || '').match(/[A-Za-zÀ-ÿ]{4,}/g) || []).length;
+  scanRegion.vu = ouest + '/' + mots + '/' + kana.length;
+  if (ouest >= 2) return 'en';
+  return !ouest && kana.length >= SCAN_KANA && mots <= 6 ? 'ja' : '';
 }
 // Numéro « 102/193 » lu sur la photo qui correspond à cette carte (numéro et nombre de cartes du set)
 function scanNumLu(c, text) {
@@ -3896,7 +3920,7 @@ function fuseScan(m, im) {
 const scanIaReady = () => !!(window.CallItIA && CallItIA.ready() && CallItIA.identify);
 let scanFile = null; // la photo du dernier scan d'une carte : « Mesurer le centrage » la reprend telle quelle
 // Dessin assez net pour répondre sans lire le texte : distance à la carte et écart avec toute autre illustration
-const DESSIN_NET = 40, DESSIN_ECART = 16;
+const DESSIN_NET = 40, DESSIN_ECART = 16, DESSIN_DEVANT = 6;
 // Le lecteur de texte et l'index des dessins se préparent dès qu'un écran de scan s'ouvre, pas au premier scan
 let scanPret = '';
 function scanPrechauffe() {
@@ -3957,12 +3981,38 @@ async function runScan(file, o) {
       const eds = [...im.group, ...scanSoeurs(im.group)], lus = eds.filter(c => scanNumLu(c, text));
       m = { ...m, results: [...new Set([...lus, ...eds, ...m.results])].slice(0, 30) };
       if (lus.length === 1) m.sure = true, m.via = 'dessin';
-      else im.group = eds;
+      else {
+        /* Numéro pas lu : la langue de la carte départage souvent (Noctali-ex anglaise 161 et japonaise 217 ont le même dessin).
+           Beaucoup de mots en lettres latines lus sur la carte = carte occidentale ; des kana = japonaise (1/12/2026). */
+        const reg = scanRegion(text, ja), dansReg = reg ? eds.filter(c => c.set && c.set.reg === reg) : [];
+        if (dansReg.length === 1 && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART) m = { ...m, results: [dansReg[0], ...m.results.filter(x => x !== dansReg[0])], sure: true, via: 'dessin' };
+        else { im.group = dansReg.length ? [...dansReg, ...eds.filter(c => !dansReg.includes(c))] : eds; if (dansReg.length) m = { ...m, results: [...new Set([...dansReg, ...m.results])].slice(0, 30) }; }
+        run.region = (reg || '?') + ' ' + scanRegion.vu;
+      }
+    } else if (!m.sure && im && !im.weak && m.results.length) {
+      // Dessin pas sûr : les éditions sans image des 2 premières cartes (Dracaufeu japonais du set de base…) dans les propositions
+      const so = scanSoeurs(m.results.slice(0, 2));
+      if (so.length) m = { ...m, results: [...new Set([...m.results.slice(0, 3), ...so.slice(0, 4), ...m.results])].slice(0, 30) };
+    }
+    /* Toujours pas sûre, mais la 1re carte du dessin est nettement devant la 2e (même un autre set ou une autre langue au même
+       dessin : leurs empreintes diffèrent par le cadre et le texte) : on la prend. Mesuré le 1/12/2026 sur 150 photos simulées :
+       écart ≥ 6 et distance ≤ 40 → 94 cartes choisies, 0 erreur (écart ≥ 2 : 4 erreurs). */
+    if (!m.sure && im && im.how === 'carte' && im.list.length > 1 && m.results[0] === im.list[0].c && im.list[0].d <= DESSIN_NET && im.list[1].d - im.list[0].d >= DESSIN_DEVANT) m = { ...m, sure: true, via: 'dessin' };
+    /* Tampon anniversaire (30/11/2026) : les « Collection Classique » (Célébrations 25 ans, 30ᵉ Anniversaire) gardent le dessin
+       et le numéro de l'originale (Lugia Aquapolis 149/147) ; seul le tampon Pikachu (joues « 25 » / « 30 ») les sépare */
+    let tpEd = 0;
+    const tp = m.results.length ? [...new Set([m.results[0], ...((im && im.sure && im.group) || [])].flatMap(scanTampons))] : [];
+    if (tp.length && scanState === run && window.CallItTampon) {
+      let vu = null; try { vu = await CallItTampon.vu(file); } catch (e) { vu = null; }
+      if (vu && vu.score >= 1) { m = { ...m, results: [...tp, ...m.results.filter(x => !tp.includes(x))].slice(0, 30), sure: tp.length === 1, via: m.via || 'dessin' }; if (tp.length > 1) tpEd = tp.length; }
+      else if (m.sure) m = { ...m, results: [...new Set([m.results[0], ...tp, ...m.results])].slice(0, 30) }; // pas de tampon vu : l'originale, la réimpression juste après
     }
     res = { status: 'fini', text: shown.map(x => x.slice(0, 200)).join(' · '), results: m.results, nums: m.nums, sure: m.sure, langs: m.langs, via: m.via, photo, ...(run.reste ? { reste: true } : {}),
       // Dessin sûr mais même illustration dans plusieurs éditions, code pas lu : on ne propose que ces éditions
       ...(!m.sure && im && im.sure && im.group && im.group.length > 1 ? { editions: im.group.length } : {}) };
     res.read = { text, nums: m.nums }; // pour les points à vérifier (scanCheck)
+    if (run.region) res.region = run.region;
+    if (tpEd) res.editions = tpEd, res.tampon = true; // tampon vu, plusieurs anniversaires possibles (Dracaufeu 25 et 30 ans)
   } catch (e) { res = { status: 'erreur', text: String(e && e.message || e), photo, ...(run.reste ? { reste: true } : {}) }; }
   if (scanState !== run) return; // fermé, ou une autre carte scannée entre-temps
   scanState = res; render();
@@ -4048,7 +4098,7 @@ function scanPanel() {
     // Pas sûre : ta photo à côté des cartes possibles, la plus probable d'abord.
     // Même dessin dans plusieurs éditions (30/11/2026) : seulement ces éditions, avec le set et le numéro à comparer
     const ed = st.editions && st.editions > 1, liste = ed ? st.results.slice(0, Math.min(st.editions, 12)) : st.results.slice(0, 8);
-    body = `<div class="scan-pick">${ph ? `<div class="scan-pics">${ph}</div>` : ''}<div class="stack" style="gap:10px;min-width:0"><div class="small">${ed ? F('Même illustration dans {0} éditions. Compare le set et le numéro imprimés sur ta carte, puis touche la bonne.', st.editions) : F('Les plus probables d’abord. Touche la bonne carte.')}</div><div class="scan-tiles">${liste.map(tile).join('')}</div>${notes}${iaBtn}${st.photo ? scanEnvoiBtn() : ''}</div></div>`;
+    body = `<div class="scan-pick">${ph ? `<div class="scan-pics">${ph}</div>` : ''}<div class="stack" style="gap:10px;min-width:0"><div class="small">${ed ? (st.tampon ? F('Tampon anniversaire vu sur ta carte. Regarde le chiffre dans les joues du Pikachu, 25 ou 30, puis touche la bonne.') : F('Même illustration dans {0} éditions. Compare le set et le numéro imprimés sur ta carte, puis touche la bonne.', st.editions)) : F('Les plus probables d’abord. Touche la bonne carte.')}</div><div class="scan-tiles">${liste.map(tile).join('')}</div>${notes}${iaBtn}${st.photo ? scanEnvoiBtn() : ''}</div></div>`;
   } else {
     body = `<div class="scan-pick">${ph ? `<div class="scan-pics">${ph}</div>` : ''}<div class="stack" style="gap:10px;min-width:0">${msg}${notes}${iaBtn}${done && st.photo ? scanEnvoiBtn() : ''}</div></div>`;
   }

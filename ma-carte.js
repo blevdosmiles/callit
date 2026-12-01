@@ -30,9 +30,9 @@
   }
 
   /* ---------- La carte et sa cote ---------- */
-  function tuile(c) {
+  function tuile(c, ed) {
     const p = price(c);
-    return `<button type="button" class="mc-tile" data-mc="pick" data-key="${esc(c.key)}"><span class="mc-art">${cimg(c)}</span><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span><span class="small num">${p != null ? eurC(p) : '—'}</span></button>`;
+    return `<button type="button" class="mc-tile" data-mc="pick" data-key="${esc(c.key)}"><span class="mc-art">${cimg(c)}</span><b>${esc(cardName(c))}</b><span class="small">${ed === true ? `<b>${esc(numLabel(c))}</b> · ${esc(setName(c.set))}` : `${esc(setName(c.set))} · ${esc(numLabel(c))}`}</span><span class="small num">${p != null ? eurC(p) : '—'}</span></button>`;
   }
   function chercher() {
     return `<input class="fld" id="agq" placeholder="${esc(F('Nom ou numéro, ex. Lugia 149'))}" autocomplete="off"><div class="list" id="agres"></div>`;
@@ -49,14 +49,16 @@
         ${dedans ? `<span class="small mc-ok">✓ ${F('Dans ta collection')}</span>` : `<button type="button" class="btn small" data-act="ctradd" style="align-self:flex-start">${F('Ajouter à ma collection')}</button>`}
         <button type="button" class="linkbtn mc-lien" data-mc="autre">${F('Ce n’est pas elle ?')}</button></div></div>
         ${offres(c)}
-        ${MC.autre ? `<div class="stack" style="gap:10px;margin-top:12px">${autres.length ? `<div class="mc-tiles">${autres.map(tuile).join('')}</div>` : ''}${chercher()}${envoi(st)}</div>` : ''}</div>`;
+        ${MC.autre ? `<div class="stack" style="gap:10px;margin-top:12px">${autres.length ? `<div class="mc-tiles">${autres.map(c => tuile(c)).join('')}</div>` : ''}${chercher()}${envoi(st)}</div>` : ''}</div>`;
     }
     if (st && (st.status === 'lecture' || st.status === 'ia')) {
       return `<div class="panel mc-carte"><div class="mc-row">${photo}<div class="stack" style="gap:8px;min-width:0"><b>${F('Lecture de la carte…')}</b><div class="scan-bar"><span style="width:${Math.round((st.progress || 0) * 100)}%"></span></div></div></div></div>`;
     }
-    const res = st && st.results ? st.results.slice(0, 8) : [];
-    return `<div class="panel mc-carte"><div class="mc-row">${photo}<div class="stack" style="gap:4px;min-width:0"><b class="mc-nom">${F(res.length ? 'Laquelle est-ce ?' : 'Quelle carte ?')}</b><span class="small">${F(res.length ? 'Les plus probables d’abord. Touche la bonne carte.' : 'Carte pas reconnue : cherche-la par son nom ou son numéro.')}</span></div></div>
-      <div class="stack" style="gap:10px;margin-top:12px">${res.length ? `<div class="mc-tiles">${res.map(tuile).join('')}</div>` : ''}${chercher()}${envoi(st)}</div></div>`;
+    // Dessin reconnu mais présent dans plusieurs éditions (30/11/2026) : seulement ces éditions, numéro imprimé en premier,
+    // pas les cartes devinées sur quelques lettres lues (ex. « Iscan » proposé à côté d'une Noctali-ex)
+    const ed = !!(st && st.editions > 1), res = st && st.results ? st.results.slice(0, ed ? Math.min(st.editions, 12) : 8) : [];
+    return `<div class="panel mc-carte"><div class="mc-row">${photo}<div class="stack" style="gap:4px;min-width:0"><b class="mc-nom">${F(ed ? 'Quelle édition ?' : res.length ? 'Laquelle est-ce ?' : 'Quelle carte ?')}</b><span class="small">${ed ? (st.tampon ? F('Tampon anniversaire vu sur ta carte. Regarde le chiffre dans les joues du Pikachu, 25 ou 30, puis touche la bonne.') : F('Même illustration dans {0} éditions. Compare le set et le numéro imprimés sur ta carte, puis touche la bonne.', st.editions)) : F(res.length ? 'Les plus probables d’abord. Touche la bonne carte.' : 'Carte pas reconnue : cherche-la par son nom ou son numéro.')}</span></div></div>
+      <div class="stack" style="gap:10px;margin-top:12px">${res.length ? `<div class="mc-tiles">${res.map(c => tuile(c, ed)).join('')}</div>` : ''}${chercher()}${envoi(st)}</div></div>`;
   }
   // « Envoyer ce scan à CallIt! » (app.js) : seulement après un scan fini de cette photo
   const envoi = st => st && st.status === 'fini' && typeof scanEnvoiBtn === 'function' ? scanEnvoiBtn() : '';
