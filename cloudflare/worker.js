@@ -6,6 +6,7 @@
 import { analyse, nettoyer, tropDEnvois } from './analyse.js';
 import { routeAlerte, verifierAlertes } from './alertes.js';
 import { envoyerRappels, annoncerSorties } from './rappels.js';
+import { routeEbay } from './ebay.js';
 // Anciennes adresses de pages renommées (nom d'illustrateur corrigé) → nouvelle adresse. Fait par outils/pages_seo.py.
 import ANCIENNES from './anciennes-adresses.json';
 
@@ -94,6 +95,10 @@ export default {
     // Copie d'une image de carte pour lire ses couleurs (nébuleuse de la fiche et du Top 5) : certains hébergeurs d'images
     // (CardCorpus) ne permettent pas à la page de lire les pixels ; seulement les hébergeurs d'images de cartes déjà utilisés.
     if (url.pathname === '/api/image' && request.method === 'GET') return copieImage(url, ctx);
+
+    // Annonces eBay en cours d'une carte + avis de suppression de compte imposé par eBay (cloudflare/ebay.js)
+    const eb = routeEbay(request, env, url, ctx, tropDEnvois);
+    if (eb) return eb;
 
     const a = await analyse(request, env, url);
     if (a) return a;
