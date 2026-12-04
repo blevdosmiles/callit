@@ -1,7 +1,7 @@
 // Icône 512 × 512 et bannière 1024 × 500 pour la fiche Google Play (dans mobile/store/).
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
 const svg = fs.readFileSync(path.join(__dirname, '..', '..', 'icons', 'icon.svg'), 'utf8');
-const sansFond = svg.replace(/<rect width="112" height="112" fill="#ebebe8"\/>/, '');
+const sansFond = svg.replace('<rect width="100" height="100"', '<rect width="100" height="100" rx="22"'); // pastille arrondie sur la bannière
 const OUT = path.join(__dirname, '..', 'store'); fs.mkdirSync(OUT, { recursive: true });
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage();
