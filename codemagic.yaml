@@ -71,8 +71,8 @@ workflows:
           mkdir -p captures
           MODELE=$(xcrun simctl list devicetypes | grep -o 'iPhone 1[6-9] Pro Max' | tail -1)
           echo "Modèle : $MODELE"
-          RUNTIME=$(xcrun simctl list runtimes | grep -o 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]*' | tail -1)
-          UDID=$(xcrun simctl create callit "$MODELE" "$RUNTIME")
+          # Sans runtime précisé, simctl prend le plus récent installé sur la machine
+          UDID=$(xcrun simctl create callit "$MODELE")
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
