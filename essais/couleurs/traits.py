@@ -29,7 +29,7 @@ def traits(rgb):
     L = cv2.HoughLinesP(bords, 1, np.pi / 180, 60, minLineLength=int(art.shape[1] * .18), maxLineGap=int(art.shape[1] * .03))
     out = []
     if L is None: return out, (x0, y0, x1, y1)
-    for x_a, y_a, x_b, y_b in L[:, 0]:
+    for x_a, y_a, x_b, y_b in L.reshape(-1, 4):
         out.append((math.hypot(x_b - x_a, y_b - y_a), int(x_a), int(y_a), int(x_b), int(y_b)))
     out.sort(reverse=True)
     garde = []
