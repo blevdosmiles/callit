@@ -340,10 +340,18 @@ void main(){
   function glSur(st, bg, alive, riche) {
     riche = riche !== false; // nébuleuse riche partout depuis le 30/11/2026 (demande de Jérémie) ; false = l'ancienne
     let gl = null, cv = null, u = null, t0 = performance.now();
+    // 04/12/2026 (« des fois la nébuleuse ne fonctionne pas ») : chaque écran créait un contexte WebGL sans jamais le rendre ; au-delà
+    // d'une dizaine (moins sur téléphone), le navigateur coupait les plus anciens et la nébuleuse restait noire. Maintenant un seul
+    // dessin par fond, rendu dès que l'écran n'est plus affiché, et refait tout seul si le navigateur le coupe quand même.
+    bg.querySelectorAll('canvas.aa-gl').forEach(c => { if (c._stop) c._stop(); else c.remove(); });
+    let fini = false;
+    const rendre = () => { if (fini) return; fini = true; if (gl) { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } if (cv) cv.remove(); gl = null; };
     const tick = () => {
-      if (!alive()) return;
+      if (fini) return;
+      if (!alive()) { rendre(); return; }
       if (!gl && cv !== false) {
-        cv = document.createElement('canvas'); cv.className = 'aa-gl'; gl = cv.getContext('webgl', { antialias: false, alpha: false });
+        cv = document.createElement('canvas'); cv.className = 'aa-gl'; cv._stop = rendre; gl = cv.getContext('webgl', { antialias: false, alpha: false });
+        if (gl) cv.addEventListener('webglcontextlost', e => { e.preventDefault(); cv.remove(); gl = null; cv = null; }); // coupé par le navigateur : refait à l'image suivante
         if (!gl) { cv = false; } else {
           const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; };
           const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}')); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(pr);
@@ -354,11 +362,11 @@ void main(){
           }
         }
       }
-      if (gl) {
+      if (gl && !gl.isContextLost()) {
         const r = st.getBoundingClientRect(), k = Math.min(1.5, window.devicePixelRatio || 1), w = Math.round(r.width * k), hh = Math.round(r.height * k);
         if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; gl.viewport(0, 0, w, hh); }
         const gh = st._aaH || st._glH, cs = gh ? null : getComputedStyle(st), hu = i => gh ? gh[i - 1] : parseFloat(cs.getPropertyValue('--aa-h' + i)) || [270, 30, 190][i - 1]; // _aaH / _aaW : teintes et poids donnés directement (Top 5 de l'accueil, sans relire le style à chaque image)
-        gl.uniform2f(u.R, w, hh); gl.uniform1f(u.RI, riche ? 1 : 0); gl.uniform1f(u.TR, st._aaH ? 0 : 1); // l'accueil garde son mélange if (st._aaW) gl.uniform2f(u.W, st._aaW[0], st._aaW[1]); else { const cw = getComputedStyle(st), wv = i => { const v = parseFloat(cw.getPropertyValue('--aa-w' + i)); return isNaN(v) ? 1 : v; }; gl.uniform2f(u.W, wv(2), wv(3)); } gl.uniform1f(u.T, calm() ? 4 : (performance.now() - t0) / 1000);
+        gl.uniform2f(u.R, w, hh); gl.uniform1f(u.RI, riche ? 1 : 0); gl.uniform1f(u.TR, st._aaH ? 0 : 1); /* l'accueil garde son mélange */ if (st._aaW) gl.uniform2f(u.W, st._aaW[0], st._aaW[1]); else { const cw = getComputedStyle(st), wv = i => { const v = parseFloat(cw.getPropertyValue('--aa-w' + i)); return isNaN(v) ? 1 : v; }; gl.uniform2f(u.W, wv(2), wv(3)); } gl.uniform1f(u.T, calm() ? 4 : (performance.now() - t0) / 1000);
         [1, 2, 3].forEach(i => gl.uniform3fv(u['C' + i], hsl2rgb(hu(i), .8, .55)));
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }

@@ -17,7 +17,7 @@
     const pr = price(c), dl = ficheDelta(c), owned = collection.filter(it => it.key === c.key);
     const n = owned.reduce((s, it) => s + (it.qty || 1), 0);
     const pd = priceDate(), date = pd ? new Date(pd.slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }) : '';
-    const src = PKM ? (date ? F('Cardmarket, {0}', date) : 'Cardmarket') : esc(SRC());
+    const src = PKM ? (date ? F('Cardmarket, {0}', date) : 'Cardmarket') : esc(SRCc(c));
     const evo = dl && pr > 0 ? `<span class="${dl.weak || !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}">${dl.d > 0 ? '+' : ''}${dl.d} %</span>` : '';
     const ligne = (k, v, cl) => `<div class="f3d-l${cl ? ' ' + cl : ''}"><span>${k}</span><b>${v}</b></div>`;
     const lignes = [
