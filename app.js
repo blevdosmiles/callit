@@ -5496,7 +5496,8 @@ function cmOffers(c, langsSel) {
   const cond = COND_RANK[cmCond] != null ? cmCond : S.minCond;
   const langs = langsSel.filter(l => CM_LANG[l]);
   const condLabel = cond === 'MT' ? 'Mint' : F('{0} ou mieux', cond);
-  const row = (label, ls) => `<a class="extlink" href="${cmProductUrl(c, ls, cond)}" target="_blank" rel="noopener"><b>${label}</b><span class="small">${esc(condLabel)}</span></a>`;
+  // L'état est déjà choisi juste au-dessus (pastilles) : pas besoin de le répéter sur chaque ligne (04/12/2026, Jérémie)
+  const row = (label, ls) => `<a class="extlink" href="${cmProductUrl(c, ls, cond)}" target="_blank" rel="noopener" aria-label="${esc(label.replace(/<[^>]+>/g, '') + ' · ' + condLabel)}"><b>${label}</b><span class="small" aria-hidden="true">↗</span></a>`;
   return `<div class="sect between"><h2 class="h2">Premier prix par langue</h2><span class="sub">Cardmarket</span></div>
   <div class="pad"><div class="small" style="font-weight:600;margin-bottom:6px">État minimum</div></div>
   <div class="pad chips scroll">${CONDS.slice(0, 6).map(([k, n]) => `<button class="chip${k === cond ? ' on' : ''}" data-act="cmcond" data-v="${k}" aria-pressed="${k === cond}">${condDot(k)}${k}<span class="cnd-n">${esc(tr(n))}</span></button>`).join('')}</div>
