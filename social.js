@@ -284,6 +284,47 @@
     return `<article class="so-post" data-pid="${p.id}">${tete}${why}${corps}${blocVote(p)}${txt}${suiviGrade(p, detail)}${pied}</article>`;
   }
 
+  /* ---------- Onglet « Moi » (04/12/2026) ----------
+     Retour de Jérémie : trop de boutons et une page vide. Un seul bloc profil (tout le bloc mène au profil), puis
+     « Pour bien démarrer » (5 petites choses à faire, cochées toutes seules) et « Tes cartes à montrer » (sa collection,
+     de la plus chère à la moins chère ; toucher une carte ouvre la publication avec son nom). Toujours quelque chose à faire. */
+  let moiInfo = null; // { cle, vote, suivi, salle } lu à l'ouverture de l'onglet
+  async function chargerMoi() {
+    if (!me) return; const cle = me.id; if (moiInfo && moiInfo.cle === cle && Date.now() - moiInfo.t < 60000) return;
+    moiInfo = { cle, t: Date.now() };
+    try {
+      const c = await client(); if (profil === undefined) await lireProfil();
+      const [vo, ab, sa] = await Promise.all([
+        c.from('sl_votes').select('post_id', { count: 'exact', head: true }).eq('user_id', me.id),
+        c.from('sl_abonnements').select('suivi', { count: 'exact', head: true }).eq('suiveur', me.id),
+        c.from('sl_salles').select('user_id').eq('user_id', me.id).maybeSingle()]);
+      Object.assign(moiInfo, { vote: (vo.count || 0) > 0, suivi: (ab.count || 0) > 0, salle: !!sa.data });
+    } catch (e) { /* sans réseau : la liste reste sans coches */ }
+    if (V.onglet === 'moi') dessiner();
+  }
+  const CHEV = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  function blocMoi() {
+    if (!me) return `<div class="so-blk so-moi"><div class="so-moi-l"><span class="grow small">${tr('Connecte-toi pour voir ton profil : tes publications, tes abonnés et ton score « Bon œil ».')}</span><a class="btn small primary" href="#/reglages?compte=connecter">${tr('Me connecter')}</a></div></div>`;
+    chargerMoi();
+    const pseudo = profil && profil.pseudo, mi = moiInfo || {};
+    const prof = `<a class="so-blk so-prof so-moi-prof" href="#/salles/moi">${av(me.id, pseudo || '?', 'g')}<span class="grow"><b>${pseudo ? esc(pseudo) : tr('Mon profil')}</b><span class="small">${pseudo ? tr('Tes publications, tes abonnés et ton score « Bon œil ».') : tr('Pas encore de pseudo')}</span></span>${CHEV}</a>`;
+    const salleOk = window.CallItSalle && CallItSalle.dispo();
+    const etapes = [
+      ['monpseudo', tr('Choisir ton pseudo'), !!pseudo],
+      ['publier', tr('Publier ta première carte'), fil.posts.length > 0],
+      ['allervoter', tr('Voter sur une carte « À grader ? »'), !!mi.vote],
+      ['allersuivre', tr('Suivre un collectionneur'), !!mi.suivi],
+      ...(salleOk ? [['sallepub', tr('Publier ta salle 3D'), !!mi.salle]] : [])];
+    const faites = etapes.filter(e => e[2]).length;
+    const liste = faites === etapes.length ? '' : `<div class="so-blk so-moi"><div class="so-moi-h"><b class="grow">${tr('Pour bien démarrer')}</b><span class="small">${F('{0} sur {1}', faites, etapes.length)}</span></div>
+      ${etapes.map(([k, l, ok]) => ok ? `<div class="so-moi-l ok"><span class="so-moi-c" aria-hidden="true">✓</span><span class="grow">${l}</span></div>` : `<button class="so-moi-l" data-so="${k}"><span class="so-moi-c" aria-hidden="true"></span><span class="grow">${l}</span>${CHEV}</button>`).join('')}</div>`;
+    const items = typeof vtItems === 'function' ? vtItems().slice(0, 8) : [];
+    const cartes = items.length ? `<div class="so-blk so-moi"><div class="so-moi-h"><b class="grow">${tr('Tes cartes à montrer')}</b><span class="small">${tr('Touche pour publier')}</span></div>
+      <div class="so-moi-cartes">${items.map(x => `<button class="so-moi-carte" data-so="pubcarte" data-k="${esc(x.c.key)}" aria-label="${esc(F('Publier {0}', cardName(x.c)))}">${cimg(x.c, { it: x.it })}</button>`).join('')}</div></div>`
+      : `<a class="so-blk so-moi so-moi-l" href="#/recherche"><span class="grow"><b>${tr('Ajoute tes cartes')}</b><span class="small" style="display:block">${tr('Elles apparaîtront ici, prêtes à être montrées.')}</span></span>${CHEV}</a>`;
+    return prof + liste + cartes;
+  }
+
   /* ---------- Écrans ---------- */
   const ONGLETS = [['pour', 'Pour toi'], ['abos', 'Suivis'], ['grader', 'À grader ?'], ['moi', 'Moi']];
   function ecranFil() {
@@ -293,13 +334,12 @@
     let liste;
     if (fil.err) liste = `<div class="so-vide"><p>${esc(fil.err)}</p><button class="btn" data-so="recharger">${tr('Réessayer')}</button></div>`;
     else if (!fil.posts.length && fil.charge) liste = `<div class="so-vide small">${tr('Chargement…')}</div>`;
+    else if (!fil.posts.length && V.onglet === 'moi') liste = `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`;
     else if (!fil.posts.length) liste = `<div class="so-vide"><p>${V.onglet === 'abos' ? tr('Tu ne suis encore personne. Touche « Suivre » sur une publication.') : V.onglet === 'moi' ? tr('Tu n’as encore rien publié.') : tr('Rien pour l’instant. Sois le premier à publier !')}</p><button class="btn primary" data-so="publier">+ ${tr('Publier')}</button></div>`;
     else liste = fil.posts.map(p => carte(p)).join('') + (fil.fin ? '' : `<button class="btn so-plus-btn" data-so="encore">${fil.charge ? tr('Chargement…') : tr('Voir plus')}</button>`);
     const accueil = load('slAccueilVu', false) ? '' : `<div class="so-blk so-accueil"><div class="so-accueil-h"><b class="grow">${tr('Bienvenue dans le Social')}</b><button class="iconbtn so-plus" data-so="accueilvu" aria-label="${tr('Fermer')}">✕</button></div><p class="small" style="margin:4px 0 0">${tr('Montre tes cartes, demande aux autres si elles valent le grading, vote sur les leurs et visite leurs salles 3D.')}</p></div>`;
-    // Onglet « Moi » (04/12/2026) : le chemin vers son profil
-    const monProfil = V.onglet === 'moi' ? `<a class="so-blk row" href="#/salles/moi"><span class="grow small">${tr('Tes publications, tes abonnés et ton score « Bon œil ».')}</span><span class="btn small" style="white-space:nowrap">${tr('Voir mon profil')}</span></a>` : '';
-    const maSalle = V.onglet === 'moi' && window.CallItSalle && CallItSalle.dispo() ? `<div class="so-blk row"><span class="grow small">${tr('Ta salle 3D reste privée tant que tu ne la publies pas.')}</span><a class="btn small" href="#/salle?publier=1">${tr('Publier ma salle')}</a></div>` : '';
-    return `<div class="so">${tete}${ch}<div class="so-feed">${accueil}${monProfil}${maSalle}${liste}</div></div>${tabs('salles')}`;
+    const moiTete = V.onglet === 'moi' ? blocMoi() : '';
+    return `<div class="so">${tete}${ch}<div class="so-feed">${V.onglet === 'moi' ? '' : accueil}${moiTete}${liste}</div></div>${tabs('salles')}`;
   }
   function ecranPost(id) {
     const x = cache.get('p' + id);
@@ -581,7 +621,7 @@
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Partager avec la communauté')}</b>
     <div><b>${esc(titre)}</b>${info.note ? ` <span class="small"><b class="so-n">${esc(noteTxt(info.note))}</b> ${tr('note maximale espérée')}</span>` : ''}</div>
     <div class="so-places"></div>
-    ${info.kind === 'carte' ? `<input class="fld" name="nom" maxlength="80" placeholder="${tr('Nom de la carte (facultatif)')}" autocomplete="off">` : ''}
+    ${info.kind === 'carte' ? `<input class="fld" name="nom" maxlength="80" placeholder="${tr('Nom de la carte (facultatif)')}" autocomplete="off" value="${esc(info.nom || '')}">` : ''}
     <textarea class="fld" name="t" rows="2" maxlength="500" placeholder="${tr('Un mot ? (facultatif)')}"></textarea>
     <div class="so-opts">
       ${info.kind !== 'classeur' ? `<label class="so-opt"><span>${tr('Demander « À grader ? »')}</span><input type="checkbox" name="g"${grader ? ' checked' : ''}></label>` : ''}
@@ -727,6 +767,10 @@
     const k = b.dataset.so, id = b.dataset.id;
     if (['vote', 'voir', 'aime', 'suivre'].includes(k)) { const art = b.closest('[data-pid]'); if (art) mixGeste(art.dataset.pid); }
     if (k === 'onglet') { if (V.onglet === 'grader' && b.dataset.k !== 'grader') mixDepart(); V.onglet = b.dataset.k; saveV(); chargerFil(false); return; }
+    if (k === 'allervoter' || k === 'allersuivre') { V.onglet = k === 'allervoter' ? 'grader' : 'pour'; saveV(); chargerFil(false); scrollTo(0, 0); return; }
+    if (k === 'sallepub') { location.hash = '#/salle?publier=1'; return; }
+    if (k === 'pubcarte') { const c = BYKEY.get(b.dataset.k); if (await pret({ k: 'publier' })) feuillePublier({ kind: 'carte', jeu: S.game, nom: c ? cardName(c) : '' }, []); return; }
+    if (k === 'monpseudo' && V.onglet === 'moi' && !parts()[1]) { if (me && await pret()) dessiner(); else if (!me) pret({ k: 'publier' }); return; }
     if (k === 'monpseudo') { if (me && await pret()) chargerProfil(me.id); return; }
     if (k === 'recharger') { fil.cle = ''; chargerFil(false); return; }
     if (k === 'encore') { chargerFil(true); return; }

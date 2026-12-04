@@ -148,3 +148,23 @@ dialog.so-vue { position: fixed; inset: 0; width: 100%; height: 100%; max-width:
 .so-vue-big.zoom .so-vue-aide { display: none; }
 .so-vue-top .so-vue-lien { background: #26262b; color: #ececea; border-color: #3a3a40; flex: none; }
 .so-lien-an { text-decoration: none; color: inherit; align-items: center; }
+
+/* Onglet « Moi » (04/12/2026) : bloc profil, « Pour bien démarrer », « Tes cartes à montrer » */
+.so-moi-prof { text-decoration: none; }
+.so-moi-prof .grow b { font-size: var(--t-m); }
+.so-moi-prof > svg, .so-moi-l > svg { color: var(--muted); flex: none; }
+.so-moi { display: flex; flex-direction: column; gap: 2px; }
+.so-moi-h { display: flex; align-items: baseline; gap: 8px; padding: 2px 2px 6px; }
+.so-moi-h a { color: var(--muted); }
+.so-moi-l { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 2px; background: none; border: 0; border-top: 1px solid var(--line); color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: none; }
+.so-moi-h + .so-moi-l { border-top: 0; }
+a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; background: var(--surface); }
+.so-moi-l > .grow { flex: 1; min-width: 0; }
+.so-moi-l.ok { color: var(--muted); cursor: default; }
+.so-moi-c { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--muted); flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
+.so-moi-l.ok .so-moi-c { background: var(--gain); border-color: transparent; color: #fff; }
+.so-moi-cartes { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; }
+.so-moi-cartes::-webkit-scrollbar { display: none; }
+.so-moi-carte { flex: none; width: 78px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 6px; overflow: hidden; }
+.so-moi-carte .cimg { width: 78px; aspect-ratio: 63 / 88; border-radius: 6px; }
+.so-moi-carte .cimg img { width: 100%; height: 100%; object-fit: cover; }
