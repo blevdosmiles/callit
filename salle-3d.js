@@ -55,7 +55,7 @@
     return sealedCol.map(s => {
       const x = SEALED.byId.get(s.pid); if (!x) return null;
       const st = sealSet(x);
-      return { id: String(s.id), nom: x.name, cat: CATS.indexOf(x.cat), ext: st ? String(st.id) : '', extNom: st ? setName(st) : '', serie: st ? st.serie || '' : '', qte: Math.max(1, +s.qty || 1) };
+      return { id: String(s.id), pid: +s.pid || 0, nom: x.name, cat: CATS.indexOf(x.cat), ext: st ? String(st.id) : '', extNom: st ? setName(st) : '', serie: st ? st.serie || '' : '', qte: Math.max(1, +s.qty || 1) };
     }).filter(Boolean);
   }
   function donnees(sport) {
