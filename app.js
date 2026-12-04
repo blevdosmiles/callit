@@ -4750,12 +4750,11 @@ async function loadEbay() {
   }
   if (!document.body.contains(box) || !d || !d.total) return;
   const b = d.brutes || {}, g = d.gradees || {}, cur = d.devise;
-  const ligne = (lib, x) => x && x.n ? `<div class="between"><span>${esc(lib)}</span><span><b>${esc(F('dès {0}', moneyR(x.min, cur)))}</b> <span class="sub">· ${esc(F('milieu {0}', moneyR(x.med, cur)))} · ${esc(pl(x.n, 'annonce', 'annonces'))}</span></span></div>` : '';
+  const ligne = (lib, x) => x && x.n ? `<div class="between"><span>${esc(lib)}</span><span><b>${esc(F('dès {0}', moneyR(x.min, cur)))}</b> <span class="sub">· ${esc(F('milieu {0}', moneyR(x.med, cur)))} · ${x.n} ${esc(tr(x.n > 1 ? 'annonces' : 'annonce'))}</span></span></div>` : '';
   const ex = d.exemple && ebayLink(d.exemple.url);
-  box.innerHTML = `<div class="between"><b>${esc(F('Sur eBay.{0} maintenant', ebayDomain()))}</b><span class="sub">${esc(pl(d.total, 'annonce', 'annonces'))}</span></div>
+  box.innerHTML = `<div class="between"><b>${esc(F('Sur eBay.{0} maintenant', ebayDomain()))}</b><span class="sub">${esc(F('{0} en tout', d.total))}</span></div>
     ${ligne(tr('Non gradée'), b)}${ligne(tr('Gradée'), g)}
-    ${ex ? `<a class="btn small" href="${esc(ex.url)}" target="_blank" rel="noopener${ex.partner ? ' sponsored' : ''}" style="align-self:flex-start">${esc(F('Voir la moins chère ({0})', moneyR(d.exemple.prix, cur)))}</a>` : ''}
-    <div class="small">${esc(tr('Prix demandés par les vendeurs en « Achat immédiat », sans la livraison. Ce ne sont pas des ventes.'))}${ex ? ' ' + esc(linkTag(ex)) + '.' : ''}</div>`;
+    <div class="fc-ebay-pied">${ex ? `<a class="btn small" href="${esc(ex.url)}" target="_blank" rel="noopener${ex.partner ? ' sponsored' : ''}">${esc(F('Voir la moins chère ({0})', moneyR(d.exemple.prix, cur)))}</a>` : ''}<span class="small">${esc(tr('Prix demandés, hors livraison. Pas des ventes.'))}${ex ? ' (' + esc(linkTag(ex)) + ')' : ''}</span></div>`;
   box.hidden = false;
 }
 
