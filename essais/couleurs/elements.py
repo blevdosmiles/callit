@@ -7,7 +7,7 @@ from transformers import CLIPSegProcessor, CLIPSegForImageSegmentation
 ICI = os.path.dirname(os.path.abspath(__file__))
 R = json.load(open(os.path.join(ICI, 'resultats.json')))
 PLEINE = {'Illustration rare', 'Special illustration rare', 'Ultra Rare', 'Hyper rare', 'Shiny Ultra Rare',
-          'Mega Hyper Rare', 'Black White Rare', 'Futuristic Rare', 'Mega Attack Rare'}
+          'Mega Hyper Rare', 'Black White Rare', 'Futuristic Rare', 'Mega Attack Rare', 'Full Art Trainer'}
 ELEMENTS = ['blue sky', 'clouds', 'night sky with stars', 'water', 'grass', 'green leaves and bushes', 'tree trunk and branches',
             'flowers', 'rocks', 'sand', 'snow and ice', 'fire', 'buildings', 'indoor room wall and floor', 'a pokemon creature', 'a person']
 proc = CLIPSegProcessor.from_pretrained('CIDAS/clipseg-rd64-refined')

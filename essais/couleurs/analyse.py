@@ -11,7 +11,7 @@ cartes = json.load(open(os.path.join(ICI, 'cartes.json')))
 os.makedirs(os.path.join(ICI, 'vignettes'), exist_ok=True)
 
 PLEIN = {'Illustration rare', 'Special illustration rare', 'Ultra Rare', 'Hyper rare', 'Shiny Ultra Rare',
-         'Mega Hyper Rare', 'Black White Rare', 'Futuristic Rare'}
+         'Mega Hyper Rare', 'Black White Rare', 'Futuristic Rare', 'Mega Attack Rare', 'Full Art Trainer'}
 
 def telecharger(c):
     u = f"https://assets.tcgdex.net/en/{c['serie']}/{c['setId']}/{c['num']}/high.webp"

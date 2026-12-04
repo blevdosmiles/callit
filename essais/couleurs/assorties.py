@@ -24,7 +24,7 @@ def assorties(i, n=5, style=.0):
     return [j for _, j in sorted(sc)[:n]]
 LC = [[(lab(x['hex']), x['part']) for x in c.get('couleurs_carte', c['couleurs'])] for c in R]
 PLEINE = {'Illustration rare', 'Special illustration rare', 'Ultra Rare', 'Hyper rare', 'Shiny Ultra Rare',
-          'Mega Hyper Rare', 'Black White Rare', 'Futuristic Rare', 'Mega Attack Rare'}
+          'Mega Hyper Rare', 'Black White Rare', 'Futuristic Rare', 'Mega Attack Rare', 'Full Art Trainer'}
 def famille(c):  # « pleine » : illustration sur toute la carte (IR, SIR, Ultra…) ; « classique » : commune, peu commune, rare, holo, ex…
     if c.get('rar') in PLEINE: return 'pleine'
     if c.get('rar') == 'Double rare' or ' ex' in c['en'] or c['en'].endswith('ex'): return 'ex'
