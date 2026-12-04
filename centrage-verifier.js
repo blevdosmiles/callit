@@ -117,7 +117,7 @@
   }
   function viewResultat() {
     const sc = window.CallItScanner, ok = sc && sc.iaOk && sc.iaOk();
-    const ana = `<button class="btn" data-act="${ok ? 'ctrscanana' : 'ctrcompte'}">✦ ${F('Lancer l’analyse')}</button>`;
+    const ana = `<button class="btn" data-act="${ok ? 'ctrscanana' : 'ctrcompte'}"><span class="vc-etoile">✦</span> ${F('Lancer l’analyse')}</button>`;
     return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Ton centrage')}</h1></div>
     <div class="pad stack vc" style="gap:12px">${etapes(2)}
       <div class="vc-deux"><div class="panel stack vc-faces" style="gap:12px">${FACES.map(mini).join('')}</div>
