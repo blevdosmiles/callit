@@ -1,10 +1,10 @@
 # Appli iPhone CallIt! : fabrication sur un Mac de Codemagic (500 minutes gratuites par mois)
 # puis envoi sur TestFlight. Lancé à la main depuis codemagic.io (« Start new build »).
 #
-# À régler une fois dans Codemagic (Team settings → Integrations → Developer Portal) :
-#   la clé d'API App Store Connect, enregistrée sous le nom « CallIt ».
-# Et dans l'application → Environment variables, groupe « ios_signature » :
-#   CERTIFICATE_PRIVATE_KEY : clé RSA privée (servira à créer le certificat de distribution).
+# À régler une fois dans Codemagic :
+#   Settings → Integrations → Developer Portal : clé d'API App Store Connect nommée « CallIt » ;
+#   Settings → Code signing identities : certificat de distribution + profil App Store de com.callitcards.app
+#   (créés depuis Codemagic grâce à la clé). « ios_signing » ci-dessous les installe tout seul.
 workflows:
   ios-testflight:
     name: iPhone → TestFlight
@@ -13,7 +13,6 @@ workflows:
     integrations:
       app_store_connect: CallIt
     environment:
-      groups: [ios_signature]
       node: 22
       xcode: latest
       ios_signing:
@@ -25,11 +24,8 @@ workflows:
         script: |
           npm ci
           npm run sync -- ios
-      - name: Certificat et profil (créés par Apple si besoin)
+      - name: Profil de signature dans le projet
         script: |
-          app-store-connect fetch-signing-files com.callitcards.app --type IOS_APP_STORE --create
-          keychain initialize
-          keychain add-certificates
           xcode-project use-profiles --project mobile/ios/App/App.xcodeproj
       - name: Numéro de build
         working_directory: mobile/ios/App
