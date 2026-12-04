@@ -53,8 +53,9 @@ const LANG_FLAG = (() => {
     pt: FL(R(0, 30, '#DA291C') + R(0, 12, '#046A38') + '<circle cx="12" cy="10" r="3.6" fill="#FFE900"/>'),
     ja: FL(R(0, 30, '#fff') + '<circle cx="15" cy="10" r="6" fill="#BC002D"/>'),
     ko: FL(R(0, 30, '#fff') + '<path d="M10 10a5 5 0 0 1 10 0z" fill="#CD2E3A"/><path d="M10 10a5 5 0 0 0 10 0z" fill="#0047A0"/><g stroke="#000" stroke-width="1.2"><path d="M4 4l3 2M4.6 3l3 2M23 4l-3 2M22.4 3l-3 2M4 16l3-2M4.6 17l3-2M23 16l-3-2M22.4 17l-3-2"/></g>'),
-    'zh-cn': FL(R(0, 30, '#DE2910') + '<path d="M6 3.2l1 3h3.1l-2.5 1.9.9 3-2.5-1.8-2.5 1.8.9-3L1.9 6.2H5z" fill="#FFDE00"/>'),
-    'zh-tw': FL(R(0, 30, '#FE0000') + R(0, 15, '#000095', 0, 10) + '<circle cx="7.5" cy="5" r="2.6" fill="#fff"/>'),
+    // Chinois : pas de drapeau (simplifié / traditionnel ne correspondent pas à un seul pays), une étiquette 简 / 繁
+    'zh-cn': FL(R(0, 30, '#DE2910') + '<text x="15" y="15.2" font-size="14" font-weight="700" fill="#fff" text-anchor="middle" font-family="sans-serif">简</text>'),
+    'zh-tw': FL(R(0, 30, '#DE2910') + '<text x="15" y="15.2" font-size="14" font-weight="700" fill="#fff" text-anchor="middle" font-family="sans-serif">繁</text>'),
     th: FL(R(0, 30, '#A51931') + R(0, 30, '#F4F5F8', 3.3, 13.4) + R(0, 30, '#2D2A4A', 6.7, 6.6)),
     id: FL(R(0, 30, '#fff') + R(0, 30, '#CE1126', 0, 10)),
   };

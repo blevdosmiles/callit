@@ -1223,6 +1223,6 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 /* Langues Cardmarket en tuiles : 2 colonnes sur téléphone, 3 sur ordinateur (04/12/2026, Jérémie) */
 .cm-langs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .cm-langs .extlink { min-height: 52px; padding: 0 12px 0 14px; }
-.cm-langs .extlink b { display: flex; align-items: center; min-width: 0; font-size: var(--t-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cm-langs .extlink b { display: flex; align-items: center; min-width: 0; font-size: var(--t-s); line-height: 1.2; }
 .cm-langs .lg-flag { margin-right: 8px; }
 @media (min-width: 700px) { .cm-langs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
