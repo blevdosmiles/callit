@@ -45,48 +45,56 @@ async function jetonApp(env) {
 const mediane = t => { if (!t.length) return null; const s = [...t].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const arrondi = v => v == null ? null : Math.round(v * 100) / 100;
 
-async function annonces(request, env, url, ctx, tropDEnvois) {
-  if (!env.EBAY_CLIENT_ID || !env.EBAY_CLIENT_SECRET) return json({ erreur: 'pas encore branché' }, 503);
-  const q = (url.searchParams.get('q') || '').replace(/\s+/g, ' ').trim().slice(0, 100);
-  const marche = MARCHES[url.searchParams.get('m')] || 'EBAY_FR';
-  const cat = url.searchParams.get('sport') === '1' ? CAT_SPORT : CAT_JEUX;
-  if (q.length < 3) return json({ erreur: 'recherche trop courte' }, 400);
-
-  // Même recherche dans les 6 dernières heures : réponse du cache, sans appeler eBay.
-  const cle = new Request(`https://cache.callitcards.com/ebay?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}`);
+// Lit une recherche sur un site eBay (gardée 6 h dans le cache Cloudflare). Renvoie null si eBay ne répond pas.
+async function lireMarche(env, ctx, q, marche, cat) {
+  const cle = new Request(`https://cache.callitcards.com/ebay2?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
-  if (deja) return deja;
-  if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
-
+  if (deja) return deja.json();
   let d;
   try {
     const p = new URLSearchParams({ q, category_ids: cat, limit: '100', filter: 'buyingOptions:{FIXED_PRICE}' });
     const r = await fetch('https://api.ebay.com/buy/browse/v1/item_summary/search?' + p, {
       headers: { authorization: 'Bearer ' + await jetonApp(env), 'X-EBAY-C-MARKETPLACE-ID': marche },
     });
-    if (!r.ok) return json({ erreur: 'eBay ' + r.status }, 502);
+    if (!r.ok) return null;
     d = await r.json();
   } catch (e) {
-    return json({ erreur: 'eBay injoignable' }, 502);
+    return null;
   }
-
-  // Prix demandés (hors livraison), dans la devise du site eBay. Une devise étrangère (vendeur d'un autre pays) est écartée.
+  // Prix demandés (hors livraison), dans la devise du site eBay. Une devise étrangère est écartée.
   const items = (d.itemSummaries || []).filter(i => i.price && i.price.value);
   const devise = items.length ? items[0].price.currency : null;
   const prix = gr => items.filter(i => i.price.currency === devise && (gr == null || (i.conditionId === GRADEE) === gr)).map(i => +i.price.value);
   const resume = t => ({ n: t.length, min: arrondi(t.length ? Math.min(...t) : null), med: arrondi(mediane(t)) });
   const moinsCher = items.filter(i => i.price.currency === devise && i.conditionId !== GRADEE).sort((a, b) => a.price.value - b.price.value)[0];
-  const rep = json({
+  const res = {
     marche, devise,
     total: d.total || 0, // toutes les annonces trouvées par eBay (pas seulement les 100 lues)
     brutes: resume(prix(false)), gradees: resume(prix(true)),
     lu: new Date().toISOString(),
-    // Une annonce, pour ouvrir l'offre la moins chère (non gradée) ; le lien partenaire est ajouté par l'appli.
+    // L'annonce non gradée la moins chère ; le lien partenaire est ajouté par l'appli.
     exemple: moinsCher ? { titre: moinsCher.title.slice(0, 120), prix: +moinsCher.price.value, url: moinsCher.itemWebUrl } : null,
-  }, 200, 'public, max-age=21600');
-  ctx.waitUntil(cache.put(cle, rep.clone()));
-  return rep;
+  };
+  ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=21600' } })));
+  return res;
+}
+
+// Les grands eBay d'Europe, pour « Moins cher ailleurs en Europe » (demande de Jérémie, 04/12/2026).
+const EUROPE = ['fr', 'it', 'de', 'es', 'co.uk'];
+
+async function annonces(request, env, url, ctx, tropDEnvois) {
+  if (!env.EBAY_CLIENT_ID || !env.EBAY_CLIENT_SECRET) return json({ erreur: 'pas encore branché' }, 503);
+  const q = (url.searchParams.get('q') || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+  const m = MARCHES[url.searchParams.get('m')] ? url.searchParams.get('m') : 'fr';
+  const cat = url.searchParams.get('sport') === '1' ? CAT_SPORT : CAT_JEUX;
+  if (q.length < 3) return json({ erreur: 'recherche trop courte' }, 400);
+  if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
+  const autres = url.searchParams.get('eu') === '1' ? EUROPE.filter(x => MARCHES[x] !== MARCHES[m]) : [];
+  const [ici, ...loin] = await Promise.all([m, ...autres].map(x => lireMarche(env, ctx, q, MARCHES[x], cat)));
+  if (!ici) return json({ erreur: 'eBay injoignable' }, 502);
+  const ailleurs = loin.map((r, i) => r && r.exemple ? { site: autres[i], devise: r.devise, prix: r.exemple.prix, url: r.exemple.url } : null).filter(Boolean);
+  return json({ ...ici, ailleurs }, 200, 'public, max-age=3600');
 }
 
 // Avis de suppression de compte eBay. Contrôle d'eBay (GET ?challenge_code=…) :
