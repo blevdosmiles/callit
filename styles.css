@@ -1126,10 +1126,14 @@ button.line[aria-current="true"] { border-color: var(--ink); }
   .scan-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 }
 /* Accès direct à Cardmarket : à droite de la cote sur la fiche, et petit lien dans les résultats de recherche (28/11/2026) */
-.fc-price .fc-vrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
-.fc-cm { flex: none; display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; line-height: 1.2; text-decoration: none; color: var(--ink); }
-.btn.small.fc-cm { padding: 7px 16px; }
-.fc-cmwhat { font-weight: 500; color: var(--muted); font-size: var(--t-s); }
+.fc-price .fc-vrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; width: 100%; }
+/* Bouton « Offres » (04/12/2026, Jérémie : « pas ouf ») : une seule ligne, taille normale, angles un peu arrondis,
+   le nom des sites (eBay avant Cardmarket, règle de Jérémie) et une flèche qui dit que ça ouvre un autre site ;
+   un prix très long passe la ligne au lieu de pousser le bouton hors du cadre */
+.fc-cm { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 40px; line-height: 1; text-decoration: none; color: var(--ink); white-space: nowrap; }
+.btn.small.fc-cm { padding: 0 12px 0 14px; border-radius: 12px; }
+.fc-cm-t { font-weight: 600; }
+.fc-cm svg { color: var(--muted); }
 .cm-go { display: inline-block; margin-top: 3px; font-size: var(--t-s); font-weight: 500; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; white-space: nowrap; }
 .cm-go:hover { color: var(--ink); }
 .cm-go-row { display: flex; align-items: center; gap: 12px; }
