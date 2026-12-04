@@ -1210,3 +1210,6 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .fc-ebay-lib { display: inline-flex; align-items: center; gap: 4px; }
 .fc-ebay-pic { width: 13px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; }
 .fc-ebay-pic .f { fill: currentColor; stroke: none; opacity: .35; }
+/* Mes envies : prix eBay le plus bas sous la carte (vert : sous le prix max choisi) */
+.tile .wish-ebay { display: block; font-size: var(--t-s); color: var(--muted); margin-top: -2px; }
+.tile .wish-ebay.ok { color: var(--gain); font-weight: 600; }

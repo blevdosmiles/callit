@@ -4830,6 +4830,27 @@ async function loadEbay() {
   box.hidden = false;
 }
 
+/* Mes envies : le prix eBay le plus bas (non gradée) sous chaque carte, en vert s'il est sous le prix max choisi.
+   12 cartes au plus par affichage, une à la fois (le serveur limite les demandes par minute). */
+async function loadEbayEnvies() {
+  const m = (COUNTRY[S.country] || COUNTRY.FR).ebay;
+  const items = wish.items.filter(x => BYKEY.get(x.key)).slice(0, 12);
+  for (const x of items) {
+    const c = BYKEY.get(x.key), q = ebayApiQuery(c), k = q + '|' + m + (SPORT_ON ? '|s' : '') + '|';
+    let d = EBAY_ANN.get(k);
+    if (d === undefined) {
+      try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q, m, sport: SPORT_ON ? '1' : '0' })); d = r.ok ? await r.json() : null; } catch (e) { d = null; }
+      if (d === null && !document.querySelector('.tile')) return;
+      EBAY_ANN.set(k, d);
+    }
+    if (location.hash.split('?')[0] !== '#/envies') return;
+    const t = document.querySelector(`.tile[href^="#/carte/${CSS.escape(encodeURIComponent(x.key))}"]`);
+    if (!t || !d || !d.exemple || t.querySelector('.wish-ebay')) continue;
+    const pe = enEur(d.exemple.prix, d.devise), ok = x.max != null && pe != null && toUser(pe) <= x.max;
+    t.insertAdjacentHTML('beforeend', `<span class="wish-ebay${ok ? ' ok' : ''}">${esc(F('eBay dès {0}', moneyR(d.exemple.prix, d.devise)))}</span>`);
+  }
+}
+
 /* Historique : relevé quotidien (historique/NN.json, rempli chaque matin par GitHub) */
 const HIST = new Map();
 // Fichier d'historique d'une carte : historique/NN.json pour Pokémon, historique/<jeu>/NN.json pour les autres jeux
@@ -6227,6 +6248,7 @@ function render(keepFocus) {
   document.title = tr(title);
   if (r === 'carte' || r === 'a-grader') loadHist();
   if (r === 'carte') loadEbay();
+  if (r === 'envies') loadEbayEnvies();
   if (r === 'centrage') { const sc = document.getElementById('ctrscroll'), im = sc && sc.querySelector('img'); if (sc) { const fit = () => { CTR.ar = im.naturalWidth + ' / ' + im.naturalHeight; const a0 = CTR.asp; CTR.asp = im.naturalWidth / im.naturalHeight; if (CTR.type === 'ecard' && a0 !== CTR.asp) setTimeout(ctrSoft); sc.style.aspectRatio = CTR.ar; sc.scrollLeft = CTR.sx || 0; sc.scrollTop = CTR.sy || 0; }; if (im.complete && im.naturalWidth) fit(); else im.addEventListener('load', fit); } }
   if (r === 'centrage') { const im = document.querySelector('#ctrwrap img'); if (im) { if (im.complete) ctrLoupe(); else im.addEventListener('load', ctrLoupe); } }
   if (focusSearch) { focusSearch = false; const i = document.getElementById('q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
