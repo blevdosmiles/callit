@@ -592,7 +592,8 @@ SPECIALES = {'Illustration rare', 'Special illustration rare', 'Character Rare',
              'Secret Rare', 'Hyper rare', 'Shiny rare', 'Shiny Ultra Rare', 'Shiny rare V', 'Shiny rare VMAX', 'Mega Hyper Rare',
              'Mega Attack Rare', 'Black White Rare', 'RGB Rare', 'Futuristic Rare', 'Pikachu Rare', 'Amazing Rare'}
 # Générations de cartes : les séries japonaises et occidentales d'une même époque
-BLOCS = {'SV': 'sv', 'S': 'swsh', 'SM': 'sm', 'M': 'me', 'XY': 'xy', 'BW': 'bw', 'PCG': 'ex', 'ADV': 'ex', 'e': 'ecard', 'PMCG': 'base', 'gym': 'base'}
+BLOCS = {'SV': 'sv', 'S': 'swsh', 'SM': 'sm', 'M': 'me', 'XY': 'xy', 'BW': 'bw', 'PCG': 'ex', 'ADV': 'ex', 'e': 'ecard', 'PMCG': 'base', 'gym': 'base',
+         'DP': 'dp', 'L': 'hgss'}   # DP et LEGEND : promos japonaises CardCorpus (04/12/2026)
 # Deux générations qui se prêtent leurs images : les sets Méga-Évolution reprennent des cartes Écarlate et Violet
 # (mesuré : 103 mêmes dessins sur 103). Partout ailleurs la mesure est mauvaise (XY et Set de Base : 12 % d'autres dessins).
 VOISINS = [{'sv', 'me'}]
