@@ -1972,7 +1972,8 @@ function ctrEx(c) {
   const ed = c.f & 2 ? ch('first', '0', !CTR.first, F('Illimitée')) + ch('first', '1', !!CTR.first, F('1re édition')) : '';
   const lg = c.langs.length > 1 ? c.langs.map(l => ch('lang', l, CTR.lang === l, esc((LANG[l] || {}).short || l.toUpperCase()))).join('') : '';
   if (!ed && !lg) return '';
-  return `<div class="stack" style="gap:6px"><div class="small" style="font-weight:600">${F('Ton exemplaire')}</div>${ed ? `<div class="chips wrap">${ed}</div>` : ''}${lg ? `<div class="chips wrap">${lg}</div>` : ''}</div>`;
+  const vu = ed && CTR.first && CTR.ed1Vu === c.key ? `<div class="small">${F('Tampon « Edition 1 » repéré sur ta photo, à gauche sous l’illustration : vérifie qu’il est bien là.')}</div>` : '';
+  return `<div class="stack" style="gap:6px"><div class="small" style="font-weight:600">${F('Ton exemplaire')}</div>${ed ? `<div class="chips wrap">${ed}</div>${vu}` : ''}${lg ? `<div class="chips wrap">${lg}</div>` : ''}</div>`;
 }
 // Cote CallIt! de l'exemplaire non gradé (devise de l'utilisateur, arrondie comme une cote) : { u, estim } ou null
 function ctrCote(c) {
@@ -4092,6 +4093,20 @@ async function runScan(file, o) {
     res.read = { text, nums: m.nums }; // pour les points à vérifier (scanCheck)
     if (run.region) res.region = run.region;
     if (tpEd) res.editions = tpEd, res.tampon = true; // tampon vu, plusieurs anniversaires possibles (Dracaufeu 25 et 30 ans)
+    /* Tampon « Edition 1 » (4/12/2026), à gauche sous l'illustration, cherché dès qu'une des 4 premières cartes existe en 1re édition.
+       Vu : la carte est en 1re édition, et seules les cartes qui en ont une restent devant (Dracaufeu : Set de Base oui, Base Set 2
+       et Legendary Collection non). Une seule de ce nom : sûre. */
+    const top4 = (res.results || []).slice(0, 4);
+    if (PKM && top4.some(c => c.f & 2) && !res.tampon && window.CallItTampon && CallItTampon.ed1 && scanState === run) {
+      let e1 = null; try { e1 = await CallItTampon.ed1(file); } catch (e) { e1 = null; }
+      if (e1 && e1.score >= CallItTampon.ED1_MIN) {
+        const nom = c => norm(c.n && c.n.en || ''), n0 = nom(res.results[0]);
+        const avec = res.results.filter(c => c.f & 2), memes = avec.filter(c => nom(c) === n0);
+        if (!res.sure && memes.length === 1) { res.sure = true; res.via = res.via || 'dessin'; delete res.editions; }
+        res.results = [...new Set([...memes, ...avec.slice(0, 4), ...res.results])];
+        if (res.results[0].f & 2) res.ed1 = res.results[0].key;
+      }
+    }
   } catch (e) { res = { status: 'erreur', text: String(e && e.message || e), photo, ...(run.reste ? { reste: true } : {}) }; }
   if (scanState !== run) return; // fermé, ou une autre carte scannée entre-temps
   scanState = res; render();
