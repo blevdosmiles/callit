@@ -1357,7 +1357,7 @@ const CTR_TRIB = '<svg class="ctr-trib-i" viewBox="2 3 126 74" aria-hidden="true
 function ctrCaseGraders() {
   if (!window.CallItSalles) return '';
   // Le petit tribunal des Graders (Jérémie, 04/12/2026 : « s'en remettre aux Graders », un tribunal qui fait penser au vote)
-  return `<label class="ctr-graders ctr-trib">${CTR_TRIB}<span><b>${F('S’en remettre aux Graders')}</b><span class="small">${F('Les membres votent : à grader ou pas ?')}</span></span><input type="checkbox" class="ctr-sw" role="switch" data-act="ctrgraders"${S.soumettre ? ' checked' : ''}></label>`;
+  return `<label class="ctr-graders ctr-trib">${CTR_TRIB}<span><b>${F('Le jury des Graders')}</b><span class="small">${F('Les membres votent : à grader ou pas ?')}</span></span><input type="checkbox" class="ctr-sw" role="switch" data-act="ctrgraders"${S.soumettre ? ' checked' : ''}></label>`;
 }
 function ctrSoumettreApres() {
   if (!S.soumettre || !window.CallItSalles || CTR.soumis === CTR.img) return;
