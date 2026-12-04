@@ -282,13 +282,14 @@ dialog.sheet::backdrop { background: rgba(22,22,26,.4); }
 .hp .chip { height: var(--h-s); font-size: var(--t-s); padding: 0 12px; flex: none; white-space: nowrap; }
 .hp .chip[disabled] { opacity: .4; cursor: default; }
 
-/* Logo toploader */
-:root { --logo-card: #ffffff; }
-:root[data-theme="dark"] { --logo-card: #2a2a2f; }
+/* Logo : pastille « C! » (fin contour en sombre pour la détacher du fond) */
+:root[data-theme="dark"] .logo svg > rect { stroke: #3a3a40; stroke-width: 3; }
 .logo { display: inline-flex; align-items: center; gap: .35em; font-family: var(--serif); font-weight: 700; letter-spacing: -.02em; line-height: 1; color: var(--ink); }
 .logo svg { flex: none; }
 .logo .it, .it { color: var(--gain); }
-.call { color: var(--ink); font-weight: 700; } .vn-txt .call { color: inherit; font-weight: inherit; } .call + .it { font-weight: 700; } .call-inv { color: inherit; }
+/* « CallIt! » toujours dans la police du logo (Fraunces gras), même dans une phrase en Geist (04/12/2026) */
+.marque { white-space: nowrap; }
+.call { color: var(--ink); font-weight: 700; font-family: var(--serif); letter-spacing: -.02em; } .vn-txt .call { color: inherit; font-weight: inherit; font-family: inherit; letter-spacing: inherit; } .call + .it { font-weight: 700; font-family: var(--serif); letter-spacing: -.02em; } .vn-txt .call + .it { font-family: inherit; letter-spacing: inherit; } .call-inv { color: inherit; }
 .it-inv { color: #4cc98a; } :root[data-theme="dark"] .it-inv { color: #0a7a44; }
 
 /* Chiffres 30 j / 7 j / hier / aujourd'hui, et courbe sobre */
@@ -770,6 +771,7 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 .fc-tabs::-webkit-scrollbar { display: none; }
 .fc-tabs button { flex: 1 0 auto; min-height: var(--h-s); padding: 0 16px; background: none; border: 0; border-radius: var(--r-pill); font-size: var(--t-m); font-weight: 600; color: var(--text2); cursor: pointer; }
 .fc-tabs button[aria-selected="true"] { background: var(--ink); color: var(--on-ink); }
+.fc-tabs-5 { gap: 2px; } .fc-tabs-5 button { padding: 0 8px; } /* 5 onglets (Objets) : tout tient sur un téléphone de 360 px */
 .fc-panel[hidden] { display: none; }
 .fc-facts .setrow { gap: 12px; min-height: 44px; }
 .fc-facts .setrow > span:first-child { color: var(--muted); font-size: var(--t-s); }
@@ -1034,6 +1036,10 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .mj { display: flex; flex-wrap: wrap; gap: 8px; }
 .mj .chip { gap: 6px; background: var(--surface); border-color: var(--line); color: var(--ink); }
 .mj .chip.on { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+/* Bienvenue « Ton ou tes jeux » : + puis vert une fois choisi */
+.wg { margin-top: 14px; }
+.wg .chip.on { background: var(--gain); border-color: var(--gain); color: var(--on-ink); }
+.wg-plus { font-size: 18px; line-height: 1; font-weight: 500; color: var(--muted); }
 
 /* Page Centrage après l'Analyse complète : lignes repliées (viewCentrageCourt) */
 .ctr-pli{border:1px solid var(--line);border-radius:var(--r-s,12px);background:var(--surface,#fff);padding:0 14px}
