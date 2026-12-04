@@ -106,22 +106,40 @@
   }
 
   /* ---------- Écran 2 : ton centrage ---------- */
-  function mini(f) {
-    const L = LOf(f), src = imgOf(f); if (!L || !src) return '';
-    const r = ctrResult(L, f); if (!r || r.bad) return '';
-    const tr = L.map((v, i) => `<i class="${i < 4 ? 'v' : 'h'} ${cadreDe(i) ? 'c' : 'b'}" style="${i < 4 ? 'left' : 'top'}:${v}%"></i>`).join('');
-    return `<div class="vc-face"><span class="vc-mini"><img src="${ctrSrc(src)}" alt="">${tr}</span>
-      <div class="stack" style="gap:2px;flex:1;min-width:0"><span class="small">${F(f === 'recto' ? 'Recto' : 'Verso')}</span>
-      <span><b class="num">${r.lr}/${100 - r.lr}</b> <span class="small">${F(r.labs[0])}</span></span><span><b class="num">${r.tb}/${100 - r.tb}</b> <span class="small">${F(r.labs[1])}</span></span></div>
-      <button class="linkbtn" data-vc="modif" data-v="${f}">${F('Modifier')}</button></div>`;
+  /* Étiquette de boîtier (Jérémie, 04/12/2026 : le bloc recto/verso + notes était « très plat ») : en haut le nom de la
+     carte et la note PSA au mieux en grand, puis recto et verso en grand, puis BGS, CGC et la cote. Mêmes chiffres que ctrVerdict. */
+  function dalle() {
+    const rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return '';
+    const G = ctrGrades(rr, rv), n = x => x.toLocaleString(LOCALE);
+    const c = CTR.key && BYKEY.get(CTR.key), q = c ? ctrCote(c) : null, nom = c ? cardName(c) : F('Ta carte');
+    const face = f => {
+      const src = imgOf(f), r = f === 'recto' ? rr : rv; if (!src || !r) return '';
+      return `<div class="vd-f"><span class="vd-img"><img src="${ctrSrc(src)}" alt=""></span><span class="small">${F(f === 'recto' ? 'Recto' : 'Verso')}</span>
+        <span class="vd-m" title="${F(r.labs[0])}"><i aria-hidden="true">↔</i><b class="num">${r.lr}/${100 - r.lr}</b></span><span class="vd-m" title="${F(r.labs[1])}"><i aria-hidden="true">↕</i><b class="num">${r.tb}/${100 - r.tb}</b></span><button class="linkbtn" data-vc="modif" data-v="${f}">${F('Modifier')}</button></div>`;
+    };
+    const chip = (t, v) => `<span class="vd-chip">${t} <b>${v}</b></span>`;
+    const bgs = G.bgs == null ? '' : chip('BGS', G.bgs ? n(G.bgs) : '&lt;8');
+    const cgc = G.cgc == null ? '' : chip('CGC', G.cgc === 10 ? '10' : G.cgc === 9 ? '9' : '&lt;9');
+    const mid = `<b class="ctr-mid">${F('limite')}</b>`;
+    const bl = G.bl === 'oui' ? F('Black Label possible côté centrage : 50/50 au recto.') : G.bl === 'limite' ? F('Black Label : {0}. Il faut 50/50 au recto dans les deux sens, ici {1}.', mid, G.fw) : G.bl === 'front' ? F('Pas de Black Label : il faut 50/50 au recto, ici {0}.', G.fw) : G.bl === 'back' ? F('Pas de Black Label : il faut 55/45 au verso, ici {0}.', G.bw) : '';
+    const pr = G.pr === 'oui' ? F('Pristine 10 possible : 50/50 au recto.') : G.pr === 'limite' ? F('Pristine 10 : {0}, il faut 50/50.', mid) : '';
+    const notes = [bl, pr, !rr ? F('Mesure le recto pour la note.') : '', CTR.type === 'full' && rr ? F('Carte sans bordure : simple indication, les gradeurs jugent à l’œil.') : ''].filter(Boolean);
+    const coul = G.psa <= 7 ? 'loss' : 'gain';
+    return `<div class="vd"><div class="vd-tete"><div class="vd-nom"><span class="small">${F('Centrage')} CallIt!</span><b>${nom}</b>
+        <span class="small">${F(rr && rv ? 'Recto et verso' : rr ? 'Recto seulement' : 'Verso seulement')}</span></div>
+      ${rr ? `<div class="vd-note ${coul}"><b>${G.psa}</b><span>${F('PSA au mieux')}</span></div>` : ''}</div>
+      <div class="vd-faces">${FACES.map(face).join('')}</div>
+      <div class="vd-chips">${bgs}${cgc}${q ? chip(F('Cote'), ownMoney(q.u)) : ''}</div>
+      ${q ? `<div class="small vd-pied">${F(q.estim ? 'estimation, non gradée' : 'non gradée')} · ${ownMoney(q.lo)} – ${ownMoney(q.hi)}</div>` : ''}
+      ${notes.map(t => `<div class="small vd-pied">${t}</div>`).join('')}</div>`;
   }
   function viewResultat() {
     const sc = window.CallItScanner, ok = sc && sc.iaOk && sc.iaOk();
     const ana = `<button class="btn" data-act="${ok ? 'ctrscanana' : 'ctrcompte'}"><span class="vc-etoile">✦</span> ${F('Lancer l’analyse')}</button>`;
     return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Ton centrage')}</h1></div>
     <div class="pad stack vc" style="gap:12px">${etapes(2)}
-      <div class="vc-deux"><div class="panel stack vc-faces" style="gap:12px">${FACES.map(mini).join('')}</div>
-      <div class="stack" style="gap:12px"><div class="panel">${ctrVerdict()}</div>
+      <div class="vc-deux">${dalle()}
+      <div class="stack" style="gap:12px">
         <div class="vc-choix"><div class="vc-l"><button class="btn primary" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon centrage')}</button><span class="small">${F('Une image avec tes mesures, prête à envoyer.')}</span></div>
         <div class="vc-l">${ana}<span class="small">${F(ok ? 'Coins, bords, surface et note, puis une page à partager.' : 'Coins, bords, surface et note · compte gratuit.')}</span></div></div>
         ${ctrCaseGraders()}${ctrComment()}</div></div>
