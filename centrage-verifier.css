@@ -1,0 +1,59 @@
+/* Centrage simplifié du parcours « Scanner une carte » (centrage-verifier.js, 04/12/2026) */
+.vc-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.vc-outils { display: flex; gap: 6px; margin-left: auto; }
+.vc-outils .vc-undo { width: 36px; padding: 0; font-size: 17px; }
+.vc-outils .btn[disabled] { opacity: .4; }
+.vc .ctr-scroll { max-width: 250px; margin: 0 auto; width: 100%; }
+.vc .panel > .ctr-verdict { border-top: 0; padding-top: 0; margin-top: 0; }
+.vc-cote { display: flex; flex-direction: column; gap: 12px; }
+.vc-live { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.vc-m { display: flex; align-items: baseline; justify-content: center; gap: 8px 12px; flex-wrap: wrap; }
+.vc-m b { font-size: var(--t-l); font-variant-numeric: tabular-nums; }
+.vc-notes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.vc-notes span { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px; border-radius: var(--r-pill); background: var(--chip); font-size: var(--t-s); font-weight: 600; white-space: nowrap; }
+.vc-notes .ok { color: var(--gain); }
+.vc-notes .bas { color: var(--loss); }
+.vc-notes .lim { color: #9a5b00; }
+.vc-notes .non { color: var(--muted); }
+:root[data-theme="dark"] .vc-notes .lim { color: #f0b45a; }
+.vc-aide { display: flex; align-items: center; justify-content: center; gap: 10px; text-align: left; }
+.vc-aide .btn { flex: none; }
+.vc-go { display: flex; justify-content: center; }
+.vc-go .btn { white-space: nowrap; }
+.vc-type { text-align: center; }
+/* Réglage fin : un côté à la fois, la loupe avec le bord (bleu) et le cadre (vert), puis ← → pour chacun */
+.vc-fin { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 12px; }
+.vc-cotes button { padding: 0 12px; }
+.vc-loupe { position: relative; width: 100%; max-width: 340px; height: 86px; border-radius: 8px; overflow: hidden; background: #111 no-repeat; touch-action: pan-y; }
+.vc-loupe i { position: absolute; background: #2f6fec; }
+.vc-loupe i.c { background: #1fa35c; }
+.vc-loupe.v i { top: 0; bottom: 0; width: 2px; margin-left: -1px; }
+.vc-loupe.h i { left: 0; right: 0; height: 2px; margin-top: -1px; }
+.vc-loupe.v i.sel { width: 3px; } .vc-loupe.h i.sel { height: 3px; }
+.vc-duo { display: grid; grid-template-columns: auto auto auto auto; align-items: center; gap: 8px 10px; }
+.vc-qui { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-m); }
+.vc-fl { display: inline-flex; gap: 6px; }
+.vc-fl .btn { width: 44px; padding: 0; font-size: 18px; }
+.vc-pt { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.vc-pt.b { background: #2f6fec; } .vc-pt.c { background: #1fa35c; }
+@media (max-width: 380px) { .vc-duo { grid-template-columns: auto auto; } }
+/* Ton centrage */
+.vc-face { display: flex; align-items: center; gap: 12px; }
+.vc-mini { position: relative; width: 56px; flex: none; border-radius: 6px; overflow: hidden; }
+.vc-mini img { width: 100%; display: block; }
+.vc-mini i { position: absolute; background: #2f6fec; opacity: .9; }
+.vc-mini i.c { background: #1fa35c; }
+.vc-mini i.v { top: 0; bottom: 0; width: 1.5px; }
+.vc-mini i.h { left: 0; right: 0; height: 1.5px; }
+.vc-face b.num { font-variant-numeric: tabular-nums; }
+.vc-face .linkbtn { flex: none; }
+.vc-choix { display: flex; flex-direction: column; gap: 12px; }
+.vc-l { display: flex; align-items: center; gap: 14px; }
+.vc-l .btn { flex: none; white-space: nowrap; }
+@media (min-width: 900px) {
+  #app:has(.vc) { max-width: 960px; }
+  .vc-deux { display: grid; grid-template-columns: 340px 1fr; gap: 32px; align-items: start; }
+  .vc .ctr-scroll { max-width: none; }
+}
+@media (max-width: 899px) { .vc-deux { display: flex; flex-direction: column; gap: 12px; } }
+.vc .ctr-graders { margin: 0; max-width: none; }
