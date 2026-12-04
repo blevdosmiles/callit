@@ -117,13 +117,13 @@
   }
   function viewResultat() {
     const sc = window.CallItScanner, ok = sc && sc.iaOk && sc.iaOk();
-    const ana = `<button class="btn primary" data-act="${ok ? 'ctrscanana' : 'ctrcompte'}">✦ ${F('Lancer l’analyse')}</button>`;
+    const ana = `<button class="btn" data-act="${ok ? 'ctrscanana' : 'ctrcompte'}">✦ ${F('Lancer l’analyse')}</button>`;
     return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Ton centrage')}</h1></div>
     <div class="pad stack vc" style="gap:12px">${etapes(2)}
       <div class="vc-deux"><div class="panel stack vc-faces" style="gap:12px">${FACES.map(mini).join('')}</div>
       <div class="stack" style="gap:12px"><div class="panel">${ctrVerdict()}</div>
-        <div class="vc-choix"><div class="vc-l">${ana}<span class="small">${F(ok ? 'Coins, bords, surface et note, puis une page à partager.' : 'Coins, bords, surface et note · compte gratuit.')}</span></div>
-        <div class="vc-l"><button class="btn" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon centrage')}</button><span class="small">${F('Une image avec tes mesures, prête à envoyer.')}</span></div></div>
+        <div class="vc-choix"><div class="vc-l"><button class="btn primary" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon centrage')}</button><span class="small">${F('Une image avec tes mesures, prête à envoyer.')}</span></div>
+        <div class="vc-l">${ana}<span class="small">${F(ok ? 'Coins, bords, surface et note, puis une page à partager.' : 'Coins, bords, surface et note · compte gratuit.')}</span></div></div>
         ${ctrCaseGraders()}${ctrComment()}</div></div>
     </div>${tabs('')}`;
   }
