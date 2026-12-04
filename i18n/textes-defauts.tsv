@@ -29,7 +29,7 @@ Rayure	Scratch	Kratzer	Rayón	Graffio
 Pli	Crease	Knick	Pliegue	Piega
 Tache	Stain	Fleck	Mancha	Macchia
 Coin blanchi	Whitened corner	Weiße Ecke	Esquina blanqueada	Angolo sbiancato
-Coin arrondi	Rounded corner	Runde Ecke	Esquina redondeada	Angolo arrotondato
+Coin émoussé	Corner rounding	Abgenutzte Ecke	Esquina desgastada	Angolo smussato
 Bord blanchi	Whitened edge	Weiße Kante	Borde blanqueado	Bordo sbiancato
 Éclat au bord	Edge chip	Kantenausbruch	Astilla en el borde	Scheggiatura sul bordo
 Cheveu	Hair	Haar	Pelo	Capello
@@ -76,3 +76,4 @@ la carte est propre ici	the card is clean here	die Karte ist hier sauber	la cart
 {0} retirés	{0} removed	{0} entfernt	{0} quitados	{0} tolti
 Les 10 rangs	The 10 ranks	Die 10 Ränge	Los 10 rangos	I 10 gradi
 On monte en pointant des défauts justes, confirmés par les autres.	You rank up by spotting real defects that others confirm.	Du steigst auf, wenn du echte Mängel zeigst, die andere bestätigen.	Subes señalando defectos reales que otros confirman.	Sali di grado indicando difetti veri, confermati dagli altri.
+Sinon, c’est :	Otherwise, it’s:	Sonst ist es:	Si no, es:	Altrimenti è:

@@ -70,7 +70,7 @@
     return `<div class="panel mc-bloc"><span class="mc-n${fait ? '' : ' off'}">1</span><div class="stack" style="gap:6px;min-width:0;flex:1">
       <b>${F('Centrage')}</b>
       ${ligne('recto', rr)}${imgOf('verso') ? ligne('verso', rv) : `<span class="small">${F('Recto seulement.')} <a class="mc-lien" href="#/scanner${k()}">${F('Ajouter le verso')}</a></span>`}
-      ${!fait ? `<span class="small">${F('Vérifie les traits pour avoir le centrage.')}</span>` : ['recto', 'verso'].some(f => imgOf(f) && MC.vu[f] !== imgOf(f)) ? `<span class="small">${F('Mesuré tout seul sur ta photo : touche « Vérifier le centrage » pour le contrôler.')}</span>` : ''}</div></div>`;
+      ${!fait ? `<span class="small">${F('Vérifie les traits pour avoir le centrage.')}</span>` : ['recto', 'verso'].some(f => imgOf(f) && MC.vu[f] !== imgOf(f) && !(CTR.vu && CTR.vu.has(imgOf(f)))) ? `<span class="small">${F('Mesuré tout seul sur ta photo : touche « Vérifier le centrage » pour le contrôler.')}</span>` : ''}</div></div>`;
   }
 
   /* ---------- 2 · Coins, bords et surface ---------- */
@@ -85,7 +85,7 @@
         ${N.cond && ce ? `<span class="small">${F('État')} <b>${esc(N.cond)}</b> ${ctrEtatNom(ce, UI === 'en' ? 'en' : UI === 'fr' ? 'fr' : 'x', F)}</span>` : ''}
         <button type="button" class="btn small" data-mc="analyse" style="align-self:flex-start">${F('Voir l’analyse complète')}</button>`;
     } else if (wait) corps = `<span class="small">${F('Analyse en cours…')}</span>`;
-    else if (!ok) corps = `<span class="small">${F('Pas encore regardés. C’est ce qui pèse le plus dans la note.')}</span><button type="button" class="btn small primary" data-mc="compte" style="align-self:flex-start">${F('Voir l’état · compte gratuit')}</button>`;
+    else if (!ok) corps = `<span class="small">${F('Pas encore regardés. C’est ce qui pèse le plus dans la note.')}</span><button type="button" class="btn small primary" data-mc="compte" data-cm="creer" style="align-self:flex-start">${F('Voir l’état · compte gratuit')}</button>`;
     else corps = `${err ? `<span class="small">${esc(err.err)}</span>` : `<span class="small">${F('Pas encore regardés. C’est ce qui pèse le plus dans la note.')}</span>`}<button type="button" class="btn small primary" data-mc="analyser" style="align-self:flex-start">✦ ${F('Analyser l’état')}</button>`;
     return `<div class="panel mc-bloc"><span class="mc-n${faces.length ? '' : ' off'}">2</span><div class="stack" style="gap:6px;min-width:0;flex:1"><b>${F('Coins, bords et surface')}</b>${corps}</div></div>`;
   }
@@ -129,11 +129,12 @@
   render = function (keepFocus) {
     if (route() === 'ma-carte' && typeof DB !== 'undefined' && DB) {
       const key = param('carte'); if (key && !CTR.key) CTR.key = key;
-      // Analyse lancée depuis le Scanner et finie, carte connue : la belle page de l'Analyse complète tout de suite (Jérémie,
+      // Analyse lancée depuis le Scanner et finie : la belle page de l'Analyse complète tout de suite (Jérémie,
       // 30/11/2026 : « ça m'envoie même pas sur la belle page avec analyse direct »). Le retour ramène ici. Pendant l'écran
       // d'attente, la page change en dessous : « Voir le résultat » la montre. En cas d'erreur, on reste ici (message affiché).
       const sc = SCN().SC;
-      if (sc && sc.versAnalyse && CTR.key) {
+      // Même si la carte n'est pas sûre (« Laquelle est-ce ? ») : l'analyse d'abord, le choix de la carte reste ici au retour (30/11/2026)
+      if (sc && sc.versAnalyse) {
         const rep = f => { const i = imgOf(f); return i && (CTR.iaAll || {})[i]; };
         const fini = ['recto', 'verso'].every(f => !imgOf(f) || (rep(f) && !rep(f).wait));
         if (fini && ctrIaFaces().length) { sc.versAnalyse = false; if (typeof ctrFace === 'function') ctrFace('recto'); CTR.mode = 'analyser'; location.hash = '#/analyse' + k(); return; }

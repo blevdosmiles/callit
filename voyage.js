@@ -576,7 +576,9 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       ['#/live', 'Mode Live', LIVE_DOT, null],
       // « Mes enchères » cachée en attendant l'accès eBay (27/11/2026) : la page reste à #/encheres
       ['#/annonce', 'Vérifier une annonce eBay', GAVEL, '#b4232a'],
-      ['#/voyage', 'En voyage', PIN, '#0a7a44']
+      ['#/voyage', 'En voyage', PIN, '#0a7a44'],
+      // Calendrier des sorties (sorties.js, 30/11/2026)
+      ...(PKM ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', '#3b5bdb']] : [])
     ];
     const mine = [
       // Guides du collectionneur (30/11/2026) : avant, seulement tout en bas des Réglages

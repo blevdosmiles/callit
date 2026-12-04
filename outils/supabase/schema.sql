@@ -237,3 +237,33 @@ $$;
 revoke all on function public.releve_matin() from public, authenticated;
 grant execute on function public.releve_matin() to anon;
 -- Clé du relevé (dans le SQL Editor, jamais dans le code) : insert into public.releve_cle (id, empreinte) values (1, encode(sha256(convert_to('<clé>', 'UTF8')), 'hex')) on conflict (id) do update set empreinte = excluded.empreinte;
+
+-- 30/11/2026 : « Me prévenir » sur l'écran Sorties (sorties.js). Une ligne = une sortie que la personne veut suivre.
+-- Le Worker (cloudflare/rappels.js) envoie la notification la veille à 18 h (Paris) par « notifier », puis coche envoye.
+-- nom : le nom de la sortie dans la langue de la personne (texte de la notification). Chacun ne voit que ses rappels.
+create table if not exists public.rappels_sorties (
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  sortie text not null check (char_length(sortie) <= 80),
+  jour date not null,
+  nom text not null check (char_length(nom) <= 120),
+  envoye boolean not null default false,
+  cree timestamptz not null default now(),
+  primary key (user_id, sortie)
+);
+alter table public.rappels_sorties enable row level security;
+grant select, insert, update, delete on public.rappels_sorties to authenticated;
+drop policy if exists "mes rappels" on public.rappels_sorties;
+create policy "mes rappels" on public.rappels_sorties for all to authenticated
+  using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id and envoye = false);
+create index if not exists rappels_sorties_jour on public.rappels_sorties (jour) where not envoye;
+
+-- 30/11/2026 : notification « Nouvelle sortie annoncée » (cloudflare/rappels.js, annoncerSorties). Une ligne = une sortie
+-- de data/sorties.json déjà annoncée, pour ne l'envoyer qu'une fois. Lue et écrite seulement par le Worker (clé de service).
+create table if not exists public.sorties_annoncees (
+  id text primary key check (char_length(id) <= 80),
+  cree timestamptz not null default now()
+);
+alter table public.sorties_annoncees enable row level security;
+-- Nouveau type de notification « sorties » (Réglages de l'appli), activé par défaut comme les autres.
+alter table public.appareils alter column types set default '{cartes,avis,sorties,nouveautes}';
+update public.appareils set types = array_append(types, 'sorties') where not ('sorties' = any(types));

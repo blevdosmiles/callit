@@ -30,7 +30,7 @@ const T = {
     compte: 'Utilise le même compte Google que celui de ton Play Store ({0}). Si Google Play dit que l’appli n’est pas disponible, attends une heure et réessaie.',
     bonus: 'Bonus testeur : connecte-toi à CallIt! avec cette même adresse pour profiter de la lecture des cartes par IA, offerte pendant les tests.',
     avis: 'Dis-moi ce qui va et ce qui ne va pas, il suffit de répondre à ce mail.',
-    ios: 'L’appli CallIt! pour iPhone n’est pas encore prête. Je t’écris dès que le test est ouvert.',
+    ios: 'Tu es sur la liste d’attente de l’appli CallIt! pour iPhone. Elle n’est pas encore prête : je t’écris dès que le test est ouvert.',
     iosSite: 'En attendant, tu peux déjà utiliser CallIt! sur ton iPhone depuis le site : https://callitcards.com',
   },
   en: {
@@ -46,7 +46,7 @@ const T = {
     compte: 'Use the same Google account as your Play Store ({0}). If Google Play says the app isn’t available, wait an hour and try again.',
     bonus: 'Tester bonus: sign in to CallIt! with this same address to get AI card reading, free during testing.',
     avis: 'Tell me what works and what doesn’t, just reply to this email.',
-    ios: 'The CallIt! iPhone app isn’t ready yet. I’ll email you as soon as testing opens.',
+    ios: 'You’re on the waiting list for the CallIt! iPhone app. It isn’t ready yet: I’ll email you as soon as testing opens.',
     iosSite: 'In the meantime, you can already use CallIt! on your iPhone from the website: https://callitcards.com',
   },
   it: {
@@ -62,7 +62,7 @@ const T = {
     compte: 'Usa lo stesso account Google del tuo Play Store ({0}). Se Google Play dice che l’app non è disponibile, aspetta un’ora e riprova.',
     bonus: 'Bonus tester: accedi a CallIt! con questo stesso indirizzo per avere la lettura delle carte con l’IA, offerta durante i test.',
     avis: 'Dimmi cosa va e cosa non va, basta rispondere a questa email.',
-    ios: 'L’app CallIt! per iPhone non è ancora pronta. Ti scrivo appena si apre il test.',
+    ios: 'Sei nella lista d’attesa dell’app CallIt! per iPhone. Non è ancora pronta: ti scrivo appena si apre il test.',
     iosSite: 'Nel frattempo puoi già usare CallIt! sul tuo iPhone dal sito: https://callitcards.com',
   },
   es: {
@@ -78,7 +78,7 @@ const T = {
     compte: 'Usa la misma cuenta de Google que la de tu Play Store ({0}). Si Google Play dice que la app no está disponible, espera una hora y vuelve a intentarlo.',
     bonus: 'Bonus tester: inicia sesión en CallIt! con esta misma dirección para tener la lectura de cartas con IA, gratis durante las pruebas.',
     avis: 'Dime qué funciona y qué no, basta con responder a este correo.',
-    ios: 'La app CallIt! para iPhone todavía no está lista. Te escribo en cuanto se abra la prueba.',
+    ios: 'Estás en la lista de espera de la app CallIt! para iPhone. Todavía no está lista: te escribo en cuanto se abra la prueba.',
     iosSite: 'Mientras tanto, ya puedes usar CallIt! en tu iPhone desde la web: https://callitcards.com',
   },
   de: {
@@ -94,7 +94,7 @@ const T = {
     compte: 'Nutze dasselbe Google-Konto wie im Play Store ({0}). Wenn Google Play sagt, die App sei nicht verfügbar, warte eine Stunde und versuche es erneut.',
     bonus: 'Tester-Bonus: Melde dich mit derselben Adresse bei CallIt! an und nutze die KI-Kartenerkennung, kostenlos während der Tests.',
     avis: 'Sag mir, was gut läuft und was nicht, antworte einfach auf diese E-Mail.',
-    ios: 'Die CallIt!-App fürs iPhone ist noch nicht fertig. Ich schreibe dir, sobald der Test startet.',
+    ios: 'Du stehst auf der Warteliste für die CallIt!-App fürs iPhone. Sie ist noch nicht fertig: Ich schreibe dir, sobald der Test startet.',
     iosSite: 'Bis dahin kannst du CallIt! schon auf deinem iPhone über die Website nutzen: https://callitcards.com',
   },
 };
