@@ -25,6 +25,9 @@
   }
   var d = DOM[pays()];
   if (!d) return;
+  // Objets choisis (page « Notre sélection ») : même fiche (ASIN) sur l'Amazon du pays du lecteur.
+  var fiches = document.querySelectorAll('a[data-asin][href*="amazon."]');
+  for (var j = 0; j < fiches.length; j++) fiches[j].href = 'https://www.amazon.' + d + '/dp/' + fiches[j].getAttribute('data-asin') + '?tag=' + TAG[d];
   var liens = document.querySelectorAll('a[data-q][href*="amazon."]');
   for (var i = 0; i < liens.length; i++) {
     var a = liens[i], q;

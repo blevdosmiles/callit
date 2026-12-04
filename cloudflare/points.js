@@ -80,9 +80,17 @@ export async function effacerPoints(env, uid) {
 // /api/points/moi (son rang, ses points), /api/classement?mois=AAAA-MM (top 10 du mois). null sinon.
 export async function routesPoints(request, env, url, uidDe) {
   const p = url.pathname;
-  if (p !== '/api/points/moi' && p !== '/api/classement') return null;
+  if (p !== '/api/points/moi' && p !== '/api/classement' && p !== '/api/rang') return null;
   if (request.method === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET', 'access-control-allow-headers': 'authorization', 'access-control-max-age': '86400' } });
   if (request.method !== 'GET') return json({ erreur: 'inconnu' }, 404);
+  // /api/rang?u=<compte> (04/12/2026) : le rang seul, montré sur le profil du Social ; seulement pour un compte qui a un
+  // pseudo public (les autres gardent leur rang pour eux), et sans les points
+  if (p === '/api/rang') {
+    const u = url.searchParams.get('u') || '';
+    if (!UUID.test(u)) return json({ erreur: 'compte' }, 400);
+    const ps = await pseudos([u]); if (!ps.has(u)) return json({ rang: null });
+    return json({ rang: rangDe((await lirePoints(env, [u])).get(u)) });
+  }
   const uid = request.headers.get('authorization') ? await uidDe(request) : null;
   const mois = /^\d{4}-\d{2}$/.test(url.searchParams.get('mois') || '') ? url.searchParams.get('mois') : moisDe(Date.now());
   if (p === '/api/points/moi') {

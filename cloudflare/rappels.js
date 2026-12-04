@@ -44,7 +44,7 @@ export async function envoyerRappels(env, maintenant = new Date(), forcer = fals
 // data/sorties.json (ajoutée à la main ou par la veille des annonces officielles), une notification part une seule
 // fois sur les téléphones qui ont gardé le type « sorties » (Réglages de l'appli). La table public.sorties_annoncees
 // garde les sorties déjà annoncées ; la toute première fois (table vide), on y range tout sans rien envoyer.
-// Les sorties japonaises restent dans le calendrier sans notification, pour ne pas en envoyer trop.
+// Seulement Pokémon hors Japon (type « Sorties Pokémon ») : les autres jeux et le Japon restent dans le calendrier sans notification.
 const ANNONCE = {
   fr: ['Nouvelle sortie annoncée', 'En magasin le {0}. Touche « Me prévenir » pour un rappel la veille.', 'fr-FR'],
   en: ['New release announced', 'In stores on {0}. Tap “Notify me” for a reminder the day before.', 'en-GB'],
@@ -73,7 +73,7 @@ export async function annoncerSorties(env, maintenant = new Date()) {
   const ranger = ids => fetch(`${SUPA}/rest/v1/sorties_annoncees`, { method: 'POST', headers: { ...entetes(env), 'content-type': 'application/json', prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify(ids.map(id => ({ id }))) });
   if (!vues.size) { await ranger(nouvelles.map(s => s.id)); return 0; } // première fois : rien n'est « nouveau »
   // à venir seulement (jour pas encore passé, ou mois pas encore passé) et hors Japon
-  const aVenir = s => s.zone !== 'jp' && (s.d.length === 10 ? s.d >= jour : s.d >= jour.slice(0, 7));
+  const aVenir = s => (s.jeu || 'pkm') === 'pkm' && s.zone !== 'jp' && (s.d.length === 10 ? s.d >= jour : s.d >= jour.slice(0, 7));
   const a = await fetch(`${SUPA}/rest/v1/appareils?select=user_id,langue&types=cs.{sorties}&limit=10000`, { headers: entetes(env) });
   if (!a.ok) return 0;
   const parLangue = new Map();

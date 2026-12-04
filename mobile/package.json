@@ -8,7 +8,7 @@
     "sync": "npm run web && npx cap sync",
     "android": "npm run sync && npx cap open android",
     "ios": "npm run sync && npx cap open ios",
-    "icones": "npx @capacitor/assets generate --android --ios --iconBackgroundColor '#ebebe8' --iconBackgroundColorDark '#18181b' --splashBackgroundColor '#ebebe8' --splashBackgroundColorDark '#18181b'"
+    "icones": "npx @capacitor/assets generate --android --ios --iconBackgroundColor '#16161a' --iconBackgroundColorDark '#16161a' --splashBackgroundColor '#ebebe8' --splashBackgroundColorDark '#18181b'"
   },
   "license": "UNLICENSED",
   "dependencies": {

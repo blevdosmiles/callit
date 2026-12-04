@@ -8,14 +8,23 @@ les télécharge une seule fois et les range dans img/ygo/.
 
 Une entrée par impression (code de set + rareté), comme les collectionneurs
 les distinguent. Prix par impression : TCGplayer (États-Unis, en dollars,
-converti en euros au taux BCE du jour). Cote Cardmarket : une seule par carte
-(la moins chère de toutes ses impressions), gardée à part (champ « cml »).
+converti en euros au taux BCE du jour). Depuis le 01/12/2026 (choix de Jérémie) : prix Cardmarket (guide de prix
+public, price_guide_3.json) pour chaque impression reliée à Cardmarket ; les autres gardent le prix TCGplayer,
+marqué « pu » (l'appli écrit alors « TCGplayer, États-Unis »). Cote Cardmarket la moins chère de toutes les
+impressions d'une carte : champ « cml ».
+
+Lien Cardmarket (numéro « cm », pour la courbe des prix et les liens) : Cardmarket ne publie que le nom de la carte
+et le numéro de l'extension. Chaque set va vers l'extension Cardmarket qui a le plus de noms en commun
+(relier_cardmarket dans jeux_commun.py). Une impression n'est reliée que si son nom est seul dans le set ET seul dans
+l'extension : quand une carte a plusieurs raretés dans un set, on ne sait pas quel produit est laquelle, elle reste
+sans lien (jamais un lien deviné).
 
 Usage : python3 outils/jeux_yugioh.py dossier_api/ data/rates.json data/jeux/ygo.json
-  dossier_api/ contient cardinfo.json, cardinfo_fr.json (de, it, pt), cardsets.json
+  dossier_api/ contient cardinfo.json, cardinfo_fr.json (de, it, pt), cardsets.json,
+  et, pour le lien et les prix Cardmarket, products_singles_3.json et price_guide_3.json (facultatifs)
 """
-import json, sys, os
-from jeux_commun import Index, write
+import json, sys, os, collections
+from jeux_commun import Index, write, nom_cle, relier_cardmarket, cardmarket_prices
 
 src, rates_path, dst = sys.argv[1:4]
 usd = json.load(open(rates_path))['rates'].get('USD') or 1.08
@@ -59,5 +68,46 @@ for c in base:
 for s in sets:
     s['id'] = s['id'] + ('' if list(x['id'] for x in sets).count(s['id']) == 1 else '-' + str(set_pos[s['name']['en']]))
 
-write(dst, 'ygo', cards, sets, ills, rars, types, 'img/ygo/{im}.webp', 'TCGplayer', None,
-      {'credits': 'Fiches : YGOPRODeck. Yu-Gi-Oh! © Kazuki Takahashi, Konami. Prix par impression : TCGplayer (États-Unis), convertis en euros.'})
+# ---------- Lien Cardmarket ----------
+cm_ok = 0
+pchemin = os.path.join(src, 'products_singles_3.json')
+if os.path.exists(pchemin):
+    produits = json.load(open(pchemin, encoding='utf-8'))['products']
+    items = [{'grp': c['s'], 'nom': nom_cle(c['n']['en']), 'ordre': i} for i, c in enumerate(cards)]
+    liens, choix = relier_cardmarket(items, produits)
+    par_ext_nom = collections.Counter((p['idExpansion'], nom_cle(p['name'])) for p in produits)
+    par_set_nom = collections.Counter((it['grp'], it['nom']) for it in items)
+    for i, pid in liens.items():
+        it = items[i]
+        if par_set_nom[(it['grp'], it['nom'])] == 1 and par_ext_nom[(choix[it['grp']][0], it['nom'])] == 1:
+            cards[i]['cm'] = pid
+            cm_ok += 1
+    doubles = sum(1 for i in liens if 'cm' not in cards[i])
+    print(f'Cardmarket : {len(choix)} sets reliés à une extension sur {len(sets)}, {cm_ok} impressions reliées sur {len(cards)}'
+          f' ({cm_ok / max(1, len(cards)):.1%}), {doubles} laissées sans lien (plusieurs raretés du même nom)')
+    vus = collections.Counter(c['cm'] for c in cards if c.get('cm'))
+    print('produits Cardmarket donnés à deux impressions :', sum(1 for n in vus.values() if n > 1))
+    gchemin = os.path.join(src, 'price_guide_3.json')
+    if os.path.exists(gchemin):
+        prix_cm, _ = cardmarket_prices(gchemin)
+        cm_prix = 0
+        for c in cards:
+            if c.get('cm') and prix_cm.get(c['cm']):
+                c['p'] = prix_cm[c['cm']]
+                cm_prix += 1
+        print(f'prix Cardmarket pour {cm_prix} impressions')
+    import random; random.seed(2)
+    for c in random.sample([c for c in cards if c.get('cm')], min(25, cm_ok)):
+        print('  ', c['num'], c['n']['en'], '|', sets[c['s']]['name']['en'], '→', c['cm'])
+
+# Prix TCGplayer gardés pour les impressions sans prix Cardmarket : marqués « pu »
+avec_cm = any(c.get('cm') and c.get('p') for c in cards)
+for c in cards:
+    if avec_cm and c.get('p') and not c.get('cm'):
+        c['pu'] = 1
+    if avec_cm and c.get('cm') and c.get('p') and c['p'][0] is None and c['p'][2] is None:
+        c['pu'] = 1  # reliée, mais sans prix Cardmarket : le prix est encore celui de TCGplayer
+write(dst, 'ygo', cards, sets, ills, rars, types, 'img/ygo/{im}.webp', 'Cardmarket' if avec_cm else 'TCGplayer', None,
+      {'credits': 'Fiches : YGOPRODeck. Yu-Gi-Oh! © Kazuki Takahashi, Konami. ' + (
+          'Prix : guide de prix public Cardmarket ; impressions non reliées à Cardmarket : TCGplayer (États-Unis), convertis en euros.'
+          if avec_cm else 'Prix par impression : TCGplayer (États-Unis), convertis en euros.')})
