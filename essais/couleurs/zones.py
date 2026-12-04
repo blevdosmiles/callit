@@ -15,7 +15,7 @@ def sujet(art):  # masque du Pokémon (premier plan), pour ne garder que les lig
 def empreinte(chemin, k=5):
     rgb = np.asarray(Image.open(chemin).convert('RGB'))
     h, w = rgb.shape[:2]
-    x0, x1, y0, y1 = int(w*.055), int(w*.945), int(h*.10), int(h*.56)
+    x0, x1, y0, y1 = int(w*.055), int(w*.945), int(h*.10), int(h*.47)  # s'arrête avant la barre « Talent » et le texte
     grand = rgb[y0:y1, x0:x1]
     art = cv2.resize(grand, (120, int(120 * (y1-y0) / (x1-x0))), interpolation=cv2.INTER_AREA)
     msk = cv2.resize(sujet(grand).astype(np.uint8), art.shape[1::-1], interpolation=cv2.INTER_NEAREST)
