@@ -14,6 +14,9 @@ nons = json.load(open(sys.argv[2]))['products']
 guide = {g['idProduct']: g for g in json.load(open(sys.argv[3]))['priceGuides']}
 d = json.load(open('data/cards.json', encoding='utf-8'))
 have = {c['cm'] for c in d['cards'] if c.get('cm')}
+# Produits écartés : nom d'une carte célèbre, mais pas cette carte (ex. 750881 « Pokémon Illustrator » à 20 € : la vraie
+# Pikachu Illustrator ne se vend qu'aux enchères et n'a pas de fiche Cardmarket, d'après CardCorpus ; 04/12/2026)
+have |= {750881}
 
 # Nom d'une extension : le nom de ses produits scellés, sans le type de produit
 TYPES = r'(Booster Box|Booster Display( Box)?|Display|Booster Pack|Booster Bundle|Booster|Elite Trainer Box|Pokémon Center Elite Trainer Box|Build & Battle (Box|Stadium)|Theme Deck|Starter Deck|Deck|Blister|Sleeved Booster|Collection|Box|Tin|Case|Bundle|Set)\b.*$'
