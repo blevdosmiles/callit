@@ -6,6 +6,7 @@
 import { analyse, nettoyer, tropDEnvois } from './analyse.js';
 import { routeAlerte, verifierAlertes } from './alertes.js';
 import { envoyerRappels, annoncerSorties } from './rappels.js';
+import { routeEbay } from './ebay.js';
 // Anciennes adresses de pages renommées (nom d'illustrateur corrigé) → nouvelle adresse. Fait par outils/pages_seo.py.
 import ANCIENNES from './anciennes-adresses.json';
 
@@ -75,6 +76,10 @@ export default {
     // Alerte téléphone de Jérémie après une demande testeur (cloudflare/alertes.js)
     const al = routeAlerte(request, env, url, ctx, tropDEnvois);
     if (al) return al;
+
+    // Annonces eBay en cours d'une carte + avis de suppression de compte imposé par eBay (cloudflare/ebay.js)
+    const eb = routeEbay(request, env, url, ctx, tropDEnvois);
+    if (eb) return eb;
 
     const a = await analyse(request, env, url);
     if (a) return a;
