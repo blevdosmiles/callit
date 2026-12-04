@@ -573,12 +573,54 @@ def liens_partenaires(body, l, gid=None):
     return re.sub(r'<a data-(amazon|ebay)="([^"]+)">(.*?)</a>', rep, body)
 
 
+# Pictogrammes dessinés par CallIt! pour les accessoires (Amazon interdit de reprendre ses photos sans son API officielle,
+# ouverte seulement après 10 ventes en 30 jours) : même ordre que EQUIP.
+PICTO = [
+    '<rect x="10" y="8" width="12" height="18" rx="1.5"/><path d="M7 5v22a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V5"/>',
+    '<rect x="7" y="4" width="18" height="24" rx="1"/><rect x="10" y="8" width="12" height="17" rx=".5"/><path d="M14 4a2 2 0 0 0 4 0"/>',
+    '<rect x="6" y="3" width="20" height="26" rx="3"/><rect x="10" y="7" width="12" height="17" rx="1"/><path d="M13 27h6"/>',
+    '<rect x="6" y="4" width="21" height="24" rx="2"/><path d="M9 4v24M12 10h12M12 16h12M12 22h12M16 7v18M20 7v18"/>',
+    '<path d="M5 11l11-5 11 5v13l-11 5-11-5z"/><path d="M5 11l11 5 11-5M16 16v13"/>',
+]
+VOIR_AMZ = 'Amazon ↗'
+
+
 def bloc_equipement(l):
     titre, items = EQUIP[l]
-    li = ''.join(f'<li><a href="{e(amz_url(l, q))}"{amz_q({x: EQUIP[x][1][i][1] for x in EQUIP})} rel="sponsored nofollow noopener" target="_blank">{e(n)}</a></li>'
+    li = ''.join(f'<li><a href="{e(amz_url(l, q))}"{amz_q({x: EQUIP[x][1][i][1] for x in EQUIP})} rel="sponsored nofollow noopener" target="_blank">'
+                 f'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">{PICTO[i]}</svg>'
+                 f'<span>{e(n)}</span><small>{VOIR_AMZ}</small></a></li>'
                  for i, (n, q) in enumerate(items))
-    return (f'<section class="equip"><h2>{e(titre)}</h2><ul>{li}</ul>'
-            f'<p class="small"><span class="part">{e(PART[l])}</span> {e(AMZ_MENTION[l])}</p></section>')
+    return (f'<section class="equip"><div class="tete"><h2>{e(titre)}</h2><span class="part">{e(PART[l])}</span></div><ul class="pictos">{li}</ul>'
+            f'<p class="small">{e(AMZ_MENTION[l])}</p></section>')
+
+
+# Vitrine eBay (photo, prix, lien partenaire) placée après le paragraphe ou la liste du premier lien eBay du guide.
+# Remplie par guides-vitrine.js avec l'API officielle d'eBay ; cachée si eBay ne répond pas.
+VITRINE = {'fr': ('Sur eBay', 'Tout voir', "Prix demandés par les vendeurs, mis à jour toutes les 6 h. CallIt! touche une petite commission si tu achètes par ces liens, sans frais pour toi."),
+           'it': ('Su eBay', 'Vedi tutto', "Prezzi richiesti dai venditori, aggiornati ogni 6 ore. CallIt! riceve una piccola commissione se acquisti tramite questi link, senza costi per te."),
+           'en': ('On eBay', 'See all', "Asking prices set by sellers, refreshed every 6 hours. CallIt! earns a small commission if you buy through these links, at no cost to you."),
+           'de': ('Bei eBay', 'Alle ansehen', "Angebotspreise der Verkäufer, alle 6 Stunden aktualisiert. CallIt! erhält eine kleine Provision, wenn du über diese Links kaufst, ohne Kosten für dich."),
+           'es': ('En eBay', 'Ver todo', "Precios pedidos por los vendedores, actualizados cada 6 h. CallIt! recibe una pequeña comisión si compras con estos enlaces, sin coste para ti.")}
+
+
+def vitrine_ebay(html, g, l):
+    m = re.search(r'<a data-ebay="([^"]+)">', g['body'])
+    q = g.get('vitrine', m.group(1) if m else None)
+    a = html.find('<a href="https://www.ebay.')
+    if not q or a < 0:
+        return html
+    fins = [i for i in (html.find(t, a) for t in ('</p>', '</ul>', '</ol>')) if i >= 0]
+    if not fins:
+        return html
+    fin = min(fins)
+    fin = html.index('>', fin) + 1
+    t, tout, note = VITRINE[l]
+    sport = ' data-sport="1"' if g.get('sport') or 'foot' in g['id'] else ''
+    bloc = (f'\n<section class="vitrine" data-q="{e(q)}" data-m="{EBAY[l][0]}"{sport} hidden><div class="tete"><h3>{e(t)}</h3>'
+            f'<span class="part">{e(PART[l])}</span><a class="tout" href="{e(ebay_url(l, q))}" rel="sponsored nofollow noopener" target="_blank">{e(tout)} ↗</a></div>'
+            f'<ul></ul><p class="small">{e(note)}</p></section>')
+    return html[:fin] + bloc + html[fin:]
 
 
 GUIDES = defaultdict(list)  # langue -> [guide]
@@ -612,9 +654,9 @@ for l in LANGS:
         autres = [x for x in gs if x is not g][:6]
         plus = (f'<h2>{e(gt["all"])}</h2><ul class="cards">' + ''.join(f'<li><a href="{x["path"]}">{e(x["h1"])}</a></li>' for x in autres) + '</ul>') if autres else ''
         body = (f'<article class="guide"><h1>{e(g["h1"])}</h1><p class="sub">{e(gt["upd"].format(date_longue(g.get("maj", g["date"]), l)))}</p>'
-                f'<p class="chapo">{e(g["chapo"])}</p>\n{liens_partenaires(g["body"], l, g["id"])}\n'
+                f'<p class="chapo">{e(g["chapo"])}</p>\n{vitrine_ebay(liens_partenaires(g["body"], l, g["id"]), g, l)}\n'
                 f'{bloc_equipement(l) if g.get("accessoires", True) else ""}</article>\n{plus}'
-                '<script src="/amazon-pays.js" defer></script>')
+                '<script src="/amazon-pays.js" defer></script><script src="/guides-vitrine.js" defer></script>')
         write(g['path'], page(l, guide_alts[g['id']], g['titre'], g['description'], body, crumbs, ld=ld, ogtype='article'), l)
     idx_alts = {x: f"/{x}/{GT[x]['dir']}/" for x in LANGS if GUIDES[x]}
     li = ''.join(f'<li><a href="{g["path"]}">{e(g["h1"])}</a></li>' for g in gs)

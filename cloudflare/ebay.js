@@ -4,6 +4,8 @@
 //    API Browse d'eBay (ouverte à tous les comptes). Ce ne sont PAS des ventes : eBay ne donne les prix vendus
 //    qu'avec l'API Marketplace Insights, sur demande (pas encore accordée). L'appli l'écrit clairement.
 //    Réponse gardée 6 h dans le cache Cloudflare (moins d'appels : eBay limite à 5 000 par jour).
+// 1 bis) /api/ebay/vitrine?q=…&m=fr : 4 annonces avec photo, prix et lien partenaire (EPN), pour les guides du site.
+//    Le lien vient d'eBay lui-même (itemAffiliateWebUrl, campagne CallIt!) : c'est la façon prévue par eBay.
 // 2) /api/ebay/suppression : avis « compte eBay supprimé » qu'eBay impose à toute appli en production.
 //    CallIt! ne garde aucune donnée de membres eBay : on répond seulement « reçu ».
 //
@@ -89,6 +91,47 @@ async function annonces(request, env, url, ctx, tropDEnvois) {
   return rep;
 }
 
+const EPN_CAMPAGNE = '5339262505';
+
+// Vitrine des guides : quelques annonces « Achat immédiat » avec leur photo (celle du vendeur, telle quelle).
+async function vitrine(request, env, url, ctx, tropDEnvois) {
+  if (!env.EBAY_CLIENT_ID || !env.EBAY_CLIENT_SECRET) return json({ erreur: 'pas encore branché' }, 503);
+  const q = (url.searchParams.get('q') || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+  const marche = MARCHES[url.searchParams.get('m')] || 'EBAY_FR';
+  const cat = url.searchParams.get('sport') === '1' ? CAT_SPORT : CAT_JEUX;
+  if (q.length < 3) return json({ erreur: 'recherche trop courte' }, 400);
+  const cle = new Request(`https://cache.callitcards.com/ebay-vitrine?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}`);
+  const cache = caches.default;
+  const deja = await cache.match(cle);
+  if (deja) return deja;
+  if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
+  let d;
+  try {
+    const p = new URLSearchParams({ q, category_ids: cat, limit: '24', filter: 'buyingOptions:{FIXED_PRICE}' });
+    const r = await fetch('https://api.ebay.com/buy/browse/v1/item_summary/search?' + p, {
+      headers: {
+        authorization: 'Bearer ' + await jetonApp(env), 'X-EBAY-C-MARKETPLACE-ID': marche,
+        'X-EBAY-C-ENDUSERCTX': `affiliateCampaignId=${EPN_CAMPAGNE},affiliateReferenceId=guides`,
+      },
+    });
+    if (!r.ok) return json({ erreur: 'eBay ' + r.status }, 502);
+    d = await r.json();
+  } catch (e) {
+    return json({ erreur: 'eBay injoignable' }, 502);
+  }
+  const items = (d.itemSummaries || []).filter(i => i.price && i.price.value && i.image && i.image.imageUrl);
+  const devise = items.length ? items[0].price.currency : null;
+  const rep = json({
+    marche, devise, lu: new Date().toISOString(),
+    annonces: items.filter(i => i.price.currency === devise).slice(0, 4).map(i => ({
+      titre: i.title.slice(0, 90), prix: +i.price.value, devise: i.price.currency,
+      image: i.image.imageUrl, url: i.itemAffiliateWebUrl || i.itemWebUrl,
+    })),
+  }, 200, 'public, max-age=21600');
+  ctx.waitUntil(cache.put(cle, rep.clone()));
+  return rep;
+}
+
 // Avis de suppression de compte eBay. Contrôle d'eBay (GET ?challenge_code=…) :
 // réponse = SHA-256 de (challenge_code + jeton de vérification + adresse exacte du point d'accès), en hexadécimal.
 async function suppression(request, env, url) {
@@ -103,6 +146,7 @@ async function suppression(request, env, url) {
 
 export function routeEbay(request, env, url, ctx, tropDEnvois) {
   if (url.pathname === '/api/ebay/annonces' && request.method === 'GET') return annonces(request, env, url, ctx, tropDEnvois);
+  if (url.pathname === '/api/ebay/vitrine' && request.method === 'GET') return vitrine(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/suppression') return suppression(request, env, url);
   return null;
 }
