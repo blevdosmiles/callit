@@ -4744,7 +4744,11 @@ function followedBlock() {
 }
 
 /* Prix sur la fiche : cote du jour + mini-courbe des moyennes (30 j, 7 j, hier, aujourd'hui) */
+// Promo d'événement absente de Cardmarket (Pikachu Illustrator…) : pas de cote, et les annonces eBay bon marché sont
+// des reproductions : pas de résumé des prix eBay, une seule mise en garde dans le bloc Prix (04/12/2026)
+const evRare = c => PKM && !!c.ev && !c.cm;
 function priceSection(c, inTab) {
+  if (evRare(c)) return `<div class="sect"><h2 class="h2">Prix</h2></div><div class="pad"><div class="note"><b>${tr('Attention aux reproductions')}</b><br>${tr('Les annonces bon marché de cette carte sont presque toujours des copies. Achète-la gradée, ou vérifie-la avant de payer.')}</div></div>`;
   if (!c.p || (PKM && !quote(c))) return `<div class="sect"><h2 class="h2">Prix</h2></div><div class="pad"><div class="note">Pas encore de cote ${esc(SRC())} pour cette ${PKM ? 'carte' : 'impression'}${c.cml ? `. Sur Cardmarket, la version la moins chère de cette carte est à ${eur(c.cml)}` : ''}${c.set.reg === 'ja' ? ' (les cartes asiatiques sont moins suivies)' : ''}.</div></div>`;
   if (PKM) return coteSection(c);
   const low = pf(c, 'low'), trd = pf(c, 'trend'), a30 = pf(c, 'avg30'), a7 = pf(c, 'avg7'), a1 = pf(c, 'avg1'), holo = pf(c, 'trendHolo');
@@ -5287,7 +5291,7 @@ function ficheDelta(c) {
 }
 function fichePrice(c, lang) {
   const pr = price(c);
-  if (!(pr > 0)) return `<div class="panel fc-price"><div class="fc-lab">${tr('Pas encore de cote')}</div><div class="small">${c.cml ? F('La version la moins chère de cette carte (toutes impressions) est à {0} sur Cardmarket.', `<b>${eur(c.cml)}</b>`) : c.set.reg === 'ja' ? tr('Les cartes asiatiques sont peu vendues en Europe.') : ''}</div><div style="margin-top:8px">${cmQuick(c, lang)}</div></div>`;
+  if (!(pr > 0)) return `<div class="panel fc-price"><div class="fc-lab">${tr('Pas encore de cote')}</div><div class="small">${c.cml ? F('La version la moins chère de cette carte (toutes impressions) est à {0} sur Cardmarket.', `<b>${eur(c.cml)}</b>`) : evRare(c) ? tr('Carte d’événement très rare, absente de Cardmarket.') : c.set.reg === 'ja' ? tr('Les cartes asiatiques sont peu vendues en Europe.') : ''}</div><div style="margin-top:8px">${cmQuick(c, lang)}</div></div>`;
   const q = PKM ? quote(c) : null, bas = q && q.src === 'bas', dl = ficheDelta(c);
   const pill = !dl ? '' : `<span class="fc-pill ${dl.weak || !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}">${dl.d > 0 ? '+' : ''}${dl.d} % ${tr('sur 30 jours')}${dl.weak ? ' · ' + tr('à confirmer') : ''}</span>`;
   const src = PKM ? F('Cote Cardmarket du {0}, toutes langues', new Date((priceDate() || '').slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })) : F('{0}, toutes langues', esc(SRC()));
@@ -5314,8 +5318,7 @@ function viewCard(key, params) {
   const panel = (k, html) => `<div class="fc-panel" role="tabpanel" id="fp-${k}" aria-labelledby="ft-${k}"${ficheTab === k ? '' : ' hidden'}>${html}</div>`;
   const prixTab = (c.p && (!PKM || quote(c)) ? upcomingSections(c) + (PKM ? coteSection(c, true) : priceSection(c, true)) : priceSection(c)) + `
   <div class="pad stack" style="margin-top:16px">
-    ${PKM && c.ev && !c.cm ? `<div class="small" style="padding:0 4px">${tr('Carte d’événement très rare, absente de Cardmarket : les annonces bon marché sont presque toujours des reproductions. Vérifie la gradation avant d’acheter.')}</div>`
-      : `<div class="panel fc-ebay" id="fc-ebay" data-q="${esc(ebayQuery(c, langsSel[0]))}" hidden></div>`}
+    ${evRare(c) ? '' : `<div class="panel fc-ebay" id="fc-ebay" data-q="${esc(ebayQuery(c, langsSel[0]))}" hidden></div>`}
     <a class="extlink" href="${esc(ebay.url)}" target="_blank" rel="noopener sponsored"><b>${F('Chercher sur eBay.{0}', esc(ebayDom))}</b><span class="small">${esc(linkTag(ebay))}</span></a>
   </div>` + cmOffers(c, langsSel) + `
   <div class="pad stack" style="margin-top:16px">
