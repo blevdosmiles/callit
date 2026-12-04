@@ -66,10 +66,10 @@ async function lireMarche(env, ctx, q, marche, cat, langue) {
   if (langue) {
     base = await lireMarche(env, ctx, q, marche, cat, null);
     const v = base && base.langues && base.langues.find(x => x.code === langue);
-    if (!v) return base ? { ...base, total: 0, brutes: { n: 0 }, gradees: { n: 0 }, exemple: null, langue } : null;
+    if (!v) return base ? { ...base, total: 0, brutes: { n: 0 }, gradees: { n: 0 }, exemple: null, exempleGradee: null, langue } : null;
     filtre = `categoryId:${cat},${base.aspectLangue}:{${v.valeur}}`;
   }
-  const cle = new Request(`https://cache.callitcards.com/ebay4?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay5?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
@@ -90,7 +90,9 @@ async function lireMarche(env, ctx, q, marche, cat, langue) {
   const devise = items.length ? items[0].price.currency : null;
   const prix = gr => items.filter(i => i.price.currency === devise && (gr == null || (i.conditionId === GRADEE) === gr)).map(i => +i.price.value);
   const resume = t => ({ n: t.length, min: arrondi(t.length ? Math.min(...t) : null), med: arrondi(mediane(t)) });
-  const moinsCher = items.filter(i => i.price.currency === devise && i.conditionId !== GRADEE).sort((a, b) => a.price.value - b.price.value)[0];
+  const moins = gr => items.filter(i => i.price.currency === devise && (i.conditionId === GRADEE) === gr).sort((a, b) => a.price.value - b.price.value)[0];
+  const fiche = i => i ? { titre: i.title.slice(0, 120), prix: +i.price.value, url: i.itemWebUrl, image: ((i.thumbnailImages || [])[0] || i.image || {}).imageUrl || null } : null;
+  const moinsCher = moins(false);
   // Langues présentes dans les annonces (avec leur nombre), pour les boutons de l'appli
   const asp = ((d.refinement || {}).aspectDistributions || []).find(a => NOM_LANGUE.test(a.localizedAspectName || ''));
   const langues = [];
@@ -106,7 +108,8 @@ async function lireMarche(env, ctx, q, marche, cat, langue) {
     brutes: resume(prix(false)), gradees: resume(prix(true)),
     lu: new Date().toISOString(),
     // L'annonce non gradée la moins chère ; le lien partenaire est ajouté par l'appli.
-    exemple: moinsCher ? { titre: moinsCher.title.slice(0, 120), prix: +moinsCher.price.value, url: moinsCher.itemWebUrl, image: ((moinsCher.thumbnailImages || [])[0] || moinsCher.image || {}).imageUrl || null } : null,
+    exemple: fiche(moinsCher),
+    exempleGradee: fiche(moins(true)), // l'annonce gradée la moins chère
   };
   ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=21600' } })));
   return res;
@@ -129,7 +132,7 @@ async function annonces(request, env, url, ctx, tropDEnvois) {
   const langue = /^[a-z]{2}$/.test(url.searchParams.get('l') || '') ? url.searchParams.get('l') : null;
   const [ici, ...loin] = await Promise.all([m, ...autres].map(x => lireMarche(env, ctx, q, MARCHES[x], cat, langue)));
   if (!ici) return json({ erreur: 'eBay injoignable' }, 502);
-  const ailleurs = loin.map((r, i) => r && r.exemple ? { site: autres[i], devise: r.devise, prix: r.exemple.prix, url: r.exemple.url } : null).filter(Boolean);
+  const ailleurs = loin.map((r, i) => r && r.exemple ? { site: autres[i], devise: r.devise, prix: r.exemple.prix, url: r.exemple.url, image: r.exemple.image } : null).filter(Boolean);
   return json({ ...ici, ailleurs }, 200, 'public, max-age=3600');
 }
 

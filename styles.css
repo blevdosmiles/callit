@@ -766,19 +766,14 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 .fc-ebay { display: flex; flex-direction: column; gap: 10px; }
 .fc-ebay-langs .chip { height: 30px; padding: 0 12px; flex: none; font-size: var(--t-s); background: var(--chip); border-color: transparent; color: var(--ink); }
 .fc-ebay-langs .chip.on { background: color-mix(in srgb, var(--gain) 14%, transparent); color: var(--gain); border-color: color-mix(in srgb, var(--gain) 45%, transparent); }
-.fc-ebay-offre { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 12px; padding: 10px; border-radius: var(--r-s); background: var(--chip); color: inherit; text-decoration: none; }
-.fc-ebay-offre:hover { background: color-mix(in srgb, var(--gain) 8%, var(--chip)); }
-.fc-ebay-offre img, .fc-ebay-noimg { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: var(--line); display: block; }
-.fc-ebay-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.fc-ebay-titre { font-size: var(--t-s); font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.fc-ebay-prix { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-.fc-ebay-prix b { font-size: var(--t-l); }
-.fc-ebay-cels { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
-.fc-ebay-cel { display: flex; flex-direction: column; gap: 1px; padding: 2px 10px; color: inherit; text-decoration: none; min-width: 0; }
-.fc-ebay-cel:first-child { padding-left: 0; }
-.fc-ebay-cel + .fc-ebay-cel { border-left: 1px solid var(--line); }
-a.fc-ebay-cel b { color: var(--gain); }
 .fc-ebay[hidden] { display: none; }
+.fc-ebay-tuiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.fc-ebay-tuile { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 8px; border-radius: var(--r-s); background: var(--chip); color: inherit; text-decoration: none; min-width: 0; }
+.fc-ebay-tuile:hover { background: color-mix(in srgb, var(--gain) 10%, var(--chip)); }
+.fc-ebay-tuile img, .fc-ebay-noimg { width: 100%; height: 96px; object-fit: contain; border-radius: 6px; background: var(--surface); display: block; margin: 2px 0 4px; }
+.fc-ebay-tuile b { font-size: var(--t-l); line-height: 1.1; }
+.fc-ebay-tuile .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.fc-ebay-tuile:last-child:nth-child(3) .small:last-child { color: var(--gain); }
 .fc-ebay-langs { display: flex; flex-wrap: wrap; gap: 6px; }
 .fc-ebay-langs::-webkit-scrollbar { display: none; }
 .fc-tabs { display: flex; gap: 4px; margin: 20px 16px 0; padding: 4px; background: var(--chip); border-radius: var(--r-pill); overflow-x: auto; scrollbar-width: none; }
@@ -1206,6 +1201,6 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .tst-case { display: flex; align-items: center; gap: 10px; font-size: var(--t-s); cursor: pointer; }
 .tst-case input { width: 20px; height: 20px; flex: none; accent-color: var(--gain); margin: 0; }
 .tst-case .small { color: var(--muted); }
-.fc-ebay-lib { display: inline-flex; align-items: center; gap: 5px; }
+.fc-ebay-lib { display: inline-flex; align-items: center; gap: 4px; }
 .fc-ebay-pic { width: 13px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; }
 .fc-ebay-pic .f { fill: currentColor; stroke: none; opacity: .35; }

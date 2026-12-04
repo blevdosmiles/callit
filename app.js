@@ -4774,22 +4774,22 @@ async function loadEbay() {
   const ici = d.exemple ? enEur(d.exemple.prix, cur) : null;
   const loin = (d.ailleurs || []).map(a => ({ ...a, e: enEur(a.prix, a.devise) })).filter(a => a.e != null && (ici == null || a.e < ici * 0.97)).sort((a, b) => a.e - b.e)[0];
   const lk = loin && ebayLink(loin.url);
-  // L'annonce la moins chère, en vedette : photo, titre, prix et bouton vert (c'est elle qu'on a envie d'ouvrir)
   const rel = l => `target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}"`;
-  const offre = ex ? `<a class="fc-ebay-offre" href="${esc(ex.url)}" ${rel(ex)}>
-      ${d.exemple.image ? `<img src="${esc(d.exemple.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="fc-ebay-noimg"></span>'}
-      <span class="fc-ebay-t"><span class="fc-ebay-titre">${esc(d.exemple.titre)}</span><span class="small">${esc(tr('La moins chère, non gradée'))}</span></span>
-      <span class="fc-ebay-prix"><b>${esc(moneyR(d.exemple.prix, cur))}</b><span class="btn small primary">${esc(tr('Voir'))}</span></span></a>` : '';
-  // Les repères, sur une seule rangée : non gradée, gradée, ailleurs en Europe
   // Petits dessins : carte nue (non gradée) et carte dans son boîtier de gradation (gradée)
   const PIC_NUE = '<svg class="fc-ebay-pic" viewBox="0 0 20 26" aria-hidden="true"><rect x="3" y="3" width="14" height="20" rx="1.6"/><rect x="5.5" y="6" width="9" height="7" rx=".6" class="f"/></svg>';
   const PIC_SLAB = '<svg class="fc-ebay-pic" viewBox="0 0 20 26" aria-hidden="true"><rect x="1.5" y="1" width="17" height="24" rx="1.8"/><rect x="3.5" y="3" width="13" height="4" rx=".5" class="f"/><rect x="4.5" y="9" width="11" height="14" rx="1"/></svg>';
-  const cel = (lib, val, sub, l, pic) => `<${l ? `a href="${esc(l.url)}" ${rel(l)}` : 'div'} class="fc-ebay-cel"><span class="small fc-ebay-lib">${pic || ''}${esc(lib)}</span><b>${esc(val)}</b>${sub ? `<span class="small">${esc(sub)}</span>` : ''}</${l ? 'a' : 'div'}>`;
-  const cels = [b.n ? cel(tr('Non gradée'), F('dès {0}', moneyR(b.min, cur)), F('milieu {0}', moneyR(b.med, cur)), null, PIC_NUE) : '',
-    g.n ? cel(tr('Gradée'), F('dès {0}', moneyR(g.min, cur)), F('milieu {0}', moneyR(g.med, cur)), null, PIC_SLAB) : '',
-    loin ? cel(tr(EBAY_EU.has(m) ? 'Ailleurs en Europe' : 'Ailleurs'), F('dès {0}', moneyR(loin.prix, loin.devise)), 'eBay.' + loin.site + ' ↗', lk) : ''].filter(Boolean).join('');
+  // Trois offres côte à côte (demande de Jérémie, 04/12/2026) : la moins chère non gradée, gradée, et ailleurs ;
+  // chaque tuile ouvre l'annonce. Photo de l'annonce, prix, puis un repère discret (prix du milieu ou site).
+  const tuile = (lib, pic, o, devise, sous) => { if (!o) return ''; const l = ebayLink(o.url); return `<a class="fc-ebay-tuile" href="${esc(l.url)}" ${rel(l)} title="${esc(o.titre || '')}">
+      <span class="small fc-ebay-lib">${pic || ''}${esc(lib)}</span>
+      ${o.image ? `<img src="${esc(o.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="fc-ebay-noimg"></span>'}
+      <b>${esc(moneyR(o.prix, devise))}</b><span class="small">${esc(sous)}</span></a>`; };
+  const tuiles = [tuile(tr('Non gradée'), PIC_NUE, d.exemple, cur, b.n > 1 ? F('milieu {0}', moneyR(b.med, cur)) : ''),
+    tuile(tr('Gradée'), PIC_SLAB, d.exempleGradee, cur, g.n > 1 ? F('milieu {0}', moneyR(g.med, cur)) : ''),
+    loin ? tuile(tr(EBAY_EU.has(m) ? 'En Europe' : 'Ailleurs'), '', loin, loin.devise, 'eBay.' + loin.site + ' ↗') : ''].filter(Boolean).join('');
+  const offre = tuiles ? `<div class="fc-ebay-tuiles">${tuiles}</div>` : '';
   box.innerHTML = `<div class="between"><b>${esc(F('Sur eBay.{0} maintenant', ebayDomain()))}</b><span class="sub">${d.total} ${esc(tr(d.total > 1 ? 'annonces' : 'annonce'))}</span></div>
-    ${puces}${d.total ? offre + (cels ? `<div class="fc-ebay-cels">${cels}</div>` : '') : `<div class="sub">${esc(F('Aucune annonce en {0} pour l’instant.', nomL(ebayLang)))}</div>`}
+    ${puces}${d.total ? offre : `<div class="sub">${esc(F('Aucune annonce en {0} pour l’instant.', nomL(ebayLang)))}</div>`}
     <div class="small">${esc(tr('Prix demandés, pas des ventes.'))}${ex ? ' ' + esc(linkTag(ex).replace(/^./, x => x.toUpperCase())) + '.' : ''}</div>`;
   box.hidden = false;
 }
