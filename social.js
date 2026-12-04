@@ -314,12 +314,12 @@
     moiInfo = { cle, t: Date.now() };
     try {
       const c = await client(); if (profil === undefined) await lireProfil();
-      const [vo, ab, sa, nb, rang] = await Promise.all([
+      const [vo, ab, sa, nb, rang, oe] = await Promise.all([
         c.from('sl_votes').select('post_id', { count: 'exact', head: true }).eq('user_id', me.id),
         c.from('sl_abonnements').select('suivi', { count: 'exact', head: true }).eq('suiveur', me.id),
         c.from('sl_salles').select('user_id').eq('user_id', me.id).maybeSingle(),
-        c.from('sl_abonnements').select('suiveur', { count: 'exact', head: true }).eq('suivi', me.id), lireRang(me.id)]);
-      Object.assign(moiInfo, { vote: (vo.count || 0) > 0, suivi: (ab.count || 0) > 0, salle: !!sa.data, nb: nb.count || 0, rang });
+        c.from('sl_abonnements').select('suiveur', { count: 'exact', head: true }).eq('suivi', me.id), lireRang(me.id), c.rpc('sl_bon_oeil', { qui: me.id })]);
+      Object.assign(moiInfo, { vote: (vo.count || 0) > 0, suivi: (ab.count || 0) > 0, salle: !!sa.data, nb: nb.count || 0, rang, oeil: oe && oe.data });
     } catch (e) { /* sans réseau : la liste reste sans coches */ }
     if (V.onglet === 'moi') dessiner();
   }
@@ -328,7 +328,7 @@
     if (!me) return `<div class="so-blk so-moi"><div class="so-moi-l"><span class="grow small">${tr('Connecte-toi pour voir ton profil : tes publications, tes abonnés et ton score « Bon œil ».')}</span><a class="btn small primary" href="#/reglages?compte=connecter">${tr('Me connecter')}</a></div></div>`;
     chargerMoi();
     const pseudo = profil && profil.pseudo, mi = moiInfo || {};
-    const prof = `<a class="so-blk so-prof so-moi-prof" href="#/salles/moi">${av(me.id, pseudo || '?', 'g')}<span class="grow"><b>${pseudo ? esc(pseudo) : tr('Mon profil')}</b>${pseudo ? `<span class="so-prof-l">${rangTxt(mi.rang)}<span class="small">${F(mi.nb > 1 ? '{0} abonnés' : '{0} abonné', mi.nb || 0)}</span></span>` : `<span class="small">${tr('Pas encore de pseudo')}</span>`}</span>${CHEV}</a>`;
+    const prof = pseudo ? heroProfil(me.id, { pseudo, nb: mi.nb, rang: mi.rang, oeil: mi.oeil }, { lien: true }) : `<a class="so-blk so-prof so-moi-prof" href="#/salles/moi">${av(me.id, pseudo || '?', 'g')}<span class="grow"><b>${pseudo ? esc(pseudo) : tr('Mon profil')}</b>${pseudo ? `<span class="so-prof-l">${rangTxt(mi.rang)}<span class="small">${F(mi.nb > 1 ? '{0} abonnés' : '{0} abonné', mi.nb || 0)}</span></span>` : `<span class="small">${tr('Pas encore de pseudo')}</span>`}</span>${CHEV}</a>`;
     const salleOk = window.CallItSalle && CallItSalle.dispo();
     const etapes = [
       ['monpseudo', tr('Choisir ton pseudo'), !!pseudo],
@@ -398,6 +398,33 @@
     } catch (e) { toast(tr('Envoi impossible. Réessaie plus tard.')); }
   }
 
+  /* ---------- En-tête de profil sur la nébuleuse (04/12/2026, « fais mieux », d'après la maquette validée du 29/11) ----------
+     La nébuleuse prend les couleurs de l'image de profil (sinon ses teintes par défaut). */
+  function heroProfil(uid, x, o = {}) {
+    const moi = me && me.id === uid, a = AV.get(uid), ob = x.oeil || { total: 0, justes: 0 }, nbP = (x.posts || []).length;
+    const stat = (n, l) => `<span class="so-hero-st"><b>${n}</b><span>${l}</span></span>`;
+    const stats = `<div class="so-hero-sts">${stat(x.nb || 0, x.nb > 1 ? tr('abonnés') : tr('abonné'))}${stat(ob.total ? `${ob.justes}/${ob.total}` : '–', tr('Bon œil'))}${o.lien ? '' : stat(nbP, nbP > 1 ? tr('publications') : tr('publication'))}</div>`;
+    const avatar = moi && !o.lien ? `<button class="so-av-btn" data-so="avatar" aria-label="${tr('Changer mon image')}">${av(uid, x.pseudo, 'xl')}<span class="so-av-crayon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span></button>` : av(uid, x.pseudo, 'xl');
+    const action = o.lien ? `<span class="so-hero-chev" aria-hidden="true">${CHEV}</span>` : moi ? '' : `<button class="btn small ${x.suivi ? '' : 'primary'}" data-so="${x.suivi ? 'nesuisplus' : 'suivre'}" data-u="${uid}">${x.suivi ? tr('Abonné') : tr('Suivre')}</button>`;
+    const corps = `<div class="aa-bg" aria-hidden="true"></div><div class="so-hero-in">${avatar}<div class="so-hero-id"><b class="so-hero-nom">${esc(x.pseudo)}</b>${RANG_OK(x.rang) ? `<span class="so-hero-rang">${badgeRang(x.rang, 34)}<span>${esc(F(RANGS_NOMS[x.rang]))}</span></span>` : ''}</div>${action}</div>${stats}`;
+    const k = uid + '|' + (a ? a.i : '');
+    return o.lien ? `<a class="so-hero" href="#/salles/moi" data-neb="${esc(k)}">${corps}</a>` : `<div class="so-hero" data-neb="${esc(k)}">${corps}</div>`;
+  }
+  function couleursAvatar(src) { // petite copie (CORS) pour les teintes ; null si l'image refuse
+    return new Promise(ok => { if (!src) return ok(null); const im = new Image(); im.crossOrigin = 'anonymous';
+      im.onload = () => { try { const cv = document.createElement('canvas'); cv.width = 96; cv.height = 134; cv.getContext('2d').drawImage(im, 0, 0, 96, 134); ok(cv.toDataURL('image/jpeg', .8)); } catch (e) { ok(null); } };
+      im.onerror = () => ok(null); im.src = src; });
+  }
+  function nebuleuses() { // un dessin par en-tête affiché ; la nébuleuse rend son contexte dès que l'en-tête quitte l'écran
+    if (!window.CallItAttente || !CallItAttente.nebuleuse) return;
+    document.querySelectorAll('.so-hero[data-neb]').forEach(h => {
+      const bg = h.querySelector('.aa-bg'); if (!bg || bg._neb) return; bg._neb = true;
+      const vivant = () => bg.isConnected, a = AV.get(h.dataset.neb.split('|')[0]);
+      couleursAvatar(a && a.i).then(u => { if (vivant()) CallItAttente.nebuleuse(h, bg, u, vivant, true); });
+    });
+  }
+
+
   /* ---------- Écrans ---------- */
   const ONGLETS = [['pour', 'Pour toi'], ['abos', 'Suivis'], ['grader', 'À grader ?'], ['moi', 'Moi']];
   function ecranFil() {
@@ -429,19 +456,16 @@
   }
   function ecranProfil(uid) {
     const x = cache.get('u' + uid), moi = me && me.id === uid;
-    const tete = `<div class="top">${backBtn()}<h1 class="title grow">${x && x.pseudo ? esc(x.pseudo) : moi ? tr('Mon profil') : tr('Collectionneur')}</h1>${x && x.pseudo && !moi ? `<button class="iconbtn" data-so="plusu" data-u="${uid}" aria-label="${tr('Plus')}">⋯</button>` : ''}</div>`;
+    const tete = `<div class="top">${backBtn()}<h1 class="title grow">${moi ? tr('Mon profil') : tr('Profil')}</h1>${x && x.pseudo && !moi ? `<button class="iconbtn" data-so="plusu" data-u="${uid}" aria-label="${tr('Plus')}">⋯</button>` : ''}</div>`;
     if (!x || x.charge) return `<div class="so">${tete}<div class="so-vide small">${tr('Chargement…')}</div></div>`;
     // Son propre profil sans pseudo (04/12/2026) : proposer d'en choisir un au lieu de « n'existe plus »
     if (!x.pseudo && moi) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Choisis un pseudo pour avoir ton profil : tes publications, tes abonnés et ton score « Bon œil ». Les autres ne voient que ton pseudo.')}</p><button class="btn primary" data-so="monpseudo">${tr('Choisir mon pseudo')}</button></div></div>`;
     if (!x.pseudo) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Ce profil n’existe plus ou n’est pas visible.')}</p></div></div>`;
-    const o = x.oeil || { total: 0, justes: 0 };
-    const info = `<div class="so-blk so-prof">${moi ? `<button class="so-av-btn" data-so="avatar" aria-label="${tr('Changer mon image')}">${av(uid, x.pseudo, 'g')}<span class="so-av-crayon" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span></button>` : av(uid, x.pseudo, 'g')}<div class="grow"><div class="so-prof-l">${rangTxt(x.rang)}<span class="small">${F(x.nb > 1 ? '{0} abonnés' : '{0} abonné', x.nb || 0)}</span></div>${o.total ? `<span class="so-oeil">◉ ${tr('Bon œil')} ${o.justes}/${o.total}</span>` : `<span class="small">${tr('Bon œil : pas encore de carte revenue gradée')}</span>`}</div>${moi ? '' : `<button class="btn ${x.suivi ? '' : 'primary'}" data-so="${x.suivi ? 'nesuisplus' : 'suivre'}" data-u="${uid}">${x.suivi ? tr('Abonné') : tr('Suivre')}</button>`}</div>`;
-    const salle = x.salle ? `<a class="so-blk row" href="#/salle/v/${uid}"><span class="grow"><b>${tr('Sa salle 3D')}</b></span><span class="btn small">${tr('Visiter')}</span></a>` : '';
-    return `<div class="so">${tete}<div class="so-feed">${info}${salle}${(x.posts || []).map(p => carte(p)).join('') || `<div class="so-vide small">${tr('Rien de publié pour l’instant.')}</div>`}</div></div>`;
-  }
-  function ecranMoi() {
-    const tete = `<div class="top">${backBtn()}<h1 class="title grow">${tr('Mon profil')}</h1></div>`;
-    return `<div class="so">${tete}<div class="so-vide"><p>${tr('Connecte-toi pour voir ton profil : tes publications, tes abonnés et ton score « Bon œil ».')}</p><a class="btn primary" href="#/reglages?compte=connecter">${tr('Me connecter')}</a></div></div>`;
+    const pref = moi && typeof vtItems === 'function' ? vtItems().slice(0, 10) : [];
+    const prefs = pref.length ? `<section class="so-sec"><div class="so-sec-h"><h2>${tr('Mes préférées')}</h2><a class="small" href="#/collection">${tr('Ma collection')}</a></div><div class="so-pref">${pref.map(y => `<a href="#/carte/${encodeURIComponent(y.c.key)}">${cimg(y.c, { it: y.it })}</a>`).join('')}</div></section>` : '';
+    const salle = x.salle ? `<a class="so-blk row" href="#/salle/v/${uid}"><span class="grow"><b>${moi ? tr('Ma salle 3D') : tr('Sa salle 3D')}</b></span><span class="btn small">${tr('Visiter')}</span></a>` : '';
+    const pubs = (x.posts || []).map(p => carte(p)).join('');
+    return `<div class="so">${tete}<div class="so-feed">${heroProfil(uid, x)}${prefs}${salle}<section class="so-sec"><div class="so-sec-h"><h2>${moi ? tr('Mes publications') : tr('Publications')}</h2></div>${pubs || `<div class="so-vide small">${moi ? tr('Tes publications s’afficheront ici.') : tr('Rien de publié pour l’instant.')}</div>`}</section></div></div>`;
   }
   function ecranModeration() {
     const x = cache.get('mod');
@@ -465,7 +489,7 @@
     if (a === 'moi' && me) { location.replace('#/salles/u/' + me.id); return; }
     app.innerHTML = a === 'p' ? ecranPost(b) : a === 'u' ? ecranProfil(b) : a === 'moi' ? ecranMoi() : a === 'moderation' ? ecranModeration() : ecranFil();
     if (typeof i18nApply === 'function') i18nApply(app);
-    scrollTo(0, y); lireAvatars();
+    scrollTo(0, y); lireAvatars(); nebuleuses();
     if (a !== 'p' && a !== 'u') observer();
   }
 
