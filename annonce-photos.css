@@ -1,0 +1,25 @@
+/* Mesurer le centrage sur les photos d'une annonce eBay (annonce-photos.js, 04/12/2026) */
+/* Fiche, bloc « Sur eBay » : une ligne par annonce (photo, prix, titre, Mesurer) */
+.ap-lignes { display: flex; flex-direction: column; margin-top: 2px; }
+.ap-ligne { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.ap-ligne img { width: 44px; height: 60px; object-fit: cover; border-radius: 6px; background: var(--ph1); }
+.ap-l-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ap-l-t .small { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+.ap-ligne .btn { flex: none; }
+/* Photos de l'annonce (Vérifier une annonce, bandeau du centrage) */
+.ap-photos, .ap-band { display: flex; flex-direction: column; gap: 10px; }
+.ap-vigns { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 3px 2px; }
+.ap-vign { flex: none; padding: 0; border: 0; background: none; border-radius: 6px; cursor: pointer; opacity: .6; }
+.ap-vign img { display: block; width: 40px; height: 54px; object-fit: cover; border-radius: 6px; background: var(--ph1); }
+.ap-vigns.grand .ap-vign { opacity: 1; }
+.ap-vigns.grand .ap-vign img { width: 64px; height: 86px; }
+.ap-vign.on { opacity: 1; outline: 2.5px solid var(--gain); outline-offset: 1px; }
+.ap-act { display: flex; align-items: center; gap: 12px; }
+.ap-act .btn { flex: none; }
+.ap-act .small { flex: 1; }
+/* Bandeau en haut de « Mesurer le centrage » : vignettes et texte sur une ligne */
+.ap-band { margin-bottom: 4px; }
+.ap-band-l { display: flex; align-items: center; gap: 12px; }
+.ap-band-l .ap-vigns { flex: none; max-width: 60%; }
+.ap-band-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ap-act .btn { white-space: nowrap; }
