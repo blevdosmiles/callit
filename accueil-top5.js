@@ -9,7 +9,8 @@
   const mixH = (a, b, t) => { const d = ((b - a + 540) % 360) - 180; return (a + d * t + 360) % 360; };
   const DEF = [265, 300, 230];
   // Teintes d'une carte : Pokémon, la zone de l'illustration ; autres jeux, le bandeau du nom (la couleur de la carte)
-  const hueOf = src => new Promise(ok => {
+  const hueOf = src => hueDe(src).then(h => h || (/^https:/.test(src) && location.protocol === 'https:' ? hueDe('/api/image?u=' + encodeURIComponent(src)) : null)).then(h => h || DEF);
+  const hueDe = src => new Promise(ok => {
     const im = new Image(); im.crossOrigin = 'anonymous';
     im.onload = () => { try {
       const cv = document.createElement('canvas'); cv.width = 24; cv.height = 34; const g = cv.getContext('2d');
