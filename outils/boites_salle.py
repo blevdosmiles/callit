@@ -116,8 +116,11 @@ def boite(img, m):
     # toute la hauteur ; l'avant est la plus large des deux parties
     c, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); c = max(c, key=cv2.contourArea)
     sol = cv2.contourArea(c) / max(1.0, cv2.contourArea(cv2.convexHull(c)))
+    if sol < .9:
+        # fond blanc qui « mange » une boîte claire (ex. UPC 151) : une boîte est convexe, on prend son enveloppe
+        if sol < .5: return {'rect': 1}
+        m = np.zeros_like(m); cv2.drawContours(m, [cv2.convexHull(c)], -1, 255, -1)
     x, y, w, h = cv2.boundingRect(m)
-    if sol < .9: return {'rect': 1}
     g = cv2.GaussianBlur(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), (3, 3), 0).astype(np.float32)
     gx = np.abs(cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3)); gy = np.abs(cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3))
     fort = ((gx > 40) & (gx > 1.5 * gy) & (m > 0)).astype(np.float32)
