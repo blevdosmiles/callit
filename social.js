@@ -405,8 +405,10 @@
     const stat = (n, l) => `<span class="so-hero-st"><b>${n}</b><span>${l}</span></span>`;
     const stats = `<div class="so-hero-sts">${stat(x.nb || 0, x.nb > 1 ? tr('abonnés') : tr('abonné'))}${stat(ob.total ? `${ob.justes}/${ob.total}` : '–', tr('Bon œil'))}${o.lien ? '' : stat(nbP, nbP > 1 ? tr('publications') : tr('publication'))}</div>`;
     const avatar = moi && !o.lien ? `<button class="so-av-btn" data-so="avatar" aria-label="${tr('Changer mon image')}">${av(uid, x.pseudo, 'xl')}<span class="so-av-crayon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span></button>` : av(uid, x.pseudo, 'xl');
-    const action = o.lien ? `<span class="so-hero-chev" aria-hidden="true">${CHEV}</span>` : moi ? '' : `<button class="btn small ${x.suivi ? '' : 'primary'}" data-so="${x.suivi ? 'nesuisplus' : 'suivre'}" data-u="${uid}">${x.suivi ? tr('Abonné') : tr('Suivre')}</button>`;
-    const corps = `<div class="aa-bg" aria-hidden="true"></div><div class="so-hero-in">${avatar}<div class="so-hero-id"><b class="so-hero-nom">${esc(x.pseudo)}</b>${RANG_OK(x.rang) ? `<span class="so-hero-rang">${badgeRang(x.rang, 34)}<span>${esc(F(RANGS_NOMS[x.rang]))}</span></span>` : ''}</div>${action}</div>${stats}`;
+    const chev = o.lien ? `<span class="so-hero-chev" aria-hidden="true">${CHEV}</span>` : '';
+    const suivre = o.lien || moi ? '' : `<button class="btn small ${x.suivi ? '' : 'primary'}" data-so="${x.suivi ? 'nesuisplus' : 'suivre'}" data-u="${uid}">${x.suivi ? tr('Abonné') : tr('Suivre')}</button>`;
+    const rang = RANG_OK(x.rang); // badge en grand à droite, nom du rang discret sous le pseudo (choix du 04/12)
+    const corps = `<div class="aa-bg" aria-hidden="true"></div><div class="so-hero-in">${avatar}<div class="so-hero-id"><b class="so-hero-nom">${esc(x.pseudo)}</b>${rang ? `<span class="so-hero-rang">${esc(F(RANGS_NOMS[x.rang]))}</span>` : ''}${suivre ? `<span class="so-hero-act">${suivre}</span>` : ''}</div>${rang ? `<span class="so-hero-bdg">${badgeRang(x.rang, 64)}</span>` : ''}${chev}</div>${stats}`;
     const k = uid + '|' + (a ? a.i : '');
     return o.lien ? `<a class="so-hero" href="#/salles/moi" data-neb="${esc(k)}">${corps}</a>` : `<div class="so-hero" data-neb="${esc(k)}">${corps}</div>`;
   }

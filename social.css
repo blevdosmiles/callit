@@ -189,12 +189,14 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-hero .aa-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .so-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10,9,14,.05) 0%, rgba(10,9,14,.45) 100%); pointer-events: none; }
 .so-hero-in { display: flex; align-items: center; gap: 14px; }
-.so-av.xl { width: 84px; height: 84px; font-size: 32px; box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 6px 18px rgba(0,0,0,.35); }
+.so-av.xl { width: 84px; height: 84px; font-size: 32px; box-shadow: 0 0 0 1.5px rgba(255,255,255,.55), 0 8px 22px rgba(0,0,0,.45); }
 .so-hero .so-av-crayon { background: #f4f2ee; color: #17141f; box-shadow: 0 0 0 2px #17141f; }
 .so-hero-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .so-hero-nom { font-family: var(--serif); font-weight: 700; font-size: 28px; line-height: 1.05; letter-spacing: -.01em; overflow-wrap: anywhere; }
-.so-hero-rang { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-m); font-weight: 600; color: #f1d58a; }
-.so-hero-rang .mesa-bdg { display: inline-flex; }
+.so-hero-rang { font-size: 13px; font-weight: 500; color: rgba(244,242,238,.8); }
+.so-hero-act { margin-top: 6px; }
+.so-hero-bdg { flex: none; display: flex; filter: drop-shadow(0 4px 8px rgba(0,0,0,.4)); }
+.so-hero-bdg svg { height: 74px; width: auto; }
 .so-hero-chev { color: rgba(244,242,238,.7); }
 .so-hero-sts { display: flex; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.16); }
 .so-hero-st { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
