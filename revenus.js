@@ -21,9 +21,18 @@
   const SHOP_TAG = { amazon: { it: 'callitcards-21', fr: 'callitcards0b-21', de: 'callitcards04-21', es: 'callitcards06-21',
     'co.uk': 'callitcards0c-21', nl: 'callitcards0f-21', pl: 'callitcards03-21', se: 'callitcard076-21',
     com: 'callitcards-20' }, etsy: null };  // com : États-Unis, créé le 29/11/2026
+  // Amazon renvoie le visiteur vers l'Amazon du pays où il SE TROUVE (lien amazon.fr ouvert en Italie → amazon.it, fiche et
+  // identifiant perdus ; vu le 04/12/2026) : le fuseau horaire passe avant le pays choisi dans les réglages.
+  const TZ_AMZ = { 'Europe/Paris': 'FR', 'Europe/Monaco': 'MC', 'Europe/Luxembourg': 'LU', 'Europe/Brussels': 'BE', 'Europe/Rome': 'IT',
+    'Europe/Berlin': 'DE', 'Europe/Vienna': 'AT', 'Europe/Zurich': 'CH', 'Europe/Madrid': 'ES', 'Europe/Lisbon': 'PT', 'Europe/Amsterdam': 'NL',
+    'Europe/London': 'GB', 'Europe/Dublin': 'IE', 'Europe/Malta': 'MT', 'Europe/Warsaw': 'PL', 'Europe/Stockholm': 'SE' };
+  function paysAmazon() {
+    try { const z = TZ_AMZ[Intl.DateTimeFormat().resolvedOptions().timeZone]; if (z) return z; } catch (e) { /* rien */ }
+    return S.country;
+  }
   function shopLink(store, q) {
     if (store === 'amazon') {
-      const d = AMAZON[S.country] || 'de', tag = SHOP_TAG.amazon[d];
+      const d = AMAZON[paysAmazon()] || 'de', tag = SHOP_TAG.amazon[d];
       return { url: `https://www.amazon.${d}/s?k=${encodeURIComponent(q)}${tag ? '&tag=' + encodeURIComponent(tag) : ''}`, partner: !!tag, name: 'Amazon' };
     }
     return { url: `https://www.etsy.com/search?q=${encodeURIComponent(q)}`, partner: false, name: 'Etsy' };
