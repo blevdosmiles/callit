@@ -28,3 +28,6 @@ body.bulle-mode > :not(#app) { display: none !important; }
 .bl-check { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
 .bl-cfg #blpct { width: 70px; height: var(--h-s); border-radius: var(--r-s); border: 1px solid var(--field-line); background: var(--field); text-align: center; font-size: 16px; }
 
+/* « Mesurer la carte à l'écran » (appli Android 0.9+, annonce-photos.js) */
+.bl-ecran { display: flex; align-items: center; gap: 10px; margin: 4px 0 8px; }
+.bl-ecran .btn { flex: none; }

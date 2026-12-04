@@ -52,6 +52,8 @@
 
   // Bandeau en haut de « Mesurer le centrage » : d'où vient la photo, les autres photos, le lien vers l'annonce
   function bandeau() {
+    if (AP.a && AP.a.ecran) return `<div class="panel ap-band"><div class="ap-band-t"><b>${F('Image de ton écran')}</b><span class="small">${F(CTR.side === 'verso' && !CTR.img ? 'Affiche la photo du dos dans eBay, puis touche « Remesurer ».' : 'Une image prise quand tu as touché « Mesurer ». Rien n’est gardé.')}</span></div>
+      <div class="ap-act"><button type="button" class="btn small primary" data-ap-ecran="1">${F('Remesurer')}</button><a class="btn small" href="#/bulle">${F('Revenir à la bulle')}</a></div></div>`;
     const a = AP.a, cur = AP.idx[CTR.side], l = a.url ? lien(a.url) : null, plus = a.photos.length > 1;
     const vign = a.photos.map((u, i) => `<button type="button" class="ap-vign${i === cur ? ' on' : ''}" data-ap-photo="${i}" aria-label="${esc(F('Photo {0} de l’annonce', i + 1))}"><img src="${esc(petite(u))}" alt="" loading="lazy"></button>`).join('');
     // Pendant le calage : une ligne seulement, la photo à caler reste dans le premier écran
@@ -124,7 +126,24 @@
     mesurer(a, SEL.get(a.id) || 0, box.dataset.apKey);
   });
 
+  /* ---------- Bulle Android : image de l'écran (annonce dans l'appli eBay) ----------
+     garder : on reste sur la même mesure (autre face, ou on remesure la même) */
+  function depuisEcran(file) {
+    const garder = AP.on && AP.a && AP.a.ecran && ROUTE() === 'centrage';
+    if (!garder) {
+      if (typeof ctrRepart === 'function') ctrRepart();
+      Object.assign(AP, { on: true, a: { id: 'ecran', ecran: true, photos: [] }, key: '', idx: {} });
+      if (location.hash.split('?')[0] !== '#/centrage') location.hash = '#/centrage'; else render();
+    }
+    setTimeout(() => ctrLoad(file), garder ? 0 : 60);
+  }
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('[data-ap-ecran]'); if (!t) return;
+    e.preventDefault(); try { window.CallItBulleNatif.capturer(); } catch (er) { toast(F('La bulle n’est pas ouverte.')); }
+  });
+
   window.CallItAnnonce = {
+    depuisEcran,    // bulle Android (bulle.js)
     actif,          // redresse.js : pas de sauvegarde sur l'appareil pendant la mesure d'une photo de vendeur
     lignes,         // fiche (app.js, loadEbay)
     blocAnnonce,    // « Vérifier une annonce eBay » (encheres.js)
