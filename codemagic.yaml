@@ -88,5 +88,12 @@ workflows:
           done
           xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "App"' --style compact > captures/journal.txt || true
           ls -la captures
+      - name: Aperçus dans le journal
+        script: |
+          # Petites versions des captures, lisibles depuis la page du build (sans télécharger le zip)
+          for f in captures/*.png; do
+            sips -Z 600 -s format jpeg -s formatOptions 60 "$f" --out /tmp/apercu.jpg >/dev/null
+            echo "APERCU $(basename "$f") $(base64 -i /tmp/apercu.jpg | tr -d '\n') FIN"
+          done
     artifacts:
       - captures/*
