@@ -118,5 +118,7 @@
   let vu = null;
   setInterval(() => { const u = uid(); if (u && u !== vu) { vu = u; statut(true); } if (!u) vu = null; }, 1500);
 
-  window.CallItCredits = { statut, analyse, lien, monCode, cout, refus, bloc, etat: () => etat };
+  // Code du membre connecté (ou '') : rangé avec l'analyse partagée, pour que son lien court reste sans ?p= (30/11/2026)
+  const code = () => (etat && etat.code && uid() ? etat.code : '');
+  window.CallItCredits = { statut, analyse, lien, code, monCode, cout, refus, bloc, etat: () => etat };
 })();
