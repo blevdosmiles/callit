@@ -44,3 +44,49 @@ workflows:
         # Testeurs internes : la version arrive seule sur TestFlight. Mettre true pour les testeurs externes
         # (demande des infos de test remplies dans App Store Connect).
         submit_to_testflight: false
+
+  ios-captures:
+    name: iPhone virtuel → captures
+    # Lance l'appli sur un iPhone virtuel (simulateur), vérifie qu'elle s'ouvre et prend des captures
+    # au format App Store (iPhone 6,9 pouces). Aucune signature, rien n'est envoyé chez Apple.
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    environment:
+      node: 22
+      xcode: latest
+    scripts:
+      - name: Dépendances et copie de l'appli web
+        working_directory: mobile
+        script: |
+          npm ci
+          npm run sync -- ios
+      - name: Appli pour simulateur
+        script: |
+          xcodebuild -project mobile/ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build | tail -n 20
+      - name: Captures
+        script: |
+          set -e
+          mkdir -p captures
+          MODELE=$(xcrun simctl list devicetypes | grep -o 'iPhone 1[6-9] Pro Max' | tail -1)
+          echo "Modèle : $MODELE"
+          RUNTIME=$(xcrun simctl list runtimes | grep -o 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]*' | tail -1)
+          UDID=$(xcrun simctl create callit "$MODELE" "$RUNTIME")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+          APP=$(find build/dd -name 'App.app' -path '*iphonesimulator*' | head -1)
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" com.callitcards.app
+          sleep 25
+          xcrun simctl io "$UDID" screenshot captures/1-ouverture.png
+          for page in recherche collection scanner centrage; do
+            xcrun simctl openurl "$UDID" "callit://ouvrir#/$page" || true
+            sleep 8
+            xcrun simctl io "$UDID" screenshot "captures/2-$page.png"
+          done
+          xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "App"' --style compact > captures/journal.txt || true
+          ls -la captures
+    artifacts:
+      - captures/*
