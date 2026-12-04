@@ -282,13 +282,14 @@ dialog.sheet::backdrop { background: rgba(22,22,26,.4); }
 .hp .chip { height: var(--h-s); font-size: var(--t-s); padding: 0 12px; flex: none; white-space: nowrap; }
 .hp .chip[disabled] { opacity: .4; cursor: default; }
 
-/* Logo toploader */
-:root { --logo-card: #ffffff; }
-:root[data-theme="dark"] { --logo-card: #2a2a2f; }
+/* Logo : pastille « C! » (fin contour en sombre pour la détacher du fond) */
+:root[data-theme="dark"] .logo svg > rect { stroke: #3a3a40; stroke-width: 3; }
 .logo { display: inline-flex; align-items: center; gap: .35em; font-family: var(--serif); font-weight: 700; letter-spacing: -.02em; line-height: 1; color: var(--ink); }
 .logo svg { flex: none; }
 .logo .it, .it { color: var(--gain); }
-.call { color: var(--ink); font-weight: 700; } .vn-txt .call { color: inherit; font-weight: inherit; } .call + .it { font-weight: 700; } .call-inv { color: inherit; }
+/* « CallIt! » toujours dans la police du logo (Fraunces gras), même dans une phrase en Geist (04/12/2026) */
+.marque { white-space: nowrap; }
+.call { color: var(--ink); font-weight: 700; font-family: var(--serif); letter-spacing: -.02em; } .vn-txt .call { color: inherit; font-weight: inherit; font-family: inherit; letter-spacing: inherit; } .call + .it { font-weight: 700; font-family: var(--serif); letter-spacing: -.02em; } .vn-txt .call + .it { font-family: inherit; letter-spacing: inherit; } .call-inv { color: inherit; }
 .it-inv { color: #4cc98a; } :root[data-theme="dark"] .it-inv { color: #0a7a44; }
 
 /* Chiffres 30 j / 7 j / hier / aujourd'hui, et courbe sobre */
@@ -762,6 +763,10 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 .fc-pill.up { background: color-mix(in srgb, var(--gain) 12%, transparent); color: var(--gain); }
 .fc-pill.down { background: color-mix(in srgb, var(--loss) 10%, transparent); color: var(--loss); }
 .fc-owned .line { padding-left: 0; padding-right: 0; }
+.fc-ebay { display: flex; flex-direction: column; gap: 8px; }
+.fc-ebay[hidden] { display: none; }
+.fc-ebay-pied { display: flex; align-items: center; gap: 10px; }
+.fc-ebay-pied .btn { flex: none; }
 .fc-tabs { display: flex; gap: 4px; margin: 20px 16px 0; padding: 4px; background: var(--chip); border-radius: var(--r-pill); overflow-x: auto; scrollbar-width: none; }
 .fc-tabs::-webkit-scrollbar { display: none; }
 .fc-tabs button { flex: 1 0 auto; min-height: var(--h-s); padding: 0 16px; background: none; border: 0; border-radius: var(--r-pill); font-size: var(--t-m); font-weight: 600; color: var(--text2); cursor: pointer; }

@@ -125,8 +125,8 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 .dv2-skip { align-self: center; color: #5c5c56; font-size: 13px; text-decoration: underline; }
 .dv2-ok { align-self: flex-start; background: #e3f3e9; color: #1f8a4c; font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 9px; }
 .dv2-ok.ko { background: #fbe6e3; color: #b8372d; }
-.dv2-sheet .ctr-dv-chips .chip { background: #fff; color: #16161a; border-color: #dcdcd6; }
-.dv2-sheet .ctr-dv-chips .chip.on { background: #16161a; color: #fff; border-color: #16161a; }
+.dv2-sheet .ctr-dv-chips .chip, body[data-face] .dv2-sheet .ctr-dv-chips .chip { background: #fff; color: #16161a; border-color: #dcdcd6; }
+.dv2-sheet .ctr-dv-chips .chip.on, body[data-face] .dv2-sheet .ctr-dv-chips .chip.on { background: #16161a; color: #fff; border-color: #16161a; }
 .dv2-sheet .fld { background: #fff; color: #16161a; }
 .dv2-next { width: 100%; }
 .dv2-list { background: #fff; max-height: 30dvh; overflow: auto; }
@@ -150,3 +150,7 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 @media (min-width:700px){.mesa-rgs{grid-template-columns:repeat(5,1fr)}}
 .mesa-bt{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .mesa-bt .btn{padding-left:12px;padding-right:12px}
+/* « C'est bien ça : … » mis en avant pour valider le défaut tel quel ; les autres motifs dessous (01/12/2026, Jérémie) */
+.dv2-sheet .btn.dv2-iaok { width: 100%; justify-content: flex-start; text-align: left; min-height: 48px; border: 2px solid #1f8a4c; color: #1f8a4c; background: #f1faf4; font-weight: 600; }
+.dv2-sheet .btn.dv2-iaok.on { background: #1f8a4c; color: #fff; }
+.dv2-sinon { margin: 4px 0 -2px; }
