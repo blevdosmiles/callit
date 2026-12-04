@@ -28,8 +28,15 @@
 .scd-cw .b, .scs-cw .b { right: -9px; top: -9px; border-left: 0; border-bottom: 0; border-radius: 0 6px 0 0; }
 .scd-cw .c, .scs-cw .c { left: -9px; bottom: -9px; border-right: 0; border-top: 0; border-radius: 0 0 0 6px; }
 .scd-cw .d, .scs-cw .d { right: -9px; bottom: -9px; border-left: 0; border-top: 0; border-radius: 0 0 6px 0; }
-.scd-ln, .scs-ln { position: absolute; left: -6px; right: -6px; height: 2px; top: 30%; z-index: 2; background: #4cc98a; box-shadow: 0 0 10px #4cc98a; animation: scdln 2.4s ease-in-out infinite alternate; }
-@keyframes scdln { from { top: 8%; } to { top: 90%; } }
+/* Le scan : une bande de lumière qui descend sur la carte (bord net en bas, traîne douce au-dessus), puis une pause, comme un vrai scanner */
+.scd-ln, .scs-ln { position: absolute; inset: 0; z-index: 2; overflow: hidden; border-radius: 5px; pointer-events: none; }
+.scs-ln { border-radius: 7px; }
+.scd-ln::before, .scs-ln::before { content: ""; position: absolute; left: 0; right: 0; height: 45%; top: -45%; opacity: 0;
+  background: linear-gradient(to bottom, rgba(76, 201, 138, 0) 0%, rgba(76, 201, 138, .06) 55%, rgba(170, 255, 210, .28) 92%, rgba(225, 255, 238, .95) 99%, rgba(76, 201, 138, 0) 100%);
+  mix-blend-mode: screen; animation: scdln 3.2s cubic-bezier(.45, .05, .55, .95) infinite; }
+.scd-ln::after, .scs-ln::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .22) 48%, transparent 60%); background-size: 250% 100%; background-position: 120% 0; animation: scdreflet 3.2s ease-in-out infinite; }
+@keyframes scdln { 0% { top: -45%; opacity: 0; } 8% { opacity: 1; } 62% { top: 100%; opacity: 1; } 68%, 100% { top: 100%; opacity: 0; } }
+@keyframes scdreflet { 0%, 62% { background-position: 120% 0; } 85%, 100% { background-position: -20% 0; } }
 .scd-tx { position: absolute; left: 18px; top: 20px; right: 140px; z-index: 2; }
 .scd-tx b { display: block; font-family: var(--serif); font-size: 25px; font-weight: 600; line-height: 1.05; text-shadow: 0 2px 12px rgba(0, 0, 0, .4); }
 .scd-tx span { display: block; margin-top: 6px; font-size: 14px; color: rgba(255, 255, 255, .82); }
@@ -55,4 +62,4 @@
 @keyframes scsu { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes scsf { from { opacity: 0; } to { opacity: 1; } }
 @media (min-width: 700px) { .scs { bottom: 50%; transform: translateY(50%); border-radius: 24px; animation: none; } .scs-grab { display: none; } }
-@media (prefers-reduced-motion: reduce) { .scd-ln, .scs-ln, .scs, .scs-back { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .scd-ln::before, .scd-ln::after, .scs-ln::before, .scs-ln::after, .scs, .scs-back { animation: none; } }
