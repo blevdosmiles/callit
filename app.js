@@ -37,6 +37,30 @@ const ASIA = new Set(['ja', 'ko', 'zh-tw', 'zh-cn', 'th', 'id']);
 const ASIA_NOTE = 'Vendue surtout hors Europe : port et douane en plus';
 
 const CONDS = [['MT', 'Mint'], ['NM', 'Near Mint'], ['EX', 'Excellent'], ['GD', 'Good'], ['LP', 'Light Played'], ['PL', 'Played'], ['PO', 'Poor']];
+/* États en couleur, du vert (Mint) au rouge foncé (Poor), mêmes teintes que le guide des états (scan-continu.js) ; le texte reste écrit (04/12/2026, Jérémie) */
+const COND_COL = { MT: '#0a7a44', NM: '#368439', EX: '#8aa833', GD: '#c99a12', LP: '#d9761f', PL: '#cc4b2e', PO: '#a8261d' };
+const condDot = k => `<i class="cnd-d" style="--c:${COND_COL[k] || '#888'}" aria-hidden="true"></i>`;
+/* Petits drapeaux dessinés pour les langues (les drapeaux emoji ne s'affichent pas sous Windows), toujours avec le nom écrit à côté :
+   anglais = Royaume-Uni (comme Cardmarket), espagnol = Espagne, portugais = Portugal */
+const LANG_FLAG = (() => {
+  const FL = b => `<svg class="lg-flag" viewBox="0 0 30 20" aria-hidden="true">${b}</svg>`, R = (x, w, f, y = 0, h = 20) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;
+  return {
+    fr: FL(R(0, 10, '#002654') + R(10, 10, '#fff') + R(20, 10, '#CE1126')),
+    it: FL(R(0, 10, '#009246') + R(10, 10, '#fff') + R(20, 10, '#CE2B37')),
+    en: FL('<rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#C8102E" stroke-width="1.6"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#C8102E" stroke-width="3.4"/>'),
+    es: FL(R(0, 30, '#AA151B') + R(0, 30, '#F1BF00', 5, 10)),
+    de: FL(R(0, 30, '#000', 0, 7) + R(0, 30, '#DD0000', 6.6, 6.8) + R(0, 30, '#FFCE00', 13.3, 6.7)),
+    pt: FL(R(0, 30, '#DA291C') + R(0, 12, '#046A38') + '<circle cx="12" cy="10" r="3.6" fill="#FFE900"/>'),
+    ja: FL(R(0, 30, '#fff') + '<circle cx="15" cy="10" r="6" fill="#BC002D"/>'),
+    ko: FL(R(0, 30, '#fff') + '<path d="M10 10a5 5 0 0 1 10 0z" fill="#CD2E3A"/><path d="M10 10a5 5 0 0 0 10 0z" fill="#0047A0"/><g stroke="#000" stroke-width="1.2"><path d="M4 4l3 2M4.6 3l3 2M23 4l-3 2M22.4 3l-3 2M4 16l3-2M4.6 17l3-2M23 16l-3-2M22.4 17l-3-2"/></g>'),
+    // Chinois : pas de drapeau (simplifié / traditionnel ne correspondent pas à un seul pays), une étiquette 简 / 繁
+    'zh-cn': FL(R(0, 30, '#DE2910') + '<text x="15" y="15.2" font-size="14" font-weight="700" fill="#fff" text-anchor="middle" font-family="sans-serif">简</text>'),
+    'zh-tw': FL(R(0, 30, '#DE2910') + '<text x="15" y="15.2" font-size="14" font-weight="700" fill="#fff" text-anchor="middle" font-family="sans-serif">繁</text>'),
+    th: FL(R(0, 30, '#A51931') + R(0, 30, '#F4F5F8', 3.3, 13.4) + R(0, 30, '#2D2A4A', 6.7, 6.6)),
+    id: FL(R(0, 30, '#fff') + R(0, 30, '#CE1126', 0, 10)),
+  };
+})();
+const langFlag = l => LANG_FLAG[l] || '';
 const COND_RANK = Object.fromEntries(CONDS.map(([c], i) => [c, i]));
 const GRADERS = ['PSA', 'CGC', 'BGS', 'PCA', 'AP Grading', 'Autre'];
 
@@ -61,7 +85,22 @@ const ebayHome = () => { const d = (COUNTRY[S.country] || COUNTRY.FR).ebay; retu
 const ebayLink = u => (window.callitPartnerLink ? window.callitPartnerLink(u) : { url: u, partner: false });
 const linkTag = l => F(l.partner ? 'lien partenaire' : 'lien externe, sans commission');
 
+// Pays deviné au premier lancement : d'abord le fuseau horaire (là où vit la personne : un Français en Italie a
+// son navigateur en français mais vend et achète en Italie ; vu le 04/12/2026), sinon la langue du navigateur.
+const TZ_PAYS = { Paris: 'FR', Rome: 'IT', Brussels: 'BE', Luxembourg: 'LU', Berlin: 'DE', Busingen: 'DE', Vienna: 'AT', Madrid: 'ES',
+  Lisbon: 'PT', Amsterdam: 'NL', Dublin: 'IE', Helsinki: 'FI', Athens: 'GR', Zagreb: 'HR', Ljubljana: 'SI', Bratislava: 'SK',
+  Tallinn: 'EE', Riga: 'LV', Vilnius: 'LT', Malta: 'MT', Nicosia: 'CY', Famagusta: 'CY', Sofia: 'BG', Monaco: 'MC', London: 'GB',
+  Zurich: 'CH', Stockholm: 'SE', Copenhagen: 'DK', Oslo: 'NO', Warsaw: 'PL', Prague: 'CZ', Budapest: 'HU', Bucharest: 'RO',
+  Reykjavik: 'IS', San_Marino: 'IT', Vatican: 'IT', Canary: 'ES', Madeira: 'PT', Azores: 'PT', Tokyo: 'JP',
+  Toronto: 'CA', Vancouver: 'CA', Montreal: 'CA', Edmonton: 'CA', Winnipeg: 'CA', Halifax: 'CA', Regina: 'CA', St_Johns: 'CA',
+  New_York: 'US', Chicago: 'US', Denver: 'US', Phoenix: 'US', Los_Angeles: 'US', Anchorage: 'US', Honolulu: 'US', Detroit: 'US', Boise: 'US' };
 function guessCountry() {
+  try {
+    const z = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    if (/^Australia\//.test(z)) return 'AU';
+    const c = TZ_PAYS[z.split('/').pop()];
+    if (c && COUNTRY[c]) return c;
+  } catch (e) { /* rien */ }
   const tags = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || LOCALE]);
   for (const t of tags) { const m = /-([A-Za-z]{2})\b/.exec(t); if (m && COUNTRY[m[1].toUpperCase()]) return m[1].toUpperCase(); }
   const l = (tags[0] || 'fr').slice(0, 2).toLowerCase();
@@ -123,9 +162,11 @@ const otherGameKey = k => !!k && (PKM ? /^(mtg|ygo|op|lor|fab|rb|gun|dg|sport):/
 let SPORT_ON = GAME === 'sport'; // cartes de sport : clés « sport:<id> », ajoutées par l'utilisateur (sport.js)
 const knownKey = k => BYKEY.has(k) || otherGameKey(k) || (SPORT_ON && /^sport:/.test(k || ''));
 const SRC = () => (DB && DB.priceSource) || 'Cardmarket';
+// Source du prix d'une carte : celle du jeu, sauf les impressions Yu-Gi-Oh! pas encore reliées à Cardmarket (« pu » : prix TCGplayer)
+const SRCc = c => (c && c.pu ? 'TCGplayer' : SRC());
 function gameChips() {
   const cur = switching || GAME; // pendant un changement de jeu, le jeu touché reste allumé avec son petit cercle
-  return `<div class="chips scroll gamechips" role="group" aria-label="Jeu de cartes">${Object.entries(GAMES).map(([k, g]) => `<button class="chip${k === cur ? ' on' : ''}${k === switching ? ' busy' : ''}" data-act="gamechip" data-v="${k}" aria-pressed="${k === cur}">${esc(g.name)}</button>`).join('')}</div>`;
+  return `<div class="chips scroll gamechips" role="group" aria-label="Jeu de cartes">${shownGames().map(([k, g]) => `<button class="chip${k === cur ? ' on' : ''}${k === switching ? ' busy' : ''}" data-act="gamechip" data-v="${k}" aria-pressed="${k === cur}">${esc(g.name)}</button>`).join('')}</div>`;
 }
 // Changer de jeu, sans recharger la page : le jeu touché s'allume tout de suite (petit cercle qui tourne), l'écran reste
 // affiché et utilisable pendant que ses cartes se téléchargent et se préparent, puis seule la page est refaite.
@@ -156,12 +197,16 @@ async function switchGame(g) {
 }
 // Mes jeux (Réglages) : seuls ces jeux sont proposés (boutons de l'accueil). Le jeu affiché en fait toujours partie.
 // Par défaut, le seul jeu affiché : avec un seul jeu, les boutons de jeu n'apparaissent pas (modèle d'écran du 27/11/2026).
+// Sport caché aux nouveaux (04/12/2026, Jérémie) : pas encore de base de cartes ni de cote. Reste visible pour qui
+// l'a déjà choisi ou y a rangé des cartes.
+const gameShown = k => k !== 'sport' || GAME === 'sport' || (Array.isArray(S.jeux) && S.jeux.includes('sport')) || collection.some(x => String(x.key || '').startsWith('sport:'));
+const shownGames = () => Object.entries(GAMES).filter(([k]) => gameShown(k));
 function myGames() {
   const j = Array.isArray(S.jeux) ? S.jeux : [];
   return Object.keys(GAMES).filter(k => k === GAME || j.includes(k));
 }
 function gameSwitch(cls = '') {
-  return `<label class="gamesel ${cls}"><span class="sr">Jeu de cartes</span><select data-act="game" aria-label="Jeu de cartes">${Object.entries(GAMES).map(([k, g]) => `<option value="${k}" ${k === (switching || GAME) ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label>`;
+  return `<label class="gamesel ${cls}"><span class="sr">Jeu de cartes</span><select data-act="game" aria-label="Jeu de cartes">${shownGames().map(([k, g]) => `<option value="${k}" ${k === (switching || GAME) ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label>`;
 }
 let DB = null, CARDS = [], BYKEY = new Map(), RATES = { rates: { EUR: 1 }, approx: true, date: '' };
 
@@ -1070,10 +1115,10 @@ const ICONS = {
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'
 };
 const icon = (n, w = 20) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
-/* Logo : le toploader « C! » et « Call » + « It! » en vert gain */
+/* Logo : la pastille « C! » (C blanc, ! vert) et « Call » + « It! » en vert gain */
 function logo(size = 24) {
   const h = Math.round(size * 1.25);
-  return `<span class="logo" style="font-size:${size}px"><svg width="${Math.round(h * 94 / 128)}" height="${h}" viewBox="0 0 94 128" aria-hidden="true"><rect x="3" y="3" width="88" height="122" rx="10" fill="none" stroke="var(--ink)" stroke-width="7"/><rect x="15" y="15" width="64" height="98" rx="5" fill="var(--logo-card)"/><text x="40" y="80" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="42" fill="var(--ink)" text-anchor="middle">C</text><text x="62" y="80" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="42" fill="var(--gain)" text-anchor="middle">!</text></svg><span>Call<span class="it">It!</span></span></span>`;
+  return `<span class="logo" style="font-size:${size}px"><svg width="${h}" height="${h}" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#16161a"/><path fill="#ffffff" d="M61 60.7Q60.9 63.2 59.6 65.7Q58.3 68.1 55.9 70.1Q53.5 72.1 50.2 73.3Q46.8 74.5 42.6 74.5Q35.6 74.5 30.5 71.5Q25.5 68.5 22.7 63.3Q20 58 20 51.2Q20 46 21.6 41.7Q23.3 37.3 26.3 34.1Q29.2 30.9 33.2 29.1Q37.2 27.3 42 27.3Q45 27.3 47 27.9Q48.9 28.5 50.1 29.1Q51.2 29.7 51.9 29.7Q52.7 29.7 53.2 29.1Q53.8 28.6 54.4 28.1Q54.9 27.5 55.7 27.5Q56.3 27.5 56.7 27.9Q57.1 28.3 57.4 29.2L60.7 40.8Q60.9 41.5 60.5 42.1Q60.1 42.7 59.4 42.9Q58.6 43.1 57.9 42.8Q57.2 42.5 56.9 41.6Q55.2 37.6 53.1 35.3Q51 33 48.7 32.1Q46.4 31.1 43.9 31.1Q41.3 31.1 39.2 32.3Q37.1 33.5 35.6 35.8Q34 38.1 33.2 41.3Q32.4 44.6 32.4 48.6Q32.4 55.1 34.2 59.4Q36 63.8 39.2 66Q42.4 68.2 46.5 68.2Q50.4 68.2 53.4 66.2Q56.4 64.2 58.1 60.4Q58.5 59.7 59 59.4Q59.4 59.1 60 59.3Q60.5 59.3 60.8 59.7Q61 60.1 61 60.7Z"/><path fill="#4cc98a" d="M71.8 25.5Q75.3 25.5 76.9 27.1Q78.5 28.7 78.5 31.3Q78.5 32.2 78.4 33.2Q78.2 34.3 77.9 35.4L73.8 55.7Q73.5 56.9 73 57.4Q72.6 58 71.7 58Q70.9 58 70.5 57.4Q70 56.9 69.7 55.7L65.6 35.4Q65.3 34.2 65.1 33.2Q65 32.2 65 31.3Q65 28.7 66.7 27.1Q68.3 25.5 71.8 25.5ZM71.7 74.1Q69.9 74.1 68.4 73.1Q67 72.2 66.1 70.7Q65.2 69.2 65.2 67.4Q65.2 65.6 66.1 64.1Q67 62.6 68.4 61.7Q69.9 60.8 71.7 60.8Q73.5 60.8 75 61.7Q76.5 62.6 77.3 64.1Q78.2 65.6 78.2 67.4Q78.2 69.2 77.3 70.7Q76.5 72.2 75 73.1Q73.5 74.1 71.7 74.1Z"/></svg><span><span class="marque"><span class="call">Call</span><span class="it">It!</span></span></span></span>`;
 }
 const G = () => S.face !== 'marche' && S.face !== 'joueur';
 const J = () => S.face === 'joueur';
@@ -1982,7 +2027,10 @@ async function ctrLink(rr, rv, lang) {
   if (N.corr) d.appli = Math.min(G.psa, N.corr.hi);
   if (N.corr && window.CallItDefauts && CallItDefauts.liste) d.corr = CallItDefauts.liste(ctrIaFaces(true));
   d.pub = S.avisPub !== false;
-  const k = JSON.stringify([d.nom, d.info, d.recto, d.verso, d.psa, d.appli, d.corr, d.pub]);
+  // Parrainage (30/11/2026) : le code du membre est gardé avec l'analyse sur le serveur, plus dans le lien (?p=…),
+  // pour que le lien partagé soit exactement celui écrit sur l'image
+  const pc = window.CallItCredits && CallItCredits.code ? CallItCredits.code() : ''; if (pc) d.p = pc;
+  const k = JSON.stringify([d.nom, d.info, d.recto, d.verso, d.psa, d.appli, d.corr, d.pub, pc]);
   if (CTR.link && CTR.link.k === k && CTR.link.exp > Date.now() + 3600e3) return CTR.link;
   const jeton = await jetonCompte(); if (jeton) d.jeton = jeton;
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 4000);
@@ -2142,8 +2190,8 @@ function ctrShare() {
     if (b.dataset.sl === 'pub') { S.avisPub = b.checked; saveS(); link = null; make(); return; }
     if (b.dataset.sl === 'salles') { d.close(); window.CallItSalles.depuisAnalyse(); return; }
     // Le lien seul (beaucoup d'applis gardent l'image et jettent le texte quand on partage les deux) : menu de partage, sinon copié
-    // Le lien porte le code d'invitation du membre (parrainage, credits.js)
-    const lienP = link && window.CallItCredits ? CallItCredits.lien(link.url) : link && link.url;
+    // Le même lien que sur l'image : le code d'invitation du membre est rangé avec l'analyse (ctrLink), plus dans l'adresse
+    const lienP = link && link.url;
     if (b.dataset.sl === 'lien') { if (!link) return; try { if (navigator.share) { window.__ciPartage = 'lien'; await navigator.share({ url: lienP }); return; } } catch (er) { if (er && er.name === 'AbortError') return; }
       try { await navigator.clipboard.writeText(lienP); toast(tr('Lien copié')); if (window.CallItEtape) CallItEtape('partage/analyse/lien-copie'); } catch (er) { prompt('', lienP); } return; }
     if (b.dataset.sl !== 'go') { if (b.dataset.sl !== lang) { lang = b.dataset.sl; S.shareLang = lang; saveS(); make(); } return; }
@@ -2745,18 +2793,33 @@ function viewWelcomePrefs() {
   <button class="btn full" style="margin-top:8px;background:none" data-act="wback">Retour</button>
   </div>`;
 }
+// Bienvenue : « Ton ou tes jeux », un + par jeu, vert une fois choisi (04/12/2026, Jérémie). Choisis = Mes jeux.
+function welcomeGames() {
+  const g = myGames();
+  return `<div class="mj wg" role="group" aria-label="Ton ou tes jeux">${shownGames().map(([k, x]) => { const on = g.includes(k); return `<button class="chip${on ? ' on' : ''}" data-act="wjeu" data-v="${k}" aria-pressed="${on}">${on ? VT_CHECK : '<span class="wg-plus" aria-hidden="true">+</span>'}${esc(x.name)}</button>`; }).join('')}</div>`;
+}
+function toggleWelcomeGame(k) {
+  if (!GAMES[k]) return;
+  const j = new Set(myGames());
+  if (j.has(k)) {
+    if (j.size === 1) { toast(F('Choisis au moins un jeu.')); return; }
+    j.delete(k); S.jeux = Object.keys(GAMES).filter(x => j.has(x)); saveS();
+    if (k === GAME) { switchGame(S.jeux[0]); return; } // le jeu affiché enlevé : on passe au premier jeu choisi
+  } else { j.add(k); S.jeux = Object.keys(GAMES).filter(x => j.has(x)); saveS(); }
+  render();
+}
 function viewWelcome() {
   if (welcomeFace) return viewWelcomePrefs();
   if (!SPORT_ON && !META) loadMeta(); // carte du choix « tournoi » : deck le plus joué du moment
   const W = welcomeArt();
   return `<div class="pad welcome" style="padding-top:32px;min-height:100vh">
   <div class="title">${logo(30)}</div>
-  <h1 style="font-family:var(--serif);font-weight:500;font-size:var(--t-prix);line-height:1.1;margin:24px 0 0">Bienvenue sur Call<span class="it">It!</span></h1>
+  <h1 style="font-family:var(--serif);font-weight:500;font-size:var(--t-prix);line-height:1.1;margin:24px 0 0">Bienvenue sur <span class="marque"><span class="call">Call</span><span class="it">It!</span></span></h1>
   <p class="sub" style="font-size:var(--t-m);margin:8px 0 0">L'outil gratuit pour connaître la valeur de tes cartes, faire les bons achats et suivre ta collection.</p>
   ${pitchList(true)}
+  <h2 style="font-family:var(--serif);font-weight:500;font-size:var(--t-xl);line-height:1.1;margin:26px 0 0">Ton ou tes jeux</h2>${welcomeGames()}
   <h2 style="font-family:var(--serif);font-weight:500;font-size:var(--t-xl);line-height:1.1;margin:26px 0 0">Tu collectionnes pour quoi ?</h2>
   <p class="sub" style="font-size:var(--t-m);margin:6px 0 0">On adapte l'appli. Tu pourras changer à tout moment.</p>
-  <div class="small" style="font-weight:600;margin-top:16px">Ton jeu</div>${gameChips()}
   <div class="stack" style="margin-top:18px">
     <button class="choice" data-act="welcome" data-v="galerie">${art(W[0], 52, 72, 0)}<span><b>Pour la beauté des cartes</b><span>${SPORT_ON ? 'Tes cartes en photo, ma collection' : 'Illustrations, artistes, ma collection'}</span></span></button>
     <button class="choice" data-act="welcome" data-v="marche">${art(W[1], 52, 72, 0)}<span><b>Pour investir et revendre</b><span>Cotes, marges, portefeuille</span></span></button>
@@ -2785,7 +2848,7 @@ function facesPanel() {
 const setH = t => `<div class="sect set-h"><h2 class="h2">${t}</h2></div>`;
 function myGamesPanel() {
   const g = myGames();
-  return `<div class="pad"><div class="mj" role="group" aria-label="Mes jeux">${Object.entries(GAMES).map(([k, x]) => { const on = g.includes(k); return `<button class="chip${on ? ' on' : ''}" data-act="monjeu" data-v="${k}" aria-pressed="${on}">${on ? VT_CHECK : ''}${esc(x.name)}</button>`; }).join('')}</div></div>`;
+  return `<div class="pad"><div class="mj" role="group" aria-label="Mes jeux">${shownGames().map(([k, x]) => { const on = g.includes(k); return `<button class="chip${on ? ' on' : ''}" data-act="monjeu" data-v="${k}" aria-pressed="${on}">${on ? VT_CHECK : ''}${esc(x.name)}</button>`; }).join('')}</div></div>`;
 }
 /* Accueil Galerie : l'artiste de la semaine, avec ses vraies cartes */
 function weekNo() { const d = new Date(); const j = new Date(d.getFullYear(), 0, 1); return Math.floor((d - j) / 6048e5) + d.getFullYear() * 53; }
@@ -2826,8 +2889,35 @@ function installLink() {
   return `<button type="button" class="ctr-homelink" data-act="install">${icon('download', 16)}<b>${F('Installer l’appli')}</b><span>${F('sur ton écran d’accueil, gratuit')}</span></button>`;
 }
 function homeTop() {
-  return `<div class="home-head"><div class="top home-top"><a class="title" href="#/" style="text-decoration:none;color:inherit" aria-label="CallIt!, accueil">${logo(32)}</a><div class="row" style="gap:8px"><a class="iconbtn" href="#/reglages" aria-label="Mon profil et réglages">${icon('user')}</a></div></div>
-  <div class="pad" style="padding-top:10px"><label for="homeq" class="sr">Chercher une carte</label><div class="searchrow"><input id="homeq" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="${PKM || GAME === 'mtg' ? 'Carte, set ou artiste…' : 'Carte ou set…'}">${PKM ? scanBtn('iconbtn scanbig') : ''}</div>${installLink()}${homeRow()}${homeTuiles()}</div></div>`;
+  return `<div class="home-head"><div class="top home-top"><a class="title" href="#/" style="text-decoration:none;color:inherit" aria-label="CallIt!, accueil">${logo(32)}</a><div class="row" style="gap:8px"><a class="btn lv-btn lv-top" href="#/live" aria-label="Mode Live"><span class="lv-dot" aria-hidden="true"></span>Live</a><a class="iconbtn" href="#/reglages" aria-label="Mon profil et réglages">${icon('user')}</a></div></div>
+  <div class="pad" style="padding-top:10px"><label for="homeq" class="sr">Chercher une carte</label><div class="searchrow"><input id="homeq" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="${PKM || GAME === 'mtg' ? 'Carte, set ou artiste…' : 'Carte ou set…'}">${PKM ? scanBtn('iconbtn scanbig') : ''}</div>${installLink()}${homeRow()}${scanDay()}${homeTuiles()}</div></div>`;
+}
+/* « Scanne ta carte » sur l'accueil (30/11/2026, demande de Jérémie) : un grand bouton sur la nébuleuse de l'Analyse,
+   avec la carte du jour dans un viseur. La carte du jour : la même pour tout le monde, elle change à minuit ; jamais une carte
+   du Top 5. Pokémon : seulement des Pokémon célèbres (pas de Dresseur ni d'Énergie : ils n'ont pas de n° de Pokédex).
+   La nébuleuse et la fenêtre de la première visite sont dans accueil-scan.js. */
+const SCAN_STARS = [6, 25, 94, 150, 151, 133, 197, 196, 249, 250, 384, 143, 448, 445, 130, 149, 9, 3, 282, 359, 491, 487];
+let scanDayMemo = null;
+function scanDayCard() {
+  const jour = new Date().toDateString(), id = GAME + '|' + jour;
+  if (scanDayMemo && scanDayMemo.id === id) return scanDayMemo.c;
+  let top = new Set(); try { top = new Set(movers().up.slice(0, 12).map(([c]) => c.key)); } catch (e) {}
+  const ok = c => !top.has(c.key) && c.set.reg === 'en' && hasImg(c) && price(c) >= (PKM ? 5 : 10);
+  let list = PKM ? CARDS.filter(c => c.dex && SCAN_STARS.includes(c.dex) && ok(c)) : CARDS.filter(ok);
+  if (!PKM) list = list.sort((a, b) => price(b) - price(a)).slice(0, 300);
+  list = list.sort((a, b) => a.key < b.key ? -1 : 1);
+  let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const c = list.length ? list[h % list.length] : null;
+  scanDayMemo = { id, c }; return c;
+}
+function scanDay() {
+  if (SPORT_ON) return '';
+  if (!CARDS.length) return '<div class="sk sk-scd" aria-hidden="true"></div>'; // place gardée pendant le chargement
+  const c = scanDayCard();
+  return `<a class="scd" href="#/scanner" data-scneuf aria-label="${esc(tr('Scanne ta carte'))}"><div class="t5-st scd-st"><div class="aa-bg" aria-hidden="true"></div>
+    ${c ? `<div class="scd-cw" aria-hidden="true">${cimg(c, { big: true, eager: true })}<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="scd-ln"></span></div>` : ''}
+    <div class="scd-tx"><b>${tr('Scanne ta carte')}</b><span>${tr('et rejoins les Graders')}</span></div>
+    <span class="scd-go">${icon('camera', 18)}${tr('Scanner')}</span></div></a>`;
 }
 // Sous la recherche : le Mode Live à gauche, mes jeux à droite (seulement s'il y en a plusieurs)
 // Tuiles « Tout CallIt! » (29/11/2026, choix de Jérémie) : les fonctions du menu ☰ visibles sur l'accueil, masquables.
@@ -2867,7 +2957,7 @@ function homeSkeleton() {
 function newcomerBlock() {
   if (collection.length || sealedCol.length || me || tuilesOn()) return ''; // les tuiles disent déjà ce que fait CallIt!
   // Déjà vu sur l'écran de bienvenue : ici, une seule ligne repliée qu'on ouvre si besoin
-  return `<div class="pad" style="padding-top:14px"><details class="panel authguide newcomer"><summary>${icon('info', 20)}<span><b>${F('C\'est quoi, {0} ?', 'Call<span class="it">It!</span>')}</b></span></summary><div class="stack" style="gap:10px;margin-top:12px"><div class="small" style="font-size:var(--t-m)">Un outil gratuit pour savoir ce que valent tes cartes, repérer les bonnes affaires et suivre ta collection. On ne vend rien et on n'achète rien à ta place.</div>${pitchList()}</div></details></div>`;
+  return `<div class="pad" style="padding-top:14px"><details class="panel authguide newcomer"><summary>${icon('info', 20)}<span><b>${F('C\'est quoi, {0} ?', '<span class="marque"><span class="call">Call</span><span class="it">It!</span></span>')}</b></span></summary><div class="stack" style="gap:10px;margin-top:12px"><div class="small" style="font-size:var(--t-m)">Un outil gratuit pour savoir ce que valent tes cartes, repérer les bonnes affaires et suivre ta collection. On ne vend rien et on n'achète rien à ta place.</div>${pitchList()}</div></details></div>`;
 }
 function startCta() {
   return `<a class="panel cta" href="#/recherche" data-act="gosearch"><div style="flex:1"><b style="font-size:var(--t-m)">Ajoute ta première carte</b><div class="small" style="margin-top:3px">Cherche-la, puis « Ajouter à ma collection ».</div></div><span class="cta-plus">+</span></a>`;
@@ -2918,7 +3008,7 @@ function vtPicks(cfg, items) {
   const t = items.slice(0, 3);
   return t.length < 3 ? t : [t[1], t[0], t[2]];
 }
-const vtNeonHtml = cfg => (cfg.neon ? esc(cfg.neon) : 'Call<span class="it">It!</span>');
+const vtNeonHtml = cfg => (cfg.neon ? esc(cfg.neon) : '<span class="marque"><span class="call">Call</span><span class="it">It!</span></span>');
 // La matière vraiment utilisée : celle choisie si ce cadre l'accepte, sinon sa première (aucune pour le plexi, le toploader, le slab et le néon)
 const vtMat = (cadre, m) => { const ok = VT_CADRES[cadre][1]; return ok.includes(m) ? m : ok[0] || ''; };
 const vtDeco = f => { const m = vtMat(f.cadre, f.matiere); return `m-${f.cadre}${m ? ' x-' + m : ''}`; };
@@ -4420,7 +4510,7 @@ function accountPanel() {
   if (me) return `<div class="pad"><div class="panel stack" style="gap:10px"><div class="between"><b style="font-size:var(--t-m)">Mon compte</b><span class="lg" style="font-size:var(--t-s);padding:2px 8px">gratuit</span></div>
     <div class="sub">Connecté : <b>${esc(me.email || '')}</b></div>
     <div class="small">${syncing ? 'Synchronisation…' : lastSync ? 'Collection sauvegardée · ' + new Date(lastSync).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' }) : 'Pas encore synchronisée'}</div>
-    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn small" data-act="syncnow">Synchroniser</button><button class="btn small" data-act="logout">Se déconnecter</button></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn small" href="#/salles/moi">Mon profil</a><button class="btn small" data-act="syncnow">Synchroniser</button><button class="btn small" data-act="logout">Se déconnecter</button></div>
     <div class="small"><a href="#/confidentialite">Données personnelles</a> · <a href="#" data-act="delacct">Supprimer mon compte</a></div>
     ${statsAdmin ? `<a class="btn small" href="#/stats" style="align-self:flex-start">${icon('chart', 14)} Statistiques de CallIt!</a>` : ''}</div></div>`;
   // Deux choix visibles (30/11/2026, demandé par Jérémie) : « Créer mon compte » et « Me connecter », sous la même adresse.
@@ -4746,22 +4836,26 @@ function followedBlock() {
 }
 
 /* Prix sur la fiche : cote du jour + mini-courbe des moyennes (30 j, 7 j, hier, aujourd'hui) */
+// Carte de récompense absente de Cardmarket (Pikachu Illustrator…) : pas de cote, et les annonces eBay bon marché sont
+// des reproductions : pas de résumé des prix eBay, une seule mise en garde dans le bloc Prix (04/12/2026)
+const evRare = c => PKM && !!c.pr && !c.cm; // pr : carte de récompense (tournoi, concours), outils/evenements_promos.py
 function priceSection(c, inTab) {
-  if (!c.p || (PKM && !quote(c))) return `<div class="sect"><h2 class="h2">Prix</h2></div><div class="pad"><div class="note">Pas encore de cote ${esc(SRC())} pour cette ${PKM ? 'carte' : 'impression'}${c.cml ? `. Sur Cardmarket, la version la moins chère de cette carte est à ${eur(c.cml)}` : ''}${c.set.reg === 'ja' ? ' (les cartes asiatiques sont moins suivies)' : ''}.</div></div>`;
+  if (evRare(c)) return `<div class="sect"><h2 class="h2">Prix</h2></div><div class="pad"><div class="note"><b>${tr('Attention aux reproductions')}</b><br>${tr('Les annonces bon marché de cette carte sont presque toujours des copies. Achète-la gradée, ou vérifie-la avant de payer.')}</div></div>`;
+  if (!c.p || (PKM && !quote(c))) return `<div class="sect"><h2 class="h2">Prix</h2></div><div class="pad"><div class="note">Pas encore de cote ${esc(SRCc(c))} pour cette ${PKM ? 'carte' : 'impression'}${c.cml ? `. Sur Cardmarket, la version la moins chère de cette carte est à ${eur(c.cml)}` : ''}${c.set.reg === 'ja' ? ' (les cartes asiatiques sont moins suivies)' : ''}.</div></div>`;
   if (PKM) return coteSection(c);
   const low = pf(c, 'low'), trd = pf(c, 'trend'), a30 = pf(c, 'avg30'), a7 = pf(c, 'avg7'), a1 = pf(c, 'avg1'), holo = pf(c, 'trendHolo');
   const main = trd != null ? trd : low;
   const steps = [['Moy. 30 j', a30], ['Moy. 7 j', a7], ['Hier', a1], ['Aujourd’hui', trd]].filter(x => x[1] != null && x[1] > 0);
   const chart = steps.length >= 2 ? `<div class="steps">${steps.map(([l, v]) => `<div><div class="lab">${l}</div><div class="num">${eur(v)}</div></div>`).join('')}</div>` : '';
   const delta = a30 ? (main - a30) / a30 : null;
-  return `<div class="sect between"><h2 class="h2">Prix</h2><span class="sub">${esc(SRC())}${SRC() === 'Cardmarket' ? ', ' + tr('toutes langues') : ' (' + tr('États-Unis') + ')'}</span></div>
+  return `<div class="sect between"><h2 class="h2">Prix</h2><span class="sub">${esc(SRCc(c))}${SRCc(c) === 'Cardmarket' ? ', ' + tr('toutes langues') : ' (' + tr('États-Unis') + ')'}</span></div>
   <div class="pad stack">
     <div class="prices">${trd != null ? `<div><div class="lab">Tendance</div><div class="val num">${eur(main)}</div></div>` : ''}<div><div class="lab">Prix bas</div><div class="val num">${eur(low)}</div></div>${inTab ? '' : `<div><div class="lab">Sur 30 jours</div><div class="val num ${delta == null ? '' : delta >= 0 ? 'gain' : 'loss'}">${delta == null ? '—' : (delta >= 0 ? '+' : '') + Math.round(delta * 100) + ' %'}</div></div>`}</div>
     <div class="panel">${chart || `<div class="small">${trd == null ? 'Cardmarket ne calcule pas encore de tendance pour cette carte : seul le prix le plus bas en vente est connu.' : 'Pas assez de ventes récentes pour comparer.'}</div>`}
       ${holo ? `<div class="small" style="margin-top:6px">${F('Version reverse / holo : {0}', eur(holo))}</div>` : ''}
       ${eurNote(main) ? `<div class="small" style="margin-top:4px">${eurNote(main)} · taux ${RATES.approx ? 'approximatif' : 'BCE du ' + fdate(RATES.date)}</div>` : ''}
       ${(() => { const r = setRank(c); return r && r.of >= 5 ? `<div class="small" style="margin-top:6px">${F('Rang dans le set : {0} sur {1} cartes cotées · cote médiane du set {2}', `${r.rank}<sup>${ordSuffix(r.rank)}</sup>`, r.of, eur(r.median))}</div>` : ''; })()}
-      <div class="small" style="margin-top:6px">${SRC() === 'Cardmarket' ? `Guide de prix Cardmarket du ${fdate(priceDate())} : une seule cote, toutes langues et tous états confondus.` : `Prix de cette impression sur ${esc(SRC())} (marché américain), converti depuis le dollar.${c.cml ? ` Sur Cardmarket, la version la moins chère de cette carte (toutes impressions) est à ${eur(c.cml)}.` : ''}`}</div></div>
+      <div class="small" style="margin-top:6px">${SRCc(c) === 'Cardmarket' ? `Guide de prix Cardmarket du ${fdate(priceDate())} : une seule cote, toutes langues et tous états confondus.` : `Prix de cette impression sur ${esc(SRCc(c))} (marché américain), converti depuis le dollar.${c.cml ? ` Sur Cardmarket, la version la moins chère de cette carte (toutes impressions) est à ${eur(c.cml)}.` : ''}`}</div></div>
   </div>`;
 }
 function upcomingSections(c) {
@@ -4772,7 +4866,9 @@ function upcomingSections(c) {
 
 /* Annonces eBay en cours (fiche, onglet Prix) : lues par le serveur CallIt! (cloudflare/ebay.js, API Browse d'eBay,
    compte développeur accepté le 04/12/2026). Ce sont des PRIX DEMANDÉS, pas des ventes : eBay ne donne les ventes
-   qu'avec Marketplace Insights, sur demande. Le bloc reste caché tant que le serveur ne répond pas. */
+   qu'avec Marketplace Insights, sur demande. Le bloc reste caché tant que le serveur ne répond pas.
+   Promo d'événement sans fiche Cardmarket (Pikachu Illustrator…) : pas de résumé des prix, les moins chères sont des
+   reproductions (« dès 3 € » vu le 04/12/2026) ; une phrase de prudence à la place (Jérémie, 04/12/2026). */
 const ebayQuery = (c, l) => PKM ? cardName(c, l) + (c.nn ? '' : ' ' + numLabel(c)) : (c.n.en || cardName(c)) + ' ' + c.num + (GAME === 'mtg' ? ' ' + c.set.name.en : '');
 const EBAY_ANN = new Map();
 async function loadEbay() {
@@ -4822,7 +4918,7 @@ function cleanSeries(pts) {
    puis un choix de source au-dessus de la courbe. Repères : les moyennes de vente du guide du jour, placées 30 et 7 jours
    avant la date du guide, en attendant que nos relevés couvrent la période. */
 const HIST_SOURCES = [{
-  id: 'cm', nom: () => SRC(),
+  id: 'cm', nom: () => 'Cardmarket', // l'historique vient toujours du guide Cardmarket, même quand le prix affiché est TCGplayer (Yu-Gi-Oh!)
   reperes: c => {
     const m = PKM ? (quote(c) || {}).m : null, a30 = m ? m[4] : pf(c, 'avg30'), a7 = m ? m[3] : pf(c, 'avg7');
     const g = new Date((priceDate() || new Date().toISOString()).slice(0, 10) + 'T12:00:00');
@@ -5287,11 +5383,11 @@ function ficheDelta(c) {
 }
 function fichePrice(c, lang) {
   const pr = price(c);
-  if (!(pr > 0)) return `<div class="panel fc-price"><div class="fc-lab">${tr('Pas encore de cote')}</div><div class="small">${c.cml ? F('La version la moins chère de cette carte (toutes impressions) est à {0} sur Cardmarket.', `<b>${eur(c.cml)}</b>`) : c.set.reg === 'ja' ? tr('Les cartes asiatiques sont peu vendues en Europe.') : ''}</div><div style="margin-top:8px">${cmQuick(c, lang)}</div></div>`;
+  if (!(pr > 0)) return `<div class="panel fc-price"><div class="fc-lab">${tr(evRare(c) ? 'Pas de cote' : 'Pas encore de cote')}</div><div class="small">${c.cml ? F('La version la moins chère de cette carte (toutes impressions) est à {0} sur Cardmarket.', `<b>${eur(c.cml)}</b>`) : evRare(c) ? tr('Carte de récompense très rare, absente de Cardmarket.') : c.set.reg === 'ja' ? tr('Les cartes asiatiques sont peu vendues en Europe.') : ''}</div>${offresBtn(c)}</div>`;
   const q = PKM ? quote(c) : null, bas = q && q.src === 'bas', dl = ficheDelta(c);
   const pill = !dl ? '' : `<span class="fc-pill ${dl.weak || !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}">${dl.d > 0 ? '+' : ''}${dl.d} % ${tr('sur 30 jours')}${dl.weak ? ' · ' + tr('à confirmer') : ''}</span>`;
-  const src = PKM ? F('Cote Cardmarket du {0}, toutes langues', new Date((priceDate() || '').slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })) : F('{0}, toutes langues', esc(SRC()));
-  return `<div class="panel fc-price"><div class="fc-lab">${bas ? tr('Pas de vente récente. Offre la moins chère :') : tr('Vaut environ')}</div><div class="fc-vrow"><div class="fc-v num">${eurC(pr)}</div>${cmQuick(c, lang)}</div><div class="small">${src}</div>${pill}</div>`;
+  const src = PKM ? F('Cote Cardmarket du {0}, toutes langues', new Date((priceDate() || '').slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })) : c.pu ? 'TCGplayer (' + tr('États-Unis') + ')' : F('{0}, toutes langues', esc(SRC()));
+  return `<div class="panel fc-price"><div class="fc-lab">${bas ? tr('Pas de vente récente. Offre la moins chère :') : tr('Vaut environ')}</div><div class="fc-v num">${eurC(pr)}</div><div class="small">${src}</div>${pill}${offresBtn(c)}</div>`;
 }
 function viewCard(key, params) {
   const c = BYKEY.get(key);
@@ -5310,15 +5406,18 @@ function viewCard(key, params) {
   const ownedHtml = owned.length ? `<div class="pad" style="margin-top:14px"><div class="panel fc-owned"><div class="between"><b>${tr('Dans ma collection')}</b><span class="sub">${pl(owned.reduce((s, it) => s + (it.qty || 1), 0), 'exemplaire', 'exemplaires')}</span></div>${owned.map(it => `<div class="line"><span class="mid"><b>${esc(tr(LANG[it.lang] ? LANG[it.lang].name : it.lang))} · ${it.grader ? esc(it.grader + ' ' + (it.grade || '')) : esc(tr('Brute')) + ' · ' + esc((CONDS.find(x => x[0] === it.cond) || ['', '—'])[1])}</b><span>${it.qty > 1 ? it.qty + ' × · ' : ''}${F('payée {0}', it.paid != null ? money(it.paid, it.cur) : '—')}${it.date ? ' · ' + esc(it.date) : ''}${it.note ? ' · ' + esc(it.note) : ''}</span>${ctrLigne(it) ? `<span class="small" style="white-space:normal">${esc(F('Centrage'))} : ${esc(ctrLigne(it))}</span>` : ''}</span><button class="btn small" data-act="edit" data-id="${it.id}">${tr('Modifier')}</button></div>`).join('')}</div></div>` : '';
   const imgLangs = isVintage(c) && c.langs.length > 1 ? `<div class="small fc-imgl">${params.get('img') ? `<a href="#/carte/${encodeURIComponent(c.key)}">${tr('Revenir à l\'image nette (anglaise)')}</a>` : `${tr('Image anglaise, plus nette.')} ${tr('Autres langues :')} ${c.langs.filter(l => l !== 'en').slice(0, 3).map(l => `<a href="#/carte/${encodeURIComponent(c.key)}?img=${l}">${LANG[l].short}</a>`).join(' · ')}`}</div>` : '';
   const T = [['prix', tr('Prix')], ['infos', tr('Infos')], ['vendre', tr('Vendre')], ['centrage', tr('Analyse')]];
+  // Onglet « Objets » seulement quand des objets à l'image du Pokémon existent (liste dans revenus.js)
+  const objetsTab = revExtra('objets', c);
+  if (objetsTab) T.push(['objets', tr('Objets')]);
   if (!T.some(t => t[0] === ficheTab)) ficheTab = 'prix';
   const panel = (k, html) => `<div class="fc-panel" role="tabpanel" id="fp-${k}" aria-labelledby="ft-${k}"${ficheTab === k ? '' : ' hidden'}>${html}</div>`;
   const prixTab = (c.p && (!PKM || quote(c)) ? upcomingSections(c) + (PKM ? coteSection(c, true) : priceSection(c, true)) : priceSection(c)) + `
   <div class="pad stack" style="margin-top:16px">
-    <div class="panel fc-ebay" id="fc-ebay" data-q="${esc(ebayQuery(c, langsSel[0]))}" hidden></div>
+    ${evRare(c) ? '' : `<div class="panel fc-ebay" id="fc-ebay" data-q="${esc(ebayQuery(c, langsSel[0]))}" hidden></div>`}
     <a class="extlink" href="${esc(ebay.url)}" target="_blank" rel="noopener sponsored"><b>${F('Chercher sur eBay.{0}', esc(ebayDom))}</b><span class="small">${esc(linkTag(ebay))}</span></a>
   </div>` + cmOffers(c, langsSel) + `
   <div class="pad stack" style="margin-top:16px">
-    <label class="panel setrow" style="border-bottom:0"><span style="font-size:var(--t-m);font-weight:600">${tr('N\'importe quelle langue me va pour cette carte')}</span><input type="checkbox" data-act="anylang" data-key="${esc(c.key)}" ${anyLang.has(c.key) ? 'checked' : ''}></label>
+    <label class="panel fc-anylang"><span><b>${tr('Toutes les langues me vont')}</b><span class="small">${tr('Cette carte s\'affichera dans toutes les langues')}</span></span><input type="checkbox" data-act="anylang" data-key="${esc(c.key)}" ${anyLang.has(c.key) ? 'checked' : ''}></label>
   </div>`;
   const infosTab = `<div class="pad" style="margin-top:16px"><div class="panel stack fc-facts" style="gap:10px">
     ${c.set.reg === 'ja' && c.n.ja && c.n.ja !== cardName(c) && !(c.n.en && c.n.ja === c.n.en) ? `<div class="setrow"><span>${tr('Nom japonais')}</span><b>${esc(c.n.ja)}</b></div>` : ''}
@@ -5349,8 +5448,8 @@ function viewCard(key, params) {
   <div class="pad btns" style="margin-top:12px"><button class="btn primary" data-act="add" data-key="${esc(c.key)}">${tr('Ajouter à ma collection')}</button><button class="btn wishbtn${w ? ' on' : ''}" data-act="heart" data-key="${esc(c.key)}" aria-pressed="${!!w}">${icon('heart', 18)} ${w ? tr('Dans mes envies') : tr('Envie')}</button></div>
   ${w ? `<div class="pad small" style="margin-top:6px">${F('Dans « {0} »', esc((wish.folders.find(f => f.id === w.folder) || {}).name || ''))}${w.max != null ? ' · max ' + money(w.max) : ''} · <a href="#" data-act="wishsheet" data-key="${esc(c.key)}">${tr('Ranger / prix max')}</a></div>` : ''}
   ${ownedHtml}
-  <div class="fc-tabs" role="tablist" aria-label="${esc(tr('Sections de la fiche'))}">${T.map(([k, l]) => `<button role="tab" id="ft-${k}" aria-controls="fp-${k}" aria-selected="${ficheTab === k}" data-act="ftab" data-v="${k}">${l}</button>`).join('')}</div>
-  ${panel('prix', prixTab)}${panel('infos', infosTab)}${panel('vendre', vendreTab)}${panel('centrage', centrageTab)}
+  <div class="fc-tabs${T.length > 4 ? ' fc-tabs-5' : ''}" role="tablist" aria-label="${esc(tr('Sections de la fiche'))}">${T.map(([k, l]) => `<button role="tab" id="ft-${k}" aria-controls="fp-${k}" aria-selected="${ficheTab === k}" data-act="ftab" data-v="${k}">${l}</button>`).join('')}</div>
+  ${panel('prix', prixTab)}${panel('infos', infosTab)}${panel('vendre', vendreTab)}${panel('centrage', centrageTab)}${objetsTab ? panel('objets', objetsTab) : ''}
   </div></div>
   ${c.x ? `<div class="pad" style="margin-top:12px"><div class="note">${tr('Pas encore d’image ni de détails pour cette carte.')}</div></div>` : neighbours(c)}
   ${samePoke.length ? `<div class="sect between"><h2 class="h2">${F('Autres versions de {0}', esc(speciesName(c.dex) || cardName(c)))}</h2><a class="sub" href="#/recherche?dex=${c.dex}">tout voir</a></div><div class="pad chips scroll" style="padding-bottom:10px">${[['prix-', 'Prix ↓'], ['prix+', 'Prix ↑'], ['recent', 'Plus récentes'], ['ancien', 'Plus anciennes']].map(([k, l]) => `<button class="chip${verSort === k ? ' on' : ''}" data-act="vsort" data-v="${k}">${l}</button>`).join('')}</div><div class="hrow versions">${samePoke.map(x => tile(x, { meta: (verSort.startsWith('prix') ? (price(x) ? eurC(price(x)) : 'sans cote') : year(x.set)) + ' · ' + setName(x.set) })).join('')}</div>` : ''}
@@ -5373,8 +5472,19 @@ const cmProductUrl = (c, langs, cond) => {
    (celle de l'exemplaire ou du lien, sinon les langues affichées, sinon toutes). CallIt! ne lit rien sur Cardmarket et ce
    n'est pas un lien partenaire : s'il le devient, l'écrire à côté du bouton. Sans produit connu : recherche par nom. */
 // Bouton de la fiche : ouvre la fenêtre « Voir les offres » (langue + état minimum, puis eBay ou Cardmarket ; eBay toujours avant Cardmarket, demande de Jérémie du 30/11/2026)
+/* « Voir les offres » (04/12/2026, choix de Jérémie) : les annonces eBay (brute, gradée, Europe) et les offres Cardmarket sont
+   déjà dans l'onglet Prix ; le bouton y descend au lieu d'ouvrir une fenêtre. « dès … » = l'offre la moins chère sur Cardmarket. */
+function offresBtn(c) {
+  const low = pf(c, 'low');
+  return `<button type="button" class="fc-offres" data-act="offres"><span>${tr('Voir les offres')}<small>${tr('eBay et Cardmarket')}</small></span><span class="p">${low > 0 ? F('dès {0}', eur(low)) : ''}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>`;
+}
+function allerAuxOffres() {
+  if (ficheTab !== 'prix') { const t = app.querySelector('.fc-tabs [data-v="prix"]'); if (t) t.click(); }
+  const e = document.getElementById('fc-ebay'), cible = e && !e.hidden ? e : app.querySelector('#fp-prix .extlink') || app.querySelector('#fp-prix .cm-offers');
+  if (cible) cible.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+}
 function cmQuick(c, lang) {
-  return `<button class="btn small fc-cm" data-act="cmgo" data-key="${esc(c.key)}"${lang ? ` data-lang="${esc(lang)}"` : ''}><span>${tr('Voir les offres')}</span><span class="fc-cmwhat">eBay · Cardmarket</span></button>`;
+  return `<button class="btn small soft fc-cm" data-act="cmgo" data-key="${esc(c.key)}"${lang ? ` data-lang="${esc(lang)}"` : ''} aria-label="${esc(F('Voir les offres de {0} sur eBay ou Cardmarket', cardName(c)))}"><span class="fc-cm-t">eBay · Cardmarket</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button>`;
 }
 // Petit lien des résultats de recherche (la vignette entière reste le lien vers la fiche) : ouvre la même fenêtre
 const cmGo = c => `<span class="cm-go" role="button" tabindex="0" data-act="cmgo" data-key="${esc(c.key)}" aria-label="${esc(F('Voir les offres de {0} sur eBay ou Cardmarket', cardName(c)))}">${tr('Offres')} ↗</span>`;
@@ -5396,9 +5506,9 @@ function openCmSheet(key, lang0) {
     const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(PKM ? cardName(c, ql) + ' ' + numLabel(c) + (lang && EBAY_WORD[lang] ? ' ' + EBAY_WORD[lang] : '') : (c.n.en || cardName(c)) + ' ' + c.num + (GAME === 'mtg' ? ' ' + c.set.name.en : ''))}`);
     const chip = (on, act, v, l) => `<button type="button" class="chip${on ? ' on' : ''}" data-${act}="${v}" aria-pressed="${on}">${l}</button>`;
     d.innerHTML = `<form class="sheet-in" method="dialog"><div class="between"><b style="font-size:var(--t-l)">${esc(cardName(c))}</b><span class="sub">${esc(numLabel(c))}</span></div>
-    <div class="stack" style="gap:8px"><div class="small" style="font-weight:600">${tr('Langue')}</div><div class="chips wrap">${mine.length > 1 ? chip(!lang, 'l', '', esc(tr('Toutes mes langues'))) : ''}${mine.map(l => chip(lang === l || mine.length === 1, 'l', l, esc(tr(LANG[l].name)))).join('')}</div>
+    <div class="stack" style="gap:8px"><div class="small" style="font-weight:600">${tr('Langue')}</div><div class="chips wrap">${mine.length > 1 ? chip(!lang, 'l', '', esc(tr('Toutes mes langues'))) : ''}${mine.map(l => chip(lang === l || mine.length === 1, 'l', l, langFlag(l) + esc(tr(LANG[l].name)))).join('')}</div>
     ${S.excluded.length ? '' : `<a class="small" href="#/langues">${tr('Choisir mes langues dans les réglages')}</a>`}</div>
-    <div class="stack" style="gap:8px"><div class="small" style="font-weight:600">${tr('État minimum')}</div><div class="chips wrap">${CONDS.slice(0, 6).map(([k, n]) => chip(k === cond, 'c', k, `${k}<span class="cnd-n">${esc(tr(n))}</span>`)).join('')}</div></div>
+    <div class="stack" style="gap:8px"><div class="small" style="font-weight:600">${tr('État minimum')}</div><div class="chips wrap">${CONDS.slice(0, 6).map(([k, n]) => chip(k === cond, 'c', k, `${condDot(k)}${k}<span class="cnd-n">${esc(tr(n))}</span>`)).join('')}</div></div>
     <div class="cm-go-row"><a class="btn primary" href="${esc(eb.url)}" target="_blank" rel="noopener${eb.partner ? ' sponsored' : ''}">eBay ↗</a><span class="small">${esc(lang ? F('Annonces en {0}', langNames([lang])[0]) : tr('Toutes les annonces'))} · ${tr('état non filtré')}<br>${esc(linkTag(eb))}</span></div>
     <div class="cm-go-row"><a class="btn" href="${esc(cmUrl)}" target="_blank" rel="noopener">Cardmarket ↗</a><span class="small">${c.cm ? esc([lang ? tr(LANG[lang].name) : tr('Toutes mes langues'), cond === 'MT' ? 'Mint' : F('{0} ou mieux', cond)].join(' · ')) : tr('recherche par nom')}<br>${tr('lien externe, sans commission')}</span></div>
     <div class="btns"><button class="btn" value="close">${tr('Fermer')}</button></div></form>`;
@@ -5416,13 +5526,14 @@ function cmOffers(c, langsSel) {
   const cond = COND_RANK[cmCond] != null ? cmCond : S.minCond;
   const langs = langsSel.filter(l => CM_LANG[l]);
   const condLabel = cond === 'MT' ? 'Mint' : F('{0} ou mieux', cond);
-  const row = (label, ls) => `<a class="extlink" href="${cmProductUrl(c, ls, cond)}" target="_blank" rel="noopener"><b>${label}</b><span class="small">${esc(condLabel)}</span></a>`;
+  // L'état est déjà choisi juste au-dessus (pastilles) : pas besoin de le répéter sur chaque ligne (04/12/2026, Jérémie)
+  const row = (label, ls) => `<a class="extlink" href="${cmProductUrl(c, ls, cond)}" target="_blank" rel="noopener" aria-label="${esc(label.replace(/<[^>]+>/g, '') + ' · ' + condLabel)}"><b>${label}</b><span class="small" aria-hidden="true">↗</span></a>`;
   return `<div class="sect between"><h2 class="h2">Premier prix par langue</h2><span class="sub">Cardmarket</span></div>
   <div class="pad"><div class="small" style="font-weight:600;margin-bottom:6px">État minimum</div></div>
-  <div class="pad chips scroll">${CONDS.slice(0, 6).map(([k, n]) => `<button class="chip${k === cond ? ' on' : ''}" data-act="cmcond" data-v="${k}" aria-pressed="${k === cond}">${k}<span class="cnd-n">${esc(tr(n))}</span></button>`).join('')}</div>
+  <div class="pad chips scroll">${CONDS.slice(0, 6).map(([k, n]) => `<button class="chip${k === cond ? ' on' : ''}" data-act="cmcond" data-v="${k}" aria-pressed="${k === cond}">${condDot(k)}${k}<span class="cnd-n">${esc(tr(n))}</span></button>`).join('')}</div>
   <div class="pad stack" style="margin-top:10px">
-    ${langs.map(l => row(esc(LANG[l].name), [l])).join('')}
-    ${langs.length > 1 ? row(esc(F('Toutes mes langues ({0})', langs.map(l => LANG[l].short).join(', '))), langs) : ''}
+    <div class="cm-langs">${langs.map(l => row(langFlag(l) + esc(tr(LANG[l].name)), [l])).join('')}</div>
+    ${langs.length > 1 ? row(esc(tr('Toutes mes langues')), langs) : ''}
     ${langs.length ? '' : row('Toutes les langues', [])}
     <div class="small">Liens externes, sans commission. CallIt! ne lit pas les offres à ta place.</div>
   </div>`;
@@ -5540,7 +5651,7 @@ function viewLangs() {
   <div class="sect small" style="font-weight:600">Où appliquer l'exclusion</div>
   <div class="pad"><div class="panel" style="padding-top:0;padding-bottom:0">
    <label class="setrow"><span style="font-size:var(--t-m);font-weight:600">Recherche et Galerie</span><input type="checkbox" data-act="exclsearch" ${S.exclSearch ? 'checked' : ''}></label></div>
-  <div class="note stack" style="margin-top:14px;gap:6px"><span>Les autres langues sont masquées des résultats. Elles restent consultables à tout moment avec « voir ».</span><span>Pour une exception, ouvre la fiche de la carte : « N'importe quelle langue me va pour cette carte ».</span></div></div>${tabs('reglages')}`;
+  <div class="note stack" style="margin-top:14px;gap:6px"><span>Les autres langues sont masquées des résultats. Elles restent consultables à tout moment avec « voir ».</span><span>Pour une exception, ouvre la fiche de la carte : « Toutes les langues me vont ».</span></div></div>${tabs('reglages')}`;
 }
 
 /* ---------- Formulaire d'ajout / modification ---------- */
@@ -5681,7 +5792,7 @@ function openFeedback() {
 /* « Envoyer ce scan à CallIt! » (30/11/2026, demandé par Jérémie) : quand le scan ne reconnaît pas la carte (ou pas la bonne),
    la personne peut, si elle le veut, nous envoyer la photo du recto et ce que le scanner a lu, pour qu'on corrige la
    reconnaissance. Rien ne part sans son geste. Table « retours » (kind « bug », texte commençant par « Scan pas reconnu »). */
-const itVert = t => esc(t).replace(/CallIt!/g, 'Call<span class="it">It!</span>'); // « It! » toujours en vert
+const itVert = t => esc(t).replace(/CallIt!/g, '<span class="marque"><span class="call">Call</span><span class="it">It!</span></span>'); // « It! » toujours en vert
 const scanEnvoiBtn = () => `<button type="button" class="linkbtn small scan-envoi" data-act="scanenvoi">${itVert(tr('Carte pas reconnue ? Aide-nous à comprendre pourquoi : envoie ce scan à CallIt!'))}</button>`;
 function openEnvoiScan() {
   const st = scanState; if (!st) return;
@@ -5860,7 +5971,7 @@ function viewTester() {
   const invite = `<button type="button" class="btn" data-act="testinvite">${phoneIc()}Inviter un ami</button>`;
   return `<div class="top">${backBtn()}<h1 class="title">Devenir testeur</h1></div>
   <div class="pad stack" style="gap:14px;margin-top:8px;max-width:560px">
-  <p style="font-size:var(--t-m);line-height:1.45;margin:0">Essaie l’appli Call<span class="it">It!</span> sur ton téléphone avant sa sortie. Tu l’installes gratuitement et tu nous dis ce qui va et ce qui ne va pas.</p>
+  <p style="font-size:var(--t-m);line-height:1.45;margin:0">Essaie l’appli <span class="marque"><span class="call">Call</span><span class="it">It!</span></span> sur ton téléphone avant sa sortie. Tu l’installes gratuitement et tu nous dis ce qui va et ce qui ne va pas.</p>
   <div class="face" role="group" aria-label="Ton téléphone" style="align-self:flex-start">${[['android', 'Android'], ['ios', 'iPhone']].map(([k, l]) => `<button type="button" data-act="testos" data-v="${k}" aria-pressed="${testerOs === k}">${l}</button>`).join('')}</div>
   ${steps && !done ? `<ol class="tst-steps">${steps.map(t => `<li>${t}</li>`).join('')}</ol>` : ''}
   ${tf ? `<div class="panel tst-row"><a class="btn primary" href="${esc(TESTFLIGHT_LIEN)}" target="_blank" rel="noopener">Rejoindre le test iPhone</a><span class="small">Ça marche tout de suite, sans inscription.</span></div>`
@@ -5929,6 +6040,7 @@ document.addEventListener('click', e => {
   const a = el.dataset.act;
   if (a === 'reload') { location.reload(); return; }
   if (a === 'gamechip') { switchGame(el.dataset.v); return; }
+  if (a === 'wjeu') { toggleWelcomeGame(el.dataset.v); return; }
   if (a === 'welcome') { welcomeFace = el.dataset.v; presetLangs(); saveS(); window.scrollTo(0, 0); render(); }
   else if (a === 'wback') { welcomeFace = null; render(); }
   // « C'est parti » : arrivé par un lien vers une page précise (compte, recherche, annonce…), on y reste ; sinon l'accueil
@@ -5988,6 +6100,7 @@ document.addEventListener('click', e => {
   else if (a === 'scanctr') { const f = scanFile, c = scanState && scanState.sure && scanState.results[0]; if (f) { ctrRepart(); location.hash = '#/centrage' + (c ? '?carte=' + encodeURIComponent(c.key) : ''); setTimeout(() => ctrLoad(f), 60); } }
   else if (a === 'scanclose') { scanState = null; const { q } = parseHash(); if (q.get('scan')) { q.delete('scan'); location.hash = '#/recherche' + (q.toString() ? '?' + q : ''); } else render(); }
   else if (a === 'heart') { e.preventDefault(); e.stopPropagation(); toggleWish(el.dataset.key); }
+  else if (a === 'offres') { e.preventDefault(); allerAuxOffres(); }
   else if (a === 'cmgo') { e.preventDefault(); e.stopPropagation(); openCmSheet(el.dataset.key, el.dataset.lang); }
   else if (a === 'deckwish') { e.preventDefault(); deckWish(el.dataset.id); }
   else if (a === 'ctrside') { if (el.dataset.v !== CTR.side) { CTR.faces[CTR.side] = { img: CTR.img, L: CTR.L, sel: CTR.sel, ia: CTR.ia }; CTR.side = el.dataset.v; const f = CTR.faces[CTR.side] || {}; CTR.img = f.img || null; CTR.L = f.L || null; CTR.sel = f.sel || 0; CTR.ia = f.ia || null; CTR.zoom = 1; CTR.sx = CTR.sy = 0; if (typeof RD !== 'undefined') RD.open = false; } render(); if (!el.closest('.ctr-pli')) window.scrollTo(0, 0); }
@@ -6136,6 +6249,9 @@ function render(keepFocus) {
   // Pages ouvertes exprès (30/11/2026) : le compte (Réglages), le scanner et ses suites passent avant Bienvenue. Avant, « Créer mon
   // compte » (page du lien partagé, « Ma carte », Mes analyses) montrait Bienvenue puis l'accueil : le formulaire n'apparaissait jamais.
   // Les autres pages (ex. #/scan, qui a besoin du profil) gardent Bienvenue, puis « C'est parti » y mène (wdone).
+  // Première visite (30/11/2026, demande de Jérémie) : plus d'écrans de réglages avant l'accueil. Pokémon, Galerie, langues
+  // de départ (la sienne, anglais, japonais) ; tout se change dans Réglages. Les 3 visiteurs sur 4 qui partaient voient tout de suite l'accueil.
+  if (!S.face) { presetLangs(); S.face = 'galerie'; S.langsSet = true; saveS(); applyTheme(); }
   if (!S.face && !['carte', 'centrage', 'testeur', 'reglages', 'scanner', 'ma-carte', 'analyses'].includes(parts[0])) { app.innerHTML = (welcomeFace ? '' : expiredBanner()) + viewWelcome(); app.dataset.r = 'bienvenue'; document.title = 'CallIt!'; return; }
   const r = parts[0] || '';
   app.dataset.r = r; delete app.dataset.apercu;

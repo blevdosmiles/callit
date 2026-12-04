@@ -94,7 +94,7 @@
     row(tr('État'), condTxt(w).replace(/<[^>]+>/g, ''));
     row(tr('Langues'), langsTxt(c, w));
     if (w.m) row(tr('Prix maximum'), maxTxt(w));
-    const p = price(c); if (p) { g.fillStyle = '#7a7e83'; g.font = `500 22px ${SAN}`; wrap(g, F('Cote {0} du jour : {1}', SRC(), eurC(p)), tw, `500 22px ${SAN}`).forEach(t => { g.fillText(t, tx, y); y += 30; }); }
+    const p = price(c); if (p) { g.fillStyle = '#7a7e83'; g.font = `500 22px ${SAN}`; wrap(g, F('Cote {0} du jour : {1}', SRCc(c), eurC(p)), tw, `500 22px ${SAN}`).forEach(t => { g.fillText(t, tx, y); y += 30; }); }
     // bas : appel à répondre + adresse
     g.fillStyle = '#16161a'; g.font = `600 34px ${SAN}`; g.textBaseline = 'middle'; g.fillText(tr('Les offres pour cette carte :'), 64, 1060);
     g.fillStyle = '#7a7e83'; g.font = `500 24px ${SAN}`; g.fillText(tr('eBay et Cardmarket, filtrés, sur callitcards.com'), 64, 1108);
