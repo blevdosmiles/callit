@@ -4751,18 +4751,23 @@ const ebayApiQuery = c => {
   return q(noms);
 };
 const EBAY_ANN = new Map();
+let ebayLang = load('ebayLang', ''); // langue choisie pour les annonces eBay (« » = toutes), gardée sur l'appareil
 // Pays dont l'eBay est en Europe : on y regarde aussi eBay.fr, .it, .de, .es et .co.uk (« Moins cher ailleurs en Europe »)
 const EBAY_EU = new Set(['fr', 'it', 'de', 'es', 'co.uk', 'befr', 'nl', 'at', 'ch', 'ie', 'pl']);
 const enEur = (v, cur) => cur === 'EUR' ? v : (rate(cur) ? v / rate(cur) : null);
 async function loadEbay() {
   const box = document.getElementById('fc-ebay'); if (!box || !box.dataset.q) return;
-  const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, k = box.dataset.q + '|' + m + (SPORT_ON ? '|s' : '');
+  const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, k = box.dataset.q + '|' + m + (SPORT_ON ? '|s' : '') + '|' + ebayLang;
   let d = EBAY_ANN.get(k);
   if (d === undefined) {
-    try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q: box.dataset.q, m, sport: SPORT_ON ? '1' : '0', eu: EBAY_EU.has(m) ? '1' : '0' })); d = r.ok ? await r.json() : null; } catch (e) { d = null; }
+    try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q: box.dataset.q, m, sport: SPORT_ON ? '1' : '0', eu: EBAY_EU.has(m) ? '1' : '0', l: ebayLang })); d = r.ok ? await r.json() : null; } catch (e) { d = null; }
     EBAY_ANN.set(k, d);
   }
-  if (!document.body.contains(box) || !d || !d.total) return;
+  if (!document.body.contains(box) || !d || (!d.total && !ebayLang)) return;
+  // Boutons de langue : celles qu'on trouve dans les annonces de ce site, avec leur nombre (eBay range la langue à part)
+  const lg = (d.langues || []).filter(x => LANG[x.code] || x.code === 'zh');
+  const nomL = c => tr(LANG[c] ? LANG[c].name : 'Chinois');
+  const puces = lg.length > 1 || ebayLang ? `<div class="fc-ebay-langs">${[['', tr('Toutes langues')], ...lg.map(x => [x.code, nomL(x.code) + ' · ' + x.n])].map(([c, t]) => `<button class="chip${c === ebayLang ? ' on' : ''}" data-act="ebaylang" data-v="${c}">${esc(t)}</button>`).join('')}</div>` : '';
   const b = d.brutes || {}, g = d.gradees || {}, cur = d.devise;
   const ligne = (lib, x) => x && x.n ? `<div class="between"><span>${esc(lib)}</span><span><b>${esc(F('dès {0}', moneyR(x.min, cur)))}</b> <span class="sub">· ${esc(F('milieu {0}', moneyR(x.med, cur)))} · ${x.n} ${esc(tr(x.n > 1 ? 'annonces' : 'annonce'))}</span></span></div>` : '';
   const ex = d.exemple && ebayLink(d.exemple.url);
@@ -4772,7 +4777,7 @@ async function loadEbay() {
   const lk = loin && ebayLink(loin.url);
   const loinHtml = loin ? `<div class="between"><span>${esc(tr('Moins cher en Europe'))}</span><a class="fc-ebay-loin" href="${esc(lk.url)}" target="_blank" rel="noopener${lk.partner ? ' sponsored' : ''}"><b>${esc(F('dès {0}', moneyR(loin.prix, loin.devise)))}</b> <span class="sub">· eBay.${esc(loin.site)} ↗</span></a></div>` : '';
   box.innerHTML = `<div class="between"><b>${esc(F('Sur eBay.{0} maintenant', ebayDomain()))}</b><span class="sub">${esc(F('{0} en tout', d.total))}</span></div>
-    ${ligne(tr('Non gradée'), b)}${ligne(tr('Gradée'), g)}${loinHtml}
+    ${puces}${d.total ? ligne(tr('Non gradée'), b) + ligne(tr('Gradée'), g) : `<div class="sub">${esc(F('Aucune annonce en {0} pour l’instant.', nomL(ebayLang)))}</div>`}${loinHtml}
     <div class="fc-ebay-pied">${ex ? `<a class="btn small" href="${esc(ex.url)}" target="_blank" rel="noopener${ex.partner ? ' sponsored' : ''}">${esc(F('Voir la moins chère ({0})', moneyR(d.exemple.prix, cur)))}</a>` : ''}<span class="small">${esc(tr('Prix demandés, hors livraison. Pas des ventes.'))}${ex ? ' (' + esc(linkTag(ex)) + ')' : ''}</span></div>`;
   box.hidden = false;
 }
@@ -6041,6 +6046,7 @@ document.addEventListener('click', e => {
   else if (a === 'ftab') { ficheTab = el.dataset.v; app.querySelectorAll('.fc-tabs [role="tab"]').forEach(b => b.setAttribute('aria-selected', b === el)); app.querySelectorAll('.fc-panel').forEach(p => { p.hidden = p.id !== 'fp-' + ficheTab; }); }
   else if (a === 'fshare' && window.CallItCherche && !el.dataset.direct) shareChoice(el.dataset.key); // Partager la fiche ou « Je cherche cette carte » (cherche.js)
   else if (a === 'fshare') { const c = BYKEY.get(el.dataset.key), url = 'https://callitcards.com/' + location.hash; if (navigator.share) navigator.share({ title: c ? cardName(c) : 'CallIt!', url }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast(tr('Lien copié')), () => toast(F('Copie impossible'))); }
+  else if (a === 'ebaylang') { ebayLang = el.dataset.v || ''; save('ebayLang', ebayLang); loadEbay(); }
   else if (a === 'hp') { if (el.disabled) return; histPeriod = +el.dataset.v; drawHist(); }
   else if (a === 'amore') { artistShown += 30; render(); }
   else if (a === 'lang') { const v = el.dataset.v; if (!S.excluded.includes(v) && S.excluded.length >= LANGS.length - 1) { toast('Garde au moins une langue'); return; } S.excluded = S.excluded.includes(v) ? S.excluded.filter(x => x !== v) : [...S.excluded, v]; S.langsSet = true; saveS(); render(); }

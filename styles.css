@@ -765,6 +765,8 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 .fc-ebay { display: flex; flex-direction: column; gap: 8px; }
 .fc-ebay[hidden] { display: none; }
 .fc-ebay-loin { white-space: nowrap; text-decoration: none; color: inherit; }
+.fc-ebay-langs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -2px; padding: 2px; }
+.fc-ebay-langs::-webkit-scrollbar { display: none; }
 .fc-ebay-pied { display: flex; align-items: center; gap: 10px; }
 .fc-ebay-pied .btn { flex: none; }
 .fc-tabs { display: flex; gap: 4px; margin: 20px 16px 0; padding: 4px; background: var(--chip); border-radius: var(--r-pill); overflow-x: auto; scrollbar-width: none; }
