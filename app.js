@@ -5502,7 +5502,7 @@ function cmOffers(c, langsSel) {
   <div class="pad"><div class="small" style="font-weight:600;margin-bottom:6px">État minimum</div></div>
   <div class="pad chips scroll">${CONDS.slice(0, 6).map(([k, n]) => `<button class="chip${k === cond ? ' on' : ''}" data-act="cmcond" data-v="${k}" aria-pressed="${k === cond}">${condDot(k)}${k}<span class="cnd-n">${esc(tr(n))}</span></button>`).join('')}</div>
   <div class="pad stack" style="margin-top:10px">
-    ${langs.map(l => row(langFlag(l) + esc(tr(LANG[l].name)), [l])).join('')}
+    <div class="cm-langs">${langs.map(l => row(langFlag(l) + esc(tr(LANG[l].name)), [l])).join('')}</div>
     ${langs.length > 1 ? row(esc(tr('Toutes mes langues')), langs) : ''}
     ${langs.length ? '' : row('Toutes les langues', [])}
     <div class="small">Liens externes, sans commission. CallIt! ne lit pas les offres à ta place.</div>
