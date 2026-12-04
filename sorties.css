@@ -40,3 +40,8 @@ body[data-face="galerie"] .so-liste { border-color: transparent; }
   .so-mid > * { grid-column: 1; }
   .so-mid > .so-btns { grid-column: 2; grid-row: 1 / span 4; margin-top: 0; flex-wrap: nowrap; }
 }
+/* Vert par touches (règle 60-30-10) : jour des sorties à venir, liens, rappel activé */
+.so-card.fut .so-date { border-color: color-mix(in srgb, var(--gain) 45%, var(--line)); }
+.so-card.fut .so-date .d { color: var(--gain); }
+.btn.so-on { color: var(--gain); background: color-mix(in srgb, var(--gain) 12%, transparent); }
+.so-btns .btn.small[data-rappel]:not(.so-on) { color: var(--gain); border-color: var(--gain); }

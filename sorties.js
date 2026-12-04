@@ -200,7 +200,7 @@
     const prods = s.p.map(([nm, n]) => `<span class="so-tag">${esc(tr(nm))}${n ? ' · ' + F(n > 1 ? '{0} boosters' : '{0} booster', n) : ''}</span>`).join('');
     const avenir = estAVenir(s);
     const cm = `https://www.cardmarket.com/${UI === 'it' ? 'it' : UI === 'de' ? 'de' : UI === 'es' ? 'es' : UI === 'en' ? 'en' : 'fr'}/${GI.cm || 'Pokemon'}/Products/Search?searchString=${encodeURIComponent((s.n.en || '').replace(/^Mega Evolution—/, ''))}`;
-    return `<div class="so-card"><div class="so-date">${jour ? `<div class="d">${+s.d.slice(8)}</div><div class="m">${esc(MOIS(s.d, { month: 'short' }))}</div>${s.d.slice(0, 4) !== new Date().toISOString().slice(0, 4) ? `<div class="m">${s.d.slice(0, 4)}</div>` : ''}` : `<div class="m" style="margin-top:4px">${esc(MOIS(s.d, { month: 'short' }))}</div><div class="m">${s.d.slice(0, 4)}</div>`}</div>
+    return `<div class="so-card${avenir ? ' fut' : ''}"><div class="so-date">${jour ? `<div class="d">${+s.d.slice(8)}</div><div class="m">${esc(MOIS(s.d, { month: 'short' }))}</div>${s.d.slice(0, 4) !== new Date().toISOString().slice(0, 4) ? `<div class="m">${s.d.slice(0, 4)}</div>` : ''}` : `<div class="m" style="margin-top:4px">${esc(MOIS(s.d, { month: 'short' }))}</div><div class="m">${s.d.slice(0, 4)}</div>`}</div>
     <div class="so-mid"><b>${esc(nomSortie(s))}</b>${s.info ? `<span class="sub">${esc(tr(s.info))}</span>` : ''}${prods ? `<div class="so-tags">${prods}</div>` : ''}
     ${avenir && jour ? `<div class="row so-btns">${boutonRappel(s)}${s.zone !== 'jp' && s.n.en ? `<span class="so-liens">${boutonAmazon(s)}<a class="so-lien" href="${cm}" target="_blank" rel="noopener" title="${esc(tr('Précommandes'))}">Cardmarket ↗</a></span>` : ''}</div>` : ''}
     ${(() => { const src = s.src.filter(x => !SRC_COMMUNE.has(x.t)); return src.length ? `<div class="so-src">${tr('Source :')} ${src.map(x => `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(tr(x.t))}</a>`).join(' · ')}</div>` : ''; })()}</div></div>`;
@@ -220,7 +220,7 @@
   }
   function boutonRappel(s) {
     const on = RAPPELS.has(s.id);
-    return on ? `<button class="btn small soft" data-rappel="${esc(s.id)}" aria-pressed="true">✓ ${tr('Rappel mis')}</button>`
+    return on ? `<button class="btn small soft so-on" data-rappel="${esc(s.id)}" aria-pressed="true">✓ ${tr('Rappel mis')}</button>`
       : `<button class="btn small" data-rappel="${esc(s.id)}" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg> ${tr('Me prévenir')}</button>`;
   }
   async function basculer(id) {
