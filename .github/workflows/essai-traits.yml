@@ -1,0 +1,25 @@
+name: Essai traits des cartes
+# Essai unique (fil « Ranger les classeurs par couleur ») : grands traits de chaque pleine illustration.
+# À retirer avant toute fusion.
+on:
+  push:
+    branches: [claude/project-thread-dopch7]
+    paths: [essais/couleurs/traits.py, .github/workflows/essai-traits.yml]
+permissions:
+  contents: write
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q numpy pillow opencv-python-headless
+      - run: python essais/couleurs/traits.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add essais/couleurs/traits.json essais/couleurs/traits-dessin
+          git commit -m "Essai traits : résultats" && git pull --rebase && git push
