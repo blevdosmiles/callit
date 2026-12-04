@@ -172,3 +172,15 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-prof-l { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .so-rang { display: inline-flex; align-items: center; gap: 5px; font-size: var(--t-s); }
 .so-rang .mesa-bdg { display: inline-flex; }
+/* Image de profil tirée d'une carte (04/12/2026) */
+.so-av-img { box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+.so-av-btn { position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; flex: none; }
+.so-av-crayon { position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: var(--bg, #fff); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px var(--surface); }
+.so-av-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; max-height: 46vh; overflow-y: auto; }
+.so-av-grille .so-moi-carte { width: auto; }
+.so-av-grille .so-moi-carte .cimg { width: 100%; }
+.so-cadre { position: relative; width: min(220px, 56vw); aspect-ratio: 1; margin: 4px auto; border-radius: var(--r-m); overflow: hidden; touch-action: none; cursor: grab; }
+.so-cadre-img { position: absolute; inset: 0; }
+.so-cadre-rond { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0,0,0,.45), inset 0 0 0 2px rgba(255,255,255,.9); pointer-events: none; }
+.so-av-zoom { display: flex; gap: 10px; align-items: center; min-height: 44px; }
+.so-av-zoom input { flex: 1; accent-color: var(--gain); }

@@ -32,7 +32,22 @@
   const quand = d => { const s = (Date.now() - new Date(d)) / 1000; return s < 3600 ? F('{0} min', Math.max(1, Math.round(s / 60))) : s < 86400 ? F('{0} h', Math.round(s / 3600)) : s < 172800 ? tr('hier') : F('{0} j', Math.round(s / 86400)); };
   const initiale = p => esc((p || '?').slice(0, 1).toUpperCase());
   const couleur = id => ['#3a6ea5', '#b04a7a', '#b07a2a', '#5b8a5a', '#7a5ab0', '#a54a3a', '#3a8a8a'][parseInt(String(id).replace(/[^0-9a-f]/g, '').slice(0, 6) || '0', 16) % 7];
-  const av = (id, p, cl = '') => `<span class="so-av ${cl}" style="background:${couleur(id)}">${initiale(p)}</span>`;
+  /* Image de profil (04/12/2026, Jérémie : « laisse les cartes normales ») : un morceau de l'image officielle d'une carte,
+     cadré dans le rond (av_img + av_x/av_y en %, av_z = zoom). Lues par paquets (AV) pour toutes les pastilles affichées. */
+  const AV = new Map(); let avAttente = null;
+  const AV_OK = u => typeof u === 'string' && /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\/[A-Za-z0-9\/_.%~+-]{1,300}$/.test(u);
+  const avStyle = a => `background:#888 url("${a.i}") ${+a.x || 0}% ${+a.y || 0}% / ${Math.round((+a.z || 2) * 100)}% auto no-repeat`;
+  const av = (id, p, cl = '') => { const a = AV.get(id);
+    return a && AV_OK(a.i) ? `<span class="so-av so-av-img ${cl}" data-u="${esc(id)}" style="${esc(avStyle(a))}" aria-hidden="true"></span>`
+      : `<span class="so-av ${cl}" data-u="${esc(id)}" style="background:${couleur(id)}">${initiale(p)}</span>`; };
+  function lireAvatars() { // après chaque dessin : les comptes pas encore lus, en une requête
+    const ids = [...new Set([...document.querySelectorAll('.so-av[data-u]')].map(e => e.dataset.u))].filter(u => !AV.has(u) && /^[0-9a-f-]{36}$/.test(u)).slice(0, 100);
+    if (!ids.length || avAttente) return; ids.forEach(u => AV.set(u, null));
+    avAttente = client().then(c => c.from('sl_profils').select('user_id,av_img,av_x,av_y,av_z').in('user_id', ids)).then(({ data }) => {
+      let n = 0; (data || []).forEach(r => { if (AV_OK(r.av_img)) { AV.set(r.user_id, { i: r.av_img, x: r.av_x, y: r.av_y, z: r.av_z }); n++; } });
+      avAttente = null; if (n) dessiner();
+    }).catch(() => { avAttente = null; });
+  }
   const noteTxt = n => n == null ? '' : String(n).replace('.', ',');
 
   /* ---------- Compte et profil ---------- */
@@ -331,6 +346,58 @@
     return prof + liste + cartes;
   }
 
+  /* ---------- Choisir son image de profil (04/12/2026) ----------
+     1. une carte : sa collection (les plus chères d'abord) ou la recherche ; 2. cadrer dans le rond (glisser + zoom). */
+  const avCarteUrl = c => { try { const o = imgOrder(c, PKM ? prefLang(c) : 'x'); return o[0] ? new URL(imgUrl(c, o[0], 'high'), 'https://callitcards.com/').href : ''; } catch (e) { return ''; } };
+  function choisirAvatar() {
+    const d = document.createElement('dialog'); d.className = 'sheet';
+    const mine = typeof vtItems === 'function' ? vtItems().slice(0, 24).map(x => ({ c: x.c, it: x.it })) : [];
+    const grille = l => (l = l.map(x => ({ ...x, u: avCarteUrl(x.c) })).filter(x => AV_OK(x.u))).length ? l.map(x => `<button type="button" class="so-moi-carte" data-k="${esc(x.c.key)}" data-img="${esc(x.u)}" aria-label="${esc(cardName(x.c))}">${cimg(x.c, x.it ? { it: x.it } : {})}</button>`).join('') : '';
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Choisir une carte')}</b>
+      <input class="fld" type="search" name="q" placeholder="${tr('Chercher une carte')}" autocomplete="off">
+      <div class="so-av-grille">${grille(mine) || `<p class="small" style="margin:0">${tr('Cherche une carte par son nom.')}</p>`}</div>
+      <div class="btns">${AV.get(me.id) ? `<button class="btn" value="retirer">${tr('Retirer l’image')}</button>` : ''}<button class="btn" value="cancel">${tr('Annuler')}</button></div></form>`;
+    document.body.appendChild(d);
+    const g = d.querySelector('.so-av-grille'); let t = 0;
+    d.querySelector('[name=q]').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => {
+      const q = e.target.value.trim(); if (q.length < 2) { g.innerHTML = grille(mine); return; }
+      const r = (searchCards(new URLSearchParams({ q })) || []).slice(0, 60).map(c => ({ c }));
+      g.innerHTML = grille(r) || `<p class="small" style="margin:0">${tr('Aucune carte trouvée.')}</p>`; }, 250); });
+    g.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const c = BYKEY.get(b.dataset.k), u = b.dataset.img;
+      if (!AV_OK(u)) { toast(tr('Image indisponible pour cette carte.')); return; } d.close('carte'); cadrerAvatar(u, c ? cardName(c) : ''); });
+    d.addEventListener('close', () => { const v = d.returnValue; d.remove(); if (v === 'retirer') enregistrerAvatar(null); });
+    d.showModal();
+  }
+  function cadrerAvatar(url, c) {
+    const a = { i: url, x: 50, y: 22, z: 2.2 }, d = document.createElement('dialog'); d.className = 'sheet';
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Cadrer l’image')}</b>
+      <div class="row" style="gap:12px"><span class="small grow">${tr('Glisse pour choisir la zone, et zoome.')}</span><span class="small">${esc(c)}</span></div>
+      <div class="so-cadre"><div class="so-cadre-img"></div><div class="so-cadre-rond" aria-hidden="true"></div></div>
+      <label class="so-av-zoom"><span aria-hidden="true">−</span><input type="range" name="z" min="1" max="5" step="0.05" value="${a.z}" aria-label="${tr('Zoom')}"><span aria-hidden="true">+</span></label>
+      <div class="btns"><button class="btn" value="cancel">${tr('Annuler')}</button><button class="btn primary" value="ok">${tr('Enregistrer')}</button></div></form>`;
+    document.body.appendChild(d);
+    const im = d.querySelector('.so-cadre-img'), cadre = d.querySelector('.so-cadre');
+    const maj = () => { im.style.cssText = avStyle(a); };
+    maj();
+    let dep = null;
+    cadre.addEventListener('pointerdown', e => { dep = { px: e.clientX, py: e.clientY, x: a.x, y: a.y }; cadre.setPointerCapture(e.pointerId); });
+    cadre.addEventListener('pointermove', e => { if (!dep) return; const W = cadre.clientWidth, w = W * a.z, h = w * 88 / 63;
+      a.x = Math.max(0, Math.min(100, dep.x - (e.clientX - dep.px) / Math.max(1, w - W) * 100));
+      a.y = Math.max(0, Math.min(100, dep.y - (e.clientY - dep.py) / Math.max(1, h - W) * 100)); maj(); });
+    cadre.addEventListener('pointerup', () => { dep = null; }); cadre.addEventListener('pointercancel', () => { dep = null; });
+    d.querySelector('[name=z]').addEventListener('input', e => { a.z = +e.target.value; maj(); });
+    d.addEventListener('close', () => { const v = d.returnValue; d.remove(); if (v === 'ok') enregistrerAvatar(a); });
+    d.showModal();
+  }
+  async function enregistrerAvatar(a) {
+    try {
+      const c = await client(), r = a ? { av_img: a.i, av_x: Math.round(a.x * 10) / 10, av_y: Math.round(a.y * 10) / 10, av_z: Math.round(a.z * 100) / 100 } : { av_img: null };
+      const { error } = await c.from('sl_profils').update(r).eq('user_id', me.id); if (error) throw error;
+      if (a) AV.set(me.id, { i: a.i, x: r.av_x, y: r.av_y, z: r.av_z }); else AV.set(me.id, null);
+      toast(a ? tr('Image enregistrée') : tr('Image retirée')); dessiner();
+    } catch (e) { toast(tr('Envoi impossible. Réessaie plus tard.')); }
+  }
+
   /* ---------- Écrans ---------- */
   const ONGLETS = [['pour', 'Pour toi'], ['abos', 'Suivis'], ['grader', 'À grader ?'], ['moi', 'Moi']];
   function ecranFil() {
@@ -368,7 +435,7 @@
     if (!x.pseudo && moi) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Choisis un pseudo pour avoir ton profil : tes publications, tes abonnés et ton score « Bon œil ». Les autres ne voient que ton pseudo.')}</p><button class="btn primary" data-so="monpseudo">${tr('Choisir mon pseudo')}</button></div></div>`;
     if (!x.pseudo) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Ce profil n’existe plus ou n’est pas visible.')}</p></div></div>`;
     const o = x.oeil || { total: 0, justes: 0 };
-    const info = `<div class="so-blk so-prof">${av(uid, x.pseudo, 'g')}<div class="grow"><div class="so-prof-l">${rangTxt(x.rang)}<span class="small">${F(x.nb > 1 ? '{0} abonnés' : '{0} abonné', x.nb || 0)}</span></div>${o.total ? `<span class="so-oeil">◉ ${tr('Bon œil')} ${o.justes}/${o.total}</span>` : `<span class="small">${tr('Bon œil : pas encore de carte revenue gradée')}</span>`}</div>${moi ? '' : `<button class="btn ${x.suivi ? '' : 'primary'}" data-so="${x.suivi ? 'nesuisplus' : 'suivre'}" data-u="${uid}">${x.suivi ? tr('Abonné') : tr('Suivre')}</button>`}</div>`;
+    const info = `<div class="so-blk so-prof">${moi ? `<button class="so-av-btn" data-so="avatar" aria-label="${tr('Changer mon image')}">${av(uid, x.pseudo, 'g')}<span class="so-av-crayon" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span></button>` : av(uid, x.pseudo, 'g')}<div class="grow"><div class="so-prof-l">${rangTxt(x.rang)}<span class="small">${F(x.nb > 1 ? '{0} abonnés' : '{0} abonné', x.nb || 0)}</span></div>${o.total ? `<span class="so-oeil">◉ ${tr('Bon œil')} ${o.justes}/${o.total}</span>` : `<span class="small">${tr('Bon œil : pas encore de carte revenue gradée')}</span>`}</div>${moi ? '' : `<button class="btn ${x.suivi ? '' : 'primary'}" data-so="${x.suivi ? 'nesuisplus' : 'suivre'}" data-u="${uid}">${x.suivi ? tr('Abonné') : tr('Suivre')}</button>`}</div>`;
     const salle = x.salle ? `<a class="so-blk row" href="#/salle/v/${uid}"><span class="grow"><b>${tr('Sa salle 3D')}</b></span><span class="btn small">${tr('Visiter')}</span></a>` : '';
     return `<div class="so">${tete}<div class="so-feed">${info}${salle}${(x.posts || []).map(p => carte(p)).join('') || `<div class="so-vide small">${tr('Rien de publié pour l’instant.')}</div>`}</div></div>`;
   }
@@ -398,7 +465,7 @@
     if (a === 'moi' && me) { location.replace('#/salles/u/' + me.id); return; }
     app.innerHTML = a === 'p' ? ecranPost(b) : a === 'u' ? ecranProfil(b) : a === 'moi' ? ecranMoi() : a === 'moderation' ? ecranModeration() : ecranFil();
     if (typeof i18nApply === 'function') i18nApply(app);
-    scrollTo(0, y);
+    scrollTo(0, y); lireAvatars();
     if (a !== 'p' && a !== 'u') observer();
   }
 
@@ -773,6 +840,7 @@
     const k = b.dataset.so, id = b.dataset.id;
     if (['vote', 'voir', 'aime', 'suivre'].includes(k)) { const art = b.closest('[data-pid]'); if (art) mixGeste(art.dataset.pid); }
     if (k === 'onglet') { if (V.onglet === 'grader' && b.dataset.k !== 'grader') mixDepart(); V.onglet = b.dataset.k; saveV(); chargerFil(false); return; }
+    if (k === 'avatar') { if (me && await pret()) choisirAvatar(); return; }
     if (k === 'allervoter' || k === 'allersuivre') { V.onglet = k === 'allervoter' ? 'grader' : 'pour'; saveV(); chargerFil(false); scrollTo(0, 0); return; }
     if (k === 'sallepub') { location.hash = '#/salle?publier=1'; return; }
     if (k === 'pubcarte') { const c = BYKEY.get(b.dataset.k); if (await pret({ k: 'publier' })) feuillePublier({ kind: 'carte', jeu: S.game, nom: c ? cardName(c) : '' }, []); return; }
