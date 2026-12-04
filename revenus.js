@@ -341,7 +341,6 @@
     if (o[1].includes('p')) add('amazon', `pokemon ${en} card sleeves`, F('Pochettes {0}', nm), tr('Pour protéger cette carte'));
     if (o[1].includes('t')) add('amazon', `pokemon ${en} playmat`, F('Tapis de jeu {0}', nm), tr('Pour poser tes cartes'));
     if (o[1].includes('f')) add('amazon', `funko pop ${en}`, F('Figurine {0}', nm), tr('Pour ton étagère'));
-    add('etsy', `pokemon ${en} personalized`, F('Objets {0} personnalisés', nm), tr('Faits par des artisans'));
     return `<div class="pad" style="margin-top:16px"><div class="panel rv-list"><div class="between rv-head"><b>${esc(F('À l’image de {0}', nm))}</b></div>
     ${items.map(x => `<a class="rv-row" href="${esc(x.l.url)}" target="_blank" rel="noopener${x.l.partner ? ' sponsored' : ''}"><span class="mid"><b>${esc(x.title)}</b><span class="small">${esc(x.why)} · ${esc(x.l.name)} · ${esc(linkTag(x.l))}</span></span><span class="btn small">${esc(tr('Voir'))}</span></a>`).join('')}</div>
     ${items.some(x => x.l.partner && x.l.name === 'Amazon') ? `<div class="small" style="margin-top:8px">${esc(tr('En tant que Partenaire Amazon, CallIt! réalise un bénéfice sur les achats remplissant les conditions requises.'))}</div>` : ''}</div>`;
