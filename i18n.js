@@ -108,10 +108,12 @@ function brandApply(root) {
     const L = lum(getComputedStyle(p).color), inv = L != null && bodyL != null && (L > 0.5) !== (bodyL > 0.5);
     // « Call » en noir gras (blanc en mode sombre), jamais gris, même dans une petite phrase grise (30/11/2026, Jérémie)
     const parts = n.nodeValue.split(/(Call)(?=It!)|(?<=Call)(It!)/).filter(t => t != null), frag = document.createDocumentFragment();
+    // « Call » et « It! » dans une même enveloppe : dans un bouton (flex + gap), les deux moitiés restent collées
+    let marque = null;
     for (const t of parts) {
-      if (t === 'Call') { const s = document.createElement('span'); s.className = inv ? 'call call-inv' : 'call'; s.textContent = t; frag.appendChild(s); }
-      else if (t === 'It!') { const s = document.createElement('span'); s.className = inv ? 'it it-inv' : 'it'; s.textContent = t; frag.appendChild(s); }
-      else if (t) frag.appendChild(document.createTextNode(t));
+      if (t === 'Call') { marque = document.createElement('span'); marque.className = 'marque'; const s = document.createElement('span'); s.className = inv ? 'call call-inv' : 'call'; s.textContent = t; marque.appendChild(s); frag.appendChild(marque); }
+      else if (t === 'It!') { const s = document.createElement('span'); s.className = inv ? 'it it-inv' : 'it'; s.textContent = t; (marque || frag).appendChild(s); marque = null; }
+      else if (t) { frag.appendChild(document.createTextNode(t)); marque = null; }
     }
     n.parentNode.replaceChild(frag, n);
   }

@@ -287,7 +287,9 @@ dialog.sheet::backdrop { background: rgba(22,22,26,.4); }
 .logo { display: inline-flex; align-items: center; gap: .35em; font-family: var(--serif); font-weight: 700; letter-spacing: -.02em; line-height: 1; color: var(--ink); }
 .logo svg { flex: none; }
 .logo .it, .it { color: var(--gain); }
-.call { color: var(--ink); font-weight: 700; } .vn-txt .call { color: inherit; font-weight: inherit; } .call + .it { font-weight: 700; } .call-inv { color: inherit; }
+/* « CallIt! » toujours dans la police du logo (Fraunces gras), même dans une phrase en Geist (04/12/2026) */
+.marque { white-space: nowrap; }
+.call { color: var(--ink); font-weight: 700; font-family: var(--serif); letter-spacing: -.02em; } .vn-txt .call { color: inherit; font-weight: inherit; font-family: inherit; letter-spacing: inherit; } .call + .it { font-weight: 700; font-family: var(--serif); letter-spacing: -.02em; } .vn-txt .call + .it { font-family: inherit; letter-spacing: inherit; } .call-inv { color: inherit; }
 .it-inv { color: #4cc98a; } :root[data-theme="dark"] .it-inv { color: #0a7a44; }
 
 /* Chiffres 30 j / 7 j / hier / aujourd'hui, et courbe sobre */
