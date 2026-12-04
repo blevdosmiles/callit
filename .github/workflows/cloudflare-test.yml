@@ -1,0 +1,64 @@
+name: Copie de test sur Cloudflare
+# Pour chaque PR : met en ligne une copie de test de l'appli à une adresse à part
+# (https://<nom-de-la-branche>-callit.request-49e.workers.dev), sans toucher à callitcards.com.
+# Le lien est ajouté en commentaire de la PR. On ne fusionne qu'après avoir testé.
+# Limites : les pages des cartes, les images et les données partagées (R2, comptes) sont celles du vrai site ;
+# les tâches planifiées (crons) ne tournent pas sur la copie de test.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: write
+env:
+  COMPTE: 49e9d03173cee583d4128f2f3021fcd9
+concurrency:
+  group: test-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  copie-de-test:
+    # Seulement pour les branches du dépôt (les secrets ne sont pas donnés aux PR venues d'ailleurs).
+    if: vars.CLOUDFLARE_ACTIF == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Nom court de la copie de test
+        id: nom
+        env:
+          BRANCHE: ${{ github.event.pull_request.head.ref }}
+          NUMERO: ${{ github.event.pull_request.number }}
+        run: |
+          # Lettres minuscules, chiffres et tirets ; la règle Cloudflare limite la longueur totale.
+          n=$(printf '%s' "pr$NUMERO-$BRANCHE" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g; s/--*/-/g' | cut -c1-40 | sed 's/-$//')
+          echo "nom=$n" >> "$GITHUB_OUTPUT"
+      - name: Bases au format de l'appli
+        continue-on-error: true
+        run: python3 outils/donnees_appli.py && node outils/test_donnees_appli.js || { rm -rf data/appli; exit 1; }
+      - name: Envoi de la copie de test
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CLOUDFARE_API_TOKEN }}
+          accountId: ${{ env.COMPTE }}
+          wranglerVersion: "4.168.0"
+          command: versions upload --preview-alias ${{ steps.nom.outputs.nom }} --message "PR ${{ github.event.pull_request.number }}"
+      - name: Lien dans la PR
+        uses: actions/github-script@v7
+        env:
+          NOM: ${{ steps.nom.outputs.nom }}
+        with:
+          script: |
+            const lien = `https://${process.env.NOM}-callit.request-49e.workers.dev/`;
+            const marque = '<!-- copie-de-test -->';
+            const heure = new Date().toLocaleString('fr-FR', { timeZone: 'Europe/Paris' });
+            const corps = `${marque}\n**Copie de test** : ${lien}\n\nÀ ouvrir sur téléphone ou ordinateur pour essayer avant de fusionner. ` +
+              `callitcards.com ne change pas tant que la PR n'est pas fusionnée.\n\n` +
+              `_Pages des cartes, images et comptes : ceux du vrai site. Mise à jour : ${heure} (commit ${context.payload.pull_request.head.sha.slice(0, 7)})._`;
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const existants = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, per_page: 100 });
+            const ancien = existants.find(c => c.body && c.body.includes(marque));
+            if (ancien) await github.rest.issues.updateComment({ owner, repo, comment_id: ancien.id, body: corps });
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body: corps });
