@@ -1,6 +1,6 @@
 // Copie l'appli web (dossier parent) dans mobile/www, puis ajoute natif.js et chargeur.js (code à jour depuis le site).
 // Aucun fichier de l'appli web n'est modifié : la même base de code sert le site et les applis.
-import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,7 +16,7 @@ mkdirSync(www, { recursive: true });
 // Plus tous les fichiers locaux appelés par index.html (live.js, live.css…), pour suivre l'appli web sans retouche
 const source = readFileSync(join(racine, 'index.html'), 'utf8');
 for (const [, ref] of source.matchAll(/(?:src|href)="(?!https?:|#|data:)([^"?]+)"/g))
-  if (!fichiers.includes(ref) && existsSync(join(racine, ref))) fichiers.push(ref);
+  if (!fichiers.includes(ref) && existsSync(join(racine, ref)) && statSync(join(racine, ref)).isFile()) fichiers.push(ref); // pas les liens vers les pages de langue (fr/, en/…)
 for (const f of fichiers) { mkdirSync(dirname(join(www, f)), { recursive: true }); cpSync(join(racine, f), join(www, f)); }
 for (const d of dossiers) if (existsSync(join(racine, d))) cpSync(join(racine, d), join(www, d), { recursive: true });
 cpSync(join(ici, '..', 'natif', 'natif.js'), join(www, 'natif.js'));
@@ -43,6 +43,6 @@ if (!nouvelle.includes("script-src 'self' " + SITE)) throw new Error('CSP : scri
 html = html.replace(csp[1], nouvelle);
 // Sécurité : chaque fichier local appelé par index.html doit être dans l'appli
 for (const [, ref] of html.matchAll(/(?:src|href)="(?!https?:|#|data:)([^"?]+)"/g))
-  if (!existsSync(join(www, ref))) throw new Error('Fichier manquant dans l\'appli : ' + ref + ' (à ajouter dans copier-web.mjs)');
+  if (!ref.endsWith('/') && !existsSync(join(www, ref))) throw new Error('Fichier manquant dans l\'appli : ' + ref + ' (à ajouter dans copier-web.mjs)');
 writeFileSync(page, html);
 console.log('Appli web copiée dans mobile/www');
