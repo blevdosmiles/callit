@@ -1132,10 +1132,14 @@ button.line[aria-current="true"] { border-color: var(--ink); }
   .scan-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 }
 /* Accès direct à Cardmarket : à droite de la cote sur la fiche, et petit lien dans les résultats de recherche (28/11/2026) */
-.fc-price .fc-vrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
-.fc-cm { flex: none; display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; line-height: 1.2; text-decoration: none; color: var(--ink); }
-.btn.small.fc-cm { padding: 7px 16px; }
-.fc-cmwhat { font-weight: 500; color: var(--muted); font-size: var(--t-s); }
+.fc-price .fc-vrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; width: 100%; }
+/* Bouton « Offres » (04/12/2026, Jérémie : « pas ouf ») : une seule ligne, taille normale, angles un peu arrondis,
+   le nom des sites (eBay avant Cardmarket, règle de Jérémie) et une flèche qui dit que ça ouvre un autre site ;
+   un prix très long passe la ligne au lieu de pousser le bouton hors du cadre */
+.fc-cm { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 36px; line-height: 1; text-decoration: none; color: var(--ink); white-space: nowrap; }
+.btn.small.fc-cm { padding: 0 12px 0 14px; border-radius: 12px; }
+.fc-cm-t { font-weight: 600; }
+.fc-cm svg { color: var(--muted); }
 .cm-go { display: inline-block; margin-top: 3px; font-size: var(--t-s); font-weight: 500; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; white-space: nowrap; }
 .cm-go:hover { color: var(--ink); }
 .cm-go-row { display: flex; align-items: center; gap: 12px; }
@@ -1197,3 +1201,28 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .tst-case { display: flex; align-items: center; gap: 10px; font-size: var(--t-s); cursor: pointer; }
 .tst-case input { width: 20px; height: 20px; flex: none; accent-color: var(--gain); margin: 0; }
 .tst-case .small { color: var(--muted); }
+
+/* « Voir les offres » sous la cote (04/12/2026, choix de Jérémie) : une barre pleine largeur qui descend aux annonces */
+.fc-offres { width: 100%; margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 14px 8px 16px; border: 0; border-radius: 14px; background: var(--ink); color: var(--bg); font: inherit; font-weight: 600; font-size: var(--t-m); text-align: left; cursor: pointer; }
+.fc-offres small { display: block; font-size: var(--t-s); font-weight: 500; opacity: .7; margin-top: 2px; }
+.fc-offres .p { display: inline-flex; align-items: center; gap: 4px; font-family: var(--serif); font-size: 19px; font-weight: 700; white-space: nowrap; }
+.fc-offres:focus-visible { outline: 2px solid var(--green, #0a7a44); outline-offset: 2px; }
+
+/* « Toutes les langues me vont » (fiche, onglet Prix) : une ligne de réglage discrète, pas un titre (04/12/2026, Jérémie) */
+.fc-anylang { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 16px; cursor: pointer; }
+.fc-anylang > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fc-anylang b { font-size: var(--t-s); font-weight: 600; }
+.fc-anylang .small { color: var(--muted); }
+.fc-anylang input { width: 20px; height: 20px; flex: none; accent-color: var(--ink); }
+
+/* Pastille de couleur des états et petits drapeaux des langues (04/12/2026) */
+.cnd-d { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 7px; flex: none; vertical-align: 1px; }
+.lg-flag { display: inline-block; width: 21px; height: 14px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.18); flex: none; margin-right: 10px; vertical-align: -2px; }
+.chip .lg-flag { width: 18px; height: 12px; margin-right: 7px; }
+
+/* Langues Cardmarket en tuiles : 2 colonnes sur téléphone, 3 sur ordinateur (04/12/2026, Jérémie) */
+.cm-langs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cm-langs .extlink { min-height: 52px; padding: 0 12px 0 14px; }
+.cm-langs .extlink b { display: flex; align-items: center; min-width: 0; font-size: var(--t-s); line-height: 1.2; }
+.cm-langs .lg-flag { margin-right: 8px; }
+@media (min-width: 700px) { .cm-langs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
