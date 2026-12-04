@@ -123,6 +123,7 @@
     const im = await ld(cv.toDataURL('image/jpeg', 0.92));
     const d = R.detectCorners(im); let q = d && d.ok && d.q ? d.q : null;
     if (!q && R.findCard) { try { const f = R.findCard(im); if (f && f.score >= 0.7) q = f.q; } catch (e) { q = null; } }
+    if (q && R.versCarte) { try { const v = R.versCarte(q, false, im); if (v) q = v; } catch (e) { /* q gardé */ } } // carte dans une toploader
     // Sur la carte remise droite, puis sur toute la photo (repérage raté, carte coupée) : le meilleur des deux
     const lire = (img, Wd, dmin) => {
       const W = Wd, H = Math.round(W * ((img.naturalHeight || img.height) / (img.naturalWidth || img.width))), c2 = document.createElement('canvas'); c2.width = W; c2.height = H;

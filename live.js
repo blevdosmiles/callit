@@ -627,7 +627,7 @@
           text += '\n' + (r2.data.text || '');
           m = liveMatch(text);
         } catch (e) { /* on garde la 1re lecture */ }
-        finally { try { await w.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '3' }); } catch (e) {} }
+        finally { try { await w.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '6' }); } catch (e) {} }
       }
       m = withDrawing(m, im0);
       showResult(m, prev.toDataURL('image/jpeg', 0.7));
@@ -1713,7 +1713,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
             const g = cv.getContext('2d'); g.filter = 'grayscale(1) contrast(1.6)'; g.drawImage(img, z.x * W, z.y * H, sw, sh, 0, 0, cv.width, cv.height);
             const w = await getOcr(); ocrReady = true;
             await w.setParameters({ tessedit_char_whitelist: '0123456789.,€$£ ', tessedit_pageseg_mode: '7' });
-            let r; try { r = await w.recognize(cv); } finally { await w.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '3' }); }
+            let r; try { r = await w.recognize(cv); } finally { await w.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '6' }); }
             const v = parseBid(r.data.text || ''), now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             if (st.follow !== f) return;
             if (v != null) {

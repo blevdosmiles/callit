@@ -163,6 +163,9 @@
     // de la carte sur toute la photo (findCard, le même outil que « Coller aux bords »)
     let q = d && d.ok && d.q ? d.q : null;
     if (!q && R && R.findCard) { try { const f = R.findCard(im); if (f && f.score >= BORDS_MIN) q = f.q; } catch (e) { q = null; } }
+    // Carte dans une toploader ou posée sur un fond aux coins carrés : la carte elle-même (coins arrondis), comme le calage
+    // (versCarte). Lugia 30 ans en toploader (4/12/2026) : le plastique était pris pour la carte, dessin à 54, Flygon proposé.
+    if (q && R && R.versCarte) { try { const v = R.versCarte(q, false, im); if (v) q = v; } catch (e) { /* q gardé */ } }
     if (q) {
       const P = q.map(([x, y]) => [x * cv.width, y * cv.height]), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
       const w = (len(P[0], P[1]) + len(P[3], P[2])) / 2, h = (len(P[0], P[3]) + len(P[1], P[2])) / 2, ar = w / h, area = w * h / (cv.width * cv.height);
@@ -219,8 +222,21 @@
       }
       if (!box) return null;
     }
-    const qs = describeAll(cp.px, cp.W, cp.H, 4, box, bande);
-    const near = nearest(qs, ix.H, ix.n, opts.top || 40);
+    let qs = describeAll(cp.px, cp.W, cp.H, 4, box, bande);
+    let near = nearest(qs, ix.H, ix.n, opts.top || 40);
+    /* Carte repérée mais dessin loin de tout : souvent le repérage a pris le plastique d'une toploader ou un fond aux coins
+       carrés (Lugia 30 ans en toploader, 4/12/2026 : distance 54, Flygon proposé). On essaie des cadres un peu plus petits dans
+       ce cadre-là, et on garde le plus proche s'il l'est nettement. */
+    if (cp.how === 'carte' && near.length && near[0][1] > 44) {
+      const [x0, y0, x1, y1] = box, w = x1 - x0, h = y1 - y0; let mieux = null;
+      for (const k of [0.94, 0.9, 0.86, 0.82]) for (const dy of [-0.04, -0.02, 0, 0.02, 0.04]) for (const dx of [-0.02, 0, 0.02]) {
+        const bw = w * k, bh = h * k, cx = x0 + w / 2 + dx * w, cy = y0 + h / 2 + dy * h, b = [cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2];
+        if (b[0] < 0 || b[1] < 0 || b[2] > 1 || b[3] > 1) continue;
+        const r = nearest([describe(cp.px, cp.W, cp.H, 4, false, b, bande), describe(cp.px, cp.W, cp.H, 4, true, b, bande)], ix.H, ix.n, 1)[0];
+        if (r && (!mieux || r[1] < mieux[0])) mieux = [r[1], b];
+      }
+      if (mieux && mieux[0] <= near[0][1] - 8) { box = mieux[1]; qs = describeAll(cp.px, cp.W, cp.H, 4, box, bande); near = nearest(qs, ix.H, ix.n, opts.top || 40); }
+    }
     if (jeu() !== g) return null; // le jeu a changé pendant la lecture
     const list = []; for (const [i, d] of near) for (const k of ix.keysOf ? ix.keysOf[i] : [ix.keys[i]]) { const c = BYKEY.get(k); if (c) list.push({ c, d, i }); }
     if (!list.length) return null;
