@@ -4792,7 +4792,7 @@ async function loadEbay() {
     try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q: box.dataset.q, m, sport: SPORT_ON ? '1' : '0', eu: EBAY_EU.has(m) ? '1' : '0', am: EBAY_EU.has(m) ? '0' : '1', l: ebayLang })); d = r.ok ? await r.json() : null; } catch (e) { d = null; }
     EBAY_ANN.set(k, d);
   }
-  if (!document.body.contains(box) || !d || (!d.total && !ebayLang)) return;
+  if (!document.body.contains(box) || !d || (!d.total && !ebayLang && !(d.enchere && d.enchere.url))) return;
   // Boutons de langue : celles qu'on trouve dans les annonces de ce site, avec leur nombre (eBay range la langue à part)
   const lg = (d.langues || []).filter(x => LANG[x.code] || x.code === 'zh');
   const nomL = c => tr(LANG[c] ? LANG[c].name : 'Chinois');
@@ -4817,9 +4817,16 @@ async function loadEbay() {
     tuile(tr('Gradée'), PIC_SLAB, d.exempleGradee, cur, g.n > 1 ? F('milieu {0}', moneyR(g.med, cur)) : ''),
     loin ? tuile(tr(EBAY_EU.has(m) ? 'En Europe' : 'Ailleurs'), '', loin, loin.devise, 'eBay.' + loin.site + ' ↗') : ''].filter(Boolean).join('');
   const offre = tuiles ? `<div class="fc-ebay-tuiles">${tuiles}</div>` : '';
+  // L'enchère qui finit le plus tôt : prix actuel, nombre d'enchères, temps restant (calculé ici, à l'ouverture)
+  const en = d.enchere && d.enchere.url ? d.enchere : null, enl = en && ebayLink(en.url);
+  const reste = t => { const mn = Math.max(1, Math.round((Date.parse(t) - Date.now()) / 60000)); return mn < 60 ? F('{0} min', mn) : mn < 1440 ? F('{0} h {1}', Math.floor(mn / 60), String(mn % 60).padStart(2, '0')) : F('{0} j', Math.round(mn / 1440)); };
+  const enchere = en ? `<a class="fc-ebay-ench" href="${esc(enl.url)}" ${rel(enl)} title="${esc(en.titre)}">
+      ${en.image ? `<img src="${esc(en.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="fc-ebay-noimg"></span>'}
+      <span class="fc-ebay-t"><b>${esc(tr('Enchère'))} · ${esc(F('finit dans {0}', reste(en.fin)))}</b><span class="small">${esc(en.encheres ? F(en.encheres > 1 ? '{0} enchères' : '{0} enchère', en.encheres) : tr('Aucune enchère pour l’instant'))}</span></span>
+      <b class="fc-ebay-enchp">${esc(moneyR(en.prix, en.devise))}</b></a>` : '';
   box.innerHTML = `<div class="between"><b>${esc(tr('Sur eBay'))}</b><span class="sub">${d.total} ${esc(tr(d.total > 1 ? 'annonces' : 'annonce'))}</span></div>
-    ${puces}${d.total ? offre : `<div class="sub">${esc(F('Aucune annonce en {0} pour l’instant.', nomL(ebayLang)))}</div>`}
-    <div class="small">${esc(tr('Prix demandés, pas des ventes.'))}${ex ? ' ' + esc(linkTag(ex).replace(/^./, x => x.toUpperCase())) + '.' : ''}</div>`;
+    ${puces}${d.total || enchere ? offre + enchere : `<div class="sub">${esc(F('Aucune annonce en {0} pour l’instant.', nomL(ebayLang)))}</div>`}
+    <div class="small">${esc(tr('Prix actuels, pas des ventes.'))}${ex ? ' ' + esc(linkTag(ex).replace(/^./, x => x.toUpperCase())) + '.' : ''}</div>`;
   box.hidden = false;
 }
 

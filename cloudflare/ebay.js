@@ -117,6 +117,34 @@ async function lireMarche(env, ctx, q, marche, cat, langue) {
   return res;
 }
 
+// L'enchère qui se termine le plus tôt (demande de Jérémie, 04/12/2026) : prix actuel, nombre d'enchères, date de fin.
+// Gardée 10 minutes seulement (le prix bouge) ; le temps restant est calculé par l'appli à partir de la date de fin.
+async function lireEnchere(env, ctx, q, marche, cat, aspect) {
+  const cle = new Request(`https://cache.callitcards.com/ebay-enchere?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&a=${encodeURIComponent(aspect || '')}`);
+  const cache = caches.default;
+  const deja = await cache.match(cle);
+  if (deja) return deja.json();
+  let d;
+  try {
+    const p = new URLSearchParams({ q, category_ids: cat, limit: '10', filter: 'buyingOptions:{AUCTION}', sort: 'endingSoonest' });
+    if (aspect) p.set('aspect_filter', aspect);
+    const r = await fetch('https://api.ebay.com/buy/browse/v1/item_summary/search?' + p, {
+      headers: { authorization: 'Bearer ' + await jetonApp(env), 'X-EBAY-C-MARKETPLACE-ID': marche },
+    });
+    if (!r.ok) return null;
+    d = await r.json();
+  } catch (e) {
+    return null;
+  }
+  const maintenant = Date.now();
+  const i = (d.itemSummaries || []).find(x => x.itemEndDate && Date.parse(x.itemEndDate) > maintenant + 60000 && (x.currentBidPrice || x.price));
+  const prix = i && (i.currentBidPrice || i.price);
+  const res = i ? { titre: i.title.slice(0, 120), prix: +prix.value, devise: prix.currency, encheres: i.bidCount || 0, fin: i.itemEndDate, url: i.itemWebUrl,
+    image: ((i.thumbnailImages || [])[0] || i.image || {}).imageUrl || null, total: d.total || 0 } : { total: d.total || 0 };
+  ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=600' } })));
+  return res;
+}
+
 // Les grands eBay d'Europe, pour « Moins cher ailleurs en Europe » (demande de Jérémie, 04/12/2026).
 const EUROPE = ['fr', 'it', 'de', 'es', 'co.uk'];
 // Amérique du Nord (et Australie) : eBay.com, .ca et .co.uk, pour « Moins cher ailleurs »
@@ -134,8 +162,11 @@ async function annonces(request, env, url, ctx, tropDEnvois) {
   const langue = /^[a-z]{2}$/.test(url.searchParams.get('l') || '') ? url.searchParams.get('l') : null;
   const [ici, ...loin] = await Promise.all([m, ...autres].map(x => lireMarche(env, ctx, q, MARCHES[x], cat, langue)));
   if (!ici) return json({ erreur: 'eBay injoignable' }, 502);
+  // Enchère : même langue que les annonces (même caractéristique eBay), sur l'eBay du pays seulement
+  const lv = langue && (ici.langues || []).find(x => x.code === langue);
+  const enchere = langue && !lv ? null : await lireEnchere(env, ctx, q, MARCHES[m], cat, lv && ici.aspectLangue ? `categoryId:${cat},${ici.aspectLangue}:{${lv.valeur}}` : null);
   const ailleurs = loin.map((r, i) => r && r.exemple ? { site: autres[i], devise: r.devise, prix: r.exemple.prix, url: r.exemple.url, image: r.exemple.image } : null).filter(Boolean);
-  return json({ ...ici, ailleurs }, 200, 'public, max-age=3600');
+  return json({ ...ici, ailleurs, enchere }, 200, 'public, max-age=300');
 }
 
 const EPN_CAMPAGNE = '5339262505';
