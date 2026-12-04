@@ -12,13 +12,32 @@ for i in P:
         t, box, _ = Z.empreinte(os.path.join(Z.ICI, 'vignettes', R[i]['id'] + '.jpg'))
         EMP[R[i]['id']] = (t, box)
 pickle.dump(EMP, open(CACHE, 'wb'))
-def sorties(i, cote):  # hauteurs où une ligne du décor touche le bord gauche (g) ou droit (d)
-    t, _ = EMP[R[i]['id']]
-    return [y for tr in t for x, y in tr if (x < .04 if cote == 'g' else x > .96)]
-def lien(a, b):  # 0 = une ligne continue d'une carte à l'autre ; 1 = rien ne se suit
-    ya, yb = sorties(a, 'd'), sorties(b, 'g')
-    if not ya or not yb: return 1.
-    return min(1., min(abs(p - q) for p in ya for q in yb) / .08)
+import cv2
+_IM = {}
+def lab_px(i):
+    if i not in _IM:
+        v = np.asarray(Image.open(os.path.join(Z.ICI, 'vignettes', R[i]['id'] + '.jpg')).convert('RGB'))
+        _IM[i] = cv2.cvtColor(v, cv2.COLOR_RGB2LAB).astype(float)
+    return _IM[i]
+def sorties(i, cote):  # où une ligne du décor touche un bord, avec la couleur AU-DESSUS et EN DESSOUS de la ligne
+    t, (x0, y0, x1, y1) = EMP[R[i]['id']]
+    L = lab_px(i); out = []
+    for tr in t:
+        for x, y in tr:
+            if not (x < .04 if cote == 'g' else x > .96): continue
+            X = int(x0 + (6 if cote == 'g' else -6) + x * (x1 - x0)); Y = int(y0 + y * (y1 - y0))
+            dessus = L[max(y0, Y - 10):max(y0 + 1, Y - 3), max(0, X - 2):X + 3].reshape(-1, 3).mean(0)
+            dessous = L[min(y1 - 1, Y + 3):min(y1, Y + 10), max(0, X - 2):X + 3].reshape(-1, 3).mean(0)
+            out.append((y, dessus, dessous))
+    return out
+def lien(a, b):  # 0 = la même ligne continue (même hauteur ET mêmes éléments de chaque côté) ; 1 = rien ne se suit
+    best = 1.
+    for ya, da, sa in sorties(a, 'd'):
+        for yb, db, sb in sorties(b, 'g'):
+            ecart = max(np.linalg.norm(da - db), np.linalg.norm(sa - sb))  # nuage avec nuage, eau avec eau
+            if ecart > 28: continue
+            best = min(best, abs(ya - yb) / .08 + ecart / 60)
+    return min(1., best)
 def cout(g, L, C):
     s = 0
     for r in range(L):
