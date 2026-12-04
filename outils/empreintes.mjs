@@ -1,6 +1,6 @@
 // CallIt! · Index des empreintes d'images des cartes Pokémon (data/empreintes.json), pour le scan gratuit (empreinte.js).
 // Pour chaque carte qui a une image, on lit l'image officielle en petit (TCGdex « low », 245 px de large ; sinon pokemontcg.io,
-// sinon l'image d'un autre set relevée dans data/images.json) et on calcule son empreinte avec empreinte.js, le même code que l'appli.
+// sinon CardCorpus, sinon l'image d'un autre set relevée dans data/images.json) et on calcule son empreinte avec empreinte.js, le même code que l'appli.
 // Les empreintes déjà calculées sont gardées dans un cache (adresse de l'image → empreinte) : chaque semaine, seules les images
 // nouvelles sont lues.
 // Usage : node outils/empreintes.mjs [--cache dossier] [--limite N] [--sortie data/empreintes.json]
@@ -29,6 +29,8 @@ function urls(i, depth = 0) {
   const ok = m == null ? L.slice(0, 2) : L.filter((l, k) => m & (1 << k));
   const out = ok.map(l => base(c).replace('{lang}', l));
   if (okMask && IM.ptcg[i]) out.push('https://images.pokemontcg.io/' + IM.ptcg[i] + '.png');
+  // 3e source, CardCorpus (cartes chinoises, thaïes, indonésiennes, japonaises récentes…), comme l'appli : seulement sans autre image
+  if (!out.length && okMask && IM.cc && IM.cc[i]) out.push('https://img.cardcorpus.com/s1/240/' + IM.cc[i] + '.avif');
   if (!out.length && okMask && IM.alt[i] != null && !depth) out.push(...urls(IM.alt[i], 1));
   return out;
 }
