@@ -37,6 +37,29 @@ const ASIA = new Set(['ja', 'ko', 'zh-tw', 'zh-cn', 'th', 'id']);
 const ASIA_NOTE = 'Vendue surtout hors Europe : port et douane en plus';
 
 const CONDS = [['MT', 'Mint'], ['NM', 'Near Mint'], ['EX', 'Excellent'], ['GD', 'Good'], ['LP', 'Light Played'], ['PL', 'Played'], ['PO', 'Poor']];
+/* États en couleur, du vert (Mint) au rouge foncé (Poor), mêmes teintes que le guide des états (scan-continu.js) ; le texte reste écrit (04/12/2026, Jérémie) */
+const COND_COL = { MT: '#0a7a44', NM: '#368439', EX: '#8aa833', GD: '#c99a12', LP: '#d9761f', PL: '#cc4b2e', PO: '#a8261d' };
+const condDot = k => `<i class="cnd-d" style="--c:${COND_COL[k] || '#888'}" aria-hidden="true"></i>`;
+/* Petits drapeaux dessinés pour les langues (les drapeaux emoji ne s'affichent pas sous Windows), toujours avec le nom écrit à côté :
+   anglais = Royaume-Uni (comme Cardmarket), espagnol = Espagne, portugais = Portugal */
+const LANG_FLAG = (() => {
+  const FL = b => `<svg class="lg-flag" viewBox="0 0 30 20" aria-hidden="true">${b}</svg>`, R = (x, w, f, y = 0, h = 20) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;
+  return {
+    fr: FL(R(0, 10, '#002654') + R(10, 10, '#fff') + R(20, 10, '#CE1126')),
+    it: FL(R(0, 10, '#009246') + R(10, 10, '#fff') + R(20, 10, '#CE2B37')),
+    en: FL('<rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#C8102E" stroke-width="1.6"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#C8102E" stroke-width="3.4"/>'),
+    es: FL(R(0, 30, '#AA151B') + R(0, 30, '#F1BF00', 5, 10)),
+    de: FL(R(0, 30, '#000', 0, 7) + R(0, 30, '#DD0000', 6.6, 6.8) + R(0, 30, '#FFCE00', 13.3, 6.7)),
+    pt: FL(R(0, 30, '#DA291C') + R(0, 12, '#046A38') + '<circle cx="12" cy="10" r="3.6" fill="#FFE900"/>'),
+    ja: FL(R(0, 30, '#fff') + '<circle cx="15" cy="10" r="6" fill="#BC002D"/>'),
+    ko: FL(R(0, 30, '#fff') + '<path d="M10 10a5 5 0 0 1 10 0z" fill="#CD2E3A"/><path d="M10 10a5 5 0 0 0 10 0z" fill="#0047A0"/><g stroke="#000" stroke-width="1.2"><path d="M4 4l3 2M4.6 3l3 2M23 4l-3 2M22.4 3l-3 2M4 16l3-2M4.6 17l3-2M23 16l-3-2M22.4 17l-3-2"/></g>'),
+    'zh-cn': FL(R(0, 30, '#DE2910') + '<path d="M6 3.2l1 3h3.1l-2.5 1.9.9 3-2.5-1.8-2.5 1.8.9-3L1.9 6.2H5z" fill="#FFDE00"/>'),
+    'zh-tw': FL(R(0, 30, '#FE0000') + R(0, 15, '#000095', 0, 10) + '<circle cx="7.5" cy="5" r="2.6" fill="#fff"/>'),
+    th: FL(R(0, 30, '#A51931') + R(0, 30, '#F4F5F8', 3.3, 13.4) + R(0, 30, '#2D2A4A', 6.7, 6.6)),
+    id: FL(R(0, 30, '#fff') + R(0, 30, '#CE1126', 0, 10)),
+  };
+})();
+const langFlag = l => LANG_FLAG[l] || '';
 const COND_RANK = Object.fromEntries(CONDS.map(([c], i) => [c, i]));
 const GRADERS = ['PSA', 'CGC', 'BGS', 'PCA', 'AP Grading', 'Autre'];
 
@@ -5364,7 +5387,7 @@ function viewCard(key, params) {
     <a class="extlink" href="${esc(ebay.url)}" target="_blank" rel="noopener sponsored"><b>${F('Chercher sur eBay.{0}', esc(ebayDom))}</b><span class="small">${esc(linkTag(ebay))}</span></a>
   </div>` + cmOffers(c, langsSel) + `
   <div class="pad stack" style="margin-top:16px">
-    <label class="panel setrow" style="border-bottom:0"><span style="font-size:var(--t-m);font-weight:600">${tr('N\'importe quelle langue me va pour cette carte')}</span><input type="checkbox" data-act="anylang" data-key="${esc(c.key)}" ${anyLang.has(c.key) ? 'checked' : ''}></label>
+    <label class="panel fc-anylang"><span><b>${tr('Toutes les langues me vont')}</b><span class="small">${tr('Cette carte s\'affichera dans toutes les langues')}</span></span><input type="checkbox" data-act="anylang" data-key="${esc(c.key)}" ${anyLang.has(c.key) ? 'checked' : ''}></label>
   </div>`;
   const infosTab = `<div class="pad" style="margin-top:16px"><div class="panel stack fc-facts" style="gap:10px">
     ${c.set.reg === 'ja' && c.n.ja && c.n.ja !== cardName(c) && !(c.n.en && c.n.ja === c.n.en) ? `<div class="setrow"><span>${tr('Nom japonais')}</span><b>${esc(c.n.ja)}</b></div>` : ''}
@@ -5453,9 +5476,9 @@ function openCmSheet(key, lang0) {
     const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(PKM ? cardName(c, ql) + ' ' + numLabel(c) + (lang && EBAY_WORD[lang] ? ' ' + EBAY_WORD[lang] : '') : (c.n.en || cardName(c)) + ' ' + c.num + (GAME === 'mtg' ? ' ' + c.set.name.en : ''))}`);
     const chip = (on, act, v, l) => `<button type="button" class="chip${on ? ' on' : ''}" data-${act}="${v}" aria-pressed="${on}">${l}</button>`;
     d.innerHTML = `<form class="sheet-in" method="dialog"><div class="between"><b style="font-size:var(--t-l)">${esc(cardName(c))}</b><span class="sub">${esc(numLabel(c))}</span></div>
-    <div class="stack" style="gap:8px"><div class="small" style="font-weight:600">${tr('Langue')}</div><div class="chips wrap">${mine.length > 1 ? chip(!lang, 'l', '', esc(tr('Toutes mes langues'))) : ''}${mine.map(l => chip(lang === l || mine.length === 1, 'l', l, esc(tr(LANG[l].name)))).join('')}</div>
+    <div class="stack" style="gap:8px"><div class="small" style="font-weight:600">${tr('Langue')}</div><div class="chips wrap">${mine.length > 1 ? chip(!lang, 'l', '', esc(tr('Toutes mes langues'))) : ''}${mine.map(l => chip(lang === l || mine.length === 1, 'l', l, langFlag(l) + esc(tr(LANG[l].name)))).join('')}</div>
     ${S.excluded.length ? '' : `<a class="small" href="#/langues">${tr('Choisir mes langues dans les réglages')}</a>`}</div>
-    <div class="stack" style="gap:8px"><div class="small" style="font-weight:600">${tr('État minimum')}</div><div class="chips wrap">${CONDS.slice(0, 6).map(([k, n]) => chip(k === cond, 'c', k, `${k}<span class="cnd-n">${esc(tr(n))}</span>`)).join('')}</div></div>
+    <div class="stack" style="gap:8px"><div class="small" style="font-weight:600">${tr('État minimum')}</div><div class="chips wrap">${CONDS.slice(0, 6).map(([k, n]) => chip(k === cond, 'c', k, `${condDot(k)}${k}<span class="cnd-n">${esc(tr(n))}</span>`)).join('')}</div></div>
     <div class="cm-go-row"><a class="btn primary" href="${esc(eb.url)}" target="_blank" rel="noopener${eb.partner ? ' sponsored' : ''}">eBay ↗</a><span class="small">${esc(lang ? F('Annonces en {0}', langNames([lang])[0]) : tr('Toutes les annonces'))} · ${tr('état non filtré')}<br>${esc(linkTag(eb))}</span></div>
     <div class="cm-go-row"><a class="btn" href="${esc(cmUrl)}" target="_blank" rel="noopener">Cardmarket ↗</a><span class="small">${c.cm ? esc([lang ? tr(LANG[lang].name) : tr('Toutes mes langues'), cond === 'MT' ? 'Mint' : F('{0} ou mieux', cond)].join(' · ')) : tr('recherche par nom')}<br>${tr('lien externe, sans commission')}</span></div>
     <div class="btns"><button class="btn" value="close">${tr('Fermer')}</button></div></form>`;
@@ -5476,10 +5499,10 @@ function cmOffers(c, langsSel) {
   const row = (label, ls) => `<a class="extlink" href="${cmProductUrl(c, ls, cond)}" target="_blank" rel="noopener"><b>${label}</b><span class="small">${esc(condLabel)}</span></a>`;
   return `<div class="sect between"><h2 class="h2">Premier prix par langue</h2><span class="sub">Cardmarket</span></div>
   <div class="pad"><div class="small" style="font-weight:600;margin-bottom:6px">État minimum</div></div>
-  <div class="pad chips scroll">${CONDS.slice(0, 6).map(([k, n]) => `<button class="chip${k === cond ? ' on' : ''}" data-act="cmcond" data-v="${k}" aria-pressed="${k === cond}">${k}<span class="cnd-n">${esc(tr(n))}</span></button>`).join('')}</div>
+  <div class="pad chips scroll">${CONDS.slice(0, 6).map(([k, n]) => `<button class="chip${k === cond ? ' on' : ''}" data-act="cmcond" data-v="${k}" aria-pressed="${k === cond}">${condDot(k)}${k}<span class="cnd-n">${esc(tr(n))}</span></button>`).join('')}</div>
   <div class="pad stack" style="margin-top:10px">
-    ${langs.map(l => row(esc(LANG[l].name), [l])).join('')}
-    ${langs.length > 1 ? row(esc(F('Toutes mes langues ({0})', langs.map(l => LANG[l].short).join(', '))), langs) : ''}
+    ${langs.map(l => row(langFlag(l) + esc(tr(LANG[l].name)), [l])).join('')}
+    ${langs.length > 1 ? row(esc(tr('Toutes mes langues')), langs) : ''}
     ${langs.length ? '' : row('Toutes les langues', [])}
     <div class="small">Liens externes, sans commission. CallIt! ne lit pas les offres à ta place.</div>
   </div>`;
@@ -5597,7 +5620,7 @@ function viewLangs() {
   <div class="sect small" style="font-weight:600">Où appliquer l'exclusion</div>
   <div class="pad"><div class="panel" style="padding-top:0;padding-bottom:0">
    <label class="setrow"><span style="font-size:var(--t-m);font-weight:600">Recherche et Galerie</span><input type="checkbox" data-act="exclsearch" ${S.exclSearch ? 'checked' : ''}></label></div>
-  <div class="note stack" style="margin-top:14px;gap:6px"><span>Les autres langues sont masquées des résultats. Elles restent consultables à tout moment avec « voir ».</span><span>Pour une exception, ouvre la fiche de la carte : « N'importe quelle langue me va pour cette carte ».</span></div></div>${tabs('reglages')}`;
+  <div class="note stack" style="margin-top:14px;gap:6px"><span>Les autres langues sont masquées des résultats. Elles restent consultables à tout moment avec « voir ».</span><span>Pour une exception, ouvre la fiche de la carte : « Toutes les langues me vont ».</span></div></div>${tabs('reglages')}`;
 }
 
 /* ---------- Formulaire d'ajout / modification ---------- */

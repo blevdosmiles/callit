@@ -1207,3 +1207,15 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .fc-offres small { display: block; font-size: var(--t-s); font-weight: 500; opacity: .7; margin-top: 2px; }
 .fc-offres .p { display: inline-flex; align-items: center; gap: 4px; font-family: var(--serif); font-size: 19px; font-weight: 700; white-space: nowrap; }
 .fc-offres:focus-visible { outline: 2px solid var(--green, #0a7a44); outline-offset: 2px; }
+
+/* « Toutes les langues me vont » (fiche, onglet Prix) : une ligne de réglage discrète, pas un titre (04/12/2026, Jérémie) */
+.fc-anylang { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 16px; cursor: pointer; }
+.fc-anylang > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fc-anylang b { font-size: var(--t-s); font-weight: 600; }
+.fc-anylang .small { color: var(--muted); }
+.fc-anylang input { width: 20px; height: 20px; flex: none; accent-color: var(--ink); }
+
+/* Pastille de couleur des états et petits drapeaux des langues (04/12/2026) */
+.cnd-d { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 7px; flex: none; vertical-align: 1px; }
+.lg-flag { display: inline-block; width: 21px; height: 14px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.18); flex: none; margin-right: 10px; vertical-align: -2px; }
+.chip .lg-flag { width: 18px; height: 12px; margin-right: 7px; }
