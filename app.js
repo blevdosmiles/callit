@@ -123,6 +123,8 @@ const otherGameKey = k => !!k && (PKM ? /^(mtg|ygo|op|lor|fab|rb|gun|dg|sport):/
 let SPORT_ON = GAME === 'sport'; // cartes de sport : clés « sport:<id> », ajoutées par l'utilisateur (sport.js)
 const knownKey = k => BYKEY.has(k) || otherGameKey(k) || (SPORT_ON && /^sport:/.test(k || ''));
 const SRC = () => (DB && DB.priceSource) || 'Cardmarket';
+// Source du prix d'une carte : celle du jeu, sauf les impressions Yu-Gi-Oh! pas encore reliées à Cardmarket (« pu » : prix TCGplayer)
+const SRCc = c => (c && c.pu ? 'TCGplayer' : SRC());
 function gameChips() {
   const cur = switching || GAME; // pendant un changement de jeu, le jeu touché reste allumé avec son petit cercle
   return `<div class="chips scroll gamechips" role="group" aria-label="Jeu de cartes">${shownGames().map(([k, g]) => `<button class="chip${k === cur ? ' on' : ''}${k === switching ? ' busy' : ''}" data-act="gamechip" data-v="${k}" aria-pressed="${k === cur}">${esc(g.name)}</button>`).join('')}</div>`;
@@ -4764,21 +4766,21 @@ function followedBlock() {
 
 /* Prix sur la fiche : cote du jour + mini-courbe des moyennes (30 j, 7 j, hier, aujourd'hui) */
 function priceSection(c, inTab) {
-  if (!c.p || (PKM && !quote(c))) return `<div class="sect"><h2 class="h2">Prix</h2></div><div class="pad"><div class="note">Pas encore de cote ${esc(SRC())} pour cette ${PKM ? 'carte' : 'impression'}${c.cml ? `. Sur Cardmarket, la version la moins chère de cette carte est à ${eur(c.cml)}` : ''}${c.set.reg === 'ja' ? ' (les cartes asiatiques sont moins suivies)' : ''}.</div></div>`;
+  if (!c.p || (PKM && !quote(c))) return `<div class="sect"><h2 class="h2">Prix</h2></div><div class="pad"><div class="note">Pas encore de cote ${esc(SRCc(c))} pour cette ${PKM ? 'carte' : 'impression'}${c.cml ? `. Sur Cardmarket, la version la moins chère de cette carte est à ${eur(c.cml)}` : ''}${c.set.reg === 'ja' ? ' (les cartes asiatiques sont moins suivies)' : ''}.</div></div>`;
   if (PKM) return coteSection(c);
   const low = pf(c, 'low'), trd = pf(c, 'trend'), a30 = pf(c, 'avg30'), a7 = pf(c, 'avg7'), a1 = pf(c, 'avg1'), holo = pf(c, 'trendHolo');
   const main = trd != null ? trd : low;
   const steps = [['Moy. 30 j', a30], ['Moy. 7 j', a7], ['Hier', a1], ['Aujourd’hui', trd]].filter(x => x[1] != null && x[1] > 0);
   const chart = steps.length >= 2 ? `<div class="steps">${steps.map(([l, v]) => `<div><div class="lab">${l}</div><div class="num">${eur(v)}</div></div>`).join('')}</div>` : '';
   const delta = a30 ? (main - a30) / a30 : null;
-  return `<div class="sect between"><h2 class="h2">Prix</h2><span class="sub">${esc(SRC())}${SRC() === 'Cardmarket' ? ', ' + tr('toutes langues') : ' (' + tr('États-Unis') + ')'}</span></div>
+  return `<div class="sect between"><h2 class="h2">Prix</h2><span class="sub">${esc(SRCc(c))}${SRCc(c) === 'Cardmarket' ? ', ' + tr('toutes langues') : ' (' + tr('États-Unis') + ')'}</span></div>
   <div class="pad stack">
     <div class="prices">${trd != null ? `<div><div class="lab">Tendance</div><div class="val num">${eur(main)}</div></div>` : ''}<div><div class="lab">Prix bas</div><div class="val num">${eur(low)}</div></div>${inTab ? '' : `<div><div class="lab">Sur 30 jours</div><div class="val num ${delta == null ? '' : delta >= 0 ? 'gain' : 'loss'}">${delta == null ? '—' : (delta >= 0 ? '+' : '') + Math.round(delta * 100) + ' %'}</div></div>`}</div>
     <div class="panel">${chart || `<div class="small">${trd == null ? 'Cardmarket ne calcule pas encore de tendance pour cette carte : seul le prix le plus bas en vente est connu.' : 'Pas assez de ventes récentes pour comparer.'}</div>`}
       ${holo ? `<div class="small" style="margin-top:6px">${F('Version reverse / holo : {0}', eur(holo))}</div>` : ''}
       ${eurNote(main) ? `<div class="small" style="margin-top:4px">${eurNote(main)} · taux ${RATES.approx ? 'approximatif' : 'BCE du ' + fdate(RATES.date)}</div>` : ''}
       ${(() => { const r = setRank(c); return r && r.of >= 5 ? `<div class="small" style="margin-top:6px">${F('Rang dans le set : {0} sur {1} cartes cotées · cote médiane du set {2}', `${r.rank}<sup>${ordSuffix(r.rank)}</sup>`, r.of, eur(r.median))}</div>` : ''; })()}
-      <div class="small" style="margin-top:6px">${SRC() === 'Cardmarket' ? `Guide de prix Cardmarket du ${fdate(priceDate())} : une seule cote, toutes langues et tous états confondus.` : `Prix de cette impression sur ${esc(SRC())} (marché américain), converti depuis le dollar.${c.cml ? ` Sur Cardmarket, la version la moins chère de cette carte (toutes impressions) est à ${eur(c.cml)}.` : ''}`}</div></div>
+      <div class="small" style="margin-top:6px">${SRCc(c) === 'Cardmarket' ? `Guide de prix Cardmarket du ${fdate(priceDate())} : une seule cote, toutes langues et tous états confondus.` : `Prix de cette impression sur ${esc(SRCc(c))} (marché américain), converti depuis le dollar.${c.cml ? ` Sur Cardmarket, la version la moins chère de cette carte (toutes impressions) est à ${eur(c.cml)}.` : ''}`}</div></div>
   </div>`;
 }
 function upcomingSections(c) {
@@ -4839,7 +4841,7 @@ function cleanSeries(pts) {
    puis un choix de source au-dessus de la courbe. Repères : les moyennes de vente du guide du jour, placées 30 et 7 jours
    avant la date du guide, en attendant que nos relevés couvrent la période. */
 const HIST_SOURCES = [{
-  id: 'cm', nom: () => SRC(),
+  id: 'cm', nom: () => 'Cardmarket', // l'historique vient toujours du guide Cardmarket, même quand le prix affiché est TCGplayer (Yu-Gi-Oh!)
   reperes: c => {
     const m = PKM ? (quote(c) || {}).m : null, a30 = m ? m[4] : pf(c, 'avg30'), a7 = m ? m[3] : pf(c, 'avg7');
     const g = new Date((priceDate() || new Date().toISOString()).slice(0, 10) + 'T12:00:00');
@@ -5307,7 +5309,7 @@ function fichePrice(c, lang) {
   if (!(pr > 0)) return `<div class="panel fc-price"><div class="fc-lab">${tr('Pas encore de cote')}</div><div class="small">${c.cml ? F('La version la moins chère de cette carte (toutes impressions) est à {0} sur Cardmarket.', `<b>${eur(c.cml)}</b>`) : c.set.reg === 'ja' ? tr('Les cartes asiatiques sont peu vendues en Europe.') : ''}</div><div style="margin-top:8px">${cmQuick(c, lang)}</div></div>`;
   const q = PKM ? quote(c) : null, bas = q && q.src === 'bas', dl = ficheDelta(c);
   const pill = !dl ? '' : `<span class="fc-pill ${dl.weak || !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}">${dl.d > 0 ? '+' : ''}${dl.d} % ${tr('sur 30 jours')}${dl.weak ? ' · ' + tr('à confirmer') : ''}</span>`;
-  const src = PKM ? F('Cote Cardmarket du {0}, toutes langues', new Date((priceDate() || '').slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })) : F('{0}, toutes langues', esc(SRC()));
+  const src = PKM ? F('Cote Cardmarket du {0}, toutes langues', new Date((priceDate() || '').slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })) : c.pu ? 'TCGplayer (' + tr('États-Unis') + ')' : F('{0}, toutes langues', esc(SRC()));
   return `<div class="panel fc-price"><div class="fc-lab">${bas ? tr('Pas de vente récente. Offre la moins chère :') : tr('Vaut environ')}</div><div class="fc-vrow"><div class="fc-v num">${eurC(pr)}</div>${cmQuick(c, lang)}</div><div class="small">${src}</div>${pill}</div>`;
 }
 function viewCard(key, params) {
