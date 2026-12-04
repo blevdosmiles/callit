@@ -193,10 +193,10 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-hero .so-av-crayon { background: #f4f2ee; color: #17141f; box-shadow: 0 0 0 2px #17141f; }
 .so-hero-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .so-hero-nom { font-family: var(--serif); font-weight: 700; font-size: 28px; line-height: 1.05; letter-spacing: -.01em; overflow-wrap: anywhere; }
-.so-hero-rang { font-size: 13px; font-weight: 500; color: rgba(244,242,238,.8); }
+.so-hero-rang { font-size: 14px; font-weight: 500; color: rgba(244,242,238,.82); }
 .so-hero-act { margin-top: 6px; }
-.so-hero-bdg { flex: none; display: flex; filter: drop-shadow(0 4px 8px rgba(0,0,0,.4)); }
-.so-hero-bdg svg { height: 74px; width: auto; }
+.so-hero-av { position: relative; flex: none; display: flex; }
+.so-hero-bdg { position: absolute; left: -8px; bottom: -6px; display: flex; pointer-events: none; filter: drop-shadow(0 3px 5px rgba(0,0,0,.5)); }
 .so-hero-chev { color: rgba(244,242,238,.7); }
 .so-hero-sts { display: flex; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.16); }
 .so-hero-st { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
