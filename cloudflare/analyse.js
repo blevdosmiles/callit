@@ -179,7 +179,7 @@ ${a.pub ? '<link rel="stylesheet" href="/lien-avis.css?v=3">' : ''}<link rel="ic
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Geist,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 a{color:inherit}main{max-width:560px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px 32px;display:flex;flex-direction:column;gap:14px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
-.logo{display:flex;align-items:center;gap:8px;text-decoration:none;font:700 22px Fraunces,Georgia,serif}.logo span{width:28px;height:40px;background:url(/icons/icon-192.png) -10px -4px/48px 48px no-repeat}.logo i{font-style:normal;color:var(--gain)}
+.logo{display:flex;align-items:center;gap:8px;text-decoration:none;font:700 22px Fraunces,Georgia,serif}.logo span{width:30px;height:30px;border-radius:7px;background:url(/icons/icon-192.png) center/30px 30px no-repeat}.logo i{font-style:normal;color:var(--gain)}
 .chips{display:flex;gap:6px}.chip{min-width:38px;padding:7px 10px;border-radius:999px;background:var(--chip);text-decoration:none;font-weight:600;font-size:13px;text-align:center}.chip.on{background:var(--ink);color:var(--on)}
 h1{font:700 24px/1.15 Fraunces,Georgia,serif;margin:0}.sub{color:var(--muted);font-size:14px;margin-top:2px}
 .shot{background:var(--surface);border-radius:16px;overflow:hidden}.shot img{display:block;width:100%;height:auto;max-height:78vh;object-fit:contain}

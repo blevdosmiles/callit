@@ -1,6 +1,6 @@
 {
- "_": "Calendrier des sorties du JCC Pokémon, rempli à la main depuis les annonces officielles (pokemon.com en français, italien et anglais ; pokemon-card.com pour le Japon). zone : int = The Pokémon Company International (même jour en Europe, au Royaume-Uni et aux États-Unis, vérifié sur les pages FR, IT et EN), jp = Japon. d = AAAA-MM-JJ, ou AAAA-MM quand l'annonce ne donne que le mois. n = nom par langue (en par défaut). p = produits [nom FR, boosters ou null]. src = annonce utilisée. Une date n'entre ici qu'avec sa source. id = identifiant fixe (rappels « Me prévenir » : ne jamais le changer une fois publié).",
- "maj": "2026-11-30",
+ "_": "Calendrier des sorties du JCC Pokémon, rempli à la main depuis les annonces officielles (pokemon.com en français, italien et anglais ; pokemon-card.com pour le Japon). zone : int = The Pokémon Company International (même jour en Europe, au Royaume-Uni et aux États-Unis, vérifié sur les pages FR, IT et EN), jp = Japon. d = AAAA-MM-JJ, ou AAAA-MM quand l'annonce ne donne que le mois. n = nom par langue (en par défaut). p = produits [nom FR, boosters ou null]. src = annonce utilisée. Une date n'entre ici qu'avec sa source. jeu = code du jeu (pkm par défaut si absent : op, mtg, ygo, lor, fab…), dates de l'éditeur pour l'Europe. id = identifiant fixe (rappels « Me prévenir » : ne jamais le changer une fois publié).",
+ "maj": "2026-12-01",
  "sorties": [
   {
    "id": "int-2027-02-06-mega-evolutionflowing-fists",
@@ -194,6 +194,542 @@
     {
      "t": "pokemon-card.com",
      "u": "https://www.pokemon-card.com/products/"
+    }
+   ]
+  },
+  {
+   "id": "op-2026-12-18-starter-deck-baroque-works-st-38",
+   "jeu": "op",
+   "d": "2026-12-18",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Starter Deck -Baroque Works- [ST-38]"
+   },
+   "p": [
+    [
+     "Deck de démarrage",
+     null
+    ]
+   ],
+   "src": [
+    {
+     "t": "onepiece-cardgame.com (EN)",
+     "u": "https://en.onepiece-cardgame.com/products/"
+    }
+   ]
+  },
+  {
+   "id": "op-2026-12-18-starter-deck-the-desert-princess-and-the",
+   "jeu": "op",
+   "d": "2026-12-18",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Starter Deck -The Desert Princess and the Pirates- [ST-37]"
+   },
+   "p": [
+    [
+     "Deck de démarrage",
+     null
+    ]
+   ],
+   "src": [
+    {
+     "t": "onepiece-cardgame.com (EN)",
+     "u": "https://en.onepiece-cardgame.com/products/"
+    }
+   ]
+  },
+  {
+   "id": "op-2027-01-29-extra-booster-east-blue-eb-06",
+   "jeu": "op",
+   "d": "2027-01-29",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Extra Booster -East Blue- [EB-06]"
+   },
+   "p": [
+    [
+     "Booster",
+     null
+    ]
+   ],
+   "src": [
+    {
+     "t": "onepiece-cardgame.com (EN)",
+     "u": "https://en.onepiece-cardgame.com/products/"
+    }
+   ]
+  },
+  {
+   "id": "op-2027-03-05-booster-pack-come-in-world-op-19",
+   "jeu": "op",
+   "d": "2027-03-05",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Booster Pack -Come In, World- [OP-19]"
+   },
+   "p": [
+    [
+     "Booster",
+     null
+    ]
+   ],
+   "src": [
+    {
+     "t": "onepiece-cardgame.com (EN)",
+     "u": "https://en.onepiece-cardgame.com/products/"
+    }
+   ]
+  },
+  {
+   "id": "op-2027-04-23-premium-extra-booster-the-drawing-of-you",
+   "jeu": "op",
+   "d": "2027-04-23",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Premium Extra Booster -The Drawing of Your Dreams- [PEB-01]"
+   },
+   "p": [
+    [
+     "Booster",
+     null
+    ]
+   ],
+   "src": [
+    {
+     "t": "onepiece-cardgame.com (EN)",
+     "u": "https://en.onepiece-cardgame.com/products/"
+    }
+   ]
+  },
+  {
+   "id": "mtg-2026-11-13-magic-the-gathering-star-trek",
+   "jeu": "mtg",
+   "d": "2026-11-13",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Magic: The Gathering | Star Trek"
+   },
+   "p": [],
+   "src": [
+    {
+     "t": "magic.wizards.com",
+     "u": "https://magic.wizards.com/en/products"
+    }
+   ]
+  },
+  {
+   "id": "mtg-2027-02-05-nauctis-the-sunken-realm",
+   "jeu": "mtg",
+   "d": "2027-02-05",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Nauctis: The Sunken Realm"
+   },
+   "p": [],
+   "src": [
+    {
+     "t": "magic.wizards.com",
+     "u": "https://magic.wizards.com/en/products"
+    }
+   ]
+  },
+  {
+   "id": "mtg-2027-04-09-magic-the-gathering-marvel-darkhold-dest",
+   "jeu": "mtg",
+   "d": "2027-04-09",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Magic: The Gathering | Marvel: Darkhold Destiny"
+   },
+   "p": [],
+   "src": [
+    {
+     "t": "magic.wizards.com",
+     "u": "https://magic.wizards.com/en/products"
+    }
+   ]
+  },
+  {
+   "id": "mtg-2027-06-04-kamigawa-titanbreach",
+   "jeu": "mtg",
+   "d": "2027-06-04",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Kamigawa: Titanbreach"
+   },
+   "p": [],
+   "src": [
+    {
+     "t": "magic.wizards.com",
+     "u": "https://magic.wizards.com/en/products"
+    }
+   ]
+  },
+  {
+   "id": "mtg-2027-10-01-zhalfir",
+   "jeu": "mtg",
+   "d": "2027-10-01",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Zhalfir"
+   },
+   "p": [],
+   "src": [
+    {
+     "t": "magic.wizards.com",
+     "u": "https://magic.wizards.com/en/products"
+    }
+   ]
+  },
+  {
+   "id": "ygo-2026-11-12-magnificent-maestros",
+   "jeu": "ygo",
+   "d": "2026-11-12",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Magnificent Maestros"
+   },
+   "p": [],
+   "src": [
+    {
+     "t": "yugioh-card.com (Europe)",
+     "u": "https://www.yugioh-card.com/eu/product/magnificent-maestros/"
+    }
+   ]
+  },
+  {
+   "id": "ygo-2026-12-03-glorious-victors",
+   "jeu": "ygo",
+   "d": "2026-12-03",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Glorious Victors"
+   },
+   "p": [
+    [
+     "Booster",
+     null
+    ]
+   ],
+   "src": [
+    {
+     "t": "yugioh-card.com (Europe)",
+     "u": "https://www.yugioh-card.com/eu/product/glorious-victors/"
+    }
+   ]
+  },
+  {
+   "id": "ygo-2026-12-10-structure-deck-seto-kaiba",
+   "jeu": "ygo",
+   "d": "2026-12-10",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Structure Deck: Seto Kaiba"
+   },
+   "p": [
+    [
+     "Deck de structure",
+     null
+    ]
+   ],
+   "src": [
+    {
+     "t": "yugioh-card.com (Europe)",
+     "u": "https://www.yugioh-card.com/eu/product/structure-deck-seto-kaiba/"
+    }
+   ]
+  },
+  {
+   "id": "ygo-2026-12-10-structure-deck-yugi-muto",
+   "jeu": "ygo",
+   "d": "2026-12-10",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Structure Deck: Yugi Muto"
+   },
+   "p": [
+    [
+     "Deck de structure",
+     null
+    ]
+   ],
+   "src": [
+    {
+     "t": "yugioh-card.com (Europe)",
+     "u": "https://www.yugioh-card.com/eu/product/structure-deck-yugi-muto/"
+    }
+   ]
+  },
+  {
+   "id": "ygo-2027-01-28-immortal-phoenix",
+   "jeu": "ygo",
+   "d": "2027-01-28",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Immortal Phoenix"
+   },
+   "p": [
+    [
+     "Booster",
+     null
+    ]
+   ],
+   "src": [
+    {
+     "t": "yugioh-card.com (Europe)",
+     "u": "https://www.yugioh-card.com/eu/product/immortal-phoenix/"
+    }
+   ]
+  },
+  {
+   "id": "ygo-2027-02-25-structure-deck-hero-force",
+   "jeu": "ygo",
+   "d": "2027-02-25",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Structure Deck: HERO Force"
+   },
+   "p": [
+    [
+     "Deck de structure",
+     null
+    ]
+   ],
+   "src": [
+    {
+     "t": "yugioh-card.com (Europe)",
+     "u": "https://www.yugioh-card.com/eu/product/structure-deck-hero-force/"
+    }
+   ]
+  },
+  {
+   "id": "ygo-2027-03-18-maze-of-machines",
+   "jeu": "ygo",
+   "d": "2027-03-18",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Maze of Machines"
+   },
+   "p": [
+    [
+     "Booster",
+     null
+    ]
+   ],
+   "src": [
+    {
+     "t": "yugioh-card.com (Europe)",
+     "u": "https://www.yugioh-card.com/eu/product/maze-of-machines/"
+    }
+   ]
+  },
+  {
+   "id": "lor-2026-07-24-attack-of-the-vine",
+   "jeu": "lor",
+   "d": "2026-07-24",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Attack of the Vine"
+   },
+   "p": [],
+   "src": [
+    {
+     "t": "disneylorcana.com",
+     "u": "https://disneylorcana.com/en/product/attack-of-the-vine/"
+    }
+   ]
+  },
+  {
+   "id": "lor-2027-02-12-into-the-inkdark",
+   "jeu": "lor",
+   "d": "2027-02-12",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Into the Inkdark"
+   },
+   "p": [],
+   "src": [
+    {
+     "t": "disneylorcana.com",
+     "u": "https://disneylorcana.com/en/product/into-the-inkdark/"
+    }
+   ],
+   "info": "Avant-première en boutique le 5 février 2027."
+  },
+  {
+   "id": "fab-2027-02-05-silver-age-outbreak",
+   "jeu": "fab",
+   "d": "2027-02-05",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Silver Age: Outbreak"
+   },
+   "p": [],
+   "src": [
+    {
+     "t": "fabtcg.com",
+     "u": "https://fabtcg.com/coming-soon/"
+    }
+   ]
+  },
+  {
+   "id": "fab-2027-02-05-armory-deck-min",
+   "jeu": "fab",
+   "d": "2027-02-05",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Armory Deck: Min"
+   },
+   "p": [],
+   "src": [
+    {
+     "t": "fabtcg.com",
+     "u": "https://fabtcg.com/coming-soon/"
+    }
+   ]
+  },
+  {
+   "id": "fab-2027-02-12-outbreak",
+   "jeu": "fab",
+   "d": "2027-02-12",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Outbreak"
+   },
+   "p": [],
+   "src": [
+    {
+     "t": "fabtcg.com",
+     "u": "https://fabtcg.com/coming-soon/"
+    }
+   ]
+  },
+  {
+   "id": "fab-2027-04-02-mastery-pack-brute",
+   "jeu": "fab",
+   "d": "2027-04-02",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Mastery Pack Brute"
+   },
+   "p": [],
+   "src": [
+    {
+     "t": "fabtcg.com",
+     "u": "https://fabtcg.com/coming-soon/"
+    }
+   ]
+  },
+  {
+   "id": "gun-2026-10-30-booster-pack-stardust-trails-gd06",
+   "jeu": "gun",
+   "d": "2026-10-30",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Booster Pack Stardust Trails [GD06]"
+   },
+   "p": [
+    [
+     "Booster",
+     null
+    ]
+   ],
+   "src": [
+    {
+     "t": "gundam-gcg.com (EN)",
+     "u": "https://www.gundam-gcg.com/en/products/"
+    }
+   ]
+  },
+  {
+   "id": "gun-2027-01-29-booster-pack-blazing-fist-gd07",
+   "jeu": "gun",
+   "d": "2027-01-29",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Booster Pack Blazing Fist [GD07]"
+   },
+   "p": [
+    [
+     "Booster",
+     null
+    ]
+   ],
+   "src": [
+    {
+     "t": "gundam-gcg.com (EN)",
+     "u": "https://www.gundam-gcg.com/en/products/"
+    }
+   ]
+  },
+  {
+   "id": "dg-2026-12-11-booster-pack-ignition-of-x-bt-27",
+   "jeu": "dg",
+   "d": "2026-12-11",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Booster Pack Ignition of X [BT-27]"
+   },
+   "p": [
+    [
+     "Booster",
+     null
+    ]
+   ],
+   "src": [
+    {
+     "t": "digimoncard.com (EN)",
+     "u": "https://world.digimoncard.com/products/"
+    }
+   ],
+   "info": "Avant-première en boutique le 4 décembre 2026."
+  },
+  {
+   "id": "dg-2027-01-22-extra-booster-malevolent-vii-ex-14",
+   "jeu": "dg",
+   "d": "2027-01-22",
+   "zone": "int",
+   "set": null,
+   "n": {
+    "en": "Extra Booster Malevolent VII [EX-14]"
+   },
+   "p": [
+    [
+     "Booster",
+     null
+    ]
+   ],
+   "src": [
+    {
+     "t": "digimoncard.com (EN)",
+     "u": "https://world.digimoncard.com/products/"
     }
    ]
   }
