@@ -1191,3 +1191,14 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .tst-case { display: flex; align-items: center; gap: 10px; font-size: var(--t-s); cursor: pointer; }
 .tst-case input { width: 20px; height: 20px; flex: none; accent-color: var(--gain); margin: 0; }
 .tst-case .small { color: var(--muted); }
+
+/* S'en remettre aux Graders : petit tribunal + interrupteur (04/12/2026) */
+.ctr-graders.ctr-trib { align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--card-bg); }
+.ctr-trib-i { width: 70px; height: 52px; flex: none; }
+.ctr-graders.ctr-trib > span { flex: 1; min-width: 0; }
+.ctr-graders.ctr-trib b { font-size: 15px; }
+.ctr-graders input.ctr-sw { appearance: none; -webkit-appearance: none; width: 46px; height: 28px; flex: 0 0 46px; margin: 0; border-radius: 99px; background: var(--field-line); position: relative; cursor: pointer; transition: background .15s; }
+.ctr-graders input.ctr-sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+.ctr-graders input.ctr-sw:checked { background: var(--gain); }
+.ctr-graders input.ctr-sw:checked::after { transform: translateX(18px); }
+.ctr-graders input.ctr-sw:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
