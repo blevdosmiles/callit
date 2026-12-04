@@ -85,3 +85,15 @@ footer { max-width: 960px; margin: 0 auto; padding: 16px 16px 32px; border-top: 
 .guide .equip ul.pictos svg { flex: none; width: 28px; height: 28px; color: var(--gain); }
 .guide .equip ul.pictos small { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
 @media (max-width: 620px) { .guide .vitrine ul { grid-template-columns: repeat(2, 1fr); } .guide .equip ul.pictos { grid-template-columns: 1fr; } }
+.guide .equip p.voirsel { margin: 0 0 6px; font-size: 14px; }
+.guide ul.selection { list-style: none; padding: 0; margin: 8px 0 4px; background: var(--surface); border-radius: 12px; }
+.guide ul.selection li { margin: 0; border-bottom: 1px solid var(--line); }
+.guide ul.selection li:last-child { border-bottom: 0; }
+.guide ul.selection a { display: flex; align-items: center; gap: 12px; padding: 10px 14px; text-decoration: none; color: inherit; }
+.guide ul.selection svg { flex: none; width: 30px; height: 30px; color: var(--gain); }
+.guide ul.selection b { display: block; font-weight: 600; font-size: 15px; }
+.guide ul.selection small { display: block; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.guide ul.selection em { margin-left: auto; font-style: normal; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.guide ul.selection a:hover b { text-decoration: underline; }
+.guide .tete:has(+ ul.selection) { display: flex; align-items: baseline; gap: 10px; }
+.guide .tete:has(+ ul.selection) h2 { margin-bottom: 8px; }
