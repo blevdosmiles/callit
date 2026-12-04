@@ -1070,10 +1070,10 @@ const ICONS = {
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'
 };
 const icon = (n, w = 20) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
-/* Logo : le toploader « C! » et « Call » + « It! » en vert gain */
+/* Logo : la pastille « C! » (C blanc, ! vert) et « Call » + « It! » en vert gain */
 function logo(size = 24) {
   const h = Math.round(size * 1.25);
-  return `<span class="logo" style="font-size:${size}px"><svg width="${Math.round(h * 94 / 128)}" height="${h}" viewBox="0 0 94 128" aria-hidden="true"><rect x="3" y="3" width="88" height="122" rx="10" fill="none" stroke="var(--ink)" stroke-width="7"/><rect x="15" y="15" width="64" height="98" rx="5" fill="var(--logo-card)"/><text x="40" y="80" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="42" fill="var(--ink)" text-anchor="middle">C</text><text x="62" y="80" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="42" fill="var(--gain)" text-anchor="middle">!</text></svg><span>Call<span class="it">It!</span></span></span>`;
+  return `<span class="logo" style="font-size:${size}px"><svg width="${h}" height="${h}" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#16161a"/><path fill="#ffffff" d="M61 60.7Q60.9 63.2 59.6 65.7Q58.3 68.1 55.9 70.1Q53.5 72.1 50.2 73.3Q46.8 74.5 42.6 74.5Q35.6 74.5 30.5 71.5Q25.5 68.5 22.7 63.3Q20 58 20 51.2Q20 46 21.6 41.7Q23.3 37.3 26.3 34.1Q29.2 30.9 33.2 29.1Q37.2 27.3 42 27.3Q45 27.3 47 27.9Q48.9 28.5 50.1 29.1Q51.2 29.7 51.9 29.7Q52.7 29.7 53.2 29.1Q53.8 28.6 54.4 28.1Q54.9 27.5 55.7 27.5Q56.3 27.5 56.7 27.9Q57.1 28.3 57.4 29.2L60.7 40.8Q60.9 41.5 60.5 42.1Q60.1 42.7 59.4 42.9Q58.6 43.1 57.9 42.8Q57.2 42.5 56.9 41.6Q55.2 37.6 53.1 35.3Q51 33 48.7 32.1Q46.4 31.1 43.9 31.1Q41.3 31.1 39.2 32.3Q37.1 33.5 35.6 35.8Q34 38.1 33.2 41.3Q32.4 44.6 32.4 48.6Q32.4 55.1 34.2 59.4Q36 63.8 39.2 66Q42.4 68.2 46.5 68.2Q50.4 68.2 53.4 66.2Q56.4 64.2 58.1 60.4Q58.5 59.7 59 59.4Q59.4 59.1 60 59.3Q60.5 59.3 60.8 59.7Q61 60.1 61 60.7Z"/><path fill="#4cc98a" d="M71.8 25.5Q75.3 25.5 76.9 27.1Q78.5 28.7 78.5 31.3Q78.5 32.2 78.4 33.2Q78.2 34.3 77.9 35.4L73.8 55.7Q73.5 56.9 73 57.4Q72.6 58 71.7 58Q70.9 58 70.5 57.4Q70 56.9 69.7 55.7L65.6 35.4Q65.3 34.2 65.1 33.2Q65 32.2 65 31.3Q65 28.7 66.7 27.1Q68.3 25.5 71.8 25.5ZM71.7 74.1Q69.9 74.1 68.4 73.1Q67 72.2 66.1 70.7Q65.2 69.2 65.2 67.4Q65.2 65.6 66.1 64.1Q67 62.6 68.4 61.7Q69.9 60.8 71.7 60.8Q73.5 60.8 75 61.7Q76.5 62.6 77.3 64.1Q78.2 65.6 78.2 67.4Q78.2 69.2 77.3 70.7Q76.5 72.2 75 73.1Q73.5 74.1 71.7 74.1Z"/></svg><span><span class="marque"><span class="call">Call</span><span class="it">It!</span></span></span></span>`;
 }
 const G = () => S.face !== 'marche' && S.face !== 'joueur';
 const J = () => S.face === 'joueur';
@@ -2749,7 +2749,7 @@ function viewWelcome() {
   const W = welcomeArt();
   return `<div class="pad welcome" style="padding-top:32px;min-height:100vh">
   <div class="title">${logo(30)}</div>
-  <h1 style="font-family:var(--serif);font-weight:500;font-size:var(--t-prix);line-height:1.1;margin:24px 0 0">Bienvenue sur Call<span class="it">It!</span></h1>
+  <h1 style="font-family:var(--serif);font-weight:500;font-size:var(--t-prix);line-height:1.1;margin:24px 0 0">Bienvenue sur <span class="marque"><span class="call">Call</span><span class="it">It!</span></span></h1>
   <p class="sub" style="font-size:var(--t-m);margin:8px 0 0">L'outil gratuit pour connaître la valeur de tes cartes, faire les bons achats et suivre ta collection.</p>
   ${pitchList(true)}
   <h2 style="font-family:var(--serif);font-weight:500;font-size:var(--t-xl);line-height:1.1;margin:26px 0 0">Tu collectionnes pour quoi ?</h2>
@@ -2865,7 +2865,7 @@ function homeSkeleton() {
 function newcomerBlock() {
   if (collection.length || sealedCol.length || me || tuilesOn()) return ''; // les tuiles disent déjà ce que fait CallIt!
   // Déjà vu sur l'écran de bienvenue : ici, une seule ligne repliée qu'on ouvre si besoin
-  return `<div class="pad" style="padding-top:14px"><details class="panel authguide newcomer"><summary>${icon('info', 20)}<span><b>${F('C\'est quoi, {0} ?', 'Call<span class="it">It!</span>')}</b></span></summary><div class="stack" style="gap:10px;margin-top:12px"><div class="small" style="font-size:var(--t-m)">Un outil gratuit pour savoir ce que valent tes cartes, repérer les bonnes affaires et suivre ta collection. On ne vend rien et on n'achète rien à ta place.</div>${pitchList()}</div></details></div>`;
+  return `<div class="pad" style="padding-top:14px"><details class="panel authguide newcomer"><summary>${icon('info', 20)}<span><b>${F('C\'est quoi, {0} ?', '<span class="marque"><span class="call">Call</span><span class="it">It!</span></span>')}</b></span></summary><div class="stack" style="gap:10px;margin-top:12px"><div class="small" style="font-size:var(--t-m)">Un outil gratuit pour savoir ce que valent tes cartes, repérer les bonnes affaires et suivre ta collection. On ne vend rien et on n'achète rien à ta place.</div>${pitchList()}</div></details></div>`;
 }
 function startCta() {
   return `<a class="panel cta" href="#/recherche" data-act="gosearch"><div style="flex:1"><b style="font-size:var(--t-m)">Ajoute ta première carte</b><div class="small" style="margin-top:3px">Cherche-la, puis « Ajouter à ma collection ».</div></div><span class="cta-plus">+</span></a>`;
@@ -2916,7 +2916,7 @@ function vtPicks(cfg, items) {
   const t = items.slice(0, 3);
   return t.length < 3 ? t : [t[1], t[0], t[2]];
 }
-const vtNeonHtml = cfg => (cfg.neon ? esc(cfg.neon) : 'Call<span class="it">It!</span>');
+const vtNeonHtml = cfg => (cfg.neon ? esc(cfg.neon) : '<span class="marque"><span class="call">Call</span><span class="it">It!</span></span>');
 // La matière vraiment utilisée : celle choisie si ce cadre l'accepte, sinon sa première (aucune pour le plexi, le toploader, le slab et le néon)
 const vtMat = (cadre, m) => { const ok = VT_CADRES[cadre][1]; return ok.includes(m) ? m : ok[0] || ''; };
 const vtDeco = f => { const m = vtMat(f.cadre, f.matiere); return `m-${f.cadre}${m ? ' x-' + m : ''}`; };
@@ -5679,7 +5679,7 @@ function openFeedback() {
 /* « Envoyer ce scan à CallIt! » (30/11/2026, demandé par Jérémie) : quand le scan ne reconnaît pas la carte (ou pas la bonne),
    la personne peut, si elle le veut, nous envoyer la photo du recto et ce que le scanner a lu, pour qu'on corrige la
    reconnaissance. Rien ne part sans son geste. Table « retours » (kind « bug », texte commençant par « Scan pas reconnu »). */
-const itVert = t => esc(t).replace(/CallIt!/g, 'Call<span class="it">It!</span>'); // « It! » toujours en vert
+const itVert = t => esc(t).replace(/CallIt!/g, '<span class="marque"><span class="call">Call</span><span class="it">It!</span></span>'); // « It! » toujours en vert
 const scanEnvoiBtn = () => `<button type="button" class="linkbtn small scan-envoi" data-act="scanenvoi">${itVert(tr('Carte pas reconnue ? Aide-nous à comprendre pourquoi : envoie ce scan à CallIt!'))}</button>`;
 function openEnvoiScan() {
   const st = scanState; if (!st) return;
@@ -5858,7 +5858,7 @@ function viewTester() {
   const invite = `<button type="button" class="btn" data-act="testinvite">${phoneIc()}Inviter un ami</button>`;
   return `<div class="top">${backBtn()}<h1 class="title">Devenir testeur</h1></div>
   <div class="pad stack" style="gap:14px;margin-top:8px;max-width:560px">
-  <p style="font-size:var(--t-m);line-height:1.45;margin:0">Essaie l’appli Call<span class="it">It!</span> sur ton téléphone avant sa sortie. Tu l’installes gratuitement et tu nous dis ce qui va et ce qui ne va pas.</p>
+  <p style="font-size:var(--t-m);line-height:1.45;margin:0">Essaie l’appli <span class="marque"><span class="call">Call</span><span class="it">It!</span></span> sur ton téléphone avant sa sortie. Tu l’installes gratuitement et tu nous dis ce qui va et ce qui ne va pas.</p>
   <div class="face" role="group" aria-label="Ton téléphone" style="align-self:flex-start">${[['android', 'Android'], ['ios', 'iPhone']].map(([k, l]) => `<button type="button" data-act="testos" data-v="${k}" aria-pressed="${testerOs === k}">${l}</button>`).join('')}</div>
   ${steps && !done ? `<ol class="tst-steps">${steps.map(t => `<li>${t}</li>`).join('')}</ol>` : ''}
   ${tf ? `<div class="panel tst-row"><a class="btn primary" href="${esc(TESTFLIGHT_LIEN)}" target="_blank" rel="noopener">Rejoindre le test iPhone</a><span class="small">Ça marche tout de suite, sans inscription.</span></div>`
