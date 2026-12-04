@@ -1133,10 +1133,6 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 }
 /* Accès direct à Cardmarket : à droite de la cote sur la fiche, et petit lien dans les résultats de recherche (28/11/2026) */
 .fc-price .fc-vrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; width: 100%; }
-/* 04/12/2026 (Jérémie : bouton « très proche du texte et très en bas ») : le bouton monte dans l'en-tête du bloc, en face de
-   « Vaut environ », loin de la source ; le prix a toute la largeur en dessous */
-.fc-price .fc-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin: 0 0 4px; }
-.fc-price .fc-head .fc-lab { min-width: 0; }
 /* Bouton « Offres » (04/12/2026, Jérémie : « pas ouf ») : une seule ligne, taille normale, angles un peu arrondis,
    le nom des sites (eBay avant Cardmarket, règle de Jérémie) et une flèche qui dit que ça ouvre un autre site ;
    un prix très long passe la ligne au lieu de pousser le bouton hors du cadre */
@@ -1205,3 +1201,9 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .tst-case { display: flex; align-items: center; gap: 10px; font-size: var(--t-s); cursor: pointer; }
 .tst-case input { width: 20px; height: 20px; flex: none; accent-color: var(--gain); margin: 0; }
 .tst-case .small { color: var(--muted); }
+
+/* « Voir les offres » sous la cote (04/12/2026, choix de Jérémie) : une barre pleine largeur qui descend aux annonces */
+.fc-offres { width: 100%; margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 14px 8px 16px; border: 0; border-radius: 14px; background: var(--ink); color: var(--bg); font: inherit; font-weight: 600; font-size: var(--t-m); text-align: left; cursor: pointer; }
+.fc-offres small { display: block; font-size: var(--t-s); font-weight: 500; opacity: .7; margin-top: 2px; }
+.fc-offres .p { display: inline-flex; align-items: center; gap: 4px; font-family: var(--serif); font-size: 19px; font-weight: 700; white-space: nowrap; }
+.fc-offres:focus-visible { outline: 2px solid var(--green, #0a7a44); outline-offset: 2px; }

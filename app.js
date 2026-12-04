@@ -5330,11 +5330,11 @@ function ficheDelta(c) {
 }
 function fichePrice(c, lang) {
   const pr = price(c);
-  if (!(pr > 0)) return `<div class="panel fc-price"><div class="fc-lab">${tr(evRare(c) ? 'Pas de cote' : 'Pas encore de cote')}</div><div class="small">${c.cml ? F('La version la moins chère de cette carte (toutes impressions) est à {0} sur Cardmarket.', `<b>${eur(c.cml)}</b>`) : evRare(c) ? tr('Carte de récompense très rare, absente de Cardmarket.') : c.set.reg === 'ja' ? tr('Les cartes asiatiques sont peu vendues en Europe.') : ''}</div><div style="margin-top:8px">${cmQuick(c, lang)}</div></div>`;
+  if (!(pr > 0)) return `<div class="panel fc-price"><div class="fc-lab">${tr(evRare(c) ? 'Pas de cote' : 'Pas encore de cote')}</div><div class="small">${c.cml ? F('La version la moins chère de cette carte (toutes impressions) est à {0} sur Cardmarket.', `<b>${eur(c.cml)}</b>`) : evRare(c) ? tr('Carte de récompense très rare, absente de Cardmarket.') : c.set.reg === 'ja' ? tr('Les cartes asiatiques sont peu vendues en Europe.') : ''}</div>${offresBtn(c)}</div>`;
   const q = PKM ? quote(c) : null, bas = q && q.src === 'bas', dl = ficheDelta(c);
   const pill = !dl ? '' : `<span class="fc-pill ${dl.weak || !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}">${dl.d > 0 ? '+' : ''}${dl.d} % ${tr('sur 30 jours')}${dl.weak ? ' · ' + tr('à confirmer') : ''}</span>`;
   const src = PKM ? F('Cote Cardmarket du {0}, toutes langues', new Date((priceDate() || '').slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })) : c.pu ? 'TCGplayer (' + tr('États-Unis') + ')' : F('{0}, toutes langues', esc(SRC()));
-  return `<div class="panel fc-price"><div class="fc-head"><div class="fc-lab">${bas ? tr('Pas de vente récente. Offre la moins chère :') : tr('Vaut environ')}</div>${cmQuick(c, lang)}</div><div class="fc-v num">${eurC(pr)}</div><div class="small">${src}</div>${pill}</div>`;
+  return `<div class="panel fc-price"><div class="fc-lab">${bas ? tr('Pas de vente récente. Offre la moins chère :') : tr('Vaut environ')}</div><div class="fc-v num">${eurC(pr)}</div><div class="small">${src}</div>${pill}${offresBtn(c)}</div>`;
 }
 function viewCard(key, params) {
   const c = BYKEY.get(key);
@@ -5419,6 +5419,17 @@ const cmProductUrl = (c, langs, cond) => {
    (celle de l'exemplaire ou du lien, sinon les langues affichées, sinon toutes). CallIt! ne lit rien sur Cardmarket et ce
    n'est pas un lien partenaire : s'il le devient, l'écrire à côté du bouton. Sans produit connu : recherche par nom. */
 // Bouton de la fiche : ouvre la fenêtre « Voir les offres » (langue + état minimum, puis eBay ou Cardmarket ; eBay toujours avant Cardmarket, demande de Jérémie du 30/11/2026)
+/* « Voir les offres » (04/12/2026, choix de Jérémie) : les annonces eBay (brute, gradée, Europe) et les offres Cardmarket sont
+   déjà dans l'onglet Prix ; le bouton y descend au lieu d'ouvrir une fenêtre. « dès … » = l'offre la moins chère sur Cardmarket. */
+function offresBtn(c) {
+  const low = pf(c, 'low');
+  return `<button type="button" class="fc-offres" data-act="offres"><span>${tr('Voir les offres')}<small>${tr('eBay et Cardmarket')}</small></span><span class="p">${low > 0 ? F('dès {0}', eur(low)) : ''}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>`;
+}
+function allerAuxOffres() {
+  if (ficheTab !== 'prix') { const t = app.querySelector('.fc-tabs [data-v="prix"]'); if (t) t.click(); }
+  const e = document.getElementById('fc-ebay'), cible = e && !e.hidden ? e : app.querySelector('#fp-prix .extlink') || app.querySelector('#fp-prix .cm-offers');
+  if (cible) cible.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+}
 function cmQuick(c, lang) {
   return `<button class="btn small soft fc-cm" data-act="cmgo" data-key="${esc(c.key)}"${lang ? ` data-lang="${esc(lang)}"` : ''} aria-label="${esc(F('Voir les offres de {0} sur eBay ou Cardmarket', cardName(c)))}"><span class="fc-cm-t">eBay · Cardmarket</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button>`;
 }
@@ -6035,6 +6046,7 @@ document.addEventListener('click', e => {
   else if (a === 'scanctr') { const f = scanFile, c = scanState && scanState.sure && scanState.results[0]; if (f) { ctrRepart(); location.hash = '#/centrage' + (c ? '?carte=' + encodeURIComponent(c.key) : ''); setTimeout(() => ctrLoad(f), 60); } }
   else if (a === 'scanclose') { scanState = null; const { q } = parseHash(); if (q.get('scan')) { q.delete('scan'); location.hash = '#/recherche' + (q.toString() ? '?' + q : ''); } else render(); }
   else if (a === 'heart') { e.preventDefault(); e.stopPropagation(); toggleWish(el.dataset.key); }
+  else if (a === 'offres') { e.preventDefault(); allerAuxOffres(); }
   else if (a === 'cmgo') { e.preventDefault(); e.stopPropagation(); openCmSheet(el.dataset.key, el.dataset.lang); }
   else if (a === 'deckwish') { e.preventDefault(); deckWish(el.dataset.id); }
   else if (a === 'ctrside') { if (el.dataset.v !== CTR.side) { CTR.faces[CTR.side] = { img: CTR.img, L: CTR.L, sel: CTR.sel, ia: CTR.ia }; CTR.side = el.dataset.v; const f = CTR.faces[CTR.side] || {}; CTR.img = f.img || null; CTR.L = f.L || null; CTR.sel = f.sel || 0; CTR.ia = f.ia || null; CTR.zoom = 1; CTR.sx = CTR.sy = 0; if (typeof RD !== 'undefined') RD.open = false; } render(); if (!el.closest('.ctr-pli')) window.scrollTo(0, 0); }
