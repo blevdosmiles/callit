@@ -68,6 +68,15 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
 
+    // Pays du visiteur d'après son adresse IP (donné par Cloudflare, rien n'est gardé) : c'est ce qu'utilise Amazon pour
+    // rediriger, donc les liens Amazon des guides le suivent (amazon-pays.js). Le fuseau horaire d'un ordinateur peut être
+    // « Paris » en Italie (même heure), vu le 04/12/2026.
+    if (url.pathname === '/api/pays') {
+      return new Response(JSON.stringify({ pays: (request.cf && request.cf.country) || null }), {
+        headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'private, no-store' },
+      });
+    }
+
     // Adresse courte à partager : callitcards.com/testeur → écran « Devenir testeur » de l'appli.
     if (/^\/(testeur|tester|testers?)\/?$/i.test(url.pathname)) {
       return Response.redirect(url.origin + '/#/testeur', 302);
