@@ -141,6 +141,13 @@ IMG_LANGS = ['en', 'fr', 'es', 'it', 'pt', 'de']  # ordre des bits de data/image
 e = lambda s: html.escape(str(s), quote=True)
 
 
+
+# Empreinte courte des fichiers communs (?v=…) : le navigateur garde les .js/.css un jour ; sans elle, une page neuve
+# tourne avec l'ancien script (vu le 04/12/2026 : liens Amazon de la Sélection restés sur amazon.fr).
+def ver(nom):
+    import hashlib
+    return hashlib.md5(open(os.path.join(ROOT, nom), 'rb').read()).hexdigest()[:8]
+
 def slug(s):
     s = unicodedata.normalize('NFKD', str(s)).encode('ascii', 'ignore').decode().lower()
     return re.sub(r'[^a-z0-9]+', '-', s).strip('-') or 'x'
@@ -349,7 +356,7 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
 {head_links(alts, l)}
 {og}
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/pages.css">
+<link rel="stylesheet" href="/pages.css?v={ver("pages.css")}">
 <script data-goatcounter="https://callit.goatcounter.com/count" async src="/vendor/goatcounter/count.js"></script>
 {ldtxt}
 </head>
@@ -734,7 +741,7 @@ for l in LANGS:
         body = (f'<article class="guide"><h1>{e(g["h1"])}</h1><p class="sub">{e(gt["upd"].format(date_longue(g.get("maj", g["date"]), l)))}</p>'
                 f'<p class="chapo">{e(g["chapo"])}</p>\n{vitrine_ebay(liens_partenaires(g["body"], l, g["id"]), g, l).replace("<!--selection-->", bloc_selection(l))}\n'
                 f'{bloc_equipement(l) if g.get("accessoires", True) else ""}</article>\n{plus}'
-                '<script src="/amazon-pays.js" defer></script><script src="/guides-vitrine.js" defer></script>')
+                f'<script src="/amazon-pays.js?v={ver("amazon-pays.js")}" defer></script><script src="/guides-vitrine.js?v={ver("guides-vitrine.js")}" defer></script>')
         write(g['path'], page(l, guide_alts[g['id']], g['titre'], g['description'], body, crumbs, ld=ld, ogtype='article'), l)
     idx_alts = {x: f"/{x}/{GT[x]['dir']}/" for x in LANGS if GUIDES[x]}
     li = ''.join(f'<li><a href="{g["path"]}">{e(g["h1"])}</a></li>' for g in gs)
