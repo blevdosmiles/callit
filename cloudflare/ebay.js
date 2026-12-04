@@ -69,7 +69,7 @@ async function lireMarche(env, ctx, q, marche, cat, langue) {
     if (!v) return base ? { ...base, total: 0, brutes: { n: 0 }, gradees: { n: 0 }, exemple: null, langue } : null;
     filtre = `categoryId:${cat},${base.aspectLangue}:{${v.valeur}}`;
   }
-  const cle = new Request(`https://cache.callitcards.com/ebay3?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay4?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
@@ -106,7 +106,7 @@ async function lireMarche(env, ctx, q, marche, cat, langue) {
     brutes: resume(prix(false)), gradees: resume(prix(true)),
     lu: new Date().toISOString(),
     // L'annonce non gradée la moins chère ; le lien partenaire est ajouté par l'appli.
-    exemple: moinsCher ? { titre: moinsCher.title.slice(0, 120), prix: +moinsCher.price.value, url: moinsCher.itemWebUrl } : null,
+    exemple: moinsCher ? { titre: moinsCher.title.slice(0, 120), prix: +moinsCher.price.value, url: moinsCher.itemWebUrl, image: ((moinsCher.thumbnailImages || [])[0] || moinsCher.image || {}).imageUrl || null } : null,
   };
   ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=21600' } })));
   return res;
@@ -114,6 +114,8 @@ async function lireMarche(env, ctx, q, marche, cat, langue) {
 
 // Les grands eBay d'Europe, pour « Moins cher ailleurs en Europe » (demande de Jérémie, 04/12/2026).
 const EUROPE = ['fr', 'it', 'de', 'es', 'co.uk'];
+// Amérique du Nord (et Australie) : eBay.com, .ca et .co.uk, pour « Moins cher ailleurs »
+const AMERIQUE = ['com', 'ca', 'co.uk'];
 
 async function annonces(request, env, url, ctx, tropDEnvois) {
   if (!env.EBAY_CLIENT_ID || !env.EBAY_CLIENT_SECRET) return json({ erreur: 'pas encore branché' }, 503);
@@ -122,7 +124,8 @@ async function annonces(request, env, url, ctx, tropDEnvois) {
   const cat = url.searchParams.get('sport') === '1' ? CAT_SPORT : CAT_JEUX;
   if (q.length < 3) return json({ erreur: 'recherche trop courte' }, 400);
   if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
-  const autres = url.searchParams.get('eu') === '1' ? EUROPE.filter(x => MARCHES[x] !== MARCHES[m]) : [];
+  const zone = url.searchParams.get('eu') === '1' ? EUROPE : url.searchParams.get('am') === '1' ? AMERIQUE : [];
+  const autres = zone.filter(x => MARCHES[x] !== MARCHES[m]);
   const langue = /^[a-z]{2}$/.test(url.searchParams.get('l') || '') ? url.searchParams.get('l') : null;
   const [ici, ...loin] = await Promise.all([m, ...autres].map(x => lireMarche(env, ctx, q, MARCHES[x], cat, langue)));
   if (!ici) return json({ erreur: 'eBay injoignable' }, 502);

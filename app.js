@@ -4760,7 +4760,7 @@ async function loadEbay() {
   const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, k = box.dataset.q + '|' + m + (SPORT_ON ? '|s' : '') + '|' + ebayLang;
   let d = EBAY_ANN.get(k);
   if (d === undefined) {
-    try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q: box.dataset.q, m, sport: SPORT_ON ? '1' : '0', eu: EBAY_EU.has(m) ? '1' : '0', l: ebayLang })); d = r.ok ? await r.json() : null; } catch (e) { d = null; }
+    try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q: box.dataset.q, m, sport: SPORT_ON ? '1' : '0', eu: EBAY_EU.has(m) ? '1' : '0', am: EBAY_EU.has(m) ? '0' : '1', l: ebayLang })); d = r.ok ? await r.json() : null; } catch (e) { d = null; }
     EBAY_ANN.set(k, d);
   }
   if (!document.body.contains(box) || !d || (!d.total && !ebayLang)) return;
@@ -4769,16 +4769,28 @@ async function loadEbay() {
   const nomL = c => tr(LANG[c] ? LANG[c].name : 'Chinois');
   const puces = lg.length > 1 || ebayLang ? `<div class="fc-ebay-langs">${[['', tr('Toutes')], ...lg.map(x => [x.code, (LANG[x.code] ? LANG[x.code].short : 'ZH') + ' ' + x.n, nomL(x.code)])].map(([c, t, nom]) => `<button class="chip${c === ebayLang ? ' on' : ''}" data-act="ebaylang" data-v="${c}"${nom ? ` title="${esc(nom)}" aria-label="${esc(nom)}"` : ''}>${esc(t)}</button>`).join('')}</div>` : '';
   const b = d.brutes || {}, g = d.gradees || {}, cur = d.devise;
-  const ligne = (lib, x) => x && x.n ? `<div class="between"><span>${esc(lib)}</span><span><b>${esc(F('dès {0}', moneyR(x.min, cur)))}</b> <span class="sub">· ${esc(F('milieu {0}', moneyR(x.med, cur)))} · ${x.n} ${esc(tr(x.n > 1 ? 'annonces' : 'annonce'))}</span></span></div>` : '';
   const ex = d.exemple && ebayLink(d.exemple.url);
   // Moins cher sur un autre eBay d'Europe (comparé en euros, au taux BCE du jour) : la meilleure, si elle bat celle d'ici
   const ici = d.exemple ? enEur(d.exemple.prix, cur) : null;
   const loin = (d.ailleurs || []).map(a => ({ ...a, e: enEur(a.prix, a.devise) })).filter(a => a.e != null && (ici == null || a.e < ici * 0.97)).sort((a, b) => a.e - b.e)[0];
   const lk = loin && ebayLink(loin.url);
-  const loinHtml = loin ? `<div class="between"><span>${esc(tr('Moins cher en Europe'))}</span><a class="fc-ebay-loin" href="${esc(lk.url)}" target="_blank" rel="noopener${lk.partner ? ' sponsored' : ''}"><b>${esc(F('dès {0}', moneyR(loin.prix, loin.devise)))}</b> <span class="sub">· eBay.${esc(loin.site)} ↗</span></a></div>` : '';
+  // L'annonce la moins chère, en vedette : photo, titre, prix et bouton vert (c'est elle qu'on a envie d'ouvrir)
+  const rel = l => `target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}"`;
+  const offre = ex ? `<a class="fc-ebay-offre" href="${esc(ex.url)}" ${rel(ex)}>
+      ${d.exemple.image ? `<img src="${esc(d.exemple.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="fc-ebay-noimg"></span>'}
+      <span class="fc-ebay-t"><span class="fc-ebay-titre">${esc(d.exemple.titre)}</span><span class="small">${esc(tr('La moins chère, non gradée'))}</span></span>
+      <span class="fc-ebay-prix"><b>${esc(moneyR(d.exemple.prix, cur))}</b><span class="btn small primary">${esc(tr('Voir'))}</span></span></a>` : '';
+  // Les repères, sur une seule rangée : non gradée, gradée, ailleurs en Europe
+  // Petits dessins : carte nue (non gradée) et carte dans son boîtier de gradation (gradée)
+  const PIC_NUE = '<svg class="fc-ebay-pic" viewBox="0 0 20 26" aria-hidden="true"><rect x="3" y="3" width="14" height="20" rx="1.6"/><rect x="5.5" y="6" width="9" height="7" rx=".6" class="f"/></svg>';
+  const PIC_SLAB = '<svg class="fc-ebay-pic" viewBox="0 0 20 26" aria-hidden="true"><rect x="1.5" y="1" width="17" height="24" rx="1.8"/><rect x="3.5" y="3" width="13" height="4" rx=".5" class="f"/><rect x="4.5" y="9" width="11" height="14" rx="1"/></svg>';
+  const cel = (lib, val, sub, l, pic) => `<${l ? `a href="${esc(l.url)}" ${rel(l)}` : 'div'} class="fc-ebay-cel"><span class="small fc-ebay-lib">${pic || ''}${esc(lib)}</span><b>${esc(val)}</b>${sub ? `<span class="small">${esc(sub)}</span>` : ''}</${l ? 'a' : 'div'}>`;
+  const cels = [b.n ? cel(tr('Non gradée'), F('dès {0}', moneyR(b.min, cur)), F('milieu {0}', moneyR(b.med, cur)), null, PIC_NUE) : '',
+    g.n ? cel(tr('Gradée'), F('dès {0}', moneyR(g.min, cur)), F('milieu {0}', moneyR(g.med, cur)), null, PIC_SLAB) : '',
+    loin ? cel(tr(EBAY_EU.has(m) ? 'Ailleurs en Europe' : 'Ailleurs'), F('dès {0}', moneyR(loin.prix, loin.devise)), 'eBay.' + loin.site + ' ↗', lk) : ''].filter(Boolean).join('');
   box.innerHTML = `<div class="between"><b>${esc(F('Sur eBay.{0} maintenant', ebayDomain()))}</b><span class="sub">${d.total} ${esc(tr(d.total > 1 ? 'annonces' : 'annonce'))}</span></div>
-    ${puces}${d.total ? ligne(tr('Non gradée'), b) + ligne(tr('Gradée'), g) : `<div class="sub">${esc(F('Aucune annonce en {0} pour l’instant.', nomL(ebayLang)))}</div>`}${loinHtml}
-    <div class="fc-ebay-pied">${ex ? `<a class="btn small" href="${esc(ex.url)}" target="_blank" rel="noopener${ex.partner ? ' sponsored' : ''}">${esc(tr('Voir la moins chère'))}</a>` : ''}<span class="small">${esc(tr('Prix demandés, pas des ventes.'))}${ex ? ' ' + esc(linkTag(ex).replace(/^./, x => x.toUpperCase())) + '.' : ''}</span></div>`;
+    ${puces}${d.total ? offre + (cels ? `<div class="fc-ebay-cels">${cels}</div>` : '') : `<div class="sub">${esc(F('Aucune annonce en {0} pour l’instant.', nomL(ebayLang)))}</div>`}
+    <div class="small">${esc(tr('Prix demandés, pas des ventes.'))}${ex ? ' ' + esc(linkTag(ex).replace(/^./, x => x.toUpperCase())) + '.' : ''}</div>`;
   box.hidden = false;
 }
 
