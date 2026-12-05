@@ -29,7 +29,7 @@ def svec(i): return np.sqrt(np.array(_S.get(R[i]['id'], [.1] * 10)))
 def style(g):  # style de dessin (styles.json : aplats, peinture, aquarelle, crayon…) : ressemblance de chaque carte au reste
     V = np.array([svec(i) for i in g]); S = V @ V.T; n = len(g)
     return [(S[k].sum() - S[k, k]) / (n - 1) for k in range(n)]
-def extra(g, L, C, k_clair=.6, k_place=25, k_ressort=.5, k_style=float(os.environ.get('K_STYLE', 200))):
+def extra(g, L, C, k_clair=.6, k_place=25, k_ressort=.5, k_style=float(os.environ.get('K_STYLE', 0))):
     T = [traits(i) for i in g]; s = 0
     st = style(g)  # 4) un seul style de dessin sur la page (Jérémie, 5/12) : moyenne + la carte la plus à part
     s -= k_style * (float(np.mean(st)) + float(min(st)))
