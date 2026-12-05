@@ -1,15 +1,14 @@
 name: Essai couleurs des cartes
-# Essai unique (fil « Ranger les classeurs par couleur ») : calcule les couleurs et les décors
-# de ~58 cartes depuis les images officielles et pousse le résultat sur la branche d'essai.
-# À retirer avant toute fusion.
+# Essai unique (fil « Ranger les classeurs par couleur ») : couleurs, décors et éléments des cartes
+# depuis les images officielles, résultats poussés sur la branche d'essai. À retirer avant toute fusion.
 on:
   push:
     branches: [claude/project-thread-dopch7]
-    paths: [essais/couleurs/cartes.json, essais/couleurs/analyse.py, .github/workflows/essai-couleurs.yml]
+    paths: [essais/couleurs/cartes.json, essais/couleurs/analyse.py, essais/couleurs/elements.py, .github/workflows/essai-couleurs.yml]
 permissions:
   contents: write
 jobs:
-  essai:
+  analyse:
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
@@ -19,9 +18,55 @@ jobs:
           python-version: '3.12'
       - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q numpy pillow transformers
       - run: python essais/couleurs/analyse.py
-      - run: python essais/couleurs/elements.py
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add essais/couleurs/resultats.json essais/couleurs/empreintes.npy essais/couleurs/elements.npz essais/couleurs/vignettes
+          git add essais/couleurs/resultats.json essais/couleurs/empreintes.npy essais/couleurs/vignettes
           git commit -m "Essai couleurs : résultats" && git pull --rebase && git push
+  elements:
+    needs: analyse
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: claude/project-thread-dopch7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q numpy pillow transformers
+      - run: python essais/couleurs/elements.py
+        env:
+          PART: ${{ matrix.part }}
+          PARTS: 12
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elements-${{ matrix.part }}
+          path: essais/couleurs/elements-${{ matrix.part }}.npz
+  assembler:
+    needs: elements
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: claude/project-thread-dopch7
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+          merge-multiple: true
+      - run: |
+          pip install -q numpy
+          python - <<'PY'
+          import glob, numpy as np
+          F = [np.load(f) for f in sorted(glob.glob('parts/elements-*.npz'))]
+          np.savez_compressed('essais/couleurs/elements.npz', logits=np.concatenate([f['logits'] for f in F]),
+                              ids=np.concatenate([f['ids'] for f in F]), noms=F[0]['noms'])
+          print(sum(len(f['ids']) for f in F))
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add essais/couleurs/elements.npz
+          git commit -m "Essai éléments : résultats" && git pull --rebase && git push
