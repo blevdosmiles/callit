@@ -3,7 +3,6 @@ Mon histoire	My story	Meine Geschichte	Mi historia	La mia storia
 Juste montrer	Just show it	Nur zeigen	Solo mostrar	Solo mostrare
 Les membres votent oui ou non	Members vote yes or no	Mitglieder stimmen mit Ja oder Nein ab	Los miembros votan sí o no	I membri votano sì o no
 Ils donnent leur prix	They give their price	Sie nennen ihren Preis	Dan su precio	Danno il loro prezzo
-Ils donnent une note	They give a grade	Sie geben eine Note	Dan una nota	Danno un voto
 Raconte ta carte	Tell your card’s story	Erzähl von deiner Karte	Cuenta tu carta	Racconta la tua carta
 Sans question	No question	Ohne Frage	Sin pregunta	Senza domanda
 Histoires	Stories	Geschichten	Historias	Storie
@@ -13,7 +12,6 @@ Tu as dit {0}.	You said {0}.	Du hast {0} gesagt.	Dijiste {0}.	Hai detto {0}.
 Ton prix en {0}	Your price in {0}	Dein Preis in {0}	Tu precio en {0}	Il tuo prezzo in {0}
 Donner mon prix	Give my price	Meinen Preis nennen	Dar mi precio	Dai il mio prezzo
 Donne ton prix pour voir celui des autres	Give your price to see the others’	Nenne deinen Preis, um die anderen zu sehen	Da tu precio para ver el de los demás	Dai il tuo prezzo per vedere quello degli altri
-Note des membres · {0} avis	Members’ grade · {0} votes	Note der Mitglieder · {0} Stimmen	Nota de los miembros · {0} votos	Voto dei membri · {0} voti
 Pas encore de note	No grade yet	Noch keine Note	Aún sin nota	Ancora nessun voto
 Son histoire	The story	Die Geschichte	Su historia	La sua storia
 Ta question	Your question	Deine Frage	Tu pregunta	La tua domanda
@@ -29,3 +27,5 @@ Bonne affaire ?	Good deal?	Gutes Angebot?	¿Buen trato?	Buon affare?
 Bonne affaire	Good deal	Gutes Angebot	Buen trato	Buon affare
 Trop cher	Too expensive	Zu teuer	Demasiado cara	Troppo cara
 Prix qu’on te propose (facultatif)	Price you’re offered (optional)	Preis, der dir angeboten wird (optional)	Precio que te ofrecen (opcional)	Prezzo che ti propongono (facoltativo)
+Mint, Near Mint, Excellent…	Mint, Near Mint, Excellent…	Mint, Near Mint, Excellent…	Mint, Near Mint, Excellent…	Mint, Near Mint, Excellent…
+Avis des membres · {0} avis	Members’ view · {0} votes	Meinung der Mitglieder · {0} Stimmen	Opinión de los miembros · {0} votos	Parere dei membri · {0} voti
