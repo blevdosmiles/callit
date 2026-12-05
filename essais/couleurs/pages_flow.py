@@ -9,7 +9,9 @@ R, P, B, E = F.R, F.P, F.B, F.AS.E
 def bord(a, b):
     (_, _), (cd, _) = B[a]; (cg, _), _ = B[b]
     return np.linalg.norm(cd - cg, axis=1).mean()
-SIM = {(a, b): float(E[a] @ E[b]) for a in P for b in P}
+class _Sim(dict):
+    def __missing__(self, k): v = self[k] = float(E[k[0]] @ E[k[1]]); return v
+SIM = _Sim()
 def cout_h(a, b): return bord(a, b) - 40 * SIM[a, b]          # côte à côte
 def cout_v(a, b): return -40 * SIM[a, b]                      # l'une sous l'autre (texte en bas : on ne compare pas les bords)
 def total(g, L, C):
