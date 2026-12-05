@@ -870,6 +870,7 @@
   const sansEchec = f => { if (f && f.ia && (f.ia.err || f.ia.wait)) { f = { ...f }; delete f.ia; } return f; };
   function save() {
     if (!CTR.img && !RD.src) return;
+    if (window.CallItAnnonce && CallItAnnonce.actif()) return; // photo d'un vendeur eBay : jamais gardée (licence eBay, 04/12/2026)
     const faces = {}; for (const k of ['recto', 'verso']) faces[k] = k === CTR.side ? null : { ...sansEchec(CTR.faces[k] || {}), rd: RDF[k] || null };
     const w = { at: Date.now(), side: CTR.side, key: CTR.key, img: CTR.img, L: CTR.L, sel: CTR.sel, rd: rdSnap(), open: RD.open, faces };
     try { idbDo('readwrite', st => st.put(JSON.parse(JSON.stringify(w)), 'work')).catch(() => {}); } catch (e) { /* stockage indisponible */ }
