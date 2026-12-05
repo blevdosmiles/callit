@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SA6pnNxxt9npPXAUSQ8Vx7aO3Wgye3JgPz1662BN5FM=' 'sha256-46FBgesIaZhoDZ/YMu4Bs5h00QkP64WkB9coaPD41UM=' 'sha256-j/gUgpY+OBbupq0KI9WX7XCTmbS6i7tsVJ8+XN3auUg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://callitcards.com https://www.callitcards.com https://assets.tcgdex.net https://images.pokemontcg.io https://cards.scryfall.io https://en.onepiece-cardgame.com; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SA6pnNxxt9npPXAUSQ8Vx7aO3Wgye3JgPz1662BN5FM=' 'sha256-46FBgesIaZhoDZ/YMu4Bs5h00QkP64WkB9coaPD41UM=' 'sha256-ryAqka71RNVr3vBit1fDS8Ax4EsLZF4ZD+zu/jSyaWI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://callitcards.com https://www.callitcards.com https://assets.tcgdex.net https://images.pokemontcg.io https://cards.scryfall.io https://en.onepiece-cardgame.com; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0e100f">
@@ -645,7 +645,7 @@ window.CALLIT_APERCU = function (jeu) {
   function lancer(d, origine) {
     if (window.CALLIT_SALLE) return;
     window.CALLIT_SALLE = d; window.CALLIT_ORIGINE = origine;
-    var s = document.createElement('script'); s.type = 'module'; s.src = 'salle.js?v=9d82b57acc'; document.body.appendChild(s);
+    var s = document.createElement('script'); s.type = 'module'; s.src = 'salle.js?v=3db3786834'; document.body.appendChild(s);
   }
   addEventListener('message', function (e) {
     if (e.source !== parent || !e.data || (e.data.type !== 'callit-salle-donnees' && e.data.type !== 'callit-salle-visite')) return;
