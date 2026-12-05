@@ -172,3 +172,45 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-prof-l { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .so-rang { display: inline-flex; align-items: center; gap: 5px; font-size: var(--t-s); }
 .so-rang .mesa-bdg { display: inline-flex; }
+/* Image de profil tirée d'une carte (04/12/2026) */
+.so-av-img { box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+.so-av-btn { position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; flex: none; }
+.so-av-crayon { position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: var(--bg, #fff); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px var(--surface); }
+.so-av-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; max-height: 46vh; overflow-y: auto; }
+.so-av-grille .so-moi-carte { width: auto; }
+.so-av-grille .so-moi-carte .cimg { width: 100%; }
+.so-cadre { position: relative; width: min(220px, 56vw); aspect-ratio: 1; margin: 4px auto; border-radius: var(--r-m); overflow: hidden; touch-action: none; cursor: grab; }
+.so-cadre-img { position: absolute; inset: 0; }
+.so-cadre-rond { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0,0,0,.45), inset 0 0 0 2px rgba(255,255,255,.9); pointer-events: none; }
+.so-av-zoom { display: flex; gap: 10px; align-items: center; min-height: 44px; }
+.so-av-zoom input { flex: 1; accent-color: var(--gain); }
+/* En-tête de profil sur la nébuleuse (04/12/2026, d'après la maquette du 29/11) */
+.so-hero { position: relative; display: block; overflow: hidden; isolation: isolate; border-radius: 22px; padding: 18px 16px 14px; background: #17141f; color: #f4f2ee; text-decoration: none; }
+.so-hero .aa-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.so-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10,9,14,.05) 0%, rgba(10,9,14,.45) 100%); pointer-events: none; }
+.so-hero-in { display: flex; align-items: center; gap: 14px; }
+.so-av.xl { width: 84px; height: 84px; font-size: 32px; box-shadow: 0 0 0 1.5px rgba(255,255,255,.55), 0 8px 22px rgba(0,0,0,.45); }
+.so-hero .so-av-crayon { background: #f4f2ee; color: #17141f; box-shadow: 0 0 0 2px #17141f; }
+.so-hero-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.so-hero-nom { font-family: var(--serif); font-weight: 700; font-size: 28px; line-height: 1.05; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.so-hero-rang { font-size: 14px; font-weight: 500; color: rgba(244,242,238,.82); }
+.so-hero-act { margin-top: 6px; }
+.so-hero-av { position: relative; flex: none; display: flex; }
+.so-hero-bdg { position: absolute; left: -8px; bottom: -6px; display: flex; pointer-events: none; filter: drop-shadow(0 3px 5px rgba(0,0,0,.5)); }
+.so-hero-chev { color: rgba(244,242,238,.7); }
+.so-hero-sts { display: flex; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.16); }
+.so-hero-st { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.so-hero-st + .so-hero-st { border-left: 1px solid rgba(255,255,255,.16); }
+.so-hero-st b { font-family: var(--serif); font-size: var(--t-l); font-weight: 700; line-height: 1.1; }
+.so-hero-st span { font-size: var(--t-s); color: rgba(244,242,238,.72); }
+.so-hero .btn:not(.primary) { background: rgba(255,255,255,.12); color: #f4f2ee; border-color: rgba(255,255,255,.4); }
+.so-sec { display: flex; flex-direction: column; gap: 10px; }
+.so-sec-h { display: flex; align-items: baseline; gap: 10px; padding: 6px 2px 0; }
+.so-sec-h h2 { flex: 1; margin: 0; font-family: var(--serif); font-size: var(--t-l); font-weight: 700; }
+.so-sec-h a { color: var(--muted); }
+.so-pref { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.so-pref a { display: block; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.so-pref .cimg { aspect-ratio: 63 / 88; width: 100%; }
+.so-pref .cimg img { width: 100%; height: 100%; object-fit: cover; }
+@media (min-width: 720px) { .so-pref { grid-template-columns: repeat(5, 1fr); } }
+@media (max-width: 719px) { .so-pref a:nth-child(10) { display: none; } }

@@ -2824,17 +2824,22 @@ function viewWelcomePrefs() {
 }
 // Bienvenue : « Ton ou tes jeux », un + par jeu, vert une fois choisi (04/12/2026, Jérémie). Choisis = Mes jeux.
 function welcomeGames() {
-  const g = myGames();
+  // Les jeux cochés ici (S.jeux), sans y forcer le jeu affiché : décocher le jeu affiché ne le change plus tout de suite
+  // (04/12/2026, Jérémie : « ça met 2 s à désélectionner », le temps de télécharger un autre jeu). Le changement se fait à « C'est parti ».
+  const g = Array.isArray(S.jeux) && S.jeux.length ? S.jeux : myGames();
   return `<div class="mj wg" role="group" aria-label="Ton ou tes jeux">${shownGames().map(([k, x]) => { const on = g.includes(k); return `<button class="chip${on ? ' on' : ''}" data-act="wjeu" data-v="${k}" aria-pressed="${on}">${on ? VT_CHECK : '<span class="wg-plus" aria-hidden="true">+</span>'}${esc(x.name)}</button>`; }).join('')}</div>`;
 }
+let wPrefetch = '';
 function toggleWelcomeGame(k) {
   if (!GAMES[k]) return;
-  const j = new Set(myGames());
+  const j = new Set(Array.isArray(S.jeux) && S.jeux.length ? S.jeux : myGames());
   if (j.has(k)) {
     if (j.size === 1) { toast(F('Choisis au moins un jeu.')); return; }
-    j.delete(k); S.jeux = Object.keys(GAMES).filter(x => j.has(x)); saveS();
-    if (k === GAME) { switchGame(S.jeux[0]); return; } // le jeu affiché enlevé : on passe au premier jeu choisi
-  } else { j.add(k); S.jeux = Object.keys(GAMES).filter(x => j.has(x)); saveS(); }
+    j.delete(k);
+  } else j.add(k);
+  S.jeux = Object.keys(GAMES).filter(x => j.has(x)); saveS();
+  // Le jeu affiché n'est plus coché : on télécharge déjà le premier jeu choisi, sans bloquer l'écran
+  if (!S.jeux.includes(GAME) && wPrefetch !== S.jeux[0] && !GAME_MEM.has(S.jeux[0])) { wPrefetch = S.jeux[0]; fetchGame(wPrefetch).catch(() => {}).finally(() => { wPrefetch = ''; }); }
   render();
 }
 function viewWelcome() {
@@ -6244,7 +6249,8 @@ document.addEventListener('click', e => {
   if (a === 'welcome') { welcomeFace = el.dataset.v; presetLangs(); saveS(); window.scrollTo(0, 0); render(); }
   else if (a === 'wback') { welcomeFace = null; render(); }
   // « C'est parti » : arrivé par un lien vers une page précise (compte, recherche, annonce…), on y reste ; sinon l'accueil
-  else if (a === 'wdone') { S.face = welcomeFace || 'galerie'; S.langsSet = true; welcomeFace = null; saveS(); applyTheme(); if (!/^#\/./.test(location.hash)) location.hash = '#/'; render(); window.scrollTo(0, 0); }
+  else if (a === 'wdone') { S.face = welcomeFace || 'galerie'; S.langsSet = true; welcomeFace = null; saveS(); applyTheme(); if (!/^#\/./.test(location.hash)) location.hash = '#/'; render(); window.scrollTo(0, 0);
+    if (Array.isArray(S.jeux) && S.jeux.length && !S.jeux.includes(GAME)) switchGame(S.jeux[0]); } // jeu affiché décoché sur Bienvenue
   else if (a === 'pushon') { window.CallItNatif.notifications.activer().then(r => { toast(tr(r.ok ? 'Alertes activées' : 'Les notifications sont refusées dans les réglages du téléphone.')); render(); }); }
   else if (a === 'facemenu') openFaceSheet();
   else if (a === 'face') { S.face = el.dataset.v; saveS(); applyTheme(); render(); }
