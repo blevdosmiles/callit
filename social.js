@@ -426,11 +426,11 @@
     if (x.err) return `<div class="so">${tete}<div class="so-vide"><p>${esc(x.err)}</p></div></div>`;
     const MOTIF = { insulte: 'Insulte', choquant: 'Contenu choquant', arnaque: 'Arnaque', perso: 'Données personnelles', autre: 'Autre' };
     const l = x.liste.map(s => { const c = s.contenu || {}, ph = c.carte ? (c.carte.photos || []).map(PHOTO_URL).filter(Boolean) : c.vignette ? [PHOTO_URL(c.vignette)].filter(Boolean) : [];
-      return `<div class="so-blk"><div class="row"><b class="grow">${esc(s.cible)} · ${F(s.nb > 1 ? '{0} signalements' : '{0} signalement', s.nb)}</b>${c.cache ? `<span class="so-pill">${tr('masqué')}</span>` : ''}</div>
+      return `<div class="so-blk"><div class="row"><b class="grow">${s.attente ? tr('À valider') + (s.suspect ? ' · ' + tr('photo douteuse') : '') : esc(s.cible) + ' · ' + F(s.nb > 1 ? '{0} signalements' : '{0} signalement', s.nb)}</b>${c.cache ? `<span class="so-pill">${tr('masqué')}</span>` : ''}</div>
       <div class="small">${tr('Auteur')} : ${esc(c.pseudo || '?')} · ${(s.motifs || []).map(m => esc(tr(MOTIF[m.motif] || m.motif)) + (m.texte ? ' « ' + esc(m.texte) + ' »' : '')).join(' · ')}</div>
       ${c.texte ? `<p class="so-txt" data-noi18n>${esc(c.texte)}</p>` : ''}${ph.length ? `<div class="so-mod-ph">${ph.map(u => `<img src="${u}" alt="">`).join('')}</div>` : ''}
-      <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn small" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="garder">${tr('Garder')}</button><button class="btn small" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="retirer">${tr('Retirer')}</button><button class="btn small primary ink" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="suspendre">${tr('Retirer et suspendre')}</button></div></div>`; }).join('');
-    return `<div class="so">${tete}<div class="so-feed">${l || `<div class="so-vide small">${tr('Aucun signalement en attente.')}</div>`}<p class="small">${tr('Au retrait, l’auteur doit pouvoir savoir pourquoi : réponds-lui depuis request@callitcards.com s’il écrit.')}</p></div></div>`;
+      <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn small" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="garder">${s.attente ? tr('Publier') : tr('Garder')}</button><button class="btn small" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="retirer">${tr('Retirer')}</button><button class="btn small primary ink" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="suspendre">${tr('Retirer et suspendre')}</button></div></div>`; }).join('');
+    return `<div class="so">${tete}<div class="so-feed">${l || `<div class="so-vide small">${tr('Rien à valider ni à traiter.')}</div>`}<p class="small">${tr('Au retrait, l’auteur doit pouvoir savoir pourquoi : réponds-lui depuis request@callitcards.com s’il écrit.')}</p></div></div>`;
   }
 
   function dessiner() {
@@ -479,7 +479,10 @@
   }
   async function chargerModeration() {
     cache.set('mod', { charge: true }); dessiner();
-    try { const c = await client(); const { data, error } = await c.rpc('sl_moderation'); if (error) throw error; cache.set('mod', { liste: data || [] }); }
+    try { const c = await client(); const { data, error } = await c.rpc('sl_moderation'); if (error) throw error;
+      // photos en attente de validation (pas encore visibles des autres) : en tête de la liste
+      const v = await c.rpc('sl_a_valider'); const att = (v.data || []).map(x => Object.assign({ nb: 0, motifs: [], attente: true }, x));
+      cache.set('mod', { liste: att.concat((data || []).filter(s => !att.some(a => a.cible === s.cible && a.cible_id === s.cible_id))) }); }
     catch (e) { cache.set('mod', { err: tr('Réservé à l’équipe CallIt!.') }); }
     dessiner();
   }
@@ -740,19 +743,23 @@
       coms = d.querySelector('[name=c]').checked;
       envoi = true; e.submitter.disabled = true; err(tr('Envoi des photos…'));
       try {
+        // contrôle sur l'appareil (carte officielle, tri d'image) : un doute n'empêche rien, la publication part en vérification
+        let suspect = false;
+        try { if (window.CallItControle) { const r = await CallItControle.verifier(pris.map(x => ({ b: x.b, r: x.r })), { cle: info.cle, jeu: info.jeu, libre }); suspect = !r.ok; } } catch (e) { suspect = true; }
         const noms = []; for (const x of pris) noms.push(await envoyerPhoto(x.b));
         const carteJ = { photos: noms }; if (!libre) carteJ.roles = pris.map(x => x.r); if (info.cle) carteJ.cle = info.cle; if (info.nom || nom) carteJ.nom = (info.nom || nom).slice(0, 80); if (info.info) carteJ.info = info.info.slice(0, 120); if (info.note) carteJ.note = info.note; if (info.note && info.ctr) carteJ.ctr = 1;
         if (info.lienP) { const l = await Promise.race([info.lienP, new Promise(ok => setTimeout(() => ok(null), 6000))]); if (l && l.url && l.exp) carteJ.lien = { u: String(l.url).replace('://www.', '://'), e: +l.exp }; }
         const c = await client();
         if (propose) carteJ.propose = propose;
-        const ligne = { kind: info.kind, jeu: info.jeu || null, carte: carteJ, texte: t || null, a_grader: question === 'grader', pour, commentaires_ok: coms, question };
-        let { data, error } = await c.from('sl_posts').insert(ligne).select('id').single();
+        const ligne = { kind: info.kind, jeu: info.jeu || null, carte: carteJ, texte: t || null, a_grader: question === 'grader', pour, commentaires_ok: coms, question, suspect: !!suspect };
+        let { data, error } = await c.from('sl_posts').insert(ligne).select('id,a_valider').single();
         // Base pas encore à jour (salles-questions.sql pas lancé) : publiée comme avant, sans la question
-        if (error && /question/.test(error.message || '')) { delete ligne.question; if (ligne.texte) ligne.texte = ligne.texte.slice(0, 500); ({ data, error } = await c.from('sl_posts').insert(ligne).select('id').single()); }
+        if (error && /question/.test(error.message || '')) { delete ligne.question; if (ligne.texte) ligne.texte = ligne.texte.slice(0, 500); ({ data, error } = await c.from('sl_posts').insert(ligne).select('id,a_valider').single()); }
         if (error) throw error;
+        if (data.a_valider) setTimeout(() => toast(tr('Ta publication est en vérification : elle sera visible dès que l’équipe l’aura regardée.')), 400);
         d.close(); fil.cle = ''; location.hash = '#/salles/p/' + data.id;
         const url = location.origin + location.pathname + '#/salles/p/' + data.id;
-        setTimeout(() => toastAction(tr('C’est publié !'), tr('Partager le lien'), async () => { try { if (navigator.share) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); toast(tr('Lien copié')); } } catch (e) { /* partage annulé */ } }), 300);
+        if (!data.a_valider) setTimeout(() => toastAction(tr('C’est publié !'), tr('Partager le lien'), async () => { try { if (navigator.share) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); toast(tr('Lien copié')); } } catch (e) { /* partage annulé */ } }), 300);
       } catch (er) { envoi = false; e.submitter.disabled = false; err(/trop de publications/.test(er && er.message) ? tr('20 publications par jour au plus.') : tr('Envoi impossible. Réessaie plus tard.')); }
     });
     d.addEventListener('close', () => { d.remove(); setTimeout(() => urls.forEach(x => URL.revokeObjectURL(x)), 3000); });
