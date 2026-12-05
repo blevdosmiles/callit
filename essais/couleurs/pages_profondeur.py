@@ -24,7 +24,7 @@ EAUX = [i for i in V.POOL if V.PM.score_monde(i, 'eau') + V.part_el(i, 'eau') >=
 M = {i: mesures(i) for i in EAUX}
 def s_haut(i): m = M[i]; return m['surf'] + 1.5 * m['ciel'] - m['sous']
 def s_milieu(i): m = M[i]; return m['sous'] + m['eau'] - 1.5 * m['fond'] - m['ciel']
-def s_bas(i): m = M[i]; return m['sous'] + 1.5 * m['fond'] + m['sombre'] - 1.5 * m['ciel']
+def s_bas(i): m = M[i]; return m['sous'] + 1.5 * m['fond'] + m['sombre'] - 1.5 * m['ciel'] - (3 if m['fond'] < .2 else 0)  # fond = sol visible en bas (rochers, sable, algues)
 def rangee(f, C, pris):
     cand = sorted((i for i in EAUX if i not in pris), key=lambda i: -f(i))[:4 * C]
     V.POOL = cand
