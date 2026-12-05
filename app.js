@@ -3214,13 +3214,25 @@ document.addEventListener('click', e => {
   else if (a === 'bouge') { if (bougeDir !== el.dataset.v) { bougeDir = el.dataset.v === 'down' ? 'down' : 'up'; render(); } }
   else if (a === 'monjeu') toggleMyGame(el.dataset.v);
 });
+// Petits prix de l'accueil : 12 AR/SIR tirées au hasard, un nouveau tirage à chaque ouverture de l'appli
+// (le tirage reste le même pendant la visite, pour que la rangée ne change pas à chaque retour sur l'accueil)
+let cheapSeed = (Math.random() * 4294967296) >>> 0, cheapMemo = null;
+function cheapPick() {
+  const all = CARDS.filter(c => PRESETS.petitprix.test(c) && !isHidden(c));
+  const sig = GAME + '|' + all.length + '|' + userCur();
+  if (cheapMemo && cheapMemo.sig === sig) return cheapMemo.list;
+  let h = cheapSeed; const rnd = () => { h = (h + 0x6D2B79F5) >>> 0; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const a = all.slice(), n = Math.min(12, a.length);
+  for (let i = 0; i < n; i++) { const j = i + Math.floor(rnd() * (a.length - i)); [a[i], a[j]] = [a[j], a[i]]; }
+  cheapMemo = { sig, list: a.slice(0, n) }; return cheapMemo.list;
+}
 function viewGalerieHome() {
 
   const arts = topArtists(); const a = arts[weekNo() % arts.length] || { i: -1, n: 0, name: '' };
   const cards = CARDS.filter(c => c.i === a.i && c.set.reg === 'en' && (c.dex || !PKM) && !isHidden(c)).sort((x, y) => (price(y) || 0) - (price(x) || 0)).slice(0, 8);
   const explore = [...(a.n ? [['Illustrateurs', '#/illustrateurs']] : []), ...Object.entries(PRESETS).filter(() => PKM).map(([k, p]) => [p.label, '#/recherche?preset=' + k])];
   if (!PKM) DB.sets.map((st, i) => [st, i]).filter(([st]) => st.count >= 20 && st.date).sort((x, y) => y[0].date.localeCompare(x[0].date)).slice(0, 6).forEach(([st, i]) => explore.push([setName(st), '#/recherche?set=' + i]));
-  const cheap = CARDS.filter(c => PRESETS.petitprix.test(c) && !isHidden(c)).sort((x, y) => (y.set.date || '').localeCompare(x.set.date || '')).slice(0, 12);
+  const cheap = cheapPick();
   const vt = vitrine();
   const myBlock = vt ? `<div class="pad vt-pad">${vt}</div>${acctBanner(true)}${pushSuggestBanner()}${bougeBlock()}${pokeVogueBlock()}`
     : `<div class="sect"><h2 class="h2">Ma collection</h2></div><div class="pad">${startCta()}</div>${bougeBlock()}${pokeVogueBlock()}`;
