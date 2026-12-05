@@ -2,7 +2,7 @@
    Ce fichier n'est chargé que dans les applis des stores (ajouté par scripts/copier-web.mjs),
    jamais sur le site. Il complète l'appli web sans toucher à app.js :
    - données (cartes, prix, taux, historique) lues en ligne sur le site, avec la copie de l'appli en secours ;
-   - liens externes (eBay, Cardmarket…) ouverts dans un navigateur, l'appli reste ouverte ;
+   - liens externes (Cardmarket…) ouverts dans un navigateur, l'appli reste ouverte ; eBay dans l'appli eBay si elle est installée ;
    - partage natif (navigator.share) ;
    - barre d'état aux couleurs du thème ;
    - notifications push, prêtes mais éteintes tant que Firebase et Apple ne sont pas configurés ;
@@ -51,7 +51,13 @@
 
   /* 3. Liens externes : navigateur intégré (Safari / Chrome), l'utilisateur revient dans CallIt! d'un geste.
         Les liens partenaires restent signalés dans l'appli web elle-même, rien ne change ici. */
+  // eBay : ouvert par le téléphone lui-même, donc dans l'appli eBay si elle est installée (sinon le navigateur),
+  // pour ne pas avoir à se reconnecter (demande de Jérémie, 05/12/2026). Le lien garde le code partenaire.
+  var EBAY = /(^|\.)ebay\.[a-z.]+$/i;
   function ouvrir(url) {
+    var hote = '';
+    try { hote = new URL(url).hostname; } catch (e) {}
+    if (EBAY.test(hote) && P.AppLauncher) return P.AppLauncher.openUrl({ url: url }).catch(function () { return P.Browser ? P.Browser.open({ url: url, presentationStyle: 'popover' }) : null; });
     if (P.Browser) return P.Browser.open({ url: url, presentationStyle: 'popover' });
     window.location.href = url;
   }

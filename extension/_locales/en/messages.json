@@ -1,0 +1,17 @@
+{
+ "nom": {
+  "message": "CallIt! – Centering for eBay listings"
+ },
+ "description": {
+  "message": "Measure a trading card's centering on the photos of an eBay listing, in a panel next to the page."
+ },
+ "titre": {
+  "message": "CallIt!: measure centering"
+ },
+ "bouton": {
+  "message": "Measure centering"
+ },
+ "vide": {
+  "message": "Open an eBay listing, then click “Measure centering”."
+ }
+}
