@@ -88,10 +88,21 @@
   }
 
   /* ---------- Écran #/compteur/<dex> ---------- */
-  const ST = { dex: '', vue: 'tout', filtre: 'toutes', plus: false };
+  const ST = { dex: '', vue: 'tout', filtre: 'toutes', plus: false, tri: 'date' };
+  const TRIS = [['date', 'date de sortie'], ['prix-', 'prix décroissant'], ['prix+', 'prix croissant'], ['rare', 'rareté']];
+  // Tri de la liste des cartes (le mur reste rangé par date) ; sans prix → en fin de liste
+  function trier(l) {
+    if (ST.tri === 'date') return l;
+    const pv = x => { const p = price(x.c); return p > 0 ? p : null; };
+    const parPrix = (a, b, sens) => { const pa = pv(a), pb = pv(b); if (pa == null && pb == null) return 0; if (pa == null) return 1; if (pb == null) return -1; return sens * (pb - pa); };
+    const rg = x => { const g = groupe(x.c); return g === HORS ? -1 : g; };
+    const m = l.map((x, i) => [x, i]);
+    m.sort(([a, i], [b, j]) => (ST.tri === 'prix-' ? parPrix(a, b, 1) : ST.tri === 'prix+' ? parPrix(a, b, -1) : (rg(b) - rg(a)) || parPrix(a, b, 1)) || i - j);
+    return m.map(([x]) => x);
+  }
   function view(dex) {
     if (!PKM || !DB.species[dex] && !CARDS.some(c => String(c.dex) === dex)) return `<div class="top">${backBtn()}</div><div class="pad"><div class="note">${esc(F('Pokémon introuvable.'))}</div></div>${tabs('collection')}`;
-    if (ST.dex !== dex) { ST.dex = dex; ST.vue = 'tout'; ST.filtre = 'toutes'; ST.plus = false; }
+    if (ST.dex !== dex) { ST.dex = dex; ST.vue = 'tout'; ST.filtre = 'toutes'; ST.plus = false; ST.tri = 'date'; }
     ensureCameos();
     const nm = speciesName(dex), K = compte(dex), have = K.have, P = plis();
     const nAll = K.total, nOwn = K.all.filter(x => !x.cam).length, nCam = K.cam;
@@ -126,12 +137,12 @@
     const plie = (k, titre, corps) => `<div class="panel cp-bl${P[k] ? ' ferme' : ''}"><div class="cp-bh"><h2 class="h2">${esc(F(titre))}</h2><button class="cp-pl" data-cp="pli" data-k="${k}" aria-expanded="${!P[k]}" aria-label="${esc(P[k] ? F('Déplier') : F('Replier'))}">${CHEV}</button></div>${P[k] ? '' : corps}</div>`;
     const blocs = tot ? plie('rarete', 'Par rareté', `<div class="cp-rar">${rarH}</div>`) + plie('epoque', 'Par époque', `<div class="cp-ep">${epH}</div>`) : '';
     // Toutes les cartes, avec un filtre ; les manquantes grisées
-    const fl = ST.filtre === 'manque' ? liste.filter(x => !have.has(x.c.key)) : ST.filtre === 'ai' ? liste.filter(x => have.has(x.c.key)) : liste;
+    const fl = trier(ST.filtre === 'manque' ? liste.filter(x => !have.has(x.c.key)) : ST.filtre === 'ai' ? liste.filter(x => have.has(x.c.key)) : liste);
     const shown = ST.plus ? fl : fl.slice(0, SHOW);
     const grid = shown.map(x => { const on = have.has(x.c.key); let h = tile(x.c, { meta: setName(x.c.set) + (year(x.c.set) ? ' · ' + year(x.c.set) : '') }); h = h.replace('<a class="tile"', `<a class="tile cp-tile${on ? ' cp-ai' : ' cp-manque'}"`); if (x.cam) h = h.replace('<span class="nm">', `<span class="cp-cam">${esc(F('Caméo'))}</span><span class="nm">`); return h; }).join('');
     const chip = (v, l) => `<button class="chip${ST.filtre === v ? ' on' : ''}" data-cp="filtre" data-v="${v}">${esc(F(l))}</button>`;
     const manq = liste.filter(x => !have.has(x.c.key) && !wished(x.c.key)).length;
-    const cartes = `<div class="panel cp-cartes"><div class="cp-bh"><h2 class="h2">${esc(F('Les cartes'))}</h2><span class="small">${esc(F('par date de sortie'))}</span></div>
+    const cartes = `<div class="panel cp-cartes"><div class="cp-bh"><h2 class="h2">${esc(F('Les cartes'))}</h2><label class="small cp-tri">${esc(F('tri :'))} <select data-cp-tri>${TRIS.map(([k, l]) => `<option value="${k}"${ST.tri === k ? ' selected' : ''}>${esc(F(l))}</option>`).join('')}</select></label></div>
       <div class="chips scroll" style="margin:6px 0 12px">${chip('toutes', 'Toutes')}${chip('manque', 'Il me manque')}${chip('ai', 'Je les ai')}</div>
       ${fl.length ? `<div class="grid cp-grid">${grid}</div>` : `<div class="small">${esc(ST.filtre === 'ai' ? F('Ajoute tes cartes à ta collection : elles apparaîtront ici.') : F('Tu les as toutes !'))}</div>`}
       ${fl.length > shown.length ? `<div style="margin-top:12px"><button class="btn" data-cp="plus">${esc(F('Voir les {0} autres', (fl.length - shown.length).toLocaleString(LOCALE)))}</button></div>` : ''}
@@ -165,6 +176,11 @@
     else if (a === 'plus') ST.plus = true;
     else if (a === 'envies') { addEnvies(dexOf()); }
     draw(); window.scrollTo(0, y);
+  });
+
+  document.addEventListener('change', e => {
+    const t = e.target.closest('[data-cp-tri]'); if (!t || !here()) return;
+    const y = window.scrollY; ST.tri = t.value; ST.plus = false; draw(); window.scrollTo(0, y);
   });
 
   window.CallItCompteur = { bloc, lienRecherche, compte };

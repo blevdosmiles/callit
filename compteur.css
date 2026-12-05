@@ -94,3 +94,5 @@
 /* Petites images (mur, éventail) : sans le cadre blanc de la Galerie ni le badge de langue */
 body .cp-s .cimg, body .cp-k .cimg { padding: 0; }
 .cp-s .fallback, .cp-k .fallback, .cp-k .badge { display: none !important; }
+.cp-tri { color: var(--ink); white-space: nowrap; }
+.cp-tri select { border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 600; padding: 2px 0; cursor: pointer; }
