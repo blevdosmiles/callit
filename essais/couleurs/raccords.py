@@ -7,7 +7,9 @@ from PIL import Image, ImageDraw
 import pages_monde as PM
 R, P = PM.R, PM.P
 ICI = PM.PF.F.ICI
-D = np.load(os.path.join(ICI, 'elements.npz'))
+import glob
+_F = [np.load(f) for f in sorted(glob.glob(os.path.join(ICI, 'elements', 'elements-*.npz')))]  # 12 morceaux (le fichier entier dépasse 100 Mo)
+D = {'logits': np.concatenate([f['logits'] for f in _F]), 'ids': np.concatenate([f['ids'] for f in _F]), 'noms': _F[0]['noms']} if _F else np.load(os.path.join(ICI, 'elements.npz'))
 NOMS = list(D['noms']); IDX = {i: k for k, i in enumerate(D['ids'])}
 FR = ['ciel', 'nuages', 'ciel de nuit', 'eau', 'herbe', 'feuillage', 'arbres', 'fleurs', 'rochers', 'sable', 'neige', 'feu', 'bâtiments', 'intérieur', 'Pokémon', 'personne']
 SUJET = {NOMS.index('a pokemon creature'), NOMS.index('a person')}

@@ -1,2 +1,2 @@
 zones-cache.pkl
-elements.npz
+__pycache__/
