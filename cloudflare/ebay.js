@@ -61,6 +61,9 @@ const CODES = [
 ];
 const codeLangue = v => (CODES.find(([, r]) => r.test(String(v).trim())) || [null])[0];
 
+// Avis du vendeur (% positifs et nombre d'avis), donnés par eBay avec chaque annonce
+const vendeur = i => i && i.seller && i.seller.feedbackPercentage != null ? { pc: +i.seller.feedbackPercentage, n: +i.seller.feedbackScore || 0 } : null;
+
 async function lireMarche(env, ctx, q, marche, cat, langue) {
   // Une langue demandée : on lit d'abord la recherche sans filtre (gardée en cache) pour connaître le nom exact
   // de la caractéristique et de la valeur sur ce site, puis la recherche filtrée.
@@ -71,7 +74,7 @@ async function lireMarche(env, ctx, q, marche, cat, langue) {
     if (!v) return base ? { ...base, total: 0, brutes: { n: 0 }, gradees: { n: 0 }, exemple: null, exempleGradee: null, langue } : null;
     filtre = `categoryId:${cat},${base.aspectLangue}:{${v.valeur}}`;
   }
-  const cle = new Request(`https://cache.callitcards.com/ebay5?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay6?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
@@ -93,7 +96,7 @@ async function lireMarche(env, ctx, q, marche, cat, langue) {
   const prix = gr => items.filter(i => i.price.currency === devise && (gr == null || (i.conditionId === GRADEE) === gr)).map(i => +i.price.value);
   const resume = t => ({ n: t.length, min: arrondi(t.length ? Math.min(...t) : null), med: arrondi(mediane(t)) });
   const moins = gr => items.filter(i => i.price.currency === devise && (i.conditionId === GRADEE) === gr).sort((a, b) => a.price.value - b.price.value)[0];
-  const fiche = i => i ? { titre: i.title.slice(0, 120), prix: +i.price.value, url: i.itemWebUrl, image: ((i.thumbnailImages || [])[0] || i.image || {}).imageUrl || null } : null;
+  const fiche = i => i ? { titre: i.title.slice(0, 120), prix: +i.price.value, url: i.itemWebUrl, image: ((i.thumbnailImages || [])[0] || i.image || {}).imageUrl || null, vendeur: vendeur(i) } : null;
   const moinsCher = moins(false);
   // Langues présentes dans les annonces (avec leur nombre), pour les boutons de l'appli
   const asp = ((d.refinement || {}).aspectDistributions || []).find(a => NOM_LANGUE.test(a.localizedAspectName || ''));
@@ -120,7 +123,7 @@ async function lireMarche(env, ctx, q, marche, cat, langue) {
 // L'enchère qui se termine le plus tôt (demande de Jérémie, 04/12/2026) : prix actuel, nombre d'enchères, date de fin.
 // Gardée 10 minutes seulement (le prix bouge) ; le temps restant est calculé par l'appli à partir de la date de fin.
 async function lireEnchere(env, ctx, q, marche, cat, aspect) {
-  const cle = new Request(`https://cache.callitcards.com/ebay-enchere?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&a=${encodeURIComponent(aspect || '')}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay-enchere2?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&a=${encodeURIComponent(aspect || '')}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
@@ -139,7 +142,7 @@ async function lireEnchere(env, ctx, q, marche, cat, aspect) {
   const maintenant = Date.now();
   const i = (d.itemSummaries || []).find(x => x.itemEndDate && Date.parse(x.itemEndDate) > maintenant + 60000 && (x.currentBidPrice || x.price));
   const prix = i && (i.currentBidPrice || i.price);
-  const res = i ? { titre: i.title.slice(0, 120), prix: +prix.value, devise: prix.currency, encheres: i.bidCount || 0, fin: i.itemEndDate, url: i.itemWebUrl,
+  const res = i ? { titre: i.title.slice(0, 120), prix: +prix.value, devise: prix.currency, encheres: i.bidCount || 0, fin: i.itemEndDate, url: i.itemWebUrl, vendeur: vendeur(i),
     image: ((i.thumbnailImages || [])[0] || i.image || {}).imageUrl || null, total: d.total || 0 } : { total: d.total || 0 };
   ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=600' } })));
   return res;
@@ -165,7 +168,7 @@ async function annonces(request, env, url, ctx, tropDEnvois) {
   // Enchère : même langue que les annonces (même caractéristique eBay), sur l'eBay du pays seulement
   const lv = langue && (ici.langues || []).find(x => x.code === langue);
   const enchere = langue && !lv ? null : await lireEnchere(env, ctx, q, MARCHES[m], cat, lv && ici.aspectLangue ? `categoryId:${cat},${ici.aspectLangue}:{${lv.valeur}}` : null);
-  const ailleurs = loin.map((r, i) => r && r.exemple ? { site: autres[i], devise: r.devise, prix: r.exemple.prix, url: r.exemple.url, image: r.exemple.image } : null).filter(Boolean);
+  const ailleurs = loin.map((r, i) => r && r.exemple ? { site: autres[i], devise: r.devise, prix: r.exemple.prix, url: r.exemple.url, image: r.exemple.image, vendeur: r.exemple.vendeur } : null).filter(Boolean);
   return json({ ...ici, ailleurs, enchere }, 200, 'public, max-age=300');
 }
 
