@@ -70,7 +70,11 @@
     const root = document.getElementById('app'), top = root && root.querySelector('.top'); if (!top) return;
     root.querySelectorAll(RETIRER.join(',')).forEach(n => { const p = n.closest('.ctr-fin-l, .stack'); (p && p !== root && !p.classList.contains('pad') && p.children.length <= 2 ? p : n).remove(); });
     // Les boutons photo de l'appareil restent cachés : la photo vient de l'annonce
-    root.querySelectorAll('#ctrfile, #ctrfile2').forEach(i => { const r = i.closest('.row'); if (r) r.style.display = 'none'; });
+    // (seulement le bouton photo : la même ligne peut porter « Valider » du calage, vu le 05/12/2026)
+    root.querySelectorAll('#ctrfile, #ctrfile2').forEach(i => {
+      const l = i.closest('label') || i; l.style.display = 'none';
+      const r = l.closest('.row'); if (r && ![...r.children].some(c => c.style.display !== 'none')) r.style.display = 'none';
+    });
     if (!root.querySelector('.ap-band')) top.insertAdjacentHTML('afterend', `<div class="pad">${bandeau()}</div>`);
   }
   const render0 = render;
