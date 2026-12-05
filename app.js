@@ -6079,10 +6079,10 @@ const avisVus = () => load('avisVus', {}) || {};
 const RANGS_NOMS = ['Débutant', 'Apprenti', 'Œil de lynx', 'Œil d’or', 'Loupe d’argent', 'Loupe d’or', 'Fin connaisseur', 'Maître Grader', 'Empereur du Grade', 'Dark Grader'];
 const RANGS_PTS = [0, 10, 30, 60, 120, 250, 500, 1000, 2000, 4000]; // mêmes seuils que cloudflare/points.js
 const BADGES = new Map(); // un badge dessiné une fois par rang et par taille (le Dark Grader pèse lourd)
-const badgeRang = (r, size) => { if (!window.CallItBadge) return `<span class="mesa-rg r${r}" aria-hidden="true"></span>`; const k = r + '-' + size;
+const badgeRang = (r, size, sansNom) => { if (!window.CallItBadge) return `<span class="mesa-rg r${r}" aria-hidden="true"></span>`; const k = r + '-' + size + (sansNom ? 'n' : '');
   if (!BADGES.has(k)) { // sans ailes (rangs 1 à 5), on recadre sur le pin's pour qu'il ne soit pas tout petit ; size = hauteur voulue
     const vb = r < 5 ? [-8, -50, 176, 206] : [-72, -56, 304, 218];
-    BADGES.set(k, CallItBadge.svg(r, 100).replace(/viewBox="[^"]*" width="[^"]*" height="[^"]*"/, `viewBox="${vb.join(' ')}" width="${Math.round(size * vb[2] / vb[3])}" height="${size}"`)); }
+    BADGES.set(k, CallItBadge.svg(r, 100, undefined, undefined, sansNom ? false : undefined).replace(/viewBox="[^"]*" width="[^"]*" height="[^"]*"/, `viewBox="${vb.join(' ')}" width="${Math.round(size * vb[2] / vb[3])}" height="${size}"`)); }
   return `<span class="mesa-bdg" aria-hidden="true">${BADGES.get(k)}</span>`; };
 function mesRangs(cur) { // planche des 10 rangs, le sien en avant
   const d = document.createElement('dialog'); d.className = 'sheet'; document.body.appendChild(d);

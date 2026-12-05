@@ -405,12 +405,12 @@
   function heroProfil(uid, x, o = {}) {
     const moi = me && me.id === uid, a = AV.get(uid), ob = x.oeil || { total: 0, justes: 0 }, nbP = (x.posts || []).length;
     const stat = (n, l) => `<span class="so-hero-st"><b>${n}</b><span>${l}</span></span>`;
-    const stats = `<div class="so-hero-sts">${stat(x.nb || 0, x.nb > 1 ? tr('abonnés') : tr('abonné'))}${stat(ob.total ? `${ob.justes}/${ob.total}` : '–', tr('Bon œil'))}${o.lien ? '' : stat(nbP, nbP > 1 ? tr('publications') : tr('publication'))}</div>`;
+    const rang = RANG_OK(x.rang); // badge dans la rangée des chiffres, nom du rang dessous (choix du 05/12) ; Bon œil seulement dès le 1er pronostic vérifié
+    const stats = `<div class="so-hero-sts">${rang ? `<span class="so-hero-st so-hero-st-rang">${badgeRang(x.rang, 34, true)}<span>${esc(F(RANGS_NOMS[x.rang]))}</span></span>` : ''}${stat(x.nb || 0, x.nb > 1 ? tr('abonnés') : tr('abonné'))}${ob.total ? stat(`${ob.justes}/${ob.total}`, tr('Bon œil')) : ''}${o.lien ? '' : stat(nbP, nbP > 1 ? tr('publications') : tr('publication'))}</div>`;
     const avatar = moi && !o.lien ? `<button class="so-av-btn" data-so="avatar" aria-label="${tr('Changer mon image')}">${av(uid, x.pseudo, 'xl')}<span class="so-av-crayon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span></button>` : av(uid, x.pseudo, 'xl');
     const chev = o.lien ? `<span class="so-hero-chev" aria-hidden="true">${CHEV}</span>` : '';
     const suivre = o.lien || moi ? '' : `<button class="btn small ${x.suivi ? '' : 'primary'}" data-so="${x.suivi ? 'nesuisplus' : 'suivre'}" data-u="${uid}">${x.suivi ? tr('Abonné') : tr('Suivre')}</button>`;
-    const rang = RANG_OK(x.rang); // petit badge en bas à gauche de l'image, nom du rang sous le pseudo (choix du 04/12)
-    const corps = `<div class="aa-bg" aria-hidden="true"></div><div class="so-hero-in"><span class="so-hero-av">${avatar}${rang ? `<span class="so-hero-bdg">${badgeRang(x.rang, 40)}</span>` : ''}</span><div class="so-hero-id"><b class="so-hero-nom">${esc(x.pseudo)}</b>${rang ? `<span class="so-hero-rang">${esc(F(RANGS_NOMS[x.rang]))}</span>` : ''}${suivre ? `<span class="so-hero-act">${suivre}</span>` : ''}</div>${chev}</div>${stats}`;
+    const corps = `<div class="aa-bg" aria-hidden="true"></div><div class="so-hero-in"><span class="so-hero-av">${avatar}</span><div class="so-hero-id"><b class="so-hero-nom">${esc(x.pseudo)}</b>${suivre ? `<span class="so-hero-act">${suivre}</span>` : ''}</div>${chev}</div>${stats}`;
     const k = uid + '|' + (a ? a.i : '');
     return o.lien ? `<a class="so-hero" href="#/salles/moi" data-neb="${esc(k)}">${corps}</a>` : `<div class="so-hero" data-neb="${esc(k)}">${corps}</div>`;
   }

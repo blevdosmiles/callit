@@ -196,10 +196,10 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-hero-rang { font-size: 14px; font-weight: 500; color: rgba(244,242,238,.82); }
 .so-hero-act { margin-top: 6px; }
 .so-hero-av { position: relative; flex: none; display: flex; }
-.so-hero-bdg { position: absolute; left: -8px; bottom: -6px; display: flex; pointer-events: none; filter: drop-shadow(0 3px 5px rgba(0,0,0,.5)); }
+.so-hero-st-rang .mesa-bdg { display: flex; filter: drop-shadow(0 2px 4px rgba(0,0,0,.45)); }
 .so-hero-chev { color: rgba(244,242,238,.7); }
 .so-hero-sts { display: flex; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.16); }
-.so-hero-st { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.so-hero-st { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; }
 .so-hero-st + .so-hero-st { border-left: 1px solid rgba(255,255,255,.16); }
 .so-hero-st b { font-family: var(--serif); font-size: var(--t-l); font-weight: 700; line-height: 1.1; }
 .so-hero-st span { font-size: var(--t-s); color: rgba(244,242,238,.72); }
