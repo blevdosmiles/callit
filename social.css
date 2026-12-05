@@ -189,3 +189,6 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-prix .btn { flex: none; }
 .so-hist { font-size: 15px; line-height: 1.45; }
 .so-ligne .grow { flex: 1; }
+.so-propose { display: flex; align-items: center; gap: 10px; }
+.so-propose[hidden] { display: none; }
+.so-propose .fld { width: 120px; flex: none; height: 44px; margin: 0; }

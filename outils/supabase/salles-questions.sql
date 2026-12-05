@@ -1,7 +1,7 @@
 -- CallIt! · Social : une question par publication (Jérémie, 05/12/2026, après le 1er post du Social : « distinguer les cartes
 -- à grader de cartes qu'on veut juste partager ou raconter une histoire », puis « le prix, la note, l'état »).
--- question : 'grader' (vote oui/non, comme a_grader), 'prix' (chacun donne son prix, gardé en euros, affiché dans la devise
--- de celui qui regarde), 'etat' (chacun donne une note), 'histoire' (texte jusqu'à 1 500 signes, sans vote), 'montrer'.
+-- question : 'grader' (vote oui/non, comme a_grader), 'prix' (« Ton prix ? » : chacun donne son prix, gardé en euros, affiché
+-- dans la devise de celui qui regarde ; avec carte.propose = prix proposé en euros : « Bonne affaire ? », vote oui/non), 'etat' (chacun donne une note), 'histoire' (texte jusqu'à 1 500 signes, sans vote), 'montrer'.
 -- Les anciennes publications n'ont pas de question : l'appli la déduit de a_grader.
 -- À lancer une fois dans Supabase (SQL Editor), après salles.sql.
 
@@ -16,7 +16,8 @@ alter table public.sl_votes alter column oui drop not null;
 drop policy if exists "voter" on public.sl_votes;
 create policy "voter" on public.sl_votes for insert to authenticated with check (user_id = (select auth.uid()) and public.sl_peut()
   and exists (select 1 from public.sl_posts p where p.id = post_id and p.user_id <> (select auth.uid()) and coalesce(p.grade->>'etat', '') <> 'recue'
-    and ((p.a_grader and oui is not null) or (p.question = 'etat' and note is not null))));
+    and ((p.a_grader and oui is not null) or (p.question = 'etat' and note is not null)
+      or (p.question = 'prix' and (p.carte->>'propose') is not null and oui is not null))));
 
 -- « Combien ça vaut ? » : un prix par membre, en euros
 create table if not exists public.sl_prix (
