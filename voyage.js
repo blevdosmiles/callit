@@ -564,7 +564,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   // Menu rangé par usage (28/11/2026) : mes cartes, les outils pour une carte, acheter, puis mon espace
   function menuItems() {
     // Parcours repensé (05/12/2026) : Ma collection, Mes envies, Mes analyses, Mon profil et Réglages sont dans la barre du bas
-    // (Ma collection, Profil) ; le menu ne garde que les outils et l'aide, une seule porte par fonction.
+    // (Ma collection, Profil) ; le menu garde « Mon profil » en haut (demande de Jérémie), puis les outils et l'aide.
     const tools = [
       // Parcours carte unique (29/11/2026) : « Scanner » donne la carte, sa cote, le centrage et l'état sur un seul résultat
       // (ma-carte.js). « Mesurer le centrage » et « Analyser la carte » n'ont plus d'entrée : ils sont dans ce résultat.
@@ -584,7 +584,8 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     const mine = [
       // Guides du collectionneur (30/11/2026) : avant, seulement tout en bas des Réglages
       ...(PKM && typeof GUIDES_DIR !== 'undefined' ? [['/' + (GUIDES_DIR[UI] || 'fr/guides') + '/', 'Guides du collectionneur', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>', '#3a6ea5']] : []),
-      ['#/signaler', 'Signaler un bug', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V5h11l-1.5 3.5L15 12H4"/></svg>', '#8a6a12'],
+      // Drapeau rempli de rouge (Jérémie, 05/12/2026), sur fond clair comme le cœur de Mes envies
+      ['#/signaler', 'Signaler un bug', '<svg class="nofix" width="20" height="20" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V4" fill="none" stroke="currentColor"/><path d="M4 5h11l-1.5 3.5L15 12H4z" fill="#b4232a" stroke="#b4232a"/></svg>', 'soft'],
       ['#/testeur', 'Devenir testeur', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>', '#0a7a44']
     ];
     const sw = (ic, c) => !c ? `<span class="dw-live">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw" style="background:${c}">${ic}</span>`;
@@ -592,6 +593,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       ? `<button class="dw-item dw-toggle" data-act="vyscan" aria-haspopup="dialog">${sw(ic, c)}<b>${esc(n)}</b></button>`
       : `<a class="dw-item" href="${h}">${sw(ic, c)}<b>${esc(n)}</b>${tag ? `<span class="dw-tag">${esc(tag)}</span>` : ''}</a>`;
     return `<div class="dw-head">${logo(26)}<button class="iconbtn" data-act="vymenuclose" aria-label="Fermer le menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      ${row(['#/salles/moi', 'Mon profil', icon('user', 18), '#3a6ea5'])}
       ${tools.length ? `<div class="dw-sec">Outils</div>${tools.map(row).join('')}` : ''}
       <div class="dw-sec">Acheter</div>${buy.map(row).join('')}
       <div class="dw-sec">Aide</div>${mine.map(row).join('')}
