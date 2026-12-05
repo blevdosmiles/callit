@@ -44,7 +44,7 @@
 .scd-go { height: 38px; padding: 0 16px 0 12px; border-radius: 999px; background: #fff; color: #16161a; display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 15px; }
 @media (max-width: 374px) { .scd-tx { right: 124px; } .scd-tx b { font-size: 23px; } .scd-cw { right: 22px; } }
 /* Ordinateur (05/12/2026, Jérémie : « pas très beau sur PC ») : plus haut, texte plus grand, « Gratuit, sans compte. » à côté du bouton,
-   la carte dans son viseur vers le milieu et, juste à sa droite, ce que le scan donne (cote, état, centrage, à grader ?). Téléphone inchangé. */
+   la carte dans son viseur vers le milieu et, reliés à elle par un trait fin, ce que le scan lit (cote, état, centrage, à grader ?). Téléphone inchangé. */
 .scd-free, .scd-lst { display: none; }
 @media (min-width: 700px) {
   .scd { margin-top: 12px; }
@@ -56,10 +56,11 @@
   .scd-go { height: 42px; padding: 0 18px 0 14px; font-size: 15px; }
   .scd-free { display: block; font-size: 13px; color: rgba(255, 255, 255, .72); white-space: nowrap; }
   .scd-cw { left: calc(50% + 10px); right: auto; top: 30px; width: 110px; height: 154px; transform: rotate(4deg); }
-  .scd-lst { display: block; position: absolute; z-index: 2; left: calc(50% + 160px); top: 50%; transform: translateY(-50%); margin: 0; padding: 4px 14px; list-style: none;
-    border-left: 1px solid rgba(255, 255, 255, .18); }
-  .scd-lst li { display: flex; align-items: center; gap: 8px; height: 30px; font-size: 14px; color: rgba(255, 255, 255, .9); white-space: nowrap; text-shadow: 0 1px 8px rgba(0, 0, 0, .5); }
-  .scd-lst li svg { color: #4cc98a; flex: none; }
+  /* Ce que le scan lit, en annotations reliées à la carte par un trait fin (pas une liste à coches) */
+  .scd-lst { display: block; position: absolute; z-index: 2; left: calc(50% + 172px); top: 50%; transform: translateY(-50%); margin: 0; padding: 0; list-style: none; }
+  .scd-lst li { position: relative; height: 32px; line-height: 32px; font-size: 14px; color: rgba(255, 255, 255, .92); white-space: nowrap; text-shadow: 0 1px 8px rgba(0, 0, 0, .6); }
+  .scd-lst li::before { content: ""; position: absolute; top: 50%; right: calc(100% + 10px); width: 42px; height: 1px; background: linear-gradient(to left, rgba(255, 255, 255, .55), rgba(255, 255, 255, .2)); }
+  .scd-lst li::after { content: ""; position: absolute; top: calc(50% - 3px); right: calc(100% + 48px); width: 6px; height: 6px; border-radius: 50%; background: #4cc98a; box-shadow: 0 0 0 2px rgba(0, 0, 0, .35); }
   .scd:hover .scd-go { background: #f1f1f4; }
 }
 @media (min-width: 700px) and (max-width: 899px) { .scd-lst { display: none; } .scd-cw { left: auto; right: 64px; } }
