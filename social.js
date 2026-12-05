@@ -533,6 +533,12 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const par = new Map(tous.map(x => [x.it.id, x]));
     return cfg.ids.map(id => par.get(id)).filter(Boolean).slice(0, n);
   }
+  // Mes Pokémon préférés sur mon profil (05/12/2026, Jérémie ne les trouvait pas) : le bloc des compteurs, sinon une ligne pour en choisir
+  function blocPokemon() {
+    if (typeof PKM === 'undefined' || !PKM) return '';
+    const b = window.CallItCompteur ? window.CallItCompteur.bloc() : '';
+    return b || `<a class="so-blk row" href="#/preferes"><span class="grow"><b>${tr('Mes Pokémon préférés')}</b><span class="small" style="display:block">${tr('Choisis-les pour compter leurs cartes')}</span></span><span class="btn small">${tr('Choisir')}</span></a>`;
+  }
   function blocPrefs() {
     const cfg = prefCfg(), tous = prefTous(); if (!tous.length) return '';
     const [col, n] = PREF_FMT[cfg.fmt], l = prefListe(cfg, tous);
@@ -583,15 +589,19 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   }
   function ecranProfil(uid) {
     const x = cache.get('u' + uid), moi = me && me.id === uid;
-    const tete = `<div class="top">${backBtn()}<h1 class="title grow">${moi ? tr('Mon profil') : tr('Profil')}</h1>${x && x.pseudo && !moi ? `<button class="iconbtn" data-so="plusu" data-u="${uid}" aria-label="${tr('Plus')}">⋯</button>` : ''}</div>`;
+    const tete = `<div class="top">${backBtn()}<h1 class="title grow">${moi ? tr('Mon profil') : tr('Profil')}</h1>${x && x.pseudo && !moi ? `<button class="iconbtn" data-so="plusu" data-u="${uid}" aria-label="${tr('Plus')}">⋯</button>` : ''}${moi ? `<a class="iconbtn" href="#/reglages" aria-label="${tr('Réglages')}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>` : ''}</div>`;
     if (!x || x.charge) return `<div class="so">${tete}<div class="so-vide small">${tr('Chargement…')}</div></div>`;
     // Son propre profil sans pseudo (04/12/2026) : proposer d'en choisir un au lieu de « n'existe plus »
     if (!x.pseudo && moi) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Choisis un pseudo pour avoir ton profil : tes publications, tes abonnés et ton score « Bon œil ». Les autres ne voient que ton pseudo.')}</p><button class="btn primary" data-so="monpseudo">${tr('Choisir mon pseudo')}</button></div></div>`;
     if (!x.pseudo) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Ce profil n’existe plus ou n’est pas visible.')}</p></div></div>`;
-    const prefs = moi ? blocPrefs() : '';
+    const prefs = moi ? blocPokemon() + blocPrefs() : '';
     const salle = x.salle ? `<a class="so-blk row" href="#/salle/v/${uid}"><span class="grow"><b>${moi ? tr('Ma salle 3D') : tr('Sa salle 3D')}</b></span><span class="btn small">${tr('Visiter')}</span></a>` : '';
     const pubs = (x.posts || []).map(p => carte(p)).join('');
     return `<div class="so">${tete}<div class="so-feed">${heroProfil(uid, x)}${prefs}${salle}<section class="so-sec"><div class="so-sec-h"><h2>${moi ? tr('Mes publications') : tr('Publications')}</h2></div>${pubs || `<div class="so-vide small">${moi ? tr('Tes publications s’afficheront ici.') : tr('Rien de publié pour l’instant.')}</div>`}</section></div></div>`;
+  }
+  function ecranMoi() {
+    const tete = `<div class="top">${backBtn()}<h1 class="title grow">${tr('Mon profil')}</h1></div>`;
+    return `<div class="so">${tete}<div class="so-vide"><p>${tr('Connecte-toi pour voir ton profil : tes publications, tes abonnés et ton score « Bon œil ».')}</p><a class="btn primary" href="#/reglages?compte=connecter">${tr('Me connecter')}</a></div></div>`;
   }
   function ecranModeration() {
     const x = cache.get('mod');
