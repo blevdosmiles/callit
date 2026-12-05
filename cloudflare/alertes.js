@@ -94,7 +94,7 @@ export async function verifierAlertes(env) {
     try { await prevenirAdmins(env, titre, texte, lien); } catch (e) { /* pas de notification cette fois */ }
   }
   // Mail d'invitation aux testeurs, dans leur langue (cloudflare/invitations.js)
-  try { await inviterTesteurs(env); } catch (e) { /* réessayé au prochain passage */ }
+  try { await inviterTesteurs(env); } catch (e) { console.log('invitation: erreur', String(e)); }
 }
 
 // POST /api/alerte : appelé par l'appli après une inscription testeur. Répond tout de suite, vérifie en arrière-plan.
