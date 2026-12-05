@@ -571,16 +571,16 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     const rond = m ? m.av : `<span class="dw-moi-av">${icon('user', 22)}</span>`;
     const ouvert = moiOuvert(), wl = typeof wish !== 'undefined' && wish.items ? wish.items.length : 0, n = typeof collection !== 'undefined' ? collection.length : 0;
     const sous_ = [
-      ['#/collection', G() ? 'Ma collection' : 'Portefeuille', icon('coll', 16), n || ''],
-      ['#/envies', 'Mes envies', '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.5 2.8c0 6-7.5 10.6-7.5 10.6z" fill="#b4232a"/></svg>', wl || ''],
-      ['#/analyses', 'Mes analyses', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M9 12.5l2 2 4-4.5"/></svg>', window.CallItAvisNouveaux && CallItAvisNouveaux() ? '●' : ''],
-      ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', CUBE.replace(/width="18" height="18"/, 'width="16" height="16"'), '']] : []),
-      ['#/preferes', 'Mes préférés', icon('heart', 16), ''],
-      ['#/reglages', 'Réglages', icon('set', 16), '']
+      ['#/collection', G() ? 'Ma collection' : 'Portefeuille', icon('coll', 16), n || '', '#0a7a44'],
+      ['#/envies', 'Mes envies', '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.5 2.8c0 6-7.5 10.6-7.5 10.6z" fill="#b4232a"/></svg>', wl || '', '#b4232a'],
+      ['#/analyses', 'Mes analyses', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M9 12.5l2 2 4-4.5"/></svg>', window.CallItAvisNouveaux && CallItAvisNouveaux() ? '●' : '', '#3a6ea5'],
+      ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', CUBE.replace(/width="18" height="18"/, 'width="16" height="16"'), '', '#7a3a44']] : []),
+      ['#/preferes', 'Mes préférés', '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.5l-5.4 2.9 1.2-5.9-4.4-4.1 6-.7z"/></svg>', '', '#c58a12'],
+      ['#/reglages', 'Réglages', icon('set', 16), '', 'var(--ink)']
     ];
     return `<div class="dw-moi${ouvert ? ' open' : ''}"><div class="dw-moi-h"><a class="dw-moi-id" href="#/salles/moi">${rond}<span class="grow"><b>${esc(nom)}</b><span class="small">${esc(sous)}</span></span></a>
       <button class="iconbtn dw-moi-x" data-act="vymoi" aria-expanded="${ouvert}" aria-label="${tr(ouvert ? 'Replier' : 'Déplier')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
-      <div class="dw-moi-l">${sous_.map(([h, l, ic, x]) => `<a class="dw-moi-i" href="${h}"><span class="dw-moi-ic">${ic}</span><span class="grow">${esc(tr(l))}</span>${x !== '' ? `<span class="dw-moi-n">${x}</span>` : ''}</a>`).join('')}</div></div>`;
+      <div class="dw-moi-l">${sous_.map(([h, l, ic, x, c]) => `<a class="dw-moi-i" href="${h}"><span class="dw-moi-ic" style="--c:${c}">${ic}</span><span class="grow">${esc(tr(l))}</span>${x !== '' ? `<span class="dw-moi-n">${x}</span>` : ''}</a>`).join('')}</div></div>`;
   }
   window.CallItMenuMaj = () => { if (drawer) { const d = drawer.querySelector('.dw'); if (d) d.innerHTML = menuItems(); } };
   function menuItems() {

@@ -242,3 +242,6 @@ body.dw-right .home-top .dw-btn { margin-right: 0; margin-left: 8px; }
 .dw-moi-n { font-size: var(--t-s); color: var(--muted); font-variant-numeric: tabular-nums; }
 .dw-moi + .dw-sec { border-top: 0; padding-top: 4px; }
 .dw-moi-i .grow { flex: 1; min-width: 0; }
+/* Icônes en couleur dans la carte « Mon profil » (05/12/2026) : petit carré clair, logo de la couleur de la fonction */
+.dw-moi-ic { width: 28px; height: 28px; border-radius: 8px; align-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 13%, var(--surface)); }
+:root[data-theme="dark"] .dw-moi-ic { color: color-mix(in srgb, var(--c) 55%, #fff); background: color-mix(in srgb, var(--c) 30%, transparent); }
