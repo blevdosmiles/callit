@@ -8,23 +8,43 @@
   const dist = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
   const mixH = (a, b, t) => { const d = ((b - a + 540) % 360) - 180; return (a + d * t + 360) % 360; };
   const DEF = [265, 300, 230];
+  // Teintes de la nébuleuse à partir des pixels d'une carte (05/12/2026, « la nébuleuse n'est pas bien calculée », Riolu orange sur fond violet) :
+  // avant, les jaunes-orangés (40 à 110°) passaient en 3e place en petites nappes, et une couleur absente de la carte pouvait être prise
+  // (Riolu : bleu presque absent + rose inexistant). Maintenant : la couleur la plus présente fait le grand nuage, les suivantes ne sont
+  // gardées que si elles couvrent assez de la carte (8 %), leur teinte est la moyenne des vrais pixels, et les tons pastel comptent aussi.
+  // Les jaunes sont rendus en or et les verts-jaunes en vert franc : sur le fond sombre, le jaune pur donnait un nuage olive terne.
+  function teintesDe(px, ill) {
+    const bins = new Array(36).fill(0), cx = new Array(36).fill(0), cy = new Array(36).fill(0); let tot = 0;
+    for (let i = 0; i < px.length; i += 4) { const r = px[i], gg = px[i + 1], b = px[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn;
+      if (mx < 40 || d / mx < .12) continue;
+      const h = ((mx === r ? (gg - b) / d : mx === gg ? 2 + (b - r) / d : 4 + (r - gg) / d) * 60 + 360) % 360, w = d / mx * (i < ill * 4 ? 2 : 1), k = Math.floor(h / 10) % 36;
+      bins[k] += w; cx[k] += w * Math.cos(h * Math.PI / 180); cy[k] += w * Math.sin(h * Math.PI / 180); tot += w; }
+    const out = [];
+    if (tot > 0) for (let n = 0; n < 3; n++) {
+      // pic suivant : la plus forte fenêtre de 30° encore libre (à plus de 40° des couleurs déjà prises)
+      let best = -1, bw = 0;
+      for (let k = 0; k < 36; k++) { const hk = k * 10 + 5; if (out.some(o => dist(o.h, hk) < 40)) continue; let s = 0; for (let j = -1; j <= 1; j++) s += bins[(k + j + 36) % 36]; if (s > bw) { bw = s; best = k; } }
+      if (best < 0 || (out.length && bw / tot < .08)) break;
+      let x = 0, y = 0; for (let j = -1; j <= 1; j++) { const q = (best + j + 36) % 36; x += cx[q]; y += cy[q]; }
+      const h = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; out.push({ h });
+    }
+    const vue = h => h >= 38 && h < 72 ? 38 : h >= 72 && h < 115 ? 125 : h; // or et vert franc au lieu du jaune et de l'olive
+    const res = []; for (const o of out) { const h = Math.round(vue(o.h)); if (res.every(v => dist(v, h) > 35)) res.push(h); }
+    for (const h of DEF.concat([330, 190])) if (res.length < 3 && res.every(v => dist(v, h) > 50)) res.push(h);
+    while (res.length && res.length < 3) res.push((res[0] + 40 * res.length) % 360);
+    return res.length ? res : null;
+  }
   // Teintes d'une carte : Pokémon, la zone de l'illustration ; autres jeux, le bandeau du nom (la couleur de la carte)
-  const hueOf = src => hueDe(src).then(h => h || (/^https:/.test(src) && location.protocol === 'https:' ? hueDe('/api/image?u=' + encodeURIComponent(src)) : null)).then(h => h || DEF);
+  const hueOf = src => hueDe(src).then(h => h || (/^https:/.test(src) && location.protocol === 'https:' ? hueDe('/api/image?u=' + encodeURIComponent(src)) : null)); // illisible : null, la carte prend alors repli(i)
   const hueDe = src => new Promise(ok => {
     const im = new Image(); im.crossOrigin = 'anonymous';
     im.onload = () => { try {
-      const cv = document.createElement('canvas'); cv.width = 24; cv.height = 34; const g = cv.getContext('2d');
-      if (PKM) g.drawImage(im, im.width * .1, im.height * .08, im.width * .8, im.height * .84, 0, 0, 24, 34); // toute la carte sans la bordure (30/11/2026 : le violet du fond d'un Roigada, hors du dessin, était ignoré) else g.drawImage(im, 0, im.height * .86, im.width, im.height * .1, 0, 0, 24, 34);
-      const px = g.getImageData(0, 0, 24, 34).data, bins = new Array(12).fill(0);
-      for (let i = 0; i < px.length; i += 4) { const r = px[i], gg = px[i + 1], b = px[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn; if (mx < 35 || d / mx < .3) continue; // couleurs sombres comptées aussi (violet foncé)
-        const h = (mx === r ? (gg - b) / d : mx === gg ? 2 + (b - r) / d : 4 + (r - gg) / d) * 60; bins[Math.floor(((h + 360) % 360) / 30)] += Math.pow(d / mx, 3); }
-      const out = []; for (const [, i] of bins.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0])) { const h = i * 30 + 15; if (out.every(o => dist(o, h) > 50)) out.push(h); if (out.length === 3) break; }
-      // jaunes et verts (40 à 110°) : sur le fond sombre ils donnent un nuage olive terne qu'on ne voit presque pas (5e carte du Top 5,
-      // Jérémie, 30/11/2026) ; on en garde un seul, en petites nappes (3e place), et on complète avec les violets et bleus de l'accueil
-      const terne = h => h >= 40 && h <= 110, vifs = out.filter(h => !terne(h)), ternes = out.filter(terne);
-      for (const h of DEF.concat([330, 190])) if (vifs.length < 2 && [...vifs, ...ternes.slice(0, 1)].every(o => dist(o, h) > 50)) vifs.push(h);
-      const res = vifs.slice(0, 2).concat(ternes.slice(0, 1), vifs.slice(2)).slice(0, 3);
-      while (res.length < 3) res.push(((res[0] || DEF[0]) + 40 * res.length) % 360); ok(res);
+      const cv = document.createElement('canvas'); cv.width = 48; cv.height = 68; const g = cv.getContext('2d'); // 48 × 68 : lecture plus stable qu'en 24 × 34 (05/12/2026)
+      // toute la carte sans la bordure (30/11/2026 : le violet du fond d'un Roigada, hors du dessin, était ignoré) ; autres jeux, le bandeau du nom
+      // (05/12/2026 : ce « else » était resté dans le commentaire, rien n'était dessiné pour les autres jeux et leurs teintes sortaient au hasard)
+      if (PKM) g.drawImage(im, im.width * .1, im.height * .08, im.width * .8, im.height * .84, 0, 0, 48, 68);
+      else g.drawImage(im, 0, im.height * .86, im.width, im.height * .1, 0, 0, 48, 68);
+      ok(teintesDe(g.getImageData(0, 0, 48, 68).data, PKM ? 34 * 48 : 0)); // Pokémon : l'illustration (34 premières rangées) compte double
     } catch (e) { ok(null); } };
     im.onerror = () => ok(null);
     // adresse marquée (?cors=1) : sur téléphone, l'image déjà affichée sans « crossOrigin » était resservie depuis le cache
