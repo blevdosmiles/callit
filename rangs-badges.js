@@ -131,6 +131,7 @@ const tiaraSVG = function (M, met, ruby) {
     + pic(16, 32, 8.5, 5.6) + pic(184, 32, 8.5, 5.6) + pic(50, 52, 13, 8.5) + pic(150, 52, 13, 8.5) + pic(100, 76, 17, 12) + band;
 };
 
+const ETOILES_CARTE = [[[0, 0, 1.15]], [[-4, 5, .95], [6, -11, .62]], [[0, -2, 1], [-8, 12, .55], [8, -14, .55]], [[0, -1, .95], [-8, 12, .52], [8, -14, .52], [-8, -14, .42]]]; // étoiles de la petite carte : une de plus par rang (1 à 4)
 const DY_SANS = { rond: 14, hexa: 10, ecu: 9, blason: 10, couronne: 6, dark: 4 }; // sans ruban : dessin descendu au centre de la forme
 const badgeSVG = function (i, size, sceptre, photo, nom) { // nom === false : sans ruban (le nom est écrit à côté, traduit)
   let nc = 0;
@@ -147,7 +148,7 @@ const badgeSVG = function (i, size, sceptre, photo, nom) { // nom === false : sa
       : `<linearGradient id="${cid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9dcff"/><stop offset=".3" stop-color="#f0c2ea"/><stop offset=".55" stop-color="#d4c4ff"/><stop offset=".8" stop-color="#b8eed8"/><stop offset="1" stop-color="#c6d2ff"/></linearGradient>
         <rect x="-15.5" y="-22.5" width="31" height="45" rx="2" fill="url(#${cid})"/>
         ${[-6, 4].map(o => `<path d="M${o - 8} 23L${o + 6} -23" stroke="#fff" stroke-width="1.6" opacity=".35"/>`).join('')}
-        ${[[0, -2, 1], [-8, 12, .55], [8, -14, .55]].map(([x, y, k]) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-9l2.2 6.8L9 0l-6.8 2.2L0 9l-2.2-6.8L-9 0l6.8-2.2z" fill="#f4c64e" stroke="#9a6a18" stroke-width="${.9 / k}" stroke-linejoin="round"/>`).join('')}`; // carte holo : étoiles dorées bien visibles, plus de bande
+        ${(ETOILES_CARTE[i] || ETOILES_CARTE[2]).map(([x, y, k]) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-9l2.2 6.8L9 0l-6.8 2.2L0 9l-2.2-6.8L-9 0l6.8-2.2z" fill="#f4c64e" stroke="#9a6a18" stroke-width="${.9 / k}" stroke-linejoin="round"/>`).join('')}`; // carte holo : étoiles dorées bien visibles, plus de bande
     return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><rect x="-17" y="-24" width="34" height="48" rx="3" fill="#f2c94c"/>${face}${relief('M-17 -21a3 3 0 0 1 3-3h28a3 3 0 0 1 3 3v42a3 3 0 0 1-3 3h-28a3 3 0 0 1-3-3z', 2.2)}</g>`; };
   const pochette = (x, y) => `<rect x="${x - 21}" y="${y - 29}" width="42" height="58" rx="3" fill="#ffffff" opacity=".18"/>${relief(`M${x - 21} ${y - 26}v55h42v-55`, 2)}`;
   const toploader = (x, y) => `<rect x="${x - 23}" y="${y - 31}" width="46" height="62" rx="2" fill="#dff3ff" opacity=".22"/>${relief(`M${x - 23} ${y - 31}h46v62h-46z`, 2.6)}<path d="M${x - 8} ${y - 27}h16" stroke="${M[2]}" stroke-width="3" stroke-linecap="round"/>`;
