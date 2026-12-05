@@ -5376,14 +5376,14 @@ function errBrief(c) {
 const ERR_REP = new Map();
 function errAnswer(c) {
   const r = ERR_REP.get(c.key);
-  if (r === 'non') return '<span class="err-rep">' + tr('Version normale : la cote vaut pour ta carte.') + '</span>';
+  if (r === 'non') return '<span class="err-rep">' + tr('Version normale : la cote vaut pour la carte.') + '</span>';
   if (r === 'oui') {
     const q = `${cardName(c, 'fr')} ${numLabel(c)} (erreur,error,misprint,variante,variant)`;
     const l = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(q)}&LH_Sold=1&LH_Complete=1`);
     return `<span class="err-rep">${tr('Compare avec les photos des ventes.')}</span>
 <span class="err-row"><a class="btn small" href="${esc(l.url)}" target="_blank" rel="noopener sponsored">Ventes sur eBay</a><span class="small">${esc(linkTag(l))}</span></span>`;
   }
-  return `<span class="err-row"><span class="err-q">${tr('Sur ta carte ?')}</span><span class="err-seg" role="group"><button type="button" data-err-rep="oui">${tr('Oui')}</button><button type="button" data-err-rep="non">${tr('Non')}</button></span></span>`;
+  return `<span class="err-row"><span class="err-q">${tr('Sur la carte ?')}</span><span class="err-seg" role="group"><button type="button" data-err-rep="oui">${tr('Oui')}</button><button type="button" data-err-rep="non">${tr('Non')}</button></span></span>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-err-rep]'); if (!b) return;
