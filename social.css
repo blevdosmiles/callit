@@ -194,7 +194,9 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-hero-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .so-hero-nom { font-family: var(--serif); font-weight: 700; font-size: 28px; line-height: 1.05; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .so-hero-rang { font-size: 14px; font-weight: 500; color: rgba(244,242,238,.82); }
-.so-hero-act { margin-top: 6px; }
+.so-hero-suivre { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.45); background: rgba(255,255,255,.14); color: #f4f2ee; font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1; cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.so-hero-suivre:not(.on) { background: #f4f2ee; color: #17141f; border-color: #f4f2ee; }
+.so-hero-suivre:focus-visible { outline: 2px solid #f4f2ee; outline-offset: 2px; }
 .so-hero-av { position: relative; flex: none; display: flex; }
 .so-hero-st-rang .mesa-bdg { display: flex; filter: drop-shadow(0 2px 4px rgba(0,0,0,.45)); }
 .so-hero-chev { color: rgba(244,242,238,.7); }
