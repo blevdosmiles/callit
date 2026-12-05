@@ -1,0 +1,17 @@
+{
+ "nom": {
+  "message": "CallIt! – Centrage des annonces eBay"
+ },
+ "description": {
+  "message": "Mesure le centrage d'une carte à collectionner sur les photos d'une annonce eBay, dans un panneau à côté de la page."
+ },
+ "titre": {
+  "message": "CallIt! : mesurer le centrage"
+ },
+ "bouton": {
+  "message": "Mesurer le centrage"
+ },
+ "vide": {
+  "message": "Ouvre une annonce eBay, puis touche « Mesurer le centrage »."
+ }
+}
