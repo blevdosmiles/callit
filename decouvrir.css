@@ -1,0 +1,51 @@
+/* CallIt! · Social › Découvrir (decouvrir.js). Maquette : apercus/feed-culture/ */
+.dc { display: flex; flex-direction: column; gap: 12px; }
+.dc-s { color: var(--muted); font-size: 13px; }
+/* Blocs eBay de mes envies */
+.dc-eb { background: var(--surface); border-radius: 18px; padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 10px; color: inherit; text-decoration: none; }
+.dc-h { font-family: var(--serif); font-size: 18px; font-weight: 600; margin: 0; }
+.dc-tl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.dc-t { display: flex; flex-direction: column; gap: 3px; color: inherit; text-decoration: none; font-size: 13px; line-height: 1.3; min-width: 0; }
+.dc-ti { display: block; aspect-ratio: 63 / 88; border-radius: 6px; overflow: hidden; background: var(--soft); margin-bottom: 3px; }
+.dc-ti img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dc-ti .cimg { width: 100%; height: 100%; }
+.dc-t b { font-size: 14px; }
+.dc-nm { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.dc-fin { color: var(--loss); font-weight: 600; }
+.dc-bas { color: var(--gain); font-weight: 600; }
+.dc-pied { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.dc-pied a { color: var(--ink); font-weight: 500; white-space: nowrap; }
+.dc-vide { flex-direction: row; align-items: center; }
+.dc-vide > span:first-child { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.dc-att { text-align: center; }
+/* Fiche « cartel de musée » : la carte au mur, puis le cartel */
+.dc-fi { background: var(--surface); border-radius: 18px; overflow: hidden; }
+.dc-murw { position: relative; }
+.dc-murw .heart { top: 10px; right: 10px; }
+.dc-mur { display: flex; justify-content: center; align-items: center; padding: 22px 16px 20px; color: inherit; text-decoration: none;
+  background: radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .75), transparent 70%), #e1e1dc; }
+:root[data-theme="dark"] .dc-mur { background: radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .07), transparent 70%), #1d1d20; }
+.dc-mur .cimg { width: 163px; flex: none; border-radius: 8px; box-shadow: 0 14px 22px -12px rgba(20, 20, 10, .35), 0 2px 4px rgba(0, 0, 0, .12); }
+.dc-mur .cimg img { border-radius: 8px; }
+.dc-date { flex-direction: column; font-family: var(--serif); line-height: 1; padding: 30px 16px; }
+.dc-date b { font-size: 64px; font-weight: 600; }
+.dc-date span { font-size: 20px; }
+.dc-cartel { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+.dc-sorte { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); margin: 0; }
+.dc-sorte b { color: var(--gain); font-weight: 600; }
+.dc-sorte span { text-align: right; }
+.dc-titre { font-family: var(--serif); font-size: 20px; font-weight: 600; line-height: 1.2; margin: 0; }
+.dc-p { margin: 0; font-size: 15px; line-height: 1.45; }
+.dc-src { margin: 0; font-size: 13px; color: var(--muted); }
+.dc-src a { color: inherit; }
+.dc-liens { display: flex; gap: 14px; font-size: 14px; }
+.dc-liens a { color: var(--ink); }
+.dc-acts { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+.dc-acts .grow { flex: 1; }
+.dc-part { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--line); background: none; color: var(--ink); display: inline-flex; align-items: center; justify-content: center; }
+@media (min-width: 900px) {
+  .dc-mur .cimg { width: 190px; }
+}
+@media (min-width: 600px) {
+  .dc-tl { grid-template-columns: repeat(3, minmax(0, 150px)); gap: 16px; }
+}
