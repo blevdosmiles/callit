@@ -79,8 +79,9 @@
   function feuilleCompte(act) {
     const quoi = act && act.k === 'vote' ? tr('Pour que ton vote compte') : act && act.k === 'publier' ? tr('Pour publier tes cartes') : tr('Pour voter, publier et suivre des collectionneurs');
     const d = document.createElement('dialog'); d.className = 'sheet';
-    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Ton compte gratuit')}</b>
-    <p class="small" style="margin:0">${esc(quoi)}. ${tr('Les autres ne voient que ton pseudo, jamais ton e-mail.')}</p>
+    d.innerHTML = `<form class="sheet-in" method="dialog"><div><b class="atouts-t">${tr('Rejoins les Graders')}</b><div class="small">${esc(quoi)}, ${tr('avec ton compte gratuit.')}</div></div>
+    ${typeof compteAtouts === 'function' ? compteAtouts() : ''}
+    <p class="small" style="margin:0">${tr('Sans mot de passe. Les autres ne voient que ton pseudo, jamais ton e-mail.')}</p>
     <input class="fld" name="e" type="email" inputmode="email" autocomplete="email" placeholder="${tr('Ton adresse e-mail')}" required>
     <div class="so-err small" role="alert"></div>
     <div class="row" style="gap:8px"><button class="btn primary" style="flex:1" value="ok">${tr('Créer mon compte')}</button><button class="btn" style="flex:1" value="connecter">${tr('Me connecter')}</button></div>
@@ -1173,7 +1174,45 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   const moiMenu = () => { if (!me) return null; if (profil === undefined) lireProfil().then(() => { if (window.CallItMenuMaj) CallItMenuMaj(); }); if (!AV.has(me.id)) { const id = me.id; AV.set(id, null);
       client().then(c => c.from('sl_profils').select('av_img,av_x,av_y,av_z').eq('user_id', id).maybeSingle()).then(({ data: r }) => { if (r && AV_OK(r.av_img)) { AV.set(id, { i: r.av_img, x: r.av_x, y: r.av_y, z: r.av_z }); if (window.CallItMenuMaj) CallItMenuMaj(); } }).catch(() => {}); }
     const ps = profil && profil.pseudo; return { pseudo: ps || '', av: av(me.id, ps || '?', 'g') }; };
-  window.CallItSalles = { depuisAnalyse, pret, envoyerPhoto, redessiner, client, PHOTO_URL, moiMenu };
+  /* ---------- Accueil : la dernière carte « À grader ? » (05/12/2026, Jérémie : « faire voter les gens et les inciter à créer
+     un compte ») : sous les tuiles, une carte à la fois, Oui / Non. Sans compte, le vote ouvre « Rejoins les Graders » et part
+     tout seul après la connexion. Rien ne s'affiche s'il n'y a pas de carte à voter. Relu toutes les 5 minutes au plus. ---------- */
+  const ACC = { t: 0, l: undefined, charge: false, vu: {} };
+  async function accueilCharger() {
+    ACC.charge = true; ACC.t = Date.now();
+    try {
+      const l = await page('grader', null);
+      ACC.l = l.filter(p => qDe(p) === 'grader' && p.a_grader && !p.mon_vote && !(me && p.user_id === me.id) && photosDe(p).length).slice(0, 3);
+      ACC.vu = {};
+    } catch (e) { ACC.l = []; }
+    ACC.charge = false;
+    const el = document.getElementById('hsoc'); if (el) el.outerHTML = accueil();
+  }
+  // Une carte sur téléphone, jusqu'à trois côte à côte sur ordinateur
+  function accueilCarte(p) {
+    const ph = photosDe(p)[0], n = p.oui + p.non, nom = p.carte ? [p.carte.nom, p.carte.info].filter(Boolean).join(' · ') : '', v = ACC.vu[p.id];
+    const bas = v ? `<div class="hsoc-fin"><span class="small"><b>${tr('Merci pour ton vote !')}</b> ${F('{0} % oui', Math.round(100 * v.o / v.n))}</span><a class="btn small" href="#/salles">${tr('Carte suivante')}</a></div>`
+      : `<div class="hsoc-v"><button class="btn small primary" data-hsoc="1" data-id="${p.id}">${ICO.oui} ${tr('Oui')}</button><button class="btn small" data-hsoc="0" data-id="${p.id}">${ICO.non} ${tr('Non')}</button><span class="small">${n ? F(n > 1 ? '{0} votes' : '{0} vote', n) : tr('Sois le premier à voter')}</span></div>`;
+    return `<div class="hsoc-c"><a class="hsoc-ph" href="#/salles/p/${p.id}" aria-label="${tr('Voir la carte')}"><img src="${ph.u}" alt="" loading="lazy"></a>
+<div class="hsoc-tx"><b class="hsoc-q">${tr('À grader ?')}</b><span class="small hsoc-who" data-noi18n>${esc(p.pseudo)}${nom ? ' · ' + esc(nom) : ''} · ${quand(p.cree)}</span>${bas}</div></div>`;
+  }
+  function accueil() {
+    if (!ACC.charge && (ACC.l === undefined || (!Object.keys(ACC.vu).length && Date.now() - ACC.t > 3e5))) setTimeout(accueilCharger, 0);
+    if (!ACC.l || !ACC.l.length) return '<div id="hsoc"></div>';
+    return `<section id="hsoc" class="hsoc"><div class="hsoc-h"><b>${tr('Le Social')}</b><a class="sub" href="#/salles">${tr('Voir le fil')}</a></div><div class="hsoc-g">${ACC.l.map(accueilCarte).join('')}</div></section>`;
+  }
+  document.addEventListener('click', async e => {
+    const b = e.target.closest && e.target.closest('[data-hsoc]'); if (!b || !ACC.l) return;
+    const p = ACC.l.find(x => String(x.id) === b.dataset.id), oui = b.dataset.hsoc === '1'; if (!p) return;
+    if (!(await pret({ k: 'vote', id: p.id, oui: oui ? '1' : '0' }))) return;
+    b.disabled = true;
+    if (await voter(p.id, oui, null, true)) { ACC.vu[p.id] = { n: p.oui + p.non + 1, o: p.oui + (oui ? 1 : 0) }; const el = document.getElementById('hsoc'); if (el) el.outerHTML = accueil(); }
+    else b.disabled = false;
+  });
+
+  window.CallItSalles = { depuisAnalyse, pret, envoyerPhoto, redessiner, client, PHOTO_URL, moiMenu, accueil };
+  // social.js arrive après le premier dessin de l'accueil : on y ajoute le bloc
+  if (/^#?\/?$/.test(location.hash) && !document.getElementById('hsoc')) { const t = document.querySelector('.home-head .pad'); if (t) t.insertAdjacentHTML('beforeend', accueil()); }
   let derniere = '';
   const baseRender = render;
   render = function (keepFocus) {
