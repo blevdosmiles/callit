@@ -1,0 +1,59 @@
+/* CallIt! · reflets de la carte 3D selon sa finition (fiche-reflets.js). --lx/--ly : où tombe la lumière, --li : sa force.
+   .f3d-fx couvre la carte ; pour un holo il se limite à l'illustration, pour un reverse il couvre tout sauf elle. */
+.f3d-fx { position: absolute; inset: 0; pointer-events: none; display: none; }
+.f3d-fx > i { position: absolute; inset: 0; display: none; opacity: 0; will-change: opacity;
+  -webkit-mask-image: radial-gradient(farthest-side circle at var(--lx, 50%) var(--ly, 50%), #000 0, rgba(0,0,0,.6) 38%, rgba(0,0,0,.2) 85%);
+          mask-image: radial-gradient(farthest-side circle at var(--lx, 50%) var(--ly, 50%), #000 0, rgba(0,0,0,.6) 38%, rgba(0,0,0,.2) 85%); }
+.f3d-f[data-fx]:not([data-fx=""]) .f3d-fx { display: block; }
+
+/* Les trois couches de base */
+.fx-arc { mix-blend-mode: color-dodge; background-size: 360% 360%; background-position: var(--lx, 50%) var(--ly, 50%);
+  background-image: repeating-linear-gradient(112deg, hsl(350 90% 62%) 0%, hsl(45 95% 60%) 5%, hsl(140 80% 58%) 10%, hsl(195 90% 60%) 15%, hsl(265 85% 66%) 20%, hsl(350 90% 62%) 25%); }
+.fx-tex { mix-blend-mode: overlay;
+  background-image: repeating-radial-gradient(circle at 28% 118%, rgba(255,255,255,.95) 0 1px, transparent 1.3px 3.4px),
+                    repeating-linear-gradient(-38deg, rgba(255,255,255,.35) 0 .7px, transparent .9px 5px); }
+.fx-pail { mix-blend-mode: color-dodge; background-image: var(--t-pail), var(--t-pail); background-size: 84px 84px, 116px 116px;
+  background-position: calc(var(--lx, 50%) * .5) calc(var(--ly, 50%) * .3), calc(var(--lx, 50%) * -.7) 13px; }
+
+/* Holo : seulement l'illustration */
+.f3d-f[data-fx="holo"] .f3d-fx { inset: auto; left: var(--ax); top: var(--ay); width: var(--aw); height: var(--ah); }
+.f3d-f[data-fx="holo"] .fx-arc { display: block; opacity: calc(var(--li) * .8); background-size: 220% 220%; }
+.f3d-f[data-fx="holo"] .fx-pail { display: block; opacity: calc(var(--li) * .7); }
+
+/* Reverse : toute la carte sauf l'illustration */
+.f3d-f[data-fx="reverse"] .f3d-fx { -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% 100% no-repeat, linear-gradient(#000 0 0) var(--mx) var(--my) / var(--aw) var(--ah) no-repeat;
+  -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) 0 0 / 100% 100% no-repeat exclude, linear-gradient(#000 0 0) var(--mx) var(--my) / var(--aw) var(--ah) no-repeat; }
+.f3d-f[data-fx="reverse"] .fx-arc { display: block; opacity: calc(var(--li) * .65); background-size: 220% 220%; }
+.f3d-f[data-fx="reverse"] .fx-pail { display: block; opacity: calc(var(--li) * .75); }
+
+/* Holo sur toute la carte (V, VMAX, ex, double rare…) : larges bandes */
+.f3d-f[data-fx="pleine"] .fx-arc { display: block; opacity: calc(var(--li) * .6); background-size: 240% 240%; }
+
+/* Pleine illustration texturée : bandes de couleur + gravure en relief qui accroche la lumière */
+.f3d-f[data-fx="texture"] .fx-arc { display: block; opacity: calc(var(--li) * .5); background-size: 240% 240%; }
+.f3d-f[data-fx="texture"] .fx-tex { display: block; opacity: var(--li); }
+
+/* Arc-en-ciel (rares secrètes) : couleurs plus serrées, gravure, paillettes */
+.f3d-f[data-fx="arcenciel"] .fx-arc { display: block; opacity: calc(var(--li) * .7); background-size: 180% 180%; }
+.f3d-f[data-fx="arcenciel"] .fx-tex { display: block; opacity: calc(var(--li) * .7); }
+.f3d-f[data-fx="arcenciel"] .fx-pail { display: block; opacity: calc(var(--li) * .45); }
+
+/* Or : reflet doré et paillettes */
+.f3d-f[data-fx="or"] .fx-arc { display: block; opacity: calc(var(--li) * .8); mix-blend-mode: overlay; background-size: 260% 260%;
+  background-image: repeating-linear-gradient(112deg, #fff4c4 0%, #d9a43a 6%, #fff0a8 11%, #9c6a1a 18%, #fff4c4 25%); }
+.f3d-f[data-fx="or"] .fx-tex { display: block; opacity: calc(var(--li) * .7); }
+.f3d-f[data-fx="or"] .fx-pail { display: block; opacity: calc(var(--li) * .65); }
+
+/* Chromatique : pluie de paillettes argent */
+.f3d-f[data-fx="paillettes"] .fx-pail { display: block; opacity: calc(var(--li) * .85); }
+.f3d-f[data-fx="paillettes"] .fx-arc { display: block; opacity: calc(var(--li) * .3); }
+
+/* Cristal (e-Card) et radieuse : éclats qui scintillent sur toute la carte */
+.f3d-f[data-fx="cristal"] .fx-arc { display: block; opacity: calc(var(--li) * .55); background-size: 220% 220%; }
+.f3d-f[data-fx="cristal"] .fx-pail { display: block; opacity: calc(var(--li) * .9); background-image: var(--t-ecl), var(--t-ecl); background-size: 96px 96px, 132px 132px; }
+
+/* Bouton « Reverse » : petite pastille en haut à droite de la scène */
+.f3d-rev { position: absolute; top: 10px; right: 10px; z-index: 2; font: 600 12px/1 var(--sans, system-ui); padding: 7px 12px; border-radius: 999px; cursor: pointer;
+  color: #f1f2f8; background: rgba(11,15,30,.45); border: 1px solid rgba(255,255,255,.28); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.f3d-rev[aria-pressed="true"] { background: rgba(60,207,125,.24); border-color: #3ccf7d; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .f3d-fx > i { opacity: .25 !important; } }
