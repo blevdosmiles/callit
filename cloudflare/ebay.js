@@ -62,7 +62,8 @@ const CODES = [
 const codeLangue = v => (CODES.find(([, r]) => r.test(String(v).trim())) || [null])[0];
 
 // Avis du vendeur (% positifs et nombre d'avis), donnés par eBay avec chaque annonce
-const vendeur = i => i && i.seller && i.seller.feedbackPercentage != null ? { pc: +i.seller.feedbackPercentage, n: +i.seller.feedbackScore || 0 } : null;
+// eBay renvoie 0 % pour un vendeur sans avis (vu le 05/12) : rien n'est affiché dans ce cas, plutôt qu'un faux « 0 % »
+const vendeur = i => i && i.seller && +i.seller.feedbackPercentage > 0 && +i.seller.feedbackScore > 0 ? { pc: +i.seller.feedbackPercentage, n: +i.seller.feedbackScore } : null;
 
 async function lireMarche(env, ctx, q, marche, cat, langue, vieux) {
   // Une langue demandée : on lit d'abord la recherche sans filtre (gardée en cache) pour connaître le nom exact
@@ -74,7 +75,7 @@ async function lireMarche(env, ctx, q, marche, cat, langue, vieux) {
     if (!v) return base ? { ...base, total: 0, brutes: { n: 0 }, gradees: { n: 0 }, psa: {}, exemple: null, exempleGradee: null, langue } : null;
     filtre = `categoryId:${cat},${base.aspectLangue}:{${v.valeur}}`;
   }
-  const cle = new Request(`https://cache.callitcards.com/ebay8?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay9?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
@@ -142,7 +143,7 @@ async function lireMarche(env, ctx, q, marche, cat, langue, vieux) {
 // L'enchère qui se termine le plus tôt (demande de Jérémie, 04/12/2026) : prix actuel, nombre d'enchères, date de fin.
 // Gardée 10 minutes seulement (le prix bouge) ; le temps restant est calculé par l'appli à partir de la date de fin.
 async function lireEnchere(env, ctx, q, marche, cat, aspect) {
-  const cle = new Request(`https://cache.callitcards.com/ebay-enchere2?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&a=${encodeURIComponent(aspect || '')}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay-enchere3?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&a=${encodeURIComponent(aspect || '')}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
