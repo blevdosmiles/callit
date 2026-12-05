@@ -583,7 +583,7 @@
     <div class="pad stack" style="gap:12px">
       ${scanEnCours() ? '' : `<div class="rd-step"><span class="rd-dot on">1</span><b>${T('Caler la carte')}</b><span class="rd-sep"></span><span class="rd-dot">2</span><span>${T('Mesurer')}</span></div>`}
       <div class="rd-cal stack" style="gap:10px"><div class="rd-crow">${lp(0)}<div class="rd-mid"><div class="rd-state${RD.auto ? ' ok' : ''}">${RD.auto ? '✓ ' + T('Carte trouvée') : T('Carte pas trouvée')}</div><button class="btn small" data-rd="snap">⌖ ${T('Recaler tout seul')}</button></div>${lp(1)}</div>
-      <div class="rd-view" id="rdview"><canvas id="rdcv"></canvas><svg class="rd-frame" id="rdframe"><path class="rd-dim" fill-rule="evenodd"/><path class="rd-fr"/><g class="rd-hs">${[0, 1, 2, 3].map(i => `<g class="rd-h" data-i="${i}"><circle class="rd-h-o" r="17"/><circle class="rd-h-i" r="8"/></g>`).join('')}</g></svg></div>
+      <div class="rd-view${RD.lock.size ? ' lk' : ''}" id="rdview"><canvas id="rdcv"></canvas><svg class="rd-frame" id="rdframe"><path class="rd-dim" fill-rule="evenodd"/><path class="rd-fr"/><g class="rd-hs">${[0, 1, 2, 3].map(i => `<g class="rd-h" data-i="${i}"><circle class="rd-h-o" r="17"/><circle class="rd-h-i" r="8"/></g>`).join('')}</g></svg></div>
       <div class="rd-crow">${lp(3)}<div class="rd-mid"><button class="btn primary" data-rd="ok">${T('Valider')}</button><span class="small rd-aide">${T('Touche les flèches d’un coin pour le caler')}</span></div>${lp(2)}</div></div>
       <div class="row" style="gap:8px;justify-content:center"><label class="btn small">${T('Changer la photo')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div>
       ${CTR.img ? `<button class="linkbtn" data-rd="back" style="align-self:center">${T(scanEnCours() ? 'Revenir au scan' : 'Revenir à la mesure')}</button>` : ''}
@@ -655,6 +655,9 @@
   // Déplacer la photo de (dx, dy) pixels d'écran ; tourner/agrandir la photo autour du centre du cadre
   const movePhoto = (dx, dy, k) => { const ca = Math.cos(FR.a), sa = Math.sin(FR.a); FR.c = [FR.c[0] - (ca * dx - sa * dy) / k, FR.c[1] - (sa * dx + ca * dy) / k]; };
   const PTS = new Map(); let g0 = null, CD = null;
+  // Le doigt est-il sur le rond d'un coin libre ?
+  const coinPres = e => { const G = geo(); if (!G) return false; const R0 = G.v.getBoundingClientRect(), x = e.clientX - R0.left, y = e.clientY - R0.top;
+    return coinsEcran(G).some((p, j) => !RD.lock.has(j) && Math.hypot(p[0] - x, p[1] - y) < 30); };
   // Coin déplacé seul : l'écart du coin (FR.d) est compté dans le repère du cadre, en hauteurs de cadre ;
   // à l'écran il vaut écart × FR.h × échelle, et la loupe grossit LZ fois : le coin suit le doigt dans la loupe.
   document.addEventListener('pointermove', e => {
@@ -675,6 +678,8 @@
   document.addEventListener('pointerdown', e => {
     if (!RD.open || !e.target.closest) return;
     const onView = e.target.closest('#rdview'), lp = e.target.closest('canvas.rd-loupe'); if (!onView && !lp) return;
+    // Un coin verrouillé : la photo ne glisse plus (sinon tous les coins bougeraient avec elle), le doigt fait défiler la page
+    if (onView && RD.lock.size && !coinPres(e)) return;
     e.preventDefault();
     // Dans une loupe, le doigt déplace seulement CE coin du cadre (les trois autres restent en place)
     if (lp && RD.lock.has(+lp.dataset.i)) return;
@@ -730,7 +735,7 @@
   const rpStep = (k, d) => { FR[k] = clampP((FR[k] || 0) + d * 0.005); padShow(); refresh(); };
   // Ordinateur : molette = échelle, Maj + molette = angle
   document.addEventListener('wheel', e => {
-    if (!RD.open || !(e.target.closest && e.target.closest('#rdview'))) return; e.preventDefault();
+    if (!RD.open || RD.lock.size || !(e.target.closest && e.target.closest('#rdview'))) return; e.preventDefault();
     if (e.shiftKey) FR.a += (e.deltaY > 0 ? 1 : -1) * Math.PI / 1800; else FR.h *= e.deltaY > 0 ? 1.01 : 0.99; refresh();
   }, { passive: false });
   window.addEventListener('resize', () => { if (RD.open) refresh(); });
@@ -758,7 +763,7 @@
     const b = RD.open && e.target.closest && e.target.closest('[data-rl]'); if (!b) return;
     const i = +b.dataset.rl, on = !RD.lock.has(i); if (on) RD.lock.add(i); else RD.lock.delete(i);
     const box = b.closest('.rd-lp'); box.classList.toggle('lock', on); b.setAttribute('aria-pressed', on);
-    b.setAttribute('aria-label', T(on ? 'Déverrouiller ce coin' : 'Verrouiller ce coin')); b.innerHTML = LK(!on); refresh();
+    b.setAttribute('aria-label', T(on ? 'Déverrouiller ce coin' : 'Verrouiller ce coin')); b.innerHTML = LK(!on); const v = document.getElementById('rdview'); if (v) v.classList.toggle('lk', RD.lock.size > 0); refresh();
   });
   document.addEventListener('pointerdown', e => {
     const b = RD.open && e.target.closest && e.target.closest('[data-rn]'); if (!b) return; e.preventDefault();
