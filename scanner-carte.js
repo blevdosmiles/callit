@@ -68,6 +68,7 @@
       return `<div class="panel scn-carte"><div class="mc-row"><span class="mc-art">${cimg(c)}</span><div class="stack" style="gap:2px;min-width:0">
         <span class="small">${T('La carte')}</span><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span>
         <span class="small mc-ok">✓ ${T('Validée')}</span>${SC.cle ? `<button type="button" class="linkbtn mc-lien" data-sc="autre">${T('Ce n’est pas elle ?')}</button>` : ''}</div></div>
+        ${!SC.autre && typeof ctrEx === 'function' ? `<div class="scn-ex">${ctrEx(c)}</div>` : ''}
         ${SC.autre ? `<div class="stack" style="gap:10px;margin-top:12px">${res.length ? `<div class="mc-tiles">${res.map(tuile).join('')}</div>` : ''}${chercher}</div>` : ''}</div>`;
     }
     if (enLecture()) return `<div class="panel scn-carte stack" style="gap:8px"><b>${T('Lecture de la carte…')}</b><div class="scan-bar"><span style="width:${Math.round((st.progress || 0) * 100)}%"></span></div></div>`;
@@ -327,9 +328,15 @@
     if (!imgOf('verso')) return T('Ajoute le verso pour une note plus juste, puis mesure le centrage.');
     return T('Tout est prêt : mesure le centrage.');
   }
+  /* Trois étapes nommées au lieu du pourcentage (04/12/2026, centrage simplifié, maquette apercus/centrage-intuitif) :
+     Photos, Centrage, Résultat ; la prochaine chose à faire reste écrite dessous sur cet écran et pendant le calage. */
+  function etapes(n, aide) {
+    const nom = ['Photos', 'Centrage', 'Résultat'];
+    return `<div class="scn-prog scn-etapes" role="list" aria-label="${esc(T('Étapes'))}"><div class="scn-et">${nom.map((x, i) => `<span role="listitem" class="${i < n ? 'fait' : i === n ? 'on' : ''}"${i === n ? ' aria-current="step"' : ''}>${i < n ? '✓ ' : ''}${T(x)}</span>`).join('')}</div>${aide ? `<span class="small">${aide}</span>` : ''}</div>`;
+  }
   function progres() {
-    const p = pct();
-    return `<div class="scn-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><div class="scn-prog-bar"><span style="width:${p}%"></span></div><span class="small"><b class="num">${p} %</b> · ${prochaine()}</span></div>`;
+    if (CTR.scan) return etapes(1);
+    return etapes(0, prochaine());
   }
 
   /* ---------- L'écran ---------- */
@@ -341,7 +348,7 @@
     const img = imgOf(f), busy = SC.busy === f, off = SC.busy ? ' disabled' : '';
     const choix = `<span class="scn-acts">${tel() ? `<label class="scn-b">${CAM} ${T('Photo')}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${off}></label>` : ''}<label class="scn-b">${IMG} ${T(tel() ? 'Choisir' : 'Choisir une photo')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>`;
     const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `<img src="${img}" alt=""><button type="button" class="scn-tourne" data-sc="tourne" data-v="${f}" aria-label="${T('Retourner')}" title="${T('Retourner')}"${off}>↻</button><span class="scn-ok" aria-hidden="true">✓</span>` : `<span class="scn-vide">${CARTE}${choix}</span>`;
-    const fait = img && !busy ? `<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recaler')}</button><button type="button" class="scn-b soft" data-sc="traits" data-v="${f}"${off}>${T('Centrage')}</button><label class="scn-b soft">${T('Changer')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>` : '';
+    const fait = img && !busy ? `<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recaler')}</button><label class="scn-b soft">${T('Changer')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>` : '';
     return `<div class="scn-face" data-scdrop="${f}"><div class="scn-h"><b>${T(f === 'recto' ? 'Recto' : 'Verso')}</b>${f === 'verso' ? `<span>${T('Facultatif')}</span>` : ''}</div><div class="scn-slot${img && !busy ? ' plein' : ''}">${slot}</div>${fait}</div>`;
   }
   function details() {
@@ -471,7 +478,7 @@
   };
   // Depuis le résultat du scan (« Analyser son état ») : la même photo devient le recto
   window.CallItScanner = {
-    SC, neuf, traits, analyser, imgOf, iaOk, ajouteCarte, lu, lancer: scanner,
+    SC, neuf, traits, analyser, imgOf, iaOk, ajouteCarte, lu, lancer: scanner, etapes,
     depuisScan(file, key) { neuf(key); location.hash = '#/scanner' + (key ? '?carte=' + encodeURIComponent(key) : ''); setTimeout(() => charger('recto', file), 80); },
   };
   if (route() === 'scanner') render();
