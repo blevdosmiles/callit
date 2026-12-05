@@ -317,3 +317,5 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-carte-w { flex: none; width: 40px; height: 40px; border: 0; border-left: 1px solid var(--line); background: none; color: var(--muted); font-size: 20px; cursor: pointer; }
 .so-carte-w.on { color: #e0a800; }
 .so-carte-w:focus-visible, .so-carte-l:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.so-carte-i { width: 34px; }
+.so-carte-i .cimg::before, .so-carte-i .cimg::after, .so-carte-i .cimg > :not(img) { display: none !important; }
