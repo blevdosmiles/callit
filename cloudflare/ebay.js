@@ -98,8 +98,7 @@ async function lireMarche(env, ctx, q, marche, cat, langue, vieux) {
   // Prix demandés (hors livraison), dans la devise du site eBay. Une devise étrangère est écartée.
   // Hors réimpressions, copies et objets autour de la carte (vu le 05/12 : Dracaufeu Set de Base à 11 £ = autocollant,
   // « Classic Collection » 2023 au même numéro 4/102), sauf si la recherche les demande.
-  const JUNK = /\b(proxy|orica|custom|fan ?art|replica|réplique|fake|sticker|autocollant|metal|métal|gold(en)? card|carte dorée|coin|pin|badge|playmat|tapis|digital|code card|jumbo|oversize)\b/i;
-  const voulu = new RegExp(JUNK.source.replace(/\\b/g, ''), 'i').test(q) ? null : JUNK;
+  const voulu = horsCopies(q);
   // Carte sortie avant 2021 : ses réimpressions « Celebrations » (2021) et « Classic Collection » (2023) ont le même numéro
   const REIMP = vieux ? /\b(celebrations?|classic collection|25th anniversary|25e anniversaire)\b/i : null;
   const items = (d.itemSummaries || []).filter(i => i.price && i.price.value && !(voulu && voulu.test(i.title || '')) && !(REIMP && REIMP.test(i.title || '')));
@@ -162,10 +161,14 @@ async function lireMarche(env, ctx, q, marche, cat, langue, vieux) {
   return res;
 }
 
+// Copies et objets autour de la carte, écartés sauf si la recherche les demande
+const JUNK = /\b(proxy|orica|custom|fan ?art|replica|réplique|fake|sticker|autocollant|metal|métal|gold(en)? card|carte dorée|coin|pin|badge|playmat|tapis|digital|code card|jumbo|oversize)\b/i;
+const horsCopies = q => new RegExp(JUNK.source.replace(/\\b/g, ''), 'i').test(q) ? null : JUNK;
+
 // L'enchère qui se termine le plus tôt (demande de Jérémie, 04/12/2026) : prix actuel, nombre d'enchères, date de fin.
 // Gardée 10 minutes seulement (le prix bouge) ; le temps restant est calculé par l'appli à partir de la date de fin.
 async function lireEnchere(env, ctx, q, marche, cat, aspect) {
-  const cle = new Request(`https://cache.callitcards.com/ebay-enchere4?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&a=${encodeURIComponent(aspect || '')}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay-enchere5?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&a=${encodeURIComponent(aspect || '')}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
@@ -181,13 +184,16 @@ async function lireEnchere(env, ctx, q, marche, cat, aspect) {
   } catch (e) {
     return null;
   }
-  const maintenant = Date.now();
-  const i = (d.itemSummaries || []).find(x => x.itemEndDate && Date.parse(x.itemEndDate) > maintenant + 60000 && (x.currentBidPrice || x.price));
-  const prix = i && (i.currentBidPrice || i.price);
-  // Enchère avec « Achat immédiat » en plus (demande de Jérémie, 05/12) : price = prix d'achat direct
-  const direct = i && i.currentBidPrice && i.price && (i.buyingOptions || []).includes('FIXED_PRICE') && +i.price.value > +i.currentBidPrice.value ? +i.price.value : null;
-  const res = i ? { titre: i.title.slice(0, 120), prix: +prix.value, devise: prix.currency, encheres: i.bidCount || 0, direct, fin: i.itemEndDate, url: i.itemWebUrl, vendeur: vendeur(i),
-    image: ((i.thumbnailImages || [])[0] || i.image || {}).imageUrl || null, total: d.total || 0 } : { total: d.total || 0 };
+  const maintenant = Date.now(), voulu = horsCopies(q);
+  // Les 3 enchères qui finissent le plus tôt (demande de Jérémie, 05/12 : temps restant visible sur chacune)
+  const liste = (d.itemSummaries || []).filter(x => x.itemEndDate && Date.parse(x.itemEndDate) > maintenant + 60000 && (x.currentBidPrice || x.price) && !(voulu && voulu.test(x.title || ''))).slice(0, 3).map(i => {
+    const prix = i.currentBidPrice || i.price;
+    // Enchère avec « Achat immédiat » en plus : price = prix d'achat direct
+    const direct = i.currentBidPrice && i.price && (i.buyingOptions || []).includes('FIXED_PRICE') && +i.price.value > +i.currentBidPrice.value ? +i.price.value : null;
+    return { titre: i.title.slice(0, 120), prix: +prix.value, devise: prix.currency, encheres: i.bidCount || 0, direct, fin: i.itemEndDate, url: i.itemWebUrl, vendeur: vendeur(i),
+      image: ((i.thumbnailImages || [])[0] || i.image || {}).imageUrl || null };
+  });
+  const res = liste.length ? { ...liste[0], liste, total: d.total || 0 } : { total: d.total || 0 };
   ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=600' } })));
   return res;
 }
