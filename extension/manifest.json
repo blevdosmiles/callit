@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "CallIt! – Centrage des annonces eBay",
+  "short_name": "CallIt!",
+  "version": "0.1.0",
+  "description": "Mesure le centrage d'une carte à collectionner sur les photos d'une annonce eBay, dans un panneau à côté de la page.",
+  "homepage_url": "https://callitcards.com/",
+  "icons": { "16": "icones/icone-16.png", "32": "icones/icone-32.png", "48": "icones/icone-48.png", "128": "icones/icone-128.png" },
+  "action": { "default_title": "CallIt! : mesurer le centrage", "default_icon": { "16": "icones/icone-16.png", "32": "icones/icone-32.png" } },
+  "side_panel": { "default_path": "panneau.html" },
+  "permissions": ["sidePanel", "storage"],
+  "background": { "service_worker": "fond.js" },
+  "content_scripts": [{ "matches": ["https://www.ebay.fr/itm/*","https://www.ebay.it/itm/*","https://www.ebay.de/itm/*","https://www.ebay.es/itm/*","https://www.ebay.co.uk/itm/*","https://www.ebay.com/itm/*","https://www.befr.ebay.be/itm/*","https://www.ebay.be/itm/*","https://www.ebay.nl/itm/*","https://www.ebay.at/itm/*","https://www.ebay.ch/itm/*","https://www.ebay.ie/itm/*","https://www.ebay.pl/itm/*","https://www.ebay.ca/itm/*","https://www.ebay.com.au/itm/*"], "js": ["bouton.js"], "css": ["bouton.css"], "run_at": "document_idle" }]
+}

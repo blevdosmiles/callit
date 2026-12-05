@@ -85,3 +85,12 @@
 .scn-ou { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .scn-ou .chip { background: rgba(255,255,255,.12); color: #fff; border-color: transparent; }
 .scn-ou .chip.on { background: #fff; color: #16161a; }
+/* Trois étapes nommées (Photos, Centrage, Résultat), 04/12/2026 */
+.scn-etapes { gap: 6px; }
+.scn-et { display: flex; gap: 6px; }
+.scn-et span { flex: 1; display: flex; flex-direction: column; gap: 5px; font-size: var(--t-s); color: var(--muted); font-weight: 600; }
+.scn-et span::before { content: ''; height: 5px; border-radius: 3px; background: var(--chip); }
+.scn-et span.fait::before, .scn-et span.on::before { background: var(--gain); }
+.scn-et span.on { color: var(--ink); }
+.scn-et span.fait { color: var(--gain); }
+.scn-ex { margin-top: 10px; }
