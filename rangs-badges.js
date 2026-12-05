@@ -131,6 +131,7 @@ const tiaraSVG = function (M, met, ruby) {
     + pic(16, 32, 8.5, 5.6) + pic(184, 32, 8.5, 5.6) + pic(50, 52, 13, 8.5) + pic(150, 52, 13, 8.5) + pic(100, 76, 17, 12) + band;
 };
 
+const DY_SANS = { rond: 12, hexa: 10, ecu: 9, blason: 10, couronne: 6, dark: 4 }; // sans ruban : dessin descendu au centre de la forme
 const badgeSVG = function (i, size, sceptre, photo, nom) { // nom === false : sans ruban (le nom est écrit à côté, traduit)
   let nc = 0;
   const r = RANGS[i], M = MET[r.m], E = r.e, id = 'p' + i + Math.random().toString(36).slice(2, 7), dark = r.f === 'dark';
@@ -241,7 +242,7 @@ const badgeSVG = function (i, size, sceptre, photo, nom) { // nom === false : sa
   const cadre2 = i >= 8 ? `<path d="${forme}" fill="none" stroke="${M[2]}" stroke-width="3.4" transform="translate(80 76) scale(1.07) translate(-80 -76)"/><path d="${forme}" fill="none" stroke="${met}" stroke-width="2" transform="translate(80 76) scale(1.07) translate(-80 -76)"/>` : '';
   // Fleuron en haut (5+) : bouton de fleur en volutes, perle ou pierre au centre
   const fleuron = i >= 4 && i !== 8 && i !== 9 ? `<g transform="translate(80 8)"><path d="M0 4C-3 1-9 1-11 -3C-12-6-9-8-7-6C-8-4-6-2-3-2C-4-6-3-11 0-15C3-11 4-6 3-2C6-2 8-4 7-6C9-8 12-6 11-3C9 1 3 1 0 4z" fill="${met}" stroke="${M[2]}" stroke-width=".9" stroke-linejoin="round"/><path d="M0-12C-1.4-8-1.4-4 0-1" stroke="${M[0]}" stroke-width=".7" fill="none" opacity=".8"/><circle cy="-4" r="2" fill="${i >= 6 ? '#c8203a' : '#f6f1e4'}" stroke="${M[2]}" stroke-width=".5"/></g>` : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-72 -56 304 218" width="${size}" height="${Math.round(size * 218 / 304)}">${defs}${ailes}${ombre}${cadre2}${fond}${nom === false && r.f !== 'rond' && r.f !== 'hexa' ? `<g transform="translate(0 8)">${ic}</g>` : ic}${filet}${cadre}${sertis}${rivets}${fleuron}${dessus}${ruban()}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-72 -56 304 218" width="${size}" height="${Math.round(size * 218 / 304)}">${defs}${ailes}${ombre}${cadre2}${nom === false ? `<g class="bfond">${fond}</g><g class="bic" transform="translate(0 ${DY_SANS[r.f] || 0})">${ic}</g>` : fond + ic}${filet}${cadre}${sertis}${rivets}${fleuron}${dessus}${ruban()}</svg>`;
 };
 
 window.CallItBadge = { svg: badgeSVG, rangs: RANGS };
