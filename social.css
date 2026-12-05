@@ -64,7 +64,7 @@
 .so-com-t { display: flex; align-items: center; gap: 10px; }
 .so-com-t .grow { flex: 1; }
 .so-tri { display: inline-flex; border: 1px solid var(--field-line); border-radius: var(--r-pill); overflow: hidden; background: var(--field); }
-.so-tri button { height: 30px; padding: 0 12px; border: 0; background: none; color: var(--muted); font: 600 var(--t-s) var(--sans); cursor: pointer; }
+.so-tri button { height: 30px; padding: 0 10px; border: 0; background: none; color: var(--muted); font: 600 var(--t-s) var(--sans); cursor: pointer; }
 .so-tri button + button { border-left: 1px solid var(--field-line); }
 .so-tri button.on { background: var(--chip-on); color: var(--on-ink); }
 .so-tri button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
@@ -218,10 +218,25 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-env .btn { width: 100%; min-height: var(--h-m); justify-content: center; }
 .so-env-r { font-weight: 400; opacity: .9; }
 /* Réponses aux commentaires : en retrait, sans trait au-dessus */
-.so-com.so-rep { margin-left: 38px; padding-top: 4px; border-top: 0; }
+.so-com.so-rep { margin-left: 13px; padding: 2px 0 8px 23px; border-top: 0; border-left: 2px solid var(--line); }
 .so-com.so-rep .so-av { width: 22px; height: 22px; font-size: 10px; }
 .so-ecrire { flex-wrap: wrap; }
 .so-ecrire .fld { flex: 1; min-width: 0; }
 .so-rep-a { flex-basis: 100%; display: flex; align-items: center; gap: 8px; font-size: var(--t-s); color: var(--muted); }
 .so-rep-a .grow { flex: 1; }
 .so-rep-a[hidden] { display: none; }
+
+/* Commentaires plus calmes (05/12/2026) : pied sans liens soulignés ni points, actions discrètes alignées */
+.so-com-t b { font: 600 17px var(--serif); white-space: nowrap; }
+.so-tri button { white-space: nowrap; }
+.so-com-pied { margin-top: 0; }
+.so-com-pied { display: flex; align-items: center; gap: 16px; margin-top: 2px; color: var(--muted); }
+.so-com-pied .so-act { padding: 2px 0; font-weight: 600; color: var(--muted); }
+.so-com-pied .so-com-aime.on { color: var(--loss); }
+.so-com-pied .so-act-d { margin-left: auto; font-weight: 400; color: var(--muted2); }
+.so-com-pied .so-act:hover { color: var(--ink); }
+.so-vt { border: 0; background: var(--soft); color: var(--text2); }
+.so-vt.oui { background: color-mix(in srgb, var(--gain) 14%, transparent); color: var(--gain); }
+.so-vt.non { background: color-mix(in srgb, var(--loss) 12%, transparent); color: var(--loss); }
+.so-com-t .so-tri { flex: none; }
+.so-rep-a .linkbtn { color: var(--muted); text-decoration: none; }
