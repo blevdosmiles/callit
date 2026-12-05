@@ -11,10 +11,9 @@
   const reduit = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   /* 05/12/2026 (Jérémie : « trop fade… en uni », il veut un dos en harmonie avec les couleurs de la carte et de la nébuleuse,
-     et qui aide à aller plus vite sur la page) : le dos reprend en plus doux les nuages et la poussière d'étoiles de la nébuleuse
-     (motif() : dessiné une fois par carte dans un canvas, aux trois teintes --aa-h1..3, la principale en plus grand comme la
-     nébuleuse ; tons sourds, grain et liseré de couleur pour qu'il reste opaque), un léger reflet suit la rotation, et la cote, l'illustrateur, « Ma collection » et le set mènent à leur
-     partie de la fiche (aller()). */
+     et qui aide à aller plus vite sur la page ; puis « une sorte de fond uni qui reprend les couleurs de la nébuleuse ») : fond
+     plein en dégradé doux des trois teintes de la nébuleuse (--aa-h1..3), un léger reflet suit la rotation, et la cote,
+     l'illustrateur, « Ma collection » et le set mènent à leur partie de la fiche (aller()). */
   /* Dos de la carte (30/11/2026 soir, Jérémie : « pas très sexy ») : un vrai dos de carte, teinté par la couleur principale
      de la carte (--aa-h1, la même que la nébuleuse), cadre fin intérieur. Les infos en lignes « nom à gauche, valeur à
      droite » séparées par de fins traits, sans étiquette en majuscules, chiffres en taille normale. */
@@ -46,40 +45,6 @@
     </div></div>`;
   }
 
-  // Nuages et étoiles de la nébuleuse, imprimés sur le dos (canvas gardé pour les mêmes teintes)
-  const MOTIFS = new Map();
-  function motif(h1, h2, h3) {
-    const k = h1 + ',' + h2 + ',' + h3; if (MOTIFS.has(k)) return MOTIFS.get(k);
-    const W = 232, H = 324, S = Math.min(3, Math.max(2, Math.round(window.devicePixelRatio || 2)));
-    const cv = document.createElement('canvas'); cv.width = W * S; cv.height = H * S; cv.className = 'f3d-motif'; cv.setAttribute('aria-hidden', 'true');
-    const g = cv.getContext('2d'); g.scale(S, S);
-    const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(11); // même dessin à chaque fois pour une carte donnée
-    const nappe = (x, y, rx, ry, h, l, a) => { g.save(); g.translate(x, y); g.scale(1, ry / rx); const r = g.createRadialGradient(0, 0, 0, 0, 0, rx);
-      r.addColorStop(0, `hsla(${h},80%,${l}%,${a})`); r.addColorStop(.55, `hsla(${h},80%,${l}%,${a * .45})`); r.addColorStop(1, `hsla(${h},80%,${l}%,0)`);
-      g.fillStyle = r; g.beginPath(); g.arc(0, 0, rx, 0, 7); g.fill(); g.restore(); };
-    // champ intérieur (sous le cadre) : nappes de couleur en tons sourds, sans étoiles, et grain d'impression : ça se lit
-    // comme une carte imprimée posée devant la nébuleuse, pas comme une fenêtre sur elle (Jérémie, 05/12 : « transparent ? »)
-    g.save(); g.beginPath(); g.roundRect ? g.roundRect(8, 8, W - 16, H - 16, 7) : g.rect(8, 8, W - 16, H - 16); g.clip();
-    for (let i = 0; i < 12; i++) { const t = i < 6 ? 0 : i < 9 ? 1 : 2; nappe(8 + rnd() * (W - 16), 8 + rnd() * (H - 16), 50 + rnd() * 80, 40 + rnd() * 50, [h1, h2, h3][t], 38, t ? .3 : .5); }
-    for (let i = 0; i < 6000; i++) { g.fillStyle = rnd() > .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.16)'; g.fillRect(rnd() * W, rnd() * H, .6, .6); }
-    g.restore();
-    // bord de la carte, comme le liseré d'une vraie carte : couleur principale, léger dégradé et grain
-    g.save(); g.beginPath(); g.rect(0, 0, W, H); g.roundRect ? g.roundRect(8, 8, W - 16, H - 16, 7) : g.rect(8, 8, W - 16, H - 16); g.clip('evenodd');
-    const lg = g.createLinearGradient(0, 0, W, H); lg.addColorStop(0, `hsl(${h1},42%,34%)`); lg.addColorStop(.5, `hsl(${h1},38%,24%)`); lg.addColorStop(1, `hsl(${h2},38%,22%)`);
-    g.fillStyle = lg; g.fillRect(0, 0, W, H);
-    for (let i = 0; i < 2500; i++) { g.fillStyle = rnd() > .5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.14)'; const x = rnd() * W, y = rnd() * H; if (x < 9 || x > W - 9 || y < 9 || y > H - 9) g.fillRect(x, y, .6, .6); }
-    g.restore();
-    if (MOTIFS.size > 6) MOTIFS.delete(MOTIFS.keys().next().value);
-    MOTIFS.set(k, cv); return cv;
-  }
-  function habiller(me) {
-    const st = me.el.style, h = [1, 2, 3].map(i => Math.round(parseFloat(st.getPropertyValue('--aa-h' + i)))), k = h.join(',');
-    const d = me.el.querySelector('.f3d-dos'); if (!d) return;
-    const cur = d.querySelector(':scope > .f3d-motif');
-    if (h.some(isNaN)) { if (cur) cur.remove(); me.motif = ''; return; } // teintes pas encore lues : dos uni en attendant
-    if (cur && me.motif === k) return;
-    if (cur) cur.remove(); d.prepend(motif(h[0], h[1], h[2])); me.motif = k;
-  }
   // Une ligne du dos touchée : aller à sa partie de la fiche
   function aller(go, c) {
     const lisse = reduit() ? 'auto' : 'smooth';
@@ -110,7 +75,7 @@
     el.innerHTML = `<div class="aa-bg" aria-hidden="true"></div><div class="f3d-sh"></div>
       <div class="f3d-cw"><div class="f3d-card"><div class="f3d-f"><img src="${esc(src)}" alt="${esc(cardName(c))}" draggable="false"><div class="f3d-spec"></div></div><i class="f3d-ed l"></i><i class="f3d-ed r"></i><div class="f3d-f v"></div></div></div>
       <div class="f3d-hint">${astuce()}</div>`;
-    const me = { key: c.key, src, el, n: 0, motif: '', ang: -14, tilt: 5, to: null, drag: null, t0: performance.now() };
+    const me = { key: c.key, src, el, ang: -14, tilt: 5, to: null, drag: null, t0: performance.now() };
     const card = el.querySelector('.f3d-card'), sh = el.querySelector('.f3d-sh'), spec = el.querySelector('.f3d-spec');
     const vivant = () => K === me && el.isConnected;
     el.addEventListener('pointerdown', e => { const g = e.target.closest && e.target.closest('[data-go]'); me.drag = { x: e.clientX, y: e.clientY, a: me.ang, t: me.tilt, m: 0, go: g && el.contains(g) ? g.dataset.go : null }; me.to = null; try { el.setPointerCapture(e.pointerId); } catch (x) {} });
@@ -131,7 +96,6 @@
         spec.style.backgroundPosition = `${50 + Math.sin(rad) * 60}% 0`;
         sh.style.transform = `scaleX(${.35 + .65 * Math.abs(Math.cos(rad))})`;
         el.style.setProperty('--f3d-a', Math.sin(rad).toFixed(3)); // reflet du dos
-        if (++me.n % 20 === 0) habiller(me); // teintes de la nébuleuse arrivées ou changées
         requestAnimationFrame(loop);
       };
       requestAnimationFrame(loop);
@@ -142,7 +106,7 @@
 
   function poser(h, c, src) {
     if (!K || K.key !== c.key || K.src !== src) { K = construire(c, src); K.dort = true; }
-    K.el.querySelector('.f3d-f.v').innerHTML = dos(c); K.motif = ''; habiller(K);
+    K.el.querySelector('.f3d-f.v').innerHTML = dos(c);
     h.appendChild(K.el); h.classList.add('f3d-on');
     if (K.dort) { K.dort = false; K.boucle(); }
   }
