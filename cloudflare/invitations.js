@@ -123,7 +123,9 @@ async function envoyer(cle, t, m) {
   const e = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST',
     headers: { 'api-key': cle, 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({ sender: { name: 'Jérémie · CallIt!', email: 'request@callitcards.com' }, replyTo: { email: 'request@callitcards.com' },
-      to: [{ email: t.email }], subject: m.sujet, textContent: m.texte, htmlContent: html(m.texte), tags: ['testeur'] }) }).catch(() => null);
+      to: [{ email: t.email }], subject: m.sujet, textContent: m.texte, htmlContent: html(m.texte), tags: ['testeur'] }) }).catch(err => { console.log('invitation: Brevo injoignable', String(err)); return null; });
+  // Journal (Workers > Observability) : statut et message d'erreur de Brevo, jamais la clé ni l'adresse
+  if (e && !e.ok) console.log('invitation: Brevo a refusé', e.status, (await e.text().catch(() => '')).slice(0, 300));
   return !!(e && e.ok);
 }
 
@@ -131,6 +133,7 @@ async function envoyer(cle, t, m) {
 async function unFois(env, cle, t, col, m) {
   const p = await fetch(SUPA + '/rest/v1/testeurs?id=eq.' + t.id + '&' + col + '=is.null', { method: 'PATCH',
     headers: { ...entetes(env), 'content-type': 'application/json', prefer: 'return=representation' }, body: JSON.stringify({ [col]: new Date().toISOString() }) });
+  if (!p.ok) console.log('invitation: réservation Supabase refusée', p.status);
   const pris = p.ok ? await p.json() : [];
   if (!pris.length) return false;
   if (await envoyer(cle, t, m)) return true;
@@ -141,9 +144,9 @@ async function unFois(env, cle, t, col, m) {
 // Passe en revue les demandes : invitation (iPhone, ou Android ajouté à la liste Play) ; sinon « bien reçu » pour un Android en attente.
 export async function inviterTesteurs(env) {
   const cle = env.BREVO_API_KEY || env.brevo_api_key; // le secret a été créé en minuscules le 29/11
-  if (!env.SUPABASE_SERVICE_KEY || !cle) return 0;
+  if (!env.SUPABASE_SERVICE_KEY || !cle) { console.log('invitation: secret manquant', !!env.SUPABASE_SERVICE_KEY, !!cle); return 0; }
   const r = await fetch(SUPA + '/rest/v1/testeurs?select=id,email,plateforme,langue,ajoute,recu_le&invite_le=is.null&order=id&limit=20', { headers: entetes(env) });
-  if (!r.ok) return 0;
+  if (!r.ok) { console.log('invitation: lecture Supabase refusée', r.status); return 0; }
   const groupe = MODE === 'groupe' && LIEN_GROUPE;
   let n = 0;
   for (const t of await r.json()) {
