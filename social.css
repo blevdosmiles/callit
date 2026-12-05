@@ -358,5 +358,6 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-carte-i .cimg::before, .so-carte-i .cimg::after, .so-carte-i .cimg > :not(img) { display: none !important; }
 .hsoc-t { display: flex; align-items: center; gap: 10px; }
 .hsoc-pi { display: inline-flex; flex: none; }
-.hsoc-pi svg { width: 58px; height: auto; display: block; }
+.hsoc-pi svg { width: 52px; height: auto; display: block; }
+.hsoc-pi { transform: translateY(-3px); }
 .hsoc-w .tc-h { align-items: center; }
