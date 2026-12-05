@@ -147,6 +147,38 @@ def boite(img, m):
         hc = ((Y(bc, xc) - Y(tc, xc)) + (Y(bc, xd) - Y(tc, xd))) / 2
         r.update({'co': co, 'rc': round(min(1.2, (xd - xc) / max(1, hc) * 1.6), 3), 'cote': 'g' if gauche else 'd'})
     return r
+# photo détourée prise de trois quarts (display ouvert) : le bas de la boîte monte vers les côtés à cause de la perspective, et debout
+# dans la salle elle a l'air penchée. On cherche le coin avant (le point le plus bas), on redresse chaque partie (le bas devient
+# horizontal) et on renvoie où plier : la partie étroite est le côté de la boîte, la salle la replie vers l'arrière.
+def plier(im):
+    a = im[:, :, 3]; h, w = a.shape; xs = np.arange(w)
+    plein = (a > 128).sum(0) > .2 * h
+    bas = np.where(plein, h - 1 - np.argmax((a[::-1] > 128), 0), -1).astype(float)
+    ok = np.where(bas >= 0)[0]
+    if len(ok) < 20: return im, 0
+    x0, x1 = ok[0] + int(.04 * w), ok[-1] - int(.04 * w)
+    if x1 - x0 < 20 or bas[x0:x1].max() - bas[x0:x1].min() < .015 * h: return im, 0
+    m = bas[x0:x1].max(); xc = int(np.median(np.where(bas[x0:x1] >= m - 1)[0])) + x0
+    def droite(u, v):
+        c = [x for x in range(u, v) if bas[x] >= 0]
+        return np.polyfit(c, bas[c], 1) if len(c) >= 6 else None
+    f = xc / w; pli = 0
+    if .06 < f < .94:
+        g, d = droite(x0, xc - 1), droite(xc + 2, x1)
+        etroit = min(xc - x0, x1 - xc) / max(1, x1 - x0)
+        if g is not None and d is not None and etroit < .4 and g[0] > .03 and d[0] < -.03:
+            T = bas[xc]; dec = np.where(xs < xc, T - np.polyval(g, xs), T - np.polyval(d, xs)); pli = round(f if xc - x0 < x1 - xc else -f, 3)
+        else: return im, 0
+    else:
+        l = droite(x0, x1)
+        if l is None or abs(l[0]) < .02: return im, 0
+        T = max(np.polyval(l, x0), np.polyval(l, x1)); dec = T - np.polyval(l, xs)
+    dec = np.clip(np.round(dec), 0, h - 1).astype(int); out = np.zeros_like(im)
+    for x in range(w):
+        k = dec[x]
+        if k: out[k:, x] = im[:h - k, x]
+        else: out[:, x] = im[:, x]
+    return out, pli
 def faces(path, mode='boite', H=480):
     img = cv2.imread(path); 
     if img is None: return None
@@ -163,7 +195,8 @@ def faces(path, mode='boite', H=480):
         crop = img[y:y + bh, x:x + bw]; a = m[y:y + bh, x:x + bw]
         k = H / bh; crop = cv2.resize(crop, (max(8, int(bw * k)), H), interpolation=cv2.INTER_AREA); a = cv2.resize(a, (crop.shape[1], H), interpolation=cv2.INTER_AREA)
         a = cv2.GaussianBlur(cv2.erode(a, np.ones((3, 3), np.uint8)), (3, 3), 0)
-        return np.dstack([crop, a]), {'n': len(p), 'ra': round(bw / bh, 3), 'decoupe': 1}
+        out, pli = plier(np.dstack([crop, a]))
+        return out, {'n': len(p), 'ra': round(bw / bh, 3), 'decoupe': 1, 'pli': pli}
     if mode == 'plat' and len(p) != 4: p = np.array([[x, y], [x + bw, y], [x + bw, y + bh], [x, y + bh]], np.float32)
     if mode == 'boite':
         r.update(boite(img, m))
@@ -204,6 +237,6 @@ if __name__ == '__main__':
             cv2.imwrite(os.path.join(SORTIE, nom + '.webp'), im, [cv2.IMWRITE_WEBP_QUALITY, 76]); faites[cle] = (nom, r)
         if not faites[cle]: continue
         nom, r = faites[cle]
-        index[str(pid)] = [nom, r['ra'], r.get('rc', 0), 'd' if r.get('decoupe') else 'p' if mode == 'plat' else 'b']
+        index[str(pid)] = [nom, r['ra'], r.get('rc', 0), 'd' if r.get('decoupe') else 'p' if mode == 'plat' else 'b'] + ([r['pli']] if r.get('pli') else [])
     json.dump({'actif': True, 'source': 'photos des produits (catalogue TCGplayer via tcgcsv.com), refaites en 3D', 'p': index}, open(os.path.join(SORTIE, 'index.json'), 'w'), separators=(',', ':'))
     print(len(index), 'produits habillés,', len([v for v in faites.values() if v]), 'images')
