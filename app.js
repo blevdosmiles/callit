@@ -2019,8 +2019,16 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
 const BGS_CTR = [[10, 50, 50, 60], [9.5, 50, 55, 60], [9, 55, 55, 70], [8.5, 60, 60, 80], [8, 65, 65, 90]]; // [note, sens le mieux centré, autre sens, verso]
 const CTR_TOL = 1;
 function ctrGrades(rr, rv) {
+  /* Carte courbée (05/12, Jérémie : « une carte courbée ne peut pas être PSA 10, mais elle peut en avoir les mesures du centrage ») :
+     les mesures restent, mais aucune note de 10 n'est possible (PSA et CGC 9 au mieux, BGS 9,5, pas de Black Label ni de Pristine). */
+  const courbe = [rr, rv].some(r => r && (r.approx || r.courbe)) || ['recto', 'verso'].some(f => { const im = CTR.faces && CTR.faces[f] && CTR.faces[f].img; return im && (ctrCourbeDe(im) || ctrCourbeIgn(im)); }) || !!(CTR.img && (ctrCourbeDe(CTR.img) || ctrCourbeIgn(CTR.img)));
   // Carte courbée, centrage « ignoré » par la personne : cette face ne limite plus la note (elle reste affichée comme non comptée)
   if (rr && rr.courbe) rr = null; if (rv && rv.courbe) rv = null;
+  const G = ctrGrades0(rr, rv);
+  if (courbe) { G.courbe = true; G.psa = Math.min(G.psa, 9); if (G.cgc) G.cgc = Math.min(G.cgc, 9); if (G.bgs) G.bgs = Math.min(G.bgs, 9.5); if (G.bl) G.bl = 'courbe'; G.pr = null; }
+  return G;
+}
+function ctrGrades0(rr, rv) {
   const dims = r => { const a = Math.max(r.lr, 100 - r.lr), b = Math.max(r.tb, 100 - r.tb); return [Math.min(a, b), Math.max(a, b)]; };
   const f = rr && dims(rr), bw = rv ? dims(rv)[1] : null, lim = x => x + (x === 50 ? CTR_TOL : 0);
   const G = { psa: Math.min(rr ? rr.psa : 10, rv ? rv.psa : 10), bgs: null, bl: null, cgc: null, pr: null, fw: f ? `${f[1]}/${100 - f[1]}` : '', bw: bw ? `${bw}/${100 - bw}` : '' };
@@ -2039,7 +2047,7 @@ function ctrVerdict() {
   const G = ctrGrades(rr, rv), n = x => x.toLocaleString(LOCALE), b = (x, ok) => `<b class="${ok ? 'gain' : ''}">${x}</b>`, mid = `<b class="ctr-mid">${F('limite')}</b>`;
   const head = rr && rv ? F('Recto et verso') : rr ? F('Recto seulement') : F('Verso seulement');
   const sub = t => t ? `<span></span><span class="small">${t}</span>` : '';
-  const bl = G.bl === 'oui' ? F('Black Label possible côté centrage : 50/50 au recto.') : G.bl === 'limite' ? F('Black Label : {0}. Il faut 50/50 au recto dans les deux sens, ici {1}.', mid, G.fw) : G.bl === 'front' ? F('Pas de Black Label : il faut 50/50 au recto, ici {0}.', G.fw) : G.bl === 'back' ? F('Pas de Black Label : il faut 55/45 au verso, ici {0}.', G.bw) : '';
+  const bl = G.bl === 'oui' ? F('Black Label possible côté centrage : 50/50 au recto.') : G.bl === 'limite' ? F('Black Label : {0}. Il faut 50/50 au recto dans les deux sens, ici {1}.', mid, G.fw) : G.bl === 'front' ? F('Pas de Black Label : il faut 50/50 au recto, ici {0}.', G.fw) : G.bl === 'back' ? F('Pas de Black Label : il faut 55/45 au verso, ici {0}.', G.bw) : G.bl === 'courbe' ? F('Carte courbée : pas de 10 possible, même avec ce centrage.') : '';
   const pr = G.pr === 'oui' ? F('Pristine 10 possible : 50/50 au recto.') : G.pr === 'limite' ? F('Pristine 10 : {0}, il faut 50/50.', mid) : '';
   const noFront = F('Mesure le recto pour la note.');
   return `${crb ? crbTxt : ''}<div class="ctr-verdict"><div class="small" style="grid-column:1/-1">${head}</div>
@@ -2627,7 +2635,7 @@ function agWhere(p) {
 function agFace(side) {
   const f = side === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[side] || {};
   if (!f.img || !f.L || !CTR.okd.has(f.img)) return null;
-  const r = ctrResult(f.L, side); ctrCourbeLance(f.img, f.L, side); return r && !r.bad ? (ctrCourbeIgn(f.img) ? { ...r, courbe: true } : ctrCourbeDe(f.img) ? { ...r, approx: ctrCourbeDe(f.img), img: f.img, L: f.L } : r) : null;
+  const r = ctrResult(f.L, side); ctrCourbeLance(f.img, f.L, side); return r && !r.bad ? (ctrCourbeIgn(f.img) ? { ...r, courbe: true, psa: Math.min(r.psa, 9) } : ctrCourbeDe(f.img) ? { ...r, psa: Math.min(r.psa, 9), approx: ctrCourbeDe(f.img), img: f.img, L: f.L } : r) : null;
 }
 // Bordures pas symétriques par design (cartes cristal, certaines holo) : la comparaison avec l'image officielle corrige la mesure
 function agRef(c) {
