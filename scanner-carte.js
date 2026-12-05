@@ -131,6 +131,8 @@
     return h;
   }
   const commun = (a, b) => { let s = 0; for (let i = 0; i < 64; i++) s += Math.min(a[i], b[i]); return s; };
+  // Écart de couleurs (verso − recto) : proche de 0 = on ne sait pas (petit recadrage d'un coin, boîtier sombre…)
+  async function ecart(im) { const [ir, iv] = await Promise.all([charge(imgOf('recto')), charge(imgOf('verso'))]), h = couleurs(im); return commun(h, couleurs(iv)) - commun(h, couleurs(ir)); }
   async function devine(im) {
     const v = imgOf('verso'), r = imgOf('recto'); if (!v || !r) return 'recto';
     try { const h = couleurs(im), [ir, iv] = await Promise.all([charge(r), charge(v)]); return commun(h, couleurs(iv)) > commun(h, couleurs(ir)) ? 'verso' : 'recto'; } catch (e) { return 'recto'; }
@@ -200,7 +202,7 @@
     dlg.addEventListener('pointerup', lache); dlg.addEventListener('pointercancel', lache);
     dlg.addEventListener('click', e => {
       const fb = e.target.closest('[data-scf-face]');
-      if (fb) { e.preventDefault(); x.face = fb.dataset.scfFace; draw(); return; }
+      if (fb) { e.preventDefault(); x.face = fb.dataset.scfFace; x.faceChoisie = true; x.deux = false; draw(); return; }
       const tb = e.target.closest('[data-scf-type]');
       if (tb) {
         e.preventDefault(); const t = tb.dataset.scfType, f = imgOf('verso') ? x.face : 'recto';
@@ -220,7 +222,7 @@
 
   /* ---------- Le bouton ---------- */
   // Les détails de chaque face (sans verso, tous avec le recto)
-  const parFace = () => { const v = !!imgOf('verso'), o = { recto: [], verso: [] }; SC.det.forEach(x => o[v ? x.face : 'recto'].push(x)); return o; };
+  const parFace = () => { const v = !!imgOf('verso'), o = { recto: [], verso: [] }; SC.det.forEach(x => { if (v && x.deux && x.type === 'gros') { o.recto.push(x); o.verso.push(x); } else o[v ? x.face : 'recto'].push(x); }); return o; };
   const iaOk = () => !!(window.CallItIA && CallItIA.ready());
   // Les détails de la face déjà lus, à l'identique (rien de nouveau : on montre le résultat sans relancer)
   const idsLus = f => { const L = window.CallItLumiere && CallItLumiere.etat(f), d = L && L.fait; return d ? d.ids : ''; };
@@ -271,8 +273,14 @@
   }
   // Photos sous la lampe : recalées sur la photo à plat de leur face (lumiere.js) ; carte pas retrouvée = gros plan
   async function preparer() {
-    const o = parFace(), prep = SC.prep = { recto: { p: [], g: [] }, verso: { p: [], g: [] } };
     SC.busy = 'prep'; render(); await souffle();
+    // La face de chaque détail est redevinée au lancement, avec le recto et le verso enfin là (05/12/2026, Mew de Francesco :
+    // 4 coins du verso ajoutés avant le verso étaient restés « R » et partaient avec le recto). Choisie par la personne : on garde.
+    // Pas sûr (écart sous 0,1, le cas des petits coins mesuré le 05/12) : le détail part avec les deux faces, l'IA écarte celui
+    // qui montre l'autre face (consigne BORDS_GROS).
+    for (const x of SC.det) { x.deux = false; if (!imgOf('verso') || x.faceChoisie) continue;
+      try { const e = await ecart(await charge(x.url)); x.face = e > 0 ? 'verso' : 'recto'; x.deux = Math.abs(e) < 0.1; } catch (e) { x.deux = true; } }
+    const o = parFace(), prep = SC.prep = { recto: { p: [], g: [] }, verso: { p: [], g: [] } };
     for (const f of FACES) for (const x of trie(o[f])) {
       if (x.type === 'lampe' && prep[f].p.length < 2 && window.CallItLumiere && CallItLumiere.lampe) {
         if (!x.al || x.alPour !== imgOf(f)) { x.al = null; try { const a = await CallItLumiere.lampe(x.url, f); if (a) { a.id = x.id; x.al = a; x.alPour = imgOf(f); } } catch (e) { x.al = null; } }
