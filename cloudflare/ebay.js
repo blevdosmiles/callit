@@ -102,7 +102,9 @@ async function lireMarche(env, ctx, q, marche, cat, langue) {
   // psa = sans mention d'édition (illimitée), psa1 = 1re édition seulement ; l'appli montre l'une ou l'autre.
   const PREMIERE = /\b(1st|first)[\s-]*ed|\b1\s*(re|ère|ere|a|e)?\s*[ée]d|[ée]dition[\s-]*1\b|\b1\.?\s*auflage|prima\s*edizione|primera\s*edici/i;
   const SHADOWLESS = /shadow[\s-]*less|sans\s*ombre/i;
-  const gradees = items.filter(i => i.price.currency === devise && i.conditionId === GRADEE).sort((a, b) => a.price.value - b.price.value);
+  // Erreurs d'impression (« misprint », « error », « erreur », « Fehldruck »…) : vendues bien plus cher, jamais mêlées aux autres (05/12/2026)
+  const ERREUR = /mis[\s-]*print|mis[\s-]*cut|\berror\b|\berreur|fehldruck|errore|\bcrimp|off[\s-]*center|miscut|ink\s*(error|smear)|no\s*symbol|sans\s*symbole/i;
+  const gradees = items.filter(i => i.price.currency === devise && i.conditionId === GRADEE).filter(i => !ERREUR.test(i.title || '')).sort((a, b) => a.price.value - b.price.value);
   const parNote = liste => {
     const o = {};
     for (const n of [10, 9, 8]) {
