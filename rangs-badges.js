@@ -131,7 +131,7 @@ const tiaraSVG = function (M, met, ruby) {
     + pic(16, 32, 8.5, 5.6) + pic(184, 32, 8.5, 5.6) + pic(50, 52, 13, 8.5) + pic(150, 52, 13, 8.5) + pic(100, 76, 17, 12) + band;
 };
 
-const ETOILES_CARTE = [[[0, 0, 1.15]], [[-4, 5, .95], [6, -11, .62]], [[0, -2, 1], [-8, 12, .55], [8, -14, .55]], [[0, -1, .95], [-8, 12, .52], [8, -14, .52], [-8, -14, .42]]]; // étoiles de la petite carte : une de plus par rang (1 à 4)
+const ETOILES_CARTE = [[[0, 0, 1.15]], [[-4, 5, .95], [6, -11, .62]], [[0, -2, 1], [-8, 12, .55], [8, -14, .55]], [[0, -1, .95], [-8, 12, .52], [8, -14, .52], [-8, -14, .42]], [[0, 0, .9], [-8, -14, .45], [8, -14, .45], [-8, 13, .45], [8, 13, .45]]]; // étoiles de la petite carte : une de plus par rang (1 à 5)
 const DY_SANS = { rond: 14, hexa: 10, ecu: 9, blason: 10, couronne: 6, dark: 4 }; // sans ruban : dessin descendu au centre de la forme
 const badgeSVG = function (i, size, sceptre, photo, nom) { // nom === false : sans ruban (le nom est écrit à côté, traduit)
   let nc = 0;
