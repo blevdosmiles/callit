@@ -356,7 +356,7 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-carte-w:focus-visible, .so-carte-l:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .so-carte-i { width: 34px; }
 .so-carte-i .cimg::before, .so-carte-i .cimg::after, .so-carte-i .cimg > :not(img) { display: none !important; }
-.hsoc-t { display: flex; align-items: center; gap: 8px; }
+.hsoc-t { display: flex; align-items: center; gap: 10px; }
 .hsoc-pi { display: inline-flex; flex: none; }
 .hsoc-pi svg { width: 58px; height: auto; display: block; }
 .hsoc-w .tc-h { align-items: center; }
