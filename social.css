@@ -59,7 +59,15 @@
 .so-vt { display: inline-flex; height: 20px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--line); font-size: 11px; font-weight: 600; margin-left: 6px; align-items: center; }
 .so-oeil { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--soft); font-size: 12px; font-weight: 600; color: var(--gain); }
 .so-ecrire { display: flex; gap: 8px; margin-top: 10px; }
+.so-ecrire { align-items: center; }
 .so-ecrire .fld { border-radius: 999px; padding: 0 16px; min-height: 44px; }
+.so-com-t { display: flex; align-items: center; gap: 10px; }
+.so-com-t .grow { flex: 1; }
+.so-tri { display: inline-flex; border: 1px solid var(--field-line); border-radius: var(--r-pill); overflow: hidden; background: var(--field); }
+.so-tri button { height: 30px; padding: 0 10px; border: 0; background: none; color: var(--muted); font: 600 var(--t-s) var(--sans); cursor: pointer; }
+.so-tri button + button { border-left: 1px solid var(--field-line); }
+.so-tri button.on { background: var(--chip-on); color: var(--on-ink); }
+.so-tri button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .so-prof { display: flex; align-items: center; gap: 12px; }
 .so-prof .grow { flex: 1; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 .so-mod-ph { display: flex; gap: 6px; margin: 8px 0; }
@@ -172,3 +180,63 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-prof-l { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .so-rang { display: inline-flex; align-items: center; gap: 5px; font-size: var(--t-s); }
 .so-rang .mesa-bdg { display: inline-flex; }
+.so-offert .btn { white-space: nowrap; flex: none; }
+/* Une question par publication (05/12/2026) */
+.so-types { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.so-type { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 14px; border: 1.5px solid var(--line); background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.so-type b { font-size: 15px; } .so-type span { font-size: 12px; color: var(--muted); }
+.so-type[aria-checked="true"] { border-color: var(--gain); box-shadow: inset 0 0 0 1px var(--gain); }
+.so-type.full { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; }
+.so-ligne { display: flex; align-items: center; gap: 8px; padding: 6px 12px 0; font-size: 13px; color: var(--muted); }
+.so-ligne b { color: var(--ink); font-family: var(--serif); font-size: 16px; }
+.so-notes-e { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 8px 12px 2px; }
+.so-notes-e button { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: none; color: var(--ink); font: 600 15px var(--sans); cursor: pointer; }
+.so-notes-e button.on { background: var(--chip-on); color: var(--on-ink); border-color: var(--chip-on); }
+/* « Ton prix ? » : un seul champ, la devise dedans, envoi rond (comme le champ commentaire) */
+.so-prix { display: flex; align-items: center; gap: 8px; padding: 8px 12px 2px; }
+.so-prix-c { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: var(--h-m); padding: 0 16px; border: 1px solid var(--field-line); border-radius: var(--r-pill); background: var(--field); cursor: text; }
+.so-prix-c:focus-within { border-color: var(--ink); }
+.so-prix-c input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--ink); font: 600 16px var(--sans); outline: none; padding: 0; }
+.so-prix-c input::placeholder { color: var(--muted2); font-weight: 400; }
+.so-prix-d { flex: none; color: var(--muted); font-weight: 600; }
+.so-prix-go { flex: none; width: var(--h-m); height: var(--h-m); border-radius: 50%; border: 0; background: var(--gain); color: #fff; display: grid; place-items: center; cursor: pointer; }
+:root[data-theme="dark"] .so-prix-go { color: #0d1f15; }
+.so-prix-go:focus-visible, .so-seg button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.so-hist { font-size: 15px; line-height: 1.45; }
+.so-ligne .grow { flex: 1; }
+.so-propose { display: flex; align-items: center; gap: 10px; }
+.so-propose[hidden] { display: none; }
+.so-propose .fld { width: 120px; flex: none; height: 44px; margin: 0; }
+.so-cdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.so-vote .btn.on { background: var(--chip-on); color: var(--on-ink); border-color: var(--chip-on); }
+/* Note 6-10 : une barre d'un seul tenant, qui n'apparaît qu'après « Oui » */
+.so-seg { display: grid; grid-template-columns: repeat(5, 1fr); margin: 8px 12px 0; border: 1px solid var(--field-line); border-radius: var(--r-s); overflow: hidden; background: var(--field); }
+.so-seg .btn { min-height: 0; height: 40px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink); justify-content: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.so-seg .btn + .btn { border-left: 1px solid var(--field-line); }
+.so-seg .btn.on { background: var(--chip-on); color: var(--on-ink); }
+.so-env { padding: 8px 12px 2px; }
+.so-env .btn { width: 100%; min-height: var(--h-m); justify-content: center; }
+.so-env-r { font-weight: 400; opacity: .9; }
+/* Réponses aux commentaires : en retrait, sans trait au-dessus */
+.so-com.so-rep { margin-left: 13px; padding: 2px 0 8px 23px; border-top: 0; border-left: 2px solid var(--line); }
+.so-com.so-rep .so-av { width: 22px; height: 22px; font-size: 10px; }
+.so-ecrire { flex-wrap: wrap; }
+.so-ecrire .fld { flex: 1; min-width: 0; }
+.so-rep-a { flex-basis: 100%; display: flex; align-items: center; gap: 8px; font-size: var(--t-s); color: var(--muted); }
+.so-rep-a .grow { flex: 1; }
+.so-rep-a[hidden] { display: none; }
+
+/* Commentaires plus calmes (05/12/2026) : pied sans liens soulignés ni points, actions discrètes alignées */
+.so-com-t b { font: 600 17px var(--serif); white-space: nowrap; }
+.so-tri button { white-space: nowrap; }
+.so-com-pied { margin-top: 0; }
+.so-com-pied { display: flex; align-items: center; gap: 16px; margin-top: 2px; color: var(--muted); }
+.so-com-pied .so-act { padding: 2px 0; font-weight: 600; color: var(--muted); }
+.so-com-pied .so-com-aime.on { color: var(--loss); }
+.so-com-pied .so-act-d { margin-left: auto; font-weight: 400; color: var(--muted2); }
+.so-com-pied .so-act:hover { color: var(--ink); }
+.so-vt { border: 0; background: var(--soft); color: var(--text2); }
+.so-vt.oui { background: color-mix(in srgb, var(--gain) 14%, transparent); color: var(--gain); }
+.so-vt.non { background: color-mix(in srgb, var(--loss) 12%, transparent); color: var(--loss); }
+.so-com-t .so-tri { flex: none; }
+.so-rep-a .linkbtn { color: var(--muted); text-decoration: none; }
