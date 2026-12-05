@@ -1310,7 +1310,7 @@ function ctrCourbeLoupe(c, V) {
   const k = V.pire, vert = k === 'l' || k === 'r', P = V.m[k] && V.m[k].pts, serie = P && (P.cadre || P.bord); if (!serie) return '';
   const IDX = { l: [0, 1], r: [3, 2], t: [4, 5], b: [7, 6] }, ref = L[IDX[k][P.cadre ? 1 : 0]];
   let iw = 0; serie.forEach((v, i) => { if (Math.abs(v - ref) > Math.abs(serie[iw] - ref)) iw = i; });
-  const [a0, a1] = vert ? [L[4], L[7]] : [L[0], L[3]], len = (a1 - a0) / 3, mid = Math.min(a1 - len / 2, Math.max(a0 + len / 2, P.t[iw]));
+  const [a0, a1] = vert ? [L[5], L[6]] : [L[1], L[2]], /* entre les coins (05/12, « c'est quoi à droite ? » : le coin et le côté voisin embrouillaient) */ len = (a1 - a0) / 3, mid = Math.min(a1 - len / 2, Math.max(a0 + len / 2, P.t[iw]));
   const [b0, b1] = [L[IDX[k][0]], L[IDX[k][1]]].sort((x, y) => x - y), pad = (b1 - b0) * 0.9;
   // en % de la photo : x0..x1, y0..y1
   const [x0, x1, y0, y1] = vert ? [b0 - pad, b1 + pad, mid - len / 2, mid + len / 2] : [mid - len / 2, mid + len / 2, b0 - pad, b1 + pad];
