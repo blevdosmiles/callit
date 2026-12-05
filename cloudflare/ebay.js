@@ -72,10 +72,10 @@ async function lireMarche(env, ctx, q, marche, cat, langue, vieux) {
   if (langue) {
     base = await lireMarche(env, ctx, q, marche, cat, null, vieux);
     const v = base && base.langues && base.langues.find(x => x.code === langue);
-    if (!v) return base ? { ...base, total: 0, brutes: { n: 0 }, gradees: { n: 0 }, psa: {}, exemple: null, exempleGradee: null, langue } : null;
+    if (!v) return base ? { ...base, total: 0, brutes: { n: 0 }, gradees: { n: 0 }, psa: {}, psa1: {}, exemple: null, exempleGradee: null, langue } : null;
     filtre = `categoryId:${cat},${base.aspectLangue}:{${v.valeur}}`;
   }
-  const cle = new Request(`https://cache.callitcards.com/ebay9?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay10?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
@@ -110,14 +110,28 @@ async function lireMarche(env, ctx, q, marche, cat, langue, vieux) {
   // Gradées PSA 10, 9 et 8 : la note est lue dans le titre de l'annonce (« PSA 10 », « PSA9 »…), sans les demi-notes
   // (PSA 8.5). Pour chaque note : nombre d'annonces, prix le plus bas et l'annonce correspondante (05/12/2026).
   const notePSA = t => { const m = /\bPSA[\s:#-]*(10|9|8)(?![.,]\d|\d)/i.exec(t || ''); return m ? +m[1] : null; };
-  const psa = {};
-  for (const n of [10, 9, 8]) {
-    const l = items.filter(i => i.price.currency === devise && i.conditionId === GRADEE && notePSA(i.title) === n).sort((a, b) => a.price.value - b.price.value);
-    if (l.length) psa[n] = { n: l.length, min: arrondi(+l[0].price.value), url: l[0].itemWebUrl };
-  }
-  // Black Label (Beckett 10 Pristine, demande de Jérémie du 05/12/2026) : « Black Label » dans le titre
-  const bl = items.filter(i => i.price.currency === devise && i.conditionId === GRADEE && /black[\s-]*label/i.test(i.title || '')).sort((a, b) => a.price.value - b.price.value);
-  if (bl.length) psa.bl = { n: bl.length, min: arrondi(+bl[0].price.value), url: bl[0].itemWebUrl };
+  // 1re édition (et Shadowless) à part, sinon une PSA 8 1re édition à 4 500 € passait pour la moins chère des PSA 8 (05/12/2026).
+  // psa = sans mention d'édition (illimitée), psa1 = 1re édition seulement ; l'appli montre l'une ou l'autre.
+  const PREMIERE = /\b(1st|first)[\s-]*ed|\b1\s*(re|ère|ere|a|e)?\s*[ée]d|[ée]dition[\s-]*1\b|\b1\.?\s*auflage|prima\s*edizione|primera\s*edici/i;
+  const SHADOWLESS = /shadow[\s-]*less|sans\s*ombre/i;
+  // Erreurs d'impression (« misprint », « error », « erreur », « Fehldruck »…) : vendues bien plus cher, jamais mêlées aux autres (05/12/2026)
+  const ERREUR = /mis[\s-]*print|mis[\s-]*cut|\berror\b|\berreur|fehldruck|errore|\bcrimp|off[\s-]*center|miscut|ink\s*(error|smear)|no\s*symbol|sans\s*symbole/i;
+  const gradees = items.filter(i => i.price.currency === devise && i.conditionId === GRADEE).filter(i => !ERREUR.test(i.title || '')).sort((a, b) => a.price.value - b.price.value);
+  const parNote = liste => {
+    const o = {};
+    for (const n of [10, 9, 8]) {
+      const l = liste.filter(i => notePSA(i.title) === n);
+      if (l.length) o[n] = { n: l.length, min: arrondi(+l[0].price.value), url: l[0].itemWebUrl };
+    }
+    // Prix fantaisiste : plus de 30 fois la note du dessous (PSA 10 à 199 999 € quand PSA 9 est à 381 €) ne compte pas
+    for (const [n, dessous] of [[10, 9], [9, 8]]) if (o[n] && o[dessous] && o[n].min > 30 * o[dessous].min) delete o[n];
+    // Black Label (Beckett 10 Pristine, demande de Jérémie du 05/12/2026) : « Black Label » dans le titre
+    const bl = liste.filter(i => /black[\s-]*label/i.test(i.title || ''));
+    if (bl.length) o.bl = { n: bl.length, min: arrondi(+bl[0].price.value), url: bl[0].itemWebUrl };
+    return o;
+  };
+  const psa = parNote(gradees.filter(i => !PREMIERE.test(i.title || '') && !SHADOWLESS.test(i.title || '')));
+  const psa1 = parNote(gradees.filter(i => PREMIERE.test(i.title || '')));
   // Langues présentes dans les annonces (avec leur nombre), pour les boutons de l'appli
   const asp = ((d.refinement || {}).aspectDistributions || []).find(a => NOM_LANGUE.test(a.localizedAspectName || ''));
   const langues = [];
@@ -130,7 +144,7 @@ async function lireMarche(env, ctx, q, marche, cat, langue, vieux) {
     aspectLangue: asp ? asp.localizedAspectName : null,
     langues: base ? base.langues : langues, // filtrée : on garde la liste complète pour les boutons
     total: d.total || 0, // toutes les annonces trouvées par eBay (pas seulement les 100 lues)
-    brutes: resume(prix(false)), gradees: resume(prix(true)), psa,
+    brutes: resume(prix(false)), gradees: resume(prix(true)), psa, psa1,
     lu: new Date().toISOString(),
     // L'annonce non gradée la moins chère ; le lien partenaire est ajouté par l'appli.
     exemple: fiche(moinsCher),
