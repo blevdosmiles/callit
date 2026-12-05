@@ -18,7 +18,7 @@
     ['pli', 'Pli', 'surface', { plis: 'leger' }, 2],
     ['tache', 'Tache', 'surface', { taches: 'legere' }, 3],
     ['coin_blanchi', 'Coin blanchi', 'coins', { coins_niveau: 'tres_leger' }, 4],
-    ['coin_arrondi', 'Coin arrondi', 'coins', { coins_niveau: 'debut_arrondi' }, 3],
+    ['coin_arrondi', 'Coin émoussé', 'coins', { coins_niveau: 'debut_arrondi' }, 3],
     ['bord_blanchi', 'Bord blanchi', 'bords', { bords_niveau: 'points' }, 4],
     ['eclat', 'Éclat au bord', 'bords', { bords_niveau: 'eclats' }, 3],
     // 30/11/2026 (Jérémie) : « points blancs » compte comme le plus léger défaut de sa partie (comme « Autre »), « coin abîmé » = coin arrondi net
@@ -68,7 +68,7 @@
   const NOMS = {
     rayure: { en: 'scratch', de: 'Kratzer', es: 'rayón', it: 'graffio' }, pli: { en: 'crease', de: 'Knick', es: 'pliegue', it: 'piega' },
     tache: { en: 'stain', de: 'Fleck', es: 'mancha', it: 'macchia' }, coin_blanchi: { en: 'whitened corner', de: 'weiße Ecke', es: 'esquina blanqueada', it: 'angolo sbiancato' },
-    coin_arrondi: { en: 'rounded corner', de: 'runde Ecke', es: 'esquina redondeada', it: 'angolo arrotondato' }, bord_blanchi: { en: 'whitened edge', de: 'weiße Kante', es: 'borde blanqueado', it: 'bordo sbiancato' },
+    coin_arrondi: { en: 'corner rounding', de: 'abgenutzte Ecke', es: 'esquina desgastada', it: 'angolo smussato' }, bord_blanchi: { en: 'whitened edge', de: 'weiße Kante', es: 'borde blanqueado', it: 'bordo sbiancato' },
     eclat: { en: 'edge chip', de: 'Kantenausbruch', es: 'astilla en el borde', it: 'scheggiatura sul bordo' },
     points_blancs: { en: 'white spots', de: 'weiße Punkte', es: 'puntos blancos', it: 'punti bianchi' }, coin_abime: { en: 'damaged corner', de: 'beschädigte Ecke', es: 'esquina dañada', it: 'angolo rovinato' }
   };
@@ -187,6 +187,13 @@
     const nomTag = e => !e || !e.tag ? '' : e.v === 'no' ? nomUn(e, e.tag) : e.tag === 'ia' && !tagsDe(e).length ? Fx('comme l’analyse') : tagsDe(e).map(t => nomUn(e, t)).filter(Boolean).join(', ');
     // Chaque repère a sa phrase (« quoi », depuis le 30/11/2026) : avant, il reprenait celle de la ligne entière
     // (Tyranocif 8n4zd : le n° 4, coin haut gauche du verso, affichait « bas droit écrasé »). Anciennes analyses : la ligne.
+    // Le type du défaut vu par l'analyse, deviné sur son texte en français : il n'est pas reproposé sous « Sinon, c'est : »
+    // (01/12/2026, Jérémie : « C'est bien ça » et le même défaut dans les choix, ça porte à confusion)
+    const iaTag = it => { const z = (Array.isArray(it.j.zones) ? it.j.zones : [])[it.i], q = z && z.quoi, t = (q && typeof q === 'object' ? S2(q.fr || '') : typeof q === 'string' ? S2(q) : '').toLowerCase(); if (!t) return '';
+      if (/points? blancs?/.test(t)) return 'points_blancs';
+      if (it.k === 'coins') return /abîm|abim|écras|ecras|corn|pli/.test(t) ? 'coin_abime' : /arrondi|émouss|emouss|usé|use\b|effiloch/.test(t) ? 'coin_arrondi' : /blanc|blanchi/.test(t) ? 'coin_blanchi' : '';
+      if (it.k === 'bords') return /éclat|eclat|encoche|ébréch/.test(t) ? 'eclat' : /blanc|blanchi|usure/.test(t) ? 'bord_blanchi' : '';
+      return /rayure|rayé|raye|trait/.test(t) ? 'rayure' : /pli/.test(t) ? 'pli' : /tache/.test(t) ? 'tache' : ''; };
     const quoi = it => { const z = (Array.isArray(it.j.zones) ? it.j.zones : [])[it.i], q = z && z.quoi; const t = q && typeof q === 'object' ? S2(q[UI] || q.fr || q.en) : typeof q === 'string' ? S2(q) : ''; return t ? t[0].toUpperCase() + t.slice(1) : ''; };
     const titre = it => it.ai != null ? nomTag(it.e) : quoi(it) || S2(((it.j.courts || {})[UI] || {})[it.k] || it.j[it.k]) || Fx(CRIT[it.k]);
     const etatTxt = it => { const e = it.e, nom = nomTag(e); if (!e) return Fx('Pas vérifié');
@@ -228,7 +235,7 @@
         return `<span class="dv2-ok${non ? '' : ' ko'}">${non ? `✓ ${avant != null && N.hi > avant ? Fx('Retiré · la note passe à {0}', N.hi) : Fx('Retiré')}` : Fx('Confirmé')}</span>
         <p class="dv2-q">${Fx(non ? 'C’était quoi ?' : 'C’est quoi ?')} <span class="small">${Fx(non ? '(facultatif)' : '(facultatif, plusieurs choix possibles)')}</span></p>
         ${non ? '' : partieHtml()}
-        <div class="chips ctr-dv-chips">${non ? chips(PAS, 'no') : chips([...(s.k === cur.k ? [['ia', Fx('C’est bien ça')]] : []), ...defPartie()], 'ok')}</div>${non ? '' : intHtml()}${autreHtml()}${s.tag ? envoiHtml() : ''}
+        ${non ? `<div class="chips ctr-dv-chips">${chips(PAS, 'no')}</div>` : s.k === cur.k ? `<button type="button" class="btn dv2-iaok${chipOn('ok', 'ia') ? ' on' : ''}" data-dv="tag" data-side="ok" data-v="ia" aria-pressed="${chipOn('ok', 'ia')}">✓ ${esc(Fx('C’est bien ça : {0}', titre(cur)))}</button><p class="small dv2-sinon">${Fx('Sinon, c’est :')}</p><div class="chips ctr-dv-chips">${chips(defPartie().filter(x => x[0] !== iaTag(cur)), 'ok')}</div>` : `<div class="chips ctr-dv-chips">${chips(defPartie(), 'ok')}</div>`}${non ? '' : intHtml()}${autreHtml()}${s.tag ? envoiHtml() : ''}
         ${non ? `<button type="button" class="linkbtn dv2-skip" data-dv="envrai">${Fx('En fait, c’est un vrai défaut')}</button>` : ''}
         <button type="button" class="btn primary dv2-next" data-dv="suivant">${suivantTxt()}</button>`; }
       if (mode === 'ajout') return `<p class="dv2-q">${Fx('Touche la carte là où est le défaut')}</p>${fx.length > 1 ? faceHtml() : ''}<button type="button" class="btn dv2-next" data-dv="bilan">${Fx('Annuler')}</button>`;

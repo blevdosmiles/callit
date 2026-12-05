@@ -1,0 +1,4 @@
+#callit-mesurer { position: fixed; right: 20px; bottom: 20px; z-index: 2147483000; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 999px; border: 1.5px solid #16161a; background: #fff; color: #16161a; font: 600 15px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; box-shadow: 0 4px 16px rgba(0,0,0,.18); cursor: pointer; }
+#callit-mesurer:hover { box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+#callit-mesurer .callit-logo { font-weight: 700; }
+#callit-mesurer .callit-logo b { color: #0a7a44; }

@@ -15,6 +15,10 @@ on:
         description: 'Essai sur des photos « bien prises » (carte grande, peu penchée) au lieu des photos difficiles'
         type: boolean
         default: false
+      pokemon_seul:
+        description: 'Essai sur Pokémon seulement (pas les autres jeux)'
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency: empreintes-${{ github.ref }}
@@ -65,7 +69,7 @@ jobs:
           node outils/essai_scan_navigateur.mjs --dossier /tmp/essai-photos --site http://localhost:8000/ --max 150 --sortie /tmp/essai-scan.json
       # Autres jeux : même essai, avec les grandes images (le texte imprimé y est lisible), 100 photos par jeu
       - name: Essai des autres jeux
-        if: inputs.essai
+        if: inputs.essai && !inputs.pokemon_seul
         continue-on-error: true
         run: |
           curl -s -o /dev/null http://localhost:8000/ || { python3 -m http.server 8000 >/dev/null 2>&1 & sleep 2; }

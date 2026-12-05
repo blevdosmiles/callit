@@ -40,16 +40,16 @@ for (const mode of MODES) {
       await p;
       const s = scanState || {};
       // Ce que le dessin seul a vu (pour comprendre les ratés) : cadrage, distance de la 1re, écart, rang de la bonne carte
-      let im = null; try { if (window.CallItEmpreinte && CallItEmpreinte.on()) { const r = await CallItEmpreinte.match(file); im = r ? { how: r.how, best: r.best, gap: r.gap, sure: r.sure, keys: r.list.slice(0, 40).map(x => x.c.key) } : { how: 'aucune carte vue' }; } } catch (e) { im = { how: 'erreur ' + e.message }; }
-      return { status: s.status, keys: (s.results || []).slice(0, 10).map(c => c.key), sure: !!s.sure, via: s.via || '', text: (s.text || '').slice(0, 120), im };
+      let im = null; try { if (window.CallItEmpreinte && CallItEmpreinte.on()) { const r = await CallItEmpreinte.match(file); im = r ? { how: r.how, best: r.best, gap: r.gap, sure: r.sure, keys: r.list.slice(0, 40).map(x => x.c.key), dg: r.list.slice(0, 5).map(x => x.c.key + '=' + x.d).join(' ') } : { how: 'aucune carte vue' }; } } catch (e) { im = { how: 'erreur ' + e.message }; }
+      return { status: s.status, keys: (s.results || []).slice(0, 10).map(c => c.key), sure: !!s.sure, via: s.via || '', region: s.region || '', text: (s.text || '').slice(0, 120), im };
     }, { b64, name: r.file });
     out.ms = Date.now() - t; out.file = r.file; out.key = r.key;
     out.ok1 = !!out.keys[0] && (out.keys[0] === r.key || sameArt(out.keys[0], r.key));
     out.exact = out.keys[0] === r.key;
     out.in5 = out.keys.slice(0, 5).some(k => k === r.key || sameArt(k, r.key));
     rows.push(out);
-    const im = out.im, dbg = im ? ` [dessin : ${im.how}${im.best != null ? `, distance ${im.best}, écart ${im.gap}, bonne carte au rang ${im.keys.findIndex(k => k === r.key || sameArt(k, r.key)) + 1 || '>40'}` : ''}]` : '';
-    console.log(`${mode} ${r.file} ${r.key} → ${out.keys[0] || '(rien)'}${out.sure ? ' (sûre)' : ''} ${out.ok1 ? 'JUSTE' : out.in5 ? 'dans les 5' : 'raté'} ${(out.ms / 1000).toFixed(1)} s${out.ok1 && out.sure ? '' : dbg}`);
+    const im = out.im, dbg = im ? ` [dessin : ${im.how}${im.best != null ? `, distance ${im.best}, écart ${im.gap}, bonne carte au rang ${im.keys.findIndex(k => k === r.key || sameArt(k, r.key)) + 1 || '>40'} ; ${im.dg}` : ''}]` : '';
+    console.log(`${mode} ${r.file} ${r.key} → ${out.keys[0] || '(rien)'}${out.sure ? ' (sûre)' : ''}${out.region ? ' [langue ' + out.region + ']' : ''} ${out.ok1 ? 'JUSTE' : out.in5 ? 'dans les 5' : 'raté'} ${(out.ms / 1000).toFixed(1)} s${dbg}`);
   }
   const N = rows.length, pc = x => `${x}/${N} (${Math.round(100 * x / N)} %)`;
   const sum = {
@@ -59,6 +59,7 @@ for (const mode of MODES) {
     exacte_en_premier: rows.filter(r => r.exact).length,
     dans_les_5: rows.filter(r => r.in5).length,
     sure_mais_fausse: rows.filter(r => r.sure && !r.ok1).length,
+    sure_autre_edition: rows.filter(r => r.sure && r.ok1 && !r.exact).length,
     rien: rows.filter(r => !r.keys.length).length,
     secondes_par_photo: +((Date.now() - t0) / 1000 / N).toFixed(1),
   };
@@ -68,6 +69,7 @@ for (const mode of MODES) {
   console.log(`  bonne carte en 1re proposition    ${pc(sum.juste_en_premier)}  (exactement la même fiche : ${pc(sum.exacte_en_premier)})`);
   console.log(`  bonne carte dans les 5 premières  ${pc(sum.dans_les_5)}`);
   console.log(`  « sûre » mais fausse              ${pc(sum.sure_mais_fausse)}`);
+  console.log(`  « sûre », même dessin, autre édition ${pc(sum.sure_autre_edition)}`);
   console.log(`  rien trouvé                       ${pc(sum.rien)}`);
   console.log(`  temps moyen                       ${sum.secondes_par_photo} s par photo\n`);
   await ctx.close();

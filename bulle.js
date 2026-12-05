@@ -16,6 +16,9 @@
   window.addEventListener('callit:jeu', () => { Object.assign(st, { q: '', key: null, lang: null, results: [] }); }); // changement de jeu
   const isBulle = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] === 'bulle';
   const nat = (f, ...a) => { try { if (N && typeof N[f] === 'function') N[f](...a); } catch (e) {} };
+  // Appli Android 0.9 et plus : la bulle peut prendre une image de l'écran (partage d'écran accordé par l'utilisateur)
+  const peutCapturer = () => { try { return !!(N && typeof N.capturer === 'function' && N.peutCapturer()); } catch (e) { return false; } };
+  let grande = false; // panneau agrandi le temps d'une mesure
 
   /* ---------- Recherche : numéro et code de set d'abord (comme le scan), puis le nom ---------- */
   function search(q) {
@@ -66,6 +69,7 @@
   function view() {
     return `<div class="bulle"><form class="bl-top" data-bform="1" autocomplete="off"><input id="bq" type="search" enterkeyhint="search" placeholder="Numéro ou nom" aria-label="Numéro ou nom de la carte" value="${esc(st.q)}">
       <button type="button" class="iconbtn sm" data-b="cfg" aria-label="Réglages de la bulle" aria-pressed="${st.cfg}">⚙</button></form>
+      ${peutCapturer() ? `<div class="bl-ecran"><button type="button" class="btn small primary" data-b="ecran">${F('Mesurer la carte à l’écran')}</button><span class="small">${F('Laisse la photo de la carte bien visible derrière.')}</span></div>` : ''}
       <div id="bbody">${bodyHtml()}</div></div>`;
   }
   const draw = () => { const b = app.querySelector('#bbody'); if (b) b.innerHTML = bodyHtml(); };
@@ -100,10 +104,30 @@
     else if (a === 'taille') { B.taille = v; saveB(); nat('taille', v); draw(); }
     else if (a === 'alpha') { B.alpha = +v; saveB(); nat('transparence', +v); draw(); }
     else if (a === 'petite') { B.petite = v === 'true'; saveB(); nat('pastille', B.petite); draw(); }
+    else if (a === 'ecran') nat('capturer');
     else if (a === 'fiche' && st.key) { const h = '#/carte/' + encodeURIComponent(st.key); if (N) nat('ouvrirAppli', h); else location.hash = h; }
   });
   // Appelé par l'appli quand on rouvre la bulle : le curseur revient dans la recherche, texte sélectionné
-  window.CallItBulle = { ouverte() { const q = app.querySelector('#bq'); if (q) { q.focus(); q.select(); } } };
+  window.CallItBulle = {
+    ouverte() { const q = app.querySelector('#bq'); if (q) { q.focus(); q.select(); } },
+    // Image de l'écran prise par l'appli (« Mesurer la carte à l'écran ») : mesurée ici, jamais gardée
+    capture(data, err) {
+      if (!data) { toast(F(err === 'refus' ? 'Partage de l’écran refusé : rien n’est mesuré.' : 'L’image de l’écran n’a pas pu être prise. Réessaie.')); return; }
+      const img = new Image();
+      img.onload = () => {
+        // Une appli qui protège son écran donne une image noire : on le dit plutôt que de mesurer du noir
+        const c = document.createElement('canvas'); c.width = 32; c.height = 64; const x = c.getContext('2d'); x.drawImage(img, 0, 0, 32, 64);
+        const d = x.getImageData(0, 0, 32, 64).data; let m = 0; for (let i = 0; i < d.length; i += 4) m = Math.max(m, d[i], d[i + 1], d[i + 2]);
+        if (m < 12) { toast(F('Cette appli cache son écran. Partage plutôt l’annonce vers CallIt!.')); return; }
+        // data: → fichier (sans fetch : la politique de sécurité du site n'autorise pas fetch sur data:)
+        const bin = atob(data.slice(data.indexOf(',') + 1)), u8 = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        if (!grande) { grande = true; nat('taille', 'xl'); }
+        if (window.CallItAnnonce && CallItAnnonce.depuisEcran) CallItAnnonce.depuisEcran(new File([u8], 'ecran.jpg', { type: 'image/jpeg' }));
+      };
+      img.src = data;
+    },
+  };
 
   /* ---------- Bouton « Bulle » dans le Mode Live (appli Android avec la bulle) ---------- */
   const plugin = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Bulle;
@@ -120,6 +144,7 @@
   const baseRender = render;
   render = function (keepFocus) {
     if (isBulle()) {
+      if (grande) { grande = false; nat('taille', B.taille); } // retour de la mesure : la bulle reprend sa taille
       document.body.classList.add('bulle-mode'); document.title = 'Bulle · CallIt!';
       if (!app.querySelector('.bulle')) { app.innerHTML = view(); if (B.alpha !== 1) nat('transparence', B.alpha); }
       else draw();
