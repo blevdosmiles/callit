@@ -2272,8 +2272,8 @@ async function ctrShareImage(lang, rr, rv, link) {
 
   // En-tête : logo à gauche, carte au centre, lien à droite
   const ico = await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = 'icons/icon-192.png'; });
-  if (ico) g.drawImage(ico, 40, 16, 112, 160, P, 46, 40, 57);
-  g.font = `700 40px ${serif}`; g.textAlign = 'left'; g.fillStyle = ink; const lx = P + (ico ? 52 : 0); g.fillText('Call', lx, 88); g.fillStyle = green; g.fillText('It!', lx + g.measureText('Call').width, 88);
+  if (ico) { g.save(); g.beginPath(); g.roundRect(P, 51, 44, 44, 10); g.clip(); g.drawImage(ico, P, 51, 44, 44); g.restore(); }
+  g.font = `700 40px ${serif}`; g.textAlign = 'left'; g.fillStyle = ink; const lx = P + (ico ? 54 : 0); g.fillText('Call', lx, 88); g.fillStyle = green; g.fillText('It!', lx + g.measureText('Call').width, 88);
   const l1 = link ? T('Analyse complète') : T('Analyse ta carte'), l2 = link ? link.url.replace('https://', '') : 'callitcards.com';
   g.font = `700 20px ${sans}`; const w1 = g.measureText(l1).width; g.font = `600 21px ${sans}`; const w2 = g.measureText(l2).width;
   const bw = Math.max(w1, w2) + 32, bx = W - P - bw, by = 42;
