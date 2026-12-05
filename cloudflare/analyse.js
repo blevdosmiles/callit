@@ -139,6 +139,9 @@ async function mettreImage(request, env, code, face = '') { // face : '' (image 
 async function servirImage(request, env, code, face = '') {
   const o = await env.R2.get(DOSSIER + code + (face ? '-' + face : '') + '.jpg');
   if (!o || (+(o.customMetadata || {}).exp < Date.now() && !(await estGardee(env, code)))) return new Response('Lien expiré', { status: 404 });
+  // Signalée par 3 visiteurs : l'image n'est plus montrée (seul le compteur signImg, que le propriétaire ne peut pas remettre à zéro)
+  const an = await lire(env, code).catch(() => null);
+  if (an && (an.signImg || 0) >= 3) return new Response('Image retirée', { status: 404 });
   return new Response(request.method === 'HEAD' ? null : o.body, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=3600', etag: o.httpEtag } });
 }
 
