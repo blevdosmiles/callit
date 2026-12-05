@@ -4947,7 +4947,9 @@ const ebayQuery = (c, l) => PKM ? cardName(c, l) + (c.nn ? '' : ' ' + numLabel(c
 const ebayApiQuery = c => {
   if (!PKM) return ebayQuery(c);
   const noms = [...new Set(['en', 'fr', 'de', 'it', 'es'].map(l => c.n && c.n[l]).filter(Boolean).map(n => n.replace(/[-\s]+(ex|EX|GX|V|VMAX|VSTAR|V-UNION|δ|☆|LV\.X)$/u, '').replace(/[(),]/g, ' ').trim()).filter(Boolean))];
-  const q = n => (n.length > 1 ? '(' + n.join(', ') + ')' : n[0] || cardName(c)) + (c.nn ? '' : ' ' + numLabel(c));
+  // Promo à numéro en lettres (XY178, SWSH050, SM60) : le numéro seul, les vendeurs n'écrivent pas « XY178/211 » (0 annonce, 05/12/2026)
+  const num = /[a-z]/i.test(c.num || '') && !c.np && !c.x ? c.num : numLabel(c);
+  const q = n => (n.length > 1 ? '(' + n.join(', ') + ')' : n[0] || cardName(c)) + (c.nn ? '' : ' ' + num);
   while (noms.length > 1 && q(noms).length > 100) noms.pop(); // eBay lit au plus 100 caractères
   return q(noms);
 };
@@ -5003,6 +5005,7 @@ async function loadEbay() {
     <div class="small">${esc(tr('Prix actuels, pas des ventes.'))}${ex ? ' ' + esc(linkTag(ex).replace(/^./, x => x.toUpperCase())) + '.' : ''}</div>`;
   box.hidden = false;
   ebayCompte();
+  gradeesBloc(d);
 }
 
 // Temps restant d'une enchère, mis à jour en direct (demande de Jérémie, 05/12/2026) : à la seconde sous 1 h, en rouge sous 10 min
@@ -5021,6 +5024,23 @@ function ebayCompte() {
     for (const el of els) { el.textContent = ebayReste(el.dataset.fin); el.classList.toggle('vite', Date.parse(el.dataset.fin) - Date.now() < 600000); }
   };
   maj(); ebayTic = setInterval(maj, 1000);
+}
+
+/* Bloc « Gradées » sous « Sur eBay » (demande de Jérémie, 05/12/2026) : pour Black Label (Beckett 10), PSA 10, 9 et 8, l'annonce gradée la moins
+   chère sur l'eBay du pays (note lue dans le titre par le serveur) et le nombre d'annonces. Prix demandés, pas des ventes.
+   La population PSA n'est pas recopiée : leur contrat l'interdit sans accord écrit, d'où un simple lien vers PSA. */
+function gradeesBloc(d) {
+  const box = document.getElementById('fc-grad'); if (!box) return;
+  const p = (d && d.psa) || {}, notes = ['bl', 10, 9, 8].filter(n => p[n]); // bl : Black Label (Beckett 10)
+  if (!notes.length) { box.hidden = true; return; }
+  const rel = l => `target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}"`;
+  const lignes = notes.map(n => { const o = p[n], l = ebayLink(o.url);
+    return `<a class="fc-grad-l" href="${esc(l.url)}" ${rel(l)}><b>${n === 'bl' ? 'Black Label' : 'PSA ' + n}</b><span class="fc-grad-p"><span>${esc(F('dès {0}', moneyR(o.min, d.devise)))}</span><span class="small">${esc(F(o.n > 1 ? '{0} annonces' : '{0} annonce', o.n))}</span></span></a>`; }).join('');
+  const lk = ebayLink(p[notes[0]].url);
+  box.innerHTML = `<div class="between"><b>${esc(tr('Gradées'))}</b><span class="sub">${esc(tr('Sur eBay'))}</span></div>
+    <div class="fc-grad-t">${lignes}</div>
+    <div class="fc-grad-pied"><span class="small">${esc(tr('Prix actuels, pas des ventes.'))}${lk.partner ? ' ' + esc(linkTag(lk).replace(/^./, x => x.toUpperCase())) + '.' : ''}</span><a class="fc-grad-psa" href="https://www.psacard.com/pop" target="_blank" rel="noopener">${esc(tr('Population chez PSA'))} ↗</a></div>`;
+  box.hidden = false;
 }
 
 /* Mes envies : le prix eBay le plus bas (non gradée) sous chaque carte, en vert s'il est sous le prix max choisi.
@@ -5568,7 +5588,7 @@ function viewCard(key, params) {
   const panel = (k, html) => `<div class="fc-panel" role="tabpanel" id="fp-${k}" aria-labelledby="ft-${k}"${ficheTab === k ? '' : ' hidden'}>${html}</div>`;
   const prixTab = (c.p && (!PKM || quote(c)) ? upcomingSections(c) + (PKM ? coteSection(c, true) : priceSection(c, true)) : priceSection(c)) + `
   <div class="pad stack" style="margin-top:16px">
-    ${evRare(c) ? '' : `<div class="panel fc-ebay" id="fc-ebay" data-q="${esc(ebayApiQuery(c))}" data-v="${PKM && c.set && c.set.date && c.set.date < '2021' ? 1 : 0}" hidden></div>`}
+    ${evRare(c) ? '' : `<div class="panel fc-ebay" id="fc-ebay" data-q="${esc(ebayApiQuery(c))}" data-v="${PKM && c.set && c.set.date && c.set.date < '2021' ? 1 : 0}" hidden></div><div class="panel fc-grad" id="fc-grad" hidden></div>`}
     <a class="extlink" href="${esc(ebay.url)}" target="_blank" rel="noopener sponsored"><b>${F('Chercher sur eBay.{0}', esc(ebayDom))}</b><span class="small">${esc(linkTag(ebay))}</span></a>
   </div>` + cmOffers(c, langsSel) + `
   <div class="pad stack" style="margin-top:16px">
