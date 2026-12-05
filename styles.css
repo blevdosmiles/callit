@@ -793,7 +793,7 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 .home-games button { flex: none; }
 .home-games button.busy { opacity: .6; }
 /* Bandeau « compte » sous la vitrine : une ligne */
-.banner.short { padding: 8px 8px 8px 16px; }
+.banner.short { padding: 14px 12px 14px 16px; }
 .banner.short .iconbtn { width: var(--h-s); height: var(--h-s); }
 
 /* Ma vitrine : 3 cartes encadrées au mur et un néon, comme la salle 3D (mêmes néons et écritures).
