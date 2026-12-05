@@ -95,3 +95,12 @@
 /* Sur ordinateur, le bloc reste à la taille d'un téléphone : les loupes restent à côté de leurs coins */
 .rd-cal { width: 100%; max-width: 520px; margin: 0 auto; }
 .rd-cal .rd-view { max-height: 60vh; }
+
+/* Flèches posées sur chaque loupe (05/12/2026) : discrètes, pleines au toucher */
+.rd-lp .rd-ca { position: absolute; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: rgba(22, 22, 26, .55); color: #fff; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: pointer; }
+.rd-lp .rd-ca:active, .rd-lp .rd-ca:focus-visible { background: var(--gain, #1a7f4b); outline: none; }
+.rd-ca-u { top: 4px; left: calc(50% - 14px); } .rd-ca-d { bottom: 4px; left: calc(50% - 14px); }
+.rd-ca-l { left: 4px; top: calc(50% - 14px); } .rd-ca-r { right: 4px; top: calc(50% - 14px); }
+.rd-lp .rd-loupe { height: 120px; }
+/* Téléphone : les réglages fins cachaient la photo ; les flèches des coins les remplacent */
+@media (max-width: 700px) { .rd-fin { display: none; } }
