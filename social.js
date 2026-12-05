@@ -255,6 +255,8 @@
     });
   }
   // Vote en deux temps (Jérémie, 05/12/2026 : « pouvoir envoyer pour pas cliquer accidentellement ») : on choisit, puis « Envoyer »
+  const ICO_ENV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  let triCom = (() => { try { return localStorage.getItem('callit.v1.slTriCom') === 'recent' ? 'recent' : 'aime'; } catch (e) { return 'aime'; } })();
   const BR = new Map(); // id → { oui, n } choisis mais pas encore envoyés
   const br = id => BR.get(String(id)) || {};
   const choix = (id, t, v, l) => `<button class="btn${br(id)[t] === v ? ' on' : ''}" data-so="choix" data-id="${id}" data-t="${t}" data-v="${v}" aria-pressed="${br(id)[t] === v}">${l}</button>`;
@@ -291,7 +293,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const tete = `<div class="so-q"><b>${tr('Ton prix ?')}</b>${cotePill}</div>`;
     const res = n ? `<div class="so-ligne"><span class="grow">${F(n > 1 ? 'Les membres · {0} prix' : 'Les membres · {0} prix', n)}</span><b>${esc(n > 1 && Math.round(p.prix_bas) !== Math.round(p.prix_haut) ? prixTxt(p.prix_bas) + '–' + prixTxt(p.prix_haut) : prixTxt(p.prix_bas))}</b></div>` : '';
     if (moi || p.mon_prix != null) return tete + (res || `<div class="so-ligne"><span class="grow">${tr('Pas encore de prix')}</span></div>`) + (p.mon_prix != null ? `<div class="so-ligne small"><span class="grow">${F('Tu as dit {0}.', esc(prixTxt(p.mon_prix)))}</span></div>` : '');
-    return tete + `<form class="so-prix" data-so-prix="${p.id}"><label class="so-prix-c"><input name="v" inputmode="decimal" autocomplete="off" placeholder="${tr('Ton estimation')}" aria-label="${tr('Ton prix')}"><span class="so-prix-d" aria-hidden="true">${esc(symDevise())}</span></label><button class="so-prix-go" aria-label="${tr('Envoyer mon prix')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>`;
+    return tete + `<form class="so-prix" data-so-prix="${p.id}"><label class="so-prix-c"><input name="v" inputmode="decimal" autocomplete="off" placeholder="${tr('Ton estimation')}" aria-label="${tr('Ton prix')}"><span class="so-prix-d" aria-hidden="true">${esc(symDevise())}</span></label><button class="so-prix-go" aria-label="${tr('Envoyer mon prix')}">${ICO_ENV}</button></form>`;
   }
   // « Quel état ? » : chacun touche une note ; la moyenne s'affiche après son vote
   function blocEtat(p) {
@@ -413,9 +415,16 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const cmp = p.a_grader && (p.mon_vote || moi || (p.grade && p.grade.etat === 'recue')) ? `<div class="so-blk"><div class="so-cmp"><div><span class="small">${tr(p.carte && p.carte.ctr ? 'Centrage seul' : 'Analyse CallIt!')}</span><b>${p.carte && p.carte.note ? esc(noteTxt(p.carte.note)) : '–'}</b> <span class="small">${tr('au mieux')}</span></div><div><span class="small">${tr('Avis de la communauté')}</span><b>${p.note_moy != null ? esc(noteTxt(p.note_moy)) : '–'}</b> <span class="small">${F(p.oui + p.non > 1 ? '{0} votes' : '{0} vote', p.oui + p.non)}</span></div></div>${p.mon_vote ? `<div class="small" style="margin-top:6px">${F('Tu as voté {0}.', (p.mon_vote.oui ? tr('oui') : tr('non')) + (p.mon_vote.note != null ? ', ' + noteTxt(p.mon_vote.note) : ''))} <button class="linkbtn" data-so="voir" data-id="${p.id}">${tr('Changer')}</button></div>` : ''}</div>` : '';
     const suivi = moi && p.a_grader ? (!p.grade ? `<div class="so-blk row"><span class="grow small">${tr('Tu l’envoies faire grader ? Dis-le, les votants verront qui avait raison.')}</span><button class="btn small" data-so="envoyee" data-id="${p.id}">${tr('Envoyée')}</button></div>`
       : p.grade.etat === 'envoyee' ? `<div class="so-blk row"><span class="grow small">${tr('Ta carte est revenue ? Entre la note et le numéro du certificat.')}</span><button class="btn small" data-so="recue" data-id="${p.id}">${tr('Note reçue')}</button></div>` : '') : '';
-    const coms = (x.coms || []).map(c => `<div class="so-com">${av(c.user_id, c.pseudo, 'p')}<div class="grow"><a class="so-name" href="#/salles/u/${c.user_id}">${esc(c.pseudo || '?')}</a>${c.vote ? `<span class="so-vt">${c.vote.oui == null ? esc(condDe(c.vote.note) || '') : (c.vote.oui ? tr('oui') : tr('non')) + (c.vote.note != null ? ' · ' + esc(noteTxt(c.vote.note)) : '')}</span>` : ''}<div data-noi18n>${esc(c.texte)}</div><div class="small so-com-pied"><button class="so-act so-com-aime${c.j_aime ? ' on' : ''}" data-so="aimecom" data-id="${c.id}" data-p="${p.id}" aria-pressed="${!!c.j_aime}" aria-label="${tr('J’aime')}">${c.j_aime ? '♥' : '♡'}${c.aime ? ' ' + c.aime : ''}</button> · ${quand(c.cree)}${(me && (c.user_id === me.id || moi)) ? ` · <button class="linkbtn" data-so="suppcom" data-c="${c.id}">${tr('Supprimer')}</button>` : me ? ` · <button class="linkbtn" data-so="signaler" data-t="commentaire" data-c="${c.id}">${tr('Signaler')}</button>` : ''}</div></div></div>`).join('');
-    const ecrire = p.commentaires_ok ? `<form class="so-ecrire" data-so-form="com" data-id="${p.id}"><input class="fld" name="t" maxlength="500" placeholder="${tr('Écrire un commentaire…')}" autocomplete="off"><button class="btn">${tr('Envoyer')}</button></form>` : `<div class="small">${tr('Commentaires fermés par l’auteur.')}</div>`;
-    return `<div class="so">${tete}<div class="so-feed">${carte(p, true)}${lienOk(p.carte && p.carte.lien) ? `<a class="so-blk row so-lien-an" href="${esc(lienOk(p.carte.lien))}" target="_blank" rel="noopener"><span class="grow"><b>${tr('Voir l’analyse')}</b><span class="small" style="display:block">${tr('Défauts, gros plans et centrage')}</span></span><span class="btn small">${tr('Ouvrir')}</span></a>` : ''}${cmp}${suivi}<div class="so-blk"><b>${F(p.nb_com > 1 ? '{0} commentaires' : '{0} commentaire', p.nb_com)}</b>${coms}${ecrire}</div></div></div>`;
+    // Tri des commentaires (Jérémie, 05/12/2026) : plus aimés (par défaut) ou plus récents ; retenu sur l'appareil
+    // Réponses (05/12/2026) : un seul niveau, sous leur commentaire, de la plus ancienne à la plus récente
+    const tous = x.coms || [], ids = new Set(tous.map(c => c.id)), haut = tous.filter(c => !c.reponse_a || !ids.has(c.reponse_a));
+    const tri = triCom === 'recent' ? [...haut].sort((a, b) => String(b.cree).localeCompare(String(a.cree))) : haut;
+    const reps = id => tous.filter(c => c.reponse_a === id).sort((a, b) => String(a.cree).localeCompare(String(b.cree)));
+    const triB = haut.length > 1 ? `<div class="so-tri" role="group" aria-label="${tr('Trier les commentaires')}">${[['aime', 'Plus aimés'], ['recent', 'Plus récents']].map(([v, l]) => `<button data-so="tricom" data-v="${v}" class="${triCom === v ? 'on' : ''}" aria-pressed="${triCom === v}">${tr(l)}</button>`).join('')}</div>` : '';
+    const unCom = (c, r) => `<div class="so-com${r ? ' so-rep' : ''}">${av(c.user_id, c.pseudo, 'p')}<div class="grow"><a class="so-name" href="#/salles/u/${c.user_id}">${esc(c.pseudo || '?')}</a>${c.vote ? `<span class="so-vt">${c.vote.oui == null ? esc(condDe(c.vote.note) || '') : (c.vote.oui ? tr('oui') : tr('non')) + (c.vote.note != null ? ' · ' + esc(noteTxt(c.vote.note)) : '')}</span>` : ''}<div data-noi18n>${esc(c.texte)}</div><div class="small so-com-pied"><button class="so-act so-com-aime${c.j_aime ? ' on' : ''}" data-so="aimecom" data-id="${c.id}" data-p="${p.id}" aria-pressed="${!!c.j_aime}" aria-label="${tr('J’aime')}">${c.j_aime ? '♥' : '♡'}${c.aime ? ' ' + c.aime : ''}</button> · ${quand(c.cree)}${p.commentaires_ok ? ` · <button class="linkbtn" data-so="repondre" data-c="${r ? c.reponse_a : c.id}" data-n="${esc(c.pseudo || '')}">${tr('Répondre')}</button>` : ''}${(me && (c.user_id === me.id || moi)) ? ` · <button class="linkbtn" data-so="suppcom" data-c="${c.id}">${tr('Supprimer')}</button>` : me ? ` · <button class="linkbtn" data-so="signaler" data-t="commentaire" data-c="${c.id}">${tr('Signaler')}</button>` : ''}</div></div></div>`;
+    const coms = tri.map(c => unCom(c) + reps(c.id).map(r => unCom(r, true)).join('')).join('');
+    const ecrire = p.commentaires_ok ? `<form class="so-ecrire" data-so-form="com" data-id="${p.id}"><div class="so-rep-a" hidden><span class="grow"></span><button type="button" class="linkbtn" data-so="repondre-x">${tr('Annuler')}</button></div><input class="fld" name="t" maxlength="500" placeholder="${tr('Écrire un commentaire…')}" autocomplete="off"><button class="so-prix-go" aria-label="${tr('Envoyer')}">${ICO_ENV}</button></form>` : `<div class="small">${tr('Commentaires fermés par l’auteur.')}</div>`;
+    return `<div class="so">${tete}<div class="so-feed">${carte(p, true)}${lienOk(p.carte && p.carte.lien) ? `<a class="so-blk row so-lien-an" href="${esc(lienOk(p.carte.lien))}" target="_blank" rel="noopener"><span class="grow"><b>${tr('Voir l’analyse')}</b><span class="small" style="display:block">${tr('Défauts, gros plans et centrage')}</span></span><span class="btn small">${tr('Ouvrir')}</span></a>` : ''}${cmp}${suivi}<div class="so-blk"><div class="so-com-t"><b class="grow">${F(p.nb_com > 1 ? '{0} commentaires' : '{0} commentaire', p.nb_com)}</b>${triB}</div>${coms}${ecrire}</div></div></div>`;
   }
   function ecranProfil(uid) {
     const x = cache.get('u' + uid), moi = me && me.id === uid;
@@ -464,7 +473,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const k = 'p' + id; cache.set(k, { charge: true }); dessiner();
     try {
       const c = await client();
-      const [l, coms] = await Promise.all([page('pour', null, null, +id), c.from('sl_commentaires').select('id,user_id,texte,cree').eq('post_id', id).order('cree').limit(200)]);
+      const [l, coms] = await Promise.all([page('pour', null, null, +id), c.from('sl_commentaires').select('id,user_id,texte,cree,reponse_a').eq('post_id', id).order('cree').limit(200).then(r => r.error ? c.from('sl_commentaires').select('id,user_id,texte,cree').eq('post_id', id).order('cree').limit(200) : r)]);
       const post = l[0] || null, cl = coms.data || [];
       const ids = [...new Set(cl.map(x => x.user_id))];
       const [pr, vo] = ids.length ? await Promise.all([c.from('sl_profils').select('user_id,pseudo').in('user_id', ids), c.from('sl_votes').select('user_id,oui,note').eq('post_id', id).in('user_id', ids)]) : [{ data: [] }, { data: [] }];
@@ -872,6 +881,10 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   document.addEventListener('click', async e => {
     const b = e.target.closest && e.target.closest('[data-so]'); if (!b) return;
     const k = b.dataset.so, id = b.dataset.id;
+    if (k === 'repondre' || k === 'repondre-x') { const f = document.querySelector('[data-so-form="com"]'); if (!f) return; const z = f.querySelector('.so-rep-a');
+      if (k === 'repondre') { f.dataset.rep = b.dataset.c; z.querySelector('span').textContent = F('Réponse à {0}', b.dataset.n || '?'); z.hidden = false; const i = f.querySelector('[name=t]'); i.focus(); f.scrollIntoView({ block: 'nearest' }); }
+      else { delete f.dataset.rep; z.hidden = true; } return; }
+    if (k === 'tricom') { triCom = b.dataset.v === 'recent' ? 'recent' : 'aime'; try { localStorage.setItem('callit.v1.slTriCom', triCom); } catch (e) {} dessiner(); return; }
     if (['vote', 'envoyer', 'voir', 'aime', 'suivre'].includes(k)) { const art = b.closest('[data-pid]'); if (art) mixGeste(art.dataset.pid); }
     if (k === 'choix') {
       const o = Object.assign({}, br(id)), t = b.dataset.t, v = +b.dataset.v; o[t] = o[t] === v && t === 'n' ? undefined : v; BR.set(String(id), o);
@@ -944,7 +957,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (aCoord(t)) { toast(tr('Pas d’e-mail, de téléphone ni de lien, pour ta sécurité.')); return; }
     if (!(await pret())) return;
     inp.disabled = true;
-    try { const c = await client(); const { error } = await c.from('sl_commentaires').insert({ post_id: +f.dataset.id, texte: t });
+    try { const c = await client(); const { error } = await c.from('sl_commentaires').insert(Object.assign({ post_id: +f.dataset.id, texte: t }, f.dataset.rep ? { reponse_a: +f.dataset.rep } : {}));
       if (error) throw error; rafraichir(f.dataset.id); }
     catch (er) { inp.disabled = false; toast(/trop de commentaires/.test(er && er.message) ? tr('Trop de commentaires d’un coup, réessaie dans un moment.') : tr('Envoi impossible. Réessaie plus tard.')); }
   });

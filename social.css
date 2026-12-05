@@ -59,7 +59,15 @@
 .so-vt { display: inline-flex; height: 20px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--line); font-size: 11px; font-weight: 600; margin-left: 6px; align-items: center; }
 .so-oeil { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--soft); font-size: 12px; font-weight: 600; color: var(--gain); }
 .so-ecrire { display: flex; gap: 8px; margin-top: 10px; }
+.so-ecrire { align-items: center; }
 .so-ecrire .fld { border-radius: 999px; padding: 0 16px; min-height: 44px; }
+.so-com-t { display: flex; align-items: center; gap: 10px; }
+.so-com-t .grow { flex: 1; }
+.so-tri { display: inline-flex; border: 1px solid var(--field-line); border-radius: var(--r-pill); overflow: hidden; background: var(--field); }
+.so-tri button { height: 30px; padding: 0 12px; border: 0; background: none; color: var(--muted); font: 600 var(--t-s) var(--sans); cursor: pointer; }
+.so-tri button + button { border-left: 1px solid var(--field-line); }
+.so-tri button.on { background: var(--chip-on); color: var(--on-ink); }
+.so-tri button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .so-prof { display: flex; align-items: center; gap: 12px; }
 .so-prof .grow { flex: 1; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 .so-mod-ph { display: flex; gap: 6px; margin: 8px 0; }
@@ -209,3 +217,11 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-env { padding: 8px 12px 2px; }
 .so-env .btn { width: 100%; min-height: var(--h-m); justify-content: center; }
 .so-env-r { font-weight: 400; opacity: .9; }
+/* Réponses aux commentaires : en retrait, sans trait au-dessus */
+.so-com.so-rep { margin-left: 38px; padding-top: 4px; border-top: 0; }
+.so-com.so-rep .so-av { width: 22px; height: 22px; font-size: 10px; }
+.so-ecrire { flex-wrap: wrap; }
+.so-ecrire .fld { flex: 1; min-width: 0; }
+.so-rep-a { flex-basis: 100%; display: flex; align-items: center; gap: 8px; font-size: var(--t-s); color: var(--muted); }
+.so-rep-a .grow { flex: 1; }
+.so-rep-a[hidden] { display: none; }
