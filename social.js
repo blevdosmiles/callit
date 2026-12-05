@@ -258,7 +258,8 @@
   const BR = new Map(); // id → { oui, n } choisis mais pas encore envoyés
   const br = id => BR.get(String(id)) || {};
   const choix = (id, t, v, l) => `<button class="btn${br(id)[t] === v ? ' on' : ''}" data-so="choix" data-id="${id}" data-t="${t}" data-v="${v}" aria-pressed="${br(id)[t] === v}">${l}</button>`;
-  const envoi = (id, pret, aide) => `<div class="so-env"><span class="small grow">${aide || ''}</span><button class="btn primary" data-so="envoyer" data-id="${id}"${pret ? '' : ' disabled'}>${tr('Envoyer')}</button></div>`;
+  // Le bouton dit ce qui part : « Envoyer · Oui, 8 », « Envoyer · Excellent »… (pas de consignes grises, Jérémie 05/12/2026)
+  const envoi = (id, resume) => `<div class="so-env"><button class="btn primary" data-so="envoyer" data-id="${id}">${tr('Envoyer')}${resume ? ` <span class="so-env-r">· ${esc(resume)}</span>` : ''}</button></div>`;
   function blocVote(p, court) {
     if (!p.a_grader) return '';
     const a = me && p.user_id === me.id, voted = p.mon_vote, n = p.oui + p.non, recu = p.grade && p.grade.etat === 'recue';
@@ -270,7 +271,7 @@
     if (voted || a || recu) return tete + (n ? `<div class="so-bar-l"><span>${tr('À grader')}</span><div class="so-bar"><i style="width:${Math.round(100 * p.oui / n)}%"></i></div><span>${F('{0} % oui', Math.round(100 * p.oui / n))}</span></div>` : '');
     const b0 = br(p.id);
     return tete + `<div class="so-vote">${choix(p.id, 'oui', 1, ICO.oui + ' ' + tr('Oui, à grader'))}${choix(p.id, 'oui', 0, ICO.non + ' ' + tr('Non'))}</div>
-      <div class="so-notes-g"><span class="small">${tr('Ta note')}</span>${NOTES.map(v => choix(p.id, 'n', v, v)).join('')}</div>${envoi(p.id, b0.oui != null, n ? tr('Note facultative · vote pour voir l’avis des autres') : tr('Note facultative'))}`;
+${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}">${NOTES.map(v => choix(p.id, 'n', v, v)).join('')}</div>` : ''}${b0.oui != null ? envoi(p.id, b0.oui === 1 ? tr('Oui') + (b0.n != null ? ', ' + b0.n : '') : tr('Non')) : ''}`;
   }
   // « Combien ça vaut ? » : la cote CallIt! à côté, puis chacun donne son prix (gardé en euros, montré dans la devise de chacun)
   const symDevise = () => { const cur = typeof userCur === 'function' ? userCur() : 'EUR'; try { return (new Intl.NumberFormat(LOCALE, { style: 'currency', currency: cur, currencyDisplay: 'narrowSymbol' }).formatToParts(1).find(x => x.type === 'currency') || {}).value || cur; } catch (e) { return cur; } };
@@ -285,12 +286,12 @@
       const nv = (p.oui || 0) + (p.non || 0), vu = p.mon_vote && p.mon_vote.oui != null;
       const t0 = `<div class="so-q"><b>${tr('Bonne affaire ?')}</b><span class="so-pill"><b>${esc(prixTxt(pro))}</b>${cote ? ` · ${tr('Cote')} ${esc(prixTxt(cote))}` : ''}</span></div>`;
       if (moi || vu) return t0 + (nv ? `<div class="so-bar-l"><span>${tr('Bonne affaire')}</span><div class="so-bar"><i style="width:${Math.round(100 * p.oui / nv)}%"></i></div><span>${F('{0} % oui', Math.round(100 * p.oui / nv))}</span></div>` : `<div class="so-ligne"><span class="grow">${tr('Pas encore de vote')}</span></div>`);
-      return t0 + `<div class="so-vote">${choix(p.id, 'oui', 1, ICO.oui + ' ' + tr('Bonne affaire'))}${choix(p.id, 'oui', 0, ICO.non + ' ' + tr('Trop cher'))}</div>${envoi(p.id, br(p.id).oui != null)}`;
+      return t0 + `<div class="so-vote">${choix(p.id, 'oui', 1, ICO.oui + ' ' + tr('Bonne affaire'))}${choix(p.id, 'oui', 0, ICO.non + ' ' + tr('Trop cher'))}</div>${br(p.id).oui != null ? envoi(p.id, br(p.id).oui === 1 ? tr('Bonne affaire') : tr('Trop cher')) : ''}`;
     }
     const tete = `<div class="so-q"><b>${tr('Ton prix ?')}</b>${cotePill}</div>`;
     const res = n ? `<div class="so-ligne"><span class="grow">${F(n > 1 ? 'Les membres · {0} prix' : 'Les membres · {0} prix', n)}</span><b>${esc(n > 1 && Math.round(p.prix_bas) !== Math.round(p.prix_haut) ? prixTxt(p.prix_bas) + '–' + prixTxt(p.prix_haut) : prixTxt(p.prix_bas))}</b></div>` : '';
     if (moi || p.mon_prix != null) return tete + (res || `<div class="so-ligne"><span class="grow">${tr('Pas encore de prix')}</span></div>`) + (p.mon_prix != null ? `<div class="so-ligne small"><span class="grow">${F('Tu as dit {0}.', esc(prixTxt(p.mon_prix)))}</span></div>` : '');
-    return tete + `<form class="so-prix" data-so-prix="${p.id}"><input class="fld" name="v" inputmode="decimal" autocomplete="off" placeholder="${esc(F('Ton prix en {0}', symDevise()))}" aria-label="${tr('Ton prix')}"><button class="btn">${tr('Donner mon prix')}</button></form>${n ? `<div class="small so-hint">${tr('Donne ton prix pour voir celui des autres')}</div>` : ''}`;
+    return tete + `<form class="so-prix" data-so-prix="${p.id}"><label class="so-prix-c"><input name="v" inputmode="decimal" autocomplete="off" placeholder="${tr('Ton estimation')}" aria-label="${tr('Ton prix')}"><span class="so-prix-d" aria-hidden="true">${esc(symDevise())}</span></label><button class="so-prix-go" aria-label="${tr('Envoyer mon prix')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>`;
   }
   // « Quel état ? » : chacun touche une note ; la moyenne s'affiche après son vote
   function blocEtat(p) {
@@ -300,7 +301,7 @@
     const cm = p.note_moy != null ? condDe(p.note_moy) : '', nomC = k => (CONDS.find(c => c[0] === k) || [])[1] || k;
     const res = n && cm ? `<div class="so-ligne"><span class="grow">${F('Avis des membres · {0} avis', n)}</span><span class="so-cdot" style="background:${COND_COL[cm]}"></span><b>${esc(nomC(cm))}</b></div>` : '';
     const sel = br(p.id).n != null ? br(p.id).n : mien;
-    const boutons = moi ? '' : `<div class="so-notes-e">${CONDS.map(([k, l]) => { const v = condVal(k); return `<button class="${sel === v ? 'on' : ''}" data-so="choix" data-id="${p.id}" data-t="n" data-v="${v}" aria-pressed="${sel === v}" aria-label="${esc(l)}" title="${esc(l)}"><i class="so-cdot" style="background:${COND_COL[k]}"></i>${k}</button>`; }).join('')}</div>${br(p.id).n != null && br(p.id).n !== mien ? envoi(p.id, true) : ''}`;
+    const boutons = moi ? '' : `<div class="so-notes-e">${CONDS.map(([k, l]) => { const v = condVal(k); return `<button class="${sel === v ? 'on' : ''}" data-so="choix" data-id="${p.id}" data-t="n" data-v="${v}" aria-pressed="${sel === v}" aria-label="${esc(l)}" title="${esc(l)}"><i class="so-cdot" style="background:${COND_COL[k]}"></i>${k}</button>`; }).join('')}</div>${br(p.id).n != null && br(p.id).n !== mien ? envoi(p.id, nomC(condDe(br(p.id).n))) : ''}`;
     return tete + boutons + (mien != null || moi ? res || `<div class="so-ligne"><span class="grow">${tr('Pas encore de note')}</span></div>` : '');
   }
   function blocQuestion(p) {
@@ -874,7 +875,7 @@
     if (['vote', 'envoyer', 'voir', 'aime', 'suivre'].includes(k)) { const art = b.closest('[data-pid]'); if (art) mixGeste(art.dataset.pid); }
     if (k === 'choix') {
       const o = Object.assign({}, br(id)), t = b.dataset.t, v = +b.dataset.v; o[t] = o[t] === v && t === 'n' ? undefined : v; BR.set(String(id), o);
-      const p = trouve(id); if (p) { const art = b.closest('[data-pid]'); if (art && art.querySelector('.so-q')) { const vieux = art.querySelectorAll('.so-q, .so-vote, .so-notes-g, .so-notes-e, .so-env, .so-hint'); const tmp = document.createElement('div'); tmp.innerHTML = blocQuestion(p); vieux[0].before(...tmp.childNodes); vieux.forEach(x => x.remove()); } else dessiner(); }
+      const p = trouve(id); if (p) { const art = b.closest('[data-pid]'); if (art && art.querySelector('.so-q')) { const vieux = art.querySelectorAll('.so-q, .so-vote, .so-seg, .so-notes-e, .so-env, .so-hint'); const tmp = document.createElement('div'); tmp.innerHTML = blocQuestion(p); vieux[0].before(...tmp.childNodes); vieux.forEach(x => x.remove()); } else dessiner(); }
       return;
     }
     if (k === 'onglet') { if (V.onglet === 'grader' && b.dataset.k !== 'grader') mixDepart(); V.onglet = b.dataset.k; saveV(); chargerFil(false); return; }
