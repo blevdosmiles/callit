@@ -4961,6 +4961,8 @@ const ebayApiQuery = c => {
   return q(noms);
 };
 const EBAY_ANN = new Map();
+let EBAY_DERNIERE = ''; // clé de la dernière réponse eBay de la fiche (pour redessiner « Gradées » sans refaire la demande)
+let gradEd1 = false; // bloc « Gradées » : 1re édition (true) ou illimitée, pour les cartes qui ont les deux
 let ebayLang = load('ebayLang', ''); // langue choisie pour les annonces eBay (« » = toutes), gardée sur l'appareil
 // Pays dont l'eBay est en Europe : on y regarde aussi eBay.fr, .it, .de, .es et .co.uk (« Moins cher ailleurs en Europe »)
 const EBAY_EU = new Set(['fr', 'it', 'de', 'es', 'co.uk', 'befr', 'nl', 'at', 'ch', 'ie', 'pl']);
@@ -4973,6 +4975,7 @@ async function loadEbay() {
     try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q: box.dataset.q, m, sport: SPORT_ON ? '1' : '0', eu: EBAY_EU.has(m) ? '1' : '0', am: EBAY_EU.has(m) ? '0' : '1', l: ebayLang })); d = r.ok ? await r.json() : null; } catch (e) { d = null; }
     EBAY_ANN.set(k, d);
   }
+  EBAY_DERNIERE = k;
   if (!document.body.contains(box) || !d || (!d.total && !ebayLang && !(d.enchere && d.enchere.url))) return;
   // Boutons de langue : celles qu'on trouve dans les annonces de ce site, avec leur nombre (eBay range la langue à part)
   const lg = (d.langues || []).filter(x => LANG[x.code] || x.code === 'zh');
@@ -5017,14 +5020,19 @@ async function loadEbay() {
    La population PSA n'est pas recopiée : leur contrat l'interdit sans accord écrit, d'où un simple lien vers PSA. */
 function gradeesBloc(d) {
   const box = document.getElementById('fc-grad'); if (!box) return;
-  const p = (d && d.psa) || {}, notes = ['bl', 10, 9, 8].filter(n => p[n]); // bl : Black Label (Beckett 10)
-  if (!notes.length) { box.hidden = true; return; }
+  // Cartes avec 1re édition : boutons Illimitée / 1re édition, les annonces des deux ne sont jamais mélangées (05/12/2026)
+  const p1 = (d && d.psa1) || {}, aEd1 = box.dataset.ed1 === '1' && ['bl', 10, 9, 8].some(n => p1[n]);
+  const ed1 = aEd1 && gradEd1;
+  const p = (ed1 ? p1 : d && d.psa) || {}, notes = ['bl', 10, 9, 8].filter(n => p[n]); // bl : Black Label (Beckett 10)
+  const puces = aEd1 ? `<div class="fc-ebay-langs">${[[0, tr('Illimitée')], [1, tr('1re édition')]].map(([v, t]) => `<button class="chip${!!v === ed1 ? ' on' : ''}" data-act="graded1" data-v="${v}" aria-pressed="${!!v === ed1}">${esc(t)}</button>`).join('')}</div>` : '';
+  if (!notes.length && !aEd1) { box.hidden = true; return; }
   const rel = l => `target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}"`;
   const lignes = notes.map(n => { const o = p[n], l = ebayLink(o.url);
     return `<a class="fc-grad-l" href="${esc(l.url)}" ${rel(l)}><b>${n === 'bl' ? 'Black Label' : 'PSA ' + n}</b><span class="fc-grad-p"><span>${esc(F('dès {0}', moneyR(o.min, d.devise)))}</span><span class="small">${esc(F(o.n > 1 ? '{0} annonces' : '{0} annonce', o.n))}</span></span></a>`; }).join('');
-  const lk = ebayLink(p[notes[0]].url);
-  box.innerHTML = `<div class="between"><b>${esc(tr('Gradées'))}</b><span class="sub">${esc(tr('Sur eBay'))}</span></div>
-    <div class="fc-grad-t">${lignes}</div>
+  const lk = notes.length ? ebayLink(p[notes[0]].url) : { partner: false };
+  // Boutons d'édition sur la ligne du titre, à la place de « Sur eBay » (callit design : pas de ligne en plus)
+  box.innerHTML = `<div class="between"><b>${esc(tr('Gradées'))}</b>${puces || `<span class="sub">${esc(tr('Sur eBay'))}</span>`}</div>
+    ${notes.length ? `<div class="fc-grad-t">${lignes}</div>` : `<div class="sub">${esc(tr('Aucune annonce PSA pour l’instant.'))}</div>`}
     <div class="fc-grad-pied"><span class="small">${esc(tr('Prix actuels, pas des ventes.'))}${lk.partner ? ' ' + esc(linkTag(lk).replace(/^./, x => x.toUpperCase())) + '.' : ''}</span><a class="fc-grad-psa" href="https://www.psacard.com/pop" target="_blank" rel="noopener">${esc(tr('Population chez PSA'))} ↗</a></div>`;
   box.hidden = false;
 }
@@ -5602,7 +5610,7 @@ function viewCard(key, params) {
   const panel = (k, html) => `<div class="fc-panel" role="tabpanel" id="fp-${k}" aria-labelledby="ft-${k}"${ficheTab === k ? '' : ' hidden'}>${html}</div>`;
   const prixTab = (c.p && (!PKM || quote(c)) ? upcomingSections(c) + (PKM ? coteSection(c, true) : priceSection(c, true)) : priceSection(c)) + `
   <div class="pad stack" style="margin-top:16px">
-    ${evRare(c) ? '' : `<div class="panel fc-ebay" id="fc-ebay" data-q="${esc(ebayApiQuery(c))}" hidden></div><div class="panel fc-grad" id="fc-grad" hidden></div>`}
+    ${evRare(c) ? '' : `<div class="panel fc-ebay" id="fc-ebay" data-q="${esc(ebayApiQuery(c))}" hidden></div><div class="panel fc-grad" id="fc-grad"${c.f & 2 ? ' data-ed1="1"' : ''} hidden></div>`}
     <a class="extlink" href="${esc(ebay.url)}" target="_blank" rel="noopener sponsored"><b>${F('Chercher sur eBay.{0}', esc(ebayDom))}</b><span class="small">${esc(linkTag(ebay))}</span></a>
   </div>` + cmOffers(c, langsSel) + `
   <div class="pad stack" style="margin-top:16px">
@@ -6360,6 +6368,7 @@ document.addEventListener('click', e => {
   else if (a === 'ftab') { ficheTab = el.dataset.v; app.querySelectorAll('.fc-tabs [role="tab"]').forEach(b => b.setAttribute('aria-selected', b === el)); app.querySelectorAll('.fc-panel').forEach(p => { p.hidden = p.id !== 'fp-' + ficheTab; }); }
   else if (a === 'fshare' && window.CallItCherche && !el.dataset.direct) shareChoice(el.dataset.key); // Partager la fiche ou « Je cherche cette carte » (cherche.js)
   else if (a === 'fshare') { const c = BYKEY.get(el.dataset.key), url = 'https://callitcards.com/' + location.hash; if (navigator.share) navigator.share({ title: c ? cardName(c) : 'CallIt!', url }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast(tr('Lien copié')), () => toast(F('Copie impossible'))); }
+  else if (a === 'graded1') { gradEd1 = el.dataset.v === '1'; gradeesBloc(EBAY_ANN.get(EBAY_DERNIERE)); }
   else if (a === 'ebaylang') { ebayLang = el.dataset.v || ''; save('ebayLang', ebayLang); loadEbay(); }
   else if (a === 'hp') { if (el.disabled) return; histPeriod = +el.dataset.v; drawHist(); }
   else if (a === 'amore') { artistShown += 30; render(); }
