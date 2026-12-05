@@ -146,7 +146,7 @@ export async function routesAvis(request, env, url, cleDe, tropDEnvois, estPropr
     if (!ancien && a.uid && u !== a.uid) await prevenir(env, code, a);
     return json({ ok: true, id: h.slice(0, 6) });
   }
-  if (quoi === 'signaler' && meth === 'POST') { a.sign = (a.sign || 0) + 1; await ecrireAnalyse(env, code, a); return json({ ok: true }); }
+  if (quoi === 'signaler' && meth === 'POST') { a.sign = (a.sign || 0) + 1; a.signImg = (a.signImg || 0) + 1; await ecrireAnalyse(env, code, a); return json({ ok: true }); }
   if (quoi === 'masquer' && meth === 'POST') {
     if (!proprio) return json({ erreur: 'introuvable' }, 404);
     if (typeof d.par === 'string' && /^[a-f0-9]{64}$/.test(d.par)) { const s = new Set(a.masque || []); if (d.annuler) s.delete(d.par); else s.add(d.par); a.masque = [...s].slice(-200); }
