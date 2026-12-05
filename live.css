@@ -250,4 +250,16 @@
 :root[data-theme="dark"] .scan-warn .pastille { background: #3a2f1c; color: #f3c77a; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .scan-warn .pastille { background: #3a2f1c; color: #f3c77a; } }
 .lv-err .err-row .btn { color: var(--ink); border-color: var(--ink); }
-.lv-err .err-row .btn.soft { border-color: transparent; }
+/* Version courte (05/12/2026) : détail replié, choix Oui | Non en un bouton à deux cases */
+.lv-err2 details summary { list-style: none; cursor: pointer; color: var(--ink); }
+.lv-err2 details summary::-webkit-details-marker { display: none; }
+.lv-err2 .err-info { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-left: 4px; border-radius: 99px; border: 1px solid var(--line); font-size: 12px; font-weight: 700; color: var(--muted); vertical-align: 1px; }
+.lv-err2 details[open] .err-info { display: none; }
+.lv-err2 .err-det { margin-top: 4px; }
+.lv-err2 .err-row { margin-top: 6px; gap: 8px; }
+.lv-err2 .err-q { font-weight: 500; color: var(--muted); }
+.err-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.err-seg button { border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 600; padding: 4px 14px; cursor: pointer; min-height: 30px; }
+.err-seg button + button { border-left: 1px solid var(--line); }
+.err-seg button:hover, .err-seg button:focus-visible { background: var(--chip); }
+.lv-err2 .err-rep { display: block; margin-top: 6px; }
