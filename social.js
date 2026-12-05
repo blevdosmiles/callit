@@ -28,7 +28,8 @@
   const CERT = { PSA: n => 'https://www.psacard.com/cert/' + encodeURIComponent(n), CGC: n => 'https://www.cgccards.com/certlookup/' + encodeURIComponent(n) + '/' };
   const JEUX = () => Object.keys(GAMES || {});
   const nomJeu = k => (GAMES[k] && GAMES[k].name) || k;
-  const V = Object.assign({ onglet: 'pour', jeu: '' }, load('salles', {}));
+  const V = Object.assign({ onglet: 'decouvrir', jeu: '' }, load('salles', {}));
+  if (!load('slDcVu', false)) { V.onglet = 'decouvrir'; save('slDcVu', true); } // nouvel onglet : montré une fois à tous
   const saveV = () => save('salles', { onglet: V.onglet, jeu: V.jeu });
 
   let profil; // undefined : pas encore lu ; null : pas de profil ; { pseudo }
@@ -136,6 +137,7 @@
     return data || [];
   }
   async function chargerFil(plus) {
+    if (V.onglet === 'decouvrir' && window.CallItDecouvrir) { dessiner(); return; }
     const cle = V.onglet + '|' + V.jeu + '|' + (me ? me.id : '');
     if (fil.charge || (plus && fil.fin)) return;
     if (!plus || fil.cle !== cle) fil = { cle, posts: [], fin: false, charge: false, err: '' };
@@ -375,13 +377,16 @@
   }
 
   /* ---------- Écrans ---------- */
-  const ONGLETS = [['pour', 'Pour toi'], ['abos', 'Suivis'], ['grader', 'À grader ?'], ['prix', 'Le prix'], ['etat', 'Quel état ?'], ['histoire', 'Histoires'], ['moi', 'Moi']];
+  // « Découvrir » (05/12/2026) : cartes, histoire et bonnes affaires de mes envies, sans compte (decouvrir.js)
+  const ONGLETS = [['decouvrir', 'Découvrir'], ['pour', 'Pour toi'], ['abos', 'Suivis'], ['grader', 'À grader ?'], ['prix', 'Le prix'], ['etat', 'Quel état ?'], ['histoire', 'Histoires'], ['moi', 'Moi']];
   function ecranFil() {
     const jeux = JEUX();
     const tete = `<div class="top">${`<button class="iconbtn dw-btn" data-act="vymenu" aria-label="${tr('Menu')}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>`}<h1 class="title grow">${tr('Social')}</h1><span class="so-beta">${tr('Bêta')}</span><button class="btn primary" data-so="publier">+ ${tr('Publier')}</button></div>`;
-    const ch = `<div class="chips so-chips">${ONGLETS.map(([k, l]) => `<button class="chip${V.onglet === k ? ' on' : ''}" data-so="onglet" data-k="${k}" aria-pressed="${V.onglet === k}">${tr(l)}</button>`).join('')}${jeux.length > 1 ? `<select class="chip so-jeu" data-so="jeu" aria-label="${tr('Jeu')}"><option value="">${tr('Tous les jeux')}</option>${jeux.map(k => `<option value="${k}"${V.jeu === k ? ' selected' : ''}>${esc(nomJeu(k))}</option>`).join('')}</select>` : ''}</div>`;
+    const ch = `<div class="chips so-chips">${ONGLETS.map(([k, l]) => `<button class="chip${V.onglet === k ? ' on' : ''}" data-so="onglet" data-k="${k}" aria-pressed="${V.onglet === k}">${tr(l)}</button>`).join('')}${jeux.length > 1 && V.onglet !== 'decouvrir' ? `<select class="chip so-jeu" data-so="jeu" aria-label="${tr('Jeu')}"><option value="">${tr('Tous les jeux')}</option>${jeux.map(k => `<option value="${k}"${V.jeu === k ? ' selected' : ''}>${esc(nomJeu(k))}</option>`).join('')}</select>` : ''}</div>`;
     let liste;
-    if (fil.err) liste = `<div class="so-vide"><p>${esc(fil.err)}</p><button class="btn" data-so="recharger">${tr('Réessayer')}</button></div>`;
+    const dc = V.onglet === 'decouvrir' && window.CallItDecouvrir;
+    if (dc) liste = dc.html(dessiner);
+    else if (fil.err) liste = `<div class="so-vide"><p>${esc(fil.err)}</p><button class="btn" data-so="recharger">${tr('Réessayer')}</button></div>`;
     else if (!fil.posts.length && fil.charge) liste = `<div class="so-vide small">${tr('Chargement…')}</div>`;
     else if (!fil.posts.length && V.onglet === 'moi') liste = `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`;
     else if (!fil.posts.length) liste = `<div class="so-vide"><p>${V.onglet === 'abos' ? tr('Tu ne suis encore personne. Touche « Suivre » sur une publication.') : V.onglet === 'moi' ? tr('Tu n’as encore rien publié.') : tr('Rien pour l’instant. Sois le premier à publier !')}</p><button class="btn primary" data-so="publier">+ ${tr('Publier')}</button></div>`;
