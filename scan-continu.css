@@ -122,3 +122,35 @@ dialog.sheet.sc-choice-pc.sc-over { outline: 2px dashed var(--gain); outline-off
 .sc-owned { color: var(--accent, #f5a623); }
 .sc-ask { max-height: calc(100% - 20px); overflow: auto; }
 .sc-cand .mid span:last-child { white-space: normal; }
+/* Rafale (04/12/2026) : bouton qui garde la photo, pile des photos prises, lecture en fond, « À vérifier » à la fin */
+.sc-shoot { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: 72px; height: 72px; border-radius: 50%; border: 4px solid #fff; background: var(--gain); box-shadow: 0 4px 16px rgba(0,0,0,.35); cursor: pointer; padding: 0; }
+.sc-shoot:active { transform: translateX(-50%) scale(.92); }
+.sc-shoot:disabled { opacity: .5; cursor: default; }
+.sc-last { position: absolute; left: 16px; bottom: 22px; width: 44px; aspect-ratio: 63 / 88; pointer-events: none; }
+.sc-last img { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; border: 2px solid #fff; box-sizing: border-box; }
+.sc-last i { position: absolute; right: -10px; top: -10px; font-style: normal; font-size: 12px; font-weight: 700; background: #fff; color: #16161a; border-radius: 999px; padding: 1px 7px; }
+.sc-flash { position: absolute; left: 0; right: 0; top: 12px; text-align: center; color: #fff; font-size: var(--t-s); font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,.7); opacity: 0; pointer-events: none; }
+.sc-flash.on { animation: sc-flash 1.2s ease forwards; }
+@keyframes sc-flash { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sc-flash.on { animation: none; opacity: 1; } }
+.sc-hint { flex-direction: column; align-items: stretch; }
+.sc-state { display: flex; align-items: center; gap: 10px; font-size: var(--t-s); color: var(--text2); }
+.sc-state b { color: var(--ink); }
+.sc-bar { flex: 1; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; min-width: 40px; }
+.sc-bar span { display: block; height: 100%; background: var(--gain); border-radius: 999px; transition: width .3s ease; }
+.sc-tag { font-size: var(--t-s); font-weight: 600; border-radius: 999px; padding: 1px 8px; white-space: nowrap; flex: none; }
+.sc-tag.wait { color: var(--muted); background: var(--chip); }
+.sc-tag.chk, .sc-tocheck { color: #8f620d; }
+.sc-tag.chk { background: color-mix(in srgb, #c58a1c 14%, transparent); }
+:root[data-theme="dark"] .sc-tag.chk, :root[data-theme="dark"] .sc-tocheck { color: #e0a94a; }
+.sc-ph { width: 36px; flex: none; aspect-ratio: 63 / 88; border-radius: 4px; overflow: hidden; background: var(--chip); }
+.sc-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sc-chk { background: var(--surface); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.sc-pair { display: flex; align-items: center; gap: 10px; }
+.sc-pair .sc-ph, .sc-pair .thumb { width: 52px; flex: none; }
+.sc-pair .arr { color: var(--muted); }
+.sc-pair .mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sc-pair .mid span { font-size: var(--t-s); color: var(--muted); }
+.sc-acts2 { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
+.sc-sep { height: 1px; background: var(--line); margin: 2px 0; }
+.sc-busy { color: var(--text2); padding-top: 6px; }

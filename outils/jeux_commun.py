@@ -52,3 +52,61 @@ def write(path, game, cards, sets, ills, rars, types, image_base, price_source, 
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(d, f, ensure_ascii=False, separators=(',', ':'))
     print(path, len(cards), 'cartes,', len(sets), 'sets,', sum(1 for c in cards if c.get('p')), 'avec prix')
+
+
+def nom_cle(t):
+    """Nom réduit pour comparer deux listes de cartes (sans accents, ni espaces, ni ponctuation)."""
+    import unicodedata, re
+    t = unicodedata.normalize('NFKD', t or '').encode('ascii', 'ignore').decode().lower()
+    return re.sub(r'[^a-z0-9]', '', t)
+
+
+def relier_cardmarket(items, produits, indices=None):
+    """Relie des cartes aux produits Cardmarket quand la source ne donne pas le numéro Cardmarket.
+
+    Cardmarket publie seulement le nom et l'extension (un numéro, sans son nom) de chaque produit.
+      items    : [{'grp': set de la carte, 'nom': nom_cle(...), 'ordre': tri dans le set}]
+      produits : products_singles_N.json['products'] ; chaque produit peut avoir 'cle' (sinon nom_cle(name))
+      indices  : {grp: [extensions Cardmarket connues]} quand la source les donne
+    1) Chaque set va vers l'extension Cardmarket qui a le plus de noms en commun (deux éditions identiques
+       d'un même set, ex. 1re édition et Unlimited, prennent les extensions dans l'ordre de leur numéro).
+    2) Dans une extension, les versions d'une même carte (normale, alternative, signée…) sont reliées dans
+       l'ordre : la carte la plus « petite » au premier produit ajouté sur Cardmarket.
+    Renvoie {position dans items: idProduct}. Ce qui ne se relie pas reste sans prix (jamais un prix deviné)."""
+    import collections
+    noms_ext = collections.defaultdict(set)
+    par_ext_nom = collections.defaultdict(list)
+    for p in produits:
+        k = p.get('cle') or nom_cle(p['name'])
+        noms_ext[p['idExpansion']].add(k)
+        par_ext_nom[(p['idExpansion'], k)].append(p['idProduct'])
+    for v in par_ext_nom.values(): v.sort()
+    noms_grp = collections.defaultdict(set)
+    for it in items: noms_grp[it['grp']].add(it['nom'])
+    choix, pris = {}, set()
+    for g in sorted(noms_grp, key=str):
+        ks = noms_grp[g]
+        cands = (indices or {}).get(g) or list(noms_ext)
+        notes = []
+        for e in cands:
+            e = int(e)
+            if e not in noms_ext: continue
+            a = len(ks & noms_ext[e]) / len(ks)            # part des cartes du set trouvées
+            b = len(ks & noms_ext[e]) / len(noms_ext[e])   # part de l'extension utilisée
+            if a >= 0.5 and b >= 0.1: notes.append((2 * a * b / (a + b), e))
+        if not notes: continue
+        notes.sort(key=lambda x: (-x[0], x[1]))
+        egaux = [e for n, e in notes if n >= notes[0][0] - 0.03]
+        libre = [e for e in egaux if (g[0] if isinstance(g, tuple) else g, e) not in pris] if isinstance(g, tuple) else egaux
+        e = (libre or egaux)[0]
+        if isinstance(g, tuple): pris.add((g[0], e))
+        choix[g] = [e] if not (indices or {}).get(g) else [int(x) for x in indices[g]]
+    file = collections.defaultdict(list)  # (extension(s), nom) → cartes dans l'ordre
+    for i, it in enumerate(items):
+        if it['grp'] in choix: file[(tuple(choix[it['grp']]), it['nom'])].append(i)
+    out = {}
+    for (exts, k), idx in file.items():
+        ids = sorted(x for e in exts for x in par_ext_nom.get((e, k), []))
+        idx.sort(key=lambda i: items[i]['ordre'])
+        for i, pid in zip(idx, ids): out[i] = pid
+    return out, choix

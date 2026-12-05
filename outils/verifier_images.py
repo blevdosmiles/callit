@@ -9,14 +9,16 @@ Pour chaque carte de data/cards.json :
    Si son service ne répond pas, on lit la copie publique de ses fiches (GitHub) ; si elle non plus, on garde les
    images déjà relevées dans les séries connues pour être les mêmes. Les images sont vérifiées une à une.
  - Images connues pour être fausses à la source (liste FAUSSES) : écartées, comme si elles n'existaient pas.
+ - Cartes encore sans image : CardCorpus (3e source), relié par le produit Cardmarket et le numéro (« cc »).
  - Cartes qui restent sans image : celle de la même carte imprimée dans un autre set, quand la règle mesurée plus
    bas dit que le dessin est le même (« alt »). L'appli l'affiche avec une mention sous l'image.
-Sortie data/images.json : {"cards": date de data/cards.json, "mask": "…", "ptcg": {"index": "set/numéro"},
+Sortie data/images.json : {"cards": date de data/cards.json, "mask": "…", "ptcg": {"index": "set/numéro"}, "cc": {"index": "image"},
                            "alt": {"index de la carte sans image": index de la carte qui prête la sienne}}
 
 Usage :
   python3 outils/verifier_images.py [catalogue]             tout (environ 1 h)
   python3 outils/verifier_images.py --source2 [catalogue]   garde le relevé TCGdex du fichier, refait la 2e source
+  python3 outils/verifier_images.py --source3 [catalogue]   garde TCGdex et pokemontcg.io, refait CardCorpus (3e source)
   python3 outils/verifier_images.py --editions catalogue    garde les deux relevés, refait seulement « alt » (sans réseau)
   python3 outils/verifier_images.py --bilan                 n'écrit rien : ce que les sources annoncent pour les cartes sans image
 catalogue = catalogue-cardmarket.json.gz (release « catalogue ») ; sans lui, les liens « alt » du fichier sont gardés.
@@ -373,6 +375,206 @@ def seconde_source(d, mask, ancien):
     return ptcg
 
 
+# ---------- 3e source : CardCorpus ----------
+# Base ouverte (github.com/cardcorpus/pokemon-card-dataset, données sous licence CC BY 4.0 : citer « CardCorpus »).
+# Ses images sont servies pour les applis sur img.cardcorpus.com ; comme pour TCGdex, les dessins restent à Pokémon.
+# Elle a surtout ce qui manque ailleurs : cartes japonaises, chinoises, thaïes, indonésiennes, sets très récents.
+# Une carte n'est reliée que par son produit Cardmarket (le même numéro chez nous et chez eux) ET le même numéro de
+# carte ; les images portant le filigrane d'un autre site sont écartées.
+CC_API = 'https://pokemon.cardcorpus.com/v1/'
+
+
+def num_cc(n):
+    """« 001 » → « 1 », « R » → « r », « 001/ADV-P » → « 1 »."""
+    n = str(n or '').split('/')[0].strip().lower()
+    return re.sub(r'^0+(?=\d)', '', n)
+
+
+def troisieme_source(d, a_image, ancien):
+    """{rang d'une carte sans image : identifiant de l'image CardCorpus}."""
+    cards = d['cards']
+    vieux = ancien.get('cc') or {}
+    m = lire_json(CC_API + 'marketplaces.json', essais=3, pause=10)
+    if not m or not m.get('sets'):
+        garde = {i: v for i, v in vieux.items() if int(i) < len(cards) and not a_image[int(i)]}
+        print('CardCorpus ne répond pas : %d images gardées du relevé précédent' % len(garde))
+        return garde
+
+    def serie(sid):
+        q = urllib.parse.quote(sid)
+        return sid, lire_json(CC_API + 'marketplaces/%s.json' % q, essais=2, pause=5), lire_json(CC_API + 'sets/%s.json' % q, essais=2, pause=5)
+    par_cm, pannes = collections.defaultdict(set), 0
+    with cf.ThreadPoolExecutor(8) as ex:
+        for sid, mk, st in ex.map(serie, m['sets']):
+            if not mk or not st:
+                pannes += 1
+                continue
+            images = {}
+            for c in st.get('cards') or []:
+                f = (c.get('picture') or {}).get('front') or {}
+                if f.get('image') and not f.get('watermark'):
+                    images[c['id']] = (num_cc((c.get('number') or {}).get('short') or c['id']), f['image'])
+            for cid, v in (mk.get('cards') or {}).items():
+                if cid in images:
+                    for prod in v.get('cardmarket') or []:
+                        par_cm[prod].add(images[cid])
+    out, refus = {}, 0
+    for i, c in enumerate(cards):
+        if a_image[i] or not c.get('cm') or c['cm'] not in par_cm:
+            continue
+        ok = {img for n, img in par_cm[c['cm']] if n == num_cc(c['num'])}
+        if len(ok) == 1:
+            out[str(i)] = ok.pop()
+        else:
+            refus += 1
+    # Série en panne pendant le lancement : l'image déjà relevée reste
+    if pannes:
+        for i, v in vieux.items():
+            if i not in out and int(i) < len(cards) and not a_image[int(i)]:
+                out[i] = v
+    print('CardCorpus : %d séries lues (%d en panne), %d cartes reçoivent une image, %d écartées (numéro différent ou plusieurs images)'
+          % (len(m['sets']) - pannes, pannes, len(out), refus))
+    out.update(par_series(d, [a or str(i) in out for i, a in enumerate(a_image)]))
+    return out
+
+
+# Cartes sans produit Cardmarket (vieilles séries japonaises, cartes chinoises, thaïes, indonésiennes) : on relie d'abord
+# nos sets aux siens (même code de set, ou même date de sortie, dans le catalogue de la langue de la carte), puis les
+# cartes par leur numéro. Un set n'est retenu que si au moins 3 de ses cartes sont comparables (par l'espèce, ou par le
+# nom dans la langue de la carte quand nous n'avons pas l'espèce, comme pour les cartes chinoises) et que 80 % concordent ;
+# chaque carte doit ensuite avoir la même espèce ou le même nom dans sa langue (ou, sans espèce, le même nom anglais).
+# Les tout premiers sets japonais (1996-2001) ne portent pas de numéro : CardCorpus les range par numéro de Pokédex,
+# nous dans un autre ordre. Pour eux, si les numéros ne concordent pas, une carte est reliée par son nom japonais
+# quand ce nom n'apparaît qu'une fois dans le set, chez nous comme chez CardCorpus, et que 80 % de nos espèces s'y trouvent.
+CATALOGUES_CC = {'ja': 'japanese', 'zh-tw': 'zh-hant', 'zh-cn': 'zh-hans', 'th': 'thai', 'id': 'indonesian', 'ko': 'korean',
+                 'en': 'english', 'fr': 'french'}
+
+
+def date_cc(x):
+    r = x.get('released')
+    return str((r.get('date') if isinstance(r, dict) else r) or '')[:10]
+
+
+def nom_cc(t):
+    """Nom comparé dans sa langue (japonais, chinois…) : mêmes caractères, sans espaces ni ponctuation."""
+    return re.sub(r'[\W_]', '', unicodedata.normalize('NFKC', t or '').lower())
+
+
+def par_series(d, a_image):
+    cards, sets = d['cards'], d['sets']
+    restes = collections.defaultdict(list)
+    for i, c in enumerate(cards):
+        if not a_image[i]:
+            restes[c['s']].append(i)
+    if not restes:
+        return {}
+    listes = {}
+    for cat in sorted(set(CATALOGUES_CC.values())):
+        j = lire_json(CC_API + 'sets/%s.json' % cat, essais=2, pause=5)
+        listes[cat] = (j.get('sets') if isinstance(j, dict) else j) or []
+    _sets = {}
+
+    def lire(sid):
+        if sid not in _sets:
+            j = lire_json(CC_API + 'sets/%s.json' % urllib.parse.quote(sid), essais=2, pause=5)
+            par = {}
+            for c in (j or {}).get('cards') or []:
+                f = (c.get('picture') or {}).get('front') or {}
+                par.setdefault(num_cc((c.get('number') or {}).get('short') or c['id']), []).append({
+                    'dex': {x.get('id') for x in c.get('species') or []}, 'en': norm(c.get('englishName') or ''),
+                    'nom': nom_cc(c.get('name')), 'img': f.get('image') if not f.get('watermark') else None})
+            _sets[sid] = par
+        return _sets[sid]
+
+    def meme(c, l, p):
+        """Même carte ? True / False, ou None si rien ne permet de comparer."""
+        if c.get('dex') and p['dex']:
+            return c['dex'] in p['dex']
+        nom = nom_cc(c['n'].get(l))
+        if nom and p['nom']:
+            return nom == p['nom']
+        return None
+
+    def bon_set(tous, juge):
+        # Par l'espèce d'abord ; par le nom seulement quand trop peu de cartes ont une espèce des deux côtés
+        res = [juge(i) for i in tous]
+        for comp in ([r for r, par_espece in res if par_espece], [r for r, _ in res if r is not None]):
+            if len(comp) >= min(3, len(tous)):
+                return sum(comp) >= 0.8 * len(comp)
+        return False
+
+    out, notes = {}, []
+    for si, sans in sorted(restes.items()):
+        s = sets[si]
+        langues = [l for l in CATALOGUES_CC if any(l in cards[i]['n'] for i in sans)] or ['ja']
+        tous = [i for i, c in enumerate(cards) if c['s'] == si]
+        for l in langues:
+            cands = [x['id'] for x in listes.get(CATALOGUES_CC[l], [])
+                     if norm(x.get('code') or x.get('printedCode') or '') == norm(s['id']) or (s.get('date') and date_cc(x) == s['date'])]
+            retenu, n = None, 0
+            for sid in cands:
+                par = lire(sid)
+
+                def juge(i):
+                    p = par.get(num_cc(cards[i]['num']), [])
+                    if len(p) != 1:
+                        return None, False
+                    return meme(cards[i], l, p[0]), bool(cards[i].get('dex') and p[0]['dex'])
+                if bon_set(tous, juge):
+                    retenu = sid
+                    break
+            if retenu:
+                par = lire(retenu)
+                for i in sans:
+                    c, p = cards[i], par.get(num_cc(cards[i]['num']), [])
+                    if str(i) in out or len(p) != 1 or not p[0]['img']:
+                        continue
+                    p = p[0]
+                    ok = meme(c, l, p)
+                    if not ok and not (c.get('dex') and p['dex']):
+                        # sans espèce des deux côtés (dresseurs, énergies) : même nom anglais s'il est connu des deux côtés
+                        ok = not c.get('dex') and not p['dex'] and (not c['n'].get('en') or not p['en'] or norm(c['n']['en']) == p['en'])
+                    if ok:
+                        out[str(i)] = p['img']
+                        n += 1
+            elif l == 'ja' and s.get('date', '9') < '2002':
+                # Sets sans numéro imprimé : relier par le nom japonais, unique des deux côtés
+                for sid in cands:
+                    tout = [p for ps in lire(sid).values() for p in ps]
+                    dexs = {x for p in tout for x in p['dex']}
+                    nos = [i for i in tous if cards[i].get('dex')]
+                    if len(nos) < 3 or sum(cards[i]['dex'] in dexs for i in nos) < 0.8 * len(nos):
+                        continue
+                    chez_eux = collections.Counter(p['nom'] for p in tout)
+                    chez_nous = collections.Counter(nom_cc(cards[i]['n'].get('ja')) for i in tous)
+                    for i in sans:
+                        nom = nom_cc(cards[i]['n'].get('ja'))
+                        if not nom or str(i) in out or chez_eux[nom] != 1 or chez_nous[nom] != 1:
+                            continue
+                        p = next(p for p in tout if p['nom'] == nom)
+                        if p['img'] and (not cards[i].get('dex') or not p['dex'] or cards[i]['dex'] in p['dex']):
+                            out[str(i)] = p['img']
+                            n += 1
+                    # Puis par l'espèce, quand elle n'apparaît qu'une fois dans le set, chez nous comme chez CardCorpus
+                    # (nos noms japonais de ces sets sont parfois mal écrits)
+                    eux_dex = collections.Counter(x for p in tout for x in p['dex'])
+                    nous_dex = collections.Counter(cards[i].get('dex') for i in tous)
+                    for i in sans:
+                        x = cards[i].get('dex')
+                        if not x or str(i) in out or eux_dex[x] != 1 or nous_dex[x] != 1:
+                            continue
+                        p = next(p for p in tout if x in p['dex'])
+                        if p['img'] and len(p['dex']) == 1:
+                            out[str(i)] = p['img']
+                            n += 1
+                    retenu = sid + ' (par nom)'
+                    break
+            if n:
+                notes.append('%s ← %s %d' % (s['id'], retenu, n))
+    print('CardCorpus par set et numéro : %d cartes | %s' % (len(out), ', '.join(notes[:60])))
+    return out
+
+
 # ---------- Image d'un autre set ----------
 # Une carte sans image peut montrer celle de la même carte imprimée dans un autre set : même fiche Cardmarket (même nom,
 # mêmes attaques) et même illustrateur. Cela ne suffit pas. Mesuré image contre image sur 38 000 paires de cartes qui
@@ -390,7 +592,8 @@ SPECIALES = {'Illustration rare', 'Special illustration rare', 'Character Rare',
              'Secret Rare', 'Hyper rare', 'Shiny rare', 'Shiny Ultra Rare', 'Shiny rare V', 'Shiny rare VMAX', 'Mega Hyper Rare',
              'Mega Attack Rare', 'Black White Rare', 'RGB Rare', 'Futuristic Rare', 'Pikachu Rare', 'Amazing Rare'}
 # Générations de cartes : les séries japonaises et occidentales d'une même époque
-BLOCS = {'SV': 'sv', 'S': 'swsh', 'SM': 'sm', 'M': 'me', 'XY': 'xy', 'BW': 'bw', 'PCG': 'ex', 'ADV': 'ex', 'e': 'ecard', 'PMCG': 'base', 'gym': 'base'}
+BLOCS = {'SV': 'sv', 'S': 'swsh', 'SM': 'sm', 'M': 'me', 'XY': 'xy', 'BW': 'bw', 'PCG': 'ex', 'ADV': 'ex', 'e': 'ecard', 'PMCG': 'base', 'gym': 'base',
+         'DP': 'dp', 'L': 'hgss'}   # DP et LEGEND : promos japonaises CardCorpus (04/12/2026)
 # Deux générations qui se prêtent leurs images : les sets Méga-Évolution reprennent des cartes Écarlate et Violet
 # (mesuré : 103 mêmes dessins sur 103). Partout ailleurs la mesure est mauvaise (XY et Set de Base : 12 % d'autres dessins).
 VOISINS = [{'sv', 'me'}]
@@ -484,6 +687,45 @@ def liens_editions(d, a_image, ancien, catalogue):
     return alt
 
 
+# ---------- Rééditions : une carte réimprimée avec le dessin d'une carte d'origine ----------
+# Collection Classique du 30e anniversaire (30th-c, sortie le 16/09/2026) : TCGdex n'a aucune image (vérifié le
+# 28/11/2026 : 0 sur 30 en anglais, français, allemand, italien, espagnol et portugais) et pokemontcg.io (set me55c)
+# ne renvoie que vers les images de Scrydex, service payant que nous n'utilisons pas. Chaque carte reprend le dessin
+# d'une carte d'origine, au numéro d'origine (numéros relevés dans la copie publique de pokemontcg.io) : on montre
+# l'image de celle-ci, avec la mention « image d'un autre set ». Un lien n'est gardé que si, dans notre base, la carte
+# d'origine a le même illustrateur et la même espèce (ou le même nom anglais) ; sinon le contrôle l'écrit.
+REEDITIONS = {
+    '30th-c': {'001': ('base1', '4'), '002': ('ex1', '5'), '003': ('ex11', '11'), '004': ('bw10', '11'), '005': ('gym1', '18'),
+               '006': ('ex7', '19'), '007': ('neo1', '25'), '008': ('sm9', '33'), '009': ('xy9', '41'), '010': ('dp6', '43'),
+               '011': ('pl1', '47'), '012': ('swsh4', '50'), '013': ('sm4', '57'), '014': ('base1', '58'), '015': ('gym2', '69'),
+               '016': ('bw6', '85'), '017': ('sm1', '89'), '018': ('hgss4', '94'), '019': ('hgss4', '99'), '020': ('hgss4', '100'),
+               '021': ('bw3', '101'), '022': ('dp4', '106'), '023': ('xy5', '106'), '024': ('neo4', '106'), '025': ('ex10', '108'),
+               '026': ('swsh8', '114'), '027': ('swsh9', '123'), '028': ('swsh1', '138'), '029': ('ecard2', '149'), '030': ('sv02', '203')},
+}
+
+
+def liens_reeditions(d, a_image):
+    """{rang d'une réédition sans image : rang de la carte d'origine}, seulement si l'origine est bien la même carte."""
+    cards, sets = d['cards'], d['sets']
+    rang = {(sets[c['s']]['reg'], sets[c['s']]['id'], c['num']): i for i, c in enumerate(cards)}
+    out, refus = {}, []
+    for i, c in enumerate(cards):
+        s = sets[c['s']]
+        o = REEDITIONS.get(s['id'], {}).get(c['num']) if s['reg'] == 'en' else None
+        if not o or a_image[i]:
+            continue
+        j = rang.get(('en',) + o)
+        oc = cards[j] if j is not None else None
+        meme_carte = oc is not None and c.get('i') is not None and oc.get('i') == c.get('i') and (
+            (c.get('dex') and c['dex'] == oc.get('dex')) or norm(c['n'].get('en')) == norm(oc['n'].get('en')))
+        if meme_carte and a_image[j]:
+            out[str(i)] = j
+        else:
+            refus.append('%s %s' % (s['id'], c['num']))
+    print('rééditions : %d cartes montrent l’image de leur carte d’origine%s' % (len(out), ' ; refusées : ' + ', '.join(refus) if refus else ''))
+    return out
+
+
 # ---------- Bilan : pourquoi ces cartes n'ont-elles pas d'image ? ----------
 def bilan(d, mask, ptcg):
     cards, sets = d['cards'], d['sets']
@@ -549,7 +791,7 @@ def main():
     args = sys.argv[1:]
     mode = args[0] if args and args[0].startswith('--') else ''
     catalogue = next((a for a in args if not a.startswith('--')), None)
-    if mode not in ('', '--source2', '--bilan', '--editions') or (mode == '--editions' and not catalogue):
+    if mode not in ('', '--source2', '--source3', '--bilan', '--editions') or (mode == '--editions' and not catalogue):
         sys.exit(__doc__)
     d = json.load(open('data/cards.json', encoding='utf-8'))
     try:
@@ -570,7 +812,7 @@ def main():
         bilan(d, mask, ancien.get('ptcg') or {})
         print('\nréponses inattendues :', dict(REPONSES))
         return
-    if mode == '--editions':
+    if mode in ('--editions', '--source3'):
         ptcg = ancien.get('ptcg') or {}
     else:
         ptcg = seconde_source(d, mask, ancien)
@@ -578,9 +820,13 @@ def main():
               '; fichiers lus dans sa copie publique : %d' % COPIE_LUE[0] if COPIE_LUE[0] else '')
         print('réponses inattendues des serveurs :', dict(REPONSES))
     a_image = [bool(mask[i]) or str(i) in ptcg for i in range(len(mask))]
+    cc = (ancien.get('cc') or {}) if mode == '--editions' else troisieme_source(d, a_image, ancien)
+    cc = {i: v for i, v in cc.items() if int(i) < len(mask) and not a_image[int(i)]}
+    a_image = [a or str(i) in cc for i, a in enumerate(a_image)]
     alt = liens_editions(d, a_image, ancien, catalogue)
+    alt.update({k: v for k, v in liens_reeditions(d, a_image).items() if k not in alt})
     print('cartes sans aucune image : %d ; avec l’image d’un autre set : %d ; restent sans image : %d' % (a_image.count(False), len(alt), a_image.count(False) - len(alt)))
-    out = {'cards': d['generated'], 'ptcg': ptcg, 'alt': alt, 'mask': ''.join(D36[m // 36] + D36[m % 36] for m in mask)}
+    out = {'cards': d['generated'], 'ptcg': ptcg, 'cc': cc, 'alt': alt, 'mask': ''.join(D36[m // 36] + D36[m % 36] for m in mask)}
     json.dump(out, open(FICHIER, 'w'), separators=(',', ':'))
     print('ok')
 

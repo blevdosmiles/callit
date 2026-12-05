@@ -1,0 +1,108 @@
+// Points de participation, rangs et classement du mois (29/11/2026, étape 2c de l'avis des visiteurs).
+// Règles validées par Jérémie : seuls les comptes gagnent des points (les visiteurs sans compte votent quand même) ;
+// +1 par défaut pointé puis retenu par les autres, −1 s'il est jugé faux par la majorité, 0 pour un simple vote ;
+// le propriétaire de l'analyse ne gagne rien sur sa propre carte. Plus le rang est haut, plus le vote pèse.
+// 10 rangs (ordre choisi le 29/11, 15 h 21 UTC) ; Dark Grader demande en plus 90 % de justesse et 20 notes confirmées
+// par une vraie gradation (pas encore mesurable : personne ne l'a pour l'instant, on ne l'invente pas).
+// Classement du mois : les points gagnés dans le mois, remis à zéro chaque 1er. Les crédits de scan offerts seront
+// branchés sur ce compteur quand ils existeront (fil « crédits de scan et parrainage »).
+// Rangement (R2) : points/<compte>.json, classement/<AAAA-MM>.json, analyses/<code>-pts.json (ce que chaque compte a
+// gagné sur cette analyse, pour n'ajouter que la différence à chaque nouvel avis).
+const SUPA = { url: 'https://gumeodpxjyjtkihynnsu.supabase.co', key: 'sb_publishable_y02CYGCGjZsO-PkMXFo5-w_ApGd1ilc' };
+const DOSSIER = 'analyses/', PTS = 'points/', CLA = 'classement/';
+export const RANGS = [[0, 1], [10, 1], [30, 1.2], [60, 1.4], [120, 1.6], [250, 1.8], [500, 2], [1000, 2.4], [2000, 2.7], [4000, 3]];
+const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*' } });
+const ecrire = (env, k, o, exp) => env.R2.put(k, JSON.stringify(o), { httpMetadata: { contentType: 'application/json' }, customMetadata: exp ? { exp: String(exp) } : undefined });
+const lireJ = (env, k) => env.R2.get(k).then(o => o ? o.json() : null).catch(() => null);
+export const moisDe = t => new Date(t).toISOString().slice(0, 7);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function rangDe(p) {
+  const t = Math.max(0, (p && p.t) || 0);
+  let i = RANGS.length - 1; while (i > 0 && t < RANGS[i][0]) i--;
+  if (i === 9) { const ok = p.ok || 0, ko = p.ko || 0; if (!(ok + ko && ok / (ok + ko) >= 0.9 && (p.vraies || 0) >= 20)) i = 8; }
+  return i;
+}
+export const poidsDe = p => RANGS[rangDe(p)][1];
+
+export async function lirePoints(env, uids) {
+  const m = new Map();
+  await Promise.all([...new Set(uids)].filter(Boolean).map(async u => m.set(u, (await lireJ(env, PTS + u + '.json')) || { t: 0, m: {}, ok: 0, ko: 0 })));
+  return m;
+}
+// Pseudos publics des Salles (sl_profils, lisibles par tous) ; sans pseudo, la personne reste « membre » sans nom
+export async function pseudos(uids) {
+  const l = [...new Set(uids)].filter(u => UUID.test(u)).slice(0, 200), m = new Map();
+  if (!l.length) return m;
+  try {
+    const r = await fetch(`${SUPA.url}/rest/v1/sl_profils?select=user_id,pseudo&user_id=in.(${l.join(',')})`, { headers: { apikey: SUPA.key, authorization: 'Bearer ' + SUPA.key } });
+    if (r.ok) (await r.json()).forEach(x => m.set(x.user_id, x.pseudo));
+  } catch (e) { /* sans pseudos : les noms restent masqués */ }
+  return m;
+}
+
+// Après un avis : ce que chaque compte gagne sur cette analyse, et la différence ajoutée à son total et au classement
+export async function recalculer(env, code, a, avis, defauts) {
+  const auteur = new Map(avis.map(x => [x.h, x.u]));
+  const neuf = {};
+  defauts.forEach(d => {
+    const u = auteur.get(d.par); if (!u || u === a.uid) return;
+    const o = neuf[u] = neuf[u] || { p: 0, ok: 0, ko: 0, okc: 0 };
+    // okc : retenu avec au moins un autre compte qui le voit (plus dur à truquer : base des futurs crédits de scan)
+    if (d.retenu) { o.ok++; o.p++; if (d.cu) o.okc++; } else if (d.faux) { o.ko++; o.p--; }
+  });
+  const vieux = (await lireJ(env, DOSSIER + code + '-pts.json')) || {};
+  const comptes = new Set([...Object.keys(neuf), ...Object.keys(vieux)]), mois = moisDe(Date.now());
+  const diffs = [...comptes].map(u => { const n = neuf[u] || {}, v = vieux[u] || {}, d = k => (n[k] || 0) - (v[k] || 0); return [u, d('p'), d('ok'), d('ko'), d('okc')]; }).filter(x => x[1] || x[2] || x[3] || x[4]);
+  if (!diffs.length) return;
+  const P = await lirePoints(env, diffs.map(x => x[0]));
+  const cla = (await lireJ(env, CLA + mois + '.json')) || {};
+  for (const [u, dp, dok, dko, dokc] of diffs) {
+    const p = P.get(u); p.t = (p.t || 0) + dp; p.ok = Math.max(0, (p.ok || 0) + dok); p.ko = Math.max(0, (p.ko || 0) + dko);
+    p.m = p.m || {}; p.m[mois] = (p.m[mois] || 0) + dp;
+    p.c = p.c || {}; p.c[mois] = Math.max(0, (p.c[mois] || 0) + dokc); // défauts confirmés par d'autres comptes, ce mois
+    Object.keys(p.c).sort().slice(0, -13).forEach(k => delete p.c[k]);
+    Object.keys(p.m).sort().slice(0, -13).forEach(k => delete p.m[k]); // un an de mois suffit
+    await ecrire(env, PTS + u + '.json', p);
+    cla[u] = (cla[u] || 0) + dp; if (!cla[u]) delete cla[u];
+  }
+  await ecrire(env, CLA + mois + '.json', cla);
+  await ecrire(env, DOSSIER + code + '-pts.json', neuf, a.garde ? null : a.exp);
+}
+
+// Effacement du compte : ses points et sa place dans tous les classements
+export async function effacerPoints(env, uid) {
+  await env.R2.delete(PTS + uid + '.json').catch(() => {});
+  const l = await env.R2.list({ prefix: CLA, limit: 1000 }).catch(() => ({ objects: [] }));
+  for (const o of l.objects) { const c = await lireJ(env, o.key); if (c && uid in c) { delete c[uid]; await ecrire(env, o.key, c); } }
+}
+
+// /api/points/moi (son rang, ses points), /api/classement?mois=AAAA-MM (top 10 du mois). null sinon.
+export async function routesPoints(request, env, url, uidDe) {
+  const p = url.pathname;
+  if (p !== '/api/points/moi' && p !== '/api/classement' && p !== '/api/rang') return null;
+  if (request.method === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET', 'access-control-allow-headers': 'authorization', 'access-control-max-age': '86400' } });
+  if (request.method !== 'GET') return json({ erreur: 'inconnu' }, 404);
+  // /api/rang?u=<compte> (04/12/2026) : le rang seul, montré sur le profil du Social ; seulement pour un compte qui a un
+  // pseudo public (les autres gardent leur rang pour eux), et sans les points
+  if (p === '/api/rang') {
+    const u = url.searchParams.get('u') || '';
+    if (!UUID.test(u)) return json({ erreur: 'compte' }, 400);
+    const ps = await pseudos([u]); if (!ps.has(u)) return json({ rang: null });
+    return json({ rang: rangDe((await lirePoints(env, [u])).get(u)) });
+  }
+  const uid = request.headers.get('authorization') ? await uidDe(request) : null;
+  const mois = /^\d{4}-\d{2}$/.test(url.searchParams.get('mois') || '') ? url.searchParams.get('mois') : moisDe(Date.now());
+  if (p === '/api/points/moi') {
+    if (!uid) return json({ erreur: 'compte' }, 401);
+    const P = (await lirePoints(env, [uid])).get(uid), r = rangDe(P), cla = (await lireJ(env, CLA + mois + '.json')) || {};
+    const place = (cla[uid] || 0) > 0 ? Object.values(cla).filter(n => n > cla[uid]).length + 1 : null;
+    return json({ total: Math.max(0, P.t || 0), mois: Math.max(0, (P.m || {})[mois] || 0), rang: r, prochain: r < 9 ? RANGS[r + 1][0] : null, ok: P.ok || 0, ko: P.ko || 0, confirmes: (P.c || {})[mois] || 0, place });
+  }
+  const cla = (await lireJ(env, CLA + mois + '.json')) || {};
+  const tri = Object.entries(cla).filter(([, n]) => n > 0).sort((x, y) => y[1] - x[1]).slice(0, 40);
+  const [ps, P] = await Promise.all([pseudos(tri.map(x => x[0])), lirePoints(env, tri.map(x => x[0]))]);
+  // Seuls ceux qui ont un pseudo public (Salles) apparaissent ; les autres gardent leurs points sans être montrés
+  const top = tri.filter(([u]) => ps.has(u)).slice(0, 10).map(([u, n]) => ({ p: ps.get(u), r: rangDe(P.get(u)), n, moi: u === uid || undefined }));
+  return json({ mois, top });
+}

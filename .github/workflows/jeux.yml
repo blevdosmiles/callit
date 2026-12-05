@@ -30,6 +30,8 @@ jobs:
           curl -fsSL --retry 3 -o /tmp/y/cardinfo.json https://db.ygoprodeck.com/api/v7/cardinfo.php
           for l in fr de it pt; do sleep 1; curl -fsSL --retry 3 -o /tmp/y/cardinfo_$l.json "https://db.ygoprodeck.com/api/v7/cardinfo.php?language=$l" || true; done
           curl -fsSL --retry 3 -o /tmp/y/cardsets.json https://db.ygoprodeck.com/api/v7/cardsets.php
+          curl -fsSL --retry 3 -o /tmp/y/products_singles_3.json https://downloads.s3.cardmarket.com/productCatalog/productList/products_singles_3.json || true
+          curl -fsSL --retry 3 -o /tmp/y/price_guide_3.json https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_3.json || true
           cd outils && python3 jeux_yugioh.py /tmp/y ../data/rates.json ../data/jeux/ygo.json
       - name: One Piece (liste officielle via punk-records + Cardmarket)
         continue-on-error: true
@@ -41,19 +43,70 @@ jobs:
           curl -fsSL --retry 3 -o /tmp/o/products_singles_18.json https://downloads.s3.cardmarket.com/productCatalog/productList/products_singles_18.json
           curl -fsSL --retry 3 -o /tmp/o/price_guide_18.json https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_18.json
           cd outils && python3 jeux_onepiece.py /tmp/o ../data/jeux/op.json
+      - name: Disney Lorcana (LorcanaJSON + Cardmarket)
+        continue-on-error: true
+        run: |
+          mkdir -p /tmp/l; CM=https://downloads.s3.cardmarket.com/productCatalog
+          curl -fsSL --retry 3 -A 'CallIt/1.0' -o /tmp/l/lorcana_en.json https://lorcanajson.org/files/current/en/allCards.json
+          for l in fr de it; do sleep 1; curl -fsSL --retry 3 -A 'CallIt/1.0' -o /tmp/l/lorcana_$l.json https://lorcanajson.org/files/current/$l/allCards.json || true; done
+          curl -fsSL --retry 3 -o /tmp/l/price_guide_19.json $CM/priceGuide/price_guide_19.json
+          cd outils && python3 jeux_lorcana.py /tmp/l ../data/jeux/lor.json
+      - name: Flesh and Blood (the-fab-cube + Cardmarket)
+        continue-on-error: true
+        run: |
+          mkdir -p /tmp/f; CM=https://downloads.s3.cardmarket.com/productCatalog; R=https://raw.githubusercontent.com/the-fab-cube/flesh-and-blood-cards/main/json/english
+          curl -fsSL --retry 3 -o /tmp/f/card.json $R/card.json
+          curl -fsSL --retry 3 -o /tmp/f/set.json $R/set.json
+          curl -fsSL --retry 3 -o /tmp/f/products_singles_16.json $CM/productList/products_singles_16.json
+          curl -fsSL --retry 3 -o /tmp/f/price_guide_16.json $CM/priceGuide/price_guide_16.json
+          cd outils && python3 jeux_fab.py /tmp/f ../data/jeux/fab.json
+      - name: Riftbound (Riftcodex + Cardmarket)
+        continue-on-error: true
+        run: |
+          mkdir -p /tmp/r; cd /tmp/r; CM=https://downloads.s3.cardmarket.com/productCatalog
+          curl -fsSL --retry 3 -A 'CallIt/1.0' -o rb_sets.json https://api.riftcodex.com/sets
+          p=1; while :; do
+            curl -fsSL --retry 3 -A 'CallIt/1.0' -o rb_cards_$p.json "https://api.riftcodex.com/cards?size=100&page=$p"
+            n=$(python3 -c "import json;print(json.load(open('rb_cards_$p.json'))['pages'])"); [ $p -ge $n ] && break; p=$((p+1)); sleep 0.5
+          done
+          curl -fsSL --retry 3 -o products_singles_22.json $CM/productList/products_singles_22.json
+          curl -fsSL --retry 3 -o price_guide_22.json $CM/priceGuide/price_guide_22.json
+          cd $GITHUB_WORKSPACE/outils && python3 jeux_riftbound.py /tmp/r ../data/jeux/rb.json
+      - name: Gundam (gcg-api + Cardmarket)
+        continue-on-error: true
+        run: |
+          mkdir -p /tmp/g; CM=https://downloads.s3.cardmarket.com/productCatalog; R=https://raw.githubusercontent.com/yzRobo/gcg-api/main/data
+          curl -fsSL --retry 3 -o /tmp/g/cards.json $R/cards.json
+          curl -fsSL --retry 3 -o /tmp/g/products.json $R/products.json || true
+          curl -fsSL --retry 3 -o /tmp/g/products_singles_24.json $CM/productList/products_singles_24.json
+          curl -fsSL --retry 3 -o /tmp/g/price_guide_24.json $CM/priceGuide/price_guide_24.json
+          cd outils && python3 jeux_gundam.py /tmp/g ../data/jeux/gun.json
+      - name: Digimon (DigimonCard.io + Cardmarket)
+        continue-on-error: true
+        run: |
+          mkdir -p /tmp/d; CM=https://downloads.s3.cardmarket.com/productCatalog
+          curl -fsSL --retry 3 -A 'CallIt/1.0' -o /tmp/d/dg_cards.json "https://digimoncard.io/api-public/search?series=Digimon%20Card%20Game"
+          curl -fsSL --retry 3 -o /tmp/d/products_singles_17.json $CM/productList/products_singles_17.json
+          curl -fsSL --retry 3 -o /tmp/d/price_guide_17.json $CM/priceGuide/price_guide_17.json
+          cd outils && python3 jeux_digimon.py /tmp/d ../data/jeux/dg.json
       - name: Enregistrer les bases
         run: |
           ls -la data/jeux
           git config user.name "callit-bot"; git config user.email "callit-bot@users.noreply.github.com"
           git add data/jeux
-          git diff --cached --quiet || git commit -m "Bases des autres jeux (Magic, Yu-Gi-Oh!, One Piece)"
+          git diff --cached --quiet || git commit -m "Bases des autres jeux (Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon)"
           git pull --rebase -q && git push
-      - name: Miniatures Yu-Gi-Oh! et One Piece (une seule fois par image)
+      - name: Miniatures des autres jeux (une seule fois par image)
         run: |
           python3 outils/jeux_images.py data/jeux/ygo.json img/ygo 'https://images.ygoprodeck.com/images/cards/{im}.jpg' 0.08 &
           python3 outils/jeux_images.py data/jeux/op.json img/op 'https://en.onepiece-cardgame.com/images/cardlist/card/{im}.png' 0.3 &
+          python3 outils/jeux_images.py data/jeux/lor.json img/lor 'https://api.lorcana.ravensburger.com/images/en/{im}.jpg' 0.2 &
+          python3 outils/jeux_images.py data/jeux/fab.json img/fab 'https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/{im}.webp' 0.1 &
+          python3 outils/jeux_images.py data/jeux/rb.json img/rb 'https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/{im}.png' 0.2 &
+          python3 outils/jeux_images.py data/jeux/gun.json img/gun 'https://www.gundam-gcg.com/en/images/cards/card/{im}.webp' 0.3 &
+          python3 outils/jeux_images.py data/jeux/dg.json img/dg 'https://images.digimoncard.io/images/cards/{im}.jpg' 0.7 &
           wait
           du -sh img/* || true
           git add img
-          git diff --cached --quiet || git commit -qm "Miniatures des cartes (Yu-Gi-Oh!, One Piece)"
+          git diff --cached --quiet || git commit -qm "Miniatures des cartes des autres jeux"
           git pull --rebase -q && git push

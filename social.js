@@ -58,19 +58,21 @@
   function feuilleCompte(act) {
     const quoi = act && act.k === 'vote' ? tr('Pour que ton vote compte') : act && act.k === 'publier' ? tr('Pour publier tes cartes') : tr('Pour voter, publier et suivre des collectionneurs');
     const d = document.createElement('dialog'); d.className = 'sheet';
-    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Crée ton compte gratuit')}</b>
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Ton compte gratuit')}</b>
     <p class="small" style="margin:0">${esc(quoi)}. ${tr('Les autres ne voient que ton pseudo, jamais ton e-mail.')}</p>
     <input class="fld" name="e" type="email" inputmode="email" autocomplete="email" placeholder="${tr('Ton adresse e-mail')}" required>
     <div class="so-err small" role="alert"></div>
-    <div class="small">${tr('Déjà un compte ? Mets la même adresse : le lien te connecte.')}</div>
-    <div class="btns"><button class="btn" value="cancel" formnovalidate>${tr('Annuler')}</button><button class="btn primary" value="ok">${tr('Recevoir le lien')}</button></div></form>`;
+    <div class="row" style="gap:8px"><button class="btn primary" style="flex:1" value="ok">${tr('Créer mon compte')}</button><button class="btn" style="flex:1" value="connecter">${tr('Me connecter')}</button></div>
+    <button class="linkbtn" style="align-self:center" value="cancel" formnovalidate>${tr('Annuler')}</button></form>`;
     document.body.appendChild(d);
     d.querySelector('form').addEventListener('submit', async e => {
-      if (!e.submitter || e.submitter.value !== 'ok') { save('slAttente', null); return; }
+      if (!e.submitter || (e.submitter.value !== 'ok' && e.submitter.value !== 'connecter')) { save('slAttente', null); return; }
+      const cx = e.submitter.value === 'connecter';
       e.preventDefault();
       const em = d.querySelector('[name=e]').value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { d.querySelector('.so-err').textContent = tr('Vérifie ton adresse e-mail.'); return; }
       e.submitter.disabled = true; save('retourConnexion', location.hash);
-      try { await sendMagicLink(em); } catch (er) { /* le message d'erreur vient de sendMagicLink */ }
+      try { await sendMagicLink(em, cx); } catch (er) { /* le message d'erreur vient de sendMagicLink */ }
+      if (cx && acctInconnu === em) { e.submitter.disabled = false; d.querySelector('.so-err').textContent = F('Aucun compte avec {0}. Vérifie l’adresse, ou touche « Créer mon compte ».', em); return; }
       d.querySelector('form').innerHTML = `<b style="font-size:var(--t-l)">${tr('Regarde tes e-mails')}</b><p style="margin:0">${F('Lien envoyé à {0}. Ouvre-le sur cet appareil : tu reviens ici, connecté.', `<b>${esc(em)}</b>`)}${act && act.k === 'vote' ? ' ' + tr('Ton vote partira tout seul.') : ''}</p><p class="small" style="margin:0">${tr('Pense à regarder dans les indésirables.')}</p><div class="btns"><button class="btn primary" value="cancel">${tr('OK')}</button></div>`;
     });
     d.addEventListener('close', () => d.remove());
@@ -87,6 +89,7 @@
       if (a.k === 'vote') await voter(a.id, a.oui === '1', null);
       else if (a.k === 'suivre') { await c.from('sl_abonnements').insert({ suivi: a.u }); fil.posts.forEach(p => { if (p.user_id === a.u) p.suivi = true; }); dessiner(); toast(tr('C’est fait.')); }
       else if (a.k === 'aime') { await c.from('sl_aime').insert({ post_id: +a.id }); rafraichir(a.id); }
+      else if (a.k === 'aimecom') { await c.from('sl_aime_com').insert({ com_id: +a.id }); if (a.p) rafraichir(a.p); }
       else if (a.k === 'publier') choisirPublier();
     } catch (e) { /* rien : la personne peut refaire l'action */ }
     finally { reprise = false; }
@@ -134,11 +137,92 @@
     fil.charge = true; if (!plus) dessiner();
     try {
       const avant = plus && fil.posts.length ? fil.posts[fil.posts.length - 1].id : null;
-      const l = await page(V.onglet === 'moi' ? 'moi' : V.onglet, avant);
+      let l = await page(V.onglet === 'moi' ? 'moi' : V.onglet, avant);
+      if (V.onglet === 'grader') { if (!plus) mixVu = new Set(); l = melanger(l); }
       fil.posts.push(...l); fil.fin = l.length < 20; fil.err = '';
     } catch (e) { fil.err = tr('Le fil ne s’est pas chargé. Vérifie ta connexion.'); }
     fil.charge = false; dessiner();
   }
+
+  /* ---------- Fil « À grader ? » mélangé selon mes préférés ----------
+     Sur le téléphone seulement : les préférés viennent de ma collection et de mes envies (rien n'est envoyé).
+     Ordre de départ : 3 cartes de mes Pokémon (ou personnages) préférés, 2 de mes illustrateurs, 1 de mes sets,
+     1 « découverte » (le reste, les cartes sans vote d'abord). Ces poids bougent tout seuls : un type de carte
+     sur lequel je vote ou que j'ouvre souvent monte, un type devant lequel je quitte le fil descend.
+     GoatCounter compte aussi, sans nom ni identifiant, les vues, les gestes et les départs par type (social-grader/…),
+     pour régler les poids de départ. */
+  const MIX0 = { P: 3, I: 2, S: 1, D: 1 }, MIXK = ['P', 'I', 'S', 'D'];
+  const mixCat = new Map(); // id de publication → type (P, I, S, D)
+  let mixVu = new Set(), mixDernier = '';
+  const sujet = c => PKM ? (c.dex ? 'd' + c.dex : '') : (cardName(c, 'en') || '').toLowerCase();
+  const nomSujet = c => (PKM && UI === 'fr' && speciesFr(c)) || cardName(c);
+  function prefs() {
+    const k = GAME + '|' + collection.length + '|' + wish.items.length;
+    if (prefs.k === k) return prefs.v;
+    const P = new Map(), I = new Map(), St = new Map(), noms = new Map();
+    const add = (key, w) => {
+      const c = BYKEY.get(key); if (!c) return;
+      const s = sujet(c); if (s) { P.set(s, (P.get(s) || 0) + w); if (!noms.has(s)) noms.set(s, nomSujet(c)); }
+      const i = ill(c); if (i && !/^(none|unknown|n\/a)$/i.test(i)) I.set(i, (I.get(i) || 0) + w);
+      if (c.set) St.set(c.set.id, (St.get(c.set.id) || 0) + w);
+    };
+    for (const x of collection) add(x.key, Math.min(x.qty || 1, 3));
+    for (const x of wish.items) add(x.key, 2);
+    const top = (m, n) => new Set([...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]));
+    prefs.k = k; return (prefs.v = { P: top(P, 10), I: top(I, 8), S: top(St, 6), noms });
+  }
+  function classer(p, pr) {
+    const c = p.carte && p.carte.cle && (!p.jeu || p.jeu === GAME) ? BYKEY.get(p.carte.cle) : null;
+    const n = (p.oui || 0) + (p.non || 0);
+    if (c) {
+      const s = sujet(c), i = ill(c);
+      if (s && pr.P.has(s)) return { k: 'P', ic: '★', why: F(PKM ? 'Ton Pokémon préféré : {0}' : 'Une carte que tu collectionnes : {0}', pr.noms.get(s) || nomSujet(c)) };
+      if (i && pr.I.has(i)) return { k: 'I', ic: '✎', why: F('Illustrée par {0}, que tu aimes', i) };
+      if (c.set && pr.S.has(c.set.id)) return { k: 'S', ic: '◆', why: F('Un set que tu collectionnes : {0}', setName(c.set)) };
+    }
+    return { k: 'D', ic: n ? '' : '1', why: n ? '' : tr('Personne n’a encore voté : sois le premier') };
+  }
+  function poids() {
+    const st = load('slMix', {}), w = {};
+    const taux = k => { const x = st[k] || {}; return ((x.c || 0) + 1) / ((x.v || 0) + (x.d || 0) * 2 + 4); };
+    const vus = MIXK.reduce((a, k) => a + ((st[k] || {}).v || 0), 0);
+    const moy = MIXK.reduce((a, k) => a + taux(k), 0) / MIXK.length;
+    for (const k of MIXK) w[k] = vus < 20 ? MIX0[k] : Math.max(1, Math.round(MIX0[k] * Math.min(2, Math.max(0.5, taux(k) / moy))));
+    return w;
+  }
+  function melanger(l) {
+    const pr = prefs(), w = poids(), q = { P: [], I: [], S: [], D: [] }, fin = [];
+    for (const p of l) {
+      const x = classer(p, pr); p._why = x.why; p._ic = x.ic; mixCat.set(String(p.id), x.k);
+      // déjà votée, ou la mienne : rien à juger, en bas
+      if (p.mon_vote || (me && p.user_id === me.id) || !p.a_grader) fin.push(p); else q[x.k].push(p);
+    }
+    // découverte : les cartes avec peu de votes passent devant
+    q.D.sort((a, b) => (((a.oui || 0) + (a.non || 0)) >= 3) - (((b.oui || 0) + (b.non || 0)) >= 3));
+    const motif = MIXK.flatMap(k => Array(w[k]).fill(k)), out = [];
+    while (MIXK.some(k => q[k].length)) for (const k of motif) if (q[k].length) out.push(q[k].shift());
+    return out.concat(fin);
+  }
+  function compter(quoi, k) {
+    if (!k) return;
+    const st = load('slMix', {}); st[k] = st[k] || {}; st[k][quoi] = (st[k][quoi] || 0) + 1; save('slMix', st);
+    try { if (window.goatcounter && goatcounter.count) goatcounter.count({ path: 'social-grader/' + { v: 'vu', c: 'geste', d: 'depart' }[quoi] + '/' + k, title: '', event: true }); } catch (e) { /* rien */ }
+  }
+  const mixGeste = id => { if (V.onglet === 'grader' && !parts()[1]) compter('c', mixCat.get(String(id))); };
+  const mixDepart = () => { if (mixDernier) { compter('d', mixCat.get(mixDernier)); mixDernier = ''; } };
+  let mixObs = null;
+  function observer() {
+    if (mixObs) mixObs.disconnect();
+    if (V.onglet !== 'grader' || parts()[1] || !('IntersectionObserver' in window)) return;
+    mixObs = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return;
+      const id = e.target.dataset.pid; mixDernier = id;
+      if (!mixVu.has(id)) { mixVu.add(id); compter('v', mixCat.get(id)); }
+    }), { threshold: 0.6 });
+    app.querySelectorAll('.so-post[data-pid]').forEach(el => mixObs.observe(el));
+  }
+  document.addEventListener('click', e => { const l = e.target.closest && e.target.closest('.so-post a[href^="#/salles/p/"]'); if (l) mixGeste(l.closest('[data-pid]').dataset.pid); }, true);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && isHere() && V.onglet === 'grader') mixDepart(); });
 
   /* ---------- Dessin d'une publication ---------- */
   // Icônes au trait (pas d'emoji)
@@ -196,7 +280,55 @@
     }
     const txt = p.texte ? `<p class="so-txt" data-noi18n>${esc(p.texte)}</p>` : '';
     const pied = `<div class="so-acts"><button class="so-act${p.j_aime ? ' on' : ''}" data-so="aime" data-id="${p.id}" aria-pressed="${!!p.j_aime}">${p.j_aime ? '♥' : '♡'} ${p.aime}</button>${detail ? `<span class="so-act">${ICO.com} ${p.nb_com}</span>` : `<a class="so-act" href="#/salles/p/${p.id}" aria-label="${tr('Commentaires')}">${ICO.com} ${p.nb_com}</a>`}</div>`;
-    return `<article class="so-post" data-pid="${p.id}">${tete}${corps}${blocVote(p)}${txt}${suiviGrade(p, detail)}${pied}</article>`;
+    const why = !detail && V.onglet === 'grader' && p._why && !p.mon_vote ? `<div class="so-why${p._ic === '1' ? ' n' : ''}" data-noi18n><i aria-hidden="true">${p._ic}</i>${esc(p._why)}</div>` : '';
+    return `<article class="so-post" data-pid="${p.id}">${tete}${why}${corps}${blocVote(p)}${txt}${suiviGrade(p, detail)}${pied}</article>`;
+  }
+
+  // Rang « Œil de grader » d'un compte qui a un pseudo (04/12/2026, demandé par Jérémie : abonnés + rang sur le profil)
+  const lireRang = uid => fetch((typeof SHARE_API === 'string' ? SHARE_API : '') + '/api/rang?u=' + encodeURIComponent(uid), { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : null).then(o => o && Number.isInteger(o.rang) ? o.rang : null).catch(() => null);
+  const RANG_OK = r => r != null && typeof RANGS_NOMS !== 'undefined' && RANGS_NOMS[r];
+  const rangTxt = r => RANG_OK(r) ? `<span class="so-rang">${typeof badgeRang === 'function' ? badgeRang(r, 28) : ''}<b>${esc(F(RANGS_NOMS[r]))}</b></span>` : '';
+  /* ---------- Onglet « Moi » (04/12/2026) ----------
+     Retour de Jérémie : trop de boutons et une page vide. Un seul bloc profil (tout le bloc mène au profil), puis
+     « Pour bien démarrer » (5 petites choses à faire, cochées toutes seules) et « Tes cartes à montrer » (sa collection,
+     de la plus chère à la moins chère ; toucher une carte ouvre la publication avec son nom). Toujours quelque chose à faire. */
+  let moiInfo = null; // { cle, vote, suivi, salle } lu à l'ouverture de l'onglet
+  async function chargerMoi() {
+    if (!me) return; const cle = me.id; if (moiInfo && moiInfo.cle === cle && Date.now() - moiInfo.t < 60000) return;
+    moiInfo = { cle, t: Date.now() };
+    try {
+      const c = await client(); if (profil === undefined) await lireProfil();
+      const [vo, ab, sa, nb, rang] = await Promise.all([
+        c.from('sl_votes').select('post_id', { count: 'exact', head: true }).eq('user_id', me.id),
+        c.from('sl_abonnements').select('suivi', { count: 'exact', head: true }).eq('suiveur', me.id),
+        c.from('sl_salles').select('user_id').eq('user_id', me.id).maybeSingle(),
+        c.from('sl_abonnements').select('suiveur', { count: 'exact', head: true }).eq('suivi', me.id), lireRang(me.id)]);
+      Object.assign(moiInfo, { vote: (vo.count || 0) > 0, suivi: (ab.count || 0) > 0, salle: !!sa.data, nb: nb.count || 0, rang });
+    } catch (e) { /* sans réseau : la liste reste sans coches */ }
+    if (V.onglet === 'moi') dessiner();
+  }
+  const CHEV = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  function blocMoi() {
+    if (!me) return `<div class="so-blk so-moi"><div class="so-moi-l"><span class="grow small">${tr('Connecte-toi pour voir ton profil : tes publications, tes abonnés et ton score « Bon œil ».')}</span><a class="btn small primary" href="#/reglages?compte=connecter">${tr('Me connecter')}</a></div></div>`;
+    chargerMoi();
+    const pseudo = profil && profil.pseudo, mi = moiInfo || {};
+    const prof = `<a class="so-blk so-prof so-moi-prof" href="#/salles/moi">${av(me.id, pseudo || '?', 'g')}<span class="grow"><b>${pseudo ? esc(pseudo) : tr('Mon profil')}</b>${pseudo ? `<span class="so-prof-l">${rangTxt(mi.rang)}<span class="small">${F(mi.nb > 1 ? '{0} abonnés' : '{0} abonné', mi.nb || 0)}</span></span>` : `<span class="small">${tr('Pas encore de pseudo')}</span>`}</span>${CHEV}</a>`;
+    const salleOk = window.CallItSalle && CallItSalle.dispo();
+    const etapes = [
+      ['monpseudo', tr('Choisir ton pseudo'), !!pseudo],
+      ['publier', tr('Publier ta première carte'), fil.posts.length > 0],
+      ['allervoter', tr('Voter sur une carte « À grader ? »'), !!mi.vote],
+      ['allersuivre', tr('Suivre un collectionneur'), !!mi.suivi],
+      ...(salleOk ? [['sallepub', tr('Publier ta salle 3D'), !!mi.salle]] : [])];
+    const faites = etapes.filter(e => e[2]).length;
+    const liste = faites === etapes.length ? '' : `<div class="so-blk so-moi"><div class="so-moi-h"><b class="grow">${tr('Pour bien démarrer')}</b><span class="small">${F('{0} sur {1}', faites, etapes.length)}</span></div>
+      ${etapes.map(([k, l, ok]) => ok ? `<div class="so-moi-l ok"><span class="so-moi-c" aria-hidden="true">✓</span><span class="grow">${l}</span></div>` : `<button class="so-moi-l" data-so="${k}"><span class="so-moi-c" aria-hidden="true"></span><span class="grow">${l}</span>${CHEV}</button>`).join('')}</div>`;
+    const items = typeof vtItems === 'function' ? vtItems().slice(0, 8) : [];
+    const cartes = items.length ? `<div class="so-blk so-moi"><div class="so-moi-h"><b class="grow">${tr('Tes cartes à montrer')}</b><span class="small">${tr('Touche pour publier')}</span></div>
+      <div class="so-moi-cartes">${items.map(x => `<button class="so-moi-carte" data-so="pubcarte" data-k="${esc(x.c.key)}" aria-label="${esc(F('Publier {0}', cardName(x.c)))}">${cimg(x.c, { it: x.it })}</button>`).join('')}</div></div>`
+      : `<a class="so-blk so-moi so-moi-l" href="#/recherche"><span class="grow"><b>${tr('Ajoute tes cartes')}</b><span class="small" style="display:block">${tr('Elles apparaîtront ici, prêtes à être montrées.')}</span></span>${CHEV}</a>`;
+    return prof + liste + cartes;
   }
 
   /* ---------- Écrans ---------- */
@@ -208,11 +340,12 @@
     let liste;
     if (fil.err) liste = `<div class="so-vide"><p>${esc(fil.err)}</p><button class="btn" data-so="recharger">${tr('Réessayer')}</button></div>`;
     else if (!fil.posts.length && fil.charge) liste = `<div class="so-vide small">${tr('Chargement…')}</div>`;
+    else if (!fil.posts.length && V.onglet === 'moi') liste = `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`;
     else if (!fil.posts.length) liste = `<div class="so-vide"><p>${V.onglet === 'abos' ? tr('Tu ne suis encore personne. Touche « Suivre » sur une publication.') : V.onglet === 'moi' ? tr('Tu n’as encore rien publié.') : tr('Rien pour l’instant. Sois le premier à publier !')}</p><button class="btn primary" data-so="publier">+ ${tr('Publier')}</button></div>`;
     else liste = fil.posts.map(p => carte(p)).join('') + (fil.fin ? '' : `<button class="btn so-plus-btn" data-so="encore">${fil.charge ? tr('Chargement…') : tr('Voir plus')}</button>`);
     const accueil = load('slAccueilVu', false) ? '' : `<div class="so-blk so-accueil"><div class="so-accueil-h"><b class="grow">${tr('Bienvenue dans le Social')}</b><button class="iconbtn so-plus" data-so="accueilvu" aria-label="${tr('Fermer')}">✕</button></div><p class="small" style="margin:4px 0 0">${tr('Montre tes cartes, demande aux autres si elles valent le grading, vote sur les leurs et visite leurs salles 3D.')}</p></div>`;
-    const maSalle = V.onglet === 'moi' && window.CallItSalle && CallItSalle.dispo() ? `<div class="so-blk row"><span class="grow small">${tr('Ta salle 3D reste privée tant que tu ne la publies pas.')}</span><a class="btn small" href="#/salle?publier=1">${tr('Publier ma salle')}</a></div>` : '';
-    return `<div class="so">${tete}${ch}<div class="so-feed">${accueil}${maSalle}${liste}</div></div>${tabs('salles')}`;
+    const moiTete = V.onglet === 'moi' ? blocMoi() : '';
+    return `<div class="so">${tete}${ch}<div class="so-feed">${V.onglet === 'moi' ? '' : accueil}${moiTete}${liste}</div></div>${tabs('salles')}`;
   }
   function ecranPost(id) {
     const x = cache.get('p' + id);
@@ -223,19 +356,25 @@
     const cmp = p.a_grader && (p.mon_vote || moi || (p.grade && p.grade.etat === 'recue')) ? `<div class="so-blk"><div class="so-cmp"><div><span class="small">${tr('Analyse CallIt!')}</span><b>${p.carte && p.carte.note ? esc(noteTxt(p.carte.note)) : '–'}</b> <span class="small">${tr('au mieux')}</span></div><div><span class="small">${tr('Avis de la communauté')}</span><b>${p.note_moy != null ? esc(noteTxt(p.note_moy)) : '–'}</b> <span class="small">${F(p.oui + p.non > 1 ? '{0} votes' : '{0} vote', p.oui + p.non)}</span></div></div>${p.mon_vote ? `<div class="small" style="margin-top:6px">${F('Tu as voté {0}.', (p.mon_vote.oui ? tr('oui') : tr('non')) + (p.mon_vote.note != null ? ', ' + noteTxt(p.mon_vote.note) : ''))} <button class="linkbtn" data-so="voir" data-id="${p.id}">${tr('Changer')}</button></div>` : ''}</div>` : '';
     const suivi = moi && p.a_grader ? (!p.grade ? `<div class="so-blk row"><span class="grow small">${tr('Tu l’envoies faire grader ? Dis-le, les votants verront qui avait raison.')}</span><button class="btn small" data-so="envoyee" data-id="${p.id}">${tr('Envoyée')}</button></div>`
       : p.grade.etat === 'envoyee' ? `<div class="so-blk row"><span class="grow small">${tr('Ta carte est revenue ? Entre la note et le numéro du certificat.')}</span><button class="btn small" data-so="recue" data-id="${p.id}">${tr('Note reçue')}</button></div>` : '') : '';
-    const coms = (x.coms || []).map(c => `<div class="so-com">${av(c.user_id, c.pseudo, 'p')}<div class="grow"><a class="so-name" href="#/salles/u/${c.user_id}">${esc(c.pseudo || '?')}</a>${c.vote ? `<span class="so-vt">${c.vote.oui ? tr('oui') : tr('non')}${c.vote.note != null ? ' · ' + esc(noteTxt(c.vote.note)) : ''}</span>` : ''}<div data-noi18n>${esc(c.texte)}</div><div class="small">${quand(c.cree)}${(me && (c.user_id === me.id || moi)) ? ` · <button class="linkbtn" data-so="suppcom" data-c="${c.id}">${tr('Supprimer')}</button>` : me ? ` · <button class="linkbtn" data-so="signaler" data-t="commentaire" data-c="${c.id}">${tr('Signaler')}</button>` : ''}</div></div></div>`).join('');
+    const coms = (x.coms || []).map(c => `<div class="so-com">${av(c.user_id, c.pseudo, 'p')}<div class="grow"><a class="so-name" href="#/salles/u/${c.user_id}">${esc(c.pseudo || '?')}</a>${c.vote ? `<span class="so-vt">${c.vote.oui ? tr('oui') : tr('non')}${c.vote.note != null ? ' · ' + esc(noteTxt(c.vote.note)) : ''}</span>` : ''}<div data-noi18n>${esc(c.texte)}</div><div class="small so-com-pied"><button class="so-act so-com-aime${c.j_aime ? ' on' : ''}" data-so="aimecom" data-id="${c.id}" data-p="${p.id}" aria-pressed="${!!c.j_aime}" aria-label="${tr('J’aime')}">${c.j_aime ? '♥' : '♡'}${c.aime ? ' ' + c.aime : ''}</button> · ${quand(c.cree)}${(me && (c.user_id === me.id || moi)) ? ` · <button class="linkbtn" data-so="suppcom" data-c="${c.id}">${tr('Supprimer')}</button>` : me ? ` · <button class="linkbtn" data-so="signaler" data-t="commentaire" data-c="${c.id}">${tr('Signaler')}</button>` : ''}</div></div></div>`).join('');
     const ecrire = p.commentaires_ok ? `<form class="so-ecrire" data-so-form="com" data-id="${p.id}"><input class="fld" name="t" maxlength="500" placeholder="${tr('Écrire un commentaire…')}" autocomplete="off"><button class="btn">${tr('Envoyer')}</button></form>` : `<div class="small">${tr('Commentaires fermés par l’auteur.')}</div>`;
-    return `<div class="so">${tete}<div class="so-feed">${carte(p, true)}${cmp}${suivi}<div class="so-blk"><b>${F(p.nb_com > 1 ? '{0} commentaires' : '{0} commentaire', p.nb_com)}</b>${coms}${ecrire}</div></div></div>`;
+    return `<div class="so">${tete}<div class="so-feed">${carte(p, true)}${lienOk(p.carte && p.carte.lien) ? `<a class="so-blk row so-lien-an" href="${esc(lienOk(p.carte.lien))}" target="_blank" rel="noopener"><span class="grow"><b>${tr('Voir l’analyse')}</b><span class="small" style="display:block">${tr('Défauts, gros plans et centrage')}</span></span><span class="btn small">${tr('Ouvrir')}</span></a>` : ''}${cmp}${suivi}<div class="so-blk"><b>${F(p.nb_com > 1 ? '{0} commentaires' : '{0} commentaire', p.nb_com)}</b>${coms}${ecrire}</div></div></div>`;
   }
   function ecranProfil(uid) {
     const x = cache.get('u' + uid), moi = me && me.id === uid;
-    const tete = `<div class="top">${backBtn()}<h1 class="title grow">${x && x.pseudo ? esc(x.pseudo) : tr('Collectionneur')}</h1>${x && x.pseudo && !moi ? `<button class="iconbtn" data-so="plusu" data-u="${uid}" aria-label="${tr('Plus')}">⋯</button>` : ''}</div>`;
+    const tete = `<div class="top">${backBtn()}<h1 class="title grow">${x && x.pseudo ? esc(x.pseudo) : moi ? tr('Mon profil') : tr('Collectionneur')}</h1>${x && x.pseudo && !moi ? `<button class="iconbtn" data-so="plusu" data-u="${uid}" aria-label="${tr('Plus')}">⋯</button>` : ''}</div>`;
     if (!x || x.charge) return `<div class="so">${tete}<div class="so-vide small">${tr('Chargement…')}</div></div>`;
+    // Son propre profil sans pseudo (04/12/2026) : proposer d'en choisir un au lieu de « n'existe plus »
+    if (!x.pseudo && moi) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Choisis un pseudo pour avoir ton profil : tes publications, tes abonnés et ton score « Bon œil ». Les autres ne voient que ton pseudo.')}</p><button class="btn primary" data-so="monpseudo">${tr('Choisir mon pseudo')}</button></div></div>`;
     if (!x.pseudo) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Ce profil n’existe plus ou n’est pas visible.')}</p></div></div>`;
     const o = x.oeil || { total: 0, justes: 0 };
-    const info = `<div class="so-blk so-prof">${av(uid, x.pseudo, 'g')}<div class="grow"><div class="small">${F(x.nb > 1 ? '{0} abonnés' : '{0} abonné', x.nb || 0)}</div>${o.total ? `<span class="so-oeil">◉ ${tr('Bon œil')} ${o.justes}/${o.total}</span>` : `<span class="small">${tr('Bon œil : pas encore de carte revenue gradée')}</span>`}</div>${moi ? '' : `<button class="btn ${x.suivi ? '' : 'primary'}" data-so="${x.suivi ? 'nesuisplus' : 'suivre'}" data-u="${uid}">${x.suivi ? tr('Abonné') : tr('Suivre')}</button>`}</div>`;
+    const info = `<div class="so-blk so-prof">${av(uid, x.pseudo, 'g')}<div class="grow"><div class="so-prof-l">${rangTxt(x.rang)}<span class="small">${F(x.nb > 1 ? '{0} abonnés' : '{0} abonné', x.nb || 0)}</span></div>${o.total ? `<span class="so-oeil">◉ ${tr('Bon œil')} ${o.justes}/${o.total}</span>` : `<span class="small">${tr('Bon œil : pas encore de carte revenue gradée')}</span>`}</div>${moi ? '' : `<button class="btn ${x.suivi ? '' : 'primary'}" data-so="${x.suivi ? 'nesuisplus' : 'suivre'}" data-u="${uid}">${x.suivi ? tr('Abonné') : tr('Suivre')}</button>`}</div>`;
     const salle = x.salle ? `<a class="so-blk row" href="#/salle/v/${uid}"><span class="grow"><b>${tr('Sa salle 3D')}</b></span><span class="btn small">${tr('Visiter')}</span></a>` : '';
     return `<div class="so">${tete}<div class="so-feed">${info}${salle}${(x.posts || []).map(p => carte(p)).join('') || `<div class="so-vide small">${tr('Rien de publié pour l’instant.')}</div>`}</div></div>`;
+  }
+  function ecranMoi() {
+    const tete = `<div class="top">${backBtn()}<h1 class="title grow">${tr('Mon profil')}</h1></div>`;
+    return `<div class="so">${tete}<div class="so-vide"><p>${tr('Connecte-toi pour voir ton profil : tes publications, tes abonnés et ton score « Bon œil ».')}</p><a class="btn primary" href="#/reglages?compte=connecter">${tr('Me connecter')}</a></div></div>`;
   }
   function ecranModeration() {
     const x = cache.get('mod');
@@ -255,9 +394,12 @@
     if (!isHere()) return;
     const [, a, b] = parts();
     const y = scrollY;
-    app.innerHTML = a === 'p' ? ecranPost(b) : a === 'u' ? ecranProfil(b) : a === 'moderation' ? ecranModeration() : ecranFil();
+    // #/salles/moi (04/12/2026) : « Mon profil » du menu et des Réglages ; connecté, on passe à son profil
+    if (a === 'moi' && me) { location.replace('#/salles/u/' + me.id); return; }
+    app.innerHTML = a === 'p' ? ecranPost(b) : a === 'u' ? ecranProfil(b) : a === 'moi' ? ecranMoi() : a === 'moderation' ? ecranModeration() : ecranFil();
     if (typeof i18nApply === 'function') i18nApply(app);
     scrollTo(0, y);
+    if (a !== 'p' && a !== 'u') observer();
   }
 
   /* ---------- Chargements par écran ---------- */
@@ -270,6 +412,10 @@
       const ids = [...new Set(cl.map(x => x.user_id))];
       const [pr, vo] = ids.length ? await Promise.all([c.from('sl_profils').select('user_id,pseudo').in('user_id', ids), c.from('sl_votes').select('user_id,oui,note').eq('post_id', id).in('user_id', ids)]) : [{ data: [] }, { data: [] }];
       const ps = new Map((pr.data || []).map(x => [x.user_id, x.pseudo])), vs = new Map((vo.data || []).map(x => [x.user_id, x]));
+      // j'aime des commentaires (une ligne par j'aime) : nombre + le mien ; les plus aimés passent en haut
+      const cids = cl.map(x => x.id), ai = cids.length ? ((await c.from('sl_aime_com').select('com_id,user_id').in('com_id', cids)).data || []) : [];
+      cl.forEach(x => { const l = ai.filter(a => a.com_id === x.id); x.aime = l.length; x.j_aime = !!(me && l.some(a => a.user_id === me.id)); });
+      cl.sort((a, b) => (b.aime - a.aime) || String(a.cree).localeCompare(String(b.cree)));
       // l'avis des autres reste caché tant que je n'ai pas voté (sauf l'auteur et une fois la carte revenue)
       const montre = post && (post.mon_vote || (me && post.user_id === me.id) || (post.grade && post.grade.etat === 'recue'));
       cache.set(k, { post, coms: cl.filter(x => ps.has(x.user_id)).map(x => ({ ...x, pseudo: ps.get(x.user_id), vote: montre ? vs.get(x.user_id) : null })) });
@@ -280,11 +426,11 @@
     const k = 'u' + uid; cache.set(k, { charge: true }); dessiner();
     try {
       const c = await client();
-      const [pr, posts, oeil, ab, sa] = await Promise.all([
+      const [pr, posts, oeil, ab, sa, rang] = await Promise.all([
         c.from('sl_profils').select('pseudo').eq('user_id', uid).maybeSingle(), page('profil', null, uid), c.rpc('sl_bon_oeil', { qui: uid }),
-        c.from('sl_abonnements').select('suiveur').eq('suivi', uid), c.from('sl_salles').select('user_id').eq('user_id', uid).maybeSingle()]);
+        c.from('sl_abonnements').select('suiveur').eq('suivi', uid), c.from('sl_salles').select('user_id').eq('user_id', uid).maybeSingle(), lireRang(uid)]);
       const abos = ab.data || [];
-      cache.set(k, { pseudo: pr.data && pr.data.pseudo, posts, oeil: oeil.data, nb: abos.length, suivi: !!(me && abos.some(x => x.suiveur === me.id)), salle: !!sa.data });
+      cache.set(k, { pseudo: pr.data && pr.data.pseudo, posts, oeil: oeil.data, nb: abos.length, suivi: !!(me && abos.some(x => x.suiveur === me.id)), salle: !!sa.data, rang });
     } catch (e) { cache.set(k, {}); }
     dessiner();
   }
@@ -331,24 +477,34 @@
     const peutVoter = p.a_grader && !(me && p.user_id === me.id) && !(p.grade && p.grade.etat === 'recue');
     const d = document.createElement('dialog'); d.className = 'so-vue';
     const draw = () => {
-      d.innerHTML = `<div class="so-vue-in"><div class="so-vue-top"><button class="iconbtn" data-v="x" aria-label="${tr('Fermer')}">✕</button><div class="grow"><b>${esc(p.carte && p.carte.nom || tr(QUOI[p.kind]))}</b><div class="small">${F('de {0}', esc(p.pseudo))}</div></div></div>
-      <div class="so-vue-big"><img src="${vues[cur].u}" alt="" draggable="false"><span class="so-loupe" hidden></span></div>
+      d.innerHTML = `<div class="so-vue-in"><div class="so-vue-top"><button class="iconbtn" data-v="x" aria-label="${tr('Fermer')}">✕</button><div class="grow"><b>${esc(p.carte && p.carte.nom || tr(QUOI[p.kind]))}</b><div class="small">${F('de {0}', esc(p.pseudo))}</div></div>${lienOk(p.carte && p.carte.lien) ? `<a class="btn small so-vue-lien" href="${esc(lienOk(p.carte.lien))}" target="_blank" rel="noopener">${tr('Voir l’analyse')}</a>` : ''}</div>
+      <div class="so-vue-big"><img src="${vues[cur].u}" alt="" draggable="false"><span class="so-vue-aide small">${matchMedia('(pointer: fine)').matches ? tr('Molette ou double clic pour zoomer') : tr('Deux doigts ou double toucher pour zoomer')}</span></div>
       <div class="so-strip">${vues.map((v, i) => `<button class="so-t${i === cur ? ' on' : ''}" data-v="t" data-i="${i}"><img src="${v.u}" alt="">${esc(v.l)}</button>`).join('')}</div>
       ${peutVoter ? `<div class="so-dock"><div class="row"><b class="grow">${tr('Ta note')}</b><span class="small">${tr('facultatif')}</span></div><div class="so-notes">${NOTES.map(n => `<button class="${note === n ? 'on' : ''}" data-v="n" data-n="${n}" aria-pressed="${note === n}">${n}</button>`).join('')}</div>
       <div class="so-dock-b"><button class="btn lg${oui === true ? ' on' : ''}" data-v="o" data-o="1" aria-pressed="${oui === true}">${ICO.oui} ${tr('Oui')}</button><button class="btn lg${oui === false ? ' on' : ''}" data-v="o" data-o="0" aria-pressed="${oui === false}">${ICO.non} ${tr('Non')}</button><button class="btn lg primary" data-v="go"${oui == null ? ' disabled' : ''}>${tr('Voter')}</button></div></div>` : ''}</div>`;
       loupe();
     };
-    // Loupe qui suit le doigt (ou la souris) sur la grande photo
+    // Zoom : deux doigts pour grossir (jusqu'à ×5), un doigt pour se déplacer, double toucher pour ×2,5 ou revenir ; molette sur ordinateur
     const loupe = () => {
-      const big = d.querySelector('.so-vue-big img'), lp = d.querySelector('.so-loupe'); if (!big) return;
-      const bouge = e => { const r = big.getBoundingClientRect(), t = e.touches ? e.touches[0] : e, x = (t.clientX - r.left) / r.width, y = (t.clientY - r.top) / r.height;
-        if (x < 0 || y < 0 || x > 1 || y > 1) { lp.hidden = true; return; }
-        lp.hidden = false; lp.style.left = (t.clientX - r.left - 70) + 'px'; lp.style.top = (t.clientY - r.top - 160) + 'px';
-        lp.style.backgroundImage = `url("${big.src}")`; lp.style.backgroundSize = `${r.width * 3}px ${r.height * 3}px`; lp.style.backgroundPosition = `${-(x * r.width * 3 - 70)}px ${-(y * r.height * 3 - 70)}px`; };
-      big.addEventListener('pointerdown', e => { big.setPointerCapture(e.pointerId); bouge(e); });
-      big.addEventListener('pointermove', e => { if (e.buttons || e.pointerType !== 'mouse') bouge(e); });
-      big.addEventListener('pointerup', () => { lp.hidden = true; });
-      big.addEventListener('pointerleave', () => { lp.hidden = true; });
+      const big = d.querySelector('.so-vue-big img'); if (!big) return;
+      let z = 1, tx = 0, ty = 0, dern = 0; const pts = new Map(); let dep = null;
+      const borne = () => { const w = big.offsetWidth, h = big.offsetHeight, mx = w * (z - 1) / 2, my = h * (z - 1) / 2; tx = Math.max(-mx, Math.min(mx, tx)); ty = Math.max(-my, Math.min(my, ty)); };
+      const pose = anim => { if (z <= 1.01) { z = 1; tx = ty = 0; } borne(); big.style.transition = anim ? 'transform .2s' : 'none'; big.style.transform = `translate(${tx}px, ${ty}px) scale(${z})`; d.querySelector('.so-vue-big').classList.toggle('zoom', z > 1); };
+      // grossir autour d'un point de l'écran (x, y)
+      const vers = (nz, x, y) => { nz = Math.max(1, Math.min(5, nz)); const r = big.parentNode.getBoundingClientRect(), cx = x - (r.left + r.width / 2), cy = y - (r.top + r.height / 2); tx = cx - (cx - tx) * nz / z; ty = cy - (cy - ty) * nz / z; z = nz; };
+      big.addEventListener('pointerdown', e => {
+        big.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pts.size === 2) { const [a, b] = [...pts.values()]; dep = { dist: Math.hypot(a.x - b.x, a.y - b.y), z, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; }
+        else { const t = Date.now(); if (t - dern < 300) { if (z > 1) { z = 1; tx = ty = 0; } else vers(2.5, e.clientX, e.clientY); pose(true); dern = 0; } else dern = t; }
+      });
+      big.addEventListener('pointermove', e => {
+        const old = pts.get(e.pointerId); if (!old) return; const now = { x: e.clientX, y: e.clientY }; pts.set(e.pointerId, now);
+        if (pts.size >= 2 && dep) { const [a, b] = [...pts.values()]; const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; vers(dep.z * Math.hypot(a.x - b.x, a.y - b.y) / dep.dist, mx, my); tx += mx - dep.mx; ty += my - dep.my; dep.mx = mx; dep.my = my; pose(); }
+        else if (z > 1) { tx += now.x - old.x; ty += now.y - old.y; pose(); }
+      });
+      const fin = e => { pts.delete(e.pointerId); if (pts.size < 2) dep = null; };
+      big.addEventListener('pointerup', fin); big.addEventListener('pointercancel', fin);
+      big.parentNode.addEventListener('wheel', e => { e.preventDefault(); vers(z * (e.deltaY < 0 ? 1.25 : 0.8), e.clientX, e.clientY); pose(); }, { passive: false });
     };
     d.addEventListener('click', async e => {
       const b = e.target.closest('[data-v]'); if (!b) return;
@@ -412,6 +568,16 @@
       const essai = q => cv.toBlob(b => !b ? ok(null) : b.size > 600000 && q > .5 ? essai(q - .1) : ok(b), 'image/jpeg', q); essai(.88);
     }; i.onerror = () => ok(null); i.src = f.img; });
   }
+  // Lien court de l'analyse (même page que « Partager ma mesure », 7 jours) : les membres y voient les défauts, les gros plans et le centrage
+  const lienOk = l => l && /^https:\/\/(www\.)?callitcards\.com\/[a-z0-9]{4,12}$/.test(l.u || '') && +l.e > Date.now() ? l.u : '';
+  async function lienAnalyse() {
+    try {
+      const rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return null;
+      const link = await ctrLink(rr, rv, UI); if (!link || !link.code) return null;
+      if (!link.sent) { const bl = await ctrShareImage(UI, rr, rv, link).catch(() => null); if (bl) ctrLinkImage(link, bl, UI, rr, rv); }
+      ctrLinkFaces(link); return link;
+    } catch (e) { return null; }
+  }
   async function depuisAnalyse() {
     if (!(await pret())) return;
     const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null;
@@ -419,6 +585,7 @@
     const info = { kind: 'analyse', jeu: S.game, cle: CTR.key || '', nom: c ? cardName(c) : sc ? sc.name || '' : '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '', note: N && N.hi ? N.hi : null };
     const [r, v] = await Promise.all([faceAnalyse('recto'), faceAnalyse('verso')]);
     if (!r && !v) { toast(tr('Valide d’abord les contours de ta carte.')); return; }
+    info.lienP = lienAnalyse();
     feuillePublier(info, [r && { b: r, r: 'recto', fixe: true }, v && { b: v, r: 'verso', fixe: true }].filter(Boolean));
   }
   // Depuis le fil : photos d'une carte ou d'un classeur (sans la 3D)
@@ -460,7 +627,7 @@
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Partager avec la communauté')}</b>
     <div><b>${esc(titre)}</b>${info.note ? ` <span class="small"><b class="so-n">${esc(noteTxt(info.note))}</b> ${tr('note maximale espérée')}</span>` : ''}</div>
     <div class="so-places"></div>
-    ${info.kind === 'carte' ? `<input class="fld" name="nom" maxlength="80" placeholder="${tr('Nom de la carte (facultatif)')}" autocomplete="off">` : ''}
+    ${info.kind === 'carte' ? `<input class="fld" name="nom" maxlength="80" placeholder="${tr('Nom de la carte (facultatif)')}" autocomplete="off" value="${esc(info.nom || '')}">` : ''}
     <textarea class="fld" name="t" rows="2" maxlength="500" placeholder="${tr('Un mot ? (facultatif)')}"></textarea>
     <div class="so-opts">
       ${info.kind !== 'classeur' ? `<label class="so-opt"><span>${tr('Demander « À grader ? »')}</span><input type="checkbox" name="g"${grader ? ' checked' : ''}></label>` : ''}
@@ -499,6 +666,7 @@
       try {
         const noms = []; for (const x of pris) noms.push(await envoyerPhoto(x.b));
         const carteJ = { photos: noms }; if (!libre) carteJ.roles = pris.map(x => x.r); if (info.cle) carteJ.cle = info.cle; if (info.nom || nom) carteJ.nom = (info.nom || nom).slice(0, 80); if (info.info) carteJ.info = info.info.slice(0, 120); if (info.note) carteJ.note = info.note;
+        if (info.lienP) { const l = await Promise.race([info.lienP, new Promise(ok => setTimeout(() => ok(null), 6000))]); if (l && l.url && l.exp) carteJ.lien = { u: String(l.url).replace('://www.', '://'), e: +l.exp }; }
         const c = await client();
         const { data, error } = await c.from('sl_posts').insert({ kind: info.kind, jeu: info.jeu || null, carte: carteJ, texte: t || null, a_grader: grader, pour, commentaires_ok: coms }).select('id').single();
         if (error) throw error;
@@ -603,7 +771,13 @@
   document.addEventListener('click', async e => {
     const b = e.target.closest && e.target.closest('[data-so]'); if (!b) return;
     const k = b.dataset.so, id = b.dataset.id;
-    if (k === 'onglet') { V.onglet = b.dataset.k; saveV(); chargerFil(false); return; }
+    if (['vote', 'voir', 'aime', 'suivre'].includes(k)) { const art = b.closest('[data-pid]'); if (art) mixGeste(art.dataset.pid); }
+    if (k === 'onglet') { if (V.onglet === 'grader' && b.dataset.k !== 'grader') mixDepart(); V.onglet = b.dataset.k; saveV(); chargerFil(false); return; }
+    if (k === 'allervoter' || k === 'allersuivre') { V.onglet = k === 'allervoter' ? 'grader' : 'pour'; saveV(); chargerFil(false); scrollTo(0, 0); return; }
+    if (k === 'sallepub') { location.hash = '#/salle?publier=1'; return; }
+    if (k === 'pubcarte') { const c = BYKEY.get(b.dataset.k); if (await pret({ k: 'publier' })) feuillePublier({ kind: 'carte', jeu: S.game, nom: c ? cardName(c) : '' }, []); return; }
+    if (k === 'monpseudo' && V.onglet === 'moi' && !parts()[1]) { if (me && await pret()) dessiner(); else if (!me) pret({ k: 'publier' }); return; }
+    if (k === 'monpseudo') { if (me && await pret()) chargerProfil(me.id); return; }
     if (k === 'recharger') { fil.cle = ''; chargerFil(false); return; }
     if (k === 'encore') { chargerFil(true); return; }
     if (k === 'voir') { voir(id); return; }
@@ -616,7 +790,7 @@
     if (k === 'signaler') { if (await pret()) signaler(b.dataset.t, b.dataset.c); return; }
     if (k === 'envoyee' || k === 'recue') { feuilleGrade(id, k); return; }
     if (occupe.has(k + id + b.dataset.u)) return;
-    if (!(await pret({ k, id, u: b.dataset.u, oui: b.dataset.oui }))) return;
+    if (!(await pret({ k, id, u: b.dataset.u, oui: b.dataset.oui, p: b.dataset.p }))) return;
     occupe.add(k + id + b.dataset.u);
     try {
       const c = await client();
@@ -625,6 +799,11 @@
         const avant = p.j_aime; p.j_aime = !avant; p.aime += avant ? -1 : 1; dessiner(); // tout de suite à l'écran
         const r = avant ? await c.from('sl_aime').delete().eq('post_id', p.id).eq('user_id', me.id) : await c.from('sl_aime').insert({ post_id: p.id });
         if (r.error && r.error.code !== '23505') { p.j_aime = avant; p.aime += avant ? 1 : -1; dessiner(); toast(tr('Envoi impossible. Réessaie plus tard.')); }
+      } else if (k === 'aimecom') {
+        const x = cache.get('p' + b.dataset.p), cm = x && (x.coms || []).find(y => String(y.id) === String(id)); if (!cm) return;
+        const avant = cm.j_aime; cm.j_aime = !avant; cm.aime += avant ? -1 : 1; dessiner();
+        const r = avant ? await c.from('sl_aime_com').delete().eq('com_id', cm.id).eq('user_id', me.id) : await c.from('sl_aime_com').insert({ com_id: cm.id });
+        if (r.error && r.error.code !== '23505') { cm.j_aime = avant; cm.aime += avant ? 1 : -1; dessiner(); toast(tr('Envoi impossible. Réessaie plus tard.')); }
       } else if (k === 'vote') {
         await voter(id, b.dataset.oui === '1', null);
       } else if (k === 'suivre' || k === 'nesuisplus') {
@@ -666,11 +845,14 @@
       document.body.dataset.face = G() ? 'galerie' : 'marche';
       document.title = tr('Social') + ' · CallIt!';
       const h = location.hash;
+      // « Mon profil » : redessiné à chaque fois, pour suivre la connexion (le compte peut arriver après l'ouverture)
+      if (parts()[1] === 'moi') { derniere = h; dessiner(); return; }
       if (h !== derniere) { derniere = h; if (me && profil === undefined) lireProfil(); charger(); if (!parts()[1]) rappel(); }
       if (me) setTimeout(reprendre, 600);
       else dessiner();
       return;
     }
+    if (derniere) mixDepart();
     derniere = '';
     baseRender(keepFocus);
   };

@@ -15,18 +15,35 @@
   let app = ''; try { app = localStorage.getItem('callit.appareil') || ''; if (!/^[a-z0-9]{16,40}$/.test(app)) { app = Array.from(crypto.getRandomValues(new Uint8Array(20)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join(''); localStorage.setItem('callit.appareil', app); } } catch (e) { app = ''; }
   const faces = ['recto', 'verso'].filter(k => C.faces[k]);
   let R = C.init || { personnes: 0, defauts: [], centrage: {} }, moi = { d: [], v: {}, n: null, c: {}, dt: false }, monId = '', face = faces[0] || 'recto', mode = '', feuille = null, ctrEd = null;
-  const api = (p, o) => fetch('/api/analyse/' + C.code + '/' + p, o).then(r => r.ok ? r.json() : Promise.reject(r.status));
+  /* Compte CallIt! connecté sur ce navigateur (même site que l'appli) : ses avis lui rapportent des points.
+     Jeton encore valable : lu tel quel ; expiré : la bibliothèque Supabase de l'appli le renouvelle. Sinon, sans compte. */
+  const SUPA = { url: 'https://gumeodpxjyjtkihynnsu.supabase.co', key: 'sb_publishable_y02CYGCGjZsO-PkMXFo5-w_ApGd1ilc' };
+  let jetonP = null;
+  const jeton = () => jetonP || (jetonP = (async () => {
+    let s = null; try { s = JSON.parse(localStorage.getItem('sb-gumeodpxjyjtkihynnsu-auth-token') || 'null'); } catch (e) { return ''; }
+    if (!s || !s.refresh_token) return '';
+    if (s.access_token && s.expires_at && s.expires_at * 1000 > Date.now() + 60e3) return s.access_token;
+    try {
+      if (!window.supabase) await new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = '/vendor/supabase/supabase.js'; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+      const c = window.supabase.createClient(SUPA.url, SUPA.key, { auth: { persistSession: true, autoRefreshToken: false, detectSessionInUrl: false } });
+      const { data } = await c.auth.getSession(); return data.session ? data.session.access_token : '';
+    } catch (e) { return ''; }
+  })());
+  const avecJeton = async (o = {}) => { const j = await jeton(); return j ? { ...o, headers: { ...(o.headers || {}), authorization: 'Bearer ' + j } } : o; };
+  const api = async (p, o) => fetch('/api/analyse/' + C.code + '/' + p, await avecJeton(o)).then(r => r.ok ? r.json() : Promise.reject(r.status));
+  let pts = null, qui = null, cla = null;
+  const chargerPts = async () => { if (!(await jeton())) return; try { const r = await fetch('/api/points/moi', await avecJeton()); if (r.ok) { pts = await r.json(); dessine(); } } catch (e) { /* sans points */ } };
   const toast = t => { const d = document.createElement('div'); d.className = 'av-toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); };
 
   async function charger() {
-    try { const r = await api('avis' + (app ? '?app=' + app : '')); if (r.cache) { R = { cache: true }; } else { R = r; if (r.moi) { monId = r.moi.id; moi = { d: place(r.moi.d || []), v: r.moi.v || {}, n: r.moi.n == null ? null : r.moi.n, c: r.moi.c || {}, dt: !!r.moi.dt }; } } } catch (e) { /* on garde ce que la page a reçu */ }
+    try { const r = await fetch('/api/analyse/' + C.code + '/avis' + (app ? '?app=' + app : '')).then(x => x.ok ? x.json() : Promise.reject(x.status)); if (r.cache) { R = { cache: true }; } else { R = r; if (r.moi) { monId = r.moi.id; moi = { d: place(r.moi.d || []), v: r.moi.v || {}, n: r.moi.n == null ? null : r.moi.n, c: r.moi.c || {}, dt: !!r.moi.dt }; } } } catch (e) { /* on garde ce que la page a reçu */ }
     dessine();
   }
   // Les défauts gardent leur place (leur numéro sert aux votes des autres) : un défaut retiré laisse un trou
   function place(l) { const a = []; l.forEach(x => { a[x.i] = { f: x.f, x: x.x, y: x.y, t: x.t, a: x.a }; }); for (let i = 0; i < a.length; i++) if (!a[i]) a[i] = null; return a; }
   async function envoyer(msg) {
     if (!app) { toast(T.erreur); return false; }
-    try { const r = await api('avis', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ app, ...moi }) }); monId = r.id || monId; if (msg) toast(msg); await charger(); return true; }
+    try { const r = await api('avis', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ app, ...moi }) }); monId = r.id || monId; if (msg) toast(msg); await charger(); chargerPts(); return true; }
     catch (e) { toast(T.erreur); return false; }
   }
   const nom = d => d.t === 'autre' && d.a ? d.a : T.types[d.t] || d.t;
@@ -40,7 +57,7 @@
     const seg = faces.length > 1 ? `<div class="av-seg">${faces.map(k => `<button type="button" data-av="face" data-v="${k}" class="${k === face ? 'on' : ''}">${esc(C.T[k])}</button>`).join('')}</div>` : '';
     const row = (d, n) => {
       const mv = d.id.startsWith(monId) && monId ? 0 : moi.v[d.id] || 0, mien = monId && d.id.startsWith(monId);
-      return `<div class="av-it${d.retenu ? '' : ' off'}" id="av-${d.id}"><span class="av-n${d.retenu ? '' : ' k'}">${n}</span><div class="av-tx"><b>${esc(nom(d))}</b><small>${esc(d.retenu ? sous(d) : T.pasRetenu)}</small></div>
+      return `<div class="av-it${d.retenu ? '' : ' off'}" id="av-${d.id}"><span class="av-n${d.retenu ? '' : ' k'}">${n}</span><div class="av-tx"><b>${esc(nom(d))}</b><small>${esc(d.retenu ? sous(d) : T.pasRetenu)}${d.qui ? ` · <button type="button" class="lnk av-qui" data-av="qui" data-id="${d.id}">${esc(T.qui)}</button>` : ''}</small></div>
       ${mien ? `<button type="button" class="av-vt" data-av="retirer" data-id="${d.id}">${esc(T.retirer)}</button>` : `<button type="button" class="av-vt${mv > 0 ? ' on' : ''}" data-av="oui" data-id="${d.id}" aria-label="${esc(T.voit)}">✓ ${d.oui}</button><button type="button" class="av-vt${mv < 0 ? ' no' : ''}" data-av="non" data-id="${d.id}" aria-label="${esc(T.voitPas)}">✕ ${d.non}</button>`}</div>`;
     };
     root.innerHTML = `<div class="av-top">
@@ -54,8 +71,11 @@
       ${mode === 'ajout' ? `<div class="small av-hint">${esc(T.touche)}</div>` : ''}
       ${D.length ? `<div class="list av-list">${D.map((d, i) => row(d, i + 1)).join('')}</div><div class="row sp small"><span>${esc(T.legende)}</span><button type="button" class="lnk" data-av="signaler">${esc(T.signaler)}</button></div>`
         : `<div class="row sp small"><span></span><button type="button" class="lnk" data-av="signaler">${esc(T.signaler)}</button></div>`}
-      <div class="row"><button type="button" class="btn s${moi.dt ? ' on' : ''}" data-av="doute" aria-pressed="${moi.dt}">${esc(moi.dt ? '✓ ' + T.doute : T.doute)}</button><span class="small">${esc(T.douteS)}</span></div>`;
-    feuilleDessine(); ctrDessine();
+      <div class="row"><button type="button" class="btn s${moi.dt ? ' on' : ''}" data-av="doute" aria-pressed="${moi.dt}">${esc(moi.dt ? '✓ ' + T.doute : T.doute)}</button><span class="small">${esc(T.douteS)}</span></div>
+      ${pts ? `<div class="box row sp av-oeil"><span class="av-rg r${pts.rang}" aria-hidden="true"></span><div style="flex:1;min-width:0"><div class="small">${esc(T.tonOeil)}</div><b>${esc(T.rangs[pts.rang])}</b><div class="small">${esc(fmt(T.pts, pts.total))}${pts.mois ? ' · ' + esc(fmt(T.ptsMois, pts.mois)) : ''}${pts.place ? ' (' + esc(fmt(T.place, pts.place)) + ')' : ''}</div></div><button type="button" class="btn s" data-av="classement">${esc(T.classer)}</button></div>`
+        : `<div class="box row sp av-oeil"><span class="small" style="flex:1">${esc(T.gagner).replace('CallIt!', 'Call<i class="it">It!</i>')}</span><a class="btn s" href="/#/reglages">${esc(T.connecter)}</a></div>
+      <div class="row"><button type="button" class="lnk" data-av="classement">${esc(T.classement)}</button></div>`}`;
+    feuilleDessine(); ctrDessine(); quiDessine();
   }
 
   // Feuille « Qu'est-ce que c'est ? » après avoir touché la carte
@@ -71,6 +91,28 @@
       <div class="small" style="margin-top:10px">${esc(T.taNote)}</div>
       <div class="av-chips">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<button type="button" class="chip${f.n === n ? ' on' : ''}" data-av="note" data-v="${n}">${n}</button>`).join('')}</div>
       <div class="row sp" style="margin-top:14px"><button type="button" class="btn s" data-av="fermer">${esc(T.annuler)}</button><div class="row"><span class="small">${esc(T.unAvis)}</span><button type="button" class="btn p" data-av="envoyer"${f.t && (f.t !== 'autre' || (f.a || '').trim()) ? '' : ' disabled'}>${esc(T.envoyer)}</button></div></div>`;
+  }
+
+  // « Qui le voit ? » (comme les réactions Facebook) et « Classement du mois » : une feuille en bas de l'écran
+  function quiDessine() {
+    let el = document.getElementById('av-qui');
+    if (!qui) { if (el) el.remove(); if (!feuille && !ctrEd) { const v = document.getElementById('av-dim'); if (v) v.remove(); } return; }
+    if (!document.getElementById('av-dim')) document.body.insertAdjacentHTML('beforeend', '<div id="av-dim" class="av-dim" data-av="fermer"></div>');
+    if (!el) { el = document.createElement('div'); el.id = 'av-qui'; el.className = 'av-sheet'; document.body.appendChild(el); }
+    const pers = x => `<div class="av-it"><span class="av-rg r${x.r}" aria-hidden="true"></span><div class="av-tx"><b>${esc(x.p)}</b><small>${esc(T.rangs[x.r])}</small></div>${x.n != null ? `<span class="num">${esc(fmt(T.pts, x.n))}</span>` : ''}</div>`;
+    if (qui.cla) {
+      const c = cla;
+      el.innerHTML = `<div class="av-grab"></div><b class="h2">${esc(T.classement)}</b>${!c ? '<div class="small">…</div>' : c.top.length ? `<div class="list">${c.top.map((x, i) => pers({ ...x, p: (i + 1) + '. ' + x.p })).join('')}</div>` : `<div class="small">${esc(T.videC)}</div>`}
+        <div class="row sp"><span></span><button type="button" class="btn s" data-av="fermer">${esc(T.fermer)}</button></div>`;
+      return;
+    }
+    const d = (R.defauts || []).find(x => x.id === qui.id); if (!d || !d.qui) { qui = null; quiDessine(); return; }
+    const L = d.qui[qui.s > 0 ? 'oui' : 'non'];
+    const reste = [L.m ? (L.m > 1 ? fmt(T.membres, L.m) : T.membre1) : '', L.s ? (L.s > 1 ? fmt(T.sans, L.s) : T.sans1) : ''].filter(Boolean);
+    el.innerHTML = `<div class="av-grab"></div><div class="row sp"><b class="h2">${esc(T.quiT)}</b><span class="av-tag">${esc(nom(d))}</span></div>
+      <div class="av-seg" style="align-self:flex-start"><button type="button" data-av="quis" data-v="1" class="${qui.s > 0 ? 'on' : ''}">✓ ${d.oui}</button><button type="button" data-av="quis" data-v="-1" class="${qui.s < 0 ? 'on' : ''}">✕ ${d.non}</button></div>
+      ${L.c.length ? `<div class="list">${L.c.map(pers).join('')}</div>` : ''}${reste.length ? `<div class="small">${esc(reste.join(' · '))}</div>` : ''}${!L.c.length && !reste.length ? `<div class="small">${esc(T.personne)}</div>` : ''}
+      <div class="row sp"><span></span><button type="button" class="btn s" data-av="fermer">${esc(T.fermer)}</button></div>`;
   }
 
   // Ajuster le centrage : 4 traits bleus (bord de la carte) et 4 verts (début du dessin), à faire glisser
@@ -126,7 +168,10 @@
     if (a === 'voir') { const r = document.getElementById('av-' + b.dataset.id); if (r) { r.scrollIntoView({ behavior: 'smooth', block: 'center' }); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 1200); } return; }
     if (a === 'type') { feuille.t = b.dataset.v; feuilleDessine(); return; }
     if (a === 'note') { const n = +b.dataset.v; feuille.n = feuille.n === n ? null : n; feuilleDessine(); return; }
-    if (a === 'fermer') { feuille = null; ctrEd = null; dessine(); return; }
+    if (a === 'fermer') { feuille = null; ctrEd = null; qui = null; dessine(); return; }
+    if (a === 'qui') { qui = { id: b.dataset.id, s: 1 }; quiDessine(); return; }
+    if (a === 'quis') { qui.s = +b.dataset.v; quiDessine(); return; }
+    if (a === 'classement') { qui = { cla: true }; quiDessine(); if (!cla) { try { cla = await fetch('/api/classement', await avecJeton()).then(r => r.json()); } catch (er) { cla = { top: [] }; } if (qui && qui.cla) quiDessine(); } return; }
     if (a === 'envoyer') {
       const nv = { f: feuille.f, x: feuille.x, y: feuille.y, t: feuille.t, a: feuille.t === 'autre' ? (feuille.a || '').trim().slice(0, 40) : '' };
       const trou = moi.d.indexOf(null); if (moi.d.length < 8) moi.d.push(nv); else moi.d[trou >= 0 ? trou : 7] = nv; moi.n = feuille.n;
@@ -141,10 +186,10 @@
     if (a === 'cenvoyer') { const m = mesure(ctrEd.l[ctrEd.f]); if (!m) return; moi.c = Object.assign({}, moi.c, { [ctrEd.f]: m }); ctrEd = null; await envoyer(T.merci); return; }
   });
 
-  // Onglets : Analyse publique (ouvert d'abord) et Analyse CallIt! (la page d'avant, sans changement)
+  // Onglets : Analyse CallIt! (ouverte d'abord, mise en page v25) et Analyse publique (avis des visiteurs)
   document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('[data-tab]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
     document.getElementById('t-pub').hidden = b.dataset.tab !== 'pub'; document.getElementById('t-app').hidden = b.dataset.tab !== 'app';
   }));
-  dessine(); charger();
+  dessine(); charger(); chargerPts();
 })();

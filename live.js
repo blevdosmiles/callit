@@ -99,6 +99,7 @@
   function pick(key, lang) {
     stopFollow(); st.key = key; st.lang = lang || null; st.livePrice = ''; st.results = []; st.picking = null; st.alts = [...new Set([st.key, ...(st.alts || [])])].filter(k => k && k !== key); st.cmp = false; st.first = false; st.altOk = false; st.altOpen = false;
     recent = [{ key, lang: st.lang }, ...recent.filter(r => r.key !== key)].slice(0, 8); save('liveRecent', recent);
+    if (st.tampImg && st.tampFor !== key) { st.tampFor = key; const im = st.tampImg; setTimeout(() => tamponsLive(im), 0); } // carte choisie après une photo : ses tampons
     const c = BYKEY.get(key); if (c && c.cm && !c.x) loadHistFor(c);
     draw();
   }
@@ -126,7 +127,7 @@
   // Changement de jeu sans recharger la page : la carte choisie et les résultats étaient ceux de l'ancien jeu
   window.addEventListener('callit:jeu', () => { Object.assign(st, { key: null, lang: null, q: '', results: [], alts: [], picking: null }); });
   async function loadHistFor(c) {
-    const n = String(c.cm % 100).padStart(2, '0');
+    const n = histCle(c.cm);
     if (!HIST.has(n)) { try { const r = await fetch('historique/' + n + '.json', { cache: 'no-cache' }); if (r.ok) HIST.set(n, await r.json()); } catch (e) {} }
     const h = HIST.get(n); if (!h) return;
     const start = new Date(h.start + 'T12:00:00').getTime();
@@ -135,11 +136,11 @@
   }
   function curvePts(c) {
     const s = histPer(c, HL.get(c.key), st.hp || 30); // même courbe que la fiche carte : moyennes Cardmarket puis nos relevés
-    if (s) return { pts: s.pts, pc: s.pc, days: s.days, av: s.av, label: s.rep ? F(s.rel > 1 ? 'Moyennes {0}, puis {1} jours relevés' : 'Moyennes {0}, puis {1} jour relevé', SRC(), s.rel) : F('{0} derniers jours relevés par CallIt!', s.rel) };
+    if (s) return { pts: s.pts, pc: s.pc, days: s.days, av: s.av, label: s.rep ? F(s.rel > 1 ? 'Moyennes {0}, puis {1} jours relevés' : 'Moyennes {0}, puis {1} jour relevé', 'Cardmarket', s.rel) : F('{0} derniers jours relevés par CallIt!', s.rel) };
     const now = Date.now();
     const pts = [[30, 'moy. 30 j', pf(c, 'avg30')], [7, 'moy. 7 j', pf(c, 'avg7')], [1, 'hier', pf(c, 'avg1')], [0, 'auj.', pf(c, 'trend')]]
       .filter(x => x[2] > (x[0] ? 0 : COTE.ARTEFACT)).map(x => [new Date(now - x[0] * 864e5), x[2], x[1]]); // 0,02 : tendance que Cardmarket affiche quand il n'en calcule pas
-    return { pts, label: F('Moyennes {0} sur 30 jours', SRC()) };
+    return { pts, label: F('Moyennes {0} sur 30 jours', 'Cardmarket') };
   }
 
   /* ---------- Vue ---------- */
@@ -346,7 +347,7 @@
       const k = q && e.kind !== 'ordre' && q.src === 'moy' && q.v >= 1 ? e.mid / q.v : 0; // la fourchette suit l'état et la langue choisis
       const conf = k ? `<div class="small" style="margin-top:3px">${confDot(q)}${F(['Confiance faible · de {0} à {1}', 'Confiance moyenne · de {0} à {1}', 'Confiance bonne · de {0} à {1}'][q.conf], eurR(q.lo * k), eurR(q.hi * k))}</div>` : '';
       // Holo ancienne à la cote peu sûre, en très bon état : la moyenne mélange tous les états, un bel exemplaire part bien plus haut
-      const firstNote = st.first && (c.f & 2) ? `<div class="small lv-bel">${esc(tr('1re édition : souvent 2 à 5 fois la cote illimitée selon la carte et l’état. Repère prudent, vérifie les ventes eBay.'))}</div>` : '';
+      const firstNote = (st.first && (c.f & 2) ? `<div class="small lv-bel">${st.ed1Vu === c.key ? esc(tr('Tampon « Edition 1 » repéré sur ta carte : vérifie qu’il est bien là.')) + ' ' : ''}${esc(tr('1re édition : souvent 2 à 5 fois la cote illimitée selon la carte et l’état. Repère prudent, vérifie les ventes eBay.'))}</div>` : '') + (st.tpVu === c.key ? `<div class="small lv-bel">${esc(tr('Tampon anniversaire repéré sur ta carte (Pikachu 25 ou 30 ans) : c’est la réimpression.'))}</div>` : '');
       const bel = !firstNote && q && q.conf === 0 && !L.graded && (L.cond === 'NM' || L.cond === 'MT') && typeof isVintage === 'function' && isVintage(c) && (c.f & 1) && e.mid >= 3
         ? `<div class="small lv-bel">${esc(F('Bel exemplaire : souvent {0} à {1}. Indication : la moyenne mélange tous les états, et les très beaux exemplaires anciens sont rares.', eurR(e.mid * 2), eurR(e.mid * 3)))}</div>` : '';
       const tag = esc(e.kind === 'cote' ? (q ? F(q.holo ? 'Cote {0}, version reverse ou holo, toutes langues' : 'Cote {0}, toutes langues', SRC()) : F('Cote {0}, {1}, toutes langues', SRC(), tr(e.base.src))) : e.kind === 'estim' ? (what ? F('Estimation · {0}', what) : tr('Estimation')) : F('Estimation {0}', tr(L.grader) + ' ' + L.grade.replace('.', ',')));
@@ -359,7 +360,7 @@
         <div class="lv-mini"><span>Moy. 30 j <b class="num">${eur(pos(m ? m[4] : pf(c, 'avg30')))}</b></span><span>Moy. 7 j <b class="num">${eur(pos(m ? m[3] : pf(c, 'avg7')))}</b></span><span>${m ? 'Hier' : 'Auj.'} <b class="num">${eur(pos(m ? m[2] : pf(c, 'trend')))}</b></span><span>Prix bas <b class="num">${eur(pos(m ? m[0] : pf(c, 'low')))}</b></span></div>
         ${al ? `<div class="lv-alert">${esc(al)}</div>` : ''}
         <div class="lv-opts">${condChips}</div>
-        <div class="lv-links">${cmLinks(c)}<span class="small">${allLang ? esc(allLang) + ' · ' : ''}<a href="${esc(ebayL.url)}" target="_blank" rel="noopener sponsored" title="${esc(linkTag(ebayL))}">${esc(tr('Ventes eBay'))}</a>${ebayL.partner ? ' · ' + esc(F('lien partenaire')) : ''}</span></div>
+        <div class="lv-links"><span class="small">${allLang ? esc(allLang) + ' · ' : ''}<a href="${esc(ebayL.url)}" target="_blank" rel="noopener sponsored" title="${esc(linkTag(ebayL))}">${esc(tr('Ventes eBay'))}</a>${ebayL.partner ? ' · ' + esc(F('lien partenaire')) : ''}</span>${cmLinks(c)}</div>
       </div>`;
     }
     if (id === 'live') {
@@ -511,6 +512,12 @@
   function withDrawing(m, im) {
     if (!im || typeof fuseScan !== 'function') return m;
     const f = fuseScan({ nums: m.nums, results: m.results, sure: numHit(m) && m.results.filter(c => c.numN === m.results[0].numN).length === 1, langs: [] }, im);
+    // Dessin sûr mais texte vide ou sans rapport (Yu-Gi-Oh! : même illustration dans plusieurs éditions) : ses éditions d'abord
+    if (im.sure && im.group && im.group.length && !(f.sure && f.via === 'dessin')) {
+      const eds = [...im.group, ...(typeof scanSoeurs === 'function' ? scanSoeurs(im.group) : [])];
+      const top = m.results[0] && eds.includes(m.results[0]) && numHit(m) ? [m.results[0]] : [];
+      return Object.assign({}, m, { results: [...new Set([...top, ...eds, ...m.results])].slice(0, 30), dessin: eds.length === 1 || top.length === 1 });
+    }
     if (f === m || !f.results.length) return m;
     return Object.assign({}, m, { results: f.results, dessin: !!f.sure && f.via === 'dessin' });
   }
@@ -518,7 +525,12 @@
   /* Croise tout ce qui a été lu : NUMÉRO (65/82), CODE DU SET (imprimé en lettres latines, ex. SV2a, S12a, même sur
      les cartes japonaises) et NOM (toutes langues). Le numéro + le code du set suffisent à trouver une carte japonaise
      sans lire le japonais. */
-  function liveMatch(text) {
+  /* h (facultatif) : ce que l'IA a vu en plus du texte. h.set = nom du set (reconnu au symbole, sous l'illustration),
+     h.promo = mot PROMO ou étoile noire vus, h.edition1 = tampon « Edition 1 ». La recherche commence alors par ces cartes-là. */
+  const setSkel = s => norm(s).replace(/^(pokemon|pokémon|ex) /, '').replace(/\b(set|the)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+  const isPromoSet = c => /promo/i.test(c.set.name.en || '');
+  function liveMatch(text, h) {
+    h = h || {};
     const m = matchScan(text), t = norm(text), up = ' ' + text.toUpperCase().replace(/[^A-Z0-9]+/g, ' ') + ' ';
     const cand = new Map(m.results.map(c => [c.key, c]));
     // Ligne qui est exactement un nom de carte (ex. « Mew », donné par l'IA) : même un nom court compte
@@ -533,16 +545,35 @@
     const dg = x => String(+x.replace(/O/g, '0').replace(/[IL]/g, '1'));
     for (const r of up.matchAll(/ (SWSH|SM|XY|BW|HGSS|DP) ?([0-9OIL]{1,4}) /g)) if (/\d/.test(r[2])) promos.push([null, r[1].toLowerCase() + dg(r[2])]);
     for (const r of up.matchAll(/ (SVP|MEP)(?: [A-Z]{2})? ?([0-9OIL]{1,4}) /g)) if (/\d/.test(r[2])) promos.push([r[1].toLowerCase(), dg(r[2])]);
-    const promoHit = c => promos.some(([set, n]) => (!set || c.set.id === set) && /promo/i.test(c.set.name.en || '') && pn(c.num) === n);
+    // Mot PROMO (ou « Black Star ») vu : les anciennes promos n'ont qu'un numéro seul (« 17 », « No. 17 ») ; on cherche ce numéro
+    // parmi les promos d'abord
+    const hs = setSkel(h.set || '');
+    const promoSeen = !!h.promo || / PROMO /.test(up) || /promo|black star/.test(hs);
+    const lone = promoSeen ? [...new Set(text.split('\n').map(x => (x.match(/^\s*(?:no\.?\s*|n°\s*|#\s*)?(?:promo\s*)?0*(\d{1,3})\s*$/i) || [])[1]).filter(Boolean))] : [];
+    for (const n of lone) promos.push(['*', n]);
+    const promoHit = c => promos.some(([set, n]) => (!set || set === '*' || c.set.id === set) && isPromoSet(c) && pn(c.num) === n);
     if (promos.length) for (const c of CARDS) if (promoHit(c)) cand.set(c.key, c);
+    // Set reconnu par l'IA (ex. « Fossil ») : les cartes de ce set au nom lu entrent toujours dans la liste
+    const setIs = c => !!hs && hs.length >= 3 && setSkel(c.set.name.en || '') === hs;
+    if (hs.length >= 3 && lines.size) for (const c of CARDS) if (setIs(c) && (exactName(c) || m.nums.some(([a]) => a === c.numN))) cand.set(c.key, c);
+    // Numéro qui n'est pas « 4/102 » (ex. « R » de la Mew RGB, « TG05 », « H21 ») lu seul sur sa ligne : il compte s'il est celui de la carte
+    const toks = new Set(text.split('\n').map(x => x.trim().toLowerCase().replace(/^(?:no\.?|n°|#)\s*/, '').replace(/^0+(?=\w)/, '')).filter(x => x && x.length <= 6 && /^[a-z0-9-]+$/.test(x) && !/^\d+$/.test(x)));
+    const tokHit = c => toks.size > 0 && toks.has(String(c.num).toLowerCase().replace(/^0+(?=\w)/, ''));
+    const ed1 = !!h.edition1 || /\b(1st|first) edition\b|\bedition 1\b/.test(t);
     const codeIn = id => id && id.length >= 3 && /\d/.test(id) && up.includes(' ' + id.toUpperCase().replace(/[^A-Z0-9]+/g, ' ') + ' ');
     const scored = [...cand.values()].map(c => {
       let sc = 0;
       for (const [a, b] of m.nums) if (c.numN === a) { sc = Math.max(sc, 3 + (String(c.set.count || '') === b.replace(/\D/g, '') ? 3 : 0)); }
       if (codeIn(c.set.id)) sc += 4;
       if (promos.length && promoHit(c)) sc += 6;
+      if (tokHit(c)) sc += 4;
       // Nom du set lu (ou donné par l'IA, ex. « Gym Challenge ») ; les fiches Cardmarket seules (sans image) passent après
-      const sn = c.set && c.set.name && c.set.name.en ? norm(c.set.name.en) : ''; if (sn.length >= 4 && t.includes(sn)) sc += 3;
+      const sn = c.set && c.set.name && c.set.name.en ? norm(c.set.name.en) : '';
+      if (setIs(c)) sc += 5; else if (sn.length >= 4 && t.includes(sn)) sc += 3;
+      // Promo vue sans numéro lisible : les cartes promo d'abord
+      else if (promoSeen && !lone.length && isPromoSet(c)) sc += 2;
+      // Tampon 1re édition vu : seuls les sets qui ont eu une 1re édition (Wizards) gardent la tête
+      if (ed1 && (c.f & 2)) sc += 2;
       if (c.x) sc -= 1;
       let nm = 0; for (const n of Object.values(c.n)) { const k = norm(n); if ((k.length >= 4 && t.includes(k)) || lines.has(k)) nm = Math.max(nm, 3 + k.length / 20); }
       // Nom lu en lettres latines sans code de set japonais : c'est une carte internationale (EN, FR, DE…)
@@ -551,7 +582,7 @@
     }).filter(x => x[1] >= 3);
     scored.sort((a, b) => b[1] - a[1] || ((basePrice(b[0]) || {}).v || 0) - ((basePrice(a[0]) || {}).v || 0));
     const top = scored.length ? scored[0][1] : 0;
-    return { nums: m.nums, text, promo: !!(scored[0] && promos.length && promoHit(scored[0][0])), results: scored.filter(x => x[1] >= top - 2).slice(0, 30).map(x => x[0]) };
+    return { nums: m.nums, text, promo: !!(scored[0] && ((promos.length && promoHit(scored[0][0])) || tokHit(scored[0][0]))), results: scored.filter(x => x[1] >= top - 2).slice(0, 30).map(x => x[0]) };
   }
   // Le numéro lu correspond-il à la carte proposée en premier ?
   const numHit = m => !!(m.results[0] && (m.promo || m.nums && m.nums.some(([a]) => a === m.results[0].numN)));
@@ -565,10 +596,23 @@
     st.scan = { status: 'lecture', first: !ocrReady }; st.results = []; st.iaVar = null; st.iaZoom = null; draw();
     await waitOcr(); ocrBusy = true;
     try {
-      const cv = prep(src, zone); st.shot = { src, zone };
-      // Le dessin de la carte (empreinte.js) se compare pendant que le texte se lit, sur la zone en couleur
-      const imP = !sealedMode() && PKM && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(zoneColor(src, zone)).catch(() => null) : Promise.resolve(null);
+      st.shot = { src, zone };
+      /* 30/11/2026 (retour de Jérémie : « il prend un screen de tout l'écran ») : sans zone choisie, on cherche d'abord la carte
+         dans la capture et on ne lit qu'elle, remise droite ; puis le dessin seul, et le texte seulement s'il ne suffit pas. */
+      let lu = src, z = zone;
+      if (!zone && !sealedMode()) { const u = await cardZoom(src); if (u) { lu = await loadImg(u); z = null; } }
+      st.tampImg = z ? null : lu; st.tampFor = ''; // photo gardée pour chercher les tampons de la carte choisie (zone choisie à la main : non)
+      const cv = prep(lu, z);
       const prev = document.createElement('canvas'); const pk = Math.min(1, 360 / cv.width); prev.width = Math.round(cv.width * pk); prev.height = Math.round(cv.height * pk); prev.getContext('2d').drawImage(cv, 0, 0, prev.width, prev.height);
+      const imP = !sealedMode() && GAME !== 'sport' && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(zoneColor(lu, z)).catch(() => null) : Promise.resolve(null);
+      // Dessin net, une seule carte, loin de toutes les autres : réponse tout de suite, sans lire le texte (1 à 3 s de moins)
+      const im0 = await imP;
+      if (im0 && im0.sure && im0.group && im0.group.length === 1 && im0.best <= 40 && im0.gap >= 16 && typeof fuseScan === 'function') {
+        const c = im0.group[0];
+        showResult({ nums: [], text: '', results: [c, ...im0.list.map(x => x.c).filter(x => x !== c)].slice(0, 30), dessin: true }, prev.toDataURL('image/jpeg', 0.7));
+        try { performance.mark('callit-live-fini'); } catch (e) {}
+        return;
+      }
       const w = await getOcr(); ocrReady = true;
       const { data } = await w.recognize(cv);
       let text = data.text || '';
@@ -583,14 +627,30 @@
           text += '\n' + (r2.data.text || '');
           m = liveMatch(text);
         } catch (e) { /* on garde la 1re lecture */ }
-        finally { try { await w.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '3' }); } catch (e) {} }
+        finally { try { await w.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '6' }); } catch (e) {} }
       }
-      m = withDrawing(m, await imP);
+      m = withDrawing(m, im0);
       showResult(m, prev.toDataURL('image/jpeg', 0.7));
+      try { performance.mark('callit-live-fini'); } catch (e) {}
       // Rien trouvé par la lecture gratuite et une clé IA est là : l'IA prend le relais tout de suite (carte holo, penchée, petite…)
       if (!m.results.length && iaOn() && iaAuth()) setTimeout(aiScan, 0);
     } catch (e) { st.scan = { status: 'erreur', text: 'La lecture n’a pas marché. Réessaie, ou tape le nom.' }; draw(); }
     finally { ocrBusy = false; }
+  }
+  /* Tampons qui changent l'édition, regardés sur la capture une fois la carte trouvée (4/12/2026, comme le scan d'une carte) :
+     « Edition 1 » (cartes Wizards qui existent en 1re édition) et Pikachu 25/30 ans (réimpressions Collection Classique). */
+  async function tamponsLive(img) {
+    const c = st.key && BYKEY.get(st.key), T = window.CallItTampon; if (!c || !T || !img) return;
+    const key = st.key;
+    if ((c.f & 2) && T.ed1) { let v = null; try { v = await T.ed1(img); } catch (e) { v = null; } if (st.key === key && v && v.score >= T.ED1_MIN) { st.first = true; st.ed1Vu = key; draw(); } }
+    const tp = typeof scanTampons === 'function' ? scanTampons(c) : [];
+    if (tp.length) {
+      let v = null; try { v = await T.vu(img); } catch (e) { v = null; }
+      if (st.key !== key || !(v && v.score >= 1)) return;
+      if (tp.length === 1) { const lg = st.lang; pick(tp[0].key); st.lang = lg; st.tpVu = tp[0].key; }
+      else st.alts = [...new Set([...tp.map(x => x.key), ...(st.alts || [])])];
+      draw();
+    }
   }
   async function showSealed(text, preview, via) {
     await loadSealed(); const r = sealedMatch(text), first = norm(text.split('\n')[0] || '');
@@ -625,13 +685,13 @@
         const named = k => CARDS.filter(c => bare(cardName(c)) === k || bare(c.n.en || '') === k);
         if (via === 'ia' && root0 !== bare(name)) named(root0).forEach(c => same.push(c));
         const pool = (same.length ? named(bare(name)).concat(same) : m.results);
-        const setHit = c => !!(h.set && h.set.length >= 4 && c.set && c.set.name && [c.set.name.en, setName(c.set)].some(n => n && norm(n).replace(/^ex /, '') === h.set));
+        const setHit = c => !!(h.set && h.set.length >= 4 && c.set && c.set.name && ([c.set.name.en, setName(c.set)].some(n => n && norm(n).replace(/^ex /, '') === h.set) || (h.skel && setSkel(c.set.name.en || '') === h.skel)));
         // L'IA a donné l'époque (style du cadre) ou vu le δ : les versions de cette époque d'abord, sinon les plus chères d'abord
         const yr = c => +year(c.set) || 0, dl = c => /δ/.test(cardName(c)) || /δ/.test(c.n.en || '');
         // Fiches Cardmarket seules (sans image) toujours après les vraies cartes
         // Langue lue par l'IA : carte internationale (EN, FR, IT…) → les sets japonais, coréens… passent après, et inversement
         const asia = l => ['ja', 'ko', 'zh-tw', 'zh-cn', 'th', 'id'].includes(l), regOff = c => h.lang && c.set && c.set.reg ? (asia(h.lang) !== (c.set.reg !== 'en') ? 60 : 0) : 0;
-        const near = c => (c.x ? 200 : 0) + regOff(c) + (setHit(c) ? -40 : 0) + (h.delta && !dl(c) ? 50 : 0) + (h.year && yr(c) ? Math.min(30, Math.abs(yr(c) - h.year)) : 0);
+        const near = c => (c.x ? 200 : 0) + regOff(c) + (setHit(c) ? -40 : 0) + (h.delta && !dl(c) ? 50 : 0) + (h.ed1 && !(c.f & 2) ? 20 : 0) + (h.promo && !isPromoSet(c) ? 40 : 0) + (h.year && yr(c) ? Math.min(30, Math.abs(yr(c) - h.year)) : 0);
         const seen = new Set(); st.results = pool.filter(c => !seen.has(c.key) && seen.add(c.key)).sort((a, b) => near(a) - near(b) || ((basePrice(b) || {}).v || 0) - ((basePrice(a) || {}).v || 0)).slice(0, 24);
         st.key = null; st.scan.status = 'versions'; st.scan.name = name;
         draw();
@@ -664,8 +724,11 @@
   const iaFree = () => relayOn() && relay.offre === 'gratuit';
   // Lectures IA du mois toutes utilisées : on revient à la lecture sans IA, avec un mot pour dire quand elles reviennent
   const relayOut = () => !iaKey() && !!(relay && relay.testeur) && relay.reste <= 0;
-  const relayNote = () => !relay ? '' : relay.offre === 'gratuit'
+  // Depuis le 29/11/2026, un seul solde de crédits pour toute l'IA (outils/supabase/credits.sql) : relay.credits
+  const relayNote = () => !relay ? '' : relay.credits ? F('Crédits IA : {0}', relay.reste) : relay.offre === 'gratuit'
     ? F('Lectures IA ce mois-ci : {0} sur {1}', relay.reste, relay.quota) : F('Lectures IA offertes : {0} restantes', relay.reste);
+  // Analyse complète payée d'avance (credits.js) : son ticket accompagne les appels au relais tant qu'elle tourne
+  let anaTicket = null;
   const iaOn = () => ls(IA_FLAG) === '1' || relayOn();
   // Ce qu'on passe aux appels IA : la clé de l'appareil, ou « relais » pour passer par CallIt!
   const iaAuth = () => iaKey() || (relayOn() ? 'relais' : null);
@@ -696,10 +759,11 @@
       return client.messages.create(body);
     }
     const tok = await relayToken(); if (!tok) throw new Error('relais:connexion');
+    const tk = anaTicket; if (tk) body = Object.assign({}, body, { ticket: tk });
     let r;
     try { r = await fetch(relayUrl(), { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
     catch (e) { throw new Error('relais:reseau'); }
-    const left = r.headers.get('X-CallIt-Reste'); if (left != null && relay) { relay.reste = +left; relay.reste_jour = Math.max(0, (relay.reste_jour || 1) - 1); if (relay.reste <= 0) setTimeout(draw, 0); }
+    const left = tk ? null : r.headers.get('X-CallIt-Reste'); if (left != null && left !== '' && relay) { relay.reste = +left; relay.reste_jour = Math.max(0, (relay.reste_jour || 1) - 1); if (relay.reste <= 0) setTimeout(draw, 0); }
     const j = await r.json().catch(() => null);
     if (!r.ok) { if (relay && j && j.erreur === 'quota') { relay.reste = 0; setTimeout(draw, 0); } throw new Error('relais:' + ((j && j.erreur) || r.status) + (j && j.erreur === 'anthropic' && j.statut ? j.statut : '')); }
     return j;
@@ -779,17 +843,17 @@
     return cv.toDataURL('image/jpeg', 0.85);
   }
   // Consignes de lecture d'une carte. ctx : d'où vient l'image (capture de live ou photo du collectionneur).
-  const cardPrompt = ctx => `${ctx === 'photo' ? "Cette image est une photo prise par un collectionneur : elle montre une carte à collectionner (Pokémon, Magic, Yu-Gi-Oh!, One Piece) ou un produit scellé (booster, display, coffret, ETB, tin…), parfois dans une pochette, un toploader ou un classeur." : "Cette image est une capture de l'écran d'un live de vente de cartes à collectionner (Pokémon, Magic, Yu-Gi-Oh!, One Piece) : la vidéo du vendeur montre une carte ou un produit scellé (booster, display, coffret, ETB, tin…), souvent tenu à la main. Regarde la carte ou le produit montré en grand dans la vidéo (pas les petites images autour, ni le texte de l'interface)."} Identifie-le.
+  const cardPrompt = ctx => `${ctx === 'photo' ? "Cette image est une photo prise par un collectionneur : elle montre une carte à collectionner (Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon) ou un produit scellé (booster, display, coffret, ETB, tin…), parfois dans une pochette, un toploader ou un classeur." : "Cette image est une capture de l'écran d'un live de vente de cartes à collectionner (Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon) : la vidéo du vendeur montre une carte ou un produit scellé (booster, display, coffret, ETB, tin…), souvent tenu à la main. Regarde la carte ou le produit montré en grand dans la vidéo (pas les petites images autour, ni le texte de l'interface)."} Identifie-le.
 S'il y a une 2e image, c'est un ZOOM de la carte, découpé et remis droit par l'appli : lis le nom, le numéro et les petits détails dessus. Si ce zoom ne montre pas la carte principale (découpe ratée), ignore-le.
 Où lire : le nom est en haut. Le numéro est en bas, à gauche sur les cartes récentes (ex. « 025/198 », souvent avec le code du set et une lettre de règlement G, H, I… à côté), à droite sur les anciennes (ex. « 4/102 ») ; les promos ont un code comme SWSH020, SVP 045 ou MEP 012.
 Réponds avec un objet JSON :
-{"type": "carte" | "dos" | "scelle" | "rien" ("dos" si on ne voit que le dos d'une carte), "nom": "nom imprimé en haut de la carte, dans sa langue, sans le symbole δ (« ex », « EX », « GX », « V »… seulement s'ils sont écrits juste après le nom, pas le logo d'un set comme « EX Holon Phantoms »)", "nom_en": "nom anglais de la carte si tu le connais", "numero": "numéro imprimé tel quel, ex. 150/165 ou SWSH020", "code_set": "code du set imprimé s'il est visible, ex. SV2a ou PAL", "langue": "code de langue de la carte, d'après le texte imprimé (pas le nom seul, souvent identique d'une langue à l'autre) : en, fr, de, it, es, pt, ja, ko, zh-tw…", "edition1": true si le tampon « Edition 1 » (1st edition) est visible sur la carte, sinon false, "set": "nom anglais du set si tu le reconnais (symbole, style du cadre, illustration), ex. Base Set, Dragon Frontiers", "annee": année de sortie probable de cette version de la carte (nombre, d'après le style du cadre et du texte, 0 si tu ne sais pas), "delta": true si le symbole δ (Delta Species) est à côté du nom, sinon false, "reverse": true si c'est une version reverse holo (l'effet brillant est sur le cadre et le fond de la carte, HORS de l'illustration), sinon false, "holo": true si l'illustration elle-même est brillante (holographique), sinon false, "tampon": "texte ou logo d'un tampon imprimé sur l'illustration s'il y en a un (ex. Prerelease, Staff, Pokémon Center, logo d'un événement, W), sinon chaîne vide (pas « Edition 1 », déjà demandé)", "cartes": nombre de cartes différentes bien visibles dans l'image (1 le plus souvent), "produit": "pour un produit scellé : nom anglais du set et type de produit, ex. Obsidian Flames Elite Trainer Box"}
+{"type": "carte" | "dos" | "scelle" | "rien" ("dos" si on ne voit que le dos d'une carte), "nom": "nom imprimé en haut de la carte, dans sa langue, sans le symbole δ (« ex », « EX », « GX », « V »… seulement s'ils sont écrits juste après le nom, pas le logo d'un set comme « EX Holon Phantoms »)", "nom_en": "nom anglais de la carte si tu le connais", "numero": "numéro imprimé tel quel, ex. 150/165 ou SWSH020", "code_set": "code du set imprimé s'il est visible, ex. SV2a ou PAL", "langue": "code de langue de la carte, d'après le texte imprimé (pas le nom seul, souvent identique d'une langue à l'autre) : en, fr, de, it, es, pt, ja, ko, zh-tw…", "edition1": true si le tampon « Edition 1 » (1st edition) est visible sur la carte, sinon false, "promo": true si c'est une carte promo (mot PROMO ou étoile noire « Black Star » à la place du symbole du set), sinon false, "set": "nom anglais du set si tu le reconnais : regarde d'abord le petit symbole du set, imprimé juste sous l'illustration à droite (anciennes cartes) ou en bas à gauche près du numéro (cartes récentes) ; sinon le style du cadre et l'illustration. Ex. Base Set, Fossil, Jungle, Dragon Frontiers, Wizards Black Star Promos", "annee": année de sortie probable de cette version de la carte (nombre, d'après le style du cadre et du texte, 0 si tu ne sais pas), "delta": true si le symbole δ (Delta Species) est à côté du nom, sinon false, "reverse": true si c'est une version reverse holo (l'effet brillant est sur le cadre et le fond de la carte, HORS de l'illustration), sinon false, "holo": true si l'illustration elle-même est brillante (holographique), sinon false, "tampon": "texte ou logo d'un tampon imprimé sur l'illustration s'il y en a un (ex. Prerelease, Staff, Pokémon Center, logo d'un événement, W), sinon chaîne vide (pas « Edition 1 », déjà demandé)", "cartes": nombre de cartes différentes bien visibles dans l'image (1 le plus souvent), "produit": "pour un produit scellé : nom anglais du set et type de produit, ex. Obsidian Flames Elite Trainer Box"}
 Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas de numéro : mieux vaut un numéro vide qu'un numéro deviné. Un reflet de lumière sur une pochette n'est pas un effet holo.`;
   const IA_PROMPT = cardPrompt('live');
   // Formats de réponse imposés (JSON garanti) : plus de réponse illisible à reprendre.
   const S_ = { type: 'string' }, B_ = { type: 'boolean' }, N_ = { type: 'number' };
   const obj = props => ({ type: 'object', properties: props, required: Object.keys(props), additionalProperties: false });
-  const CARD_SCHEMA = obj({ type: { type: 'string', enum: ['carte', 'dos', 'scelle', 'rien'] }, nom: S_, nom_en: S_, numero: S_, code_set: S_, langue: S_, edition1: B_, set: S_, annee: N_, delta: B_, reverse: B_, holo: B_, tampon: S_, cartes: N_, produit: S_ });
+  const CARD_SCHEMA = obj({ type: { type: 'string', enum: ['carte', 'dos', 'scelle', 'rien'] }, nom: S_, nom_en: S_, numero: S_, code_set: S_, langue: S_, edition1: B_, promo: B_, set: S_, annee: N_, delta: B_, reverse: B_, holo: B_, tampon: S_, cartes: N_, produit: S_ });
   const LOT_SCHEMA = obj({ cartes: { type: 'array', items: obj({ nom: S_, nom_en: S_, numero: S_, code_set: S_, langue: S_, set: S_, etat: S_, position: S_, cadre: { type: 'array', items: N_ } }) } });
   const VERSION_SCHEMA = obj({ version: N_, sur: B_ });
   // La carte trouvée dans l'image, remise droite et en pleine définition (2e image envoyée à l'IA, comme une loupe).
@@ -800,7 +864,16 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
       const W = src.naturalWidth || src.videoWidth || src.width, H = src.naturalHeight || src.videoHeight || src.height; if (!W || !H) return null;
       const k = Math.min(1, 2400 / Math.max(W, H)), cv = document.createElement('canvas'); cv.width = Math.round(W * k); cv.height = Math.round(H * k);
       cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
-      const im = await loadImg(cv.toDataURL('image/jpeg', 0.92)), d = R.detectCorners(im); if (!d || !d.ok || !d.q) return null;
+      const im = await loadImg(cv.toDataURL('image/jpeg', 0.92));
+      // Repérage par les couleurs, sinon par les 4 bords droits (capture d'écran d'un live : la carte est petite dans la page).
+      // Les bords droits se cherchent sur une copie de 1 200 px (4 fois moins de calcul) ; la découpe se fait en grand.
+      let d = R.detectCorners(im);
+      if ((!d || !d.ok || !d.q) && R.findCard) {
+        const k2 = Math.min(1, 1200 / Math.max(cv.width, cv.height)), c2 = document.createElement('canvas'); c2.width = Math.round(cv.width * k2); c2.height = Math.round(cv.height * k2);
+        c2.getContext('2d').drawImage(cv, 0, 0, c2.width, c2.height);
+        const f = R.findCard(k2 < 1 ? await loadImg(c2.toDataURL('image/jpeg', 0.9)) : im); d = f && f.score >= 0.7 ? { ok: true, q: f.q } : null;
+      }
+      if (!d || !d.ok || !d.q) return null;
       const P = d.q.map(([x, y]) => [x * cv.width, y * cv.height]), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
       const w = (len(P[0], P[1]) + len(P[3], P[2])) / 2, h = (len(P[0], P[3]) + len(P[1], P[2])) / 2;
       const ar = w / h, area = w * h / (cv.width * cv.height);
@@ -813,6 +886,8 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
   const jpegBlock = url => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: url.split(',')[1] } });
   const zoomBlocks = z => z ? [{ type: 'text', text: 'Image 2 : zoom sur la carte (découpée et remise droite par l’appli).' }, jpegBlock(z)] : [];
   const S2 = x => typeof x === 'string' ? x.trim() : '';
+  // Ce que l'IA a vu en plus du texte (set au symbole, promo, tampon 1re édition) : liveMatch cherche d'abord parmi ces cartes
+  const iaSeen = j => ({ set: S2(j.set), promo: j.promo === true, edition1: j.edition1 === true });
   // Un appel à Claude avec l'image de la zone lue ; renvoie le JSON de la réponse
   let fmtOff = false; // l'API a refusé un format imposé une fois : on n'en envoie plus de toute la session
   async function askClaude(key, prompt, maxTokens, dataUrl, extra, schema) {
@@ -866,6 +941,8 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
       : A.PermissionDeniedError && e instanceof A.PermissionDeniedError ? 'Cette clé n’a pas accès à ce modèle.'
       : A.RateLimitError && e instanceof A.RateLimitError ? 'Trop de demandes ou limite de dépense atteinte : réessaie dans un moment.'
       : A.APIConnectionError && e instanceof A.APIConnectionError ? 'Pas de connexion avec Anthropic.'
+      : e && e.message === 'relais:quota' && relay && relay.credits ? 'Tes crédits IA sont tous utilisés : ils reviennent le 1er du mois.'
+      : e && e.message === 'relais:ticket' ? 'Analyse interrompue : relance-la.'
       : e && e.message === 'relais:quota' ? (relay && relay.offre === 'gratuit' ? 'Tes lectures IA du mois sont toutes utilisées. Tape le nom de la carte juste au-dessus.' : 'Tu as utilisé toutes tes lectures IA offertes. Merci d’avoir testé !')
       : e && e.message === 'relais:jour' ? 'Limite de lectures IA du jour atteinte : reviens demain.'
       : e && (e.message === 'relais:connexion' || e.message === 'relais:401') ? 'Reconnecte-toi à ton compte pour utiliser l’IA.'
@@ -877,7 +954,7 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
       : 'L’IA n’a pas pu lire cette image.';
   }
   /* ---------- Lot : plusieurs cartes sur une même image (annonce, live, photo d'un tas) ---------- */
-  const LOT_PROMPT = `Cette image montre une ou plusieurs cartes à collectionner (Pokémon, Magic, Yu-Gi-Oh!, One Piece), par exemple un lot vendu en live ou en annonce. Liste chaque carte visible, une entrée par carte (si la même carte apparaît 3 fois, mets 3 entrées).
+  const LOT_PROMPT = `Cette image montre une ou plusieurs cartes à collectionner (Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon), par exemple un lot vendu en live ou en annonce. Liste chaque carte visible, une entrée par carte (si la même carte apparaît 3 fois, mets 3 entrées).
 Réponds uniquement avec un objet JSON, sans texte autour :
 {"cartes": [{"nom": "nom imprimé, dans sa langue", "nom_en": "nom anglais si tu le connais", "numero": "numéro imprimé tel quel, ex. 18/132", "code_set": "code du set s'il est visible", "langue": "en, fr, de, it, es, pt, ja, ko…", "set": "nom anglais du set si tu le reconnais", "etat": "état apparent si on le voit assez bien : NM, EX, GD, LP, PL ou PO ; vide sinon", "position": "où est la carte dans l'image, ex. « 2e en partant de la gauche, rangée du haut »", "cadre": [gauche, haut, droite, bas] (le rectangle de la carte dans l'image, en fractions de 0 à 1 de la largeur et de la hauteur)}]}
 Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas de numéro. 40 cartes au plus.`;
@@ -904,7 +981,7 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
       const j = await askClaude(key, LOT_PROMPT, 4096, shotUrl, null, LOT_SCHEMA);
       const list = Array.isArray(j.cartes) ? j.cartes.slice(0, 40) : [];
       if (!list.length) { st.scan = { status: 'rien', preview, via: 'ia' }; draw(); return; }
-      const items = list.map(x => Object.assign(lotItem(liveMatch([S2(x.nom), S2(x.nom_en), S2(x.numero), S2(x.code_set), S2(x.set)].join('\n')), S2(x.langue).toLowerCase(), [S2(x.nom) || S2(x.nom_en), S2(x.numero)].filter(Boolean).join(' ')), CONDS.some(c => c[0] === S2(x.etat).toUpperCase()) ? { cond: S2(x.etat).toUpperCase(), iaCond: true } : {}, { pos: S2(x.position), nonum: !S2(x.numero), img: shotUrl, box: lotBox(x.cadre) }));
+      const items = list.map(x => Object.assign(lotItem(liveMatch([S2(x.nom), S2(x.nom_en), S2(x.numero), S2(x.code_set), S2(x.set)].join('\n'), iaSeen(x)), S2(x.langue).toLowerCase(), [S2(x.nom) || S2(x.nom_en), S2(x.numero)].filter(Boolean).join(' ')), CONDS.some(c => c[0] === S2(x.etat).toUpperCase()) ? { cond: S2(x.etat).toUpperCase(), iaCond: true } : {}, { pos: S2(x.position), nonum: !S2(x.numero), img: shotUrl, box: lotBox(x.cadre) }));
       if (st.lot) {
         // Lot déjà ouvert : on n'ajoute que les cartes nouvelles (le vendeur ajoute ses cartes au fur et à mesure).
         // Même carte vue plusieurs fois : on n'en ajoute que ce qui dépasse ce que le lot contient déjà.
@@ -1009,8 +1086,10 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
   /* Règles communes à l'Analyse complète (BORDS_PROMPT) et à la pré-gradation du Mode Live (PG_PROMPT) :
      même méthode, mêmes niveaux, même grille PSA, puis même plafond (psaPlafond). */
   const PSA_METHODE = `Méthode, dans cet ordre, sans rien sauter : regarde les 4 coins UN PAR UN (haut gauche, haut droit, bas droit, bas gauche), puis les 4 bords un par un, puis l'holo ou l'illustration, puis la zone de texte. Les images suivantes, si elles sont jointes, sont des gros plans des 4 coins de la même carte : sers-t'en.`;
-  const PSA_DOUTE = `Dans le doute (reflet ou pli ? saleté ou tache ?), compte-le comme un défaut et dis « à vérifier » dans son constat : ne l'ignore jamais.`;
-  const PSA_CHAMPS = `"plis_recherche": "une phrase : ce que montre la recherche des plis dans la zone de texte, l'illustration et les coins (ligne courbe qui traverse les lettres, reflet cassé…)", "plis": "aucun" | "leger" | "net" | "plusieurs", "taches": "aucune" | "legere" | "nette", "coins_niveau": "parfaits" | "tres_leger" | "leger" | "debut_arrondi" | "arrondis" | "tres_abimes", "bords_niveau": "parfaits" | "points" | "encoches" | "eclats" | "usure_nette", "surface_recherche": "une phrase : les traits fins, lignes claires ou marques vus sur l'holo, l'illustration (ciel, fonds unis) et la zone de texte, avec leur place, même légers ou à vérifier ; « rien » si tu n'en vois pas", "surface_niveau": "parfaite" | "usure_legere" | "une_rayure" | "rayures" | "eraflures"`;
+  const PSA_DOUTE = `Dans le doute pour une tache, un coin ou un bord (saleté ou tache ? ombre ou blanchiment ?), compte-le comme un défaut et dis « à vérifier » dans son constat : ne l'ignore jamais. Pour un pli ou une rayure que la photo ne permet pas de trancher, suis leur règle : « à vérifier » avec sa place, sans baisser la note.`;
+  // Foils texturés (29/11/2026, Mew RGB du 30e anniversaire) : leurs stries gravées passaient pour des rayures et une marque pour un pli
+  const PSA_TEXTURE = `Foils texturés : beaucoup de cartes récentes (illustrations rares spéciales, full art, cartes or, RGB, gravées ou « etched », holo cosmos, reverse) ont une surface en relief couverte de fines lignes, stries, rayons, hachures ou motifs réguliers, qui suivent le dessin ou couvrent toute la carte. C'est l'impression normale de la carte, pas une rayure ni un pli : ne la mets ni dans "defauts" ni dans "zones", et ne baisse aucune note pour elle. Sur ces cartes, un défaut doit casser la texture : un trait isolé qui la traverse dans une autre direction, une ligne qui coupe aussi la bordure ou les lettres, un creux ou une bosse qui déforme le reflet.`;
+  const PSA_CHAMPS = `"plis_recherche": "une phrase : ce que montre la recherche des plis dans la zone de texte, l'illustration et les coins (ligne courbe qui traverse les lettres, reflet cassé…)", "plis": "aucun" | "doute" | "leger" | "net" | "plusieurs", "taches": "aucune" | "legere" | "nette", "coins_niveau": "parfaits" | "tres_leger" | "leger" | "debut_arrondi" | "arrondis" | "tres_abimes", "bords_niveau": "parfaits" | "points" | "encoches" | "eclats" | "usure_nette", "surface_recherche": "une phrase : les traits fins, lignes claires ou marques vus sur l'holo, l'illustration (ciel, fonds unis) et la zone de texte, avec leur place, même légers ou à vérifier ; « rien » si tu n'en vois pas", "surface_niveau": "parfaite" | "usure_legere" | "une_rayure" | "rayures" | "eraflures"`;
   const PSA_REGLES = `Grille PSA à suivre pour la note PSA : aucun pli jusqu'au PSA 5 ; pli léger = PSA 4 au plus ; pli net = 3 ; plusieurs plis = 2. Tache au recto = PSA 3 au plus (au verso, seule une légère tache de cire reste compatible avec 7 à 9). Coins : très léger effilochage sur 1 ou 2 coins = 8 ; léger = 7 ; début d'arrondi = 5 ; arrondis = 3. Surface : usure visible de près = 7 ; une rayure très légère = 6 ; plusieurs rayures légères = 5 ; éraflures = 4. Bords : très légères encoches = 6 ; petits éclats = 5 ; usure nette = 3.`;
   const PG_PROMPT = `Cette image montre une carte à collectionner. Fais une PRÉ-ÉVALUATION de son état, comme un collectionneur expérimenté avant un envoi en gradation (PSA). Regarde le centrage (bordures gauche/droite et haut/bas), les coins, les bords et la surface (rayures, plis, taches, reflets anormaux).
 Le vendeur tient souvent la carte avec les doigts, parfois en plein milieu : un doigt ou une main qui cache une partie de la carte n'est PAS un défaut. Ignore-le, juge seulement ce qui est visible, et prolonge les bords et les lignes du cadre par la pensée sous le doigt. Si un coin ou un bord est caché, dis-le dans son constat (« caché par un doigt ») et baisse un peu la fiabilité.
@@ -1116,13 +1195,14 @@ ${IA_WRITE}`;
     : `Cette photo est le RECTO (la face) de la carte.`;
   const BORDS_PROMPT = `Cette photo montre une face d'une carte à collectionner, prise par son propriétaire avant un envoi en gradation. Examine uniquement l'état physique, comme un correcteur PSA. Ne juge pas le centrage.
 ${PSA_METHODE}
-Plis et bosses, étape à part : balaye ensuite toute la carte bande par bande, surtout la zone de texte et l'illustration. Un pli léger se voit comme une ligne courbe ou droite, plus claire ou plus sombre, qui traverse les lettres ou le motif sans suivre l'impression, ou comme un reflet qui se casse. Décris ce que tu vois dans "plis_recherche" AVANT de choisir "plis". Une marque de ce genre dans la zone de texte est un pli (au moins « leger ») tant qu'on ne peut pas prouver que c'est un reflet.
-Rayures, étape à part : balaye aussi l'holo et l'illustration (surtout le ciel et les fonds unis), puis la zone de texte. Une rayure se voit comme un trait fin, droit ou un peu courbe, plus clair ou plus sombre, qui coupe le motif sans en suivre les lignes. Décris ce que tu vois dans "surface_recherche" AVANT de choisir "surface_niveau". Le décor imprimé n'est pas une rayure : contours des nuages, tourbillons et dégradés du dos de la carte, texture régulière de l'holo. Choisis « une_rayure » ou plus seulement pour un trait qui coupe nettement le motif. Un trait que la photo ne permet pas de trancher ne change pas "surface_niveau" (exception à la règle du doute ci-dessous) : écris « à vérifier » et sa place dans le constat de la surface.
+Plis et bosses, étape à part : balaye ensuite toute la carte bande par bande, surtout la zone de texte et l'illustration. Un pli léger se voit comme une ligne courbe ou droite, plus claire ou plus sombre, qui traverse les lettres ou le motif sans suivre l'impression, ou comme un reflet qui se casse. Décris ce que tu vois dans "plis_recherche" AVANT de choisir "plis". Choisis « leger » ou plus quand la ligne se voit bien : elle traverse les lettres, la bordure unie ou le motif sans suivre l'impression, ou le reflet se casse nettement dessus. Quand la photo ne permet pas de trancher (marque très faible, reflet du toploader ou de la pochette, foil texturé), choisis « doute » : la note ne baisse pas, mais écris « pli possible, à vérifier » et sa place dans le constat de la surface.
+Rayures, étape à part : balaye aussi l'holo et l'illustration (surtout le ciel et les fonds unis), puis la zone de texte. Une rayure se voit comme un trait fin, droit ou un peu courbe, plus clair ou plus sombre, qui coupe le motif sans en suivre les lignes. Décris ce que tu vois dans "surface_recherche" AVANT de choisir "surface_niveau". Le décor imprimé n'est pas une rayure : contours des nuages, tourbillons et dégradés du dos de la carte, texture régulière de l'holo. Choisis « une_rayure » ou plus seulement pour un trait qui coupe nettement le motif.
+${PSA_TEXTURE} Un trait que la photo ne permet pas de trancher ne change pas "surface_niveau" (exception à la règle du doute ci-dessous) : écris « à vérifier » et sa place dans le constat de la surface.
 Cherche surtout : plis (même petits, souvent dans un coin, visibles comme une ligne claire ou un reflet cassé), coins corné, arrondis, écrasés ou blanchis, points blancs, éclats et encoches sur les bords, taches (brunes, d'humidité, d'encre) y compris sur les bords, rayures sur l'holo et dans le texte, bosses.
 ${PSA_DOUTE}
 Le holo bleed et les erreurs d'impression ne sont pas des défauts d'état. Un reflet de lumière, le flou ou la pochette ne sont pas des défauts de la carte.
 Réponds uniquement avec un objet JSON, sans texte autour :
-{"visible": true ou false (false si la photo est trop floue, trop sombre ou ne montre pas la carte en entier), "coins_detail": {"hg": "constat du coin haut gauche", "hd": "…", "bd": "…", "bg": "…"}, "coins": "court constat, en précisant lesquels (haut gauche, bas droit…)", "bords": "court constat, en précisant où", "surface": "court constat", "defauts": ["liste des défauts vus, avec leur position"], "caches": ["parties de la carte cachées (doigt, reflet très fort, pochette, bord de la photo), avec leur position ; vide si rien n'est caché"], ${PSA_CHAMPS}, "fiabilite": "faible" | "moyenne" | "bonne", "notes": {"coins": 1 à 5, "bords": 1 à 5, "surface": 1 à 5} (5 = parfait, 4 = très léger défaut, 3 = usure visible, 2 = abîmé ou plié, 1 = très abîmé), "etat": "MT" | "NM" | "EX" | "GD" | "LP" | "PL" | "PO" (état Cardmarket probable de cette face ; une carte pliée est au mieux PL), "psa": [note PSA basse, note PSA haute] (fourchette probable d'après coins, bords et surface seulement, entiers de 1 à 10 ; la note est celle du PIRE défaut, jamais une moyenne), "zones": [{"critere": "coins" | "bords" | "surface", "x": position du défaut en % de la largeur de la PREMIÈRE photo, "y": en % de sa hauteur, "taille": rayon de la zone en % de la largeur}] (les défauts les plus graves d'abord, 4 au plus, vide si aucun), "courts": {"fr": {"coins": "constat en 8 mots maximum", "bords": "…", "surface": "…"}, "en": {…}, "it": {…}, "es": {…}, "de": {…}} (les mêmes constats très courts dans ces 5 langues, pour une image partagée)}
+{"visible": true ou false (false si la photo est trop floue, trop sombre ou ne montre pas la carte en entier), "coins_detail": {"hg": "constat du coin haut gauche", "hd": "…", "bd": "…", "bg": "…"}, "coins": "court constat, en précisant lesquels (haut gauche, bas droit…)", "bords": "court constat, en précisant où", "surface": "court constat", "defauts": ["liste des défauts vus, avec leur position"], "caches": ["parties de la carte cachées (doigt, reflet très fort, pochette, bord de la photo), avec leur position ; vide si rien n'est caché"], ${PSA_CHAMPS}, "fiabilite": "faible" | "moyenne" | "bonne", "notes": {"coins": 1 à 5, "bords": 1 à 5, "surface": 1 à 5} (5 = parfait, 4 = très léger défaut, 3 = usure visible, 2 = abîmé ou plié, 1 = très abîmé), "etat": "MT" | "NM" | "EX" | "GD" | "LP" | "PL" | "PO" (état Cardmarket probable de cette face ; une carte pliée est au mieux PL), "psa": [note PSA basse, note PSA haute] (fourchette probable d'après coins, bords et surface seulement, entiers de 1 à 10 ; la note est celle du PIRE défaut, jamais une moyenne), "zones": [{"critere": "coins" | "bords" | "surface", "x": position du défaut en % de la largeur de la PREMIÈRE photo, "y": en % de sa hauteur, "taille": rayon de la zone en % de la largeur, "quoi": {"fr": "ce défaut précis et où, en 6 mots maximum (ex. : coin haut gauche blanchi)", "en": "…", "it": "…", "es": "…", "de": "…"}}] (un repère par défaut vu, coins et bords de cette face compris, les plus graves d'abord, 8 au plus, vide si aucun ; chaque défaut cité dans les constats a son repère), "courts": {"fr": {"coins": "constat en 8 mots maximum", "bords": "…", "surface": "…"}, "en": {…}, "it": {…}, "es": {…}, "de": {…}} (les mêmes constats très courts dans ces 5 langues, pour une image partagée)}
 ${PSA_REGLES}
 Une photo cache les petits défauts : mets "faible" si l'image ne permet pas de bien voir.
 ${IA_WRITE}`;
@@ -1140,7 +1220,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
   // Réponse libre (questions sur la carte), avec l'historique de la conversation
   async function askText(key, msgs, dataUrl, ctx, dataUrl2) {
     const img = u => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: u.split(',')[1] } });
-    const sys = `Tu aides un collectionneur de cartes (Pokémon, Magic, Yu-Gi-Oh!, One Piece) qui prépare un envoi en gradation. Tu vois une photo d'une face de sa carte${dataUrl2 ? ', puis une photo de l\'autre face' : ''}. Réponds en ${IA_LANG}, simplement, en 2 à 5 phrases, sans titres ni listes longues. Sois honnête sur ce qu'une photo ne permet pas de voir. Ne donne pas de note officielle : parle d'estimation.${ctx ? `
+    const sys = `Tu aides un collectionneur de cartes (Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon) qui prépare un envoi en gradation. Tu vois une photo d'une face de sa carte${dataUrl2 ? ', puis une photo de l\'autre face' : ''}. Réponds en ${IA_LANG}, simplement, en 2 à 5 phrases, sans titres ni listes longues. Sois honnête sur ce qu'une photo ne permet pas de voir. Ne donne pas de note officielle : parle d'estimation.${ctx ? `
 
 Voici ce que l'écran lui montre déjà (mesuré ou calculé par l'appli, ce n'est pas lui qui l'a écrit : ne dis jamais « comme tu le dis ») :
 ${ctx}
@@ -1182,7 +1262,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     if (Array.isArray(j.psa) && j.psa.length === 2) { const a = Math.min(+j.psa[0], +j.psa[1]), b = Math.max(+j.psa[0], +j.psa[1]); const hi = Math.min(b, cap); j.psa = [Math.max(1, Math.min(a, hi - 1)), hi]; } // toujours une fourchette : la photo cache une partie de la surface
     else if (cap < 10) j.psa = [Math.max(1, cap - 1), cap];
     // Un pli : la surface n'est pas mieux que « abîmée ou pliée » (2/5), et la carte est au mieux PL chez Cardmarket
-    if (S2(j.plis) && S2(j.plis) !== 'aucun') {
+    if (S2(j.plis) && !['aucun', 'doute'].includes(S2(j.plis))) { // « doute » : pli possible, à vérifier, sans baisser la note
       if (j.notes) j.notes.surface = Math.min(+j.notes.surface || 2, 2);
       if (['MT', 'NM', 'EX', 'GD', 'LP'].includes(S2(j.etat))) j.etat = 'PL';
     }
@@ -1266,12 +1346,13 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     'Photo sous la lampe n° 1 : la même face, éclairée par une lampe posée sur le côté, presque au ras de la table (lumière rasante), avec le même cadrage que la première photo :',
     'Photo sous la lampe n° 2 : la même face, la carte tournée d’un quart de tour sous la même lampe puis remise droite : la lumière arrive d’un autre côté. Même cadrage :',
   ];
-  const BORDS_LUM2 = `Photos sous la lampe : en plus de la première photo, tu as deux photos de la même face sous une lampe posée sur le côté (lumière rasante), avec le même cadrage. Cette lumière fait ressortir le relief : un pli ou une bosse apparaît comme une ligne claire bordée d'ombre ; une rayure, même très fine, comme un trait clair, souvent droit, qui coupe le motif de l'holo ou de l'illustration. Un défaut de relief reste au même endroit sur les deux photos ; un reflet ou une ombre de la lampe change de place ou de forme. Compare chaque zone avec la première photo, l'illustration et l'holo compris. Un pli vu sous la lampe compte : décris-le dans "plis_recherche" et mets-le dans "plis". Une rayure vue sous la lampe compte aussi, même une seule : mets-la dans "surface" et "surface_niveau". Mets-les aussi dans "defauts" et "zones". Si ces photos ne montrent aucun relief anormal là où la première photo laissait un doute, dis-le dans "plis_recherche". Le dégradé de lumière, l'ombre de la carte et les reflets de la lampe ne sont pas des défauts. Les positions restent en % de la première photo.`;
+  const BORDS_LUM2 = `Photos sous la lampe : en plus de la première photo, tu as deux photos de la même face sous une lampe posée sur le côté (lumière rasante), avec le même cadrage. Cette lumière fait ressortir le relief : un pli ou une bosse apparaît comme une ligne claire bordée d'ombre ; une rayure, même très fine, comme un trait clair, souvent droit, qui coupe le motif de l'holo ou de l'illustration. Un défaut de relief reste au même endroit sur les deux photos ; un reflet ou une ombre de la lampe change de place ou de forme. Compare chaque zone avec la première photo, l'illustration et l'holo compris. Un pli vu sous la lampe compte : décris-le dans "plis_recherche" et mets-le dans "plis". Une rayure vue sous la lampe compte aussi, même une seule : mets-la dans "surface" et "surface_niveau". Mets-les aussi dans "defauts" et "zones". Ces photos montrent aussi les 4 coins et les bords de la carte : un coin blanchi, émoussé ou abîmé, des points blancs ou un éclat au bord vus ici comptent aussi, même s'ils ne se voient pas sur la première photo (mets-les dans "coins", "coins_niveau", "bords", "bords_niveau", "defauts" et "zones"). Si ces photos ne montrent aucun relief anormal là où la première photo laissait un doute, dis-le dans "plis_recherche". Le dégradé de lumière, l'ombre de la carte et les reflets de la lampe ne sont pas des défauts. Les positions restent en % de la première photo.`;
   /* « Scanner une carte » (28/11/2026) : la personne peut n'envoyer qu'une photo « Angles » pour une face. La consigne parlait
      toujours de deux photos : avec une seule, on le dit, et on remplace la comparaison entre les deux photos. */
   const BORDS_LUM = n => n > 1 ? BORDS_LUM2 : BORDS_LUM2
     .replace('tu as deux photos de la même face', 'tu as une photo de la même face')
     .replace("Un défaut de relief reste au même endroit sur les deux photos ; un reflet ou une ombre de la lampe change de place ou de forme.", "Avec une seule photo, ne compte un relief que s'il a une ligne claire ET une ombre nette du côté opposé à la lampe ; une tache brillante sans ombre est un reflet.")
+    .replace('Ces photos montrent aussi', 'Cette photo montre aussi')
     .replace('Si ces photos ne montrent', 'Si cette photo ne montre');
   async function lumBlocs(urls, L, place) {
     const out = [], max = Math.min(1300000, place / 2);
@@ -1304,44 +1385,77 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      (28/11/2026). Des contours déplacés de plus de 1,5 % (carte mal trouvée, corrigée) relancent la lecture. La langue n'entre
      pas dans la clé : les constats courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de
      l'analyse : les anciennes réponses ne reviennent plus. */
-  const LU_V = '2026-11-28-rayures-doute', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
-  async function cleLu(url, side) {
+  const LU_V = '2026-11-29-foils-textures', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
+  async function cleLu(url, side, carte) {
     try {
       if (typeof url !== 'string' || !url.startsWith('data:') || !window.crypto || !crypto.subtle) return null;
-      const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(url)));
+      // la carte reconnue (sa finition) fait partie de la question : même photo + même carte = même résultat
+      const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(carte ? url + '|' + carte : url)));
       return [LU_V, iaModel(), side, Array.from(h.slice(0, 16), b => b.toString(16).padStart(2, '0')).join('')].join('|');
     } catch (e) { return null; }
   }
   const luTout = () => { try { const o = JSON.parse(localStorage.getItem(LU_CLE) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
   const memesContours = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => Math.abs(+v - +b[i]) <= LU_ECART);
-  async function dejaLu(url, side, L) {
-    const k = await cleLu(url, side), e = k && luTout()[k];
+  async function dejaLu(url, side, L, carte) {
+    const k = await cleLu(url, side, carte), e = k && luTout()[k];
     return e && e.r && e.r.j && Date.now() - e.t < LU_DUREE && memesContours(e.L, L) ? JSON.parse(JSON.stringify(e.r)) : null;
   }
-  async function garderLu(url, side, L, r) {
+  async function garderLu(url, side, L, r, carte) {
     // Seulement une vraie lecture (notes données) : une réponse vide ou illisible ne doit pas revenir pendant 30 jours
     const bon = r && !r.err && r.j && r.j.visible !== false && r.j.notes && ['coins', 'bords', 'surface'].some(c => +r.j.notes[c] >= 1);
-    const k = bon && Array.isArray(L) ? await cleLu(url, side) : null; if (!k) return;
+    const k = bon && Array.isArray(L) ? await cleLu(url, side, carte) : null; if (!k) return;
     const tout = Object.assign(luTout(), { [k]: { t: Date.now(), L: L.map(v => Math.round(+v * 100) / 100), r } }), now = Date.now();
     const garde = Object.entries(tout).filter(([, e]) => e && e.t && now - e.t < LU_DUREE).sort((a, b) => b[1].t - a[1].t).slice(0, LU_MAX);
     try { localStorage.setItem(LU_CLE, JSON.stringify(Object.fromEntries(garde))); } catch (e) { /* appareil plein : la réponse reste seulement à l'écran */ }
   }
-  async function grosBlocs(urls, place) {
-    const out = []; if (!Array.isArray(urls) || !urls.length) return out;
-    const max = Math.min(900000, place / urls.length); if (max < 120000) return out;
+  // La carte entière sur une photo en plus : contour donné (q) ou trouvé ici, carte redressée et ses 4 coins de près.
+  // Les mêmes images que celles montrées dans « Scanner une carte » (ce qui part vraiment à l'analyse). null : pas de carte entière.
+  async function carteGros(im, q) {
+    const R = window.CallItRedresse; if (!R || !R.warp) return null;
+    const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, dist = (a, b) => Math.hypot((a[0] - b[0]) * W, (a[1] - b[1]) * H); // q en fractions de la photo
+    const donne = Array.isArray(q) && q.length === 4;
+    if (!donne) { const d = R.detectCorners && R.detectCorners(im); q = d && d.ok ? d.q : null; }
+    const ok = q && q.length === 4 && (donne || (() => { const l = (dist(q[0], q[1]) + dist(q[3], q[2])) / 2, h = (dist(q[0], q[3]) + dist(q[1], q[2])) / 2, r = Math.min(l, h) / Math.max(l, h); return r > 0.62 && r < 0.82 && l * h > 0.2 * W * H; })());
+    if (!ok) return null;
+    const st = R.warp(im, q, 0.02, 1600), sim = typeof st === 'string' ? await loadImg(st) : null;
+    const cz = sim ? cornerCrops(sim, 0, 0, sim.naturalWidth || sim.width, sim.naturalHeight || sim.height) : null;
+    return cz ? { q, sim, carte: st, cz } : null;
+  }
+  /* Gros plans de la face. Une photo où la carte est en entier (« les coins sur une autre photo », Jérémie, 01/12/2026) partait
+     réduite à 1 400 px, carte comprise : ses coins n'étaient pas plus nets que sur la première photo et l'IA n'en tirait rien.
+     Maintenant la carte y est retrouvée et redressée, et ses 4 coins partent de près (comme ceux de la première photo), avec
+     la carte entière si la place le permet. imgs : nombre d'images encore permises par le relais. Renvoie { blocs, n }. */
+  const OU_TXT = { hg: 'le coin en haut à gauche', hd: 'le coin en haut à droite', bg: 'le coin en bas à gauche', bd: 'le coin en bas à droite', bord: 'un bord', surface: 'une zone de la surface' };
+  async function grosBlocs(urls, place, imgs) {
+    const out = [], R = window.CallItRedresse; let n = 0; if (!Array.isArray(urls) || !urls.length) return { blocs: out, n };
+    const max = Math.min(900000, place / urls.length); if (max < 120000) return { blocs: out, n };
+    const reduit = (im, max) => { const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height; let k = Math.min(1, 1400 / Math.max(W, H)), url = '';
+      for (let t = 0; t < 4; t++) { const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); url = c.toDataURL('image/jpeg', 0.86); if (url.length <= max) break; k *= 0.75; }
+      return url.length <= max ? url : ''; };
     for (let i = 0; i < urls.length; i++) {
       try {
-        const im = await loadImg(urls[i]), W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
-        let k = Math.min(1, 1400 / Math.max(W, H)), url = '';
-        for (let t = 0; t < 4; t++) {
-          const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
-          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); url = c.toDataURL('image/jpeg', 0.86);
-          if (url.length <= max) break; k *= 0.75;
+        const im = await loadImg(urls[i] && typeof urls[i] === 'object' ? urls[i].url : urls[i]), reste = urls.length - i - 1; let fait = false;
+        // La carte entière sur ce gros plan ? (coins trouvés, rectangle aux proportions d'une carte, assez grand)
+        // u : l'adresse de la photo, ou { url, q } : q = contour posé dans « Scanner une carte » (fractions de la photo), null = la
+        // personne a dit « pas la carte entière » (la photo part telle quelle)
+        const u = urls[i], q0 = u && typeof u === 'object' ? u.q : undefined;
+        if (q0 !== null && imgs - out.filter(b => b.type === 'image').length - reste >= 4) {
+          const C = await carteGros(im, q0), sim = C && C.sim, cz = C && C.cz;
+          if (cz && cz.every(z => z.length <= max / 4)) {
+            const entiere = imgs - out.filter(b => b.type === 'image').length - reste >= 5 ? reduit(sim, max - cz.reduce((a, z) => a + z.length, 0)) : '';
+            out.push({ type: 'text', text: `Gros plan n° ${i + 1} de cette face : une autre photo de la carte en entier${entiere ? ' (ci-dessous), puis ses 4 coins de près' : ', dont voici les 4 coins de près'} (haut gauche, haut droit, bas droit, bas gauche, dans le sens de cette photo, qui peut être tournée par rapport à la première). Les défauts de ces coins comptent :` });
+            if (entiere) out.push(jpegBlock(entiere));
+            cz.forEach(z => out.push(jpegBlock(z))); n++; fait = true;
+          }
         }
-        if (url.length <= max) out.push({ type: 'text', text: `Gros plan n° ${i + 1} de cette face, pris de près :` }, jpegBlock(url));
+        if (fait) continue;
+        const url = reduit(im, max);
+        const ou = u && typeof u === 'object' && OU_TXT[u.ou];
+        if (url) { out.push({ type: 'text', text: `Gros plan n° ${i + 1} de cette face, pris de près${ou ? ` ; d'après la personne, il montre ${ou} : regarde cette zone en détail` : ''} :` }, jpegBlock(url)); n++; }
       } catch (e) { /* gros plan illisible : l'analyse se fait sans lui */ }
     }
-    return out;
+    return { blocs: out, n };
   }
   // Positions des gros plans : du cadrage envoyé (carte et sa marge) à la photo d'origine, comme zonesPhoto
   function grosPhoto(j, box) {
@@ -1394,7 +1508,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         const j = await askClaude(key, cardPrompt('photo'), 1024, small, zoomBlocks(zoom), CARD_SCHEMA);
         if (j.type === 'dos') return { none: 'dos' };
         if (j.type !== 'carte' || (!S2(j.nom) && !S2(j.nom_en) && !S2(j.numero))) return { none: j.type === 'scelle' ? 'scelle' : 'rien' };
-        const m = liveMatch([S2(j.nom), S2(j.nom_en), S2(j.numero), S2(j.code_set), S2(j.set)].join('\n'));
+        const m = liveMatch([S2(j.nom), S2(j.nom_en), S2(j.numero), S2(j.code_set), S2(j.set)].join('\n'), iaSeen(j));
         const lang = S2(j.langue).toLowerCase(), asia = l => ['ja', 'ko', 'zh-tw', 'zh-cn', 'th', 'id'].includes(l);
         let results = m.results.slice();
         // Langue lue : les cartes de la bonne région d'abord (japonaises si la carte est japonaise, et inversement)
@@ -1428,19 +1542,29 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         const coins = zs ? zs.flatMap((z, i) => [{ type: 'text', text: `Gros plan du coin ${['haut gauche', 'haut droit', 'bas droit', 'bas gauche'][i]} :` }, jpegBlock(z)]) : [];
         const poids = l => l.reduce((a, b) => a + (b.source ? b.source.data.length : 0), 0);
         const lum = o && o.lum ? await lumBlocs(o.lum, L, 5500000 - f.url.length - poids(coins)) : [];
-        const gros = o && o.gros ? await grosBlocs(o.gros, 5500000 - f.url.length - poids(coins) - poids(lum) - 700000) : [];
+        // Le relais prend 18 images au plus : la face, ses 4 coins, les photos sous la lampe, puis les gros plans ; les deux
+        // moitiés agrandies passent en dernier, s'il reste de la place
+        const nImg = l => l.filter(b => b.type === 'image').length;
+        const G = o && o.gros ? await grosBlocs(o.gros, 5500000 - f.url.length - poids(coins) - poids(lum) - 700000, 18 - 1 - nImg(coins) - nImg(lum)) : { blocs: [], n: 0 }, gros = G.blocs;
         const extra = [...lum, ...gros, ...coins];
-        extra.push(...halfZooms(im, L, side, 5500000 - f.url.length - poids(extra), f.k));
+        if (1 + nImg(extra) + 2 <= 18) extra.push(...halfZooms(im, L, side, 5500000 - f.url.length - poids(extra), f.k));
         const modele = gros.length ? BORDS_PROMPT.replace('"caches": [', GROS_CHAMP + '"caches": [') : BORDS_PROMPT;
         const plus = lum.length || gros.length, avant = plus && o && o.avant && typeof o.avant === 'object' ? '\n' + BORDS_AVANT(o.avant) : '';
-        const j = await askClaude(iaAuth(), modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (gros.length ? '\n' + BORDS_GROS(gros.length / 2) : '') + avant, 4096, f.url, extra);
-        const r = { j: psaPlafond(grosPhoto(zonesPhoto(j, f.box), f.box), side), lum: lum.length / 2, gros: gros.length / 2 };
-        if (!plus) await garderLu(url, side, L, r);
+        const j = await askClaude(iaAuth(), modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (G.n ? '\n' + BORDS_GROS(G.n) : '') + (o && o.carte ? '\n' + o.carte : '') + avant, 4096, f.url, extra);
+        const r = { j: psaPlafond(grosPhoto(zonesPhoto(j, f.box), f.box), side), lum: lum.length / 2, gros: G.n, carte: o && o.carte ? 1 : 0 };
+        if (!plus) await garderLu(url, side, L, r, o && o.carte);
         return r;
       } catch (e) { return { err: iaError(e) }; }
     },
     plafond: psaCap,
-    dejaLu: (url, side, L) => dejaLu(url, side, L).catch(() => null),
+    // Crédits (credits.js) : les analyses passent-elles par le relais de CallIt! (crédits comptés) ? Quel mode sera payé ?
+    relais: () => !iaKey() && relayOn(),
+    mode: () => iaModel() === 'claude-sonnet-5-5' ? 'precise' : 'rapide',
+    ticket: t => { anaTicket = t || null; },
+    rafraichir: () => relayCheck(true),
+    dejaLu: (url, side, L, carte) => dejaLu(url, side, L, carte).catch(() => null),
+    // « Scanner une carte » : ce qui partira d'une photo en plus (contour, carte redressée, 4 coins), pour le montrer
+    carteGros: async (url, q) => { try { const C = await carteGros(await loadImg(url), q); return C ? { q: C.q, carte: C.carte, coins: C.cz } : null; } catch (e) { return null; } },
   };
   const nearGrade = g => (g >= 9.75 ? '10' : g >= 9.25 ? '9.5' : g >= 8.5 ? '9' : g >= 7.5 ? '8' : g >= 6.5 ? '7' : '6');
   function pgHtml() {
@@ -1525,8 +1649,8 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         if (!wasSealed) { L.kind = 'scelles'; saveL(); const host = root.parentNode; mount(host); }
         await showSealed([S2(j.produit), S2(j.nom), S2(j.nom_en)].join('\n'), preview, 'ia'); return;
       }
-      const m = liveMatch([S2(j.nom), S2(j.nom_en), S2(j.numero), S2(j.code_set), S2(j.set)].join('\n'));
-      st.iaHint = { year: +j.annee > 1990 ? +j.annee : 0, delta: j.delta === true, set: norm(S2(j.set)).replace(/^ex /, ''), lang: S2(j.langue).toLowerCase() };
+      const m = liveMatch([S2(j.nom), S2(j.nom_en), S2(j.numero), S2(j.code_set), S2(j.set)].join('\n'), iaSeen(j));
+      st.iaHint = { year: +j.annee > 1990 ? +j.annee : 0, delta: j.delta === true, set: norm(S2(j.set)).replace(/^ex /, ''), lang: S2(j.langue).toLowerCase(), ed1: j.edition1 === true, promo: j.promo === true, skel: setSkel(S2(j.set)) };
       showResult(m, preview, 'ia');
       const c = card(), lg = S2(j.langue).toLowerCase();
       if (c && lg && lvLangs(c).includes(lg)) st.lang = lg;
@@ -1589,7 +1713,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
             const g = cv.getContext('2d'); g.filter = 'grayscale(1) contrast(1.6)'; g.drawImage(img, z.x * W, z.y * H, sw, sh, 0, 0, cv.width, cv.height);
             const w = await getOcr(); ocrReady = true;
             await w.setParameters({ tessedit_char_whitelist: '0123456789.,€$£ ', tessedit_pageseg_mode: '7' });
-            let r; try { r = await w.recognize(cv); } finally { await w.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '3' }); }
+            let r; try { r = await w.recognize(cv); } finally { await w.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '6' }); }
             const v = parseBid(r.data.text || ''), now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             if (st.follow !== f) return;
             if (v != null) {

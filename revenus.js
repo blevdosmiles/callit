@@ -21,9 +21,18 @@
   const SHOP_TAG = { amazon: { it: 'callitcards-21', fr: 'callitcards0b-21', de: 'callitcards04-21', es: 'callitcards06-21',
     'co.uk': 'callitcards0c-21', nl: 'callitcards0f-21', pl: 'callitcards03-21', se: 'callitcard076-21',
     com: 'callitcards-20' }, etsy: null };  // com : États-Unis, créé le 29/11/2026
+  // Amazon renvoie le visiteur vers l'Amazon du pays où il SE TROUVE (lien amazon.fr ouvert en Italie → amazon.it, fiche et
+  // identifiant perdus ; vu le 04/12/2026) : le fuseau horaire passe avant le pays choisi dans les réglages.
+  const TZ_AMZ = { 'Europe/Paris': 'FR', 'Europe/Monaco': 'MC', 'Europe/Luxembourg': 'LU', 'Europe/Brussels': 'BE', 'Europe/Rome': 'IT',
+    'Europe/Berlin': 'DE', 'Europe/Vienna': 'AT', 'Europe/Zurich': 'CH', 'Europe/Madrid': 'ES', 'Europe/Lisbon': 'PT', 'Europe/Amsterdam': 'NL',
+    'Europe/London': 'GB', 'Europe/Dublin': 'IE', 'Europe/Malta': 'MT', 'Europe/Warsaw': 'PL', 'Europe/Stockholm': 'SE' };
+  function paysAmazon() {
+    try { const z = TZ_AMZ[Intl.DateTimeFormat().resolvedOptions().timeZone]; if (z) return z; } catch (e) { /* rien */ }
+    return S.country;
+  }
   function shopLink(store, q) {
     if (store === 'amazon') {
-      const d = AMAZON[S.country] || 'de', tag = SHOP_TAG.amazon[d];
+      const d = AMAZON[paysAmazon()] || 'de', tag = SHOP_TAG.amazon[d];
       return { url: `https://www.amazon.${d}/s?k=${encodeURIComponent(q)}${tag ? '&tag=' + encodeURIComponent(tag) : ''}`, partner: !!tag, name: 'Amazon' };
     }
     return { url: `https://www.etsy.com/search?q=${encodeURIComponent(q)}`, partner: false, name: 'Etsy' };
@@ -60,13 +69,23 @@
   const favLabel = f => f.t === 'type' || f.t === 'sport' || f.t === 'u' ? tr(f.l) : f.l;
   const SUGG = {
     ygo: ['Blue-Eyes', 'Dark Magician', 'Red-Eyes', 'Elemental HERO', 'Exodia', 'Sky Striker', 'Snake-Eye', 'Branded', 'Kashtira'],
-    op: ['Luffy', 'Zoro', 'Nami', 'Shanks', 'Ace', 'Law', 'Yamato', 'Sanji', 'Hancock', 'Kaido']
+    op: ['Luffy', 'Zoro', 'Nami', 'Shanks', 'Ace', 'Law', 'Yamato', 'Sanji', 'Hancock', 'Kaido'],
+    lor: ['Mickey Mouse', 'Elsa', 'Stitch', 'Maleficent', 'Ariel', 'Belle', 'Simba', 'Ursula', 'Moana', 'Genie'],
+    fab: ['Dorinthea', 'Prism', 'Briar', 'Kano', 'Bravo', 'Katsu', 'Rhinar', 'Fai', 'Dash', 'Iyslander'],
+    rb: ['Jinx', 'Ahri', 'Yasuo', 'Lux', 'Teemo', 'Viktor', 'Miss Fortune', 'Darius', 'Volibear', 'Annie'],
+    gun: ['Gundam', 'Zaku', 'Unicorn', 'Wing', 'Freedom', 'Strike', 'Exia', 'Barbatos', 'Amuro', 'Char'],
+    dg: ['Agumon', 'Gabumon', 'Omnimon', 'WarGreymon', 'MetalGarurumon', 'Imperialdramon', 'Gallantmon', 'Beelzemon', 'Jesmon', 'Gammamon']
   };
   const ASK = {
     pkm: ['Tes Pokémon préférés ?', 'On te montrera d’abord leurs cartes et leurs enchères.'],
     mtg: ['Qu’est-ce que tu collectionnes ?', 'On te montrera d’abord leurs cartes et leurs enchères.'],
     ygo: ['Tes archétypes préférés ?', 'On te montrera d’abord leurs cartes et leurs enchères.'],
     op: ['Tes personnages préférés ?', 'On te montrera d’abord leurs cartes et leurs enchères.'],
+    lor: ['Tes personnages préférés ?', 'On te montrera d’abord leurs cartes et leurs enchères.'],
+    fab: ['Tes héros préférés ?', 'On te montrera d’abord leurs cartes et leurs enchères.'],
+    rb: ['Tes champions préférés ?', 'On te montrera d’abord leurs cartes et leurs enchères.'],
+    gun: ['Tes Mobile Suits préférés ?', 'On te montrera d’abord leurs cartes et leurs enchères.'],
+    dg: ['Tes Digimon préférés ?', 'On te montrera d’abord leurs cartes et leurs enchères.'],
     sport: ['Tes équipes et tes joueurs préférés ?', 'On te montrera d’abord leurs enchères.']
   };
 
@@ -230,7 +249,7 @@
   const top = (xs) => { const m = new Map(); for (const x of xs) if (x) m.set(x, (m.get(x) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]).map(x => x[0]); };
   function univ() {
     if (GAME !== 'sport') {
-      const U = { pkm: ['pokemon', 'Pokémon'], mtg: ['magic the gathering', 'Magic'], ygo: ['yugioh', 'Yu-Gi-Oh!'], op: ['one piece card game', 'One Piece'] }[GAME] || ['trading card', ''];
+      const U = { pkm: ['pokemon', 'Pokémon'], mtg: ['magic the gathering', 'Magic'], ygo: ['yugioh', 'Yu-Gi-Oh!'], op: ['one piece card game', 'One Piece'], lor: ['disney lorcana', 'Lorcana'], fab: ['flesh and blood tcg', 'Flesh and Blood'], rb: ['riftbound', 'Riftbound'], gun: ['gundam card game', 'Gundam'], dg: ['digimon card game', 'Digimon'] }[GAME] || ['trading card', ''];
       return { w: U[0], label: U[1], player: !PKM || J() };
     }
     const its = mineHere(), sp = top(its.map(it => it.sp))[0] || favSports()[0] || 'foot';
@@ -309,6 +328,33 @@
     ${tab === 'coeur' && !myFavs().length && GAME !== 'sport' ? `<div class="small" style="margin-top:10px"><a href="#/preferes">${esc(tr('Choisis tes préférés'))}</a> ${esc(tr('pour des objets à leur image.'))}</div>` : ''}</div>
     <div style="height:20px"></div>${tabs('collection')}`;
   }
+  /* ---------- Objets à l'image de la carte (onglet « Objets » de la fiche, 29/11/2026) ----------
+     Demande de Jérémie : seulement quand des objets à l'image du Pokémon existent vraiment, rien de générique,
+     pour que l'appli ne ressemble pas à un site de vente. Liste tenue à la main (gammes officielles connues :
+     classeurs et tapis Ultra PRO, pochettes Pokémon Center, figurines Funko) ; CallIt! ne lit rien sur Amazon ni Etsy.
+     Lettres : c = classeur, p = pochettes, t = tapis de jeu, f = figurine. Le nom anglais sert aux recherches. */
+  const OBJETS = {
+    1: ['Bulbasaur', 'f'], 4: ['Charmander', 'f'], 6: ['Charizard', 'cptf'], 7: ['Squirtle', 'f'], 25: ['Pikachu', 'cptf'],
+    39: ['Jigglypuff', 'f'], 54: ['Psyduck', 'f'], 94: ['Gengar', 'cptf'], 131: ['Lapras', 'f'], 133: ['Eevee', 'cptf'],
+    134: ['Vaporeon', 'f'], 135: ['Jolteon', 'f'], 136: ['Flareon', 'f'], 143: ['Snorlax', 'cptf'], 149: ['Dragonite', 'f'],
+    150: ['Mewtwo', 'cptf'], 151: ['Mew', 'cptf'], 196: ['Espeon', 'pf'], 197: ['Umbreon', 'cptf'], 249: ['Lugia', 'ptf'],
+    282: ['Gardevoir', 'pt'], 384: ['Rayquaza', 'cptf'], 448: ['Lucario', 'cptf'], 470: ['Leafeon', 'f'], 471: ['Glaceon', 'f'],
+    658: ['Greninja', 'cptf'], 700: ['Sylveon', 'cptf'], 778: ['Mimikyu', 'ptf']
+  };
+  function ficheObjets(c) {
+    const o = PKM && c && c.dex ? OBJETS[c.dex] : null;
+    if (!o) return '';
+    const en = o[0], nm = pokeName(c.dex), items = [];
+    const add = (store, q, title, why) => items.push({ l: shopLink(store, q), title, why });
+    if (o[1].includes('c')) add('amazon', `pokemon ${en} binder 9 pocket`, F('Classeur {0}', nm), tr('9 cases, aux couleurs du Pokémon'));
+    if (o[1].includes('p')) add('amazon', `pokemon ${en} card sleeves`, F('Pochettes {0}', nm), tr('Pour protéger cette carte'));
+    if (o[1].includes('t')) add('amazon', `pokemon ${en} playmat`, F('Tapis de jeu {0}', nm), tr('Pour poser tes cartes'));
+    if (o[1].includes('f')) add('amazon', `funko pop ${en}`, F('Figurine {0}', nm), tr('Pour ton étagère'));
+    return `<div class="pad" style="margin-top:16px"><div class="panel rv-list"><div class="between rv-head"><b>${esc(F('À l’image de {0}', nm))}</b></div>
+    ${items.map(x => `<a class="rv-row" href="${esc(x.l.url)}" target="_blank" rel="noopener${x.l.partner ? ' sponsored' : ''}"><span class="mid"><b>${esc(x.title)}</b><span class="small">${esc(x.why)} · ${esc(x.l.name)} · ${esc(linkTag(x.l))}</span></span><span class="btn small">${esc(tr('Voir'))}</span></a>`).join('')}</div>
+    ${items.some(x => x.l.partner && x.l.name === 'Amazon') ? `<div class="small" style="margin-top:8px">${esc(tr('En tant que Partenaire Amazon, CallIt! réalise un bénéfice sur les achats remplissant les conditions requises.'))}</div>` : ''}</div>`;
+  }
+
   const careBtn = () => (collection.length || sealedCol.length ? `<a class="btn small" href="#/soin">${icon('shield', 16)}<span>${esc(tr('Prendre soin'))}</span></a>` : '');
 
   /* ---------- 3. Jauge d'assurance ---------- */
@@ -343,7 +389,7 @@
 
   // Profil : la liste de ses préférés du jeu affiché, modifiable à tout moment
   const prefsRow = () => { const fs = myFavs(); return `<a class="setrow" href="#/preferes" style="text-decoration:none"><span><b style="font-size:var(--t-m)">${esc(tr('Mes préférés'))}</b><div class="small">${esc(fs.length ? fs.map(favLabel).slice(0, 4).join(', ') + (fs.length > 4 ? '…' : '') : tr('Univers, sets, personnages ou joueurs que tu suis'))}</div></span>${icon('heart')}</a>`; };
-  window.CallItRevenus = { home: homeFavs, careBtn, insurance, prefsRow };
+  window.CallItRevenus = { home: homeFavs, careBtn, insurance, prefsRow, shopLink, objets: ficheObjets };
 
   /* ---------- Actions ---------- */
   function toggleFav(el) {

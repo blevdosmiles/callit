@@ -14,6 +14,18 @@ body[data-face="marche"] .ce-val { border: 1px solid var(--line); }
 .ce-two b.gain { color: var(--gain); }
 .ce-two b.loss { color: var(--loss); }
 .ce-two .ce-wait { font-weight: 600; color: var(--muted); font-size: 13px; }
+.ce-sold { display: flex; align-items: center; gap: 8px; margin-top: 8px; background: var(--soft2); border-radius: 12px; padding: 8px 12px; text-decoration: none; color: inherit; }
+.ce-sold > div { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.ce-sold span { font-size: 13px; color: var(--muted); } .ce-sold b { font-size: 15px; }
+.ce-sold b.gain { color: var(--gain); } .ce-sold b.loss { color: var(--loss); } .ce-sold .ce-wait { font-weight: 600; color: var(--muted); font-size: 13px; }
+.ce-sold svg { color: var(--muted); flex: none; }
+.ce-day { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ce-dh { font-size: 15px; font-weight: 600; margin-bottom: 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
+.ce-dh span { font-size: 13px; font-weight: 400; color: var(--muted); margin-left: auto; }
+.ce-dh b.gain { color: var(--gain); } .ce-dh b.loss { color: var(--loss); }
+.ce-two .ce-dl { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 28px; text-decoration: none; color: inherit; }
+.ce-two .ce-dl b { white-space: nowrap; flex: none; }
+.ce-dn { font-size: 14px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .ce-foot { font-size: 13px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
 
 /* Jeux où j'ai des cartes */
@@ -98,3 +110,5 @@ body[data-face="galerie"] .ce-t .badge { left: 10px; top: 10px; }
 .ce-sort { max-width: 132px; }
 .ce-grp .chips { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 16px; }
 .ce-src { padding-top: 24px; font-size: 13px; color: var(--muted); }
+.ce-links { display: flex; gap: 18px; flex-wrap: wrap; }
+.ce-bl a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }

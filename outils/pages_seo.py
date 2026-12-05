@@ -36,11 +36,11 @@ T = {
                t_sets='Tous les sets de cartes Pokémon, du plus récent au plus ancien | CallIt!', d_sets='Les {n} sets de cartes Pokémon, avec la liste complète de leurs cartes.',
                t_pokes='Cartes Pokémon par Pokémon | CallIt!', d_pokes='Trouve toutes les cartes de ton Pokémon préféré, set par set.',
                t_ills='Illustrateurs des cartes Pokémon | CallIt!', d_ills='Les illustrateurs des cartes Pokémon et toutes leurs cartes.',
-               t_home='CallIt! (Call It Cards) · collection de cartes Pokémon, Magic, Yu-Gi-Oh! et One Piece, pensée pour l\'Europe',
+               t_home='CallIt! (callitcards) · collection de cartes Pokémon, Magic, Yu-Gi-Oh! et One Piece, pensée pour l\'Europe',
                d_home='Recherche tes cartes dans toutes les langues, suis leur cote du jour dans ta devise et gère ta collection et ta liste d\'envies. Gratuit, sans installation.',
                h_home='Tes cartes, leur cote, ta collection.', pitch=['Recherche parmi plus de 40 000 cartes Pokémon, en français, anglais, allemand, espagnol, italien, japonais et plus.',
                'Cote du jour (guide de prix public Cardmarket), affichée dans la devise de ton pays.', 'Collection et liste d\'envies, synchronisées si tu crées un compte.',
-               'Aussi pour Magic, Yu-Gi-Oh! et One Piece.'],
+               'Aussi pour Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam et Digimon.'],
                of='{0} cartes', of1='1 carte', t_ill1='{name} : 1 carte Pokémon illustrée | CallIt!', d_ill1='La carte Pokémon illustrée par {name}. Cote du jour et collection avec CallIt!', d_poke1='La carte {name} : set, numéro, année et illustrateur. Cote du jour et collection avec CallIt!', see='Voir', legal='Pokémon et les noms des Pokémon sont des marques de Nintendo, Creatures et GAME FREAK. CallIt! est un site indépendant, non affilié à The Pokémon Company, Nintendo ni Cardmarket. Images : TCGdex.',
                legal_short='Site indépendant, non affilié à The Pokémon Company ni à Nintendo. Images : TCGdex.', privacy='Confidentialité', unknown_ill='Illustrateur inconnu', other='Autres cartes de ce Pokémon'),
     'en': dict(card='card', ill='illustrator', sets='Sets', set='Set', number='Number', rarity='Rarity', illustrator='Illustrator', type='Type',
@@ -57,11 +57,11 @@ T = {
                t_sets='All Pokémon card sets, newest first | CallIt!', d_sets='All {n} Pokémon card sets, with the complete list of their cards.',
                t_pokes='Pokémon cards by Pokémon | CallIt!', d_pokes='Find every card of your favourite Pokémon, set by set.',
                t_ills='Pokémon card illustrators | CallIt!', d_ills='The illustrators of Pokémon cards and all their cards.',
-               t_home='CallIt! (Call It Cards) · Pokémon, Magic, Yu-Gi-Oh! and One Piece card collection, made for Europe',
+               t_home='CallIt! (callitcards) · Pokémon, Magic, Yu-Gi-Oh! and One Piece card collection, made for Europe',
                d_home='Search your cards in every language, follow today\'s price in your currency, manage your collection and wishlist. Free, nothing to install.',
                h_home='Your cards, their price, your collection.', pitch=['Search more than 40,000 Pokémon cards in English, French, German, Spanish, Italian, Japanese and more.',
                'Today\'s price (Cardmarket public price guide), shown in your country\'s currency.', 'Collection and wishlist, synced if you create an account.',
-               'Also for Magic, Yu-Gi-Oh! and One Piece.'],
+               'Also for Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam and Digimon.'],
                of='{0} cards', of1='1 card', t_ill1='{name}: 1 illustrated Pokémon card | CallIt!', d_ill1='The Pokémon card illustrated by {name}. Today\'s price and collection with CallIt!', d_poke1='The {name} card: set, number, year and illustrator. Today\'s price and collection with CallIt!', see='See', legal='Pokémon and Pokémon character names are trademarks of Nintendo, Creatures and GAME FREAK. CallIt! is an independent website, not affiliated with The Pokémon Company, Nintendo or Cardmarket. Images: TCGdex.',
                legal_short='Independent website, not affiliated with The Pokémon Company or Nintendo. Images: TCGdex.', privacy='Privacy', unknown_ill='Unknown illustrator', other='Other cards of this Pokémon'),
     'de': dict(card='karte', ill='illustrator', sets='Sets', set='Set', number='Nummer', rarity='Seltenheit', illustrator='Illustration', type='Typ',
@@ -78,11 +78,11 @@ T = {
                t_sets='Alle Pokémon-Kartensets, neueste zuerst | CallIt!', d_sets='Alle {n} Pokémon-Kartensets mit der vollständigen Liste ihrer Karten.',
                t_pokes='Pokémon-Karten nach Pokémon | CallIt!', d_pokes='Finde alle Karten deines Lieblings-Pokémon, Set für Set.',
                t_ills='Illustratoren der Pokémon-Karten | CallIt!', d_ills='Die Illustratoren der Pokémon-Karten und alle ihre Karten.',
-               t_home='CallIt! (Call It Cards) · Sammlung für Pokémon-, Magic-, Yu-Gi-Oh!- und One-Piece-Karten, gemacht für Europa',
+               t_home='CallIt! (callitcards) · Sammlung für Pokémon-, Magic-, Yu-Gi-Oh!- und One-Piece-Karten, gemacht für Europa',
                d_home='Suche deine Karten in allen Sprachen, verfolge den Tagespreis in deiner Währung, verwalte Sammlung und Wunschliste. Kostenlos, ohne Installation.',
                h_home='Deine Karten, ihr Preis, deine Sammlung.', pitch=['Suche unter mehr als 40.000 Pokémon-Karten, auf Deutsch, Englisch, Französisch, Spanisch, Italienisch, Japanisch und mehr.',
                'Tagespreis (öffentlicher Cardmarket-Preisführer), angezeigt in der Währung deines Landes.', 'Sammlung und Wunschliste, synchronisiert mit einem Konto.',
-               'Auch für Magic, Yu-Gi-Oh! und One Piece.'],
+               'Auch für Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam und Digimon.'],
                of='{0} Karten', of1='1 Karte', t_ill1='{name}: 1 illustrierte Pokémon-Karte | CallIt!', d_ill1='Die von {name} illustrierte Pokémon-Karte. Tagespreis und Sammlung mit CallIt!', d_poke1='Die Karte {name}: Set, Nummer, Jahr und Illustrator. Tagespreis und Sammlung mit CallIt!', see='Ansehen', legal='Pokémon und die Namen der Pokémon sind Marken von Nintendo, Creatures und GAME FREAK. CallIt! ist eine unabhängige Website, nicht verbunden mit The Pokémon Company, Nintendo oder Cardmarket. Bilder: TCGdex.',
                legal_short='Unabhängige Website, nicht verbunden mit The Pokémon Company oder Nintendo. Bilder: TCGdex.', privacy='Datenschutz', unknown_ill='Unbekannter Illustrator', other='Weitere Karten dieses Pokémon'),
     'es': dict(card='carta', ill='ilustrador', sets='Sets', set='Set', number='Número', rarity='Rareza', illustrator='Ilustración', type='Tipo',
@@ -99,11 +99,11 @@ T = {
                t_sets='Todos los sets de cartas Pokémon, del más reciente al más antiguo | CallIt!', d_sets='Los {n} sets de cartas Pokémon, con la lista completa de sus cartas.',
                t_pokes='Cartas Pokémon por Pokémon | CallIt!', d_pokes='Encuentra todas las cartas de tu Pokémon favorito, set por set.',
                t_ills='Ilustradores de las cartas Pokémon | CallIt!', d_ills='Los ilustradores de las cartas Pokémon y todas sus cartas.',
-               t_home='CallIt! (Call It Cards) · colección de cartas Pokémon, Magic, Yu-Gi-Oh! y One Piece, pensada para Europa',
+               t_home='CallIt! (callitcards) · colección de cartas Pokémon, Magic, Yu-Gi-Oh! y One Piece, pensada para Europa',
                d_home='Busca tus cartas en todos los idiomas, sigue su precio de hoy en tu moneda y gestiona tu colección y tu lista de deseos. Gratis, sin instalación.',
                h_home='Tus cartas, su precio, tu colección.', pitch=['Busca entre más de 40 000 cartas Pokémon, en español, inglés, francés, alemán, italiano, japonés y más.',
                'Precio de hoy (guía pública de precios de Cardmarket), en la moneda de tu país.', 'Colección y lista de deseos, sincronizadas si creas una cuenta.',
-               'También para Magic, Yu-Gi-Oh! y One Piece.'],
+               'También para Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam y Digimon.'],
                of='{0} cartas', of1='1 carta', t_ill1='{name}: 1 carta Pokémon ilustrada | CallIt!', d_ill1='La carta Pokémon ilustrada por {name}. Precio de hoy y colección con CallIt!', d_poke1='La carta {name}: set, número, año e ilustrador. Precio de hoy y colección con CallIt!', see='Ver', legal='Pokémon y los nombres de los Pokémon son marcas de Nintendo, Creatures y GAME FREAK. CallIt! es un sitio independiente, no afiliado a The Pokémon Company, Nintendo ni Cardmarket. Imágenes: TCGdex.',
                legal_short='Sitio independiente, no afiliado a The Pokémon Company ni a Nintendo. Imágenes: TCGdex.', privacy='Privacidad', unknown_ill='Ilustrador desconocido', other='Otras cartas de este Pokémon'),
     'it': dict(card='carta', ill='illustratore', sets='Set', set='Set', number='Numero', rarity='Rarità', illustrator='Illustrazione', type='Tipo',
@@ -120,11 +120,11 @@ T = {
                t_sets='Tutti i set di carte Pokémon, dal più recente | CallIt!', d_sets='I {n} set di carte Pokémon, con l\'elenco completo delle loro carte.',
                t_pokes='Carte Pokémon per Pokémon | CallIt!', d_pokes='Trova tutte le carte del tuo Pokémon preferito, set per set.',
                t_ills='Illustratori delle carte Pokémon | CallIt!', d_ills='Gli illustratori delle carte Pokémon e tutte le loro carte.',
-               t_home='CallIt! (Call It Cards) · collezione di carte Pokémon, Magic, Yu-Gi-Oh! e One Piece, pensata per l\'Europa',
+               t_home='CallIt! (callitcards) · collezione di carte Pokémon, Magic, Yu-Gi-Oh! e One Piece, pensata per l\'Europa',
                d_home='Cerca le tue carte in tutte le lingue, segui il loro prezzo di oggi nella tua valuta e gestisci collezione e lista dei desideri. Gratis, senza installazione.',
                h_home='Le tue carte, il loro prezzo, la tua collezione.', pitch=['Cerca tra più di 40.000 carte Pokémon, in italiano, inglese, francese, tedesco, spagnolo, giapponese e altro.',
                'Prezzo di oggi (guida prezzi pubblica di Cardmarket), nella valuta del tuo paese.', 'Collezione e lista dei desideri, sincronizzate se crei un account.',
-               'Anche per Magic, Yu-Gi-Oh! e One Piece.'],
+               'Anche per Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam e Digimon.'],
                of='{0} carte', of1='1 carta', t_ill1='{name}: 1 carta Pokémon illustrata | CallIt!', d_ill1='La carta Pokémon illustrata da {name}. Prezzo di oggi e collezione con CallIt!', d_poke1='La carta {name}: set, numero, anno e illustratore. Prezzo di oggi e collezione con CallIt!', see='Vedi', legal='Pokémon e i nomi dei Pokémon sono marchi di Nintendo, Creatures e GAME FREAK. CallIt! è un sito indipendente, non affiliato a The Pokémon Company, Nintendo o Cardmarket. Immagini: TCGdex.',
                legal_short='Sito indipendente, non affiliato a The Pokémon Company o Nintendo. Immagini: TCGdex.', privacy='Privacy', unknown_ill='Illustratore sconosciuto', other='Altre carte di questo Pokémon'),
 }
@@ -140,6 +140,13 @@ IMG_LANGS = ['en', 'fr', 'es', 'it', 'pt', 'de']  # ordre des bits de data/image
 
 e = lambda s: html.escape(str(s), quote=True)
 
+
+
+# Empreinte courte des fichiers communs (?v=…) : le navigateur garde les .js/.css un jour ; sans elle, une page neuve
+# tourne avec l'ancien script (vu le 04/12/2026 : liens Amazon de la Sélection restés sur amazon.fr).
+def ver(nom):
+    import hashlib
+    return hashlib.md5(open(os.path.join(ROOT, nom), 'rb').read()).hexdigest()[:8]
 
 def slug(s):
     s = unicodedata.normalize('NFKD', str(s)).encode('ascii', 'ignore').decode().lower()
@@ -307,6 +314,15 @@ def crumbs_ld(items):
 GDIR = {'fr': ('guides', 'Guides'), 'it': ('guide', 'Guide'), 'en': ('guides', 'Guides'), 'de': ('ratgeber', 'Ratgeber'), 'es': ('guias', 'Guías')}
 
 
+# Marque (29/11/2026, règle de Jérémie) : dans « CallIt! » affiché sur la page, le « It! » est toujours en vert (.it, pages.css).
+# Seul le texte visible du <body> est touché : titres, descriptions et données pour Google gardent « CallIt! » tel quel.
+def marque(html):
+    i = html.find('<body>')
+    if i < 0:
+        return html
+    return html[:i] + re.sub(r'>([^<]*)<', lambda m: '>' + m.group(1).replace('CallIt!', 'Call<span class="it">It!</span>') + '<', html[i:])
+
+
 def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='website', light=False):
     """light=True : pages des cartes (100 000 pages), en-tête réduit pour rester sous la limite de 1 Go de GitHub Pages."""
     t = T[l]
@@ -330,7 +346,7 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
     foot = f'''<footer><p><a href="/{l}/set/">{e(t['allsets'])}</a> · <a href="/{l}/pokemon/">{e(t['allpoke'])}</a> · <a href="/{l}/{t['ill']}/">{e(t['allill'])}</a> · <a href="/{l}/{GDIR[l][0]}/">{e(GDIR[l][1])}</a> · <a href="/confidentialite.html">{e(t['privacy'])}</a></p>
 <p class="small">{e(t['legal'])}</p></footer>''' if not light else f'<footer><p class="small">{e(t["legal_short"])} <a href="/{l}/">CallIt!</a> · <a href="/{l}/{GDIR[l][0]}/">{e(GDIR[l][1])}</a></p></footer>'
     hdr = f'<span class="lg">{langsw}</span>' if not light else ''
-    return f'''<!doctype html>
+    return marque(f'''<!doctype html>
 <html lang="{l}">
 <head>
 <meta charset="utf-8">
@@ -340,7 +356,7 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
 {head_links(alts, l)}
 {og}
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/pages.css">
+<link rel="stylesheet" href="/pages.css?v={ver("pages.css")}">
 <script data-goatcounter="https://callit.goatcounter.com/count" async src="/vendor/goatcounter/count.js"></script>
 {ldtxt}
 </head>
@@ -353,7 +369,7 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
 {foot}
 </body>
 </html>
-'''
+''')
 
 
 def write(path, content, l, sm=True):
@@ -485,10 +501,10 @@ for name in ill_list:
 # Les liens partenaires portent rel="sponsored nofollow" et la mention « lien partenaire ».
 GT = {
     'fr': dict(dir='guides', name='Guides', t_index='Guides pour collectionneurs de cartes | CallIt!',
-               d_index='Conseils simples pour commencer, protéger, vérifier et estimer ta collection de cartes Pokémon, Magic, Yu-Gi-Oh!, One Piece et cartes de sport.',
+               d_index='Conseils simples pour commencer, protéger, vérifier et estimer ta collection de cartes Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon et cartes de sport.',
                home='Guides pour bien collectionner', all='Autres guides', upd='Mis à jour le {0}'),
     'it': dict(dir='guide', name='Guide', t_index='Guide per collezionisti di carte | CallIt!',
-               d_index='Consigli semplici per iniziare, proteggere, verificare e valutare la tua collezione di carte Pokémon, Magic, Yu-Gi-Oh!, One Piece e carte sportive.',
+               d_index='Consigli semplici per iniziare, proteggere, verificare e valutare la tua collezione di carte Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon e carte sportive.',
                home='Guide per collezionare', all='Altre guide', upd='Aggiornata il {0}'),
     'en': dict(dir='guides', name='Guides', t_index='Guides for card collectors | CallIt!', d_index='Simple advice to start, protect, check and value your card collection.',
                home='Collecting guides', all='More guides', upd='Updated {0}'),
@@ -564,12 +580,132 @@ def liens_partenaires(body, l, gid=None):
     return re.sub(r'<a data-(amazon|ebay)="([^"]+)">(.*?)</a>', rep, body)
 
 
+# Pictogrammes dessinés par CallIt! pour les accessoires (Amazon interdit de reprendre ses photos sans son API officielle,
+# ouverte seulement après 10 ventes en 30 jours) : même ordre que EQUIP.
+PICTO = [
+    '<rect x="10" y="8" width="12" height="18" rx="1.5"/><path d="M7 5v22a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V5"/>',
+    '<rect x="7" y="4" width="18" height="24" rx="1"/><rect x="10" y="8" width="12" height="17" rx=".5"/><path d="M14 4a2 2 0 0 0 4 0"/>',
+    '<rect x="6" y="3" width="20" height="26" rx="3"/><rect x="10" y="7" width="12" height="17" rx="1"/><path d="M13 27h6"/>',
+    '<rect x="6" y="4" width="21" height="24" rx="2"/><path d="M9 4v24M12 10h12M12 16h12M12 22h12M16 7v18M20 7v18"/>',
+    '<path d="M5 11l11-5 11 5v13l-11 5-11-5z"/><path d="M5 11l11 5 11-5M16 16v13"/>',
+]
+VOIR_AMZ = 'Amazon ↗'
+
+
 def bloc_equipement(l):
     titre, items = EQUIP[l]
-    li = ''.join(f'<li><a href="{e(amz_url(l, q))}"{amz_q({x: EQUIP[x][1][i][1] for x in EQUIP})} rel="sponsored nofollow noopener" target="_blank">{e(n)}</a></li>'
+    li = ''.join(f'<li><a href="{e(amz_url(l, q))}"{amz_q({x: EQUIP[x][1][i][1] for x in EQUIP})} rel="sponsored nofollow noopener" target="_blank">'
+                 f'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">{PICTO[i]}</svg>'
+                 f'<span>{e(n)}</span><small>{VOIR_AMZ}</small></a></li>'
                  for i, (n, q) in enumerate(items))
-    return (f'<section class="equip"><h2>{e(titre)}</h2><ul>{li}</ul>'
-            f'<p class="small"><span class="part">{e(PART[l])}</span> {e(AMZ_MENTION[l])}</p></section>')
+    return (f'<section class="equip"><div class="tete"><h2>{e(titre)}</h2><span class="part">{e(PART[l])}</span></div><ul class="pictos">{li}</ul>'
+            + (f'<p class="voirsel"><a href="{SEL_LIEN[l][1]}">{e(SEL_LIEN[l][0])} →</a></p>' if l in SEL_LIEN else '')
+            + f'<p class="small">{e(AMZ_MENTION[l])}</p></section>')
+
+
+# Page « Notre sélection » (guide id selection-accessoires) : objets choisis à la main, vérifiés le 04/12/2026
+# sur Amazon.fr, .it et .co.uk (même ASIN). Lien direct vers la fiche, sans photo ni prix (règle Amazon : seulement via la
+# Creators API, après 10 ventes en 30 jours). Marqueur <!--selection--> dans le corps du guide.
+P_SEL = {
+    'perfect': '<rect x="10" y="7" width="12" height="18" rx="1"/><rect x="8.5" y="5.5" width="15" height="21" rx="1.5" stroke-dasharray="2 2"/>',
+    'saver': '<path d="M8 6h16v22H8z"/><path d="M8 9h16"/><rect x="11" y="12" width="10" height="13" rx=".5"/>',
+    'loupe': '<circle cx="13" cy="13" r="7"/><path d="M18 18l8 8"/><path d="M10 11a3 3 0 0 1 3-3"/>',
+    'gradee': '<rect x="4" y="9" width="24" height="17" rx="2"/><path d="M4 14h24M10 14v12M16 14v12M22 14v12"/><path d="M12 9V6h8v3"/>',
+    'deck': '<rect x="8" y="7" width="16" height="21" rx="2"/><path d="M8 12h16"/><path d="M13 4h6v3h-6z"/>',
+    'jeu': '<rect x="7" y="8" width="13" height="18" rx="1.5"/><rect x="12" y="5" width="13" height="18" rx="1.5"/>',
+}
+SEL_PICTO = {'pochettes': PICTO[0], 'toploaders': PICTO[1], 'aimantes': PICTO[2], 'classeur': PICTO[3], 'boite': PICTO[4], **P_SEL}
+# (groupe, ASIN, pictogramme, {langue: (nom, pourquoi)})
+SELECTION = [
+    ('proteger', 'B0002TT3N4', 'pochettes', {'fr': ('Pochettes souples Ultra Pro (100)', 'La base pour chaque carte qui compte, dès l\'ouverture du booster.'),
+                                            'it': ('Bustine protettive Ultra Pro (100)', 'La base per ogni carta che conta, appena aperta la bustina.'),
+                                            'en': ('Ultra Pro penny sleeves (100)', 'The basic layer for every card that matters, straight out of the pack.')}),
+    ('proteger', 'B00NU5F7U0', 'perfect', {'fr': ('Pochettes ajustées KMC Perfect Size (300)', 'Sous la pochette : double protection pour les cartes chères.'),
+                                           'it': ('Bustine aderenti KMC Perfect Size (300)', 'Sotto la bustina: doppia protezione per le carte di valore.'),
+                                           'en': ('KMC Perfect Size inner sleeves (300)', 'Under the sleeve: double protection for valuable cards.')}),
+    ('proteger', 'B004KHV24W', 'toploaders', {'fr': ('Toploaders Ultra Pro (25)', 'Étui rigide pour les cartes de valeur et pour les envois.'),
+                                              'it': ('Toploader Ultra Pro (25)', 'Porta carte rigido per le carte di valore e le spedizioni.'),
+                                              'en': ('Ultra Pro toploaders (25)', 'Rigid holder for valuable cards and for posting.')}),
+    ('proteger', 'B073G9MZSZ', 'aimantes', {'fr': ('Étuis aimantés Ultra Pro One-Touch 35pt (5)', 'Pour exposer tes plus belles cartes, avec filtre UV.'),
+                                            'it': ('Porta carte magnetici Ultra Pro One-Touch 35pt (5)', 'Per esporre le carte più belle, con filtro UV.'),
+                                            'en': ('Ultra Pro One-Touch magnetic holders 35pt (5)', 'To display your best cards, with UV protection.')}),
+    ('ranger', 'B071V91LGC', 'classeur', {'fr': ('Classeur Vault X 9 cases zippé (360 cartes)', 'Le classeur le plus utilisé pour suivre un set.'),
+                                          'it': ('Raccoglitore Vault X 9 tasche con zip (360 carte)', 'Il raccoglitore più usato per seguire un set.'),
+                                          'en': ('Vault X 9-pocket zip binder (360 cards)', 'The go-to binder for working through a set.')}),
+    ('ranger', 'B07S95HXP1', 'classeur', {'fr': ('Classeur Vault X 4 cases zippé (160 cartes)', 'Plus petit, pour une sélection ou un classeur à emporter.'),
+                                          'it': ('Raccoglitore Vault X 4 tasche con zip (160 carte)', 'Più piccolo, per una selezione o da portare con sé.'),
+                                          'en': ('Vault X 4-pocket zip binder (160 cards)', 'Smaller, for a selection or a binder on the go.')}),
+    ('ranger', 'B09JHGXCWH', 'boite', {'fr': ('Boîtes en carton BCW 800 cartes', 'Pour les centaines de cartes en vrac et les doubles.'),
+                                       'it': ('Scatole in cartone BCW da 800 carte', 'Per le centinaia di carte sfuse e i doppioni.'),
+                                       'en': ('BCW 800-count card boxes', 'For the hundreds of bulk cards and duplicates.')}),
+    ('ranger', 'B0D5QSN1QR', 'gradee', {'fr': ('Boîte pour cartes gradées (PSA, CGC, BGS)', 'Range les boîtiers debout, à l\'abri des rayures.'),
+                                        'it': ('Valigetta per carte gradate (PSA, CGC, BGS)', 'Tiene gli slab in piedi, al riparo dai graffi.'),
+                                        'en': ('Graded card storage box (PSA, CGC, BGS)', 'Keeps slabs upright and safe from scratches.')}),
+    ('grader', 'B078SDLMQK', 'saver', {'fr': ('Card Saver 1 semi-rigides (50)', 'Le format demandé par PSA et la plupart des sociétés de gradation.'),
+                                       'it': ('Card Saver 1 semirigidi (50)', 'Il formato richiesto da PSA e dalla maggior parte delle società di gradazione.'),
+                                       'en': ('Card Saver 1 semi-rigid holders (50)', 'The format PSA and most grading companies ask for.')}),
+    ('grader', 'B01GZZWQYG', 'loupe', {'fr': ('Loupe 10x avec lampe LED', 'Pour regarder les coins, les bords et la surface avant d\'envoyer.'),
+                                       'it': ('Lente 10x con luce LED', 'Per controllare angoli, bordi e superficie prima di spedire.'),
+                                       'en': ('10x loupe with LED light', 'To check corners, edges and surface before you send a card off.')}),
+    ('jouer', 'B0BX21VDRV', 'jeu', {'fr': ('Sleeves de jeu Dragon Shield mates (100)', 'Les plus solides pour un deck qu\'on mélange souvent.'),
+                                    'it': ('Bustine da gioco Dragon Shield opache (100)', 'Le più resistenti per un mazzo che si mescola spesso.'),
+                                    'en': ('Dragon Shield matte sleeves (100)', 'The toughest choice for a deck you shuffle a lot.')}),
+    ('jouer', 'B08GXYK1MH', 'deck', {'fr': ('Deck box Ultimate Guard Boulder 60+', 'Une boîte solide pour un deck sous pochettes.'),
+                                     'it': ('Deck box Ultimate Guard Boulder 60+', 'Una scatola robusta per un mazzo imbustato.'),
+                                     'en': ('Ultimate Guard Boulder 60+ deck box', 'A sturdy box for a sleeved deck.')}),
+]
+SEL_GROUPES = {'proteger': {'fr': 'Protéger', 'it': 'Proteggere', 'en': 'Protect'}, 'ranger': {'fr': 'Ranger', 'it': 'Conservare', 'en': 'Store'},
+               'grader': {'fr': 'Préparer une gradation', 'it': 'Preparare una gradazione', 'en': 'Get ready for grading'},
+               'jouer': {'fr': 'Jouer', 'it': 'Giocare', 'en': 'Play'}}
+
+
+def bloc_selection(l):
+    out, groupe = [], None
+    for g, asin, pic, txt in SELECTION:
+        if l not in txt:
+            continue
+        if g != groupe:
+            out.append(('</ul>' if groupe else '') + f'<div class="tete"><h2>{e(SEL_GROUPES[g][l])}</h2><span class="part">{e(PART[l])}</span></div><ul class="selection">')
+            groupe = g
+        nom, pq = txt[l]
+        d, tag = AMZ[l]
+        out.append(f'<li><a href="https://www.amazon.{d}/dp/{asin}?tag={tag}" data-asin="{asin}" rel="sponsored nofollow noopener" target="_blank">'
+                   f'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">{SEL_PICTO[pic]}</svg>'
+                   f'<span><b>{e(nom)}</b><small>{e(pq)}</small></span><em>{VOIR_AMZ}</em></a></li>')
+    return ''.join(out) + '</ul>' + f'<p class="small"><span class="part">{e(PART[l])}</span> {e(AMZ_MENTION[l])}</p>'
+
+
+SEL_LIEN = {'fr': ('Voir notre sélection complète', '/fr/guides/selection-accessoires-cartes.html'),
+            'it': ('Vedi la nostra selezione completa', '/it/guide/selezione-accessori-carte.html'),
+            'en': ('See our full selection', '/en/guides/card-accessories-selection.html')}
+
+
+# Vitrine eBay (photo, prix, lien partenaire) placée après le paragraphe ou la liste du premier lien eBay du guide.
+# Remplie par guides-vitrine.js avec l'API officielle d'eBay ; cachée si eBay ne répond pas.
+VITRINE = {'fr': ('Sur eBay', 'Tout voir', "Prix demandés par les vendeurs, mis à jour toutes les 6 h. CallIt! touche une petite commission si tu achètes par ces liens, sans frais pour toi."),
+           'it': ('Su eBay', 'Vedi tutto', "Prezzi richiesti dai venditori, aggiornati ogni 6 ore. CallIt! riceve una piccola commissione se acquisti tramite questi link, senza costi per te."),
+           'en': ('On eBay', 'See all', "Asking prices set by sellers, refreshed every 6 hours. CallIt! earns a small commission if you buy through these links, at no cost to you."),
+           'de': ('Bei eBay', 'Alle ansehen', "Angebotspreise der Verkäufer, alle 6 Stunden aktualisiert. CallIt! erhält eine kleine Provision, wenn du über diese Links kaufst, ohne Kosten für dich."),
+           'es': ('En eBay', 'Ver todo', "Precios pedidos por los vendedores, actualizados cada 6 h. CallIt! recibe una pequeña comisión si compras con estos enlaces, sin coste para ti.")}
+
+
+def vitrine_ebay(html, g, l):
+    m = re.search(r'<a data-ebay="([^"]+)">', g['body'])
+    q = g.get('vitrine', m.group(1) if m else None)
+    a = html.find('<a href="https://www.ebay.')
+    if not q or a < 0:
+        return html
+    fins = [i for i in (html.find(t, a) for t in ('</p>', '</ul>', '</ol>')) if i >= 0]
+    if not fins:
+        return html
+    fin = min(fins)
+    fin = html.index('>', fin) + 1
+    t, tout, note = VITRINE[l]
+    sport = ' data-sport="1"' if g.get('sport') or 'foot' in g['id'] else ''
+    bloc = (f'\n<section class="vitrine" data-q="{e(q)}" data-m="{EBAY[l][0]}"{sport} hidden><div class="tete"><h3>{e(t)}</h3>'
+            f'<span class="part">{e(PART[l])}</span><a class="tout" href="{e(ebay_url(l, q))}" rel="sponsored nofollow noopener" target="_blank">{e(tout)} ↗</a></div>'
+            f'<ul></ul><p class="small">{e(note)}</p></section>')
+    return html[:fin] + bloc + html[fin:]
 
 
 GUIDES = defaultdict(list)  # langue -> [guide]
@@ -603,9 +739,9 @@ for l in LANGS:
         autres = [x for x in gs if x is not g][:6]
         plus = (f'<h2>{e(gt["all"])}</h2><ul class="cards">' + ''.join(f'<li><a href="{x["path"]}">{e(x["h1"])}</a></li>' for x in autres) + '</ul>') if autres else ''
         body = (f'<article class="guide"><h1>{e(g["h1"])}</h1><p class="sub">{e(gt["upd"].format(date_longue(g.get("maj", g["date"]), l)))}</p>'
-                f'<p class="chapo">{e(g["chapo"])}</p>\n{liens_partenaires(g["body"], l, g["id"])}\n'
+                f'<p class="chapo">{e(g["chapo"])}</p>\n{vitrine_ebay(liens_partenaires(g["body"], l, g["id"]), g, l).replace("<!--selection-->", bloc_selection(l))}\n'
                 f'{bloc_equipement(l) if g.get("accessoires", True) else ""}</article>\n{plus}'
-                '<script src="/amazon-pays.js" defer></script>')
+                f'<script src="/amazon-pays.js?v={ver("amazon-pays.js")}" defer></script><script src="/guides-vitrine.js?v={ver("guides-vitrine.js")}" defer></script>')
         write(g['path'], page(l, guide_alts[g['id']], g['titre'], g['description'], body, crumbs, ld=ld, ogtype='article'), l)
     idx_alts = {x: f"/{x}/{GT[x]['dir']}/" for x in LANGS if GUIDES[x]}
     li = ''.join(f'<li><a href="{g["path"]}">{e(g["h1"])}</a></li>' for g in gs)
@@ -652,8 +788,8 @@ for l in LANGS:
     if GUIDES[l]:
         body += f'''<h2>{e(GT[l]['home'])}</h2><ul class="cards">{''.join(f'<li><a href="{g["path"]}">{e(g["h1"])}</a></li>' for g in GUIDES[l][:6])}</ul>
 <p><a href="/{l}/{GDIR[l][0]}/">{e(GT[l]['all'] if len(GUIDES[l]) > 6 else GT[l]['name'])} ›</a></p>'''
-    ld = [{'@context': 'https://schema.org', '@type': 'WebSite', 'name': 'CallIt!', 'alternateName': ['CallIt Cards', 'Call It Cards', 'callitcards.com'], 'url': SITE + '/', 'inLanguage': l},
-          {'@context': 'https://schema.org', '@type': 'Organization', 'name': 'CallIt!', 'url': SITE + '/', 'logo': SITE + '/icons/icon-512.png', 'email': 'request@callitcards.com'}]
+    ld = [{'@context': 'https://schema.org', '@type': 'WebSite', 'name': 'CallIt!', 'alternateName': ['CallIt! Cards', 'CallIt Cards', 'Call It Cards', 'callitcards', 'callitcards.com'], 'url': SITE + '/', 'inLanguage': l},
+          {'@context': 'https://schema.org', '@type': 'Organization', 'name': 'CallIt!', 'alternateName': ['CallIt! Cards', 'callitcards'], 'url': SITE + '/', 'logo': SITE + '/icons/icon-512.png', 'email': 'request@callitcards.com'}]
     write(f'/{l}/index.html', page(l, alts, t['t_home'], t['d_home'], body, ld=ld), l)
     sitemap[l][-1] = f'{SITE}/{l}/'
 
@@ -688,6 +824,25 @@ with open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8') as f:
     f.write('</sitemapindex>\n')
 with open(os.path.join(smdir, 'racine.xml'), 'w', encoding='utf-8') as f:
     f.write(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>{SITE}/</loc></url>\n<url><loc>{SITE}/confidentialite.html</loc></url>\n</urlset>\n')
+
+# ---------- Anciennes adresses ----------
+# Quand un nom d'illustrateur est corrigé (outils/corrections.json), sa page change d'adresse et l'ancienne
+# donne « Page introuvable » à Google. Le Worker (cloudflare/worker.js) renvoie l'ancienne adresse vers la
+# nouvelle (301) grâce à cette liste. On ne garde que les cibles qui existent vraiment.
+anciennes = {}
+try:
+    corr = json.load(open(os.path.join(ROOT, 'outils/corrections.json'), encoding='utf-8'))
+except Exception:
+    corr = {}
+for c in corr.get('illustrateurs', []):
+    for l in LANGS:
+        vieux, neuf = ill_path(c['faux'], l), ill_path(c['vrai'], l)
+        if vieux != neuf and os.path.join(ROOT, neuf.lstrip('/')) in written \
+                and os.path.join(ROOT, vieux.lstrip('/')) not in written:
+            anciennes[vieux] = neuf
+with open(os.path.join(ROOT, 'cloudflare/anciennes-adresses.json'), 'w', encoding='utf-8') as f:
+    json.dump(dict(sorted(anciennes.items())), f, ensure_ascii=False, indent=0)
+    f.write('\n')
 
 total = sum(len(v) for v in sitemap.values())
 print(f'pages : {total} · inchangées : {kept} · supprimées : {removed}', {l: len(v) for l, v in sitemap.items()})

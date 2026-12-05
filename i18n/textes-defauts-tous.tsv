@@ -1,0 +1,28 @@
+fr	en	de	es	it
++{0} autres	+{0} more	+{0} weitere	+{0} más	+{0} altri
++1 autre	+1 more	+1 weiterer	+1 más	+1 altro
+{0} déplacé	{0} moved	{0} verschoben	{0} movido	{0} spostato
+{0} déplacés	{0} moved	{0} verschoben	{0} movidos	{0} spostati
+déplacé par toi	moved by you	von dir verschoben	movido por ti	spostato da te
+Le défaut est ailleurs : déplacer le repère	The defect is elsewhere: move the marker	Der Mangel ist woanders: Markierung verschieben	El defecto está en otro sitio: mover la marca	Il difetto è altrove: sposta il segno
+Touche la carte là où est vraiment ce défaut	Tap the card where this defect really is	Tippe auf die Stelle, wo der Mangel wirklich ist	Toca la carta donde está realmente este defecto	Tocca la carta dove si trova davvero questo difetto
+Il sera marqué « déplacé par toi », la place donnée par l’analyse reste dans ses données.	It will be marked “moved by you”; the place given by the analysis stays in its data.	Er wird als „von dir verschoben“ markiert, die Stelle der Analyse bleibt in ihren Daten.	Se marcará «movido por ti»; el lugar dado por el análisis queda en sus datos.	Sarà segnato «spostato da te», il punto dato dall’analisi resta nei suoi dati.
+Points blancs	White spots	Weiße Punkte	Puntos blancos	Punti bianchi
+Coin abîmé	Damaged corner	Beschädigte Ecke	Esquina dañada	Angolo rovinato
+Plusieurs choix possibles	You can pick several	Mehrere Antworten möglich	Puedes elegir varias	Puoi sceglierne più di una
+C’est bien ça : {0}	That’s right: {0}	Stimmt: {0}	Es eso: {0}	È proprio questo: {0}
+comme l’analyse	as the analysis said	wie die Analyse	como el análisis	come l’analisi
+En fait, c’est un vrai défaut	Actually, it is a real defect	Doch, es ist ein echter Mangel	En realidad, es un defecto real	In realtà è un vero difetto
+Partie :	Part:	Teil:	Parte:	Parte:
+limitée par le nombre de défauts	limited by the number of defects	durch die Anzahl der Mängel begrenzt	limitada por el número de defectos	limitato dal numero di difetti
+C’est bien ça	That’s it	Genau das	Es eso	È proprio questo
+Intensité :	Severity:	Stärke:	Intensidad:	Intensità:
+Léger	Light	Leicht	Leve	Lieve
+Net	Clear	Deutlich	Claro	Netto
+Grave	Severe	Schwer	Grave	Grave
+(facultatif, plusieurs choix possibles)	(optional, you can pick several)	(optional, mehrere möglich)	(opcional, puedes elegir varias)	(facoltativo, puoi sceglierne più di una)
+Tout confirmer ({0} restants)	Confirm all ({0} left)	Alle bestätigen ({0} übrig)	Confirmar todo ({0} restantes)	Conferma tutto ({0} rimasti)
+Carte reconnue : {0}, carte « Cristal ». L’analyse sait que son holo cristal (cadre compris) n’est pas un défaut.	Recognised card: {0}, a “Crystal” card. The analysis knows its crystal holo (frame included) is not a defect.	Karte erkannt: {0}, eine „Kristall“-Karte. Die Analyse weiß, dass ihr Kristall-Holo (Rahmen inklusive) kein Mangel ist.	Carta reconocida: {0}, carta «Cristal». El análisis sabe que su holo cristal (marco incluido) no es un defecto.	Carta riconosciuta: {0}, carta «Cristallo». L’analisi sa che il suo holo cristallo (cornice compresa) non è un difetto.
+Carte reconnue : {0}. L’analyse sait que sa surface texturée n’est pas un défaut.	Recognised card: {0}. The analysis knows its textured surface is not a defect.	Karte erkannt: {0}. Die Analyse weiß, dass ihre strukturierte Oberfläche kein Mangel ist.	Carta reconocida: {0}. El análisis sabe que su superficie texturizada no es un defecto.	Carta riconosciuta: {0}. L’analisi sa che la sua superficie in rilievo non è un difetto.
+Carte reconnue : {0}. L’analyse sait que son holo n’est pas un défaut.	Recognised card: {0}. The analysis knows its holo is not a defect.	Karte erkannt: {0}. Die Analyse weiß, dass ihr Holo kein Mangel ist.	Carta reconocida: {0}. El análisis sabe que su holo no es un defecto.	Carta riconosciuta: {0}. L’analisi sa che il suo holo non è un difetto.
+Carte reconnue : {0}. L’analyse sait que ses bordures gauche et bas sont plus larges par design.	Recognised card: {0}. The analysis knows its left and bottom borders are wider by design.	Karte erkannt: {0}. Die Analyse weiß, dass der linke und untere Rand absichtlich breiter sind.	Carta reconocida: {0}. El análisis sabe que sus bordes izquierdo e inferior son más anchos por diseño.	Carta riconosciuta: {0}. L’analisi sa che i bordi sinistro e inferiore sono più larghi per design.

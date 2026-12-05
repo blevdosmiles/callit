@@ -15,7 +15,8 @@ rmSync(www, { recursive: true, force: true });
 mkdirSync(www, { recursive: true });
 // Plus tous les fichiers locaux appelés par index.html (live.js, live.css…), pour suivre l'appli web sans retouche
 const source = readFileSync(join(racine, 'index.html'), 'utf8');
-for (const [, ref] of source.matchAll(/(?:src|href)="(?!https?:|#|data:)([^"?]+)"/g))
+// Les liens « /fr/… » (version sans JavaScript, pages du site) restent en ligne : on ne copie que les fichiers relatifs
+for (const [, ref] of source.matchAll(/(?:src|href)="(?!https?:|#|data:|\/)([^"?]+)"/g))
   if (!fichiers.includes(ref) && existsSync(join(racine, ref))) fichiers.push(ref);
 for (const f of fichiers) { mkdirSync(dirname(join(www, f)), { recursive: true }); cpSync(join(racine, f), join(www, f)); }
 for (const d of dossiers) if (existsSync(join(racine, d))) cpSync(join(racine, d), join(www, d), { recursive: true });
@@ -42,7 +43,7 @@ const nouvelle = csp[1].replace("script-src 'self'", "script-src 'self' " + SITE
 if (!nouvelle.includes("script-src 'self' " + SITE)) throw new Error('CSP : script-src introuvable');
 html = html.replace(csp[1], nouvelle);
 // Sécurité : chaque fichier local appelé par index.html doit être dans l'appli
-for (const [, ref] of html.matchAll(/(?:src|href)="(?!https?:|#|data:)([^"?]+)"/g))
+for (const [, ref] of html.matchAll(/(?:src|href)="(?!https?:|#|data:|\/)([^"?]+)"/g))
   if (!existsSync(join(www, ref))) throw new Error('Fichier manquant dans l\'appli : ' + ref + ' (à ajouter dans copier-web.mjs)');
 writeFileSync(page, html);
 console.log('Appli web copiée dans mobile/www');

@@ -322,6 +322,88 @@ verifie('images fausses : la carte montre l’image de sa jumelle', all(str(i) i
 V.FAUSSES = []
 verifie('images fausses : liste vide, rien d’écarté', V.ecarte_fausses(ED, [1] * len(ECARDS)) == 0)
 
+# ---------- 3e source : CardCorpus ----------
+CC_D = {'sets': [{'id': 'a', 'reg': 'ja', 'date': ''}], 'cards': [{'s': 0, 'n': {}, 'num': '001', 'cm': 10}, {'s': 0, 'n': {}, 'num': 'R', 'cm': 11}, {'s': 0, 'n': {}, 'num': '005', 'cm': 12}, {'s': 0, 'n': {}, 'num': '006', 'cm': 13},
+                  {'s': 0, 'n': {}, 'num': '007', 'cm': 14}, {'s': 0, 'n': {}, 'num': '008'}]}
+CC_PAGES = {
+    'marketplaces.json': {'sets': ['japanese/a', 'japanese/b']},
+    'marketplaces/japanese/a.json': {'cards': {'001': {'cardmarket': [10]}, 'r': {'cardmarket': [11]}, '099': {'cardmarket': [12]}, '006': {'cardmarket': [13]}}},
+    'sets/japanese/a.json': {'cards': [
+        {'id': '001', 'number': {'short': '001'}, 'picture': {'front': {'image': 'a' * 32}}},
+        {'id': 'r', 'number': {'short': 'r'}, 'picture': {'front': {'image': 'b' * 32}}},
+        {'id': '099', 'number': {'short': '099'}, 'picture': {'front': {'image': 'c' * 32}}},
+        {'id': '006', 'number': {'short': '006'}, 'picture': {'front': {'image': 'd' * 32, 'watermark': 'autre site'}}}]},
+    'marketplaces/japanese/b.json': {'cards': {'7': {'cardmarket': [14]}}},
+    'sets/japanese/b.json': {'cards': [{'id': '7', 'number': {'short': '7'}, 'picture': {'front': {'image': 'e' * 32}}}]},
+}
+V.print = lambda *x, **k: None
+V.lire_json = lambda url, essais=3, pause=5: CC_PAGES.get(url.replace(V.CC_API, '').replace('%2F', '/'))
+cc = V.troisieme_source(CC_D, [False, False, False, False, True, False], {})
+verifie('CardCorpus : même produit Cardmarket et même numéro (001 = 1, R = r)', cc.get('0') == 'a' * 32 and cc.get('1') == 'b' * 32)
+verifie('CardCorpus : numéro différent refusé', '2' not in cc)
+verifie('CardCorpus : image avec le filigrane d’un autre site refusée', '3' not in cc)
+verifie('CardCorpus : carte qui a déjà son image, ou sans produit Cardmarket, laissée', '4' not in cc and '5' not in cc)
+V.lire_json = lambda url, essais=3, pause=5: None
+verifie('CardCorpus en panne : images du relevé précédent gardées si la carte est toujours sans image',
+        V.troisieme_source(CC_D, [False, True, False, False, False, False], {'cc': {'0': 'x' * 32, '1': 'y' * 32}}) == {'0': 'x' * 32})
+V.lire_json = VRAIES[2]
+
+# CardCorpus par set et numéro (cartes sans produit Cardmarket)
+PS_D = {'sets': [{'id': 'SC1a', 'reg': 'ja', 'date': ''}, {'id': 'XX', 'reg': 'ja', 'date': ''}], 'cards': [
+    {'s': 0, 'num': '001', 'n': {'zh-tw': 'a'}, 'dex': 1}, {'s': 0, 'num': '002', 'n': {'zh-tw': 'b'}, 'dex': 4},
+    {'s': 0, 'num': '003', 'n': {'zh-tw': 'c'}, 'dex': 7}, {'s': 0, 'num': '004', 'n': {'zh-tw': 'd'}, 'dex': 25},
+    {'s': 0, 'num': '005', 'n': {'zh-tw': 'e'}}, {'s': 0, 'num': '006', 'n': {'zh-tw': 'i'}, 'dex': 10},
+    {'s': 0, 'num': '007', 'n': {'zh-tw': 'j'}, 'dex': 11},
+    {'s': 1, 'num': '001', 'n': {'ja': 'f'}, 'dex': 1}, {'s': 1, 'num': '002', 'n': {'ja': 'g'}, 'dex': 4},
+    {'s': 1, 'num': '003', 'n': {'ja': 'h'}, 'dex': 7}]}
+def pc(n, dex, img, en=''):
+    return {'id': n, 'number': {'short': n}, 'species': [{'id': x} for x in dex], 'englishName': en, 'picture': {'front': {'image': img}}}
+PS_PAGES = {'sets/zh-hant.json': {'sets': [{'id': 'zh-hant/set-a', 'code': 'SC1a'}]},
+            'sets/japanese.json': {'sets': [{'id': 'japanese/autre', 'code': 'XX'}]},
+            'sets/zh-hant/set-a.json': {'cards': [pc('001', [1], '1' * 32), pc('002', [4], '2' * 32), pc('003', [7], '3' * 32),
+                                                   pc('004', [26], '4' * 32), pc('005', [], '5' * 32, 'Potion'),
+                                                   pc('006', [10], '6' * 32), pc('007', [11], '7' * 32)]},
+            'sets/japanese/autre.json': {'cards': [pc('001', [150], 'a' * 32), pc('002', [151], 'b' * 32), pc('003', [7], 'c' * 32)]}}
+V.lire_json = lambda url, essais=3, pause=5: PS_PAGES.get(url.replace(V.CC_API, '').replace('%2F', '/'))
+ps = V.par_series(PS_D, [False] * 10)
+verifie('CardCorpus par set : même code de set et même espèce', ps.get('0') == '1' * 32 and ps.get('2') == '3' * 32)
+verifie('CardCorpus par set : espèce différente refusée', '3' not in ps)
+verifie('CardCorpus par set : dresseur sans espèce accepté dans un set qui concorde', ps.get('4') == '5' * 32)
+verifie('CardCorpus par set : set qui ne concorde pas à 80 % écarté', not any(k in ps for k in ('7', '8', '9')))
+V.lire_json = VRAIES[2]
+
+# Cartes chinoises sans espèce chez nous : comparées par leur nom chinois
+def pn(n, nom, img, dex=()):
+    return {'id': n, 'number': {'short': n}, 'name': nom, 'species': [{'id': x} for x in dex], 'picture': {'front': {'image': img}}}
+ZH_D = {'sets': [{'id': 'SC1b', 'reg': 'ja', 'date': ''}], 'cards': [
+    {'s': 0, 'num': '001', 'n': {'zh-tw': '巴大蝶'}}, {'s': 0, 'num': '002', 'n': {'zh-tw': '風速狗'}},
+    {'s': 0, 'num': '003', 'n': {'zh-tw': '啪咚猴'}}, {'s': 0, 'num': '004', 'n': {'zh-tw': '毛毛角羊 V'}},
+    {'s': 0, 'num': '005', 'n': {'zh-tw': '耿鬼'}}]}
+ZH_PAGES = {'sets/zh-hant.json': {'sets': [{'id': 'zh-hant/b', 'code': 'SC1b'}]},
+            'sets/zh-hant/b.json': {'cards': [pn('001', '巴大蝶', '1' * 32, [12]), pn('002', '風速狗', '2' * 32, [59]),
+                                              pn('003', '啪咚猴', '3' * 32, [811]), pn('004', '毛毛角羊V', '4' * 32, [673]),
+                                              pn('005', '鬼斯', '5' * 32, [92])]}}
+V.lire_json = lambda url, essais=3, pause=5: ZH_PAGES.get(url.replace(V.CC_API, '').replace('%2F', '/'))
+zh = V.par_series(ZH_D, [False] * 5)
+verifie('CardCorpus par set : cartes chinoises reliées par leur nom (espaces ignorés)', all(zh.get(str(k)) == str(k + 1) * 32 for k in range(4)))
+verifie('CardCorpus par set : nom chinois différent refusé', '4' not in zh)
+
+# Premiers sets japonais sans numéro : reliés par le nom japonais unique, dans un set de même date
+VI_D = {'sets': [{'id': 'PMCG1', 'reg': 'ja', 'date': '1996-10-20'}], 'cards': [
+    {'s': 0, 'num': '001', 'n': {'ja': 'リザードン'}, 'dex': 6}, {'s': 0, 'num': '002', 'n': {'ja': 'フシギダネ'}, 'dex': 1},
+    {'s': 0, 'num': '003', 'n': {'ja': 'ゼニガメ'}, 'dex': 7}, {'s': 0, 'num': '004', 'n': {'ja': 'ゼニガメ'}, 'dex': 7},
+    {'s': 0, 'num': '005', 'n': {'ja': 'きずぐすり'}}, {'s': 0, 'num': '006', 'n': {'ja': '染色'}, 'dex': 4}]}
+VI_PAGES = {'sets/japanese.json': {'sets': [{'id': 'japanese/base', 'released': {'date': '1996-10-20'}}]},
+            'sets/japanese/base.json': {'cards': [pn('No. 001', 'フシギダネ', 'a' * 32, [1]), pn('No. 006', 'リザードン', 'b' * 32, [6]),
+                                                  pn('No. 007', 'ゼニガメ', 'c' * 32, [7]), pn('t1', 'きずぐすり', 'd' * 32), pn('No. 004', 'ヒトカゲ', 'e' * 32, [4])]}}
+V.lire_json = lambda url, essais=3, pause=5: VI_PAGES.get(url.replace(V.CC_API, '').replace('%2F', '/'))
+vi = V.par_series(VI_D, [False] * 6)
+verifie('CardCorpus premiers sets : nom japonais unique relié malgré des numéros différents',
+        vi.get('0') == 'b' * 32 and vi.get('1') == 'a' * 32 and vi.get('4') == 'd' * 32)
+verifie('CardCorpus premiers sets : nom présent deux fois chez nous refusé', '2' not in vi and '3' not in vi)
+verifie('CardCorpus premiers sets : nom mal écrit chez nous, relié par l\'espèce unique', vi.get('5') == 'e' * 32)
+V.lire_json = VRAIES[2]
+
 # La vraie base : chaque rareté et chaque série japonaise doit être rangée, sinon la règle la traiterait au hasard
 racine = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if os.path.exists(os.path.join(racine, 'data', 'cards.json')):
@@ -337,10 +419,20 @@ if os.path.exists(os.path.join(racine, 'data', 'cards.json')):
         im = {}
     if im.get('cards') == base['generated']:
         masque = V.lire_masque(im['mask'], len(base['cards']))
-        img = [bool(m) or str(i) in im.get('ptcg', {}) for i, m in enumerate(masque)]
+        img = [bool(m) or str(i) in im.get('ptcg', {}) or str(i) in im.get('cc', {}) for i, m in enumerate(masque)]
         liens = im.get('alt') or {}
         verifie('data/images.json : %d liens « alt », tous d’une carte sans image vers une carte qui a la sienne' % len(liens),
                 all(int(i) < len(img) and isinstance(j, int) and 0 <= j < len(img) and not img[int(i)] and img[j] for i, j in liens.items()))
+    # Rééditions : chaque carte inscrite retrouve sa carte d'origine dans la base (même illustrateur, même Pokémon)
+    V.print = lambda *x, **k: None
+    sans_origine = [i for i, c in enumerate(base['cards']) if base['sets'][c['s']]['id'] in V.REEDITIONS]
+    tout = [True] * len(base['cards'])
+    for i in sans_origine:
+        tout[i] = False
+    liens_r = V.liens_reeditions(base, tout)
+    attendues = sum(len(v) for v in V.REEDITIONS.values())
+    verifie('rééditions : %d cartes sur %d reliées à leur carte d’origine' % (len(liens_r), attendues), len(liens_r) == attendues)
+    verifie('rééditions : une carte qui a sa propre image garde la sienne', V.liens_reeditions(base, [True] * len(base['cards'])) == {})
 
 print('%d OK, %d échec%s' % (ok, bad, '' if bad < 2 else 's'))
 sys.exit(1 if bad else 0)

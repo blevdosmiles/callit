@@ -3,7 +3,12 @@
 // Liens courts des analyses partagées (callitcards.com/zu42g, 7 jours) : cloudflare/analyse.js.
 // Tout le reste : fichiers du site (env.ASSETS), comme sur GitHub Pages.
 
-import { analyse, nettoyer } from './analyse.js';
+import { analyse, nettoyer, tropDEnvois } from './analyse.js';
+import { routeAlerte, verifierAlertes } from './alertes.js';
+import { envoyerRappels, annoncerSorties } from './rappels.js';
+import { routeEbay } from './ebay.js';
+// Anciennes adresses de pages renommées (nom d'illustrateur corrigé) → nouvelle adresse. Fait par outils/pages_seo.py.
+import ANCIENNES from './anciennes-adresses.json';
 
 const TYPES = {
   html: 'text/html; charset=utf-8', xml: 'application/xml; charset=utf-8',
@@ -35,10 +40,10 @@ async function servirFichier(request, env, url) {
 // Aperçu du lien de l'accueil (Facebook, WhatsApp…) dans la langue du lecteur : callitcards.com/?l=en (le # qui suit
 // éventuellement, comme #/analyse, n'est pas lu par Facebook). Sans ?l, l'aperçu reste en français (index.html).
 const APERCU = {
-  en: { titre: 'CallIt! (Call It Cards) · daily prices and card collection', desc: 'Search in every language, daily prices in your currency, collection and wishlist. Pokémon, Magic, Yu-Gi-Oh! and One Piece. Free, nothing to install.', locale: 'en_GB' },
-  it: { titre: 'CallIt! (Call It Cards) · quotazione del giorno e collezione di carte', desc: 'Ricerca in tutte le lingue, quotazione del giorno nella tua valuta, collezione e lista dei desideri. Pokémon, Magic, Yu-Gi-Oh! e One Piece. Gratis, senza installazione.', locale: 'it_IT' },
-  es: { titre: 'CallIt! (Call It Cards) · cotización del día y colección de cartas', desc: 'Búsqueda en todos los idiomas, cotización del día en tu moneda, colección y lista de deseos. Pokémon, Magic, Yu-Gi-Oh! y One Piece. Gratis, sin instalación.', locale: 'es_ES' },
-  de: { titre: 'CallIt! (Call It Cards) · Tagespreise und Kartensammlung', desc: 'Suche in allen Sprachen, Tagespreise in deiner Währung, Sammlung und Wunschliste. Pokémon, Magic, Yu-Gi-Oh! und One Piece. Kostenlos, ohne Installation.', locale: 'de_DE' },
+  en: { titre: 'CallIt! (Call It Cards) · daily prices and card collection', desc: 'Search in every language, daily prices in your currency, collection and wishlist. Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam and Digimon. Free, nothing to install.', locale: 'en_GB' },
+  it: { titre: 'CallIt! (Call It Cards) · quotazione del giorno e collezione di carte', desc: 'Ricerca in tutte le lingue, quotazione del giorno nella tua valuta, collezione e lista dei desideri. Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam e Digimon. Gratis, senza installazione.', locale: 'it_IT' },
+  es: { titre: 'CallIt! (Call It Cards) · cotización del día y colección de cartas', desc: 'Búsqueda en todos los idiomas, cotización del día en tu moneda, colección y lista de deseos. Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam y Digimon. Gratis, sin instalación.', locale: 'es_ES' },
+  de: { titre: 'CallIt! (Call It Cards) · Tagespreise und Kartensammlung', desc: 'Suche in allen Sprachen, Tagespreise in deiner Währung, Sammlung und Wunschliste. Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam und Digimon. Kostenlos, ohne Installation.', locale: 'de_DE' },
 };
 function apercuLangue(reponse, l) {
   const t = APERCU[l], contenu = v => ({ element(e) { e.setAttribute('content', v); } });
@@ -53,6 +58,21 @@ function apercuLangue(reponse, l) {
     .transform(reponse);
 }
 
+const HOTES_IMAGES = new Set(['img.cardcorpus.com', 'assets.tcgdex.net', 'images.pokemontcg.io', 'cards.scryfall.io', 'en.onepiece-cardgame.com']);
+async function copieImage(url, ctx) {
+  let u; try { u = new URL(url.searchParams.get('u') || ''); } catch (e) { return new Response('Adresse invalide', { status: 400 }); }
+  if (u.protocol !== 'https:' || !HOTES_IMAGES.has(u.hostname)) return new Response('Hébergeur non autorisé', { status: 403 });
+  const cache = caches.default, cle = new Request('https://callitcards.com/api/image?u=' + encodeURIComponent(u.href));
+  let r = await cache.match(cle);
+  if (!r) {
+    const o = await fetch(u.href, { cf: { cacheEverything: true, cacheTtl: 2592000 } });
+    if (!o.ok || !/^image\//.test(o.headers.get('content-type') || '')) return new Response('Image introuvable', { status: 404 });
+    r = new Response(o.body, { headers: { 'content-type': o.headers.get('content-type'), 'cache-control': 'public, max-age=2592000', 'access-control-allow-origin': '*' } });
+    ctx.waitUntil(cache.put(cle, r.clone()));
+  }
+  return r;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -63,10 +83,31 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
 
+    // Pays du visiteur d'après son adresse IP (donné par Cloudflare, rien n'est gardé) : c'est ce qu'utilise Amazon pour
+    // rediriger, donc les liens Amazon des guides le suivent (amazon-pays.js). Le fuseau horaire d'un ordinateur peut être
+    // « Paris » en Italie (même heure), vu le 04/12/2026.
+    if (url.pathname === '/api/pays') {
+      return new Response(JSON.stringify({ pays: (request.cf && request.cf.country) || null }), {
+        headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'private, no-store' },
+      });
+    }
+
     // Adresse courte à partager : callitcards.com/testeur → écran « Devenir testeur » de l'appli.
     if (/^\/(testeur|tester|testers?)\/?$/i.test(url.pathname)) {
       return Response.redirect(url.origin + '/#/testeur', 302);
     }
+
+    // Alerte téléphone de Jérémie après une demande testeur (cloudflare/alertes.js)
+    const al = routeAlerte(request, env, url, ctx, tropDEnvois);
+    if (al) return al;
+
+    // Copie d'une image de carte pour lire ses couleurs (nébuleuse de la fiche et du Top 5) : certains hébergeurs d'images
+    // (CardCorpus) ne permettent pas à la page de lire les pixels ; seulement les hébergeurs d'images de cartes déjà utilisés.
+    if (url.pathname === '/api/image' && request.method === 'GET') return copieImage(url, ctx);
+
+    // Annonces eBay en cours d'une carte + avis de suppression de compte imposé par eBay (cloudflare/ebay.js)
+    const eb = routeEbay(request, env, url, ctx, tropDEnvois);
+    if (eb) return eb;
 
     const a = await analyse(request, env, url);
     if (a) return a;
@@ -103,6 +144,8 @@ export default {
       const dossier = await env.R2.head(chemin + '/index.html');
       if (dossier) return Response.redirect(url.origin + '/' + chemin + '/' + url.search, 301);
     }
+    // Page renommée : on renvoie vers la nouvelle adresse (Google suit le 301 et oublie l'ancienne).
+    if (!objet && ANCIENNES['/' + chemin]) return Response.redirect(url.origin + ANCIENNES['/' + chemin], 301);
     if (!objet) return new Response('Page introuvable', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
 
     const ext = cle.split('.').pop().toLowerCase();
@@ -116,8 +159,11 @@ export default {
     return reponse;
   },
 
-  // Chaque heure (wrangler.jsonc, « triggers ») : efface les analyses partagées de plus de 7 jours
+  // Crons (wrangler.jsonc, « triggers ») : chaque heure, efface les analyses partagées de plus de 7 jours ;
+  // chaque heure aussi, les rappels « Me prévenir » des sorties (cloudflare/rappels.js, envoi à 18 h) ;
+  // toutes les 5 minutes, regarde s'il y a de nouvelles demandes testeur à signaler (cloudflare/alertes.js).
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(nettoyer(env));
+    if (event.cron === '23 * * * *') { ctx.waitUntil(nettoyer(env)); ctx.waitUntil(envoyerRappels(env)); ctx.waitUntil(annoncerSorties(env)); } // rappels « Me prévenir » : seulement à 18 h (Paris)
+    ctx.waitUntil(verifierAlertes(env));
   },
 };
