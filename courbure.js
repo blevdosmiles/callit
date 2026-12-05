@@ -152,7 +152,7 @@
        vraiment la bordure en venant du fond (vrai bord) et où elle finit en venant du dessin (vrai cadre). Les positions
        sont lissées sur toute la longueur, puis la zone entre le trait droit et la vraie limite est coloriée en rouge. */
     const mi = cw * 0.015, run = 3, out = document.createElement('canvas'); out.width = W; out.height = H; const og = out.getContext('2d');
-    const ROUGE = 'rgba(230,30,30,0.62)', ORANGE = 'rgba(255,145,0,0.8)'; let aire = 0; const decal = {}, chemins = [];
+    const ROUGE = 'rgba(230,30,30,0.62)', ORANGE = 'rgba(255,145,0,0.8)'; let aire = 0; const decal = {}, chemins = [], traits = [];
     /* Une carte courbée se bombe d'un seul tenant : la vraie limite d'un côté est une droite ou une courbe douce, jamais une
        vague (retour de Jérémie, 29/11). On ajuste donc une parabole sur les positions relevées, en écartant les points
        qui s'en éloignent trop (ombre d'un doigt, reflet, tache) : ils ne forment pas de zone. */
@@ -204,6 +204,9 @@
       const IDX = [[0, 1], [3, 2], [4, 5], [7, 6]][k];
       for (const [vals, ligne, brut] of [[lisse(T, vb), b0, vb], [lisse(T, vc), c0, vc]]) {
         if (!vals) continue;
+        /* Affichage sobre (05/12, Jérémie : les zones de couleur « font un peu cheap ») : un seul trait fin blanc qui suit la
+           courbe relevée du vrai bord, seulement là où il s'écarte du trait droit. */
+        if (ligne === b0 && vals.some(v => Math.abs(v - ligne) > Math.max(1.5, cw * 0.002))) traits.push(`<path d="M${T.filter((_, i) => i % 4 === 0 || i === T.length - 1).map(u => { const v = vals[T.indexOf(u)], [x, y] = at(u, v); return x.toFixed(1) + ' ' + y.toFixed(1); }).join('L')}" fill="none" stroke="#fff" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linecap="round"/>`);
         /* Trait mal posé (29/11, bord droit du dos du Gengar : orange tout le long) : si la vraie limite est décalée du même
            côté sur presque toute la longueur, c'est le trait qui est à côté, pas la carte qui se courbe. On propose de le
            déplacer de l'écart médian (en % de la photo), au plus 1,5 % de la largeur de la carte. */
@@ -265,7 +268,7 @@
       }
     }
     cg.putImageData(cd2, 0, 0); og.save(); og.filter = 'blur(0.8px)'; og.drawImage(cm, 0, 0); og.restore();
-    return { url: out.toDataURL('image/png'), svg: `<svg class="ctr-courbe-zones" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${chemins.join('')}</svg>`, part: aire / (cw * (Y3 - Y0)) * 100, decal };
+    return { url: out.toDataURL('image/png'), svg: `<svg class="ctr-courbe-zones" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${chemins.join('')}</svg>`, trait: `<svg class="ctr-courbe-zones" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${traits.join('')}</svg>`, part: aire / (cw * (Y3 - Y0)) * 100, decal };
   }
 
   // o.sansBord : carte sans bordure (pas de zones en couleur : il n'y a pas de couleur de bordure à suivre)
