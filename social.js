@@ -1206,12 +1206,12 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const bas = v ? `<div class="hsoc-fin"><span class="small"><b>${tr('Merci pour ton vote !')}</b> ${F('{0} % oui', Math.round(100 * v.o / v.n))}</span><a class="btn small" href="#/salles">${tr('Carte suivante')}</a></div>`
       : `<div class="hsoc-v"><button class="btn small primary" data-hsoc="1" data-id="${p.id}">${ICO.oui} ${tr('Oui')}</button><button class="btn small" data-hsoc="0" data-id="${p.id}">${ICO.non} ${tr('Non')}</button><span class="small">${n ? F(n > 1 ? '{0} votes' : '{0} vote', n) : tr('Sois le premier à voter')}</span></div>`;
     return `<div class="hsoc-c"><a class="hsoc-ph" href="#/salles/p/${p.id}" aria-label="${tr('Voir la carte')}"><img src="${ph.u}" alt="" loading="lazy"></a>
-<div class="hsoc-tx"><b class="hsoc-q">${tr('À grader ?')}</b><span class="small hsoc-who" data-noi18n>${esc(p.pseudo)}${nom ? ' · ' + esc(nom) : ''} · ${quand(p.cree)}</span>${bas}</div></div>`;
+<div class="hsoc-tx"><b class="hsoc-q">${tr('À grader ?')}</b><span class="hsoc-who" data-noi18n><b>${esc(nom || p.pseudo)}</b><span class="small">${nom ? esc(p.pseudo) + ', ' : ''}${quand(p.cree)}</span></span>${bas}</div></div>`;
   }
   function accueil() {
     if (!ACC.charge && (ACC.l === undefined || (!Object.keys(ACC.vu).length && Date.now() - ACC.t > 3e5))) setTimeout(accueilCharger, 0);
     if (!ACC.l || !ACC.l.length) return '<div id="hsoc"></div>';
-    return `<section id="hsoc" class="hsoc"><div class="hsoc-h"><b>${tr('Le Social')}</b><a class="sub" href="#/salles">${tr('Voir le fil')}</a></div><div class="hsoc-g">${ACC.l.map(accueilCarte).join('')}</div></section>`;
+    return `<section id="hsoc" class="hsoc-w" aria-label="${tr('Le Social')}"><div class="tc-h"><h2 class="h2">${tr('Le Social')}</h2><a class="tc-x" href="#/salles">${tr('Voir le fil')}</a></div><div class="hsoc hsoc-g">${ACC.l.map(accueilCarte).join('')}</div></section>`;
   }
   document.addEventListener('click', async e => {
     const b = e.target.closest && e.target.closest('[data-hsoc]'); if (!b || !ACC.l) return;

@@ -320,21 +320,22 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-invite-av { width: 56px; height: 56px; font-size: 22px; background: var(--chip); color: var(--muted); }
 :root[data-theme="dark"] .so-mc-ic { color: color-mix(in srgb, var(--c) 55%, #fff); background: color-mix(in srgb, var(--c) 30%, transparent); }
 
-/* Accueil : la dernière carte « À grader ? » (05/12/2026) */
-.hsoc { margin-top: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 10px 12px 12px; }
-.hsoc-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.hsoc-h b { font-family: var(--serif); font-weight: 500; font-size: 17px; }
-.hsoc-c { display: flex; gap: 12px; align-items: stretch; }
-.hsoc-ph { flex: none; width: 74px; aspect-ratio: 5 / 7; border-radius: 8px; overflow: hidden; background: var(--line); }
+/* Accueil : les cartes « À grader ? » du Social (05/12/2026). Titre comme « Tout CallIt! » ; textes en Geist bien lisibles */
+.hsoc-w { margin-top: 22px; }
+.hsoc { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 12px; }
+.hsoc-g { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px 18px; }
+.hsoc-c { display: flex; gap: 14px; align-items: stretch; min-width: 0; }
+.hsoc-ph { flex: none; width: 82px; aspect-ratio: 5 / 7; border-radius: 8px; overflow: hidden; background: var(--line); }
 .hsoc-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.hsoc-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.hsoc-q { font-family: var(--serif); font-size: 18px; font-weight: 500; }
-.hsoc-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hsoc-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.hsoc-q { font-size: 17px; font-weight: 700; color: var(--ink); }
+.hsoc-who { display: flex; flex-direction: column; min-width: 0; }
+.hsoc-who b { font-size: 15px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hsoc-who .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hsoc-v, .hsoc-fin { margin-top: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 6px; }
-.hsoc-v .btn { gap: 5px; min-width: 76px; }
+.hsoc-v .btn { gap: 5px; min-width: 76px; font-weight: 600; }
 .hsoc-v .btn svg { width: 15px; height: 15px; }
 .hsoc-fin .btn { margin-left: auto; }
-.hsoc-g { display: grid; gap: 14px 18px; }
 @media (min-width: 900px) { .hsoc-g { grid-template-columns: repeat(3, minmax(0, 1fr)); } .hsoc-c + .hsoc-c { border-left: 1px solid var(--line); padding-left: 18px; } }
 @media (max-width: 899px) { .hsoc-c + .hsoc-c { display: none; } }
 /* La carte du post : une ligne vers la fiche (prix) + ☆ envies */
