@@ -64,17 +64,17 @@ const codeLangue = v => (CODES.find(([, r]) => r.test(String(v).trim())) || [nul
 // Avis du vendeur (% positifs et nombre d'avis), donnés par eBay avec chaque annonce
 const vendeur = i => i && i.seller && i.seller.feedbackPercentage != null ? { pc: +i.seller.feedbackPercentage, n: +i.seller.feedbackScore || 0 } : null;
 
-async function lireMarche(env, ctx, q, marche, cat, langue) {
+async function lireMarche(env, ctx, q, marche, cat, langue, vieux) {
   // Une langue demandée : on lit d'abord la recherche sans filtre (gardée en cache) pour connaître le nom exact
   // de la caractéristique et de la valeur sur ce site, puis la recherche filtrée.
   let filtre = null, base = null;
   if (langue) {
-    base = await lireMarche(env, ctx, q, marche, cat, null);
+    base = await lireMarche(env, ctx, q, marche, cat, null, vieux);
     const v = base && base.langues && base.langues.find(x => x.code === langue);
     if (!v) return base ? { ...base, total: 0, brutes: { n: 0 }, gradees: { n: 0 }, exemple: null, exempleGradee: null, langue } : null;
     filtre = `categoryId:${cat},${base.aspectLangue}:{${v.valeur}}`;
   }
-  const cle = new Request(`https://cache.callitcards.com/ebay6?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay7?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
@@ -91,11 +91,19 @@ async function lireMarche(env, ctx, q, marche, cat, langue) {
     return null;
   }
   // Prix demandés (hors livraison), dans la devise du site eBay. Une devise étrangère est écartée.
-  const items = (d.itemSummaries || []).filter(i => i.price && i.price.value);
+  // Hors réimpressions, copies et objets autour de la carte (vu le 05/12 : Dracaufeu Set de Base à 11 £ = autocollant,
+  // « Classic Collection » 2023 au même numéro 4/102), sauf si la recherche les demande.
+  const JUNK = /\b(proxy|orica|custom|fan ?art|replica|réplique|fake|sticker|autocollant|metal|métal|gold(en)? card|carte dorée|coin|pin|badge|playmat|tapis|digital|code card|jumbo|oversize)\b/i;
+  const voulu = new RegExp(JUNK.source.replace(/\\b/g, ''), 'i').test(q) ? null : JUNK;
+  // Carte sortie avant 2021 : ses réimpressions « Celebrations » (2021) et « Classic Collection » (2023) ont le même numéro
+  const REIMP = vieux ? /\b(celebrations?|classic collection|25th anniversary|25e anniversaire)\b/i : null;
+  const items = (d.itemSummaries || []).filter(i => i.price && i.price.value && !(voulu && voulu.test(i.title || '')) && !(REIMP && REIMP.test(i.title || '')));
   const devise = items.length ? items[0].price.currency : null;
   const prix = gr => items.filter(i => i.price.currency === devise && (gr == null || (i.conditionId === GRADEE) === gr)).map(i => +i.price.value);
   const resume = t => ({ n: t.length, min: arrondi(t.length ? Math.min(...t) : null), med: arrondi(mediane(t)) });
-  const moins = gr => items.filter(i => i.price.currency === devise && (i.conditionId === GRADEE) === gr).sort((a, b) => a.price.value - b.price.value)[0];
+  // La moins chère, mais pas une annonce à moins du quart du prix du milieu (souvent une copie ou une annonce trompeuse)
+  const moins = gr => { const t = prix(gr), med = t.length >= 5 ? mediane(t) : 0;
+    return items.filter(i => i.price.currency === devise && (i.conditionId === GRADEE) === gr && +i.price.value >= med / 4).sort((a, b) => a.price.value - b.price.value)[0]; };
   const fiche = i => i ? { titre: i.title.slice(0, 120), prix: +i.price.value, url: i.itemWebUrl, image: ((i.thumbnailImages || [])[0] || i.image || {}).imageUrl || null, vendeur: vendeur(i) } : null;
   const moinsCher = moins(false);
   // Langues présentes dans les annonces (avec leur nombre), pour les boutons de l'appli
@@ -163,7 +171,8 @@ async function annonces(request, env, url, ctx, tropDEnvois) {
   const zone = url.searchParams.get('eu') === '1' ? EUROPE : url.searchParams.get('am') === '1' ? AMERIQUE : [];
   const autres = zone.filter(x => MARCHES[x] !== MARCHES[m]);
   const langue = /^[a-z]{2}$/.test(url.searchParams.get('l') || '') ? url.searchParams.get('l') : null;
-  const [ici, ...loin] = await Promise.all([m, ...autres].map(x => lireMarche(env, ctx, q, MARCHES[x], cat, langue)));
+  const vieux = url.searchParams.get('v') === '1'; // carte sortie avant 2021 (voir REIMP)
+  const [ici, ...loin] = await Promise.all([m, ...autres].map(x => lireMarche(env, ctx, q, MARCHES[x], cat, langue, vieux)));
   if (!ici) return json({ erreur: 'eBay injoignable' }, 502);
   // Enchère : même langue que les annonces (même caractéristique eBay), sur l'eBay du pays seulement
   const lv = langue && (ici.langues || []).find(x => x.code === langue);
