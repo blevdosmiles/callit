@@ -131,7 +131,7 @@ const tiaraSVG = function (M, met, ruby) {
     + pic(16, 32, 8.5, 5.6) + pic(184, 32, 8.5, 5.6) + pic(50, 52, 13, 8.5) + pic(150, 52, 13, 8.5) + pic(100, 76, 17, 12) + band;
 };
 
-const badgeSVG = function (i, size, sceptre, photo, nom) { // nom === false : ruban sans texte (le nom est écrit à côté, traduit)
+const badgeSVG = function (i, size, sceptre, photo, nom) { // nom === false : sans ruban (le nom est écrit à côté, traduit)
   let nc = 0;
   const r = RANGS[i], M = MET[r.m], E = r.e, id = 'p' + i + Math.random().toString(36).slice(2, 7), dark = r.f === 'dark';
   const met = `url(#${id}m)`;
@@ -160,10 +160,10 @@ const badgeSVG = function (i, size, sceptre, photo, nom) { // nom === false : ru
     <text x="11" y="-19" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="9" fill="${noir ? M[1] : '#8a1f2b'}">10</text>
     <path d="M-14.5 -24.5h12M-14.5 -21.5h8" stroke="${noir ? M[2] : '#6b6252'}" stroke-width="1.4" stroke-linecap="round"/>${[0, 1.4, 2.2, 3.8, 4.6, 6.2, 7.4].map(o => `<path d="M${-14.5 + o} -19.6v1.8" stroke="${noir ? M[2] : '#6b6252'}" stroke-width=".6"/>`).join('')}<path d="M6 -26.4v9" stroke="${noir ? M[2] : '#cfc6b0'}" stroke-width=".6"/>
     </g>${carte(x, y + 7 * s, 0.62 * s)}<g transform="translate(${x} ${y}) scale(${s})">${relief('M-22 -28a4 4 0 0 1 4-4h36a4 4 0 0 1 4 4v56a4 4 0 0 1-4 4h-36a4 4 0 0 1-4-4z', 2.8)}${relief('M-18 -16h36', 1.4)}</g>`;
-  const ruban = () => { const y = r.f === 'rond' || r.f === 'hexa' ? 124 : 122; const n = (typeof F === 'function' ? F(r.n) : r.n).toUpperCase();
+  const ruban = () => { if (nom === false) return ''; const y = r.f === 'rond' || r.f === 'hexa' ? 124 : 122; const n = (typeof F === 'function' ? F(r.n) : r.n).toUpperCase();
     return `<path d="M14 ${y - 9}h14l-5 9l5 9h-14z" fill="${M[2]}"/><path d="M146 ${y - 9}h-14l5 9l-5 9h14z" fill="${M[2]}"/>
     <rect x="24" y="${y - 11}" width="112" height="22" rx="2" fill="${dark ? '#26060c' : E}"/>${relief(`M24 ${y - 11}h112v22h-112z`, 1.8)}
-    ${nom === false ? `<path d="M80 ${y - 4}l4 4-4 4-4-4z" fill="${M[0]}"/><path d="M44 ${y}h26M90 ${y}h26" stroke="${M[0]}" stroke-width="1.4" stroke-linecap="round" opacity=".75"/>` : `<text x="80" y="${y + 4}" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-weight="700" font-size="${n.length > 14 ? 8.6 : 10}" letter-spacing=".8" fill="${M[0]}">${n}</text>`}`; };
+    <text x="80" y="${y + 4}" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-weight="700" font-size="${n.length > 14 ? 8.6 : 10}" letter-spacing=".8" fill="${M[0]}">${n}</text>`; };
   const etoiles = (n, y) => Array.from({ length: n }, (_, k) => { const x = 80 + (k - (n - 1) / 2) * 13; return `<path transform="translate(${x} ${y})" d="M0-5.5l1.6 3.5 3.8.4-2.9 2.6.8 3.8-3.3-1.9-3.3 1.9.8-3.8-2.9-2.6 3.8-.4z" fill="${met}" stroke="${M[2]}" stroke-width=".8"/>`; }).join('');
   // Lauriers : tige courbe, feuilles en amande avec nervure, baies
   const feuilleL = (x, y, a, t) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${t})"><path d="M0 0C3.6-3 4-9.5 0-15C-4-9.5-3.6-3 0 0z" fill="${met}" stroke="${M[2]}" stroke-width=".7"/><path d="M0-1.5Q.7-7.5 0-13" stroke="${M[2]}" stroke-width=".5" fill="none" opacity=".8"/></g>`;
