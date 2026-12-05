@@ -214,3 +214,10 @@ body.dw-right .home-top .dw-btn { margin-right: 0; margin-left: 8px; }
 .hl-sw.sw-calme { background: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
 .hl-sw.sw-calme svg:not(.nofix) { color: var(--c) !important; stroke: var(--c); }
 :root[data-theme="dark"] .hl-sw.sw-calme svg:not(.nofix) { filter: brightness(1.6); }
+
+/* Petite Terre d’« En voyage » (menu et tuiles, 05/12/2026) : les continents glissent d’ouest en est, un tour en 18 s */
+.gb .gb-t { transform: translateX(-32px); }
+@media (prefers-reduced-motion: no-preference) {
+  .gb .gb-t { animation: gb-tour 18s linear infinite; }
+}
+@keyframes gb-tour { from { transform: translateX(-32px); } to { transform: translateX(0); } }
