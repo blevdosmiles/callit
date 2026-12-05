@@ -2308,6 +2308,8 @@
 "Note de l’appli : {0}": "App grade: {0}",
 "Note de {#} à {#}, par demi-point.": "Grade from {#} to {#}, in half points.",
 "Note estimée": "Estimated grade",
+"Note facultative": "Grade optional",
+"Note facultative · vote pour voir l’avis des autres": "Grade optional · vote to see what others think",
 "Note la moins chère parmi les sociétés conseillées : {0} chez {1}, sans l’envoi.": "Cheapest grading among suggested companies: {0} at {1}, shipping not included.",
 "Note maximale espérée": "Highest expected grade",
 "Note maximale espérée : PSA {0}, centrage et état compris.": "Best expected grade: PSA {0}, centering and condition included.",

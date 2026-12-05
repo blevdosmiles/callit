@@ -193,3 +193,10 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-propose[hidden] { display: none; }
 .so-propose .fld { width: 120px; flex: none; height: 44px; margin: 0; }
 .so-cdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.so-vote .btn.on, .so-notes-g .btn.on { background: var(--chip-on); color: var(--on-ink); border-color: var(--chip-on); }
+.so-notes-g { display: flex; align-items: center; gap: 6px; padding: 8px 12px 0; }
+.so-notes-g .small { flex: 1; }
+.so-notes-g .btn { width: 42px; height: 38px; min-height: 0; padding: 0; justify-content: center; font-weight: 600; }
+.so-env { display: flex; align-items: center; gap: 10px; padding: 8px 12px 2px; }
+.so-env .grow { flex: 1; color: var(--muted); }
+.so-env .btn { flex: none; }

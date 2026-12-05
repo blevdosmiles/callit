@@ -254,6 +254,11 @@
       return F('Photo {0}', i + 1);
     });
   }
+  // Vote en deux temps (Jérémie, 05/12/2026 : « pouvoir envoyer pour pas cliquer accidentellement ») : on choisit, puis « Envoyer »
+  const BR = new Map(); // id → { oui, n } choisis mais pas encore envoyés
+  const br = id => BR.get(String(id)) || {};
+  const choix = (id, t, v, l) => `<button class="btn${br(id)[t] === v ? ' on' : ''}" data-so="choix" data-id="${id}" data-t="${t}" data-v="${v}" aria-pressed="${br(id)[t] === v}">${l}</button>`;
+  const envoi = (id, pret, aide) => `<div class="so-env"><span class="small grow">${aide || ''}</span><button class="btn primary" data-so="envoyer" data-id="${id}"${pret ? '' : ' disabled'}>${tr('Envoyer')}</button></div>`;
   function blocVote(p, court) {
     if (!p.a_grader) return '';
     const a = me && p.user_id === me.id, voted = p.mon_vote, n = p.oui + p.non, recu = p.grade && p.grade.etat === 'recue';
@@ -263,7 +268,9 @@
     const tete = `<div class="so-q"><b>${tr('À grader ?')}</b>${voted || a || recu ? `<span class="so-pill">${avis}</span>` : pill}</div>`;
     if (court === 'mini') return tete;
     if (voted || a || recu) return tete + (n ? `<div class="so-bar-l"><span>${tr('À grader')}</span><div class="so-bar"><i style="width:${Math.round(100 * p.oui / n)}%"></i></div><span>${F('{0} % oui', Math.round(100 * p.oui / n))}</span></div>` : '');
-    return tete + `<div class="so-vote"><button class="btn" data-so="vote" data-id="${p.id}" data-oui="1">${ICO.oui} ${tr('Oui, à grader')}</button><button class="btn" data-so="vote" data-id="${p.id}" data-oui="0">${ICO.non} ${tr('Non')}</button></div>${n ? `<div class="small so-hint">${tr('Vote pour voir l’avis des autres')}</div>` : ''}`;
+    const b0 = br(p.id);
+    return tete + `<div class="so-vote">${choix(p.id, 'oui', 1, ICO.oui + ' ' + tr('Oui, à grader'))}${choix(p.id, 'oui', 0, ICO.non + ' ' + tr('Non'))}</div>
+      <div class="so-notes-g"><span class="small">${tr('Ta note')}</span>${NOTES.map(v => choix(p.id, 'n', v, v)).join('')}</div>${envoi(p.id, b0.oui != null, n ? tr('Note facultative · vote pour voir l’avis des autres') : tr('Note facultative'))}`;
   }
   // « Combien ça vaut ? » : la cote CallIt! à côté, puis chacun donne son prix (gardé en euros, montré dans la devise de chacun)
   const symDevise = () => { const cur = typeof userCur === 'function' ? userCur() : 'EUR'; try { return (new Intl.NumberFormat(LOCALE, { style: 'currency', currency: cur, currencyDisplay: 'narrowSymbol' }).formatToParts(1).find(x => x.type === 'currency') || {}).value || cur; } catch (e) { return cur; } };
@@ -278,7 +285,7 @@
       const nv = (p.oui || 0) + (p.non || 0), vu = p.mon_vote && p.mon_vote.oui != null;
       const t0 = `<div class="so-q"><b>${tr('Bonne affaire ?')}</b><span class="so-pill"><b>${esc(prixTxt(pro))}</b>${cote ? ` · ${tr('Cote')} ${esc(prixTxt(cote))}` : ''}</span></div>`;
       if (moi || vu) return t0 + (nv ? `<div class="so-bar-l"><span>${tr('Bonne affaire')}</span><div class="so-bar"><i style="width:${Math.round(100 * p.oui / nv)}%"></i></div><span>${F('{0} % oui', Math.round(100 * p.oui / nv))}</span></div>` : `<div class="so-ligne"><span class="grow">${tr('Pas encore de vote')}</span></div>`);
-      return t0 + `<div class="so-vote"><button class="btn" data-so="affaire" data-id="${p.id}" data-oui="1">${ICO.oui} ${tr('Bonne affaire')}</button><button class="btn" data-so="affaire" data-id="${p.id}" data-oui="0">${ICO.non} ${tr('Trop cher')}</button></div>`;
+      return t0 + `<div class="so-vote">${choix(p.id, 'oui', 1, ICO.oui + ' ' + tr('Bonne affaire'))}${choix(p.id, 'oui', 0, ICO.non + ' ' + tr('Trop cher'))}</div>${envoi(p.id, br(p.id).oui != null)}`;
     }
     const tete = `<div class="so-q"><b>${tr('Ton prix ?')}</b>${cotePill}</div>`;
     const res = n ? `<div class="so-ligne"><span class="grow">${F(n > 1 ? 'Les membres · {0} prix' : 'Les membres · {0} prix', n)}</span><b>${esc(n > 1 && Math.round(p.prix_bas) !== Math.round(p.prix_haut) ? prixTxt(p.prix_bas) + '–' + prixTxt(p.prix_haut) : prixTxt(p.prix_bas))}</b></div>` : '';
@@ -292,7 +299,8 @@
     const tete = `<div class="so-q"><b>${tr('Quel état ?')}</b>${pill}</div>`;
     const cm = p.note_moy != null ? condDe(p.note_moy) : '', nomC = k => (CONDS.find(c => c[0] === k) || [])[1] || k;
     const res = n && cm ? `<div class="so-ligne"><span class="grow">${F('Avis des membres · {0} avis', n)}</span><span class="so-cdot" style="background:${COND_COL[cm]}"></span><b>${esc(nomC(cm))}</b></div>` : '';
-    const boutons = moi ? '' : `<div class="so-notes-e">${CONDS.map(([k, l]) => { const v = condVal(k); return `<button class="${mien === v ? 'on' : ''}" data-so="noteetat" data-id="${p.id}" data-n="${v}" aria-pressed="${mien === v}" aria-label="${esc(l)}" title="${esc(l)}"><i class="so-cdot" style="background:${COND_COL[k]}"></i>${k}</button>`; }).join('')}</div>`;
+    const sel = br(p.id).n != null ? br(p.id).n : mien;
+    const boutons = moi ? '' : `<div class="so-notes-e">${CONDS.map(([k, l]) => { const v = condVal(k); return `<button class="${sel === v ? 'on' : ''}" data-so="choix" data-id="${p.id}" data-t="n" data-v="${v}" aria-pressed="${sel === v}" aria-label="${esc(l)}" title="${esc(l)}"><i class="so-cdot" style="background:${COND_COL[k]}"></i>${k}</button>`; }).join('')}</div>${br(p.id).n != null && br(p.id).n !== mien ? envoi(p.id, true) : ''}`;
     return tete + boutons + (mien != null || moi ? res || `<div class="so-ligne"><span class="grow">${tr('Pas encore de note')}</span></div>` : '');
   }
   function blocQuestion(p) {
@@ -863,7 +871,12 @@
   document.addEventListener('click', async e => {
     const b = e.target.closest && e.target.closest('[data-so]'); if (!b) return;
     const k = b.dataset.so, id = b.dataset.id;
-    if (['vote', 'voir', 'aime', 'suivre'].includes(k)) { const art = b.closest('[data-pid]'); if (art) mixGeste(art.dataset.pid); }
+    if (['vote', 'envoyer', 'voir', 'aime', 'suivre'].includes(k)) { const art = b.closest('[data-pid]'); if (art) mixGeste(art.dataset.pid); }
+    if (k === 'choix') {
+      const o = Object.assign({}, br(id)), t = b.dataset.t, v = +b.dataset.v; o[t] = o[t] === v && t === 'n' ? undefined : v; BR.set(String(id), o);
+      const p = trouve(id); if (p) { const art = b.closest('[data-pid]'); if (art && art.querySelector('.so-q')) { const vieux = art.querySelectorAll('.so-q, .so-vote, .so-notes-g, .so-notes-e, .so-env, .so-hint'); const tmp = document.createElement('div'); tmp.innerHTML = blocQuestion(p); vieux[0].before(...tmp.childNodes); vieux.forEach(x => x.remove()); } else dessiner(); }
+      return;
+    }
     if (k === 'onglet') { if (V.onglet === 'grader' && b.dataset.k !== 'grader') mixDepart(); V.onglet = b.dataset.k; saveV(); chargerFil(false); return; }
     if (k === 'allervoter' || k === 'allersuivre') { V.onglet = k === 'allervoter' ? 'grader' : 'pour'; saveV(); chargerFil(false); scrollTo(0, 0); return; }
     if (k === 'sallepub') { location.hash = '#/salle?publier=1'; return; }
@@ -898,10 +911,13 @@
         if (r.error && r.error.code !== '23505') { cm.j_aime = avant; cm.aime += avant ? 1 : -1; dessiner(); toast(tr('Envoi impossible. Réessaie plus tard.')); }
       } else if (k === 'vote') {
         await voter(id, b.dataset.oui === '1', null);
-      } else if (k === 'affaire') {
-        await voter(id, b.dataset.oui === '1', null, true);
-      } else if (k === 'noteetat') {
-        await voter(id, null, +b.dataset.n);
+      } else if (k === 'envoyer') {
+        const p = trouve(id), o = br(id), q = p ? qDe(p) : '';
+        let ok = false;
+        if (q === 'grader' && o.oui != null) ok = await voter(id, o.oui === 1, o.n == null ? null : o.n);
+        else if (q === 'prix' && o.oui != null) ok = await voter(id, o.oui === 1, null, true);
+        else if (q === 'etat' && o.n != null) ok = await voter(id, null, o.n);
+        if (ok) BR.delete(String(id));
       } else if (k === 'suivre' || k === 'nesuisplus') {
         const uid = b.dataset.u;
         const r = k === 'suivre' ? await c.from('sl_abonnements').insert({ suivi: uid }) : await c.from('sl_abonnements').delete().eq('suiveur', me.id).eq('suivi', uid);

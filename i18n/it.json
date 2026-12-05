@@ -2308,6 +2308,8 @@
 "Note de l’appli : {0}": "Voto dell’app: {0}",
 "Note de {#} à {#}, par demi-point.": "Voto da {#} a {#}, a mezzi punti.",
 "Note estimée": "Voto stimato",
+"Note facultative": "Voto facoltativo",
+"Note facultative · vote pour voir l’avis des autres": "Voto facoltativo · vota per vedere il parere degli altri",
 "Note la moins chère parmi les sociétés conseillées : {0} chez {1}, sans l’envoi.": "Gradazione più economica tra le aziende consigliate: {0} da {1}, spedizione esclusa.",
 "Note maximale espérée": "Voto massimo atteso",
 "Note maximale espérée : PSA {0}, centrage et état compris.": "Voto massimo atteso: PSA {0}, centratura e stato compresi.",
