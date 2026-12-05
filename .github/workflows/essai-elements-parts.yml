@@ -1,0 +1,29 @@
+name: Essai éléments (récupération)
+# Une fois : récupère les 12 morceaux d'éléments du calcul précédent (le fichier assemblé dépassait 100 Mo)
+# et les pousse séparément. À retirer avant toute fusion.
+on:
+  push:
+    branches: [claude/project-thread-dopch7]
+    paths: [.github/workflows/essai-elements-parts.yml]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  parts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: claude/project-thread-dopch7
+      - uses: actions/download-artifact@v4
+        with:
+          path: essais/couleurs/elements
+          merge-multiple: true
+          run-id: 47477430676
+          github-token: ${{ github.token }}
+      - run: |
+          ls -la essais/couleurs/elements
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add essais/couleurs/elements
+          git commit -m "Essai éléments : résultats en 12 morceaux" && git pull --rebase && git push
