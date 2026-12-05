@@ -99,6 +99,7 @@
   function pick(key, lang) {
     stopFollow(); st.key = key; st.lang = lang || null; st.livePrice = ''; st.results = []; st.picking = null; st.alts = [...new Set([st.key, ...(st.alts || [])])].filter(k => k && k !== key); st.cmp = false; st.first = false; st.altOk = false; st.altOpen = false;
     recent = [{ key, lang: st.lang }, ...recent.filter(r => r.key !== key)].slice(0, 8); save('liveRecent', recent);
+    if (st.tampImg && st.tampFor !== key) { st.tampFor = key; const im = st.tampImg; setTimeout(() => tamponsLive(im), 0); } // carte choisie après une photo : ses tampons
     const c = BYKEY.get(key); if (c && c.cm && !c.x) loadHistFor(c);
     draw();
   }
@@ -346,7 +347,7 @@
       const k = q && e.kind !== 'ordre' && q.src === 'moy' && q.v >= 1 ? e.mid / q.v : 0; // la fourchette suit l'état et la langue choisis
       const conf = k ? `<div class="small" style="margin-top:3px">${confDot(q)}${F(['Confiance faible · de {0} à {1}', 'Confiance moyenne · de {0} à {1}', 'Confiance bonne · de {0} à {1}'][q.conf], eurR(q.lo * k), eurR(q.hi * k))}</div>` : '';
       // Holo ancienne à la cote peu sûre, en très bon état : la moyenne mélange tous les états, un bel exemplaire part bien plus haut
-      const firstNote = st.first && (c.f & 2) ? `<div class="small lv-bel">${esc(tr('1re édition : souvent 2 à 5 fois la cote illimitée selon la carte et l’état. Repère prudent, vérifie les ventes eBay.'))}</div>` : '';
+      const firstNote = (st.first && (c.f & 2) ? `<div class="small lv-bel">${st.ed1Vu === c.key ? esc(tr('Tampon « Edition 1 » repéré sur ta carte : vérifie qu’il est bien là.')) + ' ' : ''}${esc(tr('1re édition : souvent 2 à 5 fois la cote illimitée selon la carte et l’état. Repère prudent, vérifie les ventes eBay.'))}</div>` : '') + (st.tpVu === c.key ? `<div class="small lv-bel">${esc(tr('Tampon anniversaire repéré sur ta carte (Pikachu 25 ou 30 ans) : c’est la réimpression.'))}</div>` : '');
       const bel = !firstNote && q && q.conf === 0 && !L.graded && (L.cond === 'NM' || L.cond === 'MT') && typeof isVintage === 'function' && isVintage(c) && (c.f & 1) && e.mid >= 3
         ? `<div class="small lv-bel">${esc(F('Bel exemplaire : souvent {0} à {1}. Indication : la moyenne mélange tous les états, et les très beaux exemplaires anciens sont rares.', eurR(e.mid * 2), eurR(e.mid * 3)))}</div>` : '';
       const tag = esc(e.kind === 'cote' ? (q ? F(q.holo ? 'Cote {0}, version reverse ou holo, toutes langues' : 'Cote {0}, toutes langues', SRC()) : F('Cote {0}, {1}, toutes langues', SRC(), tr(e.base.src))) : e.kind === 'estim' ? (what ? F('Estimation · {0}', what) : tr('Estimation')) : F('Estimation {0}', tr(L.grader) + ' ' + L.grade.replace('.', ',')));
@@ -600,6 +601,7 @@
          dans la capture et on ne lit qu'elle, remise droite ; puis le dessin seul, et le texte seulement s'il ne suffit pas. */
       let lu = src, z = zone;
       if (!zone && !sealedMode()) { const u = await cardZoom(src); if (u) { lu = await loadImg(u); z = null; } }
+      st.tampImg = z ? null : lu; st.tampFor = ''; // photo gardée pour chercher les tampons de la carte choisie (zone choisie à la main : non)
       const cv = prep(lu, z);
       const prev = document.createElement('canvas'); const pk = Math.min(1, 360 / cv.width); prev.width = Math.round(cv.width * pk); prev.height = Math.round(cv.height * pk); prev.getContext('2d').drawImage(cv, 0, 0, prev.width, prev.height);
       const imP = !sealedMode() && GAME !== 'sport' && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(zoneColor(lu, z)).catch(() => null) : Promise.resolve(null);
@@ -625,7 +627,7 @@
           text += '\n' + (r2.data.text || '');
           m = liveMatch(text);
         } catch (e) { /* on garde la 1re lecture */ }
-        finally { try { await w.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '3' }); } catch (e) {} }
+        finally { try { await w.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '6' }); } catch (e) {} }
       }
       m = withDrawing(m, im0);
       showResult(m, prev.toDataURL('image/jpeg', 0.7));
@@ -634,6 +636,21 @@
       if (!m.results.length && iaOn() && iaAuth()) setTimeout(aiScan, 0);
     } catch (e) { st.scan = { status: 'erreur', text: 'La lecture n’a pas marché. Réessaie, ou tape le nom.' }; draw(); }
     finally { ocrBusy = false; }
+  }
+  /* Tampons qui changent l'édition, regardés sur la capture une fois la carte trouvée (4/12/2026, comme le scan d'une carte) :
+     « Edition 1 » (cartes Wizards qui existent en 1re édition) et Pikachu 25/30 ans (réimpressions Collection Classique). */
+  async function tamponsLive(img) {
+    const c = st.key && BYKEY.get(st.key), T = window.CallItTampon; if (!c || !T || !img) return;
+    const key = st.key;
+    if ((c.f & 2) && T.ed1) { let v = null; try { v = await T.ed1(img); } catch (e) { v = null; } if (st.key === key && v && v.score >= T.ED1_MIN) { st.first = true; st.ed1Vu = key; draw(); } }
+    const tp = typeof scanTampons === 'function' ? scanTampons(c) : [];
+    if (tp.length) {
+      let v = null; try { v = await T.vu(img); } catch (e) { v = null; }
+      if (st.key !== key || !(v && v.score >= 1)) return;
+      if (tp.length === 1) { const lg = st.lang; pick(tp[0].key); st.lang = lg; st.tpVu = tp[0].key; }
+      else st.alts = [...new Set([...tp.map(x => x.key), ...(st.alts || [])])];
+      draw();
+    }
   }
   async function showSealed(text, preview, via) {
     await loadSealed(); const r = sealedMatch(text), first = norm(text.split('\n')[0] || '');
@@ -1696,7 +1713,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
             const g = cv.getContext('2d'); g.filter = 'grayscale(1) contrast(1.6)'; g.drawImage(img, z.x * W, z.y * H, sw, sh, 0, 0, cv.width, cv.height);
             const w = await getOcr(); ocrReady = true;
             await w.setParameters({ tessedit_char_whitelist: '0123456789.,€$£ ', tessedit_pageseg_mode: '7' });
-            let r; try { r = await w.recognize(cv); } finally { await w.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '3' }); }
+            let r; try { r = await w.recognize(cv); } finally { await w.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '6' }); }
             const v = parseBid(r.data.text || ''), now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             if (st.follow !== f) return;
             if (v != null) {
