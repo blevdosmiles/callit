@@ -104,3 +104,9 @@
 .rd-lp .rd-loupe { height: 120px; }
 /* Téléphone : les réglages fins cachaient la photo ; les flèches des coins les remplacent */
 @media (max-width: 700px) { .rd-fin { display: none; } }
+/* Cadenas du coin : en haut à gauche de la loupe ; verrouillé = cadre vert, flèches cachées */
+.rd-lp .rd-lk { position: absolute; top: 4px; left: 4px; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .9); color: #16161a; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.rd-lp.lock .rd-loupe { outline: 3px solid var(--gain, #1a7f4b); outline-offset: -3px; }
+.rd-lp.lock .rd-lk { background: var(--gain, #1a7f4b); color: #fff; }
+.rd-lp.lock .rd-ca { display: none; }
+.rd-h.lk .rd-h-o { opacity: 0; } .rd-h.lk .rd-h-i { r: 6px; }
