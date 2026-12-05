@@ -1,13 +1,10 @@
 name: Caméos des autres jeux
 # Magic (étiquettes Tagger de Scryfall) et Yu-Gi-Oh! (pages Card Trivia de Yugipedia, CC BY-SA 4.0).
-# Une fois par mois (Yugipedia demande de garder ses pages 30 jours avant de les relire), à la main,
-# et sur une PR qui change le calcul (les fichiers sont alors enregistrés sur la branche de la PR).
+# Une fois par mois (Yugipedia demande de garder ses pages 30 jours avant de les relire), ou à la main.
 on:
   schedule:
     - cron: '20 4 3 * *'   # le 3 de chaque mois vers 5 h 20 (heure de Paris)
   workflow_dispatch:
-  pull_request:
-    paths: ['outils/cameos_jeux.py', '.github/workflows/cameos_jeux.yml']
 permissions:
   contents: write
 concurrency: depot
