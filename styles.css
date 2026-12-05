@@ -792,7 +792,7 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 .fc-ebay-ench img, .fc-ebay-ench .fc-ebay-noimg { width: 44px; height: 44px; object-fit: contain; border-radius: 6px; background: var(--surface); margin: 0; }
 .fc-ebay-ench .fc-ebay-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .fc-ebay-ench .fc-ebay-t b { font-size: var(--t-s); }
-.fc-ebay-reste { font-variant-numeric: tabular-nums; }
+.fc-ebay-reste { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fc-ebay-reste.vite { color: var(--loss, #c62828); }
 .fc-ebay-enchp { font-size: var(--t-m); }
 .fc-ebay-langs::-webkit-scrollbar { display: none; }
