@@ -57,6 +57,7 @@ def magic(cards_path, tags_path, base_path, date):
     nos_cles = {base['sets'][c['s']]['id'] + ':' + c['num'] for c in base['cards']}
     par_illu = collections.defaultdict(list)    # illustration_id → [(clé, noms, légendaire ?)]
     legendes_nom, legendes_tete = set(), set()
+    beau = {}   # nom réduit → nom écrit comme sur la carte (les étiquettes Tagger sont en minuscules)
     for c in lignes_json(cards_path):
         if 'paper' not in (c.get('games') or []) or c.get('layout') in SKIP_LAYOUT or c.get('oversized'):
             continue
@@ -67,6 +68,7 @@ def magic(cards_path, tags_path, base_path, date):
         if leg:
             for n in noms:
                 legendes_nom.add(N(n)); legendes_tete.add(N(n.split(',')[0]))
+                beau.setdefault(N(n), n); beau.setdefault(N(n.split(',')[0]), n.split(',')[0].strip())
         k = c['set'] + ':' + (c.get('collector_number') or '')
         if k not in nos_cles:
             continue
@@ -102,7 +104,7 @@ def magic(cards_path, tags_path, base_path, date):
                 if not propre(noms, leg) and k not in cles:
                     cles.append(k)
         if cles:
-            names[t['slug']] = t.get('label') or t['slug']
+            names[t['slug']] = beau.get(lab) or t.get('label') or t['slug']
             d[t['slug']] = sorted(cles)
             total += len(cles)
     print(f'Magic : {len(d)} personnages, {total} caméos')

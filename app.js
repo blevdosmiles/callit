@@ -968,7 +968,13 @@ function camGSet(id) {
   const C = camG(), list = (C && C.d[id]) || [];
   const set = new Set(C && C.by === 'name' ? list.map(nameKey) : list); set.byName = !!(C && C.by === 'name'); return set;
 }
-const camGName = id => { const C = camG(); return (C && C.names[id]) || id; };
+// Nom affiché : celui de la carte dans la langue de l'appli quand on l'a (« Magicien Sombre »), sinon le nom de la liste
+const camGNom = new Map();
+const camGName = id => {
+  const C = camG(), en = (C && C.names[id]) || id, k = GAME + '|' + id + '|' + UI;
+  if (!camGNom.has(k)) { const ek = nameKey(en), c = CARDS.find(x => nameKey(x.n.en) === ek); camGNom.set(k, c ? cardName(c) : en); }
+  return camGNom.get(k);
+};
 const camGN = new Map(); // nombre de cartes par personnage, compté une fois par base chargée
 const camGCount = id => {
   const k = GAME + '|' + id + '|' + CARDS.length; if (camGN.has(k)) return camGN.get(k);
@@ -978,6 +984,10 @@ const camGCount = id => {
 // Le personnage que la recherche nomme (« Jace Beleren », « Dark Magician ») : seulement un nom exact de la liste
 const querySubject = params => {
   const C = camG(); if (!C || params.get('set') || params.get('ill') || params.get('preset')) return '';
+  if (C.idxN !== CARDS.length) { // les noms des cartes dans les autres langues mènent au même personnage (« Magicien Sombre »)
+    for (const c of CARDS) { const id = C.idx.get(nameKey(c.n.en)); if (id) for (const n of Object.values(c.n)) { const k = nameKey(n); if (k && !C.idx.has(k)) C.idx.set(k, id); } }
+    C.idxN = CARDS.length;
+  }
   return C.idx.get(nameKey((params.get('q') || '').trim())) || '';
 };
 // Le Pokémon que la recherche nomme (« Psykokwak », « Psyduck », « Enton ») : celui des cartes qui portent exactement ce nom
