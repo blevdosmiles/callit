@@ -824,12 +824,18 @@ document.addEventListener('load', e => {
 document.addEventListener('error', e => {
   if (e.target.classList && e.target.classList.contains('seal-logo')) { const a = e.target.dataset.alt; if (a) { delete e.target.dataset.alt; e.target.src = a; } else { const box = e.target.parentNode; e.target.remove(); if (box && box.classList.contains('seal-sect-logo')) box.remove(); } return; }
   const img = e.target; if (!(img instanceof HTMLImageElement) || !img.dataset.key) return;
+  if (!img.isConnected) return; // image retirée de l'écran pendant son chargement (on a changé de page) : ce n'est pas une image absente
   imgBad.add(img.dataset.key + '|' + img.dataset.lang);
   const order = img.dataset.order.split(','); const next = order[order.indexOf(img.dataset.lang) + 1];
   const c = BYKEY.get(img.dataset.key);
   if (next && c) { img.dataset.lang = next; img.src = imgUrl(c, next, img.dataset.q); }
+  else if (c && !imgRetry.has(c.key)) { // tout a échoué : une coupure passagère ? on réessaie une fois, quelques secondes plus tard
+    imgRetry.add(c.key);
+    setTimeout(() => { order.forEach(l => imgBad.delete(c.key + '|' + l)); if (img.isConnected) { img.dataset.lang = order[0]; const u = imgUrl(c, order[0], img.dataset.q); img.src = /^https:[^?]*$/.test(u) ? u + '?r=1' : u; } }, 3000);
+  }
   else { const box = img.parentElement; box.classList.add('noimg'); box.classList.remove('fb'); img.remove(); const ph = box.querySelector('.ph'); if (ph) ph.innerHTML += '<br>image indisponible'; }
 }, true);
+const imgRetry = new Set();
 
 /* ---------- Recherche ---------- */
 function parseHash() {
@@ -3800,7 +3806,7 @@ function viewSearch(params) {
   return `<div class="top"><h1 class="title">Recherche${PKM ? '' : ' · ' + esc(GI.name)}</h1>${PKM ? scanBtn('btn small scanlab', 'Scanner') : ''}</div>
   ${typeTabs}<form class="pad" style="padding-top:12px" data-act="search"><label for="q" class="sr">Chercher une carte</label><input id="q" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nom, set, numéro, illustrateur…" value="${esc(params.get('q') || '')}"></form>
   <div class="pad chips" style="padding-top:12px"><a class="chip ${S.excluded.length ? 'on' : ''}" href="#/langues">${esc(langLabel)}</a><button class="chip on" data-act="cond">${esc(condLabel)}</button>${filt.map(([l, k]) => `<button class="chip on" data-act="unfilter" data-k="${k}" aria-label="${esc(F('Retirer le filtre {0}', tr(l)))}">${esc(l)} ✕</button>`).join('')}</div>
-  ${camTabs}${camNote}
+  ${camTabs}${spDex && window.CallItCompteur ? window.CallItCompteur.lienRecherche(spDex) : ''}${camNote}
   ${scanPanel()}
   ${params.get('set') && DB.sets[+params.get('set')] ? colExtra('setLink', +params.get('set')) + setIndexPanel(+params.get('set')) : ''}
   ${scanState && !params.get('q') && !params.get('set') ? '' : body}${tabs('recherche')}`;
