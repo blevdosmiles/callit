@@ -461,6 +461,65 @@
     const ecrire = p.commentaires_ok ? `<form class="so-ecrire" data-so-form="com" data-id="${p.id}"><input class="fld" name="t" maxlength="500" placeholder="${tr('Écrire un commentaire…')}" autocomplete="off"><button class="btn">${tr('Envoyer')}</button></form>` : `<div class="small">${tr('Commentaires fermés par l’auteur.')}</div>`;
     return `<div class="so">${tete}<div class="so-feed">${carte(p, true)}${lienOk(p.carte && p.carte.lien) ? `<a class="so-blk row so-lien-an" href="${esc(lienOk(p.carte.lien))}" target="_blank" rel="noopener"><span class="grow"><b>${tr('Voir l’analyse')}</b><span class="small" style="display:block">${tr('Défauts, gros plans et centrage')}</span></span><span class="btn small">${tr('Ouvrir')}</span></a>` : ''}${cmp}${suivi}<div class="so-blk"><b>${F(p.nb_com > 1 ? '{0} commentaires' : '{0} commentaire', p.nb_com)}</b>${coms}${ecrire}</div></div></div>`;
   }
+  /* Mes préférées (05/12/2026, demande de Jérémie « on peut trier nos préférées ? ») : page de classeur 2×2, 3×3 ou 4×3,
+     cartes choisies et rangées à la main (« Ranger »), sinon les plus chères. Gardé sur l'appareil : prefs = { ids, fmt }. */
+  const PREF_FMT = { '2x2': [2, 4], '3x3': [3, 9], '4x3': [4, 12] };
+  const prefCfg = () => { const c = load('prefs', {}) || {}; return { ids: Array.isArray(c.ids) ? c.ids : [], fmt: PREF_FMT[c.fmt] ? c.fmt : '3x3' }; };
+  const prefTous = () => typeof vtItems === 'function' ? vtItems() : [];
+  function prefListe(cfg, tous) {
+    const n = PREF_FMT[cfg.fmt][1];
+    if (!cfg.ids.length) return tous.slice(0, n);
+    const par = new Map(tous.map(x => [x.it.id, x]));
+    return cfg.ids.map(id => par.get(id)).filter(Boolean).slice(0, n);
+  }
+  function blocPrefs() {
+    const cfg = prefCfg(), tous = prefTous(); if (!tous.length) return '';
+    const [col, n] = PREF_FMT[cfg.fmt], l = prefListe(cfg, tous);
+    const vides = cfg.ids.length ? Math.max(0, Math.min(n, tous.length) - l.length) : 0;
+    const seg = `<div class="so-fmt" role="group" aria-label="${tr('Format du classeur')}">${Object.keys(PREF_FMT).map(f => `<button data-so="preffmt" data-f="${f}" aria-pressed="${f === cfg.fmt}">${f.replace('x', '×')}</button>`).join('')}</div>`;
+    return `<section class="so-sec"><div class="so-sec-h"><h2>${tr('Mes préférées')}</h2>${seg}<button class="btn small" data-so="ranger">${tr('Ranger')}</button></div>
+      <div class="so-pref so-classeur c${col}">${l.map(y => `<a href="#/carte/${encodeURIComponent(y.c.key)}">${cimg(y.c, { it: y.it })}</a>`).join('')}${('<button class="so-poche" data-so="ranger" aria-label="' + tr('Ajouter une carte') + '"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>').repeat(vides)}</div></section>`;
+  }
+  function rangerPrefs() {
+    const cfg = prefCfg(), tous = prefTous(), n = PREF_FMT[cfg.fmt][1];
+    let ids = prefListe(cfg, tous).map(x => x.it.id);
+    const par = new Map(tous.map(x => [x.it.id, x])), rang = new Map(collection.map((it, i) => [it.id, i]));
+    const d = document.createElement('dialog'); d.className = 'sheet so-ranger';
+    d.innerHTML = `<form class="sheet-in" method="dialog"><div class="row" style="gap:10px"><b class="grow" style="font-size:var(--t-l)">${tr('Ranger mes préférées')}</b><span class="small so-rg-nb"></span></div>
+      <div class="row" style="gap:10px"><span class="small grow">${tr('Glisse pour changer l’ordre.')}</span><div class="so-fmt" role="group" aria-label="${tr('Trier')}"><button type="button" data-t="v">${tr('Plus chères')}</button><button type="button" data-t="r">${tr('Plus récentes')}</button></div></div>
+      <div class="so-rg-choix"></div>
+      <b>${tr('Ajouter depuis ma collection')}</b>
+      <input class="fld" type="search" name="q" placeholder="${tr('Chercher dans ma collection')}" autocomplete="off">
+      <div class="so-rg-reste"></div>
+      <div class="btns"><button class="btn" value="cancel">${tr('Annuler')}</button><button class="btn primary" value="ok">${tr('Enregistrer')}</button></div></form>`;
+    document.body.appendChild(d);
+    const ch = d.querySelector('.so-rg-choix'), re = d.querySelector('.so-rg-reste'), q = d.querySelector('[name=q]');
+    const X = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    const draw = () => {
+      ch.innerHTML = ids.map(id => { const x = par.get(id); return `<div class="so-rg-c" data-id="${esc(id)}">${cimg(x.c, { it: x.it })}<button type="button" class="so-rg-x" data-x="${esc(id)}" aria-label="${esc(F('Retirer {0}', cardName(x.c)))}">${X}</button></div>`; }).join('') || `<p class="small" style="margin:0">${tr('Touche une carte plus bas pour l’ajouter.')}</p>`;
+      d.querySelector('.so-rg-nb').textContent = ids.length + ' / ' + n;
+      const t = q.value.trim().toLowerCase();
+      const r = tous.filter(x => !ids.includes(x.it.id) && (!t || cardName(x.c).toLowerCase().includes(t))).slice(0, 60);
+      re.innerHTML = r.map(x => `<button type="button" class="so-moi-carte" data-a="${esc(x.it.id)}" aria-label="${esc(F('Ajouter {0}', cardName(x.c)))}"${ids.length >= n ? ' disabled' : ''}>${cimg(x.c, { it: x.it })}</button>`).join('') || `<p class="small" style="margin:0">${tr('Aucune carte trouvée.')}</p>`;
+    };
+    draw();
+    q.addEventListener('input', draw);
+    d.addEventListener('click', e => {
+      const t = e.target.closest('[data-t]'), x = e.target.closest('[data-x]'), a = e.target.closest('[data-a]');
+      if (t) { const l = tous.slice(); if (t.dataset.t === 'r') l.sort((p, o) => (rang.get(o.it.id) || 0) - (rang.get(p.it.id) || 0)); ids = l.slice(0, n).map(y => y.it.id); draw(); }
+      else if (x) { ids = ids.filter(i => i !== x.dataset.x); draw(); }
+      else if (a && ids.length < n) { ids.push(a.dataset.a); draw(); }
+    });
+    // Glisser pour ranger : on déplace la carte dans la grille, l'ordre est relu au lâcher
+    let tire = null;
+    ch.addEventListener('pointerdown', e => { const c = e.target.closest('.so-rg-c'); if (!c || e.target.closest('.so-rg-x')) return; tire = c; c.classList.add('tire'); ch.setPointerCapture(e.pointerId); e.preventDefault(); });
+    ch.addEventListener('pointermove', e => { if (!tire) return; const o = document.elementFromPoint(e.clientX, e.clientY), c = o && o.closest('.so-rg-c');
+      if (!c || c === tire || c.parentNode !== ch) return; const l = [...ch.children]; ch.insertBefore(tire, l.indexOf(c) > l.indexOf(tire) ? c.nextSibling : c); });
+    const fin = () => { if (!tire) return; tire.classList.remove('tire'); tire = null; ids = [...ch.children].map(c => c.dataset.id); };
+    ch.addEventListener('pointerup', fin); ch.addEventListener('pointercancel', fin);
+    d.addEventListener('close', () => { const v = d.returnValue; d.remove(); if (v === 'ok') { save('prefs', { ids, fmt: cfg.fmt }); dessiner(); } });
+    d.showModal();
+  }
   function ecranProfil(uid) {
     const x = cache.get('u' + uid), moi = me && me.id === uid;
     const tete = `<div class="top">${backBtn()}<h1 class="title grow">${moi ? tr('Mon profil') : tr('Profil')}</h1>${x && x.pseudo && !moi ? `<button class="iconbtn" data-so="plusu" data-u="${uid}" aria-label="${tr('Plus')}">⋯</button>` : ''}</div>`;
@@ -468,8 +527,7 @@
     // Son propre profil sans pseudo (04/12/2026) : proposer d'en choisir un au lieu de « n'existe plus »
     if (!x.pseudo && moi) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Choisis un pseudo pour avoir ton profil : tes publications, tes abonnés et ton score « Bon œil ». Les autres ne voient que ton pseudo.')}</p><button class="btn primary" data-so="monpseudo">${tr('Choisir mon pseudo')}</button></div></div>`;
     if (!x.pseudo) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Ce profil n’existe plus ou n’est pas visible.')}</p></div></div>`;
-    const pref = moi && typeof vtItems === 'function' ? vtItems().slice(0, 10) : [];
-    const prefs = pref.length ? `<section class="so-sec"><div class="so-sec-h"><h2>${tr('Mes préférées')}</h2><a class="small" href="#/collection">${tr('Ma collection')}</a></div><div class="so-pref">${pref.map(y => `<a href="#/carte/${encodeURIComponent(y.c.key)}">${cimg(y.c, { it: y.it })}</a>`).join('')}</div></section>` : '';
+    const prefs = moi ? blocPrefs() : '';
     const salle = x.salle ? `<a class="so-blk row" href="#/salle/v/${uid}"><span class="grow"><b>${moi ? tr('Ma salle 3D') : tr('Sa salle 3D')}</b></span><span class="btn small">${tr('Visiter')}</span></a>` : '';
     const pubs = (x.posts || []).map(p => carte(p)).join('');
     return `<div class="so">${tete}<div class="so-feed">${heroProfil(uid, x)}${prefs}${salle}<section class="so-sec"><div class="so-sec-h"><h2>${moi ? tr('Mes publications') : tr('Publications')}</h2></div>${pubs || `<div class="so-vide small">${moi ? tr('Tes publications s’afficheront ici.') : tr('Rien de publié pour l’instant.')}</div>`}</section></div></div>`;
@@ -878,6 +936,8 @@
     const k = b.dataset.so, id = b.dataset.id;
     if (['vote', 'voir', 'aime', 'suivre'].includes(k)) { const art = b.closest('[data-pid]'); if (art) mixGeste(art.dataset.pid); }
     if (k === 'onglet') { if (V.onglet === 'grader' && b.dataset.k !== 'grader') mixDepart(); V.onglet = b.dataset.k; saveV(); chargerFil(false); return; }
+    if (k === 'preffmt') { const c = prefCfg(); save('prefs', { ids: c.ids, fmt: b.dataset.f }); dessiner(); return; }
+    if (k === 'ranger') { rangerPrefs(); return; }
     if (k === 'avatar') { if (me && await pret()) choisirAvatar(); return; }
     if (k === 'allervoter' || k === 'allersuivre') { V.onglet = k === 'allervoter' ? 'grader' : 'pour'; saveV(); chargerFil(false); scrollTo(0, 0); return; }
     if (k === 'sallepub') { location.hash = '#/salle?publier=1'; return; }
