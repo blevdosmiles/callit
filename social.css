@@ -303,3 +303,17 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-vt.non { background: color-mix(in srgb, var(--loss) 12%, transparent); color: var(--loss); }
 .so-com-t .so-tri { flex: none; }
 .so-rep-a .linkbtn { color: var(--muted); text-decoration: none; }
+/* La carte du post : une ligne vers la fiche (prix) + ☆ envies */
+.so-carte { display: flex; align-items: center; gap: 8px; margin: 8px 12px 0; padding: 6px 6px 6px 8px; border: 1px solid var(--line); border-radius: var(--r-s); }
+.so-carte-l { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+.so-carte-i { flex: none; width: 30px; overflow: hidden; border-radius: 4px; font-size: 0; }
+.so-carte-i .cimg { padding: 0; border-radius: 4px; background: none; }
+.so-carte-i .cimg img { border-radius: 3px; }
+.so-carte-l .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.so-carte-l .grow b { font-size: 14px; }
+.so-carte-l .grow .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.so-carte-p { flex: none; font: 600 15px var(--serif); }
+.so-carte-f { flex: none; color: var(--muted); font-size: 18px; }
+.so-carte-w { flex: none; width: 40px; height: 40px; border: 0; border-left: 1px solid var(--line); background: none; color: var(--muted); font-size: 20px; cursor: pointer; }
+.so-carte-w.on { color: #e0a800; }
+.so-carte-w:focus-visible, .so-carte-l:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }

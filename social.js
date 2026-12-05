@@ -277,6 +277,14 @@
   const choix = (id, t, v, l) => `<button class="btn${br(id)[t] === v ? ' on' : ''}" data-so="choix" data-id="${id}" data-t="${t}" data-v="${v}" aria-pressed="${br(id)[t] === v}">${l}</button>`;
   // Le bouton dit ce qui part : « Envoyer · Oui, 8 », « Envoyer · Excellent »… (pas de consignes grises, Jérémie 05/12/2026)
   const envoi = (id, resume) => `<div class="so-env"><button class="btn primary" data-so="envoyer" data-id="${id}">${tr('Envoyer')}${resume ? ` <span class="so-env-r">· ${esc(resume)}</span>` : ''}</button></div>`;
+  // La carte du post (Jérémie, 05/12/2026 : « pouvoir cliquer sur la carte pour aller voir la fiche et les prix, et l'ajouter à nos envies ») :
+  // une ligne sous les photos : vignette officielle, nom, set, cote → fiche ; ☆ à droite = envies (même liste que la fiche)
+  const ligneCarte = p => {
+    const k = p.carte && p.carte.cle, c = k && (!p.jeu || p.jeu === GAME) ? BYKEY.get(k) : null; if (!c) return '';
+    const cote = typeof price === 'function' ? price(c) : null, w = typeof wished === 'function' && wished(k);
+    const nom = typeof cardName === 'function' ? cardName(c) : (p.carte.nom || ''), info = (typeof setName === 'function' ? setName(c.set) : '') + (typeof numLabel === 'function' ? ' · ' + numLabel(c) : '');
+    return `<div class="so-carte"><a class="so-carte-l" href="#/carte/${encodeURIComponent(k)}"><span class="so-carte-i">${typeof cimg === 'function' ? cimg(c) : ''}</span><span class="grow"><b>${esc(nom)}</b><span class="small">${esc(info)}</span></span>${cote ? `<span class="so-carte-p">${esc(prixTxt(cote))}</span>` : ''}<span class="so-carte-f" aria-hidden="true">›</span></a><button class="so-carte-w${w ? ' on' : ''}" data-so="envie" data-k="${esc(k)}" aria-pressed="${!!w}" aria-label="${tr(w ? 'Retirer de mes envies' : 'Ajouter à mes envies')}">${w ? '★' : '☆'}</button></div>`;
+  };
   // Analyse lancée par l'équipe sur les photos d'un membre (post Mew de Francesco, choix de Jérémie le 05/12/2026) : on l'écrit
   const parEquipe = p => p.carte && p.carte.par === 'callit' ? `<div class="so-ligne small so-par"><span class="grow">${tr('Analyse faite par l’équipe CallIt! sur ses photos')}</span></div>` : '';
   function blocVote(p, court) {
@@ -355,7 +363,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const txt = p.texte ? `<p class="so-txt${qDe(p) === 'histoire' ? ' so-hist' : ''}" data-noi18n>${esc(p.texte)}</p>` : '';
     const pied = `<div class="so-acts"><button class="so-act${p.j_aime ? ' on' : ''}" data-so="aime" data-id="${p.id}" aria-pressed="${!!p.j_aime}">${p.j_aime ? '♥' : '♡'} ${p.aime}</button>${detail ? `<span class="so-act">${ICO.com} ${p.nb_com}</span>` : `<a class="so-act" href="#/salles/p/${p.id}" aria-label="${tr('Commentaires')}">${ICO.com} ${p.nb_com}</a>`}</div>`;
     const why = !detail && V.onglet === 'grader' && p._why && !p.mon_vote ? `<div class="so-why${p._ic === '1' ? ' n' : ''}" data-noi18n><i aria-hidden="true">${p._ic}</i>${esc(p._why)}</div>` : '';
-    return `<article class="so-post" data-pid="${p.id}">${tete}${why}${qDe(p) === 'histoire' ? `<div class="so-q"><b>${tr('Son histoire')}</b></div>` : ''}${corps}${blocQuestion(p)}${txt}${suiviGrade(p, detail)}${pied}</article>`;
+    return `<article class="so-post" data-pid="${p.id}">${tete}${why}${qDe(p) === 'histoire' ? `<div class="so-q"><b>${tr('Son histoire')}</b></div>` : ''}${corps}${ligneCarte(p)}${blocQuestion(p)}${txt}${suiviGrade(p, detail)}${pied}</article>`;
   }
 
   // Rang « Œil de grader » d'un compte qui a un pseudo (04/12/2026, demandé par Jérémie : abonnés + rang sur le profil)
@@ -1045,6 +1053,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   document.addEventListener('click', async e => {
     const b = e.target.closest && e.target.closest('[data-so]'); if (!b) return;
     const k = b.dataset.so, id = b.dataset.id;
+    if (k === 'envie') { if (typeof toggleWish === 'function') { toggleWish(b.dataset.k); dessiner(); } return; }
     if (k === 'repondre' || k === 'repondre-x') { const f = document.querySelector('[data-so-form="com"]'); if (!f) return; const z = f.querySelector('.so-rep-a');
       if (k === 'repondre') { f.dataset.rep = b.dataset.c; z.querySelector('span').textContent = F('Réponse à {0}', b.dataset.n || '?'); z.hidden = false; const i = f.querySelector('[name=t]'); i.placeholder = tr('Ta réponse…'); i.focus(); f.scrollIntoView({ block: 'nearest' }); }
       else { delete f.dataset.rep; z.hidden = true; f.querySelector('[name=t]').placeholder = tr('Écrire un commentaire…'); } return; }
