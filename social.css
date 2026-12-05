@@ -172,3 +172,4 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-prof-l { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .so-rang { display: inline-flex; align-items: center; gap: 5px; font-size: var(--t-s); }
 .so-rang .mesa-bdg { display: inline-flex; }
+.so-offert .btn { white-space: nowrap; flex: none; }
