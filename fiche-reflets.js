@@ -6,7 +6,14 @@
    Aucune image n'est retouchée : seules des couches transparentes passent par-dessus. */
 (() => {
   // Fenêtre de l'illustration (en % de la carte) : cartes Wizards jusqu'en 2003, puis cartes plus récentes
-  const fenetre = c => (c.set && (c.set.date || '9') < '2003-06') ? [10.5, 10.6, 79, 38.6] : [8.2, 10.6, 83.6, 40.4];
+  // Mesurée sur les images officielles de chaque époque (05/12/2026) ; Évolutions reprend la mise en page du set de base
+  const FEN = { wotc: [10, 10.5, 80, 39], ex: [6.5, 5.5, 87, 40], dp: [6, 5.5, 88, 46.5], bw: [7, 10.5, 86, 41.5], sm: [5.5, 9, 89, 41], sv: [7, 10, 87, 41] };
+  const fenetre = c => {
+    const se = (c.set && c.set.serie) || '', id = (c.set && c.set.id) || '';
+    const k = id === 'xy12' || /^(base|gym|neo|lc|si|wotc)/.test(se) ? 'wotc' : /^(ex|pop)/.test(se) ? 'ex' : /^(dp|pl|hgss|col)/.test(se) ? 'dp'
+      : /^(bw|xy)/.test(se) ? 'bw' : /^sm/.test(se) ? 'sm' : (c.set && (c.set.date || '9') < '2003-06') ? 'wotc' : 'sv';
+    return FEN[k];
+  };
   const R = s => new RegExp(s, 'i');
 
   // Finition à dessiner. or/arcenciel pour les rares secrètes : décidé d'après les couleurs de l'image (voir dore()).
@@ -17,6 +24,7 @@
       if (R('radiant').test(r)) return 'cristal';
       if (R('gold').test(r)) return 'or';
       if (R('hyper rare|secret rare|rainbow|amazing').test(r)) return 'secret'; // or ou arc-en-ciel selon l'image (les « hyper rares » Soleil et Lune sont arc-en-ciel, celles d'Écarlate et Violet dorées)
+      if (R('rgb').test(r)) return 'rgb';
       if (R('special illustration|illustration rare|full art|character (super )?rare|shiny ultra|ultra rare|triple rare|black white rare|mega attack|rgb').test(r)) return 'texture';
       if (R('shiny').test(r)) return 'paillettes';
       if (R('double rare|holo rare v|vmax|vstar|lv\\.x|prime|legend|ace spec|futuristic|pikachu rare|classic collection').test(r)) return 'pleine';
@@ -31,7 +39,13 @@
     return '';
   }
   // La carte existe-t-elle en reverse (Pokémon) ? On regarde seulement les cartes sans holo propre.
-  const aReverse = (c, fin) => PKM && !fin && typeof quoteHolo === 'function' && !!quoteHolo(c);
+  // La cote reverse peut arriver après l'ouverture de la fiche (prix chargés plus tard) : on regarde aussi la règle
+  // des sets anglais depuis mai 2002, où les communes, peu communes et rares existent en reverse.
+  const aReverse = (c, fin) => {
+    if (!PKM || fin || !c.set) return false;
+    if (typeof quoteHolo === 'function' && quoteHolo(c)) return true;
+    return c.set.reg === 'en' && (c.set.date || '') >= '2002-05-24' && /^(common|uncommon|rare)$/i.test((rar(c) || '').trim());
+  };
   const monReverse = c => collection.some(it => it.key === c.key && it.rev);
 
   // Rare secrète : dorée si la plupart des couleurs de l'image sont jaune-or, sinon arc-en-ciel
@@ -89,24 +103,30 @@
     face.insertBefore(fx, face.querySelector('.f3d-spec'));
     const mettre = f => { face.dataset.fx = f; };
     if (fin === 'secret') { mettre('arcenciel'); if (couleurs) couleurs().then(dore).then(o => { if (o) mettre('or'); }); }
+    else if (fin === 'rgb') { mettre('rgb'); face.style.setProperty('--rgb-h', ({ R: 355, G: 135, B: 220 })[String(c.num).toUpperCase()] ?? 280); }
     else if (fin) mettre(fin);
     if (rev) {
       // Petit bouton pour voir la version reverse ; allumé d'office si j'ai un exemplaire reverse
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'f3d-rev';
-      const pose = on => { mettre(on ? 'reverse' : ''); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.textContent = tr('Reverse'); };
+      // Deux choix côte à côte, « Normale » et « Reverse », pour voir tout de suite laquelle est montrée
+      const b = document.createElement('div'); b.className = 'f3d-rev'; b.setAttribute('role', 'group');
+      b.innerHTML = `<button type="button" data-v="0">${esc(tr('Normale'))}</button><button type="button" data-v="1">${esc(tr('Reverse'))}</button>`;
+      const pose = on => { mettre(on ? 'reverse' : ''); b.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.v === '1') === on))); };
       pose(monReverse(c));
       ['pointerdown', 'pointerup', 'click'].forEach(t => b.addEventListener(t, e => e.stopPropagation()));
-      b.addEventListener('click', () => pose(face.dataset.fx !== 'reverse'));
+      b.addEventListener('click', e => { const x = e.target.closest('button'); if (x) pose(x.dataset.v === '1'); });
       el.appendChild(b);
     }
+    const [arc, tex, pail] = fx.children;
     let pa = null, pt = null;
     return (A, tilt) => {
-      if (A === pa && tilt === pt) return; pa = A; pt = tilt;
-      const s = Math.sin(A * Math.PI / 180);
-      // Lumière qui glisse sur la carte quand elle tourne ; un peu plus haut ou bas selon l'inclinaison
-      face.style.setProperty('--lx', (50 - s * 120).toFixed(1) + '%');
-      face.style.setProperty('--ly', (50 + tilt * 3).toFixed(1) + '%');
-      face.style.setProperty('--li', (.45 + .55 * Math.min(1, Math.abs(s) * 2.4)).toFixed(3));
+      if (Math.abs(A - pa) < .15 && Math.abs(tilt - pt) < .15) return; pa = A; pt = tilt;
+      const s = Math.sin(A * Math.PI / 180), y = tilt * .9;
+      // La lumière glisse sur la carte quand elle tourne (un peu plus haut ou bas selon l'inclinaison) : on déplace
+      // seulement les couches, ce que le téléphone fait sans rien redessiner
+      arc.style.transform = `translate3d(${(s * 30).toFixed(2)}%,${y.toFixed(2)}%,0)`;
+      tex.style.transform = `translate3d(${(s * 6).toFixed(2)}%,0,0)`;
+      pail.style.transform = `translate3d(${(s * -14).toFixed(2)}%,${(-y * .5).toFixed(2)}%,0)`;
+      face.style.setProperty('--li', (.45 + .55 * Math.min(1, Math.abs(s) * 2.4)).toFixed(2));
     };
   };
 })();

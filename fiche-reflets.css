@@ -1,45 +1,53 @@
-/* CallIt! · reflets de la carte 3D selon sa finition (fiche-reflets.js). --lx/--ly : où tombe la lumière, --li : sa force.
-   .f3d-fx couvre la carte ; pour un holo il se limite à l'illustration, pour un reverse il couvre tout sauf elle. */
-.f3d-fx { position: absolute; inset: 0; pointer-events: none; display: none; }
-.f3d-fx > i { position: absolute; inset: 0; display: none; opacity: 0; will-change: opacity;
-  -webkit-mask-image: radial-gradient(farthest-side circle at var(--lx, 50%) var(--ly, 50%), #000 0, rgba(0,0,0,.6) 38%, rgba(0,0,0,.2) 85%);
-          mask-image: radial-gradient(farthest-side circle at var(--lx, 50%) var(--ly, 50%), #000 0, rgba(0,0,0,.6) 38%, rgba(0,0,0,.2) 85%); }
+/* CallIt! · reflets de la carte 3D selon sa finition (fiche-reflets.js).
+   .f3d-fx couvre la carte ; pour un holo il se limite à l'illustration, pour un reverse il couvre tout sauf elle.
+   Fluide sur téléphone : chaque couche est deux fois plus grande que la carte, dessinée une fois, et seulement déplacée
+   (transform) quand la carte tourne ; --li (force de la lumière) ne change que l'opacité. Rien n'est redessiné. */
+.f3d-fx { position: absolute; inset: 0; pointer-events: none; display: none; overflow: hidden; border-radius: 11px; }
+.f3d-fx > i { position: absolute; left: -50%; top: -50%; width: 200%; height: 200%; display: none; opacity: 0; will-change: transform, opacity;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0, rgba(0,0,0,.6) 20%, rgba(0,0,0,.18) 42%);
+          mask-image: radial-gradient(circle at 50% 50%, #000 0, rgba(0,0,0,.6) 20%, rgba(0,0,0,.18) 42%); }
 .f3d-f[data-fx]:not([data-fx=""]) .f3d-fx { display: block; }
 
-/* Les trois couches de base */
-.fx-arc { mix-blend-mode: color-dodge; background-size: 360% 360%; background-position: var(--lx, 50%) var(--ly, 50%);
+/* Les trois couches de base (tailles en % de la couche, qui fait deux fois la carte) */
+.fx-arc { mix-blend-mode: color-dodge; background-size: 180% 180%;
   background-image: repeating-linear-gradient(112deg, hsl(350 90% 62%) 0%, hsl(45 95% 60%) 5%, hsl(140 80% 58%) 10%, hsl(195 90% 60%) 15%, hsl(265 85% 66%) 20%, hsl(350 90% 62%) 25%); }
-.fx-tex { mix-blend-mode: overlay;
-  background-image: repeating-radial-gradient(circle at 28% 118%, rgba(255,255,255,.95) 0 1px, transparent 1.3px 3.4px),
+.fx-tex { mix-blend-mode: overlay; -webkit-mask-image: none; mask-image: none;
+  background-image: repeating-radial-gradient(circle at 40% 80%, rgba(255,255,255,.95) 0 1px, transparent 1.3px 3.4px),
                     repeating-linear-gradient(-38deg, rgba(255,255,255,.35) 0 .7px, transparent .9px 5px); }
-.fx-pail { mix-blend-mode: color-dodge; background-image: var(--t-pail), var(--t-pail); background-size: 84px 84px, 116px 116px;
-  background-position: calc(var(--lx, 50%) * .5) calc(var(--ly, 50%) * .3), calc(var(--lx, 50%) * -.7) 13px; }
+.fx-pail { mix-blend-mode: color-dodge; background-image: var(--t-pail), var(--t-pail); background-size: 84px 84px, 116px 116px; background-position: 0 0, 37px 13px; }
 
 /* Holo : seulement l'illustration */
 .f3d-f[data-fx="holo"] .f3d-fx { inset: auto; left: var(--ax); top: var(--ay); width: var(--aw); height: var(--ah); }
-.f3d-f[data-fx="holo"] .fx-arc { display: block; opacity: calc(var(--li) * .8); background-size: 220% 220%; }
+.f3d-f[data-fx="holo"] .fx-arc { display: block; opacity: calc(var(--li) * .8); background-size: 110% 110%; }
 .f3d-f[data-fx="holo"] .fx-pail { display: block; opacity: calc(var(--li) * .7); }
 
 /* Reverse : toute la carte sauf l'illustration */
 .f3d-f[data-fx="reverse"] .f3d-fx { -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% 100% no-repeat, linear-gradient(#000 0 0) var(--mx) var(--my) / var(--aw) var(--ah) no-repeat;
   -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) 0 0 / 100% 100% no-repeat exclude, linear-gradient(#000 0 0) var(--mx) var(--my) / var(--aw) var(--ah) no-repeat; }
-.f3d-f[data-fx="reverse"] .fx-arc { display: block; opacity: calc(var(--li) * .65); background-size: 220% 220%; }
-.f3d-f[data-fx="reverse"] .fx-pail { display: block; opacity: calc(var(--li) * .75); }
+.f3d-f[data-fx="reverse"] .fx-arc { display: block; opacity: calc(.25 + var(--li) * .7); background-size: 100% 100%; }
+.f3d-f[data-fx="reverse"] .fx-pail { display: block; opacity: 1; }
+.f3d-f[data-fx="reverse"] .fx-tex { display: block; opacity: calc(var(--li) * .6); }
 
 /* Holo sur toute la carte (V, VMAX, ex, double rare…) : larges bandes */
-.f3d-f[data-fx="pleine"] .fx-arc { display: block; opacity: calc(var(--li) * .6); background-size: 240% 240%; }
+.f3d-f[data-fx="pleine"] .fx-arc { display: block; opacity: calc(var(--li) * .6); background-size: 120% 120%; }
 
 /* Pleine illustration texturée : bandes de couleur + gravure en relief qui accroche la lumière */
-.f3d-f[data-fx="texture"] .fx-arc { display: block; opacity: calc(var(--li) * .5); background-size: 240% 240%; }
+.f3d-f[data-fx="texture"] .fx-arc { display: block; opacity: calc(var(--li) * .5); background-size: 120% 120%; }
 .f3d-f[data-fx="texture"] .fx-tex { display: block; opacity: var(--li); }
 
+/* Mew RGB : gravure en relief et reflet de la couleur de la carte (rouge, vert ou bleu) */
+.f3d-f[data-fx="rgb"] .fx-arc { display: block; opacity: calc(var(--li) * .75); background-size: 110% 110%;
+  background-image: repeating-linear-gradient(112deg, hsl(var(--rgb-h) 95% 55%) 0%, hsl(var(--rgb-h) 100% 82%) 7%, hsl(calc(var(--rgb-h) + 25) 90% 60%) 13%, hsl(var(--rgb-h) 95% 55%) 25%); }
+.f3d-f[data-fx="rgb"] .fx-tex { display: block; opacity: var(--li); }
+.f3d-f[data-fx="rgb"] .fx-pail { display: block; opacity: calc(var(--li) * .4); }
+
 /* Arc-en-ciel (rares secrètes) : couleurs plus serrées, gravure, paillettes */
-.f3d-f[data-fx="arcenciel"] .fx-arc { display: block; opacity: calc(var(--li) * .7); background-size: 180% 180%; }
+.f3d-f[data-fx="arcenciel"] .fx-arc { display: block; opacity: calc(var(--li) * .7); background-size: 90% 90%; }
 .f3d-f[data-fx="arcenciel"] .fx-tex { display: block; opacity: calc(var(--li) * .7); }
 .f3d-f[data-fx="arcenciel"] .fx-pail { display: block; opacity: calc(var(--li) * .45); }
 
 /* Or : reflet doré et paillettes */
-.f3d-f[data-fx="or"] .fx-arc { display: block; opacity: calc(var(--li) * .8); mix-blend-mode: overlay; background-size: 260% 260%;
+.f3d-f[data-fx="or"] .fx-arc { display: block; opacity: calc(var(--li) * .8); mix-blend-mode: overlay; background-size: 130% 130%;
   background-image: repeating-linear-gradient(112deg, #fff4c4 0%, #d9a43a 6%, #fff0a8 11%, #9c6a1a 18%, #fff4c4 25%); }
 .f3d-f[data-fx="or"] .fx-tex { display: block; opacity: calc(var(--li) * .7); }
 .f3d-f[data-fx="or"] .fx-pail { display: block; opacity: calc(var(--li) * .65); }
@@ -49,11 +57,12 @@
 .f3d-f[data-fx="paillettes"] .fx-arc { display: block; opacity: calc(var(--li) * .3); }
 
 /* Cristal (e-Card) et radieuse : éclats qui scintillent sur toute la carte */
-.f3d-f[data-fx="cristal"] .fx-arc { display: block; opacity: calc(var(--li) * .55); background-size: 220% 220%; }
+.f3d-f[data-fx="cristal"] .fx-arc { display: block; opacity: calc(var(--li) * .55); background-size: 110% 110%; }
 .f3d-f[data-fx="cristal"] .fx-pail { display: block; opacity: calc(var(--li) * .9); background-image: var(--t-ecl), var(--t-ecl); background-size: 96px 96px, 132px 132px; }
 
-/* Bouton « Reverse » : petite pastille en haut à droite de la scène */
-.f3d-rev { position: absolute; top: 10px; right: 10px; z-index: 2; font: 600 12px/1 var(--sans, system-ui); padding: 7px 12px; border-radius: 999px; cursor: pointer;
-  color: #f1f2f8; background: rgba(11,15,30,.45); border: 1px solid rgba(255,255,255,.28); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.f3d-rev[aria-pressed="true"] { background: rgba(60,207,125,.24); border-color: #3ccf7d; color: #fff; }
+/* Choix « Normale / Reverse » : deux petites pastilles en haut à droite de la scène */
+.f3d-rev { position: absolute; top: 8px; right: 8px; z-index: 2; display: flex; padding: 3px; gap: 2px; border-radius: 999px;
+  background: rgba(11,15,30,.62); border: 1px solid rgba(255,255,255,.22); }
+.f3d-rev button { font: 600 11.5px/1 var(--sans, system-ui); padding: 5px 10px; border: 0; border-radius: 999px; cursor: pointer; color: rgba(241,242,248,.75); background: transparent; }
+.f3d-rev button[aria-pressed="true"] { background: #f1f2f8; color: #0b0f1e; }
 @media (prefers-reduced-motion: reduce) { .f3d-fx > i { opacity: .25 !important; } }
