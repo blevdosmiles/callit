@@ -151,6 +151,10 @@ body[data-face="galerie"] .line { border-color: transparent; }
 .lg.off { color: var(--muted); font-weight: 500; background: transparent; box-shadow: inset 0 0 0 1px var(--line); text-decoration: line-through; }
 .fc-langs .lg { border: 0; font-family: inherit; color: var(--ink); cursor: pointer; }
 .fc-langs .lg.on { background: var(--chip-on); color: var(--on-ink); box-shadow: none; }
+.fc-langs { gap: 6px; }
+.fc-langs .lg { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 28px; padding: 0 8px; }
+.fc-langs .lg .lg-flag { width: 21px; height: 14px; margin: 0; }
+.fc-langs .lg.off .lg-flag { opacity: .45; }
 
 .hidden-bar { margin: 4px 16px 10px; padding: 10px 14px; border-radius: var(--r-m); background: var(--soft); display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: var(--t-s); color: var(--text2); }
 body[data-face="galerie"] .hidden-bar { background: var(--soft2); }
