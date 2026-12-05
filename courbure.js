@@ -152,7 +152,7 @@
        vraiment la bordure en venant du fond (vrai bord) et où elle finit en venant du dessin (vrai cadre). Les positions
        sont lissées sur toute la longueur, puis la zone entre le trait droit et la vraie limite est coloriée en rouge. */
     const mi = cw * 0.015, run = 3, out = document.createElement('canvas'); out.width = W; out.height = H; const og = out.getContext('2d');
-    const ROUGE = 'rgba(230,30,30,0.62)', ORANGE = 'rgba(255,145,0,0.8)'; let aire = 0; const decal = {}, chemins = [], traits = [];
+    const ROUGE = 'rgba(230,30,30,0.62)', ORANGE = 'rgba(255,145,0,0.8)'; let aire = 0; const decal = {}, chemins = [], traits = [], uid = Math.random().toString(36).slice(2, 7);
     /* Une carte courbée se bombe d'un seul tenant : la vraie limite d'un côté est une droite ou une courbe douce, jamais une
        vague (retour de Jérémie, 29/11). On ajuste donc une parabole sur les positions relevées, en écartant les points
        qui s'en éloignent trop (ombre d'un doigt, reflet, tache) : ils ne forment pas de zone. */
@@ -250,7 +250,7 @@
              La zone part exactement du trait et ne passe jamais de l'autre côté. */
           const pts = []; T.forEach((u, i) => pts.push(at(u, e2[i]))); for (let i = T.length - 1; i >= 0; i--) pts.push(at(T[i], ligne));
           const pas = Math.max(1, Math.floor(T.length / 300)), pp = pts.filter((_, i) => i % pas === 0 || i === T.length - 1 || i === T.length || i === pts.length - 1);
-          chemins.push(`<path d="M${pp.map(q4 => q4[0].toFixed(1) + ' ' + q4[1].toFixed(1)).join('L')}Z" fill="${trop ? ROUGE : ORANGE}"/>`);
+          chemins.push(`<path d="M${pp.map(q4 => q4[0].toFixed(1) + ' ' + q4[1].toFixed(1)).join('L')}Z" fill="url(#${trop ? 'zt' : 'zm'}${uid})"/>`);
           bd.forEach(v => { aire += v; });
         }
       }
@@ -268,7 +268,9 @@
       }
     }
     cg.putImageData(cd2, 0, 0); og.save(); og.filter = 'blur(0.8px)'; og.drawImage(cm, 0, 0); og.restore();
-    return { url: out.toDataURL('image/png'), svg: `<svg class="ctr-courbe-zones" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${chemins.join('')}</svg>`, trait: `<svg class="ctr-courbe-zones" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${traits.join('')}</svg>`, part: aire / (cw * (Y3 - Y0)) * 100, decal };
+    /* Hachures fines (05/12, Jérémie : les aplats « font un peu cheap ») : ~3 px à l'écran. */
+    const hs = Math.max(6, W / 110);
+    return { url: out.toDataURL('image/png'), svg: `<svg class="ctr-courbe-zones" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="zt${uid}" patternUnits="userSpaceOnUse" width="${hs}" height="${hs}" patternTransform="rotate(45)"><rect width="${hs}" height="${hs}" fill="rgba(214,40,40,0.38)"/><rect width="${hs * 0.38}" height="${hs}" fill="rgba(214,40,40,0.85)"/></pattern><pattern id="zm${uid}" patternUnits="userSpaceOnUse" width="${hs}" height="${hs}" patternTransform="rotate(45)"><rect width="${hs}" height="${hs}" fill="rgba(240,130,0,0.4)"/><rect width="${hs * 0.38}" height="${hs}" fill="rgba(240,130,0,0.9)"/></pattern></defs>${chemins.join('')}</svg>`, trait: `<svg class="ctr-courbe-zones" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${traits.join('')}</svg>`, part: aire / (cw * (Y3 - Y0)) * 100, decal };
   }
 
   // o.sansBord : carte sans bordure (pas de zones en couleur : il n'y a pas de couleur de bordure à suivre)
