@@ -144,10 +144,10 @@ const badgeSVG = function (i, size, sceptre, photo, nom) { // nom === false : sa
   const carte = (x, y, s, rot = 0) => { const cid = id + 'k' + (nc++);
     const face = photo
       ? `<clipPath id="${cid}"><rect x="-15.5" y="-22.5" width="31" height="45" rx="2"/></clipPath><image href="${photo}" x="-15.5" y="-22.5" width="31" height="45" preserveAspectRatio="xMidYMid slice" clip-path="url(#${cid})"/>`
-      : `<linearGradient id="${cid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfe3ff"/><stop offset=".25" stop-color="#f6d4f0"/><stop offset=".5" stop-color="#fff1c4"/><stop offset=".75" stop-color="#c9f2df"/><stop offset="1" stop-color="#d6d0ff"/></linearGradient>
+      : `<linearGradient id="${cid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9dcff"/><stop offset=".3" stop-color="#f0c2ea"/><stop offset=".55" stop-color="#d4c4ff"/><stop offset=".8" stop-color="#b8eed8"/><stop offset="1" stop-color="#c6d2ff"/></linearGradient>
         <rect x="-15.5" y="-22.5" width="31" height="45" rx="2" fill="url(#${cid})"/>
-        ${Array.from({ length: 9 }, (_, k) => `<path d="M${-16 + k * 5} 23L${-4 + k * 5} -23" stroke="#fff" stroke-width="${k % 3 ? .5 : 1.1}" opacity="${k % 3 ? .5 : .75}"/>`).join('')}
-        <path d="M0-7l1.5 4.6L6-1l-4.5 1.6L0 5l-1.5-4.4L-6-1l4.5-1.4z" fill="#fff" opacity=".9"/><path d="M-8 9l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="#fff" opacity=".8"/><path d="M8-15l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z" fill="#fff" opacity=".8"/>`;
+        ${[-6, 4].map(o => `<path d="M${o - 8} 23L${o + 6} -23" stroke="#fff" stroke-width="1.6" opacity=".35"/>`).join('')}
+        ${[[0, -2, 1], [-8, 12, .55], [8, -14, .55]].map(([x, y, k]) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-9l2.2 6.8L9 0l-6.8 2.2L0 9l-2.2-6.8L-9 0l6.8-2.2z" fill="#f4c64e" stroke="#9a6a18" stroke-width="${.9 / k}" stroke-linejoin="round"/>`).join('')}`; // carte holo : étoiles dorées bien visibles, plus de bande
     return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><rect x="-17" y="-24" width="34" height="48" rx="3" fill="#f2c94c"/>${face}${relief('M-17 -21a3 3 0 0 1 3-3h28a3 3 0 0 1 3 3v42a3 3 0 0 1-3 3h-28a3 3 0 0 1-3-3z', 2.2)}</g>`; };
   const pochette = (x, y) => `<rect x="${x - 21}" y="${y - 29}" width="42" height="58" rx="3" fill="#ffffff" opacity=".18"/>${relief(`M${x - 21} ${y - 26}v55h42v-55`, 2)}`;
   const toploader = (x, y) => `<rect x="${x - 23}" y="${y - 31}" width="46" height="62" rx="2" fill="#dff3ff" opacity=".22"/>${relief(`M${x - 23} ${y - 31}h46v62h-46z`, 2.6)}<path d="M${x - 8} ${y - 27}h16" stroke="${M[2]}" stroke-width="3" stroke-linecap="round"/>`;
