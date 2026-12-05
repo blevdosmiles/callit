@@ -1286,20 +1286,38 @@ function ctrCourbeTrace() {
     pill = `<span class="ctr-courbe-pill" style="left:${x}%;top:${y}%">${V.mm.toLocaleString(LOCALE, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} mm</span>`; } }
   // Zones relevées pixel par pixel (coins et intérieur compris) ; les surfaces lissées restent en secours
   const z = CTR.courbe && CTR.courbe.z;
-  return `${z && z.url ? `<img class="ctr-courbe-zones" src="${z.url}" alt="">${z.svg || ''}` : `<svg class="ctr-courbe-trace" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${pl}</svg>`}${pill}`;
+  return `${z && z.url ? `<img class="ctr-courbe-zones" src="${z.url}" alt="">${z.svg || ''}` : `<svg class="ctr-courbe-trace" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${pl}</svg>`}`; // la mesure en mm est dans l'encadré (05/12), plus de pastille sur la photo
 }
 function ctrCourbeBloc() {
   ctrCourbeMaj();
   const c = CTR.courbe, img = CTR.img;
   if (ctrCourbeIgn(img)) return ''; // le résultat montre déjà « non compté » (ctrVerdict)
   if (!c || c.img !== img || !c.v || !c.v.courbe || CTR.courbeNon.has(img)) return '';
-  // Compact (retour de Jérémie, 29/11) : chaque bouton a son explication à côté, sur la même ligne
-  const ligne = 'gap:8px;flex-wrap:wrap;align-items:center';
+  /* 05/12 (Jérémie : « pas top encore ») : sur la photo entière, les zones font 1 à 3 pixels et ne se voient pas. L'encadré
+     montre donc une loupe sur le bord qui se bombe le plus, avec les mêmes zones et les mêmes traits, sans déformation.
+     Bloc calme : titre et mesure sur une ligne, une phrase, puis les choix. */
   const V = ctrCourbeVu(), mm = V && V.mm ? V.mm.toLocaleString(LOCALE, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) : '';
   const pourquoi = mm ? F('{0} se bombe de {1} mm : le centrage risque d’être faux.', F(CTR_COTE_NOM[V.pire]), mm) : F('La bordure n’a pas la même épaisseur près des coins qu’au milieu : le centrage risque d’être faux.');
-  return `<div class="panel stack ctr-courbe"><h2 class="h2">${F('Carte courbée ?')}</h2><p class="small" style="margin:0">${pourquoi}</p>${ctrCourbeLegende()}
-    <div class="row" style="${ligne}"><label class="btn small primary" style="flex:none">${icon('camera', 16)} ${F('Refaire la photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile3"></label><span class="small" style="flex:1;min-width:140px">${F('dans un toploader ou sous une vitre')}</span></div>
-    <div class="row" style="${ligne}"><button class="btn small" data-act="ctrcourbeign" style="flex:none">${F('Ignorer le centrage')}</button><button class="linkbtn small" data-act="ctrcourbenon">${F('Elle est bien plate')}</button></div></div>`;
+  const lp = ctrCourbeLoupe(c, V), vert = V && (V.pire === 'l' || V.pire === 'r');
+  return `<div class="panel ctr-courbe${vert ? ' vert' : ''}"><div class="ctr-courbe-tete"><h2 class="h2">${F('Carte courbée ?')}</h2>${mm ? `<span class="ctr-courbe-mm">${mm} mm</span>` : ''}</div>
+    <div class="ctr-courbe-corps">${lp}<div class="stack" style="gap:10px"><p class="small" style="margin:0">${pourquoi}</p>${ctrCourbeLegende()}
+    <div class="ctr-courbe-choix"><label class="btn small primary">${icon('camera', 16)} ${F('Refaire la photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile3"></label><span class="small">${F('dans un toploader ou sous une vitre')}</span></div>
+    <div class="ctr-courbe-choix"><button class="btn small soft" data-act="ctrcourbeign">${F('Ignorer le centrage')}</button><button class="btn small soft" data-act="ctrcourbenon">${F('Elle est bien plate')}</button></div></div></div></div>`;
+}
+// Loupe sur le côté qui se bombe le plus : un tiers du côté autour du point le plus écarté, à l'échelle réelle de la photo
+function ctrCourbeLoupe(c, V) {
+  const z = c && c.z, L = CTR.L, ar = CTR.ar || 0.72; if (!z || !z.svg || !V || !V.pire || !L) return '';
+  const k = V.pire, vert = k === 'l' || k === 'r', P = V.m[k] && V.m[k].pts, serie = P && (P.cadre || P.bord); if (!serie) return '';
+  const IDX = { l: [0, 1], r: [3, 2], t: [4, 5], b: [7, 6] }, ref = L[IDX[k][P.cadre ? 1 : 0]];
+  let iw = 0; serie.forEach((v, i) => { if (Math.abs(v - ref) > Math.abs(serie[iw] - ref)) iw = i; });
+  const [a0, a1] = vert ? [L[4], L[7]] : [L[0], L[3]], len = (a1 - a0) / 3, mid = Math.min(a1 - len / 2, Math.max(a0 + len / 2, P.t[iw]));
+  const [b0, b1] = [L[IDX[k][0]], L[IDX[k][1]]].sort((x, y) => x - y), pad = (b1 - b0) * 0.9;
+  // en % de la photo : x0..x1, y0..y1
+  const [x0, x1, y0, y1] = vert ? [b0 - pad, b1 + pad, mid - len / 2, mid + len / 2] : [mid - len / 2, mid + len / 2, b0 - pad, b1 + pad];
+  const cw = x1 - x0, ch = y1 - y0, ratio = (cw * ar) / ch;
+  const tr = `<svg class="ctr-courbe-zones" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${L.map((v, i) => { const h = i >= 4, col = [1, 2, 5, 6].includes(i) ? '#18a35a' : '#2f6fe0';
+    return h ? `<line x1="0" x2="100" y1="${v}" y2="${v}" stroke="${col}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` : `<line y1="0" y2="100" x1="${v}" x2="${v}" stroke="${col}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`; }).join('')}</svg>`;
+  return `<figure class="ctr-loupe" style="aspect-ratio:${ratio.toFixed(3)}"><span style="width:${(10000 / cw).toFixed(2)}%;height:${(10000 / ch).toFixed(2)}%;left:${(-x0 / cw * 100).toFixed(2)}%;top:${(-y0 / ch * 100).toFixed(2)}%"><img src="${ctrSrc(CTR.img)}" alt="">${z.svg}${tr}</span><figcaption class="small">${F(CTR_COTE_NOM[k])}</figcaption></figure>`;
 }
 // Légende des zones (29/11, idée de Jérémie) : en trop en rouge, manquante en orange
 const ctrCourbeLegende = () => `<span class="ctr-courbe-leg small"><span><i class="trop"></i>${F('Bordure en trop')}</span><span><i class="manque"></i>${F('Bordure manquante')}</span></span>`;
