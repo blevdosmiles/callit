@@ -577,18 +577,18 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       ['#/live', 'Mode Live', LIVE_DOT, null],
       // « Mes enchères » cachée en attendant l'accès eBay (27/11/2026) : la page reste à #/encheres
       ['#/annonce', 'Vérifier une annonce eBay', GAVEL, '#b4232a'],
-      ['#/voyage', 'En voyage', globe(18), '#0a7a44'],
+      ['#/voyage', 'En voyage', globe(18), 'calme:#0a7a44'],
       // Calendrier des sorties (sorties.js, 30/11/2026)
-      ...(GAME !== 'sport' ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', '#3b5bdb']] : [])
+      ...(GAME !== 'sport' ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', 'calme:#a87412']] : [])
     ];
     const mine = [
       // Guides du collectionneur (30/11/2026) : avant, seulement tout en bas des Réglages
-      ...(PKM && typeof GUIDES_DIR !== 'undefined' ? [['/' + (GUIDES_DIR[UI] || 'fr/guides') + '/', 'Guides du collectionneur', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>', '#3a6ea5']] : []),
+      ...(PKM && typeof GUIDES_DIR !== 'undefined' ? [['/' + (GUIDES_DIR[UI] || 'fr/guides') + '/', 'Guides du collectionneur', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>', 'calme:var(--ink)']] : []),
       // Drapeau rempli de rouge (Jérémie, 05/12/2026), sur fond clair comme le cœur de Mes envies
       ['#/signaler', 'Signaler un bug', '<svg class="nofix" width="20" height="20" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V4" fill="none" stroke="currentColor"/><path d="M4 5h11l-1.5 3.5L15 12H4z" fill="#b4232a" stroke="#b4232a"/></svg>', 'soft'],
       ['#/testeur', 'Devenir testeur', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>', '#0a7a44']
     ];
-    const sw = (ic, c) => !c ? `<span class="dw-live">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw" style="background:${c}">${ic}</span>`;
+    const sw = (ic, c) => !c ? `<span class="dw-live">${ic}</span>` : /^calme:/.test(c) ? `<span class="hl-sw sw-calme" style="--c:${c.slice(6)}">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw" style="background:${c}">${ic}</span>`;
     const row = ([h, n, ic, c, tag]) => h === 'scan'
       ? `<button class="dw-item dw-toggle" data-act="vyscan" aria-haspopup="dialog">${sw(ic, c)}<b>${esc(n)}</b></button>`
       : `<a class="dw-item" href="${h}">${sw(ic, c)}<b>${esc(n)}</b>${tag ? `<span class="dw-tag">${esc(tag)}</span>` : ''}</a>`;
@@ -611,13 +611,13 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', CUBE, '#7a3a44']] : []),
       ...(PKM ? [['#/indices', 'Indices de prix', icon('chart', 18), 'green']] : []),
       ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
-      ...(GAME !== 'sport' ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', '#3b5bdb']] : []),
+      ...(GAME !== 'sport' ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', 'calme:#a87412']] : []),
       ['#/voyage', 'En voyage', globe(18), '#0a7a44'],
-      ...(PKM && typeof GUIDES_DIR !== 'undefined' ? [['/' + (GUIDES_DIR[UI] || 'fr/guides') + '/', 'Guides', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>', '#3a6ea5']] : [])
+      ...(PKM && typeof GUIDES_DIR !== 'undefined' ? [['/' + (GUIDES_DIR[UI] || 'fr/guides') + '/', 'Guides', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>', 'calme:var(--ink)']] : [])
     ];
     // Couleurs calmes (29/11/2026, Jérémie : « bcp mieux ») : seul « Scanner » est un carré vert plein ; les autres ont un fond
     // clair et leur logo en couleur (règle 60-30-10)
-    const sw = (ic, c, h) => h === 'scan' ? `<span class="hl-sw" style="background:${c}">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw sw-calme" style="--c:${c}">${ic}</span>`;
+    const sw = (ic, c0, h, c = String(c0).replace(/^calme:/, '')) => h === 'scan' ? `<span class="hl-sw" style="background:${c}">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw sw-calme" style="--c:${c}">${ic}</span>`;
     const tile = ([h, n, ic, c]) => h === 'scan'
       ? `<button type="button" class="tc-t" data-act="vyscan" aria-haspopup="dialog">${sw(ic, c, h)}<span>${esc(tr(n))}</span></button>`
       : `<a class="tc-t" href="${h}">${sw(ic, c, h)}<span>${esc(tr(n))}</span></a>`;
