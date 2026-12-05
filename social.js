@@ -1211,7 +1211,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   function accueil() {
     if (!ACC.charge && (ACC.l === undefined || (!Object.keys(ACC.vu).length && Date.now() - ACC.t > 3e5))) setTimeout(accueilCharger, 0);
     if (!ACC.l || !ACC.l.length) return '<div id="hsoc"></div>';
-    return `<section id="hsoc" class="hsoc-w" aria-label="Graders"><div class="tc-h"><h2 class="h2 hsoc-t"><span class="hsoc-pi" aria-hidden="true">${icon('social', 22)}</span>Graders</h2><a class="tc-x" href="#/salles">${tr('Voir le fil')}</a></div><div class="hsoc hsoc-g">${ACC.l.map(accueilCarte).join('')}</div></section>`;
+    return `<section id="hsoc" class="hsoc-w" aria-label="Graders"><div class="tc-h"><h2 class="h2 hsoc-t">${typeof CTR_TRIB === 'string' ? `<span class="hsoc-pi" aria-hidden="true">${CTR_TRIB}</span>` : ''}Graders</h2><a class="tc-x" href="#/salles">${tr('Voir le fil')}</a></div><div class="hsoc hsoc-g">${ACC.l.map(accueilCarte).join('')}</div></section>`;
   }
   document.addEventListener('click', async e => {
     const b = e.target.closest && e.target.closest('[data-hsoc]'); if (!b || !ACC.l) return;

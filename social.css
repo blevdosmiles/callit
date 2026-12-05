@@ -357,5 +357,6 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-carte-i { width: 34px; }
 .so-carte-i .cimg::before, .so-carte-i .cimg::after, .so-carte-i .cimg > :not(img) { display: none !important; }
 .hsoc-t { display: flex; align-items: center; gap: 8px; }
-.hsoc-pi { display: inline-flex; width: 32px; height: 32px; border-radius: 9px; align-items: center; justify-content: center; color: #0a7a44; background: color-mix(in srgb, #0a7a44 13%, var(--surface)); }
-:root[data-theme="dark"] .hsoc-pi { color: color-mix(in srgb, #0a7a44 55%, #fff); background: color-mix(in srgb, #0a7a44 30%, transparent); }
+.hsoc-pi { display: inline-flex; flex: none; }
+.hsoc-pi svg { width: 58px; height: auto; display: block; }
+.hsoc-w .tc-h { align-items: center; }
