@@ -562,54 +562,62 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   // Loupe posée sur une carte : « Analyser la carte » (l'état complet, pas seulement le centrage)
   const LOUPE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="2.5" width="11" height="15" rx="2"/><circle cx="15" cy="15" r="4"/><path d="M18 18l3 3"/></svg>';
   // Menu rangé par usage (28/11/2026) : mes cartes, les outils pour une carte, acheter, puis mon espace
-  function menuItems() {
-    const cards = [
-      ['#/collection', G() ? 'Ma collection' : 'Portefeuille', icon('coll', 18), '#0a7a44'],
-      ['#/envies', 'Mes envies', HEART_RED, 'soft'],
-      // « Mes analyses » (29/11/2026) : analyses partagées gardées dans le compte, avec les avis des visiteurs
-      ['#/analyses', 'Mes analyses', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M9 12.5l2 2 4-4.5"/></svg>', '#3a6ea5', window.CallItAvisNouveaux && window.CallItAvisNouveaux() ? String(window.CallItAvisNouveaux()) : ''],
-      ['#/recherche', 'Rechercher une carte', icon('search', 18), '#16161a'],
-      ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
-      ...(PKM ? [['#/indices', 'Indices de prix', icon('chart', 18), 'green']] : []),
-      // « Ma salle 3D » en bêta (salle-3d.js, 28/11/2026), avec son étiquette
-      // Le côté social a son onglet « Social » dans la barre du bas (29/11/2026) : plus d’entrée ici
-      ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9.2" y="4.4" width="3.1" height="4.2" rx=".6"/><rect x="15" y="3" width="6.4" height="8.6" rx=".8"/><rect x="16.9" y="5" width="2.6" height="4.6" rx=".4" fill="currentColor" fill-opacity=".5" stroke="none"/><path d="M2.5 20.6h19"/><path d="M12.2 17.6h7.4M13.4 17.6v3M18.4 17.6v3"/><g stroke-width="1.1"><path d="M3.4 18h2.6l-.35 2.6H3.75z"/><path d="M4.7 18v-3.6"/><path d="M4.7 16.4c-1.2-.1-1.9-.9-1.9-2.2 1.2.1 1.8.9 1.9 2.2zM4.7 15.1c.1-1.4.8-2.2 2-2.4 0 1.4-.8 2.2-2 2.4z"/></g></svg>', '#4a2328', 'Bêta']] : [])
+  /* Carte « Mon profil » en haut du menu (05/12/2026, Jérémie : « un truc plus complet, qui peut s'ouvrir ») : photo et pseudo
+     (ou « Ton espace » sans compte), la carte mène au profil ; la flèche déplie tout ce qui est à moi. Ouverte ou fermée : gardé sur l'appareil. */
+  const moiOuvert = () => { try { return localStorage.getItem('callit-menu-moi') !== '0'; } catch (e) { return true; } };
+  function carteMoi() {
+    const m = window.CallItSalles && CallItSalles.moiMenu ? CallItSalles.moiMenu() : null;
+    const nom = m ? (m.pseudo || tr('Mon profil')) : tr('Ton espace'), sous = m ? tr('Voir mon profil') : tr('Créer mon compte ou me connecter');
+    const rond = m ? m.av : `<span class="dw-moi-av">${icon('user', 22)}</span>`;
+    const ouvert = moiOuvert(), wl = typeof wish !== 'undefined' && wish.items ? wish.items.length : 0, n = typeof collection !== 'undefined' ? collection.length : 0;
+    const sous_ = [
+      ['#/collection', G() ? 'Ma collection' : 'Portefeuille', icon('coll', 16), n || '', '#0a7a44'],
+      ['#/envies', 'Mes envies', '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.5 2.8c0 6-7.5 10.6-7.5 10.6z" fill="#b4232a"/></svg>', wl || '', '#b4232a'],
+      ['#/analyses', 'Mes analyses', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M9 12.5l2 2 4-4.5"/></svg>', window.CallItAvisNouveaux && CallItAvisNouveaux() ? '●' : '', '#3a6ea5'],
+      ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', CUBE.replace(/width="18" height="18"/, 'width="16" height="16"'), '', '#7a3a44']] : []),
+      ['#/preferes', 'Mes préférés', '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.5l-5.4 2.9 1.2-5.9-4.4-4.1 6-.7z"/></svg>', '', '#c58a12'],
+      ['#/reglages', 'Réglages', icon('set', 16), '', 'var(--ink)']
     ];
-    const tools = PKM ? [
+    return `<div class="dw-moi${ouvert ? ' open' : ''}"><div class="dw-moi-h"><a class="dw-moi-id" href="#/salles/moi">${rond}<span class="grow"><b>${esc(nom)}</b><span class="small">${esc(sous)}</span></span></a>
+      <button class="iconbtn dw-moi-x" data-act="vymoi" aria-expanded="${ouvert}" aria-label="${tr(ouvert ? 'Replier' : 'Déplier')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+      <div class="dw-moi-l">${sous_.map(([h, l, ic, x, c]) => `<a class="dw-moi-i" href="${h}"><span class="dw-moi-ic" style="--c:${c}">${ic}</span><span class="grow">${esc(tr(l))}</span>${x !== '' ? `<span class="dw-moi-n">${x}</span>` : ''}</a>`).join('')}</div></div>`;
+  }
+  window.CallItMenuMaj = () => { if (drawer) { const d = drawer.querySelector('.dw'); if (d) d.innerHTML = menuItems(); } };
+  function menuItems() {
+    // Parcours repensé (05/12/2026) : Ma collection, Mes envies, Mes analyses, Mon profil et Réglages sont dans la barre du bas
+    // (Ma collection, Profil) ; le menu garde « Mon profil » en haut (demande de Jérémie), puis les outils et l'aide.
+    const tools = [
       // Parcours carte unique (29/11/2026) : « Scanner » donne la carte, sa cote, le centrage et l'état sur un seul résultat
       // (ma-carte.js). « Mesurer le centrage » et « Analyser la carte » n'ont plus d'entrée : ils sont dans ce résultat.
-      ['scan', 'Scanner', icon('camera', 18), '#0a7a44']
-    ] : [];
+      ...(PKM ? [['scan', 'Scanner', icon('camera', 18), '#0a7a44']] : []),
+      ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
+      ...(PKM ? [['#/indices', 'Indices de prix', icon('chart', 18), 'green']] : []),
+      // Ma salle 3D : dans Mon profil et en tuile sur l'accueil (05/12/2026)
+    ];
     const buy = [
       ['#/live', 'Mode Live', LIVE_DOT, null],
       // « Mes enchères » cachée en attendant l'accès eBay (27/11/2026) : la page reste à #/encheres
       ['#/annonce', 'Vérifier une annonce eBay', GAVEL, '#b4232a'],
-      ['#/voyage', 'En voyage', globe(18), '#0a7a44'],
+      ['#/voyage', 'En voyage', globe(18), 'calme:#0a7a44'],
       // Calendrier des sorties (sorties.js, 30/11/2026)
-      ...(GAME !== 'sport' ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', '#3b5bdb']] : [])
+      ...(GAME !== 'sport' ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', 'calme:#a87412']] : [])
     ];
     const mine = [
       // Guides du collectionneur (30/11/2026) : avant, seulement tout en bas des Réglages
-      ...(PKM && typeof GUIDES_DIR !== 'undefined' ? [['/' + (GUIDES_DIR[UI] || 'fr/guides') + '/', 'Guides du collectionneur', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>', '#3a6ea5']] : []),
-      // « Mon profil » (04/12/2026) : le profil du Social n'avait aucune entrée (on n'y arrivait qu'en touchant son pseudo)
-      ['#/salles/moi', 'Mon profil', icon('user', 18), '#3a6ea5'],
-      ['#/reglages', 'Réglages', icon('set', 18), '#16161a'],
-      ['#/confidentialite', 'Données personnelles', icon('shield', 18), '#5c5c56'],
-      ['#/signaler', 'Signaler un bug', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V5h11l-1.5 3.5L15 12H4"/></svg>', '#8a6a12'],
+      ...(PKM && typeof GUIDES_DIR !== 'undefined' ? [['/' + (GUIDES_DIR[UI] || 'fr/guides') + '/', 'Guides du collectionneur', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>', 'calme:var(--ink)']] : []),
+      // Drapeau rempli de rouge (Jérémie, 05/12/2026), sur fond clair comme le cœur de Mes envies
+      ['#/signaler', 'Signaler un bug', '<svg class="nofix" width="20" height="20" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V4" fill="none" stroke="currentColor"/><path d="M4 5h11l-1.5 3.5L15 12H4z" fill="#b4232a" stroke="#b4232a"/></svg>', 'soft'],
       ['#/testeur', 'Devenir testeur', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>', '#0a7a44']
     ];
-    const sw = (ic, c) => !c ? `<span class="dw-live">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw" style="background:${c}">${ic}</span>`;
+    const sw = (ic, c) => !c ? `<span class="dw-live">${ic}</span>` : /^calme:/.test(c) ? `<span class="hl-sw sw-calme" style="--c:${c.slice(6)}">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw" style="background:${c}">${ic}</span>`;
     const row = ([h, n, ic, c, tag]) => h === 'scan'
       ? `<button class="dw-item dw-toggle" data-act="vyscan" aria-haspopup="dialog">${sw(ic, c)}<b>${esc(n)}</b></button>`
       : `<a class="dw-item" href="${h}">${sw(ic, c)}<b>${esc(n)}</b>${tag ? `<span class="dw-tag">${esc(tag)}</span>` : ''}</a>`;
     return `<div class="dw-head">${logo(26)}<button class="iconbtn" data-act="vymenuclose" aria-label="Fermer le menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-      <div class="dw-sec">Mes cartes</div>${cards.map(row).join('')}
+      ${carteMoi()}
       ${tools.length ? `<div class="dw-sec">Outils</div>${tools.map(row).join('')}` : ''}
       <div class="dw-sec">Acheter</div>${buy.map(row).join('')}
-      <div class="dw-sec">Mon espace</div>${mine.map(row).join('')}
-      <div class="dw-sec">Préférences</div>
-      <button class="dw-item dw-toggle" data-act="facemenu" aria-haspopup="dialog"><span class="hl-sw sw-green">${faceIcon(curFace(), 18)}</span><b>Affichage</b><span class="dw-val">${esc((FACES.find(f => f[0] === curFace()) || [])[1] || '')}</span></button>
-      <div class="dw-item dw-siderow"><b>${tr('Mode')}</b><div class="dw-mode" role="group" aria-label="${tr('Mode clair ou sombre')}"><button class="m-sun${isDark() ? '' : ' on'}" data-act="vydark" data-v="clair" aria-pressed="${!isDark()}" aria-label="${tr('Mode clair')}">${SUN}</button><button class="m-moon${isDark() ? ' on' : ''}" data-act="vydark" data-v="sombre" aria-pressed="${isDark()}" aria-label="Mode sombre">${MOON}</button></div></div>
+      <div class="dw-sec">Aide</div>${mine.map(row).join('')}
       <div class="dw-item dw-siderow"><b>Menu</b><div class="dw-side" role="group" aria-label="Côté du menu"><button data-act="vymenuside" data-side="g" class="${menuRight() ? '' : 'on'}" aria-pressed="${!menuRight()}">Gauche</button><button data-act="vymenuside" data-side="d" class="${menuRight() ? 'on' : ''}" aria-pressed="${menuRight()}">Droite</button></div></div>`;
   }
   /* Tuiles « Tout CallIt! » de l'accueil (29/11/2026) : 8 fonctions (7 sans la salle 3D) avec les mêmes logos que ce menu. « Masquer » les retire
@@ -617,20 +625,26 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   // Picto de la salle 3D (29/11/2026) : un petit tableau, un grand à droite avec une carte, un banc, une plante en pot (sans symétrie : sinon on y voit un visage)
   const CUBE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9.2" y="4.4" width="3.1" height="4.2" rx=".6"/><rect x="15" y="3" width="6.4" height="8.6" rx=".8"/><rect x="16.9" y="5" width="2.6" height="4.6" rx=".4" fill="currentColor" fill-opacity=".5" stroke="none"/><path d="M2.5 20.6h19"/><path d="M12.2 17.6h7.4M13.4 17.6v3M18.4 17.6v3"/><g stroke-width="1.1"><path d="M3.4 18h2.6l-.35 2.6H3.75z"/><path d="M4.7 18v-3.6"/><path d="M4.7 16.4c-1.2-.1-1.9-.9-1.9-2.2 1.2.1 1.8.9 1.9 2.2zM4.7 15.1c.1-1.4.8-2.2 2-2.4 0 1.4-.8 2.2-2 2.4z"/></g></svg>';
   function tuiles() {
+    // Tuiles sans doublons (05/12/2026) : ni ce qui est dans la barre du bas (Ma collection, Social, Recherche, Profil avec
+    // Mes envies), ni le Scanner et le Live qui ont leur bouton en haut de l'accueil
     const t = [
-      PKM ? ['scan', 'Scanner', icon('camera', 18), '#0a7a44'] : ['#/recherche', 'Rechercher une carte', icon('search', 18), '#16161a'],
-      // Le Mode Live garde son bouton au-dessus des tuiles (app.js, homeRow) : il se voyait moins bien en tuile (Jérémie, 29/11)
-      ['#/collection', G() ? 'Ma collection' : 'Portefeuille', icon('coll', 18), '#0a7a44'],
-      ['#/envies', 'Mes envies', HEART_RED, 'soft'],
       ['#/annonce', 'Vérifier une annonce', GAVEL, '#b4232a'],
-      ['#/salles', 'Social', icon('social', 18), 'var(--ink)'],
       ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', CUBE, '#7a3a44']] : []),
-      PKM ? ['#/indices', 'Indices de prix', icon('chart', 18), 'green'] : ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
-      ['#/voyage', 'En voyage', globe(18), '#0a7a44']
+      ...(PKM ? [['#/indices', 'Indices de prix', icon('chart', 18), 'green']] : []),
+      ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
+      ...(GAME !== 'sport' ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', 'calme:#a87412']] : []),
+      ['#/voyage', 'En voyage', globe(18), '#0a7a44'],
+      ...(PKM && typeof GUIDES_DIR !== 'undefined' ? [['/' + (GUIDES_DIR[UI] || 'fr/guides') + '/', 'Guides', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>', 'calme:var(--ink)']] : [])
     ];
+    // Pas de trou dans la grille de 4 (Jérémie, 05/12/2026 : « on a perdu un petit bloc sur les 8 ? ») : on complète avec
+    // les raccourcis de Mon profil, dans cet ordre
+    const extra = [['#/envies', 'Mes envies', HEART_RED, 'soft'],
+      ['#/analyses', 'Mes analyses', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M9 12.5l2 2 4-4.5"/></svg>', '#3a6ea5'],
+      ['#/preferes', 'Mes préférés', '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.5l-5.4 2.9 1.2-5.9-4.4-4.1 6-.7z"/></svg>', '#c58a12']];
+    while (t.length % 4 && extra.length) t.push(extra.shift());
     // Couleurs calmes (29/11/2026, Jérémie : « bcp mieux ») : seul « Scanner » est un carré vert plein ; les autres ont un fond
     // clair et leur logo en couleur (règle 60-30-10)
-    const sw = (ic, c, h) => h === 'scan' ? `<span class="hl-sw" style="background:${c}">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw sw-calme" style="--c:${c}">${ic}</span>`;
+    const sw = (ic, c0, h, c = String(c0).replace(/^calme:/, '')) => h === 'scan' ? `<span class="hl-sw" style="background:${c}">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw sw-calme" style="--c:${c}">${ic}</span>`;
     const tile = ([h, n, ic, c]) => h === 'scan'
       ? `<button type="button" class="tc-t" data-act="vyscan" aria-haspopup="dialog">${sw(ic, c, h)}<span>${esc(tr(n))}</span></button>`
       : `<a class="tc-t" href="${h}">${sw(ic, c, h)}<span>${esc(tr(n))}</span></a>`;
@@ -696,6 +710,10 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     else if (a === 'vydark') {
       S.theme = el.dataset.v; saveS(); applyTheme();
       if (drawer) drawer.querySelector('.dw').innerHTML = menuItems();
+    }
+    else if (a === 'vymoi') {
+      const o = !moiOuvert(); try { localStorage.setItem('callit-menu-moi', o ? '1' : '0'); } catch (e) {}
+      const c = el.closest('.dw-moi'); if (c) { c.classList.toggle('open', o); el.setAttribute('aria-expanded', o); }
     }
     else if (a === 'vymenuside') {
       try { localStorage.setItem('callit-menu-cote', el.dataset.side); } catch (e) {}
