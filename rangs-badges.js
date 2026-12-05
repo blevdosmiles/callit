@@ -204,8 +204,8 @@ const badgeSVG = function (i, size, sceptre, photo, nom) { // nom === false : sa
     ${[0, 90, 180, 270].map(a => `<circle cx="${16 * Math.cos(a * Math.PI / 180)}" cy="${16 * Math.sin(a * Math.PI / 180)}" r="1.4" fill="${M[0]}"/>`).join('')}</g>`;
   if (i === 0) ic = carte(80, 66, 1.25);
   else if (i === 1) ic = carte(74, 66, 1.2) + `<g transform="translate(101 88)"><circle r="12" fill="#2f9a5a"/>${relief('M-5 0l3.5 3.5 7-7', 2.2)}<circle r="12" fill="none" stroke="${M[2]}" stroke-width="2"/></g>`;
-  else if (i === 2) ic = carte(80, 68, 1.15) + pochette(80, 68);
-  else if (i === 3) ic = carte(80, 70, 1.05) + toploader(80, 70);
+  else if (i === 2) { ic = carte(80, 68, 1.15) + pochette(80, 68); dessus = `<g transform="translate(80 7) scale(1.9) translate(-80 -7)">${etoiles(1, 7)}</g>`; } // une étoile, puis deux : un cran au-dessus des ronds
+  else if (i === 3) { ic = carte(80, 70, 1.05) + toploader(80, 70); dessus = `<g transform="translate(80 7) scale(1.7) translate(-80 -7)">${etoiles(2, 7)}</g>`; }
   else if (i === 4) { ic = carte(66, 70, 1.0, -14) + carte(78, 66, 1.0, 0) + carte(90, 70, 1.0, 14); dessus = loupe(98, 62, 1.0); }
   else if (i === 5) { ic = classeur(76, 66); dessus = loupe(104, 66, 1.0); }
   else if (i === 6) ic = etui(80, 68, 1.1) + etoiles(2, 22);
