@@ -13,7 +13,7 @@
   /* 05/12/2026 (Jérémie : « trop fade… en uni », il veut un dos en harmonie avec les couleurs de la carte et de la nébuleuse,
      et qui aide à aller plus vite sur la page) : le dos reprend en plus doux les nuages et la poussière d'étoiles de la nébuleuse
      (motif() : dessiné une fois par carte dans un canvas, aux trois teintes --aa-h1..3, la principale en plus grand comme la
-     nébuleuse), un léger reflet suit la rotation, et la cote, l'illustrateur, « Ma collection » et le set mènent à leur
+     nébuleuse ; tons sourds, grain et liseré de couleur pour qu'il reste opaque), un léger reflet suit la rotation, et la cote, l'illustrateur, « Ma collection » et le set mènent à leur
      partie de la fiche (aller()). */
   /* Dos de la carte (30/11/2026 soir, Jérémie : « pas très sexy ») : un vrai dos de carte, teinté par la couleur principale
      de la carte (--aa-h1, la même que la nébuleuse), cadre fin intérieur. Les infos en lignes « nom à gauche, valeur à
@@ -57,10 +57,18 @@
     const nappe = (x, y, rx, ry, h, l, a) => { g.save(); g.translate(x, y); g.scale(1, ry / rx); const r = g.createRadialGradient(0, 0, 0, 0, 0, rx);
       r.addColorStop(0, `hsla(${h},80%,${l}%,${a})`); r.addColorStop(.55, `hsla(${h},80%,${l}%,${a * .45})`); r.addColorStop(1, `hsla(${h},80%,${l}%,0)`);
       g.fillStyle = r; g.beginPath(); g.arc(0, 0, rx, 0, 7); g.fill(); g.restore(); };
-    g.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 14; i++) { const t = i < 7 ? 0 : i < 11 ? 1 : 2; nappe(rnd() * W, rnd() * H, 40 + rnd() * 90, 30 + rnd() * 60, [h1, h2, h3][t], t ? 52 : 56, t ? .2 : .36); }
-    g.globalCompositeOperation = 'source-over';
-    for (let i = 0; i < 260; i++) { const r = rnd() < .9 ? .25 + rnd() * .35 : .6 + rnd() * .5; g.fillStyle = `rgba(255,255,255,${(.25 + rnd() * .55).toFixed(2)})`; g.beginPath(); g.arc(rnd() * W, rnd() * H, r, 0, 7); g.fill(); }
+    // champ intérieur (sous le cadre) : nappes de couleur en tons sourds, sans étoiles, et grain d'impression : ça se lit
+    // comme une carte imprimée posée devant la nébuleuse, pas comme une fenêtre sur elle (Jérémie, 05/12 : « transparent ? »)
+    g.save(); g.beginPath(); g.roundRect ? g.roundRect(8, 8, W - 16, H - 16, 7) : g.rect(8, 8, W - 16, H - 16); g.clip();
+    for (let i = 0; i < 12; i++) { const t = i < 6 ? 0 : i < 9 ? 1 : 2; nappe(8 + rnd() * (W - 16), 8 + rnd() * (H - 16), 50 + rnd() * 80, 40 + rnd() * 50, [h1, h2, h3][t], 38, t ? .3 : .5); }
+    for (let i = 0; i < 6000; i++) { g.fillStyle = rnd() > .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.16)'; g.fillRect(rnd() * W, rnd() * H, .6, .6); }
+    g.restore();
+    // bord de la carte, comme le liseré d'une vraie carte : couleur principale, léger dégradé et grain
+    g.save(); g.beginPath(); g.rect(0, 0, W, H); g.roundRect ? g.roundRect(8, 8, W - 16, H - 16, 7) : g.rect(8, 8, W - 16, H - 16); g.clip('evenodd');
+    const lg = g.createLinearGradient(0, 0, W, H); lg.addColorStop(0, `hsl(${h1},42%,34%)`); lg.addColorStop(.5, `hsl(${h1},38%,24%)`); lg.addColorStop(1, `hsl(${h2},38%,22%)`);
+    g.fillStyle = lg; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 2500; i++) { g.fillStyle = rnd() > .5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.14)'; const x = rnd() * W, y = rnd() * H; if (x < 9 || x > W - 9 || y < 9 || y > H - 9) g.fillRect(x, y, .6, .6); }
+    g.restore();
     if (MOTIFS.size > 6) MOTIFS.delete(MOTIFS.keys().next().value);
     MOTIFS.set(k, cv); return cv;
   }
