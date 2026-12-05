@@ -791,6 +791,7 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 .fc-ebay-tuile img, .fc-ebay-noimg { width: 100%; height: 96px; object-fit: contain; border-radius: 6px; background: var(--surface); display: block; margin: 2px 0 4px; }
 .fc-ebay-tuile b { font-size: var(--t-m); line-height: 1.15; }
 .fc-ebay-tuile .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.fc-ebay-tuile .fc-ebay-sous { white-space: normal; line-height: 1.25; }
 .fc-ebay-tuile:last-child:nth-child(3) .fc-ebay-sous { color: var(--gain); }
 .fc-ebay-ph { position: relative; display: block; width: 100%; }
 /* Avis du vendeur : petite pastille posée sur la photo, pour ne pas ajouter une ligne */
@@ -1305,3 +1306,6 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 #fp-prix .hp .chip { padding: 0 10px; }
 .fc-anylang > .sw { flex-direction: row; flex: none; min-height: 0; }
 .fc-anylang input[type=checkbox] { width: auto; }
+
+.fc-ebay-enchc { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; text-align: right; }
+.fc-ebay-enchc .small { white-space: nowrap; }
