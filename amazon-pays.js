@@ -25,16 +25,27 @@
     for (var i = 0; i < t.length; i++) { var m = /-([A-Za-z]{2})\b/.exec(t[i] || ''); if (m && DOM[m[1].toUpperCase()]) return m[1].toUpperCase(); }
     return null;
   }
-  var d = DOM[pays()];
-  if (!d) return;
-  // Objets choisis (page « Notre sélection ») : même fiche (ASIN) sur l'Amazon du pays du lecteur.
-  var fiches = document.querySelectorAll('a[data-asin][href*="amazon."]');
-  for (var j = 0; j < fiches.length; j++) fiches[j].href = 'https://www.amazon.' + d + '/dp/' + fiches[j].getAttribute('data-asin') + '?tag=' + TAG[d];
-  var liens = document.querySelectorAll('a[data-q][href*="amazon."]');
-  for (var i = 0; i < liens.length; i++) {
-    var a = liens[i], q;
-    try { q = JSON.parse(a.getAttribute('data-q')); } catch (e) { continue; }
-    var k = q[QL[d]] || q.en || q[document.documentElement.lang];
-    if (k) a.href = 'https://www.amazon.' + d + '/s?k=' + encodeURIComponent(k).replace(/%20/g, '+') + '&tag=' + TAG[d];
+  function appliquer(d) {
+    if (!d) return;
+    // Objets choisis (page « Notre sélection ») : même fiche (ASIN) sur l'Amazon du pays du lecteur.
+    var fiches = document.querySelectorAll('a[data-asin][href*="amazon."]');
+    for (var j = 0; j < fiches.length; j++) fiches[j].href = 'https://www.amazon.' + d + '/dp/' + fiches[j].getAttribute('data-asin') + '?tag=' + TAG[d];
+    var liens = document.querySelectorAll('a[data-q][href*="amazon."]');
+    for (var i = 0; i < liens.length; i++) {
+      var a = liens[i], q;
+      try { q = JSON.parse(a.getAttribute('data-q')); } catch (e) { continue; }
+      var k = q[QL[d]] || q.en || q[document.documentElement.lang];
+      if (k) a.href = 'https://www.amazon.' + d + '/s?k=' + encodeURIComponent(k).replace(/%20/g, '+') + '&tag=' + TAG[d];
+    }
   }
+  // 1) tout de suite : fuseau horaire / réglage ; 2) puis le pays de l'adresse IP (celui qu'Amazon utilise pour rediriger).
+  appliquer(DOM[pays()]);
+  var ip = null;
+  try { ip = sessionStorage.getItem('callit.paysIP'); } catch (e) { /* rien */ }
+  if (ip) { appliquer(DOM[ip]); return; }
+  if (window.fetch) fetch('/api/pays').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!j || !j.pays) return;
+    try { sessionStorage.setItem('callit.paysIP', j.pays); } catch (e) { /* rien */ }
+    appliquer(DOM[j.pays]);
+  }).catch(function () { /* rien */ });
 })();

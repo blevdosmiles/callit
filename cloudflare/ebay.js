@@ -51,52 +51,130 @@ async function jetonApp(env) {
 const mediane = t => { if (!t.length) return null; const s = [...t].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const arrondi = v => v == null ? null : Math.round(v * 100) / 100;
 
-async function annonces(request, env, url, ctx, tropDEnvois) {
-  if (!env.EBAY_CLIENT_ID || !env.EBAY_CLIENT_SECRET) return json({ erreur: 'pas encore branché' }, 503);
-  const q = (url.searchParams.get('q') || '').replace(/\s+/g, ' ').trim().slice(0, 100);
-  const marche = MARCHES[url.searchParams.get('m')] || 'EBAY_FR';
-  const cat = url.searchParams.get('sport') === '1' ? CAT_SPORT : CAT_JEUX;
-  if (q.length < 3) return json({ erreur: 'recherche trop courte' }, 400);
+// Lit une recherche sur un site eBay (gardée 6 h dans le cache Cloudflare). Renvoie null si eBay ne répond pas.
+// Langue de la carte : eBay la range dans une caractéristique (« Langue », « Lingua », « Sprache »…) dont les valeurs
+// changent selon le site. On les ramène à un code commun (fr, en, ja…) pour filtrer partout pareil (demande du 04/12/2026).
+const NOM_LANGUE = /^(language|langue|lingua|sprache|idioma|taal|język|card language|langue de la carte)$/i;
+const CODES = [
+  ['fr', /^(fran[cç]ais|french|franz[oö]sisch|francese|franc[eé]s|frans)/i], ['en', /^(anglais|english|englisch|inglese|ingl[eé]s|engels)/i],
+  ['ja', /^(japonais|japanese|japanisch|giapponese|japon[eé]s|japans)/i], ['de', /^(allemand|german|deutsch|tedesco|alem[aá]n|duits)/i],
+  ['it', /^(italien|italian|italienisch|italiano|italiaans)/i], ['es', /^(espagnol|spanish|spanisch|spagnolo|espa[nñ]ol|spaans)/i],
+  ['pt', /^(portugais|portuguese|portugiesisch|portoghese|portugu[eé]s)/i], ['ko', /^(cor[eé]en|korean|koreanisch|coreano)/i],
+  ['zh', /^(chinois|chinese|chinesisch|cinese|chino)/i], ['nl', /^(n[eé]erlandais|dutch|niederl[aä]ndisch|olandese|neerland[eé]s|nederlands)/i],
+  ['pl', /^(polonais|polish|polnisch|polacco|polaco|pools)/i],
+];
+const codeLangue = v => (CODES.find(([, r]) => r.test(String(v).trim())) || [null])[0];
 
-  // Même recherche dans les 6 dernières heures : réponse du cache, sans appeler eBay.
-  const cle = new Request(`https://cache.callitcards.com/ebay?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}`);
+async function lireMarche(env, ctx, q, marche, cat, langue) {
+  // Une langue demandée : on lit d'abord la recherche sans filtre (gardée en cache) pour connaître le nom exact
+  // de la caractéristique et de la valeur sur ce site, puis la recherche filtrée.
+  let filtre = null, base = null;
+  if (langue) {
+    base = await lireMarche(env, ctx, q, marche, cat, null);
+    const v = base && base.langues && base.langues.find(x => x.code === langue);
+    if (!v) return base ? { ...base, liste: [], total: 0, brutes: { n: 0 }, gradees: { n: 0 }, exemple: null, exempleGradee: null, langue } : null;
+    filtre = `categoryId:${cat},${base.aspectLangue}:{${v.valeur}}`;
+  }
+  const cle = new Request(`https://cache.callitcards.com/ebay6?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
-  if (deja) return deja;
-  if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
-
+  if (deja) return deja.json();
   let d;
   try {
-    const p = new URLSearchParams({ q, category_ids: cat, limit: '100', filter: 'buyingOptions:{FIXED_PRICE}' });
+    const p = new URLSearchParams({ q, category_ids: cat, limit: '100', filter: 'buyingOptions:{FIXED_PRICE}', fieldgroups: 'MATCHING_ITEMS,ASPECT_REFINEMENTS' });
+    if (filtre) p.set('aspect_filter', filtre);
     const r = await fetch('https://api.ebay.com/buy/browse/v1/item_summary/search?' + p, {
       headers: { authorization: 'Bearer ' + await jetonApp(env), 'X-EBAY-C-MARKETPLACE-ID': marche },
     });
-    if (!r.ok) return json({ erreur: 'eBay ' + r.status }, 502);
+    if (!r.ok) return null;
     d = await r.json();
   } catch (e) {
-    return json({ erreur: 'eBay injoignable' }, 502);
+    return null;
   }
-
-  // Prix demandés (hors livraison), dans la devise du site eBay. Une devise étrangère (vendeur d'un autre pays) est écartée.
+  // Prix demandés (hors livraison), dans la devise du site eBay. Une devise étrangère est écartée.
   const items = (d.itemSummaries || []).filter(i => i.price && i.price.value);
   const devise = items.length ? items[0].price.currency : null;
   const prix = gr => items.filter(i => i.price.currency === devise && (gr == null || (i.conditionId === GRADEE) === gr)).map(i => +i.price.value);
   const resume = t => ({ n: t.length, min: arrondi(t.length ? Math.min(...t) : null), med: arrondi(mediane(t)) });
-  const moinsCher = items.filter(i => i.price.currency === devise && i.conditionId !== GRADEE).sort((a, b) => a.price.value - b.price.value)[0];
+  const moins = gr => items.filter(i => i.price.currency === devise && (i.conditionId === GRADEE) === gr).sort((a, b) => a.price.value - b.price.value)[0];
+  const fiche = i => i ? { titre: i.title.slice(0, 120), prix: +i.price.value, url: i.itemWebUrl, image: ((i.thumbnailImages || [])[0] || i.image || {}).imageUrl || null } : null;
+  const moinsCher = moins(false);
   // Quelques annonces non gradées avec photo, les moins chères, pour « Mesurer » sur la fiche
   const liste = items.filter(i => i.price.currency === devise && i.conditionId !== GRADEE && i.image && i.image.imageUrl && i.legacyItemId)
     .sort((a, b) => a.price.value - b.price.value).slice(0, 3)
     .map(i => ({ id: i.legacyItemId, titre: i.title.slice(0, 90), prix: +i.price.value, image: i.image.imageUrl, url: i.itemWebUrl }));
-  const rep = json({
-    marche, devise, liste,
+  // Langues présentes dans les annonces (avec leur nombre), pour les boutons de l'appli
+  const asp = ((d.refinement || {}).aspectDistributions || []).find(a => NOM_LANGUE.test(a.localizedAspectName || ''));
+  const langues = [];
+  for (const v of (asp && asp.aspectValueDistributions) || []) {
+    const code = codeLangue(v.localizedAspectValue);
+    if (code && !langues.some(x => x.code === code)) langues.push({ code, valeur: v.localizedAspectValue, n: v.matchCount });
+  }
+  const res = {
+    marche, devise, liste, langue: langue || null,
+    aspectLangue: asp ? asp.localizedAspectName : null,
+    langues: base ? base.langues : langues, // filtrée : on garde la liste complète pour les boutons
     total: d.total || 0, // toutes les annonces trouvées par eBay (pas seulement les 100 lues)
     brutes: resume(prix(false)), gradees: resume(prix(true)),
     lu: new Date().toISOString(),
-    // Une annonce, pour ouvrir l'offre la moins chère (non gradée) ; le lien partenaire est ajouté par l'appli.
-    exemple: moinsCher ? { titre: moinsCher.title.slice(0, 120), prix: +moinsCher.price.value, url: moinsCher.itemWebUrl } : null,
-  }, 200, 'public, max-age=21600');
-  ctx.waitUntil(cache.put(cle, rep.clone()));
-  return rep;
+    // L'annonce non gradée la moins chère ; le lien partenaire est ajouté par l'appli.
+    exemple: fiche(moinsCher),
+    exempleGradee: fiche(moins(true)), // l'annonce gradée la moins chère
+  };
+  ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=21600' } })));
+  return res;
+}
+
+// L'enchère qui se termine le plus tôt (demande de Jérémie, 04/12/2026) : prix actuel, nombre d'enchères, date de fin.
+// Gardée 10 minutes seulement (le prix bouge) ; le temps restant est calculé par l'appli à partir de la date de fin.
+async function lireEnchere(env, ctx, q, marche, cat, aspect) {
+  const cle = new Request(`https://cache.callitcards.com/ebay-enchere?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&a=${encodeURIComponent(aspect || '')}`);
+  const cache = caches.default;
+  const deja = await cache.match(cle);
+  if (deja) return deja.json();
+  let d;
+  try {
+    const p = new URLSearchParams({ q, category_ids: cat, limit: '10', filter: 'buyingOptions:{AUCTION}', sort: 'endingSoonest' });
+    if (aspect) p.set('aspect_filter', aspect);
+    const r = await fetch('https://api.ebay.com/buy/browse/v1/item_summary/search?' + p, {
+      headers: { authorization: 'Bearer ' + await jetonApp(env), 'X-EBAY-C-MARKETPLACE-ID': marche },
+    });
+    if (!r.ok) return null;
+    d = await r.json();
+  } catch (e) {
+    return null;
+  }
+  const maintenant = Date.now();
+  const i = (d.itemSummaries || []).find(x => x.itemEndDate && Date.parse(x.itemEndDate) > maintenant + 60000 && (x.currentBidPrice || x.price));
+  const prix = i && (i.currentBidPrice || i.price);
+  const res = i ? { titre: i.title.slice(0, 120), prix: +prix.value, devise: prix.currency, encheres: i.bidCount || 0, fin: i.itemEndDate, url: i.itemWebUrl,
+    image: ((i.thumbnailImages || [])[0] || i.image || {}).imageUrl || null, total: d.total || 0 } : { total: d.total || 0 };
+  ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=600' } })));
+  return res;
+}
+
+// Les grands eBay d'Europe, pour « Moins cher ailleurs en Europe » (demande de Jérémie, 04/12/2026).
+const EUROPE = ['fr', 'it', 'de', 'es', 'co.uk'];
+// Amérique du Nord (et Australie) : eBay.com, .ca et .co.uk, pour « Moins cher ailleurs »
+const AMERIQUE = ['com', 'ca', 'co.uk'];
+
+async function annonces(request, env, url, ctx, tropDEnvois) {
+  if (!env.EBAY_CLIENT_ID || !env.EBAY_CLIENT_SECRET) return json({ erreur: 'pas encore branché' }, 503);
+  const q = (url.searchParams.get('q') || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+  const m = MARCHES[url.searchParams.get('m')] ? url.searchParams.get('m') : 'fr';
+  const cat = url.searchParams.get('sport') === '1' ? CAT_SPORT : CAT_JEUX;
+  if (q.length < 3) return json({ erreur: 'recherche trop courte' }, 400);
+  if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
+  const zone = url.searchParams.get('eu') === '1' ? EUROPE : url.searchParams.get('am') === '1' ? AMERIQUE : [];
+  const autres = zone.filter(x => MARCHES[x] !== MARCHES[m]);
+  const langue = /^[a-z]{2}$/.test(url.searchParams.get('l') || '') ? url.searchParams.get('l') : null;
+  const [ici, ...loin] = await Promise.all([m, ...autres].map(x => lireMarche(env, ctx, q, MARCHES[x], cat, langue)));
+  if (!ici) return json({ erreur: 'eBay injoignable' }, 502);
+  // Enchère : même langue que les annonces (même caractéristique eBay), sur l'eBay du pays seulement
+  const lv = langue && (ici.langues || []).find(x => x.code === langue);
+  const enchere = langue && !lv ? null : await lireEnchere(env, ctx, q, MARCHES[m], cat, lv && ici.aspectLangue ? `categoryId:${cat},${ici.aspectLangue}:{${lv.valeur}}` : null);
+  const ailleurs = loin.map((r, i) => r && r.exemple ? { site: autres[i], devise: r.devise, prix: r.exemple.prix, url: r.exemple.url, image: r.exemple.image } : null).filter(Boolean);
+  return json({ ...ici, ailleurs, enchere }, 200, 'public, max-age=300');
 }
 
 const EPN_CAMPAGNE = '5339262505';
