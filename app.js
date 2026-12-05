@@ -824,12 +824,18 @@ document.addEventListener('load', e => {
 document.addEventListener('error', e => {
   if (e.target.classList && e.target.classList.contains('seal-logo')) { const a = e.target.dataset.alt; if (a) { delete e.target.dataset.alt; e.target.src = a; } else { const box = e.target.parentNode; e.target.remove(); if (box && box.classList.contains('seal-sect-logo')) box.remove(); } return; }
   const img = e.target; if (!(img instanceof HTMLImageElement) || !img.dataset.key) return;
+  if (!img.isConnected) return; // image retirée de l'écran pendant son chargement (on a changé de page) : ce n'est pas une image absente
   imgBad.add(img.dataset.key + '|' + img.dataset.lang);
   const order = img.dataset.order.split(','); const next = order[order.indexOf(img.dataset.lang) + 1];
   const c = BYKEY.get(img.dataset.key);
   if (next && c) { img.dataset.lang = next; img.src = imgUrl(c, next, img.dataset.q); }
+  else if (c && !imgRetry.has(c.key)) { // tout a échoué : une coupure passagère ? on réessaie une fois, quelques secondes plus tard
+    imgRetry.add(c.key);
+    setTimeout(() => { order.forEach(l => imgBad.delete(c.key + '|' + l)); if (img.isConnected) { img.dataset.lang = order[0]; const u = imgUrl(c, order[0], img.dataset.q); img.src = /^https:[^?]*$/.test(u) ? u + '?r=1' : u; } }, 3000);
+  }
   else { const box = img.parentElement; box.classList.add('noimg'); box.classList.remove('fb'); img.remove(); const ph = box.querySelector('.ph'); if (ph) ph.innerHTML += '<br>image indisponible'; }
 }, true);
+const imgRetry = new Set();
 
 /* ---------- Recherche ---------- */
 function parseHash() {
@@ -1240,6 +1246,101 @@ const CTR = { img: null, side: 'recto', sel: 0, L: null, key: '', faces: {}, okd
   set type(v) { this._t = v; this.tm = this.key || '*'; } }; // okd : photos dont les contours ont été validés // faces : la mesure de l'autre face, gardée pendant qu'on mesure celle-ci
 // Seuils PSA (côté le plus large toléré) : recto puis verso
 const PSA_CTR = [[10, 55, 75], [9, 60, 90], [8, 65, 90], [7, 70, 90], [6, 80, 90], [5, 85, 90], [4, 85, 90], [3, 90, 90], [2, 90, 90], [1, 100, 100]];
+/* Carte courbée ? (courbure.js) : CTR.courbe = { k, v } pour la photo affichée ; courbeIgn = photos dont la personne a choisi
+   d'ignorer le centrage ; courbeNon = photos dont elle dit qu'elles sont bien à plat (la question ne revient plus). */
+CTR.courbeIgn = new Set(); CTR.courbeNon = new Set();
+// Dernier relevé de chaque photo (recto, verso) : l'Analyse dit « centrage approximatif » pour une face repérée courbée (29/11)
+CTR.courbeDe = new Map(); CTR.courbeCale = new Set();
+const ctrCourbeDe = img => { const r = img && CTR.courbeDe.get(img); return r && r.v && r.v.courbe && !CTR.courbeNon.has(img) ? r : null; };
+// Parcours « Scanner une carte » : l'écran des contours n'est pas montré, on relève donc la courbure de chaque face validée ici
+CTR.courbeVu = new Set();
+function ctrCourbeLance(img, L, side) {
+  if (!img || !L || !window.CallItCourbure || CTR.courbeDe.has(img) || CTR.courbeVu.has(img)) return; CTR.courbeVu.add(img);
+  CallItCourbure.pour(img, L.slice(), { sansBord: CTR.type === 'full' && side === 'recto' }).then(r => { if (!r) return; CTR.courbeDe.set(img, r); if (r.v && r.v.courbe) render(); }).catch(() => {});
+}
+const ctrCourbeIgn = img => !!(img && CTR.courbeIgn.has(img));
+function ctrCourbeMaj() {
+  if (!CTR.img || !CTR.L || !window.CallItCourbure) return;
+  const k = CTR.img.length + ':' + CTR.img.slice(-40) + ':' + CTR.L.map(v => Math.round(v * 2)).join(',');
+  if (CTR.courbe && CTR.courbe.k === k) return;
+  const img = CTR.img; CTR.courbe = { k, img, v: null };
+  CallItCourbure.pour(img, CTR.L.slice(), { sansBord: CTR.type === 'full' && CTR.side === 'recto' }).then(r => { if (CTR.courbe && CTR.courbe.k === k) { CTR.courbe.v = r && r.v; CTR.courbe.m = r && r.m; CTR.courbe.z = r && r.z; if (r) CTR.courbeDe.set(img, r);
+    // Trait posé à côté de la vraie limite sur tout un côté : on le recale une fois, avant « Valider les contours » (29/11)
+    const dc = r && r.z && r.z.decal; if (dc && Object.keys(dc).length && CTR.img === img && !CTR.okd.has(img) && !CTR.courbeCale.has(img)) { CTR.courbeCale.add(img); Object.entries(dc).forEach(([i, d]) => { CTR.L[+i] = Math.round((CTR.L[+i] + d) * 100) / 100; }); render(); return; } if (r && r.v && r.v.courbe && CTR.img === img) render(); } });
+}
+// Ce que l'appli a vraiment relevé : le cadre (ou le bord) tracé en pointillé rouge sur la photo, à côté du trait droit
+const CTR_COTE_NOM = { l: 'Le bord gauche', r: 'Le bord droit', t: 'Le bord du haut', b: 'Le bord du bas' };
+function ctrCourbeVu(c = CTR.courbe, img = CTR.img) {
+  if (!c || (c.img && c.img !== img) || !c.v || !c.v.courbe || !c.m || CTR.courbeNon.has(img)) return null;
+  const sides = c.v.cotes.flatMap(k => k === 'sx' ? ['l', 'r'] : k === 'sy' ? ['t', 'b'] : [k]).filter((k, i, a) => a.indexOf(k) === i);
+  const pire = c.v.cotes.filter(k => c.m[k] && c.m[k].bord).sort((a, b) => Math.abs(c.m[b].bord.sag) - Math.abs(c.m[a].bord.sag))[0];
+  return { sides, pire, mm: pire ? Math.abs(c.m[pire].bord.sag) / 100 * 63 : null, m: c.m };
+}
+function ctrCourbeTrace() {
+  const V = ctrCourbeVu(); if (!V) return '';
+  const vert = k => k === 'l' || k === 'r';
+  // Demande de Jérémie (29/11) : contourner en pointillé rouge les zones entre le trait droit et le vrai cadre (ou le vrai
+  // bord), là où la couleur de la bordure dépasse ou rentre. Courbe = parabole ajustée sur les points relevés (pas de zigzag).
+  const IDX = { l: [0, 1], r: [3, 2], t: [4, 5], b: [7, 6] };
+  const pl = V.sides.map(k => { const P = V.m[k] && V.m[k].pts; if (!P || !CTR.L) return ''; const cad = !!P.cadre, serie = P.cadre || P.bord; if (!serie) return '';
+    const ref = CTR.L[IDX[k][cad ? 1 : 0]], pt = (t, v) => vert(k) ? `${v.toFixed(2)},${t.toFixed(2)}` : `${t.toFixed(2)},${v.toFixed(2)}`;
+    const pts = [...P.t.map((t, i) => pt(t, serie[i])), pt(P.t[P.t.length - 1], ref), pt(P.t[0], ref)].join(' ');
+    return `<polygon points="${pts}"/>`; }).join('');
+  let pill = '';
+  if (V.pire && V.mm) { const P = V.m[V.pire].pts, i = P.t.length >> 1, s2 = P.cadre || P.bord; if (s2) {
+    const x = vert(V.pire) ? s2[i] : P.t[i], y = vert(V.pire) ? P.t[i] : s2[i];
+    pill = `<span class="ctr-courbe-pill" style="left:${x}%;top:${y}%">${V.mm.toLocaleString(LOCALE, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} mm</span>`; } }
+  // Zones relevées pixel par pixel (coins et intérieur compris) ; les surfaces lissées restent en secours
+  const z = CTR.courbe && CTR.courbe.z;
+  return `${z && z.url ? `<img class="ctr-courbe-zones" src="${z.url}" alt="">${z.svg || ''}` : `<svg class="ctr-courbe-trace" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${pl}</svg>`}`; // la mesure en mm est dans l'encadré (05/12), plus de pastille sur la photo
+}
+function ctrCourbeBloc() {
+  ctrCourbeMaj();
+  const c = CTR.courbe, img = CTR.img;
+  if (ctrCourbeIgn(img)) return ''; // le résultat montre déjà « non compté » (ctrVerdict)
+  if (!c || c.img !== img || !c.v || !c.v.courbe || CTR.courbeNon.has(img)) return '';
+  /* 05/12 (Jérémie : « pas top encore ») : sur la photo entière, les zones font 1 à 3 pixels et ne se voient pas. L'encadré
+     montre donc une loupe sur le bord qui se bombe le plus, avec les mêmes zones et les mêmes traits, sans déformation.
+     Bloc calme (« du texte de partout ») : titre et mesure, la loupe avec sa légende, les choix. Rien d'autre. */
+  const V = ctrCourbeVu(), mm = V && V.mm ? V.mm.toLocaleString(LOCALE, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) : '';
+  const pourquoi = mm ? F('{0} se bombe de {1} mm : le centrage risque d’être faux.', F(CTR_COTE_NOM[V.pire]), mm) : F('La bordure n’a pas la même épaisseur près des coins qu’au milieu : le centrage risque d’être faux.');
+  const lp = ctrCourbeLoupe(c, V), vert = V && (V.pire === 'l' || V.pire === 'r');
+  return `<div class="panel ctr-courbe${vert ? ' vert' : ''}"><div class="ctr-courbe-tete"><h2 class="h2">${F('Carte courbée ?')}</h2>${mm ? `<span class="ctr-courbe-mm">${mm} mm</span>` : ''}</div>
+    <div class="ctr-courbe-corps">${lp || `<p class="small" style="margin:0">${pourquoi}</p>`}<div class="stack" style="gap:10px">
+    <div class="ctr-courbe-choix"><label class="btn small primary">${icon('camera', 16)} ${F('Refaire la photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile3"></label><span class="small">${F('dans un toploader ou sous une vitre')}</span></div>
+    <div class="ctr-courbe-choix"><button class="btn small soft" data-act="ctrcourbeign">${F('Ignorer le centrage')}</button><button class="btn small soft" data-act="ctrcourbenon">${F('Elle est bien plate')}</button></div></div></div></div>`;
+}
+// Loupe sur le côté qui se bombe le plus : un tiers du côté autour du point le plus écarté, à l'échelle réelle de la photo
+function ctrCourbeLoupe(c, V) {
+  const z = c && c.z, L = CTR.L, ar = CTR.ar || 0.72; if (!z || !z.svg || !V || !V.pire || !L) return '';
+  const k = V.pire, vert = k === 'l' || k === 'r', P = V.m[k] && V.m[k].pts, serie = P && (P.cadre || P.bord); if (!serie) return '';
+  const IDX = { l: [0, 1], r: [3, 2], t: [4, 5], b: [7, 6] }, ref = L[IDX[k][P.cadre ? 1 : 0]];
+  let iw = 0; serie.forEach((v, i) => { if (Math.abs(v - ref) > Math.abs(serie[iw] - ref)) iw = i; });
+  const [a0, a1] = vert ? [L[5], L[6]] : [L[1], L[2]], /* entre les coins (05/12, « c'est quoi à droite ? » : le coin et le côté voisin embrouillaient) */ len = (a1 - a0) / 3, mid = Math.min(a1 - len / 2, Math.max(a0 + len / 2, P.t[iw]));
+  const [b0, b1] = [L[IDX[k][0]], L[IDX[k][1]]].sort((x, y) => x - y), pad = (b1 - b0) * 0.9;
+  // en % de la photo : x0..x1, y0..y1
+  const [x0, x1, y0, y1] = vert ? [b0 - pad, b1 + pad, mid - len / 2, mid + len / 2] : [mid - len / 2, mid + len / 2, b0 - pad, b1 + pad];
+  const cw = x1 - x0, ch = y1 - y0, ratio = (cw * ar) / ch;
+  const tr = `<svg class="ctr-courbe-zones" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${L.map((v, i) => { const h = i >= 4, col = [1, 2, 5, 6].includes(i) ? '#18a35a' : '#2f6fe0';
+    return h ? `<line x1="0" x2="100" y1="${v}" y2="${v}" stroke="${col}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` : `<line y1="0" y2="100" x1="${v}" x2="${v}" stroke="${col}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`; }).join('')}</svg>`;
+  return `<figure class="ctr-loupe" style="aspect-ratio:${ratio.toFixed(3)}"><span style="width:${(10000 / cw).toFixed(2)}%;height:${(10000 / ch).toFixed(2)}%;left:${(-x0 / cw * 100).toFixed(2)}%;top:${(-y0 / ch * 100).toFixed(2)}%"><img src="${ctrSrc(CTR.img)}" alt="">${z.svg}${tr}</span><figcaption>${ctrCourbeLegende()}</figcaption></figure>`;
+}
+// Légende des zones (29/11, idée de Jérémie) : en trop en rouge, manquante en orange
+const ctrCourbeLegende = () => `<span class="ctr-courbe-leg small"><span><i class="trop"></i>${F('Bordure en trop')}</span><span><i class="manque"></i>${F('Bordure manquante')}</span></span>`;
+// Ligne Centrage de l'Analyse pour une face repérée courbée : ce qui se bombe, et de combien (mêmes chiffres que l'encadré)
+function ctrCourbeTxt(r, T2 = F) {
+  const V = ctrCourbeVu(r, null), mm = V && V.mm ? V.mm.toLocaleString(LOCALE, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) : '';
+  return mm ? T2('{0} se bombe de {1} mm, la bordure dépasse ou rentre par endroits.', T2(CTR_COTE_NOM[V.pire]), mm)
+    : T2('La bordure n’a pas la même épaisseur près des coins qu’au milieu.');
+}
+// Dans la ligne Centrage dépliée : la photo avec les zones rouges et leur explication
+function ctrCourbeMini(img, L) {
+  const r = ctrCourbeDe(img); if (!r || !r.z || !r.z.url) return '';
+  // Les traits de la mesure (bleu = bord de la carte, vert = début du dessin), comme sur l'écran des contours
+  const tr = Array.isArray(L) && L.length === 8 ? `<svg class="ctr-courbe-zones" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${L.map((v, i) => { const h = i >= 4, c = [1, 2, 5, 6].includes(i) ? '#18a35a' : '#2f6fe0';
+    return h ? `<line x1="0" x2="100" y1="${v}" y2="${v}" stroke="${c}" stroke-width="1" stroke-opacity=".8" vector-effect="non-scaling-stroke"/>` : `<line y1="0" y2="100" x1="${v}" x2="${v}" stroke="${c}" stroke-width="1" stroke-opacity=".8" vector-effect="non-scaling-stroke"/>`; }).join('')}</svg>` : '';
+  return `<span class="ctr-courbe-mini"><span><img src="${esc(ctrSrc(img))}" alt=""><img class="ctr-courbe-zones" src="${r.z.url}" alt="">${r.z.svg || ''}${tr}</span><span class="stack" style="gap:4px">${ctrCourbeLegende()}<span class="small">${F('Pour un centrage exact, refais la photo dans un toploader ou sous une vitre.')}</span></span></span>`;
+}
 const CTR_NAMES = ['Bord gauche', 'Cadre gauche', 'Cadre droit', 'Bord droit', 'Bord haut', 'Cadre haut', 'Cadre bas', 'Bord bas'];
 function ctrDetect(img, hint, type = CTR.type) {
   // Bords de la carte : saut le plus net près de chaque bord de la photo. Si la photo sort du calage (hint), on sait
@@ -1401,18 +1502,19 @@ function viewCentrage(params) {
     <div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => { const done = k === CTR.side ? CTR.L : (CTR.faces[k] || {}).L; return `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}${done ? ' ✓' : ''}</button>`; }).join('')}</div>
     ${ctrType()}
     ${CTR.img ? '' : ctrNavIntegre()}
-    <div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F('Prendre une photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label>
-</div>
+    ${okd && res && !res.bad ? '' : `<div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F('Prendre une photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label>
+</div>`}
     ${CTR.img ? '' : `<div class="note">${F('Prends la carte en photo bien à plat, de face, sur un fond uni. Ajuste ensuite les traits : en bleu les bords de la carte, en vert le cadre de l’illustration. La photo reste sur ton appareil.')}</div>${ctrBascule('analyser')}`}
-    ${CTR.img ? `${res && !res.bad && !okd ? `<div class="panel stack ctr-check" style="gap:8px"><b style="font-size:var(--t-m)">${F('Vérifie les contours')}</b>
+    ${CTR.img ? `${res && !res.bad ? ctrCourbeBloc() : ''}${res && !res.bad && !okd ? `<div class="panel stack ctr-check" style="gap:8px"><b style="font-size:var(--t-m)">${F('Vérifie les contours')}</b>
       <ol class="rd-steps"><li>${F('Les traits bleus suivent les bords de la carte.')}</li><li>${F('Les traits verts suivent le cadre de l’illustration.')}</li><li>${F('Un trait décalé ? Touche-le et fais-le glisser.')}</li></ol>
       <div class="small">${F('Mesure en cours : {0} · {1}', res.lr + '/' + (100 - res.lr), res.tb + '/' + (100 - res.tb))}</div>
-      <button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button></div>` : res && !res.bad ? `<div class="panel stack" data-reveal="ctr-${CTR.side}" style="gap:6px"><div class="row" style="justify-content:space-around;text-align:center"><div><div class="small">${F(res.labs[0])}</div><b class="num" style="font-size:var(--t-xl)">${res.lr}/${100 - res.lr}</b></div><div><div class="small">${F(res.labs[1])}</div><b class="num" style="font-size:var(--t-xl)">${res.tb}/${100 - res.tb}</b></div></div>
+      <button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button></div>` : res && !res.bad ? `<div class="panel stack" data-reveal="ctr-${CTR.side}" style="gap:6px"><div class="row" style="justify-content:space-around;text-align:center"><div><div class="small">${F(res.labs[0])}</div><b class="num" style="font-size:var(--t-xl)">${ctrCourbeIgn(CTR.img) ? '≈ ' : ''}${res.lr}/${100 - res.lr}</b></div><div><div class="small">${F(res.labs[1])}</div><b class="num" style="font-size:var(--t-xl)">${ctrCourbeIgn(CTR.img) ? '≈ ' : ''}${res.tb}/${100 - res.tb}</b></div></div>
       ${ctrRef()}${ctrVerdict()}${ctrSuite2()}${ctrComment()}<details class="ctr-seuils"><summary>${F('Seuils officiels pour un 10')}</summary><p class="small">${F('Seuils officiels pour un 10 : PSA et CGC 55/45 au recto et 75/25 au verso ; Beckett 50/50 au recto et 60/40 au verso. Black Label : 10 partout, donc 50/50 au recto. Une photo se mesure à 1 ou 2 points près, et le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</p></details></div>` : res && res.bad ? `<div class="panel small">${F('Les traits se croisent : remets chaque trait bleu à l’extérieur de son trait vert.')}</div>` : ''}
-    <div class="ctr-scroll${okd ? ' locked' : ''}" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${lines}</div></div>
+    <div class="ctr-scroll${okd ? ' locked' : ''}" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap${ctrCourbeVu() ? ' ctr-courbe-on' : ''}" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${ctrCourbeTrace()}${lines}</div></div>
     <div class="row" style="gap:8px;align-items:center;justify-content:center"><button class="btn small" data-act="ctrzoom" data-v="-1" aria-label="${F('Dézoomer')}">−</button><span class="small">${F('Zoom')} ×${Math.round((CTR.zoom || 1) * 10) / 10}</span><button class="btn small" data-act="ctrzoom" data-v="1" aria-label="${F('Zoomer')}">+</button></div>
-    ${ctrTools(okd)}
-    ${res && !res.bad && !okd ? `<button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button>` : ''}` : ''}
+    ${okd && res && !res.bad ? '' : ctrTools(okd)}
+    ${res && !res.bad && !okd ? `<button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button>` : ''}
+    ${okd && res && !res.bad ? `${ctrBascule('analyser')}<details class="ctr-seuils"><summary>${F('Seuils officiels pour un 10')}</summary><p class="small">${F('Seuils officiels pour un 10 : PSA et CGC 55/45 au recto et 75/25 au verso ; Beckett 50/50 au recto et 60/40 au verso. Black Label : 10 partout, donc 50/50 au recto. Une photo se mesure à 1 ou 2 points près, et le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</p></details>` : ''}` : ''}
   </div>${tabs('')}`;
 }
 /* Deux parcours (validés par Jérémie le 28/11/2026, maquette apercus/mesurer-ou-analyser) :
@@ -1430,8 +1532,8 @@ function ctrCaseGraders() {
   return `<label class="ctr-graders ctr-trib">${CTR_TRIB}<span><b>${F('Le jury des Graders')}</b><span class="small">${F('Les membres votent : à grader ou pas ?')}</span></span><input type="checkbox" class="ctr-sw" role="switch" data-act="ctrgraders"${S.soumettre ? ' checked' : ''}></label>`;
 }
 function ctrSoumettreApres() {
-  if (!S.soumettre || !window.CallItSalles || CTR.soumis === CTR.img) return;
-  CTR.soumis = CTR.img; setTimeout(() => CallItSalles.depuisAnalyse(), 700);
+  if (!(S.soumettre || CTR.socialOffert) || !window.CallItSalles || CTR.soumis === CTR.img) return;
+  CTR.soumis = CTR.img; CTR.socialOffert = false; setTimeout(() => CallItSalles.depuisAnalyse(), 700);
 }
 // Comment le centrage est calculé (Jérémie, 30/11/2026 : l'expliquer, et le cas des e-Card / cristal quand c'en est une)
 function ctrComment() {
@@ -1465,7 +1567,7 @@ function ctrSuite2() {
 function ctrBascule(vers) {
   const k = CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : '';
   return vers === 'analyser'
-    ? `<div class="stack" style="gap:6px;align-items:flex-start"><a class="btn small" href="#/analyse${k}" style="flex:none">✦ ${F('Plutôt analyser toute la carte ?')}</a><span class="small">${F('Coins, bords, surface et note estimée.')}</span></div>`
+    ? `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><a class="btn small" href="#/analyse${k}" style="flex:none">✦ ${F('Plutôt analyser toute la carte ?')}</a><span class="small" style="flex:1;min-width:140px">${F('Coins, bords, surface et note estimée.')}</span></div>`
     : `<div class="stack" style="gap:6px;align-items:flex-start"><a class="btn small" href="#/centrage${k}" style="flex:none">${icon('ruler', 16)} ${F('Plutôt juste mesurer le centrage ?')}</a><span class="small">${F('Gratuit, sans compte.')}</span></div>`;
 }
 const ctrFaceOk = k => { const img = k === CTR.side ? CTR.img : (CTR.faces[k] || {}).img; return !!(img && CTR.okd.has(img)); };
@@ -1499,12 +1601,13 @@ function viewAnalyser(c, sc, res, okd, lines) {
       <button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button></div>`;
   else if (okd && !r && !(ro && vo)) corps = `<div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center"><button class="btn primary" data-act="ctrside" data-v="${v ? 'recto' : 'verso'}">${F(v ? 'Photo du recto' : 'Ajouter le verso')}</button><button class="btn" data-act="ctria">✦ ${F('Analyser maintenant')}</button></div>`;
   else corps = ctrIa() || (res && res.bad ? `<div class="note">${F('Reprends la photo : la carte n’est pas assez visible.')}</div>${photoBtns}` : '');
-  const photo = CTR.img ? `<div class="ctr-scroll${okd ? ' locked' : ''}" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${lines}</div></div>
+  const photo = CTR.img ? `<div class="ctr-scroll${okd ? ' locked' : ''}" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap${ctrCourbeVu() ? ' ctr-courbe-on' : ''}" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${lines}</div></div>
     ${okd ? '' : `${ctrTools(okd)}<button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button>`}` : '';
   return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Analyser la carte')}</h1></div>
   <div class="pad stack" style="gap:12px">
     ${c ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numLabel(c))}</div>${ctrEx(c)}` : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
     ${etapes}
+    ${CTR.img && !r && res && !res.bad ? ctrCourbeBloc() : ''}
     <div class="face" role="group" aria-label="${F('Face de la carte')}" style="display:none">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}</button>`).join('')}</div>
     ${corps}
     ${photo}
@@ -1575,10 +1678,10 @@ async function ctrIaRun(o) {
   // Crédits (credits.js, 29/11/2026) : l'analyse est payée d'avance (Rapide 10, Précise 80, +10 par photo en plus), une seule
   // fois pour recto + verso ; le ticket reçu accompagne ses appels au relais. Avec la clé de l'appareil, rien n'est compté.
   const photos = todo.reduce((n, j) => n + gros(j.f).length + lum(j.f).length, 0);
-  const quota = window.CallItCredits ? CallItCredits.analyse({ mode: CallItIA.mode ? CallItIA.mode() : 'rapide', photos, faces: todo.length }).catch(() => ({ ok: false, raison: 'reseau' })) : Promise.resolve({ ok: true });
+  const quota = window.CallItCredits ? CallItCredits.analyse({ mode: CallItIA.mode ? CallItIA.mode() : 'rapide', photos, faces: todo.length, social: !!(o && o.social) || !!S.soumettre }).catch(() => ({ ok: false, raison: 'reseau' })) : Promise.resolve({ ok: true });
   quota.then(q => {
     if (q && q.ok === false) {
-      if (todo.includes(jobs[0])) put(CTR.img, null); if (window.CallItAttente) CallItAttente.fermer(); render();
+      CTR.socialOffert = false; if (todo.includes(jobs[0])) put(CTR.img, null); if (window.CallItAttente) CallItAttente.fermer(); render();
       if (q.raison === 'connexion') { save('retourConnexion', '#/centrage'); acctVoir = true; toast(F('Connecte-toi pour l’analyse complète : le compte est gratuit.')); location.hash = '#/reglages'; } else toast(CallItCredits.refus(q));
       return;
     }
@@ -1609,7 +1712,7 @@ function viewCentrageCourt(c, sc, res, okd, lines) {
     ? `<div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:center">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}</button>`).join('')}</div>` : '';
   const mes = faces + `<div class="row" style="justify-content:space-around;text-align:center"><div><div class="small">${F(res.labs[0])}</div><b class="num" style="font-size:var(--t-xl)">${res.lr}/${100 - res.lr}</b></div><div><div class="small">${F(res.labs[1])}</div><b class="num" style="font-size:var(--t-xl)">${res.tb}/${100 - res.tb}</b></div></div>
       ${ctrRef()}${ctrVerdict()}${ctrBoth()}<div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" data-act="ctrshare">${icon('share', 16)} ${F('Partager ma mesure')}</button>${CTR.key && BYKEY.get(CTR.key) ? `<button class="btn" data-act="ctradd">${F('Ajouter à ma collection')}</button>` : ''}</div><div class="small">${F('Seuils officiels pour un 10 : PSA et CGC 55/45 au recto et 75/25 au verso ; Beckett 50/50 au recto et 60/40 au verso. Black Label : 10 partout, donc 50/50 au recto. Une photo se mesure à 1 ou 2 points près, et le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</div>`;
-  const photo = `<div class="ctr-scroll${okd ? ' locked' : ''}" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${lines}</div></div>
+  const photo = `<div class="ctr-scroll${okd ? ' locked' : ''}" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap${ctrCourbeVu() ? ' ctr-courbe-on' : ''}" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${lines}</div></div>
     <div class="row" style="gap:8px;align-items:center;justify-content:center"><button class="btn small" data-act="ctrzoom" data-v="-1" aria-label="${F('Dézoomer')}">−</button><span class="small">${F('Zoom')} ×${Math.round((CTR.zoom || 1) * 10) / 10}</span><button class="btn small" data-act="ctrzoom" data-v="1" aria-label="${F('Zoomer')}">+</button></div>
     ${ctrTools(okd)}<button class="linkbtn" data-act="ctredit" style="align-self:center">${F('Ajuster le centrage')}</button>`;
   const autre = `${ctrType()}<div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F('Prendre une photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div>`;
@@ -1646,9 +1749,9 @@ function ctrIa() {
      la carte, un critère par ligne (le détail en touchant la ligne), les explications repliées dans « Comment c'est calculé ».
      L'image partagée et la page du lien court gardent la présentation v25. */
   const zs = N.zooms.map((z, i) => ({ ...z, i }));
-  const rows = N.rows.map(([k, lab, sc, word, txt, t]) => { const zk = zs.filter(z => z.k === k).slice(0, 2), z0 = zk[0];
+  const rows = N.rows.map(([k, lab, sc, word, txt, t, plus]) => { const zk = zs.filter(z => z.k === k).slice(0, 2), z0 = zk[0];
     const th = z0 ? (() => { const { hw, hh, cx, cy } = ctrZoomBox(z0); return `<span class="ctr-th" style="background-image:url('${esc(ctrSrc(z0.img))}');background-size:${(100 / (2 * hw)).toFixed(1)}% ${(100 / (2 * hh)).toFixed(1)}%;background-position:${((cx - hw) / (1 - 2 * hw) * 100).toFixed(1)}% ${((cy - hh) / (1 - 2 * hh) * 100).toFixed(1)}%"></span>`; })() : '';
-    return `<details class="ctr-ln"><summary>${CTR_PICTO[k]}<b class="ctr-lab">${F(lab)}</b><span class="ctr-w">${th}${F(word)}</span><span class="ctr-sc s${sc || 0}">${!sc ? '–' : k === 'surface' && sc > 1 ? `${sc - 1}–${sc}` : sc}<small>/5</small></span><span class="ctr-chev" aria-hidden="true">›</span></summary><div class="ctr-ln-in">${tag(t)}${txt ? `<span>${esc(txt)}</span>` : ''}${ctrZooms(zk)}</div></details>`; }).join('');
+    return `<details class="ctr-ln"><summary>${CTR_PICTO[k]}<b class="ctr-lab">${F(lab)}</b><span class="ctr-w">${th}${F(word)}</span><span class="ctr-sc s${sc || 0}">${!sc ? '–' : k === 'surface' && sc > 1 ? `${sc - 1}–${sc}` : sc}<small>/5</small></span><span class="ctr-chev" aria-hidden="true">›</span></summary><div class="ctr-ln-in">${tag(t)}${txt ? `<span>${esc(txt)}</span>` : ''}${plus || ''}${ctrZooms(zk)}</div></details>`; }).join('');
   const cc = N.cond, ce = N.etat, ccl = cc ? (['MT', 'NM'].includes(ce.k2) ? 'gain' : ['EX', 'GD'].includes(ce.k2) ? 'mid' : 'loss') : '';
   const same = N.hi >= 10 && !N.bl ? F('Même note chez toutes les sociétés, sauf Beckett (BGS) où un 10 PSA correspond à un 9,5.') : F('Même note chez toutes les sociétés : PSA, BGS, CGC, TAG, PCA, CCC, Collect Aura et GRAAD.');
   const sub = `${N.bl ? F('Black Label possible chez Beckett (BGS)') + ', ' : ''}${N.lo < N.hi ? F('plutôt {0} à {1}', N.lo, N.hi) + ', ' : ''}${F(N.by === 'etat' ? N.lim : N.by === 'ctr' ? 'limitée par le centrage' : N.by === 'face' ? 'une seule face vue' : 'centrage seul : coins, bords et surface pas lus')}`;
@@ -1806,13 +1909,15 @@ function ctrIaFaces(raw) {
   return ['recto', 'verso'].map(face => { const img = imgOf(face), r = img && ((CTR.iaAll || {})[img] || (CTR.ia && CTR.ia.img === img ? CTR.ia : null)); return r && r.j && r.j.visible !== false ? { j: cor ? CallItDefauts.corrige(r.j, img, face) : r.j, face, img } : null; }).filter(Boolean);
 }
 function ctrNote(raw) {
-  const rr = agFace('recto'), rv = agFace('verso'), G = ctrGrades(rr, rv), main = rr || rv;
+  const rr = agFace('recto'), rv = agFace('verso'), G = ctrGrades(rr, rv), main = [rr, rv].find(r => r && !r.courbe);
   const fx = ctrIaFaces(raw), ias = fx.map(x => x.j);
   const crit = k => { let best = null; fx.forEach(({ j, face }) => { const s = Math.round(+(j.notes || {})[k]), d = ctrPoids(j, k), cor = !!(j.corr && j.corr[k]); if (s >= 1 && s <= 5 && (!best || s < best.s || s === best.s && d > best.d)) best = { s, d, face, cor, txt: !cor && ctrPropre4(j, s, k) ? F(CTR_NET4) : String(((j.courts || {})[UI] || {})[k] || j[k] || '').trim() }; }); return best; };
   const rows = [];
   if (main) { const w = Math.max(main.lr, 100 - main.lr, main.tb, 100 - main.tb), cs = ctrScore(w);
     const wDir = Math.max(main.lr, 100 - main.lr) >= Math.max(main.tb, 100 - main.tb) ? 'lr' : 'tb';
-    rows.push(['ctr', 'Centrage', cs, CTR_SCORE_WORD[cs], cs === 5 ? F('Centré au recto et au verso') : F(wDir === 'lr' ? 'Décalé en largeur au {0} ({1})' : 'Décalé en hauteur au {0} ({1})', F(rr ? 'recto' : 'verso'), `${main[wDir]}/${100 - main[wDir]}`), 'm']); }
+    const ap = [rr, rv].find(r => r && r.approx); // face repérée courbée : la mesure reste, mais elle est dite approximative
+    rows.push(['ctr', 'Centrage', ap ? null : cs, ap ? 'Approximatif' : CTR_SCORE_WORD[cs], (cs === 5 ? F('Centré au recto et au verso') : F(wDir === 'lr' ? 'Décalé en largeur au {0} ({1})' : 'Décalé en hauteur au {0} ({1})', F(main === rr ? 'recto' : 'verso'), `${main[wDir]}/${100 - main[wDir]}`)) + (ap ? '. ' + F(ap === rr ? 'Recto courbé : centrage approximatif' : 'Verso courbé : centrage approximatif') + '. ' + ctrCourbeTxt(ap.approx) : ''), ap ? 'v' : 'm', ap ? ctrCourbeMini(ap.img, ap.L) : '']); }
+  else if (rr || rv) rows.push(['ctr', 'Centrage', null, 'Non compté', F('Carte courbée : centrage approximatif'), 'v']); // centrage ignoré (carte courbée)
   ['coins', 'bords', 'surface'].forEach(k => { const r = crit(k), lab = { coins: 'Coins', bords: 'Bords', surface: 'Surface' }[k];
     rows.push(r ? [k, lab, r.s, k === 'surface' ? ['', 'Très marquée', 'Marquée', 'Rayée', 'Belle', 'Parfaite'][r.s] : CTR_CRIT_WORD[r.s], r.s === 5 && !r.cor ? F('Rien de détecté, à vérifier sous d’autres angles') : r.txt, r.cor ? 'c' : 'e'] : [k, lab, null, 'À vérifier', '', 'v']); });
   const psas = ias.map(j => j.psa).filter(p => Array.isArray(p) && p.length === 2 && p.every(v => v >= 1 && v <= 10));
@@ -1914,6 +2019,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
 const BGS_CTR = [[10, 50, 50, 60], [9.5, 50, 55, 60], [9, 55, 55, 70], [8.5, 60, 60, 80], [8, 65, 65, 90]]; // [note, sens le mieux centré, autre sens, verso]
 const CTR_TOL = 1;
 function ctrGrades(rr, rv) {
+  // Carte courbée, centrage « ignoré » par la personne : cette face ne limite plus la note (elle reste affichée comme non comptée)
+  if (rr && rr.courbe) rr = null; if (rv && rv.courbe) rv = null;
   const dims = r => { const a = Math.max(r.lr, 100 - r.lr), b = Math.max(r.tb, 100 - r.tb); return [Math.min(a, b), Math.max(a, b)]; };
   const f = rr && dims(rr), bw = rv ? dims(rv)[1] : null, lim = x => x + (x === 50 ? CTR_TOL : 0);
   const G = { psa: Math.min(rr ? rr.psa : 10, rv ? rv.psa : 10), bgs: null, bl: null, cgc: null, pr: null, fw: f ? `${f[1]}/${100 - f[1]}` : '', bw: bw ? `${bw}/${100 - bw}` : '' };
@@ -1925,14 +2032,17 @@ function ctrGrades(rr, rv) {
   return G;
 }
 function ctrVerdict() {
-  const rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return '';
+  let rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return '';
+  const crb = [rr, rv].filter(r => r && r.courbe).length, crbTxt = `<div class="row small" style="gap:8px;flex-wrap:wrap;align-items:center"><span class="chip" style="pointer-events:none">≈ ${F('Carte courbée : non compté')}</span><button class="linkbtn small" data-act="ctrcourbecompte">${F('Le compter')}</button></div>`;
+  if (crb && !(rr && !rr.courbe) && !(rv && !rv.courbe)) return crbTxt;
+  if (rr && rr.courbe) rr = null; if (rv && rv.courbe) rv = null;
   const G = ctrGrades(rr, rv), n = x => x.toLocaleString(LOCALE), b = (x, ok) => `<b class="${ok ? 'gain' : ''}">${x}</b>`, mid = `<b class="ctr-mid">${F('limite')}</b>`;
   const head = rr && rv ? F('Recto et verso') : rr ? F('Recto seulement') : F('Verso seulement');
   const sub = t => t ? `<span></span><span class="small">${t}</span>` : '';
   const bl = G.bl === 'oui' ? F('Black Label possible côté centrage : 50/50 au recto.') : G.bl === 'limite' ? F('Black Label : {0}. Il faut 50/50 au recto dans les deux sens, ici {1}.', mid, G.fw) : G.bl === 'front' ? F('Pas de Black Label : il faut 50/50 au recto, ici {0}.', G.fw) : G.bl === 'back' ? F('Pas de Black Label : il faut 55/45 au verso, ici {0}.', G.bw) : '';
   const pr = G.pr === 'oui' ? F('Pristine 10 possible : 50/50 au recto.') : G.pr === 'limite' ? F('Pristine 10 : {0}, il faut 50/50.', mid) : '';
   const noFront = F('Mesure le recto pour la note.');
-  return `<div class="ctr-verdict"><div class="small" style="grid-column:1/-1">${head}</div>
+  return `${crb ? crbTxt : ''}<div class="ctr-verdict"><div class="small" style="grid-column:1/-1">${head}</div>
   <b>PSA</b><span>${F('{0} au mieux', `<b class="${G.psa >= 9 ? 'gain' : G.psa <= 7 ? 'loss' : ''}">${G.psa}</b>`)}</span>
   <b>BGS</b><span>${G.bgs == null ? noFront : G.bgs ? F('sous-note centrage {0}', b(n(G.bgs), G.bgs >= 9.5)) : F('sous-note centrage : moins de 8')}</span>${sub(bl)}
   <b>CGC</b><span>${G.cgc == null ? noFront : G.cgc === 10 ? F('{0} Gem Mint au mieux', b('10', true)) : G.cgc === 9 ? F('{0} au mieux', b('9', true)) : F('moins de 9')}</span>${sub(pr)}
@@ -2372,9 +2482,9 @@ async function ctrShareImage(lang, rr, rv, link) {
     x: z.x / 100 * geo[z.n].nw, y: z.y / 100 * geo[z.n].nh, r: Math.max(4, Math.min(20, +z.taille || 6)) / 100 * geo[z.n].nw }));
   const badge = (x, y, n, rad) => { g.beginPath(); g.arc(x, y, rad, 0, 7); g.fillStyle = '#ffffff'; g.fill(); g.beginPath(); g.arc(x, y, rad - 3, 0, 7); g.fillStyle = brick; g.fill(); g.fillStyle = '#fff'; g.font = `700 ${Math.round(rad * 1.05)}px ${sans}`; g.textAlign = 'center'; g.fillText(String(n), x, y + rad * 0.37); };
   marks.forEach(mk => { const o = geo[mk.face], x = Math.min(o.dx + o.dw - 18, Math.max(o.dx + 18, o.dx + (mk.x - o.sx0) * o.k2)), y = Math.min(o.dy + o.dh - 18, Math.max(o.dy + 18, o.dy + (mk.y - o.sy0) * o.k2)); badge(x, y, mk.n, 17); });
-  const main = rr || rv, worst = Math.max(main.lr, 100 - main.lr, main.tb, 100 - main.tb), cs = ctrScore(worst), wDir = Math.max(main.lr, 100 - main.lr) >= Math.max(main.tb, 100 - main.tb) ? 'lr' : 'tb';
+  const main = [rr, rv].find(r => r && !r.courbe) || rr || rv, worst = Math.max(main.lr, 100 - main.lr, main.tb, 100 - main.tb), cs = ctrScore(worst), wDir = Math.max(main.lr, 100 - main.lr) >= Math.max(main.tb, 100 - main.tb) ? 'lr' : 'tb';
   const rows = [
-    ['ctr', T('Centrage'), cs, T(CTR_SCORE_WORD[cs]), cs === 5 ? T('Centré au recto et au verso') : T(wDir === 'lr' ? 'Décalé en largeur au {0} ({1})' : 'Décalé en hauteur au {0} ({1})', T(rr ? 'recto' : 'verso'), `${main[wDir]}/${100 - main[wDir]}`)],
+    main.courbe ? ['ctr', T('Centrage'), null, T('Non compté'), T('Carte courbée : centrage approximatif')] : [rr, rv].some(r => r && r.approx) ? ['ctr', T('Centrage'), null, T('Approximatif'), T(rr && rr.approx && rv && rv.approx ? 'Carte courbée : centrage approximatif' : rr && rr.approx ? 'Recto courbé : centrage approximatif' : 'Verso courbé : centrage approximatif')] : ['ctr', T('Centrage'), cs, T(CTR_SCORE_WORD[cs]), [rr, rv].some(r => r && r.approx) ? `${T('Carte courbée : centrage approximatif')} (${main[wDir]}/${100 - main[wDir]})` : cs === 5 ? T('Centré au recto et au verso') : T(wDir === 'lr' ? 'Décalé en largeur au {0} ({1})' : 'Décalé en hauteur au {0} ({1})', T(main === rr ? 'recto' : 'verso'), `${main[wDir]}/${100 - main[wDir]}`)],
     ...['coins', 'bords', 'surface'].map(k => { const r = crit(k), lab = T({ coins: 'Coins', bords: 'Bords', surface: 'Surface' }[k]); return r ? [k, lab, r.s, T(k === 'surface' ? ['', 'Très marquée', 'Marquée', 'Rayée', 'Belle', 'Parfaite'][r.s] : CTR_CRIT_WORD[r.s]), r.s === 5 && !r.cor ? T('Rien de détecté, à vérifier sous d’autres angles') : r.txt] : [k, lab, null, T('À vérifier'), T('Pas vu sur cette photo')]; })
   ];
   const sy = top + slotH + 104, rowH = 88, sh = rows.length * rowH + 12;
@@ -2396,7 +2506,7 @@ async function ctrShareImage(lang, rr, rv, link) {
     // Défauts repérés sans gros plan dans la ligne : « + N autres défauts », toujours lisible même si le constat est coupé
     const nA = k === 'ctr' || !s ? 0 : ctrAutres(ias, k, zs.length), suf = nA ? ' · ' + T(nA > 1 ? '+{0} autres' : '+1 autre', nA) : '';
     g.font = `700 22px ${sans}`; g.fillStyle = s ? ink : muted; g.fillText(fit(word, ow), ox, txt || suf ? cy - 4 : cy + 8);
-    if (k === 'ctr' && s === 5) { const ww = g.measureText(word).width + 14, t = T('Digne d’un 10'); g.font = `700 18px ${sans}`; const tw = g.measureText(t).width; g.fillStyle = '#e3f2ea'; rr2(ox + ww, cy - 27, tw + 24, 30, 15); g.fill(); g.fillStyle = green; g.fillText(t, ox + ww + 12, cy - 6); }
+    if (k === 'ctr' && s === 5 && ![rr, rv].some(r => r && r.approx)) { const ww = g.measureText(word).width + 14, t = T('Digne d’un 10'); g.font = `700 18px ${sans}`; const tw = g.measureText(t).width; g.fillStyle = '#e3f2ea'; rr2(ox + ww, cy - 27, tw + 24, 30, 15); g.fill(); g.fillStyle = green; g.fillText(t, ox + ww + 12, cy - 6); }
     if (txt || suf) { g.font = `500 19px ${sans}`; g.fillStyle = muted; const sw = suf ? g.measureText(suf).width : 0; g.fillText(fit(txt, ow - sw) + suf, ox, cy + 24); }
   });
 
@@ -2517,7 +2627,7 @@ function agWhere(p) {
 function agFace(side) {
   const f = side === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[side] || {};
   if (!f.img || !f.L || !CTR.okd.has(f.img)) return null;
-  const r = ctrResult(f.L, side); return r && !r.bad ? r : null;
+  const r = ctrResult(f.L, side); ctrCourbeLance(f.img, f.L, side); return r && !r.bad ? (ctrCourbeIgn(f.img) ? { ...r, courbe: true } : ctrCourbeDe(f.img) ? { ...r, approx: ctrCourbeDe(f.img), img: f.img, L: f.L } : r) : null;
 }
 // Bordures pas symétriques par design (cartes cristal, certaines holo) : la comparaison avec l'image officielle corrige la mesure
 function agRef(c) {
@@ -2543,13 +2653,14 @@ function agCalc() {
   const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null, rr = agFace('recto'), rv = agFace('verso');
   // Bordure holo ou sans bordure : recto pas symétrique par design. Sans comparaison à l'image officielle, sa mesure
   // n'est qu'une indication et ne limite pas la note ; le verso fait foi.
-  const uneven = CTR.type === 'full', rrOk = rr && (!uneven || rr.ref) ? rr : null;
-  const psaCtr = Math.min(rrOk ? rrOk.psa : 10, rv ? rv.psa : 10), p = c ? price(c) : sc ? sc.p : null;
+  const uneven = CTR.type === 'full', rrOk = rr && !rr.courbe && (!uneven || rr.ref) ? rr : null, rvOk = rv && !rv.courbe ? rv : null;
+  const psaCtr = Math.min(rrOk ? rrOk.psa : 10, rvOk ? rvOk.psa : 10), p = c ? price(c) : sc ? sc.p : null;
   const lu = ctrIaFaces().length > 0, N = lu ? ctrNote() : null, psa = N ? Math.min(psaCtr, N.hi) : psaCtr;
   const fee = gradeFee(p);
   let verdict, why, cls;
   if (!rr && !rv && !N) return { c, sc, rr, rv, uneven, rrOk, psa, psaCtr, p, fee, N, vide: true };
-  if (!rrOk && !rv && !N) { verdict = 'À confirmer'; why = F('Les bordures du recto de cette carte ne sont pas égales : mesure le verso pour une note fiable.'); cls = 'mid'; }
+  if (!rrOk && !rvOk && !N && (rr || rv || {}).courbe) { verdict = 'À confirmer'; why = F('Carte courbée : le centrage n’est pas compté. Refais la photo avec la carte dans un toploader ou sous une vitre.'); cls = 'mid'; }
+  else if (!rrOk && !rvOk && !N) { verdict = 'À confirmer'; why = F('Les bordures du recto de cette carte ne sont pas égales : mesure le verso pour une note fiable.'); cls = 'mid'; }
   else if (psa <= 7) { verdict = 'Plutôt non'; why = N && N.hi < psaCtr ? F('L’état limite la note à PSA {0} au mieux.', psa) : F('Le centrage limite la note à PSA {0} au mieux.', psa); cls = 'no'; }
   else if ((c || sc) && p != null && fee && p < fee.fee + GRADE_SHIP) { verdict = 'Plutôt non'; why = F('La carte vaut environ {0} : moins qu’une note et son envoi (environ {1}).', eurC(p), eurR(fee.fee + GRADE_SHIP)); cls = 'no'; }
   else if (!N) { verdict = 'À confirmer'; why = F('Le centrage permet un PSA {0}. Il reste à voir les coins, les bords et la surface avant de payer une gradation.', psa); cls = 'mid'; }
@@ -2951,7 +3062,8 @@ function scanDay() {
   return `<a class="scd" href="#/scanner" data-scneuf aria-label="${esc(tr('Scanne ta carte'))}"><div class="t5-st scd-st"><div class="aa-bg" aria-hidden="true"></div>
     ${c ? `<div class="scd-cw" aria-hidden="true">${cimg(c, { big: true, eager: true })}<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="scd-ln"></span></div>` : ''}
     <div class="scd-tx"><b>${tr('Scanne ta carte')}</b><span>${tr('et rejoins les Graders')}</span></div>
-    <span class="scd-go">${icon('camera', 18)}${tr('Scanner')}</span></div></a>`;
+    <span class="scd-act"><span class="scd-go">${icon('camera', 18)}${tr('Scanner')}</span><small class="scd-free">${tr('Gratuit, sans compte.')}</small></span>
+    <ul class="scd-lst" aria-hidden="true">${['Cote', 'État', 'Centrage', 'À grader ?'].map(t => `<li>${tr(t)}</li>`).join('')}</ul></div></a>`;
 }
 // Sous la recherche : le Mode Live à gauche, mes jeux à droite (seulement s'il y en a plusieurs)
 // Tuiles « Tout CallIt! » (29/11/2026, choix de Jérémie) : les fonctions du menu ☰ visibles sur l'accueil, masquables.
@@ -3219,13 +3331,25 @@ document.addEventListener('click', e => {
   else if (a === 'bouge') { if (bougeDir !== el.dataset.v) { bougeDir = el.dataset.v === 'down' ? 'down' : 'up'; render(); } }
   else if (a === 'monjeu') toggleMyGame(el.dataset.v);
 });
+// Petits prix de l'accueil : 12 AR/SIR tirées au hasard, un nouveau tirage à chaque ouverture de l'appli
+// (le tirage reste le même pendant la visite, pour que la rangée ne change pas à chaque retour sur l'accueil)
+let cheapSeed = (Math.random() * 4294967296) >>> 0, cheapMemo = null;
+function cheapPick() {
+  const all = CARDS.filter(c => PRESETS.petitprix.test(c) && !isHidden(c));
+  const sig = GAME + '|' + all.length + '|' + userCur();
+  if (cheapMemo && cheapMemo.sig === sig) return cheapMemo.list;
+  let h = cheapSeed; const rnd = () => { h = (h + 0x6D2B79F5) >>> 0; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const a = all.slice(), n = Math.min(12, a.length);
+  for (let i = 0; i < n; i++) { const j = i + Math.floor(rnd() * (a.length - i)); [a[i], a[j]] = [a[j], a[i]]; }
+  cheapMemo = { sig, list: a.slice(0, n) }; return cheapMemo.list;
+}
 function viewGalerieHome() {
 
   const arts = topArtists(); const a = arts[weekNo() % arts.length] || { i: -1, n: 0, name: '' };
   const cards = CARDS.filter(c => c.i === a.i && c.set.reg === 'en' && (c.dex || !PKM) && !isHidden(c)).sort((x, y) => (price(y) || 0) - (price(x) || 0)).slice(0, 8);
   const explore = [...(a.n ? [['Illustrateurs', '#/illustrateurs']] : []), ...Object.entries(PRESETS).filter(() => PKM).map(([k, p]) => [p.label, '#/recherche?preset=' + k])];
   if (!PKM) DB.sets.map((st, i) => [st, i]).filter(([st]) => st.count >= 20 && st.date).sort((x, y) => y[0].date.localeCompare(x[0].date)).slice(0, 6).forEach(([st, i]) => explore.push([setName(st), '#/recherche?set=' + i]));
-  const cheap = CARDS.filter(c => PRESETS.petitprix.test(c) && !isHidden(c)).sort((x, y) => (y.set.date || '').localeCompare(x.set.date || '')).slice(0, 12);
+  const cheap = cheapPick();
   const vt = vitrine();
   const myBlock = vt ? `<div class="pad vt-pad">${vt}</div>${acctBanner(true)}${pushSuggestBanner()}${bougeBlock()}${pokeVogueBlock()}`
     : `<div class="sect"><h2 class="h2">Ma collection</h2></div><div class="pad">${startCta()}</div>${bougeBlock()}${pokeVogueBlock()}`;
@@ -3688,7 +3812,7 @@ function viewSearch(params) {
   return `<div class="top"><h1 class="title">Recherche${PKM ? '' : ' · ' + esc(GI.name)}</h1>${PKM ? scanBtn('btn small scanlab', 'Scanner') : ''}</div>
   ${typeTabs}<form class="pad" style="padding-top:12px" data-act="search"><label for="q" class="sr">Chercher une carte</label><input id="q" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nom, set, numéro, illustrateur…" value="${esc(params.get('q') || '')}"></form>
   <div class="pad chips" style="padding-top:12px"><a class="chip ${S.excluded.length ? 'on' : ''}" href="#/langues">${esc(langLabel)}</a><button class="chip on" data-act="cond">${esc(condLabel)}</button>${filt.map(([l, k]) => `<button class="chip on" data-act="unfilter" data-k="${k}" aria-label="${esc(F('Retirer le filtre {0}', tr(l)))}">${esc(l)} ✕</button>`).join('')}</div>
-  ${camTabs}${camNote}
+  ${camTabs}${spDex && window.CallItCompteur ? window.CallItCompteur.lienRecherche(spDex) : ''}${camNote}
   ${scanPanel()}
   ${params.get('set') && DB.sets[+params.get('set')] ? colExtra('setLink', +params.get('set')) + setIndexPanel(+params.get('set')) : ''}
   ${scanState && !params.get('q') && !params.get('set') ? '' : body}${tabs('recherche')}`;
@@ -4977,10 +5101,10 @@ const EBAY_EU = new Set(['fr', 'it', 'de', 'es', 'co.uk', 'befr', 'nl', 'at', 'c
 const enEur = (v, cur) => cur === 'EUR' ? v : (rate(cur) ? v / rate(cur) : null);
 async function loadEbay() {
   const box = document.getElementById('fc-ebay'); if (!box || !box.dataset.q) return;
-  const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, k = box.dataset.q + '|' + m + (SPORT_ON ? '|s' : '') + '|' + ebayLang;
+  const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, k = box.dataset.q + '|' + m + (SPORT_ON ? '|s' : '') + '|' + ebayLang + '|' + box.dataset.v;
   let d = EBAY_ANN.get(k);
   if (d === undefined) {
-    try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q: box.dataset.q, m, sport: SPORT_ON ? '1' : '0', eu: EBAY_EU.has(m) ? '1' : '0', am: EBAY_EU.has(m) ? '0' : '1', l: ebayLang })); d = r.ok ? await r.json() : null; } catch (e) { d = null; }
+    try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q: box.dataset.q, m, sport: SPORT_ON ? '1' : '0', eu: EBAY_EU.has(m) ? '1' : '0', am: EBAY_EU.has(m) ? '0' : '1', l: ebayLang, v: box.dataset.v || '0' })); d = r.ok ? await r.json() : null; } catch (e) { d = null; }
     EBAY_ANN.set(k, d);
   }
   EBAY_DERNIERE = k;
@@ -5001,26 +5125,49 @@ async function loadEbay() {
   const PIC_SLAB = '<svg class="fc-ebay-pic" viewBox="0 0 20 26" aria-hidden="true"><rect x="1.5" y="1" width="17" height="24" rx="1.8"/><rect x="3.5" y="3" width="13" height="4" rx=".5" class="f"/><rect x="4.5" y="9" width="11" height="14" rx="1"/></svg>';
   // Trois offres côte à côte (demande de Jérémie, 04/12/2026) : la moins chère non gradée, gradée, et ailleurs ;
   // chaque tuile ouvre l'annonce. Photo de l'annonce, prix, puis un repère discret (prix du milieu ou site).
-  const tuile = (lib, pic, o, devise, sous) => { if (!o) return ''; const l = ebayLink(o.url); return `<a class="fc-ebay-tuile" href="${esc(l.url)}" ${rel(l)} title="${esc(o.titre || '')}">
+  // Avis du vendeur : « ★ 99,8 % » (part d'avis positifs), le nombre d'avis au survol (demande de Jérémie, 05/12/2026)
+  const avis = v => v && v.pc > 0 ? '★ ' + (Math.round(v.pc * 10) / 10).toLocaleString(LOCALE) + ' %' : '';
+  const avisT = v => v ? ' · ' + F('{0} % d’avis positifs ({1} avis)', (Math.round(v.pc * 10) / 10).toLocaleString(LOCALE), v.n) : '';
+  const tuile = (lib, pic, o, devise, sous) => { if (!o) return ''; const l = ebayLink(o.url); return `<a class="fc-ebay-tuile" href="${esc(l.url)}" ${rel(l)} title="${esc((o.titre || '') + avisT(o.vendeur))}">
       <span class="small fc-ebay-lib">${pic || ''}${esc(lib)}</span>
-      ${o.image ? `<img src="${esc(o.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="fc-ebay-noimg"></span>'}
-      <b>${esc(moneyR(o.prix, devise))}</b><span class="small">${esc(sous)}</span></a>`; };
-  const tuiles = [tuile(tr('Non gradée'), PIC_NUE, d.exemple, cur, b.n > 1 ? F('milieu {0}', moneyR(b.med, cur)) : ''),
-    tuile(tr('Gradée'), PIC_SLAB, d.exempleGradee, cur, g.n > 1 ? F('milieu {0}', moneyR(g.med, cur)) : ''),
+      <span class="fc-ebay-ph">${o.image ? `<img src="${esc(o.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="fc-ebay-noimg"></span>'}${o.vendeur ? `<span class="fc-ebay-avis">${esc(avis(o.vendeur))}</span>` : ''}</span>
+      <b>${esc(moneyR(o.prix, devise))}</b><span class="small fc-ebay-sous">${esc(sous)}</span></a>`; };
+  const tuiles = [tuile(tr('Non gradée'), PIC_NUE, d.exemple, cur, b.n > 1 ? F('en général {0}', moneyR(b.med, cur)) : ''),
+    tuile(tr('Gradée'), PIC_SLAB, d.exempleGradee, cur, g.n > 1 ? F('en général {0}', moneyR(g.med, cur)) : ''),
     loin ? tuile(tr(EBAY_EU.has(m) ? 'En Europe' : 'Ailleurs'), '', loin, loin.devise, 'eBay.' + loin.site + ' ↗') : ''].filter(Boolean).join('');
   const offre = tuiles ? `<div class="fc-ebay-tuiles">${tuiles}</div>` : '';
-  // L'enchère qui finit le plus tôt : prix actuel, nombre d'enchères, temps restant (calculé ici, à l'ouverture)
-  const en = d.enchere && d.enchere.url ? d.enchere : null, enl = en && ebayLink(en.url);
-  const reste = t => { const mn = Math.max(1, Math.round((Date.parse(t) - Date.now()) / 60000)); return mn < 60 ? F('{0} min', mn) : mn < 1440 ? F('{0} h {1}', Math.floor(mn / 60), String(mn % 60).padStart(2, '0')) : F('{0} j', Math.round(mn / 1440)); };
-  const enchere = en ? `<a class="fc-ebay-ench" href="${esc(enl.url)}" ${rel(enl)} title="${esc(en.titre)}">
+  // Les enchères qui finissent le plus tôt (3 au plus) : photo, titre, prix actuel et temps restant bien visible,
+  // en rouge sous 6 h (demande de Jérémie, 05/12/2026), et le prix d'achat direct si l'annonce en a un.
+  const ens = d.enchere && d.enchere.url ? (d.enchere.liste || [d.enchere]) : [];
+  const ligneEnch = en => { const l = ebayLink(en.url); return `<a class="fc-ench-l" href="${esc(l.url)}" ${rel(l)} title="${esc(en.titre + avisT(en.vendeur))}">
       ${en.image ? `<img src="${esc(en.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="fc-ebay-noimg"></span>'}
-      <span class="fc-ebay-t"><b>${esc(tr('Enchère'))} · ${esc(F('finit dans {0}', reste(en.fin)))}</b><span class="small">${esc(en.encheres ? F(en.encheres > 1 ? '{0} enchères' : '{0} enchère', en.encheres) : tr('Aucune enchère pour l’instant'))}</span></span>
-      <b class="fc-ebay-enchp">${esc(moneyR(en.prix, en.devise))}</b></a>` : '';
+      <span class="fc-ench-t"><span class="fc-ench-titre">${esc(en.titre)}</span><span class="small">${esc(F(en.encheres > 1 ? '{0} enchères' : '{0} enchère', en.encheres))}${en.vendeur ? ' · ' + esc(avis(en.vendeur)) : ''}</span></span>
+      <span class="fc-ench-p"><b>${esc(moneyR(en.prix, en.devise))}</b><span class="fc-ebay-reste" data-fin="${esc(en.fin)}">${esc(ebayReste(en.fin))}</span>${en.direct ? `<span class="small">${esc(F('ou {0} direct', moneyR(en.direct, en.devise)))}</span>` : ''}</span></a>`; };
+  const enchere = ens.length ? `<div class="fc-ench"><div class="between"><b>${esc(tr(ens.length > 1 ? 'Enchères' : 'Enchère'))}</b><span class="sub">${esc(tr('finissent bientôt'))}</span></div>${ens.map(ligneEnch).join('')}</div>` : '';
   box.innerHTML = `<div class="between"><b>${esc(tr('Sur eBay'))}</b><span class="sub">${d.total} ${esc(tr(d.total > 1 ? 'annonces' : 'annonce'))}</span></div>
     ${puces}${d.total || enchere ? offre + enchere + (window.CallItAnnonce ? CallItAnnonce.lignes(d.liste, cur, box.dataset.key) : '') : `<div class="sub">${esc(F('Aucune annonce en {0} pour l’instant.', nomL(ebayLang)))}</div>`}
     <div class="small">${esc(tr('Prix actuels, pas des ventes.'))}${ex ? ' ' + esc(linkTag(ex).replace(/^./, x => x.toUpperCase())) + '.' : ''}</div>`;
   box.hidden = false;
+  ebayCompte();
   gradeesBloc(d);
+}
+
+// Temps restant d'une enchère, mis à jour en direct (demande de Jérémie, 05/12/2026) : à la seconde sous 1 h, en rouge sous 10 min
+function ebayReste(t) {
+  const s = Math.floor((Date.parse(t) - Date.now()) / 1000);
+  if (!(s > 0)) return tr('terminée');
+  const j = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), mn = Math.floor(s % 3600 / 60), sec = s % 60;
+  return j ? F('{0} j {1} h', j, h) : h ? F('{0} h {1} min', h, String(mn).padStart(2, '0')) : F('{0} min {1} s', mn, String(sec).padStart(2, '0'));
+}
+let ebayTic = null;
+function ebayCompte() {
+  clearInterval(ebayTic);
+  const maj = () => {
+    const els = document.querySelectorAll('.fc-ebay-reste');
+    if (!els.length) { clearInterval(ebayTic); return; }
+    for (const el of els) { el.textContent = ebayReste(el.dataset.fin); el.classList.toggle('vite', Date.parse(el.dataset.fin) - Date.now() < 6 * 3600000); }
+  };
+  maj(); ebayTic = setInterval(maj, 1000);
 }
 
 /* Bloc « Gradées » sous « Sur eBay » (demande de Jérémie, 05/12/2026) : pour Black Label (Beckett 10), PSA 10, 9 et 8, l'annonce gradée la moins
@@ -5051,31 +5198,10 @@ async function loadEbayEnvies() {
   const m = (COUNTRY[S.country] || COUNTRY.FR).ebay;
   const items = wish.items.filter(x => BYKEY.get(x.key)).slice(0, 12);
   for (const x of items) {
-    const c = BYKEY.get(x.key), q = ebayApiQuery(c), k = q + '|' + m + (SPORT_ON ? '|s' : '') + '|';
+    const c = BYKEY.get(x.key), q = ebayApiQuery(c), v = PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0', k = q + '|' + m + (SPORT_ON ? '|s' : '') + '|';
     let d = EBAY_ANN.get(k);
     if (d === undefined) {
-      try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q, m, sport: SPORT_ON ? '1' : '0' })); d = r.ok ? await r.json() : null; } catch (e) { d = null; }
-      if (d === null && !document.querySelector('.tile')) return;
-      EBAY_ANN.set(k, d);
-    }
-    if (location.hash.split('?')[0] !== '#/envies') return;
-    const t = document.querySelector(`.tile[href^="#/carte/${CSS.escape(encodeURIComponent(x.key))}"]`);
-    if (!t || !d || !d.exemple || t.querySelector('.wish-ebay')) continue;
-    const pe = enEur(d.exemple.prix, d.devise), ok = x.max != null && pe != null && toUser(pe) <= x.max;
-    t.insertAdjacentHTML('beforeend', `<span class="wish-ebay${ok ? ' ok' : ''}">${esc(F('eBay dès {0}', moneyR(d.exemple.prix, d.devise)))}</span>`);
-  }
-}
-
-/* Mes envies : le prix eBay le plus bas (non gradée) sous chaque carte, en vert s'il est sous le prix max choisi.
-   12 cartes au plus par affichage, une à la fois (le serveur limite les demandes par minute). */
-async function loadEbayEnvies() {
-  const m = (COUNTRY[S.country] || COUNTRY.FR).ebay;
-  const items = wish.items.filter(x => BYKEY.get(x.key)).slice(0, 12);
-  for (const x of items) {
-    const c = BYKEY.get(x.key), q = ebayApiQuery(c), k = q + '|' + m + (SPORT_ON ? '|s' : '') + '|';
-    let d = EBAY_ANN.get(k);
-    if (d === undefined) {
-      try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q, m, sport: SPORT_ON ? '1' : '0' })); d = r.ok ? await r.json() : null; } catch (e) { d = null; }
+      try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q, m, sport: SPORT_ON ? '1' : '0', v })); d = r.ok ? await r.json() : null; } catch (e) { d = null; }
       if (d === null && !document.querySelector('.tile')) return;
       EBAY_ANN.set(k, d);
     }
@@ -5165,7 +5291,7 @@ function drawHist() {
   ${histCles(pts, histVentes && BYKEY.get(box.dataset.key))}
   <div class="hist-opts">
     <label class="sw"><input type="checkbox" data-act="hventes" ${histVentes ? 'checked' : ''}><i></i>${tr('Ventes')}</label>
-    ${rel.length >= 5 ? `<label class="sw"><input type="checkbox" data-act="hclean" ${histClean ? 'checked' : ''}><i></i>${tr('Sans valeurs aberrantes')}${histClean && cl.out ? ` <span class="sub">(${cl.out})</span>` : ''}</label>` : ''}
+    ${rel.length >= 5 ? `<label class="sw"><input type="checkbox" data-act="hclean" ${histClean ? 'checked' : ''}><i></i>${tr('Masquer les pics')}${histClean && cl.out ? ` <span class="sub">(${cl.out})</span>` : ''}</label>` : ''}
   </div>
   <p class="hist-note">${histVentes && PKM ? esc(tr('Ventes : prix moyens payés sur Cardmarket, toutes langues et tous états. En vert, celle qui sert à la cote.')) + ' ' : ''}${esc(F(PKM ? 'Cote relevée chaque matin depuis le {0}.' : 'Tendance {1} relevée chaque matin depuis le {0}.', since, src.nom()))}</p>
   ${PKM && (fx = coteFixe(quote(BYKEY.get(box.dataset.key) || {}))) ? `<div class="small" style="line-height:1.45">${esc(fx)}</div>` : ''}`;
@@ -5368,21 +5494,25 @@ function errBrief(c) {
   const plus = list.filter(x => x[0] === 'corrigee' || x[0] === 'variante' || x[0] === 'encre');
   const autres = n => n > 2 ? ' ' + F('(et {0} autres, voir la fiche)', n - 1) : n === 2 ? ' ' + tr('(et 1 autre, voir la fiche)') : '';
   if (!plus.length) return `<div class="small lv-bel lv-err"><b>Erreur connue, sans effet sur le prix</b> : ${esc(list[0][3])}${autres(list.length)} Toutes les cartes de ce tirage l’ont.</div>`;
-  return `<div class="small lv-bel lv-err" data-errq="${esc(c.key)}"><b>Erreur connue, peut valoir plus</b> : ${esc(plus[0][3])}${/^toutes/.test(plus[0][1]) ? '' : ' (' + esc(plus[0][1]) + ')'}${autres(plus.length)}${errAnswer(c)}</div>`;
+  // Version courte (05/12/2026, demande de Jérémie : trop long, Oui / Non pas beaux) : le nom de l'erreur, « peut valoir plus »,
+  // le détail replié derrière « C'est quoi ? », puis la question avec un choix Oui | Non en un seul bouton à deux cases
+  const m = /^«\s*([^»]+?)\s*»\s*:?\s*(.*)$/.exec(plus[0][3]);
+  const nom = m ? m[1] : '', det = (m ? m[2].charAt(0).toUpperCase() + m[2].slice(1) : plus[0][3]) + (/^toutes/.test(plus[0][1]) ? '' : ' (' + plus[0][1] + ')');
+  return `<div class="small lv-bel lv-err lv-err2" data-errq="${esc(c.key)}"><details><summary><b>${nom ? esc(F('Erreur « {0} »', nom)) : tr('Erreur connue')}</b> · ${tr('peut valoir plus')} <span class="err-info" role="button" aria-label="${esc(tr('C’est quoi ?'))}" title="${esc(tr('C’est quoi ?'))}">?</span></summary><div class="err-det">${esc(det)}${autres(plus.length)}</div></details>${errAnswer(c)}</div>`;
 }
 /* « Ta carte l'a ? » : c'est la personne qui regarde et répond (pas de devinette sur photo). Oui → les ventes eBay de cette
    version (lien partenaire signalé) ; non → la cote affichée vaut pour sa carte. Réponse gardée le temps de la visite. */
 const ERR_REP = new Map();
 function errAnswer(c) {
   const r = ERR_REP.get(c.key);
-  if (r === 'non') return ' <span class="err-rep">Version normale : la cote affichée vaut pour ta carte.</span>';
+  if (r === 'non') return '<span class="err-rep">' + tr('Version normale : la cote vaut pour la carte.') + '</span>';
   if (r === 'oui') {
     const q = `${cardName(c, 'fr')} ${numLabel(c)} (erreur,error,misprint,variante,variant)`;
     const l = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(q)}&LH_Sold=1&LH_Complete=1`);
-    return ` <span class="err-rep">Garde-la à part, et compare avec les photos des ventes.</span>
+    return `<span class="err-rep">${tr('Compare avec les photos des ventes.')}</span>
 <span class="err-row"><a class="btn small" href="${esc(l.url)}" target="_blank" rel="noopener sponsored">Ventes sur eBay</a><span class="small">${esc(linkTag(l))}</span></span>`;
   }
-  return `<span class="err-row"><span class="err-q">Ta carte l’a ?</span><button type="button" class="btn small soft" data-err-rep="oui">Oui</button><button type="button" class="btn small soft" data-err-rep="non">Non</button></span>`;
+  return `<span class="err-row"><span class="err-q">${tr('Sur la carte ?')}</span><span class="err-seg" role="group"><button type="button" data-err-rep="oui">${tr('Oui')}</button><button type="button" data-err-rep="non">${tr('Non')}</button></span></span>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-err-rep]'); if (!b) return;
@@ -5616,11 +5746,12 @@ function viewCard(key, params) {
   if (objetsTab) T.push(['objets', tr('Objets')]);
   if (!T.some(t => t[0] === ficheTab)) ficheTab = 'prix';
   const panel = (k, html) => `<div class="fc-panel" role="tabpanel" id="fp-${k}" aria-labelledby="ft-${k}"${ficheTab === k ? '' : ' hidden'}>${html}</div>`;
-  const prixTab = (c.p && (!PKM || quote(c)) ? upcomingSections(c) + (PKM ? coteSection(c, true) : priceSection(c, true)) : priceSection(c)) + `
-  <div class="pad stack" style="margin-top:16px">
-    ${evRare(c) ? '' : `<div class="panel fc-ebay" id="fc-ebay" data-q="${esc(ebayApiQuery(c))}" data-key="${esc(c.key)}" hidden></div><div class="panel fc-grad" id="fc-grad"${c.f & 2 ? ' data-ed1="1"' : ''} hidden></div>`}
+  // Offres eBay juste sous la cote et la courbe, avant « Détail de la cote » (demande de Jérémie, 05/12/2026 : elles arrivaient au 3e écran)
+  const ebayBloc = `  <div class="pad stack" style="margin-top:16px">
+    ${evRare(c) ? '' : `<div class="panel fc-ebay" id="fc-ebay" data-q="${esc(ebayApiQuery(c))}" data-key="${esc(c.key)}" data-v="${PKM && c.set && c.set.date && c.set.date < '2021' ? 1 : 0}" hidden></div><div class="panel fc-grad" id="fc-grad"${c.f & 2 ? ' data-ed1="1"' : ''} hidden></div>`}
     <a class="extlink" href="${esc(ebay.url)}" target="_blank" rel="noopener sponsored"><b>${F('Chercher sur eBay.{0}', esc(ebayDom))}</b><span class="small">${esc(linkTag(ebay))}</span></a>
-  </div>` + cmOffers(c, langsSel) + `
+  </div>`;
+  const prixTab = (c.p && (!PKM || quote(c)) ? upcomingSections(c) + ebayBloc + (PKM ? coteSection(c, true) : priceSection(c, true)) : ebayBloc + priceSection(c)) + cmOffers(c, langsSel) + `
   <div class="pad stack" style="margin-top:16px">
     <label class="panel fc-anylang"><span><b>${tr('Toutes les langues me vont')}</b><span class="small">${tr('Cette carte s\'affichera dans toutes les langues')}</span></span><span class="sw"><input type="checkbox" data-act="anylang" data-key="${esc(c.key)}" ${anyLang.has(c.key) ? 'checked' : ''}><i></i></span></label>
   </div>`;
@@ -5698,11 +5829,12 @@ const cmGo = c => `<span class="cm-go" role="button" tabindex="0" data-act="cmgo
    carte dans la langue choisie ; eBay n'a pas de filtre d'état fiable pour les cartes, les vendeurs l'écrivent librement).
    Les choix restent pour la session (l'état est le même que les puces de l'onglet Prix). */
 let cmLangSel = null; // null = toutes mes langues
-function openCmSheet(key, lang0) {
-  const c = BYKEY.get(key); if (!c) return;
+// opts.cond : état de départ (lots du Mode Live : l'état choisi pour la carte) ; opts.keep : ne pas redessiner l'écran à la fermeture
+function openCmSheet(key, lang0, opts) {
+  const c = BYKEY.get(key); if (!c) return; opts = opts || {};
   const mine = (visibleLangs(c).length ? visibleLangs(c) : c.langs).filter(l => !(c.inf || []).includes(l));
   let lang = mine.length === 1 ? mine[0] : [lang0, cmLangSel].find(l => l && mine.includes(l)) || null;
-  let cond = COND_RANK[cmCond] != null ? cmCond : S.minCond;
+  let cond = COND_RANK[opts.cond] != null ? opts.cond : COND_RANK[cmCond] != null ? cmCond : S.minCond;
   const d = document.createElement('dialog'); d.className = 'sheet cm-sheet';
   const draw = () => {
     const ls = lang ? [lang] : mine;
@@ -5723,7 +5855,7 @@ function openCmSheet(key, lang0) {
     if (b) { if (b.dataset.c != null) { cond = b.dataset.c; cmCond = cond; } else { lang = b.dataset.l || null; cmLangSel = lang; } draw(); return; }
     if (e.target === d) d.close();
   });
-  d.addEventListener('close', () => { d.remove(); render(); });
+  d.addEventListener('close', () => { d.remove(); if (!opts.keep) render(); });
   draw(); document.body.appendChild(d); d.showModal();
 }
 function cmOffers(c, langsSel) {
@@ -6320,6 +6452,9 @@ document.addEventListener('click', e => {
   else if (a === 'ctrok') { if (CTR.img) { CTR.okd.add(CTR.img); (CTR.vu = CTR.vu || new Set()).add(CTR.img); } /* vu : traits vérifiés par la personne, pas à refaire (01/12/2026) */ ctrGarde(); render(); window.scrollTo(0, 0); if (CTR.mode === 'analyser') ctrSuite(); else if (CTR.scan && CTR.side === 'recto' && CTR.faces.verso && CTR.faces.verso.img && !CTR.okd.has(CTR.faces.verso.img)) ctrFace('verso'); }
   else if (a === 'ctrgo') { ctrFace('recto'); ctrIaRun(); }
   else if (a === 'ctredit') { CTR.okd.delete(CTR.img); render(); }
+  else if (a === 'ctrcourbeign') { if (CTR.img) CTR.courbeIgn.add(CTR.img); render(); }
+  else if (a === 'ctrcourbecompte') { CTR.courbeIgn.delete(CTR.img); render(); }
+  else if (a === 'ctrcourbenon') { if (CTR.img) CTR.courbeNon.add(CTR.img); render(); }
   else if (a === 'ctrzoom') { ctrZoomTo((CTR.zoom || 1) * (+el.dataset.v > 0 ? 1.5 : 1 / 1.5)); }
   else if (a === 'install') { if (installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; render(); }); } else toast(F('Sur iPhone : touche « Partager » puis « Sur l’écran d’accueil »')); }
   else if (a === 'ctrsel') { CTR.sel = +el.dataset.v; ctrSoft(); }
@@ -6387,7 +6522,7 @@ document.addEventListener('click', e => {
   else if (a === 'wipe') ask('Effacer ta collection et tes réglages sur cet appareil ?', 'Tout effacer', () => { try { Object.keys(localStorage).filter(k => k.startsWith(STORE) || k === 'callit.anthropicKey' || k === 'callit.liveIA').forEach(k => localStorage.removeItem(k)); } catch (e) {} location.hash = '#/'; location.reload(); });
 });
 document.addEventListener('change', e => {
-  if ((e.target.id === 'ctrfile' || e.target.id === 'ctrfile2') && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; ctrLoad(f); return; }
+  if ((e.target.id === 'ctrfile' || e.target.id === 'ctrfile2' || e.target.id === 'ctrfile3') && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; ctrLoad(f); return; }
   if ((e.target.id === 'scanfile' || e.target.id === 'scanfile2') && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; runScan(f); return; }
   const el = e.target; const a = el.dataset && el.dataset.act; if (!a) return;
   if (a === 'game') { switchGame(el.value); }

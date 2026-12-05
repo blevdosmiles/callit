@@ -5,7 +5,8 @@
   if (!/\/itm\/(?:[^/?#]+\/)?\d{9,15}/.test(location.pathname) || document.getElementById('callit-mesurer')) return;
   const b = document.createElement('button');
   b.id = 'callit-mesurer'; b.type = 'button';
-  b.innerHTML = '<span class="callit-logo">Call<b>It!</b></span><span>Mesurer le centrage</span>';
+  b.innerHTML = '<span class="callit-logo">Call<b>It!</b></span><span></span>';
+  b.lastChild.textContent = chrome.i18n.getMessage('bouton') || 'Mesurer le centrage';
   b.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'mesurer', url: location.href.split('#')[0] }));
   document.body.appendChild(b);
   // Le panneau suit l'annonce affichée

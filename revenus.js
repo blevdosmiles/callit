@@ -233,6 +233,7 @@
     }
     const cards = favCards(fs, 12);
     return `<div class="sect between"><h2 class="h2">${esc(tr('Pour toi'))}</h2><a class="sub" href="#/preferes">${esc(fs.map(favLabel).slice(0, 3).join(', ') + (fs.length > 3 ? '…' : ''))}</a></div>
+    ${window.CallItCompteur ? `<div class="cp-home">${window.CallItCompteur.bloc()}</div>` : ''}
     ${cards.length ? `<div class="hrow">${cards.map(c => tile(c, { meta: setName(c.set) + (price(c) ? ' · ' + eurC(price(c)) : '') })).join('')}</div>` : ''}
     <div class="pad" style="margin-top:6px">${favEbayRows(fs.slice(0, 3))}</div>`;
   }

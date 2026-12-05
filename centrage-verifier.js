@@ -87,7 +87,7 @@
 
   /* ---------- Écran 1 : vérifier une face ---------- */
   function photo(lines) {
-    return `<div class="ctr-scroll" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${lines}</div></div>`;
+    return `<div class="ctr-scroll" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap${typeof ctrCourbeVu === 'function' && ctrCourbeVu() ? ' ctr-courbe-on' : ''}" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${typeof ctrCourbeTrace === 'function' ? ctrCourbeTrace() : ''}${lines}</div></div>`;
   }
   function viewVerifier(c, res, lines) {
     const p = presentes(), deux = p.length > 1, n = p.indexOf(CTR.side) + 1;
@@ -100,7 +100,7 @@
     return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Vérifier le centrage')}</h1></div>
     <div class="pad stack vc" style="gap:12px">${etapes(1)}
       <div class="vc-deux"><div class="stack" style="gap:10px"><div class="vc-tete">${tog}${outils}</div>${photo(lines)}</div>
-      <div class="stack" style="gap:14px"><div class="ctr-tools vc-cote">${live()}${aide}</div>
+      <div class="stack" style="gap:14px">${res && !res.bad && typeof ctrCourbeBloc === 'function' ? ctrCourbeBloc() : ''}<div class="ctr-tools vc-cote">${live()}${aide}</div>
         <div class="vc-go">${ok}</div>${type}</div></div>
     </div>${tabs('')}`;
   }

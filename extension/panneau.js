@@ -2,6 +2,7 @@
    de l'onglet ouvert (photos par l'API d'eBay, puis « Mesurer le centrage »). */
 const SITE = 'https://callitcards.com/';
 const cadre = document.getElementById('cadre'), vide = document.getElementById('vide');
+{ const t = chrome.i18n.getMessage('vide'); if (t) document.getElementById('consigne').textContent = t; document.documentElement.lang = chrome.i18n.getUILanguage().slice(0, 2); }
 let tabId = null, montre = '';
 function montrer(url) {
   if (!url || url === montre) return;

@@ -354,7 +354,7 @@
       return head + gamesRow() + seg() + `<div class="pad" style="margin-top:14px"><div class="panel stack ce-empty"><b>${esc(collection.length ? F('Aucune carte de {0} dans ta collection', GI.name) : F('Ta collection est vide'))}</b><div class="sub">${esc(F('Cherche une carte et touche « Ajouter à ma collection », scanne ton album page par page, ou coche les cartes d’un set.'))}</div></div></div>${addRow()}<div class="pad">${typeof importBox === 'function' ? importBox() : ''}</div>${tabs('collection')}`;
     }
     const al = colExtra('alert');
-    return head + `<div class="pad">${valueBlock()}</div>${gamesRow()}${seg()}${toolsRow()}${addRow()}${al ? `<div class="pad">${al}</div>` : ''}${groupRow()}
+    return head + `<div class="pad">${valueBlock()}${window.CallItCompteur ? window.CallItCompteur.bloc() : ''}</div>${gamesRow()}${seg()}${toolsRow()}${addRow()}${al ? `<div class="pad">${al}</div>` : ''}${groupRow()}
       <div class="pad ce-count sub" id="ce-count">${esc(countTxt(filtered()))}</div>
       <div id="ce-body">${listHtml()}</div>
       ${mySealedBlock()}

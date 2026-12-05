@@ -65,17 +65,21 @@ const CODES = [
 ];
 const codeLangue = v => (CODES.find(([, r]) => r.test(String(v).trim())) || [null])[0];
 
-async function lireMarche(env, ctx, q, marche, cat, langue) {
+// Avis du vendeur (% positifs et nombre d'avis), donnés par eBay avec chaque annonce
+// eBay renvoie 0 % pour un vendeur sans avis (vu le 05/12) : rien n'est affiché dans ce cas, plutôt qu'un faux « 0 % »
+const vendeur = i => i && i.seller && +i.seller.feedbackPercentage > 0 && +i.seller.feedbackScore > 0 ? { pc: +i.seller.feedbackPercentage, n: +i.seller.feedbackScore } : null;
+
+async function lireMarche(env, ctx, q, marche, cat, langue, vieux) {
   // Une langue demandée : on lit d'abord la recherche sans filtre (gardée en cache) pour connaître le nom exact
   // de la caractéristique et de la valeur sur ce site, puis la recherche filtrée.
   let filtre = null, base = null;
   if (langue) {
-    base = await lireMarche(env, ctx, q, marche, cat, null);
+    base = await lireMarche(env, ctx, q, marche, cat, null, vieux);
     const v = base && base.langues && base.langues.find(x => x.code === langue);
     if (!v) return base ? { ...base, liste: [], total: 0, brutes: { n: 0 }, gradees: { n: 0 }, psa: {}, psa1: {}, exemple: null, exempleGradee: null, langue } : null;
     filtre = `categoryId:${cat},${base.aspectLangue}:{${v.valeur}}`;
   }
-  const cle = new Request(`https://cache.callitcards.com/ebay8?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay11?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
@@ -92,12 +96,19 @@ async function lireMarche(env, ctx, q, marche, cat, langue) {
     return null;
   }
   // Prix demandés (hors livraison), dans la devise du site eBay. Une devise étrangère est écartée.
-  const items = (d.itemSummaries || []).filter(i => i.price && i.price.value);
+  // Hors réimpressions, copies et objets autour de la carte (vu le 05/12 : Dracaufeu Set de Base à 11 £ = autocollant,
+  // « Classic Collection » 2023 au même numéro 4/102), sauf si la recherche les demande.
+  const voulu = horsCopies(q);
+  // Carte sortie avant 2021 : ses réimpressions « Celebrations » (2021) et « Classic Collection » (2023) ont le même numéro
+  const REIMP = vieux ? /\b(celebrations?|classic collection|25th anniversary|25e anniversaire)\b/i : null;
+  const items = (d.itemSummaries || []).filter(i => i.price && i.price.value && !(voulu && voulu.test(i.title || '')) && !(REIMP && REIMP.test(i.title || '')));
   const devise = items.length ? items[0].price.currency : null;
   const prix = gr => items.filter(i => i.price.currency === devise && (gr == null || (i.conditionId === GRADEE) === gr)).map(i => +i.price.value);
   const resume = t => ({ n: t.length, min: arrondi(t.length ? Math.min(...t) : null), med: arrondi(mediane(t)) });
-  const moins = gr => items.filter(i => i.price.currency === devise && (i.conditionId === GRADEE) === gr).sort((a, b) => a.price.value - b.price.value)[0];
-  const fiche = i => i ? { titre: i.title.slice(0, 120), prix: +i.price.value, url: i.itemWebUrl, image: ((i.thumbnailImages || [])[0] || i.image || {}).imageUrl || null } : null;
+  // La moins chère, mais pas une annonce à moins du quart du prix du milieu (souvent une copie ou une annonce trompeuse)
+  const moins = gr => { const t = prix(gr), med = t.length >= 5 ? mediane(t) : 0;
+    return items.filter(i => i.price.currency === devise && (i.conditionId === GRADEE) === gr && +i.price.value >= med / 4).sort((a, b) => a.price.value - b.price.value)[0]; };
+  const fiche = i => i ? { titre: i.title.slice(0, 120), prix: +i.price.value, url: i.itemWebUrl, image: ((i.thumbnailImages || [])[0] || i.image || {}).imageUrl || null, vendeur: vendeur(i) } : null;
   const moinsCher = moins(false);
   // Quelques annonces non gradées avec photo, les moins chères, pour « Mesurer » sur la fiche
   const liste = items.filter(i => i.price.currency === devise && i.conditionId !== GRADEE && i.image && i.image.imageUrl && i.legacyItemId)
@@ -150,10 +161,14 @@ async function lireMarche(env, ctx, q, marche, cat, langue) {
   return res;
 }
 
+// Copies et objets autour de la carte, écartés sauf si la recherche les demande
+const JUNK = /\b(proxy|orica|custom|fan ?art|replica|réplique|fake|sticker|autocollant|metal|métal|gold(en)? card|carte dorée|coin|pin|badge|playmat|tapis|digital|code card|jumbo|oversize)\b/i;
+const horsCopies = q => new RegExp(JUNK.source.replace(/\\b/g, ''), 'i').test(q) ? null : JUNK;
+
 // L'enchère qui se termine le plus tôt (demande de Jérémie, 04/12/2026) : prix actuel, nombre d'enchères, date de fin.
 // Gardée 10 minutes seulement (le prix bouge) ; le temps restant est calculé par l'appli à partir de la date de fin.
 async function lireEnchere(env, ctx, q, marche, cat, aspect) {
-  const cle = new Request(`https://cache.callitcards.com/ebay-enchere?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&a=${encodeURIComponent(aspect || '')}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay-enchere5?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&a=${encodeURIComponent(aspect || '')}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
@@ -169,11 +184,16 @@ async function lireEnchere(env, ctx, q, marche, cat, aspect) {
   } catch (e) {
     return null;
   }
-  const maintenant = Date.now();
-  const i = (d.itemSummaries || []).find(x => x.itemEndDate && Date.parse(x.itemEndDate) > maintenant + 60000 && (x.currentBidPrice || x.price));
-  const prix = i && (i.currentBidPrice || i.price);
-  const res = i ? { titre: i.title.slice(0, 120), prix: +prix.value, devise: prix.currency, encheres: i.bidCount || 0, fin: i.itemEndDate, url: i.itemWebUrl,
-    image: ((i.thumbnailImages || [])[0] || i.image || {}).imageUrl || null, total: d.total || 0 } : { total: d.total || 0 };
+  const maintenant = Date.now(), voulu = horsCopies(q);
+  // Les 3 enchères qui finissent le plus tôt (demande de Jérémie, 05/12 : temps restant visible sur chacune)
+  const liste = (d.itemSummaries || []).filter(x => x.itemEndDate && Date.parse(x.itemEndDate) > maintenant + 60000 && (x.currentBidPrice || x.price) && !(voulu && voulu.test(x.title || ''))).slice(0, 3).map(i => {
+    const prix = i.currentBidPrice || i.price;
+    // Enchère avec « Achat immédiat » en plus : price = prix d'achat direct
+    const direct = i.currentBidPrice && i.price && (i.buyingOptions || []).includes('FIXED_PRICE') && +i.price.value > +i.currentBidPrice.value ? +i.price.value : null;
+    return { titre: i.title.slice(0, 120), prix: +prix.value, devise: prix.currency, encheres: i.bidCount || 0, direct, fin: i.itemEndDate, url: i.itemWebUrl, vendeur: vendeur(i),
+      image: ((i.thumbnailImages || [])[0] || i.image || {}).imageUrl || null };
+  });
+  const res = liste.length ? { ...liste[0], liste, total: d.total || 0 } : { total: d.total || 0 };
   ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=600' } })));
   return res;
 }
@@ -193,12 +213,13 @@ async function annonces(request, env, url, ctx, tropDEnvois) {
   const zone = url.searchParams.get('eu') === '1' ? EUROPE : url.searchParams.get('am') === '1' ? AMERIQUE : [];
   const autres = zone.filter(x => MARCHES[x] !== MARCHES[m]);
   const langue = /^[a-z]{2}$/.test(url.searchParams.get('l') || '') ? url.searchParams.get('l') : null;
-  const [ici, ...loin] = await Promise.all([m, ...autres].map(x => lireMarche(env, ctx, q, MARCHES[x], cat, langue)));
+  const vieux = url.searchParams.get('v') === '1'; // carte sortie avant 2021 (voir REIMP)
+  const [ici, ...loin] = await Promise.all([m, ...autres].map(x => lireMarche(env, ctx, q, MARCHES[x], cat, langue, vieux)));
   if (!ici) return json({ erreur: 'eBay injoignable' }, 502);
   // Enchère : même langue que les annonces (même caractéristique eBay), sur l'eBay du pays seulement
   const lv = langue && (ici.langues || []).find(x => x.code === langue);
   const enchere = langue && !lv ? null : await lireEnchere(env, ctx, q, MARCHES[m], cat, lv && ici.aspectLangue ? `categoryId:${cat},${ici.aspectLangue}:{${lv.valeur}}` : null);
-  const ailleurs = loin.map((r, i) => r && r.exemple ? { site: autres[i], devise: r.devise, prix: r.exemple.prix, url: r.exemple.url, image: r.exemple.image } : null).filter(Boolean);
+  const ailleurs = loin.map((r, i) => r && r.exemple ? { site: autres[i], devise: r.devise, prix: r.exemple.prix, url: r.exemple.url, image: r.exemple.image, vendeur: r.exemple.vendeur } : null).filter(Boolean);
   return json({ ...ici, ailleurs, enchere }, 200, 'public, max-age=300');
 }
 

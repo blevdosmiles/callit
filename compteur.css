@@ -1,0 +1,98 @@
+/* CallIt! · Compteur par Pokémon (compteur.js) : écran #/compteur/<dex>, bloc « Mes Pokémon préférés », ligne de la Recherche.
+   Textes en couleur de texte (jamais gris), cartes avec ombre et reflet, cases vides creusées comme une pochette. */
+.cp-page { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); padding-top: 4px; }
+.cp-page > div { display: grid; gap: 12px; min-width: 0; align-content: start; }
+@media (min-width: 900px) { .cp-page { grid-template-columns: 400px minmax(0, 1fr); } .cp-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.cp-page .panel { padding: 16px; border-radius: var(--r-m); }
+
+/* Tête : compteur + mur */
+.cp-tc { display: flex; align-items: baseline; gap: 8px; font-size: var(--t-m); font-weight: 500; color: var(--ink); }
+.cp-n { font: 600 var(--t-prix)/1 var(--serif); }
+.cp-ong { display: flex; gap: 4px; background: var(--chip); padding: 4px; border-radius: var(--r-pill); margin-top: 14px; }
+.cp-ong button { flex: 1; border: 0; background: transparent; color: var(--ink); font: 500 var(--t-s) var(--sans); padding: 8px 4px; border-radius: var(--r-pill); white-space: nowrap; cursor: pointer; }
+.cp-ong button.on { background: var(--surface); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.cp-mur { --slot: #e9e9e5; --slotl: rgba(0,0,0,.06); display: grid; grid-template-columns: repeat(var(--cols, 10), minmax(0, 1fr)); gap: 4px; margin-top: 14px; }
+:root[data-theme="dark"] .cp-mur { --slot: #161619; --slotl: rgba(255,255,255,.07); }
+.cp-s { position: relative; display: block; aspect-ratio: 63 / 88; border-radius: 4px; background: var(--slot); box-shadow: inset 0 1px 3px rgba(0,0,0,.14), inset 0 0 0 1px var(--slotl); }
+.cp-s.cam { background: transparent; box-shadow: none; outline: 1.5px dashed var(--slotl); outline-offset: -1.5px; }
+:root:not([data-theme="dark"]) .cp-s.cam { outline-color: rgba(0,0,0,.16); }
+.cp-s.on { outline: none; box-shadow: 0 1px 1px rgba(0,0,0,.18), 0 4px 10px rgba(0,0,0,.22); transform: translateY(-1px); background: var(--card-bg); }
+.cp-s.on::after { content: ""; position: absolute; inset: 0; border-radius: 3px; pointer-events: none; background: linear-gradient(125deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 38%, rgba(255,255,255,0) 62%, rgba(255,255,255,.18) 100%); }
+.cp-s .cimg { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 3px; background: none; }
+.cp-s .cimg img { object-fit: cover; border-radius: 3px; }
+.cp-s .cimg .ph, .cp-s .cimg .badge { display: none; }
+.cp-s:focus-visible { outline: 2px solid var(--gain); outline-offset: 1px; }
+.cp-frise { display: flex; justify-content: space-between; font-size: var(--t-s); font-weight: 500; color: var(--ink); margin-top: 8px; font-variant-numeric: tabular-nums; }
+.cp-leg { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; font-size: var(--t-s); font-weight: 500; color: var(--ink); }
+.cp-leg span { display: inline-flex; align-items: center; gap: 6px; }
+.cp-leg i { width: 10px; height: 14px; border-radius: 2px; display: inline-block; }
+.cp-leg .l1 { background: linear-gradient(135deg, #f2c94c, #4a90d9); box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.cp-leg .l2 { background: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
+.cp-leg .l3 { outline: 1.5px dashed var(--ink); outline-offset: -1.5px; opacity: .5; }
+
+/* Blocs repliables */
+.cp-bh { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cp-bh .h2 { margin: 0; }
+.cp-bh .small { color: var(--ink); }
+.cp-pl { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex: none; border-radius: 50%; border: 0; background: var(--chip); color: var(--ink); cursor: pointer; padding: 0; }
+.cp-pl svg { display: block; transition: transform .15s ease-out; }
+.ferme > .cp-bh .cp-pl svg, .cp-prefs.ferme .cp-pl svg { transform: rotate(-90deg); }
+@media (prefers-reduced-motion: reduce) { .cp-pl svg { transition: none; } }
+.cp-rar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; margin-top: 6px; }
+.cp-l { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 5px; column-gap: 8px; row-gap: 5px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: var(--t-s); color: var(--ink); }
+.cp-l:nth-child(-n+2) { border-top: 0; }
+.cp-l .cp-b { grid-column: 1 / -1; grid-row: 2; }
+.cp-v { color: var(--ink); } .cp-v b { font-weight: 700; }
+.cp-b { display: block; height: 5px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.cp-b i { display: block; height: 100%; background: var(--gain); }
+.cp-ep { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: 10px; }
+.cp-ep > div { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; color: var(--ink); text-align: center; }
+.cp-col { position: relative; display: block; width: 100%; height: 56px; border-radius: 8px; background: var(--soft); overflow: hidden; margin-bottom: 4px; box-shadow: inset 0 0 0 1px var(--line); }
+.cp-col i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--gain); }
+.cp-ep b { font-size: var(--t-s); }
+
+/* Les cartes */
+.cp-cartes .grid { padding: 0; }
+.cp-tile .cimg { overflow: visible; background: none; }
+.cp-tile .cimg img { box-shadow: 0 1px 2px rgba(0,0,0,.2), 0 8px 18px rgba(0,0,0,.18); }
+.cp-ai .cimg::after { content: ""; position: absolute; inset: 0; border-radius: 8px; pointer-events: none; background: linear-gradient(125deg, rgba(255,255,255,.4) 0%, rgba(255,255,255,0) 35%, rgba(255,255,255,0) 65%, rgba(255,255,255,.12) 100%); }
+.cp-manque .cimg img { filter: grayscale(1); opacity: .45; box-shadow: inset 0 0 0 1px var(--line); }
+.cp-tile .mt, .cp-tile .nm { color: var(--ink); }
+.cp-cam { align-self: flex-start; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: var(--r-pill); background: var(--chip); color: var(--ink); }
+.cp-act { display: flex; margin-top: 14px; }
+.cp-credit { margin-top: 12px; color: var(--ink); }
+.cp-credit a { color: var(--ink); font-weight: 600; }
+
+/* Bloc « Mes Pokémon préférés » */
+.cp-prefs { background: var(--surface); border-radius: var(--r-m); padding: 12px 0 16px; margin-top: 12px; }
+.cp-prefs.ferme { padding: 10px 0; }
+.cp-ph { display: flex; align-items: center; justify-content: space-between; padding: 0 14px 0 16px; min-height: 36px; }
+.cp-ph b { font-size: var(--t-m); font-weight: 600; color: var(--ink); }
+.cp-rang { display: flex; gap: 10px; overflow-x: auto; padding: 12px 16px 2px; scrollbar-width: none; }
+.cp-rang::-webkit-scrollbar { display: none; }
+.cp-t { flex: none; width: 112px; color: var(--ink); text-decoration: none; }
+.cp-pile { position: relative; display: block; height: 96px; margin-bottom: 8px; }
+.cp-k { position: absolute; width: 62px; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,.25), 0 6px 14px rgba(0,0,0,.22); }
+.cp-k .cimg { border-radius: 4px; aspect-ratio: 245 / 342; background: var(--card-bg); }
+.cp-k .cimg img { border-radius: 4px; object-fit: cover; }
+.cp-k .cimg .ph { inset: 0; font-size: 10px; padding: 4px; }
+.cp-k.k0 { left: 30px; top: 4px; transform: rotate(7deg); z-index: 2; }
+.cp-k.k1 { left: 10px; top: 6px; transform: rotate(-8deg); z-index: 1; }
+.cp-nm { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-c { display: block; font-size: var(--t-s); color: var(--ink); margin-top: 1px; font-variant-numeric: tabular-nums; }
+.cp-c b { font-weight: 700; }
+.cp-bar { display: block; height: 5px; border-radius: 99px; background: var(--line); margin-top: 7px; overflow: hidden; }
+.cp-bar i { display: block; height: 100%; background: var(--gain); }
+.cp-plus { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 84px; height: 96px; border: 1.5px dashed var(--line); border-radius: 10px; font-weight: 600; font-size: var(--t-s); }
+.cp-plus span { font-size: 22px; line-height: 1; color: var(--gain); }
+.sect + .cp-prefs, .cp-home .cp-prefs { margin: 0 16px 12px; }
+
+/* Recherche : « Tu en as X sur N » */
+.cp-lien { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: var(--t-s); color: var(--ink); }
+.cp-lien b { font-weight: 700; }
+.cp-go { flex: none; border: 0; background: none; padding: 6px 0; color: var(--gain); font: 600 var(--t-s) var(--sans); text-decoration: none; cursor: pointer; white-space: nowrap; }
+/* Petites images (mur, éventail) : sans le cadre blanc de la Galerie ni le badge de langue */
+body .cp-s .cimg, body .cp-k .cimg { padding: 0; }
+.cp-s .fallback, .cp-k .fallback, .cp-k .badge { display: none !important; }
+.cp-tri { color: var(--ink); white-space: nowrap; }
+.cp-tri select { border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 600; padding: 2px 0; cursor: pointer; }
