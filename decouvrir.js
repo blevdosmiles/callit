@@ -74,7 +74,7 @@
   const reste = t => { const mn = Math.max(1, Math.round((t - Date.now()) / 60000)); return mn < 60 ? F('{0} min', mn) : mn < 1440 ? F('{0} h {1}', Math.floor(mn / 60), String(mn % 60).padStart(2, '0')) : F('{0} j', Math.round(mn / 1440)); };
   function tuile(it, haut) {
     const l = ebayLink(it.o.url);
-    const img = it.o.image ? `<img src="${esc(it.o.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : cimg(it.c);
+    const img = it.o.image ? `<img src="${esc(it.o.image.replace(/\/s-l\d+\./, '/s-l400.'))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : cimg(it.c);
     return `<a class="dc-t" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}" title="${esc(it.o.titre || '')}">
       <span class="dc-ti">${img}</span>${haut}<b>${esc(moneyR(it.o.prix, it.devise))}</b>
       <span class="dc-s">${esc(F('cote {0}', eurC(it.cote)))}</span><span class="dc-s dc-nm">${esc(cardName(it.c))}, ${esc(setName(it.c.set))}</span></a>`;
@@ -108,6 +108,7 @@
   const ok = c => c && hasImg(c) && !isHidden(c);
   const urlCarte = c => location.origin + location.pathname + carteHref(c);
 
+  const TITRE_ERR = { corrigee: '{0} existe avec et sans erreur', variante: '{0} a une variante souvent prise pour une erreur', encre: '{0} a un défaut d’encre connu' };
   // Erreur d'impression : seulement celles qui peuvent valoir plus (erreur corrigée, variante, défaut d'encre connu)
   function ficheErreur() {
     if (UI !== 'fr' || typeof ERR_JEU !== 'function' || !ERR_JEU()) return '';
@@ -116,7 +117,7 @@
     const t = tirer(l, 1); if (!t) return '';
     const c = BYKEY.get(t[0]), e = t[1].map(i => E.e[i]).find(x => x && ['corrigee', 'variante', 'encre'].includes(x[0]));
     const so = (typeof ERR_SORTE !== 'undefined' && ERR_SORTE[e[0]]) || [e[0]];
-    return fiche({ c, sorte: 'Erreur d’impression', droite: setName(c.set), titre: esc(cardName(c)) + ' : ' + esc(so[0].toLowerCase()),
+    return fiche({ c, sorte: 'Erreur d’impression', droite: setName(c.set), titre: esc(F(TITRE_ERR[e[0]] || '{0} : erreur connue', cardName(c))),
       corps: `<p class="dc-p">${esc(e[3])}</p>`, src: esc(F('Source : {0}', (typeof ERR_SOURCES !== 'undefined' && (ERR_SOURCES[GAME] || ERR_SOURCES.pkm)) || 'Bulbapedia')),
       bouton: 'Vérifier la mienne', href: carteHref(c), part: [urlCarte(c), cardName(c)] });
   }
