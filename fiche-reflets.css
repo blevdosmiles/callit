@@ -72,13 +72,13 @@
 .f3d-f[data-vrai][data-fx] .f3d-fx { inset: 0; left: 0; top: 0; width: auto; height: auto;
   -webkit-mask: var(--m) 0 0 / 100% 100% no-repeat; -webkit-mask-composite: source-over;
           mask: var(--m) 0 0 / 100% 100% no-repeat add; }
-.f3d-f[data-vrai] .fx-arc { opacity: calc(var(--li) * .38) !important; }
-.f3d-f[data-vrai] .fx-pail { opacity: calc(var(--li) * .25) !important; }
+.f3d-f[data-vrai] .fx-arc { opacity: calc(var(--li) * .55) !important; mix-blend-mode: overlay; } /* overlay et non color-dodge : les couleurs gardent leur contraste (retour de Jérémie, 06/12) */
+.f3d-f[data-vrai] .fx-pail { opacity: calc(var(--li) * .2) !important; }
 .f3d-f[data-vrai] .fx-tex { display: none !important; }
 .fx-etch { position: absolute; inset: 0; display: none; overflow: hidden; mix-blend-mode: soft-light; opacity: 1;
   -webkit-mask: var(--e) 0 0 / 100% 100% no-repeat; mask: var(--e) 0 0 / 100% 100% no-repeat; }
 .fx-etch > i { position: absolute; left: -50%; top: -50%; width: 200%; height: 200%; display: block; opacity: 1; -webkit-mask-image: none; mask-image: none; will-change: transform;
-  background: linear-gradient(112deg, transparent 22%, #fff 42%, hsl(190 90% 80%) 49%, hsl(300 85% 82%) 55%, transparent 74%); opacity: calc(.25 + var(--li) * .45); }
+  background: linear-gradient(112deg, transparent 22%, #fff 42%, hsl(190 90% 80%) 49%, hsl(300 85% 82%) 55%, transparent 74%); opacity: calc(var(--li) * .55); }
 .f3d-f[data-etch] .fx-etch, .f3d-f[data-etch] .fx-etch-ombre, .f3d-f[data-etch] .fx-etch-lum { display: block; }
 /* Relief du papier gravé : la gravure en ombre d'un côté et en éclat de l'autre, décalées de 1 à 2 px selon la lumière
    (déplacées par transform, sans redessin) */
@@ -91,6 +91,6 @@
 /* Gravure en pleine définition : image en niveaux de gris (blanc = trait gravé), lue en luminance. Les traits fins
    se voient comme sur la vraie carte : éclat d'un côté, ombre de l'autre, et la bande de lumière qui glisse */
 .f3d-f[data-etch="hd"] .fx-etch, .f3d-f[data-etch="hd"] .fx-etch-ombre, .f3d-f[data-etch="hd"] .fx-etch-lum { -webkit-mask-source-type: luminance; mask-mode: luminance; }
-.f3d-f[data-etch="hd"] .fx-etch-ombre { background: rgba(0,0,0,.22); }
-.f3d-f[data-etch="hd"] .fx-etch-lum { mix-blend-mode: overlay; background: rgba(255,255,255,calc(.22 + var(--li) * .25)); } /* overlay : le noir du texte reste noir */
+.f3d-f[data-etch="hd"] .fx-etch-ombre { background: rgba(0,0,0,.3); }
+.f3d-f[data-etch="hd"] .fx-etch-lum { mix-blend-mode: overlay; background: rgba(255,255,255,calc(.06 + var(--li) * .3)); } /* overlay : le noir du texte reste noir */
 .f3d-f[data-etch="hd"] .fx-etch { mix-blend-mode: overlay; }
