@@ -80,3 +80,18 @@
 .dc-scene .so-tilt.obj img { animation: dc-flotte 6s ease-in-out infinite; }
 .dc-mur.tient .so-tilt.obj img, .dc-mur.survol .so-tilt.obj img { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .dc-scene .so-tilt.obj img { animation: none; } }
+/* Boîte 3D de la sortie : avant et côté photographiés, arrière et gauche en reflet sombre, dessus à la couleur du bord haut */
+.dc-scene .dc-prod:has(.b3d) { perspective: 560px; }
+.dc-scene .so-tilt.b3d { filter: none; transform-style: preserve-3d; padding: 14px 0 22px; }
+.dc-bf.av::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.18), transparent 40%, rgba(0,0,0,.18)); }
+.dc-boite { position: relative; display: block; width: var(--w); height: var(--h); transform-style: preserve-3d; animation: dc-tourne 9s ease-in-out infinite; }
+.dc-mur.tient .dc-boite, .dc-mur.survol .dc-boite { animation-play-state: paused; }
+@keyframes dc-tourne { 0%, 100% { transform: rotateX(-12deg) rotateY(-40deg); } 50% { transform: rotateX(-8deg) rotateY(-22deg) translateY(-5px); } }
+.dc-bf { position: absolute; left: 0; top: 0; background-size: 100% 100%; backface-visibility: hidden; }
+.dc-bf.av { width: var(--w); height: var(--h); transform: translateZ(calc(var(--d) / 2)); }
+.dc-bf.ar { width: var(--w); height: var(--h); transform: rotateY(180deg) translateZ(calc(var(--d) / 2)); filter: brightness(.45); }
+.dc-bf.dr { width: var(--d); height: var(--h); left: calc((var(--w) - var(--d)) / 2); transform: rotateY(90deg) translateZ(calc(var(--w) / 2)); filter: brightness(.82); }
+.dc-bf.ga { width: var(--d); height: var(--h); left: calc((var(--w) - var(--d)) / 2); transform: rotateY(-90deg) translateZ(calc(var(--w) / 2)); filter: brightness(.55); }
+.dc-bf.de { width: var(--w); height: var(--d); top: calc((var(--h) - var(--d)) / 2); transform: rotateX(90deg) translateZ(calc(var(--h) / 2)); background: linear-gradient(180deg, color-mix(in srgb, var(--dessus) 70%, #000), var(--dessus)); }
+.dc-bf.so { width: var(--w); height: var(--d); top: calc((var(--h) - var(--d)) / 2); transform: rotateX(-90deg) translateZ(calc(var(--h) / 2)); background: #000; box-shadow: 0 0 40px 18px rgba(0, 0, 0, .45); }
+@media (prefers-reduced-motion: reduce) { .dc-boite { animation: none; transform: rotateX(-10deg) rotateY(-28deg); } }

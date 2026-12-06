@@ -187,7 +187,14 @@
     // Photos des produits (06/12/2026, Jérémie : « on pourrait pas mettre l'ETB ? ») : outils/sorties_images.py, catalogue TCGplayer
     const SI = data.sortiesImg; if (!SI) lire('sortiesImg', 'data/sorties-images.json');
     const ph = SI && SI[s.id], quandTxt = s.d.length > 7 ? d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' }) : mois;
-    const mur = ph && ph.hero ? `<a class="dc-mur dc-prod" href="#/sorties"><span class="so-tilt obj"><img src="${esc(ph.hero)}" alt="" draggable="false"></span><span class="dc-quand">${esc(quandTxt)}</span></a>`
+    // Vraie boîte en 3D quand la photo s'y prête (06/12/2026, « pas vraiment de profondeur ») : 6 faces, avant et côté tirés de la photo
+    const B = ph && ph.boite, bx = B ? (() => { const H = 176, W = Math.round(H * B.ra), D = Math.round(H * B.rc);
+      const f = (cl, st, inner) => `<i class="dc-bf ${cl}" style="${st}">${inner || ''}</i>`;
+      return `<span class="dc-boite" style="--w:${W}px;--h:${H}px;--d:${D}px;--dessus:${esc(B.dessus || '#333')}">` +
+        f('av', `background-image:url('${esc(B.av)}')`) + f('ar', `background-image:url('${esc(B.av)}')`) +
+        f('dr', `background-image:url('${esc(B.co)}')`) + f('ga', `background-image:url('${esc(B.co)}')`) + f('de', '') + f('so', '') + `</span>`; })() : '';
+    const mur = B ? `<a class="dc-mur dc-prod" href="#/sorties"><span class="so-tilt obj b3d">${bx}</span><span class="dc-quand">${esc(quandTxt)}</span></a>`
+      : ph && ph.hero ? `<a class="dc-mur dc-prod" href="#/sorties"><span class="so-tilt obj"><img src="${esc(ph.hero)}" alt="" draggable="false"></span><span class="dc-quand">${esc(quandTxt)}</span></a>`
       : `<a class="dc-mur dc-date" href="#/sorties">${s.d.length > 7 ? `<b>${d.getDate()}</b>` : ''}<span>${esc(mois)}</span></a>`;
     const vign = n => ph && ph.p && ph.p[n] ? `<img class="dc-prod-i" src="${esc(ph.p[n])}" alt="" loading="lazy">` : (typeof SEAL_ICON === 'function' ? SEAL_ICON(sorteProduit(n), 20) : '');
     return fiche({ mur, sorte: 'Sortie', droite: (GAMES[GAME] ? GAMES[GAME].name : '') + ', ' + tr(s.zone === 'jp' ? 'Japon' : 'Europe'), titre: esc(nom),

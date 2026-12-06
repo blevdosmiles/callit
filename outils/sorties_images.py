@@ -48,6 +48,29 @@ def detourer(im):
     bb = alpha.point(lambda v: 255 if v > 8 else 0).getbbox()
     return out.crop(bb) if bb else out
 
+# Vraie boîte en 3D (06/12/2026, Jérémie : « une image qui n'a pas vraiment de profondeur ») : la photo de 3/4 est coupée en face avant
+# et côté redressés, avec les mêmes fonctions que les boîtes de la salle 3D (outils/boites_salle.py, opencv nécessaire)
+def boite3d(hero):
+    try:
+        import cv2
+        src = open(os.path.join(ICI, 'outils', 'boites_salle.py')).read().split('# catégories de data/sealed.json')[0]
+        ns = {'__file__': os.path.join(ICI, 'outils', 'boites_salle.py')}; exec(src, ns)
+    except Exception as e:
+        print('boîte 3D impossible :', e); return None
+    pid = os.path.basename(hero).split('.')[0]
+    brut = lire(f"https://tcgplayer-cdn.tcgplayer.com/product/{pid}_in_1000x1000.jpg")
+    if not brut: return None
+    os.makedirs(CACHE, exist_ok=True); p = os.path.join(CACHE, pid + '.jpg'); open(p, 'wb').write(brut)
+    res = ns['faces'](p, 'boite', 560)
+    if not res or 'rc' not in res[1] or res[1].get('decoupe'): return None
+    im, r = res; wa = int(round(560 * r['ra']))
+    av, co = im[:, :wa], im[:, wa:]
+    if r.get('cote') == 'g': av, co = im[:, im.shape[1] - wa:], im[:, :im.shape[1] - wa]
+    haut = [int(v) for v in av[2:6].reshape(-1, 3).mean(0)[::-1]]   # couleur du dessus : le bord haut de l'avant
+    for nom, x in (('av', av), ('co', co)):
+        cv2.imwrite(os.path.join(DOSSIER, f'{pid}-{nom}.webp'), x, [cv2.IMWRITE_WEBP_QUALITY, 84])
+    return {'av': f'img/sorties/{pid}-av.webp', 'co': f'img/sorties/{pid}-co.webp', 'ra': r['ra'], 'rc': r['rc'], 'dessus': '#%02x%02x%02x' % tuple(haut)}
+
 def main():
     os.makedirs(DOSSIER, exist_ok=True); os.makedirs(CACHE, exist_ok=True)
     sorties = json.load(open(os.path.join(ICI, 'data', 'sorties.json')))['sorties']
@@ -77,7 +100,10 @@ def main():
             res['p'][nom] = 'img/sorties/' + fichier
             print(s['id'], nom, '→', q['name'])
         hero = next((res['p'][n] for h in HERO for n, _ in s['p'] if n in res['p'] and re.search(h, n, re.I)), None)
-        if hero: res['hero'] = hero; out[s['id']] = res
+        if hero:
+            res['hero'] = hero; out[s['id']] = res
+            b = boite3d(hero)
+            if b: res['boite'] = b
     json.dump(out, open(sortie_json, 'w'), ensure_ascii=False, indent=1)
 
 if __name__ == '__main__':
