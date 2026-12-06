@@ -92,4 +92,4 @@ grant insert (reponse_a) on public.sl_commentaires to authenticated;
 drop policy if exists "commenter" on public.sl_commentaires;
 create policy "commenter" on public.sl_commentaires for insert to authenticated with check (user_id = (select auth.uid()) and public.sl_peut()
   and exists (select 1 from public.sl_posts p where p.id = post_id and p.commentaires_ok)
-  and (reponse_a is null or exists (select 1 from public.sl_commentaires r where r.id = reponse_a and r.post_id = sl_commentaires.post_id and r.reponse_a is null)));
+  and reponse_a is null); -- réponses : voir salles-commentaires-reparer.sql (06/12/2026), l'ancienne règle bloquait tout commentaire
