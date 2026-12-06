@@ -196,7 +196,7 @@ ROWS = [
     ("Envoi par la poste", "Shipping by post", "Versand per Post", "Envío por correo", "Spedizione per posta"),
     ("Frais de port", "Shipping cost", "Versandkosten", "Gastos de envío", "Spese di spedizione"),
     ("Remise en main propre", "Hand delivery", "Persönliche Übergabe", "Entrega en mano", "Consegna a mano"),
-    ("Villes ou lieux, ex. Rome, Bracciano, salon de Milan", "Cities or places, e.g. Rome, Bracciano, Milan fair", "Städte oder Orte, z. B. Rom, Bracciano, Messe Mailand", "Ciudades o lugares, p. ej. Roma, Bracciano, feria de Milán", "Città o luoghi, es. Roma, Bracciano, fiera di Milano"),
+    ("Villes ou lieux, ex. Rome, Florence, salon de Milan", "Cities or places, e.g. Rome, Florence, Milan fair", "Städte oder Orte, z. B. Rom, Florenz, Messe Mailand", "Ciudades o lugares, p. ej. Roma, Florencia, feria de Milán", "Città o luoghi, es. Roma, Firenze, fiera di Milano"),
     ("Ces informations sont ajoutées à la description.", "This information is added to the description.", "Diese Angaben werden zur Beschreibung hinzugefügt.", "Esta información se añade a la descripción.", "Queste informazioni vengono aggiunte alla descrizione."),
     ("Envoi {0}", "Shipping {0}", "Versand {0}", "Envío {0}", "Spedizione {0}"),
     ("offert", "free", "kostenlos", "gratis", "gratuita"),

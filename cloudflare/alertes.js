@@ -47,6 +47,30 @@ export function texteComptes(n) {
   return { titre: n === 1 ? 'Nouveau compte CallIt!' : n + ' nouveaux comptes CallIt!', texte: 'Ouvre tes stats pour voir l’activité.' };
 }
 
+// Limites du jour de la base (outils/supabase/garde-fous.sql) : Jérémie est prévenu, une fois par jour et par limite, quand
+// l'une d'elles est remplie à 80 %. Une vraie affluence ne se retrouve pas refusée sans qu'il le sache.
+const SEUIL_LIMITE = 0.8;
+const NOM_LIMITE = { testeurs: 'Inscriptions des testeurs', retours: 'Retours envoyés', exemples_defauts: 'Exemples de défauts', boutiques_avis: 'Avis des boutiques',
+  boutiques_commentaires: 'Commentaires des boutiques', boutiques_signalements: 'Signalements des boutiques', photos: 'Photos du Social' };
+const MO = 1048576;
+// e = réponse de la fonction gf_etat. Renvoie les limites proches : [{ nom, texte }] (exporté pour les essais)
+export function limitesProches(e) {
+  const l = [], nb = x => (typeof x === 'number' && isFinite(x) ? x : 0);
+  for (const t of (e && Array.isArray(e.tables) ? e.tables : [])) {
+    if (!t || typeof t.nom !== 'string') continue;
+    const nom = NOM_LIMITE[t.nom] || t.nom.slice(0, 40);
+    if (nb(t.en_tout) > 0 && nb(t.n) >= SEUIL_LIMITE * t.en_tout) l.push({ nom: t.nom, texte: nom + ' : ' + nb(t.n) + ' sur ' + t.en_tout + ' aujourd’hui.' });
+    else if (nb(t.mo) > 0 && nb(t.octets) >= SEUIL_LIMITE * t.mo * MO) l.push({ nom: t.nom, texte: nom + ' : ' + Math.round(nb(t.octets) / MO) + ' Mo sur ' + t.mo + ' aujourd’hui.' });
+  }
+  const ph = e && e.photos;
+  if (ph && nb(ph.mo) > 0 && nb(ph.octets) >= SEUIL_LIMITE * ph.mo * MO) l.push({ nom: 'photos', texte: NOM_LIMITE.photos + ' : ' + Math.round(nb(ph.octets) / MO) + ' Mo sur ' + ph.mo + ' en tout.' });
+  return l;
+}
+export function texteLimites(proches) {
+  return { titre: proches.length === 1 ? 'Une limite est bientôt atteinte' : proches.length + ' limites sont bientôt atteintes',
+    texte: proches.map(x => x.texte).join(' ') + ' Au-delà, les envois sont refusés.' };
+}
+
 async function prevenirAdmins(env, titre, texte, lien) {
   const admins = await (await lire(env, '/rest/v1/stats_admins?select=user_id')).json();
   const comptes = (admins || []).map(a => a.user_id).filter(Boolean);
@@ -89,10 +113,20 @@ export async function verifierAlertes(env) {
     } catch (e) { /* idem */ }
   }
 
+  // Limites du jour de la base. Fonction absente (fichier SQL pas encore lancé) ou illisible : rien, on réessaie au prochain passage
+  try {
+    const r = await fetch(SUPA + '/rest/v1/rpc/gf_etat', { method: 'POST', headers: { ...entetes(env), 'content-type': 'application/json' }, body: '{}' });
+    if (r.ok) {
+      const dits = etat.limites && etat.limites.jour === jour() && Array.isArray(etat.limites.noms) ? etat.limites.noms : [];
+      const proches = limitesProches(await r.json()).filter(x => !dits.includes(x.nom));
+      if (proches.length) { etat.limites = { jour: jour(), noms: [...dits, ...proches.map(x => x.nom)] }; const t = texteLimites(proches); envois.push([t.titre, t.texte, '#/stats']); }
+    }
+  } catch (e) { /* idem */ }
+
   // On note d'abord, on envoie ensuite : deux passages en même temps n'envoient pas deux fois la même alerte
   if (JSON.stringify(etat) !== avant) await env.R2.put(ETAT, JSON.stringify(etat), { httpMetadata: { contentType: 'application/json' } });
   for (const [titre, texte, lien] of envois) {
-    try { await prevenirAdmins(env, titre, texte, lien); } catch (e) { /* pas de notification cette fois */ }
+    try { await prevenirAdmins(env, titre, texte, lien); } catch (e) { console.log('alerte: pas de notification cette fois', String(e)); }
   }
   // Mail d'invitation aux testeurs, dans leur langue (cloudflare/invitations.js)
   try {

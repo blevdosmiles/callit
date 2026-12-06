@@ -11,6 +11,20 @@ const LANGUES = 'fr,en,it,es,de';
 
 const H = env => ({ apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY, 'content-type': 'application/json' });
 const rest = (env, chemin, opt = {}) => fetch(SUPA + '/rest/v1/' + chemin, Object.assign({ headers: H(env) }, opt));
+// Lignes à contrôler. Une lecture refusée par la base est écrite dans le journal du Worker : sans cela, le contrôle s'arrête sans rien dire.
+async function aControler(env, chemin) {
+  const r = await rest(env, chemin).catch(() => null);
+  if (!r || !r.ok) { console.log('moderation: lecture refusée', r ? r.status : 'réseau', chemin.split('?')[0]); return []; }
+  const l = await r.json().catch(() => null);
+  return Array.isArray(l) ? l : [];
+}
+// Résultat noté sur la ligne. false = écriture refusée : le passage s'arrête là, sinon les mêmes lignes seraient
+// recontrôlées (et comptées par Sightengine) toutes les 5 minutes.
+async function noter(env, chemin, corps) {
+  const r = await rest(env, chemin, { method: 'PATCH', body: JSON.stringify(corps) }).catch(() => null);
+  if (!r || !r.ok) { console.log('moderation: écriture refusée', r ? r.status : 'réseau', chemin.split('?')[0]); return false; }
+  return true;
+}
 
 // Image douteuse ? true / false, ou null si Sightengine ne répond pas (on réessaiera au prochain passage)
 export async function imageDouteuse(env, url) {
@@ -40,19 +54,24 @@ export async function modererTout(env) {
   if (!env.SIGHTENGINE_USER || !env.SIGHTENGINE_SECRET || !env.SUPABASE_SERVICE_KEY) return;
   const depuis = new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString();
   // 1. publications
-  const ps = await rest(env, `sl_posts?controle=is.null&cree=gte.${depuis}&select=id,user_id,kind,carte,texte,a_valider&order=id.asc&limit=${MAX}`).then(r => r.ok ? r.json() : []).catch(() => []);
+  const ps = await aControler(env, `sl_posts?controle=is.null&cree=gte.${depuis}&select=id,user_id,kind,carte,texte,a_valider&order=id.asc&limit=${MAX}`);
   for (const p of ps) {
-    let photos = ((p.carte && p.carte.photos) || []).map(photoUrl).filter(Boolean);
-    if (p.kind === 'salle') { const s = await rest(env, `sl_salles?user_id=eq.${p.user_id}&select=vignette`).then(r => r.json()).catch(() => []); if (s[0] && photoUrl(s[0].vignette)) photos = [photoUrl(s[0].vignette)]; }
-    const res = await controler(env, p.texte, photos); if (!res) continue;
-    const corps = res === 'ok' ? (p.a_valider ? { controle: 'ok', cache: false, a_valider: false } : { controle: 'ok' }) : { controle: 'refuse', cache: true, a_valider: true, suspect: true };
-    await rest(env, `sl_posts?id=eq.${p.id}`, { method: 'PATCH', body: JSON.stringify(corps) });
-    if (p.kind === 'salle') await rest(env, `sl_salles?user_id=eq.${p.user_id}`, { method: 'PATCH', body: JSON.stringify(res === 'ok' ? { controle: 'ok', cache: false, a_valider: false } : { controle: 'refuse', cache: true }) });
+    // chaque publication à part : une ligne illisible ne retient pas les suivantes
+    try {
+      let photos = (p.carte && Array.isArray(p.carte.photos) ? p.carte.photos : []).map(photoUrl).filter(Boolean);
+      if (p.kind === 'salle') { const s = await rest(env, `sl_salles?user_id=eq.${p.user_id}&select=vignette`).then(r => r.json()).catch(() => []); if (Array.isArray(s) && s[0] && photoUrl(s[0].vignette)) photos = [photoUrl(s[0].vignette)]; }
+      const res = await controler(env, typeof p.texte === 'string' ? p.texte : '', photos); if (!res) continue;
+      const corps = res === 'ok' ? (p.a_valider ? { controle: 'ok', cache: false, a_valider: false } : { controle: 'ok' }) : { controle: 'refuse', cache: true, a_valider: true, suspect: true };
+      if (!await noter(env, `sl_posts?id=eq.${p.id}`, corps)) return;
+      if (p.kind === 'salle' && !await noter(env, `sl_salles?user_id=eq.${p.user_id}`, res === 'ok' ? { controle: 'ok', cache: false, a_valider: false } : { controle: 'refuse', cache: true })) return;
+    } catch (e) { console.log('moderation: publication', p && p.id, String(e)); }
   }
   // 2. commentaires : visibles tout de suite, masqués si le texte est douteux
-  const cs = await rest(env, `sl_commentaires?controle=is.null&cree=gte.${depuis}&select=id,texte&order=id.asc&limit=${MAX}`).then(r => r.ok ? r.json() : []).catch(() => []);
+  const cs = await aControler(env, `sl_commentaires?controle=is.null&cree=gte.${depuis}&select=id,texte&order=id.asc&limit=${MAX}`);
   for (const c of cs) {
-    const res = await controler(env, c.texte, []); if (!res) continue;
-    await rest(env, `sl_commentaires?id=eq.${c.id}`, { method: 'PATCH', body: JSON.stringify(res === 'ok' ? { controle: 'ok' } : { controle: 'refuse', cache: true }) });
+    try {
+      const res = await controler(env, typeof c.texte === 'string' ? c.texte : '', []); if (!res) continue;
+      if (!await noter(env, `sl_commentaires?id=eq.${c.id}`, res === 'ok' ? { controle: 'ok' } : { controle: 'refuse', cache: true })) return;
+    } catch (e) { console.log('moderation: commentaire', c && c.id, String(e)); }
   }
 }
