@@ -37,6 +37,12 @@ jobs:
       - name: Bases au format de l'appli
         continue-on-error: true
         run: python3 outils/donnees_appli.py && node outils/test_donnees_appli.js || { rm -rf data/appli; exit 1; }
+      - name: Numéro de version propre à cette copie de test
+        # Sans lui, un téléphone qui a déjà ouvert la copie garde l'ancien code en mémoire (sw.js ne change qu'à la mise
+        # en ligne de main) et ne voit pas les nouveaux envois de la PR (vu le 06/12/2026 sur la PR 318).
+        env:
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: sed -i "s/^const SITE = '[^']*'/const SITE = 'test-${SHA::9}'/" sw.js && grep -m1 "^const SITE" sw.js
       - name: Envoi de la copie de test
         uses: cloudflare/wrangler-action@v3
         with:

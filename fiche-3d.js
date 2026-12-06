@@ -105,8 +105,20 @@
     const card = el.querySelector('.f3d-card'), sh = el.querySelector('.f3d-sh'), spec = el.querySelector('.f3d-spec');
     const vivant = () => K === me && el.isConnected;
     me.fx = window.CallItReflets ? window.CallItReflets(c, el.querySelector('.f3d-f:not(.v)'), el, () => couleurs(src)) : null; // reflets selon la finition (fiche-reflets.js)
-    el.addEventListener('pointerdown', e => { const g = e.target.closest && e.target.closest('[data-go]'); me.drag = { x: e.clientX, y: e.clientY, a: me.ang, t: me.tilt, m: 0, go: g && el.contains(g) ? g.dataset.go : null }; me.to = null; try { el.setPointerCapture(e.pointerId); } catch (x) {} });
-    el.addEventListener('pointermove', e => { const d = me.drag; if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.m = Math.max(d.m, Math.abs(dx), Math.abs(dy)); me.ang = d.a + dx * .6; me.tilt = Math.max(-70, Math.min(70, d.t - dy * .35)); });
+    // Zoom à deux doigts (06/12/2026, demande de Jérémie pour voir la matière de près) : pendant le pincement la carte ne tourne pas
+    // et ne se retourne pas ; le milieu des doigts déplace la carte agrandie. Sur ordinateur, pincement du pavé tactile (ctrl + molette).
+    const doigts = new Map(), cw = el.querySelector('.f3d-cw'); me.z = 1; me.px = 0; me.py = 0;
+    const zoomer = () => { if (me.z < 1.03) { me.z = 1; me.px = me.py = 0; } cw.style.transform = me.z === 1 ? '' : `translate3d(${me.px}px,${me.py}px,0) scale(${me.z})`; el.classList.toggle('f3d-zoom', me.z > 1); };
+    const pince = () => { const [a, b] = [...doigts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+    el.addEventListener('pointerdown', e => { doigts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (doigts.size === 2) { const p = pince(); me.pin = { ...p, z: me.z, px: me.px, py: me.py }; me.drag = null; me.to = null; } }, true);
+    el.addEventListener('pointermove', e => { if (!doigts.has(e.pointerId)) return; doigts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (!me.pin || doigts.size < 2) return; const p = pince(), q = me.pin;
+      me.z = Math.max(1, Math.min(3.2, q.z * p.d / q.d)); const r = me.z / q.z; me.px = q.px * r + (p.x - q.x); me.py = q.py * r + (p.y - q.y); zoomer(); }, true);
+    const leve = e => { doigts.delete(e.pointerId); if (me.pin && doigts.size < 2) { me.drag = null; if (!doigts.size) me.pin = null; } };
+    el.addEventListener('pointerup', leve, true); el.addEventListener('pointercancel', leve, true);
+    el.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); me.z = Math.max(1, Math.min(3.2, me.z * Math.exp(-e.deltaY * .01))); zoomer(); }, { passive: false });
+    el.addEventListener('dblclick', () => { if (me.z > 1) { me.z = 1; zoomer(); } });
+    el.addEventListener('pointerdown', e => { if (me.pin) return; const g = e.target.closest && e.target.closest('[data-go]'); me.drag = { x: e.clientX, y: e.clientY, a: me.ang, t: me.tilt, m: 0, go: g && el.contains(g) ? g.dataset.go : null }; me.to = null; try { el.setPointerCapture(e.pointerId); } catch (x) {} });
+    el.addEventListener('pointermove', e => { const d = me.drag; if (!d || me.pin) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.m = Math.max(d.m, Math.abs(dx), Math.abs(dy)); me.ang = d.a + dx * .6; me.tilt = Math.max(-70, Math.min(70, d.t - dy * .35)); });
     const auDos = () => { const a = ((me.ang % 360) + 360) % 360; return a > 90 && a < 270; };
     const lache = () => { const d = me.drag; if (!d) return; me.drag = null;
       if (d.m < 6 && d.go && auDos()) { me.to = Math.round((me.ang + 14) / 180) * 180 - 14; aller(d.go, c); return; }
@@ -119,7 +131,7 @@
         const dt = Math.min(.1, (now - last) / 1000); last = now;
         if (me.to != null) { const k = reduit() ? 1 : Math.min(1, dt * 7); me.ang += (me.to - me.ang) * k; if (Math.abs(me.to - me.ang) < .3) { me.ang = me.to; me.to = null; me.flip = false; } }
         if (!me.drag && me.to != null && me.flip) me.tilt += (5 - me.tilt) * (reduit() ? 1 : Math.min(1, dt * 7)); // la carte reste penchée où on la laisse, sauf quand on la retourne
-        const sw = me.drag || me.to != null || reduit() ? 0 : Math.sin((now - me.t0) / 1400) * 6, A = me.ang + sw, rad = A * Math.PI / 180;
+        const sw = me.drag || me.to != null || me.z > 1 || reduit() ? 0 : Math.sin((now - me.t0) / 1400) * 6, A = me.ang + sw, rad = A * Math.PI / 180;
         card.style.transform = `rotateX(${me.tilt}deg) rotateY(${A}deg)`;
         spec.style.backgroundPosition = `${50 + Math.sin(rad) * 60}% 0`; if (me.fx) me.fx(A, me.tilt);
         sh.style.transform = `scaleX(${.35 + .65 * Math.abs(Math.cos(rad))})`;
