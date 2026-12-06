@@ -333,9 +333,10 @@
   }
   function addRow() {
     const sellN = collection.filter(it => it.sell && BYKEY.has(it.key)).length;
-    // Trois mots courts pour tenir sur une ligne : « + Une carte », « + Un set », « + Album » ; le nom complet reste pour les lecteurs d'écran
-    const b = (href, cls, label, full, extra = '') => `<a class="btn small${cls}" href="${href}" aria-label="${esc(F(full))}"${extra}>${I.plus}<span>${esc(F(label))}</span></a>`;
-    return `<div class="pad ce-add col-tools">${b('#/recherche', ' primary', 'Une carte', 'Ajouter une carte', ' data-col="addcard"')}${GAME !== 'sport' ? b('#/set', '', 'Un set', 'Ajouter un set') : ''}${PKM ? b('#/scan', '', 'Album', 'Scanner mon album') : ''}${sellN ? `<a class="btn small" href="#/revente">${SVG('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.6" cy="8.6" r="1.2"/>', 16)}<span>${esc(F('À revendre'))}</span><span class="num">(${sellN})</span></a>` : ''}</div>`;
+    // Deux entrées (Jérémie, 06/12/2026) : « Scanner » ouvre le même choix que l'accueil (une carte ou un album) ;
+    // le set se coche ici, dans la collection. Ajouter une carte par son nom : la Recherche (barre du bas).
+    const scan = window.CallItScanSheet ? `<button class="btn small primary" data-ce="scan">${I.cam}<span>${esc(F('Scanner'))}</span></button>` : `<a class="btn small primary" href="#/scanner">${I.cam}<span>${esc(F('Scanner'))}</span></a>`;
+    return `<div class="pad ce-add col-tools">${scan}${GAME !== 'sport' ? `<a class="btn small" href="#/set">${I.plus}<span>${esc(F('Ajouter un set'))}</span></a>` : ''}${sellN ? `<a class="btn small" href="#/revente">${SVG('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.6" cy="8.6" r="1.2"/>', 16)}<span>${esc(F('À revendre'))}</span><span class="num">(${sellN})</span></a>` : ''}</div>`;
   }
   function groupRow() {
     const opts = [['set', 'Sets'], ...(DB.ills && DB.ills.length ? [['ill', 'Illustrateurs']] : []), ...(PKM ? [['poke', 'Pokémon']] : []), ['lang', 'Langues'], ['none', 'Tout']];
@@ -351,7 +352,7 @@
     const head = `<div class="top top-start"><h1 class="title">${esc(title)}</h1><button class="iconbtn" data-ce="menu" aria-haspopup="dialog" aria-label="${esc(F('Plus d’options'))}">${I.more}</button></div>`;
     const rows = allRows();
     if (!rows.length && !sealedCol.length) {
-      return head + gamesRow() + seg() + `<div class="pad" style="margin-top:14px"><div class="panel stack ce-empty"><b>${esc(collection.length ? F('Aucune carte de {0} dans ta collection', GI.name) : F('Ta collection est vide'))}</b><div class="sub">${esc(F('Cherche une carte et touche « Ajouter à ma collection », scanne ton album page par page, ou coche les cartes d’un set.'))}</div></div></div>${addRow()}<div class="pad">${typeof importBox === 'function' ? importBox() : ''}</div>${tabs('collection')}`;
+      return head + gamesRow() + seg() + `<div class="pad" style="margin-top:14px"><div class="panel stack ce-empty"><b>${esc(collection.length ? F('Aucune carte de {0} dans ta collection', GI.name) : F('Ta collection est vide'))}</b><div class="sub">${esc(F('Scanne une carte ou tout ton album, ou coche les cartes d’un set.'))}</div></div></div>${addRow()}<div class="pad">${typeof importBox === 'function' ? importBox() : ''}</div>${tabs('collection')}`;
     }
     const al = colExtra('alert');
     return head + `<div class="pad">${valueBlock()}${window.CallItCompteur ? window.CallItCompteur.bloc() : ''}</div>${gamesRow()}${seg()}${toolsRow()}${addRow()}${al ? `<div class="pad">${al}</div>` : ''}${groupRow()}
@@ -416,6 +417,7 @@
     else if (a === 'menu') openMenu();
     else if (a === 'face') { const d = el.closest('dialog'); if (d) d.close(); openFaceSheet(); }
     else if (a === 'more') showMore();
+    else if (a === 'scan') window.CallItScanSheet();
     else if (a === 'clear') { e.preventDefault(); V.q = ''; const q = document.getElementById('ce-q'); if (q) { q.value = ''; q.focus(); } redrawList(); }
     else if (a === 'reset') { V.q = ''; V.f = { lang: '', cond: '', grade: '', rev: false, sell: false }; const q = document.getElementById('ce-q'); if (q) q.value = ''; redrawList(); }
   });
