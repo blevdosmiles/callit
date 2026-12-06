@@ -46,6 +46,7 @@ PRIVACY = {
 }
 CAN = {'fr': 'Avec CallIt!, tu peux :', 'en': 'With CallIt! you can:', 'de': 'Mit CallIt! kannst du:', 'es': 'Con CallIt! puedes:', 'it': 'Con CallIt! puoi:'}
 
+# Bouton : vert CallIt! #4cc98a, texte foncé (06/12 : l'ancien noir était invisible dans Gmail en thème sombre)
 # type : sujet, titre, texte, bouton (None = code), lien de secours + expiration
 T = {
     'confirmation': {
@@ -116,8 +117,8 @@ def body(kind, lg):
     out = [f'<h1 style="margin:0 0 12px;font-family:Georgia,\'Times New Roman\',serif;font-weight:700;font-size:28px;line-height:1.1;color:#16161a">{e(t["title"][lg])}</h1>',
            f'<p style="{p}">{brand(e(t["text"][lg]))}</p>']
     if t['button']:
-        out.append('<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 20px"><tr><td style="border-radius:999px;background:#16161a">'
-                   f'<a href="{{{{ .ConfirmationURL }}}}" style="display:inline-block;padding:13px 26px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:999px">{e(t["button"][lg])}</a></td></tr></table>')
+        out.append('<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 20px"><tr><td bgcolor="#4cc98a" style="border-radius:999px;background:#4cc98a;border:1px solid #2f9e66">'
+                   f'<a href="{{{{ .ConfirmationURL }}}}" style="display:inline-block;padding:13px 26px;font-size:15px;font-weight:700;color:#0b2a1a;text-decoration:none;border-radius:999px">{e(t["button"][lg])}</a></td></tr></table>')
     else:
         out.append('<div style="margin:8px 0 20px;padding:14px 0;text-align:center;font-family:Menlo,Consolas,monospace;font-size:30px;font-weight:700;letter-spacing:6px;color:#16161a;background:#ebebe8;border-radius:12px">{{ .Token }}</div>')
     if t.get('welcome'):
