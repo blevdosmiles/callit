@@ -164,7 +164,7 @@
 
   const here = () => parseHash().parts[0] === 'compteur';
   const dexOf = () => String(parseHash().parts[1] || '');
-  function draw() { const d = dexOf(); app.innerHTML = view(d); app.dataset.r = 'compteur'; document.title = F('Mes {0}', speciesName(d)) + ' · CallIt!'; }
+  function draw() { const d = dexOf(); app.innerHTML = view(d); app.dataset.r = 'compteur'; document.title = F('Mes {0}', speciesName(d) || 'Pokémon') + ' · CallIt!'; } // sans Pokémon choisi : « Mes Pokémon », pas « Mes »
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-cp]'); if (!b) return;
     e.preventDefault();
