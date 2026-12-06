@@ -45,8 +45,9 @@
   // une image venue d'un autre site ne s'affiche jamais. À compléter quand un jeu arrive avec un nouvel hébergeur.
   const AV_HOTES = new Set(['callitcards.com', 'www.callitcards.com', 'assets.tcgdex.net', 'images.pokemontcg.io', 'img.cardcorpus.com', 'cards.scryfall.io',
     'en.onepiece-cardgame.com', 'api.lorcana.ravensburger.com', 'cmsassets.rgpub.io', 'legendstory-production-s3-public.s3.amazonaws.com']);
-  const AV_OK = u => { if (typeof u !== 'string' || !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\/[A-Za-z0-9\/_.%~+-]{1,300}$/.test(u)) return false;
-    try { return AV_HOTES.has(new URL(u).hostname); } catch (e) { return false; } };
+  // Sur notre propre site, seulement le dossier des images de cartes (img/). Même règle dans la base : sl_av_ok, outils/supabase/garde-fous.sql.
+  const AV_OK = u => { if (typeof u !== 'string' || u.length > 400 || !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\/[A-Za-z0-9\/_.%~+-]+$/.test(u) || /(\.|%2e)(\.|%2e)/i.test(u)) return false;
+    try { const l = new URL(u); return AV_HOTES.has(l.hostname) && (!l.hostname.endsWith('callitcards.com') || /^\/img\/./.test(l.pathname)); } catch (e) { return false; } };
   const avStyle = a => `background:#888 url("${a.i}") ${+a.x || 0}% ${+a.y || 0}% / ${Math.round((+a.z || 2) * 100)}% auto no-repeat`;
   const av = (id, p, cl = '') => { const a = AV.get(id);
     return a && AV_OK(a.i) ? `<span class="so-av so-av-img ${cl}" data-u="${esc(id)}" style="${esc(avStyle(a))}" aria-hidden="true"></span>`

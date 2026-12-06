@@ -6567,6 +6567,14 @@ document.addEventListener('click', e => {
   else if (a === 'delacct') { e.preventDefault(); ask('Supprimer ton compte et ta collection en ligne ? La collection reste sur cet appareil. Tes analyses partagées sont effacées.', 'Supprimer', async () => {
     // Analyses partagées gardées dans le compte (cloudflare/comptes.js) : effacées d'abord, sinon on ne supprime pas le compte
     const jt = await jetonCompte(); if (jt) { const r = await fetch(SHARE_API + '/api/compte/effacer', { method: 'POST', headers: { authorization: 'Bearer ' + jt } }).catch(() => null); if (!r || !r.ok) { toast('Suppression impossible, réessaie'); return; } save('liensAvis', load('liensAvis', []).filter(x => !x.garde)); MESA = null; }
+    // Photos envoyées par le compte (publications du Social, erreurs d'impression) : son dossier dans les deux stockages est vidé avant le compte
+    const moi = me && me.id;
+    if (moi) for (const b of ['social', 'erreurs']) for (let i = 0; i < 50; i++) {
+      const l = await sb.storage.from(b).list(moi, { limit: 100 }).catch(() => null); if (!l || l.error) { toast('Suppression impossible, réessaie'); return; }
+      const noms = (l.data || []).filter(f => f && f.id && f.name).map(f => moi + '/' + f.name); if (!noms.length) break;
+      const r = await sb.storage.from(b).remove(noms).catch(() => null); if (!r || r.error) { toast('Suppression impossible, réessaie'); return; }
+      if (!(r.data || []).length) break;
+    }
     const { error } = await sb.rpc('supprimer_mon_compte'); if (error) { toast('Suppression impossible, réessaie'); return; } await sb.auth.signOut(); me = null; lastSync = null; save('lastSync', null); toast('Compte supprimé'); render(); }); }
   else if (a === 'slang') { sealedLang = el.dataset.v; render(); }
   else if (a === 'sadd') openSealedSheet(el.dataset.id, el.dataset.lang);
