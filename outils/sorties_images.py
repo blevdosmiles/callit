@@ -30,21 +30,23 @@ SORTES = [
 HERO = [r'élite|elite', r'présentoir|display', r'^booster$', r'à suspendre']
 
 def detourer(im):
-    """Fond blanc → transparent, en partant des bords (le blanc de la boîte reste)."""
-    im = im.convert('RGBA')
+    """Fond blanc → transparent, en partant des bords (le blanc de la boîte reste). Bord net et lisse (06/12/2026, Jérémie :
+    « bords rugueux ») : masque calculé en grand, rogné d'un pixel pour retirer le liseré blanc, adouci, puis réduit."""
+    from PIL import ImageFilter, ImageChops
+    im = im.convert('RGB')
     w, h = im.size
-    masque = Image.new('L', (w + 2, h + 2), 0)
-    gris = Image.new('RGB', (w + 2, h + 2), (255, 255, 255)); gris.paste(im.convert('RGB'), (1, 1))
-    ImageDraw.floodfill(gris, (0, 0), (255, 0, 255), thresh=18)
-    px = gris.load(); m = masque.load()
-    for y in range(h + 2):
-        for x in range(w + 2):
-            if px[x, y] == (255, 0, 255): m[x, y] = 255
-    fond = masque.crop((1, 1, w + 1, h + 1))
-    alpha = Image.eval(fond, lambda v: 255 - v)
-    im.putalpha(alpha)
-    bb = alpha.getbbox()
-    return im.crop(bb) if bb else im
+    cadre = Image.new('RGB', (w + 2, h + 2), (255, 255, 255)); cadre.paste(im, (1, 1))
+    ImageDraw.floodfill(cadre, (0, 0), (255, 0, 255), thresh=40)
+    r, g, b = cadre.split()
+    # fond = pixels repeints en magenta pur
+    fond = ImageChops.multiply(ImageChops.multiply(r.point(lambda v: 255 if v == 255 else 0), b.point(lambda v: 255 if v == 255 else 0)), g.point(lambda v: 255 if v == 0 else 0))
+    alpha = ImageChops.invert(fond).crop((1, 1, w + 1, h + 1))
+    alpha = alpha.filter(ImageFilter.MedianFilter(5))      # bouche les trous et les dents dues au bruit JPEG
+    alpha = alpha.filter(ImageFilter.MinFilter(5))         # rogne 2 px : plus de liseré blanc
+    alpha = alpha.filter(ImageFilter.GaussianBlur(1.2))    # bord doux
+    out = im.convert('RGBA'); out.putalpha(alpha)
+    bb = alpha.point(lambda v: 255 if v > 8 else 0).getbbox()
+    return out.crop(bb) if bb else out
 
 def main():
     os.makedirs(DOSSIER, exist_ok=True); os.makedirs(CACHE, exist_ok=True)
@@ -70,7 +72,7 @@ def main():
                 brut = lire(f"https://tcgplayer-cdn.tcgplayer.com/product/{q['productId']}_in_1000x1000.jpg")
                 if not brut: continue
                 im = detourer(Image.open(io.BytesIO(brut)))
-                im.thumbnail((640, 640))
+                im.thumbnail((640, 640), Image.LANCZOS)
                 im.save(os.path.join(DOSSIER, fichier), 'WEBP', quality=82, method=6)
             res['p'][nom] = 'img/sorties/' + fichier
             print(s['id'], nom, '→', q['name'])
