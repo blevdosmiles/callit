@@ -84,7 +84,7 @@
         // pas besoin de lire le texte (plusieurs secondes). Sinon on lit le texte, et les deux se combinent (fuseScan).
         const fr = grabFrame(true); let im = await drawing(fr);
         if (!V.on || !isScan()) break;
-        if (im && im.sure && im.group.length > 1) im = await codeBorne(fr, im);
+        if (im && im.sure && (im.group.length > 1 || (typeof scanSoeurs === 'function' && scanSoeurs(im.group).length))) im = await codeBorne(fr, im);
         if (im && im.sure && im.group.length === 1 && im.best <= 36 && im.gap >= 20) onText('', false, im); // dessin très net (sur nos photos, les bonnes cartes sont à ≤ 18)
         else if (sansTexte) onText('', false, im);
         else {
@@ -121,7 +121,7 @@
     try {
       const blob = src instanceof Blob ? src : await new Promise(ok => src.toBlob(ok, 'image/jpeg', 0.92));
       const c = blob && await scanCode(blob, eds);
-      if (c) return { ...im, group: [c], list: [{ c, d: im.best }, ...im.list.filter(x => x.c !== c)], gap: Math.max(im.gap, 20) };
+      if (c) return { ...im, group: [c], list: [{ c, d: im.best }, ...im.list.filter(x => x.c !== c)], gap: Math.max(im.gap, 20), code: true };
     } catch (e) { /* on garde le dessin seul */ }
     return im;
   }
@@ -144,13 +144,41 @@
   // langue), sinon les plus proches, puis celles du texte. Seulement dans les langues que je collectionne (Réglages) ; les cartes
   // de la région de la carte d'abord (texte occidental lu : « Weakness », « Faiblesse »… sinon carte asiatique).
   // Région de la session : langue choisie, sinon celle des cartes déjà scannées, sinon celle de ma collection, sinon l'image la plus proche
+  // Ordre des éditions au même dessin : celle que le dessin a vue de plus près, puis une édition normale avant une promo
+  // (Kirlia M2a 070 plutôt que la promo M-P 067, 06/12/2026)
+  const estPromo = c => /(^|-)P$|promo/i.test(String(c.set && c.set.id || '')) || /プロモ|promo/i.test(Object.values((c.set && c.set.name) || {}).join(' '));
+  function ordreRegion(im) {
+    const vu = im && im.list ? im.list.map(x => x.c) : [], rang = c => { const i = vu.indexOf(c); return i < 0 ? 999 : i; };
+    return (a, b) => rang(a) - rang(b) || estPromo(a) - estPromo(b);
+  }
+  function regSession() {
+    if (SS.lang) return ASIA.has(SS.lang) ? 'ja' : 'en';
+    const compte = xs => { const n = { ja: 0, en: 0 }; for (const it of xs) { const c = BYKEY.get(it.key); if (c && c.set) n[c.set.reg === 'en' ? 'en' : 'ja']++; } return n.ja > n.en ? 'ja' : n.en > n.ja ? 'en' : ''; };
+    return compte(SS.items) || compte(collection) || '';
+  }
   function editionDe(cs, im) {
     if (!cs.length) return null;
-    let reg = SS.lang ? (ASIA.has(SS.lang) ? 'ja' : 'en') : '';
-    const compte = xs => { const n = { ja: 0, en: 0 }; for (const it of xs) { const c = BYKEY.get(it.key); if (c && c.set) n[c.set.reg === 'en' ? 'en' : 'ja']++; } return n.ja > n.en ? 'ja' : n.en > n.ja ? 'en' : ''; };
-    if (!reg) reg = compte(SS.items) || compte(collection) || (im.list[0] && im.list[0].c.set && im.list[0].c.set.reg) || '';
-    const xs = reg ? cs.filter(c => c.set && c.set.reg === reg) : cs;
+    const reg = regSession() || (im.list[0] && im.list[0].c.set && im.list[0].c.set.reg) || '';
+    const xs = reg ? cs.filter(c => c.set && c.set.reg === reg) : cs.slice();
+    // la plus proche du dessin d'abord (Kirlia M2a 070 plutôt que la promo M-P 067 au même dessin)
+    xs.sort(ordreRegion(im));
     return xs[0] || cs[0];
+  }
+  /* Carte reconnue par le dessin dans la mauvaise région (Limonde française « Héros Transcendants » au lieu de la japonaise
+     M2a 050, même illustration) : on prend la même carte (même Pokémon, même illustrateur) dans la région de la session,
+     de préférence celle que le dessin a vue de près (06/12/2026, Jérémie). Rien n'est changé si le texte a désigné la carte. */
+  function versRegion(c, im, mt) {
+    if (!c || !c.set || (mt && mt.sure) || (im && im.code) || typeof sigCarte !== 'function') return c;
+    const reg = regSession() || c.set.reg;
+    // Bonne région et pas une promo : rien à changer. Une promo au même dessin qu'une carte de set : la carte de set,
+    // sauf si le code imprimé (lu) a dit la promo.
+    if (c.set.reg === reg && !estPromo(c)) return c;
+    const sg = sigCarte(c); if (!sg) return c;
+    let xs = CARDS.filter(x => x !== c && !x.x && x.set && x.set.reg === reg && sigCarte(x) === sg);
+    if (c.set.reg === reg) xs = xs.filter(x => !estPromo(x));
+    if (!xs.length) return c;
+    xs.sort(ordreRegion(im));
+    return xs[0];
   }
   function candidates(m, im, text) {
     let xs = [];
@@ -174,6 +202,7 @@
       const ed = editionDe(candidates(m, im, text), im);
       if (ed) { m.sure = true; m.results = [ed, ...m.results.filter(x => x !== ed)]; }
     }
+    if (m.sure && m.results[0]) { const r = versRegion(m.results[0], im, mt); if (r !== m.results[0]) m.results = [r, ...m.results.filter(x => x !== r)]; }
     const c = m.sure && m.results[0];
     // Carte reconnue par le dessin seul : il faut la voir deux fois de suite avant de l'ajouter (un reflet ou un bougé
     // peut ressembler une fois à une autre carte). Lue par le texte (numéro + nom) : ajoutée tout de suite, comme avant.
@@ -241,7 +270,7 @@
     let ok = 0, ko = 0; V.photos = files.length; drawHint();
     for (const f of files) {
       try {
-        const im = await drawing(f).then(im => im && im.sure && im.group.length > 1 ? codeBorne(f, im) : im);
+        const im = await drawing(f).then(im => im && im.sure && (im.group.length > 1 || (typeof scanSoeurs === 'function' && scanSoeurs(im.group).length)) ? codeBorne(f, im) : im);
         const net = im && im.sure && im.group.length === 1 && im.best <= 36 && im.gap >= 20;
         const text = net || sansTexte ? '' : await lireBorne(await prepImage(f));
         if (onText(text, true, im)) ok++; else ko++;
