@@ -88,7 +88,7 @@
     SC.files[f] = file; if (window.CallItEtape) CallItEtape('parcours/2-photo-' + f);
     // La lecture de la carte part une fois la photo en place : jamais pendant le calage (son render() refermait le calage et
     // la photo du recto était perdue, 30/11/2026). Coins pas trouvés : elle part au retour sur cet écran.
-    if (res.ok) { if (CTR.img) CTR.okd.add(CTR.img); render(); if (f === 'recto') lireCarte(file); return; }
+    if (res.ok) { if (CTR.img) CTR.okd.add(CTR.img); render(); if (f === 'recto') lireCarte(file); if (SC.det.length) redevine().then(render); return; }
     if (f === 'recto') SC.lireApres = file;
     ouvrirCalage(); // coins pas trouvés : la personne cale la carte elle-même
   }
@@ -148,10 +148,7 @@
     const [ir, iv] = await Promise.all([charge(imgOf('recto')), charge(imgOf('verso'))]), h = teintes(im);
     return commun(h, teintes(iv, bordsDe('verso'))) - commun(h, teintes(ir, bordsDe('recto')));
   }
-  async function devine(im) {
-    if (!imgOf('verso') || !imgOf('recto')) return 'recto';
-    try { return (await ecart(im)) > 0 ? 'verso' : 'recto'; } catch (e) { return 'recto'; }
-  }
+
   // Type deviné : la carte entière sur la photo = sous la lampe (2 au plus par face), sinon un gros plan. La personne peut changer.
   function devineType(c, f) {
     let entiere = false; try { const d = R().detectCorners && R().detectCorners(c); entiere = !!(d && d.ok); } catch (e) { entiere = false; }
@@ -168,8 +165,8 @@
         const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
         const th = document.createElement('canvas'); th.width = 120; th.height = 120;
         const s2 = Math.max(120 / c.width, 120 / c.height); th.getContext('2d').drawImage(c, (120 - c.width * s2) / 2, (120 - c.height * s2) / 2, c.width * s2, c.height * s2);
-        const url = c.toDataURL('image/jpeg', 0.9), f = await devine(c), im2 = await charge(url);
-        SC.det.push({ id: 'd' + (++NUM), url, th: th.toDataURL('image/jpeg', 0.85), face: f, type: devineType(im2, f) });
+        const url = c.toDataURL('image/jpeg', 0.9), e = imgOf('verso') && imgOf('recto') ? await ecart(c).catch(() => 0) : -1, f = e > 0 ? 'verso' : 'recto', im2 = await charge(url);
+        SC.det.push({ id: 'd' + (++NUM), url, th: th.toDataURL('image/jpeg', 0.85), face: f, deux: e !== -1 && Math.abs(e) < 0.08, type: devineType(im2, f) });
       } catch (e) { rate++; }
     }
     SC.busy = ''; render();
@@ -287,14 +284,19 @@
     analyser();
   }
   // Photos sous la lampe : recalées sur la photo à plat de leur face (lumiere.js) ; carte pas retrouvée = gros plan
+  // Face de chaque détail redevinée dès que le recto et le verso sont là (06/12/2026 : les pastilles restaient « R » jusqu'au
+  // lancement). Choisie par la personne : on garde. Pas sûr : « R·V », le détail partira avec les deux faces.
+  async function redevine() {
+    for (const x of SC.det) { x.deux = false; if (!imgOf('verso') || !imgOf('recto') || x.faceChoisie) continue;
+      try { const e = await ecart(await charge(x.url)); x.face = e > 0 ? 'verso' : 'recto'; x.deux = Math.abs(e) < 0.08; } catch (e) { x.deux = true; } }
+  }
   async function preparer() {
     SC.busy = 'prep'; render(); await souffle();
     // La face de chaque détail est redevinée au lancement, avec le recto et le verso enfin là (05/12/2026, Mew de Francesco :
     // 4 coins du verso ajoutés avant le verso étaient restés « R » et partaient avec le recto). Choisie par la personne : on garde.
     // Pas sûr (écart sous 0,08 en teintes) : le détail part avec les deux faces, l'IA écarte celui
     // qui montre l'autre face (consigne BORDS_GROS).
-    for (const x of SC.det) { x.deux = false; if (!imgOf('verso') || x.faceChoisie) continue;
-      try { const e = await ecart(await charge(x.url)); x.face = e > 0 ? 'verso' : 'recto'; x.deux = Math.abs(e) < 0.08; } catch (e) { x.deux = true; } }
+    await redevine();
     const o = parFace(), prep = SC.prep = { recto: { p: [], g: [] }, verso: { p: [], g: [] } };
     for (const f of FACES) for (const x of trie(o[f])) {
       if (x.type === 'lampe' && prep[f].p.length < 2 && window.CallItLumiere && CallItLumiere.lampe) {
@@ -376,7 +378,7 @@
   }
   function details() {
     const n = SC.det.length, busy = SC.busy === 'det', off = SC.busy ? ' disabled' : '', v = !!imgOf('verso');
-    const ths = SC.det.map((x, i) => `<button type="button" class="scn-th" data-sc="voir" data-i="${i}" aria-label="${esc(T('Détail {0}', i + 1))}"${off}><img src="${x.th}" alt="">${v ? `<small>${x.face === 'verso' ? 'V' : 'R'}</small>` : ''}${x.type === 'lampe' ? `<i class="scn-lampe" aria-label="${esc(T('Angles'))}">${LAMPE}</i>` : ''}</button>`).join('');
+    const ths = SC.det.map((x, i) => `<button type="button" class="scn-th" data-sc="voir" data-i="${i}" aria-label="${esc(T('Détail {0}', i + 1))}"${off}><img src="${x.th}" alt="">${v ? `<small>${x.deux && x.type === 'gros' ? 'R·V' : x.face === 'verso' ? 'V' : 'R'}</small>` : ''}${x.type === 'lampe' ? `<i class="scn-lampe" aria-label="${esc(T('Angles'))}">${LAMPE}</i>` : ''}</button>`).join('');
     const plus = busy ? '<span class="scn-th scn-plus"><span class="lum-spin" aria-hidden="true"></span></span>'
       : n < MAXD ? `<label class="scn-th scn-plus" aria-label="${esc(T('Ajouter'))}"><span aria-hidden="true">+</span><input type="file" accept="image/*" multiple class="sr" data-scdet="1"${off}></label>` : '';
     const vides = Array.from({ length: Math.max(0, MAXD - n - 1) }, () => '<span class="scn-th scn-libre"></span>').join('');
