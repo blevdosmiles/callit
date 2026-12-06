@@ -11,9 +11,10 @@
 
 import { vivante } from './comptes.js';
 import { lirePoints, poidsDe, rangDe, pseudos, recalculer } from './points.js';
+import { marque } from './limites.js';
 const DOSSIER = 'analyses/';
 const TYPES = ['rayure', 'pli', 'tache', 'coin_blanchi', 'coin_arrondi', 'bord_blanchi', 'eclat', 'autre'];
-const MAX_AVIS = 300, MAX_DEF = 8, MAX_VOTES = 80;
+const MAX_AVIS = 300, MAX_DEF = 8, MAX_VOTES = 80, MAX_SIGNALEMENTS = 100;
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*' } });
 const pc = x => Number.isFinite(+x) && +x >= 0 && +x <= 100 ? Math.round(+x * 10) / 10 : null;
@@ -130,6 +131,7 @@ export async function routesAvis(request, env, url, cleDe, tropDEnvois, estPropr
   const brut = await request.text();
   if (brut.length > 6000) return json({ erreur: 'trop gros' }, 413);
   let d; try { d = JSON.parse(brut || '{}'); } catch (e) { return json({ erreur: 'illisible' }, 400); }
+  if (!d || typeof d !== 'object') return json({ erreur: 'illisible' }, 400);
 
   if (quoi === 'avis' && meth === 'POST') {
     if (typeof d.app !== 'string' || !/^[a-z0-9]{16,40}$/.test(d.app)) return json({ erreur: 'appareil' }, 400);
@@ -146,7 +148,20 @@ export async function routesAvis(request, env, url, cleDe, tropDEnvois, estPropr
     if (!ancien && a.uid && u !== a.uid) await prevenir(env, code, a);
     return json({ ok: true, id: h.slice(0, 6) });
   }
-  if (quoi === 'signaler' && meth === 'POST') { a.sign = (a.sign || 0) + 1; a.signImg = (a.signImg || 0) + 1; await ecrireAnalyse(env, code, a); return json({ ok: true }); }
+  // Un signalement par visiteur et par lien (06/12/2026). La connexion et l'appareil laissent chacun une marque courte
+  // dans l'analyse (cloudflare/limites.js : ni l'adresse ni le numéro de l'appareil ne sont gardés). Si l'une des deux
+  // y est déjà, la réponse est la même mais le signalement ne compte pas une 2e fois.
+  if (quoi === 'signaler' && meth === 'POST') {
+    const marques = [await marque(request, 'signalement|' + code)];
+    if (typeof d.app === 'string' && /^[a-z0-9]{16,40}$/.test(d.app)) marques.push('a' + (await empreinte('signalement|' + d.app + code)).slice(0, 6));
+    const vues = Array.isArray(a.sigs) ? a.sigs : [];
+    if (!marques.some(x => vues.includes(x)) && (a.signImg || 0) < MAX_SIGNALEMENTS) {
+      a.sigs = [...vues, ...marques];
+      a.sign = (a.sign || 0) + 1; a.signImg = (a.signImg || 0) + 1;
+      await ecrireAnalyse(env, code, a);
+    }
+    return json({ ok: true });
+  }
   if (quoi === 'masquer' && meth === 'POST') {
     if (!proprio) return json({ erreur: 'introuvable' }, 404);
     if (typeof d.par === 'string' && /^[a-f0-9]{64}$/.test(d.par)) { const s = new Set(a.masque || []); if (d.annuler) s.delete(d.par); else s.add(d.par); a.masque = [...s].slice(-200); }
