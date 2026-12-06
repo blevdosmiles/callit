@@ -99,8 +99,8 @@
 /* Vraies photos de l'erreur (06/12/2026) : 2 vignettes à gauche, la source et « J'ai cette erreur » à côté */
 .dc-vraies { display: flex; align-items: center; gap: 12px; padding: 10px 0 2px; border-top: 1px solid var(--line); margin-top: 4px; }
 .dc-vph { display: flex; gap: 6px; flex: none; }
-.dc-vimg { padding: 0; border: 0; background: var(--soft); border-radius: 6px; overflow: hidden; height: 92px; cursor: zoom-in; }
-.dc-vimg img { display: block; height: 92px; width: auto; max-width: 110px; object-fit: cover; }
+.dc-vimg { padding: 0; border: 0; background: var(--soft); border-radius: 6px; overflow: hidden; height: 104px; cursor: zoom-in; }
+.dc-vimg img { display: block; height: 104px; width: auto; max-width: 128px; object-fit: cover; }
 .dc-vtx { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
 .dc-vtx .small { color: var(--muted); }
 .dc-vtx a { color: inherit; }

@@ -144,7 +144,7 @@
     const m = ((membres && membres[ie]) || []).filter(x => /^[0-9a-f-]{36}\/e\d{1,4}-[a-z0-9]{6,24}\.jpg$/.test(x.chemin)).slice(0, 2)
       .map(x => ({ u: SUPA.url + '/storage/v1/object/public/erreurs/' + x.chemin, cred: F('Photo de {0}', x.pseudo || tr('un membre')) }));
     const f = P && P.e && P.e[ie], so = f && P.sources && P.sources[f.src];
-    const fo = f && so ? f.ph.slice(0, 2).map(([ch]) => ({ u: P.base + ch, cred: '' })) : [];
+    const fo = f && so ? f.ph.slice(0, 2).reverse().map(([ch]) => ({ u: P.base + ch, cred: '' })) : []; // le gros plan d'abord
     const L = (m.length ? m : fo);
     const credit = m.length ? esc(m[0].cred) : so ? `${esc(tr('Photos :'))} <a href="${esc(so.lien)}" target="_blank" rel="noopener">${esc(so.auteur)}, ${esc(so.site)} ↗</a>` : esc(tr('Pas encore de photo de cette erreur.'));
     const btn = `<button class="linkbtn dc-jai" data-so="photoerreur" data-e="${ie}" data-j="${esc(GAME)}">${esc(tr('J’ai cette erreur : envoyer ma photo'))}</button>`;
@@ -157,9 +157,14 @@
   function ficheErreur(k = 0) {
     if (UI !== 'fr' || typeof ERR_JEU !== 'function' || !ERR_JEU()) return '';
     const E = data.erreurs; if (!E) { lire('erreurs', 'data/erreurs.json'); return ''; }
-    const l = Object.entries(E.cartes || {}).filter(([k, ix]) => ok(BYKEY.get(k)) && ix.some(i => E.e[i] && ['corrigee', 'variante', 'encre'].includes(E.e[i][0])));
+    const bon = i => E.e[i] && ['corrigee', 'variante', 'encre'].includes(E.e[i][0]);
+    const P = data.photos; if (!P) { lire('photos', 'data/erreurs-photos.json'); return ''; } lireMembres();
+    const aPhoto = i => bon(i) && ((P.e && P.e[i]) || (membres && membres[i]));
+    let l = Object.entries(E.cartes || {}).filter(([k, ix]) => ok(BYKEY.get(k)) && ix.some(bon));
+    // 2 fiches sur 3 : une erreur dont on a une vraie photo (Jérémie veut voir l'erreur sur une vraie carte)
+    const lp = l.filter(([, ix]) => ix.some(aPhoto)); if (lp.length && k % 3 !== 2) l = lp;
     const t = tirer(l, 1 + 4 * k); if (!t) return '';
-    const c = BYKEY.get(t[0]), ie = t[1].find(i => E.e[i] && ['corrigee', 'variante', 'encre'].includes(E.e[i][0])), e = E.e[ie];
+    const c = BYKEY.get(t[0]), ie = t[1].find(aPhoto) ?? t[1].find(bon), e = E.e[ie];
     const Z = data.zones; if (!Z) lire('zones', 'data/erreurs-zones.json');
     const so = (typeof ERR_SORTE !== 'undefined' && ERR_SORTE[e[0]]) || [e[0]];
     return fiche({ c, mur: Z && Z[ie] ? murCarte(c, Z[ie]) : null, sorte: 'Erreur d’impression', droite: setName(c.set), titre: esc(F(TITRE_ERR[e[0]] || '{0} : erreur connue', cardName(c))),
