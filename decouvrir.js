@@ -16,7 +16,7 @@
 
   const MAX_ENVIES = 10; // demandes eBay par affichage, une à la fois (le serveur limite les demandes par minute)
   let ebayEtat = { cle: '', charge: false, fait: 0 };
-  const data = { erreurs: null, cameos: null, artistes: null, sorties: null };
+  const data = { erreurs: null, cameos: null, artistes: null, sorties: null, sortiesImg: null };
   const pris = {};
   function lire(nom, url) {
     if (pris[nom]) return; pris[nom] = 1;
@@ -167,9 +167,14 @@
     const mois = d.toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' });
     const nom = (s.n && (s.n[UI] || s.n.en || Object.values(s.n)[0])) || '';
     const src = (s.src || [])[0];
-    const mur = `<a class="dc-mur dc-date" href="#/sorties">${s.d.length > 7 ? `<b>${d.getDate()}</b>` : ''}<span>${esc(mois)}</span></a>`;
+    // Photos des produits (06/12/2026, Jérémie : « on pourrait pas mettre l'ETB ? ») : outils/sorties_images.py, catalogue TCGplayer
+    const SI = data.sortiesImg; if (!SI) lire('sortiesImg', 'data/sorties-images.json');
+    const ph = SI && SI[s.id], quandTxt = s.d.length > 7 ? d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' }) : mois;
+    const mur = ph && ph.hero ? `<a class="dc-mur dc-prod" href="#/sorties"><span class="so-tilt obj"><img src="${esc(ph.hero)}" alt="" draggable="false"></span><span class="dc-quand">${esc(quandTxt)}</span></a>`
+      : `<a class="dc-mur dc-date" href="#/sorties">${s.d.length > 7 ? `<b>${d.getDate()}</b>` : ''}<span>${esc(mois)}</span></a>`;
+    const vign = n => ph && ph.p && ph.p[n] ? `<img class="dc-prod-i" src="${esc(ph.p[n])}" alt="" loading="lazy">` : (typeof SEAL_ICON === 'function' ? SEAL_ICON(sorteProduit(n), 20) : '');
     return fiche({ mur, sorte: 'Sortie', droite: (GAMES[GAME] ? GAMES[GAME].name : '') + ', ' + tr(s.zone === 'jp' ? 'Japon' : 'Europe'), titre: esc(nom),
-      corps: (s.info && UI === 'fr' ? `<p class="dc-p">${esc(s.info)}</p>` : '') + ((s.p || []).length ? `<ul class="dc-prods">${s.p.map(([n, q]) => `<li>${typeof SEAL_ICON === 'function' ? SEAL_ICON(sorteProduit(n), 20) : ''}<span>${esc(tr(n))}${q ? ` <small>× ${q}</small>` : ''}</span></li>`).join('')}</ul>` : ''), src: src ? `${esc(tr('Source :'))} <a href="${esc(src.u)}" target="_blank" rel="noopener">${esc(src.t)}</a>` : '',
+      corps: (s.info && UI === 'fr' ? `<p class="dc-p">${esc(s.info)}</p>` : '') + ((s.p || []).length ? `<ul class="dc-prods">${s.p.map(([n, q]) => `<li>${vign(n)}<span>${esc(tr(n))}${q ? ` <small>× ${q}</small>` : ''}</span></li>`).join('')}</ul>` : ''), src: src ? `${esc(tr('Source :'))} <a href="${esc(src.u)}" target="_blank" rel="noopener">${esc(src.t)}</a>` : '',
       bouton: 'Me prévenir', href: '#/sorties', part: [location.origin + location.pathname + '#/sorties', nom] });
   }
 
