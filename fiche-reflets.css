@@ -1,0 +1,98 @@
+/* CallIt! · reflets de la carte 3D selon sa finition (fiche-reflets.js).
+   .f3d-fx couvre la carte ; pour un holo il se limite à l'illustration, pour un reverse il couvre tout sauf elle.
+   Fluide sur téléphone : chaque couche est deux fois plus grande que la carte, dessinée une fois, et seulement déplacée
+   (transform) quand la carte tourne ; --li (force de la lumière) ne change que l'opacité. Rien n'est redessiné. */
+.f3d-fx { position: absolute; inset: 0; pointer-events: none; display: none; overflow: hidden; border-radius: 11px; }
+.f3d-fx > i { position: absolute; left: -50%; top: -50%; width: 200%; height: 200%; display: none; opacity: 0; will-change: transform, opacity;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0, rgba(0,0,0,.6) 20%, rgba(0,0,0,.18) 42%);
+          mask-image: radial-gradient(circle at 50% 50%, #000 0, rgba(0,0,0,.6) 20%, rgba(0,0,0,.18) 42%); }
+.f3d-f[data-fx]:not([data-fx=""]) .f3d-fx { display: block; }
+
+/* Les trois couches de base (tailles en % de la couche, qui fait deux fois la carte) */
+.fx-arc { mix-blend-mode: color-dodge; background-size: 180% 180%;
+  background-image: repeating-linear-gradient(112deg, hsl(350 90% 62%) 0%, hsl(45 95% 60%) 5%, hsl(140 80% 58%) 10%, hsl(195 90% 60%) 15%, hsl(265 85% 66%) 20%, hsl(350 90% 62%) 25%); }
+.fx-tex { mix-blend-mode: overlay; -webkit-mask-image: none; mask-image: none;
+  background-image: repeating-radial-gradient(circle at 40% 80%, rgba(255,255,255,.95) 0 1px, transparent 1.3px 3.4px),
+                    repeating-linear-gradient(-38deg, rgba(255,255,255,.35) 0 .7px, transparent .9px 5px); }
+.fx-pail { mix-blend-mode: color-dodge; background-image: var(--t-pail), var(--t-pail); background-size: 84px 84px, 116px 116px; background-position: 0 0, 37px 13px; }
+
+/* Holo : seulement l'illustration */
+.f3d-f[data-fx="holo"] .f3d-fx { inset: auto; left: var(--ax); top: var(--ay); width: var(--aw); height: var(--ah); }
+.f3d-f[data-fx="holo"] .fx-arc { display: block; opacity: calc(var(--li) * .8); background-size: 110% 110%; }
+.f3d-f[data-fx="holo"] .fx-pail { display: block; opacity: calc(var(--li) * .7); }
+
+/* Reverse : toute la carte sauf l'illustration */
+.f3d-f[data-fx="reverse"] .f3d-fx { -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% 100% no-repeat, linear-gradient(#000 0 0) var(--mx) var(--my) / var(--aw) var(--ah) no-repeat;
+  -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) 0 0 / 100% 100% no-repeat exclude, linear-gradient(#000 0 0) var(--mx) var(--my) / var(--aw) var(--ah) no-repeat; }
+.f3d-f[data-fx="reverse"] .fx-arc { display: block; opacity: calc(.25 + var(--li) * .7); background-size: 100% 100%; }
+.f3d-f[data-fx="reverse"] .fx-pail { display: block; opacity: 1; }
+.f3d-f[data-fx="reverse"] .fx-tex { display: block; opacity: calc(var(--li) * .6); }
+
+/* Holo sur toute la carte (V, VMAX, ex, double rare…) : larges bandes */
+.f3d-f[data-fx="pleine"] .fx-arc { display: block; opacity: calc(var(--li) * .6); background-size: 120% 120%; }
+
+/* Pleine illustration texturée : bandes de couleur + gravure en relief qui accroche la lumière */
+.f3d-f[data-fx="texture"] .fx-arc { display: block; opacity: calc(var(--li) * .5); background-size: 120% 120%; }
+.f3d-f[data-fx="texture"] .fx-tex { display: block; opacity: var(--li); }
+
+/* Mew RGB : gravure en relief et reflet de la couleur de la carte (rouge, vert ou bleu) */
+.f3d-f[data-fx="rgb"] .fx-arc { display: block; opacity: calc(var(--li) * .75); background-size: 110% 110%;
+  background-image: repeating-linear-gradient(112deg, hsl(var(--rgb-h) 95% 55%) 0%, hsl(var(--rgb-h) 100% 82%) 7%, hsl(calc(var(--rgb-h) + 25) 90% 60%) 13%, hsl(var(--rgb-h) 95% 55%) 25%); }
+.f3d-f[data-fx="rgb"] .fx-tex { display: block; opacity: var(--li); }
+.f3d-f[data-fx="rgb"] .fx-pail { display: block; opacity: calc(var(--li) * .4); }
+
+/* Arc-en-ciel (rares secrètes) : couleurs plus serrées, gravure, paillettes */
+.f3d-f[data-fx="arcenciel"] .fx-arc { display: block; opacity: calc(var(--li) * .7); background-size: 90% 90%; }
+.f3d-f[data-fx="arcenciel"] .fx-tex { display: block; opacity: calc(var(--li) * .7); }
+.f3d-f[data-fx="arcenciel"] .fx-pail { display: block; opacity: calc(var(--li) * .45); }
+
+/* Or : reflet doré et paillettes */
+.f3d-f[data-fx="or"] .fx-arc { display: block; opacity: calc(var(--li) * .8); mix-blend-mode: overlay; background-size: 130% 130%;
+  background-image: repeating-linear-gradient(112deg, #fff4c4 0%, #d9a43a 6%, #fff0a8 11%, #9c6a1a 18%, #fff4c4 25%); }
+.f3d-f[data-fx="or"] .fx-tex { display: block; opacity: calc(var(--li) * .7); }
+.f3d-f[data-fx="or"] .fx-pail { display: block; opacity: calc(var(--li) * .65); }
+
+/* Chromatique : pluie de paillettes argent */
+.f3d-f[data-fx="paillettes"] .fx-pail { display: block; opacity: calc(var(--li) * .85); }
+.f3d-f[data-fx="paillettes"] .fx-arc { display: block; opacity: calc(var(--li) * .3); }
+
+/* Cristal (e-Card) et radieuse : éclats qui scintillent sur toute la carte */
+.f3d-f[data-fx="cristal"] .fx-arc { display: block; opacity: calc(var(--li) * .55); background-size: 110% 110%; }
+.f3d-f[data-fx="cristal"] .fx-pail { display: block; opacity: calc(var(--li) * .9); background-image: var(--t-ecl), var(--t-ecl); background-size: 96px 96px, 132px 132px; }
+
+/* Choix « Normale / Reverse » : deux petites pastilles en haut à droite de la scène */
+.f3d-rev { position: absolute; top: 8px; right: 8px; z-index: 2; display: flex; padding: 3px; gap: 2px; border-radius: 999px;
+  background: rgba(11,15,30,.62); border: 1px solid rgba(255,255,255,.22); }
+.f3d-rev button { font: 600 11.5px/1 var(--sans, system-ui); padding: 5px 10px; border: 0; border-radius: 999px; cursor: pointer; color: rgba(241,242,248,.75); background: transparent; }
+.f3d-rev button[aria-pressed="true"] { background: #f1f2f8; color: #0b0f1e; }
+@media (prefers-reduced-motion: reduce) { .f3d-fx > i { opacity: .25 !important; } }
+
+/* Textures du jeu (cartes Écarlate et Violet et Méga-Évolution) : le vrai masque du foil remplace la fenêtre dessinée,
+   et la gravure en relief prend la lumière qui glisse */
+.f3d-f[data-vrai][data-fx] .f3d-fx { inset: 0; left: 0; top: 0; width: auto; height: auto;
+  -webkit-mask: var(--m) 0 0 / 100% 100% no-repeat; -webkit-mask-composite: source-over;
+          mask: var(--m) 0 0 / 100% 100% no-repeat add; }
+.f3d-f[data-vrai] .fx-arc { opacity: calc(var(--li) * .55) !important; mix-blend-mode: overlay; } /* overlay et non color-dodge : les couleurs gardent leur contraste (retour de Jérémie, 06/12) */
+/* Foil des cartes Écarlate et Violet / Méga-Évolution : surtout argenté, la couleur seulement en liseré du reflet (06/12) */
+.f3d-f[data-vrai] .fx-arc { background-image: repeating-linear-gradient(112deg, transparent 0%, transparent 5%, hsl(195 70% 72%) 8%, #fff 10%, #f4f6fa 12%, hsl(320 60% 80%) 14%, transparent 17%, transparent 25%); }
+.f3d-f[data-vrai] .fx-pail { opacity: calc(var(--li) * .2) !important; }
+.f3d-f[data-vrai] .fx-tex { display: none !important; }
+.fx-etch { position: absolute; inset: 0; display: none; overflow: hidden; mix-blend-mode: soft-light; opacity: 1;
+  -webkit-mask: var(--e) 0 0 / 100% 100% no-repeat; mask: var(--e) 0 0 / 100% 100% no-repeat; }
+.fx-etch > i { position: absolute; left: -50%; top: -50%; width: 200%; height: 200%; display: block; opacity: 1; -webkit-mask-image: none; mask-image: none; will-change: transform;
+  background: linear-gradient(112deg, transparent 22%, #fff 42%, hsl(190 90% 80%) 49%, hsl(300 85% 82%) 55%, transparent 74%); opacity: calc(var(--li) * .55); }
+.f3d-f[data-etch] .fx-etch, .f3d-f[data-etch] .fx-etch-ombre, .f3d-f[data-etch] .fx-etch-lum { display: block; }
+/* Relief du papier gravé : la gravure en ombre d'un côté et en éclat de l'autre, décalées de 1 à 2 px selon la lumière
+   (déplacées par transform, sans redessin) */
+.fx-etch-ombre, .fx-etch-lum { position: absolute; inset: 0; display: none; pointer-events: none; will-change: transform;
+  -webkit-mask: var(--e) 0 0 / 100% 100% no-repeat; mask: var(--e) 0 0 / 100% 100% no-repeat; }
+.fx-etch-ombre { mix-blend-mode: multiply; background: rgba(0,0,0,.2); }
+.fx-etch-lum { mix-blend-mode: soft-light; background: rgba(255,255,255,calc(.15 + var(--li) * .25)); }
+.f3d-f[data-etch] .fx-tex { display: none !important; }
+
+/* Gravure en pleine définition : image en niveaux de gris (blanc = trait gravé), lue en luminance. Les traits fins
+   se voient comme sur la vraie carte : éclat d'un côté, ombre de l'autre, et la bande de lumière qui glisse */
+.f3d-f[data-etch="hd"] .fx-etch, .f3d-f[data-etch="hd"] .fx-etch-ombre, .f3d-f[data-etch="hd"] .fx-etch-lum { -webkit-mask-source-type: luminance; mask-mode: luminance; }
+.f3d-f[data-etch="hd"] .fx-etch-ombre { background: rgba(0,0,0,.3); }
+.f3d-f[data-etch="hd"] .fx-etch-lum { mix-blend-mode: overlay; background: rgba(255,255,255,calc(.06 + var(--li) * .3)); } /* overlay : le noir du texte reste noir */
+.f3d-f[data-etch="hd"] .fx-etch { mix-blend-mode: overlay; }
