@@ -75,9 +75,12 @@
 .f3d-f[data-vrai] .fx-arc { opacity: calc(.15 + var(--li) * .85) !important; }
 .f3d-f[data-vrai] .fx-pail { opacity: calc(var(--li) * .55) !important; }
 .f3d-f[data-vrai] .fx-tex { display: none !important; }
-.fx-etch { position: absolute; inset: 0; display: none; overflow: hidden; mix-blend-mode: overlay; opacity: calc(.35 + var(--li) * .65);
+.fx-etch { position: absolute; inset: 0; display: none; overflow: hidden; mix-blend-mode: overlay; opacity: 1; background: rgba(255,255,255,.38);
   -webkit-mask: var(--e) 0 0 / 100% 100% no-repeat; mask: var(--e) 0 0 / 100% 100% no-repeat; }
 .fx-etch > i { position: absolute; left: -50%; top: -50%; width: 200%; height: 200%; display: block; opacity: 1; -webkit-mask-image: none; mask-image: none; will-change: transform;
-  background: linear-gradient(112deg, rgba(255,255,255,.15) 30%, #fff 46%, hsl(190 90% 75%) 50%, hsl(300 80% 80%) 54%, rgba(255,255,255,.15) 70%); }
-.f3d-f[data-etch] .fx-etch { display: block; }
+  background: linear-gradient(112deg, transparent 22%, #fff 42%, hsl(190 90% 80%) 49%, hsl(300 85% 82%) 55%, transparent 74%); opacity: calc(.4 + var(--li) * .6); }
+.f3d-f[data-etch] .fx-etch, .f3d-f[data-etch] .fx-etch-ombre { display: block; }
+/* Ombre de la gravure, décalée d'un pixel : les traits ont l'air en relief même sans reflet */
+.fx-etch-ombre { position: absolute; inset: 0; display: none; pointer-events: none; mix-blend-mode: multiply; background: rgba(0,0,0,.38);
+  -webkit-mask: var(--e) 1px 1.5px / 100% 100% no-repeat; mask: var(--e) 1px 1.5px / 100% 100% no-repeat; }
 .f3d-f[data-etch] .fx-tex { display: none !important; }

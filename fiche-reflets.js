@@ -110,7 +110,8 @@
     face.style.setProperty('--ax', x + '%'); face.style.setProperty('--ay', y + '%'); face.style.setProperty('--aw', w + '%'); face.style.setProperty('--ah', h + '%');
     face.style.setProperty('--mx', (x / (100 - w) * 100).toFixed(1) + '%'); face.style.setProperty('--my', (y / (100 - h) * 100).toFixed(1) + '%');
     face.style.setProperty('--t-pail', `url(${tuile('pail')})`); face.style.setProperty('--t-ecl', `url(${tuile('eclats')})`);
-    face.insertBefore(fx, face.querySelector('.f3d-spec')); face.insertBefore(et, fx.nextSibling);
+    const om = document.createElement('b'); om.className = 'fx-etch-ombre'; om.setAttribute('aria-hidden', 'true'); // ombre de la gravure : le relief
+    face.insertBefore(fx, face.querySelector('.f3d-spec')); face.insertBefore(om, fx.nextSibling); face.insertBefore(et, om.nextSibling);
     let vrai = ''; // variantes du jeu pour cette carte : h (holo), e (gravure), r (reverse)
     const mettre = f => {
       face.dataset.fx = f;

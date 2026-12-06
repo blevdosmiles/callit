@@ -110,15 +110,15 @@
     const auDos = () => { const a = ((me.ang % 360) + 360) % 360; return a > 90 && a < 270; };
     const lache = () => { const d = me.drag; if (!d) return; me.drag = null;
       if (d.m < 6 && d.go && auDos()) { me.to = Math.round((me.ang + 14) / 180) * 180 - 14; aller(d.go, c); return; }
-      const next = d.m < 6 ? me.ang + 180 : me.ang; me.to = Math.round((next + 14) / 180) * 180 - 14; };
+      const next = d.m < 6 ? me.ang + 180 : me.ang; me.flip = d.m < 6; me.to = Math.round((next + 14) / 180) * 180 - 14; };
     el.addEventListener('pointerup', lache); el.addEventListener('pointercancel', lache);
     me.boucle = () => {
       let last = performance.now();
       const loop = now => {
         if (!vivant()) { me.dort = true; return; }
         const dt = Math.min(.1, (now - last) / 1000); last = now;
-        if (me.to != null) { const k = reduit() ? 1 : Math.min(1, dt * 7); me.ang += (me.to - me.ang) * k; if (Math.abs(me.to - me.ang) < .3) { me.ang = me.to; me.to = null; } }
-        if (!me.drag && me.to != null) me.tilt += (5 - me.tilt) * (reduit() ? 1 : Math.min(1, dt * 7)); // la carte reste penchée où on la laisse, sauf quand on la retourne
+        if (me.to != null) { const k = reduit() ? 1 : Math.min(1, dt * 7); me.ang += (me.to - me.ang) * k; if (Math.abs(me.to - me.ang) < .3) { me.ang = me.to; me.to = null; me.flip = false; } }
+        if (!me.drag && me.to != null && me.flip) me.tilt += (5 - me.tilt) * (reduit() ? 1 : Math.min(1, dt * 7)); // la carte reste penchée où on la laisse, sauf quand on la retourne
         const sw = me.drag || me.to != null || reduit() ? 0 : Math.sin((now - me.t0) / 1400) * 6, A = me.ang + sw, rad = A * Math.PI / 180;
         card.style.transform = `rotateX(${me.tilt}deg) rotateY(${A}deg)`;
         spec.style.backgroundPosition = `${50 + Math.sin(rad) * 60}% 0`; if (me.fx) me.fx(A, me.tilt);
