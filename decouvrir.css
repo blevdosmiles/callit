@@ -101,6 +101,7 @@
 .dc-vph { display: flex; gap: 6px; flex: none; }
 .dc-vimg { padding: 0; border: 0; background: var(--soft); border-radius: 6px; overflow: hidden; height: 104px; cursor: zoom-in; }
 .dc-vimg img { display: block; height: 104px; width: auto; max-width: 128px; object-fit: cover; }
+.dc-vph:has(> :nth-child(2)) .dc-vimg img { max-width: 78px; }
 .dc-vtx { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
 .dc-vtx .small { color: var(--muted); }
 .dc-vtx a { color: inherit; }
