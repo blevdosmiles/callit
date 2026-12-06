@@ -68,6 +68,8 @@ function partDuJour(env, request, ctx) {
   const part = {
     refus: false, // vrai dès qu'un appel a été refusé : la réponse le dit (429) au lieu de « eBay injoignable »
     async prendre() { const e = await charger(); if (e.reste <= 0) { part.refus = true; return false; } e.reste--; pris++; return true; },
+    // Ce qu'il reste à cette connexion pour aujourd'hui, une fois cette demande servie (null : rien n'a été compté)
+    async reste() { const e = etat && await etat; return e && Number.isFinite(e.reste) ? Math.max(0, e.reste) : null; },
     // À la fin de la demande : note ce qui a été pris, pour la connexion et pour le total du jour
     fin() {
       if (!pris) return;
@@ -76,6 +78,14 @@ function partDuJour(env, request, ctx) {
     },
   };
   return part;
+}
+
+// En-tête « x-callit-part » : ce qu'il reste à la connexion aujourd'hui, quand la demande a compté de vrais appels.
+// Il permet de voir de l'extérieur que le compte du jour est bien tenu.
+async function avecPart(reponse, part) {
+  const reste = await part.reste();
+  if (reste != null) reponse.headers.set('x-callit-part', String(reste));
+  return reponse;
 }
 
 const mediane = t => { if (!t.length) return null; const s = [...t].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -248,13 +258,13 @@ async function annonces(request, env, url, ctx, tropDEnvois) {
   const vieux = url.searchParams.get('v') === '1'; // carte sortie avant 2021 (voir REIMP)
   const part = partDuJour(env, request, ctx);
   const [ici, ...loin] = await Promise.all([m, ...autres].map(x => lireMarche(env, ctx, part, q, MARCHES[x], cat, langue, vieux)));
-  if (!ici) { part.fin(); return part.refus ? json({ erreur: 'trop' }, 429) : json({ erreur: 'eBay injoignable' }, 502); }
+  if (!ici) { part.fin(); return avecPart(part.refus ? json({ erreur: 'trop' }, 429) : json({ erreur: 'eBay injoignable' }, 502), part); }
   // Enchère : même langue que les annonces (même caractéristique eBay), sur l'eBay du pays seulement
   const lv = langue && (ici.langues || []).find(x => x.code === langue);
   const enchere = langue && !lv ? null : await lireEnchere(env, ctx, part, q, MARCHES[m], cat, lv && ici.aspectLangue ? `categoryId:${cat},${ici.aspectLangue}:{${lv.valeur}}` : null);
   part.fin();
   const ailleurs = loin.map((r, i) => r && r.exemple ? { site: autres[i], devise: r.devise, prix: r.exemple.prix, url: r.exemple.url, image: r.exemple.image, vendeur: r.exemple.vendeur } : null).filter(Boolean);
-  return json({ ...ici, ailleurs, enchere }, 200, part.refus ? 'no-store' : 'public, max-age=300');
+  return avecPart(json({ ...ici, ailleurs, enchere }, 200, part.refus ? 'no-store' : 'public, max-age=300'), part);
 }
 
 const EPN_CAMPAGNE = '5339262505';
