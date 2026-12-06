@@ -1,0 +1,6 @@
+# En-têtes des fichiers du site servis directement par Cloudflare (sans passer par le Worker).
+# Les applis Android et iPhone (Capacitor, adresse https://localhost ou capacitor://localhost) lisent index.html
+# et data/ sur callitcards.com : sans cette autorisation, le navigateur de l'appli refuse la lecture et l'appli
+# reste sur la copie livrée avec elle (plus de mise à jour automatique). GitHub Pages l'envoyait d'office.
+/*
+  Access-Control-Allow-Origin: *
