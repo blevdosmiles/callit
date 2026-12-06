@@ -6,8 +6,11 @@
 // - Testeurs (liste ia_testeurs, voir outils/supabase/ia_testeurs.sql) : leur quota, Rapide ou Précis.
 //   Tout autre compte connecté : 30 lectures par mois en Rapide seulement (outils/supabase/ia_gratuit.sql).
 //   Quotas et plafonds par jour comptés par la base (ia_consommer).
-// - Depuis le 29/11/2026, un seul solde de crédits (outils/supabase/credits.sql) : une lecture coûte 1 crédit (ia_consommer),
-//   une Analyse complète est payée d'avance par l'appli (credits_analyse) qui reçoit un « ticket » ; avec ce ticket,
+// - Depuis le 29/11/2026, un seul solde de crédits (outils/supabase/credits.sql). Une lecture est comptée par la base
+//   (ia_lecture, outils/supabase/credits_lecture.sql) : le relais lui donne le modèle demandé et la taille de la demande,
+//   en unités (1 jusqu'à 5 photos envoyées, puis 1 de plus par tranche de 5), et la base fixe le prix. Tant que ce
+//   fichier n'est pas lancé dans Supabase, l'ancienne fonction répond : 1 crédit par lecture (ia_consommer).
+//   Une Analyse complète est payée d'avance par l'appli (credits_analyse) qui reçoit un « ticket » ; avec ce ticket,
 //   le relais laisse passer ses appels (2 par face) avec le modèle payé, sans recompter de crédit.
 // - Seuls les modèles Rapide (Haiku) et Précis (Sonnet) passent, avec une taille de réponse bornée.
 // - Seules des demandes « carte » passent : une capture en JPEG d'abord, du texte court, des images de
@@ -19,16 +22,26 @@
 //   { "statut": true }                        → { acces, testeur, offre, reste, quota, reste_jour, renouvelle? }
 //   { model, max_tokens, messages, system?, output_config? (effort, format json_schema), ticket? } → la réponse d'Anthropic, telle quelle
 
-// Sites autorisés (l'appli Android charge callitcards.com, elle a donc la même origine)
+// Sites autorisés. Les applis des stores (Capacitor, mobile/capacitor.config.json) n'ont pas l'origine du site : leur page
+// s'ouvre sur l'appareil, https://localhost sur Android et capacitor://localhost sur iPhone (réglages d'origine de
+// Capacitor), puis charge le code du site. callit://localhost : au cas où l'appli iPhone passe un jour à son propre nom.
 const ORIGINES = [
   "https://callitcards.com",
   "https://www.callitcards.com",
   "https://blevdosmiles.github.io",
+  "https://localhost",
+  "capacitor://localhost",
+  "callit://localhost",
 ];
 // Images de référence que l'IA peut aller chercher (versions officielles des cartes)
-const HOTES_IMAGES = ["assets.tcgdex.net", "images.pokemontcg.io", "cards.scryfall.io", "callitcards.com", "www.callitcards.com"];
+const HOTES_IMAGES = ["assets.tcgdex.net", "images.pokemontcg.io", "cards.scryfall.io"];
+// Sur le site lui-même : seulement le dossier des images de cartes (img/), pas les autres adresses du site
+const HOTES_SITE = ["callitcards.com", "www.callitcards.com"];
+const IMAGE_SITE = /^\/img\/[A-Za-z0-9][A-Za-z0-9._\/-]{0,200}\.(webp|jpg|jpeg|png)$/;
 const MAX_TEXTE = 12_000;      // tout le texte d'une demande (les consignes de CallIt! font moins de 4 000 signes)
-const MAX_IMAGES = 18;         // la capture + jusqu'à 16 versions à comparer
+const MAX_IMAGES = 18;         // la capture + jusqu'à 16 versions à comparer, ou une face et ses détails (Analyse complète)
+const MAX_VERSIONS = 16;       // images de référence (adresses) au plus
+const PHOTOS_PAR_UNITE = 5;    // taille d'une lecture simple : la capture et jusqu'à 4 gros plans ; au-delà, une unité de plus par tranche
 const MAX_REPONSE = 8192;      // jetons de réponse au plus
 const MODELES = ["claude-haiku-5-5", "claude-sonnet-5-5"];
 const MAX_OCTETS = 6_000_000; // une capture d'écran en JPEG fait bien moins
@@ -51,7 +64,7 @@ const reponse = (h: Record<string, string>, statut: number, corps: unknown) =>
   new Response(JSON.stringify(corps), { status: statut, headers: h });
 
 // Appel d'une fonction de la base AU NOM du compte connecté (son jeton), comme le ferait l'appli
-async function rpc(nom: string, jeton: string, args: Record<string, unknown> = {}): Promise<any> {
+async function appel(nom: string, jeton: string, args: Record<string, unknown> = {}): Promise<{ ok: boolean; statut: number; corps: any }> {
   const url = Deno.env.get("SUPABASE_URL")!;
   const cle = Deno.env.get("SUPABASE_ANON_KEY") || CLE_PUBLIQUE;
   const r = await fetch(`${url}/rest/v1/rpc/${nom}`, {
@@ -59,28 +72,47 @@ async function rpc(nom: string, jeton: string, args: Record<string, unknown> = {
     headers: { apikey: cle, Authorization: `Bearer ${jeton}`, "Content-Type": "application/json" },
     body: JSON.stringify(args),
   });
-  if (!r.ok) return null;
-  return await r.json();
+  return { ok: r.ok, statut: r.status, corps: await r.json().catch(() => null) };
+}
+async function rpc(nom: string, jeton: string, args: Record<string, unknown> = {}): Promise<any> {
+  const r = await appel(nom, jeton, args);
+  return r.ok ? r.corps : null;
+}
+
+// Compte une lecture simple avant de l'envoyer. La base reçoit le modèle demandé et la taille de la demande (en unités)
+// et fixe le prix (ia_lecture, outils/supabase/credits_lecture.sql). Seulement si cette fonction n'existe pas encore dans
+// la base (fichier pas lancé), l'ancienne répond : 1 crédit par lecture. Toute autre erreur reste un refus.
+async function lecture(jeton: string, modele: string, unites: number): Promise<any> {
+  const r = await appel("ia_lecture", jeton, { modele, unites });
+  if (r.ok) return r.corps;
+  const absente = r.statut === 404 && !!r.corps && r.corps.code === "PGRST202";
+  return absente ? await rpc("ia_consommer", jeton) : null;
 }
 
 // Reconstruit la demande en ne gardant que ce dont l'appli a besoin (tout le reste est refusé) :
 // pas d'outils, pas d'autre modèle, une capture JPEG au début, peu de texte, réponse de taille bornée.
-function nettoyer(d: any): any | null {
+// Renvoie { corps, photos, versions } : la demande à transmettre, le nombre de photos envoyées et d'images de référence.
+function nettoyer(d: any): { corps: any; photos: number; versions: number } | null {
   if (!d || typeof d !== "object") return null;
   if (!MODELES.includes(d.model)) return null;
   if (!Array.isArray(d.messages) || d.messages.length < 1 || d.messages.length > 12) return null;
-  let texte = 0, images = 0;
+  let texte = 0, photos = 0, versions = 0;
   const bloc = (b: any): any | null => {
     if (!b || typeof b !== "object") return null;
     if (b.type === "text" && typeof b.text === "string") { texte += b.text.length; return { type: "text", text: b.text }; }
     if (b.type !== "image" || !b.source) return null;
-    images++;
     const src = b.source;
-    if (src.type === "base64" && src.media_type === "image/jpeg" && typeof src.data === "string" && /^[A-Za-z0-9+/=]+$/.test(src.data))
+    if (src.type === "base64" && src.media_type === "image/jpeg" && typeof src.data === "string" && /^[A-Za-z0-9+/=]+$/.test(src.data)) {
+      photos++;
       return { type: "image", source: { type: "base64", media_type: "image/jpeg", data: src.data } };
+    }
     if (src.type === "url" && typeof src.url === "string") {
       let u: URL; try { u = new URL(src.url); } catch { return null; }
-      if (u.protocol !== "https:" || !HOTES_IMAGES.includes(u.hostname)) return null;
+      if (u.protocol !== "https:" || u.port || u.username || u.password) return null;
+      const site = HOTES_SITE.includes(u.hostname);
+      if (!site && !HOTES_IMAGES.includes(u.hostname)) return null;
+      if (site && (u.search || !IMAGE_SITE.test(u.pathname))) return null;
+      versions++;
       return { type: "image", source: { type: "url", url: u.href } };
     }
     return null;
@@ -99,8 +131,8 @@ function nettoyer(d: any): any | null {
   // La première demande doit commencer par la capture de la carte (en JPEG)
   const premier = messages[0].content;
   if (!Array.isArray(premier) || premier[0].type !== "image" || premier[0].source.type !== "base64") return null;
-  if (texte > MAX_TEXTE || images > MAX_IMAGES) return null;
-  const out: any = { model: d.model, max_tokens: Math.min(Math.max(1, Number(d.max_tokens) || 0), MAX_REPONSE), messages };
+  if (texte > MAX_TEXTE || versions > MAX_VERSIONS || photos + versions > MAX_IMAGES) return null;
+  const out: any = { model: d.model, max_tokens: Math.min(Math.max(1, Math.floor(Number(d.max_tokens)) || 0), MAX_REPONSE), messages };
   if (typeof d.system === "string" && d.system.length <= 2000) out.system = d.system;
   const eff = d.output_config && d.output_config.effort;
   if (["low", "medium", "high"].includes(eff)) out.output_config = { effort: eff };
@@ -108,7 +140,7 @@ function nettoyer(d: any): any | null {
   const fmt = d.output_config && d.output_config.format;
   if (fmt && fmt.type === "json_schema" && fmt.schema && typeof fmt.schema === "object" && JSON.stringify(fmt.schema).length <= 4000)
     out.output_config = { ...(out.output_config || {}), format: { type: "json_schema", schema: fmt.schema } };
-  return out;
+  return { corps: out, photos, versions };
 }
 
 Deno.serve(async (req) => {
@@ -132,8 +164,9 @@ Deno.serve(async (req) => {
     return reponse(h, s ? 200 : 401, s || { testeur: false });
   }
 
-  const corps = nettoyer(d);
-  if (!corps) return reponse(h, 400, { erreur: "demande" });
+  const demande = nettoyer(d);
+  if (!demande) return reponse(h, 400, { erreur: "demande" });
+  const corps = demande.corps;
 
   const cleIA = Deno.env.get("ANTHROPIC_API_KEY");
   if (!cleIA) return reponse(h, 503, { erreur: "pas_de_cle" });
@@ -148,8 +181,9 @@ Deno.serve(async (req) => {
     corps.model = MODELES.includes(t.modele) ? t.modele : "claude-haiku-5-5";
     c = {};
   } else {
-    // Compte la lecture d'abord : si le quota est atteint, rien ne part chez Anthropic
-    c = await rpc("ia_consommer", jeton);
+    // Compte la lecture d'abord : si le quota est atteint, rien ne part chez Anthropic. Sa taille : 1 unité jusqu'à 5 photos
+    // envoyées (la capture et ses gros plans), puis 1 de plus par tranche de 5 (18 photos au plus = 4 unités).
+    c = await lecture(jeton, corps.model, Math.max(1, Math.ceil(demande.photos / PHOTOS_PAR_UNITE)));
     if (!c) return reponse(h, 401, { erreur: "connexion" });
     if (!c.ok) return reponse(h, c.raison === "pas_testeur" ? 403 : c.raison === "connexion" ? 401 : 429, { erreur: c.raison, reste: c.reste ?? 0 });
     // Lectures offertes à tous : toujours en Rapide (Haiku), quel que soit le mode demandé
