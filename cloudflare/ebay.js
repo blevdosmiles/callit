@@ -27,7 +27,7 @@ const CAT_JEUX = '183454', CAT_SPORT = '261328';
 const CAT_SCELLE = '2536';
 // Boîtes vides, intercalaires et protège-cartes seuls, vendus sous le nom du produit
 // et ce qui sort à côté dans la catégorie mère (essai du 06/12 sur eBay.de : protège-cartes, code TCG Live, carte promo de l'ETB gradée)
-const VIDE = /\b(empty|vide|leer|vuot[ao]|vac[ií]a|no cards|sans cartes|ohne karten|senza carte|dividers?|intercalaires?|sleeves?|h[uü]llen|protège|box only|bo[iî]te seule|codes?|psa|bgs|cgc|pca|graded|single|#\s?\d+)\b/i;
+const VIDE = /\b(empty|vide|leer|vuot[ao]|vac[ií]a|no cards|sans cartes|ohne karten|senza carte|dividers?|intercalaires?|sleeves?|h[uü]llen|protège|box only|bo[iî]te seule|nur etui|etui|acryl\w*|acrylic|protector|case only|codes?|psa|bgs|cgc|pca|graded|single|#\s?\d+)\b/i;
 // Scellés : état « Neuf » seulement (1000) ; les cartes à l'unité sont rangées en « gradée » (2750) ou « non gradée » (4000)
 const filtreScelle = (cat, achat) => `buyingOptions:{${achat}}` + (cat === CAT_SCELLE ? ',conditionIds:{1000}' : '');
 // Codes d'état eBay des cartes : 2750 = gradée, 4000 = non gradée.
