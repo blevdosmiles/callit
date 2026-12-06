@@ -34,18 +34,23 @@
   const tirer = (liste, sel) => liste.length ? liste[(jour() * 7 + sel * 13) % liste.length] : null;
 
   /* ---------- eBay : mes envies ---------- */
-  const envies = () => (wish.items || []).filter(x => BYKEY.get(x.key)).slice(0, MAX_ENVIES);
+  // Scellés en envie aussi (06/12/2026, Jérémie : « mettre les scellés dans les envies pour avoir les enchères »)
+  const scelleDe = x => x.key.startsWith('sealed:') && PKM && typeof SEALED !== 'undefined' && SEALED ? SEALED.byId.get(+x.key.slice(7)) : null;
+  const objet = x => BYKEY.get(x.key) || scelleDe(x);
+  const envies = () => { if ((wish.items || []).some(x => x.key.startsWith('sealed:')) && PKM && !SEALED) loadSealed(); return (wish.items || []).filter(objet).slice(0, MAX_ENVIES); };
   const marche = () => (COUNTRY[S.country] || COUNTRY.FR).ebay;
-  const cleAnn = c => ebayApiQuery(c) + '|' + marche() + (SPORT_ON ? '|s' : '') + '|';
+  const estScelle = c => c && c.catFr !== undefined;
+  const requete = c => estScelle(c) ? sealQ(c) : ebayApiQuery(c);
+  const cleAnn = c => requete(c) + '|' + marche() + (SPORT_ON ? '|s' : '') + (estScelle(c) ? '|scelle' : '') + '|';
   async function chargerEbay() {
     const l = envies(), cle = GAME + '|' + marche() + '|' + l.map(x => x.key).join(',');
     if (ebayEtat.charge || ebayEtat.cle === cle) return;
     ebayEtat = { cle, charge: true, fait: 0 };
     for (const x of l) {
-      const c = BYKEY.get(x.key), k = cleAnn(c);
+      const c = objet(x), k = cleAnn(c);
       if (EBAY_ANN.get(k) === undefined) {
         let d;
-        try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q: ebayApiQuery(c), m: marche(), sport: SPORT_ON ? '1' : '0' })); d = r.ok ? await r.json() : null; } catch (e) { d = null; }
+        try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q: requete(c), m: marche(), sport: SPORT_ON ? '1' : '0', ...(estScelle(c) ? { scelle: '1' } : {}) })); d = r.ok ? await r.json() : null; } catch (e) { d = null; }
         EBAY_ANN.set(k, d);
       }
       ebayEtat.fait++;
@@ -58,9 +63,9 @@
   function trouvailles() {
     const fin = [], bas = [];
     for (const x of envies()) {
-      const c = BYKEY.get(x.key), d = EBAY_ANN.get(cleAnn(c));
+      const c = objet(x), d = EBAY_ANN.get(cleAnn(c));
       if (!d) continue;
-      const cote = price(c);
+      const cote = estScelle(c) ? sPrice(c) : price(c);
       const en = d.enchere;
       if (en && en.url && Date.parse(en.fin) > Date.now() + 60000) {
         const e = enEur(en.prix, en.devise);
@@ -79,10 +84,11 @@
   const reste = t => { const mn = Math.max(1, Math.round((t - Date.now()) / 60000)); return mn < 60 ? F('{0} min', mn) : mn < 1440 ? F('{0} h {1}', Math.floor(mn / 60), String(mn % 60).padStart(2, '0')) : F('{0} j', Math.round(mn / 1440)); };
   function tuile(it, haut) {
     const l = ebayLink(it.o.url);
-    const img = it.o.image ? `<img src="${esc(it.o.image.replace(/\/s-l\d+\./, '/s-l400.'))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : cimg(it.c);
+    const sc = estScelle(it.c);
+    const img = it.o.image ? `<img src="${esc(it.o.image.replace(/\/s-l\d+\./, '/s-l400.'))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : sc ? sealPic(it.c, 40) : cimg(it.c);
     return `<a class="dc-t" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}" title="${esc(it.o.titre || '')}">
       <span class="dc-ti">${img}</span>${haut}<b>${esc(moneyR(it.o.prix, it.devise))}</b>
-      <span class="dc-s">${esc(F('cote {0}', eurC(it.cote)))}</span><span class="dc-s dc-nm">${esc(cardName(it.c))}, ${esc(setName(it.c.set))}</span></a>`;
+      <span class="dc-s">${esc(F('cote {0}', eurC(it.cote)))}</span><span class="dc-s dc-nm">${sc ? esc(it.c.name) : `${esc(cardName(it.c))}, ${esc(setName(it.c.set))}`}</span></a>`;
   }
   function blocEbay(titre, liste, haut, lien) {
     if (!liste.length) return '';
