@@ -16,13 +16,18 @@
 
   const MAX_ENVIES = 10; // demandes eBay par affichage, une à la fois (le serveur limite les demandes par minute)
   let ebayEtat = { cle: '', charge: false, fait: 0 };
-  const data = { erreurs: null, cameos: null, artistes: null, sorties: null };
+  const data = { erreurs: null, cameos: null, artistes: null, sorties: null, sortiesImg: null, zones: null };
   const pris = {};
   function lire(nom, url) {
     if (pris[nom]) return; pris[nom] = 1;
     fetch(url, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { data[nom] = j || {}; redessiner(); });
   }
   let redessiner = () => {};
+  let pages = 1, ioEncore = null;
+  // Le repère en bas du fil : visible → une page de plus (le fil se redessine en gardant la position)
+  const suivre = () => { const el = document.querySelector('.dc-encore'); if (!el || !('IntersectionObserver' in window)) return;
+    if (!ioEncore) ioEncore = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && pages < 40) { pages++; redessiner(); setTimeout(suivre, 50); } }, { rootMargin: '600px 0px' });
+    ioEncore.disconnect(); ioEncore.observe(el); };
 
   // Tirage du jour : un nombre fixe pour la journée, différent pour chaque sorte de fiche
   const jour = () => { const d = new Date(); return d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(); };
@@ -98,9 +103,24 @@
   /* ---------- Fiches « cartel » ---------- */
   const partager = (url, titre) => `<button class="iconbtn dc-part" data-dc="partager" data-u="${esc(url)}" data-t="${esc(titre)}" aria-label="${esc(tr('Partager'))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0-4 4m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>`;
   const carteHref = c => '#/carte/' + encodeURIComponent(c.key);
+  // La carte sur la nébuleuse à ses couleurs, qu'on incline au doigt comme dans le fil (06/12/2026, Jérémie : « pareil pour les autres cartes »)
+  const murCarte = (c, z) => {
+    if (!z) return `<a class="dc-mur" href="${carteHref(c)}"><span class="so-tilt">${cimg(c, { big: true })}<i class="so-reflet" aria-hidden="true"></i></span></a>`;
+    // Erreur d'impression (06/12/2026, Jérémie : « on ne voit pas l'erreur ») : un cadre sur l'endroit, et une loupe à côté qui l'agrandit.
+    // La zone est élargie pour que la loupe garde une forme simple (entre carré et 5 fois plus large que haute).
+    const im = cimg(c, { big: true }), src = (im.match(/src="([^"]+)"/) || [])[1] || '';
+    let [x, y, w, h] = z; const a = (w * 63) / (h * 88);
+    if (a > 5) { const h2 = w * 63 / (5 * 88); y -= (h2 - h) / 2; h = h2; } else if (a < 1) { const w2 = h * 88 / 63; x -= (w2 - w) / 2; w = w2; }
+    x = Math.max(0, Math.min(100 - w, x)); y = Math.max(0, Math.min(100 - h, y));
+    const r = (w * 63) / (h * 88), pos = v => (v[1] >= 100 ? 0 : v[0] / (100 - v[1]) * 100).toFixed(1) + '%';
+    const loupe = `<span class="dc-loupe" style="--ar:${r.toFixed(3)};--zy:${(y + h / 2).toFixed(1)};background-image:url('${esc(src)}');background-size:${(10000 / w).toFixed(1)}% ${(10000 / h).toFixed(1)}%;background-position:${pos([x, w])} ${pos([y, h])}" aria-hidden="true"></span>`;
+    return `<a class="dc-mur dc-mur-loupe" href="${carteHref(c)}"><span class="so-tilt">${im}<i class="dc-zone" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%" aria-hidden="true"></i><i class="so-reflet" aria-hidden="true"></i></span>${loupe}</a>`;
+  };
+  // Produits d'une sortie, avec le pictogramme de leur sorte (pas de photo : les visuels ne sont pas encore publiés)
+  const sorteProduit = n => /présentoir|display/i.test(n) ? 'Displays' : /élite|elite/i.test(n) ? 'ETB' : /blister/i.test(n) ? 'Blisters' : /deck/i.test(n) ? 'Decks' : /tin\b|boîte métal/i.test(n) ? 'Tins' : /booster/i.test(n) ? 'Boosters' : 'Coffrets';
   function fiche({ c, mur, sorte, droite, titre, corps, src, bouton, href, part }) {
-    const m = mur || `<a class="dc-mur" href="${carteHref(c)}">${cimg(c, { big: true })}</a>`;
-    return `<article class="dc-fi"><div class="dc-murw">${m}${c ? heartBtn(c.key) : ''}</div><div class="dc-cartel">
+    const m = mur || murCarte(c);
+    return `<article class="dc-fi"><div class="dc-murw so-scene dc-scene"><div class="aa-bg" aria-hidden="true"></div>${m}${c ? heartBtn(c.key) : ''}</div><div class="dc-cartel">
       <p class="dc-sorte"><b>${esc(tr(sorte))}</b><span>${esc(droite || '')}</span></p>
       <h2 class="dc-titre">${titre}</h2>${corps || ''}${src ? `<p class="dc-src">${src}</p>` : ''}
       <div class="dc-acts">${bouton ? `<a class="btn primary" href="${href}">${esc(tr(bouton))}</a>` : ''}<span class="grow"></span>${part ? partager(part[0], part[1]) : ''}</div></div></article>`;
@@ -110,24 +130,25 @@
 
   const TITRE_ERR = { corrigee: '{0} existe avec et sans erreur', variante: '{0} a une variante souvent prise pour une erreur', encre: '{0} a un défaut d’encre connu' };
   // Erreur d'impression : seulement celles qui peuvent valoir plus (erreur corrigée, variante, défaut d'encre connu)
-  function ficheErreur() {
+  function ficheErreur(k = 0) {
     if (UI !== 'fr' || typeof ERR_JEU !== 'function' || !ERR_JEU()) return '';
     const E = data.erreurs; if (!E) { lire('erreurs', 'data/erreurs.json'); return ''; }
     const l = Object.entries(E.cartes || {}).filter(([k, ix]) => ok(BYKEY.get(k)) && ix.some(i => E.e[i] && ['corrigee', 'variante', 'encre'].includes(E.e[i][0])));
-    const t = tirer(l, 1); if (!t) return '';
-    const c = BYKEY.get(t[0]), e = t[1].map(i => E.e[i]).find(x => x && ['corrigee', 'variante', 'encre'].includes(x[0]));
+    const t = tirer(l, 1 + 4 * k); if (!t) return '';
+    const c = BYKEY.get(t[0]), ie = t[1].find(i => E.e[i] && ['corrigee', 'variante', 'encre'].includes(E.e[i][0])), e = E.e[ie];
+    const Z = data.zones; if (!Z) lire('zones', 'data/erreurs-zones.json');
     const so = (typeof ERR_SORTE !== 'undefined' && ERR_SORTE[e[0]]) || [e[0]];
-    return fiche({ c, sorte: 'Erreur d’impression', droite: setName(c.set), titre: esc(F(TITRE_ERR[e[0]] || '{0} : erreur connue', cardName(c))),
+    return fiche({ c, mur: Z && Z[ie] ? murCarte(c, Z[ie]) : null, sorte: 'Erreur d’impression', droite: setName(c.set), titre: esc(F(TITRE_ERR[e[0]] || '{0} : erreur connue', cardName(c))),
       corps: `<p class="dc-p">${esc(e[3])}</p>`, src: esc(F('Source : {0}', (typeof ERR_SOURCES !== 'undefined' && (ERR_SOURCES[GAME] || ERR_SOURCES.pkm)) || 'Bulbapedia')),
       bouton: 'Vérifier la mienne', href: carteHref(c), part: [urlCarte(c), cardName(c)] });
   }
   // Caméo : un Pokémon caché dans l'illustration d'une carte, sans en être le sujet
-  function ficheCameo() {
+  function ficheCameo(k = 0) {
     if (!PKM) return '';
     const C = data.cameos; if (!C) { lire('cameos', 'data/cameos.json'); return ''; }
     const l = Object.entries(C.d || {}).map(([dex, ks]) => [dex, ks.map(k => BYKEY.get(k)).filter(ok)]).filter(([, cs]) => cs.length);
-    const t = tirer(l, 2); if (!t) return '';
-    const [dex, cs] = t, c = cs[jour() % cs.length], nom = speciesName(+dex) || speciesName(dex);
+    const t = tirer(l, 2 + 4 * k); if (!t) return '';
+    const [dex, cs] = t, c = cs[(jour() + k) % cs.length], nom = speciesName(+dex) || speciesName(dex);
     if (!nom) return '';
     return fiche({ c, sorte: 'Caméo', droite: setName(c.set), titre: esc(F('{0} se cache dans cette carte', nom)),
       corps: `<p class="dc-p">${esc(F('{0} apparaît dans l’illustration de {1}, sans en être le sujet.', nom, cardName(c)))}${cs.length > 1 ? ' ' + esc(F('On le retrouve dans {0} cartes.', cs.length)) : ''}</p>`,
@@ -135,18 +156,18 @@
       bouton: 'Voir les cartes', href: '#/recherche?cameo=' + encodeURIComponent(dex), part: [urlCarte(c), cardName(c)] });
   }
   // Illustrateur : un artiste (ceux que je suis d'abord), sa carte la plus chère, ses comptes officiels vérifiés
-  function ficheArtiste() {
+  function ficheArtiste(k = 0) {
     if (typeof topArtists !== 'function' || !DB.ills) return '';
     const A = data.artistes; if (!A) { lire('artistes', 'data/artistes.json'); return ''; }
     const arts = topArtists(); if (!arts.length) return '';
     const suivis = arts.filter(a => (follows || []).includes(a.name));
-    const a = tirer(suivis.length ? suivis : arts, 3);
+    const a = tirer(suivis.length > k ? suivis : arts, 3 + 4 * k);
     const c = CARDS.filter(x => x.i === a.i && ok(x)).sort((x, y) => (price(y) || 0) - (price(x) || 0))[jour() % 3];
     if (!c) return '';
     const liens = A[a.name] || {}, noms = { site: tr('Son site'), x: 'X', instagram: 'Instagram', bluesky: 'Bluesky', pixiv: 'pixiv' };
     const ln = Object.keys(noms).filter(k => liens[k]).map(k => `<a href="${esc(liens[k])}" target="_blank" rel="noopener">${esc(noms[k])}</a>`).join('');
     const n = CARDS.filter(x => x.i === a.i).length;
-    return `<article class="dc-fi"><div class="dc-murw"><a class="dc-mur" href="${carteHref(c)}">${cimg(c, { big: true })}</a>${heartBtn(c.key)}</div><div class="dc-cartel">
+    return `<article class="dc-fi"><div class="dc-murw so-scene dc-scene"><div class="aa-bg" aria-hidden="true"></div>${murCarte(c)}${heartBtn(c.key)}</div><div class="dc-cartel">
       <p class="dc-sorte"><b>${esc(tr('Illustrateur'))}</b><span>${esc(setName(c.set))}</span></p>
       <h2 class="dc-titre">${esc(F('{0} a dessiné cette carte', a.name))}</h2>
       <p class="dc-p">${esc(F('{0} cartes à son nom dans CallIt!.', n.toLocaleString(LOCALE)))}</p>
@@ -154,26 +175,45 @@
       <div class="dc-acts">${followBtn(a.name)}<a class="btn" href="${artistHref(a.name)}">${esc(tr('Ses cartes'))}</a><span class="grow"></span>${partager(urlCarte(c), cardName(c))}</div></div></article>`;
   }
   // Prochaine sortie du jeu choisi (Europe d'abord) : le mur montre la date, pas d'image inventée
-  function ficheSortie() {
+  function ficheSortie(k = 0) {
     const D = data.sorties; if (!D) { lire('sorties', 'data/sorties.json'); return ''; }
     const auj = new Date().toISOString().slice(0, 10);
     const l = (D.sorties || []).filter(s => (s.jeu || 'pkm') === GAME && s.d >= auj.slice(0, s.d.length)).sort((a, b) => (a.zone === 'int' ? 0 : 1) - (b.zone === 'int' ? 0 : 1) || a.d.localeCompare(b.d));
-    const s = l[0]; if (!s) return '';
+    const s = l[k]; if (!s) return '';
     const d = new Date(s.d + (s.d.length === 7 ? '-01' : '') + 'T12:00:00');
     const mois = d.toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' });
     const nom = (s.n && (s.n[UI] || s.n.en || Object.values(s.n)[0])) || '';
     const src = (s.src || [])[0];
-    const mur = `<a class="dc-mur dc-date" href="#/sorties">${s.d.length > 7 ? `<b>${d.getDate()}</b>` : ''}<span>${esc(mois)}</span></a>`;
+    // Photos des produits (06/12/2026, Jérémie : « on pourrait pas mettre l'ETB ? ») : outils/sorties_images.py, catalogue TCGplayer
+    const SI = data.sortiesImg; if (!SI) lire('sortiesImg', 'data/sorties-images.json');
+    const ph = SI && SI[s.id], quandTxt = s.d.length > 7 ? d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' }) : mois;
+    // Vraie boîte en 3D quand la photo s'y prête (06/12/2026, « pas vraiment de profondeur ») : 6 faces, avant et côté tirés de la photo
+    const B = ph && ph.boite, bx = B ? (() => { const H = 176, W = Math.round(H * B.ra), D = Math.round(H * B.rc);
+      const f = (cl, st, inner) => `<i class="dc-bf ${cl}" style="${st}">${inner || ''}</i>`;
+      return `<span class="dc-boite" style="--w:${W}px;--h:${H}px;--d:${D}px;--dessus:${esc(B.dessus || '#333')}">` +
+        f('av', `background-image:url('${esc(B.av)}')`) + f('ar', `background-image:url('${esc(B.av)}')`) +
+        f('dr', `background-image:url('${esc(B.co)}')`) + f('ga', `background-image:url('${esc(B.co)}')`) + f('de', '') + f('so', '') + `</span>`; })() : '';
+    const mur = B ? `<a class="dc-mur dc-prod" href="#/sorties"><span class="so-tilt obj b3d">${bx}</span><span class="dc-quand">${esc(quandTxt)}</span></a>`
+      : ph && ph.hero ? `<a class="dc-mur dc-prod" href="#/sorties"><span class="so-tilt obj"><img src="${esc(ph.hero)}" alt="" draggable="false"></span><span class="dc-quand">${esc(quandTxt)}</span></a>`
+      : `<a class="dc-mur dc-date" href="#/sorties">${s.d.length > 7 ? `<b>${d.getDate()}</b>` : ''}<span>${esc(mois)}</span></a>`;
+    const vign = n => ph && ph.p && ph.p[n] ? `<img class="dc-prod-i" src="${esc(ph.p[n])}" alt="" loading="lazy">` : (typeof SEAL_ICON === 'function' ? SEAL_ICON(sorteProduit(n), 20) : '');
     return fiche({ mur, sorte: 'Sortie', droite: (GAMES[GAME] ? GAMES[GAME].name : '') + ', ' + tr(s.zone === 'jp' ? 'Japon' : 'Europe'), titre: esc(nom),
-      corps: s.info && UI === 'fr' ? `<p class="dc-p">${esc(s.info)}</p>` : '', src: src ? `${esc(tr('Source :'))} <a href="${esc(src.u)}" target="_blank" rel="noopener">${esc(src.t)}</a>` : '',
-      bouton: 'Me prévenir', href: '#/sorties' });
+      corps: (s.info && UI === 'fr' ? `<p class="dc-p">${esc(s.info)}</p>` : '') + ((s.p || []).length ? `<ul class="dc-prods">${s.p.map(([n, q]) => `<li>${vign(n)}<span>${esc(tr(n))}${q ? ` <small>× ${q}</small>` : ''}</span></li>`).join('')}</ul>` : ''), src: src ? `${esc(tr('Source :'))} <a href="${esc(src.u)}" target="_blank" rel="noopener">${esc(src.t)}</a>` : '',
+      bouton: 'Me prévenir', href: '#/sorties', part: [location.origin + location.pathname + '#/sorties', nom] });
   }
 
   function html(redraw) {
     redessiner = redraw || redessiner;
-    const fiches = [ficheErreur(), ficheCameo(), ficheArtiste(), ficheSortie()].filter(Boolean);
+    // Défilement sans fin (06/12/2026, Jérémie : « il regénère d'autres news et anecdotes ? ») : arrivé en bas, une page de plus,
+    // tirée autrement (autre erreur, autre caméo, autre illustrateur, sortie suivante) ; les doublons du jour sont écartés
+    const vus = new Set(), fiches = [];
+    for (let k = 0; k < pages; k++) {
+      const pg = [ficheErreur(k), ficheCameo(k), ficheArtiste(k), ficheSortie(k)].filter(Boolean);
+      for (const h of (k % 2 ? pg.reverse() : pg)) { const cle = h.slice(0, 400); if (!vus.has(cle)) { vus.add(cle); fiches.push(h); } }
+    }
+    setTimeout(suivre, 0);
     const att = !fiches.length ? `<div class="so-vide small">${tr('Chargement…')}</div>` : '';
-    return `<div class="dc">${blocsEbay()}${fiches.join('')}${att}</div>`;
+    return `<div class="dc">${blocsEbay()}${fiches.join('')}${att}${fiches.length && pages < 40 ? '<div class="dc-encore" aria-hidden="true"></div>' : ''}</div>`;
   }
 
   document.addEventListener('click', async e => {

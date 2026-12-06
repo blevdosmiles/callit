@@ -252,6 +252,7 @@
   const ICO = {
     oui: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',
     non: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    part: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0-4 4m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>',
     com: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>'
   };
   const QUOI = { salle: 'a ouvert sa salle', carte: 'a posté une carte', analyse: 'a analysé une carte', classeur: 'a posté un classeur' };
@@ -359,10 +360,11 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       const v = PHOTO_URL(p.vignette);
       corps = `<a class="so-salle" href="#/salle/v/${p.user_id}">${v ? `<img src="${v}" alt="" loading="lazy">` : '<span class="so-salle-vide"></span>'}<span class="btn small so-visiter">${tr('Visiter')}</span></a>`;
     } else if (ph.length) {
-      corps = `<button class="so-duo n${Math.min(ph.length, 2)}" data-so="voir" data-id="${p.id}" aria-label="${tr('Voir les photos en grand')}">${ph.slice(0, 2).map(x => `<img src="${x.u}" alt="" loading="lazy">`).join('')}<span class="so-zoom">⤢ ${p.kind === 'analyse' && ph.length <= 2 ? tr('Recto, verso, 4 coins') : F(ph.length > 1 ? '{0} photos' : '{0} photo', ph.length)}</span></button>`;
+      // Les photos sur la nébuleuse de l'Analyse, aux couleurs de la carte, et qu'on incline au doigt (Jérémie, 06/12/2026 : « le feed manque de caractère »)
+      corps = `<div class="so-scene" data-scene="${p.id}" data-src="${esc(ph[0].u)}"><div class="aa-bg" aria-hidden="true"></div><button class="so-duo n${Math.min(ph.length, 2)}" data-so="voir" data-id="${p.id}" aria-label="${tr('Voir les photos en grand')}">${ph.slice(0, 2).map(x => `<span class="so-tilt"><img src="${x.u}" alt="" loading="lazy" draggable="false"><i class="so-reflet" aria-hidden="true"></i></span>`).join('')}</button><span class="so-zoom">⤢ ${p.kind === 'analyse' && ph.length <= 2 ? tr('Recto, verso, 4 coins') : F(ph.length > 1 ? '{0} photos' : '{0} photo', ph.length)}</span></div>`;
     }
     const txt = p.texte ? `<p class="so-txt${qDe(p) === 'histoire' ? ' so-hist' : ''}" data-noi18n>${esc(p.texte)}</p>` : '';
-    const pied = `<div class="so-acts"><button class="so-act${p.j_aime ? ' on' : ''}" data-so="aime" data-id="${p.id}" aria-pressed="${!!p.j_aime}">${p.j_aime ? '♥' : '♡'} ${p.aime}</button>${detail ? `<span class="so-act">${ICO.com} ${p.nb_com}</span>` : `<a class="so-act" href="#/salles/p/${p.id}" aria-label="${tr('Commentaires')}">${ICO.com} ${p.nb_com}</a>`}</div>`;
+    const pied = `<div class="so-acts"><button class="so-act${p.j_aime ? ' on' : ''}" data-so="aime" data-id="${p.id}" aria-pressed="${!!p.j_aime}">${p.j_aime ? '♥' : '♡'} ${p.aime}</button>${detail ? `<span class="so-act">${ICO.com} ${p.nb_com}</span>` : `<a class="so-act" href="#/salles/p/${p.id}" aria-label="${tr('Commentaires')}">${ICO.com} ${p.nb_com}</a>`}<button class="so-act so-part" data-so="partager" data-id="${p.id}" aria-label="${tr('Partager')}">${ICO.part}</button></div>`;
     const why = !detail && V.onglet === 'grader' && p._why && !p.mon_vote ? `<div class="so-why${p._ic === '1' ? ' n' : ''}" data-noi18n><i aria-hidden="true">${p._ic}</i>${esc(p._why)}</div>` : '';
     return `<article class="so-post" data-pid="${p.id}">${tete}${why}${qDe(p) === 'histoire' ? `<div class="so-q"><b>${tr('Son histoire')}</b></div>` : ''}${corps}${ligneCarte(p)}${blocQuestion(p)}${txt}${suiviGrade(p, detail)}${pied}</article>`;
   }
@@ -494,6 +496,51 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     });
   }
 
+
+  /* Nébuleuse derrière les photos du fil (06/12/2026). Le fil défile et peut montrer beaucoup de posts : seules les scènes
+     visibles à l'écran (deux au plus) ont la nébuleuse animée ; les autres gardent un fond fixe aux mêmes couleurs (CSS). */
+  let scIO = null; const SC_MAX = 2;
+  function scenes() {
+    if (!window.CallItAttente || !CallItAttente.nebuleuse || !('IntersectionObserver' in window)) return;
+    if (!scIO) scIO = new IntersectionObserver(es => {
+      es.forEach(e => { e.target._vu = e.isIntersecting && e.intersectionRatio > .35; });
+      document.querySelectorAll('.so-scene').forEach(sc => {
+        const bg = sc.querySelector('.aa-bg'); if (!bg) return;
+        if (!sc._vu) { bg._neb = false; return; }
+        if (bg._neb || document.querySelectorAll('.so-scene .aa-bg canvas.aa-gl').length >= SC_MAX) return; bg._neb = true;
+        const vivant = () => sc.isConnected && sc._vu;
+        const src = sc.dataset.src || (sc.querySelector('.so-tilt img') || {}).src; // fiche Découvrir : l'image de la carte affichée
+        (src && !/^data:/.test(src) ? (window.CallItCouleursImage || couleursAvatar)(src) : Promise.resolve(null)).then(u => { if (vivant()) { CallItAttente.nebuleuse(sc, bg, u, vivant, true); sc.classList.add('neb'); } else bg._neb = false; });
+      });
+    }, { threshold: [0, .35, .7] });
+    document.querySelectorAll('.so-scene').forEach(sc => scIO.observe(sc));
+  }
+  /* Incliner les cartes (06/12/2026, Jérémie : « on peut pas faire bouger les cartes ») : on les fait pencher en glissant le doigt
+     (la page défile toujours de haut en bas), à la souris elles suivent le pointeur ; un reflet passe dessus. Toucher sans glisser
+     ouvre les photos en grand, comme avant. */
+  const calme = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function pencher(duo, rx, ry) {
+    duo.querySelectorAll('.so-tilt').forEach(t => { t.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`; t.style.setProperty('--rx', rx); t.style.setProperty('--ry', ry); });
+  }
+  let geste = null; const TIENT = '.so-scene .so-duo, .so-scene .dc-mur'; // photos d'un post, carte d'une fiche Découvrir
+  document.addEventListener('pointerdown', e => {
+    const duo = e.target.closest && e.target.closest(TIENT); if (!duo || calme()) return;
+    geste = { duo, x: e.clientX, y: e.clientY, m: 0 }; duo.classList.add('tient');
+  });
+  document.addEventListener('pointermove', e => {
+    if (calme()) return;
+    if (geste) { const dx = e.clientX - geste.x, dy = e.clientY - geste.y; geste.m = Math.max(geste.m, Math.abs(dx), Math.abs(dy));
+      pencher(geste.duo, Math.max(-14, Math.min(14, -dy * .2)), Math.max(-22, Math.min(22, dx * .3))); return; }
+    if (e.pointerType !== 'mouse') return;
+    const duo = e.target.closest && e.target.closest(TIENT);
+    document.querySelectorAll('.survol').forEach(d => { if (d !== duo) { d.classList.remove('survol'); pencher(d, 0, 0); } });
+    if (!duo) return; duo.classList.add('survol');
+    const r = duo.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - .5, py = (e.clientY - r.top) / r.height - .5;
+    pencher(duo, -py * 16, px * 22);
+  });
+  const lacher = () => { if (!geste) return; const g = geste; geste = null; g.duo.classList.remove('tient'); if (g.m > 6) g.duo._glisse = true; pencher(g.duo, 0, 0); setTimeout(() => { g.duo._glisse = false; }, 50); };
+  document.addEventListener('pointerup', lacher); document.addEventListener('pointercancel', lacher);
+  document.addEventListener('click', e => { const duo = e.target.closest && e.target.closest(TIENT); if (duo && duo._glisse) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 
   /* ---------- Écrans ---------- */
   // « Découvrir » (05/12/2026) : cartes, histoire et bonnes affaires de mes envies, sans compte (decouvrir.js)
@@ -679,7 +726,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (a === 'moi' && me) { location.replace('#/salles/u/' + me.id); return; }
     app.innerHTML = a === 'p' ? ecranPost(b) : a === 'u' ? ecranProfil(b) : a === 'moi' ? ecranMoi() : a === 'moderation' ? ecranModeration() : ecranFil();
     if (typeof i18nApply === 'function') i18nApply(app);
-    scrollTo(0, y); lireAvatars(); nebuleuses();
+    scrollTo(0, y); lireAvatars(); nebuleuses(); scenes();
     if (a !== 'p' && a !== 'u') observer();
   }
 
@@ -1119,6 +1166,10 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (k === 'recharger') { fil.cle = ''; chargerFil(false); return; }
     if (k === 'encore') { chargerFil(true); return; }
     if (k === 'voir') { voir(id); return; }
+    // Partager un post (06/12/2026, Jérémie : « pouvoir partager les éléments ») : son lien, ouvert dans le Social
+    if (k === 'partager') { const url = 'https://callitcards.com/#/salles/p/' + encodeURIComponent(id);
+      try { if (navigator.share) { await navigator.share({ title: 'CallIt!', url }); return; } } catch (er) { return; }
+      try { await navigator.clipboard.writeText(url); toast(tr('Lien copié')); } catch (er) { toast(F('Copie impossible')); } return; }
     if (k === 'plus') { menuPost(id); return; }
     if (k === 'plusu') { const uid = b.dataset.u, x = cache.get('u' + uid) || {}; const d = document.createElement('dialog'); d.className = 'sheet';
       d.innerHTML = `<form class="sheet-in" method="dialog"><button class="btn" value="sig">${tr('Signaler ce profil')}</button><button class="btn" value="bloq">${F('Bloquer {0}', esc(x.pseudo || ''))}</button><button class="btn" value="cancel">${tr('Annuler')}</button></form>`;
