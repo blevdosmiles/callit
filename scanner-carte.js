@@ -121,21 +121,36 @@
   /* ---------- Détails : tels quels, 2 000 px au plus, une vignette ; la face se devine aux couleurs ---------- */
   const charge = src => new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = src; });
   const lire = file => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(file); });
-  // Couleurs d'une image en 4 × 4 × 4 cases, normalisées (le dos bleu d'une carte Pokémon se distingue bien de sa face)
-  function couleurs(im) {
-    const c = document.createElement('canvas'); c.width = 48; c.height = 48;
-    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, 48, 48);
-    const d = g.getImageData(0, 0, 48, 48).data, h = new Float32Array(64);
-    for (let i = 0; i < d.length; i += 4) h[(d[i] >> 6) * 16 + (d[i + 1] >> 6) * 4 + (d[i + 2] >> 6)]++;
-    for (let i = 0; i < 64; i++) h[i] /= 48 * 48;
-    return h;
+  // Teintes d'une image (24 teintes + sombre + gris), sur la carte seule quand ses bords sont connus (06/12/2026, Jérémie :
+  // « on n'est pas censé reconnaître le verso avec tout le bleu et la Pokéball ? ». L'ancienne comparaison en cases RVB, sur toute
+  // la photo avec la table ou le boîtier, donnait des écarts proches de 0 ; en teintes et sur la carte seule, mesuré sur le Gengar
+  // gradé : coins et bord du verso +0,12 à +0,43, recto −0,10 à −0,33, un seul coin du recto à 0).
+  function teintes(im, L) {
+    const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
+    let x = 0, y = 0, w = W, h = H;
+    if (L && L[3] > L[0] && L[7] > L[4]) { x = L[0] / 100 * W; y = L[4] / 100 * H; w = (L[3] - L[0]) / 100 * W; h = (L[7] - L[4]) / 100 * H; }
+    const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, x, y, w, h, 0, 0, 64, 64);
+    const d = g.getImageData(0, 0, 64, 64).data, t = new Float32Array(26);
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i] / 255, gg = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), dl = mx - mn;
+      if (mx < 0.12) { t[24]++; continue; } if (dl / mx < 0.08) { t[25]++; continue; }
+      let hu = mx === r ? ((gg - b) / dl) % 6 : mx === gg ? (b - r) / dl + 2 : (r - gg) / dl + 4; hu = (hu * 60 + 360) % 360;
+      t[Math.floor(hu / 15) % 24]++;
+    }
+    for (let i = 0; i < 26; i++) t[i] /= 4096;
+    return t;
   }
-  const commun = (a, b) => { let s = 0; for (let i = 0; i < 64; i++) s += Math.min(a[i], b[i]); return s; };
-  // Écart de couleurs (verso − recto) : proche de 0 = on ne sait pas (petit recadrage d'un coin, boîtier sombre…)
-  async function ecart(im) { const [ir, iv] = await Promise.all([charge(imgOf('recto')), charge(imgOf('verso'))]), h = couleurs(im); return commun(h, couleurs(iv)) - commun(h, couleurs(ir)); }
+  const commun = (a, b) => { let s = 0; for (let i = 0; i < 24; i++) s += Math.min(a[i], b[i]); return s; };
+  const bordsDe = f => (f === CTR.side ? CTR.L : (CTR.faces[f] || {}).L) || null;
+  // Écart (verso − recto) : proche de 0 = on ne sait pas
+  async function ecart(im) {
+    const [ir, iv] = await Promise.all([charge(imgOf('recto')), charge(imgOf('verso'))]), h = teintes(im);
+    return commun(h, teintes(iv, bordsDe('verso'))) - commun(h, teintes(ir, bordsDe('recto')));
+  }
   async function devine(im) {
-    const v = imgOf('verso'), r = imgOf('recto'); if (!v || !r) return 'recto';
-    try { const h = couleurs(im), [ir, iv] = await Promise.all([charge(r), charge(v)]); return commun(h, couleurs(iv)) > commun(h, couleurs(ir)) ? 'verso' : 'recto'; } catch (e) { return 'recto'; }
+    if (!imgOf('verso') || !imgOf('recto')) return 'recto';
+    try { return (await ecart(im)) > 0 ? 'verso' : 'recto'; } catch (e) { return 'recto'; }
   }
   // Type deviné : la carte entière sur la photo = sous la lampe (2 au plus par face), sinon un gros plan. La personne peut changer.
   function devineType(c, f) {
@@ -276,10 +291,10 @@
     SC.busy = 'prep'; render(); await souffle();
     // La face de chaque détail est redevinée au lancement, avec le recto et le verso enfin là (05/12/2026, Mew de Francesco :
     // 4 coins du verso ajoutés avant le verso étaient restés « R » et partaient avec le recto). Choisie par la personne : on garde.
-    // Pas sûr (écart sous 0,1, le cas des petits coins mesuré le 05/12) : le détail part avec les deux faces, l'IA écarte celui
+    // Pas sûr (écart sous 0,08 en teintes) : le détail part avec les deux faces, l'IA écarte celui
     // qui montre l'autre face (consigne BORDS_GROS).
     for (const x of SC.det) { x.deux = false; if (!imgOf('verso') || x.faceChoisie) continue;
-      try { const e = await ecart(await charge(x.url)); x.face = e > 0 ? 'verso' : 'recto'; x.deux = Math.abs(e) < 0.1; } catch (e) { x.deux = true; } }
+      try { const e = await ecart(await charge(x.url)); x.face = e > 0 ? 'verso' : 'recto'; x.deux = Math.abs(e) < 0.08; } catch (e) { x.deux = true; } }
     const o = parFace(), prep = SC.prep = { recto: { p: [], g: [] }, verso: { p: [], g: [] } };
     for (const f of FACES) for (const x of trie(o[f])) {
       if (x.type === 'lampe' && prep[f].p.length < 2 && window.CallItLumiere && CallItLumiere.lampe) {
