@@ -67,7 +67,7 @@
     const fitsOk = square && [fl, fr, ft, fb].every(f => f.n > 0.5);
       let solid = 0; for (let y = y0; y <= y1; y++) { let a = -1, b = -1; for (let x = x0; x <= x1; x++) if (lab[y * W + x] === bestLab) { if (a < 0) a = x; b = x; } if (a >= 0) solid += b - a + 1; }
       const checks = { area: area > N * 0.08, fill: solid / area, sym: Math.min(top, bot) / Math.max(top, bot) > 0.75 && Math.min(lef, rig) / Math.max(lef, rig) > 0.75, ratio, inside, fitsOk };
-      const ok = checks.area && checks.fill > 0.85 && checks.fill < 1.08 && checks.sym && ratio > RATIO * 0.8 && ratio < RATIO * 1.25 && inside && fitsOk;
+      const ok = checks.area && checks.fill > 0.85 && checks.fill < 1.08 && checks.sym && ((ratio > RATIO * 0.8 && ratio < RATIO * 1.25) || (1 / ratio > RATIO * 0.8 && 1 / ratio < RATIO * 1.25)) && inside && fitsOk; // carte debout ou couchée (06/12/2026)
       return { q: P.map(p => [p[0] / W, p[1] / H]), ok };
     };
     // Carte sombre (dos bleu) sur fond sombre : on remplit le fond depuis le pourtour de la photo tant que la couleur
@@ -335,7 +335,9 @@
     const W = RD.img.naturalWidth, H = RD.img.naturalHeight, P = q.map(([x, y]) => [x * W, y * H]), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
     FR.c = [P.reduce((t, p) => t + p[0], 0) / 4, P.reduce((t, p) => t + p[1], 0) / 4];
     FR.a = (Math.atan2(P[1][1] - P[0][1], P[1][0] - P[0][0]) + Math.atan2(P[2][1] - P[3][1], P[2][0] - P[3][0])) / 2;
-    const wt = len(P[0], P[1]), wb = len(P[3], P[2]), hl = len(P[0], P[3]), hr = len(P[1], P[2]);
+    let wt = len(P[0], P[1]), wb = len(P[3], P[2]), hl = len(P[0], P[3]), hr = len(P[1], P[2]);
+    // Carte couchée sur la photo (06/12/2026, Méga-Dracaufeu de Jérémie) : le cadre tourne d'un quart de tour pour la prendre debout
+    if (wt + wb > (hl + hr) * 1.15) { P.unshift(P.pop()); FR.a = (Math.atan2(P[1][1] - P[0][1], P[1][0] - P[0][0]) + Math.atan2(P[2][1] - P[3][1], P[2][0] - P[3][0])) / 2; wt = len(P[0], P[1]); wb = len(P[3], P[2]); hl = len(P[0], P[3]); hr = len(P[1], P[2]); }
     const cl = v => Math.max(-0.4, Math.min(0.4, v));
     FR.t = cl((wb - wt) / (wb + wt)); FR.s = cl((hl - hr) / (hl + hr));
     FR.h = (wt + wb) / 2 * RATIO; FR.q = Math.max(0.5, Math.min(1.5, (hl + hr) / 2 / FR.h)); FR.w = 1;
@@ -401,6 +403,10 @@
     // alors le rectangle au format carte, s'il est net.
     const dehors = ok && q.some(([x, y]) => x < -0.005 || x > 1.005 || y < -0.005 || y > 1.005);
     if (cov < 0.6 || dehors) { const f = findCard(RD.img); if (f && (f.score > cov || dehors && f.score >= 0.9)) { q = f.q; ok = true; } }
+    // Le cadre trouvé n'est qu'une moitié d'une carte couchée (même hauteur, deux fois moins large) : on prend la carte entière
+    else if (ok) { const f = findCard(RD.img), aire = Q => { const Z = Q.map(([x, y]) => [x * W, y * H]); return Math.abs(Z.reduce((t, p, k) => { const n = Z[(k + 1) % 4]; return t + p[0] * n[1] - n[0] * p[1]; }, 0)) / 2; };
+      if (f && f.score >= 0.75) { const r = aire(f.q) / (aire(q) || 1), cx = q.reduce((t, p) => t + p[0], 0) / 4, cy = q.reduce((t, p) => t + p[1], 0) / 4, xs = f.q.map(p => p[0]), ys = f.q.map(p => p[1]);
+        if (r > 1.5 && r < 2.6 && cx > Math.min(...xs) && cx < Math.max(...xs) && cy > Math.min(...ys) && cy < Math.max(...ys)) q = f.q; } }
     // Carte posée sur un carton ou dans une toploader : on prend la carte (coins arrondis) ; sinon, carte dans un boîtier gradé ?
     let carte = null; // la carte trouvée dans son fond : déjà calée sur son bord, le recalage fin pourrait repartir sur le fond
     if (ok) { const v = versCarte(q); if (v) q = carte = v; else if (!dejaCarte(q)) { const b = dansBoitier(RD.img, q); if (b) q = b.q; } }
