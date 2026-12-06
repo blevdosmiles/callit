@@ -100,13 +100,16 @@
     el.setAttribute('aria-label', astuce());
     el.innerHTML = `<div class="aa-bg" aria-hidden="true"></div><div class="f3d-sh"></div>
       <div class="f3d-cw"><div class="f3d-card"><div class="f3d-f"><img src="${esc(src)}" alt="${esc(cardName(c))}" draggable="false"><div class="f3d-spec"></div></div><i class="f3d-ed l"></i><i class="f3d-ed r"></i><div class="f3d-f v"></div></div></div>
-      <div class="f3d-hint">${astuce()}</div>`;
+      <div class="f3d-hint">${astuce()}</div><button type="button" class="f3d-plat" aria-pressed="false">${esc(tr('À plat'))}</button>`;
     const me = { key: c.key, src, el, n: 0, motif: '', ang: -14, tilt: 5, to: null, drag: null, t0: performance.now() };
     const card = el.querySelector('.f3d-card'), sh = el.querySelector('.f3d-sh'), spec = el.querySelector('.f3d-spec');
     const vivant = () => K === me && el.isConnected;
+    const plat = el.querySelector('.f3d-plat');
+    ['pointerdown', 'pointerup', 'click'].forEach(t => plat.addEventListener(t, e => e.stopPropagation()));
+    plat.addEventListener('click', () => { me.plat = !me.plat; plat.setAttribute('aria-pressed', String(me.plat)); });
     me.fx = window.CallItReflets ? window.CallItReflets(c, el.querySelector('.f3d-f:not(.v)'), el, () => couleurs(src)) : null; // reflets selon la finition (fiche-reflets.js)
     el.addEventListener('pointerdown', e => { const g = e.target.closest && e.target.closest('[data-go]'); me.drag = { x: e.clientX, y: e.clientY, a: me.ang, t: me.tilt, m: 0, go: g && el.contains(g) ? g.dataset.go : null }; me.to = null; try { el.setPointerCapture(e.pointerId); } catch (x) {} });
-    el.addEventListener('pointermove', e => { const d = me.drag; if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.m = Math.max(d.m, Math.abs(dx), Math.abs(dy)); me.ang = d.a + dx * .6; me.tilt = Math.max(-25, Math.min(25, d.t - dy * .25)); });
+    el.addEventListener('pointermove', e => { const d = me.drag; if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.m = Math.max(d.m, Math.abs(dx), Math.abs(dy)); me.ang = d.a + dx * .6; me.tilt = Math.max(-70, Math.min(70, d.t - dy * .35)); });
     const auDos = () => { const a = ((me.ang % 360) + 360) % 360; return a > 90 && a < 270; };
     const lache = () => { const d = me.drag; if (!d) return; me.drag = null;
       if (d.m < 6 && d.go && auDos()) { me.to = Math.round((me.ang + 14) / 180) * 180 - 14; aller(d.go, c); return; }
@@ -117,7 +120,8 @@
       const loop = now => {
         if (!vivant()) { me.dort = true; return; }
         const dt = Math.min(.1, (now - last) / 1000); last = now;
-        if (me.to != null) { const k = reduit() ? 1 : Math.min(1, dt * 7); me.ang += (me.to - me.ang) * k; me.tilt += (5 - me.tilt) * k; if (Math.abs(me.to - me.ang) < .3) { me.ang = me.to; me.to = null; } }
+        if (me.to != null) { const k = reduit() ? 1 : Math.min(1, dt * 7); me.ang += (me.to - me.ang) * k; if (Math.abs(me.to - me.ang) < .3) { me.ang = me.to; me.to = null; } }
+        if (!me.drag) me.tilt += ((me.plat ? 62 : 5) - me.tilt) * (reduit() ? 1 : Math.min(1, dt * 5)); // « À plat » : la carte couchée, pour voir la texture
         const sw = me.drag || me.to != null || reduit() ? 0 : Math.sin((now - me.t0) / 1400) * 6, A = me.ang + sw, rad = A * Math.PI / 180;
         card.style.transform = `rotateX(${me.tilt}deg) rotateY(${A}deg)`;
         spec.style.backgroundPosition = `${50 + Math.sin(rad) * 60}% 0`; if (me.fx) me.fx(A, me.tilt);

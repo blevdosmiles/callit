@@ -150,14 +150,15 @@
     let pa = null, pt = null;
     return (A, tilt) => {
       if (Math.abs(A - pa) < .15 && Math.abs(tilt - pt) < .15) return; pa = A; pt = tilt;
-      const s = Math.sin(A * Math.PI / 180), y = tilt * .9;
+      const s = Math.sin(A * Math.PI / 180), y = Math.max(-40, Math.min(40, tilt * .7));
       // La lumière glisse sur la carte quand elle tourne (un peu plus haut ou bas selon l'inclinaison) : on déplace
       // seulement les couches, ce que le téléphone fait sans rien redessiner
       arc.style.transform = `translate3d(${(s * 30).toFixed(2)}%,${y.toFixed(2)}%,0)`;
       tex.style.transform = `translate3d(${(s * 6).toFixed(2)}%,0,0)`;
       pail.style.transform = `translate3d(${(s * -14).toFixed(2)}%,${(-y * .5).toFixed(2)}%,0)`;
       etch.style.transform = `translate3d(${(s * 38).toFixed(2)}%,${(y * .6).toFixed(2)}%,0)`;
-      face.style.setProperty('--li', (.45 + .55 * Math.min(1, Math.abs(s) * 2.4)).toFixed(2));
+      const t = Math.abs(Math.sin((tilt - 5) * Math.PI / 180)); // couchée, la carte prend aussi la lumière
+      face.style.setProperty('--li', (.45 + .55 * Math.min(1, Math.max(Math.abs(s) * 2.4, t * 1.6))).toFixed(2));
     };
   };
 })();
