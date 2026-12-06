@@ -110,8 +110,10 @@
     face.style.setProperty('--ax', x + '%'); face.style.setProperty('--ay', y + '%'); face.style.setProperty('--aw', w + '%'); face.style.setProperty('--ah', h + '%');
     face.style.setProperty('--mx', (x / (100 - w) * 100).toFixed(1) + '%'); face.style.setProperty('--my', (y / (100 - h) * 100).toFixed(1) + '%');
     face.style.setProperty('--t-pail', `url(${tuile('pail')})`); face.style.setProperty('--t-ecl', `url(${tuile('eclats')})`);
-    const om = document.createElement('b'); om.className = 'fx-etch-ombre'; om.setAttribute('aria-hidden', 'true'); // ombre de la gravure : le relief
-    face.insertBefore(fx, face.querySelector('.f3d-spec')); face.insertBefore(om, fx.nextSibling); face.insertBefore(et, om.nextSibling);
+    // Relief du papier : chaque trait gravé a un côté éclairé et un côté dans l'ombre, qui changent avec la lumière
+    const om = document.createElement('b'); om.className = 'fx-etch-ombre'; om.setAttribute('aria-hidden', 'true');
+    const lu = document.createElement('b'); lu.className = 'fx-etch-lum'; lu.setAttribute('aria-hidden', 'true');
+    face.insertBefore(fx, face.querySelector('.f3d-spec')); face.insertBefore(om, fx.nextSibling); face.insertBefore(lu, om.nextSibling); face.insertBefore(et, lu.nextSibling);
     let vrai = ''; // variantes du jeu pour cette carte : h (holo), e (gravure), r (reverse)
     const mettre = f => {
       face.dataset.fx = f;
@@ -158,6 +160,10 @@
       tex.style.transform = `translate3d(${(s * 6).toFixed(2)}%,0,0)`;
       pail.style.transform = `translate3d(${(s * -14).toFixed(2)}%,${(-y * .5).toFixed(2)}%,0)`;
       etch.style.transform = `translate3d(${(s * 38).toFixed(2)}%,${(y * .6).toFixed(2)}%,0)`;
+      // La lumière vient du côté vers lequel la carte tourne : l'éclat des traits se décale vers elle, l'ombre à l'opposé
+      const lx = Math.max(-1, Math.min(1, s * 2.2)), ly = Math.max(-1, Math.min(1, -(tilt - 5) / 40));
+      lu.style.transform = `translate3d(${(-lx * 1.6).toFixed(2)}px,${(-ly * 1.6 - .6).toFixed(2)}px,0)`;
+      om.style.transform = `translate3d(${(lx * 1.6).toFixed(2)}px,${(ly * 1.6 + .6).toFixed(2)}px,0)`;
       const t = Math.abs(Math.sin((tilt - 5) * Math.PI / 180)); // couchée, la carte prend aussi la lumière
       face.style.setProperty('--li', (.45 + .55 * Math.min(1, Math.max(Math.abs(s) * 2.4, t * 1.6))).toFixed(2));
     };

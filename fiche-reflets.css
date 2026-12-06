@@ -79,8 +79,11 @@
   -webkit-mask: var(--e) 0 0 / 100% 100% no-repeat; mask: var(--e) 0 0 / 100% 100% no-repeat; }
 .fx-etch > i { position: absolute; left: -50%; top: -50%; width: 200%; height: 200%; display: block; opacity: 1; -webkit-mask-image: none; mask-image: none; will-change: transform;
   background: linear-gradient(112deg, transparent 22%, #fff 42%, hsl(190 90% 80%) 49%, hsl(300 85% 82%) 55%, transparent 74%); opacity: calc(.4 + var(--li) * .6); }
-.f3d-f[data-etch] .fx-etch, .f3d-f[data-etch] .fx-etch-ombre { display: block; }
-/* Ombre de la gravure, décalée d'un pixel : les traits ont l'air en relief même sans reflet */
-.fx-etch-ombre { position: absolute; inset: 0; display: none; pointer-events: none; mix-blend-mode: multiply; background: rgba(0,0,0,.38);
-  -webkit-mask: var(--e) 1px 1.5px / 100% 100% no-repeat; mask: var(--e) 1px 1.5px / 100% 100% no-repeat; }
+.f3d-f[data-etch] .fx-etch, .f3d-f[data-etch] .fx-etch-ombre, .f3d-f[data-etch] .fx-etch-lum { display: block; }
+/* Relief du papier gravé : la gravure en ombre d'un côté et en éclat de l'autre, décalées de 1 à 2 px selon la lumière
+   (déplacées par transform, sans redessin) */
+.fx-etch-ombre, .fx-etch-lum { position: absolute; inset: 0; display: none; pointer-events: none; will-change: transform;
+  -webkit-mask: var(--e) 0 0 / 100% 100% no-repeat; mask: var(--e) 0 0 / 100% 100% no-repeat; }
+.fx-etch-ombre { mix-blend-mode: multiply; background: rgba(0,0,0,.42); }
+.fx-etch-lum { mix-blend-mode: screen; background: rgba(255,255,255,calc(.18 + var(--li) * .3)); }
 .f3d-f[data-etch] .fx-tex { display: none !important; }
