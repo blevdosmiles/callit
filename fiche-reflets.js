@@ -91,32 +91,62 @@
   }
 
   // Pose les couches sur le recto et renvoie la fonction appelée à chaque image avec l'angle de la carte
+  // Textures du jeu (06/12/2026, choix de Jérémie) : pour les cartes Écarlate et Violet et Méga-Évolution, le vrai masque
+  // du foil (où la carte brille), la gravure des cartes texturées et le masque reverse, carte par carte
+  // (outils/textures_jeu.py). Les autres cartes gardent les reflets dessinés selon la rareté.
+  let TEX = null;
+  const textures = () => TEX || (TEX = fetch('textures/index.json').then(r => r.ok ? r.json() : {}).catch(() => ({})));
+  const fichierTex = (c, v) => `textures/${encodeURIComponent(c.set.id)}/${encodeURIComponent(String(c.num).replace(/^0+(?=.)/, ''))}.${v}.webp`;
+  const recente = c => PKM && c.set && c.set.reg === 'en' && /^(sv|me)$/.test(c.set.serie || '');
+  if (window.fetch) setTimeout(textures, 1500); // chargé en avance, après l'ouverture de l'appli
+
   window.CallItReflets = (c, face, el, couleurs) => {
-    const fin = finition(c), rev = aReverse(c, fin);
-    if (!fin && !rev) return null;
+    let fin = finition(c), rev = aReverse(c, fin);
+    if (!fin && !rev && !recente(c)) return null;
     const fx = document.createElement('div'); fx.className = 'f3d-fx'; fx.setAttribute('aria-hidden', 'true');
     fx.innerHTML = '<i class="fx-arc"></i><i class="fx-tex"></i><i class="fx-pail"></i>';
+    const et = document.createElement('b'); et.className = 'fx-etch'; et.setAttribute('aria-hidden', 'true'); et.innerHTML = '<i></i>'; // gravure : hors du masque du foil
     const [x, y, w, h] = fenetre(c);
     face.style.setProperty('--ax', x + '%'); face.style.setProperty('--ay', y + '%'); face.style.setProperty('--aw', w + '%'); face.style.setProperty('--ah', h + '%');
     face.style.setProperty('--mx', (x / (100 - w) * 100).toFixed(1) + '%'); face.style.setProperty('--my', (y / (100 - h) * 100).toFixed(1) + '%');
     face.style.setProperty('--t-pail', `url(${tuile('pail')})`); face.style.setProperty('--t-ecl', `url(${tuile('eclats')})`);
-    face.insertBefore(fx, face.querySelector('.f3d-spec'));
-    const mettre = f => { face.dataset.fx = f; };
-    if (fin === 'secret') { mettre('arcenciel'); if (couleurs) couleurs().then(dore).then(o => { if (o) mettre('or'); }); }
-    else if (fin === 'rgb') { mettre('rgb'); face.style.setProperty('--rgb-h', ({ R: 355, G: 135, B: 220 })[String(c.num).toUpperCase()] ?? 280); }
-    else if (fin) mettre(fin);
-    if (rev) {
-      // Petit bouton pour voir la version reverse ; allumé d'office si j'ai un exemplaire reverse
-      // Deux choix côte à côte, « Normale » et « Reverse », pour voir tout de suite laquelle est montrée
-      const b = document.createElement('div'); b.className = 'f3d-rev'; b.setAttribute('role', 'group');
+    face.insertBefore(fx, face.querySelector('.f3d-spec')); face.insertBefore(et, fx.nextSibling);
+    let vrai = ''; // variantes du jeu pour cette carte : h (holo), e (gravure), r (reverse)
+    const mettre = f => {
+      face.dataset.fx = f;
+      const m = f === 'reverse' ? (vrai.includes('r') ? 'r' : '') : f && vrai.includes('h') ? 'h' : '';
+      if (m) { face.dataset.vrai = '1'; face.style.setProperty('--m', `url(${fichierTex(c, m)})`); } else delete face.dataset.vrai;
+      if (f && f !== 'reverse' && vrai.includes('e')) { face.dataset.etch = '1'; face.style.setProperty('--e', `url(${fichierTex(c, 'e')})`); } else delete face.dataset.etch;
+    };
+    const normale = () => {
+      if (fin === 'secret') { mettre('arcenciel'); if (couleurs) couleurs().then(dore).then(o => { if (o && face.dataset.fx === 'arcenciel') mettre('or'); }); }
+      else if (fin === 'rgb') { mettre('rgb'); face.style.setProperty('--rgb-h', ({ R: 355, G: 135, B: 220 })[String(c.num).toUpperCase()] ?? 280); }
+      else mettre(fin);
+    };
+    let bouton = null;
+    const choix = () => {
+      if (!rev || bouton) return;
+      // Deux choix côte à côte, « Normale » et « Reverse », pour voir tout de suite laquelle est montrée ;
+      // « Reverse » d'office si j'ai un exemplaire reverse
+      const b = bouton = document.createElement('div'); b.className = 'f3d-rev'; b.setAttribute('role', 'group');
       b.innerHTML = `<button type="button" data-v="0">${esc(tr('Normale'))}</button><button type="button" data-v="1">${esc(tr('Reverse'))}</button>`;
-      const pose = on => { mettre(on ? 'reverse' : ''); b.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.v === '1') === on))); };
+      const pose = on => { if (on) mettre('reverse'); else normale(); b.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.v === '1') === on))); };
       pose(monReverse(c));
       ['pointerdown', 'pointerup', 'click'].forEach(t => b.addEventListener(t, e => e.stopPropagation()));
       b.addEventListener('click', e => { const x = e.target.closest('button'); if (x) pose(x.dataset.v === '1'); });
       el.appendChild(b);
-    }
-    const [arc, tex, pail] = fx.children;
+    };
+    normale(); choix();
+    if (recente(c)) textures().then(ix => {
+      vrai = ix[c.key] || '';
+      if (!vrai || !face.isConnected) return;
+      if (!fin && vrai.includes('h')) fin = 'holo'; // carte holo dans le jeu (ex. communes holo du 30ᵉ Anniversaire)
+      if (vrai.includes('r')) rev = true; // version reverse dans le jeu (les rares holo en ont une aussi)
+      const r = face.dataset.fx === 'reverse';
+      if (r) mettre('reverse'); else normale();
+      choix();
+    });
+    const [arc, tex, pail] = fx.children, etch = et.firstChild;
     let pa = null, pt = null;
     return (A, tilt) => {
       if (Math.abs(A - pa) < .15 && Math.abs(tilt - pt) < .15) return; pa = A; pt = tilt;
@@ -126,6 +156,7 @@
       arc.style.transform = `translate3d(${(s * 30).toFixed(2)}%,${y.toFixed(2)}%,0)`;
       tex.style.transform = `translate3d(${(s * 6).toFixed(2)}%,0,0)`;
       pail.style.transform = `translate3d(${(s * -14).toFixed(2)}%,${(-y * .5).toFixed(2)}%,0)`;
+      etch.style.transform = `translate3d(${(s * 38).toFixed(2)}%,${(y * .6).toFixed(2)}%,0)`;
       face.style.setProperty('--li', (.45 + .55 * Math.min(1, Math.abs(s) * 2.4)).toFixed(2));
     };
   };
