@@ -120,7 +120,7 @@
     else if (a === 'traits') { MC.vu[t.dataset.v] = imgOf(t.dataset.v); if (SCN().traits) SCN().traits(t.dataset.v); }
     else if (a === 'analyser') { if (SCN().analyser) SCN().analyser(); }
     else if (a === 'analyse') { if (typeof ctrFace === 'function') ctrFace('recto'); CTR.mode = 'analyser'; location.hash = '#/analyse' + k(); }
-    else if (a === 'compte') { save('retourConnexion', '#/ma-carte'); location.hash = '#/reglages'; }
+    else if (a === 'compte') { save('retourConnexion', '#/ma-carte'); location.hash = '#/reglages?compte=creer'; }
     else if (a === 'neuf') { if (SCN().neuf) SCN().neuf(''); MC.autre = false; location.hash = '#/scanner'; }
   });
 
