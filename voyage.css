@@ -32,7 +32,7 @@
 .home-top > .row { margin-left: auto; }
 .dw-wrap { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
 .dw-ov { position: absolute; inset: 0; background: rgba(22,22,26,.4); opacity: 0; transition: opacity .2s; }
-.dw { position: absolute; top: 0; bottom: 0; left: 0; width: min(300px, 82vw); background: var(--surface); color: var(--ink); border-radius: 0 22px 22px 0; padding: max(16px, env(safe-area-inset-top)) 14px 20px; overflow-y: auto; transform: translateX(-102%); transition: transform .22s ease-out; box-shadow: 8px 0 30px rgba(0,0,0,.18); }
+.dw { position: absolute; top: 0; bottom: 0; left: 0; width: min(300px, 82vw); background: var(--surface); color: var(--ink); border-radius: 0 22px 22px 0; padding: max(16px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) 14px 20px; overflow-y: auto; transform: translateX(-102%); transition: transform .22s ease-out; box-shadow: 8px 0 30px rgba(0,0,0,.18); }
 .dw-wrap.open { pointer-events: auto; }
 .dw-wrap.open .dw-ov { opacity: 1; }
 .dw-wrap.open .dw { transform: none; }

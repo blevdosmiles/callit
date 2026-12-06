@@ -1,0 +1,8 @@
+# En-têtes des fichiers du site servis directement par Cloudflare (sans passer par le Worker).
+# Les applis Android et iPhone (Capacitor, adresse https://localhost ou capacitor://localhost) lisent index.html
+# et data/ sur callitcards.com : sans cette autorisation, le navigateur de l'appli refuse la lecture et l'appli
+# reste sur la copie livrée avec elle (plus de mise à jour automatique). GitHub Pages l'envoyait d'office.
+# Les adresses qui passent par le Worker (/, /index.html, /fr/…) reçoivent cet en-tête dans cloudflare/worker.js (PR #321) :
+# ce fichier couvre le reste (data/, version.json, app.js…), servi sans le Worker.
+/*
+  Access-Control-Allow-Origin: *
