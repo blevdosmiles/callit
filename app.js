@@ -1199,7 +1199,7 @@ function openFaceSheet() {
 function tabs(cur) {
   // Barre du bas (05/12/2026, parcours repensé) : « Profil » remplace « Réglages » ; les Réglages s'ouvrent depuis la roue de Mon profil
   if (cur === 'reglages' || cur === 'salles/u' || cur === 'moi') cur = 'salles/moi';
-  const t = [['', 'Accueil', 'home'], ['recherche', 'Recherche', 'search'], ['salles', 'Social', 'social'], ['collection', G() || J() ? 'Ma collection' : 'Portefeuille', 'coll'], ['salles/moi', 'Profil', 'user']];
+  const t = [['', 'Accueil', 'home'], ['recherche', 'Recherche', 'search'], ['salles', 'Social', 'social'], ['collection', G() || J() ? 'Collection' : 'Portefeuille', 'coll'], ['salles/moi', 'Profil', 'user']];
   return `<div class="tabs"><nav aria-label="Navigation"><a class="brand" href="#/" aria-label="CallIt!, accueil">${logo(26)}</a>${t.map(([h, l, i]) => `<a href="#/${h}" ${cur === h ? 'aria-current="page"' : ''}>${icon(i, 22)}<span>${l}</span></a>`).join('')}<span class="tabs-end">${faceSwitch()}<button class="iconbtn" data-act="vymenu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></span></nav></div>`;
 }
 // Page « introuvable » (06/12/2026, impasses) : jamais un message seul, toujours un bouton pour repartir
@@ -1207,7 +1207,7 @@ function impasse(msg, b) {
   const [h, l] = (b || [['#/recherche', 'Chercher une carte']])[0];
   return `<div class="pad"><div class="note impasse"><span>${msg}</span><a class="btn small primary" href="${h}">${tr(l)}</a></div></div>`;
 }
-function backBtn() { return `<button class="iconbtn" data-act="back" aria-label="Retour">${icon('back')}</button>`; }
+function backBtn(to) { return `<button class="iconbtn" data-act="back"${to ? ` data-to="${to}"` : ''} aria-label="Retour">${icon('back')}</button>`; }
 
 // « dès X € » : prix bas Cardmarket (l'offre la moins chère, tous états), sinon la cote
 function fromPrice(c) { const lo = pf(c, 'low'), p = lo > 0 ? lo : price(c); return p > 0 ? 'dès <b>' + eur(p) + '</b>' : 'pas encore de prix'; }
@@ -3027,23 +3027,6 @@ function viewWelcome() {
   <p class="sub" style="text-align:center;margin-top:40px">Les prix restent visibles partout, juste plus discrets en Galerie.</p>${testerPromo() ? `<p class="small" style="text-align:center;margin:10px 0 0"><a href="#/testeur">Devenir testeur de l’appli</a> <span>Android et iPhone, avant sa sortie</span></p>` : ''}<p class="small" style="text-align:center">${SPORT_ON ? '' : PKM && W[4] === 'en:sv08.5:165' ? 'Illustrations : Soporifik par Tomokazu Komiya (Écarlate et Violet), Gromago-ex par Shigenori Negishi (Évolutions Prismatiques), Nymphali-ex par Cona Nitanda, Mentali-ex par sui et Lanssorien-ex par Jerky (Évolutions Prismatiques).' : F('Illustrations : {0}.', esc(andList(W.map(k => BYKEY.get(k)).filter(Boolean).map(c => (ill(c) ? F('{0} par {1}', cardName(c), ill(c)) : cardName(c)) + ' (' + setName(c.set) + ')'))))}</p></div>`;
 }
 
-/* Carte « Mon profil » en haut de l'accueil : visage, collection, devise, langues */
-// Réglages (modèle d'écran du 27/11/2026) : les chiffres en haut, puis « Affichage » (ce que montre l'appli : rien à voir
-// avec un compte, c'est gardé sur l'appareil), chaque choix avec son picto
-function profileCard() {
-  const p = portfolio();
-  return `<div class="pad" style="padding-top:8px"><div class="profile-stats">
-      <a href="#/collection"><b class="num">${p.n}</b><span>carte${p.n > 1 ? 's' : ''}</span></a>
-      <a href="#/collection"><b class="num">${moneyR(p.value)}</b><span>valeur</span></a>
-      <a href="#/reglages"><b>${esc(userCur())}</b><span>${esc((COUNTRY[S.country] || COUNTRY.FR).name)}</span></a>
-      <a href="#/langues"><b>${S.excluded.length ? LANGS.length - S.excluded.length : 'Toutes'}</b><span>langues</span></a>
-    </div></div>`;
-}
-function facesPanel() {
-  const faces = [['galerie', 'Galerie', 'Illustrations en grand, artistes, prix discrets'], ['marche', 'Marché', 'Cotes, plus-values, portefeuille'], ['joueur', 'Joueur', 'Decks du moment, cartes à réunir']];
-  return `<div class="pad"><div class="profile-faces" role="group" aria-label="Affichage">${faces.filter(f => !SPORT_ON || f[0] !== 'joueur').map(([k, l, d]) => `<button data-act="face" data-v="${k}" aria-pressed="${k === curFace()}"><span class="pf-ic">${faceIcon(k, 22)}</span><span class="pf-t"><b>${l}</b><span>${d}</span></span></button>`).join('')}</div></div>`;
-}
-const setH = t => `<div class="sect set-h"><h2 class="h2">${t}</h2></div>`;
 function myGamesPanel() {
   const g = myGames();
   return `<div class="pad"><div class="mj" role="group" aria-label="Mes jeux">${shownGames().map(([k, x]) => { const on = g.includes(k); return `<button class="chip${on ? ' on' : ''}" data-act="monjeu" data-v="${k}" aria-pressed="${on}">${on ? VT_CHECK : ''}${esc(x.name)}</button>`; }).join('')}</div></div>`;
@@ -4762,6 +4745,7 @@ async function sendMagicLink(email, connecter) {
   if (!error) { acctSent = email; acctInconnu = ''; if (/^#\/stats/.test(location.hash)) save('retourConnexion', '#/stats'); render(); }
 }
 let acctTesteur = ''; // « ios » ou « android » si la case du test était cochée à l'envoi (pour le dire dans la confirmation)
+let acctOuvert = false; // Réglages : bloc du compte déplié (06/12/2026)
 let acctSent = '', acctInconnu = '', acctMode = 'creer', acctVoir = false, lienCompteVu = false; // lienCompteVu : ancien lien partagé vers #/reglages, compte montré une fois
 // Boutons « Créer mon compte » / « Me connecter » partout dans l'appli (data-cm) : Réglages s'ouvre sur le bloc du compte, avec ce choix en vert
 // (data-cm sert aussi d'identifiant Cardmarket sur #hist : seules les valeurs creer / connecter comptent ici)
@@ -4778,13 +4762,16 @@ function accountPanel() {
   if (me) return `<div class="pad"><div class="panel stack" style="gap:10px"><div class="between"><b style="font-size:var(--t-m)">Mon compte</b><span class="lg" style="font-size:var(--t-s);padding:2px 8px">gratuit</span></div>
     <div class="sub">Connecté : <b>${esc(me.email || '')}</b></div>
     <div class="small">${syncing ? 'Synchronisation…' : lastSync ? 'Collection sauvegardée · ' + new Date(lastSync).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' }) : 'Pas encore synchronisée'}</div>
-    <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn small" href="#/salles/moi">Mon profil</a><button class="btn small" data-act="syncnow">Synchroniser</button><button class="btn small" data-act="logout">Se déconnecter</button></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn small" data-act="syncnow">Synchroniser</button><button class="btn small" data-act="logout">Se déconnecter</button></div>
     <div class="small"><a href="#/confidentialite">Données personnelles</a> · <a href="#" data-act="delacct">Supprimer mon compte</a></div>
     ${statsAdmin ? `<a class="btn small" href="#/stats" style="align-self:flex-start">${icon('chart', 14)} Statistiques de CallIt!</a>` : ''}</div></div>`;
   // Deux choix visibles (30/11/2026, demandé par Jérémie) : « Créer mon compte » et « Me connecter », sous la même adresse.
   // Le bouton vert est celui qu'on est venu chercher (« Me connecter » touché ailleurs dans l'appli = vert ici).
   const cx = acctMode === 'connecter';
   const bC = `<button class="btn${cx ? '' : ' primary'}" style="height:44px" value="creer">Créer mon compte</button>`, bX = `<button class="btn${cx ? ' primary' : ''}" style="height:44px" value="connecter">Me connecter</button>`;
+  // Réglages (06/12/2026) : replié en une ligne tant qu'on ne l'a pas demandé, pour voir tout de suite les réglages
+  const plie = location.hash.startsWith('#/reglages') && !acctOuvert && !acctVoir && !acctSent && !acctInconnu;
+  if (plie) return `<div class="pad" id="compte"><button class="panel rg-compte" data-act="acctouvrir" aria-expanded="false"><span class="rg-ic" style="--c:#0a7a44" aria-hidden="true">${icon('user', 18)}</span><span class="rg-t"><b>Crée ton compte gratuit</b><span class="small">Ta collection partout, l’Analyse complète, le Social</span></span><span class="btn small primary" aria-hidden="true">Créer</span></button></div>`;
   return `<div class="pad" id="compte"><div class="panel stack" style="gap:10px"><b style="font-size:var(--t-m)">Ton compte gratuit</b>
     ${compteAtouts()}<div class="small">Gratuit, sans mot de passe : un lien par e‑mail suffit.</div>
     ${acctSent ? `<div class="note">Lien envoyé à <b>${esc(acctSent)}</b>. Ouvre l’e-mail et touche le lien : tu reviens ici, connecté. Pense à regarder dans les indésirables.${acctTesteur === 'ios' ? ' <span>Tu es aussi sur la liste d’attente de l’appli iPhone.</span>' : acctTesteur ? ' <span>Tu es aussi inscrit au test de l’appli Android : on t’envoie le lien par e-mail sous 48 h.</span>' : ''}</div>` : ''}
@@ -6006,40 +5993,58 @@ function importBox() {
   return `<div style="margin-top:12px;border:1.5px dashed var(--field-line);border-radius:16px;padding:12px 14px" class="stack"><b style="font-size:var(--t-m)">Sauvegarder ou importer</b><div class="sub">Garde une copie de ta collection dans un fichier, ou importe une sauvegarde CallIt!.</div><div class="row" style="flex-wrap:wrap"><button class="btn small" data-act="export">Exporter ma collection</button><label class="btn small">Importer une sauvegarde<input type="file" accept="application/json,.json" data-act="import" class="sr"></label></div></div>`;
 }
 
-/* Réglages */
+/* Réglages (06/12/2026, Jérémie : « très fade », « un peu fouillis ») : rangés par usage, chaque ligne avec son picto en couleur
+   (mêmes pastilles que « Mon profil » du menu). Plus de doublons : nombre de cartes et valeur (Mon profil), Mes préférés (Mon profil),
+   Signaler, testeur et guides (menu ☰). On y vient par la roue de Mon profil : la flèche y ramène. */
+const RG = {
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  tiles: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>',
+  pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
+  coin: '<circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2a3.2 3.2 0 1 0 0 5.6M8 11h5M8 13.2h5"/>',
+  talk: '<path d="M4 5.5h16v10H10l-4.5 3.5v-3.5H4z"/><path d="M8.5 10.5h7"/>',
+  langs: '<rect x="3" y="4" width="11" height="14" rx="2"/><rect x="10" y="7" width="11" height="13" rx="2" fill="var(--surface)"/>',
+  name: '<path d="M4 20l5.5-15h1L16 20M6.2 14.5h7.6"/><path d="M17.5 9.5h3M19 8v3"/>',
+  star: '<path d="M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.5l-5.4 2.9 1.2-5.9-4.4-4.1 6-.7z"/>',
+  dl: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 19h16"/>',
+  up: '<path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 19h16"/>',
+  bin: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/><path d="M10 11v5M14 11v5"/>'
+};
+const rgIc = (c, p) => `<span class="rg-ic" style="--c:${c}" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg></span>`;
+const rgChev = `<svg class="rg-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
+// Une ligne : picto, titre (+ petite ligne), et à droite le choix (liste, boutons, interrupteur ou flèche)
+const rgRow = (ic, c, t, sub, right, tag = 'div', attrs = '') => `<${tag} class="setrow rg-row"${attrs}>${rgIc(c, ic)}<span class="rg-t"><b>${t}</b>${sub ? `<span class="small">${sub}</span>` : ''}</span>${right}</${tag}>`;
+const rgSec = (t, body) => `<section class="rg-sec"><h2 class="rg-h">${t}</h2><div class="panel rg-panel">${body}</div></section>`;
 function viewSettings() {
-  const cur = userCur();
-  const curs = [...new Set(COUNTRIES.map(c => c[2]))];
-  return `<div class="top top-start"><h1 class="title">Réglages</h1></div>
-  ${profileCard()}
-  ${setH('Affichage')}${facesPanel()}
-  <div class="pad" style="padding-top:10px"><div class="panel" style="padding-top:2px;padding-bottom:2px"><div class="setrow"><span><b style="font-size:var(--t-m)">Tout CallIt! sur l’accueil</b><div class="small">Les fonctions en tuiles sous la recherche</div></span><div class="face" role="group" aria-label="Tout CallIt! sur l’accueil">${[[true, 'Afficher'], [false, 'Masquer']].map(([v, l]) => `<button data-act="tuiles" data-v="${v ? 1 : 0}" aria-pressed="${tuilesOn() === v}">${l}</button>`).join('')}</div></div></div></div>
-  ${setH('Mes jeux')}${myGamesPanel()}
-  ${setH('Compte')}
+  const cur = userCur(), curs = [...new Set(COUNTRIES.map(c => c[2]))], ctry = COUNTRY[S.country] || COUNTRY.FR;
+  const face = FACES.find(f => f[0] === curFace()) || FACES[0];
+  const faces = [['galerie', 'Galerie', '#0a7a44'], ['marche', 'Marché', '#3a6ea5'], ['joueur', 'Joueur', '#7a3a44']].filter(f => !SPORT_ON || f[0] !== 'joueur');
+  const seg = (act, list, on) => `<div class="face" role="group">${list.map(([k, l]) => `<button data-act="${act}" data-v="${k}" aria-pressed="${on(k)}">${l}</button>`).join('')}</div>`;
+  const nbLangs = LANGS.length - S.excluded.length;
+  const affichage = `<div class="rg-faces" role="group" aria-label="Affichage">${faces.map(([k, l, c]) => `<button data-act="face" data-v="${k}" aria-pressed="${k === curFace()}" style="--c:${c}"><span class="rg-ic">${faceIcon(k, 18)}</span><b>${l}</b></button>`).join('')}</div>
+    <div class="small rg-face-d">${esc(face[2])}</div>`
+    + rgRow(RG.moon, '#4b4f9e', 'Thème', '', seg('theme', [['auto', 'Auto'], ['clair', 'Clair'], ['sombre', 'Sombre']], k => S.theme === k))
+    + rgRow(RG.tiles, '#c58a12', 'Tout CallIt! sur l’accueil', 'Les fonctions en tuiles sous la recherche', `<span class="sw"><input type="checkbox" data-act="tuilessw"${tuilesOn() ? ' checked' : ''}><i></i></span>`, 'label');
+  const jeux = `<div class="rg-jeux">${myGamesPanel().replace(/^<div class="pad">|<\/div>$/g, '')}</div>`;
+  const pays = rgRow(RG.talk, '#3a6ea5', 'Langue de l’appli', '', uiLangSel(), 'label')
+    + rgRow(RG.pin, '#0a7a44', 'Pays', '', `<select data-act="set" data-k="country" aria-label="Pays">${COUNTRIES.slice().sort((a, b) => tr(a[1]).localeCompare(tr(b[1]), UI)).map(([c, n]) => `<option value="${c}" ${S.country === c ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`, 'label')
+    + rgRow(RG.coin, '#a87412', 'Devise des prix', cur === 'EUR' ? '' : `1 € = ${rate(cur) ? rate(cur).toLocaleString(LOCALE, { maximumFractionDigits: 4 }) + ' ' + cur : '?'} · ${RATES.approx ? 'taux approximatif' : 'taux BCE du ' + fdate(RATES.date)}`,
+      `<select data-act="set" data-k="currency" aria-label="Devise des prix"><option value="auto" ${S.currency === 'auto' ? 'selected' : ''}>${F('Selon le pays ({0})', ctry.cur)}</option>${curs.map(c => `<option value="${c}" ${S.currency === c ? 'selected' : ''}>${c}</option>`).join('')}</select>`, 'label');
+  const cartes = rgRow(RG.langs, '#7a3a44', 'Langues des cartes', S.excluded.length ? esc(andList(langNames(LANGS.map(l => l[0]).filter(c => !S.excluded.includes(c))))) : 'Toutes affichées', `<span class="rg-val">${nbLangs}</span>${rgChev}`, 'a', ' href="#/langues"')
+    + rgRow(RG.name, '#3a6ea5', 'Noms des cartes en', '', `<select data-act="set" data-k="nameLang" aria-label="Noms des cartes en">${LANGS.map(([c, n]) => `<option value="${c}" ${S.nameLang === c ? 'selected' : ''}>${n}</option>`).join('')}</select>`, 'label')
+    + rgRow(RG.star, '#0a7a44', 'État minimum', '', `<select data-act="set" data-k="minCond" aria-label="État minimum">${CONDS.map(([c, n]) => `<option value="${c}" ${S.minCond === c ? 'selected' : ''}>${n}${c === 'PO' ? '' : ' et mieux'}</option>`).join('')}</select>`, 'label');
+  const donnees = rgRow(RG.dl, '#0a7a44', 'Exporter ma collection', 'Une copie dans un fichier', rgChev, 'button', ' data-act="export"')
+    + rgRow(RG.up, '#3a6ea5', 'Importer une sauvegarde', 'Un fichier CallIt!', `${rgChev}<input type="file" accept="application/json,.json" data-act="import" class="sr">`, 'label')
+    + rgRow(RG.bin, '#b4232a', '<span class="rg-red">Tout effacer</span>', 'Collection et réglages de cet appareil', rgChev, 'button', ' data-act="wipe"');
+  return `<div class="top top-start">${backBtn('#/salles/moi')}<h1 class="title">Réglages</h1></div>
+  <div class="rg">
+  <section class="rg-sec"><h2 class="rg-h">Compte</h2></section>
   ${accountPanel()}
   ${window.CallItCredits ? CallItCredits.bloc() : ''}
   ${pushRow()}
-  ${setH('Thème et langue')}
-  <div class="pad"><div class="panel" style="padding-top:2px;padding-bottom:2px"><div class="setrow"><span style="font-weight:600;font-size:var(--t-m)">Thème</span><div class="face" role="group" aria-label="Thème">${[['auto', 'Auto'], ['clair', 'Clair'], ['sombre', 'Sombre']].map(([k, l]) => `<button data-act="theme" data-v="${k}" aria-pressed="${S.theme === k}">${l}</button>`).join('')}</div></div><div class="setrow"><span style="font-weight:600;font-size:var(--t-m)">Langue de l'appli</span>${uiLangSel()}</div></div></div>
-  ${setH('Pays et devise')}
-  <div class="pad"><div class="panel" style="padding-top:2px;padding-bottom:2px">
-   <label class="setrow"><span style="font-weight:600;font-size:var(--t-m)">Pays</span><select data-act="set" data-k="country">${COUNTRIES.slice().sort((a, b) => tr(a[1]).localeCompare(tr(b[1]), UI)).map(([c, n]) => `<option value="${c}" ${S.country === c ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-   <label class="setrow"><span style="font-weight:600;font-size:var(--t-m)">Devise des prix</span><select data-act="set" data-k="currency"><option value="auto" ${S.currency === 'auto' ? 'selected' : ''}>${F('Selon le pays ({0})', (COUNTRY[S.country] || COUNTRY.FR).cur)}</option>${curs.map(c => `<option value="${c}" ${S.currency === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
-   <div class="setrow small">${cur === 'EUR' ? 'Les cotes Cardmarket sont en euros.' : `1 € = ${rate(cur) ? rate(cur).toLocaleString(LOCALE, { maximumFractionDigits: 4 }) + ' ' + cur : '?'} · ${RATES.approx ? 'taux approximatif' : 'taux BCE du ' + fdate(RATES.date)}`}</div>
-  </div></div>
-  ${setH('Cartes')}
-  <div class="pad"><div class="panel" style="padding-top:2px;padding-bottom:2px">
-   ${revExtra('prefsRow')}
-   <a class="setrow" href="#/langues" style="text-decoration:none"><span><b style="font-size:var(--t-m)">Langues des cartes</b><div class="small">${S.excluded.length ? esc(andList(langNames(LANGS.map(l => l[0]).filter(c => !S.excluded.includes(c))))) : 'Toutes affichées'}</div></span>${icon('globe')}</a>
-   <label class="setrow"><span style="font-weight:600;font-size:var(--t-m)">Noms des cartes en</span><select data-act="set" data-k="nameLang">${LANGS.map(([c, n]) => `<option value="${c}" ${S.nameLang === c ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-   <label class="setrow"><span style="font-weight:600;font-size:var(--t-m)">État minimum</span><select data-act="set" data-k="minCond">${CONDS.map(([c, n]) => `<option value="${c}" ${S.minCond === c ? 'selected' : ''}>${n}${c === 'PO' ? '' : ' et mieux'}</option>`).join('')}</select></label>
-  </div></div>
-  ${setH('Aide')}
-  <div class="pad"><div class="panel" style="padding-top:2px;padding-bottom:2px"><button class="setrow linkrow" data-act="feedback"><span><b style="font-size:var(--t-m)">Signaler un bug ou proposer une idée</b></span>${icon('back', 18).replace('<svg', '<svg style="transform:rotate(180deg)"')}</button><a class="setrow linkrow" href="#/testeur" style="text-decoration:none"><span><b style="font-size:var(--t-m)">Devenir testeur de l’appli</b></span>${icon('back', 18).replace('<svg', '<svg style="transform:rotate(180deg)"')}</a><a class="setrow linkrow" href="/${GUIDES_DIR[UI] || 'fr/guides'}/" style="text-decoration:none"><span><b style="font-size:var(--t-m)">Guides du collectionneur</b><div class="small">Valeur, fausses cartes, gradation, rangement</div></span>${icon('back', 18).replace('<svg', '<svg style="transform:rotate(180deg)"')}</a></div></div>
-  ${setH('Mes données')}
-  <div class="pad stack">
-   <div class="row" style="flex-wrap:wrap"><button class="btn small" data-act="export">Exporter ma collection</button><label class="btn small">Importer une sauvegarde<input type="file" accept="application/json,.json" data-act="import" class="sr"></label><button class="btn small" data-act="wipe">Tout effacer</button></div>
-   <div class="small" style="margin-top:10px">${PKM ? `Données des cartes : TCGdex (fiches et images) et guide de prix public Cardmarket du ${fdate(priceDate())}. ${CARDS.length.toLocaleString(LOCALE)} cartes. CallIt! n'est pas affilié à Nintendo, The Pokémon Company ni Cardmarket.` : `${esc(DB.credits || '')} ${DB.priceSource === 'Cardmarket' ? 'Prix : guide de prix public Cardmarket du ' + fdate(priceDate()) + '.' : ''} ${CARDS.length.toLocaleString(LOCALE)} cartes. CallIt! n'est affilié à aucun éditeur de jeu ni à Cardmarket.`}</div>
+  <div class="rg-cols"><div>${rgSec('Affichage', affichage)}${rgSec('Mes jeux', jeux)}</div>
+  <div>${rgSec('Langue et pays', pays)}${rgSec('Cartes', cartes)}${rgSec('Mes données', donnees)}</div></div>
+  <div class="pad small rg-pied">${PKM ? `Données des cartes : TCGdex (fiches et images) et guide de prix public Cardmarket du ${fdate(priceDate())}. ${CARDS.length.toLocaleString(LOCALE)} cartes. CallIt! n'est pas affilié à Nintendo, The Pokémon Company ni Cardmarket.` : `${esc(DB.credits || '')} ${DB.priceSource === 'Cardmarket' ? 'Prix : guide de prix public Cardmarket du ' + fdate(priceDate()) + '.' : ''} ${CARDS.length.toLocaleString(LOCALE)} cartes. CallIt! n'est affilié à aucun éditeur de jeu ni à Cardmarket.`}</div>
   </div>${tabs('reglages')}`;
 }
 function viewLangs() {
@@ -6454,8 +6459,9 @@ document.addEventListener('click', e => {
   else if (a === 'facemenu') openFaceSheet();
   else if (a === 'face') { S.face = el.dataset.v; saveS(); applyTheme(); render(); }
   else if (a === 'theme') { S.theme = el.dataset.v; saveS(); applyTheme(); render(); }
+  else if (a === 'acctouvrir') { acctOuvert = true; render(); setTimeout(() => { const f = document.querySelector('#compte input[type=email]'); if (f) f.focus(); }, 60); }
   else if (a === 'tuiles') { S.tuiles = el.dataset.v === '1'; saveS(); render(); }
-  else if (a === 'back') { if (navDepth > 0) { goingBack = true; history.back(); } else location.hash = '#/'; }
+  else if (a === 'back') { if (navDepth > 0) { goingBack = true; history.back(); } else location.hash = el.dataset.to || '#/'; }
   else if (a === 'more') { shown += 60; render(); }
   else if (a === 'showhidden') { showHidden = !showHidden; render(); }
   else if (a === 'cond') openCondSheet();
@@ -6597,6 +6603,7 @@ document.addEventListener('change', e => {
   else if (a === 'sort') { S.sort = el.value; saveS(); shown = 60; render(); }
   else if (a === 'uilang') { S.ui = el.value; S.nameLang = el.value; presetLangs(); saveS(); location.reload(); }
   else if (a === 'set') { S[el.dataset.k] = el.value; saveS(); render(); }
+  else if (a === 'tuilessw') { S.tuiles = el.checked; saveS(); }
   else if (a === 'exclsearch') { S.exclSearch = el.checked; saveS(); }
   else if (a === 'pushtype') { pushSetType(el.dataset.k, el.checked); }
   else if (a === 'anylang') { el.checked ? anyLang.add(el.dataset.key) : anyLang.delete(el.dataset.key); save('anyLang', [...anyLang]); toast(el.checked ? 'Cette carte s\'affichera dans toutes les langues' : 'Exception retirée'); }
@@ -6723,7 +6730,7 @@ function render(keepFocus) {
   if (r === 'centrage') { const im = document.querySelector('#ctrwrap img'); if (im) { if (im.complete) ctrLoupe(); else im.addEventListener('load', ctrLoupe); } }
   if (focusSearch) { focusSearch = false; const i = document.getElementById('q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   if (keepFocus && pos != null && !kept) { const i = document.getElementById('q'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } }
-  if (r === 'reglages' && acctVoir) { acctVoir = false; setTimeout(() => { const el = document.getElementById('compte'); if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - 90)); }, 40); }
+  if (r === 'reglages' && acctVoir) { acctVoir = false; acctOuvert = true; setTimeout(() => { const el = document.getElementById('compte'); if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - 90)); }, 40); }
   if (r === '') keepHome();
 }
 /* Accueil gardé sur l'appareil : demarrage.js le remet tout de suite à la prochaine ouverture, le temps que les cartes
