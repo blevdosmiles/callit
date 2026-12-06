@@ -114,28 +114,55 @@
   function prepThumb(file) {
     return new Promise((ok, ko) => { const img = new Image(); img.onload = () => { URL.revokeObjectURL(img.src); ok(img); }; img.onerror = ko; img.src = URL.createObjectURL(file); });
   }
+  /* Une photo ne bloque plus les suivantes (06/12/2026 : 5 photos restées « en cours de lecture » sur le téléphone de Jérémie).
+     Au-delà de LIMITE, la photo passe dans « À vérifier » et la lecture continue. Si c'est la lecture du texte qui coince,
+     les photos suivantes de la session se contentent du dessin. Relevé anonyme de l'étape qui a coincé : scan-album/… */
+  const LIMITE = 25000;
+  let sansTexte = false;
+  function releve(quoi, etape) {
+    try { if (window.goatcounter && goatcounter.count) goatcounter.count({ path: ('scan-album/' + quoi + '/' + etape).slice(0, 200), title: '', event: true }); } catch (e) { /* rien */ }
+  }
   async function work() {
     if (working) return; working = true;
     getOcr().catch(() => {});
     while (Q.length) {
-      const job = Q[0]; job.run = true; refresh();
-      try { await readJob(job); } catch (e) { toCheck(job, [], ''); }
+      const job = Q[0]; job.run = true; job.etape = 'debut'; refresh();
+      let minuteur = null;
+      const delai = new Promise((ok, ko) => { minuteur = setTimeout(() => ko(new Error('delai')), LIMITE); });
+      try { await Promise.race([readJob(job), delai]); } catch (e) {
+        const bloque = e && e.message === 'delai';
+        if (!job.fini) {
+          job.fini = true;
+          if (bloque && /^(texte|code)/.test(job.etape)) sansTexte = true;
+          releve(bloque ? 'bloque' : 'erreur', job.etape + (bloque ? '' : '/' + String(e && (e.name || e.message) || '').replace(/[^A-Za-z]/g, '').slice(0, 30)));
+          // Le dessin a déjà trouvé la carte (ou ses éditions) : on les propose quand même
+          let cs = []; try { cs = job.im ? candidates({ results: [] }, job.im, '').map(x => x.key) : []; } catch (e2) { cs = []; }
+          toCheck(job, cs, '');
+        }
+      }
+      clearTimeout(minuteur);
       Q.shift(); refresh();
     }
     working = false; refresh();
   }
   async function readJob(job) {
-    const imP = drawing(job.blob).then(im => im && im.sure && im.group.length > 1 ? parCode(job.blob, im) : im);
+    job.etape = 'dessin';
+    const imP = drawing(job.blob).then(im => { job.im = im; if (!sansTexte && im && im.sure && im.group.length > 1) { job.etape = 'code'; return parCode(job.blob, im); } return im; });
     const im0 = await imP;
     let text = '';
     // Dessin très net : pas besoin de lire le texte (plusieurs secondes)
-    if (!(im0 && im0.sure && im0.group.length === 1 && im0.best <= 36 && im0.gap >= 20)) {
+    if (!sansTexte && !(im0 && im0.sure && im0.group.length === 1 && im0.best <= 36 && im0.gap >= 20)) {
+      job.etape = 'texte-lecteur';
       const [cv, w] = await Promise.all([prepImage(job.blob), getOcr()]);
+      job.etape = 'texte-lecture';
       const { data } = await w.recognize(cv); text = data.text || '';
     }
+    job.etape = 'tampon';
     const mt = matchScan(text);
     let m = typeof fuseScan === 'function' ? fuseScan(mt, im0) : mt;
     m = await tampon(job.blob, m);
+    if (job.fini) return; // trop tard : la photo est déjà dans « À vérifier »
+    job.fini = true;
     const c = m.sure && m.results[0];
     if (c && !c.x) { add(c, langFor(c, m, text), job.n); return; }
     toCheck(job, candidates(m, im0, text).map(x => x.key), text);
