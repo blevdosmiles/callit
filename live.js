@@ -1089,8 +1089,8 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
   const PSA_DOUTE = `Dans le doute pour une tache, un coin ou un bord (saleté ou tache ? ombre ou blanchiment ?), compte-le comme un défaut et dis « à vérifier » dans son constat : ne l'ignore jamais. Pour un pli ou une rayure que la photo ne permet pas de trancher, suis leur règle : « à vérifier » avec sa place, sans baisser la note.`;
   // Foils texturés (29/11/2026, Mew RGB du 30e anniversaire) : leurs stries gravées passaient pour des rayures et une marque pour un pli
   const PSA_TEXTURE = `Foils texturés : beaucoup de cartes récentes (illustrations rares spéciales, full art, cartes or, RGB, gravées ou « etched », holo cosmos, reverse) ont une surface en relief couverte de fines lignes, stries, rayons, hachures ou motifs réguliers, qui suivent le dessin ou couvrent toute la carte. C'est l'impression normale de la carte, pas une rayure ni un pli : ne la mets ni dans "defauts" ni dans "zones", et ne baisse aucune note pour elle. Sur ces cartes, un défaut doit casser la texture : un trait isolé qui la traverse dans une autre direction, une ligne qui coupe aussi la bordure ou les lettres, un creux ou une bosse qui déforme le reflet.`;
-  const PSA_CHAMPS = `"plis_recherche": "une phrase : ce que montre la recherche des plis dans la zone de texte, l'illustration et les coins (ligne courbe qui traverse les lettres, reflet cassé…)", "plis": "aucun" | "doute" | "leger" | "net" | "plusieurs", "taches": "aucune" | "legere" | "nette", "coins_niveau": "parfaits" | "tres_leger" | "leger" | "debut_arrondi" | "arrondis" | "tres_abimes", "bords_niveau": "parfaits" | "points" | "encoches" | "eclats" | "usure_nette", "surface_recherche": "une phrase : les traits fins, lignes claires ou marques vus sur l'holo, l'illustration (ciel, fonds unis) et la zone de texte, avec leur place, même légers ou à vérifier ; « rien » si tu n'en vois pas", "surface_niveau": "parfaite" | "usure_legere" | "une_rayure" | "rayures" | "eraflures"`;
-  const PSA_REGLES = `Grille PSA à suivre pour la note PSA : aucun pli jusqu'au PSA 5 ; pli léger = PSA 4 au plus ; pli net = 3 ; plusieurs plis = 2. Tache au recto = PSA 3 au plus (au verso, seule une légère tache de cire reste compatible avec 7 à 9). Coins : très léger effilochage sur 1 ou 2 coins = 8 ; léger = 7 ; début d'arrondi = 5 ; arrondis = 3. Surface : usure visible de près = 7 ; une rayure très légère = 6 ; plusieurs rayures légères = 5 ; éraflures = 4. Bords : très légères encoches = 6 ; petits éclats = 5 ; usure nette = 3.`;
+  const PSA_CHAMPS = `"plis_recherche": "une phrase : ce que montre la recherche des plis dans la zone de texte, l'illustration et les coins (ligne courbe qui traverse les lettres, reflet cassé…)", "plis": "aucun" | "doute" | "leger" | "net" | "plusieurs", "taches": "aucune" | "legere" | "nette", "coins_niveau": "parfaits" | "tres_leger" | "leger" | "debut_arrondi" | "leg_arrondis" | "arrondis" | "tres_abimes", "bords_niveau": "parfaits" | "points" | "encoches" | "eclats" | "usure_nette", "surface_recherche": "une phrase : les traits fins, lignes claires ou marques vus sur l'holo, l'illustration (ciel, fonds unis) et la zone de texte, avec leur place, même légers ou à vérifier ; « rien » si tu n'en vois pas", "surface_niveau": "parfaite" | "usure_legere" | "une_rayure" | "rayures" | "eraflures"`;
+  const PSA_REGLES = `Grille PSA à suivre pour la note PSA : aucun pli jusqu'au PSA 5 ; pli léger = PSA 4 au plus ; pli net = 3 ; plusieurs plis = 2. Tache au recto = PSA 3 au plus (au verso, seule une légère tache de cire reste compatible avec 7 à 9). Coins : très léger effilochage sur 1 ou 2 coins = 8 ; léger = 7 ; début d'arrondi = 5 ; légèrement arrondis = 4 ; arrondis = 3. Surface : usure visible de près = 7 ; une rayure très légère = 6 ; plusieurs rayures légères = 5 ; éraflures = 4. Bords : très légères encoches = 6 ; petits éclats = 5 ; usure nette = 3. Coins et bords abîmés en même temps sur la même face (coins au plus 5 et bords au plus 5) : un cran de moins.`;
   const PG_PROMPT = `Cette image montre une carte à collectionner. Fais une PRÉ-ÉVALUATION de son état, comme un collectionneur expérimenté avant un envoi en gradation (PSA). Regarde le centrage (bordures gauche/droite et haut/bas), les coins, les bords et la surface (rayures, plis, taches, reflets anormaux).
 Le vendeur tient souvent la carte avec les doigts, parfois en plein milieu : un doigt ou une main qui cache une partie de la carte n'est PAS un défaut. Ignore-le, juge seulement ce qui est visible, et prolonge les bords et les lignes du cadre par la pensée sous le doigt. Si un coin ou un bord est caché, dis-le dans son constat (« caché par un doigt ») et baisse un peu la fiabilité.
 ${PSA_METHODE}
@@ -1244,7 +1244,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      Les niveaux viennent de l'IA (BORDS_PROMPT) ; ici on borne sa fourchette, pour qu'un pli ne ressorte jamais en PSA 6. */
   const PSA_PLAF = {
     plis: { leger: 4, net: 3, plusieurs: 2 },
-    coins_niveau: { tres_leger: 8, leger: 7, debut_arrondi: 5, arrondis: 3, tres_abimes: 2 },
+    coins_niveau: { tres_leger: 8, leger: 7, debut_arrondi: 5, leg_arrondis: 4, arrondis: 3, tres_abimes: 2 },
     bords_niveau: { points: 8, encoches: 6, eclats: 5, usure_nette: 3 },
     surface_niveau: { usure_legere: 7, une_rayure: 6, rayures: 5, eraflures: 4 },
   };
@@ -1254,6 +1254,10 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     const t = (c, kk) => { if (c && c < cap) { cap = c; k = kk; } };
     Object.entries(PSA_PLAF).forEach(([kk, m]) => t(m[S2(j && j[kk])], kk));
     const ta = S2(j && j.taches); if (ta === 'legere' || ta === 'nette') t(side === 'verso' ? (ta === 'nette' ? 4 : 7) : 3, 'taches');
+    // Coins ET bords abîmés sur la même face (06/12/2026, Mew de Francesco : 4 coins blanchis et des bords blancs partout, 5 donné,
+    // Jérémie : « j'aurais dit 4 ») : un cran de moins, PSA juge la carte dans son ensemble.
+    const cc = PSA_PLAF.coins_niveau[S2(j && j.coins_niveau)] || 10, cb = PSA_PLAF.bords_niveau[S2(j && j.bords_niveau)] || 10;
+    if (cc <= 5 && cb <= 5) t(Math.max(1, Math.min(cc, cb) - 1), cc <= cb ? 'coins_niveau' : 'bords_niveau');
     return { cap, k };
   }
   function psaPlafond(j, side) {
@@ -1385,7 +1389,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      (28/11/2026). Des contours déplacés de plus de 1,5 % (carte mal trouvée, corrigée) relancent la lecture. La langue n'entre
      pas dans la clé : les constats courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de
      l'analyse : les anciennes réponses ne reviennent plus. */
-  const LU_V = '2026-11-29-foils-textures', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
+  const LU_V = '2026-12-06-cumul-coins-bords', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
   async function cleLu(url, side, carte) {
     try {
       if (typeof url !== 'string' || !url.startsWith('data:') || !window.crypto || !crypto.subtle) return null;
