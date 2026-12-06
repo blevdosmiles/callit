@@ -715,7 +715,11 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       <div class="small">${tr('Auteur')} : ${esc(c.pseudo || '?')} · ${(s.motifs || []).map(m => esc(tr(MOTIF[m.motif] || m.motif)) + (m.texte ? ' « ' + esc(m.texte) + ' »' : '')).join(' · ')}</div>
       ${c.texte ? `<p class="so-txt" data-noi18n>${esc(c.texte)}</p>` : ''}${ph.length ? `<div class="so-mod-ph">${ph.map(u => `<img src="${u}" alt="">`).join('')}</div>` : ''}
       <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn small" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="garder">${s.attente ? tr('Publier') : tr('Garder')}</button><button class="btn small" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="retirer">${tr('Retirer')}</button><button class="btn small primary ink" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="suspendre">${tr('Retirer et suspendre')}</button></div></div>`; }).join('');
-    return `<div class="so">${tete}<div class="so-feed">${l || `<div class="so-vide small">${tr('Rien à valider ni à traiter.')}</div>`}<p class="small">${tr('Au retrait, l’auteur doit pouvoir savoir pourquoi : réponds-lui depuis request@callitcards.com s’il écrit.')}</p></div></div>`;
+    const lep = (x.eps || []).map(p => `<div class="so-blk"><div class="row"><b class="grow">${tr('Photo d’erreur à valider')}</b></div>
+      <div class="small">${tr('Auteur')} : ${esc(p.pseudo || '?')}${p.carte ? ' · ' + esc(p.carte) : ''}</div>${p.texte ? `<p class="so-txt small">${esc(p.texte)}</p>` : ''}
+      <div class="so-mod-ph"><img src="${SUPA.url}/storage/v1/object/public/erreurs/${esc(p.chemin)}" alt=""></div>
+      <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn small" data-so="epmod" data-id="${p.id}" data-a="publier">${tr('Publier')}</button><button class="btn small" data-so="epmod" data-id="${p.id}" data-a="retirer">${tr('Retirer')}</button></div></div>`).join('');
+    return `<div class="so">${tete}<div class="so-feed">${lep}${l || (lep ? '' : `<div class="so-vide small">${tr('Rien à valider ni à traiter.')}</div>`)}<p class="small">${tr('Au retrait, l’auteur doit pouvoir savoir pourquoi : réponds-lui depuis request@callitcards.com s’il écrit.')}</p></div></div>`;
   }
 
   function dessiner() {
@@ -767,7 +771,13 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     try { const c = await client(); const { data, error } = await c.rpc('sl_moderation'); if (error) throw error;
       // photos en attente de validation (pas encore visibles des autres) : en tête de la liste
       const v = await c.rpc('sl_a_valider'); const att = (v.data || []).map(x => Object.assign({ nb: 0, motifs: [], attente: true }, x));
-      cache.set('mod', { liste: att.concat((data || []).filter(s => !att.some(a => a.cible === s.cible && a.cible_id === s.cible_id))) }); }
+      // photos d'erreurs envoyées par les membres (« J'ai cette erreur »), avec la carte et l'erreur pour vérifier
+      const ep = await c.rpc('ep_a_valider'); let E = null;
+      if (!ep.error && (ep.data || []).length) E = await fetch('data/erreurs.json').then(r => r.ok ? r.json() : null).catch(() => null);
+      const inv = {}; if (E) for (const [kk, l] of Object.entries(E.cartes || {})) for (const i of l) if (!inv[i]) inv[i] = kk;
+      const eps = (ep.error ? [] : ep.data || []).map(x => { const c2 = inv[x.erreur] && BYKEY.get(inv[x.erreur]), e2 = E && E.e[x.erreur];
+        return Object.assign({ carte: c2 ? cardName(c2) + ' · ' + setName(c2.set) : '', texte: e2 ? e2[3] : '' }, x); });
+      cache.set('mod', { eps, liste: att.concat((data || []).filter(s => !att.some(a => a.cible === s.cible && a.cible_id === s.cible_id))) }); }
     catch (e) { cache.set('mod', { err: tr('Réservé à l’équipe CallIt!.') }); }
     dessiner();
   }
@@ -900,6 +910,30 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       i.src = u;
     });
   }
+  // « J'ai cette erreur : envoyer ma photo » (06/12/2026, Jérémie : « demander aux gens qui l'ont de nous l'envoyer ») :
+  // depuis la fiche erreur de Découvrir. La photo part dans le stockage « erreurs » (son dossier) et reste invisible des autres
+  // jusqu'à ce que l'équipe la publie dans #/salles/moderation (outils/supabase/erreurs-photos.sql). 10 photos par jour au plus.
+  async function photoErreur(ie, jeu) {
+    if (!(ie >= 0)) return;
+    if (!me || !profil) { if (!(await pret())) return; }
+    const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
+    f.onchange = async () => {
+      const fi = f.files && f.files[0]; if (!fi) return;
+      toast(tr('Envoi de ta photo…'));
+      try {
+        const c = await client(), n = await c.rpc('ep_envoyees');
+        if (!n.error && n.data >= 10) { toast(tr('Tu as déjà envoyé 10 photos aujourd’hui. Réessaie demain.')); return; }
+        const blob = await redessiner(fi, 1400);
+        const nom = `${me.id}/e${ie}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.jpg`;
+        const up = await c.storage.from('erreurs').upload(nom, blob, { contentType: 'image/jpeg', upsert: false }); if (up.error) throw up.error;
+        const r = await c.from('erreurs_photos').insert({ jeu: /^[a-z]{2,4}$/.test(jeu || '') ? jeu : 'pkm', erreur: ie, chemin: nom });
+        if (r.error) { await c.storage.from('erreurs').remove([nom]); throw r.error; }
+        toast(tr('Merci ! Ta photo sera visible après vérification par l’équipe.'));
+      } catch (er) { toast(tr('Envoi impossible. Réessaie plus tard.')); }
+    };
+    f.click();
+  }
+  window.CallItSocial = Object.assign(window.CallItSocial || {}, { photoErreur });
   async function envoyerPhoto(blob) {
     const c = await client(), nom = `${me.id}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.jpg`;
     const { error } = await c.storage.from('social').upload(nom, blob, { contentType: 'image/jpeg', upsert: false });
@@ -1178,6 +1212,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (k === 'publier') { if (await pret({ k })) choisirPublier(); return; }
     if (k === 'signaler') { if (await pret()) signaler(b.dataset.t, b.dataset.c); return; }
     if (k === 'envoyee' || k === 'recue') { feuilleGrade(id, k); return; }
+    if (k === 'photoerreur') { photoErreur(+b.dataset.e, b.dataset.j); return; }
     if (occupe.has(k + id + b.dataset.u)) return;
     if (!(await pret({ k, id, u: b.dataset.u, oui: b.dataset.oui, p: b.dataset.p }))) return;
     occupe.add(k + id + b.dataset.u);
@@ -1212,6 +1247,9 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       } else if (k === 'suppcom') {
         const { error } = await c.from('sl_commentaires').delete().eq('id', b.dataset.c); if (error) throw error;
         const [, , pid] = parts(); rafraichir(pid);
+      } else if (k === 'epmod') {
+        const { error } = await c.rpc('ep_moderer', { pid: +id, action: b.dataset.a }); if (error) throw error;
+        toast(tr('C’est fait.')); chargerModeration();
       } else if (k === 'moderer') {
         const { error } = await c.rpc('sl_moderer', { c: b.dataset.t, cid: b.dataset.c, action: b.dataset.a }); if (error) throw error;
         toast(tr('C’est fait.')); chargerModeration();

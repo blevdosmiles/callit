@@ -16,7 +16,7 @@
 
   const MAX_ENVIES = 10; // demandes eBay par affichage, une à la fois (le serveur limite les demandes par minute)
   let ebayEtat = { cle: '', charge: false, fait: 0 };
-  const data = { erreurs: null, cameos: null, artistes: null, sorties: null, sortiesImg: null, zones: null };
+  const data = { erreurs: null, cameos: null, artistes: null, sorties: null, sortiesImg: null, zones: null, photos: null };
   const pris = {};
   function lire(nom, url) {
     if (pris[nom]) return; pris[nom] = 1;
@@ -128,6 +128,30 @@
   const ok = c => c && hasImg(c) && !isHidden(c);
   const urlCarte = c => location.origin + location.pathname + carteHref(c);
 
+  // Vraies photos de cartes qui ont l'erreur (06/12/2026, Jérémie : « on a pas les photos des erreurs ? », puis « copie avec
+  // sources » et « demander aux gens qui l'ont de nous l'envoyer ») :
+  // 1) photos envoyées par les membres et publiées par l'équipe (outils/supabase/erreurs-photos.sql), avec leur pseudo, d'abord ;
+  // 2) sinon, photos des guides d'erreurs de misprintjeff sur Elite Fourum (data/erreurs-photos.json, choisies et vérifiées à la
+  //    main une par une le 06/12/2026), montrées depuis le serveur du forum avec l'auteur et le lien du guide. Retirées sur demande.
+  let membres = null, membresPris = false;
+  function lireMembres() {
+    if (membresPris || typeof SUPA === 'undefined') return; membresPris = true;
+    fetch(SUPA.url + '/rest/v1/rpc/ep_photos', { method: 'POST', headers: { apikey: SUPA.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ j: GAME }) })
+      .then(r => r.ok ? r.json() : []).catch(() => []).then(l => { membres = {}; for (const x of (Array.isArray(l) ? l : [])) (membres[x.erreur] = membres[x.erreur] || []).push(x); if (Array.isArray(l) && l.length) redessiner(); });
+  }
+  function vraiesPhotos(ie) {
+    const P = data.photos; if (!P) lire('photos', 'data/erreurs-photos.json'); lireMembres();
+    const m = ((membres && membres[ie]) || []).filter(x => /^[0-9a-f-]{36}\/e\d{1,4}-[a-z0-9]{6,24}\.jpg$/.test(x.chemin)).slice(0, 2)
+      .map(x => ({ u: SUPA.url + '/storage/v1/object/public/erreurs/' + x.chemin, cred: F('Photo de {0}', x.pseudo || tr('un membre')) }));
+    const f = P && P.e && P.e[ie], so = f && P.sources && P.sources[f.src];
+    const fo = f && so ? f.ph.slice(0, 2).map(([ch]) => ({ u: P.base + ch, cred: '' })) : [];
+    const L = (m.length ? m : fo);
+    const credit = m.length ? esc(m[0].cred) : so ? `${esc(tr('Photos :'))} <a href="${esc(so.lien)}" target="_blank" rel="noopener">${esc(so.auteur)}, ${esc(so.site)} ↗</a>` : esc(tr('Pas encore de photo de cette erreur.'));
+    const btn = `<button class="linkbtn dc-jai" data-so="photoerreur" data-e="${ie}" data-j="${esc(GAME)}">${esc(tr('J’ai cette erreur : envoyer ma photo'))}</button>`;
+    return `<div class="dc-vraies">${L.length ? `<div class="dc-vph">${L.map(x => `<button class="dc-vimg" data-dc-ph="${esc(x.u)}" data-dc-cred="${esc(x.cred || (so ? so.auteur + ', ' + so.site : ''))}" aria-label="${esc(tr('Voir la photo'))}"><img src="${esc(x.u)}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`).join('')}</div>` : ''}
+      <div class="dc-vtx"><span class="small">${credit}</span>${btn}</div></div>`;
+  }
+
   const TITRE_ERR = { corrigee: '{0} existe avec et sans erreur', variante: '{0} a une variante souvent prise pour une erreur', encre: '{0} a un défaut d’encre connu' };
   // Erreur d'impression : seulement celles qui peuvent valoir plus (erreur corrigée, variante, défaut d'encre connu)
   function ficheErreur(k = 0) {
@@ -139,7 +163,7 @@
     const Z = data.zones; if (!Z) lire('zones', 'data/erreurs-zones.json');
     const so = (typeof ERR_SORTE !== 'undefined' && ERR_SORTE[e[0]]) || [e[0]];
     return fiche({ c, mur: Z && Z[ie] ? murCarte(c, Z[ie]) : null, sorte: 'Erreur d’impression', droite: setName(c.set), titre: esc(F(TITRE_ERR[e[0]] || '{0} : erreur connue', cardName(c))),
-      corps: `<p class="dc-p">${esc(e[3])}</p>`, src: esc(F('Source : {0}', (typeof ERR_SOURCES !== 'undefined' && (ERR_SOURCES[GAME] || ERR_SOURCES.pkm)) || 'Bulbapedia')),
+      corps: `<p class="dc-p">${esc(e[3])}</p>${vraiesPhotos(ie)}`, src: esc(F('Source : {0}', (typeof ERR_SOURCES !== 'undefined' && (ERR_SOURCES[GAME] || ERR_SOURCES.pkm)) || 'Bulbapedia')),
       bouton: 'Vérifier la mienne', href: carteHref(c), part: [urlCarte(c), cardName(c)] });
   }
   // Caméo : un Pokémon caché dans l'illustration d'une carte, sans en être le sujet
@@ -222,6 +246,15 @@
     const url = b.dataset.u, t = b.dataset.t + ' · CallIt!';
     try { if (navigator.share) { await navigator.share({ title: t, url }); return; } } catch (er) { return; }
     try { await navigator.clipboard.writeText(url); toast(tr('Lien copié')); } catch (er) { /* rien */ }
+  });
+
+  // Photo d'erreur en grand (toucher pour fermer)
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-dc-ph]'); if (!b) return;
+    e.preventDefault();
+    const d = document.createElement('dialog'); d.className = 'dc-lb';
+    d.innerHTML = `<img src="${esc(b.dataset.dcPh)}" alt="" referrerpolicy="no-referrer">${b.dataset.dcCred ? `<p class="small">${esc(b.dataset.dcCred)}</p>` : ''}`;
+    document.body.appendChild(d); d.addEventListener('click', () => d.close()); d.addEventListener('close', () => d.remove()); d.showModal();
   });
 
   window.CallItDecouvrir = { html };

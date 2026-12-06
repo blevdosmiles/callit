@@ -95,3 +95,17 @@
 .dc-bf.de { width: var(--w); height: var(--d); top: calc((var(--h) - var(--d)) / 2); transform: rotateX(90deg) translateZ(calc(var(--h) / 2)); background: linear-gradient(180deg, color-mix(in srgb, var(--dessus) 70%, #000), var(--dessus)); }
 .dc-bf.so { width: var(--w); height: var(--d); top: calc((var(--h) - var(--d)) / 2); transform: rotateX(-90deg) translateZ(calc(var(--h) / 2)); background: #000; box-shadow: 0 0 40px 18px rgba(0, 0, 0, .45); }
 @media (prefers-reduced-motion: reduce) { .dc-boite { animation: none; transform: rotateX(-10deg) rotateY(-28deg); } }
+
+/* Vraies photos de l'erreur (06/12/2026) : 2 vignettes à gauche, la source et « J'ai cette erreur » à côté */
+.dc-vraies { display: flex; align-items: center; gap: 12px; padding: 10px 0 2px; border-top: 1px solid var(--line); margin-top: 4px; }
+.dc-vph { display: flex; gap: 6px; flex: none; }
+.dc-vimg { padding: 0; border: 0; background: var(--soft); border-radius: 6px; overflow: hidden; height: 92px; cursor: zoom-in; }
+.dc-vimg img { display: block; height: 92px; width: auto; max-width: 110px; object-fit: cover; }
+.dc-vtx { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.dc-vtx .small { color: var(--muted); }
+.dc-vtx a { color: inherit; }
+.dc-jai { text-align: left; font-weight: 600; }
+.dc-lb { border: 0; padding: 0; background: transparent; max-width: 94vw; max-height: 94vh; text-align: center; }
+.dc-lb::backdrop { background: rgba(10, 8, 16, .88); }
+.dc-lb img { display: block; max-width: 94vw; max-height: 86vh; border-radius: 8px; margin: 0 auto; }
+.dc-lb p { color: #ddd; margin: 8px 0 0; }
