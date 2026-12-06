@@ -3,6 +3,15 @@ et des liens partenaires eBay, en en, de, es, it.
 Usage : python3 outils/textes_revenus.py && python3 outils/i18n_build.py"""
 
 ROWS = [
+    # Onglet « Objets » de la fiche carte (29/11)
+    ("Objets", "Items", "Artikel", "Objetos", "Oggetti"),
+    ("9 cases, aux couleurs du Pokémon", "9 pockets, in the Pokémon's colours", "9 Fächer, in den Farben des Pokémon", "9 bolsillos, con los colores del Pokémon", "9 tasche, con i colori del Pokémon"),
+    ("Pochettes {0}", "{0} sleeves", "{0}-Hüllen", "Fundas {0}", "Bustine {0}"),
+    ("Pour protéger cette carte", "To protect this card", "Zum Schutz dieser Karte", "Para proteger esta carta", "Per proteggere questa carta"),
+    ("Tapis de jeu {0}", "{0} playmat", "{0}-Spielmatte", "Tapete de juego {0}", "Tappetino {0}"),
+    ("Objets {0} personnalisés", "Personalised {0} items", "Personalisierte {0}-Artikel", "Objetos personalizados de {0}", "Oggetti personalizzati {0}"),
+    ("Faits par des artisans", "Made by artisans", "Von Kunsthandwerkern gemacht", "Hechos por artesanos", "Fatti da artigiani"),
+    ("À l’image de {0}", "{0} themed", "Im Stil von {0}", "Con la imagen de {0}", "A tema {0}"),
     # Tes préférés
     ("Tes Pokémon préférés ?", "Your favourite Pokémon?", "Deine Lieblings-Pokémon?", "¿Tus Pokémon favoritos?", "I tuoi Pokémon preferiti?"),
     ("Tes couleurs et tes commandants préférés ?", "Your favourite colours and commanders?", "Deine Lieblingsfarben und -kommandeure?", "¿Tus colores y comandantes favoritos?", "I tuoi colori e comandanti preferiti?"),

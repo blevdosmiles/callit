@@ -1,0 +1,17 @@
+{
+ "nom": {
+  "message": "CallIt! – Centratura delle inserzioni eBay"
+ },
+ "description": {
+  "message": "Misura la centratura di una carta collezionabile sulle foto di un'inserzione eBay, in un pannello accanto alla pagina."
+ },
+ "titre": {
+  "message": "CallIt!: misura la centratura"
+ },
+ "bouton": {
+  "message": "Misura la centratura"
+ },
+ "vide": {
+  "message": "Apri un'inserzione eBay, poi tocca «Misura la centratura»."
+ }
+}

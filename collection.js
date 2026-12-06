@@ -142,7 +142,7 @@
   const allLabel = (m, own) => { const free = m.cards.filter(c => !horsSet(c) && !own.has(c.key)), n = free.length; return n && free.every(c => SET.sel.has(c.key)) ? 'Tout décocher' : 'Tout le set'; };
   function viewSet(si) {
     const m = model(si);
-    if (!m) return `<div class="top">${backBtn()}</div><div class="pad"><div class="note">Set introuvable.</div></div>${tabs('collection')}`;
+    if (!m) return `<div class="top">${backBtn()}</div>${impasse('Set introuvable.', [['#/collection', 'Voir ma collection']])}${tabs('collection')}`;
     if (SET.si !== si) { // nouveau set : rien de coché, réglages de la dernière fois (sinon les plus habituels)
       const saved = load('colAdd', {}), u = usual(m.langs);
       Object.assign(SET, { si, sel: new Set(), rev: new Set(), open: new Set(), last: null,

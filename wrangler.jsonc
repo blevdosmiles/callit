@@ -27,5 +27,7 @@
   // Chaque heure : efface les analyses partagées de plus de 7 jours.
   // Toutes les 5 minutes : nouvelles demandes testeur à signaler sur le téléphone de Jérémie (cloudflare/alertes.js).
   "triggers": { "crons": ["23 * * * *", "*/5 * * * *"] },
+  // Identifiant Sightengine (contrôle des photos et textes du Social, cloudflare/moderation.js) : pas un secret. Le secret SIGHTENGINE_SECRET est dans Cloudflare.
+  "vars": { "SIGHTENGINE_USER": "965280746" },
   "observability": { "enabled": true }
 }

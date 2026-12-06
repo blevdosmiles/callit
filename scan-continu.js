@@ -133,10 +133,26 @@
       const [cv, w] = await Promise.all([prepImage(job.blob), getOcr()]);
       const { data } = await w.recognize(cv); text = data.text || '';
     }
-    const mt = matchScan(text), m = typeof fuseScan === 'function' ? fuseScan(mt, im0) : mt;
+    const mt = matchScan(text);
+    let m = typeof fuseScan === 'function' ? fuseScan(mt, im0) : mt;
+    m = await tampon(job.blob, m);
     const c = m.sure && m.results[0];
     if (c && !c.x) { add(c, langFor(c, m, text), job.n); return; }
     toCheck(job, candidates(m, im0, text).map(x => x.key), text);
+  }
+  /* Tampon anniversaire (Collection Classique 25 ans / 30 ans) : même dessin et même numéro que l'originale (Lugia Cristal
+     Aquapolis), seul le Pikachu aux joues « 25 »/« 30 » les sépare. Même règle que le scan d'une carte (runScan, 4/12/2026). */
+  async function tampon(blob, m) {
+    if (typeof scanTampons !== 'function' || !window.CallItTampon || !m.results.length) return m;
+    const estTp = c => c && c.set && TAMPON_SETS.has(c.set.id), top = m.results[0];
+    const tp = scanTampons(top), repli = estTp(top) && m.results.some(x => !estTp(x));
+    if (!tp.length && !repli) return m;
+    let vu = null; try { vu = await CallItTampon.vu(blob); } catch (e) { vu = null; }
+    const seen = !!(vu && vu.score >= 1);
+    if (tp.length && seen) return { ...m, results: [...tp, ...m.results.filter(x => !tp.includes(x))], sure: tp.length === 1, tp: true };
+    if (tp.length) return { ...m, results: [...new Set([top, ...tp, ...m.results])], tp: true };
+    if (!seen) { const o = m.results.filter(x => !estTp(x)); return { ...m, results: [o[0], ...m.results.filter(estTp), ...o.slice(1)], sure: false, tp: true }; }
+    return m;
   }
   function toCheck(job, cands, text) {
     if (!Array.isArray(SS.checks)) SS.checks = [];
@@ -190,6 +206,7 @@
     if (im && im.how === 'carte' && im.best <= CallItEmpreinte.SURE_MAX) xs = im.sure ? im.group.slice() : im.list.filter(x => x.d <= im.best + 4).map(x => x.c);
     // + les réimpressions au même dessin sans image (M2a, MC…), que le dessin seul ne voit pas (30/11/2026)
     if (typeof scanSoeurs === 'function') xs = [...xs, ...scanSoeurs(xs)];
+    if (m.tp) xs = [...m.results.slice(0, 4), ...xs]; // tampon regardé : son ordre d'abord
     xs = [...new Set([...xs, ...m.results.slice(0, 4)])].filter(c => !c.x && (!c.langs.length || visibleLangs(c).length));
     // Kana ou kanji lus : carte japonaise, même si quelques lettres latines ont été lues aussi (30/11/2026)
     const kana = /[\u3040-\u30ff\u4e00-\u9faf]{2}/.test(String(text || ''));
@@ -532,7 +549,7 @@ ${esc(tr(n ? 'Continuer le scan' : 'Commencer le scan'))}</button>${n ? `<button
   const baseRender = render;
   render = function (keepFocus) {
     const r = route();
-    if (DB && S.face && r === 'etats') { document.body.dataset.face = G() ? 'galerie' : 'marche'; document.title = tr('Comment estimer l’état d’une carte') + ' · CallIt!'; if (root) { stopCam(); root = null; } app.innerHTML = viewEtats(); return; }
+    if (DB && S.face && r === 'etats') { document.body.dataset.face = G() ? 'galerie' : 'marche'; document.title = tr('Comment estimer l’état d’une carte') + ' · CallIt!'; if (root) { stopCam(); root = null; } app.innerHTML = viewEtats() + tabs(''); return; }
     if (DB && S.face && isScan()) {
       document.body.dataset.face = G() ? 'galerie' : 'marche';
       document.title = tr('Scanner mon album') + ' · CallIt!';

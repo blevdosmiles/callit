@@ -32,7 +32,7 @@
   /* ---------- Nouvelle carte ---------- */
   function neuf(key) {
     if (typeof ctrRepart === 'function') ctrRepart();
-    CTR.key = key || ''; CTR.first = false; CTR.lang = '';
+    CTR.key = key || ''; CTR.first = false; CTR.lang = ''; CTR.ed1Vu = ''; SC.fixe = key || '';
     SC.files = {}; SC.det = []; SC.busy = ''; SC.recal = ''; SC.cle = false; SC.sans = false; SC.autre = false; SC.lireApres = null; CTR.scan = false;
   }
 
@@ -42,15 +42,20 @@
   // on arrive toujours sur la page de l'Analyse complète, à partager. SC.cle : la carte vient de cet écran (une autre photo du
   // recto la remet en jeu) ; SC.sans : « Je ne la trouve pas », on continue sans carte.
   async function lireCarte(file) {
-    if (SC.cle) { CTR.key = ''; CTR.ref = null; SC.cle = false; }
+    // Carte d'une photo précédente (choisie ou reconnue, pas donnée par la fiche) : la nouvelle photo du recto la remet en jeu.
+    // Avant, une carte choisie dans « Ma carte » restait pour les photos suivantes (Jérémie, 4/12/2026 : « restait bloqué sur
+    // l'ancienne carte en mémoire »).
+    if (SC.cle || (CTR.key && CTR.key !== SC.fixe)) { CTR.key = ''; CTR.ref = null; SC.cle = false; }
     SC.autre = false; SC.sans = false;
     if (CTR.key || typeof runScan !== 'function') return;
     await runScan(file, { reste: true });
     if (SC.files.recto !== file) return; // une autre photo entre-temps
     const st = typeof scanState !== 'undefined' ? scanState : null;
-    if (st && st.sure && st.results && st.results[0] && !CTR.key) { CTR.key = st.results[0].key; CTR.ref = null; SC.cle = true; }
+    if (st && st.sure && st.results && st.results[0] && !CTR.key) { const av = CTR.type; CTR.key = st.results[0].key; CTR.ref = null; SC.cle = true; edition1(st); if (typeof ctrAdapteType === 'function') ctrAdapteType(av); }
     if (route() === 'scanner') render();
   }
+  // Tampon « Edition 1 » repéré par la lecture (runScan) : « 1re édition » est cochée pour cet exemplaire, avec un mot pour vérifier
+  function edition1(st) { if (st && st.ed1 && st.ed1 === CTR.key) { CTR.first = true; CTR.ed1Vu = CTR.key; } }
   const stLu = () => (typeof scanState !== 'undefined' && scanState && scanState.reste ? scanState : null);
   const enLecture = () => { const st = stLu(); return !!(st && (st.status === 'lecture' || st.status === 'ia')); };
   function carte() {
@@ -63,6 +68,7 @@
       return `<div class="panel scn-carte"><div class="mc-row"><span class="mc-art">${cimg(c)}</span><div class="stack" style="gap:2px;min-width:0">
         <span class="small">${T('La carte')}</span><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span>
         <span class="small mc-ok">✓ ${T('Validée')}</span>${SC.cle ? `<button type="button" class="linkbtn mc-lien" data-sc="autre">${T('Ce n’est pas elle ?')}</button>` : ''}</div></div>
+        ${!SC.autre && typeof ctrEx === 'function' ? `<div class="scn-ex">${ctrEx(c)}</div>` : ''}
         ${SC.autre ? `<div class="stack" style="gap:10px;margin-top:12px">${res.length ? `<div class="mc-tiles">${res.map(tuile).join('')}</div>` : ''}${chercher}</div>` : ''}</div>`;
     }
     if (enLecture()) return `<div class="panel scn-carte stack" style="gap:8px"><b>${T('Lecture de la carte…')}</b><div class="scan-bar"><span style="width:${Math.round((st.progress || 0) * 100)}%"></span></div></div>`;
@@ -115,19 +121,36 @@
   /* ---------- Détails : tels quels, 2 000 px au plus, une vignette ; la face se devine aux couleurs ---------- */
   const charge = src => new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = src; });
   const lire = file => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(file); });
-  // Couleurs d'une image en 4 × 4 × 4 cases, normalisées (le dos bleu d'une carte Pokémon se distingue bien de sa face)
-  function couleurs(im) {
-    const c = document.createElement('canvas'); c.width = 48; c.height = 48;
-    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, 48, 48);
-    const d = g.getImageData(0, 0, 48, 48).data, h = new Float32Array(64);
-    for (let i = 0; i < d.length; i += 4) h[(d[i] >> 6) * 16 + (d[i + 1] >> 6) * 4 + (d[i + 2] >> 6)]++;
-    for (let i = 0; i < 64; i++) h[i] /= 48 * 48;
-    return h;
+  // Teintes d'une image (24 teintes + sombre + gris), sur la carte seule quand ses bords sont connus (06/12/2026, Jérémie :
+  // « on n'est pas censé reconnaître le verso avec tout le bleu et la Pokéball ? ». L'ancienne comparaison en cases RVB, sur toute
+  // la photo avec la table ou le boîtier, donnait des écarts proches de 0 ; en teintes et sur la carte seule, mesuré sur le Gengar
+  // gradé : coins et bord du verso +0,12 à +0,43, recto −0,10 à −0,33, un seul coin du recto à 0).
+  function teintes(im, L) {
+    const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
+    let x = 0, y = 0, w = W, h = H;
+    if (L && L[3] > L[0] && L[7] > L[4]) { x = L[0] / 100 * W; y = L[4] / 100 * H; w = (L[3] - L[0]) / 100 * W; h = (L[7] - L[4]) / 100 * H; }
+    const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, x, y, w, h, 0, 0, 64, 64);
+    const d = g.getImageData(0, 0, 64, 64).data, t = new Float32Array(26);
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i] / 255, gg = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), dl = mx - mn;
+      if (mx < 0.12) { t[24]++; continue; } if (dl / mx < 0.08) { t[25]++; continue; }
+      let hu = mx === r ? ((gg - b) / dl) % 6 : mx === gg ? (b - r) / dl + 2 : (r - gg) / dl + 4; hu = (hu * 60 + 360) % 360;
+      t[Math.floor(hu / 15) % 24]++;
+    }
+    for (let i = 0; i < 26; i++) t[i] /= 4096;
+    return t;
   }
-  const commun = (a, b) => { let s = 0; for (let i = 0; i < 64; i++) s += Math.min(a[i], b[i]); return s; };
+  const commun = (a, b) => { let s = 0; for (let i = 0; i < 24; i++) s += Math.min(a[i], b[i]); return s; };
+  const bordsDe = f => (f === CTR.side ? CTR.L : (CTR.faces[f] || {}).L) || null;
+  // Écart (verso − recto) : proche de 0 = on ne sait pas
+  async function ecart(im) {
+    const [ir, iv] = await Promise.all([charge(imgOf('recto')), charge(imgOf('verso'))]), h = teintes(im);
+    return commun(h, teintes(iv, bordsDe('verso'))) - commun(h, teintes(ir, bordsDe('recto')));
+  }
   async function devine(im) {
-    const v = imgOf('verso'), r = imgOf('recto'); if (!v || !r) return 'recto';
-    try { const h = couleurs(im), [ir, iv] = await Promise.all([charge(r), charge(v)]); return commun(h, couleurs(iv)) > commun(h, couleurs(ir)) ? 'verso' : 'recto'; } catch (e) { return 'recto'; }
+    if (!imgOf('verso') || !imgOf('recto')) return 'recto';
+    try { return (await ecart(im)) > 0 ? 'verso' : 'recto'; } catch (e) { return 'recto'; }
   }
   // Type deviné : la carte entière sur la photo = sous la lampe (2 au plus par face), sinon un gros plan. La personne peut changer.
   function devineType(c, f) {
@@ -194,7 +217,7 @@
     dlg.addEventListener('pointerup', lache); dlg.addEventListener('pointercancel', lache);
     dlg.addEventListener('click', e => {
       const fb = e.target.closest('[data-scf-face]');
-      if (fb) { e.preventDefault(); x.face = fb.dataset.scfFace; draw(); return; }
+      if (fb) { e.preventDefault(); x.face = fb.dataset.scfFace; x.faceChoisie = true; x.deux = false; draw(); return; }
       const tb = e.target.closest('[data-scf-type]');
       if (tb) {
         e.preventDefault(); const t = tb.dataset.scfType, f = imgOf('verso') ? x.face : 'recto';
@@ -214,7 +237,7 @@
 
   /* ---------- Le bouton ---------- */
   // Les détails de chaque face (sans verso, tous avec le recto)
-  const parFace = () => { const v = !!imgOf('verso'), o = { recto: [], verso: [] }; SC.det.forEach(x => o[v ? x.face : 'recto'].push(x)); return o; };
+  const parFace = () => { const v = !!imgOf('verso'), o = { recto: [], verso: [] }; SC.det.forEach(x => { if (v && x.deux && x.type === 'gros') { o.recto.push(x); o.verso.push(x); } else o[v ? x.face : 'recto'].push(x); }); return o; };
   const iaOk = () => !!(window.CallItIA && CallItIA.ready());
   // Les détails de la face déjà lus, à l'identique (rien de nouveau : on montre le résultat sans relancer)
   const idsLus = f => { const L = window.CallItLumiere && CallItLumiere.etat(f), d = L && L.fait; return d ? d.ids : ''; };
@@ -232,7 +255,7 @@
     await runScan(fichier, { reste: true });
     const st = typeof scanState !== 'undefined' ? scanState : null;
     if (window.CallItEtape) CallItEtape(st && st.sure && st.results && st.results[0] ? 'parcours/4-carte-reconnue' : 'parcours/4-carte-pas-reconnue');
-    if (st && st.sure && st.results && st.results[0] && !CTR.key) { CTR.key = st.results[0].key; if (SC.ajout && window.CallItCollection && CallItCollection.ajouteScan) CallItCollection.ajouteScan(st); render(); }
+    if (st && st.sure && st.results && st.results[0] && !CTR.key) { CTR.key = st.results[0].key; edition1(st); if (SC.ajout && window.CallItCollection && CallItCollection.ajouteScan) CallItCollection.ajouteScan(st); render(); }
   }
   /* Parcours voulu par Jérémie le 30/11/2026 : les photos (recto, verso, détails), puis le centrage (traits à vérifier,
      explication du calcul), puis au choix « Partager mon centrage » ou « Lancer l'analyse » (page à partager). */
@@ -265,8 +288,14 @@
   }
   // Photos sous la lampe : recalées sur la photo à plat de leur face (lumiere.js) ; carte pas retrouvée = gros plan
   async function preparer() {
-    const o = parFace(), prep = SC.prep = { recto: { p: [], g: [] }, verso: { p: [], g: [] } };
     SC.busy = 'prep'; render(); await souffle();
+    // La face de chaque détail est redevinée au lancement, avec le recto et le verso enfin là (05/12/2026, Mew de Francesco :
+    // 4 coins du verso ajoutés avant le verso étaient restés « R » et partaient avec le recto). Choisie par la personne : on garde.
+    // Pas sûr (écart sous 0,08 en teintes) : le détail part avec les deux faces, l'IA écarte celui
+    // qui montre l'autre face (consigne BORDS_GROS).
+    for (const x of SC.det) { x.deux = false; if (!imgOf('verso') || x.faceChoisie) continue;
+      try { const e = await ecart(await charge(x.url)); x.face = e > 0 ? 'verso' : 'recto'; x.deux = Math.abs(e) < 0.08; } catch (e) { x.deux = true; } }
+    const o = parFace(), prep = SC.prep = { recto: { p: [], g: [] }, verso: { p: [], g: [] } };
     for (const f of FACES) for (const x of trie(o[f])) {
       if (x.type === 'lampe' && prep[f].p.length < 2 && window.CallItLumiere && CallItLumiere.lampe) {
         if (!x.al || x.alPour !== imgOf(f)) { x.al = null; try { const a = await CallItLumiere.lampe(x.url, f); if (a) { a.id = x.id; x.al = a; x.alPour = imgOf(f); } } catch (e) { x.al = null; } }
@@ -322,9 +351,15 @@
     if (!imgOf('verso')) return T('Ajoute le verso pour une note plus juste, puis mesure le centrage.');
     return T('Tout est prêt : mesure le centrage.');
   }
+  /* Trois étapes nommées au lieu du pourcentage (04/12/2026, centrage simplifié, maquette apercus/centrage-intuitif) :
+     Photos, Centrage, Résultat ; la prochaine chose à faire reste écrite dessous sur cet écran et pendant le calage. */
+  function etapes(n, aide) {
+    const nom = ['Photos', 'Centrage', 'Résultat'];
+    return `<div class="scn-prog scn-etapes" role="list" aria-label="${esc(T('Étapes'))}"><div class="scn-et">${nom.map((x, i) => `<span role="listitem" class="${i < n ? 'fait' : i === n ? 'on' : ''}"${i === n ? ' aria-current="step"' : ''}>${i < n ? '✓ ' : ''}${T(x)}</span>`).join('')}</div>${aide ? `<span class="small">${aide}</span>` : ''}</div>`;
+  }
   function progres() {
-    const p = pct();
-    return `<div class="scn-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><div class="scn-prog-bar"><span style="width:${p}%"></span></div><span class="small"><b class="num">${p} %</b> · ${prochaine()}</span></div>`;
+    if (CTR.scan) return etapes(1);
+    return etapes(0, prochaine());
   }
 
   /* ---------- L'écran ---------- */
@@ -336,7 +371,7 @@
     const img = imgOf(f), busy = SC.busy === f, off = SC.busy ? ' disabled' : '';
     const choix = `<span class="scn-acts">${tel() ? `<label class="scn-b">${CAM} ${T('Photo')}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${off}></label>` : ''}<label class="scn-b">${IMG} ${T(tel() ? 'Choisir' : 'Choisir une photo')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>`;
     const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `<img src="${img}" alt=""><button type="button" class="scn-tourne" data-sc="tourne" data-v="${f}" aria-label="${T('Retourner')}" title="${T('Retourner')}"${off}>↻</button><span class="scn-ok" aria-hidden="true">✓</span>` : `<span class="scn-vide">${CARTE}${choix}</span>`;
-    const fait = img && !busy ? `<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recaler')}</button><button type="button" class="scn-b soft" data-sc="traits" data-v="${f}"${off}>${T('Centrage')}</button><label class="scn-b soft">${T('Changer')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>` : '';
+    const fait = img && !busy ? `<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recaler')}</button><label class="scn-b soft">${T('Changer')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>` : '';
     return `<div class="scn-face" data-scdrop="${f}"><div class="scn-h"><b>${T(f === 'recto' ? 'Recto' : 'Verso')}</b>${f === 'verso' ? `<span>${T('Facultatif')}</span>` : ''}</div><div class="scn-slot${img && !busy ? ' plein' : ''}">${slot}</div>${fait}</div>`;
   }
   function details() {
@@ -394,7 +429,7 @@
     else if (a === 'voir') voir(+t.dataset.i);
     else if (a === 'traits') traits(t.dataset.v);
     else if (a === 'go') mesurer();
-    else if (a === 'pick') { CTR.key = t.dataset.key; CTR.ref = null; SC.cle = true; SC.autre = false; SC.sans = false; render(); }
+    else if (a === 'pick') { const av = CTR.type; CTR.key = t.dataset.key; CTR.ref = null; SC.cle = true; SC.autre = false; SC.sans = false; if (typeof ctrAdapteType === 'function') ctrAdapteType(av); render(); }
     else if (a === 'autre') { SC.autre = !SC.autre; render(); }
     else if (a === 'sans') { SC.sans = true; render(); }
     else if (a === 'choisir') { SC.sans = false; render(); }
@@ -435,7 +470,7 @@
     const r = route(), ana = r === 'analyse' || r === 'analysis' || (r === 'centrage' && CTR.mode === 'analyser');
     if (CTR.scan && !['scanner', 'centrage', 'analyse', 'analysis', 'ma-carte', 'reglages'].includes(r)) CTR.scan = false;
     if (r === 'scanner' && typeof DB !== 'undefined' && DB) {
-      const key = param('carte'); if (key && key !== CTR.key) neuf(key);
+      const key = param('carte'); if (key && key !== CTR.key) neuf(key); else if (key) SC.fixe = key;
       if (R().fermer) R().fermer(); // calage laissé par un retour arrière : on le rouvre avec « Recaler »
       SC.recal = ''; if (SC.traits && CTR.img === SC.traits) CTR.okd.add(SC.traits); SC.traits = ''; CTR.mode = 'scanner';
       document.body.dataset.face = typeof G === 'function' && G() ? 'galerie' : 'marche';
@@ -466,7 +501,7 @@
   };
   // Depuis le résultat du scan (« Analyser son état ») : la même photo devient le recto
   window.CallItScanner = {
-    SC, neuf, traits, analyser, imgOf, iaOk, ajouteCarte, lu, lancer: scanner,
+    SC, neuf, traits, analyser, imgOf, iaOk, ajouteCarte, lu, lancer: scanner, etapes,
     depuisScan(file, key) { neuf(key); location.hash = '#/scanner' + (key ? '?carte=' + encodeURIComponent(key) : ''); setTimeout(() => charger('recto', file), 80); },
   };
   if (route() === 'scanner') render();

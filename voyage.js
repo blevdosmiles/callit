@@ -369,6 +369,14 @@
   let root = null;
   const draw = () => { if (isVoyage()) render(); };
   const PIN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+  // Petite Terre qui tourne (05/12/2026, Jérémie : « une petite terre qui tourne en continu ») : logo d’« En voyage » dans le menu et les tuiles.
+  // Continents dessinés d’après une vraie carte du monde, qui glissent derrière un disque (voyage.css, .gb-t) ; immobile si l’appareil demande moins d’animations.
+  let gbN = 0;
+  const GB_LAND = '<path d="M1.33 5.77C1.57 5.63 2.07 5.36 2.67 5.29C3.26 5.23 4.07 5.40 4.89 5.39C5.70 5.37 6.89 5.20 7.56 5.20C8.22 5.20 8.40 5.20 8.89 5.39C9.38 5.58 10.13 6.02 10.49 6.33C10.84 6.65 11.08 7.03 11.02 7.28C10.96 7.53 10.43 7.62 10.13 7.84C9.84 8.06 9.45 8.32 9.24 8.60C9.04 8.88 8.98 9.45 8.89 9.54C8.80 9.64 8.86 9.21 8.71 9.17C8.56 9.12 8.22 9.20 8.00 9.26C7.78 9.32 7.47 9.39 7.38 9.54C7.29 9.70 7.33 10.06 7.47 10.21C7.60 10.35 7.99 10.24 8.18 10.39C8.37 10.55 8.68 11.12 8.62 11.15C8.56 11.18 8.15 10.76 7.82 10.58C7.50 10.41 6.96 10.32 6.67 10.11C6.37 9.91 6.24 9.58 6.04 9.36C5.85 9.14 5.69 9.01 5.51 8.79C5.33 8.57 5.08 8.27 4.98 8.03C4.87 7.80 5.05 7.62 4.89 7.37C4.73 7.12 4.37 6.70 4.00 6.52C3.63 6.35 3.04 6.33 2.67 6.33C2.30 6.33 2.01 6.55 1.78 6.52C1.54 6.49 1.32 6.27 1.24 6.14C1.17 6.02 1.10 5.91 1.33 5.77ZM9.07 11.15C9.33 11.01 10.07 10.85 10.49 10.96C10.90 11.07 11.16 11.54 11.56 11.81C11.96 12.08 12.71 12.31 12.89 12.57C13.07 12.82 12.81 13.01 12.62 13.32C12.43 13.64 12.03 14.11 11.73 14.46C11.44 14.80 11.11 15.09 10.84 15.40C10.58 15.71 10.31 16.06 10.13 16.34C9.96 16.63 9.90 17.04 9.78 17.10C9.66 17.16 9.45 17.10 9.42 16.72C9.39 16.34 9.56 15.34 9.60 14.83C9.64 14.33 9.81 14.08 9.69 13.70C9.57 13.32 9.02 12.88 8.89 12.57C8.76 12.25 8.86 12.05 8.89 11.81C8.92 11.58 8.80 11.29 9.07 11.15ZM11.11 4.63C11.44 4.37 12.81 4.16 13.33 4.16C13.85 4.16 14.13 4.43 14.22 4.63C14.31 4.84 14.19 5.11 13.87 5.39C13.54 5.67 12.68 6.27 12.27 6.33C11.85 6.40 11.57 6.05 11.38 5.77C11.19 5.48 10.79 4.90 11.11 4.63ZM15.20 8.41C15.10 8.30 15.10 8.00 15.20 7.84C15.30 7.69 15.63 7.59 15.82 7.47C16.01 7.34 16.21 7.23 16.36 7.09C16.50 6.95 16.59 6.68 16.71 6.62C16.83 6.55 16.92 6.76 17.07 6.71C17.21 6.66 17.45 6.49 17.60 6.33C17.75 6.18 17.81 5.94 17.96 5.77C18.10 5.59 18.22 5.33 18.49 5.29C18.76 5.26 19.35 5.40 19.56 5.58C19.76 5.75 19.73 5.97 19.73 6.33C19.73 6.70 19.76 7.45 19.56 7.75C19.35 8.05 18.76 8.00 18.49 8.13C18.22 8.25 18.13 8.46 17.96 8.51C17.78 8.55 17.57 8.52 17.42 8.41C17.27 8.30 17.21 7.92 17.07 7.84C16.92 7.77 16.74 7.83 16.53 7.94C16.33 8.05 16.04 8.43 15.82 8.51C15.60 8.58 15.30 8.52 15.20 8.41ZM14.49 10.02C14.56 9.76 14.77 9.39 14.93 9.17C15.10 8.95 15.14 8.80 15.47 8.69C15.79 8.58 16.50 8.46 16.89 8.51C17.27 8.55 17.45 8.88 17.78 8.98C18.10 9.07 18.61 8.91 18.84 9.07C19.08 9.23 19.04 9.62 19.20 9.92C19.36 10.22 19.60 10.69 19.82 10.87C20.04 11.04 20.55 10.74 20.53 10.96C20.52 11.18 19.90 11.78 19.73 12.19C19.57 12.60 19.66 13.05 19.56 13.42C19.45 13.78 19.32 14.06 19.11 14.36C18.90 14.66 18.55 15.05 18.31 15.21C18.07 15.37 17.87 15.53 17.69 15.31C17.51 15.09 17.35 14.35 17.24 13.89C17.14 13.43 17.14 12.94 17.07 12.57C16.99 12.19 17.01 11.80 16.80 11.62C16.59 11.45 16.13 11.59 15.82 11.53C15.51 11.46 15.16 11.39 14.93 11.24C14.71 11.10 14.56 10.88 14.49 10.68C14.41 10.47 14.41 10.27 14.49 10.02ZM19.56 7.75C19.64 7.39 19.73 6.70 19.73 6.33C19.73 5.97 19.29 5.77 19.56 5.58C19.82 5.39 20.74 5.31 21.33 5.20C21.93 5.09 22.37 5.00 23.11 4.92C23.85 4.84 24.89 4.70 25.78 4.73C26.67 4.76 27.56 5.00 28.44 5.11C29.33 5.22 30.53 5.28 31.11 5.39C31.69 5.50 31.88 5.61 31.91 5.77C31.94 5.92 31.57 6.21 31.29 6.33C31.01 6.46 30.55 6.33 30.22 6.52C29.90 6.71 29.60 7.18 29.33 7.47C29.07 7.75 28.92 8.02 28.62 8.22C28.33 8.43 27.85 8.54 27.56 8.69C27.26 8.85 26.99 8.98 26.84 9.17C26.70 9.36 26.84 9.67 26.67 9.83C26.49 9.99 25.96 9.94 25.78 10.11C25.60 10.28 25.69 10.69 25.60 10.87C25.51 11.04 25.36 11.18 25.24 11.15C25.13 11.12 24.98 10.66 24.89 10.68C24.80 10.69 24.80 11.28 24.71 11.24C24.62 11.21 24.50 10.71 24.36 10.49C24.21 10.27 24.03 9.91 23.82 9.92C23.61 9.94 23.27 10.36 23.11 10.58C22.95 10.80 22.96 11.32 22.84 11.24C22.73 11.17 22.56 10.38 22.40 10.11C22.24 9.84 22.09 9.73 21.87 9.64C21.64 9.54 21.27 9.42 21.07 9.54C20.86 9.67 20.81 10.19 20.62 10.39C20.43 10.60 20.15 11.01 19.91 10.77C19.67 10.54 19.32 9.36 19.20 8.98C19.08 8.60 19.14 8.71 19.20 8.51C19.26 8.30 19.47 8.11 19.56 7.75ZM26.13 14.08C26.22 13.79 26.61 13.76 26.84 13.61C27.08 13.45 27.33 13.21 27.56 13.13C27.78 13.05 28.00 13.15 28.18 13.13C28.36 13.12 28.49 12.94 28.62 13.04C28.76 13.13 28.81 13.46 28.98 13.70C29.14 13.94 29.54 14.16 29.60 14.46C29.66 14.75 29.51 15.31 29.33 15.49C29.16 15.68 28.81 15.68 28.53 15.59C28.25 15.49 28.01 14.97 27.64 14.93C27.27 14.88 26.56 15.45 26.31 15.31C26.06 15.16 26.04 14.36 26.13 14.08Z"/>';
+  function globe(w = 18) {
+    const id = 'gbc' + (++gbN);
+    return `<svg class="gb" width="${w}" height="${w}" viewBox="1.6 1.6 20.8 20.8" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><radialGradient id="${id}g" cx=".42" cy=".4" r=".62"><stop offset=".55" stop-color="currentColor" stop-opacity="0"/><stop offset="1" stop-color="currentColor" stop-opacity=".22"/></radialGradient><clipPath id="${id}"><circle cx="12" cy="12" r="8.6"/></clipPath><g clip-path="url(#${id})" stroke="none" fill="currentColor"><circle cx="12" cy="12" r="8.4" fill-opacity=".16"/><g class="gb-t">${GB_LAND}<g transform="translate(32 0)">${GB_LAND}</g></g><circle cx="12" cy="12" r="8.6" fill="url(#${id}g)"/></g><circle cx="12" cy="12" r="8.6"/></svg>`;
+  }
   const STAMP = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>';
   const kindLabel = s => KINDS[s.kind] ? KINDS[s.kind][0] : 'Boutique';
   const badge = t => `<span class="vy-tag ${t.warn ? 'alert' : ''}">${esc(t.label)}</span>`;
@@ -554,52 +562,62 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   // Loupe posée sur une carte : « Analyser la carte » (l'état complet, pas seulement le centrage)
   const LOUPE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="2.5" width="11" height="15" rx="2"/><circle cx="15" cy="15" r="4"/><path d="M18 18l3 3"/></svg>';
   // Menu rangé par usage (28/11/2026) : mes cartes, les outils pour une carte, acheter, puis mon espace
-  function menuItems() {
-    const cards = [
-      ['#/collection', G() ? 'Ma collection' : 'Portefeuille', icon('coll', 18), '#0a7a44'],
-      ['#/envies', 'Mes envies', HEART_RED, 'soft'],
-      // « Mes analyses » (29/11/2026) : analyses partagées gardées dans le compte, avec les avis des visiteurs
-      ['#/analyses', 'Mes analyses', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M9 12.5l2 2 4-4.5"/></svg>', '#3a6ea5', window.CallItAvisNouveaux && window.CallItAvisNouveaux() ? String(window.CallItAvisNouveaux()) : ''],
-      ['#/recherche', 'Rechercher une carte', icon('search', 18), '#16161a'],
-      ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
-      ...(PKM ? [['#/indices', 'Indices de prix', icon('chart', 18), 'green']] : []),
-      // « Ma salle 3D » en bêta (salle-3d.js, 28/11/2026), avec son étiquette
-      // Le côté social a son onglet « Social » dans la barre du bas (29/11/2026) : plus d’entrée ici
-      ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9.2" y="4.4" width="3.1" height="4.2" rx=".6"/><rect x="15" y="3" width="6.4" height="8.6" rx=".8"/><rect x="16.9" y="5" width="2.6" height="4.6" rx=".4" fill="currentColor" fill-opacity=".5" stroke="none"/><path d="M2.5 20.6h19"/><path d="M12.2 17.6h7.4M13.4 17.6v3M18.4 17.6v3"/><g stroke-width="1.1"><path d="M3.4 18h2.6l-.35 2.6H3.75z"/><path d="M4.7 18v-3.6"/><path d="M4.7 16.4c-1.2-.1-1.9-.9-1.9-2.2 1.2.1 1.8.9 1.9 2.2zM4.7 15.1c.1-1.4.8-2.2 2-2.4 0 1.4-.8 2.2-2 2.4z"/></g></svg>', '#4a2328', 'Bêta']] : [])
+  /* Carte « Mon profil » en haut du menu (05/12/2026, Jérémie : « un truc plus complet, qui peut s'ouvrir ») : photo et pseudo
+     (ou « Ton espace » sans compte), la carte mène au profil ; la flèche déplie tout ce qui est à moi. Ouverte ou fermée : gardé sur l'appareil. */
+  const moiOuvert = () => { try { return localStorage.getItem('callit-menu-moi') !== '0'; } catch (e) { return true; } };
+  function carteMoi() {
+    const m = window.CallItSalles && CallItSalles.moiMenu ? CallItSalles.moiMenu() : null;
+    const nom = m ? (m.pseudo || tr('Mon profil')) : tr('Ton espace'), sous = m ? tr('Voir mon profil') : tr('Créer mon compte ou me connecter');
+    const rond = m ? m.av : `<span class="dw-moi-av">${icon('user', 22)}</span>`;
+    const ouvert = moiOuvert(), wl = typeof wish !== 'undefined' && wish.items ? wish.items.length : 0, n = typeof collection !== 'undefined' ? collection.length : 0;
+    const sous_ = [
+      ['#/collection', G() ? 'Ma collection' : 'Portefeuille', icon('coll', 16), n || '', '#0a7a44'],
+      ['#/envies', 'Mes envies', '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.5 2.8c0 6-7.5 10.6-7.5 10.6z" fill="#b4232a"/></svg>', wl || '', '#b4232a'],
+      ['#/analyses', 'Mes analyses', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M9 12.5l2 2 4-4.5"/></svg>', window.CallItAvisNouveaux && CallItAvisNouveaux() ? '●' : '', '#3a6ea5'],
+      ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', CUBE.replace(/width="18" height="18"/, 'width="16" height="16"'), '', '#7a3a44']] : []),
+      ['#/preferes', 'Mes préférés', '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.5l-5.4 2.9 1.2-5.9-4.4-4.1 6-.7z"/></svg>', '', '#c58a12'],
+      ['#/reglages', 'Réglages', icon('set', 16), '', 'var(--ink)']
     ];
-    const tools = PKM ? [
+    return `<div class="dw-moi${ouvert ? ' open' : ''}"><div class="dw-moi-h"><a class="dw-moi-id" href="#/salles/moi">${rond}<span class="grow"><b>${esc(nom)}</b><span class="small">${esc(sous)}</span></span></a>
+      <button class="iconbtn dw-moi-x" data-act="vymoi" aria-expanded="${ouvert}" aria-label="${tr(ouvert ? 'Replier' : 'Déplier')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+      <div class="dw-moi-l">${sous_.map(([h, l, ic, x, c]) => `<a class="dw-moi-i" href="${h}"><span class="dw-moi-ic" style="--c:${c}">${ic}</span><span class="grow">${esc(tr(l))}</span>${x !== '' ? `<span class="dw-moi-n">${x}</span>` : ''}</a>`).join('')}</div></div>`;
+  }
+  window.CallItMenuMaj = () => { if (drawer) { const d = drawer.querySelector('.dw'); if (d) d.innerHTML = menuItems(); } };
+  function menuItems() {
+    // Parcours repensé (05/12/2026) : Ma collection, Mes envies, Mes analyses, Mon profil et Réglages sont dans la barre du bas
+    // (Ma collection, Profil) ; le menu garde « Mon profil » en haut (demande de Jérémie), puis les outils et l'aide.
+    const tools = [
       // Parcours carte unique (29/11/2026) : « Scanner » donne la carte, sa cote, le centrage et l'état sur un seul résultat
       // (ma-carte.js). « Mesurer le centrage » et « Analyser la carte » n'ont plus d'entrée : ils sont dans ce résultat.
-      ['scan', 'Scanner', icon('camera', 18), '#0a7a44']
-    ] : [];
+      ...(PKM ? [['scan', 'Scanner', icon('camera', 18), '#0a7a44']] : []),
+      ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
+      ...(PKM ? [['#/indices', 'Indices de prix', icon('chart', 18), 'green']] : []),
+      // Ma salle 3D : dans Mon profil et en tuile sur l'accueil (05/12/2026)
+    ];
     const buy = [
       ['#/live', 'Mode Live', LIVE_DOT, null],
       // « Mes enchères » cachée en attendant l'accès eBay (27/11/2026) : la page reste à #/encheres
       ['#/annonce', 'Vérifier une annonce eBay', GAVEL, '#b4232a'],
-      ['#/voyage', 'En voyage', PIN, '#0a7a44'],
+      ['#/voyage', 'En voyage', globe(18), 'calme:#0a7a44'],
       // Calendrier des sorties (sorties.js, 30/11/2026)
-      ...(PKM ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', '#3b5bdb']] : [])
+      ...(GAME !== 'sport' ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', 'calme:#a87412']] : [])
     ];
     const mine = [
       // Guides du collectionneur (30/11/2026) : avant, seulement tout en bas des Réglages
-      ...(PKM && typeof GUIDES_DIR !== 'undefined' ? [['/' + (GUIDES_DIR[UI] || 'fr/guides') + '/', 'Guides du collectionneur', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>', '#3a6ea5']] : []),
-      ['#/reglages', 'Réglages', icon('user', 18), '#16161a'],
-      ['#/confidentialite', 'Données personnelles', icon('shield', 18), '#5c5c56'],
-      ['#/signaler', 'Signaler un bug', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V5h11l-1.5 3.5L15 12H4"/></svg>', '#8a6a12'],
+      ...(PKM && typeof GUIDES_DIR !== 'undefined' ? [['/' + (GUIDES_DIR[UI] || 'fr/guides') + '/', 'Guides du collectionneur', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>', 'calme:var(--ink)']] : []),
+      // Drapeau rempli de rouge (Jérémie, 05/12/2026), sur fond clair comme le cœur de Mes envies
+      ['#/signaler', 'Signaler un bug', '<svg class="nofix" width="20" height="20" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V4" fill="none" stroke="currentColor"/><path d="M4 5h11l-1.5 3.5L15 12H4z" fill="#b4232a" stroke="#b4232a"/></svg>', 'soft'],
       ['#/testeur', 'Devenir testeur', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>', '#0a7a44']
     ];
-    const sw = (ic, c) => !c ? `<span class="dw-live">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw" style="background:${c}">${ic}</span>`;
+    const sw = (ic, c) => !c ? `<span class="dw-live">${ic}</span>` : /^calme:/.test(c) ? `<span class="hl-sw sw-calme" style="--c:${c.slice(6)}">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw" style="background:${c}">${ic}</span>`;
     const row = ([h, n, ic, c, tag]) => h === 'scan'
       ? `<button class="dw-item dw-toggle" data-act="vyscan" aria-haspopup="dialog">${sw(ic, c)}<b>${esc(n)}</b></button>`
       : `<a class="dw-item" href="${h}">${sw(ic, c)}<b>${esc(n)}</b>${tag ? `<span class="dw-tag">${esc(tag)}</span>` : ''}</a>`;
     return `<div class="dw-head">${logo(26)}<button class="iconbtn" data-act="vymenuclose" aria-label="Fermer le menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-      <div class="dw-sec">Mes cartes</div>${cards.map(row).join('')}
+      ${carteMoi()}
       ${tools.length ? `<div class="dw-sec">Outils</div>${tools.map(row).join('')}` : ''}
       <div class="dw-sec">Acheter</div>${buy.map(row).join('')}
-      <div class="dw-sec">Mon espace</div>${mine.map(row).join('')}
-      <div class="dw-sec">Préférences</div>
-      <button class="dw-item dw-toggle" data-act="facemenu" aria-haspopup="dialog"><span class="hl-sw sw-green">${faceIcon(curFace(), 18)}</span><b>Affichage</b><span class="dw-val">${esc((FACES.find(f => f[0] === curFace()) || [])[1] || '')}</span></button>
-      <div class="dw-item dw-siderow"><b>${tr('Mode')}</b><div class="dw-mode" role="group" aria-label="${tr('Mode clair ou sombre')}"><button class="m-sun${isDark() ? '' : ' on'}" data-act="vydark" data-v="clair" aria-pressed="${!isDark()}" aria-label="${tr('Mode clair')}">${SUN}</button><button class="m-moon${isDark() ? ' on' : ''}" data-act="vydark" data-v="sombre" aria-pressed="${isDark()}" aria-label="Mode sombre">${MOON}</button></div></div>
+      <div class="dw-sec">Aide</div>${mine.map(row).join('')}
       <div class="dw-item dw-siderow"><b>Menu</b><div class="dw-side" role="group" aria-label="Côté du menu"><button data-act="vymenuside" data-side="g" class="${menuRight() ? '' : 'on'}" aria-pressed="${!menuRight()}">Gauche</button><button data-act="vymenuside" data-side="d" class="${menuRight() ? 'on' : ''}" aria-pressed="${menuRight()}">Droite</button></div></div>`;
   }
   /* Tuiles « Tout CallIt! » de l'accueil (29/11/2026) : 8 fonctions (7 sans la salle 3D) avec les mêmes logos que ce menu. « Masquer » les retire
@@ -607,20 +625,26 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   // Picto de la salle 3D (29/11/2026) : un petit tableau, un grand à droite avec une carte, un banc, une plante en pot (sans symétrie : sinon on y voit un visage)
   const CUBE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9.2" y="4.4" width="3.1" height="4.2" rx=".6"/><rect x="15" y="3" width="6.4" height="8.6" rx=".8"/><rect x="16.9" y="5" width="2.6" height="4.6" rx=".4" fill="currentColor" fill-opacity=".5" stroke="none"/><path d="M2.5 20.6h19"/><path d="M12.2 17.6h7.4M13.4 17.6v3M18.4 17.6v3"/><g stroke-width="1.1"><path d="M3.4 18h2.6l-.35 2.6H3.75z"/><path d="M4.7 18v-3.6"/><path d="M4.7 16.4c-1.2-.1-1.9-.9-1.9-2.2 1.2.1 1.8.9 1.9 2.2zM4.7 15.1c.1-1.4.8-2.2 2-2.4 0 1.4-.8 2.2-2 2.4z"/></g></svg>';
   function tuiles() {
+    // Tuiles sans doublons (05/12/2026) : ni ce qui est dans la barre du bas (Ma collection, Social, Recherche, Profil avec
+    // Mes envies), ni le Scanner et le Live qui ont leur bouton en haut de l'accueil
     const t = [
-      PKM ? ['scan', 'Scanner', icon('camera', 18), '#0a7a44'] : ['#/recherche', 'Rechercher une carte', icon('search', 18), '#16161a'],
-      // Le Mode Live garde son bouton au-dessus des tuiles (app.js, homeRow) : il se voyait moins bien en tuile (Jérémie, 29/11)
-      ['#/collection', G() ? 'Ma collection' : 'Portefeuille', icon('coll', 18), '#0a7a44'],
-      ['#/envies', 'Mes envies', HEART_RED, 'soft'],
       ['#/annonce', 'Vérifier une annonce', GAVEL, '#b4232a'],
-      ['#/salles', 'Social', icon('social', 18), 'var(--ink)'],
       ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', CUBE, '#7a3a44']] : []),
-      PKM ? ['#/indices', 'Indices de prix', icon('chart', 18), 'green'] : ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
-      ['#/voyage', 'En voyage', PIN, '#0a7a44']
+      ...(PKM ? [['#/indices', 'Indices de prix', icon('chart', 18), 'green']] : []),
+      ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
+      ...(GAME !== 'sport' ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', 'calme:#a87412']] : []),
+      ['#/voyage', 'En voyage', globe(18), '#0a7a44'],
+      ...(PKM && typeof GUIDES_DIR !== 'undefined' ? [['/' + (GUIDES_DIR[UI] || 'fr/guides') + '/', 'Guides', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>', 'calme:var(--ink)']] : [])
     ];
+    // Pas de trou dans la grille de 4 (Jérémie, 05/12/2026 : « on a perdu un petit bloc sur les 8 ? ») : on complète avec
+    // les raccourcis de Mon profil, dans cet ordre
+    const extra = [['#/envies', 'Mes envies', HEART_RED, 'soft'],
+      ['#/analyses', 'Mes analyses', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M9 12.5l2 2 4-4.5"/></svg>', '#3a6ea5'],
+      ['#/preferes', 'Mes préférés', '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.5l-5.4 2.9 1.2-5.9-4.4-4.1 6-.7z"/></svg>', '#c58a12']];
+    while (t.length % 4 && extra.length) t.push(extra.shift());
     // Couleurs calmes (29/11/2026, Jérémie : « bcp mieux ») : seul « Scanner » est un carré vert plein ; les autres ont un fond
     // clair et leur logo en couleur (règle 60-30-10)
-    const sw = (ic, c, h) => h === 'scan' ? `<span class="hl-sw" style="background:${c}">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw sw-calme" style="--c:${c}">${ic}</span>`;
+    const sw = (ic, c0, h, c = String(c0).replace(/^calme:/, '')) => h === 'scan' ? `<span class="hl-sw" style="background:${c}">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw sw-calme" style="--c:${c}">${ic}</span>`;
     const tile = ([h, n, ic, c]) => h === 'scan'
       ? `<button type="button" class="tc-t" data-act="vyscan" aria-haspopup="dialog">${sw(ic, c, h)}<span>${esc(tr(n))}</span></button>`
       : `<a class="tc-t" href="${h}">${sw(ic, c, h)}<span>${esc(tr(n))}</span></a>`;
@@ -686,6 +710,10 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     else if (a === 'vydark') {
       S.theme = el.dataset.v; saveS(); applyTheme();
       if (drawer) drawer.querySelector('.dw').innerHTML = menuItems();
+    }
+    else if (a === 'vymoi') {
+      const o = !moiOuvert(); try { localStorage.setItem('callit-menu-moi', o ? '1' : '0'); } catch (e) {}
+      const c = el.closest('.dw-moi'); if (c) { c.classList.toggle('open', o); el.setAttribute('aria-expanded', o); }
     }
     else if (a === 'vymenuside') {
       try { localStorage.setItem('callit-menu-cote', el.dataset.side); } catch (e) {}

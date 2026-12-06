@@ -65,7 +65,11 @@
   async function analyse(o) {
     if (!window.CallItIA || !CallItIA.relais || !CallItIA.relais() || absent) return { ok: true };
     const c = await client(); if (!c || !uid()) return { ok: false, raison: 'connexion' };
-    const { data, error } = await c.rpc('credits_analyse', { mode: o.mode === 'precise' ? 'precise' : 'rapide', photos: o.photos || 0, faces: o.faces || 1 });
+    const args = { mode: o.mode === 'precise' ? 'precise' : 'rapide', photos: o.photos || 0, faces: o.faces || 1 };
+    // Publication dans le Social : analyse offerte (credits_analyse_social, 3 par jour et par membre). Refusée ou SQL pas
+    // encore lancé : on retombe sur l'analyse payée en crédits, comme avant.
+    if (o.social) { const s = await c.rpc('credits_analyse_social', args); if (!s.error && s.data && s.data.ok) { CallItIA.ticket(s.data.ticket); return s.data; } }
+    const { data, error } = await c.rpc('credits_analyse', args);
     if (manque(error)) { absent = true; return { ok: true }; }
     if (error || !data) return { ok: false, raison: 'reseau' };
     if (data.ok) { if (etat) { etat.reste = data.reste; etatAt = 0; } CallItIA.ticket(data.ticket); setTimeout(() => CallItIA.rafraichir && CallItIA.rafraichir(), 4000); }
@@ -118,5 +122,7 @@
   let vu = null;
   setInterval(() => { const u = uid(); if (u && u !== vu) { vu = u; statut(true); } if (!u) vu = null; }, 1500);
 
-  window.CallItCredits = { statut, analyse, lien, monCode, cout, refus, bloc, etat: () => etat };
+  // Code du membre connecté (ou '') : rangé avec l'analyse partagée, pour que son lien court reste sans ?p= (30/11/2026)
+  const code = () => (etat && etat.code && uid() ? etat.code : '');
+  window.CallItCredits = { statut, analyse, lien, code, monCode, cout, refus, bloc, etat: () => etat };
 })();

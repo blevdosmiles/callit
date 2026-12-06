@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CallIt!</title>
+<meta name="description" content="Panneau CallIt! : mesurer le centrage d’une carte sur les photos d’une annonce eBay.">
+<style>
+  html, body { margin: 0; height: 100%; background: #ebebe8; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #16161a; }
+  iframe { display: block; width: 100%; height: 100%; border: 0; }
+  .vide { padding: 24px 18px; } .vide b { font-size: 18px; } .vide b i { font-style: normal; color: #0a7a44; }
+  @media (prefers-color-scheme: dark) { html, body { background: #18181b; color: #ececea; } .vide b i { color: #4cc98a; } }
+</style>
+</head>
+<body>
+<div class="vide" id="vide"><b>Call<i>It!</i></b><p id="consigne">Ouvre une annonce eBay, puis touche « Mesurer le centrage ».</p></div>
+<iframe id="cadre" title="CallIt!" hidden allow="clipboard-write"></iframe>
+<script src="panneau.js"></script>
+</body>
+</html>

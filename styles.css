@@ -149,6 +149,12 @@ body[data-face="galerie"] .line { border-color: transparent; }
 .langs { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 3px; }
 .lg { font-size: var(--t-s); font-weight: 700; background: var(--chip); border-radius: var(--r-pill); padding: 0 7px; line-height: 18px; }
 .lg.off { color: var(--muted); font-weight: 500; background: transparent; box-shadow: inset 0 0 0 1px var(--line); text-decoration: line-through; }
+.fc-langs .lg { border: 0; font-family: inherit; color: var(--ink); cursor: pointer; }
+.fc-langs .lg.on { background: var(--chip-on); color: var(--on-ink); box-shadow: none; }
+.fc-langs { gap: 6px; }
+.fc-langs .lg { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 28px; padding: 0 8px; }
+.fc-langs .lg .lg-flag { width: 21px; height: 14px; margin: 0; }
+.fc-langs .lg.off .lg-flag { opacity: .45; }
 
 .hidden-bar { margin: 4px 16px 10px; padding: 10px 14px; border-radius: var(--r-m); background: var(--soft); display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: var(--t-s); color: var(--text2); }
 body[data-face="galerie"] .hidden-bar { background: var(--soft2); }
@@ -321,6 +327,15 @@ dialog.sheet::backdrop { background: rgba(22,22,26,.4); }
 .lc-cle { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .lc-cle b { font-size: var(--t-l, 1.15rem); font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
 .lc-cle span { display: flex; align-items: center; gap: 6px; font-size: var(--t-s); color: var(--muted); line-height: 1.25; }
+.lc-cles.lc-ventes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 4px; align-items: end; }
+.lc-ventes .lc-cle:not(:last-child) .lc-k { display: none; }
+.lc-ventes .lc-cle:last-child { padding-left: 8px; }
+.lc-ventes .lc-cle { padding: 6px 6px 5px; margin: 0; border-radius: var(--r-s); }
+.lc-ventes .lc-cle span { white-space: nowrap; gap: 5px; }
+.lc-ventes .lc-cle:not(:last-child) b { font-size: var(--t-m); font-weight: 600; }
+.lc-ventes .lc-cle:last-child { padding-right: 0; }
+.lc-cle.on { background: color-mix(in srgb, var(--gain) 12%, transparent); }
+.lc-cle.on b { color: var(--gain); }
 .lc-cle:last-child { text-align: right; align-items: flex-end; }
 .lc-k.pt { width: 9px; height: 9px; border: 2px solid var(--muted); border-radius: 50%; background: var(--surface); }
 .lc-cur[hidden], .lc-tip[hidden] { display: none; }
@@ -450,6 +465,40 @@ textarea.fld { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font
 .ctr-line.sel { border-color: #facc15; }
 .ctr-line.v.sel { border-left-width: 3px; }
 .ctr-line.h.sel { border-top-width: 3px; }
+/* Carte courbée ? (courbure.js) : le vrai cadre relevé, en pointillé rouge, à côté des traits droits. Le rouge n'est pris par
+   aucun trait (bleu = bord, vert = cadre, jaune = trait choisi) : on voit tout de suite l'écart. */
+:root { --courbe: #e02424; }
+:root[data-theme="dark"] { --courbe: #ff5a5a; }
+.ctr-courbe-trace { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.ctr-courbe-trace polygon { fill: rgba(224,36,36,.16); stroke: var(--courbe); stroke-width: 2.5px; stroke-dasharray: 5 4; stroke-linecap: round; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 1.5px rgba(0,0,0,.55)); }
+.ctr-courbe-zones { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ctr-courbe-pill { position: absolute; transform: translate(-50%, 6px); pointer-events: none; background: var(--courbe); color: #fff; font: 600 12px/1 var(--sans); padding: 4px 8px; border-radius: var(--r-pill); white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.ctr-courbe { display: flex; flex-direction: column; gap: 12px; }
+.ctr-courbe-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ctr-courbe-mm { font: 600 var(--t-m, 17px)/1 var(--serif, 'Fraunces', serif); color: var(--ink); white-space: nowrap; }
+.ctr-courbe-corps { display: flex; flex-direction: column; gap: 12px; }
+.ctr-courbe.vert .ctr-courbe-corps { flex-direction: row; align-items: flex-start; }
+.ctr-courbe.vert .ctr-loupe { flex: 0 0 34%; max-width: 150px; }
+.ctr-courbe.vert .ctr-courbe-corps > .stack { flex: 1; min-width: 0; }
+.ctr-loupe { position: relative; margin: 0; width: 100%; overflow: hidden; border-radius: 10px; background: #111; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.ctr-loupe > span { position: absolute; display: block; }
+.ctr-loupe img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ctr-loupe figcaption { position: absolute; left: 8px; bottom: 6px; right: 8px; display: flex; }
+.ctr-loupe figcaption .ctr-courbe-leg { padding: 3px 8px; border-radius: 6px; background: rgba(255,255,255,.9); color: #222; font-size: 12px; gap: 2px 10px; }
+.ctr-courbe-choix { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ctr-courbe .ctr-courbe-choix > .btn { flex: 0 0 auto; width: auto; }
+.ctr-courbe-choix > .small { flex: 1; min-width: 130px; }
+.ctr-courbe .h2 { font-size: var(--t-l); }
+/* Résultat du centrage : chiffres sur une ligne, actions alignées à gauche, liens discrets dessous */
+.ctr-res { gap: 12px; }
+.ctr-res-num { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ctr-res-num > div { display: flex; flex-direction: column; gap: 2px; }
+.ctr-res-num b { font-family: var(--serif); font-size: var(--t-l); font-weight: 700; }
+.ctr-res-act { gap: 8px; flex-wrap: wrap; }
+.ctr-res-liens { gap: 6px 18px; flex-wrap: wrap; font-size: var(--t-s); }
+.ctr-res-liens .linkbtn { font-size: var(--t-s); }
+.ctr-seuils summary { cursor: pointer; font-size: var(--t-s); color: var(--muted); }
+.ctr-seuils p { margin: 6px 0 0; }
 
 /* Résultat du centrage : verso à mesurer, puis « Et maintenant ? » avec deux choix expliqués (29/11/2026) */
 .ctr-etape { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-m); }
@@ -763,14 +812,52 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 .fc-pill.up { background: color-mix(in srgb, var(--gain) 12%, transparent); color: var(--gain); }
 .fc-pill.down { background: color-mix(in srgb, var(--loss) 10%, transparent); color: var(--loss); }
 .fc-owned .line { padding-left: 0; padding-right: 0; }
-.fc-ebay { display: flex; flex-direction: column; gap: 8px; }
-.fc-ebay[hidden] { display: none; }
-.fc-ebay-pied { display: flex; align-items: center; gap: 10px; }
-.fc-ebay-pied .btn { flex: none; }
+/* Bloc « Sur eBay maintenant » (fiche, onglet Prix) : l'annonce la moins chère en vedette, repères sur une rangée */
+.fc-ebay { display: flex; flex-direction: column; gap: 10px; }
+.fc-ebay-langs .chip { height: 30px; padding: 0 12px; flex: none; font-size: var(--t-s); background: var(--chip); border-color: transparent; color: var(--ink); }
+.fc-ebay-langs .chip.on { background: color-mix(in srgb, var(--gain) 14%, transparent); color: var(--gain); border-color: color-mix(in srgb, var(--gain) 45%, transparent); }
+.fc-ebay[hidden], .fc-grad[hidden] { display: none; }
+.fc-grad { display: flex; flex-direction: column; gap: 8px; }
+.fc-grad-t { display: flex; flex-direction: column; }
+.fc-grad-l { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
+.fc-grad-l:first-child { border-top: 0; }
+.fc-grad-l:hover .fc-grad-p > span:first-child { color: var(--gain); }
+.fc-grad-p { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.fc-grad-pied { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.fc-grad-psa { color: var(--gain); font-weight: 600; font-size: var(--t-s); text-decoration: none; white-space: nowrap; }
+/* Bloc eBay (05/12/2026, « fade, manque de relief ») : tuiles blanches en relief, prix en Fraunces, enchères avec le temps restant en pastille */
+.fc-ebay-tuiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.fc-ebay-tuile { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 10px 8px 12px; border-radius: var(--r-s); background: var(--card-bg); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 6px 16px rgba(0,0,0,.05); color: inherit; text-decoration: none; min-width: 0; transition: transform .15s, border-color .15s, box-shadow .15s; }
+.fc-ebay-tuile:hover { transform: translateY(-2px); border-color: var(--gain); box-shadow: 0 2px 4px rgba(0,0,0,.08), 0 10px 22px rgba(0,0,0,.08); }
+.fc-ebay-lib { display: inline-flex; align-items: center; justify-content: center; gap: 4px; color: var(--ink) !important; font-weight: 600; }
+.fc-ebay-tuile img, .fc-ebay-noimg { width: 100%; height: 108px; object-fit: contain; border-radius: 8px; background: var(--soft); display: block; padding: 4px; box-sizing: border-box; }
+.fc-ebay-tuile b { font-family: var(--serif); font-size: var(--t-l); line-height: 1.1; color: var(--ink); }
+.fc-ebay-tuile .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.fc-ebay-tuile .fc-ebay-sous { white-space: normal; line-height: 1.25; margin-top: -2px; }
+.fc-ebay-tuile:last-child:nth-child(3) .fc-ebay-sous { color: var(--gain); font-weight: 600; }
+.fc-ebay-ph { position: relative; display: block; width: 100%; }
+/* Avis du vendeur : petite pastille posée sur la photo, pour ne pas ajouter une ligne */
+.fc-ebay-avis { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--card-bg) 90%, transparent); color: var(--text2); font-size: 11px; font-weight: 600; line-height: 1.5; white-space: nowrap; }
+.fc-ebay-langs { display: flex; flex-wrap: wrap; gap: 6px; }
+.fc-ench { display: flex; flex-direction: column; padding: 10px 12px 4px; border-radius: var(--r-s); background: var(--card-bg); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 6px 16px rgba(0,0,0,.05); }
+.fc-ench-l { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
+.fc-ench > .between + .fc-ench-l { margin-top: 8px; }
+.fc-ench-l:hover .fc-ench-titre { color: var(--gain); }
+.fc-ench-l img, .fc-ench-l .fc-ebay-noimg { width: 52px; height: 52px; object-fit: contain; border-radius: 8px; background: var(--soft); margin: 0; padding: 2px; box-sizing: border-box; }
+.fc-ench-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fc-ench-titre { font-size: var(--t-s); font-weight: 500; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; }
+.fc-ench-p { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
+.fc-ench-p b { font-family: var(--serif); font-size: var(--t-l); line-height: 1; white-space: nowrap; }
+.fc-ench-p .small { white-space: nowrap; }
+.fc-ebay-reste { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: var(--t-s); font-weight: 600; padding: 2px 8px; border-radius: var(--r-pill); background: var(--soft); color: var(--ink); }
+.fc-ebay-reste::before { content: "⏱ "; }
+.fc-ebay-reste.vite { color: var(--loss); background: color-mix(in srgb, var(--loss) 12%, transparent); }
+.fc-ebay-langs::-webkit-scrollbar { display: none; }
 .fc-tabs { display: flex; gap: 4px; margin: 20px 16px 0; padding: 4px; background: var(--chip); border-radius: var(--r-pill); overflow-x: auto; scrollbar-width: none; }
 .fc-tabs::-webkit-scrollbar { display: none; }
 .fc-tabs button { flex: 1 0 auto; min-height: var(--h-s); padding: 0 16px; background: none; border: 0; border-radius: var(--r-pill); font-size: var(--t-m); font-weight: 600; color: var(--text2); cursor: pointer; }
 .fc-tabs button[aria-selected="true"] { background: var(--ink); color: var(--on-ink); }
+.fc-tabs-5 { gap: 2px; } .fc-tabs-5 button { padding: 0 8px; } /* 5 onglets (Objets) : tout tient sur un téléphone de 360 px */
 .fc-panel[hidden] { display: none; }
 .fc-facts .setrow { gap: 12px; min-height: 44px; }
 .fc-facts .setrow > span:first-child { color: var(--muted); font-size: var(--t-s); }
@@ -1035,6 +1122,10 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .mj { display: flex; flex-wrap: wrap; gap: 8px; }
 .mj .chip { gap: 6px; background: var(--surface); border-color: var(--line); color: var(--ink); }
 .mj .chip.on { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+/* Bienvenue « Ton ou tes jeux » : + puis vert une fois choisi */
+.wg { margin-top: 14px; }
+.wg .chip.on { background: var(--gain); border-color: var(--gain); color: var(--on-ink); }
+.wg-plus { font-size: 18px; line-height: 1; font-weight: 500; color: var(--muted); }
 
 /* Page Centrage après l'Analyse complète : lignes repliées (viewCentrageCourt) */
 .ctr-pli{border:1px solid var(--line);border-radius:var(--r-s,12px);background:var(--surface,#fff);padding:0 14px}
@@ -1127,20 +1218,37 @@ button.line[aria-current="true"] { border-color: var(--ink); }
   .scan-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 }
 /* Accès direct à Cardmarket : à droite de la cote sur la fiche, et petit lien dans les résultats de recherche (28/11/2026) */
-.fc-price .fc-vrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
-.fc-cm { flex: none; display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; line-height: 1.2; text-decoration: none; color: var(--ink); }
-.btn.small.fc-cm { padding: 7px 16px; }
-.fc-cmwhat { font-weight: 500; color: var(--muted); font-size: var(--t-s); }
+.fc-price .fc-vrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; width: 100%; }
+/* Bouton « Offres » (04/12/2026, Jérémie : « pas ouf ») : une seule ligne, taille normale, angles un peu arrondis,
+   le nom des sites (eBay avant Cardmarket, règle de Jérémie) et une flèche qui dit que ça ouvre un autre site ;
+   un prix très long passe la ligne au lieu de pousser le bouton hors du cadre */
+.fc-cm { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 36px; line-height: 1; text-decoration: none; color: var(--ink); white-space: nowrap; }
+.btn.small.fc-cm { padding: 0 12px 0 14px; border-radius: 12px; }
+.fc-cm-t { font-weight: 600; }
+.fc-cm svg { color: var(--muted); }
 .cm-go { display: inline-block; margin-top: 3px; font-size: var(--t-s); font-weight: 500; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; white-space: nowrap; }
 .cm-go:hover { color: var(--ink); }
 .cm-go-row { display: flex; align-items: center; gap: 12px; }
 .cm-go-row .btn { flex: none; width: 140px; white-space: nowrap; padding-left: 10px; padding-right: 10px; justify-content: center; }
 .cm-go-row .small { color: var(--muted); line-height: 1.35; min-width: 0; }
 .line .px .cm-go { display: block; }
+.ctr-courbe-mini { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.ctr-courbe-mini > span:first-child { position: relative; width: 100%; max-width: 340px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line, rgba(0,0,0,.15)); }
+.ctr-courbe-mini > span:first-child img:first-child { display: block; width: 100%; }
 /* Fenêtre « Voir les offres » : au milieu de l'écran dès qu'il est assez large (en bas seulement sur téléphone) */
 @media (min-width: 700px) { dialog.sheet.cm-sheet { max-width: 480px; margin: auto; border-radius: var(--r-m); box-shadow: 0 24px 60px -20px rgba(0,0,0,.45); } }
 /* États minimum (Voir les offres, onglet Prix) : nom complet à côté de l'abréviation, plus discret (29/11/2026) */
 .chip .cnd-n { margin-left: 6px; font-weight: 500; opacity: .7; }
+/* Carte courbée : les zones rouges font souvent 1 ou 2 pixels, les traits fins et un peu transparents les laissent voir (29/11) */
+.ctr-courbe-on .ctr-line.v:not(.sel) { border-left-width: 1px; transform: translateX(-.5px); opacity: .75; }
+.ctr-courbe-on .ctr-line.h:not(.sel) { border-top-width: 1px; transform: translateY(-.5px); opacity: .75; }
+.ctr-courbe-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.ctr-courbe-leg > span { display: inline-flex; align-items: center; gap: 6px; }
+.ctr-courbe-leg i { position: static; display: inline-block; flex: none; width: 14px; height: 8px; border-radius: 2px; }
+.ctr-courbe-leg i.trop { background: repeating-linear-gradient(45deg, rgb(214,40,40) 0 1.5px, rgba(214,40,40,.38) 1.5px 4px); }
+.ctr-courbe-leg i.manque { background: repeating-linear-gradient(45deg, rgb(240,130,0) 0 1.5px, rgba(240,130,0,.4) 1.5px 4px); }
+.ctr-courbe-on .ctr-line.v.sel { border-left-width: 1px; transform: translateX(-.5px); }
+.ctr-courbe-on .ctr-line.h.sel { border-top-width: 1px; transform: translateY(-.5px); }
 /* Case « Soumettre aux Graders » avant l'Analyse complète (29/11/2026) */
 .ctr-graders { display: flex; align-items: flex-start; gap: 10px; margin: 12px auto 0; max-width: 420px; padding: 10px 12px; border: 1px solid var(--line, rgba(0,0,0,.12)); border-radius: 10px; cursor: pointer; text-align: left; }
 .ctr-graders input { width: 22px; height: 22px; flex: 0 0 22px; margin: 1px 0 0; accent-color: var(--gain); }
@@ -1192,3 +1300,119 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .tst-case { display: flex; align-items: center; gap: 10px; font-size: var(--t-s); cursor: pointer; }
 .tst-case input { width: 20px; height: 20px; flex: none; accent-color: var(--gain); margin: 0; }
 .tst-case .small { color: var(--muted); }
+.fc-ebay-lib { display: inline-flex; align-items: center; gap: 4px; }
+.fc-ebay-pic { width: 13px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; }
+.fc-ebay-pic .f { fill: currentColor; stroke: none; opacity: .35; }
+/* Mes envies : prix eBay le plus bas sous la carte (vert : sous le prix max choisi) */
+.tile .wish-ebay { display: block; font-size: var(--t-s); color: var(--muted); margin-top: -2px; }
+.tile .wish-ebay.ok { color: var(--gain); font-weight: 600; }
+
+/* S'en remettre aux Graders : petit tribunal + interrupteur (04/12/2026) */
+.ctr-graders.ctr-trib { align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--card-bg); }
+.ctr-trib-i { width: 74px; height: 44px; flex: none; }
+.ctr-graders.ctr-trib > span { flex: 1; min-width: 0; }
+.ctr-graders.ctr-trib b { font-size: 15px; white-space: nowrap; }
+.ctr-graders input.ctr-sw { appearance: none; -webkit-appearance: none; width: 46px; height: 28px; flex: 0 0 46px; margin: 0; border-radius: 99px; background: var(--field-line); position: relative; cursor: pointer; transition: background .15s; }
+.ctr-graders input.ctr-sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+.ctr-graders input.ctr-sw:checked { background: var(--gain); }
+.ctr-graders input.ctr-sw:checked::after { transform: translateX(18px); }
+.ctr-graders input.ctr-sw:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
+
+/* « Voir les offres » sous la cote (04/12/2026, choix de Jérémie) : une barre pleine largeur qui descend aux annonces */
+.fc-offres { width: 100%; margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 14px 8px 16px; border: 0; border-radius: 14px; background: var(--ink); color: var(--bg); font: inherit; font-weight: 600; font-size: var(--t-m); text-align: left; cursor: pointer; }
+.fc-offres small { display: block; font-size: var(--t-s); font-weight: 500; opacity: .7; margin-top: 2px; }
+.fc-offres .p { display: inline-flex; align-items: center; gap: 4px; font-family: var(--serif); font-size: 19px; font-weight: 700; white-space: nowrap; }
+.fc-offres:focus-visible { outline: 2px solid var(--green, #0a7a44); outline-offset: 2px; }
+
+/* « Toutes les langues me vont » (fiche, onglet Prix) : une ligne de réglage discrète, pas un titre (04/12/2026, Jérémie) */
+.fc-anylang { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 16px; cursor: pointer; }
+.fc-anylang > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fc-anylang b { font-size: var(--t-s); font-weight: 600; }
+.fc-anylang .small { color: var(--muted); }
+.fc-anylang input { width: 20px; height: 20px; flex: none; accent-color: var(--ink); }
+
+/* Pastille de couleur des états et petits drapeaux des langues (04/12/2026) */
+.cnd-d { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 7px; flex: none; vertical-align: 1px; }
+.lg-flag { display: inline-block; width: 21px; height: 14px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.18); flex: none; margin-right: 10px; vertical-align: -2px; }
+.chip .lg-flag { width: 18px; height: 12px; margin-right: 7px; }
+
+/* Langues Cardmarket en tuiles : 2 colonnes sur téléphone, 3 sur ordinateur (04/12/2026, Jérémie) */
+.cm-langs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.cm-langs .extlink { min-height: 52px; padding: 0 12px 0 14px; }
+.cm-langs .extlink b { display: flex; align-items: center; min-width: 0; font-size: var(--t-s); line-height: 1.2; }
+.cm-langs .lg-flag { margin-right: 8px; }
+
+/* Onglet Prix allégé (05/12/2026) : interrupteurs, note de bas de bloc, bloc « Détail de la cote » d'un seul tenant */
+.sw { display: inline-flex; align-items: center; gap: 8px; font-size: var(--t-s); font-weight: 600; color: var(--ink); cursor: pointer; min-height: 32px; }
+.sw input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.sw i { position: relative; width: 34px; height: 20px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 22%, transparent); transition: background .15s; flex: none; }
+.sw i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+.sw input:checked + i { background: var(--gain); }
+.sw input:checked + i::after { transform: translateX(14px); }
+.sw input:focus-visible + i { outline: 2px solid var(--gain); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .sw i, .sw i::after { transition: none; } }
+.hist-opts { display: flex; flex-wrap: wrap; gap: 4px 18px; padding-top: 10px; margin-top: 4px; border-top: 1px solid var(--line-soft); }
+.hist-note { margin: 2px 0 0; font-size: var(--t-s); color: var(--muted); line-height: 1.45; }
+#fp-prix #hist { gap: 10px !important; }
+#fp-prix .lc { margin-top: 8px; }
+.cs-bloc { display: flex; flex-direction: column; gap: 10px; }
+.cs-tete { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--line-soft); }
+.cs-four { font-family: var(--serif); font-weight: 700; font-size: var(--t-l); color: var(--gain); white-space: nowrap; margin-top: 2px; }
+.cs-bloc .cs-pill { margin-top: 0; }
+.cs-bloc .cs-line { padding: 9px 0; }
+#fp-prix .sect.between { flex-wrap: wrap; row-gap: 2px; }
+#fp-prix .sect .h2 { white-space: nowrap; }
+#fp-prix .hp { gap: 2px; }
+#fp-prix .hp .chip { padding: 0 10px; }
+.fc-anylang > .sw { flex-direction: row; flex: none; min-height: 0; }
+.fc-anylang input[type=checkbox] { width: auto; }
+
+
+/* Ce que le compte gratuit débloque (05/12/2026) */
+.atouts-t { font-family: var(--serif); font-weight: 500; font-size: 22px; display: block; }
+.atouts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.atouts li { display: flex; align-items: center; gap: 10px; font-size: var(--t-s, 14px); line-height: 1.3; }
+.atouts-ic { width: 28px; height: 28px; border-radius: 8px; flex: none; display: inline-flex; align-items: center; justify-content: center; color: var(--c); background: color-mix(in srgb, var(--c) 13%, var(--surface)); }
+:root[data-theme="dark"] .atouts-ic { color: color-mix(in srgb, var(--c) 55%, #fff); background: color-mix(in srgb, var(--c) 30%, transparent); }
+
+/* Pages « introuvable » : le message et le bouton pour repartir sur la même ligne (06/12/2026) */
+.note.impasse { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.note.impasse > span { flex: 1 1 180px; }
+.note.impasse .btn { flex: none; }
+
+/* Réglages rangés par usage (06/12/2026) : un picto en couleur par ligne, mêmes pastilles que « Mon profil » du menu */
+.rg { padding-bottom: 24px; }
+.rg-sec { padding: 0 var(--pad, 16px); margin-top: 22px; }
+.rg-sec:first-child { margin-top: 10px; }
+.rg-h { font-family: var(--serif); font-weight: 500; font-size: var(--t-l); margin: 0 0 8px 2px; }
+.rg-sec + .pad { padding-top: 0; }
+.rg-panel { padding-top: 4px; padding-bottom: 4px; }
+.rg-row { justify-content: flex-start; gap: 12px; text-decoration: none; color: inherit; width: 100%; background: none; border-left: 0; border-right: 0; border-top: 0; font: inherit; text-align: left; cursor: pointer; }
+.rg-row:last-child { border-bottom: 0; }
+.rg-row .rg-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.rg-row .rg-t b { font-size: var(--t-m); font-weight: 600; }
+.rg-row .rg-t .small { line-height: 1.3; }
+.rg-row select { max-width: 48%; }
+.rg-ic { width: 32px; height: 32px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; flex: none; color: var(--c); background: color-mix(in srgb, var(--c) 13%, var(--surface)); }
+:root[data-theme="dark"] .rg-ic { color: color-mix(in srgb, var(--c) 55%, #fff); background: color-mix(in srgb, var(--c) 30%, transparent); }
+.rg-chev { color: var(--muted); flex: none; }
+.rg-val { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rg-red { color: #b4232a; }
+:root[data-theme="dark"] .rg-red { color: #ff8a8a; }
+.rg-faces { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; padding: 8px 0 4px; }
+.rg-faces button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 14px; border: 1.5px solid var(--line); background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+.rg-faces button b { font-size: var(--t-s); font-weight: 600; }
+.rg-faces button .rg-ic { width: 36px; height: 36px; }
+.rg-faces button[aria-pressed="true"] { border-color: var(--ink); background: color-mix(in srgb, var(--c) 7%, var(--surface)); }
+.rg-face-d { text-align: center; padding: 2px 0 10px; border-bottom: 1px solid var(--line-soft); }
+.rg-jeux { padding: 8px 0; }
+.rg-row .face button { padding: 0 12px; font-size: var(--t-s); }
+.rg-pied { margin-top: 18px; }
+@media (min-width: 900px) { .rg-cols { display: grid; grid-template-columns: 1fr 1fr; align-items: start; } }
+.rg-compte { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; padding: 14px; }
+.rg-compte .rg-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rg-compte .rg-t b { font-size: var(--t-m); }
+.rg-compte .btn { flex: none; pointer-events: none; }
+.rg-jeux .mj .chip { border: 1.5px solid var(--line); background: transparent; }
+.rg-jeux .mj .chip.on { border-color: var(--ink); background: var(--ink); }
+.rg-row select { max-width: 52%; min-width: 0; }

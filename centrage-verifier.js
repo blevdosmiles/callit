@@ -1,0 +1,186 @@
+/* CallIt! · le centrage dans le parcours du Scanner, simplifié (Jérémie, 04/12/2026 : « mesurer le centrage, c'est juste
+   horriblement compliqué la mise en page… on devrait gagner en simplicité », maquettes apercus/centrage-intuitif/).
+   Deux écrans à la place de l'ancien écran de mesure, seulement quand on vient de « Scanner une carte » (CTR.scan) :
+   1. « Vérifier le centrage » : une face à la fois (Recto 1/2, puis Verso), la photo et ses traits, la mesure et les notes
+      PSA, BGS, CGC et Black Label qui bougent avec les traits, ↶ (annuler) et « Recadrer » toujours visibles, un seul bouton
+      « C'est bon ». « Réglage fin » ouvre la loupe par côté (Gauche, Haut, Droite, Bas) avec ← → pour le bord et le cadre :
+      la proposition « D » choisie par Jérémie (« le D est super sympa »), sans croix de flèches (« pas intuitif »).
+   2. « Ton centrage » : le recto et le verso avec leurs chiffres, les notes, puis « Lancer l'analyse » ou « Partager ».
+   Les traits, le glisser au doigt, l'annulation et le calage restent ceux d'app.js et de redresse.js : seul l'écran change.
+   La mesure seule (#/centrage hors Scanner), « Analyser la carte » et la page de l'Analyse (v25) ne changent pas. */
+(function () {
+  'use strict';
+  if (typeof viewCentrage !== 'function' || typeof CTR === 'undefined' || typeof ctrLoupe !== 'function') return;
+  const FACES = ['recto', 'verso'];
+  const imgOf = f => f === CTR.side ? CTR.img : (CTR.faces[f] || {}).img;
+  const LOf = f => f === CTR.side ? CTR.L : (CTR.faces[f] || {}).L;
+  const okF = f => { const i = imgOf(f); return !!(i && CTR.okd.has(i)); };
+  const presentes = () => FACES.filter(f => imgOf(f) && LOf(f));
+  const fini = () => { const p = presentes(); return p.length > 0 && p.every(okF); };
+  const actif = () => !!(CTR.scan && CTR.mode !== 'analyser');
+  const VC = { fin: false, type: false };
+  const SIDES = [['l', 'Gauche'], ['t', 'Haut'], ['r', 'Droite'], ['b', 'Bas']];
+  const etapes = n => window.CallItScanner && CallItScanner.etapes ? CallItScanner.etapes(n) : '';
+  const cadreDe = i => i % 4 === 1 || i % 4 === 2;
+
+  /* ---------- La mesure et les notes, en direct ---------- */
+  function mesures() {
+    const rr = LOf('recto') ? ctrResult(LOf('recto'), 'recto') : null;
+    const rv = LOf('verso') && (CTR.side === 'verso' || okF('verso')) ? ctrResult(LOf('verso'), 'verso') : null;
+    return { rr: rr && !rr.bad ? rr : null, rv: rv && !rv.bad ? rv : null };
+  }
+  function live() {
+    const res = ctrResult();
+    if (!res) return '';
+    if (res.bad) return `<div class="vc-live"><span class="small" style="text-align:center">${F('Les traits se croisent : remets chaque trait bleu à l’extérieur de son trait vert.')}</span></div>`;
+    const { rr, rv } = mesures(), G = ctrGrades(rr, rv);
+    const pas = rr ? '' : `<span class="small">${F('Vérifie aussi le recto pour la note.')}</span>`;
+    const bl = G.bl === 'oui' ? ['ok', '✓'] : G.bl === 'limite' ? ['lim', F('limite')] : ['non', '✗'];
+    const notes = rr ? `<div class="vc-notes">
+      <span class="${G.psa >= 9 ? 'ok' : G.psa <= 7 ? 'bas' : ''}">PSA <b class="num">${G.psa}</b></span>
+      <span class="${G.bgs >= 9.5 ? 'ok' : ''}">BGS <b class="num">${G.bgs ? G.bgs.toLocaleString(LOCALE) : '< 8'}</b></span>
+      <span class="${G.cgc === 10 ? 'ok' : ''}">CGC <b class="num">${G.cgc || '< 9'}</b></span>
+      <span class="${bl[0]}">Black Label ${bl[1]}</span></div>
+      <span class="small">${F(rv ? 'Notes du centrage seul, au mieux.' : 'Notes du centrage seul, au mieux, recto seulement.')}</span>` : pas;
+    return `<div class="vc-live"><div class="vc-m"><span class="small">${F(res.labs[0])}</span><b class="num">${res.lr}/${100 - res.lr}</b><span class="small">${F(res.labs[1])}</span><b class="num">${res.tb}/${100 - res.tb}</b></div>${notes}</div>`;
+  }
+
+  /* ---------- Réglage fin : la loupe d'un côté, le bord et le cadre ---------- */
+  function reglage() {
+    const sd = ctrSideOf(CTR.sel) || 'l', v = sd === 'l' || sd === 'r';
+    const fl = (i, d) => `<button class="btn soft" data-act="ctrnudge" data-v="${d}" data-i="${i}" aria-label="${F(v ? (d < 0 ? 'Vers la gauche' : 'Vers la droite') : (d < 0 ? 'Vers le haut' : 'Vers le bas'))}">${v ? (d < 0 ? '←' : '→') : (d < 0 ? '↑' : '↓')}</button>`;
+    const ligne = (i, lab, cls) => `<span class="vc-qui"><span class="vc-pt ${cls}"></span><b>${F(lab)}</b></span><span class="vc-fl">${fl(i, -1)}${fl(i, 1)}</span>`;
+    const [b, c] = CTR_SIDE[sd];
+    return `<div class="panel vc-fin">
+      <div class="face vc-cotes" role="group" aria-label="${F('Côté de la carte')}">${SIDES.map(([k, l]) => `<button data-act="ctrside2" data-v="${k}" aria-pressed="${sd === k}">${F(l)}</button>`).join('')}</div>
+      <div class="vc-loupe ${v ? 'v' : 'h'}" id="vcloupe" aria-hidden="true"><i class="b"></i><i class="c"></i></div>
+      <div class="vc-duo">${ligne(b, 'Bord', 'b')}${ligne(c, 'Cadre', 'c')}</div>
+      <button class="linkbtn" data-vc="fin" style="align-self:center">${F('Fermer le réglage fin')}</button></div>`;
+  }
+  // La loupe montre la photo agrandie sur le côté choisi, avec son trait bleu (bord) et son trait vert (cadre)
+  function loupe() {
+    const lp = document.getElementById('vcloupe'), L = CTR.L; if (!lp || !L || !CTR.img) return;
+    const sd = ctrSideOf(CTR.sel) || 'l', v = sd === 'l' || sd === 'r', [ib, ic] = CTR_SIDE[sd];
+    const im = document.querySelector('#ctrwrap img'), w = lp.clientWidth, h = lp.clientHeight;
+    const asp = im && im.naturalWidth ? im.naturalWidth / im.naturalHeight : 0.716;
+    // Zone montrée : en largeur, 2,6 fois l'écart bord-cadre autour des deux traits ; en hauteur, le milieu du côté
+    const z = Math.max(Math.abs(L[ib] - L[ic]) * 2.6, 6), x0 = Math.max(0, Math.min(100 - z, (L[ib] + L[ic]) / 2 - z / 2));
+    let W, H, px, py;
+    if (v) { W = w * 100 / z; H = W / asp; px = -x0 / 100 * W; py = -(((L[5] + L[6]) / 2) / 100 * H - h / 2); }
+    else { H = h * 100 / z; W = H * asp; py = -x0 / 100 * H; px = -(((L[1] + L[2]) / 2) / 100 * W - w / 2); }
+    if (lp._src !== CTR.img) { lp.style.backgroundImage = `url("${ctrSrc(CTR.img)}")`; lp._src = CTR.img; }
+    lp.style.backgroundSize = `${W}px ${H}px`; lp.style.backgroundPosition = `${px}px ${py}px`;
+    const pos = i => (L[i] - x0) / z * 100 + '%';
+    const [eb, ec] = lp.querySelectorAll('i');
+    eb.style[v ? 'left' : 'top'] = pos(ib); ec.style[v ? 'left' : 'top'] = pos(ic);
+    eb.classList.toggle('sel', CTR.sel === ib); ec.classList.toggle('sel', CTR.sel === ic);
+  }
+  // Pendant le glisser et les petites flèches : la mesure, les notes et la loupe suivent sans refaire la page
+  let attente = 0;
+  function maj() {
+    if (!actif() || !document.querySelector('.vc-live')) return;
+    if (attente) return;
+    attente = requestAnimationFrame(() => { attente = 0; const o = document.querySelector('.vc-live'); if (!o) return; const t = document.createElement('div'); t.innerHTML = live(); if (t.firstElementChild) o.replaceWith(t.firstElementChild); loupe(); });
+  }
+  const baseLoupe = ctrLoupe;
+  ctrLoupe = function () { baseLoupe(); maj(); }; // eslint-disable-line no-global-assign
+
+  /* ---------- Écran 1 : vérifier une face ---------- */
+  function photo(lines) {
+    return `<div class="ctr-scroll" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap${typeof ctrCourbeVu === 'function' && ctrCourbeVu() ? ' ctr-courbe-on' : ''}" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${typeof ctrCourbeTrace === 'function' ? ctrCourbeTrace() : ''}${lines}</div></div>`;
+  }
+  function viewVerifier(c, res, lines) {
+    const p = presentes(), deux = p.length > 1, n = p.indexOf(CTR.side) + 1;
+    const autre = FACES.find(f => f !== CTR.side && imgOf(f) && !okF(f));
+    const tog = `<div class="face" role="group" aria-label="${F('Face de la carte')}">${FACES.filter(f => imgOf(f)).map(f => `<button data-act="ctrside" data-v="${f}" aria-pressed="${CTR.side === f}">${F(f === 'recto' ? 'Recto' : 'Verso')}${okF(f) && f !== CTR.side ? ' ✓' : ''}${deux && f === CTR.side ? ` · ${n}/2` : ''}</button>`).join('')}</div>`;
+    const outils = `<span class="vc-outils"><button class="btn small soft vc-undo" data-rd="undo" data-k="m" aria-label="${F('Annuler')}" title="${F('Annuler')}">↶</button><button class="btn small soft" data-rd="again">⌖ ${F('Recadrer')}</button></span>`;
+    const aide = VC.fin ? reglage() : `<div class="vc-aide"><span class="small">${F('Bleu : le bord de la carte. Vert : le cadre du dessin. Un trait décalé ? Fais-le glisser.')}</span><button class="btn small soft" data-vc="fin">✥ ${F('Réglage fin')}</button></div>`;
+    const ok = res && !res.bad ? `<button class="btn primary" data-act="ctrok">${F(autre ? 'C’est bon, au verso' : 'C’est bon, voir le résultat')}</button>` : '';
+    const type = CTR.side === 'recto' ? (VC.type ? ctrType() : `<div class="small vc-type">${F('Carte sans bordure ou e-Card ?')} <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>`) : '';
+    return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Vérifier le centrage')}</h1></div>
+    <div class="pad stack vc" style="gap:12px">${etapes(1)}
+      <div class="vc-deux"><div class="stack" style="gap:10px"><div class="vc-tete">${tog}${outils}</div>${photo(lines)}</div>
+      <div class="stack" style="gap:14px">${res && !res.bad && typeof ctrCourbeBloc === 'function' ? ctrCourbeBloc() : ''}<div class="ctr-tools vc-cote">${live()}${aide}</div>
+        <div class="vc-go">${ok}</div>${type}</div></div>
+    </div>${tabs('')}`;
+  }
+
+  /* ---------- Écran 2 : ton centrage ---------- */
+  /* Étiquette de boîtier (Jérémie, 04/12/2026 : le bloc recto/verso + notes était « très plat ») : en haut le nom de la
+     carte et la note PSA au mieux en grand, puis recto et verso en grand, puis BGS, CGC et la cote. Mêmes chiffres que ctrVerdict. */
+  function dalle() {
+    const rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return '';
+    const G = ctrGrades(rr, rv), n = x => x.toLocaleString(LOCALE);
+    const c = CTR.key && BYKEY.get(CTR.key), q = c ? ctrCote(c) : null, nom = c ? cardName(c) : F('Ta carte');
+    const face = f => {
+      const src = imgOf(f), r = f === 'recto' ? rr : rv; if (!src || !r) return '';
+      return `<div class="vd-f"><span class="vd-img"><img src="${ctrSrc(src)}" alt=""></span><span class="small">${F(f === 'recto' ? 'Recto' : 'Verso')}</span>
+        <span class="vd-m" title="${F(r.labs[0])}"><i aria-hidden="true">↔</i><b class="num">${r.lr}/${100 - r.lr}</b></span><span class="vd-m" title="${F(r.labs[1])}"><i aria-hidden="true">↕</i><b class="num">${r.tb}/${100 - r.tb}</b></span><button class="linkbtn" data-vc="modif" data-v="${f}">${F('Modifier')}</button></div>`;
+    };
+    const chip = (t, v) => `<span class="vd-chip">${t} <b>${v}</b></span>`;
+    const bgs = G.bgs == null ? '' : chip('BGS', G.bgs ? n(G.bgs) : '&lt;8');
+    const cgc = G.cgc == null ? '' : chip('CGC', G.cgc === 10 ? '10' : G.cgc === 9 ? '9' : '&lt;9');
+    const mid = `<b class="ctr-mid">${F('limite')}</b>`;
+    const bl = G.bl === 'oui' ? F('Black Label possible côté centrage : 50/50 au recto.') : G.bl === 'limite' ? F('Black Label : {0}. Il faut 50/50 au recto dans les deux sens, ici {1}.', mid, G.fw) : G.bl === 'front' ? F('Pas de Black Label : il faut 50/50 au recto, ici {0}.', G.fw) : G.bl === 'back' ? F('Pas de Black Label : il faut 55/45 au verso, ici {0}.', G.bw) : G.bl === 'courbe' ? F('Carte courbée : pas de 10 possible, même avec ce centrage.') : '';
+    const pr = G.pr === 'oui' ? F('Pristine 10 possible : 50/50 au recto.') : G.pr === 'limite' ? F('Pristine 10 : {0}, il faut 50/50.', mid) : '';
+    const notes = [bl, pr, !rr ? F('Mesure le recto pour la note.') : '', CTR.type === 'full' && rr ? F('Carte sans bordure : simple indication, les gradeurs jugent à l’œil.') : ''].filter(Boolean);
+    const coul = G.psa <= 7 ? 'loss' : 'gain';
+    return `<div class="vd"><div class="vd-tete"><div class="vd-nom"><span class="small">${F('Centrage')} CallIt!</span><b>${nom}</b>
+        <span class="small">${F(rr && rv ? 'Recto et verso' : rr ? 'Recto seulement' : 'Verso seulement')}</span></div>
+      ${rr ? `<div class="vd-note ${coul}"><b>${G.psa}</b><span>${F('PSA au mieux')}</span></div>` : ''}</div>
+      <div class="vd-faces">${FACES.map(face).join('')}</div>
+      <div class="vd-chips">${bgs}${cgc}${q ? chip(F('Cote'), ownMoney(q.u)) : ''}</div>
+      ${q ? `<div class="small vd-pied">${F(q.estim ? 'estimation, non gradée' : 'non gradée')} · ${ownMoney(q.lo)} – ${ownMoney(q.hi)}</div>` : ''}
+      ${notes.map(t => `<div class="small vd-pied">${t}</div>`).join('')}</div>`;
+  }
+  function viewResultat() {
+    const sc = window.CallItScanner, ok = sc && sc.iaOk && sc.iaOk();
+    const ana = `<button class="btn" data-act="${ok ? 'ctrscanana' : 'ctrcompte'}"><span class="vc-etoile">✦</span> ${F('Lancer l’analyse')}</button>`;
+    return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Ton centrage')}</h1></div>
+    <div class="pad stack vc" style="gap:12px">${etapes(2)}
+      <div class="vc-deux">${dalle()}
+      <div class="stack" style="gap:12px">
+        <div class="vc-choix"><div class="vc-l"><button class="btn primary" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon centrage')}</button><span class="small">${F('Une image avec tes mesures, prête à envoyer.')}</span></div>
+        <div class="vc-l">${ana}<span class="small">${F(ok ? 'Coins, bords, surface et note, puis une page à partager.' : 'Coins, bords, surface et note · compte gratuit.')}</span></div></div>
+        ${ctrCaseGraders()}${ctrComment()}</div></div>
+    </div>${tabs('')}`;
+  }
+
+  /* ---------- Branchement ---------- */
+  const baseView = viewCentrage;
+  viewCentrage = function (params) { // eslint-disable-line no-global-assign
+    if (!actif() || !CTR.img || !CTR.L) return baseView(params);
+    const key = params.get('carte') || ''; if (key && key !== CTR.key) return baseView(params);
+    const res = ctrResult(), okd = CTR.img && CTR.okd.has(CTR.img);
+    if (ctrCourt(res, okd)) return baseView(params);
+    const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key);
+    if (fini()) return viewResultat();
+    const lines = CTR.L.map((v, i) => `<div class="ctr-line ${i < 4 ? 'v' : 'h'} ${i % 4 === 0 || i % 4 === 3 ? 'out' : 'in'}${CTR.sel === i ? ' sel' : ''}" style="${i < 4 ? 'left' : 'top'}:${v}%" data-i="${i}"></div>`).join('');
+    // La face affichée est déjà validée mais l'autre pas : on passe à l'autre
+    if (okd) { const f = FACES.find(x => imgOf(x) && !okF(x)); if (f) setTimeout(() => ctrFace(f), 0); }
+    return viewVerifier(c, res, lines);
+  };
+  // Après chaque rendu de ces écrans : la loupe, et l'état du bouton ↶ (redresse.js le tient à jour au « change »)
+  const baseRender = render;
+  render = function (keepFocus) { // eslint-disable-line no-global-assign
+    baseRender(keepFocus);
+    if (!app.querySelector('.vc')) return;
+    loupe();
+    setTimeout(() => document.dispatchEvent(new Event('change')), 0);
+  };
+  // Le bouton ← → d'une ligne (Bord ou Cadre) choisit son trait avant que la flèche ne le pousse (phase de capture)
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest && e.target.closest('[data-act="ctrnudge"][data-i]'); if (!b) return;
+    const i = +b.dataset.i; if (CTR.sel !== i) { CTR.sel = i; loupe(); }
+  }, true);
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-vc]'); if (!b || !actif()) return;
+    const a = b.dataset.vc;
+    if (a === 'fin') { VC.fin = !VC.fin; render(); const r = VC.fin && app.querySelector('.vc-fin'); if (r && r.scrollIntoView) r.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    else if (a === 'type') { VC.type = true; render(); }
+    else if (a === 'modif') { const f = b.dataset.v; ctrFace(f); CTR.okd.delete(CTR.img); render(); window.scrollTo(0, 0); }
+  });
+  // Nouvelle carte : réglage fin et type refermés
+  document.addEventListener('callit-ctr-repart', () => { VC.fin = false; VC.type = false; });
+  window.addEventListener('resize', () => { if (app.querySelector('.vc')) loupe(); });
+})();

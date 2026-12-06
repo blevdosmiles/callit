@@ -1,0 +1,12 @@
+fr	en	de	es	it
+Ventes	Sales	Verkäufe	Ventas	Vendite
+Sans valeurs aberrantes	Without outliers	Ohne Ausreißer	Sin valores atípicos	Senza valori anomali
+moy. 30 j	avg. 30 d	Ø 30 T.	media 30 d	media 30 g
+moy. 7 j	avg. 7 d	Ø 7 T.	media 7 d	media 7 g
+hier	yesterday	gestern	ayer	ieri
+Ventes : prix moyens payés sur Cardmarket, toutes langues et tous états. En vert, celle qui sert à la cote.	Sales: average prices paid on Cardmarket, all languages and all conditions. In green, the one used for the price.	Verkäufe: Durchschnittspreise auf Cardmarket, alle Sprachen und Zustände. In Grün der Wert, der für den Preis zählt.	Ventas: precios medios pagados en Cardmarket, todos los idiomas y estados. En verde, la que se usa para la cotización.	Vendite: prezzi medi pagati su Cardmarket, tutte le lingue e condizioni. In verde, quella usata per la quotazione.
+Tendance {1} relevée chaque matin depuis le {0}.	{1} trend recorded every morning since {0}.	{1}-Trend jeden Morgen erfasst seit {0}.	Tendencia {1} registrada cada mañana desde el {0}.	Tendenza {1} rilevata ogni mattina dal {0}.
+Confiance {0}	{0} confidence	Vertrauen: {0}	Confianza {0}	Affidabilità {0}
+sur {0}	of {0}	von {0}	de {0}	su {0}
+Cote calculée sur les ventes Cardmarket des 7 et 30 derniers jours, toutes langues et tous états.	Price based on Cardmarket sales over the last 7 and 30 days, all languages and all conditions.	Preis aus den Cardmarket-Verkäufen der letzten 7 und 30 Tage, alle Sprachen und Zustände.	Cotización calculada con las ventas de Cardmarket de los últimos 7 y 30 días, todos los idiomas y estados.	Quotazione calcolata sulle vendite Cardmarket degli ultimi 7 e 30 giorni, tutte le lingue e condizioni.
+Masquer les pics	Hide spikes	Ausreißer ausblenden	Ocultar picos	Nascondi i picchi
