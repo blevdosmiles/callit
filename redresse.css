@@ -121,3 +121,7 @@
 .rd-n { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--gain); color: #fff; font-size: 12px; margin-right: 2px; vertical-align: 1px; }
 .rd-lki { display: inline-flex; vertical-align: -2px; color: var(--gain); }
 .rd-l0 .rd-lp .rd-lk { box-shadow: 0 0 0 2.5px var(--gain); }
+/* 06/12/2026 (2) : en haut la consigne seule, en bas Valider puis Recaler / Annuler en liens discrets */
+.rd-outils { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.rd-outils .linkbtn { font-size: var(--t-s); font-weight: 600; padding: 4px 2px; }
+.rd-outils .linkbtn[disabled] { opacity: .4; }
