@@ -765,7 +765,7 @@
     catch (e) { throw new Error('relais:reseau'); }
     const left = tk ? null : r.headers.get('X-CallIt-Reste'); if (left != null && left !== '' && relay) { relay.reste = +left; relay.reste_jour = Math.max(0, (relay.reste_jour || 1) - 1); if (relay.reste <= 0) setTimeout(draw, 0); }
     const j = await r.json().catch(() => null);
-    if (!r.ok) { if (relay && j && j.erreur === 'quota') { relay.reste = 0; setTimeout(draw, 0); } throw new Error('relais:' + ((j && j.erreur) || r.status) + (j && j.erreur === 'anthropic' && j.statut ? j.statut : '')); }
+    if (!r.ok) { if (relay && j && j.erreur === 'quota') { relay.reste = 0; setTimeout(draw, 0); } else if (relay && j && j.erreur === 'solde' && isFinite(+j.reste)) relay.reste = +j.reste; throw new Error('relais:' + ((j && j.erreur) || r.status) + (j && j.erreur === 'anthropic' && j.statut ? j.statut : '')); }
     return j;
   }
   // Modèle choisi : Rapide (Haiku, par défaut) ou Précis (Sonnet, environ 20 fois plus cher, lit mieux les cartes difficiles)
@@ -944,6 +944,8 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
       : A.RateLimitError && e instanceof A.RateLimitError ? 'Trop de demandes ou limite de dépense atteinte : réessaie dans un moment.'
       : A.APIConnectionError && e instanceof A.APIConnectionError ? 'Pas de connexion avec Anthropic.'
       : e && e.message === 'relais:quota' && relay && relay.credits ? 'Tes crédits IA sont tous utilisés : ils reviennent le 1er du mois.'
+      // Il reste des crédits, mais pas assez pour cette lecture (le mode Précis coûte plus cher, une lecture de plus de 5 photos aussi)
+      : e && e.message === 'relais:solde' ? (iaModel() === 'claude-sonnet-5-5' ? 'Pas assez de crédits pour une lecture en mode Précis : passe en Rapide.' : 'Pas assez de crédits pour cette lecture : ils reviennent le 1er du mois.')
       : e && e.message === 'relais:ticket' ? 'Analyse interrompue : relance-la.'
       : e && e.message === 'relais:quota' ? (relay && relay.offre === 'gratuit' ? 'Tes lectures IA du mois sont toutes utilisées. Tape le nom de la carte juste au-dessus.' : 'Tu as utilisé toutes tes lectures IA offertes. Merci d’avoir testé !')
       : e && e.message === 'relais:jour' ? 'Limite de lectures IA du jour atteinte : reviens demain.'
