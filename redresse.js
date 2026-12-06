@@ -886,7 +886,7 @@
     if (route() !== 'centrage' || !e.target.closest) return;
     // Un geste à la main sur le cadre : l'image partagée ne dira plus « Photo redressée automatiquement » (vu sur la Mew, 29/11/2026)
     if (RD.open) { if (e.target.closest('#rdview, canvas.rd-loupe, [data-rn], [data-rc], [data-rp], #rdpad, .rd-slider input, [data-rd="flat"], .rs-pm')) { push('c'); RD.main = true; } }
-    else if (CTR.L && e.target.closest('#ctrwrap, #ctrloupe, [data-act="ctrnudge"]')) push('m');
+    else if (CTR.L && e.target.closest('#ctrwrap, #ctrloupe, #vcloupe, [data-act="ctrnudge"]')) push('m');
   }, true);
   document.addEventListener('keydown', e => { if (RD.open && e.target.closest && e.target.closest('.rd-slider input')) push('c'); }, true);
   const refreshUndo = () => document.querySelectorAll('[data-rd="undo"]').forEach(b => { b.disabled = !UNDO[b.dataset.k].length; });
