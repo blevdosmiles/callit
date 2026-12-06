@@ -73,6 +73,8 @@
   -webkit-mask: var(--m) 0 0 / 100% 100% no-repeat; -webkit-mask-composite: source-over;
           mask: var(--m) 0 0 / 100% 100% no-repeat add; }
 .f3d-f[data-vrai] .fx-arc { opacity: calc(var(--li) * .55) !important; mix-blend-mode: overlay; } /* overlay et non color-dodge : les couleurs gardent leur contraste (retour de Jérémie, 06/12) */
+/* Foil des cartes Écarlate et Violet / Méga-Évolution : surtout argenté, la couleur seulement en liseré du reflet (06/12) */
+.f3d-f[data-vrai] .fx-arc { background-image: repeating-linear-gradient(112deg, transparent 0%, transparent 5%, hsl(195 70% 72%) 8%, #fff 10%, #f4f6fa 12%, hsl(320 60% 80%) 14%, transparent 17%, transparent 25%); }
 .f3d-f[data-vrai] .fx-pail { opacity: calc(var(--li) * .2) !important; }
 .f3d-f[data-vrai] .fx-tex { display: none !important; }
 .fx-etch { position: absolute; inset: 0; display: none; overflow: hidden; mix-blend-mode: soft-light; opacity: 1;
