@@ -20,8 +20,10 @@ body[data-face="galerie"] .so-liste { border-color: transparent; }
 .so-date .d { font-family: var(--serif); font-weight: 700; font-size: 22px; line-height: 1; }
 .so-date .m { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 .so-mid { min-width: 0; flex: 1; }
-.so-mid > b { display: block; font-weight: 600; }
-.so-mid > .sub { display: block; margin-top: 2px; }
+.so-tete > b { display: block; font-weight: 600; }
+.so-tete > .sub { display: block; margin-top: 2px; }
+/* L'étagère passe sous la date : le titre garde la hauteur de la date */
+.so-tete.ray { min-height: 52px; } .so-tete.ray.an { min-height: 68px; }
 .so-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .so-tag { font-size: 12px; font-weight: 600; border: 1px solid var(--line); border-radius: var(--r-pill); padding: 2px 8px; }
 .so-src { font-size: 12px; color: var(--muted); margin-top: 8px; }
@@ -58,3 +60,31 @@ body[data-face="galerie"] .so-liste { border-color: transparent; }
 .ev-achat a:hover { text-decoration: underline; }
 .ev-ach-lab { color: var(--muted); }
 .ev-ach-tag { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+/* L'étagère d'une sortie : les produits en photo, bases alignées sur un filet, le nom dessous (06/12/2026) */
+.so-etagere { margin: 10px -14px 0 -80px; padding: 0 14px; overflow-x: auto; scrollbar-width: none; }
+.so-etagere::-webkit-scrollbar { display: none; }
+.so-rayon { position: relative; display: inline-flex; gap: 14px; min-width: 100%; align-items: flex-start; }
+.so-rayon::before { content: ''; position: absolute; left: 0; right: 0; top: var(--h); border-top: 1px solid var(--line); }
+.so-prod { flex: none; display: flex; flex-direction: column; width: max-content; min-width: 72px; max-width: 104px; color: inherit; text-decoration: none; }
+.so-ph { display: flex; align-items: flex-end; }
+.so-ph img, .so-face { display: block; width: auto; flex: none; filter: drop-shadow(0 2px 2px rgba(20, 24, 20, .18)); }
+.so-face { background-size: auto 100%; background-position: left center; background-repeat: no-repeat; border-radius: 2px; }
+.so-pn { margin-top: 7px; font-size: 12px; font-weight: 600; line-height: 1.25; }
+.so-pb { margin-top: 1px; font-size: 12px; color: var(--muted); }
+.so-pb .num { font-weight: 600; color: var(--ink, inherit); }
+.so-etagere + .so-tags { margin: 10px 0 0 -66px; }
+.so-date .d.mo { font-size: 17px; line-height: 1.2; text-transform: capitalize; }
+.so-pe { color: inherit; } .so-pe .num { font-weight: 700; }
+.so-prod.st { width: 150px; max-width: 150px; }
+.so-ch { display: flex; gap: 4px; margin-top: 7px; } .so-ch img { width: 36px; height: 50px; object-fit: cover; flex: none; border-radius: 3px; display: block; }
+.so-liste.so-moy { margin-top: 12px; }
+.so-moy a { display: flex; align-items: center; gap: 14px; padding: 12px 14px; color: inherit; text-decoration: none; }
+.so-trio { display: flex; align-items: flex-end; gap: 5px; flex: none; }
+.so-trio img, .so-trio .so-face { display: block; width: auto; filter: drop-shadow(0 2px 2px rgba(20, 24, 20, .18)); }
+.so-moy-t { flex: 1; min-width: 0; } .so-moy-t b { display: block; font-weight: 600; } .so-moy-t .sub { display: block; margin-top: 2px; }
+@media (min-width: 760px) {
+  .so-etagere { margin: 10px 0 0; padding: 0; } .so-etagere + .so-tags { margin-left: 0; }
+  .so-tete.ray, .so-tete.ray.an { min-height: 0; }
+  .so-card:has(.so-etagere) { align-items: flex-start; }
+}
