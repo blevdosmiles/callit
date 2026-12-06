@@ -1,0 +1,120 @@
+/* CallIt! · Quiz sur les cartes (quiz.js, 06/12/2026) : mêmes valeurs que le modèle d'écran (blocs 18 px, boutons en
+   pilule 44 px, Fraunces pour les titres). Le chrono est le contour vert de la carte qui se vide. */
+.qz-gc { margin: 0 0 10px; }
+/* Choix du jeu sur une seule ligne qui défile (sur l'accueil c'est une grille) */
+.qz-gc .gamechips.chips { display: flex; flex-wrap: nowrap; overflow-x: auto; margin-top: 0; gap: 6px; scrollbar-width: none; margin-right: -16px; padding-right: 16px; }
+.qz-gc .gamechips.chips::-webkit-scrollbar { display: none; }
+.qz-gc .gamechips .chip, .qz-gc .gamechips .chip:nth-child(4):nth-last-child(2) { grid-column: auto; flex: none; height: 36px; border-radius: var(--r-pill); padding: 0 14px; }
+.qz-corps { display: flex; flex-direction: column; gap: 12px; padding-bottom: 24px; }
+.qz-bloc { padding: 16px; }
+.qz-ligne-btn { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+.qz-ligne-btn > .small { flex: 1; min-width: 140px; margin: 0; }
+.qz-defi { display: flex; gap: 14px; align-items: center; }
+.qz-dos { width: 62px; height: 86px; border-radius: 7px; flex: none; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(120% 90% at 30% 20%, #3a3f8f 0%, #1d1f3d 55%, #111226 100%); color: #fff; box-shadow: inset 0 0 0 3px rgba(255,255,255,.12); }
+.qz-dos b { font-family: var(--serif); font-size: 28px; }
+.qz-dos.fait { background: var(--gain); }
+.qz-dos.fait b { font-size: 17px; font-family: var(--sans); }
+:root[data-theme="dark"] .qz-dos.fait { color: #0d1f15; }
+.qz-rang { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px 0; }
+.qz-rang + .qz-rang { border-top: 1px solid var(--line); }
+.qz-rang .k { font-size: var(--t-s); color: var(--muted); }
+.qz-bloc .h2 + .qz-rang { margin-top: 6px; }
+
+/* Classement */
+.qz-cl { display: flex; align-items: center; gap: 10px; padding: 9px 0; font-variant-numeric: tabular-nums; }
+.qz-bloc .h2 + .qz-cl { margin-top: 4px; }
+.qz-cl + .qz-cl { border-top: 1px solid var(--line); }
+.qz-cl .n { width: 26px; color: var(--muted); font-size: var(--t-s); }
+.qz-cl .p { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qz-cl .s { font-weight: 600; }
+.qz-cl.moi .p, .qz-cl.moi .s { color: var(--gain); }
+
+/* Question */
+.qz-score { margin-left: auto; height: 36px; padding: 0 14px; border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--line); display: inline-flex; align-items: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.qz-etapes { display: flex; gap: 4px; margin-bottom: 6px; }
+.qz-etapes i { flex: 1; height: 4px; border-radius: 2px; background: var(--chip); }
+.qz-etapes i.ok { background: var(--gain); }
+.qz-etapes i.ko { background: var(--loss); }
+.qz-etapes i.ici { background: var(--ink); }
+.qz-q { display: flex; flex-direction: column; gap: 10px; padding-bottom: 24px; }
+.qz-tete { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
+.qz-question { font-family: var(--serif); font-weight: 700; font-size: 22px; line-height: 1.2; margin: 6px 0 0; text-align: center; }
+.qz-chrono { font-size: var(--t-s); font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
+.qz-scene { display: flex; justify-content: center; }
+.qz-cadre { position: relative; width: min(246px, 62vw); aspect-ratio: 63 / 88; }
+.qz-cadre > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.qz-cadre rect { fill: none; stroke-width: 3; vector-effect: non-scaling-stroke; }
+.qz-cadre rect.fond { stroke: var(--line); }
+.qz-cadre.rep rect.reste { display: none; }
+.qz-cadre rect.reste { stroke: var(--gain); stroke-linecap: round; transform: translate(226px, 0) scale(-1, 1); }
+.qz-cadre rect.reste.fin, .qz-barre .reste.fin { stroke: var(--loss); background: var(--loss); }
+.qz-carte { position: absolute; inset: 3.6% 3.6%; border-radius: 4.5% / 3.2%; overflow: hidden; box-shadow: 0 10px 26px rgba(0,0,0,.22); background: var(--soft); }
+.qz-carte .cimg { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
+.qz-carte .cimg img { width: 100%; height: 100%; object-fit: cover; }
+/* Bas de la carte caché (illustrateur, numéro, année y sont écrits) */
+.qz-bande { position: absolute; left: 0; right: 0; bottom: 0; height: 11%; display: flex; align-items: center; justify-content: center;
+  background: repeating-linear-gradient(135deg, #2b2b31 0 8px, #34343b 8px 16px); color: #fff; font-family: var(--serif); font-weight: 700; font-size: 18px; }
+.qz-bas { display: flex; flex-direction: column; gap: 10px; }
+.qz-reponses { background: var(--surface); border-radius: var(--r-m); overflow: hidden; }
+.qz-rep { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 8px 16px; font: 600 var(--t-m) var(--sans); color: var(--ink); background: transparent; border: 0; text-align: left; cursor: pointer; }
+.qz-rep + .qz-rep { border-top: 1px solid var(--line); }
+.qz-rep:disabled { cursor: default; color: var(--ink); opacity: 1; }
+.qz-rep .l { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); flex: none; }
+.qz-rep .t { flex: 1; }
+.qz-rep .pts { font-variant-numeric: tabular-nums; }
+.qz-rep.bonne { background: color-mix(in srgb, var(--gain) 13%, var(--surface)); color: var(--gain); }
+.qz-rep.bonne .l { background: var(--gain); border-color: var(--gain); color: #fff; }
+.qz-rep.fausse { background: color-mix(in srgb, var(--loss) 11%, var(--surface)); color: var(--loss); }
+.qz-rep.fausse .l { background: var(--loss); border-color: var(--loss); color: #fff; }
+:root[data-theme="dark"] .qz-rep.bonne .l, :root[data-theme="dark"] .qz-rep.fausse .l { color: #16161a; }
+@media (hover: hover) { .qz-rep:not(:disabled):hover { background: var(--soft); } }
+.qz-rep:focus-visible, .qz-choix-carte:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.qz-apres { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin: 0; font-size: var(--t-s); color: var(--muted); }
+.qz-apres p { flex: 1; margin: 0; }
+.qz-apres .btn { flex: none; }
+p.qz-apres { justify-content: center; }
+
+/* Cote : deux cartes, on touche la plus chère */
+.qz-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.qz-choix-carte { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 2px solid transparent; border-radius: var(--r-m); background: var(--surface); color: var(--ink); font: 600 var(--t-s) var(--sans); cursor: pointer; text-align: left; }
+.qz-choix-carte .cimg { border-radius: 6px; }
+.qz-choix-carte .qz-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qz-choix-carte .qz-px { font-size: var(--t-m); font-variant-numeric: tabular-nums; }
+.qz-choix-carte.bonne { border-color: var(--gain); }
+.qz-choix-carte.bonne .qz-px { color: var(--gain); }
+.qz-choix-carte.fausse { border-color: var(--loss); }
+.qz-choix-carte:disabled { cursor: default; opacity: 1; }
+.qz-barre { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.qz-barre .reste { display: block; height: 100%; width: 100%; background: var(--gain); }
+
+/* Résultat */
+.qz-tot { display: flex; align-items: baseline; gap: 8px; }
+.qz-tot b { font-family: var(--serif); font-size: var(--t-prix); font-weight: 700; font-variant-numeric: tabular-nums; }
+.qz-grille { display: flex; gap: 5px; margin: 12px 0 2px; }
+.qz-grille i { width: 22px; height: 22px; border-radius: 6px; background: var(--gain); }
+.qz-grille i.ko { background: var(--loss); }
+.qz-faits { display: flex; gap: 22px; margin-top: 10px; font-variant-numeric: tabular-nums; }
+.qz-faits div { font-size: var(--t-s); color: var(--muted); }
+.qz-faits b { display: block; font-size: var(--t-m); color: var(--ink); }
+.qz-recap { display: flex; align-items: center; gap: 12px; padding: 10px 0; color: inherit; text-decoration: none; }
+.qz-bloc .h2 + .qz-recap { margin-top: 4px; }
+.qz-recap + .qz-recap { border-top: 1px solid var(--line); }
+.qz-recap .thumb { width: 40px; flex: none; }
+.qz-recap .thumb .cimg { border-radius: 4px; }
+.qz-recap .q { flex: 1; min-width: 0; font-size: var(--t-s); color: var(--muted); }
+.qz-recap .q b { display: block; font-size: var(--t-m); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qz-recap .tps { font-size: var(--t-s); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Ordinateur : la carte à gauche, la question et les réponses à droite */
+@media (min-width: 900px) {
+  .qz-corps, .qz-gc, .qz-etapes { max-width: 640px; margin-left: auto; margin-right: auto; width: 100%; }
+  .qz-q { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "scene tete" "scene bas"; align-content: center; column-gap: 56px; row-gap: 18px; max-width: 1040px; margin: 24px auto 0; }
+  .qz-tete { grid-area: tete; justify-content: flex-start; align-self: end; }
+  .qz-question { text-align: left; font-size: 28px; }
+  .qz-scene, .qz-duo { grid-area: scene; }
+  .qz-scene { justify-content: flex-end; }
+  .qz-cadre { width: 340px; }
+  .qz-bas { grid-area: bas; align-self: start; }
+  .qz-duo { max-width: 460px; justify-self: end; width: 100%; }
+}

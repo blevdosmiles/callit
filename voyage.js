@@ -589,6 +589,8 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       <button class="iconbtn dw-moi-x" data-act="vymoi" aria-expanded="${ouvert}" aria-label="${tr(ouvert ? 'Replier' : 'Déplier')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
       <div class="dw-moi-l">${sous_.map(([h, l, ic, x, c]) => `<a class="dw-moi-i" href="${h}"><span class="dw-moi-ic" style="--c:${c}">${ic}</span><span class="grow">${esc(tr(l))}</span>${x !== '' ? `<span class="dw-moi-n">${x}</span>` : ''}</a>`).join('')}</div></div>`;
   }
+  // Quiz sur les cartes (quiz.js, 06/12/2026) : un chronomètre
+  const QUIZ_IC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M18.5 6l1.5-1.5"/></svg>';
   window.CallItMenuMaj = () => { if (drawer) { const d = drawer.querySelector('.dw'); if (d) d.innerHTML = menuItems(); } };
   function menuItems() {
     // Parcours repensé (05/12/2026) : Ma collection, Mes envies, Mes analyses, Mon profil et Réglages sont dans la barre du bas
@@ -598,6 +600,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       // (ma-carte.js). « Mesurer le centrage » et « Analyser la carte » n'ont plus d'entrée : ils sont dans ce résultat.
       ...(PKM ? [['scan', 'Scanner', icon('camera', 18), '#0a7a44']] : []),
       ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
+      ...(GAME !== 'sport' ? [['#/quiz', 'Quiz', QUIZ_IC, 'calme:#6b4fa3']] : []),
       ...(PKM ? [['#/indices', 'Indices de prix', icon('chart', 18), 'green']] : []),
       // Ma salle 3D : dans Mon profil et en tuile sur l'accueil (05/12/2026)
     ];
@@ -639,6 +642,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', CUBE, '#7a3a44']] : []),
       ...(PKM ? [['#/indices', 'Indices de prix', icon('chart', 18), 'green']] : []),
       ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
+      ...(GAME !== 'sport' ? [['#/quiz', 'Quiz', QUIZ_IC, 'calme:#6b4fa3']] : []),
       ...(GAME !== 'sport' ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', 'calme:#a87412']] : []),
       ['#/voyage', 'En voyage', globe(18), '#0a7a44'],
       ...(PKM && typeof GUIDES_DIR !== 'undefined' ? [['/' + (GUIDES_DIR[UI] || 'fr/guides') + '/', 'Guides', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>', 'calme:var(--ink)']] : [])

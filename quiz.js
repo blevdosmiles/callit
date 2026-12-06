@@ -1,0 +1,383 @@
+/* CallIt! · Quiz sur les cartes (06/12/2026, idée de Jérémie : « des questions sur des cartes des sets, répondre le plus
+   vite possible et correctement »). Écran #/quiz.
+   - « Défi du jour » : 10 cartes, 10 secondes par question, les mêmes pour tout le monde ce jour-là (jour UTC, tirage
+     calculé à partir de la date et du jeu). Une partie par jour et par jeu, classement du jour (table quiz_scores,
+     outils/supabase/quiz.sql), score à partager sans dévoiler les réponses.
+   - « M'entraîner » : autant de parties qu'on veut, hors classement, sur un thème et sur toutes les cartes ou sa collection.
+   Questions (avis de Jérémie du 06/12) : set, illustrateur, cote (laquelle vaut le plus), année de sortie, caméo (Pokémon),
+   numéro dans le set (points doublés, question difficile). Pas de rareté ni de nom dans une autre langue.
+   Tout vient de la base de l'appli : rien n'est inventé. Le classement du quiz est à part du rang de grader.
+   Score : 100 points par bonne réponse + jusqu'à 100 selon la vitesse ; le numéro compte double.
+   Fichier séparé de app.js : il réutilise ses fonctions (CARDS, DB, BYKEY, price, cimg, cardName, setName…). */
+(function () {
+  'use strict';
+  if (typeof render !== 'function') return;
+
+  const DUREE = 10000, N_Q = 10, PAUSE = 2400;
+  const jourUTC = () => new Date().toISOString().slice(0, 10);
+
+  // ---------- Hasard reproductible ----------
+  // FNV-1a : le même texte donne toujours le même nombre (tirage du défi identique sur tous les appareils)
+  function h32(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; }
+  function rng(seed) { let a = h32(String(seed)) || 1; return () => { a ^= a << 13; a >>>= 0; a ^= a >>> 17; a ^= a << 5; a >>>= 0; return a / 4294967296; }; }
+  const melange = (arr, r) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // Les k cartes de la liste au plus petit « hash(graine + clé) » : ajouter des cartes à la base ne change presque pas le tirage
+  const plusPetits = (list, seed, k, key = c => c.key) => list.map(c => [h32(seed + '|' + key(c)), c]).sort((a, b) => a[0] - b[0]).slice(0, k).map(x => x[1]);
+
+  // ---------- Cartes possibles ----------
+  const RARES_NON = new Set(['Common', 'Uncommon', 'None', 'Promo', 'Classic Collection']);
+  let POOL = null; // { db, cartes, parSet: Map(si → cartes), ills: Map(si → Set(i)) }
+  function setOk(st) { return st && !st.x && (!PKM || (st.reg === 'en' && !/promo/i.test(st.name.en || '') && st.serie !== 'misc' && st.serie !== 'tcgp')); }
+  function pool() {
+    if (POOL && POOL.db === DB) return POOL;
+    const cartes = [], parSet = new Map(), ills = new Map();
+    for (const c of CARDS) {
+      if (c.x || !setOk(c.set)) continue;
+      if (PKM ? RARES_NON.has(DB.rars[c.r]) : !c.im) continue;
+      cartes.push(c);
+      (parSet.get(c.s) || parSet.set(c.s, []).get(c.s)).push(c);
+      if (c.i != null && DB.ills[c.i]) (ills.get(c.s) || ills.set(c.s, new Set()).get(c.s)).add(c.i);
+    }
+    return (POOL = { db: DB, cartes, parSet, ills });
+  }
+  const annee = c => (c.set.date || '').slice(0, 4);
+  const numTxt = c => (totN(c) && /^\d+$/.test(c.numN || '') ? c.num + '/' + c.set.count : c.num);
+  const ill = c => (c.i != null ? DB.ills[c.i] || '' : '');
+
+  // ---------- Questions ----------
+  // Chaque question : { t, cartes, txt, opts: [{ l, ok }], cache (bas de la carte caché), x (multiplicateur), info }
+  const infoCarte = c => {
+    const bits = [cardName(c), numTxt(c), setName(c.set) + (annee(c) ? ' (' + annee(c) + ')' : '')].filter(Boolean).join(', ') + '.';
+    return ill(c) ? bits + ' ' + F('Illustrée par {0}.', ill(c)) : bits;
+  };
+  function choix(bonne, autres, r) { return melange([{ l: bonne, ok: true }, ...autres.slice(0, 3).map(l => ({ l, ok: false }))], r); }
+
+  function qSet(c, r) {
+    const P = pool(), bon = setName(c.set), vus = new Set([bon]);
+    const proches = DB.sets.map((st, si) => ({ st, si })).filter(x => P.parSet.has(x.si) && x.st !== c.set)
+      .sort((a, b) => Math.abs(Date.parse(a.st.date) - Date.parse(c.set.date)) - Math.abs(Date.parse(b.st.date) - Date.parse(c.set.date))).slice(0, 8);
+    const autres = [];
+    for (const x of melange(proches, r)) { const n = setName(x.st); if (!vus.has(n)) { vus.add(n); autres.push(n); } if (autres.length === 3) break; }
+    if (autres.length < 3) return null;
+    return { t: 'set', cartes: [c], txt: F('De quel set vient cette carte ?'), opts: choix(bon, autres, r), x: 1, info: infoCarte(c) };
+  }
+  function qIll(c, r) {
+    const bon = ill(c); if (!bon) return null;
+    const P = pool(), vus = new Set([bon]), autres = [];
+    const dans = [...(P.ills.get(c.s) || [])].map(i => DB.ills[i]);
+    const ailleurs = DB.sets.map((st, si) => si).filter(si => P.ills.has(si)).sort((a, b) => Math.abs(Date.parse(DB.sets[a].date) - Date.parse(c.set.date)) - Math.abs(Date.parse(DB.sets[b].date) - Date.parse(c.set.date))).slice(0, 6)
+      .flatMap(si => [...P.ills.get(si)].map(i => DB.ills[i]));
+    for (const n of [...melange(dans, r), ...melange(ailleurs, r)]) { if (n && !vus.has(n) && !/^(n\/a|unknown)$/i.test(n)) { vus.add(n); autres.push(n); } if (autres.length === 3) break; }
+    if (autres.length < 3) return null;
+    return { t: 'ill', cartes: [c], txt: F('Qui a illustré cette carte ?'), opts: choix(bon, autres, r), cache: true, x: 1, info: infoCarte(c) };
+  }
+  function qAnnee(c, r) {
+    const y = +annee(c); if (!y) return null;
+    const max = new Date().getUTCFullYear(), cand = [];
+    for (let d = 1; d <= 5; d++) { if (y - d >= 1996) cand.push(y - d); if (y + d <= max) cand.push(y + d); }
+    const autres = melange(cand.slice(0, 6), r).map(String);
+    return { t: 'annee', cartes: [c], txt: F('En quelle année est sortie cette carte ?'), opts: choix(String(y), autres, r).sort((a, b) => a.l - b.l), cache: true, x: 1, info: infoCarte(c) };
+  }
+  function qNum(c, r) {
+    const L = (pool().parSet.get(c.s) || []).concat(CARDS.filter(x => x.s === c.s && !x.x)).filter((x, i, a) => a.indexOf(x) === i && x.num !== c.num);
+    if (L.length < 3) return null;
+    const n = parseInt(c.num, 10);
+    const proches = L.map(x => ({ x, d: isNaN(n) ? 0 : Math.abs(parseInt(x.num, 10) - n) })).filter(o => !isNaN(o.d)).sort((a, b) => a.d - b.d).slice(0, 8).map(o => numTxt(o.x));
+    const autres = [...new Set(melange(proches, r))].filter(v => v !== numTxt(c));
+    if (autres.length < 3) return null;
+    return { t: 'num', cartes: [c], txt: F('Quel est le numéro de cette carte ?'), opts: choix(numTxt(c), autres, r), cache: true, x: 2, info: infoCarte(c) };
+  }
+  function qCote(a, b) {
+    const pa = price(a), pb = price(b);
+    if (!(pa >= 2 && pb >= 2) || Math.max(pa, pb) / Math.min(pa, pb) < 1.5) return null;
+    return { t: 'cote', cartes: [a, b], txt: F('Laquelle a la plus grosse cote ?'), opts: [{ l: cardName(a), ok: pa > pb, c: a }, { l: cardName(b), ok: pb > pa, c: b }], x: 1,
+      info: F('{0} : {1}. {2} : {3}.', cardName(a) + ' (' + setName(a.set) + ')', eurC(pa), cardName(b) + ' (' + setName(b.set) + ')', eurC(pb)) };
+  }
+  // Caméos (Pokémon) : un Pokémon dessiné sur la carte sans en être le sujet (liste RotomAmiti, déjà dans la Recherche)
+  let INV = null;
+  function qCameo(key, r) {
+    const c = BYKEY.get(key); if (!c || !CAMEOS) return null;
+    if (!INV || INV.src !== CAMEOS) { INV = { src: CAMEOS, m: new Map() }; for (const [dex, ks] of Object.entries(CAMEOS.d)) for (const k of ks) (INV.m.get(k) || INV.m.set(k, new Set()).get(k)).add(+dex); }
+    const dexs = [...(INV.m.get(key) || [])]; if (!dexs.length) return null;
+    const bonDex = dexs[Math.floor(r() * dexs.length)], bon = speciesName(bonDex); if (!bon) return null;
+    const exclus = new Set([...dexs, +c.dex]), autres = [], vus = new Set([bon]);
+    const tous = Object.keys(DB.species).map(Number).filter(d => d > 0 && !exclus.has(d));
+    for (const d of melange(tous, r)) { const n = speciesName(d); if (n && !vus.has(n)) { vus.add(n); autres.push(n); } if (autres.length === 3) break; }
+    return { t: 'cameo', cartes: [c], txt: F('Quel Pokémon se cache aussi sur cette carte ?'), opts: choix(bon, autres, r), x: 1,
+      info: F('{0} apparaît sur {1}, {2}.', bon, cardName(c), setName(c.set)) };
+  }
+
+  // ---------- Tirage d'une partie ----------
+  const THEMES = () => [['tout', 'Tout'], ['set', 'Sets'], ['ill', 'Illustrateurs'], ['cote', 'Cotes'], ['annee', 'Années'], ...(PKM ? [['cameo', 'Caméos']] : []), ['num', 'Numéros']];
+  function plan(theme) {
+    if (theme !== 'tout') return Array(N_Q).fill(theme);
+    return PKM ? ['set', 'set', 'set', 'ill', 'ill', 'cote', 'cote', 'annee', 'cameo', 'num'] : ['set', 'set', 'set', 'ill', 'ill', 'cote', 'cote', 'cote', 'annee', 'num'];
+  }
+  function tirer(seed, theme, cartes) {
+    const r = rng(seed + '|ordre'), types = melange(plan(theme), r), out = [], pris = new Set();
+    const L = cartes || pool().cartes;
+    const ordre = plusPetits(L, seed, Math.min(L.length, 400));
+    let at = 0;
+    const suivante = () => { while (at < ordre.length) { const c = ordre[at++]; if (!pris.has(c.key)) return c; } return null; };
+    // Cartes avec une cote pour la question « laquelle vaut le plus » (tirées à part : beaucoup de cartes valent moins de 2 €)
+    const cheres = plusPetits(L.filter(c => price(c) >= 2), seed + '|cote', 120);
+    const chere = () => { while (cheres.length) { const c = cheres.shift(); if (!pris.has(c.key)) return c; } return null; };
+    const camKeys = PKM && CAMEOS ? plusPetits([...new Set(Object.values(CAMEOS.d).flat())].filter(k => { const c = BYKEY.get(k); return c && (!cartes || cartes.includes(c)); }), seed + '|cam', 40, k => k) : [];
+    for (const t of types) {
+      let q = null, essais = 0;
+      while (!q && essais++ < 30) {
+        if (t === 'cameo') { const k = camKeys.shift(); if (!k) break; if (!pris.has(k)) q = qCameo(k, rng(seed + '|' + k)); continue; }
+        if (t === 'cote') { const a = chere(), b = chere(); if (!a || !b) break; q = qCote(a, b); continue; }
+        const c = suivante(); if (!c) break;
+        const rq = rng(seed + '|' + t + '|' + c.key);
+        q = t === 'set' ? qSet(c, rq) : t === 'ill' ? qIll(c, rq) : t === 'annee' ? qAnnee(c, rq) : qNum(c, rq);
+      }
+      if (q) { q.cartes.forEach(c => pris.add(c.key)); out.push(q); }
+    }
+    return out;
+  }
+
+  // ---------- Partie en cours ----------
+  let P = null; // { mode: 'defi'|'entrainement', jeu, qs, i, rep: [{ ok, ms, pts }], t0, fini, choisi }
+  let raf = 0, tSuiv = 0;
+  const defis = () => load('quizDefi', {});
+  const defiDuJour = () => { const d = defis()[GAME]; return d && d.jour === jourUTC() ? d : null; };
+  let reglages = load('quizEntrainement', { theme: 'tout', cartes: 'toutes' });
+
+  function demarrer(mode) {
+    if (mode === 'defi' && defiDuJour()) { draw(); return; }
+    const go = () => {
+      let cartes = null;
+      if (mode !== 'defi' && reglages.cartes === 'collection') {
+        const ks = new Set(collection.map(it => it.key)); cartes = CARDS.filter(c => ks.has(c.key) && !c.x);
+        if (cartes.length < 12) { toast(F('Il faut au moins 12 cartes de ce jeu dans ta collection.')); return; }
+      }
+      const seed = mode === 'defi' ? 'defi|' + jourUTC() + '|' + GAME : 'e|' + Date.now() + '|' + Math.random();
+      const qs = tirer(seed, mode === 'defi' ? 'tout' : reglages.theme, cartes);
+      if (qs.length < 3) { toast(F('Pas assez de cartes pour ce thème.')); return; }
+      P = { mode, jeu: GAME, qs, i: 0, rep: [], t0: 0, fini: false, choisi: -1 };
+      precharger(0);
+      if (window.CallItEtape) CallItEtape('quiz/' + mode + '/' + GAME);
+      draw();
+    };
+    if (PKM && !CAMEOS) loadCameos().then(go); else go();
+  }
+  // Images de la question et de la suivante chargées d'avance : le chrono ne part qu'une fois la carte affichée
+  function precharger(i) {
+    for (const q of P.qs.slice(i, i + 2)) for (const c of q.cartes) {
+      const m = /src="([^"]+)"/.exec(cimg(c, { big: true })); if (m) { const im = new Image(); im.src = m[1].replace(/&amp;/g, '&'); }
+    }
+  }
+  function lancerChrono() {
+    cancelAnimationFrame(raf);
+    P.t0 = performance.now(); P.choisi = -1;
+    const tick = () => {
+      if (!P || P.choisi !== -1 || !ici()) return;
+      const reste = Math.max(0, DUREE - (performance.now() - P.t0));
+      const r = document.getElementById('qz-r'), s = document.getElementById('qz-s');
+      if (r) { const pc = (reste / DUREE * 100).toFixed(2); if (r.tagName === 'rect') r.style.strokeDasharray = pc + ' 100'; else r.style.width = pc + '%'; r.classList.toggle('fin', reste < 3000); }
+      if (s) s.textContent = (reste / 1000).toFixed(1).replace('.', ',') + ' s';
+      if (reste <= 0) { repondre(-2); return; }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  }
+  function repondre(k) {
+    if (!P || P.fini || P.choisi !== -1 || !P.t0) return;
+    cancelAnimationFrame(raf);
+    const q = P.qs[P.i], ms = Math.min(DUREE, Math.round(performance.now() - P.t0)), ok = k >= 0 && q.opts[k].ok;
+    const pts = ok ? Math.round((100 + 100 * (1 - ms / DUREE)) * q.x) : 0;
+    P.choisi = k; P.rep.push({ ok, ms, pts });
+    redraw();
+    clearTimeout(tSuiv); tSuiv = setTimeout(suivante, PAUSE);
+  }
+  function suivante() {
+    clearTimeout(tSuiv);
+    if (!P || P.choisi === -1) return;
+    if (P.i + 1 >= P.qs.length) return finir();
+    P.i++; P.t0 = 0; P.choisi = -1; precharger(P.i + 1); if (ici()) { draw(); window.scrollTo(0, 0); }
+  }
+  function finir() {
+    P.fini = true;
+    const score = P.rep.reduce((s, r) => s + r.pts, 0), bonnes = P.rep.filter(r => r.ok).length, ms = Math.round(P.rep.reduce((s, r) => s + r.ms, 0) / Math.max(1, P.rep.length));
+    P.res = { jour: jourUTC(), score, bonnes, n: P.qs.length, ms, rep: P.rep.map(r => (r.ok ? 1 : 0)),
+      recap: P.qs.map((q, i) => ({ k: (q.t === 'cote' ? q.opts.slice().sort((x, y) => y.ok - x.ok).map(o => o.c) : q.cartes).map(c => c.key), b: q.opts.find(o => o.ok).l, t: q.t, ok: P.rep[i] ? P.rep[i].ok : false, ms: P.rep[i] ? P.rep[i].ms : DUREE })) };
+    if (P.mode === 'defi') { const D = defis(); D[P.jeu] = P.res; save('quizDefi', D); envoyer(P.res); }
+    if (ici()) { draw(); window.scrollTo(0, 0); }
+  }
+
+  // ---------- Classement du jour (Supabase, table quiz_scores) ----------
+  let CL = null, clCharge = '', pseudoQ; // CL : { jeu, jour, lignes: [{ rang, pseudo, score, moi }] } ou { erreur }
+  async function client() { return typeof supa === 'function' ? supa() : null; }
+  async function envoyer(res) {
+    try {
+      const c = await client(); if (!c || !me) return;
+      await c.from('quiz_scores').insert({ jeu: GAME, jour: res.jour, score: res.score, bonnes: res.bonnes, temps_ms: res.ms });
+      clCharge = ''; chargerClassement(true);
+    } catch (e) { /* hors ligne : le score reste sur l'appareil */ }
+  }
+  async function chargerClassement(force) {
+    const k = GAME + '|' + jourUTC();
+    if (!force && clCharge === k) return;
+    clCharge = k;
+    try {
+      const c = await client(); if (!c) return;
+      const { data, error } = await c.rpc('quiz_classement', { p_jeu: GAME, p_jour: jourUTC() });
+      CL = error ? { erreur: true, jeu: GAME } : { jeu: GAME, jour: jourUTC(), lignes: data || [] };
+      if (me && pseudoQ === undefined) { const r = await c.from('sl_profils').select('pseudo').eq('user_id', me.id).maybeSingle(); pseudoQ = (r.data && r.data.pseudo) || null; }
+    } catch (e) { CL = { erreur: true, jeu: GAME }; }
+    if (ici() && (!P || P.fini)) draw();
+  }
+  function blocClassement(court) {
+    if (!CL || CL.jeu !== GAME) return `<div class="panel qz-bloc"><h2 class="h2">${esc(F('Classement du jour'))}</h2><p class="small" style="margin:8px 0 0">${esc(F('Chargement…'))}</p></div>`;
+    if (CL.erreur) return '';
+    const L = CL.lignes || [], top = L.filter(l => l.rang <= (court ? 3 : 20)), moi = L.find(l => l.moi && l.rang > (court ? 3 : 20));
+    const ligne = l => `<div class="qz-cl${l.moi ? ' moi' : ''}"><span class="n">${l.rang}</span><span class="p">${esc(l.moi ? F('Toi') : l.pseudo)}</span><span class="s">${esc(nb(l.score))}</span></div>`;
+    let pied = '';
+    if (!me) pied = `<div class="qz-ligne-btn"><button class="btn small" data-qz="compte">${esc(F('Me connecter'))}</button><span class="small">${esc(F('Pour entrer au classement.'))}</span></div>`;
+    else if (pseudoQ === null) pied = `<div class="qz-ligne-btn"><a class="btn small" href="#/salles">${esc(F('Choisir un pseudo'))}</a><span class="small">${esc(F('Pour apparaître au classement.'))}</span></div>`;
+    return `<div class="panel qz-bloc"><h2 class="h2">${esc(F('Classement du jour'))}</h2>
+      ${top.length ? top.map(ligne).join('') + (moi ? ligne(moi) : '') : `<p class="small" style="margin:8px 0 0">${esc(F('Personne n’a encore joué aujourd’hui.'))}</p>`}${pied}</div>`;
+  }
+  const nb = v => Number(v || 0).toLocaleString(UI === 'en' ? 'en-GB' : UI).replace(/[\u202f\u2009]/g, '\u00a0');
+
+  // ---------- Écrans ----------
+  const ici = () => parseHash().parts[0] === 'quiz';
+  const redraw = () => { if (ici()) draw(); };
+  const avant = () => { const ms = Date.parse(jourUTC() + 'T00:00:00Z') + 86400000 - Date.now(); const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000); return F('{0} h {1}', h, String(m).padStart(2, '0')); };
+  const entete = (titre, act) => `<div class="top">${act || backBtn('#/')}<h1 class="title">${esc(titre)}</h1></div>`;
+
+  function vueAccueil() {
+    const d = defiDuJour();
+    const defi = d
+      ? `<div class="panel qz-bloc"><div class="qz-defi"><div class="qz-dos fait"><b>${esc(nb(d.score))}</b></div><div><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(F('{0} bonnes réponses sur {1}. Prochain défi dans {2}.', d.bonnes, d.n, avant()))}</p></div></div>
+         <div class="qz-ligne-btn"><button class="btn" data-qz="resultat">${esc(F('Voir mon résultat'))}</button></div></div>`
+      : `<div class="panel qz-bloc"><div class="qz-defi"><div class="qz-dos"><b>?</b></div><div><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(F('10 cartes, 10 secondes par question. Les mêmes pour tout le monde.'))}</p></div></div>
+         <div class="qz-ligne-btn"><button class="btn primary" data-qz="defi">${esc(F('Jouer le défi'))}</button><span class="small">${esc(F('Une partie par jour. Nouveau défi dans {0}.', avant()))}</span></div></div>`;
+    const ch = (k, v, l) => `<button class="chip${reglages[k] === v ? ' on' : ''}" data-qz="r" data-k="${k}" data-v="${v}" aria-pressed="${reglages[k] === v}">${esc(F(l))}</button>`;
+    const entr = `<div class="panel qz-bloc"><h2 class="h2">${esc(F('M’entraîner'))}</h2>
+      <div class="qz-rang"><span class="k">${esc(F('Sur'))}</span><div class="chips scroll">${THEMES().map(([v, l]) => ch('theme', v, l)).join('')}</div></div>
+      <div class="qz-rang"><span class="k">${esc(F('Cartes'))}</span><div class="chips scroll">${ch('cartes', 'toutes', 'Toutes')}${ch('cartes', 'collection', 'Ma collection')}</div></div>
+      <div class="qz-ligne-btn"><button class="btn" data-qz="entrainement">${esc(F('Lancer'))}</button><span class="small">${esc(F('Sans limite de parties, hors classement.'))}</span></div></div>`;
+    chargerClassement();
+    return `${entete(F('Quiz'))}<div class="pad qz-gc">${gameChips()}</div><div class="pad qz-corps">${defi}${entr}${blocClassement(true)}</div>${tabs('quiz')}`;
+  }
+
+  function carteQ(c, q, grand) {
+    return `<div class="qz-carte${q.cache ? ' cache' : ''}">${cimg(c, { big: true, eager: true })}${q.cache ? `<span class="qz-bande" aria-hidden="true">?</span>` : ''}</div>`;
+  }
+  function vueQuestion() {
+    const q = P.qs[P.i], rep = P.choisi !== -1, total = P.rep.reduce((s, r) => s + r.pts, 0);
+    const etapes = P.qs.map((x, i) => `<i class="${i < P.rep.length ? (P.rep[i].ok ? 'ok' : 'ko') : i === P.i ? 'ici' : ''}"></i>`).join('');
+    const titre = P.mode === 'defi' ? F('Défi du jour') : F('Entraînement');
+    const fermer = `<button class="iconbtn" data-qz="quitter" data-back aria-label="${esc(F('Quitter la partie'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+    const derniere = rep ? P.rep[P.rep.length - 1] : null;
+    let scene, reponses;
+    if (q.t === 'cote') {
+      scene = `<div class="qz-duo">${q.opts.map((o, k) => `<button class="qz-choix-carte${rep ? (o.ok ? ' bonne' : k === P.choisi ? ' fausse' : '') : ''}" data-qz="rep" data-k="${k}"${rep ? ' disabled' : ''}>${cimg(o.c, { big: true, eager: true })}<span class="qz-nom">${esc(o.l)}</span>${rep ? `<span class="qz-px">${esc(eurC(price(o.c)))}</span>` : ''}</button>`).join('')}</div>`;
+      reponses = '';
+    } else {
+      scene = `<div class="qz-scene"><div class="qz-cadre${rep ? ' rep' : ''}">${carteQ(q.cartes[0], q)}
+        <svg viewBox="0 0 226 316" preserveAspectRatio="none" aria-hidden="true"><rect x="2" y="2" width="222" height="312" rx="14" class="fond"/><rect id="qz-r" x="2" y="2" width="222" height="312" rx="14" class="reste" pathLength="100" style="stroke-dasharray:${rep ? '0 100' : '100 100'}"/></svg></div></div>`;
+      reponses = `<div class="qz-reponses" role="group">${q.opts.map((o, k) => {
+        const cls = rep ? (o.ok ? ' bonne' : k === P.choisi ? ' fausse' : '') : '';
+        const marque = rep && o.ok ? '✓' : rep && k === P.choisi ? '✕' : 'ABCD'[k];
+        return `<button class="qz-rep${cls}" data-qz="rep" data-k="${k}"${rep ? ' disabled' : ''}><span class="l">${marque}</span><span class="t">${esc(o.l)}</span>${rep && o.ok && derniere.ok ? `<span class="pts">+${derniere.pts}</span>` : ''}</button>`;
+      }).join('')}</div>`;
+    }
+    const chrono = `<span class="qz-chrono" id="qz-s">${rep ? (derniere.ms / 1000).toFixed(1).replace('.', ',') + ' s' : '10,0 s'}</span>`;
+    const apres = rep
+      ? `<div class="qz-apres"><p>${derniere.ok ? '' : `<b class="loss">${esc(P.choisi === -2 ? F('Temps écoulé.') : F('Raté.'))}</b> `}${esc(q.info)}${q.x > 1 && derniere.ok ? ' ' + esc(F('Points doublés.')) : ''}</p><button class="btn small" data-qz="suivante">${esc(P.i + 1 >= P.qs.length ? F('Voir mon score') : F('Suivante'))}</button></div>`
+      : (q.x > 1 ? `<p class="qz-apres small">${esc(F('Question difficile : points doublés.'))}</p>` : '');
+    return `<div class="top">${fermer}<h1 class="title">${esc(titre)}</h1><span class="qz-score">${esc(nb(total))}</span></div>
+      <div class="pad qz-etapes" aria-label="${esc(F('Question {0} sur {1}', P.i + 1, P.qs.length))}">${etapes}</div>
+      <div class="pad qz-q"><div class="qz-tete"><p class="qz-question">${esc(q.txt).replace(/ ([?:!])/g, '\u00a0$1')}</p>${chrono}</div>${scene}<div class="qz-bas">${q.t === 'cote' && !rep ? `<div class="qz-barre"><i id="qz-r" class="reste"></i></div>` : ''}${reponses}${apres}</div></div>`;
+  }
+
+  function vueResultat(res, enDirect) {
+    const grille = res.rep.map(ok => `<i class="${ok ? '' : 'ko'}"></i>`).join('');
+    const recap = (res.recap || []).map(x => {
+      const c = BYKEY.get(x.k[0]); if (!c) return '';
+      const quoi = { set: 'Set', ill: 'Illustrateur', cote: 'Cote', annee: 'Année', cameo: 'Caméo', num: 'Numéro' }[x.t] || '';
+      const autre = x.t === 'cote' && BYKEY.get(x.k[1]);
+      return `<a class="qz-recap" href="#/carte/${encodeURIComponent(c.key)}"><span class="thumb">${cimg(c)}</span><span class="q"><b>${esc(x.b)}</b>${esc(autre ? F('Plus chère que {0}', cardName(autre)) : F(quoi) + ' · ' + cardName(c))}</span><span class="tps ${x.ok ? 'gain' : 'loss'}">${x.ok ? esc((x.ms / 1000).toFixed(1).replace('.', ',') + ' s') : esc(F('Raté'))}</span></a>`;
+    }).join('');
+    const defi = !P || P.mode === 'defi';
+    chargerClassement();
+    return `${entete(defi ? F('Défi du jour') : F('Entraînement'), `<button class="iconbtn" data-qz="accueil" data-back aria-label="Retour">${icon('back')}</button>`)}
+      <div class="pad qz-corps">
+        <div class="panel qz-bloc"><div class="qz-tot"><b>${esc(nb(res.score))}</b><span class="small">${esc(F('points'))}</span></div>
+          <div class="qz-grille" aria-hidden="true">${grille}</div>
+          <div class="qz-faits"><div><b>${esc(F('{0} sur {1}', res.bonnes, res.n))}</b>${esc(F('bonnes réponses'))}</div><div><b>${esc((res.ms / 1000).toFixed(1).replace('.', ',') + ' s')}</b>${esc(F('par réponse'))}</div></div>
+          <div class="qz-ligne-btn">${defi ? `<button class="btn primary" data-qz="partager">${esc(F('Partager mon score'))}</button><button class="btn" data-qz="accueil">${esc(F('M’entraîner'))}</button>` : `<button class="btn primary" data-qz="entrainement">${esc(F('Rejouer'))}</button><button class="btn" data-qz="accueil">${esc(F('Quiz'))}</button>`}</div></div>
+        ${recap ? `<div class="panel qz-bloc"><h2 class="h2">${esc(F('Tes réponses'))}</h2>${recap}</div>` : ''}
+        ${defi ? blocClassement(false) + `<p class="small" style="text-align:center;margin:0">${esc(F('Prochain défi dans {0}.', avant()))}</p>` : ''}
+      </div>${tabs('quiz')}`;
+  }
+
+  function partager() {
+    const d = defiDuJour(); if (!d) return;
+    const j = d.jour.split('-').reverse().slice(0, 2).join('/');
+    const txt = F('CallIt! Défi du jour {0}, {1}', GI.name, j) + '\n' + d.rep.map(ok => (ok ? '🟩' : '🟥')).join('') + '\n' + F('{0} points', nb(d.score));
+    const url = 'https://callitcards.com/#/quiz';
+    if (window.CallItEtape) CallItEtape('partage/quiz');
+    if (navigator.share) navigator.share({ title: 'CallIt!', text: txt, url }).catch(() => {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(txt + '\n' + url).then(() => toast(F('Score copié')), () => toast(F('Copie impossible')));
+  }
+
+  function draw() {
+    let html;
+    if (GAME === 'sport') html = `${entete(F('Quiz'))}${impasse(F('Le quiz se joue avec les cartes des jeux de l’appli.'), [['#/', 'Accueil']])}${tabs('quiz')}`;
+    else if (P && P.jeu !== GAME) { P = null; html = vueAccueil(); }
+    else if (P && !P.fini) html = vueQuestion();
+    else if (P && P.fini) html = vueResultat(P.res, true);
+    else if (parseHash().parts[1] === 'resultat' && defiDuJour()) html = vueResultat(defiDuJour());
+    else html = vueAccueil();
+    app.innerHTML = html;
+    document.title = tr('Quiz') + ' · CallIt!';
+    if (P && !P.fini && P.choisi === -1 && !P.t0) attendreImages();
+  }
+  // Le chrono part quand les images de la question sont affichées (au plus 3 s d'attente)
+  function attendreImages() {
+    const imgs = [...app.querySelectorAll('.qz-carte img, .qz-choix-carte img')];
+    let fait = false; const go = () => { if (fait || !P || P.t0) return; fait = true; lancerChrono(); };
+    const prets = () => imgs.every(im => im.complete);
+    if (!imgs.length || prets()) return go();
+    imgs.forEach(im => { im.addEventListener('load', () => { if (prets()) go(); }); im.addEventListener('error', () => setTimeout(() => { if (prets()) go(); }, 300)); });
+    setTimeout(go, 3000);
+  }
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-qz]'); if (!b || !ici()) return;
+    e.preventDefault();
+    const a = b.dataset.qz;
+    if (a === 'defi') demarrer('defi');
+    else if (a === 'entrainement') demarrer('entrainement');
+    else if (a === 'rep') repondre(+b.dataset.k);
+    else if (a === 'suivante') suivante();
+    else if (a === 'quitter') ask(F('Quitter la partie ?') + (P && P.mode === 'defi' ? ' ' + F('Le défi du jour compte comme joué.') : ''), F('Quitter'), () => { cancelAnimationFrame(raf); clearTimeout(tSuiv); if (P && P.mode === 'defi') { while (P.rep.length < P.qs.length) P.rep.push({ ok: false, ms: DUREE, pts: 0 }); finir(); } else { P = null; draw(); } });
+    else if (a === 'accueil') { P = null; if (parseHash().parts[1]) location.hash = '#/quiz'; else draw(); window.scrollTo(0, 0); }
+    else if (a === 'resultat') location.hash = '#/quiz/resultat';
+    else if (a === 'partager') partager();
+    else if (a === 'compte') { save('retourConnexion', '#/quiz'); location.hash = '#/reglages'; }
+    else if (a === 'r') { reglages[b.dataset.k] = b.dataset.v; save('quizEntrainement', reglages); draw(); }
+  });
+  // Clavier sur ordinateur : 1-4 ou A-D pour répondre, Entrée pour la suite
+  document.addEventListener('keydown', e => {
+    if (!ici() || !P || P.fini || e.target.closest('input,textarea')) return;
+    const k = '1234'.indexOf(e.key) >= 0 ? '1234'.indexOf(e.key) : 'abcd'.indexOf(e.key.toLowerCase());
+    if (P.choisi === -1 && k >= 0 && k < P.qs[P.i].opts.length) { e.preventDefault(); repondre(k); }
+    else if (P.choisi !== -1 && e.key === 'Enter') { e.preventDefault(); suivante(); }
+  });
+  // Quitter l'écran pendant une question : la partie d'entraînement s'arrête, le défi garde sa place
+  window.addEventListener('hashchange', () => { if (!ici()) { if (P && !P.fini && P.mode === 'defi' && P.choisi === -1 && P.t0) repondre(-2); cancelAnimationFrame(raf); clearTimeout(tSuiv); if (P && !P.fini && P.mode !== 'defi') P = null; } });
+  window.addEventListener('callit:jeu', () => { POOL = null; CL = null; clCharge = ''; });
+
+  const baseRender = render;
+  render = function (keepFocus) {
+    if (DB && S.face && ici()) { document.body.dataset.face = G() ? 'galerie' : 'marche'; draw(); return; }
+    baseRender(keepFocus);
+  };
+  window.CallItQuiz = { tirer, jourUTC };
+  if (DB && S.face && ici()) render();
+})();
