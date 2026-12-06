@@ -21,17 +21,7 @@ const R2_DOSSIERS = /^\/(img|fr|en|de|es|it)(\/|$)/;
 
 // Fichiers de l'appli : mêmes adresses que GitHub Pages (« /x.html » reste « /x.html »,
 // « /dossier/ » sert index.html, « /x » essaie x.html puis x/).
-// Lecture permise depuis les applis (Capacitor) : voir _headers. Les réponses du Worker n'en profitent pas, d'où cet ajout.
-function ouvert(r) {
-  if (r.headers.get('access-control-allow-origin')) return r;
-  const o = new Response(r.body, r);
-  o.headers.set('access-control-allow-origin', '*');
-  return o;
-}
 async function servirFichier(request, env, url) {
-  return ouvert(await servirFichier0(request, env, url));
-}
-async function servirFichier0(request, env, url) {
   const r = await env.ASSETS.fetch(request);
   if (r.status !== 404) return r;
   const p = url.pathname;
