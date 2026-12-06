@@ -46,7 +46,9 @@
     if (vid) { vid.srcObject = V.stream; vid.play().catch(() => {}); }
     drawCam();
     if (!V.on) { V.on = true; loop(); }
-    getOcr().catch(() => {}); // le lecteur se charge pendant qu'on cadre la première carte
+    // Le lecteur se charge pendant qu'on cadre la première carte. S'il n'est pas prêt en 6 s (lecteur muet sur certains
+    // téléphones), la session se fait au dessin seul dès la première carte, sans attente.
+    if (!sansTexte) { let pret = false; getOcr().then(() => { pret = true; }, () => {}); setTimeout(() => { if (!pret && !sansTexte) { sansTexte = true; releve('lent', 'lecteur'); } }, 6000); }
   }
   function stopCam() {
     V.on = false;
@@ -106,10 +108,10 @@
     const trop = new Promise(ok => { t = setTimeout(() => { sansTexte = true; releve('lent', etape); ok(repli); }, ms); });
     return Promise.race([p.catch(() => repli), trop]).finally(() => clearTimeout(t));
   }
-  const codeBorne = (src, im) => sansTexte ? Promise.resolve(im) : borne(parCode(src, im), 8000, 'code', im);
+  const codeBorne = (src, im) => sansTexte ? Promise.resolve(im) : borne(parCode(src, im), 3000, 'code', im);
   async function lireBorne(cv) {
     if (sansTexte) return '';
-    return borne((async () => { const w = await getOcr(); const { data } = await w.recognize(cv); return data.text || ''; })(), 12000, 'texte', '');
+    return borne((async () => { const w = await getOcr(); const { data } = await w.recognize(cv); return data.text || ''; })(), 5000, 'texte', '');
   }
   /* Même illustration dans plusieurs éditions (ou réimpressions sans image, M2a, MC…) : on lit seulement la petite zone du
      code (« M2a 070/193 ») ; une seule édition qui correspond → le dessin ne désigne plus qu'elle (30/11/2026). */
