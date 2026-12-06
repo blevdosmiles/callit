@@ -9,7 +9,8 @@
 // Mémoire (R2, alertes/etat.json) : le dernier numéro de demande et la date du dernier compte déjà signalés.
 // Au tout premier passage, on note où on en est sans rien envoyer (pas de rafale pour les anciennes demandes).
 
-import { inviterTesteurs } from './invitations.js';
+import { inviterTesteurs, MAILS_PAR_JOUR } from './invitations.js';
+import { jour } from './limites.js';
 
 const SUPA = 'https://gumeodpxjyjtkihynnsu.supabase.co';
 const ETAT = 'alertes/etat.json';
@@ -94,7 +95,15 @@ export async function verifierAlertes(env) {
     try { await prevenirAdmins(env, titre, texte, lien); } catch (e) { /* pas de notification cette fois */ }
   }
   // Mail d'invitation aux testeurs, dans leur langue (cloudflare/invitations.js)
-  try { await inviterTesteurs(env); } catch (e) { console.log('invitation: erreur', String(e)); }
+  try {
+    const r = await inviterTesteurs(env);
+    // Plafond de mails du jour atteint : Jérémie est prévenu une fois dans la journée, les demandes attendent le lendemain
+    if (r && r.attente && etat.pause !== jour()) {
+      etat.pause = jour();
+      await env.R2.put(ETAT, JSON.stringify(etat), { httpMetadata: { contentType: 'application/json' } });
+      await prevenirAdmins(env, 'Mails des testeurs en pause', MAILS_PAR_JOUR + ' mails automatiques sont partis aujourd’hui. Les demandes suivantes recevront le leur demain.', '#/stats');
+    }
+  } catch (e) { console.log('invitation: erreur', String(e)); }
 }
 
 // POST /api/alerte : appelé par l'appli après une inscription testeur. Répond tout de suite, vérifie en arrière-plan.
