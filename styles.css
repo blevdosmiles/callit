@@ -1374,3 +1374,8 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .atouts li { display: flex; align-items: center; gap: 10px; font-size: var(--t-s, 14px); line-height: 1.3; }
 .atouts-ic { width: 28px; height: 28px; border-radius: 8px; flex: none; display: inline-flex; align-items: center; justify-content: center; color: var(--c); background: color-mix(in srgb, var(--c) 13%, var(--surface)); }
 :root[data-theme="dark"] .atouts-ic { color: color-mix(in srgb, var(--c) 55%, #fff); background: color-mix(in srgb, var(--c) 30%, transparent); }
+
+/* Pages « introuvable » : le message et le bouton pour repartir sur la même ligne (06/12/2026) */
+.note.impasse { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.note.impasse > span { flex: 1 1 180px; }
+.note.impasse .btn { flex: none; }

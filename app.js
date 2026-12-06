@@ -1202,6 +1202,11 @@ function tabs(cur) {
   const t = [['', 'Accueil', 'home'], ['recherche', 'Recherche', 'search'], ['salles', 'Social', 'social'], ['collection', G() || J() ? 'Ma collection' : 'Portefeuille', 'coll'], ['salles/moi', 'Profil', 'user']];
   return `<div class="tabs"><nav aria-label="Navigation"><a class="brand" href="#/" aria-label="CallIt!, accueil">${logo(26)}</a>${t.map(([h, l, i]) => `<a href="#/${h}" ${cur === h ? 'aria-current="page"' : ''}>${icon(i, 22)}<span>${l}</span></a>`).join('')}<span class="tabs-end">${faceSwitch()}<button class="iconbtn" data-act="vymenu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></span></nav></div>`;
 }
+// Page « introuvable » (06/12/2026, impasses) : jamais un message seul, toujours un bouton pour repartir
+function impasse(msg, b) {
+  const [h, l] = (b || [['#/recherche', 'Chercher une carte']])[0];
+  return `<div class="pad"><div class="note impasse"><span>${msg}</span><a class="btn small primary" href="${h}">${tr(l)}</a></div></div>`;
+}
 function backBtn() { return `<button class="iconbtn" data-act="back" aria-label="Retour">${icon('back')}</button>`; }
 
 // « dès X € » : prix bas Cardmarket (l'offre la moins chère, tous états), sinon la cote
@@ -3663,7 +3668,7 @@ function viewMyDeckNew() {
 }
 function viewMyDeck(id) {
   const d = myDecks.find(x => x.id === id);
-  if (!d) return `<div class="top">${backBtn()}</div><div class="pad">Deck introuvable.</div>${tabs('')}`;
+  if (!d) return `<div class="top">${backBtn()}</div>${impasse('Deck introuvable.', [['#/mondeck/nouveau', 'Créer un deck']])}${tabs('')}`;
   const k = deckNeeds(d), parts = deckParts();
   const row = ({ x: [n, name, set, num, key], own, need, c, p }) => {
     const inner = `<span class="mid"><b>${n} × ${esc(c ? cardName(c) : name)}</b><span>${esc(set || '')} ${esc(num || '')} · ${need ? `<span class="loss">${F('il en manque {0}', need)}</span>` : `<span class="gain">${F('complet')}</span>`}${own ? ' · ' + F('tu en as {0}', own) : ''}${!c ? ' · ' + F('carte non reconnue') : ''}</span></span><span class="px"><b class="num">${need && p ? eur(need * p) : need ? '—' : ''}</b><span>${p ? F('{0} pièce', eur(p)) : F('pas de cote')}</span></span>`;
@@ -3708,7 +3713,7 @@ function viewJoueurHome() {
 function viewDeck(id) {
   if (!META) { loadMeta(); return `<div class="top">${backBtn()}</div><div class="pad small">Chargement…</div>${tabs('')}`; }
   const d = (META.decks || []).find(x => x.id === id);
-  if (!d) return `<div class="top">${backBtn()}</div><div class="pad">Deck introuvable.</div>${tabs('')}`;
+  if (!d) return `<div class="top">${backBtn()}</div>${impasse('Deck introuvable.')}${tabs('')}`;
   const k = deckCost(d), parts = deckParts();
   const row = ([n, name, set, num, key]) => { const c = key && BYKEY.get(key); const p = c && price(c); const own = c && collection.filter(it => it.key === key).reduce((a, it) => a + (it.qty || 1), 0);
     const inner = `<span class="mid"><b>${n} × ${esc(c ? cardName(c) : name)}</b><span>${esc(set || '')} ${esc(num || '')}${own ? ' · tu en as ' + own : ''}</span></span><span class="px"><b class="num">${p ? eur(n * p) : '—'}</b><span>${p ? eur(p) + ' pièce' : 'pas de cote'}</span></span>`;
@@ -4610,7 +4615,7 @@ let sealedLang = null;
 function viewSealed(id) {
   if (!SEALED) { loadSealed(); return `<div class="top">${backBtn()}</div><div class="pad"><div class="note">Chargement…</div></div>${tabs('')}`; }
   const x = SEALED.byId.get(+id);
-  if (!x) return `<div class="top">${backBtn()}</div><div class="pad"><div class="note">Ce produit n'existe plus dans le catalogue.</div></div>${tabs('')}`;
+  if (!x) return `<div class="top">${backBtn()}</div>${impasse('Ce produit n’existe plus dans le catalogue.', [['#/recherche?t=scelles', 'Voir les scellés']])}${tabs('')}`;
   const langs = sealedLangs(x), mine = sealedCol.filter(it => it.pid === x.id);
   const vis = langs.filter(l => !excluded().has(l));
   const lang = sealedLang && langs.includes(sealedLang) ? sealedLang : (langs.includes(S.nameLang) ? S.nameLang : vis[0] || langs[0]);
@@ -5070,7 +5075,7 @@ function artistLinks(a) {
 let artSort = 'prix', artMissing = false, artShown = 48;
 function viewArtist(name) {
   const a = artistIndex().byKey.get(illKey(name || ''));
-  if (!a) return `<div class="top">${backBtn()}</div><div class="pad"><div class="note">Illustrateur introuvable.</div></div>${tabs('')}`;
+  if (!a) return `<div class="top">${backBtn()}</div>${impasse('Illustrateur introuvable.', [['#/illustrateurs', 'Voir les illustrateurs']])}${tabs('')}`;
   loadArtLinks();
   const all = CARDS.filter(c => a.idx.has(c.i) && !isHidden(c));
   const mine = new Set(collection.map(it => it.key));
@@ -5785,7 +5790,7 @@ function fichePrice(c, lang) {
 }
 function viewCard(key, params) {
   const c = BYKEY.get(key);
-  if (!c) return `<div class="top top-start">${backBtn()}</div><div class="pad"><div class="note">Carte introuvable. Elle a peut-être changé de numéro.</div></div>${tabs('')}`;
+  if (!c) return `<div class="top top-start">${backBtn()}</div>${impasse('Carte introuvable. Elle a peut-être changé de numéro.')}${tabs('')}`;
   const owned = collection.filter(it => it.key === key);
   const pick = c.langs.includes(params.get('lang')) ? params.get('lang') : null; // langue touchée dans l'onglet Infos
   const wantLang = pick || (owned[0] && owned[0].lang) || undefined;
