@@ -45,7 +45,7 @@
   // Même grille PSA que live.js (psaCap) : la note ne dépasse jamais celle du pire défaut
   const PLAF = {
     plis: { leger: 4, net: 3, plusieurs: 2 },
-    coins_niveau: { tres_leger: 8, leger: 7, debut_arrondi: 5, arrondis: 3, tres_abimes: 2 },
+    coins_niveau: { tres_leger: 8, leger: 7, debut_arrondi: 5, leg_arrondis: 4, arrondis: 3, tres_abimes: 2 },
     bords_niveau: { points: 8, encoches: 6, eclats: 5, usure_nette: 3 },
     surface_niveau: { usure_legere: 7, une_rayure: 6, rayures: 5, eraflures: 4 }
   };
@@ -53,6 +53,9 @@
   function capOf(j, side) {
     let cap = 10, k = '';
     ['plis', 'coins_niveau', 'bords_niveau', 'surface_niveau', 'taches'].forEach(kk => { const c = capDe(kk, S2(j[kk]), side); if (c < cap) { cap = c; k = kk; } });
+    // Coins ET bords abîmés sur la même face : un cran de moins (même règle que psaCap de live.js, 06/12/2026)
+    const cc = capDe('coins_niveau', S2(j.coins_niveau), side), cb = capDe('bords_niveau', S2(j.bords_niveau), side);
+    if (cc <= 5 && cb <= 5) { const c = Math.max(1, Math.min(cc, cb) - 1); if (c < cap) { cap = c; k = cc <= cb ? 'coins_niveau' : 'bords_niveau'; } }
     return { cap, k };
   }
 
