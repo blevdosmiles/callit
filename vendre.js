@@ -254,7 +254,7 @@
   function view(c) {
     const top = `<div class="top">${backBtn()}<h1 class="title">${F('Vendre ma carte')}</h1></div>`;
 
-    if (!c) return `${top}<div class="pad note">${F('Carte introuvable.')}</div>`;
+    if (!c) return `${top}${impasse(F('Choisis la carte à vendre dans ta collection.'), [['#/collection', 'Voir ma collection']])}`;
     if (!V.lang || !(c.langs || []).includes(V.lang)) V.lang = (c.langs && c.langs[0]) || null;
     if (!['ebay', 'fb', 'vinted', 'autre'].includes(V.where) && !paList().includes(V.where)) V.where = 'ebay';
     if (V.where !== 'ebay') V.fmt = 'fixe';
@@ -335,7 +335,7 @@
       document.body.dataset.face = G() ? 'galerie' : 'marche';
       const c = BYKEY.get(keyOf());
       if (c && c.key !== lastKey) { lastKey = c.key; step = 1; }
-      app.innerHTML = view(c); document.title = tr('Vendre ma carte') + ' · CallIt!';
+      app.innerHTML = view(c) + tabs('collection'); document.title = tr('Vendre ma carte') + ' · CallIt!';
       return;
     }
     baseRender(keepFocus);

@@ -549,7 +549,7 @@ ${esc(tr(n ? 'Continuer le scan' : 'Commencer le scan'))}</button>${n ? `<button
   const baseRender = render;
   render = function (keepFocus) {
     const r = route();
-    if (DB && S.face && r === 'etats') { document.body.dataset.face = G() ? 'galerie' : 'marche'; document.title = tr('Comment estimer l’état d’une carte') + ' · CallIt!'; if (root) { stopCam(); root = null; } app.innerHTML = viewEtats(); return; }
+    if (DB && S.face && r === 'etats') { document.body.dataset.face = G() ? 'galerie' : 'marche'; document.title = tr('Comment estimer l’état d’une carte') + ' · CallIt!'; if (root) { stopCam(); root = null; } app.innerHTML = viewEtats() + tabs(''); return; }
     if (DB && S.face && isScan()) {
       document.body.dataset.face = G() ? 'galerie' : 'marche';
       document.title = tr('Scanner mon album') + ' · CallIt!';

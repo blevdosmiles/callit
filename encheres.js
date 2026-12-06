@@ -425,13 +425,13 @@
     if (isCheck()) {
       if (/[?&](lien|texte)=/.test(location.hash)) { takeCheck(); window.scrollTo(0, 0); }
       document.body.dataset.face = G() ? 'galerie' : 'marche';
-      app.innerHTML = checkView(); document.title = tr('Vérifier une annonce eBay') + ' · CallIt!';
+      app.innerHTML = checkView() + tabs(''); document.title = tr('Vérifier une annonce eBay') + ' · CallIt!';
       return;
     }
     if (isHere()) {
       const shared = /[?&](lien|texte)=/.test(location.hash); if (shared) takeShare();
       document.body.dataset.face = G() ? 'galerie' : 'marche';
-      app.innerHTML = view(); document.title = tr('Mes enchères') + ' · CallIt!';
+      app.innerHTML = view() + tabs(''); document.title = tr('Mes enchères') + ' · CallIt!';
       if (shared) { window.scrollTo(0, 0); const f = app.querySelector('[data-en-form] input[name="left"]'); if (f && st.draft) f.focus(); }
       return;
     }

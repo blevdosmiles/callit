@@ -101,7 +101,7 @@
     return m.map(([x]) => x);
   }
   function view(dex) {
-    if (!PKM || !DB.species[dex] && !CARDS.some(c => String(c.dex) === dex)) return `<div class="top">${backBtn()}</div><div class="pad"><div class="note">${esc(F('Pokémon introuvable.'))}</div></div>${tabs('collection')}`;
+    if (!PKM || !DB.species[dex] && !CARDS.some(c => String(c.dex) === dex)) return `<div class="top">${backBtn()}</div>${impasse(esc(F('Pokémon introuvable.')), [['#/preferes', 'Mes Pokémon préférés']])}${tabs('collection')}`;
     if (ST.dex !== dex) { ST.dex = dex; ST.vue = 'tout'; ST.filtre = 'toutes'; ST.plus = false; ST.tri = 'date'; }
     ensureCameos();
     const nm = speciesName(dex), K = compte(dex), have = K.have, P = plis();
