@@ -87,7 +87,7 @@ async function lireMarche(env, ctx, q, marche, cat, langue, vieux) {
     if (!v) return base ? { ...base, liste: [], total: 0, brutes: { n: 0 }, gradees: { n: 0 }, psa: {}, psa1: {}, exemple: null, exempleGradee: null, langue } : null;
     filtre = `categoryId:${cat},${base.aspectLangue}:{${v.valeur}}`;
   }
-  const cle = new Request(`https://cache.callitcards.com/ebay11?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}${cat === CAT_SCELLE ? "&s=2" : ""}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay11?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}${cat === CAT_SCELLE ? "&s=3" : ""}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
@@ -177,7 +177,7 @@ const horsCopies = q => new RegExp(JUNK.source.replace(/\\b/g, ''), 'i').test(q)
 // L'enchère qui se termine le plus tôt (demande de Jérémie, 04/12/2026) : prix actuel, nombre d'enchères, date de fin.
 // Gardée 10 minutes seulement (le prix bouge) ; le temps restant est calculé par l'appli à partir de la date de fin.
 async function lireEnchere(env, ctx, q, marche, cat, aspect) {
-  const cle = new Request(`https://cache.callitcards.com/ebay-enchere5?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&a=${encodeURIComponent(aspect || '')}${cat === CAT_SCELLE ? "&s=2" : ""}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay-enchere5?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&a=${encodeURIComponent(aspect || '')}${cat === CAT_SCELLE ? "&s=3" : ""}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
