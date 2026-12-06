@@ -22,6 +22,11 @@ const MARCHES = {
 };
 // Catégorie eBay « Cartes à collectionner à l'unité » (jeux de cartes à collectionner) ; le sport a la sienne.
 const CAT_JEUX = '183454', CAT_SPORT = '261328';
+// Produits scellés (06/12/2026) : eBay les range dans plusieurs catégories (boosters 183456, displays 261044…) et l'API n'en prend
+// qu'une : on cherche dans la catégorie mère « Jeux de cartes à collectionner » (2536), le nom du produit fait le tri.
+const CAT_SCELLE = '2536';
+// Boîtes vides, intercalaires et protège-cartes seuls, vendus sous le nom du produit
+const VIDE = /\b(empty|vide|leer|vuot[ao]|vac[ií]a|no cards|sans cartes|ohne karten|senza carte|dividers?|intercalaires?|sleeves only|box only|bo[iî]te seule)\b/i;
 // Codes d'état eBay des cartes : 2750 = gradée, 4000 = non gradée.
 const GRADEE = '2750';
 
@@ -98,10 +103,11 @@ async function lireMarche(env, ctx, q, marche, cat, langue, vieux) {
   // Prix demandés (hors livraison), dans la devise du site eBay. Une devise étrangère est écartée.
   // Hors réimpressions, copies et objets autour de la carte (vu le 05/12 : Dracaufeu Set de Base à 11 £ = autocollant,
   // « Classic Collection » 2023 au même numéro 4/102), sauf si la recherche les demande.
-  const voulu = horsCopies(q);
+  const voulu = cat === CAT_SCELLE ? null : horsCopies(q); // scellés : « oversize card », « coin »… font partie du contenu
   // Carte sortie avant 2021 : ses réimpressions « Celebrations » (2021) et « Classic Collection » (2023) ont le même numéro
   const REIMP = vieux ? /\b(celebrations?|classic collection|25th anniversary|25e anniversaire)\b/i : null;
-  const items = (d.itemSummaries || []).filter(i => i.price && i.price.value && !(voulu && voulu.test(i.title || '')) && !(REIMP && REIMP.test(i.title || '')));
+  const vide = cat === CAT_SCELLE ? VIDE : null;
+  const items = (d.itemSummaries || []).filter(i => i.price && i.price.value && !(voulu && voulu.test(i.title || '')) && !(REIMP && REIMP.test(i.title || '')) && !(vide && vide.test(i.title || '')));
   const devise = items.length ? items[0].price.currency : null;
   const prix = gr => items.filter(i => i.price.currency === devise && (gr == null || (i.conditionId === GRADEE) === gr)).map(i => +i.price.value);
   const resume = t => ({ n: t.length, min: arrondi(t.length ? Math.min(...t) : null), med: arrondi(mediane(t)) });
@@ -184,9 +190,9 @@ async function lireEnchere(env, ctx, q, marche, cat, aspect) {
   } catch (e) {
     return null;
   }
-  const maintenant = Date.now(), voulu = horsCopies(q);
+  const maintenant = Date.now(), voulu = cat === CAT_SCELLE ? null : horsCopies(q);
   // Les 3 enchères qui finissent le plus tôt (demande de Jérémie, 05/12 : temps restant visible sur chacune)
-  const liste = (d.itemSummaries || []).filter(x => x.itemEndDate && Date.parse(x.itemEndDate) > maintenant + 60000 && (x.currentBidPrice || x.price) && !(voulu && voulu.test(x.title || ''))).slice(0, 3).map(i => {
+  const liste = (d.itemSummaries || []).filter(x => x.itemEndDate && Date.parse(x.itemEndDate) > maintenant + 60000 && (x.currentBidPrice || x.price) && !(voulu && voulu.test(x.title || '')) && !(cat === CAT_SCELLE && VIDE.test(x.title || ''))).slice(0, 3).map(i => {
     const prix = i.currentBidPrice || i.price;
     // Enchère avec « Achat immédiat » en plus : price = prix d'achat direct
     const direct = i.currentBidPrice && i.price && (i.buyingOptions || []).includes('FIXED_PRICE') && +i.price.value > +i.currentBidPrice.value ? +i.price.value : null;
@@ -207,7 +213,7 @@ async function annonces(request, env, url, ctx, tropDEnvois) {
   if (!env.EBAY_CLIENT_ID || !env.EBAY_CLIENT_SECRET) return json({ erreur: 'pas encore branché' }, 503);
   const q = (url.searchParams.get('q') || '').replace(/\s+/g, ' ').trim().slice(0, 100);
   const m = MARCHES[url.searchParams.get('m')] ? url.searchParams.get('m') : 'fr';
-  const cat = url.searchParams.get('sport') === '1' ? CAT_SPORT : CAT_JEUX;
+  const cat = url.searchParams.get('scelle') === '1' ? CAT_SCELLE : url.searchParams.get('sport') === '1' ? CAT_SPORT : CAT_JEUX;
   if (q.length < 3) return json({ erreur: 'recherche trop courte' }, 400);
   if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
   const zone = url.searchParams.get('eu') === '1' ? EUROPE : url.searchParams.get('am') === '1' ? AMERIQUE : [];
