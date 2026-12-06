@@ -303,3 +303,61 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-vt.non { background: color-mix(in srgb, var(--loss) 12%, transparent); color: var(--loss); }
 .so-com-t .so-tri { flex: none; }
 .so-rep-a .linkbtn { color: var(--muted); text-decoration: none; }
+/* Mon profil = l'espace perso (05/12/2026) : un seul bloc Ma collection / Mes envies / Mes analyses / Ma salle 3D, et la version sans compte */
+.so-mc { padding: 0; overflow: hidden; }
+.so-mc-l { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 60px; text-decoration: none; color: inherit; }
+.so-mc-l + .so-mc-l { border-top: 1px solid var(--line-soft); }
+.so-mc-l .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.so-mc-l b { font-size: var(--t-m); }
+.so-mc-ic { width: 36px; height: 36px; flex: none; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); }
+.so-mc-v { display: flex; gap: 4px; flex: none; }
+.so-mc-v .cimg { width: 30px; border-radius: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.so-mc-chev { color: var(--muted2); display: inline-flex; }
+.so-invite { display: flex; flex-direction: column; gap: 14px; }
+.so-invite-h { display: flex; gap: 14px; align-items: center; }
+.so-invite-h .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.so-invite-h b { font-family: var(--serif); font-size: var(--t-l); }
+.so-invite-av { width: 56px; height: 56px; font-size: 22px; background: var(--chip); color: var(--muted); }
+:root[data-theme="dark"] .so-mc-ic { color: color-mix(in srgb, var(--c) 55%, #fff); background: color-mix(in srgb, var(--c) 30%, transparent); }
+
+/* Accueil : les cartes « À grader ? » du Social (05/12/2026). Titre comme « Tout CallIt! » ; textes en Geist bien lisibles */
+.hsoc-w { margin-top: 22px; }
+.hsoc { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 12px; }
+.hsoc-g { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px 18px; }
+.hsoc-c { display: flex; gap: 14px; align-items: stretch; min-width: 0; }
+.hsoc-ph { flex: none; width: 82px; aspect-ratio: 5 / 7; border-radius: 8px; overflow: hidden; background: var(--line); }
+.hsoc-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hsoc-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.hsoc-q { font-size: 17px; font-weight: 700; color: var(--ink); }
+.hsoc-who { display: flex; flex-direction: column; min-width: 0; }
+.hsoc-who b { font-size: 15px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hsoc-who .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hsoc-v, .hsoc-fin { margin-top: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 6px; }
+.hsoc-v .btn { gap: 5px; min-width: 76px; font-weight: 600; }
+.hsoc-v .btn svg { width: 15px; height: 15px; }
+.hsoc-fin .btn { margin-left: auto; }
+@media (min-width: 900px) { .hsoc-g { grid-template-columns: repeat(3, minmax(0, 1fr)); } .hsoc-c + .hsoc-c { border-left: 1px solid var(--line); padding-left: 18px; } }
+@media (max-width: 899px) { .hsoc-c + .hsoc-c { display: none; } }
+/* La carte du post : une ligne vers la fiche (prix) + ☆ envies */
+.so-carte { display: flex; align-items: center; gap: 8px; margin: 8px 12px 0; padding: 6px 6px 6px 8px; border: 1px solid var(--line); border-radius: var(--r-s); }
+.so-carte-l { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+.so-carte-i { flex: none; width: 30px; overflow: hidden; border-radius: 4px; font-size: 0; }
+.so-carte-i .cimg { padding: 0; border-radius: 4px; background: none; }
+.so-carte-i .cimg img { border-radius: 3px; }
+.so-carte-l .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.so-carte-l .grow b { font-size: 14px; }
+.so-carte-l .grow .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.so-carte-p { flex: none; font: 600 15px var(--serif); }
+.so-carte-f { flex: none; color: var(--muted); font-size: 18px; }
+.so-carte-w { flex: none; width: 40px; height: 40px; border: 0; border-left: 1px solid var(--line); background: none; color: var(--muted); font-size: 20px; cursor: pointer; }
+.so-carte-w { display: grid; place-items: center; }
+.so-carte-w.on { color: var(--loss); }
+.so-carte-w.on svg { fill: currentColor; }
+.so-carte-w:focus-visible, .so-carte-l:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.so-carte-i { width: 34px; }
+.so-carte-i .cimg::before, .so-carte-i .cimg::after, .so-carte-i .cimg > :not(img) { display: none !important; }
+.hsoc-t { display: flex; align-items: center; gap: 10px; }
+.hsoc-pi { display: inline-flex; flex: none; }
+.hsoc-pi svg { width: 52px; height: auto; display: block; }
+.hsoc-pi { transform: translateY(-3px); }
+.hsoc-w .tc-h { align-items: center; }

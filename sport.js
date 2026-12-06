@@ -252,7 +252,7 @@
   }
   function viewCard(id) {
     const it = byId(id);
-    if (!it) return `<div class="top">${backBtn()}</div><div class="pad"><div class="note">${F('Carte introuvable.')}</div></div>${tabs('')}`;
+    if (!it) return `<div class="top">${backBtn()}</div>${impasse(F('Carte introuvable.'))}${tabs('')}`;
     const e = value(it), q = it.qty || 1, hasV = PH.urls.has(it.id + ':v'), side = st.side === 'v' && hasV ? 'v' : 'r';
     const sold = ebayLink(ebayQuery(it), true), live = ebayLink(ebayQuery(it), false);
     const facts = [[F('Sport'), tr(SPORT[it.sp] || '')], [LAB(it.sp).team, s(it.team)], [LAB(it.sp).year, s(it.year)], [F('Marque'), s(it.brand)], [F('Série'), s(it.set)], [F('Numéro'), s(it.num)], [F('Parallèle'), s(it.par)], [F('Numérotée'), s(it.ser)], [F('État'), stateTxt(it)], [F('Quantité'), q > 1 ? String(q) : ''], [F('Payée'), it.paid != null ? money(it.paid, it.cur) : ''], [F('Date'), s(it.date)], [F('Note'), s(it.note, 300)]].filter(x => x[1]);
@@ -284,7 +284,7 @@
   }
   function viewForm(id) {
     const it = id ? byId(id) : null;
-    if (id && !it) return `<div class="top">${backBtn()}</div><div class="pad"><div class="note">${F('Carte introuvable.')}</div></div>${tabs('')}`;
+    if (id && !it) return `<div class="top">${backBtn()}</div>${impasse(F('Carte introuvable.'))}${tabs('')}`;
     const x = it || { sp: st.sport || load('sportLast', 'foot'), cond: 'NM', qty: 1, cur: userCur(), date: new Date().toISOString().slice(0, 10) };
     if (PH.draft.for !== (id || 'new')) PH.draft = { for: id || 'new', id: id || null, r: null, v: null };
     const g = !!x.grader, LB = LAB(x.sp);

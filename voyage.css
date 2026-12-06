@@ -221,3 +221,27 @@ body.dw-right .home-top .dw-btn { margin-right: 0; margin-left: 8px; }
   .gb .gb-t { animation: gb-tour 18s linear infinite; }
 }
 @keyframes gb-tour { from { transform: translateX(-32px); } to { transform: translateX(0); } }
+/* Menu ☰ (05/12/2026, Jérémie : « les chapitres pas très bien dessinés ») : chaque groupe séparé par un trait fin, titre en Fraunces */
+.dw-sec { font-family: var(--serif); font-size: 16px; font-weight: 700; color: var(--ink); margin: 14px 6px 4px; padding-top: 14px; border-top: 1px solid var(--line); }
+/* Carte « Mon profil » du menu (05/12/2026) : photo + pseudo, flèche qui déplie ce qui est à moi */
+.dw-moi { background: var(--soft); border-radius: var(--r-m); padding: 6px; margin: 4px 0 2px; }
+.dw-moi-h { display: flex; align-items: center; gap: 4px; }
+.dw-moi-id { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 6px; text-decoration: none; color: var(--ink); border-radius: var(--r-s); }
+.dw-moi-id .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.dw-moi-id b { font-family: var(--serif); font-size: 18px; font-weight: 700; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dw-moi-av { width: 48px; height: 48px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; background: var(--chip); color: var(--muted); }
+.dw-moi .so-av.g { width: 48px; height: 48px; }
+.dw-moi-x { width: 36px; height: 36px; background: transparent; }
+.dw-moi-x svg { transition: transform .2s; }
+.dw-moi.open .dw-moi-x svg { transform: rotate(180deg); }
+.dw-moi-l { display: none; padding: 4px 0 2px; border-top: 1px solid var(--line); margin-top: 6px; }
+.dw-moi.open .dw-moi-l { display: block; }
+.dw-moi-i { display: flex; align-items: center; gap: 12px; padding: 8px 8px; border-radius: var(--r-s); text-decoration: none; color: var(--ink); font-size: var(--t-m); font-weight: 500; }
+.dw-moi-i:active, .dw-moi-i:hover { background: var(--surface); }
+.dw-moi-ic { width: 24px; display: inline-flex; justify-content: center; color: var(--muted); flex: none; }
+.dw-moi-n { font-size: var(--t-s); color: var(--muted); font-variant-numeric: tabular-nums; }
+.dw-moi + .dw-sec { border-top: 0; padding-top: 4px; }
+.dw-moi-i .grow { flex: 1; min-width: 0; }
+/* Icônes en couleur dans la carte « Mon profil » (05/12/2026) : petit carré clair, logo de la couleur de la fonction */
+.dw-moi-ic { width: 28px; height: 28px; border-radius: 8px; align-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 13%, var(--surface)); }
+:root[data-theme="dark"] .dw-moi-ic { color: color-mix(in srgb, var(--c) 55%, #fff); background: color-mix(in srgb, var(--c) 30%, transparent); }

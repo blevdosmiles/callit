@@ -38,7 +38,7 @@
 
   function view(si) {
     const st = DB.sets[si];
-    if (!st || st.x) return `<div class="top">${backBtn()}</div><div class="pad"><div class="note">Set introuvable.</div></div>${tabs('collection')}`;
+    if (!st || st.x) return `<div class="top">${backBtn()}</div>${impasse('Set introuvable.', [['#/collection', 'Voir ma collection']])}${tabs('collection')}`;
     if (lastSi !== si) { more = false; lastSi = si; }
     const m = missingOf(si), budget = +budgets()[si] || 0, P = plan(m.missing, budget);
     const n = m.all.length, pc = v => Math.round(v / Math.max(1, n) * 100);
