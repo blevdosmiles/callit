@@ -67,7 +67,7 @@
     const fitsOk = square && [fl, fr, ft, fb].every(f => f.n > 0.5);
       let solid = 0; for (let y = y0; y <= y1; y++) { let a = -1, b = -1; for (let x = x0; x <= x1; x++) if (lab[y * W + x] === bestLab) { if (a < 0) a = x; b = x; } if (a >= 0) solid += b - a + 1; }
       const checks = { area: area > N * 0.08, fill: solid / area, sym: Math.min(top, bot) / Math.max(top, bot) > 0.75 && Math.min(lef, rig) / Math.max(lef, rig) > 0.75, ratio, inside, fitsOk };
-      const ok = checks.area && checks.fill > 0.85 && checks.fill < 1.08 && checks.sym && ((ratio > RATIO * 0.8 && ratio < RATIO * 1.25) || (1 / ratio > RATIO * 0.8 && 1 / ratio < RATIO * 1.25)) && inside && fitsOk; // carte debout ou couchée (06/12/2026)
+      const ok = checks.area && checks.fill > 0.85 && checks.fill < 1.08 && checks.sym && ratio > RATIO * 0.8 && ratio < RATIO * 1.25 && inside && fitsOk;
       return { q: P.map(p => [p[0] / W, p[1] / H]), ok };
     };
     // Carte sombre (dos bleu) sur fond sombre : on remplit le fond depuis le pourtour de la photo tant que la couleur
@@ -142,6 +142,27 @@
     }
     return t / n;
   }
+  // Suit deux côtés opposés du rectangle P au-delà de ses coins, tant qu'un bord y passe ; renvoie le rectangle au format carte, ou null
+  function prolonger(E, P) {
+    const { W, H, mag, gx, gy, thr } = E, len = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+    const bord = (x, y, ux, uy) => { x = Math.round(x); y = Math.round(y); if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) return false;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const i = (y + dy) * W + x + dx, m = mag[i]; if (m > thr * 0.6 && Math.abs(gx[i] * ux + gy[i] * uy) < m * 0.5) return true; } return false; };
+    // Jusqu'où le bord continue le long de a→b (t en longueurs de a→b), dans un sens (s = -1 avant a, +1 après b)
+    const bout = (a, b, s) => { const L = len(a, b) || 1, ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L; let last = s < 0 ? 0 : 1, miss = 0;
+      for (let k = 1; k < L * 0.9; k++) { const t = (s < 0 ? 0 : 1) + s * k / L, ok = bord(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, ux, uy);
+        if (ok) { last = t; miss = 0; } else if (++miss > 16) break; }
+      return last; };
+    let best = null;
+    for (const [A, B] of [[[P[0], P[3]], [P[1], P[2]]], [[P[0], P[1]], [P[3], P[2]]]]) {
+      const t0 = (bout(A[0], A[1], -1) + bout(B[0], B[1], -1)) / 2, t1 = (bout(A[0], A[1], 1) + bout(B[0], B[1], 1)) / 2;
+      const r = len(A[0], B[0]) * 0.035 / (len(A[0], A[1]) || 1); // l'arrondi du coin : le bord droit s'arrête un peu avant le coin
+      const at = (S, t) => [S[0][0] + (S[1][0] - S[0][0]) * t, S[0][1] + (S[1][1] - S[0][1]) * t], u0 = t0 - (t0 < 0 ? r : 0), u1 = t1 + (t1 > 1 ? r : 0);
+      const Q = A === P || A[1] === P[3] ? [at(A, u0), at(B, u0), at(B, u1), at(A, u1)] : [at(A, u0), at(A, u1), at(B, u1), at(B, u0)];
+      const a = (len(Q[0], Q[1]) + len(Q[2], Q[3])) / 2, b2 = (len(Q[1], Q[2]) + len(Q[3], Q[0])) / 2, ra = Math.max(a, b2) / Math.min(a, b2), gain = (u1 - u0);
+      if (gain > 1.15 && Math.abs(ra / RATIO - 1) < 0.06 && (!best || Math.abs(ra / RATIO - 1) < best.e)) best = { Q, e: Math.abs(ra / RATIO - 1) };
+    }
+    return best && best.Q;
+  }
   function expandOut(E, P) {
     const cx = P.reduce((t, p) => t + p[0], 0) / 4, cy = P.reduce((t, p) => t + p[1], 0) / 4;
     const short = Math.min(Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]), Math.hypot(P[2][0] - P[1][0], P[2][1] - P[1][1])), dmax = Math.max(3, short * 0.09);
@@ -215,6 +236,10 @@
     if (encl.length) pick = encl.sort((a, b) => b.score - a.score || b.area - a.area)[0];
     // Chaque côté est poussé vers l'extérieur tant qu'un bord parallèle bien suivi s'y trouve (jusqu'à 9 % de la largeur) :
     // sur fond clair, le bord jaune → illustration ressort mieux que le bord de la carte, juste à côté.
+    // Rectangle qui n'a pas le format carte (Méga-Dracaufeu EX du 06/12/2026 : bande entre le cartouche du nom et l'attaque,
+    // prise pour une carte couchée) : on suit ses deux côtés qui sont des bords de la carte jusqu'au bout, et on garde la carte entière.
+    const rat = Q => { const a = (len(Q[0], Q[1]) + len(Q[2], Q[3])) / 2, b = (len(Q[1], Q[2]) + len(Q[3], Q[0])) / 2; return Math.max(a, b) / Math.min(a, b); };
+    if (Math.abs(rat(pick.P) / RATIO - 1) > 0.06) { const pr = prolonger(E, pick.P); if (pr) pick = { ...pick, P: pr }; }
     let P = expandOut(E, pick.P);
     // Premier coin = en haut à gauche de la carte debout : le côté du haut est un petit côté
  if (len(P[0], P[1]) > len(P[1], P[2])) P = [P[1], P[2], P[3], P[0]];
