@@ -66,12 +66,14 @@
     for (const u of essais) if (u && await charge(u)) return u;
     return null;
   }
-  let enCours = null;
+  let enCours = null, enJeu = null; // gardé une minute, pour le jeu en cours seulement (sinon le Top 5 Pokémon restait sur l'accueil d'un autre jeu)
   function choisir() {
-    if (enCours) return enCours;
+    const jeu = typeof GAME === 'string' ? GAME : '';
+    if (enCours && enJeu === jeu) return enCours;
+    enJeu = jeu;
     const cands = movers().up.filter(([c]) => (!PKM || c.dex) && price(c) >= 20).slice(0, 12);
     enCours = Promise.all(cands.map(([c]) => imageDe(c))).then(srcs => cands.map(([c, d], i) => ({ c, d, src: srcs[i] })).filter(x => x.src).slice(0, 5));
-    enCours.then(() => setTimeout(() => { enCours = null; }, 60000));
+    const ce = enCours; ce.then(() => setTimeout(() => { if (enCours === ce) enCours = null; }, 60000));
     return enCours;
   }
 

@@ -179,7 +179,7 @@
   });
 
   document.addEventListener('change', e => {
-    const t = e.target.closest('[data-cp-tri]'); if (!t || !here()) return;
+    const t = e.target.closest && e.target.closest('[data-cp-tri]'); if (!t || !here()) return; // e.target peut être le document (centrage-verifier.js)
     const y = window.scrollY; ST.tri = t.value; ST.plus = false; draw(); window.scrollTo(0, y);
   });
 
