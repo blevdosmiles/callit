@@ -26,7 +26,10 @@ const CAT_JEUX = '183454', CAT_SPORT = '261328';
 // qu'une : on cherche dans la catégorie mère « Jeux de cartes à collectionner » (2536), le nom du produit fait le tri.
 const CAT_SCELLE = '2536';
 // Boîtes vides, intercalaires et protège-cartes seuls, vendus sous le nom du produit
-const VIDE = /\b(empty|vide|leer|vuot[ao]|vac[ií]a|no cards|sans cartes|ohne karten|senza carte|dividers?|intercalaires?|sleeves only|box only|bo[iî]te seule)\b/i;
+// et ce qui sort à côté dans la catégorie mère (essai du 06/12 sur eBay.de : protège-cartes, code TCG Live, carte promo de l'ETB gradée)
+const VIDE = /\b(empty|vide|leer|vuot[ao]|vac[ií]a|no cards|sans cartes|ohne karten|senza carte|dividers?|intercalaires?|sleeves?|h[uü]llen|protège|box only|bo[iî]te seule|codes?|psa|bgs|cgc|pca|graded|single|#\s?\d+)\b/i;
+// Scellés : état « Neuf » seulement (1000) ; les cartes à l'unité sont rangées en « gradée » (2750) ou « non gradée » (4000)
+const filtreScelle = (cat, achat) => `buyingOptions:{${achat}}` + (cat === CAT_SCELLE ? ',conditionIds:{1000}' : '');
 // Codes d'état eBay des cartes : 2750 = gradée, 4000 = non gradée.
 const GRADEE = '2750';
 
@@ -84,13 +87,13 @@ async function lireMarche(env, ctx, q, marche, cat, langue, vieux) {
     if (!v) return base ? { ...base, liste: [], total: 0, brutes: { n: 0 }, gradees: { n: 0 }, psa: {}, psa1: {}, exemple: null, exempleGradee: null, langue } : null;
     filtre = `categoryId:${cat},${base.aspectLangue}:{${v.valeur}}`;
   }
-  const cle = new Request(`https://cache.callitcards.com/ebay11?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay11?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}${cat === CAT_SCELLE ? "&s=2" : ""}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
   let d;
   try {
-    const p = new URLSearchParams({ q, category_ids: cat, limit: '100', filter: 'buyingOptions:{FIXED_PRICE}', fieldgroups: 'MATCHING_ITEMS,ASPECT_REFINEMENTS' });
+    const p = new URLSearchParams({ q, category_ids: cat, limit: '100', filter: filtreScelle(cat, 'FIXED_PRICE'), fieldgroups: 'MATCHING_ITEMS,ASPECT_REFINEMENTS' });
     if (filtre) p.set('aspect_filter', filtre);
     const r = await fetch('https://api.ebay.com/buy/browse/v1/item_summary/search?' + p, {
       headers: { authorization: 'Bearer ' + await jetonApp(env), 'X-EBAY-C-MARKETPLACE-ID': marche },
@@ -174,13 +177,13 @@ const horsCopies = q => new RegExp(JUNK.source.replace(/\\b/g, ''), 'i').test(q)
 // L'enchère qui se termine le plus tôt (demande de Jérémie, 04/12/2026) : prix actuel, nombre d'enchères, date de fin.
 // Gardée 10 minutes seulement (le prix bouge) ; le temps restant est calculé par l'appli à partir de la date de fin.
 async function lireEnchere(env, ctx, q, marche, cat, aspect) {
-  const cle = new Request(`https://cache.callitcards.com/ebay-enchere5?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&a=${encodeURIComponent(aspect || '')}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay-enchere5?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&a=${encodeURIComponent(aspect || '')}${cat === CAT_SCELLE ? "&s=2" : ""}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
   let d;
   try {
-    const p = new URLSearchParams({ q, category_ids: cat, limit: '10', filter: 'buyingOptions:{AUCTION}', sort: 'endingSoonest' });
+    const p = new URLSearchParams({ q, category_ids: cat, limit: '10', filter: filtreScelle(cat, 'AUCTION'), sort: 'endingSoonest' });
     if (aspect) p.set('aspect_filter', aspect);
     const r = await fetch('https://api.ebay.com/buy/browse/v1/item_summary/search?' + p, {
       headers: { authorization: 'Bearer ' + await jetonApp(env), 'X-EBAY-C-MARKETPLACE-ID': marche },
