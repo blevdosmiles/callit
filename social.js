@@ -15,7 +15,7 @@
 
   const parts = () => location.hash.replace(/^#\/?/, '').split('?')[0].split('/');
   const isHere = () => DB && S.face && parts()[0] === 'salles';
-  const PHOTO_URL = p => /^[0-9a-f-]{36}\/[a-z0-9-]{6,60}\.jpg$/.test(p || '') ? `${SUPA.url}/storage/v1/object/public/social/${p}` : '';
+  const PHOTO_URL = p => typeof p === 'string' && /^[0-9a-f-]{36}\/[a-z0-9-]{6,60}\.jpg$/.test(p) ? `${SUPA.url}/storage/v1/object/public/social/${p}` : '';
   const COORD = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}|https?:\/\/|www\./i;
   const aCoord = t => COORD.test(t) || /\+?\d{8,}/.test(String(t).replace(/[\s.\-()/]/g, ''));
   const NOTES = [6, 7, 8, 9, 10];
@@ -41,7 +41,12 @@
   /* Image de profil (04/12/2026, Jérémie : « laisse les cartes normales ») : un morceau de l'image officielle d'une carte,
      cadré dans le rond (av_img + av_x/av_y en %, av_z = zoom). Lues par paquets (AV) pour toutes les pastilles affichées. */
   const AV = new Map(); let avAttente = null;
-  const AV_OK = u => typeof u === 'string' && /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\/[A-Za-z0-9\/_.%~+-]{1,300}$/.test(u);
+  // Seulement les hébergeurs des images officielles de cartes (ceux des fiches, data/cards.json et data/jeux/*.json) :
+  // une image venue d'un autre site ne s'affiche jamais. À compléter quand un jeu arrive avec un nouvel hébergeur.
+  const AV_HOTES = new Set(['callitcards.com', 'www.callitcards.com', 'assets.tcgdex.net', 'images.pokemontcg.io', 'img.cardcorpus.com', 'cards.scryfall.io',
+    'en.onepiece-cardgame.com', 'api.lorcana.ravensburger.com', 'cmsassets.rgpub.io', 'legendstory-production-s3-public.s3.amazonaws.com']);
+  const AV_OK = u => { if (typeof u !== 'string' || !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\/[A-Za-z0-9\/_.%~+-]{1,300}$/.test(u)) return false;
+    try { return AV_HOTES.has(new URL(u).hostname); } catch (e) { return false; } };
   const avStyle = a => `background:#888 url("${a.i}") ${+a.x || 0}% ${+a.y || 0}% / ${Math.round((+a.z || 2) * 100)}% auto no-repeat`;
   const av = (id, p, cl = '') => { const a = AV.get(id);
     return a && AV_OK(a.i) ? `<span class="so-av so-av-img ${cl}" data-u="${esc(id)}" style="${esc(avStyle(a))}" aria-hidden="true"></span>`
@@ -150,7 +155,17 @@
     const c = await client();
     const { data, error } = await c.rpc('sl_fil', { onglet, jeu_choisi: onglet === 'profil' || un ? null : V.jeu || null, avant: avant || null, qui: qui || null, un: un || null });
     if (error) throw error;
-    return data || [];
+    return (Array.isArray(data) ? data : []).map(propre).filter(Boolean);
+  }
+  // « carte » et « grade » sont des données libres écrites par l'auteur d'une publication : on les remet en forme dès la lecture
+  // (un objet, des listes de photos et de rôles), pour qu'une publication mal formée ne casse jamais l'affichage des autres.
+  const objet = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null;
+  const tab = v => Array.isArray(v) ? v : [];
+  function propre(p) {
+    if (!objet(p)) return null;
+    p.carte = objet(p.carte); p.grade = objet(p.grade);
+    if (p.carte) { p.carte.photos = tab(p.carte.photos).map(x => typeof x === 'string' ? x : ''); p.carte.roles = tab(p.carte.roles); }
+    return p;
   }
   async function chargerFil(plus) {
     if (V.onglet === 'decouvrir' && window.CallItDecouvrir) { dessiner(); return; }
@@ -258,7 +273,7 @@
   // Jusqu'à 8 photos : recto, verso, 4 angles et 2 surface (carte, analyse) ou 8 photos d'un classeur
   const MAXPH = 8, PLACES = ['recto', 'verso', 'angle', 'angle', 'angle', 'angle', 'surface', 'surface'];
   function photosDe(p) {
-    const ph = (p.carte && p.carte.photos) || [], ro = (p.carte && p.carte.roles) || [];
+    const ph = tab(p.carte && p.carte.photos), ro = tab(p.carte && p.carte.roles);
     return ph.slice(0, MAXPH).map((n, i) => ({ u: PHOTO_URL(n), r: PLACES.includes(ro[i]) ? ro[i] : '' })).filter(x => x.u);
   }
   // Nom de chaque photo : « Recto », « Angle 2 », « Surface 1 »… (ou « Photo 3 » sans rôle)
@@ -341,14 +356,19 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     return '';
   }
   function suiviGrade(p, detail) {
-    const g = p.grade; if (!g) return '';
+    const g = p.grade; if (!g || typeof g !== 'object') return '';
     if (g.etat === 'envoyee') return `<div class="so-status"><span class="so-dot"></span><span><b>${F('Envoyée chez {0}', esc(g.societe || ''))}</b> · ${quand(g.quand)}</span></div>`;
     if (g.etat === 'recue') {
-      const lien = CERT[g.societe] && g.cert ? `<a class="btn small" href="${CERT[g.societe](g.cert)}" target="_blank" rel="noopener">${tr('Vérifier')}</a>` : '';
+      // Société et numéro sont écrits par l'auteur : le lien n'existe que pour une société de la liste et un numéro simple
+      const soc = typeof g.societe === 'string' && Object.prototype.hasOwnProperty.call(CERT, g.societe) ? g.societe : '';
+      const num = typeof g.cert === 'string' || typeof g.cert === 'number' ? String(g.cert).trim() : '';
+      const lien = soc && /^[A-Za-z0-9][A-Za-z0-9 -]{0,19}$/.test(num) ? `<a class="btn small" href="${esc(CERT[soc](num))}" target="_blank" rel="noopener">${tr('Vérifier')}</a>` : '';
       return `<div class="so-status ok"><span class="so-dot"></span><span class="grow"><b>${esc(g.societe || '')} ${esc(noteTxt(g.note))}</b>${detail && g.cert ? ` · ${tr('certificat')} ${esc(g.cert)}` : ''}</span>${lien}</div>`;
     }
     return '';
   }
+  // Une publication qui ne peut pas être dessinée est sautée : les autres s'affichent quand même
+  const carteSure = (p, detail) => { try { return carte(p, detail); } catch (e) { return ''; } };
   function carte(p, detail) {
     const ph = photosDe(p), titre = p.carte ? [p.carte.nom, p.carte.info].filter(Boolean).join(' · ') : '';
     const sous = p.kind === 'salle' ? tr(QUOI.salle) : titre || tr(QUOI[p.kind] || '');
@@ -511,7 +531,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     else if (!fil.posts.length && fil.charge) liste = `<div class="so-vide small">${tr('Chargement…')}</div>`;
     else if (!fil.posts.length && V.onglet === 'moi') liste = `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`;
     else if (!fil.posts.length) liste = `<div class="so-vide"><p>${V.onglet === 'abos' ? tr('Tu ne suis encore personne. Touche « Suivre » sur une publication.') : V.onglet === 'moi' ? tr('Tu n’as encore rien publié.') : tr('Rien pour l’instant. Sois le premier à publier !')}</p><button class="btn primary" data-so="publier">+ ${tr('Publier')}</button></div>`;
-    else liste = fil.posts.map(p => carte(p)).join('') + (fil.fin ? '' : `<button class="btn so-plus-btn" data-so="encore">${fil.charge ? tr('Chargement…') : tr('Voir plus')}</button>`);
+    else liste = fil.posts.map(p => carteSure(p)).join('') + (fil.fin ? '' : `<button class="btn so-plus-btn" data-so="encore">${fil.charge ? tr('Chargement…') : tr('Voir plus')}</button>`);
     const accueil = load('slAccueilVu', false) ? '' : `<div class="so-blk so-accueil"><div class="so-accueil-h"><b class="grow">${tr('Bienvenue dans le Social')}</b><button class="iconbtn so-plus" data-so="accueilvu" aria-label="${tr('Fermer')}">✕</button></div><p class="small" style="margin:4px 0 0">${tr('Montre tes cartes, demande aux autres si elles valent le grading, vote sur les leurs et visite leurs salles 3D.')}</p></div>`;
     const moiTete = V.onglet === 'moi' ? blocMoi() : '';
     return `<div class="so">${tete}${ch}<div class="so-feed">${V.onglet === 'moi' ? '' : accueil}${moiTete}${liste}</div></div>${tabs('salles')}`;
@@ -534,7 +554,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const unCom = (c, r) => `<div class="so-com${r ? ' so-rep' : ''}">${av(c.user_id, c.pseudo, 'p')}<div class="grow"><a class="so-name" href="#/salles/u/${c.user_id}">${esc(c.pseudo || '?')}</a>${c.vote ? `<span class="so-vt${c.vote.oui === true ? ' oui' : c.vote.oui === false ? ' non' : ''}">${c.vote.oui == null ? esc(condDe(c.vote.note) || '') : (c.vote.oui ? tr('oui') : tr('non')) + (c.vote.note != null ? ' · ' + esc(noteTxt(c.vote.note)) : '')}</span>` : ''}<div data-noi18n>${esc(c.texte)}</div><div class="small so-com-pied"><span>${quand(c.cree)}</span><button class="so-act so-com-aime${c.j_aime ? ' on' : ''}" data-so="aimecom" data-id="${c.id}" data-p="${p.id}" aria-pressed="${!!c.j_aime}" aria-label="${tr('J’aime')}">${c.j_aime ? '♥' : '♡'}${c.aime ? ' ' + c.aime : ''}</button>${p.commentaires_ok ? `<button class="so-act" data-so="repondre" data-c="${r ? c.reponse_a : c.id}" data-n="${esc(c.pseudo || '')}">${tr('Répondre')}</button>` : ''}${(me && (c.user_id === me.id || moi)) ? `<button class="so-act so-act-d" data-so="suppcom" data-c="${c.id}">${tr('Supprimer')}</button>` : me ? `<button class="so-act so-act-d" data-so="signaler" data-t="commentaire" data-c="${c.id}">${tr('Signaler')}</button>` : ''}</div></div></div>`;
     const coms = tri.map(c => unCom(c) + reps(c.id).map(r => unCom(r, true)).join('')).join('');
     const ecrire = p.commentaires_ok ? `<form class="so-ecrire" data-so-form="com" data-id="${p.id}"><div class="so-rep-a" hidden><span class="grow"></span><button type="button" class="linkbtn" data-so="repondre-x">${tr('Annuler')}</button></div><input class="fld" name="t" maxlength="500" placeholder="${tr('Écrire un commentaire…')}" autocomplete="off"><button class="so-prix-go" aria-label="${tr('Envoyer')}">${ICO_ENV}</button></form>` : `<div class="small">${tr('Commentaires fermés par l’auteur.')}</div>`;
-    return `<div class="so">${tete}<div class="so-feed">${carte(p, true)}${lienOk(p.carte && p.carte.lien) ? `<a class="so-blk row so-lien-an" href="${esc(lienOk(p.carte.lien))}" target="_blank" rel="noopener"><span class="grow"><b>${tr('Voir l’analyse')}</b><span class="small" style="display:block">${tr('Défauts, gros plans et centrage')}</span></span><span class="btn small">${tr('Ouvrir')}</span></a>` : ''}${cmp}${suivi}<div class="so-blk"><div class="so-com-t"><b class="grow">${F(p.nb_com > 1 ? '{0} commentaires' : '{0} commentaire', p.nb_com)}</b>${triB}</div>${coms}${ecrire}</div></div></div>`;
+    return `<div class="so">${tete}<div class="so-feed">${carteSure(p, true)}${lienOk(p.carte && p.carte.lien) ? `<a class="so-blk row so-lien-an" href="${esc(lienOk(p.carte.lien))}" target="_blank" rel="noopener"><span class="grow"><b>${tr('Voir l’analyse')}</b><span class="small" style="display:block">${tr('Défauts, gros plans et centrage')}</span></span><span class="btn small">${tr('Ouvrir')}</span></a>` : ''}${cmp}${suivi}<div class="so-blk"><div class="so-com-t"><b class="grow">${F(p.nb_com > 1 ? '{0} commentaires' : '{0} commentaire', p.nb_com)}</b>${triB}</div>${coms}${ecrire}</div></div></div>`;
   }
   /* Mes préférées (05/12/2026, demande de Jérémie « on peut trier nos préférées ? ») : page de classeur 2×2, 3×3 ou 4×3,
      cartes choisies et rangées à la main (« Ranger »), sinon les plus chères. Gardé sur l'appareil : prefs = { ids, fmt }. */
@@ -638,7 +658,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (!x.pseudo) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Ce profil n’existe plus ou n’est pas visible.')}</p><a class="btn small primary" href="#/salles">${tr('Voir le fil')}</a></div></div>${tabs('salles')}`;
     const prefs = moi ? blocPokemon() + blocPrefs() : '';
     const salle = x.salle ? `<a class="so-blk row" href="#/salle/v/${uid}"><span class="grow"><b>${moi ? tr('Ma salle 3D') : tr('Sa salle 3D')}</b></span><span class="btn small">${tr('Visiter')}</span></a>` : '';
-    const pubs = (x.posts || []).map(p => carte(p)).join('');
+    const pubs = (x.posts || []).map(p => carteSure(p)).join('');
     return `<div class="so">${tete}<div class="so-feed">${heroProfil(uid, x)}${prefs}${salle}<section class="so-sec"><div class="so-sec-h"><h2>${moi ? tr('Mes publications') : tr('Publications')}</h2></div>${pubs || `<div class="so-vide small">${moi ? tr('Tes publications s’afficheront ici.') : tr('Rien de publié pour l’instant.')}</div>`}</section></div></div>`;
   }
   function ecranMonProfil(uid) {
@@ -647,7 +667,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (!x || x.charge) return `<div class="so">${teteMoi()}<div class="so-feed"><div class="so-vide small">${tr('Chargement…')}</div>${fin}</div></div>${tabs('salles/moi')}`;
     // Sans pseudo : la ligne pour en choisir un, puis tout le reste de l'espace
     if (!x.pseudo) return `<div class="so">${teteMoi()}<div class="so-feed"><div class="so-blk row" style="gap:12px"><span class="grow small">${tr('Choisis un pseudo pour avoir ton profil : tes publications, tes abonnés et ton score « Bon œil ». Les autres ne voient que ton pseudo.')}</span><button class="btn small primary" data-so="monpseudo">${tr('Choisir mon pseudo')}</button></div>${fin}</div></div>${tabs('salles/moi')}`;
-    const pubs = (x.posts || []).map(p => carte(p)).join('');
+    const pubs = (x.posts || []).map(p => carteSure(p)).join('');
     return `<div class="so">${teteMoi()}<div class="so-feed">${heroProfil(uid, x)}${blocMesCartes()}${blocPreferes()}${blocPrefs()}<section class="so-sec"><div class="so-sec-h"><h2>${tr('Mes publications')}</h2></div>${pubs || `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`}</section></div></div>${tabs('salles/moi')}`;
   }
   // Sans compte (05/12/2026) : « Ton espace ». La collection, les envies et les préférés marchent déjà sur l'appareil ;
@@ -663,7 +683,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (!x || x.charge) return `<div class="so">${tete}<div class="so-vide small">${tr('Chargement…')}</div></div>`;
     if (x.err) return `<div class="so">${tete}<div class="so-vide"><p>${esc(x.err)}</p></div></div>`;
     const MOTIF = { insulte: 'Insulte', choquant: 'Contenu choquant', arnaque: 'Arnaque', perso: 'Données personnelles', autre: 'Autre' };
-    const l = x.liste.map(s => { const c = s.contenu || {}, ph = c.carte ? (c.carte.photos || []).map(PHOTO_URL).filter(Boolean) : c.vignette ? [PHOTO_URL(c.vignette)].filter(Boolean) : [];
+    const l = x.liste.map(s => { const c = s.contenu || {}, ph = c.carte ? tab(c.carte.photos).map(PHOTO_URL).filter(Boolean) : c.vignette ? [PHOTO_URL(c.vignette)].filter(Boolean) : [];
       return `<div class="so-blk"><div class="row"><b class="grow">${s.attente ? tr('À valider') + (s.suspect ? ' · ' + tr('photo douteuse') : '') : esc(s.cible) + ' · ' + F(s.nb > 1 ? '{0} signalements' : '{0} signalement', s.nb)}</b>${c.cache ? `<span class="so-pill">${tr('masqué')}</span>` : ''}</div>
       <div class="small">${tr('Auteur')} : ${esc(c.pseudo || '?')} · ${(s.motifs || []).map(m => esc(tr(MOTIF[m.motif] || m.motif)) + (m.texte ? ' « ' + esc(m.texte) + ' »' : '')).join(' · ')}</div>
       ${c.texte ? `<p class="so-txt" data-noi18n>${esc(c.texte)}</p>` : ''}${ph.length ? `<div class="so-mod-ph">${ph.map(u => `<img src="${u}" alt="">`).join('')}</div>` : ''}
@@ -1076,7 +1096,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
         try {
           const c = await client();
           const { error } = await c.from('sl_posts').delete().eq('id', p.id); if (error) throw error;
-          const noms = ((p.carte && p.carte.photos) || []).filter(x => PHOTO_URL(x)); if (noms.length) await c.storage.from('social').remove(noms);
+          const noms = tab(p.carte && p.carte.photos).filter(x => PHOTO_URL(x)); if (noms.length) await c.storage.from('social').remove(noms);
           if (p.kind === 'salle') { await c.from('sl_salles').delete().eq('user_id', me.id); }
           fil.posts = fil.posts.filter(x => x.id !== p.id); toast(tr('Supprimé')); if (parts()[1] === 'p') location.hash = '#/salles'; else dessiner();
         } catch (e) { toast(tr('Suppression impossible. Réessaie plus tard.')); }
