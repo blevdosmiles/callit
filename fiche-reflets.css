@@ -72,10 +72,10 @@
 .f3d-f[data-vrai][data-fx] .f3d-fx { inset: 0; left: 0; top: 0; width: auto; height: auto;
   -webkit-mask: var(--m) 0 0 / 100% 100% no-repeat; -webkit-mask-composite: source-over;
           mask: var(--m) 0 0 / 100% 100% no-repeat add; }
-.f3d-f[data-vrai] .fx-arc { opacity: calc(.15 + var(--li) * .85) !important; }
-.f3d-f[data-vrai] .fx-pail { opacity: calc(var(--li) * .55) !important; }
+.f3d-f[data-vrai] .fx-arc { opacity: calc(var(--li) * .6) !important; }
+.f3d-f[data-vrai] .fx-pail { opacity: calc(var(--li) * .4) !important; }
 .f3d-f[data-vrai] .fx-tex { display: none !important; }
-.fx-etch { position: absolute; inset: 0; display: none; overflow: hidden; mix-blend-mode: overlay; opacity: 1; background: rgba(255,255,255,.38);
+.fx-etch { position: absolute; inset: 0; display: none; overflow: hidden; mix-blend-mode: soft-light; opacity: 1;
   -webkit-mask: var(--e) 0 0 / 100% 100% no-repeat; mask: var(--e) 0 0 / 100% 100% no-repeat; }
 .fx-etch > i { position: absolute; left: -50%; top: -50%; width: 200%; height: 200%; display: block; opacity: 1; -webkit-mask-image: none; mask-image: none; will-change: transform;
   background: linear-gradient(112deg, transparent 22%, #fff 42%, hsl(190 90% 80%) 49%, hsl(300 85% 82%) 55%, transparent 74%); opacity: calc(.4 + var(--li) * .6); }
@@ -84,6 +84,6 @@
    (déplacées par transform, sans redessin) */
 .fx-etch-ombre, .fx-etch-lum { position: absolute; inset: 0; display: none; pointer-events: none; will-change: transform;
   -webkit-mask: var(--e) 0 0 / 100% 100% no-repeat; mask: var(--e) 0 0 / 100% 100% no-repeat; }
-.fx-etch-ombre { mix-blend-mode: multiply; background: rgba(0,0,0,.42); }
-.fx-etch-lum { mix-blend-mode: screen; background: rgba(255,255,255,calc(.18 + var(--li) * .3)); }
+.fx-etch-ombre { mix-blend-mode: multiply; background: rgba(0,0,0,.2); }
+.fx-etch-lum { mix-blend-mode: soft-light; background: rgba(255,255,255,calc(.15 + var(--li) * .25)); }
 .f3d-f[data-etch] .fx-tex { display: none !important; }

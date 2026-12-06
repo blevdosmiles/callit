@@ -162,8 +162,8 @@
       etch.style.transform = `translate3d(${(s * 38).toFixed(2)}%,${(y * .6).toFixed(2)}%,0)`;
       // La lumière vient du côté vers lequel la carte tourne : l'éclat des traits se décale vers elle, l'ombre à l'opposé
       const lx = Math.max(-1, Math.min(1, s * 2.2)), ly = Math.max(-1, Math.min(1, -(tilt - 5) / 40));
-      lu.style.transform = `translate3d(${(-lx * 1.6).toFixed(2)}px,${(-ly * 1.6 - .6).toFixed(2)}px,0)`;
-      om.style.transform = `translate3d(${(lx * 1.6).toFixed(2)}px,${(ly * 1.6 + .6).toFixed(2)}px,0)`;
+      lu.style.transform = `translate3d(${(-lx * .9).toFixed(2)}px,${(-ly * .9 - .3).toFixed(2)}px,0)`;
+      om.style.transform = `translate3d(${(lx * .9).toFixed(2)}px,${(ly * .9 + .3).toFixed(2)}px,0)`;
       const t = Math.abs(Math.sin((tilt - 5) * Math.PI / 180)); // couchée, la carte prend aussi la lumière
       face.style.setProperty('--li', (.45 + .55 * Math.min(1, Math.max(Math.abs(s) * 2.4, t * 1.6))).toFixed(2));
     };
