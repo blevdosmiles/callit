@@ -67,7 +67,7 @@
     const fitsOk = square && [fl, fr, ft, fb].every(f => f.n > 0.5);
       let solid = 0; for (let y = y0; y <= y1; y++) { let a = -1, b = -1; for (let x = x0; x <= x1; x++) if (lab[y * W + x] === bestLab) { if (a < 0) a = x; b = x; } if (a >= 0) solid += b - a + 1; }
       const checks = { area: area > N * 0.08, fill: solid / area, sym: Math.min(top, bot) / Math.max(top, bot) > 0.75 && Math.min(lef, rig) / Math.max(lef, rig) > 0.75, ratio, inside, fitsOk };
-      const ok = checks.area && checks.fill > 0.85 && checks.fill < 1.08 && checks.sym && ratio > RATIO * 0.8 && ratio < RATIO * 1.25 && inside && fitsOk;
+      const ok = checks.area && checks.fill > 0.85 && checks.fill < 1.08 && checks.sym && ((ratio > RATIO * 0.8 && ratio < RATIO * 1.25) || (1 / ratio > RATIO * 0.8 && 1 / ratio < RATIO * 1.25)) && inside && fitsOk; // carte debout ou couchée (06/12/2026)
       return { q: P.map(p => [p[0] / W, p[1] / H]), ok };
     };
     // Carte sombre (dos bleu) sur fond sombre : on remplit le fond depuis le pourtour de la photo tant que la couleur
@@ -335,7 +335,9 @@
     const W = RD.img.naturalWidth, H = RD.img.naturalHeight, P = q.map(([x, y]) => [x * W, y * H]), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
     FR.c = [P.reduce((t, p) => t + p[0], 0) / 4, P.reduce((t, p) => t + p[1], 0) / 4];
     FR.a = (Math.atan2(P[1][1] - P[0][1], P[1][0] - P[0][0]) + Math.atan2(P[2][1] - P[3][1], P[2][0] - P[3][0])) / 2;
-    const wt = len(P[0], P[1]), wb = len(P[3], P[2]), hl = len(P[0], P[3]), hr = len(P[1], P[2]);
+    let wt = len(P[0], P[1]), wb = len(P[3], P[2]), hl = len(P[0], P[3]), hr = len(P[1], P[2]);
+    // Carte couchée sur la photo (06/12/2026, Méga-Dracaufeu de Jérémie) : le cadre tourne d'un quart de tour pour la prendre debout
+    if (wt + wb > (hl + hr) * 1.15) { P.unshift(P.pop()); FR.a = (Math.atan2(P[1][1] - P[0][1], P[1][0] - P[0][0]) + Math.atan2(P[2][1] - P[3][1], P[2][0] - P[3][0])) / 2; wt = len(P[0], P[1]); wb = len(P[3], P[2]); hl = len(P[0], P[3]); hr = len(P[1], P[2]); }
     const cl = v => Math.max(-0.4, Math.min(0.4, v));
     FR.t = cl((wb - wt) / (wb + wt)); FR.s = cl((hl - hr) / (hl + hr));
     FR.h = (wt + wb) / 2 * RATIO; FR.q = Math.max(0.5, Math.min(1.5, (hl + hr) / 2 / FR.h)); FR.w = 1;
@@ -401,6 +403,10 @@
     // alors le rectangle au format carte, s'il est net.
     const dehors = ok && q.some(([x, y]) => x < -0.005 || x > 1.005 || y < -0.005 || y > 1.005);
     if (cov < 0.6 || dehors) { const f = findCard(RD.img); if (f && (f.score > cov || dehors && f.score >= 0.9)) { q = f.q; ok = true; } }
+    // Le cadre trouvé n'est qu'une moitié d'une carte couchée (même hauteur, deux fois moins large) : on prend la carte entière
+    else if (ok) { const f = findCard(RD.img), aire = Q => { const Z = Q.map(([x, y]) => [x * W, y * H]); return Math.abs(Z.reduce((t, p, k) => { const n = Z[(k + 1) % 4]; return t + p[0] * n[1] - n[0] * p[1]; }, 0)) / 2; };
+      if (f && f.score >= 0.75) { const r = aire(f.q) / (aire(q) || 1), cx = q.reduce((t, p) => t + p[0], 0) / 4, cy = q.reduce((t, p) => t + p[1], 0) / 4, xs = f.q.map(p => p[0]), ys = f.q.map(p => p[1]);
+        if (r > 1.5 && r < 2.6 && cx > Math.min(...xs) && cx < Math.max(...xs) && cy > Math.min(...ys) && cy < Math.max(...ys)) q = f.q; } }
     // Carte posée sur un carton ou dans une toploader : on prend la carte (coins arrondis) ; sinon, carte dans un boîtier gradé ?
     let carte = null; // la carte trouvée dans son fond : déjà calée sur son bord, le recalage fin pourrait repartir sur le fond
     if (ok) { const v = versCarte(q); if (v) q = carte = v; else if (!dejaCarte(q)) { const b = dansBoitier(RD.img, q); if (b) q = b.q; } }
@@ -573,6 +579,11 @@
   const LK = o => `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="${o ? 'M5.5 7V5a2.5 2.5 0 0 1 4.9-.7' : 'M5.5 7V5a2.5 2.5 0 0 1 5 0v2'}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
   const lp = i => { const on = RD.lock.has(i); return `<div class="rd-lp${on ? ' lock' : ''}"><canvas class="rd-loupe" data-i="${i}" aria-label="${T(['Coin en haut à gauche', 'Coin en haut à droite', 'Coin en bas à droite', 'Coin en bas à gauche'][i])}"></canvas>${fleches(i)}<button type="button" class="rd-lk" data-rl="${i}" aria-pressed="${on}" aria-label="${T(on ? 'Déverrouiller ce coin' : 'Verrouiller ce coin')}">${LK(!on)}</button></div>`; };
   function view() { return pmSliders(view0()); }
+  // Consigne qui suit l'avancée : d'abord verrouiller un coin bien placé, puis caler les autres (demande du 06/12/2026)
+  const aide = () => { const n = RD.lock.size;
+    if (!n) return `<b class="rd-n">1</b> ${T('Verrouille d’abord le coin le mieux placé')} <i class="rd-lki">${LK(true)}</i>`;
+    if (n < 4) return `<b class="rd-n">2</b> ${T('Cale les autres coins avec leurs flèches ou les bords')}`;
+    return `✓ ${T('Les 4 coins sont calés : valide')}`; };
   // Calage ouvert depuis « Scanner une carte » (scanner-carte.js) : pas d'étape « Mesurer », on revient au scan (29/11/2026)
   const scanEnCours = () => !!(window.CallItScanner && window.CallItScanner.SC && window.CallItScanner.SC.recal);
   // Chaque curseur a un − à gauche et un + à droite pour avancer d'un cran
@@ -582,15 +593,15 @@
     return `<div class="top top-start">${backBtn()}<h1 class="title">${T('Caler la carte')}</h1></div>
     <div class="pad stack" style="gap:12px">
       ${scanEnCours() ? '' : `<div class="rd-step"><span class="rd-dot on">1</span><b>${T('Caler la carte')}</b><span class="rd-sep"></span><span class="rd-dot">2</span><span>${T('Mesurer')}</span></div>`}
-      <div class="rd-cal stack" style="gap:10px"><div class="rd-crow">${lp(0)}<div class="rd-mid"><div class="rd-state${RD.auto ? ' ok' : ''}">${RD.auto ? '✓ ' + T('Carte trouvée') : T('Carte pas trouvée')}</div><button class="btn small" data-rd="snap">⌖ ${T('Recaler tout seul')}</button></div>${lp(1)}</div>
-      <div class="rd-view${RD.lock.size ? ' lk' : ''}" id="rdview"><canvas id="rdcv"></canvas><svg class="rd-frame" id="rdframe"><path class="rd-dim" fill-rule="evenodd"/><path class="rd-fr"/><g class="rd-hs">${[0, 1, 2, 3].map(i => `<g class="rd-h" data-i="${i}"><circle class="rd-h-o" r="17"/><circle class="rd-h-i" r="8"/></g>`).join('')}</g></svg></div>
-      <div class="rd-crow">${lp(3)}<div class="rd-mid"><button class="btn primary" data-rd="ok">${T('Valider')}</button><span class="small rd-aide">${T('Touche les flèches d’un coin pour le caler')}</span></div>${lp(2)}</div></div>
+      <div class="rd-cal stack${RD.lock.size ? '' : ' rd-l0'}" style="gap:10px"><div class="rd-crow">${lp(0)}<div class="rd-mid"><div class="rd-state${RD.auto ? ' ok' : ''}">${RD.auto ? '✓ ' + T('Carte trouvée') : T('Carte pas trouvée')}</div><span class="small rd-aide" id="rdaide">${aide()}</span></div>${lp(1)}</div>
+      <div class="rd-view${RD.lock.size ? ' lk' : ''}" id="rdview"><canvas id="rdcv"></canvas><svg class="rd-frame" id="rdframe"><path class="rd-dim" fill-rule="evenodd"/><path class="rd-fr"/><g class="rd-es">${[0, 1, 2, 3].map(i => `<g class="rd-e" data-e="${i}"><rect class="rd-e-o" x="-22" y="-14" width="44" height="28" rx="14"/><rect class="rd-e-i" x="-13" y="-3.5" width="26" height="7" rx="3.5"/></g>`).join('')}</g><g class="rd-hs">${[0, 1, 2, 3].map(i => `<g class="rd-h" data-i="${i}"><circle class="rd-h-o" r="17"/><circle class="rd-h-i" r="8"/></g>`).join('')}</g></svg></div>
+      <div class="rd-crow">${lp(3)}<div class="rd-mid"><button class="btn primary" data-rd="ok">${T('Valider')}</button><div class="rd-outils"><button class="linkbtn" data-rd="snap" aria-label="${T('Recaler tout seul')}">⌖ ${T('Recaler')}</button>${undoBtn('c').replace('btn small', 'linkbtn')}</div></div>${lp(2)}</div></div>
       <div class="row" style="gap:8px;justify-content:center"><label class="btn small">${T('Changer la photo')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div>
       ${CTR.img ? `<button class="linkbtn" data-rd="back" style="align-self:center">${T(scanEnCours() ? 'Revenir au scan' : 'Revenir à la mesure')}</button>` : ''}
       <details class="rd-fin"${RD.fin ? ' open' : ''}><summary>${T('Réglages fins')}</summary><div class="stack" style="gap:12px;margin-top:10px">
       <label class="rd-slider"><span>${T('Échelle')}</span><input type="range" id="rdscale" min="-100" max="100" step="1" value="0"><b class="num" id="rdzoom">×1</b></label>
       <label class="rd-slider"><span>${T('Angle')}</span><input type="range" id="rdangle" min="-300" max="300" step="1" value="${Math.round(deg * 10)}"><b class="num" id="rddeg">${deg}°</b></label>
-      <div class="rd-nudge"><div class="row" style="justify-content:space-between;align-items:center"><span class="small">${T('Ajuster doucement')}</span>${undoBtn('c')}</div>
+      <div class="rd-nudge"><div class="row" style="justify-content:space-between;align-items:center"><span class="small">${T('Ajuster doucement')}</span></div>
         <div class="rd-nb">${[[['l', '←'], ['r', '→'], ['u', '↑'], ['d', '↓']]].map(g => `<span class="rd-grp">${g.map(([k, s]) => `<button class="btn small" data-rn="${k}" aria-label="${k}">${s}</button>`).join('')}</span>`).join('')}</div></div>
       <div class="rd-incl">
         <div class="row" style="justify-content:space-between;align-items:center"><b class="small">${T('Inclinaison')}</b>${FR.t || FR.s || FR.q !== 1 || (FR.w || 1) !== 1 || FR.d ? `<button class="btn small" data-rd="flat">${T('Remettre à plat')}</button>` : ''}</div>
@@ -638,6 +649,9 @@
     ctx.setTransform(r, 0, 0, r, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, G.vw, G.vh); ctx.save(); paint(ctx, G); ctx.restore();
     const C = coinsEcran(G), fr = document.getElementById('rdframe');
     fr.querySelectorAll('.rd-h').forEach(h => { const p = C[+h.dataset.i]; h.setAttribute('transform', `translate(${p[0]} ${p[1]})`); h.classList.toggle('on', !!(CD && CD.i === +h.dataset.i) || RD.hl === +h.dataset.i); h.classList.toggle('lk', RD.lock.has(+h.dataset.i)); });
+    fr.querySelectorAll('.rd-e').forEach(h => { const i = +h.dataset.e, a = C[i], b = C[(i + 1) % 4], ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+      h.setAttribute('transform', `translate(${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2}) rotate(${ang})`); h.classList.toggle('on', !!(CD && CD.e === i));
+      h.classList.toggle('lk', RD.lock.has(i) && RD.lock.has((i + 1) % 4)); });
     fr.setAttribute('viewBox', `0 0 ${G.vw} ${G.vh}`); const rp = roundPath(C, G.fw * 0.05); fr.querySelector('.rd-fr').setAttribute('d', rp);
     fr.querySelector('.rd-dim').setAttribute('d', `M0 0H${G.vw}V${G.vh}H0Z ${rp}`);
     document.querySelectorAll('canvas.rd-loupe').forEach(el => {
@@ -657,7 +671,11 @@
   const PTS = new Map(); let g0 = null, CD = null;
   // Le doigt est-il sur le rond d'un coin libre ?
   const coinPres = e => { const G = geo(); if (!G) return false; const R0 = G.v.getBoundingClientRect(), x = e.clientX - R0.left, y = e.clientY - R0.top;
-    return coinsEcran(G).some((p, j) => !RD.lock.has(j) && Math.hypot(p[0] - x, p[1] - y) < 30); };
+    return coinsEcran(G).some((p, j) => !RD.lock.has(j) && Math.hypot(p[0] - x, p[1] - y) < 30) || bordPres(G, x, y) >= 0; };
+  // Poignée au milieu d'un bord (06/12/2026) : on pousse tout le bord, seulement de travers (il reste parallèle à lui-même)
+  const bordPres = (G, x, y) => { const C = coinsEcran(G); let i = -1, dmin = 26;
+    C.forEach((a, j) => { const b = C[(j + 1) % 4]; if (RD.lock.has(j) && RD.lock.has((j + 1) % 4)) return; const d = Math.hypot((a[0] + b[0]) / 2 - x, (a[1] + b[1]) / 2 - y); if (d < dmin) { dmin = d; i = j; } });
+    return i; };
   // Coin déplacé seul : l'écart du coin (FR.d) est compté dans le repère du cadre, en hauteurs de cadre ;
   // à l'écran il vaut écart × FR.h × échelle, et la loupe grossit LZ fois : le coin suit le doigt dans la loupe.
   document.addEventListener('pointermove', e => {
@@ -666,7 +684,11 @@
     // Rond sur la photo : le coin suit le doigt. Loupe : la photo suit le doigt sous la croix fixe (comme sur la grande vue),
     // donc le coin bouge en sens inverse ; avant, la photo partait à l'opposé du doigt dans la loupe (« inversé », 29/11).
     const D = (FR.d || [[0, 0], [0, 0], [0, 0], [0, 0]]).map(p => p.slice()), f = CD.rond ? 1 / (G.k * FR.h) : -1 / (LZ * G.k * FR.h);
-    D[CD.i] = [D[CD.i][0] + dx * f, D[CD.i][1] + dy * f]; FR.d = D; refresh();
+    if (CD.e != null) { // bord : seulement la part du geste perpendiculaire au bord, appliquée à ses deux coins libres
+      const C = coinsEcran(G), a = C[CD.e], b = C[(CD.e + 1) % 4], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], pr = (dx * n[0] + dy * n[1]) * f;
+      [CD.e, (CD.e + 1) % 4].forEach(j => { if (!RD.lock.has(j)) D[j] = [D[j][0] + n[0] * pr, D[j][1] + n[1] * pr]; });
+    } else D[CD.i] = [D[CD.i][0] + dx * f, D[CD.i][1] + dy * f];
+    FR.d = D; refresh();
   });
   const cdUp = e => { if (CD && e.pointerId === CD.id) { CD = null; refresh(); saveSoon(); } };
   document.addEventListener('pointerup', cdUp); document.addEventListener('pointercancel', cdUp);
@@ -675,9 +697,32 @@
     if (v.length >= 2) { const [p, q] = v; return { two: true, d: Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ang: Math.atan2(q[1] - p[1], q[0] - p[0]), m: [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] }; }
     return { two: false, m: v[0] };
   };
+  /* Défiler la page ne bouge plus rien (06/12/2026, « faudra vérifier qu'en scrollant tout ne dégage pas ») : au doigt, la
+     photo, ses ronds et les loupes laissent défiler la page ; un geste ne part que si le doigt reste posé un instant
+     (CTR_HOLD, comme les traits du centrage) avant de glisser, ou si deux doigts se posent (agrandir, tourner). */
+  const HOLD = typeof CTR_HOLD === 'number' ? CTR_HOLD : 220;
+  let RW = null; // doigt posé, geste pas encore décidé
+  const vise = t => t && t.closest && (t.closest('#rdview') || t.closest('canvas.rd-loupe'));
   document.addEventListener('pointerdown', e => {
+    if (!RD.open || e.pointerType !== 'touch' || !vise(e.target)) return;
+    if (RW && RW.id !== e.pointerId && !CD) { const w = RW; RW = null; downReel(w.ev); downReel(e); return; } // 2e doigt : on agrandit / tourne
+    if (CD || PTS.size) { downReel(e); return; }
+    RW = { id: e.pointerId, t0: e.timeStamp, x: e.clientX, y: e.clientY, ev: { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, target: e.target, preventDefault() {} } };
+  });
+  document.addEventListener('pointermove', e => {
+    if (!RW || e.pointerId !== RW.id) return;
+    if (Math.hypot(e.clientX - RW.x, e.clientY - RW.y) < 4) return;
+    const w = RW; RW = null; if (e.timeStamp - w.t0 < HOLD) return; // parti tout de suite : la page défile
+    downReel(w.ev);
+  });
+  ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, e => { if (RW && e.pointerId === RW.id) RW = null; }));
+  document.addEventListener('touchstart', e => { if (RD.open && e.touches.length >= 2 && vise(e.target) && e.cancelable) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (RD.open && (CD || PTS.size) && e.cancelable) e.preventDefault(); }, { passive: false });
+  document.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') downReel(e); });
+  function downReel(e) {
     if (!RD.open || !e.target.closest) return;
     const onView = e.target.closest('#rdview'), lp = e.target.closest('canvas.rd-loupe'); if (!onView && !lp) return;
+    push('c'); RD.main = true;
     // Un coin verrouillé : la photo ne glisse plus (sinon tous les coins bougeraient avec elle), le doigt fait défiler la page
     if (onView && RD.lock.size && !coinPres(e)) return;
     e.preventDefault();
@@ -690,9 +735,11 @@
       const R0 = G.v.getBoundingClientRect(), x = e.clientX - R0.left, y = e.clientY - R0.top, C = coinsEcran(G);
       let i = -1, dmin = 30; C.forEach((p, j) => { const d = Math.hypot(p[0] - x, p[1] - y); if (d < dmin && !RD.lock.has(j)) { dmin = d; i = j; } });
       if (i >= 0) { CD = { id: e.pointerId, i, xy: [e.clientX, e.clientY], rond: true }; try { G.v.setPointerCapture(e.pointerId); } catch (er) {} refresh(); return; }
+      const be = bordPres(G, x, y);
+      if (be >= 0) { CD = { id: e.pointerId, e: be, xy: [e.clientX, e.clientY], rond: true }; try { G.v.setPointerCapture(e.pointerId); } catch (er) {} refresh(); return; }
     }
     PTS.set(e.pointerId, { xy: [e.clientX, e.clientY], gain: 1 }); g0 = gesture();
-  });
+  }
   document.addEventListener('pointermove', e => {
     const pt = PTS.get(e.pointerId); if (!pt || !g0) return; pt.xy = [e.clientX, e.clientY];
     const G = geo(); if (!G) return; const g = gesture();
@@ -756,14 +803,22 @@
   };
   document.addEventListener('pointerdown', e => {
     const b = RD.open && e.target.closest && e.target.closest('[data-rc]'); if (!b) return; e.preventDefault();
-    const i = +b.dataset.rc, k = b.dataset.k; rnStop(); coinPas(i, k); rnT = setTimeout(() => { rnT = setInterval(() => coinPas(i, k), 50); }, 350);
+    const i = +b.dataset.rc, k = b.dataset.k; rnStop();
+    // Au doigt : le pas part au lâcher, ou après un appui immobile ; un doigt qui fait défiler la page ne pousse pas le coin
+    if (e.pointerType === 'touch') { RC = { id: e.pointerId, i, k, x: e.clientX, y: e.clientY, rep: false }; rnT = setTimeout(() => { if (!RC) return; RC.rep = true; coinPas(i, k); rnT = setInterval(() => coinPas(i, k), 50); }, 400); return; }
+    coinPas(i, k); rnT = setTimeout(() => { rnT = setInterval(() => coinPas(i, k), 50); }, 350);
   });
+  let RC = null;
+  document.addEventListener('pointermove', e => { if (RC && e.pointerId === RC.id && Math.hypot(e.clientX - RC.x, e.clientY - RC.y) > 8) { RC = null; rnStop(); } });
+  document.addEventListener('pointerup', e => { if (RC && e.pointerId === RC.id) { const c = RC; RC = null; if (!c.rep) { push('c'); RD.main = true; coinPas(c.i, c.k); saveSoon(); } } }, true);
+  document.addEventListener('pointercancel', e => { if (RC && e.pointerId === RC.id) { RC = null; rnStop(); } });
   document.addEventListener('pointerup', () => { if (RD.open && RD.hl != null) saveSoon(); });
   document.addEventListener('click', e => {
     const b = RD.open && e.target.closest && e.target.closest('[data-rl]'); if (!b) return;
     const i = +b.dataset.rl, on = !RD.lock.has(i); if (on) RD.lock.add(i); else RD.lock.delete(i);
     const box = b.closest('.rd-lp'); box.classList.toggle('lock', on); b.setAttribute('aria-pressed', on);
-    b.setAttribute('aria-label', T(on ? 'Déverrouiller ce coin' : 'Verrouiller ce coin')); b.innerHTML = LK(!on); const v = document.getElementById('rdview'); if (v) v.classList.toggle('lk', RD.lock.size > 0); refresh();
+    b.setAttribute('aria-label', T(on ? 'Déverrouiller ce coin' : 'Verrouiller ce coin')); b.innerHTML = LK(!on); const v = document.getElementById('rdview'); if (v) v.classList.toggle('lk', RD.lock.size > 0);
+    const ai = document.getElementById('rdaide'); if (ai) ai.innerHTML = aide(); const cal = document.querySelector('.rd-cal'); if (cal) cal.classList.toggle('rd-l0', !RD.lock.size); refresh();
   });
   document.addEventListener('pointerdown', e => {
     const b = RD.open && e.target.closest && e.target.closest('[data-rn]'); if (!b) return; e.preventDefault();
@@ -866,8 +921,8 @@
   document.addEventListener('pointerdown', e => {
     if (route() !== 'centrage' || !e.target.closest) return;
     // Un geste à la main sur le cadre : l'image partagée ne dira plus « Photo redressée automatiquement » (vu sur la Mew, 29/11/2026)
-    if (RD.open) { if (e.target.closest('#rdview, canvas.rd-loupe, [data-rn], [data-rc], [data-rp], #rdpad, .rd-slider input, [data-rd="flat"], .rs-pm')) { push('c'); RD.main = true; } }
-    else if (CTR.L && e.target.closest('#ctrwrap, #ctrloupe, [data-act="ctrnudge"]')) push('m');
+    if (RD.open) { if (e.target.closest('[data-rn], [data-rc], [data-rp], #rdpad, .rd-slider input, [data-rd="flat"], .rs-pm')) { push('c'); RD.main = true; } }
+    else if (CTR.L && e.target.closest('#ctrwrap, #ctrloupe, #vcloupe, [data-act="ctrnudge"]')) push('m');
   }, true);
   document.addEventListener('keydown', e => { if (RD.open && e.target.closest && e.target.closest('.rd-slider input')) push('c'); }, true);
   const refreshUndo = () => document.querySelectorAll('[data-rd="undo"]').forEach(b => { b.disabled = !UNDO[b.dataset.k].length; });
