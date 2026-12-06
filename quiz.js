@@ -1,19 +1,20 @@
 /* CallIt! · Quiz sur les cartes (06/12/2026, idée de Jérémie : « des questions sur des cartes des sets, répondre le plus
    vite possible et correctement »). Écran #/quiz.
-   - « Défi du jour » : 10 cartes, 10 secondes par question, les mêmes pour tout le monde ce jour-là (jour UTC, tirage
+   - « Défi du jour » : 10 cartes, sans limite de temps (06/12, Jérémie : « trop de stress »), les mêmes pour tout le monde ce jour-là (jour UTC, tirage
      calculé à partir de la date et du jeu). Une partie par jour et par jeu, classement du jour (table quiz_scores,
      outils/supabase/quiz.sql), score à partager sans dévoiler les réponses.
    - « M'entraîner » : autant de parties qu'on veut, hors classement, sur un thème et sur toutes les cartes ou sa collection.
    Questions (avis de Jérémie du 06/12) : set, illustrateur, cote (laquelle vaut le plus), année de sortie, caméo (Pokémon),
    numéro dans le set (points doublés, question difficile). Pas de rareté ni de nom dans une autre langue.
    Tout vient de la base de l'appli : rien n'est inventé. Le classement du quiz est à part du rang de grader.
-   Score : 100 points par bonne réponse + jusqu'à 100 selon la vitesse ; le numéro compte double.
+   Score : 100 points par bonne réponse, 200 pour le numéro ; à égalité, le plus rapide passe devant au classement.
+   On touche une réponse pour la choisir, puis « Valider » (un seul toucher validait sans le vouloir).
    Fichier séparé de app.js : il réutilise ses fonctions (CARDS, DB, BYKEY, price, cimg, cardName, setName…). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
 
-  const DUREE = 10000, N_Q = 10, PAUSE = 2400;
+  const N_Q = 10, MAX_MS = 600000;
   const jourUTC = () => new Date().toISOString().slice(0, 10);
 
   // ---------- Hasard reproductible ----------
@@ -139,8 +140,7 @@
 
   // ---------- Partie en cours ----------
   let P = null; // { mode: 'defi'|'entrainement', jeu, qs, i, rep: [{ ok, ms, pts }], t0, fini, choisi }
-  let raf = 0, tSuiv = 0;
-  const defis = () => load('quizDefi', {});
+    const defis = () => load('quizDefi', {});
   const defiDuJour = () => { const d = defis()[GAME]; return d && d.jour === jourUTC() ? d : null; };
   let reglages = load('quizEntrainement', { theme: 'tout', cartes: 'toutes' });
 
@@ -155,7 +155,7 @@
       const seed = mode === 'defi' ? 'defi|' + jourUTC() + '|' + GAME : 'e|' + Date.now() + '|' + Math.random();
       const qs = tirer(seed, mode === 'defi' ? 'tout' : reglages.theme, cartes);
       if (qs.length < 3) { toast(F('Pas assez de cartes pour ce thème.')); return; }
-      P = { mode, jeu: GAME, qs, i: 0, rep: [], t0: 0, fini: false, choisi: -1 };
+      P = { mode, jeu: GAME, qs, i: 0, rep: [], t0: 0, fini: false, choisi: -1, sel: -1 };
       precharger(0);
       if (window.CallItEtape) CallItEtape('quiz/' + mode + '/' + GAME);
       draw();
@@ -168,40 +168,30 @@
       const m = /src="([^"]+)"/.exec(cimg(c, { big: true })); if (m) { const im = new Image(); im.src = m[1].replace(/&amp;/g, '&'); }
     }
   }
-  function lancerChrono() {
-    cancelAnimationFrame(raf);
-    P.t0 = performance.now(); P.choisi = -1;
-    const tick = () => {
-      if (!P || P.choisi !== -1 || !ici()) return;
-      const reste = Math.max(0, DUREE - (performance.now() - P.t0));
-      const r = document.getElementById('qz-r'), s = document.getElementById('qz-s');
-      if (r) { const pc = (reste / DUREE * 100).toFixed(2); if (r.tagName === 'rect') r.style.strokeDasharray = pc + ' 100'; else r.style.width = pc + '%'; r.classList.toggle('fin', reste < 3000); }
-      if (s) s.textContent = (reste / 1000).toFixed(1).replace('.', ',') + ' s';
-      if (reste <= 0) { repondre(-2); return; }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
+  // Pas de chrono (Jérémie, 06/12 : « ça met trop de stress ») : on note seulement le temps mis, pour départager les égalités
+  function lancerChrono() { P.t0 = performance.now(); P.choisi = -1; P.sel = -1; }
+  // Toucher une réponse la choisit ; « Valider » la confirme (un toucher seul validait sans le vouloir)
+  function choisir(k) {
+    if (!P || P.fini || P.choisi !== -1 || !P.t0 || performance.now() - (P.vu || 0) < 350) return;
+    P.sel = P.sel === k ? -1 : k; redraw();
   }
   function repondre(k) {
-    if (!P || P.fini || P.choisi !== -1 || !P.t0) return;
-    cancelAnimationFrame(raf);
-    const q = P.qs[P.i], ms = Math.min(DUREE, Math.round(performance.now() - P.t0)), ok = k >= 0 && q.opts[k].ok;
-    const pts = ok ? Math.round((100 + 100 * (1 - ms / DUREE)) * q.x) : 0;
+    if (!P || P.fini || P.choisi !== -1 || !P.t0 || k < 0) return;
+    const q = P.qs[P.i], ms = Math.min(MAX_MS, Math.round(performance.now() - P.t0)), ok = q.opts[k].ok;
+    const pts = ok ? 100 * q.x : 0;
     P.choisi = k; P.rep.push({ ok, ms, pts });
     redraw();
-    clearTimeout(tSuiv); tSuiv = setTimeout(suivante, PAUSE);
   }
   function suivante() {
-    clearTimeout(tSuiv);
     if (!P || P.choisi === -1) return;
     if (P.i + 1 >= P.qs.length) return finir();
-    P.i++; P.t0 = 0; P.choisi = -1; precharger(P.i + 1); if (ici()) { draw(); window.scrollTo(0, 0); }
+    P.i++; P.t0 = 0; P.choisi = -1; P.sel = -1; precharger(P.i + 1); if (ici()) { draw(); window.scrollTo(0, 0); }
   }
   function finir() {
     P.fini = true;
     const score = P.rep.reduce((s, r) => s + r.pts, 0), bonnes = P.rep.filter(r => r.ok).length, ms = Math.round(P.rep.reduce((s, r) => s + r.ms, 0) / Math.max(1, P.rep.length));
     P.res = { jour: jourUTC(), score, bonnes, n: P.qs.length, ms, rep: P.rep.map(r => (r.ok ? 1 : 0)),
-      recap: P.qs.map((q, i) => ({ k: (q.t === 'cote' ? q.opts.slice().sort((x, y) => y.ok - x.ok).map(o => o.c) : q.cartes).map(c => c.key), b: q.opts.find(o => o.ok).l, t: q.t, ok: P.rep[i] ? P.rep[i].ok : false, ms: P.rep[i] ? P.rep[i].ms : DUREE })) };
+      recap: P.qs.map((q, i) => ({ k: (q.t === 'cote' ? q.opts.slice().sort((x, y) => y.ok - x.ok).map(o => o.c) : q.cartes).map(c => c.key), b: q.opts.find(o => o.ok).l, t: q.t, ok: P.rep[i] ? P.rep[i].ok : false, ms: P.rep[i] ? P.rep[i].ms : 0 })) };
     if (P.mode === 'defi') { const D = defis(); D[P.jeu] = P.res; save('quizDefi', D); envoyer(P.res); }
     if (ici()) { draw(); window.scrollTo(0, 0); }
   }
@@ -252,7 +242,7 @@
     const defi = d
       ? `<div class="panel qz-bloc"><div class="qz-defi"><div class="qz-dos fait"><b>${esc(nb(d.score))}</b></div><div><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(F('{0} bonnes réponses sur {1}. Prochain défi dans {2}.', d.bonnes, d.n, avant()))}</p></div></div>
          <div class="qz-ligne-btn"><button class="btn" data-qz="resultat">${esc(F('Voir mon résultat'))}</button></div></div>`
-      : `<div class="panel qz-bloc"><div class="qz-defi"><div class="qz-dos"><b>?</b></div><div><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(F('10 cartes, 10 secondes par question. Les mêmes pour tout le monde.'))}</p></div></div>
+      : `<div class="panel qz-bloc"><div class="qz-defi"><div class="qz-dos"><b>?</b></div><div><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(F('10 cartes, les mêmes pour tout le monde. Prends ton temps.'))}</p></div></div>
          <div class="qz-ligne-btn"><button class="btn primary" data-qz="defi">${esc(F('Jouer le défi'))}</button><span class="small">${esc(F('Une partie par jour. Nouveau défi dans {0}.', avant()))}</span></div></div>`;
     const ch = (k, v, l) => `<button class="chip${reglages[k] === v ? ' on' : ''}" data-qz="r" data-k="${k}" data-v="${v}" aria-pressed="${reglages[k] === v}">${esc(F(l))}</button>`;
     const entr = `<div class="panel qz-bloc"><h2 class="h2">${esc(F('M’entraîner'))}</h2>
@@ -274,24 +264,22 @@
     const derniere = rep ? P.rep[P.rep.length - 1] : null;
     let scene, reponses;
     if (q.t === 'cote') {
-      scene = `<div class="qz-duo">${q.opts.map((o, k) => `<button class="qz-choix-carte${rep ? (o.ok ? ' bonne' : k === P.choisi ? ' fausse' : '') : ''}" data-qz="rep" data-k="${k}"${rep ? ' disabled' : ''}>${cimg(o.c, { big: true, eager: true })}<span class="qz-nom">${esc(o.l)}</span>${rep ? `<span class="qz-px">${esc(eurC(price(o.c)))}</span>` : ''}</button>`).join('')}</div>`;
+      scene = `<div class="qz-duo">${q.opts.map((o, k) => `<button class="qz-choix-carte${rep ? (o.ok ? ' bonne' : k === P.choisi ? ' fausse' : '') : k === P.sel ? ' sel' : ''}" data-qz="rep" data-k="${k}" aria-pressed="${k === P.sel}"${rep ? ' disabled' : ''}>${cimg(o.c, { big: true, eager: true })}<span class="qz-nom">${esc(o.l)}</span>${rep ? `<span class="qz-px">${esc(eurC(price(o.c)))}</span>` : ''}</button>`).join('')}</div>`;
       reponses = '';
     } else {
-      scene = `<div class="qz-scene"><div class="qz-cadre${rep ? ' rep' : ''}">${carteQ(q.cartes[0], q)}
-        <svg viewBox="0 0 226 316" preserveAspectRatio="none" aria-hidden="true"><rect x="2" y="2" width="222" height="312" rx="14" class="fond"/><rect id="qz-r" x="2" y="2" width="222" height="312" rx="14" class="reste" pathLength="100" style="stroke-dasharray:${rep ? '0 100' : '100 100'}"/></svg></div></div>`;
+      scene = `<div class="qz-scene"><div class="qz-cadre">${carteQ(q.cartes[0], q)}</div></div>`;
       reponses = `<div class="qz-reponses" role="group">${q.opts.map((o, k) => {
-        const cls = rep ? (o.ok ? ' bonne' : k === P.choisi ? ' fausse' : '') : '';
+        const cls = rep ? (o.ok ? ' bonne' : k === P.choisi ? ' fausse' : '') : k === P.sel ? ' sel' : '';
         const marque = rep && o.ok ? '✓' : rep && k === P.choisi ? '✕' : 'ABCD'[k];
-        return `<button class="qz-rep${cls}" data-qz="rep" data-k="${k}"${rep ? ' disabled' : ''}><span class="l">${marque}</span><span class="t">${esc(o.l)}</span>${rep && o.ok && derniere.ok ? `<span class="pts">+${derniere.pts}</span>` : ''}</button>`;
+        return `<button class="qz-rep${cls}" data-qz="rep" data-k="${k}" aria-pressed="${k === P.sel}"${rep ? ' disabled' : ''}><span class="l">${marque}</span><span class="t">${esc(o.l)}</span>${rep && o.ok && derniere.ok ? `<span class="pts">+${derniere.pts}</span>` : ''}</button>`;
       }).join('')}</div>`;
     }
-    const chrono = `<span class="qz-chrono" id="qz-s">${rep ? (derniere.ms / 1000).toFixed(1).replace('.', ',') + ' s' : '10,0 s'}</span>`;
     const apres = rep
-      ? `<div class="qz-apres"><p>${derniere.ok ? '' : `<b class="loss">${esc(P.choisi === -2 ? F('Temps écoulé.') : F('Raté.'))}</b> `}${esc(q.info)}${q.x > 1 && derniere.ok ? ' ' + esc(F('Points doublés.')) : ''}</p><button class="btn small" data-qz="suivante">${esc(P.i + 1 >= P.qs.length ? F('Voir mon score') : F('Suivante'))}</button></div>`
-      : (q.x > 1 ? `<p class="qz-apres small">${esc(F('Question difficile : points doublés.'))}</p>` : '');
+      ? `<div class="qz-apres"><p>${derniere.ok ? '' : `<b class="loss">${esc(F('Raté.'))}</b> `}${esc(q.info)}${q.x > 1 && derniere.ok ? ' ' + esc(F('Points doublés.')) : ''}</p><button class="btn small" data-qz="suivante">${esc(P.i + 1 >= P.qs.length ? F('Voir mon score') : F('Suivante'))}</button></div>`
+      : `<div class="qz-valider"><button class="btn primary" data-qz="valider"${P.sel < 0 ? ' disabled' : ''}>${esc(F('Valider'))}</button>${q.x > 1 ? `<span class="small">${esc(F('Question difficile : points doublés.'))}</span>` : ''}</div>`;
     return `<div class="top">${fermer}<h1 class="title">${esc(titre)}</h1><span class="qz-score">${esc(nb(total))}</span></div>
       <div class="pad qz-etapes" aria-label="${esc(F('Question {0} sur {1}', P.i + 1, P.qs.length))}">${etapes}</div>
-      <div class="pad qz-q"><div class="qz-tete"><p class="qz-question">${esc(q.txt).replace(/ ([?:!])/g, '\u00a0$1')}</p>${chrono}</div>${scene}<div class="qz-bas">${q.t === 'cote' && !rep ? `<div class="qz-barre"><i id="qz-r" class="reste"></i></div>` : ''}${reponses}${apres}</div></div>`;
+      <div class="pad qz-q"><div class="qz-tete"><p class="qz-question">${esc(q.txt).replace(/ ([?:!])/g, '\u00a0$1')}</p></div>${scene}<div class="qz-bas">${reponses}${apres}</div></div>`;
   }
 
   function vueResultat(res, enDirect) {
@@ -335,27 +323,18 @@
     else html = vueAccueil();
     app.innerHTML = html;
     document.title = tr('Quiz') + ' · CallIt!';
-    if (P && !P.fini && P.choisi === -1 && !P.t0) attendreImages();
+    if (P && !P.fini && P.choisi === -1 && !P.t0) { lancerChrono(); P.vu = performance.now(); }
   }
-  // Le chrono part quand les images de la question sont affichées (au plus 3 s d'attente)
-  function attendreImages() {
-    const imgs = [...app.querySelectorAll('.qz-carte img, .qz-choix-carte img')];
-    let fait = false; const go = () => { if (fait || !P || P.t0) return; fait = true; lancerChrono(); };
-    const prets = () => imgs.every(im => im.complete);
-    if (!imgs.length || prets()) return go();
-    imgs.forEach(im => { im.addEventListener('load', () => { if (prets()) go(); }); im.addEventListener('error', () => setTimeout(() => { if (prets()) go(); }, 300)); });
-    setTimeout(go, 3000);
-  }
-
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-qz]'); if (!b || !ici()) return;
     e.preventDefault();
     const a = b.dataset.qz;
     if (a === 'defi') demarrer('defi');
     else if (a === 'entrainement') demarrer('entrainement');
-    else if (a === 'rep') repondre(+b.dataset.k);
+    else if (a === 'rep') choisir(+b.dataset.k);
+    else if (a === 'valider') repondre(P ? P.sel : -1);
     else if (a === 'suivante') suivante();
-    else if (a === 'quitter') ask(F('Quitter la partie ?') + (P && P.mode === 'defi' ? ' ' + F('Le défi du jour compte comme joué.') : ''), F('Quitter'), () => { cancelAnimationFrame(raf); clearTimeout(tSuiv); if (P && P.mode === 'defi') { while (P.rep.length < P.qs.length) P.rep.push({ ok: false, ms: DUREE, pts: 0 }); finir(); } else { P = null; draw(); } });
+    else if (a === 'quitter') ask(F('Quitter la partie ?') + (P && P.mode === 'defi' ? ' ' + F('Le défi du jour compte comme joué.') : ''), F('Quitter'), () => { if (P && P.mode === 'defi') { while (P.rep.length < P.qs.length) P.rep.push({ ok: false, ms: 0, pts: 0 }); finir(); } else { P = null; draw(); } });
     else if (a === 'accueil') { P = null; if (parseHash().parts[1]) location.hash = '#/quiz'; else draw(); window.scrollTo(0, 0); }
     else if (a === 'resultat') location.hash = '#/quiz/resultat';
     else if (a === 'partager') partager();
@@ -366,11 +345,11 @@
   document.addEventListener('keydown', e => {
     if (!ici() || !P || P.fini || e.target.closest('input,textarea')) return;
     const k = '1234'.indexOf(e.key) >= 0 ? '1234'.indexOf(e.key) : 'abcd'.indexOf(e.key.toLowerCase());
-    if (P.choisi === -1 && k >= 0 && k < P.qs[P.i].opts.length) { e.preventDefault(); repondre(k); }
-    else if (P.choisi !== -1 && e.key === 'Enter') { e.preventDefault(); suivante(); }
+    if (P.choisi === -1 && k >= 0 && k < P.qs[P.i].opts.length) { e.preventDefault(); P.vu = 0; choisir(k); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (P.choisi !== -1) suivante(); else if (P.sel >= 0) repondre(P.sel); }
   });
   // Quitter l'écran pendant une question : la partie d'entraînement s'arrête, le défi garde sa place
-  window.addEventListener('hashchange', () => { if (!ici()) { if (P && !P.fini && P.mode === 'defi' && P.choisi === -1 && P.t0) repondre(-2); cancelAnimationFrame(raf); clearTimeout(tSuiv); if (P && !P.fini && P.mode !== 'defi') P = null; } });
+  window.addEventListener('hashchange', () => { if (!ici() && P && !P.fini && P.mode !== 'defi') P = null; });
   window.addEventListener('callit:jeu', () => { POOL = null; CL = null; clCharge = ''; });
 
   const baseRender = render;

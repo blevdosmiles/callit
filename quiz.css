@@ -1,5 +1,5 @@
 /* CallIt! · Quiz sur les cartes (quiz.js, 06/12/2026) : mêmes valeurs que le modèle d'écran (blocs 18 px, boutons en
-   pilule 44 px, Fraunces pour les titres). Le chrono est le contour vert de la carte qui se vide. */
+   pilule 44 px, Fraunces pour les titres). Pas de chrono : on choisit une réponse, puis « Valider ». */
 .qz-gc { margin: 0 0 10px; }
 /* Choix du jeu sur une seule ligne qui défile (sur l'accueil c'est une grille) */
 .qz-gc .gamechips.chips { display: flex; flex-wrap: nowrap; overflow-x: auto; margin-top: 0; gap: 6px; scrollbar-width: none; margin-right: -16px; padding-right: 16px; }
@@ -40,15 +40,8 @@
 .qz-q { display: flex; flex-direction: column; gap: 10px; padding-bottom: 24px; }
 .qz-tete { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
 .qz-question { font-family: var(--serif); font-weight: 700; font-size: 22px; line-height: 1.2; margin: 6px 0 0; text-align: center; }
-.qz-chrono { font-size: var(--t-s); font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
 .qz-scene { display: flex; justify-content: center; }
 .qz-cadre { position: relative; width: min(246px, 62vw); aspect-ratio: 63 / 88; }
-.qz-cadre > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.qz-cadre rect { fill: none; stroke-width: 3; vector-effect: non-scaling-stroke; }
-.qz-cadre rect.fond { stroke: var(--line); }
-.qz-cadre.rep rect.reste { display: none; }
-.qz-cadre rect.reste { stroke: var(--gain); stroke-linecap: round; transform: translate(226px, 0) scale(-1, 1); }
-.qz-cadre rect.reste.fin, .qz-barre .reste.fin { stroke: var(--loss); background: var(--loss); }
 .qz-carte { position: absolute; inset: 3.6% 3.6%; border-radius: 4.5% / 3.2%; overflow: hidden; box-shadow: 0 10px 26px rgba(0,0,0,.22); background: var(--soft); }
 .qz-carte .cimg { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
 .qz-carte .cimg img { width: 100%; height: 100%; object-fit: cover; }
@@ -63,6 +56,11 @@
 .qz-rep .l { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); flex: none; }
 .qz-rep .t { flex: 1; }
 .qz-rep .pts { font-variant-numeric: tabular-nums; }
+.qz-rep.sel { background: color-mix(in srgb, var(--ink) 8%, var(--surface)); }
+.qz-rep.sel .l { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.qz-valider { display: flex; align-items: center; gap: 12px; }
+.qz-valider .btn:disabled { opacity: .4; cursor: default; }
+.qz-valider .small { margin: 0; }
 .qz-rep.bonne { background: color-mix(in srgb, var(--gain) 13%, var(--surface)); color: var(--gain); }
 .qz-rep.bonne .l { background: var(--gain); border-color: var(--gain); color: #fff; }
 .qz-rep.fausse { background: color-mix(in srgb, var(--loss) 11%, var(--surface)); color: var(--loss); }
@@ -81,12 +79,11 @@ p.qz-apres { justify-content: center; }
 .qz-choix-carte .cimg { border-radius: 6px; }
 .qz-choix-carte .qz-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qz-choix-carte .qz-px { font-size: var(--t-m); font-variant-numeric: tabular-nums; }
+.qz-choix-carte.sel { border-color: var(--ink); }
 .qz-choix-carte.bonne { border-color: var(--gain); }
 .qz-choix-carte.bonne .qz-px { color: var(--gain); }
 .qz-choix-carte.fausse { border-color: var(--loss); }
 .qz-choix-carte:disabled { cursor: default; opacity: 1; }
-.qz-barre { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
-.qz-barre .reste { display: block; height: 100%; width: 100%; background: var(--gain); }
 
 /* Résultat */
 .qz-tot { display: flex; align-items: baseline; gap: 8px; }

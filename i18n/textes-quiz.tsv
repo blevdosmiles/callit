@@ -19,7 +19,6 @@ Défi du jour	Daily challenge	Tagesherausforderung	Reto del día	Sfida del giorn
 {0} bonnes réponses sur {1}. Prochain défi dans {2}.	{0} right answers out of {1}. Next challenge in {2}.	{0} von {1} richtig. Nächste Herausforderung in {2}.	{0} respuestas correctas de {1}. Próximo reto en {2}.	{0} risposte giuste su {1}. Prossima sfida tra {2}.
 Voir mon résultat	See my result	Mein Ergebnis ansehen	Ver mi resultado	Vedi il mio risultato
 Partager mon score	Share my score	Meine Punkte teilen	Compartir mi puntuación	Condividi il mio punteggio
-10 cartes, 10 secondes par question. Les mêmes pour tout le monde.	10 cards, 10 seconds per question. The same for everyone.	10 Karten, 10 Sekunden pro Frage. Für alle gleich.	10 cartas, 10 segundos por pregunta. Las mismas para todos.	10 carte, 10 secondi per domanda. Le stesse per tutti.
 Jouer le défi	Play the challenge	Herausforderung spielen	Jugar el reto	Gioca la sfida
 Une partie par jour. Nouveau défi dans {0}.	One game a day. New challenge in {0}.	Ein Spiel pro Tag. Neue Herausforderung in {0}.	Una partida al día. Nuevo reto en {0}.	Una partita al giorno. Nuova sfida tra {0}.
 M’entraîner	Practice	Üben	Practicar	Allenarmi
@@ -28,7 +27,6 @@ Sans limite de parties, hors classement.	Unlimited games, not ranked.	Unbegrenzt
 Quiz	Quiz	Quiz	Quiz	Quiz
 Entraînement	Practice	Übung	Práctica	Allenamento
 Quitter la partie	Quit the game	Spiel beenden	Salir de la partida	Esci dalla partita
-Temps écoulé.	Time's up.	Zeit abgelaufen.	Se acabó el tiempo.	Tempo scaduto.
 Raté.	Wrong.	Falsch.	Fallo.	Sbagliato.
 Points doublés.	Double points.	Doppelte Punkte.	Puntos dobles.	Punti doppi.
 Voir mon score	See my score	Meine Punkte ansehen	Ver mi puntuación	Vedi il mio punteggio
@@ -51,3 +49,4 @@ Cotes	Values	Werte	Valores	Valori
 Années	Years	Jahre	Años	Anni
 Numéros	Numbers	Nummern	Números	Numeri
 Plus chère que {0}	Worth more than {0}	Mehr wert als {0}	Vale más que {0}	Vale più di {0}
+10 cartes, les mêmes pour tout le monde. Prends ton temps.	10 cards, the same for everyone. Take your time.	10 Karten, für alle gleich. Lass dir Zeit.	10 cartas, las mismas para todos. Tómate tu tiempo.	10 carte, le stesse per tutti. Prenditi il tuo tempo.
