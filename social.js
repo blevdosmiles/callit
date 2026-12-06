@@ -509,7 +509,8 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
         if (!sc._vu) { bg._neb = false; return; }
         if (bg._neb || document.querySelectorAll('.so-scene .aa-bg canvas.aa-gl').length >= SC_MAX) return; bg._neb = true;
         const vivant = () => sc.isConnected && sc._vu;
-        couleursAvatar(sc.dataset.src).then(u => { if (vivant()) { CallItAttente.nebuleuse(sc, bg, u, vivant, true); sc.classList.add('neb'); } else bg._neb = false; });
+        const src = sc.dataset.src || (sc.querySelector('.so-tilt img') || {}).src; // fiche Découvrir : l'image de la carte affichée
+        (src && !/^data:/.test(src) ? (window.CallItCouleursImage || couleursAvatar)(src) : Promise.resolve(null)).then(u => { if (vivant()) { CallItAttente.nebuleuse(sc, bg, u, vivant, true); sc.classList.add('neb'); } else bg._neb = false; });
       });
     }, { threshold: [0, .35, .7] });
     document.querySelectorAll('.so-scene').forEach(sc => scIO.observe(sc));
@@ -521,9 +522,9 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   function pencher(duo, rx, ry) {
     duo.querySelectorAll('.so-tilt').forEach(t => { t.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`; t.style.setProperty('--rx', rx); t.style.setProperty('--ry', ry); });
   }
-  let geste = null;
+  let geste = null; const TIENT = '.so-scene .so-duo, .so-scene .dc-mur'; // photos d'un post, carte d'une fiche Découvrir
   document.addEventListener('pointerdown', e => {
-    const duo = e.target.closest && e.target.closest('.so-scene .so-duo'); if (!duo || calme()) return;
+    const duo = e.target.closest && e.target.closest(TIENT); if (!duo || calme()) return;
     geste = { duo, x: e.clientX, y: e.clientY, m: 0 }; duo.classList.add('tient');
   });
   document.addEventListener('pointermove', e => {
@@ -531,15 +532,15 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (geste) { const dx = e.clientX - geste.x, dy = e.clientY - geste.y; geste.m = Math.max(geste.m, Math.abs(dx), Math.abs(dy));
       pencher(geste.duo, Math.max(-14, Math.min(14, -dy * .2)), Math.max(-22, Math.min(22, dx * .3))); return; }
     if (e.pointerType !== 'mouse') return;
-    const duo = e.target.closest && e.target.closest('.so-scene .so-duo');
-    document.querySelectorAll('.so-duo.survol').forEach(d => { if (d !== duo) { d.classList.remove('survol'); pencher(d, 0, 0); } });
+    const duo = e.target.closest && e.target.closest(TIENT);
+    document.querySelectorAll('.survol').forEach(d => { if (d !== duo) { d.classList.remove('survol'); pencher(d, 0, 0); } });
     if (!duo) return; duo.classList.add('survol');
     const r = duo.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - .5, py = (e.clientY - r.top) / r.height - .5;
     pencher(duo, -py * 16, px * 22);
   });
   const lacher = () => { if (!geste) return; const g = geste; geste = null; g.duo.classList.remove('tient'); if (g.m > 6) g.duo._glisse = true; pencher(g.duo, 0, 0); setTimeout(() => { g.duo._glisse = false; }, 50); };
   document.addEventListener('pointerup', lacher); document.addEventListener('pointercancel', lacher);
-  document.addEventListener('click', e => { const duo = e.target.closest && e.target.closest('.so-duo'); if (duo && duo._glisse) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  document.addEventListener('click', e => { const duo = e.target.closest && e.target.closest(TIENT); if (duo && duo._glisse) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 
   /* ---------- Écrans ---------- */
   // « Découvrir » (05/12/2026) : cartes, histoire et bonnes affaires de mes envies, sans compte (decouvrir.js)

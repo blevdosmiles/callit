@@ -49,3 +49,16 @@
 @media (min-width: 600px) {
   .dc-tl { grid-template-columns: repeat(3, minmax(0, 150px)); gap: 16px; }
 }
+
+/* Fiches sur la nébuleuse, comme les posts du fil (06/12/2026) : la carte est à ses couleurs, on l'incline au doigt (social.js) */
+.dc-scene { padding: 0; margin: 0; }
+.dc-scene .dc-mur, :root[data-theme="dark"] .dc-scene .dc-mur { background: none; color: #f4f2ee; padding: 26px 16px 24px; perspective: 900px; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.dc-scene .so-tilt { flex: none; border-radius: 8px; }
+.dc-scene .dc-mur .cimg { box-shadow: none; padding: 0; background: none; }
+.dc-scene .dc-mur .cimg img { border-radius: 0; }
+.dc-scene .heart { background: rgba(10, 9, 14, .45); color: #f4f2ee; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.dc-scene .dc-date { text-shadow: 0 2px 12px rgba(0, 0, 0, .4); }
+.dc-prods { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.dc-prods li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.dc-prods li svg { flex: none; color: var(--muted); }
+.dc-prods small { color: var(--muted); }

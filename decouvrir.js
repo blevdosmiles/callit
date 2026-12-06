@@ -98,9 +98,13 @@
   /* ---------- Fiches « cartel » ---------- */
   const partager = (url, titre) => `<button class="iconbtn dc-part" data-dc="partager" data-u="${esc(url)}" data-t="${esc(titre)}" aria-label="${esc(tr('Partager'))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0-4 4m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>`;
   const carteHref = c => '#/carte/' + encodeURIComponent(c.key);
+  // La carte sur la nébuleuse à ses couleurs, qu'on incline au doigt comme dans le fil (06/12/2026, Jérémie : « pareil pour les autres cartes »)
+  const murCarte = c => `<a class="dc-mur" href="${carteHref(c)}"><span class="so-tilt">${cimg(c, { big: true })}<i class="so-reflet" aria-hidden="true"></i></span></a>`;
+  // Produits d'une sortie, avec le pictogramme de leur sorte (pas de photo : les visuels ne sont pas encore publiés)
+  const sorteProduit = n => /présentoir|display/i.test(n) ? 'Displays' : /élite|elite/i.test(n) ? 'ETB' : /blister/i.test(n) ? 'Blisters' : /deck/i.test(n) ? 'Decks' : /tin\b|boîte métal/i.test(n) ? 'Tins' : /booster/i.test(n) ? 'Boosters' : 'Coffrets';
   function fiche({ c, mur, sorte, droite, titre, corps, src, bouton, href, part }) {
-    const m = mur || `<a class="dc-mur" href="${carteHref(c)}">${cimg(c, { big: true })}</a>`;
-    return `<article class="dc-fi"><div class="dc-murw">${m}${c ? heartBtn(c.key) : ''}</div><div class="dc-cartel">
+    const m = mur || murCarte(c);
+    return `<article class="dc-fi"><div class="dc-murw so-scene dc-scene"><div class="aa-bg" aria-hidden="true"></div>${m}${c ? heartBtn(c.key) : ''}</div><div class="dc-cartel">
       <p class="dc-sorte"><b>${esc(tr(sorte))}</b><span>${esc(droite || '')}</span></p>
       <h2 class="dc-titre">${titre}</h2>${corps || ''}${src ? `<p class="dc-src">${src}</p>` : ''}
       <div class="dc-acts">${bouton ? `<a class="btn primary" href="${href}">${esc(tr(bouton))}</a>` : ''}<span class="grow"></span>${part ? partager(part[0], part[1]) : ''}</div></div></article>`;
@@ -146,7 +150,7 @@
     const liens = A[a.name] || {}, noms = { site: tr('Son site'), x: 'X', instagram: 'Instagram', bluesky: 'Bluesky', pixiv: 'pixiv' };
     const ln = Object.keys(noms).filter(k => liens[k]).map(k => `<a href="${esc(liens[k])}" target="_blank" rel="noopener">${esc(noms[k])}</a>`).join('');
     const n = CARDS.filter(x => x.i === a.i).length;
-    return `<article class="dc-fi"><div class="dc-murw"><a class="dc-mur" href="${carteHref(c)}">${cimg(c, { big: true })}</a>${heartBtn(c.key)}</div><div class="dc-cartel">
+    return `<article class="dc-fi"><div class="dc-murw so-scene dc-scene"><div class="aa-bg" aria-hidden="true"></div>${murCarte(c)}${heartBtn(c.key)}</div><div class="dc-cartel">
       <p class="dc-sorte"><b>${esc(tr('Illustrateur'))}</b><span>${esc(setName(c.set))}</span></p>
       <h2 class="dc-titre">${esc(F('{0} a dessiné cette carte', a.name))}</h2>
       <p class="dc-p">${esc(F('{0} cartes à son nom dans CallIt!.', n.toLocaleString(LOCALE)))}</p>
@@ -165,8 +169,8 @@
     const src = (s.src || [])[0];
     const mur = `<a class="dc-mur dc-date" href="#/sorties">${s.d.length > 7 ? `<b>${d.getDate()}</b>` : ''}<span>${esc(mois)}</span></a>`;
     return fiche({ mur, sorte: 'Sortie', droite: (GAMES[GAME] ? GAMES[GAME].name : '') + ', ' + tr(s.zone === 'jp' ? 'Japon' : 'Europe'), titre: esc(nom),
-      corps: s.info && UI === 'fr' ? `<p class="dc-p">${esc(s.info)}</p>` : '', src: src ? `${esc(tr('Source :'))} <a href="${esc(src.u)}" target="_blank" rel="noopener">${esc(src.t)}</a>` : '',
-      bouton: 'Me prévenir', href: '#/sorties' });
+      corps: (s.info && UI === 'fr' ? `<p class="dc-p">${esc(s.info)}</p>` : '') + ((s.p || []).length ? `<ul class="dc-prods">${s.p.map(([n, q]) => `<li>${typeof SEAL_ICON === 'function' ? SEAL_ICON(sorteProduit(n), 20) : ''}<span>${esc(tr(n))}${q ? ` <small>× ${q}</small>` : ''}</span></li>`).join('')}</ul>` : ''), src: src ? `${esc(tr('Source :'))} <a href="${esc(src.u)}" target="_blank" rel="noopener">${esc(src.t)}</a>` : '',
+      bouton: 'Me prévenir', href: '#/sorties', part: [location.origin + location.pathname + '#/sorties', nom] });
   }
 
   function html(redraw) {
