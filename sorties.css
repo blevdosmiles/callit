@@ -45,3 +45,16 @@ body[data-face="galerie"] .so-liste { border-color: transparent; }
 .so-card.fut .so-date .d { color: var(--gain); }
 .btn.so-on { color: var(--gain); background: color-mix(in srgb, var(--gain) 12%, transparent); }
 .so-btns .btn.small[data-rappel]:not(.so-on) { color: var(--gain); border-color: var(--gain); }
+/* Classement par type de produit (#/rendement, 6/12/2026) : nombre de produits discret dans le filtre */
+.chip .ev-nb { font-weight: 400; opacity: .6; margin-left: 2px; font-variant-numeric: tabular-nums; }
+/* Photo du produit dans le classement (mêmes photos que la salle 3D) */
+.line .thumb.seal.ev-photo { height: 62px; background: transparent; }
+.ev-ph { display: block; object-fit: contain; background-size: auto 100%; background-position: left center; background-repeat: no-repeat; border-radius: 3px; }
+/* Liens d'achat sous chaque produit du classement : eBay puis Amazon, dans la même carte */
+.ev-item { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-m); overflow: hidden; }
+.ev-item > .line { border: 0; border-radius: 0; background: transparent; }
+.ev-achat { display: flex; align-items: center; column-gap: 12px; padding: 7px 12px 8px 14px; flex-wrap: wrap; row-gap: 2px; border-top: 1px solid var(--line); font-size: 13px; }
+.ev-achat a { font-weight: 600; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.ev-achat a:hover { text-decoration: underline; }
+.ev-ach-lab { color: var(--muted); }
+.ev-ach-tag { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }

@@ -24,6 +24,9 @@
     fetch('data/' + nom + '.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (j) { set(j); render(); } }).catch(() => { got[nom] = 0; });
   }
   const taux = () => { if (!TAUX) charge('taux_drop', j => { TAUX = j; EV.clear(); }); return TAUX; };
+  // Photos des produits (les mêmes que les boîtes de la salle 3D : salle3d/boites/index.json, PR #282)
+  let PHOTOS = null;
+  const photos = () => { if (!PHOTOS) { if (!got.ph) { got.ph = 1; fetch('salle3d/boites/index.json').then(r => r.ok ? r.json() : null).then(j => { if (j) { PHOTOS = j.actif && j.p ? j.p : {}; if (route() === 'rendement') render(); } }).catch(() => { got.ph = 0; }); } } return PHOTOS; };
   const sorties = () => { if (!SORTIES) charge('sorties', j => { SORTIES = j; }); return SORTIES; };
 
   const RAR = {
@@ -148,10 +151,54 @@
     }
     return out.sort((a, b) => b.k.part - a.k.part);
   }
-  function ligne({ x, k }) {
-    const t = k.e.top[0];
-    return `<a class="line" href="#/scelle/${x.id}"><span class="thumb seal">${sealPic(x, 26)}</span><span class="mid"><b>${esc(x.name)}</b><span>${F('{0} de cartes rares pour {1}', eur(k.total), eur(k.prix))}</span>${t ? `<span>${F('Carte phare : {0}, {1}', esc(cardName(t.c)), eur(t.p))}</span>` : ''}</span><span class="px"><b class="num ${k.part >= 1 ? 'gain' : ''}">${Math.round(k.part * 100)} %</b><span>${tr('de son prix')}</span></span></a>`;
+  /* Type de produit pour le classement (6/12/2026, demande de Jérémie : « par UPC, ETB, bundle… ») : lu dans le nom,
+     comme le nombre de boosters. Displays = boîtes de 36 ou 18 boosters et caisses de 24 boosters sous blister. */
+  const TYPES = [
+    ['display', 'Displays', 'Displays'], ['etb', 'ETB', 'ETB'], ['bundle', 'Bundles', 'Boosters'],
+    ['coffret', 'Coffrets et UPC', 'Coffrets'], ['blister', 'Blisters', 'Blisters'], ['booster', 'Boosters', 'Boosters']
+  ];
+  function typeDe(x) {
+    const n = x.name;
+    if (/Booster Box|Sleeved Booster Case$/i.test(n)) return 'display';
+    if (/Elite Trainer Box$/i.test(n)) return 'etb';
+    if (/Booster Bundle$/i.test(n)) return 'bundle';
+    if (/Blister$/i.test(n)) return 'blister';
+    if (/Booster$/i.test(n)) return 'booster';
+    return 'coffret';
   }
+  // Dans un groupe, le type est déjà dans le titre : « Black Bolt Elite Trainer Box » devient « Black Bolt »
+  function nomCourt(x) {
+    const ty = typeDe(x); if (ty === 'coffret' || ty === 'blister') return x.name;
+    const n = x.name.replace(/\s*\(\d+ Boosters?\)/i, '');
+    const v = /Enhanced/i.test(n) ? ' (Enhanced)' : /Sleeved/i.test(n) ? ' · ' + tr('sous blister') : '';
+    const c = n.replace(/\s*(Enhanced Booster Box|Booster Box|24 Sleeved Booster Case|Elite Trainer Box|Booster Bundle|Sleeved Booster|Booster)$/i, '');
+    return c && c !== n ? c + v : x.name;
+  }
+  // Vignette photo : pour une boîte (mode « b »), l'image a la face puis le côté : on ne montre que la face (largeur = hauteur × ra)
+  function vignette(x) {
+    const P = photos(); let v = P && P[x.id];
+    // Display de 18 boosters ou caisse de 24 sans photo : celle du display de 36 du même set (même visuel), choix de Jérémie du 6/12
+    if (!v && P && typeDe(x) === 'display') { const nm = x.name.replace(/\s*\(\d+ Boosters?\)$/i, '').replace(/24 Sleeved Booster Case$/i, 'Booster Box'); const y = SEALED.items.find(z => z.name === nm && !z.asia); v = y && P[y.id]; }
+    if (!Array.isArray(v) || !/^\d+[dt]?$/.test(String(v[0]))) return '';
+    const ra = +v[1] || 1, W = 50, H = 58, w = Math.min(W, H * ra), h = w / ra, u = 'salle3d/boites/' + v[0] + '.webp';
+    return v[3] === 'b' ? `<span class="ev-ph" style="width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;background-image:url('${u}')"></span>`
+      : `<img class="ev-ph" src="${u}" alt="" loading="lazy" style="width:${w.toFixed(1)}px;height:${h.toFixed(1)}px">`;
+  }
+  function ligne({ x, k }, court) {
+    const t = k.e.top[0], ph = court ? vignette(x) : '';
+    return `<a class="line" href="#/scelle/${x.id}" title="${esc(x.name)}"><span class="thumb seal${ph ? ' ev-photo' : ''}">${ph || sealPic(x, 26)}</span><span class="mid"><b>${esc(court ? nomCourt(x) : x.name)}</b><span>${court ? F(k.b.n > 1 ? '{0} boosters' : '{0} booster', nb(k.b.n)) + ' · ' + F('{0} de cartes rares', eur(k.total)) : F('{0} de cartes rares pour {1}', eur(k.total), eur(k.prix))}</span>${t ? `<span>${F('Carte phare : {0}, {1}', esc(cardName(t.c)), eur(t.p))}</span>` : ''}</span><span class="px"><b class="num ${k.part >= 1 ? 'gain' : ''}">${Math.round(k.part * 100)} %</b><span>${court ? F('de {0}', eur(k.prix)) : tr('de son prix')}</span></span></a>`;
+  }
+  /* Liens pour acheter le produit (6/12/2026, demande de Jérémie) : eBay d'abord, puis Amazon, signalés « lien partenaire ».
+     eBay : la recherche de la fiche du produit, dans la langue des cartes choisie ; Amazon : du pays du lecteur (revenus.js). */
+  function achat(x) {
+    const e = typeof ebayLink === 'function' ? ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(x.name + ' ' + (EBAY_WORD[S.nameLang] || ''))}`) : null;
+    const R = window.CallItRevenus, a = R && R.shopLink ? R.shopLink('amazon', 'Pokémon ' + x.name) : null;
+    const lien = (l, nom) => `<a href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${nom} ↗</a>`;
+    const L = [e && lien(e, 'eBay'), a && lien(a, 'Amazon')].filter(Boolean); if (!L.length) return '';
+    const part = (e && e.partner) || (a && a.partner);
+    return `<div class="ev-achat"><span class="ev-ach-lab">${tr('Acheter sur')}</span>${L.join('')}<span class="ev-ach-tag">${esc(part ? tr('liens partenaires') : tr('liens externes'))}</span></div>`;
+  }
+  const ligneAchat = r => `<div class="ev-item">${ligne(r, 1)}${achat(r.x)}</div>`;
   function blocMarche() {
     if (!PKM) return '';
     const L = classement(); if (!L || !L.length) return '';
@@ -168,13 +215,27 @@
       return i < 0 ? html : html.slice(0, i) + bloc + html.slice(i);
     };
   }
+  let typeVu = 'tout';
   function vueRendement() {
-    const L = classement();
-    const corps = !L ? `<div class="pad"><div class="note">${tr('Chargement…')}</div></div>` : !L.length ? `<div class="pad"><div class="note">${tr('Pas encore de calcul disponible.')}</div></div>`
-      : `<div class="pad"><p class="summary" style="margin-top:0">${tr('Valeur moyenne des cartes rares qu’on tire en ouvrant le produit, comparée à sa cote. Au-dessus de 100 %, ouvrir rapporte en moyenne plus que revendre fermé.')}</p></div>
-    <div class="list">${L.slice(0, 80).map(ligne).join('')}</div>
+    const L = classement(); photos();
+    let corps = `<div class="pad"><div class="note">${tr('Chargement…')}</div></div>`, chips = '';
+    if (L && !L.length) corps = `<div class="pad"><div class="note">${tr('Pas encore de calcul disponible.')}</div></div>`;
+    else if (L) {
+      const par = new Map(TYPES.map(([k]) => [k, []])); L.forEach(r => par.get(typeDe(r.x)).push(r));
+      const presents = TYPES.filter(([k]) => par.get(k).length);
+      if (typeVu !== 'tout' && !par.get(typeVu).length) typeVu = 'tout';
+      chips = [['tout', 'Tout'], ...presents].map(([k, n]) => `<button class="chip ${typeVu === k ? 'on' : ''}" data-ty="${k}">${esc(tr(n))}${k === 'tout' ? '' : ` <span class="ev-nb">${par.get(k).length}</span>`}</button>`).join('');
+      const entete = (k, n, nbre) => `<div class="sect between"><h2 class="h2" style="font-family:var(--sans)">${esc(tr(n))}</h2><span class="sub">${F(nbre > 1 ? '{0} produits' : '{0} produit', nbre)}</span></div>`;
+      const listes = typeVu === 'tout'
+        ? presents.map(([k, n]) => { const A = par.get(k); return entete(k, n, A.length) + `<div class="list">${A.slice(0, 3).map(ligneAchat).join('')}</div>`
+          + (A.length > 3 ? `<div class="pad" style="margin-top:8px"><button class="btn small" data-ty="${k}">${F('Voir les {0}', A.length)}</button></div>` : ''); }).join('')
+        : (([k, n]) => entete(k, n, par.get(k).length) + `<div class="list">${par.get(k).map(ligneAchat).join('')}</div>`)(TYPES.find(([k]) => k === typeVu));
+      corps = `<div class="pad"><p class="summary" style="margin-top:10px">${tr('Valeur moyenne des cartes rares qu’on tire en ouvrant le produit, comparée à sa cote. Au-dessus de 100 %, ouvrir rapporte en moyenne plus que revendre fermé.')}</p></div>
+    ${listes}
     <div class="pad" style="margin-top:12px"><div class="note">${tr('Taux de tirage : articles « Pull Rates » de TCGplayer, cités sur chaque fiche. Seuls les produits dont on connaît le nombre de boosters sont classés.')}</div></div>`;
-    return `<div class="top">${backBtn()}<h1 class="title">${tr('Ce qu’on tire en moyenne')}</h1></div>${corps}${tabs('')}`;
+    }
+    return `<div class="top">${backBtn()}<h1 class="title">${tr('Ce qu’on tire en moyenne')}</h1></div>
+    ${chips ? `<div class="pad chips scroll" style="margin-top:4px">${chips}</div>` : ''}${corps}${tabs('')}`;
   }
 
   /* ---------- Écran Sorties ---------- */
@@ -268,6 +329,10 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-so]'); if (!b || route() !== 'sorties') return;
     e.preventDefault(); zone = b.dataset.so; render();
+  });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-ty]'); if (!b || route() !== 'rendement') return;
+    e.preventDefault(); typeVu = b.dataset.ty; render(); window.scrollTo(0, 0);
   });
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-rappel]'); if (!b || route() !== 'sorties') return;
