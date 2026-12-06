@@ -691,9 +691,32 @@
     if (v.length >= 2) { const [p, q] = v; return { two: true, d: Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ang: Math.atan2(q[1] - p[1], q[0] - p[0]), m: [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] }; }
     return { two: false, m: v[0] };
   };
+  /* Défiler la page ne bouge plus rien (06/12/2026, « faudra vérifier qu'en scrollant tout ne dégage pas ») : au doigt, la
+     photo, ses ronds et les loupes laissent défiler la page ; un geste ne part que si le doigt reste posé un instant
+     (CTR_HOLD, comme les traits du centrage) avant de glisser, ou si deux doigts se posent (agrandir, tourner). */
+  const HOLD = typeof CTR_HOLD === 'number' ? CTR_HOLD : 220;
+  let RW = null; // doigt posé, geste pas encore décidé
+  const vise = t => t && t.closest && (t.closest('#rdview') || t.closest('canvas.rd-loupe'));
   document.addEventListener('pointerdown', e => {
+    if (!RD.open || e.pointerType !== 'touch' || !vise(e.target)) return;
+    if (RW && RW.id !== e.pointerId && !CD) { const w = RW; RW = null; downReel(w.ev); downReel(e); return; } // 2e doigt : on agrandit / tourne
+    if (CD || PTS.size) { downReel(e); return; }
+    RW = { id: e.pointerId, t0: e.timeStamp, x: e.clientX, y: e.clientY, ev: { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, target: e.target, preventDefault() {} } };
+  });
+  document.addEventListener('pointermove', e => {
+    if (!RW || e.pointerId !== RW.id) return;
+    if (Math.hypot(e.clientX - RW.x, e.clientY - RW.y) < 4) return;
+    const w = RW; RW = null; if (e.timeStamp - w.t0 < HOLD) return; // parti tout de suite : la page défile
+    downReel(w.ev);
+  });
+  ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, e => { if (RW && e.pointerId === RW.id) RW = null; }));
+  document.addEventListener('touchstart', e => { if (RD.open && e.touches.length >= 2 && vise(e.target) && e.cancelable) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (RD.open && (CD || PTS.size) && e.cancelable) e.preventDefault(); }, { passive: false });
+  document.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') downReel(e); });
+  function downReel(e) {
     if (!RD.open || !e.target.closest) return;
     const onView = e.target.closest('#rdview'), lp = e.target.closest('canvas.rd-loupe'); if (!onView && !lp) return;
+    push('c'); RD.main = true;
     // Un coin verrouillé : la photo ne glisse plus (sinon tous les coins bougeraient avec elle), le doigt fait défiler la page
     if (onView && RD.lock.size && !coinPres(e)) return;
     e.preventDefault();
@@ -710,7 +733,7 @@
       if (be >= 0) { CD = { id: e.pointerId, e: be, xy: [e.clientX, e.clientY], rond: true }; try { G.v.setPointerCapture(e.pointerId); } catch (er) {} refresh(); return; }
     }
     PTS.set(e.pointerId, { xy: [e.clientX, e.clientY], gain: 1 }); g0 = gesture();
-  });
+  }
   document.addEventListener('pointermove', e => {
     const pt = PTS.get(e.pointerId); if (!pt || !g0) return; pt.xy = [e.clientX, e.clientY];
     const G = geo(); if (!G) return; const g = gesture();
@@ -774,8 +797,15 @@
   };
   document.addEventListener('pointerdown', e => {
     const b = RD.open && e.target.closest && e.target.closest('[data-rc]'); if (!b) return; e.preventDefault();
-    const i = +b.dataset.rc, k = b.dataset.k; rnStop(); coinPas(i, k); rnT = setTimeout(() => { rnT = setInterval(() => coinPas(i, k), 50); }, 350);
+    const i = +b.dataset.rc, k = b.dataset.k; rnStop();
+    // Au doigt : le pas part au lâcher, ou après un appui immobile ; un doigt qui fait défiler la page ne pousse pas le coin
+    if (e.pointerType === 'touch') { RC = { id: e.pointerId, i, k, x: e.clientX, y: e.clientY, rep: false }; rnT = setTimeout(() => { if (!RC) return; RC.rep = true; coinPas(i, k); rnT = setInterval(() => coinPas(i, k), 50); }, 400); return; }
+    coinPas(i, k); rnT = setTimeout(() => { rnT = setInterval(() => coinPas(i, k), 50); }, 350);
   });
+  let RC = null;
+  document.addEventListener('pointermove', e => { if (RC && e.pointerId === RC.id && Math.hypot(e.clientX - RC.x, e.clientY - RC.y) > 8) { RC = null; rnStop(); } });
+  document.addEventListener('pointerup', e => { if (RC && e.pointerId === RC.id) { const c = RC; RC = null; if (!c.rep) { push('c'); RD.main = true; coinPas(c.i, c.k); saveSoon(); } } }, true);
+  document.addEventListener('pointercancel', e => { if (RC && e.pointerId === RC.id) { RC = null; rnStop(); } });
   document.addEventListener('pointerup', () => { if (RD.open && RD.hl != null) saveSoon(); });
   document.addEventListener('click', e => {
     const b = RD.open && e.target.closest && e.target.closest('[data-rl]'); if (!b) return;
@@ -885,7 +915,7 @@
   document.addEventListener('pointerdown', e => {
     if (route() !== 'centrage' || !e.target.closest) return;
     // Un geste à la main sur le cadre : l'image partagée ne dira plus « Photo redressée automatiquement » (vu sur la Mew, 29/11/2026)
-    if (RD.open) { if (e.target.closest('#rdview, canvas.rd-loupe, [data-rn], [data-rc], [data-rp], #rdpad, .rd-slider input, [data-rd="flat"], .rs-pm')) { push('c'); RD.main = true; } }
+    if (RD.open) { if (e.target.closest('[data-rn], [data-rc], [data-rp], #rdpad, .rd-slider input, [data-rd="flat"], .rs-pm')) { push('c'); RD.main = true; } }
     else if (CTR.L && e.target.closest('#ctrwrap, #ctrloupe, #vcloupe, [data-act="ctrnudge"]')) push('m');
   }, true);
   document.addEventListener('keydown', e => { if (RD.open && e.target.closest && e.target.closest('.rd-slider input')) push('c'); }, true);

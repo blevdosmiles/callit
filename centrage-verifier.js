@@ -64,7 +64,7 @@
     const asp = im && im.naturalWidth ? im.naturalWidth / im.naturalHeight : 0.716;
     // Zone montrée : en largeur, 2,6 fois l'écart bord-cadre autour des deux traits ; en hauteur, le milieu du côté
     let z = Math.max(Math.abs(L[ib] - L[ic]) * 2.6, 6), x0 = Math.max(0, Math.min(100 - z, (L[ib] + L[ic]) / 2 - z / 2));
-    if (LD && LD.sd === sd) { z = LD.z; x0 = LD.x0; } else lp._win = { z, x0, sd }; // pendant le glisser, la loupe ne bouge pas sous le doigt
+    if (LD && LD.armed && LD.sd === sd) { z = LD.z; x0 = LD.x0; } else lp._win = { z, x0, sd }; // pendant le glisser, la loupe ne bouge pas sous le doigt
     let W, H, px, py;
     if (v) { W = w * 100 / z; H = W / asp; px = -x0 / 100 * W; py = -(((L[5] + L[6]) / 2) / 100 * H - h / 2); }
     else { H = h * 100 / z; W = H * asp; py = -x0 / 100 * H; px = -(((L[1] + L[2]) / 2) / 100 * W - w / 2); }
@@ -175,23 +175,32 @@
   };
   /* Glisser dans la loupe (06/12/2026, « on peut faire mieux pour régler les bordures ») : le doigt prend le trait le plus
      proche (bleu ou vert) et le déplace agrandi, donc bien plus finement que sur la petite photo. */
+  // Au doigt, comme sur la photo (30/11) : défiler la page ne bouge jamais un trait. Côté gauche/droite, le doigt doit partir
+  // sur le côté ; côté haut/bas, il doit rester posé un instant (CTR_HOLD) avant de glisser. Sinon la page défile.
   let LD = null;
   document.addEventListener('pointerdown', e => {
     const lp = e.target.closest && e.target.closest('#vcloupe'); if (!lp || !CTR.L || !lp._win) return;
     const sd = lp._win.sd, v = sd === 'l' || sd === 'r', [ib, ic] = CTR_SIDE[sd], R = lp.getBoundingClientRect(), size = v ? R.width : R.height;
     const at = (v ? e.clientX - R.left : e.clientY - R.top) / size * lp._win.z + lp._win.x0;
-    const i = Math.abs(CTR.L[ib] - at) <= Math.abs(CTR.L[ic] - at) ? ib : ic;
-    e.preventDefault(); CTR.sel = i; LD = { id: e.pointerId, sd, v, z: lp._win.z, x0: lp._win.x0, size, p: v ? e.clientX : e.clientY };
-    try { lp.setPointerCapture(e.pointerId); } catch (er) {}
-    ctrSoft();
+    const i = Math.abs(CTR.L[ib] - at) <= Math.abs(CTR.L[ic] - at) ? ib : ic, touch = e.pointerType === 'touch';
+    LD = { id: e.pointerId, sd, v, i, z: lp._win.z, x0: lp._win.x0, size, p: v ? e.clientX : e.clientY, x: e.clientX, y: e.clientY, t0: e.timeStamp, armed: !touch, tap: touch };
+    if (!touch) { e.preventDefault(); try { lp.setPointerCapture(e.pointerId); } catch (er) {} CTR.sel = i; ctrSoft(); }
   });
+  document.addEventListener('touchmove', e => { if (LD && LD.armed && e.cancelable) e.preventDefault(); }, { passive: false });
   document.addEventListener('pointermove', e => {
     if (!LD || e.pointerId !== LD.id || !CTR.L) return;
+    if (LD.tap) {
+      const dx = e.clientX - LD.x, dy = e.clientY - LD.y; if (Math.hypot(dx, dy) < 4) return;
+      if (!(LD.v ? Math.abs(dx) > Math.abs(dy) : e.timeStamp - LD.t0 >= CTR_HOLD)) { LD = null; return; } // la page défile
+      LD.tap = false; LD.armed = true; LD.p = LD.v ? e.clientX : e.clientY; CTR.sel = LD.i; ctrSoft();
+    }
     const p = LD.v ? e.clientX : e.clientY, d = (p - LD.p) / LD.size * LD.z; LD.p = p; const i = CTR.sel;
     CTR.L[i] = Math.max(0, Math.min(100, CTR.L[i] + d));
     const el = document.querySelector(`#ctrwrap [data-i="${i}"]`); if (el) el.style[i < 4 ? 'left' : 'top'] = CTR.L[i] + '%'; ctrLoupe();
   });
-  const ldUp = e => { if (LD && e.pointerId === LD.id) { LD = null; ctrSoft(); document.dispatchEvent(new Event('change')); } };
+  const ldUp = e => { if (!LD || e.pointerId !== LD.id) return; const tap = LD.tap && e.type === 'pointerup', i = LD.i; LD = null;
+    if (tap) CTR.sel = i; // simple appui : choisit le trait le plus proche
+    ctrSoft(); document.dispatchEvent(new Event('change')); };
   document.addEventListener('pointerup', ldUp); document.addEventListener('pointercancel', ldUp);
   // Le bouton ← → d'une ligne (Bord ou Cadre) choisit son trait avant que la flèche ne le pousse (phase de capture)
   document.addEventListener('pointerdown', e => {

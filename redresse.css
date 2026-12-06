@@ -125,3 +125,6 @@
 .rd-outils { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
 .rd-outils .linkbtn { font-size: var(--t-s); font-weight: 600; padding: 4px 2px; }
 .rd-outils .linkbtn[disabled] { opacity: .4; }
+/* 06/12/2026 : défiler la page sur la photo, les loupes ou leurs flèches ne bouge plus le cadre (geste après un appui) */
+.rd-view, .rd-view.lk, .rd-lp .rd-loupe { touch-action: pan-y; }
+.rd-lp .rd-ca { touch-action: manipulation; }
