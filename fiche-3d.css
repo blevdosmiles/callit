@@ -53,7 +53,6 @@
 .f3d-logo i { font-style: normal; color: #3ccf7d; }
 .f3d-hint { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 12px; color: rgba(255,255,255,.7); pointer-events: none; }
 @media (min-width: 900px) { .f3d { height: 440px; } }
-/* « À plat » : couche la carte pour voir la texture prendre la lumière (le glisser vertical fait défiler la page au téléphone) */
-.f3d-plat { position: absolute; top: 8px; left: 8px; z-index: 2; font: 600 11.5px/1 var(--sans, system-ui); padding: 8px 12px; border-radius: 999px; cursor: pointer;
-  color: rgba(241,242,248,.85); background: rgba(11,15,30,.62); border: 1px solid rgba(255,255,255,.22); }
-.f3d-plat[aria-pressed="true"] { background: #f1f2f8; color: #0b0f1e; border-color: #f1f2f8; }
+/* Sur la carte elle-même, glisser de haut en bas la penche (jusqu'à presque à plat, pour voir la texture) au lieu de
+   faire défiler la page ; autour d'elle, la page défile normalement */
+.f3d-cw { touch-action: none; }
