@@ -15,6 +15,9 @@
 //
 // Secrets du Worker (jamais dans le dépôt) : EBAY_CLIENT_ID, EBAY_CLIENT_SECRET, EBAY_JETON_SUPPRESSION.
 
+import { marqueDuJour, lire, ajouter } from './limites.js';
+import { lireImage, typeDe } from './images.js';
+
 const MARCHES = {
   fr: 'EBAY_FR', it: 'EBAY_IT', de: 'EBAY_DE', es: 'EBAY_ES', 'co.uk': 'EBAY_GB', com: 'EBAY_US',
   befr: 'EBAY_BE', be: 'EBAY_BE', nl: 'EBAY_NL', at: 'EBAY_AT', ch: 'EBAY_CH', ie: 'EBAY_IE', pl: 'EBAY_PL',
@@ -48,6 +51,43 @@ async function jetonApp(env) {
   return jeton;
 }
 
+// Part de chacun (06/12/2026). eBay accorde 5 000 appels par jour à tout CallIt!, et une seule recherche de l'appli peut
+// en demander une dizaine. Pour que les annonces restent visibles pour tout le monde, chaque connexion a sa part du
+// jour (cloudflare/limites.js) ; une fois les trois quarts du total partis, la part devient petite, pour que le reste
+// serve au plus grand nombre. Seuls les vrais appels à eBay comptent : une réponse déjà gardée en cache ne coûte rien.
+const PART = 600, PETITE_PART = 40, SEUIL = 3750;
+function partDuJour(env, request, ctx) {
+  let etat = null, pris = 0;
+  const charger = () => etat || (etat = (async () => {
+    try {
+      const qui = await marqueDuJour(request, 'ebay');
+      const [moi, tous] = await Promise.all([lire(env, 'ebay', qui), lire(env, 'ebay', 'total')]);
+      return { qui, reste: (tous >= SEUIL ? PETITE_PART : PART) - moi };
+    } catch (e) { return { qui: null, reste: Infinity }; } // compteur illisible : on laisse passer
+  })());
+  const part = {
+    refus: false, // vrai dès qu'un appel a été refusé : la réponse le dit (429) au lieu de « eBay injoignable »
+    async prendre() { const e = await charger(); if (e.reste <= 0) { part.refus = true; return false; } e.reste--; pris++; return true; },
+    // Ce qu'il reste à cette connexion pour aujourd'hui, une fois cette demande servie (null : rien n'a été compté)
+    async reste() { const e = etat && await etat; return e && Number.isFinite(e.reste) ? Math.max(0, e.reste) : null; },
+    // À la fin de la demande : note ce qui a été pris, pour la connexion et pour le total du jour
+    fin() {
+      if (!pris) return;
+      const k = pris; pris = 0;
+      ctx.waitUntil(etat.then(e => e.qui && Promise.all([ajouter(env, 'ebay', e.qui, k), ajouter(env, 'ebay', 'total', k)])).catch(() => {}));
+    },
+  };
+  return part;
+}
+
+// En-tête « x-callit-part » : ce qu'il reste à la connexion aujourd'hui, quand la demande a compté de vrais appels.
+// Il permet de voir de l'extérieur que le compte du jour est bien tenu.
+async function avecPart(reponse, part) {
+  const reste = await part.reste();
+  if (reste != null) reponse.headers.set('x-callit-part', String(reste));
+  return reponse;
+}
+
 const mediane = t => { if (!t.length) return null; const s = [...t].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const arrondi = v => v == null ? null : Math.round(v * 100) / 100;
 
@@ -69,12 +109,12 @@ const codeLangue = v => (CODES.find(([, r]) => r.test(String(v).trim())) || [nul
 // eBay renvoie 0 % pour un vendeur sans avis (vu le 05/12) : rien n'est affiché dans ce cas, plutôt qu'un faux « 0 % »
 const vendeur = i => i && i.seller && +i.seller.feedbackPercentage > 0 && +i.seller.feedbackScore > 0 ? { pc: +i.seller.feedbackPercentage, n: +i.seller.feedbackScore } : null;
 
-async function lireMarche(env, ctx, q, marche, cat, langue, vieux) {
+async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
   // Une langue demandée : on lit d'abord la recherche sans filtre (gardée en cache) pour connaître le nom exact
   // de la caractéristique et de la valeur sur ce site, puis la recherche filtrée.
   let filtre = null, base = null;
   if (langue) {
-    base = await lireMarche(env, ctx, q, marche, cat, null, vieux);
+    base = await lireMarche(env, ctx, part, q, marche, cat, null, vieux);
     const v = base && base.langues && base.langues.find(x => x.code === langue);
     if (!v) return base ? { ...base, liste: [], total: 0, brutes: { n: 0 }, gradees: { n: 0 }, psa: {}, psa1: {}, exemple: null, exempleGradee: null, langue } : null;
     filtre = `categoryId:${cat},${base.aspectLangue}:{${v.valeur}}`;
@@ -83,6 +123,7 @@ async function lireMarche(env, ctx, q, marche, cat, langue, vieux) {
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
+  if (!(await part.prendre())) return null;
   let d;
   try {
     const p = new URLSearchParams({ q, category_ids: cat, limit: '100', filter: 'buyingOptions:{FIXED_PRICE}', fieldgroups: 'MATCHING_ITEMS,ASPECT_REFINEMENTS' });
@@ -167,11 +208,12 @@ const horsCopies = q => new RegExp(JUNK.source.replace(/\\b/g, ''), 'i').test(q)
 
 // L'enchère qui se termine le plus tôt (demande de Jérémie, 04/12/2026) : prix actuel, nombre d'enchères, date de fin.
 // Gardée 10 minutes seulement (le prix bouge) ; le temps restant est calculé par l'appli à partir de la date de fin.
-async function lireEnchere(env, ctx, q, marche, cat, aspect) {
+async function lireEnchere(env, ctx, part, q, marche, cat, aspect) {
   const cle = new Request(`https://cache.callitcards.com/ebay-enchere5?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&a=${encodeURIComponent(aspect || '')}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
+  if (!(await part.prendre())) return null;
   let d;
   try {
     const p = new URLSearchParams({ q, category_ids: cat, limit: '10', filter: 'buyingOptions:{AUCTION}', sort: 'endingSoonest' });
@@ -214,13 +256,15 @@ async function annonces(request, env, url, ctx, tropDEnvois) {
   const autres = zone.filter(x => MARCHES[x] !== MARCHES[m]);
   const langue = /^[a-z]{2}$/.test(url.searchParams.get('l') || '') ? url.searchParams.get('l') : null;
   const vieux = url.searchParams.get('v') === '1'; // carte sortie avant 2021 (voir REIMP)
-  const [ici, ...loin] = await Promise.all([m, ...autres].map(x => lireMarche(env, ctx, q, MARCHES[x], cat, langue, vieux)));
-  if (!ici) return json({ erreur: 'eBay injoignable' }, 502);
+  const part = partDuJour(env, request, ctx);
+  const [ici, ...loin] = await Promise.all([m, ...autres].map(x => lireMarche(env, ctx, part, q, MARCHES[x], cat, langue, vieux)));
+  if (!ici) { part.fin(); return avecPart(part.refus ? json({ erreur: 'trop' }, 429) : json({ erreur: 'eBay injoignable' }, 502), part); }
   // Enchère : même langue que les annonces (même caractéristique eBay), sur l'eBay du pays seulement
   const lv = langue && (ici.langues || []).find(x => x.code === langue);
-  const enchere = langue && !lv ? null : await lireEnchere(env, ctx, q, MARCHES[m], cat, lv && ici.aspectLangue ? `categoryId:${cat},${ici.aspectLangue}:{${lv.valeur}}` : null);
+  const enchere = langue && !lv ? null : await lireEnchere(env, ctx, part, q, MARCHES[m], cat, lv && ici.aspectLangue ? `categoryId:${cat},${ici.aspectLangue}:{${lv.valeur}}` : null);
+  part.fin();
   const ailleurs = loin.map((r, i) => r && r.exemple ? { site: autres[i], devise: r.devise, prix: r.exemple.prix, url: r.exemple.url, image: r.exemple.image, vendeur: r.exemple.vendeur } : null).filter(Boolean);
-  return json({ ...ici, ailleurs, enchere }, 200, 'public, max-age=300');
+  return avecPart(json({ ...ici, ailleurs, enchere }, 200, part.refus ? 'no-store' : 'public, max-age=300'), part);
 }
 
 const EPN_CAMPAGNE = '5339262505';
@@ -237,6 +281,9 @@ async function vitrine(request, env, url, ctx, tropDEnvois) {
   const deja = await cache.match(cle);
   if (deja) return deja;
   if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
+  const part = partDuJour(env, request, ctx);
+  if (!(await part.prendre())) return json({ erreur: 'trop' }, 429);
+  part.fin();
   let d;
   try {
     const p = new URLSearchParams({ q, category_ids: cat, limit: '24', filter: 'buyingOptions:{FIXED_PRICE}' });
@@ -279,6 +326,9 @@ async function uneAnnonce(request, env, url, ctx, tropDEnvois) {
   const deja = await cache.match(cle);
   if (deja) return deja;
   if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
+  const part = partDuJour(env, request, ctx);
+  if (!(await part.prendre())) return json({ erreur: 'trop' }, 429);
+  part.fin();
   let it;
   try {
     const r = await fetch('https://api.ebay.com/buy/browse/v1/item/get_item_by_legacy_id?legacy_item_id=' + id, {
@@ -317,11 +367,10 @@ async function photo(request, env, url, ctx, tropDEnvois) {
   if (u.protocol !== 'https:' || !/(^|\.)ebayimg\.com$/.test(u.hostname)) return json({ erreur: 'photo eBay seulement' }, 400);
   if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
   let r;
-  try { r = await fetch(u.toString(), { cf: { cacheEverything: false } }); } catch (e) { return json({ erreur: 'photo injoignable' }, 502); }
-  const type = r.headers.get('content-type') || '';
-  if (!r.ok || !/^image\//.test(type)) return json({ erreur: 'photo ' + r.status }, 502);
+  try { r = await lireImage(u, { cf: { cacheEverything: false } }); } catch (e) { return json({ erreur: 'photo injoignable' }, 502); }
+  if (!r) return json({ erreur: 'photo illisible' }, 502);
   if (+(r.headers.get('content-length') || 0) > 8e6) return json({ erreur: 'photo trop lourde' }, 413);
-  return new Response(r.body, { headers: { 'content-type': type, 'cache-control': 'no-store', 'access-control-allow-origin': '*' } });
+  return new Response(r.body, { headers: { 'content-type': typeDe(r), 'cache-control': 'no-store', 'access-control-allow-origin': '*' } });
 }
 
 // Avis de suppression de compte eBay. Contrôle d'eBay (GET ?challenge_code=…) :

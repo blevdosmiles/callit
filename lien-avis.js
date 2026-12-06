@@ -180,7 +180,7 @@
     if (a === 'oui' || a === 'non') { const s = a === 'oui' ? 1 : -1, id = b.dataset.id; if (moi.v[id] === s) delete moi.v[id]; else moi.v[id] = s; dessine(); await envoyer(''); return; }
     if (a === 'retirer') { const i = +b.dataset.id.slice(6); if (!Number.isInteger(i) || !moi.d[i]) return; moi.d[i] = null; while (moi.d.length && moi.d[moi.d.length - 1] === null) moi.d.pop(); await envoyer(''); return; }
     if (a === 'doute') { moi.dt = !moi.dt; dessine(); await envoyer(moi.dt ? T.douteOn : ''); return; }
-    if (a === 'signaler') { try { await api('signaler', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); toast(T.signale); } catch (er) { toast(T.erreur); } return; }
+    if (a === 'signaler') { try { await api('signaler', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(app ? { app } : {}) }); toast(T.signale); } catch (er) { toast(T.erreur); } return; }
     if (a === 'ctr') { const l = {}; faces.forEach(k => { l[k] = traits(k); }); ctrEd = { f: face, l }; dessine(); return; }
     if (a === 'cface') { ctrEd.f = b.dataset.v; ctrDessine(); return; }
     if (a === 'cenvoyer') { const m = mesure(ctrEd.l[ctrEd.f]); if (!m) return; moi.c = Object.assign({}, moi.c, { [ctrEd.f]: m }); ctrEd = null; await envoyer(T.merci); return; }
