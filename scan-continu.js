@@ -147,7 +147,12 @@
   }
   async function readJob(job) {
     job.etape = 'dessin';
-    const imP = drawing(job.blob).then(im => { job.im = im; if (!sansTexte && im && im.sure && im.group.length > 1) { job.etape = 'code'; return parCode(job.blob, im); } return im; });
+    // Lecture du code du set : 8 s au plus (sur certains téléphones le lecteur de texte ne répond pas, 06/12/2026)
+    const imP = drawing(job.blob).then(im => {
+      job.im = im; if (sansTexte || !(im && im.sure && im.group.length > 1)) return im;
+      job.etape = 'code';
+      return Promise.race([parCode(job.blob, im), wait(8000).then(() => { sansTexte = true; releve('lent', 'code'); return im; })]);
+    });
     const im0 = await imP;
     let text = '';
     // Dessin très net : pas besoin de lire le texte (plusieurs secondes)
@@ -165,7 +170,24 @@
     job.fini = true;
     const c = m.sure && m.results[0];
     if (c && !c.x) { add(c, langFor(c, m, text), job.n); return; }
-    toCheck(job, candidates(m, im0, text).map(x => x.key), text);
+    // Dessin sûr mais plusieurs éditions (même carte en japonais et en français…) : on ajoute tout de suite celle de la langue
+    // de la session plutôt que de la mettre « À vérifier » (06/12/2026, Jérémie : « avant il reconnaissait direct et il ajoutait »).
+    const cs = candidates(m, im0, text);
+    const ed = im0 && im0.sure && im0.how === 'carte' && editionDe(cs, im0);
+    if (ed) { add(ed, langFor(ed, m, text), job.n); return; }
+    toCheck(job, cs.map(x => x.key), text);
+  }
+  // Région de la session : langue choisie, sinon celle des cartes déjà ajoutées, sinon celle de l'image la plus proche
+  function editionDe(cs, im) {
+    if (!cs.length) return null;
+    let reg = SS.lang ? (ASIA.has(SS.lang) ? 'ja' : 'en') : '';
+    if (!reg) {
+      const n = { ja: 0, en: 0 };
+      for (const it of SS.items) { const k = String(it.key || ''); if (/^ja:/.test(k) || ASIA.has(it.lang)) n.ja++; else n.en++; }
+      reg = n.ja > n.en ? 'ja' : n.en > n.ja ? 'en' : (im.list[0] && im.list[0].c.set && im.list[0].c.set.reg) || '';
+    }
+    const xs = reg ? cs.filter(c => c.set && c.set.reg === reg) : cs;
+    return xs[0] || cs[0];
   }
   /* Tampon anniversaire (Collection Classique 25 ans / 30 ans) : même dessin et même numéro que l'originale (Lugia Cristal
      Aquapolis), seul le Pikachu aux joues « 25 »/« 30 » les sépare. Même règle que le scan d'une carte (runScan, 4/12/2026). */
