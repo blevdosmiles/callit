@@ -527,12 +527,14 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     return apps;
   }
   // « Scanner » du menu : la personne choisit ensuite une carte (photo) ou tout un album
+  // Un seul chemin (Jérémie, 06/12/2026) : l'accueil, le menu et Ma collection ouvrent tous cette fenêtre (une carte, un album, un set)
   // « Scanner… » : d'abord Une carte ou Un album (Jérémie, 30/11/2026). « Une carte » mène à l'écran Recto / Verso / Détails
   // (#/scanner), qui mesure le centrage et analyse l'état ; avant, elle ouvrait l'appareil photo et affichait seulement la carte.
   function openScanChoice() {
     closeMenu();
+    if (document.querySelector('dialog[open] .dw-scan')) return; // déjà ouverte (deux clics, ou deux écouteurs)
     const d = document.createElement('dialog'); d.className = 'sheet';
-    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">Scanner…</b><div class="dw-scan"><a class="dw-tile" href="#/scanner" data-carte><span class="hl-sw" style="background:#0a7a44">${icon('camera', 22)}</span><b>Une carte</b><span>Recto, verso, détails : sa cote, son centrage et son état.</span></a><a class="dw-tile" href="#/scan"><span class="hl-sw" style="background:#16161a">${icon('deck', 22)}</span><b>Un album</b><span>Page par page, tout va dans ta collection.</span></a></div><button class="btn small" value="" style="align-self:center">Annuler</button></form>`;
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">Scanner…</b><div class="dw-scan"><a class="dw-tile" href="#/scanner" data-carte><span class="hl-sw" style="background:#0a7a44">${icon('camera', 22)}</span><b>Une carte</b><span>Recto, verso, détails : sa cote, son centrage et son état.</span></a><a class="dw-tile" href="#/scan"><span class="hl-sw" style="background:#16161a">${icon('deck', 22)}</span><b>Un album</b><span>Page par page, tout va dans ta collection.</span></a></div>${GAME !== 'sport' ? `<a class="dw-set" href="#/set">${icon('check', 18)}<span><b>Un set</b>Sans photo : coche les cartes d’une extension.</span></a>` : ''}<button class="btn small" value="" style="align-self:center">Annuler</button></form>`;
     document.body.appendChild(d);
     if (typeof i18nApply === 'function') i18nApply(d);
     d.addEventListener('click', e => {
@@ -544,6 +546,11 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     d.showModal();
   }
   window.CallItScanSheet = openScanChoice;
+  // L'appareil photo à côté de la recherche ouvre aussi ce choix (un seul chemin, 06/12/2026)
+  document.addEventListener('click', e => {
+    const l = e.target.closest && e.target.closest('label[for="scanfile"]'); if (!l) return;
+    e.preventDefault(); openScanChoice();
+  }, true);
   function openRoute(s) {
     const d = document.createElement('dialog'); d.className = 'sheet';
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">Y aller avec…</b>${routeApps(s).map(([k, n, u]) => `<a class="btn ${k === V.mapApp ? 'primary' : ''}" href="${esc(u)}" target="_blank" rel="noopener" data-app="${k}">${esc(n)}</a>`).join('')}<button class="btn" value="">Annuler</button><div class="note">L’appli s’ouvre si elle est installée sur ton téléphone, sinon son site. CallIt! retient ton choix pour la prochaine fois.</div></form>`;
