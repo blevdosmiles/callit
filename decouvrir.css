@@ -69,3 +69,9 @@
 .dc-quand { position: absolute; left: 14px; bottom: 10px; font: 600 15px var(--serif); color: #f4f2ee; background: rgba(10, 9, 14, .5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border-radius: 999px; padding: 4px 12px; }
 .dc-prods .dc-prod-i { flex: none; width: 36px; height: 36px; object-fit: contain; }
 @media (min-width: 900px) { .dc-scene .so-tilt.obj img { height: 220px; } }
+/* Loupe de l'erreur : la carte se décale à gauche, la loupe à droite à la hauteur de l'endroit */
+.dc-scene .dc-mur-loupe { justify-content: flex-start; padding-left: 22px; position: relative; }
+.dc-zone { position: absolute; border: 2px solid #f4f2ee; border-radius: 4px; box-shadow: 0 0 0 1px rgba(10, 9, 14, .55), 0 0 12px rgba(0, 0, 0, .35); pointer-events: none; }
+.dc-loupe { --lh: min(104px, calc(150px / var(--ar))); position: absolute; right: 16px; height: var(--lh); width: calc(var(--lh) * var(--ar)); top: clamp(calc(var(--lh) / 2 + 12px), calc(26px + (100% - 50px) * var(--zy) / 100), calc(100% - var(--lh) / 2 - 12px)); transform: translateY(-50%);
+  border-radius: 10px; border: 2px solid #f4f2ee; background-color: #241f2e; background-repeat: no-repeat; box-shadow: 0 12px 24px rgba(0, 0, 0, .5); }
+@media (min-width: 900px) { .dc-scene .dc-mur-loupe { justify-content: center; } .dc-loupe { right: calc(50% - 95px - 190px); } }
