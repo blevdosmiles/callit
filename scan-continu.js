@@ -221,7 +221,8 @@
         V.unsure = 0; V.seen = null;
         V.ask = { step: 'pick', cands: candidates(m, im, text).map(x => x.key), text }; V.hint = ''; drawCam(); return false;
       }
-      V.hint = near || mt.results.length ? 'Je regarde encore… garde la carte bien à plat.' : 'Place une carte dans le cadre, bien à plat.';
+      // Le bilan des photos ajoutées reste lisible quelques secondes : la consigne de la caméra l'effaçait aussitôt
+      if (near || mt.results.length || !(V.garde > Date.now())) { V.garde = 0; V.hint = near || mt.results.length ? 'Je regarde encore… garde la carte bien à plat.' : 'Place une carte dans le cadre, bien à plat.'; }
       drawHint(); return false;
     }
     V.unsure = 0; V.seen = null;
@@ -279,6 +280,7 @@
     }
     V.photos = 0;
     V.hint = ko ? (ok ? F('{0} reconnues, {1} à chercher à la main (photo floue ou numéro caché).', ok, ko) : 'Aucune carte reconnue : cadre la carte bien à plat, avec le numéro en bas net et lisible.') : '';
+    V.garde = ko ? Date.now() + 8000 : 0;
     if (V.view === 'cam') drawCam(); else draw();
   }
 
