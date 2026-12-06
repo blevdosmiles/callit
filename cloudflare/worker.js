@@ -74,6 +74,17 @@ async function copieImage(url, ctx) {
   return r;
 }
 
+// Appli des stores (06/12/2026) : elle tourne sur https://localhost et lit index.html, version.json et data/ sur ce site
+// pour prendre le code et les prix à jour (mobile/natif/chargeur.js, natif.js). GitHub Pages répondait à tout le monde ;
+// sans cette entête, le téléphone refusait la réponse et l'appli restait sur la copie livrée avec elle (ancien menu, vieux prix).
+// Le site est public : l'ouvrir à toutes les origines ne donne accès à rien de plus.
+function ouvert(r) {
+  if (r.status >= 300 && r.status < 400) return r;
+  const o = new Response(r.body, r);
+  o.headers.set('access-control-allow-origin', '*');
+  return o;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -116,9 +127,9 @@ export default {
     const l = url.searchParams.get('l');
     if ((url.pathname === '/' || url.pathname === '/index.html') && APERCU[l] && request.method === 'GET') {
       const r = await servirFichier(request, env, url);
-      return r.ok ? apercuLangue(r, l) : r;
+      return ouvert(r.ok ? apercuLangue(r, l) : r);
     }
-    if (!R2_DOSSIERS.test(url.pathname)) return servirFichier(request, env, url);
+    if (!R2_DOSSIERS.test(url.pathname)) return ouvert(await servirFichier(request, env, url));
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Méthode non autorisée', { status: 405 });
     }
@@ -155,6 +166,7 @@ export default {
     entetes.set('etag', objet.httpEtag);
     // Images : elles ne changent pas. Pages : 10 minutes, comme GitHub Pages.
     entetes.set('cache-control', ext === 'html' ? 'public, max-age=600' : 'public, max-age=86400');
+    entetes.set('access-control-allow-origin', '*');
     const reponse = new Response(request.method === 'HEAD' ? null : objet.body, { headers: entetes });
     if (request.method === 'GET') ctx.waitUntil(cache.put(request, reponse.clone()));
     return reponse;
