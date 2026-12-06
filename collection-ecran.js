@@ -333,10 +333,10 @@
   }
   function addRow() {
     const sellN = collection.filter(it => it.sell && BYKEY.has(it.key)).length;
-    // Deux entrées (Jérémie, 06/12/2026) : « Scanner » ouvre le même choix que l'accueil (une carte ou un album) ;
-    // le set se coche ici, dans la collection. Ajouter une carte par son nom : la Recherche (barre du bas).
+    // Un seul chemin (Jérémie, 06/12/2026) : « Scanner » ouvre le même choix que l'accueil et le menu (une carte, un album,
+    // un set). Ajouter une carte par son nom : la Recherche (barre du bas).
     const scan = window.CallItScanSheet ? `<button class="btn small primary" data-ce="scan">${I.cam}<span>${esc(F('Scanner'))}</span></button>` : `<a class="btn small primary" href="#/scanner">${I.cam}<span>${esc(F('Scanner'))}</span></a>`;
-    return `<div class="pad ce-add col-tools">${scan}${GAME !== 'sport' ? `<a class="btn small" href="#/set">${I.plus}<span>${esc(F('Ajouter un set'))}</span></a>` : ''}${sellN ? `<a class="btn small" href="#/revente">${SVG('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.6" cy="8.6" r="1.2"/>', 16)}<span>${esc(F('À revendre'))}</span><span class="num">(${sellN})</span></a>` : ''}</div>`;
+    return `<div class="pad ce-add col-tools">${scan}${sellN ? `<a class="btn small" href="#/revente">${SVG('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.6" cy="8.6" r="1.2"/>', 16)}<span>${esc(F('À revendre'))}</span><span class="num">(${sellN})</span></a>` : ''}</div>`;
   }
   function groupRow() {
     const opts = [['set', 'Sets'], ...(DB.ills && DB.ills.length ? [['ill', 'Illustrateurs']] : []), ...(PKM ? [['poke', 'Pokémon']] : []), ['lang', 'Langues'], ['none', 'Tout']];
