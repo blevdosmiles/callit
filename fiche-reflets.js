@@ -114,12 +114,16 @@
     const om = document.createElement('b'); om.className = 'fx-etch-ombre'; om.setAttribute('aria-hidden', 'true');
     const lu = document.createElement('b'); lu.className = 'fx-etch-lum'; lu.setAttribute('aria-hidden', 'true');
     face.insertBefore(fx, face.querySelector('.f3d-spec')); face.insertBefore(om, fx.nextSibling); face.insertBefore(lu, om.nextSibling); face.insertBefore(et, lu.nextSibling);
-    let vrai = ''; // variantes du jeu pour cette carte : h (holo), e (gravure), r (reverse)
+    let vrai = '', hd = ''; // variantes du jeu pour cette carte : h (holo), e (gravure), r (reverse) ; hd : gravure en pleine définition
     const mettre = f => {
       face.dataset.fx = f;
       const m = f === 'reverse' ? (vrai.includes('r') ? 'r' : '') : f && vrai.includes('h') ? 'h' : '';
       if (m) { face.dataset.vrai = '1'; face.style.setProperty('--m', `url(${fichierTex(c, m)})`); } else delete face.dataset.vrai;
-      if (f && f !== 'reverse' && vrai.includes('e')) { face.dataset.etch = '1'; face.style.setProperty('--e', `url(${fichierTex(c, 'e')})`); } else delete face.dataset.etch;
+      if (f && f !== 'reverse' && vrai.includes('e')) {
+        // Gravure : en pleine définition (ses traits font 1 à 2 px), lue chez malie.io par callitcards.com ; sinon la copie réduite
+        face.dataset.etch = hd && location.protocol === 'https:' ? 'hd' : '1';
+        face.style.setProperty('--e', `url(${face.dataset.etch === 'hd' ? '/api/image?u=' + encodeURIComponent('https://cdn.malie.io/file/malie-io/tcgl/cards/png/' + hd) : fichierTex(c, 'e')})`);
+      } else delete face.dataset.etch;
     };
     const normale = () => {
       if (fin === 'secret') { mettre('arcenciel'); if (couleurs) couleurs().then(dore).then(o => { if (o && face.dataset.fx === 'arcenciel') mettre('or'); }); }
@@ -141,7 +145,7 @@
     };
     normale(); choix();
     if (recente(c)) textures().then(ix => {
-      vrai = ix[c.key] || '';
+      const v = (ix[c.key] || '').split('|'); vrai = v[0]; hd = v[1] || '';
       if (!vrai || !face.isConnected) return;
       if (!fin && vrai.includes('h')) fin = 'holo'; // carte holo dans le jeu (ex. communes holo du 30ᵉ Anniversaire)
       if (vrai.includes('r')) rev = true; // version reverse dans le jeu (les rares holo en ont une aussi)
@@ -162,8 +166,9 @@
       etch.style.transform = `translate3d(${(s * 38).toFixed(2)}%,${(y * .6).toFixed(2)}%,0)`;
       // La lumière vient du côté vers lequel la carte tourne : l'éclat des traits se décale vers elle, l'ombre à l'opposé
       const lx = Math.max(-1, Math.min(1, s * 2.2)), ly = Math.max(-1, Math.min(1, -(tilt - 5) / 40));
-      lu.style.transform = `translate3d(${(-lx * .9).toFixed(2)}px,${(-ly * .9 - .3).toFixed(2)}px,0)`;
-      om.style.transform = `translate3d(${(lx * .9).toFixed(2)}px,${(ly * .9 + .3).toFixed(2)}px,0)`;
+      const k = face.dataset.etch === 'hd' ? .35 : .9; // traits fins : petit décalage, sinon l'ombre recouvre le trait voisin
+      lu.style.transform = `translate3d(${(-lx * k).toFixed(2)}px,${(-ly * k).toFixed(2)}px,0)`;
+      om.style.transform = `translate3d(${(lx * k + .3).toFixed(2)}px,${(ly * k + .3).toFixed(2)}px,0)`;
       const t = Math.abs(Math.sin((tilt - 5) * Math.PI / 180)); // couchée, la carte prend aussi la lumière
       face.style.setProperty('--li', (.45 + .55 * Math.min(1, Math.max(Math.abs(s) * 2.4, t * 1.6))).toFixed(2));
     };

@@ -5,7 +5,8 @@ gravure (relief des cartes texturées), carte par carte. La carte 3D de la fiche
 (fiche-reflets.js) ; les autres cartes gardent les reflets dessinés par CallIt! selon la rareté.
 
 Sortie : textures/<set>/<num>.<v>.webp (blanc + transparence = force du foil), v = h (holo normal), e (gravure),
-r (version reverse), et textures/index.json { clé de carte: "he", "r"… }.
+r (version reverse), et textures/index.json { clé de carte: "eh|en/sv1/sv1_en_001_std.etch.png", "r"… }
+(après « | » : la gravure en pleine définition chez malie.io).
 Les masques sont réduits (foil 128 px, gravure 320 px de large) : le site les sert comme fichiers de l'appli.
 
 Usage : python3 outils/textures_jeu.py [set malie…]   (sans argument : tous les sets reliés)
@@ -64,6 +65,7 @@ def main():
     chemin_index = os.path.join(SORTIE, 'index.json')
     res = json.load(open(chemin_index)) if os.path.exists(chemin_index) else {}
     travaux = []
+    hd = {}
     for k in voulus:
         v = en[k]
         nom = re.sub('<.*?>', '', v.get('name', '')).split('—')[-1].strip().lower()
@@ -83,6 +85,9 @@ def main():
             travaux.append((cle, sid, n, var, png['foil']))
             if var == 'h' and png.get('etch'):
                 travaux.append((cle, sid, n, 'e', png['etch']))
+                # gravure en pleine définition, lue par la fiche chez malie.io (via callitcards.com/api/image) : ses traits
+                # font 1 à 2 px, une copie réduite les efface
+                hd[cle] = png['etch'].split('/cards/png/', 1)[1]
         print(k, '→', sid)
 
     def faire(t):
@@ -101,8 +106,11 @@ def main():
         for r in ex.map(faire, travaux):
             if r:
                 cle, var = r
-                res[cle] = ''.join(sorted(set(res.get(cle, '') + var)))
+                res[cle] = ''.join(sorted(set(res.get(cle, '').split('|')[0] + var)))
     os.makedirs(SORTIE, exist_ok=True)
+    for cle, chemin in hd.items():
+        if cle in res:
+            res[cle] = res[cle].split('|')[0] + '|' + chemin
     json.dump(dict(sorted(res.items())), open(chemin_index, 'w'), separators=(',', ':'))
     print(len(res), 'cartes avec textures')
 
