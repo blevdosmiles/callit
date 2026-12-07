@@ -9,8 +9,9 @@ Source : Postpass, le service de Geofabrik (Allemagne) qui laisse interroger une
 d'OpenStreetMap, licence ODbL 1.0 : les tuiles restent sous cette licence.
 
 Tri : les commerces où l'on trouve des cartes (TYPES) ; pour les catégories larges (LARGES : librairie, kiosque,
-dépôt-vente…), seulement ceux dont le nom ou la description parle de cartes. Les mots qui « parlent de cartes »
-ne sont écrits qu'une fois, dans voyage.js (NAME_RE), et relus ici.
+dépôt-vente…), seulement ceux dont le nom ou la description parle de cartes à collectionner sans doute possible
+(« cards » ou « carta » seuls n'y suffisent pas : cartes de vœux, papeteries). Les mots qui « parlent de cartes »
+ne sont écrits qu'une fois, dans voyage.js (NAME_RE et les trois règles des commerces larges), et relus ici.
 
 Sortie : data/boutiques-osm/<lat>_<lon>.json, une tuile par carré de 1° (≈ 110 km). Chaque boutique :
 [id, nom, lat, lon, type, sûr, adresse, horaires, site]
@@ -43,17 +44,26 @@ CHAMPS = {'rue': 'addr:street', 'num': 'addr:housenumber', 'ville': 'addr:city',
 
 
 def regles(chemin=None):
-    """Lus dans voyage.js : les mots du nom qui parlent de cartes (NAME_RE) et les types que l'appli sait nommer (KINDS)."""
+    """Lue dans voyage.js : la règle « ce texte parle de cartes », comme parleDeCartes() dans l'appli.
+
+    Rend une fonction (texte, large) -> bool. Pour un commerce large (cadeaux, papeterie, librairie…), « cards » ou « carta »
+    seuls ne comptent pas : ce sont des cartes de vœux ou du papier (Card Factory, Carta e Penna)."""
     js = open(chemin or os.path.join(RACINE, 'voyage.js'), encoding='utf-8').read()
-    nom = re.search(r'const NAME_RE = /(.+)/i;', js)
+    lus = {k: re.search(r'const %s = /(.+)/i;' % k, js) for k in ('NAME_RE', 'NAME_SUR_RE', 'NAME_CARTES_RE', 'NAME_AVEC_RE')}
     noms = re.search(r'const KINDS = \{(.+)\};', js)
-    if not (nom and noms):
-        raise SystemExit('Règles introuvables dans voyage.js (NAME_RE ou KINDS)')
+    if not (all(lus.values()) and noms):
+        raise SystemExit('Règles introuvables dans voyage.js (NAME_RE, NAME_SUR_RE, NAME_CARTES_RE, NAME_AVEC_RE ou KINDS)')
     connus = set(re.findall(r'([a-z_]+): \[', noms.group(1)))
     inconnus = [t for t in TYPES if t not in connus]
     if inconnus or not LARGES <= set(TYPES):
         raise SystemExit(f'Types que l\'appli ne sait pas nommer (KINDS dans voyage.js) : {inconnus}')
-    return re.compile(nom.group(1), re.I)
+    larges = set(re.findall(r'([a-z_]+): \[[^\]]*, 0\]', noms.group(1)))
+    if larges != LARGES:
+        raise SystemExit(f'Commerces larges : {sorted(LARGES)} ici, {sorted(larges)} (note 0) dans voyage.js')
+    r = {k: re.compile(m.group(1), re.I) for k, m in lus.items()}
+    return lambda texte, large=False: bool(
+        r['NAME_SUR_RE'].search(texte) or (r['NAME_CARTES_RE'].search(texte) and r['NAME_AVEC_RE'].search(texte))
+        if large else r['NAME_RE'].search(texte))
 
 
 def norm(s):
@@ -127,7 +137,7 @@ def boutique(b, t, nom_re):
     if not genre or numero <= 0 or not nom or not (-90 <= lat <= 90 and -180 <= lon <= 180):
         return None
     autres = ' '.join(x for x in (v('descr'), v('jeux'), v('collection'), v('achat')) if x)
-    sur = bool(nom_re.search(norm(nom)) or nom_re.search(norm(propre(autres, 2000))))
+    sur = nom_re(norm(nom), t in LARGES) or nom_re(norm(propre(autres, 2000)), t in LARGES)
     if t in LARGES and not sur:
         return None
     adresse = ', '.join(x for x in (' '.join(x for x in (propre(v('rue'), 80), propre(v('num'), 20)) if x), propre(v('ville'), 60)) if x)
