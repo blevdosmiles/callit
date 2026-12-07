@@ -18,7 +18,8 @@
   const presentes = () => FACES.filter(f => imgOf(f) && LOf(f));
   const fini = () => { const p = presentes(); return p.length > 0 && p.every(okF); };
   const actif = () => !!(CTR.scan && CTR.mode !== 'analyser');
-  const VC = { fin: false, type: false, lock: true };
+  // Photo bloquée (cadenas) : retenue d'une fois sur l'autre ; débloquée par défaut pour que la page défile au doigt (30/11)
+  const VC = { fin: false, type: false, lock: (() => { try { return localStorage.getItem('callit-ctr-fige') === '1'; } catch (e) { return false; } })() };
   const SIDES = [['l', 'Gauche'], ['t', 'Haut'], ['r', 'Droite'], ['b', 'Bas']];
   const etapes = n => window.CallItScanner && CallItScanner.etapes ? CallItScanner.etapes(n) : '';
   const cadreDe = i => i % 4 === 1 || i % 4 === 2;
@@ -32,7 +33,7 @@
   function live() {
     const res = ctrResult();
     if (!res) return '';
-    if (res.bad) return `<div class="vc-live"><span class="small" style="text-align:center">${F('Les traits se croisent : remets chaque trait bleu à l’extérieur de son trait vert.')}</span></div>`;
+    if (res.bad) return `<div class="vc-live"><span class="small" style="text-align:center">${F('Les traits se croisent : remets chaque trait blanc à l’extérieur de son trait vert.')}</span></div>`;
     const { rr, rv } = mesures(), G = ctrGrades(rr, rv);
     const pas = rr ? '' : `<span class="small">${F('Vérifie aussi le recto pour la note.')}</span>`;
     const bl = G.bl === 'oui' ? ['ok', '✓'] : G.bl === 'limite' ? ['lim', F('limite')] : ['non', '✗'];
@@ -172,6 +173,7 @@
   const baseRender = render;
   render = function (keepFocus) { // eslint-disable-line no-global-assign
     baseRender(keepFocus);
+    window.CTR_FIGE = !!(VC.lock && app.querySelector('.vc-bloque'));
     if (!app.querySelector('.vc')) return;
     loupe();
     setTimeout(() => document.dispatchEvent(new Event('change')), 0);
@@ -214,7 +216,7 @@
     const b = e.target.closest && e.target.closest('[data-vc]'); if (!b || !actif()) return;
     const a = b.dataset.vc;
     if (a === 'fin') { VC.fin = !VC.fin; render(); const r = VC.fin && app.querySelector('.vc-fin'); if (r && r.scrollIntoView) r.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
-    else if (a === 'lock') { VC.lock = !VC.lock; render(); }
+    else if (a === 'lock') { VC.lock = !VC.lock; try { localStorage.setItem('callit-ctr-fige', VC.lock ? '1' : '0'); } catch (e) {} render(); }
     else if (a === 'type') { VC.type = true; render(); }
     else if (a === 'modif') { const f = b.dataset.v; ctrFace(f); CTR.okd.delete(CTR.img); render(); window.scrollTo(0, 0); }
   });
