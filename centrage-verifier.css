@@ -98,17 +98,25 @@
 .vc-haut .vc-notes { gap: 4px; justify-content: flex-start; }
 .vc-haut .vc-notes span { height: 28px; padding: 0 9px; }
 .vc-haut .vc-m { display: flex; align-items: baseline; gap: 5px; margin-left: auto; }
-.vc .ctr-line.v { border-left-width: 3px; transform: translateX(-1.5px); filter: drop-shadow(0 0 1px rgba(0,0,0,.9)); }
-.vc .ctr-line.h { border-top-width: 3px; transform: translateY(-1.5px); filter: drop-shadow(0 0 1px rgba(0,0,0,.9)); }
-.vc .ctr-line.v.sel { border-left-width: 4px; } .vc .ctr-line.h.sel { border-top-width: 4px; }
 .vc-lock { gap: 5px; } .vc-lock.on { background: var(--ink); color: var(--bg); }
 .vc-bloque { touch-action: none; }
 .vd-img { position: relative; }
 .vd-t { position: absolute; pointer-events: none; }
 .vd-t.v { top: 0; bottom: 0; border-left: 1.5px solid; } .vd-t.h { left: 0; right: 0; border-top: 1.5px solid; }
-.vd-t.out { border-color: #3b82f6; } .vd-t.in { border-color: #22c55e; }
+
 .vd .vd-img { max-width: 132px; }
 .vc-haut .vc-m { flex-basis: 100%; margin-left: 0; gap: 4px; font-size: var(--t-s); color: var(--muted); }
 .vc-haut .vc-m b { font-size: var(--t-s); color: var(--ink); margin-right: 8px; }
-.vc .ctr-line.out.sel { border-color: #3b82f6; } .vc .ctr-line.in.sel { border-color: #22c55e; }
-.vc .ctr-line.sel { filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px rgba(0,0,0,.8)); }
+
+/* Traits fins en pointillé, couleurs réglables (07/12 : le bleu se perd sur le dos des cartes Pokémon) */
+.vc, .vd { --tb: #ffffff; --tc: #22c55e; }
+:root[data-traits="b"] .vc, :root[data-traits="b"] .vd { --tb: #ff3d9a; --tc: #22c55e; }
+.vc .ctr-line.v { border-left: 2px dashed var(--tb); transform: translateX(-1px); filter: drop-shadow(0 0 .8px rgba(0,0,0,.95)); }
+.vc .ctr-line.h { border-top: 2px dashed var(--tb); transform: translateY(-1px); filter: drop-shadow(0 0 .8px rgba(0,0,0,.95)); }
+.vc .ctr-line.in { border-color: var(--tc); }
+.vc .ctr-line.v.sel { border-left-style: solid; border-left-width: 3px; } .vc .ctr-line.h.sel { border-top-style: solid; border-top-width: 3px; }
+.vc .ctr-line.out.sel { border-color: var(--tb); } .vc .ctr-line.in.sel { border-color: var(--tc); }
+.vc .vc-loupe i { background: var(--tb); box-shadow: 0 0 0 .8px rgba(0,0,0,.8); } .vc .vc-loupe i.c { background: var(--tc); }
+.vc .vc-pt.b { background: var(--tb); box-shadow: 0 0 0 1px rgba(0,0,0,.5); } .vc .vc-pt.c { background: var(--tc); }
+.vd-t.v { border-left: 1px dashed var(--tb); } .vd-t.h { border-top: 1px dashed var(--tb); } .vd-t.in { border-color: var(--tc); }
+.vd-t { filter: drop-shadow(0 0 .6px rgba(0,0,0,.9)); }
