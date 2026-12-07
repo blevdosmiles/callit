@@ -6,6 +6,7 @@ name: Vérifications
 # Une image ne doit jamais être celle d'une autre carte (2e source, image d'un autre set) : outils/test_images.py (sans réseau).
 # Les bases au format de l'appli (data/appli/, faites à la mise en ligne) redonnent exactement les cartes d'origine.
 # Le contrôle des photos du Social doit pouvoir se charger : outils/test_controle.py (sans réseau).
+# Le contrôle automatique du Social (cloudflare/moderation.js) doit noter ce qu'il contrôle : outils/essai_moderation.mjs (sans réseau).
 on:
   pull_request:
     paths:
@@ -24,6 +25,10 @@ on:
       - controle-images.js
       - vendor/nsfw/**
       - outils/test_controle.py
+      - cloudflare/moderation.js
+      - cloudflare/comptes.js
+      - cloudflare/points.js
+      - outils/essai_moderation.mjs
       - .github/workflows/tests.yml
   workflow_dispatch:
 permissions:
@@ -95,3 +100,18 @@ jobs:
           sparse-checkout-cone-mode: false
       - name: Les fichiers du contrôle des photos du Social sont là
         run: python3 outils/test_controle.py
+  controle-social:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            cloudflare
+            outils/essai_moderation.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Le contrôle automatique du Social note ce qu'il contrôle
+        run: node outils/essai_moderation.mjs
