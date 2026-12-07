@@ -151,15 +151,32 @@
     const vu = im && im.list ? im.list.map(x => x.c) : [], rang = c => { const i = vu.indexOf(c); return i < 0 ? 999 : i; };
     return (a, b) => rang(a) - rang(b) || estPromo(a) - estPromo(b);
   }
+  /* Région (japonaise ou occidentale) de la session, seulement d'après des preuves : la langue choisie en haut de l'écran,
+     les cartes de la session dont la région était sûre (texte ou code lu, carte choisie à la main, carte qui n'existe que
+     dans une région), puis les langues des Réglages. Avant (07/12/2026), on prenait la majorité de ma collection puis des
+     cartes de la session : une collection surtout française faisait passer les japonaises en françaises, et chaque erreur
+     ajoutée confirmait les suivantes. Rien de sûr : '' (on demande alors laquelle c'est, une fois). */
+  const regDe = c => c && c.set && c.set.reg === 'en' ? 'en' : 'ja';
   function regSession() {
     if (SS.lang) return ASIA.has(SS.lang) ? 'ja' : 'en';
-    const compte = xs => { const n = { ja: 0, en: 0 }; for (const it of xs) { const c = BYKEY.get(it.key); if (c && c.set) n[c.set.reg === 'en' ? 'en' : 'ja']++; } return n.ja > n.en ? 'ja' : n.en > n.ja ? 'en' : ''; };
-    return compte(SS.items) || compte(collection) || '';
+    const n = { ja: 0, en: 0 }; for (const it of SS.items) if (it.reg === 'ja' || it.reg === 'en') n[it.reg]++;
+    if (n.ja !== n.en) return n.ja > n.en ? 'ja' : 'en';
+    const p = typeof scanRegionPref === 'function' && scanRegionPref();
+    return p && p.sur ? p.reg : '';
   }
-  function editionDe(cs, im) {
+  // Région lue sur la carte : kana ou kanji → japonaise, mots du texte occidental (faiblesse, retraite…) → occidentale
+  function regLue(text) {
+    const t = String(text || '');
+    if (/[\u3040-\u30ff\u4e00-\u9faf]{2}/.test(t)) return 'ja';
+    return WEST_WORDS.test(norm(t)) ? 'en' : '';
+  }
+  // La même carte (même Pokémon, même illustrateur) existe-t-elle dans l'autre région ?
+  const jumelles = c => typeof sigCarte !== 'function' || !c || !sigCarte(c) ? [] : CARDS.filter(x => x !== c && !x.x && x.set && regDe(x) !== regDe(c) && sigCarte(x) === sigCarte(c));
+  function editionDe(cs, im, reg) {
     if (!cs.length) return null;
-    const reg = regSession() || (im.list[0] && im.list[0].c.set && im.list[0].c.set.reg) || '';
-    const xs = reg ? cs.filter(c => c.set && c.set.reg === reg) : cs.slice();
+    // Éditions dans les deux régions et rien ne dit laquelle : pas de choix au hasard
+    if (!reg && new Set(cs.map(regDe)).size > 1) return null;
+    const xs = reg ? cs.filter(c => c.set && regDe(c) === reg) : cs.slice();
     // la plus proche du dessin d'abord (Kirlia M2a 070 plutôt que la promo M-P 067 au même dessin)
     xs.sort(ordreRegion(im));
     return xs[0] || cs[0];
@@ -167,9 +184,10 @@
   /* Carte reconnue par le dessin dans la mauvaise région (Limonde française « Héros Transcendants » au lieu de la japonaise
      M2a 050, même illustration) : on prend la même carte (même Pokémon, même illustrateur) dans la région de la session,
      de préférence celle que le dessin a vue de près (06/12/2026, Jérémie). Rien n'est changé si le texte a désigné la carte. */
-  function versRegion(c, im, mt) {
+  function versRegion(c, im, mt, reg) {
     if (!c || !c.set || (mt && mt.sure) || (im && im.code) || typeof sigCarte !== 'function') return c;
-    const reg = regSession() || c.set.reg;
+    // Région inconnue : la carte reste telle quelle si elle n'existe que dans sa région, sinon null (on demandera laquelle)
+    if (!reg) return jumelles(c).length ? null : c;
     // Bonne région et pas une promo : rien à changer. Une promo au même dessin qu'une carte de set : la carte de set,
     // sauf si le code imprimé (lu) a dit la promo.
     if (c.set.reg === reg && !estPromo(c)) return c;
@@ -198,11 +216,30 @@
     const mt = matchScan(text), m = typeof fuseScan === 'function' ? fuseScan(mt, im) : mt;
     // Dessin sûr mais même dessin dans plusieurs éditions (japonaise M2a et française Héros Transcendants…) sans code lu :
     // l'édition de la langue de la session plutôt que « Laquelle ? » (06/12/2026)
+    // Région de cette carte : lue sur la carte, sinon celle de la session (seulement si elle est sûre)
+    const regS = (SS.lang ? '' : regLue(text)) || regSession();
+    // Avec des photos (personne pour répondre), à défaut de région sûre : la dernière région choisie, sinon le dessin le plus proche
+    const pref = !regS && fromPhoto && typeof scanRegionPref === 'function' && scanRegionPref();
+    const reg = regS || (pref && pref.reg) || (fromPhoto && im && im.list && im.list[0] ? regDe(im.list[0].c) : '');
+    let deuxRegions = null;
     if (!(m.sure && m.results[0]) && im && im.sure && im.how === 'carte') {
-      const ed = editionDe(candidates(m, im, text), im);
-      if (ed) { m.sure = true; m.results = [ed, ...m.results.filter(x => x !== ed)]; }
+      const cs = candidates(m, im, text), ed = editionDe(cs, im, reg);
+      if (ed) { m.sure = true; m.results = [ed, ...m.results.filter(x => x !== ed)]; } else if (cs.length > 1) deuxRegions = cs;
     }
-    if (m.sure && m.results[0]) { const r = versRegion(m.results[0], im, mt); if (r !== m.results[0]) m.results = [r, ...m.results.filter(x => x !== r)]; }
+    if (m.sure && m.results[0]) {
+      const r = versRegion(m.results[0], im, mt, reg);
+      if (!r) { deuxRegions = [m.results[0], ...jumelles(m.results[0])]; m.sure = false; }
+      else if (r !== m.results[0]) m.results = [r, ...m.results.filter(x => x !== r)];
+    }
+    // Même dessin en japonais et en français (ou anglais…), et rien ne dit laquelle : on demande, une fois. La réponse fixe la
+    // région de la session pour les cartes suivantes (07/12/2026 : Limonde, Bruyverne, Kirlia japonaises notées françaises).
+    if (deuxRegions && !fromPhoto) {
+      // vue deux fois de suite d'abord, comme un ajout par le dessin (un reflet peut tromper une fois)
+      const k = deuxRegions[0].key; V.seen = V.seen && V.seen.key === k ? { key: k, n: V.seen.n + 1 } : { key: k, n: 1 };
+      if (V.seen.n < 2) { V.hint = 'Ne bouge pas…'; drawHint(); return false; }
+      V.seen = null; V.unsure = 0;
+      V.ask = { step: 'pick', cands: [...new Set(deuxRegions)].slice(0, 6).map(x => x.key), text }; V.hint = ''; drawCam(); return false;
+    }
     const c = m.sure && m.results[0];
     // Carte reconnue par le dessin seul : il faut la voir deux fois de suite avant de l'ajouter (un reflet ou un bougé
     // peut ressembler une fois à une autre carte). Lue par le texte (numéro + nom) : ajoutée tout de suite, comme avant.
@@ -230,19 +267,29 @@
     // La même carte reste devant la caméra : on ne la compte pas deux fois. Un bouton permet d'en ajouter un autre exemplaire.
     // Après deux lectures vides de suite (carte retirée, puis une autre posée), le même nom compte comme un nouvel exemplaire.
     if (!fromPhoto && lastIt && lastIt.key === c.key && V.gone < 2) {
-      V.gone = 0; if (!V.again) V.again = { key: c.key, lang: lastIt.lang };
+      V.gone = 0; if (!V.again) V.again = { key: c.key, lang: lastIt.lang, sur: !!lastIt.reg };
       V.hint = 'Carte suivante !'; drawHint(); return false;
     }
-    add(c, langFor(c, m, text));
+    // Région sûre : lue, celle de la session, carte désignée par son texte ou son code, ou carte d'une seule région
+    const sur = !!(regS || mt.sure || (im && im.code) || !jumelles(c).length);
+    add(c, langFor(c, m, text), false, sur);
     return true;
   }
   // Combien d'exemplaires de cette carte j'ai déjà : dans ma collection, et en comptant cette session
   const inCol = c => collection.reduce((n, x) => n + (x.key === c.key ? (+x.qty || 1) : 0), 0);
   const owned = c => inCol(c) + SS.items.filter(x => x.key === c.key).length;
-  function add(c, lang, ok) {
+  // Langues proposées pour une carte de la liste : les siennes, puis celles de la même carte dans l'autre région
+  // (une japonaise prise pour une française se corrige en choisissant « Japonais », 07/12/2026)
+  const langsDe = c => c.langs.length ? c.langs : [regDe(c)];
+  const jumelle = (c, l) => jumelles(c).filter(x => langsDe(x).includes(l)).sort((a, b) => estPromo(a) - estPromo(b))[0] || null;
+  const langsListe = (c, lang) => { const xs = [...langsDe(c)]; if (!xs.includes(lang)) xs.push(lang); for (const x of jumelles(c)) for (const l of langsDe(x)) if (!xs.includes(l)) xs.push(l); return xs; };
+  function add(c, lang, ok, sur) {
+    // ok : true = ajout confirmé (exemplaire de plus), 'main' = carte choisie à la main
     // Déjà là : on demande si c'est bien un exemplaire de plus (scan caméra ; avec des photos, la liste de fin le signale)
-    if (!ok && !V.photos && owned(c)) { V.ask = { step: 'dup', key: c.key, lang }; V.hint = ''; drawCam(); return; }
+    if (ok !== true && !V.photos && owned(c)) { V.ask = { step: 'dup', key: c.key, lang, sur }; V.hint = ''; drawCam(); return; }
     const it = { id: newId(), key: c.key, lang, cond: SS.cond, at: Date.now() };
+    if (sur) it.reg = regDe(c); // région sûre : elle guide les cartes suivantes de la session
+    if (ok === 'main') try { localStorage.setItem('scanRegion', regDe(c)); } catch (e) {} // choisie à la main : retenue pour les photos
     SS.items.push(it); saveS();
     // Réglage « me demander » : la langue puis l'état de cette carte, avant de passer à la suivante (scan caméra seulement)
     // L'état n'est demandé que pour les cartes à 5 € ou plus (cote Near Mint) : en dessous, il ne change presque rien au total
@@ -444,7 +491,7 @@ ${esc(tr(n ? 'Continuer le scan' : 'Commencer le scan'))}</button>${n ? `<button
     const row = it => {
       const c = BYKEY.get(it.key), v = valOf(it), t = tierOf(it), cond = it.cond || SS.cond;
       return `<div class="line sc-row${it.off ? ' off' : ''}"><input type="checkbox" class="sc-pick" data-id="${esc(it.id)}" ${it.off ? '' : 'checked'} aria-label="${esc(F('Ajouter {0}', cardName(c)))}"><a class="thumb" href="#/carte/${encodeURIComponent(c.key)}">${cimg(c, { lang: it.lang })}</a><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}</span>${inCol(c) ? `<span class="small sc-owned">${esc(inCol(c) > 1 ? F('Déjà {0} dans ta collection', inCol(c)) : tr('Déjà dans ta collection'))}</span>` : ''}
-        <span class="sc-sels"><select class="sc-ilang" data-id="${esc(it.id)}" aria-label="${esc(tr('Langue'))}">${(c.langs.length ? c.langs : [it.lang]).map(l => `<option value="${l}" ${l === it.lang ? 'selected' : ''}>${esc(langName(l))}</option>`).join('')}</select><select class="sc-icond" data-id="${esc(it.id)}" aria-label="${esc(tr('État'))}">${CONDS.map(([ck, cn]) => `<option value="${ck}" ${ck === cond ? 'selected' : ''}>${esc(cn)}</option>`).join('')}</select></span>
+        <span class="sc-sels"><select class="sc-ilang" data-id="${esc(it.id)}" aria-label="${esc(tr('Langue'))}">${langsListe(c, it.lang).map(l => `<option value="${l}" ${l === it.lang ? 'selected' : ''}>${esc(langName(l))}</option>`).join('')}</select><select class="sc-icond" data-id="${esc(it.id)}" aria-label="${esc(tr('État'))}">${CONDS.map(([ck, cn]) => `<option value="${ck}" ${ck === cond ? 'selected' : ''}>${esc(cn)}</option>`).join('')}</select></span>
         ${t >= 5 ? `<a class="sc-measure ${t >= 20 ? 'hot' : ''}" href="#/centrage?carte=${encodeURIComponent(c.key)}">${icon('ruler', 14)} ${esc(tr('Mesurer le centrage'))}</a>` : ''}</span>
         <span class="px"><b class="num">${fmt(v)}</b><button class="linkbtn small" data-sc="del" data-id="${esc(it.id)}">${esc(tr('Retirer'))}</button></span></div>`;
     };
@@ -519,10 +566,10 @@ ${esc(tr(n ? 'Continuer le scan' : 'Commencer le scan'))}</button>${n ? `<button
     else if (a === 'setup') { stopCam(); V.ask = null; V.view = 'setup'; draw(); }
     else if (a === 'fin') { stopCam(); V.ask = null; V.view = 'fin'; draw(); window.scrollTo(0, 0); }
     else if (a === 'back') { V.view = 'cam'; draw(); }
-    else if (a === 'again') { const c = V.again && BYKEY.get(V.again.key); if (c) add(c, V.again.lang, true); }
-    else if (a === 'dupyes') { const c = V.ask && BYKEY.get(V.ask.key), l = V.ask && V.ask.lang; V.ask = null; if (c) add(c, l, true); else drawCam(); }
+    else if (a === 'again') { const c = V.again && BYKEY.get(V.again.key); if (c) add(c, V.again.lang, true, V.again.sur); }
+    else if (a === 'dupyes') { const c = V.ask && BYKEY.get(V.ask.key), l = V.ask && V.ask.lang, sur = V.ask && V.ask.sur; V.ask = null; if (c) add(c, l, true, sur); else drawCam(); }
     else if (a === 'dupno') { V.ask = null; V.hint = 'Carte suivante !'; V.gone = 0; drawCam(); }
-    else if (a === 'pickc') { const c = BYKEY.get(el.dataset.v), t = V.ask && V.ask.text; V.ask = null; if (c) add(c, langFor(c, { langs: [] }, t)); else drawCam(); }
+    else if (a === 'pickc') { const c = BYKEY.get(el.dataset.v), t = V.ask && V.ask.text; V.ask = null; if (c) add(c, langFor(c, { langs: [] }, t), 'main', true); else drawCam(); }
     else if (a === 'pickno') { V.ask = null; V.hint = 'Carte suivante !'; drawCam(); }
     else if (a === 'setlang') answer('lang', el.dataset.v);
     else if (a === 'setcond') answer('cond', el.dataset.v);
@@ -554,7 +601,7 @@ ${esc(tr(n ? 'Continuer le scan' : 'Commencer le scan'))}</button>${n ? `<button
       if (V.ask) V.ask.err = 'Carte introuvable : vérifie le code (ex. M2a) et le numéro (ex. 070).';
       drawAsk(); const i = root && root.querySelector('#sc-code'); if (i) { i.value = q; i.focus(); } return;
     }
-    const t = V.ask && V.ask.text; V.ask = null; add(c, langFor(c, { langs: [] }, t));
+    const t = V.ask && V.ask.text; V.ask = null; add(c, langFor(c, { langs: [] }, t), 'main', true);
   });
   document.addEventListener('change', e => {
     if (!isScan()) return;
@@ -565,7 +612,11 @@ ${esc(tr(n ? 'Continuer le scan' : 'Commencer le scan'))}</button>${n ? `<button
     else if (t.id === 'sc-asklang') { SS.askLang = t.checked; saveS(); }
     else if (t.id === 'sc-askcond') { SS.askCond = t.checked; saveS(); }
     else if (it && t.classList.contains('sc-pick')) { it.off = !t.checked; saveS(); draw(); }
-    else if (it && t.classList.contains('sc-ilang')) { it.lang = t.value; saveS(); draw(); }
+    else if (it && t.classList.contains('sc-ilang')) {
+      const c = BYKEY.get(it.key), j = c && !langsDe(c).includes(t.value) && jumelle(c, t.value);
+      if (j) { it.key = j.key; it.reg = regDe(j); } // même carte, édition de l'autre région
+      it.lang = t.value; saveS(); draw();
+    }
     else if (it && t.classList.contains('sc-icond')) { it.cond = t.value; saveS(); draw(); }
   });
   // Téléphone en veille ou autre onglet : on coupe la caméra, et on la rallume au retour
@@ -605,4 +656,6 @@ ${esc(tr(n ? 'Continuer le scan' : 'Commencer le scan'))}</button>${n ? `<button
     baseRender(keepFocus);
   };
   if (DB && S.face && (isScan() || route() === 'etats')) render();
+  // Pour les essais automatiques (outils/test_scan_album_region.mjs) : rien d'autre ne s'en sert
+  window.CallItScanAlbum = { onText, add, SS, V, regSession };
 })();
