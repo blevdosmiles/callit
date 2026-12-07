@@ -26,7 +26,7 @@
   const taux = () => { if (!TAUX) charge('taux_drop', j => { TAUX = j; EV.clear(); }); return TAUX; };
   // Photos des produits (les mêmes que les boîtes de la salle 3D : salle3d/boites/index.json, PR #282)
   let PHOTOS = null;
-  const photos = () => { if (!PHOTOS) { if (!got.ph) { got.ph = 1; fetch('salle3d/boites/index.json').then(r => r.ok ? r.json() : null).then(j => { if (j) { PHOTOS = j.actif && j.p ? j.p : {}; if (route() === 'rendement') render(); } }).catch(() => { got.ph = 0; }); } } return PHOTOS; };
+  const photos = () => { if (!PHOTOS) { if (!got.ph) { got.ph = 1; fetch('salle3d/boites/index.json').then(r => r.ok ? r.json() : null).then(j => { if (j) { PHOTOS = j.actif && j.p ? j.p : {}; if (route() === 'rendement' || route() === 'sorties') render(); } }).catch(() => { got.ph = 0; }); } } return PHOTOS; };
   const sorties = () => { if (!SORTIES) charge('sorties', j => { SORTIES = j; }); return SORTIES; };
 
   const RAR = {
@@ -86,7 +86,7 @@
     for (const k of S0.inconnu || []) for (const c of cartesDe(k)) { const p = price(c); if (p > 0) toutes.push({ c, p, k, chance: null }); }
     if (!lignes.length) { EV.set(cle, null); return null; }
     toutes.sort((a, b) => b.p - a.p); lignes.sort((a, b) => b.pct - a.pct);
-    const r = { S: S0, lignes, parBooster: lignes.reduce((s, l) => s + l.v, 0), top: toutes.slice(0, 3), inconnu: (S0.inconnu || []).filter(k => cartesDe(k).length) };
+    const r = { S: S0, lignes, parBooster: lignes.reduce((s, l) => s + l.v, 0), top: toutes.slice(0, 3), topTaux: toutes.filter(t => t.chance).slice(0, 3), inconnu: (S0.inconnu || []).filter(k => cartesDe(k).length) };
     EV.set(cle, r); return r;
   }
   // Un produit scellé : boosters, valeur moyenne tirée, cote du produit
@@ -256,13 +256,65 @@
     if (l.partner) amazonVu = true;
     return `<a class="so-lien" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}" title="${esc(linkTag(l))}">Amazon ↗</a>`;
   }
+  /* L'étagère d'une sortie : ses produits en photo, posés sur un filet comme en boutique, le nom dessous.
+     Photos : data/sorties-images.json (sorties annoncées) ; sinon, pour une extension déjà sortie, la photo du produit
+     de la base des scellés (les mêmes que « Ce qu'on tire en moyenne »).
+     Un produit sans photo reste une étiquette de texte : on n'invente aucune image. */
+  let SIMG = null;
+  const simg = () => { if (!SIMG) charge('sorties-images', j => { SIMG = j; }); return SIMG; };
+  const PROD_RE = [[/Coffret Dresseur d’élite/, /^(?!.*(Case|Pokémon Center)).*Elite Trainer Box$/i], [/Présentoir de boosters/, /Booster Box( \(\d+ Boosters\))?$/i],
+    [/Boîtier Stratégies et Combats/, /Build & Battle Box$/i], [/Lot de boosters/, /Booster Bundle$/i],
+    [/Collection Ultra-Premium/, /Ultra-Premium Collection$/i], [/Collection Premium Métamorph/, /Ditto Premium Collection$/i], [/Collection avec figurine/, /Figure Collection$/i]];
+  function scelleDe(s, nm, n) {
+    if (!s.set || !PKM || typeof SEALED === 'undefined' || !SEALED) return null;
+    const re = PROD_RE.find(([a]) => a.test(nm)); if (!re) return null;
+    const L = SEALED.items.filter(x => { const st = sealSet(x); return st && st.id === s.set && !x.asia && re[1].test(x.name); });
+    // Le nombre de boosters annoncé départage (présentoir de 36 ou de 18) ; un produit au nombre différent n'est pas pris
+    // (une annonce compte aussi le booster spécial d'un coffret : 30 annoncés = 29 + 1 spécial)
+    return L.find(x => { const b = boosters(x); return n && b && (b.n === n || (b.plus && b.n + 1 === n)); }) || L.find(x => !n || !boosters(x)) || null;
+  }
+  function photoProduit(s, nm, n, H) {
+    const e = (simg() || {})[s.id], u = e && e.p && e.p[nm];
+    if (u) return { h: `<img src="${esc(u)}" alt="" loading="lazy">` };
+    const x = scelleDe(s, nm, n), h = x && photoScelle(x);
+    return h ? { x, h } : null;
+  }
+  function photoScelle(x, H) {
+    const P = photos(), v = P && P[x.id];
+    if (!Array.isArray(v) || !/^\d+[dt]?$/.test(String(v[0]))) return '';
+    const ra = +v[1] || 1, src = 'salle3d/boites/' + v[0] + '.webp';
+    return v[3] === 'b' ? `<span class="so-face" style="--ra:${ra.toFixed(3)};${H ? `--h:${H}px;` : ''}background-image:url('${src}')"></span>` : `<img src="${src}" alt="" loading="lazy"${H ? ` style="--h:${H}px"` : ''}>`;
+  }
+  // Vers le classement « Ce qu'on tire en moyenne » : une ligne à toucher, avec trois produits en photo (le premier ETB, display et bundle)
+  function ligneMoyenne() {
+    if (!PKM) return '';
+    const L = classement() || [], trio = ['etb', 'display', 'bundle'].map(t => { const r = L.find(r => typeDe(r.x) === t && photoScelle(r.x, 44)); return r ? photoScelle(r.x, 44) : ''; }).filter(Boolean).join('');
+    return `<div class="so-liste so-moy"><a href="#/rendement">${trio ? `<span class="so-trio">${trio}</span>` : ''}<span class="so-moy-t"><b>${tr('Ce qu’on tire en moyenne')}</b><span class="sub">${tr('Ouvrir ou garder fermé ?')}</span></span><svg class="seal-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></div>`;
+  }
+  function etagere(s, avenir) {
+    if (PKM && s.set && (typeof SEALED === 'undefined' || !SEALED) && typeof loadSealed === 'function' && !got.sc) { got.sc = 1; loadSealed().then(() => { if (route() === 'sorties') render(); }).catch(() => {}); }
+    const H = avenir ? 84 : 60, sous = n => n ? F(n > 1 ? '{0} boosters' : '{0} booster', n) : '';
+    const avec = [], sans = [];
+    s.p.forEach(([nm, n]) => { const ph = photoProduit(s, nm, n, H); (ph ? avec : sans).push({ nm, n, ph }); });
+    // Sous un produit dont on connaît les taux : les cartes les plus chères du set (au taux connu) et la chance
+    // d'en tirer au moins une dans ce produit (taux par booster, sur tous ses boosters). Le gain moyen reste sur
+    // « Ce qu'on tire en moyenne » et sur la fiche du produit.
+    const chance = k => { const tops = (k && k.e.topTaux) || []; return tops.length ? { tops, ch: 1 - Math.pow(1 - Math.min(1, tops.reduce((s, t) => s + t.chance, 0)), k.b.n) } : null; };
+    const chiffres = c => `<span class="so-ch">${c.tops.map(t => { const l = imgOrder(t.c, prefLang(t.c))[0]; return l ? `<img src="${esc(imgSrc(t.c, l, 'low'))}" alt="${esc(cardName(t.c))}" title="${esc(cardName(t.c))}" loading="lazy">` : ''; }).join('')}</span><span class="so-pb so-pe">${F(c.tops.length > 1 ? '{0} de tirer l’une d’elles' : '{0} de la tirer', `<b class="num">${pct(c.ch * 100)}</b>`)}</span>`;
+    const item = ({ nm, n, ph }) => { const c = ph.x && taux() ? chance(calcul(ph.x)) : null;
+      const dedans = `<span class="so-ph">${ph.h}</span><span class="so-pn">${esc(tr(nm))}</span>${sous(n) ? `<span class="so-pb">${sous(n)}</span>` : ''}${c ? chiffres(c) : ''}`;
+      return ph.x ? `<a class="so-prod${c ? ' st' : ''}" href="#/scelle/${ph.x.id}">${dedans}</a>` : `<span class="so-prod">${dedans}</span>`; };
+    const tags = sans.map(({ nm, n }) => `<span class="so-tag">${esc(tr(nm))}${n ? ' · ' + sous(n) : ''}</span>`).join('');
+    return (avec.length ? `<div class="so-etagere${avenir ? ' fut' : ''}" style="--ht:${H}px"><div class="so-rayon">${avec.map(item).join('')}</div></div>` : '') + (tags ? `<div class="so-tags">${tags}</div>` : '');
+  }
   function carteSortie(s) {
     const jour = s.d.length === 10;
-    const prods = s.p.map(([nm, n]) => `<span class="so-tag">${esc(tr(nm))}${n ? ' · ' + F(n > 1 ? '{0} boosters' : '{0} booster', n) : ''}</span>`).join('');
+    const prods = etagere(s, estAVenir(s));
     const avenir = estAVenir(s);
     const cm = `https://www.cardmarket.com/${UI === 'it' ? 'it' : UI === 'de' ? 'de' : UI === 'es' ? 'es' : UI === 'en' ? 'en' : 'fr'}/${GI.cm || 'Pokemon'}/Products/Search?searchString=${encodeURIComponent((s.n.en || '').replace(/^Mega Evolution—/, ''))}`;
-    return `<div class="so-card${avenir ? ' fut' : ''}"><div class="so-date">${jour ? `<div class="d">${+s.d.slice(8)}</div><div class="m">${esc(MOIS(s.d, { month: 'short' }))}</div>${s.d.slice(0, 4) !== new Date().toISOString().slice(0, 4) ? `<div class="m">${s.d.slice(0, 4)}</div>` : ''}` : `<div class="m" style="margin-top:4px">${esc(MOIS(s.d, { month: 'short' }))}</div><div class="m">${s.d.slice(0, 4)}</div>`}</div>
-    <div class="so-mid"><b>${esc(nomSortie(s))}</b>${s.info ? `<span class="sub">${esc(tr(s.info))}</span>` : ''}${prods ? `<div class="so-tags">${prods}</div>` : ''}
+    const ray = prods.startsWith('<div class="so-etagere');
+    return `<div class="so-card${avenir ? ' fut' : ''}${ray ? ' ray' : ''}"><div class="so-date">${jour ? `<div class="d">${+s.d.slice(8)}</div><div class="m">${esc(MOIS(s.d, { month: 'short' }))}</div>${s.d.slice(0, 4) !== new Date().toISOString().slice(0, 4) ? `<div class="m">${s.d.slice(0, 4)}</div>` : ''}` : `<div class="d mo">${esc(MOIS(s.d, { month: 'short' }).replace(/\.$/, ''))}</div><div class="m">${s.d.slice(0, 4)}</div>`}</div>
+    <div class="so-mid"><div class="so-tete${ray ? ' ray' : ''}${jour && s.d.slice(0, 4) !== new Date().toISOString().slice(0, 4) ? ' an' : ''}"><b>${esc(nomSortie(s))}</b>${s.info ? `<span class="sub">${esc(tr(s.info))}</span>` : ''}</div>${prods}
     ${avenir && jour ? `<div class="row so-btns">${boutonRappel(s)}${s.zone !== 'jp' && s.n.en ? `<span class="so-liens">${boutonAmazon(s)}<a class="so-lien" href="${cm}" target="_blank" rel="noopener" title="${esc(tr('Précommandes'))}">Cardmarket ↗</a></span>` : ''}</div>` : ''}
     ${(() => { const src = s.src.filter(x => !SRC_COMMUNE.has(x.t)); return src.length ? `<div class="so-src">${tr('Source :')} ${src.map(x => `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(tr(x.t))}</a>`).join(' · ')}</div>` : ''; })()}</div></div>`;
   }
@@ -308,7 +360,7 @@
     const D = sorties();
     if (zone == null) zone = S.country === 'JP' ? 'jp' : 'int';
     const z = PKM ? zone : 'int';
-    const chips = !PKM ? '' : [['int', 'Europe et États-Unis'], ['jp', 'Japon']].map(([k, n]) => `<button class="chip ${zone === k ? 'on' : ''}" data-so="${k}">${esc(tr(n))}</button>`).join('');
+    const chips = !PKM ? '' : [['int', 'Europe et États-Unis'], ['jp', 'Japon']].map(([k, n]) => `<button class="chip ${zone === k ? 'on' : ''}" data-sozone="${k}">${esc(tr(n))}</button>`).join('');
     let corps = `<div class="pad"><div class="note">${tr('Chargement…')}</div></div>`;
     if (D) {
       const L = D.sorties.filter(s => (s.jeu || 'pkm') === GAME && s.zone === z);
@@ -319,6 +371,7 @@
       const nb = new Map(); L.forEach(s => s.src.forEach(x => nb.set(x.t, (nb.get(x.t) || 0) + 1)));
       SRC_COMMUNE = new Map(); L.forEach(s => s.src.forEach(x => { if (nb.get(x.t) > 1 && !SRC_COMMUNE.has(x.t)) SRC_COMMUNE.set(x.t, x.u); }));
       amazonVu = false; corps = groupe('À venir', fut, 'Pas encore de sortie annoncée officiellement. Les dates arrivent ici dès leur annonce.') + groupe('Déjà sorties', pas, 'Rien pour l’instant.')
+        + ligneMoyenne()
         + `<div class="pad" style="margin-top:14px"><div class="note">${!PKM ? F('Dates annoncées par {0}, l’éditeur du jeu, pour l’Europe.', EDITEUR[GAME] || GI.name) : zone === 'int' ? tr('Europe et États-Unis : The Pokémon Company International sort chaque extension le même jour en France, en Italie, en Allemagne, en Espagne, au Royaume-Uni, aux États-Unis… Les coffrets réservés à un pays le disent.') : tr('Japon : dates de The Pokémon Company au Japon. Les extensions japonaises sortent souvent quelques mois avant l’Europe, sous un autre nom.')} ${F('Chaque date vient d’une annonce officielle, mise à jour le {0}.', fdate(D.maj))}${SRC_COMMUNE.size ? ' ' + tr('Source :') + ' ' + [...SRC_COMMUNE].map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(tr(t))}</a>`).join(' · ') + '.' : ''}${amazonVu ? ' ' + tr('Amazon : lien partenaire. En tant que Partenaire Amazon, CallIt! réalise un bénéfice sur les achats remplissant les conditions requises.') : ''}</div></div>`;
     }
     return `<div class="top">${backBtn()}<h1 class="title">${tr('Sorties')}</h1></div>
@@ -327,8 +380,9 @@
 
   const route = () => parseHash().parts[0];
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-so]'); if (!b || route() !== 'sorties') return;
-    e.preventDefault(); zone = b.dataset.so; render();
+    // « data-sozone » et pas « data-so » : ce nom-là est celui des boutons du Social, qui demandent un compte
+    const b = e.target.closest('[data-sozone]'); if (!b || route() !== 'sorties') return;
+    e.preventDefault(); zone = b.dataset.sozone; render();
   });
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-ty]'); if (!b || route() !== 'rendement') return;

@@ -179,9 +179,15 @@ def plier(im):
         if k: out[k:, x] = im[:h - k, x]
         else: out[:, x] = im[:, x]
     return out, pli
-def faces(path, mode='boite', H=480):
+# Photos plein cadre : la boîte remplit toute la photo, il n'y a aucun fond à retirer. Sans cette liste, le détourage
+# prend le blanc de la boîte pour du fond et l'efface (Collections Ultra-Premium du 30ᵉ : la tête de Pikachu disparaissait).
+PLEIN_CADRE = {704190, 704191}
+def faces(path, mode='boite', H=480, plein=False):
     img = cv2.imread(path); 
     if img is None: return None
+    if plein:
+        k = H / img.shape[0]; crop = cv2.resize(img, (max(8, int(img.shape[1] * k)), H), interpolation=cv2.INTER_AREA)
+        return np.dstack([crop, np.full(crop.shape[:2], 255, np.uint8)]), {'n': 4, 'ra': round(img.shape[1] / img.shape[0], 3), 'decoupe': 1}
     m = masque(img)
     if m is None: return None
     p, aire = poly(m)
@@ -231,7 +237,7 @@ if __name__ == '__main__':
         if cle not in faites:
             src = f'{CACHE}/photos/{t}.jpg'
             if not telecharger(f'https://tcgplayer-cdn.tcgplayer.com/product/{t}_in_1000x1000.jpg', src): faites[cle] = None; continue
-            res = faces(src, mode, H)
+            res = faces(src, mode, H, t in PLEIN_CADRE)
             if not res: faites[cle] = None; continue
             im, r = res; nom = f'{t}' + ('d' if r.get('decoupe') else '')
             cv2.imwrite(os.path.join(SORTIE, nom + '.webp'), im, [cv2.IMWRITE_WEBP_QUALITY, 76]); faites[cle] = (nom, r)

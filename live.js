@@ -233,7 +233,7 @@
       msg = `<div class="small lv-iainfo">${esc(relay.offre === 'gratuit' && quand ? F('Lectures IA du mois utilisées. Elles reviennent le {0}.', quand) : tr('Lectures IA offertes toutes utilisées.'))}</div>`
         + (proOk ? `<div class="lv-pro"><span><b>${esc(tr('CallIt! Pro'))}</b> <span>${esc(tr('Lectures IA sans limite pendant tes lives.'))}</span></span><button type="button" class="btn small primary" data-lv="pro">${esc(F('Passer à Pro · {0}', '5 € / ' + tr('mois')))}</button></div>` : '');
     } else if (!msg && !iaKey() && !relay && !(typeof me === 'object' && me) && typeof acctReady === 'function' && acctReady() && !sealedMode() && !st.key && !st.lot)
-      msg = `<div class="small lv-iainfo"><a href="#/reglages">${esc(tr('Connecte-toi'))}</a> <span>${esc(tr('pour lire les cartes avec l’IA : 30 lectures offertes chaque mois.'))}</span></div>`;
+      msg = `<div class="small lv-iainfo"><a href="#/reglages?compte=connecter">${esc(tr('Connecte-toi'))}</a> <span>${esc(tr('pour lire les cartes avec l’IA : 30 lectures offertes chaque mois.'))}</span></div>`;
     if (s && s.status === 'lot') msg = `<div class="small">Lot lu par l’IA : vérifie chaque carte ci-dessous.</div>`;
     else if (s && s.via === 'ia' && s.status !== 'rien') msg = `<div class="small"><span>${s.unsure && !st.altOk ? 'Trouvé avec l’IA, mais elle hésite : vérifie la version (« Pas celle-ci ? »).' : 'Trouvé avec l’IA.'}</span> ${msg.replace(/^<div class="small">|<\/div>$/g, '')}</div>`;
     if (s && s.status === 'ia') msg = `<div class="small">L’IA regarde l’image…</div>`;
@@ -884,6 +884,8 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
     } catch (e) { return null; }
   }
   const jpegBlock = url => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: url.split(',')[1] } });
+  // Image donnée par son adresse : toujours complète (les autres jeux ont des adresses « img/… » sur le site)
+  const imgAbs = u => /^https?:/.test(u) ? u : 'https://callitcards.com/' + String(u).replace(/^\.?\//, '');
   const zoomBlocks = z => z ? [{ type: 'text', text: 'Image 2 : zoom sur la carte (découpée et remise droite par l’appli).' }, jpegBlock(z)] : [];
   const S2 = x => typeof x === 'string' ? x.trim() : '';
   // Ce que l'IA a vu en plus du texte (set au symbole, promo, tampon 1re édition) : liveMatch cherche d'abord parmi ces cartes
@@ -1040,7 +1042,7 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
       try {
         const cands = it.cands.map(k => BYKEY.get(k)).filter(Boolean).map(c => { try { const l = PKM ? imgOrder(c, prefLang(c)).filter(x => x[0] !== '@')[0] : 'x'; return l ? { c, url: imgUrl(c, l, 'low') } : null; } catch (e) { return null; } }).filter(Boolean);
         if (cands.length < 2) return;
-        const extra = []; cands.forEach((x, i) => extra.push({ type: 'text', text: `Version ${i + 1} :` }, { type: 'image', source: { type: 'url', url: x.url } }));
+        const extra = []; cands.forEach((x, i) => extra.push({ type: 'text', text: `Version ${i + 1} :` }, { type: 'image', source: { type: 'url', url: imgAbs(x.url) } }));
         const j = await askClaude(key, `La première image montre un lot de cartes. Regarde seulement la carte « ${it.label}»${it.pos ? ` (${it.pos})` : ''}. Les images suivantes sont les versions officielles possibles de cette carte, numérotées. Compare l'illustration, le cadre, la couleur, le symbole et le texte, et dis laquelle est dans le lot.
 Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si aucune ne correspond ou si tu hésites vraiment), "sur": true ou false}`, 300, url, extra, VERSION_SCHEMA);
         const n = parseInt(j.version, 10), hit = n >= 1 && n <= cands.length ? cands[n - 1].c : null;
@@ -1237,7 +1239,7 @@ Si une Analyse complète est indiquée, ne donne jamais une autre note ni une au
   async function pickVersion(key, url, zoom, cards, name) {
     const cands = cards.map(c => { try { const l = PKM ? imgOrder(c, prefLang(c)).filter(x => x[0] !== '@')[0] : 'x'; return l ? { c, url: imgUrl(c, l, 'low') } : null; } catch (e) { return null; } }).filter(Boolean);
     if (cands.length < 2) return null;
-    const extra = [...zoomBlocks(zoom)]; cands.forEach((x, i) => extra.push({ type: 'text', text: `Version ${i + 1} :` }, { type: 'image', source: { type: 'url', url: x.url } }));
+    const extra = [...zoomBlocks(zoom)]; cands.forEach((x, i) => extra.push({ type: 'text', text: `Version ${i + 1} :` }, { type: 'image', source: { type: 'url', url: imgAbs(x.url) } }));
     const j = await askClaude(key, `La première image est une photo d'une carte « ${name} ». ${zoom ? 'L’image annoncée comme zoom est la même carte, en gros plan. ' : ''}Les images annoncées « Version 1 », « Version 2 »… sont les versions officielles possibles de cette carte. Compare l'illustration, le cadre, la couleur, le symbole et le texte, et dis laquelle est sur la photo.
 Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si aucune ne correspond ou si tu hésites vraiment), "sur": true ou false}`, 300, url, extra, VERSION_SCHEMA);
     const n = parseInt(j.version, 10); return n >= 1 && n <= cands.length && j.sur !== false ? cands[n - 1].c : null;
@@ -1628,7 +1630,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     if (cands.length < 2) return;
     const shot = st.shot; st.scan.status = 'compare'; draw();
     try {
-      const extra = []; cands.forEach((x, i) => extra.push({ type: 'text', text: `Version ${i + 1} :` }, { type: 'image', source: { type: 'url', url: x.url } }));
+      const extra = []; cands.forEach((x, i) => extra.push({ type: 'text', text: `Version ${i + 1} :` }, { type: 'image', source: { type: 'url', url: imgAbs(x.url) } }));
       const j = await askClaude(iaAuth(), `La première image est une capture de live montrant une carte « ${name} ». ${st.iaZoom ? 'L’image annoncée comme zoom est la même carte, en gros plan. ' : ''}Les images annoncées « Version 1 », « Version 2 »… sont les versions officielles possibles de cette carte. Compare l'illustration, le cadre, la couleur, le symbole et le texte, et dis laquelle est montrée dans le live.
 Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si aucune ne correspond ou si tu hésites vraiment), "sur": true ou false}`, 300, null, [...zoomBlocks(st.iaZoom), ...extra], VERSION_SCHEMA);
       if (st.shot !== shot || !st.scan || st.scan.status !== 'compare') return; // l'utilisateur est passé à autre chose

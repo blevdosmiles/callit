@@ -28,6 +28,14 @@
 
   const KINDS = { games: ['Jeux et cartes', 2], collector: ['Objets de collection', 2], anime: ['Manga et anime', 2], comics: ['BD et mangas', 1], hobby: ['Loisirs', 1], toys: ['Jouets', 1], video_games: ['Jeux vidéo', 1], second_hand: ['Occasion', 0], books: ['Librairie', 0], gift: ['Cadeaux', 0], newsagent: ['Presse', 0], kiosk: ['Kiosque', 0], stationery: ['Papeterie', 0] };
   const NAME_RE = /(^|[^a-z])(cards?|cartes?|carte da gioco|carta|karten?|tcg|ccg|pokemon|magic|yu-?gi(-?oh)?|one piece|lorcana|trading|collezionabili|coleccionables|sammelkarten)([^a-z]|$)/i;
+  /* Commerces « larges » (librairie, cadeaux, papeterie, presse, kiosque, dépôt-vente : note 0 dans KINDS) : « cards », « carta »,
+     « trading » ou « magic » seuls y désignent des cartes de vœux, du papier ou un bazar. Pour eux il faut un mot sans doute
+     possible (NAME_SUR_RE), ou un mot de cartes (NAME_CARTES_RE) à côté d'un mot de jeux, de BD ou de collection (NAME_AVEC_RE).
+     Ces trois règles sont relues par outils/boutiques/osm_tuiles.py, comme NAME_RE. */
+  const NAME_SUR_RE = /(^|[^a-z])(tcg|ccg|mtg|pokemon|yu-?gi(-?oh)?|one piece|lorcana|trading cards?|magic the gathering|sports? ?cards?|cartes? a collectionner|carte da gioco|collezionabili|coleccionables|sammelkarten)([^a-z]|$)/i;
+  const NAME_CARTES_RE = /(^|[^a-z])(cards?|cartes?|karten?)([^a-z]|$)/i;
+  const NAME_AVEC_RE = /(^|[^a-z])(comics?|bd|mangas?|games?|gaming|jeux|giochi|juegos|spiele|collectibles?|collectables?|collections?|coins?|memorabilia|hobby|hobbies)([^a-z]|$)/i;
+  const parleDeCartes = (s, large) => large ? NAME_SUR_RE.test(s) || (NAME_CARTES_RE.test(s) && NAME_AVEC_RE.test(s)) : NAME_RE.test(s);
 
   // Pays → devise, pour le petit convertisseur (pays de CallIt! + destinations fréquentes)
   const CUR_OF = Object.assign({ KR: 'KRW', TH: 'THB', CN: 'CNY', HK: 'HKD', SG: 'SGD', TR: 'TRY', BR: 'BRL', IL: 'ILS', IN: 'INR', MX: 'MXN', MY: 'MYR', NZ: 'NZD', PH: 'PHP', ZA: 'ZAR', ID: 'IDR', ME: 'EUR', XK: 'EUR', SM: 'EUR', VA: 'EUR', AD: 'EUR' },
@@ -137,7 +145,7 @@
     const out = [];
     for (const [id, name, la, lo, type, sure, addr, hours, web] of await tileRows('boutiques-osm', lat, lon, radius)) {
       const d = dist(lat, lon, la, lo); if (d > radius) continue;
-      const kind = KINDS[type] ? type : 'other', nameHit = !!sure || NAME_RE.test(norm(name));
+      const kind = KINDS[type] ? type : 'other', nameHit = !!sure || parleDeCartes(norm(name), !!KINDS[kind] && KINDS[kind][1] === 0);
       out.push({ id, name, lat: la, lon: lo, kind, sure: nameHit || undefined, score: (nameHit ? 3 : 0) + (KINDS[kind] ? KINDS[kind][1] : 0), addr, hours, web: safeUrl(web), d });
     }
     return out;
@@ -152,7 +160,10 @@
     return out;
   }
   // Même boutique dans les deux bases : on garde la fiche OpenStreetMap (horaires), complétée du site d'Overture
-  const sameName = (a, b) => { a = norm(a).replace(/[^a-z0-9]/g, ''); b = norm(b).replace(/[^a-z0-9]/g, ''); return !!a && !!b && (a.includes(b) || b.includes(a) || a.slice(0, 6) === b.slice(0, 6)); };
+  // Même boutique vue deux fois : un nom contient l'autre, ou les deux ont le même début sur presque tout le nom le plus court.
+  // Six lettres en commun ne suffisent pas : « Librairie Momie » et « Librairie Harry Morgan » sont deux boutiques.
+  const sameName = (a, b) => { a = norm(a).replace(/[^a-z0-9]/g, ''); b = norm(b).replace(/[^a-z0-9]/g, ''); if (!a || !b) return false; if (a.includes(b) || b.includes(a)) return true;
+    const n = Math.min(a.length, b.length); let i = 0; while (i < n && a[i] === b[i]) i++; return i >= 6 && i >= 0.8 * n; };
   function mergeShops(osm, ov) {
     const list = osm.slice();
     for (const s of ov) {

@@ -18,8 +18,13 @@ def vu(cond, quoi):
 # 1. Les règles de l'appli sont bien retrouvées dans voyage.js
 nom_re = o.regles()
 vu('games' in o.TYPES and 'books' in o.LARGES and 'games' not in o.LARGES and 'trade' not in o.TYPES, 'types de commerce : tous connus de l\'appli, pas de shop=trade')
-vu(nom_re.search(o.norm('Pokémon Center')) and nom_re.search(o.norm('Sammelkarten Müller')), 'mots du nom : cartes reconnues')
-vu(not nom_re.search(o.norm('Librairie du Centre')) and not nom_re.search(o.norm('Discard')), 'mots du nom : rien pour une librairie')
+vu(nom_re(o.norm('Pokémon Center')) and nom_re(o.norm('Sammelkarten Müller')), 'mots du nom : cartes reconnues')
+vu(not nom_re(o.norm('Librairie du Centre')) and not nom_re(o.norm('Discard')), 'mots du nom : rien pour une librairie')
+# Commerces larges : « cards », « carta », « trading » ou « magic » seuls ne suffisent pas (cartes de vœux, papeteries, bazars)
+for n in ('Card Factory', 'Cards Direct', 'Cards Galore', 'Carta e Penna', 'Pianeta Carta', 'Trading Post', 'Magic Box', 'Central News and Cards', 'Carte Téléphonique Telecel'):
+    vu(nom_re(o.norm(n)) and not nom_re(o.norm(n), True), f'commerce large écarté : {n}')
+for n in ('Pokémon Store', 'Bath TCG', 'A.K. Comics & Cards', 'Cartes & BD', 'Cards and Games', 'Moore Sports & Trading Cards', 'Carte da gioco Rossi'):
+    vu(nom_re(o.norm(n), True), f'commerce large gardé : {n}')
 
 # 2. Tri des boutiques
 def ligne(genre, numero, nom, lat, lon, **plus):
@@ -37,7 +42,9 @@ rep = {
              ligne('N', 11, 'Le Dé Pipé (doublon)', 45.18, 5.72)],
     'books': [ligne('N', 31, 'Librairie du Centre', 45.2, 5.7),
               ligne('N', 32, 'Cartes & BD', 45.2, 5.7, site='javascript:alert(1)')],
-    'gift': [ligne('N', 41, 'Chez Paul', 45.9, 6.1, descr='Trading cards and gifts')],
+    'gift': [ligne('N', 41, 'Chez Paul', 45.9, 6.1, descr='Trading cards and gifts'),
+             ligne('N', 42, 'Card Factory', 45.9, 6.1),
+             ligne('N', 43, 'Souvenirs du Lac', 45.9, 6.1, descr='Greeting cards and gifts')],
     'kiosk': [ligne('N', 51, 'Kiosque', 45.2, 5.7)],
 }
 with tempfile.TemporaryDirectory() as d:
@@ -56,6 +63,7 @@ with tempfile.TemporaryDirectory() as d:
     vu(lire('-1_-1') == [['w22', 'Pokémon Center', -0.5, -0.5, 'toys', 1, '', '', 'https://pokemon.example/tokyo']], 'contour au sud-ouest de zéro : tuile -1_-1, sûr, site de contact')
     vu(lire('0_-1')[0][0] == 'r5', 'relation : identifiant r…')
     vu(lire('45_6')[0][:6] == ['n41', 'Chez Paul', 45.9, 6.1, 'gift', 1], 'cadeaux gardé parce que sa description parle de cartes')
+    vu([r[0] for r in lire('45_6')] == ['n41'], 'cadeaux : cartes de vœux écartées (nom « Card Factory », description « greeting cards »)')
     vu(not os.path.exists(out + '.tmp'), 'pas de dossier de travail laissé')
 
 # 3. Garde-fou

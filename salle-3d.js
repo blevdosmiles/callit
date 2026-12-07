@@ -24,7 +24,8 @@
   const SITE = 'https://callitcards.com';
   const route = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
   // Visite de la salle publique d'un autre collectionneur (« Salles », social.js) : #/salle/v/<son id>
-  const visiteDe = () => { const m = /^#\/salle\/v\/([0-9a-f-]{36})/.exec(location.hash); return m ? m[1] : ''; };
+  // Un lien de visite mal écrit rend « x » : on dit que la salle n'est pas publique, au lieu de montrer la sienne
+  const visiteDe = () => { const m = /^#\/salle\/v\/([^/?]*)/.exec(location.hash); return m ? (/^[0-9a-f-]{36}$/.test(m[1]) ? m[1] : 'x') : ''; };
   const veutPublier = () => /^#\/salle\?(.*&)?publier=1/.test(location.hash);
   const isHere = () => DB && S.face && route() === 'salle';
   const CSP = (document.querySelector('meta[http-equiv="Content-Security-Policy"]') || {}).content || '';
@@ -148,7 +149,7 @@
     if (uid) {
       try {
         const c = await supa(); if (!c) throw new Error('hors ligne');
-        const [sa, pr] = await Promise.all([c.from('sl_salles').select('etat,donnees,vignette').eq('user_id', uid).maybeSingle(), c.from('sl_profils').select('pseudo').eq('user_id', uid).maybeSingle()]);
+        const [sa, pr] = uid === 'x' ? [{ data: null }, { data: null }] : await Promise.all([c.from('sl_salles').select('etat,donnees,vignette').eq('user_id', uid).maybeSingle(), c.from('sl_profils').select('pseudo').eq('user_id', uid).maybeSingle()]);
         if (cadre !== moi) return;
         if (!sa.data) { quitter(); app.innerHTML = `<div class="sl">${backBtn ? `<div class="top sl-top">${backBtn()}</div>` : ''}<div class="sl-cadre">${`<div class="sl-msg"><p>${esc(tr('Cette salle n’est plus publique.'))}</p><a class="btn" href="#/salles">${esc(tr('Retour au Social'))}</a></div>`}</div></div>`; return; }
         visite = { uid, pseudo: pr.data && pr.data.pseudo, etat: sa.data.etat, donnees: sa.data.donnees, vignette: sa.data.vignette };
