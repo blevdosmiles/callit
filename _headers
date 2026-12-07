@@ -4,5 +4,11 @@
 # reste sur la copie livrée avec elle (plus de mise à jour automatique). GitHub Pages l'envoyait d'office.
 # Les adresses qui passent par le Worker (/, /index.html, /fr/…) reçoivent cet en-tête dans cloudflare/worker.js (PR #321) :
 # ce fichier couvre le reste (data/, version.json, app.js…), servi sans le Worker.
+# Protections du navigateur (06/12/2026), les mêmes que celles posées par le Worker (cloudflare/worker.js, PROTECTION) :
+# le type annoncé d'un fichier n'est pas deviné, les autres sites ne voient que « callitcards.com », et le navigateur
+# revient toujours en https pendant 180 jours.
 /*
   Access-Control-Allow-Origin: *
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=15552000

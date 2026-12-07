@@ -2,7 +2,7 @@
 //
 // Les testeurs lisent leurs cartes avec l'IA sans avoir de clé à eux : l'appli envoie l'image ici,
 // avec la session du compte connecté, et ce relais la transmet à Anthropic avec la clé de CallIt!.
-// - La clé Anthropic est un secret Supabase (ANTHROPIC_API_KEY) : jamais dans ce code ni dans l'appli.
+// - La clé Anthropic est un secret Supabase (ANTHROPIC_API_KEY, ou anthropic_api_key) : jamais dans ce code ni dans l'appli.
 // - Testeurs (liste ia_testeurs, voir outils/supabase/ia_testeurs.sql) : leur quota, Rapide ou Précis.
 //   Tout autre compte connecté : 30 lectures par mois en Rapide seulement (outils/supabase/ia_gratuit.sql).
 //   Quotas et plafonds par jour comptés par la base (ia_consommer).
@@ -168,7 +168,9 @@ Deno.serve(async (req) => {
   if (!demande) return reponse(h, 400, { erreur: "demande" });
   const corps = demande.corps;
 
-  const cleIA = Deno.env.get("ANTHROPIC_API_KEY");
+  // La clé d'Anthropic est un secret de Supabase. Un nom de secret tient compte des majuscules, et celui de ce projet a
+  // été enregistré en minuscules : les deux écritures sont lues, et les espaces collés autour de la clé sont retirés.
+  const cleIA = (Deno.env.get("ANTHROPIC_API_KEY") || Deno.env.get("anthropic_api_key") || "").trim();
   if (!cleIA) return reponse(h, 503, { erreur: "pas_de_cle" });
 
   // Analyse complète déjà payée : son ticket donne le modèle payé (Rapide = Haiku, Précise = Sonnet)

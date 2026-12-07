@@ -6,6 +6,8 @@
 .vy-shop .mid b { white-space: normal; }
 .line .mid .vy-tags, .vy-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; white-space: normal; overflow: visible; }
 .line .mid .vy-tag, .vy-tag { display: inline-block; font-size: var(--t-s); font-weight: 600; color: var(--ink); background: var(--soft); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+/* « CallIt! » dans une étiquette reste sur la ligne (dans une liste, chaque morceau du nom passait à la ligne) */
+.line .mid .vy-tag span { display: inline; font-size: inherit; color: inherit; overflow: visible; }
 .line .mid .vy-tag.alert, .vy-tag.alert { color: var(--loss); background: color-mix(in srgb, var(--loss) 10%, transparent); }
 .line .mid .vy-tag.callit, .vy-tag.callit { color: var(--gain); background: color-mix(in srgb, var(--gain) 11%, transparent); }
 .vy-tags.big .vy-tag { font-size: var(--t-s); padding: 4px 10px; }

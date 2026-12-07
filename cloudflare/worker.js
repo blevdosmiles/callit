@@ -8,6 +8,8 @@ import { routeAlerte, verifierAlertes } from './alertes.js';
 import { modererTout } from './moderation.js';
 import { envoyerRappels, annoncerSorties } from './rappels.js';
 import { routeEbay } from './ebay.js';
+import { menage } from './limites.js';
+import { lireImage, TYPES_IMAGES, typeDe } from './images.js';
 // Anciennes adresses de pages renommées (nom d'illustrateur corrigé) → nouvelle adresse. Fait par outils/pages_seo.py.
 import ANCIENNES from './anciennes-adresses.json';
 
@@ -65,10 +67,11 @@ async function copieImage(url, ctx) {
   if (u.protocol !== 'https:' || !HOTES_IMAGES.has(u.hostname)) return new Response('Hébergeur non autorisé', { status: 403 });
   const cache = caches.default, cle = new Request('https://callitcards.com/api/image?u=' + encodeURIComponent(u.href));
   let r = await cache.match(cle);
+  if (r && !TYPES_IMAGES.has(typeDe(r))) r = null; // copie gardée avant le contrôle du type (06/12/2026)
   if (!r) {
-    const o = await fetch(u.href, { cf: { cacheEverything: true, cacheTtl: 2592000 } });
-    if (!o.ok || !/^image\//.test(o.headers.get('content-type') || '')) return new Response('Image introuvable', { status: 404 });
-    r = new Response(o.body, { headers: { 'content-type': o.headers.get('content-type'), 'cache-control': 'public, max-age=2592000', 'access-control-allow-origin': '*' } });
+    const o = await lireImage(u, { cf: { cacheEverything: true, cacheTtl: 2592000 } });
+    if (!o) return new Response('Image introuvable', { status: 404 });
+    r = new Response(o.body, { headers: { 'content-type': typeDe(o), 'cache-control': 'public, max-age=2592000', 'access-control-allow-origin': '*' } });
     ctx.waitUntil(cache.put(cle, r.clone()));
   }
   return r;
@@ -85,13 +88,28 @@ function ouvert(r) {
   return o;
 }
 
-export default {
+// Protections posées sur toutes les réponses du Worker (06/12/2026). Les fichiers servis sans lui les reçoivent par _headers.
+const PROTECTION = {
+  'x-content-type-options': 'nosniff', // le navigateur s'en tient au type annoncé, il ne le devine pas
+  'referrer-policy': 'strict-origin-when-cross-origin', // les autres sites voient « callitcards.com », jamais la page ni la recherche
+  'strict-transport-security': 'max-age=15552000', // 180 jours : le navigateur revient toujours en https
+};
+function proteger(r) {
+  const o = new Response(r.body, r); // une redirection ou une réponse sortie du cache a des en-têtes figés : on la recopie
+  for (const k in PROTECTION) o.headers.set(k, PROTECTION[k]);
+  return o;
+}
+
+const coeur = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    // Ancienne adresse www → adresse principale (comme le faisait GitHub Pages).
-    if (url.hostname === 'www.callitcards.com') {
-      url.hostname = 'callitcards.com';
+    // Ancienne adresse www → adresse principale (comme le faisait GitHub Pages), et toujours en https.
+    const www = url.hostname === 'www.callitcards.com';
+    const enHttp = url.protocol === 'http:' && /(^|\.)callitcards\.com$/.test(url.hostname) && request.headers.get('x-forwarded-proto') !== 'https';
+    if (www || enHttp) {
+      if (www) url.hostname = 'callitcards.com';
+      if (enHttp) url.protocol = 'https:';
       return Response.redirect(url.toString(), 301);
     }
 
@@ -139,7 +157,9 @@ export default {
     const enCache = await cache.match(request);
     if (enCache) return enCache;
 
-    let chemin = decodeURIComponent(url.pathname.slice(1));
+    let chemin;
+    try { chemin = decodeURIComponent(url.pathname.slice(1)); }
+    catch (e) { return new Response('Adresse invalide', { status: 400, headers: { 'content-type': 'text/plain; charset=utf-8' } }); }
     // /fr → /fr/ (même comportement que GitHub Pages)
     if (/^(fr|en|de|es|it)$/.test(chemin)) {
       return Response.redirect(url.origin + '/' + chemin + '/' + url.search, 301);
@@ -171,12 +191,16 @@ export default {
     if (request.method === 'GET') ctx.waitUntil(cache.put(request, reponse.clone()));
     return reponse;
   },
+};
+
+export default {
+  async fetch(request, env, ctx) { return proteger(await coeur.fetch(request, env, ctx)); },
 
   // Crons (wrangler.jsonc, « triggers ») : chaque heure, efface les analyses partagées de plus de 7 jours ;
   // chaque heure aussi, les rappels « Me prévenir » des sorties (cloudflare/rappels.js, envoi à 18 h) ;
   // toutes les 5 minutes, regarde s'il y a de nouvelles demandes testeur à signaler (cloudflare/alertes.js).
   async scheduled(event, env, ctx) {
-    if (event.cron === '23 * * * *') { ctx.waitUntil(nettoyer(env)); ctx.waitUntil(envoyerRappels(env)); ctx.waitUntil(annoncerSorties(env)); } // rappels « Me prévenir » : seulement à 18 h (Paris)
+    if (event.cron === '23 * * * *') { ctx.waitUntil(nettoyer(env)); ctx.waitUntil(envoyerRappels(env)); ctx.waitUntil(annoncerSorties(env)); ctx.waitUntil(menage(env).catch(() => {})); } // rappels « Me prévenir » : seulement à 18 h (Paris)
     ctx.waitUntil(verifierAlertes(env));
     ctx.waitUntil(modererTout(env).catch(() => {})); // photos et textes du Social (cloudflare/moderation.js), sans les secrets : ne fait rien
   },

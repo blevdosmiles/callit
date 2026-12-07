@@ -66,7 +66,9 @@ jobs:
         continue-on-error: true
         run: python3 outils/donnees_appli.py && node outils/test_donnees_appli.js || { rm -rf data/appli; exit 1; }
       - name: Worker et fichiers de l'appli
-        uses: cloudflare/wrangler-action@v3
+        # Version figée par son empreinte : cette action reçoit le jeton Cloudflare, elle ne doit pas changer sans relecture.
+        # Empreinte de l'étiquette v3 relevée le 06/12/2026 dans le journal de mise en ligne. Pour la mettre à jour : remplacer l'empreinte.
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CLOUDFARE_API_TOKEN }}
           accountId: ${{ env.COMPTE }}

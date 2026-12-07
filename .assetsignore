@@ -21,3 +21,11 @@
 /it
 /.wrangler
 /guides
+# Fichiers de travail qui ne servent pas à l'appli
+/.gitignore
+/package.json
+/package-lock.json
+/modele-defauts/*.py
+/modele-defauts/requirements.txt
+/modele-defauts/LISEZMOI.md
+/extension/LISEZMOI.md

@@ -5,6 +5,7 @@ name: Vérifications
 # que outils/corriger_base.py n'y trouve plus rien à changer.
 # Une image ne doit jamais être celle d'une autre carte (2e source, image d'un autre set) : outils/test_images.py (sans réseau).
 # Les bases au format de l'appli (data/appli/, faites à la mise en ligne) redonnent exactement les cartes d'origine.
+# Le contrôle des photos du Social doit pouvoir se charger : outils/test_controle.py (sans réseau).
 on:
   pull_request:
     paths:
@@ -20,6 +21,9 @@ on:
       - data/jeux/**
       - outils/donnees_appli.py
       - outils/test_donnees_appli.js
+      - controle-images.js
+      - vendor/nsfw/**
+      - outils/test_controle.py
       - .github/workflows/tests.yml
   workflow_dispatch:
 permissions:
@@ -78,3 +82,16 @@ jobs:
           sparse-checkout-cone-mode: false
       - name: L'appli refait exactement les cartes d'origine (data/appli/)
         run: python3 outils/donnees_appli.py && node outils/test_donnees_appli.js
+  controle-photos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            controle-images.js
+            outils/test_controle.py
+            vendor/nsfw
+          sparse-checkout-cone-mode: false
+      - name: Les fichiers du contrôle des photos du Social sont là
+        run: python3 outils/test_controle.py
