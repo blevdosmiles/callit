@@ -1,0 +1,45 @@
+name: Boutiques d'OpenStreetMap
+# Une fois par mois : relève dans OpenStreetMap les boutiques où l'on trouve des cartes (monde entier) et les range
+# en petites tuiles, data/boutiques-osm/, que « En voyage » lit directement sur le site (outils/boutiques/osm_tuiles.py).
+# Pendant une recherche, l'appli ne demande donc plus rien aux serveurs publics d'OpenStreetMap, souvent lents ou en panne.
+# Si la source ne répond pas, ou rend nettement moins de boutiques que la fois d'avant, rien n'est changé.
+# La mise en ligne suit avec le relevé quotidien des prix.
+on:
+  schedule:
+    - cron: '17 3 4 * *'   # le 4 de chaque mois, dans la nuit
+  workflow_dispatch:
+  # Provisoire : premier relevé, dans la PR qui ajoute ce fichier.
+  pull_request:
+    paths:
+      - .github/workflows/boutiques.yml
+permissions:
+  contents: write
+concurrency:
+  group: boutiques-osm
+jobs:
+  releve:
+    # Seulement pour les branches du dépôt.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          sparse-checkout: |
+            voyage.js
+            outils/boutiques
+            data/boutiques-osm
+          sparse-checkout-cone-mode: false
+      - name: Essais du tri, sans réseau
+        run: python3 outils/boutiques/test_osm_tuiles.py
+      - name: Relevé des boutiques
+        run: python3 outils/boutiques/osm_tuiles.py
+      - name: Enregistrement
+        run: |
+          git config user.name "callit-bot"
+          git config user.email "callit-bot@users.noreply.github.com"
+          git add data/boutiques-osm
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Boutiques d'OpenStreetMap : relevé du mois"
+          git push || { git pull -q --rebase && git push; }

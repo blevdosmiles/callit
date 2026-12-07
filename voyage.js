@@ -1,8 +1,9 @@
 /* CallIt! · En voyage : les boutiques de cartes autour d'une ville, avec leur profil CallIt!.
-   Sources : OpenStreetMap (carte libre et gratuite) et Overture Maps (base libre de commerces, tuiles data/boutiques-o/). La ville tapée est cherchée avec Nominatim, les boutiques avec Overpass,
-   dans le respect de leurs règles d'usage : une requête par action de l'utilisateur, résultats gardés en cache sur l'appareil.
+   Sources : OpenStreetMap (carte libre et gratuite) et Overture Maps (base libre de commerces). Le site sert lui-même ces boutiques,
+   en petites tuiles (data/boutiques-osm/ et data/boutiques-o/) : chercher des boutiques ne demande rien à un autre serveur.
+   Seule la ville tapée est cherchée chez OpenStreetMap (Nominatim), dans le respect de ses règles d'usage : une requête par action de l'utilisateur.
    On n'enregistre que des commerces (nom, adresse de la boutique, horaires publics), jamais d'adresse de particulier.
-   « Autour de moi » : la position est arrondie (~1 km) avant d'être envoyée, et n'est pas gardée.
+   « Autour de moi » : la position est arrondie (~1 km) avant de servir à retrouver le nom de la ville (Nominatim), et n'est pas gardée.
    Les étiquettes (profil) et le passeport restent sur l'appareil.
    Fichier séparé de app.js : il réutilise ses fonctions (load, save, esc, norm, money, rate, userCur, F, tr…) et s'ajoute au routeur. */
 (function () {
@@ -10,16 +11,8 @@
   if (typeof render !== 'function') return;
 
   const NOMINATIM = 'https://nominatim.openstreetmap.org';
-  // Serveurs publics d'OpenStreetMap. Mesuré le 07/12/2026 depuis l'Italie : ils peuvent rester muets plus de 15 s ou
-  // répondre par une erreur. La liste n'attend donc pas après eux quand le site a déjà des boutiques à montrer (PATIENCE).
-  const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
-  // Commerces où l'on trouve des cartes ; les catégories larges (librairie, kiosque, dépôt-vente…) ne sont gardées que si le nom parle de cartes.
-  // Pas de shop=trade : dans OpenStreetMap, c'est un fournisseur pour artisans (plomberie, bois, matériaux), pas un « achat-vente ».
-  const SHOP_TYPES = 'games|collector|comics|anime|hobby|toys|video_games|books|gift|newsagent|kiosk|stationery|second_hand';
-  const BROAD = new Set(['books', 'gift', 'newsagent', 'kiosk', 'stationery', 'second_hand']);
-  const CACHE_DAYS = 14;
-  // Attente d'OpenStreetMap avant de montrer les boutiques que le site sert lui-même (Overture) ; la liste se complète ensuite
-  const PATIENCE = 4000;
+  // Une liste déjà cherchée est gardée quelques jours sur l'appareil : elle s'affiche tout de suite, et reste visible hors connexion
+  const CACHE_DAYS = 3;
   const SUPA_RPC = (typeof SUPA === 'object' && SUPA.url) ? SUPA.url + '/rest/v1/rpc/' : '';
 
   /* ---------- Étiquettes du profil d'une boutique ---------- */
@@ -49,7 +42,7 @@
   let cache = load('voyageCache', {});       // { clé: { at, list } }
   if (!cache || typeof cache !== 'object' || Array.isArray(cache)) cache = {};
 
-  const st = { loading: false, err: '', places: null, shops: null, early: null, run: null, amount: '', last: 0 };
+  const st = { loading: false, err: '', places: null, shops: null, run: null, amount: '', last: 0 };
   let CURATED = null;
   function loadCurated() {
     if (CURATED) return Promise.resolve(CURATED);
@@ -112,71 +105,49 @@
       return { name: a.city || a.town || a.village || a.municipality || '', cc: (a.country_code || '').toUpperCase() };
     } catch (e) { return { name: '', cc: '' }; }
   }
-  function shopFrom(el, lat0, lon0) {
-    const t = el.tags || {}; const lat = el.lat != null ? el.lat : el.center && el.center.lat, lon = el.lon != null ? el.lon : el.center && el.center.lon;
-    if (!t.name || lat == null) return null;
-    const kind = KINDS[t.shop] ? t.shop : 'other', nameHit = NAME_RE.test(norm(t.name)) || NAME_RE.test(norm([t.description, t.games, t.collector, t.trade].filter(Boolean).join(' ')));
-    if (BROAD.has(t.shop) && !nameHit) return null;
-    const addr = [[t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' '), t['addr:city']].filter(Boolean).join(', ');
-    return {
-      id: el.type[0] + el.id, name: String(t.name).slice(0, 80), lat, lon, kind, sure: nameHit || undefined,
-      score: (nameHit ? 3 : 0) + (KINDS[kind] ? KINDS[kind][1] : 0),
-      addr: addr.slice(0, 120), hours: (t.opening_hours || '').slice(0, 200), web: safeUrl(t.website || t['contact:website']),
-      d: dist(lat0, lon0, lat, lon)
-    };
-  }
   // Une recherche déjà faite plus large autour du même point suffit : on trie sur l'appareil, sans attendre le réseau
   function fromCache(lat, lon, radius, stale) {
     let best = null;
     for (const r of [radius, 5, 15]) {
       if (r < radius) continue;
       const hit = cache[R2(lat) + ',' + R2(lon) + ',' + r];
-      if (hit && hit.v === 3 && (stale || Date.now() - hit.at < CACHE_DAYS * 864e5)) { best = hit.list; break; }
+      if (hit && hit.v === 4 && (stale || Date.now() - hit.at < CACHE_DAYS * 864e5)) { best = hit.list; break; }
     }
     return best && best.filter(s => s.d <= radius + 0.05);
   }
-  // Les serveurs publics d'OpenStreetMap sont parfois lents : on interroge le premier, puis un deuxième s'il n'a pas répondu
-  // au bout de 2 s, puis un troisième à 5 s ; la première bonne réponse gagne et on coupe les autres.
-  // Une requête courte (timeout 12 s, taille limitée) passe aussi plus vite dans leur file d'attente.
-  function overpass(q) {
-    return new Promise((ok, ko) => {
-      const ctls = [], timers = []; let done = false, failed = 0, started = 0;
-      const eps = OVERPASS.slice(0, 3);
-      const finish = (data, err) => {
-        if (done) return;
-        if (data) { done = true; timers.forEach(clearTimeout); ctls.forEach(c => c && c.abort()); ok(data); return; }
-        failed++; if (failed >= eps.length) { done = true; ko(err || new Error('overpass')); }
-        else if (started <= failed) launch(); // un serveur a refusé tout de suite : on passe au suivant sans attendre
-      };
-      const launch = () => {
-        if (done || started >= eps.length) return;
-        const ep = eps[started++], ctl = window.AbortController ? new AbortController() : null; ctls.push(ctl);
-        const tm = setTimeout(() => ctl && ctl.abort(), 15000); timers.push(tm);
-        getJSON(ep, { signal: ctl ? ctl.signal : undefined, method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' } })
-          .then(d => { clearTimeout(tm); if (d && d.elements) finish(d); else finish(null); }, e => { clearTimeout(tm); finish(null, e); });
-      };
-      launch();
-      timers.push(setTimeout(launch, 2000), setTimeout(launch, 5000));
-    });
-  }
-  /* ---------- Boutiques d'Overture Maps (base libre, Europe) ----------
-     Tuiles de 1° préparées par outils/boutiques/overture_tuiles.py, chargées seulement autour de la ville.
-     Elles complètent OpenStreetMap et restent visibles quand ses serveurs ne répondent pas. */
+  /* ---------- Boutiques servies par le site ----------
+     Tuiles de 1° (≈ 110 km), chargées seulement autour de la ville :
+     - OpenStreetMap, monde entier (data/boutiques-osm/, refaites chaque mois par outils/boutiques/osm_tuiles.py, qui garde
+       les commerces où l'on trouve des cartes et, pour les catégories larges comme les librairies, ceux dont le nom parle de cartes) ;
+     - Overture Maps, Europe (data/boutiques-o/, outils/boutiques/overture_tuiles.py).
+     Une tuile absente veut dire : pas de boutique dans ce carré. */
   const tiles = {};
-  function overtureTile(k) {
-    if (!tiles[k]) tiles[k] = fetch('data/boutiques-o/' + k + '.json').then(r => r.ok ? r.json() : []).catch(() => []);
-    return tiles[k];
+  function tile(dir, k) {
+    const id = dir + '/' + k;
+    if (!tiles[id]) tiles[id] = fetch('data/' + id + '.json').then(r => { if (r.ok) return r.json(); if (r.status === 404) return []; throw new Error('tuile'); })
+      .catch(e => { delete tiles[id]; throw e; }); // pas de réseau : la prochaine recherche réessaiera
+    return tiles[id];
   }
-  async function overtureShops(lat, lon, radius) {
+  async function tileRows(dir, lat, lon, radius) {
     const dLat = radius / 111, dLon = radius / (111 * Math.max(0.2, Math.cos(lat * Math.PI / 180))), keys = new Set();
     for (const a of [lat - dLat, lat + dLat]) for (const b of [lon - dLon, lon + dLon]) keys.add(Math.floor(a) + '_' + Math.floor(b));
+    return [].concat(...await Promise.all([...keys].map(k => tile(dir, k))));
+  }
+  async function osmShops(lat, lon, radius) {
     const out = [];
-    for (const rows of await Promise.all([...keys].map(overtureTile))) {
-      for (const [id, name, la, lo, kind, sure, addr, city, web] of rows || []) {
-        const d = dist(lat, lon, la, lo); if (d > radius) continue;
-        const nameHit = !!sure || NAME_RE.test(norm(name).replace(/(^|[^a-z])magic([^a-z]|$)/g, ' ')); // « Magic » seul : souvent une boutique de fête ou de magie
-        out.push({ id: 'o' + id, name, lat: la, lon: lo, kind, sure: nameHit || undefined, score: (nameHit ? 3 : 0) + (KINDS[kind] ? KINDS[kind][1] : 0), addr, city, hours: '', web: safeUrl(web), d, src: 'ov' });
-      }
+    for (const [id, name, la, lo, type, sure, addr, hours, web] of await tileRows('boutiques-osm', lat, lon, radius)) {
+      const d = dist(lat, lon, la, lo); if (d > radius) continue;
+      const kind = KINDS[type] ? type : 'other', nameHit = !!sure || NAME_RE.test(norm(name));
+      out.push({ id, name, lat: la, lon: lo, kind, sure: nameHit || undefined, score: (nameHit ? 3 : 0) + (KINDS[kind] ? KINDS[kind][1] : 0), addr, hours, web: safeUrl(web), d });
+    }
+    return out;
+  }
+  async function overtureShops(lat, lon, radius) {
+    const out = [];
+    for (const [id, name, la, lo, kind, sure, addr, city, web] of await tileRows('boutiques-o', lat, lon, radius)) {
+      const d = dist(lat, lon, la, lo); if (d > radius) continue;
+      const nameHit = !!sure || NAME_RE.test(norm(name).replace(/(^|[^a-z])magic([^a-z]|$)/g, ' ')); // « Magic » seul : souvent une boutique de fête ou de magie
+      out.push({ id: 'o' + id, name, lat: la, lon: lo, kind, sure: nameHit || undefined, score: (nameHit ? 3 : 0) + (KINDS[kind] ? KINDS[kind][1] : 0), addr, city, hours: '', web: safeUrl(web), d, src: 'ov' });
     }
     return out;
   }
@@ -191,69 +162,35 @@
     }
     return list.sort((a, b) => b.score - a.score || a.d - b.d);
   }
-  // « more » : reçoit la promesse de la liste complète quand la liste rendue n'est qu'une première liste, à compléter
-  async function findShops(lat, lon, radius, more) {
-    const key = R2(lat) + ',' + R2(lon) + ',' + radius;
+  async function findShops(lat, lon, radius) {
     const hit = fromCache(lat, lon, radius);
     if (hit) return hit;
-    const R = radius * 1000;
-    // Une seule requête légère (filtre par type de commerce, seulement les étiquettes) : le tri se fait ensuite sur l'appareil
-    const q = `[out:json][timeout:12][maxsize:8000000];nwr["shop"~"^(${SHOP_TYPES})$"](around:${R},${lat},${lon});out tags center qt 400;`;
-    const ovP = overtureShops(lat, lon, radius);
-    // Liste complète (OpenStreetMap + Overture), gardée en cache
-    const full = overpass(q).then(async data => {
-      const seen = new Set(), osm = [];
-      for (const el of data.elements || []) { const s = shopFrom(el, lat, lon); if (s && !seen.has(s.id)) { seen.add(s.id); osm.push(s); } }
-      const list = mergeShops(osm, await ovP);
-      // Cache : 6 recherches au plus, les plus récentes
-      cache[key] = { at: Date.now(), v: 3, list };
-      const keys = Object.keys(cache).sort((a, b) => cache[b].at - cache[a].at);
-      for (const k of keys.slice(6)) delete cache[k];
-      save('voyageCache', cache);
-      return list;
-    });
-    let answered = false, timer;
-    full.then(() => { answered = true; }, () => { answered = true; });
-    // Sans OpenStreetMap : une ancienne recherche du même endroit, sinon les boutiques d'Overture (sans les garder en cache)
-    const spare = async () => { const old = fromCache(lat, lon, radius, true); if (old) return old; const ov = await ovP; return ov.length ? mergeShops([], ov) : null; };
-    // OpenStreetMap tarde : au bout de PATIENCE, on montre déjà cette liste de secours si elle n'est pas vide
-    const early = new Promise(ok => { timer = setTimeout(() => spare().then(list => { if (list && list.length && !answered) ok({ early: list }); }), PATIENCE); });
-    try {
-      const r = await Promise.race([full, early]);
-      if (!r.early) return r;
-      if (more) more(full); // s'il finit par répondre, la liste se complète ; sinon elle reste telle quelle
-      return r.early;
-    } catch (e) {
-      const list = await spare(); if (list) return list; // OpenStreetMap ne répond pas
-      throw e;
-    } finally { clearTimeout(timer); }
+    const [osm, ov] = await Promise.all([osmShops(lat, lon, radius), overtureShops(lat, lon, radius)]);
+    const list = mergeShops(osm, ov);
+    // Cache : 6 recherches au plus, les plus récentes
+    cache[R2(lat) + ',' + R2(lon) + ',' + radius] = { at: Date.now(), v: 4, list };
+    const keys = Object.keys(cache).sort((a, b) => cache[b].at - cache[a].at);
+    for (const k of keys.slice(6)) delete cache[k];
+    save('voyageCache', cache);
+    return list;
   }
   async function loadTrip() {
     if (!V.trip) return;
     const lat = V.trip.lat, lon = V.trip.lon, radius = V.radius, run = st.run = {};
     const quick = fromCache(lat, lon, radius);
     if (!quick) { startLoading(); st.err = ''; draw(); }
-    st.early = null;
-    let more = null;
     try {
-      const list = quick || await findShops(lat, lon, radius, p => { more = p; });
+      const list = quick || await findShops(lat, lon, radius);
       if (st.run !== run) return; // une autre recherche a été lancée entre-temps : c'est elle qui affichera sa liste
       st.shops = list; await loadCurated(); loadVotes(st.shops);
     } catch (e) {
       if (st.run !== run) return;
-      await loadCurated(); st.err = navigator.onLine === false ? 'Pas de connexion. Les boutiques déjà cherchées restent visibles hors connexion.' : 'OpenStreetMap ne répond pas pour l’instant. Réessaie dans une minute.';
+      await loadCurated();
+      const old = fromCache(lat, lon, radius, true); if (old) st.shops = old; // la dernière liste connue de cet endroit, même ancienne
+      st.err = navigator.onLine === false ? 'Pas de connexion. Les boutiques déjà cherchées restent visibles hors connexion.' : 'La liste des boutiques ne s’est pas chargée. Réessaie dans une minute.';
     }
     if (st.run !== run) return;
     st.loading = false; draw();
-    // OpenStreetMap répond après l'affichage de la première liste : elle se complète, si aucune autre recherche n'a pris la place.
-    // La première liste reste connue (st.early) : une fiche ouverte depuis elle doit continuer à s'afficher.
-    if (more) more.then(list => {
-      if (st.run !== run || st.loading) return;
-      st.early = st.shops; st.shops = list;
-      const a = document.activeElement;
-      if (route() !== 'voyage' || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return; // fiche ouverte ou texte en cours : pas de réaffichage
-      loadVotes(list); draw();
-    }, () => {});
   }
   async function searchCity(q) {
     q = (q || '').trim(); if (!q) return;
@@ -387,7 +324,6 @@
   function findShop(id) {
     if (st.shops) { const s = st.shops.find(x => x.id === id); if (s) return s; }
     for (const k in cache) { const s = (cache[k].list || []).find(x => x.id === id); if (s) return s; }
-    if (st.early) { const s = st.early.find(x => x.id === id); if (s) return s; }
     if (marks[id] && marks[id].snap) return marks[id].snap;
     const c = CURATED && (CURATED.shops || []).find(x => x.id === id);
     return c ? { id, name: c.name, city: c.city, kind: 'other', score: 3, hours: '', web: '', addr: c.addr || '', curatedOnly: true } : null;
