@@ -49,7 +49,7 @@ jobs:
         run: |
           git config user.name "callit-bot"
           git config user.email "callit-bot@users.noreply.github.com"
-          git add data/images.json
+          git add data/images.json data/cm_extra_images.json
           git diff --cached --quiet || git commit -m "Images disponibles (TCGdex, pokemontcg.io, CardCorpus, image d'un autre set)"
           # Si data/images.json a changé sur main pendant le contrôle, on ne l'écrase pas : le lancement échoue, bien visible
           for i in 1 2 3; do git pull --rebase -q && git push && exit 0; git rebase --abort 2>/dev/null || true; sleep 10; done
