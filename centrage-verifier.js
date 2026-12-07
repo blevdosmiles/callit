@@ -21,7 +21,6 @@
   const VC = { fin: false, type: false };
   const SIDES = [['l', 'Gauche'], ['t', 'Haut'], ['r', 'Droite'], ['b', 'Bas']];
   const etapes = n => window.CallItScanner && CallItScanner.etapes ? CallItScanner.etapes(n) : '';
-  const cadreDe = i => i % 4 === 1 || i % 4 === 2;
 
   /* ---------- La mesure et les notes, en direct ---------- */
   function mesures() {
