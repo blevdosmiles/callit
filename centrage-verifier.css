@@ -96,15 +96,26 @@
 /* 07/12/2026 (Jérémie, idée vue sur Centering50) : les notes collées au-dessus de la photo pour les voir bouger pendant le
    réglage, le cadenas qui bloque la photo, et les traits redessinés sur les vignettes de « Ton centrage » */
 .vc-haut { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px; padding: 8px 10px; border-radius: 12px; background: var(--card-bg); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-.vc-haut .vc-notes { gap: 4px; justify-content: flex-start; }
+.vc-haut .vc-notes { flex-basis: 100%; gap: 4px; justify-content: center; }
 .vc-haut .vc-notes span { height: 28px; padding: 0 9px; }
 .vc-haut .vc-m { display: flex; align-items: baseline; flex-basis: 100%; justify-content: center; gap: 4px; font-size: var(--t-s); color: var(--muted); }
-.vc-haut .vc-m b { font-size: var(--t-s); color: var(--ink); margin-right: 8px; }
 .vc-lock { gap: 5px; } .vc-lock.on { background: var(--ink); color: var(--bg); }
 .vc-bloque, .vc-bloque .ctr-wrap { touch-action: none; }
 .vd .vd-img { position: relative; max-width: 132px; }
 .vd-t { position: absolute; pointer-events: none; filter: drop-shadow(0 0 .6px rgba(0,0,0,.9)); }
 .vd-t.v { top: 0; bottom: 0; border-left: 1px dashed var(--tb); } .vd-t.h { left: 0; right: 0; border-top: 1px dashed var(--tb); }
 .vd-t.in { border-color: var(--tc); }
-.vc-haut .vc-mm { flex-basis: 100%; text-align: center; color: var(--muted); }
-.vc-haut .vc-mm b { color: var(--ink); }
+/* Largeur de chaque bordure en mm, posée sur la photo comme une cote (Jérémie, 07/12/2026) */
+.vc-cph { position: absolute; inset: 0; pointer-events: none; }
+.vc-cp { position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: baseline; gap: 1px; padding: 1px 5px; border-radius: 5px; background: rgba(12, 14, 13, .72); color: #fff; font-size: 11px; line-height: 1.35; white-space: nowrap; }
+.vc-cp b { font-weight: 700; } .vc-cp i { font-style: normal; font-size: 9px; opacity: .8; }
+.vc-cp-l, .vc-cp-r { writing-mode: vertical-rl; transform: translate(-50%, -50%) rotate(180deg); padding: 5px 1px; }
+.vc-cp-r { transform: translate(-50%, -50%); }
+.vc-haut .vc-m { gap: 8px; }
+.vc-r { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border-radius: var(--r-pill); font-size: var(--t-m);
+  background: hsl(var(--h) 70% 92%); color: hsl(var(--h) 65% 28%); }
+.vc-r b { font-weight: 700; color: inherit; }
+.vc-r > span { font-size: var(--t-s); opacity: .8; }
+.vc-r.parfait { background: #000; color: #fff; }
+:root[data-theme="dark"] .vc-r { background: hsl(var(--h) 45% 20%); color: hsl(var(--h) 75% 72%); }
+:root[data-theme="dark"] .vc-r.parfait { background: #fff; color: #000; }

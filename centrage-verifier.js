@@ -32,13 +32,24 @@
   /* La largeur de chaque bordure en millimètres (Jérémie, 07/12/2026 : « c'est ce que les gens aiment bien »). Les notes se
      jugent au ratio ; les mm se déduisent de la taille réelle de la carte (63 × 88 mm, ou celle du jeu choisi), sans rien mesurer de plus. */
   function bordsMM() {
-    const L = CTR.L; if (!L) return '';
+    const L = CTR.L; if (!L) return null;
     const m = String((typeof GI === 'object' && GI && GI.size) || '').match(/([\d,.]+)\s*×\s*([\d,.]+)/);
     const [W, H] = m ? [parseFloat(m[1].replace(',', '.')), parseFloat(m[2].replace(',', '.'))] : [63, 88];
-    const lw = L[3] - L[0], lh = L[7] - L[4]; if (!(lw > 0 && lh > 0)) return '';
-    const mm = v => (Math.round(Math.max(0, v) * 10) / 10).toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    const c = [['Gauche', (L[1] - L[0]) / lw * W], ['Droite', (L[3] - L[2]) / lw * W], ['Haut', (L[5] - L[4]) / lh * H], ['Bas', (L[7] - L[6]) / lh * H]];
-    return `<div class="vc-mm small">${c.map(([k, v]) => `${F(k)} <b class="num">${mm(v)}</b>`).join(' · ')} mm</div>`;
+    const lw = L[3] - L[0], lh = L[7] - L[4]; if (!(lw > 0 && lh > 0)) return null;
+    return { l: (L[1] - L[0]) / lw * W, r: (L[3] - L[2]) / lw * W, t: (L[5] - L[4]) / lh * H, b: (L[7] - L[6]) / lh * H };
+  }
+  const mmTxt = v => (Math.round(Math.max(0, v) * 10) / 10).toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  // Chaque largeur posée sur sa bordure, dans la photo, comme une cote sur un plan
+  function cotesPhoto() {
+    const v = bordsMM(), L = CTR.L; if (!v || ctrResult()?.bad) return '<div class="vc-cph"></div>';
+    const lab = (k, x, y) => `<span class="vc-cp vc-cp-${k}" style="left:${x}%;top:${y}%"><b class="num">${mmTxt(v[k])}</b><i>mm</i></span>`;
+    return `<div class="vc-cph" aria-hidden="true">${lab('l', (L[0] + L[1]) / 2, 50)}${lab('r', (L[2] + L[3]) / 2, 50)}${lab('t', 50, (L[4] + L[5]) / 2)}${lab('b', 50, (L[6] + L[7]) / 2)}</div>`;
+  }
+  /* Les deux ratios en pastilles (Jérémie, 07/12/2026) : du rouge au vert selon l'écart, et noir écrit en blanc à 50/50 tout rond.
+     Teinte : vert jusqu'à 52/48, puis vers le rouge, rouge franc à partir de 65/35. */
+  function ratio(fl, lab, a) {
+    const d = Math.abs(a - 50), h = d === 0 ? 0 : Math.round(140 * Math.max(0, Math.min(1, 1 - (d - 2) / 13)));
+    return `<span class="vc-r${d === 0 ? ' parfait' : ''}" style="--h:${h}" title="${F(lab)}"><span aria-hidden="true">${fl}</span><b class="num">${a}/${100 - a}</b></span>`;
   }
   function live() {
     const res = ctrResult();
@@ -52,7 +63,7 @@
       <span class="${G.bgs >= 9.5 ? 'ok' : ''}">BGS <b class="num">${G.bgs ? G.bgs.toLocaleString(LOCALE) : '< 8'}</b></span>
       <span class="${G.cgc === 10 ? 'ok' : ''}">CGC <b class="num">${G.cgc || '< 9'}</b></span>
       <span class="${bl[0]}">Black Label ${bl[1]}</span></div>` : pas;
-    return `<div class="vc-live vc-haut">${notes}<div class="vc-m"><span class="small">↔</span><b class="num">${res.lr}/${100 - res.lr}</b><span class="small">↕</span><b class="num">${res.tb}/${100 - res.tb}</b></div>${bordsMM()}</div>`;
+    return `<div class="vc-live vc-haut">${notes}<div class="vc-m">${ratio('↔', res.labs[0], res.lr)}${ratio('↕', res.labs[1], res.tb)}</div></div>`;
   }
 
   /* ---------- Réglage fin : la loupe d'un côté, le bord et le cadre ---------- */
@@ -94,6 +105,7 @@
       const fo = document.querySelector('.vc-fin'), sd = ctrSideOf(CTR.sel) || 'l'; if (fo && fo.dataset.sd !== sd && !LD) { const u = document.createElement('div'); u.innerHTML = reglage(); fo.replaceWith(u.firstElementChild); }
       document.querySelectorAll('.vc-fin [data-act="ctrside2"]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === sd));
       document.querySelectorAll('.vc-fin .vc-fl .btn').forEach(x => x.classList.toggle('on', +x.dataset.i === CTR.sel));
+      const cp = document.querySelector('#ctrwrap .vc-cph'); if (cp) { const w = document.createElement('div'); w.innerHTML = cotesPhoto(); cp.replaceWith(w.firstElementChild); }
       loupe(); });
   }
   const baseLoupe = ctrLoupe;
@@ -101,7 +113,7 @@
 
   /* ---------- Écran 1 : vérifier une face ---------- */
   function photo(lines) {
-    return `<div class="ctr-scroll${VC.lock ? ' vc-bloque' : ''}" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap${typeof ctrCourbeVu === 'function' && ctrCourbeVu() ? ' ctr-courbe-on' : ''}" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${typeof ctrCourbeTrace === 'function' ? ctrCourbeTrace() : ''}${lines}</div></div>`;
+    return `<div class="ctr-scroll${VC.lock ? ' vc-bloque' : ''}" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap${typeof ctrCourbeVu === 'function' && ctrCourbeVu() ? ' ctr-courbe-on' : ''}" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${typeof ctrCourbeTrace === 'function' ? ctrCourbeTrace() : ''}${lines}${cotesPhoto()}</div></div>`;
   }
   function viewVerifier(c, res, lines) {
     const p = presentes(), deux = p.length > 1, n = p.indexOf(CTR.side) + 1;
