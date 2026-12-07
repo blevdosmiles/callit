@@ -73,7 +73,7 @@
   /* ---------- Écran « Analyse poussée » (#/lumiere) ---------- */
   const ILLU = { 1: ['img/lumiere/lampe-1.webp', [['Lampe', 16, 70], ['Téléphone', 74, 39], ['Carte', 84, 88]]], 2: ['img/lumiere/lampe-2.webp', [['Lampe', 16, 70], ['Téléphone', 74, 39], ['¼ de tour', 88, 88]]], 3: ['img/lumiere/gros-plan.webp', [['Lampe', 16, 70], ['Téléphone', 82, 50], ['Gros plan', 84, 88]]] };
   const ALT = { 1: 'Une lampe posée à gauche de la carte, le téléphone au-dessus', 2: 'La carte tournée d’un quart de tour, la lampe au même endroit', 3: 'Le téléphone tout près d’un coin de la carte' };
-  const illu = n => { const [src, labs] = ILLU[n]; return `<div class="lum-illu"><img src="${src}" alt="${esc(T(ALT[n]))}" width="1074" height="1020">${labs.map(([t, x, y]) => `<span class="lum-lab" style="left:${x}%;top:${y}%" aria-hidden="true">${esc(T(t))}</span>`).join('')}</div>`; };
+  const illu = n => { const [src, labs] = ILLU[n]; return `<div class="lum-illu"><img src="${surSite(src)}" alt="${esc(T(ALT[n]))}" width="1074" height="1020">${labs.map(([t, x, y]) => `<span class="lum-lab" style="left:${x}%;top:${y}%" aria-hidden="true">${esc(T(t))}</span>`).join('')}</div>`; };
   const MSG = {
     cote: 'Photo {0} : la lumière ne vient pas assez du côté. Baisse la lampe au ras de la table, rapproche-la et éteins les autres lumières.',
     tour: 'Sur les deux photos, la lumière arrive du même côté de la carte. Pour la photo 2, tourne la carte d’un quart de tour sans bouger la lampe.',

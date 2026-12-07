@@ -226,12 +226,14 @@
     const B = ph && ph.boite, bx = B ? (() => { const H = 176, W = Math.round(H * B.ra), D = Math.round(H * B.rc);
       const f = (cl, st, inner) => `<i class="dc-bf ${cl}" style="${st}">${inner || ''}</i>`;
       return `<span class="dc-boite" style="--w:${W}px;--h:${H}px;--d:${D}px;--dessus:${esc(B.dessus || '#333')}">` +
-        f('av', `background-image:url('${esc(B.av)}')`) + f('ar', `background-image:url('${esc(B.av)}')`) +
-        f('dr', `background-image:url('${esc(B.co)}')`) + f('ga', `background-image:url('${esc(B.co)}')`) + f('de', '') + f('so', '') + `</span>`; })() : '';
+        f('av', `background-image:url('${esc(surSite(B.av))}')`) + f('ar', `background-image:url('${esc(surSite(B.av))}')`) +
+        f('dr', `background-image:url('${esc(surSite(B.co))}')`) + f('ga', `background-image:url('${esc(surSite(B.co))}')`) + f('de', '') + f('so', '') +
+        // photo témoin : si la face ne se charge pas, la boîte vide est retirée (repli : la date seule sur la nébuleuse)
+        `<img class="dc-temoin" src="${esc(surSite(B.av))}" alt="" aria-hidden="true"></span>`; })() : '';
     const mur = B ? `<a class="dc-mur dc-prod" href="#/sorties"><span class="so-tilt obj b3d">${bx}</span><span class="dc-quand">${esc(quandTxt)}</span></a>`
-      : ph && ph.hero ? `<a class="dc-mur dc-prod" href="#/sorties"><span class="so-tilt obj"><img src="${esc(ph.hero)}" alt="" draggable="false"></span><span class="dc-quand">${esc(quandTxt)}</span></a>`
+      : ph && ph.hero ? `<a class="dc-mur dc-prod" href="#/sorties"><span class="so-tilt obj"><img src="${esc(surSite(ph.hero))}" alt="" draggable="false"></span><span class="dc-quand">${esc(quandTxt)}</span></a>`
       : `<a class="dc-mur dc-date" href="#/sorties">${s.d.length > 7 ? `<b>${d.getDate()}</b>` : ''}<span>${esc(mois)}</span></a>`;
-    const vign = n => ph && ph.p && ph.p[n] ? `<img class="dc-prod-i" src="${esc(ph.p[n])}" alt="" loading="lazy">` : (typeof SEAL_ICON === 'function' ? SEAL_ICON(sorteProduit(n), 20) : '');
+    const vign = n => ph && ph.p && ph.p[n] ? `<img class="dc-prod-i" src="${esc(surSite(ph.p[n]))}" alt="" loading="lazy">${typeof SEAL_ICON === 'function' ? `<span class="dc-prod-r">${SEAL_ICON(sorteProduit(n), 20)}</span>` : ''}` : (typeof SEAL_ICON === 'function' ? SEAL_ICON(sorteProduit(n), 20) : '');
     return fiche({ mur, sorte: 'Sortie', droite: (GAMES[GAME] ? GAMES[GAME].name : '') + ', ' + tr(s.zone === 'jp' ? 'Japon' : 'Europe'), titre: esc(nom),
       corps: (s.info && UI === 'fr' ? `<p class="dc-p">${esc(s.info)}</p>` : '') + ((s.p || []).length ? `<ul class="dc-prods">${s.p.map(([n, q]) => `<li>${vign(n)}<span>${esc(tr(n))}${q ? ` <small>× ${q}</small>` : ''}</span></li>`).join('')}</ul>` : ''), src: src ? `${esc(tr('Source :'))} <a href="${esc(src.u)}" target="_blank" rel="noopener">${esc(src.t)}</a>` : '',
       bouton: 'Me prévenir', href: '#/sorties', part: [location.origin + location.pathname + '#/sorties', nom] });
@@ -267,6 +269,15 @@
     d.innerHTML = `<img src="${esc(b.dataset.dcPh)}" alt="" referrerpolicy="no-referrer">${b.dataset.dcCred ? `<p class="small">${esc(b.dataset.dcCred)}</p>` : ''}`;
     document.body.appendChild(d); d.addEventListener('click', () => d.close()); d.addEventListener('close', () => d.remove()); d.showModal();
   });
+
+  // Photo de produit qui ne se charge pas : jamais d'image cassée. Vignette → le pictogramme du produit ;
+  // grande photo ou boîte 3D → la date seule sur la nébuleuse ; étagère des Sorties → le nom seul.
+  document.addEventListener('error', e => {
+    const im = e.target; if (!im || im.tagName !== 'IMG') return;
+    if (im.classList.contains('dc-prod-i')) im.closest('li').classList.add('ko');
+    else if (im.classList.contains('dc-temoin') || im.closest('.dc-prod .so-tilt')) { const m = im.closest('.dc-mur'); if (m) m.classList.add('ko'); }
+    else if (im.closest('.so-prod')) im.classList.add('ko');
+  }, true);
 
   window.CallItDecouvrir = { html };
 })();
