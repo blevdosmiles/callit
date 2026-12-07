@@ -4012,7 +4012,8 @@ let ATTAQUES = null, attaquesP = null;
 function chargerAttaques() {
   if (GAME !== 'pkm') return Promise.resolve(null);
   if (!attaquesP) attaquesP = fetch('data/attaques-pkm.json').then(r => r.ok ? r.json() : null).then(d => {
-    if (d) ATTAQUES = Object.entries(d).map(([n, k]) => [' ' + n.replace(/[^a-z0-9'-]+/g, ' ').trim() + ' ', [...new Set(k.split(' '))].map(x => BYKEY.get(x)).filter(Boolean)]).filter(x => x[1].length && x[0].length >= 7); // 5 lettres au moins (noms japonais écartés)
+    // « @fr,it » en tête : les langues où ce nom est imprimé (voir langueAttaques)
+    if (d) ATTAQUES = Object.entries(d).map(([n, k]) => { const ks = k.split(' '), lg = ks[0] && ks[0][0] === '@' ? ks.shift().slice(1).split(',') : []; return [' ' + n.replace(/[^a-z0-9'-]+/g, ' ').trim() + ' ', [...new Set(ks)].map(x => BYKEY.get(x)).filter(Boolean), lg]; }).filter(x => x[1].length && x[0].length >= 7); // 5 lettres au moins (noms japonais écartés)
     return ATTAQUES;
   }).catch(() => { attaquesP = null; return null; });
   return attaquesP;
@@ -4022,6 +4023,19 @@ function attaqueLue(c, text) {
   if (!ATTAQUES || !c) return false;
   const tw = ' ' + norm(text || '').replace(/[^a-z0-9'-]+/g, ' ').trim() + ' ';
   return ATTAQUES.some(([n, cs]) => cs.includes(c) && tw.includes(n));
+}
+/* Langue de la carte d'après ses attaques et talents lus sur la photo (07/12/2026, Jérémie : « tu dois lire les attaques pour
+   identifier la langue »). cs : la carte et ses éditions au même dessin. Rend les langues des noms lus qui sont ceux de ces cartes
+   (ex. ['it'] pour « Annulla ») ; plusieurs langues quand le nom s'écrit pareil (« Psychic » en anglais et en allemand). */
+function langueAttaques(cs, text) {
+  if (!ATTAQUES || !cs || !cs.length || !text) return [];
+  const tw = ' ' + norm(text).replace(/[^a-z0-9'-]+/g, ' ').trim() + ' ', vus = [];
+  for (const [n, xs, lg] of ATTAQUES) if (lg.length && tw.includes(n) && cs.some(c => xs.includes(c))) vus.push(lg);
+  if (!vus.length) return [];
+  // la langue que le plus de noms lus désignent (un nom commun à deux langues compte pour les deux)
+  const n = {}; for (const lg of vus) for (const l of lg) n[l] = (n[l] || 0) + 1;
+  const max = Math.max(...Object.values(n));
+  return Object.keys(n).filter(l => n[l] === max);
 }
 function matchScan(text, ja) {
   const t = norm(text).replace(/[|]/g, '/');

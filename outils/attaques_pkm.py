@@ -4,7 +4,9 @@ Quand le dessin est flou (reflet holo, carte tenue en main), le texte lu sur la 
 (« Call of the Night », « Danseflamme ») : c'est presque toujours une carte précise, même quand le nom du Pokémon est mal lu.
 
 Source : copie locale du dépôt public tcgdex/cards-database (lu comme du texte, jamais exécuté).
-Sortie : data/attaques-pkm.json = {"nom en minuscules sans accents": "clé1 clé2 …"} ; seules les cartes de data/cards.json gardées.
+Sortie : data/attaques-pkm.json = {"nom en minuscules sans accents": "@fr,it clé1 clé2 …"} ; seules les cartes de data/cards.json gardées.
+Le 1er mot « @… » donne les langues où ce nom est imprimé : il sert à reconnaître la langue d'une carte au même dessin
+dans plusieurs langues (Scanner mon album, 07/12/2026).
 Usage : python3 outils/attaques_pkm.py DOSSIER_TCGDEX data/attaques-pkm.json
 """
 import json, os, sys, unicodedata
@@ -18,12 +20,12 @@ def norm(s):
 
 
 def noms(b):
-    out = set()
+    out = {}
     for o in objets(b or ''):
-        for v in langues(bloc(o, 'name') or '').values():
+        for lg, v in langues(bloc(o, 'name') or '').items():
             n = norm(v)
             if len(n) >= 5 and not n.isdigit():
-                out.add(n)
+                out.setdefault(n, set()).add(lg)
     return out
 
 
@@ -31,7 +33,7 @@ def main(racine, sortie, cartes='data/cards.json'):
     d = json.load(open(cartes, encoding='utf-8'))
     sets = d['sets']
     connues = {f"{sets[c['s']]['reg']}:{sets[c['s']]['id']}:{c['num']}" for c in d['cards']}
-    index = {}
+    index, lgs = {}, {}
     for reg, base in (('en', 'data'), ('ja', 'data-asia')):
         bdir = os.path.join(racine, base)
         for serie in sorted(os.listdir(bdir)):
@@ -52,9 +54,10 @@ def main(racine, sortie, cartes='data/cards.json'):
                         continue
                     with open(os.path.join(cdir, cf), encoding='utf-8') as f:
                         t = sans_commentaires(f.read())
-                    for n in noms(bloc(t, 'attacks')) | noms(bloc(t, 'abilities')):
+                    for n, ls in list(noms(bloc(t, 'attacks')).items()) + list(noms(bloc(t, 'abilities')).items()):
                         index.setdefault(n, []).append(cle)
-    out = {n: ' '.join(v) for n, v in sorted(index.items())}
+                        lgs.setdefault(n, set()).update(ls)
+    out = {n: ' '.join(['@' + ','.join(sorted(lgs[n]))] + list(dict.fromkeys(v))) for n, v in sorted(index.items())}
     if len(out) < 5000:
         sys.exit(f'ERREUR : trop peu de noms ({len(out)}). Rien enregistré.')
     with open(sortie, 'w', encoding='utf-8') as f:

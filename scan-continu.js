@@ -48,7 +48,14 @@
     if (!V.on) { V.on = true; loop(); }
     // Le lecteur se charge pendant qu'on cadre la première carte. S'il n'est pas prêt en 6 s (lecteur muet sur certains
     // téléphones), la session se fait au dessin seul dès la première carte, sans attente.
-    if (!sansTexte) { let pret = false; getOcr().then(() => { pret = true; }, () => {}); setTimeout(() => { if (!pret && !sansTexte) { sansTexte = true; releve('lent', 'lecteur'); } }, 6000); }
+    // Pendant qu'il se charge, les cartes sont lues au dessin seul (sans attente), puis le texte s'ajoute dès qu'il est prêt.
+    if (!lecteurPret && !sansTexte) {
+      const t0 = Date.now();
+      getOcr().then(() => { lecteurPret = true; if (Date.now() - t0 > 6000) releve('lent', 'lecteur'); }, () => { sansTexte = true; releve('panne', 'lecteur'); });
+      // toujours pas prêt après 20 s : dessin seul pour la session (lecteur muet sur certains téléphones)
+      setTimeout(() => { if (!lecteurPret && !sansTexte) { sansTexte = true; releve('muet', 'lecteur'); } }, 20000);
+    }
+    if (typeof chargerAttaques === 'function') chargerAttaques();
   }
   function stopCam() {
     V.on = false;
@@ -85,10 +92,14 @@
         const fr = grabFrame(true); let im = await drawing(fr);
         if (!V.on || !isScan()) break;
         if (im && im.sure && (im.group.length > 1 || (typeof scanSoeurs === 'function' && scanSoeurs(im.group).length))) im = await codeBorne(fr, im);
-        if (im && im.sure && im.group.length === 1 && im.best <= 36 && im.gap >= 20) onText('', false, im); // dessin très net (sur nos photos, les bonnes cartes sont à ≤ 18)
-        else if (sansTexte) onText('', false, im);
+        // Dessin très net (sur nos photos, les bonnes cartes sont à ≤ 18) et une seule langue possible : pas besoin du texte
+        const net = im && im.sure && im.group.length === 1 && im.best <= 36 && im.gap >= 20;
+        const incertaine = langueIncertaine(im);
+        // Langue à lire mais lecteur pas encore prêt (premières secondes) : on attend un peu plutôt que de demander
+        if (incertaine && !lecteurPret && !sansTexte) { V.hint = 'Je lis la carte…'; drawHint(); }
+        else if ((net && !incertaine) || sansTexte || !lecteurPret) onText('', false, im);
         else {
-          const text = await lireBorne(cv);
+          const text = await lireLangue(cv, im);
           if (V.on && isScan()) onText(text, false, im);
         }
       } catch (e) { V.hint = 'Lecture impossible pour l’instant. Réessaie dans un instant.'; drawHint(); await wait(1200); }
@@ -99,19 +110,34 @@
   const wait = ms => new Promise(r => setTimeout(r, ms));
   /* Sur certains téléphones le lecteur d'écriture ne répond jamais (appli Android de Jérémie, 06/12/2026) : chaque lecture a un
      temps limité ; s'il est dépassé, on continue au dessin seul pour le reste de la session. Relevé anonyme : scan-album/lent/… */
-  let sansTexte = false;
+  let sansTexte = false, lecteurPret = false, lents = 0;
   function releve(quoi, etape) {
     try { if (window.goatcounter && goatcounter.count) goatcounter.count({ path: ('scan-album/' + quoi + '/' + etape).slice(0, 200), title: '', event: true }); } catch (e) { /* rien */ }
   }
-  function borne(p, ms, etape, repli) {
+  // Une lecture trop lente rend la main ; le texte n'est coupé pour la session qu'après 3 lectures trop lentes de suite
+  // (avant le 07/12/2026, une seule suffisait : la langue n'était plus jamais lue sur le téléphone de Jérémie).
+  function borne(p, ms, etape, repli, compte = true) {
     let t = null;
-    const trop = new Promise(ok => { t = setTimeout(() => { sansTexte = true; releve('lent', etape); ok(repli); }, ms); });
-    return Promise.race([p.catch(() => repli), trop]).finally(() => clearTimeout(t));
+    const trop = new Promise(ok => { t = setTimeout(() => { if (compte && ++lents >= 3) sansTexte = true; releve('lent', etape); ok(repli); }, ms); });
+    return Promise.race([p.then(v => { if (compte) lents = 0; return v; }, () => repli), trop]).finally(() => clearTimeout(t));
   }
   const codeBorne = (src, im) => sansTexte ? Promise.resolve(im) : borne(parCode(src, im), 3000, 'code', im);
   async function lireBorne(cv) {
     if (sansTexte) return '';
     return borne((async () => { const w = await getOcr(); const { data } = await w.recognize(cv); return data.text || ''; })(), 5000, 'texte', '');
+  }
+  /* Texte lu pour reconnaître la carte et sa langue : d'abord en lettres latines (attaques, « Faiblesse »…). Si rien n'y dit la
+     langue et que le dessin existe en japonais, le lecteur japonais relit la carte : des kana lus → carte japonaise. */
+  async function lireLangue(cv, im) {
+    const text = await lireBorne(cv);
+    if (sansTexte || SS.lang || !im || !im.sure || typeof getOcrJa !== 'function') return text;
+    const xs = editionsDessin(im);
+    if (!xs.some(c => regDe(c) === 'ja') || regLue(text, xs)) return text;
+    // en 900 px de haut : assez pour voir des kana, plus rapide (une lecture japonaise lente ne coupe pas le texte de la session)
+    const k = Math.min(1, 900 / cv.height), petit = document.createElement('canvas');
+    petit.width = Math.round(cv.width * k); petit.height = Math.round(cv.height * k); petit.getContext('2d').drawImage(cv, 0, 0, petit.width, petit.height);
+    const ja = await borne((async () => { const w = await getOcrJa(); const { data } = await w.recognize(petit); return data.text || ''; })(), 6000, 'japonais', '', false);
+    return text + '\n' + ja;
   }
   /* Même illustration dans plusieurs éditions (ou réimpressions sans image, M2a, MC…) : on lit seulement la petite zone du
      code (« M2a 070/193 ») ; une seule édition qui correspond → le dessin ne désigne plus qu'elle (30/11/2026). */
@@ -134,6 +160,10 @@
     const langs = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'];
     if (SS.lang && langs.includes(SS.lang)) return SS.lang; // la langue choisie en haut de l'écran
     const t = norm(text || ''), seen = langs.filter(l => MARKS[l] && MARKS[l].test(t));
+    // Les attaques et talents lus (« Annulla » → italien), puis les mots de toutes les cartes (« Faiblesse » → français)
+    const atk = typeof langueAttaques === 'function' ? langueAttaques([c], text).filter(l => langs.includes(l)) : [];
+    if (atk.length === 1) return atk[0];
+    if (atk.length > 1) { const both = atk.filter(l => seen.includes(l)); if (both.length === 1) return both[0]; return atk.includes(prefLang(c)) ? prefLang(c) : atk[0]; }
     if (seen.length === 1) return seen[0];
     const read = (m.langs || []).filter(l => langs.includes(l)), pref = prefLang(c);
     return !read.length || read.includes(pref) ? pref : read[0];
@@ -165,10 +195,22 @@
     return p && p.sur ? p.reg : '';
   }
   // Région lue sur la carte : kana ou kanji → japonaise, mots du texte occidental (faiblesse, retraite…) → occidentale
-  function regLue(text) {
+  function regLue(text, cs) {
     const t = String(text || '');
     if (/[\u3040-\u30ff\u4e00-\u9faf]{2}/.test(t)) return 'ja';
-    return WEST_WORDS.test(norm(t)) ? 'en' : '';
+    if (WEST_WORDS.test(norm(t))) return 'en';
+    // une attaque de l'édition occidentale lue en lettres latines (« Danseflamme », « Annulla »)
+    const occ = (cs || []).filter(c => c && c.set && c.set.reg === 'en');
+    return occ.length && typeof langueAttaques === 'function' && langueAttaques(occ, t).some(l => !ASIA.has(l)) ? 'en' : '';
+  }
+  // Éditions possibles d'après le dessin : celles qu'il désigne et la même carte dans l'autre région
+  const editionsDessin = im => { if (!im || !im.group) return []; const xs = [...im.group]; for (const c of im.group) xs.push(...jumelles(c)); return [...new Set(xs)]; };
+  /* Faut-il lire le texte pour connaître la langue ? Oui si la langue n'est pas choisie en haut de l'écran et que le dessin
+     désigne une carte imprimée dans plusieurs langues (Limonde japonaise ou française, Dracaufeu anglais ou italien…). */
+  function langueIncertaine(im) {
+    if (SS.lang || !im || !im.sure) return false;
+    const xs = editionsDessin(im);
+    return new Set(xs.map(regDe)).size > 1 || xs.some(c => c.langs.length > 1);
   }
   // La même carte (même Pokémon, même illustrateur) existe-t-elle dans l'autre région ?
   const jumelles = c => typeof sigCarte !== 'function' || !c || !sigCarte(c) ? [] : CARDS.filter(x => x !== c && !x.x && x.set && regDe(x) !== regDe(c) && sigCarte(x) === sigCarte(c));
@@ -217,7 +259,7 @@
     // Dessin sûr mais même dessin dans plusieurs éditions (japonaise M2a et française Héros Transcendants…) sans code lu :
     // l'édition de la langue de la session plutôt que « Laquelle ? » (06/12/2026)
     // Région de cette carte : lue sur la carte, sinon celle de la session (seulement si elle est sûre)
-    const regS = (SS.lang ? '' : regLue(text)) || regSession();
+    const regS = (SS.lang ? '' : regLue(text, [...editionsDessin(im), ...m.results.slice(0, 4)])) || regSession();
     // Avec des photos (personne pour répondre), à défaut de région sûre : la dernière région choisie, sinon le dessin le plus proche
     const pref = !regS && fromPhoto && typeof scanRegionPref === 'function' && scanRegionPref();
     const reg = regS || (pref && pref.reg) || (fromPhoto && im && im.list && im.list[0] ? regDe(im.list[0].c) : '');
@@ -320,7 +362,7 @@
       try {
         const im = await drawing(f).then(im => im && im.sure && (im.group.length > 1 || (typeof scanSoeurs === 'function' && scanSoeurs(im.group).length)) ? codeBorne(f, im) : im);
         const net = im && im.sure && im.group.length === 1 && im.best <= 36 && im.gap >= 20;
-        const text = net || sansTexte ? '' : await lireBorne(await prepImage(f));
+        const text = (net && !langueIncertaine(im)) || sansTexte ? '' : await lireLangue(await prepImage(f), im);
         if (onText(text, true, im)) ok++; else ko++;
       } catch (e) { ko++; }
       V.photos--; drawHint();
