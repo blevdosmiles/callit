@@ -55,7 +55,11 @@
     if (route() === 'scanner') render();
   }
   // Tampon « Edition 1 » repéré par la lecture (runScan) : « 1re édition » est cochée pour cet exemplaire, avec un mot pour vérifier
-  function edition1(st) { if (st && st.ed1 && st.ed1 === CTR.key) { CTR.first = true; CTR.ed1Vu = CTR.key; } }
+  // Langue lue sur la carte (attaques, « Weakness »…) : la langue de l'exemplaire est choisie toute seule (07/12/2026)
+  function edition1(st) {
+    if (st && st.ed1 && st.ed1 === CTR.key) { CTR.first = true; CTR.ed1Vu = CTR.key; }
+    if (st && st.langue && !CTR.lang && st.results && st.results[0] && st.results[0].key === CTR.key) CTR.lang = st.langue;
+  }
   const stLu = () => (typeof scanState !== 'undefined' && scanState && scanState.reste ? scanState : null);
   const enLecture = () => { const st = stLu(); return !!(st && (st.status === 'lecture' || st.status === 'ia')); };
   function carte() {
