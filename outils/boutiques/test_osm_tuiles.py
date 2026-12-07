@@ -23,27 +23,28 @@ vu(not nom_re.search(o.norm('Librairie du Centre')) and not nom_re.search(o.norm
 
 # 2. Tri des boutiques
 def ligne(genre, numero, nom, lat, lon, **plus):
-    b = {'o': {'value': f'https://www.openstreetmap.org/{genre}/{numero}'}, 'nom': {'value': nom}, 'lat': {'value': str(lat)}, 'lon': {'value': str(lon)}}
-    b.update({k: {'value': v} for k, v in plus.items()})
+    b = {'genre': genre, 'numero': numero, 'nom': nom, 'lat': lat, 'lon': lon}
+    b.update({k: None for k in o.CHAMPS})   # la source rend null pour une étiquette absente
+    b.update(plus)
     return b
 
 rep = {
-    'games': [ligne('node', 11, 'Le Dé  Pipé\t', 45.18812345, 5.72456789, rue='Rue Condorcet', num='4', ville='Grenoble', horaires='Mo-Sa 10:00-19:00', site='www.exemple.fr; https://autre.example'),
-              ligne('relation', 5, 'Ludothèque du Port', 0.5, -0.5),
-              ligne('node', 12, '', 45.1, 5.7),
-              ligne('node', 13, 'Hors du monde', 95, 5.7)],
-    'toys': [ligne('way', 22, 'Pokémon Center', -0.5, -0.5, site2='https://pokemon.example/tokyo'),
-             ligne('node', 11, 'Le Dé Pipé (doublon)', 45.18, 5.72)],
-    'books': [ligne('node', 31, 'Librairie du Centre', 45.2, 5.7),
-              ligne('node', 32, 'Cartes & BD', 45.2, 5.7, site='javascript:alert(1)')],
-    'gift': [ligne('node', 41, 'Chez Paul', 45.9, 6.1, desc='Trading cards and gifts')],
-    'kiosk': [ligne('node', 51, 'Kiosque', 45.2, 5.7)],
+    'games': [ligne('N', 11, 'Le Dé  Pipé\t', 45.18812345, 5.72456789, rue='Rue Condorcet', num='4', ville='Grenoble', horaires='Mo-Sa 10:00-19:00', site='www.exemple.fr; https://autre.example'),
+              ligne('R', 5, 'Ludothèque du Port', 0.5, -0.5),
+              ligne('N', 12, '', 45.1, 5.7),
+              ligne('N', 13, 'Hors du monde', 95, 5.7)],
+    'toys': [ligne('W', 22, 'Pokémon Center', -0.5, -0.5, site2='https://pokemon.example/tokyo'),
+             ligne('N', 11, 'Le Dé Pipé (doublon)', 45.18, 5.72)],
+    'books': [ligne('N', 31, 'Librairie du Centre', 45.2, 5.7),
+              ligne('N', 32, 'Cartes & BD', 45.2, 5.7, site='javascript:alert(1)')],
+    'gift': [ligne('N', 41, 'Chez Paul', 45.9, 6.1, descr='Trading cards and gifts')],
+    'kiosk': [ligne('N', 51, 'Kiosque', 45.2, 5.7)],
 }
 with tempfile.TemporaryDirectory() as d:
     src, out = os.path.join(d, 'rep'), os.path.join(d, 'tuiles')
     os.makedirs(src)
     for t, lignes in rep.items():
-        json.dump({'results': {'bindings': lignes}}, open(os.path.join(src, t + '.json'), 'w'))
+        json.dump({'result': lignes}, open(os.path.join(src, t + '.json'), 'w'))
     o.main(['--reponses', src, '--sortie', out])
     lire = lambda k: json.load(open(os.path.join(out, k + '.json'), encoding='utf-8'))
     index = lire('index')
@@ -61,5 +62,6 @@ with tempfile.TemporaryDirectory() as d:
 vu(o.assez(39000, 39500) and o.assez(25000, 0), 'relevé complet : accepté')
 vu(not o.assez(15000, 0) and not o.assez(30000, 39000), 'relevé trop maigre ou en forte baisse : refusé')
 vu(o.site('exemple.fr') == 'https://exemple.fr' and o.site('http://a.b/c d') == '' and o.site('') == '', 'adresses de site')
+vu('"shop":"toys"' in o.demande('toys') and "tags->>'addr:street' AS rue" in o.demande('toys'), 'demande à la source : type et étiquettes')
 
 print(f'{ok} points sur {ok}')

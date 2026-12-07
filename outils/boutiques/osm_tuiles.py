@@ -4,8 +4,8 @@ Jusqu'au 07/12/2026, l'appli demandait ces boutiques pendant chaque recherche à
 (Overpass), souvent lents ou en panne. Le site les sert maintenant lui-même, comme celles d'Overture
 (overture_tuiles.py) : la liste arrive tout de suite et la recherche de boutiques ne sort plus du site.
 
-Source : la copie d'OpenStreetMap que l'université de Fribourg laisse interroger (QLever, remise à jour
-chaque semaine). Une demande par type de commerce, monde entier. Données © les contributeurs
+Source : Postpass, le service de Geofabrik (Allemagne) qui laisse interroger une copie d'OpenStreetMap tenue
+à jour en continu. Une demande par type de commerce, monde entier. Données © les contributeurs
 d'OpenStreetMap, licence ODbL 1.0 : les tuiles restent sous cette licence.
 
 Tri : les commerces où l'on trouve des cartes (TYPES) ; pour les catégories larges (LARGES : librairie, kiosque,
@@ -24,13 +24,12 @@ Usage : python3 outils/boutiques/osm_tuiles.py
         python3 outils/boutiques/osm_tuiles.py --reponses DOSSIER   (réponses déjà enregistrées, <type>.json : pour les essais)
         python3 outils/boutiques/osm_tuiles.py --sortie DOSSIER     (écrire ailleurs que dans data/boutiques-osm)
 """
-import json, math, os, re, shutil, sys, time, unicodedata, urllib.error, urllib.request
+import json, math, os, re, shutil, sys, time, unicodedata, urllib.error, urllib.parse, urllib.request
 from datetime import date
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.join(ICI, '..', '..')
-# Les deux adresses du même service (la seconde est l'adresse d'origine, à l'université)
-SOURCES = ['https://qlever.dev/api/osm-planet', 'https://qlever.cs.uni-freiburg.de/api/osm-planet']
+SOURCE = 'https://postpass.geofabrik.de/api/interpreter'
 # Pas de shop=trade : dans OpenStreetMap, c'est un fournisseur pour artisans (plomberie, bois, matériaux), pas un « achat-vente ».
 TYPES = ['games', 'collector', 'comics', 'anime', 'hobby', 'toys', 'video_games', 'books', 'gift', 'newsagent', 'kiosk', 'stationery', 'second_hand']
 LARGES = {'books', 'gift', 'newsagent', 'kiosk', 'stationery', 'second_hand'}
@@ -39,7 +38,7 @@ BAISSE_MAX = 0.2      # plus de 20 % de boutiques en moins d'un coup : on n'écr
 
 # Étiquettes OpenStreetMap lues pour chaque boutique (nom de colonne -> clé)
 CHAMPS = {'rue': 'addr:street', 'num': 'addr:housenumber', 'ville': 'addr:city', 'horaires': 'opening_hours',
-          'site': 'website', 'site2': 'contact:website', 'desc': 'description', 'jeux': 'games',
+          'site': 'website', 'site2': 'contact:website', 'descr': 'description', 'jeux': 'games',
           'collection': 'collector', 'achat': 'trade'}
 
 
@@ -83,14 +82,13 @@ def site(u):
 
 
 def demande(t):
-    lignes = ' '.join('OPTIONAL { ?o osmkey:%s ?%s }' % (cle, col) for col, cle in CHAMPS.items())
-    return ('PREFIX osmkey: <https://www.openstreetmap.org/wiki/Key:> '
-            'PREFIX geo: <http://www.opengis.net/ont/geosparql#> '
-            'PREFIX geof: <http://www.opengis.net/def/function/geosparql/> '
-            'SELECT ?o ?nom ?lat ?lon ' + ' '.join('?' + c for c in CHAMPS) + ' WHERE { '
-            '?o osmkey:shop "%s" . ?o osmkey:name ?nom . ?o geo:hasGeometry/geo:asWKT ?g . '
-            'BIND(geof:latitude(geof:centroid(?g)) AS ?lat) BIND(geof:longitude(geof:centroid(?g)) AS ?lon) '
-            '%s }' % (t, lignes))
+    """Les commerces d'un type qui ont un nom, avec leur centre (points et contours)."""
+    if not re.fullmatch(r'[a-z_]+', t):
+        raise SystemExit(f'Type de commerce inattendu : {t!r}')
+    colonnes = ', '.join("tags->>'%s' AS %s" % (cle, col) for col, cle in CHAMPS.items())
+    return ("SELECT osm_type AS genre, osm_id AS numero, tags->>'name' AS nom, "
+            "round(ST_Y(ST_Centroid(geom))::numeric, 5) AS lat, round(ST_X(ST_Centroid(geom))::numeric, 5) AS lon, "
+            + colonnes + " FROM postpass_pointpolygon WHERE tags @> '{\"shop\":\"%s\"}' AND tags ? 'name'" % t)
 
 
 def lire(t, dossier=None):
@@ -99,44 +97,41 @@ def lire(t, dossier=None):
         chemin = os.path.join(dossier, t + '.json')
         if not os.path.exists(chemin):
             return []
-        return json.load(open(chemin, encoding='utf-8'))['results']['bindings']
+        return json.load(open(chemin, encoding='utf-8'))['result']
     erreur = None
     for attente in (0, 10, 40):
         time.sleep(attente)
-        for source in list(SOURCES):
-            try:
-                req = urllib.request.Request(source, data=demande(t).encode('utf-8'), headers={
-                    'Content-Type': 'application/sparql-query', 'Accept': 'application/sparql-results+json',
-                    'User-Agent': 'tuiles-boutiques/1.0'})
-                with urllib.request.urlopen(req, timeout=180) as r:
-                    lignes = json.load(r)['results']['bindings']
-                if source != SOURCES[0]:   # cette adresse marche : on la garde pour la suite
-                    SOURCES.remove(source); SOURCES.insert(0, source)
-                return lignes
-            except urllib.error.HTTPError as e:
-                erreur = f'{source} : code {e.code}, {e.read(300).decode("utf-8", "replace")!r}'
-            except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
-                erreur = f'{source} : {e}'
+        try:
+            corps = urllib.parse.urlencode({'data': demande(t), 'options[geojson]': 'false'}).encode('utf-8')
+            req = urllib.request.Request(SOURCE, data=corps, headers={
+                'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json',
+                'User-Agent': 'tuiles-boutiques/1.0'})
+            with urllib.request.urlopen(req, timeout=180) as r:
+                return json.load(r)['result']
+        except urllib.error.HTTPError as e:
+            erreur = f'code {e.code}, {e.read(300).decode("utf-8", "replace")!r}'
+        except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
+            erreur = e
     raise SystemExit(f'La source ne répond pas pour « {t} » : {erreur}')
 
 
 def boutique(b, t, nom_re):
     """Une ligne de la source -> une boutique de tuile, ou None si elle n'est pas gardée (mêmes règles que l'appli)."""
-    v = lambda k: (b.get(k) or {}).get('value') or ''
-    m = re.match(r'^https://www\.openstreetmap\.org/(node|way|relation)/(\d+)$', v('o'))
+    v = lambda k: str(b.get(k) or '')
+    genre = {'N': 'n', 'W': 'w', 'R': 'r'}.get(b.get('genre'))
     nom = propre(v('nom'), 80)
     try:
-        lat, lon = round(float(v('lat')), 5), round(float(v('lon')), 5)
-    except ValueError:
+        numero, lat, lon = int(b.get('numero')), round(float(b.get('lat')), 5), round(float(b.get('lon')), 5)
+    except (TypeError, ValueError):
         return None
-    if not m or not nom or not (-90 <= lat <= 90 and -180 <= lon <= 180):
+    if not genre or numero <= 0 or not nom or not (-90 <= lat <= 90 and -180 <= lon <= 180):
         return None
-    autres = ' '.join(x for x in (v('desc'), v('jeux'), v('collection'), v('achat')) if x)
+    autres = ' '.join(x for x in (v('descr'), v('jeux'), v('collection'), v('achat')) if x)
     sur = bool(nom_re.search(norm(nom)) or nom_re.search(norm(propre(autres, 2000))))
     if t in LARGES and not sur:
         return None
     adresse = ', '.join(x for x in (' '.join(x for x in (propre(v('rue'), 80), propre(v('num'), 20)) if x), propre(v('ville'), 60)) if x)
-    return [m.group(1)[0] + m.group(2), nom, lat, lon, t, 1 if sur else 0, adresse[:120], propre(v('horaires'), 200),
+    return [genre + str(numero), nom, lat, lon, t, 1 if sur else 0, adresse[:120], propre(v('horaires'), 200),
             site(v('site') or v('site2'))]
 
 
@@ -184,7 +179,7 @@ def main(args):
         with open(os.path.join(tmp, k + '.json'), 'w', encoding='utf-8') as f:
             json.dump(lst, f, ensure_ascii=False, separators=(',', ':'))
     with open(os.path.join(tmp, 'index.json'), 'w', encoding='utf-8') as f:
-        json.dump({'source': 'OpenStreetMap, lu dans la copie QLever de l\'université de Fribourg',
+        json.dump({'source': 'OpenStreetMap, lu par Postpass (Geofabrik)',
                    'licence': 'ODbL 1.0, © les contributeurs d\'OpenStreetMap',
                    'date': date.today().isoformat(), 'boutiques': total, 'tuiles': sorted(tuiles)},
                   f, ensure_ascii=False, separators=(',', ':'))
