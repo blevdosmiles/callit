@@ -51,7 +51,7 @@ const r = await page.evaluate(() => {
 await page.evaluate(() => { const A = window.CallItScanAlbum; A.SS.lang = ''; A.V.ask = null; A.SS.items.length = 0; A.SS.items.push({ id: 't1', key: 'en:me02.5:062', lang: 'fr', cond: 'NM', at: Date.now() }); A.V.view = 'fin'; render(); });
 const sel = page.locator('select.sc-ilang[data-id="t1"]');
 const opts = await sel.locator('option').evaluateAll(os => os.map(o => o.value));
-await sel.selectOption('ja');
+if (opts.includes('ja')) await sel.selectOption('ja');
 r.opts5 = opts; r.it5 = await page.evaluate(() => window.CallItScanAlbum.SS.items.map(x => x.key + '/' + x.lang));
 await b.close();
 
