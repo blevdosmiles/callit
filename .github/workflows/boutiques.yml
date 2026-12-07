@@ -33,6 +33,18 @@ jobs:
           sparse-checkout-cone-mode: false
       - name: Essais du tri, sans réseau
         run: python3 outils/boutiques/test_osm_tuiles.py
+      - name: Diagnostic provisoire des sources
+        continue-on-error: true
+        run: |
+          q='PREFIX osmkey: <https://www.openstreetmap.org/wiki/Key:> SELECT (COUNT(?o) AS ?n) WHERE { ?o osmkey:shop "anime" }'
+          voir() { grep -i -E '^(HTTP|server|cf-mitigated|via|content-type|retry-after|x-)' /tmp/h | tr -d '\r' | tr '\n' ' '; echo; head -c 300 /tmp/r | tr '\n' ' '; echo; }
+          for h in https://qlever.dev/api/osm-planet https://qlever.cs.uni-freiburg.de/api/osm-planet; do
+            echo "== POST $h"; curl -sS -m 60 -D /tmp/h -o /tmp/r -H 'Accept: application/sparql-results+json' -H 'Content-Type: application/sparql-query' --data "$q" "$h" || true; voir
+            echo "== GET $h"; curl -sS -m 60 -D /tmp/h -o /tmp/r -G -H 'Accept: application/sparql-results+json' --data-urlencode "query=$q" "$h" || true; voir
+          done
+          echo "== ohsome"; curl -sS -m 60 -D /tmp/h -o /tmp/r https://api.ohsome.org/v1/metadata || true; voir
+          echo "== postpass"; curl -sS -m 60 -D /tmp/h -o /tmp/r -G --data-urlencode "data=SELECT count(*) FROM postpass_point WHERE tags->>'shop'='anime'" --data-urlencode 'geojson=false' https://postpass.geofabrik.de/api/0.2/interpreter || true; voir
+          echo "== overpass"; curl -sS -m 30 -D /tmp/h -o /tmp/r https://overpass-api.de/api/status || true; voir
       - name: Relevé des boutiques
         run: python3 outils/boutiques/osm_tuiles.py
       - name: Enregistrement

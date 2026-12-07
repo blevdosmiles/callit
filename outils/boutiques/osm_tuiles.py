@@ -29,7 +29,8 @@ from datetime import date
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.join(ICI, '..', '..')
-SOURCE = 'https://qlever.dev/api/osm-planet'
+# Les deux adresses du même service (la seconde est l'adresse d'origine, à l'université)
+SOURCES = ['https://qlever.dev/api/osm-planet', 'https://qlever.cs.uni-freiburg.de/api/osm-planet']
 # Pas de shop=trade : dans OpenStreetMap, c'est un fournisseur pour artisans (plomberie, bois, matériaux), pas un « achat-vente ».
 TYPES = ['games', 'collector', 'comics', 'anime', 'hobby', 'toys', 'video_games', 'books', 'gift', 'newsagent', 'kiosk', 'stationery', 'second_hand']
 LARGES = {'books', 'gift', 'newsagent', 'kiosk', 'stationery', 'second_hand'}
@@ -102,14 +103,20 @@ def lire(t, dossier=None):
     erreur = None
     for attente in (0, 10, 40):
         time.sleep(attente)
-        try:
-            req = urllib.request.Request(SOURCE, data=demande(t).encode('utf-8'), headers={
-                'Content-Type': 'application/sparql-query', 'Accept': 'application/sparql-results+json',
-                'User-Agent': 'tuiles-boutiques/1.0'})
-            with urllib.request.urlopen(req, timeout=180) as r:
-                return json.load(r)['results']['bindings']
-        except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
-            erreur = e
+        for source in list(SOURCES):
+            try:
+                req = urllib.request.Request(source, data=demande(t).encode('utf-8'), headers={
+                    'Content-Type': 'application/sparql-query', 'Accept': 'application/sparql-results+json',
+                    'User-Agent': 'tuiles-boutiques/1.0'})
+                with urllib.request.urlopen(req, timeout=180) as r:
+                    lignes = json.load(r)['results']['bindings']
+                if source != SOURCES[0]:   # cette adresse marche : on la garde pour la suite
+                    SOURCES.remove(source); SOURCES.insert(0, source)
+                return lignes
+            except urllib.error.HTTPError as e:
+                erreur = f'{source} : code {e.code}, {e.read(300).decode("utf-8", "replace")!r}'
+            except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
+                erreur = f'{source} : {e}'
     raise SystemExit(f'La source ne répond pas pour « {t} » : {erreur}')
 
 
