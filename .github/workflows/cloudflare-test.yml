@@ -44,7 +44,9 @@ jobs:
           SHA: ${{ github.event.pull_request.head.sha }}
         run: sed -i "s/^const SITE = '[^']*'/const SITE = 'test-${SHA::9}'/" sw.js && grep -m1 "^const SITE" sw.js
       - name: Envoi de la copie de test
-        uses: cloudflare/wrangler-action@v3
+        # Version figée par son empreinte : cette action reçoit le jeton Cloudflare, elle ne doit pas changer sans relecture.
+        # Empreinte de l'étiquette v3 relevée le 06/12/2026 dans le journal de mise en ligne. Pour la mettre à jour : remplacer l'empreinte.
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CLOUDFARE_API_TOKEN }}
           accountId: ${{ env.COMPTE }}

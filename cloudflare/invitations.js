@@ -10,8 +10,14 @@
 //    avec le lien pour rejoindre le groupe.
 // Une seule fois par demande : colonne testeurs.invite_le, posée AVANT l'envoi (PATCH … invite_le=is.null : atomique).
 
+import { ajouter } from './limites.js';
+
 const SUPA = 'https://gumeodpxjyjtkihynnsu.supabase.co';
 export const MODE = 'liste';
+// Au plus 50 mails automatiques par jour (06/12/2026), bien au-dessus d'une journée normale d'inscriptions.
+// Au-delà, les demandes restent dans la table et reçoivent leur mail le lendemain, les plus anciennes d'abord ;
+// Jérémie est prévenu sur son téléphone (cloudflare/alertes.js).
+export const MAILS_PAR_JOUR = 50;
 // Lien d'inscription au TEST FERMÉ (« Alpha ») : seul ce test compte pour la règle Google des 12 testeurs × 14 jours.
 const LIEN_TEST = 'https://play.google.com/apps/testing/com.callitcards.app';
 const LIEN_GROUPE = ''; // à remplir au passage en MODE 'groupe'
@@ -142,16 +148,31 @@ async function unFois(env, cle, t, col, m) {
 }
 
 // Passe en revue les demandes : invitation (iPhone, ou Android ajouté à la liste Play) ; sinon « bien reçu » pour un Android en attente.
+// Renvoie { envoyes, attente } : attente = vrai quand le plafond du jour a retenu au moins un mail.
 export async function inviterTesteurs(env) {
   const cle = env.BREVO_API_KEY || env.brevo_api_key; // le secret a été créé en minuscules le 29/11
-  if (!env.SUPABASE_SERVICE_KEY || !cle) { console.log('invitation: secret manquant', !!env.SUPABASE_SERVICE_KEY, !!cle); return 0; }
-  const r = await fetch(SUPA + '/rest/v1/testeurs?select=id,email,plateforme,langue,ajoute,recu_le&invite_le=is.null&order=id&limit=20', { headers: entetes(env) });
-  if (!r.ok) { console.log('invitation: lecture Supabase refusée', r.status); return 0; }
+  if (!env.SUPABASE_SERVICE_KEY || !cle) { console.log('invitation: secret manquant', !!env.SUPABASE_SERVICE_KEY, !!cle); return { envoyes: 0, attente: false }; }
   const groupe = MODE === 'groupe' && LIEN_GROUPE;
-  let n = 0;
+  // Seulement les demandes qui ont un mail à recevoir maintenant : un iPhone, un Android ajouté à la liste Play, ou un
+  // Android sans son « bien reçu ». Sans ce tri, 20 Android en attente d'ajout bloquaient toutes les demandes suivantes.
+  const tri = groupe ? '' : '&or=(plateforme.eq.ios,ajoute.is.true,recu_le.is.null)';
+  const r = await fetch(SUPA + '/rest/v1/testeurs?select=id,email,plateforme,langue,ajoute,recu_le&invite_le=is.null' + tri + '&order=id&limit=20', { headers: entetes(env) });
+  if (!r.ok) { console.log('invitation: lecture Supabase refusée', r.status); return { envoyes: 0, attente: false }; }
+  const rendre = () => ajouter(env, 'mails', 'total', -1).catch(() => null);
+  let n = 0, attente = false;
   for (const t of await r.json()) {
-    if (t.plateforme === 'ios' || t.ajoute || groupe) { if (await unFois(env, cle, t, 'invite_le', mailTesteur(t))) n++; }
-    else if (!t.recu_le) { if (await unFois(env, cle, t, 'recu_le', mailTesteur(t, MODE, true))) n++; }
+    const invitation = t.plateforme === 'ios' || t.ajoute || groupe;
+    if (!invitation && t.recu_le) continue;
+    // Une place est prise dans le compte du jour AVANT l'envoi, et rendue si le mail n'est pas parti : deux passages
+    // en même temps ne dépassent pas le plafond. Compteur en panne : le mail part quand même, sans être compté.
+    let total = 0, compte = true;
+    try { total = await ajouter(env, 'mails', 'total'); } catch (e) { compte = false; }
+    if (compte && total == null) break; // trop de passages en même temps : au prochain
+    if (compte && total > MAILS_PAR_JOUR) { await rendre(); attente = true; break; }
+    let parti = false;
+    try { parti = invitation ? await unFois(env, cle, t, 'invite_le', mailTesteur(t)) : await unFois(env, cle, t, 'recu_le', mailTesteur(t, MODE, true)); }
+    finally { if (parti) n++; else if (compte) await rendre(); }
   }
-  return n;
+  if (attente) console.log('invitation: plafond du jour atteint', MAILS_PAR_JOUR);
+  return { envoyes: n, attente };
 }

@@ -21,7 +21,7 @@ export async function envoyerRappels(env, maintenant = new Date(), forcer = fals
   const { demain, heure } = paris(maintenant);
   if (heure !== 18 && !forcer) return 0;
   const r = await fetch(`${SUPA}/rest/v1/rappels_sorties?select=user_id,sortie,nom&jour=eq.${demain}&envoye=is.false&limit=5000`, { headers: entetes(env) });
-  if (!r.ok) return 0;
+  if (!r.ok) { console.log('rappels: lecture refusée', r.status, 'rappels_sorties'); return 0; }
   const lignes = await r.json();
   const parSortie = new Map();
   for (const l of lignes) { const k = l.sortie + '|' + l.nom; if (!parSortie.has(k)) parSortie.set(k, { sortie: l.sortie, nom: l.nom, comptes: [] }); parSortie.get(k).comptes.push(l.user_id); }
@@ -66,7 +66,7 @@ export async function annoncerSorties(env, maintenant = new Date()) {
   const { jour } = paris(maintenant);
   const toutes = ((await f.json()).sorties || []).filter(s => s && s.id && s.d);
   const deja = await fetch(`${SUPA}/rest/v1/sorties_annoncees?select=id&limit=10000`, { headers: entetes(env) });
-  if (!deja.ok) return 0;
+  if (!deja.ok) { console.log('rappels: lecture refusée', deja.status, 'sorties_annoncees'); return 0; }
   const vues = new Set((await deja.json()).map(x => x.id));
   const nouvelles = toutes.filter(s => !vues.has(s.id));
   if (!nouvelles.length) return 0;
@@ -75,7 +75,7 @@ export async function annoncerSorties(env, maintenant = new Date()) {
   // à venir seulement (jour pas encore passé, ou mois pas encore passé) et hors Japon
   const aVenir = s => (s.jeu || 'pkm') === 'pkm' && s.zone !== 'jp' && (s.d.length === 10 ? s.d >= jour : s.d >= jour.slice(0, 7));
   const a = await fetch(`${SUPA}/rest/v1/appareils?select=user_id,langue&types=cs.{sorties}&limit=10000`, { headers: entetes(env) });
-  if (!a.ok) return 0;
+  if (!a.ok) { console.log('rappels: lecture refusée', a.status, 'appareils'); return 0; }
   const parLangue = new Map();
   for (const x of await a.json()) { const l = ANNONCE[x.langue] ? x.langue : 'en'; if (!parLangue.has(l)) parLangue.set(l, new Set()); parLangue.get(l).add(x.user_id); }
   let n = 0;
