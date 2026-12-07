@@ -25,7 +25,7 @@
     ['points_blancs', 'Points blancs', null, null, 4],
     ['coin_abime', 'Coin abîmé', 'coins', { coins_niveau: 'arrondis' }, 2],
     ['autre', 'Autre', null, null, 4]];
-  const PAS = [['cheveu', 'Cheveu'], ['poussiere', 'Poussière'], ['reflet', 'Reflet'], ['dessin', 'Dessin de la carte'], ['pochette', 'Pochette'], ['doigt', 'Trace de doigt'], ['autre', 'Autre']];
+  const PAS = [['rien', 'Rien'], ['cheveu', 'Cheveu'], ['poussiere', 'Poussière'], ['reflet', 'Reflet'], ['dessin', 'Dessin de la carte'], ['pochette', 'Pochette'], ['doigt', 'Trace de doigt'], ['autre', 'Autre']];
   const DEFK = Object.fromEntries(DEF.map(d => [d[0], d])), PASK = Object.fromEntries(PAS);
   // « Autre » défaut : compté comme le plus léger défaut de sa partie de la carte
   const AUTRE = { coins: { coins_niveau: 'tres_leger' }, bords: { bords_niveau: 'points' }, surface: { surface_niveau: 'usure_legere' } };
@@ -341,7 +341,7 @@
   const appareil = () => { try { let v = localStorage.getItem('callit.appareil'); if (!v || v.length < 8 || v.length > 64) { const a = new Uint8Array(12); crypto.getRandomValues(a); v = Array.from(a, x => x.toString(16).padStart(2, '0')).join(''); localStorage.setItem('callit.appareil', v); } return v; } catch (e) { return 'sans-stockage-' + Math.random().toString(36).slice(2, 12); } };
   const surCarte = (v, a, b) => b - a > 1 ? Math.max(0, Math.min(100, Math.round((v - a) / (b - a) * 1000) / 10)) : Math.max(0, Math.min(100, Math.round(v * 10) / 10));
   // Étiquettes ajoutées le 30/11/2026, pas encore dans la liste de la table (exemples_defauts.sql) : envoyées en « autre » + le mot
-  const ETIQ_NOUV = { points_blancs: 'points blancs', coin_abime: 'coin abîmé' };
+  const ETIQ_NOUV = { points_blancs: 'points blancs', coin_abime: 'coin abîmé', rien: 'rien' };
   async function envoyer(s, it, autre) {
     if (s.tag === 'ia') return; // « C'est bien ça » : rien de nouveau à apprendre
     try {
