@@ -29,6 +29,17 @@
     const rv = LOf('verso') && (CTR.side === 'verso' || okF('verso')) ? ctrResult(LOf('verso'), 'verso') : null;
     return { rr: rr && !rr.bad ? rr : null, rv: rv && !rv.bad ? rv : null };
   }
+  /* La largeur de chaque bordure en millimètres (Jérémie, 07/12/2026 : « c'est ce que les gens aiment bien »). Les notes se
+     jugent au ratio ; les mm se déduisent de la taille réelle de la carte (63 × 88 mm, ou celle du jeu choisi), sans rien mesurer de plus. */
+  function bordsMM() {
+    const L = CTR.L; if (!L) return '';
+    const m = String((typeof GI === 'object' && GI && GI.size) || '').match(/([\d,.]+)\s*×\s*([\d,.]+)/);
+    const [W, H] = m ? [parseFloat(m[1].replace(',', '.')), parseFloat(m[2].replace(',', '.'))] : [63, 88];
+    const lw = L[3] - L[0], lh = L[7] - L[4]; if (!(lw > 0 && lh > 0)) return '';
+    const mm = v => (Math.round(Math.max(0, v) * 10) / 10).toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const c = [['Gauche', (L[1] - L[0]) / lw * W], ['Droite', (L[3] - L[2]) / lw * W], ['Haut', (L[5] - L[4]) / lh * H], ['Bas', (L[7] - L[6]) / lh * H]];
+    return `<div class="vc-mm small">${c.map(([k, v]) => `${F(k)} <b class="num">${mm(v)}</b>`).join(' · ')} mm</div>`;
+  }
   function live() {
     const res = ctrResult();
     if (!res) return '';
@@ -41,7 +52,7 @@
       <span class="${G.bgs >= 9.5 ? 'ok' : ''}">BGS <b class="num">${G.bgs ? G.bgs.toLocaleString(LOCALE) : '< 8'}</b></span>
       <span class="${G.cgc === 10 ? 'ok' : ''}">CGC <b class="num">${G.cgc || '< 9'}</b></span>
       <span class="${bl[0]}">Black Label ${bl[1]}</span></div>` : pas;
-    return `<div class="vc-live vc-haut">${notes}<div class="vc-m"><span class="small">↔</span><b class="num">${res.lr}/${100 - res.lr}</b><span class="small">↕</span><b class="num">${res.tb}/${100 - res.tb}</b></div></div>`;
+    return `<div class="vc-live vc-haut">${notes}<div class="vc-m"><span class="small">↔</span><b class="num">${res.lr}/${100 - res.lr}</b><span class="small">↕</span><b class="num">${res.tb}/${100 - res.tb}</b></div>${bordsMM()}</div>`;
   }
 
   /* ---------- Réglage fin : la loupe d'un côté, le bord et le cadre ---------- */

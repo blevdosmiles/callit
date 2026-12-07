@@ -106,3 +106,5 @@
 .vd-t { position: absolute; pointer-events: none; filter: drop-shadow(0 0 .6px rgba(0,0,0,.9)); }
 .vd-t.v { top: 0; bottom: 0; border-left: 1px dashed var(--tb); } .vd-t.h { left: 0; right: 0; border-top: 1px dashed var(--tb); }
 .vd-t.in { border-color: var(--tc); }
+.vc-haut .vc-mm { flex-basis: 100%; text-align: center; color: var(--muted); }
+.vc-haut .vc-mm b { color: var(--ink); }
