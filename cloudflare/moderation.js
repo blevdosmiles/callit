@@ -137,28 +137,6 @@ async function equipe(env, jeton) {
   return Array.isArray(l) && l.length === 1 && l[0].user_id === uid;
 }
 const etat = r => r.echec ? { ok: false, ...r.echec } : { ok: true, douteux: r.douteux };
-// TEMPORAIRE, retiré avant la fusion : ce que Sightengine répond à l'ancienne demande et à la nouvelle, pour la même phrase d'essai.
-async function diagnostic(env) {
-  const id = { api_user: env.SIGHTENGINE_USER, api_secret: env.SIGHTENGINE_SECRET };
-  const lire = async (nom, r) => {
-    const j = r ? await r.json().catch(() => null) : null, e = (j && j.error) || {};
-    return { nom, http: r ? r.status : 0, etat: j ? j.status : null, type: e.type, code: e.code, message: typeof e.message === 'string' ? e.message.slice(0, 200) : undefined,
-      cles: j ? Object.keys(j) : [], classes: j && j.moderation_classes ? Object.keys(j.moderation_classes) : undefined, operations: j && j.request ? j.request.operations : undefined };
-  };
-  const texte = async (nom, champs, formulaire) => {
-    const corps = formulaire ? new FormData() : new URLSearchParams();
-    for (const [k, v] of Object.entries({ text: ESSAI.texte, mode: 'ml', ...champs, ...id })) corps.append(k, String(v));
-    return lire(nom, await fetch(API + 'text/check.json', { method: 'POST', body: corps, signal: AbortSignal.timeout(ATTENTE) }).catch(() => null));
-  };
-  const photoGet = async nom => lire(nom, await fetch(API + 'check.json?' + new URLSearchParams({ url: ESSAI.photo, models: 'nudity-2.1', ...id }), { signal: AbortSignal.timeout(ATTENTE) }).catch(() => null));
-  return [
-    await texte('texte, ancienne demande', { lang: 'fr,en,it,es,de' }),
-    await texte('texte, ancienne demande avec models', { lang: 'fr,en,it,es,de', models: 'general' }),
-    await texte('texte, ancienne demande sans allemand', { lang: 'fr,en,it,es' }),
-    await texte('texte, nouvelle demande', { lang: LANGUES, models: 'general' }, true),
-    await photoGet('photo, ancienne demande'),
-  ];
-}
 export function routeModeration(request, env, url, tropDEnvois) {
   if (url.pathname !== '/api/moderation') return null;
   if (request.method === 'OPTIONS') return new Response(null, { headers: { ...CORS, 'access-control-max-age': '86400' } });
@@ -167,7 +145,6 @@ export function routeModeration(request, env, url, tropDEnvois) {
     if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
     if (!await equipe(env, jetonDe(request))) return json({ erreur: 'interdit' }, 403);
     if (!pret(env)) return json({ pret: false });
-    if (url.searchParams.get('diag') === '1') return json({ pret: true, diag: await diagnostic(env) }); // TEMPORAIRE
     return json({ pret: true, texte: etat(await texteDouteux(env, ESSAI.texte)), photo: etat(await imageDouteuse(env, ESSAI.photo)) });
   })();
 }
