@@ -10,6 +10,8 @@ Pour chaque carte de data/cards.json :
    images déjà relevées dans les séries connues pour être les mêmes. Les images sont vérifiées une à une.
  - Images connues pour être fausses à la source (liste FAUSSES) : écartées, comme si elles n'existaient pas.
  - Cartes encore sans image : CardCorpus (3e source), relié par le produit Cardmarket et le numéro (« cc »).
+ - Cartes vendues sur Cardmarket hors de notre base (data/cm_extra.json) : image CardCorpus du même produit Cardmarket,
+   écrite dans data/cm_extra_images.json ({"cc": {"produit": "image"}}).
  - Cartes qui restent sans image : celle de la même carte imprimée dans un autre set, quand la règle mesurée plus
    bas dit que le dessin est le même (« alt »). L'appli l'affiche avec une mention sous l'image.
 Sortie data/images.json : {"cards": date de data/cards.json, "mask": "…", "ptcg": {"index": "set/numéro"}, "cc": {"index": "image"},
@@ -382,6 +384,8 @@ def seconde_source(d, mask, ancien):
 # Une carte n'est reliée que par son produit Cardmarket (le même numéro chez nous et chez eux) ET le même numéro de
 # carte ; les images portant le filigrane d'un autre site sont écartées.
 CC_API = 'https://pokemon.cardcorpus.com/v1/'
+HORS_BASE = collections.defaultdict(set)  # produit Cardmarket → {(image, nom anglais, image d'une autre carte ?)}, rempli par troisieme_source
+FICHIER_HORS_BASE = 'data/cm_extra_images.json'
 
 
 def num_cc(n):
@@ -409,15 +413,18 @@ def troisieme_source(d, a_image, ancien):
             if not mk or not st:
                 pannes += 1
                 continue
-            images = {}
+            images, autre = {}, {}
             for c in st.get('cards') or []:
                 f = (c.get('picture') or {}).get('front') or {}
                 if f.get('image') and not f.get('watermark'):
                     images[c['id']] = (num_cc((c.get('number') or {}).get('short') or c['id']), f['image'])
+                    o = f.get('of') or {}
+                    autre[c['id']] = (c.get('englishName') or '', bool(o) and (o.get('set') != sid or o.get('card') != c['id']))
             for cid, v in (mk.get('cards') or {}).items():
                 if cid in images:
                     for prod in v.get('cardmarket') or []:
                         par_cm[prod].add(images[cid])
+                        HORS_BASE[prod].add((images[cid][1],) + autre[cid])
     out, refus = {}, 0
     for i, c in enumerate(cards):
         if a_image[i] or not c.get('cm') or c['cm'] not in par_cm:
@@ -435,6 +442,43 @@ def troisieme_source(d, a_image, ancien):
     print('CardCorpus : %d séries lues (%d en panne), %d cartes reçoivent une image, %d écartées (numéro différent ou plusieurs images)'
           % (len(m['sets']) - pannes, pannes, len(out), refus))
     out.update(par_series(d, [a or str(i) in out for i, a in enumerate(a_image)]))
+    return out
+
+
+def nom_simple(t):
+    t = unicodedata.normalize('NFKD', t or '').encode('ascii', 'ignore').decode().lower().replace('&', 'and')
+    return re.sub(r'[^a-z0-9]', '', t)
+
+
+def images_hors_base(chemin='data/cm_extra.json'):
+    """Cartes vendues sur Cardmarket mais absentes de notre base (data/cm_extra.json, sans numéro ni image) :
+    {produit Cardmarket : image CardCorpus}. Une image n'est retenue que si CardCorpus relie ce produit à une seule
+    image, de cette carte elle-même (pas celle d'une autre carte), et que son nom anglais est celui de Cardmarket
+    (« Imposter Professor Oak » = « Impostor… » est écarté : deux cartes d'un deck chinois étaient inversées)."""
+    if not HORS_BASE:
+        return None
+    try:
+        items = json.load(open(chemin, encoding='utf-8'))['items']
+    except Exception:
+        return None
+    out, refus = {}, collections.Counter()
+    for it in items:
+        cm, nom = it[0], it[1]
+        v = HORS_BASE.get(cm)
+        if not v:
+            continue
+        if len({x[0] for x in v}) != 1:
+            refus['plusieurs images'] += 1
+            continue
+        img, en, autre = next(iter(v))
+        a, b = nom_simple(nom), nom_simple(en)
+        if autre:
+            refus['image d’une autre carte'] += 1
+        elif not b or not (b in a or a in b):
+            refus['nom différent'] += 1
+        else:
+            out[str(cm)] = img
+    print('cartes hors base (cm_extra) : %d sur %d reçoivent une image CardCorpus ; écartées : %s' % (len(out), len(items), dict(refus)))
     return out
 
 
@@ -828,6 +872,9 @@ def main():
     print('cartes sans aucune image : %d ; avec l’image d’un autre set : %d ; restent sans image : %d' % (a_image.count(False), len(alt), a_image.count(False) - len(alt)))
     out = {'cards': d['generated'], 'ptcg': ptcg, 'cc': cc, 'alt': alt, 'mask': ''.join(D36[m // 36] + D36[m % 36] for m in mask)}
     json.dump(out, open(FICHIER, 'w'), separators=(',', ':'))
+    hb = images_hors_base()
+    if hb:  # CardCorpus a répondu : sinon le fichier précédent reste
+        json.dump({'cc': hb}, open(FICHIER_HORS_BASE, 'w'), separators=(',', ':'))
     print('ok')
 
 

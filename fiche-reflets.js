@@ -94,9 +94,12 @@
   // Textures du jeu (06/12/2026, choix de Jérémie) : pour les cartes Écarlate et Violet et Méga-Évolution, le vrai masque
   // du foil (où la carte brille), la gravure des cartes texturées et le masque reverse, carte par carte
   // (outils/textures_jeu.py). Les autres cartes gardent les reflets dessinés selon la rareté.
+  // Appli des stores : le dossier textures/ n'est pas livré avec elle, on le lit sur le site (sinon la carte retombait
+  // sur les reflets dessinés, arc-en-ciel compris, ex. Méga-Darkrai-ex 116 tout noir, 07/12/2026)
+  const site = () => window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() ? 'https://callitcards.com/' : '';
   let TEX = null;
-  const textures = () => TEX || (TEX = fetch('textures/index.json').then(r => r.ok ? r.json() : {}).catch(() => ({})));
-  const fichierTex = (c, v) => `textures/${encodeURIComponent(c.set.id)}/${encodeURIComponent(String(c.num).replace(/^0+(?=.)/, ''))}.${v}.webp`;
+  const textures = () => TEX || (TEX = fetch(site() + 'textures/index.json').then(r => r.ok ? r.json() : {}).catch(() => ({})));
+  const fichierTex = (c, v) => `${site()}textures/${encodeURIComponent(c.set.id)}/${encodeURIComponent(String(c.num).replace(/^0+(?=.)/, ''))}.${v}.webp`;
   const recente = c => PKM && c.set && c.set.reg === 'en' && /^(sv|me)$/.test(c.set.serie || '');
   if (window.fetch) setTimeout(textures, 1500); // chargé en avance, après l'ouverture de l'appli
 
@@ -121,8 +124,8 @@
       if (m) { face.dataset.vrai = '1'; face.style.setProperty('--m', `url(${fichierTex(c, m)})`); } else delete face.dataset.vrai;
       if (f && f !== 'reverse' && vrai.includes('e')) {
         // Gravure : en pleine définition (ses traits font 1 à 2 px), lue chez malie.io par callitcards.com ; sinon la copie réduite
-        face.dataset.etch = hd && location.protocol === 'https:' ? 'hd' : '1';
-        face.style.setProperty('--e', `url(${face.dataset.etch === 'hd' ? '/api/image?u=' + encodeURIComponent('https://cdn.malie.io/file/malie-io/tcgl/cards/png/' + hd) : fichierTex(c, 'e')})`);
+        face.dataset.etch = hd && (site() || location.protocol === 'https:') ? 'hd' : '1';
+        face.style.setProperty('--e', `url(${face.dataset.etch === 'hd' ? (site() || '/') + 'api/image?u=' + encodeURIComponent('https://cdn.malie.io/file/malie-io/tcgl/cards/png/' + hd) : fichierTex(c, 'e')})`);
       } else delete face.dataset.etch;
     };
     const normale = () => {
