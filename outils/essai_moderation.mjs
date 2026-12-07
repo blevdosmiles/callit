@@ -1,9 +1,12 @@
 // Essai du contrôle automatique du Social (cloudflare/moderation.js), sans rien demander à l'extérieur :
 //   node outils/essai_moderation.mjs
-// La base et Sightengine sont imités ici. Le faux Sightengine refuse ce que le vrai refuse d'après sa documentation
-// (lue le 07/12/2026) : identifiants absents, « models » absent, modèle inconnu, langue hors de la liste des modèles de
-// texte (en, fr, it, pt, es, ru, tr), texte de plus de 10 000 signes. Une demande refusée n'est pas comptée. Sans cela,
-// une demande mal écrite passe l'essai et échoue en ligne (vu le 07/12/2026).
+// La base et Sightengine sont imités ici. Le faux Sightengine refuse ce que le vrai refuse : identifiants absents, modèle
+// inconnu, image sans « models », texte de plus de 10 000 signes (sa documentation, lue le 07/12/2026), et surtout une
+// langue hors de la liste de ses modèles de texte (en, fr, it, pt, es, ru, tr). Ce dernier refus a été mesuré sur le vrai
+// service le 07/12/2026 : la demande d'alors citait l'allemand, elle était refusée à chaque fois (erreur 609) et aucun
+// texte n'était contrôlé en ligne, alors qu'un faux service qui acceptait tout laissait passer l'essai.
+// Mesuré le même jour : un texte sans « models » est encore accepté ; une image donnée par son adresse dans le corps
+// d'une demande POST aussi. Une demande refusée n'est pas comptée.
 // Sortie : une ligne par point. Code de sortie 1 si un point échoue.
 import { modererTout, routeModeration } from '../cloudflare/moderation.js';
 
@@ -25,7 +28,7 @@ const refus = (http, type, code, message) => J({ status: 'failure', request: { i
 async function sightengine(u, o) {
   const corps = o.body instanceof FormData || o.body instanceof URLSearchParams ? o.body : new URLSearchParams();
   const champ = k => corps.get(k) ?? u.searchParams.get(k);
-  se.demandes.push({ chemin: u.pathname, methode: o.method || 'GET', adresse: u.href, texte: champ('text'), photo: champ('url'), lang: champ('lang') });
+  se.demandes.push({ chemin: u.pathname, methode: o.method || 'GET', adresse: u.href, texte: champ('text'), photo: champ('url'), lang: champ('lang'), models: champ('models'), mode: champ('mode') });
   if (se.panne === 'muet') { if (!(o.signal instanceof AbortSignal)) return new Promise(() => {}); throw new DOMException('essai : pas de réponse', 'TimeoutError'); } // la demande doit porter un délai
   if (champ('api_user') !== ENV.SIGHTENGINE_USER || champ('api_secret') !== ENV.SIGHTENGINE_SECRET) return refus(401, 'credentials_error', 1, 'Incorrect API user or API secret');
   if (se.panne === 'serveur') return refus(500, 'server_error', 950, 'Server error');
@@ -44,9 +47,9 @@ async function sightengine(u, o) {
     if ((o.method || 'GET') !== 'POST') return refus(400, 'request_error', 0, 'POST only');
     if (!champ('lang')) return refus(400, 'argument_error', 602, 'Text moderation: the lang parameter is required');
     if (champ('mode') !== 'ml') return refus(400, 'argument_error', 0, 'essai : seul le mode ml est imité');
-    if (!champ('models')) return refus(400, 'argument_error', 51, 'The models parameter is missing');
-    if (champ('models') !== 'general') return refus(400, 'argument_error', 50, 'Unknown model name in the models parameter');
-    if (!champ('lang').split(',').every(l => LANGUES_ML.includes(l))) return refus(400, 'argument_error', 0, 'essai : langue hors de la liste des modèles de texte');
+    if (champ('models') && champ('models') !== 'general') return refus(400, 'argument_error', 50, 'Unknown model name in the models parameter');
+    const hors = champ('lang').split(',').find(l => !LANGUES_ML.includes(l));
+    if (hors) return refus(400, 'argument_error', 609, `You have provided the language code '${hors}' but this language is not supported for ML-based text classification. You can use the 'rules' mode to analyze texts in this language.`);
     const t = champ('text') || '';
     if (t.length > TEXTE_MAX) return refus(400, 'argument_error', 604, 'Text moderation: the text exceeds the maximum length');
     se.operations++;
@@ -112,10 +115,14 @@ const va = (o = {}) => routeModeration(new Request('https://callitcards.com/api/
 /* ====================== 1. Le faux Sightengine refuse bien une demande mal écrite ====================== */
 console.info('\n1. Le faux Sightengine refuse ce que le vrai refuse');
 {
-  const demande = async champs => (await sightengine(new URL('https://api.sightengine.com/1.0/text/check.json'), { method: 'POST', body: new URLSearchParams({ text: 'Bonjour', mode: 'ml', api_user: ENV.SIGHTENGINE_USER, api_secret: ENV.SIGHTENGINE_SECRET, ...champs }) })).status;
-  point('texte sans « models » : refusé', await demande({ lang: 'fr,en' }) === 400);
-  point('texte avec une langue hors de la liste (allemand) : refusé', await demande({ lang: 'fr,en,it,es,de', models: 'general' }) === 400);
-  point('texte bien demandé : accepté', await demande({ lang: 'fr,en,it,es', models: 'general' }) === 200);
+  const id = { api_user: ENV.SIGHTENGINE_USER, api_secret: ENV.SIGHTENGINE_SECRET };
+  const demande = async champs => { const r = await sightengine(new URL('https://api.sightengine.com/1.0/text/check.json'), { method: 'POST', body: new URLSearchParams({ text: 'Bonjour', mode: 'ml', ...id, ...champs }) }); return r.status + ' ' + (((await r.json()).error || {}).code || ''); };
+  point('texte qui cite une langue hors de la liste (la demande du 07/12/2026, avec l’allemand) : refusé, erreur 609', await demande({ lang: 'fr,en,it,es,de' }) === '400 609');
+  point('… même avec « models »', await demande({ lang: 'fr,en,it,es,de', models: 'general' }) === '400 609');
+  point('texte bien demandé : accepté', await demande({ lang: 'fr,en,it,es', models: 'general' }) === '200 ');
+  const image = await sightengine(new URL('https://api.sightengine.com/1.0/check.json'), { method: 'POST', body: new URLSearchParams({ url: 'https://exemple.invalid/a.jpg', ...id }) });
+  point('image sans « models » : refusée', image.status === 400);
+  se.demandes.length = 0; se.operations = 0;
 }
 
 /* ====================== 2. Ce qui est sain est publié, ce qui est douteux est retenu ====================== */
@@ -149,6 +156,7 @@ point('texte en allemand : la demande reste acceptée', etatDe(8) === 'ok visibl
 point('texte le plus long permis (1 500 signes) : envoyé en entier', etatDe(9) === 'ok visible' && se.demandes.some(d => (d.texte || '').length === 1500), etatDe(9));
 point('commentaires : le sain reste, le douteux est masqué, le vide passe', base.coms[0].controle === 'ok' && !base.coms[0].cache && base.coms[1].controle === 'refuse' && base.coms[1].cache === true && base.coms[2].controle === 'ok', JSON.stringify(base.coms));
 point('le texte passe avant les photos', se.demandes[0].chemin === '/1.0/text/check.json' && se.demandes[1].chemin === '/1.0/check.json');
+point('la demande de texte suit la documentation : modèle « general », mode « ml », seulement des langues que le service lit', se.demandes.filter(d => d.chemin === '/1.0/text/check.json').every(d => d.models === 'general' && d.mode === 'ml' && d.lang === 'fr,en,it,es'), JSON.stringify(se.demandes[0]));
 point('les identifiants ne sont jamais dans une adresse', se.demandes.length > 10 && se.demandes.every(d => d.methode === 'POST' && !/api_secret|api_user|secret-essai/.test(d.adresse)));
 point('rien dans le journal quand tout va bien', journal.length === 0, journal.join(' | '));
 const vus = se.demandes.length; await passage(T + 5 * MIN);

@@ -5,8 +5,9 @@
 // Douteux = 'refuse' : la publication reste masquée et apparaît dans « À valider » avec « photo douteuse ».
 //
 // Quand Sightengine ne donne pas de réponse utilisable, rien n'est noté sur la ligne et la raison est écrite dans le journal
-// du Worker (07/12/2026 : une demande de texte mal écrite était refusée à chaque fois, sans trace, et toute publication avec
-// un texte restait sans résultat). Une ligne est réessayée à chaque passage pendant 30 minutes, puis une fois par heure.
+// du Worker (07/12/2026 : la demande de texte citait l'allemand, que ses modèles de texte ne lisent pas ; elle était refusée
+// à chaque fois, erreur 609, sans trace, et toute publication avec un texte restait sans résultat). Une ligne est réessayée
+// à chaque passage pendant 30 minutes, puis une fois par heure pendant 3 jours.
 import { compteDe, jetonDe } from './comptes.js';
 
 const SUPA = 'https://gumeodpxjyjtkihynnsu.supabase.co';
@@ -14,8 +15,9 @@ const API = 'https://api.sightengine.com/1.0/';
 const MAX = 20;                                   // lignes contrôlées par passage (au plus 500 opérations par jour sur l'offre gratuite)
 const SEUIL_IMG = { explicite: 0.3, suggestif: 0.75 }, SEUIL_TXT = 0.7;
 // Langues de l'appli que les modèles de texte de Sightengine savent lire (leur liste : en, fr, it, pt, es, ru, tr).
-// L'allemand n'y est pas : un texte allemand est lu au mieux avec les autres. Une langue hors de leur liste fait refuser
-// toute la demande.
+// L'allemand n'y est pas : un texte allemand est lu au mieux avec les autres. Une seule langue hors de leur liste fait
+// refuser toute la demande (erreur 609, vu sur le vrai service le 07/12/2026) : n'en ajouter une qu'après l'avoir essayée
+// avec GET /api/moderation sur une copie de test.
 const LANGUES = 'fr,en,it,es';
 const TEXTE_MAX = 1500;                           // la plus longue publication (salles-questions.sql) ; Sightengine accepte 10 000 signes
 const JEUNE = 30 * 60 * 1000, TROIS_JOURS = 3 * 24 * 3600 * 1000;
