@@ -109,3 +109,4 @@ body[data-face="galerie"] .so-liste { border-color: transparent; }
   .so-card.ray .so-src { margin-top: 14px; }
   .so-liste.so-moy a { padding: 14px 20px; gap: 18px; }
 }
+.so-prod img.ko { display: none; }
