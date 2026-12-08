@@ -106,7 +106,8 @@
     // 1re étape : les points de la photo votent dans tout le catalogue (rapide, mais peu sûr) → une trentaine de boîtes candidates.
     // La boîte n'a pas la même taille selon la photo : on lit le cadre et la photo entière à plusieurs tailles.
     const votes = new Map();
-    const passes = [[images.cadre, 300], [images.cadre, 400], [images.tout, 400], [images.tout, 600], [images.tout, 800]].filter(x => x[0]);
+    // Boîte tenue de près (elle remplit le cadre) : c'est en petit qu'elle se retrouve le mieux (essai caméra de Jérémie, 08/12)
+    const passes = [[images.cadre, 200], [images.cadre, 240], [images.cadre, 300], [images.tout, 300], [images.tout, 600], [images.tout, 800]].filter(x => x[0]);
     for (const [src, h] of passes) {
       const p = gris(src, Math.min(h, src.height * 1.5)), q = T.traits(p.g, p.W, p.H, 300);
       for (const r of T.comparer(CAT, q, 12)) votes.set(r.i, Math.max(votes.get(r.i) || 0, r.v));
@@ -116,7 +117,7 @@
     // 2e étape : vérification fine du dessin, boîte par boîte (voir ajuster() dans scelles-traits.js)
     const vues = [];
     for (const src of [images.tout, images.cadre].filter(Boolean)) {
-      const p = gris(src, Math.min(src === images.cadre ? 500 : 800, src.height)); vues.push({ p, q: T.traits(p.g, p.W, p.H, 800), src });
+      const p = gris(src, Math.min(src === images.cadre ? 400 : 800, src.height)); vues.push({ p, q: T.traits(p.g, p.W, p.H, 800), src });
     }
     const notes = [];
     for (const i of cands) {
@@ -142,7 +143,7 @@
   // Face du catalogue en gris, 320 px de haut, sans le côté des boîtes vues de 3/4 (même découpe que outils/scelles_traits.py)
   const visages = new Map();
   async function boitesIndex() {
-    if (!window.CallItBoites) window.CallItBoites = await fetch('salle3d/boites/index.json').then(r => r.json());
+    if (!window.CallItBoites) window.CallItBoites = await fetch(surSite('salle3d/boites/index.json')).then(r => r.json());
     if (!boitesIndex.ra) { boitesIndex.ra = {}; for (const v of Object.values(CallItBoites.p)) boitesIndex.ra[v[0]] = v[3] === 'b' ? v[1] : 0; }
     return boitesIndex.ra;
   }
@@ -150,7 +151,7 @@
     if (visages.has(nom)) return visages.get(nom);
     let res = null;
     try {
-      const ra = (await boitesIndex())[nom], im = new Image(); im.src = 'salle3d/boites/' + nom + '.webp'; await im.decode();
+      const ra = (await boitesIndex())[nom], im = new Image(); im.crossOrigin = 'anonymous'; im.src = surSite('salle3d/boites/' + nom + '.webp'); await im.decode();
       const sw = ra && im.naturalWidth > Math.round(im.naturalHeight * ra) + 2 ? Math.round(im.naturalHeight * ra) : im.naturalWidth;
       const H = 320, W = Math.max(64, Math.round(sw * H / im.naturalHeight)), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(im, 0, 0, sw, im.naturalHeight, 0, 0, W, H);
@@ -232,7 +233,7 @@
   const BOITE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5l9-4 9 4v8.5l-9 4-9-4z"/><path d="M3 9.5l9 4 9-4M12 13.5V22"/><path d="M7.5 7.5l9 4" stroke-width="2.2"/><path d="M5 2.5l1 1.6M12 1.5v2M19 2.5l-1 1.6" stroke-linecap="round"/></svg>';
   // Boîte vue de 3/4 : on ne montre que la face avant (le côté est collé à droite dans l'image)
   const faceRa = x => { const p = (window.CallItBoites && CallItBoites.p) || null, v = p && p[x.id]; return v && v[3] === 'b' ? v[1] : 0; };
-  const faceDe = x => { const p = (window.CallItBoites && CallItBoites.p) || null; const v = p && p[x.id]; return v ? 'salle3d/boites/' + v[0] + '.webp' : ''; };
+  const faceDe = x => { const p = (window.CallItBoites && CallItBoites.p) || null; const v = p && p[x.id]; return v ? surSite('salle3d/boites/' + v[0] + '.webp') : ''; };
   const langsVues = x => { const l = sealedLangs(x), pref = [S.nameLang, 'fr', 'en', 'it', 'de'].filter((v, i, a) => v && a.indexOf(v) === i && l.includes(v)); return x.asia ? l.slice(0, 4) : pref.slice(0, 4); };
 
   function vueCam() {
@@ -312,7 +313,7 @@
     });
     root.addEventListener('change', e => { const i = e.target.closest('input[data-ss="fichier"]'); if (i && i.files[0]) depuisFichier(i.files[0]); i && (i.value = ''); });
     chargerCatalogue().catch(() => { V.err = 'charge'; dessiner(); }); // pendant qu'on vise la boîte
-    if (!window.CallItBoites) fetch('salle3d/boites/index.json').then(r => r.json()).then(j => { window.CallItBoites = j; if (V.vue === 'res') dessiner(); }).catch(() => {});
+    if (!window.CallItBoites) fetch(surSite('salle3d/boites/index.json')).then(r => r.json()).then(j => { window.CallItBoites = j; if (V.vue === 'res') dessiner(); }).catch(() => {});
     dessiner();
   }
 
