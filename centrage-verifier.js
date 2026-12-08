@@ -187,8 +187,8 @@
     const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key);
     if (fini()) return viewResultat();
     const lines = CTR.L.map((v, i) => `<div class="ctr-line ${i < 4 ? 'v' : 'h'} ${i % 4 === 0 || i % 4 === 3 ? 'out' : 'in'}${CTR.sel === i ? ' sel' : ''}" style="${i < 4 ? 'left' : 'top'}:${v}%" data-i="${i}"></div>`).join('');
-    // La face affichée est déjà validée mais l'autre pas : on passe à l'autre
-    if (okd) { const f = FACES.find(x => imgOf(x) && !okF(x)); if (f) setTimeout(() => ctrFace(f), 0); }
+    // La face affichée est déjà validée mais l'autre pas : on passe à l'autre, en la calant d'abord si besoin (08/12/2026)
+    if (okd) { const f = FACES.find(x => imgOf(x) && !okF(x)); if (f) setTimeout(async () => { ctrFace(f); if (window.CallItScanner && CallItScanner.calerAvant && await CallItScanner.calerAvant(f)) render(); }, 0); }
     return viewVerifier(c, res, lines);
   };
   // Après chaque rendu de ces écrans : la loupe, et l'état du bouton ↶ (redresse.js le tient à jour au « change »)

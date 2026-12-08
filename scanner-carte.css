@@ -94,3 +94,4 @@
 .scn-et span.on { color: var(--ink); }
 .scn-et span.fait { color: var(--gain); }
 .scn-ex { margin-top: 10px; }
+.scn-acaler { position: absolute; right: 8px; bottom: 8px; padding: 3px 9px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 12px; font-weight: 600; }

@@ -15,7 +15,7 @@
   const param = k => new URLSearchParams(location.hash.split('?')[1] || '').get(k) || '';
   const FACES = ['recto', 'verso'], MAXD = 6;
   // files : la photo d'origine de chaque face (la reconnaissance la lit telle quelle) ; det : les détails { id, url, th, face }
-  const SC = { busy: '', files: {}, det: [], recal: '', depart: null };
+  const SC = { busy: '', files: {}, det: [], recal: '', depart: null, aCaler: {} };
   // Après le scan : une seule case « L'ajouter à ma collection » (parcours carte unique validé par Jérémie le 29/11/2026 ; elle remplace
   // le choix « Ma collection / Analyse / Les deux »). Le résultat est toujours le même : « Ma carte » (ma-carte.js). Choix gardé sur l'appareil.
   let AJOUT = true; try { const b = localStorage.getItem('callit.scanAjout'); if (b === '0') AJOUT = false; } catch (e) { /* stockage indisponible */ }
@@ -33,7 +33,7 @@
   function neuf(key) {
     if (typeof ctrRepart === 'function') ctrRepart();
     CTR.key = key || ''; CTR.first = false; CTR.lang = ''; CTR.ed1Vu = ''; SC.fixe = key || '';
-    SC.files = {}; SC.det = []; SC.busy = ''; SC.recal = ''; SC.cle = false; SC.sans = false; SC.autre = false; SC.lireApres = null; CTR.scan = false;
+    SC.files = {}; SC.det = []; SC.busy = ''; SC.recal = ''; SC.aCaler = {}; SC.cle = false; SC.sans = false; SC.autre = false; SC.lireApres = null; CTR.scan = false;
   }
 
   /* ---------- La carte, validée dès le recto ---------- */
@@ -92,14 +92,16 @@
     SC.files[f] = file; if (window.CallItEtape) CallItEtape('parcours/2-photo-' + f);
     // La lecture de la carte part une fois la photo en place : jamais pendant le calage (son render() refermait le calage et
     // la photo du recto était perdue, 30/11/2026). Coins pas trouvés : elle part au retour sur cet écran.
-    if (res.ok) { if (CTR.img) CTR.okd.add(CTR.img); render(); if (f === 'recto') lireCarte(file); if (SC.det.length) redevine().then(render); return; }
+    // Coins pas trouvés : la photo est calée au mieux et marquée « à caler » ; la personne la cale juste avant ses traits
+    SC.aCaler[f] = !!res.aCaler;
+    if (res.ok || res.aCaler) { if (CTR.img && res.ok) CTR.okd.add(CTR.img); render(); if (f === 'recto') lireCarte(file); if (SC.det.length) redevine().then(render); return; }
     if (f === 'recto') SC.lireApres = file;
-    ouvrirCalage(); // coins pas trouvés : la personne cale la carte elle-même
+    ouvrirCalage();
   }
   // Le calage est l'écran de #/analyse (redresse.js) ; en revenant de lui, render() nous ramène ici
   function ouvrirCalage() { SC.recal = CTR.side; location.hash = '#/analyse' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); }
   async function recaler(f) {
-    if (SC.busy) return; face(f);
+    if (SC.busy) return; face(f); SC.aCaler[f] = false;
     // Le calage gardé de cette face revient en un instant (redresse.js) : on l'attend avant d'ouvrir l'écran
     for (let k = 0; k < 40 && !(R().recaler && R().recaler()); k++) await new Promise(r => setTimeout(r, 25));
     if (R().ouvert && R().ouvert()) ouvrirCalage();
@@ -264,13 +266,21 @@
     if (SC.busy || !imgOf('recto')) return;
     SC.ajout = AJOUT; SC.lu = true; if (window.CallItEtape) CallItEtape('parcours/3-mesurer-le-centrage');
     if (SC.ajout && CTR.key && typeof BYKEY !== 'undefined') ajouteCarte(BYKEY.get(CTR.key));
-    // Les traits se vérifient sur l'écran du centrage : rien n'est validé d'avance, sauf une face déjà analysée
-    // … sauf une face dont la personne a déjà validé les traits (01/12/2026, Jérémie : « je dois encore revalider le centrage »)
-    FACES.forEach(f => { const i = imgOf(f); if (i && !lu(f) && !(CTR.vu && CTR.vu.has(i))) CTR.okd.delete(i); });
-    CTR.scan = true; face('recto'); location.hash = '#/centrage' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : '');
+    // Les traits s'affichent toujours, même pour une face déjà vérifiée ou analysée (08/12/2026, Jérémie) : déjà en place, « C'est bon » suffit
+    FACES.forEach(f => { const i = imgOf(f); if (i) CTR.okd.delete(i); });
+    CTR.scan = true; face('recto'); await calerAvant('recto'); location.hash = '#/centrage' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : '');
+  }
+  // Une face « à caler » : « Caler la carte » s'ouvre avant ses traits ; « Valider » mène tout droit aux traits (#/centrage)
+  // Le calage gardé de la face revient un instant après le changement de face (redresse.js) : on l'attend
+  async function calerAvant(f) {
+    if (!SC.aCaler[f] || !R().recaler) return false;
+    for (let k = 0; k < 60; k++) { if (CTR.side === f && R().recaler()) { SC.aCaler[f] = false; return true; } await new Promise(r => setTimeout(r, 25)); }
+    return false;
   }
   async function scanner() {
     if (SC.busy || !imgOf('recto')) return;
+    // Une photo pas encore calée ne part pas à l'analyse : d'abord caler puis vérifier les traits, à la suite
+    if (FACES.some(f => SC.aCaler[f] && imgOf(f))) { mesurer(); return; }
     FACES.forEach(f => { const i = imgOf(f); if (i) CTR.okd.add(i); });
     SC.ajout = AJOUT; SC.lu = true; if (window.CallItEtape) CallItEtape('parcours/4-lancer-l-analyse');
     const fichier = SC.files.recto || await enFile(imgOf('recto'));
@@ -376,7 +386,7 @@
   function bloc(f) {
     const img = imgOf(f), busy = SC.busy === f, off = SC.busy ? ' disabled' : '';
     const choix = `<span class="scn-acts">${tel() ? `<label class="scn-b">${CAM} ${T('Photo')}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${off}></label>` : ''}<label class="scn-b">${IMG} ${T(tel() ? 'Choisir' : 'Choisir une photo')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>`;
-    const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `<img src="${img}" alt=""><button type="button" class="scn-tourne" data-sc="tourne" data-v="${f}" aria-label="${T('Retourner')}" title="${T('Retourner')}"${off}>↻</button><span class="scn-ok" aria-hidden="true">✓</span>` : `<span class="scn-vide">${CARTE}${choix}</span>`;
+    const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `<img src="${img}" alt=""><button type="button" class="scn-tourne" data-sc="tourne" data-v="${f}" aria-label="${T('Retourner')}" title="${T('Retourner')}"${off}>↻</button>${SC.aCaler[f] ? `<span class="scn-acaler">${T('À caler')}</span>` : '<span class="scn-ok" aria-hidden="true">✓</span>'}` : `<span class="scn-vide">${CARTE}${choix}</span>`;
     const fait = img && !busy ? `<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recaler')}</button><label class="scn-b soft">${T('Changer')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>` : '';
     return `<div class="scn-face" data-scdrop="${f}"><div class="scn-h"><b>${T(f === 'recto' ? 'Recto' : 'Verso')}</b>${f === 'verso' ? `<span>${T('Facultatif')}</span>` : ''}</div><div class="scn-slot${img && !busy ? ' plein' : ''}">${slot}</div>${fait}</div>`;
   }
@@ -507,7 +517,7 @@
   };
   // Depuis le résultat du scan (« Analyser son état ») : la même photo devient le recto
   window.CallItScanner = {
-    SC, neuf, traits, analyser, imgOf, iaOk, ajouteCarte, lu, lancer: scanner, etapes,
+    SC, neuf, traits, analyser, imgOf, iaOk, ajouteCarte, lu, lancer: scanner, etapes, calerAvant,
     depuisScan(file, key) { neuf(key); location.hash = '#/scanner' + (key ? '?carte=' + encodeURIComponent(key) : ''); setTimeout(() => charger('recto', file), 80); },
   };
   if (route() === 'scanner') render();
