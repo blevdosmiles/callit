@@ -21,6 +21,7 @@
   }
   function chargerCatalogue() {
     if (CAT || catCharge) return catCharge;
+    setTimeout(() => lecteurPret(), 1500); // lecteur de texte pour la langue de la boîte, préparé pendant que l'on vise
     catCharge = Promise.all([
       script('vendor/jsfeat/jsfeat.min.js').then(() => script('scelles-traits.js')),
       fetch('data/scelles-traits.bin').then(r => { if (!r.ok) throw new Error('bin'); return r.arrayBuffer(); }),
@@ -192,13 +193,16 @@
     pt: /TREINADOR|COLECION[AÁ]VE|JOGO DE CARTAS|ATEN[CÇ][AÃ]O/,
     en: /TRADING CARD|ELITE TRAINER|WARNING|CHOKING|BOOSTER PACKS/
   };
+  // Le lecteur de texte (≈ 5 Mo la 1re fois) est préparé dès l'ouverture de l'écran : sur téléphone, le charger après la photo
+  // prenait plus que le temps laissé et la langue n'était jamais lue (essai de Jérémie, 08/12)
+  let lecteurP = null;
+  const lecteurPret = () => lecteurP || (typeof getOcr === 'function' ? (lecteurP = getOcr().catch(e => { lecteurP = null; return null; })) : Promise.resolve(null));
   async function lireLangue(c) {
     try {
-      if (typeof getOcr !== 'function') return null;
       // photo → face : x' = a x + b y + c ; on inverse pour placer les coins de la face dans la photo
       const [a, b, cc, d, e, f] = c.A, det = a * e - b * d; if (!det) return null;
       const inv = (X, Y) => [(e * (X - cc) - b * (Y - f)) / det, (-d * (X - cc) + a * (Y - f)) / det];
-      const w = await Promise.race([getOcr(), new Promise(ok => setTimeout(() => ok(null), 8000))]); if (!w) return null;
+      const w = await Promise.race([lecteurPret(), new Promise(ok => setTimeout(() => ok(null), 30000))]); if (!w) return null;
       // Bandes de texte de la face : le haut (« Elite Trainer Box », « Set Allenatore Fuoriclasse »…) et le bas (avertissement)
       let txt = '';
       for (const [ya, yb] of [[0, 0.16], [0.88, 1]]) {
@@ -208,7 +212,7 @@
         if (x1 - x0 < 40 || y1 - y0 < 8) continue;
         const z = Math.min(4, 1600 / (x1 - x0)), cv = document.createElement('canvas'); cv.width = Math.round((x1 - x0) * z); cv.height = Math.round((y1 - y0) * z);
         cv.getContext('2d').drawImage(c.v.src, x0, y0, x1 - x0, y1 - y0, 0, 0, cv.width, cv.height);
-        const lu = await Promise.race([w.recognize(cv), new Promise(ok => setTimeout(() => ok(null), 6000))]);
+        const lu = await Promise.race([w.recognize(cv), new Promise(ok => setTimeout(() => ok(null), 12000))]);
         txt += ' ' + String(lu && lu.data && lu.data.text || '');
       }
       txt = txt.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
