@@ -76,7 +76,8 @@
   }
 
   /* ---------- Reconnaissance ---------- */
-  const SUR = { min: 10, ecart: 1.6 }; // essai du 08/12 : au moins 10 points retrouvés, et 1,6 fois plus que la 2e boîte
+  // Paires de points qui suivent la même mise en place (2e étape). Photo réelle du 08/12 : bonne boîte 111, autre dessin ≤ 21.
+  const VERIF = { min: 15, sur: 30, ecart: 2.5 };
   async function codeBarres(img) {
     if (!('BarcodeDetector' in window) || !codes) return null;
     try {
@@ -102,22 +103,62 @@
       const xs = code.cm.map(id => SEALED.byId.get(id)).filter(Boolean);
       if (xs.length) return { via: 'code', sur: xs.length === 1, liste: xs };
     }
-    // Face avant : le cadre, puis la photo entière (quand on l'a choisie dans la galerie, la boîte n'est pas forcément au centre)
+    // 1re étape : les points de la photo votent dans tout le catalogue (rapide, mais peu sûr) → une trentaine de boîtes candidates.
+    // La boîte n'a pas la même taille selon la photo : on lit le cadre et la photo entière à plusieurs tailles.
     const votes = new Map();
-    // Le catalogue est à 240 px de haut et la lecture ne fait que rétrécir (×1 à ×0,56) : la boîte doit faire ~240-430 px.
-    // Cadre : la boîte le remplit à peu près. Photo entière : la boîte en occupe souvent le tiers, d'où une lecture plus grande.
-    const passes = [[images.cadre, 320], [images.cadre, 480], [images.tout, 800], [images.tout, 480]].filter(x => x[0]);
+    const passes = [[images.cadre, 300], [images.cadre, 400], [images.tout, 400], [images.tout, 600], [images.tout, 800]].filter(x => x[0]);
     for (const [src, h] of passes) {
       const p = gris(src, Math.min(h, src.height * 1.5)), q = T.traits(p.g, p.W, p.H, 300);
-      for (const r of T.comparer(CAT, q, 8)) votes.set(r.i, Math.max(votes.get(r.i) || 0, r.v));
-      const best = Math.max(0, ...votes.values());
-      if (best >= SUR.min * 2) break; // déjà net : inutile de relire la photo entière
+      for (const r of T.comparer(CAT, q, 12)) votes.set(r.i, Math.max(votes.get(r.i) || 0, r.v));
     }
-    const tri = [...votes].sort((a, b) => b[1] - a[1]);
-    if (!tri.length || tri[0][1] < 5) return { via: 'face', sur: false, liste: [] };
-    const liste = []; tri.slice(0, 6).forEach(([i]) => produitsDe(i).forEach(x => { if (!liste.includes(x)) liste.push(x); }));
-    const sur = tri[0][1] >= SUR.min && tri[0][1] >= SUR.ecart * ((tri[1] || [0, 0])[1]);
-    return { via: 'face', sur, liste: liste.slice(0, 8), points: tri[0][1] };
+    const cands = [...votes].sort((a, b) => b[1] - a[1]).slice(0, 20).map(x => x[0]);
+    if (!cands.length) return { via: 'face', sur: false, liste: [] };
+    // 2e étape : vérification fine du dessin, boîte par boîte (voir ajuster() dans scelles-traits.js)
+    const vues = [];
+    for (const src of [images.tout, images.cadre].filter(Boolean)) {
+      const p = gris(src, Math.min(src === images.cadre ? 500 : 800, src.height)); vues.push({ p, q: T.traits(p.g, p.W, p.H, 800), src });
+    }
+    const notes = [];
+    for (const i of cands) {
+      const f = await faceGrise(CAT.img[i]); if (!f) continue;
+      const ff = T.traits(f.g, f.W, f.H, 500);
+      let best = { n: 0 };
+      for (const v of vues) { const r = T.ajuster(T.apparier(ff, v.q, f.W, f.H, v.p.W, v.p.H), Math.max(6, f.H / 50), 400); if (r.n > best.n) best = { ...r, v, f }; }
+      notes.push({ i, n: best.n, best });
+    }
+    notes.sort((a, b) => b.n - a.n);
+    const n1 = notes.length ? notes[0].n : 0;
+    if (n1 < VERIF.min) return { via: 'face', sur: false, liste: [] };
+    // Même dessin (ETB, ETB Pokémon Center, carton de 10…) : presque autant de paires que la 1re → proposées ensemble
+    const famille = notes.filter(x => x.n >= 0.6 * n1), autres = notes.filter(x => x.n < 0.6 * n1);
+    const sur = n1 >= VERIF.sur && (!autres.length || autres[0].n * VERIF.ecart <= n1);
+    const fam = []; famille.forEach(x => produitsDe(x.i).forEach(y => { if (!fam.includes(y)) fam.push(y); }));
+    fam.sort((a, b) => (LOT.test(a.name) - LOT.test(b.name)) || (!!a.asia - !!b.asia)); // la boîte seule avant le carton de 10
+    // Plusieurs produits au même dessin (boîte et tin, Build & Battle et son présentoir) : on demande « C'est celui-ci ? »
+    const sur2 = sur && fam.filter(x => !LOT.test(x.name)).length <= 1;
+    const liste = fam; autres.slice(0, 4).forEach(x => produitsDe(x.i).forEach(y => { if (!liste.includes(y)) liste.push(y); }));
+    return { via: 'face', sur: sur2, liste: liste.slice(0, 8), points: n1, cadre: notes[0].best };
+  }
+  // Face du catalogue en gris, 320 px de haut, sans le côté des boîtes vues de 3/4 (même découpe que outils/scelles_traits.py)
+  const visages = new Map();
+  async function boitesIndex() {
+    if (!window.CallItBoites) window.CallItBoites = await fetch('salle3d/boites/index.json').then(r => r.json());
+    if (!boitesIndex.ra) { boitesIndex.ra = {}; for (const v of Object.values(CallItBoites.p)) boitesIndex.ra[v[0]] = v[3] === 'b' ? v[1] : 0; }
+    return boitesIndex.ra;
+  }
+  async function faceGrise(nom) {
+    if (visages.has(nom)) return visages.get(nom);
+    let res = null;
+    try {
+      const ra = (await boitesIndex())[nom], im = new Image(); im.src = 'salle3d/boites/' + nom + '.webp'; await im.decode();
+      const sw = ra && im.naturalWidth > Math.round(im.naturalHeight * ra) + 2 ? Math.round(im.naturalHeight * ra) : im.naturalWidth;
+      const H = 320, W = Math.max(64, Math.round(sw * H / im.naturalHeight)), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(im, 0, 0, sw, im.naturalHeight, 0, 0, W, H);
+      const d = g.getImageData(0, 0, W, H).data, out = new Uint8Array(W * H);
+      for (let i = 0, j = 0; i < out.length; i++, j += 4) out[i] = (d[j] * 77 + d[j + 1] * 151 + d[j + 2] * 28) >> 8;
+      res = { g: out, W, H };
+    } catch (e) { /* image absente : la boîte est ignorée */ }
+    visages.set(nom, res); return res;
   }
 
   async function lancer(images, apercu) {
@@ -126,14 +167,54 @@
     const t0 = performance.now();
     try {
       const r = await reconnaitre(images);
-      V.res = r; V.choix = 0; V.lang = ''; V.toutesLangs = false;
+      V.res = r; V.choix = 0; V.lang = ''; V.toutesLangs = false; V.langLue = false; V.langChoisie = false;
       V.vue = r.liste.length ? 'res' : 'rien';
       scanReleve(r.liste.length ? (r.sur ? 'sure' : 'propose') : 'rien', r.liste.slice(0, 3).map(x => 'scelle:' + x.id), r.via === 'code' ? 'code' : 'scelle');
       V.duree = Math.round(performance.now() - t0);
+      if (r.via === 'face' && r.cadre && r.cadre.A) lireLangue(r.cadre).then(l => {
+        if (!l || V.res !== r || V.langChoisie) return;
+        V.lang = l; V.langLue = true; if (V.vue === 'res') dessiner();
+      });
     } catch (e) { V.vue = 'cam'; V.err = 'charge'; }
     V.occupe = false;
     if (V.vue !== 'cam') couperCam();
     dessiner();
+  }
+  /* ---------- Langue de la boîte : les mots imprimés dessus (les boîtes FR/IT/DE ont le même dessin que l'anglaise) ----------
+     La boîte trouvée est découpée dans la photo grâce à la mise en place de la vérification, puis lue (lecteur de texte de l'appli,
+     alphabet latin). Lu après l'affichage du résultat : rien à attendre. */
+  const MOTS = {
+    it: /ALLENATORE|FUORICLASSE|GIOCO|COLLEZIONABIL|BUSTE|ESPANSIONE|ATTENZIONE/,
+    fr: /DRESSEUR|COFFRET|COLLECTIONNER|JEU DE CARTES|ATTENTION|EXTENSION/,
+    de: /SAMMELKARTEN|TOP.?TRAINER|ACHTUNG|ERWEITERUNG|KARTENSPIEL/,
+    es: /ENTRENADOR|COLECCIONABLE|JUEGO DE CARTAS|ADVERTENCIA|EXPANSI[OÓ]N/,
+    pt: /TREINADOR|COLECION[AÁ]VE|JOGO DE CARTAS|ATEN[CÇ][AÃ]O/,
+    en: /TRADING CARD|ELITE TRAINER|WARNING|CHOKING|BOOSTER PACKS/
+  };
+  async function lireLangue(c) {
+    try {
+      if (typeof getOcr !== 'function') return null;
+      // photo → face : x' = a x + b y + c ; on inverse pour placer les coins de la face dans la photo
+      const [a, b, cc, d, e, f] = c.A, det = a * e - b * d; if (!det) return null;
+      const inv = (X, Y) => [(e * (X - cc) - b * (Y - f)) / det, (-d * (X - cc) + a * (Y - f)) / det];
+      const w = await Promise.race([getOcr(), new Promise(ok => setTimeout(() => ok(null), 8000))]); if (!w) return null;
+      // Bandes de texte de la face : le haut (« Elite Trainer Box », « Set Allenatore Fuoriclasse »…) et le bas (avertissement)
+      let txt = '';
+      for (const [ya, yb] of [[0, 0.16], [0.88, 1]]) {
+        const pts = [[0, ya * c.f.H], [c.f.W, ya * c.f.H], [c.f.W, yb * c.f.H], [0, yb * c.f.H]].map(([X, Y]) => inv(X, Y));
+        const k = c.v.src.width / c.v.p.W, xs = pts.map(p => p[0] * k), ys = pts.map(p => p[1] * k);
+        const x0 = Math.max(0, Math.min(...xs)), y0 = Math.max(0, Math.min(...ys)), x1 = Math.min(c.v.src.width, Math.max(...xs)), y1 = Math.min(c.v.src.height, Math.max(...ys));
+        if (x1 - x0 < 40 || y1 - y0 < 8) continue;
+        const z = Math.min(4, 1600 / (x1 - x0)), cv = document.createElement('canvas'); cv.width = Math.round((x1 - x0) * z); cv.height = Math.round((y1 - y0) * z);
+        cv.getContext('2d').drawImage(c.v.src, x0, y0, x1 - x0, y1 - y0, 0, 0, cv.width, cv.height);
+        const lu = await Promise.race([w.recognize(cv), new Promise(ok => setTimeout(() => ok(null), 6000))]);
+        txt += ' ' + String(lu && lu.data && lu.data.text || '');
+      }
+      txt = txt.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+      const t2 = txt.normalize('NFC'); let best = null, n = 0;
+      for (const [l, re] of Object.entries(MOTS)) { const m = (t2.match(new RegExp(re.source, 'g')) || []).length; if (m > n) { n = m; best = l; } }
+      return best;
+    } catch (e) { return null; }
   }
   function depuisFichier(f) {
     if (!f) return;
@@ -149,6 +230,8 @@
 
   /* ---------- Écrans ---------- */
   const BOITE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5l9-4 9 4v8.5l-9 4-9-4z"/><path d="M3 9.5l9 4 9-4M12 13.5V22"/><path d="M7.5 7.5l9 4" stroke-width="2.2"/><path d="M5 2.5l1 1.6M12 1.5v2M19 2.5l-1 1.6" stroke-linecap="round"/></svg>';
+  // Boîte vue de 3/4 : on ne montre que la face avant (le côté est collé à droite dans l'image)
+  const faceRa = x => { const p = (window.CallItBoites && CallItBoites.p) || null, v = p && p[x.id]; return v && v[3] === 'b' ? v[1] : 0; };
   const faceDe = x => { const p = (window.CallItBoites && CallItBoites.p) || null; const v = p && p[x.id]; return v ? 'salle3d/boites/' + v[0] + '.webp' : ''; };
   const langsVues = x => { const l = sealedLangs(x), pref = [S.nameLang, 'fr', 'en', 'it', 'de'].filter((v, i, a) => v && a.indexOf(v) === i && l.includes(v)); return x.asia ? l.slice(0, 4) : pref.slice(0, 4); };
 
@@ -175,12 +258,12 @@
     // 3 langues et « … » pour les autres (maquette validée du 06/12), la langue choisie toujours visible
     let vues = V.toutesLangs ? langs : langs.slice(0, 3); if (!vues.includes(lang)) vues = [...vues.slice(0, 2), lang];
     const titre = r.sur || V.choix ? tr('Produit reconnu') : tr('C’est celui-ci ?');
-    const via = r.via === 'code' ? tr('reconnu par son code-barres') : tr('reconnu par sa face avant');
+    const via = r.via === 'code' ? tr('reconnu par son code-barres') : V.langLue && V.lang === lang ? tr('langue lue sur la boîte') : tr('reconnu par sa face avant');
     const face = faceDe(x), autres = r.liste.filter((y, i) => i !== V.choix).slice(0, 4);
     const tire = window.CallItSorties && CallItSorties.boosters && CallItSorties.boosters(x);
     return `<div class="top">${backBtn()}<h1 class="title">${titre}</h1></div>
     <div class="pad"><div class="panel ss-res">
-      <div class="ss-pics">${V.photo ? `<img class="ss-mine" src="${V.photo}" alt="${esc(tr('Ta photo'))}">` : ''}${face ? `<img class="ss-face" src="${face}" alt="">` : `<span class="ss-face ss-noface">${sealPic(x, 56)}</span>`}</div>
+      <div class="ss-pics">${V.photo ? `<img class="ss-mine" src="${V.photo}" alt="${esc(tr('Ta photo'))}">` : ''}${face ? `<img class="ss-face" src="${face}" alt=""${faceRa(x) ? ` style="aspect-ratio:${faceRa(x)};flex:none;object-fit:cover;object-position:left"` : ''}>` : `<span class="ss-face ss-noface">${sealPic(x, 56)}</span>`}</div>
       <h2 class="ss-nom">${esc(x.name)}</h2>
       <div class="sub">${esc(x.catFr)}${x.added && x.added > '2008' ? ' · ' + x.added.slice(0, 4) : ''} · ${esc(via)}</div>
       <div class="ss-prix"><b class="num">${p ? eur(p) : '—'}</b><span class="sub">${x.low ? esc(F('dès {0}', eur(x.low))) + ' · ' : ''}Cardmarket</span></div>
@@ -222,7 +305,7 @@
       const b = e.target.closest('[data-ss]'); if (!b) return;
       const a = b.dataset.ss;
       if (a === 'declic') { const im = prendre(); if (im) lancer(im, im.cadre.toDataURL('image/jpeg', 0.7)); }
-      else if (a === 'lang') { V.lang = b.dataset.v; dessiner(); }
+      else if (a === 'lang') { V.lang = b.dataset.v; V.langChoisie = true; V.langLue = false; dessiner(); }
       else if (a === 'langs') { V.toutesLangs = true; dessiner(); }
       else if (a === 'autre') { V.choix = +b.dataset.v; V.lang = ''; V.toutesLangs = false; scanReleve('choisie', ['scelle:' + V.res.liste[V.choix].id], 'scelle'); dessiner(); window.scrollTo(0, 0); }
       else if (a === 'encore') { V.vue = 'cam'; V.res = null; V.err = ''; dessiner(); }
@@ -247,6 +330,6 @@
     if (root) { couperCam(); root = null; document.body.classList.remove('ss-plein'); }
     baseRender(keepFocus);
   };
-  window.CallItScanScelle = { reconnaitre, chargerCatalogue, SUR }; // pour les essais automatiques
+  window.CallItScanScelle = { reconnaitre, chargerCatalogue, lireLangue, VERIF }; // pour les essais automatiques
   if (DB && S.face && ici()) render();
 })();
