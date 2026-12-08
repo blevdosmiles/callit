@@ -1009,9 +1009,10 @@
           RDT++; UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; CTR.ia = null; CTR.zoom = 1; CTR.sx = CTR.sy = 0;
           await pause(); const det = detectCorners(img); RD.src = src; RD.img = img; RD.q = det.q; RD.auto = det.ok;
           await pause(); frameFrom(det.q, det.ok); RD.h0 = FR.h; await pause();
-          if (!det.ok) { RD.open = true; done({ ok: false }); return; }
           const W = img.naturalWidth, H = img.naturalHeight; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]);
-          apply(true, () => done({ ok: true }));
+          // Coins pas trouvés (08/12/2026, Jérémie : « caler la carte et faire le centrage à la suite, sans sortir ») : la photo
+          // est calée au mieux tout de suite, et « Caler la carte » s'ouvrira juste avant les traits de cette face
+          apply(true, () => done({ ok: !!det.ok, aCaler: !det.ok }));
         } catch (e) { ko(); }
       })); img0.src = r.result; };
       r.readAsDataURL(file);
