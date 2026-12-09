@@ -1,0 +1,17 @@
+{
+ "nom": {
+  "message": "CallIt! – Centrado de anuncios de eBay"
+ },
+ "description": {
+  "message": "Mide el centrado de una carta coleccionable en las fotos de un anuncio de eBay, en un panel junto a la página."
+ },
+ "titre": {
+  "message": "CallIt!: medir el centrado"
+ },
+ "bouton": {
+  "message": "Medir el centrado"
+ },
+ "vide": {
+  "message": "Abre un anuncio de eBay y pulsa «Medir el centrado»."
+ }
+}

@@ -2,6 +2,7 @@
 /* CallIt! · crédits de scan et parrainage (choix de Jérémie du 29/11/2026, outils/supabase/credits.sql)
    - Un seul solde pour toute l'IA : 300 crédits offerts par mois (4 000 en Pro), plus les crédits gagnés.
      Lecture de carte 1, Analyse Rapide 10, Précise 80, photo en plus 10 (les coûts viennent du serveur).
+     Lecture en mode Précis : son prix s'affiche dès que le serveur l'annonce plus cher (outils/supabase/credits_lecture.sql).
    - Parrainage : le code du membre est ajouté à ses liens partagés (?p=…). Un nouveau compte arrivé par ce lien est relié
      à son parrain ; 200 crédits chacun après la 1re vraie analyse du filleul (10 filleuls par mois au plus).
    - Tant que credits.sql n'est pas lancé dans Supabase, rien ne change : l'analyse part comme avant.
@@ -65,7 +66,11 @@
   async function analyse(o) {
     if (!window.CallItIA || !CallItIA.relais || !CallItIA.relais() || absent) return { ok: true };
     const c = await client(); if (!c || !uid()) return { ok: false, raison: 'connexion' };
-    const { data, error } = await c.rpc('credits_analyse', { mode: o.mode === 'precise' ? 'precise' : 'rapide', photos: o.photos || 0, faces: o.faces || 1 });
+    const args = { mode: o.mode === 'precise' ? 'precise' : 'rapide', photos: o.photos || 0, faces: o.faces || 1 };
+    // Publication dans le Social : analyse offerte (credits_analyse_social, 3 par jour et par membre). Refusée ou SQL pas
+    // encore lancé : on retombe sur l'analyse payée en crédits, comme avant.
+    if (o.social) { const s = await c.rpc('credits_analyse_social', args); if (!s.error && s.data && s.data.ok) { CallItIA.ticket(s.data.ticket); return s.data; } }
+    const { data, error } = await c.rpc('credits_analyse', args);
     if (manque(error)) { absent = true; return { ok: true }; }
     if (error || !data) return { ok: false, raison: 'reseau' };
     if (data.ok) { if (etat) { etat.reste = data.reste; etatAt = 0; } CallItIA.ticket(data.ticket); setTimeout(() => CallItIA.rafraichir && CallItIA.rafraichir(), 4000); }
@@ -97,7 +102,7 @@
         <div class="small">${sous}</div></div>
       <div class="stack" style="gap:6px">
         <b>${T('Coût des fonctionnalités')}</b>
-        ${ligne(T('Lecture d’une carte'), k.live)}${ligne(T('Analyse Rapide'), k.rapide)}${ligne(T('Analyse Précise'), k.precise)}${ligne(T('Détail (Zoom ou Angles)'), k.photo)}${ligne(T('Centrage et scan d’album'), `<span style="color:var(--gain)">${T('Gratuit')}</span>`)}
+        ${ligne(T('Lecture d’une carte'), k.live)}${e.offre === 'pro' && k.live_precis > k.live ? ligne(T('Lecture en mode Précis'), k.live_precis) : ''}${ligne(T('Analyse Rapide'), k.rapide)}${ligne(T('Analyse Précise'), k.precise)}${ligne(T('Détail (Zoom ou Angles)'), k.photo)}${ligne(T('Centrage et scan d’album'), `<span style="color:var(--gain)">${T('Gratuit')}</span>`)}
       </div>
       <div class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:14px">
         <b style="font-size:var(--t-m)">${T('Inviter des amis')}</b>

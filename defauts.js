@@ -25,7 +25,7 @@
     ['points_blancs', 'Points blancs', null, null, 4],
     ['coin_abime', 'Coin abîmé', 'coins', { coins_niveau: 'arrondis' }, 2],
     ['autre', 'Autre', null, null, 4]];
-  const PAS = [['cheveu', 'Cheveu'], ['poussiere', 'Poussière'], ['reflet', 'Reflet'], ['dessin', 'Dessin de la carte'], ['pochette', 'Pochette'], ['doigt', 'Trace de doigt'], ['autre', 'Autre']];
+  const PAS = [['rien', 'Rien'], ['cheveu', 'Cheveu'], ['poussiere', 'Poussière'], ['reflet', 'Reflet'], ['dessin', 'Dessin de la carte'], ['pochette', 'Pochette'], ['doigt', 'Trace de doigt'], ['autre', 'Autre']];
   const DEFK = Object.fromEntries(DEF.map(d => [d[0], d])), PASK = Object.fromEntries(PAS);
   // « Autre » défaut : compté comme le plus léger défaut de sa partie de la carte
   const AUTRE = { coins: { coins_niveau: 'tres_leger' }, bords: { bords_niveau: 'points' }, surface: { surface_niveau: 'usure_legere' } };
@@ -45,7 +45,7 @@
   // Même grille PSA que live.js (psaCap) : la note ne dépasse jamais celle du pire défaut
   const PLAF = {
     plis: { leger: 4, net: 3, plusieurs: 2 },
-    coins_niveau: { tres_leger: 8, leger: 7, debut_arrondi: 5, arrondis: 3, tres_abimes: 2 },
+    coins_niveau: { tres_leger: 8, leger: 7, debut_arrondi: 5, leg_arrondis: 4, arrondis: 3, tres_abimes: 2 },
     bords_niveau: { points: 8, encoches: 6, eclats: 5, usure_nette: 3 },
     surface_niveau: { usure_legere: 7, une_rayure: 6, rayures: 5, eraflures: 4 }
   };
@@ -53,6 +53,9 @@
   function capOf(j, side) {
     let cap = 10, k = '';
     ['plis', 'coins_niveau', 'bords_niveau', 'surface_niveau', 'taches'].forEach(kk => { const c = capDe(kk, S2(j[kk]), side); if (c < cap) { cap = c; k = kk; } });
+    // Coins ET bords abîmés sur la même face : un cran de moins (même règle que psaCap de live.js, 06/12/2026)
+    const cc = capDe('coins_niveau', S2(j.coins_niveau), side), cb = capDe('bords_niveau', S2(j.bords_niveau), side);
+    if (cc <= 5 && cb <= 5) { const c = Math.max(1, Math.min(cc, cb) - 1); if (c < cap) { cap = c; k = cc <= cb ? 'coins_niveau' : 'bords_niveau'; } }
     return { cap, k };
   }
 
@@ -338,7 +341,7 @@
   const appareil = () => { try { let v = localStorage.getItem('callit.appareil'); if (!v || v.length < 8 || v.length > 64) { const a = new Uint8Array(12); crypto.getRandomValues(a); v = Array.from(a, x => x.toString(16).padStart(2, '0')).join(''); localStorage.setItem('callit.appareil', v); } return v; } catch (e) { return 'sans-stockage-' + Math.random().toString(36).slice(2, 12); } };
   const surCarte = (v, a, b) => b - a > 1 ? Math.max(0, Math.min(100, Math.round((v - a) / (b - a) * 1000) / 10)) : Math.max(0, Math.min(100, Math.round(v * 10) / 10));
   // Étiquettes ajoutées le 30/11/2026, pas encore dans la liste de la table (exemples_defauts.sql) : envoyées en « autre » + le mot
-  const ETIQ_NOUV = { points_blancs: 'points blancs', coin_abime: 'coin abîmé' };
+  const ETIQ_NOUV = { points_blancs: 'points blancs', coin_abime: 'coin abîmé', rien: 'rien' };
   async function envoyer(s, it, autre) {
     if (s.tag === 'ia') return; // « C'est bien ça » : rien de nouveau à apprendre
     try {

@@ -1,0 +1,17 @@
+{
+ "nom": {
+  "message": "CallIt! – Zentrierung von eBay-Angeboten"
+ },
+ "description": {
+  "message": "Misst die Zentrierung einer Sammelkarte auf den Fotos eines eBay-Angebots, in einem Seitenbereich neben der Seite."
+ },
+ "titre": {
+  "message": "CallIt!: Zentrierung messen"
+ },
+ "bouton": {
+  "message": "Zentrierung messen"
+ },
+ "vide": {
+  "message": "Öffne ein eBay-Angebot und klicke dann auf „Zentrierung messen“."
+ }
+}

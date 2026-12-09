@@ -4,6 +4,9 @@ name: Appli iPhone (vérification)
 # ne sont pas toujours disponibles pour ce dépôt. Un vrai iPhone demandera le compte Apple Developer.
 on:
   workflow_dispatch:
+# Cette tâche ne fait que lire le dépôt
+permissions:
+  contents: read
 jobs:
   ios:
     runs-on: macos-15

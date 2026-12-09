@@ -133,7 +133,7 @@
   /* ---------- La page du lien ---------- */
   function viewWant(key, q) {
     const c = BYKEY.get(key), top = `<div class="top top-start">${backBtn()}<h1 class="title">${esc(F('Carte recherchée'))}</h1></div>`;
-    if (!c) return top + `<div class="pad" style="margin-top:16px"><div class="panel stack"><b>${esc(F('Carte introuvable'))}</b><div class="sub">${esc(F('Ce lien ne correspond à aucune carte de CallIt!.'))}</div></div></div>${tabs('')}`;
+    if (!c) return top + `<div class="pad" style="margin-top:16px"><div class="panel stack"><b>${esc(F('Carte introuvable'))}</b><div class="sub">${esc(F('Ce lien ne correspond à aucune carte de CallIt!.'))}</div><a class="btn small primary" style="align-self:flex-start" href="#/recherche">${esc(F('Chercher une carte'))}</a></div></div>${tabs('')}`;
     const w = readWant(q), p = price(c), wi = typeof wished === 'function' && wished(c.key);
     const line = (lab, val) => `<div class="cw-row"><span>${esc(lab)}</span><b>${val}</b></div>`;
     return top + `<div class="pad cw-page"><div class="cw-card">${cimg(c, { eager: true })}</div>

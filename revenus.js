@@ -37,7 +37,6 @@
     }
     return { url: `https://www.etsy.com/search?q=${encodeURIComponent(q)}`, partner: false, name: 'Etsy' };
   }
-  const tagOf = l => esc(linkTag(l));
   const out = (l, label, cls = 'btn small') => `<a class="${cls}" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${label}</a>`;
 
   /* ---------- 1. Tes préférés ---------- */
@@ -119,7 +118,6 @@
   };
   // Ce que l'on cherche sur eBay pour un préféré
   const favQuery = f => GAME === 'sport' ? (f.t === 'sport' ? `${SPORT_WORD[f.v] || 'sports'} card` : `${f.v} ${(SPORT_WORD[f.sp] || univ().w.replace(/ cards$/, ''))} card`) : f.t === 'type' ? `${GI.ebay} ${COLORS_EN[f.v] || f.v}` : f.t === 'u' ? `${GI.ebay} ${(UNIV_ALL.find(x => x.v === f.v) || { e: f.v }).e}` : `${f.t === 'dex' ? pokeName(f.v) : f.v} ${PKM ? '' : GI.ebay}`.trim();
-  const favSearch = f => f.t === 'dex' ? `#/recherche?dex=${encodeURIComponent(f.v)}` : f.t === 'type' || f.t === 'u' ? `#/preferes?voir=${encodeURIComponent(favId(f))}` : `#/recherche?q=${encodeURIComponent(f.v)}`;
 
   // Suggestions : d'abord ce qu'il y a dans sa collection et ses envies, puis les plus demandés
   function suggestions() {
@@ -233,6 +231,7 @@
     }
     const cards = favCards(fs, 12);
     return `<div class="sect between"><h2 class="h2">${esc(tr('Pour toi'))}</h2><a class="sub" href="#/preferes">${esc(fs.map(favLabel).slice(0, 3).join(', ') + (fs.length > 3 ? '…' : ''))}</a></div>
+    ${window.CallItCompteur ? `<div class="cp-home">${window.CallItCompteur.bloc()}</div>` : ''}
     ${cards.length ? `<div class="hrow">${cards.map(c => tile(c, { meta: setName(c.set) + (price(c) ? ' · ' + eurC(price(c)) : '') })).join('')}</div>` : ''}
     <div class="pad" style="margin-top:6px">${favEbayRows(fs.slice(0, 3))}</div>`;
   }

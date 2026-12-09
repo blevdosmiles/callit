@@ -1,0 +1,44 @@
+name: Caméos des autres jeux
+# Magic (étiquettes Tagger de Scryfall) et Yu-Gi-Oh! (pages Card Trivia de Yugipedia, CC BY-SA 4.0).
+# Une fois par mois (Yugipedia demande de garder ses pages 30 jours avant de les relire), ou à la main.
+on:
+  schedule:
+    - cron: '20 4 3 * *'   # le 3 de chaque mois vers 5 h 20 (heure de Paris)
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: depot
+jobs:
+  cameos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref }}
+      - name: Magic (Scryfall Tagger)
+        continue-on-error: true
+        run: |
+          mkdir -p /tmp/c; H='User-Agent: CallIt/1.0'
+          curl -fsSL -H "$H" -H 'Accept: application/json' https://api.scryfall.com/bulk-data -o /tmp/c/bulk.json
+          CARDS=$(python3 -c "import json;d={x['type']:x for x in json.load(open('/tmp/c/bulk.json'))['data']};x=d['default_cards'];print(x.get('jsonl_download_uri') or x.get('download_uri'))")
+          TAGS=$(python3 -c "import json;d={x['type']:x for x in json.load(open('/tmp/c/bulk.json'))['data']};x=d['art_tags'];print(x.get('jsonl_download_uri') or x.get('download_uri'))")
+          echo "$CARDS"; echo "$TAGS"
+          curl -fsSL --retry 3 -H "$H" -o /tmp/c/cards.src "$CARDS"
+          sleep 1; curl -fsSL --retry 3 -H "$H" -o /tmp/c/tags.src "$TAGS"
+          python3 outils/cameos_jeux.py mtg /tmp/c/cards.src /tmp/c/tags.src data/jeux/mtg.json $(date -u +%F)
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/yugipedia
+          key: yugipedia-${{ github.run_id }}
+          restore-keys: yugipedia-
+      - name: Yu-Gi-Oh! (Yugipedia)
+        continue-on-error: true
+        run: python3 outils/cameos_jeux.py ygo data/jeux/ygo.json $(date -u +%F) /tmp/yugipedia
+      - name: Enregistrer
+        run: |
+          ls -la data/cameos || true
+          git config user.name "callit-bot"; git config user.email "callit-bot@users.noreply.github.com"
+          git add data/cameos
+          git diff --cached --quiet || git commit -m "Caméos des autres jeux (Magic, Yu-Gi-Oh!)"
+          git pull --rebase -q origin ${{ github.head_ref || github.ref_name }} && git push origin HEAD:${{ github.head_ref || github.ref_name }}

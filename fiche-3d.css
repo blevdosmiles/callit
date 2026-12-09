@@ -16,22 +16,31 @@
 .f3d-ed.l, .f3d-ed.r { top: 9px; bottom: 9px; width: 1.6px; left: 50%; margin-left: -.8px; }
 .f3d-ed.l { transform: translateX(-116px) rotateY(90deg); }
 .f3d-ed.r { transform: translateX(116px) rotateY(90deg); }
-/* Dos : un vrai dos de carte teinté par la couleur principale de la carte (--aa-h1, comme la nébuleuse) */
-.f3d-dos { height: 100%; box-sizing: border-box; padding: 7px; border-radius: 11px; color: #f1f2f8; font-variant-numeric: tabular-nums;
-  background: radial-gradient(130% 75% at 0% 0%, hsl(var(--aa-h1, 250) 65% 42% / .55), transparent 62%), radial-gradient(110% 70% at 100% 100%, hsl(var(--aa-h2, 290) 60% 40% / .35), transparent 60%), linear-gradient(165deg, #171a2c, #0b0d18);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
-.f3d-cadre { height: 100%; box-sizing: border-box; border-radius: 7px; padding: 12px 12px 9px; display: flex; flex-direction: column; gap: 10px;
-  border: 1px solid hsl(var(--aa-h1, 250) 70% 75% / .35);
-  background: repeating-linear-gradient(135deg, rgba(255,255,255,.025) 0 1px, transparent 1px 7px); }
+/* Dos (05/12/2026) : la nébuleuse de la carte (canvas .f3d-motif) dans un fin bord nacré, comme l'illustration d'une vraie
+   carte dans son cadre, un reflet qui suit la rotation (--f3d-a), les infos sur des blocs sombres translucides */
+.f3d-dos { position: relative; height: 100%; box-sizing: border-box; padding: 7px; border-radius: 11px; color: #f1f2f8; font-variant-numeric: tabular-nums;
+  background: linear-gradient(150deg, hsl(var(--aa-h1, 265) 20% 74%), hsl(var(--aa-h1, 265) 14% 58%) 45%, hsl(var(--aa-h3, 220) 18% 70%));
+  box-shadow: inset 0 0 0 .5px rgba(255,255,255,.6); }
+.f3d-motif { position: absolute; inset: 7px; width: calc(100% - 14px); height: calc(100% - 14px); border-radius: 5px; box-shadow: 0 0 0 1px rgba(0,0,0,.45); pointer-events: none; }
+.f3d-dos::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(115deg, transparent calc(30% + var(--f3d-a, 0) * 50%), rgba(255,255,255,.22) calc(45% + var(--f3d-a, 0) * 50%), transparent calc(60% + var(--f3d-a, 0) * 50%)); }
+.f3d-cadre { position: relative; height: 100%; box-sizing: border-box; border-radius: 5px; padding: 12px 12px 9px; display: flex; flex-direction: column; gap: 10px; }
+.f3d-tete { text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.f3d-pied { text-shadow: 0 1px 3px rgba(0,0,0,.6); }
 .f3d-tete .t { font-family: var(--serif, Georgia, serif); font-weight: 700; font-size: 19px; line-height: 1.1; }
-.f3d-tete .s { font-size: 12px; color: rgba(241,242,248,.68); margin-top: 3px; }
-.f3d-bloc { border-radius: 9px; background: rgba(8,10,20,.42); padding: 2px 10px; }
+.f3d-tete .s { font-size: 12px; color: rgba(241,242,248,.82); margin-top: 3px; }
+.f3d-bloc { border-radius: 6px; padding: 2px 10px; background: hsl(var(--aa-h1, 250) 40% 6% / .8); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.14); }
 .f3d-l { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; padding: 7px 0; font-size: 12.5px; line-height: 1.3; }
 .f3d-l + .f3d-l { border-top: 1px solid rgba(255,255,255,.09); }
-.f3d-l > span { flex: none; color: rgba(241,242,248,.7); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.f3d-l > span { flex: none; color: rgba(241,242,248,.8); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .f3d-l.moi > span, .f3d-l.vide > span { flex: 1 1 auto; min-width: 0; }
 .f3d-l > b { flex: 0 1 auto; min-width: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
 .f3d-l.moi > b, .f3d-l.cote > b { flex: none; white-space: nowrap; }
+/* Lignes qui mènent à leur partie de la fiche : petite flèche à droite */
+.f3d-l.go { align-items: center; gap: 12px; cursor: pointer; }
+.f3d-l.go > b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.f3d-l .chev { flex: none; width: 5px; height: 5px; margin: 0 1px 0 -12px; border: solid currentColor; border-width: 1.4px 1.4px 0 0; transform: rotate(45deg); opacity: .5; }
+.f3d-tete .s u { cursor: pointer; text-decoration: underline; text-decoration-thickness: .5px; text-underline-offset: 2.5px; }
 .f3d-l.cote b { font-family: var(--serif, Georgia, serif); font-size: 18px; font-weight: 700; }
 .f3d-l.titre > span { color: #f1f2f8; font-weight: 600; white-space: nowrap; }
 .f3d-l.cote small { font-family: var(--sans, system-ui); font-size: 12px; font-weight: 600; margin-right: 8px; }
@@ -39,8 +48,15 @@
 .f3d-l.vide > span { color: rgba(241,242,248,.6); }
 .f3d-l .up { color: #7be0a6; }
 .f3d-l .down { color: #ff9d9d; }
-.f3d-pied { margin-top: auto; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 11px; color: rgba(241,242,248,.55); }
-.f3d-logo { font-family: var(--serif, Georgia, serif); font-weight: 700; font-size: 14px; color: rgba(241,242,248,.75); white-space: nowrap; }
+.f3d-pied { margin-top: auto; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 11px; color: rgba(241,242,248,.72); }
+.f3d-logo { position: relative; font-family: var(--serif, Georgia, serif); font-weight: 700; font-size: 14px; color: rgba(241,242,248,.75); white-space: nowrap; }
 .f3d-logo i { font-style: normal; color: #3ccf7d; }
 .f3d-hint { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 12px; color: rgba(255,255,255,.7); pointer-events: none; }
 @media (min-width: 900px) { .f3d { height: 440px; } }
+/* Sur la carte elle-même, glisser de haut en bas la penche (jusqu'à presque à plat, pour voir la texture) au lieu de
+   faire défiler la page ; autour d'elle, la page défile normalement */
+.f3d-cw { touch-action: none; }
+
+/* Zoom à deux doigts : l'astuce s'efface, la carte agrandie peut déborder du cadre */
+.f3d-zoom .f3d-hint { opacity: 0; }
+.f3d-cw { transition: none; transform-origin: 50% 50%; }

@@ -1,0 +1,283 @@
+/* CallIt! · Social › « Découvrir » (05/12/2026, fil « Créer un feed culture des cartes », maquette validée par Jérémie :
+   apercus/feed-culture/). Premier onglet du Social : on fait défiler et on découvre des cartes, leur histoire, et les bonnes
+   affaires eBay de ses envies.
+   - En haut, deux blocs eBay calculés à partir de MES ENVIES (rien n'est envoyé à part la recherche eBay, comme sur Mes envies) :
+     « bientôt finies » = enchères qui se terminent le plus tôt ; « sous la cote » = achats immédiats moins chers que la cote
+     CallIt! (pas plus de 50 % sous la cote : en dessous, ce sont presque toujours des reproductions ou un autre objet). Les deux ne montrent que ce qui est sous mon prix max quand j'en ai mis un. Liens partenaires eBay signalés.
+   - Puis des fiches « cartel de musée », tirées du jour (même ordre toute la journée, il change le lendemain) :
+     erreur d'impression (data/erreurs.json, textes en français seulement), caméo (data/cameos.json, RotomAmiti),
+     illustrateur (DB.ills + data/artistes.json, comptes vérifiés à la main) et prochaine sortie (data/sorties.json).
+     Chaque fiche cite sa source. Aucun texte inventé : tout vient de ces fichiers.
+   - Plus tard (pas dans cette version) : anecdotes relues par Jérémie, lives annoncés par les vendeurs, salles publiques.
+   Fichier séparé : il réutilise les fonctions de app.js (CARDS, BYKEY, wish, price, cimg, heartBtn, ebayLink…). */
+(function () {
+  'use strict';
+  if (typeof render !== 'function') return;
+
+  const MAX_ENVIES = 10; // demandes eBay par affichage, une à la fois (le serveur limite les demandes par minute)
+  let ebayEtat = { cle: '', charge: false, fait: 0 };
+  const data = { erreurs: null, cameos: null, artistes: null, sorties: null, sortiesImg: null, zones: null, photos: null };
+  const pris = {};
+  function lire(nom, url) {
+    if (pris[nom]) return; pris[nom] = 1;
+    fetch(url, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { data[nom] = j || {}; redessiner(); });
+  }
+  let redessiner = () => {};
+  let pages = 1, ioEncore = null;
+  // Le repère en bas du fil : visible → une page de plus (le fil se redessine en gardant la position)
+  const suivre = () => { const el = document.querySelector('.dc-encore'); if (!el || !('IntersectionObserver' in window)) return;
+    if (!ioEncore) ioEncore = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && pages < 40) { pages++; redessiner(); setTimeout(suivre, 50); } }, { rootMargin: '600px 0px' });
+    ioEncore.disconnect(); ioEncore.observe(el); };
+
+  // Tirage du jour : un nombre fixe pour la journée, différent pour chaque sorte de fiche
+  const jour = () => { const d = new Date(); return d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(); };
+  const tirer = (liste, sel) => liste.length ? liste[(jour() * 7 + sel * 13) % liste.length] : null;
+
+  /* ---------- eBay : mes envies ---------- */
+  // Scellés en envie aussi (06/12/2026, Jérémie : « mettre les scellés dans les envies pour avoir les enchères »)
+  const scelleDe = x => x.key.startsWith('sealed:') && PKM && typeof SEALED !== 'undefined' && SEALED ? SEALED.byId.get(+x.key.slice(7)) : null;
+  const objet = x => BYKEY.get(x.key) || scelleDe(x);
+  const envies = () => { if ((wish.items || []).some(x => x.key.startsWith('sealed:')) && PKM && !SEALED) loadSealed(); return (wish.items || []).filter(objet).slice(0, MAX_ENVIES); };
+  const marche = () => (COUNTRY[S.country] || COUNTRY.FR).ebay;
+  const estScelle = c => c && c.catFr !== undefined;
+  const requete = c => estScelle(c) ? sealQ(c) : ebayApiQuery(c);
+  const cleAnn = c => requete(c) + '|' + marche() + (SPORT_ON ? '|s' : '') + (estScelle(c) ? '|scelle' : '') + '|';
+  async function chargerEbay() {
+    const l = envies(), cle = GAME + '|' + marche() + '|' + l.map(x => x.key).join(',');
+    if (ebayEtat.charge || ebayEtat.cle === cle) return;
+    ebayEtat = { cle, charge: true, fait: 0 };
+    for (const x of l) {
+      const c = objet(x), k = cleAnn(c);
+      if (EBAY_ANN.get(k) === undefined) {
+        let d;
+        try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q: requete(c), m: marche(), sport: SPORT_ON ? '1' : '0', ...(estScelle(c) ? { scelle: '1' } : {}) })); d = r.ok ? await r.json() : null; } catch (e) { d = null; }
+        EBAY_ANN.set(k, d);
+      }
+      ebayEtat.fait++;
+      redessiner();
+    }
+    ebayEtat.charge = false;
+    redessiner();
+  }
+  const sousMax = (x, eurV) => x.max == null || eurV == null || toUser(eurV) <= x.max;
+  function trouvailles() {
+    const fin = [], bas = [];
+    for (const x of envies()) {
+      const c = objet(x), d = EBAY_ANN.get(cleAnn(c));
+      if (!d) continue;
+      const cote = estScelle(c) ? sPrice(c) : price(c);
+      const en = d.enchere;
+      if (en && en.url && Date.parse(en.fin) > Date.now() + 60000) {
+        const e = enEur(en.prix, en.devise);
+        if (sousMax(x, e)) fin.push({ c, x, o: en, devise: en.devise, cote, t: Date.parse(en.fin) });
+      }
+      const ex = d.exemple;
+      if (ex && ex.url && cote) {
+        const e = enEur(ex.prix, d.devise);
+        if (e != null && e < cote * 0.97 && e > cote * 0.5 && sousMax(x, e)) bas.push({ c, x, o: ex, devise: d.devise, cote, ecart: Math.round((e / cote - 1) * 100) });
+      }
+    }
+    fin.sort((a, b) => a.t - b.t);
+    bas.sort((a, b) => a.ecart - b.ecart);
+    return { fin: fin.slice(0, 3), bas: bas.slice(0, 3) };
+  }
+  const reste = t => { const mn = Math.max(1, Math.round((t - Date.now()) / 60000)); return mn < 60 ? F('{0} min', mn) : mn < 1440 ? F('{0} h {1}', Math.floor(mn / 60), String(mn % 60).padStart(2, '0')) : F('{0} j', Math.round(mn / 1440)); };
+  function tuile(it, haut) {
+    const l = ebayLink(it.o.url);
+    const sc = estScelle(it.c);
+    const img = it.o.image ? `<img src="${esc(it.o.image.replace(/\/s-l\d+\./, '/s-l400.'))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : sc ? sealPic(it.c, 40) : cimg(it.c);
+    return `<a class="dc-t" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}" title="${esc(it.o.titre || '')}">
+      <span class="dc-ti">${img}</span>${haut}<b>${esc(moneyR(it.o.prix, it.devise))}</b>
+      <span class="dc-s">${esc(F('cote {0}', eurC(it.cote)))}</span><span class="dc-s dc-nm">${sc ? esc(it.c.name) : `${esc(cardName(it.c))}, ${esc(setName(it.c.set))}`}</span></a>`;
+  }
+  function blocEbay(titre, liste, haut, lien) {
+    if (!liste.length) return '';
+    const l = ebayLink(liste[0].o.url), max = liste.some(it => it.x.max != null);
+    return `<section class="dc-eb"><h2 class="dc-h">${esc(tr(titre))}</h2><div class="dc-tl">${liste.map(it => tuile(it, haut(it))).join('')}</div>
+      <div class="dc-pied"><span>${max ? esc(tr('Sous ton prix max')) + ', ' : ''}${esc(linkTag(l))} eBay</span><a href="${lien}">${esc(tr('Mes envies'))}</a></div></section>`;
+  }
+  function blocsEbay() {
+    if (!(wish.items || []).length) return `<a class="dc-eb dc-vide" href="#/recherche"><span><b>${esc(tr('Tes envies sur eBay'))}</b><span class="dc-s">${esc(tr('Ajoute des cartes à tes envies : leurs enchères qui finissent et les annonces sous la cote s’afficheront ici.'))}</span></span><span class="btn small">${esc(tr('Chercher une carte'))}</span></a>`;
+    chargerEbay();
+    const { fin, bas } = trouvailles();
+    const a = blocEbay('Tes envies, bientôt finies', fin, it => `<span class="dc-fin">${esc(reste(it.t))}</span>`, '#/envies');
+    const b = blocEbay('Tes envies, sous la cote', bas, it => `<span class="dc-bas">${it.ecart} %</span>`, '#/envies');
+    if (!a && !b && ebayEtat.charge) return `<div class="dc-eb dc-att dc-s">${esc(F('Recherche de tes envies sur eBay… {0}/{1}', ebayEtat.fait, envies().length))}</div>`;
+    return a + b;
+  }
+
+  /* ---------- Fiches « cartel » ---------- */
+  const partager = (url, titre) => `<button class="iconbtn dc-part" data-dc="partager" data-u="${esc(url)}" data-t="${esc(titre)}" aria-label="${esc(tr('Partager'))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0-4 4m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>`;
+  const carteHref = c => '#/carte/' + encodeURIComponent(c.key);
+  // La carte sur la nébuleuse à ses couleurs, qu'on incline au doigt comme dans le fil (06/12/2026, Jérémie : « pareil pour les autres cartes »)
+  const murCarte = (c, z) => {
+    if (!z) return `<a class="dc-mur" href="${carteHref(c)}"><span class="so-tilt">${cimg(c, { big: true })}<i class="so-reflet" aria-hidden="true"></i></span></a>`;
+    // Erreur d'impression (06/12/2026, Jérémie : « on ne voit pas l'erreur ») : un cadre sur l'endroit, et une loupe à côté qui l'agrandit.
+    // La zone est élargie pour que la loupe garde une forme simple (entre carré et 5 fois plus large que haute).
+    const im = cimg(c, { big: true }), src = (im.match(/src="([^"]+)"/) || [])[1] || '';
+    let [x, y, w, h] = z; const a = (w * 63) / (h * 88);
+    if (a > 5) { const h2 = w * 63 / (5 * 88); y -= (h2 - h) / 2; h = h2; } else if (a < 1) { const w2 = h * 88 / 63; x -= (w2 - w) / 2; w = w2; }
+    x = Math.max(0, Math.min(100 - w, x)); y = Math.max(0, Math.min(100 - h, y));
+    const r = (w * 63) / (h * 88), pos = v => (v[1] >= 100 ? 0 : v[0] / (100 - v[1]) * 100).toFixed(1) + '%';
+    const loupe = `<span class="dc-loupe" style="--ar:${r.toFixed(3)};--zy:${(y + h / 2).toFixed(1)};background-image:url('${esc(src)}');background-size:${(10000 / w).toFixed(1)}% ${(10000 / h).toFixed(1)}%;background-position:${pos([x, w])} ${pos([y, h])}" aria-hidden="true"></span>`;
+    return `<a class="dc-mur dc-mur-loupe" href="${carteHref(c)}"><span class="so-tilt">${im}<i class="dc-zone" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%" aria-hidden="true"></i><i class="so-reflet" aria-hidden="true"></i></span>${loupe}</a>`;
+  };
+  // Produits d'une sortie, avec le pictogramme de leur sorte (pas de photo : les visuels ne sont pas encore publiés)
+  const sorteProduit = n => /présentoir|display/i.test(n) ? 'Displays' : /élite|elite/i.test(n) ? 'ETB' : /blister/i.test(n) ? 'Blisters' : /deck/i.test(n) ? 'Decks' : /tin\b|boîte métal/i.test(n) ? 'Tins' : /booster/i.test(n) ? 'Boosters' : 'Coffrets';
+  function fiche({ c, mur, sorte, droite, titre, corps, src, bouton, href, part }) {
+    const m = mur || murCarte(c);
+    return `<article class="dc-fi"><div class="dc-murw so-scene dc-scene"><div class="aa-bg" aria-hidden="true"></div>${m}${c ? heartBtn(c.key) : ''}</div><div class="dc-cartel">
+      <p class="dc-sorte"><b>${esc(tr(sorte))}</b><span>${esc(droite || '')}</span></p>
+      <h2 class="dc-titre">${titre}</h2>${corps || ''}${src ? `<p class="dc-src">${src}</p>` : ''}
+      <div class="dc-acts">${bouton ? `<a class="btn primary" href="${href}">${esc(tr(bouton))}</a>` : ''}<span class="grow"></span>${part ? partager(part[0], part[1]) : ''}</div></div></article>`;
+  }
+  const ok = c => c && hasImg(c) && !isHidden(c);
+  const urlCarte = c => location.origin + location.pathname + carteHref(c);
+
+  // Vraies photos de cartes qui ont l'erreur (06/12/2026, Jérémie : « on a pas les photos des erreurs ? », puis « copie avec
+  // sources » et « demander aux gens qui l'ont de nous l'envoyer ») :
+  // 1) photos envoyées par les membres et publiées par l'équipe (outils/supabase/erreurs-photos.sql), avec leur pseudo, d'abord ;
+  // 2) sinon, photos des guides d'erreurs de misprintjeff sur Elite Fourum (data/erreurs-photos.json, choisies et vérifiées à la
+  //    main une par une le 06/12/2026), montrées depuis le serveur du forum avec l'auteur et le lien du guide. Retirées sur demande.
+  let membres = null, membresPris = false;
+  function lireMembres() {
+    if (membresPris || typeof SUPA === 'undefined') return; membresPris = true;
+    fetch(SUPA.url + '/rest/v1/rpc/ep_photos', { method: 'POST', headers: { apikey: SUPA.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ j: GAME }) })
+      .then(r => r.ok ? r.json() : []).catch(() => []).then(l => { membres = {}; for (const x of (Array.isArray(l) ? l : [])) (membres[x.erreur] = membres[x.erreur] || []).push(x); if (Array.isArray(l) && l.length) redessiner(); });
+  }
+  function vraiesPhotos(ie) {
+    const P = data.photos; if (!P) lire('photos', 'data/erreurs-photos.json'); lireMembres();
+    const m = ((membres && membres[ie]) || []).filter(x => /^[0-9a-f-]{36}\/e\d{1,4}-[a-z0-9]{6,24}\.jpg$/.test(x.chemin)).slice(0, 2)
+      .map(x => ({ u: SUPA.url + '/storage/v1/object/public/erreurs/' + x.chemin, cred: F('Photo de {0}', x.pseudo || tr('un membre')) }));
+    const f = P && P.e && P.e[ie], so = f && P.sources && P.sources[f.src];
+    const fo = f && so ? f.ph.slice(0, 2).reverse().map(([ch]) => ({ u: P.base + ch, cred: '' })) : []; // le gros plan d'abord
+    const L = (m.length ? m : fo);
+    const credit = m.length ? esc(m[0].cred) : so ? `${esc(tr('Photos :'))} <a href="${esc(so.lien)}" target="_blank" rel="noopener">${esc(so.auteur)}, ${esc(so.site)} ↗</a>` : esc(tr('Pas encore de photo de cette erreur.'));
+    const btn = `<button class="linkbtn dc-jai" data-so="photoerreur" data-e="${ie}" data-j="${esc(GAME)}">${esc(tr('J’ai cette erreur : envoyer ma photo'))}</button>`;
+    return `<div class="dc-vraies">${L.length ? `<div class="dc-vph">${L.map(x => `<button class="dc-vimg" data-dc-ph="${esc(x.u)}" data-dc-cred="${esc(x.cred || (so ? so.auteur + ', ' + so.site : ''))}" aria-label="${esc(tr('Voir la photo'))}"><img src="${esc(x.u)}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`).join('')}</div>` : ''}
+      <div class="dc-vtx"><span class="small">${credit}</span>${btn}</div></div>`;
+  }
+
+  const TITRE_ERR = { corrigee: '{0} existe avec et sans erreur', variante: '{0} a une variante souvent prise pour une erreur', encre: '{0} a un défaut d’encre connu' };
+  // Erreur d'impression : seulement celles qui peuvent valoir plus (erreur corrigée, variante, défaut d'encre connu)
+  function ficheErreur(k = 0) {
+    if (UI !== 'fr' || typeof ERR_JEU !== 'function' || !ERR_JEU()) return '';
+    const E = data.erreurs; if (!E) { lire('erreurs', 'data/erreurs.json'); return ''; }
+    const bon = i => E.e[i] && ['corrigee', 'variante', 'encre'].includes(E.e[i][0]);
+    const P = data.photos; if (!P) { lire('photos', 'data/erreurs-photos.json'); return ''; } lireMembres();
+    const aPhoto = i => bon(i) && ((P.e && P.e[i]) || (membres && membres[i]));
+    let l = Object.entries(E.cartes || {}).filter(([k, ix]) => ok(BYKEY.get(k)) && ix.some(bon));
+    // 2 fiches sur 3 : une erreur dont on a une vraie photo (Jérémie veut voir l'erreur sur une vraie carte)
+    const lp = l.filter(([, ix]) => ix.some(aPhoto)); if (lp.length && k % 3 !== 2) l = lp;
+    const t = tirer(l, 1 + 4 * k); if (!t) return '';
+    const c = BYKEY.get(t[0]), ie = t[1].find(aPhoto) ?? t[1].find(bon), e = E.e[ie];
+    const Z = data.zones; if (!Z) lire('zones', 'data/erreurs-zones.json');
+    const so = (typeof ERR_SORTE !== 'undefined' && ERR_SORTE[e[0]]) || [e[0]];
+    return fiche({ c, mur: Z && Z[ie] ? murCarte(c, Z[ie]) : null, sorte: 'Erreur d’impression', droite: setName(c.set), titre: esc(F(TITRE_ERR[e[0]] || '{0} : erreur connue', cardName(c))),
+      corps: `<p class="dc-p">${esc(e[3])}</p>${vraiesPhotos(ie)}`, src: esc(F('Source : {0}', (typeof ERR_SOURCES !== 'undefined' && (ERR_SOURCES[GAME] || ERR_SOURCES.pkm)) || 'Bulbapedia')),
+      bouton: 'Vérifier la mienne', href: carteHref(c), part: [urlCarte(c), cardName(c)] });
+  }
+  // Caméo : un Pokémon caché dans l'illustration d'une carte, sans en être le sujet
+  function ficheCameo(k = 0) {
+    if (!PKM) return '';
+    const C = data.cameos; if (!C) { lire('cameos', 'data/cameos.json'); return ''; }
+    const l = Object.entries(C.d || {}).map(([dex, ks]) => [dex, ks.map(k => BYKEY.get(k)).filter(ok)]).filter(([, cs]) => cs.length);
+    const t = tirer(l, 2 + 4 * k); if (!t) return '';
+    const [dex, cs] = t, c = cs[(jour() + k) % cs.length], nom = speciesName(+dex) || speciesName(dex);
+    if (!nom) return '';
+    return fiche({ c, sorte: 'Caméo', droite: setName(c.set), titre: esc(F('{0} se cache dans cette carte', nom)),
+      corps: `<p class="dc-p">${esc(F('{0} apparaît dans l’illustration de {1}, sans en être le sujet.', nom, cardName(c)))}${cs.length > 1 ? ' ' + esc(F('On le retrouve dans {0} cartes.', cs.length)) : ''}</p>`,
+      src: `${esc(tr('Source :'))} <a href="${esc(C.url || '')}" target="_blank" rel="noopener">${esc(tr('liste des caméos de RotomAmiti'))}</a>`,
+      bouton: 'Voir les cartes', href: '#/recherche?cameo=' + encodeURIComponent(dex), part: [urlCarte(c), cardName(c)] });
+  }
+  // Illustrateur : un artiste (ceux que je suis d'abord), sa carte la plus chère, ses comptes officiels vérifiés
+  function ficheArtiste(k = 0) {
+    if (typeof topArtists !== 'function' || !DB.ills) return '';
+    const A = data.artistes; if (!A) { lire('artistes', 'data/artistes.json'); return ''; }
+    const arts = topArtists(); if (!arts.length) return '';
+    const suivis = arts.filter(a => (follows || []).includes(a.name));
+    const a = tirer(suivis.length > k ? suivis : arts, 3 + 4 * k);
+    const c = CARDS.filter(x => x.i === a.i && ok(x)).sort((x, y) => (price(y) || 0) - (price(x) || 0))[jour() % 3];
+    if (!c) return '';
+    const liens = A[a.name] || {}, noms = { site: tr('Son site'), x: 'X', instagram: 'Instagram', bluesky: 'Bluesky', pixiv: 'pixiv' };
+    const ln = Object.keys(noms).filter(k => liens[k]).map(k => `<a href="${esc(liens[k])}" target="_blank" rel="noopener">${esc(noms[k])}</a>`).join('');
+    const n = CARDS.filter(x => x.i === a.i).length;
+    return `<article class="dc-fi"><div class="dc-murw so-scene dc-scene"><div class="aa-bg" aria-hidden="true"></div>${murCarte(c)}${heartBtn(c.key)}</div><div class="dc-cartel">
+      <p class="dc-sorte"><b>${esc(tr('Illustrateur'))}</b><span>${esc(setName(c.set))}</span></p>
+      <h2 class="dc-titre">${esc(F('{0} a dessiné cette carte', a.name))}</h2>
+      <p class="dc-p">${esc(F('{0} cartes à son nom dans CallIt!.', n.toLocaleString(LOCALE)))}</p>
+      ${ln ? `<div class="dc-liens">${ln}</div><p class="dc-src">${esc(tr('Comptes officiels vérifiés à la main'))}</p>` : ''}
+      <div class="dc-acts">${followBtn(a.name)}<a class="btn" href="${artistHref(a.name)}">${esc(tr('Ses cartes'))}</a><span class="grow"></span>${partager(urlCarte(c), cardName(c))}</div></div></article>`;
+  }
+  // Prochaine sortie du jeu choisi (Europe d'abord) : le mur montre la date, pas d'image inventée
+  function ficheSortie(k = 0) {
+    const D = data.sorties; if (!D) { lire('sorties', 'data/sorties.json'); return ''; }
+    const auj = new Date().toISOString().slice(0, 10);
+    const l = (D.sorties || []).filter(s => (s.jeu || 'pkm') === GAME && s.d >= auj.slice(0, s.d.length)).sort((a, b) => (a.zone === 'int' ? 0 : 1) - (b.zone === 'int' ? 0 : 1) || a.d.localeCompare(b.d));
+    const s = l[k]; if (!s) return '';
+    const d = new Date(s.d + (s.d.length === 7 ? '-01' : '') + 'T12:00:00');
+    const mois = d.toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' });
+    const nom = (s.n && (s.n[UI] || s.n.en || Object.values(s.n)[0])) || '';
+    const src = (s.src || [])[0];
+    // Photos des produits (06/12/2026, Jérémie : « on pourrait pas mettre l'ETB ? ») : outils/sorties_images.py, catalogue TCGplayer
+    const SI = data.sortiesImg; if (!SI) lire('sortiesImg', 'data/sorties-images.json');
+    const ph = SI && SI[s.id], quandTxt = s.d.length > 7 ? d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' }) : mois;
+    // Vraie boîte en 3D quand la photo s'y prête (06/12/2026, « pas vraiment de profondeur ») : 6 faces, avant et côté tirés de la photo
+    const B = ph && ph.boite, bx = B ? (() => { const H = 176, W = Math.round(H * B.ra), D = Math.round(H * B.rc);
+      const f = (cl, st, inner) => `<i class="dc-bf ${cl}" style="${st}">${inner || ''}</i>`;
+      return `<span class="dc-boite" style="--w:${W}px;--h:${H}px;--d:${D}px;--dessus:${esc(B.dessus || '#333')}">` +
+        f('av', `background-image:url('${esc(surSite(B.av))}')`) + f('ar', `background-image:url('${esc(surSite(B.av))}')`) +
+        f('dr', `background-image:url('${esc(surSite(B.co))}')`) + f('ga', `background-image:url('${esc(surSite(B.co))}')`) + f('de', '') + f('so', '') +
+        // photo témoin : si la face ne se charge pas, la boîte vide est retirée (repli : la date seule sur la nébuleuse)
+        `<img class="dc-temoin" src="${esc(surSite(B.av))}" alt="" aria-hidden="true"></span>`; })() : '';
+    const mur = B ? `<a class="dc-mur dc-prod" href="#/sorties"><span class="so-tilt obj b3d">${bx}</span><span class="dc-quand">${esc(quandTxt)}</span></a>`
+      : ph && ph.hero ? `<a class="dc-mur dc-prod" href="#/sorties"><span class="so-tilt obj"><img src="${esc(surSite(ph.hero))}" alt="" draggable="false"></span><span class="dc-quand">${esc(quandTxt)}</span></a>`
+      : `<a class="dc-mur dc-date" href="#/sorties">${s.d.length > 7 ? `<b>${d.getDate()}</b>` : ''}<span>${esc(mois)}</span></a>`;
+    const vign = n => ph && ph.p && ph.p[n] ? `<img class="dc-prod-i" src="${esc(surSite(ph.p[n]))}" alt="" loading="lazy">${typeof SEAL_ICON === 'function' ? `<span class="dc-prod-r">${SEAL_ICON(sorteProduit(n), 20)}</span>` : ''}` : (typeof SEAL_ICON === 'function' ? SEAL_ICON(sorteProduit(n), 20) : '');
+    return fiche({ mur, sorte: 'Sortie', droite: (GAMES[GAME] ? GAMES[GAME].name : '') + ', ' + tr(s.zone === 'jp' ? 'Japon' : 'Europe'), titre: esc(nom),
+      corps: (s.info && UI === 'fr' ? `<p class="dc-p">${esc(s.info)}</p>` : '') + ((s.p || []).length ? `<ul class="dc-prods">${s.p.map(([n, q]) => `<li>${vign(n)}<span>${esc(tr(n))}${q ? ` <small>× ${q}</small>` : ''}</span></li>`).join('')}</ul>` : ''), src: src ? `${esc(tr('Source :'))} <a href="${esc(src.u)}" target="_blank" rel="noopener">${esc(src.t)}</a>` : '',
+      bouton: 'Me prévenir', href: '#/sorties', part: [location.origin + location.pathname + '#/sorties', nom] });
+  }
+
+  function html(redraw) {
+    redessiner = redraw || redessiner;
+    // Défilement sans fin (06/12/2026, Jérémie : « il regénère d'autres news et anecdotes ? ») : arrivé en bas, une page de plus,
+    // tirée autrement (autre erreur, autre caméo, autre illustrateur, sortie suivante) ; les doublons du jour sont écartés
+    const vus = new Set(), fiches = [];
+    for (let k = 0; k < pages; k++) {
+      const pg = [ficheErreur(k), ficheCameo(k), ficheArtiste(k), ficheSortie(k)].filter(Boolean);
+      for (const h of (k % 2 ? pg.reverse() : pg)) { const cle = h.slice(0, 400); if (!vus.has(cle)) { vus.add(cle); fiches.push(h); } }
+    }
+    setTimeout(suivre, 0);
+    const att = !fiches.length ? `<div class="so-vide small">${tr('Chargement…')}</div>` : '';
+    return `<div class="dc">${blocsEbay()}${fiches.join('')}${att}${fiches.length && pages < 40 ? '<div class="dc-encore" aria-hidden="true"></div>' : ''}</div>`;
+  }
+
+  document.addEventListener('click', async e => {
+    const b = e.target.closest && e.target.closest('[data-dc="partager"]'); if (!b) return;
+    e.preventDefault();
+    const url = b.dataset.u, t = b.dataset.t + ' · CallIt!';
+    try { if (navigator.share) { await navigator.share({ title: t, url }); return; } } catch (er) { return; }
+    try { await navigator.clipboard.writeText(url); toast(tr('Lien copié')); } catch (er) { /* rien */ }
+  });
+
+  // Photo d'erreur en grand (toucher pour fermer)
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-dc-ph]'); if (!b) return;
+    e.preventDefault();
+    const d = document.createElement('dialog'); d.className = 'dc-lb';
+    d.innerHTML = `<img src="${esc(b.dataset.dcPh)}" alt="" referrerpolicy="no-referrer">${b.dataset.dcCred ? `<p class="small">${esc(b.dataset.dcCred)}</p>` : ''}`;
+    document.body.appendChild(d); d.addEventListener('click', () => d.close()); d.addEventListener('close', () => d.remove()); d.showModal();
+  });
+
+  // Photo de produit qui ne se charge pas : jamais d'image cassée. Vignette → le pictogramme du produit ;
+  // grande photo ou boîte 3D → la date seule sur la nébuleuse ; étagère des Sorties → le nom seul.
+  document.addEventListener('error', e => {
+    const im = e.target; if (!im || im.tagName !== 'IMG') return;
+    if (im.classList.contains('dc-prod-i')) im.closest('li').classList.add('ko');
+    else if (im.classList.contains('dc-temoin') || im.closest('.dc-prod .so-tilt')) { const m = im.closest('.dc-mur'); if (m) m.classList.add('ko'); }
+    else if (im.closest('.so-prod')) im.classList.add('ko');
+  }, true);
+
+  window.CallItDecouvrir = { html };
+})();

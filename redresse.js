@@ -7,7 +7,7 @@
   'use strict';
   if (typeof ctrLoad !== 'function' || typeof render !== 'function') return;
   const T = (s, ...a) => (typeof F === 'function' ? F(s, ...a) : s);
-  const RD = { open: false, src: null, img: null, q: null, drag: -1 };
+  const RD = { open: false, src: null, img: null, q: null, drag: -1, lock: new Set() };
   let RATIO = typeof GAME !== 'undefined' && GAME === 'ygo' ? 86 / 59 : 88 / 63; // format de la carte (hauteur / largeur)
   window.addEventListener('callit:jeu', () => { RATIO = GAME === 'ygo' ? 86 / 59 : 88 / 63; }); // changement de jeu sans recharger
   const MARGIN = 0.06;     // fond gardé autour de la carte redressée, pour que l'outil voie les bords
@@ -142,6 +142,27 @@
     }
     return t / n;
   }
+  // Suit deux côtés opposés du rectangle P au-delà de ses coins, tant qu'un bord y passe ; renvoie le rectangle au format carte, ou null
+  function prolonger(E, P) {
+    const { W, H, mag, gx, gy, thr } = E, len = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+    const bord = (x, y, ux, uy) => { x = Math.round(x); y = Math.round(y); if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) return false;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const i = (y + dy) * W + x + dx, m = mag[i]; if (m > thr * 0.6 && Math.abs(gx[i] * ux + gy[i] * uy) < m * 0.5) return true; } return false; };
+    // Jusqu'où le bord continue le long de a→b (t en longueurs de a→b), dans un sens (s = -1 avant a, +1 après b)
+    const bout = (a, b, s) => { const L = len(a, b) || 1, ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L; let last = s < 0 ? 0 : 1, miss = 0;
+      for (let k = 1; k < L * 0.9; k++) { const t = (s < 0 ? 0 : 1) + s * k / L, ok = bord(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, ux, uy);
+        if (ok) { last = t; miss = 0; } else if (++miss > 16) break; }
+      return last; };
+    let best = null;
+    for (const [A, B] of [[[P[0], P[3]], [P[1], P[2]]], [[P[0], P[1]], [P[3], P[2]]]]) {
+      const t0 = (bout(A[0], A[1], -1) + bout(B[0], B[1], -1)) / 2, t1 = (bout(A[0], A[1], 1) + bout(B[0], B[1], 1)) / 2;
+      const r = len(A[0], B[0]) * 0.035 / (len(A[0], A[1]) || 1); // l'arrondi du coin : le bord droit s'arrête un peu avant le coin
+      const at = (S, t) => [S[0][0] + (S[1][0] - S[0][0]) * t, S[0][1] + (S[1][1] - S[0][1]) * t], u0 = t0 - (t0 < 0 ? r : 0), u1 = t1 + (t1 > 1 ? r : 0);
+      const Q = A === P || A[1] === P[3] ? [at(A, u0), at(B, u0), at(B, u1), at(A, u1)] : [at(A, u0), at(A, u1), at(B, u1), at(B, u0)];
+      const a = (len(Q[0], Q[1]) + len(Q[2], Q[3])) / 2, b2 = (len(Q[1], Q[2]) + len(Q[3], Q[0])) / 2, ra = Math.max(a, b2) / Math.min(a, b2), gain = (u1 - u0);
+      if (gain > 1.15 && Math.abs(ra / RATIO - 1) < 0.06 && (!best || Math.abs(ra / RATIO - 1) < best.e)) best = { Q, e: Math.abs(ra / RATIO - 1) };
+    }
+    return best && best.Q;
+  }
   function expandOut(E, P) {
     const cx = P.reduce((t, p) => t + p[0], 0) / 4, cy = P.reduce((t, p) => t + p[1], 0) / 4;
     const short = Math.min(Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]), Math.hypot(P[2][0] - P[1][0], P[2][1] - P[1][1])), dmax = Math.max(3, short * 0.09);
@@ -215,6 +236,10 @@
     if (encl.length) pick = encl.sort((a, b) => b.score - a.score || b.area - a.area)[0];
     // Chaque côté est poussé vers l'extérieur tant qu'un bord parallèle bien suivi s'y trouve (jusqu'à 9 % de la largeur) :
     // sur fond clair, le bord jaune → illustration ressort mieux que le bord de la carte, juste à côté.
+    // Rectangle qui n'a pas le format carte (Méga-Dracaufeu EX du 06/12/2026 : bande entre le cartouche du nom et l'attaque,
+    // prise pour une carte couchée) : on suit ses deux côtés qui sont des bords de la carte jusqu'au bout, et on garde la carte entière.
+    const rat = Q => { const a = (len(Q[0], Q[1]) + len(Q[2], Q[3])) / 2, b = (len(Q[1], Q[2]) + len(Q[3], Q[0])) / 2; return Math.max(a, b) / Math.min(a, b); };
+    if (Math.abs(rat(pick.P) / RATIO - 1) > 0.06) { const pr = prolonger(E, pick.P); if (pr) pick = { ...pick, P: pr }; }
     let P = expandOut(E, pick.P);
     // Premier coin = en haut à gauche de la carte debout : le côté du haut est un petit côté
  if (len(P[0], P[1]) > len(P[1], P[2])) P = [P[1], P[2], P[3], P[0]];
@@ -298,7 +323,7 @@
   ctrLoad = function (file) {
     const r = new FileReader();
     r.onerror = loadFail;
-    r.onload = () => { const img0 = new Image(); img0.onerror = loadFail; img0.onload = () => shrink(img0, r.result, (img, src) => { try { nouveauRecto(); UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; const det = detectCorners(img); RD.src = src; RD.img = img; RD.q = det.q; RD.auto = det.ok; frameFrom(det.q, det.ok); RD.h0 = FR.h; CTR.zoom = 1; CTR.sx = CTR.sy = 0; CTR.ia = null; RD.open = true; render(); window.scrollTo(0, 0); } catch (e) { loadFail(); } }); img0.src = r.result; };
+    r.onload = () => { const img0 = new Image(); img0.onerror = loadFail; img0.onload = () => shrink(img0, r.result, (img, src) => { try { nouveauRecto(); UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; const det = detectCorners(img); RD.src = src; RD.img = img; RD.lock = new Set(); RD.q = det.q; RD.auto = det.ok; frameFrom(det.q, det.ok); RD.h0 = FR.h; CTR.zoom = 1; CTR.sx = CTR.sy = 0; CTR.ia = null; RD.open = true; render(); window.scrollTo(0, 0); } catch (e) { loadFail(); } }); img0.src = r.result; };
     r.readAsDataURL(file);
   };
   // Centrage : la carte redressée garde jusqu'à 1 600 px de large (900 avant le 28/11/2026). L'Analyse complète lit alors
@@ -335,7 +360,9 @@
     const W = RD.img.naturalWidth, H = RD.img.naturalHeight, P = q.map(([x, y]) => [x * W, y * H]), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
     FR.c = [P.reduce((t, p) => t + p[0], 0) / 4, P.reduce((t, p) => t + p[1], 0) / 4];
     FR.a = (Math.atan2(P[1][1] - P[0][1], P[1][0] - P[0][0]) + Math.atan2(P[2][1] - P[3][1], P[2][0] - P[3][0])) / 2;
-    const wt = len(P[0], P[1]), wb = len(P[3], P[2]), hl = len(P[0], P[3]), hr = len(P[1], P[2]);
+    let wt = len(P[0], P[1]), wb = len(P[3], P[2]), hl = len(P[0], P[3]), hr = len(P[1], P[2]);
+    // Carte couchée sur la photo (06/12/2026, Méga-Dracaufeu de Jérémie) : le cadre tourne d'un quart de tour pour la prendre debout
+    if (wt + wb > (hl + hr) * 1.15) { P.unshift(P.pop()); FR.a = (Math.atan2(P[1][1] - P[0][1], P[1][0] - P[0][0]) + Math.atan2(P[2][1] - P[3][1], P[2][0] - P[3][0])) / 2; wt = len(P[0], P[1]); wb = len(P[3], P[2]); hl = len(P[0], P[3]); hr = len(P[1], P[2]); }
     const cl = v => Math.max(-0.4, Math.min(0.4, v));
     FR.t = cl((wb - wt) / (wb + wt)); FR.s = cl((hl - hr) / (hl + hr));
     FR.h = (wt + wb) / 2 * RATIO; FR.q = Math.max(0.5, Math.min(1.5, (hl + hr) / 2 / FR.h)); FR.w = 1;
@@ -401,6 +428,10 @@
     // alors le rectangle au format carte, s'il est net.
     const dehors = ok && q.some(([x, y]) => x < -0.005 || x > 1.005 || y < -0.005 || y > 1.005);
     if (cov < 0.6 || dehors) { const f = findCard(RD.img); if (f && (f.score > cov || dehors && f.score >= 0.9)) { q = f.q; ok = true; } }
+    // Le cadre trouvé n'est qu'une moitié d'une carte couchée (même hauteur, deux fois moins large) : on prend la carte entière
+    else if (ok) { const f = findCard(RD.img), aire = Q => { const Z = Q.map(([x, y]) => [x * W, y * H]); return Math.abs(Z.reduce((t, p, k) => { const n = Z[(k + 1) % 4]; return t + p[0] * n[1] - n[0] * p[1]; }, 0)) / 2; };
+      if (f && f.score >= 0.75) { const r = aire(f.q) / (aire(q) || 1), cx = q.reduce((t, p) => t + p[0], 0) / 4, cy = q.reduce((t, p) => t + p[1], 0) / 4, xs = f.q.map(p => p[0]), ys = f.q.map(p => p[1]);
+        if (r > 1.5 && r < 2.6 && cx > Math.min(...xs) && cx < Math.max(...xs) && cy > Math.min(...ys) && cy < Math.max(...ys)) q = f.q; } }
     // Carte posée sur un carton ou dans une toploader : on prend la carte (coins arrondis) ; sinon, carte dans un boîtier gradé ?
     let carte = null; // la carte trouvée dans son fond : déjà calée sur son bord, le recalage fin pourrait repartir sur le fond
     if (ok) { const v = versCarte(q); if (v) q = carte = v; else if (!dejaCarte(q)) { const b = dansBoitier(RD.img, q); if (b) q = b.q; } }
@@ -562,12 +593,19 @@
   /* Le cadre au format carte reste fixe à l'écran ; c'est la photo qui bouge, grandit et tourne dessous
      (comme le recadrage d'une photo de profil). FR décrit où tombe le cadre sur la photo d'origine. */
   const LZ = 4; // grossissement des loupes
-  // Petit picto d'une carte avec le coin montré par la loupe en vert
-  const cornerIcon = i => { const c = [['M1.5 8V4Q1.5 1.5 4 1.5H8'], ['M10 1.5H14Q16.5 1.5 16.5 4V8'], ['M16.5 16V20Q16.5 22.5 14 22.5H10'], ['M8 22.5H4Q1.5 22.5 1.5 20V16']][i][0];
-    return `<svg width="16" height="22" viewBox="0 0 18 24" aria-hidden="true"><rect x="1.5" y="1.5" width="15" height="21" rx="2.5" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1.6"/><path d="${c}" fill="none" stroke="var(--gain)" stroke-width="3" stroke-linecap="round"/></svg>`; };
   // Une loupe par coin, posée à côté de son coin (deux au-dessus de la photo, deux en dessous)
-  const lp = i => `<div class="rd-lp"><canvas class="rd-loupe" data-i="${i}"></canvas><span class="rd-lb rd-lb${i}" aria-label="${T(['Coin en haut à gauche', 'Coin en haut à droite', 'Coin en bas à droite', 'Coin en bas à gauche'][i])}">${cornerIcon(i)}</span></div>`;
+  // Quatre petites flèches par loupe : chaque toucher pousse CE coin d'un cran (appui long = répète), demande du 05/12/2026
+  const CHEV = r => `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" style="transform:rotate(${r}deg)"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const fleches = i => [['u', 90, 'Haut'], ['d', -90, 'Bas'], ['l', 0, 'Gauche'], ['r', 180, 'Droite']].map(([k, r, n]) => `<button type="button" class="rd-ca rd-ca-${k}" data-rc="${i}" data-k="${k}" aria-label="${T(n)}">${CHEV(r)}</button>`).join('');
+  // Cadenas : un coin bien placé ne bouge plus par accident (demande du 05/12/2026)
+  const LK = o => `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="${o ? 'M5.5 7V5a2.5 2.5 0 0 1 4.9-.7' : 'M5.5 7V5a2.5 2.5 0 0 1 5 0v2'}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+  const lp = i => { const on = RD.lock.has(i); return `<div class="rd-lp${on ? ' lock' : ''}"><canvas class="rd-loupe" data-i="${i}" aria-label="${T(['Coin en haut à gauche', 'Coin en haut à droite', 'Coin en bas à droite', 'Coin en bas à gauche'][i])}"></canvas>${fleches(i)}<button type="button" class="rd-lk" data-rl="${i}" aria-pressed="${on}" aria-label="${T(on ? 'Déverrouiller ce coin' : 'Verrouiller ce coin')}">${LK(!on)}</button></div>`; };
   function view() { return pmSliders(view0()); }
+  // Consigne qui suit l'avancée : d'abord verrouiller un coin bien placé, puis caler les autres (demande du 06/12/2026)
+  const aide = () => { const n = RD.lock.size;
+    if (!n) return `<b class="rd-n">1</b> ${T('Verrouille d’abord le coin le mieux placé')} <i class="rd-lki">${LK(true)}</i>`;
+    if (n < 4) return `<b class="rd-n">2</b> ${T('Cale les autres coins avec leurs flèches ou les bords')}`;
+    return `✓ ${T('Les 4 coins sont calés : valide')}`; };
   // Calage ouvert depuis « Scanner une carte » (scanner-carte.js) : pas d'étape « Mesurer », on revient au scan (29/11/2026)
   const scanEnCours = () => !!(window.CallItScanner && window.CallItScanner.SC && window.CallItScanner.SC.recal);
   // Chaque curseur a un − à gauche et un + à droite pour avancer d'un cran
@@ -577,15 +615,15 @@
     return `<div class="top top-start">${backBtn()}<h1 class="title">${T('Caler la carte')}</h1></div>
     <div class="pad stack" style="gap:12px">
       ${scanEnCours() ? '' : `<div class="rd-step"><span class="rd-dot on">1</span><b>${T('Caler la carte')}</b><span class="rd-sep"></span><span class="rd-dot">2</span><span>${T('Mesurer')}</span></div>`}
-      <div class="rd-cal stack" style="gap:10px"><div class="rd-crow">${lp(0)}<div class="rd-mid"><div class="rd-state${RD.auto ? ' ok' : ''}">${RD.auto ? '✓ ' + T('Carte trouvée') : T('Carte pas trouvée')}</div><button class="btn small" data-rd="snap">⌖ ${T('Recaler tout seul')}</button></div>${lp(1)}</div>
-      <div class="rd-view" id="rdview"><canvas id="rdcv"></canvas><svg class="rd-frame" id="rdframe"><path class="rd-dim" fill-rule="evenodd"/><path class="rd-fr"/><g class="rd-hs">${[0, 1, 2, 3].map(i => `<g class="rd-h" data-i="${i}"><circle class="rd-h-o" r="17"/><circle class="rd-h-i" r="8"/></g>`).join('')}</g></svg></div>
-      <div class="rd-crow">${lp(3)}<div class="rd-mid small rd-aide">${T('Tire un rond sur le coin de la carte')}<span>${T('1 doigt : déplacer · 2 doigts : agrandir, tourner')}</span></div>${lp(2)}</div></div>
-      <div class="row" style="gap:8px;justify-content:center"><label class="btn small">${T('Changer la photo')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label><button class="btn primary" data-rd="ok">${T('Valider')}</button></div>
+      <div class="rd-cal stack${RD.lock.size ? '' : ' rd-l0'}" style="gap:10px"><div class="rd-crow">${lp(0)}<div class="rd-mid"><div class="rd-state${RD.auto ? ' ok' : ''}">${RD.auto ? '✓ ' + T('Carte trouvée') : T('Carte pas trouvée')}</div><span class="small rd-aide" id="rdaide">${aide()}</span></div>${lp(1)}</div>
+      <div class="rd-view${RD.lock.size ? ' lk' : ''}" id="rdview"><canvas id="rdcv"></canvas><svg class="rd-frame" id="rdframe"><path class="rd-dim" fill-rule="evenodd"/><path class="rd-fr"/><g class="rd-es">${[0, 1, 2, 3].map(i => `<g class="rd-e" data-e="${i}"><rect class="rd-e-o" x="-22" y="-14" width="44" height="28" rx="14"/><rect class="rd-e-i" x="-13" y="-3.5" width="26" height="7" rx="3.5"/></g>`).join('')}</g><g class="rd-hs">${[0, 1, 2, 3].map(i => `<g class="rd-h" data-i="${i}"><circle class="rd-h-o" r="17"/><circle class="rd-h-i" r="8"/></g>`).join('')}</g></svg></div>
+      <div class="rd-crow">${lp(3)}<div class="rd-mid"><button class="btn primary" data-rd="ok">${T('Valider')}</button><div class="rd-outils"><button class="linkbtn" data-rd="snap" aria-label="${T('Recaler tout seul')}">⌖ ${T('Recaler')}</button>${undoBtn('c').replace('btn small', 'linkbtn')}</div></div>${lp(2)}</div></div>
+      <div class="row" style="gap:8px;justify-content:center"><label class="btn small">${T('Changer la photo')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div>
       ${CTR.img ? `<button class="linkbtn" data-rd="back" style="align-self:center">${T(scanEnCours() ? 'Revenir au scan' : 'Revenir à la mesure')}</button>` : ''}
       <details class="rd-fin"${RD.fin ? ' open' : ''}><summary>${T('Réglages fins')}</summary><div class="stack" style="gap:12px;margin-top:10px">
       <label class="rd-slider"><span>${T('Échelle')}</span><input type="range" id="rdscale" min="-100" max="100" step="1" value="0"><b class="num" id="rdzoom">×1</b></label>
       <label class="rd-slider"><span>${T('Angle')}</span><input type="range" id="rdangle" min="-300" max="300" step="1" value="${Math.round(deg * 10)}"><b class="num" id="rddeg">${deg}°</b></label>
-      <div class="rd-nudge"><div class="row" style="justify-content:space-between;align-items:center"><span class="small">${T('Ajuster doucement')}</span>${undoBtn('c')}</div>
+      <div class="rd-nudge"><div class="row" style="justify-content:space-between;align-items:center"><span class="small">${T('Ajuster doucement')}</span></div>
         <div class="rd-nb">${[[['l', '←'], ['r', '→'], ['u', '↑'], ['d', '↓']]].map(g => `<span class="rd-grp">${g.map(([k, s]) => `<button class="btn small" data-rn="${k}" aria-label="${k}">${s}</button>`).join('')}</span>`).join('')}</div></div>
       <div class="rd-incl">
         <div class="row" style="justify-content:space-between;align-items:center"><b class="small">${T('Inclinaison')}</b>${FR.t || FR.s || FR.q !== 1 || (FR.w || 1) !== 1 || FR.d ? `<button class="btn small" data-rd="flat">${T('Remettre à plat')}</button>` : ''}</div>
@@ -632,7 +670,10 @@
     const cv = document.getElementById('rdcv'), r = fit(cv), ctx = cv.getContext('2d');
     ctx.setTransform(r, 0, 0, r, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, G.vw, G.vh); ctx.save(); paint(ctx, G); ctx.restore();
     const C = coinsEcran(G), fr = document.getElementById('rdframe');
-    fr.querySelectorAll('.rd-h').forEach(h => { const p = C[+h.dataset.i]; h.setAttribute('transform', `translate(${p[0]} ${p[1]})`); h.classList.toggle('on', !!(CD && CD.i === +h.dataset.i)); });
+    fr.querySelectorAll('.rd-h').forEach(h => { const p = C[+h.dataset.i]; h.setAttribute('transform', `translate(${p[0]} ${p[1]})`); h.classList.toggle('on', !!(CD && CD.i === +h.dataset.i) || RD.hl === +h.dataset.i); h.classList.toggle('lk', RD.lock.has(+h.dataset.i)); });
+    fr.querySelectorAll('.rd-e').forEach(h => { const i = +h.dataset.e, a = C[i], b = C[(i + 1) % 4], ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+      h.setAttribute('transform', `translate(${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2}) rotate(${ang})`); h.classList.toggle('on', !!(CD && CD.e === i));
+      h.classList.toggle('lk', RD.lock.has(i) && RD.lock.has((i + 1) % 4)); });
     fr.setAttribute('viewBox', `0 0 ${G.vw} ${G.vh}`); const rp = roundPath(C, G.fw * 0.05); fr.querySelector('.rd-fr').setAttribute('d', rp);
     fr.querySelector('.rd-dim').setAttribute('d', `M0 0H${G.vw}V${G.vh}H0Z ${rp}`);
     document.querySelectorAll('canvas.rd-loupe').forEach(el => {
@@ -650,6 +691,13 @@
   // Déplacer la photo de (dx, dy) pixels d'écran ; tourner/agrandir la photo autour du centre du cadre
   const movePhoto = (dx, dy, k) => { const ca = Math.cos(FR.a), sa = Math.sin(FR.a); FR.c = [FR.c[0] - (ca * dx - sa * dy) / k, FR.c[1] - (sa * dx + ca * dy) / k]; };
   const PTS = new Map(); let g0 = null, CD = null;
+  // Le doigt est-il sur le rond d'un coin libre ?
+  const coinPres = e => { const G = geo(); if (!G) return false; const R0 = G.v.getBoundingClientRect(), x = e.clientX - R0.left, y = e.clientY - R0.top;
+    return coinsEcran(G).some((p, j) => !RD.lock.has(j) && Math.hypot(p[0] - x, p[1] - y) < 30) || bordPres(G, x, y) >= 0; };
+  // Poignée au milieu d'un bord (06/12/2026) : on pousse tout le bord, seulement de travers (il reste parallèle à lui-même)
+  const bordPres = (G, x, y) => { const C = coinsEcran(G); let i = -1, dmin = 26;
+    C.forEach((a, j) => { const b = C[(j + 1) % 4]; if (RD.lock.has(j) && RD.lock.has((j + 1) % 4)) return; const d = Math.hypot((a[0] + b[0]) / 2 - x, (a[1] + b[1]) / 2 - y); if (d < dmin) { dmin = d; i = j; } });
+    return i; };
   // Coin déplacé seul : l'écart du coin (FR.d) est compté dans le repère du cadre, en hauteurs de cadre ;
   // à l'écran il vaut écart × FR.h × échelle, et la loupe grossit LZ fois : le coin suit le doigt dans la loupe.
   document.addEventListener('pointermove', e => {
@@ -658,7 +706,11 @@
     // Rond sur la photo : le coin suit le doigt. Loupe : la photo suit le doigt sous la croix fixe (comme sur la grande vue),
     // donc le coin bouge en sens inverse ; avant, la photo partait à l'opposé du doigt dans la loupe (« inversé », 29/11).
     const D = (FR.d || [[0, 0], [0, 0], [0, 0], [0, 0]]).map(p => p.slice()), f = CD.rond ? 1 / (G.k * FR.h) : -1 / (LZ * G.k * FR.h);
-    D[CD.i] = [D[CD.i][0] + dx * f, D[CD.i][1] + dy * f]; FR.d = D; refresh();
+    if (CD.e != null) { // bord : seulement la part du geste perpendiculaire au bord, appliquée à ses deux coins libres
+      const C = coinsEcran(G), a = C[CD.e], b = C[(CD.e + 1) % 4], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], pr = (dx * n[0] + dy * n[1]) * f;
+      [CD.e, (CD.e + 1) % 4].forEach(j => { if (!RD.lock.has(j)) D[j] = [D[j][0] + n[0] * pr, D[j][1] + n[1] * pr]; });
+    } else D[CD.i] = [D[CD.i][0] + dx * f, D[CD.i][1] + dy * f];
+    FR.d = D; refresh();
   });
   const cdUp = e => { if (CD && e.pointerId === CD.id) { CD = null; refresh(); saveSoon(); } };
   document.addEventListener('pointerup', cdUp); document.addEventListener('pointercancel', cdUp);
@@ -667,21 +719,49 @@
     if (v.length >= 2) { const [p, q] = v; return { two: true, d: Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ang: Math.atan2(q[1] - p[1], q[0] - p[0]), m: [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] }; }
     return { two: false, m: v[0] };
   };
+  /* Défiler la page ne bouge plus rien (06/12/2026, « faudra vérifier qu'en scrollant tout ne dégage pas ») : au doigt, la
+     photo, ses ronds et les loupes laissent défiler la page ; un geste ne part que si le doigt reste posé un instant
+     (CTR_HOLD, comme les traits du centrage) avant de glisser, ou si deux doigts se posent (agrandir, tourner). */
+  const HOLD = typeof CTR_HOLD === 'number' ? CTR_HOLD : 220;
+  let RW = null; // doigt posé, geste pas encore décidé
+  const vise = t => t && t.closest && (t.closest('#rdview') || t.closest('canvas.rd-loupe'));
   document.addEventListener('pointerdown', e => {
+    if (!RD.open || e.pointerType !== 'touch' || !vise(e.target)) return;
+    if (RW && RW.id !== e.pointerId && !CD) { const w = RW; RW = null; downReel(w.ev); downReel(e); return; } // 2e doigt : on agrandit / tourne
+    if (CD || PTS.size) { downReel(e); return; }
+    RW = { id: e.pointerId, t0: e.timeStamp, x: e.clientX, y: e.clientY, ev: { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, target: e.target, preventDefault() {} } };
+  });
+  document.addEventListener('pointermove', e => {
+    if (!RW || e.pointerId !== RW.id) return;
+    if (Math.hypot(e.clientX - RW.x, e.clientY - RW.y) < 4) return;
+    const w = RW; RW = null; if (e.timeStamp - w.t0 < HOLD) return; // parti tout de suite : la page défile
+    downReel(w.ev);
+  });
+  ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, e => { if (RW && e.pointerId === RW.id) RW = null; }));
+  document.addEventListener('touchstart', e => { if (RD.open && e.touches.length >= 2 && vise(e.target) && e.cancelable) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (RD.open && (CD || PTS.size) && e.cancelable) e.preventDefault(); }, { passive: false });
+  document.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') downReel(e); });
+  function downReel(e) {
     if (!RD.open || !e.target.closest) return;
     const onView = e.target.closest('#rdview'), lp = e.target.closest('canvas.rd-loupe'); if (!onView && !lp) return;
+    push('c'); RD.main = true;
+    // Un coin verrouillé : la photo ne glisse plus (sinon tous les coins bougeraient avec elle), le doigt fait défiler la page
+    if (onView && RD.lock.size && !coinPres(e)) return;
     e.preventDefault();
     // Dans une loupe, le doigt déplace seulement CE coin du cadre (les trois autres restent en place)
+    if (lp && RD.lock.has(+lp.dataset.i)) return;
     if (lp) { CD = { id: e.pointerId, i: +lp.dataset.i, xy: [e.clientX, e.clientY] }; try { lp.setPointerCapture(e.pointerId); } catch (er) {} return; }
     // Un doigt posé sur un rond de coin (ou tout près) : on tire ce coin seul, pour suivre un bord penché
     const G = geo();
     if (G && !PTS.size) {
       const R0 = G.v.getBoundingClientRect(), x = e.clientX - R0.left, y = e.clientY - R0.top, C = coinsEcran(G);
-      let i = -1, dmin = 30; C.forEach((p, j) => { const d = Math.hypot(p[0] - x, p[1] - y); if (d < dmin) { dmin = d; i = j; } });
+      let i = -1, dmin = 30; C.forEach((p, j) => { const d = Math.hypot(p[0] - x, p[1] - y); if (d < dmin && !RD.lock.has(j)) { dmin = d; i = j; } });
       if (i >= 0) { CD = { id: e.pointerId, i, xy: [e.clientX, e.clientY], rond: true }; try { G.v.setPointerCapture(e.pointerId); } catch (er) {} refresh(); return; }
+      const be = bordPres(G, x, y);
+      if (be >= 0) { CD = { id: e.pointerId, e: be, xy: [e.clientX, e.clientY], rond: true }; try { G.v.setPointerCapture(e.pointerId); } catch (er) {} refresh(); return; }
     }
     PTS.set(e.pointerId, { xy: [e.clientX, e.clientY], gain: 1 }); g0 = gesture();
-  });
+  }
   document.addEventListener('pointermove', e => {
     const pt = PTS.get(e.pointerId); if (!pt || !g0) return; pt.xy = [e.clientX, e.clientY];
     const G = geo(); if (!G) return; const g = gesture();
@@ -724,7 +804,7 @@
   const rpStep = (k, d) => { FR[k] = clampP((FR[k] || 0) + d * 0.005); padShow(); refresh(); };
   // Ordinateur : molette = échelle, Maj + molette = angle
   document.addEventListener('wheel', e => {
-    if (!RD.open || !(e.target.closest && e.target.closest('#rdview'))) return; e.preventDefault();
+    if (!RD.open || RD.lock.size || !(e.target.closest && e.target.closest('#rdview'))) return; e.preventDefault();
     if (e.shiftKey) FR.a += (e.deltaY > 0 ? 1 : -1) * Math.PI / 1800; else FR.h *= e.deltaY > 0 ? 1.01 : 0.99; refresh();
   }, { passive: false });
   window.addEventListener('resize', () => { if (RD.open) refresh(); });
@@ -736,7 +816,32 @@
     else if (k === 'in') FR.h /= 1.004; else if (k === 'out') FR.h *= 1.004;
     refresh();
   };
-  let rnT = null; const rnStop = () => { clearTimeout(rnT); clearInterval(rnT); rnT = null; };
+  let rnT = null, hlT = null; const rnStop = () => { clearTimeout(rnT); clearInterval(rnT); rnT = null; };
+  // Flèche d'une loupe : le coin bouge d'un demi-point d'écran dans le sens de la flèche, son rond s'allume sur la photo
+  const coinPas = (i, k) => {
+    if (RD.lock.has(i)) return; const G = geo(); if (!G) return; const f = 0.5 / (G.k * FR.h), v = { u: [0, -f], d: [0, f], l: [-f, 0], r: [f, 0] }[k];
+    const D = (FR.d || [[0, 0], [0, 0], [0, 0], [0, 0]]).map(p => p.slice()); D[i] = [D[i][0] + v[0], D[i][1] + v[1]]; FR.d = D;
+    RD.hl = i; clearTimeout(hlT); hlT = setTimeout(() => { RD.hl = null; if (RD.open) refresh(); }, 700); refresh();
+  };
+  document.addEventListener('pointerdown', e => {
+    const b = RD.open && e.target.closest && e.target.closest('[data-rc]'); if (!b) return; e.preventDefault();
+    const i = +b.dataset.rc, k = b.dataset.k; rnStop();
+    // Au doigt : le pas part au lâcher, ou après un appui immobile ; un doigt qui fait défiler la page ne pousse pas le coin
+    if (e.pointerType === 'touch') { RC = { id: e.pointerId, i, k, x: e.clientX, y: e.clientY, rep: false }; rnT = setTimeout(() => { if (!RC) return; RC.rep = true; coinPas(i, k); rnT = setInterval(() => coinPas(i, k), 50); }, 400); return; }
+    coinPas(i, k); rnT = setTimeout(() => { rnT = setInterval(() => coinPas(i, k), 50); }, 350);
+  });
+  let RC = null;
+  document.addEventListener('pointermove', e => { if (RC && e.pointerId === RC.id && Math.hypot(e.clientX - RC.x, e.clientY - RC.y) > 8) { RC = null; rnStop(); } });
+  document.addEventListener('pointerup', e => { if (RC && e.pointerId === RC.id) { const c = RC; RC = null; if (!c.rep) { push('c'); RD.main = true; coinPas(c.i, c.k); saveSoon(); } } }, true);
+  document.addEventListener('pointercancel', e => { if (RC && e.pointerId === RC.id) { RC = null; rnStop(); } });
+  document.addEventListener('pointerup', () => { if (RD.open && RD.hl != null) saveSoon(); });
+  document.addEventListener('click', e => {
+    const b = RD.open && e.target.closest && e.target.closest('[data-rl]'); if (!b) return;
+    const i = +b.dataset.rl, on = !RD.lock.has(i); if (on) RD.lock.add(i); else RD.lock.delete(i);
+    const box = b.closest('.rd-lp'); box.classList.toggle('lock', on); b.setAttribute('aria-pressed', on);
+    b.setAttribute('aria-label', T(on ? 'Déverrouiller ce coin' : 'Verrouiller ce coin')); b.innerHTML = LK(!on); const v = document.getElementById('rdview'); if (v) v.classList.toggle('lk', RD.lock.size > 0);
+    const ai = document.getElementById('rdaide'); if (ai) ai.innerHTML = aide(); const cal = document.querySelector('.rd-cal'); if (cal) cal.classList.toggle('rd-l0', !RD.lock.size); refresh();
+  });
   document.addEventListener('pointerdown', e => {
     const b = RD.open && e.target.closest && e.target.closest('[data-rn]'); if (!b) return; e.preventDefault();
     rnStop(); nudge(b.dataset.rn); rnT = setTimeout(() => { rnT = setInterval(() => nudge(b.dataset.rn), 50); }, 350);
@@ -838,8 +943,8 @@
   document.addEventListener('pointerdown', e => {
     if (route() !== 'centrage' || !e.target.closest) return;
     // Un geste à la main sur le cadre : l'image partagée ne dira plus « Photo redressée automatiquement » (vu sur la Mew, 29/11/2026)
-    if (RD.open) { if (e.target.closest('#rdview, canvas.rd-loupe, [data-rn], [data-rp], #rdpad, .rd-slider input, [data-rd="flat"], .rs-pm')) { push('c'); RD.main = true; } }
-    else if (CTR.L && e.target.closest('#ctrwrap, #ctrloupe, [data-act="ctrnudge"]')) push('m');
+    if (RD.open) { if (e.target.closest('[data-rn], [data-rc], [data-rp], #rdpad, .rd-slider input, [data-rd="flat"], .rs-pm')) { push('c'); RD.main = true; } }
+    else if (CTR.L && e.target.closest('#ctrwrap, #ctrloupe, #vcloupe, [data-act="ctrnudge"]')) push('m');
   }, true);
   document.addEventListener('keydown', e => { if (RD.open && e.target.closest && e.target.closest('.rd-slider input')) push('c'); }, true);
   const refreshUndo = () => document.querySelectorAll('[data-rd="undo"]').forEach(b => { b.disabled = !UNDO[b.dataset.k].length; });
@@ -870,6 +975,7 @@
   const sansEchec = f => { if (f && f.ia && (f.ia.err || f.ia.wait)) { f = { ...f }; delete f.ia; } return f; };
   function save() {
     if (!CTR.img && !RD.src) return;
+    if (window.CallItAnnonce && CallItAnnonce.actif()) return; // photo d'un vendeur eBay : jamais gardée (licence eBay, 04/12/2026)
     const faces = {}; for (const k of ['recto', 'verso']) faces[k] = k === CTR.side ? null : { ...sansEchec(CTR.faces[k] || {}), rd: RDF[k] || null };
     const w = { at: Date.now(), side: CTR.side, key: CTR.key, img: CTR.img, L: CTR.L, sel: CTR.sel, rd: rdSnap(), open: RD.open, faces };
     try { idbDo('readwrite', st => st.put(JSON.parse(JSON.stringify(w)), 'work')).catch(() => {}); } catch (e) { /* stockage indisponible */ }
@@ -903,9 +1009,10 @@
           RDT++; UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; CTR.ia = null; CTR.zoom = 1; CTR.sx = CTR.sy = 0;
           await pause(); const det = detectCorners(img); RD.src = src; RD.img = img; RD.q = det.q; RD.auto = det.ok;
           await pause(); frameFrom(det.q, det.ok); RD.h0 = FR.h; await pause();
-          if (!det.ok) { RD.open = true; done({ ok: false }); return; }
           const W = img.naturalWidth, H = img.naturalHeight; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]);
-          apply(true, () => done({ ok: true }));
+          // Coins pas trouvés (08/12/2026, Jérémie : « caler la carte et faire le centrage à la suite, sans sortir ») : la photo
+          // est calée au mieux tout de suite, et « Caler la carte » s'ouvrira juste avant les traits de cette face
+          apply(true, () => done({ ok: !!det.ok, aCaler: !det.ok }));
         } catch (e) { ko(); }
       })); img0.src = r.result; };
       r.readAsDataURL(file);

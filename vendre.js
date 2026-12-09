@@ -254,7 +254,7 @@
   function view(c) {
     const top = `<div class="top">${backBtn()}<h1 class="title">${F('Vendre ma carte')}</h1></div>`;
 
-    if (!c) return `${top}<div class="pad note">${F('Carte introuvable.')}</div>`;
+    if (!c) return `${top}${impasse(F('Choisis la carte à vendre dans ta collection.'), [['#/collection', 'Voir ma collection']])}`;
     if (!V.lang || !(c.langs || []).includes(V.lang)) V.lang = (c.langs && c.langs[0]) || null;
     if (!['ebay', 'fb', 'vinted', 'autre'].includes(V.where) && !paList().includes(V.where)) V.where = 'ebay';
     if (V.where !== 'ebay') V.fmt = 'fixe';
@@ -273,7 +273,7 @@
 
     const s2 = `<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-vd-chk="post" ${V.post ? 'checked' : ''}><span>${F('Envoi par la poste')}</span>${V.post ? `<input class="fld" data-vd-in="ship" inputmode="decimal" value="${esc(String(V.ship).replace('.', ','))}" style="width:90px;margin-left:auto" aria-label="${F('Frais de port')}"><span class="small">${esc(cur)}</span>` : ''}</label>
         <label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-vd-chk="hand" ${V.hand ? 'checked' : ''}><span>${F('Remise en main propre')}</span></label>
-        ${V.hand ? `<input class="fld" data-vd-in="cities" placeholder="${F('Villes ou lieux, ex. Rome, Bracciano, salon de Milan')}" value="${esc(V.cities)}">` : ''}
+        ${V.hand ? `<input class="fld" data-vd-in="cities" placeholder="${F('Villes ou lieux, ex. Rome, Florence, salon de Milan')}" value="${esc(V.cities)}">` : ''}
         <div class="small">${F('Ces informations sont ajoutées à la description.')}</div>`;
     const sum2 = [V.post ? F('Envoi {0}', +V.ship > 0 ? money(+V.ship, cur) : F('offert')) : '', V.hand ? (V.cities.trim() ? F('Main propre : {0}', V.cities.trim()) : F('Main propre')) : ''].filter(Boolean).join(' · ') || F('À choisir');
 
@@ -335,7 +335,7 @@
       document.body.dataset.face = G() ? 'galerie' : 'marche';
       const c = BYKEY.get(keyOf());
       if (c && c.key !== lastKey) { lastKey = c.key; step = 1; }
-      app.innerHTML = view(c); document.title = tr('Vendre ma carte') + ' · CallIt!';
+      app.innerHTML = view(c) + tabs('collection'); document.title = tr('Vendre ma carte') + ' · CallIt!';
       return;
     }
     baseRender(keepFocus);

@@ -1,7 +1,22 @@
 package com.callitcards.app;
 
 import android.annotation.SuppressLint;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.app.Service;
+import android.content.pm.ServiceInfo;
+import android.graphics.Bitmap;
+import android.hardware.display.DisplayManager;
+import android.hardware.display.VirtualDisplay;
+import android.media.Image;
+import android.media.ImageReader;
+import android.media.projection.MediaProjection;
+import android.media.projection.MediaProjectionManager;
+import android.util.Base64;
+import android.util.DisplayMetrics;
+import java.io.ByteArrayOutputStream;
+import java.nio.ByteBuffer;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -32,10 +47,14 @@ import android.widget.TextView;
    La toucher ouvre un petit panneau qui affiche la page https://callitcards.com/#/bulle :
    on tape un numéro ou un nom de carte et la cote s'affiche. Tout le contenu du panneau est du code web,
    donc il se règle et s'améliore sans nouvelle version de l'appli.
-   Rien n'est lu à l'écran ici : la bulle ne voit pas l'appli du dessous.
+   Rien n'est lu à l'écran sans l'utilisateur : « Mesurer la carte à l'écran » (04/12/2026) demande l'accord d'Android
+   (« Partager l'écran », une seule appli ou tout l'écran), puis UNE image par toucher, envoyée à la page de la bulle
+   qui mesure le centrage sur le téléphone. Aucune image n'est gardée ni envoyée ailleurs.
    Le panneau parle à l'appli par l'objet JavaScript « CallItBulleNatif » (réduire, fermer, taille, transparence). */
 public class BulleService extends Service {
     static final String FERMER = "com.callitcards.app.BULLE_FERMER";
+    static final String CAPTURE_REPONSE = "com.callitcards.app.BULLE_CAPTURE";
+    private static final String CANAL = "bulle-ecran";
     static final String PAGE = "https://callitcards.com/#/bulle";
     static volatile boolean active = false;
 
@@ -47,12 +66,18 @@ public class BulleService extends Service {
     private WebView web;
     private WindowManager.LayoutParams lpPastille, lpPanneau;
     private boolean ouvert = false;
+    // Partage d'écran (une fois accordé, il dure tant que la bulle est ouverte ou que l'utilisateur ne l'arrête pas)
+    private MediaProjection projection;
+    private VirtualDisplay ecran;
+    private ImageReader lecteur;
+    private boolean enCapture = false;
 
     @Override public IBinder onBind(Intent i) { return null; }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && FERMER.equals(intent.getAction())) { stopSelf(); return START_NOT_STICKY; }
+        if (intent != null && CAPTURE_REPONSE.equals(intent.getAction())) { accord(intent); return START_NOT_STICKY; }
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) { stopSelf(); return START_NOT_STICKY; }
         if (pastille == null) creer();
         else if (!ouvert) ouvrir();
@@ -137,6 +162,7 @@ public class BulleService extends Service {
         int w = getResources().getDisplayMetrics().widthPixels - dp(24);
         if ("s".equals(taille)) return new int[]{Math.min(w, dp(250)), dp(300)};
         if ("l".equals(taille)) return new int[]{Math.min(w, dp(340)), dp(520)};
+        if ("xl".equals(taille)) return new int[]{w, Math.round(getResources().getDisplayMetrics().heightPixels * 0.72f)}; // mesure du centrage
         return new int[]{Math.min(w, dp(300)), dp(400)};
     }
 
@@ -183,8 +209,8 @@ public class BulleService extends Service {
         @JavascriptInterface public void fermer() { ui.post(BulleService.this::stopSelf); }
         @JavascriptInterface public void taille(String t) {
             ui.post(() -> {
-                String v = "s".equals(t) || "l".equals(t) ? t : "m";
-                prefs.edit().putString("taille", v).apply();
+                String v = "s".equals(t) || "l".equals(t) || "xl".equals(t) ? t : "m";
+                if (!"xl".equals(v)) prefs.edit().putString("taille", v).apply(); // « xl » ne dure que le temps d'une mesure
                 int[] d = dimensions(v); lpPanneau.width = d[0]; lpPanneau.height = d[1];
                 if (panneau.getParent() != null) wm.updateViewLayout(panneau, lpPanneau);
             });
@@ -214,10 +240,112 @@ public class BulleService extends Service {
             });
         }
         @JavascriptInterface public boolean estNatif() { return true; }
+        // « Mesurer la carte à l'écran » : une image de l'écran, sans la bulle, renvoyée à la page (CallItBulle.capture)
+        @JavascriptInterface public void capturer() { ui.post(BulleService.this::capturer); }
+        @JavascriptInterface public boolean peutCapturer() { return Build.VERSION.SDK_INT >= 26; }
+    }
+
+    /* ---------- Mesurer la carte à l'écran ---------- */
+    private void capturer() {
+        if (enCapture) return;
+        if (projection == null) {
+            // Première fois (ou partage arrêté) : Android demande l'accord à l'utilisateur
+            Intent i = new Intent(this, CaptureActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+            try { startActivity(i); } catch (Exception e) { renvoyer(null, "accord"); }
+            return;
+        }
+        prendre();
+    }
+
+    private void accord(Intent intent) {
+        int code = intent.getIntExtra("code", 0);
+        Intent donnees = intent.getParcelableExtra("donnees");
+        if (code != android.app.Activity.RESULT_OK || donnees == null) { renvoyer(null, "refus"); return; }
+        try {
+            premierPlan();
+            MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+            projection = mpm.getMediaProjection(code, donnees);
+            if (projection == null) { arreterPartage(); renvoyer(null, "refus"); return; }
+            projection.registerCallback(new MediaProjection.Callback() {
+                @Override public void onStop() { ui.post(BulleService.this::arreterPartage); }
+            }, ui);
+            DisplayMetrics m = getResources().getDisplayMetrics();
+            lecteur = ImageReader.newInstance(m.widthPixels, m.heightPixels, PixelFormat.RGBA_8888, 2);
+            ecran = projection.createVirtualDisplay("callit-bulle", m.widthPixels, m.heightPixels, m.densityDpi,
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, lecteur.getSurface(), null, ui);
+            // L'accord vient d'être donné : on prend l'image tout de suite (l'utilisateur a touché « Mesurer »)
+            ui.postDelayed(this::prendre, 500);
+        } catch (Exception e) { arreterPartage(); renvoyer(null, "erreur"); }
+    }
+
+    private void premierPlan() {
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CANAL) == null)
+            nm.createNotificationChannel(new NotificationChannel(CANAL, "Bulle CallIt!", NotificationManager.IMPORTANCE_LOW));
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CANAL) : new Notification.Builder(this);
+        Notification n = b.setSmallIcon(R.drawable.ic_stat_callit).setContentTitle("CallIt! mesure la carte à l'écran")
+            .setContentText("Une image seulement quand tu touches « Mesurer ». Rien n'est gardé.").setOngoing(true).build();
+        if (Build.VERSION.SDK_INT >= 29) startForeground(42, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+        else startForeground(42, n);
+    }
+
+    // Une image : la bulle se cache le temps de la prise, pour ne pas se voir elle-même
+    private void prendre() {
+        if (lecteur == null) { renvoyer(null, "erreur"); return; }
+        enCapture = true;
+        if (pastille != null) pastille.setVisibility(View.INVISIBLE);
+        if (panneau != null) panneau.setVisibility(View.INVISIBLE);
+        try { Image vieille = lecteur.acquireLatestImage(); if (vieille != null) vieille.close(); } catch (Exception e) { }
+        ui.postDelayed(() -> lire(0), 350);
+    }
+
+    private void lire(int essai) {
+        Image im = null;
+        try { im = lecteur != null ? lecteur.acquireLatestImage() : null; } catch (Exception e) { }
+        if (im == null && essai < 6) { ui.postDelayed(() -> lire(essai + 1), 150); return; }
+        String data = null;
+        if (im != null) {
+            try {
+                Image.Plane p = im.getPlanes()[0];
+                ByteBuffer buf = p.getBuffer();
+                int w = im.getWidth(), h = im.getHeight(), px = p.getPixelStride(), ligne = p.getRowStride();
+                Bitmap large = Bitmap.createBitmap(ligne / px, h, Bitmap.Config.ARGB_8888);
+                large.copyPixelsFromBuffer(buf);
+                Bitmap bmp = Bitmap.createBitmap(large, 0, 0, w, h);
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                bmp.compress(Bitmap.CompressFormat.JPEG, 92, out);
+                data = "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+                if (bmp != large) bmp.recycle();
+                large.recycle();
+            } catch (Exception e) { data = null; }
+            finally { im.close(); }
+        }
+        enCapture = false;
+        if (panneau != null) panneau.setVisibility(View.VISIBLE);
+        if (!ouvert) ouvrir(); else if (pastille != null) pastille.setVisibility(View.GONE);
+        renvoyer(data, data == null ? "erreur" : null);
+    }
+
+    private void renvoyer(String data, String erreur) {
+        if (web == null) return;
+        if (!ouvert) ouvrir();
+        String js = "window.CallItBulle && window.CallItBulle.capture && window.CallItBulle.capture("
+            + (data == null ? "null" : "'" + data + "'") + "," + (erreur == null ? "null" : "'" + erreur + "'") + ")";
+        web.evaluateJavascript(js, null);
+    }
+
+    private void arreterPartage() {
+        try { if (ecran != null) ecran.release(); } catch (Exception e) { }
+        try { if (lecteur != null) lecteur.close(); } catch (Exception e) { }
+        try { if (projection != null) projection.stop(); } catch (Exception e) { }
+        ecran = null; lecteur = null; projection = null; enCapture = false;
+        try { if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE); else stopForeground(true); } catch (Exception e) { }
+        if (pastille != null && !ouvert) pastille.setVisibility(View.VISIBLE);
     }
 
     @Override
     public void onDestroy() {
+        arreterPartage();
         active = false;
         try { if (pastille != null && pastille.getParent() != null) wm.removeView(pastille); } catch (Exception e) { }
         try { if (panneau != null && panneau.getParent() != null) wm.removeView(panneau); } catch (Exception e) { }

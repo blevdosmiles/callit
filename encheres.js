@@ -220,6 +220,12 @@
     history.replaceState(null, '', location.pathname + location.search + '#/annonce');
     const got = fromShare([q.get('lien'), q.get('texte')].filter(Boolean).join(' '), q.get('titre'));
     Object.assign(chk, { url: got.url, title: got.title, price: '', ref: null, editing: false, err: got.url ? '' : F('Le lien partagé n’est pas une annonce eBay.') });
+    titreAuto();
+  }
+  // Lien sans titre (copié depuis le navigateur) : le titre vient de l'annonce elle-même, par l'API d'eBay (04/12/2026)
+  function titreAuto() {
+    const A = window.CallItAnnonce, id = A && chk.url && !chk.title && A.numeroDe(chk.url); if (!id) return;
+    A.lire(id, A.domaineDe(chk.url)).then(a => { if (a && a.titre && !chk.title && isCheck()) { chk.title = a.titre; chk.ref = null; chk.err = ''; render(); } });
   }
   // Jauge : où tombe le prix de l'annonce par rapport au maximum conseillé et à la cote
   function gauge(ref) {
@@ -284,6 +290,7 @@
       ${showForm ? form : `<div class="en-src small"><span>${esc(chk.title)}</span><button class="linkbtn small" type="button" data-en-chk="edit">${F('Modifier')}</button></div>`}
       ${!ref ? `<div class="note">${F('Dans l’appli eBay, touche « Partager » sur une annonce puis choisis CallIt! : tu vois tout de suite la cote de la carte et le prix à ne pas dépasser. Tu peux aussi coller le titre de l’annonce ici.')}</div>` : ''}
       ${result}
+      ${chk.url && window.CallItAnnonce ? CallItAnnonce.blocAnnonce(chk.url, c && c.key) : ''}
     </div>`;
   }
 
@@ -404,7 +411,8 @@
     const fd = new FormData(ev.target), title = String(fd.get('title') || '').trim(), u = String(fd.get('url') || '').trim();
     const got = u ? fromShare(u, title) : { url: '', title };
     Object.assign(chk, { title: title || got.title, url: got.url, ref: null, editing: false, err: u && !got.url ? F('Colle le lien d’une annonce eBay (il commence par https://www.ebay.).') : '' });
-    if (!chk.title) chk.err = F('Écris le titre de l’annonce, par exemple Dracaufeu 4/102.');
+    if (!chk.title && chk.url && window.CallItAnnonce && CallItAnnonce.numeroDe(chk.url)) titreAuto(); // le titre vient de l'annonce
+    else if (!chk.title) chk.err = F('Écris le titre de l’annonce, par exemple Dracaufeu 4/102.');
     draw2();
   });
   document.addEventListener('submit', ev => { if (ev.target.dataset && ev.target.dataset.enForm && isHere()) { ev.preventDefault(); submit(ev.target); } });
@@ -417,13 +425,13 @@
     if (isCheck()) {
       if (/[?&](lien|texte)=/.test(location.hash)) { takeCheck(); window.scrollTo(0, 0); }
       document.body.dataset.face = G() ? 'galerie' : 'marche';
-      app.innerHTML = checkView(); document.title = tr('Vérifier une annonce eBay') + ' · CallIt!';
+      app.innerHTML = checkView() + tabs(''); document.title = tr('Vérifier une annonce eBay') + ' · CallIt!';
       return;
     }
     if (isHere()) {
       const shared = /[?&](lien|texte)=/.test(location.hash); if (shared) takeShare();
       document.body.dataset.face = G() ? 'galerie' : 'marche';
-      app.innerHTML = view(); document.title = tr('Mes enchères') + ' · CallIt!';
+      app.innerHTML = view() + tabs(''); document.title = tr('Mes enchères') + ' · CallIt!';
       if (shared) { window.scrollTo(0, 0); const f = app.querySelector('[data-en-form] input[name="left"]'); if (f && st.draft) f.focus(); }
       return;
     }

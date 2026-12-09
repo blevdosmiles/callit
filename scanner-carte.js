@@ -15,7 +15,7 @@
   const param = k => new URLSearchParams(location.hash.split('?')[1] || '').get(k) || '';
   const FACES = ['recto', 'verso'], MAXD = 6;
   // files : la photo d'origine de chaque face (la reconnaissance la lit telle quelle) ; det : les détails { id, url, th, face }
-  const SC = { busy: '', files: {}, det: [], recal: '', depart: null };
+  const SC = { busy: '', files: {}, det: [], recal: '', depart: null, aCaler: {} };
   // Après le scan : une seule case « L'ajouter à ma collection » (parcours carte unique validé par Jérémie le 29/11/2026 ; elle remplace
   // le choix « Ma collection / Analyse / Les deux »). Le résultat est toujours le même : « Ma carte » (ma-carte.js). Choix gardé sur l'appareil.
   let AJOUT = true; try { const b = localStorage.getItem('callit.scanAjout'); if (b === '0') AJOUT = false; } catch (e) { /* stockage indisponible */ }
@@ -33,7 +33,7 @@
   function neuf(key) {
     if (typeof ctrRepart === 'function') ctrRepart();
     CTR.key = key || ''; CTR.first = false; CTR.lang = ''; CTR.ed1Vu = ''; SC.fixe = key || '';
-    SC.files = {}; SC.det = []; SC.busy = ''; SC.recal = ''; SC.cle = false; SC.sans = false; SC.autre = false; SC.lireApres = null; CTR.scan = false;
+    SC.files = {}; SC.det = []; SC.busy = ''; SC.recal = ''; SC.aCaler = {}; SC.cle = false; SC.sans = false; SC.autre = false; SC.lireApres = null; CTR.scan = false;
   }
 
   /* ---------- La carte, validée dès le recto ---------- */
@@ -55,7 +55,11 @@
     if (route() === 'scanner') render();
   }
   // Tampon « Edition 1 » repéré par la lecture (runScan) : « 1re édition » est cochée pour cet exemplaire, avec un mot pour vérifier
-  function edition1(st) { if (st && st.ed1 && st.ed1 === CTR.key) { CTR.first = true; CTR.ed1Vu = CTR.key; } }
+  // Langue lue sur la carte (attaques, « Weakness »…) : la langue de l'exemplaire est choisie toute seule (07/12/2026)
+  function edition1(st) {
+    if (st && st.ed1 && st.ed1 === CTR.key) { CTR.first = true; CTR.ed1Vu = CTR.key; }
+    if (st && st.langue && !CTR.lang && st.results && st.results[0] && st.results[0].key === CTR.key) CTR.lang = st.langue;
+  }
   const stLu = () => (typeof scanState !== 'undefined' && scanState && scanState.reste ? scanState : null);
   const enLecture = () => { const st = stLu(); return !!(st && (st.status === 'lecture' || st.status === 'ia')); };
   function carte() {
@@ -88,14 +92,16 @@
     SC.files[f] = file; if (window.CallItEtape) CallItEtape('parcours/2-photo-' + f);
     // La lecture de la carte part une fois la photo en place : jamais pendant le calage (son render() refermait le calage et
     // la photo du recto était perdue, 30/11/2026). Coins pas trouvés : elle part au retour sur cet écran.
-    if (res.ok) { if (CTR.img) CTR.okd.add(CTR.img); render(); if (f === 'recto') lireCarte(file); return; }
+    // Coins pas trouvés : la photo est calée au mieux et marquée « à caler » ; la personne la cale juste avant ses traits
+    SC.aCaler[f] = !!res.aCaler;
+    if (res.ok || res.aCaler) { if (CTR.img && res.ok) CTR.okd.add(CTR.img); render(); if (f === 'recto') lireCarte(file); if (SC.det.length) redevine().then(render); return; }
     if (f === 'recto') SC.lireApres = file;
-    ouvrirCalage(); // coins pas trouvés : la personne cale la carte elle-même
+    ouvrirCalage();
   }
   // Le calage est l'écran de #/analyse (redresse.js) ; en revenant de lui, render() nous ramène ici
   function ouvrirCalage() { SC.recal = CTR.side; location.hash = '#/analyse' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); }
   async function recaler(f) {
-    if (SC.busy) return; face(f);
+    if (SC.busy) return; face(f); SC.aCaler[f] = false;
     // Le calage gardé de cette face revient en un instant (redresse.js) : on l'attend avant d'ouvrir l'écran
     for (let k = 0; k < 40 && !(R().recaler && R().recaler()); k++) await new Promise(r => setTimeout(r, 25));
     if (R().ouvert && R().ouvert()) ouvrirCalage();
@@ -121,20 +127,34 @@
   /* ---------- Détails : tels quels, 2 000 px au plus, une vignette ; la face se devine aux couleurs ---------- */
   const charge = src => new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = src; });
   const lire = file => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(file); });
-  // Couleurs d'une image en 4 × 4 × 4 cases, normalisées (le dos bleu d'une carte Pokémon se distingue bien de sa face)
-  function couleurs(im) {
-    const c = document.createElement('canvas'); c.width = 48; c.height = 48;
-    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, 48, 48);
-    const d = g.getImageData(0, 0, 48, 48).data, h = new Float32Array(64);
-    for (let i = 0; i < d.length; i += 4) h[(d[i] >> 6) * 16 + (d[i + 1] >> 6) * 4 + (d[i + 2] >> 6)]++;
-    for (let i = 0; i < 64; i++) h[i] /= 48 * 48;
-    return h;
+  // Teintes d'une image (24 teintes + sombre + gris), sur la carte seule quand ses bords sont connus (06/12/2026, Jérémie :
+  // « on n'est pas censé reconnaître le verso avec tout le bleu et la Pokéball ? ». L'ancienne comparaison en cases RVB, sur toute
+  // la photo avec la table ou le boîtier, donnait des écarts proches de 0 ; en teintes et sur la carte seule, mesuré sur le Gengar
+  // gradé : coins et bord du verso +0,12 à +0,43, recto −0,10 à −0,33, un seul coin du recto à 0).
+  function teintes(im, L) {
+    const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
+    let x = 0, y = 0, w = W, h = H;
+    if (L && L[3] > L[0] && L[7] > L[4]) { x = L[0] / 100 * W; y = L[4] / 100 * H; w = (L[3] - L[0]) / 100 * W; h = (L[7] - L[4]) / 100 * H; }
+    const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, x, y, w, h, 0, 0, 64, 64);
+    const d = g.getImageData(0, 0, 64, 64).data, t = new Float32Array(26);
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i] / 255, gg = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), dl = mx - mn;
+      if (mx < 0.12) { t[24]++; continue; } if (dl / mx < 0.08) { t[25]++; continue; }
+      let hu = mx === r ? ((gg - b) / dl) % 6 : mx === gg ? (b - r) / dl + 2 : (r - gg) / dl + 4; hu = (hu * 60 + 360) % 360;
+      t[Math.floor(hu / 15) % 24]++;
+    }
+    for (let i = 0; i < 26; i++) t[i] /= 4096;
+    return t;
   }
-  const commun = (a, b) => { let s = 0; for (let i = 0; i < 64; i++) s += Math.min(a[i], b[i]); return s; };
-  async function devine(im) {
-    const v = imgOf('verso'), r = imgOf('recto'); if (!v || !r) return 'recto';
-    try { const h = couleurs(im), [ir, iv] = await Promise.all([charge(r), charge(v)]); return commun(h, couleurs(iv)) > commun(h, couleurs(ir)) ? 'verso' : 'recto'; } catch (e) { return 'recto'; }
+  const commun = (a, b) => { let s = 0; for (let i = 0; i < 24; i++) s += Math.min(a[i], b[i]); return s; };
+  const bordsDe = f => (f === CTR.side ? CTR.L : (CTR.faces[f] || {}).L) || null;
+  // Écart (verso − recto) : proche de 0 = on ne sait pas
+  async function ecart(im) {
+    const [ir, iv] = await Promise.all([charge(imgOf('recto')), charge(imgOf('verso'))]), h = teintes(im);
+    return commun(h, teintes(iv, bordsDe('verso'))) - commun(h, teintes(ir, bordsDe('recto')));
   }
+
   // Type deviné : la carte entière sur la photo = sous la lampe (2 au plus par face), sinon un gros plan. La personne peut changer.
   function devineType(c, f) {
     let entiere = false; try { const d = R().detectCorners && R().detectCorners(c); entiere = !!(d && d.ok); } catch (e) { entiere = false; }
@@ -151,8 +171,8 @@
         const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
         const th = document.createElement('canvas'); th.width = 120; th.height = 120;
         const s2 = Math.max(120 / c.width, 120 / c.height); th.getContext('2d').drawImage(c, (120 - c.width * s2) / 2, (120 - c.height * s2) / 2, c.width * s2, c.height * s2);
-        const url = c.toDataURL('image/jpeg', 0.9), f = await devine(c), im2 = await charge(url);
-        SC.det.push({ id: 'd' + (++NUM), url, th: th.toDataURL('image/jpeg', 0.85), face: f, type: devineType(im2, f) });
+        const url = c.toDataURL('image/jpeg', 0.9), e = imgOf('verso') && imgOf('recto') ? await ecart(c).catch(() => 0) : -1, f = e > 0 ? 'verso' : 'recto', im2 = await charge(url);
+        SC.det.push({ id: 'd' + (++NUM), url, th: th.toDataURL('image/jpeg', 0.85), face: f, deux: e !== -1 && Math.abs(e) < 0.08, type: devineType(im2, f) });
       } catch (e) { rate++; }
     }
     SC.busy = ''; render();
@@ -200,7 +220,7 @@
     dlg.addEventListener('pointerup', lache); dlg.addEventListener('pointercancel', lache);
     dlg.addEventListener('click', e => {
       const fb = e.target.closest('[data-scf-face]');
-      if (fb) { e.preventDefault(); x.face = fb.dataset.scfFace; draw(); return; }
+      if (fb) { e.preventDefault(); x.face = fb.dataset.scfFace; x.faceChoisie = true; x.deux = false; draw(); return; }
       const tb = e.target.closest('[data-scf-type]');
       if (tb) {
         e.preventDefault(); const t = tb.dataset.scfType, f = imgOf('verso') ? x.face : 'recto';
@@ -220,7 +240,7 @@
 
   /* ---------- Le bouton ---------- */
   // Les détails de chaque face (sans verso, tous avec le recto)
-  const parFace = () => { const v = !!imgOf('verso'), o = { recto: [], verso: [] }; SC.det.forEach(x => o[v ? x.face : 'recto'].push(x)); return o; };
+  const parFace = () => { const v = !!imgOf('verso'), o = { recto: [], verso: [] }; SC.det.forEach(x => { if (v && x.deux && x.type === 'gros') { o.recto.push(x); o.verso.push(x); } else o[v ? x.face : 'recto'].push(x); }); return o; };
   const iaOk = () => !!(window.CallItIA && CallItIA.ready());
   // Les détails de la face déjà lus, à l'identique (rien de nouveau : on montre le résultat sans relancer)
   const idsLus = f => { const L = window.CallItLumiere && CallItLumiere.etat(f), d = L && L.fait; return d ? d.ids : ''; };
@@ -246,13 +266,21 @@
     if (SC.busy || !imgOf('recto')) return;
     SC.ajout = AJOUT; SC.lu = true; if (window.CallItEtape) CallItEtape('parcours/3-mesurer-le-centrage');
     if (SC.ajout && CTR.key && typeof BYKEY !== 'undefined') ajouteCarte(BYKEY.get(CTR.key));
-    // Les traits se vérifient sur l'écran du centrage : rien n'est validé d'avance, sauf une face déjà analysée
-    // … sauf une face dont la personne a déjà validé les traits (01/12/2026, Jérémie : « je dois encore revalider le centrage »)
-    FACES.forEach(f => { const i = imgOf(f); if (i && !lu(f) && !(CTR.vu && CTR.vu.has(i))) CTR.okd.delete(i); });
-    CTR.scan = true; face('recto'); location.hash = '#/centrage' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : '');
+    // Les traits s'affichent toujours, même pour une face déjà vérifiée ou analysée (08/12/2026, Jérémie) : déjà en place, « C'est bon » suffit
+    FACES.forEach(f => { const i = imgOf(f); if (i) CTR.okd.delete(i); });
+    CTR.scan = true; face('recto'); await calerAvant('recto'); location.hash = '#/centrage' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : '');
+  }
+  // Une face « à caler » : « Caler la carte » s'ouvre avant ses traits ; « Valider » mène tout droit aux traits (#/centrage)
+  // Le calage gardé de la face revient un instant après le changement de face (redresse.js) : on l'attend
+  async function calerAvant(f) {
+    if (!SC.aCaler[f] || !R().recaler) return false;
+    for (let k = 0; k < 60; k++) { if (CTR.side === f && R().recaler()) { SC.aCaler[f] = false; return true; } await new Promise(r => setTimeout(r, 25)); }
+    return false;
   }
   async function scanner() {
     if (SC.busy || !imgOf('recto')) return;
+    // Une photo pas encore calée ne part pas à l'analyse : d'abord caler puis vérifier les traits, à la suite
+    if (FACES.some(f => SC.aCaler[f] && imgOf(f))) { mesurer(); return; }
     FACES.forEach(f => { const i = imgOf(f); if (i) CTR.okd.add(i); });
     SC.ajout = AJOUT; SC.lu = true; if (window.CallItEtape) CallItEtape('parcours/4-lancer-l-analyse');
     const fichier = SC.files.recto || await enFile(imgOf('recto'));
@@ -270,9 +298,20 @@
     analyser();
   }
   // Photos sous la lampe : recalées sur la photo à plat de leur face (lumiere.js) ; carte pas retrouvée = gros plan
+  // Face de chaque détail redevinée dès que le recto et le verso sont là (06/12/2026 : les pastilles restaient « R » jusqu'au
+  // lancement). Choisie par la personne : on garde. Pas sûr : « R·V », le détail partira avec les deux faces.
+  async function redevine() {
+    for (const x of SC.det) { x.deux = false; if (!imgOf('verso') || !imgOf('recto') || x.faceChoisie) continue;
+      try { const e = await ecart(await charge(x.url)); x.face = e > 0 ? 'verso' : 'recto'; x.deux = Math.abs(e) < 0.08; } catch (e) { x.deux = true; } }
+  }
   async function preparer() {
-    const o = parFace(), prep = SC.prep = { recto: { p: [], g: [] }, verso: { p: [], g: [] } };
     SC.busy = 'prep'; render(); await souffle();
+    // La face de chaque détail est redevinée au lancement, avec le recto et le verso enfin là (05/12/2026, Mew de Francesco :
+    // 4 coins du verso ajoutés avant le verso étaient restés « R » et partaient avec le recto). Choisie par la personne : on garde.
+    // Pas sûr (écart sous 0,08 en teintes) : le détail part avec les deux faces, l'IA écarte celui
+    // qui montre l'autre face (consigne BORDS_GROS).
+    await redevine();
+    const o = parFace(), prep = SC.prep = { recto: { p: [], g: [] }, verso: { p: [], g: [] } };
     for (const f of FACES) for (const x of trie(o[f])) {
       if (x.type === 'lampe' && prep[f].p.length < 2 && window.CallItLumiere && CallItLumiere.lampe) {
         if (!x.al || x.alPour !== imgOf(f)) { x.al = null; try { const a = await CallItLumiere.lampe(x.url, f); if (a) { a.id = x.id; x.al = a; x.alPour = imgOf(f); } } catch (e) { x.al = null; } }
@@ -347,13 +386,13 @@
   function bloc(f) {
     const img = imgOf(f), busy = SC.busy === f, off = SC.busy ? ' disabled' : '';
     const choix = `<span class="scn-acts">${tel() ? `<label class="scn-b">${CAM} ${T('Photo')}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${off}></label>` : ''}<label class="scn-b">${IMG} ${T(tel() ? 'Choisir' : 'Choisir une photo')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>`;
-    const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `<img src="${img}" alt=""><button type="button" class="scn-tourne" data-sc="tourne" data-v="${f}" aria-label="${T('Retourner')}" title="${T('Retourner')}"${off}>↻</button><span class="scn-ok" aria-hidden="true">✓</span>` : `<span class="scn-vide">${CARTE}${choix}</span>`;
+    const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `<img src="${img}" alt=""><button type="button" class="scn-tourne" data-sc="tourne" data-v="${f}" aria-label="${T('Retourner')}" title="${T('Retourner')}"${off}>↻</button>${SC.aCaler[f] ? `<span class="scn-acaler">${T('À caler')}</span>` : '<span class="scn-ok" aria-hidden="true">✓</span>'}` : `<span class="scn-vide">${CARTE}${choix}</span>`;
     const fait = img && !busy ? `<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recaler')}</button><label class="scn-b soft">${T('Changer')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>` : '';
     return `<div class="scn-face" data-scdrop="${f}"><div class="scn-h"><b>${T(f === 'recto' ? 'Recto' : 'Verso')}</b>${f === 'verso' ? `<span>${T('Facultatif')}</span>` : ''}</div><div class="scn-slot${img && !busy ? ' plein' : ''}">${slot}</div>${fait}</div>`;
   }
   function details() {
     const n = SC.det.length, busy = SC.busy === 'det', off = SC.busy ? ' disabled' : '', v = !!imgOf('verso');
-    const ths = SC.det.map((x, i) => `<button type="button" class="scn-th" data-sc="voir" data-i="${i}" aria-label="${esc(T('Détail {0}', i + 1))}"${off}><img src="${x.th}" alt="">${v ? `<small>${x.face === 'verso' ? 'V' : 'R'}</small>` : ''}${x.type === 'lampe' ? `<i class="scn-lampe" aria-label="${esc(T('Angles'))}">${LAMPE}</i>` : ''}</button>`).join('');
+    const ths = SC.det.map((x, i) => `<button type="button" class="scn-th" data-sc="voir" data-i="${i}" aria-label="${esc(T('Détail {0}', i + 1))}"${off}><img src="${x.th}" alt="">${v ? `<small>${x.deux && x.type === 'gros' ? 'R·V' : x.face === 'verso' ? 'V' : 'R'}</small>` : ''}${x.type === 'lampe' ? `<i class="scn-lampe" aria-label="${esc(T('Angles'))}">${LAMPE}</i>` : ''}</button>`).join('');
     const plus = busy ? '<span class="scn-th scn-plus"><span class="lum-spin" aria-hidden="true"></span></span>'
       : n < MAXD ? `<label class="scn-th scn-plus" aria-label="${esc(T('Ajouter'))}"><span aria-hidden="true">+</span><input type="file" accept="image/*" multiple class="sr" data-scdet="1"${off}></label>` : '';
     const vides = Array.from({ length: Math.max(0, MAXD - n - 1) }, () => '<span class="scn-th scn-libre"></span>').join('');
@@ -478,7 +517,7 @@
   };
   // Depuis le résultat du scan (« Analyser son état ») : la même photo devient le recto
   window.CallItScanner = {
-    SC, neuf, traits, analyser, imgOf, iaOk, ajouteCarte, lu, lancer: scanner, etapes,
+    SC, neuf, traits, analyser, imgOf, iaOk, ajouteCarte, lu, lancer: scanner, etapes, calerAvant,
     depuisScan(file, key) { neuf(key); location.hash = '#/scanner' + (key ? '?carte=' + encodeURIComponent(key) : ''); setTimeout(() => charger('recto', file), 80); },
   };
   if (route() === 'scanner') render();
