@@ -127,7 +127,7 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
     if (!v) return base ? { ...base, liste: [], total: 0, brutes: { n: 0 }, gradees: { n: 0 }, psa: {}, psa1: {}, exemple: null, exempleGradee: null, langue } : null;
     filtre = `categoryId:${cat},${base.aspectLangue}:{${v.valeur}}`;
   }
-  const cle = new Request(`https://cache.callitcards.com/ebay11?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}${cat === CAT_SCELLE ? "&s=3" : ""}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay13?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}${cat === CAT_SCELLE ? "&s=3" : ""}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
@@ -189,6 +189,29 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
   };
   const psa = parNote(gradees.filter(i => !PREMIERE.test(i.title || '') && !SHADOWLESS.test(i.title || '')));
   const psa1 = parNote(gradees.filter(i => PREMIERE.test(i.title || '')));
+  // « Chez un même vendeur » (Mes envies, 09/12/2026) : pour chaque vendeur, son annonce non gradée la moins chère
+  // et sa PSA 8, 9 ou 10 la moins chère (édition illimitée, sans erreur d'impression). L'appli regroupe ensuite
+  // les cartes de la liste d'envies par vendeur. Rien n'est gardé côté CallIt! au-delà du cache de 6 h.
+  const tBrutes = prix(false), plancher = tBrutes.length >= 5 ? mediane(tBrutes) / 4 : 0;
+  const parVendeur = new Map();
+  for (const i of items) {
+    if (i.price.currency !== devise || !i.seller || !i.seller.username) continue;
+    const g = i.conditionId === GRADEE ? notePSA(i.title) : 0;
+    if (g === null) continue;
+    if (g && (PREMIERE.test(i.title || '') || SHADOWLESS.test(i.title || '') || ERREUR.test(i.title || ''))) continue;
+    if (!g && +i.price.value < plancher) continue;
+    const k = i.seller.username + '|' + g, o = parVendeur.get(k);
+    if (o && o.prix <= +i.price.value) continue;
+    parVendeur.set(k, { u: i.seller.username, g, prix: +i.price.value, url: i.itemWebUrl, id: i.legacyItemId || null,
+      pays: (i.itemLocation && i.itemLocation.country) || null, av: vendeur(i) });
+  }
+  // Prix moyen demandé par note PSA (sans les 10 % d'annonces les plus chères et les moins chères), pour juger une gradée
+  const moyPSA = {};
+  for (const n of [10, 9, 8]) {
+    const t = gradees.filter(i => notePSA(i.title) === n && !PREMIERE.test(i.title || '') && !SHADOWLESS.test(i.title || '')).map(i => +i.price.value).sort((a, b) => a - b);
+    const c = Math.floor(t.length / 10), u = t.slice(c, t.length - c);
+    if (u.length) moyPSA[n] = { moy: arrondi(u.reduce((a, b) => a + b, 0) / u.length), n: t.length };
+  }
   // Langues présentes dans les annonces (avec leur nombre), pour les boutons de l'appli
   const asp = ((d.refinement || {}).aspectDistributions || []).find(a => NOM_LANGUE.test(a.localizedAspectName || ''));
   const langues = [];
@@ -202,6 +225,7 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
     langues: base ? base.langues : langues, // filtrée : on garde la liste complète pour les boutons
     total: d.total || 0, // toutes les annonces trouvées par eBay (pas seulement les 100 lues)
     brutes: resume(prix(false)), gradees: resume(prix(true)), psa, psa1,
+    vendeurs: [...parVendeur.values()].sort((a, b) => a.prix - b.prix).slice(0, 80), moyPSA,
     lu: new Date().toISOString(),
     // L'annonce non gradée la moins chère ; le lien partenaire est ajouté par l'appli.
     exemple: fiche(moinsCher),
