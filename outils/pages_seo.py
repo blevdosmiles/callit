@@ -143,13 +143,13 @@ TX = {
   "cameos": "Caméos",
   "cameos_d": "Les cartes où {name} apparaît sans en être le sujet.",
   "cameos_src": "Liste des caméos : {src}.",
-  "gratuit": "Gratuit, sans installation",
+  "gratuit": "Collection et centrage gratuits",
   "feat": "Dans l'appli",
   "feats": [
    [
     "Scanner un album",
     "/#/scan",
-    "Passe ton classeur devant la caméra : les cartes sont reconnues une à une et ajoutées à ta collection."
+    "Photographie tes cartes à la suite : elles sont reconnues, puis tu valides leur ajout à ta collection."
    ],
    [
     "Centrage",
@@ -185,13 +185,13 @@ TX = {
   "cameos": "Cameos",
   "cameos_d": "Cards where {name} appears without being the main Pokémon.",
   "cameos_src": "Cameo list: {src}.",
-  "gratuit": "Free, nothing to install",
+  "gratuit": "Free collection and centring",
   "feat": "In the app",
   "feats": [
    [
     "Scan a binder",
     "/#/scan",
-    "Hold your binder in front of the camera: cards are recognised one by one and added to your collection."
+    "Photograph your cards one after another: they are recognised, then you confirm adding them to your collection."
    ],
    [
     "Centring",
@@ -227,13 +227,13 @@ TX = {
   "cameos": "Cameos",
   "cameos_d": "Karten, auf denen {name} zu sehen ist, ohne die Hauptfigur zu sein.",
   "cameos_src": "Cameo-Liste: {src}.",
-  "gratuit": "Kostenlos, ohne Installation",
+  "gratuit": "Sammlung und Zentrierung kostenlos",
   "feat": "In der App",
   "feats": [
    [
     "Album scannen",
     "/#/scan",
-    "Halte dein Album vor die Kamera: Die Karten werden nacheinander erkannt und deiner Sammlung hinzugefügt."
+    "Fotografiere deine Karten nacheinander: Sie werden erkannt, dann bestätigst du, dass sie in deine Sammlung kommen."
    ],
    [
     "Zentrierung",
@@ -269,13 +269,13 @@ TX = {
   "cameos": "Cameos",
   "cameos_d": "Las cartas en las que aparece {name} sin ser el protagonista.",
   "cameos_src": "Lista de cameos: {src}.",
-  "gratuit": "Gratis, sin instalación",
+  "gratuit": "Colección y centrado gratis",
   "feat": "En la app",
   "feats": [
    [
     "Escanear un álbum",
     "/#/scan",
-    "Pasa tu carpeta delante de la cámara: las cartas se reconocen una a una y se añaden a tu colección."
+    "Fotografía tus cartas una tras otra: se reconocen y luego confirmas que se añaden a tu colección."
    ],
    [
     "Centrado",
@@ -311,13 +311,13 @@ TX = {
   "cameos": "Cameo",
   "cameos_d": "Le carte in cui compare {name} senza esserne il protagonista.",
   "cameos_src": "Elenco dei cameo: {src}.",
-  "gratuit": "Gratis, senza installazione",
+  "gratuit": "Collezione e centratura gratis",
   "feat": "Nell'app",
   "feats": [
    [
     "Scansiona un album",
     "/#/scan",
-    "Passa il raccoglitore davanti alla fotocamera: le carte vengono riconosciute una a una e aggiunte alla tua collezione."
+    "Fotografa le tue carte una dopo l'altra: vengono riconosciute, poi confermi l'aggiunta alla tua collezione."
    ],
    [
     "Centratura",
@@ -609,7 +609,7 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
 <meta property="og:url" content="{SITE}{alts[l]}">
 <meta property="og:locale" content="{LOCALE[l]}">
 <meta name="twitter:card" content="summary">'''
-    foot = f'''<footer><p><a href="/{l}/set/">{e(t['allsets'])}</a> · <a href="/{l}/pokemon/">{e(t['allpoke'])}</a> · <a href="/{l}/{t['ill']}/">{e(t['allill'])}</a> · <a href="/{l}/{GDIR[l][0]}/">{e(GDIR[l][1])}</a> · <a href="/confidentialite.html">{e(t['privacy'])}</a></p>
+    foot = f'''<footer><p><a href="/{l}/set/">{e(t['allsets'])}</a> · <a href="/{l}/pokemon/">{e(t['allpoke'])}</a> · <a href="/{l}/{t['ill']}/">{e(t['allill'])}</a> · <a href="/{l}/{GDIR[l][0]}/">{e(GDIR[l][1])}</a> · <a href="/confidentialite.html">{e(t['privacy'])}</a> · <a href="https://www.instagram.com/callitcards/" rel="me noopener" target="_blank">Instagram</a></p>
 <p class="small">{e(t['legal'])}</p></footer>''' if not light else f'<footer><p class="small">{e(t["legal_short"])} <a href="/{l}/">CallIt!</a> · <a href="/{l}/{GDIR[l][0]}/">{e(GDIR[l][1])}</a></p></footer>'
     hdr = f'<span class="lg">{langsw}</span>' if not light else ''
     return marque(f'''<!doctype html>
