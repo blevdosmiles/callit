@@ -143,7 +143,7 @@ TX = {
   "cameos": "Caméos",
   "cameos_d": "Les cartes où {name} apparaît sans en être le sujet.",
   "cameos_src": "Liste des caméos : {src}.",
-  "gratuit": "Ajoute ta collection et mesure tes cartes gratuitement",
+  "gratuit": "Collection et centrage gratuits",
   "feat": "Dans l'appli",
   "feats": [
    [
@@ -185,7 +185,7 @@ TX = {
   "cameos": "Cameos",
   "cameos_d": "Cards where {name} appears without being the main Pokémon.",
   "cameos_src": "Cameo list: {src}.",
-  "gratuit": "Add your collection and measure your cards for free",
+  "gratuit": "Free collection and centring",
   "feat": "In the app",
   "feats": [
    [
@@ -227,7 +227,7 @@ TX = {
   "cameos": "Cameos",
   "cameos_d": "Karten, auf denen {name} zu sehen ist, ohne die Hauptfigur zu sein.",
   "cameos_src": "Cameo-Liste: {src}.",
-  "gratuit": "Erfasse deine Sammlung und miss deine Karten kostenlos",
+  "gratuit": "Sammlung und Zentrierung kostenlos",
   "feat": "In der App",
   "feats": [
    [
@@ -269,7 +269,7 @@ TX = {
   "cameos": "Cameos",
   "cameos_d": "Las cartas en las que aparece {name} sin ser el protagonista.",
   "cameos_src": "Lista de cameos: {src}.",
-  "gratuit": "Añade tu colección y mide tus cartas gratis",
+  "gratuit": "Colección y centrado gratis",
   "feat": "En la app",
   "feats": [
    [
@@ -311,7 +311,7 @@ TX = {
   "cameos": "Cameo",
   "cameos_d": "Le carte in cui compare {name} senza esserne il protagonista.",
   "cameos_src": "Elenco dei cameo: {src}.",
-  "gratuit": "Aggiungi la tua collezione e misura le tue carte gratis",
+  "gratuit": "Collezione e centratura gratis",
   "feat": "Nell'app",
   "feats": [
    [
