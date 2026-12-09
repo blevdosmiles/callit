@@ -30,7 +30,7 @@
 
   /* ---------- État de l'écran ---------- */
   const ASK_MIN = 5; // euros
-  const V = { askC: false, ask: null, gone: 0, view: 'setup', stream: null, err: '', busy: false, on: false, hint: '', again: null, photos: 0, pop: null, popT: 0 };
+  const V = { askC: false, ask: null, gone: 0, view: 'setup', stream: null, err: '', busy: false, on: false, hint: '', again: null, photos: 0, pop: null, popT: 0, ref: null, lastSig: null };
   let root = null;
 
   /* ---------- Caméra ---------- */
@@ -79,10 +79,51 @@
     return cv;
   }
 
+  /* Petite empreinte du cadre (16 × 22 gris, lumière égalisée) : sert à savoir si la carte a bougé ou changé, sans rien lire.
+     Mesures sur 40 photos (09/12/2026) : même carte tenue à la main ≈ 0,15-0,25 ; lumière ou bruit < 0,05 ;
+     deux cartes différentes ≥ 0,6 dans 95 % des cas. */
+  const SIG_W = 16, SIG_H = 22, BOUGE = 0.22, PAREIL = 0.45;
+  let sigCv = null;
+  function sigFrame() {
+    const vid = root && root.querySelector('#sc-video'), fr = root && root.querySelector('.sc-frame');
+    if (!vid || !fr || !vid.videoWidth) return null;
+    const vb = vid.getBoundingClientRect(), fb = fr.getBoundingClientRect();
+    const s = Math.max(vb.width / vid.videoWidth, vb.height / vid.videoHeight);
+    const ox = (vb.width - vid.videoWidth * s) / 2, oy = (vb.height - vid.videoHeight * s) / 2;
+    const sx = Math.max(0, (fb.left - vb.left - ox) / s), sy = Math.max(0, (fb.top - vb.top - oy) / s);
+    const sw = Math.min(vid.videoWidth - sx, fb.width / s), sh = Math.min(vid.videoHeight - sy, fb.height / s);
+    if (sw < 20 || sh < 20) return null;
+    if (!sigCv) { sigCv = document.createElement('canvas'); sigCv.width = SIG_W; sigCv.height = SIG_H; }
+    const g = sigCv.getContext('2d', { willReadFrequently: true });
+    g.drawImage(vid, sx, sy, sw, sh, 0, 0, SIG_W, SIG_H);
+    const px = g.getImageData(0, 0, SIG_W, SIG_H).data, n = SIG_W * SIG_H, a = new Float32Array(n);
+    let m = 0; for (let i = 0; i < n; i++) { a[i] = px[i * 4] * 0.3 + px[i * 4 + 1] * 0.59 + px[i * 4 + 2] * 0.11; m += a[i]; }
+    m /= n; let v = 0; for (let i = 0; i < n; i++) v += (a[i] - m) ** 2;
+    const sd = Math.sqrt(v / n) + 8; for (let i = 0; i < n; i++) a[i] = (a[i] - m) / sd;
+    return a;
+  }
+  const ecart = (a, b) => { if (!a || !b || a.length !== b.length) return 9; let d = 0; for (let i = 0; i < a.length; i++) d += Math.abs(a[i] - b[i]); return d / a.length; };
+  // La carte qu'on vient de traiter (ajoutée, passée, doublon refusé) : tant qu'elle reste dans le cadre, on ne la relit pas
+  const retenir = () => { V.ref = V.lastSig || null; };
+
   // Lit le cadre, encore et encore, tant que l'écran est ouvert
   async function loop() {
     while (V.on && isScan() && V.view === 'cam') {
       if (document.hidden || V.ask) { await wait(300); continue; }
+      /* Avant de lire (09/12/2026, Jérémie : « le scan continue si on ne déplace pas vite le téléphone ») :
+         1. la carte qu'on vient de traiter est toujours là → on ne relit rien, on attend la suivante ;
+         2. le cadre bouge (carte qu'on retire ou qu'on pose, téléphone qu'on déplace) → on attend qu'il soit immobile. */
+      const s1 = sigFrame();
+      if (s1 && V.ref) {
+        if (ecart(s1, V.ref) < PAREIL) { if (V.hint !== 'Carte suivante !') { V.hint = 'Carte suivante !'; drawHint(); } await wait(250); continue; }
+        V.ref = null; // une autre carte (ou plus de carte) dans le cadre
+      }
+      if (s1) {
+        await wait(160);
+        const s2 = sigFrame();
+        if (s2 && ecart(s1, s2) > BOUGE) { V.seen = null; await wait(120); continue; }
+        V.lastSig = s2 || s1;
+      }
       const cv = grabFrame();
       if (!cv) { await wait(300); continue; }
       try {
@@ -146,7 +187,7 @@
     const eds = [...im.group, ...(typeof scanSoeurs === 'function' ? scanSoeurs(im.group) : [])]; if (eds.length < 2) return im;
     try {
       const blob = src instanceof Blob ? src : await new Promise(ok => src.toBlob(ok, 'image/jpeg', 0.92));
-      const c = blob && await scanCode(blob, eds);
+      const c = blob && await scanCode(blob, eds, { large: 1200 });
       if (c) return { ...im, group: [c], list: [{ c, d: im.best }, ...im.list.filter(x => x.c !== c)], gap: Math.max(im.gap, 20), code: true };
     } catch (e) { /* on garde le dessin seul */ }
     return im;
@@ -177,9 +218,18 @@
   // Ordre des éditions au même dessin : celle que le dessin a vue de plus près, puis une édition normale avant une promo
   // (Kirlia M2a 070 plutôt que la promo M-P 067, 06/12/2026)
   const estPromo = c => /(^|-)P$|promo/i.test(String(c.set && c.set.id || '')) || /プロモ|promo/i.test(Object.values((c.set && c.set.name) || {}).join(' '));
+  /* Sets de la session : un album est rangé par set. Une carte au même dessin dans plusieurs sets (M2a, M1S, MC…) a la même
+     image partout : le dessin ne départage pas, mais le set des cartes déjà sûres de la session, si (09/12/2026, Jérémie :
+     « les M2a ne sont toujours pas reconnues »). Les 12 dernières cartes sûres comptent, les plus récentes d'abord. */
+  function setsSession() {
+    const m = new Map(), xs = SS.items.filter(it => it.reg).slice(-12);
+    xs.forEach((it, i) => { const c = BYKEY.get(it.key); if (c && c.set) m.set(c.set.id, (m.get(c.set.id) || 0) + 1 + i / 100); });
+    return m;
+  }
   function ordreRegion(im) {
     const vu = im && im.list ? im.list.map(x => x.c) : [], rang = c => { const i = vu.indexOf(c); return i < 0 ? 999 : i; };
-    return (a, b) => rang(a) - rang(b) || estPromo(a) - estPromo(b);
+    const ss = setsSession(), poids = c => ss.get(c.set && c.set.id) || 0;
+    return (a, b) => poids(b) - poids(a) || rang(a) - rang(b) || estPromo(a) - estPromo(b);
   }
   /* Région (japonaise ou occidentale) de la session, seulement d'après des preuves : la langue choisie en haut de l'écran,
      les cartes de la session dont la région était sûre (texte ou code lu, carte choisie à la main, carte qui n'existe que
@@ -232,10 +282,15 @@
     if (!reg) return jumelles(c).length ? null : c;
     // Bonne région et pas une promo : rien à changer. Une promo au même dessin qu'une carte de set : la carte de set,
     // sauf si le code imprimé (lu) a dit la promo.
-    if (c.set.reg === reg && !estPromo(c)) return c;
     const sg = sigCarte(c); if (!sg) return c;
     let xs = CARDS.filter(x => x !== c && !x.x && x.set && x.set.reg === reg && sigCarte(x) === sg);
-    if (c.set.reg === reg) xs = xs.filter(x => !estPromo(x));
+    if (c.set.reg === reg) {
+      // Bonne région : on change seulement pour la même carte dans un set de la session (M2a plutôt que M1S), ou une promo
+      // pour la carte de set
+      const ss = setsSession();
+      if (!estPromo(c) && ss.has(c.set.id)) return c;
+      xs = xs.filter(x => !estPromo(x) && (estPromo(c) || ss.has(x.set.id)));
+    }
     if (!xs.length) return c;
     xs.sort(ordreRegion(im));
     return xs[0];
@@ -250,6 +305,8 @@
     const kana = /[\u3040-\u30ff\u4e00-\u9faf]{2}/.test(String(text || ''));
     const west = !kana && WEST_WORDS.test(norm(text || '')), reg = SS.lang ? (ASIA.has(SS.lang) ? 'ja' : 'en') : kana ? 'ja' : west ? 'en' : (String(text || '').trim() ? 'ja' : '');
     if (reg) xs.sort((a, b) => (b.set.reg === reg) - (a.set.reg === reg));
+    // les sets de la session d'abord (album rangé par set)
+    { const ss = setsSession(); if (ss.size) xs.sort((a, b) => (ss.get(b.set.id) || 0) - (ss.get(a.set.id) || 0)); }
     // numéro « 102/193 » lu : cette édition d'abord
     if (typeof scanNumLu === 'function') xs.sort((a, b) => scanNumLu(b, text) - scanNumLu(a, text));
     return xs.slice(0, 6);
@@ -280,7 +337,7 @@
       const k = deuxRegions[0].key; V.seen = V.seen && V.seen.key === k ? { key: k, n: V.seen.n + 1 } : { key: k, n: 1 };
       if (V.seen.n < 2) { V.hint = 'Ne bouge pas…'; drawHint(); return false; }
       V.seen = null; V.unsure = 0;
-      V.ask = { step: 'pick', cands: [...new Set(deuxRegions)].slice(0, 6).map(x => x.key), text }; V.hint = ''; drawCam(); return false;
+      retenir(); V.ask = { step: 'pick', cands: [...new Set(deuxRegions)].slice(0, 6).map(x => x.key), text }; V.hint = ''; drawCam(); return false;
     }
     const c = m.sure && m.results[0];
     // Carte reconnue par le dessin seul : il faut la voir deux fois de suite avant de l'ajouter (un reflet ou un bougé
@@ -298,7 +355,7 @@
       if (near || mt.results.length) V.unsure = (V.unsure || 0) + 1;
       if (V.unsure >= 2) {
         V.unsure = 0; V.seen = null;
-        V.ask = { step: 'pick', cands: candidates(m, im, text).map(x => x.key), text }; V.hint = ''; drawCam(); return false;
+        retenir(); V.ask = { step: 'pick', cands: candidates(m, im, text).map(x => x.key), text }; V.hint = ''; drawCam(); return false;
       }
       // Le bilan des photos ajoutées reste lisible quelques secondes : la consigne de la caméra l'effaçait aussitôt
       if (near || mt.results.length || !(V.garde > Date.now())) { V.garde = 0; V.hint = near || mt.results.length ? 'Je regarde encore… garde la carte bien à plat.' : 'Place une carte dans le cadre, bien à plat.'; }
@@ -310,7 +367,7 @@
     // Après deux lectures vides de suite (carte retirée, puis une autre posée), le même nom compte comme un nouvel exemplaire.
     if (!fromPhoto && lastIt && lastIt.key === c.key && V.gone < 2) {
       V.gone = 0; if (!V.again) V.again = { key: c.key, lang: lastIt.lang, sur: !!lastIt.reg };
-      V.hint = 'Carte suivante !'; drawHint(); return false;
+      retenir(); V.hint = 'Carte suivante !'; drawHint(); return false;
     }
     // Région sûre : lue, celle de la session, carte désignée par son texte ou son code, ou carte d'une seule région
     const sur = !!(regS || mt.sure || (im && im.code) || !jumelles(c).length);
@@ -328,11 +385,12 @@
   function add(c, lang, ok, sur) {
     // ok : true = ajout confirmé (exemplaire de plus), 'main' = carte choisie à la main
     // Déjà là : on demande si c'est bien un exemplaire de plus (scan caméra ; avec des photos, la liste de fin le signale)
-    if (ok !== true && !V.photos && owned(c)) { V.ask = { step: 'dup', key: c.key, lang, sur }; V.hint = ''; drawCam(); return; }
+    if (ok !== true && !V.photos && owned(c)) { retenir(); V.ask = { step: 'dup', key: c.key, lang, sur }; V.hint = ''; drawCam(); return; }
     const it = { id: newId(), key: c.key, lang, cond: SS.cond, at: Date.now() };
     if (sur) it.reg = regDe(c); // région sûre : elle guide les cartes suivantes de la session
     if (ok === 'main') try { localStorage.setItem('scanRegion', regDe(c)); } catch (e) {} // choisie à la main : retenue pour les photos
     SS.items.push(it); saveS();
+    if (!V.photos) retenir(); // cette carte ne sera plus relue tant qu'elle reste dans le cadre
     // Réglage « me demander » : la langue puis l'état de cette carte, avant de passer à la suivante (scan caméra seulement)
     // L'état n'est demandé que pour les cartes à 5 € ou plus (cote Near Mint) : en dessous, il ne change presque rien au total
     const askC = SS.askCond && (valOf(it) || 0) / (rate(userCur()) || 1) >= ASK_MIN;
@@ -507,8 +565,7 @@
           ${tog('sc-askcond', SS.askCond, 'Me demander l’état des cartes à 5 € ou plus')}
           <button class="btn small soft" data-sc="guide" style="align-self:flex-start">${esc(tr('Comment estimer l’état ?'))}</button>
         </div>
-        <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary big" data-sc="start">
-${esc(tr(n ? 'Continuer le scan' : 'Commencer le scan'))}</button>${n ? `<button class="btn small" data-sc="fin">${esc(F('Voir la liste ({0})', n))}</button>` : ''}</div>
+        <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary big" data-sc="nouveau">${esc(tr('Commencer le scan'))}</button>${n ? `<button class="btn small" data-sc="start">${esc(F('Reprendre ({0} cartes)', n))}</button>` : ''}</div>
       </div>
     </div>`;
   }
@@ -586,6 +643,10 @@ ${esc(tr(n ? 'Continuer le scan' : 'Commencer le scan'))}</button>${n ? `<button
   function drawAsk() { const el = root && root.querySelector('#sc-ask'); if (el) { const h = askHtml(); el.innerHTML = h; el.classList.toggle('on', !!h); } }
 
   /* ---------- Actions ---------- */
+  function nouvelleSession() {
+    SS.items = []; saveS();
+    Object.assign(V, { ask: null, again: null, seen: null, unsure: 0, gone: 0, hint: '', pop: null, ref: null, lastSig: null, garde: 0 });
+  }
   // Ajoute les cartes cochées ; celles qu'on a décochées restent dans la session (on peut la vider ensuite)
   function addAll() {
     const xs = live().filter(it => !it.off); if (!xs.length) return;
@@ -604,6 +665,9 @@ ${esc(tr(n ? 'Continuer le scan' : 'Commencer le scan'))}</button>${n ? `<button
     if (!isScan()) return;
     if (a === 'close') { stopCam(); V.view = 'setup'; history.length > 1 ? history.back() : (location.hash = '#/'); }
     else if (a === 'start') { V.view = 'cam'; draw(); }
+    // Nouveau scan : la session repart vide (09/12/2026, Jérémie : l'historique de la fois d'avant restait affiché).
+    // Les cartes jamais ajoutées à la collection de la session d'avant sont laissées de côté.
+    else if (a === 'nouveau') { nouvelleSession(); V.view = 'cam'; draw(); }
     else if (a === 'setup') { stopCam(); V.ask = null; V.view = 'setup'; draw(); }
     else if (a === 'fin') { stopCam(); V.ask = null; V.view = 'fin'; draw(); window.scrollTo(0, 0); }
     else if (a === 'back') { V.view = 'cam'; draw(); }
@@ -621,18 +685,35 @@ ${esc(tr(n ? 'Continuer le scan' : 'Commencer le scan'))}</button>${n ? `<button
     else if (a === 'addall') addAll();
     else if (a === 'pickall') { const xs = live(), on = xs.every(it => !it.off); xs.forEach(it => { it.off = on; }); saveS(); draw(); }
   });
-  // Code du set et numéro tapés (« M2a 070 », « sv2a-25 », « base1 4/102 ») : la carte de ce set à ce numéro
+  /* Code du set et numéro tapés : « M2a 070 », « M2a070 », « M2A 070/193 », « sv2a-25 », « base1 4/102 », ou le numéro seul
+     tel qu'il est imprimé (« 070/193 »). Avant (09/12/2026) : sans espace, ou sans le code du set, « Carte introuvable ». */
+  const sansZero = n => String(n).toLowerCase().replace(/^0+(?=\w)/, '');
+  const codeSet = x => String(x || '').toLowerCase().replace(/[\s_-]+/g, '');
   function byCode(q) {
-    const t = String(q || '').trim().toLowerCase().replace(/\s*\/\s*\d+/g, '').replace(/[\s_-]+/g, ' ').trim();
-    const parts = t.split(' ').filter(Boolean);
-    const tries = [];
+    let tot = '';
+    const t = String(q || '').trim().toLowerCase().replace(/\s*\/\s*(\d+)/, (_, x) => { tot = x; return ''; }).replace(/[\s_-]+/g, ' ').trim();
+    if (!t) return null;
+    const parts = t.split(' ').filter(Boolean), tries = [];
     if (parts.length >= 2) { tries.push([parts.slice(0, -1).join(''), parts[parts.length - 1]]); tries.push([parts.slice(1).join(''), parts[0]]); }
-    const norm0 = n => n.replace(/^0+(?=\w)/, '');
+    // tout collé (« m2a070 ») : on coupe là où le début est un code de set qui existe
+    const colle = parts.join('');
+    for (let k = colle.length - 1; k > 0; k--) if (/^\d{1,3}[a-z]?$/.test(colle.slice(k))) tries.push([colle.slice(0, k), colle.slice(k)]);
+    // le numéro seul (« 070/193 » ou « 070 »)
+    const seul = parts.length === 1 && /^[a-z]{0,3}\d{1,3}[a-z]?$/.test(parts[0]) ? parts[0] : '';
     for (const [code, num] of tries) {
-      const hits = CARDS.filter(c => !c.x && c.set.id.toLowerCase().replace(/[\s_-]+/g, '') === code && norm0(String(c.num).toLowerCase()) === norm0(num));
+      const hits = CARDS.filter(c => !c.x && c.set && codeSet(c.set.id) === code && sansZero(c.num) === sansZero(num));
       if (hits.length) return hits[0];
     }
-    return null;
+    if (!seul) return null;
+    // Numéro seul : parmi les cartes proposées et les sets de la session, sinon (avec le total « /193 ») dans tous les sets
+    const ss = setsSession(), proposes = new Set(((V.ask && V.ask.cands) || []).map(k => BYKEY.get(k)).filter(Boolean).map(c => c.set.id));
+    const okTot = c => !tot || sansZero(typeof totN === 'function' ? totN(c) : c.set.count) === sansZero(tot) || String(c.set.count) === sansZero(tot);
+    const xs = CARDS.filter(c => !c.x && c.set && sansZero(c.num) === sansZero(seul) && okTot(c));
+    const pref = xs.filter(c => proposes.has(c.set.id) || ss.has(c.set.id));
+    if (pref.length) return pref.sort((a, b) => (ss.get(b.set.id) || 0) - (ss.get(a.set.id) || 0))[0];
+    if (!tot) return null;
+    const reg = regSession(), dans = reg ? xs.filter(c => regDe(c) === reg) : xs;
+    return dans.length === 1 ? dans[0] : xs.length === 1 ? xs[0] : null;
   }
   document.addEventListener('submit', e => {
     const f = e.target.closest && e.target.closest('[data-sc-form="code"]'); if (!f || !isScan()) return;
@@ -698,5 +779,5 @@ ${esc(tr(n ? 'Continuer le scan' : 'Commencer le scan'))}</button>${n ? `<button
   };
   if (DB && S.face && (isScan() || route() === 'etats')) render();
   // Pour les essais automatiques (outils/test_scan_album_region.mjs) : rien d'autre ne s'en sert
-  window.CallItScanAlbum = { onText, add, SS, V, regSession };
+  window.CallItScanAlbum = { onText, add, SS, V, regSession, byCode };
 })();
