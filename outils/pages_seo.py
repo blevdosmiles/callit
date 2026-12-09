@@ -128,6 +128,223 @@ T = {
                of='{0} carte', of1='1 carta', t_ill1='{name}: 1 carta Pokémon illustrata | CallIt!', d_ill1='La carta Pokémon illustrata da {name}. Prezzo di oggi e collezione con CallIt!', d_poke1='La carta {name}: set, numero, anno e illustratore. Prezzo di oggi e collezione con CallIt!', see='Vedi', legal='Pokémon e i nomi dei Pokémon sono marchi di Nintendo, Creatures e GAME FREAK. CallIt! è un sito indipendente, non affiliato a The Pokémon Company, Nintendo o Cardmarket. Immagini: TCGdex.',
                legal_short='Sito indipendente, non affiliato a The Pokémon Company o Nintendo. Immagini: TCGdex.', privacy='Privacy', unknown_ill='Illustratore sconosciuto', other='Altre carte di questo Pokémon'),
 }
+
+# Textes des blocs de cote, des caméos et de l'accueil (09/12/2026)
+TX = {
+ "fr": {
+  "chere": "Les plus chères",
+  "valeur": "Valeur du set",
+  "tri": "Trier par",
+  "t_num": "numéro",
+  "t_date": "date",
+  "t_cote": "cote",
+  "source": "Cote CallIt! du {date}, calculée sur le guide de prix public Cardmarket.",
+  "sans_cote": "{n} sans cote",
+  "cameos": "Caméos",
+  "cameos_d": "Les cartes où {name} apparaît sans en être le sujet.",
+  "cameos_src": "Liste des caméos : {src}.",
+  "gratuit": "Gratuit, sans installation",
+  "feat": "Dans l'appli",
+  "feats": [
+   [
+    "Scanner un album",
+    "/#/scan",
+    "Passe ton classeur devant la caméra : les cartes sont reconnues une à une et ajoutées à ta collection."
+   ],
+   [
+    "Centrage",
+    "/#/centrage",
+    "Mesure les marges de ta carte sur une photo, avec les seuils des sociétés de gradation."
+   ],
+   [
+    "À grader ?",
+    "/#/a-grader",
+    "Vois si une carte vaut le coup d'être gradée, selon son état et sa cote."
+   ],
+   [
+    "Galerie 3D",
+    "/salle3d/",
+    "Expose tes cartes dans ta salle et dans tes classeurs, en 3D."
+   ],
+   [
+    "Caméos",
+    "/fr/pokemon/25-pikachu.html#cameos",
+    "Trouve les cartes où ton Pokémon apparaît en arrière-plan."
+   ]
+  ]
+ },
+ "en": {
+  "chere": "Most valuable",
+  "valeur": "Set value",
+  "tri": "Sort by",
+  "t_num": "number",
+  "t_date": "date",
+  "t_cote": "price",
+  "source": "CallIt! price on {date}, based on the public Cardmarket price guide.",
+  "sans_cote": "{n} without a price",
+  "cameos": "Cameos",
+  "cameos_d": "Cards where {name} appears without being the main Pokémon.",
+  "cameos_src": "Cameo list: {src}.",
+  "gratuit": "Free, nothing to install",
+  "feat": "In the app",
+  "feats": [
+   [
+    "Scan a binder",
+    "/#/scan",
+    "Hold your binder in front of the camera: cards are recognised one by one and added to your collection."
+   ],
+   [
+    "Centring",
+    "/#/centrage",
+    "Measure your card's margins from a photo, against the grading companies' thresholds."
+   ],
+   [
+    "Worth grading?",
+    "/#/a-grader",
+    "See whether a card is worth grading, given its condition and price."
+   ],
+   [
+    "3D gallery",
+    "/salle3d/",
+    "Display your cards in your own room and binders, in 3D."
+   ],
+   [
+    "Cameos",
+    "/en/pokemon/25-pikachu.html#cameos",
+    "Find the cards where your Pokémon appears in the background."
+   ]
+  ]
+ },
+ "de": {
+  "chere": "Die teuersten",
+  "valeur": "Wert des Sets",
+  "tri": "Sortieren nach",
+  "t_num": "Nummer",
+  "t_date": "Datum",
+  "t_cote": "Preis",
+  "source": "CallIt!-Preis vom {date}, berechnet aus dem öffentlichen Cardmarket-Preisführer.",
+  "sans_cote": "{n} ohne Preis",
+  "cameos": "Cameos",
+  "cameos_d": "Karten, auf denen {name} zu sehen ist, ohne die Hauptfigur zu sein.",
+  "cameos_src": "Cameo-Liste: {src}.",
+  "gratuit": "Kostenlos, ohne Installation",
+  "feat": "In der App",
+  "feats": [
+   [
+    "Album scannen",
+    "/#/scan",
+    "Halte dein Album vor die Kamera: Die Karten werden nacheinander erkannt und deiner Sammlung hinzugefügt."
+   ],
+   [
+    "Zentrierung",
+    "/#/centrage",
+    "Miss die Ränder deiner Karte auf einem Foto, mit den Grenzwerten der Grading-Firmen."
+   ],
+   [
+    "Lohnt sich Grading?",
+    "/#/a-grader",
+    "Sieh, ob sich das Grading einer Karte lohnt, nach Zustand und Preis."
+   ],
+   [
+    "3D-Galerie",
+    "/salle3d/",
+    "Stelle deine Karten in deinem Raum und deinen Alben in 3D aus."
+   ],
+   [
+    "Cameos",
+    "/de/pokemon/25-pikachu.html#cameos",
+    "Finde die Karten, auf denen dein Pokémon im Hintergrund auftaucht."
+   ]
+  ]
+ },
+ "es": {
+  "chere": "Las más caras",
+  "valeur": "Valor del set",
+  "tri": "Ordenar por",
+  "t_num": "número",
+  "t_date": "fecha",
+  "t_cote": "precio",
+  "source": "Precio CallIt! del {date}, calculado con la guía pública de precios de Cardmarket.",
+  "sans_cote": "{n} sin precio",
+  "cameos": "Cameos",
+  "cameos_d": "Las cartas en las que aparece {name} sin ser el protagonista.",
+  "cameos_src": "Lista de cameos: {src}.",
+  "gratuit": "Gratis, sin instalación",
+  "feat": "En la app",
+  "feats": [
+   [
+    "Escanear un álbum",
+    "/#/scan",
+    "Pasa tu carpeta delante de la cámara: las cartas se reconocen una a una y se añaden a tu colección."
+   ],
+   [
+    "Centrado",
+    "/#/centrage",
+    "Mide los márgenes de tu carta en una foto, con los umbrales de las empresas de gradación."
+   ],
+   [
+    "¿Vale la pena gradarla?",
+    "/#/a-grader",
+    "Mira si vale la pena gradar una carta, según su estado y su precio."
+   ],
+   [
+    "Galería 3D",
+    "/salle3d/",
+    "Expón tus cartas en tu sala y en tus carpetas, en 3D."
+   ],
+   [
+    "Cameos",
+    "/es/pokemon/25-pikachu.html#cameos",
+    "Encuentra las cartas en las que tu Pokémon aparece en segundo plano."
+   ]
+  ]
+ },
+ "it": {
+  "chere": "Le più care",
+  "valeur": "Valore del set",
+  "tri": "Ordina per",
+  "t_num": "numero",
+  "t_date": "data",
+  "t_cote": "quotazione",
+  "source": "Quotazione CallIt! del {date}, calcolata sulla guida prezzi pubblica di Cardmarket.",
+  "sans_cote": "{n} senza quotazione",
+  "cameos": "Cameo",
+  "cameos_d": "Le carte in cui compare {name} senza esserne il protagonista.",
+  "cameos_src": "Elenco dei cameo: {src}.",
+  "gratuit": "Gratis, senza installazione",
+  "feat": "Nell'app",
+  "feats": [
+   [
+    "Scansiona un album",
+    "/#/scan",
+    "Passa il raccoglitore davanti alla fotocamera: le carte vengono riconosciute una a una e aggiunte alla tua collezione."
+   ],
+   [
+    "Centratura",
+    "/#/centrage",
+    "Misura i margini della tua carta da una foto, con le soglie delle società di gradazione."
+   ],
+   [
+    "Da gradare?",
+    "/#/a-grader",
+    "Scopri se conviene gradare una carta, in base al suo stato e alla quotazione."
+   ],
+   [
+    "Galleria 3D",
+    "/salle3d/",
+    "Esponi le tue carte nella tua sala e nei tuoi raccoglitori, in 3D."
+   ],
+   [
+    "Cameo",
+    "/it/pokemon/25-pikachu.html#cameos",
+    "Trova le carte in cui il tuo Pokémon compare sullo sfondo."
+   ]
+  ]
+ }
+}
+for _l in TX:
+    T[_l].update(TX[_l])
+
 TYPES = {
     'fr': ['Plante', 'Feu', 'Psy', 'Eau', 'Incolore', 'Électrique', 'Combat', 'Métal', 'Dragon', 'Obscurité', 'Fée'],
     'en': ['Grass', 'Fire', 'Psychic', 'Water', 'Colorless', 'Lightning', 'Fighting', 'Metal', 'Dragon', 'Darkness', 'Fairy'],
@@ -224,6 +441,22 @@ for idx, c in enumerate(db['cards']):
     cards.append(k)
 
 by_set = defaultdict(list)
+
+# ---------- Cote du jour (pages des sets, des Pokémon, des illustrateurs) ----------
+# La même cote CallIt! que l'appli (une seule règle : outils/releve_prix.py, cote_produit), lue dans data/prix.json au
+# moment où les pages sont faites (chaque lundi) : la date est écrite à côté. Un lien Cardmarket partagé par plusieurs
+# cartes (prix « à confirmer » dans l'appli) ne donne pas de cote ici. Rien sur les 100 000 pages des cartes.
+sys.path.insert(0, os.path.join(ROOT, 'outils'))
+try:
+    from releve_prix import cotes_de
+    _prix = json.load(open(os.path.join(ROOT, 'data/prix.json'), encoding='utf-8'))
+    COTES, COTE_JOUR = cotes_de(_prix), _prix.get('jour') or ''
+except Exception:
+    COTES, COTE_JOUR = {}, ''
+_cm = Counter(c.get('cm') for c in db['cards'] if c.get('cm'))
+for k in cards:
+    cm = k.raw.get('cm')
+    k.cote = COTES.get(cm) if cm and _cm[cm] == 1 else None   # en centimes
 for k in cards:
     by_set[k.si].append(k)
 
@@ -394,7 +627,7 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
 {ldtxt}
 </head>
 <body>
-<header><a class="logo" href="/{l}/"><img src="/icons/icon.svg" width="26" height="26" alt="">Call<span>It!</span></a>{hdr}<a class="cta" href="/">{e(t['openapp'])}</a></header>
+<header><a class="logo" href="/{l}/"><img src="/icons/icon.svg" width="26" height="26" alt="">Call<span>It!</span></a>{hdr}<span class="gratuit">{e(t['gratuit'])}</span><a class="cta" href="/">{e(t['openapp'])}</a></header>
 <main>
 {nav}
 {body}
@@ -439,7 +672,61 @@ def card_li(k, l, dans_set=False):
         meta = (f'<a href="{ill_path(k.ill, l)}">{e(k.ill)}</a>' if k.ill else '') + (' · ' if k.ill and r else '') + e(r)
     else:
         meta = f'{e(set_name(k.set, l))} · {year(k.set)}' + (' · ' + e(r) if r else '')
-    return f'<li><span class="n">{e(k.numlabel)}</span> {a}{en}<span class="m">{meta}</span></li>'
+    im = img_url(k, l)
+    mini = f'<img class="mini" loading="lazy" src="{e(im)}" width="30" height="42" alt="" onerror="this.remove()">' if im else '<span class="mini"></span>'
+    cote = f'<span class="p">{e(euros(k.cote, l))}</span>' if k.cote else '<span class="p"></span>'
+    return f'<li data-p="{k.cote or 0}">{mini}<span class="c"><span class="n">{e(k.numlabel)}</span> {a}{en}</span><span class="m">{meta}</span>{cote}</li>'
+
+
+MOIS = {'fr': 'janvier février mars avril mai juin juillet août septembre octobre novembre décembre',
+        'it': 'gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre',
+        'en': 'January February March April May June July August September October November December',
+        'de': 'Januar Februar März April Mai Juni Juli August September Oktober November Dezember',
+        'es': 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'}
+
+
+def date_longue(d, l):
+    a, m, j = d.split('-')
+    mois = MOIS[l].split()[int(m) - 1]
+    return f'{int(j)} de {mois} de {a}' if l == 'es' else f'{int(j)}. {mois} {a}' if l == 'de' else f'{int(j)} {mois} {a}'
+
+
+def euros(c, l):
+    """Cote en euros (centimes en entrée), écrite comme dans la langue de la page ; sans centimes dès 10 €."""
+    v = c / 100
+    txt = f'{v:,.0f}' if v >= 10 else f'{v:,.2f}'
+    if l == 'en':
+        return '€' + txt
+    sep = {'fr': '\u202f', 'de': '.', 'it': '.', 'es': '.'}[l]
+    txt = txt.replace(',', '\x00').replace('.', ',').replace('\x00', sep)
+    if l == 'es' and v < 10000:
+        txt = txt.replace('.', '')
+    return txt + '\u00a0€'
+
+
+def date_cote(l):
+    return date_longue(COTE_JOUR, l) if COTE_JOUR else ''
+
+
+def liste_cartes(ks, l, dans_set=False):
+    """Liste des cartes avec, si des cotes existent, les plus chères en images et le tri par numéro (ou date) / cote."""
+    t = T[l]
+    cotees = sorted((k for k in ks if k.cote), key=lambda k: -k.cote)
+    top = [k for k in cotees if img_url(k, l)][:6]
+    out = ''
+    if top:
+        out += f'<h2>{e(t["chere"])}</h2><div class="thumbs top">' + ''.join(
+            f'<a href="{card_path(k, l) if l in k.page_langs else card_path(k, "en")}"><img loading="lazy" src="{e(img_url(k, l))}" width="120" height="167" '
+            f'alt="{e(k.names.get(l) or k.names.get("en") or "")}" onerror="this.remove()"><span class="tn">{e(k.names.get(l) or k.names.get("en") or "")}</span>'
+            f'<span class="p">{e(euros(k.cote, l))}</span></a>' for k in top) + '</div>'
+    tri = ''
+    if cotees:
+        tri = (f'<p class="tri" hidden>{e(t["tri"])} <button type="button" data-tri="o" aria-pressed="true">{e(t["t_num" if dans_set else "t_date"])}</button>'
+               f'<button type="button" data-tri="p" aria-pressed="false">{e(t["t_cote"])}</button></p>')
+    out += tri + f'<ul class="cards liste">{"".join(card_li(k, l, dans_set) for k in ks)}</ul>'
+    if cotees:
+        out += f'<p class="small">{e(t["source"].format(date=date_cote(l)))}</p><script src="/pages.js?v={ver("pages.js")}" defer></script>'
+    return out
 
 
 def app_link(k):
@@ -505,14 +792,29 @@ for si in order_sets:
         n = len(ks)
         title = t['t_set'].format(set=sn, year=year(s), n=n)
         desc = t['d_set'].format(set=sn, year=year(s))
-        thumbs = [k for k in ks if l in k.page_langs and img_url(k, l)][:6]
-        gal = '<div class="thumbs">' + ''.join(f'<a href="{card_path(k, l)}"><img loading="lazy" src="{e(img_url(k, l))}" width="120" height="167" alt="{e(k.names[l])}" onerror="this.remove()"></a>' for k in thumbs) + '</div>'
         # Cartes secrètes : numérotées au-delà du total imprimé (« 104/103 »), comme sur les cartes elles-mêmes
         sec = sum(1 for k in ks if k.num.isdigit() and s.get('count') and int(k.num) > s['count'])
         nb = combien(t, n) + (' ' + t['secret'].format(base=n - sec, sec=sec) if sec else '')
-        body = f'<h1>{e(sn)}</h1><p class="sub">{e(t["series"])} {e(s["serie"])} · {e(s.get("date") or "")} · {e(nb)}</p>{gal}<ul class="cards">{"".join(card_li(k, l, True) for k in ks)}</ul>'
+        # Valeur du set : la cote d'un exemplaire de chaque carte cotée
+        tot = sum(k.cote for k in ks if k.cote)
+        sans = sum(1 for k in ks if not k.cote)
+        val = (f'<p class="val">{e(t["valeur"])} <b>{e(euros(tot, l))}</b>' + (f' <span class="m0">({e(t["sans_cote"].format(n=sans))})</span>' if sans else '') + '</p>') if tot else ''
+        body = f'<h1>{e(sn)}</h1><p class="sub">{e(t["series"])} {e(s["serie"])} · {e(s.get("date") or "")} · {e(nb)}</p>{val}{liste_cartes(ks, l, True)}'
         crumbs = [('CallIt!', f'/{l}/'), (t['sets'], f'/{l}/set/'), (sn, set_path(si, l))]
         write(set_path(si, l), page(l, alts, title, desc, body, crumbs), l)
+
+# Caméos : cartes où un Pokémon est dessiné sans en être le sujet (data/cameos.json, outils/cameos.py)
+CAMEOS, CAMEOS_SRC = {}, ''
+try:
+    _cd = json.load(open(os.path.join(ROOT, 'data/cameos.json'), encoding='utf-8'))
+    _par_cle = {k.key: k for k in cards}
+    CAMEOS_SRC = _cd.get('src', '')
+    for _dex, _cles in _cd.get('d', {}).items():
+        _ks = [_par_cle[x] for x in _cles if x in _par_cle]
+        if _ks:
+            CAMEOS[int(_dex)] = sorted(_ks, key=lambda k: (k.set.get('date') or '', numkey(k)))
+except Exception:
+    pass
 
 # ---------- Pages des Pokémon ----------
 for dex in sorted(species):
@@ -523,7 +825,11 @@ for dex in sorted(species):
         t, nm = T[l], species_name[dex][l]
         title = t['t_poke'].format(name=nm, n=len(ks))
         desc = t['d_poke1' if len(ks) == 1 else 'd_poke'].format(name=nm, n=len(ks))
-        body = f'<h1>{e(nm)} <span class="num">#{dex}</span></h1><p class="sub">{e(combien(t, len(ks)))}</p><ul class="cards">{"".join(card_li(k, l) for k in ks)}</ul>'
+        body = f'<h1>{e(nm)} <span class="num">#{dex}</span></h1><p class="sub">{e(combien(t, len(ks)))}</p>{liste_cartes(ks, l)}'
+        cam = CAMEOS.get(dex, [])
+        if cam:
+            body += (f'<h2 id="cameos">{e(t["cameos"])}</h2><p class="sub">{e(t["cameos_d"].format(name=nm))}</p><ul class="cards">{"".join(card_li(k, l) for k in cam)}</ul>'
+                     f'<p class="small">{e(t["cameos_src"].format(src=CAMEOS_SRC))}</p>')
         crumbs = [('CallIt!', f'/{l}/'), (t['pokemons'], f'/{l}/pokemon/'), (nm, poke_path(dex, l))]
         write(poke_path(dex, l), page(l, alts, title, desc, body, crumbs), l)
 
@@ -536,7 +842,7 @@ for name in ill_list:
         t = T[l]
         title = t['t_ill1' if len(ks) == 1 else 't_ill'].format(name=name, n=len(ks))
         desc = t['d_ill1' if len(ks) == 1 else 'd_ill'].format(name=name, n=len(ks))
-        body = f'<h1>{e(name)}</h1><p class="sub">{e(combien(t, len(ks)))}</p><ul class="cards">{"".join(card_li(k, l) for k in ks)}</ul>'
+        body = f'<h1>{e(name)}</h1><p class="sub">{e(combien(t, len(ks)))}</p>{liste_cartes(ks, l)}'
         crumbs = [('CallIt!', f'/{l}/'), (t['illustrators'], f'/{l}/{t["ill"]}/'), (name, ill_path(name, l))]
         write(ill_path(name, l), page(l, alts, title, desc, body, crumbs), l)
 
@@ -558,19 +864,6 @@ GT = {
     'es': dict(dir='guias', name='Guías', t_index='Guías para coleccionistas de cartas | CallIt!', d_index='Consejos sencillos para empezar, proteger, comprobar y valorar tu colección de cartas.',
                home='Guías para coleccionar', all='Más guías', upd='Actualizada el {0}'),
 }
-MOIS = {'fr': 'janvier février mars avril mai juin juillet août septembre octobre novembre décembre',
-        'it': 'gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre',
-        'en': 'January February March April May June July August September October November December',
-        'de': 'Januar Februar März April Mai Juni Juli August September Oktober November Dezember',
-        'es': 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'}
-
-
-def date_longue(d, l):
-    a, m, j = d.split('-')
-    mois = MOIS[l].split()[int(m) - 1]
-    return f'{int(j)} de {mois} de {a}' if l == 'es' else f'{int(j)}. {mois} {a}' if l == 'de' else f'{int(j)} {mois} {a}'
-
-
 # Liens partenaires dans les guides : on écrit <a data-amazon="recherche">texte</a> ou <a data-ebay="recherche">texte</a>,
 # le générateur met le bon site du pays de la langue, l'identifiant partenaire, rel="sponsored" et la mention.
 AMZ = {'fr': ('fr', 'callitcards0b-21'), 'it': ('it', 'callitcards-21'), 'de': ('de', 'callitcards04-21'), 'es': ('es', 'callitcards06-21'), 'en': ('co.uk', 'callitcards0c-21')}
@@ -826,6 +1119,7 @@ for l in LANGS:
     body = f'''<section class="hero"><h1>{e(t['h_home'])}</h1>
 <ul class="pitch">{''.join(f'<li>{e(x)}</li>' for x in t['pitch'])}</ul>
 <p><a class="cta big" href="/">{e(t['openapp'])}</a></p></section>
+<h2>{e(t['feat'])}</h2><ul class="cards feats">{''.join(f'<li><a href="{h}">{e(n)}</a><span class="d">{e(d)}</span></li>' for n, h, d in t['feats'])}</ul>
 <h2>{e(t['recent'])}</h2><ul class="cards">{''.join(f'<li><span class="n">{e(SETS[si].get("date") or "")}</span> <a href="{set_path(si, l)}">{e(set_name(SETS[si], l))}</a><span class="m">{e(combien(t, len(by_set[si])))}</span></li>' for si in recent)}</ul>
 <p><a href="/{l}/set/">{e(t['allsets'])} ›</a></p>
 <h2>{e(t['popular'])}</h2><ul class="cards cols">{''.join(f'<li><a href="{poke_path(d, l)}">{e(species_name[d][l])}</a><span class="m">{e(combien(t, len(species[d])))}</span></li>' for d in pop)}</ul>

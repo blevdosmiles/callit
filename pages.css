@@ -101,3 +101,38 @@ footer { max-width: 960px; margin: 0 auto; padding: 16px 16px 32px; border-top: 
 .guide ul.selection a:hover b { text-decoration: underline; }
 .guide .tete:has(+ ul.selection) { display: flex; align-items: baseline; gap: 10px; }
 .guide .tete:has(+ ul.selection) h2 { margin-bottom: 8px; }
+/* Cote, tri, images des listes, mention « gratuit » (09/12/2026) */
+.gratuit { margin-left: auto; font-size: 13px; color: var(--muted); white-space: nowrap; }
+header .logo + .gratuit + .cta { margin-left: 12px; }
+header .lg + .gratuit { margin-left: 12px; }
+header .gratuit + .cta { margin-left: 0; }
+.gratuit2 { font-size: 14px; color: var(--muted); margin-left: 10px; }
+ul.cards li .mini { width: 30px; height: 42px; border-radius: 3px; flex: none; align-self: center; object-fit: cover; }
+ul.cards li span.mini { display: inline-block; background: var(--bg); }
+ul.cards li .p { min-width: 4.2em; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--gain); font-size: 14px; }
+ul.cards li { align-items: center; }
+.val { margin: -6px 0 14px; }
+.val b { color: var(--gain); }
+.m0 { color: var(--muted); font-size: 13px; }
+.thumbs.top a { display: flex; flex-direction: column; gap: 2px; text-decoration: none; font-size: 13px; }
+.thumbs.top .tn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.thumbs.top .p { color: var(--gain); font-weight: 600; font-variant-numeric: tabular-nums; }
+.tri { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); margin: 18px 0 8px; }
+.tri[hidden] { display: none; }
+.tri button { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+.tri button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+ul.feats li { display: grid; grid-template-columns: minmax(9em, 12em) 1fr; gap: 4px 14px; }
+ul.feats li a { font-weight: 600; }
+ul.feats .d { color: var(--muted); font-size: 14px; }
+ul.cards li .c { display: flex; gap: 4px 10px; align-items: baseline; min-width: 0; }
+@media (max-width: 620px) {
+  ul.feats li { grid-template-columns: 1fr; }
+  header .gratuit { margin-left: auto; font-size: 12px; white-space: normal; text-align: right; max-width: 8.5em; line-height: 1.2; }
+  header .gratuit + .cta { margin-left: 0; }
+  ul.cards.liste li, ul.cards li:has(.mini) { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px; align-items: baseline; }
+  ul.cards li .mini { grid-row: 1 / span 2; align-self: center; }
+  ul.cards li .c { grid-column: 2; flex-wrap: wrap; }
+  ul.cards li .p { grid-column: 3; grid-row: 1; }
+  ul.cards li .m { grid-column: 2 / span 2; grid-row: 2; margin-left: 0; }
+  .thumbs.top a:nth-child(n+4) { display: none; }
+}
