@@ -22,7 +22,7 @@ LANGS = ['fr', 'en', 'de', 'es', 'it']
 LOCALE = {'fr': 'fr_FR', 'en': 'en_GB', 'de': 'de_DE', 'es': 'es_ES', 'it': 'it_IT'}
 
 T = {
-    'fr': dict(card='carte', ill='illustrateur', sets='Sets', set='Set', number='Numéro', rarity='Rareté', illustrator='Illustration', type='Type',
+    'fr': dict(en_only='Pas de nom officiel en français pour cette carte : page en anglais', secret='(dont {sec} secrètes, numérotées après {base})', card='carte', ill='illustrateur', sets='Sets', set='Set', number='Numéro', rarity='Rareté', illustrator='Illustration', type='Type',
                released='Sortie', pokemon='Pokémon', pokemons='Pokémon', illustrators='Illustrateurs', names='Ses noms dans les autres langues',
                open='Voir la cote du jour et l\'ajouter à ma collection', openapp='Ouvrir CallIt!', prev='Précédente', next='Suivante',
                allcards='Toutes les cartes du set', cards='cartes', card1='carte', home='Accueil', recent='Sets récents', popular='Pokémon les plus collectionnés',
@@ -43,7 +43,7 @@ T = {
                'Aussi pour Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam et Digimon.'],
                of='{0} cartes', of1='1 carte', t_ill1='{name} : 1 carte Pokémon illustrée | CallIt!', d_ill1='La carte Pokémon illustrée par {name}. Cote du jour et collection avec CallIt!', d_poke1='La carte {name} : set, numéro, année et illustrateur. Cote du jour et collection avec CallIt!', see='Voir', legal='Pokémon et les noms des Pokémon sont des marques de Nintendo, Creatures et GAME FREAK. CallIt! est un site indépendant, non affilié à The Pokémon Company, Nintendo ni Cardmarket. Images : TCGdex.',
                legal_short='Site indépendant, non affilié à The Pokémon Company ni à Nintendo. Images : TCGdex.', privacy='Confidentialité', unknown_ill='Illustrateur inconnu', other='Autres cartes de ce Pokémon'),
-    'en': dict(card='card', ill='illustrator', sets='Sets', set='Set', number='Number', rarity='Rarity', illustrator='Illustrator', type='Type',
+    'en': dict(en_only='', secret='(including {sec} secret cards, numbered after {base})', card='card', ill='illustrator', sets='Sets', set='Set', number='Number', rarity='Rarity', illustrator='Illustrator', type='Type',
                released='Released', pokemon='Pokémon', pokemons='Pokémon', illustrators='Illustrators', names='Its names in other languages',
                open='See today\'s price and add it to my collection', openapp='Open CallIt!', prev='Previous', next='Next',
                allcards='All cards in this set', cards='cards', card1='card', home='Home', recent='Recent sets', popular='Most collected Pokémon',
@@ -64,7 +64,7 @@ T = {
                'Also for Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam and Digimon.'],
                of='{0} cards', of1='1 card', t_ill1='{name}: 1 illustrated Pokémon card | CallIt!', d_ill1='The Pokémon card illustrated by {name}. Today\'s price and collection with CallIt!', d_poke1='The {name} card: set, number, year and illustrator. Today\'s price and collection with CallIt!', see='See', legal='Pokémon and Pokémon character names are trademarks of Nintendo, Creatures and GAME FREAK. CallIt! is an independent website, not affiliated with The Pokémon Company, Nintendo or Cardmarket. Images: TCGdex.',
                legal_short='Independent website, not affiliated with The Pokémon Company or Nintendo. Images: TCGdex.', privacy='Privacy', unknown_ill='Unknown illustrator', other='Other cards of this Pokémon'),
-    'de': dict(card='karte', ill='illustrator', sets='Sets', set='Set', number='Nummer', rarity='Seltenheit', illustrator='Illustration', type='Typ',
+    'de': dict(en_only='Kein offizieller deutscher Name für diese Karte: Seite auf Englisch', secret='(davon {sec} Secret-Karten, nummeriert nach {base})', card='karte', ill='illustrator', sets='Sets', set='Set', number='Nummer', rarity='Seltenheit', illustrator='Illustration', type='Typ',
                released='Erschienen', pokemon='Pokémon', pokemons='Pokémon', illustrators='Illustratoren', names='Ihre Namen in anderen Sprachen',
                open='Tagespreis ansehen und zu meiner Sammlung hinzufügen', openapp='CallIt! öffnen', prev='Vorherige', next='Nächste',
                allcards='Alle Karten des Sets', cards='Karten', card1='Karte', home='Start', recent='Neueste Sets', popular='Beliebteste Pokémon',
@@ -85,7 +85,7 @@ T = {
                'Auch für Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam und Digimon.'],
                of='{0} Karten', of1='1 Karte', t_ill1='{name}: 1 illustrierte Pokémon-Karte | CallIt!', d_ill1='Die von {name} illustrierte Pokémon-Karte. Tagespreis und Sammlung mit CallIt!', d_poke1='Die Karte {name}: Set, Nummer, Jahr und Illustrator. Tagespreis und Sammlung mit CallIt!', see='Ansehen', legal='Pokémon und die Namen der Pokémon sind Marken von Nintendo, Creatures und GAME FREAK. CallIt! ist eine unabhängige Website, nicht verbunden mit The Pokémon Company, Nintendo oder Cardmarket. Bilder: TCGdex.',
                legal_short='Unabhängige Website, nicht verbunden mit The Pokémon Company oder Nintendo. Bilder: TCGdex.', privacy='Datenschutz', unknown_ill='Unbekannter Illustrator', other='Weitere Karten dieses Pokémon'),
-    'es': dict(card='carta', ill='ilustrador', sets='Sets', set='Set', number='Número', rarity='Rareza', illustrator='Ilustración', type='Tipo',
+    'es': dict(en_only='Esta carta no tiene nombre oficial en español: página en inglés', secret='(de ellas {sec} secretas, numeradas después de {base})', card='carta', ill='ilustrador', sets='Sets', set='Set', number='Número', rarity='Rareza', illustrator='Ilustración', type='Tipo',
                released='Salida', pokemon='Pokémon', pokemons='Pokémon', illustrators='Ilustradores', names='Sus nombres en otros idiomas',
                open='Ver el precio de hoy y añadirla a mi colección', openapp='Abrir CallIt!', prev='Anterior', next='Siguiente',
                allcards='Todas las cartas del set', cards='cartas', card1='carta', home='Inicio', recent='Sets recientes', popular='Pokémon más coleccionados',
@@ -106,7 +106,7 @@ T = {
                'También para Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam y Digimon.'],
                of='{0} cartas', of1='1 carta', t_ill1='{name}: 1 carta Pokémon ilustrada | CallIt!', d_ill1='La carta Pokémon ilustrada por {name}. Precio de hoy y colección con CallIt!', d_poke1='La carta {name}: set, número, año e ilustrador. Precio de hoy y colección con CallIt!', see='Ver', legal='Pokémon y los nombres de los Pokémon son marcas de Nintendo, Creatures y GAME FREAK. CallIt! es un sitio independiente, no afiliado a The Pokémon Company, Nintendo ni Cardmarket. Imágenes: TCGdex.',
                legal_short='Sitio independiente, no afiliado a The Pokémon Company ni a Nintendo. Imágenes: TCGdex.', privacy='Privacidad', unknown_ill='Ilustrador desconocido', other='Otras cartas de este Pokémon'),
-    'it': dict(card='carta', ill='illustratore', sets='Set', set='Set', number='Numero', rarity='Rarità', illustrator='Illustrazione', type='Tipo',
+    'it': dict(en_only='Nessun nome ufficiale in italiano per questa carta: pagina in inglese', secret='(di cui {sec} segrete, numerate dopo {base})', card='carta', ill='illustratore', sets='Set', set='Set', number='Numero', rarity='Rarità', illustrator='Illustrazione', type='Tipo',
                released='Uscita', pokemon='Pokémon', pokemons='Pokémon', illustrators='Illustratori', names='I suoi nomi nelle altre lingue',
                open='Vedi il prezzo di oggi e aggiungila alla mia collezione', openapp='Apri CallIt!', prev='Precedente', next='Successiva',
                allcards='Tutte le carte del set', cards='carte', card1='carta', home='Home', recent='Set recenti', popular='Pokémon più collezionati',
@@ -139,6 +139,39 @@ LANG_NAME = {'fr': 'Français', 'en': 'English', 'de': 'Deutsch', 'es': 'Españo
 IMG_LANGS = ['en', 'fr', 'es', 'it', 'pt', 'de']  # ordre des bits de data/images.json (sets occidentaux)
 
 e = lambda s: html.escape(str(s), quote=True)
+
+
+# Raretés : la base les donne en anglais. Même traduction que l'appli : RAR_FR d'app.js (anglais → français),
+# puis i18n/<langue>.json (français → autre langue). Une rareté sans traduction reste telle quelle.
+def _rar_fr():
+    m = re.search(r'const RAR_FR = \{(.*?)\};', open(os.path.join(ROOT, 'app.js'), encoding='utf-8').read())
+    return {a or b: v for a, b, v in re.findall(r"(?:'([^']+)'|(\w+)):\s*'([^']*)'", m.group(1)) if v} if m else {}
+
+
+RAR_FR = _rar_fr()
+# Pages en français seulement : raretés que l'appli laisse en anglais (pas de traduction dans i18n pour les autres langues)
+RAR_FR_PAGES = {'Rare Holo LV.X': 'Rare holo LV.X', 'Rare PRIME': 'Rare PRIME', 'Holo Rare V': 'Rare holo V', 'Holo Rare VSTAR': 'Rare holo VSTAR',
+                'Holo Rare VMAX': 'Rare holo VMAX', 'Shiny rare V': 'Rare chromatique V', 'Shiny rare VMAX': 'Rare chromatique VMAX',
+                'Triple Rare': 'Triple rare', 'ACE SPEC Rare': 'ACE SPEC rare', 'Mega Hyper Rare': 'Méga hyper rare', 'Classic Collection': 'Collection classique',
+                'Character Rare': 'Rare personnage', 'Character Super Rare': 'Super rare personnage', 'Pikachu Rare': 'Rare Pikachu'}
+RAR_I18N = {}
+for _l in ('de', 'es', 'it'):
+    try:
+        RAR_I18N[_l] = json.load(open(os.path.join(ROOT, 'i18n', _l + '.json'), encoding='utf-8'))
+    except Exception:
+        RAR_I18N[_l] = {}
+
+
+def rar_txt(r, l):
+    if not r or r == 'None' or l == 'en':
+        return '' if r == 'None' else r
+    fr = RAR_FR.get(r)
+    if not fr:
+        return RAR_FR_PAGES.get(r, r) if l == 'fr' else r
+    if l == 'fr':
+        return fr[:1].upper() + fr[1:]
+    t = RAR_I18N.get(l, {}).get(fr)
+    return t[:1].upper() + t[1:] if t else r
 
 
 
@@ -389,15 +422,24 @@ def write(path, content, l, sm=True):
         f.write(content)
 
 
-def card_li(k, l):
-    """Ligne de liste : nom, n°, set, année, avec lien vers la page de la carte."""
+def card_li(k, l, dans_set=False):
+    """Ligne de liste : nom, n°, set (ou illustrateur sur la page du set), année, rareté, avec lien vers la page de la carte.
+    Une carte sans nom officiel dans la langue de la page (pas sortie dans cette langue, ou pas encore dans TCGdex) garde son nom
+    anglais, avec la mention « EN », et renvoie vers sa page en anglais."""
+    en = ''
     if l in k.page_langs:
         name, href = k.names[l], card_path(k, l)
     else:
         name = k.names.get('en') or next(iter(k.names.values()), k.num)
         href = card_path(k, 'en') if 'en' in k.page_langs else None
-    a = f'<a href="{href}">{e(name)}</a>' if href else e(name)
-    return f'<li><span class="n">{e(k.numlabel)}</span> {a}<span class="m">{e(set_name(k.set, l))} · {year(k.set)}{" · " + e(k.rar) if k.rar and k.rar != "None" else ""}</span></li>'
+        en = f' <abbr class="en" title="{e(T[l]["en_only"])}">EN</abbr>' if l != 'en' else ''
+    a = (f'<a href="{href}"' + (' hreflang="en" lang="en"' if en else '') + f'>{e(name)}</a>') if href else e(name)
+    r = rar_txt(k.rar, l)
+    if dans_set:
+        meta = (f'<a href="{ill_path(k.ill, l)}">{e(k.ill)}</a>' if k.ill else '') + (' · ' if k.ill and r else '') + e(r)
+    else:
+        meta = f'{e(set_name(k.set, l))} · {year(k.set)}' + (' · ' + e(r) if r else '')
+    return f'<li><span class="n">{e(k.numlabel)}</span> {a}{en}<span class="m">{meta}</span></li>'
 
 
 def app_link(k):
@@ -416,8 +458,8 @@ for si, ks in by_set.items():
             desc = t['d_card'].format(name=name, num=k.numlabel, set=sn, year=year(s), ill=t['by'].format(k.ill) if k.ill else '')
             im = img_url(k, l)
             rows = [(t['set'], f'<a href="{set_path(si, l)}">{e(sn)}</a>'), (t['number'], e(k.numlabel))]
-            if k.rar and k.rar != 'None':
-                rows.append((t['rarity'], e(k.rar)))
+            if rar_txt(k.rar, l):
+                rows.append((t['rarity'], e(rar_txt(k.rar, l))))
             if k.type is not None:
                 rows.append((t['type'], e(TYPES[l][k.type])))
             if k.ill:
@@ -465,7 +507,10 @@ for si in order_sets:
         desc = t['d_set'].format(set=sn, year=year(s))
         thumbs = [k for k in ks if l in k.page_langs and img_url(k, l)][:6]
         gal = '<div class="thumbs">' + ''.join(f'<a href="{card_path(k, l)}"><img loading="lazy" src="{e(img_url(k, l))}" width="120" height="167" alt="{e(k.names[l])}" onerror="this.remove()"></a>' for k in thumbs) + '</div>'
-        body = f'<h1>{e(sn)}</h1><p class="sub">{e(t["series"])} {e(s["serie"])} · {e(s.get("date") or "")} · {e(combien(t, n))}</p>{gal}<ul class="cards">{"".join(card_li(k, l) for k in ks)}</ul>'
+        # Cartes secrètes : numérotées au-delà du total imprimé (« 104/103 »), comme sur les cartes elles-mêmes
+        sec = sum(1 for k in ks if k.num.isdigit() and s.get('count') and int(k.num) > s['count'])
+        nb = combien(t, n) + (' ' + t['secret'].format(base=n - sec, sec=sec) if sec else '')
+        body = f'<h1>{e(sn)}</h1><p class="sub">{e(t["series"])} {e(s["serie"])} · {e(s.get("date") or "")} · {e(nb)}</p>{gal}<ul class="cards">{"".join(card_li(k, l, True) for k in ks)}</ul>'
         crumbs = [('CallIt!', f'/{l}/'), (t['sets'], f'/{l}/set/'), (sn, set_path(si, l))]
         write(set_path(si, l), page(l, alts, title, desc, body, crumbs), l)
 

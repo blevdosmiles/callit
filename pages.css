@@ -40,6 +40,7 @@ ul.cols { columns: 3 220px; column-gap: 0; }
 ul.cols li { break-inside: avoid; }
 .n { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 4.5em; font-size: 13px; }
 .m { color: var(--muted); font-size: 13px; margin-left: auto; }
+abbr.en { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; text-decoration: none; }
 .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; margin: 0 0 16px; }
 .thumbs img { width: 100%; height: auto; border-radius: 6px; display: block; }
 .pn { display: flex; justify-content: space-between; gap: 12px; margin-top: 20px; font-size: 14px; }

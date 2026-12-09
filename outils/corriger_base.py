@@ -27,6 +27,20 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 REGLES = os.path.join(ICI, 'corrections.json')
 
 
+import re
+
+_EN = ['Grass', 'Fire', 'Water', 'Lightning', 'Psychic', 'Fighting', 'Darkness', 'Metal', 'Fairy', 'Colorless', 'Dragon']
+TYPES_NOMS = {l: dict(zip(_EN, m.split(','))) for l, m in {
+    'fr': 'Plante,Feu,Eau,Électrique,Psy,Combat,Obscurité,Métal,Fée,Incolore,Dragon',
+    'de': 'Pflanze,Feuer,Wasser,Elektro,Psycho,Kampf,Finsternis,Metall,Fee,Farblos,Drache',
+    'es': 'Planta,Fuego,Agua,Rayo,Psíquica,Lucha,Oscura,Metálica,Hada,Incolora,Dragón',
+    'es-mx': 'Planta,Fuego,Agua,Rayo,Psíquica,Lucha,Oscura,Metálica,Hada,Incolora,Dragón',
+    'it': 'Erba,Fuoco,Acqua,Lampo,Psico,Lotta,Oscurità,Metallo,Folletto,Incolore,Drago',
+    'pt': 'Planta,Fogo,Água,Elétrica,Psíquica,Luta,Escuridão,Metal,Fada,Incolor,Dragão'}.items()}
+MOT_TYPE = re.compile(r'(?<![\w])(' + '|'.join(_EN) + r')(?![\w])')
+CONTEXTE_TYPE = re.compile(r'Énergie|Energie|Energía|Energia|Amulette Féerique|Feenschmuck|Amuleto')
+
+
 def propre(nom):
     """Écriture nettoyée : sans barre oblique inverse, sans guillemet orphelin, espaces simples."""
     s = ' '.join(nom.replace('\\', '').split())
@@ -105,6 +119,21 @@ def corriger(d, regles=None):
             c['dex'] = vrai['dex']
         bilan.append(f"carte corrigée : {r['carte']} · " + ' · '.join(
             f'{k} : {json.dumps(faux.get(k), ensure_ascii=False)} → {json.dumps(v, ensure_ascii=False)}' for k, v in vrai.items()))
+
+    # Énergies et Amulettes : TCGdex remplace le symbole de type par le mot anglais dans toutes les langues
+    # (« Énergie Water Pétillante »). Le nom officiel porte le mot de la langue (« Énergie Eau Pétillante », Poképédia).
+    nt = 0
+    for c in cartes:
+        for l, mots in TYPES_NOMS.items():
+            n = c['n'].get(l)
+            if not n or n.endswith('*') or not CONTEXTE_TYPE.search(n):
+                continue
+            m = MOT_TYPE.sub(lambda x: mots[x.group(1)], n)
+            if m != n:
+                c['n'][l] = m
+                nt += 1
+    if nt:
+        bilan.append(f'types en anglais traduits dans les noms des énergies : {nt} nom{"s" if nt > 1 else ""}')
 
     # Une seule écriture par personne : celle que portent le plus de cartes (à égalité, la première de la liste)
     rang = {}
