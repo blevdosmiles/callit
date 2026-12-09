@@ -354,7 +354,8 @@ PICTO_ACC = {
     'scan': '<rect x="10" y="9" width="12" height="15" rx="1"/><path d="M4 9V5a1 1 0 0 1 1-1h4M23 4h4a1 1 0 0 1 1 1v4M28 23v4a1 1 0 0 1-1 1h-4M9 28H5a1 1 0 0 1-1-1v-4"/>',
     'centrage': '<rect x="8" y="4" width="16" height="24" rx="1.5"/><rect x="11" y="7" width="10" height="18" stroke-dasharray="2 2"/><path d="M3 16h4M25 16h4"/>',
     'grader': '<rect x="7" y="3" width="18" height="26" rx="2"/><path d="M7 9h18"/><rect x="10" y="12" width="12" height="14" rx=".5"/>',
-    'galerie': '<path d="M4 10l12-6 12 6v12l-12 6-12-6z"/><path d="M4 10l12 6 12-6M16 16v12"/>',
+    # Même picto que la Galerie de l'appli (icône « frame » de app.js : carte encadrée accrochée au mur), demande de Jérémie 09/12
+    'galerie': '<g transform="scale(1.3333)" stroke-width="1.2"><path d="M9 4.5l3-2.5 3 2.5"/><rect x="4.5" y="4.5" width="15" height="17.5" rx="1.5"/><rect x="8" y="8" width="8" height="10.5" rx="1"/></g>',
     'cameos': '<rect x="5" y="4" width="14" height="20" rx="1.5"/><circle cx="20" cy="19" r="5"/><path d="M24 23l4 4"/>',
 }
 FEAT_PICTO = ['scan', 'centrage', 'grader', 'galerie', 'cameos']
