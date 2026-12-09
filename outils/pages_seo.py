@@ -537,6 +537,17 @@ def _boites():
         k_ = nn(s_['name'].get('en', ''))
         if k_ and (k_ in etb or k_ in boo):
             out[si] = etb.get(k_) or boo[k_]
+    out = {si: ('/salle3d/boites/' + f + '.webp', r, kd) for si, (f, r, kd) in out.items()}
+    # Sets que le nom anglais ne relie à aucune boîte (sous-sets, kits du dresseur, McDonald's, galeries…) :
+    # photo choisie à la main dans pages-boites/index.json (catalogue TCGplayer, 09/12/2026, demande de Jérémie)
+    try:
+        man = json.load(open(os.path.join(ROOT, 'pages-boites/index.json'), encoding='utf-8'))
+    except Exception:
+        man = {}
+    for si, s_ in enumerate(SETS):
+        m_ = man.get(s_.get('id')) or man.get(slug(s_.get('id', '')))
+        if si not in out and m_ and os.path.exists(os.path.join(ROOT, m_['img'].lstrip('/'))):
+            out[si] = (m_['img'], m_['ratio'], 'booster' if m_['kind'] == 'produit' else m_['kind'])
     return out
 
 
@@ -549,7 +560,7 @@ def set_tuile(si, l, n):
     b = BOITE.get(si)
     if b:
         f, r, kind = b
-        im = (f'<span class="bx"><img class="{kind}" loading="lazy" src="/salle3d/boites/{f}.webp" style="aspect-ratio:{r:.3f}" '
+        im = (f'<span class="bx"><img class="{kind}" loading="lazy" src="{f}" style="aspect-ratio:{r:.3f}" '
               f'alt="{e(set_name(s_, l))}" onerror="this.remove()"></span>')
     else:   # pas de photo de produit : la carte la plus chère du set (sinon la première avec une image)
         ks_ = [k for k in by_set.get(si, []) if img_url(k, l)]
