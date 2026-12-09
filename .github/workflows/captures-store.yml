@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       iphone:
-        description: "Format App Store iPhone 6,9 pouces (1320 × 2868) au lieu du format Google Play"
+        description: "Format App Store iPhone 6,3 pouces (1206 × 2622) au lieu du format Google Play"
         type: boolean
         default: false
 permissions:
