@@ -366,6 +366,28 @@ def picto(nom):
             f'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{PICTO_ACC[nom]}</svg>')
 
 
+# Drapeaux du choix de langue (demande de Jérémie, 09/12/2026) : dessinés ici, les émojis drapeaux ne s'affichent pas sous Windows.
+# L'anglais prend le Royaume-Uni (pages en anglais britannique).
+DRAPEAU = {
+    'fr': '<rect width="20" height="40" fill="#0055A4"/><rect x="20" width="20" height="40" fill="#fff"/><rect x="40" width="20" height="40" fill="#EF4135"/>',
+    'it': '<rect width="20" height="40" fill="#009246"/><rect x="20" width="20" height="40" fill="#fff"/><rect x="40" width="20" height="40" fill="#CE2B37"/>',
+    'de': '<rect width="60" height="14" fill="#000"/><rect y="13" width="60" height="14" fill="#DD0000"/><rect y="26" width="60" height="14" fill="#FFCE00"/>',
+    'es': '<rect width="60" height="40" fill="#AA151B"/><rect y="10" width="60" height="20" fill="#F1BF00"/>',
+    'en': '<rect width="60" height="40" fill="#012169"/><path d="M0 0l60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0l60 40M60 0L0 40" stroke="#C8102E" stroke-width="3"/>'
+          '<path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="12"/><path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="7"/>',
+}
+
+
+def drapeau(l):
+    return f'<svg class="flag" viewBox="0 0 60 40" width="18" height="12" aria-hidden="true">{DRAPEAU[l]}</svg>'
+
+
+SCAN_TXT = {'fr': ('Scanne ta carte', 'Tester l\'appli Android'), 'en': ('Scan your card', 'Try the Android app'),
+            'de': ('Scanne deine Karte', 'Android-App testen'), 'es': ('Escanea tu carta', 'Probar la app Android'),
+            'it': ('Scansiona la tua carta', 'Prova l\'app Android')}
+ANDROID = '<path d="M9 13h14v10a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2z"/><path d="M9 11a7 7 0 0 1 14 0z"/><path d="M12 6l-2-3M20 6l2-3M6 14v7M26 14v7M13 25v4M19 25v4"/>'
+
+
 TYPES = {
     'fr': ['Plante', 'Feu', 'Psy', 'Eau', 'Incolore', 'Électrique', 'Combat', 'Métal', 'Dragon', 'Obscurité', 'Fée'],
     'en': ['Grass', 'Fire', 'Psychic', 'Water', 'Colorless', 'Lightning', 'Fighting', 'Metal', 'Dragon', 'Darkness', 'Fairy'],
@@ -673,7 +695,7 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
     nav = ''
     if crumbs:
         nav = '<nav class="bc">' + ' › '.join(f'<a href="{p}">{e(n)}</a>' if i < len(crumbs) - 1 else f'<span>{e(n)}</span>' for i, (n, p) in enumerate(crumbs)) + '</nav>'
-    langsw = ' · '.join(f'<a href="{alts[x]}" hreflang="{x}" lang="{x}">{x.upper()}</a>' if x != l else f'<b>{x.upper()}</b>' for x in LANGS if x in alts)
+    langsw = ''.join(f'<a href="{alts[x]}" hreflang="{x}" lang="{x}">{drapeau(x)}{x.upper()}</a>' if x != l else f'<b>{drapeau(x)}{x.upper()}</b>' for x in LANGS if x in alts)
     img = image or SITE + '/icons/icon-512.png'
     og = f'''<meta property="og:title" content="{e(title)}">
 <meta property="og:image" content="{e(img)}">'''
@@ -1192,9 +1214,22 @@ for l in LANGS:
     alts = {x: f'/{x}/' for x in LANGS}
     recent = [si for si in order_sets if l in set_langs[si]][:12]
     pop = sorted((d for d in species if l in species_name[d]), key=lambda d: -len(species[d]))[:24]
-    body = f'''<section class="hero"><h1>{e(t['h_home'])}</h1>
+    # Carte de la nébuleuse : la plus chère du set le plus récent qui a des cotes
+    vedette = None
+    for si_ in order_sets:
+        ks_ = [k for k in by_set[si_] if k.cote and img_url(k, l)]
+        if ks_:
+            vedette = max(ks_, key=lambda k: k.cote)
+            break
+    sc_txt, and_txt = SCAN_TXT[l]
+    neb = ''
+    if vedette:
+        neb = (f'<a class="neb" href="/#/scanner"><span class="cw"><img src="{e(img_url(vedette, l, "high"))}" width="245" height="342" alt="{e(vedette.names.get(l) or vedette.names.get("en") or "")}" onerror="this.remove()">'
+               f'<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="ln"></span></span>'
+               f'<span class="nl">{picto("scan")}{e(sc_txt)}</span></a>')
+    body = f'''<section class="hero2"><div class="htx"><h1>{e(t['h_home'])}</h1>
 <ul class="pitch pictos-acc">{''.join(f'<li>{picto(PITCH_PICTO[i])}<span>{e(x)}</span></li>' for i, x in enumerate(t['pitch']))}</ul>
-<p><a class="cta big" href="/">{e(t['openapp'])}</a></p></section>
+<p class="acts"><a class="cta big vert" href="/">{e(t['openapp'])}</a><a class="cta2" href="/#/testeur"><svg class="pico" viewBox="0 0 32 32" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{ANDROID}</svg>{e(and_txt)}</a></p></div>{neb}</section>
 <h2>{e(t['feat'])}</h2><ul class="feats">{''.join(f'<li><a href="{h}">{picto(FEAT_PICTO[i])}<span class="t">{e(n)}</span><span class="d">{e(d)}</span></a></li>' for i, (n, h, d) in enumerate(t['feats']))}</ul>
 <h2>{e(t['recent'])}</h2><ul class="tuiles">{''.join(set_tuile(si, l, len(by_set[si])) for si in recent)}</ul>
 <p><a href="/{l}/set/">{e(t['allsets'])} ›</a></p>
