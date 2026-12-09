@@ -345,6 +345,27 @@ TX = {
 for _l in TX:
     T[_l].update(TX[_l])
 
+# Pictogrammes de l'accueil (même trait que ceux des guides) : 4 points du haut, puis les 5 fonctions de l'appli
+PICTO_ACC = {
+    'langues': '<path d="M5 8h13a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7l-4 3v-3H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z"/><path d="M20 12h5a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-2v3l-4-3h-4a2 2 0 0 1-2-2"/>',
+    'cote': '<path d="M4 26h24"/><path d="M6 21l6-6 5 4 9-10"/><path d="M21 9h5v5"/>',
+    'collection': '<rect x="6" y="4" width="21" height="24" rx="2"/><path d="M9 4v24M12 10h12M12 16h12M12 22h12M16 7v18M20 7v18"/>',
+    'jeux': '<rect x="7" y="8" width="13" height="18" rx="1.5"/><rect x="12" y="5" width="13" height="18" rx="1.5"/>',
+    'scan': '<rect x="10" y="9" width="12" height="15" rx="1"/><path d="M4 9V5a1 1 0 0 1 1-1h4M23 4h4a1 1 0 0 1 1 1v4M28 23v4a1 1 0 0 1-1 1h-4M9 28H5a1 1 0 0 1-1-1v-4"/>',
+    'centrage': '<rect x="8" y="4" width="16" height="24" rx="1.5"/><rect x="11" y="7" width="10" height="18" stroke-dasharray="2 2"/><path d="M3 16h4M25 16h4"/>',
+    'grader': '<rect x="7" y="3" width="18" height="26" rx="2"/><path d="M7 9h18"/><rect x="10" y="12" width="12" height="14" rx=".5"/>',
+    'galerie': '<path d="M4 10l12-6 12 6v12l-12 6-12-6z"/><path d="M4 10l12 6 12-6M16 16v12"/>',
+    'cameos': '<rect x="5" y="4" width="14" height="20" rx="1.5"/><circle cx="20" cy="19" r="5"/><path d="M24 23l4 4"/>',
+}
+FEAT_PICTO = ['scan', 'centrage', 'grader', 'galerie', 'cameos']
+PITCH_PICTO = ['langues', 'cote', 'collection', 'jeux']
+
+
+def picto(nom):
+    return (f'<svg class="pico" viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" '
+            f'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{PICTO_ACC[nom]}</svg>')
+
+
 TYPES = {
     'fr': ['Plante', 'Feu', 'Psy', 'Eau', 'Incolore', 'Électrique', 'Combat', 'Métal', 'Dragon', 'Obscurité', 'Fée'],
     'en': ['Grass', 'Fire', 'Psychic', 'Water', 'Colorless', 'Lightning', 'Fighting', 'Metal', 'Dragon', 'Darkness', 'Fairy'],
@@ -459,6 +480,61 @@ for k in cards:
     k.cote = COTES.get(cm) if cm and _cm[cm] == 1 else None   # en centimes
 for k in cards:
     by_set[k.si].append(k)
+
+
+# Photo du produit de chaque set (09/12/2026, demande de Jérémie) : la boîte dresseur d'élite (ETB), sinon le booster.
+# Mêmes photos que les boîtes de la salle 3D (salle3d/boites/, outils/boites_salle.py, décision du 04/12/2026).
+# Pour une boîte, le fichier met la face avant à gauche (largeur = rapport × hauteur), puis le côté.
+def _boites():
+    try:
+        ix = json.load(open(os.path.join(ROOT, 'salle3d/boites/index.json'), encoding='utf-8'))
+        sc = json.load(open(os.path.join(ROOT, 'data/sealed.json'), encoding='utf-8'))
+    except Exception:
+        return {}
+    if not ix.get('actif', True):
+        return {}
+    ix = ix.get('p', {})
+    nn = lambda x: re.sub(r'[^a-z0-9]', '', x.lower().replace('&', 'and'))
+    etb, boo = {}, {}
+    for it in sc.get('items', []):
+        e_ = ix.get(str(it[0]))
+        if not e_ or not os.path.exists(os.path.join(ROOT, 'salle3d/boites', e_[0] + '.webp')):
+            continue
+        n_ = it[1]
+        if it[2] == 5 and not re.search(r'Pokémon Center|Case|Bundle', n_):
+            m_ = re.match(r'(.*?) Elite Trainer Box', n_)
+            if m_:
+                etb.setdefault(nn(m_.group(1)), (e_[0], e_[1], 'etb'))
+        elif it[2] == 0:
+            m_ = re.match(r'(.*?) Booster$', n_)
+            if m_:
+                boo.setdefault(nn(m_.group(1)), (e_[0], e_[1], 'booster'))
+    out = {}
+    for si, s_ in enumerate(SETS):
+        k_ = nn(s_['name'].get('en', ''))
+        if k_ and (k_ in etb or k_ in boo):
+            out[si] = etb.get(k_) or boo[k_]
+    return out
+
+
+BOITE = _boites()
+
+
+def set_tuile(si, l, n):
+    """Tuile d'un set : photo du produit, nom, date et nombre de cartes."""
+    s_ = SETS[si]
+    b = BOITE.get(si)
+    if b:
+        f, r, kind = b
+        im = (f'<span class="bx"><img class="{kind}" loading="lazy" src="/salle3d/boites/{f}.webp" style="aspect-ratio:{r:.3f}" '
+              f'alt="{e(set_name(s_, l))}" onerror="this.remove()"></span>')
+    else:   # pas de photo de produit : la carte la plus chère du set (sinon la première avec une image)
+        ks_ = [k for k in by_set.get(si, []) if img_url(k, l)]
+        k_ = max(ks_, key=lambda k: k.cote or 0) if ks_ else None
+        im = (f'<span class="bx"><img class="carte" loading="lazy" src="{e(img_url(k_, l))}" alt="" onerror="this.remove()"></span>'
+              if k_ else f'<span class="bx vide">{picto("jeux")}</span>')
+    return (f'<li><a href="{set_path(si, l)}">{im}<span class="sn">{e(set_name(s_, l))}</span>'
+            f'<span class="sd">{e(s_.get("date") or "")} · {e(combien(T[l], n))}</span></a></li>')
 
 
 def numkey(k):
@@ -1095,8 +1171,8 @@ for l in LANGS:
     for si in order_sets:
         if l in set_langs[si]:
             s = SETS[si]
-            li.append(f'<li><span class="n">{e(s.get("date") or "")}</span> <a href="{set_path(si, l)}">{e(set_name(s, l))}</a><span class="m">{e(combien(t, len(by_set[si])))}</span></li>')
-    write(f'/{l}/set/index.html', page(l, alts, t['t_sets'], t['d_sets'].format(n=len(li)), f'<h1>{e(t["allsets"])}</h1><ul class="cards">{"".join(li)}</ul>',
+            li.append(set_tuile(si, l, len(by_set[si])))
+    write(f'/{l}/set/index.html', page(l, alts, t['t_sets'], t['d_sets'].format(n=len(li)), f'<h1>{e(t["allsets"])}</h1><ul class="tuiles">{"".join(li)}</ul>',
                                        [('CallIt!', f'/{l}/'), (t['sets'], f'/{l}/set/')]), l)
     sitemap[l][-1] = f'{SITE}/{l}/set/'
 
@@ -1117,10 +1193,10 @@ for l in LANGS:
     recent = [si for si in order_sets if l in set_langs[si]][:12]
     pop = sorted((d for d in species if l in species_name[d]), key=lambda d: -len(species[d]))[:24]
     body = f'''<section class="hero"><h1>{e(t['h_home'])}</h1>
-<ul class="pitch">{''.join(f'<li>{e(x)}</li>' for x in t['pitch'])}</ul>
+<ul class="pitch pictos-acc">{''.join(f'<li>{picto(PITCH_PICTO[i])}<span>{e(x)}</span></li>' for i, x in enumerate(t['pitch']))}</ul>
 <p><a class="cta big" href="/">{e(t['openapp'])}</a></p></section>
-<h2>{e(t['feat'])}</h2><ul class="cards feats">{''.join(f'<li><a href="{h}">{e(n)}</a><span class="d">{e(d)}</span></li>' for n, h, d in t['feats'])}</ul>
-<h2>{e(t['recent'])}</h2><ul class="cards">{''.join(f'<li><span class="n">{e(SETS[si].get("date") or "")}</span> <a href="{set_path(si, l)}">{e(set_name(SETS[si], l))}</a><span class="m">{e(combien(t, len(by_set[si])))}</span></li>' for si in recent)}</ul>
+<h2>{e(t['feat'])}</h2><ul class="feats">{''.join(f'<li><a href="{h}">{picto(FEAT_PICTO[i])}<span class="t">{e(n)}</span><span class="d">{e(d)}</span></a></li>' for i, (n, h, d) in enumerate(t['feats']))}</ul>
+<h2>{e(t['recent'])}</h2><ul class="tuiles">{''.join(set_tuile(si, l, len(by_set[si])) for si in recent)}</ul>
 <p><a href="/{l}/set/">{e(t['allsets'])} ›</a></p>
 <h2>{e(t['popular'])}</h2><ul class="cards cols">{''.join(f'<li><a href="{poke_path(d, l)}">{e(species_name[d][l])}</a><span class="m">{e(combien(t, len(species[d])))}</span></li>' for d in pop)}</ul>
 <p><a href="/{l}/pokemon/">{e(t['allpoke'])} ›</a></p>'''
