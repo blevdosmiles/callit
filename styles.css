@@ -826,6 +826,14 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 .fc-grad-l:hover .fc-grad-p > span:first-child { color: var(--gain); }
 .fc-grad-p { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
 .fc-grad-pied { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.fc-grad-r { display: grid; grid-template-columns: 96px 1fr 138px; }
+.fc-grad-r .fc-grad-p { text-align: right; }
+.fc-grad-n { display: flex; flex-direction: column; gap: 1px; }
+.fc-grad-bar { position: relative; height: 4px; border-radius: 2px; background: var(--line); margin: 0 4px; width: calc(100% - 8px); max-width: 240px; justify-self: center; }
+.fc-grad-bar i { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--gain); }
+.fc-grad-r .fc-grad-p > span:first-child { font-size: var(--t-m); }
+.fc-grad-bar.vide { visibility: hidden; }
+.fc-grad-x { font-size: var(--t-s); color: var(--muted); font-weight: 500; }
 .fc-grad-psa { color: var(--gain); font-weight: 600; font-size: var(--t-s); text-decoration: none; white-space: nowrap; }
 /* Bloc eBay (05/12/2026, « fade, manque de relief ») : tuiles blanches en relief, prix en Fraunces, enchères avec le temps restant en pastille */
 .fc-ebay-tuiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
