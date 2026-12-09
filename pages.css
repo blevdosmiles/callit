@@ -127,8 +127,9 @@ ul.feats .d { color: var(--muted); font-size: 14px; }
 ul.cards li .c { display: flex; gap: 4px 10px; align-items: baseline; min-width: 0; }
 @media (max-width: 620px) {
   ul.feats li { grid-template-columns: 1fr; }
-  header .gratuit { margin-left: auto; font-size: 12px; white-space: normal; text-align: right; max-width: 8.5em; line-height: 1.2; }
-  header .gratuit + .cta { margin-left: 0; }
+  header { flex-wrap: wrap; row-gap: 6px; }
+  header .gratuit { order: 3; flex-basis: 100%; margin-left: 0; font-size: 13px; white-space: normal; }
+  header .gratuit + .cta, header .logo + .gratuit + .cta { margin-left: auto; }
   ul.cards.liste li, ul.cards li:has(.mini) { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px; align-items: baseline; }
   ul.cards li .mini { grid-row: 1 / span 2; align-self: center; }
   ul.cards li .c { grid-column: 2; flex-wrap: wrap; }
