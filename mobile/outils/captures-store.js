@@ -12,13 +12,15 @@ const T = {
   es: { locale: 'es-ES', pays: 'ES', q: 'Charizard' },
   it: { locale: 'it-IT', pays: 'IT', q: 'Charizard' },
 }[LANGUE];
-const OUT = path.join(__dirname, '..', 'store', 'captures', LANGUE);
+// IPHONE=1 : format App Store 6,9 pouces (440 × 956 points × 3 = 1320 × 2868), dossier captures-iphone/<langue>
+const IPHONE = !!process.env.IPHONE;
+const OUT = path.join(__dirname, '..', 'store', IPHONE ? 'captures-iphone' : 'captures', LANGUE);
 fs.mkdirSync(OUT, { recursive: true });
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
 (async () => {
   const b = await chromium.launch();
-  const ctx = await b.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 3, locale: T.locale, colorScheme: 'light' });
+  const ctx = await b.newContext({ viewport: IPHONE ? { width: 440, height: 956 } : { width: 360, height: 640 }, deviceScaleFactor: 3, locale: T.locale, colorScheme: 'light' });
   const p = await ctx.newPage();
   const go = async (hash, attente = 2500) => { await p.goto(BASE + hash); await p.reload(); await p.waitForLoadState('networkidle').catch(() => {}); await pause(attente); };
   const shot = async nom => { await p.screenshot({ path: path.join(OUT, nom) }); console.log('capture', nom); };
