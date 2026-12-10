@@ -4,6 +4,8 @@ import os, sys, itertools
 import numpy as np
 os.environ.setdefault('K_FACTURE', '0')
 import trio_histoire as T
+import regles as RG
+K_RES = float(os.environ.get('K_RES', 0))
 import flow as F
 from PIL import Image
 R, PF, V, A = T.R, T.PF, T.V, T.A
@@ -12,6 +14,7 @@ def bords_img(path):
     w, h = im.size; zone = im.crop((0, int(h*.11), w, int(h*.58))).resize((w, F.H))
     a = F.lab_img(np.asarray(zone).astype(float))
     return a[:, int(w*.055):int(w*.085)].mean(1), a[:, int(w*.915):int(w*.945)].mean(1)
+K_DEC = float(os.environ.get("K_DEC", 30))
 BD = {}
 def bd(x):
     if x not in BD:
@@ -23,16 +26,17 @@ def h(a, b):  # a à gauche de b
     return c
 def ligne(f, poids, C, pris, dessus):
     cand = [i for i in A.RC.P if R[i].get('rar') in V.STYLE and PF.nom(i) not in pris]
-    cand = [i for i in sorted(cand, key=lambda i: -T.score(i, poids))[:25] if T.score(i, poids) > 0]
+    cand = [i for i in sorted(cand, key=lambda i: -T.score(i, poids))[:int(os.environ.get("NCAND", 25))] if T.score(i, poids) > 0]
     best = None
     pos_ok = (1,) if C == 3 else (1, 2)
     for ch in itertools.permutations(cand, C - 1):
         if len({PF.nom(i) for i in ch}) < C - 1: continue
         dec = sum(T.score(i, poids) for i in ch)
+        res = RG.ressort(list(ch))[1] if K_RES else 0
         v = sum(PF.cout_v(dessus[j], ch[j]) for j in range(C-1) if dessus and not isinstance(dessus[j], str)) if dessus else 0
         for p in pos_ok:
             row = list(ch[:p]) + [f] + list(ch[p:])
-            c = sum(h(row[j], row[j+1]) for j in range(C-1)) - 30 * dec + .3 * v
+            c = sum(h(row[j], row[j+1]) for j in range(C-1)) - K_DEC * dec + .3 * v + K_RES * res
             if best is None or c < best[0]: best = (c, row)
     return best[1]
 def page(C):
