@@ -54,3 +54,6 @@ body.bulle-mode > :not(#app) { display: none !important; }
 body.bulle-mode .bulle:has(.bl-lv) { padding-top: 6px; }
 .bl-lv.vieux .bl-lv-img, .bl-lv.vieux .bl-lv-prix, .bl-lv.vieux .bl-lv-nom b { opacity: .5; }
 .bl-filtre { margin: 2px 0 6px; }
+.bl-lv-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bl-lv-ia { padding: 2px 0 0; gap: 6px; }
+.bl-lv-ia input { width: 16px; height: 16px; margin: 0; }

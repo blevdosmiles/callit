@@ -79,6 +79,8 @@
       <button type="button" class="btn small primary" data-b="cfg" style="margin-top:10px">Terminé</button></div>`;
   }
   /* ---------- « Lire le live » : bandeau compact, la carte montrée et sa cote par état ---------- */
+  // Lecture IA en secours, à portée de doigt (avant : cachée sous ⚙)
+  const caseIA = () => `<label class="bl-check small bl-lv-ia"><input type="checkbox" data-bia="1"${B.iaLive ? ' checked' : ''}> ${tr('Lecture IA si la carte n’est pas reconnue')}</label>`;
   // Ce que fait la bulle quand aucune carte n'est encore affichée : l'utilisateur voit qu'elle travaille
   function statutVide() {
     if (lv.etat === 'demande') return tr('Accepte le partage de l’écran pour commencer.');
@@ -90,7 +92,7 @@
   function liveHtml() {
     const A = API(), c = lv.key && BYKEY.get(lv.key);
     const stop = `<button type="button" class="iconbtn sm bl-lv-stop" data-b="lvstop" aria-label="Arrêter la lecture du live">⏸</button>`;
-    if (!c) return `<div class="bl-lv bl-lv-vide"><span class="bl-lv-dot${lv.etat === 'marche' ? ' on' : ''}"></span><span class="small">${lv.etat === 'demande' ? tr('Accepte le partage de l’écran pour commencer.') : statutVide()}</span>${stop}</div>`;
+    if (!c) return `<div class="bl-lv bl-lv-vide"><span class="bl-lv-dot${lv.etat === 'marche' ? ' on' : ''}"></span><span class="bl-lv-txt"><span class="small">${lv.etat === 'demande' ? tr('Accepte le partage de l’écran pour commencer.') : statutVide()}</span>${caseIA()}</span>${stop}</div>`;
     const e0 = A.estimer(c, { cond: 'NM' });
     const cells = LV_CONDS.map(k => { const e = A.estimer(c, { cond: k }); return `<span class="bl-lv-p"><span class="small">${k}</span><b class="num">${e ? eur(e.mid) : '—'}</b></span>`; }).join('');
     return `<div class="bl-lv${lv.vieux ? ' vieux' : ''}"><div class="bl-lv-haut"><button type="button" class="bl-lv-img" data-b="fiche" aria-label="Ouvrir la fiche">${cimg(c)}</button>
@@ -101,7 +103,7 @@
   function view() {
     return `<div class="bulle"><form class="bl-top" data-bform="1" autocomplete="off"><input id="bq" type="search" enterkeyhint="search" placeholder="Numéro ou nom" aria-label="Numéro ou nom de la carte" value="${esc(st.q)}">
       <button type="button" class="iconbtn sm" data-b="cfg" aria-label="Réglages de la bulle" aria-pressed="${st.cfg}">⚙</button></form>
-      ${peutSuivre() || peutCapturer() ? `<div class="bl-actions">${peutSuivre() ? `<div class="bl-ecran"><button type="button" class="btn small primary" data-b="lvgo">${F('Lire le live')}</button><span class="small">${F('La cote de la carte montrée s’affiche toute seule.')}</span></div>` : ''}${peutCapturer() ? `<div class="bl-ecran"><button type="button" class="btn small soft" data-b="ecran">${F('Mesurer')}</button><span class="small">${F('Le centrage de la carte affichée derrière.')}</span></div>` : ''}</div>` : ''}
+      ${peutSuivre() || peutCapturer() ? `<div class="bl-actions">${peutSuivre() ? `<div class="bl-ecran"><button type="button" class="btn small primary" data-b="lvgo">${F('Lire le live')}</button><span class="bl-lv-txt"><span class="small">${F('La cote de la carte montrée s’affiche toute seule.')}</span>${caseIA()}</span></div>` : ''}${peutCapturer() ? `<div class="bl-ecran"><button type="button" class="btn small soft" data-b="ecran">${F('Mesurer')}</button><span class="small">${F('Le centrage de la carte affichée derrière.')}</span></div>` : ''}</div>` : ''}
       <div id="bbody">${bodyHtml()}</div></div>`;
   }
   const draw = () => {
