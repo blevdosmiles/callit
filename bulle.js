@@ -142,7 +142,13 @@
       lv.dernier = r ? { via: r.via, vue: r.vue, sure: r.sure, best: r.best, gap: r.gap, keys: (r.results || []).slice(0, 3).map(c => c.key) } : null;
       if (r && r.results && r.results.length) {
         const c = r.results[0];
-        voter(c.key, r.sure ? (r.via === 'dessin' && r.best != null && r.best <= 40 ? 4 : 2.5) : 1);
+        /* Poids mesurés sur le banc d'essai (600 images, 10/12/2026) : dessin sûr à distance ≤ 40 : 235 justes, 0 fausse ;
+           dessin pas sûr mais proche (≤ 20) : 36 justes, 2 fausses ; texte seul (dessin loin) : 14 justes, 214 fausses. */
+        const d = r.best == null ? 99 : r.best;
+        const v = r.sure && r.via === 'dessin' && d <= 40 ? 4 : r.sure ? 1 : d <= 20 ? 2 : d <= 40 ? 1.5 : 0.3;
+        // Carte nette et différente : les voix des cartes d'avant comptent beaucoup moins (le vendeur a changé de carte)
+        if (v >= 4) for (const [k, x] of lv.votes) { const M = window.CallItEmpreinte && CallItEmpreinte.memeDessin; if (k !== c.key && !(M && M(k, c.key))) lv.votes.set(k, x * 0.25); }
+        voter(c.key, v);
       }
       lv.flou = r && r.sure ? 0 : lv.flou + 1;
       change = decider();
