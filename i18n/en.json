@@ -4734,5 +4734,7 @@
 "Le centrage de la carte affichée derrière.": "Centering of the card shown behind.",
 "Lecture IA de la carte…": "Reading the card with AI…",
 "Je crois voir {0}… je vérifie.": "I think I see {0}… checking.",
-"Je regarde le live : {0} images lues, pas encore de carte reconnue.": "Watching the live: {0} images read, no card recognised yet."
+"Je regarde le live : {0} images lues, pas encore de carte reconnue.": "Watching the live: {0} images read, no card recognised yet.",
+"Promos seulement ({0})": "Promos only ({0})",
+"Lecture IA si la carte n’est pas reconnue": "AI reading if the card isn’t recognised"
 }

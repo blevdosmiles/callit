@@ -12,7 +12,7 @@
   const B = Object.assign({ cond: 'NM', maxPct: 70, taille: 'm', alpha: 1, petite: false }, load('bulle', {}));
   B.show = Object.assign({ img: true, etat: true, langue: true, details: false, max: true, autres: true }, B.show || {});
   const saveB = () => save('bulle', B);
-  const st = { q: '', key: null, lang: null, results: [], cfg: false };
+  const st = { q: '', key: null, lang: null, results: [], cfg: false, promo: false };
   window.addEventListener('callit:jeu', () => { Object.assign(st, { q: '', key: null, lang: null, results: [] }); }); // changement de jeu
   const isBulle = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] === 'bulle';
   const nat = (f, ...a) => { try { if (N && typeof N[f] === 'function') N[f](...a); } catch (e) {} };
@@ -31,7 +31,7 @@
     const seen = new Set(), out = [], add = c => { if (c && !seen.has(c.key)) { seen.add(c.key); out.push(c); } };
     if (/\d/.test(q)) A.liveMatch(q).results.forEach(add);
     if (q.length >= 2) A.find(q).forEach(add);
-    return out.slice(0, 12);
+    return out.slice(0, 60);
   }
   const pos = v => (v > 0 ? v : null);
 
@@ -51,13 +51,19 @@
       ${others.length ? `<div class="small bl-lab">Pas celle-ci ?</div><div class="bl-list">${others.map(row).join('')}</div>` : ''}
       <button type="button" class="linkbtn bl-fiche" data-b="fiche">Ouvrir la fiche</button>`;
   }
+  const estPromo = c => !!(c && c.set && (/promo|black star/i.test((c.set.name && (c.set.name.en || c.set.name.fr)) || '') || /-p$|^p-|promo/i.test(c.set.id || '') || c.pr));
   const row = c => { const b = API().basePrice(c); return `<button type="button" class="bl-row" data-b="pick" data-v="${esc(c.key)}"><span><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span></span><b class="num">${b ? eur(b.v) : '—'}</b></button>`; };
   function bodyHtml() {
     if (!DB || !API()) return `<div class="small bl-hint">Chargement des cartes…</div>`;
     if (st.cfg) return cfgHtml();
     const c = st.key && BYKEY.get(st.key);
     if (c) return cardHtml(c);
-    if (st.results.length) return `<div class="bl-list">${st.results.map(row).join('')}</div>`;
+    if (st.results.length) {
+      // « Promos seulement » : un numéro comme 22 existe dans des dizaines de sets ; les promos d'un live passent devant
+      const promos = st.results.filter(estPromo), liste = st.promo && promos.length ? promos : st.results;
+      const filtre = promos.length && promos.length < st.results.length ? `<div class="bl-filtre">${chip(st.promo, 'promo', '1', F('Promos seulement ({0})', promos.length))}</div>` : '';
+      return `${filtre}<div class="bl-list">${liste.slice(0, 12).map(row).join('')}</div>`;
+    }
     if (st.q.length >= 1) return `<div class="small bl-hint">${esc(F('Rien trouvé pour « {0} ». Essaie le numéro complet (ex. 4/102) ou le nom.', st.q))}</div>`;
     return `<div class="small bl-hint">${F('Tape le numéro de la carte montrée (ex. {0}) ou son nom : la cote s’affiche tout de suite.', '<b>150/165</b>, <b>SWSH020</b>')}</div>`;
   }
@@ -73,6 +79,8 @@
       <button type="button" class="btn small primary" data-b="cfg" style="margin-top:10px">Terminé</button></div>`;
   }
   /* ---------- « Lire le live » : bandeau compact, la carte montrée et sa cote par état ---------- */
+  // Lecture IA en secours, à portée de doigt (avant : cachée sous ⚙)
+  const caseIA = () => `<label class="bl-check small bl-lv-ia"><input type="checkbox" data-bia="1"${B.iaLive ? ' checked' : ''}> ${tr('Lecture IA si la carte n’est pas reconnue')}</label>`;
   // Ce que fait la bulle quand aucune carte n'est encore affichée : l'utilisateur voit qu'elle travaille
   function statutVide() {
     if (lv.etat === 'demande') return tr('Accepte le partage de l’écran pour commencer.');
@@ -84,7 +92,7 @@
   function liveHtml() {
     const A = API(), c = lv.key && BYKEY.get(lv.key);
     const stop = `<button type="button" class="iconbtn sm bl-lv-stop" data-b="lvstop" aria-label="Arrêter la lecture du live">⏸</button>`;
-    if (!c) return `<div class="bl-lv bl-lv-vide"><span class="bl-lv-dot${lv.etat === 'marche' ? ' on' : ''}"></span><span class="small">${lv.etat === 'demande' ? tr('Accepte le partage de l’écran pour commencer.') : statutVide()}</span>${stop}</div>`;
+    if (!c) return `<div class="bl-lv bl-lv-vide"><span class="bl-lv-dot${lv.etat === 'marche' ? ' on' : ''}"></span><span class="bl-lv-txt"><span class="small">${lv.etat === 'demande' ? tr('Accepte le partage de l’écran pour commencer.') : statutVide()}</span>${caseIA()}</span>${stop}</div>`;
     const e0 = A.estimer(c, { cond: 'NM' });
     const cells = LV_CONDS.map(k => { const e = A.estimer(c, { cond: k }); return `<span class="bl-lv-p"><span class="small">${k}</span><b class="num">${e ? eur(e.mid) : '—'}</b></span>`; }).join('');
     return `<div class="bl-lv${lv.vieux ? ' vieux' : ''}"><div class="bl-lv-haut"><button type="button" class="bl-lv-img" data-b="fiche" aria-label="Ouvrir la fiche">${cimg(c)}</button>
@@ -95,7 +103,7 @@
   function view() {
     return `<div class="bulle"><form class="bl-top" data-bform="1" autocomplete="off"><input id="bq" type="search" enterkeyhint="search" placeholder="Numéro ou nom" aria-label="Numéro ou nom de la carte" value="${esc(st.q)}">
       <button type="button" class="iconbtn sm" data-b="cfg" aria-label="Réglages de la bulle" aria-pressed="${st.cfg}">⚙</button></form>
-      ${peutSuivre() || peutCapturer() ? `<div class="bl-actions">${peutSuivre() ? `<div class="bl-ecran"><button type="button" class="btn small primary" data-b="lvgo">${F('Lire le live')}</button><span class="small">${F('La cote de la carte montrée s’affiche toute seule.')}</span></div>` : ''}${peutCapturer() ? `<div class="bl-ecran"><button type="button" class="btn small soft" data-b="ecran">${F('Mesurer')}</button><span class="small">${F('Le centrage de la carte affichée derrière.')}</span></div>` : ''}</div>` : ''}
+      ${peutSuivre() || peutCapturer() ? `<div class="bl-actions">${peutSuivre() ? `<div class="bl-ecran"><button type="button" class="btn small primary" data-b="lvgo">${F('Lire le live')}</button><span class="bl-lv-txt"><span class="small">${F('La cote de la carte montrée s’affiche toute seule.')}</span>${caseIA()}</span></div>` : ''}${peutCapturer() ? `<div class="bl-ecran"><button type="button" class="btn small soft" data-b="ecran">${F('Mesurer')}</button><span class="small">${F('Le centrage de la carte affichée derrière.')}</span></div>` : ''}</div>` : ''}
       <div id="bbody">${bodyHtml()}</div></div>`;
   }
   const draw = () => {
@@ -207,6 +215,7 @@
     const el = ev.target.closest('[data-b]'); if (!el) return;
     const a = el.dataset.b, v = el.dataset.v;
     if (a === 'pick') { st.key = v; st.lang = null; draw(); }
+    else if (a === 'promo') { st.promo = !st.promo; draw(); }
     else if (a === 'cond') { B.cond = v; saveB(); draw(); }
     else if (a === 'lang') { st.lang = v || null; draw(); }
     else if (a === 'cfg') { st.cfg = !st.cfg; const b = app.querySelector('[data-b="cfg"][aria-pressed]'); if (b) b.setAttribute('aria-pressed', st.cfg); draw(); }
