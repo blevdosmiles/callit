@@ -1,7 +1,13 @@
 name: Essai « Lire le live » (bulle)
 # Banc d'essai de la lecture des cartes pendant un live (bulle Android, 10/12/2026) : faux écrans de live
 # (outils/essai_live_images.mjs) passés dans la vraie page de la bulle (outils/essai_live_bulle.mjs). Lancé à la main.
+# Lancé aussi sur une PR qui touche la bulle ou ce banc d'essai (seul moyen de le lancer avant qu'il soit sur main).
 on:
+  pull_request:
+    paths:
+      - 'bulle.js'
+      - 'outils/essai_live_*.mjs'
+      - '.github/workflows/essai-live.yml'
   workflow_dispatch:
     inputs:
       n:
@@ -23,7 +29,7 @@ jobs:
           npm install --no-save --no-package-lock sharp@0.33.5 playwright@1.48.2
           npx playwright install --with-deps chromium
       - name: Faux écrans de live
-        run: node outils/essai_live_images.mjs --n ${{ inputs.n }} --dossier /tmp/essai-live
+        run: node outils/essai_live_images.mjs --n ${{ inputs.n || '200' }} --dossier /tmp/essai-live
       - name: Lecture dans la page de la bulle
         run: |
           python3 -m http.server 8000 >/dev/null 2>&1 &
