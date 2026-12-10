@@ -111,6 +111,68 @@ function fine(px0, W0, H0, o = {}) {
   return { box, ang, I: rot(ang), ev };
 }
 
+// C : d'abord les BORDS (la carte est un rectangle net, la main n'en cache en général qu'un côté), sans l'index ;
+// l'index ne juge que les ~30 meilleurs cadres (moins de hasards), affinés pas à pas.
+function gradients(px, W, H) {
+  const g = new Float32Array(W * H); for (let i = 0; i < W * H; i++) g[i] = 0.299 * px[i * 3] + 0.587 * px[i * 3 + 1] + 0.114 * px[i * 3 + 2];
+  const X = new Float64Array((W + 1) * (H + 1)), Y = new Float64Array((W + 1) * (H + 1)), L = W + 1;
+  for (let y = 0; y < H; y++) { let sx = 0, sy = 0; for (let x = 0; x < W; x++) {
+    const gx = x > 0 && x < W - 1 ? Math.abs(g[y * W + x + 1] - g[y * W + x - 1]) : 0, gy = y > 0 && y < H - 1 ? Math.abs(g[(y + 1) * W + x] - g[(y - 1) * W + x]) : 0;
+    sx += gx; sy += gy; X[(y + 1) * L + x + 1] = X[y * L + x + 1] + sx; Y[(y + 1) * L + x + 1] = Y[y * L + x + 1] + sy; } }
+  return { X, Y, W, H };
+}
+function moy(S, G, x0, y0, x1, y1) {
+  const { W, H } = G, L = W + 1; x0 = Math.max(0, Math.min(W, Math.round(x0))); x1 = Math.max(0, Math.min(W, Math.round(x1))); y0 = Math.max(0, Math.min(H, Math.round(y0))); y1 = Math.max(0, Math.min(H, Math.round(y1)));
+  const a = (x1 - x0) * (y1 - y0); if (a <= 0) return 0; return (S[y1 * L + x1] - S[y0 * L + x1] - S[y1 * L + x0] + S[y0 * L + x0]) / a;
+}
+// Note des bords d'un cadre (pixels) : chaque côté = contraste sur la ligne moins autour ; les 3 meilleurs côtés comptent
+function noteBords(G, x0, y0, x1, y1) {
+  const w = x1 - x0, h = y1 - y0, t = Math.max(1, 0.012 * h), o = 0.06 * h, mx = 0.12 * w, my = 0.1 * h;
+  const cote = (S, a0, b0, a1, b1, d, horiz) => {
+    const L = horiz ? moy(S, G, a0, b0 - t, a1, b0 + t) : moy(S, G, a0 - t, b0, a0 + t, b1);
+    const i = horiz ? moy(S, G, a0, b0 + d - t, a1, b0 + d + t) : moy(S, G, a0 + d - t, b0, a0 + d + t, b1);
+    const e = horiz ? moy(S, G, a0, b0 - d - t, a1, b0 - d + t) : moy(S, G, a0 - d - t, b0, a0 - d + t, b1);
+    return L - (i + e) / 2;
+  };
+  const s = [cote(G.Y, x0 + mx, y0, x1 - mx, 0, o, true), cote(G.Y, x0 + mx, y1, x1 - mx, 0, o, true), cote(G.X, x0, y0 + my, 0, y1 - my, o, false), cote(G.X, x1, y0 + my, 0, y1 - my, o, false)].sort((a, b) => b - a);
+  return s[0] + s[1] + s[2];
+}
+function bords(px0, W0, H0, o = {}) {
+  const angs = o.angs || [-15, -10, -5, 0, 5, 10, 15], R = new Map(), K = o.K || 30;
+  const rot = a => { a = Math.round(a * 2) / 2; if (!R.has(a)) { const p = tourne(px0, W0, H0, a); R.set(a, { p, G: gradients(p, W0, H0), I: null }); } return R.get(a); };
+  const integ = a => { const r = rot(a); if (!r.I) r.I = E.integrale(r.p, W0, H0, 3); return r.I; };
+  const cands = [];
+  for (const ang of angs) {
+    const G = rot(ang).G;
+    for (let ch = 0.18 * H0; ch <= Math.min(H0, W0 / A) * 1.02; ch *= 1.08) {
+      const cw = ch * A, st = Math.max(2, ch * 0.04);
+      for (let y = -0.05 * ch; y + ch <= H0 + 0.05 * ch; y += st) for (let x = -0.05 * cw; x + cw <= W0 + 0.05 * cw; x += st * 0.75)
+        cands.push({ n: noteBords(G, x, y, x + cw, y + ch), ang, cx: (x + cw / 2) / W0, cy: (y + ch / 2) / H0, h: ch / H0 });
+    }
+  }
+  cands.sort((p, q) => q.n - p.n);
+  const deps = [];
+  for (const c of cands) { if (deps.length >= K) break; if (deps.some(p => Math.abs(p.cx - c.cx) * W0 < 0.25 * c.h * H0 * A && Math.abs(p.cy - c.cy) < 0.25 * c.h && Math.abs(Math.log(p.h / c.h)) < 0.2)) continue; deps.push(c); }
+  const boxOf = s => { const ww = s.h * H0 * A / W0; return [s.cx - ww / 2, s.cy - s.h / 2, s.cx + ww / 2, s.cy + s.h / 2]; };
+  let ev = 0; const score = s => { ev++; return proche(E.describeI(integ(s.ang), boxOf(s))); };
+  let best = null;
+  for (const d0 of deps) {
+    let s = { ...d0 }, sd = score(s);
+    for (const st of [0.03, 0.015]) {
+      let mieux = true, tours = 0;
+      while (mieux && tours++ < 4) {
+        mieux = false;
+        for (const [k, v] of [['cx', st * s.h * H0 / W0 * A], ['cx', -st * s.h * H0 / W0 * A], ['cy', st * s.h], ['cy', -st * s.h], ['h', st * s.h], ['h', -st * s.h], ['ang', st >= 0.03 ? 2 : 1], ['ang', st >= 0.03 ? -2 : -1]]) {
+          const t = { ...s, [k]: s[k] + v }; if (Math.abs(t.ang) > 20) continue; const td = score(t); if (td < sd) { s = t; sd = td; mieux = true; }
+        }
+      }
+    }
+    if (!best || sd < best.d) best = { s, d: sd };
+  }
+  const box = boxOf(best.s), ang = Math.round(best.s.ang * 2) / 2;
+  // où était le vrai cadre dans le classement des bords (diagnostic)
+  return { box, ang, I: integ(ang), ev, nc: cands.length };
+}
 async function charge(f, maxc) {
   const im = sharp(path.join(DIR, f)).removeAlpha(), m = await im.metadata(), k = Math.min(1, maxc / Math.max(m.width, m.height));
   const { data, info } = await im.resize(Math.round(m.width * k), Math.round(m.height * k)).raw().toBuffer({ resolveWithObject: true });
@@ -137,6 +199,8 @@ function vrais(px0, W0, H0) {
 }
 const METH = {
   vrais: { maxc: 440, f: vrais },
+  bords30: { maxc: 440, f: (p, W, H) => bords(p, W, H) },
+  bords12: { maxc: 440, f: (p, W, H) => bords(p, W, H, { K: 12 }) },
   ancienne440: { maxc: 440, f: ancienne },
   fine440: { maxc: 440, f: (p, W, H) => fine(p, W, H) },
   fine440leger: { maxc: 440, f: (p, W, H) => fine(p, W, H, { angs: [-12, 0, 12], pas: 0.2, facteur: 1.22, K: 6 }) },
