@@ -113,7 +113,15 @@ public class BulleService extends Service {
         wm.addView(pastille, lpPastille);
 
         // Panneau : une barre (pour le déplacer, réduire, fermer) + la page web de la bulle
-        panneau = new LinearLayout(this);
+        // La bulle ne prend le clavier que quand on la touche : un toucher ailleurs (ex. le champ
+        // « Commenter » du live) le lui rend, sinon on ne pouvait plus écrire dans le live.
+        panneau = new LinearLayout(this) {
+            @Override public boolean dispatchTouchEvent(MotionEvent ev) {
+                if (ev.getActionMasked() == MotionEvent.ACTION_OUTSIDE) { clavier(false); return false; }
+                if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) clavier(true);
+                return super.dispatchTouchEvent(ev);
+            }
+        };
         panneau.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable fond = new GradientDrawable();
         fond.setColor(Color.parseColor("#18181b")); fond.setCornerRadius(dp(16));
@@ -153,7 +161,7 @@ public class BulleService extends Service {
         panneau.addView(web, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         int[] d = dimensions(prefs.getString("taille", "m"));
         lpPanneau = new WindowManager.LayoutParams(d[0], d[1], typeFenetre(),
-            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH, PixelFormat.TRANSLUCENT);
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
         lpPanneau.gravity = Gravity.TOP | Gravity.START;
         lpPanneau.x = prefs.getInt("px", dp(12));
         lpPanneau.y = prefs.getInt("py", dp(90));
@@ -161,6 +169,15 @@ public class BulleService extends Service {
         lpPanneau.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
         titre.setOnTouchListener(new Glisser(lpPanneau, false));
         ouvrir();
+    }
+
+    private void clavier(boolean oui) {
+        if (lpPanneau == null || panneau == null || panneau.getParent() == null) return;
+        boolean a = (lpPanneau.flags & WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) == 0;
+        if (a == oui) return;
+        if (oui) lpPanneau.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        else lpPanneau.flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        try { wm.updateViewLayout(panneau, lpPanneau); } catch (Exception e) { }
     }
 
     private TextView bouton(String t, View.OnClickListener l) {
