@@ -96,7 +96,7 @@
     const b = app.querySelector('#bbody'); if (b) b.innerHTML = bodyHtml(); else if (app.querySelector('.bulle')) app.querySelector('.bulle').outerHTML = view();
   };
   function liveOn(on) {
-    if (on) { Object.assign(lv, { etat: 'demande', key: null, cand: null, n: 0, vieux: false, flou: 0, iaAt: 0 }); lv.votes.clear(); if (API() && API().iaPret) API().iaPret(); nat('taille', 'live'); draw(); nat('suivre', true); }
+    if (on) { Object.assign(lv, { etat: 'demande', key: null, cand: null, n: 0, vieux: false, flou: 0, iaAt: 0 }); lv.votes.clear(); lv.voteVu.clear(); if (API() && API().iaPret) API().iaPret(); nat('taille', 'live'); draw(); nat('suivre', true); }
     else { lv.etat = 'off'; nat('suivre', false); nat('taille', B.taille); app.querySelector('.bulle').outerHTML = view(); }
   }
   /* Une image de l'écran : la bulle est grisée (zone), puis la carte est lue comme avec « Scanner » (CallItLiveAPI.lireCarte :
@@ -108,8 +108,15 @@
   const VOTE_MIN = 3;
   // IA sans geste : avec la clé de l'appareil, ou si l'utilisateur l'a permis dans les réglages de la bulle (ses lectures du mois)
   const iaLive = () => { try { return !!(API().iaPret && API().iaPret() && window.CallItIA && (CallItIA.auto() || B.iaLive)); } catch (e) { return false; } };
-  lv.votes = new Map(); lv.flou = 0; lv.vieux = false; lv.iaAt = 0;
-  function voter(key, v) { lv.votes.set(key, (lv.votes.get(key) || 0) + v); }
+  lv.votes = new Map(); lv.voteVu = new Map(); lv.flou = 0; lv.vieux = false; lv.iaAt = 0;
+  // Une voix pour une carte ; une édition au même dessin qu'une carte déjà votée compte pour celle-ci (même carte en vrai)
+  function voter(key, v) {
+    const M = window.CallItEmpreinte && CallItEmpreinte.memeDessin;
+    let k = key; if (!lv.votes.has(k) && M) for (const x of lv.votes.keys()) if (M(x, key)) { k = x; break; }
+    lv.votes.set(k, (lv.votes.get(k) || 0) + v); lv.voteVu.set(k, lv.n);
+    // La carte affichée sous une autre édition : la voix va à celle affichée
+    if (lv.key && k !== lv.key && M && M(lv.key, k)) { lv.votes.set(lv.key, (lv.votes.get(lv.key) || 0) + lv.votes.get(k)); lv.votes.delete(k); lv.voteVu.set(lv.key, lv.n); }
+  }
   function decider() {
     const top = [...lv.votes.entries()].sort((a, b) => b[1] - a[1]);
     const [k1, v1] = top[0] || [null, 0], v2 = top[1] ? top[1][1] : 0;
@@ -140,7 +147,8 @@
       lv.flou = r && r.sure ? 0 : lv.flou + 1;
       change = decider();
       // La carte affichée n'a plus de voix : elle reste, grisée
-      if (lv.key && !lv.votes.has(lv.key) && !lv.vieux) { lv.vieux = true; change = true; }
+      // (aucune voix pour elle sur les 2 dernières images)
+      if (lv.key && !lv.vieux && lv.n - (lv.voteVu.get(lv.key) || 0) >= 2) { lv.vieux = true; change = true; }
       // Rien de sûr depuis 2 images et l'IA est disponible (lectures du compte) : une lecture IA pour cette carte
       if (!change && lv.flou >= 2 && Date.now() - lv.iaAt > 8000 && iaLive()) {
         lv.iaAt = Date.now();

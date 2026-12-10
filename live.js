@@ -1933,6 +1933,9 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         const vue = !!u;
         const im0 = window.CallItEmpreinte && CallItEmpreinte.on() ? await CallItEmpreinte.match(zoneColor(lu, null)).catch(() => null) : null;
         if (im0 && im0.sure && im0.group && im0.group.length === 1 && im0.best <= 40 && im0.gap >= 16) return { results: [im0.group[0]], sure: true, via: 'dessin', best: im0.best, gap: im0.gap, vue };
+        // Dessin sûr mais plusieurs éditions au même dessin (réimpression, autre langue) : la carte est trouvée ; le texte lu
+        // (s'il l'est) choisit seulement l'édition. Banc d'essai du 10/12 : le texte, flou en live, faisait perdre ces cartes.
+        const dessinSur = !!(im0 && im0.sure && im0.group && im0.group.length);
         const w = await getOcr(); ocrReady = true;
         const cv = prep(lu, null);
         let text = ((await w.recognize(cv)).data.text || '');
@@ -1948,7 +1951,9 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         m = withDrawing(m, im0);
         const r0 = m.results[0];
         // Sûre : le dessin l'a choisie (m.dessin), ou le numéro lu est le sien et aucune autre carte proposée ne le porte
-        const sure = !!r0 && (!!m.dessin || (nh && m.results.filter(c => c.numN === r0.numN).length === 1));
+        let sure = !!r0 && (!!m.dessin || (nh && m.results.filter(c => c.numN === r0.numN).length === 1));
+        if (dessinSur && !(r0 && im0.group.includes(r0))) { m = Object.assign({}, m, { results: [...im0.group, ...m.results.filter(c => !im0.group.includes(c))], dessin: true }); sure = true; }
+        else if (dessinSur) { sure = true; m = Object.assign({}, m, { dessin: true }); }
         return { results: m.results.slice(0, 10), sure, via: m.dessin ? 'dessin' : 'texte', best: im0 ? im0.best : null, gap: im0 ? im0.gap : null, num: nh, vue };
       } catch (e) { return null; }
       finally { ocrBusy = false; }

@@ -250,5 +250,15 @@
     const weak = !sure && list[0].d > (grid ? GRID_MAX : SURE_MAX);
     return { list, group: group.map(x => x.c), sure, weak, best: list[0].d, gap, how: cp.how };
   }
-  window.CallItEmpreinte = Object.assign({}, CORE, { load, match, cardPixels, SURE_MAX, SURE_GAP, SAME, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
+  /* Deux cartes au même dessin (réimpression, autre langue) ? Index du jeu déjà chargé ; null si on ne sait pas.
+     Sert au vote de « Lire le live » (bulle.js) : les lectures d'une même carte sous deux éditions comptent ensemble. */
+  const rangs = new Map();
+  function memeDessin(a, b) {
+    if (a === b) return true;
+    const ix = IDXS.get(jeu()); if (!ix) return null;
+    let r = rangs.get(ix); if (!r) { r = new Map(); ix.keys.forEach((k, i) => r.set(k, ix.m ? null : i)); if (ix.keysOf) ix.keysOf.forEach((ks, i) => ks.forEach(k => r.set(k, i))); rangs.set(ix, r); }
+    const i = r.get(a), j = r.get(b); if (i == null || j == null) return null;
+    return dist(Uint32Array.from(ix.H.subarray(i * 6, i * 6 + 6)), ix.H, j) <= SAME;
+  }
+  window.CallItEmpreinte = Object.assign({}, CORE, { load, match, cardPixels, memeDessin, SURE_MAX, SURE_GAP, SAME, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
 })(typeof self !== 'undefined' ? self : this);
