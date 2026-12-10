@@ -31,3 +31,22 @@ body.bulle-mode > :not(#app) { display: none !important; }
 /* « Mesurer la carte à l'écran » (appli Android 0.9+, annonce-photos.js) */
 .bl-ecran { display: flex; align-items: center; gap: 10px; margin: 4px 0 8px; }
 .bl-ecran .btn { flex: none; }
+
+/* « Lire le live » (appli Android, 10/12/2026) : bandeau compact par-dessus le live */
+.bl-lv { display: flex; flex-direction: column; gap: 6px; }
+.bl-lv-vide { flex-direction: row; align-items: center; gap: 8px; padding-top: 6px; }
+.bl-lv-vide .small { flex: 1; line-height: 1.35; }
+.bl-lv-haut { display: flex; gap: 10px; align-items: flex-start; }
+.bl-lv-img { width: 44px; flex: none; padding: 0; border: 0; background: none; cursor: pointer; }
+.bl-lv-img img { width: 100%; height: auto; border-radius: 3px; display: block; }
+.bl-lv-nom { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.bl-lv-nom b, .bl-lv-nom .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bl-lv-max { display: flex; align-items: center; gap: 5px; }
+.bl-lv-stop { flex: none; }
+.bl-lv-prix { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); padding-top: 5px; }
+.bl-lv-p { display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
+.bl-lv-p + .bl-lv-p { border-left: 1px solid var(--line); }
+.bl-lv-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted, #888); flex: none; }
+.bl-lv-dot.on { background: var(--gain, #16a34a); }
+body.bulle-mode .bulle:has(.bl-lv) { padding-top: 6px; }
+.bl-lv.vieux .bl-lv-img, .bl-lv.vieux .bl-lv-prix, .bl-lv.vieux .bl-lv-nom b { opacity: .5; }
