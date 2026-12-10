@@ -22,4 +22,4 @@ jobs:
       - name: Faux écrans de live
         run: node outils/essai_live_images.mjs --n 120 --dossier /tmp/essai-live
       - name: Modèle contre empreinte
-        run: node outils/essai_modele_cartes.mjs --dossier /tmp/essai-live --leurres 3000
+        run: node outils/essai_modele_cartes.mjs --dossier /tmp/essai-live --leurres 3000 --sans-mobilenet

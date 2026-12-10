@@ -13,7 +13,7 @@ const sharp = (await import('sharp')).default;
 const tf = require('@tensorflow/tfjs-node');
 const mobilenet = require('@tensorflow-models/mobilenet');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
-const DIR = arg('--dossier', '/tmp/essai-live'), NL = +arg('--leurres', 3000);
+const DIR = arg('--dossier', '/tmp/essai-live'), NL = +arg('--leurres', 3000), SANS_MN = process.argv.includes('--sans-mobilenet');
 const rep = JSON.parse(fs.readFileSync(path.join(DIR, 'reponses.json'), 'utf8'));
 const IDX = JSON.parse(fs.readFileSync('data/empreintes.json', 'utf8')), HH = E.decode(IDX.h), pos = new Map(IDX.k.map((k, i) => [k, i]));
 const db = JSON.parse(fs.readFileSync('data/cards.json', 'utf8'));
@@ -36,6 +36,29 @@ function unwarp(px, W, H, q, cw = 240) {
   for (let y = 0; y < chh; y++) for (let x = 0; x < cw; x++) { const z = h[6] * x + h[7] * y + 1, X = (h[0] * x + h[1] * y + h[2]) / z, Y = (h[3] * x + h[4] * y + h[5]) / z; for (let k = 0; k < 3; k++) o[(y * cw + x) * 3 + k] = bil(px, W, H, 3, X, Y, k); }
   return { px: o, W: cw, H: chh };
 }
+// Empreinte contre TOUT l'index (41 000 cartes), avec les vrais coins : distance, écart, « sûre » (même règle que match)
+{
+  const n = IDX.k.length, rows = [];
+  for (const r of rep) for (let t = 0; t < r.files.length; t++) {
+    const { data, info } = await sharp(path.join(DIR, r.files[t])).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const q = r.quads[t].map(([x, y]) => [x + (rnd() - 0.5) * 0.012, y + (rnd() - 0.5) * 0.009]);
+    const w = unwarp(data, info.width, info.height, q);
+    const near = E.nearest(E.describeAll(w.px, w.W, w.H, 3, null, null), HH, n, 40);
+    const k0 = IDX.k[near[0][0]], ref = Uint32Array.from(HH.subarray(near[0][0] * 6, near[0][0] * 6 + 6));
+    const other = near.find(([i]) => E.dist(ref, HH, i) > 14), gap = other ? other[1] - near[0][1] : 99;
+    const rank = near.findIndex(([i]) => sameArt(IDX.k[i], r.key));
+    rows.push({ ok: sameArt(k0, r.key), d: near[0][1], gap, rank, main: !!r.main, tenue: r.tenue });
+  }
+  const N = rows.length, f = (x) => `${x}/${N} (${Math.round(100 * x / N)} %)`;
+  console.log('\nINDEX COMPLET, vrais coins :', N, 'images');
+  console.log(' bonne carte en 1re :', f(rows.filter(r => r.ok).length), '· dans les 5 :', f(rows.filter(r => r.rank >= 0 && r.rank < 5).length));
+  for (const [mx, gp] of [[64, 12], [50, 10], [50, 8], [56, 8], [44, 6], [40, 14], [36, 14]]) console.log(` sûre si d ≤ ${mx} et écart ≥ ${gp} : ${rows.filter(r => r.ok && r.d <= mx && r.gap >= gp).length} justes, ${rows.filter(r => !r.ok && r.d <= mx && r.gap >= gp).length} fausses`);
+  const q = a => { const s = a.slice().sort((x, y) => x - y); return [0.1, 0.5, 0.9].map(p => s[Math.floor(p * (s.length - 1))]).join(' / '); };
+  console.log(' distance (10 %/médiane/90 %) justes', q(rows.filter(r => r.ok).map(r => r.d)), '· fausses', q(rows.filter(r => !r.ok).map(r => r.d)));
+  console.log(' écart justes', q(rows.filter(r => r.ok).map(r => r.gap)), '· fausses', q(rows.filter(r => !r.ok).map(r => r.gap)));
+  for (const m of [true, false]) { const s = rows.filter(r => r.main === m); console.log(m ? ' avec main' : ' sans main', ': 1re', s.filter(r => r.ok).length + '/' + s.length, '; distance médiane', q(s.filter(r => r.ok).map(r => r.d))); }
+}
+if (SANS_MN) process.exit(0);
 const model = await mobilenet.load({ version: 2, alpha: 1.0 });
 // Vecteur MobileNet (1280) normé, d'une image RGB (w × h) ; part : 'tout' | 'haut' (moitié haute, le dessin)
 function emb(px, w, h, part) {
