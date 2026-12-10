@@ -19,6 +19,11 @@
   // Appli Android 0.9 et plus : la bulle peut prendre une image de l'écran (partage d'écran accordé par l'utilisateur)
   const peutCapturer = () => { try { return !!(N && typeof N.capturer === 'function' && N.peutCapturer()); } catch (e) { return false; } };
   let grande = false; // panneau agrandi le temps d'une mesure
+  // Appli Android avec « Lire le live » (10/12/2026) : l'appli envoie des images de l'écran tant que c'est allumé
+  const peutSuivre = () => { try { return !!(N && typeof N.suivre === 'function' && N.peutSuivre()); } catch (e) { return false; } };
+  /* lv.etat : off | demande | marche ; lv.key = carte affichée ; lv.cand = carte vue une fois (attend une 2e lecture) */
+  const lv = { etat: 'off', key: null, cand: null, n: 0, vu: 0 };
+  const LV_CONDS = ['NM', 'EX', 'GD', 'LP'];
 
   /* ---------- Recherche : numéro et code de set d'abord (comme le scan), puis le nom ---------- */
   function search(q) {
@@ -66,13 +71,57 @@
       <div class="bl-lab">Mon prix max (% de la cote)</div><input id="blpct" inputmode="numeric" value="${B.maxPct}" aria-label="Pourcentage de la cote">
       <button type="button" class="btn small primary" data-b="cfg" style="margin-top:10px">Terminé</button></div>`;
   }
+  /* ---------- « Lire le live » : bandeau compact, la carte montrée et sa cote par état ---------- */
+  function liveHtml() {
+    const A = API(), c = lv.key && BYKEY.get(lv.key);
+    const stop = `<button type="button" class="iconbtn sm bl-lv-stop" data-b="lvstop" aria-label="Arrêter la lecture du live">⏸</button>`;
+    if (!c) return `<div class="bl-lv bl-lv-vide"><span class="bl-lv-dot${lv.etat === 'marche' ? ' on' : ''}"></span><span class="small">${lv.etat === 'demande' ? tr('Accepte le partage de l’écran pour commencer.') : tr('Je lis la carte dès qu’elle est bien visible dans le live.')}</span>${stop}</div>`;
+    const e0 = A.estimer(c, { cond: 'NM' });
+    const cells = LV_CONDS.map(k => { const e = A.estimer(c, { cond: k }); return `<span class="bl-lv-p"><span class="small">${k}</span><b class="num">${e ? eur(e.mid) : '—'}</b></span>`; }).join('');
+    return `<div class="bl-lv"><div class="bl-lv-haut"><button type="button" class="bl-lv-img" data-b="fiche" aria-label="Ouvrir la fiche">${cimg(c)}</button>
+      <div class="bl-lv-nom"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span>
+      <span class="small bl-lv-max"><span class="bl-lv-dot${lv.etat === 'marche' ? ' on' : ''}"></span>${e0 ? F('Mon max ({0} %) :', B.maxPct) + ` <b class="num">${eur(e0.mid * B.maxPct / 100)}</b>` : tr('Pas de cote')}</span></div>${stop}</div>
+      <div class="bl-lv-prix">${cells}</div></div>`;
+  }
   function view() {
     return `<div class="bulle"><form class="bl-top" data-bform="1" autocomplete="off"><input id="bq" type="search" enterkeyhint="search" placeholder="Numéro ou nom" aria-label="Numéro ou nom de la carte" value="${esc(st.q)}">
       <button type="button" class="iconbtn sm" data-b="cfg" aria-label="Réglages de la bulle" aria-pressed="${st.cfg}">⚙</button></form>
+      ${peutSuivre() ? `<div class="bl-ecran"><button type="button" class="btn small primary" data-b="lvgo">${F('Lire le live')}</button><span class="small">${F('La cote de la carte montrée s’affiche toute seule.')}</span></div>` : ''}
       ${peutCapturer() ? `<div class="bl-ecran"><button type="button" class="btn small primary" data-b="ecran">${F('Mesurer la carte à l’écran')}</button><span class="small">${F('Laisse la photo de la carte bien visible derrière.')}</span></div>` : ''}
       <div id="bbody">${bodyHtml()}</div></div>`;
   }
-  const draw = () => { const b = app.querySelector('#bbody'); if (b) b.innerHTML = bodyHtml(); };
+  const draw = () => {
+    if (lv.etat !== 'off') { const r = app.querySelector('.bulle'); if (r) r.innerHTML = liveHtml(); return; }
+    const b = app.querySelector('#bbody'); if (b) b.innerHTML = bodyHtml(); else if (app.querySelector('.bulle')) app.querySelector('.bulle').outerHTML = view();
+  };
+  function liveOn(on) {
+    if (on) { Object.assign(lv, { etat: 'demande', key: null, cand: null, n: 0 }); nat('taille', 'live'); draw(); nat('suivre', true); }
+    else { lv.etat = 'off'; nat('suivre', false); nat('taille', B.taille); app.querySelector('.bulle').outerHTML = view(); }
+  }
+  /* Une image de l'écran : la bulle est grisée (zone), puis le dessin de la carte est comparé à l'index (empreinte.js, sur le
+     téléphone, sans IA). Une carte nette s'affiche tout de suite ; sinon il faut la même carte deux fois de suite. */
+  async function lireImage(data, zone) {
+    try {
+      if (lv.etat === 'off' || !window.CallItEmpreinte) return;
+      const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = data; });
+      const cv = document.createElement('canvas'); cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+      const g = cv.getContext('2d'); g.drawImage(img, 0, 0);
+      // Écran protégé (image noire) : on le dit et on arrête
+      const t = g.getImageData(0, 0, cv.width, cv.height).data; let m = 0; for (let i = 0; i < t.length; i += 4096) m = Math.max(m, t[i], t[i + 1], t[i + 2]);
+      if (m < 12) { toast(F('Cette appli cache son écran : impossible de lire la carte.')); liveOn(false); return; }
+      if (zone) { g.fillStyle = '#808080'; g.fillRect(zone[0] * cv.width - 4, zone[1] * cv.height - 4, (zone[2] - zone[0]) * cv.width + 8, (zone[3] - zone[1]) * cv.height + 8); }
+      const r = await CallItEmpreinte.match(cv).catch(() => null);
+      lv.n++;
+      if (r && r.sure && r.group && r.group.length) {
+        const c = r.group[0];
+        if (c.key === lv.key) { lv.cand = null; }
+        else if (r.best <= 40 || lv.cand === c.key) { lv.key = c.key; lv.cand = null; lv.vu = Date.now(); draw(); }
+        else lv.cand = c.key;
+      }
+      if (lv.etat === 'demande') { lv.etat = 'marche'; draw(); }
+    } catch (e) { /* image suivante */ }
+    finally { nat('pret'); }
+  }
 
   /* ---------- Actions ---------- */
   let tmr = 0;
@@ -105,11 +154,23 @@
     else if (a === 'alpha') { B.alpha = +v; saveB(); nat('transparence', +v); draw(); }
     else if (a === 'petite') { B.petite = v === 'true'; saveB(); nat('pastille', B.petite); draw(); }
     else if (a === 'ecran') nat('capturer');
-    else if (a === 'fiche' && st.key) { const h = '#/carte/' + encodeURIComponent(st.key); if (N) nat('ouvrirAppli', h); else location.hash = h; }
+    else if (a === 'lvgo') liveOn(true);
+    else if (a === 'lvstop') liveOn(false);
+    else if (a === 'fiche' && (lv.etat !== 'off' ? lv.key : st.key)) { const h = '#/carte/' + encodeURIComponent(lv.etat !== 'off' ? lv.key : st.key); if (N) nat('ouvrirAppli', h); else location.hash = h; }
   });
   // Appelé par l'appli quand on rouvre la bulle : le curseur revient dans la recherche, texte sélectionné
   window.CallItBulle = {
-    ouverte() { const q = app.querySelector('#bq'); if (q) { q.focus(); q.select(); } },
+    // « Lire le live » : une image de l'écran (data:) et la place de la bulle [x0, y0, x1, y1] en parts de l'écran
+    image(data, zone) { lireImage(data, zone); },
+    // État envoyé par l'appli : marche, refus, arret, erreur
+    suivi(etat) {
+      if (etat === 'marche') { if (lv.etat === 'off') { lv.etat = 'demande'; nat('taille', 'live'); } draw(); return; }
+      if (lv.etat === 'off') return;
+      if (etat === 'refus') toast(F('Partage de l’écran refusé : rien n’est lu.'));
+      else if (etat === 'erreur') toast(F('La lecture du live n’a pas pu démarrer. Réessaie.'));
+      lv.etat = 'off'; nat('taille', B.taille); const b = app.querySelector('.bulle'); if (b) b.outerHTML = view();
+    },
+    ouverte() { if (lv.etat !== 'off') return; const q = app.querySelector('#bq'); if (q) { q.focus(); q.select(); } },
     // Image de l'écran prise par l'appli (« Mesurer la carte à l'écran ») : mesurée ici, jamais gardée
     capture(data, err) {
       if (!data) { toast(F(err === 'refus' ? 'Partage de l’écran refusé : rien n’est mesuré.' : 'L’image de l’écran n’a pas pu être prise. Réessaie.')); return; }
@@ -146,7 +207,7 @@
     if (isBulle()) {
       if (grande) { grande = false; nat('taille', B.taille); } // retour de la mesure : la bulle reprend sa taille
       document.body.classList.add('bulle-mode'); document.title = 'Bulle · CallIt!';
-      if (!app.querySelector('.bulle')) { app.innerHTML = view(); if (B.alpha !== 1) nat('transparence', B.alpha); }
+      if (!app.querySelector('.bulle')) { app.innerHTML = view(); if (lv.etat !== 'off') draw(); if (B.alpha !== 1) nat('transparence', B.alpha); }
       else draw();
       return;
     }
