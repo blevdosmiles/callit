@@ -1268,10 +1268,133 @@ def ref_carte(k, l):
     return f'<a href="{h}">{e(n)}</a>' if h else e(n)
 
 
+# ---------- Caractère des fiches (10/12/2026, demande de Jérémie : « la page manque de caractère ») ----------
+# Symbole de rareté (dessiné par nous, à côté du nom de la rareté), icône du type, photo du set, petite courbe de la cote.
+_OR, _NOIR, _ARG = '#c9a227', 'currentColor', '#9aa4ad'
+RAR_SYM = {'Common': ('●', _NOIR), 'Uncommon': ('◆', _NOIR), 'Double rare': ('★★', _NOIR), 'Ultra Rare': ('★★', _ARG),
+           'Triple Rare': ('★★★', _NOIR), 'Illustration rare': ('★', _OR), 'Special illustration rare': ('★★', _OR),
+           'Hyper rare': ('★★★', _OR), 'Mega Hyper Rare': ('★★★', _OR), 'Secret Rare': ('★', _OR), 'Character Rare': ('★', _OR),
+           'Character Super Rare': ('★★', _OR), 'Shiny rare': ('✦', _OR), 'Shiny Ultra Rare': ('✦✦', _OR),
+           'Shiny rare V': ('✦', _OR), 'Shiny rare VMAX': ('✦', _OR), 'Promo': ('', _NOIR), 'None': ('', _NOIR)}
+
+
+def rar_badge(r, l):
+    txt = rar_txt(r, l)
+    if not txt:
+        return ''
+    sym, col = RAR_SYM.get(r, ('★', _NOIR))
+    s_ = f'<span class="rs" style="color:{col}" aria-hidden="true">{sym}</span>' if sym else ''
+    return f'{s_}{e(txt)}'
+
+
+# Icônes des types : dessins simples à nous (pas les symboles officiels), blanc sur la couleur du type
+TYPE_ICO = {
+    0: ('#3f9b4f', '<path d="M12 4c-5 2-7 7-5 13 6-1 10-5 9-12-1 0-3 0-4-1z"/><path d="M7 17c2-4 4-6 7-8"/>'),                 # Plante
+    1: ('#e0582b', '<path d="M12 3c1 4 5 6 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/>'),                    # Feu
+    2: ('#8e5bb5', '<circle cx="12" cy="12" r="3"/><path d="M3 12c4-6 14-6 18 0-4 6-14 6-18 0z"/>'),                          # Psy
+    3: ('#2f86d6', '<path d="M12 3c3 5 6 8 6 11a6 6 0 0 1-12 0c0-3 3-6 6-11z"/>'),                                           # Eau
+    4: ('#a8a8a0', '<path d="M12 4l2.4 5 5.6.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.6-.8z"/>'),                                # Incolore
+    5: ('#e5b800', '<path d="M13 3L6 13h5l-1 8 7-10h-5z"/>'),                                                                 # Électrique
+    6: ('#b5612b', '<rect x="6" y="8" width="12" height="9" rx="3"/><path d="M9 8V6M12 8V5M15 8V6"/>'),                       # Combat
+    7: ('#7d8a96', '<path d="M12 4l7 4v8l-7 4-7-4V8z"/><circle cx="12" cy="12" r="2.5"/>'),                                  # Métal
+    8: ('#a88a1e', '<path d="M5 15c3-1 4-4 4-8 2 2 3 4 3 6 1-2 3-3 5-3-1 2-1 5-3 7-3 2-6 1-9-2z"/>'),                         # Dragon
+    9: ('#3b3b4c', '<path d="M15 4a8 8 0 1 0 5 12A7 7 0 0 1 15 4z"/>'),                                                       # Obscurité
+    10: ('#df6aa3', '<path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6z"/><circle cx="18" cy="18" r="1.5"/>'),  # Fée
+}
+
+
+def type_badge(ti, l):
+    c, d = TYPE_ICO.get(ti, ('#888', ''))
+    ico = (f'<span class="ty" style="background:{c}" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" '
+           f'stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{d}</svg></span>')
+    return ico + e(TYPES[l][ti])
+
+
+# Historique de la cote (historique/NN.json, relevé chaque matin depuis le 25/11/2026, outils/releve_prix.py)
+_HIST = {}
+
+
+def histo(cm):
+    n = f'{cm % 100:02d}'
+    if n not in _HIST:
+        try:
+            _HIST[n] = json.load(open(os.path.join(ROOT, 'historique', n + '.json'), encoding='utf-8'))
+        except Exception:
+            _HIST[n] = None
+    h = _HIST[n]
+    if not h:
+        return None, []
+    pts = [(i, v) for i, v in enumerate(h['p'].get(str(cm)) or []) if v]
+    # Même nettoyage que la courbe de l'appli (cleanSeries) : un point à plus de 50 % de la médiane de ses voisins est écarté
+    if len(pts) >= 5:
+        garde = []
+        for i, (j, v) in enumerate(pts):
+            w = sorted(x[1] for x in pts[max(0, i - 3):i + 4])
+            m = w[len(w) // 2]
+            if abs(v - m) <= .5 * m:
+                garde.append((j, v))
+        pts = garde
+    return h['start'], pts
+
+
+HX = {'fr': ('depuis le {0}', 'stable depuis le {0}'), 'en': ('since {0}', 'stable since {0}'), 'de': ('seit {0}', 'stabil seit {0}'),
+      'es': ('desde el {0}', 'estable desde el {0}'), 'it': ('dal {0}', 'stabile dal {0}')}
+
+
+def courbe(cm, l):
+    """Petite courbe de la cote relevée chaque matin, avec l'écart depuis le premier relevé."""
+    start, pts = histo(cm) if cm else (None, [])
+    if len(pts) < 4:
+        return ''
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    W, H = 110, 30
+    sx = lambda x: 2 + (x - x0) / ((x1 - x0) or 1) * (W - 4)
+    sy = lambda y: H - 3 - ((y - y0) / ((y1 - y0) or 1) * (H - 6) if y1 > y0 else (H - 6) / 2)
+    d = ' '.join(f'{sx(x):.1f},{sy(y):.1f}' for x, y in pts)
+    pc = (ys[-1] - ys[0]) / ys[0] * 100
+    import datetime
+    jour = (datetime.date.fromisoformat(start) + datetime.timedelta(days=xs[0])).isoformat()
+    dl = date_longue(jour, l).rsplit(' ', 1)[0]   # sans l'année
+    dl = dl[:-3] if dl.endswith(' de') else dl
+    if abs(pc) < 1:
+        txt, cls = HX[l][1].format(dl), 'eq'
+    else:
+        txt, cls = ('+' if pc > 0 else '−') + f'{abs(pc):.0f} % ' + HX[l][0].format(dl), 'up' if pc > 0 else 'dn'
+    if l == 'en':
+        txt = txt.replace(' %', '%')
+    return (f'<span class="cb {cls}"><svg viewBox="0 0 {W} {H}" width="{W}" height="{H}" aria-hidden="true"><polyline points="{d}" fill="none" '
+            f'stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span>{e(txt)}</span></span>')
+
+
+SX = {'fr': dict(lien='Toutes les cartes du set', n='{n} cartes', v='valeur du set {v}', ill='{ill} a illustré {n} cartes Pokémon recensées sur CallIt!, dont {m} dans ce set.', ill1='C\'est la seule carte de {ill} recensée sur CallIt!.'),
+      'en': dict(lien='All cards in the set', n='{n} cards', v='set value {v}', ill='{ill} has illustrated {n} Pokémon cards listed on CallIt!, {m} of them in this set.', ill1='It is the only card by {ill} listed on CallIt!.'),
+      'de': dict(lien='Alle Karten des Sets', n='{n} Karten', v='Wert des Sets {v}', ill='{ill} hat {n} auf CallIt! erfasste Pokémon-Karten illustriert, davon {m} in diesem Set.', ill1='Es ist die einzige auf CallIt! erfasste Karte von {ill}.'),
+      'es': dict(lien='Todas las cartas del set', n='{n} cartas', v='valor del set {v}', ill='{ill} ha ilustrado {n} cartas Pokémon registradas en CallIt!, {m} de ellas en este set.', ill1='Es la única carta de {ill} registrada en CallIt!.'),
+      'it': dict(lien='Tutte le carte del set', n='{n} carte', v='valore del set {v}', ill='{ill} ha illustrato {n} carte Pokémon censite su CallIt!, di cui {m} in questo set.', ill1='È l\'unica carta di {ill} censita su CallIt!.')}
+
+
+def bloc_set(si, l, n, valeur):
+    """Le set de la carte : photo du produit (celle des pages des sets), nom, date, nombre de cartes, valeur."""
+    s_ = SETS[si]
+    b = BOITE.get(si)
+    im = (f'<span class="bx"><img class="{b[2]}" loading="lazy" src="{b[0]}" style="aspect-ratio:{b[1]:.3f}" alt="{e(set_name(s_, l))}" onerror="this.remove()"></span>'
+          if b else '')
+    x = SX[l]
+    meta = [e(date_longue(s_['date'], l))] if s_.get('date') else []
+    meta.append(e(x['n'].format(n=n)))
+    if valeur:
+        meta.append(e(x['v'].format(v=euros(valeur, l))))
+    return (f'<a class="leset" href="{set_path(si, l)}">{im}<span class="lt"><span class="sn">{e(set_name(s_, l))}</span>'
+            f'<span class="sd">{" · ".join(meta)}</span><span class="sl">{e(x["lien"])} ›</span></span></a>')
+
+
+
 for si, ks in by_set.items():
     s = SETS[si]
     n_cotees = sum(1 for k in ks if k.cote)
     top_set = max((k for k in ks if k.cote), key=lambda k: k.cote, default=None)
+    valeur_set = sum(k.cote for k in ks if k.cote)
     for pos, k in enumerate(ks):
         alts = {l: card_path(k, l) for l in k.page_langs}
         for l in k.page_langs:
@@ -1289,10 +1412,11 @@ for si, ks in by_set.items():
             desc = sans_mot_set(desc, sn)
             im = img_url(k, l)
             rows = [(t['number'], e(k.numlabel))]
+            chips = []
             if rar_txt(k.rar, l):
-                rows.append((t['rarity'], e(rar_txt(k.rar, l))))
+                chips.append(rar_badge(k.rar, l))
             if k.type is not None:
-                rows.append((t['type'], e(TYPES[l][k.type])))
+                chips.append(type_badge(k.type, l))
             if k.ill:
                 rows.append((t['illustrator'], f'<a href="{ill_path(k.ill, l)}">{e(k.ill)}</a>'))
             if s.get('date'):
@@ -1321,11 +1445,14 @@ for si, ks in by_set.items():
                 else:
                     txt.append(f['p3'].format(n=len(sc), esp=e(esp), top=ref_carte(sc[0], l), num=e(sc[0].numlabel),
                                               set=e(set_name(sc[0].set, l)), ctop=euros(sc[0].cote, l)))
+            if k.ill and k.ill in ill_cards:
+                ni, mi = len(ill_cards[k.ill]), sum(1 for x in ks if x.ill == k.ill)
+                txt.append(e(SX[l]['ill'].format(ill=k.ill, n=ni, m=mi) if ni > 1 else SX[l]['ill1'].format(ill=k.ill)))
             prix = ''
             if cote_ok:
                 v7 = V7.get(k.raw.get('cm'))
                 prix = (f'<div class="prix"><span class="v">{e(euros(k.cote, l))}</span><span class="d">{e(f["cote"].format(date=date_cote(l)))}</span>'
-                        + (f'<span class="t">{e(f["v7"].format(v=euros(v7, l)))}</span>' if v7 else '') + '</div>')
+                        + (f'<span class="t">{e(f["v7"].format(v=euros(v7, l)))}</span>' if v7 else '') + courbe(k.raw.get('cm'), l) + '</div>')
             cm = k.raw.get('cm')
             cml = (f'<a class="btn" href="https://www.cardmarket.com/{l}/Pokemon/Products?idProduct={cm}" rel="nofollow noopener" target="_blank">Cardmarket</a>'
                    if cm and _cm[cm] == 1 else '')
@@ -1346,10 +1473,10 @@ for si, ks in by_set.items():
             fig = f'<img src="{e(im)}" width="245" height="342" alt="{e(name)} {e(k.numlabel)} {e(sn)}" onerror="this.remove()">' if im else ''
             sub = f'{e(sn)} · {year(s)}' + (f' · {e(f["sub"])}' if cote_ok else '')
             table = ''.join(f'<tr><th>{e(a)}</th><td>{b}</td></tr>' for a, b in rows)
-            body = (f'<div class="tete"><h1>{e(name)} <span class="num">{e(k.numlabel)}</span></h1>\n<p class="sub">{sub}</p>\n{prix}</div>\n'
+            body = (f'<div class="tete"><h1>{e(name)} <span class="num">{e(k.numlabel)}</span></h1>\n<p class="sub">{sub}</p>\n{('<p class="chips">' + ''.join(f'<span class="chip">{c}</span>' for c in chips) + '</p>') if chips else ''}{prix}</div>\n'
                     f'<article class="card fiche">\n<div class="pic neb2">{f'<span class="rel">{fig}<i class="gl"></i></span>' if fig else ''}</div>\n<div class="info"><p class="intro">{" ".join(txt)}</p></div>\n'
                     f'<div class="suite">\n<div class="etat"><a class="btn vert" href="{app_link(k)}" rel="nofollow">{e(f["add"])}</a>'
-                    f'<span class="small">{e(f["add_d"])}</span></div>\n{achat}\n<table>{table}</table>\n{oth}\n</div>\n</article>\n'
+                    f'<span class="small">{e(f["add_d"])}</span></div>\n{achat}\n<table>{table}</table>\n{bloc_set(si, l, len(ks), valeur_set)}\n{oth}\n</div>\n</article>\n'
                     f'{autres}\n<nav class="pn">{nb}</nav>\n<script src="/fiche-relief.js?v={V_RELIEF}" defer></script>')
             crumbs = [('CallIt!', f'/{l}/'), (t['sets'], f'/{l}/set/'), (sn, set_path(si, l)), (f'{name} {k.numlabel}', card_path(k, l))]
             big = img_url(k, l, 'high')

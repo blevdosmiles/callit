@@ -239,3 +239,21 @@ ul.tuiles .bx.vide .pico { width: 44px; height: 44px; color: var(--muted); opaci
 .neb2 .rel img { width: 100%; height: auto; display: block; }
 .neb2 .gl { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at var(--mx, 25%) var(--my, 20%), rgba(255, 255, 255, .28), transparent 55%); mix-blend-mode: screen; }
 @media (max-width: 620px) { .card.fiche { grid-template-columns: 165px 1fr; } .fiche .pic.neb2 { padding: 30px 0; } .neb2 .rel { width: 62%; } }
+/* Rareté, type, courbe et set sur les fiches (10/12/2026) */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: -6px 0 12px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border-radius: 999px; background: var(--surface); font-size: 13px; font-weight: 600; }
+.chip .rs { font-size: 13px; letter-spacing: 1px; padding-left: 4px; }
+.chip .ty { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; }
+.prix .cb { display: inline-flex; align-items: center; gap: 8px; flex-basis: 100%; font-size: 13px; color: var(--muted); }
+.prix .cb svg { color: var(--muted); flex: none; }
+.prix .cb.up svg, .prix .cb.up span { color: var(--gain); }
+.prix .cb.dn svg, .prix .cb.dn span { color: #c0392b; }
+@media (prefers-color-scheme: dark) { .prix .cb.dn svg, .prix .cb.dn span { color: #ff8a7a; } }
+.leset { display: flex; align-items: center; gap: 14px; padding: 12px; margin: 0 0 14px; background: var(--surface); border-radius: 12px; text-decoration: none; }
+.leset .bx { flex: none; width: 92px; height: 70px; display: flex; align-items: center; justify-content: center; }
+.leset .bx img { height: 100%; width: auto; max-width: 100%; object-fit: cover; object-position: left top; border-radius: 4px; }
+.leset .bx img.booster { object-fit: contain; aspect-ratio: auto !important; }
+.leset .lt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.leset .sn { font-weight: 600; }
+.leset .sd { color: var(--muted); font-size: 13px; }
+.leset .sl { font-size: 13px; text-decoration: underline; text-underline-offset: 2px; }
