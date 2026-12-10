@@ -68,6 +68,7 @@
       <div class="bl-lab">Transparence</div>${seg('alpha', B.alpha, [['1', 'Aucune'], ['0.9', 'Légère'], ['0.75', 'Forte']])}
       <div class="bl-lab">Pastille</div>${seg('petite', B.petite, [['false', 'Normale'], ['true', 'Petite']])}` : ''}
       <div class="bl-lab">Afficher</div>${SHOW.map(([k, l]) => `<label class="bl-check"><input type="checkbox" data-bshow="${k}"${B.show[k] ? ' checked' : ''}> ${l}</label>`).join('')}
+      ${peutSuivre() ? `<label class="bl-check"><input type="checkbox" data-bia="1"${B.iaLive ? ' checked' : ''}> ${tr('Lire le live : lecture IA si la carte n’est pas reconnue (utilise tes lectures IA)')}</label>` : ''}
       <div class="bl-lab">Mon prix max (% de la cote)</div><input id="blpct" inputmode="numeric" value="${B.maxPct}" aria-label="Pourcentage de la cote">
       <button type="button" class="btn small primary" data-b="cfg" style="margin-top:10px">Terminé</button></div>`;
   }
@@ -78,9 +79,9 @@
     if (!c) return `<div class="bl-lv bl-lv-vide"><span class="bl-lv-dot${lv.etat === 'marche' ? ' on' : ''}"></span><span class="small">${lv.etat === 'demande' ? tr('Accepte le partage de l’écran pour commencer.') : tr('Je lis la carte dès qu’elle est bien visible dans le live.')}</span>${stop}</div>`;
     const e0 = A.estimer(c, { cond: 'NM' });
     const cells = LV_CONDS.map(k => { const e = A.estimer(c, { cond: k }); return `<span class="bl-lv-p"><span class="small">${k}</span><b class="num">${e ? eur(e.mid) : '—'}</b></span>`; }).join('');
-    return `<div class="bl-lv"><div class="bl-lv-haut"><button type="button" class="bl-lv-img" data-b="fiche" aria-label="Ouvrir la fiche">${cimg(c)}</button>
+    return `<div class="bl-lv${lv.vieux ? ' vieux' : ''}"><div class="bl-lv-haut"><button type="button" class="bl-lv-img" data-b="fiche" aria-label="Ouvrir la fiche">${cimg(c)}</button>
       <div class="bl-lv-nom"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span>
-      <span class="small bl-lv-max"><span class="bl-lv-dot${lv.etat === 'marche' ? ' on' : ''}"></span>${e0 ? F('Mon max ({0} %) :', B.maxPct) + ` <b class="num">${eur(e0.mid * B.maxPct / 100)}</b>` : tr('Pas de cote')}</span></div>${stop}</div>
+      <span class="small bl-lv-max"><span class="bl-lv-dot${lv.etat === 'marche' ? ' on' : ''}"></span>${lv.vieux ? tr('Dernière carte lue') + ' · ' : ''}${e0 ? F('Mon max ({0} %) :', B.maxPct) + ` <b class="num">${eur(e0.mid * B.maxPct / 100)}</b>` : tr('Pas de cote')}</span></div>${stop}</div>
       <div class="bl-lv-prix">${cells}</div></div>`;
   }
   function view() {
@@ -95,14 +96,32 @@
     const b = app.querySelector('#bbody'); if (b) b.innerHTML = bodyHtml(); else if (app.querySelector('.bulle')) app.querySelector('.bulle').outerHTML = view();
   };
   function liveOn(on) {
-    if (on) { Object.assign(lv, { etat: 'demande', key: null, cand: null, n: 0 }); nat('taille', 'live'); draw(); nat('suivre', true); }
+    if (on) { Object.assign(lv, { etat: 'demande', key: null, cand: null, n: 0, vieux: false, flou: 0, iaAt: 0 }); lv.votes.clear(); if (API() && API().iaPret) API().iaPret(); nat('taille', 'live'); draw(); nat('suivre', true); }
     else { lv.etat = 'off'; nat('suivre', false); nat('taille', B.taille); app.querySelector('.bulle').outerHTML = view(); }
   }
-  /* Une image de l'écran : la bulle est grisée (zone), puis le dessin de la carte est comparé à l'index (empreinte.js, sur le
-     téléphone, sans IA). Une carte nette s'affiche tout de suite ; sinon il faut la même carte deux fois de suite. */
+  /* Une image de l'écran : la bulle est grisée (zone), puis la carte est lue comme avec « Scanner » (CallItLiveAPI.lireCarte :
+     carte repérée et redressée, dessin, puis nom et numéro si le dessin hésite), sur le téléphone, sans IA.
+     Vote sur les dernières images : chaque lecture donne des voix à la carte vue (plus si elle est sûre), les voix des images
+     précédentes s'effacent de moitié à chaque image. Une carte s'affiche quand elle a nettement plus de voix que les autres.
+     Plus aucune voix pour la carte affichée depuis 3 images : elle reste, grisée (« dernière carte lue »).
+     Encore rien après 2 images d'une même carte et lectures IA disponibles : une lecture IA (une seule par carte montrée). */
+  const VOTE_MIN = 3;
+  // IA sans geste : avec la clé de l'appareil, ou si l'utilisateur l'a permis dans les réglages de la bulle (ses lectures du mois)
+  const iaLive = () => { try { return !!(API().iaPret && API().iaPret() && window.CallItIA && (CallItIA.auto() || B.iaLive)); } catch (e) { return false; } };
+  lv.votes = new Map(); lv.flou = 0; lv.vieux = false; lv.iaAt = 0;
+  function voter(key, v) { lv.votes.set(key, (lv.votes.get(key) || 0) + v); }
+  function decider() {
+    const top = [...lv.votes.entries()].sort((a, b) => b[1] - a[1]);
+    const [k1, v1] = top[0] || [null, 0], v2 = top[1] ? top[1][1] : 0;
+    if (k1 && v1 >= VOTE_MIN && v1 >= 2 * v2 + 1) {
+      if (k1 !== lv.key || lv.vieux) { lv.key = k1; lv.vieux = false; lv.vu = Date.now(); return true; }
+    }
+    return false;
+  }
   async function lireImage(data, zone) {
+    let change = false;
     try {
-      if (lv.etat === 'off' || !window.CallItEmpreinte) return;
+      if (lv.etat === 'off' || !API() || !API().lireCarte) return;
       const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = data; });
       const cv = document.createElement('canvas'); cv.width = img.naturalWidth; cv.height = img.naturalHeight;
       const g = cv.getContext('2d'); g.drawImage(img, 0, 0);
@@ -110,17 +129,27 @@
       const t = g.getImageData(0, 0, cv.width, cv.height).data; let m = 0; for (let i = 0; i < t.length; i += 4096) m = Math.max(m, t[i], t[i + 1], t[i + 2]);
       if (m < 12) { toast(F('Cette appli cache son écran : impossible de lire la carte.')); liveOn(false); return; }
       if (zone) { g.fillStyle = '#808080'; g.fillRect(zone[0] * cv.width - 4, zone[1] * cv.height - 4, (zone[2] - zone[0]) * cv.width + 8, (zone[3] - zone[1]) * cv.height + 8); }
-      const r = await CallItEmpreinte.match(cv).catch(() => null);
+      for (const [k, v] of lv.votes) { const n = v / 2; if (n < 0.4) lv.votes.delete(k); else lv.votes.set(k, n); }
+      const r = await API().lireCarte(cv);
       lv.n++;
-      if (r && r.sure && r.group && r.group.length) {
-        const c = r.group[0];
-        if (c.key === lv.key) { lv.cand = null; }
-        else if (r.best <= 40 || lv.cand === c.key) { lv.key = c.key; lv.cand = null; lv.vu = Date.now(); draw(); }
-        else lv.cand = c.key;
+      lv.dernier = r ? { via: r.via, vue: r.vue, sure: r.sure, best: r.best, gap: r.gap, keys: (r.results || []).slice(0, 3).map(c => c.key) } : null;
+      if (r && r.results && r.results.length) {
+        const c = r.results[0];
+        voter(c.key, r.sure ? (r.via === 'dessin' && r.best != null && r.best <= 40 ? 4 : 2.5) : 1);
       }
-      if (lv.etat === 'demande') { lv.etat = 'marche'; draw(); }
+      lv.flou = r && r.sure ? 0 : lv.flou + 1;
+      change = decider();
+      // La carte affichée n'a plus de voix : elle reste, grisée
+      if (lv.key && !lv.votes.has(lv.key) && !lv.vieux) { lv.vieux = true; change = true; }
+      // Rien de sûr depuis 2 images et l'IA est disponible (lectures du compte) : une lecture IA pour cette carte
+      if (!change && lv.flou >= 2 && Date.now() - lv.iaAt > 8000 && iaLive()) {
+        lv.iaAt = Date.now();
+        const j = window.CallItIA ? await CallItIA.identify(cv.toDataURL('image/jpeg', 0.9)).catch(() => null) : null;
+        if (j && j.results && j.results.length && j.sure) { voter(j.results[0].key, 6); change = decider() || change; }
+      }
+      if (lv.etat === 'demande') { lv.etat = 'marche'; change = true; }
     } catch (e) { /* image suivante */ }
-    finally { nat('pret'); }
+    finally { if (change) draw(); nat('pret'); }
   }
 
   /* ---------- Actions ---------- */
@@ -134,6 +163,7 @@
   app.addEventListener('change', ev => {
     if (!isBulle()) return;
     const k = ev.target.dataset && ev.target.dataset.bshow; if (k) { B.show[k] = ev.target.checked; saveB(); }
+    if (ev.target.dataset && ev.target.dataset.bia) { B.iaLive = ev.target.checked; saveB(); }
   });
   app.addEventListener('submit', ev => {
     if (!isBulle() || !ev.target.dataset.bform) return; ev.preventDefault();
@@ -162,6 +192,8 @@
   window.CallItBulle = {
     // « Lire le live » : une image de l'écran (data:) et la place de la bulle [x0, y0, x1, y1] en parts de l'écran
     image(data, zone) { lireImage(data, zone); },
+    // Pour le banc d'essai (outils/essai_live_bulle.mjs) : ce que la bulle affiche
+    etat() { return { key: lv.key, vieux: lv.vieux, n: lv.n, dernier: lv.dernier || null }; },
     // État envoyé par l'appli : marche, refus, arret, erreur
     suivi(etat) {
       if (etat === 'marche') { if (lv.etat === 'off') { lv.etat = 'demande'; nat('taille', 'live'); } draw(); return; }

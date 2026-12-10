@@ -1920,6 +1920,39 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
   /* ---------- Pour la bulle Android (bulle.js) : recherche et cote, sans dupliquer le calcul ---------- */
   window.CallItLiveAPI = {
     find, liveMatch, alertOf, basePrice,
+    /* « Lire le live » de la bulle (bulle.js, 10/12/2026) : la même lecture que « Scanner » (carte repérée et redressée,
+       dessin, puis nom et numéro lus si le dessin ne suffit pas), sans rien afficher. src : image ou canvas de l'écran.
+       o.dessin : résultat de CallItEmpreinte.match déjà calculé sur cette image (évite de le refaire).
+       Renvoie { results, sure, via: 'dessin' | 'texte', best, gap } ou null. */
+    // Lecture IA possible (clé de l'appareil, ou lectures offertes du compte par le relais) ; relance la vérification du compte
+    iaPret() { relayCheck(false); return iaOn() && !!iaAuth(); },
+    async lireCarte(src, o = {}) {
+      await waitOcr(); ocrBusy = true;
+      try {
+        let lu = src; const u = await cardZoom(src); if (u) lu = await loadImg(u);
+        const vue = !!u;
+        const im0 = window.CallItEmpreinte && CallItEmpreinte.on() ? await CallItEmpreinte.match(zoneColor(lu, null)).catch(() => null) : null;
+        if (im0 && im0.sure && im0.group && im0.group.length === 1 && im0.best <= 40 && im0.gap >= 16) return { results: [im0.group[0]], sure: true, via: 'dessin', best: im0.best, gap: im0.gap, vue };
+        const w = await getOcr(); ocrReady = true;
+        const cv = prep(lu, null);
+        let text = ((await w.recognize(cv)).data.text || '');
+        let m = liveMatch(text);
+        if (!numHit(m)) {
+          try {
+            await w.setParameters({ tessedit_char_whitelist: '0123456789/ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', tessedit_pageseg_mode: '11' });
+            text += '\n' + ((await w.recognize(bottomBand(cv))).data.text || ''); m = liveMatch(text);
+          } catch (e) { /* 1re lecture gardée */ }
+          finally { try { await w.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '6' }); } catch (e) {} }
+        }
+        const nh = numHit(m);
+        m = withDrawing(m, im0);
+        const r0 = m.results[0];
+        // Sûre : le dessin l'a choisie (m.dessin), ou le numéro lu est le sien et aucune autre carte proposée ne le porte
+        const sure = !!r0 && (!!m.dessin || (nh && m.results.filter(c => c.numN === r0.numN).length === 1));
+        return { results: m.results.slice(0, 10), sure, via: m.dessin ? 'dessin' : 'texte', best: im0 ? im0.best : null, gap: im0 ? im0.gap : null, num: nh, vue };
+      } catch (e) { return null; }
+      finally { ocrBusy = false; }
+    },
     // Cote avec un état, une langue et la version reverse donnés (carte non gradée)
     estimer(c, o) {
       const sv = [L.cond, L.graded, L.reverse, st.lang];

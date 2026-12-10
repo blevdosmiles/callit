@@ -49,3 +49,4 @@ body.bulle-mode > :not(#app) { display: none !important; }
 .bl-lv-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted, #888); flex: none; }
 .bl-lv-dot.on { background: var(--gain, #16a34a); }
 body.bulle-mode .bulle:has(.bl-lv) { padding-top: 6px; }
+.bl-lv.vieux .bl-lv-img, .bl-lv.vieux .bl-lv-prix, .bl-lv.vieux .bl-lv-nom b { opacity: .5; }
