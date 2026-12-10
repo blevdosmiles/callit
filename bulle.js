@@ -107,10 +107,19 @@
       <div id="bbody">${bodyHtml()}</div></div>`;
   }
   const draw = () => {
-    if (lv.etat !== 'off') { const r = app.querySelector('.bulle'); if (r) r.innerHTML = liveHtml(); return; }
+    if (lv.etat !== 'off') { const r = app.querySelector('.bulle'); if (r) { r.innerHTML = liveHtml(); ajuster(r); } return; }
     const b = app.querySelector('#bbody'); if (b) b.innerHTML = bodyHtml(); else if (app.querySelector('.bulle')) app.querySelector('.bulle').outerHTML = view();
   };
+  // « Lire le live » : la fenêtre prend la hauteur de ce qui est affiché (appli 0.13 et plus, sinon taille « live » fixe)
+  let hautVue = 0;
+  function ajuster(r) {
+    const lvEl = r.querySelector('.bl-lv'); if (!lvEl) return;
+    lvEl.querySelectorAll('img').forEach(i => { if (!i.complete) i.addEventListener('load', () => ajuster(r), { once: true }); });
+    const cs = getComputedStyle(r), h = Math.ceil(lvEl.getBoundingClientRect().height + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom));
+    if (Math.abs(h - hautVue) < 4) return; hautVue = h; nat('hauteur', h);
+  }
   function liveOn(on) {
+    hautVue = 0;
     if (on) { Object.assign(lv, { etat: 'demande', key: null, cand: null, n: 0, vieux: false, flou: 0, iaAt: 0 }); lv.votes.clear(); lv.voteVu.clear(); if (API() && API().iaPret) API().iaPret(); nat('taille', 'live'); draw(); nat('suivre', true); }
     else { lv.etat = 'off'; nat('suivre', false); nat('taille', B.taille); app.querySelector('.bulle').outerHTML = view(); }
   }

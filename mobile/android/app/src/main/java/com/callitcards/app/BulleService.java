@@ -245,6 +245,16 @@ public class BulleService extends Service {
                 if (panneau.getParent() != null) wm.updateViewLayout(panneau, lpPanneau);
             });
         }
+        // « Lire le live » : hauteur du contenu de la page (px CSS = dp), + la barre du titre
+        @JavascriptInterface public void hauteur(int h) {
+            ui.post(() -> {
+                if (lpPanneau == null) return;
+                int v = Math.max(dp(80), Math.min(dp(420), dp(h) + dp(36)));
+                if (Math.abs(lpPanneau.height - v) < dp(2)) return;
+                lpPanneau.height = v;
+                if (panneau.getParent() != null) wm.updateViewLayout(panneau, lpPanneau);
+            });
+        }
         @JavascriptInterface public void transparence(float a) {
             ui.post(() -> {
                 float v = Math.max(0.5f, Math.min(1f, a));
