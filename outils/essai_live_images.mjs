@@ -107,7 +107,7 @@ async function image(card, cw, chh, S, t) {
     <text x="${W * 0.5}" y="${H - 65}" font-size="28" font-family="sans-serif" font-weight="700">Enchérir</text>
   </svg>`;
   frame = await sharp(frame).composite([{ input: Buffer.from(ui) }]).jpeg({ quality: 85 }).toBuffer();
-  return frame;
+  return { buf: frame, q: P.map(([x, y]) => [+(x / W).toFixed(4), +(y / H).toFixed(4)]) };
 }
 
 const bigUrl = key => {
@@ -126,10 +126,10 @@ for (const ki of picks) {
   if (!img) for (const u of bigUrl(key)) { try { const r = await fetch(u, { headers: { 'User-Agent': 'CallIt/1.0' }, signal: AbortSignal.timeout(30000) }); if (r.ok) { img = Buffer.from(await r.arrayBuffer()); break; } } catch (e) {} }
   if (!img) continue;
   const { data, info } = await sharp(img).ensureAlpha().resize({ width: 600 }).raw().toBuffer({ resolveWithObject: true });
-  const S = scene(), files = [];
-  for (let t = 0; t < 3; t++) { const f = `l${String(k).padStart(3, '0')}-${t}.jpg`; fs.writeFileSync(path.join(DIR, f), await image(data, info.width, info.height, S, t)); files.push(f); }
+  const S = scene(), files = [], quads = [];
+  for (let t = 0; t < 3; t++) { const f = `l${String(k).padStart(3, '0')}-${t}.jpg`; const im = await image(data, info.width, info.height, S, t); fs.writeFileSync(path.join(DIR, f), im.buf); files.push(f); quads.push(im.q); }
   k++;
-  meta.push({ key, files, tenue: S.tenue, main: S.main, reflet: S.reflet, taille: Math.round(100 * S.ch / H) });
+  meta.push({ key, files, quads, tenue: S.tenue, main: S.main, reflet: S.reflet, taille: Math.round(100 * S.ch / H) });
   if (k % 20 === 0) console.log(k, 'cartes');
 }
 fs.writeFileSync(path.join(DIR, 'reponses.json'), JSON.stringify(meta, null, 1));
