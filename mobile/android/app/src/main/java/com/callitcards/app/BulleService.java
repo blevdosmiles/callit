@@ -123,7 +123,12 @@ public class BulleService extends Service {
         barre.setGravity(Gravity.CENTER_VERTICAL);
         barre.setPadding(dp(12), 0, dp(4), 0);
         TextView titre = new TextView(this);
-        titre.setText("⠿  CallIt!");
+        // Marque : « Call » blanc gras, « It! » vert CallIt! (vert du mode sombre, la barre est sombre)
+        android.text.SpannableString nom = new android.text.SpannableString("⠿  CallIt!");
+        nom.setSpan(new android.text.style.ForegroundColorSpan(Color.parseColor("#a3a39b")), 0, 1, 0);
+        nom.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 3, 10, 0);
+        nom.setSpan(new android.text.style.ForegroundColorSpan(Color.parseColor("#4cc98a")), 7, 10, 0);
+        titre.setText(nom);
         titre.setTextColor(Color.WHITE);
         titre.setTextSize(13);
         barre.addView(titre, new LinearLayout.LayoutParams(0, dp(36), 1f));
