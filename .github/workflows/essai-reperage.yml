@@ -1,0 +1,24 @@
+name: Essai repérage de la carte (live)
+# Retrouver la carte dans une image de live (main, plastique) : ancienne recherche contre recherche affinée (10/12/2026).
+on:
+  pull_request:
+    paths:
+      - 'outils/essai_reperage.mjs'
+      - '.github/workflows/essai-reperage.yml'
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Outils
+        run: npm install --no-save --no-package-lock sharp@0.33.5
+      - name: Faux écrans de live
+        run: node outils/essai_live_images.mjs --n 70 --dossier /tmp/essai-live
+      - name: Repérage
+        run: node outils/essai_reperage.mjs --dossier /tmp/essai-live
