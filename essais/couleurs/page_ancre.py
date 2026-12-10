@@ -17,11 +17,12 @@ def cout(g, L, C):
         if c: s += -40 * V.rac(g[q-1], i) + PF.cout_h(g[q-1], i)
         if r: s += PF.cout_v(g[q-C], i)
     return s + RG.extra(g, L, C)
+MEME_ARTISTE = os.environ.get('MEME_ARTISTE', '1') == '1'
 def page(ancre, L, C):
     ill = R[ancre].get('ill'); n = L * C
-    meme = [i for i in range(len(R)) if R[i].get('ill') == ill and R[i].get('rar') in PLEINE and i != ancre and R[i]['id'] in RC.EL]
+    meme = [] if not MEME_ARTISTE else [i for i in range(len(R)) if R[i].get('ill') == ill and R[i].get('rar') in PLEINE and i != ancre and R[i]['id'] in RC.EL]
     m = E[[ancre] + meme].astype(float).mean(0)
-    autres = sorted((i for i in RC.P if R[i]['id'] in RC.EL and R[i].get('rar') in V.STYLE and R[i].get('ill') != ill),
+    autres = sorted((i for i in RC.P if R[i]['id'] in RC.EL and R[i].get('rar') in V.STYLE and (R[i].get('ill') != ill or not MEME_ARTISTE) and i != ancre),
                     key=lambda i: -float(E[i] @ m))
     cand = (meme + [i for i in autres if PF.nom(i) not in {PF.nom(x) for x in meme}])[:n - 1]
     centre = (L // 2) * C + (C - 1) // 2
