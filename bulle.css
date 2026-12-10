@@ -29,8 +29,11 @@ body.bulle-mode > :not(#app) { display: none !important; }
 .bl-cfg #blpct { width: 70px; height: var(--h-s); border-radius: var(--r-s); border: 1px solid var(--field-line); background: var(--field); text-align: center; font-size: 16px; }
 
 /* « Mesurer la carte à l'écran » (appli Android 0.9+, annonce-photos.js) */
-.bl-ecran { display: flex; align-items: center; gap: 10px; margin: 4px 0 8px; }
-.bl-ecran .btn { flex: none; }
+.bl-actions { background: var(--surface); border-radius: var(--r-m); padding: 4px 10px; margin: 4px 0 8px; }
+.bl-ecran { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.bl-ecran + .bl-ecran { border-top: 1px solid var(--line); }
+.bulle .bl-ecran .btn { flex: 0 0 auto; width: auto; min-width: 96px; }
+.bl-ecran .small { flex: 1; min-width: 0; line-height: 1.3; }
 
 /* « Lire le live » (appli Android, 10/12/2026) : bandeau compact par-dessus le live */
 .bl-lv { display: flex; flex-direction: column; gap: 6px; }
