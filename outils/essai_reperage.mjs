@@ -15,6 +15,8 @@ const rep = JSON.parse(fs.readFileSync(path.join(DIR, 'reponses.json'), 'utf8'))
 const IDX = JSON.parse(fs.readFileSync('data/empreintes.json', 'utf8')), HH = E.decode(IDX.h), NI = IDX.k.length, pos = new Map(IDX.k.map((k, i) => [k, i]));
 const sameArt = (a, b) => { if (a === b) return true; const i = pos.get(a), j = pos.get(b); if (i == null || j == null) return false; return E.dist(Uint32Array.from(HH.subarray(i * 6, i * 6 + 6)), HH, j) <= 14; };
 const A = 63 / 88;
+// Distance (192 bits : dessin, carte, couleurs) à la carte la plus proche de l'index
+function proche(q) { let bd = 999; for (let i = 0, o = 0; i < NI; i++, o += 6) { const d = E.pop(q[0] ^ HH[o]) + E.pop(q[1] ^ HH[o + 1]) + E.pop(q[2] ^ HH[o + 2]) + E.pop(q[3] ^ HH[o + 3]) + E.pop(q[4] ^ HH[o + 4]) + E.pop(q[5] ^ HH[o + 5]); if (d < bd) bd = d; } return bd; }
 
 // Image tournée de ang degrés autour du centre, même taille (comme le canvas du navigateur), fond gris
 function tourne(px, W, H, ang) {
@@ -80,7 +82,7 @@ function fine(px0, W0, H0, o = {}) {
       const ch = hf * Math.min(H0, W0 / A), cw = ch * A; if (cw > W0 * 1.02) continue;
       for (let y = -0.04 * ch; y + ch <= H0 + 0.04 * ch; y += ch * pas) for (let x = -0.04 * cw; x + cw <= W0 + 0.04 * cw; x += cw * pas) {
         const box = [x / W0, y / H0, (x + cw) / W0, (y + ch) / H0]; ev++;
-        cands.push({ d: E.plusProcheDessin(E.describeI(I, box), HH, NI)[1], ang, cx: (x + cw / 2) / W0, cy: (y + ch / 2) / H0, h: ch / H0 });
+        cands.push({ d: o.dessin ? E.plusProcheDessin(E.describeI(I, box), HH, NI)[1] : proche(E.describeI(I, box)), ang, cx: (x + cw / 2) / W0, cy: (y + ch / 2) / H0, h: ch / H0 });
       }
     }
   }
@@ -89,7 +91,7 @@ function fine(px0, W0, H0, o = {}) {
   const deps = [];
   for (const c of cands) { if (deps.length >= K) break; if (deps.some(p => Math.abs(p.cx - c.cx) * W0 < 0.3 * c.h * H0 * A && Math.abs(p.cy - c.cy) < 0.3 * c.h && Math.abs(Math.log(p.h / c.h)) < 0.25)) continue; deps.push(c); }
   const boxOf = s => { const hh = s.h, ww = s.h * H0 * A / W0; return [s.cx - ww / 2, s.cy - hh / 2, s.cx + ww / 2, s.cy + hh / 2]; };
-  const score = s => { ev++; return E.plusProcheDessin(E.describeI(rot(s.ang), boxOf(s)), HH, NI)[1]; };
+  const score = s => { ev++; const q = E.describeI(rot(s.ang), boxOf(s)); return o.dessin ? E.plusProcheDessin(q, HH, NI)[1] : proche(q); };
   let best = null;
   for (const d0 of deps) {
     let s = { ...d0 }, sd = score(s);
@@ -128,7 +130,7 @@ const METH = {
   ancienne440: { maxc: 440, f: ancienne },
   fine440: { maxc: 440, f: (p, W, H) => fine(p, W, H) },
   fine440leger: { maxc: 440, f: (p, W, H) => fine(p, W, H, { angs: [-12, 0, 12], pas: 0.2, facteur: 1.22, K: 6 }) },
-  fine440K16: { maxc: 440, f: (p, W, H) => fine(p, W, H, { K: 16 }) },
+  fine440dessin: { maxc: 440, f: (p, W, H) => fine(p, W, H, { dessin: true }) },
 };
 const choix = (arg('--methodes', Object.keys(METH).join(','))).split(',');
 const REGLES = [[36, 14], [40, 14], [44, 10], [44, 8], [48, 10], [50, 12], [56, 14], [40, 8]];
