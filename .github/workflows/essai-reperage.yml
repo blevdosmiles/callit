@@ -19,6 +19,6 @@ jobs:
       - name: Outils
         run: npm install --no-save --no-package-lock sharp@0.33.5
       - name: Faux écrans de live
-        run: node outils/essai_live_images.mjs --n 70 --dossier /tmp/essai-live --max 50 --methodes fine440leger,fine440
+        run: node outils/essai_live_images.mjs --n 70 --dossier /tmp/essai-live --max 50 --methodes vrais,fine440leger,fine440
       - name: Repérage
-        run: node outils/essai_reperage.mjs --dossier /tmp/essai-live --max 50 --methodes fine440leger,fine440
+        run: node outils/essai_reperage.mjs --dossier /tmp/essai-live --max 50 --methodes vrais,fine440leger,fine440

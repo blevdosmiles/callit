@@ -126,7 +126,17 @@ function efface(px, W, H, q) {
   return o;
 }
 
+// Contrôle : le cadre tiré des vrais coins (angle du bord haut, carte droite dans l'image tournée)
+let VRAI = null;
+function vrais(px0, W0, H0) {
+  const q = VRAI.map(([x, y]) => [x * W0, y * H0]), ang = Math.atan2(q[1][1] - q[0][1], q[1][0] - q[0][0]) * 180 / Math.PI;
+  const c = Math.cos(-ang * Math.PI / 180), s = Math.sin(-ang * Math.PI / 180), mx = W0 / 2, my = H0 / 2;
+  const r = q.map(([x, y]) => { const dx = x - mx, dy = y - my; return [c * dx - s * dy + mx, s * dx + c * dy + my]; });
+  const box = [Math.min(...r.map(p => p[0])) / W0, Math.min(...r.map(p => p[1])) / H0, Math.max(...r.map(p => p[0])) / W0, Math.max(...r.map(p => p[1])) / H0];
+  return { box, ang, I: E.integrale(tourne(px0, W0, H0, ang), W0, H0, 3), ev: 1 };
+}
 const METH = {
+  vrais: { maxc: 440, f: vrais },
   ancienne440: { maxc: 440, f: ancienne },
   fine440: { maxc: 440, f: (p, W, H) => fine(p, W, H) },
   fine440leger: { maxc: 440, f: (p, W, H) => fine(p, W, H, { angs: [-12, 0, 12], pas: 0.2, facteur: 1.22, K: 6 }) },
@@ -138,7 +148,7 @@ for (const nom of choix) {
   const M = METH[nom], rows = [], negs = []; let t0 = Date.now(), evs = 0;
   for (const r of rep) for (let t = 0; t < r.files.length; t++) {
     const { px, W, H } = await charge(r.files[t], M.maxc);
-    const a = Date.now(), res = M.f(px, W, H), ms = Date.now() - a; evs += res.ev;
+    VRAI = r.quads[t]; const a = Date.now(), res = M.f(px, W, H), ms = Date.now() - a; evs += res.ev;
     const v = verdict(res.I, res.box), q = coins(res.box, res.ang, W, H), e = ecartCoins(q, r.quads[t], W, H);
     rows.push({ ok: sameArt(v.key, r.key), ...v, e, ms, main: !!r.main, tenue: r.tenue });
     if (t === 0) { const pn = efface(px, W, H, r.quads[t]), rn = M.f(pn, W, H); negs.push(verdict(rn.I, rn.box)); }
