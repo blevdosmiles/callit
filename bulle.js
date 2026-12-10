@@ -139,7 +139,7 @@
       for (const [k, v] of lv.votes) { const n = v / 2; if (n < 0.4) lv.votes.delete(k); else lv.votes.set(k, n); }
       const r = await API().lireCarte(cv);
       lv.n++;
-      lv.dernier = r ? { via: r.via, vue: r.vue, sure: r.sure, best: r.best, gap: r.gap, keys: (r.results || []).slice(0, 3).map(c => c.key) } : null;
+      lv.dernier = r ? { via: r.via, vue: r.vue, cherche: !!r.cherche, sure: r.sure, best: r.best, gap: r.gap, keys: (r.results || []).slice(0, 3).map(c => c.key) } : null;
       if (r && r.results && r.results.length) {
         const c = r.results[0];
         /* Poids mesurés sur le banc d'essai (600 images, 10/12/2026) : dessin sûr à distance ≤ 40 : 235 justes, 0 fausse ;

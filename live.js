@@ -1935,11 +1935,18 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         if (o.ecran !== false && sh > sw * 1.6) { const c = document.createElement('canvas'), y0 = Math.round(sh * 0.1), hh = Math.round(sh * 0.7); c.width = sw; c.height = hh; c.getContext('2d').drawImage(src, 0, y0, sw, hh, 0, 0, sw, hh); src2 = c; }
         let lu = src2; const u = await cardZoom(src2); if (u) lu = await loadImg(u);
         const vue = !!u;
-        const im0 = window.CallItEmpreinte && CallItEmpreinte.on() ? await CallItEmpreinte.match(zoneColor(lu, null)).catch(() => null) : null;
+        let im0 = window.CallItEmpreinte && CallItEmpreinte.on() ? await CallItEmpreinte.match(zoneColor(lu, null)).catch(() => null) : null;
         if (im0 && im0.sure && im0.group && im0.group.length === 1 && im0.best <= 40 && im0.gap >= 16) return { results: [im0.group[0]], sure: true, via: 'dessin', best: im0.best, gap: im0.gap, vue };
         // Dessin sûr mais plusieurs éditions au même dessin (réimpression, autre langue) : la carte est trouvée ; le texte lu
         // (s'il l'est) choisit seulement l'édition. Banc d'essai du 10/12 : le texte, flou en live, faisait perdre ces cartes.
-        const dessinSur = !!(im0 && im0.sure && im0.group && im0.group.length);
+        let dessinSur = !!(im0 && im0.sure && im0.group && im0.group.length);
+        // Pas sûr : la carte est peut-être mal repérée (main, toploader, boîtier). On la cherche dans l'écran (empreinte.js chercher)
+        let ch = null;
+        if (!dessinSur && o.chercher !== false && window.CallItEmpreinte && CallItEmpreinte.chercher) {
+          ch = await CallItEmpreinte.chercher(src2).catch(() => null);
+          if (ch && ch.sure && ch.group && ch.group.length === 1) return { results: [ch.group[0]], sure: true, via: 'dessin', best: ch.best, gap: ch.gap, vue, cherche: true };
+          if (ch && ch.sure && ch.group && ch.group.length) { im0 = ch; dessinSur = true; }
+        }
         const w = await getOcr(); ocrReady = true;
         const cv = prep(lu, null);
         let text = ((await w.recognize(cv)).data.text || '');

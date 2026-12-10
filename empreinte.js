@@ -120,7 +120,44 @@
     }
     return out;
   }
-  const CORE = { describe, describeAll, BANDES, parts, dist, nearest, decode, encode, pop, ART, FULL, W_COL };
+  /* Même empreinte que describe (à l'endroit), calculée à partir d'images intégrales (sommes cumulées des 3 couleurs) :
+     chaque case se moyenne en 4 lectures au lieu de parcourir ses pixels. Sert à essayer des centaines de cadres sur une
+     même image (chercher, « Lire le live »). integrale(px, W, H, ch) → I ; describeI(I, box). */
+  function integrale(px, W, H, ch) {
+    const S = new Float64Array((W + 1) * (H + 1) * 3), L = (W + 1) * 3;
+    for (let y = 0; y < H; y++) { let r = 0, g = 0, b = 0; for (let x = 0; x < W; x++) { const k = (y * W + x) * ch; r += px[k]; g += px[k + 1]; b += px[k + 2]; const o = (y + 1) * L + (x + 1) * 3; S[o] = S[o - L] + r; S[o + 1] = S[o - L + 1] + g; S[o + 2] = S[o - L + 2] + b; } }
+    return { S, W, H };
+  }
+  function cellsI(I, rect, n, m) {
+    const { S, W, H } = I, L = (W + 1) * 3, g = new Float64Array(n * m), r = new Float64Array(n * m), v = new Float64Array(n * m), b = new Float64Array(n * m);
+    const x0 = rect[0] * W, y0 = rect[1] * H, cw = (rect[2] - rect[0]) * W / n, chh = (rect[3] - rect[1]) * H / m;
+    const cx = x => Math.max(0, Math.min(W - 1, x)), cy = y => Math.max(0, Math.min(H - 1, y));
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+      const xa = cx(Math.floor(x0 + i * cw)), xb = Math.min(W, Math.max(xa + 1, cx(Math.floor(x0 + (i + 1) * cw)))), ya = cy(Math.floor(y0 + j * chh)), yb = Math.min(H, Math.max(ya + 1, cy(Math.floor(y0 + (j + 1) * chh))));
+      const c = (xb - xa) * (yb - ya) || 1, o = j * n + i, A = ya * L + xa * 3, B = ya * L + xb * 3, C = yb * L + xa * 3, D = yb * L + xb * 3;
+      r[o] = (S[D] - S[B] - S[C] + S[A]) / c; v[o] = (S[D + 1] - S[B + 1] - S[C + 1] + S[A + 1]) / c; b[o] = (S[D + 2] - S[B + 2] - S[C + 2] + S[A + 2]) / c;
+      g[o] = 0.299 * r[o] + 0.587 * v[o] + 0.114 * b[o];
+    }
+    return { g, r, v, b };
+  }
+  function describeI(I, box) {
+    const out = new Uint32Array(6), A = inBox(ART, box), Fu = inBox(FULL, box);
+    const ph = (rect, at) => {
+      const g = cellsI(I, rect, N, N).g, t = new Float64Array(N * K), c = [];
+      for (let y = 0; y < N; y++) for (let u = 0; u < K; u++) { let s = 0; for (let x = 0; x < N; x++) s += g[y * N + x] * COS[u * N + x]; t[y * K + u] = s; }
+      for (let v = 0; v < K; v++) for (let u = 0; u < K; u++) { if (!u && !v) continue; let s = 0; for (let y = 0; y < N; y++) s += t[y * K + u] * COS[v * N + y]; c.push(s); }
+      bits(c, out, at);
+    };
+    ph(A, 0); ph(Fu, 2);
+    const hu = rect => { const { r, v, b } = cellsI(I, rect, 4, 4), rg = [], yb = []; for (let i = 0; i < 16; i++) { const s = r[i] + v[i] + b[i] + 30; rg.push((r[i] - v[i]) / s); yb.push(((r[i] + v[i]) / 2 - b[i]) / s); } return [rg, yb]; };
+    const [a1, a2] = hu(A), [f1, f2] = hu(Fu);
+    const col = X => { let w = 0; const m = median(X); for (let i = 0; i < 16; i++) if (X[i] > m) w |= 1 << i; return w; };
+    out[4] = (col(a1) | (col(a2) << 16)) >>> 0; out[5] = (col(f1) | (col(f2) << 16)) >>> 0;
+    return out;
+  }
+  // Distance du dessin seul (2 mots) à la carte la plus proche de l'index : tri rapide des cadres essayés
+  function plusProcheDessin(q, H, n) { let bd = 999, bi = -1; const a = q[0], b = q[1]; for (let i = 0, o = 0; i < n; i++, o += 6) { const d = pop(a ^ H[o]) + pop(b ^ H[o + 1]); if (d < bd) { bd = d; bi = i; } } return [bi, bd]; }
+  const CORE = { describe, describeAll, describeI, integrale, plusProcheDessin, BANDES, parts, dist, nearest, decode, encode, pop, ART, FULL, W_COL };
   if (typeof module !== 'undefined' && module.exports) { module.exports = CORE; return; }
 
   /* ---------- Dans l'appli ---------- */
@@ -250,6 +287,57 @@
     const weak = !sure && list[0].d > (grid ? GRID_MAX : SURE_MAX);
     return { list, group: group.map(x => x.c), sure, weak, best: list[0].d, gap, how: cp.how };
   }
+  /* Chercher la carte dans une image où le repérage a échoué ou s'est trompé (« Lire le live », 10/12/2026 : la main du
+     vendeur, une toploader ou un boîtier cassent les bords). Banc d'essai : avec les vrais coins, le dessin reconnaît la carte
+     même à moitié cachée (100 % sur 354 images) ; c'est le repérage qui rate. On essaie donc des cadres de la forme d'une
+     carte, penchés de −10° à +10°, de plusieurs tailles et à plusieurs places : un tri rapide par le dessin seul garde les
+     meilleurs, puis l'empreinte complète décide. Renvoie la même chose que match(), avec des seuils plus stricts (beaucoup
+     de cadres essayés = plus de risque de ressemblance par hasard). */
+  const CH_MAX = 36, CH_GAP = 14;
+  async function chercher(src, opts = {}) {
+    if (typeof CARDS === 'undefined' || typeof BYKEY === 'undefined' || jeu() === 'sport') return null;
+    const g = jeu(), ix = await load(g), bande = BANDES[g] || null;
+    const W0 = src.naturalWidth || src.width, H0 = src.naturalHeight || src.height; if (!W0 || !H0) return null;
+    const k = Math.min(1, 440 / Math.max(W0, H0)), W = Math.round(W0 * k), H = Math.round(H0 * k);
+    const cands = [];
+    for (const ang of opts.angles || [-10, 0, 10]) {
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', { willReadFrequently: true });
+      c.fillStyle = '#808080'; c.fillRect(0, 0, W, H);
+      c.translate(W / 2, H / 2); c.rotate(-ang * Math.PI / 180); c.translate(-W / 2, -H / 2); c.drawImage(src, 0, 0, W, H);
+      let px = c.getImageData(0, 0, W, H).data;
+      const I = integrale(px, W, H, 4), a = 63 / 88;
+      for (const hf of opts.tailles || [0.28, 0.36, 0.45, 0.56, 0.7, 0.86]) {
+        let ch = hf * Math.min(H, W / a), cw = ch * a; if (cw > W * 0.98 || ch < 70) continue;
+        const sx = cw * 0.2, sy = ch * 0.2;
+        for (let y = 0; y + ch <= H + 0.5; y += sy) for (let x = 0; x + cw <= W + 0.5; x += sx) {
+          const box = [x / W, y / H, (x + cw) / W, (y + ch) / H], q = describeI(I, box), [, d] = plusProcheDessin(q, ix.H, ix.n);
+          cands.push({ d, ang, box, I });
+        }
+      }
+    }
+    if (!cands.length) return null;
+    cands.sort((p, q) => p.d - q.d);
+    // Les 12 meilleurs cadres : empreinte complète, et un cran plus fin autour (taille ±5 %, place ±4 %)
+    let best = null;
+    for (const c of cands.slice(0, 12)) {
+      const [x0, y0, x1, y1] = c.box, w = x1 - x0, h = y1 - y0;
+      for (const s of [1, 0.95, 1.05]) for (const dy of [0, -0.04, 0.04]) for (const dx of [0, -0.04, 0.04]) {
+        const bw = w * s, bh = h * s, cx = x0 + w / 2 + dx * w, cy = y0 + h / 2 + dy * h, b = [cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2];
+        if (b[0] < -0.01 || b[1] < -0.01 || b[2] > 1.01 || b[3] > 1.01) continue;
+        const q = describeI(c.I, b), r = nearest([q], ix.H, ix.n, 1)[0];
+        if (r && (!best || r[1] < best.d)) best = { d: r[1], box: b, I: c.I, ang: c.ang };
+      }
+    }
+    if (!best) return null;
+    const near = nearest([describeI(best.I, best.box)], ix.H, ix.n, 40);
+    if (jeu() !== g) return null;
+    const list = []; for (const [i, d] of near) for (const kk of ix.keysOf ? ix.keysOf[i] : [ix.keys[i]]) { const c = BYKEY.get(kk); if (c) list.push({ c, d, i }); }
+    if (!list.length) return null;
+    const ref = Uint32Array.from(ix.H.subarray(list[0].i * 6, list[0].i * 6 + 6));
+    const group = list.filter(x => dist(ref, ix.H, x.i) <= SAME), other = list.find(x => dist(ref, ix.H, x.i) > SAME);
+    const gap = other ? other.d - list[0].d : 99, sure = list[0].d <= CH_MAX && gap >= CH_GAP;
+    return { list, group: group.map(x => x.c), sure, weak: !sure, best: list[0].d, gap, how: 'cherche', essais: cands.length, ang: best.ang };
+  }
   /* Deux cartes au même dessin (réimpression, autre langue) ? Index du jeu déjà chargé ; null si on ne sait pas.
      Sert au vote de « Lire le live » (bulle.js) : les lectures d'une même carte sous deux éditions comptent ensemble. */
   const rangs = new Map();
@@ -260,5 +348,5 @@
     const i = r.get(a), j = r.get(b); if (i == null || j == null) return null;
     return dist(Uint32Array.from(ix.H.subarray(i * 6, i * 6 + 6)), ix.H, j) <= SAME;
   }
-  window.CallItEmpreinte = Object.assign({}, CORE, { load, match, cardPixels, memeDessin, SURE_MAX, SURE_GAP, SAME, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
+  window.CallItEmpreinte = Object.assign({}, CORE, { load, match, chercher, cardPixels, memeDessin, SURE_MAX, SURE_GAP, SAME, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
 })(typeof self !== 'undefined' ? self : this);

@@ -46,7 +46,7 @@ for (const r of rep) {
   const verdict = e.key && !e.vieux ? (sameArt(e.key, r.key) ? 'juste' : 'fausse') : 'rien';
   // Après combien d'images la bonne carte s'affichait (pour savoir si 2 images suffiraient)
   rows.push({ key: r.key, affiche: e.key, vieux: e.vieux, verdict, ms, tenue: r.tenue, main: r.main, reflet: r.reflet, taille: r.taille, lect });
-  const l = lect.map(x => x ? `${x.vue ? '' : '(carte pas repérée) '}${x.via}${x.sure ? '+' : ''}${x.best != null ? ' d' + x.best + '/é' + x.gap : ''} ${x.keys[0] || '-'}${x.keys[0] && sameArt(x.keys[0], r.key) ? ' ✓' : ''}` : '∅').join(' | ');
+  const l = lect.map(x => x ? `${x.vue ? '' : '(carte pas repérée) '}${x.cherche ? '[cherchée] ' : ''}${x.via}${x.sure ? '+' : ''}${x.best != null ? ' d' + x.best + '/é' + x.gap : ''} ${x.keys[0] || '-'}${x.keys[0] && sameArt(x.keys[0], r.key) ? ' ✓' : ''}` : '∅').join(' | ');
   console.log(`${verdict.padEnd(6)} ${r.key} → ${e.key || '-'}${e.vieux ? ' (grisée)' : ''} · ${r.tenue}${r.main ? ', main ' + r.main : ''}${r.reflet ? ', reflet' : ''}, ${r.taille} % · ${ms.join('/')} ms · ${l}`);
 }
 const N = rows.length, c = v => rows.filter(r => r.verdict === v).length, pc = x => `${x}/${N} (${Math.round(100 * x / N)} %)`;
