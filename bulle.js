@@ -166,7 +166,11 @@
       // (aucune voix pour elle sur les 2 dernières images)
       if (lv.key && !lv.vieux && lv.n - (lv.voteVu.get(lv.key) || 0) >= 2) { lv.vieux = true; change = true; }
       // Rien de sûr depuis 2 images et l'IA est disponible (lectures du compte) : une lecture IA pour cette carte
-      if (!change && lv.flou >= 2 && Date.now() - lv.iaAt > 8000 && iaLive()) {
+      // Une seule lecture IA par carte montrée : si l'image reste la même (carte posée, vendeur qui parle), on ne relit pas
+      // tant qu'une nouvelle carte n'a pas été vue (lv.iaFait remis à zéro quand la carte affichée change), ou 30 s plus tard
+      if (lv.key !== lv.iaKey) lv.iaFait = false;
+      if (!change && lv.flou >= 2 && !(lv.iaFait && Date.now() - lv.iaAt < 30000) && Date.now() - lv.iaAt > 8000 && iaLive()) {
+        lv.iaFait = true; lv.iaKey = lv.key;
         lv.iaAt = Date.now();
         if (!lv.key) { lv.statut = 'ia'; draw(); }
         const j = window.CallItIA ? await CallItIA.identify(cv.toDataURL('image/jpeg', 0.9)).catch(() => null) : null;
