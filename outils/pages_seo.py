@@ -9,8 +9,7 @@ de recherche. Ce script fabrique, à partir de data/cards.json, de vraies pages 
   /<langue>/<illustrateur>/          une page par illustrateur
 et sitemap.xml (index) + sitemaps/<langue>-<n>.xml.
 
-Les pages ne contiennent pas les prix (ils changent chaque jour : on renvoie vers l'appli pour la cote du jour),
-pour que le dépôt ne grossisse pas à chaque relevé. Une page n'est réécrite que si son contenu change.
+Les fiches des cartes ont la cote du jour où elles sont faites (chaque lundi), avec la date écrite à côté. Une page n'est réécrite que si son contenu change.
 Usage : python3 outils/pages_seo.py   (lancé chaque lundi par .github/workflows/pages_seo.yml)
 """
 import html, json, os, re, shutil, sys, unicodedata, urllib.parse
@@ -489,7 +488,7 @@ by_set = defaultdict(list)
 # ---------- Cote du jour (pages des sets, des Pokémon, des illustrateurs) ----------
 # La même cote CallIt! que l'appli (une seule règle : outils/releve_prix.py, cote_produit), lue dans data/prix.json au
 # moment où les pages sont faites (chaque lundi) : la date est écrite à côté. Un lien Cardmarket partagé par plusieurs
-# cartes (prix « à confirmer » dans l'appli) ne donne pas de cote ici. Rien sur les 100 000 pages des cartes.
+# cartes (prix « à confirmer » dans l'appli) ne donne pas de cote ici. Depuis le 10/12/2026, aussi sur les fiches des cartes.
 sys.path.insert(0, os.path.join(ROOT, 'outils'))
 try:
     from releve_prix import cotes_de
@@ -843,55 +842,6 @@ def app_link(k):
     return '/#/carte/' + k.key.replace('%', '%25').replace('?', '%3F').replace('#', '%23')
 
 
-# ---------- Pages des cartes ----------
-for si, ks in by_set.items():
-    s = SETS[si]
-    for pos, k in enumerate(ks):
-        alts = {l: card_path(k, l) for l in k.page_langs}
-        for l in k.page_langs:
-            t = T[l]
-            name, sn = k.names[l], set_name(s, l)
-            title = t['t_card'].format(name=name, num=k.numlabel, set=sn, year=year(s))
-            desc = t['d_card'].format(name=name, num=k.numlabel, set=sn, year=year(s), ill=t['by'].format(k.ill) if k.ill else '')
-            im = img_url(k, l)
-            rows = [(t['set'], f'<a href="{set_path(si, l)}">{e(sn)}</a>'), (t['number'], e(k.numlabel))]
-            if rar_txt(k.rar, l):
-                rows.append((t['rarity'], e(rar_txt(k.rar, l))))
-            if k.type is not None:
-                rows.append((t['type'], e(TYPES[l][k.type])))
-            if k.ill:
-                rows.append((t['illustrator'], f'<a href="{ill_path(k.ill, l)}">{e(k.ill)}</a>'))
-            if s.get('date'):
-                rows.append((t['released'], e(s['date'])))
-            if k.dex and l in species_name.get(k.dex, {}):
-                rows.append((t['pokemon'], f'<a href="{poke_path(k.dex, l)}">{e(species_name[k.dex][l])}</a> (#{k.dex})'))
-            others = [(x, k.names[x]) for x in ['fr', 'en', 'de', 'es', 'it', 'pt'] if x != l and k.names.get(x)]
-            oth = ''
-            if others:
-                oth = f'<h2>{e(t["names"])}</h2><ul class="names">' + ''.join(
-                    f'<li><span class="n">{LANG_NAME[x]}</span> ' + f'<span lang="{x}">{e(n)}</span>' + '</li>' for x, n in others) + '</ul>'
-            nb = ''
-            prev_k = ks[pos - 1] if pos > 0 else None
-            next_k = ks[pos + 1] if pos + 1 < len(ks) else None
-            for kk, lab, cls in ((prev_k, t['prev'], 'prev'), (next_k, t['next'], 'next')):
-                if kk and l in kk.page_langs:
-                    nb += f'<a class="{cls}" href="{card_path(kk, l)}">{e(lab)} · {e(kk.num)} {e(kk.names[l])}</a>'
-            fig = f'<img src="{e(im)}" width="245" height="342" alt="{e(name)} {e(k.numlabel)} {e(sn)}" onerror="this.remove()">' if im else ''
-            body = f'''<article class="card">
-<div class="pic">{fig}</div>
-<div class="info">
-<h1>{e(name)} <span class="num">{e(k.numlabel)}</span></h1>
-<p class="sub">{e(sn)} · {year(s)}</p>
-<table>{''.join(f'<tr><th>{e(a)}</th><td>{b}</td></tr>' for a, b in rows)}</table>
-<p><a class="cta big" href="{app_link(k)}" rel="nofollow">{e(t['open'])}</a></p>
-{oth}
-</div>
-</article>
-<nav class="pn">{nb}</nav>'''
-            crumbs = [('CallIt!', f'/{l}/'), (t['sets'], f'/{l}/set/'), (sn, set_path(si, l)), (f'{name} {k.numlabel}', card_path(k, l))]
-            big = img_url(k, l, 'high')
-            write(card_path(k, l), page(l, alts, title, desc, body, crumbs, image=big, light=True), l)
-
 # ---------- Pages des sets ----------
 order_sets = sorted(by_set, key=lambda si: (SETS[si].get('date') or '', SETS[si]['id']), reverse=True)
 for si in order_sets:
@@ -1196,6 +1146,217 @@ for l in LANGS:
     write(f"/{l}/{gt['dir']}/index.html", page(l, idx_alts, gt['t_index'], gt['d_index'], f'<h1>{e(gt["name"])}</h1><p class="sub">{e(gt["d_index"])}</p><ul class="cards">{li}</ul>',
                                                 [('CallIt!', f'/{l}/'), (gt['name'], f"/{l}/{gt['dir']}/")]), l)
     sitemap[l][-1] = f"{SITE}/{l}/{gt['dir']}/"
+
+# ---------- Pages des cartes ----------
+# 10/12/2026 (demande de Jérémie : « être en top résultat quand quelqu'un cherche une carte ») : chaque fiche a sa cote
+# du jour, la moyenne des ventes sur 7 jours, une phrase propre à la carte (rang dans le set, carte la plus chère du
+# même Pokémon), les autres cartes du Pokémon avec leur cote, et les offres eBay (lien partenaire) puis Cardmarket.
+# Les pages sont servies depuis R2 (outils/r2_sync.py) et refaites chaque lundi avec la cote de ce jour-là.
+FICHE = {
+    'fr': dict(t='{name} {num} {set} : prix et cote ({mois}) | CallIt!', sub='prix et cote', cote='cote CallIt! du {date}', v7='ventes 7 jours : {v}',
+               d='{name} {num} du set {set} ({year}) : cote {cote} au {date}, ventes récentes et les autres cartes {esp} avec leur prix. Gratuit avec CallIt!',
+               d0='{name} {num} du set {set} ({year}){ill}. Prix, autres cartes {esp} et collection gratuite avec CallIt!',
+               p1='{name} est la carte n° {num} du set {set}{date}{ill}.', date=', sorti le {0}', ill=', illustrée par {0}',
+               p2='Avec une cote de {cote}, elle se place {rang} sur les {n} cartes cotées du set.', p2top='Avec une cote de {cote}, c\'est la carte la plus chère du set.',
+               p2b=' La plus chère est {top} ({ctop}).',
+               p3='Il existe {n} cartes {esp} cotées : la plus chère est {top} {num} du set {set} ({ctop}).', p3top='C\'est la plus chère des {n} cartes {esp} cotées.',
+               add='Ajouter à ma collection', add_d='Gratuit, centrage compris', part='lien partenaire', autres='Les autres cartes {esp} et leur cote', toutes='Toutes les cartes {esp}'),
+    'en': dict(t='{name} {num} {set}: price and value ({mois}) | CallIt!', sub='price and value', cote='CallIt! price on {date}', v7='7-day sales: {v}',
+               d='{name} {num} from {set} ({year}): worth {cote} on {date}, recent sales and the other {esp} cards with their prices. Free with CallIt!',
+               d0='{name} {num} from {set} ({year}){ill}. Price, other {esp} cards and a free collection with CallIt!',
+               p1='{name} is card no. {num} from the {set} set{date}{ill}.', date=', released on {0}', ill=', illustrated by {0}',
+               p2='At {cote}, it ranks {rang} of the {n} priced cards in the set.', p2top='At {cote}, it is the most valuable card in the set.',
+               p2b=' The most valuable is {top} ({ctop}).',
+               p3='There are {n} priced {esp} cards: the most valuable is {top} {num} from {set} ({ctop}).', p3top='It is the most valuable of the {n} priced {esp} cards.',
+               add='Add to my collection', add_d='Free, centring included', part='affiliate link', autres='Other {esp} cards and their prices', toutes='All {esp} cards'),
+    'de': dict(t='{name} {num} {set}: Preis und Wert ({mois}) | CallIt!', sub='Preis und Wert', cote='CallIt!-Preis vom {date}', v7='Verkäufe 7 Tage: {v}',
+               d='{name} {num} aus {set} ({year}): Wert {cote} am {date}, aktuelle Verkäufe und die anderen {esp}-Karten mit Preis. Kostenlos mit CallIt!',
+               d0='{name} {num} aus {set} ({year}){ill}. Preis, andere {esp}-Karten und kostenlose Sammlung mit CallIt!',
+               p1='{name} ist die Karte Nr. {num} aus dem Set {set}{date}{ill}.', date=', erschienen am {0}', ill=', illustriert von {0}',
+               p2='Mit einem Wert von {cote} liegt sie auf Platz {rang} der {n} bewerteten Karten des Sets.', p2top='Mit einem Wert von {cote} ist sie die teuerste Karte des Sets.',
+               p2b=' Die teuerste ist {top} ({ctop}).',
+               p3='Es gibt {n} bewertete {esp}-Karten: die teuerste ist {top} {num} aus {set} ({ctop}).', p3top='Sie ist die teuerste der {n} bewerteten {esp}-Karten.',
+               add='Zu meiner Sammlung hinzufügen', add_d='Kostenlos, Zentrierung inklusive', part='Partnerlink', autres='Weitere {esp}-Karten und ihr Preis', toutes='Alle {esp}-Karten'),
+    'es': dict(t='{name} {num} {set}: precio y valor ({mois}) | CallIt!', sub='precio y valor', cote='precio CallIt! del {date}', v7='ventas 7 días: {v}',
+               d='{name} {num} del set {set} ({year}): vale {cote} a {date}, ventas recientes y las demás cartas {esp} con su precio. Gratis con CallIt!',
+               d0='{name} {num} del set {set} ({year}){ill}. Precio, otras cartas {esp} y colección gratis con CallIt!',
+               p1='{name} es la carta n.º {num} del set {set}{date}{ill}.', date=', salido el {0}', ill=', ilustrada por {0}',
+               p2='Con un precio de {cote}, ocupa el puesto {rang} de las {n} cartas con precio del set.', p2top='Con un precio de {cote}, es la carta más cara del set.',
+               p2b=' La más cara es {top} ({ctop}).',
+               p3='Hay {n} cartas {esp} con precio: la más cara es {top} {num} del set {set} ({ctop}).', p3top='Es la más cara de las {n} cartas {esp} con precio.',
+               add='Añadir a mi colección', add_d='Gratis, centrado incluido', part='enlace de afiliado', autres='Otras cartas {esp} y su precio', toutes='Todas las cartas {esp}'),
+    'it': dict(t='{name} {num} {set}: prezzo e valore ({mois}) | CallIt!', sub='prezzo e valore', cote='quotazione CallIt! del {date}', v7='vendite 7 giorni: {v}',
+               d='{name} {num} del set {set} ({year}): vale {cote} al {date}, vendite recenti e le altre carte {esp} con il loro prezzo. Gratis con CallIt!',
+               d0='{name} {num} del set {set} ({year}){ill}. Prezzo, altre carte {esp} e collezione gratis con CallIt!',
+               p1='{name} è la carta n. {num} del set {set}{date}{ill}.', date=', uscito il {0}', ill=', illustrata da {0}',
+               p2='Con una quotazione di {cote}, è al {rang} posto tra le {n} carte quotate del set.', p2top='Con una quotazione di {cote}, è la carta più cara del set.',
+               p2b=' La più cara è {top} ({ctop}).',
+               p3='Esistono {n} carte {esp} quotate: la più cara è {top} {num} del set {set} ({ctop}).', p3top='È la più cara delle {n} carte {esp} quotate.',
+               add='Aggiungi alla mia collezione', add_d='Gratis, centratura inclusa', part='link di affiliazione', autres='Le altre carte {esp} e la loro quotazione', toutes='Tutte le carte {esp}'),
+}
+
+
+def rang_txt(r, l):
+    if l == 'fr':
+        return '1re' if r == 1 else f'{r}e'
+    if l == 'en':
+        return f'{r}{"th" if 10 <= r % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(r % 10, "th")}'
+    if l == 'it':
+        return f'{r}°'
+    return f'{r}.' if l == 'de' else f'{r}'
+
+
+def mois_annee(d, l):
+    a, m = d.split('-')[:2]
+    mo = MOIS[l].split()[int(m) - 1]
+    if l == 'es':
+        return f'{mo} de {a}'
+    return f'{mo} {a}'
+
+
+# Moyenne des ventes sur 7 jours, dans la même famille (normale ou holo) que la cote
+V7 = {}
+try:
+    from releve_prix import cote_produit
+    _ids, _v = _prix['ids'], _prix.get('v') or {}
+
+    def _c(c, i):
+        x = _v.get(c)
+        return None if not isinstance(x, list) or len(x) != len(_ids) or x[i] is None else x[i] / 100
+    for i, cm in enumerate(_ids):
+        if _cm.get(cm) != 1:
+            continue
+        r = cote_produit((_c('low', i), _c('trend', i), _c('avg1', i), _c('avg7', i), _c('avg30', i)),
+                         (_c('lowHolo', i), _c('trendHolo', i), _c('avg1Holo', i), _c('avg7Holo', i), _c('avg30Holo', i)))
+        if r:
+            v7 = _c('avg7Holo' if r.get('holo') else 'avg7', i)
+            if v7:
+                V7[cm] = int(round(v7 * 100))
+except Exception:
+    V7 = {}
+
+# Rang de chaque carte cotée dans son set, et cartes cotées de chaque Pokémon (de la plus chère à la moins chère)
+for ks in by_set.values():
+    for r, k in enumerate(sorted((k for k in ks if k.cote), key=lambda k: -k.cote)):
+        k.rang = r + 1
+species_cotees = {dex: sorted((k for k in ks if k.cote), key=lambda k: -k.cote) for dex, ks in species.items()}
+
+
+def du_pokemon(sc, esp, l):
+    """Cartes cotées dont le nom contient celui du Pokémon (sans les cartes Dresseur qui le montrent seulement)."""
+    m = esp.lower()
+    return [x for x in sc if m in (x.names.get(l) or x.names.get('en') or '').lower()]
+
+
+def sans_mot_set(txt, sn):
+    """« du set Set de Base », « the Base Set set » : le mot « set » n'est pas répété quand il est déjà dans le nom."""
+    if not re.search(r'(^|\W)set(\W|$)|set$', sn, re.I):
+        return txt
+    for a, b in ((f'set {sn}', sn), (f'Set {sn}', sn), (f'{sn} set', sn)):
+        txt = txt.replace(a, b)
+    return txt
+
+
+def ref_carte(k, l):
+    """Lien HTML vers la fiche d'une carte, avec son nom dans la langue de la page (sinon anglais)."""
+    if l in k.page_langs:
+        n, h = k.names[l], card_path(k, l)
+    else:
+        n = k.names.get('en') or next(iter(k.names.values()), k.num)
+        h = card_path(k, 'en') if 'en' in k.page_langs else None
+    return f'<a href="{h}">{e(n)}</a>' if h else e(n)
+
+
+for si, ks in by_set.items():
+    s = SETS[si]
+    n_cotees = sum(1 for k in ks if k.cote)
+    top_set = max((k for k in ks if k.cote), key=lambda k: k.cote, default=None)
+    for pos, k in enumerate(ks):
+        alts = {l: card_path(k, l) for l in k.page_langs}
+        for l in k.page_langs:
+            t, f = T[l], FICHE[l]
+            name, sn = k.names[l], set_name(s, l)
+            esp = species_name.get(k.dex, {}).get(l) if k.dex else None
+            ill = f['ill'].format(k.ill) if k.ill else ''
+            cote_ok = bool(k.cote and COTE_JOUR)
+            if cote_ok:
+                title = f['t'].format(name=name, num=k.numlabel, set=sn, mois=mois_annee(COTE_JOUR, l))
+                desc = f['d'].format(name=name, num=k.numlabel, set=sn, year=year(s), cote=euros(k.cote, l), date=date_cote(l), esp=esp or name)
+            else:
+                title = t['t_card'].format(name=name, num=k.numlabel, set=sn, year=year(s))
+                desc = f['d0'].format(name=name, num=k.numlabel, set=sn, year=year(s), ill=ill, esp=esp or name)
+            desc = sans_mot_set(desc, sn)
+            im = img_url(k, l)
+            rows = [(t['number'], e(k.numlabel))]
+            if rar_txt(k.rar, l):
+                rows.append((t['rarity'], e(rar_txt(k.rar, l))))
+            if k.type is not None:
+                rows.append((t['type'], e(TYPES[l][k.type])))
+            if k.ill:
+                rows.append((t['illustrator'], f'<a href="{ill_path(k.ill, l)}">{e(k.ill)}</a>'))
+            if s.get('date'):
+                rows.append((t['released'], e(date_longue(s['date'], l))))
+            if esp:
+                rows.append((t['pokemon'], f'<a href="{poke_path(k.dex, l)}">{e(esp)}</a> (#{k.dex})'))
+            others = [(x, k.names[x]) for x in ['fr', 'en', 'de', 'es', 'it', 'pt'] if x != l and k.names.get(x)]
+            oth = ''
+            if others:
+                oth = f'<h2>{e(t["names"])}</h2><ul class="names">' + ''.join(
+                    f'<li><span class="n">{LANG_NAME[x]}</span> ' + f'<span lang="{x}">{e(n)}</span>' + '</li>' for x, n in others) + '</ul>'
+            # Phrase propre à la carte (seulement des faits tirés des données : set, date, illustrateur, cote, rang)
+            txt = [f['p1'].format(name=e(name), num=e(k.numlabel), set=f'<a href="{set_path(si, l)}">{e(sn)}</a>',
+                                  date=e(f['date'].format(date_longue(s['date'], l))) if s.get('date') else '', ill=e(ill))]
+            txt[0] = sans_mot_set(txt[0], f'<a href="{set_path(si, l)}">{e(sn)}</a>') if re.search(r'(^|\W)set(\W|$)|set$', sn, re.I) else txt[0]
+            if cote_ok:
+                if k.rang == 1:
+                    txt.append(f['p2top'].format(cote=euros(k.cote, l)))
+                else:
+                    txt.append(f['p2'].format(cote=euros(k.cote, l), rang=rang_txt(k.rang, l), n=n_cotees)
+                               + f['p2b'].format(top=ref_carte(top_set, l) + ' ' + e(top_set.numlabel), ctop=euros(top_set.cote, l)))
+            sc = du_pokemon(species_cotees.get(k.dex) or [], esp, l) if esp else []
+            if cote_ok and esp and len(sc) > 1:
+                if sc[0] is k:
+                    txt.append(f['p3top'].format(n=len(sc), esp=e(esp)))
+                else:
+                    txt.append(f['p3'].format(n=len(sc), esp=e(esp), top=ref_carte(sc[0], l), num=e(sc[0].numlabel),
+                                              set=e(set_name(sc[0].set, l)), ctop=euros(sc[0].cote, l)))
+            prix = ''
+            if cote_ok:
+                v7 = V7.get(k.raw.get('cm'))
+                prix = (f'<div class="prix"><span class="v">{e(euros(k.cote, l))}</span><span class="d">{e(f["cote"].format(date=date_cote(l)))}</span>'
+                        + (f'<span class="t">{e(f["v7"].format(v=euros(v7, l)))}</span>' if v7 else '') + '</div>')
+            cm = k.raw.get('cm')
+            cml = (f'<a class="btn" href="https://www.cardmarket.com/{l}/Pokemon/Products?idProduct={cm}" rel="nofollow noopener" target="_blank">Cardmarket</a>'
+                   if cm and _cm[cm] == 1 else '')
+            achat = (f'<div class="achat"><a class="btn" href="{e(ebay_url(l, f"{name} {k.numlabel} {sn}"))}" rel="sponsored nofollow noopener" target="_blank">eBay</a>'
+                     f'<span class="part">{e(f["part"])}</span>{cml}</div>')
+            # Autres cartes du même Pokémon (les plus chères d'abord)
+            autres = ''
+            lst = [x for x in sc if x is not k][:6] if esp else []
+            if lst:
+                autres = (f'<h2>{e(f["autres"].format(esp=esp))}</h2><ul class="cards liste">{"".join(card_li(x, l) for x in lst)}</ul>'
+                          f'<p class="small">{e(t["source"].format(date=date_cote(l)))} <a href="{poke_path(k.dex, l)}">{e(f["toutes"].format(esp=esp))}</a></p>')
+            nb = ''
+            prev_k = ks[pos - 1] if pos > 0 else None
+            next_k = ks[pos + 1] if pos + 1 < len(ks) else None
+            for kk, lab, cls in ((prev_k, t['prev'], 'prev'), (next_k, t['next'], 'next')):
+                if kk and l in kk.page_langs:
+                    nb += f'<a class="{cls}" href="{card_path(kk, l)}">{e(lab)} · {e(kk.num)} {e(kk.names[l])}</a>'
+            fig = f'<img src="{e(im)}" width="245" height="342" alt="{e(name)} {e(k.numlabel)} {e(sn)}" onerror="this.remove()">' if im else ''
+            sub = f'{e(sn)} · {year(s)}' + (f' · {e(f["sub"])}' if cote_ok else '')
+            table = ''.join(f'<tr><th>{e(a)}</th><td>{b}</td></tr>' for a, b in rows)
+            body = (f'<div class="tete"><h1>{e(name)} <span class="num">{e(k.numlabel)}</span></h1>\n<p class="sub">{sub}</p>\n{prix}</div>\n'
+                    f'<article class="card fiche">\n<div class="pic">{fig}</div>\n<div class="info"><p class="intro">{" ".join(txt)}</p></div>\n'
+                    f'<div class="suite">\n<div class="etat"><a class="btn vert" href="{app_link(k)}" rel="nofollow">{e(f["add"])}</a>'
+                    f'<span class="small">{e(f["add_d"])}</span></div>\n{achat}\n<table>{table}</table>\n{oth}\n</div>\n</article>\n'
+                    f'{autres}\n<nav class="pn">{nb}</nav>')
+            crumbs = [('CallIt!', f'/{l}/'), (t['sets'], f'/{l}/set/'), (sn, set_path(si, l)), (f'{name} {k.numlabel}', card_path(k, l))]
+            big = img_url(k, l, 'high')
+            # Sitemap resserré (10/12/2026) : seules les fiches cotées à 1 € ou plus, en français, italien et anglais (~23 000),
+            # sont proposées à Google, pour qu'il lise d'abord les plus recherchées. Les autres fiches existent toujours et
+            # restent liées depuis les pages des sets et des Pokémon.
+            write(card_path(k, l), page(l, alts, title, desc, body, crumbs, image=big, light=True), l,
+                  sm=cote_ok and k.cote >= 100 and l in ('fr', 'it', 'en'))
 
 # ---------- Index et accueil ----------
 for l in LANGS:

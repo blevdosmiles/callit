@@ -209,3 +209,24 @@ ul.tuiles .bx.vide .pico { width: 44px; height: 44px; color: var(--muted); opaci
   .hero2 .acts { order: 1; margin: 4px 0 14px; }
   .hero2 .pitch { order: 2; }
 }
+/* Fiches des cartes avec cote et texte (10/12/2026) */
+.tete .prix { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; background: var(--surface); border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; max-width: 520px; }
+.prix .v { font-size: 22px; font-weight: 700; color: var(--gain); font-variant-numeric: tabular-nums; }
+.prix .d, .prix .t { color: var(--muted); font-size: 13px; }
+.prix .t { margin-left: auto; font-variant-numeric: tabular-nums; }
+.fiche .intro { margin: 0 0 14px; }
+.fiche .pic { grid-row: span 2; }
+.fiche .suite { margin-top: -8px; min-width: 0; }
+.fiche .etat, .fiche .achat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 14px; }
+.fiche .etat .small { font-size: 13px; }
+.btn { display: inline-block; padding: 9px 14px; border-radius: 10px; font-weight: 600; font-size: 14px; text-decoration: none; border: 1px solid var(--line); background: var(--surface); }
+.btn.vert { background: var(--gain); color: #fff; border-color: var(--gain); }
+@media (prefers-color-scheme: dark) { .btn.vert { color: #18181b; } }
+.part { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+.fiche table { margin-bottom: 12px; }
+@media (max-width: 620px) {
+  .card.fiche { grid-template-columns: 150px 1fr; gap: 14px; }
+  .fiche .intro { font-size: 14px; }
+  .fiche .pic { grid-row: auto; }
+  .fiche .suite { grid-column: 1 / -1; margin-top: 0; }
+}
