@@ -87,8 +87,7 @@
   function view() {
     return `<div class="bulle"><form class="bl-top" data-bform="1" autocomplete="off"><input id="bq" type="search" enterkeyhint="search" placeholder="Numéro ou nom" aria-label="Numéro ou nom de la carte" value="${esc(st.q)}">
       <button type="button" class="iconbtn sm" data-b="cfg" aria-label="Réglages de la bulle" aria-pressed="${st.cfg}">⚙</button></form>
-      ${peutSuivre() ? `<div class="bl-ecran"><button type="button" class="btn small primary" data-b="lvgo">${F('Lire le live')}</button><span class="small">${F('La cote de la carte montrée s’affiche toute seule.')}</span></div>` : ''}
-      ${peutCapturer() ? `<div class="bl-ecran"><button type="button" class="btn small primary" data-b="ecran">${F('Mesurer la carte à l’écran')}</button><span class="small">${F('Laisse la photo de la carte bien visible derrière.')}</span></div>` : ''}
+      ${peutSuivre() || peutCapturer() ? `<div class="bl-actions">${peutSuivre() ? `<div class="bl-ecran"><button type="button" class="btn small primary" data-b="lvgo">${F('Lire le live')}</button><span class="small">${F('La cote de la carte montrée s’affiche toute seule.')}</span></div>` : ''}${peutCapturer() ? `<div class="bl-ecran"><button type="button" class="btn small soft" data-b="ecran">${F('Mesurer')}</button><span class="small">${F('Le centrage de la carte affichée derrière.')}</span></div>` : ''}</div>` : ''}
       <div id="bbody">${bodyHtml()}</div></div>`;
   }
   const draw = () => {
