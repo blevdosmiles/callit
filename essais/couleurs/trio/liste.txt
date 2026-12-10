@@ -1,13 +1,4 @@
-swsh9 022
-swsh9 048
-swsh12.5gg GG36
-swsh12.5gg GG38
-swsh12.5gg GG41
-swsh5 20
-swsh7 19
-swsh12.5 021
-swsh3 37
-swsh7 31
-swsh7 173
-swsh4.5sv SV022
-swsh4 50
+swsh12.5 GG36
+swsh12.5 GG38
+swsh12.5 GG41
+swsh4.5 SV022
