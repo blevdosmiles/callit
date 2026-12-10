@@ -9,7 +9,7 @@ import fleches as FL
 P, V, R, RC = FL.P, FL.V, FL.R, FL.RC
 PF, RG = P.PF, P.RG if hasattr(P, 'RG') else __import__('regles')
 E = PF.E
-PLEINE = V.STYLE | {'Ultra Rare', 'Hyper rare'}
+PLEINE = V.STYLE | {'Ultra Rare'}  # pas les cartes dorées (Hyper rare)
 def cout(g, L, C):
     s = 0
     for q, i in enumerate(g):
