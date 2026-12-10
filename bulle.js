@@ -73,10 +73,18 @@
       <button type="button" class="btn small primary" data-b="cfg" style="margin-top:10px">Terminé</button></div>`;
   }
   /* ---------- « Lire le live » : bandeau compact, la carte montrée et sa cote par état ---------- */
+  // Ce que fait la bulle quand aucune carte n'est encore affichée : l'utilisateur voit qu'elle travaille
+  function statutVide() {
+    if (lv.etat === 'demande') return tr('Accepte le partage de l’écran pour commencer.');
+    if (lv.statut === 'ia') return tr('Lecture IA de la carte…');
+    if (lv.statut === 'hesite' && lv.cand) { const c = BYKEY.get(lv.cand); if (c) return F('Je crois voir {0}… je vérifie.', esc(cardName(c))); }
+    if (lv.n) return F('Je regarde le live : {0} images lues, pas encore de carte reconnue.', lv.n);
+    return tr('Je lis la carte dès qu’elle est bien visible dans le live.');
+  }
   function liveHtml() {
     const A = API(), c = lv.key && BYKEY.get(lv.key);
     const stop = `<button type="button" class="iconbtn sm bl-lv-stop" data-b="lvstop" aria-label="Arrêter la lecture du live">⏸</button>`;
-    if (!c) return `<div class="bl-lv bl-lv-vide"><span class="bl-lv-dot${lv.etat === 'marche' ? ' on' : ''}"></span><span class="small">${lv.etat === 'demande' ? tr('Accepte le partage de l’écran pour commencer.') : tr('Je lis la carte dès qu’elle est bien visible dans le live.')}</span>${stop}</div>`;
+    if (!c) return `<div class="bl-lv bl-lv-vide"><span class="bl-lv-dot${lv.etat === 'marche' ? ' on' : ''}"></span><span class="small">${lv.etat === 'demande' ? tr('Accepte le partage de l’écran pour commencer.') : statutVide()}</span>${stop}</div>`;
     const e0 = A.estimer(c, { cond: 'NM' });
     const cells = LV_CONDS.map(k => { const e = A.estimer(c, { cond: k }); return `<span class="bl-lv-p"><span class="small">${k}</span><b class="num">${e ? eur(e.mid) : '—'}</b></span>`; }).join('');
     return `<div class="bl-lv${lv.vieux ? ' vieux' : ''}"><div class="bl-lv-haut"><button type="button" class="bl-lv-img" data-b="fiche" aria-label="Ouvrir la fiche">${cimg(c)}</button>
@@ -150,15 +158,20 @@
         voter(c.key, v);
       }
       lv.flou = r && r.sure ? 0 : lv.flou + 1;
+      lv.cand = r && r.results && r.results.length ? r.results[0].key : null;
+      lv.statut = lv.cand && r.best != null && r.best <= 40 ? 'hesite' : 'rien';
       change = decider();
+      if (!lv.key) change = true; // rien d'affiché : on montre que la bulle travaille
       // La carte affichée n'a plus de voix : elle reste, grisée
       // (aucune voix pour elle sur les 2 dernières images)
       if (lv.key && !lv.vieux && lv.n - (lv.voteVu.get(lv.key) || 0) >= 2) { lv.vieux = true; change = true; }
       // Rien de sûr depuis 2 images et l'IA est disponible (lectures du compte) : une lecture IA pour cette carte
       if (!change && lv.flou >= 2 && Date.now() - lv.iaAt > 8000 && iaLive()) {
         lv.iaAt = Date.now();
+        if (!lv.key) { lv.statut = 'ia'; draw(); }
         const j = window.CallItIA ? await CallItIA.identify(cv.toDataURL('image/jpeg', 0.9)).catch(() => null) : null;
         if (j && j.results && j.results.length && j.sure) { voter(j.results[0].key, 6); change = decider() || change; }
+        if (lv.statut === 'ia') { lv.statut = 'rien'; change = true; }
       }
       if (lv.etat === 'demande') { lv.etat = 'marche'; change = true; }
     } catch (e) { /* image suivante */ }
