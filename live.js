@@ -1929,7 +1929,11 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     async lireCarte(src, o = {}) {
       await waitOcr(); ocrBusy = true;
       try {
-        let lu = src; const u = await cardZoom(src); if (u) lu = await loadImg(u);
+        // Écran de téléphone en hauteur : sans le haut (barre du vendeur, bulle) ni le bas (chat, enchère), la carte du vendeur
+        // prend plus de place dans l'image, et le repérage se trompe moins
+        let src2 = src; const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;
+        if (o.ecran !== false && sh > sw * 1.6) { const c = document.createElement('canvas'), y0 = Math.round(sh * 0.1), hh = Math.round(sh * 0.7); c.width = sw; c.height = hh; c.getContext('2d').drawImage(src, 0, y0, sw, hh, 0, 0, sw, hh); src2 = c; }
+        let lu = src2; const u = await cardZoom(src2); if (u) lu = await loadImg(u);
         const vue = !!u;
         const im0 = window.CallItEmpreinte && CallItEmpreinte.on() ? await CallItEmpreinte.match(zoneColor(lu, null)).catch(() => null) : null;
         if (im0 && im0.sure && im0.group && im0.group.length === 1 && im0.best <= 40 && im0.gap >= 16) return { results: [im0.group[0]], sure: true, via: 'dessin', best: im0.best, gap: im0.gap, vue };
