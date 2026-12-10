@@ -1239,6 +1239,7 @@ except Exception:
 for ks in by_set.values():
     for r, k in enumerate(sorted((k for k in ks if k.cote), key=lambda k: -k.cote)):
         k.rang = r + 1
+V_RELIEF = ver('fiche-relief.js')
 species_cotees = {dex: sorted((k for k in ks if k.cote), key=lambda k: -k.cote) for dex, ks in species.items()}
 
 
@@ -1346,10 +1347,10 @@ for si, ks in by_set.items():
             sub = f'{e(sn)} · {year(s)}' + (f' · {e(f["sub"])}' if cote_ok else '')
             table = ''.join(f'<tr><th>{e(a)}</th><td>{b}</td></tr>' for a, b in rows)
             body = (f'<div class="tete"><h1>{e(name)} <span class="num">{e(k.numlabel)}</span></h1>\n<p class="sub">{sub}</p>\n{prix}</div>\n'
-                    f'<article class="card fiche">\n<div class="pic">{fig}</div>\n<div class="info"><p class="intro">{" ".join(txt)}</p></div>\n'
+                    f'<article class="card fiche">\n<div class="pic neb2">{f'<span class="rel">{fig}<i class="gl"></i></span>' if fig else ''}</div>\n<div class="info"><p class="intro">{" ".join(txt)}</p></div>\n'
                     f'<div class="suite">\n<div class="etat"><a class="btn vert" href="{app_link(k)}" rel="nofollow">{e(f["add"])}</a>'
                     f'<span class="small">{e(f["add_d"])}</span></div>\n{achat}\n<table>{table}</table>\n{oth}\n</div>\n</article>\n'
-                    f'{autres}\n<nav class="pn">{nb}</nav>')
+                    f'{autres}\n<nav class="pn">{nb}</nav>\n<script src="/fiche-relief.js?v={V_RELIEF}" defer></script>')
             crumbs = [('CallIt!', f'/{l}/'), (t['sets'], f'/{l}/set/'), (sn, set_path(si, l)), (f'{name} {k.numlabel}', card_path(k, l))]
             big = img_url(k, l, 'high')
             # Sitemap resserré (10/12/2026) : seules les fiches cotées à 1 € ou plus, en français, italien et anglais (~23 000),
