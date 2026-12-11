@@ -1557,11 +1557,11 @@ for si, ks in by_set.items():
                     f'<aside class="side">{bloc_set(si, l, len(ks), valeur_set)}</aside></div>\n'
                     f'{autres}\n<nav class="pn">{nb}</nav>\n<script src="/fiche-relief.js?v={V_RELIEF}" defer></script>')
             big = img_url(k, l, 'high')
-            # Sitemap resserré (10/12/2026) : seules les fiches cotées à 1 € ou plus, en français, italien et anglais (~23 000),
+            # Sitemap resserré (10/12/2026) : seules les fiches cotées à 1 € ou plus, dans les 5 langues (allemand et espagnol ajoutés le 11/12),
             # sont proposées à Google, pour qu'il lise d'abord les plus recherchées. Les autres fiches existent toujours et
             # restent liées depuis les pages des sets et des Pokémon.
             write(card_path(k, l), page(l, alts, title, desc, body, None, image=big, light=True), l,
-                  sm=cote_ok and k.cote >= 100 and l in ('fr', 'it', 'en'))
+                  sm=cote_ok and k.cote >= 100)
 
 # ---------- Index et accueil ----------
 for l in LANGS:
