@@ -1473,3 +1473,19 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 /* Ligne de filtres qui défile : un fondu à droite montre qu'il y a d'autres pastilles */
 .srch-filt.scroll { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 28px; }
 .srch-filt.scroll::after { content: ''; flex: none; width: 1px; }
+/* Appareil photo dans la barre de recherche (remplace le bouton Scanner du haut, 11/12/2026) */
+.srch-form { position: relative; }
+.srch-form .search { padding-right: 52px; }
+.srch-cam { position: absolute; right: 22px; bottom: 6px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: var(--r-pill); color: var(--ink); cursor: pointer; }
+.srch-cam:hover { background: var(--soft); }
+/* Exemples en images */
+.ex-row { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 2px 16px 4px; margin: 0 -16px; }
+.ex-row::-webkit-scrollbar { display: none; }
+.ex-tile { flex: none; width: 92px; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--ink); }
+.ex-img { display: block; aspect-ratio: 63 / 88; border-radius: 6px; overflow: hidden; background: var(--soft); }
+.ex-img .cimg { padding: 0; border-radius: 6px; height: 100%; }
+.ex-img .cimg > :not(img) { display: none; }
+.ex-n { font-size: var(--t-s); font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* Photo de la boîte dans les lignes des scellés */
+.thumb.seal .seal-photo { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); object-fit: contain; }
+.thumb.seal .seal-face { width: auto; aspect-ratio: var(--ra); inset: 3px auto 3px 50%; transform: translateX(-50%); background-size: auto 100%; background-position: left center; background-repeat: no-repeat; max-width: calc(100% - 6px); }
