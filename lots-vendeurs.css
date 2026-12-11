@@ -26,12 +26,12 @@
 .lv-vide { padding: 8px 0; }
 .lv-pied { font-size: var(--t-s); color: var(--muted); padding: 8px 0 6px; border-top: 1px solid var(--line); }
 .lv-nom { font-family: var(--serif); font-size: var(--t-l); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lv-c { position: relative; border-top: 1px solid var(--line); padding: 8px 0; }
-.lv-c.mes .lv-m { padding-bottom: 22px; }
+.lv-c { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding: 8px 0; }
+.lv-c-a { flex: 1; min-width: 0; }
 .lv-c-a { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
 .lv-c img { width: 34px; height: 47px; object-fit: cover; border-radius: 3px; flex: none; background: var(--ph1); }
 .lv-note { display: inline-block; font-size: 11px; font-weight: 700; padding: 0 6px; border: 1.5px solid var(--ink); border-radius: 5px; margin-left: 6px; vertical-align: 2px; }
-.lv-mes { position: absolute; left: 46px; bottom: 6px; border: 0; background: none; padding: 4px 0; font: inherit; font-size: var(--t-s); font-weight: 600; color: var(--gain); cursor: pointer; }
+.lv-mes { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--chip); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .lv-tot { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
 .lv-act { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .lv-fermer { align-self: flex-start; }
