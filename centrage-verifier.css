@@ -158,3 +158,5 @@
 .vc-notes .bl.ok { background: #000; color: #fff; }
 :root[data-theme="dark"] .vc-notes .bl.ok { box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
 .vc-sl { font-style: normal; }
+.vc-haut .vc-r b { font-weight: 600; letter-spacing: -.02em; }
+.vc-haut .vc-r .vc-sl { font-weight: 300; opacity: .55; margin: 0 3px; }
