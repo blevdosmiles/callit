@@ -695,7 +695,12 @@ function speciesName(dex) {
   return SPL.best.get(+dex) || SPL.best.get(String(dex)) || DB.species[dex] || '';
 }
 const latin = t => t && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0e00-\u0e7f]/.test(t);
-function setName(s, lang) { const n = s.name; return (lang && n[lang]) || n[S.nameLang] || (UI === 'fr' ? n.fr || n.en : n.en || n.fr) || (latin(n.ja) ? n.ja : '') || n.id || n.ja || Object.values(n)[0] || s.id; }
+/* Set japonais récent sans nom français ni anglais : le code imprimé en bas à gauche de la carte (« M2a », « SV2a », « S12a »)
+   plutôt que le nom japonais (Jérémie, 11/12/2026 : « si c'est écrit M2a sur la carte, on suggère M2a » ; « MEGAドリームex » se
+   lisait « 4ex »). Les sets d'avant Noir et Blanc n'ont pas de code imprimé : ils gardent leur nom. */
+const SET_CODE_SERIES = new Set(['BW', 'XY', 'SM', 'S', 'SV', 'M']);
+const setCode = s => (s && s.reg === 'ja' && SET_CODE_SERIES.has(s.serie) ? s.id : '');
+function setName(s, lang) { const n = s.name; return (lang && n[lang]) || n[S.nameLang] || (UI === 'fr' ? n.fr || n.en : n.en || n.fr) || setCode(s) || (latin(n.ja) ? n.ja : '') || n.id || n.ja || Object.values(n)[0] || s.id; }
 const year = s => (s.date || '').slice(0, 4);
 // np : numéro tel qu'imprimé (« 286/SM-P », « No. 025 ») ; nn : carte sans numéro imprimé (promos japonaises CardCorpus, 04/12/2026)
 const numLabel = c => c.x ? (c.att || '').slice(0, 28) : c.nn ? tr('Sans numéro') : c.np ? c.np : c.num + (PKM && (c.tot || c.set.count) ? '/' + (c.tot || c.set.count) : '');
@@ -1354,10 +1359,11 @@ function ctrCourbeBloc() {
   const V = ctrCourbeVu(), mm = V && V.mm ? V.mm.toLocaleString(LOCALE, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) : '';
   const pourquoi = mm ? F('{0} se bombe de {1} mm : le centrage risque d’être faux.', F(CTR_COTE_NOM[V.pire]), mm) : F('La bordure n’a pas la même épaisseur près des coins qu’au milieu : le centrage risque d’être faux.');
   const lp = ctrCourbeLoupe(c, V), vert = V && (V.pire === 'l' || V.pire === 'r');
-  return `<div class="panel ctr-courbe${vert ? ' vert' : ''}"><div class="ctr-courbe-tete"><h2 class="h2">${F('Carte courbée ?')}</h2>${mm ? `<span class="ctr-courbe-mm">${mm} mm</span>` : ''}</div>
+  // 11/12/2026 (Jérémie : « beaucoup trop d'info ») : replié sur une ligne, on l'ouvre pour voir la loupe et les choix
+  return `<details class="panel ctr-courbe${vert ? ' vert' : ''}"${CTR.courbeOuvert ? ' open' : ''}><summary class="ctr-courbe-tete"><h2 class="h2">${F('Carte courbée ?')}</h2>${mm ? `<span class="ctr-courbe-mm">${mm} mm</span>` : ''}<span class="ctr-courbe-voir">${F('Voir')}</span></summary>
     <div class="ctr-courbe-corps">${lp || `<p class="small" style="margin:0">${pourquoi}</p>`}<div class="stack" style="gap:10px">
     <div class="ctr-courbe-choix"><label class="btn small primary">${icon('camera', 16)} ${F('Refaire la photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile3"></label><span class="small">${F('dans un toploader ou sous une vitre')}</span></div>
-    <div class="ctr-courbe-choix"><button class="btn small soft" data-act="ctrcourbeign">${F('Ignorer le centrage')}</button><button class="btn small soft" data-act="ctrcourbenon">${F('Elle est bien plate')}</button></div></div></div></div>`;
+    <div class="ctr-courbe-choix"><button class="btn small soft" data-act="ctrcourbeign">${F('Ignorer le centrage')}</button><button class="btn small soft" data-act="ctrcourbenon">${F('Elle est bien plate')}</button></div></div></div></details>`;
 }
 // Loupe sur le côté qui se bombe le plus : un tiers du côté autour du point le plus écarté, à l'échelle réelle de la photo
 function ctrCourbeLoupe(c, V) {
@@ -4170,6 +4176,19 @@ function scanSoeurs(list) {
   const want = new Set(list.map(sig).filter(Boolean)), have = new Set(list);
   return want.size ? CARDS.filter(c => !have.has(c) && !c.x && c.i != null && want.has(sig(c))).slice(0, 12) : [];
 }
+// Toutes les éditions de la 1re carte proposée (même Pokémon, même illustrateur), si une autre est aussi parmi les 6 premières
+function scanEditions(list) {
+  if (GAME !== 'pkm' || !list || list.length < 2 || typeof CARDS === 'undefined') return [];
+  const c0 = list[0]; if (!c0 || !sigCarte(c0) || !list.slice(1, 6).some(c => memeCarte(c, c0))) return [];
+  return [...new Set([c0, ...CARDS.filter(c => !c.x && memeCarte(c, c0))])].slice(0, 12);
+}
+const scanEstPromo = c => /(^|-)P$|promo/i.test(String(c && c.set && c.set.id || '')) || /プロモ|promo/i.test(Object.values((c && c.set && c.set.name) || {}).join(' '));
+// Promo en tête et même carte dans un set parmi les propositions : la carte du set passe devant (la promo juste après)
+function scanPromoApres(list) {
+  const c0 = list && list[0]; if (!c0 || !scanEstPromo(c0)) return list;
+  const x = list.find(c => c !== c0 && !scanEstPromo(c) && memeCarte(c, c0));
+  return x ? [x, ...list.filter(c => c !== x)] : list;
+}
 // Réimpressions à tampon anniversaire d'une carte : même nom anglais et même illustrateur dans une Collection Classique plus récente
 const TAMPON_SETS = new Set(['cel25cc', '30th-c']);
 let tamponIdx = null;
@@ -4231,26 +4250,37 @@ async function scanCode(file, cands, opt) {
   // largeur de lecture : 1800 px par défaut ; « Scanner mon album » lit en 1200 px (2 fois plus rapide, 09/12/2026 : sur téléphone
   // la lecture à 1800 px dépassait souvent les 3 s permises, et les M2a n'étaient jamais départagées)
   const LW = (opt && opt.large) || 1800;
-  const W = card.naturalWidth, H = card.naturalHeight, c = document.createElement('canvas'), k = LW / W;
-  c.width = LW; c.height = Math.max(8, Math.round((zone[1] - zone[0]) * H * k));
-  const g = c.getContext('2d'); g.drawImage(card, 0, zone[0] * H, W, (zone[1] - zone[0]) * H, 0, 0, c.width, c.height);
-  /* Gris = le canal le plus clair (max R, V, B) : un fond coloré (violet, rouge, bleu) reste clair et le texte noir ressort.
-     (« gris + contraste » rendait le fond violet presque noir : M2a 070/193 illisible, 30/11/2026.) Puis on étire les niveaux. */
-  const D = g.getImageData(0, 0, c.width, c.height), px = D.data, n = px.length / 4, L = new Uint8Array(n), hist = new Uint32Array(256);
-  for (let i = 0; i < n; i++) { const v = Math.max(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]); L[i] = v; hist[v]++; }
-  const pct = f => { let a = 0; for (let v = 0; v < 256; v++) { a += hist[v]; if (a >= n * f) return v; } return 255; };
-  const lo = pct(0.03), hi = Math.max(lo + 1, pct(0.9));
-  for (let i = 0; i < n; i++) { const v = Math.max(0, Math.min(255, (L[i] - lo) * 255 / (hi - lo))); px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = v; }
-  g.putImageData(D, 0, 0);
+  const W = card.naturalWidth, H = card.naturalHeight;
+  /* Pokémon : le code et le numéro sont en bas à gauche sur les cartes récentes (« M2a 070/193 »). Toute la bande du bas
+     noyait ce petit texte dans le reste (illustrateur, © Nintendo) : Kirlia M2a 070/193 jamais lue (11/12/2026). On lit d'abord
+     le coin bas gauche, agrandi, puis toute la bande (cartes anciennes : numéro en bas à droite). Essai sur photo simulée :
+     coin « 070/193 » lu 3 fois sur 3, bande entière 0 fois sur 4. */
+  const zones = PKM ? [[0, 0.42, 0.935, 0.995], [0, 0.5, 0.9, 1], [0, 1, zone[0], zone[1]]] : [[0, 1, zone[0], zone[1]]];
   const w = await getOcr(); let found = null;
   try {
-    for (const psm of ['11', '6']) {
-      await w.setParameters({ tessedit_pageseg_mode: psm });
-      const raw = (await w.recognize(c)).data.text || '', T = codeNorm(raw);
-      // Avec la barre : « 4/102 » (Pokémon), chiffres mal lus corrigés, barre gardée
-      const TS = String(raw).toUpperCase().replace(/O/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/\s+/g, '');
-      const ok = motifs.filter(([, re]) => re.test(re.slash ? TS : T)).map(x => x[0]);
-      if (ok.length === 1) { found = ok[0]; break; }
+    for (const [x0, x1, y0, y1] of zones) {
+      const c = document.createElement('canvas'), sw = (x1 - x0) * W, sh = (y1 - y0) * H, k = LW / sw;
+      c.width = LW; c.height = Math.max(8, Math.round(sh * k));
+      const g = c.getContext('2d'); g.drawImage(card, x0 * W, y0 * H, sw, sh, 0, 0, c.width, c.height);
+      /* Gris = le canal le plus clair (max R, V, B) : un fond coloré (violet, rouge, bleu) reste clair et le texte noir ressort.
+         (« gris + contraste » rendait le fond violet presque noir : M2a 070/193 illisible, 30/11/2026.) Puis on étire les niveaux. */
+      const D = g.getImageData(0, 0, c.width, c.height), px = D.data, n = px.length / 4, L = new Uint8Array(n), hist = new Uint32Array(256);
+      for (let i = 0; i < n; i++) { const v = Math.max(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]); L[i] = v; hist[v]++; }
+      const pct = f => { let a = 0; for (let v = 0; v < 256; v++) { a += hist[v]; if (a >= n * f) return v; } return 255; };
+      const lo = pct(0.03), hi = Math.max(lo + 1, pct(0.9));
+      for (let i = 0; i < n; i++) { const v = Math.max(0, Math.min(255, (L[i] - lo) * 255 / (hi - lo))); px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = v; }
+      g.putImageData(D, 0, 0);
+      for (const psm of ['11', '6']) {
+        await w.setParameters({ tessedit_pageseg_mode: psm });
+        const raw = (await w.recognize(c)).data.text || '', T = codeNorm(raw);
+        /* Avec la barre : « 4/102 » (Pokémon), chiffres mal lus corrigés, barre gardée. Les espaces autour de la barre sont
+           retirés, les autres gardés : tout recoller faisait de « 070/193 ©2025 » « 070/1930025 », qui ne correspondait plus
+           (même chose devant : « Rni0 070/193 » → « RN10070/193 »), 11/12/2026. */
+        const TS = String(raw).toUpperCase().replace(/O/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ');
+        const ok = motifs.filter(([, re]) => re.test(re.slash ? TS : T)).map(x => x[0]);
+        if (ok.length === 1) { found = ok[0]; break; }
+      }
+      if (found) break;
     }
   } finally { try { await w.setParameters({ tessedit_pageseg_mode: '6' }); } catch (e) {} }
   return found;
@@ -4371,6 +4401,20 @@ async function runScanLecture(file, run) {
     }
     if (m) run.partiel = m.results;
     if (!m) m = fuseScan(mt, im);
+    /* Pas sûre, mais les premières propositions sont la même carte dans plusieurs éditions (même Pokémon, même illustrateur) :
+       leurs dessins sont presque identiques, alors le dessin n'est pas « sûr » et la lecture du code n'était jamais lancée.
+       On lit tout de suite la petite zone du numéro en bas à gauche (Jérémie, 11/12/2026 : Kirlia M2a 070/193 proposée en 5e,
+       derrière la promo M-P 067 et M1S 041/63, alors que « M2a 070/193 » était bien visible). */
+    if (!m.sure && !codeVu && scanState === run) {
+      const eds = scanEditions(m.results);
+      if (eds.length >= 2) {
+        codeVu = true;
+        try { const c = await scanCode(file, eds); if (c) m = { ...m, results: [c, ...m.results.filter(x => x !== c)].slice(0, 30), sure: true, via: 'code' }; } catch (e) { /* lecture du texte ensuite */ }
+        // Code pas lu : la carte d'un set passe devant la promo au même dessin (comme « Scanner mon album », 06/12/2026)
+        if (!m.sure) m = { ...m, results: scanPromoApres(m.results) };
+        run.partiel = m.results;
+      }
+    }
     // Pas sûre : 2e lecture, de plus près et en japonais (cartes japonaises, numéro trop petit, nom pas lu)
     if (!m.sure && scanState === run) {
       run.step = 2; run.progress = 0; render();
@@ -4449,6 +4493,7 @@ async function runScanLecture(file, run) {
       if (!text.trim()) try { const [cv, w] = await Promise.all([prepImage(file), getOcr(), chargerAttaques()]); text = (await w.recognize(cv)).data.text || ''; } catch (e) { /* sans texte : langue non trouvée */ }
       langue = langueLue(m.results[0], text);
     }
+    if (!m.sure) m = { ...m, results: scanPromoApres(m.results) };
     res = { status: 'fini', text: shown.map(x => x.slice(0, 200)).join(' · '), results: m.results, nums: m.nums, sure: m.sure, langs: langue ? [langue] : m.langs, langue, via: m.via, photo, ...(run.reste ? { reste: true } : {}),
       // Dessin sûr mais même illustration dans plusieurs éditions, code pas lu : on ne propose que ces éditions
       ...(!m.sure && im && im.sure && im.group && im.group.length > 1 ? { editions: im.group.length } : {}) };
@@ -5058,6 +5103,7 @@ function viewWish() {
   const total = cards.reduce((s, [, c]) => s + (price(c) || 0), 0) + (SEALED ? seals.reduce((s, x) => { const y = SEALED.byId.get(+x.key.slice(7)); return s + (y ? sPrice(y) || 0 : 0); }, 0) : 0);
   return head + `<div class="pad chips scroll" style="margin-top:12px"><button class="chip ${!cur ? 'on' : ''}" data-act="wf" data-v="">Tout (${wish.items.length})</button>${folders.map(([f, xs]) => `<button class="chip ${cur && cur[0].id === f.id ? 'on' : ''}" data-act="wf" data-v="${f.id}">${esc(f.name)} (${xs.length})</button>`).join('')}<button class="chip" data-act="wfnew">+ Dossier</button></div>
   <div class="pad between" style="margin-top:10px"><span class="sub">${list.length} envie${list.length > 1 ? 's' : ''} · environ ${eur(total)} au total</span>${cur && cur[0].id !== 'f0' ? `<span class="row" style="gap:6px"><button class="btn small" data-act="wfren" data-v="${cur[0].id}">Renommer</button><button class="btn small" data-act="wfdel" data-v="${cur[0].id}">Supprimer</button></span>` : ''}</div>
+  ${cards.length > 1 ? '<div id="lv-box" hidden></div>' : ''}
   ${cards.length ? `<div class="grid" style="margin-top:10px">${cards.map(([x, c]) => tile(c, { meta: (price(c) ? eurC(price(c)) : 'sans cote') + (x.max != null ? ' · max ' + money(x.max) : '') })).join('')}</div>` : ''}
   ${seals.length && SEALED ? `<div class="sect"><h2 class="h2">Scellés</h2></div><div class="list">${seals.map(x => { const y = SEALED.byId.get(+x.key.slice(7)); return y ? sealedRow(y, x.max != null ? 'max ' + money(x.max) : '') : ''; }).join('')}</div>` : ''}
   <div class="pad" style="margin-top:14px"><div class="note">Touche le cœur pour retirer une envie. Sur la fiche d’une carte, « Ranger » choisit le dossier et le prix max.</div></div>${tabs('collection')}`;
@@ -5335,7 +5381,7 @@ function gradeesBloc(d) {
 async function loadEbayEnvies() {
   const m = (COUNTRY[S.country] || COUNTRY.FR).ebay;
   const sealOf = x => x.key.startsWith('sealed:') && SEALED ? SEALED.byId.get(+x.key.slice(7)) : null;
-  const items = wish.items.filter(x => BYKEY.get(x.key) || sealOf(x)).slice(0, 12);
+  const items = wish.items.filter(x => BYKEY.get(x.key) || sealOf(x)).slice(0, 12), lues = [];
   for (const x of items) {
     const c = BYKEY.get(x.key), y = c ? null : sealOf(x), q = c ? ebayApiQuery(c) : sealQ(y), v = c && PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0', k = q + '|' + m + (SPORT_ON ? '|s' : '') + (y ? '|scelle' : '') + '|';
     let d = EBAY_ANN.get(k);
@@ -5345,11 +5391,14 @@ async function loadEbayEnvies() {
       EBAY_ANN.set(k, d);
     }
     if (location.hash.split('?')[0] !== '#/envies') return;
+    if (c && d) lues.push([c, d]);
     const t = c ? document.querySelector(`.tile[href^="#/carte/${CSS.escape(encodeURIComponent(x.key))}"]`) : document.querySelector(`a.line[href="#/scelle/${y.id}"] .mid`);
     if (!t || !d || !d.exemple || t.querySelector('.wish-ebay')) continue;
     const pe = enEur(d.exemple.prix, d.devise), ok = x.max != null && pe != null && toUser(pe) <= x.max;
     t.insertAdjacentHTML('beforeend', `<span class="wish-ebay${ok ? ' ok' : ''}">${esc(F('eBay dès {0}', moneyR(d.exemple.prix, d.devise)))}</span>`);
   }
+  // « Chez un même vendeur » (lots-vendeurs.js) : les vendeurs qui ont plusieurs de ces cartes
+  if (window.CallItLots) window.CallItLots.remplir(lues);
 }
 
 /* Historique : relevé quotidien (historique/NN.json, rempli chaque matin par GitHub) */

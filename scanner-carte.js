@@ -93,9 +93,13 @@
     // La lecture de la carte part une fois la photo en place : jamais pendant le calage (son render() refermait le calage et
     // la photo du recto était perdue, 30/11/2026). Coins pas trouvés : elle part au retour sur cet écran.
     // Coins pas trouvés : la photo est calée au mieux et marquée « à caler » ; la personne la cale juste avant ses traits
-    SC.aCaler[f] = !!res.aCaler;
-    if (res.ok || res.aCaler) { if (CTR.img && res.ok) CTR.okd.add(CTR.img); render(); if (f === 'recto') lireCarte(file); if (SC.det.length) redevine().then(render); return; }
+    // Le calage s'ouvre tout de suite sur la photo, cadre déjà posé (11/12/2026, Jérémie : « on prend la photo, le calage se fait
+    // et on ajuste », sans sortir puis revenir) ; « Valider » ramène ici. La lecture de la carte part au retour (SC.lireApres).
+    SC.aCaler[f] = false;
+    if (CTR.img && res.ok) CTR.okd.add(CTR.img);
     if (f === 'recto') SC.lireApres = file;
+    if (SC.det.length) redevine();
+    if (res.ok || res.aCaler) { for (let k = 0; k < 40 && !(R().recaler && R().recaler()); k++) await new Promise(r => setTimeout(r, 25)); }
     ouvrirCalage();
   }
   // Le calage est l'écran de #/analyse (redresse.js) ; en revenant de lui, render() nous ramène ici
@@ -383,10 +387,18 @@
   const IMG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 3-3 4 4"/></svg>';
   const LAMPE = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21h8"/><path d="M8 21l2.6-7.2 4.4-3.3"/><path d="M13.2 6.4l3.6-2.9 3.9 4.9-3.6 2.9z"/></svg>';
   const CARTE = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/></svg>';
+  // Vignette : la photo d'origine autour de la carte, avec le contour retenu en vert (11/12/2026) : on voit le calage sans rouvrir
+  function vignette(f, img) {
+    const c = R().contour && R().contour(f); if (!c) return `<img src="${img}" alt="">`;
+    const P = c.q.map(([x, y]) => [x * c.w, y * c.h]), xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), m = Math.max(x1 - x0, y1 - y0) * 0.07;
+    const vb = [x0 - m, y0 - m, x1 - x0 + 2 * m, y1 - y0 + 2 * m].map(v => Math.round(v)).join(' '), sw = Math.max(x1 - x0, y1 - y0) / 80;
+    return `<svg class="scn-cont" viewBox="${vb}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(T('Contour de la carte'))}"><image href="${c.src}" width="${c.w}" height="${c.h}"/><path d="M${P.map(p => p.map(v => Math.round(v)).join(' ')).join('L')}Z" fill="none" stroke="var(--gain)" stroke-width="${sw.toFixed(1)}" stroke-linejoin="round"/>${P.map(p => `<circle cx="${Math.round(p[0])}" cy="${Math.round(p[1])}" r="${(sw * 1.6).toFixed(1)}" fill="var(--gain)"/>`).join('')}</svg>`;
+  }
   function bloc(f) {
     const img = imgOf(f), busy = SC.busy === f, off = SC.busy ? ' disabled' : '';
     const choix = `<span class="scn-acts">${tel() ? `<label class="scn-b">${CAM} ${T('Photo')}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${off}></label>` : ''}<label class="scn-b">${IMG} ${T(tel() ? 'Choisir' : 'Choisir une photo')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>`;
-    const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `<img src="${img}" alt=""><button type="button" class="scn-tourne" data-sc="tourne" data-v="${f}" aria-label="${T('Retourner')}" title="${T('Retourner')}"${off}>↻</button>${SC.aCaler[f] ? `<span class="scn-acaler">${T('À caler')}</span>` : '<span class="scn-ok" aria-hidden="true">✓</span>'}` : `<span class="scn-vide">${CARTE}${choix}</span>`;
+    const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `${vignette(f, img)}${tel() ? `<label class="scn-reprise" aria-label="${esc(T('Reprendre la photo'))}" title="${esc(T('Reprendre la photo'))}">${CAM}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${off}></label>` : ''}<button type="button" class="scn-tourne" data-sc="tourne" data-v="${f}" aria-label="${T('Retourner')}" title="${T('Retourner')}"${off}>↻</button>${SC.aCaler[f] ? `<span class="scn-acaler">${T('À caler')}</span>` : '<span class="scn-ok" aria-hidden="true">✓</span>'}` : `<span class="scn-vide">${CARTE}${choix}</span>`;
     const fait = img && !busy ? `<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recaler')}</button><label class="scn-b soft">${T('Changer')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>` : '';
     return `<div class="scn-face" data-scdrop="${f}"><div class="scn-h"><b>${T(f === 'recto' ? 'Recto' : 'Verso')}</b>${f === 'verso' ? `<span>${T('Facultatif')}</span>` : ''}</div><div class="scn-slot${img && !busy ? ' plein' : ''}">${slot}</div>${fait}</div>`;
   }
@@ -452,6 +464,11 @@
   });
   // Une carte trouvée par la recherche (#agres, app.js pose CTR.key) : elle vient de cet écran
   document.addEventListener('click', e => { if (route() === 'scanner' && e.target.closest && e.target.closest('[data-act="agcard"]')) { SC.cle = true; SC.autre = false; SC.sans = false; } }, true);
+  // Nouvelle photo prise ou choisie depuis le calage ouvert d'ici : c'est elle qui sera lue et gardée pour cette face
+  document.addEventListener('change', e => {
+    const i = e.target; if (!SC.recal || !i || !(i.id === 'ctrfile' || i.id === 'ctrfile2') || !i.files || !i.files[0]) return;
+    SC.files[SC.recal] = i.files[0]; if (SC.recal === 'recto') SC.lireApres = i.files[0];
+  }, true);
   document.addEventListener('change', e => {
     const i = e.target;
     if (i && i.dataset && i.dataset.scajout && route() === 'scanner') { AJOUT = i.checked; try { localStorage.setItem('callit.scanAjout', AJOUT ? '1' : '0'); } catch (er) { /* stockage indisponible */ } return; }

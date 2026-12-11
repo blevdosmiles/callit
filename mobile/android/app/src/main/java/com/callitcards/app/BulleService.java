@@ -113,7 +113,15 @@ public class BulleService extends Service {
         wm.addView(pastille, lpPastille);
 
         // Panneau : une barre (pour le déplacer, réduire, fermer) + la page web de la bulle
-        panneau = new LinearLayout(this);
+        // La bulle ne prend le clavier que quand on la touche : un toucher ailleurs (ex. le champ
+        // « Commenter » du live) le lui rend, sinon on ne pouvait plus écrire dans le live.
+        panneau = new LinearLayout(this) {
+            @Override public boolean dispatchTouchEvent(MotionEvent ev) {
+                if (ev.getActionMasked() == MotionEvent.ACTION_OUTSIDE) { clavier(false); return false; }
+                if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) clavier(true);
+                return super.dispatchTouchEvent(ev);
+            }
+        };
         panneau.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable fond = new GradientDrawable();
         fond.setColor(Color.parseColor("#18181b")); fond.setCornerRadius(dp(16));
@@ -123,7 +131,12 @@ public class BulleService extends Service {
         barre.setGravity(Gravity.CENTER_VERTICAL);
         barre.setPadding(dp(12), 0, dp(4), 0);
         TextView titre = new TextView(this);
-        titre.setText("⠿  CallIt!");
+        // Marque : « Call » blanc gras, « It! » vert CallIt! (vert du mode sombre, la barre est sombre)
+        android.text.SpannableString nom = new android.text.SpannableString("⠿  CallIt!");
+        nom.setSpan(new android.text.style.ForegroundColorSpan(Color.parseColor("#a3a39b")), 0, 1, 0);
+        nom.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 3, 10, 0);
+        nom.setSpan(new android.text.style.ForegroundColorSpan(Color.parseColor("#4cc98a")), 7, 10, 0);
+        titre.setText(nom);
         titre.setTextColor(Color.WHITE);
         titre.setTextSize(13);
         barre.addView(titre, new LinearLayout.LayoutParams(0, dp(36), 1f));
@@ -148,7 +161,7 @@ public class BulleService extends Service {
         panneau.addView(web, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         int[] d = dimensions(prefs.getString("taille", "m"));
         lpPanneau = new WindowManager.LayoutParams(d[0], d[1], typeFenetre(),
-            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH, PixelFormat.TRANSLUCENT);
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
         lpPanneau.gravity = Gravity.TOP | Gravity.START;
         lpPanneau.x = prefs.getInt("px", dp(12));
         lpPanneau.y = prefs.getInt("py", dp(90));
@@ -156,6 +169,15 @@ public class BulleService extends Service {
         lpPanneau.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
         titre.setOnTouchListener(new Glisser(lpPanneau, false));
         ouvrir();
+    }
+
+    private void clavier(boolean oui) {
+        if (lpPanneau == null || panneau == null || panneau.getParent() == null) return;
+        boolean a = (lpPanneau.flags & WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) == 0;
+        if (a == oui) return;
+        if (oui) lpPanneau.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        else lpPanneau.flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        try { wm.updateViewLayout(panneau, lpPanneau); } catch (Exception e) { }
     }
 
     private TextView bouton(String t, View.OnClickListener l) {
@@ -223,6 +245,16 @@ public class BulleService extends Service {
                 if (panneau.getParent() != null) wm.updateViewLayout(panneau, lpPanneau);
             });
         }
+        // « Lire le live » : hauteur du contenu de la page (px CSS = dp), + la barre du titre
+        @JavascriptInterface public void hauteur(int h) {
+            ui.post(() -> {
+                if (lpPanneau == null) return;
+                int v = Math.max(dp(80), Math.min(dp(420), dp(h) + dp(36)));
+                if (Math.abs(lpPanneau.height - v) < dp(2)) return;
+                lpPanneau.height = v;
+                if (panneau.getParent() != null) wm.updateViewLayout(panneau, lpPanneau);
+            });
+        }
         @JavascriptInterface public void transparence(float a) {
             ui.post(() -> {
                 float v = Math.max(0.5f, Math.min(1f, a));
@@ -254,6 +286,8 @@ public class BulleService extends Service {
         // « Lire le live » : images de l'écran en continu vers CallItBulle.image(…) ; la page répond pret() après chacune
         @JavascriptInterface public void suivre(boolean on) { ui.post(() -> suivreLive(on)); }
         @JavascriptInterface public void pret() { ui.post(() -> pageOccupee = false); }
+        // « Nouvelle carte » : la prochaine image part même si l'écran n'a pas bougé (vendeur immobile)
+        @JavascriptInterface public void encore() { ui.post(() -> signature = null); }
         @JavascriptInterface public boolean peutSuivre() { return Build.VERSION.SDK_INT >= 26; }
     }
 

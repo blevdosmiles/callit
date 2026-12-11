@@ -159,6 +159,7 @@
     if (error) throw error;
     const l = (Array.isArray(data) ? data : []).map(propre).filter(Boolean);
     await repartition(c, l);
+    await marquerAttente(c, l);
     return l;
   }
   // « Quel état ? » : combien de membres ont choisi chaque état (11/12/2026, Jérémie : « que sur chaque état il y ait le % »).
@@ -171,6 +172,14 @@
       for (const p of l) if (R[p.id]) p._rep = R[p.id];
     } catch (e) { /* sans la répartition, l'état moyen reste affiché */ }
   }
+  // Mes publications encore retenues (contrôle automatique, puis l'équipe en cas de doute) : la mention « En vérification » n'est
+  // montrée qu'à leur auteur (Jérémie, 11/12/2026). Une lecture en plus seulement quand la page contient mes publications.
+  async function marquerAttente(c, l) {
+    const miens = me ? l.filter(p => p.user_id === me.id).map(p => p.id) : []; if (!miens.length) return;
+    try { const { data } = await c.from('sl_posts').select('id').in('id', miens).eq('a_valider', true); const s = new Set((data || []).map(x => x.id)); l.forEach(p => { if (s.has(p.id)) p.attente = true; }); } catch (e) { /* sans la mention plutôt que sans le fil */ }
+  }
+  const HORLOGE = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  const ligneAttente = p => `<div class="so-att"><i>${HORLOGE}</i><span><b>${tr('En vérification')}</b> · ${tr(Date.now() - Date.parse(p.cree) < 15 * 60000 ? 'bientôt visible de tous' : 'l’équipe la regarde')}</span></div>`;
   // « carte » et « grade » sont des données libres écrites par l'auteur d'une publication : on les remet en forme dès la lecture
   // (un objet, des listes de photos et de rôles), pour qu'une publication mal formée ne casse jamais l'affichage des autres.
   const objet = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null;
@@ -496,7 +505,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const txt = p.texte ? `<p class="so-txt${qDe(p) === 'histoire' ? ' so-hist' : ''}" data-noi18n>${esc(p.texte)}</p>` : '';
     const pied = `<div class="so-acts"><button class="so-act${p.j_aime ? ' on' : ''}" data-so="aime" data-id="${p.id}" aria-pressed="${!!p.j_aime}">${p.j_aime ? '♥' : '♡'} ${p.aime}</button>${detail ? `<span class="so-act">${ICO.com} ${p.nb_com}</span>` : `<a class="so-act" href="#/salles/p/${p.id}" aria-label="${tr('Commentaires')}">${ICO.com} ${p.nb_com}</a>`}<button class="so-act so-part" data-so="partager" data-id="${p.id}" aria-label="${tr('Partager')}">${ICO.part}</button></div>`;
     const why = !detail && (V.onglet === 'grader' || V.onglet === 'pour') && p._why && !p.mon_vote ? `<div class="so-why${p._ic === '1' ? ' n' : ''}" data-noi18n><i aria-hidden="true">${p._ic}</i>${esc(p._why)}</div>` : '';
-    return `<article class="so-post" data-pid="${p.id}">${tete}${why}${qDe(p) === 'histoire' ? `<div class="so-q"><b>${tr('Son histoire')}</b></div>` : ''}${corps}${ligneCarte(p)}${blocQuestion(p)}${txt}${suiviGrade(p, detail)}${pied}</article>`;
+    return `<article class="so-post" data-pid="${p.id}">${tete}${moi && p.attente ? ligneAttente(p) : ''}${why}${qDe(p) === 'histoire' ? `<div class="so-q"><b>${tr('Son histoire')}</b></div>` : ''}${corps}${ligneCarte(p)}${blocQuestion(p)}${txt}${suiviGrade(p, detail)}${pied}</article>`;
   }
 
   // Rang « Œil de grader » d'un compte qui a un pseudo (04/12/2026, demandé par Jérémie : abonnés + rang sur le profil)
@@ -1212,7 +1221,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
         // Base pas encore à jour (salles-questions.sql pas lancé) : publiée comme avant, sans la question
         if (error && /question/.test(error.message || '')) { delete ligne.question; if (ligne.texte) ligne.texte = ligne.texte.slice(0, 500); ({ data, error } = await c.from('sl_posts').insert(ligne).select('id,a_valider').single()); }
         if (error) throw error;
-        if (data.a_valider) setTimeout(() => toast(tr('Ta publication est en vérification : elle sera visible dès que l’équipe l’aura regardée.')), 400);
+        if (data.a_valider) setTimeout(() => toast(tr('Ta publication est en vérification : les autres la verront après un contrôle rapide.')), 400);
         d.close(); fil.cle = ''; location.hash = '#/salles/p/' + data.id;
         const url = location.origin + location.pathname + '#/salles/p/' + data.id;
         if (!data.a_valider) setTimeout(() => toastAction(tr('C’est publié !'), tr('Partager le lien'), async () => { try { if (navigator.share) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); toast(tr('Lien copié')); } } catch (e) { /* partage annulé */ } }), 300);
