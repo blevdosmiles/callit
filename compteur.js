@@ -115,7 +115,7 @@
     const cols = tot <= 100 ? 10 : Math.min(24, Math.ceil(Math.sqrt(tot * 1.1)));
     const cases = liste.map(x => {
       const on = have.has(x.c.key), t = esc(cardName(x.c) + ' · ' + setName(x.c.set) + (year(x.c.set) ? ' · ' + year(x.c.set) : ''));
-      return `<a class="cp-s${x.cam ? ' cam' : ''}${on ? ' on' : ''}" href="#/carte/${encodeURIComponent(x.c.key)}" title="${t}" aria-label="${t}">${cimg(x.c)}</a>`;
+      return `<a class="cp-s${x.cam ? ' cam' : ''}${on ? ' on' : ''}" href="#/carte/${encodeURIComponent(x.c.key)}" title="${t}" aria-label="${t}">${cimg(x.c).replace('decoding="async"', 'decoding="sync"')}</a>`; // sync : pas de case vide d'une image au changement d'onglet
     }).join('');
     const ans = liste.map(x => year(x.c.set)).filter(Boolean).sort();
     const tete = `<div class="cp-hero panel">
