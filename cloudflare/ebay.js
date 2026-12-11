@@ -124,10 +124,10 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
   if (langue) {
     base = await lireMarche(env, ctx, part, q, marche, cat, null, vieux);
     const v = base && base.langues && base.langues.find(x => x.code === langue);
-    if (!v) return base ? { ...base, liste: [], total: 0, brutes: { n: 0 }, gradees: { n: 0 }, psa: {}, psa1: {}, exemple: null, exempleGradee: null, langue } : null;
+    if (!v) return base ? { ...base, liste: [], total: 0, brutes: { n: 0 }, gradees: { n: 0 }, psa: {}, psa1: {}, etats: {}, notes: {}, exemple: null, exempleGradee: null, langue } : null;
     filtre = `categoryId:${cat},${base.aspectLangue}:{${v.valeur}}`;
   }
-  const cle = new Request(`https://cache.callitcards.com/ebay13?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}${cat === CAT_SCELLE ? "&s=3" : ""}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay15?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}${cat === CAT_SCELLE ? "&s=3" : ""}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
@@ -188,6 +188,30 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
     return o;
   };
   const psa = parNote(gradees.filter(i => !PREMIERE.test(i.title || '') && !SHADOWLESS.test(i.title || '')));
+  // Bulle du live (11/12/2026) : prix du milieu (médiane) des annonces non gradées par état, et des gradées par société et
+  // note (10 à 7). L'état est lu dans le titre (« NM », « Near Mint », « Excellent », « Played »…) ; une annonce sans état
+  // écrit compte en NM (c'est ainsi que la plupart des vendeurs mettent en vente une carte non gradée). Annonces 1re édition,
+  // Shadowless et erreurs d'impression écartées. Ce sont des prix DEMANDÉS : l'appli l'écrit.
+  const ETATS = [['LP', /\b(lp|light(ly)?[\s-]*played|heavy[\s-]*played|played|joué|gioc|bespielt|poor|mp|moderately)\b/i],
+    ['GD', /\b(gd|good|bon [ée]tat|buono|gut|bueno)\b/i], ['EX', /\b(excellent|eccellente|exzellent|excelente)\b/i],
+    ['NM', /\b(nm|near[\s-]*mint|mint|quasi[\s-]*neuve?|neuve?|come nuova|nuova|neuwertig|casi nueva)\b/i]];
+  const etatDe = t => { for (const [k, r] of ETATS) if (r.test(t || '')) return k; return 'NM'; };
+  const normales = items.filter(i => i.price.currency === devise && !PREMIERE.test(i.title || '') && !SHADOWLESS.test(i.title || '') && !ERREUR.test(i.title || ''));
+  const etats = {};
+  for (const k of ['NM', 'EX', 'GD', 'LP']) {
+    const t = normales.filter(i => i.conditionId !== GRADEE && etatDe(i.title) === k).map(i => +i.price.value);
+    if (t.length) etats[k] = { n: t.length, med: arrondi(mediane(t)) };
+  }
+  const SOCIETES = ['PSA', 'CGC', 'BGS', 'PCA'];
+  const noteDe = (t, s) => { const m = new RegExp('\\b' + (s === 'BGS' ? '(?:BGS|beckett)' : s) + '[\\s:#-]*(10|9|8|7)(?![.,]\\d|\\d)', 'i').exec(t || ''); return m ? +m[1] : null; };
+  const notes = {};
+  const lg = normales.filter(i => i.conditionId === GRADEE);
+  for (const s of SOCIETES) {
+    const l = lg;
+    const o = {};
+    for (const n of [10, 9, 8, 7]) { const t = l.filter(i => noteDe(i.title, s) === n).map(i => +i.price.value); if (t.length) o[n] = { n: t.length, med: arrondi(mediane(t)), min: arrondi(Math.min(...t)) }; }
+    if (Object.keys(o).length) notes[s] = o;
+  }
   const psa1 = parNote(gradees.filter(i => PREMIERE.test(i.title || '')));
   // « Chez un même vendeur » (Mes envies, 09/12/2026) : pour chaque vendeur, son annonce non gradée la moins chère
   // et sa PSA 8, 9 ou 10 la moins chère (édition illimitée, sans erreur d'impression). L'appli regroupe ensuite
@@ -224,7 +248,7 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
     aspectLangue: asp ? asp.localizedAspectName : null,
     langues: base ? base.langues : langues, // filtrée : on garde la liste complète pour les boutons
     total: d.total || 0, // toutes les annonces trouvées par eBay (pas seulement les 100 lues)
-    brutes: resume(prix(false)), gradees: resume(prix(true)), psa, psa1,
+    brutes: resume(prix(false)), gradees: resume(prix(true)), psa, psa1, etats, notes,
     vendeurs: [...parVendeur.values()].sort((a, b) => a.prix - b.prix).slice(0, 80), moyPSA,
     lu: new Date().toISOString(),
     // L'annonce non gradée la moins chère ; le lien partenaire est ajouté par l'appli.

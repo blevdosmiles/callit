@@ -1920,6 +1920,55 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
   /* ---------- Pour la bulle Android (bulle.js) : recherche et cote, sans dupliquer le calcul ---------- */
   window.CallItLiveAPI = {
     find, liveMatch, alertOf, basePrice,
+    /* « Lire le live » de la bulle (bulle.js, 10/12/2026) : la même lecture que « Scanner » (carte repérée et redressée,
+       dessin, puis nom et numéro lus si le dessin ne suffit pas), sans rien afficher. src : image ou canvas de l'écran.
+       o.dessin : résultat de CallItEmpreinte.match déjà calculé sur cette image (évite de le refaire).
+       Renvoie { results, sure, via: 'dessin' | 'texte', best, gap } ou null. */
+    // Lecture IA possible (clé de l'appareil, ou lectures offertes du compte par le relais) ; relance la vérification du compte
+    iaPret() { relayCheck(false); return iaOn() && !!iaAuth(); },
+    async lireCarte(src, o = {}) {
+      await waitOcr(); ocrBusy = true;
+      try {
+        // Écran de téléphone en hauteur : sans le haut (barre du vendeur, bulle) ni le bas (chat, enchère), la carte du vendeur
+        // prend plus de place dans l'image, et le repérage se trompe moins
+        let src2 = src; const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;
+        if (o.ecran !== false && sh > sw * 1.6) { const c = document.createElement('canvas'), y0 = Math.round(sh * 0.1), hh = Math.round(sh * 0.7); c.width = sw; c.height = hh; c.getContext('2d').drawImage(src, 0, y0, sw, hh, 0, 0, sw, hh); src2 = c; }
+        let lu = src2; const u = await cardZoom(src2); if (u) lu = await loadImg(u);
+        const vue = !!u;
+        let im0 = window.CallItEmpreinte && CallItEmpreinte.on() ? await CallItEmpreinte.match(zoneColor(lu, null)).catch(() => null) : null;
+        if (im0 && im0.sure && im0.group && im0.group.length === 1 && im0.best <= 40 && im0.gap >= 16) return { results: [im0.group[0]], sure: true, via: 'dessin', best: im0.best, gap: im0.gap, vue };
+        // Dessin sûr mais plusieurs éditions au même dessin (réimpression, autre langue) : la carte est trouvée ; le texte lu
+        // (s'il l'est) choisit seulement l'édition. Banc d'essai du 10/12 : le texte, flou en live, faisait perdre ces cartes.
+        let dessinSur = !!(im0 && im0.sure && im0.group && im0.group.length);
+        // Pas sûr : la carte est peut-être mal repérée (main, toploader, boîtier). On la cherche dans l'écran (empreinte.js chercher)
+        let ch = null;
+        if (!dessinSur && o.chercher !== false && window.CallItEmpreinte && CallItEmpreinte.chercher) {
+          ch = await CallItEmpreinte.chercher(src2).catch(() => null);
+          if (ch && ch.sure && ch.group && ch.group.length === 1) return { results: [ch.group[0]], sure: true, via: 'dessin', best: ch.best, gap: ch.gap, vue, cherche: true };
+          if (ch && ch.sure && ch.group && ch.group.length) { im0 = ch; dessinSur = true; }
+        }
+        const w = await getOcr(); ocrReady = true;
+        const cv = prep(lu, null);
+        let text = ((await w.recognize(cv)).data.text || '');
+        let m = liveMatch(text);
+        if (!numHit(m)) {
+          try {
+            await w.setParameters({ tessedit_char_whitelist: '0123456789/ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', tessedit_pageseg_mode: '11' });
+            text += '\n' + ((await w.recognize(bottomBand(cv))).data.text || ''); m = liveMatch(text);
+          } catch (e) { /* 1re lecture gardée */ }
+          finally { try { await w.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '6' }); } catch (e) {} }
+        }
+        const nh = numHit(m);
+        m = withDrawing(m, im0);
+        const r0 = m.results[0];
+        // Sûre : le dessin l'a choisie (m.dessin), ou le numéro lu est le sien et aucune autre carte proposée ne le porte
+        let sure = !!r0 && (!!m.dessin || (nh && m.results.filter(c => c.numN === r0.numN).length === 1));
+        if (dessinSur && !(r0 && im0.group.includes(r0))) { m = Object.assign({}, m, { results: [...im0.group, ...m.results.filter(c => !im0.group.includes(c))], dessin: true }); sure = true; }
+        else if (dessinSur) { sure = true; m = Object.assign({}, m, { dessin: true }); }
+        return { results: m.results.slice(0, 10), sure, via: m.dessin ? 'dessin' : 'texte', best: im0 ? im0.best : null, gap: im0 ? im0.gap : null, num: nh, vue };
+      } catch (e) { return null; }
+      finally { ocrBusy = false; }
+    },
     // Cote avec un état, une langue et la version reverse donnés (carte non gradée)
     estimer(c, o) {
       const sv = [L.cond, L.graded, L.reverse, st.lang];

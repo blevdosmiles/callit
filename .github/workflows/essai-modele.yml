@@ -1,0 +1,25 @@
+name: Essai modèle de reconnaissance (live)
+# Un réseau déjà entraîné (MobileNet) contre l'empreinte du dessin, sur les cartes des faux lives cachées par la main (10/12/2026).
+on:
+  pull_request:
+    paths:
+      - 'outils/essai_modele_cartes.mjs'
+      - '.github/workflows/essai-modele.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Outils
+        run: npm install --no-save --no-package-lock sharp@0.33.5 @tensorflow/tfjs-node@4.22.0 @tensorflow/tfjs-core@4.22.0 @tensorflow/tfjs-converter@4.22.0 @tensorflow-models/mobilenet@2.1.1
+      - name: Faux écrans de live
+        run: node outils/essai_live_images.mjs --n 120 --dossier /tmp/essai-live
+      - name: Modèle contre empreinte
+        run: node outils/essai_modele_cartes.mjs --dossier /tmp/essai-live --leurres 3000 --sans-mobilenet
