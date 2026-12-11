@@ -6282,11 +6282,12 @@ function openCondSheet() {
 
 /* Petit bouton « Signaler un problème » toujours en bas à droite (Jérémie, 30/11/2026) : il ouvre la même fenêtre que Réglages.
    Caché dans la bulle Android et pendant la fenêtre elle-même. Caché aussi là où il recouvrait un réglage (Jérémie, 07/12/2026) :
-   Scanner (une carte, un album), Caler la carte, le centrage et le Live. « Signaler un problème » reste dans Réglages. */
+   Scanner (une carte, un album), Caler la carte, le centrage et le Live. « Signaler un problème » reste dans Réglages.
+   Caché dans la salle 3D (11/12/2026) : il cachait des boutons de la salle, qui a déjà « Donner mon avis ». */
 (function signalerFlottant() {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'fb-fab'; b.dataset.act = 'feedback';
   const lab = () => tr('Signaler un problème');
-  const maj = () => { b.hidden = /^#\/?(bulle|signaler)/.test(location.hash) || /^#\/?(scanner|scan|centrage|analyse|analysis|live)(?=$|[/?])/.test(location.hash); b.setAttribute('aria-label', lab()); b.title = lab(); b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h11l-1.5 3.5L16 11H5"/></svg><span>' + esc(lab()) + '</span>'; };
+  const maj = () => { b.hidden = /^#\/?(bulle|signaler)/.test(location.hash) || /^#\/?(scanner|scan|centrage|analyse|analysis|live|salle)(?=$|[/?])/.test(location.hash); b.setAttribute('aria-label', lab()); b.title = lab(); b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h11l-1.5 3.5L16 11H5"/></svg><span>' + esc(lab()) + '</span>'; };
   const pose = () => { if (!document.body.contains(b)) document.body.appendChild(b); maj(); };
   if (document.body) pose(); else document.addEventListener('DOMContentLoaded', pose);
   window.addEventListener('hashchange', maj);
