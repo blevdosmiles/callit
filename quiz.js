@@ -184,7 +184,7 @@
     redraw();
   }
   // Petites phrases après chaque réponse : une dizaine par moment de la série (début, retour, 2, 3, 4 et plus ; même chose pour les ratées).
-  // {0} = nombre d’affilée, {1} = nom du jeu.
+  // {0} = nombre d’affilée, {1} = nom du jeu, {2} = questions restantes.
   const MOTS = {
     "okDebut": [
     "Ok, ça commence bien.",
@@ -244,7 +244,17 @@
     "Tu as dessiné les cartes toi-même ?",
     "Je n’ai plus de compliments en stock.",
     "Légende vivante.",
-    "Le classement du jour tremble."
+    "Le classement du jour tremble.",
+    "On n’arrête plus le train.",
+    "{0} de suite. Tu fais quoi ce soir ? Rien, tu révises.",
+    "Tes cartes devraient payer un loyer dans ta tête.",
+    "Même les illustrateurs ne savent pas tout ça.",
+    "Tu as un abonnement aux bonnes réponses ?",
+    "{0} d’affilée. Je préviens la sécurité.",
+    "Là, c’est carrément gradé 10 gemme.",
+    "Tu as ouvert tous les boosters du monde ?",
+    "Ça sent le brûlé par ici.",
+    "Respect. Vraiment."
     ],
     "koDebut": [
     "Aïe. Ça commence fort.",
@@ -293,6 +303,18 @@
     "Ta collection va porter plainte.",
     "Allez, une seule bonne et on n’en parle plus.",
     "Tu joues bien à {1}, là ?"
+    ],
+    "perfect": [
+    "Le sans-faute est en vue.",
+    "Plus que {2} pour le sans-faute. Ne tremble pas.",
+    "{2} de plus et c’est parfait. Pas de pression.",
+    "Le perfect te tend les bras.",
+    "Je retiens mon souffle. Plus que {2}.",
+    "Toujours zéro faute. Tiens bon.",
+    "Sans faute jusqu’ici. Le classement t’attend.",
+    "Plus que {2}. On ne regarde pas en bas.",
+    "Un sans-faute ? Ce serait beau.",
+    "Plus que {2} marches avant la légende."
     ]
     };
   function petitMot(ok) {
@@ -300,14 +322,16 @@
     for (let i = P.rep.length - 1; i >= 0 && P.rep[i].ok === ok; i--) serie++;
     if (ok && serie === P.qs.length) return F('Sans faute. Respect.');
     const premiere = P.rep.length === 1;
-    const k = ok ? (premiere ? 'okDebut' : serie === 1 ? 'okRetour' : serie === 2 ? 'ok2' : serie === 3 ? 'ok3' : 'ok4')
+    const reste = P.qs.length - P.rep.length;
+    // Que des bonnes réponses et plus que 1 à 3 questions : le sans-faute est en vue.
+    const k = ok && serie === P.rep.length && reste >= 1 && reste <= 3 ? 'perfect' : ok ? (premiere ? 'okDebut' : serie === 1 ? 'okRetour' : serie === 2 ? 'ok2' : serie === 3 ? 'ok3' : 'ok4')
       : (premiere ? 'koDebut' : serie === 1 ? 'koChute' : serie === 2 ? 'ko2' : 'ko3');
     P.dits = P.dits || [];
     const L = MOTS[k], libres = L.filter(m => !P.dits.includes(m)), choix = libres.length ? libres : L;
     // La toute première phrase d'une série forte reste celle de Jérémie.
     const m = !P.dits.some(d => L.includes(d)) && (k === 'ok3' || k === 'ok4' || k === 'ko2' || k === 'ko3') ? L[0] : choix[Math.floor(Math.random() * choix.length)];
     P.dits.push(m);
-    return F(m, serie, GI.name);
+    return F(m, serie, GI.name, reste);
   }
   function suivante() {
     if (!P || P.choisi === -1 || performance.now() - (P.repondu || 0) < 400) return;
