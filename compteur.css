@@ -23,6 +23,9 @@
 .cp-s .cimg .ph, .cp-s .cimg .badge { display: none; }
 /* Carte manquante : son image pâlie, comme dans « Les cartes » (11/12, Jérémie : « on devrait pas les voir ? ») */
 .cp-s:not(.on) .cimg img { filter: grayscale(1); opacity: .4; }
+/* Caméo manquant : les pointillés passent au-dessus de l'image pâlie, sinon on ne le distingue plus */
+.cp-s.cam:not(.on)::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 4px; pointer-events: none; border: 1.5px dashed rgba(0,0,0,.5); }
+:root[data-theme="dark"] .cp-s.cam:not(.on)::after { border-color: rgba(255,255,255,.6); }
 .cp-s:focus-visible { outline: 2px solid var(--gain); outline-offset: 1px; }
 .cp-frise { display: flex; justify-content: space-between; font-size: var(--t-s); font-weight: 500; color: var(--ink); margin-top: 8px; font-variant-numeric: tabular-nums; }
 .cp-leg { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; font-size: var(--t-s); font-weight: 500; color: var(--ink); }
