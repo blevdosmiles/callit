@@ -5001,10 +5001,11 @@ function acctBanner(short) {
   if (!acctReady() || me) return '';
   const n = collection.length + sealedCol.length, closedAt = load('bannerClosedAt', 0);
   if (n < 5 || (closedAt && closedAt >= 5 && n < 20)) return '';
-  // Sous la vitrine : une ligne, sans phrase d'explication
-  if (short) return `<div class="pad" style="margin-top:12px"><div class="banner short"><b style="flex:1">Garde ta collection en sécurité</b><span class="stack" style="gap:10px;align-items:center;flex:none"><a class="btn small primary" style="white-space:nowrap" href="#/reglages" data-cm="creer">Créer un compte</a><a class="linkbtn small" href="#/reglages" data-cm="connecter">Me connecter</a></span><button class="iconbtn" data-act="bannerclose" aria-label="Fermer">✕</button></div></div>`;
-  return `<div class="pad" style="margin-top:12px"><div class="banner">
-<div style="flex:1"><b>Garde ta collection en sécurité</b><div class="small">Crée ton compte gratuit en 10 secondes pour la retrouver sur tous tes appareils.</div></div><span class="stack" style="gap:10px;align-items:center;flex:none"><a class="btn small primary" style="white-space:nowrap" href="#/reglages" data-cm="creer">Créer</a><a class="linkbtn small" href="#/reglages" data-cm="connecter">Me connecter</a></span><button class="iconbtn" data-act="bannerclose" aria-label="Fermer" style="width:32px;height:32px">✕</button></div></div>`;
+  // Bandeau compte (11/12/2026) : à gauche le titre et « Déjà un compte ? Me connecter » en petit, titre en haut, puis le bouton vert « Créer un compte » avec « Me connecter » juste à côté ; croix discrète dans le coin
+  const x = `<button class="acct-x" data-act="bannerclose" aria-label="Fermer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+  const deja = `<a class="acct-lien" href="#/reglages" data-cm="connecter">Me connecter</a>`;
+  return `<div class="pad" style="margin-top:12px"><div class="banner acct-b">${x}
+<div class="acct-t"><b>Garde ta collection en sécurité</b>${short ? '' : '<span class="small">Ton compte gratuit la retrouve sur tous tes appareils.</span>'}</div><div class="acct-pied"><a class="btn small primary" href="#/reglages" data-cm="creer">Créer un compte</a>${deja}</div></div></div>`;
 }
 function viewPrivacy() {
   return `<div class="top">${backBtn()}<h1 class="title">Données personnelles</h1></div>
