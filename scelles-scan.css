@@ -1,0 +1,52 @@
+/* CallIt! · Scanner un scellé (#/scanner-scelle, 08/12/2026) : maquette validée par Jérémie (apercus/scan-scelles/planche.png) */
+.ss-cam { position: fixed; inset: 0; z-index: 40; background: #000; color: #fff; }
+.ss-cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ss-top { position: absolute; top: 0; left: 0; right: 0; color: #fff; }
+.ss-top .iconbtn { background: rgba(255,255,255,.18); color: #fff; }
+.ss-top .title { color: #fff; }
+/* Cadre de visée : boîte plutôt large (ETB, coffrets, displays) ; le reste de la vue est assombri */
+.ss-cadre { position: absolute; left: 7%; right: 7%; top: 50%; transform: translateY(-55%); aspect-ratio: 1.3; max-height: 62vh; margin: 0 auto; max-width: 520px; border-radius: 16px; box-shadow: 0 0 0 200vmax rgba(0,0,0,.38); pointer-events: none; }
+.ss-cadre i { position: absolute; width: 34px; height: 34px; border: 3px solid #fff; }
+.ss-cadre i:nth-child(1) { left: -2px; top: -2px; border-right: 0; border-bottom: 0; border-radius: 16px 0 0 0; }
+.ss-cadre i:nth-child(2) { right: -2px; top: -2px; border-left: 0; border-bottom: 0; border-radius: 0 16px 0 0; }
+.ss-cadre i:nth-child(3) { left: -2px; bottom: -2px; border-right: 0; border-top: 0; border-radius: 0 0 0 16px; }
+.ss-cadre i:nth-child(4) { right: -2px; bottom: -2px; border-left: 0; border-top: 0; border-radius: 0 0 16px 0; }
+.ss-pill { position: absolute; left: 16px; right: 16px; top: 92px; margin: 0 auto; max-width: 420px; background: rgba(22,22,26,.85); color: #fff; border-radius: var(--r-pill); padding: 9px 16px; font-size: var(--t-s); display: flex; gap: 8px; align-items: center; justify-content: center; text-align: center; z-index: 2; }
+.ss-pill.ss-err { border-radius: var(--r-m); }
+.ss-dot { width: 8px; height: 8px; border-radius: 50%; background: #4cc98a; flex: none; animation: ss-pouls 1s ease-in-out infinite alternate; }
+@keyframes ss-pouls { from { opacity: .35; } to { opacity: 1; } }
+.ss-pied { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 20px max(26px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 16px; background: linear-gradient(transparent, rgba(0,0,0,.65) 35%); }
+.ss-declic { width: 72px; height: 72px; border-radius: 50%; background: var(--gain, #0a7a44); border: 4px solid #fff; flex: none; cursor: pointer; padding: 0; }
+:root[data-theme="dark"] .ss-declic { background: #0a7a44; }
+.ss-declic:disabled { opacity: .45; }
+.ss-aide { font-size: var(--t-s); line-height: 1.35; }
+.ss-choisir { margin-left: auto; border-color: #fff !important; color: #fff !important; background: transparent; }
+/* Résultat */
+.ss-res { display: flex; flex-direction: column; gap: 0; }
+.ss-pics { display: flex; gap: 12px; align-items: flex-end; }
+.ss-mine { width: 96px; height: 128px; border-radius: var(--r-s); object-fit: cover; flex: none; }
+.ss-mine-seule { width: 120px; height: 120px; }
+.ss-face { height: 160px; flex: 1; min-width: 0; object-fit: contain; object-position: left bottom; }
+.ss-noface { display: flex; align-items: center; justify-content: flex-start; color: var(--muted); }
+.ss-nom { font-family: var(--serif); font-weight: 700; font-size: 22px; line-height: 1.15; margin: 14px 0 2px; }
+.ss-prix { display: flex; align-items: baseline; gap: 10px; margin: 12px 0; }
+.ss-prix b { font-family: var(--serif); font-size: 21px; }
+.ss-langs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 2px 0 14px; }
+.ss-langs .chip { height: 30px; padding: 0 12px; font-size: var(--t-s); background: var(--chip); border-color: transparent; }
+.ss-langs .chip.on { background: var(--chip-on); border-color: var(--chip-on); }
+.ss-liens { margin-top: 10px; gap: 8px; flex-wrap: wrap; }
+.ss-alt { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.ss-alts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.ss-alts button { background: var(--soft); border: 0; border-radius: var(--r-s); padding: 6px; text-align: center; font-size: 11.5px; line-height: 1.25; color: var(--muted); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.ss-alts img { width: 100%; height: 58px; object-fit: contain; margin-bottom: 2px; }
+.ss-alt-nom { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--ink); }
+/* Tuile « Un scellé » de « Scanner… » : boîte ambre sur fond ambre pâle (choix de Jérémie, 06/12/2026) */
+.hl-sw.sw-ambre { background: color-mix(in srgb, #c58a12 18%, #fff); }
+.hl-sw.sw-ambre svg:not(.nofix) { color: #b07a0c !important; stroke: #b07a0c; }
+:root[data-theme="dark"] .hl-sw.sw-ambre { background: color-mix(in srgb, #c58a12 32%, transparent); }
+:root[data-theme="dark"] .hl-sw.sw-ambre svg:not(.nofix) { color: color-mix(in srgb, #c58a12 60%, #fff) !important; stroke: color-mix(in srgb, #c58a12 60%, #fff); }
+/* « Un album » noir : un fin contour en mode sombre pour qu'on le voie sur le fond foncé (06/12/2026) */
+:root[data-theme="dark"] .dw-tile .hl-sw.sw-noir { box-shadow: inset 0 0 0 1px #4a4a52; background: #0e0e10 !important; }
+.dw-scan.trois { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.dw-scan.trois .dw-tile { padding: 14px 12px; }
+.dw-scan.trois .dw-tile b { font-size: 17px; }

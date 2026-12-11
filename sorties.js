@@ -26,7 +26,7 @@
   const taux = () => { if (!TAUX) charge('taux_drop', j => { TAUX = j; EV.clear(); }); return TAUX; };
   // Photos des produits (les mêmes que les boîtes de la salle 3D : salle3d/boites/index.json, PR #282)
   let PHOTOS = null;
-  const photos = () => { if (!PHOTOS) { if (!got.ph) { got.ph = 1; fetch('salle3d/boites/index.json').then(r => r.ok ? r.json() : null).then(j => { if (j) { PHOTOS = j.actif && j.p ? j.p : {}; if (route() === 'rendement' || route() === 'sorties') render(); } }).catch(() => { got.ph = 0; }); } } return PHOTOS; };
+  const photos = () => { if (!PHOTOS) { if (!got.ph) { got.ph = 1; fetch(surSite('salle3d/boites/index.json')).then(r => r.ok ? r.json() : null).then(j => { if (j) { PHOTOS = j.actif && j.p ? j.p : {}; if (route() === 'rendement' || route() === 'sorties') render(); } }).catch(() => { got.ph = 0; }); } } return PHOTOS; };
   const sorties = () => { if (!SORTIES) charge('sorties', j => { SORTIES = j; }); return SORTIES; };
 
   const RAR = {
@@ -180,7 +180,7 @@
     // Display de 18 boosters ou caisse de 24 sans photo : celle du display de 36 du même set (même visuel), choix de Jérémie du 6/12
     if (!v && P && typeDe(x) === 'display') { const nm = x.name.replace(/\s*\(\d+ Boosters?\)$/i, '').replace(/24 Sleeved Booster Case$/i, 'Booster Box'); const y = SEALED.items.find(z => z.name === nm && !z.asia); v = y && P[y.id]; }
     if (!Array.isArray(v) || !/^\d+[dt]?$/.test(String(v[0]))) return '';
-    const ra = +v[1] || 1, W = 50, H = 58, w = Math.min(W, H * ra), h = w / ra, u = 'salle3d/boites/' + v[0] + '.webp';
+    const ra = +v[1] || 1, W = 50, H = 58, w = Math.min(W, H * ra), h = w / ra, u = surSite('salle3d/boites/' + v[0] + '.webp');
     return v[3] === 'b' ? `<span class="ev-ph" style="width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;background-image:url('${u}')"></span>`
       : `<img class="ev-ph" src="${u}" alt="" loading="lazy" style="width:${w.toFixed(1)}px;height:${h.toFixed(1)}px">`;
   }
@@ -275,14 +275,14 @@
   }
   function photoProduit(s, nm, n, H) {
     const e = (simg() || {})[s.id], u = e && e.p && e.p[nm];
-    if (u) return { h: `<img src="${esc(u)}" alt="" loading="lazy">` };
+    if (u) return { h: `<img src="${esc(surSite(u))}" alt="" loading="lazy">` };
     const x = scelleDe(s, nm, n), h = x && photoScelle(x);
     return h ? { x, h } : null;
   }
   function photoScelle(x, H) {
     const P = photos(), v = P && P[x.id];
     if (!Array.isArray(v) || !/^\d+[dt]?$/.test(String(v[0]))) return '';
-    const ra = +v[1] || 1, src = 'salle3d/boites/' + v[0] + '.webp';
+    const ra = +v[1] || 1, src = surSite('salle3d/boites/' + v[0] + '.webp');
     return v[3] === 'b' ? `<span class="so-face" style="--ra:${ra.toFixed(3)};${H ? `--h:${H}px;` : ''}background-image:url('${src}')"></span>` : `<img src="${src}" alt="" loading="lazy"${H ? ` style="--h:${H}px"` : ''}>`;
   }
   // Vers le classement « Ce qu'on tire en moyenne » : une ligne à toucher, avec trois produits en photo (le premier ETB, display et bundle)

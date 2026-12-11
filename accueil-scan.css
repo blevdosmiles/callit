@@ -55,9 +55,13 @@
   .scd-act { left: 36px; bottom: 36px; }
   .scd-go { height: 42px; padding: 0 18px 0 14px; font-size: 15px; }
   .scd-free { display: block; font-size: 13px; color: rgba(255, 255, 255, .72); white-space: nowrap; }
-  .scd-cw { left: calc(50% + 10px); right: auto; top: 30px; width: 110px; height: 154px; transform: rotate(4deg); }
+  /* La carte et ses annotations tiennent le bord droit du bandeau (Jérémie, 07/12/2026 : « la carte est très mal placée », elle
+     flottait au milieu sur un grand écran). --lw = largeur des annotations, selon la langue. */
+  .scd { --lw: 70px; --ld: 40px; }
+  :lang(en) .scd { --lw: 102px; } :lang(de) .scd { --lw: 78px; } :lang(es) .scd { --lw: 160px; } :lang(it) .scd { --lw: 146px; }
+  .scd-cw { left: auto; right: calc(var(--ld) + var(--lw) + 52px); top: 30px; width: 110px; height: 154px; transform: rotate(4deg); }
   /* Ce que le scan lit, en annotations reliées à la carte par un trait fin (pas une liste à coches) */
-  .scd-lst { display: block; position: absolute; z-index: 2; left: calc(50% + 172px); top: 50%; transform: translateY(-50%); margin: 0; padding: 0; list-style: none; }
+  .scd-lst { display: block; position: absolute; z-index: 2; right: var(--ld); width: var(--lw); top: 50%; transform: translateY(-50%); margin: 0; padding: 0; list-style: none; }
   .scd-lst li { position: relative; height: 32px; line-height: 32px; font-size: 14px; color: rgba(255, 255, 255, .92); white-space: nowrap; text-shadow: 0 1px 8px rgba(0, 0, 0, .6); }
   .scd-lst li::before { content: ""; position: absolute; top: 50%; right: calc(100% + 10px); width: 42px; height: 1px; background: linear-gradient(to left, rgba(255, 255, 255, .55), rgba(255, 255, 255, .2)); }
   .scd-lst li::after { content: ""; position: absolute; top: calc(50% - 3px); right: calc(100% + 48px); width: 6px; height: 6px; border-radius: 50%; background: #4cc98a; box-shadow: 0 0 0 2px rgba(0, 0, 0, .35); }

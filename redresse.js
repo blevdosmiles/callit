@@ -593,9 +593,6 @@
   /* Le cadre au format carte reste fixe à l'écran ; c'est la photo qui bouge, grandit et tourne dessous
      (comme le recadrage d'une photo de profil). FR décrit où tombe le cadre sur la photo d'origine. */
   const LZ = 4; // grossissement des loupes
-  // Petit picto d'une carte avec le coin montré par la loupe en vert
-  const cornerIcon = i => { const c = [['M1.5 8V4Q1.5 1.5 4 1.5H8'], ['M10 1.5H14Q16.5 1.5 16.5 4V8'], ['M16.5 16V20Q16.5 22.5 14 22.5H10'], ['M8 22.5H4Q1.5 22.5 1.5 20V16']][i][0];
-    return `<svg width="16" height="22" viewBox="0 0 18 24" aria-hidden="true"><rect x="1.5" y="1.5" width="15" height="21" rx="2.5" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1.6"/><path d="${c}" fill="none" stroke="var(--gain)" stroke-width="3" stroke-linecap="round"/></svg>`; };
   // Une loupe par coin, posée à côté de son coin (deux au-dessus de la photo, deux en dessous)
   // Quatre petites flèches par loupe : chaque toucher pousse CE coin d'un cran (appui long = répète), demande du 05/12/2026
   const CHEV = r => `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" style="transform:rotate(${r}deg)"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -1012,9 +1009,10 @@
           RDT++; UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; CTR.ia = null; CTR.zoom = 1; CTR.sx = CTR.sy = 0;
           await pause(); const det = detectCorners(img); RD.src = src; RD.img = img; RD.q = det.q; RD.auto = det.ok;
           await pause(); frameFrom(det.q, det.ok); RD.h0 = FR.h; await pause();
-          if (!det.ok) { RD.open = true; done({ ok: false }); return; }
           const W = img.naturalWidth, H = img.naturalHeight; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]);
-          apply(true, () => done({ ok: true }));
+          // Coins pas trouvés (08/12/2026, Jérémie : « caler la carte et faire le centrage à la suite, sans sortir ») : la photo
+          // est calée au mieux tout de suite, et « Caler la carte » s'ouvrira juste avant les traits de cette face
+          apply(true, () => done({ ok: !!det.ok, aCaler: !det.ok }));
         } catch (e) { ko(); }
       })); img0.src = r.result; };
       r.readAsDataURL(file);

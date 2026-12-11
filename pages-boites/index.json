@@ -1,0 +1,326 @@
+{
+ "ex16": {
+  "img": "/salle3d/boites/98529.webp",
+  "ratio": 0.553,
+  "kind": "booster",
+  "source": "EX Power Keepers Booster Pack (TCGplayer 98529)"
+ },
+ "ex15": {
+  "img": "/salle3d/boites/98533.webp",
+  "ratio": 0.542,
+  "kind": "booster",
+  "source": "EX Dragon Frontiers Booster Pack (TCGplayer 98533)"
+ },
+ "ex14": {
+  "img": "/salle3d/boites/98566.webp",
+  "ratio": 0.556,
+  "kind": "booster",
+  "source": "EX Crystal Guardians Booster Pack (TCGplayer 98566)"
+ },
+ "ex13": {
+  "img": "/salle3d/boites/98522.webp",
+  "ratio": 0.537,
+  "kind": "booster",
+  "source": "EX Holon Phantoms Booster Pack (TCGplayer 98522)"
+ },
+ "ex12": {
+  "img": "/salle3d/boites/98557.webp",
+  "ratio": 0.561,
+  "kind": "booster",
+  "source": "EX Legend Maker Booster Pack (TCGplayer 98557)"
+ },
+ "ex11": {
+  "img": "/salle3d/boites/98944.webp",
+  "ratio": 0.547,
+  "kind": "booster",
+  "source": "EX Delta Species Booster Pack (TCGplayer 98944)"
+ },
+ "ex10": {
+  "img": "/salle3d/boites/98577.webp",
+  "ratio": 0.543,
+  "kind": "booster",
+  "source": "EX Unseen Forces Booster Pack (TCGplayer 98577)"
+ },
+ "exu": {
+  "img": "/salle3d/boites/98577.webp",
+  "ratio": 0.543,
+  "kind": "booster",
+  "source": "EX Unseen Forces Booster Pack (TCGplayer 98577)"
+ },
+ "ex9": {
+  "img": "/salle3d/boites/98546.webp",
+  "ratio": 0.553,
+  "kind": "booster",
+  "source": "EX Emerald Booster Pack (TCGplayer 98546)"
+ },
+ "ex8": {
+  "img": "/salle3d/boites/98562.webp",
+  "ratio": 0.559,
+  "kind": "booster",
+  "source": "EX Deoxys Booster Pack (TCGplayer 98562)"
+ },
+ "ex6": {
+  "img": "/salle3d/boites/98946.webp",
+  "ratio": 0.554,
+  "kind": "booster",
+  "source": "EX FireRed & LeafGreen Booster Pack (TCGplayer 98946)"
+ },
+ "ex5": {
+  "img": "/salle3d/boites/98595.webp",
+  "ratio": 0.562,
+  "kind": "booster",
+  "source": "EX Hidden Legends Booster Pack (TCGplayer 98595)"
+ },
+ "ex4": {
+  "img": "/salle3d/boites/98550.webp",
+  "ratio": 0.553,
+  "kind": "booster",
+  "source": "EX Team Magma vs Team Aqua Booster Pack (TCGplayer 98550)"
+ },
+ "ex3": {
+  "img": "/salle3d/boites/98519.webp",
+  "ratio": 0.524,
+  "kind": "booster",
+  "source": "EX Dragon Booster Pack (TCGplayer 98519)"
+ },
+ "ex2": {
+  "img": "/salle3d/boites/98565.webp",
+  "ratio": 0.55,
+  "kind": "booster",
+  "source": "EX Sandstorm Booster Pack (TCGplayer 98565)"
+ },
+ "ex1": {
+  "img": "/salle3d/boites/98558.webp",
+  "ratio": 0.55,
+  "kind": "booster",
+  "source": "EX Ruby and Sapphire Booster Pack (TCGplayer 98558)"
+ },
+ "swsh12tg": {
+  "img": "/salle3d/boites/283401.webp",
+  "ratio": 0.914,
+  "kind": "etb",
+  "source": "Silver Tempest Elite Trainer Box (TCGplayer 283401), parent set"
+ },
+ "swsh11tg": {
+  "img": "/salle3d/boites/277335.webp",
+  "ratio": 0.908,
+  "kind": "etb",
+  "source": "Lost Origin Elite Trainer Box (TCGplayer 277335), parent set"
+ },
+ "swsh10tg": {
+  "img": "/salle3d/boites/265527.webp",
+  "ratio": 0.905,
+  "kind": "etb",
+  "source": "Astral Radiance Elite Trainer Box (TCGplayer 265527), parent set"
+ },
+ "swsh9tg": {
+  "img": "/salle3d/boites/256138.webp",
+  "ratio": 0.905,
+  "kind": "etb",
+  "source": "Brilliant Stars Elite Trainer Box (TCGplayer 256138), parent set"
+ },
+ "swsh12-5gg": {
+  "img": "/salle3d/boites/453470.webp",
+  "ratio": 0.906,
+  "kind": "etb",
+  "source": "Crown Zenith Elite Trainer Box (TCGplayer 453470), parent set"
+ },
+ "swsh4-5sv": {
+  "img": "/salle3d/boites/228821.webp",
+  "ratio": 0.907,
+  "kind": "etb",
+  "source": "Shining Fates Elite Trainer Box (TCGplayer 228821), parent set"
+ },
+ "sma": {
+  "img": "/salle3d/boites/194729.webp",
+  "ratio": 0.915,
+  "kind": "etb",
+  "source": "Hidden Fates Elite Trainer Box (TCGplayer 194729), parent set"
+ },
+ "cel25cc": {
+  "img": "/salle3d/boites/248577.webp",
+  "ratio": 0.55,
+  "kind": "booster",
+  "source": "Celebrations Booster Pack (TCGplayer 248577), parent set"
+ },
+ "2021swsh": {
+  "img": "/salle3d/boites/232748.webp",
+  "ratio": 0.542,
+  "kind": "produit",
+  "source": "McDonald's 25th Anniversary Booster Pack (TCGplayer 232748)"
+ },
+ "2022swsh": {
+  "img": "/pages-boites/2022swsh.webp",
+  "ratio": 0.552,
+  "kind": "produit",
+  "source": "McDonald's 2022 Match & Battle Pack (TCGplayer 282530)"
+ },
+ "2023sv": {
+  "img": "/pages-boites/2023sv.webp",
+  "ratio": 0.548,
+  "kind": "produit",
+  "source": "McDonald's 2023 Match & Battle Pack (TCGplayer 516527)"
+ },
+ "2024sv": {
+  "img": "/pages-boites/2024sv.webp",
+  "ratio": 0.521,
+  "kind": "produit",
+  "source": "McDonald's 2024 Match & Battle Pack (TCGplayer 615609)"
+ },
+ "swsh10-5": {
+  "img": "/pages-boites/swsh10-5.webp",
+  "ratio": 1.046,
+  "kind": "etb",
+  "source": "Pokemon GO Elite Trainer Box (TCGplayer 270708)"
+ },
+ "ecard1": {
+  "img": "/pages-boites/ecard1.webp",
+  "ratio": 0.531,
+  "kind": "booster",
+  "source": "Expedition Booster Pack (TCGplayer 138151)"
+ },
+ "hgss1": {
+  "img": "/pages-boites/hgss1.webp",
+  "ratio": 0.527,
+  "kind": "booster",
+  "source": "HeartGold SoulSilver Booster Pack (TCGplayer 98530)"
+ },
+ "xy0": {
+  "img": "/pages-boites/xy0.webp",
+  "ratio": 0.487,
+  "kind": "produit",
+  "source": "Kalos Starter Deck [Chespin] (TCGplayer 97716)"
+ },
+ "mfb": {
+  "img": "/pages-boites/mfb.webp",
+  "ratio": 0.673,
+  "kind": "produit",
+  "source": "My First Battle [Pikachu & Bulbasaur] (TCGplayer 520781)"
+ },
+ "30th-c": {
+  "img": "/pages-boites/30th-c.webp",
+  "ratio": 0.548,
+  "kind": "produit",
+  "source": "30th Celebration Classic Collection Pack (TCGplayer 704192)"
+ },
+ "tk-dp-m": {
+  "img": "/pages-boites/tk-dp-m.webp",
+  "ratio": 1.267,
+  "kind": "produit",
+  "source": "DP Trainer Kit [Manaphy & Lucario] (TCGplayer 98949)"
+ },
+ "tk-dp-l": {
+  "img": "/pages-boites/tk-dp-m.webp",
+  "ratio": 1.267,
+  "kind": "produit",
+  "source": "DP Trainer Kit [Manaphy & Lucario] (TCGplayer 98949)"
+ },
+ "tk-ex-latio": {
+  "img": "/pages-boites/tk-ex-latio.webp",
+  "ratio": 1.546,
+  "kind": "produit",
+  "source": "EX Trainer Kit [Latias & Latios] (TCGplayer 98950)"
+ },
+ "tk-ex-latia": {
+  "img": "/pages-boites/tk-ex-latio.webp",
+  "ratio": 1.546,
+  "kind": "produit",
+  "source": "EX Trainer Kit [Latias & Latios] (TCGplayer 98950)"
+ },
+ "tk-ex-p": {
+  "img": "/pages-boites/tk-ex-p.webp",
+  "ratio": 1.485,
+  "kind": "produit",
+  "source": "EX Trainer Kit 2 [Plusle & Minun] (TCGplayer 98951)"
+ },
+ "tk-ex-m": {
+  "img": "/pages-boites/tk-ex-p.webp",
+  "ratio": 1.485,
+  "kind": "produit",
+  "source": "EX Trainer Kit 2 [Plusle & Minun] (TCGplayer 98951)"
+ },
+ "tk-xy-latio": {
+  "img": "/pages-boites/tk-xy-latio.webp",
+  "ratio": 1.115,
+  "kind": "produit",
+  "source": "XY Trainer Kit: Latias & Latios (TCGplayer 98317)"
+ },
+ "tk-xy-latia": {
+  "img": "/pages-boites/tk-xy-latio.webp",
+  "ratio": 1.115,
+  "kind": "produit",
+  "source": "XY Trainer Kit: Latias & Latios (TCGplayer 98317)"
+ },
+ "tk-xy-w": {
+  "img": "/pages-boites/tk-xy-w.webp",
+  "ratio": 1.106,
+  "kind": "produit",
+  "source": "XY Trainer Kit: Bisharp & Wigglytuff (TCGplayer 97792)"
+ },
+ "tk-xy-b": {
+  "img": "/pages-boites/tk-xy-w.webp",
+  "ratio": 1.106,
+  "kind": "produit",
+  "source": "XY Trainer Kit: Bisharp & Wigglytuff (TCGplayer 97792)"
+ },
+ "tk-xy-su": {
+  "img": "/pages-boites/tk-xy-su.webp",
+  "ratio": 1.117,
+  "kind": "produit",
+  "source": "XY Trainer Kit: Pikachu Libre & Suicune (TCGplayer 118797)"
+ },
+ "tk-xy-p": {
+  "img": "/pages-boites/tk-xy-su.webp",
+  "ratio": 1.117,
+  "kind": "produit",
+  "source": "XY Trainer Kit: Pikachu Libre & Suicune (TCGplayer 118797)"
+ },
+ "tk-xy-sy": {
+  "img": "/pages-boites/tk-xy-sy.webp",
+  "ratio": 1.094,
+  "kind": "produit",
+  "source": "XY Trainer Kit: Sylveon & Noivern (TCGplayer 97728)"
+ },
+ "tk-xy-n": {
+  "img": "/pages-boites/tk-xy-sy.webp",
+  "ratio": 1.094,
+  "kind": "produit",
+  "source": "XY Trainer Kit: Sylveon & Noivern (TCGplayer 97728)"
+ },
+ "tk-sm-r": {
+  "img": "/pages-boites/tk-sm-r.webp",
+  "ratio": 1.119,
+  "kind": "produit",
+  "source": "Sun & Moon Trainer Kit: Lycanroc & Alolan Raichu (TCGplayer 152815)"
+ },
+ "tk-sm-l": {
+  "img": "/pages-boites/tk-sm-r.webp",
+  "ratio": 1.119,
+  "kind": "produit",
+  "source": "Sun & Moon Trainer Kit: Lycanroc & Alolan Raichu (TCGplayer 152815)"
+ },
+ "tk-bw-z": {
+  "img": "/pages-boites/tk-bw-z.webp",
+  "ratio": 1.023,
+  "kind": "produit",
+  "source": "BW Trainer Kit (TCGplayer 98640)"
+ },
+ "tk-bw-e": {
+  "img": "/pages-boites/tk-bw-z.webp",
+  "ratio": 1.023,
+  "kind": "produit",
+  "source": "BW Trainer Kit (TCGplayer 98640)"
+ },
+ "tk-hs-g": {
+  "img": "/pages-boites/tk-hs-g.webp",
+  "ratio": 1.158,
+  "kind": "produit",
+  "source": "HGSS Trainer Kit [Gyarados & Raichu] (TCGplayer 98731)"
+ },
+ "tk-hs-r": {
+  "img": "/pages-boites/tk-hs-g.webp",
+  "ratio": 1.158,
+  "kind": "produit",
+  "source": "HGSS Trainer Kit [Gyarados & Raichu] (TCGplayer 98731)"
+ }
+}

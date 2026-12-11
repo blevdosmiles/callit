@@ -105,7 +105,7 @@
     if (ST.dex !== dex) { ST.dex = dex; ST.vue = 'tout'; ST.filtre = 'toutes'; ST.plus = false; ST.tri = 'date'; }
     ensureCameos();
     const nm = speciesName(dex), K = compte(dex), have = K.have, P = plis();
-    const nAll = K.total, nOwn = K.all.filter(x => !x.cam).length, nCam = K.cam;
+    const nOwn = K.all.filter(x => !x.cam).length, nCam = K.cam;
     const hv = l => l.filter(x => have.has(x.c.key)).length;
     const liste = ST.vue === 'cartes' ? K.all.filter(x => !x.cam) : ST.vue === 'cameos' ? K.all.filter(x => x.cam) : K.all;
     const n = hv(liste), tot = liste.length;

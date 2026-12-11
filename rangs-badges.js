@@ -53,46 +53,6 @@ function sceptreSVG(g, M, met, id) {
       ${perle(0, -35.5, 1.8)}
     </g></g>`;
 }
-// Couronne à fleurons ciselés — dessinée dans un repère 0..200 x 0..120, base du bandeau vers y=110
-const crownSVG = function (M, met, st, gemsCol) {
-  const S = (w = 1) => `stroke="${M[2]}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
-  const H = (w = .9, o = .85) => `stroke="${M[0]}" stroke-width="${w}" fill="none" opacity="${o}" stroke-linecap="round"`;
-  // Fleuron : feuille centrale en fer de lance à nervure, deux feuilles latérales enroulées en volute, bague et boule à la base
-  const fleuron = (x, y, k, fonce) => { const mt = fonce ? '#a8761a' : met; return `<g transform="translate(${x} ${y}) scale(${k})">
-    <path d="M0 0C-3-6-11-9-16-14C-21-19-20-27-14-29C-9-30-6-26-8-22C-9-19-12-19-13-21C-12-18-8-16-5-17C-3-12-1-6 0 0z" fill="${mt}" ${S(1)}/>
-    <path d="M0 0C3-6 11-9 16-14C21-19 20-27 14-29C9-30 6-26 8-22C9-19 12-19 13-21C12-18 8-16 5-17C3-12 1-6 0 0z" fill="${mt}" ${S(1)}/>
-    <path d="M-14-27C-17-25-17-20-13-17" ${H()}/><path d="M14-27C17-25 17-20 13-17" ${H(.9, .5)}/>
-    <path d="M0-2C-6-12-8-22-6-32C-5-38-2-44 0-48C2-44 5-38 6-32C8-22 6-12 0-2z" fill="${mt}" ${S(1.1)}/>
-    <path d="M0-6V-44" stroke="${M[2]}" stroke-width=".8" opacity=".75"/><path d="M-1.6-10C-3.6-20-3.8-30-1.4-41" ${H(1)}/>
-    <path d="M-4-22C-2-24-1-27 0-30M4-22C2-24 1-27 0-30" stroke="${M[2]}" stroke-width=".6" fill="none" opacity=".6"/>
-    <ellipse cx="0" cy="-2" rx="6.5" ry="3" fill="${mt}" ${S(.9)}/><path d="M-5-3h10" ${H(.7)}/>
-    <circle cx="0" cy="-50.5" r="3.4" fill="#f7f2e6" ${S(.8)}/><circle cx="-1" cy="-51.6" r="1.1" fill="#fff"/>
-  </g>`; };
-  // Pointe intermédiaire : tige fine avec deux petites feuilles et une perle
-  const perle = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})">
-    <path d="M0 0C-1.6-8-1.6-16 0-24C1.6-16 1.6-8 0 0z" fill="${met}" ${S(.8)}/>
-    <path d="M0-8C-4-10-7-14-7-18C-4-16-1-13 0-10zM0-8C4-10 7-14 7-18C4-16 1-13 0-10z" fill="${met}" ${S(.7)}/>
-    <circle cx="0" cy="-27.5" r="3.6" fill="#f7f2e6" ${S(.8)}/><circle cx="-1.1" cy="-28.6" r="1.2" fill="#fff"/></g>`;
-  // Arc du haut du bandeau (perspective) : y(x)
-  const yb = x => 70 + 11 * (1 - ((x - 100) / 92) ** 2), yk = x => 70 - 12 * (1 - ((x - 100) / 92) ** 2);
-  const fl = [[16, .78], [58, .95], [100, 1.12], [142, .95], [184, .78]];
-  const pe = [[37, .8], [79, .9], [121, .9], [163, .8]];
-  // Fond (intérieur du bandeau visible) + fleurons de l'arrière, plus sombres
-  const back = `<path d="M8 70Q100 46 192 70L192 66Q100 40 8 66z" fill="${M[2]}"/>`;
-  const fBack = [[37, .62], [79, .72], [121, .72], [163, .62]].map(([x, k]) => fleuron(x, yk(x) + 2, k, 1)).join('');
-  // Bandeau : galbé, cordelette torsadée en haut et en bas, chatons sertis
-  const band = `<path d="M8 70Q100 92 192 70L192 94Q100 116 8 94z" fill="${met}" ${S(1.4)}/>`;
-  const corde = (yo) => Array.from({ length: 30 }, (_, k) => { const x = 11 + k * 6.1, y = yo + 11 * (1 - ((x - 100) / 92) ** 2) * 1.0; return `<path d="M${x - 2.4} ${y + 1.2}Q${x} ${y - 2.2} ${x + 2.6} ${y - .6}" stroke="${M[2]}" stroke-width=".9" fill="none"/>`; }).join('');
-  const chaton = (x, c, forme) => { const y = 82 + 11 * (1 - ((x - 100) / 92) ** 2);
-    const pierre = forme === 'o' ? `<ellipse cx="${x}" cy="${y}" rx="7" ry="5.6" fill="${c[2]}"/><path d="M${x - 7} ${y}A7 5.6 0 0 1 ${x + 7} ${y}L${x + 3.5} ${y + .6}H${x - 3.5}z" fill="${c[1]}"/><path d="M${x - 3.6} ${y - 2.6}h7.2l1.4 3h-10z" fill="${c[0]}"/><path d="M${x - 4} ${y - 3.4}l1.8-.9" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/>`
-      : `<path d="M${x} ${y - 6.4}L${x + 5.4} ${y}L${x} ${y + 6.4}L${x - 5.4} ${y}z" fill="${c[2]}"/><path d="M${x} ${y - 6.4}L${x + 5.4} ${y}H${x - 5.4}z" fill="${c[1]}"/><path d="M${x} ${y - 3}L${x + 2.4} ${y}H${x - 2.4}z" fill="${c[0]}"/>`;
-    return `<ellipse cx="${x}" cy="${y}" rx="${forme === 'o' ? 9 : 8}" ry="${forme === 'o' ? 7.6 : 8.6}" fill="${met}" ${S(.9)}/>${pierre}${[-1, 1].map(sg => `<circle cx="${x + sg * (forme === 'o' ? 9.6 : 8.4)}" cy="${y}" r="1.4" fill="#f7f2e6" ${S(.4)}/>`).join('')}`; };
-  const gemmes = `${chaton(30, gemsCol.b, 'l')}${chaton(65, gemsCol.v, 'o')}${chaton(100, gemsCol.r, 'o')}${chaton(135, gemsCol.v, 'o')}${chaton(170, gemsCol.b, 'l')}`;
-  const ciselure = `<path d="M12 73.5Q100 95.5 188 73.5M12 90.5Q100 112.5 188 90.5" ${H(1.1, .9)}/>`;
-  const front = fl.map(([x, k]) => fleuron(x, yb(x) + 2, k)).join('') + pe.map(([x, k]) => perle(x, yb(x) + 1.5, k)).join('');
-  return back + fBack + front + band + corde(70) + corde(91) + ciselure + gemmes;
-};
-
 // Diadème en filigrane (inspiré de la 2e photo de Jérémie) : repère 0..200 en x, bandeau en bas à y 100..110
 const tiaraSVG = function (M, met, ruby) {
   const R = ruby || ['#ff7a8a', '#d01c35', '#6e0716'];
@@ -173,22 +133,6 @@ const badgeSVG = function (i, size, sceptre, photo, nom) { // nom === false : sa
     for (let k = 0; k < 7; k++) { const t = k / 6, x = -22 - 38 * Math.sin(t * 1.9) * (1 - t * .25), y = 116 - 76 * t, sz = 1 - t * .35;
       out += feuilleL(x - 1, y, -60 + t * 40, sz) + feuilleL(x + 2, y - 3, 30 + t * 20, sz * .9); if (k % 2) out += `<circle cx="${x + 4}" cy="${y + 2}" r="1.6" fill="#c8203a" stroke="${M[2]}" stroke-width=".4"/>`; }
     return `<g transform="translate(80 0) scale(${sg} 1)">${out}</g>`; }).join('');
-  const GEM = { r: ['#ff8a9b', '#d8263f', '#7d0d1f'], v: ['#8be3b3', '#25a067', '#0b4d2f'], b: ['#9cd0ff', '#2f7fd0', '#123f73'] };
-  // Trois grosses pierres taillées serties sur le haut de l'écusson (remplace la couronne, demande du 29/11)
-  const pierreTaillee = (x, y, rx, ry, c) => { const t = k => teinte(c, k), pts = [];
-    for (let k = 0; k < 8; k++) { const a = -Math.PI / 2 + k * Math.PI / 4; pts.push([x + rx * Math.cos(a), y + ry * Math.sin(a)]); }
-    const tb = pts.map(([px, py]) => [x + (px - x) * .48, y + (py - y) * .48 - ry * .08]);
-    const tons = [.35, .1, -.25, -.45, -.3, -.05, .2, .45];
-    let f = `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${t(-.4)}"/>`;
-    for (let k = 0; k < 8; k++) { const p1 = pts[k], p2 = pts[(k + 1) % 8], q1 = tb[k], q2 = tb[(k + 1) % 8];
-      f += `<path d="M${p1}L${p2}L${q2}L${q1}z" fill="${t(tons[k])}"/>`; }
-    f += `<path d="M${tb.map(p => p.join(' ')).join('L')}z" fill="${t(.25)}"/><path d="M${tb[7].join(' ')}L${tb[0].join(' ')}L${tb[1].join(' ')}L${x} ${y - ry * .08}z" fill="${t(.55)}"/>`;
-    f += `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="none" stroke="${t(-.65)}" stroke-width=".8"/><path d="M${x - rx * .55} ${y - ry * .55}l${rx * .22} ${-ry * .12}" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".9"/>`;
-    return f; };
-  const serti = (x, y, rx, ry, c) => `<path d="M${x - rx - 4} ${y + ry * .35}C${x - rx - 9} ${y + ry + 6} ${x - rx * .3} ${y + ry + 7} ${x} ${y + ry + 9}C${x + rx * .3} ${y + ry + 7} ${x + rx + 9} ${y + ry + 6} ${x + rx + 4} ${y + ry * .35}" fill="${met}" stroke="${M[2]}" stroke-width=".9"/>`
-    + `<ellipse cx="${x}" cy="${y}" rx="${rx + 2.6}" ry="${ry + 2.4}" fill="${met}" stroke="${M[2]}" stroke-width="1"/><ellipse cx="${x}" cy="${y}" rx="${rx + 1.4}" ry="${ry + 1.2}" fill="none" stroke="${M[0]}" stroke-width=".6" opacity=".8"/>`
-    + pierreTaillee(x, y, rx, ry, c)
-    + [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sy]) => `<path d="M${x + sx * rx * .78} ${y + sy * ry * .82}l${sx * 3.2} ${sy * 2.6}l${sx * -.6} ${sy * -3.4}z" fill="${met}" stroke="${M[2]}" stroke-width=".5"/>`).join('');
   // Diadème en filigrane posé sur le haut plat de l'écusson, bandeau à la largeur du cadre
   const couronne = () => { const c = i === 9 ? (sceptre || '#8e5bd6') : '#d01c35';
     return `<g transform="translate(20 -51.5) scale(.6)">${tiaraSVG(M, met, [teinte(c, .45), c, teinte(c, -.55)])}</g>`; };

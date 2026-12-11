@@ -5,7 +5,7 @@
 
 import { analyse, nettoyer, tropDEnvois } from './analyse.js';
 import { routeAlerte, verifierAlertes } from './alertes.js';
-import { modererTout } from './moderation.js';
+import { modererTout, routeModeration } from './moderation.js';
 import { envoyerRappels, annoncerSorties } from './rappels.js';
 import { routeEbay } from './ebay.js';
 import { menage } from './limites.js';
@@ -131,6 +131,10 @@ const coeur = {
     const al = routeAlerte(request, env, url, ctx, tropDEnvois);
     if (al) return al;
 
+    // L'équipe vérifie que le contrôle automatique du Social répond (cloudflare/moderation.js)
+    const mo = routeModeration(request, env, url, tropDEnvois);
+    if (mo) return mo;
+
     // Copie d'une image de carte pour lire ses couleurs (nébuleuse de la fiche et du Top 5) : certains hébergeurs d'images
     // (CardCorpus) ne permettent pas à la page de lire les pixels ; seulement les hébergeurs d'images de cartes déjà utilisés.
     if (url.pathname === '/api/image' && request.method === 'GET') return copieImage(url, ctx);
@@ -202,6 +206,6 @@ export default {
   async scheduled(event, env, ctx) {
     if (event.cron === '23 * * * *') { ctx.waitUntil(nettoyer(env)); ctx.waitUntil(envoyerRappels(env)); ctx.waitUntil(annoncerSorties(env)); ctx.waitUntil(menage(env).catch(() => {})); } // rappels « Me prévenir » : seulement à 18 h (Paris)
     ctx.waitUntil(verifierAlertes(env));
-    ctx.waitUntil(modererTout(env).catch(() => {})); // photos et textes du Social (cloudflare/moderation.js), sans les secrets : ne fait rien
+    ctx.waitUntil(modererTout(env, event.scheduledTime).catch(() => {})); // photos et textes du Social (cloudflare/moderation.js), sans les secrets : ne fait rien
   },
 };
