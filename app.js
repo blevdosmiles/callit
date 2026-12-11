@@ -4267,8 +4267,10 @@ async function scanCode(file, cands, opt) {
       for (const psm of ['11', '6']) {
         await w.setParameters({ tessedit_pageseg_mode: psm });
         const raw = (await w.recognize(c)).data.text || '', T = codeNorm(raw);
-        // Avec la barre : « 4/102 » (Pokémon), chiffres mal lus corrigés, barre gardée
-        const TS = String(raw).toUpperCase().replace(/O/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/\s+/g, '');
+        /* Avec la barre : « 4/102 » (Pokémon), chiffres mal lus corrigés, barre gardée. Les espaces autour de la barre sont
+           retirés, les autres gardés : tout recoller faisait de « 070/193 ©2025 » « 070/1930025 », qui ne correspondait plus
+           (même chose devant : « Rni0 070/193 » → « RN10070/193 »), 11/12/2026. */
+        const TS = String(raw).toUpperCase().replace(/O/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ');
         const ok = motifs.filter(([, re]) => re.test(re.slash ? TS : T)).map(x => x[0]);
         if (ok.length === 1) { found = ok[0]; break; }
       }
