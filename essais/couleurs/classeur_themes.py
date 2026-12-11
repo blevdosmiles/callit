@@ -12,7 +12,23 @@ S, E, CO = np.vstack(S), np.vstack(E), np.vstack(CO); Z = (S - S.mean(0)) / S.st
 PLEIN = {'Illustration rare', 'Special illustration rare', 'Ultra Rare', 'Hyper rare', 'Shiny Ultra Rare', 'Mega Hyper Rare', 'Black White Rare',
          'Full Art Trainer', 'Character Rare', 'Character Super Rare'}
 def poke(k): return bool(D['cards'][k].get('dex'))  # classiques : Pokémon seulement (dresseurs et énergies n'ont pas de décor)
-def fam(k): c = D['cards'][k]; return 'pleine' if c.get('r') is not None and D['rars'][c['r']] in PLEIN else 'classique'
+GROUPES = {'AR': {'Illustration rare', 'Character Rare'}, 'SIR': {'Special illustration rare', 'Character Super Rare'},
+           'dorées': {'Hyper rare', 'Mega Hyper Rare', 'Secret Rare'},
+           'ex et V': {'Double rare', 'Holo Rare V', 'Holo Rare VMAX', 'Holo Rare VSTAR', 'Ultra Rare', 'Shiny Ultra Rare', 'Full Art Trainer',
+                       'Black White Rare', 'Mega Attack Rare', 'Futuristic Rare', 'Shiny rare V', 'Shiny rare VMAX', 'Triple Rare'}}
+def fam(k):  # tri par rareté demandé par Jérémie (11/12) : communes / ex et V / AR / SIR / dorées
+    c = D['cards'][k]; r = D['rars'][c['r']] if c.get('r') is not None else ''
+    for g, rs in GROUPES.items():
+        if r in rs and g != 'ex et V': return g
+    n = c['n'].get('en', '')
+    if n.endswith('VMAX'): return 'VMAX'  # idée de Jérémie (11/12) : les VMAX à part
+    if n.endswith('VSTAR'): return 'VSTAR'
+    if n.endswith(' V'): return 'V'
+    if n.endswith((' ex', '-EX', ' EX', ' GX', '-GX')): return 'ex et GX'
+    if r in GROUPES['ex et V']: return 'ex et GX'
+    return 'communes'
+MIN = int(os.environ.get('MIN', 4))
+RAR = [x for x in os.environ.get('RAR', 'communes,ex et GX,V,VMAX,VSTAR,AR,SIR,dorées').split(',') if x]
 def clair(j): r, g, b = CO[j, :3]; return colorsys.rgb_to_hls(r, g, b)[1]
 def sets_id(k): return D['sets'][D['cards'][k]['s']]['id']
 random.seed(3)
@@ -24,18 +40,19 @@ SEUIL = float(os.environ.get('SEUIL', 1.5))
 best = {k: int(np.argmax(Z[POS[k]])) for k in COLL}
 groupes = {}
 for k in COLL:
-    if fam(k) == 'classique' and not poke(k): continue
+    if fam(k) not in RAR: continue
+    if fam(k) == 'communes' and not poke(k): continue
     if Z[POS[k], best[k]] < SEUIL: continue  # thème pas assez net : la carte va dans « Divers » (Halloween sans citrouille, 11/12)
     groupes.setdefault((best[k], fam(k)), []).append(k)
 pages = []
 for (t, f), ks in sorted(groupes.items(), key=lambda x: -len(x[1])):
-    if len(ks) < 4: continue
+    if len(ks) < MIN: continue
     ks = sorted(ks, key=lambda k: -Z[POS[k], t])
     while ks:
         p, ks = ks[:9], ks[9:]
-        if len(p) < 4: break
+        if len(p) < MIN: break
         m = E[[POS[k] for k in p]].mean(0); m /= np.linalg.norm(m)
-        cand = [k for k in I if k not in COLL and fam(k) == f and (f == 'pleine' or poke(k)) and Z[POS[k], t] > 1.5]
+        cand = [k for k in I if k not in COLL and fam(k) == f and (f != 'communes' or poke(k)) and Z[POS[k], t] > 1.5]
         cand = sorted(cand, key=lambda k: -(E[POS[k]] @ m + .05 * Z[POS[k], t]))
         noms = {D['cards'][k]['n']['en'] for k in p}; sug = []
         for k in cand:
