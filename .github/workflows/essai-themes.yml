@@ -1,0 +1,51 @@
+name: Essai thèmes toute la base
+# Une fois : ~70 thèmes + empreinte + couleurs de toutes les cartes Pokémon anglaises (fil « Ranger les classeurs par couleur »).
+# 12 morceaux en parallèle, puis un job qui pousse les résultats. À retirer avant toute fusion.
+on:
+  push:
+    branches: [claude/project-thread-dopch7]
+    paths: [essais/couleurs/themes.py, .github/workflows/essai-themes.yml]
+permissions:
+  contents: write
+jobs:
+  part:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: claude/project-thread-dopch7
+          sparse-checkout: |
+            essais/couleurs/themes.py
+            data/cards.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q numpy pillow transformers
+      - run: python essais/couleurs/themes.py ${{ matrix.part }} 12
+      - uses: actions/upload-artifact@v4
+        with:
+          name: themes-${{ matrix.part }}
+          path: essais/couleurs/themes/
+  pousser:
+    needs: part
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: claude/project-thread-dopch7
+      - uses: actions/download-artifact@v4
+        with:
+          path: essais/couleurs/themes
+          merge-multiple: true
+      - run: |
+          ls -la essais/couleurs/themes
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add essais/couleurs/themes
+          git commit -m "Essai thèmes : résultats" && git pull --rebase && git push
