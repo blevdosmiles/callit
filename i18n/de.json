@@ -1261,6 +1261,7 @@
 "Décocher les {#} cartes cochées ?": "Die {#} ausgewählten Karten abwählen?",
 "Déconnecter": "Trennen",
 "Déconnecté. Ta collection reste sur cet appareil.": "Abgemeldet. Deine Sammlung bleibt auf diesem Gerät.",
+"Découvrir": "Entdecken",
 "Défaut": "Mangel",
 "Défaut n° {0}": "Mangel Nr. {0}",
 "Défaut oublié": "Übersehener Mangel",
@@ -3708,6 +3709,7 @@
 "Tu as toutes ses cartes.": "Du hast alle Karten.",
 "Tu as utilisé toutes tes lectures IA offertes. Merci d’avoir testé !": "Du hast alle kostenlosen KI-Lesungen genutzt. Danke fürs Testen!",
 "Tu as voté {0}.": "Du hast mit {0} gestimmt.",
+"Tu as vu toutes les publications des membres. La suite : des cartes à découvrir.": "Du hast alle Beiträge der Mitglieder gesehen. Weiter geht es mit Karten zum Entdecken.",
 "Tu as {#} cartes de ce set": "Du hast {#} Karten aus diesem Set",
 "Tu choisis l'onglet du live ; rien n'est lu tant que tu ne cliques pas": "Du wählst den Tab des Lives; nichts wird gelesen, bevor du klickst",
 "Tu collectionnes pour quoi ?": "Warum sammelst du?",
@@ -4730,11 +4732,5 @@
 "✦ Lire avec l’IA": "✦ Mit KI lesen",
 "✦ Lot avec l’IA": "✦ Lot mit KI",
 "✦ Pré-gradation": "✦ Vor-Grading",
-"✦ Pré-gradation (autre face)": "✦ Vor-Grading (andere Seite)",
-"Le centrage de la carte affichée derrière.": "Die Zentrierung der Karte im Hintergrund.",
-"Lecture IA de la carte…": "KI liest die Karte…",
-"Je crois voir {0}… je vérifie.": "Ich glaube, ich sehe {0} … ich prüfe.",
-"Je regarde le live : {0} images lues, pas encore de carte reconnue.": "Ich schaue den Live: {0} Bilder gelesen, noch keine Karte erkannt.",
-"Promos seulement ({0})": "Nur Promos ({0})",
-"Lecture IA si la carte n’est pas reconnue": "KI-Lesung, wenn die Karte nicht erkannt wird"
+"✦ Pré-gradation (autre face)": "✦ Vor-Grading (andere Seite)"
 }

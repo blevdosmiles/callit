@@ -1261,6 +1261,7 @@
 "Décocher les {#} cartes cochées ?": "Deselezionare le {#} carte selezionate?",
 "Déconnecter": "Disconnetti",
 "Déconnecté. Ta collection reste sur cet appareil.": "Disconnesso. La tua collezione resta su questo dispositivo.",
+"Découvrir": "Scopri",
 "Défaut": "Difetto",
 "Défaut n° {0}": "Difetto n. {0}",
 "Défaut oublié": "Difetto dimenticato",
@@ -3708,6 +3709,7 @@
 "Tu as toutes ses cartes.": "Hai tutte le sue carte.",
 "Tu as utilisé toutes tes lectures IA offertes. Merci d’avoir testé !": "Hai usato tutte le letture IA offerte. Grazie per aver provato!",
 "Tu as voté {0}.": "Hai votato {0}.",
+"Tu as vu toutes les publications des membres. La suite : des cartes à découvrir.": "Hai visto tutti i post dei membri. Ora: carte da scoprire.",
 "Tu as {#} cartes de ce set": "Hai {#} carte di questo set",
 "Tu choisis l'onglet du live ; rien n'est lu tant que tu ne cliques pas": "Scegli la scheda della live; non viene letto nulla finché non clicchi",
 "Tu collectionnes pour quoi ?": "Perché collezioni?",
@@ -4730,11 +4732,5 @@
 "✦ Lire avec l’IA": "✦ Leggi con l'IA",
 "✦ Lot avec l’IA": "✦ Lotto con l'IA",
 "✦ Pré-gradation": "✦ Pre-gradazione",
-"✦ Pré-gradation (autre face)": "✦ Pre-gradazione (altro lato)",
-"Le centrage de la carte affichée derrière.": "La centratura della carta mostrata dietro.",
-"Lecture IA de la carte…": "Lettura IA della carta…",
-"Je crois voir {0}… je vérifie.": "Mi sembra di vedere {0}… controllo.",
-"Je regarde le live : {0} images lues, pas encore de carte reconnue.": "Guardo il live: {0} immagini lette, ancora nessuna carta riconosciuta.",
-"Promos seulement ({0})": "Solo promo ({0})",
-"Lecture IA si la carte n’est pas reconnue": "Lettura IA se la carta non è riconosciuta"
+"✦ Pré-gradation (autre face)": "✦ Pre-gradazione (altro lato)"
 }

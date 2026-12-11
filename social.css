@@ -384,3 +384,7 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-part:hover { color: var(--ink); }
 @media (min-width: 720px) { .so-scene { padding: 22px 24px 24px; } }
 @media (prefers-reduced-motion: reduce) { .so-scene .so-tilt { transition: none; } }
+
+/* « Pour toi » (11/12/2026) : passage des publications des membres aux fiches Découvrir */
+.so-sep { display: flex; align-items: center; gap: 10px; margin: 6px 4px; color: var(--muted); text-align: center; }
+.so-sep::before, .so-sep::after { content: ''; flex: 1; height: 1px; background: var(--line); }
