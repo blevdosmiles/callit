@@ -205,9 +205,6 @@ function myGames() {
   const j = Array.isArray(S.jeux) ? S.jeux : [];
   return Object.keys(GAMES).filter(k => k === GAME || j.includes(k));
 }
-function gameSwitch(cls = '') {
-  return `<label class="gamesel ${cls}"><span class="sr">Jeu de cartes</span><select data-act="game" aria-label="Jeu de cartes">${shownGames().map(([k, g]) => `<option value="${k}" ${k === (switching || GAME) ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label>`;
-}
 let DB = null, CARDS = [], BYKEY = new Map(), RATES = { rates: { EUR: 1 }, approx: true, date: '' };
 
 const nameTight = s => String(s || '').replace(/[\s\-‐-]+/g, '');
@@ -297,6 +294,9 @@ const GAME_MEM = new Map(); // jeu → { g, db, fichier, cards, bykey, prix, dup
 const GAME_MEM_MAX = 2;     // le jeu affiché et le précédent (3 jeux dont Magic : plus de 150 Mo, trop pour un petit téléphone)
 // Applis des stores : elles lisent le format de l'appli à partir de la version 2 de natif.js (sinon les fichiers d'origine)
 const NATIF = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+// Applis des stores : la page tourne sur l'appareil, mais img/, salle3d/… ne sont pas livrés avec l'appli (trop lourds) :
+// une image du site doit donc être demandée au site (07/12/2026, photos des Sorties cassées dans l'appli Android)
+const surSite = u => NATIF && typeof u === 'string' && u && !/^(https?:|data:|blob:|\/\/)/.test(u) ? 'https://callitcards.com/' + u.replace(/^\.?\//, '') : u;
 const APPLI_OK = !NATIF || !!(window.CallItNatif && window.CallItNatif.donnees >= 2);
 const getJson = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
 // La base d'un jeu : au format de l'appli si le site l'a (même règle que demarrage.js), sinon le fichier d'origine
@@ -426,11 +426,13 @@ function migrateKeys() {
   if (fix(wish.items)) saveWish();
 }
 
-/* Cartes vendues sur Cardmarket mais absentes de TCGdex (data/cm_extra.json) : nom, cote et lien direct, sans image */
+/* Cartes vendues sur Cardmarket mais absentes de TCGdex (data/cm_extra.json) : nom, cote et lien direct ; image CardCorpus du
+   même produit Cardmarket quand elle existe (data/cm_extra_images.json, outils/verifier_images.py) */
 let cmExtraN = 0;
 function loadCmExtra(b) {
   if (!b || b.extra) return; b.extra = true;
-  Promise.all([fetch('data/cm_extra.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null), loadPricesPlus()]).then(([j, pp]) => {
+  Promise.all([fetch('data/cm_extra.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null), loadPricesPlus(),
+    fetch('data/cm_extra_images.json').then(r => r.ok ? r.json() : null).catch(() => null)]).then(([j, pp, xi]) => {
     if (!j || !j.items) { b.extra = false; return; }
     const DB = b.db, CARDS = b.cards, BYKEY = b.bykey; // les cartes du jeu Pokémon, même si on a changé de jeu entre-temps
     const sets = new Map();
@@ -441,6 +443,7 @@ function loadCmExtra(b) {
       if (pp && pp.has(id)) for (const f of ['low', 'trend', 'avg30', 'avg7', 'avg1', 'trendHolo']) vals[f] = pp.get(id, f); // prix du jour
       const c = { n: { en: name }, att, num: '', s: DB.sets.indexOf(set), cm: id, x: true, p: DB.priceFields.map(f => vals[f] || 0), idx: -1, set, langs: [],
         hay: norm(name + ' | ' + (NAME_ALIAS[name] || '') + ' | ' + set.name.en + ' | ' + att + ' | ' + nameTight(name) + ' | ' + name.replace(/^M(?=[A-Z][a-z])/, 'M ')), key: 'cm:' + id, numN: '' };
+      if (xi && xi.cc && xi.cc[id]) c.cc = xi.cc[id];
       CARDS.push(c); BYKEY.set(c.key, c); b.extraN++;
     }
     // Nom anglais Cardmarket des dresseurs japonais (scan : même carte dans un set japonais sans image, voir scanSoeurs)
@@ -692,7 +695,12 @@ function speciesName(dex) {
   return SPL.best.get(+dex) || SPL.best.get(String(dex)) || DB.species[dex] || '';
 }
 const latin = t => t && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0e00-\u0e7f]/.test(t);
-function setName(s, lang) { const n = s.name; return (lang && n[lang]) || n[S.nameLang] || (UI === 'fr' ? n.fr || n.en : n.en || n.fr) || (latin(n.ja) ? n.ja : '') || n.id || n.ja || Object.values(n)[0] || s.id; }
+/* Set japonais récent sans nom français ni anglais : le code imprimé en bas à gauche de la carte (« M2a », « SV2a », « S12a »)
+   plutôt que le nom japonais (Jérémie, 11/12/2026 : « si c'est écrit M2a sur la carte, on suggère M2a » ; « MEGAドリームex » se
+   lisait « 4ex »). Les sets d'avant Noir et Blanc n'ont pas de code imprimé : ils gardent leur nom. */
+const SET_CODE_SERIES = new Set(['BW', 'XY', 'SM', 'S', 'SV', 'M']);
+const setCode = s => (s && s.reg === 'ja' && SET_CODE_SERIES.has(s.serie) ? s.id : '');
+function setName(s, lang) { const n = s.name; return (lang && n[lang]) || n[S.nameLang] || (UI === 'fr' ? n.fr || n.en : n.en || n.fr) || setCode(s) || (latin(n.ja) ? n.ja : '') || n.id || n.ja || Object.values(n)[0] || s.id; }
 const year = s => (s.date || '').slice(0, 4);
 // np : numéro tel qu'imprimé (« 286/SM-P », « No. 025 ») ; nn : carte sans numéro imprimé (promos japonaises CardCorpus, 04/12/2026)
 const numLabel = c => c.x ? (c.att || '').slice(0, 28) : c.nn ? tr('Sans numéro') : c.np ? c.np : c.num + (PKM && (c.tot || c.set.count) ? '/' + (c.tot || c.set.count) : '');
@@ -752,13 +760,14 @@ const imgMask = c => { if (!PKM || !IMGS || !IMGS.mask || IMGS.cards !== DB.gene
 // 2e source (pokemontcg.io) : seulement les images relevées dans data/images.json, où chaque carte a été vérifiée
 const ptcgPath = c => (imgMask(c) != null && IMGS.ptcg && IMGS.ptcg[c.idx]) || null;
 // 3e source (CardCorpus, base ouverte) : cartes sans image ailleurs, reliées par leur produit Cardmarket dans data/images.json
-const ccId = c => (imgMask(c) != null && IMGS.cc && IMGS.cc[c.idx]) || null;
+// Carte hors base (cm_extra) : l'image CardCorpus de son produit Cardmarket (data/cm_extra_images.json, c.cc)
+const ccId = c => c.x ? c.cc || null : (imgMask(c) != null && IMGS.cc && IMGS.cc[c.idx]) || null;
 // Image d'un autre set : la même carte, avec le même dessin, imprimée ailleurs. Seulement pour une carte qui n'a aucune
 // image à elle, et seulement les cas relevés dans data/images.json (alt : rang de la carte → rang de celle qui prête son image).
 const altCard = c => { const j = imgMask(c) != null && IMGS.alt ? IMGS.alt[c.idx] : null; const o = j == null ? null : CARDS[j]; return o && o !== c && o.idx === j && (imgMask(o) > 0 || ptcgPath(o) || ccId(o)) ? o : null; };
-const hasImg = c => { if (c.x) return false; if (!PKM) return !!c.im; const m = imgMask(c); return m == null || m > 0 || !!ptcgPath(c) || !!ccId(c) || !!altCard(c); };
+const hasImg = c => { if (c.x) return !!c.cc; if (!PKM) return !!c.im; const m = imgMask(c); return m == null || m > 0 || !!ptcgPath(c) || !!ccId(c) || !!altCard(c); };
 function imgOrder(c, want, force) {
-  if (c.x) return [];
+  if (c.x) return c.cc && !imgBad.has(c.key + '|cc') ? ['cc'] : [];
   if (!PKM) return c.im ? ['x', ...(DB.fullImage ? ['t'] : [])].filter(l => !imgBad.has(c.key + '|' + l)) : [];
   const base = c.set.reg === 'en' ? ['en', 'fr', 'es', 'it', 'pt', 'de'] : ['ja', 'zh-tw', 'th', 'id', 'ko', 'zh-cn'];
   const m = imgMask(c);
@@ -1350,10 +1359,11 @@ function ctrCourbeBloc() {
   const V = ctrCourbeVu(), mm = V && V.mm ? V.mm.toLocaleString(LOCALE, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) : '';
   const pourquoi = mm ? F('{0} se bombe de {1} mm : le centrage risque d’être faux.', F(CTR_COTE_NOM[V.pire]), mm) : F('La bordure n’a pas la même épaisseur près des coins qu’au milieu : le centrage risque d’être faux.');
   const lp = ctrCourbeLoupe(c, V), vert = V && (V.pire === 'l' || V.pire === 'r');
-  return `<div class="panel ctr-courbe${vert ? ' vert' : ''}"><div class="ctr-courbe-tete"><h2 class="h2">${F('Carte courbée ?')}</h2>${mm ? `<span class="ctr-courbe-mm">${mm} mm</span>` : ''}</div>
+  // 11/12/2026 (Jérémie : « beaucoup trop d'info ») : replié sur une ligne, on l'ouvre pour voir la loupe et les choix
+  return `<details class="panel ctr-courbe${vert ? ' vert' : ''}"${CTR.courbeOuvert ? ' open' : ''}><summary class="ctr-courbe-tete"><h2 class="h2">${F('Carte courbée ?')}</h2>${mm ? `<span class="ctr-courbe-mm">${mm} mm</span>` : ''}<span class="ctr-courbe-voir">${F('Voir')}</span></summary>
     <div class="ctr-courbe-corps">${lp || `<p class="small" style="margin:0">${pourquoi}</p>`}<div class="stack" style="gap:10px">
     <div class="ctr-courbe-choix"><label class="btn small primary">${icon('camera', 16)} ${F('Refaire la photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile3"></label><span class="small">${F('dans un toploader ou sous une vitre')}</span></div>
-    <div class="ctr-courbe-choix"><button class="btn small soft" data-act="ctrcourbeign">${F('Ignorer le centrage')}</button><button class="btn small soft" data-act="ctrcourbenon">${F('Elle est bien plate')}</button></div></div></div></div>`;
+    <div class="ctr-courbe-choix"><button class="btn small soft" data-act="ctrcourbeign">${F('Ignorer le centrage')}</button><button class="btn small soft" data-act="ctrcourbenon">${F('Elle est bien plate')}</button></div></div></div></details>`;
 }
 // Loupe sur le côté qui se bombe le plus : un tiers du côté autour du point le plus écarté, à l'échelle réelle de la photo
 function ctrCourbeLoupe(c, V) {
@@ -1549,12 +1559,12 @@ function viewCentrage(params) {
     ${CTR.img ? '' : ctrNavIntegre()}
     ${okd && res && !res.bad ? '' : `<div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F('Prendre une photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label>
 </div>`}
-    ${CTR.img ? '' : `<div class="note">${F('Prends la carte en photo bien à plat, de face, sur un fond uni. Ajuste ensuite les traits : en bleu les bords de la carte, en vert le cadre de l’illustration. La photo reste sur ton appareil.')}</div>${ctrBascule('analyser')}`}
+    ${CTR.img ? '' : `<div class="note">${F('Prends la carte en photo bien à plat, de face, sur un fond uni. Ajuste ensuite les traits : en blanc les bords de la carte, en vert le cadre de l’illustration. La photo reste sur ton appareil.')}</div>${ctrBascule('analyser')}`}
     ${CTR.img ? `${res && !res.bad ? ctrCourbeBloc() : ''}${res && !res.bad && !okd ? `<div class="panel stack ctr-check" style="gap:8px"><b style="font-size:var(--t-m)">${F('Vérifie les contours')}</b>
-      <ol class="rd-steps"><li>${F('Les traits bleus suivent les bords de la carte.')}</li><li>${F('Les traits verts suivent le cadre de l’illustration.')}</li><li>${F('Un trait décalé ? Touche-le et fais-le glisser.')}</li></ol>
+      <ol class="rd-steps"><li>${F('Les traits blancs suivent les bords de la carte.')}</li><li>${F('Les traits verts suivent le cadre de l’illustration.')}</li><li>${F('Un trait décalé ? Touche-le et fais-le glisser.')}</li></ol>
       <div class="small">${F('Mesure en cours : {0} · {1}', res.lr + '/' + (100 - res.lr), res.tb + '/' + (100 - res.tb))}</div>
       <button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button></div>` : res && !res.bad ? `<div class="panel stack" data-reveal="ctr-${CTR.side}" style="gap:6px"><div class="row" style="justify-content:space-around;text-align:center"><div><div class="small">${F(res.labs[0])}</div><b class="num" style="font-size:var(--t-xl)">${ctrCourbeIgn(CTR.img) ? '≈ ' : ''}${res.lr}/${100 - res.lr}</b></div><div><div class="small">${F(res.labs[1])}</div><b class="num" style="font-size:var(--t-xl)">${ctrCourbeIgn(CTR.img) ? '≈ ' : ''}${res.tb}/${100 - res.tb}</b></div></div>
-      ${ctrRef()}${ctrVerdict()}${ctrSuite2()}${ctrComment()}<details class="ctr-seuils"><summary>${F('Seuils officiels pour un 10')}</summary><p class="small">${F('Seuils officiels pour un 10 : PSA et CGC 55/45 au recto et 75/25 au verso ; Beckett 50/50 au recto et 60/40 au verso. Black Label : 10 partout, donc 50/50 au recto. Une photo se mesure à 1 ou 2 points près, et le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</p></details></div>` : res && res.bad ? `<div class="panel small">${F('Les traits se croisent : remets chaque trait bleu à l’extérieur de son trait vert.')}</div>` : ''}
+      ${ctrRef()}${ctrVerdict()}${ctrSuite2()}${ctrComment()}<details class="ctr-seuils"><summary>${F('Seuils officiels pour un 10')}</summary><p class="small">${F('Seuils officiels pour un 10 : PSA et CGC 55/45 au recto et 75/25 au verso ; Beckett 50/50 au recto et 60/40 au verso. Black Label : 10 partout, donc 50/50 au recto. Une photo se mesure à 1 ou 2 points près, et le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</p></details></div>` : res && res.bad ? `<div class="panel small">${F('Les traits se croisent : remets chaque trait blanc à l’extérieur de son trait vert.')}</div>` : ''}
     <div class="ctr-scroll${okd ? ' locked' : ''}" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap${ctrCourbeVu() ? ' ctr-courbe-on' : ''}" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${ctrCourbeTrace()}${lines}</div></div>
     <div class="row" style="gap:8px;align-items:center;justify-content:center"><button class="btn small" data-act="ctrzoom" data-v="-1" aria-label="${F('Dézoomer')}">−</button><span class="small">${F('Zoom')} ×${Math.round((CTR.zoom || 1) * 10) / 10}</span><button class="btn small" data-act="ctrzoom" data-v="1" aria-label="${F('Zoomer')}">+</button></div>
     ${okd && res && !res.bad ? '' : ctrTools(okd)}
@@ -1571,19 +1581,29 @@ function viewCentrage(params) {
 /* « Soumettre aux Graders » (Jérémie, 29/11/2026 : une case à cocher AVANT l'Analyse complète, pas un bouton de plus) :
    cochée, la publication dans Social (vote « À grader ? ») s'ouvre toute prête dès que l'analyse est finie (CallItSalles). */
 const CTR_TRIB = '<svg class="ctr-trib-i" viewBox="2 3 126 74" aria-hidden="true"><g fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 46.5c0-7.5 4.6-11.5 10-11.5s10 4 10 11.5" fill="var(--card-bg)"/><circle cx="30" cy="28" r="5.6" fill="var(--card-bg)"/><path d="M37.5 41 42.5 23"/><rect x="36.5" y="7.5" width="15" height="15.5" rx="2.4" fill="var(--gain)" stroke="var(--gain)" transform="rotate(8 44 15.2)"/><path d="M40.6 15.6l2.6 2.6 4.6-5.4" stroke="#fff" stroke-width="1.9" transform="rotate(8 44 15.2)"/><path d="M90 46.5c0-7.5 4.6-11.5 10-11.5s10 4 10 11.5" fill="var(--card-bg)"/><circle cx="100" cy="28" r="5.6" fill="var(--card-bg)"/><path d="M92.5 41 87.5 24.5"/><rect x="78.5" y="9.5" width="15" height="15.5" rx="2.4" fill="var(--card-bg)" transform="rotate(-8 86 17.2)"/><path d="M83.6 14.8l4.8 4.8M88.4 14.8l-4.8 4.8" transform="rotate(-8 86 17.2)"/><path d="M51 46.5c0-9.4 5.8-14.6 14-14.6s14 5.2 14 14.6" fill="#1d1d22"/><path d="M58.2 33.4 65 43.2l6.8-9.8" fill="var(--card-bg)"/><path d="M63.4 38.6v5.6h3.2v-5.6" fill="#fff" stroke-width="1.1"/><path d="M56.4 39.5v6.4M73.6 39.5v6.4" stroke="#fff" stroke-width="1" opacity=".55"/><circle cx="65" cy="22.5" r="6.4" fill="var(--card-bg)"/><path d="M58.6 21.1c1.6-5.8 11.2-5.8 12.8 0"/><path d="M6 46.5h118" stroke-width="2"/><path d="M9 46.5v25c0 1.6 1.3 2.9 2.9 2.9h106.2c1.6 0 2.9-1.3 2.9-2.9v-25" fill="var(--soft)"/><path d="M16 52.5h26v17H16zM52 52.5h26v17H52zM88 52.5h26v17H88z" stroke-width="1.1" opacity=".55"/><text x="29" y="65.4" text-anchor="middle" fill="var(--gain)" stroke="none" font-family="Geist,system-ui,sans-serif" font-weight="700" font-size="12" letter-spacing="-.4">10</text><text x="101" y="65.4" text-anchor="middle" fill="var(--ink)" stroke="none" font-family="Geist,system-ui,sans-serif" font-weight="700" font-size="12">8</text><g stroke-width="1.2" transform="translate(13 2)"><path d="M52 53.6v11.2M48.2 65.2h7.6"/><path d="M45.6 55.2h12.8"/><circle cx="52" cy="53.4" r="1" fill="var(--ink)"/><path d="M45.6 55.2l-2.1 5.2M45.6 55.2l2.1 5.2M58.4 55.2l-2.1 5.2M58.4 55.2l2.1 5.2"/><path d="M43.2 60.4h4.8a2.4 2.2 0 0 1-4.8 0zM56 60.4h4.8a2.4 2.2 0 0 1-4.8 0z" fill="var(--gain)" stroke="var(--gain)"/></g></g></svg>';
+// Le jury est coché d'avance pour un membre (Jérémie, 07/12/2026) ; décoché une fois, il le reste. Sans compte, il est
+// proposé décoché : c'est en le cochant qu'on ouvre « Rejoins les Graders ».
+const juryCoche = () => S.soumettre === true || (S.soumettre !== false && !!(me || sessionGardee()));
 function ctrCaseGraders() {
   if (!window.CallItSalles) return '';
   // Le petit tribunal des Graders (Jérémie, 04/12/2026 : « s'en remettre aux Graders », un tribunal qui fait penser au vote)
-  return `<label class="ctr-graders ctr-trib">${CTR_TRIB}<span><b>${F('Le jury des Graders')}</b><span class="small">${F('Les membres votent : à grader ou pas ?')}</span></span><input type="checkbox" class="ctr-sw" role="switch" data-act="ctrgraders"${S.soumettre ? ' checked' : ''}></label>`;
+  return `<label class="ctr-graders ctr-trib">${CTR_TRIB}<span><b>${F('Le jury des Graders')}</b><span class="small">${F('Les membres votent : à grader ou pas ?')}</span></span><input type="checkbox" class="ctr-sw" role="switch" data-act="ctrgraders"${juryCoche() ? ' checked' : ''}></label>`;
 }
+// Fin de l'analyse. La fenêtre de publication ne s'ouvre d'elle-même que si la personne l'a demandé : jury coché de sa main,
+// ou bouton « analyse offerte » de la publication. Jury seulement coché d'avance (Jérémie, 07/12/2026 : « c'est quoi cette page
+// qui se met toute seule ? ») : un petit message avec « Publier », qui disparaît seul.
 function ctrSoumettreApres() {
-  if (!(S.soumettre || CTR.socialOffert) || !window.CallItSalles || CTR.soumis === CTR.img) return;
-  CTR.soumis = CTR.img; CTR.socialOffert = false; setTimeout(() => CallItSalles.depuisAnalyse(), 700);
+  if (!window.CallItSalles || CTR.soumis === CTR.img) return;
+  const demande = S.soumettre === true || CTR.socialOffert;
+  if (!demande && !juryCoche()) return;
+  CTR.soumis = CTR.img; CTR.socialOffert = false;
+  if (demande) setTimeout(() => CallItSalles.depuisAnalyse(), 700);
+  else setTimeout(() => toastAction(F('Montrer cette analyse aux Graders ?'), F('Publier'), () => CallItSalles.depuisAnalyse(), 9000), 700);
 }
 // Comment le centrage est calculé (Jérémie, 30/11/2026 : l'expliquer, et le cas des e-Card / cristal quand c'en est une)
 function ctrComment() {
   const ec = CTR.type === 'ecard';
-  return `<details class="ctr-seuils ctr-comment"${ec ? ' open' : ''}><summary>${F('Comment le centrage est calculé')}</summary><p class="small">${F('On mesure la bordure de chaque côté, entre le bord de la carte (trait bleu) et le cadre de l’illustration (trait vert). Puis on compare gauche et droite, haut et bas : 50/50, c’est parfaitement centré ; 60/40, un côté a une bordure plus large.')}</p>${ec ? `<p class="small"><b>${F('e-Card / cristal')}</b> · ${F('Sur ces cartes, le cadre est décalé exprès : on compare le haut à la droite et la gauche au bas, comme les sociétés de gradation.')}</p>` : ''}</details>`;
+  return `<details class="ctr-seuils ctr-comment"${ec ? ' open' : ''}><summary>${F('Comment le centrage est calculé')}</summary><p class="small">${F('On mesure la bordure de chaque côté, entre le bord de la carte (trait blanc) et le cadre de l’illustration (trait vert). Puis on compare gauche et droite, haut et bas : 50/50, c’est parfaitement centré ; 60/40, un côté a une bordure plus large.')}</p>${ec ? `<p class="small"><b>${F('e-Card / cristal')}</b> · ${F('Sur ces cartes, le cadre est décalé exprès : on compare le haut à la droite et la gauche au bas, comme les sociétés de gradation.')}</p>` : ''}</details>`;
 }
 // Fin de l'écran du centrage dans le parcours du Scanner (Jérémie, 30/11/2026) : partager le centrage, ou lancer l'analyse
 function ctrSuiteScan(other, manque) {
@@ -1642,7 +1662,7 @@ function viewAnalyser(c, sc, res, okd, lines) {
     : `<div class="note">${F('L’analyse complète n’est pas disponible pour le moment.')}</div>`;
   else if (!CTR.img) corps = `${ctrType()}${ctrNavIntegre()}${photoBtns}<div class="note">${F(v ? 'Recto calé. Retourne la carte et prends le dos de la même façon.' : 'Une photo nette, de face, avec de la lumière. Après le recto, on te demande le verso.')}</div>${v && ro ? `<button class="linkbtn" data-act="ctrgo" style="align-self:flex-start">${F('Analyser sans le verso')}</button>` : ''}`;
   else if (res && !res.bad && !okd) corps = `<div class="panel stack ctr-check" style="gap:8px"><b style="font-size:var(--t-m)">${F('Vérifie les contours')}</b>
-      <ol class="rd-steps"><li>${F('Les traits bleus suivent les bords de la carte.')}</li><li>${F('Les traits verts suivent le cadre de l’illustration.')}</li><li>${F('Un trait décalé ? Touche-le et fais-le glisser.')}</li></ol>
+      <ol class="rd-steps"><li>${F('Les traits blancs suivent les bords de la carte.')}</li><li>${F('Les traits verts suivent le cadre de l’illustration.')}</li><li>${F('Un trait décalé ? Touche-le et fais-le glisser.')}</li></ol>
       <button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button></div>`;
   else if (okd && !r && !(ro && vo)) corps = `<div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center"><button class="btn primary" data-act="ctrside" data-v="${v ? 'recto' : 'verso'}">${F(v ? 'Photo du recto' : 'Ajouter le verso')}</button><button class="btn" data-act="ctria">✦ ${F('Analyser maintenant')}</button></div>`;
   else corps = ctrIa() || (res && res.bad ? `<div class="note">${F('Reprends la photo : la carte n’est pas assez visible.')}</div>${photoBtns}` : '');
@@ -1723,7 +1743,9 @@ async function ctrIaRun(o) {
   // Crédits (credits.js, 29/11/2026) : l'analyse est payée d'avance (Rapide 10, Précise 80, +10 par photo en plus), une seule
   // fois pour recto + verso ; le ticket reçu accompagne ses appels au relais. Avec la clé de l'appareil, rien n'est compté.
   const photos = new Set(todo.flatMap(j => [...gros(j.f), ...lum(j.f)].map(x => x && typeof x === 'object' ? x.url : x))).size; // un détail envoyé avec les deux faces ne compte qu'une fois
-  const quota = window.CallItCredits ? CallItCredits.analyse({ mode: CallItIA.mode ? CallItIA.mode() : 'rapide', photos, faces: todo.length, social: !!(o && o.social) || !!S.soumettre }).catch(() => ({ ok: false, raison: 'reseau' })) : Promise.resolve({ ok: true });
+  // Analyse offerte pour une publication dès que le jury est coché, même coché d'avance (Jérémie, 07/12/2026 : « on peut offrir
+  // au début, ça permet de faire du contenu »). Le serveur garde la limite de 3 par jour et par membre.
+  const quota = window.CallItCredits ? CallItCredits.analyse({ mode: CallItIA.mode ? CallItIA.mode() : 'rapide', photos, faces: todo.length, social: !!(o && o.social) || juryCoche() }).catch(() => ({ ok: false, raison: 'reseau' })) : Promise.resolve({ ok: true });
   quota.then(q => {
     if (q && q.ok === false) {
       CTR.socialOffert = false; if (todo.includes(jobs[0])) put(CTR.img, null); if (window.CallItAttente) CallItAttente.fermer(); render();
@@ -2001,10 +2023,6 @@ function ctrCross(sel) {
   const b = (k, ar, lab) => `<button class="btn ctr-x-${k}${sd === k ? ' on' : ''}" data-act="ctrside2" data-v="${k}" aria-label="${F(lab)}">${ar}</button>`;
   return `<div class="face ctr-kind" role="group">${[['0', 'Bord'], ['1', 'Cadre']].map(([v, l]) => `<button data-act="ctrkind" data-v="${v}" aria-pressed="${(v === '1') === cadre}">${F(l)}</button>`).join('')}</div>
   <div class="ctr-cross">${b('t', '↑', 'Haut')}${b('l', '←', 'Gauche')}<div class="ctr-mini${cadre ? ' cadre' : ''}"><i></i></div>${b('r', '→', 'Droite')}${b('b', '↓', 'Bas')}</div>`;
-}
-function ctrPicto(i) {
-  const V = [2, 7, 33, 38], H = [2, 8, 48, 54], v = i < 4, p = v ? V[i] : H[i - 4], out = i % 4 === 0 || i % 4 === 3;
-  return `<svg class="ctr-picto" viewBox="0 0 40 56" width="40" height="56" aria-hidden="true"><rect x="2" y="2" width="36" height="52" rx="3" fill="none" stroke="#3b82f6" stroke-width="1.5"/><rect x="7" y="8" width="26" height="40" fill="none" stroke="#22c55e" stroke-width="1.5"/>${v ? `<line x1="${p}" y1="0" x2="${p}" y2="56"` : `<line x1="0" y1="${p}" x2="40" y2="${p}"`} stroke="#facc15" stroke-width="3"/><title>${out ? 'bord' : 'cadre'}</title></svg>`;
 }
 // Type de carte (recto) : la mesure se fait toujours entre le bord et le cadre imprimé ; seul le repère change
 const CTR_TYPES = [['cls', 'Bordure'], ['holo', 'Holo'], ['full', 'Sans bordure'], ['ecard', 'e-Card / cristal']];
@@ -2310,7 +2328,7 @@ function ctrAvisVisiteurs(l = lienPour()) {
   const charger = () => avisLire(l).then(r => { R = r; err = false; const L = load('liensAvis', []); const o = L.find(x => x.code === l.code); if (o) { o.vu = r.personnes || 0; save('liensAvis', L); } CTR.avisN = { code: l.code, t: Date.now(), n: r.personnes || 0 }; const V = avisVus(); V[l.code] = r.personnes || 0; save('avisVus', V); draw(); if (location.hash.startsWith('#/analyses')) render(); }).catch(() => { err = true; draw(); });
   d.addEventListener('click', async e => {
     const b = e.target.closest('[data-av]'); if (!b) return; const a = b.dataset.av;
-    if (a === 'compte') { save('retourConnexion', location.hash); d.close(); location.hash = '#/reglages'; return; }
+    if (a === 'compte') { save('retourConnexion', location.hash); d.close(); location.hash = '#/reglages?compte=creer'; return; }
     if (a === 'copier') { try { await navigator.clipboard.writeText(l.url); toast(tr('Lien copié')); if (window.CallItEtape) CallItEtape('partage/analyse/lien-copie'); } catch (er) { prompt('', l.url); } return; }
     if (a === 'ajouter') {
       const x = (R.defauts || []).find(y => y.id === b.dataset.id), f = x && (l.faces || {})[x.f]; if (!x || !f) return;
@@ -2355,11 +2373,13 @@ function ctrShare() {
   const rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return;
   let lang = SHARE_LANGS.includes(S.shareLang) ? S.shareLang : UI, blob = null, url = '', tok = 0, link = null;
   const d = document.createElement('dialog'); d.className = 'sheet';
+  // Seul le centrage a été mesuré (aucun autre critère noté) : le texte du lien ne parle pas d'« analyse complète »
+  const Nn = ctrNote(), seul = !Nn || !Nn.rows.some(r => r[0] !== 'ctr' && r[2] != null);
   const draw = () => {
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Partager ma mesure')}</b>
     <div class="stack" style="gap:6px"><b style="font-size:var(--t-m)">${tr('Langue de l’image')}</b><div class="chips" data-noi18n>${SHARE_LANGS.map(l => `<button type="button" class="chip${l === lang ? ' on' : ''}" data-sl="${l}" aria-pressed="${l === lang}" aria-label="${UI_LANGS[l]}">${l.toUpperCase()}</button>`).join('')}</div></div>
     <div class="ctr-share-prev">${url ? `<img src="${url}" alt="">` : `<div class="small">${tr('Préparation de l’image…')}</div>`}</div>
-    <div class="small">${tr('Une seule image avec le recto, le verso et le verdict : elle passe dans un commentaire Facebook.')}${link ? ' ' + (link.garde ? F('Le lien {0} montre l’analyse complète. Il est gardé dans ton compte, dans « Mes analyses ».', `<b data-noi18n>${esc(link.url.replace('https://', ''))}</b>`) : F('Le lien {0} montre l’analyse complète pendant 7 jours, puis s’efface.', `<b data-noi18n>${esc(link.url.replace('https://', ''))}</b>`)) : ''}</div>
+    <div class="small">${tr('Une seule image avec le recto, le verso et le verdict : elle passe dans un commentaire Facebook.')}${link ? ' ' + F(seul ? (link.garde ? 'Le lien {0} montre la mesure du centrage. Il est gardé dans ton compte, dans « Mes analyses ».' : 'Le lien {0} montre la mesure du centrage pendant 7 jours, puis s’efface.') : (link.garde ? 'Le lien {0} montre l’analyse complète. Il est gardé dans ton compte, dans « Mes analyses ».' : 'Le lien {0} montre l’analyse complète pendant 7 jours, puis s’efface.'), `<b data-noi18n>${esc(link.url.replace('https://', ''))}</b>`) : ''}</div>
     <label class="ctr-pub"><span><b>${F('Demander l’avis des visiteurs')}</b><span class="small">${F('Ils pointent les défauts et votent.')}</span></span><input type="checkbox" class="sw" data-sl="pub"${S.avisPub !== false ? ' checked' : ''}></label>
     ${me || S.avisPub === false ? '' : `<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn small" type="button" data-sl="compte" data-cm="creer">${F('Créer mon compte gratuit')}</button><button class="linkbtn small" type="button" data-sl="compte" data-cm="connecter">${F('Me connecter')}</button><span class="small">${F('Pour suivre les avis.')}</span></div>`}
     <div class="btns"><button class="btn" value="cancel">${tr('Fermer')}</button>${window.CallItSalles ? `<button class="btn" type="button" data-sl="salles">${tr('Soumettre aux Graders')}</button>` : ''}${link ? `<button class="btn" type="button" data-sl="lien">${tr('Partager le lien')}</button>` : ''}<button class="btn primary" type="button" data-sl="go"${blob ? '' : ' disabled'}>${icon('share', 16)} ${tr('Partager l’image')}</button></div></form>`;
@@ -2378,7 +2398,7 @@ function ctrShare() {
   d.addEventListener('click', async e => {
     const b = e.target.closest('[data-sl]'); if (!b) return;
     // « Salles » (social.js) : la publication avec recto, verso et note, et la question « À grader ? »
-    if (b.dataset.sl === 'compte') { save('retourConnexion', location.hash); d.close(); location.hash = '#/reglages'; return; }
+    if (b.dataset.sl === 'compte') { save('retourConnexion', location.hash); d.close(); location.hash = '#/reglages?compte=creer'; return; }
     if (b.dataset.sl === 'pub') { S.avisPub = b.checked; saveS(); link = null; make(); return; }
     if (b.dataset.sl === 'salles') { d.close(); window.CallItSalles.depuisAnalyse(); return; }
     // Le lien seul (beaucoup d'applis gardent l'image et jettent le texte quand on partage les deux) : menu de partage, sinon copié
@@ -2577,7 +2597,7 @@ async function ctrShareImage(lang, rr, rv, link) {
   } else parts = [[T('Centrage compatible'), muted, 'k'], [[`PSA ${G.psa}`, G.bgs ? `BGS ${lang === 'en' ? G.bgs : String(G.bgs).replace('.', ',')}` : '', G.cgc ? `CGC ${G.cgc}` : ''].filter(Boolean).join(' · '), ink, 'b']];
   if (cond) parts = [[T('État'), muted, 'k'], [cond, ['MT', 'NM'].includes(etat.k2) ? green : ['EX', 'GD'].includes(etat.k2) ? amber : brick, 'b'], [ctrEtatNom(etat, lang, T), muted, 's'], ['|'], ...parts];
   const by2 = sy + sh + 16, bh = 74; g.fillStyle = '#ffffff'; rr2(P, by2, W - 2 * P, bh, 18); g.fill();
-  let fs = 26; const fnt = (st) => st === 'b' ? `700 ${fs}px ${serif}` : `500 ${fs}px ${sans}`, gapOf = p => p[0] === '|' ? 60 : 12;
+  let fs = 26; const fnt = (st) => st === 'b' ? `700 ${fs}px ${serif}` : `500 ${fs}px ${sans}`;
   const meas = () => parts.reduce((a, p) => { if (p[0] === '|') return a + 60; g.font = fnt(p[2]); return a + g.measureText(p[0]).width + 12; }, -12);
   while (fs > 16 && meas() > W - 2 * P - 40) fs--;
   let x = (W - meas()) / 2; const yb = by2 + bh / 2 + fs * 0.36; g.textAlign = 'left';
@@ -2812,12 +2832,14 @@ document.addEventListener('touchstart', e => {
 }, { passive: false });
 document.addEventListener('touchmove', e => {
   if (!e.cancelable || !CTR.L) return;
-  if ((ctrDrag && ctrDrag.armed) || (ctrPinch && e.target.closest && e.target.closest('#ctrwrap'))) e.preventDefault();
+  if ((ctrDrag && ctrDrag.armed) || ((ctrPinch || window.CTR_FIGE) && e.target.closest && e.target.closest('#ctrwrap'))) e.preventDefault();
 }, { passive: false });
 document.addEventListener('pointerdown', e => {
   const wrap = e.target.closest && e.target.closest('#ctrwrap'); if (!wrap || !CTR.L) return;
   const locked = CTR.okd.has(CTR.img); // contours validés : les traits ne bougent plus (« Modifier les contours » les débloque)
-  const touch = e.pointerType === 'touch';
+  // Photo bloquée (bouton cadenas de « Vérifier le centrage », 07/12/2026) : au doigt, le trait le plus proche se prend tout de
+  // suite, comme à la souris ; la page ne défile pas depuis la photo (touch-action: none sur .vc-bloque)
+  const fige = !!(window.CTR_FIGE && wrap.closest('.vc-bloque')), touch = e.pointerType === 'touch' && !fige;
   if (!locked && !touch) e.preventDefault(); CTRP.set(e.pointerId, [e.clientX, e.clientY]);
   if (CTRP.size === 2) {
     if (ctrDrag) { CTR.L[ctrDrag.i] = ctrDrag.v0; const el = wrap.querySelector(`[data-i="${ctrDrag.i}"]`); if (el) el.style[ctrDrag.i < 4 ? 'left' : 'top'] = ctrDrag.v0 + '%'; ctrDrag = null; }
@@ -3084,7 +3106,9 @@ function scanDayCard() {
   const jour = new Date().toDateString(), id = GAME + '|' + jour;
   if (scanDayMemo && scanDayMemo.id === id) return scanDayMemo.c;
   let top = new Set(); try { top = new Set(movers().up.slice(0, 12).map(([c]) => c.key)); } catch (e) {}
-  const ok = c => !top.has(c.key) && c.set.reg === 'en' && hasImg(c) && price(c) >= (PKM ? 5 : 10);
+  // Pas de carte en plusieurs morceaux (V-UNION, LÉGENDE) : seule, son dessin paraît coupé (Mewtwo V-UNION du 07/12/2026)
+  const morceau = c => /V-UNION|\bLEGEND\b/i.test((c.n && c.n.en) || '');
+  const ok = c => !top.has(c.key) && c.set.reg === 'en' && hasImg(c) && price(c) >= (PKM ? 5 : 10) && !morceau(c);
   let list = PKM ? CARDS.filter(c => c.dex && SCAN_STARS.includes(c.dex) && ok(c)) : CARDS.filter(ok);
   if (!PKM) list = list.sort((a, b) => price(b) - price(a)).slice(0, 300);
   list = list.sort((a, b) => a.key < b.key ? -1 : 1);
@@ -3509,7 +3533,7 @@ function moverList(k, title, sub) {
 function viewMarcheHome() {
   const p = portfolio(); const I = indices();
   const myBlock = p.n ? `<div class="pad" style="padding-top:18px"><a class="sub" href="#/collection" style="text-decoration:none">Valeur de ma collection ›</a>
-  <div class="num" style="font-weight:700;font-size:var(--t-prix);letter-spacing:-.03em;line-height:1.05">${money(p.value)}</div>
+  <div class="num" style="font-weight:700;font-size:var(--t-prix);letter-spacing:-.03em;line-height:1.05">${moneyR(p.value)}</div>
   ${p.base ? `<div style="font-size:var(--t-m);font-weight:600" class="${p.gain >= 0 ? 'gain' : 'loss'}">${F('{0} par rapport au prix payé', gainTxt(p))}</div>` : ''}
   ${colExtra('alert')}${colExtra('spark') || spark()}</div>` : `<div class="sect"><h2 class="h2" style="font-family:var(--sans)">Mon portefeuille</h2></div><div class="pad">${startCta()}</div>`;
   return `${homeTop()}
@@ -3827,7 +3851,7 @@ function viewSearch(params) {
   if (cam && (PKM ? !CAMEOS : !camG())) body = `<div class="pad small" style="margin-top:16px">${tr('Chargement des caméos…')}</div>`;
   else if (!res) {
     // Exemple en japonais seulement si l'appli est en japonais : ailleurs, presque personne n'a le clavier japonais
-    const ideas = [...(UI === 'fr' ? ['Dracaufeu', 'Pikachu', 'Psykokwak Team Rocket 65/82', 'Ectoplasma', 'Mew', 'Évoli', 'Lugia Neo']
+    const ideas = !PKM ? ideesJeu() : [...(UI === 'fr' ? ['Dracaufeu', 'Pikachu', 'Psykokwak Team Rocket 65/82', 'Ectoplasma', 'Mew', 'Évoli', 'Lugia Neo']
       : UI === 'de' ? ['Glurak', 'Pikachu', 'Enton Team Rocket 65/82', 'Gengar', 'Mew', 'Evoli', 'Lugia Neo']
       : ['Charizard', 'Pikachu', 'Psyduck Team Rocket 65/82', 'Gengar', 'Mew', 'Eevee', 'Lugia Neo']), ...(UI === 'ja' ? ['ピカチュウ'] : [])];
     body = `<div class="pad stack" style="margin-top:18px"><div class="small eyebrow">Essaie par exemple</div><div class="chips">${ideas.map(i => `<a class="chip" href="#/recherche?q=${encodeURIComponent(i)}">${esc(i)}</a>`).join('')}</div></div>`
@@ -3897,7 +3921,7 @@ function setBrowser(params) {
   const chev = o => `<svg class="seal-chev${o ? ' on' : ''}" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
   const logo = st => PKM && st.reg === 'en' && st.serie ? `<span class="seal-sect-logo"><img class="seal-logo" src="https://assets.tcgdex.net/en/${encodeURIComponent(st.serie)}/${encodeURIComponent(st.id)}/logo.png" alt="" loading="lazy"></span>` : '';
   const row = ([st, i]) => { const t = tops.get(i), ix = setIndex(i);
-    return `<a class="seal-coll" href="#/recherche?set=${i}"><span class="thumb set-chase">${cimg(t.ci)}</span><span class="mid">${logo(st)}<b>${esc(setName(st))}</b><span>${F('{0} cartes', t.n)}${t.p ? ' · ' + F('jusqu’à {0}', eur(t.p)) : ''}</span>${ix && ix.full.n >= 3 ? `<span>${F('Set complet ≈ {0}', eur(ix.full.v))} · ${pct(ix.full.ch)}</span><span>${F('Top 3 cartes')} · ${pct(ix.top.ch)} ${F('sur 30 j')}</span>` : ''}</span></a>`; };
+    return `<a class="seal-coll" href="#/recherche?set=${i}"><span class="thumb set-chase">${cimg(t.ci)}</span><span class="mid">${logo(st)}<b>${esc(setName(st))}</b><span>${F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}${t.p ? ' · ' + F('jusqu’à {0}', eur(t.p)) : ''}</span>${ix && ix.full.n >= 3 ? `<span>${F('Set complet ≈ {0}', eur(ix.full.v))} · ${pct(ix.full.ch)}</span><span>${F('Top 3 cartes')} · ${pct(ix.top.ch)} ${F('sur 30 j')}</span>` : ''}</span></a>`; };
   const q = v => { const u = new URLSearchParams(params); v ? u.set('zone', v) : u.delete('zone'); return '#/recherche?' + u; };
   return `<div class="sect between" style="padding-top:22px"><h2 class="h2">${F('Par collection')}</h2></div>
 
@@ -4006,7 +4030,8 @@ let ATTAQUES = null, attaquesP = null;
 function chargerAttaques() {
   if (GAME !== 'pkm') return Promise.resolve(null);
   if (!attaquesP) attaquesP = fetch('data/attaques-pkm.json').then(r => r.ok ? r.json() : null).then(d => {
-    if (d) ATTAQUES = Object.entries(d).map(([n, k]) => [' ' + n.replace(/[^a-z0-9'-]+/g, ' ').trim() + ' ', [...new Set(k.split(' '))].map(x => BYKEY.get(x)).filter(Boolean)]).filter(x => x[1].length && x[0].length >= 7); // 5 lettres au moins (noms japonais écartés)
+    // « @fr,it » en tête : les langues où ce nom est imprimé (voir langueAttaques)
+    if (d) ATTAQUES = Object.entries(d).map(([n, k]) => { const ks = k.split(' '), lg = ks[0] && ks[0][0] === '@' ? ks.shift().slice(1).split(',') : []; return [' ' + n.replace(/[^a-z0-9'-]+/g, ' ').trim() + ' ', [...new Set(ks)].map(x => BYKEY.get(x)).filter(Boolean), lg]; }).filter(x => x[1].length && x[0].length >= 7); // 5 lettres au moins (noms japonais écartés)
     return ATTAQUES;
   }).catch(() => { attaquesP = null; return null; });
   return attaquesP;
@@ -4016,6 +4041,33 @@ function attaqueLue(c, text) {
   if (!ATTAQUES || !c) return false;
   const tw = ' ' + norm(text || '').replace(/[^a-z0-9'-]+/g, ' ').trim() + ' ';
   return ATTAQUES.some(([n, cs]) => cs.includes(c) && tw.includes(n));
+}
+/* Langue de la carte d'après ses attaques et talents lus sur la photo (07/12/2026, Jérémie : « tu dois lire les attaques pour
+   identifier la langue »). cs : la carte et ses éditions au même dessin. Rend les langues des noms lus qui sont ceux de ces cartes
+   (ex. ['it'] pour « Annulla ») ; plusieurs langues quand le nom s'écrit pareil (« Psychic » en anglais et en allemand). */
+function langueAttaques(cs, text) {
+  if (!ATTAQUES || !cs || !cs.length || !text) return [];
+  const tw = ' ' + norm(text).replace(/[^a-z0-9'-]+/g, ' ').trim() + ' ', vus = [];
+  for (const [n, xs, lg] of ATTAQUES) if (lg.length && tw.includes(n) && cs.some(c => xs.includes(c))) vus.push(lg);
+  if (!vus.length) return [];
+  // la langue que le plus de noms lus désignent (un nom commun à deux langues compte pour les deux)
+  const n = {}; for (const lg of vus) for (const l of lg) n[l] = (n[l] || 0) + 1;
+  const max = Math.max(...Object.values(n));
+  return Object.keys(n).filter(l => n[l] === max);
+}
+// Mots imprimés sur toutes les cartes d'une langue (faiblesse, retraite…), lus sans accents
+const LANG_MOTS = { en: /\b(weakness|retreat)\b/, fr: /\b(faiblesse|retraite)\b/, de: /(schwache|ruckzug|riickzug)/, it: /\b(debolezza|ritirata)\b/, es: /\b(debilidad|retirada)\b/, pt: /\b(fraqueza|recuo)\b/ };
+/* Langue de cet exemplaire d'après le texte lu : ses attaques et talents d'abord (« Destructive Roar » → anglais, « Annulla » →
+   italien), puis les mots de toutes les cartes. '' si le texte ne permet pas de trancher (07/12/2026, Jérémie). */
+function langueLue(c, text) {
+  if (!c || !text) return '';
+  const langs = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'];
+  if (langs.length === 1) return langs[0];
+  const t = norm(text), mots = langs.filter(l => LANG_MOTS[l] && LANG_MOTS[l].test(t));
+  const atk = langueAttaques([c], text).filter(l => langs.includes(l));
+  if (atk.length === 1) return atk[0];
+  if (atk.length > 1) { const deux = atk.filter(l => mots.includes(l)); return deux.length === 1 ? deux[0] : ''; }
+  return mots.length === 1 ? mots[0] : '';
 }
 function matchScan(text, ja) {
   const t = norm(text).replace(/[|]/g, '/');
@@ -4125,6 +4177,19 @@ function scanSoeurs(list) {
   const want = new Set(list.map(sig).filter(Boolean)), have = new Set(list);
   return want.size ? CARDS.filter(c => !have.has(c) && !c.x && c.i != null && want.has(sig(c))).slice(0, 12) : [];
 }
+// Toutes les éditions de la 1re carte proposée (même Pokémon, même illustrateur), si une autre est aussi parmi les 6 premières
+function scanEditions(list) {
+  if (GAME !== 'pkm' || !list || list.length < 2 || typeof CARDS === 'undefined') return [];
+  const c0 = list[0]; if (!c0 || !sigCarte(c0) || !list.slice(1, 6).some(c => memeCarte(c, c0))) return [];
+  return [...new Set([c0, ...CARDS.filter(c => !c.x && memeCarte(c, c0))])].slice(0, 12);
+}
+const scanEstPromo = c => /(^|-)P$|promo/i.test(String(c && c.set && c.set.id || '')) || /プロモ|promo/i.test(Object.values((c && c.set && c.set.name) || {}).join(' '));
+// Promo en tête et même carte dans un set parmi les propositions : la carte du set passe devant (la promo juste après)
+function scanPromoApres(list) {
+  const c0 = list && list[0]; if (!c0 || !scanEstPromo(c0)) return list;
+  const x = list.find(c => c !== c0 && !scanEstPromo(c) && memeCarte(c, c0));
+  return x ? [x, ...list.filter(c => c !== x)] : list;
+}
 // Réimpressions à tampon anniversaire d'une carte : même nom anglais et même illustrateur dans une Collection Classique plus récente
 const TAMPON_SETS = new Set(['cel25cc', '30th-c']);
 let tamponIdx = null;
@@ -4171,7 +4236,7 @@ function codeMotif(c) {
   if (GAME === 'ygo') { const m = String(c.num).match(/^([A-Z0-9]+)-([A-Z]{0,2})(\d+)$/i); if (m) return new RegExp(codeNorm(m[1]) + '[A-Z0-9]{0,2}' + codeNorm(m[3])); }
   const k = codeNorm(c.num); return k.length >= 3 ? new RegExp(k) : null;
 }
-async function scanCode(file, cands) {
+async function scanCode(file, cands, opt) {
   const zone = CODE_ZONES[GAME]; if (!zone || !cands || cands.length < 2 || cands.length > 12) return null;
   const motifs = cands.map(c => [c, codeMotif(c)]).filter(x => x[1]); if (motifs.length < 2) return null;
   const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
@@ -4183,26 +4248,40 @@ async function scanCode(file, cands) {
     if (q) card = await ld(R.warp(img, q, 0, 1400));
   } catch (e) { card = null; } finally { URL.revokeObjectURL(url); }
   if (!card) return null;
-  const W = card.naturalWidth, H = card.naturalHeight, c = document.createElement('canvas'), k = 1800 / W;
-  c.width = 1800; c.height = Math.max(8, Math.round((zone[1] - zone[0]) * H * k));
-  const g = c.getContext('2d'); g.drawImage(card, 0, zone[0] * H, W, (zone[1] - zone[0]) * H, 0, 0, c.width, c.height);
-  /* Gris = le canal le plus clair (max R, V, B) : un fond coloré (violet, rouge, bleu) reste clair et le texte noir ressort.
-     (« gris + contraste » rendait le fond violet presque noir : M2a 070/193 illisible, 30/11/2026.) Puis on étire les niveaux. */
-  const D = g.getImageData(0, 0, c.width, c.height), px = D.data, n = px.length / 4, L = new Uint8Array(n), hist = new Uint32Array(256);
-  for (let i = 0; i < n; i++) { const v = Math.max(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]); L[i] = v; hist[v]++; }
-  const pct = f => { let a = 0; for (let v = 0; v < 256; v++) { a += hist[v]; if (a >= n * f) return v; } return 255; };
-  const lo = pct(0.03), hi = Math.max(lo + 1, pct(0.9));
-  for (let i = 0; i < n; i++) { const v = Math.max(0, Math.min(255, (L[i] - lo) * 255 / (hi - lo))); px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = v; }
-  g.putImageData(D, 0, 0);
+  // largeur de lecture : 1800 px par défaut ; « Scanner mon album » lit en 1200 px (2 fois plus rapide, 09/12/2026 : sur téléphone
+  // la lecture à 1800 px dépassait souvent les 3 s permises, et les M2a n'étaient jamais départagées)
+  const LW = (opt && opt.large) || 1800;
+  const W = card.naturalWidth, H = card.naturalHeight;
+  /* Pokémon : le code et le numéro sont en bas à gauche sur les cartes récentes (« M2a 070/193 »). Toute la bande du bas
+     noyait ce petit texte dans le reste (illustrateur, © Nintendo) : Kirlia M2a 070/193 jamais lue (11/12/2026). On lit d'abord
+     le coin bas gauche, agrandi, puis toute la bande (cartes anciennes : numéro en bas à droite). Essai sur photo simulée :
+     coin « 070/193 » lu 3 fois sur 3, bande entière 0 fois sur 4. */
+  const zones = PKM ? [[0, 0.42, 0.935, 0.995], [0, 0.5, 0.9, 1], [0, 1, zone[0], zone[1]]] : [[0, 1, zone[0], zone[1]]];
   const w = await getOcr(); let found = null;
   try {
-    for (const psm of ['11', '6']) {
-      await w.setParameters({ tessedit_pageseg_mode: psm });
-      const raw = (await w.recognize(c)).data.text || '', T = codeNorm(raw);
-      // Avec la barre : « 4/102 » (Pokémon), chiffres mal lus corrigés, barre gardée
-      const TS = String(raw).toUpperCase().replace(/O/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/\s+/g, '');
-      const ok = motifs.filter(([, re]) => re.test(re.slash ? TS : T)).map(x => x[0]);
-      if (ok.length === 1) { found = ok[0]; break; }
+    for (const [x0, x1, y0, y1] of zones) {
+      const c = document.createElement('canvas'), sw = (x1 - x0) * W, sh = (y1 - y0) * H, k = LW / sw;
+      c.width = LW; c.height = Math.max(8, Math.round(sh * k));
+      const g = c.getContext('2d'); g.drawImage(card, x0 * W, y0 * H, sw, sh, 0, 0, c.width, c.height);
+      /* Gris = le canal le plus clair (max R, V, B) : un fond coloré (violet, rouge, bleu) reste clair et le texte noir ressort.
+         (« gris + contraste » rendait le fond violet presque noir : M2a 070/193 illisible, 30/11/2026.) Puis on étire les niveaux. */
+      const D = g.getImageData(0, 0, c.width, c.height), px = D.data, n = px.length / 4, L = new Uint8Array(n), hist = new Uint32Array(256);
+      for (let i = 0; i < n; i++) { const v = Math.max(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]); L[i] = v; hist[v]++; }
+      const pct = f => { let a = 0; for (let v = 0; v < 256; v++) { a += hist[v]; if (a >= n * f) return v; } return 255; };
+      const lo = pct(0.03), hi = Math.max(lo + 1, pct(0.9));
+      for (let i = 0; i < n; i++) { const v = Math.max(0, Math.min(255, (L[i] - lo) * 255 / (hi - lo))); px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = v; }
+      g.putImageData(D, 0, 0);
+      for (const psm of ['11', '6']) {
+        await w.setParameters({ tessedit_pageseg_mode: psm });
+        const raw = (await w.recognize(c)).data.text || '', T = codeNorm(raw);
+        /* Avec la barre : « 4/102 » (Pokémon), chiffres mal lus corrigés, barre gardée. Les espaces autour de la barre sont
+           retirés, les autres gardés : tout recoller faisait de « 070/193 ©2025 » « 070/1930025 », qui ne correspondait plus
+           (même chose devant : « Rni0 070/193 » → « RN10070/193 »), 11/12/2026. */
+        const TS = String(raw).toUpperCase().replace(/O/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ');
+        const ok = motifs.filter(([, re]) => re.test(re.slash ? TS : T)).map(x => x[0]);
+        if (ok.length === 1) { found = ok[0]; break; }
+      }
+      if (found) break;
     }
   } finally { try { await w.setParameters({ tessedit_pageseg_mode: '6' }); } catch (e) {} }
   return found;
@@ -4273,11 +4352,30 @@ function scanPrechauffe() {
   if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2000 }); else setTimeout(go, 500);
 }
 window.addEventListener('hashchange', scanPrechauffe); setTimeout(scanPrechauffe, 1500);
+/* Le scan ne tourne jamais sans fin (Jérémie, 8/12/2026 : carte McDonald's 2026 d'un testeur, « ça scanne à l'infini ») :
+   au bout de SCAN_MAX_MS, la lecture s'arrête et l'écran montre ce qu'elle a déjà trouvé, jamais comme « sûre » (« Laquelle
+   est-ce ? »), ou « Aucune carte reconnue » avec la recherche par le nom et « Envoyer ce scan ». Rien n'est inventé : ce sont
+   les cartes que le dessin ou le texte ont déjà proposées. Une lecture qui finit après coup est ignorée. */
+const SCAN_MAX_MS = 10000, SCAN_IA_MAX_MS = 20000;
 async function runScan(file, o) {
   scanFile = file;
   const run = scanState = { status: 'lecture', progress: 0, text: '', results: [], ...(o && o.reste ? { reste: true } : {}) };
   // o.reste : « Scanner une carte » (ma-carte.js) garde son écran ; la lecture se montre sur « Ma carte »
   if (o && o.reste) render(); else if (!location.hash.startsWith('#/recherche')) location.hash = '#/recherche?scan=1'; else render();
+  let minuteur = 0;
+  const lent = new Promise(ok => { minuteur = setTimeout(ok, SCAN_MAX_MS); });
+  await Promise.race([runScanLecture(file, run), lent]);
+  clearTimeout(minuteur);
+  if (scanState !== run) return; // lecture finie à temps (ou fermée, ou une autre carte scannée)
+  let photo = null;
+  try { photo = await Promise.race([run.phP || colorPhoto(file), new Promise(ok => setTimeout(() => ok(null), 1500))]); } catch (e) { photo = null; }
+  if (scanState !== run) return;
+  scanState = { status: 'fini', lent: true, text: '', results: (run.partiel || []).filter(Boolean).slice(0, 30), nums: [], sure: false, langs: [], photo, ...(run.reste ? { reste: true } : {}) };
+  render();
+  scanReleve('lent', scanState.results, 'lent');
+  if (scanState.photo && !scanState.results.length && scanIaReady() && CallItIA.auto && CallItIA.auto()) scanIa();
+}
+async function runScanLecture(file, run) {
   let photo = null;
   let res;
   try {
@@ -4287,7 +4385,8 @@ async function runScan(file, o) {
        2. même illustration dans plusieurs éditions → on lit seulement la petite zone du code (scanCode) ;
        3. sinon la lecture du texte de toute la carte, puis de plus près (scanCloser). */
     const imP = GAME !== 'sport' && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(file).catch(() => null) : Promise.resolve(null);
-    const phP = colorPhoto(file), im = await imP;
+    const phP = run.phP = colorPhoto(file), im = await imP;
+    if (im && im.list) run.partiel = im.list.map(x => x.c);
     let text = '', ja = '', mt = { nums: [], results: [], sure: false, langs: [] }, m = null, codeVu = false;
     const avecCode = c => ({ nums: [], ...m, results: [...new Set([c, ...((m && m.results) || []), ...im.list.map(x => x.c)])].slice(0, 30), sure: true, langs: [], via: 'dessin' });
     if (im && im.sure && im.group.length === 1 && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART) m = avecCode(im.group[0]);
@@ -4301,7 +4400,22 @@ async function runScan(file, o) {
       const { data } = await w.recognize(cv);
       text = data.text || ''; mt = matchScan(text); m = fuseScan(mt, im);
     }
+    if (m) run.partiel = m.results;
     if (!m) m = fuseScan(mt, im);
+    /* Pas sûre, mais les premières propositions sont la même carte dans plusieurs éditions (même Pokémon, même illustrateur) :
+       leurs dessins sont presque identiques, alors le dessin n'est pas « sûr » et la lecture du code n'était jamais lancée.
+       On lit tout de suite la petite zone du numéro en bas à gauche (Jérémie, 11/12/2026 : Kirlia M2a 070/193 proposée en 5e,
+       derrière la promo M-P 067 et M1S 041/63, alors que « M2a 070/193 » était bien visible). */
+    if (!m.sure && !codeVu && scanState === run) {
+      const eds = scanEditions(m.results);
+      if (eds.length >= 2) {
+        codeVu = true;
+        try { const c = await scanCode(file, eds); if (c) m = { ...m, results: [c, ...m.results.filter(x => x !== c)].slice(0, 30), sure: true, via: 'code' }; } catch (e) { /* lecture du texte ensuite */ }
+        // Code pas lu : la carte d'un set passe devant la promo au même dessin (comme « Scanner mon album », 06/12/2026)
+        if (!m.sure) m = { ...m, results: scanPromoApres(m.results) };
+        run.partiel = m.results;
+      }
+    }
     // Pas sûre : 2e lecture, de plus près et en japonais (cartes japonaises, numéro trop petit, nom pas lu)
     if (!m.sure && scanState === run) {
       run.step = 2; run.progress = 0; render();
@@ -4310,7 +4424,7 @@ async function runScan(file, o) {
         // Toujours pas sûre : les cartes de la 2e lecture d'abord, puis celles de la 1re (aucune n'est perdue)
         if (m2 && m2.sure) mt = m2;
         else if (m2 && m2.results.length) mt = { ...m2, results: [...new Set([...m2.results, ...mt.results])].slice(0, 30) };
-        m = fuseScan(mt, im);
+        m = fuseScan(mt, im); run.partiel = m.results;
         text += '\n' + more.text; ja = more.ja;
       } catch (e) { /* on garde la 1re lecture */ }
     }
@@ -4373,7 +4487,15 @@ async function runScan(file, o) {
       else if (vu && vu.score >= 1) { m = { ...m, results: [...tp, ...m.results.filter(x => !tp.includes(x))].slice(0, 30), sure: tp.length === 1, via: m.via || 'dessin' }; if (tp.length > 1) tpEd = tp.length; }
       else if (m.sure) m = { ...m, results: [...new Set([m.results[0], ...tp, ...m.results])].slice(0, 30) }; // pas de tampon vu : l'originale, la réimpression juste après
     }
-    res = { status: 'fini', text: shown.map(x => x.slice(0, 200)).join(' · '), results: m.results, nums: m.nums, sure: m.sure, langs: m.langs, via: m.via, photo, ...(run.reste ? { reste: true } : {}),
+    /* Langue de l'exemplaire : carte trouvée au dessin seul (texte pas lu) et imprimée en plusieurs langues → on lit le texte
+       pour ses attaques (« Destructive Roar » → anglais). Jérémie, 07/12/2026 : « c'est à moi de cliquer c'est débile ». */
+    let langue = '';
+    if (m.sure && m.results[0] && m.results[0].langs.length > 1 && scanState === run) {
+      if (!text.trim()) try { const [cv, w] = await Promise.all([prepImage(file), getOcr(), chargerAttaques()]); text = (await w.recognize(cv)).data.text || ''; } catch (e) { /* sans texte : langue non trouvée */ }
+      langue = langueLue(m.results[0], text);
+    }
+    if (!m.sure) m = { ...m, results: scanPromoApres(m.results) };
+    res = { status: 'fini', text: shown.map(x => x.slice(0, 200)).join(' · '), results: m.results, nums: m.nums, sure: m.sure, langs: langue ? [langue] : m.langs, langue, via: m.via, photo, ...(run.reste ? { reste: true } : {}),
       // Dessin sûr mais même illustration dans plusieurs éditions, code pas lu : on ne propose que ces éditions
       ...(!m.sure && im && im.sure && im.group && im.group.length > 1 ? { editions: im.group.length } : {}) };
     res.read = { text, nums: m.nums }; // pour les points à vérifier (scanCheck)
@@ -4405,14 +4527,18 @@ async function runScan(file, o) {
 async function scanIa() {
   const st0 = scanState; if (!st0 || !st0.photo || !scanIaReady()) return;
   const run = scanState = Object.assign({}, st0, { status: 'ia' }); render();
-  const r = await CallItIA.identify(st0.photo);
+  // L'IA non plus ne tourne pas sans fin : au bout de SCAN_IA_MAX_MS, on rend la main avec un mot (8/12/2026)
+  let minuteur = 0;
+  const r = await Promise.race([CallItIA.identify(st0.photo).catch(e => ({ err: tr('La lecture par l’IA n’a pas marché. Réessaie, ou cherche la carte par son nom.') })),
+    new Promise(ok => { minuteur = setTimeout(() => ok({ err: tr('L’IA met trop de temps à répondre. Réessaie, ou cherche la carte par son nom.'), lent: true }), SCAN_IA_MAX_MS); })]);
+  clearTimeout(minuteur);
   if (scanState !== run) return; // fermé, ou une autre carte scannée entre-temps
   if (r.err) scanState = Object.assign({}, st0, { status: 'fini', iaErr: r.err });
   else if (r.none) scanState = Object.assign({}, st0, { status: 'fini', via: 'ia', results: [], sure: false, iaNone: r.none });
   else scanState = Object.assign({}, st0, { status: 'fini', via: 'ia', results: r.results, sure: r.sure, langs: r.lang ? [r.lang] : [], ia: r });
   render();
   const fin = scanState;
-  scanReleve(r.err ? 'erreur' : r.none ? 'rien-' + String(r.none).replace(/[^a-z]/g, '').slice(0, 12) : fin.sure && fin.results.length ? 'sure' : fin.results.length ? 'propose' : 'rien', fin.results, 'ia');
+  scanReleve(r.lent ? 'lent' : r.err ? 'erreur' : r.none ? 'rien-' + String(r.none).replace(/[^a-z]/g, '').slice(0, 12) : fin.sure && fin.results.length ? 'sure' : fin.results.length ? 'propose' : 'rien', fin.results, 'ia');
 }
 /* Relevé anonyme de chaque scan (30/11/2026, demandé par Jérémie) : ce que le scanner a vu, pour savoir quelles cartes il
    reconnaît mal. Un événement GoatCounter, sans photo, sans texte lu et sans compte : scan/<résultat>/<lecture>/<cartes>.
@@ -4596,6 +4722,9 @@ function sealedResults(params) {
 const CM_LANG = { en: 1, fr: 2, de: 3, es: 4, it: 5, 'zh-cn': 6, ja: 7, pt: 8, ko: 10, 'zh-tw': 11 };
 const EBAY_WORD = { fr: 'français', de: 'deutsch', it: 'italiano', es: 'español', pt: 'português', en: 'english', ja: 'japanese', ko: 'korean', 'zh-tw': 'chinese', 'zh-cn': 'chinese', th: 'thai', id: 'indonesian' };
 let sealedLang = null;
+// Recherche eBay d'un produit scellé (06/12/2026, Jérémie : « mettre les scellés dans les envies pour avoir les enchères ») :
+// son nom (anglais, comme Cardmarket), cherché dans les jeux de cartes à collectionner, boîtes vides écartées par le serveur
+const sealQ = x => x.name.replace(/\s+/g, ' ').trim().slice(0, 100);
 function viewSealed(id) {
   if (!SEALED) { loadSealed(); return `<div class="top">${backBtn()}</div><div class="pad"><div class="note">Chargement…</div></div>${tabs('')}`; }
   const x = SEALED.byId.get(+id);
@@ -4618,6 +4747,7 @@ function viewSealed(id) {
   <div class="note">${x.asia ? 'Prix de ce produit asiatique sur Cardmarket.' : 'Cardmarket donne un seul prix pour toutes les langues européennes. Un produit scellé français ou allemand peut valoir plus ou moins que l’anglais.'} ${esc(F('Pour le prix réel en {0}, ouvre les offres filtrées ci-dessous.', langNames([lang])[0]))}</div></div>
   <div class="sect between"><h2 class="h2">Historique des prix</h2><span class="sub">relevé chaque matin</span></div>
   <div class="pad"><div class="panel stack" style="gap:6px" id="hist" data-cm="${x.id}" data-key=""><div class="small">Chargement de l’historique…</div></div></div>
+  <div class="pad stack" style="margin-top:16px"><div class="panel fc-ebay" id="fc-ebay" data-q="${esc(sealQ(x))}" data-key="sealed:${x.id}" data-v="0" data-s="1" hidden></div></div>
   <div class="pad stack" style="margin-top:16px">
     <a class="btn full between" href="${cmUrl}" target="_blank" rel="noopener"><span>${esc(F('Offres Cardmarket en {0}', langNames([lang])[0]))}</span><span class="small">lien externe, sans commission</span></a>
     <a class="btn full between" href="${esc(ebay.url)}" target="_blank" rel="noopener sponsored"><span>Chercher sur eBay</span><span class="small">${esc(linkTag(ebay))}</span></a>
@@ -4864,7 +4994,7 @@ let LIEN_EXPIRE = /[?&]lien=expire\b/.test(location.search);
 if (LIEN_EXPIRE) history.replaceState(null, '', location.pathname + location.hash);
 function expiredBanner() {
   if (!LIEN_EXPIRE) return '';
-  return `<div class="pad" style="padding-top:max(14px, env(safe-area-inset-top))"><div class="banner"><div style="flex:1"><b>${F('Analyse ta carte gratuitement')}</b><div class="small">${F('Ce lien d’analyse a expiré : il dure 7 jours. Une photo suffit pour mesurer la tienne.')}</div></div><a class="btn small primary" href="#/centrage" data-act="expclose">${F('Analyser')}</a><button class="iconbtn" data-act="expclose" aria-label="${F('Fermer')}" style="width:32px;height:32px">✕</button></div></div>`;
+  return `<div class="pad" style="padding-top:max(14px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))"><div class="banner"><div style="flex:1"><b>${F('Analyse ta carte gratuitement')}</b><div class="small">${F('Ce lien d’analyse a expiré : il dure 7 jours. Une photo suffit pour mesurer la tienne.')}</div></div><a class="btn small primary" href="#/centrage" data-act="expclose">${F('Analyser')}</a><button class="iconbtn" data-act="expclose" aria-label="${F('Fermer')}" style="width:32px;height:32px">✕</button></div></div>`;
 }
 // Bandeau : après la 1re carte, puis de nouveau à partir de 5 si on l'a fermé
 function acctBanner(short) {
@@ -4932,8 +5062,9 @@ function shareChoice(key) {
   });
   d.showModal();
 }
-function toastAction(msg, label, fn) {
+function toastAction(msg, label, fn, duree) {
   toast(msg); const t = document.querySelector('.toast'); if (!t) return;
+  if (duree) { clearTimeout(toastT); toastT = setTimeout(() => t.remove(), duree); } // une question laisse le temps de répondre
   const b = document.createElement('button'); b.className = 'toast-btn'; b.textContent = label; b.onclick = () => { t.remove(); fn(); }; t.appendChild(b);
 }
 function wishLabel(key) {
@@ -4973,6 +5104,7 @@ function viewWish() {
   const total = cards.reduce((s, [, c]) => s + (price(c) || 0), 0) + (SEALED ? seals.reduce((s, x) => { const y = SEALED.byId.get(+x.key.slice(7)); return s + (y ? sPrice(y) || 0 : 0); }, 0) : 0);
   return head + `<div class="pad chips scroll" style="margin-top:12px"><button class="chip ${!cur ? 'on' : ''}" data-act="wf" data-v="">Tout (${wish.items.length})</button>${folders.map(([f, xs]) => `<button class="chip ${cur && cur[0].id === f.id ? 'on' : ''}" data-act="wf" data-v="${f.id}">${esc(f.name)} (${xs.length})</button>`).join('')}<button class="chip" data-act="wfnew">+ Dossier</button></div>
   <div class="pad between" style="margin-top:10px"><span class="sub">${list.length} envie${list.length > 1 ? 's' : ''} · environ ${eur(total)} au total</span>${cur && cur[0].id !== 'f0' ? `<span class="row" style="gap:6px"><button class="btn small" data-act="wfren" data-v="${cur[0].id}">Renommer</button><button class="btn small" data-act="wfdel" data-v="${cur[0].id}">Supprimer</button></span>` : ''}</div>
+  ${cards.length > 1 ? '<div id="lv-box" hidden></div>' : ''}
   ${cards.length ? `<div class="grid" style="margin-top:10px">${cards.map(([x, c]) => tile(c, { meta: (price(c) ? eurC(price(c)) : 'sans cote') + (x.max != null ? ' · max ' + money(x.max) : '') })).join('')}</div>` : ''}
   ${seals.length && SEALED ? `<div class="sect"><h2 class="h2">Scellés</h2></div><div class="list">${seals.map(x => { const y = SEALED.byId.get(+x.key.slice(7)); return y ? sealedRow(y, x.max != null ? 'max ' + money(x.max) : '') : ''; }).join('')}</div>` : ''}
   <div class="pad" style="margin-top:14px"><div class="note">Touche le cœur pour retirer une envie. Sur la fiche d’une carte, « Ranger » choisit le dossier et le prix max.</div></div>${tabs('collection')}`;
@@ -5153,10 +5285,10 @@ const EBAY_EU = new Set(['fr', 'it', 'de', 'es', 'co.uk', 'befr', 'nl', 'at', 'c
 const enEur = (v, cur) => cur === 'EUR' ? v : (rate(cur) ? v / rate(cur) : null);
 async function loadEbay() {
   const box = document.getElementById('fc-ebay'); if (!box || !box.dataset.q) return;
-  const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, k = box.dataset.q + '|' + m + (SPORT_ON ? '|s' : '') + '|' + ebayLang + '|' + box.dataset.v;
+  const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, seal = box.dataset.s === '1', k = box.dataset.q + '|' + m + (SPORT_ON ? '|s' : '') + (seal ? '|scelle' : '') + '|' + ebayLang + '|' + box.dataset.v;
   let d = EBAY_ANN.get(k);
   if (d === undefined) {
-    try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q: box.dataset.q, m, sport: SPORT_ON ? '1' : '0', eu: EBAY_EU.has(m) ? '1' : '0', am: EBAY_EU.has(m) ? '0' : '1', l: ebayLang, v: box.dataset.v || '0' })); d = r.ok ? await r.json() : null; } catch (e) { d = null; }
+    try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q: box.dataset.q, m, sport: SPORT_ON ? '1' : '0', eu: EBAY_EU.has(m) ? '1' : '0', am: EBAY_EU.has(m) ? '0' : '1', l: ebayLang, v: box.dataset.v || '0', ...(seal ? { scelle: '1' } : {}) })); d = r.ok ? await r.json() : null; } catch (e) { d = null; }
     EBAY_ANN.set(k, d);
   }
   EBAY_DERNIERE = k;
@@ -5184,10 +5316,11 @@ async function loadEbay() {
       <span class="small fc-ebay-lib">${pic || ''}${esc(lib)}</span>
       <span class="fc-ebay-ph">${o.image ? `<img src="${esc(o.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="fc-ebay-noimg"></span>'}${o.vendeur ? `<span class="fc-ebay-avis">${esc(avis(o.vendeur))}</span>` : ''}</span>
       <b>${esc(moneyR(o.prix, devise))}</b><span class="small fc-ebay-sous">${esc(sous)}</span></a>`; };
-  const tuiles = [tuile(tr('Non gradée'), PIC_NUE, d.exemple, cur, b.n > 1 ? F('en général {0}', moneyR(b.med, cur)) : ''),
+  const tuiles = seal ? tuile(tr('Le moins cher'), '', d.exemple, cur, b.n > 1 ? F('en général {0}', moneyR(b.med, cur)) : '') : [tuile(tr('Non gradée'), PIC_NUE, d.exemple, cur, b.n > 1 ? F('en général {0}', moneyR(b.med, cur)) : ''),
     tuile(tr('Gradée'), PIC_SLAB, d.exempleGradee, cur, g.n > 1 ? F('en général {0}', moneyR(g.med, cur)) : ''),
     loin ? tuile(tr(EBAY_EU.has(m) ? 'En Europe' : 'Ailleurs'), '', loin, loin.devise, 'eBay.' + loin.site + ' ↗') : ''].filter(Boolean).join('');
-  const offre = tuiles ? `<div class="fc-ebay-tuiles">${tuiles}</div>` : '';
+  const tuilesS = seal && loin ? tuiles + tuile(tr(EBAY_EU.has(m) ? 'En Europe' : 'Ailleurs'), '', loin, loin.devise, 'eBay.' + loin.site + ' ↗') : tuiles;
+  const offre = tuilesS ? `<div class="fc-ebay-tuiles">${tuilesS}</div>` : '';
   // Les enchères qui finissent le plus tôt (3 au plus) : photo, titre, prix actuel et temps restant bien visible,
   // en rouge sous 6 h (demande de Jérémie, 05/12/2026), et le prix d'achat direct si l'annonce en a un.
   const ens = d.enchere && d.enchere.url ? (d.enchere.liste || [d.enchere]) : [];
@@ -5197,7 +5330,7 @@ async function loadEbay() {
       <span class="fc-ench-p"><b>${esc(moneyR(en.prix, en.devise))}</b><span class="fc-ebay-reste" data-fin="${esc(en.fin)}">${esc(ebayReste(en.fin))}</span>${en.direct ? `<span class="small">${esc(F('ou {0} direct', moneyR(en.direct, en.devise)))}</span>` : ''}</span></a>`; };
   const enchere = ens.length ? `<div class="fc-ench"><div class="between"><b>${esc(tr(ens.length > 1 ? 'Enchères' : 'Enchère'))}</b><span class="sub">${esc(tr('finissent bientôt'))}</span></div>${ens.map(ligneEnch).join('')}</div>` : '';
   box.innerHTML = `<div class="between"><b>${esc(tr('Sur eBay'))}</b><span class="sub">${d.total} ${esc(tr(d.total > 1 ? 'annonces' : 'annonce'))}</span></div>
-    ${puces}${d.total || enchere ? offre + enchere + (window.CallItAnnonce ? CallItAnnonce.lignes(d.liste, cur, box.dataset.key) : '') : `<div class="sub">${esc(F('Aucune annonce en {0} pour l’instant.', nomL(ebayLang)))}</div>`}
+    ${puces}${d.total || enchere ? offre + enchere + (window.CallItAnnonce && !seal ? CallItAnnonce.lignes(d.liste, cur, box.dataset.key) : '') : `<div class="sub">${esc(F('Aucune annonce en {0} pour l’instant.', nomL(ebayLang)))}</div>`}
     <div class="small">${esc(tr('Prix actuels, pas des ventes.'))}${ex ? ' ' + esc(linkTag(ex).replace(/^./, x => x.toUpperCase())) + '.' : ''}</div>`;
   box.hidden = false;
   ebayCompte();
@@ -5248,21 +5381,25 @@ function gradeesBloc(d) {
    12 cartes au plus par affichage, une à la fois (le serveur limite les demandes par minute). */
 async function loadEbayEnvies() {
   const m = (COUNTRY[S.country] || COUNTRY.FR).ebay;
-  const items = wish.items.filter(x => BYKEY.get(x.key)).slice(0, 12);
+  const sealOf = x => x.key.startsWith('sealed:') && SEALED ? SEALED.byId.get(+x.key.slice(7)) : null;
+  const items = wish.items.filter(x => BYKEY.get(x.key) || sealOf(x)).slice(0, 12), lues = [];
   for (const x of items) {
-    const c = BYKEY.get(x.key), q = ebayApiQuery(c), v = PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0', k = q + '|' + m + (SPORT_ON ? '|s' : '') + '|';
+    const c = BYKEY.get(x.key), y = c ? null : sealOf(x), q = c ? ebayApiQuery(c) : sealQ(y), v = c && PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0', k = q + '|' + m + (SPORT_ON ? '|s' : '') + (y ? '|scelle' : '') + '|';
     let d = EBAY_ANN.get(k);
     if (d === undefined) {
-      try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q, m, sport: SPORT_ON ? '1' : '0', v })); d = r.ok ? await r.json() : null; } catch (e) { d = null; }
-      if (d === null && !document.querySelector('.tile')) return;
+      try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q, m, sport: SPORT_ON ? '1' : '0', v, ...(y ? { scelle: '1' } : {}) })); d = r.ok ? await r.json() : null; } catch (e) { d = null; }
+      if (d === null && !document.querySelector('.tile, .line')) return;
       EBAY_ANN.set(k, d);
     }
     if (location.hash.split('?')[0] !== '#/envies') return;
-    const t = document.querySelector(`.tile[href^="#/carte/${CSS.escape(encodeURIComponent(x.key))}"]`);
+    if (c && d) lues.push([c, d]);
+    const t = c ? document.querySelector(`.tile[href^="#/carte/${CSS.escape(encodeURIComponent(x.key))}"]`) : document.querySelector(`a.line[href="#/scelle/${y.id}"] .mid`);
     if (!t || !d || !d.exemple || t.querySelector('.wish-ebay')) continue;
     const pe = enEur(d.exemple.prix, d.devise), ok = x.max != null && pe != null && toUser(pe) <= x.max;
     t.insertAdjacentHTML('beforeend', `<span class="wish-ebay${ok ? ' ok' : ''}">${esc(F('eBay dès {0}', moneyR(d.exemple.prix, d.devise)))}</span>`);
   }
+  // « Chez un même vendeur » (lots-vendeurs.js) : les vendeurs qui ont plusieurs de ces cartes
+  if (window.CallItLots) window.CallItLots.remplir(lues);
 }
 
 /* Historique : relevé quotidien (historique/NN.json, rempli chaque matin par GitHub) */
@@ -5337,7 +5474,7 @@ function drawHist() {
   const cl = histClean ? cleanSeries(rel) : { pts: rel, out: 0 };
   let pts = [...rep, ...(cl.pts.length >= 2 || rep.length ? cl.pts : rel)];
   if (pts.length < 2) pts = all.pts.slice(-2);
-  const nRel = pts.filter(p => !p[3]).length, withRep = pts.some(p => p[3]); let fx;
+  const withRep = pts.some(p => p[3]); let fx;
   box.innerHTML = `<div class="hp">${periods.map(([n, l]) => `<button class="chip${per === n ? ' on' : ''}" data-act="hp" data-v="${n}" ${avail.some(a => a[0] === n) ? '' : `disabled title="${tr('Pas encore assez de jours relevés')}"`}>${tr(l)}</button>`).join('')}</div>
   ${lineChart(pts, tr('Historique de la cote'), { labels: withRep })}
   ${histCles(pts, histVentes && BYKEY.get(box.dataset.key))}
@@ -5433,7 +5570,6 @@ function setRank(c) {
   const sc = setCards(c), pr = price(c); if (!(pr > 0)) return null;
   return { rank: sc.priced.indexOf(c) + 1, of: sc.priced.length, median: sc.median, ratio: sc.median ? pr / sc.median : null };
 }
-const ord = n => n === 1 ? 'la plus chère' : n + 'e plus chère';
 function summary(c) {
   const pr = price(c);
   if (!(pr > 0) && c.cml) return `<p class="summary">Pas de prix pour cette impression. La version la moins chère de cette carte (toutes impressions) est à <b>${eur(c.cml)}</b> sur Cardmarket.</p>`;
@@ -5842,7 +5978,7 @@ function viewCard(key, params) {
   <div class="fc-tabs${T.length > 4 ? ' fc-tabs-5' : ''}" role="tablist" aria-label="${esc(tr('Sections de la fiche'))}">${T.map(([k, l]) => `<button role="tab" id="ft-${k}" aria-controls="fp-${k}" aria-selected="${ficheTab === k}" data-act="ftab" data-v="${k}">${l}</button>`).join('')}</div>
   ${panel('prix', prixTab)}${panel('infos', infosTab)}${panel('vendre', vendreTab)}${panel('centrage', centrageTab)}${objetsTab ? panel('objets', objetsTab) : ''}
   </div></div>
-  ${c.x ? `<div class="pad" style="margin-top:12px"><div class="note">${tr('Pas encore d’image ni de détails pour cette carte.')}</div></div>` : neighbours(c)}
+  ${c.x ? `<div class="pad" style="margin-top:12px"><div class="note">${tr(c.cc ? 'Pas encore de détails pour cette carte.' : 'Pas encore d’image ni de détails pour cette carte.')}</div></div>` : neighbours(c)}
   ${samePoke.length ? `<div class="sect between"><h2 class="h2">${F('Autres versions de {0}', esc(speciesName(c.dex) || cardName(c)))}</h2><a class="sub" href="#/recherche?dex=${c.dex}">tout voir</a></div><div class="pad chips scroll" style="padding-bottom:10px">${[['prix-', 'Prix ↓'], ['prix+', 'Prix ↑'], ['recent', 'Plus récentes'], ['ancien', 'Plus anciennes']].map(([k, l]) => `<button class="chip${verSort === k ? ' on' : ''}" data-act="vsort" data-v="${k}">${l}</button>`).join('')}</div><div class="hrow versions">${samePoke.map(x => tile(x, { meta: (verSort.startsWith('prix') ? (price(x) ? eurC(price(x)) : 'sans cote') : year(x.set)) + ' · ' + setName(x.set) })).join('')}</div>` : ''}
   ${sameIll.length ? `<div class="sect between"><h2 class="h2">Du même illustrateur</h2><a class="sub" href="${artistHref(ill(c))}">tout voir</a></div><div class="hrow">${sameIll.map(x => tile(x)).join('')}</div>` : ''}
   <div style="height:20px"></div>${tabs('')}`;
@@ -6134,11 +6270,12 @@ function openCondSheet() {
 }
 
 /* Petit bouton « Signaler un problème » toujours en bas à droite (Jérémie, 30/11/2026) : il ouvre la même fenêtre que Réglages.
-   Caché dans la bulle Android et pendant la fenêtre elle-même. */
+   Caché dans la bulle Android et pendant la fenêtre elle-même. Caché aussi là où il recouvrait un réglage (Jérémie, 07/12/2026) :
+   Scanner (une carte, un album), Caler la carte, le centrage et le Live. « Signaler un problème » reste dans Réglages. */
 (function signalerFlottant() {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'fb-fab'; b.dataset.act = 'feedback';
   const lab = () => tr('Signaler un problème');
-  const maj = () => { b.hidden = /^#\/(bulle|signaler)/.test(location.hash); b.setAttribute('aria-label', lab()); b.title = lab(); b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h11l-1.5 3.5L16 11H5"/></svg><span>' + esc(lab()) + '</span>'; };
+  const maj = () => { b.hidden = /^#\/?(bulle|signaler)/.test(location.hash) || /^#\/?(scanner|scan|centrage|analyse|analysis|live)(?=$|[/?])/.test(location.hash); b.setAttribute('aria-label', lab()); b.title = lab(); b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h11l-1.5 3.5L16 11H5"/></svg><span>' + esc(lab()) + '</span>'; };
   const pose = () => { if (!document.body.contains(b)) document.body.appendChild(b); maj(); };
   if (document.body) pose(); else document.addEventListener('DOMContentLoaded', pose);
   window.addEventListener('hashchange', maj);
@@ -6444,6 +6581,17 @@ function ask(question, okLabel, onOk) {
 let toastT;
 function toast(msg) { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.textContent = msg; clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 2200); }
 
+// Exemples de recherche des autres jeux : les noms des cartes les plus cotées du jeu ouvert (les exemples Pokémon
+// donnaient « Aucune carte » dans Magic, One Piece…). Un seul passage sur la base, gardé tant qu'on ne change pas de jeu.
+let ideesMemo = { jeu: '', n: 0, l: [] };
+function ideesJeu() {
+  if (ideesMemo.jeu === GAME && ideesMemo.n === CARDS.length) return ideesMemo.l;
+  const meilleur = new Map();
+  for (const c of CARDS) { const v = price(c); if (!(v > 0)) continue; const n = cardName(c); if (!n || n.length > 28) continue; if (!(meilleur.get(n) >= v)) meilleur.set(n, v); }
+  const l = [...meilleur].sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x[0]);
+  ideesMemo = { jeu: GAME, n: CARDS.length, l };
+  return l;
+}
 /* ---------- Actions ---------- */
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'SELECT' || el.tagName === 'INPUT' || el.tagName === 'FORM') return;
@@ -6519,7 +6667,7 @@ document.addEventListener('click', e => {
   else if (a === 'ctrside') { if (el.dataset.v !== CTR.side) { CTR.faces[CTR.side] = { img: CTR.img, L: CTR.L, sel: CTR.sel, ia: CTR.ia }; CTR.side = el.dataset.v; const f = CTR.faces[CTR.side] || {}; CTR.img = f.img || null; CTR.L = f.L || null; CTR.sel = f.sel || 0; CTR.ia = f.ia || null; CTR.zoom = 1; CTR.sx = CTR.sy = 0; if (typeof RD !== 'undefined') RD.open = false; } render(); if (!el.closest('.ctr-pli')) window.scrollTo(0, 0); }
   else if (a === 'ctria') ctrIaRun();
   else if (a === 'ctrscanana') { if (window.CallItScanner && CallItScanner.lancer) CallItScanner.lancer(); }
-  else if (a === 'ctrcompte') { save('retourConnexion', CTR.mode === 'analyser' ? '#/analyse' : '#/centrage'); location.hash = '#/reglages'; }
+  else if (a === 'ctrcompte') { save('retourConnexion', CTR.mode === 'analyser' ? '#/analyse' : '#/centrage'); if (!el.dataset.cm) acctMode = 'creer'; acctVoir = true; acctInconnu = ''; toast(F('Connecte-toi pour l’analyse complète : le compte est gratuit.')); location.hash = '#/reglages'; }
   else if (a === 'ctrask') ctrAskSend(el.dataset.q);
   else if (a === 'scanenvoi') openEnvoiScan();
   else if (a === 'agpick') { CTR.pick = true; render(); const i = document.getElementById('agq'); if (i) i.focus(); }
@@ -6569,6 +6717,14 @@ document.addEventListener('click', e => {
   else if (a === 'delacct') { e.preventDefault(); ask('Supprimer ton compte et ta collection en ligne ? La collection reste sur cet appareil. Tes analyses partagées sont effacées.', 'Supprimer', async () => {
     // Analyses partagées gardées dans le compte (cloudflare/comptes.js) : effacées d'abord, sinon on ne supprime pas le compte
     const jt = await jetonCompte(); if (jt) { const r = await fetch(SHARE_API + '/api/compte/effacer', { method: 'POST', headers: { authorization: 'Bearer ' + jt } }).catch(() => null); if (!r || !r.ok) { toast('Suppression impossible, réessaie'); return; } save('liensAvis', load('liensAvis', []).filter(x => !x.garde)); MESA = null; }
+    // Photos envoyées par le compte (publications du Social, erreurs d'impression) : son dossier dans les deux stockages est vidé avant le compte
+    const moi = me && me.id;
+    if (moi) for (const b of ['social', 'erreurs']) for (let i = 0; i < 50; i++) {
+      const l = await sb.storage.from(b).list(moi, { limit: 100 }).catch(() => null); if (!l || l.error) { toast('Suppression impossible, réessaie'); return; }
+      const noms = (l.data || []).filter(f => f && f.id && f.name).map(f => moi + '/' + f.name); if (!noms.length) break;
+      const r = await sb.storage.from(b).remove(noms).catch(() => null); if (!r || r.error) { toast('Suppression impossible, réessaie'); return; }
+      if (!(r.data || []).length) break;
+    }
     const { error } = await sb.rpc('supprimer_mon_compte'); if (error) { toast('Suppression impossible, réessaie'); return; } await sb.auth.signOut(); me = null; lastSync = null; save('lastSync', null); toast('Compte supprimé'); render(); }); }
   else if (a === 'slang') { sealedLang = el.dataset.v; render(); }
   else if (a === 'sadd') openSealedSheet(el.dataset.id, el.dataset.lang);
@@ -6612,7 +6768,9 @@ document.addEventListener('change', e => {
   else if (a === 'import') importCol(el.files[0]);
   else if (a === 'hclean') { histClean = el.checked; drawHist(); }
   else if (a === 'hventes') { histVentes = el.checked; drawHist(); }
-  else if (a === 'ctrgraders') { S.soumettre = el.checked; saveS(); }
+  else if (a === 'ctrgraders') { S.soumettre = el.checked; saveS();
+    // Sur le résultat du centrage, la mesure est finie : le jury s'ouvre tout de suite (publication, ou création du compte)
+    if (el.checked && el.closest('.vc') && window.CallItSalles) CallItSalles.depuisAnalyse(); }
 });
 let searchT;
 document.addEventListener('input', e => {
@@ -6726,7 +6884,7 @@ function render(keepFocus) {
   app.querySelectorAll('[data-reveal]').forEach(x => { if (!hadRev.has(x.dataset.reveal)) x.classList.add('reveal'); });
   document.title = tr(title);
   if (r === 'carte' || r === 'a-grader') loadHist();
-  if (r === 'carte') loadEbay();
+  if (r === 'carte' || r === 'scelle') loadEbay();
   if (r === 'envies') loadEbayEnvies();
   if (r === 'centrage') { const sc = document.getElementById('ctrscroll'), im = sc && sc.querySelector('img'); if (sc) { const fit = () => { CTR.ar = im.naturalWidth + ' / ' + im.naturalHeight; const a0 = CTR.asp; CTR.asp = im.naturalWidth / im.naturalHeight; if (CTR.type === 'ecard' && a0 !== CTR.asp) setTimeout(ctrSoft); sc.style.aspectRatio = CTR.ar; sc.scrollLeft = CTR.sx || 0; sc.scrollTop = CTR.sy || 0; }; if (im.complete && im.naturalWidth) fit(); else im.addEventListener('load', fit); } }
   if (r === 'centrage') { const im = document.querySelector('#ctrwrap img'); if (im) { if (im.complete) ctrLoupe(); else im.addEventListener('load', ctrLoupe); } }

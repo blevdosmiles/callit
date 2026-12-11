@@ -3,6 +3,9 @@ name: Essai Yu-Gi-Oh! Cardmarket
 on:
   pull_request:
     paths: ['outils/jeux_yugioh.py', 'outils/diag_ygo_cm.py', '.github/workflows/essai_ygo.yml']
+# Cette tâche ne fait que lire le dépôt
+permissions:
+  contents: read
 jobs:
   essai:
     runs-on: ubuntu-latest

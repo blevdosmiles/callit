@@ -105,7 +105,7 @@
     if (ST.dex !== dex) { ST.dex = dex; ST.vue = 'tout'; ST.filtre = 'toutes'; ST.plus = false; ST.tri = 'date'; }
     ensureCameos();
     const nm = speciesName(dex), K = compte(dex), have = K.have, P = plis();
-    const nAll = K.total, nOwn = K.all.filter(x => !x.cam).length, nCam = K.cam;
+    const nOwn = K.all.filter(x => !x.cam).length, nCam = K.cam;
     const hv = l => l.filter(x => have.has(x.c.key)).length;
     const liste = ST.vue === 'cartes' ? K.all.filter(x => !x.cam) : ST.vue === 'cameos' ? K.all.filter(x => x.cam) : K.all;
     const n = hv(liste), tot = liste.length;
@@ -164,7 +164,7 @@
 
   const here = () => parseHash().parts[0] === 'compteur';
   const dexOf = () => String(parseHash().parts[1] || '');
-  function draw() { const d = dexOf(); app.innerHTML = view(d); app.dataset.r = 'compteur'; document.title = F('Mes {0}', speciesName(d)) + ' · CallIt!'; }
+  function draw() { const d = dexOf(); app.innerHTML = view(d); app.dataset.r = 'compteur'; document.title = F('Mes {0}', speciesName(d) || 'Pokémon') + ' · CallIt!'; } // sans Pokémon choisi : « Mes Pokémon », pas « Mes »
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-cp]'); if (!b) return;
     e.preventDefault();
@@ -179,7 +179,7 @@
   });
 
   document.addEventListener('change', e => {
-    const t = e.target.closest('[data-cp-tri]'); if (!t || !here()) return;
+    const t = e.target.closest && e.target.closest('[data-cp-tri]'); if (!t || !here()) return; // e.target peut être le document (centrage-verifier.js)
     const y = window.scrollY; ST.tri = t.value; ST.plus = false; draw(); window.scrollTo(0, y);
   });
 

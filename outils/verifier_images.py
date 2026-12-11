@@ -9,7 +9,10 @@ Pour chaque carte de data/cards.json :
    Si son service ne répond pas, on lit la copie publique de ses fiches (GitHub) ; si elle non plus, on garde les
    images déjà relevées dans les séries connues pour être les mêmes. Les images sont vérifiées une à une.
  - Images connues pour être fausses à la source (liste FAUSSES) : écartées, comme si elles n'existaient pas.
+ - Images coupées à la source (bas transparent, lu sur low.webp, il faut Pillow) : écartées aussi, listées dans « coupees ».
  - Cartes encore sans image : CardCorpus (3e source), relié par le produit Cardmarket et le numéro (« cc »).
+ - Cartes vendues sur Cardmarket hors de notre base (data/cm_extra.json) : image CardCorpus du même produit Cardmarket,
+   écrite dans data/cm_extra_images.json ({"cc": {"produit": "image"}}).
  - Cartes qui restent sans image : celle de la même carte imprimée dans un autre set, quand la règle mesurée plus
    bas dit que le dessin est le même (« alt »). L'appli l'affiche avec une mention sous l'image.
 Sortie data/images.json : {"cards": date de data/cards.json, "mask": "…", "ptcg": {"index": "set/numéro"}, "cc": {"index": "image"},
@@ -20,6 +23,7 @@ Usage :
   python3 outils/verifier_images.py --source2 [catalogue]   garde le relevé TCGdex du fichier, refait la 2e source
   python3 outils/verifier_images.py --source3 [catalogue]   garde TCGdex et pokemontcg.io, refait CardCorpus (3e source)
   python3 outils/verifier_images.py --editions catalogue    garde les deux relevés, refait seulement « alt » (sans réseau)
+  python3 outils/verifier_images.py --coupees [catalogue]   garde le relevé TCGdex, en écarte les images coupées, refait les 3 autres sources
   python3 outils/verifier_images.py --bilan                 n'écrit rien : ce que les sources annoncent pour les cartes sans image
 catalogue = catalogue-cardmarket.json.gz (release « catalogue ») ; sans lui, les liens « alt » du fichier sont gardés.
 """
@@ -132,6 +136,64 @@ def ecarte_fausses(d, mask):
             mask[i] = 0
             n += 1
     return n
+
+
+# ---------- Images coupées à la source ----------
+# L'adresse répond, mais le fichier n'a que le haut de la carte : le bas est transparent (10/12/2026, Cizayox Aquapolis
+# H21 en français : sur la carte 3D de la fiche et le Top 5 de l'accueil, la moitié basse devenait un reflet blanc).
+# On lit la petite image (low.webp) de chaque image trouvée : si le bas est presque entièrement transparent, elle est
+# écartée comme si elle n'existait pas ; la carte prend alors une autre langue, ou l'image de pokemontcg.io.
+def coupee_octets(octets):
+    """True si le bas de l'image est transparent (au moins 2 des lignes à 75 %, 90 % et 97 % de la hauteur, à plus de 80 %)."""
+    try:
+        from PIL import Image
+        import io
+        im = Image.open(io.BytesIO(octets))
+        if 'A' not in im.getbands() and im.mode != 'P':
+            return False
+        a = im.convert('RGBA').getchannel('A')
+        w, h = a.size
+        lignes = 0
+        for f in (.75, .9, .97):
+            y = min(h - 1, int(h * f))
+            if sum(1 for x in range(w) if a.getpixel((x, y)) < 10) > .8 * w:
+                lignes += 1
+        return lignes >= 2
+    except Exception:
+        return False  # illisible ici : on ne l'écarte pas
+
+
+def coupee(url):
+    for attente in (0, 2, 8):
+        if attente:
+            time.sleep(attente)
+        try:
+            return coupee_octets(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30).read())
+        except urllib.error.HTTPError as e:
+            if e.code in (403, 404):
+                return False
+        except Exception:
+            pass
+    return False
+
+
+def ecarte_coupees(d, mask):
+    """Retire du relevé les images TCGdex coupées. Rend la liste « langue/set/numéro » des images écartées."""
+    try:
+        import PIL  # noqa: F401
+    except ImportError:
+        print('Pillow absent : images coupées pas contrôlées')
+        return []
+    cards = d['cards']
+    jobs = [(i, b, l) for i, c in enumerate(cards) for b, l in enumerate(BASE[d['sets'][c['s']]['reg']]) if mask[i] & (1 << b)]
+    out = []
+    with cf.ThreadPoolExecutor(64) as ex:
+        for (i, b, l), cp in zip(jobs, ex.map(lambda j: coupee(tcg(d, cards[j[0]], j[2])), jobs)):
+            if cp:
+                mask[i] &= ~(1 << b)
+                out.append('%s/%s/%s' % (l, d['sets'][cards[i]['s']]['id'], cards[i]['num']))
+    print('images TCGdex lues : %d ; coupées (bas transparent), écartées : %d %s' % (len(jobs), len(out), out[:50]))
+    return sorted(out)
 
 
 # ---------- 2e source : pokemontcg.io ----------
@@ -382,6 +444,8 @@ def seconde_source(d, mask, ancien):
 # Une carte n'est reliée que par son produit Cardmarket (le même numéro chez nous et chez eux) ET le même numéro de
 # carte ; les images portant le filigrane d'un autre site sont écartées.
 CC_API = 'https://pokemon.cardcorpus.com/v1/'
+HORS_BASE = collections.defaultdict(set)  # produit Cardmarket → {(image, nom anglais, image d'une autre carte ?)}, rempli par troisieme_source
+FICHIER_HORS_BASE = 'data/cm_extra_images.json'
 
 
 def num_cc(n):
@@ -409,15 +473,18 @@ def troisieme_source(d, a_image, ancien):
             if not mk or not st:
                 pannes += 1
                 continue
-            images = {}
+            images, autre = {}, {}
             for c in st.get('cards') or []:
                 f = (c.get('picture') or {}).get('front') or {}
                 if f.get('image') and not f.get('watermark'):
                     images[c['id']] = (num_cc((c.get('number') or {}).get('short') or c['id']), f['image'])
+                    o = f.get('of') or {}
+                    autre[c['id']] = (c.get('englishName') or '', bool(o) and (o.get('set') != sid or o.get('card') != c['id']))
             for cid, v in (mk.get('cards') or {}).items():
                 if cid in images:
                     for prod in v.get('cardmarket') or []:
                         par_cm[prod].add(images[cid])
+                        HORS_BASE[prod].add((images[cid][1],) + autre[cid])
     out, refus = {}, 0
     for i, c in enumerate(cards):
         if a_image[i] or not c.get('cm') or c['cm'] not in par_cm:
@@ -435,6 +502,43 @@ def troisieme_source(d, a_image, ancien):
     print('CardCorpus : %d séries lues (%d en panne), %d cartes reçoivent une image, %d écartées (numéro différent ou plusieurs images)'
           % (len(m['sets']) - pannes, pannes, len(out), refus))
     out.update(par_series(d, [a or str(i) in out for i, a in enumerate(a_image)]))
+    return out
+
+
+def nom_simple(t):
+    t = unicodedata.normalize('NFKD', t or '').encode('ascii', 'ignore').decode().lower().replace('&', 'and')
+    return re.sub(r'[^a-z0-9]', '', t)
+
+
+def images_hors_base(chemin='data/cm_extra.json'):
+    """Cartes vendues sur Cardmarket mais absentes de notre base (data/cm_extra.json, sans numéro ni image) :
+    {produit Cardmarket : image CardCorpus}. Une image n'est retenue que si CardCorpus relie ce produit à une seule
+    image, de cette carte elle-même (pas celle d'une autre carte), et que son nom anglais est celui de Cardmarket
+    (« Imposter Professor Oak » = « Impostor… » est écarté : deux cartes d'un deck chinois étaient inversées)."""
+    if not HORS_BASE:
+        return None
+    try:
+        items = json.load(open(chemin, encoding='utf-8'))['items']
+    except Exception:
+        return None
+    out, refus = {}, collections.Counter()
+    for it in items:
+        cm, nom = it[0], it[1]
+        v = HORS_BASE.get(cm)
+        if not v:
+            continue
+        if len({x[0] for x in v}) != 1:
+            refus['plusieurs images'] += 1
+            continue
+        img, en, autre = next(iter(v))
+        a, b = nom_simple(nom), nom_simple(en)
+        if autre:
+            refus['image d’une autre carte'] += 1
+        elif not b or not (b in a or a in b):
+            refus['nom différent'] += 1
+        else:
+            out[str(cm)] = img
+    print('cartes hors base (cm_extra) : %d sur %d reçoivent une image CardCorpus ; écartées : %s' % (len(out), len(items), dict(refus)))
     return out
 
 
@@ -791,7 +895,7 @@ def main():
     args = sys.argv[1:]
     mode = args[0] if args and args[0].startswith('--') else ''
     catalogue = next((a for a in args if not a.startswith('--')), None)
-    if mode not in ('', '--source2', '--source3', '--bilan', '--editions') or (mode == '--editions' and not catalogue):
+    if mode not in ('', '--source2', '--source3', '--bilan', '--editions', '--coupees') or (mode == '--editions' and not catalogue):
         sys.exit(__doc__)
     d = json.load(open('data/cards.json', encoding='utf-8'))
     try:
@@ -807,6 +911,7 @@ def main():
         if MUETTES[0] > 0.01 * 6 * len(mask):
             sys.exit('ERREUR : %d adresses de TCGdex sans réponse nette (%s). Rien enregistré.' % (MUETTES[0], dict(REPONSES)))
     ecartees = ecarte_fausses(d, mask)
+    coupees = ecarte_coupees(d, mask) if mode in ('', '--coupees') else [x for x in ancien.get('coupees') or []]
     print('cartes sans aucune image TCGdex :', sum(1 for m in mask if not m), 'sur', len(mask), '(dont %d images écartées car fausses à la source)' % ecartees)
     if mode == '--bilan':
         bilan(d, mask, ancien.get('ptcg') or {})
@@ -826,8 +931,11 @@ def main():
     alt = liens_editions(d, a_image, ancien, catalogue)
     alt.update({k: v for k, v in liens_reeditions(d, a_image).items() if k not in alt})
     print('cartes sans aucune image : %d ; avec l’image d’un autre set : %d ; restent sans image : %d' % (a_image.count(False), len(alt), a_image.count(False) - len(alt)))
-    out = {'cards': d['generated'], 'ptcg': ptcg, 'cc': cc, 'alt': alt, 'mask': ''.join(D36[m // 36] + D36[m % 36] for m in mask)}
+    out = {'cards': d['generated'], 'coupees': coupees, 'ptcg': ptcg, 'cc': cc, 'alt': alt, 'mask': ''.join(D36[m // 36] + D36[m % 36] for m in mask)}
     json.dump(out, open(FICHIER, 'w'), separators=(',', ':'))
+    hb = images_hors_base()
+    if hb:  # CardCorpus a répondu : sinon le fichier précédent reste
+        json.dump({'cc': hb}, open(FICHIER_HORS_BASE, 'w'), separators=(',', ':'))
     print('ok')
 
 

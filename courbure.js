@@ -104,6 +104,9 @@
     if (!m) return null;
     const cotes = ['l', 'r', 't', 'b'].filter(k => { const { bord: b, cadre: c } = m[k];
       if (!b || b.rms > 0.12 || Math.abs(b.sag) < SEUIL) return false;
+      // Bord lu avec du bruit (bordure holo pailletée, 11/12/2026 : Gengar 30e plat, bas à 0,53 % avec rms 0,11) : il faut une
+      // flèche nettement plus forte pour conclure (une vraie carte relevée de 3 mm donne 0,65 %)
+      if (b.rms > 0.09 && Math.abs(b.sag) < SEUIL * 1.4) return false;
       return sansBord || !(c && c.rms < 0.2 && Math.abs(c.sag - b.sag) > Math.abs(b.sag) * 0.6); });
     if (sansBord) return { courbe: cotes.length > 0, fort: cotes.some(k => Math.abs(m[k].bord.sag) >= SEUIL * 2) || cotes.length >= 2, cotes };
     // 2e signe (idée de Jérémie) : bordures plus épaisses ou plus fines près des coins qu'au milieu, à épaisseur totale égale
@@ -131,7 +134,6 @@
     // distance (signée) au rectangle arrondi de la carte : < 0 dedans
     const sdCard = (x, y) => { const cx = (X0 + X3) / 2, cy = (Y0 + Y3) / 2, hx = (X3 - X0) / 2 - R, hy = (Y3 - Y0) / 2 - R, qx = Math.abs(x - cx) - hx, qy = Math.abs(y - cy) - hy;
       return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - R; };
-    const sdIn = (x, y) => Math.max(X1 - x, x - X2, Y1 - y, y - Y2); // < 0 dans le cadre
     // côté le plus proche (pour la couleur de référence) : 0 gauche, 1 droite, 2 haut, 3 bas
     const cote = (x, y) => { const e = [x - X0, X3 - x, y - Y0, Y3 - y]; let k = 0; for (let i = 1; i < 4; i++) if (e[i] < e[k]) k = i; return k; };
     // couleur de la bordure de chaque côté : médiane sur le milieu de la bande (30 % à 70 %)
@@ -152,7 +154,7 @@
        vraiment la bordure en venant du fond (vrai bord) et où elle finit en venant du dessin (vrai cadre). Les positions
        sont lissées sur toute la longueur, puis la zone entre le trait droit et la vraie limite est coloriée en rouge. */
     const mi = cw * 0.015, run = 3, out = document.createElement('canvas'); out.width = W; out.height = H; const og = out.getContext('2d');
-    const ROUGE = 'rgba(230,30,30,0.62)', ORANGE = 'rgba(255,145,0,0.8)'; let aire = 0; const decal = {}, chemins = [], traits = [], uid = Math.random().toString(36).slice(2, 7);
+    let aire = 0; const decal = {}, chemins = [], traits = [], uid = Math.random().toString(36).slice(2, 7);
     /* Une carte courbée se bombe d'un seul tenant : la vraie limite d'un côté est une droite ou une courbe douce, jamais une
        vague (retour de Jérémie, 29/11). On ajuste donc une parabole sur les positions relevées, en écartant les points
        qui s'en éloignent trop (ombre d'un doigt, reflet, tache) : ils ne forment pas de zone. */

@@ -5,9 +5,11 @@
 
 import { analyse, nettoyer, tropDEnvois } from './analyse.js';
 import { routeAlerte, verifierAlertes } from './alertes.js';
-import { modererTout } from './moderation.js';
+import { modererTout, routeModeration } from './moderation.js';
 import { envoyerRappels, annoncerSorties } from './rappels.js';
 import { routeEbay } from './ebay.js';
+import { menage } from './limites.js';
+import { lireImage, TYPES_IMAGES, typeDe } from './images.js';
 // Anciennes adresses de pages renommées (nom d'illustrateur corrigé) → nouvelle adresse. Fait par outils/pages_seo.py.
 import ANCIENNES from './anciennes-adresses.json';
 
@@ -59,28 +61,55 @@ function apercuLangue(reponse, l) {
     .transform(reponse);
 }
 
-const HOTES_IMAGES = new Set(['img.cardcorpus.com', 'assets.tcgdex.net', 'images.pokemontcg.io', 'cards.scryfall.io', 'en.onepiece-cardgame.com']);
+const HOTES_IMAGES = new Set(['img.cardcorpus.com', 'assets.tcgdex.net', 'images.pokemontcg.io', 'cards.scryfall.io', 'en.onepiece-cardgame.com', 'cdn.malie.io']); // cdn.malie.io : gravure en pleine définition (fiche-reflets.js)
 async function copieImage(url, ctx) {
   let u; try { u = new URL(url.searchParams.get('u') || ''); } catch (e) { return new Response('Adresse invalide', { status: 400 }); }
   if (u.protocol !== 'https:' || !HOTES_IMAGES.has(u.hostname)) return new Response('Hébergeur non autorisé', { status: 403 });
   const cache = caches.default, cle = new Request('https://callitcards.com/api/image?u=' + encodeURIComponent(u.href));
   let r = await cache.match(cle);
+  if (r && !TYPES_IMAGES.has(typeDe(r))) r = null; // copie gardée avant le contrôle du type (06/12/2026)
   if (!r) {
-    const o = await fetch(u.href, { cf: { cacheEverything: true, cacheTtl: 2592000 } });
-    if (!o.ok || !/^image\//.test(o.headers.get('content-type') || '')) return new Response('Image introuvable', { status: 404 });
-    r = new Response(o.body, { headers: { 'content-type': o.headers.get('content-type'), 'cache-control': 'public, max-age=2592000', 'access-control-allow-origin': '*' } });
+    const o = await lireImage(u, { cf: { cacheEverything: true, cacheTtl: 2592000 } });
+    if (!o) return new Response('Image introuvable', { status: 404 });
+    r = new Response(o.body, { headers: { 'content-type': typeDe(o), 'cache-control': 'public, max-age=2592000', 'access-control-allow-origin': '*' } });
     ctx.waitUntil(cache.put(cle, r.clone()));
   }
   return r;
 }
 
-export default {
+// Appli des stores (06/12/2026) : elle tourne sur https://localhost et lit index.html, version.json et data/ sur ce site
+// pour prendre le code et les prix à jour (mobile/natif/chargeur.js, natif.js). GitHub Pages répondait à tout le monde ;
+// sans cette entête, le téléphone refusait la réponse et l'appli restait sur la copie livrée avec elle (ancien menu, vieux prix).
+// Le site est public : l'ouvrir à toutes les origines ne donne accès à rien de plus.
+function ouvert(r) {
+  if (r.status >= 300 && r.status < 400) return r;
+  const o = new Response(r.body, r);
+  o.headers.set('access-control-allow-origin', '*');
+  return o;
+}
+
+// Protections posées sur toutes les réponses du Worker (06/12/2026). Les fichiers servis sans lui les reçoivent par _headers.
+const PROTECTION = {
+  'x-content-type-options': 'nosniff', // le navigateur s'en tient au type annoncé, il ne le devine pas
+  'referrer-policy': 'strict-origin-when-cross-origin', // les autres sites voient « callitcards.com », jamais la page ni la recherche
+  'strict-transport-security': 'max-age=15552000', // 180 jours : le navigateur revient toujours en https
+};
+function proteger(r) {
+  const o = new Response(r.body, r); // une redirection ou une réponse sortie du cache a des en-têtes figés : on la recopie
+  for (const k in PROTECTION) o.headers.set(k, PROTECTION[k]);
+  return o;
+}
+
+const coeur = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    // Ancienne adresse www → adresse principale (comme le faisait GitHub Pages).
-    if (url.hostname === 'www.callitcards.com') {
-      url.hostname = 'callitcards.com';
+    // Ancienne adresse www → adresse principale (comme le faisait GitHub Pages), et toujours en https.
+    const www = url.hostname === 'www.callitcards.com';
+    const enHttp = url.protocol === 'http:' && /(^|\.)callitcards\.com$/.test(url.hostname) && request.headers.get('x-forwarded-proto') !== 'https';
+    if (www || enHttp) {
+      if (www) url.hostname = 'callitcards.com';
+      if (enHttp) url.protocol = 'https:';
       return Response.redirect(url.toString(), 301);
     }
 
@@ -102,6 +131,10 @@ export default {
     const al = routeAlerte(request, env, url, ctx, tropDEnvois);
     if (al) return al;
 
+    // L'équipe vérifie que le contrôle automatique du Social répond (cloudflare/moderation.js)
+    const mo = routeModeration(request, env, url, tropDEnvois);
+    if (mo) return mo;
+
     // Copie d'une image de carte pour lire ses couleurs (nébuleuse de la fiche et du Top 5) : certains hébergeurs d'images
     // (CardCorpus) ne permettent pas à la page de lire les pixels ; seulement les hébergeurs d'images de cartes déjà utilisés.
     if (url.pathname === '/api/image' && request.method === 'GET') return copieImage(url, ctx);
@@ -116,9 +149,9 @@ export default {
     const l = url.searchParams.get('l');
     if ((url.pathname === '/' || url.pathname === '/index.html') && APERCU[l] && request.method === 'GET') {
       const r = await servirFichier(request, env, url);
-      return r.ok ? apercuLangue(r, l) : r;
+      return ouvert(r.ok ? apercuLangue(r, l) : r);
     }
-    if (!R2_DOSSIERS.test(url.pathname)) return servirFichier(request, env, url);
+    if (!R2_DOSSIERS.test(url.pathname)) return ouvert(await servirFichier(request, env, url));
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Méthode non autorisée', { status: 405 });
     }
@@ -128,7 +161,9 @@ export default {
     const enCache = await cache.match(request);
     if (enCache) return enCache;
 
-    let chemin = decodeURIComponent(url.pathname.slice(1));
+    let chemin;
+    try { chemin = decodeURIComponent(url.pathname.slice(1)); }
+    catch (e) { return new Response('Adresse invalide', { status: 400, headers: { 'content-type': 'text/plain; charset=utf-8' } }); }
     // /fr → /fr/ (même comportement que GitHub Pages)
     if (/^(fr|en|de|es|it)$/.test(chemin)) {
       return Response.redirect(url.origin + '/' + chemin + '/' + url.search, 301);
@@ -155,17 +190,22 @@ export default {
     entetes.set('etag', objet.httpEtag);
     // Images : elles ne changent pas. Pages : 10 minutes, comme GitHub Pages.
     entetes.set('cache-control', ext === 'html' ? 'public, max-age=600' : 'public, max-age=86400');
+    entetes.set('access-control-allow-origin', '*');
     const reponse = new Response(request.method === 'HEAD' ? null : objet.body, { headers: entetes });
     if (request.method === 'GET') ctx.waitUntil(cache.put(request, reponse.clone()));
     return reponse;
   },
+};
+
+export default {
+  async fetch(request, env, ctx) { return proteger(await coeur.fetch(request, env, ctx)); },
 
   // Crons (wrangler.jsonc, « triggers ») : chaque heure, efface les analyses partagées de plus de 7 jours ;
   // chaque heure aussi, les rappels « Me prévenir » des sorties (cloudflare/rappels.js, envoi à 18 h) ;
   // toutes les 5 minutes, regarde s'il y a de nouvelles demandes testeur à signaler (cloudflare/alertes.js).
   async scheduled(event, env, ctx) {
-    if (event.cron === '23 * * * *') { ctx.waitUntil(nettoyer(env)); ctx.waitUntil(envoyerRappels(env)); ctx.waitUntil(annoncerSorties(env)); } // rappels « Me prévenir » : seulement à 18 h (Paris)
+    if (event.cron === '23 * * * *') { ctx.waitUntil(nettoyer(env)); ctx.waitUntil(envoyerRappels(env)); ctx.waitUntil(annoncerSorties(env)); ctx.waitUntil(menage(env).catch(() => {})); } // rappels « Me prévenir » : seulement à 18 h (Paris)
     ctx.waitUntil(verifierAlertes(env));
-    ctx.waitUntil(modererTout(env).catch(() => {})); // photos et textes du Social (cloudflare/moderation.js), sans les secrets : ne fait rien
+    ctx.waitUntil(modererTout(env, event.scheduledTime).catch(() => {})); // photos et textes du Social (cloudflare/moderation.js), sans les secrets : ne fait rien
   },
 };

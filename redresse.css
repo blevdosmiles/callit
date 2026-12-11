@@ -112,3 +112,19 @@
 .rd-h.lk .rd-h-o { opacity: 0; } .rd-h.lk .rd-h-i { r: 6px; }
 /* Un coin verrouillé : la photo est figée, le doigt fait défiler la page */
 .rd-view.lk { touch-action: pan-y; }
+/* 06/12/2026 : poignée au milieu de chaque bord (pousse tout le bord), consigne par étape, Annuler visible en haut */
+.rd-e-o { fill: transparent; }
+.rd-e-i { fill: #fff; stroke: #4cc98a; stroke-width: 2.5; }
+.rd-e.on .rd-e-i { fill: #4cc98a; }
+.rd-e.lk { display: none; }
+.rd-mid [data-rd="undo"][disabled] { opacity: .45; }
+.rd-n { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--gain); color: #fff; font-size: 12px; margin-right: 2px; vertical-align: 1px; }
+.rd-lki { display: inline-flex; vertical-align: -2px; color: var(--gain); }
+.rd-l0 .rd-lp .rd-lk { box-shadow: 0 0 0 2.5px var(--gain); }
+/* 06/12/2026 (2) : en haut la consigne seule, en bas Valider puis Recaler / Annuler en liens discrets */
+.rd-outils { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.rd-outils .linkbtn { font-size: var(--t-s); font-weight: 600; padding: 4px 2px; }
+.rd-outils .linkbtn[disabled] { opacity: .4; }
+/* 06/12/2026 : défiler la page sur la photo, les loupes ou leurs flèches ne bouge plus le cadre (geste après un appui) */
+.rd-view, .rd-view.lk, .rd-lp .rd-loupe { touch-action: pan-y; }
+.rd-lp .rd-ca { touch-action: manipulation; }

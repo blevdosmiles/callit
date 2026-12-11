@@ -19,6 +19,7 @@ Les fichiers sont lus sur raw.githubusercontent.com (la copie publique du dépô
 Relancé, l'outil ne change plus rien.
 
 Usage : python3 outils/ajouter_cardcorpus.py zh-hans/gem-pack-volume-1 zh-hans/gem-pack-volume-2 …
+        python3 outils/ajouter_cardcorpus.py english/mcdonald-s-collection-2026     (set occidental : voir OUEST)
         python3 outils/ajouter_cardcorpus.py --dossier copie/ zh-hans/gem-pack-volume-1     (fichiers déjà téléchargés :
         copie/gem-pack-volume-1.json,
         et copie/mk-gem-pack-volume-1.json pour les produits Cardmarket)
@@ -100,7 +101,84 @@ def evenement(c):
     return ds[0].get('name') if len(ds) == 1 else None
 
 
+# Sets occidentaux pas encore chez TCGdex (08/12/2026) : code du set dans la base (même forme que TCGdex, « 2024sv »),
+# nom dans chaque langue où le set est sorti, et langues des noms de cartes (seulement les pays où il est distribué).
+# McDonald's 2026 (M26) : sorti en France et en Espagne en novembre 2026, en Allemagne en décembre (Pokeguardian, Dexerto).
+OUEST = {
+    'english/mcdonald-s-collection-2026': {
+        'id': '2026me', 'serie': 'mc', 'langues': ['en', 'fr', 'es', 'de'],
+        'nom': {'en': "McDonald's Collection 2026", 'fr': "Collection McDonald's 2026", 'de': "McDonald's Kollektion 2026",
+                'es': "Colección de McDonald's 2026"}},
+}
+
+
+def noms_base(d, c, langues):
+    """Noms de la carte dans chaque langue, repris d'une carte occidentale déjà dans la base qui a le même nom anglais
+    (la même espèce quand il y en a une) : CardCorpus ne donne que le nom anglais."""
+    en = c.get('englishName') or c['name']
+    esp = {x['id'] for x in c.get('species') or []}
+    occ = {k for k, s in enumerate(d['sets']) if s['reg'] == 'en'}
+    # La carte réimprimée elle-même d'abord (même illustrateur : même dessin, même type d'énergie), puis le plus de langues
+    ill = cle(c.get('credit'))
+    rang = lambda x: (cle(d['ills'][x['i']]) == ill if x.get('i') is not None and ill else False, len(x['n']))
+    meilleur = None
+    for x in d['cards']:
+        if x['s'] in occ and (x.get('n') or {}).get('en') == en and (not esp or x.get('dex') in esp):
+            if meilleur is None or rang(x) > rang(meilleur):
+                meilleur = x
+    n = {'en': en}
+    if meilleur:
+        n.update({l: v for l, v in meilleur['n'].items() if l in langues and v})   # dans l'ordre des langues de la base
+    return n, meilleur
+
+
+def ajouter_ouest(d, im, j, o, marches=None):
+    if any(s['id'] == o['id'] and s['reg'] == 'en' for s in d['sets']):
+        print('%s (%s) : déjà dans la base, rien changé' % (o['id'], j['name']))
+        return 0
+    date = ((j.get('released') or {}).get('date') or '')[:10]
+    d['sets'].append({'id': o['id'], 'reg': 'en', 'serie': o['serie'], 'date': date, 'count': j.get('printedTotal') or len(j['cards']),
+                      'name': o['nom']})
+    si = len(d['sets']) - 1
+    marches = (marches or {}).get('cards') or {}
+    deja = {x['cm'] for x in d['cards'] if x.get('cm')}
+    n = 0
+    for c in j['cards']:
+        court = (c.get('number') or {}).get('short') or c['id']
+        noms, modele = noms_base(d, c, o['langues'])
+        carte = {'n': noms, 'num': court.lstrip('0') or court, 's': si}
+        i = illustrateur(d, c.get('credit'))
+        if i is not None:
+            carte['i'] = i
+        esp = [x['id'] for x in c.get('species') or []]
+        if len(esp) == 1:
+            carte['dex'] = esp[0]
+        if modele and modele.get('t') is not None:
+            carte['t'] = modele['t']   # type d'énergie : celui de la même carte déjà dans la base
+        cm = produit_cm(marches.get(c['id']))
+        if cm and cm not in deja:
+            carte['cm'] = cm
+            deja.add(cm)
+        if any(v.get('finish') == 'holo' for v in c.get('variants') or []):
+            carte['f'] = 1
+        carte = {k: carte[k] for k in ORDRE if k in carte}
+        d['cards'].append(carte)
+        k = len(d['cards']) - 1
+        f = (c.get('picture') or {}).get('front') or {}
+        if f.get('image') and not f.get('watermark'):
+            im['cc'][str(k)] = f['image']
+        n += 1
+        if modele:
+            print('  %s %s : noms et type repris de %s %s' % (carte['num'], c['name'], d['sets'][modele['s']]['id'], modele['num']))
+        if len(noms) < len(o['langues']):
+            print('  %s : noms trouvés seulement en %s' % (c['name'], ', '.join(noms)))
+    print('%s (%s) : %d cartes ajoutées, %d avec image' % (o['id'], j['name'], n, sum(1 for k in range(len(d['cards']) - n, len(d['cards'])) if str(k) in im['cc'])))
+    return n
+
+
 def ajouter(d, im, j, marches=None, extra=None):
+    if j['id'] in OUEST:
+        return ajouter_ouest(d, im, j, OUEST[j['id']], marches)
     code = j.get('printedCode') or j.get('code') or CODES.get(j['id'])
     if not code:
         sys.exit('ERREUR : %s sans code de set' % j['id'])

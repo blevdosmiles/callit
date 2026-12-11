@@ -15,7 +15,7 @@
 
   const parts = () => location.hash.replace(/^#\/?/, '').split('?')[0].split('/');
   const isHere = () => DB && S.face && parts()[0] === 'salles';
-  const PHOTO_URL = p => /^[0-9a-f-]{36}\/[a-z0-9-]{6,60}\.jpg$/.test(p || '') ? `${SUPA.url}/storage/v1/object/public/social/${p}` : '';
+  const PHOTO_URL = p => typeof p === 'string' && /^[0-9a-f-]{36}\/[a-z0-9-]{6,60}\.jpg$/.test(p) ? `${SUPA.url}/storage/v1/object/public/social/${p}` : '';
   const COORD = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}|https?:\/\/|www\./i;
   const aCoord = t => COORD.test(t) || /\+?\d{8,}/.test(String(t).replace(/[\s.\-()/]/g, ''));
   const NOTES = [6, 7, 8, 9, 10];
@@ -41,7 +41,13 @@
   /* Image de profil (04/12/2026, Jérémie : « laisse les cartes normales ») : un morceau de l'image officielle d'une carte,
      cadré dans le rond (av_img + av_x/av_y en %, av_z = zoom). Lues par paquets (AV) pour toutes les pastilles affichées. */
   const AV = new Map(); let avAttente = null;
-  const AV_OK = u => typeof u === 'string' && /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\/[A-Za-z0-9\/_.%~+-]{1,300}$/.test(u);
+  // Seulement les hébergeurs des images officielles de cartes (ceux des fiches, data/cards.json et data/jeux/*.json) :
+  // une image venue d'un autre site ne s'affiche jamais. À compléter quand un jeu arrive avec un nouvel hébergeur.
+  const AV_HOTES = new Set(['callitcards.com', 'www.callitcards.com', 'assets.tcgdex.net', 'images.pokemontcg.io', 'img.cardcorpus.com', 'cards.scryfall.io',
+    'en.onepiece-cardgame.com', 'api.lorcana.ravensburger.com', 'cmsassets.rgpub.io', 'legendstory-production-s3-public.s3.amazonaws.com']);
+  // Sur notre propre site, seulement le dossier des images de cartes (img/). Même règle dans la base : sl_av_ok, outils/supabase/garde-fous.sql.
+  const AV_OK = u => { if (typeof u !== 'string' || u.length > 400 || !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\/[A-Za-z0-9\/_.%~+-]+$/.test(u) || /(\.|%2e)(\.|%2e)/i.test(u)) return false;
+    try { const l = new URL(u); return AV_HOTES.has(l.hostname) && (!l.hostname.endsWith('callitcards.com') || /^\/img\/./.test(l.pathname)); } catch (e) { return false; } };
   const avStyle = a => `background:#888 url("${a.i}") ${+a.x || 0}% ${+a.y || 0}% / ${Math.round((+a.z || 2) * 100)}% auto no-repeat`;
   const av = (id, p, cl = '') => { const a = AV.get(id);
     return a && AV_OK(a.i) ? `<span class="so-av so-av-img ${cl}" data-u="${esc(id)}" style="${esc(avStyle(a))}" aria-hidden="true"></span>`
@@ -150,7 +156,17 @@
     const c = await client();
     const { data, error } = await c.rpc('sl_fil', { onglet, jeu_choisi: onglet === 'profil' || un ? null : V.jeu || null, avant: avant || null, qui: qui || null, un: un || null });
     if (error) throw error;
-    return data || [];
+    return (Array.isArray(data) ? data : []).map(propre).filter(Boolean);
+  }
+  // « carte » et « grade » sont des données libres écrites par l'auteur d'une publication : on les remet en forme dès la lecture
+  // (un objet, des listes de photos et de rôles), pour qu'une publication mal formée ne casse jamais l'affichage des autres.
+  const objet = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null;
+  const tab = v => Array.isArray(v) ? v : [];
+  function propre(p) {
+    if (!objet(p)) return null;
+    p.carte = objet(p.carte); p.grade = objet(p.grade);
+    if (p.carte) { p.carte.photos = tab(p.carte.photos).map(x => typeof x === 'string' ? x : ''); p.carte.roles = tab(p.carte.roles); }
+    return p;
   }
   async function chargerFil(plus) {
     if (V.onglet === 'decouvrir' && window.CallItDecouvrir) { dessiner(); return; }
@@ -252,13 +268,14 @@
   const ICO = {
     oui: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',
     non: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    part: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0-4 4m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>',
     com: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>'
   };
   const QUOI = { salle: 'a ouvert sa salle', carte: 'a posté une carte', analyse: 'a analysé une carte', classeur: 'a posté un classeur' };
   // Jusqu'à 8 photos : recto, verso, 4 angles et 2 surface (carte, analyse) ou 8 photos d'un classeur
   const MAXPH = 8, PLACES = ['recto', 'verso', 'angle', 'angle', 'angle', 'angle', 'surface', 'surface'];
   function photosDe(p) {
-    const ph = (p.carte && p.carte.photos) || [], ro = (p.carte && p.carte.roles) || [];
+    const ph = tab(p.carte && p.carte.photos), ro = tab(p.carte && p.carte.roles);
     return ph.slice(0, MAXPH).map((n, i) => ({ u: PHOTO_URL(n), r: PLACES.includes(ro[i]) ? ro[i] : '' })).filter(x => x.u);
   }
   // Nom de chaque photo : « Recto », « Angle 2 », « Surface 1 »… (ou « Photo 3 » sans rôle)
@@ -341,14 +358,19 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     return '';
   }
   function suiviGrade(p, detail) {
-    const g = p.grade; if (!g) return '';
+    const g = p.grade; if (!g || typeof g !== 'object') return '';
     if (g.etat === 'envoyee') return `<div class="so-status"><span class="so-dot"></span><span><b>${F('Envoyée chez {0}', esc(g.societe || ''))}</b> · ${quand(g.quand)}</span></div>`;
     if (g.etat === 'recue') {
-      const lien = CERT[g.societe] && g.cert ? `<a class="btn small" href="${CERT[g.societe](g.cert)}" target="_blank" rel="noopener">${tr('Vérifier')}</a>` : '';
+      // Société et numéro sont écrits par l'auteur : le lien n'existe que pour une société de la liste et un numéro simple
+      const soc = typeof g.societe === 'string' && Object.prototype.hasOwnProperty.call(CERT, g.societe) ? g.societe : '';
+      const num = typeof g.cert === 'string' || typeof g.cert === 'number' ? String(g.cert).trim() : '';
+      const lien = soc && /^[A-Za-z0-9][A-Za-z0-9 -]{0,19}$/.test(num) ? `<a class="btn small" href="${esc(CERT[soc](num))}" target="_blank" rel="noopener">${tr('Vérifier')}</a>` : '';
       return `<div class="so-status ok"><span class="so-dot"></span><span class="grow"><b>${esc(g.societe || '')} ${esc(noteTxt(g.note))}</b>${detail && g.cert ? ` · ${tr('certificat')} ${esc(g.cert)}` : ''}</span>${lien}</div>`;
     }
     return '';
   }
+  // Une publication qui ne peut pas être dessinée est sautée : les autres s'affichent quand même
+  const carteSure = (p, detail) => { try { return carte(p, detail); } catch (e) { return ''; } };
   function carte(p, detail) {
     const ph = photosDe(p), titre = p.carte ? [p.carte.nom, p.carte.info].filter(Boolean).join(' · ') : '';
     const sous = p.kind === 'salle' ? tr(QUOI.salle) : titre || tr(QUOI[p.kind] || '');
@@ -359,10 +381,11 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       const v = PHOTO_URL(p.vignette);
       corps = `<a class="so-salle" href="#/salle/v/${p.user_id}">${v ? `<img src="${v}" alt="" loading="lazy">` : '<span class="so-salle-vide"></span>'}<span class="btn small so-visiter">${tr('Visiter')}</span></a>`;
     } else if (ph.length) {
-      corps = `<button class="so-duo n${Math.min(ph.length, 2)}" data-so="voir" data-id="${p.id}" aria-label="${tr('Voir les photos en grand')}">${ph.slice(0, 2).map(x => `<img src="${x.u}" alt="" loading="lazy">`).join('')}<span class="so-zoom">⤢ ${p.kind === 'analyse' && ph.length <= 2 ? tr('Recto, verso, 4 coins') : F(ph.length > 1 ? '{0} photos' : '{0} photo', ph.length)}</span></button>`;
+      // Les photos sur la nébuleuse de l'Analyse, aux couleurs de la carte, et qu'on incline au doigt (Jérémie, 06/12/2026 : « le feed manque de caractère »)
+      corps = `<div class="so-scene" data-scene="${p.id}" data-src="${esc(ph[0].u)}"><div class="aa-bg" aria-hidden="true"></div><button class="so-duo n${Math.min(ph.length, 2)}" data-so="voir" data-id="${p.id}" aria-label="${tr('Voir les photos en grand')}">${ph.slice(0, 2).map(x => `<span class="so-tilt"><img src="${x.u}" alt="" loading="lazy" draggable="false"><i class="so-reflet" aria-hidden="true"></i></span>`).join('')}</button><span class="so-zoom">⤢ ${p.kind === 'analyse' && ph.length <= 2 ? tr('Recto, verso, 4 coins') : F(ph.length > 1 ? '{0} photos' : '{0} photo', ph.length)}</span></div>`;
     }
     const txt = p.texte ? `<p class="so-txt${qDe(p) === 'histoire' ? ' so-hist' : ''}" data-noi18n>${esc(p.texte)}</p>` : '';
-    const pied = `<div class="so-acts"><button class="so-act${p.j_aime ? ' on' : ''}" data-so="aime" data-id="${p.id}" aria-pressed="${!!p.j_aime}">${p.j_aime ? '♥' : '♡'} ${p.aime}</button>${detail ? `<span class="so-act">${ICO.com} ${p.nb_com}</span>` : `<a class="so-act" href="#/salles/p/${p.id}" aria-label="${tr('Commentaires')}">${ICO.com} ${p.nb_com}</a>`}</div>`;
+    const pied = `<div class="so-acts"><button class="so-act${p.j_aime ? ' on' : ''}" data-so="aime" data-id="${p.id}" aria-pressed="${!!p.j_aime}">${p.j_aime ? '♥' : '♡'} ${p.aime}</button>${detail ? `<span class="so-act">${ICO.com} ${p.nb_com}</span>` : `<a class="so-act" href="#/salles/p/${p.id}" aria-label="${tr('Commentaires')}">${ICO.com} ${p.nb_com}</a>`}<button class="so-act so-part" data-so="partager" data-id="${p.id}" aria-label="${tr('Partager')}">${ICO.part}</button></div>`;
     const why = !detail && V.onglet === 'grader' && p._why && !p.mon_vote ? `<div class="so-why${p._ic === '1' ? ' n' : ''}" data-noi18n><i aria-hidden="true">${p._ic}</i>${esc(p._why)}</div>` : '';
     return `<article class="so-post" data-pid="${p.id}">${tete}${why}${qDe(p) === 'histoire' ? `<div class="so-q"><b>${tr('Son histoire')}</b></div>` : ''}${corps}${ligneCarte(p)}${blocQuestion(p)}${txt}${suiviGrade(p, detail)}${pied}</article>`;
   }
@@ -495,6 +518,51 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   }
 
 
+  /* Nébuleuse derrière les photos du fil (06/12/2026). Le fil défile et peut montrer beaucoup de posts : seules les scènes
+     visibles à l'écran (deux au plus) ont la nébuleuse animée ; les autres gardent un fond fixe aux mêmes couleurs (CSS). */
+  let scIO = null; const SC_MAX = 2;
+  function scenes() {
+    if (!window.CallItAttente || !CallItAttente.nebuleuse || !('IntersectionObserver' in window)) return;
+    if (!scIO) scIO = new IntersectionObserver(es => {
+      es.forEach(e => { e.target._vu = e.isIntersecting && e.intersectionRatio > .35; });
+      document.querySelectorAll('.so-scene').forEach(sc => {
+        const bg = sc.querySelector('.aa-bg'); if (!bg) return;
+        if (!sc._vu) { bg._neb = false; return; }
+        if (bg._neb || document.querySelectorAll('.so-scene .aa-bg canvas.aa-gl').length >= SC_MAX) return; bg._neb = true;
+        const vivant = () => sc.isConnected && sc._vu;
+        const src = sc.dataset.src || (sc.querySelector('.so-tilt img') || {}).src; // fiche Découvrir : l'image de la carte affichée
+        (src && !/^data:/.test(src) ? (window.CallItCouleursImage || couleursAvatar)(src) : Promise.resolve(null)).then(u => { if (vivant()) { CallItAttente.nebuleuse(sc, bg, u, vivant, true); sc.classList.add('neb'); } else bg._neb = false; });
+      });
+    }, { threshold: [0, .35, .7] });
+    document.querySelectorAll('.so-scene').forEach(sc => scIO.observe(sc));
+  }
+  /* Incliner les cartes (06/12/2026, Jérémie : « on peut pas faire bouger les cartes ») : on les fait pencher en glissant le doigt
+     (la page défile toujours de haut en bas), à la souris elles suivent le pointeur ; un reflet passe dessus. Toucher sans glisser
+     ouvre les photos en grand, comme avant. */
+  const calme = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function pencher(duo, rx, ry) {
+    duo.querySelectorAll('.so-tilt').forEach(t => { t.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`; t.style.setProperty('--rx', rx); t.style.setProperty('--ry', ry); });
+  }
+  let geste = null; const TIENT = '.so-scene .so-duo, .so-scene .dc-mur'; // photos d'un post, carte d'une fiche Découvrir
+  document.addEventListener('pointerdown', e => {
+    const duo = e.target.closest && e.target.closest(TIENT); if (!duo || calme()) return;
+    geste = { duo, x: e.clientX, y: e.clientY, m: 0 }; duo.classList.add('tient');
+  });
+  document.addEventListener('pointermove', e => {
+    if (calme()) return;
+    if (geste) { const dx = e.clientX - geste.x, dy = e.clientY - geste.y; geste.m = Math.max(geste.m, Math.abs(dx), Math.abs(dy));
+      pencher(geste.duo, Math.max(-14, Math.min(14, -dy * .2)), Math.max(-22, Math.min(22, dx * .3))); return; }
+    if (e.pointerType !== 'mouse') return;
+    const duo = e.target.closest && e.target.closest(TIENT);
+    document.querySelectorAll('.survol').forEach(d => { if (d !== duo) { d.classList.remove('survol'); pencher(d, 0, 0); } });
+    if (!duo) return; duo.classList.add('survol');
+    const r = duo.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - .5, py = (e.clientY - r.top) / r.height - .5;
+    pencher(duo, -py * 16, px * 22);
+  });
+  const lacher = () => { if (!geste) return; const g = geste; geste = null; g.duo.classList.remove('tient'); if (g.m > 6) g.duo._glisse = true; pencher(g.duo, 0, 0); setTimeout(() => { g.duo._glisse = false; }, 50); };
+  document.addEventListener('pointerup', lacher); document.addEventListener('pointercancel', lacher);
+  document.addEventListener('click', e => { const duo = e.target.closest && e.target.closest(TIENT); if (duo && duo._glisse) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+
   /* ---------- Écrans ---------- */
   // « Découvrir » (05/12/2026) : cartes, histoire et bonnes affaires de mes envies, sans compte (decouvrir.js)
   const ONGLETS = [['decouvrir', 'Découvrir'], ['pour', 'Pour toi'], ['abos', 'Suivis'], ['grader', 'À grader ?'], ['prix', 'Le prix'], ['etat', 'Quel état ?'], ['histoire', 'Histoires']];
@@ -511,19 +579,19 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     else if (!fil.posts.length && fil.charge) liste = `<div class="so-vide small">${tr('Chargement…')}</div>`;
     else if (!fil.posts.length && V.onglet === 'moi') liste = `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`;
     else if (!fil.posts.length) liste = `<div class="so-vide"><p>${V.onglet === 'abos' ? tr('Tu ne suis encore personne. Touche « Suivre » sur une publication.') : V.onglet === 'moi' ? tr('Tu n’as encore rien publié.') : tr('Rien pour l’instant. Sois le premier à publier !')}</p><button class="btn primary" data-so="publier">+ ${tr('Publier')}</button></div>`;
-    else liste = fil.posts.map(p => carte(p)).join('') + (fil.fin ? '' : `<button class="btn so-plus-btn" data-so="encore">${fil.charge ? tr('Chargement…') : tr('Voir plus')}</button>`);
+    else liste = fil.posts.map(p => carteSure(p)).join('') + (fil.fin ? '' : `<button class="btn so-plus-btn" data-so="encore">${fil.charge ? tr('Chargement…') : tr('Voir plus')}</button>`);
     const accueil = load('slAccueilVu', false) ? '' : `<div class="so-blk so-accueil"><div class="so-accueil-h"><b class="grow">${tr('Bienvenue dans le Social')}</b><button class="iconbtn so-plus" data-so="accueilvu" aria-label="${tr('Fermer')}">✕</button></div><p class="small" style="margin:4px 0 0">${tr('Montre tes cartes, demande aux autres si elles valent le grading, vote sur les leurs et visite leurs salles 3D.')}</p></div>`;
     const moiTete = V.onglet === 'moi' ? blocMoi() : '';
     return `<div class="so">${tete}${ch}<div class="so-feed">${V.onglet === 'moi' ? '' : accueil}${moiTete}${liste}</div></div>${tabs('salles')}`;
   }
   function ecranPost(id) {
     const x = cache.get('p' + id);
-    const tete = `<div class="top">${backBtn()}<h1 class="title grow">${x && x.post && x.post.a_grader ? tr('À grader ?') : tr('Publication')}</h1></div>`;
+    const tete = `<div class="top">${backBtn()}<h1 class="title grow">${x && x.post && qDe(x.post) === 'grader' ? tr('À grader ?') : tr('Publication')}</h1></div>`;
     if (!x || x.charge) return `<div class="so">${tete}<div class="so-vide small">${tr('Chargement…')}</div></div>`;
     if (!x.post) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Cette publication n’existe plus ou n’est pas visible.')}</p><a class="btn small primary" href="#/salles">${tr('Voir le fil')}</a></div></div>${tabs('salles')}`;
     const p = x.post, moi = me && p.user_id === me.id;
-    const cmp = p.a_grader && (p.mon_vote || moi || (p.grade && p.grade.etat === 'recue')) ? `<div class="so-blk"><div class="so-cmp"><div><span class="small">${tr(p.carte && p.carte.ctr ? 'Centrage seul' : 'Analyse CallIt!')}</span><b>${p.carte && p.carte.note ? esc(noteTxt(p.carte.note)) : '–'}</b> <span class="small">${tr('au mieux')}</span></div><div><span class="small">${tr('Avis de la communauté')}</span><b>${p.note_moy != null ? esc(noteTxt(p.note_moy)) : '–'}</b> <span class="small">${F(p.oui + p.non > 1 ? '{0} votes' : '{0} vote', p.oui + p.non)}</span></div></div>${p.mon_vote ? `<div class="small" style="margin-top:6px">${F('Tu as voté {0}.', (p.mon_vote.oui ? tr('oui') : tr('non')) + (p.mon_vote.note != null ? ', ' + noteTxt(p.mon_vote.note) : ''))} <button class="linkbtn" data-so="voir" data-id="${p.id}">${tr('Changer')}</button></div>` : ''}</div>` : '';
-    const suivi = moi && p.a_grader ? (!p.grade ? `<div class="so-blk row"><span class="grow small">${tr('Tu l’envoies faire grader ? Dis-le, les votants verront qui avait raison.')}</span><button class="btn small" data-so="envoyee" data-id="${p.id}">${tr('Envoyée')}</button></div>`
+    const cmp = qDe(p) === 'grader' && (p.mon_vote || moi || (p.grade && p.grade.etat === 'recue')) ? `<div class="so-blk"><div class="so-cmp"><div><span class="small">${tr(p.carte && p.carte.ctr ? 'Centrage seul' : 'Analyse CallIt!')}</span><b>${p.carte && p.carte.note ? esc(noteTxt(p.carte.note)) : '–'}</b> <span class="small">${tr('au mieux')}</span></div><div><span class="small">${tr('Avis de la communauté')}</span><b>${p.note_moy != null ? esc(noteTxt(p.note_moy)) : '–'}</b> <span class="small">${F(p.oui + p.non > 1 ? '{0} votes' : '{0} vote', p.oui + p.non)}</span></div></div>${p.mon_vote ? `<div class="small" style="margin-top:6px">${F('Tu as voté {0}.', (p.mon_vote.oui ? tr('oui') : tr('non')) + (p.mon_vote.note != null ? ', ' + noteTxt(p.mon_vote.note) : ''))} <button class="linkbtn" data-so="voir" data-id="${p.id}">${tr('Changer')}</button></div>` : ''}</div>` : '';
+    const suivi = moi && qDe(p) === 'grader' ? (!p.grade ? `<div class="so-blk row"><span class="grow small">${tr('Tu l’envoies faire grader ? Dis-le, les votants verront qui avait raison.')}</span><button class="btn small" data-so="envoyee" data-id="${p.id}">${tr('Envoyée')}</button></div>`
       : p.grade.etat === 'envoyee' ? `<div class="so-blk row"><span class="grow small">${tr('Ta carte est revenue ? Entre la note et le numéro du certificat.')}</span><button class="btn small" data-so="recue" data-id="${p.id}">${tr('Note reçue')}</button></div>` : '') : '';
     // Tri des commentaires (Jérémie, 05/12/2026) : plus aimés (par défaut) ou plus récents ; retenu sur l'appareil
     // Réponses (05/12/2026) : un seul niveau, sous leur commentaire, de la plus ancienne à la plus récente
@@ -534,7 +602,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const unCom = (c, r) => `<div class="so-com${r ? ' so-rep' : ''}">${av(c.user_id, c.pseudo, 'p')}<div class="grow"><a class="so-name" href="#/salles/u/${c.user_id}">${esc(c.pseudo || '?')}</a>${c.vote ? `<span class="so-vt${c.vote.oui === true ? ' oui' : c.vote.oui === false ? ' non' : ''}">${c.vote.oui == null ? esc(condDe(c.vote.note) || '') : (c.vote.oui ? tr('oui') : tr('non')) + (c.vote.note != null ? ' · ' + esc(noteTxt(c.vote.note)) : '')}</span>` : ''}<div data-noi18n>${esc(c.texte)}</div><div class="small so-com-pied"><span>${quand(c.cree)}</span><button class="so-act so-com-aime${c.j_aime ? ' on' : ''}" data-so="aimecom" data-id="${c.id}" data-p="${p.id}" aria-pressed="${!!c.j_aime}" aria-label="${tr('J’aime')}">${c.j_aime ? '♥' : '♡'}${c.aime ? ' ' + c.aime : ''}</button>${p.commentaires_ok ? `<button class="so-act" data-so="repondre" data-c="${r ? c.reponse_a : c.id}" data-n="${esc(c.pseudo || '')}">${tr('Répondre')}</button>` : ''}${(me && (c.user_id === me.id || moi)) ? `<button class="so-act so-act-d" data-so="suppcom" data-c="${c.id}">${tr('Supprimer')}</button>` : me ? `<button class="so-act so-act-d" data-so="signaler" data-t="commentaire" data-c="${c.id}">${tr('Signaler')}</button>` : ''}</div></div></div>`;
     const coms = tri.map(c => unCom(c) + reps(c.id).map(r => unCom(r, true)).join('')).join('');
     const ecrire = p.commentaires_ok ? `<form class="so-ecrire" data-so-form="com" data-id="${p.id}"><div class="so-rep-a" hidden><span class="grow"></span><button type="button" class="linkbtn" data-so="repondre-x">${tr('Annuler')}</button></div><input class="fld" name="t" maxlength="500" placeholder="${tr('Écrire un commentaire…')}" autocomplete="off"><button class="so-prix-go" aria-label="${tr('Envoyer')}">${ICO_ENV}</button></form>` : `<div class="small">${tr('Commentaires fermés par l’auteur.')}</div>`;
-    return `<div class="so">${tete}<div class="so-feed">${carte(p, true)}${lienOk(p.carte && p.carte.lien) ? `<a class="so-blk row so-lien-an" href="${esc(lienOk(p.carte.lien))}" target="_blank" rel="noopener"><span class="grow"><b>${tr('Voir l’analyse')}</b><span class="small" style="display:block">${tr('Défauts, gros plans et centrage')}</span></span><span class="btn small">${tr('Ouvrir')}</span></a>` : ''}${cmp}${suivi}<div class="so-blk"><div class="so-com-t"><b class="grow">${F(p.nb_com > 1 ? '{0} commentaires' : '{0} commentaire', p.nb_com)}</b>${triB}</div>${coms}${ecrire}</div></div></div>`;
+    return `<div class="so">${tete}<div class="so-feed">${carteSure(p, true)}${lienOk(p.carte && p.carte.lien) ? `<a class="so-blk row so-lien-an" href="${esc(lienOk(p.carte.lien))}" target="_blank" rel="noopener"><span class="grow"><b>${tr('Voir l’analyse')}</b><span class="small" style="display:block">${tr('Défauts, gros plans et centrage')}</span></span><span class="btn small">${tr('Ouvrir')}</span></a>` : ''}${cmp}${suivi}<div class="so-blk"><div class="so-com-t"><b class="grow">${F(p.nb_com > 1 ? '{0} commentaires' : '{0} commentaire', p.nb_com)}</b>${triB}</div>${coms}${ecrire}</div></div></div>`;
   }
   /* Mes préférées (05/12/2026, demande de Jérémie « on peut trier nos préférées ? ») : page de classeur 2×2, 3×3 ou 4×3,
      cartes choisies et rangées à la main (« Ranger »), sinon les plus chères. Gardé sur l'appareil : prefs = { ids, fmt }. */
@@ -638,7 +706,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (!x.pseudo) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Ce profil n’existe plus ou n’est pas visible.')}</p><a class="btn small primary" href="#/salles">${tr('Voir le fil')}</a></div></div>${tabs('salles')}`;
     const prefs = moi ? blocPokemon() + blocPrefs() : '';
     const salle = x.salle ? `<a class="so-blk row" href="#/salle/v/${uid}"><span class="grow"><b>${moi ? tr('Ma salle 3D') : tr('Sa salle 3D')}</b></span><span class="btn small">${tr('Visiter')}</span></a>` : '';
-    const pubs = (x.posts || []).map(p => carte(p)).join('');
+    const pubs = (x.posts || []).map(p => carteSure(p)).join('');
     return `<div class="so">${tete}<div class="so-feed">${heroProfil(uid, x)}${prefs}${salle}<section class="so-sec"><div class="so-sec-h"><h2>${moi ? tr('Mes publications') : tr('Publications')}</h2></div>${pubs || `<div class="so-vide small">${moi ? tr('Tes publications s’afficheront ici.') : tr('Rien de publié pour l’instant.')}</div>`}</section></div></div>`;
   }
   function ecranMonProfil(uid) {
@@ -647,7 +715,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (!x || x.charge) return `<div class="so">${teteMoi()}<div class="so-feed"><div class="so-vide small">${tr('Chargement…')}</div>${fin}</div></div>${tabs('salles/moi')}`;
     // Sans pseudo : la ligne pour en choisir un, puis tout le reste de l'espace
     if (!x.pseudo) return `<div class="so">${teteMoi()}<div class="so-feed"><div class="so-blk row" style="gap:12px"><span class="grow small">${tr('Choisis un pseudo pour avoir ton profil : tes publications, tes abonnés et ton score « Bon œil ». Les autres ne voient que ton pseudo.')}</span><button class="btn small primary" data-so="monpseudo">${tr('Choisir mon pseudo')}</button></div>${fin}</div></div>${tabs('salles/moi')}`;
-    const pubs = (x.posts || []).map(p => carte(p)).join('');
+    const pubs = (x.posts || []).map(p => carteSure(p)).join('');
     return `<div class="so">${teteMoi()}<div class="so-feed">${heroProfil(uid, x)}${blocMesCartes()}${blocPreferes()}${blocPrefs()}<section class="so-sec"><div class="so-sec-h"><h2>${tr('Mes publications')}</h2></div>${pubs || `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`}</section></div></div>${tabs('salles/moi')}`;
   }
   // Sans compte (05/12/2026) : « Ton espace ». La collection, les envies et les préférés marchent déjà sur l'appareil ;
@@ -663,12 +731,16 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (!x || x.charge) return `<div class="so">${tete}<div class="so-vide small">${tr('Chargement…')}</div></div>`;
     if (x.err) return `<div class="so">${tete}<div class="so-vide"><p>${esc(x.err)}</p></div></div>`;
     const MOTIF = { insulte: 'Insulte', choquant: 'Contenu choquant', arnaque: 'Arnaque', perso: 'Données personnelles', autre: 'Autre' };
-    const l = x.liste.map(s => { const c = s.contenu || {}, ph = c.carte ? (c.carte.photos || []).map(PHOTO_URL).filter(Boolean) : c.vignette ? [PHOTO_URL(c.vignette)].filter(Boolean) : [];
+    const l = x.liste.map(s => { const c = s.contenu || {}, ph = c.carte ? tab(c.carte.photos).map(PHOTO_URL).filter(Boolean) : c.vignette ? [PHOTO_URL(c.vignette)].filter(Boolean) : [];
       return `<div class="so-blk"><div class="row"><b class="grow">${s.attente ? tr('À valider') + (s.suspect ? ' · ' + tr('photo douteuse') : '') : esc(s.cible) + ' · ' + F(s.nb > 1 ? '{0} signalements' : '{0} signalement', s.nb)}</b>${c.cache ? `<span class="so-pill">${tr('masqué')}</span>` : ''}</div>
       <div class="small">${tr('Auteur')} : ${esc(c.pseudo || '?')} · ${(s.motifs || []).map(m => esc(tr(MOTIF[m.motif] || m.motif)) + (m.texte ? ' « ' + esc(m.texte) + ' »' : '')).join(' · ')}</div>
       ${c.texte ? `<p class="so-txt" data-noi18n>${esc(c.texte)}</p>` : ''}${ph.length ? `<div class="so-mod-ph">${ph.map(u => `<img src="${u}" alt="">`).join('')}</div>` : ''}
       <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn small" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="garder">${s.attente ? tr('Publier') : tr('Garder')}</button><button class="btn small" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="retirer">${tr('Retirer')}</button><button class="btn small primary ink" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="suspendre">${tr('Retirer et suspendre')}</button></div></div>`; }).join('');
-    return `<div class="so">${tete}<div class="so-feed">${l || `<div class="so-vide small">${tr('Rien à valider ni à traiter.')}</div>`}<p class="small">${tr('Au retrait, l’auteur doit pouvoir savoir pourquoi : réponds-lui depuis request@callitcards.com s’il écrit.')}</p></div></div>`;
+    const lep = (x.eps || []).map(p => `<div class="so-blk"><div class="row"><b class="grow">${tr('Photo d’erreur à valider')}</b></div>
+      <div class="small">${tr('Auteur')} : ${esc(p.pseudo || '?')}${p.carte ? ' · ' + esc(p.carte) : ''}</div>${p.texte ? `<p class="so-txt small">${esc(p.texte)}</p>` : ''}
+      <div class="so-mod-ph"><img src="${SUPA.url}/storage/v1/object/public/erreurs/${esc(p.chemin)}" alt=""></div>
+      <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn small" data-so="epmod" data-id="${p.id}" data-a="publier">${tr('Publier')}</button><button class="btn small" data-so="epmod" data-id="${p.id}" data-a="retirer">${tr('Retirer')}</button></div></div>`).join('');
+    return `<div class="so">${tete}<div class="so-feed">${lep}${l || (lep ? '' : `<div class="so-vide small">${tr('Rien à valider ni à traiter.')}</div>`)}<p class="small">${tr('Au retrait, l’auteur doit pouvoir savoir pourquoi : réponds-lui depuis request@callitcards.com s’il écrit.')}</p></div></div>`;
   }
 
   function dessiner() {
@@ -679,7 +751,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (a === 'moi' && me) { location.replace('#/salles/u/' + me.id); return; }
     app.innerHTML = a === 'p' ? ecranPost(b) : a === 'u' ? ecranProfil(b) : a === 'moi' ? ecranMoi() : a === 'moderation' ? ecranModeration() : ecranFil();
     if (typeof i18nApply === 'function') i18nApply(app);
-    scrollTo(0, y); lireAvatars(); nebuleuses();
+    scrollTo(0, y); lireAvatars(); nebuleuses(); scenes();
     if (a !== 'p' && a !== 'u') observer();
   }
 
@@ -720,7 +792,13 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     try { const c = await client(); const { data, error } = await c.rpc('sl_moderation'); if (error) throw error;
       // photos en attente de validation (pas encore visibles des autres) : en tête de la liste
       const v = await c.rpc('sl_a_valider'); const att = (v.data || []).map(x => Object.assign({ nb: 0, motifs: [], attente: true }, x));
-      cache.set('mod', { liste: att.concat((data || []).filter(s => !att.some(a => a.cible === s.cible && a.cible_id === s.cible_id))) }); }
+      // photos d'erreurs envoyées par les membres (« J'ai cette erreur »), avec la carte et l'erreur pour vérifier
+      const ep = await c.rpc('ep_a_valider'); let E = null;
+      if (!ep.error && (ep.data || []).length) E = await fetch('data/erreurs.json').then(r => r.ok ? r.json() : null).catch(() => null);
+      const inv = {}; if (E) for (const [kk, l] of Object.entries(E.cartes || {})) for (const i of l) if (!inv[i]) inv[i] = kk;
+      const eps = (ep.error ? [] : ep.data || []).map(x => { const c2 = inv[x.erreur] && BYKEY.get(inv[x.erreur]), e2 = E && E.e[x.erreur];
+        return Object.assign({ carte: c2 ? cardName(c2) + ' · ' + setName(c2.set) : '', texte: e2 ? e2[3] : '' }, x); });
+      cache.set('mod', { eps, liste: att.concat((data || []).filter(s => !att.some(a => a.cible === s.cible && a.cible_id === s.cible_id))) }); }
     catch (e) { cache.set('mod', { err: tr('Réservé à l’équipe CallIt!.') }); }
     dessiner();
   }
@@ -853,6 +931,30 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       i.src = u;
     });
   }
+  // « J'ai cette erreur : envoyer ma photo » (06/12/2026, Jérémie : « demander aux gens qui l'ont de nous l'envoyer ») :
+  // depuis la fiche erreur de Découvrir. La photo part dans le stockage « erreurs » (son dossier) et reste invisible des autres
+  // jusqu'à ce que l'équipe la publie dans #/salles/moderation (outils/supabase/erreurs-photos.sql). 10 photos par jour au plus.
+  async function photoErreur(ie, jeu) {
+    if (!(ie >= 0)) return;
+    if (!me || !profil) { if (!(await pret())) return; }
+    const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
+    f.onchange = async () => {
+      const fi = f.files && f.files[0]; if (!fi) return;
+      toast(tr('Envoi de ta photo…'));
+      try {
+        const c = await client(), n = await c.rpc('ep_envoyees');
+        if (!n.error && n.data >= 10) { toast(tr('Tu as déjà envoyé 10 photos aujourd’hui. Réessaie demain.')); return; }
+        const blob = await redessiner(fi, 1400);
+        const nom = `${me.id}/e${ie}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.jpg`;
+        const up = await c.storage.from('erreurs').upload(nom, blob, { contentType: 'image/jpeg', upsert: false }); if (up.error) throw up.error;
+        const r = await c.from('erreurs_photos').insert({ jeu: /^[a-z]{2,4}$/.test(jeu || '') ? jeu : 'pkm', erreur: ie, chemin: nom });
+        if (r.error) { await c.storage.from('erreurs').remove([nom]); throw r.error; }
+        toast(tr('Merci ! Ta photo sera visible après vérification par l’équipe.'));
+      } catch (er) { toast(tr('Envoi impossible. Réessaie plus tard.')); }
+    };
+    f.click();
+  }
+  window.CallItSocial = Object.assign(window.CallItSocial || {}, { photoErreur });
   async function envoyerPhoto(blob) {
     const c = await client(), nom = `${me.id}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.jpg`;
     const { error } = await c.storage.from('social').upload(nom, blob, { contentType: 'image/jpeg', upsert: false });
@@ -1076,7 +1178,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
         try {
           const c = await client();
           const { error } = await c.from('sl_posts').delete().eq('id', p.id); if (error) throw error;
-          const noms = ((p.carte && p.carte.photos) || []).filter(x => PHOTO_URL(x)); if (noms.length) await c.storage.from('social').remove(noms);
+          const noms = tab(p.carte && p.carte.photos).filter(x => PHOTO_URL(x)); if (noms.length) await c.storage.from('social').remove(noms);
           if (p.kind === 'salle') { await c.from('sl_salles').delete().eq('user_id', me.id); }
           fil.posts = fil.posts.filter(x => x.id !== p.id); toast(tr('Supprimé')); if (parts()[1] === 'p') location.hash = '#/salles'; else dessiner();
         } catch (e) { toast(tr('Suppression impossible. Réessaie plus tard.')); }
@@ -1119,6 +1221,10 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (k === 'recharger') { fil.cle = ''; chargerFil(false); return; }
     if (k === 'encore') { chargerFil(true); return; }
     if (k === 'voir') { voir(id); return; }
+    // Partager un post (06/12/2026, Jérémie : « pouvoir partager les éléments ») : son lien, ouvert dans le Social
+    if (k === 'partager') { const url = 'https://callitcards.com/#/salles/p/' + encodeURIComponent(id);
+      try { if (navigator.share) { await navigator.share({ title: 'CallIt!', url }); return; } } catch (er) { return; }
+      try { await navigator.clipboard.writeText(url); toast(tr('Lien copié')); } catch (er) { toast(F('Copie impossible')); } return; }
     if (k === 'plus') { menuPost(id); return; }
     if (k === 'plusu') { const uid = b.dataset.u, x = cache.get('u' + uid) || {}; const d = document.createElement('dialog'); d.className = 'sheet';
       d.innerHTML = `<form class="sheet-in" method="dialog"><button class="btn" value="sig">${tr('Signaler ce profil')}</button><button class="btn" value="bloq">${F('Bloquer {0}', esc(x.pseudo || ''))}</button><button class="btn" value="cancel">${tr('Annuler')}</button></form>`;
@@ -1127,6 +1233,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (k === 'publier') { if (await pret({ k })) choisirPublier(); return; }
     if (k === 'signaler') { if (await pret()) signaler(b.dataset.t, b.dataset.c); return; }
     if (k === 'envoyee' || k === 'recue') { feuilleGrade(id, k); return; }
+    if (k === 'photoerreur') { photoErreur(+b.dataset.e, b.dataset.j); return; }
     if (occupe.has(k + id + b.dataset.u)) return;
     if (!(await pret({ k, id, u: b.dataset.u, oui: b.dataset.oui, p: b.dataset.p }))) return;
     occupe.add(k + id + b.dataset.u);
@@ -1161,6 +1268,9 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       } else if (k === 'suppcom') {
         const { error } = await c.from('sl_commentaires').delete().eq('id', b.dataset.c); if (error) throw error;
         const [, , pid] = parts(); rafraichir(pid);
+      } else if (k === 'epmod') {
+        const { error } = await c.rpc('ep_moderer', { pid: +id, action: b.dataset.a }); if (error) throw error;
+        toast(tr('C’est fait.')); chargerModeration();
       } else if (k === 'moderer') {
         const { error } = await c.rpc('sl_moderer', { c: b.dataset.t, cid: b.dataset.c, action: b.dataset.a }); if (error) throw error;
         toast(tr('C’est fait.')); chargerModeration();

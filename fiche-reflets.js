@@ -1,0 +1,179 @@
+/* CallIt! · reflets de la carte 3D de la fiche (05/12/2026, idée de Jérémie) : le recto brille selon la finition de la
+   carte, et les reflets bougent quand on la tourne au doigt (pas le capteur du téléphone).
+   La finition vient de la rareté de la base (et du drapeau holo) ; le reverse vient de mes exemplaires ou du petit
+   bouton « Reverse ». Les effets sont de simples couches CSS posées sur l'image (dégradés, trame, paillettes dessinées
+   une fois dans un canvas), avec un masque sur la fenêtre de l'illustration pour les holos et les reverses.
+   Aucune image n'est retouchée : seules des couches transparentes passent par-dessus. */
+(() => {
+  // Fenêtre de l'illustration (en % de la carte) : cartes Wizards jusqu'en 2003, puis cartes plus récentes
+  // Mesurée sur les images officielles de chaque époque (05/12/2026) ; Évolutions reprend la mise en page du set de base
+  const FEN = { wotc: [10, 10.5, 80, 39], ex: [6.5, 5.5, 87, 40], dp: [6, 5.5, 88, 46.5], bw: [7, 10.5, 86, 41.5], sm: [5.5, 9, 89, 41], sv: [7, 10, 87, 41] };
+  const fenetre = c => {
+    const se = (c.set && c.set.serie) || '', id = (c.set && c.set.id) || '';
+    const k = id === 'xy12' || /^(base|gym|neo|lc|si|wotc)/.test(se) ? 'wotc' : /^(ex|pop)/.test(se) ? 'ex' : /^(dp|pl|hgss|col)/.test(se) ? 'dp'
+      : /^(bw|xy)/.test(se) ? 'bw' : /^sm/.test(se) ? 'sm' : (c.set && (c.set.date || '9') < '2003-06') ? 'wotc' : 'sv';
+    return FEN[k];
+  };
+  const R = s => new RegExp(s, 'i');
+
+  // Finition à dessiner. or/arcenciel pour les rares secrètes : décidé d'après les couleurs de l'image (voir dore()).
+  function finition(c) {
+    const r = (rar(c) || '').trim(), f = PKM && typeof finitionCarte === 'function' ? finitionCarte(c) : null;
+    if (f && f.cristal) return 'cristal';
+    if (PKM) {
+      if (R('radiant').test(r)) return 'cristal';
+      if (R('gold').test(r)) return 'or';
+      if (R('hyper rare|secret rare|rainbow|amazing').test(r)) return 'secret'; // or ou arc-en-ciel selon l'image (les « hyper rares » Soleil et Lune sont arc-en-ciel, celles d'Écarlate et Violet dorées)
+      if (R('rgb').test(r)) return 'rgb';
+      if (R('special illustration|illustration rare|full art|character (super )?rare|shiny ultra|ultra rare|triple rare|black white rare|mega attack|rgb').test(r)) return 'texture';
+      if (R('shiny').test(r)) return 'paillettes';
+      if (R('double rare|holo rare v|vmax|vstar|lv\\.x|prime|legend|ace spec|futuristic|pikachu rare|classic collection').test(r)) return 'pleine';
+      if (R('holo').test(r) || (c.f & 1)) return 'holo';
+      return '';
+    }
+    // Autres jeux : d'après le nom de la rareté
+    if (R('gold|or\\b|trésor').test(r)) return 'or';
+    if (R('starlight|ghost|prismatic|quarter century|platinum|enchant|iconique|fabuleuse|marvel|secrète|secret|parallèle spéciale').test(r)) return 'secret';
+    if (R('ultimate|mosaic|shatter|starfoil|collector|parallel|parallèle|légendaire|legendary|majestique|vitrine|mythique').test(r)) return 'texture';
+    if (R('ultra|super|épique').test(r)) return 'pleine';
+    return '';
+  }
+  // La carte existe-t-elle en reverse (Pokémon) ? On regarde seulement les cartes sans holo propre.
+  // La cote reverse peut arriver après l'ouverture de la fiche (prix chargés plus tard) : on regarde aussi la règle
+  // des sets anglais depuis mai 2002, où les communes, peu communes et rares existent en reverse.
+  const aReverse = (c, fin) => {
+    if (!PKM || fin || !c.set) return false;
+    if (typeof quoteHolo === 'function' && quoteHolo(c)) return true;
+    return c.set.reg === 'en' && (c.set.date || '') >= '2002-05-24' && /^(common|uncommon|rare)$/i.test((rar(c) || '').trim());
+  };
+  const monReverse = c => collection.some(it => it.key === c.key && it.rev);
+
+  // Rare secrète : dorée si la plupart des couleurs de l'image sont jaune-or, sinon arc-en-ciel
+  function dore(u) {
+    return new Promise(ok => {
+      if (!u) return ok(false);
+      const im = new Image(); im.onload = () => {
+        try {
+          const cv = document.createElement('canvas'); cv.width = 24; cv.height = 34; const g = cv.getContext('2d'); g.drawImage(im, 0, 0, 24, 34);
+          const d = g.getImageData(0, 0, 24, 34).data; let or = 0, n = 0;
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i] / 255, v = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, v, b), mn = Math.min(r, v, b); n++;
+            if (mx < .35 || mx - mn < .18) continue;
+            let h = mx === r ? (v - b) / (mx - mn) : mx === v ? 2 + (b - r) / (mx - mn) : 4 + (r - v) / (mx - mn); h = (h * 60 + 360) % 360;
+            if (h > 28 && h < 62) or++;
+          }
+          ok(or / n > .38);
+        } catch (e) { ok(false); }
+      };
+      im.onerror = () => ok(false); im.src = u;
+    });
+  }
+
+  // Paillettes et éclats : dessinés une seule fois, gardés en image
+  const tuiles = {};
+  function tuile(nom) {
+    if (tuiles[nom]) return tuiles[nom];
+    const cv = document.createElement('canvas'), T = cv.width = cv.height = 160, g = cv.getContext('2d');
+    let s = nom === 'eclats' ? 7 : 3; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    if (nom === 'eclats') {
+      for (let i = 0; i < 70; i++) {
+        const x = rnd() * T, y = rnd() * T, a = rnd() * 6.28, l = 10 + rnd() * 26, w = 4 + rnd() * 12;
+        g.fillStyle = `hsla(0,0%,100%,${.08 + rnd() * .5})`; g.beginPath();
+        g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.lineTo(x + Math.cos(a + 1.2) * w, y + Math.sin(a + 1.2) * w); g.closePath(); g.fill();
+      }
+    } else {
+      for (let i = 0; i < 420; i++) {
+        const x = rnd() * T, y = rnd() * T, r = rnd() < .9 ? .5 + rnd() * .7 : 1.2 + rnd() * 1.1;
+        g.fillStyle = `rgba(255,255,255,${.25 + rnd() * .75})`; g.beginPath(); g.arc(x, y, r, 0, 6.28); g.fill();
+      }
+    }
+    return (tuiles[nom] = cv.toDataURL('image/png'));
+  }
+
+  // Pose les couches sur le recto et renvoie la fonction appelée à chaque image avec l'angle de la carte
+  // Textures du jeu (06/12/2026, choix de Jérémie) : pour les cartes Écarlate et Violet et Méga-Évolution, le vrai masque
+  // du foil (où la carte brille), la gravure des cartes texturées et le masque reverse, carte par carte
+  // (outils/textures_jeu.py). Les autres cartes gardent les reflets dessinés selon la rareté.
+  // Appli des stores : le dossier textures/ n'est pas livré avec elle, on le lit sur le site (sinon la carte retombait
+  // sur les reflets dessinés, arc-en-ciel compris, ex. Méga-Darkrai-ex 116 tout noir, 07/12/2026)
+  const site = () => window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() ? 'https://callitcards.com/' : '';
+  let TEX = null;
+  const textures = () => TEX || (TEX = fetch(site() + 'textures/index.json').then(r => r.ok ? r.json() : {}).catch(() => ({})));
+  const fichierTex = (c, v) => `${site()}textures/${encodeURIComponent(c.set.id)}/${encodeURIComponent(String(c.num).replace(/^0+(?=.)/, ''))}.${v}.webp`;
+  const recente = c => PKM && c.set && c.set.reg === 'en' && /^(sv|me)$/.test(c.set.serie || '');
+  if (window.fetch) setTimeout(textures, 1500); // chargé en avance, après l'ouverture de l'appli
+
+  window.CallItReflets = (c, face, el, couleurs) => {
+    let fin = finition(c), rev = aReverse(c, fin);
+    if (!fin && !rev && !recente(c)) return null;
+    const fx = document.createElement('div'); fx.className = 'f3d-fx'; fx.setAttribute('aria-hidden', 'true');
+    fx.innerHTML = '<i class="fx-arc"></i><i class="fx-tex"></i><i class="fx-pail"></i>';
+    const et = document.createElement('b'); et.className = 'fx-etch'; et.setAttribute('aria-hidden', 'true'); et.innerHTML = '<i></i>'; // gravure : hors du masque du foil
+    const [x, y, w, h] = fenetre(c);
+    face.style.setProperty('--ax', x + '%'); face.style.setProperty('--ay', y + '%'); face.style.setProperty('--aw', w + '%'); face.style.setProperty('--ah', h + '%');
+    face.style.setProperty('--mx', (x / (100 - w) * 100).toFixed(1) + '%'); face.style.setProperty('--my', (y / (100 - h) * 100).toFixed(1) + '%');
+    face.style.setProperty('--t-pail', `url(${tuile('pail')})`); face.style.setProperty('--t-ecl', `url(${tuile('eclats')})`);
+    // Relief du papier : chaque trait gravé a un côté éclairé et un côté dans l'ombre, qui changent avec la lumière
+    const om = document.createElement('b'); om.className = 'fx-etch-ombre'; om.setAttribute('aria-hidden', 'true');
+    const lu = document.createElement('b'); lu.className = 'fx-etch-lum'; lu.setAttribute('aria-hidden', 'true');
+    face.insertBefore(fx, face.querySelector('.f3d-spec')); face.insertBefore(om, fx.nextSibling); face.insertBefore(lu, om.nextSibling); face.insertBefore(et, lu.nextSibling);
+    let vrai = '', hd = ''; // variantes du jeu pour cette carte : h (holo), e (gravure), r (reverse) ; hd : gravure en pleine définition
+    const mettre = f => {
+      face.dataset.fx = f;
+      const m = f === 'reverse' ? (vrai.includes('r') ? 'r' : '') : f && vrai.includes('h') ? 'h' : '';
+      if (m) { face.dataset.vrai = '1'; face.style.setProperty('--m', `url(${fichierTex(c, m)})`); } else delete face.dataset.vrai;
+      if (f && f !== 'reverse' && vrai.includes('e')) {
+        // Gravure : en pleine définition (ses traits font 1 à 2 px), lue chez malie.io par callitcards.com ; sinon la copie réduite
+        face.dataset.etch = hd && (site() || location.protocol === 'https:') ? 'hd' : '1';
+        face.style.setProperty('--e', `url(${face.dataset.etch === 'hd' ? (site() || '/') + 'api/image?u=' + encodeURIComponent('https://cdn.malie.io/file/malie-io/tcgl/cards/png/' + hd) : fichierTex(c, 'e')})`);
+      } else delete face.dataset.etch;
+    };
+    const normale = () => {
+      if (fin === 'secret') { mettre('arcenciel'); if (couleurs) couleurs().then(dore).then(o => { if (o && face.dataset.fx === 'arcenciel') mettre('or'); }); }
+      else if (fin === 'rgb') { mettre('rgb'); face.style.setProperty('--rgb-h', ({ R: 355, G: 135, B: 220 })[String(c.num).toUpperCase()] ?? 280); }
+      else mettre(fin);
+    };
+    let bouton = null;
+    const choix = () => {
+      if (!rev || bouton) return;
+      // Deux choix côte à côte, « Normale » et « Reverse », pour voir tout de suite laquelle est montrée ;
+      // « Reverse » d'office si j'ai un exemplaire reverse
+      const b = bouton = document.createElement('div'); b.className = 'f3d-rev'; b.setAttribute('role', 'group');
+      b.innerHTML = `<button type="button" data-v="0">${esc(tr('Normale'))}</button><button type="button" data-v="1">${esc(tr('Reverse'))}</button>`;
+      const pose = on => { if (on) mettre('reverse'); else normale(); b.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.v === '1') === on))); };
+      pose(monReverse(c));
+      ['pointerdown', 'pointerup', 'click'].forEach(t => b.addEventListener(t, e => e.stopPropagation()));
+      b.addEventListener('click', e => { const x = e.target.closest('button'); if (x) pose(x.dataset.v === '1'); });
+      el.appendChild(b);
+    };
+    normale(); choix();
+    if (recente(c)) textures().then(ix => {
+      const v = (ix[c.key] || '').split('|'); vrai = v[0]; hd = v[1] || '';
+      if (!vrai || !face.isConnected) return;
+      if (!fin && vrai.includes('h')) fin = 'holo'; // carte holo dans le jeu (ex. communes holo du 30ᵉ Anniversaire)
+      if (vrai.includes('r')) rev = true; // version reverse dans le jeu (les rares holo en ont une aussi)
+      const r = face.dataset.fx === 'reverse';
+      if (r) mettre('reverse'); else normale();
+      choix();
+    });
+    const [arc, tex, pail] = fx.children, etch = et.firstChild;
+    let pa = null, pt = null;
+    return (A, tilt) => {
+      if (Math.abs(A - pa) < .15 && Math.abs(tilt - pt) < .15) return; pa = A; pt = tilt;
+      const s = Math.sin(A * Math.PI / 180), y = Math.max(-40, Math.min(40, tilt * .7));
+      // La lumière glisse sur la carte quand elle tourne (un peu plus haut ou bas selon l'inclinaison) : on déplace
+      // seulement les couches, ce que le téléphone fait sans rien redessiner
+      arc.style.transform = `translate3d(${(s * 30).toFixed(2)}%,${y.toFixed(2)}%,0)`;
+      tex.style.transform = `translate3d(${(s * 6).toFixed(2)}%,0,0)`;
+      pail.style.transform = `translate3d(${(s * -14).toFixed(2)}%,${(-y * .5).toFixed(2)}%,0)`;
+      etch.style.transform = `translate3d(${(s * 38).toFixed(2)}%,${(y * .6).toFixed(2)}%,0)`;
+      // La lumière vient du côté vers lequel la carte tourne : l'éclat des traits se décale vers elle, l'ombre à l'opposé
+      const lx = Math.max(-1, Math.min(1, s * 2.2)), ly = Math.max(-1, Math.min(1, -(tilt - 5) / 40));
+      const k = face.dataset.etch === 'hd' ? .35 : .9; // traits fins : petit décalage, sinon l'ombre recouvre le trait voisin
+      lu.style.transform = `translate3d(${(-lx * k).toFixed(2)}px,${(-ly * k).toFixed(2)}px,0)`;
+      om.style.transform = `translate3d(${(lx * k + .3).toFixed(2)}px,${(ly * k + .3).toFixed(2)}px,0)`;
+      const t = Math.abs(Math.sin((tilt - 5) * Math.PI / 180)); // couchée, la carte prend aussi la lumière
+      face.style.setProperty('--li', (.45 + .55 * Math.min(1, Math.max(Math.abs(s) * 2.4, t * 1.6))).toFixed(2));
+    };
+  };
+})();

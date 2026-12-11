@@ -89,7 +89,7 @@
 /* Visionneuse (photos en grand, loupe, vote) */
 dialog.so-vue { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0c0c0e; color: #ececea; }
 .so-vue-in { height: 100%; display: flex; flex-direction: column; max-width: 640px; margin: 0 auto; }
-.so-vue-top { display: flex; align-items: center; gap: 10px; padding: max(14px, env(safe-area-inset-top)) 16px 8px; }
+.so-vue-top { display: flex; align-items: center; gap: 10px; padding: max(14px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) 16px 8px; }
 .so-vue-top .iconbtn { background: #26262b; color: #ececea; }
 .so-vue-top .small { color: #a3a39b; }
 .so-vue-big { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; padding: 0 20px; touch-action: none; }
@@ -100,7 +100,7 @@ dialog.so-vue { position: fixed; inset: 0; width: 100%; height: 100%; max-width:
 .so-t img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; display: block; margin-bottom: 3px; border: 2px solid transparent; }
 .so-t.on { color: #ececea; }
 .so-t.on img { border-color: #4cc98a; }
-.so-dock { background: #1c1c1f; border-radius: 20px 20px 0 0; padding: 14px 16px max(20px, env(safe-area-inset-bottom)); }
+.so-dock { background: #1c1c1f; border-radius: 20px 20px 0 0; padding: 14px 16px max(20px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }
 .so-dock .row { display: flex; align-items: center; }
 .so-dock .small { color: #a3a39b; }
 .so-notes { display: flex; gap: 6px; margin: 8px 0 12px; }
@@ -361,3 +361,26 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .hsoc-pi svg { width: 52px; height: auto; display: block; }
 .hsoc-pi { transform: translateY(-3px); }
 .hsoc-w .tc-h { align-items: center; }
+
+/* Photos du fil sur la nébuleuse de l'Analyse (06/12/2026, Jérémie : « le feed manque de caractère »). La scène reste sombre
+   en clair comme en sombre (comme l'en-tête du profil) ; fond fixe aux couleurs de la carte tant que la nébuleuse animée
+   n'est pas lancée (hors écran). Les cartes penchent au doigt ou à la souris, un reflet glisse dessus. */
+.so-scene { position: relative; isolation: isolate; overflow: hidden; margin: 2px 0 0; padding: 18px 16px 20px; background: #17141f;
+  background-image: radial-gradient(60% 70% at 25% 35%, hsl(var(--aa-h2, 230) 70% 42% / .55), transparent 70%), radial-gradient(55% 65% at 78% 60%, hsl(var(--aa-h1, 270) 70% 45% / .5), transparent 70%), radial-gradient(40% 50% at 55% 95%, hsl(var(--aa-h3, 300) 70% 45% / .35), transparent 70%); }
+.so-scene .aa-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.so-scene .aa-bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.so-scene::after { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(80% 60% at 50% 50%, transparent 40%, rgba(10,9,14,.35) 100%); pointer-events: none; }
+.so-scene .so-duo { padding: 0; gap: 14px; perspective: 900px; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.so-scene .so-tilt { position: relative; display: block; border-radius: 9px; overflow: hidden; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.2,.8,.2,1);
+  box-shadow: 0 14px 28px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.35); will-change: transform; }
+.so-scene .so-duo.tient .so-tilt, .so-scene .so-duo.survol .so-tilt { transition: transform .08s linear; }
+.so-scene .so-duo img { border-radius: 0; background: #241f2e; }
+.so-reflet { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; opacity: .0; transition: opacity .3s;
+  background: linear-gradient(calc(110deg + var(--ry, 0) * 2deg), transparent 30%, rgba(255,255,255,.75) 48%, transparent 66%);
+  background-size: 220% 100%; background-position: calc(50% - var(--ry, 0) * 3%) 0; }
+.so-duo.tient .so-reflet, .so-duo.survol .so-reflet { opacity: 1; }
+.so-scene .so-zoom { right: 14px; bottom: 10px; background: rgba(10,9,14,.55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); pointer-events: none; }
+.so-part { margin-left: auto; color: var(--muted); }
+.so-part:hover { color: var(--ink); }
+@media (min-width: 720px) { .so-scene { padding: 22px 24px 24px; } }
+@media (prefers-reduced-motion: reduce) { .so-scene .so-tilt { transition: none; } }

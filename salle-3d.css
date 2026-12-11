@@ -16,7 +16,7 @@ body.sl-on { overflow: hidden; }
 @media (max-width: 375px) { .sl > .top { gap: 8px; } .sl > .top > .title { font-size: 21px; } .sl-beta { font-size: 12px; padding: 4px 7px; } .sl-avis { padding: 0 12px; } }
 /* la salle : fond sombre comme la pièce, le bas laissé libre au-dessus de la barre de geste de l'iPhone */
 .sl-cadre { position: relative; flex: 1; min-height: 0; background: #0e100f; }
-.sl-cadre iframe { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - env(safe-area-inset-bottom, 0px)); border: 0; display: block; }
+.sl-cadre iframe { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); border: 0; display: block; }
 .sl-msg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; color: #ececea; }
 .sl-msg p { margin: 0; max-width: 34ch; font-size: var(--t-m); line-height: 1.45; }
 .sl-msg .btn { border-color: #ececea; color: #ececea; }

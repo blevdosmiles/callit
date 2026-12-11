@@ -23,7 +23,7 @@
 
   let attente = null, ouverte = false;
   function fermer(el, back, pourquoi) {
-    if (!ouverte) return; ouverte = false; el.remove(); back.remove(); document.removeEventListener('keydown', fermer.k);
+    if (!ouverte) return; ouverte = false; el.remove(); back.remove(); document.removeEventListener('keydown', fermer.k); window.removeEventListener('hashchange', fermer.h);
     if (pourquoi) etape('parcours/0-fenetre-scan-' + pourquoi);
   }
   function ouvrir() {
@@ -35,17 +35,25 @@
     const back = document.createElement('div'); back.className = 'scs-back';
     const el = document.createElement('div'); el.className = 'scs'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'scs-t');
     el.innerHTML = `<div class="t5-st" style="--aa-w2:.7;--aa-w3:.5"><div class="aa-bg" aria-hidden="true"></div><span class="scs-grab" aria-hidden="true"></span>
-      ${src ? `<div class="scs-cw" aria-hidden="true"><img src="${src}" alt="" onerror="this.parentNode.remove()"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="scs-ln"></span></div>` : ''}</div>
+      ${src ? `<div class="scs-cw" aria-hidden="true"><img src="${src}" alt=""><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="scs-ln"></span></div>` : ''}</div>
       <div class="scs-in"><h2 id="scs-t">${tr('Scanne ta carte')}<br>${tr('et rejoins les Graders')}</h2>
       <p>${tr('Une photo suffit : on la reconnaît, on te donne sa cote et une note de son état.')}</p>
-      <a class="btn primary" href="#/scanner" data-scneuf>${cam}${tr('Scanner ma carte')}</a>
+      <a class="btn primary" href="#/scanner" data-scneuf>${cam}${tr('Scanner')}</a>
       <button type="button" class="scs-later">${tr('Plus tard')}</button><small>${tr('Gratuit, sans compte.')}</small></div>`;
     document.body.append(back, el);
+    // Image absente : on retire son cadre (écouteur ici, la règle de sécurité de la page refuse un onerror écrit dans la balise)
+    const im = el.querySelector('.scs-cw img'); if (im) im.addEventListener('error', () => { if (im.parentNode) im.parentNode.remove(); });
+    // On quitte l'accueil (bouton retour, lien) : la fenêtre ne reste pas par-dessus la page suivante
+    fermer.h = () => { const h = location.hash; if (h && h !== '#/' && h !== '#') fermer(el, back); };
+    window.addEventListener('hashchange', fermer.h);
     const st = el.querySelector('.t5-st');
     try { CallItAttente.nebuleuse(st, st.querySelector('.aa-bg'), src || null, () => st.isConnected, true); } catch (e) {}
     back.addEventListener('click', () => fermer(el, back, 'plus-tard'));
     el.querySelector('.scs-later').addEventListener('click', () => fermer(el, back, 'plus-tard'));
-    el.querySelector('.btn.primary').addEventListener('click', () => setTimeout(() => fermer(el, back, 'ok'), 0));
+    el.querySelector('.btn.primary').addEventListener('click', e => {
+      if (window.CallItScanSheet) { e.preventDefault(); fermer(el, back, 'ok'); window.CallItScanSheet(); return; }
+      setTimeout(() => fermer(el, back, 'ok'), 0);
+    });
     fermer.k = e => { if (e.key === 'Escape') fermer(el, back, 'plus-tard'); };
     document.addEventListener('keydown', fermer.k);
     el.querySelector('.btn.primary').focus({ preventScroll: true });
@@ -57,7 +65,12 @@
     attente = setTimeout(ouvrir, 2000);
   }
   // Le grand bouton lui-même
-  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.scd')) etape('parcours/0-bouton-scan-accueil'); }, true);
+  // Un seul chemin (06/12/2026) : il ouvre le choix une carte / un album / un set, comme le menu et Ma collection
+  document.addEventListener('click', e => {
+    if (!(e.target.closest && e.target.closest('.scd'))) return;
+    etape('parcours/0-bouton-scan-accueil');
+    if (window.CallItScanSheet) { e.preventDefault(); e.stopPropagation(); window.CallItScanSheet(); }
+  }, true);
   new MutationObserver(verifier).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
   verifier();
 })();

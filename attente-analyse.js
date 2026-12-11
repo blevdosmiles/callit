@@ -101,6 +101,9 @@
   const onCard = L => { const X = v => (v - L[0]) / (L[3] - L[0]) * 100, Y = v => (v - L[4]) / (L[7] - L[4]) * 100; return [X(L[0]), X(L[1]), X(L[2]), X(L[3]), Y(L[4]), Y(L[5]), Y(L[6]), Y(L[7])]; };
   const ratio = (a, b) => { const s = a + b; return s > 0 ? Math.round(a / s * 100) : null; };
   const lrOf = L => ratio(L[1] - L[0], L[3] - L[2]), tbOf = L => ratio(L[5] - L[4], L[7] - L[6]);
+  // Mêmes chiffres que la mesure (ctrResult d'app.js) : sur une e-Card, haut ↔ droite et gauche ↔ bas (06/12/2026, Mew
+  // Expedition : 75/25 ici pour 55/45 mesuré). Sinon gauche/droite et haut/bas.
+  const parts = (L, f) => { try { if (typeof ctrResult === 'function') { const r = ctrResult(L, f); if (r && !r.bad && r.lr != null) return [r.lr, r.tb]; } } catch (e) { /* calcul simple */ } return [lrOf(L), tbOf(L)]; };
   const okL = L => Array.isArray(L) && L.length === 8 && L[3] > L[0] && L[7] > L[4];
 
   // Pas de photo du verso : le dos est dessiné, sobre, avec le jeu de la carte (demande de Jérémie du 29/11/2026),
@@ -116,7 +119,7 @@
     const devant = faces[o.devant] ? o.devant : Object.keys(faces)[0]; if (!devant) return;
     const autre = devant === 'recto' ? 'verso' : 'recto';
     const me = S = { faces, devant, res: {}, done: false, t0: performance.now(), ang: devant === 'recto' ? 0 : 180, spin: 0, anim: null, sway: 0 };
-    const L0 = faces[devant].L, ctr = L0 ? lrOf(L0) : null;
+    const L0 = faces[devant].L, ctr = L0 ? parts(L0, devant)[0] : null;
     const el = document.createElement('div'); el.className = 'aa'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', tx('Analyse complète'));
     el.innerHTML = `<div class="aa-in">
       <div class="aa-head"><button type="button" class="iconbtn" data-aa="close" aria-label="${esc(tx('Retour'))}">${typeof icon === 'function' ? icon('back') : '←'}</button><h2>${esc(tx('Analyse complète'))}</h2></div>
@@ -174,7 +177,7 @@
   async function measure(me, f) {
     const d = me.faces[f]; if (!d.L) return;
     step(me, 'centrage'); const R = rect(me), L = onCard(d.L), X = v => R.x + R.w * v / 100, Y = v => R.y + R.h * v / 100, px = n => n + 'px';
-    const lr = lrOf(d.L), tb = tbOf(d.L), [W, H] = cardMM();
+    const [lr, tb] = parts(d.L, f), [W, H] = cardMM();
     // Le cadre intérieur, tracé sur la carte
     const frame = mk(me, 'aa-frame', { left: px(X(L[1])), top: px(Y(L[5])), width: px(X(L[2]) - X(L[1])), height: px(Y(L[6]) - Y(L[5])) });
     const all = [frame];

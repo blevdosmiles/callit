@@ -1,8 +1,8 @@
 /* Valider ou retirer les défauts de l'Analyse (defauts.js, 29/11/2026, maquette apercus/defauts-valider) */
 dialog.ctr-dv { border: 0; padding: 0; margin: 0; width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; background: var(--bg); color: var(--ink); overflow: auto; overscroll-behavior: contain; }
 dialog.ctr-dv::backdrop { background: var(--bg); }
-.ctr-dv-in { max-width: 560px; margin: 0 auto; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
-.ctr-dv-in .top { padding-top: max(16px, env(safe-area-inset-top)); min-height: 60px; }
+.ctr-dv-in { max-width: 560px; margin: 0 auto; padding-bottom: max(24px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }
+.ctr-dv-in .top { padding-top: max(16px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px))); min-height: 60px; }
 .ctr-dv-in .face { align-self: flex-start; }
 .ctr-dv-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; background: var(--surface); border-radius: var(--r-m); padding: 10px 14px; }
 .ctr-dv-note > b { font-family: var(--serif); font-size: var(--t-l); }
@@ -34,7 +34,7 @@ dialog.ctr-dv::backdrop { background: var(--bg); }
 .ctr-dv-y { position: relative; width: 40px; height: 40px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 16px; font-weight: 700; cursor: pointer; }
 .ctr-dv-it .linkbtn { flex: none; font-size: var(--t-s); }
 .ctr-dv-sh { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 2; }
-.ctr-dv-sheet { width: 100%; max-width: 560px; max-height: 92dvh; overflow: auto; background: var(--surface); border-radius: 22px 22px 0 0; padding: 16px 16px max(18px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+.ctr-dv-sheet { width: 100%; max-width: 560px; max-height: 92dvh; overflow: auto; background: var(--surface); border-radius: 22px 22px 0 0; padding: 16px 16px max(18px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); display: flex; flex-direction: column; gap: 10px; }
 .ctr-dv-zoom { width: 100%; height: auto; max-height: 34dvh; object-fit: contain; border-radius: 14px; background: #111; }
 .ctr-dv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .ctr-dv-chips .chip, body[data-face="galerie"] .ctr-dv-chips .chip { border: 1px solid var(--line); background: var(--chip); }
@@ -96,7 +96,7 @@ dialog.ctr-dv.dv2 { background: #07060c; color: #f1eee8; overflow: hidden; }
 dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 .dv2-in.aa-stage { height: 100dvh; min-height: 0; border-radius: 0; perspective: none; }
 .dv2-body { position: relative; z-index: 1; height: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; }
-.dv2-top { display: flex; align-items: center; gap: 12px; padding: max(14px, env(safe-area-inset-top)) 16px 6px; }
+.dv2-top { display: flex; align-items: center; gap: 12px; padding: max(14px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) 16px 6px; }
 .dv2-top .title { margin: 0; flex: 1; font-family: var(--serif); font-size: 20px; color: #fff; }
 .dv2-back { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff; font-size: 18px; cursor: pointer; }
 .dv2-prog { display: flex; gap: 6px; padding: 0 16px; }
@@ -111,7 +111,7 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 .dv2-mk.no { background: #4fc28a; border-color: #4fc28a; opacity: 1; }
 .dv2-note { text-align: center; font-size: 13px; color: #d9d3c8; padding: 0 16px 8px; }
 .dv2-note b { font-family: var(--serif); font-size: 19px; color: #fff; }
-.dv2-sheet { flex: none; max-height: 58dvh; overflow: auto; background: #f4f4f1; color: #16161a; border-radius: 22px 22px 0 0; padding: 14px 16px max(18px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+.dv2-sheet { flex: none; max-height: 58dvh; overflow: auto; background: #f4f4f1; color: #16161a; border-radius: 22px 22px 0 0; padding: 14px 16px max(18px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); display: flex; flex-direction: column; gap: 10px; }
 .dv2-sheet .small { color: #5c5c56; }
 .dv2-row { display: flex; gap: 12px; align-items: center; }
 .dv2-zoom { flex: none; width: 92px; height: 92px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #d2453a; background: #111; }

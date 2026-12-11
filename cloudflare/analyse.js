@@ -38,6 +38,7 @@ const CORR_TAG = {
   tache: { fr: 'tache', en: 'stain', it: 'macchia', es: 'mancha', de: 'Fleck' }, coin_blanchi: { fr: 'coin blanchi', en: 'whitened corner', it: 'angolo sbiancato', es: 'esquina blanqueada', de: 'weiße Ecke' },
   coin_arrondi: { fr: 'coin arrondi', en: 'rounded corner', it: 'angolo arrotondato', es: 'esquina redondeada', de: 'runde Ecke' }, bord_blanchi: { fr: 'bord blanchi', en: 'whitened edge', it: 'bordo sbiancato', es: 'borde blanqueado', de: 'weiße Kante' },
   eclat: { fr: 'éclat au bord', en: 'edge chip', it: 'scheggiatura sul bordo', es: 'astilla en el borde', de: 'Kantenausbruch' },
+  rien: { fr: 'il n’y avait rien', en: 'there was nothing', it: 'non c’era niente', es: 'no había nada', de: 'da war nichts' },
   cheveu: { fr: 'c’était un cheveu', en: 'it was a hair', it: 'era un capello', es: 'era un pelo', de: 'es war ein Haar' }, poussiere: { fr: 'c’était de la poussière', en: 'it was dust', it: 'era polvere', es: 'era polvo', de: 'es war Staub' },
   reflet: { fr: 'c’était un reflet', en: 'it was a reflection', it: 'era un riflesso', es: 'era un reflejo', de: 'es war eine Spiegelung' }, dessin: { fr: 'c’était le dessin de la carte', en: 'it was the card’s artwork', it: 'era il disegno della carta', es: 'era el dibujo de la carta', de: 'es war das Motiv der Karte' },
   pochette: { fr: 'c’était la pochette', en: 'it was the sleeve', it: 'era la bustina', es: 'era la funda', de: 'es war die Hülle' }, doigt: { fr: 'c’était une trace de doigt', en: 'it was a fingerprint', it: 'era un’impronta', es: 'era una huella', de: 'es war ein Fingerabdruck' },
@@ -218,7 +219,7 @@ z.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;r0=ry;q0=rx;moved
 z.addEventListener('pointermove',e=>{if(x0==null)return;const dx=e.clientX-x0,dy=e.clientY-y0;moved=Math.max(moved,Math.abs(dx));ry=r0+dx*.6;rx=Math.max(-25,Math.min(25,q0-dy*.25));put();});
 const up=()=>{if(x0==null)return;x0=null;c.classList.remove('drag');if(moved<6)ry+=180;else ry=Math.round(ry/180)*180+10;rx=4;put();};
 z.addEventListener('pointerup',up);z.addEventListener('pointercancel',up);})();
-</script>` : ''}${a.pub ? `<script type="application/json" id="avis-cfg">${JSON.stringify({ code, lang, T: { ...ta, recto: t.recto, verso: t.verso }, faces: { recto: fr, verso: fv }, appli: { recto: a.recto, verso: a.verso } }).replace(/</g, '\\u003c')}</script><script src="/lien-avis.js?v=4" defer></script>` : ''}
+</script>` : ''}${a.pub ? `<script type="application/json" id="avis-cfg">${JSON.stringify({ code, lang, T: { ...ta, recto: t.recto, verso: t.verso }, faces: { recto: fr, verso: fv }, appli: { recto: a.recto, verso: a.verso } }).replace(/</g, '\\u003c')}</script><script src="/lien-avis.js?v=5" defer></script>` : ''}
 <script>(()=>{const b=document.getElementById('thb'),h=document.documentElement,put=()=>{const d=h.dataset.theme==='dark';b.textContent=d?'☀':'☾';b.setAttribute('aria-label',d?${JSON.stringify(ta.clair)}:${JSON.stringify(ta.sombre)})};put();b.addEventListener('click',()=>{h.dataset.theme=h.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('callit.lienTheme',h.dataset.theme)}catch(e){}put()})})()</script></body></html>`;
 }
 

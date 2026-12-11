@@ -30,7 +30,7 @@ button.ms-gh { cursor: pointer; }
 .ms-c.own .ms-ck { background: var(--gain); color: #fff; box-shadow: 0 0 0 1.5px #fff, 0 1px 4px rgba(0,0,0,.3); }
 
 /* Barre du bas : ce qui est coché, et le bouton pour l'ajouter. Elle reste visible au-dessus des onglets. */
-.ms-bar { position: sticky; bottom: calc(68px + max(8px, env(safe-area-inset-bottom))); z-index: 9; margin: 16px 16px 0; padding: 10px 12px 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: 0 10px 26px -14px rgba(0,0,0,.5); }
+.ms-bar { position: sticky; bottom: calc(68px + max(8px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))); z-index: 9; margin: 16px 16px 0; padding: 10px 12px 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: 0 10px 26px -14px rgba(0,0,0,.5); }
 .ms-bar-t { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .ms-bar-t b { font-size: var(--t-m); }
 /* « Tout décocher » dans la barre : à côté du nombre de cartes cochées, pour tout enlever d'un coup sur un grand set */

@@ -1,8 +1,9 @@
 /* CallIt! · En voyage : les boutiques de cartes autour d'une ville, avec leur profil CallIt!.
-   Sources : OpenStreetMap (carte libre et gratuite) et Overture Maps (base libre de commerces, tuiles data/boutiques-o/). La ville tapée est cherchée avec Nominatim, les boutiques avec Overpass,
-   dans le respect de leurs règles d'usage : une requête par action de l'utilisateur, résultats gardés en cache sur l'appareil.
+   Sources : OpenStreetMap (carte libre et gratuite) et Overture Maps (base libre de commerces). Le site sert lui-même ces boutiques,
+   en petites tuiles (data/boutiques-osm/ et data/boutiques-o/) : chercher des boutiques ne demande rien à un autre serveur.
+   Seule la ville tapée est cherchée chez OpenStreetMap (Nominatim), dans le respect de ses règles d'usage : une requête par action de l'utilisateur.
    On n'enregistre que des commerces (nom, adresse de la boutique, horaires publics), jamais d'adresse de particulier.
-   « Autour de moi » : la position est arrondie (~1 km) avant d'être envoyée, et n'est pas gardée.
+   « Autour de moi » : la position est arrondie (~1 km) avant de servir à retrouver le nom de la ville (Nominatim), et n'est pas gardée.
    Les étiquettes (profil) et le passeport restent sur l'appareil.
    Fichier séparé de app.js : il réutilise ses fonctions (load, save, esc, norm, money, rate, userCur, F, tr…) et s'ajoute au routeur. */
 (function () {
@@ -10,14 +11,8 @@
   if (typeof render !== 'function') return;
 
   const NOMINATIM = 'https://nominatim.openstreetmap.org';
-  // Ordre mesuré le 28/11/2026 depuis l'Italie : mail.ru répond en ~5 s, overpass-api.de renvoie souvent une erreur tout de suite,
-  // private.coffee peut rester bloqué plus de 30 s (il ne sert donc qu'en dernier recours).
-  const OVERPASS = ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
-  // Commerces où l'on trouve des cartes ; les catégories larges (librairie, kiosque, dépôt-vente…) ne sont gardées que si le nom parle de cartes.
-  // Pas de shop=trade : dans OpenStreetMap, c'est un fournisseur pour artisans (plomberie, bois, matériaux), pas un « achat-vente ».
-  const SHOP_TYPES = 'games|collector|comics|anime|hobby|toys|video_games|books|gift|newsagent|kiosk|stationery|second_hand';
-  const BROAD = new Set(['books', 'gift', 'newsagent', 'kiosk', 'stationery', 'second_hand']);
-  const CACHE_DAYS = 14;
+  // Une liste déjà cherchée est gardée quelques jours sur l'appareil : elle s'affiche tout de suite, et reste visible hors connexion
+  const CACHE_DAYS = 3;
   const SUPA_RPC = (typeof SUPA === 'object' && SUPA.url) ? SUPA.url + '/rest/v1/rpc/' : '';
 
   /* ---------- Étiquettes du profil d'une boutique ---------- */
@@ -33,6 +28,14 @@
 
   const KINDS = { games: ['Jeux et cartes', 2], collector: ['Objets de collection', 2], anime: ['Manga et anime', 2], comics: ['BD et mangas', 1], hobby: ['Loisirs', 1], toys: ['Jouets', 1], video_games: ['Jeux vidéo', 1], second_hand: ['Occasion', 0], books: ['Librairie', 0], gift: ['Cadeaux', 0], newsagent: ['Presse', 0], kiosk: ['Kiosque', 0], stationery: ['Papeterie', 0] };
   const NAME_RE = /(^|[^a-z])(cards?|cartes?|carte da gioco|carta|karten?|tcg|ccg|pokemon|magic|yu-?gi(-?oh)?|one piece|lorcana|trading|collezionabili|coleccionables|sammelkarten)([^a-z]|$)/i;
+  /* Commerces « larges » (librairie, cadeaux, papeterie, presse, kiosque, dépôt-vente : note 0 dans KINDS) : « cards », « carta »,
+     « trading » ou « magic » seuls y désignent des cartes de vœux, du papier ou un bazar. Pour eux il faut un mot sans doute
+     possible (NAME_SUR_RE), ou un mot de cartes (NAME_CARTES_RE) à côté d'un mot de jeux, de BD ou de collection (NAME_AVEC_RE).
+     Ces trois règles sont relues par outils/boutiques/osm_tuiles.py, comme NAME_RE. */
+  const NAME_SUR_RE = /(^|[^a-z])(tcg|ccg|mtg|pokemon|yu-?gi(-?oh)?|one piece|lorcana|trading cards?|magic the gathering|sports? ?cards?|cartes? a collectionner|carte da gioco|collezionabili|coleccionables|sammelkarten)([^a-z]|$)/i;
+  const NAME_CARTES_RE = /(^|[^a-z])(cards?|cartes?|karten?)([^a-z]|$)/i;
+  const NAME_AVEC_RE = /(^|[^a-z])(comics?|bd|mangas?|games?|gaming|jeux|giochi|juegos|spiele|collectibles?|collectables?|collections?|coins?|memorabilia|hobby|hobbies)([^a-z]|$)/i;
+  const parleDeCartes = (s, large) => large ? NAME_SUR_RE.test(s) || (NAME_CARTES_RE.test(s) && NAME_AVEC_RE.test(s)) : NAME_RE.test(s);
 
   // Pays → devise, pour le petit convertisseur (pays de CallIt! + destinations fréquentes)
   const CUR_OF = Object.assign({ KR: 'KRW', TH: 'THB', CN: 'CNY', HK: 'HKD', SG: 'SGD', TR: 'TRY', BR: 'BRL', IL: 'ILS', IN: 'INR', MX: 'MXN', MY: 'MYR', NZ: 'NZD', PH: 'PHP', ZA: 'ZAR', ID: 'IDR', ME: 'EUR', XK: 'EUR', SM: 'EUR', VA: 'EUR', AD: 'EUR' },
@@ -47,7 +50,7 @@
   let cache = load('voyageCache', {});       // { clé: { at, list } }
   if (!cache || typeof cache !== 'object' || Array.isArray(cache)) cache = {};
 
-  const st = { loading: false, err: '', places: null, shops: null, amount: '', last: 0 };
+  const st = { loading: false, err: '', places: null, shops: null, run: null, amount: '', last: 0 };
   let CURATED = null;
   function loadCurated() {
     if (CURATED) return Promise.resolve(CURATED);
@@ -110,76 +113,57 @@
       return { name: a.city || a.town || a.village || a.municipality || '', cc: (a.country_code || '').toUpperCase() };
     } catch (e) { return { name: '', cc: '' }; }
   }
-  function shopFrom(el, lat0, lon0) {
-    const t = el.tags || {}; const lat = el.lat != null ? el.lat : el.center && el.center.lat, lon = el.lon != null ? el.lon : el.center && el.center.lon;
-    if (!t.name || lat == null) return null;
-    const kind = KINDS[t.shop] ? t.shop : 'other', nameHit = NAME_RE.test(norm(t.name)) || NAME_RE.test(norm([t.description, t.games, t.collector, t.trade].filter(Boolean).join(' ')));
-    if (BROAD.has(t.shop) && !nameHit) return null;
-    const addr = [[t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' '), t['addr:city']].filter(Boolean).join(', ');
-    return {
-      id: el.type[0] + el.id, name: String(t.name).slice(0, 80), lat, lon, kind, sure: nameHit || undefined,
-      score: (nameHit ? 3 : 0) + (KINDS[kind] ? KINDS[kind][1] : 0),
-      addr: addr.slice(0, 120), hours: (t.opening_hours || '').slice(0, 200), web: safeUrl(t.website || t['contact:website']),
-      d: dist(lat0, lon0, lat, lon)
-    };
-  }
   // Une recherche déjà faite plus large autour du même point suffit : on trie sur l'appareil, sans attendre le réseau
   function fromCache(lat, lon, radius, stale) {
     let best = null;
     for (const r of [radius, 5, 15]) {
       if (r < radius) continue;
       const hit = cache[R2(lat) + ',' + R2(lon) + ',' + r];
-      if (hit && hit.v === 3 && (stale || Date.now() - hit.at < CACHE_DAYS * 864e5)) { best = hit.list; break; }
+      if (hit && hit.v === 4 && (stale || Date.now() - hit.at < CACHE_DAYS * 864e5)) { best = hit.list; break; }
     }
     return best && best.filter(s => s.d <= radius + 0.05);
   }
-  // Les serveurs publics d'OpenStreetMap sont parfois lents : on interroge le premier, puis un deuxième s'il n'a pas répondu
-  // au bout de 2,5 s, puis un troisième à 6 s ; la première bonne réponse gagne et on coupe les autres.
-  // Une requête courte (timeout 12 s, taille limitée) passe aussi plus vite dans leur file d'attente.
-  function overpass(q) {
-    return new Promise((ok, ko) => {
-      const ctls = [], timers = []; let done = false, failed = 0, started = 0;
-      const eps = OVERPASS.slice(0, 3);
-      const finish = (data, err) => {
-        if (done) return;
-        if (data) { done = true; timers.forEach(clearTimeout); ctls.forEach(c => c && c.abort()); ok(data); return; }
-        failed++; if (failed >= eps.length) { done = true; ko(err || new Error('overpass')); }
-        else if (started <= failed) launch(); // un serveur a refusé tout de suite : on passe au suivant sans attendre
-      };
-      const launch = () => {
-        if (done || started >= eps.length) return;
-        const ep = eps[started++], ctl = window.AbortController ? new AbortController() : null; ctls.push(ctl);
-        const tm = setTimeout(() => ctl && ctl.abort(), 15000); timers.push(tm);
-        getJSON(ep, { signal: ctl ? ctl.signal : undefined, method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' } })
-          .then(d => { clearTimeout(tm); if (d && d.elements) finish(d); else finish(null); }, e => { clearTimeout(tm); finish(null, e); });
-      };
-      launch();
-      timers.push(setTimeout(launch, 2000), setTimeout(launch, 5000));
-    });
-  }
-  /* ---------- Boutiques d'Overture Maps (base libre, Europe) ----------
-     Tuiles de 1° préparées par outils/boutiques/overture_tuiles.py, chargées seulement autour de la ville.
-     Elles complètent OpenStreetMap et restent visibles quand ses serveurs ne répondent pas. */
+  /* ---------- Boutiques servies par le site ----------
+     Tuiles de 1° (≈ 110 km), chargées seulement autour de la ville :
+     - OpenStreetMap, monde entier (data/boutiques-osm/, refaites chaque mois par outils/boutiques/osm_tuiles.py, qui garde
+       les commerces où l'on trouve des cartes et, pour les catégories larges comme les librairies, ceux dont le nom parle de cartes) ;
+     - Overture Maps, Europe (data/boutiques-o/, outils/boutiques/overture_tuiles.py).
+     Une tuile absente veut dire : pas de boutique dans ce carré. */
   const tiles = {};
-  function overtureTile(k) {
-    if (!tiles[k]) tiles[k] = fetch('data/boutiques-o/' + k + '.json').then(r => r.ok ? r.json() : []).catch(() => []);
-    return tiles[k];
+  function tile(dir, k) {
+    const id = dir + '/' + k;
+    if (!tiles[id]) tiles[id] = fetch('data/' + id + '.json').then(r => { if (r.ok) return r.json(); if (r.status === 404) return []; throw new Error('tuile'); })
+      .catch(e => { delete tiles[id]; throw e; }); // pas de réseau : la prochaine recherche réessaiera
+    return tiles[id];
   }
-  async function overtureShops(lat, lon, radius) {
+  async function tileRows(dir, lat, lon, radius) {
     const dLat = radius / 111, dLon = radius / (111 * Math.max(0.2, Math.cos(lat * Math.PI / 180))), keys = new Set();
     for (const a of [lat - dLat, lat + dLat]) for (const b of [lon - dLon, lon + dLon]) keys.add(Math.floor(a) + '_' + Math.floor(b));
+    return [].concat(...await Promise.all([...keys].map(k => tile(dir, k))));
+  }
+  async function osmShops(lat, lon, radius) {
     const out = [];
-    for (const rows of await Promise.all([...keys].map(overtureTile))) {
-      for (const [id, name, la, lo, kind, sure, addr, city, web] of rows || []) {
-        const d = dist(lat, lon, la, lo); if (d > radius) continue;
-        const nameHit = !!sure || NAME_RE.test(norm(name).replace(/(^|[^a-z])magic([^a-z]|$)/g, ' ')); // « Magic » seul : souvent une boutique de fête ou de magie
-        out.push({ id: 'o' + id, name, lat: la, lon: lo, kind, sure: nameHit || undefined, score: (nameHit ? 3 : 0) + (KINDS[kind] ? KINDS[kind][1] : 0), addr, city, hours: '', web: safeUrl(web), d, src: 'ov' });
-      }
+    for (const [id, name, la, lo, type, sure, addr, hours, web] of await tileRows('boutiques-osm', lat, lon, radius)) {
+      const d = dist(lat, lon, la, lo); if (d > radius) continue;
+      const kind = KINDS[type] ? type : 'other', nameHit = !!sure || parleDeCartes(norm(name), !!KINDS[kind] && KINDS[kind][1] === 0);
+      out.push({ id, name, lat: la, lon: lo, kind, sure: nameHit || undefined, score: (nameHit ? 3 : 0) + (KINDS[kind] ? KINDS[kind][1] : 0), addr, hours, web: safeUrl(web), d });
+    }
+    return out;
+  }
+  async function overtureShops(lat, lon, radius) {
+    const out = [];
+    for (const [id, name, la, lo, kind, sure, addr, city, web] of await tileRows('boutiques-o', lat, lon, radius)) {
+      const d = dist(lat, lon, la, lo); if (d > radius) continue;
+      const nameHit = !!sure || NAME_RE.test(norm(name).replace(/(^|[^a-z])magic([^a-z]|$)/g, ' ')); // « Magic » seul : souvent une boutique de fête ou de magie
+      out.push({ id: 'o' + id, name, lat: la, lon: lo, kind, sure: nameHit || undefined, score: (nameHit ? 3 : 0) + (KINDS[kind] ? KINDS[kind][1] : 0), addr, city, hours: '', web: safeUrl(web), d, src: 'ov' });
     }
     return out;
   }
   // Même boutique dans les deux bases : on garde la fiche OpenStreetMap (horaires), complétée du site d'Overture
-  const sameName = (a, b) => { a = norm(a).replace(/[^a-z0-9]/g, ''); b = norm(b).replace(/[^a-z0-9]/g, ''); return !!a && !!b && (a.includes(b) || b.includes(a) || a.slice(0, 6) === b.slice(0, 6)); };
+  // Même boutique vue deux fois : un nom contient l'autre, ou les deux ont le même début sur presque tout le nom le plus court.
+  // Six lettres en commun ne suffisent pas : « Librairie Momie » et « Librairie Harry Morgan » sont deux boutiques.
+  const sameName = (a, b) => { a = norm(a).replace(/[^a-z0-9]/g, ''); b = norm(b).replace(/[^a-z0-9]/g, ''); if (!a || !b) return false; if (a.includes(b) || b.includes(a)) return true;
+    const n = Math.min(a.length, b.length); let i = 0; while (i < n && a[i] === b[i]) i++; return i >= 6 && i >= 0.8 * n; };
   function mergeShops(osm, ov) {
     const list = osm.slice();
     for (const s of ov) {
@@ -190,25 +174,12 @@
     return list.sort((a, b) => b.score - a.score || a.d - b.d);
   }
   async function findShops(lat, lon, radius) {
-    const key = R2(lat) + ',' + R2(lon) + ',' + radius;
     const hit = fromCache(lat, lon, radius);
     if (hit) return hit;
-    const R = radius * 1000;
-    // Une seule requête légère (filtre par type de commerce, seulement les étiquettes) : le tri se fait ensuite sur l'appareil
-    const q = `[out:json][timeout:12][maxsize:8000000];nwr["shop"~"^(${SHOP_TYPES})$"](around:${R},${lat},${lon});out tags center qt 400;`;
-    let data;
-    const ovP = overtureShops(lat, lon, radius);
-    try { data = await overpass(q); }
-    catch (e) {
-      const old = fromCache(lat, lon, radius, true); if (old) return old;
-      const ov = await ovP; if (ov.length) return mergeShops([], ov); // OpenStreetMap ne répond pas : Overture seule, sans la garder en cache
-      throw e;
-    }
-    const seen = new Set(), osm = [];
-    for (const el of data.elements || []) { const s = shopFrom(el, lat, lon); if (s && !seen.has(s.id)) { seen.add(s.id); osm.push(s); } }
-    const list = mergeShops(osm, await ovP);
+    const [osm, ov] = await Promise.all([osmShops(lat, lon, radius), overtureShops(lat, lon, radius)]);
+    const list = mergeShops(osm, ov);
     // Cache : 6 recherches au plus, les plus récentes
-    cache[key] = { at: Date.now(), v: 3, list };
+    cache[R2(lat) + ',' + R2(lon) + ',' + radius] = { at: Date.now(), v: 4, list };
     const keys = Object.keys(cache).sort((a, b) => cache[b].at - cache[a].at);
     for (const k of keys.slice(6)) delete cache[k];
     save('voyageCache', cache);
@@ -216,10 +187,20 @@
   }
   async function loadTrip() {
     if (!V.trip) return;
-    const quick = fromCache(V.trip.lat, V.trip.lon, V.radius);
+    const lat = V.trip.lat, lon = V.trip.lon, radius = V.radius, run = st.run = {};
+    const quick = fromCache(lat, lon, radius);
     if (!quick) { startLoading(); st.err = ''; draw(); }
-    try { st.shops = quick || await findShops(V.trip.lat, V.trip.lon, V.radius); await loadCurated(); loadVotes(st.shops); }
-    catch (e) { await loadCurated(); st.err = navigator.onLine === false ? 'Pas de connexion. Les boutiques déjà cherchées restent visibles hors connexion.' : 'OpenStreetMap ne répond pas pour l’instant. Réessaie dans une minute.'; }
+    try {
+      const list = quick || await findShops(lat, lon, radius);
+      if (st.run !== run) return; // une autre recherche a été lancée entre-temps : c'est elle qui affichera sa liste
+      st.shops = list; await loadCurated(); loadVotes(st.shops);
+    } catch (e) {
+      if (st.run !== run) return;
+      await loadCurated();
+      const old = fromCache(lat, lon, radius, true); if (old) st.shops = old; // la dernière liste connue de cet endroit, même ancienne
+      st.err = navigator.onLine === false ? 'Pas de connexion. Les boutiques déjà cherchées restent visibles hors connexion.' : 'La liste des boutiques ne s’est pas chargée. Réessaie dans une minute.';
+    }
+    if (st.run !== run) return;
     st.loading = false; draw();
   }
   async function searchCity(q) {
@@ -527,12 +508,16 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     return apps;
   }
   // « Scanner » du menu : la personne choisit ensuite une carte (photo) ou tout un album
+  // Un seul chemin (Jérémie, 06/12/2026) : l'accueil, le menu et Ma collection ouvrent tous cette fenêtre (une carte, un album, un set)
   // « Scanner… » : d'abord Une carte ou Un album (Jérémie, 30/11/2026). « Une carte » mène à l'écran Recto / Verso / Détails
   // (#/scanner), qui mesure le centrage et analyse l'état ; avant, elle ouvrait l'appareil photo et affichait seulement la carte.
+  // Boîte qui s'ouvre (« Un scellé », 06/12/2026 : Jérémie préfère une boîte à un booster, en ambre)
+  const BOITE_SCELLE = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5l9-4 9 4v8.5l-9 4-9-4z"/><path d="M3 9.5l9 4 9-4M12 13.5V22"/><path d="M7.5 7.5l9 4" stroke-width="2.2"/><path d="M5 2.5l1 1.6M12 1.5v2M19 2.5l-1 1.6" stroke-linecap="round"/></svg>';
   function openScanChoice() {
     closeMenu();
+    if (document.querySelector('dialog[open] .dw-scan')) return; // déjà ouverte (deux clics, ou deux écouteurs)
     const d = document.createElement('dialog'); d.className = 'sheet';
-    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">Scanner…</b><div class="dw-scan"><a class="dw-tile" href="#/scanner" data-carte><span class="hl-sw" style="background:#0a7a44">${icon('camera', 22)}</span><b>Une carte</b><span>Recto, verso, détails : sa cote, son centrage et son état.</span></a><a class="dw-tile" href="#/scan"><span class="hl-sw" style="background:#16161a">${icon('deck', 22)}</span><b>Un album</b><span>Page par page, tout va dans ta collection.</span></a></div><button class="btn small" value="" style="align-self:center">Annuler</button></form>`;
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">Scanner…</b><div class="dw-scan${PKM ? ' trois' : ''}"><a class="dw-tile" href="#/scanner" data-carte><span class="hl-sw" style="background:#0a7a44">${icon('camera', 22)}</span><b>Une carte</b><span>${PKM ? 'Sa cote, son centrage et son état.' : 'Recto, verso, détails : sa cote, son centrage et son état.'}</span></a><a class="dw-tile" href="#/scan"><span class="hl-sw sw-noir" style="background:#16161a">${icon('deck', 22)}</span><b>Un album</b><span>${PKM ? 'Page par page, dans ta collection.' : 'Page par page, tout va dans ta collection.'}</span></a>${PKM ? `<a class="dw-tile" href="#/scanner-scelle"><span class="hl-sw sw-ambre">${BOITE_SCELLE}</span><b>Un scellé</b><span>Boîte, booster, blister : sa cote.</span></a>` : ''}</div>${GAME !== 'sport' ? `<a class="dw-set" href="#/set">${icon('check', 18)}<span><b>Un set</b>Sans photo : coche les cartes d’une extension.</span></a>` : ''}<button class="btn small" value="" style="align-self:center">Annuler</button></form>`;
     document.body.appendChild(d);
     if (typeof i18nApply === 'function') i18nApply(d);
     d.addEventListener('click', e => {
@@ -544,6 +529,11 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     d.showModal();
   }
   window.CallItScanSheet = openScanChoice;
+  // L'appareil photo à côté de la recherche ouvre aussi ce choix (un seul chemin, 06/12/2026)
+  document.addEventListener('click', e => {
+    const l = e.target.closest && e.target.closest('label[for="scanfile"]'); if (!l) return;
+    e.preventDefault(); openScanChoice();
+  }, true);
   function openRoute(s) {
     const d = document.createElement('dialog'); d.className = 'sheet';
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">Y aller avec…</b>${routeApps(s).map(([k, n, u]) => `<a class="btn ${k === V.mapApp ? 'primary' : ''}" href="${esc(u)}" target="_blank" rel="noopener" data-app="${k}">${esc(n)}</a>`).join('')}<button class="btn" value="">Annuler</button><div class="note">L’appli s’ouvre si elle est installée sur ton téléphone, sinon son site. CallIt! retient ton choix pour la prochaine fois.</div></form>`;
@@ -560,7 +550,6 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   const HEART_RED = '<svg class="nofix" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.5 2.8c0 6-7.5 10.6-7.5 10.6z" fill="#b4232a" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>';
   const PAINTING = '<svg class="nofix" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="17" rx="3" fill="#fff" stroke="#16161a" stroke-width="1.6"/><rect x="5" y="6" width="7.5" height="6.5" rx="1.2" fill="#0a7a44"/><rect x="13.5" y="6" width="5.5" height="4" rx="1.2" fill="#d9a23a"/><rect x="13.5" y="11" width="5.5" height="7" rx="1.2" fill="#b4232a"/><rect x="5" y="13.5" width="7.5" height="4.5" rx="1.2" fill="#3b6fb6"/></svg>';
   // Loupe posée sur une carte : « Analyser la carte » (l'état complet, pas seulement le centrage)
-  const LOUPE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="2.5" width="11" height="15" rx="2"/><circle cx="15" cy="15" r="4"/><path d="M18 18l3 3"/></svg>';
   // Menu rangé par usage (28/11/2026) : mes cartes, les outils pour une carte, acheter, puis mon espace
   /* Carte « Mon profil » en haut du menu (05/12/2026, Jérémie : « un truc plus complet, qui peut s'ouvrir ») : photo et pseudo
      (ou « Ton espace » sans compte), la carte mène au profil ; la flèche déplie tout ce qui est à moi. Ouverte ou fermée : gardé sur l'appareil. */
@@ -652,10 +641,6 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   }
   window.CallItTuiles = tuiles;
   let drawer = null;
-  const isDark = () => document.documentElement.dataset.theme === 'dark';
-  const SUN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
-  const MOON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></svg>';
-  const SIDE_ICON = '<svg class="nofix" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="5" y="6" width="5" height="12" rx="1.5" fill="#0a7a44"/></svg>';
   // Côté du menu (gauche par défaut), gardé sur l'appareil
   const menuRight = () => { try { return localStorage.getItem('callit-menu-cote') === 'd'; } catch (e) { return false; } };
   const applySide = () => document.body.classList.toggle('dw-right', menuRight());

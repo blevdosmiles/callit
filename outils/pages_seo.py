@@ -9,8 +9,7 @@ de recherche. Ce script fabrique, à partir de data/cards.json, de vraies pages 
   /<langue>/<illustrateur>/          une page par illustrateur
 et sitemap.xml (index) + sitemaps/<langue>-<n>.xml.
 
-Les pages ne contiennent pas les prix (ils changent chaque jour : on renvoie vers l'appli pour la cote du jour),
-pour que le dépôt ne grossisse pas à chaque relevé. Une page n'est réécrite que si son contenu change.
+Les fiches des cartes ont la cote du jour où elles sont faites (chaque lundi), avec la date écrite à côté. Une page n'est réécrite que si son contenu change.
 Usage : python3 outils/pages_seo.py   (lancé chaque lundi par .github/workflows/pages_seo.yml)
 """
 import html, json, os, re, shutil, sys, unicodedata, urllib.parse
@@ -22,7 +21,7 @@ LANGS = ['fr', 'en', 'de', 'es', 'it']
 LOCALE = {'fr': 'fr_FR', 'en': 'en_GB', 'de': 'de_DE', 'es': 'es_ES', 'it': 'it_IT'}
 
 T = {
-    'fr': dict(card='carte', ill='illustrateur', sets='Sets', set='Set', number='Numéro', rarity='Rareté', illustrator='Illustration', type='Type',
+    'fr': dict(en_only='Pas de nom officiel en français pour cette carte : page en anglais', secret='(dont {sec} secrètes, numérotées après {base})', card='carte', ill='illustrateur', sets='Sets', set='Set', number='Numéro', rarity='Rareté', illustrator='Illustration', type='Type',
                released='Sortie', pokemon='Pokémon', pokemons='Pokémon', illustrators='Illustrateurs', names='Ses noms dans les autres langues',
                open='Voir la cote du jour et l\'ajouter à ma collection', openapp='Ouvrir CallIt!', prev='Précédente', next='Suivante',
                allcards='Toutes les cartes du set', cards='cartes', card1='carte', home='Accueil', recent='Sets récents', popular='Pokémon les plus collectionnés',
@@ -43,7 +42,7 @@ T = {
                'Aussi pour Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam et Digimon.'],
                of='{0} cartes', of1='1 carte', t_ill1='{name} : 1 carte Pokémon illustrée | CallIt!', d_ill1='La carte Pokémon illustrée par {name}. Cote du jour et collection avec CallIt!', d_poke1='La carte {name} : set, numéro, année et illustrateur. Cote du jour et collection avec CallIt!', see='Voir', legal='Pokémon et les noms des Pokémon sont des marques de Nintendo, Creatures et GAME FREAK. CallIt! est un site indépendant, non affilié à The Pokémon Company, Nintendo ni Cardmarket. Images : TCGdex.',
                legal_short='Site indépendant, non affilié à The Pokémon Company ni à Nintendo. Images : TCGdex.', privacy='Confidentialité', unknown_ill='Illustrateur inconnu', other='Autres cartes de ce Pokémon'),
-    'en': dict(card='card', ill='illustrator', sets='Sets', set='Set', number='Number', rarity='Rarity', illustrator='Illustrator', type='Type',
+    'en': dict(en_only='', secret='(including {sec} secret cards, numbered after {base})', card='card', ill='illustrator', sets='Sets', set='Set', number='Number', rarity='Rarity', illustrator='Illustrator', type='Type',
                released='Released', pokemon='Pokémon', pokemons='Pokémon', illustrators='Illustrators', names='Its names in other languages',
                open='See today\'s price and add it to my collection', openapp='Open CallIt!', prev='Previous', next='Next',
                allcards='All cards in this set', cards='cards', card1='card', home='Home', recent='Recent sets', popular='Most collected Pokémon',
@@ -64,7 +63,7 @@ T = {
                'Also for Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam and Digimon.'],
                of='{0} cards', of1='1 card', t_ill1='{name}: 1 illustrated Pokémon card | CallIt!', d_ill1='The Pokémon card illustrated by {name}. Today\'s price and collection with CallIt!', d_poke1='The {name} card: set, number, year and illustrator. Today\'s price and collection with CallIt!', see='See', legal='Pokémon and Pokémon character names are trademarks of Nintendo, Creatures and GAME FREAK. CallIt! is an independent website, not affiliated with The Pokémon Company, Nintendo or Cardmarket. Images: TCGdex.',
                legal_short='Independent website, not affiliated with The Pokémon Company or Nintendo. Images: TCGdex.', privacy='Privacy', unknown_ill='Unknown illustrator', other='Other cards of this Pokémon'),
-    'de': dict(card='karte', ill='illustrator', sets='Sets', set='Set', number='Nummer', rarity='Seltenheit', illustrator='Illustration', type='Typ',
+    'de': dict(en_only='Kein offizieller deutscher Name für diese Karte: Seite auf Englisch', secret='(davon {sec} Secret-Karten, nummeriert nach {base})', card='karte', ill='illustrator', sets='Sets', set='Set', number='Nummer', rarity='Seltenheit', illustrator='Illustration', type='Typ',
                released='Erschienen', pokemon='Pokémon', pokemons='Pokémon', illustrators='Illustratoren', names='Ihre Namen in anderen Sprachen',
                open='Tagespreis ansehen und zu meiner Sammlung hinzufügen', openapp='CallIt! öffnen', prev='Vorherige', next='Nächste',
                allcards='Alle Karten des Sets', cards='Karten', card1='Karte', home='Start', recent='Neueste Sets', popular='Beliebteste Pokémon',
@@ -85,7 +84,7 @@ T = {
                'Auch für Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam und Digimon.'],
                of='{0} Karten', of1='1 Karte', t_ill1='{name}: 1 illustrierte Pokémon-Karte | CallIt!', d_ill1='Die von {name} illustrierte Pokémon-Karte. Tagespreis und Sammlung mit CallIt!', d_poke1='Die Karte {name}: Set, Nummer, Jahr und Illustrator. Tagespreis und Sammlung mit CallIt!', see='Ansehen', legal='Pokémon und die Namen der Pokémon sind Marken von Nintendo, Creatures und GAME FREAK. CallIt! ist eine unabhängige Website, nicht verbunden mit The Pokémon Company, Nintendo oder Cardmarket. Bilder: TCGdex.',
                legal_short='Unabhängige Website, nicht verbunden mit The Pokémon Company oder Nintendo. Bilder: TCGdex.', privacy='Datenschutz', unknown_ill='Unbekannter Illustrator', other='Weitere Karten dieses Pokémon'),
-    'es': dict(card='carta', ill='ilustrador', sets='Sets', set='Set', number='Número', rarity='Rareza', illustrator='Ilustración', type='Tipo',
+    'es': dict(en_only='Esta carta no tiene nombre oficial en español: página en inglés', secret='(de ellas {sec} secretas, numeradas después de {base})', card='carta', ill='ilustrador', sets='Sets', set='Set', number='Número', rarity='Rareza', illustrator='Ilustración', type='Tipo',
                released='Salida', pokemon='Pokémon', pokemons='Pokémon', illustrators='Ilustradores', names='Sus nombres en otros idiomas',
                open='Ver el precio de hoy y añadirla a mi colección', openapp='Abrir CallIt!', prev='Anterior', next='Siguiente',
                allcards='Todas las cartas del set', cards='cartas', card1='carta', home='Inicio', recent='Sets recientes', popular='Pokémon más coleccionados',
@@ -106,7 +105,7 @@ T = {
                'También para Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam y Digimon.'],
                of='{0} cartas', of1='1 carta', t_ill1='{name}: 1 carta Pokémon ilustrada | CallIt!', d_ill1='La carta Pokémon ilustrada por {name}. Precio de hoy y colección con CallIt!', d_poke1='La carta {name}: set, número, año e ilustrador. Precio de hoy y colección con CallIt!', see='Ver', legal='Pokémon y los nombres de los Pokémon son marcas de Nintendo, Creatures y GAME FREAK. CallIt! es un sitio independiente, no afiliado a The Pokémon Company, Nintendo ni Cardmarket. Imágenes: TCGdex.',
                legal_short='Sitio independiente, no afiliado a The Pokémon Company ni a Nintendo. Imágenes: TCGdex.', privacy='Privacidad', unknown_ill='Ilustrador desconocido', other='Otras cartas de este Pokémon'),
-    'it': dict(card='carta', ill='illustratore', sets='Set', set='Set', number='Numero', rarity='Rarità', illustrator='Illustrazione', type='Tipo',
+    'it': dict(en_only='Nessun nome ufficiale in italiano per questa carta: pagina in inglese', secret='(di cui {sec} segrete, numerate dopo {base})', card='carta', ill='illustratore', sets='Set', set='Set', number='Numero', rarity='Rarità', illustrator='Illustrazione', type='Tipo',
                released='Uscita', pokemon='Pokémon', pokemons='Pokémon', illustrators='Illustratori', names='I suoi nomi nelle altre lingue',
                open='Vedi il prezzo di oggi e aggiungila alla mia collezione', openapp='Apri CallIt!', prev='Precedente', next='Successiva',
                allcards='Tutte le carte del set', cards='carte', card1='carta', home='Home', recent='Set recenti', popular='Pokémon più collezionati',
@@ -128,6 +127,267 @@ T = {
                of='{0} carte', of1='1 carta', t_ill1='{name}: 1 carta Pokémon illustrata | CallIt!', d_ill1='La carta Pokémon illustrata da {name}. Prezzo di oggi e collezione con CallIt!', d_poke1='La carta {name}: set, numero, anno e illustratore. Prezzo di oggi e collezione con CallIt!', see='Vedi', legal='Pokémon e i nomi dei Pokémon sono marchi di Nintendo, Creatures e GAME FREAK. CallIt! è un sito indipendente, non affiliato a The Pokémon Company, Nintendo o Cardmarket. Immagini: TCGdex.',
                legal_short='Sito indipendente, non affiliato a The Pokémon Company o Nintendo. Immagini: TCGdex.', privacy='Privacy', unknown_ill='Illustratore sconosciuto', other='Altre carte di questo Pokémon'),
 }
+
+# Textes des blocs de cote, des caméos et de l'accueil (09/12/2026)
+TX = {
+ "fr": {
+  "chere": "Les plus chères",
+  "valeur": "Valeur du set",
+  "tri": "Trier par",
+  "t_num": "numéro",
+  "t_date": "date",
+  "t_cote": "cote",
+  "source": "Cote CallIt! du {date}, calculée sur le guide de prix public Cardmarket.",
+  "sans_cote": "{n} sans cote",
+  "cameos": "Caméos",
+  "cameos_d": "Les cartes où {name} apparaît sans en être le sujet.",
+  "cameos_src": "Liste des caméos : {src}.",
+  "gratuit": "Collection et centrage gratuits",
+  "feat": "Dans l'appli",
+  "feats": [
+   [
+    "Scanner un album",
+    "/#/scan",
+    "Photographie tes cartes à la suite : elles sont reconnues, puis tu valides leur ajout à ta collection."
+   ],
+   [
+    "Centrage",
+    "/#/centrage",
+    "Mesure les marges de ta carte sur une photo, avec les seuils des sociétés de gradation."
+   ],
+   [
+    "À grader ?",
+    "/#/a-grader",
+    "Vois si une carte vaut le coup d'être gradée, selon son état et sa cote."
+   ],
+   [
+    "Galerie 3D",
+    "/salle3d/",
+    "Expose tes cartes dans ta salle et dans tes classeurs, en 3D."
+   ],
+   [
+    "Caméos",
+    "/fr/pokemon/25-pikachu.html#cameos",
+    "Trouve les cartes où ton Pokémon apparaît en arrière-plan."
+   ]
+  ]
+ },
+ "en": {
+  "chere": "Most valuable",
+  "valeur": "Set value",
+  "tri": "Sort by",
+  "t_num": "number",
+  "t_date": "date",
+  "t_cote": "price",
+  "source": "CallIt! price on {date}, based on the public Cardmarket price guide.",
+  "sans_cote": "{n} without a price",
+  "cameos": "Cameos",
+  "cameos_d": "Cards where {name} appears without being the main Pokémon.",
+  "cameos_src": "Cameo list: {src}.",
+  "gratuit": "Free collection and centring",
+  "feat": "In the app",
+  "feats": [
+   [
+    "Scan a binder",
+    "/#/scan",
+    "Photograph your cards one after another: they are recognised, then you confirm adding them to your collection."
+   ],
+   [
+    "Centring",
+    "/#/centrage",
+    "Measure your card's margins from a photo, against the grading companies' thresholds."
+   ],
+   [
+    "Worth grading?",
+    "/#/a-grader",
+    "See whether a card is worth grading, given its condition and price."
+   ],
+   [
+    "3D gallery",
+    "/salle3d/",
+    "Display your cards in your own room and binders, in 3D."
+   ],
+   [
+    "Cameos",
+    "/en/pokemon/25-pikachu.html#cameos",
+    "Find the cards where your Pokémon appears in the background."
+   ]
+  ]
+ },
+ "de": {
+  "chere": "Die teuersten",
+  "valeur": "Wert des Sets",
+  "tri": "Sortieren nach",
+  "t_num": "Nummer",
+  "t_date": "Datum",
+  "t_cote": "Preis",
+  "source": "CallIt!-Preis vom {date}, berechnet aus dem öffentlichen Cardmarket-Preisführer.",
+  "sans_cote": "{n} ohne Preis",
+  "cameos": "Cameos",
+  "cameos_d": "Karten, auf denen {name} zu sehen ist, ohne die Hauptfigur zu sein.",
+  "cameos_src": "Cameo-Liste: {src}.",
+  "gratuit": "Sammlung und Zentrierung kostenlos",
+  "feat": "In der App",
+  "feats": [
+   [
+    "Album scannen",
+    "/#/scan",
+    "Fotografiere deine Karten nacheinander: Sie werden erkannt, dann bestätigst du, dass sie in deine Sammlung kommen."
+   ],
+   [
+    "Zentrierung",
+    "/#/centrage",
+    "Miss die Ränder deiner Karte auf einem Foto, mit den Grenzwerten der Grading-Firmen."
+   ],
+   [
+    "Lohnt sich Grading?",
+    "/#/a-grader",
+    "Sieh, ob sich das Grading einer Karte lohnt, nach Zustand und Preis."
+   ],
+   [
+    "3D-Galerie",
+    "/salle3d/",
+    "Stelle deine Karten in deinem Raum und deinen Alben in 3D aus."
+   ],
+   [
+    "Cameos",
+    "/de/pokemon/25-pikachu.html#cameos",
+    "Finde die Karten, auf denen dein Pokémon im Hintergrund auftaucht."
+   ]
+  ]
+ },
+ "es": {
+  "chere": "Las más caras",
+  "valeur": "Valor del set",
+  "tri": "Ordenar por",
+  "t_num": "número",
+  "t_date": "fecha",
+  "t_cote": "precio",
+  "source": "Precio CallIt! del {date}, calculado con la guía pública de precios de Cardmarket.",
+  "sans_cote": "{n} sin precio",
+  "cameos": "Cameos",
+  "cameos_d": "Las cartas en las que aparece {name} sin ser el protagonista.",
+  "cameos_src": "Lista de cameos: {src}.",
+  "gratuit": "Colección y centrado gratis",
+  "feat": "En la app",
+  "feats": [
+   [
+    "Escanear un álbum",
+    "/#/scan",
+    "Fotografía tus cartas una tras otra: se reconocen y luego confirmas que se añaden a tu colección."
+   ],
+   [
+    "Centrado",
+    "/#/centrage",
+    "Mide los márgenes de tu carta en una foto, con los umbrales de las empresas de gradación."
+   ],
+   [
+    "¿Vale la pena gradarla?",
+    "/#/a-grader",
+    "Mira si vale la pena gradar una carta, según su estado y su precio."
+   ],
+   [
+    "Galería 3D",
+    "/salle3d/",
+    "Expón tus cartas en tu sala y en tus carpetas, en 3D."
+   ],
+   [
+    "Cameos",
+    "/es/pokemon/25-pikachu.html#cameos",
+    "Encuentra las cartas en las que tu Pokémon aparece en segundo plano."
+   ]
+  ]
+ },
+ "it": {
+  "chere": "Le più care",
+  "valeur": "Valore del set",
+  "tri": "Ordina per",
+  "t_num": "numero",
+  "t_date": "data",
+  "t_cote": "quotazione",
+  "source": "Quotazione CallIt! del {date}, calcolata sulla guida prezzi pubblica di Cardmarket.",
+  "sans_cote": "{n} senza quotazione",
+  "cameos": "Cameo",
+  "cameos_d": "Le carte in cui compare {name} senza esserne il protagonista.",
+  "cameos_src": "Elenco dei cameo: {src}.",
+  "gratuit": "Collezione e centratura gratis",
+  "feat": "Nell'app",
+  "feats": [
+   [
+    "Scansiona un album",
+    "/#/scan",
+    "Fotografa le tue carte una dopo l'altra: vengono riconosciute, poi confermi l'aggiunta alla tua collezione."
+   ],
+   [
+    "Centratura",
+    "/#/centrage",
+    "Misura i margini della tua carta da una foto, con le soglie delle società di gradazione."
+   ],
+   [
+    "Da gradare?",
+    "/#/a-grader",
+    "Scopri se conviene gradare una carta, in base al suo stato e alla quotazione."
+   ],
+   [
+    "Galleria 3D",
+    "/salle3d/",
+    "Esponi le tue carte nella tua sala e nei tuoi raccoglitori, in 3D."
+   ],
+   [
+    "Cameo",
+    "/it/pokemon/25-pikachu.html#cameos",
+    "Trova le carte in cui il tuo Pokémon compare sullo sfondo."
+   ]
+  ]
+ }
+}
+for _l in TX:
+    T[_l].update(TX[_l])
+
+# Pictogrammes de l'accueil (même trait que ceux des guides) : 4 points du haut, puis les 5 fonctions de l'appli
+PICTO_ACC = {
+    'langues': '<path d="M5 8h13a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7l-4 3v-3H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z"/><path d="M20 12h5a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-2v3l-4-3h-4a2 2 0 0 1-2-2"/>',
+    'cote': '<path d="M4 26h24"/><path d="M6 21l6-6 5 4 9-10"/><path d="M21 9h5v5"/>',
+    'collection': '<rect x="6" y="4" width="21" height="24" rx="2"/><path d="M9 4v24M12 10h12M12 16h12M12 22h12M16 7v18M20 7v18"/>',
+    'jeux': '<rect x="7" y="8" width="13" height="18" rx="1.5"/><rect x="12" y="5" width="13" height="18" rx="1.5"/>',
+    'scan': '<rect x="10" y="9" width="12" height="15" rx="1"/><path d="M4 9V5a1 1 0 0 1 1-1h4M23 4h4a1 1 0 0 1 1 1v4M28 23v4a1 1 0 0 1-1 1h-4M9 28H5a1 1 0 0 1-1-1v-4"/>',
+    'centrage': '<rect x="8" y="4" width="16" height="24" rx="1.5"/><rect x="11" y="7" width="10" height="18" stroke-dasharray="2 2"/><path d="M3 16h4M25 16h4"/>',
+    'grader': '<rect x="7" y="3" width="18" height="26" rx="2"/><path d="M7 9h18"/><rect x="10" y="12" width="12" height="14" rx=".5"/>',
+    # Même picto que la Galerie de l'appli (icône « frame » de app.js : carte encadrée accrochée au mur), demande de Jérémie 09/12
+    'galerie': '<g transform="scale(1.3333)" stroke-width="1.2"><path d="M9 4.5l3-2.5 3 2.5"/><rect x="4.5" y="4.5" width="15" height="17.5" rx="1.5"/><rect x="8" y="8" width="8" height="10.5" rx="1"/></g>',
+    'cameos': '<rect x="5" y="4" width="14" height="20" rx="1.5"/><circle cx="20" cy="19" r="5"/><path d="M24 23l4 4"/>',
+}
+FEAT_PICTO = ['scan', 'centrage', 'grader', 'galerie', 'cameos']
+PITCH_PICTO = ['langues', 'cote', 'collection', 'jeux']
+
+
+def picto(nom):
+    return (f'<svg class="pico" viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" '
+            f'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{PICTO_ACC[nom]}</svg>')
+
+
+# Drapeaux du choix de langue (demande de Jérémie, 09/12/2026) : dessinés ici, les émojis drapeaux ne s'affichent pas sous Windows.
+# L'anglais prend le Royaume-Uni (pages en anglais britannique).
+DRAPEAU = {
+    'fr': '<rect width="20" height="40" fill="#0055A4"/><rect x="20" width="20" height="40" fill="#fff"/><rect x="40" width="20" height="40" fill="#EF4135"/>',
+    'it': '<rect width="20" height="40" fill="#009246"/><rect x="20" width="20" height="40" fill="#fff"/><rect x="40" width="20" height="40" fill="#CE2B37"/>',
+    'de': '<rect width="60" height="14" fill="#000"/><rect y="13" width="60" height="14" fill="#DD0000"/><rect y="26" width="60" height="14" fill="#FFCE00"/>',
+    'es': '<rect width="60" height="40" fill="#AA151B"/><rect y="10" width="60" height="20" fill="#F1BF00"/>',
+    'en': '<rect width="60" height="40" fill="#012169"/><path d="M0 0l60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0l60 40M60 0L0 40" stroke="#C8102E" stroke-width="3"/>'
+          '<path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="12"/><path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="7"/>',
+}
+
+
+def drapeau(l):
+    return f'<svg class="flag" viewBox="0 0 60 40" width="18" height="12" aria-hidden="true">{DRAPEAU[l]}</svg>'
+
+
+SCAN_TXT = {'fr': ('Scanne ta carte', 'Tester l\'appli Android'), 'en': ('Scan your card', 'Try the Android app'),
+            'de': ('Scanne deine Karte', 'Android-App testen'), 'es': ('Escanea tu carta', 'Probar la app Android'),
+            'it': ('Scansiona la tua carta', 'Prova l\'app Android')}
+ANDROID = '<path d="M9 13h14v10a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2z"/><path d="M9 11a7 7 0 0 1 14 0z"/><path d="M12 6l-2-3M20 6l2-3M6 14v7M26 14v7M13 25v4M19 25v4"/>'
+
+
 TYPES = {
     'fr': ['Plante', 'Feu', 'Psy', 'Eau', 'Incolore', 'Électrique', 'Combat', 'Métal', 'Dragon', 'Obscurité', 'Fée'],
     'en': ['Grass', 'Fire', 'Psychic', 'Water', 'Colorless', 'Lightning', 'Fighting', 'Metal', 'Dragon', 'Darkness', 'Fairy'],
@@ -139,6 +399,39 @@ LANG_NAME = {'fr': 'Français', 'en': 'English', 'de': 'Deutsch', 'es': 'Españo
 IMG_LANGS = ['en', 'fr', 'es', 'it', 'pt', 'de']  # ordre des bits de data/images.json (sets occidentaux)
 
 e = lambda s: html.escape(str(s), quote=True)
+
+
+# Raretés : la base les donne en anglais. Même traduction que l'appli : RAR_FR d'app.js (anglais → français),
+# puis i18n/<langue>.json (français → autre langue). Une rareté sans traduction reste telle quelle.
+def _rar_fr():
+    m = re.search(r'const RAR_FR = \{(.*?)\};', open(os.path.join(ROOT, 'app.js'), encoding='utf-8').read())
+    return {a or b: v for a, b, v in re.findall(r"(?:'([^']+)'|(\w+)):\s*'([^']*)'", m.group(1)) if v} if m else {}
+
+
+RAR_FR = _rar_fr()
+# Pages en français seulement : raretés que l'appli laisse en anglais (pas de traduction dans i18n pour les autres langues)
+RAR_FR_PAGES = {'Rare Holo LV.X': 'Rare holo LV.X', 'Rare PRIME': 'Rare PRIME', 'Holo Rare V': 'Rare holo V', 'Holo Rare VSTAR': 'Rare holo VSTAR',
+                'Holo Rare VMAX': 'Rare holo VMAX', 'Shiny rare V': 'Rare chromatique V', 'Shiny rare VMAX': 'Rare chromatique VMAX',
+                'Triple Rare': 'Triple rare', 'ACE SPEC Rare': 'ACE SPEC rare', 'Mega Hyper Rare': 'Méga hyper rare', 'Classic Collection': 'Collection classique',
+                'Character Rare': 'Rare personnage', 'Character Super Rare': 'Super rare personnage', 'Pikachu Rare': 'Rare Pikachu'}
+RAR_I18N = {}
+for _l in ('de', 'es', 'it'):
+    try:
+        RAR_I18N[_l] = json.load(open(os.path.join(ROOT, 'i18n', _l + '.json'), encoding='utf-8'))
+    except Exception:
+        RAR_I18N[_l] = {}
+
+
+def rar_txt(r, l):
+    if not r or r == 'None' or l == 'en':
+        return '' if r == 'None' else r
+    fr = RAR_FR.get(r)
+    if not fr:
+        return RAR_FR_PAGES.get(r, r) if l == 'fr' else r
+    if l == 'fr':
+        return fr[:1].upper() + fr[1:]
+    t = RAR_I18N.get(l, {}).get(fr)
+    return t[:1].upper() + t[1:] if t else r
 
 
 
@@ -191,8 +484,90 @@ for idx, c in enumerate(db['cards']):
     cards.append(k)
 
 by_set = defaultdict(list)
+
+# ---------- Cote du jour (pages des sets, des Pokémon, des illustrateurs) ----------
+# La même cote CallIt! que l'appli (une seule règle : outils/releve_prix.py, cote_produit), lue dans data/prix.json au
+# moment où les pages sont faites (chaque lundi) : la date est écrite à côté. Un lien Cardmarket partagé par plusieurs
+# cartes (prix « à confirmer » dans l'appli) ne donne pas de cote ici. Depuis le 10/12/2026, aussi sur les fiches des cartes.
+sys.path.insert(0, os.path.join(ROOT, 'outils'))
+try:
+    from releve_prix import cotes_de
+    _prix = json.load(open(os.path.join(ROOT, 'data/prix.json'), encoding='utf-8'))
+    COTES, COTE_JOUR = cotes_de(_prix), _prix.get('jour') or ''
+except Exception:
+    COTES, COTE_JOUR = {}, ''
+_cm = Counter(c.get('cm') for c in db['cards'] if c.get('cm'))
+for k in cards:
+    cm = k.raw.get('cm')
+    k.cote = COTES.get(cm) if cm and _cm[cm] == 1 else None   # en centimes
 for k in cards:
     by_set[k.si].append(k)
+
+
+# Photo du produit de chaque set (09/12/2026, demande de Jérémie) : la boîte dresseur d'élite (ETB), sinon le booster.
+# Mêmes photos que les boîtes de la salle 3D (salle3d/boites/, outils/boites_salle.py, décision du 04/12/2026).
+# Pour une boîte, le fichier met la face avant à gauche (largeur = rapport × hauteur), puis le côté.
+def _boites():
+    try:
+        ix = json.load(open(os.path.join(ROOT, 'salle3d/boites/index.json'), encoding='utf-8'))
+        sc = json.load(open(os.path.join(ROOT, 'data/sealed.json'), encoding='utf-8'))
+    except Exception:
+        return {}
+    if not ix.get('actif', True):
+        return {}
+    ix = ix.get('p', {})
+    nn = lambda x: re.sub(r'[^a-z0-9]', '', x.lower().replace('&', 'and'))
+    etb, boo = {}, {}
+    for it in sc.get('items', []):
+        e_ = ix.get(str(it[0]))
+        if not e_ or not os.path.exists(os.path.join(ROOT, 'salle3d/boites', e_[0] + '.webp')):
+            continue
+        n_ = it[1]
+        if it[2] == 5 and not re.search(r'Pokémon Center|Case|Bundle', n_):
+            m_ = re.match(r'(.*?) Elite Trainer Box', n_)
+            if m_:
+                etb.setdefault(nn(m_.group(1)), (e_[0], e_[1], 'etb'))
+        elif it[2] == 0:
+            m_ = re.match(r'(.*?) Booster$', n_)
+            if m_:
+                boo.setdefault(nn(m_.group(1)), (e_[0], e_[1], 'booster'))
+    out = {}
+    for si, s_ in enumerate(SETS):
+        k_ = nn(s_['name'].get('en', ''))
+        if k_ and (k_ in etb or k_ in boo):
+            out[si] = etb.get(k_) or boo[k_]
+    out = {si: ('/salle3d/boites/' + f + '.webp', r, kd) for si, (f, r, kd) in out.items()}
+    # Sets que le nom anglais ne relie à aucune boîte (sous-sets, kits du dresseur, McDonald's, galeries…) :
+    # photo choisie à la main dans pages-boites/index.json (catalogue TCGplayer, 09/12/2026, demande de Jérémie)
+    try:
+        man = json.load(open(os.path.join(ROOT, 'pages-boites/index.json'), encoding='utf-8'))
+    except Exception:
+        man = {}
+    for si, s_ in enumerate(SETS):
+        m_ = man.get(s_.get('id')) or man.get(slug(s_.get('id', '')))
+        if si not in out and m_ and os.path.exists(os.path.join(ROOT, m_['img'].lstrip('/'))):
+            out[si] = (m_['img'], m_['ratio'], 'booster' if m_['kind'] == 'produit' else m_['kind'])
+    return out
+
+
+BOITE = _boites()
+
+
+def set_tuile(si, l, n):
+    """Tuile d'un set : photo du produit, nom, date et nombre de cartes."""
+    s_ = SETS[si]
+    b = BOITE.get(si)
+    if b:
+        f, r, kind = b
+        im = (f'<span class="bx"><img class="{kind}" loading="lazy" src="{f}" style="aspect-ratio:{r:.3f}" '
+              f'alt="{e(set_name(s_, l))}" onerror="this.remove()"></span>')
+    else:   # pas de photo de produit : la carte la plus chère du set (sinon la première avec une image)
+        ks_ = [k for k in by_set.get(si, []) if img_url(k, l)]
+        k_ = max(ks_, key=lambda k: k.cote or 0) if ks_ else None
+        im = (f'<span class="bx"><img class="carte" loading="lazy" src="{e(img_url(k_, l))}" alt="" onerror="this.remove()"></span>'
+              if k_ else f'<span class="bx vide">{picto("jeux")}</span>')
+    return (f'<li><a href="{set_path(si, l)}">{im}<span class="sn">{e(set_name(s_, l))}</span>'
+            f'<span class="sd">{e(s_.get("date") or "")} · {e(combien(T[l], n))}</span></a></li>')
 
 
 def numkey(k):
@@ -331,7 +706,7 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
     nav = ''
     if crumbs:
         nav = '<nav class="bc">' + ' › '.join(f'<a href="{p}">{e(n)}</a>' if i < len(crumbs) - 1 else f'<span>{e(n)}</span>' for i, (n, p) in enumerate(crumbs)) + '</nav>'
-    langsw = ' · '.join(f'<a href="{alts[x]}" hreflang="{x}" lang="{x}">{x.upper()}</a>' if x != l else f'<b>{x.upper()}</b>' for x in LANGS if x in alts)
+    langsw = ''.join(f'<a href="{alts[x]}" hreflang="{x}" lang="{x}">{drapeau(x)}{x.upper()}</a>' if x != l else f'<b>{drapeau(x)}{x.upper()}</b>' for x in LANGS if x in alts)
     img = image or SITE + '/icons/icon-512.png'
     og = f'''<meta property="og:title" content="{e(title)}">
 <meta property="og:image" content="{e(img)}">'''
@@ -343,7 +718,7 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
 <meta property="og:url" content="{SITE}{alts[l]}">
 <meta property="og:locale" content="{LOCALE[l]}">
 <meta name="twitter:card" content="summary">'''
-    foot = f'''<footer><p><a href="/{l}/set/">{e(t['allsets'])}</a> · <a href="/{l}/pokemon/">{e(t['allpoke'])}</a> · <a href="/{l}/{t['ill']}/">{e(t['allill'])}</a> · <a href="/{l}/{GDIR[l][0]}/">{e(GDIR[l][1])}</a> · <a href="/confidentialite.html">{e(t['privacy'])}</a></p>
+    foot = f'''<footer><p><a href="/{l}/set/">{e(t['allsets'])}</a> · <a href="/{l}/pokemon/">{e(t['allpoke'])}</a> · <a href="/{l}/{t['ill']}/">{e(t['allill'])}</a> · <a href="/{l}/{GDIR[l][0]}/">{e(GDIR[l][1])}</a> · <a href="/confidentialite.html">{e(t['privacy'])}</a> · <a href="https://www.instagram.com/callitcards/" rel="me noopener" target="_blank">Instagram</a></p>
 <p class="small">{e(t['legal'])}</p></footer>''' if not light else f'<footer><p class="small">{e(t["legal_short"])} <a href="/{l}/">CallIt!</a> · <a href="/{l}/{GDIR[l][0]}/">{e(GDIR[l][1])}</a></p></footer>'
     hdr = f'<span class="lg">{langsw}</span>' if not light else ''
     return marque(f'''<!doctype html>
@@ -361,7 +736,7 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
 {ldtxt}
 </head>
 <body>
-<header><a class="logo" href="/{l}/"><img src="/icons/icon.svg" width="26" height="26" alt="">Call<span>It!</span></a>{hdr}<a class="cta" href="/">{e(t['openapp'])}</a></header>
+<header><a class="logo" href="/{l}/"><img src="/icons/icon.svg" width="26" height="26" alt="">Call<span>It!</span></a>{hdr}<span class="gratuit">{e(t['gratuit'])}</span><a class="cta" href="/">{e(t['openapp'])}</a></header>
 <main>
 {nav}
 {body}
@@ -389,69 +764,83 @@ def write(path, content, l, sm=True):
         f.write(content)
 
 
-def card_li(k, l):
-    """Ligne de liste : nom, n°, set, année, avec lien vers la page de la carte."""
+def card_li(k, l, dans_set=False):
+    """Ligne de liste : nom, n°, set (ou illustrateur sur la page du set), année, rareté, avec lien vers la page de la carte.
+    Une carte sans nom officiel dans la langue de la page (pas sortie dans cette langue, ou pas encore dans TCGdex) garde son nom
+    anglais, avec la mention « EN », et renvoie vers sa page en anglais."""
+    en = ''
     if l in k.page_langs:
         name, href = k.names[l], card_path(k, l)
     else:
         name = k.names.get('en') or next(iter(k.names.values()), k.num)
         href = card_path(k, 'en') if 'en' in k.page_langs else None
-    a = f'<a href="{href}">{e(name)}</a>' if href else e(name)
-    return f'<li><span class="n">{e(k.numlabel)}</span> {a}<span class="m">{e(set_name(k.set, l))} · {year(k.set)}{" · " + e(k.rar) if k.rar and k.rar != "None" else ""}</span></li>'
+        en = f' <abbr class="en" title="{e(T[l]["en_only"])}">EN</abbr>' if l != 'en' else ''
+    a = (f'<a href="{href}"' + (' hreflang="en" lang="en"' if en else '') + f'>{e(name)}</a>') if href else e(name)
+    r = rar_txt(k.rar, l)
+    if dans_set:
+        meta = (f'<a href="{ill_path(k.ill, l)}">{e(k.ill)}</a>' if k.ill else '') + (' · ' if k.ill and r else '') + e(r)
+    else:
+        meta = f'{e(set_name(k.set, l))} · {year(k.set)}' + (' · ' + e(r) if r else '')
+    im = img_url(k, l)
+    mini = f'<img class="mini" loading="lazy" src="{e(im)}" width="30" height="42" alt="" onerror="this.remove()">' if im else '<span class="mini"></span>'
+    cote = f'<span class="p">{e(euros(k.cote, l))}</span>' if k.cote else '<span class="p"></span>'
+    return f'<li data-p="{k.cote or 0}">{mini}<span class="c"><span class="n">{e(k.numlabel)}</span> {a}{en}</span><span class="m">{meta}</span>{cote}</li>'
+
+
+MOIS = {'fr': 'janvier février mars avril mai juin juillet août septembre octobre novembre décembre',
+        'it': 'gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre',
+        'en': 'January February March April May June July August September October November December',
+        'de': 'Januar Februar März April Mai Juni Juli August September Oktober November Dezember',
+        'es': 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'}
+
+
+def date_longue(d, l):
+    a, m, j = d.split('-')
+    mois = MOIS[l].split()[int(m) - 1]
+    return f'{int(j)} de {mois} de {a}' if l == 'es' else f'{int(j)}. {mois} {a}' if l == 'de' else f'{int(j)} {mois} {a}'
+
+
+def euros(c, l):
+    """Cote en euros (centimes en entrée), écrite comme dans la langue de la page ; sans centimes dès 10 €."""
+    v = c / 100
+    txt = f'{v:,.0f}' if v >= 10 else f'{v:,.2f}'
+    if l == 'en':
+        return '€' + txt
+    sep = {'fr': '\u202f', 'de': '.', 'it': '.', 'es': '.'}[l]
+    txt = txt.replace(',', '\x00').replace('.', ',').replace('\x00', sep)
+    if l == 'es' and v < 10000:
+        txt = txt.replace('.', '')
+    return txt + '\u00a0€'
+
+
+def date_cote(l):
+    return date_longue(COTE_JOUR, l) if COTE_JOUR else ''
+
+
+def liste_cartes(ks, l, dans_set=False):
+    """Liste des cartes avec, si des cotes existent, les plus chères en images et le tri par numéro (ou date) / cote."""
+    t = T[l]
+    cotees = sorted((k for k in ks if k.cote), key=lambda k: -k.cote)
+    top = [k for k in cotees if img_url(k, l)][:6]
+    out = ''
+    if top:
+        out += f'<h2>{e(t["chere"])}</h2><div class="thumbs top">' + ''.join(
+            f'<a href="{card_path(k, l) if l in k.page_langs else card_path(k, "en")}"><img loading="lazy" src="{e(img_url(k, l))}" width="120" height="167" '
+            f'alt="{e(k.names.get(l) or k.names.get("en") or "")}" onerror="this.remove()"><span class="tn">{e(k.names.get(l) or k.names.get("en") or "")}</span>'
+            f'<span class="p">{e(euros(k.cote, l))}</span></a>' for k in top) + '</div>'
+    tri = ''
+    if cotees:
+        tri = (f'<p class="tri" hidden>{e(t["tri"])} <button type="button" data-tri="o" aria-pressed="true">{e(t["t_num" if dans_set else "t_date"])}</button>'
+               f'<button type="button" data-tri="p" aria-pressed="false">{e(t["t_cote"])}</button></p>')
+    out += tri + f'<ul class="cards liste">{"".join(card_li(k, l, dans_set) for k in ks)}</ul>'
+    if cotees:
+        out += f'<p class="small">{e(t["source"].format(date=date_cote(l)))}</p><script src="/pages.js?v={ver("pages.js")}" defer></script>'
+    return out
 
 
 def app_link(k):
     return '/#/carte/' + k.key.replace('%', '%25').replace('?', '%3F').replace('#', '%23')
 
-
-# ---------- Pages des cartes ----------
-for si, ks in by_set.items():
-    s = SETS[si]
-    for pos, k in enumerate(ks):
-        alts = {l: card_path(k, l) for l in k.page_langs}
-        for l in k.page_langs:
-            t = T[l]
-            name, sn = k.names[l], set_name(s, l)
-            title = t['t_card'].format(name=name, num=k.numlabel, set=sn, year=year(s))
-            desc = t['d_card'].format(name=name, num=k.numlabel, set=sn, year=year(s), ill=t['by'].format(k.ill) if k.ill else '')
-            im = img_url(k, l)
-            rows = [(t['set'], f'<a href="{set_path(si, l)}">{e(sn)}</a>'), (t['number'], e(k.numlabel))]
-            if k.rar and k.rar != 'None':
-                rows.append((t['rarity'], e(k.rar)))
-            if k.type is not None:
-                rows.append((t['type'], e(TYPES[l][k.type])))
-            if k.ill:
-                rows.append((t['illustrator'], f'<a href="{ill_path(k.ill, l)}">{e(k.ill)}</a>'))
-            if s.get('date'):
-                rows.append((t['released'], e(s['date'])))
-            if k.dex and l in species_name.get(k.dex, {}):
-                rows.append((t['pokemon'], f'<a href="{poke_path(k.dex, l)}">{e(species_name[k.dex][l])}</a> (#{k.dex})'))
-            others = [(x, k.names[x]) for x in ['fr', 'en', 'de', 'es', 'it', 'pt'] if x != l and k.names.get(x)]
-            oth = ''
-            if others:
-                oth = f'<h2>{e(t["names"])}</h2><ul class="names">' + ''.join(
-                    f'<li><span class="n">{LANG_NAME[x]}</span> ' + f'<span lang="{x}">{e(n)}</span>' + '</li>' for x, n in others) + '</ul>'
-            nb = ''
-            prev_k = ks[pos - 1] if pos > 0 else None
-            next_k = ks[pos + 1] if pos + 1 < len(ks) else None
-            for kk, lab, cls in ((prev_k, t['prev'], 'prev'), (next_k, t['next'], 'next')):
-                if kk and l in kk.page_langs:
-                    nb += f'<a class="{cls}" href="{card_path(kk, l)}">{e(lab)} · {e(kk.num)} {e(kk.names[l])}</a>'
-            fig = f'<img src="{e(im)}" width="245" height="342" alt="{e(name)} {e(k.numlabel)} {e(sn)}" onerror="this.remove()">' if im else ''
-            body = f'''<article class="card">
-<div class="pic">{fig}</div>
-<div class="info">
-<h1>{e(name)} <span class="num">{e(k.numlabel)}</span></h1>
-<p class="sub">{e(sn)} · {year(s)}</p>
-<table>{''.join(f'<tr><th>{e(a)}</th><td>{b}</td></tr>' for a, b in rows)}</table>
-<p><a class="cta big" href="{app_link(k)}" rel="nofollow">{e(t['open'])}</a></p>
-{oth}
-</div>
-</article>
-<nav class="pn">{nb}</nav>'''
-            crumbs = [('CallIt!', f'/{l}/'), (t['sets'], f'/{l}/set/'), (sn, set_path(si, l)), (f'{name} {k.numlabel}', card_path(k, l))]
-            big = img_url(k, l, 'high')
-            write(card_path(k, l), page(l, alts, title, desc, body, crumbs, image=big, light=True), l)
 
 # ---------- Pages des sets ----------
 order_sets = sorted(by_set, key=lambda si: (SETS[si].get('date') or '', SETS[si]['id']), reverse=True)
@@ -463,11 +852,29 @@ for si in order_sets:
         n = len(ks)
         title = t['t_set'].format(set=sn, year=year(s), n=n)
         desc = t['d_set'].format(set=sn, year=year(s))
-        thumbs = [k for k in ks if l in k.page_langs and img_url(k, l)][:6]
-        gal = '<div class="thumbs">' + ''.join(f'<a href="{card_path(k, l)}"><img loading="lazy" src="{e(img_url(k, l))}" width="120" height="167" alt="{e(k.names[l])}" onerror="this.remove()"></a>' for k in thumbs) + '</div>'
-        body = f'<h1>{e(sn)}</h1><p class="sub">{e(t["series"])} {e(s["serie"])} · {e(s.get("date") or "")} · {e(combien(t, n))}</p>{gal}<ul class="cards">{"".join(card_li(k, l) for k in ks)}</ul>'
+        # Cartes secrètes : numérotées au-delà du total imprimé (« 104/103 »), comme sur les cartes elles-mêmes
+        sec = sum(1 for k in ks if k.num.isdigit() and s.get('count') and int(k.num) > s['count'])
+        nb = combien(t, n) + (' ' + t['secret'].format(base=n - sec, sec=sec) if sec else '')
+        # Valeur du set : la cote d'un exemplaire de chaque carte cotée
+        tot = sum(k.cote for k in ks if k.cote)
+        sans = sum(1 for k in ks if not k.cote)
+        val = (f'<p class="val">{e(t["valeur"])} <b>{e(euros(tot, l))}</b>' + (f' <span class="m0">({e(t["sans_cote"].format(n=sans))})</span>' if sans else '') + '</p>') if tot else ''
+        body = f'<h1>{e(sn)}</h1><p class="sub">{e(t["series"])} {e(s["serie"])} · {e(s.get("date") or "")} · {e(nb)}</p>{val}{liste_cartes(ks, l, True)}'
         crumbs = [('CallIt!', f'/{l}/'), (t['sets'], f'/{l}/set/'), (sn, set_path(si, l))]
         write(set_path(si, l), page(l, alts, title, desc, body, crumbs), l)
+
+# Caméos : cartes où un Pokémon est dessiné sans en être le sujet (data/cameos.json, outils/cameos.py)
+CAMEOS, CAMEOS_SRC = {}, ''
+try:
+    _cd = json.load(open(os.path.join(ROOT, 'data/cameos.json'), encoding='utf-8'))
+    _par_cle = {k.key: k for k in cards}
+    CAMEOS_SRC = _cd.get('src', '')
+    for _dex, _cles in _cd.get('d', {}).items():
+        _ks = [_par_cle[x] for x in _cles if x in _par_cle]
+        if _ks:
+            CAMEOS[int(_dex)] = sorted(_ks, key=lambda k: (k.set.get('date') or '', numkey(k)))
+except Exception:
+    pass
 
 # ---------- Pages des Pokémon ----------
 for dex in sorted(species):
@@ -478,7 +885,11 @@ for dex in sorted(species):
         t, nm = T[l], species_name[dex][l]
         title = t['t_poke'].format(name=nm, n=len(ks))
         desc = t['d_poke1' if len(ks) == 1 else 'd_poke'].format(name=nm, n=len(ks))
-        body = f'<h1>{e(nm)} <span class="num">#{dex}</span></h1><p class="sub">{e(combien(t, len(ks)))}</p><ul class="cards">{"".join(card_li(k, l) for k in ks)}</ul>'
+        body = f'<h1>{e(nm)} <span class="num">#{dex}</span></h1><p class="sub">{e(combien(t, len(ks)))}</p>{liste_cartes(ks, l)}'
+        cam = CAMEOS.get(dex, [])
+        if cam:
+            body += (f'<h2 id="cameos">{e(t["cameos"])}</h2><p class="sub">{e(t["cameos_d"].format(name=nm))}</p><ul class="cards">{"".join(card_li(k, l) for k in cam)}</ul>'
+                     f'<p class="small">{e(t["cameos_src"].format(src=CAMEOS_SRC))}</p>')
         crumbs = [('CallIt!', f'/{l}/'), (t['pokemons'], f'/{l}/pokemon/'), (nm, poke_path(dex, l))]
         write(poke_path(dex, l), page(l, alts, title, desc, body, crumbs), l)
 
@@ -491,7 +902,7 @@ for name in ill_list:
         t = T[l]
         title = t['t_ill1' if len(ks) == 1 else 't_ill'].format(name=name, n=len(ks))
         desc = t['d_ill1' if len(ks) == 1 else 'd_ill'].format(name=name, n=len(ks))
-        body = f'<h1>{e(name)}</h1><p class="sub">{e(combien(t, len(ks)))}</p><ul class="cards">{"".join(card_li(k, l) for k in ks)}</ul>'
+        body = f'<h1>{e(name)}</h1><p class="sub">{e(combien(t, len(ks)))}</p>{liste_cartes(ks, l)}'
         crumbs = [('CallIt!', f'/{l}/'), (t['illustrators'], f'/{l}/{t["ill"]}/'), (name, ill_path(name, l))]
         write(ill_path(name, l), page(l, alts, title, desc, body, crumbs), l)
 
@@ -513,19 +924,6 @@ GT = {
     'es': dict(dir='guias', name='Guías', t_index='Guías para coleccionistas de cartas | CallIt!', d_index='Consejos sencillos para empezar, proteger, comprobar y valorar tu colección de cartas.',
                home='Guías para coleccionar', all='Más guías', upd='Actualizada el {0}'),
 }
-MOIS = {'fr': 'janvier février mars avril mai juin juillet août septembre octobre novembre décembre',
-        'it': 'gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre',
-        'en': 'January February March April May June July August September October November December',
-        'de': 'Januar Februar März April Mai Juni Juli August September Oktober November Dezember',
-        'es': 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'}
-
-
-def date_longue(d, l):
-    a, m, j = d.split('-')
-    mois = MOIS[l].split()[int(m) - 1]
-    return f'{int(j)} de {mois} de {a}' if l == 'es' else f'{int(j)}. {mois} {a}' if l == 'de' else f'{int(j)} {mois} {a}'
-
-
 # Liens partenaires dans les guides : on écrit <a data-amazon="recherche">texte</a> ou <a data-ebay="recherche">texte</a>,
 # le générateur met le bon site du pays de la langue, l'identifiant partenaire, rel="sponsored" et la mention.
 AMZ = {'fr': ('fr', 'callitcards0b-21'), 'it': ('it', 'callitcards-21'), 'de': ('de', 'callitcards04-21'), 'es': ('es', 'callitcards06-21'), 'en': ('co.uk', 'callitcards0c-21')}
@@ -749,6 +1147,422 @@ for l in LANGS:
                                                 [('CallIt!', f'/{l}/'), (gt['name'], f"/{l}/{gt['dir']}/")]), l)
     sitemap[l][-1] = f"{SITE}/{l}/{gt['dir']}/"
 
+# ---------- Pages des cartes ----------
+# 10/12/2026 (demande de Jérémie : « être en top résultat quand quelqu'un cherche une carte ») : chaque fiche a sa cote
+# du jour, la moyenne des ventes sur 7 jours, une phrase propre à la carte (rang dans le set, carte la plus chère du
+# même Pokémon), les autres cartes du Pokémon avec leur cote, et les offres eBay (lien partenaire) puis Cardmarket.
+# Les pages sont servies depuis R2 (outils/r2_sync.py) et refaites chaque lundi avec la cote de ce jour-là.
+FICHE = {
+    'fr': dict(t='{name} {num} {set} : prix et cote ({mois}) | CallIt!', sub='prix et cote', cote='cote CallIt! du {date}', v7='ventes 7 jours : {v}',
+               d='{name} {num} du set {set} ({year}) : cote {cote} au {date}, ventes récentes et les autres cartes {esp} avec leur prix. Gratuit avec CallIt!',
+               d0='{name} {num} du set {set} ({year}){ill}. Prix, autres cartes {esp} et collection gratuite avec CallIt!',
+               p1='{name} est la carte n° {num} du set {set}{date}{ill}.', date=', sorti le {0}', ill=', illustrée par {0}',
+               p2='Avec une cote de {cote}, elle se place {rang} sur les {n} cartes cotées du set.', p2top='Avec une cote de {cote}, c\'est la carte la plus chère du set.',
+               p2b=' La plus chère est {top} ({ctop}).',
+               p3='Il existe {n} cartes {esp} cotées : la plus chère est {top} {num} du set {set} ({ctop}).', p3top='C\'est la plus chère des {n} cartes {esp} cotées.',
+               add='Ajouter à ma collection', add_d='Gratuit, centrage compris', part='lien partenaire', autres='Les autres cartes {esp} et leur cote', toutes='Toutes les cartes {esp}'),
+    'en': dict(t='{name} {num} {set}: price and value ({mois}) | CallIt!', sub='price and value', cote='CallIt! price on {date}', v7='7-day sales: {v}',
+               d='{name} {num} from {set} ({year}): worth {cote} on {date}, recent sales and the other {esp} cards with their prices. Free with CallIt!',
+               d0='{name} {num} from {set} ({year}){ill}. Price, other {esp} cards and a free collection with CallIt!',
+               p1='{name} is card no. {num} from the {set} set{date}{ill}.', date=', released on {0}', ill=', illustrated by {0}',
+               p2='At {cote}, it ranks {rang} of the {n} priced cards in the set.', p2top='At {cote}, it is the most valuable card in the set.',
+               p2b=' The most valuable is {top} ({ctop}).',
+               p3='There are {n} priced {esp} cards: the most valuable is {top} {num} from {set} ({ctop}).', p3top='It is the most valuable of the {n} priced {esp} cards.',
+               add='Add to my collection', add_d='Free, centring included', part='affiliate link', autres='Other {esp} cards and their prices', toutes='All {esp} cards'),
+    'de': dict(t='{name} {num} {set}: Preis und Wert ({mois}) | CallIt!', sub='Preis und Wert', cote='CallIt!-Preis vom {date}', v7='Verkäufe 7 Tage: {v}',
+               d='{name} {num} aus {set} ({year}): Wert {cote} am {date}, aktuelle Verkäufe und die anderen {esp}-Karten mit Preis. Kostenlos mit CallIt!',
+               d0='{name} {num} aus {set} ({year}){ill}. Preis, andere {esp}-Karten und kostenlose Sammlung mit CallIt!',
+               p1='{name} ist die Karte Nr. {num} aus dem Set {set}{date}{ill}.', date=', erschienen am {0}', ill=', illustriert von {0}',
+               p2='Mit einem Wert von {cote} liegt sie auf Platz {rang} der {n} bewerteten Karten des Sets.', p2top='Mit einem Wert von {cote} ist sie die teuerste Karte des Sets.',
+               p2b=' Die teuerste ist {top} ({ctop}).',
+               p3='Es gibt {n} bewertete {esp}-Karten: die teuerste ist {top} {num} aus {set} ({ctop}).', p3top='Sie ist die teuerste der {n} bewerteten {esp}-Karten.',
+               add='Zu meiner Sammlung hinzufügen', add_d='Kostenlos, Zentrierung inklusive', part='Partnerlink', autres='Weitere {esp}-Karten und ihr Preis', toutes='Alle {esp}-Karten'),
+    'es': dict(t='{name} {num} {set}: precio y valor ({mois}) | CallIt!', sub='precio y valor', cote='precio CallIt! del {date}', v7='ventas 7 días: {v}',
+               d='{name} {num} del set {set} ({year}): vale {cote} a {date}, ventas recientes y las demás cartas {esp} con su precio. Gratis con CallIt!',
+               d0='{name} {num} del set {set} ({year}){ill}. Precio, otras cartas {esp} y colección gratis con CallIt!',
+               p1='{name} es la carta n.º {num} del set {set}{date}{ill}.', date=', salido el {0}', ill=', ilustrada por {0}',
+               p2='Con un precio de {cote}, ocupa el puesto {rang} de las {n} cartas con precio del set.', p2top='Con un precio de {cote}, es la carta más cara del set.',
+               p2b=' La más cara es {top} ({ctop}).',
+               p3='Hay {n} cartas {esp} con precio: la más cara es {top} {num} del set {set} ({ctop}).', p3top='Es la más cara de las {n} cartas {esp} con precio.',
+               add='Añadir a mi colección', add_d='Gratis, centrado incluido', part='enlace de afiliado', autres='Otras cartas {esp} y su precio', toutes='Todas las cartas {esp}'),
+    'it': dict(t='{name} {num} {set}: prezzo e valore ({mois}) | CallIt!', sub='prezzo e valore', cote='quotazione CallIt! del {date}', v7='vendite 7 giorni: {v}',
+               d='{name} {num} del set {set} ({year}): vale {cote} al {date}, vendite recenti e le altre carte {esp} con il loro prezzo. Gratis con CallIt!',
+               d0='{name} {num} del set {set} ({year}){ill}. Prezzo, altre carte {esp} e collezione gratis con CallIt!',
+               p1='{name} è la carta n. {num} del set {set}{date}{ill}.', date=', uscito il {0}', ill=', illustrata da {0}',
+               p2='Con una quotazione di {cote}, è al {rang} posto tra le {n} carte quotate del set.', p2top='Con una quotazione di {cote}, è la carta più cara del set.',
+               p2b=' La più cara è {top} ({ctop}).',
+               p3='Esistono {n} carte {esp} quotate: la più cara è {top} {num} del set {set} ({ctop}).', p3top='È la più cara delle {n} carte {esp} quotate.',
+               add='Aggiungi alla mia collezione', add_d='Gratis, centratura inclusa', part='link di affiliazione', autres='Le altre carte {esp} e la loro quotazione', toutes='Tutte le carte {esp}'),
+}
+
+
+def rang_txt(r, l):
+    if l == 'fr':
+        return '1re' if r == 1 else f'{r}e'
+    if l == 'en':
+        return f'{r}{"th" if 10 <= r % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(r % 10, "th")}'
+    if l == 'it':
+        return f'{r}°'
+    return f'{r}.' if l == 'de' else f'{r}'
+
+
+def mois_annee(d, l):
+    a, m = d.split('-')[:2]
+    mo = MOIS[l].split()[int(m) - 1]
+    if l == 'es':
+        return f'{mo} de {a}'
+    return f'{mo} {a}'
+
+
+# Moyenne des ventes sur 7 jours, dans la même famille (normale ou holo) que la cote
+V7 = {}
+try:
+    from releve_prix import cote_produit
+    _ids, _v = _prix['ids'], _prix.get('v') or {}
+
+    def _c(c, i):
+        x = _v.get(c)
+        return None if not isinstance(x, list) or len(x) != len(_ids) or x[i] is None else x[i] / 100
+    for i, cm in enumerate(_ids):
+        if _cm.get(cm) != 1:
+            continue
+        r = cote_produit((_c('low', i), _c('trend', i), _c('avg1', i), _c('avg7', i), _c('avg30', i)),
+                         (_c('lowHolo', i), _c('trendHolo', i), _c('avg1Holo', i), _c('avg7Holo', i), _c('avg30Holo', i)))
+        if r:
+            v7 = _c('avg7Holo' if r.get('holo') else 'avg7', i)
+            if v7:
+                V7[cm] = int(round(v7 * 100))
+except Exception:
+    V7 = {}
+
+# Rang de chaque carte cotée dans son set, et cartes cotées de chaque Pokémon (de la plus chère à la moins chère)
+for ks in by_set.values():
+    for r, k in enumerate(sorted((k for k in ks if k.cote), key=lambda k: -k.cote)):
+        k.rang = r + 1
+V_RELIEF = ver('fiche-relief.js')
+AUTRES_LANGUES = {'fr': 'Autres langues', 'en': 'Other languages', 'de': 'Andere Sprachen', 'es': 'Otros idiomas', 'it': 'Altre lingue'}
+species_cotees = {dex: sorted((k for k in ks if k.cote), key=lambda k: -k.cote) for dex, ks in species.items()}
+
+
+def du_pokemon(sc, esp, l):
+    """Cartes cotées dont le nom contient celui du Pokémon (sans les cartes Dresseur qui le montrent seulement)."""
+    m = esp.lower()
+    return [x for x in sc if m in (x.names.get(l) or x.names.get('en') or '').lower()]
+
+
+def sans_mot_set(txt, sn):
+    """« du set Set de Base », « the Base Set set » : le mot « set » n'est pas répété quand il est déjà dans le nom."""
+    if not re.search(r'(^|\W)set(\W|$)|set$', sn, re.I):
+        return txt
+    for a, b in ((f'set {sn}', sn), (f'Set {sn}', sn), (f'{sn} set', sn)):
+        txt = txt.replace(a, b)
+    return txt
+
+
+def ref_carte(k, l):
+    """Lien HTML vers la fiche d'une carte, avec son nom dans la langue de la page (sinon anglais)."""
+    if l in k.page_langs:
+        n, h = k.names[l], card_path(k, l)
+    else:
+        n = k.names.get('en') or next(iter(k.names.values()), k.num)
+        h = card_path(k, 'en') if 'en' in k.page_langs else None
+    return f'<a href="{h}">{e(n)}</a>' if h else e(n)
+
+
+# ---------- Caractère des fiches (10/12/2026, demande de Jérémie : « la page manque de caractère ») ----------
+# Symbole de rareté (dessiné par nous, à côté du nom de la rareté), icône du type, photo du set, petite courbe de la cote.
+_OR, _NOIR, _ARG = '#c9a227', 'currentColor', '#9aa4ad'
+RAR_SYM = {'Common': ('●', _NOIR), 'Uncommon': ('◆', _NOIR), 'Double rare': ('★★', _NOIR), 'Ultra Rare': ('★★', _ARG),
+           'Triple Rare': ('★★★', _NOIR), 'Illustration rare': ('★', _OR), 'Special illustration rare': ('★★', _OR),
+           'Hyper rare': ('★★★', _OR), 'Mega Hyper Rare': ('★★★', _OR), 'Secret Rare': ('★', _OR), 'Character Rare': ('★', _OR),
+           'Character Super Rare': ('★★', _OR), 'Shiny rare': ('✦', _OR), 'Shiny Ultra Rare': ('✦✦', _OR),
+           'Shiny rare V': ('✦', _OR), 'Shiny rare VMAX': ('✦', _OR), 'Promo': ('', _NOIR), 'None': ('', _NOIR)}
+
+
+def rar_badge(r, l):
+    txt = rar_txt(r, l)
+    if not txt:
+        return ''
+    sym, col = RAR_SYM.get(r, ('★', _NOIR))
+    s_ = f'<span class="rs" style="color:{col}" aria-hidden="true">{sym}</span>' if sym else ''
+    return f'{s_}{e(txt)}'
+
+
+# Icônes des types : dessins simples à nous (pas les symboles officiels), blanc sur la couleur du type
+TYPE_ICO = {
+    0: ('#3f9b4f', '<path d="M12 4c-5 2-7 7-5 13 6-1 10-5 9-12-1 0-3 0-4-1z"/><path d="M7 17c2-4 4-6 7-8"/>'),                 # Plante
+    1: ('#e0582b', '<path d="M12 3c1 4 5 6 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/>'),                    # Feu
+    2: ('#8e5bb5', '<circle cx="12" cy="12" r="3"/><path d="M3 12c4-6 14-6 18 0-4 6-14 6-18 0z"/>'),                          # Psy
+    3: ('#2f86d6', '<path d="M12 3c3 5 6 8 6 11a6 6 0 0 1-12 0c0-3 3-6 6-11z"/>'),                                           # Eau
+    4: ('#a8a8a0', '<path d="M12 4l2.4 5 5.6.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.6-.8z"/>'),                                # Incolore
+    5: ('#e5b800', '<path d="M13 3L6 13h5l-1 8 7-10h-5z"/>'),                                                                 # Électrique
+    6: ('#b5612b', '<rect x="6" y="8" width="12" height="9" rx="3"/><path d="M9 8V6M12 8V5M15 8V6"/>'),                       # Combat
+    7: ('#7d8a96', '<path d="M12 4l7 4v8l-7 4-7-4V8z"/><circle cx="12" cy="12" r="2.5"/>'),                                  # Métal
+    8: ('#a88a1e', '<path d="M5 15c3-1 4-4 4-8 2 2 3 4 3 6 1-2 3-3 5-3-1 2-1 5-3 7-3 2-6 1-9-2z"/>'),                         # Dragon
+    9: ('#3b3b4c', '<path d="M15 4a8 8 0 1 0 5 12A7 7 0 0 1 15 4z"/>'),                                                       # Obscurité
+    10: ('#df6aa3', '<path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6z"/><circle cx="18" cy="18" r="1.5"/>'),  # Fée
+}
+
+
+def type_badge(ti, l):
+    c, d = TYPE_ICO.get(ti, ('#888', ''))
+    ico = (f'<span class="ty" style="background:{c}" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" '
+           f'stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{d}</svg></span>')
+    return ico + e(TYPES[l][ti])
+
+
+# Historique de la cote (historique/NN.json, relevé chaque matin depuis le 25/11/2026, outils/releve_prix.py)
+_HIST = {}
+
+
+def histo(cm):
+    n = f'{cm % 100:02d}'
+    if n not in _HIST:
+        try:
+            _HIST[n] = json.load(open(os.path.join(ROOT, 'historique', n + '.json'), encoding='utf-8'))
+        except Exception:
+            _HIST[n] = None
+    h = _HIST[n]
+    if not h:
+        return None, []
+    pts = [(i, v) for i, v in enumerate(h['p'].get(str(cm)) or []) if v]
+    # Même nettoyage que la courbe de l'appli (cleanSeries) : un point à plus de 50 % de la médiane de ses voisins est écarté
+    if len(pts) >= 5:
+        garde = []
+        for i, (j, v) in enumerate(pts):
+            w = sorted(x[1] for x in pts[max(0, i - 3):i + 4])
+            m = w[len(w) // 2]
+            if abs(v - m) <= .5 * m:
+                garde.append((j, v))
+        pts = garde
+    return h['start'], pts
+
+
+HX = {'fr': ('depuis le {0}', 'stable depuis le {0}'), 'en': ('since {0}', 'stable since {0}'), 'de': ('seit {0}', 'stabil seit {0}'),
+      'es': ('desde el {0}', 'estable desde el {0}'), 'it': ('dal {0}', 'stabile dal {0}')}
+
+
+def courbe(cm, l):
+    """Petite courbe de la cote relevée chaque matin, avec l'écart depuis le premier relevé."""
+    start, pts = histo(cm) if cm else (None, [])
+    if len(pts) < 4:
+        return ''
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    W, H = 110, 30
+    sx = lambda x: 2 + (x - x0) / ((x1 - x0) or 1) * (W - 4)
+    sy = lambda y: H - 3 - ((y - y0) / ((y1 - y0) or 1) * (H - 6) if y1 > y0 else (H - 6) / 2)
+    d = ' '.join(f'{sx(x):.1f},{sy(y):.1f}' for x, y in pts)
+    pc = (ys[-1] - ys[0]) / ys[0] * 100
+    import datetime
+    jour = (datetime.date.fromisoformat(start) + datetime.timedelta(days=xs[0])).isoformat()
+    dl = date_longue(jour, l).rsplit(' ', 1)[0]   # sans l'année
+    dl = dl[:-3] if dl.endswith(' de') else dl
+    if abs(pc) < 1:
+        txt, cls = HX[l][1].format(dl), 'eq'
+    else:
+        txt, cls = ('+' if pc > 0 else '−') + f'{abs(pc):.0f} % ' + HX[l][0].format(dl), 'up' if pc > 0 else 'dn'
+    if l == 'en':
+        txt = txt.replace(' %', '%')
+    return (f'<span class="cb {cls}"><svg viewBox="0 0 {W} {H}" width="{W}" height="{H}" aria-hidden="true"><polyline points="{d}" fill="none" '
+            f'stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span>{e(txt)}</span></span>')
+
+
+SX = {'fr': dict(lien='Toutes les cartes du set', n='{n} cartes', v='valeur du set {v}', ill='{ill} a illustré {n} cartes Pokémon recensées sur CallIt!, dont {m} dans ce set.', ill1='C\'est la seule carte de {ill} recensée sur CallIt!.'),
+      'en': dict(lien='All cards in the set', n='{n} cards', v='set value {v}', ill='{ill} has illustrated {n} Pokémon cards listed on CallIt!, {m} of them in this set.', ill1='It is the only card by {ill} listed on CallIt!.'),
+      'de': dict(lien='Alle Karten des Sets', n='{n} Karten', v='Wert des Sets {v}', ill='{ill} hat {n} auf CallIt! erfasste Pokémon-Karten illustriert, davon {m} in diesem Set.', ill1='Es ist die einzige auf CallIt! erfasste Karte von {ill}.'),
+      'es': dict(lien='Todas las cartas del set', n='{n} cartas', v='valor del set {v}', ill='{ill} ha ilustrado {n} cartas Pokémon registradas en CallIt!, {m} de ellas en este set.', ill1='Es la única carta de {ill} registrada en CallIt!.'),
+      'it': dict(lien='Tutte le carte del set', n='{n} carte', v='valore del set {v}', ill='{ill} ha illustrato {n} carte Pokémon censite su CallIt!, di cui {m} in questo set.', ill1='È l\'unica carta di {ill} censita su CallIt!.')}
+
+
+# Phrase courte du haut des fiches cotées (11/12/2026, Jérémie : « phrase longue interminable ») : le rang dans le set et la plus chère du Pokémon
+FC = {'fr': dict(r2='{rang} carte la plus chère du set {set}, derrière {top} ({ctop}).', r2top='La carte la plus chère du set {set}.',
+                 r3='Le {esp} le plus cher est celui de {set} ({ctop}).', r3top='C\'est le {esp} le plus cher des {n} cotés.',
+                 du='Ventes depuis :', tout='Tout', j7='7 j', m1='1 mois', m3='3 mois', a1='1 an'),
+      'en': dict(r2='The {rang} most valuable card in {set}, behind {top} ({ctop}).', r2top='The most valuable card in {set}.',
+                 r3='The most valuable {esp} is the one from {set} ({ctop}).', r3top='The most valuable of the {n} priced {esp} cards.',
+                 du='Sales since:', tout='All', j7='7 d', m1='1 mo', m3='3 mo', a1='1 yr'),
+      'de': dict(r2='Platz {rang} der teuersten Karten aus {set}, hinter {top} ({ctop}).', r2top='Die teuerste Karte aus {set}.',
+                 r3='Die teuerste {esp}-Karte stammt aus {set} ({ctop}).', r3top='Die teuerste der {n} bewerteten {esp}-Karten.',
+                 du='Verkäufe seit:', tout='Alle', j7='7 T', m1='1 Mon.', m3='3 Mon.', a1='1 J.'),
+      'es': dict(r2='Puesto {rang} entre las cartas más caras de {set}, detrás de {top} ({ctop}).', r2top='La carta más cara de {set}.',
+                 r3='La carta {esp} más cara es la de {set} ({ctop}).', r3top='La más cara de las {n} cartas {esp} con precio.',
+                 du='Ventas desde:', tout='Todo', j7='7 d', m1='1 mes', m3='3 meses', a1='1 año'),
+      'it': dict(r2='{rang} carta più cara di {set}, dietro a {top} ({ctop}).', r2top='La carta più cara di {set}.',
+                 r3='La carta {esp} più cara è quella di {set} ({ctop}).', r3top='La più cara delle {n} carte {esp} quotate.',
+                 du='Vendite dal:', tout='Tutto', j7='7 g', m1='1 mese', m3='3 mesi', a1='1 anno')}
+
+
+def fmt_n(n, l):
+    """1122 → « 1 122 » (fr), « 1,122 » (en), « 1.122 » (de, es, it)."""
+    x = f'{n:,}'
+    return x.replace(',', {'fr': '\u202f', 'en': ',', 'de': '.', 'es': '.', 'it': '.'}[l])
+
+
+def rang_court(r, l):
+    return {'fr': f'{r}<sup>e</sup>', 'it': f'{r}ª', 'en': rang_txt(r, 'en'), 'de': f'{r}.', 'es': f'{r}.º'}[l]
+
+
+def graphe(cm, l):
+    """Courbe de la cote dans son cadre, avec le choix de la durée (11/12/2026). Sans JavaScript : toute la période.
+    fiche-relief.js redessine selon la durée choisie (7 j, 1 mois, 3 mois, 1 an, tout ; seulement les durées couvertes par le relevé)."""
+    start, pts = histo(cm) if cm else (None, [])
+    if len(pts) < 4:
+        return ''
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    x0, x1, y0, y1 = xs[0], xs[-1], min(ys), max(ys)
+    X = lambda i: 3 + (i - x0) / ((x1 - x0) or 1) * 294
+    Y = lambda v: 64 - (v - y0) / (y1 - y0) * 58 if y1 > y0 else 35
+    ln = ' '.join(f'{X(i):.1f},{Y(v):.1f}' for i, v in pts)
+    pc = (ys[-1] - ys[0]) / ys[0] * 100
+    cl = 'eq' if abs(pc) < 1 else 'up' if pc > 0 else 'dn'
+    import datetime
+    dl = date_longue((datetime.date.fromisoformat(start) + datetime.timedelta(days=x0)).isoformat(), l).rsplit(' ', 1)[0]
+    dl = dl[:-3] if dl.endswith(' de') else dl
+    txt = HX[l][1].format(dl) if cl == 'eq' else ('+' if pc > 0 else '−') + f'{abs(pc):.0f} % ' + HX[l][0].format(dl)
+    if l == 'en':
+        txt = txt.replace(' %', '%')
+    f = FC[l]
+    lab = '|'.join(f[x] for x in ('j7', 'm1', 'm3', 'a1', 'tout'))
+    return (f'<div class="gr {cl}" data-start="{start}" data-l="{l}" data-lab="{e(lab)}" data-p="{",".join(f"{i}:{v}" for i, v in pts)}">'
+            f'<div class="gh"><span>{e(f["du"])}</span><span class="du" role="group"></span></div>'
+            f'<svg viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true"><polygon points="{X(x0):.1f},70 {ln} {X(x1):.1f},70"/>'
+            f'<polyline points="{ln}" vector-effect="non-scaling-stroke"/></svg><div class="gp">{e(txt)}</div></div>')
+
+
+def teinte_type(ti):
+    """Teinte de secours de la nébuleuse (couleur du type), quand la carte ne peut pas être lue."""
+    import colorsys
+    c = TYPE_ICO.get(ti, ('#8e5bb5',))[0]
+    h = colorsys.rgb_to_hsv(*(int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)))[0] * 360
+    return int(h)
+
+
+def bloc_set(si, l, n, valeur):
+    """Le set de la carte : photo du produit (celle des pages des sets), nom, date, nombre de cartes, valeur."""
+    s_ = SETS[si]
+    b = BOITE.get(si)
+    im = (f'<span class="bx"><img class="{b[2]}" loading="lazy" src="{b[0]}" style="aspect-ratio:{b[1]:.3f}" alt="{e(set_name(s_, l))}" onerror="this.remove()"></span>'
+          if b else '')
+    x = SX[l]
+    meta = [e(date_longue(s_['date'], l))] if s_.get('date') else []
+    meta.append(e(x['n'].format(n=n)))
+    if valeur:
+        meta.append(e(x['v'].format(v=euros(valeur, l))))
+    return (f'<a class="leset" href="{set_path(si, l)}">{im}<span class="lt"><span class="sn">{e(set_name(s_, l))}</span>'
+            f'<span class="sd">{" · ".join(meta)}</span><span class="sl">{e(x["lien"])} ›</span></span></a>')
+
+
+
+for si, ks in by_set.items():
+    s = SETS[si]
+    n_cotees = sum(1 for k in ks if k.cote)
+    top_set = max((k for k in ks if k.cote), key=lambda k: k.cote, default=None)
+    valeur_set = sum(k.cote for k in ks if k.cote)
+    for pos, k in enumerate(ks):
+        alts = {l: card_path(k, l) for l in k.page_langs}
+        for l in k.page_langs:
+            t, f = T[l], FICHE[l]
+            name, sn = k.names[l], set_name(s, l)
+            esp = species_name.get(k.dex, {}).get(l) if k.dex else None
+            ill = f['ill'].format(k.ill) if k.ill else ''
+            cote_ok = bool(k.cote and COTE_JOUR)
+            if cote_ok:
+                title = f['t'].format(name=name, num=k.numlabel, set=sn, mois=mois_annee(COTE_JOUR, l))
+                desc = f['d'].format(name=name, num=k.numlabel, set=sn, year=year(s), cote=euros(k.cote, l), date=date_cote(l), esp=esp or name)
+            else:
+                title = t['t_card'].format(name=name, num=k.numlabel, set=sn, year=year(s))
+                desc = f['d0'].format(name=name, num=k.numlabel, set=sn, year=year(s), ill=ill, esp=esp or name)
+            desc = sans_mot_set(desc, sn)
+            im = img_url(k, l)
+            rows = [(t['number'], e(k.numlabel))]
+            chips = []
+            if rar_txt(k.rar, l):
+                chips.append(rar_badge(k.rar, l))
+            if k.type is not None:
+                chips.append(type_badge(k.type, l))
+            if k.ill:
+                rows.append((t['illustrator'], f'<a href="{ill_path(k.ill, l)}">{e(k.ill)}</a>'))
+            if s.get('date'):
+                rows.append((t['released'], e(date_longue(s['date'], l))))
+            if esp:
+                rows.append((t['pokemon'], f'<a href="{poke_path(k.dex, l)}">{e(esp)}</a> (#{k.dex})'))
+            # Noms dans les autres langues : une ligne du tableau, les noms identiques regroupés (« Vulpix (EN, DE, ES, IT) »)
+            others = [(x, k.names[x]) for x in ['fr', 'en', 'de', 'es', 'it', 'pt'] if x != l and k.names.get(x)]
+            oth = ''
+            if others:
+                grp = {}
+                for x, n in others:
+                    grp.setdefault(n, []).append(x)
+                rows.append((AUTRES_LANGUES[l], ', '.join(f'<span lang="{xs[0]}">{e(n)}</span> ({", ".join(x.upper() for x in xs)})' for n, xs in grp.items())))
+            # Phrase propre à la carte (seulement des faits tirés des données). Fiche cotée : une phrase courte, le rang dans le set
+            # et la plus chère du Pokémon (11/12/2026) ; sinon la présentation (set, date, illustrateur).
+            fc = FC[l]
+            sl = f'<a href="{set_path(si, l)}">{e(sn)}</a>'
+            sc = du_pokemon(species_cotees.get(k.dex) or [], esp, l) if esp else []
+            txt = []
+            if cote_ok:
+                if k.rang == 1:
+                    txt.append(fc['r2top'].format(set=sl))
+                else:
+                    txt.append(fc['r2'].format(rang=rang_court(k.rang, l), set=sl, top=ref_carte(top_set, l), ctop=euros(top_set.cote, l)))
+                txt[0] = sans_mot_set(txt[0], sl) if re.search(r'(^|\W)set(\W|$)|set$', sn, re.I) else txt[0]
+                if esp and len(sc) > 1:
+                    if sc[0] is k:
+                        txt.append(fc['r3top'].format(n=len(sc), esp=e(esp)))
+                    else:
+                        h0 = card_path(sc[0], l) if l in sc[0].page_langs else None
+                        n0 = e(set_name(sc[0].set, l))
+                        txt.append(fc['r3'].format(esp=e(esp), set=f'<a href="{h0}">{n0}</a>' if h0 else n0, ctop=euros(sc[0].cote, l)))
+            else:
+                txt.append(f['p1'].format(name=e(name), num=e(k.numlabel), set=sl,
+                                          date=e(f['date'].format(date_longue(s['date'], l))) if s.get('date') else '', ill=e(ill)))
+                txt[0] = sans_mot_set(txt[0], sl) if re.search(r'(^|\W)set(\W|$)|set$', sn, re.I) else txt[0]
+            if k.ill and k.ill in ill_cards:
+                rows[1] = (rows[1][0], rows[1][1] + f' <span class="nb">({e(SX[l]["n"].format(n=fmt_n(len(ill_cards[k.ill]), l)))})</span>')
+            cote = ''
+            if cote_ok:
+                v7 = V7.get(k.raw.get('cm'))
+                cote = (f'<div class="cote"><div class="px"><span class="v">{e(euros(k.cote, l))}</span><span class="d">{e(f["cote"].format(date=date_cote(l)))}'
+                        + (f'<br>{e(f["v7"].format(v=euros(v7, l)))}' if v7 else '') + '</span></div>' + graphe(k.raw.get('cm'), l) + '</div>')
+            cm = k.raw.get('cm')
+            cml = (f'<a class="btn" href="https://www.cardmarket.com/{l}/Pokemon/Products?idProduct={cm}" rel="nofollow noopener" target="_blank">Cardmarket</a>'
+                   if cm and _cm[cm] == 1 else '')
+            achat = (f'<div class="achat"><a class="btn" href="{e(ebay_url(l, f"{name} {k.numlabel} {sn}"))}" rel="sponsored nofollow noopener" target="_blank">eBay</a>'
+                     f'<span class="part">{e(f["part"])}</span>{cml}</div>')
+            # Autres cartes du même Pokémon (les plus chères d'abord)
+            autres = ''
+            lst = [x for x in sc if x is not k][:6] if esp else []
+            if lst:
+                autres = (f'<h2>{e(f["autres"].format(esp=esp))}</h2><ul class="cards liste">{"".join(card_li(x, l) for x in lst)}</ul>'
+                          f'<p class="small">{e(t["source"].format(date=date_cote(l)))} <a href="{poke_path(k.dex, l)}">{e(f["toutes"].format(esp=esp))}</a></p>')
+            nb = ''
+            prev_k = ks[pos - 1] if pos > 0 else None
+            next_k = ks[pos + 1] if pos + 1 < len(ks) else None
+            for kk, lab, cls in ((prev_k, t['prev'], 'prev'), (next_k, t['next'], 'next')):
+                if kk and l in kk.page_langs:
+                    nb += f'<a class="{cls}" href="{card_path(kk, l)}">{e(lab)} · {e(kk.num)} {e(kk.names[l])}</a>'
+            fig = f'<img src="{e(im)}" width="245" height="342" alt="{e(name)} {e(k.numlabel)} {e(sn)}" onerror="this.remove()">' if im else ''
+            dl = ''.join(f'<dt>{e(a_)}</dt><dd>{b_}</dd>' for a_, b_ in rows)
+            crumbs = [('CallIt!', f'/{l}/'), (t['sets'], f'/{l}/set/'), (sn, set_path(si, l)), (f'{name} {k.numlabel}', card_path(k, l))]
+            bc = '<nav class="bc">' + ' › '.join(f'<a href="{p_}">{e(n_)}</a>' if i < len(crumbs) - 1 else f'<span>{e(n_)}</span>' for i, (n_, p_) in enumerate(crumbs)) + '</nav>'
+            # Bandeau nébuleuse (11/12/2026, maquette validée par Jérémie) : carte en relief, nom, set, rareté, type, cote dans un cadre sombre
+            # avec la courbe et sa durée, bouton. La nébuleuse prend les couleurs de la carte (fiche-relief.js), sinon celle du type.
+            th = teinte_type(k.type) if k.type is not None else 265
+            body = (f'<section class="vit" style="--h1:{th}">{bc}\n<div class="in"><div class="pic">{f'<span class="rel">{fig}<i class="gl"></i></span>' if fig else ''}</div>\n'
+                    f'<div class="tx"><h1>{e(name)}<span class="num">{e(k.numlabel)}</span></h1>\n<p class="sub">{sl}, {year(s)}</p>\n'
+                    f'{('<p class="chips">' + ''.join(f'<span class="chip">{c}</span>' for c in chips) + '</p>') if chips else ''}{cote}</div>\n'
+                    f'<div class="act"><a class="btn vert" href="{app_link(k)}" rel="nofollow">{e(f["add"])}</a><span class="small">{e(f["add_d"])}</span></div>\n</div></section>\n'
+                    f'<div class="corps"><div><p class="intro">{" ".join(txt)}</p>\n<dl>{dl}</dl>\n{achat}</div>\n'
+                    f'<aside class="side">{bloc_set(si, l, len(ks), valeur_set)}</aside></div>\n'
+                    f'{autres}\n<nav class="pn">{nb}</nav>\n<script src="/fiche-relief.js?v={V_RELIEF}" defer></script>')
+            big = img_url(k, l, 'high')
+            # Sitemap resserré (10/12/2026) : seules les fiches cotées à 1 € ou plus, en français, italien et anglais (~23 000),
+            # sont proposées à Google, pour qu'il lise d'abord les plus recherchées. Les autres fiches existent toujours et
+            # restent liées depuis les pages des sets et des Pokémon.
+            write(card_path(k, l), page(l, alts, title, desc, body, None, image=big, light=True), l,
+                  sm=cote_ok and k.cote >= 100 and l in ('fr', 'it', 'en'))
+
 # ---------- Index et accueil ----------
 for l in LANGS:
     t = T[l]
@@ -757,8 +1571,8 @@ for l in LANGS:
     for si in order_sets:
         if l in set_langs[si]:
             s = SETS[si]
-            li.append(f'<li><span class="n">{e(s.get("date") or "")}</span> <a href="{set_path(si, l)}">{e(set_name(s, l))}</a><span class="m">{e(combien(t, len(by_set[si])))}</span></li>')
-    write(f'/{l}/set/index.html', page(l, alts, t['t_sets'], t['d_sets'].format(n=len(li)), f'<h1>{e(t["allsets"])}</h1><ul class="cards">{"".join(li)}</ul>',
+            li.append(set_tuile(si, l, len(by_set[si])))
+    write(f'/{l}/set/index.html', page(l, alts, t['t_sets'], t['d_sets'].format(n=len(li)), f'<h1>{e(t["allsets"])}</h1><ul class="tuiles">{"".join(li)}</ul>',
                                        [('CallIt!', f'/{l}/'), (t['sets'], f'/{l}/set/')]), l)
     sitemap[l][-1] = f'{SITE}/{l}/set/'
 
@@ -778,10 +1592,24 @@ for l in LANGS:
     alts = {x: f'/{x}/' for x in LANGS}
     recent = [si for si in order_sets if l in set_langs[si]][:12]
     pop = sorted((d for d in species if l in species_name[d]), key=lambda d: -len(species[d]))[:24]
-    body = f'''<section class="hero"><h1>{e(t['h_home'])}</h1>
-<ul class="pitch">{''.join(f'<li>{e(x)}</li>' for x in t['pitch'])}</ul>
-<p><a class="cta big" href="/">{e(t['openapp'])}</a></p></section>
-<h2>{e(t['recent'])}</h2><ul class="cards">{''.join(f'<li><span class="n">{e(SETS[si].get("date") or "")}</span> <a href="{set_path(si, l)}">{e(set_name(SETS[si], l))}</a><span class="m">{e(combien(t, len(by_set[si])))}</span></li>' for si in recent)}</ul>
+    # Carte de la nébuleuse : la plus chère du set le plus récent qui a des cotes
+    vedette = None
+    for si_ in order_sets:
+        ks_ = [k for k in by_set[si_] if k.cote and img_url(k, l)]
+        if ks_:
+            vedette = max(ks_, key=lambda k: k.cote)
+            break
+    sc_txt, and_txt = SCAN_TXT[l]
+    neb = ''
+    if vedette:
+        neb = (f'<a class="neb" href="/#/scanner"><span class="cw"><img src="{e(img_url(vedette, l, "high"))}" width="245" height="342" alt="{e(vedette.names.get(l) or vedette.names.get("en") or "")}" onerror="this.remove()">'
+               f'<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="ln"></span></span>'
+               f'<span class="nl">{picto("scan")}{e(sc_txt)}</span></a>')
+    body = f'''<section class="hero2"><div class="htx"><h1>{e(t['h_home'])}</h1>
+<ul class="pitch pictos-acc">{''.join(f'<li>{picto(PITCH_PICTO[i])}<span>{e(x)}</span></li>' for i, x in enumerate(t['pitch']))}</ul>
+<p class="acts"><a class="cta big vert" href="/">{e(t['openapp'])}</a><a class="cta2" href="/#/testeur"><svg class="pico" viewBox="0 0 32 32" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{ANDROID}</svg>{e(and_txt)}</a></p></div>{neb}</section>
+<h2>{e(t['feat'])}</h2><ul class="feats">{''.join(f'<li><a href="{h}">{picto(FEAT_PICTO[i])}<span class="t">{e(n)}</span><span class="d">{e(d)}</span></a></li>' for i, (n, h, d) in enumerate(t['feats']))}</ul>
+<h2>{e(t['recent'])}</h2><ul class="tuiles">{''.join(set_tuile(si, l, len(by_set[si])) for si in recent)}</ul>
 <p><a href="/{l}/set/">{e(t['allsets'])} ›</a></p>
 <h2>{e(t['popular'])}</h2><ul class="cards cols">{''.join(f'<li><a href="{poke_path(d, l)}">{e(species_name[d][l])}</a><span class="m">{e(combien(t, len(species[d])))}</span></li>' for d in pop)}</ul>
 <p><a href="/{l}/pokemon/">{e(t['allpoke'])} ›</a></p>'''

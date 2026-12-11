@@ -13,7 +13,17 @@
   let pret = null;
   const script = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
   function modele() {
-    if (!pret) pret = (async () => { if (!window.nsfwjs) await script(BASE + 'nsfwjs.min.js'); return await window.nsfwjs.load(BASE + 'models/mobilenet_v2/', { size: 224 }); })().catch(() => null);
+    // Le tri est livré en trois fichiers : la bibliothèque, puis le modèle et ses poids (ils se rangent dans window.model et
+    // window.group1_shard1of1, où nsfwjs les prend quand on lui donne le NOM du modèle). Lui donner une adresse lui ferait
+    // chercher un model.json qui n'existe pas ici. Un échec n'est pas gardé : on réessaie à la publication suivante.
+    if (!pret) {
+      pret = (async () => {
+        if (!window.nsfwjs) await script(BASE + 'nsfwjs.min.js');
+        if (!window.model) await script(BASE + 'models/mobilenet_v2/model.min.js');
+        if (!window.group1_shard1of1) await script(BASE + 'models/mobilenet_v2/group1-shard1of1.min.js');
+        return await window.nsfwjs.load('MobileNetV2', { size: 224 });
+      })().catch(() => { pret = null; return null; });
+    }
     return pret;
   }
   function image(b) {
