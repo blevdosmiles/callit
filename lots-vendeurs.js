@@ -77,7 +77,7 @@
     const lk = lien(ebayHome() + '/');
     box.className = 'panel lv-p'; box.hidden = false;
     box.innerHTML = `<div class="lv-h"><b>${esc(F('Chez un même vendeur'))}</b>${seg}</div>${lignes}${vide}${plus}
-      <div class="lv-pied">${esc(F(grad ? 'En vert : au moins 15 % sous le prix moyen demandé pour la même note.' : 'En vert : au moins 15 % sous la cote.'))} ${esc(F('Annonces en cours, port en plus.'))}${lk.partner ? ' ' + esc(F('Liens partenaires.')) : ''}</div>`;
+      <div class="lv-pied">${esc(F(grad ? 'En vert : au moins 15 % sous le prix moyen demandé pour la même note.' : 'En vert : au moins 15 % sous la cote.'))} ${esc(F('Annonces en cours.'))}${lk.partner ? ' ' + esc(F('Liens partenaires.')) : ''}</div>`;
   }
 
   function fenetre(g) {
@@ -94,7 +94,7 @@
         ${!grad && x.id ? `<button type="button" class="lv-mes" data-ap-item="${esc(x.id)}" data-ap-key="${esc(x.c.key)}" title="${esc(F('Mesurer le centrage'))}" aria-label="${esc(F('Mesurer le centrage'))}">${icon('ruler', 18)}</button>` : ''}</div>`; }).join('')}
       <div class="lv-tot"><b>${esc(F('{0} cartes : {1}', g.cartes.length, eur(tot)))}</b>${pastille(g.p)}</div></div>
       <div class="lv-act"><a class="btn primary" href="${esc(lk.url)}" target="_blank" rel="noopener${lk.partner ? ' sponsored' : ''}">${esc(F('Voir ses annonces sur eBay'))} ↗</a><span class="small">${esc(linkTag(lk).replace(/^./, m => m.toUpperCase()))}</span></div>
-      <div class="small">${esc(F(grad ? '% : par rapport au prix moyen demandé sur eBay pour la même note. Port en plus.' : '% : par rapport à la cote. ↗ ↘ : la cote monte ou baisse depuis un mois. Règle : mesurer le centrage sur les photos du vendeur. Port en plus.'))}</div></div>`;
+      <div class="small">${esc(F(grad ? '% : par rapport au prix moyen demandé sur eBay pour la même note.' : '% : par rapport à la cote. ↗ ↘ : la cote monte ou baisse depuis un mois. Règle : mesurer le centrage sur les photos du vendeur.'))}</div></div>`;
     document.body.appendChild(d);
     d.addEventListener('close', () => setTimeout(() => d.remove(), 0));
     d.addEventListener('click', e => {

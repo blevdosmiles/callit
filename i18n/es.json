@@ -1,6 +1,6 @@
 {
-"% : par rapport au prix moyen demandé sur eBay pour la même note. Port en plus.": "%: frente al precio medio pedido en eBay para la misma nota. Envío aparte.",
-"% : par rapport à la cote. ↗ ↘ : la cote monte ou baisse depuis un mois. Règle : mesurer le centrage sur les photos du vendeur. Port en plus.": "%: frente a la cotización. ↗ ↘: la cotización sube o baja desde hace un mes. Regla: medir el centrado en las fotos del vendedor. Envío aparte.",
+"% : par rapport au prix moyen demandé sur eBay pour la même note.": "%: frente al precio medio pedido en eBay para la misma nota.",
+"% : par rapport à la cote. ↗ ↘ : la cote monte ou baisse depuis un mois. Règle : mesurer le centrage sur les photos du vendeur.": "%: frente a la cotización. ↗ ↘: la cotización sube o baja desde hace un mes. Regla: medir el centrado en las fotos del vendedor.",
 "% de la cote =": "% del precio =",
 "(1 carte sans cote, non comptée)": "(1 carta sin cotización, no contada)",
 "(CDLA Permissive 2.0). CallIt! n’a aucun lien commercial avec ces boutiques.": "(CDLA Permissive 2.0). CallIt! no tiene ningún vínculo comercial con estas tiendas.",
@@ -246,7 +246,7 @@
 "Annonce, port compris": "Anuncio, con envío",
 "Annonces eBay…": "Anuncios de eBay…",
 "Annonces en cours": "Anuncios activos",
-"Annonces en cours, port en plus.": "Anuncios actuales, envío aparte.",
+"Annonces en cours.": "Anuncios actuales.",
 "Annonces en {0}": "Anuncios en {0}",
 "Annuaire": "Directorio",
 "Annuler": "Cancelar",
