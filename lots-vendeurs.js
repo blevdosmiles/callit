@@ -5,7 +5,7 @@
    - Deux choix : Non gradées (comparées à la cote CallIt!) et Gradées PSA 8/9/10 (comparées au prix moyen DEMANDÉ
      sur eBay pour la même note : ce ne sont pas des ventes).
    - Pastille : verte à 15 % et plus sous le prix de référence, rouge à plus de 10 % au-dessus, grise entre les deux.
-   - Tendance de la cote sur 30 jours (q.dc, le même chiffre que la fiche) à côté de la cote, pour nuancer.
+   - Tendance de la cote sur 30 jours (q.dc, le même chiffre que la fiche) : flèche ↗ ↘ dans la pastille, pour nuancer.
    - « Mesurer le centrage » sur chaque carte non gradée : photos du vendeur (annonce-photos.js, rien n'est gardé).
    - Liens eBay partenaires (EPN), signalés. Aucun achat : l'appli ouvre seulement eBay.
    Fichier séparé de app.js : il réutilise ses fonctions (F, esc, eur, eurC, price, quote, cardName, setName, imgUrl…). */
@@ -19,17 +19,15 @@
   const enE = (v, cur) => (v == null ? null : enEur(v, cur));
   const pays = code => { if (!code) return ''; try { return new Intl.DisplayNames([LOCALE], { type: 'region' }).of(code) || code; } catch (e) { return code; } };
   const pct = (px, ref) => (px > 0 && ref > 0 ? px / ref - 1 : null);
-  function pastille(p) {
+  function pastille(p, fl) {
     if (p == null) return '';
     const d = Math.round(p * 100), k = p <= VERT ? 'ok' : p > ROUGE ? 'ko' : 'mid';
-    return `<span class="lv-pil ${k}">${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)} %</span>`;
+    return `<span class="lv-pil ${k}">${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)} %${fl ? ' ' + fl : ''}</span>`;
   }
-  // Tendance de la cote sur 30 jours, seulement quand elle bouge vraiment (5 % et plus)
-  function tendance(c) {
+  // Flèche dans la pastille quand la cote a bougé de 10 % et plus en 30 jours (q.dc, le même chiffre que la fiche)
+  function fleche(c) {
     const q = typeof quote === 'function' ? quote(c) : null;
-    if (!q || q.dc == null || Math.abs(q.dc) < 0.05) return '';
-    const d = Math.round(q.dc * 100);
-    return `<span class="lv-tend">${d > 0 ? '↗ +' : '↘ −'}${Math.abs(d)} % ${esc(F('en 30 j'))}</span>`;
+    return q && q.dc != null && Math.abs(q.dc) >= 0.10 ? (q.dc > 0 ? '↗' : '↘') : '';
   }
   const image = c => { try { return imgUrl(c, c.set.reg === 'ja' ? 'ja' : 'en', 'low'); } catch (e) { return ''; } };
 
@@ -83,19 +81,20 @@
   }
 
   function fenetre(g) {
+    // Fenêtre allégée (11/12/2026, « beaucoup d'information, pas très clair ») : par carte, le prix et une pastille ;
+    // la tendance de la cote devient une flèche dans la pastille ; une seule phrase d'explication en bas.
     const grad = L.mode === 'grad', lk = lien(`${ebayHome()}/sch/i.html?_ssn=${encodeURIComponent(g.u)}`);
     const tot = g.cartes.reduce((s, x) => s + x.px, 0);
     const d = document.createElement('dialog'); d.className = 'sheet lv-sheet';
-    const av = g.av ? `<span class="small">${esc(F('{0} % d’avis positifs ({1})', g.av.pc.toLocaleString(LOCALE), g.av.n.toLocaleString(LOCALE)))}</span>` : '';
-    d.innerHTML = `<div class="sheet-in"><div class="between lv-tete"><b class="lv-nom">${esc(g.u)}</b>${av}</div>
+    const sous = [g.pays ? pays(g.pays) : '', g.av ? F('{0} % d’avis positifs', g.av.pc.toLocaleString(LOCALE)) : ''].filter(Boolean).join(' · ');
+    d.innerHTML = `<div class="sheet-in"><div><div class="between lv-tete"><b class="lv-nom">${esc(g.u)}</b><button type="button" class="lv-x-btn" data-lv-fermer="1" aria-label="${esc(F('Fermer'))}">✕</button></div>${sous ? `<div class="small">${esc(sous)}</div>` : ''}</div>
       <div>${g.cartes.map(x => { const l = lien(x.url); return `<div class="lv-c${!grad && x.id ? ' mes' : ''}"><a class="lv-c-a" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}"><img src="${esc(image(x.c))}" alt="" loading="lazy">
         <span class="lv-m"><b class="lv-cn"><span>${esc(cardName(x.c))}</span>${x.note ? `<span class="lv-note">PSA ${x.note}</span>` : ''}</b><span>${esc(setName(x.c.set))} · ${esc(x.c.num)}</span></span>
-        <span class="lv-x"><b class="num">${esc(eur(x.px))}</b><span class="lv-l2">${pastille(x.p)}${x.ref ? `<span>${esc(grad ? F('moy. {0}', eur(x.ref)) : F('cote {0}', eurC(x.ref)))}</span>` : ''}</span>${grad ? '' : tendance(x.c)}</span><span class="lv-chev" aria-hidden="true">↗</span></a>
+        <span class="lv-x"><b class="num">${esc(eur(x.px))}</b><span class="lv-l2">${pastille(x.p, grad ? '' : fleche(x.c))}</span></span></a>
         ${!grad && x.id ? `<button type="button" class="lv-mes" data-ap-item="${esc(x.id)}" data-ap-key="${esc(x.c.key)}">${esc(F('Mesurer le centrage'))}</button>` : ''}</div>`; }).join('')}
-      <div class="lv-tot"><b>${esc(F('{0} cartes : {1}', g.cartes.length, eur(tot)))}</b><span class="lv-l2">${pastille(g.p)}<span class="small">${esc(F(grad ? 'par rapport à la moyenne' : 'par rapport à la cote'))}</span></span></div></div>
+      <div class="lv-tot"><b>${esc(F('{0} cartes : {1}', g.cartes.length, eur(tot)))}</b>${pastille(g.p)}</div></div>
       <div class="lv-act"><a class="btn primary" href="${esc(lk.url)}" target="_blank" rel="noopener${lk.partner ? ' sponsored' : ''}">${esc(F('Voir ses annonces sur eBay'))} ↗</a><span class="small">${esc(linkTag(lk).replace(/^./, m => m.toUpperCase()))}</span></div>
-      <div class="small">${esc(F(grad ? 'Port en plus. « moy. » : prix moyen demandé sur eBay pour la même note, pas un prix de vente.' : 'Port en plus. Le centrage se mesure sur les photos du vendeur. Tu peux aussi lui proposer un prix pour le lot et payer le port une seule fois.'))}</div>
-      <button type="button" class="btn soft lv-fermer" data-lv-fermer="1">${esc(F('Fermer'))}</button></div>`;
+      <div class="small">${esc(F(grad ? '% : par rapport au prix moyen demandé sur eBay pour la même note. Port en plus.' : '% : par rapport à la cote. ↗ ↘ : la cote monte ou baisse depuis un mois. Port en plus.'))}</div></div>`;
     document.body.appendChild(d);
     d.addEventListener('close', () => setTimeout(() => d.remove(), 0));
     d.addEventListener('click', e => {

@@ -40,3 +40,5 @@
 .lv-cn .lv-note { flex: none; }
 .lv-tete { gap: 10px; }
 .lv-tete .small { white-space: nowrap; flex: none; }
+.lv-x-btn { border: 0; background: var(--chip); color: var(--ink); width: 36px; height: 36px; border-radius: 50%; font-size: 15px; cursor: pointer; flex: none; }
+.lv-tot { align-items: center; }
