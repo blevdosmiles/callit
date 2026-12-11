@@ -40,7 +40,7 @@
 .qz-q { display: flex; flex-direction: column; gap: 10px; padding-bottom: 24px; }
 .qz-tete { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
 .qz-question { font-family: var(--serif); font-weight: 700; font-size: 22px; line-height: 1.2; margin: 6px 0 0; text-align: center; }
-.qz-scene { display: flex; justify-content: center; }
+.qz-scene { display: flex; justify-content: center; align-items: flex-start; }
 .qz-cadre { position: relative; width: min(246px, 62vw); aspect-ratio: 63 / 88; }
 .qz-carte { position: absolute; inset: 3.6% 3.6%; border-radius: 4.5% / 3.2%; overflow: hidden; box-shadow: 0 10px 26px rgba(0,0,0,.22); background: var(--soft); }
 .qz-carte .cimg { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
@@ -111,6 +111,7 @@ p.qz-apres { justify-content: center; }
   .qz-question { text-align: left; font-size: 28px; }
   .qz-scene, .qz-duo { grid-area: scene; }
   .qz-scene { justify-content: flex-end; }
+  .qz-scene { align-self: start; }
   .qz-cadre { width: 340px; }
   .qz-bas { grid-area: bas; align-self: start; }
   .qz-duo { max-width: 460px; justify-self: end; width: 100%; }
@@ -144,3 +145,9 @@ details.qz-recap .qz-fiche { background: var(--soft); margin: 0 0 12px; }
   border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--line), 0 12px 30px rgba(0,0,0,.35); }
 .qz-mot { color: var(--muted); font-size: var(--t-s); }
 @media (max-width: 899px) { .qz-suite p { padding-right: 46px; } }
+
+/* Réaction dessinée à côté de la petite phrase */
+.qz-reac { width: 64px; height: 64px; flex: none; margin: -10px 0; image-rendering: pixelated; animation: qz-pop .28s cubic-bezier(.2,.9,.3,1.4); }
+@keyframes qz-pop { from { transform: scale(.4) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .qz-reac { animation: none; } }
+@media (min-width: 900px) { .qz-reac { width: 76px; height: 76px; } }

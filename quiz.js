@@ -318,10 +318,20 @@
     "Plus que {2} marches avant la légende."
     ]
     };
+  // Réactions dessinées pour CallIt! (pixel art, img/quiz/), une liste par moment de la série.
+  const REACTIONS = {"okDebut": ["chat-cool", "chat-vibe", "chat-poli", "renard-clin"], "okRetour": ["beagle-ouf", "chat-tempe", "hibou-reveil", "mouton-ouf"], "ok2": ["chat-bongo", "capybara-stonks", "corgi-diplome"], "ok3": ["chien-fier", "shiba-regard", "singe-detective", "chevre-couronne"], "ok4": ["lion-en-feu", "shiba-muscle", "chat-cerveau-galaxie", "chat-yeux-laser"], "perfect": ["carte-qui-transpire", "chien-deux-boutons", "chien-panik", "suricate-apnee"], "koDebut": ["chat-tout-va-bien", "chat-huh", "pigeon-perdu", "paresseux-banane"], "koChute": ["hamster-choque", "singe-gene", "chat-verre", "phoque-facepalm"], "ko2": ["chat-pleure-pouce", "shiba-triste", "chiot-couverture", "lama-blase"], "ko3": ["chat-calcule", "chat-choque", "chat-salade", "raton-poubelle", "poisson-vide"], "fin": ["chevre-couronne"]};
+  function reaction(k, premiere) {
+    const L = REACTIONS[k] || []; if (!L.length) return '';
+    P.vus = P.vus || [];
+    const libres = L.filter(n => !P.vus.includes(n)), choix = libres.length ? libres : L;
+    const n = premiere && libres.includes(L[0]) ? L[0] : choix[Math.floor(Math.random() * choix.length)];
+    P.vus.push(n);
+    return n;
+  }
   function petitMot(ok) {
     let serie = 0;
     for (let i = P.rep.length - 1; i >= 0 && P.rep[i].ok === ok; i--) serie++;
-    if (ok && serie === P.qs.length) return F('Sans faute. Respect.');
+    if (ok && serie === P.qs.length) { P.image = reaction('fin'); return F('Sans faute. Respect.'); }
     const premiere = P.rep.length === 1;
     const reste = P.qs.length - P.rep.length;
     // Que des bonnes réponses et plus que 1 à 3 questions : le sans-faute est en vue.
@@ -330,8 +340,10 @@
     P.dits = P.dits || [];
     const L = MOTS[k], libres = L.filter(m => !P.dits.includes(m)), choix = libres.length ? libres : L;
     // La toute première phrase d'une série forte reste celle de Jérémie.
-    const m = !P.dits.some(d => L.includes(d)) && (k === 'ok3' || k === 'ok4' || k === 'ko2' || k === 'ko3') ? L[0] : choix[Math.floor(Math.random() * choix.length)];
+    const force = !P.dits.some(d => L.includes(d)) && (k === 'ok3' || k === 'ok4' || k === 'ko2' || k === 'ko3');
+    const m = force ? L[0] : choix[Math.floor(Math.random() * choix.length)];
     P.dits.push(m);
+    P.image = reaction(k, force && m === L[0]);
     return F(m, serie, GI.name, reste);
   }
   function suivante() {
@@ -443,7 +455,7 @@
       }).join('')}</div>`;
     }
     const apres = rep
-      ? `<div class="qz-apres"><div class="qz-suite"><button class="btn primary" data-qz="suivante">${esc(P.i + 1 >= P.qs.length ? F('Voir mon score') : F('Suivante'))}</button><p>${derniere.ok ? `<b class="gain">${esc(q.x > 1 ? F('Points doublés.') : F('Bonne réponse.'))}</b>` : `<b class="loss">${esc(F('Raté.'))}</b>`}${P.mot ? ` <span class="qz-mot">${esc(P.mot)}</span>` : ''}</p></div>${liens(q.t === 'cote' ? q.opts.map(o => o.c) : q.cartes, q.t, q.dex)}</div>`
+      ? `<div class="qz-apres"><div class="qz-suite"><button class="btn primary" data-qz="suivante">${esc(P.i + 1 >= P.qs.length ? F('Voir mon score') : F('Suivante'))}</button>${P.image ? `<img class="qz-reac" src="img/quiz/${P.image}.png" alt="" width="64" height="64">` : ''}<p>${derniere.ok ? `<b class="gain">${esc(q.x > 1 ? F('Points doublés.') : F('Bonne réponse.'))}</b>` : `<b class="loss">${esc(F('Raté.'))}</b>`}${P.mot ? ` <span class="qz-mot">${esc(P.mot)}</span>` : ''}</p></div>${liens(q.t === 'cote' ? q.opts.map(o => o.c) : q.cartes, q.t, q.dex)}</div>`
       : `<div class="qz-valider"><button class="btn primary" data-qz="valider"${P.sel < 0 ? ' disabled' : ''}>${esc(F('Valider'))}</button>${q.x > 1 ? `<span class="small">${esc(F('Question difficile : points doublés.'))}</span>` : ''}</div>`;
     return `<div class="top">${fermer}<h1 class="title">${esc(titre)}</h1><span class="qz-score">${esc(nb(total))}</span></div>
       <div class="pad qz-etapes" aria-label="${esc(F('Question {0} sur {1}', P.i + 1, P.qs.length))}">${etapes}</div>
