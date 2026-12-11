@@ -211,8 +211,8 @@
     const cards = favCards(one ? [one] : fs, one ? 60 : 24);
     return `<div class="top">${backBtn()}<h1 class="title">${esc(tr(title)).replace(/ ([?!:])/g, '&nbsp;$1')}</h1></div>
     <div class="pad" style="margin-top:6px">${favChips()}
-    <div class="note" style="margin-top:14px">${esc(tr(sub))} ${esc(tr('Facultatif : tu peux passer.'))}</div></div>
-    ${fs.length ? `<div class="pad" style="margin-top:18px">${favEbayRows(one ? [one] : fs)}</div>
+    <div class="note" style="margin-top:14px">${GAME === 'sport' ? esc(tr(sub)) + ' ' : ''}${esc(tr('Facultatif : tu peux passer.'))}</div></div>
+    ${fs.length ? `${GAME === 'sport' ? `<div class="pad" style="margin-top:18px">${favEbayRows(one ? [one] : fs)}</div>` : ''}
     ${cards.length ? `<div class="sect between"><h2 class="h2">${esc(one ? (favLabel(one)) : tr('Leurs cartes'))}</h2><span class="sub">${esc(tr('que tu n’as pas encore'))}</span></div><div class="grid">${cards.map(c => tile(c, { meta: setName(c.set) + (price(c) ? ' · ' + eurC(price(c)) : '') })).join('')}</div>` : ''}
     <div class="pad small" style="margin-top:14px">${esc(tr('Tes préférés restent sur cet appareil. Ils ne sont jamais vendus.'))}</div>`
     : `<div class="pad small" style="margin-top:14px">${esc(tr('Touche un nom pour l’ajouter. Tu pourras changer quand tu veux.'))}</div>`}
