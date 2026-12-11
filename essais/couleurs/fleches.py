@@ -8,6 +8,7 @@ P, V, R, RC = X.P, X.V, X.R, X.P.RC
 FO = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 18)
 FP = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 13)
 JAUNE = (255, 214, 10)
+MAX_FL = int(os.environ.get('MAX_FL', 3))
 def bandes(a, b):  # suites de lignes où le même élément continue de a (bord droit) à b (bord gauche)
     da, gb = RC.bord(R[a]['id'], 'd'), RC.bord(R[b]['id'], 'g')
     ok = (da == gb) & (da >= 0); out, k = [], 0
@@ -43,11 +44,14 @@ def dessiner(g, L, C, titre, f, etages=None):
         for c in range(1, C):
             a, b = g[r*C+c-1], g[r*C+c]; bs, nl = bandes(a, b)
             if not bs: continue
-            n += 1
-            k0, k1, e = max(bs, key=lambda t: t[1] - t[0])  # la plus longue bande : une flèche par voisinage
-            y = 45 + r*H + 3 + (H-6) * (.10 + .37 * ((k0 + k1) / 2 + .5) / nl)
-            xb = 15 + c*W
-            fleche(d, xb - 70, xb + 70, y, RC.FR[e])
+            par = {}  # v32 (Jérémie 11/12) : une flèche par élément différent (3 max), avec la part du bord commun en %
+            for k0, k1, e in bs: par.setdefault(e, []).append((k0, k1))
+            for e, bb in sorted(par.items(), key=lambda t: -sum(k1 - k0 + 1 for k0, k1 in t[1]))[:MAX_FL]:
+                n += 1; k0, k1 = max(bb, key=lambda t: t[1] - t[0])
+                pct = round(100 * sum(k1 - k0 + 1 for k0, k1 in bb) / nl)
+                y = 45 + r*H + 3 + (H-6) * (.10 + .37 * ((k0 + k1) / 2 + .5) / nl)
+                xb = 15 + c*W
+                fleche(d, xb - 70, xb + 70, y, f'{RC.FR[e]} {pct} %' if MAX_FL > 1 else RC.FR[e])
     d.text((18, 12), f'{titre} · {C}x{L} · {n} raccords dessinés', fill='white', font=FO); im.save(f, quality=88)
     print(titre, C, L, n, [R[i]['en'] for i in g], flush=True)
 X.dessiner = dessiner
