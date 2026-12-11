@@ -484,7 +484,7 @@
     const sur10 = Math.round(res.bonnes * 10 / Math.max(1, res.n));
     const [, imgs, L] = FIN.find(f => sur10 >= f[0]);
     let h = 0; for (const ch of res.jour + res.score + res.ms) h = (h * 31 + ch.charCodeAt(0)) >>> 0; // même phrase à chaque affichage
-    return { img: imgs[h % imgs.length], mot: F(L[(h >> 3) % L.length], GI.name) };
+    return { img: imgs[h % imgs.length], mot: F(L[(h >> 3) % L.length], GI.name), ton: sur10 >= 10 ? 'or' : sur10 >= 6 ? 'vert' : sur10 >= 4 ? 'gris' : 'rouge' };
   }
   function vueResultat(res, enDirect) {
     const grille = res.rep.map(ok => `<i class="${ok ? '' : 'ko'}"></i>`).join('');
@@ -499,10 +499,10 @@
     chargerClassement();
     return `${entete(defi ? F('Défi du jour') : F('Entraînement'), `<button class="iconbtn" data-qz="accueil" data-back aria-label="Retour">${icon('back')}</button>`)}
       <div class="pad qz-corps">
-        <div class="panel qz-bloc"><div class="qz-fin ${res.bonnes * 2 >= res.n ? 'ok' : 'ko'}"><img class="qz-reac" src="reactions-quiz/${fdp.img}.png" alt="" onerror="this.remove()" width="88" height="88"><div><div class="qz-tot"><b>${esc(nb(res.score))}</b><span class="small">${esc(F('points'))}</span></div><p class="qz-mot">${esc(fdp.mot)}</p></div></div>
+        <div class="panel qz-bloc qz-res"><figure class="qz-rc ${fdp.ton}" aria-label="${esc(F('{0} sur {1}', res.bonnes, res.n))}"><div class="qz-rc-haut"><b>${esc(defi ? F('Défi du jour') : F('Entraînement'))}</b><span>${esc(res.bonnes + '/' + res.n)}</span></div><div class="qz-rc-art"><img src="reactions-quiz/${fdp.img}.png" alt="" onerror="this.remove()" width="128" height="128"></div><figcaption>${esc(fdp.mot)}</figcaption><div class="qz-rc-bas"><span>${esc(GI.name)}</span><span>${esc(res.jour.split('-').reverse().slice(0, 2).join('/'))}</span></div></figure>
+          <div class="qz-res-info"><div class="qz-tot"><b>${esc(nb(res.score))}</b><span class="small">${esc(F('points'))}</span><span class="small qz-tps">${esc((res.ms / 1000).toFixed(1).replace('.', ',') + ' s')} ${esc(F('par réponse'))}</span></div>
           <div class="qz-grille" aria-hidden="true">${grille}</div>
-          <div class="qz-faits"><div><b>${esc(F('{0} sur {1}', res.bonnes, res.n))}</b>${esc(F('bonnes réponses'))}</div><div><b>${esc((res.ms / 1000).toFixed(1).replace('.', ',') + ' s')}</b>${esc(F('par réponse'))}</div></div>
-          <div class="qz-ligne-btn">${defi ? `<button class="btn primary" data-qz="partager">${esc(F('Partager mon score'))}</button><button class="btn" data-qz="accueil">${esc(F('M’entraîner'))}</button>` : `<button class="btn primary" data-qz="entrainement">${esc(F('Rejouer'))}</button><button class="btn" data-qz="accueil">${esc(F('Quiz'))}</button>`}</div></div>
+          <div class="qz-ligne-btn">${defi ? `<button class="btn primary" data-qz="partager">${esc(F('Partager mon score'))}</button><button class="btn" data-qz="accueil">${esc(F('M’entraîner'))}</button>` : `<button class="btn primary" data-qz="entrainement">${esc(F('Rejouer'))}</button><button class="btn" data-qz="accueil">${esc(F('Quiz'))}</button>`}</div></div></div>
         ${recap ? `<div class="panel qz-bloc"><h2 class="h2">${esc(F('Tes réponses'))}</h2>${recap}</div>` : ''}
         ${defi ? blocClassement(false) + `<p class="small" style="text-align:center;margin:0">${esc(F('Prochain défi dans {0}.', avant()))}</p>` : ''}
       </div>${tabs('quiz')}`;

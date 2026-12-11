@@ -166,8 +166,26 @@ details.qz-recap .qz-fiche { background: var(--soft); margin: 0 0 12px; }
 @media (prefers-reduced-motion: reduce) { .qz-reac { animation: none; } }
 @media (min-width: 900px) { .qz-reac { width: 76px; height: 76px; } }
 
-/* Fin de partie : réaction + score + petite phrase */
-.qz-fin { display: flex; align-items: center; gap: 14px; }
-.qz-fin .qz-reac { width: 88px; height: 88px; margin: 0; }
-.qz-fin .qz-mot { margin: 4px 0 0; font-size: var(--t-m); color: var(--ink); opacity: .8; }
-.qz-set { width: 100%; max-width: 420px; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--t-m); }
+/* Fin de partie : le résultat présenté comme une carte à collectionner (réaction en illustration, phrase en texte d'ambiance) */
+.qz-res { display: flex; gap: 20px; align-items: center; }
+.qz-res-info { flex: 1; min-width: 0; }
+.qz-rc { --rc: var(--muted); flex: none; width: 168px; aspect-ratio: 63 / 88; margin: 0; padding: 8px; border-radius: 12px; display: flex; flex-direction: column; gap: 6px;
+  background: color-mix(in srgb, var(--rc) 22%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc) 45%, transparent), 0 8px 22px rgba(0,0,0,.16);
+  transform: rotate(-2.5deg); animation: qz-tire .5s cubic-bezier(.2,.9,.3,1.25); }
+.qz-rc.vert { --rc: var(--gain); } .qz-rc.rouge { --rc: var(--loss); } .qz-rc.gris { --rc: #8a8f98; }
+.qz-rc.or { --rc: #c9a227; background: linear-gradient(135deg, #f6e7a8, #d9b54a 40%, #fff3c4 55%, #c99a2e); }
+.qz-rc-haut, .qz-rc-bas { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: 0 2px; }
+.qz-rc-haut b { font: 700 12px/1.2 var(--serif); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qz-rc-haut span { font: 700 15px/1 var(--serif); color: var(--ink); font-variant-numeric: tabular-nums; }
+.qz-rc-art { flex: 1; min-height: 0; display: grid; place-items: center; border-radius: 6px; background: var(--surface);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--rc) 60%, var(--surface)); overflow: hidden; }
+.qz-rc-art img { width: 100%; max-width: 112px; height: auto; image-rendering: pixelated; }
+.qz-rc figcaption { font-size: 10.5px; line-height: 1.28; font-style: italic; color: var(--ink); opacity: .85; padding: 0 2px; min-height: 2.6em;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.qz-rc-bas span { font-size: 9.5px; color: var(--ink); opacity: .6; }
+.qz-rc.or .qz-rc-haut b, .qz-rc.or .qz-rc-haut span, .qz-rc.or figcaption, .qz-rc.or .qz-rc-bas span { color: #3b2a05; }
+@keyframes qz-tire { from { transform: translateY(18px) rotate(4deg) scale(.92); opacity: 0; } to { transform: rotate(-2.5deg); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .qz-rc { animation: none; } }
+@media (max-width: 520px) { .qz-res { flex-direction: column; align-items: stretch; } .qz-rc { align-self: center; width: 176px; } }
+@media (min-width: 900px) { .qz-rc { width: 200px; } .qz-rc figcaption { font-size: 12px; } }
+.qz-tps { margin-left: auto; }
