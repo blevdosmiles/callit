@@ -881,7 +881,7 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 .home-games button { flex: none; }
 .home-games button.busy { opacity: .6; }
 /* Bandeau « compte » sous la vitrine : une ligne */
-.banner.short { padding: 8px 8px 8px 16px; }
+.banner.short { padding: 14px 12px 14px 16px; }
 .banner.short .iconbtn { width: var(--h-s); height: var(--h-s); }
 
 /* Ma vitrine : 3 cartes encadrées au mur et un néon, comme la salle 3D (mêmes néons et écritures).
@@ -1426,3 +1426,21 @@ body:has(.sl)::before, body:has(.sl)::after { background: #0e100f; } /* salle 3D
 .rg-jeux .mj .chip { border: 1.5px solid var(--line); background: transparent; }
 .rg-jeux .mj .chip.on { border-color: var(--ink); background: var(--ink); }
 .rg-row select { max-width: 52%; min-width: 0; }
+/* « Carte courbée ? » replié (11/12/2026) */
+details.ctr-courbe > summary { list-style: none; cursor: pointer; align-items: center; }
+details.ctr-courbe > summary::-webkit-details-marker { display: none; }
+details.ctr-courbe > summary .h2 { margin: 0; font-size: var(--t-l); }
+details.ctr-courbe > summary .ctr-courbe-mm { margin-left: auto; }
+.ctr-courbe-voir { font-size: var(--t-s); font-weight: 600; color: var(--muted); white-space: nowrap; }
+.ctr-courbe-voir::after { content: ' ▾'; }
+details.ctr-courbe[open] .ctr-courbe-voir::after { content: ' ▴'; }
+details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
+/* Bandeau « Garde ta collection en sécurité » (11/12/2026) */
+.banner.acct-b { position: relative; flex-direction: column; align-items: stretch; gap: 12px; padding: 16px 18px; }
+.acct-t { display: flex; flex-direction: column; gap: 4px; padding-right: 28px; }
+.acct-t b { line-height: 1.25; }
+.acct-pied { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.acct-lien { color: inherit; font-size: var(--t-s); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.acct-pied .btn { flex: none; white-space: nowrap; }
+.acct-x { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: none; color: var(--muted); opacity: .6; display: grid; place-items: center; cursor: pointer; }
+.acct-x:hover, .acct-x:focus-visible { opacity: 1; background: var(--soft2); }
