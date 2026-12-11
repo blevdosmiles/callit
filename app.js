@@ -3177,6 +3177,8 @@ function startCta() {
 const VT_MURS = { vert: ['#2d4239', 'Vert sapin'], nuit: ['#262c3b', 'Bleu nuit'], ardoise: ['#3a3f47', 'Ardoise'], taupe: ['#4b4540', 'Taupe'], terracotta: ['#5a3a30', 'Terracotta'], bordeaux: ['#4a2328', 'Bordeaux'], creme: ['#cfc6b6', 'Crème'] };
 const VT_NEONS = { rose: ['#ff2a8a', 'Rose'], bleu: ['#22b4ff', 'Bleu'], violet: ['#9b5cff', 'Violet'], ambre: ['#ffb347', 'Ambre'], vert: ['#2dff9a', 'Vert'], rouge: ['#ff3a2e', 'Rouge'], blanc: ['#fff1dc', 'Blanc'] };
 const VT_ECRITURES = ['script', 'baton', 'manuscrite'];
+// Effet du néon : une couleur (uni), une couleur par lettre (mosaïque), couleurs qui glissent de lettre en lettre (vague), tout le néon qui change doucement (fondu)
+const VT_EFFETS = [['uni', 'Uni'], ['mosaique', 'Mosaïque'], ['vague', 'Vague'], ['fondu', 'Fondu']];
 // Cadres : la forme, puis les matières qu'elle accepte (la première par défaut). Plexi, toploader, slab et néon n'en ont pas.
 const VT_MATIERES = { noyer: 'Noyer', chene: 'Chêne', noir: 'Noir', blanc: 'Blanc', dore: 'Doré', argent: 'Argent' };
 const VT_BOIS = Object.keys(VT_MATIERES);
@@ -3193,6 +3195,7 @@ const vtCfg = () => {
   if (!VT_MURS[c.mur]) c.mur = 'vert';
   if (!VT_NEONS[c.couleur]) c.couleur = 'rose';
   if (!VT_ECRITURES.includes(c.ecriture)) c.ecriture = 'script';
+  if (!VT_EFFETS.some(e => e[0] === c.effet)) c.effet = 'uni';
   if (!Array.isArray(c.cartes)) c.cartes = [];
   // Les 3 cadres, de gauche à droite : chacun sa forme, sa matière et, pour le cadre néon, sa couleur ('' = celle du néon du haut)
   const old = Array.isArray(c.cadres) ? c.cadres : [];
@@ -3225,7 +3228,13 @@ function vtFitNeon(root) {
   fit(); if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(fit);
 }
 let vtFitT = 0; window.addEventListener('resize', () => { clearTimeout(vtFitT); vtFitT = setTimeout(() => vtFitNeon(), 120); });
-const vtNeonHtml = cfg => (cfg.neon ? esc(cfg.neon) : '<span class="marque"><span class="call">Call</span><span class="it">It!</span></span>');
+// Avec un effet, chaque lettre a sa case (sa couleur, son décalage) ; le « It! » de CallIt! reste toujours vert
+const vtLettres = t => [...t].map((ch, i) => ch === ' ' ? ' ' : `<span class="l" style="--i:${i}">${esc(ch)}</span>`).join('');
+const vtNeonHtml = cfg => {
+  const fx = cfg.effet && cfg.effet !== 'uni';
+  if (cfg.neon) return fx ? vtLettres(cfg.neon) : esc(cfg.neon);
+  return `<span class="marque"><span class="call">${fx ? vtLettres('Call') : 'Call'}</span><span class="it">It!</span></span>`;
+};
 // La matière vraiment utilisée : celle choisie si ce cadre l'accepte, sinon sa première (aucune pour le plexi, le toploader, le slab et le néon)
 const vtMat = (cadre, m) => { const ok = VT_CADRES[cadre][1]; return ok.includes(m) ? m : ok[0] || ''; };
 const vtDeco = f => { const m = vtMat(f.cadre, f.matiere); return `m-${f.cadre}${m ? ' x-' + m : ''}`; };
@@ -3243,7 +3252,7 @@ function vtFrames(picks, cfg, cible) {
   return picks.map((x, i) => vtFrame(x, cfg.cadres[i], cfg, { s: big >= 0 && i !== big, cible: cible === i })).join('');
 }
 const vtClair = (cfg, fond = cfg.fond) => vtTeinte(fond) && cfg.mur === 'creme';
-const vtClass = cfg => `vt vn p-${cfg.ecriture} f-${cfg.fond}${vtClair(cfg) ? ' clair' : ''}${cfg.infos ? '' : ' sans-infos'}`;
+const vtClass = cfg => `vt vn p-${cfg.ecriture}${cfg.effet && cfg.effet !== 'uni' ? ' e-' + cfg.effet : ''} f-${cfg.fond}${vtClair(cfg) ? ' clair' : ''}${cfg.infos ? '' : ' sans-infos'}`;
 const vtVars = cfg => `--mur:${VT_MURS[cfg.mur][0]};--neon:${VT_NEONS[cfg.couleur][0]}`;
 let vtT0 = 0; // le néon s'allume une fois, à la première ouverture de l'accueil (l'écran peut être refait pendant ce temps)
 function vitrine() {
@@ -3297,7 +3306,8 @@ function openVitrine() {
       const txt = esc(dr.neon || 'CallIt!');
       return `<label class="mv-row"><b class="mv-lab">Texte</b><input class="mv-in" data-vt="neon" value="${esc(dr.neon)}" placeholder="CallIt!" maxlength="16" autocomplete="off" aria-label="Texte du néon"></label>
       <div class="mv-dots" role="radiogroup" aria-label="Couleur du néon">${Object.entries(VT_NEONS).map(([k, [c, n]]) => `<button class="mv-dot${k === dr.couleur ? ' on' : ''}" style="--c:${c}" ${radio('couleur', k, k === dr.couleur, n)}</button>`).join('')}</div>
-      <div class="face mv-pol" role="group" aria-label="Écriture du néon">${VT_ECRITURES.map(k => `<button class="mv-p-${k}" data-vt="ecriture" data-v="${k}" aria-pressed="${k === dr.ecriture}" data-noi18n>${txt}</button>`).join('')}</div>`;
+      <div class="face mv-pol" role="group" aria-label="Écriture du néon">${VT_ECRITURES.map(k => `<button class="mv-p-${k}" data-vt="ecriture" data-v="${k}" aria-pressed="${k === dr.ecriture}" data-noi18n>${txt}</button>`).join('')}</div>
+      <div class="face mv-effets" role="group" aria-label="Effet du néon">${VT_EFFETS.map(([k, n]) => `<button data-vt="effet" data-v="${k}" aria-pressed="${k === dr.effet}">${n}</button>`).join('')}</div>`;
     }
     if (vtTab === 'cadre') {
       if (cible !== 'tous' && !picks[cible]) cible = 'tous';
@@ -3368,7 +3378,7 @@ function openVitrine() {
     else if (['cadre', 'matiere', 'tube'].includes(k)) { // le cadre choisi, ou les 3 ; « Tous » sert aussi de réglage par défaut
       for (const i of cible === 'tous' ? [0, 1, 2] : [cible]) dr.cadres[i][k] = v;
       if (cible === 'tous' && k !== 'tube') dr[k] = v;
-    } else if (['couleur', 'ecriture', 'fond', 'mur'].includes(k)) dr[k] = v;
+    } else if (['couleur', 'ecriture', 'effet', 'fond', 'mur'].includes(k)) dr[k] = v;
     else return;
     preview(k === 'mode'); draw();
     const f = d.querySelector(`[data-vt="${k}"][data-v="${v}"]`); if (!f) return;
