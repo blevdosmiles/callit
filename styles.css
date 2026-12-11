@@ -1032,6 +1032,16 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 @keyframes vn-halo { 0% { opacity: 0; } 18% { opacity: .9; } 26% { opacity: .1; } 36% { opacity: 1; } 46% { opacity: .4; } 56% { opacity: 1; } 78% { opacity: .7; } 88%, 100% { opacity: 1; } }
 .vt.vn-on .vn-txt, .vt.vn-on .m-neon .vn-bord::before { animation: vn-allume 1.1s steps(1, end) var(--vn-delay, 0ms) both; }
 .vt.vn-on .vn-wall::before { animation: vn-halo 1.1s steps(1, end) var(--vn-delay, 0ms) both; }
+/* Effets du néon (onglet Néon de « Ma vitrine ») : chaque lettre (.l) a sa propre lueur ; le « It! » vert n'est jamais touché */
+.vn-txt .l { display: inline-block; }
+.e-mosaique .vn-txt .l { color: color-mix(in srgb, var(--n) 28%, #fff); text-shadow: 0 0 1px rgba(255,255,255,.95), 0 0 4px var(--n), 0 0 9px var(--n), 0 0 20px var(--n), 0 0 42px color-mix(in srgb, var(--n) 65%, transparent); }
+.e-mosaique .vn-txt .l:nth-child(5n+1) { --n: #ff2a8a; } .e-mosaique .vn-txt .l:nth-child(5n+2) { --n: #ffb347; } .e-mosaique .vn-txt .l:nth-child(5n+3) { --n: #2dff9a; }
+.e-mosaique .vn-txt .l:nth-child(5n+4) { --n: #22b4ff; } .e-mosaique .vn-txt .l:nth-child(5n) { --n: #9b5cff; }
+.vt.vn.clair.e-mosaique .vn-txt .l { color: color-mix(in srgb, var(--n) 55%, #fff); }
+.e-vague .vn-txt .l { animation: vn-teinte 6s linear infinite; animation-delay: calc(var(--i) * -.45s); }
+.e-fondu .vn-txt .l { animation: vn-teinte 12s linear infinite; }
+@keyframes vn-teinte { to { filter: hue-rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .e-vague .vn-txt .l, .e-fondu .vn-txt .l { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .vt.vn-on .vn-txt, .vt.vn-on .m-neon .vn-bord::before, .vt.vn-on .vn-wall::before { animation: none; } .vn-frame { transition: none; } }
 /* Sans la valeur de la collection (le réglage par défaut) : rien que le mur, un peu plus d'espace sous les cadres */
 .vt.sans-infos .vt-foot { display: none; }
@@ -1071,6 +1081,7 @@ dialog.vt-sheet::backdrop { background: rgba(22,22,26,.12); } /* le mur reste bi
 .mv-dot::after { content: ''; position: absolute; inset: -6px; }
 .mv-dot.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink), 0 0 12px var(--c); }
 .mv-pol button { flex: 1; min-width: 0; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; }
+.mv-effets button { flex: 1; min-width: 0; padding: 0 6px; }
 .mv-p-script { font: 400 24px/1 Sacramento, cursive !important; }
 .mv-p-baton { font: 400 17px/1 "Tilt Neon", sans-serif !important; }
 .mv-p-manuscrite { font: 600 20px/1 Caveat, cursive !important; }
