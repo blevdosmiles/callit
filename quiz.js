@@ -183,19 +183,131 @@
     P.mot = petitMot(ok);
     redraw();
   }
-  const MOTS_OK = ['Œil de collectionneur.', 'Tu dors avec tes classeurs ?', 'Même pas besoin de la loupe.', 'Propre, comme une carte sous sleeve.', 'Niveau gradé 10.', 'Ton classeur est fier de toi.', 'Encyclopédie ambulante.', 'Pas une égratignure.', 'Les autres peuvent trembler.', 'Tu l’as vue venir de loin.'];
-  const MOTS_KO = ['Même un PSA 1 a ses fans.', 'On dira que c’était un test.', 'Celle-là n’était pas dans ton classeur.', 'Ça arrive aux meilleurs.', 'Retourne ouvrir quelques boosters.', 'La prochaine est pour toi.', 'Ton classeur n’a rien vu.', 'Une petite rayure sur le score.', 'Le booster ne l’avait pas vue venir non plus.', 'On respire et on continue.'];
-  // Petite phrase après chaque réponse : jamais la même deux fois dans une partie.
+  // Petites phrases après chaque réponse : une dizaine par moment de la série (début, retour, 2, 3, 4 et plus ; même chose pour les ratées).
+  // {0} = nombre d’affilée, {1} = nom du jeu.
+  const MOTS = {
+    "okDebut": [
+    "Ok, ça commence bien.",
+    "Premier essai, première réussite.",
+    "On sent que t’as révisé.",
+    "Échauffement réussi.",
+    "Ça démarre fort.",
+    "Joli, on sent le collectionneur.",
+    "Pas mal pour un début.",
+    "Toi, tu connais tes classiques.",
+    "Ça part bien, garde le rythme.",
+    "Premier point dans la poche."
+    ],
+    "okRetour": [
+    "Voilà, c’est mieux.",
+    "Ah, te revoilà.",
+    "Tu t’es réveillé.",
+    "Ça va mieux comme ça.",
+    "Le retour du boss.",
+    "On respire.",
+    "Tu vois, quand tu veux.",
+    "Ouf, on y a cru.",
+    "La remontada commence.",
+    "Bien rattrapé."
+    ],
+    "ok2": [
+    "T’es en forme aujourd’hui.",
+    "Deux de suite, ça chauffe.",
+    "Tu dors avec tes classeurs ?",
+    "Même pas besoin de la loupe.",
+    "Tu connais ton sujet.",
+    "On sent l’habitué.",
+    "Ça enchaîne.",
+    "Rien ne t’arrête.",
+    "Propre, comme une carte sous sleeve.",
+    "Ton classeur est fier de toi."
+    ],
+    "ok3": [
+    "Tu triches ou t’es juste un boss ?",
+    "Trois d’affilée, rien que ça.",
+    "Encyclopédie ambulante.",
+    "Tu as appris le set par cœur ?",
+    "Les autres peuvent trembler.",
+    "T’as la base de cartes dans la tête ?",
+    "Ça devient sérieux.",
+    "Le classement du jour te regarde.",
+    "On appelle ça une série.",
+    "Niveau gradé 10."
+    ],
+    "ok4": [
+    "Tu es tellement chaud que quand tu cliques sur une bonne réponse, ça me brûle.",
+    "{0} d’affilée. Laisse un peu de cartes aux autres.",
+    "{0} de suite. Je vais vérifier tes poches.",
+    "Arrête, tu vas casser le quiz.",
+    "{0} d’affilée. C’est plus un quiz, c’est une démo.",
+    "Quelqu’un peut l’arrêter ?",
+    "Tu as dessiné les cartes toi-même ?",
+    "Je n’ai plus de compliments en stock.",
+    "Légende vivante.",
+    "Le classement du jour tremble."
+    ],
+    "koDebut": [
+    "Aïe. Ça commence fort.",
+    "Petit échauffement raté.",
+    "On va dire que c’était pour tester.",
+    "Pas de panique, il en reste plein.",
+    "Départ au ralenti.",
+    "Tu viens de te réveiller ?",
+    "Bon, on oublie celle-là.",
+    "Faux départ.",
+    "Ça commence mal, ça finira bien.",
+    "Même les pros ratent la première."
+    ],
+    "koChute": [
+    "Aïe.",
+    "Tu étais si bien parti…",
+    "Même un PSA 1 a ses fans.",
+    "Celle-là n’était pas dans ton classeur.",
+    "Ça arrive aux meilleurs.",
+    "Petite rayure sur le score.",
+    "La série s’arrête là.",
+    "Le booster ne l’avait pas vue venir non plus.",
+    "Un peu trop confiant ?",
+    "On dira que c’était un test."
+    ],
+    "ko2": [
+    "Encore raté.",
+    "Deux de suite, ça devient une habitude.",
+    "Retourne ouvrir quelques boosters.",
+    "On révise ce soir ?",
+    "Tu les choisis au hasard ?",
+    "Ton classeur n’a rien vu.",
+    "Ça glisse, ça glisse.",
+    "Concentre-toi, je crois en toi.",
+    "Pas ton set préféré, on dirait.",
+    "Respire, ça va revenir."
+    ],
+    "ko3": [
+    "T’es sûr que tu y connais quelque chose à {1} ?",
+    "On va dire que tu fais exprès.",
+    "{0} d’affilée. Tu joues les yeux fermés ?",
+    "Tu as prêté ton téléphone à ton petit frère ?",
+    "Je commence à m’inquiéter.",
+    "{0} ratées. C’est presque un talent.",
+    "Tente au hasard, on ne sait jamais.",
+    "Ta collection va porter plainte.",
+    "Allez, une seule bonne et on n’en parle plus.",
+    "Tu joues bien à {1}, là ?"
+    ]
+    };
   function petitMot(ok) {
     let serie = 0;
     for (let i = P.rep.length - 1; i >= 0 && P.rep[i].ok === ok; i--) serie++;
-    if (serie === 3 || serie === 5) return F(ok ? '{0} d’affilée, tu chauffes.' : '{0} ratées d’affilée. On croit en toi.', serie);
-    const L = ok ? MOTS_OK : MOTS_KO;
+    if (ok && serie === P.qs.length) return F('Sans faute. Respect.');
+    const premiere = P.rep.length === 1;
+    const k = ok ? (premiere ? 'okDebut' : serie === 1 ? 'okRetour' : serie === 2 ? 'ok2' : serie === 3 ? 'ok3' : 'ok4')
+      : (premiere ? 'koDebut' : serie === 1 ? 'koChute' : serie === 2 ? 'ko2' : 'ko3');
     P.dits = P.dits || [];
-    const libres = L.filter(m => !P.dits.includes(m));
-    const m = (libres.length ? libres : L)[Math.floor(Math.random() * (libres.length || L.length))];
+    const L = MOTS[k], libres = L.filter(m => !P.dits.includes(m)), choix = libres.length ? libres : L;
+    // La toute première phrase d'une série forte reste celle de Jérémie.
+    const m = !P.dits.some(d => L.includes(d)) && (k === 'ok3' || k === 'ok4' || k === 'ko2' || k === 'ko3') ? L[0] : choix[Math.floor(Math.random() * choix.length)];
     P.dits.push(m);
-    return F(m);
+    return F(m, serie, GI.name);
   }
   function suivante() {
     if (!P || P.choisi === -1 || performance.now() - (P.repondu || 0) < 400) return;
