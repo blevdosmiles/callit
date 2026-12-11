@@ -302,7 +302,8 @@
     "Tente au hasard, on ne sait jamais.",
     "Ta collection va porter plainte.",
     "Allez, une seule bonne et on n’en parle plus.",
-    "Tu joues bien à {1}, là ?"
+    "Tu joues bien à {1}, là ?",
+    "T’as de la chance que je ne puisse pas partager ton résultat pour faire rire tes potes."
     ],
     "perfect": [
     "Le sans-faute est en vue.",
