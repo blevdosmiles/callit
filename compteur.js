@@ -1,6 +1,6 @@
 /* CallIt! · Compteur par Pokémon (05/12/2026, idée de Jérémie) : « combien de cartes de mon Pokémon existent, combien j'en ai ».
    - Écran #/compteur/<n° Pokédex> : un mur d'emplacements (une case = une vraie carte de la base, rangées par date de sortie,
-     celles que j'ai en image, les caméos en pointillés), le détail par rareté et par époque (repliables), puis toutes les cartes.
+     celles que j'ai en couleur, les manquantes en image pâlie (11/12), les caméos en pointillés), le détail par rareté et par époque (repliables), puis toutes les cartes.
    - Bloc « Mes Pokémon préférés » (Ma collection, accueil) : un compteur par Pokémon préféré, en rangée qui défile, repliable.
    - Recherche d'un Pokémon : « Tu en as X sur N » + « Mon compteur » (ou « Collectionner ce Pokémon » s'il n'est pas préféré).
    Les préférés sont ceux de revenus.js (load('favs').pkm, type 'dex'). Les caméos viennent de la liste de RotomAmiti
@@ -115,7 +115,7 @@
     const cols = tot <= 100 ? 10 : Math.min(24, Math.ceil(Math.sqrt(tot * 1.1)));
     const cases = liste.map(x => {
       const on = have.has(x.c.key), t = esc(cardName(x.c) + ' · ' + setName(x.c.set) + (year(x.c.set) ? ' · ' + year(x.c.set) : ''));
-      return `<a class="cp-s${x.cam ? ' cam' : ''}${on ? ' on' : ''}" href="#/carte/${encodeURIComponent(x.c.key)}" title="${t}" aria-label="${t}">${on ? cimg(x.c) : ''}</a>`;
+      return `<a class="cp-s${x.cam ? ' cam' : ''}${on ? ' on' : ''}" href="#/carte/${encodeURIComponent(x.c.key)}" title="${t}" aria-label="${t}">${cimg(x.c)}</a>`;
     }).join('');
     const ans = liste.map(x => year(x.c.set)).filter(Boolean).sort();
     const tete = `<div class="cp-hero panel">
