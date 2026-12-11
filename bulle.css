@@ -69,8 +69,9 @@ body.bulle-mode .bulle:has(.bl-lv) { padding-top: 8px; }
 .bl-k10-l .call { color: var(--ink); font-family: var(--sans); }
 .bl-k10-l .it { color: var(--gain); font-weight: 700; font-family: var(--sans); }
 .bl-k10-v { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
-.bl-k10-v b { font-family: var(--serif); font-size: 22px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.bl-k10-v b.g { color: var(--gain); }
+.bl-k10-v b { font-family: var(--sans); font-size: 17px; font-weight: 600; letter-spacing: -.01em; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bl-k10-v b.g { color: var(--gain); font-family: var(--serif); font-size: 26px; letter-spacing: 0; }
+.bl-k10-c[data-b="maxp"] { background: color-mix(in srgb, var(--gain) 11%, transparent); }
 .bl-spk { width: 52px; height: 18px; color: var(--gain); flex: none; }
 .bl-spk.bas { color: var(--loss); }
 .bl-k10-s { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -97,7 +98,7 @@ button.bl-lv-p { all: unset; display: flex; flex-direction: column; align-items:
 .bl-lv-p + .bl-lv-p { border-left: 1px solid var(--line); }
 .bl-cnd { font-style: normal; background: var(--c); color: var(--t); font-size: 10.5px; font-weight: 700; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
 .bl-cnd.gr { background: none; color: var(--ink); border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); font-weight: 600; }
-.bl-lv-p b { font-family: var(--serif); font-weight: 600; font-size: 18px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bl-lv-p b { font-family: var(--sans); font-weight: 600; font-size: 15px; color: color-mix(in srgb, var(--ink) 85%, transparent); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bl-lv-p .n { font-size: 10px; color: var(--muted); white-space: nowrap; }
 .bl-lv-p.est b { color: var(--muted); font-weight: 500; }
 .bl-lv-p.est .n { font-style: italic; }
@@ -125,5 +126,5 @@ button.bl-lv-p { all: unset; display: flex; flex-direction: column; align-items:
 .bl-lv-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .bl-lv-ia { padding: 2px 0 0; gap: 6px; }
 .bl-lv-ia input { width: 16px; height: 16px; margin: 0; }
-.bl-lv-p b small { font-size: 12px; margin-right: 1px; font-family: var(--sans); }
+.bl-lv-p b small { font-size: 11px; margin-right: 1px; font-family: var(--sans); }
 .bl-add .call, .bl-add .it { font-family: var(--sans); }
