@@ -24,7 +24,7 @@ page.on('pageerror', e => console.log('  erreur de la page :', e.message));
 await page.addInitScript(() => {
   localStorage.setItem('onboarded', '1'); localStorage.setItem('callit.v1.settings', JSON.stringify({ face: 'galerie', langsSet: true, game: 'pkm' }));
   window.__pret = 0;
-  window.CallItBulleNatif = { estNatif: () => true, peutCapturer: () => true, peutSuivre: () => true, capturer() {}, suivre() {}, pret() { window.__pret++; }, taille() {}, transparence() {}, pastille() {}, reduire() {}, fermer() {}, ouvrirAppli() {} };
+  window.CallItBulleNatif = { estNatif: () => true, peutCapturer: () => true, peutSuivre: () => true, capturer() {}, suivre() {}, pret() { window.__pret++; }, taille() {}, transparence() {}, pastille() {}, hauteur() {}, encore() {}, reduire() {}, fermer() {}, ouvrirAppli() {} };
 });
 await page.goto(SITE + '#/bulle', { waitUntil: 'load' });
 await page.waitForFunction(() => typeof CARDS !== 'undefined' && CARDS.length > 1000 && document.querySelector('[data-b="lvgo"]'), null, { timeout: 120000 });
@@ -32,6 +32,8 @@ await page.click('[data-b="lvgo"]'); await page.evaluate(() => CallItBulle.suivi
 const rows = []; const zone = [0.04, 0.035, 0.96, 0.13];
 for (const r of rep) {
   const ms = [], lect = [];
+  // L'utilisateur dit « Nouvelle carte » avant chaque carte (la bulle reste figée sinon)
+  await page.evaluate(() => CallItBulle.nouvelle());
   for (const f of r.files) {
     const b64 = fs.readFileSync(path.join(DIR, f)).toString('base64');
     const o = await page.evaluate(async ({ b64, zone }) => {

@@ -618,7 +618,7 @@
       <div class="rd-cal stack${RD.lock.size ? '' : ' rd-l0'}" style="gap:10px"><div class="rd-crow">${lp(0)}<div class="rd-mid"><div class="rd-state${RD.auto ? ' ok' : ''}">${RD.auto ? '✓ ' + T('Carte trouvée') : T('Carte pas trouvée')}</div><span class="small rd-aide" id="rdaide">${aide()}</span></div>${lp(1)}</div>
       <div class="rd-view${RD.lock.size ? ' lk' : ''}" id="rdview"><canvas id="rdcv"></canvas><svg class="rd-frame" id="rdframe"><path class="rd-dim" fill-rule="evenodd"/><path class="rd-fr"/><g class="rd-es">${[0, 1, 2, 3].map(i => `<g class="rd-e" data-e="${i}"><rect class="rd-e-o" x="-22" y="-14" width="44" height="28" rx="14"/><rect class="rd-e-i" x="-13" y="-3.5" width="26" height="7" rx="3.5"/></g>`).join('')}</g><g class="rd-hs">${[0, 1, 2, 3].map(i => `<g class="rd-h" data-i="${i}"><circle class="rd-h-o" r="17"/><circle class="rd-h-i" r="8"/></g>`).join('')}</g></svg></div>
       <div class="rd-crow">${lp(3)}<div class="rd-mid"><button class="btn primary" data-rd="ok">${T('Valider')}</button><div class="rd-outils"><button class="linkbtn" data-rd="snap" aria-label="${T('Recaler tout seul')}">⌖ ${T('Recaler')}</button>${undoBtn('c').replace('btn small', 'linkbtn')}</div></div>${lp(2)}</div></div>
-      <div class="row" style="gap:8px;justify-content:center"><label class="btn small">${T('Changer la photo')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div>
+      <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">${matchMedia('(pointer: coarse)').matches ? `<label class="btn small">${typeof icon === 'function' ? icon('camera', 16) : ''} ${T('Reprendre la photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label>` : ''}<label class="btn small">${T('Changer la photo')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div>
       ${CTR.img ? `<button class="linkbtn" data-rd="back" style="align-self:center">${T(scanEnCours() ? 'Revenir au scan' : 'Revenir à la mesure')}</button>` : ''}
       <details class="rd-fin"${RD.fin ? ' open' : ''}><summary>${T('Réglages fins')}</summary><div class="stack" style="gap:12px;margin-top:10px">
       <label class="rd-slider"><span>${T('Échelle')}</span><input type="range" id="rdscale" min="-100" max="100" step="1" value="0"><b class="num" id="rdzoom">×1</b></label>
@@ -953,7 +953,7 @@
   // Recto / verso : chaque face garde aussi sa photo d'origine et son calage
   const RDF = {};
   let RDT = 0; // rdPut : une photo chargée pendant le changement de face passe avant le calage gardé de cette face
-  const rdSnap = () => RD.src ? { src: RD.src, fr: { ...FR }, auto: RD.auto, main: !!RD.main, h0: RD.h0, q: RD.q } : null;
+  const rdSnap = () => RD.src ? { src: RD.src, fr: { ...FR }, auto: RD.auto, main: !!RD.main, h0: RD.h0, q: RD.q, w: RD.img && RD.img.naturalWidth, h: RD.img && RD.img.naturalHeight } : null;
   function rdPut(o, done) {
     const tok = ++RDT;
     if (!o) { RD.src = null; RD.img = null; if (done) done(); return; }
@@ -1028,6 +1028,8 @@
   }
   // Rouvrir le calage de la face affichée (bouton « Recaler »)
   const recaler = () => { if (!RD.src) return false; RD.back = !!CTR.img; RD.qBack = RD.q && RD.q.map(p => p.slice()); RD.open = true; return true; };
-  Object.assign(window.CallItRedresse, { cadre: () => RD.img && frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), chargerAuto, recaler, retourner, ouvert: () => !!(RD.open && RD.src), fermer: () => { RD.open = false; } });
+  // Contour retenu d'une face (photo d'origine + 4 coins de 0 à 1), pour le dessiner sur la vignette du Scanner (11/12/2026)
+  const contour = f => { const o = f === CTR.side ? (RD.src && RD.img ? { src: RD.src, q: RD.q, w: RD.img.naturalWidth, h: RD.img.naturalHeight } : null) : RDF[f]; return o && o.q && o.w ? { src: o.src, q: o.q, w: o.w, h: o.h } : null; };
+  Object.assign(window.CallItRedresse, { contour, cadre: () => RD.img && frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), chargerAuto, recaler, retourner, ouvert: () => !!(RD.open && RD.src), fermer: () => { RD.open = false; } });
   window.addEventListener('pagehide', () => { if (route() === 'centrage') save(); });
 })();
