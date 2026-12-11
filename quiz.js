@@ -180,7 +180,22 @@
     const q = P.qs[P.i], ms = Math.min(MAX_MS, Math.round(performance.now() - P.t0)), ok = q.opts[k].ok;
     const pts = ok ? 100 * q.x : 0;
     P.choisi = k; P.repondu = performance.now(); P.rep.push({ ok, ms, pts });
+    P.mot = petitMot(ok);
     redraw();
+  }
+  const MOTS_OK = ['Œil de collectionneur.', 'Tu dors avec tes classeurs ?', 'Même pas besoin de la loupe.', 'Propre, comme une carte sous sleeve.', 'Niveau gradé 10.', 'Ton classeur est fier de toi.', 'Encyclopédie ambulante.', 'Pas une égratignure.', 'Les autres peuvent trembler.', 'Tu l’as vue venir de loin.'];
+  const MOTS_KO = ['Même un PSA 1 a ses fans.', 'On dira que c’était un test.', 'Celle-là n’était pas dans ton classeur.', 'Ça arrive aux meilleurs.', 'Retourne ouvrir quelques boosters.', 'La prochaine est pour toi.', 'Ton classeur n’a rien vu.', 'Une petite rayure sur le score.', 'Le booster ne l’avait pas vue venir non plus.', 'On respire et on continue.'];
+  // Petite phrase après chaque réponse : jamais la même deux fois dans une partie.
+  function petitMot(ok) {
+    let serie = 0;
+    for (let i = P.rep.length - 1; i >= 0 && P.rep[i].ok === ok; i--) serie++;
+    if (serie === 3 || serie === 5) return F(ok ? '{0} d’affilée, tu chauffes.' : '{0} ratées d’affilée. On croit en toi.', serie);
+    const L = ok ? MOTS_OK : MOTS_KO;
+    P.dits = P.dits || [];
+    const libres = L.filter(m => !P.dits.includes(m));
+    const m = (libres.length ? libres : L)[Math.floor(Math.random() * (libres.length || L.length))];
+    P.dits.push(m);
+    return F(m);
   }
   function suivante() {
     if (!P || P.choisi === -1 || performance.now() - (P.repondu || 0) < 400) return;
@@ -270,7 +285,7 @@
   }
 
   function carteQ(c, q, grand) {
-    return `<div class="qz-carte${q.cache ? ' cache' : ''}">${cimg(c, { big: true, eager: true })}${q.cache ? `<span class="qz-bande" aria-hidden="true">?</span>` : ''}</div>`;
+    return `<div class="qz-carte${q.cache ? ' cache' : ''}">${cimg(c, { big: true, eager: true })}${q.cache ? `<span class="qz-bande" aria-hidden="true">?</span>` : ''}</div><span class="qz-loupe-ic" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></span>`;
   }
   function vueQuestion() {
     const q = P.qs[P.i], rep = P.choisi !== -1, total = P.rep.reduce((s, r) => s + r.pts, 0);
@@ -291,7 +306,7 @@
       }).join('')}</div>`;
     }
     const apres = rep
-      ? `<div class="qz-apres"><div class="qz-suite"><button class="btn primary" data-qz="suivante">${esc(P.i + 1 >= P.qs.length ? F('Voir mon score') : F('Suivante'))}</button><p>${derniere.ok ? (q.x > 1 ? esc(F('Points doublés.')) : `<b class="gain">${esc(F('Bonne réponse.'))}</b>`) : `<b class="loss">${esc(F('Raté.'))}</b>`}</p></div>${liens(q.t === 'cote' ? q.opts.map(o => o.c) : q.cartes, q.t, q.dex)}</div>`
+      ? `<div class="qz-apres"><div class="qz-suite"><button class="btn primary" data-qz="suivante">${esc(P.i + 1 >= P.qs.length ? F('Voir mon score') : F('Suivante'))}</button><p>${derniere.ok ? `<b class="gain">${esc(q.x > 1 ? F('Points doublés.') : F('Bonne réponse.'))}</b>` : `<b class="loss">${esc(F('Raté.'))}</b>`}${P.mot ? ` <span class="qz-mot">${esc(P.mot)}</span>` : ''}</p></div>${liens(q.t === 'cote' ? q.opts.map(o => o.c) : q.cartes, q.t, q.dex)}</div>`
       : `<div class="qz-valider"><button class="btn primary" data-qz="valider"${P.sel < 0 ? ' disabled' : ''}>${esc(F('Valider'))}</button>${q.x > 1 ? `<span class="small">${esc(F('Question difficile : points doublés.'))}</span>` : ''}</div>`;
     return `<div class="top">${fermer}<h1 class="title">${esc(titre)}</h1><span class="qz-score">${esc(nb(total))}</span></div>
       <div class="pad qz-etapes" aria-label="${esc(F('Question {0} sur {1}', P.i + 1, P.qs.length))}">${etapes}</div>
@@ -341,7 +356,51 @@
     app.innerHTML = html;
     document.title = tr('Quiz') + ' · CallIt!';
     if (P && !P.fini && P.choisi === -1 && !P.t0) { lancerChrono(); P.vu = performance.now(); }
+    const zc = app.querySelector('.qz-carte');
+    if (zc && P && !P.fini) loupe(zc, !!P.qs[P.i].cache);
   }
+
+  // Loupe : appui maintenu sur la carte puis glisser (doigt), ou survol (souris).
+  // Sur une carte au bas caché, la loupe ne descend jamais sur la bande.
+  let LP = null;
+  function cacherLoupe() { if (LP) LP.style.display = 'none'; }
+  function loupe(el, cache) {
+    const img = el.querySelector('img'); if (!img) return;
+    const Z = 2.6;
+    const montrer = (cx, cy, doigt) => {
+      const r = el.getBoundingClientRect();
+      const D = Math.round(Math.min(150, r.width * .64)), R = D / 2, W = r.width * Z, H = r.height * Z;
+      let x = Math.max(0, Math.min(1, (cx - r.left) / r.width)), y = Math.max(0, Math.min(1, (cy - r.top) / r.height));
+      if (cache) y = Math.min(y, .89 - R / H);
+      if (!LP) { LP = document.createElement('div'); LP.className = 'qz-loupe'; LP.setAttribute('aria-hidden', 'true'); document.body.appendChild(LP); }
+      let left = cx - R, top = doigt ? cy - D - 28 : cy - R;
+      if (top < 6) top = cy + 28;
+      left = Math.max(6, Math.min(innerWidth - D - 6, left));
+      Object.assign(LP.style, { display: 'block', width: D + 'px', height: D + 'px', left: left + 'px', top: top + 'px',
+        backgroundImage: `url("${img.currentSrc || img.src}")`, backgroundSize: `${W}px ${H}px`, backgroundPosition: `${R - x * W}px ${R - y * H}px` });
+    };
+    el.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') montrer(e.clientX, e.clientY, false); });
+    el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') cacherLoupe(); });
+    // Doigt : un glissé rapide fait défiler la page ; un appui maintenu ouvre la loupe.
+    let attente = 0, actif = false, t0 = null;
+    el.addEventListener('touchstart', e => {
+      if (e.touches.length > 1) return;
+      const t = e.touches[0]; t0 = { x: t.clientX, y: t.clientY }; actif = false;
+      clearTimeout(attente);
+      attente = setTimeout(() => { actif = true; montrer(t0.x, t0.y, true); }, 160);
+    }, { passive: true });
+    el.addEventListener('touchmove', e => {
+      const t = e.touches[0];
+      if (actif) { e.preventDefault(); montrer(t.clientX, t.clientY, true); }
+      else if (t0 && Math.hypot(t.clientX - t0.x, t.clientY - t0.y) > 8) clearTimeout(attente);
+      else t0 = { x: t.clientX, y: t.clientY };
+    }, { passive: false });
+    const fin = () => { clearTimeout(attente); actif = false; cacherLoupe(); };
+    el.addEventListener('touchend', fin); el.addEventListener('touchcancel', fin);
+    el.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  window.addEventListener('hashchange', cacherLoupe);
+  window.addEventListener('scroll', () => { if (LP && LP.style.display === 'block' && !matchMedia('(pointer: fine)').matches) cacherLoupe(); }, { passive: true });
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-qz]'); if (!b || !ici()) return;
     e.preventDefault();
