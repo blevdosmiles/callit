@@ -110,12 +110,14 @@
 
   // ---------- Tirage d'une partie ----------
   const THEMES = () => [['tout', 'Tout'], ['set', 'Sets'], ['ill', 'Illustrateurs'], ['cote', 'Cotes'], ['annee', 'Années'], ...(PKM ? [['cameo', 'Caméos']] : []), ['num', 'Numéros']];
-  function plan(theme) {
+  function plan(theme, unSet) {
+    // Un seul set choisi : « de quel set » et « quelle année » n'ont plus de sens
+    if (unSet && (theme === 'tout' || theme === 'set' || theme === 'annee')) return PKM ? ['ill', 'ill', 'ill', 'cote', 'cote', 'cote', 'cameo', 'num', 'num', 'ill'] : ['ill', 'ill', 'ill', 'ill', 'cote', 'cote', 'cote', 'cote', 'num', 'num'];
     if (theme !== 'tout') return Array(N_Q).fill(theme);
     return PKM ? ['set', 'set', 'set', 'ill', 'ill', 'cote', 'cote', 'annee', 'cameo', 'num'] : ['set', 'set', 'set', 'ill', 'ill', 'cote', 'cote', 'cote', 'annee', 'num'];
   }
-  function tirer(seed, theme, cartes) {
-    const r = rng(seed + '|ordre'), types = melange(plan(theme), r), out = [], pris = new Set();
+  function tirer(seed, theme, cartes, unSet) {
+    const r = rng(seed + '|ordre'), types = melange(plan(theme, unSet), r), out = [], pris = new Set();
     const L = cartes || pool().cartes;
     const ordre = plusPetits(L, seed, Math.min(L.length, 400));
     let at = 0;
@@ -144,6 +146,17 @@
   const defiDuJour = () => { const d = defis()[GAME]; return d && d.jour === jourUTC() ? d : null; };
   let reglages = load('quizEntrainement', { theme: 'tout', cartes: 'toutes' });
 
+  // Sets proposés pour s'entraîner sur un seul set : ceux qui ont assez de cartes, du plus récent au plus ancien
+  function setsQuiz() {
+    const P = pool();
+    return [...P.parSet.entries()].filter(([, l]) => l.length >= 12).map(([si]) => si)
+      .sort((a, b) => (Date.parse(DB.sets[b].date) || 0) - (Date.parse(DB.sets[a].date) || 0));
+  }
+  function setChoisi() {
+    const L = setsQuiz(), id = reglages.set;
+    const si = L.find(i => DB.sets[i].id === id);
+    return si != null ? si : (L.length ? L[0] : -1);
+  }
   function demarrer(mode) {
     if (mode === 'defi' && defiDuJour()) { draw(); return; }
     const go = () => {
@@ -152,8 +165,10 @@
         const ks = new Set(collection.map(it => it.key)); cartes = CARDS.filter(c => ks.has(c.key) && !c.x);
         if (cartes.length < 12) { toast(F('Il faut au moins 12 cartes de ce jeu dans ta collection.')); return; }
       }
+      const si = mode !== 'defi' && reglages.cartes === 'set' ? setChoisi() : -1;
+      if (si >= 0) cartes = pool().parSet.get(si) || [];
       const seed = mode === 'defi' ? 'defi|' + jourUTC() + '|' + GAME : 'e|' + Date.now() + '|' + Math.random();
-      const qs = tirer(seed, mode === 'defi' ? 'tout' : reglages.theme, cartes);
+      const qs = tirer(seed, mode === 'defi' ? 'tout' : reglages.theme, cartes, si >= 0);
       if (qs.length < 3) { toast(F('Pas assez de cartes pour ce thème.')); return; }
       P = { mode, jeu: GAME, qs, i: 0, rep: [], t0: 0, fini: false, choisi: -1, sel: -1 };
       precharger(0);
@@ -427,7 +442,8 @@
     const ch = (k, v, l) => `<button class="chip${reglages[k] === v ? ' on' : ''}" data-qz="r" data-k="${k}" data-v="${v}" aria-pressed="${reglages[k] === v}">${esc(F(l))}</button>`;
     const entr = `<div class="panel qz-bloc"><h2 class="h2">${esc(F('M’entraîner'))}</h2>
       <div class="qz-rang"><span class="k">${esc(F('Sur'))}</span><div class="chips scroll">${THEMES().map(([v, l]) => ch('theme', v, l)).join('')}</div></div>
-      <div class="qz-rang"><span class="k">${esc(F('Cartes'))}</span><div class="chips scroll">${ch('cartes', 'toutes', 'Toutes')}${ch('cartes', 'collection', 'Ma collection')}</div></div>
+      <div class="qz-rang"><span class="k">${esc(F('Cartes'))}</span><div class="chips scroll">${ch('cartes', 'toutes', 'Toutes')}${ch('cartes', 'set', 'Un set')}${ch('cartes', 'collection', 'Ma collection')}</div></div>
+      ${reglages.cartes === 'set' ? (() => { const cur = setChoisi(); return `<div class="qz-rang"><span class="k">${esc(F('Set'))}</span><select class="qz-set" data-qz-set aria-label="${esc(F('Set'))}">${setsQuiz().map(i => `<option value="${esc(DB.sets[i].id)}"${i === cur ? ' selected' : ''}>${esc(setName(DB.sets[i]) + (DB.sets[i].date ? ' (' + DB.sets[i].date.slice(0, 4) + ')' : ''))}</option>`).join('')}</select></div>`; })() : ''}
       <div class="qz-ligne-btn"><button class="btn" data-qz="entrainement">${esc(F('Lancer'))}</button><span class="small">${esc(F('Sans limite de parties, hors classement.'))}</span></div></div>`;
     chargerClassement();
     return `${entete(F('Quiz'))}<div class="pad qz-gc">${gameChips()}</div><div class="pad qz-corps">${defi}${entr}${blocClassement(true)}</div>${tabs('quiz')}`;
@@ -570,6 +586,7 @@
     }
   }
   window.addEventListener('hashchange', cacherLoupe);
+  document.addEventListener('change', e => { const sel = e.target.closest('[data-qz-set]'); if (!sel || !ici()) return; reglages.set = sel.value; save('quizEntrainement', reglages); });
   window.addEventListener('scroll', () => { if (LP && LP.style.display === 'block' && !matchMedia('(pointer: fine)').matches) cacherLoupe(); }, { passive: true });
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-qz]'); if (!b || !ici()) return;

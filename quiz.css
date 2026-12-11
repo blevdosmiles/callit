@@ -170,3 +170,4 @@ details.qz-recap .qz-fiche { background: var(--soft); margin: 0 0 12px; }
 .qz-fin { display: flex; align-items: center; gap: 14px; }
 .qz-fin .qz-reac { width: 88px; height: 88px; margin: 0; }
 .qz-fin .qz-mot { margin: 4px 0 0; font-size: var(--t-m); color: var(--ink); opacity: .8; }
+.qz-set { width: 100%; max-width: 420px; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--t-m); }
