@@ -1359,10 +1359,11 @@ function ctrCourbeBloc() {
   const V = ctrCourbeVu(), mm = V && V.mm ? V.mm.toLocaleString(LOCALE, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) : '';
   const pourquoi = mm ? F('{0} se bombe de {1} mm : le centrage risque d’être faux.', F(CTR_COTE_NOM[V.pire]), mm) : F('La bordure n’a pas la même épaisseur près des coins qu’au milieu : le centrage risque d’être faux.');
   const lp = ctrCourbeLoupe(c, V), vert = V && (V.pire === 'l' || V.pire === 'r');
-  return `<div class="panel ctr-courbe${vert ? ' vert' : ''}"><div class="ctr-courbe-tete"><h2 class="h2">${F('Carte courbée ?')}</h2>${mm ? `<span class="ctr-courbe-mm">${mm} mm</span>` : ''}</div>
+  // 11/12/2026 (Jérémie : « beaucoup trop d'info ») : replié sur une ligne, on l'ouvre pour voir la loupe et les choix
+  return `<details class="panel ctr-courbe${vert ? ' vert' : ''}"${CTR.courbeOuvert ? ' open' : ''}><summary class="ctr-courbe-tete"><h2 class="h2">${F('Carte courbée ?')}</h2>${mm ? `<span class="ctr-courbe-mm">${mm} mm</span>` : ''}<span class="ctr-courbe-voir">${F('Voir')}</span></summary>
     <div class="ctr-courbe-corps">${lp || `<p class="small" style="margin:0">${pourquoi}</p>`}<div class="stack" style="gap:10px">
     <div class="ctr-courbe-choix"><label class="btn small primary">${icon('camera', 16)} ${F('Refaire la photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile3"></label><span class="small">${F('dans un toploader ou sous une vitre')}</span></div>
-    <div class="ctr-courbe-choix"><button class="btn small soft" data-act="ctrcourbeign">${F('Ignorer le centrage')}</button><button class="btn small soft" data-act="ctrcourbenon">${F('Elle est bien plate')}</button></div></div></div></div>`;
+    <div class="ctr-courbe-choix"><button class="btn small soft" data-act="ctrcourbeign">${F('Ignorer le centrage')}</button><button class="btn small soft" data-act="ctrcourbenon">${F('Elle est bien plate')}</button></div></div></div></details>`;
 }
 // Loupe sur le côté qui se bombe le plus : un tiers du côté autour du point le plus écarté, à l'échelle réelle de la photo
 function ctrCourbeLoupe(c, V) {
@@ -1657,7 +1658,7 @@ function viewAnalyser(c, sc, res, okd, lines) {
   const v = CTR.side === 'verso';
   const photoBtns = `<div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F(v ? 'Photo du verso' : 'Photo du recto')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div>`;
   let corps;
-  if (!iaOk) corps = compte ? `<div class="stack" style="gap:6px;align-items:flex-start"><div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn primary" data-act="ctrcompte" data-cm="creer" style="flex:none">${F('Créer mon compte gratuit')}</button><button class="linkbtn" data-act="ctrcompte" data-cm="connecter" style="flex:none">${F('Me connecter')}</button></div><span class="small">${F('L’analyse complète (coins, bords, surface) est réservée aux comptes. Le compte est gratuit.')}</span></div>`
+  if (!iaOk) corps = compte ? `<div class="stack" style="gap:6px;align-items:flex-start"><div class="row" style="gap:10px 18px;flex-wrap:wrap"><button class="btn primary" data-act="ctrcompte" data-cm="creer" style="flex:none">${F('Créer mon compte gratuit')}</button><button class="linkbtn" data-act="ctrcompte" data-cm="connecter" style="flex:none">${F('Me connecter')}</button></div><span class="small">${F('L’analyse complète (coins, bords, surface) est réservée aux comptes. Le compte est gratuit.')}</span></div>`
     : `<div class="note">${F('L’analyse complète n’est pas disponible pour le moment.')}</div>`;
   else if (!CTR.img) corps = `${ctrType()}${ctrNavIntegre()}${photoBtns}<div class="note">${F(v ? 'Recto calé. Retourne la carte et prends le dos de la même façon.' : 'Une photo nette, de face, avec de la lumière. Après le recto, on te demande le verso.')}</div>${v && ro ? `<button class="linkbtn" data-act="ctrgo" style="align-self:flex-start">${F('Analyser sans le verso')}</button>` : ''}`;
   else if (res && !res.bad && !okd) corps = `<div class="panel stack ctr-check" style="gap:8px"><b style="font-size:var(--t-m)">${F('Vérifie les contours')}</b>
@@ -1797,7 +1798,7 @@ function viewCentrageCourt(c, sc, res, okd, lines) {
   </div>${tabs('')}`;
 }
 function ctrIa() {
-  if (CTR.img && !me && !sessionGardee() && !(window.CallItIA && CallItIA.ready())) return `<div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap"><button class="btn" data-act="ctrcompte" data-cm="creer" style="flex:none">${F('Créer mon compte gratuit')}</button><button class="linkbtn" data-act="ctrcompte" data-cm="connecter" style="flex:none">${F('Me connecter')}</button><span class="small" style="flex-basis:100%;text-align:center">${F('L’analyse complète (coins, bords, surface) est réservée aux comptes. Le compte est gratuit.')}</span></div>`;
+  if (CTR.img && !me && !sessionGardee() && !(window.CallItIA && CallItIA.ready())) return `<div class="row" style="justify-content:center;gap:10px 18px;flex-wrap:wrap"><button class="btn" data-act="ctrcompte" data-cm="creer" style="flex:none">${F('Créer mon compte gratuit')}</button><button class="linkbtn" data-act="ctrcompte" data-cm="connecter" style="flex:none">${F('Me connecter')}</button><span class="small" style="flex-basis:100%;text-align:center">${F('L’analyse complète (coins, bords, surface) est réservée aux comptes. Le compte est gratuit.')}</span></div>`;
   if (!window.CallItIA || !CallItIA.ready() || !CTR.img) return '';
   const r = CTR.ia && CTR.ia.img === CTR.img ? CTR.ia : null;
   // Avec des crédits (relais de CallIt!) : le prix de l'analyse est écrit à côté du bouton
@@ -3031,8 +3032,9 @@ function viewWelcome() {
   if (welcomeFace) return viewWelcomePrefs();
   if (!SPORT_ON && !META) loadMeta(); // carte du choix « tournoi » : deck le plus joué du moment
   const W = welcomeArt();
+  // « Me connecter » (30/11/2026) : quelqu'un qui a déjà un compte (autre appareil) va droit à la connexion, style Galerie par défaut
   return `<div class="pad welcome" style="padding-top:32px;min-height:100vh">
-  <div class="title">${logo(30)}</div>
+  <div class="between" style="align-items:center"><div class="title" style="margin:0">${logo(30)}</div>${acctReady() ? `<button class="btn small" data-act="wconnect">Me connecter</button>` : ''}</div>
   <h1 style="font-family:var(--serif);font-weight:500;font-size:var(--t-prix);line-height:1.1;margin:24px 0 0">Bienvenue sur <span class="marque"><span class="call">Call</span><span class="it">It!</span></span></h1>
   <p class="sub" style="font-size:var(--t-m);margin:8px 0 0">L'outil gratuit pour connaître la valeur de tes cartes, faire les bons achats et suivre ta collection.</p>
   ${pitchList(true)}
@@ -3213,6 +3215,16 @@ function vtPicks(cfg, items) {
   const t = items.slice(0, 3);
   return t.length < 3 ? t : [t[1], t[0], t[2]];
 }
+/* Le néon tient toujours en entier : si le texte est plus large que sa plaque, l'écriture rapetisse juste ce qu'il faut
+   (refait quand la police arrive et quand l'écran change de largeur). */
+function vtFitNeon(root) {
+  const fit = () => (root || app).querySelectorAll('.vn-txt').forEach(t => {
+    t.style.fontSize = '';
+    for (let i = 0; i < 6 && t.scrollWidth > t.clientWidth; i++) t.style.fontSize = Math.floor(parseFloat(getComputedStyle(t).fontSize) * t.clientWidth / t.scrollWidth * 9.9) / 10 + 'px';
+  });
+  fit(); if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(fit);
+}
+let vtFitT = 0; window.addEventListener('resize', () => { clearTimeout(vtFitT); vtFitT = setTimeout(() => vtFitNeon(), 120); });
 const vtNeonHtml = cfg => (cfg.neon ? esc(cfg.neon) : '<span class="marque"><span class="call">Call</span><span class="it">It!</span></span>');
 // La matière vraiment utilisée : celle choisie si ce cadre l'accepte, sinon sa première (aucune pour le plexi, le toploader, le slab et le néon)
 const vtMat = (cadre, m) => { const ok = VT_CADRES[cadre][1]; return ok.includes(m) ? m : ok[0] || ''; };
@@ -3272,7 +3284,7 @@ function openVitrine() {
   let cible = 'tous'; // le cadre qu'on règle : les 3 ensemble, ou un seul (0, 1, 2 de gauche à droite)
   const preview = full => {
     const v = wall(); if (!v) return;
-    v.className = vtClass(dr); v.setAttribute('style', vtVars(dr)); v.querySelector('.vn-txt').innerHTML = vtNeonHtml(dr);
+    v.className = vtClass(dr); v.setAttribute('style', vtVars(dr)); v.querySelector('.vn-txt').innerHTML = vtNeonHtml(dr); vtFitNeon(v);
     const fr = v.querySelector('.vn-frames'), ci = vtTab === 'cadre' ? cible : null; // le cadre réglé ressort seulement dans l'onglet Cadre
     if (full) { fr.innerHTML = vtFrames(vtPicks(dr, items), dr, ci); return; }
     fr.querySelectorAll('.vn-frame').forEach((el, i) => { const f = dr.cadres[i]; el.className = `vn-frame ${vtDeco(f)}${el.classList.contains('s') ? ' s' : ''}${ci === i ? ' vn-cible' : ''}`; el.style.setProperty('--tube', vtTube(f, dr)); });
@@ -4905,7 +4917,7 @@ function accountPanel() {
     ${compteAtouts()}<div class="small">Gratuit, sans mot de passe : un lien par e‑mail suffit.</div>
     ${acctSent ? `<div class="note">Lien envoyé à <b>${esc(acctSent)}</b>. Ouvre l’e-mail et touche le lien : tu reviens ici, connecté. Pense à regarder dans les indésirables.${acctTesteur === 'ios' ? ' <span>Tu es aussi sur la liste d’attente de l’appli iPhone.</span>' : acctTesteur ? ' <span>Tu es aussi inscrit au test de l’appli Android : on t’envoie le lien par e-mail sous 48 h.</span>' : ''}</div>` : ''}
     ${acctInconnu ? `<div class="note">Aucun compte avec <b>${esc(acctInconnu)}</b>. Vérifie l’adresse, ou touche « Créer mon compte ».</div>` : ''}
-    <form class="stack" style="gap:8px" data-act="magic"><input class="fld" style="height:44px" type="email" name="email" required autocomplete="email" placeholder="ton@email.fr" value="${esc(acctInconnu || acctSent || '')}">${testerCase()}<div class="row" style="gap:8px;flex-wrap:wrap">${cx ? bX + bC : bC + bX}</div></form>
+    <form class="stack" style="gap:8px" data-act="magic"><input class="fld" style="height:44px;max-width:440px" type="email" name="email" required autocomplete="email" placeholder="ton@email.fr" value="${esc(acctInconnu || acctSent || '')}">${testerCase()}<div class="row" style="gap:8px;flex-wrap:wrap">${cx ? bX + bC : bC + bX}</div></form>
     <div class="small"><a href="#/confidentialite">Données personnelles</a></div></div></div>`;
 
 }
@@ -4999,10 +5011,11 @@ function acctBanner(short) {
   if (!acctReady() || me) return '';
   const n = collection.length + sealedCol.length, closedAt = load('bannerClosedAt', 0);
   if (n < 5 || (closedAt && closedAt >= 5 && n < 20)) return '';
-  // Sous la vitrine : une ligne, sans phrase d'explication
-  if (short) return `<div class="pad" style="margin-top:12px"><div class="banner short"><b style="flex:1">Garde ta collection en sécurité</b><span class="stack" style="gap:4px;align-items:center;flex:none"><a class="btn small primary" style="white-space:nowrap" href="#/reglages" data-cm="creer">Créer un compte</a><a class="linkbtn small" href="#/reglages" data-cm="connecter">Me connecter</a></span><button class="iconbtn" data-act="bannerclose" aria-label="Fermer">✕</button></div></div>`;
-  return `<div class="pad" style="margin-top:12px"><div class="banner">
-<div style="flex:1"><b>Garde ta collection en sécurité</b><div class="small">Crée ton compte gratuit en 10 secondes pour la retrouver sur tous tes appareils.</div></div><span class="stack" style="gap:4px;align-items:center;flex:none"><a class="btn small primary" style="white-space:nowrap" href="#/reglages" data-cm="creer">Créer</a><a class="linkbtn small" href="#/reglages" data-cm="connecter">Me connecter</a></span><button class="iconbtn" data-act="bannerclose" aria-label="Fermer" style="width:32px;height:32px">✕</button></div></div>`;
+  // Bandeau compte (11/12/2026) : à gauche le titre et « Déjà un compte ? Me connecter » en petit, titre en haut, puis le bouton vert « Créer un compte » avec « Me connecter » juste à côté ; croix discrète dans le coin
+  const x = `<button class="acct-x" data-act="bannerclose" aria-label="Fermer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+  const deja = `<a class="acct-lien" href="#/reglages" data-cm="connecter">Me connecter</a>`;
+  return `<div class="pad" style="margin-top:12px"><div class="banner acct-b">${x}
+<div class="acct-t"><b>Garde ta collection en sécurité</b><span class="small">Ton adresse e-mail et 3 clics, c’est tout.</span></div><div class="acct-pied"><a class="btn small primary" href="#/reglages" data-cm="creer">Créer un compte</a>${deja}</div></div></div>`;
 }
 function viewPrivacy() {
   return `<div class="top">${backBtn()}<h1 class="title">Données personnelles</h1></div>
@@ -6599,6 +6612,7 @@ document.addEventListener('click', e => {
   if (a === 'wjeu') { toggleWelcomeGame(el.dataset.v); return; }
   if (a === 'welcome') { welcomeFace = el.dataset.v; presetLangs(); saveS(); window.scrollTo(0, 0); render(); }
   else if (a === 'wback') { welcomeFace = null; render(); }
+  else if (a === 'wconnect') { presetLangs(); S.face = 'galerie'; S.langsSet = true; welcomeFace = null; saveS(); applyTheme(); acctMode = 'connecter'; acctVoir = true; acctInconnu = ''; location.hash = '#/reglages'; render(); }
   // « C'est parti » : arrivé par un lien vers une page précise (compte, recherche, annonce…), on y reste ; sinon l'accueil
   else if (a === 'wdone') { S.face = welcomeFace || 'galerie'; S.langsSet = true; welcomeFace = null; saveS(); applyTheme(); if (!/^#\/./.test(location.hash)) location.hash = '#/'; render(); window.scrollTo(0, 0);
     if (Array.isArray(S.jeux) && S.jeux.length && !S.jeux.includes(GAME)) switchGame(S.jeux[0]); } // jeu affiché décoché sur Bienvenue
@@ -6887,8 +6901,8 @@ function render(keepFocus) {
   if (r === 'centrage') { const im = document.querySelector('#ctrwrap img'); if (im) { if (im.complete) ctrLoupe(); else im.addEventListener('load', ctrLoupe); } }
   if (focusSearch) { focusSearch = false; const i = document.getElementById('q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   if (keepFocus && pos != null && !kept) { const i = document.getElementById('q'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } }
-  if (r === 'reglages' && acctVoir) { acctVoir = false; acctOuvert = true; setTimeout(() => { const el = document.getElementById('compte'); if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - 90)); }, 40); }
-  if (r === '') keepHome();
+  if (r === 'reglages' && acctVoir) { acctVoir = false; acctOuvert = true; setTimeout(() => { const el = document.getElementById('compte'); if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - 140)); }, 40); }
+  if (r === '') { vtFitNeon(); keepHome(); }
 }
 /* Accueil gardé sur l'appareil : demarrage.js le remet tout de suite à la prochaine ouverture, le temps que les cartes
    soient prêtes. Gardé un peu après l'affichage (modules et traduction ont fini leur travail), seulement s'il a changé. */

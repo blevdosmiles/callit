@@ -81,14 +81,25 @@
       <div class="vc-duo">${ligne(b, 'Bord', 'b')}${ligne(c, 'Cadre', 'c')}</div></div>`;
   }
   // La loupe montre la photo agrandie sur le côté choisi, avec son trait bleu (bord) et son trait vert (cadre)
+  // Cadrage gardé (11/12/2026, Jérémie : « les boutons font toujours dézoomer ») : avant, dès qu'un trait passait près du
+  // bord de la fenêtre, la loupe recalculait son zoom à chaque appui. Maintenant, même côté et même photo, le zoom ne change
+  // plus ; si un trait sort de la fenêtre, elle glisse pour le suivre. Il ne change que si les deux traits n'y tiennent plus.
+  // Gardé hors de l'élément : la loupe peut être refaite avec le panneau sans perdre son cadrage.
+  let WIN = null;
   function loupe() {
     const lp = document.getElementById('vcloupe'), L = CTR.L; if (!lp || !L || !CTR.img) return;
     const sd = ctrSideOf(CTR.sel) || 'l', v = sd === 'l' || sd === 'r', [ib, ic] = CTR_SIDE[sd];
     const im = document.querySelector('#ctrwrap img'), w = lp.clientWidth, h = lp.clientHeight;
     const asp = im && im.naturalWidth ? im.naturalWidth / im.naturalHeight : 0.716;
     // Zone montrée : en largeur, 2,6 fois l'écart bord-cadre autour des deux traits ; en hauteur, le milieu du côté
-    let z = Math.max(Math.abs(L[ib] - L[ic]) * 2.6, 6), x0 = Math.max(0, Math.min(100 - z, (L[ib] + L[ic]) / 2 - z / 2));
-    if (LD && LD.armed && LD.sd === sd) { z = LD.z; x0 = LD.x0; } else lp._win = { z, x0, sd }; // pendant le glisser, la loupe ne bouge pas sous le doigt
+    const ecart = Math.abs(L[ib] - L[ic]), mil = (L[ib] + L[ic]) / 2, borne = (z, x) => Math.max(0, Math.min(100 - z, x));
+    let z = Math.max(ecart * 2.6, 6), x0 = borne(z, mil - z / 2);
+    if (LD && LD.armed && LD.sd === sd) { z = LD.z; x0 = LD.x0; } // pendant le glisser, la loupe ne bouge pas sous le doigt
+    else if (WIN && WIN.sd === sd && WIN.img === CTR.img && ecart < WIN.z * 0.8) {
+      z = WIN.z; const dans = u => u > WIN.x0 + z * 0.06 && u < WIN.x0 + z * 0.94;
+      x0 = dans(L[ib]) && dans(L[ic]) ? WIN.x0 : borne(z, mil - z / 2);
+    }
+    WIN = { z, x0, sd, img: CTR.img }; lp._win = WIN;
     let W, H, px, py;
     if (v) { W = w * 100 / z; H = W / asp; px = -x0 / 100 * W; py = -(((L[5] + L[6]) / 2) / 100 * H - h / 2); }
     else { H = h * 100 / z; W = H * asp; py = -x0 / 100 * H; px = -(((L[1] + L[2]) / 2) / 100 * W - w / 2); }
@@ -249,3 +260,5 @@
   document.addEventListener('callit-ctr-repart', () => { VC.fin = false; VC.type = false; });
   window.addEventListener('resize', () => { if (app.querySelector('.vc')) loupe(); });
 })();
+// « Carte courbée ? » replié : il reste ouvert ou fermé d'un rendu à l'autre (11/12/2026)
+document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('ctr-courbe') && typeof CTR !== 'undefined') CTR.courbeOuvert = e.target.open; }, true);

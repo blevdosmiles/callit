@@ -93,14 +93,14 @@
   const langDe = c => (lv.lang && c.langs.includes(lv.lang) ? lv.lang : (B.lang && c.langs.includes(B.lang) ? B.lang : prefLang(c)));
   const ebayL = l => (l === 'zh-tw' || l === 'zh-cn' ? 'zh' : l);
   // Annonces eBay de la carte (serveur CallIt!, gardées 6 h là-bas) ; une demande par carte et langue
-  const EB = new Map();
+  const EB = new Map(), EBW = new Set();
   function annoncesEbay(c, l) {
     const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, k = c.key + '|' + l + '|' + m;
     if (EB.has(k)) return EB.get(k);
     EB.set(k, 'attente');
     fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q: ebayApiQuery(c), m, l: ebayL(l), v: c.set && c.set.date && c.set.date < '2021' ? '1' : '0' }))
       .then(r => (r.ok ? r.json() : null)).catch(() => null)
-      .then(d => { EB.set(k, d || null); if (lv.key === c.key && lv.mode === 'carte') draw(); });
+      .then(d => { EB.set(k, d || null); EBW.forEach(f => { try { f(c, l); } catch (e) {} }); if (lv.key === c.key && lv.mode === 'carte') draw(); });
     return 'attente';
   }
   // Courbe de la cote sur 30 jours : la même que la fiche (moyennes Cardmarket puis nos relevés du matin)
@@ -137,9 +137,10 @@
       return { k, v: x ? x.mid : null, est: true };
     });
   }
-  function prixNotes(d) {
-    const o = d && d.notes && d.notes[lv.soc], cur = d && d.devise;
-    return NOTES.map(n => { const x = o && o[n], v = x && cur ? enEur(x.med, cur) : null; return { k: lv.soc + ' ' + n, n0: n, v, n: x ? x.n : 0, est: x ? x.n < 3 : false }; });
+  function prixNotes(d, soc) {
+    soc = soc || lv.soc;
+    const o = d && d.notes && d.notes[soc], cur = d && d.devise;
+    return NOTES.map(n => { const x = o && o[n], v = x && cur ? enEur(x.med, cur) : null; return { k: soc + ' ' + n, n0: n, v, n: x ? x.n : 0, est: x ? x.n < 3 : false }; });
   }
   function maxDe(c, l, d) {
     if (lv.maxEur != null) return { v: lv.maxEur, sous: tr('montant choisi') };
@@ -182,7 +183,7 @@
       : prixEtats(c, l, d).map(p => `<span class="bl-lv-p${p.est ? ' est' : ''}"><i class="bl-cnd" style="--c:${COND_COL[p.k]};--t:${COND_TXT[p.k] || '#fff'}">${p.k}</i><b class="num">${p.v ? (p.est ? '<small>≈</small>' : '') + eur(p.v) : '—'}</b><span class="n">${p.est ? tr('estimé') : F('{0} ann.', p.n)}</span></span>`).join('');
     const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(ebayQuery(c, l) + (lv.grad ? ' ' + lv.soc + ' ' + lv.note : ''))}&LH_BIN=1`);
     const cm = c.cm && typeof cmProductUrl === 'function' ? cmProductUrl(c, [l], 'NM') : `https://www.cardmarket.com/fr/${GI.cm}/Products/Search?searchString=${encodeURIComponent(c.n.en || cardName(c))}`;
-    const liens = `<div class="bl-liens small"><a href="${esc(eb.url)}" target="_blank" rel="noopener${eb.partner ? ' sponsored' : ''}">${tr('Voir sur eBay')} ↗</a>${eb.partner ? `<span>${tr('lien partenaire')}</span>` : ''}<a href="${esc(cm)}" target="_blank" rel="noopener">Cardmarket ↗</a></div>`;
+    const liens = boutonsAchat(eb, cm, lv.grad ? '' : `${FLAG[l] || ''} ${(LANG[l] || { short: l }).short} · ${F('{0} ou mieux', 'NM')}`, true);
     const perPan = lv.panneau === 'per' ? `<div class="bl-rg">${(typeof HIST_PER !== 'undefined' ? HIST_PER : [[30, '1 mois']]).map(([n, l]) => { const ok = !s || !s.av || s.av.includes(n); return `<button type="button" class="bl-opt${(s ? s.days : (B.per || 30)) === n ? ' on' : ''}" data-b="per" data-v="${n}"${ok ? '' : ' disabled'}>${tr(l)}</button>`; }).join('')}</div>` : '';
     return `<div class="bl-lv bl-v10">${tete}${kc}${lv.panneau === 'max' ? panneau : ''}${perPan}
       ${lv.grad ? `<div class="bl-src">${seg}<button type="button" class="bl-pill" data-b="socs">${lv.soc} ▾</button>${langBtn(true)}</div>${lv.panneau === 'soc' || lv.panneau === 'lang' ? panneau : ''}<div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}</div>`
@@ -204,6 +205,15 @@
       ${lv.panneau === 'lang' ? `<div class="bl-rg bl-wrap">${c.langs.map(x => `<button type="button" class="bl-opt${x === l ? ' on' : ''}" data-b="langue" data-v="${x}">${FLAG[x] || ''} ${esc(nomL(x))}</button>`).join('')}</div>` : ''}
       <div class="bl-b10"><button type="button" class="btn small soft" data-b="eufin">${tr('Annuler')}</button><button type="button" class="btn small bl-add" data-b="euok"><span>${tr('Ajouter à')} ${marque}</span></button></div></div>`;
   }
+  // Deux vrais boutons côte à côte : eBay d'abord (lien partenaire signalé), puis les offres Cardmarket déjà filtrées
+  function boutonsAchat(eb, cm, filtre, court) {
+    return `<div class="bl-go"><a class="bl-gb" href="${esc(eb.url)}" target="_blank" rel="noopener${eb.partner ? ' sponsored' : ''}"><b>${court ? 'eBay' : tr('Voir sur eBay')} ↗</b><span>${eb.partner ? tr('lien partenaire') : tr('Achat immédiat')}</span></a><a class="bl-gb" href="${esc(cm)}" target="_blank" rel="noopener"><b>${court ? 'Cardmarket' : tr('Offres Cardmarket')} ↗</b><span>${esc(filtre || tr('Toutes langues'))}</span></a></div>`;
+  }
+  // Partagé avec le Mode Live (live.js) : mêmes prix eBay par état, même courbe, mêmes boutons, même feu d'artifice
+  window.CallItPrix = {
+    annonces: annoncesEbay, prixEtats, prixNotes: (d, soc) => prixNotes(d, soc), spark, feu: el => feu(el), boutonsAchat, FLAG, COND_TXT, SOCS, NOTES,
+    quandPret(f) { EBW.add(f); },
+  };
   function ajouterCollection() {
     const c = BYKEY.get(lv.key); if (!c || typeof collection === 'undefined') return false;
     const l = langDe(c), inp = app.querySelector('#blpaye'), p = inp && inp.value !== '' ? +inp.value : null;

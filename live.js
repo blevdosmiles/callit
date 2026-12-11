@@ -270,7 +270,7 @@
     if (c && !list.length && st.alts && st.alts.length && st.cmp) out += cmpHtml(c);
     else if (c && !list.length && st.alts && st.alts.length && !(st.altOpen || (st.scan && st.scan.unsure && !st.altOk))) out += `<div class="lv-alts"><button type="button" class="chip" data-lv="altopen" aria-expanded="false">${esc(tr('Pas celle-ci ?'))}</button></div>`;
     else if (c && !list.length && st.alts && st.alts.length) out += `<div class="lv-alts">${st.altOk || st.altOpen ? `<span class="small">Pas celle-ci ?</span>` : `<button type="button" class="chip lv-altok" data-lv="altok">✓ ${esc(tr('C’est elle'))}</button><span class="small">${esc(tr('ou'))}</span>`}${st.shot ? `<button type="button" class="chip lv-cmpbtn" data-lv="cmp">${esc(tr('Agrandir et comparer'))}</button>` : ''}${st.alts.map(k => { const x = BYKEY.get(k); return x ? `<button type="button" class="chip" data-lv="pick" data-v="${esc(k)}">${esc(cardName(x))} · ${esc(setName(x.set))} ${esc(numLabel(x))}</button>` : ''; }).join('')}<button type="button" class="chip lv-cmpbtn" data-lv="allver" data-v="${esc(cardName(c))}">${esc(F('Toutes les versions de {0}', cardName(c)))}</button></div>`;
-    if (c && !list.length) out += L.blocks.filter(b => b[1]).map(([id]) => blockHtml(id, c)).join('');
+    if (c && !list.length) out += v10Html(c) + L.blocks.filter(b => b[1] && !['carte', 'prix', 'live'].includes(b[0])).map(([id]) => blockHtml(id, c)).join('');
     if (!c && !list.length && !q) out += recent.length ? `<div class="small" style="margin:10px 2px 6px;font-weight:600">Vues récemment</div><div class="chips">${recent.map(r => { const x = BYKEY.get(r.key); return x ? `<button type="button" class="chip" data-lv="pick" data-v="${esc(r.key)}">${esc(cardName(x))} · ${esc(numLabel(x))}</button>` : ''; }).join('')}</div>`
       : '';
     if (!c && !list.length && !q && !helpOpen()) out += helpRow();
@@ -327,6 +327,17 @@
     const t = [v.rev ? tr('Version reverse choisie d’après l’image : change-la plus bas si besoin.') : '', v.tampon ? F('Tampon vu par l’IA : {0}. La cote affichée est celle de la carte sans tampon : vérifie les ventes de cette version.', v.tampon) : ''].filter(Boolean);
     return t.length ? `<div class="small lv-iavar">${t.map(esc).join('<br>')}</div>` : '';
   }
+  // Choix détaillés de la carte (version, brute ou gradée, état, langue, édition) : bloc Prix et « Plus de choix »
+  function condChipsHtml(c) {
+    const hasRev = PKM ? quoteHolo(c) : pos(pf(c, 'trendHolo'));
+    const twin = holoTwin(c);
+    return `${twin ? `<div class="chips lv-chips"><span class="small lv-lab">Version</span>${B(!!(c.f & 1), 'twin', c.f & 1 ? '' : twin.key, esc(tr('Holo')) + ' · ' + esc(numLabel(c.f & 1 ? c : twin)))}${B(!(c.f & 1), 'twin', c.f & 1 ? twin.key : '', esc(tr('Non holo')) + ' · ' + esc(numLabel(c.f & 1 ? twin : c)))}</div>` : ''}${hasRev ? `<div class="chips lv-chips"><span class="small lv-lab">Version</span>${B(!L.reverse, 'norm', '', 'Normale')}${B(L.reverse, 'rev', '', 'Reverse / holo')}</div>` : ''}
+        <div class="chips lv-chips"><span class="small lv-lab">Carte</span>${B(!L.graded, 'raw', '', 'Brute')}${B(L.graded, 'gradee', '', 'Gradée')}</div>
+        ${L.graded ? `<div class="chips lv-chips">${GRADERS.filter(g => g !== 'Autre').map(g => B(L.grader === g, 'grader', g, esc(g))).join('')}</div><div class="chips lv-chips">${GRADES.map(g => B(L.grade === g, 'grade', g, g === '6' ? '6 et moins' : g.replace('.', ','))).join('')}</div>`
+        : `<div class="chips lv-chips">${CONDS.map(([k, n]) => B(L.cond === k, 'cond', k, k, `title="${esc(n)}"`)).join('')}</div>`}
+        ${lvLangs(c).length > 1 ? `<div class="chips lv-chips lv-langs"><span class="small lv-lab">Langue</span>${B(!st.lang, 'lang', '', 'Toutes')}${lvLangs(c).map(l => B(st.lang === l, 'lang', l, FLAG[l] || esc((LANG[l] || { short: l }).short), `title="${esc((LANG[l] || { name: l }).name)}" aria-label="${esc((LANG[l] || { name: l }).name)}"`).replace('class="chip', 'class="chip lv-flagchip')).join('')}</div>` : ''}
+        ${c.f & 2 ? `<div class="chips lv-chips"><span class="small lv-lab">${esc(tr('Édition'))}</span>${B(!st.first, 'first', '', ED0, `title="${esc(tr('Illimitée (sans tampon)'))}" aria-label="${esc(tr('Illimitée (sans tampon)'))}"`).replace('class="chip', 'class="chip lv-ed1chip')}${B(!!st.first, 'first', '1', ED1, `title="${esc(tr('1re édition'))}" aria-label="${esc(tr('1re édition'))}"`).replace('class="chip', 'class="chip lv-ed1chip')}</div>` : ''}`;
+  }
   function blockHtml(id, c) {
     const e = estimate(c);
     if (id === 'carte') return `<div class="lv-card"><div class="lv-img">${cimg(c, { lang: st.lang || undefined })}</div><div style="min-width:0;flex:1"><b class="lv-name">${esc(cardName(c, st.lang || undefined))}</b><div class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${rarFr(c) ? ' · ' + esc(rarFr(c)) : ''}</div>${iaVarNote(c)}${st.scanRead && typeof scanCheck === 'function' ? scanCheck(st.scanRead.text, st.scanRead.nums, c) : ''}${typeof errBrief === 'function' ? errBrief(c) : ''}
@@ -335,12 +346,7 @@
       // Deux choix indépendants : la VERSION (normale ou reverse/holo, si elle existe) et la CONSERVATION (brute ou gradée)
       const hasRev = PKM ? quoteHolo(c) : pos(pf(c, 'trendHolo'));
       const twin = holoTwin(c);
-      const condChips = `${twin ? `<div class="chips lv-chips"><span class="small lv-lab">Version</span>${B(!!(c.f & 1), 'twin', c.f & 1 ? '' : twin.key, esc(tr('Holo')) + ' · ' + esc(numLabel(c.f & 1 ? c : twin)))}${B(!(c.f & 1), 'twin', c.f & 1 ? twin.key : '', esc(tr('Non holo')) + ' · ' + esc(numLabel(c.f & 1 ? twin : c)))}</div>` : ''}${hasRev ? `<div class="chips lv-chips"><span class="small lv-lab">Version</span>${B(!L.reverse, 'norm', '', 'Normale')}${B(L.reverse, 'rev', '', 'Reverse / holo')}</div>` : ''}
-        <div class="chips lv-chips"><span class="small lv-lab">Carte</span>${B(!L.graded, 'raw', '', 'Brute')}${B(L.graded, 'gradee', '', 'Gradée')}</div>
-        ${L.graded ? `<div class="chips lv-chips">${GRADERS.filter(g => g !== 'Autre').map(g => B(L.grader === g, 'grader', g, esc(g))).join('')}</div><div class="chips lv-chips">${GRADES.map(g => B(L.grade === g, 'grade', g, g === '6' ? '6 et moins' : g.replace('.', ','))).join('')}</div>`
-        : `<div class="chips lv-chips">${CONDS.map(([k, n]) => B(L.cond === k, 'cond', k, k, `title="${esc(n)}"`)).join('')}</div>`}
-        ${lvLangs(c).length > 1 ? `<div class="chips lv-chips lv-langs"><span class="small lv-lab">Langue</span>${B(!st.lang, 'lang', '', 'Toutes')}${lvLangs(c).map(l => B(st.lang === l, 'lang', l, FLAG[l] || esc((LANG[l] || { short: l }).short), `title="${esc((LANG[l] || { name: l }).name)}" aria-label="${esc((LANG[l] || { name: l }).name)}"`).replace('class="chip', 'class="chip lv-flagchip')).join('')}</div>` : ''}
-        ${c.f & 2 ? `<div class="chips lv-chips"><span class="small lv-lab">${esc(tr('Édition'))}</span>${B(!st.first, 'first', '', ED0, `title="${esc(tr('Illimitée (sans tampon)'))}" aria-label="${esc(tr('Illimitée (sans tampon)'))}"`).replace('class="chip', 'class="chip lv-ed1chip')}${B(!!st.first, 'first', '1', ED1, `title="${esc(tr('1re édition'))}" aria-label="${esc(tr('1re édition'))}"`).replace('class="chip', 'class="chip lv-ed1chip')}</div>` : ''}`;
+      const condChips = condChipsHtml(c);
       if (!e) return `<div class="lv-block">${condChips}<div class="note" style="margin-top:8px">${esc(c.cml ? F('Pas encore de cote {0} pour cette carte (la version la moins chère de cette carte est à {1}).', SRC(), eur(c.cml)) : F('Pas encore de cote {0} pour cette carte.', SRC()))}</div></div>`;
       const what = [L.cond !== 'NM' && L.cond !== 'MT' ? F('état {0}', tr(condName(L.cond))) : '', st.lang ? (LANG_OF[st.lang] ? tr('version ' + LANG_OF[st.lang]) : F('version {0}', st.lang)) : '', st.first && (c.f & 2) ? tr('1re édition') : ''].filter(Boolean).join(', ');
       const q = e.base.q, m = q ? q.m : null; // Pokémon : la cote, ses mesures (bas, tendance, hier, 7 j, 30 j), sa fourchette et sa confiance
@@ -419,6 +425,96 @@
   }
   // Prix max d'achat : un pourcentage de la cote choisi par l'utilisateur (70 % par défaut), gardé d'une carte à l'autre
   const maxPct = () => Math.min(200, Math.max(5, +L.maxPct || 70));
+  /* ---------- Carte trouvée : même présentation que la bulle du téléphone (validée le 11/12/2026) ----------
+     Carte à gauche (PC) ; à droite cote + courbe, Mon max en gros, prix annoncé, prix eBay par état (ou note), boutons. */
+  const P = () => window.CallItPrix || null;
+  const ebL = l => (l === 'zh-tw' || l === 'zh-cn' ? 'zh' : l);
+  const MARQUE = `<b class="call">Call</b><span class="it">It!</span>`;
+  const NOTE_OK = ['10', '9', '8', '7'];
+  function v10Data(c) {
+    if (!st.lang && typeof prefLang === 'function') st.lang = prefLang(c); // une seule langue partout : cote, prix eBay, offres Cardmarket
+    const l = st.lang || 'en', Px = P();
+    if (Px && !st.ebw) { st.ebw = true; Px.quandPret(() => { if (!root || !st.key) return; const f = document.activeElement; if (f && f.tagName === 'INPUT' && root.contains(f)) { st.redraw = true; return; } draw(); }); }
+    const d0 = Px ? Px.annonces(c, l) : null, d = d0 === 'attente' ? null : d0;
+    return { l, d0, d };
+  }
+  // Référence de « Mon max » et du verdict : prix eBay de la note choisie s'il y a 3 annonces, sinon notre estimation
+  function v10Ref(c, e, d) {
+    if (L.graded && P() && NOTE_OK.includes(L.grade)) {
+      const g = P().prixNotes(d, L.grader).find(x => String(x.n0) === L.grade);
+      if (g && g.v && g.n >= 3) return { v: g.v, ebay: true };
+    }
+    return e ? { v: e.mid, range: e.kind === 'ordre' } : null;
+  }
+  function v10Html(c) {
+    const e = estimate(c), Px = P(), { l, d0, d } = v10Data(c), ref = v10Ref(c, e, d);
+    st.ref = [ref && ref.v, ref && ref.range];
+    const s = curvePts(c), sp = !(ref && ref.ebay) && s && s.pts.length > 1 && s.pc != null && Px ? `<span class="bl-k10-cb">${Px.spark(s)}<b class="bl-k10-pc ${s.pc < 0 ? 'loss' : 'gain'}">${s.pc > 0 ? '+' : ''}${s.pc} %</b></span>` : '';
+    const perL = n => { const x = HIST_PER.find(q => q[0] === n); return x ? tr(x[1]) : n + ' j'; };
+    const coteTxt = ref && ref.ebay ? eur(ref.v) : !e ? '—' : e.kind === 'ordre' ? `${eur(e.lo)} – ${eur(e.hi)}` : eur(e.mid);
+    const lab = !e || !L.graded ? F('Cote {0}', MARQUE) : ref && ref.ebay ? esc(F('Prix {0}', L.grader + ' ' + L.grade.replace('.', ','))) : esc(tr('Estimation'));
+    const mx = ref ? ref.v * maxPct() / 100 : null;
+    const sous = ref ? (L.graded ? F('{0} % du prix {1}', maxPct(), L.grader + ' ' + L.grade.replace('.', ',')) : F('{0} % de la cote', maxPct())) : '';
+    const kc = `<div class="bl-k10"><div class="bl-k10-c bl-k10-cote"><span class="bl-k10-l">${lab}</span><button type="button" class="bl-k10-f" data-lv="fiche"><b class="num">${coteTxt}</b>${sp}</button>${s && s.av ? `<span><button type="button" class="bl-pill bl-per" data-lv="v10p" data-v="per">${perL(s.days)} ▾</button></span>` : ''}</div>
+      <button type="button" class="bl-k10-c" data-b="maxp" data-lv="v10p" data-v="max"><span class="bl-k10-l">${esc(tr('Mon max'))}</span><span class="bl-k10-v"><b class="num g" id="lv-maxv">${mx != null ? eur(mx) : '—'}</b><span class="bl-pc">${maxPct()} % ▾</span></span><span class="bl-k10-s">${sous}</span></button></div>`;
+    const pan = st.v10p === 'per' && s && s.av ? `<div class="bl-rg">${HIST_PER.map(([n, t]) => `<button type="button" class="bl-opt${s.days === n ? ' on' : ''}" data-lv="hp" data-v="${n}"${s.av.includes(n) ? '' : ' disabled'}>${esc(tr(t))}</button>`).join('')}</div>`
+      : st.v10p === 'max' ? `<div class="bl-rg">${[60, 70, 80, 90].map(v => `<button type="button" class="bl-opt${maxPct() === v ? ' on' : ''}" data-lv="v10pct" data-v="${v}">${v} %</button>`).join('')}<label class="bl-eur"><input id="lvpct" type="number" inputmode="numeric" min="5" max="200" value="${maxPct()}" aria-label="${esc(tr('Pourcentage de la cote'))}"><span>%</span></label></div>`
+      : st.v10p === 'lang' ? `<div class="bl-rg bl-wrap">${lvLangs(c).map(x => `<button type="button" class="bl-opt${x === l ? ' on' : ''}" data-lv="lang" data-v="${x}">${(Px && Px.FLAG[x]) || ''} ${esc(tr((LANG[x] || { name: x }).name))}</button>`).join('')}</div>`
+      : st.v10p === 'soc' ? `<div class="bl-rg">${(Px ? Px.SOCS : ['PSA']).map(x => `<button type="button" class="bl-opt${x === L.grader ? ' on' : ''}" data-lv="grader" data-v="${x}">${x}</button>`).join('')}</div>` : '';
+    const ench = `<div class="lv10-ench"><label for="lvlp">${esc(tr('Prix annoncé'))}</label><span class="lv10-in"><input id="lvlp" inputmode="decimal" placeholder="${esc(tr('Prix annoncé'))}" value="${esc(st.livePrice)}"><span>${esc(userCur() === 'EUR' ? '€' : userCur())}</span></span><span id="lv-verdict">${v10Verdict()}</span></div>${bidCtl()}`;
+    const cond = k => `--c:${COND_COL[k]};--t:${(Px && Px.COND_TXT[k]) || '#fff'}`;
+    const cells = !Px ? '' : L.graded
+      ? Px.prixNotes(d, L.grader).map(p => `<button type="button" class="bl-lv-p${p.est || !p.v ? ' est' : ''}${String(p.n0) === L.grade ? ' vu' : ''}" data-lv="grade" data-v="${p.n0}"><i class="bl-cnd gr">${esc(p.k)}</i><b class="num">${p.v ? eur(p.v) : '—'}</b><span class="n">${p.n ? F('{0} ann.', p.n) : esc(tr('aucune'))}</span></button>`).join('')
+      : Px.prixEtats(c, l, d).map(p => `<button type="button" class="bl-lv-p${p.est ? ' est' : ''}${p.k === L.cond ? ' vu' : ''}" data-lv="cond" data-v="${p.k}"><i class="bl-cnd" style="${cond(p.k)}">${p.k}</i><b class="num">${p.v ? (p.est ? '<small>≈</small>' : '') + eur(p.v) : '—'}</b><span class="n">${p.est ? esc(tr('estimé')) : F('{0} ann.', p.n)}</span></button>`).join('');
+    const nb = d ? (L.graded ? Object.values((d.notes || {})[L.grader] || {}).reduce((a, x) => a + x.n, 0) : (d.brutes || {}).n || 0) : null;
+    const src = `<span class="bl-src-t">${d0 === 'attente' ? esc(tr('Annonces eBay…')) : nb ? F(nb > 1 ? '{0} annonces eBay en achat immédiat' : '{0} annonce eBay en achat immédiat', nb) : esc(tr('Pas d’annonce eBay : notre estimation'))}</span>`;
+    const langBtn = `<button type="button" class="bl-pill" data-lv="v10p" data-v="lang">${(Px && Px.FLAG[l]) || ''} ${esc(L.graded ? (LANG[l] || { short: l }).short : tr((LANG[l] || { name: l }).name))} ▾</button>`;
+    const seg = `<span class="bl-seg"><button type="button" class="${L.graded ? '' : 'on'}" data-lv="raw">${esc(tr('Non gradée'))}</button><button type="button" class="${L.graded ? 'on' : ''}" data-lv="gradee">${esc(tr('Gradée'))}</button></span>`;
+    const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(ebayQuery(c, l) + (st.first && (c.f & 2) ? ' 1st edition' : '') + (L.graded ? ' ' + L.grader + ' ' + L.grade : ''))}&LH_BIN=1`);
+    const lg = st.lang && CM_LANG[st.lang] ? st.lang : null;
+    const cm = c.cm && typeof cmProductUrl === 'function' ? cmProductUrl(c, lg ? [lg] : [], L.graded ? 'NM' : L.cond) + (st.first && (c.f & 2) ? '&isFirstEd=Y' : '') + (L.reverse ? '&isReverseHolo=Y' : '')
+      : `https://www.cardmarket.com/fr/${GI.cm}/Products/Search?searchString=${encodeURIComponent(c.n.en || cardName(c))}`;
+    const filtre = [lg ? `${(Px && Px.FLAG[lg]) || ''} ${(LANG[lg] || { short: lg }).short}` : tr('Toutes langues'), L.graded ? '' : F('{0} ou mieux', L.cond)].filter(Boolean).join(' · ');
+    const plus = `<button type="button" class="bl-pill" data-lv="more" aria-expanded="${!!st.more}">${esc(tr('Plus de choix'))} ${st.more ? '▴' : '▾'}</button>`;
+    const al = alertOf(c);
+    const tete = `<div class="lv10-h"><b>${esc(cardName(c, st.lang || undefined))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${rarFr(c) ? ' · ' + esc(rarFr(c)) : ''}</span></div>`;
+    const liensCarte = `<div class="lv10-lk"><button type="button" class="linkbtn" data-lv="fiche">${esc(tr('Fiche complète'))}</button><button type="button" class="linkbtn" data-lv="wish">${wished(c.key) ? esc(tr('Dans mes envies ✓')) : esc(tr('+ Mes envies'))}</button></div>`;
+    if (st.eu === c.key) return `<div class="lv10"><div class="lv10-img"><div class="lv10-ph">${cimg(c, { lang: st.lang || undefined })}</div><div class="lv10-hm">${tete}</div></div><div class="lv10-main"><div class="lv10-hp">${tete}</div>${v10Eu(c, mx)}</div></div>`;
+    return `<div class="lv10"><div class="lv10-img"><button type="button" class="lv10-ph" data-lv="fiche" aria-label="${esc(tr('Ouvrir la fiche'))}">${cimg(c, { lang: st.lang || undefined })}</button><div class="lv10-hm">${tete}${liensCarte}</div><div class="lv10-lkp">${liensCarte}</div></div>
+      <div class="lv10-main"><div class="lv10-hp">${tete}</div>${iaVarNote(c)}${kc}${pan && (st.v10p === 'per' || st.v10p === 'max') ? pan : ''}${al ? `<div class="lv-alert">${esc(al)}</div>` : ''}${ench}
+        ${L.graded ? `<div class="bl-src">${seg}<button type="button" class="bl-pill" data-lv="v10p" data-v="soc">${esc(L.grader)} ▾</button>${langBtn}</div>${st.v10p === 'soc' || st.v10p === 'lang' ? pan : ''}<div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}${plus}</div>`
+          : `<div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}${langBtn}</div>${st.v10p === 'lang' ? pan : ''}`}
+        ${L.graded ? '' : `<div class="lv10-opts">${seg}${plus}</div>`}
+        ${st.more ? `<div class="lv10-more">${condChipsHtml(c)}</div>` : ''}
+        <div class="bl-b10"><button type="button" class="btn small soft" data-lv="eu">${esc(tr('Je l’ai eu !'))}</button><button type="button" class="btn small primary" data-lv="clear">${esc(tr('Carte suivante'))}</button></div>
+        ${Px ? Px.boutonsAchat(eb, cm, filtre) : ''}</div></div>`;
+  }
+  // Verdict du prix annoncé, en une pastille à côté du champ
+  function v10Verdict() {
+    const [ref] = st.ref || [], v = parseNum(st.livePrice); if (v == null || !ref) return '';
+    const mx = toUser(ref) * maxPct() / 100, dd = v - mx;
+    if (dd <= 0) return `<span class="lv10-ok">${esc(F('Bonne affaire, {0} sous ton max', money(-dd, userCur())))}</span>`;
+    return `<span class="lv10-ok ko">${esc(F('{0} au-dessus de ton max', money(dd, userCur())))}</span>`;
+  }
+  // « Je l'ai eu ! » : prix payé, état ou note, puis ajout à la collection avec le feu d'artifice
+  function v10Eu(c, mx) {
+    const cur = userCur() === 'EUR' ? '€' : userCur(), pv = parseNum(st.livePrice);
+    const paye = st.paye != null ? st.paye : pv != null ? pv : mx != null ? Math.round(toUser(mx)) : '';
+    const Px = P(), cond = k => `--c:${COND_COL[k]};--t:${(Px && Px.COND_TXT[k]) || '#fff'}`;
+    const choix = L.graded ? NOTE_OK.map(n => `<button type="button" class="bl-opt${L.grade === n ? ' on' : ''}" data-lv="grade" data-v="${n}">${esc(L.grader)} ${n}</button>`).join('')
+      : ['NM', 'EX', 'GD', 'LP'].map(k => `<button type="button" class="bl-cndb${L.cond === k ? ' on' : ''}" style="${cond(k)}" data-lv="cond" data-v="${k}">${k}</button>`).join('');
+    return `<div class="small">${esc(tr('Je l’ai eu ! Ajoute-la à ta collection.'))}</div>
+      <div class="lv10-ench"><label for="lvpaye">${esc(tr('Payé'))}</label><span class="lv10-in"><input id="lvpaye" inputmode="decimal" value="${esc(String(paye))}"><span>${esc(cur)}</span></span></div>
+      <div class="bl-rg bl-wrap">${choix}</div>
+      <div class="bl-b10"><button type="button" class="btn small soft" data-lv="eufin">${esc(tr('Annuler'))}</button><button type="button" class="btn small bl-add" data-lv="euok"><span>${esc(tr('Ajouter à'))} ${MARQUE}</span></button></div>`;
+  }
+  function v10Ajouter(c) {
+    const inp = root && root.querySelector('#lvpaye'), p = inp ? parseNum(inp.value) : null;
+    const lg = st.lang || (typeof prefLang === 'function' ? prefLang(c) : 'en');
+    collection.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: c.key, lang: lg, cond: L.graded ? 'NM' : L.cond, rev: !!L.reverse,
+      grader: L.graded ? L.grader : '', grade: L.graded ? L.grade : '', val: null, qty: 1, paid: p != null && p >= 0 ? p : null, cur: userCur(), date: new Date().toISOString().slice(0, 10), note: '' });
+    saveCol(); if (typeof recordHistory === 'function') recordHistory();
+  }
   function verdictHtml(ref, range) {
     const v = parseNum(st.livePrice); if (v == null || !ref) return '';
     const R = toUser(ref), d = v / R - 1, mx = R * maxPct() / 100;
@@ -1836,15 +1932,21 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'lotclose') { st.lot = null; st.lotCmp = null; st.livePrice = ''; st.scan = null; draw(); }
       else if (a === 'lotfind') { const it = st.lot.items[+v]; st.lot.fix = +v; st.q = (it && it.label) || ''; const qi = el.querySelector('#lvq'); if (qi) { qi.value = st.q; qi.focus(); } draw(); }
       else if (a === 'allver') { const qi = el.querySelector('#lvq'); if (qi) { qi.value = v; qi.dispatchEvent(new Event('input', { bubbles: true })); qi.focus(); } }
-      else if (a === 'clear') { st.key = null; st.scan = null; st.alts = []; const qi = el.querySelector('#lvq'); st.q = ''; if (qi) { qi.value = ''; qi.focus(); } draw(); }
+      else if (a === 'v10p') { st.v10p = st.v10p === v ? null : v; draw(); return; }
+      else if (a === 'v10pct') { L.maxPct = +v; saveL(); st.v10p = null; draw(); return; }
+      else if (a === 'more') { st.more = !st.more; draw(); return; }
+      else if (a === 'eu') { st.eu = st.key; st.paye = null; draw(); return; }
+      else if (a === 'eufin') { st.eu = null; draw(); return; }
+      else if (a === 'euok') { const c = card(); if (c) { v10Ajouter(c); st.eu = null; draw(); const box = root && root.querySelector('.lv10'); if (box && P()) P().feu(box); toast(tr('Ajoutée à ta collection')); } return; }
+      else if (a === 'clear') { st.eu = null; st.v10p = null; st.livePrice = ''; st.key = null; st.scan = null; st.alts = []; const qi = el.querySelector('#lvq'); st.q = ''; if (qi) { qi.value = ''; qi.focus(); } draw(); }
       else if (a === 'raw') { L.graded = false; saveL(); draw(); }
       else if (a === 'gradee') { L.graded = true; saveL(); draw(); }
       else if (a === 'rev') { L.reverse = true; saveL(); draw(); }
       else if (a === 'norm') { L.reverse = false; saveL(); draw(); }
       else if (a === 'cond') { L.cond = v; saveL(); draw(); }
-      else if (a === 'grader') { L.grader = v; saveL(); draw(); }
+      else if (a === 'grader') { L.grader = v; saveL(); if (st.v10p === 'soc') st.v10p = null; draw(); }
       else if (a === 'grade') { L.grade = v; saveL(); draw(); }
-      else if (a === 'lang') { st.lang = v; draw(); }
+      else if (a === 'lang') { st.lang = v; if (st.v10p === 'lang') st.v10p = null; draw(); }
       else if (a === 'custom') { st.custom = !st.custom; draw(); }
       else if (a === 'help') { st.custom = false; st.help = !helpOpen(); draw(); if (st.help) { const h = root.querySelector('.lv-help'); if (h && h.scrollIntoView) h.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
       else if (a === 'pro') { if (typeof pro === 'object' && pro && pro.payer) pro.payer().then(r => { if (r && !r.ok) toast(r.raison === 'connexion' ? 'Connecte-toi d’abord à ton compte.' : 'Paiement indisponible pour le moment : réessaie dans un moment.'); }); }
@@ -1871,6 +1973,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'zoneall') { L.zone = null; saveL(); st.picking = null; draw(); }
       else if (a === 'zonecancel') { st.picking = null; draw(); }
     });
+    el.addEventListener('focusout', () => { if (st.redraw) { st.redraw = false; setTimeout(() => { const f = document.activeElement; if (!(f && f.tagName === 'INPUT' && root && root.contains(f))) draw(); }, 0); } });
     el.addEventListener('input', ev => {
       const t = ev.target;
       if (t.id === 'lvq' && /^(ia on|ia off)$/i.test(t.value.trim())) { /* même effet que #/live?ia=1 / ?ia=0, utile dans l'appli où on ne tape pas d'adresse */
@@ -1881,7 +1984,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (t.id === 'lvlp' || t.id === 'lvpct') {
         if (t.id === 'lvlp') st.livePrice = t.value; else { const n = parseInt(t.value, 10); if (n >= 5 && n <= 200) { L.maxPct = n; saveL(); } }
         const [ref, range] = st.ref || [], box = el.querySelector('#lv-verdict'), mv = el.querySelector('#lv-maxv');
-        if (box) box.innerHTML = verdictHtml(ref, range); if (mv && ref) mv.textContent = eur(ref * maxPct() / 100);
+        if (box) box.innerHTML = el.querySelector('.lv10') ? v10Verdict() : verdictHtml(ref, range); if (mv && ref) mv.textContent = eur(ref * maxPct() / 100);
       }
     });
     el.addEventListener('change', ev => {
