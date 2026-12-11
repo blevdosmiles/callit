@@ -5323,7 +5323,7 @@ function gradeesBloc(d) {
   // Visage Marché (demande de Jérémie, 09/12/2026) : prix moyen DEMANDÉ par note et fourchette des annonces ; une seule échelle
   // de la cote non gradée jusqu'au Black Label (un point par note, échelle logarithmique) pour voir le saut de prix d'une note à
   // l'autre ; l'annonce la moins chère est signalée quand elle est à 15 % ou plus sous la moyenne de sa note. Jamais des ventes.
-  const riche = !G() && notes.some(n => p[n].moy != null);
+  const riche = notes.some(n => p[n].moy != null);
   const kc = riche && document.getElementById('fc-ebay'), cc = kc && BYKEY.get(kc.dataset.key), cote = cc ? price(cc) : null; // cote en euros
   const coteD = cote ? (d.devise === 'EUR' ? cote : rate(d.devise) ? cote * rate(d.devise) : null) : null; // dans la devise de l'eBay
   const nomN = n => n === 'bl' ? 'Black Label' : 'PSA ' + n, moyN = n => p[n].moy != null ? p[n].moy : p[n].min;
