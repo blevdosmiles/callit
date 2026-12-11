@@ -923,7 +923,8 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
   background: radial-gradient(circle at 7px 7px, rgba(255,255,255,.35) 1.2px, transparent 1.8px), radial-gradient(circle at calc(100% - 7px) 7px, rgba(255,255,255,.35) 1.2px, transparent 1.8px),
     radial-gradient(circle at 7px calc(100% - 7px), rgba(255,255,255,.35) 1.2px, transparent 1.8px), radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), rgba(255,255,255,.35) 1.2px, transparent 1.8px), rgba(255,255,255,.035);
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), 0 12px 22px -14px rgba(0,0,0,.7); }
-.vn-txt { display: block; overflow: hidden; text-overflow: clip; font: 400 46px/1.15 Sacramento, cursive; color: color-mix(in srgb, var(--neon) 28%, #fff);
+/* Les écritures penchées débordent de leur dernière lettre : un peu de marge dans la zone visible (sans changer la taille du néon) */
+.vn-txt { display: block; overflow: hidden; text-overflow: clip; padding: 0 .2em; margin: 0 -.2em; font: 400 46px/1.15 Sacramento, cursive; color: color-mix(in srgb, var(--neon) 28%, #fff);
   text-shadow: 0 0 1px rgba(255,255,255,.95), 0 0 4px var(--neon), 0 0 9px var(--neon), 0 0 20px var(--neon), 0 0 42px color-mix(in srgb, var(--neon) 65%, transparent); }
 .p-baton .vn-txt { font: 400 34px/1.35 "Tilt Neon", sans-serif; letter-spacing: .03em; }
 .p-manuscrite .vn-txt { font: 600 40px/1.2 Caveat, cursive; }
