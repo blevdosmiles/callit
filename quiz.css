@@ -115,3 +115,8 @@ p.qz-apres { justify-content: center; }
   .qz-bas { grid-area: bas; align-self: start; }
   .qz-duo { max-width: 460px; justify-self: end; width: 100%; }
 }
+
+/* En savoir plus : liens discrets vers la carte, l'illustrateur, le set */
+.qz-liens { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: var(--t-s); }
+.qz-liens a { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
+.qz-apres .qz-liens { margin-top: 0; }

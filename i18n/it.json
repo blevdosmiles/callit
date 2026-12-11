@@ -623,6 +623,7 @@
 "Caméo": "Cameo",
 "Caméos": "Cameo",
 "Caméos : liste de": "Cameo: elenco di",
+"Caméos de {0}": "Cameo di {0}",
 "Canada": "Canada",
 "Candidate à un 10 si le centrage est bon aussi. À faire grader seulement si la carte vaut cher ou est très rare.": "Candidata a un 10 se anche la centratura è buona. Da gradare solo se la carta vale molto o è molto rara.",
 "Candidate à un {#} si le centrage est bon aussi. C’est le seul cas où un {#} est vraiment possible.": "Candidata a un {#} se anche la centratura è buona. È l'unico caso in cui un {#} è davvero possibile.",
@@ -4781,11 +4782,5 @@
 "✦ Lire avec l’IA": "✦ Leggi con l'IA",
 "✦ Lot avec l’IA": "✦ Lotto con l'IA",
 "✦ Pré-gradation": "✦ Pre-gradazione",
-"✦ Pré-gradation (autre face)": "✦ Pre-gradazione (altro lato)",
-"Le centrage de la carte affichée derrière.": "La centratura della carta mostrata dietro.",
-"Lecture IA de la carte…": "Lettura IA della carta…",
-"Je crois voir {0}… je vérifie.": "Mi sembra di vedere {0}… controllo.",
-"Je regarde le live : {0} images lues, pas encore de carte reconnue.": "Guardo il live: {0} immagini lette, ancora nessuna carta riconosciuta.",
-"Promos seulement ({0})": "Solo promo ({0})",
-"Lecture IA si la carte n’est pas reconnue": "Lettura IA se la carta non è riconosciuta"
+"✦ Pré-gradation (autre face)": "✦ Pre-gradazione (altro lato)"
 }

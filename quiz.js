@@ -104,7 +104,7 @@
     const exclus = new Set([...dexs, +c.dex]), autres = [], vus = new Set([bon]);
     const tous = Object.keys(DB.species).map(Number).filter(d => d > 0 && !exclus.has(d));
     for (const d of melange(tous, r)) { const n = speciesName(d); if (n && !vus.has(n)) { vus.add(n); autres.push(n); } if (autres.length === 3) break; }
-    return { t: 'cameo', cartes: [c], txt: F('Quel Pokémon se cache aussi sur cette carte ?'), opts: choix(bon, autres, r), x: 1,
+    return { t: 'cameo', dex: bonDex, cartes: [c], txt: F('Quel Pokémon se cache aussi sur cette carte ?'), opts: choix(bon, autres, r), x: 1,
       info: F('{0} apparaît sur {1}, {2}.', bon, cardName(c), setName(c.set)) };
   }
 
@@ -191,7 +191,7 @@
     P.fini = true;
     const score = P.rep.reduce((s, r) => s + r.pts, 0), bonnes = P.rep.filter(r => r.ok).length, ms = Math.round(P.rep.reduce((s, r) => s + r.ms, 0) / Math.max(1, P.rep.length));
     P.res = { jour: jourUTC(), score, bonnes, n: P.qs.length, ms, rep: P.rep.map(r => (r.ok ? 1 : 0)),
-      recap: P.qs.map((q, i) => ({ k: (q.t === 'cote' ? q.opts.slice().sort((x, y) => y.ok - x.ok).map(o => o.c) : q.cartes).map(c => c.key), b: q.opts.find(o => o.ok).l, t: q.t, ok: P.rep[i] ? P.rep[i].ok : false, ms: P.rep[i] ? P.rep[i].ms : 0 })) };
+      recap: P.qs.map((q, i) => ({ k: (q.t === 'cote' ? q.opts.slice().sort((x, y) => y.ok - x.ok).map(o => o.c) : q.cartes).map(c => c.key), b: q.opts.find(o => o.ok).l, t: q.t, dex: q.dex, ok: P.rep[i] ? P.rep[i].ok : false, ms: P.rep[i] ? P.rep[i].ms : 0 })) };
     if (P.mode === 'defi') { const D = defis(); D[P.jeu] = P.res; save('quizDefi', D); envoyer(P.res); }
     if (ici()) { draw(); window.scrollTo(0, 0); }
   }
@@ -230,6 +230,18 @@
       ${top.length ? top.map(ligne).join('') + (moi ? ligne(moi) : '') : `<p class="small" style="margin:8px 0 0">${esc(F('Personne n’a encore joué aujourd’hui.'))}</p>`}${pied}</div>`;
   }
   const nb = v => Number(v || 0).toLocaleString(UI === 'en' ? 'en-GB' : UI).replace(/[\u202f\u2009]/g, '\u00a0');
+
+  // « En savoir plus » (Jérémie, 11/12) : la carte, son illustrateur, son set, et le Pokémon caché pour un caméo
+  function liens(cartes, t, dex) {
+    const L = [];
+    for (const c of cartes) {
+      L.push([`#/carte/${encodeURIComponent(c.key)}`, cartes.length > 1 ? cardName(c) : F('La carte')]);
+      if (cartes.length === 1 && ill(c)) L.push([artistHref(ill(c)), ill(c)]);
+      if (cartes.length === 1 && c.set) L.push([`#/recherche?set=${c.s}`, setName(c.set)]);
+    }
+    if (t === 'cameo' && dex) L.push([`#/recherche?cameo=${dex}`, F('Caméos de {0}', speciesName(dex))]);
+    return `<div class="qz-liens">${L.map(([h, l]) => `<a href="${h}">${esc(l)}</a>`).join('')}</div>`;
+  }
 
   // ---------- Écrans ----------
   const ici = () => parseHash().parts[0] === 'quiz';
@@ -275,7 +287,7 @@
       }).join('')}</div>`;
     }
     const apres = rep
-      ? `<div class="qz-apres"><p>${derniere.ok ? '' : `<b class="loss">${esc(F('Raté.'))}</b> `}${esc(q.info)}${q.x > 1 && derniere.ok ? ' ' + esc(F('Points doublés.')) : ''}</p><button class="btn small" data-qz="suivante">${esc(P.i + 1 >= P.qs.length ? F('Voir mon score') : F('Suivante'))}</button></div>`
+      ? `<div class="qz-apres"><p>${derniere.ok ? '' : `<b class="loss">${esc(F('Raté.'))}</b> `}${esc(q.info)}${q.x > 1 && derniere.ok ? ' ' + esc(F('Points doublés.')) : ''}</p>${liens(q.t === 'cote' ? q.opts.map(o => o.c) : q.cartes, q.t, q.dex)}<button class="btn small" data-qz="suivante">${esc(P.i + 1 >= P.qs.length ? F('Voir mon score') : F('Suivante'))}</button></div>`
       : `<div class="qz-valider"><button class="btn primary" data-qz="valider"${P.sel < 0 ? ' disabled' : ''}>${esc(F('Valider'))}</button>${q.x > 1 ? `<span class="small">${esc(F('Question difficile : points doublés.'))}</span>` : ''}</div>`;
     return `<div class="top">${fermer}<h1 class="title">${esc(titre)}</h1><span class="qz-score">${esc(nb(total))}</span></div>
       <div class="pad qz-etapes" aria-label="${esc(F('Question {0} sur {1}', P.i + 1, P.qs.length))}">${etapes}</div>
@@ -288,7 +300,8 @@
       const c = BYKEY.get(x.k[0]); if (!c) return '';
       const quoi = { set: 'Set', ill: 'Illustrateur', cote: 'Cote', annee: 'Année', cameo: 'Caméo', num: 'Numéro' }[x.t] || '';
       const autre = x.t === 'cote' && BYKEY.get(x.k[1]);
-      return `<a class="qz-recap" href="#/carte/${encodeURIComponent(c.key)}"><span class="thumb">${cimg(c)}</span><span class="q"><b>${esc(x.b)}</b>${esc(autre ? F('Plus chère que {0}', cardName(autre)) : F(quoi) + ' · ' + cardName(c))}</span><span class="tps ${x.ok ? 'gain' : 'loss'}">${x.ok ? esc((x.ms / 1000).toFixed(1).replace('.', ',') + ' s') : esc(F('Raté'))}</span></a>`;
+      const cs = x.k.map(k => BYKEY.get(k)).filter(Boolean);
+      return `<div class="qz-recap"><a class="thumb" href="#/carte/${encodeURIComponent(c.key)}">${cimg(c)}</a><span class="q"><b>${esc(x.b)}</b>${esc(autre ? F('Plus chère que {0}', cardName(autre)) : F(quoi) + ' · ' + cardName(c))}${liens(cs, x.t, x.dex)}</span><span class="tps ${x.ok ? 'gain' : 'loss'}">${x.ok ? esc((x.ms / 1000).toFixed(1).replace('.', ',') + ' s') : esc(F('Raté'))}</span></div>`;
     }).join('');
     const defi = !P || P.mode === 'defi';
     chargerClassement();
@@ -349,7 +362,7 @@
     else if (e.key === 'Enter') { e.preventDefault(); if (P.choisi !== -1) suivante(); else if (P.sel >= 0) repondre(P.sel); }
   });
   // Quitter l'écran pendant une question : la partie d'entraînement s'arrête, le défi garde sa place
-  window.addEventListener('hashchange', () => { if (!ici() && P && !P.fini && P.mode !== 'defi') P = null; });
+  // Partir voir une carte, un illustrateur ou un set ne perd pas la partie : on la retrouve en revenant sur #/quiz
   window.addEventListener('callit:jeu', () => { POOL = null; CL = null; clCharge = ''; });
 
   const baseRender = render;

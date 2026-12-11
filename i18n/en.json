@@ -623,6 +623,7 @@
 "Caméo": "Cameo",
 "Caméos": "Cameos",
 "Caméos : liste de": "Cameos: list by",
+"Caméos de {0}": "{0} cameos",
 "Canada": "Canada",
 "Candidate à un 10 si le centrage est bon aussi. À faire grader seulement si la carte vaut cher ou est très rare.": "Could get a 10 if the centering is good too. Only grade it if the card is expensive or very rare.",
 "Candidate à un {#} si le centrage est bon aussi. C’est le seul cas où un {#} est vraiment possible.": "Could get a {#} if centering is good too. It's the only case where a {#} is really possible.",
@@ -4781,11 +4782,5 @@
 "✦ Lire avec l’IA": "✦ Read with AI",
 "✦ Lot avec l’IA": "✦ Lot with AI",
 "✦ Pré-gradation": "✦ Pre-grading",
-"✦ Pré-gradation (autre face)": "✦ Pre-grading (other side)",
-"Le centrage de la carte affichée derrière.": "Centering of the card shown behind.",
-"Lecture IA de la carte…": "Reading the card with AI…",
-"Je crois voir {0}… je vérifie.": "I think I see {0}… checking.",
-"Je regarde le live : {0} images lues, pas encore de carte reconnue.": "Watching the live: {0} images read, no card recognised yet.",
-"Promos seulement ({0})": "Promos only ({0})",
-"Lecture IA si la carte n’est pas reconnue": "AI reading if the card isn’t recognised"
+"✦ Pré-gradation (autre face)": "✦ Pre-grading (other side)"
 }
