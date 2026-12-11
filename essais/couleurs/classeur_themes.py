@@ -36,12 +36,18 @@ COLL = set()
 for sid, part in (('sv01', .5), ('sv03.5', .6), ('sv06', .4), ('swsh12', .4), ('sv08', .4)):
     ks = [k for k in I if sets_id(k) == sid]; COLL |= set(random.sample(ks, int(len(ks) * part)))
 COLL = sorted(COLL)
-def marge(k): z = np.sort(Z[POS[k]]); return z[-1] - z[-2]
+def marge(k): z = np.sort(zk(k)); return z[-1] - z[-2]
 MARGE = float(os.environ.get('MARGE', .2))
 # thèmes qui attrapent n'importe quoi à l'œil (Vibraninf, Ratentif, Prismillon en « magasin », 11/12) : retirés
 FAIBLES = {'magasin', 'sport', 'musique', 'combat', 'école', 'psychique', 'portrait', 'abstrait', 'lumière', 'ombre', 'métal', 'vent', 'fête'}
 SEUIL = float(os.environ.get('SEUIL', 1.5))
-best = {k: int(np.argmax(Z[POS[k]])) for k in COLL}
+# communes : petite illustration, « nourriture/cuisine/bonbons » attrapent les Pokémon roses ou en forme de bonbon (Flamiaou, Swirlix… 11/12)
+SCENE_SEULE = [j for j, n in enumerate(N) if n in {'nourriture', 'cuisine', 'bonbons', 'maison', 'usine', 'dormir'}]
+def zk(k):
+    z = Z[POS[k]].copy()
+    if fam(k) == 'communes': z[SCENE_SEULE] = -9
+    return z
+best = {k: int(np.argmax(zk(k))) for k in COLL}
 groupes = {}
 for k in COLL:
     if fam(k) not in RAR: continue
@@ -56,7 +62,7 @@ for (t, f), ks in sorted(groupes.items(), key=lambda x: -len(x[1])):
         p, ks = ks[:9], ks[9:]
         if len(p) < MIN: break
         m = E[[POS[k] for k in p]].mean(0); m /= np.linalg.norm(m)
-        cand = [k for k in I if k not in COLL and fam(k) == f and (f != 'communes' or poke(k)) and Z[POS[k], t] > 1.5 and Z[POS[k], t] >= Z[POS[k]].max() and marge(k) >= MARGE]  # le thème de la page doit être (presque) le sien : Escroco va au désert, pas dans la jungle (11/12)
+        cand = [k for k in I if k not in COLL and fam(k) == f and (f != 'communes' or poke(k)) and Z[POS[k], t] > 1.5 and Z[POS[k], t] >= zk(k).max() and marge(k) >= MARGE]  # le thème de la page doit être (presque) le sien : Escroco va au désert, pas dans la jungle (11/12)
         cand = sorted(cand, key=lambda k: -(E[POS[k]] @ m + .05 * Z[POS[k], t]))
         noms = {D['cards'][k]['n']['en'] for k in p}; sug = []
         for k in cand:
