@@ -5005,7 +5005,7 @@ function acctBanner(short) {
   const x = `<button class="acct-x" data-act="bannerclose" aria-label="Fermer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
   const deja = `<a class="acct-lien" href="#/reglages" data-cm="connecter">Me connecter</a>`;
   return `<div class="pad" style="margin-top:12px"><div class="banner acct-b">${x}
-<div class="acct-t"><b>Garde ta collection en sécurité</b>${short ? '' : '<span class="small">Ton compte gratuit la retrouve sur tous tes appareils.</span>'}</div><div class="acct-pied"><a class="btn small primary" href="#/reglages" data-cm="creer">Créer un compte</a>${deja}</div></div></div>`;
+<div class="acct-t"><b>Garde ta collection en sécurité</b><span class="small">${short ? 'Ça prend 10 secondes maximum !' : 'Ton compte gratuit la retrouve sur tous tes appareils, en 10 secondes maximum !'}</span></div><div class="acct-pied"><a class="btn small primary" href="#/reglages" data-cm="creer">Créer un compte</a>${deja}</div></div></div>`;
 }
 function viewPrivacy() {
   return `<div class="top">${backBtn()}<h1 class="title">Données personnelles</h1></div>
