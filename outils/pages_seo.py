@@ -1375,6 +1375,69 @@ SX = {'fr': dict(lien='Toutes les cartes du set', n='{n} cartes', v='valeur du s
       'it': dict(lien='Tutte le carte del set', n='{n} carte', v='valore del set {v}', ill='{ill} ha illustrato {n} carte Pokémon censite su CallIt!, di cui {m} in questo set.', ill1='È l\'unica carta di {ill} censita su CallIt!.')}
 
 
+# Phrase courte du haut des fiches cotées (11/12/2026, Jérémie : « phrase longue interminable ») : le rang dans le set et la plus chère du Pokémon
+FC = {'fr': dict(r2='{rang} carte la plus chère du set {set}, derrière {top} ({ctop}).', r2top='La carte la plus chère du set {set}.',
+                 r3='Le {esp} le plus cher est celui de {set} ({ctop}).', r3top='C\'est le {esp} le plus cher des {n} cotés.',
+                 du='Ventes depuis :', tout='Tout', j7='7 j', m1='1 mois', m3='3 mois', a1='1 an'),
+      'en': dict(r2='The {rang} most valuable card in {set}, behind {top} ({ctop}).', r2top='The most valuable card in {set}.',
+                 r3='The most valuable {esp} is the one from {set} ({ctop}).', r3top='The most valuable of the {n} priced {esp} cards.',
+                 du='Sales since:', tout='All', j7='7 d', m1='1 mo', m3='3 mo', a1='1 yr'),
+      'de': dict(r2='Platz {rang} der teuersten Karten aus {set}, hinter {top} ({ctop}).', r2top='Die teuerste Karte aus {set}.',
+                 r3='Die teuerste {esp}-Karte stammt aus {set} ({ctop}).', r3top='Die teuerste der {n} bewerteten {esp}-Karten.',
+                 du='Verkäufe seit:', tout='Alle', j7='7 T', m1='1 Mon.', m3='3 Mon.', a1='1 J.'),
+      'es': dict(r2='Puesto {rang} entre las cartas más caras de {set}, detrás de {top} ({ctop}).', r2top='La carta más cara de {set}.',
+                 r3='La carta {esp} más cara es la de {set} ({ctop}).', r3top='La más cara de las {n} cartas {esp} con precio.',
+                 du='Ventas desde:', tout='Todo', j7='7 d', m1='1 mes', m3='3 meses', a1='1 año'),
+      'it': dict(r2='{rang} carta più cara di {set}, dietro a {top} ({ctop}).', r2top='La carta più cara di {set}.',
+                 r3='La carta {esp} più cara è quella di {set} ({ctop}).', r3top='La più cara delle {n} carte {esp} quotate.',
+                 du='Vendite dal:', tout='Tutto', j7='7 g', m1='1 mese', m3='3 mesi', a1='1 anno')}
+
+
+def fmt_n(n, l):
+    """1122 → « 1 122 » (fr), « 1,122 » (en), « 1.122 » (de, es, it)."""
+    x = f'{n:,}'
+    return x.replace(',', {'fr': '\u202f', 'en': ',', 'de': '.', 'es': '.', 'it': '.'}[l])
+
+
+def rang_court(r, l):
+    return {'fr': f'{r}<sup>e</sup>', 'it': f'{r}ª', 'en': rang_txt(r, 'en'), 'de': f'{r}.', 'es': f'{r}.º'}[l]
+
+
+def graphe(cm, l):
+    """Courbe de la cote dans son cadre, avec le choix de la durée (11/12/2026). Sans JavaScript : toute la période.
+    fiche-relief.js redessine selon la durée choisie (7 j, 1 mois, 3 mois, 1 an, tout ; seulement les durées couvertes par le relevé)."""
+    start, pts = histo(cm) if cm else (None, [])
+    if len(pts) < 4:
+        return ''
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    x0, x1, y0, y1 = xs[0], xs[-1], min(ys), max(ys)
+    X = lambda i: 3 + (i - x0) / ((x1 - x0) or 1) * 294
+    Y = lambda v: 64 - (v - y0) / (y1 - y0) * 58 if y1 > y0 else 35
+    ln = ' '.join(f'{X(i):.1f},{Y(v):.1f}' for i, v in pts)
+    pc = (ys[-1] - ys[0]) / ys[0] * 100
+    cl = 'eq' if abs(pc) < 1 else 'up' if pc > 0 else 'dn'
+    import datetime
+    dl = date_longue((datetime.date.fromisoformat(start) + datetime.timedelta(days=x0)).isoformat(), l).rsplit(' ', 1)[0]
+    dl = dl[:-3] if dl.endswith(' de') else dl
+    txt = HX[l][1].format(dl) if cl == 'eq' else ('+' if pc > 0 else '−') + f'{abs(pc):.0f} % ' + HX[l][0].format(dl)
+    if l == 'en':
+        txt = txt.replace(' %', '%')
+    f = FC[l]
+    lab = '|'.join(f[x] for x in ('j7', 'm1', 'm3', 'a1', 'tout'))
+    return (f'<div class="gr {cl}" data-start="{start}" data-l="{l}" data-lab="{e(lab)}" data-p="{",".join(f"{i}:{v}" for i, v in pts)}">'
+            f'<div class="gh"><span>{e(f["du"])}</span><span class="du" role="group"></span></div>'
+            f'<svg viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true"><polygon points="{X(x0):.1f},70 {ln} {X(x1):.1f},70"/>'
+            f'<polyline points="{ln}" vector-effect="non-scaling-stroke"/></svg><div class="gp">{e(txt)}</div></div>')
+
+
+def teinte_type(ti):
+    """Teinte de secours de la nébuleuse (couleur du type), quand la carte ne peut pas être lue."""
+    import colorsys
+    c = TYPE_ICO.get(ti, ('#8e5bb5',))[0]
+    h = colorsys.rgb_to_hsv(*(int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)))[0] * 360
+    return int(h)
+
+
 def bloc_set(si, l, n, valeur):
     """Le set de la carte : photo du produit (celle des pages des sets), nom, date, nombre de cartes, valeur."""
     s_ = SETS[si]
@@ -1432,31 +1495,36 @@ for si, ks in by_set.items():
                 for x, n in others:
                     grp.setdefault(n, []).append(x)
                 rows.append((AUTRES_LANGUES[l], ', '.join(f'<span lang="{xs[0]}">{e(n)}</span> ({", ".join(x.upper() for x in xs)})' for n, xs in grp.items())))
-            # Phrase propre à la carte (seulement des faits tirés des données : set, date, illustrateur, cote, rang)
-            txt = [f['p1'].format(name=e(name), num=e(k.numlabel), set=f'<a href="{set_path(si, l)}">{e(sn)}</a>',
-                                  date=e(f['date'].format(date_longue(s['date'], l))) if s.get('date') else '', ill=e(ill))]
-            txt[0] = sans_mot_set(txt[0], f'<a href="{set_path(si, l)}">{e(sn)}</a>') if re.search(r'(^|\W)set(\W|$)|set$', sn, re.I) else txt[0]
+            # Phrase propre à la carte (seulement des faits tirés des données). Fiche cotée : une phrase courte, le rang dans le set
+            # et la plus chère du Pokémon (11/12/2026) ; sinon la présentation (set, date, illustrateur).
+            fc = FC[l]
+            sl = f'<a href="{set_path(si, l)}">{e(sn)}</a>'
+            sc = du_pokemon(species_cotees.get(k.dex) or [], esp, l) if esp else []
+            txt = []
             if cote_ok:
                 if k.rang == 1:
-                    txt.append(f['p2top'].format(cote=euros(k.cote, l)))
+                    txt.append(fc['r2top'].format(set=sl))
                 else:
-                    txt.append(f['p2'].format(cote=euros(k.cote, l), rang=rang_txt(k.rang, l), n=n_cotees)
-                               + f['p2b'].format(top=ref_carte(top_set, l) + ' ' + e(top_set.numlabel), ctop=euros(top_set.cote, l)))
-            sc = du_pokemon(species_cotees.get(k.dex) or [], esp, l) if esp else []
-            if cote_ok and esp and len(sc) > 1:
-                if sc[0] is k:
-                    txt.append(f['p3top'].format(n=len(sc), esp=e(esp)))
-                else:
-                    txt.append(f['p3'].format(n=len(sc), esp=e(esp), top=ref_carte(sc[0], l), num=e(sc[0].numlabel),
-                                              set=e(set_name(sc[0].set, l)), ctop=euros(sc[0].cote, l)))
+                    txt.append(fc['r2'].format(rang=rang_court(k.rang, l), set=sl, top=ref_carte(top_set, l), ctop=euros(top_set.cote, l)))
+                txt[0] = sans_mot_set(txt[0], sl) if re.search(r'(^|\W)set(\W|$)|set$', sn, re.I) else txt[0]
+                if esp and len(sc) > 1:
+                    if sc[0] is k:
+                        txt.append(fc['r3top'].format(n=len(sc), esp=e(esp)))
+                    else:
+                        h0 = card_path(sc[0], l) if l in sc[0].page_langs else None
+                        n0 = e(set_name(sc[0].set, l))
+                        txt.append(fc['r3'].format(esp=e(esp), set=f'<a href="{h0}">{n0}</a>' if h0 else n0, ctop=euros(sc[0].cote, l)))
+            else:
+                txt.append(f['p1'].format(name=e(name), num=e(k.numlabel), set=sl,
+                                          date=e(f['date'].format(date_longue(s['date'], l))) if s.get('date') else '', ill=e(ill)))
+                txt[0] = sans_mot_set(txt[0], sl) if re.search(r'(^|\W)set(\W|$)|set$', sn, re.I) else txt[0]
             if k.ill and k.ill in ill_cards:
-                ni, mi = len(ill_cards[k.ill]), sum(1 for x in ks if x.ill == k.ill)
-                txt.append(e(SX[l]['ill'].format(ill=k.ill, n=ni, m=mi) if ni > 1 else SX[l]['ill1'].format(ill=k.ill)))
-            prix = ''
+                rows[1] = (rows[1][0], rows[1][1] + f' <span class="nb">({e(SX[l]["n"].format(n=fmt_n(len(ill_cards[k.ill]), l)))})</span>')
+            cote = ''
             if cote_ok:
                 v7 = V7.get(k.raw.get('cm'))
-                prix = (f'<div class="prix"><span class="v">{e(euros(k.cote, l))}</span><span class="d">{e(f["cote"].format(date=date_cote(l)))}</span>'
-                        + (f'<span class="t">{e(f["v7"].format(v=euros(v7, l)))}</span>' if v7 else '') + courbe(k.raw.get('cm'), l) + '</div>')
+                cote = (f'<div class="cote"><div class="px"><span class="v">{e(euros(k.cote, l))}</span><span class="d">{e(f["cote"].format(date=date_cote(l)))}'
+                        + (f'<br>{e(f["v7"].format(v=euros(v7, l)))}' if v7 else '') + '</span></div>' + graphe(k.raw.get('cm'), l) + '</div>')
             cm = k.raw.get('cm')
             cml = (f'<a class="btn" href="https://www.cardmarket.com/{l}/Pokemon/Products?idProduct={cm}" rel="nofollow noopener" target="_blank">Cardmarket</a>'
                    if cm and _cm[cm] == 1 else '')
@@ -1475,19 +1543,24 @@ for si, ks in by_set.items():
                 if kk and l in kk.page_langs:
                     nb += f'<a class="{cls}" href="{card_path(kk, l)}">{e(lab)} · {e(kk.num)} {e(kk.names[l])}</a>'
             fig = f'<img src="{e(im)}" width="245" height="342" alt="{e(name)} {e(k.numlabel)} {e(sn)}" onerror="this.remove()">' if im else ''
-            sub = f'{e(sn)} · {year(s)}' + (f' · {e(f["sub"])}' if cote_ok else '')
-            table = ''.join(f'<tr><th>{e(a)}</th><td>{b}</td></tr>' for a, b in rows)
-            body = (f'<div class="tete"><h1>{e(name)} <span class="num">{e(k.numlabel)}</span></h1>\n<p class="sub">{sub}</p>\n{('<p class="chips">' + ''.join(f'<span class="chip">{c}</span>' for c in chips) + '</p>') if chips else ''}{prix}</div>\n'
-                    f'<article class="card fiche">\n<div class="pic neb2">{f'<span class="rel">{fig}<i class="gl"></i></span>' if fig else ''}</div>\n<div class="info"><p class="intro">{" ".join(txt)}</p></div>\n'
-                    f'<div class="suite">\n<div class="etat"><a class="btn vert" href="{app_link(k)}" rel="nofollow">{e(f["add"])}</a>'
-                    f'<span class="small">{e(f["add_d"])}</span></div>\n{achat}\n<table>{table}</table>\n{bloc_set(si, l, len(ks), valeur_set)}\n</div>\n</article>\n'
-                    f'{autres}\n<nav class="pn">{nb}</nav>\n<script src="/fiche-relief.js?v={V_RELIEF}" defer></script>')
+            dl = ''.join(f'<dt>{e(a_)}</dt><dd>{b_}</dd>' for a_, b_ in rows)
             crumbs = [('CallIt!', f'/{l}/'), (t['sets'], f'/{l}/set/'), (sn, set_path(si, l)), (f'{name} {k.numlabel}', card_path(k, l))]
+            bc = '<nav class="bc">' + ' › '.join(f'<a href="{p_}">{e(n_)}</a>' if i < len(crumbs) - 1 else f'<span>{e(n_)}</span>' for i, (n_, p_) in enumerate(crumbs)) + '</nav>'
+            # Bandeau nébuleuse (11/12/2026, maquette validée par Jérémie) : carte en relief, nom, set, rareté, type, cote dans un cadre sombre
+            # avec la courbe et sa durée, bouton. La nébuleuse prend les couleurs de la carte (fiche-relief.js), sinon celle du type.
+            th = teinte_type(k.type) if k.type is not None else 265
+            body = (f'<section class="vit" style="--h1:{th}">{bc}\n<div class="in"><div class="pic">{f'<span class="rel">{fig}<i class="gl"></i></span>' if fig else ''}</div>\n'
+                    f'<div class="tx"><h1>{e(name)}<span class="num">{e(k.numlabel)}</span></h1>\n<p class="sub">{sl}, {year(s)}</p>\n'
+                    f'{('<p class="chips">' + ''.join(f'<span class="chip">{c}</span>' for c in chips) + '</p>') if chips else ''}{cote}</div>\n'
+                    f'<div class="act"><a class="btn vert" href="{app_link(k)}" rel="nofollow">{e(f["add"])}</a><span class="small">{e(f["add_d"])}</span></div>\n</div></section>\n'
+                    f'<div class="corps"><div><p class="intro">{" ".join(txt)}</p>\n<dl>{dl}</dl>\n{achat}</div>\n'
+                    f'<aside class="side">{bloc_set(si, l, len(ks), valeur_set)}</aside></div>\n'
+                    f'{autres}\n<nav class="pn">{nb}</nav>\n<script src="/fiche-relief.js?v={V_RELIEF}" defer></script>')
             big = img_url(k, l, 'high')
             # Sitemap resserré (10/12/2026) : seules les fiches cotées à 1 € ou plus, en français, italien et anglais (~23 000),
             # sont proposées à Google, pour qu'il lise d'abord les plus recherchées. Les autres fiches existent toujours et
             # restent liées depuis les pages des sets et des Pokémon.
-            write(card_path(k, l), page(l, alts, title, desc, body, crumbs, image=big, light=True), l,
+            write(card_path(k, l), page(l, alts, title, desc, body, None, image=big, light=True), l,
                   sm=cote_ok and k.cote >= 100 and l in ('fr', 'it', 'en'))
 
 # ---------- Index et accueil ----------

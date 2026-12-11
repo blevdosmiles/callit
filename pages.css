@@ -260,3 +260,112 @@ ul.tuiles .bx.vide .pico { width: 44px; height: 44px; color: var(--muted); opaci
 .fiche table { max-width: 560px; }
 .fiche table th { width: 1%; white-space: nowrap; padding-right: 24px; }
 .fiche table, .fiche .leset { max-width: 560px; }
+
+/* Fiches des cartes, bandeau nébuleuse (11/12/2026, maquette validée par Jérémie) */
+.vit { position: relative; margin: 0 -16px 22px; padding: 22px 16px 26px; background: #0d0b1e url(/pages-nebuleuse.webp) center / cover; color: #f3f1ff; }
+@media (min-width: 621px) { .vit { margin: 0 0 26px; border-radius: 22px; padding: 34px 40px; } }
+.vit .bc { color: rgba(243,241,255,.7); margin: 0 0 18px; }
+.vit .in { display: grid; grid-template-columns: 220px 1fr; gap: 40px; align-items: center; }
+.vit .rel { position: relative; display: block; border-radius: 4.5%/3.2%; overflow: hidden; transform: perspective(800px) rotateY(-12deg) rotateX(4deg); box-shadow: 0 26px 40px rgba(0,0,0,.6); }
+.vit .rel img { width: 100%; height: auto; display: block; }
+.vit h1 { font: 600 44px/1.05 Fraunces, Georgia, serif; letter-spacing: -.02em; margin: 0; color: #fff; }
+.vit .num { color: rgba(243,241,255,.6); font: 500 20px/1 system-ui, sans-serif; letter-spacing: 0; margin-left: 6px; }
+.vit .sub { color: rgba(243,241,255,.75); margin: 6px 0 14px; }
+.vit .sub a { color: inherit; }
+.vit .chips { margin: 0 0 20px; }
+.vit .chip { background: rgba(255,255,255,.12); color: #fff; backdrop-filter: blur(6px); }
+.vit .chip .rs { color: #fff !important; }
+.vit .cote { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 22px; }
+.vit .cote .v { font: 600 34px/1 Fraunces, Georgia, serif; color: #6fe0a4; font-variant-numeric: tabular-nums; }
+.vit .cote .d { font-size: 13px; color: rgba(243,241,255,.7); display: block; margin-top: 4px; }
+.vit .cb { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #6fe0a4; }
+.vit .cb svg { color: #6fe0a4; }
+.vit .act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.vit .btn.vert { background: #4cc98a; border-color: #4cc98a; color: #0d0b1e; }
+.vit .act .small { color: rgba(243,241,255,.7); font-size: 13px; }
+.corps { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 36px; align-items: start; }
+.corps .intro { font-size: 16px; line-height: 1.6; margin: 0 0 18px; max-width: 66ch; }
+.corps dl { display: grid; grid-template-columns: auto 1fr; gap: 0 24px; margin: 0 0 18px; border-top: 1px solid var(--line); }
+.corps dt, .corps dd { margin: 0; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.corps dt { color: var(--muted); }
+.corps .achat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.corps .btn { display: inline-block; padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 14px; text-decoration: none; border: 1px solid var(--line); background: var(--surface); }
+.part { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+.cote-l { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+.side .leset { flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px; margin: 0; }
+.side .leset .bx { width: 100%; height: 150px; }
+@media (max-width: 620px) {
+  .vit .in { grid-template-columns: 118px 1fr; gap: 18px; align-items: start; }
+  .vit h1 { font-size: 30px; } .vit .num { display: block; margin: 4px 0 0; font-size: 15px; }
+  .vit .cote .v { font-size: 28px; }
+  .vit .act { grid-column: 1 / -1; }
+  .corps { grid-template-columns: 1fr; gap: 18px; }
+  .side .leset { flex-direction: row; align-items: center; } .side .leset .bx { width: 80px; height: 70px; }
+}
+.vit .bc .it { color: #6fe0a4; }
+.vit .pic { grid-row: span 2; }
+.vit .act { grid-column: 2; }
+.vit .in { row-gap: 0; }
+.corps dl { gap: 0; } .corps dt { padding-right: 24px; }
+.vit .cote .d { white-space: normal; }
+@media (max-width: 620px) { .vit .pic { grid-row: auto; } .vit .act { grid-column: 1 / -1; margin-top: 18px; } .vit .cb span { white-space: nowrap; } .vit .cb svg { width: 70px; } }
+.vit .cote { flex-direction: column; align-items: flex-start; }
+.vit .cote { background: rgba(10, 8, 28, .62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding: 12px 16px; border-radius: 14px; display: inline-flex; gap: 8px; }
+.vit .cote .d { color: rgba(243,241,255,.85); }
+@media (max-width: 620px) { .vit .cote { display: flex; max-width: 100%; box-sizing: border-box; } .vit .cb span { white-space: normal; } }
+/* Téléphone v3 : vitrine centrée */
+@media (max-width: 620px) {
+  .vit { padding: 16px 18px 22px; }
+  .vit .bc { font-size: 12px; margin-bottom: 14px; }
+  .vit .in { grid-template-columns: 1fr; gap: 0; justify-items: center; text-align: center; }
+  .vit .pic { width: 44%; max-width: 190px; margin: 0 0 16px; }
+  .vit .tx { width: 100%; }
+  .vit h1 { font-size: 32px; }
+  .vit .bc { display: none; }
+  .vit .num { display: inline; margin: 0 0 0 6px; font-size: 16px; }
+  .vit .sub { margin: 4px 0 12px; }
+  .vit .chips { justify-content: center; margin-bottom: 16px; }
+  .vit .cote { display: grid; grid-template-columns: 1fr auto; align-items: center; text-align: left; width: 100%; padding: 14px 16px; margin-bottom: 16px; }
+  .vit .cote > div { min-width: 0; }
+  .vit .cote .v { font-size: 30px; }
+  .vit .cote .d { font-size: 12px; }
+  .vit .cb { flex-direction: column; align-items: flex-end; gap: 2px; font-size: 12px; text-align: right; }
+  .vit .cb svg { width: 84px; height: 26px; }
+  .vit .cb span { white-space: nowrap; }
+  .vit .act { flex-direction: column; gap: 8px; margin-top: 0; width: 100%; }
+  .vit .act .small { display: none; }
+  .vit .act .btn { width: 100%; text-align: center; padding: 12px; font-size: 15px; box-sizing: border-box; }
+}
+
+/* Courbe dans son cadre (11/12, Jérémie : cadre transparent, plus grande, durée au choix) */
+.vit .cote { display: grid !important; grid-template-columns: auto minmax(0,1fr); gap: 18px; align-items: center; width: 100%; max-width: 560px; box-sizing: border-box; padding: 14px 16px; }
+.vit .gr { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 8px 10px 6px; min-width: 0; }
+.vit .gh { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: rgba(243,241,255,.75); }
+.vit .du { display: inline-flex; gap: 2px; background: rgba(0,0,0,.25); border-radius: 999px; padding: 2px; }
+.vit .du button { font: 600 11px/1 system-ui, sans-serif; color: rgba(243,241,255,.75); background: none; border: 0; border-radius: 999px; padding: 5px 9px; cursor: pointer; }
+.vit .du button[aria-pressed="true"] { background: rgba(255,255,255,.16); color: #fff; }
+.vit .gr svg { display: block; width: 100%; height: 64px; margin: 6px 0 2px; overflow: visible; }
+.vit .gp { font-size: 12px; text-align: right; color: #6fe0a4; }
+@media (max-width: 620px) {
+  .vit .cote { grid-template-columns: 1fr; gap: 10px; }
+  .vit .cote .px { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .vit .cote .px .d { text-align: right; margin: 0; }
+  .vit .gr svg { height: 56px; }
+}
+
+.vit .gl { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at var(--mx, 25%) var(--my, 20%), rgba(255, 255, 255, .28), transparent 55%); mix-blend-mode: screen; }
+.vit .rel.on { transition: transform .08s linear; }
+.vit .pic { touch-action: pan-y; }
+.vit > * { position: relative; }
+/* Nébuleuse teintée aux couleurs de la carte (--h1..--h3, lues par fiche-relief.js ; sinon la couleur du type) */
+.vit { overflow: hidden; isolation: isolate; }
+.vit::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; mix-blend-mode: color; opacity: .8; transition: opacity .6s;
+  background: radial-gradient(60% 70% at 20% 35%, hsl(var(--h1, 265) 80% 50%), transparent 70%), radial-gradient(55% 65% at 85% 25%, hsl(var(--h2, calc(var(--h1, 265) + 18)) 80% 50%), transparent 70%),
+    radial-gradient(60% 60% at 60% 95%, hsl(var(--h3, calc(var(--h1, 265) - 18)) 80% 50%), transparent 70%), hsl(var(--h1, 265) 70% 45%); }
+.vit .gr svg polygon { fill: currentColor; opacity: .18; }
+.vit .gr svg polyline { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.vit .gr { color: #6fe0a4; } .vit .gr.dn { color: #ff8a8a; } .vit .gr.eq { color: #c9c6e8; }
+.vit .gp { color: inherit !important; }
+.corps .nb { color: var(--muted); }
+.corps .intro sup { font-size: .65em; }
+.vit .du:empty { display: none; }
