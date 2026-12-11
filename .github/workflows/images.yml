@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       quoi:
-        description: 'tout = contrôle complet (1 h) ; source2 = seulement la 2e source (10 min) ; source3 = seulement CardCorpus, 3e source (5 min) ; editions = seulement l''image d''un autre set (1 min) ; bilan = rien n''est écrit, dit ce que les sources annoncent ; mesure = rien n''est écrit, compare les images des cartes de même fiche (30 min)'
+        description: 'tout = contrôle complet (1 h) ; source2 = seulement la 2e source (10 min) ; source3 = seulement CardCorpus, 3e source (5 min) ; editions = seulement l''image d''un autre set (1 min) ; coupees = écarte les images TCGdex coupées (bas transparent) puis refait les 3 autres sources (30 min) ; bilan = rien n''est écrit, dit ce que les sources annoncent ; mesure = rien n''est écrit, compare les images des cartes de même fiche (30 min)'
         type: choice
         default: tout
         options:
@@ -13,6 +13,7 @@ on:
           - source2
           - source3
           - editions
+          - coupees
           - bilan
           - mesure
 permissions:
@@ -31,6 +32,14 @@ jobs:
         if: inputs.quoi != 'bilan'
         continue-on-error: true
         run: curl -fsSL --retry 3 --max-time 300 -o /tmp/catalogue-cardmarket.json.gz "https://github.com/${{ github.repository }}/releases/download/catalogue/catalogue-cardmarket.json.gz"
+      # Pillow lit les petites images pour repérer celles qui sont coupées à la source (contrôle complet et « coupees »)
+      - uses: actions/setup-python@v5
+        if: inputs.quoi != 'mesure' && inputs.quoi != 'bilan'
+        with:
+          python-version: '3.12'
+      - name: Pillow
+        if: inputs.quoi != 'mesure' && inputs.quoi != 'bilan'
+        run: pip install -q pillow
       - name: Contrôle des images
         if: inputs.quoi != 'mesure'
         env:
@@ -41,6 +50,7 @@ jobs:
             source2) python3 outils/verifier_images.py --source2 /tmp/catalogue-cardmarket.json.gz ;;
             source3) python3 outils/verifier_images.py --source3 /tmp/catalogue-cardmarket.json.gz ;;
             editions) python3 outils/verifier_images.py --editions /tmp/catalogue-cardmarket.json.gz ;;
+            coupees) python3 outils/verifier_images.py --coupees /tmp/catalogue-cardmarket.json.gz ;;
             bilan) python3 outils/verifier_images.py --bilan ;;
             *) python3 outils/verifier_images.py /tmp/catalogue-cardmarket.json.gz ;;
           esac
