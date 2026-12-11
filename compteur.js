@@ -84,7 +84,8 @@
     const act = isFavDex(dex)
       ? `<a class="cp-go" href="#/compteur/${encodeURIComponent(dex)}">${esc(F('Mon compteur'))} ›</a>`
       : `<button class="cp-go" data-rev="fav" data-t="dex" data-v="${esc(String(dex))}" data-l="${esc(nm)}">${esc(F('Collectionner ce Pokémon'))}</button>`;
-    return `<div class="pad"><div class="cp-lien"><span>${txt}${k.cam ? ', ' + esc(F('caméos compris')) : ''}</span>${act}</div></div>`;
+    // Une seule ligne dans la Recherche (11/12/2026) : « caméos compris » passe en infobulle
+    return `<div class="pad"><div class="cp-lien"><span${k.cam ? ` title="${esc(F('caméos compris'))}"` : ''}>${txt}</span>${act}</div></div>`;
   }
 
   /* ---------- Écran #/compteur/<dex> ---------- */
