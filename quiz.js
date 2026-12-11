@@ -276,7 +276,7 @@
     "Ça arrive aux meilleurs.",
     "Petite rayure sur le score.",
     "La série s’arrête là.",
-    "Le booster ne l’avait pas vue venir non plus.",
+    "Celle-là, tu ne l’as pas vue venir.",
     "Un peu trop confiant ?",
     "On dira que c’était un test."
     ],
