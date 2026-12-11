@@ -318,7 +318,7 @@
     "Plus que {2} marches avant la légende."
     ]
     };
-  // Réactions dessinées pour CallIt! (pixel art, img/quiz/), une liste par moment de la série.
+  // Réactions dessinées pour CallIt! (pixel art, reactions-quiz/), une liste par moment de la série.
   const REACTIONS = {"okDebut": ["chat-cool", "chat-vibe", "chat-poli", "renard-clin", "canard-costume", "hamster-lunettes"], "okRetour": ["beagle-ouf", "chat-tempe", "hibou-reveil", "mouton-ouf", "tortue-victoire", "poussin-phenix"], "ok2": ["chat-bongo", "capybara-stonks", "corgi-diplome", "chat-hacker", "loutre-jongle"], "ok3": ["chien-fier", "shiba-regard", "singe-detective", "chevre-couronne", "chat-monocle", "bouledogue-cool"], "ok4": ["lion-en-feu", "shiba-muscle", "chat-cerveau-galaxie", "chat-yeux-laser", "ours-surf", "hamster-fusee"], "perfect": ["carte-qui-transpire", "chien-deux-boutons", "chien-panik", "suricate-apnee", "souris-funambule", "lapin-ongles"], "koDebut": ["chat-tout-va-bien", "chat-huh", "pigeon-perdu", "paresseux-banane", "chien-reveil", "chat-canape"], "koChute": ["hamster-choque", "singe-gene", "chat-verre", "phoque-facepalm", "canard-glisse", "chien-glace"], "ko2": ["chat-pleure-pouce", "shiba-triste", "chiot-couverture", "lama-blase", "grenouille-pluie", "panda-cache"], "ko3": ["chat-calcule", "chat-choque", "chat-salade", "raton-poubelle", "poisson-vide", "carlin-livre", "hamster-aide"], "fin": ["chevre-couronne"]};
   function reaction(k, premiere) {
     const L = REACTIONS[k] || []; if (!L.length) return '';
@@ -447,7 +447,7 @@
       scene = `<div class="qz-duo">${q.opts.map((o, k) => `<button class="qz-choix-carte${rep ? (o.ok ? ' bonne' : k === P.choisi ? ' fausse' : '') : k === P.sel ? ' sel' : ''}" data-qz="rep" data-k="${k}" aria-pressed="${k === P.sel}"${rep ? ' disabled' : ''}>${cimg(o.c, { big: true, eager: true })}<span class="qz-nom">${esc(o.l)}</span>${rep ? `<span class="qz-px">${esc(eurC(price(o.c)))}</span>` : ''}</button>`).join('')}</div>`;
       reponses = '';
     } else {
-      scene = `<div class="qz-scene"><div class="qz-cadre">${carteQ(q.cartes[0], q)}</div></div>`;
+      scene = `<div class="qz-scene"><div class="qz-cadre${derniere ? (derniere.ok ? ' ok' : ' ko') : ''}">${carteQ(q.cartes[0], q)}${derniere ? `<span class="qz-tampon" aria-hidden="true">${derniere.ok ? '✓' : '✗'}</span>` : ''}</div></div>`;
       reponses = `<div class="qz-reponses" role="group">${q.opts.map((o, k) => {
         const cls = rep ? (o.ok ? ' bonne' : k === P.choisi ? ' fausse' : '') : k === P.sel ? ' sel' : '';
         const marque = rep && o.ok ? '✓' : rep && k === P.choisi ? '✕' : 'ABCD'[k];
@@ -455,7 +455,7 @@
       }).join('')}</div>`;
     }
     const apres = rep
-      ? `<div class="qz-apres"><div class="qz-suite"><button class="btn primary" data-qz="suivante">${esc(P.i + 1 >= P.qs.length ? F('Voir mon score') : F('Suivante'))}</button>${P.image ? `<img class="qz-reac" src="img/quiz/${P.image}.png" alt="" width="64" height="64">` : ''}<p>${derniere.ok ? `<b class="gain">${esc(q.x > 1 ? F('Points doublés.') : F('Bonne réponse.'))}</b>` : `<b class="loss">${esc(F('Raté.'))}</b>`}${P.mot ? ` <span class="qz-mot">${esc(P.mot)}</span>` : ''}</p></div>${liens(q.t === 'cote' ? q.opts.map(o => o.c) : q.cartes, q.t, q.dex)}</div>`
+      ? `<div class="qz-apres"><div class="qz-suite ${derniere.ok ? 'ok' : 'ko'}" role="status">${P.image ? `<img class="qz-reac" src="reactions-quiz/${P.image}.png" alt="" onerror="this.remove()" width="64" height="64">` : ''}<p>${derniere.ok ? `<b class="gain">${esc(q.x > 1 ? F('Points doublés.') : F('Bonne réponse.'))}</b>` : `<b class="loss">${esc(F('Raté.'))}</b>`}${P.mot ? `<span class="qz-mot">${esc(P.mot)}</span>` : ''}</p><button class="btn primary" data-qz="suivante">${esc(P.i + 1 >= P.qs.length ? F('Voir mon score') : F('Suivante'))}</button></div>${liens(q.t === 'cote' ? q.opts.map(o => o.c) : q.cartes, q.t, q.dex)}</div>`
       : `<div class="qz-valider"><button class="btn primary" data-qz="valider"${P.sel < 0 ? ' disabled' : ''}>${esc(F('Valider'))}</button>${q.x > 1 ? `<span class="small">${esc(F('Question difficile : points doublés.'))}</span>` : ''}</div>`;
     return `<div class="top">${fermer}<h1 class="title">${esc(titre)}</h1><span class="qz-score">${esc(nb(total))}</span></div>
       <div class="pad qz-etapes" aria-label="${esc(F('Question {0} sur {1}', P.i + 1, P.qs.length))}">${etapes}</div>
@@ -547,6 +547,19 @@
     const fin = () => { clearTimeout(attente); actif = false; cacherLoupe(); };
     el.addEventListener('touchend', fin); el.addEventListener('touchcancel', fin);
     el.addEventListener('contextmenu', e => e.preventDefault());
+    // Bouton loupe : appuyer dessus montre la loupe au milieu de la carte, glisser la promène.
+    const ic = el.parentElement && el.parentElement.querySelector('.qz-loupe-ic');
+    if (ic) {
+      let s = null;
+      const bouger = e => { const r = el.getBoundingClientRect();
+        montrer(Math.max(r.left, Math.min(r.right, s.px + (e.clientX - s.x) * 2)), Math.max(r.top, Math.min(r.bottom, s.py + (e.clientY - s.y) * 2)), false); };
+      ic.addEventListener('pointerdown', e => { e.preventDefault(); try { ic.setPointerCapture(e.pointerId); } catch (_) {}
+        const r = el.getBoundingClientRect(); s = { x: e.clientX, y: e.clientY, px: r.left + r.width / 2, py: r.top + r.height * .42 }; bouger(e); });
+      ic.addEventListener('pointermove', e => { if (s) bouger(e); });
+      const stop = () => { s = null; cacherLoupe(); };
+      ic.addEventListener('pointerup', stop); ic.addEventListener('pointercancel', stop);
+      ic.addEventListener('contextmenu', e => e.preventDefault());
+    }
   }
   window.addEventListener('hashchange', cacherLoupe);
   window.addEventListener('scroll', () => { if (LP && LP.style.display === 'block' && !matchMedia('(pointer: fine)').matches) cacherLoupe(); }, { passive: true });

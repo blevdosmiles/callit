@@ -128,6 +128,20 @@ p.qz-apres { justify-content: center; }
 .qz-fiche a:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .qz-suite { width: 100%; display: flex; align-items: center; gap: 12px; }
 .qz-suite p { flex: 1; margin: 0; font-size: var(--t-m); }
+/* Résultat bien visible : bandeau teinté vert ou rouge, verdict en gros, tampon sur la carte */
+.qz-suite.ok, .qz-suite.ko { flex-wrap: wrap; padding: 12px 14px; border-radius: 16px; animation: qz-monte .22s ease-out; }
+.qz-suite.ok { background: color-mix(in srgb, var(--gain) 14%, var(--surface)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--gain) 45%, transparent); }
+.qz-suite.ko { background: color-mix(in srgb, var(--loss) 12%, var(--surface)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--loss) 40%, transparent); }
+.qz-suite.ok p, .qz-suite.ko p { min-width: 170px; display: flex; flex-direction: column; gap: 2px; }
+.qz-suite.ok b, .qz-suite.ko b { font: 700 1.3rem/1.15 Fraunces, Georgia, serif; }
+.qz-suite .qz-mot { color: var(--ink); opacity: .78; }
+.qz-cadre.ok .qz-carte { box-shadow: 0 0 0 4px var(--gain), 0 10px 26px rgba(0,0,0,.18); }
+.qz-cadre.ko .qz-carte { box-shadow: 0 0 0 4px var(--loss), 0 10px 26px rgba(0,0,0,.18); }
+.qz-tampon { position: absolute; top: -12px; right: -12px; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  color: #fff; font: 700 24px/1 system-ui, sans-serif; border: 3px solid var(--surface); box-shadow: 0 4px 12px rgba(0,0,0,.25); animation: qz-pop .28s cubic-bezier(.2,.9,.3,1.4); z-index: 2; }
+.qz-cadre.ok .qz-tampon { background: var(--gain); } .qz-cadre.ko .qz-tampon { background: var(--loss); }
+@keyframes qz-monte { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .qz-suite.ok, .qz-suite.ko, .qz-tampon { animation: none; } }
 /* Résultat : une ligne par question, qui se déplie sur sa fiche */
 details.qz-recap { display: block; padding: 0; }
 details.qz-recap + details.qz-recap { border-top: 1px solid var(--line); }
@@ -139,12 +153,12 @@ details.qz-recap .qz-fiche { background: var(--soft); margin: 0 0 12px; }
 /* Loupe sur la carte */
 .qz-carte { cursor: zoom-in; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 .qz-carte img { -webkit-user-drag: none; pointer-events: none; }
-.qz-loupe-ic { position: absolute; right: -4px; bottom: -4px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 2px 6px rgba(0,0,0,.18); pointer-events: none; }
+.qz-loupe-ic { position: absolute; right: -6px; bottom: -6px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 2px 6px rgba(0,0,0,.18); cursor: zoom-in; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .qz-loupe { position: fixed; z-index: 60; display: none; border-radius: 50%; pointer-events: none; background-repeat: no-repeat; background-color: var(--soft);
   border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--line), 0 12px 30px rgba(0,0,0,.35); }
 .qz-mot { color: var(--muted); font-size: var(--t-s); }
-@media (max-width: 899px) { .qz-suite p { padding-right: 46px; } }
+
 
 /* Réaction dessinée à côté de la petite phrase */
 .qz-reac { width: 64px; height: 64px; flex: none; margin: -10px 0; image-rendering: pixelated; animation: qz-pop .28s cubic-bezier(.2,.9,.3,1.4); }
