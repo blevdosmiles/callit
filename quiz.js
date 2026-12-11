@@ -462,6 +462,14 @@
       <div class="pad qz-q"><div class="qz-tete"><p class="qz-question">${esc(q.txt).replace(/ ([?:!])/g, '\u00a0$1')}</p></div>${scene}<div class="qz-bas">${reponses}${apres}</div></div>`;
   }
 
+  // Fin de partie : une réaction et une phrase selon le nombre de bonnes réponses (sur 10).
+  const FIN = [[10, ["chevre-couronne", "lion-en-feu"], ["Sans faute. Je n'ai rien à ajouter, à part : respect.", "10 sur 10. Tu as appris les cartes par cœur ou quoi ?", "Perfect. Envoie ton score, il faut que tout le monde voie ça."]], [8, ["chien-fier", "bouledogue-cool"], ["Gros score. Le perfect, c'est pour demain.", "Pas loin du sans-faute. Tu sens que ça chauffe ?", "Expert validé. Ou presque."]], [6, ["capybara-stonks", "chat-cool"], ["Plus de bonnes que de ratées, on prend.", "Pas mal du tout. Encore un effort et tu fais peur.", "Solide. Ton classeur peut être fier de toi."]], [4, ["chat-tout-va-bien", "lama-blase"], ["Moitié-moitié. Le verre est à moitié plein, non ?", "Ça passe juste. Demain on vise plus haut.", "Pas ouf, pas nul. Le juste milieu."]], [2, ["chat-pleure-pouce", "panda-cache"], ["Aïe. On va dire que c'était un échauffement.", "Dur. Ressors tes classeurs et révise un peu.", "T'as de la chance que je ne puisse pas partager ton résultat pour faire rire tes potes."]], [0, ["raton-poubelle", "poisson-vide"], ["Tu es sûr de connaître {0} ?", "Bon. On efface tout et on recommence demain ?", "Même en répondant au hasard, tu faisais mieux."]]];
+  function finDePartie(res) {
+    const sur10 = Math.round(res.bonnes * 10 / Math.max(1, res.n));
+    const [, imgs, L] = FIN.find(f => sur10 >= f[0]);
+    let h = 0; for (const ch of res.jour + res.score + res.ms) h = (h * 31 + ch.charCodeAt(0)) >>> 0; // même phrase à chaque affichage
+    return { img: imgs[h % imgs.length], mot: F(L[(h >> 3) % L.length], GI.name) };
+  }
   function vueResultat(res, enDirect) {
     const grille = res.rep.map(ok => `<i class="${ok ? '' : 'ko'}"></i>`).join('');
     const recap = (res.recap || []).map(x => {
@@ -471,11 +479,11 @@
       const cs = x.k.map(k => BYKEY.get(k)).filter(Boolean);
       return `<details class="qz-recap"><summary><span class="thumb">${cimg(c)}</span><span class="q"><b>${esc(x.b)}</b>${esc(autre ? F('Plus chère que {0}', cardName(autre)) : F(quoi) + ' · ' + cardName(c))}</span><span class="tps ${x.ok ? 'gain' : 'loss'}">${x.ok ? esc((x.ms / 1000).toFixed(1).replace('.', ',') + ' s') : esc(F('Raté'))}</span></summary>${liens(cs, x.t, x.dex)}</details>`;
     }).join('');
-    const defi = !P || P.mode === 'defi';
+    const defi = !P || P.mode === 'defi', fdp = finDePartie(res);
     chargerClassement();
     return `${entete(defi ? F('Défi du jour') : F('Entraînement'), `<button class="iconbtn" data-qz="accueil" data-back aria-label="Retour">${icon('back')}</button>`)}
       <div class="pad qz-corps">
-        <div class="panel qz-bloc"><div class="qz-tot"><b>${esc(nb(res.score))}</b><span class="small">${esc(F('points'))}</span></div>
+        <div class="panel qz-bloc"><div class="qz-fin ${res.bonnes * 2 >= res.n ? 'ok' : 'ko'}"><img class="qz-reac" src="reactions-quiz/${fdp.img}.png" alt="" onerror="this.remove()" width="88" height="88"><div><div class="qz-tot"><b>${esc(nb(res.score))}</b><span class="small">${esc(F('points'))}</span></div><p class="qz-mot">${esc(fdp.mot)}</p></div></div>
           <div class="qz-grille" aria-hidden="true">${grille}</div>
           <div class="qz-faits"><div><b>${esc(F('{0} sur {1}', res.bonnes, res.n))}</b>${esc(F('bonnes réponses'))}</div><div><b>${esc((res.ms / 1000).toFixed(1).replace('.', ',') + ' s')}</b>${esc(F('par réponse'))}</div></div>
           <div class="qz-ligne-btn">${defi ? `<button class="btn primary" data-qz="partager">${esc(F('Partager mon score'))}</button><button class="btn" data-qz="accueil">${esc(F('M’entraîner'))}</button>` : `<button class="btn primary" data-qz="entrainement">${esc(F('Rejouer'))}</button><button class="btn" data-qz="accueil">${esc(F('Quiz'))}</button>`}</div></div>

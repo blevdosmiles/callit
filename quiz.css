@@ -165,3 +165,8 @@ details.qz-recap .qz-fiche { background: var(--soft); margin: 0 0 12px; }
 @keyframes qz-pop { from { transform: scale(.4) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .qz-reac { animation: none; } }
 @media (min-width: 900px) { .qz-reac { width: 76px; height: 76px; } }
+
+/* Fin de partie : réaction + score + petite phrase */
+.qz-fin { display: flex; align-items: center; gap: 14px; }
+.qz-fin .qz-reac { width: 88px; height: 88px; margin: 0; }
+.qz-fin .qz-mot { margin: 4px 0 0; font-size: var(--t-m); color: var(--ink); opacity: .8; }
