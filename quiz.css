@@ -168,6 +168,8 @@ details.qz-recap .qz-fiche { background: var(--soft); margin: 0 0 12px; }
 
 /* Fin de partie : le résultat présenté comme une carte à collectionner (réaction en illustration, phrase en texte d'ambiance) */
 .qz-res { display: flex; gap: 20px; align-items: center; }
+.qz-rc-st { position: relative; flex: none; display: grid; place-items: center; padding: 22px 30px; border-radius: 14px; overflow: hidden; background: #0d0b1a; isolation: isolate; }
+.qz-rc-st .qz-rc { position: relative; z-index: 1; }
 .qz-res-info { flex: 1; min-width: 0; }
 .qz-rc { --rc: var(--muted); flex: none; width: 168px; aspect-ratio: 63 / 88; margin: 0; padding: 8px; border-radius: 12px; display: flex; flex-direction: column; gap: 6px;
   background: color-mix(in srgb, var(--rc) 22%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc) 45%, transparent), 0 8px 22px rgba(0,0,0,.16);
@@ -186,6 +188,6 @@ details.qz-recap .qz-fiche { background: var(--soft); margin: 0 0 12px; }
 .qz-rc.or .qz-rc-haut b, .qz-rc.or .qz-rc-haut span, .qz-rc.or figcaption, .qz-rc.or .qz-rc-bas span { color: #3b2a05; }
 @keyframes qz-tire { from { transform: translateY(18px) rotate(4deg) scale(.92); opacity: 0; } to { transform: rotate(-2.5deg); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .qz-rc { animation: none; } }
-@media (max-width: 520px) { .qz-res { flex-direction: column; align-items: stretch; } .qz-rc { align-self: center; width: 176px; } }
+@media (max-width: 520px) { .qz-res { flex-direction: column; align-items: stretch; } .qz-rc { width: 176px; } .qz-rc-st { padding: 22px 0; } }
 @media (min-width: 900px) { .qz-rc { width: 200px; } .qz-rc figcaption { font-size: 12px; } }
 .qz-tps { margin-left: auto; }
