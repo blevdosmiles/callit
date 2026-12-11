@@ -73,7 +73,7 @@
     const ligne = (i, lab, cls) => `<span class="vc-qui"><span class="vc-pt ${cls}"></span><b>${F(lab)}</b></span><span class="vc-fl">${fl(i, -1)}${fl(i, 1)}</span>`;
     const [b, c] = CTR_SIDE[sd];
     return `<div class="panel vc-fin" data-sd="${sd}">
-      <div class="face vc-cotes" role="group" aria-label="${F('Côté de la carte')}">${SIDES.map(([k, l]) => `<button data-act="ctrside2" data-v="${k}" aria-pressed="${sd === k}">${F(l)}</button>`).join('')}</div>
+      <div class="vc-ligne"><div class="face vc-cotes" role="group" aria-label="${F('Côté de la carte')}">${SIDES.map(([k, l]) => `<button data-act="ctrside2" data-v="${k}" aria-pressed="${sd === k}">${F(l)}</button>`).join('')}</div><button class="btn small soft vc-undo2" data-rd="undo" data-k="m" aria-label="${F('Annuler')}" title="${F('Annuler')}">↶</button></div>
       <div class="vc-loupe ${v ? 'v' : 'h'}" id="vcloupe" aria-hidden="true"><i class="b"></i><i class="c"></i><span class="vc-lg">${F(v ? 'Glisse le trait ← →' : 'Glisse le trait ↑ ↓')}</span></div>
       <div class="vc-duo">${ligne(b, 'Bord', 'b')}${ligne(c, 'Cadre', 'c')}</div></div>`;
   }

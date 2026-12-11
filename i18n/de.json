@@ -1028,6 +1028,7 @@
 "Contenu choquant": "Schockierender Inhalt",
 "Continuer": "Weiter",
 "Continuer le scan": "Weiter scannen",
+"Contour de la carte": "Kartenumriss",
 "Contours validés : les traits sont bloqués. Touche « Modifier les contours » pour les bouger.": "Umrisse bestätigt: Die Linien sind gesperrt. Tippe auf „Umrisse ändern“, um sie zu verschieben.",
 "Contrats pour collections :": "Sammlungsversicherungen:",
 "Copie impossible": "Kopieren nicht möglich",
@@ -4730,11 +4731,5 @@
 "✦ Lire avec l’IA": "✦ Mit KI lesen",
 "✦ Lot avec l’IA": "✦ Lot mit KI",
 "✦ Pré-gradation": "✦ Vor-Grading",
-"✦ Pré-gradation (autre face)": "✦ Vor-Grading (andere Seite)",
-"Le centrage de la carte affichée derrière.": "Die Zentrierung der Karte im Hintergrund.",
-"Lecture IA de la carte…": "KI liest die Karte…",
-"Je crois voir {0}… je vérifie.": "Ich glaube, ich sehe {0} … ich prüfe.",
-"Je regarde le live : {0} images lues, pas encore de carte reconnue.": "Ich schaue den Live: {0} Bilder gelesen, noch keine Karte erkannt.",
-"Promos seulement ({0})": "Nur Promos ({0})",
-"Lecture IA si la carte n’est pas reconnue": "KI-Lesung, wenn die Karte nicht erkannt wird"
+"✦ Pré-gradation (autre face)": "✦ Vor-Grading (andere Seite)"
 }

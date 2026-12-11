@@ -119,3 +119,21 @@
 .vc-r.parfait { background: #000; color: #fff; }
 :root[data-theme="dark"] .vc-r { background: hsl(var(--h) 45% 20%); color: hsl(var(--h) 75% 72%); }
 :root[data-theme="dark"] .vc-r.parfait { background: #fff; color: #000; }
+
+/* 11/12/2026 (Jérémie) : traits de la loupe en pointillés comme sur la photo, et ↶ Annuler à côté de la loupe (celui du haut
+   sortait de l'écran pendant le réglage au téléphone) */
+.vc-ligne { display: flex; align-items: center; gap: 8px; max-width: 100%; }
+.vc-ligne .vc-cotes { min-width: 0; }
+.vc-undo2 { flex: none; width: 40px; padding: 0; font-size: 17px; }
+.vc-undo2[disabled] { opacity: .4; }
+.vc-loupe i, .vc-loupe i.sel { box-shadow: none; filter: drop-shadow(0 0 .8px rgba(0,0,0,.95)); }
+.vc-loupe.v i { background: repeating-linear-gradient(to bottom, var(--tb) 0 7px, transparent 7px 12px); }
+.vc-loupe.h i { background: repeating-linear-gradient(to right, var(--tb) 0 7px, transparent 7px 12px); }
+.vc-loupe.v i.c { background: repeating-linear-gradient(to bottom, var(--tc) 0 7px, transparent 7px 12px); }
+.vc-loupe.h i.c { background: repeating-linear-gradient(to right, var(--tc) 0 7px, transparent 7px 12px); }
+.vc-loupe.v i.sel { width: 4px; margin-left: -2px; } .vc-loupe.h i.sel { height: 4px; margin-top: -2px; }
+/* Téléphone : les notes restent collées en haut pendant qu'on descend vers la loupe, pour les voir bouger (11/12/2026) */
+@media (max-width: 899px) {
+  .vc-deux > .stack { display: contents; }
+  .vc-live.vc-haut { position: sticky; top: 6px; z-index: 6; }
+}
