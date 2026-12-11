@@ -175,8 +175,42 @@
     else if (a === 'filtre') { ST.filtre = b.dataset.v; ST.plus = false; }
     else if (a === 'plus') ST.plus = true;
     else if (a === 'envies') { addEnvies(dexOf()); }
+    const avant = a === 'vue' ? positions() : null;
     draw(); window.scrollTo(0, y);
+    if (avant) glisser(avant);
   });
+
+  /* Changement d'onglet Tout / Cartes / Caméos (11/12, Jérémie : « transitions fluides et modernes ») :
+     les cases qui restent glissent vers leur nouvelle place, les nouvelles apparaissent en fondu, le fond de l'onglet glisse aussi. */
+  const calme = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function positions() {
+    const m = new Map();
+    document.querySelectorAll('.cp-mur .cp-s').forEach(el => m.set(el.getAttribute('href'), el.getBoundingClientRect()));
+    const on = document.querySelector('.cp-ong button.on'); if (on) m.set('#onglet', on.getBoundingClientRect());
+    const mur = document.querySelector('.cp-hero'); if (mur) m.set('#hero', mur.getBoundingClientRect());
+    return m;
+  }
+  function glisser(avant) {
+    if (calme() || !Element.prototype.animate) return;
+    const ease = 'cubic-bezier(.2,.8,.2,1)';
+    let i = 0;
+    document.querySelectorAll('.cp-mur .cp-s').forEach(el => {
+      const r0 = avant.get(el.getAttribute('href')), r1 = el.getBoundingClientRect();
+      if (r0) {
+        const dx = r0.left - r1.left, dy = r0.top - r1.top, sx = r0.width / r1.width || 1;
+        if (dx || dy || sx !== 1) el.animate([{ transform: `translate(${dx}px,${dy}px) scale(${sx})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: 380, easing: ease });
+      } else el.animate([{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: Math.min(i++ * 6, 240), easing: ease, fill: 'backwards' });
+    });
+    const on = document.querySelector('.cp-ong button.on'), o0 = avant.get('#onglet');
+    if (on && o0) { // une pastille posée sous les onglets glisse de l'ancien au nouveau, puis s'efface
+      const ong = on.parentNode, c = ong.getBoundingClientRect(), o1 = on.getBoundingClientRect();
+      const p = document.createElement('span'); p.className = 'cp-pastille'; ong.prepend(p); ong.classList.add('glisse');
+      const pos = r => ({ transform: `translateX(${r.left - c.left}px)`, width: r.width + 'px', top: (r.top - c.top) + 'px', height: r.height + 'px' });
+      p.animate([pos(o0), pos(o1)], { duration: 320, easing: ease, fill: 'forwards' }).onfinish = () => { ong.classList.remove('glisse'); p.remove(); };
+    }
+    const hero = document.querySelector('.cp-hero'), h0 = avant.get('#hero');
+    if (hero && h0) { const h1 = hero.getBoundingClientRect(); if (h0.height !== h1.height) hero.animate([{ height: h0.height + 'px', overflow: 'hidden' }, { height: h1.height + 'px', overflow: 'hidden' }], { duration: 380, easing: ease }); }
+  }
 
   document.addEventListener('change', e => {
     const t = e.target.closest && e.target.closest('[data-cp-tri]'); if (!t || !here()) return; // e.target peut être le document (centrage-verifier.js)

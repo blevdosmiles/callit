@@ -11,6 +11,10 @@
 .cp-ong { display: flex; gap: 4px; background: var(--chip); padding: 4px; border-radius: var(--r-pill); margin-top: 14px; }
 .cp-ong button { flex: 1; border: 0; background: transparent; color: var(--ink); font: 500 var(--t-s) var(--sans); padding: 8px 4px; border-radius: var(--r-pill); white-space: nowrap; cursor: pointer; }
 .cp-ong button.on { background: var(--surface); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.cp-ong { position: relative; }
+.cp-ong button { position: relative; z-index: 1; }
+.cp-pastille { position: absolute; left: 0; border-radius: var(--r-pill); background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.08); pointer-events: none; }
+.cp-ong.glisse button.on { background: transparent; box-shadow: none; }
 .cp-mur { --slot: #e9e9e5; --slotl: rgba(0,0,0,.06); display: grid; grid-template-columns: repeat(var(--cols, 10), minmax(0, 1fr)); gap: 4px; margin-top: 14px; }
 :root[data-theme="dark"] .cp-mur { --slot: #161619; --slotl: rgba(255,255,255,.07); }
 .cp-s { position: relative; display: block; aspect-ratio: 63 / 88; border-radius: 4px; background: var(--slot); box-shadow: inset 0 1px 3px rgba(0,0,0,.14), inset 0 0 0 1px var(--slotl); }
