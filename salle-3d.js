@@ -81,7 +81,7 @@
       const st = g.c.set, all = setCards(g.c).all;
       return {
         cle: String(st.id), titre: setName(st), set: setName(st), total: st.count || all.length, possede: g.a.size,
-        cartes: all.map(c => { const it = g.a.get(c.key), p = price(c) || 0; return [String(c.num), cardName(c), p, teinte(c), brille(c, it) ? 1 : 0, it ? 1 : 0, it ? images(c, it.lang, 'low')[0] || '' : '', p ? eur(p) : '']; })
+        cartes: all.map(c => { const it = g.a.get(c.key), p = price(c) || 0, im = images(c, it ? it.lang : '', 'low')[0] || ''; return [String(c.num), cardName(c), p, teinte(c), brille(c, it) ? 1 : 0, it ? 1 : 0, it ? im : '', p ? eur(p) : '', im, c.key]; })
       };
     });
     // toutes ses cartes, pour ses classeurs à soi : [id, nom, set, numéro, cartes du set, cote, prix affiché, type, brillante, image, clé]
@@ -127,7 +127,7 @@
   function quitter() {
     clearTimeout(attente); attente = 0;
     if (root) root.remove();
-    root = cadre = null; pret = false; D = null; photoCb = null; etatCb = null; visite = null; publie = false;
+    root = cadre = null; pret = false; D = null; photoCb = null; etatCb = null; visite = null; publie = false; marqueSalle = false;
     document.body.classList.remove('sl-on');
     if (typeof applyTheme === 'function') applyTheme(); // la barre du navigateur reprend la couleur du thème
   }
@@ -167,7 +167,7 @@
     envoyer();
   }
   // une fois par « prête » : si la page de la salle se recharge, elle reçoit de nouveau la collection
-  let saitVisiter = false, montee = null; // la salle chargée connaît la visite (elle l'a dit dans « prête »)
+  let saitVisiter = false, montee = null, marqueSalle = false; // la salle chargée connaît la visite (elle l'a dit dans « prête »)
   function envoyer() {
     if (!pret || !D || !cadre || !cadre.contentWindow) return;
     pret = false;
@@ -184,12 +184,16 @@
   addEventListener('message', e => {
     if (!cadre || e.source !== cadre.contentWindow || e.origin !== ORIGINE) return;
     const m = e.data || {};
+    // la salle garde une étape dans l'historique tant qu'une fiche ou un panneau y est ouvert (le retour du téléphone le ferme)
+    if (m.type === 'callit-salle-histo') { marqueSalle = !!m.marque; return; }
     if (m.type === 'callit-salle-pret') { pret = true; saitVisiter = !!m.visite; clearTimeout(attente); envoyer(); }
     else if (m.type === 'callit-salle-photo' && photoCb) photoCb(m);
     else if (m.type === 'callit-salle-etat' && etatCb) etatCb(m);
     else if (m.type === 'callit-salle-recherche' && !visite) chercher(m);
     // une carte qu'on n'a pas, dans un classeur à soi : la fenêtre « Voir les offres » s'ouvre par-dessus la salle
     else if (m.type === 'callit-salle-offres' && !visite && typeof m.cle === 'string' && BYKEY.has(m.cle) && typeof openCmSheet === 'function') openCmSheet(m.cle);
+    // une carte de sa collection, touchée dans un classeur : sa fiche (le retour ramène à la salle)
+    else if (m.type === 'callit-salle-fiche' && !visite && typeof m.cle === 'string' && BYKEY.has(m.cle)) location.hash = '#/carte/' + encodeURIComponent(m.cle);
   });
 
   /* ---------- Classeurs à soi : « Toutes les cartes » (28/11/2026) ----------
@@ -322,6 +326,12 @@
       z.innerHTML = `<label class="row sl-joindre"><input type="checkbox" name="photo" checked><img src="${m.img}" alt="" class="sl-mini"><span>${esc(tr('Joindre cette image de la salle'))}</span></label>`;
     });
   }
+  // la flèche ← de l'en-tête quitte la salle d'un coup, même si la salle a une étape d'historique à elle (fiche ouverte…)
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-act="back"]'); if (!b || !root || !root.contains(b) || !marqueSalle) return;
+    e.stopImmediatePropagation(); e.preventDefault(); marqueSalle = false;
+    if (navDepth > 0) { goingBack = true; history.go(-2); } else location.hash = b.dataset.to || '#/';
+  }, true);
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-sl]'); if (!b || !root || !root.contains(b)) return;
     if (b.dataset.sl === 'avis') avis();
