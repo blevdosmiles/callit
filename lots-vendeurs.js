@@ -92,9 +92,9 @@
         <span class="lv-m"><b class="lv-cn"><span>${esc(cardName(x.c))}</span>${x.note ? `<span class="lv-note">PSA ${x.note}</span>` : ''}</b><span>${esc(setName(x.c.set))} · ${esc(x.c.num)}</span></span>
         <span class="lv-x"><b class="num">${esc(eur(x.px))}</b><span class="lv-l2">${pastille(x.p)}${x.ref ? `<span>${esc(grad ? F('moy. {0}', eur(x.ref)) : F('cote {0}', eurC(x.ref)))}</span>` : ''}</span>${grad ? '' : tendance(x.c)}</span><span class="lv-chev" aria-hidden="true">↗</span></a>
         ${!grad && x.id ? `<button type="button" class="lv-mes" data-ap-item="${esc(x.id)}" data-ap-key="${esc(x.c.key)}">${esc(F('Mesurer le centrage'))}</button>` : ''}</div>`; }).join('')}
-      <div class="lv-tot"><b>${esc(F('{0} cartes : {1}', g.cartes.length, eur(tot)))}</b><span class="lv-l2">${pastille(g.p)}<span class="small">${esc(F('port en plus'))}</span></span></div></div>
+      <div class="lv-tot"><b>${esc(F('{0} cartes : {1}', g.cartes.length, eur(tot)))}</b><span class="lv-l2">${pastille(g.p)}<span class="small">${esc(F(grad ? 'par rapport à la moyenne' : 'par rapport à la cote'))}</span></span></div></div>
       <div class="lv-act"><a class="btn primary" href="${esc(lk.url)}" target="_blank" rel="noopener${lk.partner ? ' sponsored' : ''}">${esc(F('Voir ses annonces sur eBay'))} ↗</a><span class="small">${esc(linkTag(lk).replace(/^./, m => m.toUpperCase()))}</span></div>
-      <div class="small">${esc(F(grad ? '« moy. » : prix moyen demandé sur eBay pour la même note, pas un prix de vente.' : 'Le centrage se mesure sur les photos du vendeur. Tu peux aussi lui proposer un prix pour le lot et payer le port une seule fois.'))}</div>
+      <div class="small">${esc(F(grad ? 'Port en plus. « moy. » : prix moyen demandé sur eBay pour la même note, pas un prix de vente.' : 'Port en plus. Le centrage se mesure sur les photos du vendeur. Tu peux aussi lui proposer un prix pour le lot et payer le port une seule fois.'))}</div>
       <button type="button" class="btn soft lv-fermer" data-lv-fermer="1">${esc(F('Fermer'))}</button></div>`;
     document.body.appendChild(d);
     d.addEventListener('close', () => setTimeout(() => d.remove(), 0));
