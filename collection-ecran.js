@@ -325,7 +325,7 @@
     } finally { DAY.busy = false; }
     const b = document.getElementById('ce-day'); if (b && b.innerHTML !== DAY.html) b.innerHTML = DAY.html;
   }
-  const seg = () => `<div class="pad"><div class="ce-seg" role="tablist" aria-label="${esc(F('Collection ou envies'))}"><a role="tab" aria-selected="true" class="on" href="#/collection">${esc(F('Mes cartes'))} <span class="num">(${allRows().reduce((s, r) => s + r.n, 0).toLocaleString(LOCALE)})</span></a><a role="tab" aria-selected="false" href="#/envies">${esc(F('Mes envies'))}${wish.items.length ? ` <span class="num">(${wish.items.length})</span>` : ''}</a></div></div>`;
+  const seg = () => colTabs('col'); // Mes cartes, Mes envies, Mes decks (11/12/2026, app.js)
   const filterBtn = () => { const n = filtCount(); return `<button class="btn small ce-fbtn${n ? ' on' : ''}" data-ce="filters" aria-haspopup="dialog">${I.filt}<span>${esc(F('Filtres'))}</span>${n ? `<span class="num">(${n})</span>` : ''}</button>`; };
   function toolsRow() {
     return `<div class="pad ce-tools"><label class="ce-q"><span class="sr">${esc(F('Chercher dans ma collection'))}</span>${I.search}<input id="ce-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(F('Chercher…'))}" value="${esc(V.q)}"><button class="ce-clear" data-ce="clear" aria-label="${esc(F('Effacer'))}"${V.q ? '' : ' hidden'}>${I.x}</button></label>
