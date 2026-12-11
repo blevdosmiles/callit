@@ -388,3 +388,14 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 /* « Pour toi » (11/12/2026) : passage des publications des membres aux fiches Découvrir */
 .so-sep { display: flex; align-items: center; gap: 10px; margin: 6px 4px; color: var(--muted); text-align: center; }
 .so-sep::before, .so-sep::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+/* « Quel état ? » après le vote (11/12/2026) : le % des membres sous chaque état, avec une jauge en fond */
+.so-notes-e.pct button { flex-direction: column; gap: 0; height: 52px; position: relative; overflow: hidden; }
+.so-notes-e.pct button::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--p, 0%); background: color-mix(in srgb, var(--gain, #0a7a44) 16%, transparent); pointer-events: none; }
+.so-notes-e.pct button.on::before { background: rgba(255, 255, 255, .18); }
+.so-notes-e .so-et { display: flex; align-items: center; gap: 4px; position: relative; }
+.so-notes-e small { position: relative; font: 600 12px var(--sans); color: var(--muted); }
+.so-notes-e button.on small { color: inherit; opacity: .85; }
+.so-notes-e button.zero { opacity: .55; }
+.so-notes-e button:disabled { cursor: default; }
+.so-notes-e button.on.zero { opacity: 1; }

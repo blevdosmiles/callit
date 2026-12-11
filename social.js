@@ -157,7 +157,19 @@
     const c = await client();
     const { data, error } = await c.rpc('sl_fil', { onglet, jeu_choisi: onglet === 'profil' || un ? null : V.jeu || null, avant: avant || null, qui: qui || null, un: un || null });
     if (error) throw error;
-    return (Array.isArray(data) ? data : []).map(propre).filter(Boolean);
+    const l = (Array.isArray(data) ? data : []).map(propre).filter(Boolean);
+    await repartition(c, l);
+    return l;
+  }
+  // « Quel état ? » : combien de membres ont choisi chaque état (11/12/2026, Jérémie : « que sur chaque état il y ait le % »).
+  // Les votes sont publics (règle « votes visibles ») : on les lit pour les publications de la page qui en ont.
+  async function repartition(c, l) {
+    const ids = l.filter(p => qDe(p) === 'etat' && p.nb_notes > 0).map(p => p.id); if (!ids.length) return;
+    try {
+      const { data, error } = await c.from('sl_votes').select('post_id,note').in('post_id', ids).not('note', 'is', null); if (error) return;
+      const R = {}; for (const v of data || []) { const k = condDe(v.note); if (k) { const r = R[v.post_id] = R[v.post_id] || {}; r[k] = (r[k] || 0) + 1; } }
+      for (const p of l) if (R[p.id]) p._rep = R[p.id];
+    } catch (e) { /* sans la répartition, l'état moyen reste affiché */ }
   }
   // « carte » et « grade » sont des données libres écrites par l'auteur d'une publication : on les remet en forme dès la lecture
   // (un objet, des listes de photos et de rôles), pour qu'une publication mal formée ne casse jamais l'affichage des autres.
@@ -436,7 +448,10 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const cm = p.note_moy != null ? condDe(p.note_moy) : '', nomC = k => (CONDS.find(c => c[0] === k) || [])[1] || k;
     const res = n && cm ? `<div class="so-ligne"><span class="grow">${F('Avis des membres · {0} avis', n)}</span><span class="so-cdot" style="background:${COND_COL[cm]}"></span><b>${esc(nomC(cm))}</b></div>` : '';
     const sel = br(p.id).n != null ? br(p.id).n : mien;
-    const boutons = moi ? '' : `<div class="so-notes-e">${CONDS.map(([k, l]) => { const v = condVal(k); return `<button class="${sel === v ? 'on' : ''}" data-so="choix" data-id="${p.id}" data-t="n" data-v="${v}" aria-pressed="${sel === v}" aria-label="${esc(l)}" title="${esc(l)}"><i class="so-cdot" style="background:${COND_COL[k]}"></i>${k}</button>`; }).join('')}</div>${br(p.id).n != null && br(p.id).n !== mien ? envoi(p.id, nomC(condDe(br(p.id).n))) : ''}`;
+    // Après mon vote (ou sur ma publication) : le % des membres sous chaque état, jamais avant (pour ne pas influencer)
+    const rep = (mien != null || moi) && p._rep ? p._rep : null, tot = rep ? Object.values(rep).reduce((a, b) => a + b, 0) : 0;
+    const pc = k => tot ? Math.round(100 * (rep[k] || 0) / tot) : 0;
+    const boutons = moi && !rep ? '' : `<div class="so-notes-e${rep ? ' pct' : ''}">${CONDS.map(([k, l]) => { const v = condVal(k); return `<button class="${sel === v ? 'on' : ''}${rep && !pc(k) ? ' zero' : ''}" ${moi ? 'disabled' : `data-so="choix" data-id="${p.id}" data-t="n" data-v="${v}"`} aria-pressed="${sel === v}" aria-label="${esc(l)}${rep ? ' ' + pc(k) + ' %' : ''}" title="${esc(l)}"${rep ? ` style="--p:${pc(k)}%"` : ''}><span class="so-et"><i class="so-cdot" style="background:${COND_COL[k]}"></i>${k}</span>${rep ? `<small>${pc(k)} %</small>` : ''}</button>`; }).join('')}</div>${br(p.id).n != null && br(p.id).n !== mien ? envoi(p.id, nomC(condDe(br(p.id).n))) : ''}`;
     return tete + boutons + (mien != null || moi ? res || `<div class="so-ligne"><span class="grow">${tr('Pas encore de note')}</span></div>` : '');
   }
   function blocQuestion(p) {
