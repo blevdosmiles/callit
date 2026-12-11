@@ -65,7 +65,7 @@
       <span class="${G.psa >= 9 ? 'ok' : G.psa <= 7 ? 'bas' : ''}">PSA <b class="num">${G.psa}</b></span>
       <span class="${G.bgs >= 9.5 ? 'ok' : ''}">BGS <b class="num">${G.bgs ? G.bgs.toLocaleString(LOCALE) : '< 8'}</b></span>
       <span class="${G.cgc === 10 ? 'ok' : ''}">CGC <b class="num">${G.cgc || '< 9'}</b></span>
-      <span class="${bl[0]}">Black Label ${bl[1]}</span></div>` : pas;
+      <span class="bl ${bl[0]}">Black Label ${bl[1]}</span></div>` : pas;
     return `<div class="vc-live vc-haut">${notes}<div class="vc-m">${duo(ratio('↔', res.labs[0], res.lr), 'l', 'r')}${duo(ratio('↕', res.labs[1], res.tb), 't', 'b')}</div></div>`;
   }
 
