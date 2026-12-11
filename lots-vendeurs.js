@@ -86,7 +86,7 @@
     const grad = L.mode === 'grad', lk = lien(`${ebayHome()}/sch/i.html?_ssn=${encodeURIComponent(g.u)}`);
     const tot = g.cartes.reduce((s, x) => s + x.px, 0);
     const d = document.createElement('dialog'); d.className = 'sheet lv-sheet';
-    const sous = [g.pays ? pays(g.pays) : '', g.av ? F('{0} % d’avis positifs', g.av.pc.toLocaleString(LOCALE)) : ''].filter(Boolean).join(' · ');
+    const sous = [g.pays ? pays(g.pays) : '', g.av ? F('{0} % d’avis positifs sur {1}', g.av.pc.toLocaleString(LOCALE), g.av.n.toLocaleString(LOCALE)) : ''].filter(Boolean).join(' · ');
     d.innerHTML = `<div class="sheet-in"><div><div class="between lv-tete"><b class="lv-nom">${esc(g.u)}</b><button type="button" class="lv-x-btn" data-lv-fermer="1" aria-label="${esc(F('Fermer'))}">✕</button></div>${sous ? `<div class="small">${esc(sous)}</div>` : ''}</div>
       <div>${g.cartes.map(x => { const l = lien(x.url); return `<div class="lv-c${!grad && x.id ? ' mes' : ''}"><a class="lv-c-a" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}"><img src="${esc(image(x.c))}" alt="" loading="lazy">
         <span class="lv-m"><b class="lv-cn"><span>${esc(cardName(x.c))}</span>${x.note ? `<span class="lv-note">PSA ${x.note}</span>` : ''}</b><span>${esc(setName(x.c.set))} · ${esc(x.c.num)}</span></span>
