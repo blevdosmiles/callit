@@ -70,6 +70,25 @@ for (t, f), ks in sorted(groupes.items(), key=lambda x: -len(x[1])):
             if D['cards'][k]['n']['en'] not in noms: sug.append(k); noms.add(D['cards'][k]['n']['en'])
         g = sorted(p + sug, key=lambda k: -clair(POS[k]))
         pages.append({'theme': N[t], 'famille': f, 'cartes': [{'k': int(k), 'a': k in COLL} for k in g]})
+# le reste (thème pas assez net) : pages par COULEUR de la carte entière, ce qui marchait déjà à 9/10 (30/11)
+ranges = {c['k'] for p in pages for c in p['cartes'] if c['a']}
+COUL = {'Grass': 'vert', 'Fire': 'rouge', 'Water': 'bleu', 'Lightning': 'jaune', 'Psychic': 'violet', 'Fighting': 'orange',
+        'Darkness': 'noir', 'Metal': 'gris', 'Dragon': 'or', 'Fairy': 'rose', 'Colorless': 'blanc'}
+def teinte(k):  # couleur de la carte = couleur de son type (cadre), plus sûr que les pixels (bords jaunes des anciennes cartes)
+    t = D['cards'][k].get('t')
+    if t is None or not D['cards'][k].get('dex'): return 'dresseurs et objets'
+    return COUL.get(D['types'][t], D['types'][t])
+for f in RAR:
+    reste = [k for k in COLL if k not in ranges and fam(k) == f]
+    par = {}
+    for k in reste: par.setdefault(teinte(k), []).append(k)
+    petits = [k for t, ks in par.items() if len(ks) < 4 for k in ks]
+    par = {t: ks for t, ks in par.items() if len(ks) >= 4}
+    if petits: par['divers'] = petits  # trop peu pour une page de couleur : une page « divers » par rareté
+    for t, ks in par.items():
+        ks = sorted(ks, key=lambda k: -clair(POS[k]))
+        for a in range(0, len(ks), 9):
+            pages.append({'theme': 'couleur ' + t, 'famille': f, 'cartes': [{'k': int(k), 'a': True} for k in ks[a:a+9]]})
 print('collection', len(COLL), 'pages', len(pages), 'rangées', sum(sum(c['a'] for c in p['cartes']) for p in pages))
 for p in pages: print(p['theme'], p['famille'], sum(c['a'] for c in p['cartes']), [D['cards'][c['k']]['n']['fr'] if 'fr' in D['cards'][c['k']]['n'] else D['cards'][c['k']]['n']['en'] for c in p['cartes']])
 json.dump({'pages': pages, 'n': len(COLL)}, open(sys.argv[1], 'w'), ensure_ascii=False)
