@@ -286,6 +286,8 @@ public class BulleService extends Service {
         // « Lire le live » : images de l'écran en continu vers CallItBulle.image(…) ; la page répond pret() après chacune
         @JavascriptInterface public void suivre(boolean on) { ui.post(() -> suivreLive(on)); }
         @JavascriptInterface public void pret() { ui.post(() -> pageOccupee = false); }
+        // « Nouvelle carte » : la prochaine image part même si l'écran n'a pas bougé (vendeur immobile)
+        @JavascriptInterface public void encore() { ui.post(() -> signature = null); }
         @JavascriptInterface public boolean peutSuivre() { return Build.VERSION.SDK_INT >= 26; }
     }
 

@@ -22,7 +22,7 @@
   // Appli Android avec « Lire le live » (10/12/2026) : l'appli envoie des images de l'écran tant que c'est allumé
   const peutSuivre = () => { try { return !!(N && typeof N.suivre === 'function' && N.peutSuivre()); } catch (e) { return false; } };
   /* lv.etat : off | demande | marche ; lv.key = carte affichée ; lv.cand = carte vue une fois (attend une 2e lecture) */
-  const lv = { etat: 'off', key: null, cand: null, n: 0, vu: 0 };
+  const lv = { etat: 'off', mode: 'cherche', key: null, cand: null, n: 0, vu: 0, t0: 0, lang: null, grad: false, soc: 'PSA', note: 10, maxEur: null, panneau: null, paye: null, euCond: 'NM', cv: null, iaRate: false };
   const LV_CONDS = ['NM', 'EX', 'GD', 'LP'];
 
   /* ---------- Recherche : numéro et code de set d'abord (comme le scan), puis le nom ---------- */
@@ -78,27 +78,161 @@
       <div class="bl-lab">Mon prix max (% de la cote)</div><input id="blpct" inputmode="numeric" value="${B.maxPct}" aria-label="Pourcentage de la cote">
       <button type="button" class="btn small primary" data-b="cfg" style="margin-top:10px">Terminé</button></div>`;
   }
-  /* ---------- « Lire le live » : bandeau compact, la carte montrée et sa cote par état ---------- */
-  // Lecture IA en secours, à portée de doigt (avant : cachée sous ⚙)
+  /* ---------- « Lire le live » (version du 11/12/2026, maquette validée par Jérémie) ----------
+     L'utilisateur dit quand le vendeur montre une nouvelle carte (« Nouvelle carte ») : la bulle cherche (cercle et barre
+     qui avancent), affiche la carte trouvée et ne bouge plus jusqu'à la carte suivante. Pas trouvée en 12 s : « Réessayer »
+     ou « Lecture IA » (une de ses lectures du mois). Bandeau : cote CallIt! et sa courbe 30 j, mon max, prix du milieu des
+     annonces eBay « Achat immédiat » par état (≥ 3 annonces, sinon notre estimation, en gris) dans la langue choisie,
+     gradées par société et note, liens eBay puis Cardmarket, et « Je l'ai eu ! » qui ajoute la carte à la collection. */
+  const CHERCHE_MS = 12000;
+  const FLAG = { fr: '🇫🇷', en: '🇬🇧', ja: '🇯🇵', de: '🇩🇪', it: '🇮🇹', es: '🇪🇸', pt: '🇵🇹', ko: '🇰🇷', 'zh-tw': '🇹🇼', 'zh-cn': '🇨🇳', th: '🇹🇭', id: '🇮🇩' };
+  const COND_TXT = { EX: '#16161a', GD: '#16161a', LP: '#16161a' };
+  const SOCS = ['PSA', 'CGC', 'BGS', 'PCA'], NOTES = [10, 9, 8, 7];
   const caseIA = () => `<label class="bl-check small bl-lv-ia"><input type="checkbox" data-bia="1"${B.iaLive ? ' checked' : ''}> ${tr('Lecture IA si la carte n’est pas reconnue')}</label>`;
-  // Ce que fait la bulle quand aucune carte n'est encore affichée : l'utilisateur voit qu'elle travaille
-  function statutVide() {
-    if (lv.etat === 'demande') return tr('Accepte le partage de l’écran pour commencer.');
+  const nomL = l => tr((LANG[l] || { name: l }).name);
+  const langDe = c => (lv.lang && c.langs.includes(lv.lang) ? lv.lang : (B.lang && c.langs.includes(B.lang) ? B.lang : prefLang(c)));
+  const ebayL = l => (l === 'zh-tw' || l === 'zh-cn' ? 'zh' : l);
+  // Annonces eBay de la carte (serveur CallIt!, gardées 6 h là-bas) ; une demande par carte et langue
+  const EB = new Map();
+  function annoncesEbay(c, l) {
+    const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, k = c.key + '|' + l + '|' + m;
+    if (EB.has(k)) return EB.get(k);
+    EB.set(k, 'attente');
+    fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q: ebayApiQuery(c), m, l: ebayL(l), v: c.set && c.set.date && c.set.date < '2021' ? '1' : '0' }))
+      .then(r => (r.ok ? r.json() : null)).catch(() => null)
+      .then(d => { EB.set(k, d || null); if (lv.key === c.key && lv.mode === 'carte') draw(); });
+    return 'attente';
+  }
+  // Courbe de la cote sur 30 jours : la même que la fiche (moyennes Cardmarket puis nos relevés du matin)
+  const HB = new Map();
+  function courbe(c) {
+    if (!c.cm || typeof histPer !== 'function') return null;
+    if (!HB.has(c.key)) {
+      HB.set(c.key, null);
+      const n = histCle(c.cm);
+      (HIST.has(n) ? Promise.resolve() : fetch('historique/' + n + '.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).then(h => { if (h) HIST.set(n, h); }).catch(() => {}))
+        .then(() => {
+          const h = HIST.get(n); if (!h) return;
+          const t0 = new Date(h.start + 'T12:00:00').getTime();
+          HB.set(c.key, (h.p[c.cm] || []).map((v, i) => (v == null ? null : [new Date(t0 + i * 864e5), v / 100])).filter(Boolean));
+          if (lv.key === c.key && lv.mode === 'carte') draw();
+        });
+    }
+    return histPer(c, HB.get(c.key) || [], 30);
+  }
+  function spark(s) {
+    if (!s || s.pts.length < 2) return '';
+    const v = s.pts.map(p => p[1]), t = s.pts.map(p => p[0].getTime()), lo = Math.min(...v), hi = Math.max(...v), a = t[0], z = t[t.length - 1] - a || 1;
+    const xy = s.pts.map((p, i) => [Math.round((t[i] - a) / z * 800) / 10, Math.round((21 - (hi > lo ? (v[i] - lo) / (hi - lo) : 0.5) * 18) * 10) / 10]);
+    const l = xy.map(p => p.join(',')).join(' ');
+    return `<svg class="bl-spk${s.pc < 0 ? ' bas' : ''}" viewBox="0 0 80 24" aria-hidden="true"><polygon points="0,24 ${l} 80,24" fill="currentColor" opacity=".13"/><polyline points="${l}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  }
+  // Prix par état (non gradée) : annonces eBay quand il y en a 3 au moins, sinon notre estimation
+  function prixEtats(c, l, d) {
+    const A = API(), cur = d && d.devise;
+    return LV_CONDS.map(k => {
+      const e = d && d.etats && d.etats[k], v = e && e.n >= 3 && cur ? enEur(e.med, cur) : null;
+      if (v != null) return { k, v, n: e.n };
+      const x = A.estimer(c, { cond: k, lang: l });
+      return { k, v: x ? x.mid : null, est: true };
+    });
+  }
+  function prixNotes(d) {
+    const o = d && d.notes && d.notes[lv.soc], cur = d && d.devise;
+    return NOTES.map(n => { const x = o && o[n], v = x && cur ? enEur(x.med, cur) : null; return { k: lv.soc + ' ' + n, n0: n, v, n: x ? x.n : 0, est: x ? x.n < 3 : false }; });
+  }
+  function maxDe(c, l, d) {
+    if (lv.maxEur != null) return { v: lv.maxEur, sous: tr('montant choisi') };
+    if (lv.grad) { const p = prixNotes(d).find(x => x.n0 === lv.note); return p && p.v ? { v: p.v * B.maxPct / 100, sous: F('{0} % du prix {1}', B.maxPct, lv.soc + ' ' + lv.note) } : null; }
+    const e = API().estimer(c, { cond: 'NM', lang: l });
+    return e ? { v: e.mid * B.maxPct / 100, sous: F('{0} % de la cote', B.maxPct) } : null;
+  }
+  const marque = `<b class="call">Call</b><span class="it">It!</span>`;
+  const radar = (on) => `<span class="bl-radar${on ? '' : ' rate'}" aria-hidden="true"></span>`;
+  const stopBtn = `<button type="button" class="iconbtn sm bl-stop" data-b="lvstop" aria-label="${tr('Arrêter la lecture du live')}">⏸</button>`;
+  function statutCherche() {
     if (lv.statut === 'ia') return tr('Lecture IA de la carte…');
     if (lv.statut === 'hesite' && lv.cand) { const c = BYKEY.get(lv.cand); if (c) return F('Je crois voir {0}… je vérifie.', esc(cardName(c))); }
-    if (lv.n) return F('Je regarde le live : {0} images lues, pas encore de carte reconnue.', lv.n);
-    return tr('Je lis la carte dès qu’elle est bien visible dans le live.');
+    return tr('Montre-la en entier et bien droite.');
   }
   function liveHtml() {
-    const A = API(), c = lv.key && BYKEY.get(lv.key);
-    const stop = `<button type="button" class="iconbtn sm bl-lv-stop" data-b="lvstop" aria-label="Arrêter la lecture du live">⏸</button>`;
-    if (!c) return `<div class="bl-lv bl-lv-vide"><span class="bl-lv-dot${lv.etat === 'marche' ? ' on' : ''}"></span><span class="bl-lv-txt"><span class="small">${lv.etat === 'demande' ? tr('Accepte le partage de l’écran pour commencer.') : statutVide()}</span>${caseIA()}</span>${stop}</div>`;
-    const e0 = A.estimer(c, { cond: 'NM' });
-    const cells = LV_CONDS.map(k => { const e = A.estimer(c, { cond: k }); return `<span class="bl-lv-p"><span class="small">${k}</span><b class="num">${e ? eur(e.mid) : '—'}</b></span>`; }).join('');
-    return `<div class="bl-lv${lv.vieux ? ' vieux' : ''}"><div class="bl-lv-haut"><button type="button" class="bl-lv-img" data-b="fiche" aria-label="Ouvrir la fiche">${cimg(c)}</button>
-      <div class="bl-lv-nom"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span>
-      <span class="small bl-lv-max"><span class="bl-lv-dot${lv.etat === 'marche' ? ' on' : ''}"></span>${lv.vieux ? tr('Dernière carte lue') + ' · ' : ''}${e0 ? F('Mon max ({0} %) :', B.maxPct) + ` <b class="num">${eur(e0.mid * B.maxPct / 100)}</b>` : tr('Pas de cote')}</span></div>${stop}</div>
-      <div class="bl-lv-prix">${cells}</div></div>`;
+    if (lv.etat === 'demande') return `<div class="bl-lv bl-lv-etat">${radar(true)}<div class="bl-lv-t"><b>${tr('Partage de l’écran')}</b><span class="small">${tr('Accepte le partage de l’écran pour commencer.')}</span></div>${stopBtn}</div>`;
+    if (lv.mode === 'cherche') return `<div class="bl-lv bl-lv-cherche"><div class="bl-lv-etat">${radar(true)}<div class="bl-lv-t"><b>${tr('Je cherche la carte…')}</b><span class="small" id="blst">${statutCherche()}</span></div><button type="button" class="btn small soft" data-b="annule">${tr('Annuler')}</button></div><div class="bl-barre"><span style="animation-duration:${Math.max(0.5, (CHERCHE_MS - (Date.now() - lv.t0)) / 1000)}s"></span></div>${caseIA()}</div>`;
+    if (lv.mode === 'rate' || !lv.key) {
+      const ia = window.CallItIA && API().iaPret && API().iaPret() && lv.cv;
+      return `<div class="bl-lv"><div class="bl-lv-etat">${radar(false)}<div class="bl-lv-t"><b>${lv.mode === 'rate' ? tr('Carte pas trouvée') : tr('Prêt')}</b><span class="small">${lv.mode === 'rate' ? (lv.iaRate ? tr('La lecture IA ne l’a pas reconnue non plus.') : tr('Elle était trop coupée ou en mouvement.')) : tr('Touche « Nouvelle carte » quand le vendeur montre une carte.')}</span></div>${stopBtn}</div>
+        <div class="bl-b2">${lv.mode === 'rate' ? `<button type="button" class="btn small primary" data-b="nouvelle">${tr('Réessayer')}</button>${ia && !lv.iaRate ? `<button type="button" class="btn small soft" data-b="ia">${tr('Lecture IA')}</button>` : ''}` : `<button type="button" class="btn small primary" data-b="nouvelle">${tr('Nouvelle carte')}</button>`}</div></div>`;
+    }
+    const c = BYKEY.get(lv.key), l = langDe(c), d0 = annoncesEbay(c, l), d = d0 === 'attente' ? null : d0;
+    const cote = API().estimer(c, { cond: 'NM', lang: l }), s = courbe(c), mx = maxDe(c, l, d);
+    const tete = `<div class="bl-t10"><button type="button" class="bl-lv-img" data-b="fiche" aria-label="${tr('Ouvrir la fiche')}">${cimg(c)}</button><div class="bl-t10-n"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span></div>${lv.mode === 'eu' ? `<button type="button" class="iconbtn sm bl-stop" data-b="eufin" aria-label="${tr('Fermer')}">✕</button>` : stopBtn}</div>`;
+    if (lv.mode === 'eu') return euHtml(c, l, d, mx, tete);
+    const kc = `<div class="bl-k10"><button type="button" class="bl-k10-c" data-b="fiche"><span class="bl-k10-l">${F('Cote {0}', marque)}</span><span class="bl-k10-v"><b class="num">${cote ? eur(cote.mid) : '—'}</b>${spark(s)}</span><span class="bl-k10-s">${s && s.pc != null ? F('{0} sur 30 jours', `<b class="${s.pc < 0 ? 'loss' : 'gain'}">${s.pc > 0 ? '+' : ''}${s.pc} %</b>`) : tr('Courbe sur la fiche')}</span></button>
+      <button type="button" class="bl-k10-c" data-b="maxp"><span class="bl-k10-l">${tr('Mon max')}</span><span class="bl-k10-v"><b class="num g">${mx ? eur(mx.v) : '—'}</b><span class="bl-pc">${lv.maxEur != null ? '€' : B.maxPct + ' %'} ▾</span></span><span class="bl-k10-s">${mx ? mx.sous : ''}</span></button></div>`;
+    const panneau = lv.panneau === 'max' ? `<div class="bl-rg">${[60, 70, 80, 90].map(v => `<button type="button" class="bl-opt${lv.maxEur == null && B.maxPct === v ? ' on' : ''}" data-b="pct" data-v="${v}">${v} %</button>`).join('')}<label class="bl-eur"><input id="blmax" type="number" inputmode="decimal" min="0" step="1" placeholder="${tr('Autre')}" value="${lv.maxEur != null ? Math.round(toUser(lv.maxEur)) : ''}"><span>${esc(userCur() === 'EUR' ? '€' : userCur())}</span></label></div>`
+      : lv.panneau === 'lang' ? `<div class="bl-rg bl-wrap">${c.langs.map(x => `<button type="button" class="bl-opt${x === l ? ' on' : ''}" data-b="langue" data-v="${x}">${FLAG[x] || ''} ${esc(nomL(x))}</button>`).join('')}</div>`
+      : lv.panneau === 'soc' ? `<div class="bl-rg">${SOCS.map(x => `<button type="button" class="bl-opt${x === lv.soc ? ' on' : ''}" data-b="soc" data-v="${x}">${x}</button>`).join('')}</div>` : '';
+    const langBtn = (court) => `<button type="button" class="bl-pill" data-b="lang">${FLAG[l] || ''} ${esc(court ? (LANG[l] || { short: l }).short : nomL(l))} ▾</button>`;
+    const nb = d ? (lv.grad ? Object.values((d.notes || {})[lv.soc] || {}).reduce((a, x) => a + x.n, 0) : (d.brutes || {}).n || 0) : null;
+    const src = `<span class="bl-src-t">${d0 === 'attente' ? tr('Annonces eBay…') : nb ? F(nb > 1 ? '{0} annonces eBay en achat immédiat' : '{0} annonce eBay en achat immédiat', nb) : tr('Pas d’annonce eBay : notre estimation')}</span>`;
+    const seg = `<span class="bl-seg"><button type="button" class="${lv.grad ? '' : 'on'}" data-b="grad" data-v="0">${tr('Non gradée')}</button><button type="button" class="${lv.grad ? 'on' : ''}" data-b="grad" data-v="1">${tr('Gradée')}</button></span>`;
+    const cells = lv.grad
+      ? prixNotes(d).map(p => `<button type="button" class="bl-lv-p${p.est || !p.v ? ' est' : ''}${p.n0 === lv.note ? ' vu' : ''}" data-b="note" data-v="${p.n0}"><i class="bl-cnd gr">${esc(p.k)}</i><b class="num">${p.v ? eur(p.v) : '—'}</b><span class="n">${p.n ? F(p.n > 1 ? '{0} ann.' : '{0} ann.', p.n) : tr('aucune')}</span></button>`).join('')
+      : prixEtats(c, l, d).map(p => `<span class="bl-lv-p${p.est ? ' est' : ''}"><i class="bl-cnd" style="--c:${COND_COL[p.k]};--t:${COND_TXT[p.k] || '#fff'}">${p.k}</i><b class="num">${p.v ? (p.est ? '<small>≈</small>' : '') + eur(p.v) : '—'}</b><span class="n">${p.est ? tr('estimé') : F('{0} ann.', p.n)}</span></span>`).join('');
+    const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(ebayQuery(c, l) + (lv.grad ? ' ' + lv.soc + ' ' + lv.note : ''))}&LH_BIN=1`);
+    const cm = c.cm && typeof cmProductUrl === 'function' ? cmProductUrl(c, [l], 'NM') : `https://www.cardmarket.com/fr/${GI.cm}/Products/Search?searchString=${encodeURIComponent(c.n.en || cardName(c))}`;
+    const liens = `<div class="bl-liens small"><a href="${esc(eb.url)}" target="_blank" rel="noopener${eb.partner ? ' sponsored' : ''}">${tr('Voir sur eBay')} ↗</a>${eb.partner ? `<span>${tr('lien partenaire')}</span>` : ''}<a href="${esc(cm)}" target="_blank" rel="noopener">Cardmarket ↗</a></div>`;
+    return `<div class="bl-lv bl-v10">${tete}${kc}${lv.panneau === 'max' ? panneau : ''}
+      ${lv.grad ? `<div class="bl-src">${seg}<button type="button" class="bl-pill" data-b="socs">${lv.soc} ▾</button>${langBtn(true)}</div>${lv.panneau === 'soc' || lv.panneau === 'lang' ? panneau : ''}<div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}</div>`
+        : `<div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}${langBtn(false)}</div>${lv.panneau === 'lang' ? panneau : ''}<div class="bl-src">${seg}</div>`}
+      <div class="bl-b10"><button type="button" class="btn small soft" data-b="eu">${tr('Je l’ai eu !')}</button><button type="button" class="btn small primary" data-b="nouvelle">${tr('Nouvelle carte')}</button></div>${liens}</div>`;
+  }
+  // « Je l'ai eu ! » : prix payé (le max proposé), état (ou note si gradée), langue, puis ajout à la collection
+  function euHtml(c, l, d, mx, tete) {
+    const cur = userCur() === 'EUR' ? '€' : userCur();
+    const paye = lv.paye != null ? lv.paye : mx ? Math.round(toUser(mx.v)) : '';
+    const ecart = mx && lv.paye != null ? Math.round(toUser(mx.v) - lv.paye) : null;
+    const choix = lv.grad
+      ? `<button type="button" class="bl-pill" data-b="socs">${lv.soc} ▾</button>${NOTES.map(n => `<button type="button" class="bl-opt${lv.note === n ? ' on' : ''}" data-b="eunote" data-v="${n}">${n}</button>`).join('')}`
+      : LV_CONDS.map(k => `<button type="button" class="bl-cndb${(lv.euCond || 'NM') === k ? ' on' : ''}" style="--c:${COND_COL[k]};--t:${COND_TXT[k] || '#fff'}" data-b="eucond" data-v="${k}">${k}</button>`).join('');
+    return `<div class="bl-lv bl-v10">${tete}<span class="small bl-eu-t">${tr('Je l’ai eu ! Ajoute-la à ta collection.')}</span>
+      <div class="bl-rg"><span class="small bl-lab">${tr('Payé')}</span><label class="bl-eur big"><input id="blpaye" type="number" inputmode="decimal" min="0" step="1" value="${paye}"><span>${esc(cur)}</span></label><span class="small bl-ecart" id="blecart">${ecart == null ? '' : ecart > 0 ? F('{0} sous ton max', eur(fromUserToEur(ecart))) : ecart < 0 ? F('{0} au-dessus de ton max', eur(fromUserToEur(-ecart))) : tr('pile ton max')}</span></div>
+      ${lv.panneau === 'soc' ? `<div class="bl-rg">${SOCS.map(x => `<button type="button" class="bl-opt${x === lv.soc ? ' on' : ''}" data-b="soc" data-v="${x}">${x}</button>`).join('')}</div>` : ''}
+      <div class="bl-rg">${choix}<button type="button" class="bl-pill bl-fin" data-b="lang">${FLAG[l] || ''} ${esc((LANG[l] || { short: l }).short)} ▾</button></div>
+      ${lv.panneau === 'lang' ? `<div class="bl-rg bl-wrap">${c.langs.map(x => `<button type="button" class="bl-opt${x === l ? ' on' : ''}" data-b="langue" data-v="${x}">${FLAG[x] || ''} ${esc(nomL(x))}</button>`).join('')}</div>` : ''}
+      <div class="bl-b10"><button type="button" class="btn small soft" data-b="eufin">${tr('Annuler')}</button><button type="button" class="btn small bl-add" data-b="euok"><span>${tr('Ajouter à')} ${marque}</span></button></div></div>`;
+  }
+  function ajouterCollection() {
+    const c = BYKEY.get(lv.key); if (!c || typeof collection === 'undefined') return false;
+    const l = langDe(c), inp = app.querySelector('#blpaye'), p = inp && inp.value !== '' ? +inp.value : null;
+    const rec = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: c.key, lang: l, cond: lv.grad ? 'NM' : (lv.euCond || 'NM'), rev: false,
+      grader: lv.grad ? lv.soc : '', grade: lv.grad ? String(lv.note) : '', val: null, qty: 1, paid: p != null && p >= 0 ? p : null, cur: userCur(), date: new Date().toISOString().slice(0, 10), note: '' };
+    collection.push(rec); saveCol(); if (typeof recordHistory === 'function') recordHistory();
+    return true;
+  }
+  // Feu d'artifice (1,4 s, couleurs CallIt! et des états) ; rien si l'appareil demande moins d'animations
+  function feu(el) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cv = document.createElement('canvas'), r = el.getBoundingClientRect(), k = devicePixelRatio || 1;
+    cv.className = 'bl-feu'; cv.width = r.width * k; cv.height = r.height * k; el.appendChild(cv);
+    const x = cv.getContext('2d'), cols = ['#4cc98a', '#368439', '#8aa833', '#c99a12', '#d9761f', '#ffffff'], t0 = performance.now();
+    const B3 = [[0.22, 0.3, 0, 0], [0.78, 0.26, 0.18, 3], [0.5, 0.16, 0.36, 1]];
+    (function f(now) {
+      const t = (now - t0) / 1000; x.clearRect(0, 0, cv.width, cv.height);
+      for (const [bx, by, d0, ci] of B3) {
+        const tt = t - d0; if (tt < 0 || tt > 1.2) continue;
+        for (let i = 0; i < 34; i++) {
+          const a = i / 34 * Math.PI * 2 + ci, R = 0.17 * cv.width * (0.75 + ((i * 37) % 10) / 40), e = 1 - Math.pow(1 - Math.min(tt, 1), 3), dd = e * R, g = tt * tt * 0.06 * cv.height;
+          const px = bx * cv.width + Math.cos(a) * dd, py = by * cv.height + Math.sin(a) * dd + g, d2 = Math.max(0, dd - R * 0.28);
+          const qx = bx * cv.width + Math.cos(a) * d2, qy = by * cv.height + Math.sin(a) * d2 + g * 0.8, c = cols[(i + ci) % cols.length];
+          x.globalAlpha = Math.max(0, 1 - Math.max(0, tt - 0.35) * 1.4);
+          const gr = x.createLinearGradient(qx, qy, px, py); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, c);
+          x.strokeStyle = gr; x.lineWidth = 1.4 * k; x.lineCap = 'round'; x.beginPath(); x.moveTo(qx, qy); x.lineTo(px, py); x.stroke();
+          x.fillStyle = c; x.beginPath(); x.arc(px, py, 1.6 * k, 0, 7); x.fill();
+        }
+      }
+      if (t < 1.6) requestAnimationFrame(f); else cv.remove();
+    })(t0);
   }
   function view() {
     return `<div class="bulle"><form class="bl-top" data-bform="1" autocomplete="off"><input id="bq" type="search" enterkeyhint="search" placeholder="Numéro ou nom" aria-label="Numéro ou nom de la carte" value="${esc(st.q)}">
@@ -120,9 +254,28 @@
   }
   function liveOn(on) {
     hautVue = 0;
-    if (on) { Object.assign(lv, { etat: 'demande', key: null, cand: null, n: 0, vieux: false, flou: 0, iaAt: 0 }); lv.votes.clear(); lv.voteVu.clear(); if (API() && API().iaPret) API().iaPret(); nat('taille', 'live'); draw(); nat('suivre', true); }
+    if (on) { Object.assign(lv, { etat: 'demande', key: null, cand: null, n: 0, vieux: false, flou: 0, iaAt: 0, panneau: null }); chercher(); if (API() && API().iaPret) API().iaPret(); nat('taille', 'live'); draw(); nat('suivre', true); }
     else { lv.etat = 'off'; nat('suivre', false); nat('taille', B.taille); app.querySelector('.bulle').outerHTML = view(); }
   }
+  // « Nouvelle carte » : on oublie la carte affichée et on cherche la suivante (12 s au plus)
+  function chercher() {
+    lv.ancienne = lv.mode === 'carte' ? lv.key : lv.ancienne || null;
+    Object.assign(lv, { mode: 'cherche', key: null, cand: null, t0: Date.now(), vieux: false, flou: 0, statut: null, panneau: null, maxEur: null, paye: null, lang: null, iaFait: false, iaRate: false });
+    lv.votes.clear(); lv.voteVu.clear(); nat('encore');
+    // L'appli n'envoie une image que si l'écran change : sans image du tout pendant 12 s, on le dit quand même
+    clearTimeout(lv.tm); lv.tm = setTimeout(() => { if (lv.etat === 'marche' && lv.mode === 'cherche') { lv.mode = 'rate'; draw(); } }, CHERCHE_MS + 500);
+  }
+  function trouvee() { lv.mode = 'carte'; lv.vieux = false; lv.panneau = null; hautVue = 0; }
+  // « Lecture IA » après un échec : sur la dernière image, avec une lecture du mois (geste de l'utilisateur)
+  async function lectureIA() {
+    if (!lv.cv || !window.CallItIA) return;
+    lv.mode = 'cherche'; lv.t0 = Date.now(); lv.statut = 'ia'; draw(); clearTimeout(lv.tm);
+    const j = await CallItIA.identify(lv.cv.toDataURL('image/jpeg', 0.9)).catch(() => null);
+    if (lv.mode !== 'cherche') return;
+    if (j && j.results && j.results.length && (j.sure || j.results.length === 1)) { lv.key = j.results[0].key; trouvee(); } else { lv.mode = 'rate'; lv.iaRate = true; }
+    lv.statut = null; draw();
+  }
+  function majStatut() { const e = app.querySelector('#blst'); if (e) e.innerHTML = statutCherche(); }
   /* Une image de l'écran : la bulle est grisée (zone), puis la carte est lue comme avec « Scanner » (CallItLiveAPI.lireCarte :
      carte repérée et redressée, dessin, puis nom et numéro si le dessin hésite), sur le téléphone, sans IA.
      Vote sur les dernières images : chaque lecture donne des voix à la carte vue (plus si elle est sûre), les voix des images
@@ -153,6 +306,10 @@
     let change = false;
     try {
       if (lv.etat === 'off' || !API() || !API().lireCarte) return;
+      if (lv.etat === 'demande') { lv.etat = 'marche'; chercher(); change = true; }
+      // Carte affichée (ou formulaire, ou pas trouvée) : rien à lire tant que l'utilisateur ne demande pas une nouvelle carte
+      if (lv.mode !== 'cherche') return;
+      if (Date.now() - lv.t0 > CHERCHE_MS) { lv.mode = 'rate'; change = true; return; }
       const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = data; });
       const cv = document.createElement('canvas'); cv.width = img.naturalWidth; cv.height = img.naturalHeight;
       const g = cv.getContext('2d'); g.drawImage(img, 0, 0);
@@ -161,7 +318,9 @@
       if (m < 12) { toast(F('Cette appli cache son écran : impossible de lire la carte.')); liveOn(false); return; }
       if (zone) { g.fillStyle = '#808080'; g.fillRect(zone[0] * cv.width - 4, zone[1] * cv.height - 4, (zone[2] - zone[0]) * cv.width + 8, (zone[3] - zone[1]) * cv.height + 8); }
       for (const [k, v] of lv.votes) { const n = v / 2; if (n < 0.4) lv.votes.delete(k); else lv.votes.set(k, n); }
+      lv.cv = cv; // gardée pour « Lecture IA » si la carte n'est pas trouvée
       const r = await API().lireCarte(cv);
+      if (lv.mode !== 'cherche') return; // l'utilisateur a annulé pendant la lecture
       lv.n++;
       lv.dernier = r ? { via: r.via, vue: r.vue, cherche: !!r.cherche, sure: r.sure, best: r.best, gap: r.gap, keys: (r.results || []).slice(0, 3).map(c => c.key) } : null;
       if (r && r.results && r.results.length) {
@@ -177,24 +336,21 @@
       lv.flou = r && r.sure ? 0 : lv.flou + 1;
       lv.cand = r && r.results && r.results.length ? r.results[0].key : null;
       lv.statut = lv.cand && r.best != null && r.best <= 40 ? 'hesite' : 'rien';
-      change = decider();
-      if (!lv.key) change = true; // rien d'affiché : on montre que la bulle travaille
-      // La carte affichée n'a plus de voix : elle reste, grisée
-      // (aucune voix pour elle sur les 2 dernières images)
-      if (lv.key && !lv.vieux && lv.n - (lv.voteVu.get(lv.key) || 0) >= 2) { lv.vieux = true; change = true; }
+      if (decider()) { trouvee(); change = true; } else majStatut();
       // Rien de sûr depuis 2 images et l'IA est disponible (lectures du compte) : une lecture IA pour cette carte
       // Une seule lecture IA par carte montrée : si l'image reste la même (carte posée, vendeur qui parle), on ne relit pas
       // tant qu'une nouvelle carte n'a pas été vue (lv.iaFait remis à zéro quand la carte affichée change), ou 30 s plus tard
-      if (lv.key !== lv.iaKey) lv.iaFait = false;
-      if (!change && lv.flou >= 2 && !(lv.iaFait && Date.now() - lv.iaAt < 30000) && Date.now() - lv.iaAt > 8000 && iaLive()) {
-        lv.iaFait = true; lv.iaKey = lv.key;
+      // Une seule lecture IA par carte cherchée (remise à zéro par « Nouvelle carte »)
+      if (!change && lv.flou >= 2 && !lv.iaFait && iaLive()) {
+        lv.iaFait = true;
         lv.iaAt = Date.now();
-        if (!lv.key) { lv.statut = 'ia'; draw(); }
+        lv.statut = 'ia'; majStatut();
         const j = window.CallItIA ? await CallItIA.identify(cv.toDataURL('image/jpeg', 0.9)).catch(() => null) : null;
-        if (j && j.results && j.results.length && j.sure) { voter(j.results[0].key, 6); change = decider() || change; }
-        if (lv.statut === 'ia') { lv.statut = 'rien'; change = true; }
+        if (lv.mode !== 'cherche') return;
+        if (j && j.results && j.results.length && j.sure) { voter(j.results[0].key, 6); if (decider()) { trouvee(); change = true; } }
+        if (lv.statut === 'ia') { lv.statut = 'rien'; majStatut(); }
       }
-      if (lv.etat === 'demande') { lv.etat = 'marche'; change = true; }
+      if (lv.mode === 'cherche' && Date.now() - lv.t0 > CHERCHE_MS) { lv.mode = 'rate'; change = true; }
     } catch (e) { /* image suivante */ }
     finally { if (change) draw(); nat('pret'); }
   }
@@ -205,12 +361,14 @@
     if (!isBulle()) return;
     const t = ev.target;
     if (t.id === 'bq') { st.q = t.value.trim(); clearTimeout(tmr); tmr = setTimeout(() => { st.results = search(st.q); st.key = st.results.length === 1 ? st.results[0].key : null; st.lang = null; st.cfg = false; draw(); }, 120); }
+    else if (t.id === 'blpaye') { lv.paye = t.value === '' ? null : +t.value; const c = BYKEY.get(lv.key), e = app.querySelector('#blecart'); if (c && e) { const mx = maxDe(c, langDe(c), null), x = mx && lv.paye != null ? Math.round(toUser(mx.v) - lv.paye) : null; e.textContent = x == null ? '' : x > 0 ? F('{0} sous ton max', eur(fromUserToEur(x))) : x < 0 ? F('{0} au-dessus de ton max', eur(fromUserToEur(-x))) : tr('pile ton max'); } }
     else if (t.id === 'blpct') { const n = parseInt(t.value, 10); if (n >= 5 && n <= 200) { B.maxPct = n; saveB(); } }
   });
   app.addEventListener('change', ev => {
     if (!isBulle()) return;
     const k = ev.target.dataset && ev.target.dataset.bshow; if (k) { B.show[k] = ev.target.checked; saveB(); }
     if (ev.target.dataset && ev.target.dataset.bia) { B.iaLive = ev.target.checked; saveB(); }
+    if (ev.target.id === 'blmax') { const n = parseFloat(ev.target.value); lv.maxEur = n > 0 ? fromUserToEur(n) : null; lv.panneau = null; draw(); }
   });
   app.addEventListener('submit', ev => {
     if (!isBulle() || !ev.target.dataset.bform) return; ev.preventDefault();
@@ -233,6 +391,21 @@
     else if (a === 'petite') { B.petite = v === 'true'; saveB(); nat('pastille', B.petite); draw(); }
     else if (a === 'ecran') nat('capturer');
     else if (a === 'lvgo') liveOn(true);
+    else if (a === 'nouvelle') { chercher(); draw(); }
+    else if (a === 'annule') { clearTimeout(lv.tm); lv.mode = lv.ancienne ? 'carte' : 'rate'; lv.key = lv.ancienne || null; draw(); }
+    else if (a === 'ia') lectureIA();
+    else if (a === 'eu') { lv.mode = 'eu'; lv.panneau = null; lv.paye = null; draw(); }
+    else if (a === 'eufin') { lv.mode = 'carte'; lv.panneau = null; draw(); }
+    else if (a === 'euok') { if (ajouterCollection()) { lv.mode = 'carte'; lv.panneau = null; draw(); const r = app.querySelector('.bl-lv'); if (r) { feu(r); r.insertAdjacentHTML('beforeend', `<div class="bl-ok"><b>✓ ${tr('Ajoutée à ta collection')}</b></div>`); setTimeout(() => { const o = app.querySelector('.bl-ok'); if (o) o.remove(); }, 1800); } } }
+    else if (a === 'maxp') { lv.panneau = lv.panneau === 'max' ? null : 'max'; draw(); }
+    else if (a === 'pct') { B.maxPct = +v; saveB(); lv.maxEur = null; lv.panneau = null; draw(); }
+    else if (a === 'lang') { lv.panneau = lv.panneau === 'lang' ? null : 'lang'; draw(); }
+    else if (a === 'langue') { lv.lang = v; B.lang = v; saveB(); lv.panneau = null; draw(); }
+    else if (a === 'grad') { lv.grad = v === '1'; lv.panneau = null; draw(); }
+    else if (a === 'socs') { lv.panneau = lv.panneau === 'soc' ? null : 'soc'; draw(); }
+    else if (a === 'soc') { lv.soc = v; lv.panneau = null; draw(); }
+    else if (a === 'note' || a === 'eunote') { lv.note = +v; draw(); }
+    else if (a === 'eucond') { lv.euCond = v; draw(); }
     else if (a === 'lvstop') liveOn(false);
     else if (a === 'fiche' && (lv.etat !== 'off' ? lv.key : st.key)) { const h = '#/carte/' + encodeURIComponent(lv.etat !== 'off' ? lv.key : st.key); if (N) nat('ouvrirAppli', h); else location.hash = h; }
   });
@@ -240,6 +413,10 @@
   window.CallItBulle = {
     // « Lire le live » : une image de l'écran (data:) et la place de la bulle [x0, y0, x1, y1] en parts de l'écran
     image(data, zone) { lireImage(data, zone); },
+    // Banc d'essai : « Nouvelle carte » avant chaque carte montrée
+    nouvelle() { chercher(); draw(); },
+    // Essais de l'écran (captures) : affiche une carte comme si elle venait d'être trouvée
+    montrer(key) { if (!BYKEY.has(key)) return false; if (lv.etat === 'off') { lv.etat = 'marche'; nat('taille', 'live'); } lv.key = key; trouvee(); draw(); return true; },
     // Pour le banc d'essai (outils/essai_live_bulle.mjs) : ce que la bulle affiche
     etat() { return { key: lv.key, vieux: lv.vieux, n: lv.n, dernier: lv.dernier || null }; },
     // État envoyé par l'appli : marche, refus, arret, erreur
