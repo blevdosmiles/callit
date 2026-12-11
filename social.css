@@ -402,5 +402,5 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-pill-et { gap: 3px; font-size: 11px; height: 24px; padding: 0 9px; }
 .so-pill-et b { font: 600 12px var(--sans); }
 .so-pill-et .so-cdot { width: 7px; height: 7px; }
-.so-pill-et { gap: 2px; }
+.so-pill-et { gap: 4px; }
 .so-ligne-et b { font: 600 13px var(--sans); }
