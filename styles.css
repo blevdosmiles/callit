@@ -1456,3 +1456,8 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .acct-pied .btn { flex: none; white-space: nowrap; }
 .acct-x { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: none; color: var(--muted); opacity: .6; display: grid; place-items: center; cursor: pointer; }
 .acct-x:hover, .acct-x:focus-visible { opacity: 1; background: var(--soft2); }
+
+/* Grille ou liste dans la recherche (11/12/2026) */
+.vue-sw { display: inline-flex; background: var(--chip); border-radius: 999px; padding: 3px; }
+.vue-sw button { border: 0; background: none; color: var(--muted); padding: 6px 10px; border-radius: 999px; display: flex; cursor: pointer; }
+.vue-sw button.on { background: var(--ink); color: var(--on-ink); }
