@@ -20,10 +20,12 @@ COLL = set()
 for sid, part in (('sv01', .5), ('sv03.5', .6), ('sv06', .4), ('swsh12', .4), ('sv08', .4)):
     ks = [k for k in I if sets_id(k) == sid]; COLL |= set(random.sample(ks, int(len(ks) * part)))
 COLL = sorted(COLL)
+SEUIL = float(os.environ.get('SEUIL', 1.5))
 best = {k: int(np.argmax(Z[POS[k]])) for k in COLL}
 groupes = {}
 for k in COLL:
     if fam(k) == 'classique' and not poke(k): continue
+    if Z[POS[k], best[k]] < SEUIL: continue  # thème pas assez net : la carte va dans « Divers » (Halloween sans citrouille, 11/12)
     groupes.setdefault((best[k], fam(k)), []).append(k)
 pages = []
 for (t, f), ks in sorted(groupes.items(), key=lambda x: -len(x[1])):
