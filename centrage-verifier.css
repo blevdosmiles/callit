@@ -137,3 +137,26 @@
   .vc-deux > .stack { display: contents; }
   .vc-live.vc-haut { position: sticky; top: 6px; z-index: 6; }
 }
+
+/* mm des bordures à côté de chaque ratio (11/12/2026) */
+.vc-duo-mm { display: inline-flex; align-items: center; gap: 6px; }
+.vc-mm { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.2; font-size: var(--t-s); font-weight: 600; color: var(--ink); white-space: nowrap; }
+.vc-mm em { font-style: normal; font-weight: 700; color: var(--muted); display: inline-block; min-width: 1.1em; }
+.vc-mm i { font-style: normal; font-weight: 400; color: var(--muted); margin-left: 2px; }
+/* Les deux ratios côte à côte sur une ligne, mm empilés à droite de chacun (Jérémie, 11/12/2026 : « moins de place ») */
+.vc-haut .vc-m { flex-wrap: nowrap; gap: 12px; }
+.vc-duo-mm { gap: 5px; }
+@media (max-width: 420px) { .vc-haut .vc-r { padding-left: 8px; padding-right: 8px; } .vc-haut .vc-r b { font-size: 21px; } .vc-mm { font-size: 12px; } }
+@media (max-width: 380px) { .vc-haut .vc-m { gap: 8px; } .vc-haut .vc-r { padding: 0 7px; gap: 3px; } .vc-haut .vc-r b { font-size: 18px; } .vc-mm { font-size: 11.5px; } .vc-mm i { margin-left: 1px; } }
+.vc-duo-mm:first-child .vc-mm { align-items: flex-end; }
+.vc-haut .vc-m { align-items: center; }
+@media (max-width: 380px) { .vc-haut .vc-notes span { padding: 0 6px; font-size: 13px; } .vc-haut .vc-notes { gap: 3px; flex-wrap: nowrap; } }
+/* 11/12/2026 (Jérémie) : chiffres des ratios en blanc sur la couleur ; Black Label possible = case noire, ✓ et texte blanc */
+.vc-haut .vc-r { color: #fff; background: hsl(var(--h) 55% 36%); }
+:root[data-theme="dark"] .vc-haut .vc-r { color: #fff; background: hsl(var(--h) 50% 30%); }
+.vc-haut .vc-r.parfait { background: #000; color: #fff; }
+.vc-notes .bl.ok { background: #000; color: #fff; }
+:root[data-theme="dark"] .vc-notes .bl.ok { box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
+.vc-sl { font-style: normal; }
+.vc-haut .vc-r b { font-weight: 600; letter-spacing: -.02em; }
+.vc-haut .vc-r .vc-sl { font-weight: 300; opacity: .55; margin: 0 3px; }

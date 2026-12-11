@@ -47,9 +47,12 @@
   }
   /* Les deux ratios en pastilles (Jérémie, 07/12/2026) : du rouge au vert selon l'écart, et noir écrit en blanc à 50/50 tout rond.
      Teinte : vert jusqu'à 52/48, puis vers le rouge, rouge franc à partir de 65/35. */
+  // Les mm des deux bordures à côté de leur ratio, dans le bandeau collé en haut (Jérémie, 11/12/2026)
+  const LETTRE = { l: 'G', r: 'D', t: 'H', b: 'B' }; // initiales des onglets Gauche, Droite, Haut, Bas
+  function duo(pastille, a, b) { const v = bordsMM(), l = k => `<span><em>${F(LETTRE[k])}</em> ${mmTxt(v[k])}<i>mm</i></span>`; const mm = v ? `<span class="vc-mm num">${l(a)}${l(b)}</span>` : ''; return `<span class="vc-duo-mm">${a === 'l' ? mm + pastille : pastille + mm}</span>`; } // G/D tout à gauche, H/B tout à droite, les ratios au centre (11/12/2026)
   function ratio(fl, lab, a) {
     const d = Math.abs(a - 50), h = d === 0 ? 0 : Math.round(140 * Math.max(0, Math.min(1, 1 - (d - 2) / 13)));
-    return `<span class="vc-r${d === 0 ? ' parfait' : ''}" style="--h:${h}" title="${F(lab)}"><span aria-hidden="true">${fl}</span><b class="num">${a}/${100 - a}</b></span>`;
+    return `<span class="vc-r${d === 0 ? ' parfait' : ''}" style="--h:${h}" title="${F(lab)}"><span aria-hidden="true">${fl}</span><b class="num">${a}<i class="vc-sl">/</i>${100 - a}</b></span>`;
   }
   function live() {
     const res = ctrResult();
@@ -58,12 +61,12 @@
     const { rr, rv } = mesures(), G = ctrGrades(rr, rv);
     const pas = rr ? '' : `<span class="small">${F('Vérifie aussi le recto pour la note.')}</span>`;
     const bl = G.bl === 'oui' ? ['ok', '✓'] : G.bl === 'limite' ? ['lim', F('limite')] : ['non', '✗'];
-    const notes = rr ? `<div class="vc-notes">
+    const notes = rr ? `<div class="vc-notes"><!-- PSA, CGC, BGS puis Black Label (une note BGS) à côté, 11/12/2026 -->
       <span class="${G.psa >= 9 ? 'ok' : G.psa <= 7 ? 'bas' : ''}">PSA <b class="num">${G.psa}</b></span>
-      <span class="${G.bgs >= 9.5 ? 'ok' : ''}">BGS <b class="num">${G.bgs ? G.bgs.toLocaleString(LOCALE) : '< 8'}</b></span>
       <span class="${G.cgc === 10 ? 'ok' : ''}">CGC <b class="num">${G.cgc || '< 9'}</b></span>
-      <span class="${bl[0]}">Black Label ${bl[1]}</span></div>` : pas;
-    return `<div class="vc-live vc-haut">${notes}<div class="vc-m">${ratio('↔', res.labs[0], res.lr)}${ratio('↕', res.labs[1], res.tb)}</div></div>`;
+      <span class="${G.bgs >= 9.5 ? 'ok' : ''}">BGS <b class="num">${G.bgs ? G.bgs.toLocaleString(LOCALE) : '< 8'}</b></span>
+      <span class="bl ${bl[0]}">Black Label ${bl[1]}</span></div>` : pas;
+    return `<div class="vc-live vc-haut">${notes}<div class="vc-m">${duo(ratio('↔', res.labs[0], res.lr), 'l', 'r')}${duo(ratio('↕', res.labs[1], res.tb), 't', 'b')}</div></div>`;
   }
 
   /* ---------- Réglage fin : la loupe d'un côté, le bord et le cadre ---------- */
