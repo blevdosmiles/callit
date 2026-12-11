@@ -404,3 +404,10 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-pill-et .so-cdot { width: 7px; height: 7px; }
 .so-pill-et { gap: 4px; }
 .so-ligne-et b { font: 600 13px var(--sans); }
+.so-pill-et { gap: 6px; line-height: 1; }
+.so-pe-m { margin-right: 2px; display: inline-flex; align-items: center; }
+.so-pe-k { display: inline-flex; align-items: center; gap: 4px; }
+.so-pe-k b { line-height: 1; }
+.so-pe-s { color: var(--muted); font-weight: 500; }
+.so-pill-et .so-pe-m { margin-right: 4px; }
+.so-pill-et .so-cdot { width: 10px; height: 10px; }

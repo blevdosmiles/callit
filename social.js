@@ -444,9 +444,10 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   function blocEtat(p) {
     const moi = me && p.user_id === me.id, n = p.nb_notes || 0, mien = p.mon_vote && p.mon_vote.note != null ? +p.mon_vote.note : null;
     // « Quel état ? » parle en états (11/12/2026, Jérémie : « pourquoi nous CallIt! c'est 5 alors qu'on a des états ? ») :
-    // l'état de l'Analyse (MT, NM/EX, EX/GD…) ; une publication plus ancienne n'a que la note, écrite « sur 10 » pour ne pas la confondre
-    const et = p.carte && typeof p.carte.etat === 'string' && /^[A-Z]{2}(\/[A-Z]{2})?$/.test(p.carte.etat) ? p.carte.etat : '';
-    const pill = et ? `<span class="so-pill so-pill-et">CallIt! ${et.split('/').map(k => `<i class="so-cdot" style="background:${COND_COL[k] || '#888'}"></i><b>${esc(k)}</b>`).join(' / ')}</span>`
+    // l'état de l'Analyse (MT, NM/EX, EX/GD…) en pastilles de couleur ; jamais de note
+    // montré seulement après son vote (ou sur son post) : sinon l'avis de CallIt! oriente le vote (11/12, Jérémie)
+    const et = (moi || mien != null) && p.carte && typeof p.carte.etat === 'string' && /^[A-Z]{2}(\/[A-Z]{2})?$/.test(p.carte.etat) ? p.carte.etat : '';
+    const pill = et ? `<span class="so-pill so-pill-et" title="${esc(et.split('/').join(' / '))}" aria-label="CallIt! ${esc(et.split('/').join(' / '))}"><span class="so-pe-m">CallIt!</span>${et.split('/').map(k => `<i class="so-cdot" style="background:${COND_COL[k] || '#888'}"></i>`).join('')}</span>`
       : '';
     const tete = `<div class="so-q"><b>${tr('Quel état ?')}</b>${pill}</div>` + parEquipe(p);
     const cm = p.note_moy != null ? condDe(p.note_moy) : '', nomC = k => (CONDS.find(c => c[0] === k) || [])[1] || k;
