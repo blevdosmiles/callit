@@ -104,6 +104,9 @@
     if (!m) return null;
     const cotes = ['l', 'r', 't', 'b'].filter(k => { const { bord: b, cadre: c } = m[k];
       if (!b || b.rms > 0.12 || Math.abs(b.sag) < SEUIL) return false;
+      // Bord lu avec du bruit (bordure holo pailletée, 11/12/2026 : Gengar 30e plat, bas à 0,53 % avec rms 0,11) : il faut une
+      // flèche nettement plus forte pour conclure (une vraie carte relevée de 3 mm donne 0,65 %)
+      if (b.rms > 0.09 && Math.abs(b.sag) < SEUIL * 1.4) return false;
       return sansBord || !(c && c.rms < 0.2 && Math.abs(c.sag - b.sag) > Math.abs(b.sag) * 0.6); });
     if (sansBord) return { courbe: cotes.length > 0, fort: cotes.some(k => Math.abs(m[k].bord.sag) >= SEUIL * 2) || cotes.length >= 2, cotes };
     // 2e signe (idée de Jérémie) : bordures plus épaisses ou plus fines près des coins qu'au milieu, à épaisseur totale égale

@@ -160,3 +160,14 @@
 .vc-sl { font-style: normal; }
 .vc-haut .vc-r b { font-weight: 600; letter-spacing: -.02em; }
 .vc-haut .vc-r .vc-sl { font-weight: 300; opacity: .55; margin: 0 3px; }
+/* 11/12/2026 (Jérémie : « trop d'info », « ça déborde » sur ordinateur) : un seul ↶ (celui de la loupe) ; sur ordinateur, le bandeau
+   des notes passe en tête de la colonne de droite, où il tient en largeur */
+.vc-outils .vc-undo { display: none; }
+@media (min-width: 900px) {
+  .vc-deux > .stack { display: contents; }
+  .vc-deux { grid-template-columns: 340px 1fr; gap: 12px 32px; }
+  .vc-deux .vc-tete { grid-column: 1; grid-row: 1; }
+  .vc-deux #ctrscroll { grid-column: 1; grid-row: 2 / span 6; }
+  .vc-deux .vc-live { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
+  .vc-deux > .stack:last-child > * { grid-column: 2; }
+}

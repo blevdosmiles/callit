@@ -88,7 +88,13 @@
     const asp = im && im.naturalWidth ? im.naturalWidth / im.naturalHeight : 0.716;
     // Zone montrée : en largeur, 2,6 fois l'écart bord-cadre autour des deux traits ; en hauteur, le milieu du côté
     let z = Math.max(Math.abs(L[ib] - L[ic]) * 2.6, 6), x0 = Math.max(0, Math.min(100 - z, (L[ib] + L[ic]) / 2 - z / 2));
-    if (LD && LD.armed && LD.sd === sd) { z = LD.z; x0 = LD.x0; } else lp._win = { z, x0, sd }; // pendant le glisser, la loupe ne bouge pas sous le doigt
+    if (LD && LD.armed && LD.sd === sd) { z = LD.z; x0 = LD.x0; } // pendant le glisser, la loupe ne bouge pas sous le doigt
+    else {
+      // Avec les flèches aussi (11/12/2026, Jérémie : « ce n'est pas le trait qui bouge, ça zoome ») : même côté et traits encore
+      // bien dans la fenêtre, la loupe garde son cadrage et c'est le trait qui avance
+      const w = lp._win, dans = v => w && v > w.x0 + w.z * 0.06 && v < w.x0 + w.z * 0.94;
+      if (w && w.sd === sd && dans(L[ib]) && dans(L[ic])) { z = w.z; x0 = w.x0; } else lp._win = { z, x0, sd };
+    }
     let W, H, px, py;
     if (v) { W = w * 100 / z; H = W / asp; px = -x0 / 100 * W; py = -(((L[5] + L[6]) / 2) / 100 * H - h / 2); }
     else { H = h * 100 / z; W = H * asp; py = -x0 / 100 * H; px = -(((L[1] + L[2]) / 2) / 100 * W - w / 2); }
@@ -249,3 +255,5 @@
   document.addEventListener('callit-ctr-repart', () => { VC.fin = false; VC.type = false; });
   window.addEventListener('resize', () => { if (app.querySelector('.vc')) loupe(); });
 })();
+// « Carte courbée ? » replié : il reste ouvert ou fermé d'un rendu à l'autre (11/12/2026)
+document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('ctr-courbe') && typeof CTR !== 'undefined') CTR.courbeOuvert = e.target.open; }, true);

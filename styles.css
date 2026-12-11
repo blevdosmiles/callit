@@ -1426,3 +1426,12 @@ body:has(.sl)::before, body:has(.sl)::after { background: #0e100f; } /* salle 3D
 .rg-jeux .mj .chip { border: 1.5px solid var(--line); background: transparent; }
 .rg-jeux .mj .chip.on { border-color: var(--ink); background: var(--ink); }
 .rg-row select { max-width: 52%; min-width: 0; }
+/* « Carte courbée ? » replié (11/12/2026) */
+details.ctr-courbe > summary { list-style: none; cursor: pointer; align-items: center; }
+details.ctr-courbe > summary::-webkit-details-marker { display: none; }
+details.ctr-courbe > summary .h2 { margin: 0; font-size: var(--t-l); }
+details.ctr-courbe > summary .ctr-courbe-mm { margin-left: auto; }
+.ctr-courbe-voir { font-size: var(--t-s); font-weight: 600; color: var(--muted); white-space: nowrap; }
+.ctr-courbe-voir::after { content: ' ▾'; }
+details.ctr-courbe[open] .ctr-courbe-voir::after { content: ' ▴'; }
+details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
