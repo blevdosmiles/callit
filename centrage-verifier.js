@@ -52,7 +52,7 @@
   function duo(pastille, a, b) { const v = bordsMM(), l = k => `<span><em>${F(LETTRE[k])}</em> ${mmTxt(v[k])}<i>mm</i></span>`; const mm = v ? `<span class="vc-mm num">${l(a)}${l(b)}</span>` : ''; return `<span class="vc-duo-mm">${a === 'l' ? mm + pastille : pastille + mm}</span>`; } // G/D tout à gauche, H/B tout à droite, les ratios au centre (11/12/2026)
   function ratio(fl, lab, a) {
     const d = Math.abs(a - 50), h = d === 0 ? 0 : Math.round(140 * Math.max(0, Math.min(1, 1 - (d - 2) / 13)));
-    return `<span class="vc-r${d === 0 ? ' parfait' : ''}" style="--h:${h}" title="${F(lab)}"><span aria-hidden="true">${fl}</span><b class="num">${a}/${100 - a}</b></span>`;
+    return `<span class="vc-r${d === 0 ? ' parfait' : ''}" style="--h:${h}" title="${F(lab)}"><span aria-hidden="true">${fl}</span><b class="num">${a}<i class="vc-sl">/</i>${100 - a}</b></span>`;
   }
   function live() {
     const res = ctrResult();
