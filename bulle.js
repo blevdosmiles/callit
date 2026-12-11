@@ -118,7 +118,7 @@
           if (lv.key === c.key && lv.mode === 'carte') draw();
         });
     }
-    return histPer(c, HB.get(c.key) || [], 30);
+    return histPer(c, HB.get(c.key) || [], B.per || 30);
   }
   function spark(s) {
     if (!s || s.pts.length < 2) return '';
@@ -167,7 +167,8 @@
     const cote = API().estimer(c, { cond: 'NM', lang: l }), s = courbe(c), mx = maxDe(c, l, d);
     const tete = `<div class="bl-t10"><button type="button" class="bl-lv-img" data-b="fiche" aria-label="${tr('Ouvrir la fiche')}">${cimg(c)}</button><div class="bl-t10-n"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span></div>${lv.mode === 'eu' ? `<button type="button" class="iconbtn sm bl-stop" data-b="eufin" aria-label="${tr('Fermer')}">✕</button>` : stopBtn}</div>`;
     if (lv.mode === 'eu') return euHtml(c, l, d, mx, tete);
-    const kc = `<div class="bl-k10"><button type="button" class="bl-k10-c" data-b="fiche"><span class="bl-k10-l">${F('Cote {0}', marque)}</span><span class="bl-k10-v"><b class="num">${cote ? eur(cote.mid) : '—'}</b>${spark(s)}</span><span class="bl-k10-s">${s && s.pc != null ? F('{0} sur 30 jours', `<b class="${s.pc < 0 ? 'loss' : 'gain'}">${s.pc > 0 ? '+' : ''}${s.pc} %</b>`) : tr('Courbe sur la fiche')}</span></button>
+    const perL = n => { const x = (typeof HIST_PER !== 'undefined' ? HIST_PER : []).find(q => q[0] === n); return x ? tr(x[1]) : n + ' j'; };
+    const kc = `<div class="bl-k10"><div class="bl-k10-c bl-k10-cote"><span class="bl-k10-l">${F('Cote {0}', marque)}</span><button type="button" class="bl-k10-f" data-b="fiche"><b class="num">${cote ? eur(cote.mid) : '—'}</b>${s && s.pts.length > 1 ? `<span class="bl-k10-cb">${spark(s)}<b class="bl-k10-pc ${s.pc < 0 ? 'loss' : 'gain'}">${s.pc > 0 ? '+' : ''}${s.pc} %</b></span>` : `<span class="bl-k10-s">${tr('Courbe sur la fiche')}</span>`}</button>${s && s.pts.length > 1 ? `<span><button type="button" class="bl-pill bl-per" data-b="perp">${perL(s.days)} ▾</button></span>` : ''}</div>
       <button type="button" class="bl-k10-c" data-b="maxp"><span class="bl-k10-l">${tr('Mon max')}</span><span class="bl-k10-v"><b class="num g">${mx ? eur(mx.v) : '—'}</b><span class="bl-pc">${lv.maxEur != null ? '€' : B.maxPct + ' %'} ▾</span></span><span class="bl-k10-s">${mx ? mx.sous : ''}</span></button></div>`;
     const panneau = lv.panneau === 'max' ? `<div class="bl-rg">${[60, 70, 80, 90].map(v => `<button type="button" class="bl-opt${lv.maxEur == null && B.maxPct === v ? ' on' : ''}" data-b="pct" data-v="${v}">${v} %</button>`).join('')}<label class="bl-eur"><input id="blmax" type="number" inputmode="decimal" min="0" step="1" placeholder="${tr('Autre')}" value="${lv.maxEur != null ? Math.round(toUser(lv.maxEur)) : ''}"><span>${esc(userCur() === 'EUR' ? '€' : userCur())}</span></label></div>`
       : lv.panneau === 'lang' ? `<div class="bl-rg bl-wrap">${c.langs.map(x => `<button type="button" class="bl-opt${x === l ? ' on' : ''}" data-b="langue" data-v="${x}">${FLAG[x] || ''} ${esc(nomL(x))}</button>`).join('')}</div>`
@@ -182,7 +183,8 @@
     const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(ebayQuery(c, l) + (lv.grad ? ' ' + lv.soc + ' ' + lv.note : ''))}&LH_BIN=1`);
     const cm = c.cm && typeof cmProductUrl === 'function' ? cmProductUrl(c, [l], 'NM') : `https://www.cardmarket.com/fr/${GI.cm}/Products/Search?searchString=${encodeURIComponent(c.n.en || cardName(c))}`;
     const liens = `<div class="bl-liens small"><a href="${esc(eb.url)}" target="_blank" rel="noopener${eb.partner ? ' sponsored' : ''}">${tr('Voir sur eBay')} ↗</a>${eb.partner ? `<span>${tr('lien partenaire')}</span>` : ''}<a href="${esc(cm)}" target="_blank" rel="noopener">Cardmarket ↗</a></div>`;
-    return `<div class="bl-lv bl-v10">${tete}${kc}${lv.panneau === 'max' ? panneau : ''}
+    const perPan = lv.panneau === 'per' ? `<div class="bl-rg">${(typeof HIST_PER !== 'undefined' ? HIST_PER : [[30, '1 mois']]).map(([n, l]) => { const ok = !s || !s.av || s.av.includes(n); return `<button type="button" class="bl-opt${(s ? s.days : (B.per || 30)) === n ? ' on' : ''}" data-b="per" data-v="${n}"${ok ? '' : ' disabled'}>${tr(l)}</button>`; }).join('')}</div>` : '';
+    return `<div class="bl-lv bl-v10">${tete}${kc}${lv.panneau === 'max' ? panneau : ''}${perPan}
       ${lv.grad ? `<div class="bl-src">${seg}<button type="button" class="bl-pill" data-b="socs">${lv.soc} ▾</button>${langBtn(true)}</div>${lv.panneau === 'soc' || lv.panneau === 'lang' ? panneau : ''}<div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}</div>`
         : `<div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}${langBtn(false)}</div>${lv.panneau === 'lang' ? panneau : ''}<div class="bl-src">${seg}</div>`}
       <div class="bl-b10"><button type="button" class="btn small soft" data-b="eu">${tr('Je l’ai eu !')}</button><button type="button" class="btn small primary" data-b="nouvelle">${tr('Nouvelle carte')}</button></div>${liens}</div>`;
@@ -397,6 +399,8 @@
     else if (a === 'eu') { lv.mode = 'eu'; lv.panneau = null; lv.paye = null; draw(); }
     else if (a === 'eufin') { lv.mode = 'carte'; lv.panneau = null; draw(); }
     else if (a === 'euok') { if (ajouterCollection()) { lv.mode = 'carte'; lv.panneau = null; draw(); const r = app.querySelector('.bl-lv'); if (r) { feu(r); r.insertAdjacentHTML('beforeend', `<div class="bl-ok"><b>✓ ${tr('Ajoutée à ta collection')}</b></div>`); setTimeout(() => { const o = app.querySelector('.bl-ok'); if (o) o.remove(); }, 1800); } } }
+    else if (a === 'perp') { lv.panneau = lv.panneau === 'per' ? null : 'per'; draw(); }
+    else if (a === 'per') { B.per = +v; saveB(); lv.panneau = null; draw(); }
     else if (a === 'maxp') { lv.panneau = lv.panneau === 'max' ? null : 'max'; draw(); }
     else if (a === 'pct') { B.maxPct = +v; saveB(); lv.maxEur = null; lv.panneau = null; draw(); }
     else if (a === 'lang') { lv.panneau = lv.panneau === 'lang' ? null : 'lang'; draw(); }
