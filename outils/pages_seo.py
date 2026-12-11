@@ -1240,6 +1240,7 @@ for ks in by_set.values():
     for r, k in enumerate(sorted((k for k in ks if k.cote), key=lambda k: -k.cote)):
         k.rang = r + 1
 V_RELIEF = ver('fiche-relief.js')
+AUTRES_LANGUES = {'fr': 'Autres langues', 'en': 'Other languages', 'de': 'Andere Sprachen', 'es': 'Otros idiomas', 'it': 'Altre lingue'}
 species_cotees = {dex: sorted((k for k in ks if k.cote), key=lambda k: -k.cote) for dex, ks in species.items()}
 
 
@@ -1423,11 +1424,14 @@ for si, ks in by_set.items():
                 rows.append((t['released'], e(date_longue(s['date'], l))))
             if esp:
                 rows.append((t['pokemon'], f'<a href="{poke_path(k.dex, l)}">{e(esp)}</a> (#{k.dex})'))
+            # Noms dans les autres langues : une ligne du tableau, les noms identiques regroupés (« Vulpix (EN, DE, ES, IT) »)
             others = [(x, k.names[x]) for x in ['fr', 'en', 'de', 'es', 'it', 'pt'] if x != l and k.names.get(x)]
             oth = ''
             if others:
-                oth = f'<h2>{e(t["names"])}</h2><ul class="names">' + ''.join(
-                    f'<li><span class="n">{LANG_NAME[x]}</span> ' + f'<span lang="{x}">{e(n)}</span>' + '</li>' for x, n in others) + '</ul>'
+                grp = {}
+                for x, n in others:
+                    grp.setdefault(n, []).append(x)
+                rows.append((AUTRES_LANGUES[l], ', '.join(f'<span lang="{xs[0]}">{e(n)}</span> ({", ".join(x.upper() for x in xs)})' for n, xs in grp.items())))
             # Phrase propre à la carte (seulement des faits tirés des données : set, date, illustrateur, cote, rang)
             txt = [f['p1'].format(name=e(name), num=e(k.numlabel), set=f'<a href="{set_path(si, l)}">{e(sn)}</a>',
                                   date=e(f['date'].format(date_longue(s['date'], l))) if s.get('date') else '', ill=e(ill))]
@@ -1476,7 +1480,7 @@ for si, ks in by_set.items():
             body = (f'<div class="tete"><h1>{e(name)} <span class="num">{e(k.numlabel)}</span></h1>\n<p class="sub">{sub}</p>\n{('<p class="chips">' + ''.join(f'<span class="chip">{c}</span>' for c in chips) + '</p>') if chips else ''}{prix}</div>\n'
                     f'<article class="card fiche">\n<div class="pic neb2">{f'<span class="rel">{fig}<i class="gl"></i></span>' if fig else ''}</div>\n<div class="info"><p class="intro">{" ".join(txt)}</p></div>\n'
                     f'<div class="suite">\n<div class="etat"><a class="btn vert" href="{app_link(k)}" rel="nofollow">{e(f["add"])}</a>'
-                    f'<span class="small">{e(f["add_d"])}</span></div>\n{achat}\n<table>{table}</table>\n{bloc_set(si, l, len(ks), valeur_set)}\n{oth}\n</div>\n</article>\n'
+                    f'<span class="small">{e(f["add_d"])}</span></div>\n{achat}\n<table>{table}</table>\n{bloc_set(si, l, len(ks), valeur_set)}\n</div>\n</article>\n'
                     f'{autres}\n<nav class="pn">{nb}</nav>\n<script src="/fiche-relief.js?v={V_RELIEF}" defer></script>')
             crumbs = [('CallIt!', f'/{l}/'), (t['sets'], f'/{l}/set/'), (sn, set_path(si, l)), (f'{name} {k.numlabel}', card_path(k, l))]
             big = img_url(k, l, 'high')

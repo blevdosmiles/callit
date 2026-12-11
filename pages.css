@@ -257,3 +257,6 @@ ul.tuiles .bx.vide .pico { width: 44px; height: 44px; color: var(--muted); opaci
 .leset .sn { font-weight: 600; }
 .leset .sd { color: var(--muted); font-size: 13px; }
 .leset .sl { font-size: 13px; text-decoration: underline; text-underline-offset: 2px; }
+.fiche table { max-width: 560px; }
+.fiche table th { width: 1%; white-space: nowrap; padding-right: 24px; }
+.fiche table, .fiche .leset { max-width: 560px; }
