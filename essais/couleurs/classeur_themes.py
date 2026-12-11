@@ -52,7 +52,7 @@ for (t, f), ks in sorted(groupes.items(), key=lambda x: -len(x[1])):
         p, ks = ks[:9], ks[9:]
         if len(p) < MIN: break
         m = E[[POS[k] for k in p]].mean(0); m /= np.linalg.norm(m)
-        cand = [k for k in I if k not in COLL and fam(k) == f and (f != 'communes' or poke(k)) and Z[POS[k], t] > 1.5]
+        cand = [k for k in I if k not in COLL and fam(k) == f and (f != 'communes' or poke(k)) and Z[POS[k], t] > 1.5 and Z[POS[k], t] >= Z[POS[k]].max()]  # le thème de la page doit être (presque) le sien : Escroco va au désert, pas dans la jungle (11/12)
         cand = sorted(cand, key=lambda k: -(E[POS[k]] @ m + .05 * Z[POS[k], t]))
         noms = {D['cards'][k]['n']['en'] for k in p}; sug = []
         for k in cand:
