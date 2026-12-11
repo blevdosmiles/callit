@@ -446,11 +446,11 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     // « Quel état ? » parle en états (11/12/2026, Jérémie : « pourquoi nous CallIt! c'est 5 alors qu'on a des états ? ») :
     // l'état de l'Analyse (MT, NM/EX, EX/GD…) ; une publication plus ancienne n'a que la note, écrite « sur 10 » pour ne pas la confondre
     const et = p.carte && typeof p.carte.etat === 'string' && /^[A-Z]{2}(\/[A-Z]{2})?$/.test(p.carte.etat) ? p.carte.etat : '';
-    const pill = et ? `<span class="so-pill">CallIt! ${et.split('/').map(k => `<i class="so-cdot" style="background:${COND_COL[k] || '#888'}"></i><b>${esc(k)}</b>`).join(' / ')}</span>`
-      : p.carte && p.carte.note ? (p.carte.ctr ? `<span class="so-pill">${tr('Centrage')} <b>${esc(noteTxt(p.carte.note))}</b>/10</span>` : `<span class="so-pill">${tr('Note CallIt!')} <b>${esc(noteTxt(p.carte.note))}</b>/10</span>`) : '';
+    const pill = et ? `<span class="so-pill so-pill-et">CallIt! ${et.split('/').map(k => `<i class="so-cdot" style="background:${COND_COL[k] || '#888'}"></i><b>${esc(k)}</b>`).join(' / ')}</span>`
+      : p.carte && p.carte.note ? (p.carte.ctr ? `<span class="so-pill so-pill-et">${tr('Centrage')} <b>${esc(noteTxt(p.carte.note))}/10</b></span>` : `<span class="so-pill so-pill-et">${tr('Note CallIt!')} <b>${esc(noteTxt(p.carte.note))}/10</b></span>`) : '';
     const tete = `<div class="so-q"><b>${tr('Quel état ?')}</b>${pill}</div>` + parEquipe(p);
     const cm = p.note_moy != null ? condDe(p.note_moy) : '', nomC = k => (CONDS.find(c => c[0] === k) || [])[1] || k;
-    const res = n && cm ? `<div class="so-ligne"><span class="grow">${F('Avis des membres · {0} avis', n)}</span><span class="so-cdot" style="background:${COND_COL[cm]}"></span><b>${esc(nomC(cm))}</b></div>` : '';
+    const res = n && cm ? `<div class="so-ligne so-ligne-et"><span class="grow">${F('Avis des membres · {0} avis', n)}</span><span class="so-cdot" style="background:${COND_COL[cm]}"></span><b>${esc(nomC(cm))}</b></div>` : '';
     const sel = br(p.id).n != null ? br(p.id).n : mien;
     // Après mon vote (ou sur ma publication) : le % des membres sous chaque état, jamais avant (pour ne pas influencer)
     const rep = (mien != null || moi) && p._rep ? p._rep : null, tot = rep ? Object.values(rep).reduce((a, b) => a + b, 0) : 0;
