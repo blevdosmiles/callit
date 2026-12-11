@@ -4170,6 +4170,19 @@ function scanSoeurs(list) {
   const want = new Set(list.map(sig).filter(Boolean)), have = new Set(list);
   return want.size ? CARDS.filter(c => !have.has(c) && !c.x && c.i != null && want.has(sig(c))).slice(0, 12) : [];
 }
+// Toutes les éditions de la 1re carte proposée (même Pokémon, même illustrateur), si une autre est aussi parmi les 6 premières
+function scanEditions(list) {
+  if (GAME !== 'pkm' || !list || list.length < 2 || typeof CARDS === 'undefined') return [];
+  const c0 = list[0]; if (!c0 || !sigCarte(c0) || !list.slice(1, 6).some(c => memeCarte(c, c0))) return [];
+  return [...new Set([c0, ...CARDS.filter(c => !c.x && memeCarte(c, c0))])].slice(0, 12);
+}
+const scanEstPromo = c => /(^|-)P$|promo/i.test(String(c && c.set && c.set.id || '')) || /プロモ|promo/i.test(Object.values((c && c.set && c.set.name) || {}).join(' '));
+// Promo en tête et même carte dans un set parmi les propositions : la carte du set passe devant (la promo juste après)
+function scanPromoApres(list) {
+  const c0 = list && list[0]; if (!c0 || !scanEstPromo(c0)) return list;
+  const x = list.find(c => c !== c0 && !scanEstPromo(c) && memeCarte(c, c0));
+  return x ? [x, ...list.filter(c => c !== x)] : list;
+}
 // Réimpressions à tampon anniversaire d'une carte : même nom anglais et même illustrateur dans une Collection Classique plus récente
 const TAMPON_SETS = new Set(['cel25cc', '30th-c']);
 let tamponIdx = null;
@@ -4231,26 +4244,35 @@ async function scanCode(file, cands, opt) {
   // largeur de lecture : 1800 px par défaut ; « Scanner mon album » lit en 1200 px (2 fois plus rapide, 09/12/2026 : sur téléphone
   // la lecture à 1800 px dépassait souvent les 3 s permises, et les M2a n'étaient jamais départagées)
   const LW = (opt && opt.large) || 1800;
-  const W = card.naturalWidth, H = card.naturalHeight, c = document.createElement('canvas'), k = LW / W;
-  c.width = LW; c.height = Math.max(8, Math.round((zone[1] - zone[0]) * H * k));
-  const g = c.getContext('2d'); g.drawImage(card, 0, zone[0] * H, W, (zone[1] - zone[0]) * H, 0, 0, c.width, c.height);
-  /* Gris = le canal le plus clair (max R, V, B) : un fond coloré (violet, rouge, bleu) reste clair et le texte noir ressort.
-     (« gris + contraste » rendait le fond violet presque noir : M2a 070/193 illisible, 30/11/2026.) Puis on étire les niveaux. */
-  const D = g.getImageData(0, 0, c.width, c.height), px = D.data, n = px.length / 4, L = new Uint8Array(n), hist = new Uint32Array(256);
-  for (let i = 0; i < n; i++) { const v = Math.max(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]); L[i] = v; hist[v]++; }
-  const pct = f => { let a = 0; for (let v = 0; v < 256; v++) { a += hist[v]; if (a >= n * f) return v; } return 255; };
-  const lo = pct(0.03), hi = Math.max(lo + 1, pct(0.9));
-  for (let i = 0; i < n; i++) { const v = Math.max(0, Math.min(255, (L[i] - lo) * 255 / (hi - lo))); px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = v; }
-  g.putImageData(D, 0, 0);
+  const W = card.naturalWidth, H = card.naturalHeight;
+  /* Pokémon : le code et le numéro sont en bas à gauche sur les cartes récentes (« M2a 070/193 »). Toute la bande du bas
+     noyait ce petit texte dans le reste (illustrateur, © Nintendo) : Kirlia M2a 070/193 jamais lue (11/12/2026). On lit d'abord
+     le coin bas gauche, agrandi, puis toute la bande (cartes anciennes : numéro en bas à droite). Essai sur photo simulée :
+     coin « 070/193 » lu 3 fois sur 3, bande entière 0 fois sur 4. */
+  const zones = PKM ? [[0, 0.42, 0.935, 0.995], [0, 0.5, 0.9, 1], [0, 1, zone[0], zone[1]]] : [[0, 1, zone[0], zone[1]]];
   const w = await getOcr(); let found = null;
   try {
-    for (const psm of ['11', '6']) {
-      await w.setParameters({ tessedit_pageseg_mode: psm });
-      const raw = (await w.recognize(c)).data.text || '', T = codeNorm(raw);
-      // Avec la barre : « 4/102 » (Pokémon), chiffres mal lus corrigés, barre gardée
-      const TS = String(raw).toUpperCase().replace(/O/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/\s+/g, '');
-      const ok = motifs.filter(([, re]) => re.test(re.slash ? TS : T)).map(x => x[0]);
-      if (ok.length === 1) { found = ok[0]; break; }
+    for (const [x0, x1, y0, y1] of zones) {
+      const c = document.createElement('canvas'), sw = (x1 - x0) * W, sh = (y1 - y0) * H, k = LW / sw;
+      c.width = LW; c.height = Math.max(8, Math.round(sh * k));
+      const g = c.getContext('2d'); g.drawImage(card, x0 * W, y0 * H, sw, sh, 0, 0, c.width, c.height);
+      /* Gris = le canal le plus clair (max R, V, B) : un fond coloré (violet, rouge, bleu) reste clair et le texte noir ressort.
+         (« gris + contraste » rendait le fond violet presque noir : M2a 070/193 illisible, 30/11/2026.) Puis on étire les niveaux. */
+      const D = g.getImageData(0, 0, c.width, c.height), px = D.data, n = px.length / 4, L = new Uint8Array(n), hist = new Uint32Array(256);
+      for (let i = 0; i < n; i++) { const v = Math.max(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]); L[i] = v; hist[v]++; }
+      const pct = f => { let a = 0; for (let v = 0; v < 256; v++) { a += hist[v]; if (a >= n * f) return v; } return 255; };
+      const lo = pct(0.03), hi = Math.max(lo + 1, pct(0.9));
+      for (let i = 0; i < n; i++) { const v = Math.max(0, Math.min(255, (L[i] - lo) * 255 / (hi - lo))); px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = v; }
+      g.putImageData(D, 0, 0);
+      for (const psm of ['11', '6']) {
+        await w.setParameters({ tessedit_pageseg_mode: psm });
+        const raw = (await w.recognize(c)).data.text || '', T = codeNorm(raw);
+        // Avec la barre : « 4/102 » (Pokémon), chiffres mal lus corrigés, barre gardée
+        const TS = String(raw).toUpperCase().replace(/O/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/\s+/g, '');
+        const ok = motifs.filter(([, re]) => re.test(re.slash ? TS : T)).map(x => x[0]);
+        if (ok.length === 1) { found = ok[0]; break; }
+      }
+      if (found) break;
     }
   } finally { try { await w.setParameters({ tessedit_pageseg_mode: '6' }); } catch (e) {} }
   return found;
@@ -4371,6 +4393,20 @@ async function runScanLecture(file, run) {
     }
     if (m) run.partiel = m.results;
     if (!m) m = fuseScan(mt, im);
+    /* Pas sûre, mais les premières propositions sont la même carte dans plusieurs éditions (même Pokémon, même illustrateur) :
+       leurs dessins sont presque identiques, alors le dessin n'est pas « sûr » et la lecture du code n'était jamais lancée.
+       On lit tout de suite la petite zone du numéro en bas à gauche (Jérémie, 11/12/2026 : Kirlia M2a 070/193 proposée en 5e,
+       derrière la promo M-P 067 et M1S 041/63, alors que « M2a 070/193 » était bien visible). */
+    if (!m.sure && !codeVu && scanState === run) {
+      const eds = scanEditions(m.results);
+      if (eds.length >= 2) {
+        codeVu = true;
+        try { const c = await scanCode(file, eds); if (c) m = { ...m, results: [c, ...m.results.filter(x => x !== c)].slice(0, 30), sure: true, via: 'code' }; } catch (e) { /* lecture du texte ensuite */ }
+        // Code pas lu : la carte d'un set passe devant la promo au même dessin (comme « Scanner mon album », 06/12/2026)
+        if (!m.sure) m = { ...m, results: scanPromoApres(m.results) };
+        run.partiel = m.results;
+      }
+    }
     // Pas sûre : 2e lecture, de plus près et en japonais (cartes japonaises, numéro trop petit, nom pas lu)
     if (!m.sure && scanState === run) {
       run.step = 2; run.progress = 0; render();
@@ -4449,6 +4485,7 @@ async function runScanLecture(file, run) {
       if (!text.trim()) try { const [cv, w] = await Promise.all([prepImage(file), getOcr(), chargerAttaques()]); text = (await w.recognize(cv)).data.text || ''; } catch (e) { /* sans texte : langue non trouvée */ }
       langue = langueLue(m.results[0], text);
     }
+    if (!m.sure) m = { ...m, results: scanPromoApres(m.results) };
     res = { status: 'fini', text: shown.map(x => x.slice(0, 200)).join(' · '), results: m.results, nums: m.nums, sure: m.sure, langs: langue ? [langue] : m.langs, langue, via: m.via, photo, ...(run.reste ? { reste: true } : {}),
       // Dessin sûr mais même illustration dans plusieurs éditions, code pas lu : on ne propose que ces éditions
       ...(!m.sure && im && im.sure && im.group && im.group.length > 1 ? { editions: im.group.length } : {}) };
