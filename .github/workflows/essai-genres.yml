@@ -1,0 +1,26 @@
+name: Essai genres
+# Une fois : genres (réaliste, fantaisie…) des pleines illustrations (fil « Ranger les classeurs par couleur »). À retirer avant toute fusion.
+on:
+  push:
+    branches: [claude/project-thread-dopch7]
+    paths: [essais/couleurs/genres.py, .github/workflows/essai-genres.yml]
+permissions:
+  contents: write
+jobs:
+  genres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: claude/project-thread-dopch7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q numpy pillow transformers
+      - run: python essais/couleurs/genres.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add essais/couleurs/genres.json
+          git commit -m "Essai genres : résultats" && git pull --rebase && git push
