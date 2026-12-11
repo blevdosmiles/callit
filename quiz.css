@@ -116,7 +116,21 @@ p.qz-apres { justify-content: center; }
   .qz-duo { max-width: 460px; justify-self: end; width: 100%; }
 }
 
-/* En savoir plus : liens discrets vers la carte, l'illustrateur, le set */
-.qz-liens { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: var(--t-s); }
-.qz-liens a { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
-.qz-apres .qz-liens { margin-top: 0; }
+/* En savoir plus (11/12) : un bloc rangé, libellé à gauche, valeur à droite, chaque ligne mène à sa page */
+.qz-fiche { width: 100%; background: var(--surface); border-radius: var(--r-m); overflow: hidden; }
+.qz-fiche a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 12px 8px 16px; color: var(--ink); text-decoration: none; font-size: var(--t-s); }
+.qz-fiche a + a { border-top: 1px solid var(--line); }
+.qz-fiche .k { width: 76px; flex: none; color: var(--muted); }
+.qz-fiche .v { flex: 1; min-width: 0; font-weight: 600; font-size: var(--t-m); line-height: 1.25; overflow-wrap: anywhere; }
+.qz-fiche .ch { flex: none; color: var(--muted); }
+@media (hover: hover) { .qz-fiche a:hover { background: var(--soft); } }
+.qz-fiche a:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.qz-suite { width: 100%; display: flex; align-items: center; gap: 12px; }
+.qz-suite p { flex: 1; margin: 0; font-size: var(--t-m); }
+/* Résultat : une ligne par question, qui se déplie sur sa fiche */
+details.qz-recap { display: block; padding: 0; }
+details.qz-recap + details.qz-recap { border-top: 1px solid var(--line); }
+details.qz-recap > summary { display: flex; align-items: center; gap: 12px; padding: 10px 0; cursor: pointer; list-style: none; }
+details.qz-recap > summary::-webkit-details-marker { display: none; }
+details.qz-recap[open] > summary .q b { white-space: normal; }
+details.qz-recap .qz-fiche { background: var(--soft); margin: 0 0 12px; }

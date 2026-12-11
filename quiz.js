@@ -179,11 +179,11 @@
     if (!P || P.fini || P.choisi !== -1 || !P.t0 || k < 0) return;
     const q = P.qs[P.i], ms = Math.min(MAX_MS, Math.round(performance.now() - P.t0)), ok = q.opts[k].ok;
     const pts = ok ? 100 * q.x : 0;
-    P.choisi = k; P.rep.push({ ok, ms, pts });
+    P.choisi = k; P.repondu = performance.now(); P.rep.push({ ok, ms, pts });
     redraw();
   }
   function suivante() {
-    if (!P || P.choisi === -1) return;
+    if (!P || P.choisi === -1 || performance.now() - (P.repondu || 0) < 400) return;
     if (P.i + 1 >= P.qs.length) return finir();
     P.i++; P.t0 = 0; P.choisi = -1; P.sel = -1; precharger(P.i + 1); if (ici()) { draw(); window.scrollTo(0, 0); }
   }
@@ -232,15 +232,19 @@
   const nb = v => Number(v || 0).toLocaleString(UI === 'en' ? 'en-GB' : UI).replace(/[\u202f\u2009]/g, '\u00a0');
 
   // « En savoir plus » (Jérémie, 11/12) : la carte, son illustrateur, son set, et le Pokémon caché pour un caméo
+  const CHEV = '<svg class="ch" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
   function liens(cartes, t, dex) {
+    // Un petit bloc rangé (libellé à gauche, valeur à droite) : chaque ligne mène à sa page
     const L = [];
-    for (const c of cartes) {
-      L.push([`#/carte/${encodeURIComponent(c.key)}`, cartes.length > 1 ? cardName(c) : F('La carte')]);
-      if (cartes.length === 1 && ill(c)) L.push([artistHref(ill(c)), ill(c)]);
-      if (cartes.length === 1 && c.set) L.push([`#/recherche?set=${c.s}`, setName(c.set)]);
+    if (t === 'cote') for (const c of cartes) L.push([`#/carte/${encodeURIComponent(c.key)}`, cardName(c), eurC(price(c))]);
+    else {
+      const c = cartes[0];
+      L.push([`#/carte/${encodeURIComponent(c.key)}`, F('Carte'), cardName(c) + ', ' + numTxt(c)]);
+      if (ill(c)) L.push([artistHref(ill(c)), F('Illustrateur'), ill(c)]);
+      if (c.set) L.push([`#/recherche?set=${c.s}`, F('Set'), setName(c.set) + (annee(c) ? ' (' + annee(c) + ')' : '')]);
+      if (t === 'cameo' && dex) L.push([`#/recherche?cameo=${dex}`, F('Caméos'), speciesName(dex)]);
     }
-    if (t === 'cameo' && dex) L.push([`#/recherche?cameo=${dex}`, F('Caméos de {0}', speciesName(dex))]);
-    return `<div class="qz-liens">${L.map(([h, l]) => `<a href="${h}">${esc(l)}</a>`).join('')}</div>`;
+    return `<div class="qz-fiche">${L.map(([h, k, v]) => `<a href="${h}"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span>${CHEV}</a>`).join('')}</div>`;
   }
 
   // ---------- Écrans ----------
@@ -287,7 +291,7 @@
       }).join('')}</div>`;
     }
     const apres = rep
-      ? `<div class="qz-apres"><p>${derniere.ok ? '' : `<b class="loss">${esc(F('Raté.'))}</b> `}${esc(q.info)}${q.x > 1 && derniere.ok ? ' ' + esc(F('Points doublés.')) : ''}</p>${liens(q.t === 'cote' ? q.opts.map(o => o.c) : q.cartes, q.t, q.dex)}<button class="btn small" data-qz="suivante">${esc(P.i + 1 >= P.qs.length ? F('Voir mon score') : F('Suivante'))}</button></div>`
+      ? `<div class="qz-apres"><div class="qz-suite"><button class="btn primary" data-qz="suivante">${esc(P.i + 1 >= P.qs.length ? F('Voir mon score') : F('Suivante'))}</button><p>${derniere.ok ? (q.x > 1 ? esc(F('Points doublés.')) : `<b class="gain">${esc(F('Bonne réponse.'))}</b>`) : `<b class="loss">${esc(F('Raté.'))}</b>`}</p></div>${liens(q.t === 'cote' ? q.opts.map(o => o.c) : q.cartes, q.t, q.dex)}</div>`
       : `<div class="qz-valider"><button class="btn primary" data-qz="valider"${P.sel < 0 ? ' disabled' : ''}>${esc(F('Valider'))}</button>${q.x > 1 ? `<span class="small">${esc(F('Question difficile : points doublés.'))}</span>` : ''}</div>`;
     return `<div class="top">${fermer}<h1 class="title">${esc(titre)}</h1><span class="qz-score">${esc(nb(total))}</span></div>
       <div class="pad qz-etapes" aria-label="${esc(F('Question {0} sur {1}', P.i + 1, P.qs.length))}">${etapes}</div>
@@ -301,7 +305,7 @@
       const quoi = { set: 'Set', ill: 'Illustrateur', cote: 'Cote', annee: 'Année', cameo: 'Caméo', num: 'Numéro' }[x.t] || '';
       const autre = x.t === 'cote' && BYKEY.get(x.k[1]);
       const cs = x.k.map(k => BYKEY.get(k)).filter(Boolean);
-      return `<div class="qz-recap"><a class="thumb" href="#/carte/${encodeURIComponent(c.key)}">${cimg(c)}</a><span class="q"><b>${esc(x.b)}</b>${esc(autre ? F('Plus chère que {0}', cardName(autre)) : F(quoi) + ' · ' + cardName(c))}${liens(cs, x.t, x.dex)}</span><span class="tps ${x.ok ? 'gain' : 'loss'}">${x.ok ? esc((x.ms / 1000).toFixed(1).replace('.', ',') + ' s') : esc(F('Raté'))}</span></div>`;
+      return `<details class="qz-recap"><summary><span class="thumb">${cimg(c)}</span><span class="q"><b>${esc(x.b)}</b>${esc(autre ? F('Plus chère que {0}', cardName(autre)) : F(quoi) + ' · ' + cardName(c))}</span><span class="tps ${x.ok ? 'gain' : 'loss'}">${x.ok ? esc((x.ms / 1000).toFixed(1).replace('.', ',') + ' s') : esc(F('Raté'))}</span></summary>${liens(cs, x.t, x.dex)}</details>`;
     }).join('');
     const defi = !P || P.mode === 'defi';
     chargerClassement();
