@@ -443,7 +443,11 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   // « Quel état ? » : chacun touche une note ; la moyenne s'affiche après son vote
   function blocEtat(p) {
     const moi = me && p.user_id === me.id, n = p.nb_notes || 0, mien = p.mon_vote && p.mon_vote.note != null ? +p.mon_vote.note : null;
-    const pill = p.carte && p.carte.note ? (p.carte.ctr ? `<span class="so-pill">${tr('Centrage')} <b>${esc(noteTxt(p.carte.note))}</b></span>` : `<span class="so-pill">CallIt! <b>${esc(noteTxt(p.carte.note))}</b> ${tr('max')}</span>`) : '';
+    // « Quel état ? » parle en états (11/12/2026, Jérémie : « pourquoi nous CallIt! c'est 5 alors qu'on a des états ? ») :
+    // l'état de l'Analyse (MT, NM/EX, EX/GD…) ; une publication plus ancienne n'a que la note, écrite « sur 10 » pour ne pas la confondre
+    const et = p.carte && typeof p.carte.etat === 'string' && /^[A-Z]{2}(\/[A-Z]{2})?$/.test(p.carte.etat) ? p.carte.etat : '';
+    const pill = et ? `<span class="so-pill">CallIt! ${et.split('/').map(k => `<i class="so-cdot" style="background:${COND_COL[k] || '#888'}"></i><b>${esc(k)}</b>`).join(' / ')}</span>`
+      : p.carte && p.carte.note ? (p.carte.ctr ? `<span class="so-pill">${tr('Centrage')} <b>${esc(noteTxt(p.carte.note))}</b>/10</span>` : `<span class="so-pill">${tr('Note CallIt!')} <b>${esc(noteTxt(p.carte.note))}</b>/10</span>`) : '';
     const tete = `<div class="so-q"><b>${tr('Quel état ?')}</b>${pill}</div>` + parEquipe(p);
     const cm = p.note_moy != null ? condDe(p.note_moy) : '', nomC = k => (CONDS.find(c => c[0] === k) || [])[1] || k;
     const res = n && cm ? `<div class="so-ligne"><span class="grow">${F('Avis des membres · {0} avis', n)}</span><span class="so-cdot" style="background:${COND_COL[cm]}"></span><b>${esc(nomC(cm))}</b></div>` : '';
@@ -1100,6 +1104,8 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const [r, v] = await Promise.all([faceAnalyse('recto'), faceAnalyse('verso')]);
     if (!r && !v) { toast(tr('Valide d’abord les contours de ta carte.')); return; }
     info.lienP = lienAnalyse();
+    // État de l'Analyse (MT, NM/EX, EX/GD…), le même que sur l'écran Analyse : c'est lui que « Quel état ? » montre
+    try { const e = typeof ctrEtat === 'function' && typeof ctrIaFaces === 'function' ? ctrEtat(ctrIaFaces().map(x => x.j)) : null; if (e && !info.ctr) info.etat = e.code; } catch (e) { /* sans état, la note reste */ }
     feuillePublier(info, [r && { b: r, r: 'recto', fixe: true }, v && { b: v, r: 'verso', fixe: true }].filter(Boolean));
   }
   // Depuis le fil : photos d'une carte ou d'un classeur (sans la 3D)
@@ -1196,7 +1202,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
         let suspect = false;
         try { if (window.CallItControle) { const r = await CallItControle.verifier(pris.map(x => ({ b: x.b, r: x.r })), { cle: info.cle, jeu: info.jeu, libre }); suspect = !r.ok; } } catch (e) { suspect = true; }
         const noms = []; for (const x of pris) noms.push(await envoyerPhoto(x.b));
-        const carteJ = { photos: noms }; if (!libre) carteJ.roles = pris.map(x => x.r); if (info.cle) carteJ.cle = info.cle; if (info.nom || nom) carteJ.nom = (info.nom || nom).slice(0, 80); if (info.info) carteJ.info = info.info.slice(0, 120); if (info.note) carteJ.note = info.note; if (info.note && info.ctr) carteJ.ctr = 1;
+        const carteJ = { photos: noms }; if (!libre) carteJ.roles = pris.map(x => x.r); if (info.cle) carteJ.cle = info.cle; if (info.nom || nom) carteJ.nom = (info.nom || nom).slice(0, 80); if (info.info) carteJ.info = info.info.slice(0, 120); if (info.note) carteJ.note = info.note; if (info.note && info.ctr) carteJ.ctr = 1; if (info.etat && /^[A-Z]{2}(\/[A-Z]{2})?$/.test(info.etat)) carteJ.etat = info.etat;
         if (info.lienP) { const l = await Promise.race([info.lienP, new Promise(ok => setTimeout(() => ok(null), 6000))]); if (l && l.url && l.exp) carteJ.lien = { u: String(l.url).replace('://www.', '://'), e: +l.exp }; }
         const c = await client();
         if (propose) carteJ.propose = propose;
