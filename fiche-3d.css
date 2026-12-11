@@ -1,6 +1,6 @@
 /* CallIt! · carte 3D de la fiche (fiche-3d.js) : la carte devant la nébuleuse de l'Analyse, ses infos au dos */
 .fiche-img.f3d-on > .cimg { display: none; }
-.fiche-img.f3d-on { max-width: none; margin: 6px 0 0; }
+.fiche-img.f3d-on, body[data-face] .fiche .fiche-img.f3d-on { max-width: none; margin: 6px 0 0; }
 .f3d { position: relative; height: 410px; border-radius: var(--r-m, 18px); overflow: hidden; perspective: 1100px; isolation: isolate; background: #0b0f1e; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .f3d:active { cursor: grabbing; }
 .f3d .aa-bg { position: absolute; inset: 0; pointer-events: none; }
