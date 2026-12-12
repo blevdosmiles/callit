@@ -391,7 +391,7 @@ header .logo { font-size: 24px; color: var(--ink); }
 .lg b { background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
 header .g3 { color: var(--ink); font-size: 14px; font-weight: 500; line-height: 1.5; }
 header .g3 .v { white-space: nowrap; }
-header .g3 svg { width: 17px; height: 17px; vertical-align: -3px; margin-right: 4px; fill: none; stroke: #0a7a44; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+header .g3 svg { width: 19px; height: 19px; vertical-align: -4px; margin-right: 4px; fill: none; stroke: #0a7a44; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 header .g3 b { color: #0a7a44; font-weight: 700; }
 @media (prefers-color-scheme: dark) { header .g3 svg { stroke: #4cc98a; } header .g3 b { color: #4cc98a; } .lg .flag { box-shadow: 0 0 0 1px rgba(255,255,255,.15); } }
 .cta .mq { font: 700 1.1em/1 Fraunces, Georgia, serif; letter-spacing: -.02em; }

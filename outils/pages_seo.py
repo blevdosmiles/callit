@@ -693,9 +693,6 @@ GDIR = {'fr': ('guides', 'Guides'), 'it': ('guide', 'Guide'), 'en': ('guides', '
 # Seul le texte visible du <body> est touché : titres, descriptions et données pour Google gardent « CallIt! » tel quel.
 LANGUE_NOM = {'fr': 'Français', 'en': 'English', 'de': 'Deutsch', 'es': 'Español', 'it': 'Italiano'}
 # Phrase de l'en-tête (12/12/2026, choisie par Jérémie) : un picto vert devant chaque action, « gratuitement » en vert
-_PI = {'col': '<rect x="3" y="5" width="9" height="12" rx="1.5"/><path d="M7 3.5h8.5A1.5 1.5 0 0 1 17 5v10.5"/>',
-       'cote': '<path d="M2.5 14.5l4.5-5 3.5 3 6.5-7.5"/><path d="M13 5h4v4"/>',
-       'ctr': '<rect x="4" y="2.5" width="12" height="15" rx="1.5"/><path d="M4 7h-2M16 7h2M4 13h-2M16 13h2"/>'}
 PHRASE = {'fr': ('Collectionne,', 'suis ta cote et', 'mesure ton centrage', 'gratuitement.'),
           'en': ('Collect,', 'track your card values and', 'measure centring', 'for free.'),
           'de': ('Sammeln,', 'Preise verfolgen und', 'Zentrierung messen,', 'alles kostenlos.'),
@@ -705,9 +702,10 @@ PHRASE = {'fr': ('Collectionne,', 'suis ta cote et', 'mesure ton centrage', 'gra
 
 def phrase_entete(l):
     a, b, c, d = PHRASE[l]
-    ico = lambda k: f'<svg viewBox="0 0 20 20" aria-hidden="true">{_PI[k]}</svg>'
-    return (f'<span class="gratuit g3"><span class="v">{ico("col")}{e(a)}</span> <span class="v">{ico("cote")}{e(b)}</span> '
-            f'<span class="v">{ico("ctr")}{e(c)}</span> <b>{e(d)}</b></span>')
+    # mêmes pictos que l'accueil du site (PICTO_ACC), demande de Jérémie 12/12
+    ico = lambda k: f'<svg viewBox="0 0 32 32" aria-hidden="true">{PICTO_ACC[k]}</svg>'
+    return (f'<span class="gratuit g3"><span class="v">{ico("collection")}{e(a)}</span> <span class="v">{ico("cote")}{e(b)}</span> '
+            f'<span class="v">{ico("centrage")}{e(c)}</span> <b>{e(d)}</b></span>')
 
 
 def marque(html):
