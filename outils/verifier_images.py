@@ -502,6 +502,7 @@ def troisieme_source(d, a_image, ancien):
     print('CardCorpus : %d séries lues (%d en panne), %d cartes reçoivent une image, %d écartées (numéro différent ou plusieurs images)'
           % (len(m['sets']) - pannes, pannes, len(out), refus))
     out.update(par_series(d, [a or str(i) in out for i, a in enumerate(a_image)]))
+    out.update(par_noms_forces(d, [a or str(i) in out for i, a in enumerate(a_image)]))
     return out
 
 
@@ -564,6 +565,40 @@ def nom_cc(t):
     return re.sub(r'[\W_]', '', unicodedata.normalize('NFKC', t or '').lower())
 
 
+# Sets que CardCorpus range sous un autre code et une autre date que nous (vérifié le 12/12/2026 dans son dépôt
+# GitHub : même liste, mêmes numéros, mêmes noms). Ils passent ensuite par les mêmes contrôles que les autres.
+SETS_CC_FORCES = {'mfb': 'english/my-first-battle', 'tk-hs-g': 'english/hs-trainer-kit-gyarados',
+                  'tk-hs-r': 'english/hs-trainer-kit-raichu', 'mep': 'english/me-black-star-promos',
+                  'CoroCoro-P': 'japanese/corocoro-comics', 'VS1': 'japanese/pokemon-vs'}
+
+
+def par_noms_forces(d, a_image):
+    """Sets de SETS_CC_FORCES que le numéro seul ne relie pas (My First Battle n'a pas de numéro chez CardCorpus,
+    promos à numéro texte) : même numéro ET même nom, sinon un nom qui n'appartient qu'à une seule carte du set."""
+    cards, sets = d['cards'], d['sets']
+    nz = lambda t: unicodedata.normalize('NFKC', t or '').lower().replace(' ', '')
+    out = {}
+    for sid_nous, sid_cc in SETS_CC_FORCES.items():
+        sans = [i for i, c in enumerate(cards) if not a_image[i] and sets[c['s']]['id'] == sid_nous]
+        if not sans:
+            continue
+        j = lire_json(CC_API + 'sets/%s.json' % urllib.parse.quote(sid_cc), essais=2, pause=5)
+        cc = [c for c in (j or {}).get('cards') or [] if ((c.get('picture') or {}).get('front') or {}).get('image')
+              and not c['picture']['front'].get('watermark')]
+        for i in sans:
+            c = cards[i]
+            noms = {nz(v) for v in c['n'].values()}
+            nom_ok = lambda y: nz(y.get('name')) in noms or nz(y.get('englishName')) in noms
+            num_ok = lambda y: nz(c['num']) in (nz(y['id']), nz((y.get('number') or {}).get('short')))
+            cand = [y for y in cc if num_ok(y) and nom_ok(y)]
+            if not cand and not any(num_ok(y) for y in cc):
+                cand = [y for y in cc if nom_ok(y)]
+            if len(cand) == 1 and (not c.get('dex') or c['dex'] in {x.get('id') for x in cand[0].get('species') or []} or not cand[0].get('species')):
+                out[str(i)] = cand[0]['picture']['front']['image']
+    print('CardCorpus par le nom (sets forcés) : %d cartes' % len(out))
+    return out
+
+
 def par_series(d, a_image):
     cards, sets = d['cards'], d['sets']
     restes = collections.defaultdict(list)
@@ -615,6 +650,8 @@ def par_series(d, a_image):
         for l in langues:
             cands = [x['id'] for x in listes.get(CATALOGUES_CC[l], [])
                      if norm(x.get('code') or x.get('printedCode') or '') == norm(s['id']) or (s.get('date') and date_cc(x) == s['date'])]
+            if SETS_CC_FORCES.get(s['id'], '').startswith(CATALOGUES_CC[l] + '/'):
+                cands = [SETS_CC_FORCES[s['id']]] + [x for x in cands if x != SETS_CC_FORCES[s['id']]]
             retenu, n = None, 0
             for sid in cands:
                 par = lire(sid)
@@ -839,6 +876,72 @@ def liens_reeditions(d, a_image):
     return out
 
 
+# ---------- Vieux sets japonais : la même carte, même dessin, sortie en anglais (12/12/2026) ----------
+# Les premiers sets japonais (1996-2002) ont été traduits tels quels en Occident : même liste, mêmes dessins.
+# Une carte japonaise sans image prend celle de sa jumelle anglaise si, dans le set jumeau, une seule carte convient :
+# même espèce, même « famille » de nom (Dark/Light/Shining, « Pokémon de » tel champion), même illustrateur quand notre
+# base le connaît des deux côtés (sinon tous les candidats doivent avoir le même illustrateur). Zarbi exclu (une lettre
+# = un dessin). Dresseurs et énergies : seulement ceux de NOMS_JA, traduits à la main. L'appli écrit « EN » ou « FR ».
+SETS_JUMEAUX_JA = {'PMCG1': 'base1', 'PMCG2': 'base2', 'PMCG3': 'base3', 'PMCG4': 'base5', 'PMCG5': 'gym1', 'PMCG6': 'gym2',
+                   'neo1': 'neo1', 'neo2': 'neo2', 'neo3': 'neo3', 'neo4': 'neo4', 'E3': 'ecard2', 'E4': 'ecard3'}
+NOMS_JA = {'ポケモンいれかえ': 'Switch', 'げんきのかけら': 'Revive', 'ポケモンセンター': 'Pokémon Center', 'ポケモン図鑑': 'Pokédex',
+           'ポケモン回収': 'Scoop Up', 'いいきずぐすり': 'Super Potion', 'きずぐすり': 'Potion', 'パソコン通信': 'Computer Search',
+           '詐欺師オーク教授': 'Impostor Professor Oak', 'ダブル無色エネルギー': 'Double Colorless Energy',
+           '基本炎エネルギー': 'Fire Energy', '基本水エネルギー': 'Water Energy', '基本草エネルギー': 'Grass Energy',
+           '基本雷エネルギー': 'Lightning Energy', '基本超エネルギー': 'Psychic Energy', '基本闘エネルギー': 'Fighting Energy',
+           'ギャンブラー': 'Gambler', 'フジろうじん': 'Mr. Fuji', 'なにかの化石': 'Mysterious Fossil', 'リサイクル': 'Recycle',
+           'せまいジム': 'Narrow Gym', 'リムーブ禁止ジム': 'No Removal Gym', 'エリカの香水': "Erika's Perfume"}
+CHAMPIONS_JA = {'タケシ': 'Brock', 'カスミ': 'Misty', 'マチス': 'Lt. Surge', 'エリカ': 'Erika', 'ナツメ': 'Sabrina',
+                'カツラ': 'Blaine', 'キョウ': 'Koga', 'サカキ': 'Giovanni'}
+
+
+def _famille_ja(n):
+    n = n or ''
+    if '暗い' in n or 'わるい' in n or 'ダーク' in n or n.startswith('Dark '): return 'dark'
+    if '軽' in n or 'やさしい' in n or 'ライト' in n or n.startswith('Light '): return 'light'
+    if '輝く' in n or 'ひかる' in n or n.startswith('Shining '): return 'shining'
+    for k, v in CHAMPIONS_JA.items():
+        if n.startswith(k + 'の'): return 'de:' + v
+    return 'de:?' if 'の' in n else ''
+
+
+def _famille_en(n):
+    for p, f in (('Dark ', 'dark'), ('Light ', 'light'), ('Shining ', 'shining')):
+        if n.startswith(p): return f
+    return 'de:' + n.split("'s ")[0] if "'s " in n else ''
+
+
+def liens_vieux_japonais(d, a_image):
+    """{rang d'une vieille carte japonaise sans image : rang de sa jumelle anglaise}."""
+    cards, sets = d['cards'], d['sets']
+    par_set = collections.defaultdict(list)
+    for j, c in enumerate(cards):
+        if sets[c['s']]['reg'] == 'en' and a_image[j]:
+            par_set[sets[c['s']]['id']].append(j)
+    num = lambda j: int(re.sub(r'\D', '', cards[j]['num']) or 0)
+    out = {}
+    for i, c in enumerate(cards):
+        s = sets[c['s']]
+        if a_image[i] or s['reg'] != 'ja' or s['id'] not in SETS_JUMEAUX_JA:
+            continue
+        nom = c['n'].get('ja') or c['n'].get('en') or ''
+        en = par_set[SETS_JUMEAUX_JA[s['id']]]
+        if c.get('dex'):
+            if c['dex'] == 201:
+                continue
+            cand = [j for j in en if cards[j].get('dex') == c['dex'] and _famille_en(cards[j]['n'].get('en', '')) == _famille_ja(nom)]
+        elif nom in NOMS_JA:
+            cand = [j for j in en if cards[j]['n'].get('en') == NOMS_JA[nom]]
+        else:
+            continue
+        if c.get('i') is not None:
+            cand = [j for j in cand if cards[j].get('i') == c['i']]
+        if cand and len({cards[j].get('i') for j in cand}) == 1:
+            out[str(i)] = min(cand, key=num)
+    print('vieux sets japonais : %d cartes montrent l’image de leur jumelle anglaise' % len(out))
+    return out
+
+
 # ---------- Bilan : pourquoi ces cartes n'ont-elles pas d'image ? ----------
 def bilan(d, mask, ptcg):
     cards, sets = d['cards'], d['sets']
@@ -939,6 +1042,7 @@ def main():
     a_image = [a or str(i) in cc for i, a in enumerate(a_image)]
     alt = liens_editions(d, a_image, ancien, catalogue)
     alt.update({k: v for k, v in liens_reeditions(d, a_image).items() if k not in alt})
+    alt.update({k: v for k, v in liens_vieux_japonais(d, a_image).items() if k not in alt})
     print('cartes sans aucune image : %d ; avec l’image d’un autre set : %d ; restent sans image : %d' % (a_image.count(False), len(alt), a_image.count(False) - len(alt)))
     out = {'cards': d['generated'], 'coupees': coupees, 'ptcg': ptcg, 'cc': cc, 'alt': alt, 'mask': ''.join(D36[m // 36] + D36[m % 36] for m in mask)}
     json.dump(out, open(FICHIER, 'w'), separators=(',', ':'))
