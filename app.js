@@ -611,7 +611,10 @@ function coteFixe(q) {
   return '';
 }
 // Prix d'une carte : la cote CallIt! pour Pokémon ; pour les autres jeux, la tendance, sinon le prix bas
-const price = c => (!c.p ? null : PKM ? (quote(c) ? quote(c).v : null) : (c.p[1] != null ? c.p[1] : c.p[0]));
+// Autres jeux : tendance des ventes, sinon tendance en brillante (cartes qui n'existent qu'en brillante), sinon l'offre la moins chère
+const price = c => (!c.p ? null : PKM ? (quote(c) ? quote(c).v : null) : (c.p[1] != null ? c.p[1] : c.p[3] != null ? c.p[3] : c.p[0]));
+// Prix tiré de ventes (pas une simple offre) : seul compté pour classer les illustrateurs, une offre isolée peut être à 1 000 000 €
+const venteP = c => (!c.p ? 0 : PKM ? price(c) || 0 : (c.p[1] != null ? c.p[1] : c.p[3] != null ? c.p[3] : 0));
 // Une cote s'affiche arrondie : 395 €, 48 €, 3,30 € (les centimes d'une cote n'ont pas de sens)
 const roundP = v => { const a = Math.abs(v), st = a < 1 ? 0.01 : a < 10 ? 0.1 : a < 100 ? 1 : a < 1000 ? 5 : a < 10000 ? 50 : 500; return Math.round(v / st) * st; };
 function eurR(v) { if (v == null) return '—'; const cur = userCur(), r = rate(cur), x = roundP(r ? v * r : v); return money(x, r ? cur : 'EUR', Math.abs(x) >= 10 ? 0 : 2); }
@@ -5208,9 +5211,9 @@ function artistIndex() {
   const byIdx = new Map(); for (const a of m.values()) for (const i of a.idx) byIdx.set(i, a);
   for (const c of CARDS) {
     const a = byIdx.get(c.i); if (!a) continue;
-    a.n++; const p = price(c) || 0; a.value += p;
-    if (c.set.reg === 'en' && (!a.top || p > (price(a.top) || 0))) a.top = c;
-    if (!a.topAny || p > (price(a.topAny) || 0)) a.topAny = c;
+    a.n++; const p = venteP(c); a.value += p;
+    if (c.set.reg === 'en' && (!a.top || p > venteP(a.top))) a.top = c;
+    if (!a.topAny || p > venteP(a.topAny)) a.topAny = c;
   }
   artistsIdx = { list: [...m.values()].filter(a => a.n), byKey: m };
   return artistsIdx;
@@ -5225,20 +5228,39 @@ function viewArtists() {
   const sorts = [['pop', 'Les plus populaires'], ['az', 'A à Z'], ['nb', 'Nombre de cartes']];
   let letter = '';
   const total = rows.length; rows = rows.slice(0, artistShown);
+  const hero = artistSort === 'pop' && !q && rows.length ? rows[0] : null;
   const html = rows.map((a, i) => {
+    if (hero && i === 0) return '';
     const c = a.top || a.topAny; const L = /[a-z]/.test(a.key[0]) ? a.key[0].toUpperCase() : '#';
     const head = artistSort === 'az' && L !== letter ? (letter = L, `<div class="small letter" style="font-weight:700;padding:10px 4px 0">${esc(L)}</div>`) : '';
-    return head + `<a class="line artist" href="${artistHref(a.name)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${artistSort === 'pop' && !q ? (i + 1) + '. ' : ''}${esc(a.name)}</b><span>${F(a.n > 1 ? '{0} cartes · la plus chère : {1}' : '{0} carte · la plus chère : {1}', a.n, esc(cardName(c)))}</span></span><span class="px"><b class="num" style="font-size:var(--t-m)">${price(c) != null ? eurC(price(c)) : '—'}</b><span>sa carte max</span></span></a>`;
+    return head + `<a class="line artist" href="${artistHref(a.name)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${artistSort === 'pop' && !q ? (i + 1) + '. ' : ''}${esc(a.name)}</b><span>${F(a.n > 1 ? '{0} cartes · la plus chère : {1}' : '{0} carte · la plus chère : {1}', a.n, esc(cardName(c)))}</span></span><span class="px"><b class="num" style="font-size:var(--t-m)">${venteP(c) > 0 ? eurC(venteP(c)) : '—'}</b><span>sa carte max</span></span></a>`;
   }).join('');
   return `<div class="top top-start">${backBtn()}<h1 class="title">Illustrateurs</h1></div>
   <div class="pad" style="padding-top:4px"><label for="aq" class="sr">Chercher un illustrateur</label><input id="aq" class="search" type="search" autocomplete="off" placeholder="Chercher un illustrateur…" value="${esc(artistQ)}"></div>
   <div class="pad chips scroll" style="padding-top:12px;padding-bottom:4px">${sorts.map(([k, l]) => `<button class="chip ${artistSort === k ? 'on' : ''}" data-act="asort" data-v="${k}">${l}</button>`).join('')}</div>
   ${follows.length && !q ? `<div class="pad stack" style="gap:8px;margin-top:6px"><div class="small" style="font-weight:600">${tr('Mes artistes')}</div><div class="chips wrap">${follows.map(f => `<a class="chip" href="${artistHref(f)}">${esc(f)}</a>`).join('')}</div></div>` : ''}
   ${artistSort === 'pop' ? '<p class="pad small" style="margin:4px 0 10px">Classés par cote totale de leurs cartes sur Cardmarket.</p>' : '<div style="height:8px"></div>'}
+  ${hero ? artistHero(hero) : ''}
   <div class="list artists">${html || '<div class="note">Aucun illustrateur trouvé.</div>'}</div>
   ${total > artistShown ? `<div class="pad" style="margin-top:14px"><button class="btn full" data-act="amore">Voir plus (${total - artistShown} restants)</button></div>` : ''}${tabs('')}`;
 }
 
+// N° 1 du classement en vitrine : sa carte la plus chère en grand, ses 4 suivantes à côté (une par nom de carte)
+function artistHero(a) {
+  const seen = new Set(), best = [];
+  CARDS.filter(c => a.idx.has(c.i) && venteP(c) > 0).sort((x, y) => venteP(y) - venteP(x)).forEach(c => { const k = c.n.en; if (best.length < 5 && !seen.has(k)) { seen.add(k); best.push(c); } });
+  if (!best.length) return '';
+  const [top, ...rest] = best, href = c => '#/carte/' + encodeURIComponent(c.key);
+  return `<section class="ill-hero pad"><div class="ih-in">
+    <div class="ih-st"><div class="aa-bg"></div><a class="ih-big" href="${href(top)}">${cimg(top, { big: true })}</a></div>
+    <div class="ih-txt">
+      <h2 class="ih-name"><a href="${artistHref(a.name)}">1. ${esc(a.name)}</a></h2>
+      <p class="ih-sub">${F('{0} cartes · cote totale {1}', a.n, eur(a.value))}</p>
+      <p class="ih-max"><a href="${href(top)}">${esc(cardName(top))}</a> <span>${esc(setName(top.set))}</span> <b class="num">${eurC(venteP(top))}</b></p>
+      ${rest.length ? `<div class="ih-row">${rest.map(c => `<a href="${href(c)}" title="${esc(cardName(c))}">${cimg(c)}<span class="num">${eurC(venteP(c))}</span></a>`).join('')}</div>` : ''}
+      <div class="ih-btns"><a class="btn primary" href="${artistHref(a.name)}">${tr('Voir ses cartes')}</a>${followBtn(a.name).replace(' primary', '')}</div>
+    </div></div></section>`;
+}
 /* Fiche d'un illustrateur : ses cartes, ses plus belles, celles qui me manquent ; « Suivre » (gardé sur l'appareil) */
 let follows = load('follows', []).filter(x => typeof x === 'string').slice(0, 200);
 const isFollowed = name => follows.some(f => illKey(f) === illKey(name));
@@ -6990,6 +7012,9 @@ function render(keepFocus) {
   if (keepFocus && pos != null && !kept) { const i = document.getElementById('q'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } }
   if (r === 'reglages' && acctVoir) { acctVoir = false; acctOuvert = true; setTimeout(() => { const el = document.getElementById('compte'); if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - 140)); }, 40); }
   if (r === '') { vtFitNeon(); keepHome(); }
+  // Illustrateurs : petite nébuleuse aux couleurs de la carte du n° 1 (12/12/2026)
+  const ihs = app.querySelector('.ih-st:not([data-neb])');
+  if (ihs && window.CallItAttente && CallItAttente.nebuleuse) { ihs.dataset.neb = '1'; const im = ihs.querySelector('img'); try { CallItAttente.nebuleuse(ihs, ihs.querySelector('.aa-bg'), im ? im.currentSrc || im.src : null, () => ihs.isConnected, true); } catch (e) {} }
 }
 /* Accueil gardé sur l'appareil : demarrage.js le remet tout de suite à la prochaine ouverture, le temps que les cartes
    soient prêtes. Gardé un peu après l'affichage (modules et traduction ont fini leur travail), seulement s'il a changé. */
