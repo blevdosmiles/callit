@@ -111,7 +111,7 @@
     const exclus = new Set([...dexs, +c.dex]), autres = [], vus = new Set([bon]);
     const tous = Object.keys(DB.species).map(Number).filter(d => d > 0 && !exclus.has(d));
     for (const d of melange(tous, r)) { const n = speciesName(d); if (n && !vus.has(n)) { vus.add(n); autres.push(n); } if (autres.length === 3) break; }
-    return { t: 'cameo', dex: bonDex, cartes: [c], txt: F('Quel Pokémon se cache aussi sur cette carte ?'), opts: choix(bon, autres, r), x: 1,
+    return { t: 'cameo', dex: bonDex, cartes: [c], txt: F(dexs.length > 1 ? 'Quels autres Pokémon apparaissent sur cette carte ?' : 'Quel autre Pokémon apparaît sur cette carte ?'), opts: choix(bon, autres, r), x: 1,
       info: F('{0} apparaît sur {1}, {2}.', bon, cardName(c), setName(c.set)) };
   }
 
