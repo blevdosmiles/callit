@@ -1,5 +1,14 @@
 /* Indices de prix : courbe de l'indice et petits graphiques par carte (12/12/2026, indices-courbes.js) */
-.ix-panel { display: grid; gap: 14px; }
+.ix-panel { display: grid; grid-template-columns: minmax(0, 1fr) 112px; grid-template-areas: "txt top" "chart chart"; gap: 14px 14px; }
+.ix-txt { grid-area: txt; }
+.ix-chart { grid-area: chart; }
+/* Carte n° 1 sur sa petite nébuleuse */
+.ix-top { grid-area: top; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--ink); align-self: start; }
+.ix-st { position: relative; isolation: isolate; overflow: hidden; display: block; border-radius: var(--r-s); background: #0d0b1a; padding: 12px 11px; }
+.ix-big { position: relative; z-index: 1; display: block; transform: rotate(-2deg); transform-origin: 50% 60%; }
+.ix-big .cimg { border-radius: 6px; padding: 0; background: transparent; box-shadow: 0 12px 24px -12px rgba(0,0,0,.6); }
+.ix-big .badge, .ix-big .fallback { display: none; }
+.ix-topn { font-size: var(--t-s); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
 .ix-txt { display: flex; flex-direction: column; gap: 6px; }
 .ix-chart { min-height: 150px; }
 .ix-lc { height: 96px; margin-top: 12px; }
@@ -20,7 +29,8 @@
 /* Colonnes de l'ordinateur : rang, année, poids dans l'indice (cachées sur téléphone) */
 .ix-rk, .ix-yr, .ix-part, .ix-head { display: none; }
 @media (min-width: 760px) {
-  .ix-panel { grid-template-columns: minmax(220px, 1fr) 2fr; align-items: center; gap: 28px; }
+  .ix-panel { grid-template-columns: minmax(200px, 1fr) 150px 2fr; grid-template-areas: "txt top chart"; align-items: center; gap: 28px; }
+  .ix-top { align-self: center; }
   .ix-lc { height: 130px; }
   .ix-spark { width: 240px; height: 44px; margin-right: 32px; }
   .ix-spark em { display: block; position: absolute; right: 0; top: 100%; font-style: normal; font-size: 11px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }

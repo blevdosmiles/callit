@@ -99,7 +99,15 @@
     if (t0 != null) dessineCartes(data.series, t0);
   }
 
+  // Carte n° 1 de l'indice sur sa petite nébuleuse (12/12/2026, demande de Jérémie), comme la vitrine des illustrateurs
+  function nebuleuse() {
+    const st = document.querySelector('.ix-st:not([data-neb])'); if (!st || !window.CallItAttente || !CallItAttente.nebuleuse) return;
+    st.dataset.neb = '1'; const im = st.querySelector('img');
+    try { CallItAttente.nebuleuse(st, st.querySelector('.aa-bg'), im ? im.currentSrc || im.src : null, () => st.isConnected, true); } catch (e) { /* sans nébuleuse, la carte reste sur fond sombre */ }
+  }
+
   window.idxCourbes = async () => {
+    nebuleuse();
     const box = document.getElementById('ixhist'); if (!box) return;
     const cards = indices().vint.cards, cle = GAME + ':' + cards.map(c => c.key).join(',');
     if (data && data.cle === cle) { dessine(); return; }
