@@ -50,4 +50,6 @@ button.line.sp-grp { width: 100%; font: inherit; color: inherit; text-align: lef
 .sp-base .chev { margin-left: auto; color: var(--sub, #888); font-size: 20px; padding-left: 8px; }
 .sp-ebph { text-align: center; margin-top: 8px; white-space: nowrap; }
 .sp-ebph:empty { display: none; }
-@media (min-width: 900px) { .sp-base { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; } }
+@media (min-width: 900px) { .sp-base { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; }
+  .sp-base .line { min-width: 0; }
+  .sp-base .line .mid { min-width: 0; } }

@@ -418,10 +418,17 @@
     if (ok) return;
     let a = EBPH.get(c.id);
     if (a === undefined) {
-      const qs = [ebayQuery(r), [c.nom, c.annee, c.marque, c.sous && !/^base( set)?$/i.test(c.sous) ? c.sous : ''].filter(Boolean).join(' ')];
+      // eBay cherche tous les mots : peu de mots, ceux qui distinguent la carte (sous-série, numéro), sinon rien ne sort
+      const sous = c.sous && !/^base( set)?$/i.test(c.sous) ? c.sous : '', num = c.num ? String(c.num).replace(/^#/, '') : '';
+      // Une annonce ne compte que si son titre a le nom du joueur et ce qui distingue la carte (sinon : photo d'une autre carte)
+      const mots = x => norm(x).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(w => w.length > 1);
+      const serie = c.marque && c.serie.toLowerCase().startsWith(c.marque.toLowerCase() + ' ') ? c.serie.slice(c.marque.length + 1) : c.serie;
+      const doit = [...mots(c.nom), ...mots(sous || serie)];
+      const bonne = an => { const ti = ' ' + mots(an.titre).join(' ') + ' '; return doit.every(w => ti.includes(' ' + w + ' ')) && (!num || ti.includes(' ' + mots(num).join(' ') + ' ') || !!sous); };
+      const qs = sous ? [[c.nom, sous, num].filter(Boolean).join(' '), c.nom + ' ' + sous] : [[c.nom, serie].join(' '), [c.nom, c.marque, num].filter(Boolean).join(' ')];
       a = null;
       for (const q of qs) {
-        try { const x = await fetch(API_SP() + '/api/ebay/vitrine?' + new URLSearchParams({ q: q.slice(0, 100), m: ebayDom(), sport: '1' })); const d = x.ok ? await x.json() : null; a = d && d.annonces && d.annonces[0] || null; } catch (e) { a = null; }
+        try { const x = await fetch(API_SP() + '/api/ebay/vitrine?' + new URLSearchParams({ q: q.slice(0, 100), m: ebayDom(), sport: '1' })); const d = x.ok ? await x.json() : null; a = (d && d.annonces || []).find(bonne) || null; } catch (e) { a = null; }
         if (a) break;
       }
       EBPH.set(c.id, a);
