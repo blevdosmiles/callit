@@ -147,15 +147,6 @@ export function routeModeration(request, env, url, tropDEnvois) {
     if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
     if (!await equipe(env, jetonDe(request))) return json({ erreur: 'interdit' }, 403);
     if (!pret(env)) return json({ pret: false });
-    // ESSAI TEMPORAIRE, à retirer avant toute fusion : les notes que le service donne à une phrase tapée par l'équipe (1 opération).
-    const phrase = url.searchParams.get('t');
-    if (phrase) {
-      const r = await demander(env, 'text/check.json', { text: phrase.slice(0, 300), lang: LANGUES, models: 'general', mode: 'ml' });
-      if (r.echec) return json({ pret: true, essai: { ok: false, ...r.echec } });
-      const c = r.j.moderation_classes, notes = {};
-      for (const [k, v] of Object.entries(c && typeof c === 'object' ? c : {})) if (typeof v === 'number') notes[k] = Math.round(v * 1000) / 1000;
-      return json({ pret: true, essai: { ok: true, notes, seuil: SEUIL_TXT, douteux: Object.entries(notes).some(([k, v]) => k !== 'available' && v >= SEUIL_TXT) } });
-    }
     return json({ pret: true, texte: etat(await texteDouteux(env, ESSAI.texte)), photo: etat(await imageDouteuse(env, ESSAI.photo)) });
   })();
 }
