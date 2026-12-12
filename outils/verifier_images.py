@@ -860,9 +860,9 @@ CHAMPIONS_JA = {'タケシ': 'Brock', 'カスミ': 'Misty', 'マチス': 'Lt. Su
 
 def _famille_ja(n):
     n = n or ''
-    if '暗い' in n or 'わるい' in n: return 'dark'
-    if '軽い' in n or 'やさしい' in n: return 'light'
-    if '輝く' in n or 'ひかる' in n: return 'shining'
+    if '暗い' in n or 'わるい' in n or 'ダーク' in n or n.startswith('Dark '): return 'dark'
+    if '軽' in n or 'やさしい' in n or 'ライト' in n or n.startswith('Light '): return 'light'
+    if '輝く' in n or 'ひかる' in n or n.startswith('Shining '): return 'shining'
     for k, v in CHAMPIONS_JA.items():
         if n.startswith(k + 'の'): return 'de:' + v
     return 'de:?' if 'の' in n else ''
