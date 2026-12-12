@@ -566,35 +566,65 @@ def nom_cc(t):
 
 
 # Sets que CardCorpus range sous un autre code et une autre date que nous (vérifié le 12/12/2026 dans son dépôt
-# GitHub : même liste, mêmes numéros, mêmes noms). Ils passent ensuite par les mêmes contrôles que les autres.
+# GitHub : même liste, mêmes noms). Ils passent par par_noms_forces (numéro + nom, ou nom unique).
 SETS_CC_FORCES = {'mfb': 'english/my-first-battle', 'tk-hs-g': 'english/hs-trainer-kit-gyarados',
                   'tk-hs-r': 'english/hs-trainer-kit-raichu', 'mep': 'english/me-black-star-promos',
-                  'CoroCoro-P': 'japanese/corocoro-comics', 'VS1': 'japanese/pokemon-vs'}
+                  'CoroCoro-P': 'japanese/corocoro-comics', 'VS1': 'japanese/pokemon-vs',
+                  'PMCG1': 'japanese/expansion-pack-base-set', 'PMCG3': 'japanese/mystery-of-the-fossils',
+                  'PMCG5': 'japanese/leader-s-stadium-gym-heroes', 'PMCG6': 'japanese/challenge-from-the-darkness-gym-challenge',
+                  'neo1': 'japanese/gold-silver-to-a-new-world-neo-genesis', 'neo2': 'japanese/crossing-the-ruins-neo-discovery',
+                  'neo3': 'japanese/awakening-legends-neo-revelation', 'neo4': 'japanese/darkness-and-to-light-neo-destiny',
+                  'XY-P': 'japanese/xy-promos', 'BW-P': 'japanese/black-white-promos', 'SM-P': 'japanese/sun-moon-promos',
+                  'MP': 'japanese/miscellaneous-promos'}
+# Nos noms japonais des dresseurs Neo et VS sont des retraductions automatiques de l'anglais (« 粉末を癒します »
+# pour Heal Powder) : leur nom anglais officiel, relevé à la main le 12/12/2026 (même numéro dans le set anglais).
+NOMS_EN_NEO = {
+    'エネルギー電荷': 'Energy Charge', 'ゴールドベリー': 'Gold Berry', 'ベリー': 'Berry', 'スプラウトタワー': 'Sprout Tower',
+    'エルム教授': 'Professor Elm', '闇のエネルギー': 'Darkness Energy', 'エネルギーをリサイクルします': 'Recycle Energy',
+    'スーパースクープアップ': 'Super Scoop Up', '金属エネルギー': 'Metal Energy', 'カードフリップゲーム': 'Card-Flip Game',
+    '新しいpokedex': 'New Pokédex', 'ポクギア': 'PokéGear', '二重突風': 'Double Gust', 'Moomooミルク': 'Moo-Moo Milk',
+    'メアリー': 'Mary', 'フォーカスバンド': 'Focus Band', 'ビルのテレポーター': "Bill's Teleporter", 'スーパーロッド': 'Super Rod',
+    'ミラクルベリー': 'Miracle Berry', 'アーケードゲーム': 'Arcade Game', 'ハイパーデボルブスプレー': 'Hyper Devolution Spray',
+    '化石卵': 'Fossil Egg', '古い棒': 'Old Rod', 'ヒーリングフィールド': 'Healing Field',
+    'ポケモンブリーダーフィールド': 'Pokémon Breeder Fields', 'バルーンベリー': 'Balloon Berry', 'ロケットの隠れ家': "Rocket's Hideout",
+    'ビルからのメール': 'Mail from Bill', '思考ウェーブマシン': 'Thought Wave Machine', 'エネルギースタジアム': 'Energy Stadium',
+    '拡大鏡': 'Magnifier', '粉末を癒します': 'Heal Powder', '反撃の爪': 'Counterattack Claws', 'ラジオタワー': 'Radio Tower',
+    'ポケモンパーソナリティテスト': 'Pokémon Personality Test', '奇跡のエネルギー': 'Miracle Energy', 'exp。共有': 'EXP.ALL',
+    'ラッキースタジアム': 'Lucky Stadium', '詐欺師オーク教授の発明': "Impostor Professor Oak's Invention",
+    'エネルギー増幅器': 'Energy Amplifier', '壊れた地上ジム': 'Broken Ground Gym', 'チームロケットの邪悪な行為': "Team Rocket's Evil Deeds"}
 
 
 def par_noms_forces(d, a_image):
-    """Sets de SETS_CC_FORCES que le numéro seul ne relie pas (My First Battle n'a pas de numéro chez CardCorpus,
-    promos à numéro texte) : même numéro ET même nom, sinon un nom qui n'appartient qu'à une seule carte du set."""
+    """Sets de SETS_CC_FORCES : même numéro ET même nom ; sinon, si aucun numéro de CardCorpus ne ressemble au nôtre,
+    un nom qui ne donne qu'une seule image dans le set (même espèce quand elle est connue). Zarbi : par sa lettre."""
     cards, sets = d['cards'], d['sets']
-    nz = lambda t: unicodedata.normalize('NFKC', t or '').lower().replace(' ', '')
+    nz = lambda t: re.sub(r'^basic', '', unicodedata.normalize('NFKC', t or '').lower().replace(' ', '').replace('é', 'e').replace('\u2019', "'"))
     out = {}
     for sid_nous, sid_cc in SETS_CC_FORCES.items():
         sans = [i for i, c in enumerate(cards) if not a_image[i] and sets[c['s']]['id'] == sid_nous]
         if not sans:
             continue
         j = lire_json(CC_API + 'sets/%s.json' % urllib.parse.quote(sid_cc), essais=2, pause=5)
-        cc = [c for c in (j or {}).get('cards') or [] if ((c.get('picture') or {}).get('front') or {}).get('image')
-              and not c['picture']['front'].get('watermark')]
+        tout = (j or {}).get('cards') or []
+        img = lambda y: ((y.get('picture') or {}).get('front') or {}).get('image') if not ((y.get('picture') or {}).get('front') or {}).get('watermark') else None
         for i in sans:
             c = cards[i]
-            noms = {nz(v) for v in c['n'].values()}
+            noms = {nz(v) for v in c['n'].values()} | {nz(NOMS_EN_NEO[v]) for v in c['n'].values() if v in NOMS_EN_NEO}
+            if c.get('dex') == 201:
+                lettres = [ch for ch in (c['n'].get('ja') or c['n'].get('en') or '') if ch.isascii() and ch.isalpha()]
+                if not lettres:
+                    continue
+                noms = {nz('Unown [%s]' % lettres[-1].upper())}
             nom_ok = lambda y: nz(y.get('name')) in noms or nz(y.get('englishName')) in noms
             num_ok = lambda y: nz(c['num']) in (nz(y['id']), nz((y.get('number') or {}).get('short')))
-            cand = [y for y in cc if num_ok(y) and nom_ok(y)]
-            if not cand and not any(num_ok(y) for y in cc):
-                cand = [y for y in cc if nom_ok(y)]
-            if len(cand) == 1 and (not c.get('dex') or c['dex'] in {x.get('id') for x in cand[0].get('species') or []} or not cand[0].get('species')):
-                out[str(i)] = cand[0]['picture']['front']['image']
+            cand = [y for y in tout if num_ok(y) and nom_ok(y)]
+            if not cand and not any(num_ok(y) for y in tout):
+                cand = [y for y in tout if nom_ok(y)]
+            if c.get('dex') and c['dex'] != 201:
+                cand = [y for y in cand if not y.get('species') or c['dex'] in {x.get('id') for x in y['species']}]
+            images = {img(y) for y in cand}
+            if len(images) == 1 and None not in images:
+                out[str(i)] = images.pop()
     print('CardCorpus par le nom (sets forcés) : %d cartes' % len(out))
     return out
 
@@ -650,7 +680,7 @@ def par_series(d, a_image):
         for l in langues:
             cands = [x['id'] for x in listes.get(CATALOGUES_CC[l], [])
                      if norm(x.get('code') or x.get('printedCode') or '') == norm(s['id']) or (s.get('date') and date_cc(x) == s['date'])]
-            if SETS_CC_FORCES.get(s['id'], '').startswith(CATALOGUES_CC[l] + '/'):
+            if s['id'] in ('mfb', 'tk-hs-g', 'tk-hs-r', 'mep', 'CoroCoro-P', 'VS1') and SETS_CC_FORCES[s['id']].startswith(CATALOGUES_CC[l] + '/'):
                 cands = [SETS_CC_FORCES[s['id']]] + [x for x in cands if x != SETS_CC_FORCES[s['id']]]
             retenu, n = None, 0
             for sid in cands:
@@ -844,12 +874,83 @@ REEDITIONS = {
                '026': ('swsh8', '114'), '027': ('swsh9', '123'), '028': ('swsh1', '138'), '029': ('ecard2', '149'), '030': ('sv02', '203')},
 }
 
+# Images prises à la main sur Bulbagarden Archives (12/12/2026, décision de Jérémie : pour les cartes qu'aucune source
+# autorisée n'a, on peut prendre l'image ailleurs). Une image par carte, vérifiée : même nom, même numéro.
+# L'appli les lit par callitcards.com/api/image (le site refuse l'affichage direct depuis un autre site).
+IMAGES_MANUELLES = {
+    ('xya', '54a'): 'https://archives.bulbagarden.net/media/upload/0/04/ZygardeEXFatesCollide54a.jpg',
+    ('xya', '28a'): 'https://archives.bulbagarden.net/media/upload/2/2b/JolteonEXGenerations28a.jpg',
+    ('xya', '24a'): 'https://archives.bulbagarden.net/media/upload/4/4f/MManectricEXPhantomForces24a.jpg',
+    ('xya', '55a'): 'https://archives.bulbagarden.net/media/upload/7/72/MLucarioEXFuriousFists55a.jpg',
+    ('xya', '92a'): 'https://archives.bulbagarden.net/media/upload/0/0c/TrainerMailRoaringSkies92a.jpg',
+    ('BW-P', 'No. 259'): 'https://archives.bulbagarden.net/media/upload/f/f6/Pokemon_Card_Game_Trainer_BW-P.jpg',
+    ('SM-P', 'No. 447'): 'https://archives.bulbagarden.net/media/upload/6/6e/ZeraoraFriendsSMPromo.jpg',
+    # 12/12/2026 soir (fiches Bulbapedia lues : variante et langue de chaque image)
+    ('xya', '107a'): 'https://archives.bulbagarden.net/media/upload/c/ce/ProfessorSycamoreBREAKpoint102a.jpg',  # fichier mal nommé, la carte porte 107a/122
+    ('PMCG6', '074'): 'https://archives.bulbagarden.net/media/upload/8/8e/ImakuniDoduoChallengeDarkness.jpg',
+    ('PMCG5', '069'): 'https://archives.bulbagarden.net/media/upload/0/0b/MistyTearsHanadaCityGym.jpg',  # dessin japonais (l'anglais est différent)
+    ('neo2', '054'): 'https://archives.bulbagarden.net/media/upload/3/39/RuinWallNeoDiscovery74.jpg',  # version Kabuto (image japonaise)
+    ('neo2', '057'): 'https://archives.bulbagarden.net/media/upload/e/e6/RuinWallCrossingtheRuins.jpg',  # version Ptéra
+    ('en', 'miscp', '001'): 'https://archives.bulbagarden.net/media/upload/b/b3/AncientMewThePowerofOnepromo.jpg',  # Mew ancestral, version internationale
+    ('ja', 'miscp', '001'): 'https://archives.bulbagarden.net/media/upload/d/dd/AncientMewNintedoError.jpg',  # version japonaise (« Nintedo »)
+    # Cartes chinoises (12/12/2026 soir) : site officiel asiatique, fiche relue (même numéro, même nom, même produit).
+    # SV-P no0 (樂園度假地) écartée : trois versions au même nom, on ne sait pas laquelle est la nôtre.
+    ('S-P', '134'): 'https://asia.pokemon-card.com/tw/card-img/tw00005607.png',
+    ('S-P', '200'): 'https://asia.pokemon-card.com/tw/card-img/tw00007210.png',
+    ('S-P', 'n'): 'https://asia.pokemon-card.com/tw/card-img/tw00007823.png',
+    ('S-P', '207'): 'https://asia.pokemon-card.com/tw/card-img/tw00007140.png',
+    ('S-P', '197'): 'https://asia.pokemon-card.com/tw/card-img/tw00006940.png',
+    ('S-P', '199'): 'https://asia.pokemon-card.com/tw/card-img/tw00007209.png',
+    ('S-P', '198'): 'https://asia.pokemon-card.com/tw/card-img/tw00007208.png',
+    ('S-P', '206'): 'https://asia.pokemon-card.com/tw/card-img/tw00007142.png',
+    ('S-P', '205'): 'https://asia.pokemon-card.com/tw/card-img/tw00007137.png',
+    ('S-P', '204'): 'https://asia.pokemon-card.com/tw/card-img/tw00007139.png',
+    ('S-P', '202'): 'https://asia.pokemon-card.com/tw/card-img/tw00007037.png',
+    ('S-P', '203'): 'https://asia.pokemon-card.com/tw/card-img/tw00007136.png',
+    ('S-P', '222'): 'https://asia.pokemon-card.com/tw/card-img/tw00007219.png',
+    ('SV-P', 'GRA'): 'https://asia.pokemon-card.com/tw/card-img/tw00007815.png',
+    ('SV-P', 'FIR'): 'https://asia.pokemon-card.com/tw/card-img/tw00007816.png',
+    ('SV-P', 'WAT'): 'https://asia.pokemon-card.com/tw/card-img/tw00007817.png',
+    ('SV-P', 'LIG'): 'https://asia.pokemon-card.com/tw/card-img/tw00007818.png',
+    ('SV-P', 'PSY'): 'https://asia.pokemon-card.com/tw/card-img/tw00007819.png',
+    ('SV-P', 'FIG'): 'https://asia.pokemon-card.com/tw/card-img/tw00007820.png',
+    ('SV-P', 'DAR'): 'https://asia.pokemon-card.com/tw/card-img/tw00007821.png',
+    ('SV-P', 'MET'): 'https://asia.pokemon-card.com/tw/card-img/tw00007822.png',
+    ('SV-P', 'no1'): 'https://asia.pokemon-card.com/tw/card-img/tw00009025.png',
+    ('SV-P', 'no2'): 'https://asia.pokemon-card.com/tw/card-img/tw00009026.png',
+    ('SV-P', 'no3'): 'https://asia.pokemon-card.com/tw/card-img/tw00009027.png',
+    ('SC2a', '093'): 'https://asia.pokemon-card.com/tw/card-img/tw00001037.png',
+    ('SCD', '097'): 'https://asia.pokemon-card.com/tw/card-img/tw00002206.png',
+}
+
+
+def images_manuelles(d, a_image):
+    cards, sets = d['cards'], d['sets']
+    out = {}
+    for i, c in enumerate(cards):
+        s = sets[c['s']]
+        u = IMAGES_MANUELLES.get((s['reg'], s['id'], c['num'])) or IMAGES_MANUELLES.get((s['id'], c['num']))
+        if u and not a_image[i]:
+            out[str(i)] = u
+    return out
+
+
 # Cartes japonaises sans image, imprimées avec le même dessin en anglais (vérifié à la main le 12/12/2026, demande de
 # Jérémie : Dracolosse est un des Pokémon préférés). Même règle : même espèce, même illustrateur quand notre base le
 # connaît des deux côtés. L'appli écrit « EN » sur l'image (« image de la version anglaise »).
 JUMELLES_JA = {
     'PMCG3': {'043': ('base3', '4')},   # Dracolosse, Fossile japonais → Fossil 4/62 (Kagemaru Himeno)
-    'neo4': {'094': ('neo4', '14')},    # Dracolosse lumineux, Neo 4 japonais → Neo Destiny 14/105
+    'neo4': {'094': ('neo4', '14'),     # Dracolosse lumineux, Neo 4 japonais → Neo Destiny 14/105
+             '095': ('neo4', '15')},    # Togetic lumineux (光から光, nom retraduit) → Neo Destiny 15
+    # Dresseurs (12/12/2026) : nom japonais traduit à la main, carte anglaise au même nom, même dessin
+    'PMCG1': {'073': ('base1', '95'), '083': ('base1', '85'), '071': ('base1', '94'), '090': ('base1', '71')},  # Switch, Pokémon Center, Potion, Computer Search
+    'PMCG5': {'088': ('gym1', '118'), '090': ('gym2', '101')},  # Secret Mission, Brock's Protection
+    'PMCG6': {'082': ('gym2', '112'), '092': ('gym2', '119'), '076': ('gym1', '121'), '088': ('gym2', '121')},  # Blaine's Quiz #3, Rocket's Minefield Gym, Blaine's Gamble, Sabrina's Psychic Control
+    'neo1': {'092': ('neo1', '89')},    # Super Energy Retrieval
+    # 12/12/2026 soir, vérifié sur les fiches Bulbapedia (numéro japonais donné sur la fiche de la carte anglaise)
+    'neo2': {'012': ('neo2', '5'), '039': ('neo2', '39')},  # Malosse holo (Aya Kusube), Malosse (Shin-ichi Yoshida)
+    'E3': {'089': ('ecard2', '148')},   # Hyporoi 089/087 → Aquapolis 148/147 (Mikio Menjo)
+    'SM5p': {'049': ('sm5', '137'), '050': ('sm5', '138')},  # Énergies unité, réimpression miroir de la carte normale
 }
 
 
@@ -868,6 +969,8 @@ def liens_reeditions(d, a_image):
         jumelle = s['reg'] == 'ja'  # illustrateur parfois absent côté japonais : alors l'espèce seule, relevée à la main
         meme_carte = oc is not None and ((c.get('i') is not None and oc.get('i') == c.get('i')) or (jumelle and c.get('i') is None)) and (
             (c.get('dex') and c['dex'] == oc.get('dex')) or norm(c['n'].get('en')) == norm(oc['n'].get('en')))
+        if jumelle and oc is not None and not c.get('dex') and not oc.get('dex'):
+            meme_carte = True  # dresseur japonais : relié à la main par son nom traduit (JUMELLES_JA)
         if meme_carte and a_image[j]:
             out[str(i)] = j
         else:
@@ -1044,7 +1147,8 @@ def main():
     alt.update({k: v for k, v in liens_reeditions(d, a_image).items() if k not in alt})
     alt.update({k: v for k, v in liens_vieux_japonais(d, a_image).items() if k not in alt})
     print('cartes sans aucune image : %d ; avec l’image d’un autre set : %d ; restent sans image : %d' % (a_image.count(False), len(alt), a_image.count(False) - len(alt)))
-    out = {'cards': d['generated'], 'coupees': coupees, 'ptcg': ptcg, 'cc': cc, 'alt': alt, 'mask': ''.join(D36[m // 36] + D36[m % 36] for m in mask)}
+    url = images_manuelles(d, [a or str(i) in alt for i, a in enumerate(a_image)])
+    out = {'cards': d['generated'], 'coupees': coupees, 'ptcg': ptcg, 'cc': cc, 'alt': alt, 'url': url, 'mask': ''.join(D36[m // 36] + D36[m % 36] for m in mask)}
     json.dump(out, open(FICHIER, 'w'), separators=(',', ':'))
     hb = images_hors_base()
     if hb:  # CardCorpus a répondu : sinon le fichier précédent reste
