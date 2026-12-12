@@ -216,6 +216,8 @@
   const CAM_PLUS = [['Tu arrives à tous les voir ?', 'Dans l’illustration de {1} :'], ['Tu les vois tous ?', 'Il y a :'],
     ['{0} Pokémon à retrouver sur cette carte', 'Dans l’illustration de {1} :'], ['Tu les as tous repérés ?', 'Il y a :']];
   const liste = l => { try { return new Intl.ListFormat(LOCALE, { type: 'conjunction' }).format(l); } catch (e) { return l.join(', '); } };
+  // « une partie de Amonistar » → « une partie d’Amonistar » (élision devant une voyelle, en français seulement)
+  const elide = t => UI === 'fr' ? t.replace(/\b([dD])e ([AEIOUYÉÈÊÂÎÔ])/g, '$1’$2') : t;
   const hache = t => { let h = 0; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
   const zoomTip = () => `<span class="dc-ztip" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>${esc(tr('Reste appuyé pour zoomer'))}</span>`;
   function ficheCameo(k = 0) {
@@ -233,8 +235,8 @@
     if (cs.length === 1) {
       const x = cs[0], n = camNote(x.note), autres = (C.d[x.dex] || []).filter(kk => kk !== c.key && ok(BYKEY.get(kk))).length;
       const titre = F(n ? n[1] : CAM_UN[h % CAM_UN.length], x.nom);
-      return fiche({ c, mur, sorte: 'Caméo', droite: setName(c.set), titre: esc(titre),
-        corps: autres ? `<p class="dc-p">${esc(F(autres > 1 ? 'On retrouve {0} sur {1} autres cartes.' : 'On retrouve {0} sur une autre carte.', x.nom, autres))}</p>` : '',
+      return fiche({ c, mur, sorte: 'Caméo', droite: setName(c.set), titre: esc(elide(titre)),
+        corps: autres ? `<p class="dc-p">${esc(elide(F(autres > 1 ? 'On retrouve {0} sur {1} autres cartes.' : 'On retrouve {0} sur une autre carte.', x.nom, autres)))}</p>` : '',
         src, bouton: autres ? 'Voir les cartes' : '', href: '#/recherche?cameo=' + encodeURIComponent(x.dex), part: [urlCarte(c), cardName(c)] });
     }
     // Plusieurs caméos : on les nomme tous, et on demande si on arrive à tous les voir
@@ -248,8 +250,8 @@
     if (record) { titre = F('{0} Pokémon sur une seule carte : tu les vois tous ?', cs.length); avant = F('Aucune autre carte de CallIt! n’en a autant. Il y a :'); }
     else if (v === CAM_PLUS.length) { titre = F('Arrives-tu à voir {0} ?', liste(cs.map(x => x.nom))); avant = F('Ils sont tous dans l’illustration de {0}.', cardName(c)); }
     else { titre = F(CAM_PLUS[v][0], cs.length); avant = F(CAM_PLUS[v][1], cs.length, cardName(c)); }
-    return fiche({ c, mur, sorte: 'Caméos', droite: setName(c.set), titre: esc(titre),
-      corps: `<p class="dc-p">${esc(avant)}</p>${v === CAM_PLUS.length && !record ? '' : puces}`,
+    return fiche({ c, mur, sorte: 'Caméos', droite: setName(c.set), titre: esc(elide(titre)),
+      corps: `<p class="dc-p">${esc(elide(avant))}</p>${v === CAM_PLUS.length && !record ? '' : puces}`,
       src, bouton: '', href: '', part: [urlCarte(c), cardName(c)] });
   }
   // Illustrateur : un artiste (ceux que je suis d'abord), sa carte la plus chère, ses comptes officiels vérifiés
