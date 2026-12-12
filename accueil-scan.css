@@ -43,15 +43,12 @@
 .scd-tx span { display: block; margin-top: 6px; font-size: 14px; color: rgba(255, 255, 255, .82); }
 .scd-act { position: absolute; left: 18px; bottom: 18px; z-index: 2; display: flex; align-items: center; gap: 14px; }
 .scd-go { height: 38px; padding: 0 16px 0 12px; border-radius: 999px; background: #fff; color: #16161a; display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 15px; }
-@media (max-width: 374px) { .scd-tx { right: 124px; } .scd-tx b { font-size: 23px; } .scd-cw { right: 22px; } .scd-nm { right: 118px; width: 96px; } }
-/* Le nom de la carte du jour (12/12/2026) : petit, discret, à gauche de la carte et aligné sur son bas (sous elle, il touchait le viseur).
-   Le nom, puis le set en plus petit ; on le touche pour ouvrir sa fiche. */
-.scd-nm { position: absolute; z-index: 3; right: 126px; bottom: 20px; width: 104px; text-align: right; color: rgba(255, 255, 255, .8); text-decoration: none; text-shadow: 0 1px 6px rgba(0, 0, 0, .75); -webkit-tap-highlight-color: transparent; }
-.scd-nm b, .scd-nm span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.scd-nm b { font-size: 12px; line-height: 15px; font-weight: 500; }
-.scd-nm span { font-size: 11px; line-height: 14px; color: rgba(255, 255, 255, .6); }
-.scd-nm:hover b, .scd-nm:focus-visible b { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
-.scd-nm:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; border-radius: 4px; }
+@media (max-width: 374px) { .scd-tx { right: 124px; } .scd-tx b { font-size: 23px; } .scd-cw { right: 22px; } .scd-nm { right: 67px; } }
+/* Petit bouton « Découvrir » posé sur le bas de la carte du jour, incliné avec elle (12/12/2026) : il ouvre sa fiche. */
+.scd-nm { position: absolute; z-index: 3; right: 75px; top: 124px; transform: translateX(50%) rotate(5deg); height: 24px; padding: 0 9px 0 11px; border-radius: 999px; display: flex; align-items: center; gap: 3px; white-space: nowrap; font-size: 12px; font-weight: 500; color: #fff; text-decoration: none; background: rgba(14, 12, 20, .62); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, .18); -webkit-tap-highlight-color: transparent; }
+.scd-nm::after { content: "›"; font-size: 15px; line-height: 1; margin-top: -2px; opacity: .75; }
+.scd-nm:hover { background: rgba(14, 12, 20, .8); }
+.scd-nm:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
 /* Ordinateur (05/12/2026, Jérémie : « pas très beau sur PC ») : plus haut, texte plus grand, « Gratuit, sans compte. » à côté du bouton,
    la carte dans son viseur vers le milieu et, reliés à elle par un trait fin, ce que le scan lit (cote, état, centrage, à grader ?). Téléphone inchangé. */
 .scd-free, .scd-lst { display: none; }
@@ -75,11 +72,10 @@
   .scd-lst li::before { content: ""; position: absolute; top: 50%; right: calc(100% + 10px); width: 42px; height: 1px; background: linear-gradient(to left, rgba(255, 255, 255, .55), rgba(255, 255, 255, .2)); }
   .scd-lst li::after { content: ""; position: absolute; top: calc(50% - 3px); right: calc(100% + 48px); width: 6px; height: 6px; border-radius: 50%; background: #4cc98a; box-shadow: 0 0 0 2px rgba(0, 0, 0, .35); }
   .scd:hover .scd-go { background: #f1f1f4; }
-  /* Ordinateur : le nom et le set, centrés sous la carte */
-  .scd-nm { right: calc(var(--ld) + var(--lw) + 52px + 128px); bottom: 30px; width: 220px; }
-  .scd-nm b { font-size: 13px; line-height: 17px; } .scd-nm span { font-size: 12px; line-height: 16px; }
+  /* Ordinateur : « Découvrir » centré sur le bas de la carte */
+  .scd-nm { right: calc(var(--ld) + var(--lw) + 52px + 60px); top: 171px; height: 28px; padding: 0 11px 0 13px; font-size: 13px; transform: translateX(50%) rotate(4deg); }
 }
-@media (min-width: 700px) and (max-width: 899px) { .scd-lst { display: none; } .scd-cw { left: auto; right: 64px; } .scd-nm { right: 192px; width: 170px; } }
+@media (min-width: 700px) and (max-width: 899px) { .scd-lst { display: none; } .scd-cw { left: auto; right: 64px; } .scd-nm { right: 124px; } }
 
 /* Fenêtre de la première visite */
 .scs-back { position: fixed; inset: 0; z-index: 9000; background: rgba(10, 10, 12, .55); animation: scsf .25s ease; }

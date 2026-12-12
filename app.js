@@ -3125,9 +3125,9 @@ function scanDay() {
   if (SPORT_ON) return '';
   if (!CARDS.length) return '<div class="sk sk-scd" aria-hidden="true"></div>'; // place gardée pendant le chargement
   const c = scanDayCard();
-  // Le nom de la carte du jour sous elle, discret : on le touche pour ouvrir sa fiche (Jérémie, 12/12/2026 : « des fois y en a des
-  // belles »). Lien à part, hors du grand bouton (un lien ne peut pas être dans un autre).
-  const nm = c ? `<a class="scd-nm" href="#/carte/${encodeURIComponent(c.key)}"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))}</span></a>` : '';
+  // Petit bouton « Découvrir » sur la carte du jour : il ouvre sa fiche (Jérémie, 12/12/2026 : « des fois y en a des belles »).
+  // Lien à part, hors du grand bouton (un lien ne peut pas être dans un autre) ; le nom de la carte est lu par les lecteurs d'écran.
+  const nm = c ? `<a class="scd-nm" href="#/carte/${encodeURIComponent(c.key)}" aria-label="${esc(tr('Découvrir') + ' : ' + cardName(c))}">${tr('Découvrir')}</a>` : '';
   return `<div class="scd-box"><a class="scd" href="#/scanner" data-scneuf aria-label="${esc(tr('Scanne ta carte'))}"><div class="t5-st scd-st"><div class="aa-bg" aria-hidden="true"></div>
     ${c ? `<div class="scd-cw" aria-hidden="true">${cimg(c, { big: true, eager: true })}<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="scd-ln"></span></div>` : ''}
     <div class="scd-tx"><b>${tr('Scanne ta carte')}</b><span>${tr('et rejoins les Graders')}</span></div>
