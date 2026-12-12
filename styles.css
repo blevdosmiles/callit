@@ -288,10 +288,8 @@ dialog.sheet::backdrop { background: rgba(22,22,26,.4); }
 .hp .chip { height: var(--h-s); font-size: var(--t-s); padding: 0 12px; flex: none; white-space: nowrap; }
 .hp .chip[disabled] { opacity: .4; cursor: default; }
 
-/* Logo : pastille « C! » (fin contour en sombre pour la détacher du fond) */
-:root[data-theme="dark"] .logo svg > rect { stroke: #3a3a40; stroke-width: 3; }
+/* Logo : « CallIt! » écrit seul (pastille « C! » retirée de l en-tête le 12/12/2026) */
 .logo { display: inline-flex; align-items: center; gap: .35em; font-family: var(--serif); font-weight: 700; letter-spacing: -.02em; line-height: 1; color: var(--ink); }
-.logo svg { flex: none; }
 .logo .it, .it { color: var(--gain); }
 /* « CallIt! » toujours dans la police du logo (Fraunces gras), même dans une phrase en Geist (04/12/2026) */
 .marque { white-space: nowrap; }
