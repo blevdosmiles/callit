@@ -36,7 +36,7 @@
     const el = document.createElement('div'); el.className = 'scs'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'scs-t');
     el.innerHTML = `<div class="t5-st" style="--aa-w2:.7;--aa-w3:.5"><div class="aa-bg" aria-hidden="true"></div><span class="scs-grab" aria-hidden="true"></span>
       ${src ? `<div class="scs-cw" aria-hidden="true"><img src="${src}" alt=""><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="scs-ln"></span></div>` : ''}</div>
-      <div class="scs-in"><h2 id="scs-t">${tr('Scanne ta carte')}<br>${tr('et rejoins les Graders')}</h2>
+      <div class="scs-in"><h2 id="scs-t">${tr('Scanne ta première carte')}<br>${tr('et rejoins les Graders')}</h2>
       <p>${tr('Une photo suffit : on la reconnaît, on te donne sa cote et une note de son état.')}</p>
       <a class="btn primary" href="#/scanner" data-scneuf>${cam}${tr('Scanner')}</a>
       <button type="button" class="scs-later">${tr('Plus tard')}</button><small>${tr('Gratuit, sans compte.')}</small></div>`;
