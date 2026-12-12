@@ -118,8 +118,17 @@ body[data-face="galerie"] .ce-t .badge { left: 10px; top: 10px; }
 .ce-sheet .extlink { width: 100%; font: inherit; font-weight: 600; font-size: 15px; color: inherit; cursor: pointer; text-align: left; border-radius: 12px; }
 .ce-sheet .extlink svg { margin-left: auto; flex: none; }
 .ce-care .btn { width: auto; }
+/* Courbe de valeur : seulement sur ordinateur (sur téléphone, l'en-tête reste sur une ligne) */
+.ce-spark { display: none; }
 @media (min-width: 860px) {
   .ce-val { max-width: 560px; }
+  .ce-top.duo { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; align-items: stretch; }
+  .ce-top.duo .ce-val { max-width: none; margin-top: 8px; display: flex; flex-direction: column; }
+  .ce-top.duo > :last-child { margin-top: 8px; }
+  .ce-spark { display: flex; flex-direction: column; margin-top: 12px; flex: 1; min-height: 96px; }
+  .ce-spark svg { display: block; width: 100%; flex: 1; min-height: 80px; }
+  .ce-sx { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .ce-spark:empty { display: none; }
 }
 .ce-sort select { field-sizing: content; max-width: 96px; }
 .ce-sort { max-width: 132px; }

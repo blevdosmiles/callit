@@ -255,7 +255,23 @@
   /* ---------- En-tête : valeur, mouvement, plus-value ---------- */
   function chgTxt(c) {
     const abs = Math.abs(c.abs) < 0.005 ? 0 : c.abs, p = abs === 0 ? 0 : c.pct * 100, r = (Math.abs(p) < 10 ? Math.round(p * 10) / 10 : Math.round(p)) || 0;
+    if (abs !== 0 && r !== 0 && Math.abs(abs) < 0.5) return `${r > 0 ? '+' : ''}${r.toLocaleString(LOCALE)} %`;
     return abs === 0 || (r === 0 && Math.abs(abs) < 1) ? `${moneyR(abs)} (${F('stable')})` : `${abs >= 0 ? '+' : ''}${moneyR(abs)} (${r >= 0 ? '+' : ''}${r.toLocaleString(LOCALE)} %)`;
+  }
+  /* Courbe de la valeur (ordinateur seulement, 12/12/2026). Échelle d'au moins ±3 % autour de la valeur : un petit mouvement
+     reste presque plat au lieu d'avoir l'air d'une chute. Verte si la valeur a monté sur la période, rouge sinon. */
+  function sparkSvg() {
+    const d = window.CallItCollection && window.CallItCollection.data ? window.CallItCollection.data() : null; if (!d) return '';
+    const v = d.v.slice(-90), n = v.length, last = v[n - 1], w = 600, h = 120;
+    let mn = Math.min(...v), mx = Math.max(...v); const pad = Math.max(last * 0.03, 0.5), mid = (mn + mx) / 2;
+    if (mx - mn < 2 * pad) { mn = mid - pad; mx = mid + pad; }
+    const y = x => (h - 8 - (x - mn) / (mx - mn) * (h - 16)).toFixed(1), X = i => (i / (n - 1) * w).toFixed(1);
+    const line = v.map((x, i) => `${X(i)} ${y(x)}`).join(' L'), up = last >= v[0] - 0.005, col = up ? 'var(--gain)' : 'var(--loss)';
+    const t0 = Date.parse(d.start + 'T12:00:00Z') + (d.v.length - n) * 864e5;
+    const fd = t => new Date(t).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
+    return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${esc(F('Valeur de ta collection'))}"><defs><linearGradient id="ce-sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+      <path d="M${line} L${w} ${h} L0 ${h}Z" fill="url(#ce-sg)"/><path d="M${line}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
+      <div class="ce-sx"><span>${esc(fd(t0))}</span><span>${esc(fd(t0 + (n - 1) * 864e5))}</span></div>`;
   }
   // Mouvement en une ligne, à côté de la valeur (en-tête replié) : « +2 € (+5 %) depuis le 11 déc. »
   function moveInline() {
@@ -270,6 +286,7 @@
     const gain = p.base ? `<b class="num ${p.gain >= 0 ? 'gain' : 'loss'}">${esc(`${p.gain >= 0 ? '+' : ''}${moneyR(p.gain)} · ${p.gain >= 0 ? '+' : ''}${Math.round(p.gain / p.base * 100)} %`)}</b>` : `<b class="ce-wait">${esc(F('indique tes prix payés'))}</b>`;
     return `<div class="ce-val${V.open ? ' open' : ''}"><div class="ce-vh"><div class="ce-vm"><span class="ce-lab">${esc(F('Valeur de ta collection'))}</span><span class="ce-vl"><b class="ce-big num">${moneyR(p.value)}</b><span id="ce-chg">${moveInline()}</span></span></div>
       <button class="cp-pl" data-ce="open" aria-expanded="${V.open}" aria-controls="ce-det" aria-label="${esc(V.open ? F('Masquer le détail') : F('Voir le détail'))}">${I.down}</button></div>
+      <div class="ce-spark" id="ce-spark">${sparkSvg()}</div>
       <div id="ce-det"${V.open ? '' : ' hidden'}><div class="ce-two"><div><span>${esc(F('Plus-value'))}</span>${gain}${p.paid ? `<span>${esc(F('pour {0} payés', moneyR(p.paid)))}</span>` : ''}</div>${soldBox()}</div><div id="ce-day">${DAY.html}</div></div></div>`;
   }
 
@@ -361,7 +378,9 @@
       return head + gamesRow() + seg() + `<div class="pad" style="margin-top:14px"><div class="panel stack ce-empty"><b>${esc(collection.length ? F('Aucune carte de {0} dans ta collection', GI.name) : F('Ta collection est vide'))}</b><div class="sub">${esc(F('Scanne une carte ou tout ton album, ou coche les cartes d’un set.'))}</div></div></div>${addRow()}<div class="pad">${typeof importBox === 'function' ? importBox() : ''}</div>${tabs('collection')}`;
     }
     const al = colExtra('alert');
-    return head + `<div class="pad">${valueBlock()}${window.CallItCompteur ? window.CallItCompteur.bloc() : ''}</div>${gamesRow()}${seg()}${toolsRow()}${al ? `<div class="pad">${al}</div>` : ''}${groupRow()}
+    // Ordinateur (12/12/2026, « très vide, pas très vivant ») : valeur et « Mes Pokémon préférés » côte à côte, courbe de valeur dans le bloc
+    const prefs = window.CallItCompteur ? window.CallItCompteur.bloc() : '';
+    return head + `<div class="pad ce-top${prefs ? ' duo' : ''}">${valueBlock()}${prefs}</div>${gamesRow()}${seg()}${toolsRow()}${al ? `<div class="pad">${al}</div>` : ''}${groupRow()}
       <div class="pad ce-count sub" id="ce-count">${esc(countTxt(filtered()))}</div>
       <div id="ce-body">${listHtml()}</div>
       ${mySealedBlock()}
@@ -442,7 +461,7 @@
   });
   document.addEventListener('keydown', e => { if (e.target.id === 'ce-q' && e.key === 'Enter') e.target.blur(); });
   // Le mouvement sur 30 jours arrive après coup (courbe calculée à partir des relevés) : on le pose quand il est prêt
-  document.addEventListener('callit:curve', () => { const b = document.getElementById('ce-chg'); if (b) b.innerHTML = moveInline(); });
+  document.addEventListener('callit:curve', () => { const b = document.getElementById('ce-chg'); if (b) b.innerHTML = moveInline(); const sp = document.getElementById('ce-spark'); if (sp) sp.innerHTML = sparkSvg(); });
 
   window.CallItColScreen = {
     view: () => { const h = screen(); setTimeout(watchMore, 0); setTimeout(() => { fillDay().catch(() => {}); }, 0); return h; },
