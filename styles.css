@@ -1555,6 +1555,28 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
   .in-fond { inset: auto; width: 420px; height: min(860px, 94vh); border-radius: 24px; left: 50%; top: 50%; transform: translate(-50%, -50%); }
   .in-ecran { width: 420px; height: min(860px, 94vh); border-radius: 24px; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
 }
+.intro button { -webkit-tap-highlight-color: transparent; }
+.in-warp { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 51; pointer-events: none; }
+/* Préférés (12/12/2026) : boutons de nom à largeur fixe (la coche a sa place), vitrine de la carte la plus cotée */
+.chip.fx { gap: 7px; padding-left: 10px; transition: background .25s, border-color .25s, color .25s; }
+.chip.fx .fx-ok { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 1.5px solid var(--muted2); display: grid; place-items: center; transition: background .25s, border-color .25s; }
+.chip.fx .fx-ok svg { width: 10px; height: 10px; opacity: 0; transition: opacity .2s; stroke-width: 3.5; }
+.chip.fx.on { background: color-mix(in srgb, var(--gain) 14%, transparent); border-color: color-mix(in srgb, var(--gain) 55%, transparent); color: var(--ink); }
+.chip.fx.on .fx-ok { background: var(--gain); border-color: var(--gain); color: var(--on-ink); }
+.chip.fx.on .fx-ok svg { opacity: 1; }
+.rv-vit { position: relative; height: 250px; border-radius: 18px; overflow: hidden; background: #0f1416 url(pages-nebuleuse.webp) center / cover; display: flex; align-items: center; gap: 16px; padding: 0 18px; margin-bottom: 16px; color: #ececea; }
+.rv-vit::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(15,18,20,0) 35%, rgba(15,18,20,.55)); pointer-events: none; }
+.rv-vit-carte { position: relative; z-index: 1; flex: none; width: 140px; aspect-ratio: 5 / 7; border-radius: 8px; overflow: hidden; box-shadow: 0 14px 30px rgba(0,0,0,.5); display: block; }
+.rv-vit-carte .cimg, .rv-vit-carte img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rv-vit-carte.vide { border: 1.5px dashed rgba(236,236,234,.35); box-shadow: none; background: rgba(255,255,255,.04); }
+.rv-vit-info { position: relative; z-index: 1; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+.rv-vit-nom { font-family: Fraunces, serif; font-size: 23px; font-weight: 600; line-height: 1.1; }
+.rv-vit-set { font-size: 13px; color: #d6d6cf; margin-top: 4px; }
+.rv-vit-quoi { font-size: 12px; font-weight: 600; color: #7fe0ad; margin-top: 10px; }
+.rv-vit-btn { margin-top: 14px; text-shadow: none; }
+.intro .rv-vit-btn, .rv-vit .btn.primary { background: #4cc98a; color: #0d1f15; }
+.rv-vit-astuce { font-size: 14px; line-height: 1.35; color: #e0e0da; }
+.rv-bas { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
 
 /* Illustrateurs : le n° 1 en vitrine (12/12/2026) */
 .ill-hero { margin: 2px 0 14px; }
