@@ -1,0 +1,48 @@
+/* Indices de prix : courbe de l'indice et petits graphiques par carte (12/12/2026, indices-courbes.js) */
+.ix-panel { display: grid; grid-template-columns: minmax(0, 1fr) 112px; grid-template-areas: "txt top" "chart chart"; gap: 14px 14px; }
+.ix-txt { grid-area: txt; }
+.ix-chart { grid-area: chart; }
+/* Carte n° 1 sur sa petite nébuleuse */
+.ix-top { grid-area: top; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--ink); align-self: start; }
+.ix-st { position: relative; isolation: isolate; overflow: hidden; display: block; border-radius: var(--r-s); background: #0d0b1a; padding: 14px 0 16px; }
+.ix-big { position: relative; z-index: 1; display: block; width: 74%; margin: 0 auto; transform: rotate(-2deg); transform-origin: 50% 60%; }
+.ix-big .cimg { border-radius: 6px; padding: 0; background: transparent; box-shadow: 0 12px 24px -12px rgba(0,0,0,.6); }
+.ix-big .cimg .badge, .ix-big .cimg .fallback { display: none; }
+.ix-topn { font-size: var(--t-s); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.ix-txt { display: flex; flex-direction: column; gap: 6px; }
+.ix-chart { min-height: 150px; }
+.ix-lc { height: 96px; margin-top: 12px; }
+.ix-pt { position: absolute; width: 5px; height: 5px; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+.ix-v { position: absolute; left: 0; transform: translateY(-125%); font-size: var(--t-s); color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
+.ix-v.ix-lo { transform: translateY(25%); }
+.ix-x { display: flex; justify-content: space-between; font-size: var(--t-s); color: var(--muted); margin-top: 4px; }
+.ix-cle { margin-top: 6px; line-height: 1.45; }
+.ix-attente { height: 130px; border-radius: var(--r-s); background: var(--soft); opacity: .5; }
+
+/* Petit graphique d'une carte : couleur selon le mouvement de la courbe, ligne de départ en pointillés */
+.ix-spark { flex: none; width: 84px; height: 34px; position: relative; display: block; color: var(--muted); }
+.ix-spark svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.ix-spark i { position: absolute; width: 7px; height: 7px; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px var(--surface); }
+.ix-spark em { display: none; }
+.ix-dep { stroke: currentColor; stroke-opacity: .3; stroke-dasharray: 3 3; }
+
+/* Colonnes de l'ordinateur : rang, année, poids dans l'indice (cachées sur téléphone) */
+.ix-rk, .ix-yr, .ix-part, .ix-head { display: none; }
+@media (min-width: 760px) {
+  .ix-panel { grid-template-columns: minmax(200px, 1fr) 150px 2fr; grid-template-areas: "txt top chart"; align-items: center; gap: 28px; }
+  .ix-top { align-self: center; }
+  .ix-lc { height: 130px; }
+  .ix-spark { width: 240px; height: 44px; margin-right: 32px; }
+  .ix-spark em { display: block; position: absolute; right: 0; top: 100%; font-style: normal; font-size: 11px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ix-rk { display: block; width: 26px; flex: none; color: var(--muted); font-size: var(--t-s); text-align: right; font-variant-numeric: tabular-nums; }
+  .ix-yr { display: block; width: 70px; flex: none; color: var(--muted); font-size: var(--t-s); font-variant-numeric: tabular-nums; }
+  .ix-part { display: flex; flex-direction: column; gap: 5px; width: 190px; flex: none; font-size: var(--t-s); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ix-bar { display: block; height: 4px; width: 150px; border-radius: 2px; background: var(--line); }
+  .ix-bar i { display: block; height: 100%; border-radius: 2px; background: var(--ink); opacity: .6; }
+  .ix-list .px { width: 110px; }
+  .ix-head { display: flex; align-items: center; gap: 10px; padding: 0 13px; margin-bottom: -2px; font-size: var(--t-s); color: var(--muted); }
+  .ix-head .mid { flex: 1; padding-left: 48px; }
+  .ix-head .ix-part { display: block; }
+  .ix-head .ix-spark { height: auto; }
+  .ix-head .px { width: 110px; flex: none; text-align: right; }
+}

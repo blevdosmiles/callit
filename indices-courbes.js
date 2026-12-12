@@ -1,0 +1,124 @@
+'use strict';
+/* Indices de prix : courbe de l'indice et petit graphique par carte (12/12/2026, demande de Jérémie).
+   Les deux viennent des relevés du matin (historique/NN.json, les mêmes que la courbe d'une fiche carte).
+   Indice d'un jour = la somme des cotes relevées ce matin-là pour ses cartes. Une carte pas relevée un matin garde
+   sa dernière cote connue (ou la première, avant son premier relevé) : un trou dans le relevé ne fait pas une chute.
+   Le dernier point est donc la somme des cotes du dernier relevé, le chiffre affiché au-dessus. */
+(() => {
+  let per = 30, data = null; // période choisie (jours) ; séries chargées pour l'indice affiché
+
+  // Courbe lissée qui ne dépasse jamais les points (interpolation monotone) : pas de faux sommet entre deux relevés
+  function lisse(P) {
+    const n = P.length, f = x => x.toFixed(2);
+    if (n < 3) return P.map((p, i) => `${i ? 'L' : 'M'}${f(p[0])} ${f(p[1])}`).join(' ');
+    const dx = [], m = [], t = [];
+    for (let i = 0; i < n - 1; i++) { dx[i] = P[i + 1][0] - P[i][0] || 1e-6; m[i] = (P[i + 1][1] - P[i][1]) / dx[i]; }
+    t[0] = m[0]; t[n - 1] = m[n - 2];
+    for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : 3 * (dx[i - 1] + dx[i]) / ((2 * dx[i] + dx[i - 1]) / m[i - 1] + (dx[i] + 2 * dx[i - 1]) / m[i]);
+    let d = `M${f(P[0][0])} ${f(P[0][1])}`;
+    for (let i = 0; i < n - 1; i++) { const h = dx[i] / 3; d += ` C${f(P[i][0] + h)} ${f(P[i][1] + t[i] * h)} ${f(P[i + 1][0] - h)} ${f(P[i + 1][1] - t[i + 1] * h)} ${f(P[i + 1][0])} ${f(P[i + 1][1])}`; }
+    return d;
+  }
+  const fd = (t, long) => new Date(t).toLocaleDateString(LOCALE, long ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'short' });
+  const couleur = ch => Math.abs(ch) < 0.005 ? 'var(--muted)' : ch > 0 ? 'var(--gain)' : 'var(--loss)';
+
+  async function charge(cards) {
+    const fichiers = new Map();
+    for (const c of cards) if (c.cm) fichiers.set(histCle(c.cm), null);
+    await Promise.all([...fichiers.keys()].map(async n => {
+      let h = HIST.get(n);
+      if (!h) { try { const r = await fetch('historique/' + n + '.json', { cache: 'no-cache' }); h = r.ok ? await r.json() : null; } catch (e) { h = null; } if (h) HIST.set(n, h); }
+      fichiers.set(n, h);
+    }));
+    // Une série par carte : [[date en ms, cote en €], …], jours sans relevé sautés. Elle s'arrête au guide de prix affiché :
+    // sur un jeu dont les cotes de l'appli ont quelques jours de retard (One Piece le 12/12/2026 : guide du 9/12, relevé du 12/12),
+    // le dernier point reste la cote affichée et la somme celle du chiffre au-dessus.
+    const fin = new Date((priceDate() || new Date().toISOString()).slice(0, 10) + 'T23:59:00').getTime();
+    const series = cards.map(c => {
+      const h = c.cm && fichiers.get(histCle(c.cm)); if (!h) return [];
+      const t0 = new Date(h.start + 'T12:00:00').getTime();
+      return (h.p[c.cm] || []).map((v, i) => v == null || t0 + i * 864e5 > fin ? null : [t0 + i * 864e5, v / 100]).filter(Boolean);
+    });
+    // Indice : chaque jour où au moins une carte a été relevée
+    const jours = [...new Set(series.flat().map(p => p[0]))].sort((a, b) => a - b);
+    const idx = jours.map(t => [t, series.reduce((s, sr) => {
+      if (!sr.length) return s;
+      let v = sr[0][1]; for (const p of sr) { if (p[0] > t) break; v = p[1]; }
+      return s + v;
+    }, 0)]);
+    return { series, idx };
+  }
+
+  function dessineIndice(box, pts) {
+    if (pts.length < 2) { box.innerHTML = `<div class="small">${tr('La courbe de l’indice apparaîtra après quelques relevés.')}</div>`; return; }
+    const av = histAvail(pts.map(p => [new Date(p[0]), p[1]]));
+    const p = av.includes(per) ? per : av.filter(n => n <= per).pop() || av[0];
+    const tn = pts[pts.length - 1][0], vis = pts.filter(x => x[0] >= tn - p * 864e5 - 36e5);
+    const vs = vis.map(x => x[1]), lo = Math.min(...vs), hi = Math.max(...vs), pad = (hi - lo) * 0.25 || hi * 0.02, y0 = lo - pad, y1 = hi + pad;
+    const t0 = vis[0][0], X = t => (tn === t0 ? 1 : (t - t0) / (tn - t0)) * 1000, Y = v => (1 - (v - y0) / (y1 - y0)) * 100;
+    const ch = vs[vs.length - 1] / vs[0] - 1, col = couleur(ch), d = lisse(vis.map(x => [X(x[0]), Y(x[1])]));
+    const tip = esc(JSON.stringify(vis.map(x => [fd(x[0]), eur(x[1]), X(x[0]) / 10, Y(x[1])])));
+    box.innerHTML = `<div class="hp">${HIST_PER.map(([n, l]) => `<button class="chip${p === n ? ' on' : ''}" data-act="ixper" data-v="${n}" ${av.includes(n) ? '' : `disabled title="${esc(tr('Pas encore assez de jours relevés'))}"`}>${tr(l)}</button>`).join('')}</div>
+      <div class="lc ix-lc" data-pts="${tip}" role="img" aria-label="${esc(tr('Historique de l’indice'))}">
+        <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ixg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".2"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+          <line x1="0" x2="1000" y1="${Y(hi).toFixed(2)}" y2="${Y(hi).toFixed(2)}" class="lc-grid"/><line x1="0" x2="1000" y1="${Y(lo).toFixed(2)}" y2="${Y(lo).toFixed(2)}" class="lc-grid"/>
+          <path d="${d} L1000 100 L0 100 Z" fill="url(#ixg)"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
+        ${vis.length <= 40 ? vis.map(x => `<span class="ix-pt" style="left:${(X(x[0]) / 10).toFixed(2)}%;top:${Y(x[1]).toFixed(2)}%;background:${col}"></span>`).join('') : ''}
+        <span class="ix-v" style="top:${Y(hi).toFixed(2)}%">${eur(hi)}</span><span class="ix-v ix-lo" style="top:${Y(lo).toFixed(2)}%">${eur(lo)}</span>
+        <span class="lc-cur" hidden></span><span class="lc-tip" hidden></span>
+      </div>
+      <div class="ix-x"><span>${fd(t0)}</span><span>${fd(tn)}</span></div>
+      <div class="small ix-cle">${F('{0} depuis le {1} · la somme des cotes, relevée chaque matin', pct(ch), fd(t0, true))}</div>`;
+    return t0;
+  }
+
+  function dessineCartes(series, t0) {
+    const W = 200, H = 40;
+    document.querySelectorAll('.ix-line .ix-spark').forEach(el => {
+      const sr = (series[+el.dataset.i] || []).filter(p => p[0] >= t0 - 36e5);
+      if (sr.length < 2) { el.innerHTML = ''; return; }
+      const vs = sr.map(p => p[1]), mn = Math.min(...vs), mx = Math.max(...vs), flat = mx === mn;
+      // Échelle d'au moins 6 % de la cote : +1 % ne doit pas ressembler à une flambée
+      const rg = Math.max(mx - mn, (mx + mn) / 2 * 0.06), base = (mx + mn) / 2 - rg / 2;
+      const a = sr[0][0], b = sr[sr.length - 1][0];
+      const P = sr.map(([t, v]) => [(t - a) / (b - a || 1) * W, flat ? H * 0.55 : 4 + (1 - (v - base) / rg) * (H - 10)]);
+      const ch = vs[vs.length - 1] / vs[0] - 1, col = couleur(ch), d = lisse(P), g = 'ixs' + el.dataset.i, z = P[P.length - 1];
+      el.innerHTML = `<svg viewBox="-3 -3 ${W + 6} ${H + 6}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+        <line x1="0" x2="${W}" y1="${P[0][1].toFixed(2)}" y2="${P[0][1].toFixed(2)}" class="ix-dep" vector-effect="non-scaling-stroke"/>
+        <path d="${d} L${W} ${H} L0 ${H} Z" fill="url(#${g})"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <i style="left:${(z[0] / W * 100).toFixed(1)}%;top:${((z[1] + 3) / (H + 6) * 100).toFixed(1)}%;background:${col}"></i>
+        <em>${flat ? tr('stable') : eur(mn) + ' – ' + eur(mx)}</em>`;
+      el.title = F('{0} → {1} depuis le {2}', eur(vs[0]), eur(vs[vs.length - 1]), fd(sr[0][0], true));
+    });
+    const h = document.querySelector('#ixhead .ix-spark'); if (h) h.textContent = F('Depuis le {0}', fd(t0));
+  }
+
+  function dessine() {
+    const box = document.getElementById('ixhist'); if (!box || !data) return;
+    const t0 = dessineIndice(box, data.idx);
+    if (t0 != null) dessineCartes(data.series, t0);
+  }
+
+  // Carte n° 1 de l'indice sur sa petite nébuleuse (12/12/2026, demande de Jérémie), comme la vitrine des illustrateurs
+  function nebuleuse() {
+    const st = document.querySelector('.ix-st:not([data-neb])'); if (!st || !window.CallItAttente || !CallItAttente.nebuleuse) return;
+    st.dataset.neb = '1'; const im = st.querySelector('img');
+    try { CallItAttente.nebuleuse(st, st.querySelector('.aa-bg'), im ? im.currentSrc || im.src : null, () => st.isConnected, true); } catch (e) { /* sans nébuleuse, la carte reste sur fond sombre */ }
+  }
+
+  window.idxCourbes = async () => {
+    nebuleuse();
+    const box = document.getElementById('ixhist'); if (!box) return;
+    const cards = indices().vint.cards, cle = GAME + ':' + cards.map(c => c.key).join(',');
+    if (data && data.cle === cle) { dessine(); return; }
+    box.innerHTML = `<div class="ix-attente"></div>`;
+    const r = await charge(cards);
+    data = Object.assign(r, { cle });
+    dessine();
+  };
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-act="ixper"]'); if (!b || b.disabled) return;
+    per = +b.dataset.v; dessine();
+  });
+})();
