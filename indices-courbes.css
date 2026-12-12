@@ -67,3 +67,13 @@
   .ix-head .ix-spark { height: auto; }
   .ix-head .px { width: 110px; flex: none; text-align: right; }
 }
+
+/* Tracé animé des courbes (12/12/2026) : une fois, de gauche à droite, après un geste */
+@keyframes ixTrace { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% -2% -10% 0); } }
+@keyframes ixPop { from { opacity: 0; } to { opacity: 1; } }
+.ix-trace > svg { animation: ixTrace .9s cubic-bezier(.35,.7,.25,1) both; }
+.ix-trace > .ix-pt, .ix-trace > i { animation: ixPop .25s ease-out .8s both; }
+.ix-avant:not(.ix-trace) > svg, .ix-avant:not(.ix-trace) > i { opacity: 0; }
+.ix-spark.ix-trace > svg { animation-duration: .7s; }
+.ix-spark.ix-trace > i { animation-delay: .6s; }
+@media (prefers-reduced-motion: reduce) { .ix-trace > svg, .ix-trace > .ix-pt, .ix-trace > i { animation: none; } .ix-avant > svg, .ix-avant > i { opacity: 1 !important; } }

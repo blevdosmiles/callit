@@ -93,10 +93,24 @@
     const h = document.querySelector('#ixhead .ix-spark'); if (h) h.textContent = F('Depuis le {0}', fd(t0));
   }
 
+  // Tracé animé (12/12/2026, demande de Jérémie, sobre) : seulement après un geste (arrivée sur la page,
+  // onglet, période), jamais quand l'écran se redessine tout seul. Les petites courbes se tracent en arrivant à l'écran.
+  let anime = true, vue = null;
+  const calme = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function trace(box) {
+    if (!anime || calme()) return; anime = false;
+    const lc = box.querySelector('.ix-lc'); if (lc) lc.classList.add('ix-trace');
+    if (vue) vue.disconnect();
+    if (!('IntersectionObserver' in window)) return;
+    vue = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('ix-trace'); vue.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    document.querySelectorAll('.ix-line .ix-spark').forEach(el => { if (el.firstChild) { el.classList.add('ix-avant'); vue.observe(el); } });
+  }
+
   function dessine() {
     const box = document.getElementById('ixhist'); if (!box || !data) return;
     const t0 = dessineIndice(box, data.idx);
     if (t0 != null) dessineCartes(data.series, t0);
+    trace(box);
   }
 
   // Bandeau sombre (12/12/2026, maquette validée) : la nébuleuse derrière tout le bloc, aux couleurs de la carte n° 1
@@ -119,6 +133,8 @@
 
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-act="ixper"]'); if (!b || b.disabled) return;
-    per = +b.dataset.v; dessine();
+    per = +b.dataset.v; anime = true; dessine();
   });
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-act="idx"]')) anime = true; }, true);
+  window.addEventListener('hashchange', () => { if (/^#\/indices/.test(location.hash)) anime = true; });
 })();
