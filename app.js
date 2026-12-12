@@ -5447,6 +5447,8 @@ function gradeesBloc(d) {
   const p = (ed1 ? p1 : d && d.psa) || {}, notes = ['bl', 10, 9, 8].filter(n => p[n]); // bl : Black Label (Beckett 10)
   const puces = aEd1 ? `<div class="fc-ebay-langs">${[[0, tr('Illimitée')], [1, tr('1re édition')]].map(([v, t]) => `<button class="chip${!!v === ed1 ? ' on' : ''}" data-act="graded1" data-v="${v}" aria-pressed="${!!v === ed1}">${esc(t)}</button>`).join('')}</div>` : '';
   if (!notes.length && !aEd1) { box.hidden = true; return; }
+  // Prix arrondis pour la clarté (demande de Jérémie, 12/12/2026) : à 10 € sous 1 000, à 100 € sous 10 000, puis au millier
+  const mR = v => moneyR(v == null ? v : v < 100 ? v : v < 1000 ? Math.round(v / 10) * 10 : v < 10000 ? Math.round(v / 100) * 100 : Math.round(v / 1000) * 1000, d.devise);
   const rel = l => `target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}"`;
   // Visage Marché (demande de Jérémie, 09/12/2026) : prix moyen DEMANDÉ par note et fourchette des annonces ; une seule échelle
   // de la cote non gradée jusqu'au Black Label (un point par note, échelle logarithmique) pour voir le saut de prix d'une note à
@@ -5457,17 +5459,21 @@ function gradeesBloc(d) {
   const nomN = n => n === 'bl' ? 'Black Label' : 'PSA ' + n, moyN = n => p[n].moy != null ? p[n].moy : p[n].min;
   const pts = riche ? [...(coteD ? [[tr('Cote'), coteD, 0]] : []), ...[8, 9, 10, 'bl'].filter(n => p[n]).map(n => [n === 'bl' ? 'BL' : String(n), moyN(n), 1])] : [];
   const lo = pts.length ? Math.log(Math.min(...pts.map(x => x[1]))) : 0, hi = pts.length ? Math.log(Math.max(...pts.map(x => x[1]))) : 1;
-  const echelle = pts.length > 1 && hi > lo ? `<div class="fc-grad-ech" aria-hidden="true"><span class="fc-grad-ech-l"></span>${pts.map(([t, v, g]) => { const x = Math.round((Math.log(v) - lo) / (hi - lo) * 100);
-    return `<span class="fc-grad-pt${g ? '' : ' brut'}" style="left:${x}%"><i></i><span>${esc(t)}</span></span>`; }).join('')}</div>` : '';
+  // Prix au-dessus de chaque point (demande de Jérémie, 12/12/2026) ; points écartés d'au moins 25 % (ou à égale distance s'il y en a 5) pour que les prix ne se chevauchent pas
+  const xs = pts.map(([, v]) => (Math.log(v) - lo) / (hi - lo || 1) * 100);
+  const ecart = Math.min(25, 100 / Math.max(1, xs.length - 1)); for (let i = 1; i < xs.length; i++) xs[i] = Math.max(xs[i], xs[i - 1] + ecart);
+  const fin = xs.length ? xs[xs.length - 1] : 100; if (fin > 100) for (let i = 0; i < xs.length; i++) xs[i] = xs[i] * 100 / fin;
+  const echelle = pts.length > 1 && hi > lo ? `<div class="fc-grad-ech" aria-hidden="true"><span class="fc-grad-ech-l"></span>${pts.map(([t, v, g], i) =>
+    `<span class="fc-grad-pt${g ? '' : ' brut'}" style="left:${Math.round(xs[i])}%"><span class="fc-grad-pv">${esc(mR(v))}</span><i></i><span>${esc(t)}</span></span>`).join('')}</div>` : '';
   const ligneRiche = n => { const o = p[n], l = ebayLink(o.url), moy = moyN(n), max = o.max != null ? o.max : o.min;
     const fois = cote && moy ? (enEur(moy, d.devise) || 0) / cote : null;
     const sous = o.n > 1 && moy > 0 ? Math.round((1 - o.min / moy) * 100) : 0;
-    return `<a class="fc-grad-l fc-grad-r" href="${esc(l.url)}" ${rel(l)} title="${esc(F('Voir la moins chère : {0}', moneyR(o.min, d.devise)))}">
+    return `<a class="fc-grad-l fc-grad-r" href="${esc(l.url)}" ${rel(l)} title="${esc(F('Voir la moins chère : {0}', mR(o.min)))}">
       <span class="fc-grad-n"><b>${nomN(n)}</b><span class="small">${esc(F(o.n > 1 ? '{0} annonces' : '{0} annonce', o.n))}</span></span>
-      <span class="fc-grad-p"><span><b>${esc(moneyR(moy, d.devise))}</b>${fois && fois >= 1.5 ? ` <span class="fc-grad-x">×${esc((Math.round(fois * 10) / 10).toLocaleString(LOCALE))}</span>` : ''}</span><span class="small">${esc(o.n > 1 && max > o.min ? F('{0} à {1}', moneyR(o.min, d.devise), moneyR(max, d.devise)) : F('dès {0}', moneyR(o.min, d.devise)))}</span></span>
-      ${sous >= 15 ? `<span class="fc-grad-bas">${esc(F('Une annonce à {0}, {1} % sous la moyenne', moneyR(o.min, d.devise), sous))} ↗</span>` : ''}</a>`; };
+      <span class="fc-grad-p"><span><b>${esc(mR(moy))}</b>${fois && fois >= 1.5 ? ` <span class="fc-grad-x">×${esc((fois >= 10 ? Math.round(fois) : Math.round(fois * 10) / 10).toLocaleString(LOCALE))}</span>` : ''}</span><span class="small">${esc(o.n > 1 && max > o.min ? F('{0} à {1}', mR(o.min), mR(max)) : F('dès {0}', mR(o.min)))}</span></span>
+      ${sous >= 15 ? `<span class="fc-grad-bas">${esc(F('Une annonce à {0}, {1} % sous la moyenne', mR(o.min), sous))} ↗</span>` : ''}</a>`; };
   const lignes = riche ? notes.map(ligneRiche).join('') : notes.map(n => { const o = p[n], l = ebayLink(o.url);
-    return `<a class="fc-grad-l" href="${esc(l.url)}" ${rel(l)}><b>${n === 'bl' ? 'Black Label' : 'PSA ' + n}</b><span class="fc-grad-p"><span>${esc(F('dès {0}', moneyR(o.min, d.devise)))}</span><span class="small">${esc(F(o.n > 1 ? '{0} annonces' : '{0} annonce', o.n))}</span></span></a>`; }).join('');
+    return `<a class="fc-grad-l" href="${esc(l.url)}" ${rel(l)}><b>${n === 'bl' ? 'Black Label' : 'PSA ' + n}</b><span class="fc-grad-p"><span>${esc(F('dès {0}', mR(o.min)))}</span><span class="small">${esc(F(o.n > 1 ? '{0} annonces' : '{0} annonce', o.n))}</span></span></a>`; }).join('');
   const lk = notes.length ? ebayLink(p[notes[0]].url) : { partner: false };
   // Boutons d'édition sur la ligne du titre, à la place de « Sur eBay » (callit design : pas de ligne en plus)
   box.innerHTML = `<div class="between"><b>${esc(tr('Gradées'))}</b>${puces || `<span class="sub">${esc(tr(riche ? 'Prix moyen demandé' : 'Sur eBay'))}</span>`}</div>
