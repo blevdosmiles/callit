@@ -1324,11 +1324,11 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .ctr-trib-i { width: 74px; height: 44px; flex: none; }
 .ctr-graders.ctr-trib > span { flex: 1; min-width: 0; }
 .ctr-graders.ctr-trib b { font-size: 15px; white-space: nowrap; }
-.ctr-graders input.ctr-sw { appearance: none; -webkit-appearance: none; width: 46px; height: 28px; flex: 0 0 46px; margin: 0; border-radius: 99px; background: var(--field-line); position: relative; cursor: pointer; transition: background .15s; }
-.ctr-graders input.ctr-sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
-.ctr-graders input.ctr-sw:checked { background: var(--gain); }
-.ctr-graders input.ctr-sw:checked::after { transform: translateX(18px); }
-.ctr-graders input.ctr-sw:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
+.ctr-graders input.ctr-sw, .ce-joue input.ctr-sw { appearance: none; -webkit-appearance: none; width: 46px; height: 28px; flex: 0 0 46px; margin: 0; border-radius: 99px; background: var(--field-line); position: relative; cursor: pointer; transition: background .15s; }
+.ctr-graders input.ctr-sw::after, .ce-joue input.ctr-sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+.ctr-graders input.ctr-sw:checked, .ce-joue input.ctr-sw:checked { background: var(--gain); }
+.ctr-graders input.ctr-sw:checked::after, .ce-joue input.ctr-sw:checked::after { transform: translateX(18px); }
+.ctr-graders input.ctr-sw:focus-visible, .ce-joue input.ctr-sw:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
 
 /* « Voir les offres » sous la cote (04/12/2026, choix de Jérémie) : une barre pleine largeur qui descend aux annonces */
 .fc-offres { width: 100%; margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 14px 8px 16px; border: 0; border-radius: 14px; background: var(--ink); color: var(--bg); font: inherit; font-weight: 600; font-size: var(--t-m); text-align: left; cursor: pointer; }

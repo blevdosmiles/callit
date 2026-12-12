@@ -5,7 +5,22 @@
 .ce-val { margin-top: 8px; background: var(--surface); border-radius: 18px; padding: 16px; }
 body[data-face="marche"] .ce-val { border: 1px solid var(--line); }
 .ce-lab { font-size: 15px; color: var(--muted); }
-.ce-big { font-family: var(--serif); font-weight: 700; font-size: 32px; letter-spacing: -.02em; line-height: 1.15; margin: 2px 0 12px; }
+.ce-val { padding: 12px 12px 12px 16px; }
+.ce-vh { display: flex; align-items: center; gap: 12px; }
+.ce-vm { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ce-val .ce-lab { font-size: 13px; }
+.ce-vl { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; }
+.ce-big { font-family: var(--serif); font-weight: 700; font-size: 24px; letter-spacing: -.02em; line-height: 1.2; }
+.ce-mv { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.ce-mv b { font-size: 15px; } .ce-mv b.gain { color: var(--gain); } .ce-mv b.loss { color: var(--loss); }
+.ce-mv.ce-wait { font-weight: 600; }
+.ce-val .cp-pl svg { transition: transform .15s ease-out; }
+.ce-val.open .cp-pl svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .ce-val .cp-pl svg { transition: none; } }
+#ce-det { margin-top: 12px; }
+#ce-det[hidden] { display: none; }
+.ce-two > .ce-sold { margin-top: 0; }
+.ce-two > :only-child { grid-column: 1 / -1; }
 .ce-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ce-two > div, .ce-two > div > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ce-two > div { background: var(--soft2); border-radius: 12px; padding: 8px 12px; }
@@ -103,8 +118,17 @@ body[data-face="galerie"] .ce-t .badge { left: 10px; top: 10px; }
 .ce-sheet .extlink { width: 100%; font: inherit; font-weight: 600; font-size: 15px; color: inherit; cursor: pointer; text-align: left; border-radius: 12px; }
 .ce-sheet .extlink svg { margin-left: auto; flex: none; }
 .ce-care .btn { width: auto; }
+/* Courbe de valeur : seulement sur ordinateur (sur téléphone, l'en-tête reste sur une ligne) */
+.ce-spark { display: none; }
 @media (min-width: 860px) {
   .ce-val { max-width: 560px; }
+  .ce-top.duo { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; align-items: stretch; }
+  .ce-top.duo .ce-val { max-width: none; margin-top: 8px; display: flex; flex-direction: column; }
+  .ce-top.duo > :last-child { margin-top: 8px; }
+  .ce-spark { display: flex; flex-direction: column; margin-top: 12px; flex: 1; min-height: 96px; }
+  .ce-spark svg { display: block; width: 100%; flex: 1; min-height: 80px; }
+  .ce-sx { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .ce-spark:empty { display: none; }
 }
 .ce-sort select { field-sizing: content; max-width: 96px; }
 .ce-sort { max-width: 132px; }
@@ -112,3 +136,10 @@ body[data-face="galerie"] .ce-t .badge { left: 10px; top: 10px; }
 .ce-src { padding-top: 24px; font-size: 13px; color: var(--muted); }
 .ce-links { display: flex; gap: 18px; flex-wrap: wrap; }
 .ce-bl a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* « Je joue aussi » dans le menu ⋯ (12/12/2026) */
+.ce-joue { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.ce-joue > span { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ce-joue .small { font-weight: 400; color: var(--muted); }
+.ce-joue input { flex: none; }
+.ce-joue input.ctr-sw:disabled { opacity: .6; cursor: default; }
