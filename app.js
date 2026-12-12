@@ -5193,7 +5193,7 @@ function viewWish() {
 // « Mes decks » seulement pour ceux qui jouent (Jérémie, 12/12/2026 : la plupart des collectionneurs ne jouent pas) :
 // case « Je joue aussi » dans le menu ⋯ de Ma collection, ou dès qu'on a un deck.
 const showDecks = () => !!S.joue || myDecks.length > 0;
-const colTabs = cur => `<div class="pad"><div class="ce-seg" role="tablist" aria-label="${esc(F('Ma collection'))}">${[['col', '#/collection', 'Mes cartes'], ['envies', '#/envies', 'Mes envies'], ['decks', '#/decks', 'Mes decks']].filter(([k]) => k !== 'decks' || cur === 'decks' || showDecks()).map(([k, h, l]) => `<a role="tab" aria-selected="${k === cur}" class="${k === cur ? 'on' : ''}" href="${h}">${esc(F(l))}</a>`).join('')}</div></div>`;
+const colTabs = cur => `<div class="pad"><div class="ce-seg" role="tablist" aria-label="${esc(F('Ma collection'))}">${[['col', '#/collection', 'Mes cartes'], ['envies', '#/envies', 'Mes envies'], ['classeurs', '#/classeurs', 'Mes classeurs'], ['decks', '#/decks', 'Mes decks']].filter(([k]) => k !== 'decks' || cur === 'decks' || showDecks()).map(([k, h, l]) => `<a role="tab" aria-selected="${k === cur}" class="${k === cur ? 'on' : ''}" href="${h}">${esc(F(l))}</a>`).join('')}</div></div>`;
 
 /* Liste des illustrateurs */
 let artistsIdx = null, artistSort = 'pop', artistQ = '', artistShown = 30;
@@ -6954,6 +6954,7 @@ function render(keepFocus) {
   else if (r === 'illustrateur') { const nm = decodeURIComponent(parts[1] || ''); html = viewArtist(nm); title = nm + ' · CallIt!'; }
   else if (r === 'envies') { html = viewWish(); title = 'Mes envies · CallIt!'; }
   else if (r === 'decks') { html = viewDecks(); title = 'Mes decks · CallIt!'; }
+  else if (r === 'classeurs' && window.CallItClasseurs) { html = CallItClasseurs.view(parts[1], parts[2]); title = 'Mes classeurs · CallIt!'; } // classeurs.js (12/12/2026)
   else if (r === 'stats') { html = viewStats(); title = 'Statistiques · CallIt!'; }
   else if (r === 'testeur') { html = viewTester(); title = 'Devenir testeur · CallIt!'; }
   else if (r === 'analyses') { html = viewMesAnalyses(); title = 'Mes analyses · CallIt!'; }
