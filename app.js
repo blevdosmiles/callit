@@ -5842,7 +5842,8 @@ function setIndexPanel(sIdx) {
 let IDX = null;
 function indices() {
   if (IDX) return IDX;
-  const vint = idxUniq(CARDS.filter(c => isVintage(c) && idxM(c)).sort((a, b) => idxM(b)[0] - idxM(a)[0])).slice(0, 100);
+  // Pokémon : les 100 cartes vintage les plus chères ; autres jeux (12/12/2026, l'indice était vide) : les 100 cartes les plus chères du jeu
+  const vint = idxUniq(CARDS.filter(c => (PKM ? isVintage(c) : !c.x) && idxM(c)).sort((a, b) => idxM(b)[0] - idxM(a)[0])).slice(0, 100);
   const bySet = new Map();
   for (const c of CARDS) { if (c.x || c.set.reg !== 'en') continue; (bySet.get(c.s) || bySet.set(c.s, []).get(c.s)).push(c); }
   const sets = [...bySet.values()].map(cs => Object.assign(agg(cs), { set: cs[0].set, s: cs[0].s, top: setIndex(cs[0].s).top })).filter(x => x.n >= 15);
@@ -5938,14 +5939,22 @@ const pct = ch => { if (ch == null) return '—'; const r = Math.round(ch * 1000
 let idxTab = 'vintage';
 function viewIndices() {
   const I = indices();
-  const tabsH = [['vintage', 'Vintage 100'], ['sets', 'Par set'], ['pokemon', 'Par Pokémon'], ['dresseurs', 'Dresseurs'], ['prix', 'Par prix']].filter(t => PKM || (t[0] !== 'prix' && t[0] !== 'dresseurs')).map(([k, l]) => `<button data-act="idx" data-v="${k}" aria-pressed="${idxTab === k}">${l}</button>`).join('');
+  const tabsH = [['vintage', PKM ? 'Vintage 100' : 'Top 100'], ['sets', 'Par set'], ['pokemon', 'Par Pokémon'], ['dresseurs', 'Dresseurs'], ['prix', 'Par prix']].filter(t => PKM || t[0] === 'vintage' || t[0] === 'sets').map(([k, l]) => `<button data-act="idx" data-v="${k}" aria-pressed="${idxTab === k}">${l}</button>`).join('');
   const row = (href, thumb, title, sub, v, ch, card) => `<a class="line" href="${href}">${thumb ? `<span class="thumb">${cimg(thumb)}</span>` : ''}<span class="mid"><b>${esc(title)}</b><span>${sub}</span></span><span class="px"><b class="num">${card ? eurC(v) : eur(v)}</b>${pct(ch)}</span></a>`;
+  if (!PKM && idxTab !== 'vintage' && idxTab !== 'sets') idxTab = 'vintage'; // onglets propres à Pokémon
   let body = '';
   if (idxTab === 'vintage') {
-    body = `<div class="pad"><div class="panel stack" style="gap:6px"><div class="sub">Vintage 100</div><div class="num" style="font-weight:700;font-size:var(--t-prix);letter-spacing:-.03em">${eur(I.vint.v)}</div><div>${pct(I.vint.ch)} <span class="sub">sur 30 jours</span></div>
-    <div class="small" style="line-height:1.45">Les 100 cartes vintage les plus chères, additionnées.</div></div></div>
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">Les 100 cartes de l’indice</h2></div>
-    <div class="list">${I.vint.cards.map(c => row('#/carte/' + encodeURIComponent(c.key), c, cardName(c), esc(setName(c.set)) + ' · ' + esc(numLabel(c)), idxM(c)[0], idxCardCh(c), true)).join('')}</div>`;
+    // 12/12/2026 (demande de Jérémie) : courbe de l'indice à droite sur ordinateur, sous le chiffre sur téléphone ; un petit graphique
+    // par carte ; sur ordinateur, rang, année et poids dans l'indice. Les courbes viennent des relevés du matin (indices-courbes.js).
+    const nom = PKM ? 'Vintage 100' : 'Top 100', top1 = I.vint.cards.length ? idxM(I.vint.cards[0])[0] : 1;
+    const ixRow = (c, i) => { const v = idxM(c)[0], part = v / I.vint.v;
+      return `<a class="line ix-line" href="#/carte/${encodeURIComponent(c.key)}"><span class="ix-rk">${i + 1}</span><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}</span></span>`
+        + `<span class="ix-yr">${esc(year(c.set))}</span><span class="ix-part"><span class="ix-bar"><i style="width:${Math.min(100, v / top1 * 100).toFixed(1)}%"></i></span><span>${F('{0} % de l’indice', (part * 100).toLocaleString(LOCALE, { maximumFractionDigits: 1 }))}</span></span>`
+        + `<span class="ix-spark" data-i="${i}"></span><span class="px"><b class="num">${eurC(v)}</b>${pct(idxCardCh(c))}</span></a>`; };
+    body = `<div class="pad"><div class="panel ix-panel"><div class="ix-txt"><div class="sub">${tr(nom)}</div><div class="num" style="font-weight:700;font-size:var(--t-prix);letter-spacing:-.03em">${eur(I.vint.v)}</div><div>${pct(I.vint.ch)} <span class="sub">${tr('sur 30 jours')}</span></div>
+    <div class="small" style="line-height:1.45">${tr(PKM ? 'Les 100 cartes vintage les plus chères, additionnées.' : 'Les 100 cartes les plus chères du jeu, additionnées.')}</div></div><div class="ix-chart" id="ixhist"></div></div></div>
+    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">${tr('Les 100 cartes de l’indice')}</h2></div>
+    <div class="list ix-list"><div class="ix-head" id="ixhead"><span class="ix-rk">#</span><span class="mid">${tr('Carte')}</span><span class="ix-yr">${tr('Année')}</span><span class="ix-part">${tr('Poids')}</span><span class="ix-spark"></span><span class="px">${tr('Cote')}</span></div>${I.vint.cards.map(ixRow).join('')}</div>`;
   } else if (idxTab === 'sets') {
     const l = I.sets.filter(x => x.ch != null).sort((a, b) => b.ch - a.ch);
     body = `<p class="pad small" style="margin:8px 0 0;line-height:1.45">Deux indices par set : le set complet (une carte de chaque, version anglaise) et le top 3 (ses trois cartes les plus chères), avec leur variation sur 30 jours.</p>
@@ -6972,6 +6981,7 @@ function render(keepFocus) {
   app.querySelectorAll('[data-reveal]').forEach(x => { if (!hadRev.has(x.dataset.reveal)) x.classList.add('reveal'); });
   document.title = tr(title);
   if (r === 'carte' || r === 'a-grader') loadHist();
+  if (r === 'indices' && window.idxCourbes) idxCourbes();
   if (r === 'carte' || r === 'scelle') loadEbay();
   if (r === 'envies') loadEbayEnvies();
   if (r === 'centrage') { const sc = document.getElementById('ctrscroll'), im = sc && sc.querySelector('img'); if (sc) { const fit = () => { CTR.ar = im.naturalWidth + ' / ' + im.naturalHeight; const a0 = CTR.asp; CTR.asp = im.naturalWidth / im.naturalHeight; if (CTR.type === 'ecard' && a0 !== CTR.asp) setTimeout(ctrSoft); sc.style.aspectRatio = CTR.ar; sc.scrollLeft = CTR.sx || 0; sc.scrollTop = CTR.sy || 0; }; if (im.complete && im.naturalWidth) fit(); else im.addEventListener('load', fit); } }
