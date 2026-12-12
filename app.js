@@ -5318,7 +5318,7 @@ function gradeesBloc(d) {
   const ed1 = aEd1 && gradEd1;
   const p = (ed1 ? p1 : d && d.psa) || {}, notes = ['bl', 10, 9, 8].filter(n => p[n]); // bl : Black Label (Beckett 10)
   const puces = aEd1 ? `<div class="fc-ebay-langs">${[[0, tr('Illimitée')], [1, tr('1re édition')]].map(([v, t]) => `<button class="chip${!!v === ed1 ? ' on' : ''}" data-act="graded1" data-v="${v}" aria-pressed="${!!v === ed1}">${esc(t)}</button>`).join('')}</div>` : '';
-  if (!notes.length && !aEd1) { box.hidden = true; return; }
+  if (!notes.length && !aEd1) { estimationGradees(box, d); return; }
   const rel = l => `target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}"`;
   // Visage Marché (demande de Jérémie, 09/12/2026) : prix moyen DEMANDÉ par note et fourchette des annonces ; une seule échelle
   // de la cote non gradée jusqu'au Black Label (un point par note, échelle logarithmique) pour voir le saut de prix d'une note à
@@ -5345,6 +5345,28 @@ function gradeesBloc(d) {
   box.innerHTML = `<div class="between"><b>${esc(tr('Gradées'))}</b>${puces || `<span class="sub">${esc(tr(riche ? 'Prix moyen demandé' : 'Sur eBay'))}</span>`}</div>
     ${echelle}${notes.length ? `<div class="fc-grad-t">${lignes}</div>` : `<div class="sub">${esc(tr('Aucune annonce PSA pour l’instant.'))}</div>`}
     <div class="fc-grad-pied"><span class="small">${esc(tr(riche ? 'Prix moyens demandés, pas des ventes.' : 'Prix actuels, pas des ventes.'))}${riche && cote ? ' ' + esc(tr('×10 = dix fois la cote.')) : ''}${lk.partner ? ' ' + esc(linkTag(lk).replace(/^./, x => x.toUpperCase())) + '.' : ''}</span><a class="fc-grad-psa" href="https://www.psacard.com/pop" target="_blank" rel="noopener">${esc(tr('Population chez PSA'))} ↗</a></div>`;
+  box.hidden = false;
+}
+
+/* Aucune PSA en vente pour cette carte (7 cartes sur 10 sur eBay.fr, mesure du 10/12/2026) : estimation d'après les annonces
+   d'autres cartes de la même époque. Multiplicateurs = médiane du prix PSA le plus bas demandé / cote CallIt!, mesurés sur eBay.com
+   les 10, 11 et 12/12/2026 (Wizards 58 cartes, 2003-2016 42 cartes, 2017+ 98 cartes sur eBay.fr). Notes mesurées sur moins de
+   9 cartes laissées de côté. Toujours écrit « estimation », jamais une vente. */
+const GRAD_MULT = { wotc: { 8: 2.5, 9: 5.8, 10: 24 }, mid: { 8: 4.6, 9: 11, 10: 76 }, rec: { 9: 1.5, 10: 4.4 } };
+function estimationGradees(box, d) {
+  const kc = document.getElementById('fc-ebay'), c = kc && BYKEY.get(kc.dataset.key), cote = c && PKM ? price(c) : null;
+  const dt = c && c.set && c.set.date;
+  if (!cote || cote < 5 || !dt) { box.hidden = true; return; }
+  const m = GRAD_MULT[dt < '2003-07' ? 'wotc' : dt < '2017' ? 'mid' : 'rec'];
+  const cur = (d && d.devise) || 'EUR', enDev = v => cur === 'EUR' ? v : rate(cur) ? v * rate(cur) : null;
+  const rond = v => { const k = Math.pow(10, Math.max(0, Math.floor(Math.log10(v)) - 1)); return Math.round(v / k) * k; };
+  const lignes = [10, 9, 8].filter(n => m[n]).map(n => { const v = enDev(cote * m[n]); return v == null ? '' : `<div class="fc-grad-l fc-grad-r fc-grad-est">
+      <span class="fc-grad-n"><b>PSA ${n}</b></span>
+      <span class="fc-grad-p"><span><b>≈ ${esc(moneyR(rond(v), cur))}</b></span><span class="small">${esc(F('en général ×{0} la cote', m[n].toLocaleString(LOCALE)))}</span></span></div>`; }).join('');
+  if (!lignes) { box.hidden = true; return; }
+  box.innerHTML = `<div class="between"><b>${esc(tr('Gradées'))}</b><span class="sub">${esc(tr('Estimation'))}</span></div>
+    <div class="fc-grad-t">${lignes}</div>
+    <div class="fc-grad-pied"><span class="small">${esc(tr('Aucune PSA en vente. Estimé d’après d’autres cartes de la même époque, pas des ventes.'))}</span><a class="fc-grad-psa" href="https://www.psacard.com/pop" target="_blank" rel="noopener">${esc(tr('Population chez PSA'))} ↗</a></div>`;
   box.hidden = false;
 }
 
