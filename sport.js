@@ -393,14 +393,15 @@
     return { name: c.nom, year: c.annee, brand, set: [serie, c.sous && !/^base( set)?$/i.test(c.sous) ? c.sous : ''].filter(Boolean).join(' · '), num: c.num, par: c.par, ser: c.tirage ? '/' + c.tirage : '',
       auto: /autograph|auto\b|signature/i.test(words), patch: /relic|patch|memorabilia|jersey/i.test(words), cs: c.id };
   }
-  const baseTile = c => `<a class="tile" href="#/sport/base/${encodeURIComponent(c.id)}"><div class="cimg sp-img sp-cs"><img src="${esc(csImg(c.id))}" alt="${esc(c.nom)}" loading="lazy" data-sp-noimg><div class="ph sp-ph">${SP_ICON}<span>${esc(c.nom)}</span></div></div><span class="nm">${esc(c.nom)}</span><span class="mt">${esc(findLine(c))}</span></a>`;
+  // Ligne d'une carte de la base : petite image quand elle existe, nom, ce qui la distingue (liste compacte, pas de grandes tuiles vides)
+  const baseRow = c => `<a class="line" href="#/sport/base/${encodeURIComponent(c.id)}"><span class="thumb"><span class="cimg sp-cs"><img src="${esc(csImg(c.id))}" alt="" loading="lazy" data-sp-noimg><span class="ph sp-ph">${SP_ICON}</span></span></span><span class="mid"><b>${esc(c.nom)}</b><span>${esc(findLine(c))}</span></span><span class="chev" aria-hidden="true">›</span></a>`;
   function baseHtml() {
     const g = st.base;
     if (!g) return `<div class="pad small" style="margin-top:10px">${F('Tape un joueur, et si tu peux l’année ou la série, puis Chercher.')}</div>`;
     if (g.wait) return `<div class="pad small" role="status" style="margin-top:10px">${F('Recherche…')}</div>`;
     if (g.err) return `<div class="pad small" style="margin-top:10px">${esc(g.err)}</div>`;
     if (!g.list.length) return `<div class="pad small" style="margin-top:10px">${F('Aucune carte trouvée. Essaie avec moins de mots.')}</div><div class="pad" style="margin-top:14px">${ebaySearchBox(g.q)}</div>`;
-    return `<div class="sect between"><h2 class="h2">${F('Toutes les cartes')}</h2><span class="sub">${esc(pl(g.total, tr('carte'), tr('cartes')))}</span></div><div class="grid">${g.list.map(baseTile).join('')}</div>
+    return `<div class="sect between"><h2 class="h2">${F('Toutes les cartes')}</h2><span class="sub">${esc(pl(g.total, tr('carte'), tr('cartes')))}</span></div><div class="list sp-found sp-base">${g.list.map(baseRow).join('')}</div>
       ${g.total > g.list.length ? `<div class="pad small" style="margin-top:10px">${F('Ajoute l’année ou la série pour affiner.')}</div>` : ''}`;
   }
   async function baseSearch(q) {
@@ -409,15 +410,38 @@
     else { st.base = { q, wait: true }; const b = document.getElementById('spbase'); if (b) b.innerHTML = baseHtml(); const r = await apiSearch(q); if (!st.base || st.base.q !== q) return; st.base = Object.assign({ q }, r); }
     const b = document.getElementById('spbase'); if (b) b.innerHTML = baseHtml();
   }
+  // Pas d'image dans la base : photo d'une annonce eBay en cours pour cette carte, affichée en direct (jamais gardée),
+  // avec le lien vers l'annonce. Un seul appel par fiche ouverte, gardé 6 h par le serveur (/api/ebay/vitrine).
+  const EBPH = new Map();
+  async function ebayPhoto(c, r) {
+    const ok = await new Promise(res => { const i = new Image(); i.onload = () => res(i.naturalWidth > 0); i.onerror = () => res(false); i.src = csImg(c.id); });
+    if (ok) return;
+    let a = EBPH.get(c.id);
+    if (a === undefined) {
+      const qs = [ebayQuery(r), [c.nom, c.annee, c.marque, c.sous && !/^base( set)?$/i.test(c.sous) ? c.sous : ''].filter(Boolean).join(' ')];
+      a = null;
+      for (const q of qs) {
+        try { const x = await fetch(API_SP() + '/api/ebay/vitrine?' + new URLSearchParams({ q: q.slice(0, 100), m: ebayDom(), sport: '1' })); const d = x.ok ? await x.json() : null; a = d && d.annonces && d.annonces[0] || null; } catch (e) { a = null; }
+        if (a) break;
+      }
+      EBPH.set(c.id, a);
+    }
+    const box = document.getElementById('spbimg'), cap = document.getElementById('spebph');
+    if (!a || !box || !cap || location.hash !== '#/sport/base/' + encodeURIComponent(c.id)) return;
+    box.insertAdjacentHTML('afterbegin', `<img src="${esc(a.image)}" alt="${esc(c.nom)}" referrerpolicy="no-referrer">`);
+    const ph = box.querySelector('.ph'); if (ph) ph.remove();
+    cap.innerHTML = `<a href="${esc(a.url)}" target="_blank" rel="sponsored noopener">${F('Photo d’une annonce eBay')}</a> · ${F('lien partenaire')}`;
+  }
   // Fiche d'une carte de la base : son image, ce qu'on sait d'elle, ses prix eBay, et l'ajouter à ma collection
   function viewBase(id) {
     const c = SEEN.get(id);
     if (!c) return `<div class="top">${backBtn()}</div>${impasse(F('Refais la recherche pour ouvrir cette carte.'))}${tabs('recherche')}`;
     const r = cardToRec(c), q = ebayQuery(r), sold = ebayLink(q, true), live = ebayLink(q, false);
+    setTimeout(() => ebayPhoto(c, r), 0);
     const have = mine().filter(it => it.cs === c.id).reduce((n, it) => n + (it.qty || 1), 0);
     const facts = [[F('Saison'), c.annee], [F('Marque'), c.marque], [F('Série'), c.serie], [F('Sous-série'), c.sous && !/^base( set)?$/i.test(c.sous) ? c.sous : ''], [F('Numéro'), c.num], [F('Parallèle'), c.par], [F('Numérotée'), c.tirage ? '/' + c.tirage : '']].filter(x => x[1]);
     return `<div class="top">${backBtn()}${faceSwitch()}</div>
-    <div class="fiche"><div class="fiche-a pad"><div class="fiche-img"><div class="cimg sp-img sp-cs"><img src="${esc(csImg(c.id))}" alt="${esc(c.nom)}" data-sp-noimg><div class="ph sp-ph">${SP_ICON}<span>${esc(c.nom)}</span></div></div></div></div>
+    <div class="fiche"><div class="fiche-a pad"><div class="fiche-img"><div class="cimg sp-img sp-cs" id="spbimg"><img src="${esc(csImg(c.id))}" alt="${esc(c.nom)}" data-sp-noimg><div class="ph sp-ph">${SP_ICON}<span>${esc(c.nom)}</span></div></div><div class="small sp-ebph" id="spebph"></div></div></div>
     <div class="fiche-b"><div class="pad"><div class="fiche-title"><h1 class="h1">${esc(c.nom)}</h1><div class="sub" style="margin-top:4px">${esc(findLine(c))}</div></div></div>
     <div class="pad row" style="gap:10px;margin-top:14px;align-items:center;flex-wrap:wrap"><button class="btn primary" data-sp="addbase" data-v="${esc(c.id)}">${F('Ajouter à ma collection')}</button>${have ? `<span class="small">${esc(F('Déjà {0} dans ta collection', have))}</span>` : ''}</div>
     <div class="sect"><h2 class="h2">${F('Prix sur eBay')}</h2></div>

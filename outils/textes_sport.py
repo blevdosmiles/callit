@@ -163,6 +163,7 @@ T = [
     ('Aucune carte trouvée. Essaie avec moins de mots.', 'No card found. Try with fewer words.', 'Keine Karte gefunden. Versuch es mit weniger Wörtern.', 'No se encontró ninguna carta. Prueba con menos palabras.', 'Nessuna carta trovata. Prova con meno parole.'),
     ('Sous-série', 'Subset', 'Unterserie', 'Subcolección', 'Sottoserie'),
     ('Tape un joueur, et si tu peux l’année ou la série, puis Chercher.', 'Type a player, and if you can the year or set, then Search.', 'Gib einen Spieler ein, wenn möglich mit Jahr oder Serie, dann Suchen.', 'Escribe un jugador, y si puedes el año o la colección, y luego Buscar.', 'Scrivi un giocatore, e se puoi l’anno o la serie, poi Cerca.'),
+    ('Photo d’une annonce eBay', 'Photo from an eBay listing', 'Foto aus einem eBay-Angebot', 'Foto de un anuncio de eBay', 'Foto di un annuncio eBay'),
 ]
 with open('i18n/textes-sport.tsv', 'w', encoding='utf-8') as f:
     f.write('fr\ten\tde\tes\tit\n')
