@@ -127,3 +127,10 @@ body[data-face="galerie"] .ce-t .badge { left: 10px; top: 10px; }
 .ce-src { padding-top: 24px; font-size: 13px; color: var(--muted); }
 .ce-links { display: flex; gap: 18px; flex-wrap: wrap; }
 .ce-bl a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* « Je joue aussi » dans le menu ⋯ (12/12/2026) */
+.ce-joue { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.ce-joue > span { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ce-joue .small { font-weight: 400; color: var(--muted); }
+.ce-joue input { flex: none; }
+.ce-joue input.ctr-sw:disabled { opacity: .6; cursor: default; }

@@ -406,6 +406,7 @@
         <a class="extlink" href="#/revente">${esc(F('Mes cartes à revendre'))}${sellN ? ` <span class="num">(${sellN})</span>` : ''}${I.chev}</a>
         ${care ? `<div class="ce-care">${care}</div>` : ''}
         <a class="extlink" href="#/envies">${esc(F('Mes envies'))}${I.chev}</a>
+        <label class="extlink ce-joue"><span><b>${esc(F('Je joue aussi'))}</b><span class="small">${esc(F('Affiche « Mes decks » dans Ma collection'))}</span></span><input type="checkbox" class="ctr-sw" role="switch" data-ce="joue"${S.joue || myDecks.length ? ' checked' : ''}${myDecks.length ? ' disabled' : ''}></label>
         ${typeof openFaceSheet === 'function' ? `<button type="button" class="extlink ce-face" data-ce="face">${esc(F('Affichage'))} : ${esc(F((FACES.find(x => x[0] === curFace()) || ['', ''])[1]))}${I.chev}</button>` : ''}
       </div>
       ${typeof importBox === 'function' ? importBox() : ''}`);
@@ -414,7 +415,7 @@
 
   /* ---------- Actions ---------- */
   document.addEventListener('click', e => {
-    const el = e.target.closest && e.target.closest('[data-ce]'); if (!el || el.tagName === 'SELECT') return;
+    const el = e.target.closest && e.target.closest('[data-ce]'); if (!el || el.tagName === 'SELECT' || el.tagName === 'INPUT') return;
     const a = el.dataset.ce;
     if (a === 'game') goGame(el.dataset.v);
     else if (a === 'group') { V.group = el.dataset.v; keep(); render(); }
@@ -433,7 +434,7 @@
     else if (a === 'clear') { e.preventDefault(); V.q = ''; const q = document.getElementById('ce-q'); if (q) { q.value = ''; q.focus(); } redrawList(); }
     else if (a === 'reset') { V.q = ''; V.f = { lang: '', cond: '', grade: '', rev: false, sell: false }; const q = document.getElementById('ce-q'); if (q) q.value = ''; redrawList(); }
   });
-  document.addEventListener('change', e => { if (e.target.id === 'ce-sort') { V.sort = e.target.value; keep(); redrawList(); } });
+  document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.ce === 'joue') { S.joue = e.target.checked; saveS(); const sg = document.querySelector('#app .ce-seg'); if (sg) sg.parentElement.outerHTML = seg(); return; } if (e.target.id === 'ce-sort') { V.sort = e.target.value; keep(); redrawList(); } });
   let typing = 0;
   document.addEventListener('input', e => {
     if (e.target.id !== 'ce-q') return;
