@@ -228,7 +228,7 @@
     const w = norm(st.q).split(/\s+/).filter(Boolean);
     const hay = it => norm([it.name, it.team, it.year, it.brand, it.set, it.num, it.par, it.ser, SPORT[it.sp], tags(it).join(' '), it.note].map(x => s(x)).join(' '));
     const hits = w.length ? mine().filter(it => { const h = hay(it); return w.every(x => h.includes(x)); }) : [];
-    return `<div class="top"><h1 class="title">${F('Recherche')}</h1>${faceSwitch()}</div><div class="pad sp-gc">${gameChips()}</div>
+    return `<div class="top"><h1 class="title">${F('Recherche')}</h1>${faceSwitch()}</div><div class="pad gc-row">${gameChips()}</div>
       <form class="pad row" style="gap:8px" data-sp-form="base" autocomplete="off"><input class="fld" id="spq" value="${esc(st.q)}" placeholder="${esc(F('Joueur, carte, série…'))}" enterkeyhint="search" maxlength="80" aria-label="${esc(F('Chercher une carte de sport'))}" style="flex:1"><button class="btn primary" type="submit">${F('Chercher')}</button></form>
       <div id="spbase">${baseHtml()}</div>
       <div id="spres">${searchResults(hits, w.length)}</div><div style="height:20px"></div>${tabs('recherche')}`;
