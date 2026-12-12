@@ -395,19 +395,28 @@
   }
   // Ligne d'une carte de la base : petite image quand elle existe, nom, ce qui la distingue (liste compacte, pas de grandes tuiles vides)
   const baseRow = c => `<a class="line" href="#/sport/base/${encodeURIComponent(c.id)}"><span class="thumb"><span class="cimg sp-cs"><img src="${esc(csImg(c.id))}" alt="" loading="lazy" data-sp-noimg><span class="ph sp-ph">${SP_ICON}</span></span></span><span class="mid"><b>${esc(c.nom)}</b><span>${esc(findLine(c))}</span></span><span class="chev" aria-hidden="true">›</span></a>`;
+  const baseTile = c => `<a class="tile" href="#/sport/base/${encodeURIComponent(c.id)}"><div class="cimg sp-img"><img src="${esc(csImg(c.id))}" alt="${esc(c.nom)}" loading="lazy"></div><span class="nm">${esc(c.nom)}</span><span class="mt">${esc(findLine(c))}</span></a>`;
+  // Quelles cartes ont une image dans la base (les images ne comptent pas dans le quota, le serveur les garde 1 jour)
+  const HASIMG = new Map();
+  const hasImg = id => HASIMG.has(id) ? Promise.resolve(HASIMG.get(id)) : new Promise(res => { const i = new Image(); i.onload = () => { HASIMG.set(id, i.naturalWidth > 0); res(i.naturalWidth > 0); }; i.onerror = () => { HASIMG.set(id, false); res(false); }; i.src = csImg(id); });
   function baseHtml() {
     const g = st.base;
     if (!g) return `<div class="pad small" style="margin-top:10px">${F('Tape un joueur, et si tu peux l’année ou la série, puis Chercher.')}</div>`;
     if (g.wait) return `<div class="pad small" role="status" style="margin-top:10px">${F('Recherche…')}</div>`;
     if (g.err) return `<div class="pad small" style="margin-top:10px">${esc(g.err)}</div>`;
     if (!g.list.length) return `<div class="pad small" style="margin-top:10px">${F('Aucune carte trouvée. Essaie avec moins de mots.')}</div><div class="pad" style="margin-top:14px">${ebaySearchBox(g.q)}</div>`;
-    return `<div class="sect between"><h2 class="h2">${F('Toutes les cartes')}</h2><span class="sub">${esc(pl(g.total, tr('carte'), tr('cartes')))}</span></div><div class="list sp-found sp-base">${g.list.map(baseRow).join('')}</div>
+    // Les cartes avec image d'abord, en tuiles ; les autres repliées dessous (choix de Jérémie, 12/12)
+    const avec = g.list.filter(c => HASIMG.get(c.id)), sans = g.list.filter(c => !HASIMG.get(c.id));
+    const liste = `<div class="list sp-found sp-base">${sans.map(baseRow).join('')}</div>`;
+    return `<div class="sect between"><h2 class="h2">${F('Toutes les cartes')}</h2><span class="sub">${esc(pl(g.total, tr('carte'), tr('cartes')))}</span></div>
+      ${avec.length ? `<div class="grid">${avec.map(baseTile).join('')}</div>` : ''}
+      ${sans.length ? (avec.length ? `<details class="sp-plus"><summary class="pad">${esc(F('Voir les {0} autres cartes, sans image', sans.length))}</summary>${liste}</details>` : liste) : ''}
       ${g.total > g.list.length ? `<div class="pad small" style="margin-top:10px">${F('Ajoute l’année ou la série pour affiner.')}</div>` : ''}`;
   }
   async function baseSearch(q) {
     q = String(q || '').replace(/\s+/g, ' ').trim(); st.q = q;
     if (q.length < 3) { st.base = { q, err: F('Tape au moins 3 lettres.') }; }
-    else { st.base = { q, wait: true }; const b = document.getElementById('spbase'); if (b) b.innerHTML = baseHtml(); const r = await apiSearch(q); if (!st.base || st.base.q !== q) return; st.base = Object.assign({ q }, r); }
+    else { st.base = { q, wait: true }; const b = document.getElementById('spbase'); if (b) b.innerHTML = baseHtml(); const r = await apiSearch(q); if (r.list) await Promise.all(r.list.map(c => hasImg(c.id))); if (!st.base || st.base.q !== q) return; st.base = Object.assign({ q }, r); }
     const b = document.getElementById('spbase'); if (b) b.innerHTML = baseHtml();
   }
   // Pas d'image dans la base : photo d'une annonce eBay en cours pour cette carte, affichée en direct (jamais gardée),

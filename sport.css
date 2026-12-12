@@ -53,3 +53,7 @@ button.line.sp-grp { width: 100%; font: inherit; color: inherit; text-align: lef
 @media (min-width: 900px) { .sp-base { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; }
   .sp-base .line { min-width: 0; }
   .sp-base .line .mid { min-width: 0; } }
+.sp-plus { margin-top: 14px; }
+.sp-plus > summary { cursor: pointer; font-weight: 600; font-size: var(--t-m); list-style: none; color: var(--gain); padding-top: 4px; padding-bottom: 8px; }
+.sp-plus > summary::-webkit-details-marker { display: none; }
+.sp-plus[open] > summary { color: inherit; }
