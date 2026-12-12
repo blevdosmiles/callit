@@ -225,7 +225,8 @@
     const [c, cs0] = t, cs = cs0.map(x => ({ ...x, nom: (speciesName(+x.dex) || speciesName(x.dex) || '').replace(/[- ](ex|gx|v|vmax|vstar)$/i, '') })) // « Terapagos-ex », « Zéroïd GX » dans la table des espèces.filter(x => x.nom);
     if (!cs.length) return '';
     const h = hache(c.key), src = `${esc(tr('Source :'))} <a href="${esc(C.url || '')}" target="_blank" rel="noopener">${esc(tr('liste des caméos de RotomAmiti'))}</a>`;
-    const mur = murCarte(c).replace('class="dc-mur"', 'class="dc-mur dc-mur-tip"').replace('</a>', zoomTip() + '</a>');
+    // La pastille « Reste appuyé pour zoomer » reste là tant que la personne n'a jamais zoomé (12/12/2026, Jérémie : « faut faire comprendre qu'ils peuvent zoomer »)
+    const mur = load('loupeVue', false) ? murCarte(c) : murCarte(c).replace('class="dc-mur"', 'class="dc-mur dc-mur-tip"').replace('</a>', zoomTip() + '</a>');
     if (cs.length === 1) {
       const x = cs[0], n = camNote(x.note), autres = (C.d[x.dex] || []).filter(kk => kk !== c.key && ok(BYKEY.get(kk))).length;
       const titre = F(n ? n[1] : CAM_UN[h % CAM_UN.length], x.nom);
@@ -328,7 +329,9 @@
      temps, la carte ne penche plus et la page ne défile plus ; en lâchant, la loupe disparaît et la fiche ne s'ouvre pas. */
   const LZ = 3, LT = 360;
   let lp = null;
-  const lpFin = () => { if (!lp) return; clearTimeout(lp.t); if (lp.el) { lp.el.remove(); lp.mur.classList.remove('dc-loupant'); lp.mur._glisse = true; const m = lp.mur; setTimeout(() => { m._glisse = false; }, 80); } lp = null; };
+  // Après le premier zoom, la pastille s'en va partout (une fois le doigt levé, pour que la carte ne bouge pas sous le doigt)
+  const sansPastille = () => document.querySelectorAll('.dc-mur-tip').forEach(m => { m.classList.remove('dc-mur-tip'); const t = m.querySelector('.dc-ztip'); if (t) t.remove(); });
+  const lpFin = () => { if (!lp) return; clearTimeout(lp.t); if (lp.el) { setTimeout(sansPastille, 250); lp.el.remove(); lp.mur.classList.remove('dc-loupant'); lp.mur._glisse = true; const m = lp.mur; setTimeout(() => { m._glisse = false; }, 80); } lp = null; };
   function lpPlace(x, y) {
     if (!lp.img.isConnected) { lpFin(); return; } // le fil s'est redessiné entre-temps
     const r = lp.img.getBoundingClientRect(), D = lp.el.offsetWidth;
@@ -348,7 +351,9 @@
       el.style.backgroundImage = `url("${(img.currentSrc || img.src).replace(/"/g, '%22')}")`;
       document.body.appendChild(el); lp.el = el; mur.classList.add('dc-loupant');
       mur.querySelectorAll('.so-tilt').forEach(t => { t.style.transform = ''; });
-      lpPlace(lp.x, lp.y); if (navigator.vibrate) try { navigator.vibrate(8); } catch (er) { /* rien */ }
+      lpPlace(lp.x, lp.y);
+      if (!load('loupeVue', false)) save('loupeVue', true);
+      if (navigator.vibrate) try { navigator.vibrate(8); } catch (er) { /* rien */ }
     }, LT);
   }, true);
   window.addEventListener('pointermove', e => {

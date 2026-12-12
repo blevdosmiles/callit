@@ -201,3 +201,6 @@ details.qz-recap .qz-fiche { background: var(--soft); margin: 0 0 12px; }
 .qz-fiche .qz-anec-info { padding: 12px 16px; }
 .qz-anec-mini img { width: 40px; height: 40px; image-rendering: pixelated; }
 @media (max-width: 899px) { .qz-cadre:has(> .qz-anec) { aspect-ratio: auto; height: 200px; width: min(300px, 80vw); } .qz-anec img { width: auto; height: 120px; } }
+/* Première question caméo : la pastille qui dit qu'on peut zoomer (disparaît après le premier zoom) */
+.qz-ztip { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); max-width: 90%; padding: 5px 10px; border-radius: 999px; background: rgba(10, 9, 14, .62);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #f4f2ee; font-size: 12px; font-weight: 500; line-height: 1.25; text-align: center; white-space: nowrap; pointer-events: none; }
