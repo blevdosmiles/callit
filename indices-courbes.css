@@ -4,10 +4,10 @@
 .ix-chart { grid-area: chart; }
 /* Carte n° 1 sur sa petite nébuleuse */
 .ix-top { grid-area: top; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--ink); align-self: start; }
-.ix-st { position: relative; isolation: isolate; overflow: hidden; display: block; border-radius: var(--r-s); background: #0d0b1a; padding: 12px 11px; }
-.ix-big { position: relative; z-index: 1; display: block; transform: rotate(-2deg); transform-origin: 50% 60%; }
+.ix-st { position: relative; isolation: isolate; overflow: hidden; display: block; border-radius: var(--r-s); background: #0d0b1a; padding: 14px 0 16px; }
+.ix-big { position: relative; z-index: 1; display: block; width: 74%; margin: 0 auto; transform: rotate(-2deg); transform-origin: 50% 60%; }
 .ix-big .cimg { border-radius: 6px; padding: 0; background: transparent; box-shadow: 0 12px 24px -12px rgba(0,0,0,.6); }
-.ix-big .badge, .ix-big .fallback { display: none; }
+.ix-big .cimg .badge, .ix-big .cimg .fallback { display: none; }
 .ix-topn { font-size: var(--t-s); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
 .ix-txt { display: flex; flex-direction: column; gap: 6px; }
 .ix-chart { min-height: 150px; }
