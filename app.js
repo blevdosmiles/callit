@@ -7017,12 +7017,12 @@ function introGo(d) {
   if (INTRO_ANIM === 'A') a = corps.animate([{ transform: 'perspective(1000px) rotateY(0deg)', opacity: 1 }, { transform: `perspective(1000px) rotateY(${-90 * d}deg)`, opacity: .3 }], { duration: 240, easing: 'cubic-bezier(.55,0,.8,.3)', fill: 'forwards' });
   else if (INTRO_ANIM === 'B') {
     introWarp(d);
-    if (fond) fond.animate([{ transform: fond.style.transform || 'none', opacity: 1 }, { transform: `scale(${d > 0 ? 2.2 : .6})`, opacity: .35 }], { duration: 380, easing: 'cubic-bezier(.5,0,.9,.4)', fill: 'forwards' });
-    a = corps.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: `scale(${d > 0 ? 2.4 : .4})`, opacity: 0 }], { duration: 340, easing: 'cubic-bezier(.55,0,.9,.5)', fill: 'forwards' });
+    if (fond) fond.animate([{ transform: fond.style.transform || 'none', opacity: 1 }, { transform: `scale(${d > 0 ? 1.25 : .85})`, opacity: .6 }], { duration: 320, easing: 'cubic-bezier(.5,0,.9,.4)', fill: 'forwards' });
+    a = corps.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: `scale(${d > 0 ? 1.15 : .9})`, opacity: 0 }], { duration: 260, easing: 'cubic-bezier(.55,0,.9,.5)', fill: 'forwards' });
   } else {
     const its = [...corps.querySelectorAll('.in-h, .in-sub, .in-li, .in-jeu, .in-search, .chip, .in-compte')];
-    its.forEach((el, i) => { const [x, y, r] = introVol(i, d, .6); el.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${x}px, ${y}px) rotate(${r}deg) scale(.8)`, opacity: 0 }], { duration: 220, delay: Math.min(i, 10) * 12, easing: 'ease-in', fill: 'forwards' }); });
-    a = corps.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 200 + Math.min(its.length, 10) * 14 });
+    its.forEach((el, i) => { const [x, y, r] = introVol(i, d, .45); el.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${x}px, ${y}px) rotate(${r}deg) scale(.85)`, opacity: 0 }], { duration: 380, delay: Math.min(i, 10) * 18, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'forwards' }); });
+    a = corps.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 380 + Math.min(its.length, 10) * 18 });
   }
   a.onfinish = suite;
 }
@@ -7031,21 +7031,20 @@ function introWarp(d) {
   const c = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
   c.className = 'in-warp'; c.width = W * dpr; c.height = H * dpr; document.body.appendChild(c);
   const g = c.getContext('2d'); g.scale(dpr, dpr);
-  const cx = W / 2, cy = H * .42, N = 260, T = 1050, t0 = performance.now();
+  const cx = W / 2, cy = H * .42, N = 70, T = 750, t0 = performance.now();
   const st = Array.from({ length: N }, () => ({ a: Math.random() * Math.PI * 2, r: 6 + Math.random() * Math.hypot(W, H) * .45, w: .6 + Math.random() * 1.6, v: .6 + Math.random() * .8, h: Math.random() < .25 }));
   const vit = t => Math.sin(Math.PI * Math.min(1, t)) ** 1.6; // 0 → max → 0
   let r0 = 0;
   const pas = now => {
     const t = (now - t0) / T; if (t >= 1) { c.remove(); return; }
-    const v = vit(t), dr = (d > 0 ? 1 : -1) * v * 55;
+    const v = vit(t), dr = (d > 0 ? 1 : -1) * v * 14;
     g.clearRect(0, 0, W, H);
-    g.fillStyle = `rgba(210,240,255,${(.10 * v).toFixed(3)})`; g.fillRect(0, 0, W, H); // léger éclat au plus vite
     for (const s of st) {
       const r1 = s.r, r2 = Math.max(1, s.r + dr * s.v * (s.r / 140 + .3));
       s.r = r2; if (s.r > Math.hypot(W, H)) s.r = 4 + Math.random() * 30; if (s.r < 2) s.r = Math.hypot(W, H) * .6;
       const x1 = cx + Math.cos(s.a) * r1, y1 = cy + Math.sin(s.a) * r1, x2 = cx + Math.cos(s.a) * r2, y2 = cy + Math.sin(s.a) * r2;
-      g.strokeStyle = s.h ? `rgba(76,201,138,${(.25 + .7 * v).toFixed(2)})` : `rgba(255,255,255,${(.25 + .75 * v).toFixed(2)})`;
-      g.lineWidth = s.w * (.6 + Math.min(1.4, s.r / 300)); g.lineCap = 'round';
+      g.strokeStyle = `rgba(255,255,255,${(.35 * v).toFixed(2)})`;
+      g.lineWidth = .8; g.lineCap = 'round';
       g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
     }
     requestAnimationFrame(pas);
@@ -7061,11 +7060,14 @@ function introEnter(d, avant) {
   const corps = document.querySelector('.intro .in-corps'), fond = document.querySelector('.intro .in-fond'); if (!corps) return;
   if (INTRO_ANIM === 'A') corps.animate([{ transform: `perspective(1000px) rotateY(${90 * d}deg)`, opacity: .3 }, { transform: 'perspective(1000px) rotateY(0deg)', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1.15)' });
   else if (INTRO_ANIM === 'B') {
-    if (fond) fond.animate([{ transform: `scale(${d > 0 ? .55 : 2})`, opacity: 0, filter: 'brightness(1.8)' }, { transform: fond.style.transform || 'none', opacity: 1, filter: 'brightness(1)' }], { duration: 900, easing: 'cubic-bezier(.1,.7,.2,1)' });
-    corps.animate([{ transform: `scale(${d > 0 ? .35 : 2.2})`, opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 620, delay: 80, easing: 'cubic-bezier(.15,.75,.2,1)', fill: 'backwards' });
+    if (fond) fond.animate([{ transform: `scale(${d > 0 ? 1 : 1.3})`, opacity: 0 }, { transform: fond.style.transform || 'none', opacity: 1 }], { duration: 600, easing: 'cubic-bezier(.1,.7,.2,1)' });
+    corps.animate([{ transform: `scale(${d > 0 ? .9 : 1.1})`, opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 420, delay: 80, easing: 'cubic-bezier(.15,.75,.2,1)', fill: 'backwards' });
   } else {
     const its = [...corps.querySelectorAll('.in-h, .in-sub, .in-li, .in-jeu, .in-search, .chip, .in-compte')];
-    its.forEach((el, i) => { const [x, y, r] = introVol(i + 3, d, 1); el.animate([{ transform: `perspective(700px) translate(${x}px, ${y}px) rotate(${r}deg) rotateY(${r * 2}deg) scale(.7)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, delay: i * 40, easing: 'cubic-bezier(.2,.9,.25,1.12)', fill: 'backwards' }); });
+    its.forEach((el, i) => { // trajet en courbe : le point du milieu est tourné de 45° par rapport au départ
+      const [x, y, r] = introVol(i + 3, d, .8), c = Math.cos(.8), s = Math.sin(.8), mx = Math.round((x * c - y * s) * .35), my = Math.round((x * s + y * c) * .35);
+      el.animate([{ transform: `translate(${x}px, ${y}px) rotate(${r}deg) scale(.8)`, opacity: 0 }, { transform: `translate(${mx}px, ${my}px) rotate(${r / 3}deg) scale(.95)`, opacity: .8, offset: .55 }, { transform: 'none', opacity: 1 }], { duration: 950, delay: Math.min(i, 12) * 55, easing: 'cubic-bezier(.3,.7,.35,1)', fill: 'backwards' });
+    });
   }
 }
 const calmMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
