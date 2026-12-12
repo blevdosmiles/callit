@@ -10,7 +10,6 @@
 @media (min-width: 700px) { .home-top .lv-top { display: none; } }
 @media (max-width: 374px) {
   .home-top > a.title .logo { font-size: 27px !important; }
-  .home-top > a.title .logo svg { width: 24px; height: 33px; }
   .home-top .lv-top { padding: 0 10px; }
 }
 

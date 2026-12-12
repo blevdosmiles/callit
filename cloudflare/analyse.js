@@ -201,7 +201,7 @@ h1{font:700 24px/1.15 Fraunces,Georgia,serif;margin:0}.sub{color:var(--muted);fo
 .c3t{text-align:center;margin-top:-6px}
 .ttl{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.thb{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font:16px/1 system-ui;width:40px;height:40px;padding:0;border-radius:50%}.small{font-size:13px;color:var(--muted)}.stack14{display:flex;flex-direction:column;gap:14px}.bar{position:sticky;bottom:0;margin:0 -16px -32px;padding:12px 16px max(12px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);display:flex;align-items:center;gap:12px}.bar .btn{flex:none}.foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 </style></head><body><main>
-<div class="top"><a class="logo" href="/"><span aria-hidden="true"></span><b>Call<i>It!</i></b></a><nav class="chips" aria-label="${esc(t.langue)}">${langues}</nav></div>
+<div class="top"><a class="logo" href="/"><b>Call<i>It!</i></b></a><nav class="chips" aria-label="${esc(t.langue)}">${langues}</nav></div>
 <div class="ttl"><div><h1>${esc(a.nom || t.titre)}</h1><div class="sub">${esc([a.nom ? t.titre : '', a.info].filter(Boolean).join(' · '))}</div></div><button type="button" class="chip thb" id="thb" aria-label="${esc(ta.sombre)}">☾</button></div>
 ${a.pub ? `<div class="tabs" role="tablist"><button type="button" role="tab" class="on" aria-selected="true" data-tab="app">${esc(ta.app).replace('CallIt!', 'Call<i class="it">It!</i>')}</button><button type="button" role="tab" aria-selected="false" data-tab="pub">${esc(ta.pub)}</button></div><section id="t-pub" class="stack14" hidden></section><section id="t-app" class="stack14">` : ''}
 ${c3d}

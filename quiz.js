@@ -103,15 +103,20 @@
   }
   // Caméos (Pokémon) : un Pokémon dessiné sur la carte sans en être le sujet (liste RotomAmiti, déjà dans la Recherche)
   let INV = null;
+  // Plusieurs tournures (12/12/2026, Jérémie : « fais des synonymes ») ; jamais « se cache » : la liste ne dit pas si le Pokémon est caché
+  const QCAM = [['Quel autre Pokémon apparaît sur cette carte ?', 'Quel Pokémon s’est glissé sur cette carte ?', 'Qui d’autre fait une apparition sur cette carte ?'],
+    ['Quels autres Pokémon apparaissent sur cette carte ?', 'Quels Pokémon se sont glissés sur cette carte ?', 'Qui d’autre fait une apparition sur cette carte ?']];
+  // La table des espèces écrit parfois « Farfurex de Hisui V », « Terapagos-ex » : on garde le nom seul
+  const sansForme = n => (n || '').replace(/[- ](ex|gx|v|vmax|vstar)$/i, '');
   function qCameo(key, r) {
     const c = BYKEY.get(key); if (!c || !CAMEOS) return null;
     if (!INV || INV.src !== CAMEOS) { INV = { src: CAMEOS, m: new Map() }; for (const [dex, ks] of Object.entries(CAMEOS.d)) for (const k of ks) (INV.m.get(k) || INV.m.set(k, new Set()).get(k)).add(+dex); }
     const dexs = [...(INV.m.get(key) || [])]; if (!dexs.length) return null;
-    const bonDex = dexs[Math.floor(r() * dexs.length)], bon = speciesName(bonDex); if (!bon) return null;
+    const bonDex = dexs[Math.floor(r() * dexs.length)], bon = sansForme(speciesName(bonDex)); if (!bon) return null;
     const exclus = new Set([...dexs, +c.dex]), autres = [], vus = new Set([bon]);
     const tous = Object.keys(DB.species).map(Number).filter(d => d > 0 && !exclus.has(d));
-    for (const d of melange(tous, r)) { const n = speciesName(d); if (n && !vus.has(n)) { vus.add(n); autres.push(n); } if (autres.length === 3) break; }
-    return { t: 'cameo', dex: bonDex, cartes: [c], txt: F('Quel Pokémon se cache aussi sur cette carte ?'), opts: choix(bon, autres, r), x: 1,
+    for (const d of melange(tous, r)) { const n = sansForme(speciesName(d)); if (n && !vus.has(n)) { vus.add(n); autres.push(n); } if (autres.length === 3) break; }
+    return { t: 'cameo', dex: bonDex, cartes: [c], txt: F(QCAM[dexs.length > 1 ? 1 : 0][Math.floor(r() * 3)]), opts: choix(bon, autres, r), x: 1,
       info: F('{0} apparaît sur {1}, {2}.', bon, cardName(c), setName(c.set)) };
   }
 
@@ -463,8 +468,11 @@
     return `${entete(F('Quiz'))}<div class="pad qz-gc">${gameChips()}</div><div class="pad qz-corps">${defi}${entr}${blocClassement(true)}</div>${tabs('quiz')}`;
   }
 
+  // Question caméo : tant qu'on n'a jamais zoomé, une pastille dit qu'on peut (12/12/2026, Jérémie : « pareil sur le quiz la première fois »)
+  const souris = () => !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
+  const pastilleZoom = q => q.t === 'cameo' && !load('loupeVue', false) ? `<span class="qz-ztip" aria-hidden="true">${esc(F(souris() ? 'Passe la souris sur la carte pour zoomer' : 'Reste appuyé pour zoomer'))}</span>` : '';
   function carteQ(c, q, grand) {
-    return `<div class="qz-carte${q.cache ? ' cache' : ''}">${cimg(c, { big: true, eager: true })}${q.cache ? `<span class="qz-bande" aria-hidden="true">?</span>` : ''}</div><span class="qz-loupe-ic" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></span>`;
+    return `<div class="qz-carte${q.cache ? ' cache' : ''}">${cimg(c, { big: true, eager: true })}${q.cache ? `<span class="qz-bande" aria-hidden="true">?</span>` : ''}${pastilleZoom(q)}</div><span class="qz-loupe-ic" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></span>`;
   }
   function vueQuestion() {
     const q = P.qs[P.i], rep = P.choisi !== -1, total = P.rep.reduce((s, r) => s + r.pts, 0);
@@ -567,6 +575,8 @@
       const D = Math.round(Math.min(150, r.width * .64)), R = D / 2, W = r.width * Z, H = r.height * Z;
       let x = Math.max(0, Math.min(1, (cx - r.left) / r.width)), y = Math.max(0, Math.min(1, (cy - r.top) / r.height));
       if (cache) y = Math.min(y, .89 - R / H);
+      if (!load('loupeVue', false)) save('loupeVue', true);
+      document.querySelectorAll('.qz-ztip').forEach(t => t.remove());
       if (!LP) { LP = document.createElement('div'); LP.className = 'qz-loupe'; LP.setAttribute('aria-hidden', 'true'); document.body.appendChild(LP); }
       let left = cx - R, top = doigt ? cy - D - 28 : cy - R;
       if (top < 6) top = cy + 28;

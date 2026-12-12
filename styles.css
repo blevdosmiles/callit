@@ -288,10 +288,8 @@ dialog.sheet::backdrop { background: rgba(22,22,26,.4); }
 .hp .chip { height: var(--h-s); font-size: var(--t-s); padding: 0 12px; flex: none; white-space: nowrap; }
 .hp .chip[disabled] { opacity: .4; cursor: default; }
 
-/* Logo : pastille « C! » (fin contour en sombre pour la détacher du fond) */
-:root[data-theme="dark"] .logo svg > rect { stroke: #3a3a40; stroke-width: 3; }
+/* Logo : « CallIt! » écrit seul (pastille « C! » retirée de l en-tête le 12/12/2026) */
 .logo { display: inline-flex; align-items: center; gap: .35em; font-family: var(--serif); font-weight: 700; letter-spacing: -.02em; line-height: 1; color: var(--ink); }
-.logo svg { flex: none; }
 .logo .it, .it { color: var(--gain); }
 /* « CallIt! » toujours dans la police du logo (Fraunces gras), même dans une phrase en Geist (04/12/2026) */
 .marque { white-space: nowrap; }
@@ -1326,11 +1324,11 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .ctr-trib-i { width: 74px; height: 44px; flex: none; }
 .ctr-graders.ctr-trib > span { flex: 1; min-width: 0; }
 .ctr-graders.ctr-trib b { font-size: 15px; white-space: nowrap; }
-.ctr-graders input.ctr-sw { appearance: none; -webkit-appearance: none; width: 46px; height: 28px; flex: 0 0 46px; margin: 0; border-radius: 99px; background: var(--field-line); position: relative; cursor: pointer; transition: background .15s; }
-.ctr-graders input.ctr-sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
-.ctr-graders input.ctr-sw:checked { background: var(--gain); }
-.ctr-graders input.ctr-sw:checked::after { transform: translateX(18px); }
-.ctr-graders input.ctr-sw:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
+.ctr-graders input.ctr-sw, .ce-joue input.ctr-sw { appearance: none; -webkit-appearance: none; width: 46px; height: 28px; flex: 0 0 46px; margin: 0; border-radius: 99px; background: var(--field-line); position: relative; cursor: pointer; transition: background .15s; }
+.ctr-graders input.ctr-sw::after, .ce-joue input.ctr-sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+.ctr-graders input.ctr-sw:checked, .ce-joue input.ctr-sw:checked { background: var(--gain); }
+.ctr-graders input.ctr-sw:checked::after, .ce-joue input.ctr-sw:checked::after { transform: translateX(18px); }
+.ctr-graders input.ctr-sw:focus-visible, .ce-joue input.ctr-sw:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
 
 /* « Voir les offres » sous la cote (04/12/2026, choix de Jérémie) : une barre pleine largeur qui descend aux annonces */
 .fc-offres { width: 100%; margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 14px 8px 16px; border: 0; border-radius: 14px; background: var(--ink); color: var(--bg); font: inherit; font-weight: 600; font-size: var(--t-m); text-align: left; cursor: pointer; }
@@ -1579,3 +1577,42 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .intro .rv-vit-btn, .rv-vit .btn.primary { background: #4cc98a; color: #0d1f15; }
 .rv-vit-astuce { font-size: 14px; line-height: 1.35; color: #e0e0da; }
 .rv-bas { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
+
+/* Illustrateurs : le n° 1 en vitrine (12/12/2026) */
+.ill-hero { margin: 2px 0 14px; }
+.ih-in { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 14px 16px; align-items: start; background: var(--surface); border-radius: var(--r-m); padding: 14px; }
+.ih-st { position: relative; isolation: isolate; overflow: hidden; border-radius: var(--r-s); background: #0d0b1a; padding: 14px 12px; }
+.ih-st .ih-big { position: relative; z-index: 1; }
+.ih-big { display: block; transform: rotate(-2deg); transform-origin: 50% 60%; }
+.ih-big .cimg { border-radius: 8px; box-shadow: 0 14px 28px -14px rgba(0,0,0,.55); }
+.ih-txt { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.ih-name { font-family: var(--serif); font-size: var(--t-xl); line-height: 1.15; margin: 0; }
+.ih-name a { color: var(--ink); text-decoration: none; }
+.ih-sub { margin: 0; font-size: var(--t-s); color: var(--muted); }
+.ih-max { margin: 0; font-size: var(--t-m); display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; }
+.ih-max a { color: var(--ink); font-weight: 600; text-decoration: none; }
+.ih-max span { font-size: var(--t-s); color: var(--muted); }
+.ih-max b { margin-left: 4px; }
+.ih-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.ih-row a { text-decoration: none; color: var(--ink); display: flex; flex-direction: column; gap: 4px; }
+.ih-row .cimg { border-radius: 6px; padding: 0; }
+.ih-row .badge, .ih-row .fallback { display: none; }
+.ih-row .num { font-size: var(--t-s); font-weight: 600; text-align: center; }
+.ih-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 699px) {
+  .ih-txt { display: contents; }
+  .ih-in { grid-template-columns: 128px minmax(0, 1fr); }
+  .ih-name, .ih-sub, .ih-max { grid-column: 2; }
+  .ih-in > .ih-st { grid-row: 1 / span 3; }
+  .ih-txt .ih-btns { grid-column: 1 / -1; order: 2; }
+  .ih-max { flex-direction: column; gap: 0; } .ih-max b { margin-left: 0; }
+  .ih-row { order: 1; margin-top: 4px; }
+}
+@media (min-width: 700px) {
+  .ih-in { grid-template-columns: 236px minmax(0, 1fr); gap: 24px; padding: 20px 24px; }
+  .ih-st { padding: 22px 22px; }
+  .ih-name { font-size: 30px; }
+  .ih-row { grid-column: auto; max-width: 600px; margin-top: 6px; gap: 14px; }
+  .ih-btns { margin-top: 8px; }
+}
+.ih-st .cimg { background: transparent; padding: 0; }
