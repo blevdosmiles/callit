@@ -1,0 +1,282 @@
+fr	en	de	es	it
+Illustrée par {0}.	Illustrated by {0}.	Illustriert von {0}.	Ilustrada por {0}.	Illustrata da {0}.
+De quel set vient cette carte ?	Which set is this card from?	Aus welchem Set stammt diese Karte?	¿De qué colección es esta carta?	Da quale set viene questa carta?
+Qui a illustré cette carte ?	Who illustrated this card?	Wer hat diese Karte illustriert?	¿Quién ilustró esta carta?	Chi ha illustrato questa carta?
+En quelle année est sortie cette carte ?	What year did this card come out?	In welchem Jahr erschien diese Karte?	¿En qué año salió esta carta?	In che anno è uscita questa carta?
+Quel est le numéro de cette carte ?	What is this card's number?	Welche Nummer hat diese Karte?	¿Qué número tiene esta carta?	Qual è il numero di questa carta?
+Laquelle a la plus grosse cote ?	Which one is worth more?	Welche ist mehr wert?	¿Cuál vale más?	Quale vale di più?
+{0} : {1}. {2} : {3}.	{0}: {1}. {2}: {3}.	{0}: {1}. {2}: {3}.	{0}: {1}. {2}: {3}.	{0}: {1}. {2}: {3}.
+Quel Pokémon se cache aussi sur cette carte ?	Which Pokémon is also hiding on this card?	Welches Pokémon versteckt sich auch auf dieser Karte?	¿Qué Pokémon se esconde también en esta carta?	Quale Pokémon si nasconde anche su questa carta?
+{0} apparaît sur {1}, {2}.	{0} appears on {1}, {2}.	{0} ist auf {1}, {2} zu sehen.	{0} aparece en {1}, {2}.	{0} compare su {1}, {2}.
+Il faut au moins 12 cartes de ce jeu dans ta collection.	You need at least 12 cards from this game in your collection.	Du brauchst mindestens 12 Karten dieses Spiels in deiner Sammlung.	Necesitas al menos 12 cartas de este juego en tu colección.	Servono almeno 12 carte di questo gioco nella tua collezione.
+Pas assez de cartes pour ce thème.	Not enough cards for this topic.	Nicht genug Karten für dieses Thema.	No hay suficientes cartas para este tema.	Non ci sono abbastanza carte per questo tema.
+Classement du jour	Today's leaderboard	Rangliste des Tages	Clasificación del día	Classifica del giorno
+Pour entrer au classement.	To join the leaderboard.	Um in die Rangliste zu kommen.	Para entrar en la clasificación.	Per entrare in classifica.
+Choisir un pseudo	Choose a username	Benutzernamen wählen	Elegir un apodo	Scegli un nickname
+Pour apparaître au classement.	To appear on the leaderboard.	Um in der Rangliste zu erscheinen.	Para aparecer en la clasificación.	Per comparire in classifica.
+Personne n’a encore joué aujourd’hui.	Nobody has played yet today.	Heute hat noch niemand gespielt.	Nadie ha jugado todavía hoy.	Nessuno ha ancora giocato oggi.
+Défi du jour	Daily challenge	Tagesherausforderung	Reto del día	Sfida del giorno
+{0} bonnes réponses sur {1}. Prochain défi dans {2}.	{0} right answers out of {1}. Next challenge in {2}.	{0} von {1} richtig. Nächste Herausforderung in {2}.	{0} respuestas correctas de {1}. Próximo reto en {2}.	{0} risposte giuste su {1}. Prossima sfida tra {2}.
+Voir mon résultat	See my result	Mein Ergebnis ansehen	Ver mi resultado	Vedi il mio risultato
+Partager mon score	Share my score	Meine Punkte teilen	Compartir mi puntuación	Condividi il mio punteggio
+Jouer le défi	Play the challenge	Herausforderung spielen	Jugar el reto	Gioca la sfida
+Une partie par jour. Nouveau défi dans {0}.	One game a day. New challenge in {0}.	Ein Spiel pro Tag. Neue Herausforderung in {0}.	Una partida al día. Nuevo reto en {0}.	Una partita al giorno. Nuova sfida tra {0}.
+M’entraîner	Practice	Üben	Practicar	Allenarmi
+Lancer	Start	Starten	Empezar	Inizia
+Sans limite de parties, hors classement.	Unlimited games, not ranked.	Unbegrenzt spielen, ohne Rangliste.	Partidas ilimitadas, sin clasificación.	Partite illimitate, fuori classifica.
+Quiz	Quiz	Quiz	Quiz	Quiz
+Entraînement	Practice	Übung	Práctica	Allenamento
+Quitter la partie	Quit the game	Spiel beenden	Salir de la partida	Esci dalla partita
+Raté.	Wrong.	Falsch.	Fallo.	Sbagliato.
+Points doublés.	Double points.	Doppelte Punkte.	Puntos dobles.	Punti doppi.
+Voir mon score	See my score	Meine Punkte ansehen	Ver mi puntuación	Vedi il mio punteggio
+Question difficile : points doublés.	Hard question: double points.	Schwere Frage: doppelte Punkte.	Pregunta difícil: puntos dobles.	Domanda difficile: punti doppi.
+Question {0} sur {1}	Question {0} of {1}	Frage {0} von {1}	Pregunta {0} de {1}	Domanda {0} di {1}
+Raté	Missed	Falsch	Fallo	Sbagliata
+points	points	Punkte	puntos	punti
+bonnes réponses	right answers	richtige Antworten	respuestas correctas	risposte giuste
+par réponse	per answer	pro Antwort	por respuesta	per risposta
+Rejouer	Play again	Nochmal spielen	Jugar otra vez	Gioca ancora
+Tes réponses	Your answers	Deine Antworten	Tus respuestas	Le tue risposte
+Prochain défi dans {0}.	Next challenge in {0}.	Nächste Herausforderung in {0}.	Próximo reto en {0}.	Prossima sfida tra {0}.
+CallIt! Défi du jour {0}, {1}	CallIt! Daily challenge {0}, {1}	CallIt! Tagesherausforderung {0}, {1}	CallIt! Reto del día {0}, {1}	CallIt! Sfida del giorno {0}, {1}
+Score copié	Score copied	Punkte kopiert	Puntuación copiada	Punteggio copiato
+Le quiz se joue avec les cartes des jeux de l’appli.	The quiz uses the cards of the app's games.	Das Quiz nutzt die Karten der Spiele in der App.	El quiz usa las cartas de los juegos de la app.	Il quiz usa le carte dei giochi dell'app.
+Quitter la partie ?	Quit the game?	Spiel beenden?	¿Salir de la partida?	Uscire dalla partita?
+Le défi du jour compte comme joué.	Today's challenge will count as played.	Die Tagesherausforderung zählt als gespielt.	El reto del día contará como jugado.	La sfida del giorno conterà come giocata.
+Quitter	Quit	Beenden	Salir	Esci
+Cotes	Values	Werte	Valores	Valori
+Années	Years	Jahre	Años	Anni
+Numéros	Numbers	Nummern	Números	Numeri
+Plus chère que {0}	Worth more than {0}	Mehr wert als {0}	Vale más que {0}	Vale più di {0}
+10 cartes, les mêmes pour tout le monde. Prends ton temps.	10 cards, the same for everyone. Take your time.	10 Karten, für alle gleich. Lass dir Zeit.	10 cartas, las mismas para todos. Tómate tu tiempo.	10 carte, le stesse per tutti. Prenditi il tuo tempo.
+Carte	Card	Karte	Carta	Carta
+Bonne réponse.	Right answer.	Richtig.	Respuesta correcta.	Risposta giusta.
+Ok, ça commence bien.	OK, off to a good start.	Okay, guter Anfang.	Vale, empezamos bien.	Ok, si comincia bene.
+Premier essai, première réussite.	First try, first hit.	Erster Versuch, erster Treffer.	Primer intento, primer acierto.	Primo tentativo, primo centro.
+On sent que t’as révisé.	Someone studied.	Da hat jemand gelernt.	Se nota que has estudiado.	Si vede che hai studiato.
+Échauffement réussi.	Warm-up done.	Aufwärmen geschafft.	Calentamiento superado.	Riscaldamento riuscito.
+Ça démarre fort.	Strong start.	Starker Start.	Empiezas fuerte.	Partenza col botto.
+Joli, on sent le collectionneur.	Nice, a true collector.	Schön, ein echter Sammler.	Bien, se nota el coleccionista.	Bello, si vede il collezionista.
+Pas mal pour un début.	Not bad for a start.	Nicht schlecht für den Anfang.	Nada mal para empezar.	Niente male per iniziare.
+Toi, tu connais tes classiques.	You know your classics.	Du kennst deine Klassiker.	Tú te sabes los clásicos.	Tu conosci i classici.
+Ça part bien, garde le rythme.	Good start, keep it up.	Guter Start, bleib dran.	Buen comienzo, sigue así.	Partito bene, tieni il ritmo.
+Premier point dans la poche.	First point in the bag.	Erster Punkt in der Tasche.	Primer punto en el bolsillo.	Primo punto in tasca.
+Voilà, c’est mieux.	That's more like it.	Na also, schon besser.	Eso está mejor.	Ecco, così va meglio.
+Ah, te revoilà.	Oh, there you are.	Ah, da bist du ja wieder.	Ah, ya has vuelto.	Ah, eccoti di nuovo.
+Tu t’es réveillé.	You woke up.	Du bist aufgewacht.	Te has despertado.	Ti sei svegliato.
+Ça va mieux comme ça.	Much better.	So ist es besser.	Así mejor.	Così va meglio.
+Le retour du boss.	The boss is back.	Der Boss ist zurück.	Vuelve el jefe.	Il ritorno del boss.
+On respire.	Phew.	Durchatmen.	Respiramos.	Respiriamo.
+Tu vois, quand tu veux.	See, when you want to.	Siehst du, wenn du willst.	Ves, cuando quieres.	Vedi, quando vuoi.
+Ouf, on y a cru.	Phew, we believed.	Puh, wir haben dran geglaubt.	Uf, creímos en ti.	Uff, ci abbiamo creduto.
+La remontada commence.	The comeback starts.	Die Aufholjagd beginnt.	Empieza la remontada.	Comincia la rimonta.
+Bien rattrapé.	Nice save.	Gut gerettet.	Bien recuperado.	Bel recupero.
+T’es en forme aujourd’hui.	You're on form today.	Du bist heute gut drauf.	Hoy estás en forma.	Oggi sei in forma.
+Deux de suite, ça chauffe.	Two in a row, heating up.	Zwei in Folge, es wird heiß.	Dos seguidas, esto se calienta.	Due di fila, si scalda.
+Tu dors avec tes classeurs ?	Do you sleep with your binders?	Schläfst du mit deinen Ordnern?	¿Duermes con tus carpetas?	Dormi con i tuoi raccoglitori?
+Même pas besoin de la loupe.	Didn't even need the magnifier.	Nicht mal die Lupe gebraucht.	Ni siquiera necesitaste la lupa.	Neanche servita la lente.
+Tu connais ton sujet.	You know your stuff.	Du kennst dich aus.	Sabes de lo que hablas.	Conosci la materia.
+On sent l’habitué.	Spoken like a regular.	Man merkt den Profi.	Se nota la experiencia.	Si vede l’esperto.
+Ça enchaîne.	On a roll.	Es läuft.	Encadenando.	Una dopo l’altra.
+Rien ne t’arrête.	Nothing stops you.	Nichts hält dich auf.	Nada te para.	Niente ti ferma.
+Propre, comme une carte sous sleeve.	Clean, like a sleeved card.	Sauber wie eine Karte in der Hülle.	Limpio, como una carta enfundada.	Pulito, come una carta imbustata.
+Ton classeur est fier de toi.	Your binder is proud of you.	Dein Ordner ist stolz auf dich.	Tu carpeta está orgullosa de ti.	Il tuo raccoglitore è fiero di te.
+Tu triches ou t’es juste un boss ?	Are you cheating or just a boss?	Schummelst du oder bist du einfach ein Boss?	¿Haces trampa o eres un crack?	Stai barando o sei solo un boss?
+Trois d’affilée, rien que ça.	Three in a row, no less.	Drei in Folge, einfach so.	Tres seguidas, ahí es nada.	Tre di fila, niente meno.
+Encyclopédie ambulante.	Walking encyclopedia.	Wandelndes Lexikon.	Enciclopedia andante.	Enciclopedia ambulante.
+Tu as appris le set par cœur ?	Did you learn the set by heart?	Hast du das Set auswendig gelernt?	¿Te has aprendido el set de memoria?	Hai imparato il set a memoria?
+Les autres peuvent trembler.	The others can start worrying.	Die anderen dürfen zittern.	Los demás pueden temblar.	Gli altri possono tremare.
+T’as la base de cartes dans la tête ?	Got the whole card list in your head?	Hast du die ganze Kartenliste im Kopf?	¿Tienes todas las cartas en la cabeza?	Hai tutte le carte in testa?
+Ça devient sérieux.	Things are getting serious.	Jetzt wird’s ernst.	Esto se pone serio.	Si fa sul serio.
+Le classement du jour te regarde.	Today's ranking is watching you.	Die Tageswertung schaut auf dich.	El ranking del día te mira.	La classifica di oggi ti guarda.
+On appelle ça une série.	That's what we call a streak.	Das nennt man eine Serie.	Eso se llama una racha.	Questa si chiama serie.
+Niveau gradé 10.	Grade 10 level.	Grad-10-Niveau.	Nivel grado 10.	Livello grado 10.
+Tu es tellement chaud que quand tu cliques sur une bonne réponse, ça me brûle.	You're so hot right now that every right answer burns my screen.	Du bist so heiß, dass jede richtige Antwort mich verbrennt.	Estás tan on fire que cada acierto me quema.	Sei così caldo che ogni risposta giusta mi brucia.
+{0} d’affilée. Laisse un peu de cartes aux autres.	{0} in a row. Leave some cards for the others.	{0} in Folge. Lass den anderen auch ein paar Karten.	{0} seguidas. Deja algunas cartas a los demás.	{0} di fila. Lascia qualche carta agli altri.
+{0} de suite. Je vais vérifier tes poches.	{0} in a row. I'm checking your pockets.	{0} in Folge. Ich durchsuche mal deine Taschen.	{0} seguidas. Voy a mirarte los bolsillos.	{0} di fila. Ti controllo le tasche.
+Arrête, tu vas casser le quiz.	Stop, you'll break the quiz.	Hör auf, du machst das Quiz kaputt.	Para, que vas a romper el quiz.	Basta, rompi il quiz.
+{0} d’affilée. C’est plus un quiz, c’est une démo.	{0} in a row. This isn't a quiz, it's a demo.	{0} in Folge. Das ist kein Quiz mehr, das ist eine Vorführung.	{0} seguidas. Esto ya no es un quiz, es una exhibición.	{0} di fila. Non è più un quiz, è una dimostrazione.
+Quelqu’un peut l’arrêter ?	Can somebody stop this player?	Kann den jemand stoppen?	¿Alguien puede pararlo?	Qualcuno lo fermi.
+Tu as dessiné les cartes toi-même ?	Did you draw the cards yourself?	Hast du die Karten selbst gezeichnet?	¿Dibujaste tú las cartas?	Le carte le hai disegnate tu?
+Je n’ai plus de compliments en stock.	I'm out of compliments.	Mir gehen die Komplimente aus.	Me quedo sin cumplidos.	Ho finito i complimenti.
+Légende vivante.	Living legend.	Lebende Legende.	Leyenda viviente.	Leggenda vivente.
+Le classement du jour tremble.	Today's ranking is shaking.	Die Tageswertung zittert.	El ranking del día tiembla.	La classifica di oggi trema.
+Aïe. Ça commence fort.	Ouch. What a start.	Autsch. Starker Anfang.	¡Ay! Empezamos fuerte.	Ahia. Si comincia bene…
+Petit échauffement raté.	Warm-up missed.	Aufwärmen daneben.	Calentamiento fallido.	Riscaldamento sbagliato.
+On va dire que c’était pour tester.	Let's say that was a test run.	Sagen wir, das war zum Testen.	Digamos que era para probar.	Diciamo che era per provare.
+Pas de panique, il en reste plein.	No panic, plenty left.	Keine Panik, es kommen noch viele.	Tranquilo, quedan muchas.	Niente panico, ne restano tante.
+Départ au ralenti.	Slow start.	Langsamer Start.	Arranque lento.	Partenza al rallentatore.
+Tu viens de te réveiller ?	Did you just wake up?	Gerade erst aufgewacht?	¿Te acabas de despertar?	Ti sei appena svegliato?
+Bon, on oublie celle-là.	OK, let's forget that one.	Gut, die vergessen wir.	Bueno, olvidemos esa.	Va bene, dimentichiamo questa.
+Faux départ.	False start.	Fehlstart.	Salida en falso.	Falsa partenza.
+Ça commence mal, ça finira bien.	Bad start, good finish.	Schlechter Start, gutes Ende.	Mal comienzo, buen final.	Inizio storto, finale dritto.
+Même les pros ratent la première.	Even pros miss the first one.	Selbst Profis verpassen die erste.	Hasta los pros fallan la primera.	Anche i pro sbagliano la prima.
+Aïe.	Ouch.	Autsch.	¡Ay!	Ahia.
+Tu étais si bien parti…	You were doing so well…	Du warst so gut unterwegs…	Ibas tan bien…	Stavi andando così bene…
+Même un PSA 1 a ses fans.	Even a PSA 1 has its fans.	Selbst eine PSA 1 hat Fans.	Hasta un PSA 1 tiene fans.	Anche un PSA 1 ha i suoi fan.
+Celle-là n’était pas dans ton classeur.	That one wasn't in your binder.	Die war nicht in deinem Ordner.	Esa no estaba en tu carpeta.	Quella non era nel tuo raccoglitore.
+Ça arrive aux meilleurs.	Happens to the best of us.	Passiert den Besten.	Les pasa a los mejores.	Capita ai migliori.
+Petite rayure sur le score.	A small scratch on the score.	Ein kleiner Kratzer im Punktestand.	Un pequeño rasguño en la puntuación.	Un piccolo graffio sul punteggio.
+La série s’arrête là.	The streak ends here.	Die Serie endet hier.	Se acabó la racha.	La serie finisce qui.
+Celle-là, tu ne l’as pas vue venir.	Didn't see that one coming.	Die hast du nicht kommen sehen.	Esa no la viste venir.	Questa non l’hai vista arrivare.
+Un peu trop confiant ?	A bit too confident?	Ein bisschen zu selbstsicher?	¿Demasiado confiado?	Un po’ troppo sicuro?
+On dira que c’était un test.	Let's call that a test.	Sagen wir, das war ein Test.	Digamos que era una prueba.	Diciamo che era una prova.
+Encore raté.	Missed again.	Wieder daneben.	Otra vez fallo.	Sbagliato di nuovo.
+Deux de suite, ça devient une habitude.	Two in a row, it's becoming a habit.	Zwei in Folge, das wird zur Gewohnheit.	Dos seguidas, ya es costumbre.	Due di fila, diventa un’abitudine.
+Retourne ouvrir quelques boosters.	Go open a few more boosters.	Öffne noch ein paar Booster.	Vuelve a abrir unos sobres.	Torna ad aprire qualche bustina.
+On révise ce soir ?	Study session tonight?	Heute Abend lernen?	¿Repasamos esta noche?	Ripassiamo stasera?
+Tu les choisis au hasard ?	Are you picking at random?	Rätst du einfach?	¿Las eliges al azar?	Scegli a caso?
+Ton classeur n’a rien vu.	Your binder didn't see a thing.	Dein Ordner hat nichts gesehen.	Tu carpeta no ha visto nada.	Il tuo raccoglitore non ha visto niente.
+Ça glisse, ça glisse.	Slipping, slipping.	Es rutscht, es rutscht.	Se escurre, se escurre.	Scivola, scivola.
+Concentre-toi, je crois en toi.	Focus, I believe in you.	Konzentrier dich, ich glaub an dich.	Concéntrate, creo en ti.	Concentrati, credo in te.
+Pas ton set préféré, on dirait.	Not your favourite set, it seems.	Nicht dein Lieblingsset, wie es scheint.	No es tu set favorito, parece.	Non è il tuo set preferito, sembra.
+Respire, ça va revenir.	Breathe, it'll come back.	Atme durch, das kommt wieder.	Respira, ya volverá.	Respira, tornerà.
+T’es sûr que tu y connais quelque chose à {1} ?	Sure you know anything about {1}?	Kennst du dich wirklich mit {1} aus?	¿Seguro que sabes algo de {1}?	Sicuro di intenderti di {1}?
+On va dire que tu fais exprès.	Let's say you're doing it on purpose.	Sagen wir, das ist Absicht.	Diremos que lo haces a propósito.	Diciamo che lo fai apposta.
+{0} d’affilée. Tu joues les yeux fermés ?	{0} in a row. Are you playing with your eyes closed?	{0} in Folge. Spielst du mit geschlossenen Augen?	{0} seguidas. ¿Juegas con los ojos cerrados?	{0} di fila. Giochi a occhi chiusi?
+Tu as prêté ton téléphone à ton petit frère ?	Did you lend your phone to your little brother?	Hast du dein Handy deinem kleinen Bruder geliehen?	¿Le has dejado el móvil a tu hermano pequeño?	Hai prestato il telefono al tuo fratellino?
+Je commence à m’inquiéter.	I'm starting to worry.	Ich mache mir langsam Sorgen.	Empiezo a preocuparme.	Comincio a preoccuparmi.
+{0} ratées. C’est presque un talent.	{0} misses. That's almost a talent.	{0} daneben. Das ist fast ein Talent.	{0} fallos. Casi es un talento.	{0} errori. È quasi un talento.
+Tente au hasard, on ne sait jamais.	Try a random one, you never know.	Rate einfach, man weiß nie.	Prueba al azar, nunca se sabe.	Prova a caso, non si sa mai.
+Ta collection va porter plainte.	Your collection is filing a complaint.	Deine Sammlung reicht Beschwerde ein.	Tu colección va a poner una queja.	La tua collezione farà reclamo.
+Allez, une seule bonne et on n’en parle plus.	Come on, just one right and we'll forget it.	Komm, eine richtige und wir vergessen das.	Venga, una buena y no se habla más.	Dai, una giusta e non se ne parla più.
+Tu joues bien à {1}, là ?	Is this really {1} you're playing?	Spielst du gerade wirklich {1}?	¿Seguro que esto es {1}?	Stai giocando davvero a {1}?
+Sans faute. Respect.	Perfect run. Respect.	Fehlerfrei. Respekt.	Sin fallos. Respeto.	Zero errori. Rispetto.
+On n’arrête plus le train.	This train won't stop.	Der Zug ist nicht mehr zu stoppen.	Este tren no para.	Questo treno non si ferma.
+{0} de suite. Tu fais quoi ce soir ? Rien, tu révises.	{0} in a row. Plans tonight? Studying, obviously.	{0} in Folge. Heute Abend? Lernen, klar.	{0} seguidas. ¿Planes esta noche? Estudiar, claro.	{0} di fila. Stasera? Ripassi, ovvio.
+Tes cartes devraient payer un loyer dans ta tête.	Your cards should pay rent in your head.	Deine Karten sollten Miete in deinem Kopf zahlen.	Tus cartas deberían pagarte alquiler en la cabeza.	Le tue carte dovrebbero pagarti l’affitto in testa.
+Même les illustrateurs ne savent pas tout ça.	Even the illustrators don't know all that.	Nicht mal die Illustratoren wissen das alles.	Ni los ilustradores saben tanto.	Neanche gli illustratori sanno tutto questo.
+Tu as un abonnement aux bonnes réponses ?	Do you have a subscription to right answers?	Hast du ein Abo auf richtige Antworten?	¿Tienes suscripción a las respuestas correctas?	Hai un abbonamento alle risposte giuste?
+{0} d’affilée. Je préviens la sécurité.	{0} in a row. Calling security.	{0} in Folge. Ich rufe die Security.	{0} seguidas. Llamo a seguridad.	{0} di fila. Chiamo la sicurezza.
+Là, c’est carrément gradé 10 gemme.	That's a Gem Mint 10, no doubt.	Das ist glatte Gem Mint 10.	Esto es un Gem Mint 10.	Questo è un Gem Mint 10.
+Tu as ouvert tous les boosters du monde ?	Did you open every booster on earth?	Hast du alle Booster der Welt geöffnet?	¿Has abierto todos los sobres del mundo?	Hai aperto tutte le bustine del mondo?
+Ça sent le brûlé par ici.	Something's burning around here.	Hier riecht’s verbrannt.	Huele a quemado por aquí.	Qui si sente odore di bruciato.
+Respect. Vraiment.	Respect. Seriously.	Respekt. Wirklich.	Respeto. En serio.	Rispetto. Davvero.
+Le sans-faute est en vue.	A perfect run is in sight.	Fehlerfrei in Sicht.	El pleno está a la vista.	Lo zero errori è in vista.
+Plus que {2} pour le sans-faute. Ne tremble pas.	{2} more for a perfect run. Don't shake.	Noch {2} bis fehlerfrei. Nicht zittern.	Faltan {2} para el pleno. Que no te tiemble el pulso.	Ancora {2} per lo zero errori. Non tremare.
+{2} de plus et c’est parfait. Pas de pression.	{2} more and it's perfect. No pressure.	Noch {2} und es ist perfekt. Kein Druck.	{2} más y es perfecto. Sin presión.	Ancora {2} ed è perfetto. Nessuna pressione.
+Le perfect te tend les bras.	Perfection is calling.	Die Perfektion ruft.	La perfección te espera.	La perfezione ti aspetta.
+Je retiens mon souffle. Plus que {2}.	Holding my breath. {2} to go.	Ich halte die Luft an. Noch {2}.	Contengo la respiración. Quedan {2}.	Trattengo il fiato. Ne mancano {2}.
+Toujours zéro faute. Tiens bon.	Still zero mistakes. Hold on.	Immer noch null Fehler. Halt durch.	Todavía cero fallos. Aguanta.	Ancora zero errori. Tieni duro.
+Sans faute jusqu’ici. Le classement t’attend.	Flawless so far. The ranking awaits.	Bisher fehlerfrei. Die Wertung wartet.	Sin fallos hasta ahora. El ranking te espera.	Zero errori finora. La classifica ti aspetta.
+Plus que {2}. On ne regarde pas en bas.	{2} left. Don't look down.	Noch {2}. Nicht nach unten schauen.	Quedan {2}. No mires abajo.	Ne mancano {2}. Non guardare giù.
+Un sans-faute ? Ce serait beau.	A perfect run? That would be something.	Fehlerfrei? Das wäre was.	¿Un pleno? Sería precioso.	Zero errori? Sarebbe bellissimo.
+Plus que {2} marches avant la légende.	{2} steps from legend.	Noch {2} Stufen bis zur Legende.	A {2} pasos de la leyenda.	A {2} passi dalla leggenda.
+T’as de la chance que je ne puisse pas partager ton résultat pour faire rire tes potes.	Lucky for you I can't share your score to make your friends laugh.	Zum Glück kann ich dein Ergebnis nicht teilen, sonst lachen deine Freunde.	Suerte que no puedo compartir tu resultado para que se rían tus amigos.	Per fortuna non posso condividere il tuo risultato per far ridere i tuoi amici.
+Sans faute. Je n'ai rien à ajouter, à part : respect.	Perfect score. Nothing to add except: respect.	Fehlerfrei. Mehr gibt's nicht zu sagen außer: Respekt.	Sin fallos. No hay nada que añadir salvo: respeto.	Zero errori. Non ho altro da aggiungere, solo: rispetto.
+10 sur 10. Tu as appris les cartes par cœur ou quoi ?	10 out of 10. Did you learn the cards by heart or what?	10 von 10. Hast du die Karten auswendig gelernt oder was?	10 de 10. ¿Te has aprendido las cartas de memoria o qué?	10 su 10. Hai imparato le carte a memoria o cosa?
+Perfect. Envoie ton score, il faut que tout le monde voie ça.	Perfect. Share your score, everyone needs to see this.	Perfekt. Teil deinen Score, das müssen alle sehen.	Perfecto. Comparte tu puntuación, todo el mundo tiene que ver esto.	Perfetto. Condividi il punteggio, devono vederlo tutti.
+Gros score. Le perfect, c'est pour demain.	Big score. The perfect run is for tomorrow.	Starker Score. Fehlerfrei dann morgen.	Gran puntuación. El perfecto, mañana.	Gran punteggio. Il perfetto è per domani.
+Pas loin du sans-faute. Tu sens que ça chauffe ?	Close to perfect. Can you feel the heat?	Knapp an fehlerfrei vorbei. Spürst du, wie's heiß wird?	Casi sin fallos. ¿Notas cómo quema?	Quasi zero errori. Senti che scotta?
+Expert validé. Ou presque.	Expert confirmed. Almost.	Experte bestätigt. Fast.	Experto confirmado. Casi.	Esperto confermato. Quasi.
+Plus de bonnes que de ratées, on prend.	More right than wrong, we'll take it.	Mehr richtig als falsch, das nehmen wir.	Más aciertos que fallos, lo aceptamos.	Più giuste che sbagliate, ci sta.
+Pas mal du tout. Encore un effort et tu fais peur.	Not bad at all. A bit more and you'll be scary.	Gar nicht schlecht. Noch ein bisschen und du machst Angst.	Nada mal. Un poco más y darás miedo.	Niente male. Ancora uno sforzo e fai paura.
+Solide. Ton classeur peut être fier de toi.	Solid. Your binder can be proud of you.	Solide. Dein Album kann stolz auf dich sein.	Sólido. Tu carpeta puede estar orgullosa de ti.	Solido. Il tuo raccoglitore può essere fiero di te.
+Moitié-moitié. Le verre est à moitié plein, non ?	Half and half. Glass half full, right?	Halbe-halbe. Das Glas ist halb voll, oder?	Mitad y mitad. El vaso está medio lleno, ¿no?	Metà e metà. Il bicchiere è mezzo pieno, no?
+Ça passe juste. Demain on vise plus haut.	Just about. Tomorrow we aim higher.	Knapp geschafft. Morgen zielen wir höher.	Por los pelos. Mañana apuntamos más alto.	Appena sufficiente. Domani puntiamo più in alto.
+Pas ouf, pas nul. Le juste milieu.	Not great, not bad. Right in the middle.	Nicht toll, nicht schlecht. Genau die Mitte.	Ni genial ni fatal. Justo en medio.	Né bene né male. La giusta via di mezzo.
+Aïe. On va dire que c'était un échauffement.	Ouch. Let's call it a warm-up.	Autsch. Sagen wir, das war zum Aufwärmen.	Ay. Digamos que era un calentamiento.	Ahi. Diciamo che era un riscaldamento.
+Dur. Ressors tes classeurs et révise un peu.	Tough one. Get your binders out and study a bit.	Hart. Hol deine Alben raus und lern ein bisschen.	Duro. Saca tus carpetas y repasa un poco.	Dura. Tira fuori i raccoglitori e ripassa un po'.
+T'as de la chance que je ne puisse pas partager ton résultat pour faire rire tes potes.	Lucky for you I can't share your score to make your friends laugh.	Glück gehabt, dass ich dein Ergebnis nicht teilen kann, damit deine Freunde lachen.	Suerte que no puedo compartir tu resultado para que se rían tus amigos.	Ti va bene che non posso condividere il tuo risultato per far ridere i tuoi amici.
+Tu es sûr de connaître {0} ?	Are you sure you know {0}?	Bist du sicher, dass du {0} kennst?	¿Seguro que conoces {0}?	Sei sicuro di conoscere {0}?
+Bon. On efface tout et on recommence demain ?	Right. Shall we wipe it and start again tomorrow?	Gut. Alles löschen und morgen nochmal?	Bueno. ¿Lo borramos todo y empezamos mañana?	Va bene. Cancelliamo tutto e ricominciamo domani?
+Même en répondant au hasard, tu faisais mieux.	Even guessing at random, you'd have done better.	Selbst mit Raten hättest du besser abgeschnitten.	Respondiendo al azar lo habrías hecho mejor.	Anche rispondendo a caso avresti fatto meglio.
+Un set	One set	Ein Set	Una colección	Un set
+Set	Set	Set	Colección	Set
+En quelle année sont sortis les premiers jeux Pokémon au Japon ?	In what year were the first Pokémon games released in Japan?	In welchem Jahr erschienen die ersten Pokémon-Spiele in Japan?	¿En qué año salieron los primeros juegos de Pokémon en Japón?	In che anno sono usciti i primi giochi Pokémon in Giappone?
+Pokémon Rouge et Vert sont sortis le 27 février 1996 sur Game Boy. Ce jour est devenu le Pokémon Day.	Pokémon Red and Green came out on 27 February 1996 on Game Boy. That day became Pokémon Day.	Pokémon Rot und Grün erschienen am 27. Februar 1996 für den Game Boy. Dieser Tag wurde zum Pokémon Day.	Pokémon Rojo y Verde salieron el 27 de febrero de 1996 en Game Boy. Ese día se convirtió en el Pokémon Day.	Pokémon Rosso e Verde sono usciti il 27 febbraio 1996 su Game Boy. Quel giorno è diventato il Pokémon Day.
+Selon son dessinateur Ken Sugimori, quel est le tout premier Pokémon créé ?	According to designer Ken Sugimori, which was the very first Pokémon created?	Welches Pokémon wurde laut Zeichner Ken Sugimori als allererstes erschaffen?	Según su diseñador Ken Sugimori, ¿cuál fue el primer Pokémon creado?	Secondo il disegnatore Ken Sugimori, qual è il primo Pokémon mai creato?
+Rhinoféros	Rhydon	Rizeros	Rhydon	Rhydon
+Bulbizarre	Bulbasaur	Bisasam	Bulbasaur	Bulbasaur
+Rhinoféros est reconnu par le Guinness des records comme le premier Pokémon créé.	Guinness World Records lists Rhydon as the first Pokémon ever created.	Guinness World Records führt Rizeros als erstes erschaffenes Pokémon.	Guinness World Records reconoce a Rhydon como el primer Pokémon creado.	Il Guinness dei primati riconosce Rhydon come il primo Pokémon creato.
+Quand les toutes premières cartes Pokémon sont-elles sorties au Japon ?	When did the very first Pokémon cards come out in Japan?	Wann erschienen die allerersten Pokémon-Karten in Japan?	¿Cuándo salieron las primeras cartas Pokémon en Japón?	Quando sono uscite le primissime carte Pokémon in Giappone?
+Octobre 1996	October 1996	Oktober 1996	Octubre de 1996	Ottobre 1996
+Février 1996	February 1996	Februar 1996	Febrero de 1996	Febbraio 1996
+Avril 1997	April 1997	April 1997	Abril de 1997	Aprile 1997
+Janvier 1999	January 1999	Januar 1999	Enero de 1999	Gennaio 1999
+Le premier set japonais est sorti le 20 octobre 1996. Les cartes en anglais n'arrivent que le 9 janvier 1999.	The first Japanese set came out on 20 October 1996. English cards only arrived on 9 January 1999.	Das erste japanische Set erschien am 20. Oktober 1996. Englische Karten kamen erst am 9. Januar 1999.	El primer set japonés salió el 20 de octubre de 1996. Las cartas en inglés no llegaron hasta el 9 de enero de 1999.	Il primo set giapponese è uscito il 20 ottobre 1996. Le carte in inglese sono arrivate solo il 9 gennaio 1999.
+Quelle société publiait les cartes Pokémon en anglais jusqu'en 2003 ?	Which company published English Pokémon cards until 2003?	Welche Firma brachte die englischen Pokémon-Karten bis 2003 heraus?	¿Qué empresa publicaba las cartas Pokémon en inglés hasta 2003?	Quale azienda pubblicava le carte Pokémon in inglese fino al 2003?
+Wizards of the Coast, l'éditeur de Magic, a publié les cartes Pokémon en anglais de 1999 à 2003.	Wizards of the Coast, the publisher of Magic, released English Pokémon cards from 1999 to 2003.	Wizards of the Coast, der Verlag von Magic, brachte die englischen Pokémon-Karten von 1999 bis 2003 heraus.	Wizards of the Coast, la editorial de Magic, publicó las cartas Pokémon en inglés de 1999 a 2003.	Wizards of the Coast, l'editore di Magic, ha pubblicato le carte Pokémon in inglese dal 1999 al 2003.
+Quel est le dernier set publié par Wizards of the Coast ?	What was the last set published by Wizards of the Coast?	Welches war das letzte Set von Wizards of the Coast?	¿Cuál fue el último set publicado por Wizards of the Coast?	Qual è l'ultimo set pubblicato da Wizards of the Coast?
+Skyridge est sorti en mai 2003, juste avant la fin du contrat de Wizards. Il n'a été imprimé qu'une fois, d'où ses prix élevés.	Skyridge came out in May 2003, just before Wizards' contract ended. It was printed only once, hence its high prices.	Skyridge erschien im Mai 2003, kurz vor dem Ende des Vertrags von Wizards. Es wurde nur einmal gedruckt, daher die hohen Preise.	Skyridge salió en mayo de 2003, justo antes del fin del contrato de Wizards. Solo se imprimió una vez, de ahí sus precios altos.	Skyridge è uscito a maggio 2003, poco prima della fine del contratto di Wizards. È stato stampato una sola volta, da qui i prezzi alti.
+Que signifie « Shadowless » pour une carte du Set de base ?	What does “Shadowless” mean for a Base Set card?	Was bedeutet „Shadowless“ bei einer Karte aus dem Grundset?	¿Qué significa «Shadowless» en una carta del Set Básico?	Cosa significa «Shadowless» per una carta del Set Base?
+Le cadre de l'illustration n'a pas d'ombre	The artwork frame has no shadow	Der Bildrahmen hat keinen Schatten	El marco de la ilustración no tiene sombra	La cornice dell'illustrazione non ha ombra
+La carte n'a pas de symbole de rareté	The card has no rarity symbol	Die Karte hat kein Seltenheitssymbol	La carta no tiene símbolo de rareza	La carta non ha simbolo di rarità
+Le Pokémon n'a pas d'ombre au sol	The Pokémon has no shadow on the ground	Das Pokémon wirft keinen Schatten	El Pokémon no tiene sombra en el suelo	Il Pokémon non ha ombra a terra
+La carte est imprimée sans holo	The card is printed without holo	Die Karte ist ohne Holo gedruckt	La carta está impresa sin holo	La carta è stampata senza holo
+Sur les premiers tirages anglais, le cadre de l'illustration n'a pas d'ombre à droite. Ces cartes sont plus rares que les Illimitées.	On the first English print runs, the artwork frame has no shadow on its right. These cards are rarer than Unlimited ones.	Bei den ersten englischen Auflagen hat der Bildrahmen rechts keinen Schatten. Diese Karten sind seltener als die Unlimited-Karten.	En las primeras tiradas inglesas, el marco no tiene sombra a la derecha. Son más raras que las Ilimitadas.	Nelle prime tirature inglesi la cornice non ha ombra a destra. Sono più rare delle Unlimited.
+Que veut dire le symbole « Édition 1 » sur une carte ?	What does the “1st Edition” symbol on a card mean?	Was bedeutet das „1. Edition“-Symbol auf einer Karte?	¿Qué significa el símbolo «1.ª Edición» en una carta?	Cosa significa il simbolo «1ª Edizione» su una carta?
+Elle vient du premier tirage du set	It comes from the set's first print run	Sie stammt aus der ersten Auflage des Sets	Viene de la primera tirada del set	Viene dalla prima tiratura del set
+C'est la première carte du set	It is the first card of the set	Es ist die erste Karte des Sets	Es la primera carta del set	È la prima carta del set
+Elle a été gagnée en tournoi	It was won in a tournament	Sie wurde in einem Turnier gewonnen	Se ganó en un torneo	È stata vinta in un torneo
+C'est une carte de démonstration	It is a demo card	Es ist eine Demokarte	Es una carta de demostración	È una carta dimostrativa
+Les cartes Édition 1 viennent du premier tirage d'un set, avant les tirages Illimités.	1st Edition cards come from a set's first print run, before the Unlimited runs.	Karten der 1. Edition stammen aus der ersten Auflage eines Sets, vor den Unlimited-Auflagen.	Las cartas 1.ª Edición vienen de la primera tirada de un set, antes de las Ilimitadas.	Le carte 1ª Edizione vengono dalla prima tiratura di un set, prima delle Unlimited.
+Comment obtenait-on la carte Pikachu Illustrator ?	How could you get the Pikachu Illustrator card?	Wie bekam man die Karte Pikachu Illustrator?	¿Cómo se conseguía la carta Pikachu Illustrator?	Come si otteneva la carta Pikachu Illustrator?
+En gagnant un concours de dessin	By winning a drawing contest	Durch den Sieg bei einem Zeichenwettbewerb	Ganando un concurso de dibujo	Vincendo un concorso di disegno
+Dans un booster	In a booster pack	In einem Booster	En un sobre	In una busta
+Avec un billet de cinéma	With a cinema ticket	Mit einer Kinokarte	Con una entrada de cine	Con un biglietto del cinema
+Avec un jeu Game Boy	With a Game Boy game	Mit einem Game-Boy-Spiel	Con un juego de Game Boy	Con un gioco Game Boy
+Elle récompensait un concours d'illustration du magazine CoroCoro en 1998. Elle n'a jamais été vendue en booster.	It was a prize in a CoroCoro magazine illustration contest in 1998. It was never sold in boosters.	Sie war 1998 ein Preis bei einem Zeichenwettbewerb des Magazins CoroCoro. Sie wurde nie in Boostern verkauft.	Era el premio de un concurso de ilustración de la revista CoroCoro en 1998. Nunca se vendió en sobres.	Era il premio di un concorso di illustrazione della rivista CoroCoro nel 1998. Non è mai stata venduta in buste.
+En février 2026, une Pikachu Illustrator notée 10 est devenue la carte la plus chère du monde. Pour combien ?	In February 2026, a grade 10 Pikachu Illustrator became the most expensive card ever. For how much?	Im Februar 2026 wurde eine Pikachu Illustrator mit Note 10 zur teuersten Karte der Welt. Für wie viel?	En febrero de 2026, una Pikachu Illustrator con nota 10 se convirtió en la carta más cara del mundo. ¿Por cuánto?	A febbraio 2026 una Pikachu Illustrator con voto 10 è diventata la carta più cara al mondo. Per quanto?
+Environ 16,5 millions $	About $16.5 million	Etwa 16,5 Millionen $	Unos 16,5 millones $	Circa 16,5 milioni $
+Environ 5 millions $	About $5 million	Etwa 5 Millionen $	Unos 5 millones $	Circa 5 milioni $
+Environ 900 000 $	About $900,000	Etwa 900.000 $	Unos 900.000 $	Circa 900.000 $
+Environ 50 millions $	About $50 million	Etwa 50 Millionen $	Unos 50 millones $	Circa 50 milioni $
+L'exemplaire PSA 10 de Logan Paul s'est vendu 16 492 000 $, un record mondial.	Logan Paul's PSA 10 copy sold for $16,492,000, a world record.	Das PSA-10-Exemplar von Logan Paul wurde für 16.492.000 $ verkauft, ein Weltrekord.	El ejemplar PSA 10 de Logan Paul se vendió por 16.492.000 $, récord mundial.	La copia PSA 10 di Logan Paul è stata venduta per 16.492.000 $, record mondiale.
+Aux États-Unis, avec quoi la carte Mew Antique était-elle offerte ?	In the US, what came with the Ancient Mew card?	Womit gab es in den USA die Karte Antikes Mew?	En Estados Unidos, ¿con qué se regalaba la carta Mew Antiguo?	Negli Stati Uniti, con cosa veniva regalata la carta Mew Antico?
+Un billet pour le film Pokémon 2000	A ticket for Pokémon The Movie 2000	Einer Kinokarte für Pokémon 2	Una entrada para Pokémon 2000	Un biglietto per il film Pokémon 2000
+Le jeu Pokémon Jaune	The game Pokémon Yellow	Dem Spiel Pokémon Gelb	El juego Pokémon Amarillo	Il gioco Pokémon Giallo
+Un menu de fast-food	A fast-food meal	Einem Fast-Food-Menü	Un menú de comida rápida	Un menù fast food
+Un abonnement à un magazine	A magazine subscription	Einem Zeitschriftenabo	Una suscripción a una revista	Un abbonamento a una rivista
+Elle était donnée avec un billet pour le film Pokémon 2000, seulement la première semaine.	It was given with a ticket for Pokémon The Movie 2000, only in the first week.	Sie gab es in der ersten Woche zu einer Kinokarte für Pokémon 2.	Se regalaba con la entrada de Pokémon 2000, solo la primera semana.	Veniva data con il biglietto di Pokémon 2000, solo la prima settimana.
+Qui est Imakuni?, qu'on voit sur plusieurs cartes ?	Who is Imakuni?, seen on several cards?	Wer ist Imakuni?, der auf mehreren Karten zu sehen ist?	¿Quién es Imakuni?, que aparece en varias cartas?	Chi è Imakuni?, che si vede su diverse carte?
+Un vrai membre de l'équipe qui crée les cartes	A real member of the team that makes the cards	Ein echtes Mitglied des Teams, das die Karten macht	Un miembro real del equipo que crea las cartas	Un vero membro del team che crea le carte
+Un personnage du dessin animé	A character from the anime	Eine Figur aus dem Anime	Un personaje del anime	Un personaggio dell'anime
+Le créateur de Pokémon	The creator of Pokémon	Der Erfinder von Pokémon	El creador de Pokémon	Il creatore dei Pokémon
+Un champion du monde	A world champion	Ein Weltmeister	Un campeón del mundo	Un campione del mondo
+C'est Tomoaki Imakuni, membre de Creatures, la société qui crée les cartes. Il chante aussi et a dessiné des cartes.	He is Tomoaki Imakuni, a member of Creatures, the company that makes the cards. He also sings and has illustrated cards.	Es ist Tomoaki Imakuni von Creatures, der Firma, die die Karten macht. Er singt auch und hat Karten gezeichnet.	Es Tomoaki Imakuni, de Creatures, la empresa que crea las cartas. También canta y ha ilustrado cartas.	È Tomoaki Imakuni, di Creatures, l'azienda che crea le carte. Canta anche e ha illustrato carte.
+Comment s'appelle le créateur de Pokémon ?	What is the name of the creator of Pokémon?	Wie heißt der Erfinder von Pokémon?	¿Cómo se llama el creador de Pokémon?	Come si chiama il creatore dei Pokémon?
+Satoshi Tajiri a fondé Game Freak, le studio qui a créé les jeux Pokémon.	Satoshi Tajiri founded Game Freak, the studio that created the Pokémon games.	Satoshi Tajiri gründete Game Freak, das Studio hinter den Pokémon-Spielen.	Satoshi Tajiri fundó Game Freak, el estudio que creó los juegos de Pokémon.	Satoshi Tajiri ha fondato Game Freak, lo studio che ha creato i giochi Pokémon.
+Quelle passion d'enfance a inspiré Pokémon à Satoshi Tajiri ?	Which childhood hobby inspired Satoshi Tajiri to create Pokémon?	Welches Kindheitshobby inspirierte Satoshi Tajiri zu Pokémon?	¿Qué afición de la infancia inspiró Pokémon a Satoshi Tajiri?	Quale passione d'infanzia ha ispirato i Pokémon a Satoshi Tajiri?
+Attraper des insectes	Catching insects	Insekten fangen	Atrapar insectos	Catturare insetti
+La pêche	Fishing	Angeln	La pesca	La pesca
+Les cartes à jouer	Playing cards	Spielkarten	Los naipes	Le carte da gioco
+Les dinosaures	Dinosaurs	Dinosaurier	Los dinosaurios	I dinosauri
+Enfant, il collectionnait les insectes : ses camarades le surnommaient « Dr Insecte ».	As a child he collected insects: other kids nicknamed him “Dr. Bug”.	Als Kind sammelte er Insekten: Andere Kinder nannten ihn „Dr. Käfer“.	De niño coleccionaba insectos: lo apodaban «Dr. Bicho».	Da bambino collezionava insetti: lo chiamavano «Dottor Insetto».
+En japonais, Sacha s'appelle Satoshi, comme le créateur de Pokémon. Et son rival Régis ?	In Japanese, Ash is called Satoshi, like Pokémon's creator. And his rival Gary?	Auf Japanisch heißt Ash Satoshi, wie der Erfinder von Pokémon. Und sein Rivale Gary?	En japonés, Ash se llama Satoshi, como el creador de Pokémon. ¿Y su rival Gary?	In giapponese Ash si chiama Satoshi, come il creatore dei Pokémon. E il suo rivale Gary?
+Shigeru, comme Shigeru Miyamoto	Shigeru, like Shigeru Miyamoto	Shigeru, wie Shigeru Miyamoto	Shigeru, como Shigeru Miyamoto	Shigeru, come Shigeru Miyamoto
+Le rival porte le prénom de Shigeru Miyamoto, le créateur de Mario, que Tajiri voyait comme un mentor.	The rival is named after Shigeru Miyamoto, the creator of Mario, whom Tajiri saw as a mentor.	Der Rivale ist nach Shigeru Miyamoto benannt, dem Erfinder von Mario, Tajiris Vorbild.	El rival lleva el nombre de Shigeru Miyamoto, creador de Mario, a quien Tajiri veía como mentor.	Il rivale porta il nome di Shigeru Miyamoto, creatore di Mario, che Tajiri vedeva come un mentore.
+Quand le dessin animé Pokémon a-t-il commencé au Japon ?	When did the Pokémon anime start in Japan?	Wann startete der Pokémon-Anime in Japan?	¿Cuándo empezó el anime de Pokémon en Japón?	Quando è iniziato l'anime Pokémon in Giappone?
+Décembre 1998	December 1998	Dezember 1998	Diciembre de 1998	Dicembre 1998
+Le premier épisode, « Pikachu, je te choisis ! », est passé le 1er avril 1997 sur TV Tokyo.	The first episode, “Pokémon, I Choose You!”, aired on 1 April 1997 on TV Tokyo.	Die erste Folge lief am 1. April 1997 auf TV Tokyo.	El primer episodio se emitió el 1 de abril de 1997 en TV Tokyo.	Il primo episodio è andato in onda il 1º aprile 1997 su TV Tokyo.
+Pourquoi l'épisode « Dennō Senshi Porygon » n'a-t-il plus jamais été diffusé ?	Why was the episode “Dennō Senshi Porygon” never aired again?	Warum wurde die Folge „Dennō Senshi Porygon“ nie wieder ausgestrahlt?	¿Por qué el episodio «Dennō Senshi Porygon» no se volvió a emitir?	Perché l'episodio «Dennō Senshi Porygon» non è mai più andato in onda?
+Ses flashs ont fait faire des malaises à des centaines d'enfants	Its flashes made hundreds of children ill	Seine Blitze lösten bei Hunderten Kindern Anfälle aus	Sus destellos provocaron ataques a cientos de niños	I suoi lampi hanno fatto stare male centinaia di bambini
+Il dévoilait un Pokémon secret	It revealed a secret Pokémon	Sie verriet ein geheimes Pokémon	Revelaba un Pokémon secreto	Rivelava un Pokémon segreto
+Il était jugé trop violent	It was judged too violent	Sie galt als zu brutal	Se consideró demasiado violento	Era giudicato troppo violento
+Sa bande-son a été perdue	Its soundtrack was lost	Ihr Ton ging verloren	Se perdió su banda sonora	La colonna sonora è andata persa
+Diffusé une seule fois le 16 décembre 1997, il a envoyé plus de 600 enfants à l'hôpital. Le dessin animé s'est arrêté quatre mois.	Aired once on 16 December 1997, it sent over 600 children to hospital. The anime stopped for four months.	Die einmal am 16. Dezember 1997 gezeigte Folge brachte über 600 Kinder ins Krankenhaus. Der Anime pausierte vier Monate.	Emitido una sola vez el 16 de diciembre de 1997, mandó a más de 600 niños al hospital. El anime paró cuatro meses.	Trasmesso una volta il 16 dicembre 1997, ha mandato più di 600 bambini in ospedale. L'anime si è fermato quattro mesi.
+Comment Mew s'est-il retrouvé dans les premiers jeux Pokémon ?	How did Mew end up in the first Pokémon games?	Wie kam Mew in die ersten Pokémon-Spiele?	¿Cómo acabó Mew en los primeros juegos de Pokémon?	Come è finito Mew nei primi giochi Pokémon?
+Un programmeur l'a ajouté en secret à la fin	A programmer secretly added it at the end	Ein Programmierer fügte es am Ende heimlich hinzu	Un programador lo añadió en secreto al final	Un programmatore l'ha aggiunto in segreto alla fine
+Il était prévu dès le début	It was planned from the start	Es war von Anfang an geplant	Estaba previsto desde el principio	Era previsto fin dall'inizio
+Nintendo l'a demandé	Nintendo asked for it	Nintendo wollte es so	Nintendo lo pidió	Nintendo l'ha chiesto
+Il est arrivé par une mise à jour	It came in an update	Es kam per Update	Llegó con una actualización	È arrivato con un aggiornamento
+Shigeki Morimoto l'a glissé dans la place libérée à la fin du développement, sans que Nintendo le sache.	Shigeki Morimoto slipped it into space freed up at the end of development, without Nintendo knowing.	Shigeki Morimoto fügte es am Ende der Entwicklung in freien Speicher ein, ohne dass Nintendo es wusste.	Shigeki Morimoto lo metió en el espacio liberado al final del desarrollo, sin que Nintendo lo supiera.	Shigeki Morimoto l'ha inserito nello spazio liberato a fine sviluppo, senza che Nintendo lo sapesse.
+D'où vient le « Pika » de Pikachu ?	Where does the “Pika” in Pikachu come from?	Woher kommt das „Pika“ in Pikachu?	¿De dónde viene el «Pika» de Pikachu?	Da dove viene il «Pika» di Pikachu?
+Le bruit d'une étincelle en japonais	The Japanese sound of a spark	Dem japanischen Laut für einen Funken	El sonido de una chispa en japonés	Il suono di una scintilla in giapponese
+Un petit animal, le pika	A small animal, the pika	Einem kleinen Tier, dem Pfeifhasen	Un animalito, el pika	Un piccolo animale, il pika
+Le nom de sa créatrice	Its creator's name	Dem Namen seiner Schöpferin	El nombre de su creadora	Il nome della sua creatrice
+Un éternuement	A sneeze	Einem Niesen	Un estornudo	Uno starnuto
+« Pika » évoque un éclair ou une étincelle. Sa créatrice Atsuko Nishida dit que la ressemblance avec l'animal pika est un hasard.	“Pika” evokes a flash or spark. Its creator Atsuko Nishida says the resemblance to the pika animal is a coincidence.	„Pika“ steht für einen Blitz oder Funken. Schöpferin Atsuko Nishida sagt, die Ähnlichkeit mit dem Pfeifhasen ist Zufall.	«Pika» evoca un destello o chispa. Su creadora Atsuko Nishida dice que el parecido con el pika es casualidad.	«Pika» evoca un lampo o una scintilla. La creatrice Atsuko Nishida dice che la somiglianza con il pika è un caso.
+Qui a dessiné Pikachu pour la première fois ?	Who first drew Pikachu?	Wer zeichnete Pikachu zum ersten Mal?	¿Quién dibujó a Pikachu por primera vez?	Chi ha disegnato Pikachu per la prima volta?
+Atsuko Nishida, de Game Freak, a dessiné Pikachu. Elle ne voulait pas en faire une souris au départ.	Atsuko Nishida of Game Freak designed Pikachu. She did not intend it to be a mouse at first.	Atsuko Nishida von Game Freak entwarf Pikachu. Eine Maus sollte es anfangs nicht sein.	Atsuko Nishida, de Game Freak, diseñó a Pikachu. Al principio no quería que fuera un ratón.	Atsuko Nishida di Game Freak ha disegnato Pikachu. All'inizio non voleva farne un topo.
+Combien de cartes compte le Set de base anglais de 1999 ?	How many cards are in the 1999 English Base Set?	Wie viele Karten hat das englische Grundset von 1999?	¿Cuántas cartas tiene el Set Básico inglés de 1999?	Quante carte conta il Set Base inglese del 1999?
+102 cartes : 69 Pokémon, 26 Dresseurs et 7 Énergies.	102 cards: 69 Pokémon, 26 Trainers and 7 Energies.	102 Karten: 69 Pokémon, 26 Trainer und 7 Energien.	102 cartas: 69 Pokémon, 26 Entrenadores y 7 Energías.	102 carte: 69 Pokémon, 26 Allenatori e 7 Energie.
+En quelle année est sorti Pokémon GO ?	In what year was Pokémon GO released?	In welchem Jahr erschien Pokémon GO?	¿En qué año salió Pokémon GO?	In che anno è uscito Pokémon GO?
+Sorti en juillet 2016, c'est l'appli la plus téléchargée sur iPhone en une première semaine.	Released in July 2016, it became the most downloaded iPhone app in its first week.	Im Juli 2016 erschienen, wurde es zur meistgeladenen iPhone-App in der ersten Woche.	Salió en julio de 2016 y fue la app de iPhone más descargada en su primera semana.	Uscito a luglio 2016, è stata l'app iPhone più scaricata nella prima settimana.
+D'après la plupart des estimations, quelle franchise a rapporté le plus d'argent au monde ?	According to most estimates, which franchise has earned the most money ever?	Welche Marke hat laut den meisten Schätzungen am meisten Geld eingebracht?	Según la mayoría de estimaciones, ¿qué franquicia ha ganado más dinero?	Secondo la maggior parte delle stime, quale franchise ha incassato di più?
+Pokémon est en tête de la plupart des classements, surtout grâce aux produits dérivés, même si les chiffres varient selon les sources.	Pokémon tops most rankings, mostly thanks to merchandise, though figures vary between sources.	Pokémon führt die meisten Ranglisten an, vor allem dank Merchandise, auch wenn die Zahlen je nach Quelle schwanken.	Pokémon encabeza la mayoría de clasificaciones, sobre todo por el merchandising, aunque las cifras varían.	Pokémon è in testa alla maggior parte delle classifiche, soprattutto grazie al merchandising, anche se le cifre variano.
+Le savais-tu ?	Did you know?	Wusstest du schon?	¿Sabías que…?	Lo sapevi?
+Anecdotes	Trivia	Wissenswertes	Curiosidades	Curiosità
+Source	Source	Quelle	Fuente	Fonte
+Anecdote	Trivia	Wissenswertes	Curiosidad	Curiosità

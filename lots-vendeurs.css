@@ -1,6 +1,7 @@
 /* « Chez un même vendeur » dans Mes envies (lots-vendeurs.js, 09/12/2026) */
 .lv-p { margin: 12px 16px 0; padding: 12px 14px 6px; }
-.lv-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+/* Titre puis, dessous, le choix Non gradées / Gradées : sur un téléphone étroit les deux ne tiennent pas sur une ligne (11/12) */
+.lv-h { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 4px; }
 .lv-h b { white-space: nowrap; font-size: var(--t-m); }
 .lv-seg { display: flex; background: var(--chip); border-radius: var(--r-pill); padding: 2px; flex: none; }
 .lv-seg button { font: inherit; font-size: var(--t-s); font-weight: 600; padding: 4px 9px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--muted); white-space: nowrap; cursor: pointer; }

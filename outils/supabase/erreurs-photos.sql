@@ -10,6 +10,10 @@ on conflict (id) do update set public = true, file_size_limit = 614400, allowed_
 drop policy if exists "erreurs mes photos" on storage.objects;
 create policy "erreurs mes photos" on storage.objects for insert to authenticated
   with check (bucket_id = 'erreurs' and (storage.foldername(name))[1] = (select auth.uid())::text and public.sl_peut());
+-- Supabase demande aussi le droit de lire ses fichiers pour pouvoir les supprimer (photo retirée si l'envoi échoue)
+drop policy if exists "erreurs mes photos lire" on storage.objects;
+create policy "erreurs mes photos lire" on storage.objects for select to authenticated
+  using (bucket_id = 'erreurs' and (storage.foldername(name))[1] = (select auth.uid())::text);
 drop policy if exists "erreurs mes photos suppr" on storage.objects;
 create policy "erreurs mes photos suppr" on storage.objects for delete to authenticated
   using (bucket_id = 'erreurs' and (storage.foldername(name))[1] = (select auth.uid())::text);

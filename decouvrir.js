@@ -32,6 +32,9 @@
   // Tirage du jour : un nombre fixe pour la journée, différent pour chaque sorte de fiche
   const jour = () => { const d = new Date(); return d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(); };
   const tirer = (liste, sel) => liste.length ? liste[(jour() * 7 + sel * 13) % liste.length] : null;
+  // Une page sur deux, on tire dans mes préférés quand il y en a (11/12/2026, « selon ce qu'ils préfèrent »)
+  const aime = c => !!(c && window.CallItSocial && CallItSocial.aime && CallItSocial.aime(c));
+  const prefere = (l, k, carteDe) => { if (k % 2) return l; const f = l.filter(x => aime(carteDe(x))); return f.length ? f : l; };
 
   /* ---------- eBay : mes envies ---------- */
   // Scellés en envie aussi (06/12/2026, Jérémie : « mettre les scellés dans les envies pour avoir les enchères »)
@@ -169,6 +172,7 @@
     let l = Object.entries(E.cartes || {}).filter(([k, ix]) => ok(BYKEY.get(k)) && ix.some(bon));
     // 2 fiches sur 3 : une erreur dont on a une vraie photo (Jérémie veut voir l'erreur sur une vraie carte)
     const lp = l.filter(([, ix]) => ix.some(aPhoto)); if (lp.length && k % 3 !== 2) l = lp;
+    l = prefere(l, k, x => BYKEY.get(x[0]));
     const t = tirer(l, 1 + 4 * k); if (!t) return '';
     const c = BYKEY.get(t[0]), ie = t[1].find(aPhoto) ?? t[1].find(bon), e = E.e[ie];
     const Z = data.zones; if (!Z) lire('zones', 'data/erreurs-zones.json');
@@ -181,7 +185,7 @@
   function ficheCameo(k = 0) {
     if (!PKM) return '';
     const C = data.cameos; if (!C) { lire('cameos', 'data/cameos.json'); return ''; }
-    const l = Object.entries(C.d || {}).map(([dex, ks]) => [dex, ks.map(k => BYKEY.get(k)).filter(ok)]).filter(([, cs]) => cs.length);
+    const l = prefere(Object.entries(C.d || {}).map(([dex, ks]) => [dex, ks.map(k => BYKEY.get(k)).filter(ok)]).filter(([, cs]) => cs.length), k, x => x[1].find(aime));
     const t = tirer(l, 2 + 4 * k); if (!t) return '';
     const [dex, cs] = t, c = cs[(jour() + k) % cs.length], nom = speciesName(+dex) || speciesName(dex);
     if (!nom) return '';
@@ -239,8 +243,21 @@
       bouton: 'Me prévenir', href: '#/sorties', part: [location.origin + location.pathname + '#/sorties', nom] });
   }
 
-  function html(redraw) {
+  const FICHES = { erreur: ficheErreur, cameo: ficheCameo, artiste: ficheArtiste, sortie: ficheSortie };
+  // opts.ordre(k) (fil « Pour toi » de social.js) : les sortes de la page k dans l'ordre des goûts ; « sorte+ » = une 2e fiche
+  // de cette sorte, tirée plus loin. Chaque fiche porte sa sorte (data-sorte) pour apprendre ce qu'on regarde.
+  function html(redraw, opts) {
     redessiner = redraw || redessiner;
+    if (opts && opts.ordre) {
+      const vus = new Set(), fiches = [];
+      for (let k = 0; k < pages; k++) for (const so of opts.ordre(k)) {
+        const s = so.replace('+', ''), h = FICHES[s] && FICHES[s](so.endsWith('+') ? k + 20 : k); if (!h) continue;
+        const cle = h.slice(0, 400); if (vus.has(cle)) continue; vus.add(cle);
+        fiches.push(h.replace('<article class="dc-fi"', `<article class="dc-fi" data-sorte="${s}" data-dcid="${s}${fiches.length}"`));
+      }
+      setTimeout(suivre, 0);
+      return `<div class="dc">${fiches.length ? blocsEbay() : ''}${fiches.join('')}${!fiches.length ? `<div class="so-vide small">${tr('Chargement…')}</div>` : ''}${fiches.length && pages < 40 ? '<div class="dc-encore" aria-hidden="true"></div>' : ''}</div>`;
+    }
     // Défilement sans fin (06/12/2026, Jérémie : « il regénère d'autres news et anecdotes ? ») : arrivé en bas, une page de plus,
     // tirée autrement (autre erreur, autre caméo, autre illustrateur, sortie suivante) ; les doublons du jour sont écartés
     const vus = new Set(), fiches = [];

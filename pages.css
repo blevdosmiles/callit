@@ -369,3 +369,7 @@ ul.tuiles .bx.vide .pico { width: 44px; height: 44px; color: var(--muted); opaci
 .corps .nb { color: var(--muted); }
 .corps .intro sup { font-size: .65em; }
 .vit .du:empty { display: none; }
+
+/* Noms très longs (énergies « GrassFirePsychicDarkness »…) : retour à la ligne au lieu de dépasser (11/12/2026) */
+.pn a { min-width: 0; overflow-wrap: anywhere; }
+.vit h1, .corps dd, .corps .intro, .cards .c { overflow-wrap: anywhere; }

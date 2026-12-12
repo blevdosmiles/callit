@@ -28,8 +28,9 @@
   const CERT = { PSA: n => 'https://www.psacard.com/cert/' + encodeURIComponent(n), CGC: n => 'https://www.cgccards.com/certlookup/' + encodeURIComponent(n) + '/' };
   const JEUX = () => Object.keys(GAMES || {});
   const nomJeu = k => (GAMES[k] && GAMES[k].name) || k;
-  const V = Object.assign({ onglet: 'decouvrir', jeu: '' }, load('salles', {}));
-  if (!load('slDcVu', false)) { V.onglet = 'decouvrir'; save('slDcVu', true); } // nouvel onglet : montré une fois à tous
+  const V = Object.assign({ onglet: 'pour', jeu: '' }, load('salles', {}));
+  // « Pour toi » devient le fil sans fin (11/12/2026) : montré une fois à tous, même à ceux qui étaient restés sur Découvrir
+  if (!load('slPourVu', false)) { V.onglet = 'pour'; save('slPourVu', true); }
   const saveV = () => save('salles', { onglet: V.onglet, jeu: V.jeu });
 
   let profil; // undefined : pas encore lu ; null : pas de profil ; { pseudo }
@@ -157,8 +158,19 @@
     const { data, error } = await c.rpc('sl_fil', { onglet, jeu_choisi: onglet === 'profil' || un ? null : V.jeu || null, avant: avant || null, qui: qui || null, un: un || null });
     if (error) throw error;
     const l = (Array.isArray(data) ? data : []).map(propre).filter(Boolean);
+    await repartition(c, l);
     await marquerAttente(c, l);
     return l;
+  }
+  // « Quel état ? » : combien de membres ont choisi chaque état (11/12/2026, Jérémie : « que sur chaque état il y ait le % »).
+  // Les votes sont publics (règle « votes visibles ») : on les lit pour les publications de la page qui en ont.
+  async function repartition(c, l) {
+    const ids = l.filter(p => qDe(p) === 'etat' && p.nb_notes > 0).map(p => p.id); if (!ids.length) return;
+    try {
+      const { data, error } = await c.from('sl_votes').select('post_id,note').in('post_id', ids).not('note', 'is', null); if (error) return;
+      const R = {}; for (const v of data || []) { const k = condDe(v.note); if (k) { const r = R[v.post_id] = R[v.post_id] || {}; r[k] = (r[k] || 0) + 1; } }
+      for (const p of l) if (R[p.id]) p._rep = R[p.id];
+    } catch (e) { /* sans la répartition, l'état moyen reste affiché */ }
   }
   // Mes publications encore retenues (contrôle automatique, puis l'équipe en cas de doute) : la mention « En vérification » n'est
   // montrée qu'à leur auteur (Jérémie, 11/12/2026). Une lecture en plus seulement quand la page contient mes publications.
@@ -188,6 +200,7 @@
       const avant = plus && fil.posts.length ? fil.posts[fil.posts.length - 1].id : null;
       let l = await page(V.onglet === 'moi' ? 'moi' : V.onglet, avant);
       if (V.onglet === 'grader') { if (!plus) mixVu = new Set(); l = melanger(l); }
+      else if (V.onglet === 'pour') l = rangPour(l);
       fil.posts.push(...l); fil.fin = l.length < 20; fil.err = '';
     } catch (e) { fil.err = tr('Le fil ne s’est pas chargé. Vérifie ta connexion.'); }
     fil.charge = false; dessiner();
@@ -259,8 +272,95 @@
   }
   const mixGeste = id => { if (V.onglet === 'grader' && !parts()[1]) compter('c', mixCat.get(String(id))); };
   const mixDepart = () => { if (mixDernier) { compter('d', mixCat.get(mixDernier)); mixDernier = ''; } };
+  /* ---------- « Pour toi » : le fil sans fin, rangé pour chacun (11/12/2026) ----------
+     Jérémie : « que les gens puissent scroller des infos à l'infini selon ce qu'ils préfèrent, un algorithme sur les
+     questions etc, en mettant toujours en premier les scans de la communauté ».
+     1) D'abord TOUTES les publications des membres (chargées 20 par 20 en descendant), rangées par une note :
+        récente (+2, baisse sur ~4 jours), question à laquelle je n'ai pas encore répondu (+3), peu de réponses (+1),
+        mes préférés (Pokémon/personnage +2, illustrateur +1,5, set +1, comme « À grader ? »), quelqu'un que je suis (+1,5),
+        goût appris pour cette sorte de publication (À grader ?, Le prix, Quel état ?, Histoire, Montrer, Salle : de -1 à +2),
+        moins si je l'ai déjà vue (-0,8 par fois, 3 au plus), déjà répondue (-2) ou à moi (-3).
+     2) Puis, sans fin, les fiches de Découvrir (erreurs, caméos, illustrateurs, sorties), dans l'ordre de ce que je regarde
+        le plus : une sorte qu'on lit, touche ou partage revient plus souvent, une sorte qu'on passe vite revient moins.
+     Tout est calculé et gardé sur le téléphone (rien n'est envoyé) ; GoatCounter compte seulement, sans nom, les vues,
+     gestes et départs par sorte (social-pour/…) pour régler les réglages de départ. */
+  const catPost = p => 'q:' + (p.kind === 'salle' ? 'salle' : qDe(p));
+  const PCATS = ['q:grader', 'q:prix', 'q:etat', 'q:histoire', 'q:montrer', 'q:salle', 'd:erreur', 'd:cameo', 'd:artiste', 'd:sortie'];
+  function poidsPour() {
+    const st = load('slPour', {}), w = {};
+    const taux = k => { const x = st[k] || {}; return ((x.c || 0) + (x.t || 0) * 0.5 + 1) / ((x.v || 0) + (x.d || 0) * 2 + 4); };
+    const vus = PCATS.reduce((a, k) => a + ((st[k] || {}).v || 0), 0), moy = PCATS.reduce((a, k) => a + taux(k), 0) / PCATS.length;
+    for (const k of PCATS) w[k] = vus < 15 ? 1 : Math.min(2, Math.max(0.5, taux(k) / moy));
+    return w;
+  }
+  function rangPour(l) {
+    const pr = prefs(), w = poidsPour(), vus = load('slVusP', {}), t0 = Date.now(), BONUS = { P: 2, I: 1.5, S: 1, D: 0 };
+    const note = p => {
+      const q = qDe(p), moi = !!(me && p.user_id === me.id), deja = !!(p.mon_vote || p.mon_prix != null), question = q !== 'montrer' && q !== 'histoire' && p.kind !== 'salle';
+      const age = (t0 - (Date.parse(p.cree) || t0)) / 864e5;
+      let n = 2 * Math.exp(-Math.max(0, age) / 4);
+      if (question && !moi && !deja) { n += 3; if ((p.oui || 0) + (p.non || 0) + (p.nb_notes || 0) + (p.prix_n || 0) < 3) n += 1; }
+      const x = classer(p, pr); n += BONUS[x.k];
+      p._why = x.k !== 'D' ? x.why : question && !moi && !deja && x.ic === '1' ? x.why : ''; p._ic = x.ic;
+      if (p.suivi) n += 1.5;
+      n += (w[catPost(p)] - 1) * 2;
+      n -= 0.8 * Math.min(3, vus[p.id] || 0);
+      if (deja) n -= 2; if (moi) n -= 3;
+      return n;
+    };
+    return l.map(p => [note(p), p]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+  }
+  // Ordre des fiches Découvrir d'une « page » k : les sortes préférées d'abord ; une sorte très aimée revient 2 fois,
+  // une sorte peu regardée une page sur deux (jamais supprimée : les goûts peuvent changer)
+  function ordreDecouvrir(k) {
+    const w = poidsPour(), S = ['erreur', 'cameo', 'artiste', 'sortie'];
+    const garde = S.filter(s => w['d:' + s] >= 0.8 || k % 2 === 0).sort((a, b) => w['d:' + b] - w['d:' + a] || (k % 2 ? -1 : 1));
+    return garde.concat(garde.filter(s => w['d:' + s] >= 1.6).map(s => s + '+'));
+  }
+  function compterPour(quoi, k) {
+    if (!k) return;
+    const st = load('slPour', {}); st[k] = st[k] || {}; st[k][quoi] = (st[k][quoi] || 0) + 1; save('slPour', st);
+    try { if (window.goatcounter && goatcounter.count) goatcounter.count({ path: 'social-pour/' + { v: 'vu', c: 'geste', t: 'lu', d: 'depart' }[quoi] + '/' + k.replace(':', '-'), title: '', event: true }); } catch (e) { /* rien */ }
+  }
+  const pourVu = new Set(), pourGeste = new Set(), pourEntree = new Map();
+  let pourDernier = null;
+  const catEl = el => el.dataset.pid ? (el._cat || '') : el.dataset.sorte ? 'd:' + el.dataset.sorte : '';
+  const idEl = el => el.dataset.pid ? 'p' + el.dataset.pid : 'd' + el.dataset.dcid;
+  document.addEventListener('click', e => {
+    if (!isHere() || V.onglet !== 'pour' || parts()[1]) return;
+    const el = e.target.closest && e.target.closest('.so-post[data-pid], .dc-fi[data-sorte]'); if (!el) return;
+    if (!e.target.closest('a, button, input, select')) return;
+    const id = idEl(el); if (pourGeste.has(id)) return; pourGeste.add(id); compterPour('c', catEl(el));
+  }, true);
+  const pourDepart = () => { if (pourDernier) { compterPour('d', catEl(pourDernier)); pourDernier = null; } };
+  document.addEventListener('visibilitychange', () => { if (document.hidden && isHere() && V.onglet === 'pour') pourDepart(); });
+  let pourObs = null;
+  function observerPour() {
+    if (pourObs) pourObs.disconnect();
+    if (V.onglet !== 'pour' || parts()[1] || !('IntersectionObserver' in window)) return;
+    const byId = new Map(fil.posts.map(p => [String(p.id), p]));
+    pourObs = new IntersectionObserver(es => es.forEach(e => {
+      const el = e.target, id = idEl(el);
+      if (e.isIntersecting) {
+        pourDernier = el; pourEntree.set(id, Date.now());
+        if (!pourVu.has(id)) { pourVu.add(id); compterPour('v', catEl(el));
+          if (el.dataset.pid) { const vus = load('slVusP', {}); vus[el.dataset.pid] = (vus[el.dataset.pid] || 0) + 1; const ks = Object.keys(vus); if (ks.length > 400) delete vus[ks[0]]; save('slVusP', vus); } }
+      } else if (pourEntree.has(id)) {
+        // lu = resté au moins 4 secondes à l'écran
+        if (Date.now() - pourEntree.get(id) >= 4000 && !pourGeste.has(id + 't')) { pourGeste.add(id + 't'); compterPour('t', catEl(el)); }
+        pourEntree.delete(id);
+      }
+    }), { threshold: 0.6 });
+    app.querySelectorAll('.so-post[data-pid]').forEach(el => { const p = byId.get(el.dataset.pid); el._cat = p ? catPost(p) : ''; pourObs.observe(el); });
+    app.querySelectorAll('.dc-fi[data-sorte]').forEach(el => pourObs.observe(el));
+    // publications : on charge la suite en arrivant en bas, puis Découvrir prend le relais
+    const bas = app.querySelector('.so-encore-p');
+    if (bas) { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); chargerFil(true); } }, { rootMargin: '600px 0px' }); io.observe(bas); }
+  }
+
   let mixObs = null;
   function observer() {
+    observerPour();
     if (mixObs) mixObs.disconnect();
     if (V.onglet !== 'grader' || parts()[1] || !('IntersectionObserver' in window)) return;
     mixObs = new IntersectionObserver(es => es.forEach(e => {
@@ -352,12 +452,20 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   // « Quel état ? » : chacun touche une note ; la moyenne s'affiche après son vote
   function blocEtat(p) {
     const moi = me && p.user_id === me.id, n = p.nb_notes || 0, mien = p.mon_vote && p.mon_vote.note != null ? +p.mon_vote.note : null;
-    const pill = p.carte && p.carte.note ? (p.carte.ctr ? `<span class="so-pill">${tr('Centrage')} <b>${esc(noteTxt(p.carte.note))}</b></span>` : `<span class="so-pill">CallIt! <b>${esc(noteTxt(p.carte.note))}</b> ${tr('max')}</span>`) : '';
+    // « Quel état ? » parle en états (11/12/2026, Jérémie : « pourquoi nous CallIt! c'est 5 alors qu'on a des états ? ») :
+    // l'état de l'Analyse (MT, NM/EX, EX/GD…) en pastilles de couleur ; jamais de note
+    // montré seulement après son vote (ou sur son post) : sinon l'avis de CallIt! oriente le vote (11/12, Jérémie)
+    const et = (moi || mien != null) && p.carte && typeof p.carte.etat === 'string' && /^[A-Z]{2}(\/[A-Z]{2})?$/.test(p.carte.etat) ? p.carte.etat : '';
+    const pill = et ? `<span class="so-pill so-pill-et" title="${esc(et.split('/').join(' / '))}" aria-label="CallIt! ${esc(et.split('/').join(' / '))}"><span class="so-pe-m">CallIt!</span>${et.split('/').map(k => `<i class="so-cdot" style="background:${COND_COL[k] || '#888'}"></i>`).join('')}</span>`
+      : '';
     const tete = `<div class="so-q"><b>${tr('Quel état ?')}</b>${pill}</div>` + parEquipe(p);
     const cm = p.note_moy != null ? condDe(p.note_moy) : '', nomC = k => (CONDS.find(c => c[0] === k) || [])[1] || k;
-    const res = n && cm ? `<div class="so-ligne"><span class="grow">${F('Avis des membres · {0} avis', n)}</span><span class="so-cdot" style="background:${COND_COL[cm]}"></span><b>${esc(nomC(cm))}</b></div>` : '';
+    const res = n && cm ? `<div class="so-ligne so-ligne-et"><span class="grow">${F('Avis des membres · {0} avis', n)}</span><span class="so-cdot" style="background:${COND_COL[cm]}"></span><b>${esc(nomC(cm))}</b></div>` : '';
     const sel = br(p.id).n != null ? br(p.id).n : mien;
-    const boutons = moi ? '' : `<div class="so-notes-e">${CONDS.map(([k, l]) => { const v = condVal(k); return `<button class="${sel === v ? 'on' : ''}" data-so="choix" data-id="${p.id}" data-t="n" data-v="${v}" aria-pressed="${sel === v}" aria-label="${esc(l)}" title="${esc(l)}"><i class="so-cdot" style="background:${COND_COL[k]}"></i>${k}</button>`; }).join('')}</div>${br(p.id).n != null && br(p.id).n !== mien ? envoi(p.id, nomC(condDe(br(p.id).n))) : ''}`;
+    // Après mon vote (ou sur ma publication) : le % des membres sous chaque état, jamais avant (pour ne pas influencer)
+    const rep = (mien != null || moi) && p._rep ? p._rep : null, tot = rep ? Object.values(rep).reduce((a, b) => a + b, 0) : 0;
+    const pc = k => tot ? Math.round(100 * (rep[k] || 0) / tot) : 0;
+    const boutons = moi && !rep ? '' : `<div class="so-notes-e${rep ? ' pct' : ''}">${CONDS.map(([k, l]) => { const v = condVal(k); return `<button class="${sel === v ? 'on' : ''}${rep && !pc(k) ? ' zero' : ''}" ${moi ? 'disabled' : `data-so="choix" data-id="${p.id}" data-t="n" data-v="${v}"`} aria-pressed="${sel === v}" aria-label="${esc(l)}${rep ? ' ' + pc(k) + ' %' : ''}" title="${esc(l)}"${rep ? ` style="--p:${pc(k)}%"` : ''}><span class="so-et"><i class="so-cdot" style="background:${COND_COL[k]}"></i>${k}</span>${rep ? `<small>${pc(k)} %</small>` : ''}</button>`; }).join('')}</div>${br(p.id).n != null && br(p.id).n !== mien ? envoi(p.id, nomC(condDe(br(p.id).n))) : ''}`;
     return tete + boutons + (mien != null || moi ? res || `<div class="so-ligne"><span class="grow">${tr('Pas encore de note')}</span></div>` : '');
   }
   function blocQuestion(p) {
@@ -396,7 +504,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     }
     const txt = p.texte ? `<p class="so-txt${qDe(p) === 'histoire' ? ' so-hist' : ''}" data-noi18n>${esc(p.texte)}</p>` : '';
     const pied = `<div class="so-acts"><button class="so-act${p.j_aime ? ' on' : ''}" data-so="aime" data-id="${p.id}" aria-pressed="${!!p.j_aime}">${p.j_aime ? '♥' : '♡'} ${p.aime}</button>${detail ? `<span class="so-act">${ICO.com} ${p.nb_com}</span>` : `<a class="so-act" href="#/salles/p/${p.id}" aria-label="${tr('Commentaires')}">${ICO.com} ${p.nb_com}</a>`}<button class="so-act so-part" data-so="partager" data-id="${p.id}" aria-label="${tr('Partager')}">${ICO.part}</button></div>`;
-    const why = !detail && V.onglet === 'grader' && p._why && !p.mon_vote ? `<div class="so-why${p._ic === '1' ? ' n' : ''}" data-noi18n><i aria-hidden="true">${p._ic}</i>${esc(p._why)}</div>` : '';
+    const why = !detail && (V.onglet === 'grader' || V.onglet === 'pour') && p._why && !p.mon_vote ? `<div class="so-why${p._ic === '1' ? ' n' : ''}" data-noi18n><i aria-hidden="true">${p._ic}</i>${esc(p._why)}</div>` : '';
     return `<article class="so-post" data-pid="${p.id}">${tete}${moi && p.attente ? ligneAttente(p) : ''}${why}${qDe(p) === 'histoire' ? `<div class="so-q"><b>${tr('Son histoire')}</b></div>` : ''}${corps}${ligneCarte(p)}${blocQuestion(p)}${txt}${suiviGrade(p, detail)}${pied}</article>`;
   }
 
@@ -575,16 +683,19 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
 
   /* ---------- Écrans ---------- */
   // « Découvrir » (05/12/2026) : cartes, histoire et bonnes affaires de mes envies, sans compte (decouvrir.js)
-  const ONGLETS = [['decouvrir', 'Découvrir'], ['pour', 'Pour toi'], ['abos', 'Suivis'], ['grader', 'À grader ?'], ['prix', 'Le prix'], ['etat', 'Quel état ?'], ['histoire', 'Histoires']];
+  const ONGLETS = [['pour', 'Pour toi'], ['abos', 'Suivis'], ['grader', 'À grader ?'], ['prix', 'Le prix'], ['etat', 'Quel état ?'], ['histoire', 'Histoires'], ['decouvrir', 'Découvrir']];
   // « Moi » n'est plus une puce du Social (05/12/2026) : c'est l'onglet « Profil » de la barre du bas (#/salles/moi)
-  if (V.onglet === 'moi') V.onglet = 'decouvrir';
+  if (V.onglet === 'moi') V.onglet = 'pour';
   function ecranFil() {
     const jeux = JEUX();
     const tete = `<div class="top">${`<button class="iconbtn dw-btn" data-act="vymenu" aria-label="${tr('Menu')}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>`}<h1 class="title grow">${tr('Social')}</h1><span class="so-beta">${tr('Bêta')}</span><button class="btn primary" data-so="publier">+ ${tr('Publier')}</button></div>`;
     const ch = `<div class="chips so-chips">${ONGLETS.map(([k, l]) => `<button class="chip${V.onglet === k ? ' on' : ''}" data-so="onglet" data-k="${k}" aria-pressed="${V.onglet === k}">${tr(l)}</button>`).join('')}${jeux.length > 1 && V.onglet !== 'decouvrir' ? `<select class="chip so-jeu" data-so="jeu" aria-label="${tr('Jeu')}"><option value="">${tr('Tous les jeux')}</option>${jeux.map(k => `<option value="${k}"${V.jeu === k ? ' selected' : ''}>${esc(nomJeu(k))}</option>`).join('')}</select>` : ''}</div>`;
     let liste;
     const dc = V.onglet === 'decouvrir' && window.CallItDecouvrir;
+    // « Pour toi » : les publications des membres d'abord, puis Découvrir sans fin (même si le fil ne se charge pas)
+    const suite = V.onglet === 'pour' && window.CallItDecouvrir && (fil.fin || fil.err) ? `<div class="so-suite">${fil.posts.length ? `<p class="so-sep small">${tr('Tu as vu toutes les publications des membres. La suite : des cartes à découvrir.')}</p>` : ''}${window.CallItDecouvrir.html(dessiner, { ordre: ordreDecouvrir })}</div>` : '';
     if (dc) liste = dc.html(dessiner);
+    else if (V.onglet === 'pour') liste = fil.posts.map(p => carteSure(p)).join('') + (fil.err && !fil.posts.length ? '' : !fil.fin ? `<div class="so-encore-p small so-vide">${tr('Chargement…')}</div>` : '') + suite;
     else if (fil.err) liste = `<div class="so-vide"><p>${esc(fil.err)}</p><button class="btn" data-so="recharger">${tr('Réessayer')}</button></div>`;
     else if (!fil.posts.length && fil.charge) liste = `<div class="so-vide small">${tr('Chargement…')}</div>`;
     else if (!fil.posts.length && V.onglet === 'moi') liste = `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`;
@@ -964,7 +1075,9 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     };
     f.click();
   }
-  window.CallItSocial = Object.assign(window.CallItSocial || {}, { photoErreur });
+  // Une carte de mes préférés (Pokémon/personnage, illustrateur ou set de ma collection et de mes envies) : pour Découvrir
+  const aime = c => { if (!c) return false; const pr = prefs(), su = sujet(c), i = ill(c); return !!((su && pr.P.has(su)) || (i && pr.I.has(i)) || (c.set && pr.S.has(c.set.id))); };
+  window.CallItSocial = Object.assign(window.CallItSocial || {}, { photoErreur, aime });
   async function envoyerPhoto(blob) {
     const c = await client(), nom = `${me.id}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.jpg`;
     const { error } = await c.storage.from('social').upload(nom, blob, { contentType: 'image/jpeg', upsert: false });
@@ -1001,6 +1114,8 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const [r, v] = await Promise.all([faceAnalyse('recto'), faceAnalyse('verso')]);
     if (!r && !v) { toast(tr('Valide d’abord les contours de ta carte.')); return; }
     info.lienP = lienAnalyse();
+    // État de l'Analyse (MT, NM/EX, EX/GD…), le même que sur l'écran Analyse : c'est lui que « Quel état ? » montre
+    try { const e = typeof ctrEtat === 'function' && typeof ctrIaFaces === 'function' ? ctrEtat(ctrIaFaces().map(x => x.j)) : null; if (e && !info.ctr) info.etat = e.code; } catch (e) { /* sans état, la note reste */ }
     feuillePublier(info, [r && { b: r, r: 'recto', fixe: true }, v && { b: v, r: 'verso', fixe: true }].filter(Boolean));
   }
   // Depuis le fil : photos d'une carte ou d'un classeur (sans la 3D)
@@ -1097,7 +1212,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
         let suspect = false;
         try { if (window.CallItControle) { const r = await CallItControle.verifier(pris.map(x => ({ b: x.b, r: x.r })), { cle: info.cle, jeu: info.jeu, libre }); suspect = !r.ok; } } catch (e) { suspect = true; }
         const noms = []; for (const x of pris) noms.push(await envoyerPhoto(x.b));
-        const carteJ = { photos: noms }; if (!libre) carteJ.roles = pris.map(x => x.r); if (info.cle) carteJ.cle = info.cle; if (info.nom || nom) carteJ.nom = (info.nom || nom).slice(0, 80); if (info.info) carteJ.info = info.info.slice(0, 120); if (info.note) carteJ.note = info.note; if (info.note && info.ctr) carteJ.ctr = 1;
+        const carteJ = { photos: noms }; if (!libre) carteJ.roles = pris.map(x => x.r); if (info.cle) carteJ.cle = info.cle; if (info.nom || nom) carteJ.nom = (info.nom || nom).slice(0, 80); if (info.info) carteJ.info = info.info.slice(0, 120); if (info.note) carteJ.note = info.note; if (info.note && info.ctr) carteJ.ctr = 1; if (info.etat && /^[A-Z]{2}(\/[A-Z]{2})?$/.test(info.etat)) carteJ.etat = info.etat;
         if (info.lienP) { const l = await Promise.race([info.lienP, new Promise(ok => setTimeout(() => ok(null), 6000))]); if (l && l.url && l.exp) carteJ.lien = { u: String(l.url).replace('://www.', '://'), e: +l.exp }; }
         const c = await client();
         if (propose) carteJ.propose = propose;
