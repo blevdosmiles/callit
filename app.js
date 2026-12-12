@@ -611,7 +611,10 @@ function coteFixe(q) {
   return '';
 }
 // Prix d'une carte : la cote CallIt! pour Pokémon ; pour les autres jeux, la tendance, sinon le prix bas
-const price = c => (!c.p ? null : PKM ? (quote(c) ? quote(c).v : null) : (c.p[1] != null ? c.p[1] : c.p[0]));
+// Autres jeux : tendance des ventes, sinon tendance en brillante (cartes qui n'existent qu'en brillante), sinon l'offre la moins chère
+const price = c => (!c.p ? null : PKM ? (quote(c) ? quote(c).v : null) : (c.p[1] != null ? c.p[1] : c.p[3] != null ? c.p[3] : c.p[0]));
+// Prix tiré de ventes (pas une simple offre) : seul compté pour classer les illustrateurs, une offre isolée peut être à 1 000 000 €
+const venteP = c => (!c.p ? 0 : PKM ? price(c) || 0 : (c.p[1] != null ? c.p[1] : c.p[3] != null ? c.p[3] : 0));
 // Une cote s'affiche arrondie : 395 €, 48 €, 3,30 € (les centimes d'une cote n'ont pas de sens)
 const roundP = v => { const a = Math.abs(v), st = a < 1 ? 0.01 : a < 10 ? 0.1 : a < 100 ? 1 : a < 1000 ? 5 : a < 10000 ? 50 : 500; return Math.round(v / st) * st; };
 function eurR(v) { if (v == null) return '—'; const cur = userCur(), r = rate(cur), x = roundP(r ? v * r : v); return money(x, r ? cur : 'EUR', Math.abs(x) >= 10 ? 0 : 2); }
@@ -762,6 +765,8 @@ const ptcgPath = c => (imgMask(c) != null && IMGS.ptcg && IMGS.ptcg[c.idx]) || n
 // 3e source (CardCorpus, base ouverte) : cartes sans image ailleurs, reliées par leur produit Cardmarket dans data/images.json
 // Carte hors base (cm_extra) : l'image CardCorpus de son produit Cardmarket (data/cm_extra_images.json, c.cc)
 const ccId = c => c.x ? c.cc || null : (imgMask(c) != null && IMGS.cc && IMGS.cc[c.idx]) || null;
+// Image prise à la main ailleurs (IMAGES_MANUELLES de outils/verifier_images.py, 12/12/2026) : lue par callitcards.com/api/image
+const urlImg = c => (!c.x && imgMask(c) != null && IMGS.url && IMGS.url[c.idx]) || null;
 // Image d'un autre set : la même carte, avec le même dessin, imprimée ailleurs. Seulement pour une carte qui n'a aucune
 // image à elle, et seulement les cas relevés dans data/images.json (alt : rang de la carte → rang de celle qui prête son image).
 const altCard = c => { const j = imgMask(c) != null && IMGS.alt ? IMGS.alt[c.idx] : null; const o = j == null ? null : CARDS[j]; return o && o !== c && o.idx === j && (imgMask(o) > 0 || ptcgPath(o) || ccId(o)) ? o : null; };
@@ -776,6 +781,7 @@ function imgOrder(c, want, force) {
   const order = [...new Set([...pref.filter(l => okL.includes(l)), ...okL])];
   if (ptcgPath(c)) order.push('ptcg');
   if (!order.length && ccId(c)) order.push('cc');
+  if (!order.length && urlImg(c)) order.push('url');
   if (!order.length && altCard(c)) order.push(...imgOrder(altCard(c), want).filter(l => l[0] !== '@').map(l => '@' + l)); // « @en » : l'image anglaise de l'autre carte
   return order.filter(l => !imgBad.has(c.key + '|' + l));
 }
@@ -784,7 +790,7 @@ function imgOrder(c, want, force) {
 const IMG_VIDE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 const imAttente = c => !PKM && c.im === 1 && !!DB && DB.imAttente === true;
 const imgSrc = (c, l, q) => (imAttente(c) ? IMG_VIDE : imgUrl(c, l, q));
-const imgUrl = (c, l, q) => l && l[0] === '@' ? imgUrl(altCard(c) || c, l.slice(1), q) : !PKM ? imAttente(c) ? 'data:,' : (q === 'high' && l === 'x' && DB.fullImage ? DB.fullImage : DB.imageBase).replace('{im}', c.im).replace('{size}', q === 'high' ? 'large' : 'normal') : l === 'ptcg' ? 'https://images.pokemontcg.io/' + ptcgPath(c) + (q === 'high' ? '_hires' : '') + '.png' : l === 'cc' ? 'https://img.cardcorpus.com/s1/' + (q === 'high' ? 960 : 480) + '/' + ccId(c) + '.avif' : DB.imageBase.replace('{lang}', l).replace('{serie}', encodeURIComponent(c.set.serie)).replace('{set}', encodeURIComponent(c.set.id)).replace('{num}', encodeURIComponent(c.num)).replace('high.webp', q + '.webp');
+const imgUrl = (c, l, q) => l && l[0] === '@' ? imgUrl(altCard(c) || c, l.slice(1), q) : !PKM ? imAttente(c) ? 'data:,' : (q === 'high' && l === 'x' && DB.fullImage ? DB.fullImage : DB.imageBase).replace('{im}', c.im).replace('{size}', q === 'high' ? 'large' : 'normal') : l === 'ptcg' ? 'https://images.pokemontcg.io/' + ptcgPath(c) + (q === 'high' ? '_hires' : '') + '.png' : l === 'cc' ? 'https://img.cardcorpus.com/s1/' + (q === 'high' ? 960 : 480) + '/' + ccId(c) + '.avif' : l === 'url' ? (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() ? 'https://callitcards.com/' : '/') + 'api/image?u=' + encodeURIComponent(urlImg(c)) : DB.imageBase.replace('{lang}', l).replace('{serie}', encodeURIComponent(c.set.serie)).replace('{set}', encodeURIComponent(c.set.id)).replace('{num}', encodeURIComponent(c.num)).replace('high.webp', q + '.webp');
 
 const COUNTRY_LANG = { FR: 'fr', BE: 'fr', LU: 'fr', MC: 'fr', IT: 'it', DE: 'de', AT: 'de', CH: 'de', ES: 'es', PT: 'pt', JP: 'ja' };
 function prefLang(c) {
@@ -1181,10 +1187,9 @@ const ICONS = {
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'
 };
 const icon = (n, w = 20) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
-/* Logo : la pastille « C! » (C blanc, ! vert) et « Call » + « It! » en vert gain */
+/* Logo : « Call » + « It! » en vert gain, sans la pastille « C! » (12/12/2026 : elle répétait le nom ; elle reste l'icône de l'appli et le favicon) */
 function logo(size = 24) {
-  const h = Math.round(size * 1.25);
-  return `<span class="logo" style="font-size:${size}px"><svg width="${h}" height="${h}" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#16161a"/><path fill="#ffffff" d="M61 60.7Q60.9 63.2 59.6 65.7Q58.3 68.1 55.9 70.1Q53.5 72.1 50.2 73.3Q46.8 74.5 42.6 74.5Q35.6 74.5 30.5 71.5Q25.5 68.5 22.7 63.3Q20 58 20 51.2Q20 46 21.6 41.7Q23.3 37.3 26.3 34.1Q29.2 30.9 33.2 29.1Q37.2 27.3 42 27.3Q45 27.3 47 27.9Q48.9 28.5 50.1 29.1Q51.2 29.7 51.9 29.7Q52.7 29.7 53.2 29.1Q53.8 28.6 54.4 28.1Q54.9 27.5 55.7 27.5Q56.3 27.5 56.7 27.9Q57.1 28.3 57.4 29.2L60.7 40.8Q60.9 41.5 60.5 42.1Q60.1 42.7 59.4 42.9Q58.6 43.1 57.9 42.8Q57.2 42.5 56.9 41.6Q55.2 37.6 53.1 35.3Q51 33 48.7 32.1Q46.4 31.1 43.9 31.1Q41.3 31.1 39.2 32.3Q37.1 33.5 35.6 35.8Q34 38.1 33.2 41.3Q32.4 44.6 32.4 48.6Q32.4 55.1 34.2 59.4Q36 63.8 39.2 66Q42.4 68.2 46.5 68.2Q50.4 68.2 53.4 66.2Q56.4 64.2 58.1 60.4Q58.5 59.7 59 59.4Q59.4 59.1 60 59.3Q60.5 59.3 60.8 59.7Q61 60.1 61 60.7Z"/><path fill="#4cc98a" d="M71.8 25.5Q75.3 25.5 76.9 27.1Q78.5 28.7 78.5 31.3Q78.5 32.2 78.4 33.2Q78.2 34.3 77.9 35.4L73.8 55.7Q73.5 56.9 73 57.4Q72.6 58 71.7 58Q70.9 58 70.5 57.4Q70 56.9 69.7 55.7L65.6 35.4Q65.3 34.2 65.1 33.2Q65 32.2 65 31.3Q65 28.7 66.7 27.1Q68.3 25.5 71.8 25.5ZM71.7 74.1Q69.9 74.1 68.4 73.1Q67 72.2 66.1 70.7Q65.2 69.2 65.2 67.4Q65.2 65.6 66.1 64.1Q67 62.6 68.4 61.7Q69.9 60.8 71.7 60.8Q73.5 60.8 75 61.7Q76.5 62.6 77.3 64.1Q78.2 65.6 78.2 67.4Q78.2 69.2 77.3 70.7Q76.5 72.2 75 73.1Q73.5 74.1 71.7 74.1Z"/></svg><span><span class="marque"><span class="call">Call</span><span class="it">It!</span></span></span></span>`;
+  return `<span class="logo" style="font-size:${size}px"><span><span class="marque"><span class="call">Call</span><span class="it">It!</span></span></span></span>`;
 }
 const G = () => S.face !== 'marche' && S.face !== 'joueur';
 const J = () => S.face === 'joueur';
@@ -2944,7 +2949,6 @@ function welcomeArt() {
   return W;
 }
 /* Premier lancement */
-let welcomeFace = null;
 const PITCH = [['search', 'La vraie cote de tes cartes', 'Prix Cardmarket du jour, historique et versions, dans ta devise.'],
   ['heart', 'Ta collection et tes envies', 'Ajoute une carte en deux gestes, suis sa valeur, note ce que tu cherches.'],
   ['shield', 'Rien n’est gardé chez nous', 'Ta collection reste sur ton appareil. Pas d’adresse, pas de téléphone, pas de carte bancaire. La sauvegarde en ligne est une option.']];
@@ -2988,34 +2992,25 @@ function guideLinks(list) {
   return `<div class="guide-links small"><span class="guide-ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg></span><span>${tr('Guide')} : ${list.map(([id, t]) => `<a href="${guideHref(id)}">${tr(t)}</a>`).join(' · ')}</span></div>`;
 }
 const uiLangSel = () => `<select data-act="uilang" aria-label="Langue de l'appli" data-noi18n>${Object.entries(UI_LANGS).map(([c, n]) => `<option value="${c}" ${UI === c ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
-function viewWelcomePrefs() {
-  const ex = excluded();
-  return `<div class="pad welcome" style="padding-top:60px;min-height:100vh">
-  <div class="title">${logo(30)}</div>
-  <h1 style="font-family:var(--serif);font-weight:500;font-size:var(--t-prix);line-height:1.1;margin:36px 0 0">Tes préférences</h1>
-  <p class="sub" style="font-size:var(--t-m);margin:10px 0 0">Quelques réglages pour des prix et des résultats qui te parlent. Tout se change dans Réglages.</p>
-  <div class="panel stack" style="margin-top:24px;gap:10px">
-    <label class="setrow" style="padding:0"><span style="font-weight:600;font-size:var(--t-m)">Langue de l'appli</span>${uiLangSel()}</label>
-  </div>
-  <div class="panel stack" style="margin-top:12px;gap:10px">
-    <label class="setrow" style="padding:0"><span style="font-weight:600;font-size:var(--t-m)">Ton pays</span><select data-act="set" data-k="country">${COUNTRIES.slice().sort((a, b) => tr(a[1]).localeCompare(tr(b[1]), UI)).map(([c, n]) => `<option value="${c}" ${S.country === c ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-    <div class="small">Les prix s’affichent en ${esc(userCur())}.</div>
-  </div>
-  <div class="panel stack" style="margin-top:12px;gap:10px">
-    <b style="font-size:var(--t-m)">Les langues que tu collectionnes</b>
-    <div class="small">Les autres langues seront masquées des recherches (tu pourras toujours les voir).</div>
-    ${langPicker()}
-  </div>
-  <button class="btn primary full" style="margin-top:22px" data-act="wdone">C'est parti</button>
-  <button class="btn full" style="margin-top:8px;background:none" data-act="wback">Retour</button>
-  </div>`;
-}
-// Bienvenue : « Ton ou tes jeux », un + par jeu, vert une fois choisi (04/12/2026, Jérémie). Choisis = Mes jeux.
+/* Première ouverture (12/12/2026, demande de Jérémie, sur le modèle de l'accueil de l'appli PSA) : trois temps sur la
+   nébuleuse, un bouton vert par écran et « Passer » toujours visible.
+   1. Bienvenue : ce qu'on peut faire dans CallIt! (plus de « Tu collectionnes pour quoi ? », un seul visage depuis le 11/12).
+   2. Tes jeux : un ou plusieurs (S.jeux), Sport compris (remis le 12/12/2026, Jérémie : « le sport arrive »).
+   3. Tes préférés : un écran par jeu choisi (revenus.js, window.CallItRevenus.intro), puis l'accueil. */
+let introStep = 0;
+const introGames = () => { const j = Array.isArray(S.jeux) && S.jeux.length ? S.jeux : myGames(); return j.filter(k => GAMES[k] && (k !== 'pkm' || PKM)); };
+// Pictos dessinés pour l'intro (12/12/2026) : cartes en éventail, carte et ses bordures mesurées, partage, carte et loupe.
+// Le fond plein (#192b24 = vert à 14 % sur le fond sombre) cache ce qui passe derrière.
+const INTRO_ICO = {
+  col: '<rect x="3.6" y="6" width="9.5" height="13.3" rx="1.6" transform="rotate(-15 8.3 12.6)" fill="#192b24"/><rect x="10.9" y="6" width="9.5" height="13.3" rx="1.6" transform="rotate(15 15.7 12.6)" fill="#192b24"/><rect x="7.25" y="3.4" width="9.5" height="13.3" rx="1.6" fill="#192b24"/><rect x="7.25" y="3.4" width="9.5" height="13.3" rx="1.6" fill="currentColor" fill-opacity=".22"/><path d="M10 13.5h4" stroke-width="1.4"/>',
+  mes: '<rect x="6.3" y="2.5" width="11.4" height="16" rx="1.6" fill="currentColor" fill-opacity=".22"/><path d="M9 2.5v16M15 2.5v16M6.3 5.3h11.4M6.3 15.7h11.4" stroke-width="1.4" stroke-dasharray="1.6 1.6"/><path d="M4 21.5h16M4 20v3M20 20v3" stroke-width="1.6"/>',
+  par: '<circle cx="18" cy="5" r="3" fill="currentColor" fill-opacity=".22"/><circle cx="6" cy="12" r="3" fill="currentColor" fill-opacity=".22"/><circle cx="18" cy="19" r="3" fill="currentColor" fill-opacity=".22"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
+  jeu: '<rect x="3.5" y="2.5" width="11.4" height="16" rx="1.6" fill="currentColor" fill-opacity=".22"/><path d="M7 7h5M7 10h3.5"/><circle cx="15.5" cy="14.5" r="4.2" fill="#192b24"/><circle cx="15.5" cy="14.5" r="4.2" fill="currentColor" fill-opacity=".22"/><path d="M18.5 17.5l3 3"/>'
+};
+const introIco = k => `<span class="in-ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${INTRO_ICO[k]}</svg></span>`;
 function welcomeGames() {
-  // Les jeux cochés ici (S.jeux), sans y forcer le jeu affiché : décocher le jeu affiché ne le change plus tout de suite
-  // (04/12/2026, Jérémie : « ça met 2 s à désélectionner », le temps de télécharger un autre jeu). Le changement se fait à « C'est parti ».
   const g = Array.isArray(S.jeux) && S.jeux.length ? S.jeux : myGames();
-  return `<div class="mj wg" role="group" aria-label="Ton ou tes jeux">${shownGames().map(([k, x]) => { const on = g.includes(k); return `<button class="chip${on ? ' on' : ''}" data-act="wjeu" data-v="${k}" aria-pressed="${on}">${on ? VT_CHECK : '<span class="wg-plus" aria-hidden="true">+</span>'}${esc(x.name)}</button>`; }).join('')}</div>`;
+  return `<div class="in-jeux" role="group" aria-label="${esc(tr('Tes jeux'))}">${Object.entries(GAMES).map(([k, x]) => { const on = g.includes(k); return `<button class="in-jeu${on ? ' on' : ''}" data-act="wjeu" data-v="${k}" aria-pressed="${on}"><span class="in-coche" aria-hidden="true">${on ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4"><path d="M5 12l5 5 9-10"/></svg>' : ''}</span>${esc(x.name)}</button>`; }).join('')}</div>`;
 }
 let wPrefetch = '';
 function toggleWelcomeGame(k) {
@@ -3031,25 +3026,27 @@ function toggleWelcomeGame(k) {
   render();
 }
 function viewWelcome() {
-  if (welcomeFace) return viewWelcomePrefs();
-  if (!SPORT_ON && !META) loadMeta(); // carte du choix « tournoi » : deck le plus joué du moment
-  const W = welcomeArt();
-  // « Me connecter » (30/11/2026) : quelqu'un qui a déjà un compte (autre appareil) va droit à la connexion, style Galerie par défaut
-  return `<div class="pad welcome" style="padding-top:32px;min-height:100vh">
-  <div class="between" style="align-items:center"><div class="title" style="margin:0">${logo(30)}</div>${acctReady() ? `<button class="btn small" data-act="wconnect">Me connecter</button>` : ''}</div>
-  <h1 style="font-family:var(--serif);font-weight:500;font-size:var(--t-prix);line-height:1.1;margin:24px 0 0">Bienvenue sur <span class="marque"><span class="call">Call</span><span class="it">It!</span></span></h1>
-  <p class="sub" style="font-size:var(--t-m);margin:8px 0 0">L'outil gratuit pour connaître la valeur de tes cartes, faire les bons achats et suivre ta collection.</p>
-  ${pitchList(true)}
-  <h2 style="font-family:var(--serif);font-weight:500;font-size:var(--t-xl);line-height:1.1;margin:26px 0 0">Ton ou tes jeux</h2>${welcomeGames()}
-  <h2 style="font-family:var(--serif);font-weight:500;font-size:var(--t-xl);line-height:1.1;margin:26px 0 0">Tu collectionnes pour quoi ?</h2>
-  <p class="sub" style="font-size:var(--t-m);margin:6px 0 0">On adapte l'appli. Tu pourras changer à tout moment.</p>
-  <div class="stack" style="margin-top:18px">
-    <button class="choice" data-act="welcome" data-v="galerie">${art(W[0], 52, 72, 0)}<span><b>Pour la beauté des cartes</b><span>${SPORT_ON ? 'Tes cartes en photo, ma collection' : 'Illustrations, artistes, ma collection'}</span></span></button>
-    <button class="choice" data-act="welcome" data-v="marche">${art(W[1], 52, 72, 0)}<span><b>Pour investir et revendre</b><span>Cotes, marges, portefeuille</span></span></button>
-    <button class="choice" data-act="welcome" data-v="galerie"><span style="width:52px;height:72px;flex:none;position:relative">${art(W[2], 38, 53, -8, 'left:0;top:6px')}${art(W[3], 38, 53, 6, 'right:0;top:12px')}</span><span><b>Un peu des deux</b><span>Galerie par défaut, Marché à un geste</span></span></button>
-    ${SPORT_ON ? '' : `<button class="choice" data-act="welcome" data-v="joueur">${art(W[4], 52, 72, 0)}<span><b>Pour jouer en tournoi</b><span>Decks du moment, prix d'un deck</span></span></button>`}
-  </div>
-  <p class="sub" style="text-align:center;margin-top:40px">Les prix restent visibles partout, juste plus discrets en Galerie.</p>${testerPromo() ? `<p class="small" style="text-align:center;margin:10px 0 0"><a href="#/testeur">Devenir testeur de l’appli</a> <span>Android et iPhone, avant sa sortie</span></p>` : ''}<p class="small" style="text-align:center">${SPORT_ON ? '' : PKM && W[4] === 'en:sv08.5:165' ? 'Illustrations : Soporifik par Tomokazu Komiya (Écarlate et Violet), Gromago-ex par Shigenori Negishi (Évolutions Prismatiques), Nymphali-ex par Cona Nitanda, Mentali-ex par sui et Lanssorien-ex par Jerky (Évolutions Prismatiques).' : F('Illustrations : {0}.', esc(andList(W.map(k => BYKEY.get(k)).filter(Boolean).map(c => (ill(c) ? F('{0} par {1}', cardName(c), ill(c)) : cardName(c)) + ' (' + setName(c.set) + ')'))))}</p></div>`;
+  const games = introGames(), total = 2 + games.length, step = Math.min(introStep, total - 1);
+  const pts = `<div class="in-points" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<i${i === step ? ' class="on"' : ''}></i>`).join('')}</div>`;
+  const last = step === total - 1, btn = `<button class="btn primary in-btn" data-act="${last ? 'wdone' : 'inext'}">${tr(last ? 'C\'est parti' : 'Suivant')}</button>`;
+  let haut, corps;
+  if (step === 0) {
+    haut = `<div class="title" style="margin:0">${logo(26)}</div>${acctReady() ? `<button class="in-lien" data-act="wconnect">${tr('Me connecter')}</button>` : ''}`;
+    corps = `<h1 class="in-h">${F('Bienvenue sur {0}', '<span class="marque"><span class="call">Call</span><span class="it">It!</span></span>')}</h1>
+    <p class="in-sub">${tr('Ici, tu peux :')}</p>
+    <div class="in-liste">
+      <div class="in-li">${introIco('col')}<div><b>${tr('Gérer ta collection')}</b><span>${tr('Tes cartes et leur valeur, au même endroit')}</span></div></div>
+      <div class="in-li">${introIco('mes')}<div><b>${tr('Mesurer tes cartes')}</b><span>${tr('Centrage et état, si tu le souhaites')}</span></div></div>
+      <div class="in-li">${introIco('par')}<div><b>${tr('Les partager')}</b><span>${tr('Ta salle, tes analyses, tes plus belles pièces')}</span></div></div>
+      <div class="in-li">${introIco('jeu')}<div><b>${tr('En savoir plus sur ton jeu')}</b><span>${tr('Sorties, illustrateurs, erreurs d’impression')}</span></div></div>
+    </div>`;
+  } else {
+    haut = `<button class="in-lien in-retour" data-act="iback" aria-label="${esc(tr('Retour'))}">${icon('back', 22)}</button><button class="in-lien" data-act="wdone">${tr('Passer')}</button>`;
+    corps = step === 1 ? `<h1 class="in-h">${tr('Tes jeux')}</h1><p class="in-sub">${tr('Un ou plusieurs.')}</p>${welcomeGames()}`
+      : (window.CallItRevenus && CallItRevenus.intro ? CallItRevenus.intro(games[step - 2]) : '');
+  }
+  return `<div class="intro"><div class="in-fond" aria-hidden="true"></div><div class="in-ecran">
+  <div class="in-haut">${haut}</div><div class="in-corps${step > 1 ? ' in-corps-haut' : ''}">${corps}</div><div class="in-bas">${btn}${pts}</div></div></div>`;
 }
 
 function myGamesPanel() {
@@ -4223,6 +4220,12 @@ function scanEditions(list) {
   return [...new Set([c0, ...CARDS.filter(c => !c.x && memeCarte(c, c0))])].slice(0, 12);
 }
 const scanEstPromo = c => /(^|-)P$|promo/i.test(String(c && c.set && c.set.id || '')) || /プロモ|promo/i.test(Object.values((c && c.set && c.set.name) || {}).join(' '));
+// Les versions 1re édition de la 1re carte proposée (même nom anglais, ou même Pokémon et même illustrateur) ; jamais une autre carte
+function scanEd1Cartes(list) {
+  const r0 = list && list[0]; if (!r0) return [];
+  const nom = c => norm((c.n && c.n.en) || c.nEn || ''), n0 = nom(r0);
+  return list.filter(c => c && (c.f & 2) && (c === r0 || memeCarte(c, r0) || (n0 && nom(c) === n0)));
+}
 // Promo en tête et même carte dans un set parmi les propositions : la carte du set passe devant (la promo juste après)
 function scanPromoApres(list) {
   const c0 = list && list[0]; if (!c0 || !scanEstPromo(c0)) return list;
@@ -4540,17 +4543,17 @@ async function runScanLecture(file, run) {
     res.read = { text, nums: m.nums }; // pour les points à vérifier (scanCheck)
     if (run.region) res.region = run.region;
     if (tpEd) res.editions = tpEd, res.tampon = true; // tampon vu, plusieurs anniversaires possibles (Dracaufeu 25 et 30 ans)
-    /* Tampon « Edition 1 » (4/12/2026), à gauche sous l'illustration, cherché dès qu'une des 4 premières cartes existe en 1re édition.
-       Vu : la carte est en 1re édition, et seules les cartes qui en ont une restent devant (Dracaufeu : Set de Base oui, Base Set 2
-       et Legendary Collection non). Une seule de ce nom : sûre. */
-    const top4 = (res.results || []).slice(0, 4);
-    if (PKM && top4.some(c => c.f & 2) && !res.tampon && window.CallItTampon && CallItTampon.ed1 && scanState === run) {
+    /* Tampon « Edition 1 » (4/12/2026), à gauche sous l'illustration, cherché seulement si la 1re carte proposée existe en
+       1re édition (la même carte : même nom, ou même Pokémon et même illustrateur). Vu : la version 1re édition de cette carte
+       passe devant (Dracaufeu : Set de Base oui, Base Set 2 et Legendary Collection non). Une seule : sûre.
+       Avant le 12/12/2026, toutes les cartes 1re édition de la liste passaient devant, même d'un autre Pokémon : un faux tampon
+       vu sur une Crapustule moderne (illustration chargée) mettait Noctali ★VS en tête, « Carte reconnue ». */
+    const ed1C = PKM ? scanEd1Cartes(res.results || []) : [];
+    if (ed1C.length && !res.tampon && window.CallItTampon && CallItTampon.ed1 && scanState === run) {
       let e1 = null; try { e1 = await CallItTampon.ed1(file); } catch (e) { e1 = null; }
       if (e1 && e1.score >= CallItTampon.ED1_MIN) {
-        const nom = c => norm(c.n && c.n.en || ''), n0 = nom(res.results[0]);
-        const avec = res.results.filter(c => c.f & 2), memes = avec.filter(c => nom(c) === n0);
-        if (!res.sure && memes.length === 1) { res.sure = true; res.via = res.via || 'dessin'; delete res.editions; }
-        res.results = [...new Set([...memes, ...avec.slice(0, 4), ...res.results])];
+        if (!res.sure && ed1C.length === 1) { res.sure = true; res.via = res.via || 'dessin'; delete res.editions; }
+        res.results = [...new Set([...ed1C, ...res.results])];
         if (res.results[0].f & 2) res.ed1 = res.results[0].key;
       }
     }
@@ -5187,7 +5190,10 @@ function viewWish() {
   ${seals.length && SEALED ? `<div class="sect"><h2 class="h2">Scellés</h2></div><div class="list">${seals.map(x => { const y = SEALED.byId.get(+x.key.slice(7)); return y ? sealedRow(y, x.max != null ? 'max ' + money(x.max) : '') : ''; }).join('')}</div>` : ''}
   <div class="pad" style="margin-top:14px"><div class="note">Touche le cœur pour retirer une envie. Sur la fiche d’une carte, « Ranger » choisit le dossier et le prix max.</div></div>${tabs('collection')}`;
 }
-const colTabs = cur => `<div class="pad"><div class="ce-seg" role="tablist" aria-label="${esc(F('Ma collection'))}">${[['col', '#/collection', 'Mes cartes'], ['envies', '#/envies', 'Mes envies'], ['decks', '#/decks', 'Mes decks']].map(([k, h, l]) => `<a role="tab" aria-selected="${k === cur}" class="${k === cur ? 'on' : ''}" href="${h}">${esc(F(l))}</a>`).join('')}</div></div>`;
+// « Mes decks » seulement pour ceux qui jouent (Jérémie, 12/12/2026 : la plupart des collectionneurs ne jouent pas) :
+// case « Je joue aussi » dans le menu ⋯ de Ma collection, ou dès qu'on a un deck.
+const showDecks = () => !!S.joue || myDecks.length > 0;
+const colTabs = cur => `<div class="pad"><div class="ce-seg" role="tablist" aria-label="${esc(F('Ma collection'))}">${[['col', '#/collection', 'Mes cartes'], ['envies', '#/envies', 'Mes envies'], ['decks', '#/decks', 'Mes decks']].filter(([k]) => k !== 'decks' || cur === 'decks' || showDecks()).map(([k, h, l]) => `<a role="tab" aria-selected="${k === cur}" class="${k === cur ? 'on' : ''}" href="${h}">${esc(F(l))}</a>`).join('')}</div></div>`;
 
 /* Liste des illustrateurs */
 let artistsIdx = null, artistSort = 'pop', artistQ = '', artistShown = 30;
@@ -5205,9 +5211,9 @@ function artistIndex() {
   const byIdx = new Map(); for (const a of m.values()) for (const i of a.idx) byIdx.set(i, a);
   for (const c of CARDS) {
     const a = byIdx.get(c.i); if (!a) continue;
-    a.n++; const p = price(c) || 0; a.value += p;
-    if (c.set.reg === 'en' && (!a.top || p > (price(a.top) || 0))) a.top = c;
-    if (!a.topAny || p > (price(a.topAny) || 0)) a.topAny = c;
+    a.n++; const p = venteP(c); a.value += p;
+    if (c.set.reg === 'en' && (!a.top || p > venteP(a.top))) a.top = c;
+    if (!a.topAny || p > venteP(a.topAny)) a.topAny = c;
   }
   artistsIdx = { list: [...m.values()].filter(a => a.n), byKey: m };
   return artistsIdx;
@@ -5222,20 +5228,39 @@ function viewArtists() {
   const sorts = [['pop', 'Les plus populaires'], ['az', 'A à Z'], ['nb', 'Nombre de cartes']];
   let letter = '';
   const total = rows.length; rows = rows.slice(0, artistShown);
+  const hero = artistSort === 'pop' && !q && rows.length ? rows[0] : null;
   const html = rows.map((a, i) => {
+    if (hero && i === 0) return '';
     const c = a.top || a.topAny; const L = /[a-z]/.test(a.key[0]) ? a.key[0].toUpperCase() : '#';
     const head = artistSort === 'az' && L !== letter ? (letter = L, `<div class="small letter" style="font-weight:700;padding:10px 4px 0">${esc(L)}</div>`) : '';
-    return head + `<a class="line artist" href="${artistHref(a.name)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${artistSort === 'pop' && !q ? (i + 1) + '. ' : ''}${esc(a.name)}</b><span>${F(a.n > 1 ? '{0} cartes · la plus chère : {1}' : '{0} carte · la plus chère : {1}', a.n, esc(cardName(c)))}</span></span><span class="px"><b class="num" style="font-size:var(--t-m)">${price(c) != null ? eurC(price(c)) : '—'}</b><span>sa carte max</span></span></a>`;
+    return head + `<a class="line artist" href="${artistHref(a.name)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${artistSort === 'pop' && !q ? (i + 1) + '. ' : ''}${esc(a.name)}</b><span>${F(a.n > 1 ? '{0} cartes · la plus chère : {1}' : '{0} carte · la plus chère : {1}', a.n, esc(cardName(c)))}</span></span><span class="px"><b class="num" style="font-size:var(--t-m)">${venteP(c) > 0 ? eurC(venteP(c)) : '—'}</b><span>sa carte max</span></span></a>`;
   }).join('');
   return `<div class="top top-start">${backBtn()}<h1 class="title">Illustrateurs</h1></div>
   <div class="pad" style="padding-top:4px"><label for="aq" class="sr">Chercher un illustrateur</label><input id="aq" class="search" type="search" autocomplete="off" placeholder="Chercher un illustrateur…" value="${esc(artistQ)}"></div>
   <div class="pad chips scroll" style="padding-top:12px;padding-bottom:4px">${sorts.map(([k, l]) => `<button class="chip ${artistSort === k ? 'on' : ''}" data-act="asort" data-v="${k}">${l}</button>`).join('')}</div>
   ${follows.length && !q ? `<div class="pad stack" style="gap:8px;margin-top:6px"><div class="small" style="font-weight:600">${tr('Mes artistes')}</div><div class="chips wrap">${follows.map(f => `<a class="chip" href="${artistHref(f)}">${esc(f)}</a>`).join('')}</div></div>` : ''}
   ${artistSort === 'pop' ? '<p class="pad small" style="margin:4px 0 10px">Classés par cote totale de leurs cartes sur Cardmarket.</p>' : '<div style="height:8px"></div>'}
+  ${hero ? artistHero(hero) : ''}
   <div class="list artists">${html || '<div class="note">Aucun illustrateur trouvé.</div>'}</div>
   ${total > artistShown ? `<div class="pad" style="margin-top:14px"><button class="btn full" data-act="amore">Voir plus (${total - artistShown} restants)</button></div>` : ''}${tabs('')}`;
 }
 
+// N° 1 du classement en vitrine : sa carte la plus chère en grand, ses 4 suivantes à côté (une par nom de carte)
+function artistHero(a) {
+  const seen = new Set(), best = [];
+  CARDS.filter(c => a.idx.has(c.i) && venteP(c) > 0).sort((x, y) => venteP(y) - venteP(x)).forEach(c => { const k = c.n.en; if (best.length < 5 && !seen.has(k)) { seen.add(k); best.push(c); } });
+  if (!best.length) return '';
+  const [top, ...rest] = best, href = c => '#/carte/' + encodeURIComponent(c.key);
+  return `<section class="ill-hero pad"><div class="ih-in">
+    <div class="ih-st"><div class="aa-bg"></div><a class="ih-big" href="${href(top)}">${cimg(top, { big: true })}</a></div>
+    <div class="ih-txt">
+      <h2 class="ih-name"><a href="${artistHref(a.name)}">1. ${esc(a.name)}</a></h2>
+      <p class="ih-sub">${F('{0} cartes · cote totale {1}', a.n, eur(a.value))}</p>
+      <p class="ih-max"><a href="${href(top)}">${esc(cardName(top))}</a> <span>${esc(setName(top.set))}</span> <b class="num">${eurC(venteP(top))}</b></p>
+      ${rest.length ? `<div class="ih-row">${rest.map(c => `<a href="${href(c)}" title="${esc(cardName(c))}">${cimg(c)}<span class="num">${eurC(venteP(c))}</span></a>`).join('')}</div>` : ''}
+      <div class="ih-btns"><a class="btn primary" href="${artistHref(a.name)}">${tr('Voir ses cartes')}</a>${followBtn(a.name).replace(' primary', '')}</div>
+    </div></div></section>`;
+}
 /* Fiche d'un illustrateur : ses cartes, ses plus belles, celles qui me manquent ; « Suivre » (gardé sur l'appareil) */
 let follows = load('follows', []).filter(x => typeof x === 'string').slice(0, 200);
 const isFollowed = name => follows.some(f => illKey(f) === illKey(name));
@@ -6678,12 +6703,11 @@ document.addEventListener('click', e => {
   if (a === 'reload') { location.reload(); return; }
   if (a === 'gamechip') { switchGame(el.dataset.v); return; }
   if (a === 'wjeu') { toggleWelcomeGame(el.dataset.v); return; }
-  if (a === 'welcome') { welcomeFace = el.dataset.v; presetLangs(); saveS(); window.scrollTo(0, 0); render(); }
-  else if (a === 'wback') { welcomeFace = null; render(); }
-  else if (a === 'wconnect') { presetLangs(); S.face = 'galerie'; S.langsSet = true; welcomeFace = null; saveS(); applyTheme(); acctMode = 'connecter'; acctVoir = true; acctInconnu = ''; location.hash = '#/reglages'; render(); }
-  // « C'est parti » : arrivé par un lien vers une page précise (compte, recherche, annonce…), on y reste ; sinon l'accueil
-  else if (a === 'wdone') { S.face = welcomeFace || 'galerie'; S.langsSet = true; welcomeFace = null; saveS(); applyTheme(); if (!/^#\/./.test(location.hash)) location.hash = '#/'; render(); window.scrollTo(0, 0);
-    if (Array.isArray(S.jeux) && S.jeux.length && !S.jeux.includes(GAME)) switchGame(S.jeux[0]); } // jeu affiché décoché sur Bienvenue
+  if (a === 'inext' || a === 'iback') { introStep = Math.max(0, introStep + (a === 'inext' ? 1 : -1)); if (window.CallItRevenus && CallItRevenus.introReset) CallItRevenus.introReset(); window.scrollTo(0, 0); render(); return; }
+  if (a === 'wconnect') { presetLangs(); S.face = 'galerie'; S.langsSet = true; introStep = 0; saveS(); applyTheme(); acctMode = 'connecter'; acctVoir = true; acctInconnu = ''; location.hash = '#/reglages'; render(); }
+  // « C'est parti » ou « Passer » : arrivé par un lien vers une page précise (compte, recherche, annonce…), on y reste ; sinon l'accueil
+  else if (a === 'wdone') { presetLangs(); S.face = 'galerie'; S.langsSet = true; introStep = 0; saveS(); applyTheme(); if (!/^#\/./.test(location.hash)) location.hash = '#/'; render(); window.scrollTo(0, 0);
+    if (Array.isArray(S.jeux) && S.jeux.length && !S.jeux.includes(GAME)) switchGame(S.jeux[0]); } // jeu affiché décoché sur « Tes jeux »
   else if (a === 'pushon') { window.CallItNatif.notifications.activer().then(r => { toast(tr(r.ok ? 'Alertes activées' : 'Les notifications sont refusées dans les réglages du téléphone.')); render(); }); }
   else if (a === 'facemenu') openFaceSheet();
   else if (a === 'vue') { S.vue = el.dataset.v === 'liste' ? 'liste' : 'grille'; saveS(); render(); }
@@ -6910,10 +6934,13 @@ function render(keepFocus) {
   // Les autres pages (ex. #/scan, qui a besoin du profil) gardent Bienvenue, puis « C'est parti » y mène (wdone).
   // Première visite (30/11/2026, demande de Jérémie) : plus d'écrans de réglages avant l'accueil. Pokémon, Galerie, langues
   // de départ (la sienne, anglais, japonais) ; tout se change dans Réglages. Les 3 visiteurs sur 4 qui partaient voient tout de suite l'accueil.
-  if (!S.face) { presetLangs(); S.face = 'galerie'; S.langsSet = true; saveS(); applyTheme(); }
+  // Première ouverture (12/12/2026) : Bienvenue, Tes jeux, Tes préférés. Sauf pour une page ouverte exprès (lien partagé,
+  // compte, scanner…) : on va droit au but, avec Pokémon et les langues de départ, comme depuis le 30/11.
+  const direct = ['carte', 'centrage', 'testeur', 'reglages', 'scanner', 'ma-carte', 'analyses'].includes(parts[0]);
+  if (!S.face && direct) { presetLangs(); S.face = 'galerie'; S.langsSet = true; saveS(); applyTheme(); }
   // Un seul visage depuis le 11/12/2026 : Marché et Joueur deviennent Galerie (les decks sont dans Ma collection > Mes decks)
-  if (S.face !== 'galerie') { S.face = 'galerie'; saveS(); applyTheme(); }
-  if (!S.face && !['carte', 'centrage', 'testeur', 'reglages', 'scanner', 'ma-carte', 'analyses'].includes(parts[0])) { app.innerHTML = (welcomeFace ? '' : expiredBanner()) + viewWelcome(); app.dataset.r = 'bienvenue'; document.title = 'CallIt!'; return; }
+  if (S.face && S.face !== 'galerie') { S.face = 'galerie'; saveS(); applyTheme(); }
+  if (!S.face) { app.innerHTML = viewWelcome(); app.dataset.r = 'bienvenue'; document.title = 'CallIt!'; return; }
   const r = parts[0] || '';
   app.dataset.r = r; delete app.dataset.apercu;
   let html, title = 'CallIt!';
@@ -6975,6 +7002,9 @@ function render(keepFocus) {
   if (keepFocus && pos != null && !kept) { const i = document.getElementById('q'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } }
   if (r === 'reglages' && acctVoir) { acctVoir = false; acctOuvert = true; setTimeout(() => { const el = document.getElementById('compte'); if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - 140)); }, 40); }
   if (r === '') { vtFitNeon(); keepHome(); }
+  // Illustrateurs : petite nébuleuse aux couleurs de la carte du n° 1 (12/12/2026)
+  const ihs = app.querySelector('.ih-st:not([data-neb])');
+  if (ihs && window.CallItAttente && CallItAttente.nebuleuse) { ihs.dataset.neb = '1'; const im = ihs.querySelector('img'); try { CallItAttente.nebuleuse(ihs, ihs.querySelector('.aa-bg'), im ? im.currentSrc || im.src : null, () => ihs.isConnected, true); } catch (e) {} }
 }
 /* Accueil gardé sur l'appareil : demarrage.js le remet tout de suite à la prochaine ouverture, le temps que les cartes
    soient prêtes. Gardé un peu après l'affichage (modules et traduction ont fini leur travail), seulement s'il a changé. */
