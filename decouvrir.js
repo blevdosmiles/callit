@@ -212,7 +212,10 @@
   ];
   const camNote = n => n ? CAM_NOTES.find(([re]) => re.test(n)) : null;
   const CAM_UN = ['{0} apparaît aussi sur cette carte', '{0} fait une apparition', '{0} s’invite sur cette carte', 'Tu avais remarqué {0} ?'];
-  const CAM_PLUS = ['Tu arrives à tous les voir ?', '{0} Pokémon à retrouver sur cette carte', 'Tu les as tous repérés ?'];
+  // Plusieurs caméos (12/12/2026, Jérémie : « Arrives-tu à voir X, Y et Z ? », « Tu les vois tous ? Il y a : ») : [titre, phrase avant les noms]
+  const CAM_PLUS = [['Tu arrives à tous les voir ?', 'Dans l’illustration de {1} :'], ['Tu les vois tous ?', 'Il y a :'],
+    ['{0} Pokémon à retrouver sur cette carte', 'Dans l’illustration de {1} :'], ['Tu les as tous repérés ?', 'Il y a :']];
+  const liste = l => { try { return new Intl.ListFormat(LOCALE, { type: 'conjunction' }).format(l); } catch (e) { return l.join(', '); } };
   const hache = t => { let h = 0; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
   const zoomTip = () => `<span class="dc-ztip" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>${esc(tr('Reste appuyé pour zoomer'))}</span>`;
   function ficheCameo(k = 0) {
@@ -238,8 +241,15 @@
     const MAX = 12, puce = x => { const n = camNote(x.note); return `<a class="dc-cam" href="#/recherche?cameo=${encodeURIComponent(x.dex)}">${esc(x.nom)}${n ? ` <small>${esc(tr(n[2]))}</small>` : ''}</a>`; };
     const reste = cs.length - MAX;
     const puces = `<div class="dc-cams">${cs.slice(0, MAX).map(puce).join('')}${reste > 0 ? `<button class="dc-cam dc-cam-plus" data-dc="camplus">+${reste}</button><span class="dc-cam-suite" hidden>${cs.slice(MAX).map(puce).join('')}</span>` : ''}</div>`;
-    return fiche({ c, mur, sorte: 'Caméos', droite: setName(c.set), titre: esc(F(CAM_PLUS[h % CAM_PLUS.length], cs.length)),
-      corps: `<p class="dc-p">${esc(F('Dans l’illustration de {0} :', cardName(c)))}</p>${puces}`,
+    // La carte qui en a le plus dans CallIt! (selon la liste, sur les cartes que nous avons) : on le dit, c'est vrai et vérifiable
+    const record = cs.length >= 6 && !camCartes(C).some(x => x[1].length > cs0.length);
+    const v = h % (cs.length <= 4 ? CAM_PLUS.length + 1 : CAM_PLUS.length);
+    let titre, avant;
+    if (record) { titre = F('{0} Pokémon sur une seule carte : tu les vois tous ?', cs.length); avant = F('Aucune autre carte de CallIt! n’en a autant. Il y a :'); }
+    else if (v === CAM_PLUS.length) { titre = F('Arrives-tu à voir {0} ?', liste(cs.map(x => x.nom))); avant = F('Ils sont tous dans l’illustration de {0}.', cardName(c)); }
+    else { titre = F(CAM_PLUS[v][0], cs.length); avant = F(CAM_PLUS[v][1], cs.length, cardName(c)); }
+    return fiche({ c, mur, sorte: 'Caméos', droite: setName(c.set), titre: esc(titre),
+      corps: `<p class="dc-p">${esc(avant)}</p>${v === CAM_PLUS.length && !record ? '' : puces}`,
       src, bouton: '', href: '', part: [urlCarte(c), cardName(c)] });
   }
   // Illustrateur : un artiste (ceux que je suis d'abord), sa carte la plus chère, ses comptes officiels vérifiés

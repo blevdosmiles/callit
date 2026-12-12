@@ -103,15 +103,20 @@
   }
   // Caméos (Pokémon) : un Pokémon dessiné sur la carte sans en être le sujet (liste RotomAmiti, déjà dans la Recherche)
   let INV = null;
+  // Plusieurs tournures (12/12/2026, Jérémie : « fais des synonymes ») ; jamais « se cache » : la liste ne dit pas si le Pokémon est caché
+  const QCAM = [['Quel autre Pokémon apparaît sur cette carte ?', 'Quel Pokémon s’est glissé sur cette carte ?', 'Qui d’autre fait une apparition sur cette carte ?'],
+    ['Quels autres Pokémon apparaissent sur cette carte ?', 'Quels Pokémon se sont glissés sur cette carte ?', 'Qui d’autre fait une apparition sur cette carte ?']];
+  // La table des espèces écrit parfois « Farfurex de Hisui V », « Terapagos-ex » : on garde le nom seul
+  const sansForme = n => (n || '').replace(/[- ](ex|gx|v|vmax|vstar)$/i, '');
   function qCameo(key, r) {
     const c = BYKEY.get(key); if (!c || !CAMEOS) return null;
     if (!INV || INV.src !== CAMEOS) { INV = { src: CAMEOS, m: new Map() }; for (const [dex, ks] of Object.entries(CAMEOS.d)) for (const k of ks) (INV.m.get(k) || INV.m.set(k, new Set()).get(k)).add(+dex); }
     const dexs = [...(INV.m.get(key) || [])]; if (!dexs.length) return null;
-    const bonDex = dexs[Math.floor(r() * dexs.length)], bon = speciesName(bonDex); if (!bon) return null;
+    const bonDex = dexs[Math.floor(r() * dexs.length)], bon = sansForme(speciesName(bonDex)); if (!bon) return null;
     const exclus = new Set([...dexs, +c.dex]), autres = [], vus = new Set([bon]);
     const tous = Object.keys(DB.species).map(Number).filter(d => d > 0 && !exclus.has(d));
-    for (const d of melange(tous, r)) { const n = speciesName(d); if (n && !vus.has(n)) { vus.add(n); autres.push(n); } if (autres.length === 3) break; }
-    return { t: 'cameo', dex: bonDex, cartes: [c], txt: F(dexs.length > 1 ? 'Quels autres Pokémon apparaissent sur cette carte ?' : 'Quel autre Pokémon apparaît sur cette carte ?'), opts: choix(bon, autres, r), x: 1,
+    for (const d of melange(tous, r)) { const n = sansForme(speciesName(d)); if (n && !vus.has(n)) { vus.add(n); autres.push(n); } if (autres.length === 3) break; }
+    return { t: 'cameo', dex: bonDex, cartes: [c], txt: F(QCAM[dexs.length > 1 ? 1 : 0][Math.floor(r() * 3)]), opts: choix(bon, autres, r), x: 1,
       info: F('{0} apparaît sur {1}, {2}.', bon, cardName(c), setName(c.set)) };
   }
 
