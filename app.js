@@ -5250,7 +5250,7 @@ function artistHero(a) {
   if (!best.length) return '';
   const [top, ...rest] = best, href = c => '#/carte/' + encodeURIComponent(c.key);
   return `<section class="ill-hero pad"><div class="ih-in">
-    <a class="ih-big" href="${href(top)}">${cimg(top, { big: true })}</a>
+    <div class="ih-st"><div class="aa-bg"></div><a class="ih-big" href="${href(top)}">${cimg(top, { big: true })}</a></div>
     <div class="ih-txt">
       <h2 class="ih-name"><a href="${artistHref(a.name)}">1. ${esc(a.name)}</a></h2>
       <p class="ih-sub">${F('{0} cartes · cote totale {1}', a.n, eur(a.value))}</p>
@@ -7000,6 +7000,9 @@ function render(keepFocus) {
   if (keepFocus && pos != null && !kept) { const i = document.getElementById('q'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } }
   if (r === 'reglages' && acctVoir) { acctVoir = false; acctOuvert = true; setTimeout(() => { const el = document.getElementById('compte'); if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - 140)); }, 40); }
   if (r === '') { vtFitNeon(); keepHome(); }
+  // Illustrateurs : petite nébuleuse aux couleurs de la carte du n° 1 (12/12/2026)
+  const ihs = app.querySelector('.ih-st:not([data-neb])');
+  if (ihs && window.CallItAttente && CallItAttente.nebuleuse) { ihs.dataset.neb = '1'; const im = ihs.querySelector('img'); try { CallItAttente.nebuleuse(ihs, ihs.querySelector('.aa-bg'), im ? im.currentSrc || im.src : null, () => ihs.isConnected, true); } catch (e) {} }
 }
 /* Accueil gardé sur l'appareil : demarrage.js le remet tout de suite à la prochaine ouverture, le temps que les cartes
    soient prêtes. Gardé un peu après l'affichage (modules et traduction ont fini leur travail), seulement s'il a changé. */
