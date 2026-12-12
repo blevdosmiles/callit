@@ -824,6 +824,18 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 .fc-grad-l:hover .fc-grad-p > span:first-child { color: var(--gain); }
 .fc-grad-p { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
 .fc-grad-pied { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.fc-grad-r { display: grid; grid-template-columns: 1fr auto; row-gap: 4px; }
+.fc-grad-r .fc-grad-p { text-align: right; }
+.fc-grad-n { display: flex; flex-direction: column; gap: 1px; }
+.fc-grad-r .fc-grad-p > span:first-child { font-size: var(--t-m); }
+.fc-grad-bas { grid-column: 1 / -1; font-size: var(--t-s); font-weight: 600; color: var(--gain); }
+.fc-grad-ech { position: relative; height: 40px; margin: 4px 14px 6px; }
+.fc-grad-ech-l { position: absolute; left: 0; right: 0; top: 7px; height: 2px; border-radius: 1px; background: var(--line); }
+.fc-grad-pt { position: absolute; top: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: var(--t-s); font-weight: 600; white-space: nowrap; }
+.fc-grad-pt i { width: 12px; height: 12px; margin-top: 2px; border-radius: 50%; background: var(--gain); border: 2px solid var(--card-bg); box-sizing: content-box; margin-top: 0; }
+.fc-grad-pt.brut i { background: var(--muted); }
+.fc-grad-pt.brut span { color: var(--muted); font-weight: 500; }
+.fc-grad-x { font-size: var(--t-s); color: var(--muted); font-weight: 500; }
 .fc-grad-psa { color: var(--gain); font-weight: 600; font-size: var(--t-s); text-decoration: none; white-space: nowrap; }
 /* Bloc eBay (05/12/2026, « fade, manque de relief ») : tuiles blanches en relief, prix en Fraunces, enchères avec le temps restant en pastille */
 .fc-ebay-tuiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }

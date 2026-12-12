@@ -127,7 +127,7 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
     if (!v) return base ? { ...base, liste: [], total: 0, brutes: { n: 0 }, gradees: { n: 0 }, psa: {}, psa1: {}, etats: {}, notes: {}, exemple: null, exempleGradee: null, langue } : null;
     filtre = `categoryId:${cat},${base.aspectLangue}:{${v.valeur}}`;
   }
-  const cle = new Request(`https://cache.callitcards.com/ebay15?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}${cat === CAT_SCELLE ? "&s=3" : ""}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay16?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}${cat === CAT_SCELLE ? "&s=3" : ""}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
@@ -178,13 +178,16 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
     const o = {};
     for (const n of [10, 9, 8]) {
       const l = liste.filter(i => notePSA(i.title) === n);
-      if (l.length) o[n] = { n: l.length, min: arrondi(+l[0].price.value), url: l[0].itemWebUrl };
+      if (!l.length) continue;
+      // Prix moyen demandé (09/12/2026) : sans les annonces à plus de 3 fois le prix du milieu, pour qu'un prix fantaisiste ne tire pas la moyenne
+      const v = l.map(i => +i.price.value), mil = v[Math.floor(v.length / 2)], ok = v.filter(x => x <= 3 * mil);
+      o[n] = { n: l.length, min: arrondi(v[0]), moy: arrondi(ok.reduce((a, b) => a + b, 0) / ok.length), max: arrondi(ok[ok.length - 1]), url: l[0].itemWebUrl };
     }
     // Prix fantaisiste : plus de 30 fois la note du dessous (PSA 10 à 199 999 € quand PSA 9 est à 381 €) ne compte pas
     for (const [n, dessous] of [[10, 9], [9, 8]]) if (o[n] && o[dessous] && o[n].min > 30 * o[dessous].min) delete o[n];
     // Black Label (Beckett 10 Pristine, demande de Jérémie du 05/12/2026) : « Black Label » dans le titre
     const bl = liste.filter(i => /black[\s-]*label/i.test(i.title || ''));
-    if (bl.length) o.bl = { n: bl.length, min: arrondi(+bl[0].price.value), url: bl[0].itemWebUrl };
+    if (bl.length) { const v = bl.map(i => +i.price.value); o.bl = { n: bl.length, min: arrondi(v[0]), moy: arrondi(v.reduce((a, b) => a + b, 0) / v.length), max: arrondi(v[v.length - 1]), url: bl[0].itemWebUrl }; }
     return o;
   };
   const psa = parNote(gradees.filter(i => !PREMIERE.test(i.title || '') && !SHADOWLESS.test(i.title || '')));
