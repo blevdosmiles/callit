@@ -885,13 +885,26 @@ IMAGES_MANUELLES = {
     ('xya', '92a'): 'https://archives.bulbagarden.net/media/upload/0/0c/TrainerMailRoaringSkies92a.jpg',
     ('BW-P', 'No. 259'): 'https://archives.bulbagarden.net/media/upload/f/f6/Pokemon_Card_Game_Trainer_BW-P.jpg',
     ('SM-P', 'No. 447'): 'https://archives.bulbagarden.net/media/upload/6/6e/ZeraoraFriendsSMPromo.jpg',
+    # 12/12/2026 soir (fiches Bulbapedia lues : variante et langue de chaque image)
+    ('xya', '107a'): 'https://archives.bulbagarden.net/media/upload/c/ce/ProfessorSycamoreBREAKpoint102a.jpg',  # fichier mal nommé, la carte porte 107a/122
+    ('PMCG6', '074'): 'https://archives.bulbagarden.net/media/upload/8/8e/ImakuniDoduoChallengeDarkness.jpg',
+    ('PMCG5', '069'): 'https://archives.bulbagarden.net/media/upload/0/0b/MistyTearsHanadaCityGym.jpg',  # dessin japonais (l'anglais est différent)
+    ('neo2', '054'): 'https://archives.bulbagarden.net/media/upload/3/39/RuinWallNeoDiscovery74.jpg',  # version Kabuto (image japonaise)
+    ('neo2', '057'): 'https://archives.bulbagarden.net/media/upload/e/e6/RuinWallCrossingtheRuins.jpg',  # version Ptéra
+    ('en', 'miscp', '001'): 'https://archives.bulbagarden.net/media/upload/b/b3/AncientMewThePowerofOnepromo.jpg',  # Mew ancestral, version internationale
+    ('ja', 'miscp', '001'): 'https://archives.bulbagarden.net/media/upload/d/dd/AncientMewNintedoError.jpg',  # version japonaise (« Nintedo »)
 }
 
 
 def images_manuelles(d, a_image):
     cards, sets = d['cards'], d['sets']
-    return {str(i): IMAGES_MANUELLES[(sets[c['s']]['id'], c['num'])] for i, c in enumerate(cards)
-            if not a_image[i] and (sets[c['s']]['id'], c['num']) in IMAGES_MANUELLES}
+    out = {}
+    for i, c in enumerate(cards):
+        s = sets[c['s']]
+        u = IMAGES_MANUELLES.get((s['reg'], s['id'], c['num'])) or IMAGES_MANUELLES.get((s['id'], c['num']))
+        if u and not a_image[i]:
+            out[str(i)] = u
+    return out
 
 
 # Cartes japonaises sans image, imprimées avec le même dessin en anglais (vérifié à la main le 12/12/2026, demande de
@@ -906,6 +919,10 @@ JUMELLES_JA = {
     'PMCG5': {'088': ('gym1', '118'), '090': ('gym2', '101')},  # Secret Mission, Brock's Protection
     'PMCG6': {'082': ('gym2', '112'), '092': ('gym2', '119'), '076': ('gym1', '121'), '088': ('gym2', '121')},  # Blaine's Quiz #3, Rocket's Minefield Gym, Blaine's Gamble, Sabrina's Psychic Control
     'neo1': {'092': ('neo1', '89')},    # Super Energy Retrieval
+    # 12/12/2026 soir, vérifié sur les fiches Bulbapedia (numéro japonais donné sur la fiche de la carte anglaise)
+    'neo2': {'012': ('neo2', '5'), '039': ('neo2', '39')},  # Malosse holo (Aya Kusube), Malosse (Shin-ichi Yoshida)
+    'E3': {'089': ('ecard2', '148')},   # Hyporoi 089/087 → Aquapolis 148/147 (Mikio Menjo)
+    'SM5p': {'049': ('sm5', '137'), '050': ('sm5', '138')},  # Énergies unité, réimpression miroir de la carte normale
 }
 
 
