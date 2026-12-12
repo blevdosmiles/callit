@@ -104,9 +104,6 @@
     const p = document.querySelector('.ix-sombre:not([data-neb])'); if (!p || !window.CallItAttente || !CallItAttente.nebuleuse) return;
     p.dataset.neb = '1'; const im = p.querySelector('.ix-f0 img');
     try { CallItAttente.nebuleuse(p, p.querySelector('.aa-bg'), im ? im.currentSrc || im.src : null, () => p.isConnected, true); } catch (e) { /* sans nébuleuse, le bandeau reste sombre */ }
-    // Onglet Vintage 100 (12/12/2026, idée de Jérémie) : une mini nébuleuse aux mêmes couleurs
-    const t = document.querySelector('.ix-tab-v:not([data-neb])');
-    if (t) { t.dataset.neb = '1'; try { CallItAttente.nebuleuse(t, t.querySelector('.aa-bg'), im ? im.currentSrc || im.src : null, () => t.isConnected, false); } catch (e) { /* l'onglet reste sombre */ } }
   }
 
   window.idxCourbes = async () => {

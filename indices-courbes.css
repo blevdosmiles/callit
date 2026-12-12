@@ -27,11 +27,6 @@
 /* Onglet de l'indice phare : à part, mini-carte n° 1 sur fond sombre */
 /* Vintage 100 : crème des vieilles cartes au lieu du blanc */
 .ix-vint .ix-nom { color: #F3E6C4; }
-.ix-tab-v { position: relative; isolation: isolate; overflow: hidden; }
-.ix-tab-v > .aa-bg { position: absolute; inset: 0; z-index: -1; display: none; }
-.ix-tab-v[aria-pressed="true"] > .aa-bg { display: block; }
-.ix-tab-v > .aa-bg::after { content: ''; position: absolute; inset: 0; z-index: 1; background: rgba(10,8,22,.35); }
-.ix-tab-v[aria-pressed="true"] { background: radial-gradient(120% 140% at 20% 0%, #3b2a6b 0%, #14102a 55%, #0d0b1a 100%) !important; color: #F3E6C4 !important; }
 .ix-topn { font-size: var(--t-s); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
 .ix-txt { display: flex; flex-direction: column; gap: 6px; }
 .ix-chart { min-height: 150px; }
