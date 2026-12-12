@@ -2996,6 +2996,7 @@ const uiLangSel = () => `<select data-act="uilang" aria-label="Langue de l'appli
    2. Tes jeux : un ou plusieurs (S.jeux), Sport compris (remis le 12/12/2026, Jérémie : « le sport arrive »).
    3. Tes préférés : un écran par jeu choisi (revenus.js, window.CallItRevenus.intro), puis l'accueil. */
 let introStep = 0;
+const INTRO_ANIM = ((location.search.match(/[?&]anim=([ABC])/) || [])[1]) || 'B';
 const introGames = () => { const j = Array.isArray(S.jeux) && S.jeux.length ? S.jeux : myGames(); return j.filter(k => GAMES[k] && (k !== 'pkm' || PKM)); };
 // Pictos dessinés pour l'intro (12/12/2026) : cartes en éventail, carte et ses bordures mesurées, partage, carte et loupe.
 // Le fond plein (#192b24 = vert à 14 % sur le fond sombre) cache ce qui passe derrière.
@@ -3043,7 +3044,7 @@ function viewWelcome() {
     corps = step === 1 ? `<h1 class="in-h">${tr('Tes jeux')}</h1><p class="in-sub">${tr('Un ou plusieurs.')}</p>${welcomeGames()}`
       : (window.CallItRevenus && CallItRevenus.intro ? CallItRevenus.intro(games[step - 2]) : '');
   }
-  return `<div class="intro"><div class="in-fond" aria-hidden="true"></div><div class="in-ecran">
+  return `<div class="intro"><div class="in-fond" aria-hidden="true" style="${INTRO_ANIM === 'B' ? `transform:scale(${(1 + .1 * step).toFixed(2)})` : ''}"></div><div class="in-ecran">
   <div class="in-haut">${haut}</div><div class="in-corps${step > 1 ? ' in-corps-haut' : ''}">${corps}</div><div class="in-bas">${btn}${pts}</div></div></div>`;
 }
 
@@ -6679,7 +6680,7 @@ document.addEventListener('click', e => {
   if (a === 'reload') { location.reload(); return; }
   if (a === 'gamechip') { switchGame(el.dataset.v); return; }
   if (a === 'wjeu') { toggleWelcomeGame(el.dataset.v); return; }
-  if (a === 'inext' || a === 'iback') { introStep = Math.max(0, introStep + (a === 'inext' ? 1 : -1)); if (window.CallItRevenus && CallItRevenus.introReset) CallItRevenus.introReset(); window.scrollTo(0, 0); render(); return; }
+  if (a === 'inext' || a === 'iback') { introGo(a === 'inext' ? 1 : -1); return; }
   if (a === 'wconnect') { presetLangs(); S.face = 'galerie'; S.langsSet = true; introStep = 0; saveS(); applyTheme(); acctMode = 'connecter'; acctVoir = true; acctInconnu = ''; location.hash = '#/reglages'; render(); }
   // « C'est parti » ou « Passer » : arrivé par un lien vers une page précise (compte, recherche, annonce…), on y reste ; sinon l'accueil
   else if (a === 'wdone') { presetLangs(); S.face = 'galerie'; S.langsSet = true; introStep = 0; saveS(); applyTheme(); if (!/^#\/./.test(location.hash)) location.hash = '#/'; render(); window.scrollTo(0, 0);
@@ -6996,6 +6997,44 @@ let focusSearch = false;
 let lastRoute = '', navDepth = 0, goingBack = false; // pages visitées dans l'appli : « Retour » ne sort jamais du site
 /* Animations de page : la carte touchée s'agrandit vers sa fiche (View Transitions, si le navigateur sait faire),
    sinon un léger fondu à chaque changement de page. Rien si l'appareil demande moins d'animations. */
+
+/* Passage d'un écran d'arrivée à l'autre (essais du 12/12/2026, ?anim=A, B ou C) :
+   A « Carte retournée » : le contenu tourne comme une carte qu'on retourne.
+   B « Plongée » : on avance dans la nébuleuse, l'ancien écran s'efface en arrière, le nouveau arrive net.
+   C « Distribution » : les éléments du nouvel écran sont distribués un par un comme des cartes. */
+let introBusy = false;
+function introGo(d) {
+  if (introBusy) return;
+  const corps = document.querySelector('.intro .in-corps'), fond = document.querySelector('.intro .in-fond');
+  const suite = () => {
+    const avant = introStep; introStep = Math.max(0, introStep + d);
+    if (window.CallItRevenus && CallItRevenus.introReset) CallItRevenus.introReset();
+    window.scrollTo(0, 0); render(); introBusy = false; if (!calmMotion()) introEnter(d, avant);
+  };
+  if (!corps || calmMotion() || !corps.animate) return suite();
+  introBusy = true;
+  let a;
+  if (INTRO_ANIM === 'A') a = corps.animate([{ transform: 'perspective(1000px) rotateY(0deg)', opacity: 1 }, { transform: `perspective(1000px) rotateY(${-90 * d}deg)`, opacity: .3 }], { duration: 240, easing: 'cubic-bezier(.55,0,.8,.3)', fill: 'forwards' });
+  else if (INTRO_ANIM === 'B') {
+    a = corps.animate([{ transform: 'scale(1)', filter: 'blur(0)', opacity: 1 }, { transform: `scale(${d > 0 ? .9 : 1.08})`, filter: 'blur(10px)', opacity: 0 }], { duration: 260, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+  } else {
+    const its = [...corps.querySelectorAll('.in-h, .in-sub, .in-li, .in-jeu, .in-search, .chip, .in-compte')];
+    its.forEach((el, i) => el.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${-60 * d}px, -10px) rotate(${-6 * d}deg)`, opacity: 0 }], { duration: 200, delay: Math.min(i, 10) * 14, easing: 'ease-in', fill: 'forwards' }));
+    a = corps.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 200 + Math.min(its.length, 10) * 14 });
+  }
+  a.onfinish = suite;
+}
+function introEnter(d, avant) {
+  const corps = document.querySelector('.intro .in-corps'), fond = document.querySelector('.intro .in-fond'); if (!corps) return;
+  if (INTRO_ANIM === 'A') corps.animate([{ transform: `perspective(1000px) rotateY(${90 * d}deg)`, opacity: .3 }, { transform: 'perspective(1000px) rotateY(0deg)', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1.15)' });
+  else if (INTRO_ANIM === 'B') {
+    if (fond) fond.animate([{ transform: `scale(${(1 + .1 * avant).toFixed(2)})` }, { transform: fond.style.transform }], { duration: 900, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    corps.animate([{ transform: `scale(${d > 0 ? 1.12 : .92})`, filter: 'blur(12px)', opacity: 0 }, { transform: 'scale(1)', filter: 'blur(0)', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  } else {
+    const its = [...corps.querySelectorAll('.in-h, .in-sub, .in-li, .in-jeu, .in-search, .chip, .in-compte')];
+    its.forEach((el, i) => el.animate([{ transform: `translate(${90 * d}px, 160px) rotate(${10 * d}deg)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 460, delay: i * 38, easing: 'cubic-bezier(.2,.9,.25,1.12)', fill: 'backwards' }));
+  }
+}
 const calmMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 let vtFrom = null;
 document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('a.tile'); vtFrom = t && !e.target.closest('.heart') ? t.querySelector('.cimg') : null; }, true);
