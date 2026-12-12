@@ -1,6 +1,6 @@
 /* CallIt! · Couverture de classeur en pixel art (12/12/2026, idée de Jérémie : « le joueur choisit la grille, la palette,
    et après il peut zoomer dedans »).
-   - Grille 16×20, 24×30 ou 32×40 (la forme de la couverture) ; changer de grille garde le dessin (agrandi ou réduit).
+   - Grille 16×20, 24×30, 32×40, 48×60 ou 64×80 (la forme de la couverture) ; changer de grille garde le dessin (agrandi ou réduit).
    - Palettes au choix (Classique, Énergies, Pastel, Rétro, Néon) + une couleur à soi ; crayon, gomme, remplir, annuler.
    - Zoom : deux doigts (pincer, glisser), molette ou boutons − / + ; un doigt dessine.
    - Une case vide laisse voir la couleur du classeur.
@@ -9,7 +9,7 @@
    chaque case = un caractère (0 = vide, 1-9a-z = n° de couleur dans cols). */
 (function () {
   'use strict';
-  const GRILLES = [[16, 20], [24, 30], [32, 40]];
+  const GRILLES = [[16, 20], [24, 30], [32, 40], [48, 60], [64, 80]];
   const PALETTES = [
     ['Classique', ['#000000', '#ffffff', '#7f7f7f', '#c3c3c3', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#3949ab', '#8e24aa', '#ec407a', '#6d4c41', '#ffccbc', '#80deea', '#c5e1a5']],
     ['Énergies', ['#a8a77a', '#ee8130', '#6390f0', '#7ac74c', '#f7d02c', '#96d9d6', '#c22e28', '#a33ea1', '#e2bf65', '#a98ff3', '#f95587', '#a6b91a', '#b6a136', '#735797', '#6f35fc', '#705746', '#b7b7ce', '#d685ad', '#111111', '#ffffff']],
@@ -57,6 +57,7 @@
         gomme: '<path d="M8 20h12"/><path d="M4.5 15.5l9-9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 18H7z"/>',
         remplir: '<path d="M5 12l7-7 7 7-7 7z"/><path d="M19 15c0 1.5 1 2.5 1 3.5a1 1 0 0 1-2 0c0-1 1-2 1-3.5z"/>',
         annuler: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+        vider: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
         moins: '<circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/>',
         plus: '<circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M20 20l-4-4"/>'
       };
@@ -65,10 +66,10 @@
       box.innerHTML = `<div class="px-tete"><button type="button" class="btn small" data-px="annuler-tout">${e(T('Annuler'))}</button><b>${e(T('Couverture'))}</b><button type="button" class="btn small primary" data-px="ok">${e(T('Valider'))}</button></div>
         <div class="px-zone"><canvas></canvas></div>
         <div class="px-bas">
-          <div class="px-outils">${outilBtn('crayon', 'Crayon')}${outilBtn('gomme', 'Gomme')}${outilBtn('remplir', 'Remplir')}<button type="button" class="px-outil" data-px="annuler" aria-label="${e(T('Annuler le dernier trait'))}" title="${e(T('Annuler le dernier trait'))}">${svg('annuler')}</button><span class="px-sep"></span><button type="button" class="px-outil" data-px="moins" aria-label="${e(T('Dézoomer'))}">${svg('moins')}</button><button type="button" class="px-outil" data-px="plus" aria-label="${e(T('Zoomer'))}">${svg('plus')}</button></div>
+          <div class="px-outils">${outilBtn('crayon', 'Crayon')}${outilBtn('gomme', 'Gomme')}${outilBtn('remplir', 'Remplir')}<button type="button" class="px-outil" data-px="annuler" aria-label="${e(T('Annuler le dernier trait'))}" title="${e(T('Annuler le dernier trait'))}">${svg('annuler')}</button><button type="button" class="px-outil" data-px="vider" aria-label="${e(T('Tout effacer'))}" title="${e(T('Tout effacer'))}">${svg('vider')}</button><span class="px-sep"></span><button type="button" class="px-outil" data-px="moins" aria-label="${e(T('Dézoomer'))}">${svg('moins')}</button><button type="button" class="px-outil" data-px="plus" aria-label="${e(T('Zoomer'))}">${svg('plus')}</button></div>
           <div class="px-pals" role="group" aria-label="${e(T('Palette'))}">${PALETTES.map(([n], i) => `<button type="button" data-pxpal="${i}" aria-pressed="${i === pal}">${e(T(n))}</button>`).join('')}</div>
           <div class="px-couleurs"></div>
-          <div class="px-ligne"><span class="px-lab">${e(T('Grille'))}</span><div class="face px-grilles" role="group">${GRILLES.map(([w, h]) => `<button type="button" data-pxg="${w}" aria-pressed="${w === W}">${w}×${h}</button>`).join('')}</div><button type="button" class="px-lien" data-px="vider">${e(T('Tout effacer'))}</button></div>
+          <div class="px-ligne"><span class="px-lab">${e(T('Grille'))}</span><div class="face px-grilles" role="group">${GRILLES.map(([w, h]) => `<button type="button" data-pxg="${w}" aria-pressed="${w === W}" aria-label="${w}×${h}" title="${w}×${h}">${w}</button>`).join('')}</div></div>
         </div>`;
       document.body.appendChild(box); document.documentElement.classList.add('px-ouvert');
       const zone = box.querySelector('.px-zone'), cv = box.querySelector('canvas'), ctx = cv.getContext('2d');
@@ -85,7 +86,7 @@
         base = Math.min((vw - 24) / W, (vh - 24) / H); s = base; ox = (vw - W * s) / 2; oy = (vh - H * s) / 2; dessiner();
       }
       function borner() {
-        s = Math.min(base * 8, Math.max(base, s));
+        s = Math.min(Math.max(base * 3, 64), Math.max(base, s));
         const lw = W * s, lh = H * s;
         ox = lw <= vw ? (vw - lw) / 2 : Math.min(12, Math.max(vw - lw - 12, ox));
         oy = lh <= vh ? (vh - lh) / 2 : Math.min(12, Math.max(vh - lh - 12, oy));
@@ -102,6 +103,7 @@
         }
         ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.strokeRect(ox - .5, oy - .5, W * s + 1, H * s + 1);
       }
+      let rq = 0; const planifier = () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; dessiner(); }); };
       const caseSous = (x, y) => { const c = Math.floor((x - ox) / s), r = Math.floor((y - oy) / s); return c >= 0 && r >= 0 && c < W && r < H ? r * W + c : -1; };
       const poser = i => { if (i >= 0) px[i] = outil === 'gomme' ? '' : couleur; };
       function remplir(i) {
@@ -132,11 +134,11 @@
       });
       cv.addEventListener('pointermove', ev => {
         if (!pts.has(ev.pointerId)) return; pts.set(ev.pointerId, pos(ev));
-        if (geste === 'dessin') { const [x, y] = pos(ev), i = caseSous(x, y); if (i >= 0 && i !== der) { if (der >= 0) trait(der, i); else poser(i); der = i; dessiner(); } }
+        if (geste === 'dessin') { const [x, y] = pos(ev), i = caseSous(x, y); if (i >= 0 && i !== der) { if (der >= 0) trait(der, i); else poser(i); der = i; planifier(); } }
         else if (geste === 'zoom' && pts.size >= 2 && pinch) {
           const [[ax, ay], [bx, by]] = [...pts.values()], d = Math.hypot(bx - ax, by - ay) || 1, cx = (ax + bx) / 2, cy = (ay + by) / 2;
           s = pinch.s * d / pinch.d; const k = s / pinch.s; ox = cx - (pinch.cx - pinch.ox) * k; oy = cy - (pinch.cy - pinch.oy) * k;
-          const s0 = s; borner(); if (s !== s0) { /* bornes atteintes */ } dessiner();
+          borner(); planifier();
         }
       });
       const lacher = ev => { pts.delete(ev.pointerId); if (!pts.size) { geste = null; der = -1; pinch = null; } };
