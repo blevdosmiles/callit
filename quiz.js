@@ -498,7 +498,7 @@
     const sur10 = Math.round(res.bonnes * 10 / Math.max(1, res.n));
     const [, imgs, L] = FIN.find(f => sur10 >= f[0]);
     let h = 0; for (const ch of res.jour + res.score + res.ms) h = (h * 31 + ch.charCodeAt(0)) >>> 0; // même phrase à chaque affichage
-    return { img: imgs[h % imgs.length], mot: F(L[(h >> 3) % L.length], GI.name), ton: sur10 >= 10 ? 'or' : sur10 >= 6 ? 'vert' : sur10 >= 4 ? 'gris' : 'rouge' };
+    return { img: imgs[h % imgs.length], mot: F(L[(h >>> 3) % L.length], GI.name), ton: sur10 >= 10 ? 'or' : sur10 >= 6 ? 'vert' : sur10 >= 4 ? 'gris' : 'rouge' };
   }
   function vueResultat(res, enDirect) {
     const grille = res.rep.map(ok => `<i class="${ok ? '' : 'ko'}"></i>`).join('');
