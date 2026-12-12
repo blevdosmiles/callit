@@ -33,7 +33,7 @@
   const AP = { on: false, a: null, key: '', idx: {}, img: null };
   const actif = () => AP.on && ROUTE() === 'centrage';
 
-  async function mesurer(a, i, key) {
+  async function mesurer(a, i, key, side) {
     const u = a && a.photos && a.photos[i]; if (!u) return;
     toast(F('Ouverture de la photo du vendeur…'));
     let b;
@@ -45,6 +45,7 @@
       const h = '#/centrage' + (key ? '?carte=' + encodeURIComponent(key) : '');
       if (location.hash !== h) location.hash = h; else render();
     }
+    if (side === 'recto' || side === 'verso') CTR.side = side; // « Ajuster les traits » du dos depuis « Vérifier une annonce »
     AP.idx[CTR.side] = i;
     setTimeout(() => ctrLoad(new File([b], 'annonce.jpg', { type: b.type || 'image/jpeg' })), neuf ? 60 : 0);
     if (window.goatcounter && goatcounter.count) try { goatcounter.count({ path: 'centrage/annonce-ebay', title: 'Mesurer une annonce eBay', event: true }); } catch (e) { /* stats facultatives */ }
@@ -146,11 +147,62 @@
     e.preventDefault(); try { window.CallItBulleNatif.capturer(); } catch (er) { toast(F('La bulle n’est pas ouverte.')); }
   });
 
+
+  /* ---------- « Vérifier une annonce eBay » : traits posés tout seuls sur les photos du vendeur (12/12/2026) ----------
+     Recto = 1re photo ; dos = 1re autre photo où le bleu franc domine (dos des cartes Pokémon). Chaque photo est calée
+     (coins), redressée puis mesurée par les mêmes outils que « Mesurer le centrage » (redresse.js, ctrDetect), sur
+     l'appareil et sans rien garder (licence eBay) : seuls les chiffres et l'image le temps de la visite.
+     Coins pas trouvés : { ok: false } et l'écran propose « Caler la carte » (mesure habituelle). */
+  const CENTRE = new Map(); // numéro d'annonce → promesse { recto, verso }
+  const blobDe = u => fetch(api('/api/ebay/photo?u=' + encodeURIComponent(u))).then(r => { if (!r.ok) throw 0; return r.blob(); });
+  const imgDe = src => new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = src; });
+  async function bleu(u) {
+    try {
+      const im = await imgDe(URL.createObjectURL(await blobDe(petite(u)))), cv = document.createElement('canvas'); cv.width = 40; cv.height = 40;
+      // Part de bleu franc dans toute la photo : 13 à 26 % pour le dos d'une carte Pokémon, 1 à 2 % pour un recto (Dracaufeu-ex 199/165, 12/12/2026)
+      const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, 40, 40);
+      const d = g.getImageData(0, 0, 40, 40).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 2] > d[i] + 40 && d[i + 2] > d[i + 1] + 15) n++;
+      URL.revokeObjectURL(im.src); return n / 1600 >= 0.12;
+    } catch (e) { return false; }
+  }
+  async function mesureFace(u, side, key) {
+    const R = window.CallItRedresse; if (!R || typeof ctrDetect !== 'function') return { ok: false };
+    let src;
+    try {
+      src = URL.createObjectURL(await blobDe(u)); const img = await imgDe(src);
+      const det = R.detectCorners(img); let q = det.q, ok = det.ok;
+      const cov = ok ? R.frameCover(img, q) : 0;
+      if (cov < 0.6) { const f = R.findCard(img); if (f && f.score > Math.max(cov, 0.75)) { q = f.q; ok = true; } }
+      if (!ok || q.some(([x, y]) => x < -0.005 || x > 1.005 || y < -0.005 || y > 1.005)) return { ok: false };
+      const M = 0.06, RATIO = typeof GAME !== 'undefined' && GAME === 'ygo' ? 86 / 59 : 88 / 63, url = R.warp(img, q, M, 1600), im2 = await imgDe(url);
+      const c = key && typeof BYKEY !== 'undefined' && BYKEY.get(key), fin = side === 'recto' && typeof finitionCarte === 'function' ? finitionCarte(c) : null;
+      if (fin && fin.ecard) return { ok: false }; // e-Card : bordures différentes, mesure habituelle
+      const L = ctrDetect(im2, { x: M / (1 + 2 * M) * 100, y: M / (RATIO + 2 * M) * 100 }, 'cls');
+      const sh = L && typeof ctrShares === 'function' ? ctrShares(L) : null; if (!sh) return { ok: false };
+      const [lr, tb] = sh.map(Math.round), worst = Math.max(lr, 100 - lr, tb, 100 - tb);
+      const psa = (PSA_CTR.find(([, f, v]) => worst <= (side === 'verso' ? v : f)) || [1])[0];
+      return { ok: true, url, L, lr, tb, worst, psa, w: im2.naturalWidth, h: im2.naturalHeight };
+    } catch (e) { return { ok: false }; } finally { if (src) URL.revokeObjectURL(src); }
+  }
+  function centreAuto(a, key) {
+    if (!a || !a.photos || !a.photos.length) return Promise.resolve(null);
+    const k = a.id + '|' + (key || '');
+    if (!CENTRE.has(k)) CENTRE.set(k, (async () => {
+      const res = { recto: Object.assign({ i: 0 }, await mesureFace(a.photos[0], 'recto', key)) };
+      if (typeof PKM === 'undefined' || PKM) for (let i = 1; i < Math.min(a.photos.length, 6); i++) if (await bleu(a.photos[i])) { res.verso = Object.assign({ i }, await mesureFace(a.photos[i], 'verso', key)); break; }
+      return res;
+    })());
+    return CENTRE.get(k);
+  }
+  // « Ajuster les traits » / « Caler la carte » : la mesure habituelle, sur la photo de cette face
+  function ajuster(a, i, side, key) { return mesurer(a, i, key, side); }
+
   window.CallItAnnonce = {
     depuisEcran,    // bulle Android (bulle.js)
     actif,          // redresse.js : pas de sauvegarde sur l'appareil pendant la mesure d'une photo de vendeur
     lignes,         // fiche (app.js, loadEbay)
     blocAnnonce,    // « Vérifier une annonce eBay » (encheres.js)
-    lire, numeroDe, domaineDe,
+    lire, numeroDe, domaineDe, petite,
+    centreAuto, ajuster, // « Vérifier une annonce eBay » : traits posés tout seuls, puis la mesure habituelle
   };
 })();
