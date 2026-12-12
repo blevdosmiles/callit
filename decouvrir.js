@@ -218,10 +218,11 @@
   function ficheCameo(k = 0) {
     if (!PKM) return '';
     const C = data.cameos; if (!C) { lire('cameos', 'data/cameos.json'); return ''; }
-    // Une fiche sur trois : une carte à plusieurs caméos (il y en a moins, on veut quand même les voir passer)
-    let l = camCartes(C); const lm = l.filter(x => x[1].length > 1); if (lm.length && k % 3 === 1) l = lm;
+    // Une fiche sur trois : une carte à plusieurs caméos ; les autres, un seul caméo
+    let l = camCartes(C); const lm = l.filter(x => x[1].length > 1), l1 = l.filter(x => x[1].length === 1);
+    l = k % 3 === 1 && lm.length ? lm : l1.length ? l1 : l;
     const t = tirer(prefere(l, k, x => x[0]), 2 + 4 * k); if (!t) return '';
-    const [c, cs0] = t, cs = cs0.map(x => ({ ...x, nom: speciesName(+x.dex) || speciesName(x.dex) })).filter(x => x.nom);
+    const [c, cs0] = t, cs = cs0.map(x => ({ ...x, nom: (speciesName(+x.dex) || speciesName(x.dex) || '').replace(/[- ]ex$/i, '') })) // « Terapagos-ex » dans la table des espèces.filter(x => x.nom);
     if (!cs.length) return '';
     const h = hache(c.key), src = `${esc(tr('Source :'))} <a href="${esc(C.url || '')}" target="_blank" rel="noopener">${esc(tr('liste des caméos de RotomAmiti'))}</a>`;
     const mur = murCarte(c).replace('</a>', zoomTip() + '</a>');
