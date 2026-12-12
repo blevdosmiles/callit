@@ -41,3 +41,8 @@
 .sp-by .face { max-width: 100%; }
 button.line.sp-grp { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .sp-av { width: 38px; height: 38px; flex: none; border-radius: 50%; background: var(--soft); color: var(--ink); display: grid; place-items: center; font-weight: 700; font-size: var(--t-s); letter-spacing: .02em; }
+/* Trouver ma carte dans la base (CardSight) : image en direct, dessin calme tant qu'elle manque */
+.sp-found { margin-top: 2px; }
+.sp-found .thumb .cimg { display: block; }
+.sp-found .line.on { box-shadow: inset 0 0 0 2px var(--gain); border-radius: var(--r-s); }
+.sp-found .line.on .px b { color: var(--gain); }

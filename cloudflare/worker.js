@@ -8,6 +8,7 @@ import { routeAlerte, verifierAlertes } from './alertes.js';
 import { modererTout, routeModeration } from './moderation.js';
 import { envoyerRappels, annoncerSorties } from './rappels.js';
 import { routeEbay } from './ebay.js';
+import { routeSport } from './sport.js';
 import { menage } from './limites.js';
 import { lireImage, TYPES_IMAGES, typeDe } from './images.js';
 // Anciennes adresses de pages renommées (nom d'illustrateur corrigé) → nouvelle adresse. Fait par outils/pages_seo.py.
@@ -142,6 +143,10 @@ const coeur = {
     // Annonces eBay en cours d'une carte + avis de suppression de compte imposé par eBay (cloudflare/ebay.js)
     const eb = routeEbay(request, env, url, ctx, tropDEnvois);
     if (eb) return eb;
+
+    // Cartes de sport : recherche dans la base CardSight AI et petite image de la carte (cloudflare/sport.js)
+    const spo = routeSport(request, env, url, ctx, tropDEnvois);
+    if (spo) return spo;
 
     const a = await analyse(request, env, url);
     if (a) return a;
