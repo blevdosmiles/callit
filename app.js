@@ -2996,7 +2996,7 @@ const uiLangSel = () => `<select data-act="uilang" aria-label="Langue de l'appli
    2. Tes jeux : un ou plusieurs (S.jeux), Sport compris (remis le 12/12/2026, Jérémie : « le sport arrive »).
    3. Tes préférés : un écran par jeu choisi (revenus.js, window.CallItRevenus.intro), puis l'accueil. */
 let introStep = 0;
-const INTRO_ANIM = ((location.search.match(/[?&]anim=([ABC])/) || [])[1]) || 'B';
+const INTRO_ANIM = ((location.search.match(/[?&]anim=([ABC])/) || [])[1]) || ''; // essais en cours : ?anim=B (plongée) ou ?anim=C (distribution)
 const introGames = () => { const j = Array.isArray(S.jeux) && S.jeux.length ? S.jeux : myGames(); return j.filter(k => GAMES[k] && (k !== 'pkm' || PKM)); };
 // Pictos dessinés pour l'intro (12/12/2026) : cartes en éventail, carte et ses bordures mesurées, partage, carte et loupe.
 // Le fond plein (#192b24 = vert à 14 % sur le fond sombre) cache ce qui passe derrière.
@@ -7011,7 +7011,7 @@ function introGo(d) {
     if (window.CallItRevenus && CallItRevenus.introReset) CallItRevenus.introReset();
     window.scrollTo(0, 0); render(); introBusy = false; if (!calmMotion()) introEnter(d, avant);
   };
-  if (!corps || calmMotion() || !corps.animate) return suite();
+  if (!INTRO_ANIM || !corps || calmMotion() || !corps.animate) return suite();
   introBusy = true;
   let a;
   if (INTRO_ANIM === 'A') a = corps.animate([{ transform: 'perspective(1000px) rotateY(0deg)', opacity: 1 }, { transform: `perspective(1000px) rotateY(${-90 * d}deg)`, opacity: .3 }], { duration: 240, easing: 'cubic-bezier(.55,0,.8,.3)', fill: 'forwards' });
@@ -7057,7 +7057,7 @@ function introVol(i, d, k) {
   return [Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r * 1.3), Math.round(((i * 37) % 50 - 25) * k)];
 }
 function introEnter(d, avant) {
-  const corps = document.querySelector('.intro .in-corps'), fond = document.querySelector('.intro .in-fond'); if (!corps) return;
+  const corps = document.querySelector('.intro .in-corps'), fond = document.querySelector('.intro .in-fond'); if (!corps || !INTRO_ANIM) return;
   if (INTRO_ANIM === 'A') corps.animate([{ transform: `perspective(1000px) rotateY(${90 * d}deg)`, opacity: .3 }, { transform: 'perspective(1000px) rotateY(0deg)', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1.15)' });
   else if (INTRO_ANIM === 'B') {
     if (fond) fond.animate([{ transform: `scale(${d > 0 ? 1 : 1.3})`, opacity: 0 }, { transform: fond.style.transform || 'none', opacity: 1 }], { duration: 600, easing: 'cubic-bezier(.1,.7,.2,1)' });
