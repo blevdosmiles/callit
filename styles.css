@@ -1505,6 +1505,12 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .vue-sw { display: inline-flex; background: var(--chip); border-radius: 999px; padding: 3px; }
 .vue-sw button { border: 0; background: none; color: var(--muted); padding: 6px 10px; border-radius: 999px; display: flex; cursor: pointer; }
 .vue-sw button.on { background: var(--ink); color: var(--on-ink); }
+/* Choix du jeu sur la Recherche : une seule ligne qui défile, comme le Quiz */
+.gc-row { padding-top: 2px; padding-bottom: 4px; }
+.gc-row .gamechips.chips { display: flex; flex-wrap: nowrap; overflow-x: auto; margin-top: 0; gap: 6px; scrollbar-width: none; margin-right: -16px; padding-right: 16px; }
+.gc-row .gamechips.chips::-webkit-scrollbar { display: none; }
+.gc-row .gamechips .chip, .gc-row .gamechips .chip:nth-child(4):nth-last-child(2) { grid-column: auto; flex: none; height: 36px; border-radius: var(--r-pill); padding: 0 14px; }
+.gc-row .gamechips .chip.on { order: -1; }
 
 /* Première ouverture (12/12/2026) : Bienvenue, Tes jeux, Tes préférés. Toujours sombre, sur la nébuleuse de l'Analyse,
    un seul bouton vert par écran ; sur ordinateur, le même écran dans une fenêtre au centre. */

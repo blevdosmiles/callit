@@ -37,7 +37,11 @@
   const byId = id => collection.find(it => isSport(it) && it.id === id);
   const idOfKey = k => (typeof k === 'string' && k.startsWith(PFX) ? k.slice(PFX.length) : null);
   const route = () => parseHash();
-  const st = { sport: '', q: '', side: 'r', sugg: null, by: '', grp: '' };
+  const st = { sport: '', q: '', side: 'r', sugg: null, by: '', grp: '', find: null };
+  // Base de cartes de sport (CardSight AI, par le serveur de CallIt!) : identifiant d'une carte et adresse de son image
+  const CS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const API_SP = () => (typeof SHARE_API === 'string' ? SHARE_API : '');
+  const csImg = id => API_SP() + '/api/sport/image/' + encodeURIComponent(id);
 
   /* ---------- Textes d'une carte ---------- */
   const title = it => s(it.name) || F('Carte sans nom');
@@ -148,6 +152,8 @@
   function pic(it, side = 'r', big) {
     const u = PH.urls.get(it.id + ':' + side);
     if (u) return `<div class="cimg own sp-img"><img src="${esc(u)}" alt="${esc(title(it))}"${big ? ' data-sp="zoom"' : ''}></div>`;
+    // Carte choisie dans la base : sa petite image, lue en direct (jamais gardée sur l'appareil, voir cloudflare/sport.js)
+    if (CS_ID.test(it.cs || '') && side === 'r') return `<div class="cimg sp-img sp-cs"><img src="${esc(csImg(it.cs))}" alt="${esc(title(it))}" loading="lazy" data-sp-noimg><div class="ph sp-ph">${SP_ICON}<span>${esc(title(it))}</span></div></div>`;
     return `<div class="cimg noimg sp-img"><div class="ph sp-ph">${SP_ICON}<span>${esc(title(it))}</span></div></div>`;
   }
   const tileOf = it => `<a class="tile" href="#/sport/carte/${encodeURIComponent(it.id)}">${pic(it)}<span class="nm">${esc(title(it))}</span><span class="mt">${esc([s(it.year), s(it.brand), tags(it).join(' ')].filter(Boolean).join(' · ') || tr(SPORT[it.sp] || ''))}</span>${(() => { const e = value(it); return `<span class="from">${e ? `<b>${ownMoney(toUser(e.v) * (it.qty || 1))}</b>` : esc(F('à estimer'))}</span>`; })()}</a>`;
@@ -216,21 +222,21 @@
     const empty = `<div class="pad" style="margin-top:14px"><div class="panel stack" style="gap:8px"><b>${F('Aucune carte de sport pour l’instant')}</b><div class="sub">${F('Photographie ta carte ou remplis sa fiche : joueur, année, marque, numéro. CallIt! s’occupe du reste.')}</div><a class="btn primary" href="#/sport/ajout" style="align-self:flex-start">${F('Ajouter ma première carte')}</a></div></div>`;
     const how = asCol ? '' : `<div class="sect"><h2 class="h2">${F('Le prix d’une carte de sport')}</h2></div><div class="pad"><div class="note">${F('Pas de cote officielle pour le sport : le meilleur repère, ce sont les ventes réussies sur eBay. Ouvre-les depuis la fiche de ta carte, puis note ta valeur.')}</div></div>`;
     return `${head}${intro}${actions}${asCol || typeof revExtra !== 'function' ? '' : revExtra('home')}${!G() || asCol ? (all.length ? money0 : '') : ''}${all.length ? `<div class="sect between"><h2 class="h2">${F(asCol ? 'Mes cartes' : 'Mes cartes de sport')}</h2><span class="sub">${esc(pl(t.n, tr('carte'), tr('cartes')))}</span></div>${sportChips(all)}${all.length > 1 ? byBar(list) : ''}${st.by && all.length > 1 ? grouped(list) : cardsBlock(list)}` : empty}
-      <div class="pad" style="margin-top:18px">${ebaySearchBox()}</div>${how}<div style="height:20px"></div>${tabs(asCol ? 'collection' : '')}`;
+      ${asCol ? '' : `<form class="pad row" style="gap:8px;margin-top:18px" data-sp-form="base" autocomplete="off"><input class="fld" name="q" placeholder="${esc(F('Joueur, carte, série…'))}" enterkeyhint="search" maxlength="80" aria-label="${esc(F('Chercher une carte de sport'))}" style="flex:1"><button class="btn primary" type="submit">${F('Chercher')}</button></form>`}${how}<div style="height:20px"></div>${tabs(asCol ? 'collection' : '')}`;
   }
   function viewSearch() {
     const w = norm(st.q).split(/\s+/).filter(Boolean);
     const hay = it => norm([it.name, it.team, it.year, it.brand, it.set, it.num, it.par, it.ser, SPORT[it.sp], tags(it).join(' '), it.note].map(x => s(x)).join(' '));
     const hits = w.length ? mine().filter(it => { const h = hay(it); return w.every(x => h.includes(x)); }) : [];
-    return `<div class="top"><h1 class="title">${F('Recherche')}</h1>${faceSwitch()}</div>
-      <div class="pad stack" style="gap:10px"><input class="fld" id="spq" value="${esc(st.q)}" placeholder="${esc(F('Joueur, équipe, marque, année…'))}" autocomplete="off" aria-label="${esc(F('Chercher dans mes cartes'))}"></div>
-      <div id="spres">${searchResults(hits, w.length)}</div>
-      <div class="pad" style="margin-top:16px">${ebaySearchBox(st.q)}</div><div style="height:20px"></div>${tabs('recherche')}`;
+    return `<div class="top"><h1 class="title">${F('Recherche')}</h1>${faceSwitch()}</div><div class="pad gc-row">${gameChips()}</div>
+      <form class="pad row" style="gap:8px" data-sp-form="base" autocomplete="off"><input class="fld" id="spq" value="${esc(st.q)}" placeholder="${esc(F('Joueur, carte, série…'))}" enterkeyhint="search" maxlength="80" aria-label="${esc(F('Chercher une carte de sport'))}" style="flex:1"><button class="btn primary" type="submit">${F('Chercher')}</button></form>
+      <div id="spbase">${baseHtml()}</div>
+      <div id="spres">${searchResults(hits, w.length)}</div><div style="height:20px"></div>${tabs('recherche')}`;
   }
+  // Mes cartes qui correspondent, au-dessus des cartes de la base
   function searchResults(hits, typed) {
-    if (!typed) return `<div class="pad small" style="margin-top:8px">${F('Cherche dans tes cartes de sport, ou directement sur eBay juste en dessous.')}</div>`;
-    if (!hits.length) return `<div class="pad small" style="margin-top:8px">${F('Aucune de tes cartes ne correspond.')}</div>`;
-    return `<div class="list" style="margin-top:10px">${hits.map(rowOf).join('')}</div>`;
+    if (!typed || !hits.length) return '';
+    return `<div class="sect"><h2 class="h2">${F('Mes cartes')}</h2></div><div class="list">${hits.map(rowOf).join('')}</div>`;
   }
 
   /* ---------- Fiche d'une carte ---------- */
@@ -285,11 +291,17 @@
   function viewForm(id) {
     const it = id ? byId(id) : null;
     if (id && !it) return `<div class="top">${backBtn()}</div>${impasse(F('Carte introuvable.'))}${tabs('')}`;
-    const x = it || { sp: st.sport || load('sportLast', 'foot'), cond: 'NM', qty: 1, cur: userCur(), date: new Date().toISOString().slice(0, 10) };
+    const x = it || Object.assign({ sp: st.sport || load('sportLast', 'foot'), cond: 'NM', qty: 1, cur: userCur(), date: new Date().toISOString().slice(0, 10) }, st.prefill ? cardToRec(st.prefill) : {});
+    if (!it && st.prefill && !st.find) st.find = { q: st.prefill.nom, list: [st.prefill], total: 1, pick: st.prefill.id };
+    st.prefill = null;
     if (PH.draft.for !== (id || 'new')) PH.draft = { for: id || 'new', id: id || null, r: null, v: null };
     const g = !!x.grader, LB = LAB(x.sp);
     return `<div class="top top-start">${backBtn()}<h1 class="title">${F(it ? 'Modifier la carte' : 'Ajouter une carte de sport')}</h1></div>
     <form class="pad stack sp-form" style="gap:14px" data-sp-form="card" autocomplete="off">
+      <input type="hidden" name="cs" value="${esc(CS_ID.test(x.cs || '') ? x.cs : '')}">
+      <div class="panel stack" style="gap:10px"><b style="font-size:var(--t-m)">${F('Trouver ma carte')}</b>
+        <div class="row" style="gap:8px"><input class="fld" id="spfindq" value="${esc(st.find && st.find.q || '')}" placeholder="${esc(F('Ex. Lamine Yamal Topps 2025'))}" maxlength="80" enterkeyhint="search" aria-label="${esc(F('Joueur, année, série'))}" style="flex:1"><button type="button" class="btn small primary" data-sp="find">${F('Chercher')}</button></div>
+        <div id="spfind" aria-live="polite">${findHtml()}</div></div>
       <div class="panel stack" style="gap:10px"><b style="font-size:var(--t-m)">${F('Photos')}</b>
         <div class="sp-slots" id="spslots">${photoSlot('r')}${photoSlot('v')}</div>
         <div class="small">${F('Les photos restent sur ton appareil. Le dos de la carte sert aussi à remplir la fiche.')}</div>
@@ -330,7 +342,7 @@
     return { sp: SPORT[fd.get('sp')] ? fd.get('sp') : 'autre', name: s(fd.get('name')).trim(), team: s(fd.get('team')).trim(), year: s(fd.get('year'), 20).trim(), brand: s(fd.get('brand')).trim(), set: s(fd.get('set')).trim(),
       num: s(fd.get('num'), 20).trim().replace(/^#/, ''), par: s(fd.get('par')).trim(), ser: s(fd.get('ser'), 20).trim(), rc: fd.get('rc') === 'on', auto: fd.get('auto') === 'on', patch: fd.get('patch') === 'on',
       grader: g ? s(fd.get('grader'), 12) : '', grade: g ? s(fd.get('grade'), 6).trim() : '', cond: g ? '' : s(fd.get('cond'), 4), paid: numIn(fd.get('paid')), val: numIn(fd.get('val')),
-      qty: Math.max(1, parseInt(fd.get('qty'), 10) || 1), date: s(fd.get('date'), 10), note: s(fd.get('note'), 300).trim() };
+      qty: Math.max(1, parseInt(fd.get('qty'), 10) || 1), date: s(fd.get('date'), 10), note: s(fd.get('note'), 300).trim(), cs: CS_ID.test(s(fd.get('cs'), 40)) ? s(fd.get('cs'), 40) : '' };
   }
   async function submit(f) {
     const r = readForm(f), err = document.getElementById('sperr'), id0 = PH.draft.id;
@@ -340,6 +352,7 @@
     const id = old ? old.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const rec = Object.assign(old || { id, key: PFX + id, added: new Date().toISOString() }, r, { cur: (old && old.cur) || userCur() });
     if (!r.grader) { delete rec.grader; delete rec.grade; }
+    if (!r.cs) delete rec.cs;
     if (!old) collection.push(rec);
     save('sportLast', r.sp); saveCol();
     const dr = PH.draft;
@@ -361,6 +374,90 @@
     PH.busy = ''; paintSlots();
   }
   const paintSlots = () => { const b = document.getElementById('spslots'); if (b) b.innerHTML = photoSlot('r') + photoSlot('v'); };
+
+  /* ---------- Trouver ma carte dans la base (CardSight AI, par cloudflare/sport.js) ---------- */
+  // Cartes déjà vues dans une recherche (pour ouvrir leur fiche sans redemander) : gardées le temps de la visite
+  const SEEN = (() => { try { return new Map(JSON.parse(sessionStorage.getItem('callit.sportVues') || '[]')); } catch (e) { return new Map(); } })();
+  const seen = list => { list.forEach(c => SEEN.set(c.id, c)); try { sessionStorage.setItem('callit.sportVues', JSON.stringify([...SEEN].slice(-200))); } catch (e) {} };
+  async function apiSearch(q, sp) {
+    let d = null, code = 0;
+    try { const r = await fetch(API_SP() + '/api/sport/cherche?' + new URLSearchParams(sp ? { q, sp } : { q })); code = r.status; d = r.ok ? await r.json() : null; } catch (e) { d = null; }
+    if (!d) return { err: code === 429 ? F('Trop de recherches aujourd’hui. Réessaie demain, ou remplis la fiche à la main.') : F('La recherche ne répond pas pour l’instant. Remplis la fiche à la main.') };
+    const list = (d.cartes || []).filter(c => CS_ID.test(c.id || '')); seen(list);
+    return { list, total: d.total || 0 };
+  }
+  // Une carte de la base → les champs de la fiche
+  function cardToRec(c) {
+    const brand = c.marque, serie = brand && c.serie.toLowerCase().startsWith(brand.toLowerCase() + ' ') ? c.serie.slice(brand.length + 1) : c.serie;
+    const words = [c.sous, c.par].join(' ');
+    return { name: c.nom, year: c.annee, brand, set: [serie, c.sous && !/^base( set)?$/i.test(c.sous) ? c.sous : ''].filter(Boolean).join(' · '), num: c.num, par: c.par, ser: c.tirage ? '/' + c.tirage : '',
+      auto: /autograph|auto\b|signature/i.test(words), patch: /relic|patch|memorabilia|jersey/i.test(words), cs: c.id };
+  }
+  const baseTile = c => `<a class="tile" href="#/sport/base/${encodeURIComponent(c.id)}"><div class="cimg sp-img sp-cs"><img src="${esc(csImg(c.id))}" alt="${esc(c.nom)}" loading="lazy" data-sp-noimg><div class="ph sp-ph">${SP_ICON}<span>${esc(c.nom)}</span></div></div><span class="nm">${esc(c.nom)}</span><span class="mt">${esc(findLine(c))}</span></a>`;
+  function baseHtml() {
+    const g = st.base;
+    if (!g) return `<div class="pad small" style="margin-top:10px">${F('Tape un joueur, et si tu peux l’année ou la série, puis Chercher.')}</div>`;
+    if (g.wait) return `<div class="pad small" role="status" style="margin-top:10px">${F('Recherche…')}</div>`;
+    if (g.err) return `<div class="pad small" style="margin-top:10px">${esc(g.err)}</div>`;
+    if (!g.list.length) return `<div class="pad small" style="margin-top:10px">${F('Aucune carte trouvée. Essaie avec moins de mots.')}</div><div class="pad" style="margin-top:14px">${ebaySearchBox(g.q)}</div>`;
+    return `<div class="sect between"><h2 class="h2">${F('Toutes les cartes')}</h2><span class="sub">${esc(pl(g.total, tr('carte'), tr('cartes')))}</span></div><div class="grid">${g.list.map(baseTile).join('')}</div>
+      ${g.total > g.list.length ? `<div class="pad small" style="margin-top:10px">${F('Ajoute l’année ou la série pour affiner.')}</div>` : ''}`;
+  }
+  async function baseSearch(q) {
+    q = String(q || '').replace(/\s+/g, ' ').trim(); st.q = q;
+    if (q.length < 3) { st.base = { q, err: F('Tape au moins 3 lettres.') }; }
+    else { st.base = { q, wait: true }; const b = document.getElementById('spbase'); if (b) b.innerHTML = baseHtml(); const r = await apiSearch(q); if (!st.base || st.base.q !== q) return; st.base = Object.assign({ q }, r); }
+    const b = document.getElementById('spbase'); if (b) b.innerHTML = baseHtml();
+  }
+  // Fiche d'une carte de la base : son image, ce qu'on sait d'elle, ses prix eBay, et l'ajouter à ma collection
+  function viewBase(id) {
+    const c = SEEN.get(id);
+    if (!c) return `<div class="top">${backBtn()}</div>${impasse(F('Refais la recherche pour ouvrir cette carte.'))}${tabs('recherche')}`;
+    const r = cardToRec(c), q = ebayQuery(r), sold = ebayLink(q, true), live = ebayLink(q, false);
+    const have = mine().filter(it => it.cs === c.id).reduce((n, it) => n + (it.qty || 1), 0);
+    const facts = [[F('Saison'), c.annee], [F('Marque'), c.marque], [F('Série'), c.serie], [F('Sous-série'), c.sous && !/^base( set)?$/i.test(c.sous) ? c.sous : ''], [F('Numéro'), c.num], [F('Parallèle'), c.par], [F('Numérotée'), c.tirage ? '/' + c.tirage : '']].filter(x => x[1]);
+    return `<div class="top">${backBtn()}${faceSwitch()}</div>
+    <div class="fiche"><div class="fiche-a pad"><div class="fiche-img"><div class="cimg sp-img sp-cs"><img src="${esc(csImg(c.id))}" alt="${esc(c.nom)}" data-sp-noimg><div class="ph sp-ph">${SP_ICON}<span>${esc(c.nom)}</span></div></div></div></div>
+    <div class="fiche-b"><div class="pad"><div class="fiche-title"><h1 class="h1">${esc(c.nom)}</h1><div class="sub" style="margin-top:4px">${esc(findLine(c))}</div></div></div>
+    <div class="pad row" style="gap:10px;margin-top:14px;align-items:center;flex-wrap:wrap"><button class="btn primary" data-sp="addbase" data-v="${esc(c.id)}">${F('Ajouter à ma collection')}</button>${have ? `<span class="small">${esc(F('Déjà {0} dans ta collection', have))}</span>` : ''}</div>
+    <div class="sect"><h2 class="h2">${F('Prix sur eBay')}</h2></div>
+    <div class="pad stack">${extA(sold, F('Ventes réussies'))}${extA(live, F('Annonces en cours'))}</div>
+    ${facts.length ? `<div class="sect"><h2 class="h2">${F('Détails')}</h2></div><div class="pad"><div class="panel" style="padding-top:4px;padding-bottom:4px">${facts.map(([k, v]) => `<div class="setrow" style="min-height:40px"><span style="font-weight:600;font-size:var(--t-m)">${esc(k)}</span><span style="font-size:var(--t-m);text-align:right">${esc(v)}</span></div>`).join('')}</div></div>` : ''}
+    </div></div><div style="height:20px"></div>${tabs('recherche')}`;
+  }
+  // Ligne d'une carte trouvée : « 8-Bit Shots · Refractor · /99 · #12 · 2025-26 · Topps UEFA Club Competitions »
+  // Ce qui distingue les cartes d'un même joueur (sous-série, parallèle, tirage) passe devant : la fin de ligne peut être coupée
+  const findLine = c => [c.sous && !/^base( set)?$/i.test(c.sous) ? c.sous : F('Base'), c.par, c.tirage ? '/' + c.tirage : '', c.num ? '#' + c.num : '', c.annee, c.serie].filter(Boolean).join(' · ');
+  function findHtml() {
+    const g = st.find;
+    if (!g) return '';
+    if (g.wait) return `<div class="small" role="status">${F('Recherche…')}</div>`;
+    if (g.err) return `<div class="small">${esc(g.err)}</div>`;
+    if (!g.list.length) return `<div class="small">${F('Aucune carte trouvée. Essaie avec moins de mots, ou remplis la fiche à la main.')}</div>`;
+    return `<div class="list sp-found">${g.list.map((c, i) => `<button type="button" class="line${g.pick === c.id ? ' on' : ''}" data-sp="pick" data-v="${i}" style="width:100%;text-align:left;font:inherit;color:inherit"><span class="thumb"><span class="cimg sp-cs"><img src="${esc(csImg(c.id))}" alt="" loading="lazy" data-sp-noimg><span class="ph sp-ph">${SP_ICON}</span></span></span><span class="mid"><b>${esc(c.nom)}</b><span>${esc(findLine(c))}</span></span>${g.pick === c.id ? `<span class="px"><b>${F('Choisie')}</b></span>` : ''}</button>`).join('')}</div>
+      ${g.total > g.list.length ? `<div class="small" style="margin-top:6px">${esc(F('{0} cartes trouvées : ajoute l’année ou la série pour affiner.', g.total))}</div>` : ''}`;
+  }
+  const paintFind = () => { const b = document.getElementById('spfind'); if (b) b.innerHTML = findHtml(); };
+  async function findCards() {
+    const i = document.getElementById('spfindq'), q = String(i && i.value || '').replace(/\s+/g, ' ').trim();
+    if (q.length < 3) { st.find = { q, err: F('Tape au moins 3 lettres.') }; paintFind(); return; }
+    st.find = { q, wait: true }; paintFind();
+    const r = await apiSearch(q, formSport());
+    if (!st.find || st.find.q !== q) return; // une autre recherche est partie entre-temps
+    st.find = Object.assign({ q }, r);
+    paintFind();
+  }
+  // La carte choisie remplit la fiche (on peut tout corriger ensuite)
+  function pickCard(c) {
+    const f = document.querySelector('form[data-sp-form="card"]'); if (!f || !c) return;
+    const r = cardToRec(c), put = (k, v) => { const el = f.elements[k]; if (el) el.value = v || ''; };
+    for (const k of ['name', 'year', 'brand', 'set', 'num', 'par', 'ser', 'cs']) put(k, r[k]);
+    if (f.elements.auto) f.elements.auto.checked = r.auto;
+    if (f.elements.patch) f.elements.patch.checked = r.patch;
+    st.find.pick = c.id; paintFind();
+    const b = document.getElementById('spsold'); if (b) b.innerHTML = soldHint(readForm(f));
+    toast(F('Fiche remplie : vérifie avant d’enregistrer'));
+  }
 
   /* ---------- Remplir avec la photo (texte lu sur la carte, sur l'appareil) ---------- */
   function suggHtml() {
@@ -468,6 +565,9 @@
     else if (a === 'editval') { st.editVal = true; render(); const i = document.getElementById('spval'); if (i) i.focus(); }
     else if (a === 'ctr') startCentrage(b.dataset.v);
     else if (a === 'ocr') readPhoto();
+    else if (a === 'find') findCards();
+    else if (a === 'addbase') { const c = SEEN.get(b.dataset.v); if (c) { st.prefill = c; st.find = null; location.hash = '#/sport/ajout'; } }
+    else if (a === 'pick') pickCard(st.find && st.find.list && st.find.list[+b.dataset.v]);
     else if (a === 'fill' || a === 'fillall') {
       const f = document.querySelector('form[data-sp-form="card"]'); if (!f) return;
       const put = x => { const el = f.elements[x.dataset.f]; if (!el) return; el.value = x.dataset.v; el.dispatchEvent(new Event('input', { bubbles: true })); x.closest('.sp-read-v').querySelectorAll('.sp-sug').forEach(y => y.classList.toggle('on', y === x)); };
@@ -497,6 +597,10 @@
     for (const k of ['name', 'year', 'team']) { const sp = f.querySelector(`[data-sp-lab="${k}"]`); if (sp) sp.textContent = L[k]; if (f.elements[k]) f.elements[k].placeholder = L[k + 'Ph']; }
     const sg = document.getElementById('spsugg'); if (sg && st.sugg && !st.sugg.wait) sg.innerHTML = suggHtml();
   } if (f && f.dataset.spForm === 'card') { const b = document.getElementById('spsold'); if (b) b.innerHTML = soldHint(readForm(f)); } });
+  // Entrée dans « Trouver ma carte » : lance la recherche au lieu d'enregistrer la fiche
+  document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target && ev.target.id === 'spfindq') { ev.preventDefault(); findCards(); } });
+  // Carte sans image dans la base : on garde le dessin
+  document.addEventListener('error', ev => { const im = ev.target; if (im && im.tagName === 'IMG' && im.hasAttribute('data-sp-noimg')) im.remove(); }, true);
   document.addEventListener('submit', ev => {
     const f = ev.target; if (!f.dataset || !f.dataset.spForm) return;
     ev.preventDefault();
@@ -506,6 +610,7 @@
       if (v == null || Number.isNaN(v) || v <= 0) { toast(F('Ta valeur doit être un nombre, par exemple 40.')); return; }
       it.val = v; if (!it.cur) it.cur = userCur(); st.editVal = false; saveCol(); toast(F('Valeur enregistrée')); render();
     }
+    else if (f.dataset.spForm === 'base') { const q = (f.elements.q || document.getElementById('spq') || {}).value || ''; if (route().parts[0] !== 'recherche') { st.q = q; location.hash = '#/recherche'; setTimeout(() => baseSearch(q), 0); } else baseSearch(q); }
     else if (f.dataset.spForm === 'ebay') { const q = String(f.elements.q.value || '').trim(); if (!q) return; window.open(ebayLink(q, f.elements.sold.checked).url, '_blank', 'noopener'); }
   });
 
@@ -522,6 +627,7 @@
       else if (r === 'recherche') { html = viewSearch(); t = F('Recherche'); }
       else if (r === 'sport' && parts[1] === 'ajout') { html = viewForm(null); t = F('Ajouter une carte'); }
       else if (r === 'sport' && parts[1] === 'modifier') { html = viewForm(decodeURIComponent(parts[2] || '')); t = F('Modifier la carte'); }
+      else if (r === 'sport' && parts[1] === 'base') { const c = SEEN.get(decodeURIComponent(parts[2] || '')); html = viewBase(decodeURIComponent(parts[2] || '')); if (c) t = c.nom; }
       else if (r === 'sport' && parts[1] === 'carte') { const it = byId(decodeURIComponent(parts[2] || '')); html = viewCard(decodeURIComponent(parts[2] || '')); if (it) t = title(it); }
       else html = viewHome(false);
       app.innerHTML = html; document.title = t + ' · CallIt!';
@@ -530,7 +636,7 @@
     baseRender(keepFocus);
   };
   // Une nouvelle fiche ou une autre carte : la face recto et les suggestions repartent de zéro
-  window.addEventListener('hashchange', () => { const p = route().parts; if (p[0] !== 'sport' || p[1] === 'carte') st.sugg = null; if (p[1] !== 'carte') st.side = 'r'; st.editVal = false; });
+  window.addEventListener('hashchange', () => { const p = route().parts; if (p[0] !== 'sport' || p[1] === 'carte') { st.sugg = null; st.find = null; } if (p[1] !== 'carte') st.side = 'r'; st.editVal = false; });
   // Photos des cartes : ouvertes seulement quand on est sur les cartes de sport (au démarrage ou en changeant de jeu)
   let phDone = false; const phOnce = () => { if (!phDone && isOn()) { phDone = true; phStart(); } };
   phOnce(); window.addEventListener('callit:jeu', phOnce);
