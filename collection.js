@@ -775,6 +775,8 @@
       if (!PKM || !hasCards()) return null; const d = curveNow(); if (!d || d.none) return null;
       return d.c30 ? { label: F('Sur 30 jours'), c: d.c30 } : d.c7 ? { label: F('Sur 7 jours'), c: d.c7 } : d.all ? { label: F('Depuis le {0}', fmtDay(d.start)), c: d.all } : null;
     },
+    // Écran Ma collection sur ordinateur : les valeurs jour par jour (Pokémon seulement)
+    data: () => { if (!PKM || !hasCards()) return null; const d = curveNow(); return d && !d.none && d.v && d.v.length > 1 ? d : null; },
     // Accueil Marché : la même courbe, en petit
     spark: () => (!PKM || !hasCards() ? '' : `<div id="col-spark">${sparkHtml(curveNow()) || spark()}</div>`)
   };

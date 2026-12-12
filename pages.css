@@ -9,7 +9,8 @@ header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; max-
 @font-face { font-family: Fraunces; font-weight: 500 700; font-display: swap; src: url(/polices/fraunces-latin.woff2) format("woff2"); }
 .logo { font: 700 22px/1 Fraunces, Georgia, "Times New Roman", serif; text-decoration: none; letter-spacing: -.02em; display: inline-flex; align-items: center; }
 .logo span { color: var(--gain); }
-.logo img { border-radius: 6px; margin-right: 8px; }
+/* Pastille « C! » retirée de l'en-tête (12/12/2026) : cachée sur les pages déjà générées, plus écrite à la prochaine génération */
+.logo img { display: none; }
 .it { color: var(--gain); }
 .cta .it { color: #4cc98a; }
 @media (prefers-color-scheme: dark) { .cta .it { color: #0a7a44; } }
