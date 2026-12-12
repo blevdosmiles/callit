@@ -2,7 +2,8 @@
    et après il peut zoomer dedans »).
    - Grille 16×20, 24×30, 32×40, 48×60 ou 64×80 (la forme de la couverture) ; changer de grille garde le dessin (agrandi ou réduit).
    - Palettes au choix (Classique, Énergies, Pastel, Rétro, Néon) + une couleur à soi. Outils simplifiés (son retour du 12/12) :
-     toucher une couleur = dessiner avec, la case vide = gomme ; « Remplir » sert une fois puis revient au dessin.
+     « Dessiner / Gommer / Remplir » écrits en toutes lettres (ce que fait le doigt) ; toucher une couleur revient à Dessiner ;
+     Remplir sert une fois puis revient à Dessiner. Zoom : boutons posés sur le dessin.
    - Partir d'une image (une carte de sa collection ou une photo) : pixelisée dans la grille et la palette choisies, avec une
      palette « De l'image » (16 couleurs tirées de l'image). Tant qu'on n'a pas retouché, changer de grille ou de palette refait les cases.
    - Zoom : deux doigts (pincer, glisser), molette ou boutons − / + ; un doigt dessine.
@@ -70,9 +71,9 @@
       const svg = k => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ico[k]}</svg>`;
       const outilBtn = (k, l) => `<button type="button" class="px-outil" data-px="${k}" aria-label="${e(T(l))}" title="${e(T(l))}" aria-pressed="${outil === k}">${svg(k)}</button>`;
       box.innerHTML = `<div class="px-tete"><button type="button" class="btn small" data-px="annuler-tout">${e(T('Annuler'))}</button><b>${e(T('Couverture'))}</b><button type="button" class="btn small primary" data-px="ok">${e(T('Valider'))}</button></div>
-        <div class="px-zone"><canvas></canvas></div>
+        <div class="px-zone"><canvas></canvas><div class="px-zoom"><button type="button" class="px-outil" data-px="moins" aria-label="${e(T('Dézoomer'))}">${svg('moins')}</button><button type="button" class="px-outil" data-px="plus" aria-label="${e(T('Zoomer'))}">${svg('plus')}</button></div></div>
         <div class="px-bas">
-          <div class="px-outils"><button type="button" class="btn small px-remplir" data-px="remplir" aria-pressed="false">${svg('remplir')}<span>${e(T('Remplir'))}</span></button><button type="button" class="px-outil" data-px="annuler" aria-label="${e(T('Annuler le dernier trait'))}" title="${e(T('Annuler le dernier trait'))}">${svg('annuler')}</button><button type="button" class="px-outil" data-px="vider" aria-label="${e(T('Tout effacer'))}" title="${e(T('Tout effacer'))}">${svg('vider')}</button><span class="px-sep"></span><button type="button" class="px-outil" data-px="moins" aria-label="${e(T('Dézoomer'))}">${svg('moins')}</button><button type="button" class="px-outil" data-px="plus" aria-label="${e(T('Zoomer'))}">${svg('plus')}</button></div>
+          <div class="px-outils"><div class="face px-modes" role="group" aria-label="${e(T('Ce que fait le doigt'))}"><button type="button" data-pxm="crayon" aria-pressed="true">${e(T('Dessiner'))}</button><button type="button" data-pxm="gomme" aria-pressed="false">${e(T('Gommer'))}</button><button type="button" data-pxm="remplir" aria-pressed="false">${e(T('Remplir'))}</button></div><span class="px-sep"></span><button type="button" class="px-outil" data-px="annuler" aria-label="${e(T('Annuler le dernier trait'))}" title="${e(T('Annuler le dernier trait'))}">${svg('annuler')}</button><button type="button" class="px-outil" data-px="vider" aria-label="${e(T('Tout effacer'))}" title="${e(T('Tout effacer'))}">${svg('vider')}</button></div>
           <div class="px-ligne px-import"><span class="px-lab">${e(T('Partir d’une image'))}</span><button type="button" class="btn small" data-px="carte">${e(T('Une carte'))}</button><label class="btn small px-photo">${e(T('Une photo'))}<input type="file" accept="image/*" data-px-fichier></label></div>
           <div class="px-pals" role="group" aria-label="${e(T('Palette'))}"></div>
           <div class="px-couleurs"></div>
@@ -85,9 +86,7 @@
       function couleurs() {
         box.querySelector('.px-pals').innerHTML = listePal().map(([n], i) => `<button type="button" data-pxpal="${i}" aria-pressed="${i === pal}">${e(T(n))}</button>`).join('');
         const l = listePal()[pal][1];
-        // la gomme est une « couleur » : la case vide, en premier
-        box.querySelector('.px-couleurs').innerHTML = `<button type="button" class="px-c px-vide" data-pxc="vide" aria-label="${e(T('Gomme'))}" title="${e(T('Gomme'))}" aria-pressed="${couleur === ''}"></button>`
-          + l.map(c => `<button type="button" class="px-c" data-pxc="${c}" style="--c:${c}" aria-label="${c}" aria-pressed="${c === couleur}"></button>`).join('')
+                box.querySelector('.px-couleurs').innerHTML = l.map(c => `<button type="button" class="px-c" data-pxc="${c}" style="--c:${c}" aria-label="${c}" aria-pressed="${c === couleur && outil !== 'gomme'}"></button>`).join('')
           + `<label class="px-c px-perso" style="--c:${perso || 'transparent'}" title="${e(T('Ma couleur'))}" aria-pressed="${!!perso && couleur === perso && !l.includes(perso)}"><span aria-hidden="true">+</span><input type="color" value="${perso || '#ff8800'}" aria-label="${e(T('Ma couleur'))}"></label>`;
       }
       function ajuster() {
@@ -115,7 +114,7 @@
       }
       let rq = 0; const planifier = () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; dessiner(); }); };
       const caseSous = (x, y) => { const c = Math.floor((x - ox) / s), r = Math.floor((y - oy) / s); return c >= 0 && r >= 0 && c < W && r < H ? r * W + c : -1; };
-      const poser = i => { if (i >= 0) px[i] = couleur; };
+      const poser = i => { if (i >= 0) px[i] = outil === 'gomme' ? '' : couleur; };
       function remplir(i) {
         if (i < 0) return; const de = px[i], vers = couleur; if (de === vers) return;
         const f = [i]; while (f.length) { const k = f.pop(); if (px[k] !== de) continue; px[k] = vers; const c = k % W;
@@ -240,28 +239,39 @@
       }
       function fermer(v) { if (ro) ro.disconnect(); removeEventListener('resize', ajuster); removeEventListener('keydown', clavier, true); document.documentElement.classList.remove('px-ouvert'); box.remove(); fin(v); }
       const clavier = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); fermer(undefined); } else if ((ev.ctrlKey || ev.metaKey) && ev.key === 'z') { ev.preventDefault(); annuler(); } };
-      const majOutils = () => { const b = box.querySelector('[data-px="remplir"]'); if (b) b.setAttribute('aria-pressed', String(outil === 'remplir')); };
+      const majOutils = () => box.querySelectorAll('[data-pxm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pxm === outil)));
       box.addEventListener('click', ev => {
         const b = ev.target.closest('button'); if (!b) return;
         const a = b.dataset.px;
         if (a === 'ok') return fermer(resultat());
         if (a === 'annuler-tout') return fermer(undefined);
-        if (a === 'remplir') { outil = outil === 'remplir' ? 'crayon' : 'remplir'; majOutils(); return; }
+        if (b.dataset.pxm) { outil = b.dataset.pxm; majOutils(); couleurs(); return; }
         if (a === 'carte') { choisirCarte(); return; }
         if (a === 'annuler') return annuler();
         if (a === 'moins') return zoomer(1 / 1.5);
         if (a === 'plus') return zoomer(1.5);
         if (a === 'vider') { pile.push(px.slice()); px = px.map(() => ''); dessiner(); return; }
         if (b.dataset.pxpal) { pal = +b.dataset.pxpal; couleur = listePal()[pal][1][0]; if (source && !retouche) { pile.push(px.slice()); pixeliser(); dessiner(); } couleurs(); return; }
-        if (b.dataset.pxc) { couleur = b.dataset.pxc === 'vide' ? '' : b.dataset.pxc; couleurs(); return; }
+        if (b.dataset.pxc) { couleur = b.dataset.pxc; if (outil === 'gomme') { outil = 'crayon'; majOutils(); } couleurs(); return; }
         if (b.dataset.pxg) regrille(+b.dataset.pxg);
       });
       box.addEventListener('change', ev => { if (ev.target.matches('[data-px-fichier]') && ev.target.files[0]) { const f = ev.target.files[0]; ev.target.value = ''; const u = URL.createObjectURL(f); charger(u).finally(() => setTimeout(() => URL.revokeObjectURL(u), 2000)); } });
-      box.addEventListener('input', ev => { if (ev.target.type === 'color') { perso = couleur = ev.target.value; const l = ev.target.closest('.px-perso'); if (l) l.style.setProperty('--c', perso); box.querySelectorAll('.px-c').forEach(x => x.setAttribute('aria-pressed', String(x === l))); } });
+      box.addEventListener('input', ev => { if (ev.target.type === 'color') { perso = couleur = ev.target.value; if (outil === 'gomme') { outil = 'crayon'; majOutils(); } const l = ev.target.closest('.px-perso'); if (l) l.style.setProperty('--c', perso); box.querySelectorAll('.px-c').forEach(x => x.setAttribute('aria-pressed', String(x === l))); } });
       const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => ajuster()) : null; if (ro) ro.observe(zone); else addEventListener('resize', ajuster);
       addEventListener('keydown', clavier, true);
       couleurs(); requestAnimationFrame(ajuster);
     });
+  }
+
+  // lire une image pour la dessiner dans un canvas : directement, sinon par callitcards.com (images d'autres sites)
+  const lireUne = u => new Promise((ok, ko) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = ko; im.src = u; });
+  const lisible = im => { try { const c = document.createElement('canvas'); c.width = c.height = 2; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 2, 2); x.getImageData(0, 0, 1, 1); return true; } catch (er) { return false; } };
+  async function lireImage(url) {
+    try { const im = await lireUne(url); if (lisible(im)) return im; } catch (er) {}
+    if (!/^https:/.test(url)) return null;
+    const site = window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() ? 'https://callitcards.com' : '';
+    try { const im = await lireUne(site + '/api/image?u=' + encodeURIComponent(url)); if (lisible(im)) return im; } catch (er) {}
+    return null;
   }
 
   /* ---------- Partager : une image 1080×1350 (couverture en grand, son nom, CallIt!) ---------- */
@@ -290,5 +300,5 @@
     const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = 'callit-classeur.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
   }
 
-  window.CallItDessin = { ouvrir, image, lire, garder, valide, partager, imagePartage };
+  window.CallItDessin = { ouvrir, image, lire, garder, valide, partager, imagePartage, lireImage };
 })();

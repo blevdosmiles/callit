@@ -138,3 +138,7 @@ html.px-ouvert, html.px-ouvert body { overflow: hidden; }
 .px-carte span { font-size: var(--t-s); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .px-f-haut { display: flex; flex-direction: column; gap: 10px; }
 .px-f-haut .face { align-self: flex-start; }
+#app[data-r="classeurs"] .top .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; }
+.px-modes button { padding: 0 12px; }
+.px-zoom { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; }
+.px-zoom .px-outil { box-shadow: 0 2px 8px rgba(0, 0, 0, .18); background: var(--surface, #fff); }
