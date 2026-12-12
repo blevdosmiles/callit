@@ -458,15 +458,17 @@ textarea.fld { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font
 .ctr-loupe i { position: absolute; pointer-events: none; }
 .ctr-loupe.v i { top: 0; bottom: 0; left: 50%; border-left: 2px solid #facc15; transform: translateX(-1px); box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
 .ctr-loupe.h i { left: 0; right: 0; top: 50%; border-top: 2px solid #facc15; transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
-.ctr-line.v { top: 0; bottom: 0; width: 0; border-left: 2px solid; transform: translateX(-1px); }
-.ctr-line.h { left: 0; right: 0; height: 0; border-top: 2px solid; transform: translateY(-1px); }
-.ctr-line.out { border-color: #3b82f6; }
-.ctr-line.in { border-color: #22c55e; }
-.ctr-line.sel { border-color: #facc15; }
-.ctr-line.v.sel { border-left-width: 3px; }
-.ctr-line.h.sel { border-top-width: 3px; }
+/* Traits fins en pointillé, bord en blanc (07/12/2026, Jérémie : le bleu se perdait sur le dos des cartes Pokémon ; le blanc
+   « fait plus couleur de CallIt! »). Pointillé partout (« en pointillé partout ? ») : le trait choisi est seulement un peu plus épais. Un liseré sombre les détache. */
+:root { --tb: #ffffff; --tc: #22c55e; }
+.ctr-line.v { top: 0; bottom: 0; width: 0; border-left: 2px dashed; transform: translateX(-1px); filter: drop-shadow(0 0 .8px rgba(0,0,0,.95)); }
+.ctr-line.h { left: 0; right: 0; height: 0; border-top: 2px dashed; transform: translateY(-1px); filter: drop-shadow(0 0 .8px rgba(0,0,0,.95)); }
+.ctr-line.out { border-color: var(--tb); }
+.ctr-line.in { border-color: var(--tc); }
+.ctr-line.v.sel { border-left-width: 3px; transform: translateX(-1.5px); }
+.ctr-line.h.sel { border-top-width: 3px; transform: translateY(-1.5px); }
 /* Carte courbée ? (courbure.js) : le vrai cadre relevé, en pointillé rouge, à côté des traits droits. Le rouge n'est pris par
-   aucun trait (bleu = bord, vert = cadre, jaune = trait choisi) : on voit tout de suite l'écart. */
+   aucun trait (blanc = bord, vert = cadre) : on voit tout de suite l'écart. */
 :root { --courbe: #e02424; }
 :root[data-theme="dark"] { --courbe: #ff5a5a; }
 .ctr-courbe-trace { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
@@ -564,7 +566,7 @@ button.ctr-homelink { color: inherit; background: none; border: 0; padding: 0; f
 .ctr-cross .btn { min-height: 0; padding: 0; font-size: var(--t-l); border-radius: var(--r-s); }
 .ctr-cross .btn.on { background: #facc15; border-color: #facc15; color: #16161a; }
 .ctr-x-t { grid-column: 2; grid-row: 1; } .ctr-x-l { grid-column: 1; grid-row: 2; } .ctr-x-r { grid-column: 3; grid-row: 2; } .ctr-x-b { grid-column: 2; grid-row: 3; }
-.ctr-mini { grid-column: 2; grid-row: 2; border: 3px solid #3b82f6; border-radius: 7px; position: relative; }
+.ctr-mini { grid-column: 2; grid-row: 2; border: 3px solid var(--tb); box-shadow: 0 0 0 1px rgba(0,0,0,.35); border-radius: 7px; position: relative; }
 .ctr-mini i { position: absolute; inset: 9px 8px; border: 3px solid #22c55e; border-radius: 2px; }
 .ctr-mini.cadre { border-color: #3b82f655; } .ctr-mini:not(.cadre) i { border-color: #22c55e55; }
 .linkbtn { background: none; border: 0; padding: 0; font: inherit; color: var(--gain); font-weight: 600; text-decoration: underline; cursor: pointer; }
@@ -879,7 +881,7 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 .home-games button { flex: none; }
 .home-games button.busy { opacity: .6; }
 /* Bandeau « compte » sous la vitrine : une ligne */
-.banner.short { padding: 8px 8px 8px 16px; }
+.banner.short { padding: 14px 12px 14px 16px; }
 .banner.short .iconbtn { width: var(--h-s); height: var(--h-s); }
 
 /* Ma vitrine : 3 cartes encadrées au mur et un néon, comme la salle 3D (mêmes néons et écritures).
@@ -921,7 +923,8 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
   background: radial-gradient(circle at 7px 7px, rgba(255,255,255,.35) 1.2px, transparent 1.8px), radial-gradient(circle at calc(100% - 7px) 7px, rgba(255,255,255,.35) 1.2px, transparent 1.8px),
     radial-gradient(circle at 7px calc(100% - 7px), rgba(255,255,255,.35) 1.2px, transparent 1.8px), radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), rgba(255,255,255,.35) 1.2px, transparent 1.8px), rgba(255,255,255,.035);
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), 0 12px 22px -14px rgba(0,0,0,.7); }
-.vn-txt { display: block; overflow: hidden; text-overflow: clip; font: 400 46px/1.15 Sacramento, cursive; color: color-mix(in srgb, var(--neon) 28%, #fff);
+/* Les écritures penchées débordent de leur dernière lettre : un peu de marge dans la zone visible (sans changer la taille du néon) */
+.vn-txt { display: block; overflow: hidden; text-overflow: clip; padding: 0 .2em; margin: 0 -.2em; font: 400 46px/1.15 Sacramento, cursive; color: color-mix(in srgb, var(--neon) 28%, #fff);
   text-shadow: 0 0 1px rgba(255,255,255,.95), 0 0 4px var(--neon), 0 0 9px var(--neon), 0 0 20px var(--neon), 0 0 42px color-mix(in srgb, var(--neon) 65%, transparent); }
 .p-baton .vn-txt { font: 400 34px/1.35 "Tilt Neon", sans-serif; letter-spacing: .03em; }
 .p-manuscrite .vn-txt { font: 600 40px/1.2 Caveat, cursive; }
@@ -1029,6 +1032,16 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 @keyframes vn-halo { 0% { opacity: 0; } 18% { opacity: .9; } 26% { opacity: .1; } 36% { opacity: 1; } 46% { opacity: .4; } 56% { opacity: 1; } 78% { opacity: .7; } 88%, 100% { opacity: 1; } }
 .vt.vn-on .vn-txt, .vt.vn-on .m-neon .vn-bord::before { animation: vn-allume 1.1s steps(1, end) var(--vn-delay, 0ms) both; }
 .vt.vn-on .vn-wall::before { animation: vn-halo 1.1s steps(1, end) var(--vn-delay, 0ms) both; }
+/* Effets du néon (onglet Néon de « Ma vitrine ») : chaque lettre (.l) a sa propre lueur ; le « It! » vert n'est jamais touché */
+.vn-txt .l { display: inline-block; }
+.e-mosaique .vn-txt .l { color: color-mix(in srgb, var(--n) 28%, #fff); text-shadow: 0 0 1px rgba(255,255,255,.95), 0 0 4px var(--n), 0 0 9px var(--n), 0 0 20px var(--n), 0 0 42px color-mix(in srgb, var(--n) 65%, transparent); }
+.e-mosaique .vn-txt .l:nth-child(5n+1) { --n: #ff2a8a; } .e-mosaique .vn-txt .l:nth-child(5n+2) { --n: #ffb347; } .e-mosaique .vn-txt .l:nth-child(5n+3) { --n: #2dff9a; }
+.e-mosaique .vn-txt .l:nth-child(5n+4) { --n: #22b4ff; } .e-mosaique .vn-txt .l:nth-child(5n) { --n: #9b5cff; }
+.vt.vn.clair.e-mosaique .vn-txt .l { color: color-mix(in srgb, var(--n) 55%, #fff); }
+.e-vague .vn-txt .l { animation: vn-teinte 6s linear infinite; animation-delay: calc(var(--i) * -.45s); }
+.e-fondu .vn-txt .l { animation: vn-teinte 12s linear infinite; }
+@keyframes vn-teinte { to { filter: hue-rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .e-vague .vn-txt .l, .e-fondu .vn-txt .l { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .vt.vn-on .vn-txt, .vt.vn-on .m-neon .vn-bord::before, .vt.vn-on .vn-wall::before { animation: none; } .vn-frame { transition: none; } }
 /* Sans la valeur de la collection (le réglage par défaut) : rien que le mur, un peu plus d'espace sous les cadres */
 .vt.sans-infos .vt-foot { display: none; }
@@ -1068,6 +1081,7 @@ dialog.vt-sheet::backdrop { background: rgba(22,22,26,.12); } /* le mur reste bi
 .mv-dot::after { content: ''; position: absolute; inset: -6px; }
 .mv-dot.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink), 0 0 12px var(--c); }
 .mv-pol button { flex: 1; min-width: 0; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; }
+.mv-effets button { flex: 1; min-width: 0; padding: 0 6px; }
 .mv-p-script { font: 400 24px/1 Sacramento, cursive !important; }
 .mv-p-baton { font: 400 17px/1 "Tilt Neon", sans-serif !important; }
 .mv-p-manuscrite { font: 600 20px/1 Caveat, cursive !important; }
@@ -1424,3 +1438,122 @@ body:has(.sl)::before, body:has(.sl)::after { background: #0e100f; } /* salle 3D
 .rg-jeux .mj .chip { border: 1.5px solid var(--line); background: transparent; }
 .rg-jeux .mj .chip.on { border-color: var(--ink); background: var(--ink); }
 .rg-row select { max-width: 52%; min-width: 0; }
+/* « Carte courbée ? » replié (11/12/2026) */
+details.ctr-courbe > summary { list-style: none; cursor: pointer; align-items: center; }
+details.ctr-courbe > summary::-webkit-details-marker { display: none; }
+details.ctr-courbe > summary .h2 { margin: 0; font-size: var(--t-l); }
+details.ctr-courbe > summary .ctr-courbe-mm { margin-left: auto; }
+.ctr-courbe-voir { font-size: var(--t-s); font-weight: 600; color: var(--muted); white-space: nowrap; }
+.ctr-courbe-voir::after { content: ' ▾'; }
+details.ctr-courbe[open] .ctr-courbe-voir::after { content: ' ▴'; }
+details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
+/* Bandeau « Garde ta collection en sécurité » (11/12/2026) */
+.banner.acct-b { position: relative; flex-direction: column; align-items: stretch; gap: 12px; padding: 16px 18px; }
+.acct-t { display: flex; flex-direction: column; gap: 4px; padding-right: 28px; }
+.acct-t b { line-height: 1.25; }
+.acct-pied { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.acct-lien { color: inherit; font-size: var(--t-s); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.acct-pied .btn { flex: none; white-space: nowrap; }
+.acct-x { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: none; color: var(--muted); opacity: .6; display: grid; place-items: center; cursor: pointer; }
+.acct-x:hover, .acct-x:focus-visible { opacity: 1; background: var(--soft2); }
+
+/* Recherche allégée (11/12/2026, avis design demandé par Jérémie) : filtres sur une ligne, langues gardées seulement,
+   nom du set sur deux lignes au besoin, compteur en une ligne, « résultat masqué » en bas de liste */
+.srch-filt { gap: 6px; }
+.srch-filt .chip { padding: 0 12px; }
+.srch-cp .cp-lien { margin-top: 8px; }
+.results .line .mid .set2 { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; }
+.results .line .mid .meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; white-space: normal; margin-top: 3px; }
+.results .line .mid .meta .langs { display: inline-flex; gap: 4px; margin: 0; }
+.results .line .mid .meta .lg { display: inline-block; }
+.results .line .mid .meta .lg { color: var(--text2); }
+.srch-hid { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: var(--t-s); color: var(--muted); }
+.seal-zone { padding: 3px; }
+.seal-zone a { min-height: calc(var(--h-s) - 6px); padding: 0 12px; font-size: var(--t-s); }
+/* Ligne de filtres qui défile : un fondu à droite montre qu'il y a d'autres pastilles */
+.srch-filt.scroll { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 28px; }
+.srch-filt.scroll::after { content: ''; flex: none; width: 1px; }
+/* Appareil photo dans la barre de recherche (remplace le bouton Scanner du haut, 11/12/2026) */
+.srch-form { position: relative; }
+.srch-form .search { padding-right: 52px; }
+.srch-cam { position: absolute; right: 22px; bottom: 6px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: var(--r-pill); color: var(--ink); cursor: pointer; }
+.srch-cam:hover { background: var(--soft); }
+/* Exemples en images */
+.ex-row { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 2px 16px 4px; margin: 0 -16px; }
+.ex-row::-webkit-scrollbar { display: none; }
+.ex-tile { flex: none; width: 92px; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--ink); }
+.ex-img { display: block; aspect-ratio: 63 / 88; border-radius: 6px; overflow: hidden; background: var(--soft); }
+.ex-img .cimg { padding: 0; border-radius: 6px; height: 100%; }
+.ex-img .cimg > :not(img) { display: none; }
+.ex-n { font-size: var(--t-s); font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* Photo de la boîte dans les lignes des scellés */
+.thumb.seal .seal-photo { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); object-fit: contain; }
+.thumb.seal .seal-face { width: auto; aspect-ratio: var(--ra); inset: 3px auto 3px 50%; transform: translateX(-50%); background-size: auto 100%; background-position: left center; background-repeat: no-repeat; max-width: calc(100% - 6px); }
+/* Drapeaux des langues dans les résultats */
+.results .line .mid .meta .lg.fl { background: none; padding: 0; line-height: 0; display: inline-flex; align-items: center; }
+.results .line .mid .meta .lg.fl .lg-flag { margin: 0; width: 20px; height: 14px; }
+/* Mosaïque des ETB en haut des Scellés */
+.seal-mosa { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 86px); grid-auto-columns: 74px; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 14px 16px 2px; }
+.seal-mosa::-webkit-scrollbar { display: none; }
+.seal-mosa a { display: flex; align-items: flex-end; justify-content: center; border-radius: var(--r-s); }
+.seal-mosa .seal-photo { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,.25)); }
+.seal-mosa .seal-face { height: 100%; aspect-ratio: var(--ra); background-size: auto 100%; background-position: left center; background-repeat: no-repeat; max-width: 100%; }
+.results .line .mid .meta .lg.fl { border-radius: 3px; overflow: visible; padding: 1px; }
+.results .line .mid .meta .lg.fl .lg-flag { border-radius: 2px; outline: 1px solid rgba(0,0,0,.25); outline-offset: 0; }
+[data-theme="dark"] .results .line .mid .meta .lg.fl .lg-flag { outline-color: rgba(255,255,255,.15); }
+.srch-filt .chip .lg-flag { margin-right: 0; }
+.srch-filt .chip .fls { display: inline-flex; gap: 5px; align-items: center; }
+/* Grille ou liste dans la recherche (11/12/2026) */
+.vue-sw { display: inline-flex; background: var(--chip); border-radius: 999px; padding: 3px; }
+.vue-sw button { border: 0; background: none; color: var(--muted); padding: 6px 10px; border-radius: 999px; display: flex; cursor: pointer; }
+.vue-sw button.on { background: var(--ink); color: var(--on-ink); }
+
+/* Première ouverture (12/12/2026) : Bienvenue, Tes jeux, Tes préférés. Toujours sombre, sur la nébuleuse de l'Analyse,
+   un seul bouton vert par écran ; sur ordinateur, le même écran dans une fenêtre au centre. */
+.intro { position: fixed; inset: 0; z-index: 50; background: #111113; color: #fff; overflow: hidden; color-scheme: dark; --ink: #ececea; --gain: #4cc98a; }
+.in-fond { position: absolute; inset: 0; background: url(pages-nebuleuse.webp) center top / cover no-repeat; opacity: .55; }
+.in-fond::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(17,17,19,.2), rgba(17,17,19,.75) 45%, #111113 75%); }
+.in-ecran { position: relative; height: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column;
+  padding: calc(18px + env(safe-area-inset-top)) 24px calc(26px + env(safe-area-inset-bottom)); overflow-y: auto; }
+.in-haut { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+.in-lien { background: none; border: 0; color: rgba(255,255,255,.75); font: 500 var(--t-m) var(--sans); padding: 8px 0; cursor: pointer; }
+.in-retour { color: #fff; display: inline-flex; margin-left: -4px; }
+.in-corps { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 18px 0; }
+.in-corps-haut { justify-content: flex-start; padding-top: 12vh; }
+.in-h { font-family: var(--serif); font-weight: 600; font-size: 32px; line-height: 1.12; margin: 0; }
+.in-sub { font-size: 16px; line-height: 1.45; color: rgba(255,255,255,.75); margin: 10px 0 0; }
+.in-liste { margin-top: 22px; border-top: 1px solid rgba(255,255,255,.12); }
+.in-li { display: flex; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,.12); }
+.in-li b { display: block; font-size: 16px; font-weight: 600; }
+.in-li span:not(.in-ic) { font-size: 14px; color: rgba(255,255,255,.65); }
+.in-ic { flex: none; width: 46px; height: 46px; border-radius: 13px; background: rgba(76,201,138,.14); color: #4cc98a; display: grid; place-items: center; }
+.in-jeux { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 22px; }
+.in-jeu { min-height: 52px; border-radius: 14px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.04); color: #fff;
+  display: flex; align-items: center; gap: 10px; padding: 8px 14px; font: 500 15px var(--sans); text-align: left; cursor: pointer; }
+.in-jeu { grid-column: span 2; }
+.in-jeu:last-child:nth-child(odd) { grid-column: 2 / span 2; } /* dernier jeu seul : même taille, centré */
+.in-coche { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.35); flex: none; display: grid; place-items: center; color: #0d1f15; }
+.in-jeu.on { border-color: #4cc98a; background: rgba(76,201,138,.12); }
+.in-jeu.on .in-coche { background: #4cc98a; border-color: #4cc98a; }
+.in-search { margin-top: 20px; height: 46px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14);
+  display: flex; align-items: center; gap: 10px; padding: 0 16px; color: rgba(255,255,255,.55); }
+.in-search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: #fff; font: 15px var(--sans); }
+.in-search input::placeholder { color: rgba(255,255,255,.5); }
+.in-search:focus-within { border-color: #4cc98a; }
+.intro .in-chips { margin-top: 16px; gap: 8px; }
+.intro .in-chips .chip { background: none; border: 1px solid rgba(255,255,255,.16); color: #fff; }
+.intro .in-chips .chip.on { border-color: #4cc98a; background: rgba(76,201,138,.14); color: #fff; }
+.intro .in-chips .chip svg { color: #4cc98a; }
+.in-compte { font-size: 14px; color: rgba(255,255,255,.6); margin: 14px 0 0; min-height: 20px; }
+.in-compte b { color: #4cc98a; }
+.in-vide { color: rgba(255,255,255,.6); margin-top: 12px; }
+.in-bas { text-align: center; }
+.intro .btn.primary.in-btn { min-width: 190px; height: var(--h-l); background: #0a7a44; border-color: #0a7a44; color: #fff; }
+.in-points { display: flex; gap: 6px; justify-content: center; margin-top: 18px; }
+.in-points i { width: 22px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.25); }
+.in-points i.on { width: 36px; background: #fff; }
+@media (min-width: 700px) {
+  .intro { display: grid; place-items: center; background: #0b0b0d; }
+  .in-fond { inset: auto; width: 420px; height: min(860px, 94vh); border-radius: 24px; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  .in-ecran { width: 420px; height: min(860px, 94vh); border-radius: 24px; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+}

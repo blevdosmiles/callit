@@ -9,7 +9,10 @@ Pour chaque carte de data/cards.json :
    Si son service ne répond pas, on lit la copie publique de ses fiches (GitHub) ; si elle non plus, on garde les
    images déjà relevées dans les séries connues pour être les mêmes. Les images sont vérifiées une à une.
  - Images connues pour être fausses à la source (liste FAUSSES) : écartées, comme si elles n'existaient pas.
+ - Images coupées à la source (bas transparent, lu sur low.webp, il faut Pillow) : écartées aussi, listées dans « coupees ».
  - Cartes encore sans image : CardCorpus (3e source), relié par le produit Cardmarket et le numéro (« cc »).
+ - Cartes vendues sur Cardmarket hors de notre base (data/cm_extra.json) : image CardCorpus du même produit Cardmarket,
+   écrite dans data/cm_extra_images.json ({"cc": {"produit": "image"}}).
  - Cartes qui restent sans image : celle de la même carte imprimée dans un autre set, quand la règle mesurée plus
    bas dit que le dessin est le même (« alt »). L'appli l'affiche avec une mention sous l'image.
 Sortie data/images.json : {"cards": date de data/cards.json, "mask": "…", "ptcg": {"index": "set/numéro"}, "cc": {"index": "image"},
@@ -20,6 +23,7 @@ Usage :
   python3 outils/verifier_images.py --source2 [catalogue]   garde le relevé TCGdex du fichier, refait la 2e source
   python3 outils/verifier_images.py --source3 [catalogue]   garde TCGdex et pokemontcg.io, refait CardCorpus (3e source)
   python3 outils/verifier_images.py --editions catalogue    garde les deux relevés, refait seulement « alt » (sans réseau)
+  python3 outils/verifier_images.py --coupees [catalogue]   garde le relevé TCGdex, en écarte les images coupées, refait les 3 autres sources
   python3 outils/verifier_images.py --bilan                 n'écrit rien : ce que les sources annoncent pour les cartes sans image
 catalogue = catalogue-cardmarket.json.gz (release « catalogue ») ; sans lui, les liens « alt » du fichier sont gardés.
 """
@@ -132,6 +136,64 @@ def ecarte_fausses(d, mask):
             mask[i] = 0
             n += 1
     return n
+
+
+# ---------- Images coupées à la source ----------
+# L'adresse répond, mais le fichier n'a que le haut de la carte : le bas est transparent (10/12/2026, Cizayox Aquapolis
+# H21 en français : sur la carte 3D de la fiche et le Top 5 de l'accueil, la moitié basse devenait un reflet blanc).
+# On lit la petite image (low.webp) de chaque image trouvée : si le bas est presque entièrement transparent, elle est
+# écartée comme si elle n'existait pas ; la carte prend alors une autre langue, ou l'image de pokemontcg.io.
+def coupee_octets(octets):
+    """True si le bas de l'image est transparent (au moins 2 des lignes à 75 %, 90 % et 97 % de la hauteur, à plus de 80 %)."""
+    try:
+        from PIL import Image
+        import io
+        im = Image.open(io.BytesIO(octets))
+        if 'A' not in im.getbands() and im.mode != 'P':
+            return False
+        a = im.convert('RGBA').getchannel('A')
+        w, h = a.size
+        lignes = 0
+        for f in (.75, .9, .97):
+            y = min(h - 1, int(h * f))
+            if sum(1 for x in range(w) if a.getpixel((x, y)) < 10) > .8 * w:
+                lignes += 1
+        return lignes >= 2
+    except Exception:
+        return False  # illisible ici : on ne l'écarte pas
+
+
+def coupee(url):
+    for attente in (0, 2, 8):
+        if attente:
+            time.sleep(attente)
+        try:
+            return coupee_octets(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30).read())
+        except urllib.error.HTTPError as e:
+            if e.code in (403, 404):
+                return False
+        except Exception:
+            pass
+    return False
+
+
+def ecarte_coupees(d, mask):
+    """Retire du relevé les images TCGdex coupées. Rend la liste « langue/set/numéro » des images écartées."""
+    try:
+        import PIL  # noqa: F401
+    except ImportError:
+        print('Pillow absent : images coupées pas contrôlées')
+        return []
+    cards = d['cards']
+    jobs = [(i, b, l) for i, c in enumerate(cards) for b, l in enumerate(BASE[d['sets'][c['s']]['reg']]) if mask[i] & (1 << b)]
+    out = []
+    with cf.ThreadPoolExecutor(64) as ex:
+        for (i, b, l), cp in zip(jobs, ex.map(lambda j: coupee(tcg(d, cards[j[0]], j[2])), jobs)):
+            if cp:
+                mask[i] &= ~(1 << b)
+                out.append('%s/%s/%s' % (l, d['sets'][cards[i]['s']]['id'], cards[i]['num']))
+    print('images TCGdex lues : %d ; coupées (bas transparent), écartées : %d %s' % (len(jobs), len(out), out[:50]))
+    return sorted(out)
 
 
 # ---------- 2e source : pokemontcg.io ----------
@@ -382,6 +444,8 @@ def seconde_source(d, mask, ancien):
 # Une carte n'est reliée que par son produit Cardmarket (le même numéro chez nous et chez eux) ET le même numéro de
 # carte ; les images portant le filigrane d'un autre site sont écartées.
 CC_API = 'https://pokemon.cardcorpus.com/v1/'
+HORS_BASE = collections.defaultdict(set)  # produit Cardmarket → {(image, nom anglais, image d'une autre carte ?)}, rempli par troisieme_source
+FICHIER_HORS_BASE = 'data/cm_extra_images.json'
 
 
 def num_cc(n):
@@ -409,15 +473,18 @@ def troisieme_source(d, a_image, ancien):
             if not mk or not st:
                 pannes += 1
                 continue
-            images = {}
+            images, autre = {}, {}
             for c in st.get('cards') or []:
                 f = (c.get('picture') or {}).get('front') or {}
                 if f.get('image') and not f.get('watermark'):
                     images[c['id']] = (num_cc((c.get('number') or {}).get('short') or c['id']), f['image'])
+                    o = f.get('of') or {}
+                    autre[c['id']] = (c.get('englishName') or '', bool(o) and (o.get('set') != sid or o.get('card') != c['id']))
             for cid, v in (mk.get('cards') or {}).items():
                 if cid in images:
                     for prod in v.get('cardmarket') or []:
                         par_cm[prod].add(images[cid])
+                        HORS_BASE[prod].add((images[cid][1],) + autre[cid])
     out, refus = {}, 0
     for i, c in enumerate(cards):
         if a_image[i] or not c.get('cm') or c['cm'] not in par_cm:
@@ -435,6 +502,44 @@ def troisieme_source(d, a_image, ancien):
     print('CardCorpus : %d séries lues (%d en panne), %d cartes reçoivent une image, %d écartées (numéro différent ou plusieurs images)'
           % (len(m['sets']) - pannes, pannes, len(out), refus))
     out.update(par_series(d, [a or str(i) in out for i, a in enumerate(a_image)]))
+    out.update(par_noms_forces(d, [a or str(i) in out for i, a in enumerate(a_image)]))
+    return out
+
+
+def nom_simple(t):
+    t = unicodedata.normalize('NFKD', t or '').encode('ascii', 'ignore').decode().lower().replace('&', 'and')
+    return re.sub(r'[^a-z0-9]', '', t)
+
+
+def images_hors_base(chemin='data/cm_extra.json'):
+    """Cartes vendues sur Cardmarket mais absentes de notre base (data/cm_extra.json, sans numéro ni image) :
+    {produit Cardmarket : image CardCorpus}. Une image n'est retenue que si CardCorpus relie ce produit à une seule
+    image, de cette carte elle-même (pas celle d'une autre carte), et que son nom anglais est celui de Cardmarket
+    (« Imposter Professor Oak » = « Impostor… » est écarté : deux cartes d'un deck chinois étaient inversées)."""
+    if not HORS_BASE:
+        return None
+    try:
+        items = json.load(open(chemin, encoding='utf-8'))['items']
+    except Exception:
+        return None
+    out, refus = {}, collections.Counter()
+    for it in items:
+        cm, nom = it[0], it[1]
+        v = HORS_BASE.get(cm)
+        if not v:
+            continue
+        if len({x[0] for x in v}) != 1:
+            refus['plusieurs images'] += 1
+            continue
+        img, en, autre = next(iter(v))
+        a, b = nom_simple(nom), nom_simple(en)
+        if autre:
+            refus['image d’une autre carte'] += 1
+        elif not b or not (b in a or a in b):
+            refus['nom différent'] += 1
+        else:
+            out[str(cm)] = img
+    print('cartes hors base (cm_extra) : %d sur %d reçoivent une image CardCorpus ; écartées : %s' % (len(out), len(items), dict(refus)))
     return out
 
 
@@ -458,6 +563,70 @@ def date_cc(x):
 def nom_cc(t):
     """Nom comparé dans sa langue (japonais, chinois…) : mêmes caractères, sans espaces ni ponctuation."""
     return re.sub(r'[\W_]', '', unicodedata.normalize('NFKC', t or '').lower())
+
+
+# Sets que CardCorpus range sous un autre code et une autre date que nous (vérifié le 12/12/2026 dans son dépôt
+# GitHub : même liste, mêmes noms). Ils passent par par_noms_forces (numéro + nom, ou nom unique).
+SETS_CC_FORCES = {'mfb': 'english/my-first-battle', 'tk-hs-g': 'english/hs-trainer-kit-gyarados',
+                  'tk-hs-r': 'english/hs-trainer-kit-raichu', 'mep': 'english/me-black-star-promos',
+                  'CoroCoro-P': 'japanese/corocoro-comics', 'VS1': 'japanese/pokemon-vs',
+                  'PMCG1': 'japanese/expansion-pack-base-set', 'PMCG3': 'japanese/mystery-of-the-fossils',
+                  'PMCG5': 'japanese/leader-s-stadium-gym-heroes', 'PMCG6': 'japanese/challenge-from-the-darkness-gym-challenge',
+                  'neo1': 'japanese/gold-silver-to-a-new-world-neo-genesis', 'neo2': 'japanese/crossing-the-ruins-neo-discovery',
+                  'neo3': 'japanese/awakening-legends-neo-revelation', 'neo4': 'japanese/darkness-and-to-light-neo-destiny',
+                  'XY-P': 'japanese/xy-promos', 'BW-P': 'japanese/black-white-promos', 'SM-P': 'japanese/sun-moon-promos',
+                  'MP': 'japanese/miscellaneous-promos'}
+# Nos noms japonais des dresseurs Neo et VS sont des retraductions automatiques de l'anglais (« 粉末を癒します »
+# pour Heal Powder) : leur nom anglais officiel, relevé à la main le 12/12/2026 (même numéro dans le set anglais).
+NOMS_EN_NEO = {
+    'エネルギー電荷': 'Energy Charge', 'ゴールドベリー': 'Gold Berry', 'ベリー': 'Berry', 'スプラウトタワー': 'Sprout Tower',
+    'エルム教授': 'Professor Elm', '闇のエネルギー': 'Darkness Energy', 'エネルギーをリサイクルします': 'Recycle Energy',
+    'スーパースクープアップ': 'Super Scoop Up', '金属エネルギー': 'Metal Energy', 'カードフリップゲーム': 'Card-Flip Game',
+    '新しいpokedex': 'New Pokédex', 'ポクギア': 'PokéGear', '二重突風': 'Double Gust', 'Moomooミルク': 'Moo-Moo Milk',
+    'メアリー': 'Mary', 'フォーカスバンド': 'Focus Band', 'ビルのテレポーター': "Bill's Teleporter", 'スーパーロッド': 'Super Rod',
+    'ミラクルベリー': 'Miracle Berry', 'アーケードゲーム': 'Arcade Game', 'ハイパーデボルブスプレー': 'Hyper Devolution Spray',
+    '化石卵': 'Fossil Egg', '古い棒': 'Old Rod', 'ヒーリングフィールド': 'Healing Field',
+    'ポケモンブリーダーフィールド': 'Pokémon Breeder Fields', 'バルーンベリー': 'Balloon Berry', 'ロケットの隠れ家': "Rocket's Hideout",
+    'ビルからのメール': 'Mail from Bill', '思考ウェーブマシン': 'Thought Wave Machine', 'エネルギースタジアム': 'Energy Stadium',
+    '拡大鏡': 'Magnifier', '粉末を癒します': 'Heal Powder', '反撃の爪': 'Counterattack Claws', 'ラジオタワー': 'Radio Tower',
+    'ポケモンパーソナリティテスト': 'Pokémon Personality Test', '奇跡のエネルギー': 'Miracle Energy', 'exp。共有': 'EXP.ALL',
+    'ラッキースタジアム': 'Lucky Stadium', '詐欺師オーク教授の発明': "Impostor Professor Oak's Invention",
+    'エネルギー増幅器': 'Energy Amplifier', '壊れた地上ジム': 'Broken Ground Gym', 'チームロケットの邪悪な行為': "Team Rocket's Evil Deeds"}
+
+
+def par_noms_forces(d, a_image):
+    """Sets de SETS_CC_FORCES : même numéro ET même nom ; sinon, si aucun numéro de CardCorpus ne ressemble au nôtre,
+    un nom qui ne donne qu'une seule image dans le set (même espèce quand elle est connue). Zarbi : par sa lettre."""
+    cards, sets = d['cards'], d['sets']
+    nz = lambda t: re.sub(r'^basic', '', unicodedata.normalize('NFKC', t or '').lower().replace(' ', '').replace('é', 'e').replace('\u2019', "'"))
+    out = {}
+    for sid_nous, sid_cc in SETS_CC_FORCES.items():
+        sans = [i for i, c in enumerate(cards) if not a_image[i] and sets[c['s']]['id'] == sid_nous]
+        if not sans:
+            continue
+        j = lire_json(CC_API + 'sets/%s.json' % urllib.parse.quote(sid_cc), essais=2, pause=5)
+        tout = (j or {}).get('cards') or []
+        img = lambda y: ((y.get('picture') or {}).get('front') or {}).get('image') if not ((y.get('picture') or {}).get('front') or {}).get('watermark') else None
+        for i in sans:
+            c = cards[i]
+            noms = {nz(v) for v in c['n'].values()} | {nz(NOMS_EN_NEO[v]) for v in c['n'].values() if v in NOMS_EN_NEO}
+            if c.get('dex') == 201:
+                lettres = [ch for ch in (c['n'].get('ja') or c['n'].get('en') or '') if ch.isascii() and ch.isalpha()]
+                if not lettres:
+                    continue
+                noms = {nz('Unown [%s]' % lettres[-1].upper())}
+            nom_ok = lambda y: nz(y.get('name')) in noms or nz(y.get('englishName')) in noms
+            num_ok = lambda y: nz(c['num']) in (nz(y['id']), nz((y.get('number') or {}).get('short')))
+            cand = [y for y in tout if num_ok(y) and nom_ok(y)]
+            if not cand and not any(num_ok(y) for y in tout):
+                cand = [y for y in tout if nom_ok(y)]
+            if c.get('dex') and c['dex'] != 201:
+                cand = [y for y in cand if not y.get('species') or c['dex'] in {x.get('id') for x in y['species']}]
+            images = {img(y) for y in cand}
+            if len(images) == 1 and None not in images:
+                out[str(i)] = images.pop()
+    print('CardCorpus par le nom (sets forcés) : %d cartes' % len(out))
+    return out
 
 
 def par_series(d, a_image):
@@ -511,6 +680,8 @@ def par_series(d, a_image):
         for l in langues:
             cands = [x['id'] for x in listes.get(CATALOGUES_CC[l], [])
                      if norm(x.get('code') or x.get('printedCode') or '') == norm(s['id']) or (s.get('date') and date_cc(x) == s['date'])]
+            if s['id'] in ('mfb', 'tk-hs-g', 'tk-hs-r', 'mep', 'CoroCoro-P', 'VS1') and SETS_CC_FORCES[s['id']].startswith(CATALOGUES_CC[l] + '/'):
+                cands = [SETS_CC_FORCES[s['id']]] + [x for x in cands if x != SETS_CC_FORCES[s['id']]]
             retenu, n = None, 0
             for sid in cands:
                 par = lire(sid)
@@ -703,6 +874,85 @@ REEDITIONS = {
                '026': ('swsh8', '114'), '027': ('swsh9', '123'), '028': ('swsh1', '138'), '029': ('ecard2', '149'), '030': ('sv02', '203')},
 }
 
+# Images prises à la main sur Bulbagarden Archives (12/12/2026, décision de Jérémie : pour les cartes qu'aucune source
+# autorisée n'a, on peut prendre l'image ailleurs). Une image par carte, vérifiée : même nom, même numéro.
+# L'appli les lit par callitcards.com/api/image (le site refuse l'affichage direct depuis un autre site).
+IMAGES_MANUELLES = {
+    ('xya', '54a'): 'https://archives.bulbagarden.net/media/upload/0/04/ZygardeEXFatesCollide54a.jpg',
+    ('xya', '28a'): 'https://archives.bulbagarden.net/media/upload/2/2b/JolteonEXGenerations28a.jpg',
+    ('xya', '24a'): 'https://archives.bulbagarden.net/media/upload/4/4f/MManectricEXPhantomForces24a.jpg',
+    ('xya', '55a'): 'https://archives.bulbagarden.net/media/upload/7/72/MLucarioEXFuriousFists55a.jpg',
+    ('xya', '92a'): 'https://archives.bulbagarden.net/media/upload/0/0c/TrainerMailRoaringSkies92a.jpg',
+    ('BW-P', 'No. 259'): 'https://archives.bulbagarden.net/media/upload/f/f6/Pokemon_Card_Game_Trainer_BW-P.jpg',
+    ('SM-P', 'No. 447'): 'https://archives.bulbagarden.net/media/upload/6/6e/ZeraoraFriendsSMPromo.jpg',
+    # 12/12/2026 soir (fiches Bulbapedia lues : variante et langue de chaque image)
+    ('xya', '107a'): 'https://archives.bulbagarden.net/media/upload/c/ce/ProfessorSycamoreBREAKpoint102a.jpg',  # fichier mal nommé, la carte porte 107a/122
+    ('PMCG6', '074'): 'https://archives.bulbagarden.net/media/upload/8/8e/ImakuniDoduoChallengeDarkness.jpg',
+    ('PMCG5', '069'): 'https://archives.bulbagarden.net/media/upload/0/0b/MistyTearsHanadaCityGym.jpg',  # dessin japonais (l'anglais est différent)
+    ('neo2', '054'): 'https://archives.bulbagarden.net/media/upload/3/39/RuinWallNeoDiscovery74.jpg',  # version Kabuto (image japonaise)
+    ('neo2', '057'): 'https://archives.bulbagarden.net/media/upload/e/e6/RuinWallCrossingtheRuins.jpg',  # version Ptéra
+    ('en', 'miscp', '001'): 'https://archives.bulbagarden.net/media/upload/b/b3/AncientMewThePowerofOnepromo.jpg',  # Mew ancestral, version internationale
+    ('ja', 'miscp', '001'): 'https://archives.bulbagarden.net/media/upload/d/dd/AncientMewNintedoError.jpg',  # version japonaise (« Nintedo »)
+    # Cartes chinoises (12/12/2026 soir) : site officiel asiatique, fiche relue (même numéro, même nom, même produit).
+    # SV-P no0 (樂園度假地) écartée : trois versions au même nom, on ne sait pas laquelle est la nôtre.
+    ('S-P', '134'): 'https://asia.pokemon-card.com/tw/card-img/tw00005607.png',
+    ('S-P', '200'): 'https://asia.pokemon-card.com/tw/card-img/tw00007210.png',
+    ('S-P', 'n'): 'https://asia.pokemon-card.com/tw/card-img/tw00007823.png',
+    ('S-P', '207'): 'https://asia.pokemon-card.com/tw/card-img/tw00007140.png',
+    ('S-P', '197'): 'https://asia.pokemon-card.com/tw/card-img/tw00006940.png',
+    ('S-P', '199'): 'https://asia.pokemon-card.com/tw/card-img/tw00007209.png',
+    ('S-P', '198'): 'https://asia.pokemon-card.com/tw/card-img/tw00007208.png',
+    ('S-P', '206'): 'https://asia.pokemon-card.com/tw/card-img/tw00007142.png',
+    ('S-P', '205'): 'https://asia.pokemon-card.com/tw/card-img/tw00007137.png',
+    ('S-P', '204'): 'https://asia.pokemon-card.com/tw/card-img/tw00007139.png',
+    ('S-P', '202'): 'https://asia.pokemon-card.com/tw/card-img/tw00007037.png',
+    ('S-P', '203'): 'https://asia.pokemon-card.com/tw/card-img/tw00007136.png',
+    ('S-P', '222'): 'https://asia.pokemon-card.com/tw/card-img/tw00007219.png',
+    ('SV-P', 'GRA'): 'https://asia.pokemon-card.com/tw/card-img/tw00007815.png',
+    ('SV-P', 'FIR'): 'https://asia.pokemon-card.com/tw/card-img/tw00007816.png',
+    ('SV-P', 'WAT'): 'https://asia.pokemon-card.com/tw/card-img/tw00007817.png',
+    ('SV-P', 'LIG'): 'https://asia.pokemon-card.com/tw/card-img/tw00007818.png',
+    ('SV-P', 'PSY'): 'https://asia.pokemon-card.com/tw/card-img/tw00007819.png',
+    ('SV-P', 'FIG'): 'https://asia.pokemon-card.com/tw/card-img/tw00007820.png',
+    ('SV-P', 'DAR'): 'https://asia.pokemon-card.com/tw/card-img/tw00007821.png',
+    ('SV-P', 'MET'): 'https://asia.pokemon-card.com/tw/card-img/tw00007822.png',
+    ('SV-P', 'no1'): 'https://asia.pokemon-card.com/tw/card-img/tw00009025.png',
+    ('SV-P', 'no2'): 'https://asia.pokemon-card.com/tw/card-img/tw00009026.png',
+    ('SV-P', 'no3'): 'https://asia.pokemon-card.com/tw/card-img/tw00009027.png',
+    ('SC2a', '093'): 'https://asia.pokemon-card.com/tw/card-img/tw00001037.png',
+    ('SCD', '097'): 'https://asia.pokemon-card.com/tw/card-img/tw00002206.png',
+}
+
+
+def images_manuelles(d, a_image):
+    cards, sets = d['cards'], d['sets']
+    out = {}
+    for i, c in enumerate(cards):
+        s = sets[c['s']]
+        u = IMAGES_MANUELLES.get((s['reg'], s['id'], c['num'])) or IMAGES_MANUELLES.get((s['id'], c['num']))
+        if u and not a_image[i]:
+            out[str(i)] = u
+    return out
+
+
+# Cartes japonaises sans image, imprimées avec le même dessin en anglais (vérifié à la main le 12/12/2026, demande de
+# Jérémie : Dracolosse est un des Pokémon préférés). Même règle : même espèce, même illustrateur quand notre base le
+# connaît des deux côtés. L'appli écrit « EN » sur l'image (« image de la version anglaise »).
+JUMELLES_JA = {
+    'PMCG3': {'043': ('base3', '4')},   # Dracolosse, Fossile japonais → Fossil 4/62 (Kagemaru Himeno)
+    'neo4': {'094': ('neo4', '14'),     # Dracolosse lumineux, Neo 4 japonais → Neo Destiny 14/105
+             '095': ('neo4', '15')},    # Togetic lumineux (光から光, nom retraduit) → Neo Destiny 15
+    # Dresseurs (12/12/2026) : nom japonais traduit à la main, carte anglaise au même nom, même dessin
+    'PMCG1': {'073': ('base1', '95'), '083': ('base1', '85'), '071': ('base1', '94'), '090': ('base1', '71')},  # Switch, Pokémon Center, Potion, Computer Search
+    'PMCG5': {'088': ('gym1', '118'), '090': ('gym2', '101')},  # Secret Mission, Brock's Protection
+    'PMCG6': {'082': ('gym2', '112'), '092': ('gym2', '119'), '076': ('gym1', '121'), '088': ('gym2', '121')},  # Blaine's Quiz #3, Rocket's Minefield Gym, Blaine's Gamble, Sabrina's Psychic Control
+    'neo1': {'092': ('neo1', '89')},    # Super Energy Retrieval
+    # 12/12/2026 soir, vérifié sur les fiches Bulbapedia (numéro japonais donné sur la fiche de la carte anglaise)
+    'neo2': {'012': ('neo2', '5'), '039': ('neo2', '39')},  # Malosse holo (Aya Kusube), Malosse (Shin-ichi Yoshida)
+    'E3': {'089': ('ecard2', '148')},   # Hyporoi 089/087 → Aquapolis 148/147 (Mikio Menjo)
+    'SM5p': {'049': ('sm5', '137'), '050': ('sm5', '138')},  # Énergies unité, réimpression miroir de la carte normale
+}
+
 
 def liens_reeditions(d, a_image):
     """{rang d'une réédition sans image : rang de la carte d'origine}, seulement si l'origine est bien la même carte."""
@@ -711,18 +961,87 @@ def liens_reeditions(d, a_image):
     out, refus = {}, []
     for i, c in enumerate(cards):
         s = sets[c['s']]
-        o = REEDITIONS.get(s['id'], {}).get(c['num']) if s['reg'] == 'en' else None
+        o = REEDITIONS.get(s['id'], {}).get(c['num']) if s['reg'] == 'en' else JUMELLES_JA.get(s['id'], {}).get(c['num']) if s['reg'] == 'ja' else None
         if not o or a_image[i]:
             continue
         j = rang.get(('en',) + o)
         oc = cards[j] if j is not None else None
-        meme_carte = oc is not None and c.get('i') is not None and oc.get('i') == c.get('i') and (
+        jumelle = s['reg'] == 'ja'  # illustrateur parfois absent côté japonais : alors l'espèce seule, relevée à la main
+        meme_carte = oc is not None and ((c.get('i') is not None and oc.get('i') == c.get('i')) or (jumelle and c.get('i') is None)) and (
             (c.get('dex') and c['dex'] == oc.get('dex')) or norm(c['n'].get('en')) == norm(oc['n'].get('en')))
+        if jumelle and oc is not None and not c.get('dex') and not oc.get('dex'):
+            meme_carte = True  # dresseur japonais : relié à la main par son nom traduit (JUMELLES_JA)
         if meme_carte and a_image[j]:
             out[str(i)] = j
         else:
             refus.append('%s %s' % (s['id'], c['num']))
     print('rééditions : %d cartes montrent l’image de leur carte d’origine%s' % (len(out), ' ; refusées : ' + ', '.join(refus) if refus else ''))
+    return out
+
+
+# ---------- Vieux sets japonais : la même carte, même dessin, sortie en anglais (12/12/2026) ----------
+# Les premiers sets japonais (1996-2002) ont été traduits tels quels en Occident : même liste, mêmes dessins.
+# Une carte japonaise sans image prend celle de sa jumelle anglaise si, dans le set jumeau, une seule carte convient :
+# même espèce, même « famille » de nom (Dark/Light/Shining, « Pokémon de » tel champion), même illustrateur quand notre
+# base le connaît des deux côtés (sinon tous les candidats doivent avoir le même illustrateur). Zarbi exclu (une lettre
+# = un dessin). Dresseurs et énergies : seulement ceux de NOMS_JA, traduits à la main. L'appli écrit « EN » ou « FR ».
+SETS_JUMEAUX_JA = {'PMCG1': 'base1', 'PMCG2': 'base2', 'PMCG3': 'base3', 'PMCG4': 'base5', 'PMCG5': 'gym1', 'PMCG6': 'gym2',
+                   'neo1': 'neo1', 'neo2': 'neo2', 'neo3': 'neo3', 'neo4': 'neo4', 'E3': 'ecard2', 'E4': 'ecard3'}
+NOMS_JA = {'ポケモンいれかえ': 'Switch', 'げんきのかけら': 'Revive', 'ポケモンセンター': 'Pokémon Center', 'ポケモン図鑑': 'Pokédex',
+           'ポケモン回収': 'Scoop Up', 'いいきずぐすり': 'Super Potion', 'きずぐすり': 'Potion', 'パソコン通信': 'Computer Search',
+           '詐欺師オーク教授': 'Impostor Professor Oak', 'ダブル無色エネルギー': 'Double Colorless Energy',
+           '基本炎エネルギー': 'Fire Energy', '基本水エネルギー': 'Water Energy', '基本草エネルギー': 'Grass Energy',
+           '基本雷エネルギー': 'Lightning Energy', '基本超エネルギー': 'Psychic Energy', '基本闘エネルギー': 'Fighting Energy',
+           'ギャンブラー': 'Gambler', 'フジろうじん': 'Mr. Fuji', 'なにかの化石': 'Mysterious Fossil', 'リサイクル': 'Recycle',
+           'せまいジム': 'Narrow Gym', 'リムーブ禁止ジム': 'No Removal Gym', 'エリカの香水': "Erika's Perfume"}
+CHAMPIONS_JA = {'タケシ': 'Brock', 'カスミ': 'Misty', 'マチス': 'Lt. Surge', 'エリカ': 'Erika', 'ナツメ': 'Sabrina',
+                'カツラ': 'Blaine', 'キョウ': 'Koga', 'サカキ': 'Giovanni'}
+
+
+def _famille_ja(n):
+    n = n or ''
+    if '暗い' in n or 'わるい' in n or 'ダーク' in n or n.startswith('Dark '): return 'dark'
+    if '軽' in n or 'やさしい' in n or 'ライト' in n or n.startswith('Light '): return 'light'
+    if '輝く' in n or 'ひかる' in n or n.startswith('Shining '): return 'shining'
+    for k, v in CHAMPIONS_JA.items():
+        if n.startswith(k + 'の'): return 'de:' + v
+    return 'de:?' if 'の' in n else ''
+
+
+def _famille_en(n):
+    for p, f in (('Dark ', 'dark'), ('Light ', 'light'), ('Shining ', 'shining')):
+        if n.startswith(p): return f
+    return 'de:' + n.split("'s ")[0] if "'s " in n else ''
+
+
+def liens_vieux_japonais(d, a_image):
+    """{rang d'une vieille carte japonaise sans image : rang de sa jumelle anglaise}."""
+    cards, sets = d['cards'], d['sets']
+    par_set = collections.defaultdict(list)
+    for j, c in enumerate(cards):
+        if sets[c['s']]['reg'] == 'en' and a_image[j]:
+            par_set[sets[c['s']]['id']].append(j)
+    num = lambda j: int(re.sub(r'\D', '', cards[j]['num']) or 0)
+    out = {}
+    for i, c in enumerate(cards):
+        s = sets[c['s']]
+        if a_image[i] or s['reg'] != 'ja' or s['id'] not in SETS_JUMEAUX_JA:
+            continue
+        nom = c['n'].get('ja') or c['n'].get('en') or ''
+        en = par_set[SETS_JUMEAUX_JA[s['id']]]
+        if c.get('dex'):
+            if c['dex'] == 201:
+                continue
+            cand = [j for j in en if cards[j].get('dex') == c['dex'] and _famille_en(cards[j]['n'].get('en', '')) == _famille_ja(nom)]
+        elif nom in NOMS_JA:
+            cand = [j for j in en if cards[j]['n'].get('en') == NOMS_JA[nom]]
+        else:
+            continue
+        if c.get('i') is not None:
+            cand = [j for j in cand if cards[j].get('i') == c['i']]
+        if cand and len({cards[j].get('i') for j in cand}) == 1:
+            out[str(i)] = min(cand, key=num)
+    print('vieux sets japonais : %d cartes montrent l’image de leur jumelle anglaise' % len(out))
     return out
 
 
@@ -791,7 +1110,7 @@ def main():
     args = sys.argv[1:]
     mode = args[0] if args and args[0].startswith('--') else ''
     catalogue = next((a for a in args if not a.startswith('--')), None)
-    if mode not in ('', '--source2', '--source3', '--bilan', '--editions') or (mode == '--editions' and not catalogue):
+    if mode not in ('', '--source2', '--source3', '--bilan', '--editions', '--coupees') or (mode == '--editions' and not catalogue):
         sys.exit(__doc__)
     d = json.load(open('data/cards.json', encoding='utf-8'))
     try:
@@ -807,6 +1126,7 @@ def main():
         if MUETTES[0] > 0.01 * 6 * len(mask):
             sys.exit('ERREUR : %d adresses de TCGdex sans réponse nette (%s). Rien enregistré.' % (MUETTES[0], dict(REPONSES)))
     ecartees = ecarte_fausses(d, mask)
+    coupees = ecarte_coupees(d, mask) if mode in ('', '--coupees') else [x for x in ancien.get('coupees') or []]
     print('cartes sans aucune image TCGdex :', sum(1 for m in mask if not m), 'sur', len(mask), '(dont %d images écartées car fausses à la source)' % ecartees)
     if mode == '--bilan':
         bilan(d, mask, ancien.get('ptcg') or {})
@@ -825,9 +1145,14 @@ def main():
     a_image = [a or str(i) in cc for i, a in enumerate(a_image)]
     alt = liens_editions(d, a_image, ancien, catalogue)
     alt.update({k: v for k, v in liens_reeditions(d, a_image).items() if k not in alt})
+    alt.update({k: v for k, v in liens_vieux_japonais(d, a_image).items() if k not in alt})
     print('cartes sans aucune image : %d ; avec l’image d’un autre set : %d ; restent sans image : %d' % (a_image.count(False), len(alt), a_image.count(False) - len(alt)))
-    out = {'cards': d['generated'], 'ptcg': ptcg, 'cc': cc, 'alt': alt, 'mask': ''.join(D36[m // 36] + D36[m % 36] for m in mask)}
+    url = images_manuelles(d, [a or str(i) in alt for i, a in enumerate(a_image)])
+    out = {'cards': d['generated'], 'coupees': coupees, 'ptcg': ptcg, 'cc': cc, 'alt': alt, 'url': url, 'mask': ''.join(D36[m // 36] + D36[m % 36] for m in mask)}
     json.dump(out, open(FICHIER, 'w'), separators=(',', ':'))
+    hb = images_hors_base()
+    if hb:  # CardCorpus a répondu : sinon le fichier précédent reste
+        json.dump({'cc': hb}, open(FICHIER_HORS_BASE, 'w'), separators=(',', ':'))
     print('ok')
 
 

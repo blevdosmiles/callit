@@ -32,6 +32,9 @@
   // Tirage du jour : un nombre fixe pour la journée, différent pour chaque sorte de fiche
   const jour = () => { const d = new Date(); return d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(); };
   const tirer = (liste, sel) => liste.length ? liste[(jour() * 7 + sel * 13) % liste.length] : null;
+  // Une page sur deux, on tire dans mes préférés quand il y en a (11/12/2026, « selon ce qu'ils préfèrent »)
+  const aime = c => !!(c && window.CallItSocial && CallItSocial.aime && CallItSocial.aime(c));
+  const prefere = (l, k, carteDe) => { if (k % 2) return l; const f = l.filter(x => aime(carteDe(x))); return f.length ? f : l; };
 
   /* ---------- eBay : mes envies ---------- */
   // Scellés en envie aussi (06/12/2026, Jérémie : « mettre les scellés dans les envies pour avoir les enchères »)
@@ -169,6 +172,7 @@
     let l = Object.entries(E.cartes || {}).filter(([k, ix]) => ok(BYKEY.get(k)) && ix.some(bon));
     // 2 fiches sur 3 : une erreur dont on a une vraie photo (Jérémie veut voir l'erreur sur une vraie carte)
     const lp = l.filter(([, ix]) => ix.some(aPhoto)); if (lp.length && k % 3 !== 2) l = lp;
+    l = prefere(l, k, x => BYKEY.get(x[0]));
     const t = tirer(l, 1 + 4 * k); if (!t) return '';
     const c = BYKEY.get(t[0]), ie = t[1].find(aPhoto) ?? t[1].find(bon), e = E.e[ie];
     const Z = data.zones; if (!Z) lire('zones', 'data/erreurs-zones.json');
@@ -181,7 +185,7 @@
   function ficheCameo(k = 0) {
     if (!PKM) return '';
     const C = data.cameos; if (!C) { lire('cameos', 'data/cameos.json'); return ''; }
-    const l = Object.entries(C.d || {}).map(([dex, ks]) => [dex, ks.map(k => BYKEY.get(k)).filter(ok)]).filter(([, cs]) => cs.length);
+    const l = prefere(Object.entries(C.d || {}).map(([dex, ks]) => [dex, ks.map(k => BYKEY.get(k)).filter(ok)]).filter(([, cs]) => cs.length), k, x => x[1].find(aime));
     const t = tirer(l, 2 + 4 * k); if (!t) return '';
     const [dex, cs] = t, c = cs[(jour() + k) % cs.length], nom = speciesName(+dex) || speciesName(dex);
     if (!nom) return '';
@@ -226,19 +230,34 @@
     const B = ph && ph.boite, bx = B ? (() => { const H = 176, W = Math.round(H * B.ra), D = Math.round(H * B.rc);
       const f = (cl, st, inner) => `<i class="dc-bf ${cl}" style="${st}">${inner || ''}</i>`;
       return `<span class="dc-boite" style="--w:${W}px;--h:${H}px;--d:${D}px;--dessus:${esc(B.dessus || '#333')}">` +
-        f('av', `background-image:url('${esc(B.av)}')`) + f('ar', `background-image:url('${esc(B.av)}')`) +
-        f('dr', `background-image:url('${esc(B.co)}')`) + f('ga', `background-image:url('${esc(B.co)}')`) + f('de', '') + f('so', '') + `</span>`; })() : '';
+        f('av', `background-image:url('${esc(surSite(B.av))}')`) + f('ar', `background-image:url('${esc(surSite(B.av))}')`) +
+        f('dr', `background-image:url('${esc(surSite(B.co))}')`) + f('ga', `background-image:url('${esc(surSite(B.co))}')`) + f('de', '') + f('so', '') +
+        // photo témoin : si la face ne se charge pas, la boîte vide est retirée (repli : la date seule sur la nébuleuse)
+        `<img class="dc-temoin" src="${esc(surSite(B.av))}" alt="" aria-hidden="true"></span>`; })() : '';
     const mur = B ? `<a class="dc-mur dc-prod" href="#/sorties"><span class="so-tilt obj b3d">${bx}</span><span class="dc-quand">${esc(quandTxt)}</span></a>`
-      : ph && ph.hero ? `<a class="dc-mur dc-prod" href="#/sorties"><span class="so-tilt obj"><img src="${esc(ph.hero)}" alt="" draggable="false"></span><span class="dc-quand">${esc(quandTxt)}</span></a>`
+      : ph && ph.hero ? `<a class="dc-mur dc-prod" href="#/sorties"><span class="so-tilt obj"><img src="${esc(surSite(ph.hero))}" alt="" draggable="false"></span><span class="dc-quand">${esc(quandTxt)}</span></a>`
       : `<a class="dc-mur dc-date" href="#/sorties">${s.d.length > 7 ? `<b>${d.getDate()}</b>` : ''}<span>${esc(mois)}</span></a>`;
-    const vign = n => ph && ph.p && ph.p[n] ? `<img class="dc-prod-i" src="${esc(ph.p[n])}" alt="" loading="lazy">` : (typeof SEAL_ICON === 'function' ? SEAL_ICON(sorteProduit(n), 20) : '');
+    const vign = n => ph && ph.p && ph.p[n] ? `<img class="dc-prod-i" src="${esc(surSite(ph.p[n]))}" alt="" loading="lazy">${typeof SEAL_ICON === 'function' ? `<span class="dc-prod-r">${SEAL_ICON(sorteProduit(n), 20)}</span>` : ''}` : (typeof SEAL_ICON === 'function' ? SEAL_ICON(sorteProduit(n), 20) : '');
     return fiche({ mur, sorte: 'Sortie', droite: (GAMES[GAME] ? GAMES[GAME].name : '') + ', ' + tr(s.zone === 'jp' ? 'Japon' : 'Europe'), titre: esc(nom),
       corps: (s.info && UI === 'fr' ? `<p class="dc-p">${esc(s.info)}</p>` : '') + ((s.p || []).length ? `<ul class="dc-prods">${s.p.map(([n, q]) => `<li>${vign(n)}<span>${esc(tr(n))}${q ? ` <small>× ${q}</small>` : ''}</span></li>`).join('')}</ul>` : ''), src: src ? `${esc(tr('Source :'))} <a href="${esc(src.u)}" target="_blank" rel="noopener">${esc(src.t)}</a>` : '',
       bouton: 'Me prévenir', href: '#/sorties', part: [location.origin + location.pathname + '#/sorties', nom] });
   }
 
-  function html(redraw) {
+  const FICHES = { erreur: ficheErreur, cameo: ficheCameo, artiste: ficheArtiste, sortie: ficheSortie };
+  // opts.ordre(k) (fil « Pour toi » de social.js) : les sortes de la page k dans l'ordre des goûts ; « sorte+ » = une 2e fiche
+  // de cette sorte, tirée plus loin. Chaque fiche porte sa sorte (data-sorte) pour apprendre ce qu'on regarde.
+  function html(redraw, opts) {
     redessiner = redraw || redessiner;
+    if (opts && opts.ordre) {
+      const vus = new Set(), fiches = [];
+      for (let k = 0; k < pages; k++) for (const so of opts.ordre(k)) {
+        const s = so.replace('+', ''), h = FICHES[s] && FICHES[s](so.endsWith('+') ? k + 20 : k); if (!h) continue;
+        const cle = h.slice(0, 400); if (vus.has(cle)) continue; vus.add(cle);
+        fiches.push(h.replace('<article class="dc-fi"', `<article class="dc-fi" data-sorte="${s}" data-dcid="${s}${fiches.length}"`));
+      }
+      setTimeout(suivre, 0);
+      return `<div class="dc">${fiches.length ? blocsEbay() : ''}${fiches.join('')}${!fiches.length ? `<div class="so-vide small">${tr('Chargement…')}</div>` : ''}${fiches.length && pages < 40 ? '<div class="dc-encore" aria-hidden="true"></div>' : ''}</div>`;
+    }
     // Défilement sans fin (06/12/2026, Jérémie : « il regénère d'autres news et anecdotes ? ») : arrivé en bas, une page de plus,
     // tirée autrement (autre erreur, autre caméo, autre illustrateur, sortie suivante) ; les doublons du jour sont écartés
     const vus = new Set(), fiches = [];
@@ -267,6 +286,15 @@
     d.innerHTML = `<img src="${esc(b.dataset.dcPh)}" alt="" referrerpolicy="no-referrer">${b.dataset.dcCred ? `<p class="small">${esc(b.dataset.dcCred)}</p>` : ''}`;
     document.body.appendChild(d); d.addEventListener('click', () => d.close()); d.addEventListener('close', () => d.remove()); d.showModal();
   });
+
+  // Photo de produit qui ne se charge pas : jamais d'image cassée. Vignette → le pictogramme du produit ;
+  // grande photo ou boîte 3D → la date seule sur la nébuleuse ; étagère des Sorties → le nom seul.
+  document.addEventListener('error', e => {
+    const im = e.target; if (!im || im.tagName !== 'IMG') return;
+    if (im.classList.contains('dc-prod-i')) im.closest('li').classList.add('ko');
+    else if (im.classList.contains('dc-temoin') || im.closest('.dc-prod .so-tilt')) { const m = im.closest('.dc-mur'); if (m) m.classList.add('ko'); }
+    else if (im.closest('.so-prod')) im.classList.add('ko');
+  }, true);
 
   window.CallItDecouvrir = { html };
 })();

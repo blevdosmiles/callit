@@ -68,6 +68,12 @@
 .dc-scene .so-tilt.obj img { display: block; width: auto; height: 190px; max-width: 260px; object-fit: contain; }
 .dc-quand { position: absolute; left: 14px; bottom: 10px; font: 600 15px var(--serif); color: #f4f2ee; background: rgba(10, 9, 14, .5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border-radius: 999px; padding: 4px 12px; }
 .dc-prods .dc-prod-i { flex: none; width: 36px; height: 36px; object-fit: contain; }
+/* Photo absente (07/12/2026) : pictogramme du produit à la place d'une image cassée, date seule sur la nébuleuse */
+.dc-prods .dc-prod-r { display: none; flex: none; width: 36px; justify-content: center; color: var(--muted); }
+.dc-prods li.ko .dc-prod-i { display: none; }
+.dc-prods li.ko .dc-prod-r { display: inline-flex; }
+.dc-temoin, .dc-scene .so-tilt.obj img.dc-temoin { display: none; }
+.dc-mur.ko .so-tilt { visibility: hidden; }
 @media (min-width: 900px) { .dc-scene .so-tilt.obj img { height: 220px; } }
 /* Loupe de l'erreur : la carte se décale à gauche, la loupe à droite à la hauteur de l'endroit */
 .dc-scene .dc-mur-loupe { justify-content: flex-start; padding-left: 22px; position: relative; }

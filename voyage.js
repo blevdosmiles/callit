@@ -511,11 +511,13 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   // Un seul chemin (Jérémie, 06/12/2026) : l'accueil, le menu et Ma collection ouvrent tous cette fenêtre (une carte, un album, un set)
   // « Scanner… » : d'abord Une carte ou Un album (Jérémie, 30/11/2026). « Une carte » mène à l'écran Recto / Verso / Détails
   // (#/scanner), qui mesure le centrage et analyse l'état ; avant, elle ouvrait l'appareil photo et affichait seulement la carte.
+  // Boîte qui s'ouvre (« Un scellé », 06/12/2026 : Jérémie préfère une boîte à un booster, en ambre)
+  const BOITE_SCELLE = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5l9-4 9 4v8.5l-9 4-9-4z"/><path d="M3 9.5l9 4 9-4M12 13.5V22"/><path d="M7.5 7.5l9 4" stroke-width="2.2"/><path d="M5 2.5l1 1.6M12 1.5v2M19 2.5l-1 1.6" stroke-linecap="round"/></svg>';
   function openScanChoice() {
     closeMenu();
     if (document.querySelector('dialog[open] .dw-scan')) return; // déjà ouverte (deux clics, ou deux écouteurs)
     const d = document.createElement('dialog'); d.className = 'sheet';
-    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">Scanner…</b><div class="dw-scan"><a class="dw-tile" href="#/scanner" data-carte><span class="hl-sw" style="background:#0a7a44">${icon('camera', 22)}</span><b>Une carte</b><span>Recto, verso, détails : sa cote, son centrage et son état.</span></a><a class="dw-tile" href="#/scan"><span class="hl-sw" style="background:#16161a">${icon('deck', 22)}</span><b>Un album</b><span>Page par page, tout va dans ta collection.</span></a></div>${GAME !== 'sport' ? `<a class="dw-set" href="#/set">${icon('check', 18)}<span><b>Un set</b>Sans photo : coche les cartes d’une extension.</span></a>` : ''}<button class="btn small" value="" style="align-self:center">Annuler</button></form>`;
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">Scanner…</b><div class="dw-scan${PKM ? ' trois' : ''}"><a class="dw-tile" href="#/scanner" data-carte><span class="hl-sw" style="background:#0a7a44">${icon('camera', 22)}</span><b>Une carte</b><span>${PKM ? 'Sa cote, son centrage et son état.' : 'Recto, verso, détails : sa cote, son centrage et son état.'}</span></a><a class="dw-tile" href="#/scan"><span class="hl-sw sw-noir" style="background:#16161a">${icon('deck', 22)}</span><b>Un album</b><span>${PKM ? 'Page par page, dans ta collection.' : 'Page par page, tout va dans ta collection.'}</span></a>${PKM ? `<a class="dw-tile" href="#/scanner-scelle"><span class="hl-sw sw-ambre">${BOITE_SCELLE}</span><b>Un scellé</b><span>Boîte, booster, blister : sa cote.</span></a>` : ''}</div>${GAME !== 'sport' ? `<a class="dw-set" href="#/set">${icon('check', 18)}<span><b>Un set</b>Sans photo : coche les cartes d’une extension.</span></a>` : ''}<button class="btn small" value="" style="align-self:center">Annuler</button></form>`;
     document.body.appendChild(d);
     if (typeof i18nApply === 'function') i18nApply(d);
     d.addEventListener('click', e => {
@@ -548,7 +550,6 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   const HEART_RED = '<svg class="nofix" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.5 2.8c0 6-7.5 10.6-7.5 10.6z" fill="#b4232a" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>';
   const PAINTING = '<svg class="nofix" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="17" rx="3" fill="#fff" stroke="#16161a" stroke-width="1.6"/><rect x="5" y="6" width="7.5" height="6.5" rx="1.2" fill="#0a7a44"/><rect x="13.5" y="6" width="5.5" height="4" rx="1.2" fill="#d9a23a"/><rect x="13.5" y="11" width="5.5" height="7" rx="1.2" fill="#b4232a"/><rect x="5" y="13.5" width="7.5" height="4.5" rx="1.2" fill="#3b6fb6"/></svg>';
   // Loupe posée sur une carte : « Analyser la carte » (l'état complet, pas seulement le centrage)
-  const LOUPE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="2.5" width="11" height="15" rx="2"/><circle cx="15" cy="15" r="4"/><path d="M18 18l3 3"/></svg>';
   // Menu rangé par usage (28/11/2026) : mes cartes, les outils pour une carte, acheter, puis mon espace
   /* Carte « Mon profil » en haut du menu (05/12/2026, Jérémie : « un truc plus complet, qui peut s'ouvrir ») : photo et pseudo
      (ou « Ton espace » sans compte), la carte mène au profil ; la flèche déplie tout ce qui est à moi. Ouverte ou fermée : gardé sur l'appareil. */
@@ -570,6 +571,8 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       <button class="iconbtn dw-moi-x" data-act="vymoi" aria-expanded="${ouvert}" aria-label="${tr(ouvert ? 'Replier' : 'Déplier')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
       <div class="dw-moi-l">${sous_.map(([h, l, ic, x, c]) => `<a class="dw-moi-i" href="${h}"><span class="dw-moi-ic" style="--c:${c}">${ic}</span><span class="grow">${esc(tr(l))}</span>${x !== '' ? `<span class="dw-moi-n">${x}</span>` : ''}</a>`).join('')}</div></div>`;
   }
+  // Quiz sur les cartes (quiz.js, 06/12/2026) : un chronomètre
+  const QUIZ_IC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M18.5 6l1.5-1.5"/></svg>';
   window.CallItMenuMaj = () => { if (drawer) { const d = drawer.querySelector('.dw'); if (d) d.innerHTML = menuItems(); } };
   function menuItems() {
     // Parcours repensé (05/12/2026) : Ma collection, Mes envies, Mes analyses, Mon profil et Réglages sont dans la barre du bas
@@ -579,6 +582,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       // (ma-carte.js). « Mesurer le centrage » et « Analyser la carte » n'ont plus d'entrée : ils sont dans ce résultat.
       ...(PKM ? [['scan', 'Scanner', icon('camera', 18), '#0a7a44']] : []),
       ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
+      ...(GAME !== 'sport' ? [['#/quiz', 'Quiz', QUIZ_IC, 'calme:#6b4fa3']] : []),
       ...(PKM ? [['#/indices', 'Indices de prix', icon('chart', 18), 'green']] : []),
       // Ma salle 3D : dans Mon profil et en tuile sur l'accueil (05/12/2026)
     ];
@@ -620,6 +624,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', CUBE, '#7a3a44']] : []),
       ...(PKM ? [['#/indices', 'Indices de prix', icon('chart', 18), 'green']] : []),
       ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
+      ...(GAME !== 'sport' ? [['#/quiz', 'Quiz', QUIZ_IC, 'calme:#6b4fa3']] : []),
       ...(GAME !== 'sport' ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', 'calme:#a87412']] : []),
       ['#/voyage', 'En voyage', globe(18), '#0a7a44'],
       ...(PKM && typeof GUIDES_DIR !== 'undefined' ? [['/' + (GUIDES_DIR[UI] || 'fr/guides') + '/', 'Guides', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>', 'calme:var(--ink)']] : [])
@@ -640,10 +645,6 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   }
   window.CallItTuiles = tuiles;
   let drawer = null;
-  const isDark = () => document.documentElement.dataset.theme === 'dark';
-  const SUN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
-  const MOON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></svg>';
-  const SIDE_ICON = '<svg class="nofix" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="5" y="6" width="5" height="12" rx="1.5" fill="#0a7a44"/></svg>';
   // Côté du menu (gauche par défaut), gardé sur l'appareil
   const menuRight = () => { try { return localStorage.getItem('callit-menu-cote') === 'd'; } catch (e) { return false; } };
   const applySide = () => document.body.classList.toggle('dw-right', menuRight());

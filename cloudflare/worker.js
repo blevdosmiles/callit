@@ -61,7 +61,7 @@ function apercuLangue(reponse, l) {
     .transform(reponse);
 }
 
-const HOTES_IMAGES = new Set(['img.cardcorpus.com', 'assets.tcgdex.net', 'images.pokemontcg.io', 'cards.scryfall.io', 'en.onepiece-cardgame.com', 'cdn.malie.io']); // cdn.malie.io : gravure en pleine définition (fiche-reflets.js)
+const HOTES_IMAGES = new Set(['img.cardcorpus.com', 'assets.tcgdex.net', 'images.pokemontcg.io', 'cards.scryfall.io', 'en.onepiece-cardgame.com', 'cdn.malie.io', 'archives.bulbagarden.net', 'asia.pokemon-card.com']); // cdn.malie.io : gravure en pleine définition (fiche-reflets.js) ; archives.bulbagarden.net : images prises à la main et promos chinoises du site officiel asiatique (IMAGES_MANUELLES de outils/verifier_images.py)
 async function copieImage(url, ctx) {
   let u; try { u = new URL(url.searchParams.get('u') || ''); } catch (e) { return new Response('Adresse invalide', { status: 400 }); }
   if (u.protocol !== 'https:' || !HOTES_IMAGES.has(u.hostname)) return new Response('Hébergeur non autorisé', { status: 403 });
@@ -69,7 +69,7 @@ async function copieImage(url, ctx) {
   let r = await cache.match(cle);
   if (r && !TYPES_IMAGES.has(typeDe(r))) r = null; // copie gardée avant le contrôle du type (06/12/2026)
   if (!r) {
-    const o = await lireImage(u, { cf: { cacheEverything: true, cacheTtl: 2592000 } });
+    const o = await lireImage(u, { cf: { cacheEverything: true, cacheTtl: 2592000 }, headers: { 'user-agent': 'CallIt/1.0 (+https://callitcards.com)', accept: 'image/*' } });
     if (!o) return new Response('Image introuvable', { status: 404 });
     r = new Response(o.body, { headers: { 'content-type': typeDe(o), 'cache-control': 'public, max-age=2592000', 'access-control-allow-origin': '*' } });
     ctx.waitUntil(cache.put(cle, r.clone()));
