@@ -2994,13 +2994,15 @@ const uiLangSel = () => `<select data-act="uilang" aria-label="Langue de l'appli
    3. Tes préférés : un écran par jeu choisi (revenus.js, window.CallItRevenus.intro), puis l'accueil. */
 let introStep = 0;
 const introGames = () => { const j = Array.isArray(S.jeux) && S.jeux.length ? S.jeux : myGames(); return j.filter(k => GAMES[k] && (k !== 'pkm' || PKM)); };
+// Pictos dessinés pour l'intro (12/12/2026) : cartes en éventail, carte et ses bordures mesurées, partage, carte et loupe.
+// Le fond plein (#192b24 = vert à 14 % sur le fond sombre) cache ce qui passe derrière.
 const INTRO_ICO = {
-  col: '<rect x="9" y="3" width="11" height="15" rx="2"/><path d="M5.5 7.5v11a2 2 0 0 0 2 2h8.5"/>',
-  mes: '<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M8 4v16M16 4v16M4 8h16M4 16h16" stroke-dasharray="2 2"/>',
-  par: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
-  jeu: '<path d="M3 5.5c2.8-1.4 5.8-1.2 9 .8 3.2-2 6.2-2.2 9-.8v13c-2.8-1.4-5.8-1.2-9 .8-3.2-2-6.2-2.2-9-.8z"/><path d="M12 6.3v13"/>'
+  col: '<rect x="3.6" y="6" width="9.5" height="13.3" rx="1.6" transform="rotate(-15 8.3 12.6)" fill="#192b24"/><rect x="10.9" y="6" width="9.5" height="13.3" rx="1.6" transform="rotate(15 15.7 12.6)" fill="#192b24"/><rect x="7.25" y="3.4" width="9.5" height="13.3" rx="1.6" fill="#192b24"/><rect x="7.25" y="3.4" width="9.5" height="13.3" rx="1.6" fill="currentColor" fill-opacity=".22"/><path d="M10 13.5h4" stroke-width="1.4"/>',
+  mes: '<rect x="6.3" y="2.5" width="11.4" height="16" rx="1.6" fill="currentColor" fill-opacity=".22"/><path d="M9 2.5v16M15 2.5v16M6.3 5.3h11.4M6.3 15.7h11.4" stroke-width="1.4" stroke-dasharray="1.6 1.6"/><path d="M4 21.5h16M4 20v3M20 20v3" stroke-width="1.6"/>',
+  par: '<circle cx="18" cy="5" r="3" fill="currentColor" fill-opacity=".22"/><circle cx="6" cy="12" r="3" fill="currentColor" fill-opacity=".22"/><circle cx="18" cy="19" r="3" fill="currentColor" fill-opacity=".22"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
+  jeu: '<rect x="3.5" y="2.5" width="11.4" height="16" rx="1.6" fill="currentColor" fill-opacity=".22"/><path d="M7 7h5M7 10h3.5"/><circle cx="15.5" cy="14.5" r="4.2" fill="#192b24"/><circle cx="15.5" cy="14.5" r="4.2" fill="currentColor" fill-opacity=".22"/><path d="M18.5 17.5l3 3"/>'
 };
-const introIco = k => `<span class="in-ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${INTRO_ICO[k]}</svg></span>`;
+const introIco = k => `<span class="in-ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${INTRO_ICO[k]}</svg></span>`;
 function welcomeGames() {
   const g = Array.isArray(S.jeux) && S.jeux.length ? S.jeux : myGames();
   return `<div class="in-jeux" role="group" aria-label="${esc(tr('Tes jeux'))}">${Object.entries(GAMES).map(([k, x]) => { const on = g.includes(k); return `<button class="in-jeu${on ? ' on' : ''}" data-act="wjeu" data-v="${k}" aria-pressed="${on}"><span class="in-coche" aria-hidden="true">${on ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4"><path d="M5 12l5 5 9-10"/></svg>' : ''}</span>${esc(x.name)}</button>`; }).join('')}</div>`;
