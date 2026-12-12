@@ -21,7 +21,8 @@
     sort: SVG('<path d="M7 5v14M4 16l3 3 3-3M17 19V5M14 8l3-3 3 3"/>', 16, 2),
     search: SVG('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/>', 18),
     x: SVG('<path d="M6 6l12 12M18 6L6 18"/>', 16, 2.2),
-    chev: SVG('<path d="M9 6l6 6-6 6"/>', 16, 2.2)
+    chev: SVG('<path d="M9 6l6 6-6 6"/>', 16, 2.2),
+    down: SVG('<path d="M6 9l6 6 6-6"/>', 18, 2.2)
   };
 
   /* ---------- Réglages de l'écran (gardés sur l'appareil) ---------- */
@@ -33,9 +34,10 @@
     group: ['set', 'ill', 'poke', 'lang', 'none'].includes(kept.group) ? kept.group : 'set', // rangé par sets au départ (revue du 27/11)
     view: kept.view === 'grille' || kept.view === 'liste' ? kept.view : '',               // '' : grille en Galerie, liste en Marché
     f: { lang: '', cond: '', grade: '', rev: false, sell: false },
-    shown: 0, rows: null, sig: ''
+    shown: 0, rows: null, sig: '',
+    open: kept.open === true // détail de la valeur déplié (replié au départ, 12/12/2026)
   };
-  const keep = () => save('colScreen', { sort: V.sort, group: V.group, view: V.view });
+  const keep = () => save('colScreen', { sort: V.sort, group: V.group, view: V.view, open: V.open });
   const viewMode = () => V.view || (G() ? 'grille' : 'liste');
 
   /* ---------- Jeux : une même collection peut mélanger Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon et sport ---------- */
@@ -255,16 +257,20 @@
     const abs = Math.abs(c.abs) < 0.005 ? 0 : c.abs, p = abs === 0 ? 0 : c.pct * 100, r = (Math.abs(p) < 10 ? Math.round(p * 10) / 10 : Math.round(p)) || 0;
     return abs === 0 || (r === 0 && Math.abs(abs) < 1) ? `${moneyR(abs)} (${F('stable')})` : `${abs >= 0 ? '+' : ''}${moneyR(abs)} (${r >= 0 ? '+' : ''}${r.toLocaleString(LOCALE)} %)`;
   }
-  function moveBox() {
+  // Mouvement en une ligne, à côté de la valeur (en-tête replié) : « +2 € (+5 %) depuis le 11 déc. »
+  function moveInline() {
     const d = window.CallItCollection && window.CallItCollection.change ? window.CallItCollection.change() : null;
-    if (!d) return `<div><span>${esc(F('Sur 30 jours'))}</span><b class="ce-wait">${esc(F('suivi en cours'))}</b></div>`;
-    return `<div><span>${esc(d.label)}</span><b class="num ${d.c.abs > -0.005 ? 'gain' : 'loss'}">${chgTxt(d.c)}</b></div>`;
+    if (!d) return `<span class="ce-mv ce-wait">${esc(F('suivi en cours'))}</span>`;
+    return `<span class="ce-mv"><b class="num ${d.c.abs > -0.005 ? 'gain' : 'loss'}">${chgTxt(d.c)}</b> <span>${esc(d.label.charAt(0).toLowerCase() + d.label.slice(1))}</span></span>`;
   }
+  /* En-tête allégé (Jérémie, 12/12/2026) : la valeur et son évolution sur une ligne, le reste (plus-value, gain réel,
+     hausses et baisses du jour) derrière le bouton ⌄, comme « Mes Pokémon préférés ». Choix gardé sur l'appareil. */
   function valueBlock() {
     const p = portfolio();
     const gain = p.base ? `<b class="num ${p.gain >= 0 ? 'gain' : 'loss'}">${esc(`${p.gain >= 0 ? '+' : ''}${moneyR(p.gain)} · ${p.gain >= 0 ? '+' : ''}${Math.round(p.gain / p.base * 100)} %`)}</b>` : `<b class="ce-wait">${esc(F('indique tes prix payés'))}</b>`;
-    return `<div class="ce-val"><div class="ce-lab">${esc(F('Valeur de ta collection'))}</div><div class="ce-big num">${moneyR(p.value)}</div>
-      <div class="ce-two"><div id="ce-chg">${moveBox()}</div><div><span>${esc(F('Plus-value'))}</span>${gain}${p.paid ? `<span>${esc(F('pour {0} payés', moneyR(p.paid)))}</span>` : ''}</div></div>${soldBox()}<div id="ce-day">${DAY.html}</div></div>`;
+    return `<div class="ce-val${V.open ? ' open' : ''}"><div class="ce-vh"><div class="ce-vm"><span class="ce-lab">${esc(F('Valeur de ta collection'))}</span><span class="ce-vl"><b class="ce-big num">${moneyR(p.value)}</b><span id="ce-chg">${moveInline()}</span></span></div>
+      <button class="cp-pl" data-ce="open" aria-expanded="${V.open}" aria-controls="ce-det" aria-label="${esc(V.open ? F('Masquer le détail') : F('Voir le détail'))}">${I.down}</button></div>
+      <div id="ce-det"${V.open ? '' : ' hidden'}><div class="ce-two"><div><span>${esc(F('Plus-value'))}</span>${gain}${p.paid ? `<span>${esc(F('pour {0} payés', moneyR(p.paid)))}</span>` : ''}</div>${soldBox()}</div><div id="ce-day">${DAY.html}</div></div></div>`;
   }
 
   // Gain réel : ce que les cartes vendues ont rapporté, frais déduits, par rapport à leur prix payé (seulement s'il y a des ventes)
@@ -355,7 +361,7 @@
       return head + gamesRow() + seg() + `<div class="pad" style="margin-top:14px"><div class="panel stack ce-empty"><b>${esc(collection.length ? F('Aucune carte de {0} dans ta collection', GI.name) : F('Ta collection est vide'))}</b><div class="sub">${esc(F('Scanne une carte ou tout ton album, ou coche les cartes d’un set.'))}</div></div></div>${addRow()}<div class="pad">${typeof importBox === 'function' ? importBox() : ''}</div>${tabs('collection')}`;
     }
     const al = colExtra('alert');
-    return head + `<div class="pad">${valueBlock()}${window.CallItCompteur ? window.CallItCompteur.bloc() : ''}</div>${gamesRow()}${seg()}${toolsRow()}${addRow()}${al ? `<div class="pad">${al}</div>` : ''}${groupRow()}
+    return head + `<div class="pad">${valueBlock()}${window.CallItCompteur ? window.CallItCompteur.bloc() : ''}</div>${gamesRow()}${seg()}${toolsRow()}${al ? `<div class="pad">${al}</div>` : ''}${groupRow()}
       <div class="pad ce-count sub" id="ce-count">${esc(countTxt(filtered()))}</div>
       <div id="ce-body">${listHtml()}</div>
       ${mySealedBlock()}
@@ -418,6 +424,12 @@
     else if (a === 'face') { const d = el.closest('dialog'); if (d) d.close(); openFaceSheet(); }
     else if (a === 'more') showMore();
     else if (a === 'scan') window.CallItScanSheet();
+    else if (a === 'open') {
+      V.open = !V.open; keep();
+      const v = el.closest('.ce-val'), d = document.getElementById('ce-det');
+      if (v) v.classList.toggle('open', V.open); if (d) d.hidden = !V.open;
+      el.setAttribute('aria-expanded', V.open); el.setAttribute('aria-label', V.open ? F('Masquer le détail') : F('Voir le détail'));
+    }
     else if (a === 'clear') { e.preventDefault(); V.q = ''; const q = document.getElementById('ce-q'); if (q) { q.value = ''; q.focus(); } redrawList(); }
     else if (a === 'reset') { V.q = ''; V.f = { lang: '', cond: '', grade: '', rev: false, sell: false }; const q = document.getElementById('ce-q'); if (q) q.value = ''; redrawList(); }
   });
@@ -429,7 +441,7 @@
   });
   document.addEventListener('keydown', e => { if (e.target.id === 'ce-q' && e.key === 'Enter') e.target.blur(); });
   // Le mouvement sur 30 jours arrive après coup (courbe calculée à partir des relevés) : on le pose quand il est prêt
-  document.addEventListener('callit:curve', () => { const b = document.getElementById('ce-chg'); if (b) b.innerHTML = moveBox(); });
+  document.addEventListener('callit:curve', () => { const b = document.getElementById('ce-chg'); if (b) b.innerHTML = moveInline(); });
 
   window.CallItColScreen = {
     view: () => { const h = screen(); setTimeout(watchMore, 0); setTimeout(() => { fillDay().catch(() => {}); }, 0); return h; },
