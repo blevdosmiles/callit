@@ -225,7 +225,7 @@
     const [c, cs0] = t, cs = cs0.map(x => ({ ...x, nom: (speciesName(+x.dex) || speciesName(x.dex) || '').replace(/[- ]ex$/i, '') })) // « Terapagos-ex » dans la table des espèces.filter(x => x.nom);
     if (!cs.length) return '';
     const h = hache(c.key), src = `${esc(tr('Source :'))} <a href="${esc(C.url || '')}" target="_blank" rel="noopener">${esc(tr('liste des caméos de RotomAmiti'))}</a>`;
-    const mur = murCarte(c).replace('</a>', zoomTip() + '</a>');
+    const mur = murCarte(c).replace('class="dc-mur"', 'class="dc-mur dc-mur-tip"').replace('</a>', zoomTip() + '</a>');
     if (cs.length === 1) {
       const x = cs[0], n = camNote(x.note), autres = (C.d[x.dex] || []).filter(kk => kk !== c.key && ok(BYKEY.get(kk))).length;
       const titre = F(n ? n[1] : CAM_UN[h % CAM_UN.length], x.nom);
