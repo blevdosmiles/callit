@@ -374,3 +374,26 @@ ul.tuiles .bx.vide .pico { width: 44px; height: 44px; color: var(--muted); opaci
 /* Noms très longs (énergies « GrassFirePsychicDarkness »…) : retour à la ligne au lieu de dépasser (11/12/2026) */
 .pn a { min-width: 0; overflow-wrap: anywhere; }
 .vit h1, .corps dd, .corps .intro, .cards .c { overflow-wrap: anywhere; }
+
+/* Phrase plus longue (12/12/2026) : elle passe sur deux lignes au lieu de pousser le bouton hors de l'écran */
+@media (min-width: 621px) { header .gratuit { white-space: normal; min-width: 0; flex: 0 1 auto; max-width: 340px; text-align: right; line-height: 1.3; } header .cta, header .logo { flex: none; } }
+@media (min-width: 900px) { header .logo + .gratuit { max-width: none; white-space: nowrap; } }
+/* En-tête refait (12/12/2026, Jérémie) : « CallIt! » seul (sans la pastille C!), drapeaux sans lettres, phrase avec pictos verts,
+   « CallIt! » du bouton écrit comme le logo */
+header .logo img { display: none; }
+header .logo { font-size: 24px; color: var(--ink); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.lg { display: inline-flex; align-items: center; gap: 4px; }
+.lg a, .lg b { display: inline-flex; padding: 4px; border-radius: 6px; line-height: 0; }
+.lg .flag { width: 22px; height: 15px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.12); }
+.lg a .flag { opacity: .55; transition: opacity .15s; }
+.lg a:hover .flag, .lg a:focus-visible .flag { opacity: 1; }
+.lg b { background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+header .g3 { color: var(--ink); font-size: 14px; font-weight: 500; line-height: 1.5; }
+header .g3 .v { white-space: nowrap; }
+header .g3 svg { width: 19px; height: 19px; vertical-align: -4px; margin-right: 4px; fill: none; stroke: #0a7a44; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+header .g3 b { color: #0a7a44; font-weight: 700; }
+@media (prefers-color-scheme: dark) { header .g3 svg { stroke: #4cc98a; } header .g3 b { color: #4cc98a; } .lg .flag { box-shadow: 0 0 0 1px rgba(255,255,255,.15); } }
+.cta .mq { font: 700 1.1em/1 Fraunces, Georgia, serif; letter-spacing: -.02em; }
+@media (max-width: 620px) { header .g3 { text-align: left; } }
+@media (min-width: 621px) { header .lg { margin-left: 14px; } header .lg + .gratuit { margin-left: auto; } }

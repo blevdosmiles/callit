@@ -142,7 +142,7 @@ TX = {
   "cameos": "Caméos",
   "cameos_d": "Les cartes où {name} apparaît sans en être le sujet.",
   "cameos_src": "Liste des caméos : {src}.",
-  "gratuit": "Collection et centrage gratuits",
+  "gratuit": "Collectionne, suis ta cote et mesure ton centrage gratuitement.",
   "feat": "Dans l'appli",
   "feats": [
    [
@@ -184,7 +184,7 @@ TX = {
   "cameos": "Cameos",
   "cameos_d": "Cards where {name} appears without being the main Pokémon.",
   "cameos_src": "Cameo list: {src}.",
-  "gratuit": "Free collection and centring",
+  "gratuit": "Collect, track your card values and measure centring for free.",
   "feat": "In the app",
   "feats": [
    [
@@ -226,7 +226,7 @@ TX = {
   "cameos": "Cameos",
   "cameos_d": "Karten, auf denen {name} zu sehen ist, ohne die Hauptfigur zu sein.",
   "cameos_src": "Cameo-Liste: {src}.",
-  "gratuit": "Sammlung und Zentrierung kostenlos",
+  "gratuit": "Kostenlos sammeln, Preise verfolgen und Zentrierung messen.",
   "feat": "In der App",
   "feats": [
    [
@@ -268,7 +268,7 @@ TX = {
   "cameos": "Cameos",
   "cameos_d": "Las cartas en las que aparece {name} sin ser el protagonista.",
   "cameos_src": "Lista de cameos: {src}.",
-  "gratuit": "Colección y centrado gratis",
+  "gratuit": "Colecciona, sigue tu cotización y mide el centrado gratis.",
   "feat": "En la app",
   "feats": [
    [
@@ -310,7 +310,7 @@ TX = {
   "cameos": "Cameo",
   "cameos_d": "Le carte in cui compare {name} senza esserne il protagonista.",
   "cameos_src": "Elenco dei cameo: {src}.",
-  "gratuit": "Collezione e centratura gratis",
+  "gratuit": "Colleziona, segui la quotazione e misura la centratura gratis.",
   "feat": "Nell'app",
   "feats": [
    [
@@ -691,11 +691,28 @@ GDIR = {'fr': ('guides', 'Guides'), 'it': ('guide', 'Guide'), 'en': ('guides', '
 
 # Marque (29/11/2026, règle de Jérémie) : dans « CallIt! » affiché sur la page, le « It! » est toujours en vert (.it, pages.css).
 # Seul le texte visible du <body> est touché : titres, descriptions et données pour Google gardent « CallIt! » tel quel.
+LANGUE_NOM = {'fr': 'Français', 'en': 'English', 'de': 'Deutsch', 'es': 'Español', 'it': 'Italiano'}
+# Phrase de l'en-tête (12/12/2026, choisie par Jérémie) : un picto vert devant chaque action, « gratuitement » en vert
+PHRASE = {'fr': ('Collectionne,', 'suis ta cote et', 'mesure ton centrage', 'gratuitement.'),
+          'en': ('Collect,', 'track your card values and', 'measure centring', 'for free.'),
+          'de': ('Sammeln,', 'Preise verfolgen und', 'Zentrierung messen,', 'alles kostenlos.'),
+          'es': ('Colecciona,', 'sigue tu cotización y', 'mide el centrado', 'gratis.'),
+          'it': ('Colleziona,', 'segui la quotazione e', 'misura la centratura', 'gratis.')}
+
+
+def phrase_entete(l):
+    a, b, c, d = PHRASE[l]
+    # mêmes pictos que l'accueil du site (PICTO_ACC), demande de Jérémie 12/12
+    ico = lambda k: f'<svg viewBox="0 0 32 32" aria-hidden="true">{PICTO_ACC[k]}</svg>'
+    return (f'<span class="gratuit g3"><span class="v">{ico("collection")}{e(a)}</span> <span class="v">{ico("cote")}{e(b)}</span> '
+            f'<span class="v">{ico("centrage")}{e(c)}</span> <b>{e(d)}</b></span>')
+
+
 def marque(html):
     i = html.find('<body>')
     if i < 0:
         return html
-    return html[:i] + re.sub(r'>([^<]*)<', lambda m: '>' + m.group(1).replace('CallIt!', 'Call<span class="it">It!</span>') + '<', html[i:])
+    return html[:i] + re.sub(r'>([^<]*)<', lambda m: '>' + m.group(1).replace('CallIt!', '<span class="mq">Call<span class="it">It!</span></span>') + '<', html[i:])
 
 
 def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='website', light=False):
@@ -706,7 +723,8 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
     nav = ''
     if crumbs:
         nav = '<nav class="bc">' + ' › '.join(f'<a href="{p}">{e(n)}</a>' if i < len(crumbs) - 1 else f'<span>{e(n)}</span>' for i, (n, p) in enumerate(crumbs)) + '</nav>'
-    langsw = ''.join(f'<a href="{alts[x]}" hreflang="{x}" lang="{x}">{drapeau(x)}{x.upper()}</a>' if x != l else f'<b>{drapeau(x)}{x.upper()}</b>' for x in LANGS if x in alts)
+    langsw = ''.join(f'<a href="{alts[x]}" hreflang="{x}" lang="{x}" title="{LANGUE_NOM[x]}">{drapeau(x)}<span class="sr">{LANGUE_NOM[x]}</span></a>' if x != l
+                     else f'<b title="{LANGUE_NOM[x]}">{drapeau(x)}<span class="sr">{LANGUE_NOM[x]}</span></b>' for x in LANGS if x in alts)
     img = image or SITE + '/icons/icon-512.png'
     og = f'''<meta property="og:title" content="{e(title)}">
 <meta property="og:image" content="{e(img)}">'''
@@ -736,7 +754,7 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
 {ldtxt}
 </head>
 <body>
-<header><a class="logo" href="/{l}/">Call<span>It!</span></a>{hdr}<span class="gratuit">{e(t['gratuit'])}</span><a class="cta" href="/">{e(t['openapp'])}</a></header>
+<header><a class="logo" href="/{l}/" aria-label="CallIt!">Call<span>It!</span></a>{hdr}{phrase_entete(l)}<a class="cta" href="/">{e(t['openapp'])}</a></header>
 <main>
 {nav}
 {body}
