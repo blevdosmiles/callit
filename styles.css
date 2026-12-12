@@ -1527,10 +1527,11 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .in-li b { display: block; font-size: 16px; font-weight: 600; }
 .in-li span:not(.in-ic) { font-size: 14px; color: rgba(255,255,255,.65); }
 .in-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; background: rgba(76,201,138,.14); color: #4cc98a; display: grid; place-items: center; }
-.in-jeux { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
+.in-jeux { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 22px; }
 .in-jeu { min-height: 52px; border-radius: 14px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.04); color: #fff;
   display: flex; align-items: center; gap: 10px; padding: 8px 14px; font: 500 15px var(--sans); text-align: left; cursor: pointer; }
-.in-jeu:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.in-jeu { grid-column: span 2; }
+.in-jeu:last-child:nth-child(odd) { grid-column: 2 / span 2; } /* dernier jeu seul : même taille, centré */
 .in-coche { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.35); flex: none; display: grid; place-items: center; color: #0d1f15; }
 .in-jeu.on { border-color: #4cc98a; background: rgba(76,201,138,.12); }
 .in-jeu.on .in-coche { background: #4cc98a; border-color: #4cc98a; }
