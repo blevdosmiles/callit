@@ -397,6 +397,8 @@
   const introSugg = g => {
     if (g === 'pkm') return POKE_TOP.slice(0, 18).map(d => ({ t: 'dex', v: String(d), l: speciesName(d) || pokeName(d) }));
     if (g === 'mtg') return UNIV_ALL.slice(0, 12).map(f => ({ t: 'u', v: f.v, l: f.l }));
+    if (g === 'sport') return Object.keys(SPORT_NAME).filter(k => k !== 'autre').map(k => ({ t: 'sport', v: k, l: SPORT_NAME[k] }))
+      .concat(['foot', 'f1', 'basket', 'tennis'].flatMap(k => (SPORT_KNOWN[k] || []).slice(0, 3).map(x => ({ t: 'q', v: x, l: x, sp: k }))));
     return (SUGG[g] || []).map(x => ({ t: 'q', v: x, l: x }));
   };
   const introFavs = g => (Array.isArray(favs[g]) ? favs[g] : []);
@@ -410,7 +412,7 @@
     const on = introFavs(g), q = INTRO.q, found = q ? introFind(g, q) : [];
     const list = (q ? found : introSugg(g)).slice();
     if (!q) for (const f of on) if (!list.some(x => favId(x) === favId(f))) list.unshift(f);
-    const chip = f => { const sel = on.some(x => favId(x) === favId(f)); return `<button class="chip${sel ? ' on' : ''}" data-rev="ifav" data-g="${g}" data-t="${f.t}" data-v="${esc(f.v)}" data-l="${esc(f.l)}" aria-pressed="${sel}">${sel ? icon('check', 14) + ' ' : ''}${esc(favLabel(f))}</button>`; };
+    const chip = f => { const sel = on.some(x => favId(x) === favId(f)); return `<button class="chip${sel ? ' on' : ''}" data-rev="ifav" data-g="${g}" data-t="${f.t}" data-v="${esc(f.v)}" data-l="${esc(f.l)}"${f.sp ? ` data-sp="${f.sp}"` : ''} aria-pressed="${sel}">${sel ? icon('check', 14) + ' ' : ''}${esc(favLabel(f))}</button>`; };
     const libre = q && g !== 'pkm' && !found.some(f => norm(f.l) === norm(q)) ? `<button class="chip" data-rev="ifav" data-g="${g}" data-t="q" data-v="${esc(q.trim())}" data-l="${esc(q.trim())}">+ ${esc(F('Ajouter « {0} »', q.trim()))}</button>` : '';
     return `<div class="chips wrap in-chips">${list.map(chip).join('')}${libre}</div>${q && !list.length && !libre ? `<div class="small in-vide">${esc(tr('Aucun nom trouvé.'))}</div>` : ''}`;
   }
@@ -424,7 +426,7 @@
     <p class="in-compte" id="in-compte">${introCompte(n)}</p>`;
   }
   function introToggle(el) {
-    const g = el.dataset.g, f = { t: el.dataset.t, v: el.dataset.v, l: el.dataset.l };
+    const g = el.dataset.g, f = { t: el.dataset.t, v: el.dataset.v, l: el.dataset.l }; if (el.dataset.sp) f.sp = el.dataset.sp;
     const list = introFavs(g).slice(), i = list.findIndex(x => favId(x) === favId(f));
     if (i >= 0) list.splice(i, 1); else list.push(f);
     favs[g] = list; saveFavs(); INTRO.q = '';
