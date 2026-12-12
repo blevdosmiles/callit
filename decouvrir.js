@@ -333,7 +333,8 @@
     if (!lp.img.isConnected) { lpFin(); return; } // le fil s'est redessiné entre-temps
     const r = lp.img.getBoundingClientRect(), D = lp.el.offsetWidth;
     const cx = Math.max(r.left, Math.min(r.right, x)), cy = Math.max(r.top, Math.min(r.bottom, y));
-    lp.el.style.left = (x - D / 2) + 'px'; lp.el.style.top = (y - D / 2 - (lp.tactile ? D * .75 : 0)) + 'px';
+    let top = y - D / 2 - (lp.tactile ? D * .75 : 0); if (top < 8) top = y + D * .3; // trop haut : sous le doigt
+    lp.el.style.left = Math.max(4, Math.min(innerWidth - D - 4, x - D / 2)) + 'px'; lp.el.style.top = top + 'px';
     lp.el.style.backgroundSize = (r.width * LZ) + 'px ' + (r.height * LZ) + 'px';
     lp.el.style.backgroundPosition = (D / 2 - (cx - r.left) * LZ) + 'px ' + (D / 2 - (cy - r.top) * LZ) + 'px';
   }
