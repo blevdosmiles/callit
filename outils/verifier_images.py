@@ -807,6 +807,14 @@ REEDITIONS = {
                '026': ('swsh8', '114'), '027': ('swsh9', '123'), '028': ('swsh1', '138'), '029': ('ecard2', '149'), '030': ('sv02', '203')},
 }
 
+# Cartes japonaises sans image, imprimées avec le même dessin en anglais (vérifié à la main le 12/12/2026, demande de
+# Jérémie : Dracolosse est un des Pokémon préférés). Même règle : même espèce, même illustrateur quand notre base le
+# connaît des deux côtés. L'appli écrit « EN » sur l'image (« image de la version anglaise »).
+JUMELLES_JA = {
+    'PMCG3': {'043': ('base3', '4')},   # Dracolosse, Fossile japonais → Fossil 4/62 (Kagemaru Himeno)
+    'neo4': {'094': ('neo4', '14')},    # Dracolosse lumineux, Neo 4 japonais → Neo Destiny 14/105
+}
+
 
 def liens_reeditions(d, a_image):
     """{rang d'une réédition sans image : rang de la carte d'origine}, seulement si l'origine est bien la même carte."""
@@ -815,12 +823,13 @@ def liens_reeditions(d, a_image):
     out, refus = {}, []
     for i, c in enumerate(cards):
         s = sets[c['s']]
-        o = REEDITIONS.get(s['id'], {}).get(c['num']) if s['reg'] == 'en' else None
+        o = REEDITIONS.get(s['id'], {}).get(c['num']) if s['reg'] == 'en' else JUMELLES_JA.get(s['id'], {}).get(c['num']) if s['reg'] == 'ja' else None
         if not o or a_image[i]:
             continue
         j = rang.get(('en',) + o)
         oc = cards[j] if j is not None else None
-        meme_carte = oc is not None and c.get('i') is not None and oc.get('i') == c.get('i') and (
+        jumelle = s['reg'] == 'ja'  # illustrateur parfois absent côté japonais : alors l'espèce seule, relevée à la main
+        meme_carte = oc is not None and ((c.get('i') is not None and oc.get('i') == c.get('i')) or (jumelle and c.get('i') is None)) and (
             (c.get('dex') and c['dex'] == oc.get('dex')) or norm(c['n'].get('en')) == norm(oc['n'].get('en')))
         if meme_carte and a_image[j]:
             out[str(i)] = j
