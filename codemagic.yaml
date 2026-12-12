@@ -1,0 +1,99 @@
+# Appli iPhone CallIt! : fabrication sur un Mac de Codemagic (500 minutes gratuites par mois)
+# puis envoi sur TestFlight. Lancé à la main depuis codemagic.io (« Start new build »).
+#
+# À régler une fois dans Codemagic :
+#   Settings → Integrations → Developer Portal : clé d'API App Store Connect nommée « CallIt » ;
+#   Settings → Code signing identities : certificat de distribution + profil App Store de com.callitcards.app
+#   (créés depuis Codemagic grâce à la clé). « ios_signing » ci-dessous les installe tout seul.
+workflows:
+  ios-testflight:
+    name: iPhone → TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: CallIt
+    environment:
+      node: 22
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.callitcards.app
+    scripts:
+      - name: Dépendances et copie de l'appli web
+        working_directory: mobile
+        script: |
+          npm ci
+          npm run sync -- ios
+      - name: Profil de signature dans le projet
+        script: |
+          xcode-project use-profiles --project mobile/ios/App/App.xcodeproj
+      - name: Numéro de build
+        working_directory: mobile/ios/App
+        script: |
+          # BUILD_NUMBER : compteur de Codemagic, toujours croissant.
+          agvtool new-version -all "$BUILD_NUMBER"
+          agvtool new-marketing-version "$(sed -n 's/.*versionName "\(.*\)".*/\1/p' ../../android/app/build.gradle)"
+      - name: Archive signée
+        script: |
+          xcode-project build-ipa --project mobile/ios/App/App.xcodeproj --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        # Testeurs internes : la version arrive seule sur TestFlight. Mettre true pour les testeurs externes
+        # (demande des infos de test remplies dans App Store Connect).
+        submit_to_testflight: false
+
+  ios-captures:
+    name: iPhone virtuel → captures
+    # Lance l'appli sur un iPhone virtuel (simulateur), vérifie qu'elle s'ouvre et prend des captures
+    # au format App Store (iPhone 6,9 pouces). Aucune signature, rien n'est envoyé chez Apple.
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    environment:
+      node: 22
+      xcode: latest
+    scripts:
+      - name: Dépendances et copie de l'appli web
+        working_directory: mobile
+        script: |
+          npm ci
+          npm run sync -- ios
+      - name: Appli pour simulateur
+        script: |
+          xcodebuild -project mobile/ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build | tail -n 20
+      - name: Captures
+        script: |
+          set -e
+          mkdir -p captures
+          MODELE=$(xcrun simctl list devicetypes | grep -o 'iPhone 1[6-9] Pro Max' | tail -1)
+          echo "Modèle : $MODELE"
+          # Sans runtime précisé, simctl prend le plus récent installé sur la machine
+          UDID=$(xcrun simctl create callit "$MODELE")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+          APP=$(find build/dd -name 'App.app' -path '*iphonesimulator*' | head -1)
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" com.callitcards.app
+          sleep 25
+          xcrun simctl io "$UDID" screenshot captures/1-ouverture.png
+          for page in recherche collection scanner centrage; do
+            xcrun simctl openurl "$UDID" "callit://ouvrir#/$page" || true
+            sleep 8
+            xcrun simctl io "$UDID" screenshot "captures/2-$page.png"
+          done
+          xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "App"' --style compact > captures/journal.txt || true
+          ls -la captures
+      - name: Aperçus dans le journal
+        script: |
+          # Petites versions des captures, lisibles depuis la page du build (sans télécharger le zip)
+          for f in captures/*.png; do
+            sips -Z 600 -s format jpeg -s formatOptions 60 "$f" --out /tmp/apercu.jpg >/dev/null
+            echo "APERCU $(basename "$f") $(base64 -i /tmp/apercu.jpg | tr -d '\n') FIN"
+          done
+    artifacts:
+      - captures/*

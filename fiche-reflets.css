@@ -10,7 +10,8 @@
 
 /* Les trois couches de base (tailles en % de la couche, qui fait deux fois la carte) */
 .fx-arc { mix-blend-mode: color-dodge; background-size: 180% 180%;
-  background-image: repeating-linear-gradient(112deg, hsl(350 90% 62%) 0%, hsl(45 95% 60%) 5%, hsl(140 80% 58%) 10%, hsl(195 90% 60%) 15%, hsl(265 85% 66%) 20%, hsl(350 90% 62%) 25%); }
+  /* Sans arc-en-ciel (demande de Jérémie, 09/12) : une lumière blanc argenté qui glisse, les couleurs restent celles de la carte */
+  background-image: repeating-linear-gradient(112deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0) 6%, rgba(232,236,244,.55) 10%, #fff 12.5%, rgba(232,236,244,.55) 15%, rgba(255,255,255,0) 19%, rgba(255,255,255,0) 25%); }
 .fx-tex { mix-blend-mode: overlay; -webkit-mask-image: none; mask-image: none;
   background-image: repeating-radial-gradient(circle at 40% 80%, rgba(255,255,255,.95) 0 1px, transparent 1.3px 3.4px),
                     repeating-linear-gradient(-38deg, rgba(255,255,255,.35) 0 .7px, transparent .9px 5px); }
@@ -41,7 +42,7 @@
 .f3d-f[data-fx="rgb"] .fx-tex { display: block; opacity: var(--li); }
 .f3d-f[data-fx="rgb"] .fx-pail { display: block; opacity: calc(var(--li) * .4); }
 
-/* Arc-en-ciel (rares secrètes) : couleurs plus serrées, gravure, paillettes */
+/* Rares secrètes (data-fx « arcenciel ») : bandes plus serrées, gravure, paillettes, sans couleurs ajoutées (09/12) */
 .f3d-f[data-fx="arcenciel"] .fx-arc { display: block; opacity: calc(var(--li) * .7); background-size: 90% 90%; }
 .f3d-f[data-fx="arcenciel"] .fx-tex { display: block; opacity: calc(var(--li) * .7); }
 .f3d-f[data-fx="arcenciel"] .fx-pail { display: block; opacity: calc(var(--li) * .45); }
@@ -73,14 +74,14 @@
   -webkit-mask: var(--m) 0 0 / 100% 100% no-repeat; -webkit-mask-composite: source-over;
           mask: var(--m) 0 0 / 100% 100% no-repeat add; }
 .f3d-f[data-vrai] .fx-arc { opacity: calc(var(--li) * .55) !important; mix-blend-mode: overlay; } /* overlay et non color-dodge : les couleurs gardent leur contraste (retour de Jérémie, 06/12) */
-/* Foil des cartes Écarlate et Violet / Méga-Évolution : surtout argenté, la couleur seulement en liseré du reflet (06/12) */
-.f3d-f[data-vrai] .fx-arc { background-image: repeating-linear-gradient(112deg, transparent 0%, transparent 5%, hsl(195 70% 72%) 8%, #fff 10%, #f4f6fa 12%, hsl(320 60% 80%) 14%, transparent 17%, transparent 25%); }
+/* Foil des cartes Écarlate et Violet / Méga-Évolution : argenté, sans liseré de couleur (09/12) */
+.f3d-f[data-vrai] .fx-arc { background-image: repeating-linear-gradient(112deg, transparent 0%, transparent 5%, #e8ecf4 8%, #fff 10%, #f4f6fa 12%, #e8ecf4 14%, transparent 17%, transparent 25%); }
 .f3d-f[data-vrai] .fx-pail { opacity: calc(var(--li) * .2) !important; }
 .f3d-f[data-vrai] .fx-tex { display: none !important; }
 .fx-etch { position: absolute; inset: 0; display: none; overflow: hidden; mix-blend-mode: soft-light; opacity: 1;
   -webkit-mask: var(--e) 0 0 / 100% 100% no-repeat; mask: var(--e) 0 0 / 100% 100% no-repeat; }
 .fx-etch > i { position: absolute; left: -50%; top: -50%; width: 200%; height: 200%; display: block; opacity: 1; -webkit-mask-image: none; mask-image: none; will-change: transform;
-  background: linear-gradient(112deg, transparent 22%, #fff 42%, hsl(190 90% 80%) 49%, hsl(300 85% 82%) 55%, transparent 74%); opacity: calc(var(--li) * .55); }
+  background: linear-gradient(112deg, transparent 22%, #fff 42%, #eef1f6 49%, #f6f7fa 55%, transparent 74%); opacity: calc(var(--li) * .55); }
 .f3d-f[data-etch] .fx-etch, .f3d-f[data-etch] .fx-etch-ombre, .f3d-f[data-etch] .fx-etch-lum { display: block; }
 /* Relief du papier gravé : la gravure en ombre d'un côté et en éclat de l'autre, décalées de 1 à 2 px selon la lumière
    (déplacées par transform, sans redessin) */

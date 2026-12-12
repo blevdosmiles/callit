@@ -11,6 +11,10 @@
 .cp-ong { display: flex; gap: 4px; background: var(--chip); padding: 4px; border-radius: var(--r-pill); margin-top: 14px; }
 .cp-ong button { flex: 1; border: 0; background: transparent; color: var(--ink); font: 500 var(--t-s) var(--sans); padding: 8px 4px; border-radius: var(--r-pill); white-space: nowrap; cursor: pointer; }
 .cp-ong button.on { background: var(--surface); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.cp-ong { position: relative; }
+.cp-ong button { position: relative; z-index: 1; }
+.cp-pastille { position: absolute; left: 0; border-radius: var(--r-pill); background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.08); pointer-events: none; }
+.cp-ong.glisse button.on { background: transparent; box-shadow: none; }
 .cp-mur { --slot: #e9e9e5; --slotl: rgba(0,0,0,.06); display: grid; grid-template-columns: repeat(var(--cols, 10), minmax(0, 1fr)); gap: 4px; margin-top: 14px; }
 :root[data-theme="dark"] .cp-mur { --slot: #161619; --slotl: rgba(255,255,255,.07); }
 .cp-s { position: relative; display: block; aspect-ratio: 63 / 88; border-radius: 4px; background: var(--slot); box-shadow: inset 0 1px 3px rgba(0,0,0,.14), inset 0 0 0 1px var(--slotl); }
@@ -21,13 +25,18 @@
 .cp-s .cimg { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 3px; background: none; }
 .cp-s .cimg img { object-fit: cover; border-radius: 3px; }
 .cp-s .cimg .ph, .cp-s .cimg .badge { display: none; }
+/* Carte manquante : son image pâlie, comme dans « Les cartes » (11/12, Jérémie : « on devrait pas les voir ? ») */
+.cp-s:not(.on) .cimg img { filter: grayscale(1); opacity: .4; }
+/* Caméo manquant : les pointillés passent au-dessus de l'image pâlie, sinon on ne le distingue plus */
+.cp-s.cam:not(.on)::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 4px; pointer-events: none; border: 1.5px dashed rgba(0,0,0,.5); }
+:root[data-theme="dark"] .cp-s.cam:not(.on)::after { border-color: rgba(255,255,255,.6); }
 .cp-s:focus-visible { outline: 2px solid var(--gain); outline-offset: 1px; }
 .cp-frise { display: flex; justify-content: space-between; font-size: var(--t-s); font-weight: 500; color: var(--ink); margin-top: 8px; font-variant-numeric: tabular-nums; }
 .cp-leg { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; font-size: var(--t-s); font-weight: 500; color: var(--ink); }
 .cp-leg span { display: inline-flex; align-items: center; gap: 6px; }
 .cp-leg i { width: 10px; height: 14px; border-radius: 2px; display: inline-block; }
 .cp-leg .l1 { background: linear-gradient(135deg, #f2c94c, #4a90d9); box-shadow: 0 1px 2px rgba(0,0,0,.3); }
-.cp-leg .l2 { background: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
+.cp-leg .l2 { background: linear-gradient(135deg, #bbb, #777); opacity: .45; box-shadow: inset 0 0 0 1px var(--line); }
 .cp-leg .l3 { outline: 1.5px dashed var(--ink); outline-offset: -1.5px; opacity: .5; }
 
 /* Blocs repliables */

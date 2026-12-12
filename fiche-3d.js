@@ -2,7 +2,7 @@
    la grande image devient la carte elle-même, devant la nébuleuse de l'Analyse (CallItAttente.nebuleuse). Glisser la fait
    tourner, la toucher la retourne. Au dos : la cote (Cardmarket, même valeur et même variation que le haut de la fiche) et
    mes exemplaires (état, prix payé, valeur, plus-value), calculés par l'appli comme dans Ma collection.
-   La photo est l'image officielle déjà chargée par la fiche. Sans image, sans la nébuleuse ou en visage Marché, la fiche
+   La photo est l'image officielle déjà chargée par la fiche. Sans image ou sans la nébuleuse, la fiche
    garde son image simple. L'écran se redessine souvent : la scène est gardée pour la même carte et simplement remise en
    place, seul le dos est réécrit (la collection a pu changer). */
 (() => {
@@ -155,7 +155,7 @@
   new MutationObserver(() => {
     const h = document.querySelector('.fiche-img:not([data-f3d])'); if (!h) return;
     h.dataset.f3d = '1';
-    if (!window.CallItAttente || !CallItAttente.nebuleuse || document.body.dataset.face === 'marche') return;
+    if (!window.CallItAttente || !CallItAttente.nebuleuse) return; // 11/12/2026 : aussi en visage Marché (Jérémie : « Y a pas la nébuleuse quand on cherche les cartes ? »)
     const m = location.hash.match(/^#\/carte\/([^?]+)/), c = m && BYKEY.get(decodeURIComponent(m[1])); if (!c) return;
     const img = h.querySelector('.cimg img'); if (!img) return; // pas d'image : la fiche garde son cadre « image indisponible »
     const ok = () => { if (h.isConnected && img.naturalWidth > 40 && !/^data:/.test(img.currentSrc || img.src)) poser(h, c, img.currentSrc || img.src); };

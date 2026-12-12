@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SA6pnNxxt9npPXAUSQ8Vx7aO3Wgye3JgPz1662BN5FM=' 'sha256-46FBgesIaZhoDZ/YMu4Bs5h00QkP64WkB9coaPD41UM=' 'sha256-+Fvom23nUNEe5U48Vkm+mr6x7JR5pZvZ7+POmHFPfhY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://callitcards.com https://www.callitcards.com https://assets.tcgdex.net https://images.pokemontcg.io https://cards.scryfall.io https://en.onepiece-cardgame.com; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SA6pnNxxt9npPXAUSQ8Vx7aO3Wgye3JgPz1662BN5FM=' 'sha256-46FBgesIaZhoDZ/YMu4Bs5h00QkP64WkB9coaPD41UM=' 'sha256-yEDpPX5wNoVFlNfLFoq4g1BRkS4SaSV+N5kxKbiqIFQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://callitcards.com https://www.callitcards.com https://assets.tcgdex.net https://images.pokemontcg.io https://cards.scryfall.io https://en.onepiece-cardgame.com; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0e100f">
@@ -151,7 +151,8 @@ body.amenage .mode { display: none; }
 .rond:disabled:hover { background: rgba(255, 255, 255, .06); }
 .carte-fiche { display: flex; gap: 12px; align-items: flex-start; }
 .carte-fiche p { flex: 1; min-width: 0; }
-.photo-carte { width: 92px; max-width: 34%; aspect-ratio: 63 / 88; object-fit: cover; border-radius: 5px; flex: none; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+.photo-carte.manque { filter: saturate(.55) brightness(.8); }
+.photo-carte { width: 112px; max-width: 38%; aspect-ratio: 63 / 88; object-fit: cover; border-radius: 5px; flex: none; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
 #toast button { margin-left: 6px; padding: 3px 10px; font-size: 12.5px; border-color: var(--gain); }
 
 /* vue visiteur */
@@ -223,6 +224,8 @@ body.tactile.lecture #manette, body.tactile.amenage #manette { display: none; }
 .manette-fleches { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #manette-bouton { width: 46px; height: 46px; border-radius: 50%; background: rgba(236, 236, 234, .9); box-shadow: 0 2px 10px rgba(0, 0, 0, .45); pointer-events: none; transition: transform .2s cubic-bezier(.2, .8, .3, 1.15); }
 #manette.actif { background: rgba(16, 17, 19, .48); }
+/* plus petit et plus discret tant qu'on ne s'en sert pas : il cachait la table (11/12/2026) */
+body.tactile #manette:not(.actif) { opacity: .6; transform: scale(.82); transform-origin: left bottom; transition: opacity .2s; }
 #manette.actif #manette-bouton { transition: none; }
 #bascule { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; font-size: 14.5px; font-weight: 600; border: 0; }
 #bascule svg { width: 17px; height: 17px; }
@@ -645,7 +648,7 @@ window.CALLIT_APERCU = function (jeu) {
   function lancer(d, origine) {
     if (window.CALLIT_SALLE) return;
     window.CALLIT_SALLE = d; window.CALLIT_ORIGINE = origine;
-    var s = document.createElement('script'); s.type = 'module'; s.src = 'salle.js?v=1f0f246fd3'; document.body.appendChild(s);
+    var s = document.createElement('script'); s.type = 'module'; s.src = 'salle.js?v=2a5e9c3ea3'; document.body.appendChild(s);
   }
   addEventListener('message', function (e) {
     if (e.source !== parent || !e.data || (e.data.type !== 'callit-salle-donnees' && e.data.type !== 'callit-salle-visite')) return;

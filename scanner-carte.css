@@ -7,7 +7,7 @@
 .scn-h span { font-size: var(--t-s); color: var(--muted); }
 .scn-slot { width: 100%; aspect-ratio: 63 / 88; border-radius: 10px; border: 1.5px dashed var(--field-line); background: var(--soft2); display: grid; place-items: center; overflow: hidden; position: relative; }
 .scn-slot.plein { border: 0; background: var(--ph1); }
-.scn-slot img { width: 100%; height: 100%; object-fit: cover; }
+.scn-slot img, .scn-slot .scn-cont { width: 100%; height: 100%; object-fit: cover; display: block; }
 .scn-tourne { position: absolute; right: 8px; top: 8px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(10,10,12,.62); color: #fff; font-size: 18px; line-height: 1; display: grid; place-items: center; cursor: pointer; }
 .scn-tourne:disabled { opacity: .5; }
 .scn-ok { position: absolute; right: 8px; bottom: 8px; width: 24px; height: 24px; border-radius: 50%; background: var(--gain); color: #fff; font-size: 13px; display: grid; place-items: center; }
@@ -95,3 +95,7 @@
 .scn-et span.fait { color: var(--gain); }
 .scn-ex { margin-top: 10px; }
 .scn-acaler { position: absolute; right: 8px; bottom: 8px; padding: 3px 9px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 12px; font-weight: 600; }
+
+/* 11/12/2026 : reprendre la photo avec l'appareil, en haut à gauche de la vignette (le ↻ est à droite) */
+.scn-reprise { position: absolute; left: 8px; top: 8px; width: 34px; height: 34px; border-radius: 50%; background: rgba(10,10,12,.62); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.scn-reprise svg { width: 17px; height: 17px; }

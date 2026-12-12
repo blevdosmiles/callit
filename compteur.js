@@ -1,6 +1,6 @@
 /* CallIt! · Compteur par Pokémon (05/12/2026, idée de Jérémie) : « combien de cartes de mon Pokémon existent, combien j'en ai ».
    - Écran #/compteur/<n° Pokédex> : un mur d'emplacements (une case = une vraie carte de la base, rangées par date de sortie,
-     celles que j'ai en image, les caméos en pointillés), le détail par rareté et par époque (repliables), puis toutes les cartes.
+     celles que j'ai en couleur, les manquantes en image pâlie (11/12), les caméos en pointillés), le détail par rareté et par époque (repliables), puis toutes les cartes.
    - Bloc « Mes Pokémon préférés » (Ma collection, accueil) : un compteur par Pokémon préféré, en rangée qui défile, repliable.
    - Recherche d'un Pokémon : « Tu en as X sur N » + « Mon compteur » (ou « Collectionner ce Pokémon » s'il n'est pas préféré).
    Les préférés sont ceux de revenus.js (load('favs').pkm, type 'dex'). Les caméos viennent de la liste de RotomAmiti
@@ -84,7 +84,8 @@
     const act = isFavDex(dex)
       ? `<a class="cp-go" href="#/compteur/${encodeURIComponent(dex)}">${esc(F('Mon compteur'))} ›</a>`
       : `<button class="cp-go" data-rev="fav" data-t="dex" data-v="${esc(String(dex))}" data-l="${esc(nm)}">${esc(F('Collectionner ce Pokémon'))}</button>`;
-    return `<div class="pad"><div class="cp-lien"><span>${txt}${k.cam ? ', ' + esc(F('caméos compris')) : ''}</span>${act}</div></div>`;
+    // Une seule ligne dans la Recherche (11/12/2026) : « caméos compris » passe en infobulle
+    return `<div class="pad"><div class="cp-lien"><span${k.cam ? ` title="${esc(F('caméos compris'))}"` : ''}>${txt}</span>${act}</div></div>`;
   }
 
   /* ---------- Écran #/compteur/<dex> ---------- */
@@ -115,7 +116,7 @@
     const cols = tot <= 100 ? 10 : Math.min(24, Math.ceil(Math.sqrt(tot * 1.1)));
     const cases = liste.map(x => {
       const on = have.has(x.c.key), t = esc(cardName(x.c) + ' · ' + setName(x.c.set) + (year(x.c.set) ? ' · ' + year(x.c.set) : ''));
-      return `<a class="cp-s${x.cam ? ' cam' : ''}${on ? ' on' : ''}" href="#/carte/${encodeURIComponent(x.c.key)}" title="${t}" aria-label="${t}">${on ? cimg(x.c) : ''}</a>`;
+      return `<a class="cp-s${x.cam ? ' cam' : ''}${on ? ' on' : ''}" href="#/carte/${encodeURIComponent(x.c.key)}" title="${t}" aria-label="${t}">${cimg(x.c).replace('decoding="async"', 'decoding="sync"')}</a>`; // sync : pas de case vide d'une image au changement d'onglet
     }).join('');
     const ans = liste.map(x => year(x.c.set)).filter(Boolean).sort();
     const tete = `<div class="cp-hero panel">
@@ -175,8 +176,42 @@
     else if (a === 'filtre') { ST.filtre = b.dataset.v; ST.plus = false; }
     else if (a === 'plus') ST.plus = true;
     else if (a === 'envies') { addEnvies(dexOf()); }
+    const avant = a === 'vue' ? positions() : null;
     draw(); window.scrollTo(0, y);
+    if (avant) glisser(avant);
   });
+
+  /* Changement d'onglet Tout / Cartes / Caméos (11/12, Jérémie : « transitions fluides et modernes ») :
+     les cases qui restent glissent vers leur nouvelle place, les nouvelles apparaissent en fondu, le fond de l'onglet glisse aussi. */
+  const calme = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function positions() {
+    const m = new Map();
+    document.querySelectorAll('.cp-mur .cp-s').forEach(el => m.set(el.getAttribute('href'), el.getBoundingClientRect()));
+    const on = document.querySelector('.cp-ong button.on'); if (on) m.set('#onglet', on.getBoundingClientRect());
+    const mur = document.querySelector('.cp-hero'); if (mur) m.set('#hero', mur.getBoundingClientRect());
+    return m;
+  }
+  function glisser(avant) {
+    if (calme() || !Element.prototype.animate) return;
+    const ease = 'cubic-bezier(.2,.8,.2,1)';
+    let i = 0;
+    document.querySelectorAll('.cp-mur .cp-s').forEach(el => {
+      const r0 = avant.get(el.getAttribute('href')), r1 = el.getBoundingClientRect();
+      if (r0) {
+        const dx = r0.left - r1.left, dy = r0.top - r1.top, sx = r0.width / r1.width || 1;
+        if (dx || dy || sx !== 1) el.animate([{ transform: `translate(${dx}px,${dy}px) scale(${sx})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: 380, easing: ease });
+      } else el.animate([{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: Math.min(i++ * 6, 240), easing: ease, fill: 'backwards' });
+    });
+    const on = document.querySelector('.cp-ong button.on'), o0 = avant.get('#onglet');
+    if (on && o0) { // une pastille posée sous les onglets glisse de l'ancien au nouveau, puis s'efface
+      const ong = on.parentNode, c = ong.getBoundingClientRect(), o1 = on.getBoundingClientRect();
+      const p = document.createElement('span'); p.className = 'cp-pastille'; ong.prepend(p); ong.classList.add('glisse');
+      const pos = r => ({ transform: `translateX(${r.left - c.left}px)`, width: r.width + 'px', top: (r.top - c.top) + 'px', height: r.height + 'px' });
+      p.animate([pos(o0), pos(o1)], { duration: 320, easing: ease, fill: 'forwards' }).onfinish = () => { ong.classList.remove('glisse'); p.remove(); };
+    }
+    const hero = document.querySelector('.cp-hero'), h0 = avant.get('#hero');
+    if (hero && h0) { const h1 = hero.getBoundingClientRect(); if (h0.height !== h1.height) hero.animate([{ height: h0.height + 'px', overflow: 'hidden' }, { height: h1.height + 'px', overflow: 'hidden' }], { duration: 380, easing: ease }); }
+  }
 
   document.addEventListener('change', e => {
     const t = e.target.closest && e.target.closest('[data-cp-tri]'); if (!t || !here()) return; // e.target peut être le document (centrage-verifier.js)
