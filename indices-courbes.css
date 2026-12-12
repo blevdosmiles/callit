@@ -76,4 +76,8 @@
 .ix-avant:not(.ix-trace) > svg, .ix-avant:not(.ix-trace) > i { opacity: 0; }
 .ix-spark.ix-trace > svg { animation-duration: .7s; animation-delay: 0ms; }
 .ix-spark.ix-trace > i { animation-delay: .6s; }
+/* Changement de période : couleur qui glisse, points et repères qui reviennent après la transformation */
+.ix-morph .ix-trait { transition: stroke .65s ease; }
+.ix-morph stop { transition: stop-color .65s ease; }
+.ix-morph > .ix-pt, .ix-morph > .ix-v { animation: ixPop .3s ease-out .55s both; }
 @media (prefers-reduced-motion: reduce) { .ix-trace > svg, .ix-trace > .ix-pt, .ix-trace > i { animation: none; } .ix-avant > svg, .ix-avant > i { opacity: 1 !important; } }

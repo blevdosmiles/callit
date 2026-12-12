@@ -6,6 +6,7 @@
    Le dernier point est donc la somme des cotes du dernier relevé, le chiffre affiché au-dessus. */
 (() => {
   let per = 30, data = null; // période choisie (jours) ; séries chargées pour l'indice affiché
+  let avant = null, morph = false; // forme et couleur de la courbe affichée, pour passer en douceur à la suivante
 
   // Courbe lissée qui ne dépasse jamais les points (interpolation monotone) : pas de faux sommet entre deux relevés
   function lisse(P) {
@@ -60,16 +61,48 @@
     const tip = esc(JSON.stringify(vis.map(x => [fd(x[0]), eur(x[1]), X(x[0]) / 10, Y(x[1])])));
     box.innerHTML = `<div class="hp">${HIST_PER.map(([n, l]) => `<button class="chip${p === n ? ' on' : ''}" data-act="ixper" data-v="${n}" ${av.includes(n) ? '' : `disabled title="${esc(tr('Pas encore assez de jours relevés'))}"`}>${tr(l)}</button>`).join('')}</div>
       <div class="lc ix-lc" data-pts="${tip}" role="img" aria-label="${esc(tr('Historique de l’indice'))}">
-        <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ixg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".2"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+        <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ixg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${col}" stop-opacity=".2"/><stop offset="1" style="stop-color:${col}" stop-opacity="0"/></linearGradient></defs>
           <line x1="0" x2="1000" y1="${Y(hi).toFixed(2)}" y2="${Y(hi).toFixed(2)}" class="lc-grid"/><line x1="0" x2="1000" y1="${Y(lo).toFixed(2)}" y2="${Y(lo).toFixed(2)}" class="lc-grid"/>
-          <path d="${d} L1000 100 L0 100 Z" fill="url(#ixg)"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
+          <path class="ix-aire" d="${d} L1000 100 L0 100 Z" fill="url(#ixg)"/><path class="ix-trait" d="${d}" fill="none" style="stroke:${col}" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
         ${vis.length <= 40 ? vis.map(x => `<span class="ix-pt" style="left:${(X(x[0]) / 10).toFixed(2)}%;top:${Y(x[1]).toFixed(2)}%;background:${col}"></span>`).join('') : ''}
         <span class="ix-v" style="top:${Y(hi).toFixed(2)}%">${eur(hi)}</span><span class="ix-v ix-lo" style="top:${Y(lo).toFixed(2)}%">${eur(lo)}</span>
         <span class="lc-cur" hidden></span><span class="lc-tip" hidden></span>
       </div>
       <div class="ix-x"><span>${fd(t0)}</span><span>${fd(tn)}</span></div>
       <div class="small ix-cle">${F('{0} depuis le {1} · la somme des cotes, relevée chaque matin', pct(ch), fd(t0, true))}</div>`;
+    const P = vis.map(x => [X(x[0]), Y(x[1])]), R = echantillons(P);
+    if (morph && avant && !calme()) transforme(box, avant, R, col, d);
+    morph = false; avant = { R, col };
     return t0;
+  }
+
+  // Changement de période (12/12/2026, demande de Jérémie) : l'ancienne courbe se transforme en la nouvelle,
+  // et sa couleur passe de l'une à l'autre (rouge ↔ vert). Les deux courbes sont ramenées à 61 points pour le passage.
+  const N = 60;
+  function echantillons(P) {
+    const R = []; let j = 0;
+    for (let k = 0; k <= N; k++) {
+      const x = k * 1000 / N; while (j < P.length - 2 && P[j + 1][0] < x) j++;
+      const a = P[j], b = P[Math.min(j + 1, P.length - 1)], u = b[0] === a[0] ? 0 : Math.min(1, Math.max(0, (x - a[0]) / (b[0] - a[0])));
+      R.push(a[1] + (b[1] - a[1]) * u);
+    }
+    return R;
+  }
+  function transforme(box, de, R, col, dFinal) {
+    const lc = box.querySelector('.ix-lc'), trait = lc.querySelector('.ix-trait'), aire = lc.querySelector('.ix-aire'), stops = lc.querySelectorAll('stop');
+    const pose = Y => { const d = lisse(Y.map((y, k) => [k * 1000 / N, y])); trait.setAttribute('d', d); aire.setAttribute('d', d + ' L1000 100 L0 100 Z'); };
+    lc.classList.add('ix-morph');
+    trait.style.stroke = de.col; stops.forEach(st => { st.style.stopColor = de.col; }); pose(de.R);
+    void lc.offsetWidth; // couleur de départ posée, la transition CSS mène à la nouvelle
+    trait.style.stroke = col; stops.forEach(st => { st.style.stopColor = col; });
+    const t0 = performance.now(), D = 650, ease = t => 1 - Math.pow(1 - t, 3);
+    const pas = now => {
+      if (!lc.isConnected) return;
+      const t = Math.min(1, (now - t0) / D), e = ease(t);
+      if (t < 1) { pose(de.R.map((y, k) => y + (R[k] - y) * e)); requestAnimationFrame(pas); }
+      else { trait.setAttribute('d', dFinal); aire.setAttribute('d', dFinal + ' L1000 100 L0 100 Z'); }
+    };
+    requestAnimationFrame(pas);
   }
 
   function dessineCartes(series, t0) {
@@ -104,7 +137,7 @@
     if (calme()) return;
     if (attend) { attend = false; debut = performance.now(); } // l'horloge part quand la courbe apparaît
     const ecoule = performance.now() - debut, lc = box.querySelector('.ix-lc');
-    if (lc && ecoule < DUREE) { lc.classList.add('ix-trace'); lc.style.setProperty('--ix-d', -Math.round(ecoule) + 'ms'); }
+    if (lc && ecoule < DUREE && !lc.classList.contains('ix-morph')) { lc.classList.add('ix-trace'); lc.style.setProperty('--ix-d', -Math.round(ecoule) + 'ms'); }
     if (vue) vue.disconnect();
     if (!('IntersectionObserver' in window)) return;
     vue = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('ix-trace'); faites.add(e.target.dataset.i); vue.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
@@ -138,7 +171,7 @@
 
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-act="ixper"]'); if (!b || b.disabled) return;
-    per = +b.dataset.v; geste(); dessine();
+    per = +b.dataset.v; morph = !!avant; geste(); dessine();
   });
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-act="idx"]')) geste(); }, true);
   window.addEventListener('hashchange', () => { if (/^#\/indices/.test(location.hash)) geste(); });
