@@ -388,7 +388,58 @@
 
   // Profil : la liste de ses préférés du jeu affiché, modifiable à tout moment
   const prefsRow = () => { const fs = myFavs(); return `<a class="setrow" href="#/preferes" style="text-decoration:none"><span><b style="font-size:var(--t-m)">${esc(tr('Mes préférés'))}</b><div class="small">${esc(fs.length ? fs.map(favLabel).slice(0, 4).join(', ') + (fs.length > 4 ? '…' : '') : tr('Univers, sets, personnages ou joueurs que tu suis'))}</div></span>${icon('heart')}</a>`; };
-  window.CallItRevenus = { home: homeFavs, careBtn, insurance, prefsRow, shopLink, objets: ficheObjets };
+  window.CallItRevenus = { intro: introHtml, introReset: () => { INTRO.q = ''; }, home: homeFavs, careBtn, insurance, prefsRow, shopLink, objets: ficheObjets };
+
+  /* ---------- Première ouverture : « Tes préférés » de chaque jeu choisi (12/12/2026, Jérémie) ----------
+     Un écran par jeu coché sur « Tes jeux ». Les cartes des autres jeux ne sont pas encore chargées : on propose la
+     liste des noms connus (SUGG, univers Magic, Pokémon les plus demandés) et on garde ce qui est choisi dans favs[jeu]. */
+  const INTRO = { q: '' };
+  const introSugg = g => {
+    if (g === 'pkm') return POKE_TOP.slice(0, 18).map(d => ({ t: 'dex', v: String(d), l: speciesName(d) || pokeName(d) }));
+    if (g === 'mtg') return UNIV_ALL.slice(0, 12).map(f => ({ t: 'u', v: f.v, l: f.l }));
+    return (SUGG[g] || []).map(x => ({ t: 'q', v: x, l: x }));
+  };
+  const introFavs = g => (Array.isArray(favs[g]) ? favs[g] : []);
+  function introFind(g, q) {
+    const t = norm(q).trim(); if (!t) return [];
+    if (g === 'pkm') return Object.keys(DB.species || {}).map(d => ({ t: 'dex', v: String(d), l: speciesName(d) || DB.species[d] }))
+      .filter(f => norm(f.l).startsWith(t)).slice(0, 8);
+    return introSugg(g).filter(f => norm(tr(f.l)).includes(t));
+  }
+  function introChips(g) {
+    const on = introFavs(g), q = INTRO.q, found = q ? introFind(g, q) : [];
+    const list = (q ? found : introSugg(g)).slice();
+    if (!q) for (const f of on) if (!list.some(x => favId(x) === favId(f))) list.unshift(f);
+    const chip = f => { const sel = on.some(x => favId(x) === favId(f)); return `<button class="chip${sel ? ' on' : ''}" data-rev="ifav" data-g="${g}" data-t="${f.t}" data-v="${esc(f.v)}" data-l="${esc(f.l)}" aria-pressed="${sel}">${sel ? icon('check', 14) + ' ' : ''}${esc(favLabel(f))}</button>`; };
+    const libre = q && g !== 'pkm' && !found.some(f => norm(f.l) === norm(q)) ? `<button class="chip" data-rev="ifav" data-g="${g}" data-t="q" data-v="${esc(q.trim())}" data-l="${esc(q.trim())}">+ ${esc(F('Ajouter « {0} »', q.trim()))}</button>` : '';
+    return `<div class="chips wrap in-chips">${list.map(chip).join('')}${libre}</div>${q && !list.length && !libre ? `<div class="small in-vide">${esc(tr('Aucun nom trouvé.'))}</div>` : ''}`;
+  }
+  const introCompte = n => n ? F(n === 1 ? '{0} choisi' : '{0} choisis', `<b>${n}</b>`) : '';
+  function introHtml(g) {
+    const [title] = ASK[g] || ASK.pkm, n = introFavs(g).length;
+    return `<h1 class="in-h">${esc(tr(title).replace(/\s*[?¿]\s*/g, ''))}</h1>
+    <p class="in-sub">${esc(tr('On te montrera d’abord leurs cartes. Choisis-en autant que tu veux.'))}</p>
+    <label class="in-search">${icon('search', 18)}<input type="search" data-rev="ifind" data-g="${g}" value="${esc(INTRO.q)}" autocomplete="off" enterkeyhint="search" placeholder="${esc(g === 'pkm' ? tr('Chercher un Pokémon') : tr('Chercher ou ajouter un nom'))}" aria-label="${esc(tr('Chercher'))}"></label>
+    <div id="in-chips">${introChips(g)}</div>
+    <p class="in-compte" id="in-compte">${introCompte(n)}</p>`;
+  }
+  function introToggle(el) {
+    const g = el.dataset.g, f = { t: el.dataset.t, v: el.dataset.v, l: el.dataset.l };
+    const list = introFavs(g).slice(), i = list.findIndex(x => favId(x) === favId(f));
+    if (i >= 0) list.splice(i, 1); else list.push(f);
+    favs[g] = list; saveFavs(); INTRO.q = '';
+    const inp = document.querySelector('[data-rev="ifind"]'); if (inp) inp.value = '';
+    const box = document.getElementById('in-chips'); if (box) box.innerHTML = introChips(g);
+    const c = document.getElementById('in-compte'); if (c) c.innerHTML = introCompte(list.length);
+  }
+  document.addEventListener('input', e => {
+    const el = e.target; if (!el.dataset || el.dataset.rev !== 'ifind') return;
+    INTRO.q = el.value; const box = document.getElementById('in-chips'); if (box) box.innerHTML = introChips(el.dataset.g);
+  });
+  document.addEventListener('keydown', e => {
+    const el = e.target; if (e.key !== 'Enter' || !el.dataset || el.dataset.rev !== 'ifind') return;
+    e.preventDefault(); const b = document.querySelector('#in-chips [data-rev="ifav"]:not(.on)'); if (b && INTRO.q.trim()) introToggle(b);
+  });
 
   /* ---------- Actions ---------- */
   function toggleFav(el) {
@@ -416,6 +467,7 @@
     const el = e.target.closest && e.target.closest('[data-rev]'); if (!el || el.tagName === 'INPUT' || el.tagName === 'FORM') return;
     const a = el.dataset.rev;
     if (a === 'fav') toggleFav(el);
+    else if (a === 'ifav') introToggle(el);
     else if (a === 'mtgcat') { const c = mtgCats().slice(), i = c.indexOf(el.dataset.v); if (i >= 0) c.splice(i, 1); else c.push(el.dataset.v); save('mtgcat', c); if (el.dataset.go) location.hash = '#/preferes'; else render(); }
     else if (a === 'favadd') { FAV.add = true; FAV.err = ''; render(); const i = document.getElementById('rvq'); if (i) i.focus(); }
     else if (a === 'later') { const l = load('favs-later', {}); l[GAME] = 1; save('favs-later', l); render(); }
