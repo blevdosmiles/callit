@@ -373,3 +373,7 @@ ul.tuiles .bx.vide .pico { width: 44px; height: 44px; color: var(--muted); opaci
 /* Noms très longs (énergies « GrassFirePsychicDarkness »…) : retour à la ligne au lieu de dépasser (11/12/2026) */
 .pn a { min-width: 0; overflow-wrap: anywhere; }
 .vit h1, .corps dd, .corps .intro, .cards .c { overflow-wrap: anywhere; }
+
+/* Phrase plus longue (12/12/2026) : elle passe sur deux lignes au lieu de pousser le bouton hors de l'écran */
+@media (min-width: 621px) { header .gratuit { white-space: normal; min-width: 0; flex: 0 1 auto; max-width: 340px; text-align: right; line-height: 1.3; } header .cta, header .logo { flex: none; } }
+@media (min-width: 900px) { header .logo + .gratuit { max-width: none; white-space: nowrap; } }
