@@ -99,11 +99,11 @@
     if (t0 != null) dessineCartes(data.series, t0);
   }
 
-  // Carte n° 1 de l'indice sur sa petite nébuleuse (12/12/2026, demande de Jérémie), comme la vitrine des illustrateurs
+  // Bandeau sombre (12/12/2026, maquette validée) : la nébuleuse derrière tout le bloc, aux couleurs de la carte n° 1
   function nebuleuse() {
-    const st = document.querySelector('.ix-st:not([data-neb])'); if (!st || !window.CallItAttente || !CallItAttente.nebuleuse) return;
-    st.dataset.neb = '1'; const im = st.querySelector('img');
-    try { CallItAttente.nebuleuse(st, st.querySelector('.aa-bg'), im ? im.currentSrc || im.src : null, () => st.isConnected, true); } catch (e) { /* sans nébuleuse, la carte reste sur fond sombre */ }
+    const p = document.querySelector('.ix-sombre:not([data-neb])'); if (!p || !window.CallItAttente || !CallItAttente.nebuleuse) return;
+    p.dataset.neb = '1'; const im = p.querySelector('.ix-f0 img');
+    try { CallItAttente.nebuleuse(p, p.querySelector('.aa-bg'), im ? im.currentSrc || im.src : null, () => p.isConnected, true); } catch (e) { /* sans nébuleuse, le bandeau reste sombre */ }
   }
 
   window.idxCourbes = async () => {
