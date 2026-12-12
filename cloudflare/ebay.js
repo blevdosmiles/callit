@@ -127,7 +127,7 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
     if (!v) return base ? { ...base, liste: [], total: 0, brutes: { n: 0 }, gradees: { n: 0 }, psa: {}, psa1: {}, etats: {}, notes: {}, exemple: null, exempleGradee: null, langue } : null;
     filtre = `categoryId:${cat},${base.aspectLangue}:{${v.valeur}}`;
   }
-  const cle = new Request(`https://cache.callitcards.com/ebay16?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}${cat === CAT_SCELLE ? "&s=3" : ""}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay17?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}${cat === CAT_SCELLE ? "&s=3" : ""}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
@@ -149,7 +149,7 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
   // « Classic Collection » 2023 au même numéro 4/102), sauf si la recherche les demande.
   const voulu = cat === CAT_SCELLE ? null : horsCopies(q); // scellés : « oversize card », « coin »… font partie du contenu
   // Carte sortie avant 2021 : ses réimpressions « Celebrations » (2021) et « Classic Collection » (2023) ont le même numéro
-  const REIMP = vieux ? /\b(celebrations?|classic collection|25th anniversary|25e anniversaire)\b/i : null;
+  const REIMP = vieux ? /\b(celebrations?|cel25|classic\s*coll\w*|tcg classic|trading card classic|25(th|e|°|º)?\s*(anniv\w*|ann\.?)|anniversar\w*|anniversaire|jubil\w*|ultra[\s-]*premium|evolutions?|xy\s*evo\w*|reprint|r[ée]impression|ristampa)\b/i : null;
   const vide = cat === CAT_SCELLE ? VIDE : null;
   const items = (d.itemSummaries || []).filter(i => i.price && i.price.value && !(voulu && voulu.test(i.title || '')) && !(REIMP && REIMP.test(i.title || '')) && !(vide && vide.test(i.title || '')));
   const devise = items.length ? items[0].price.currency : null;
@@ -174,8 +174,16 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
   // Erreurs d'impression (« misprint », « error », « erreur », « Fehldruck »…) : vendues bien plus cher, jamais mêlées aux autres (05/12/2026)
   const ERREUR = /mis[\s-]*print|mis[\s-]*cut|\berror\b|\berreur|fehldruck|errore|\bcrimp|off[\s-]*center|miscut|ink\s*(error|smear)|no\s*symbol|sans\s*symbole/i;
   const gradees = items.filter(i => i.price.currency === devise && i.conditionId === GRADEE).filter(i => !ERREUR.test(i.title || '')).sort((a, b) => a.price.value - b.price.value);
-  const parNote = liste => {
-    const o = {};
+  // Annonces PSA fiables seulement (12/12/2026, Dracaufeu Set de Base : PSA 10 à 891 € moins chère que la PSA 8 à 1 333 €) :
+  // pas d'autre société de gradation dans le titre (« CGC 9.5 = PSA 10 »), une seule note PSA, pas de lot, et pas d'autre numéro
+  // de carte que celui cherché (4/130 du Set de Base 2, 11/108 d'Évolutions…).
+  const AUTRE_SOC = /\b(cgc|bgs|beckett|pca|sgc|aog|gma|ccc|ap\s*grading|(tag|ace|mnt)[\s:#-]*(grading|\d))\b/i; // pas « TAG TEAM » ni « ACE SPEC »
+  const LOT = /\b(lots?|lote|lotto|bundle|set of|x\s?[2-9]|[2-9]\s?x)\b/i;
+  const numQ = (/(\d+)\s*\/\s*(\d+)/.exec(q) || [])[0];
+  const autreNum = t => { if (!numQ) return false; const ici = numQ.replace(/\s+/g, ''); const fr = (t || '').match(/\b\d+\s*\/\s*\d+\b/g) || []; return fr.some(x => x.replace(/\s+/g, '').replace(/^0+/, '') !== ici.replace(/^0+/, '')); };
+  const fiable = i => { const t = i.title || ''; return !AUTRE_SOC.test(t) && !LOT.test(t) && !autreNum(t) && new Set((t.match(/\bPSA[\s:#-]*(10|9|8|7|6)(?![.,]\d|\d)/gi) || []).map(x => x.replace(/\D/g, ''))).size <= 1; };
+  const parNote = liste0 => {
+    const o = {}, liste = liste0.filter(fiable);
     for (const n of [10, 9, 8]) {
       const l = liste.filter(i => notePSA(i.title) === n);
       if (!l.length) continue;
@@ -185,6 +193,8 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
     }
     // Prix fantaisiste : plus de 30 fois la note du dessous (PSA 10 à 199 999 € quand PSA 9 est à 381 €) ne compte pas
     for (const [n, dessous] of [[10, 9], [9, 8]]) if (o[n] && o[dessous] && o[n].min > 30 * o[dessous].min) delete o[n];
+    // Note plus haute nettement moins chère que la note du dessous : ce ne sont pas les mêmes cartes, la note du dessus ne compte pas
+    for (const [n, dessous] of [[9, 8], [10, 9], [10, 8]]) if (o[n] && o[dessous] && o[n].moy < 0.9 * o[dessous].moy) delete o[n];
     // Black Label (Beckett 10 Pristine, demande de Jérémie du 05/12/2026) : « Black Label » dans le titre
     const bl = liste.filter(i => /black[\s-]*label/i.test(i.title || ''));
     if (bl.length) { const v = bl.map(i => +i.price.value); o.bl = { n: bl.length, min: arrondi(v[0]), moy: arrondi(v.reduce((a, b) => a + b, 0) / v.length), max: arrondi(v[v.length - 1]), url: bl[0].itemWebUrl }; }
