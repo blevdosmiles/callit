@@ -566,35 +566,65 @@ def nom_cc(t):
 
 
 # Sets que CardCorpus range sous un autre code et une autre date que nous (vérifié le 12/12/2026 dans son dépôt
-# GitHub : même liste, mêmes numéros, mêmes noms). Ils passent ensuite par les mêmes contrôles que les autres.
+# GitHub : même liste, mêmes noms). Ils passent par par_noms_forces (numéro + nom, ou nom unique).
 SETS_CC_FORCES = {'mfb': 'english/my-first-battle', 'tk-hs-g': 'english/hs-trainer-kit-gyarados',
                   'tk-hs-r': 'english/hs-trainer-kit-raichu', 'mep': 'english/me-black-star-promos',
-                  'CoroCoro-P': 'japanese/corocoro-comics', 'VS1': 'japanese/pokemon-vs'}
+                  'CoroCoro-P': 'japanese/corocoro-comics', 'VS1': 'japanese/pokemon-vs',
+                  'PMCG1': 'japanese/expansion-pack-base-set', 'PMCG3': 'japanese/mystery-of-the-fossils',
+                  'PMCG5': 'japanese/leader-s-stadium-gym-heroes', 'PMCG6': 'japanese/challenge-from-the-darkness-gym-challenge',
+                  'neo1': 'japanese/gold-silver-to-a-new-world-neo-genesis', 'neo2': 'japanese/crossing-the-ruins-neo-discovery',
+                  'neo3': 'japanese/awakening-legends-neo-revelation', 'neo4': 'japanese/darkness-and-to-light-neo-destiny',
+                  'XY-P': 'japanese/xy-promos', 'BW-P': 'japanese/black-white-promos', 'SM-P': 'japanese/sun-moon-promos',
+                  'MP': 'japanese/miscellaneous-promos'}
+# Nos noms japonais des dresseurs Neo et VS sont des retraductions automatiques de l'anglais (« 粉末を癒します »
+# pour Heal Powder) : leur nom anglais officiel, relevé à la main le 12/12/2026 (même numéro dans le set anglais).
+NOMS_EN_NEO = {
+    'エネルギー電荷': 'Energy Charge', 'ゴールドベリー': 'Gold Berry', 'ベリー': 'Berry', 'スプラウトタワー': 'Sprout Tower',
+    'エルム教授': 'Professor Elm', '闇のエネルギー': 'Darkness Energy', 'エネルギーをリサイクルします': 'Recycle Energy',
+    'スーパースクープアップ': 'Super Scoop Up', '金属エネルギー': 'Metal Energy', 'カードフリップゲーム': 'Card-Flip Game',
+    '新しいpokedex': 'New Pokédex', 'ポクギア': 'PokéGear', '二重突風': 'Double Gust', 'Moomooミルク': 'Moo-Moo Milk',
+    'メアリー': 'Mary', 'フォーカスバンド': 'Focus Band', 'ビルのテレポーター': "Bill's Teleporter", 'スーパーロッド': 'Super Rod',
+    'ミラクルベリー': 'Miracle Berry', 'アーケードゲーム': 'Arcade Game', 'ハイパーデボルブスプレー': 'Hyper Devolution Spray',
+    '化石卵': 'Fossil Egg', '古い棒': 'Old Rod', 'ヒーリングフィールド': 'Healing Field',
+    'ポケモンブリーダーフィールド': 'Pokémon Breeder Fields', 'バルーンベリー': 'Balloon Berry', 'ロケットの隠れ家': "Rocket's Hideout",
+    'ビルからのメール': 'Mail from Bill', '思考ウェーブマシン': 'Thought Wave Machine', 'エネルギースタジアム': 'Energy Stadium',
+    '拡大鏡': 'Magnifier', '粉末を癒します': 'Heal Powder', '反撃の爪': 'Counterattack Claws', 'ラジオタワー': 'Radio Tower',
+    'ポケモンパーソナリティテスト': 'Pokémon Personality Test', '奇跡のエネルギー': 'Miracle Energy', 'exp。共有': 'EXP.ALL',
+    'ラッキースタジアム': 'Lucky Stadium', '詐欺師オーク教授の発明': "Impostor Professor Oak's Invention",
+    'エネルギー増幅器': 'Energy Amplifier', '壊れた地上ジム': 'Broken Ground Gym', 'チームロケットの邪悪な行為': "Team Rocket's Evil Deeds"}
 
 
 def par_noms_forces(d, a_image):
-    """Sets de SETS_CC_FORCES que le numéro seul ne relie pas (My First Battle n'a pas de numéro chez CardCorpus,
-    promos à numéro texte) : même numéro ET même nom, sinon un nom qui n'appartient qu'à une seule carte du set."""
+    """Sets de SETS_CC_FORCES : même numéro ET même nom ; sinon, si aucun numéro de CardCorpus ne ressemble au nôtre,
+    un nom qui ne donne qu'une seule image dans le set (même espèce quand elle est connue). Zarbi : par sa lettre."""
     cards, sets = d['cards'], d['sets']
-    nz = lambda t: unicodedata.normalize('NFKC', t or '').lower().replace(' ', '')
+    nz = lambda t: re.sub(r'^basic', '', unicodedata.normalize('NFKC', t or '').lower().replace(' ', '').replace('é', 'e').replace('\u2019', "'"))
     out = {}
     for sid_nous, sid_cc in SETS_CC_FORCES.items():
         sans = [i for i, c in enumerate(cards) if not a_image[i] and sets[c['s']]['id'] == sid_nous]
         if not sans:
             continue
         j = lire_json(CC_API + 'sets/%s.json' % urllib.parse.quote(sid_cc), essais=2, pause=5)
-        cc = [c for c in (j or {}).get('cards') or [] if ((c.get('picture') or {}).get('front') or {}).get('image')
-              and not c['picture']['front'].get('watermark')]
+        tout = (j or {}).get('cards') or []
+        img = lambda y: ((y.get('picture') or {}).get('front') or {}).get('image') if not ((y.get('picture') or {}).get('front') or {}).get('watermark') else None
         for i in sans:
             c = cards[i]
-            noms = {nz(v) for v in c['n'].values()}
+            noms = {nz(v) for v in c['n'].values()} | {nz(NOMS_EN_NEO[v]) for v in c['n'].values() if v in NOMS_EN_NEO}
+            if c.get('dex') == 201:
+                lettres = [ch for ch in (c['n'].get('ja') or c['n'].get('en') or '') if ch.isascii() and ch.isalpha()]
+                if not lettres:
+                    continue
+                noms = {nz('Unown [%s]' % lettres[-1].upper())}
             nom_ok = lambda y: nz(y.get('name')) in noms or nz(y.get('englishName')) in noms
             num_ok = lambda y: nz(c['num']) in (nz(y['id']), nz((y.get('number') or {}).get('short')))
-            cand = [y for y in cc if num_ok(y) and nom_ok(y)]
-            if not cand and not any(num_ok(y) for y in cc):
-                cand = [y for y in cc if nom_ok(y)]
-            if len(cand) == 1 and (not c.get('dex') or c['dex'] in {x.get('id') for x in cand[0].get('species') or []} or not cand[0].get('species')):
-                out[str(i)] = cand[0]['picture']['front']['image']
+            cand = [y for y in tout if num_ok(y) and nom_ok(y)]
+            if not cand and not any(num_ok(y) for y in tout):
+                cand = [y for y in tout if nom_ok(y)]
+            if c.get('dex') and c['dex'] != 201:
+                cand = [y for y in cand if not y.get('species') or c['dex'] in {x.get('id') for x in y['species']}]
+            images = {img(y) for y in cand}
+            if len(images) == 1 and None not in images:
+                out[str(i)] = images.pop()
     print('CardCorpus par le nom (sets forcés) : %d cartes' % len(out))
     return out
 
@@ -650,7 +680,7 @@ def par_series(d, a_image):
         for l in langues:
             cands = [x['id'] for x in listes.get(CATALOGUES_CC[l], [])
                      if norm(x.get('code') or x.get('printedCode') or '') == norm(s['id']) or (s.get('date') and date_cc(x) == s['date'])]
-            if SETS_CC_FORCES.get(s['id'], '').startswith(CATALOGUES_CC[l] + '/'):
+            if s['id'] in ('mfb', 'tk-hs-g', 'tk-hs-r', 'mep', 'CoroCoro-P', 'VS1') and SETS_CC_FORCES[s['id']].startswith(CATALOGUES_CC[l] + '/'):
                 cands = [SETS_CC_FORCES[s['id']]] + [x for x in cands if x != SETS_CC_FORCES[s['id']]]
             retenu, n = None, 0
             for sid in cands:
