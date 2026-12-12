@@ -444,7 +444,7 @@
   const introCompte = n => n ? F(n === 1 ? '{0} choisi' : '{0} choisis', `<b>${n}</b>`) : '';
   function introHtml(g) {
     const [title] = ASK[g] || ASK.pkm, n = introFavs(g).length;
-    return `<h1 class="in-h">${esc(tr(title).replace(/\s*[?¿]\s*/g, ''))}</h1>
+    return `<h1 class="in-h">${esc(tr(title)).replace(/ ([?!:])/g, '&nbsp;$1')}</h1>
     <p class="in-sub">${esc(tr('On te montrera d’abord leurs cartes. Choisis-en autant que tu veux.'))}</p>
     <label class="in-search">${icon('search', 18)}<input type="search" data-rev="ifind" data-g="${g}" value="${esc(INTRO.q)}" autocomplete="off" enterkeyhint="search" placeholder="${esc(g === 'pkm' ? tr('Chercher un Pokémon') : tr('Chercher ou ajouter un nom'))}" aria-label="${esc(tr('Chercher'))}"></label>
     <div id="in-chips">${introChips(g)}</div>

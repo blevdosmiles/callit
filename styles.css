@@ -1616,3 +1616,4 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
   .ih-btns { margin-top: 8px; }
 }
 .ih-st .cimg { background: transparent; padding: 0; }
+.in-mot { display: inline-block; }
