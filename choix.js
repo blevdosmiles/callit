@@ -4,7 +4,8 @@
    - <select> : le menu fermé garde son aspect actuel ; au toucher, une feuille s'ouvre en bas (au milieu sur ordinateur)
      avec la liste des choix, le choix actuel coché en vert. Le choix change la valeur du <select> et envoie
      les événements « input » et « change » habituels : aucun écran n'a besoin d'être modifié.
-   - <input type="color"> : feuille « Ma couleur » avec une palette de nuances et deux réglettes (teinte, clarté).
+   - <input type="color"> : feuille « Ma couleur » : un spectre à parcourir au doigt (teinte de gauche à droite, du clair
+     au foncé de haut en bas), une bande de gris, et « Mes couleurs » (les 10 dernières choisies, gardées sur l'appareil).
    Un <select> ou un champ couleur avec data-natif garde le menu du système. */
 (() => {
   const T = s => (typeof tr === 'function' ? tr(s) : s);
@@ -69,37 +70,51 @@
     const f = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)))).toString(16).padStart(2, '0');
     return '#' + f(0) + f(8) + f(4);
   };
-  // Palette : 10 teintes × 4 clartés, puis une rangée de gris
-  const TEINTES = [0, 18, 36, 52, 90, 140, 175, 205, 235, 285], CLARTES = [80, 62, 48, 32];
-  const PALETTE = [...CLARTES.flatMap(l => TEINTES.map(h => hsl2hex(h, l > 70 ? 85 : 78, l))), ...[100, 86, 70, 55, 42, 30, 20, 12, 6, 0].map(l => hsl2hex(0, 0, l))];
+  // Couleurs gardées : les 10 dernières choisies, sur l'appareil
+  const CLE = 'callit-couleurs-gardees';
+  const gardees = () => { try { const l = JSON.parse(localStorage.getItem(CLE) || '[]'); return Array.isArray(l) ? l.filter(c => /^#[0-9a-f]{6}$/.test(c)).slice(0, 10) : []; } catch (x) { return []; } };
+  const garder = c => { try { localStorage.setItem(CLE, JSON.stringify([c, ...gardees().filter(x => x !== c)].slice(0, 10))); } catch (x) { /* stockage indisponible */ } };
 
+  // Spectre : de gauche à droite la teinte, de haut en bas du blanc au noir (couleur pure au milieu) ; à droite, les gris
   function ouvrirCouleur(inp) {
     if (Date.now() - ouvert < 400 || document.querySelector('dialog.ch-couleur')) return; ouvert = Date.now();
-    let [h, s, l] = hex2hsl(inp.value); if (s < 15) s = 85;
-    let val = (inp.value || '#ff8800').toLowerCase();
+    let val = (/^#[0-9a-f]{6}$/i.test(inp.value) ? inp.value : '#ff8800').toLowerCase();
+    let [h, s, l] = hex2hsl(val), gris = s < 15;
+    const mes = gardees();
     const d = feuille('ch-couleur', `<div class="ch-tete"><b>${e(T('Ma couleur'))}</b><button type="button" class="ch-fermer" aria-label="${e(T('Fermer'))}">✕</button></div>
-      <div class="ch-pal" role="group" aria-label="${e(T('Palette'))}">${PALETTE.map(c => `<button type="button" class="ch-pastille" data-c="${c}" style="--c:${c}" aria-label="${c}"></button>`).join('')}</div>
-      <label class="ch-reg"><span>${e(T('Teinte'))}</span><input type="range" min="0" max="359" data-r="h" aria-label="${e(T('Teinte'))}"></label>
-      <label class="ch-reg"><span>${e(T('Clarté'))}</span><input type="range" min="8" max="92" data-r="l" aria-label="${e(T('Clarté'))}"></label>
+      <div class="ch-zone"><div class="ch-spectre" role="slider" tabindex="0" aria-label="${e(T('Couleur'))}"><span class="ch-curseur"></span></div><div class="ch-gris" role="slider" tabindex="0" aria-label="${e(T('Gris'))}"><span class="ch-curseur"></span></div></div>
+      ${mes.length ? `<div class="ch-mes"><span>${e(T('Mes couleurs'))}</span><div>${mes.map(c => `<button type="button" class="ch-pastille" data-c="${c}" style="--c:${c}" aria-label="${c}"></button>`).join('')}</div></div>` : ''}
       <div class="ch-pied"><span class="ch-apercu"></span><span class="ch-code"></span><button type="button" class="btn small primary" data-a="ok">${e(T('Choisir'))}</button></div>`);
-    const rh = d.querySelector('[data-r="h"]'), rl = d.querySelector('[data-r="l"]');
-    const maj = (fromReg) => {
-      if (fromReg) val = hsl2hex(h, s, l);
-      rh.value = h; rl.value = l;
+    const sp = d.querySelector('.ch-spectre'), gr = d.querySelector('.ch-gris');
+    const maj = () => {
+      const c1 = sp.querySelector('.ch-curseur'), c2 = gr.querySelector('.ch-curseur');
+      c1.hidden = gris; c2.hidden = !gris;
+      if (!gris) { c1.style.left = (h / 360 * 100) + '%'; c1.style.top = (100 - l) + '%'; } else c2.style.top = (100 - l) + '%';
       d.style.setProperty('--ch-v', val);
-      d.style.setProperty('--ch-tl', `linear-gradient(90deg, ${hsl2hex(h, s, 8)}, ${hsl2hex(h, s, 50)}, ${hsl2hex(h, s, 92)})`);
       d.querySelector('.ch-code').textContent = val.toUpperCase();
       d.querySelectorAll('.ch-pastille').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === val)));
     };
-    rh.addEventListener('input', () => { h = +rh.value; if (s < 15) s = 85; maj(true); });
-    rl.addEventListener('input', () => { l = +rl.value; maj(true); });
-    d.querySelector('.ch-pal').addEventListener('click', ev => {
-      const b = ev.target.closest('.ch-pastille'); if (!b) return;
-      val = b.dataset.c; const x = hex2hsl(val); l = x[2]; if (x[1] >= 15) { h = x[0]; s = x[1]; } maj(false);
-    });
+    const suivre = (el, surGris) => {
+      const poser = ev => {
+        const r = el.getBoundingClientRect();
+        const x = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), y = Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height));
+        gris = surGris; l = Math.round(100 - y * 100);
+        if (!surGris) { h = Math.min(359, Math.round(x * 360)); s = 100; }
+        val = gris ? hsl2hex(0, 0, l) : hsl2hex(h, 100, l); maj();
+      };
+      el.addEventListener('pointerdown', ev => { ev.preventDefault(); el.setPointerCapture(ev.pointerId); poser(ev); const m = ev2 => poser(ev2), f = () => { el.removeEventListener('pointermove', m); el.removeEventListener('pointerup', f); el.removeEventListener('pointercancel', f); }; el.addEventListener('pointermove', m); el.addEventListener('pointerup', f); el.addEventListener('pointercancel', f); });
+      el.addEventListener('keydown', ev => { // flèches : déplacer le curseur
+        const k = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, 3], ArrowDown: [0, -3] }[ev.key]; if (!k) return; ev.preventDefault();
+        gris = surGris; if (!surGris) h = (h + k[0] + 360) % 360; l = Math.min(100, Math.max(0, l + k[1]));
+        val = gris ? hsl2hex(0, 0, l) : hsl2hex(h, 100, l); maj();
+      });
+    };
+    suivre(sp, false); suivre(gr, true);
+    const m = d.querySelector('.ch-mes');
+    if (m) m.addEventListener('click', ev => { const b = ev.target.closest('.ch-pastille'); if (!b) return; val = b.dataset.c; const x = hex2hsl(val); gris = x[1] < 15; h = x[0]; l = x[2]; maj(); });
     d.querySelector('.ch-fermer').onclick = () => d.close();
-    d.querySelector('[data-a="ok"]').onclick = () => { d.close(); if (val !== (inp.value || '').toLowerCase()) { inp.value = val; envoyer(inp); } };
-    maj(false);
+    d.querySelector('[data-a="ok"]').onclick = () => { d.close(); garder(val); if (val !== (inp.value || '').toLowerCase()) { inp.value = val; envoyer(inp); } };
+    maj();
   }
 
   /* ---------- Interception des menus du système ---------- */
