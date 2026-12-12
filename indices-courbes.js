@@ -94,16 +94,21 @@
   }
 
   // Tracé animé (12/12/2026, demande de Jérémie, sobre) : seulement après un geste (arrivée sur la page,
-  // onglet, période), jamais quand l'écran se redessine tout seul. Les petites courbes se tracent en arrivant à l'écran.
-  let anime = true, vue = null;
+  // onglet, période). Si l'écran se redessine pendant le tracé, il reprend là où il en était (délai négatif) ;
+  // les petites courbes se tracent une seule fois, en arrivant à l'écran.
+  const DUREE = 900;
+  let debut = 0, attend = true, faites = new Set(), vue = null;
+  const geste = () => { attend = true; faites = new Set(); };
   const calme = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function trace(box) {
-    if (!anime || calme()) return; anime = false;
-    const lc = box.querySelector('.ix-lc'); if (lc) lc.classList.add('ix-trace');
+    if (calme()) return;
+    if (attend) { attend = false; debut = performance.now(); } // l'horloge part quand la courbe apparaît
+    const ecoule = performance.now() - debut, lc = box.querySelector('.ix-lc');
+    if (lc && ecoule < DUREE) { lc.classList.add('ix-trace'); lc.style.setProperty('--ix-d', -Math.round(ecoule) + 'ms'); }
     if (vue) vue.disconnect();
     if (!('IntersectionObserver' in window)) return;
-    vue = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('ix-trace'); vue.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
-    document.querySelectorAll('.ix-line .ix-spark').forEach(el => { if (el.firstChild) { el.classList.add('ix-avant'); vue.observe(el); } });
+    vue = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('ix-trace'); faites.add(e.target.dataset.i); vue.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    document.querySelectorAll('.ix-line .ix-spark').forEach(el => { if (el.firstChild && !faites.has(el.dataset.i)) { el.classList.add('ix-avant'); vue.observe(el); } });
   }
 
   function dessine() {
@@ -133,8 +138,8 @@
 
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-act="ixper"]'); if (!b || b.disabled) return;
-    per = +b.dataset.v; anime = true; dessine();
+    per = +b.dataset.v; geste(); dessine();
   });
-  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-act="idx"]')) anime = true; }, true);
-  window.addEventListener('hashchange', () => { if (/^#\/indices/.test(location.hash)) anime = true; });
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-act="idx"]')) geste(); }, true);
+  window.addEventListener('hashchange', () => { if (/^#\/indices/.test(location.hash)) geste(); });
 })();
