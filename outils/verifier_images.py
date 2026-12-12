@@ -839,6 +839,72 @@ def liens_reeditions(d, a_image):
     return out
 
 
+# ---------- Vieux sets japonais : la même carte, même dessin, sortie en anglais (12/12/2026) ----------
+# Les premiers sets japonais (1996-2002) ont été traduits tels quels en Occident : même liste, mêmes dessins.
+# Une carte japonaise sans image prend celle de sa jumelle anglaise si, dans le set jumeau, une seule carte convient :
+# même espèce, même « famille » de nom (Dark/Light/Shining, « Pokémon de » tel champion), même illustrateur quand notre
+# base le connaît des deux côtés (sinon tous les candidats doivent avoir le même illustrateur). Zarbi exclu (une lettre
+# = un dessin). Dresseurs et énergies : seulement ceux de NOMS_JA, traduits à la main. L'appli écrit « EN » ou « FR ».
+SETS_JUMEAUX_JA = {'PMCG1': 'base1', 'PMCG2': 'base2', 'PMCG3': 'base3', 'PMCG4': 'base5', 'PMCG5': 'gym1', 'PMCG6': 'gym2',
+                   'neo1': 'neo1', 'neo2': 'neo2', 'neo3': 'neo3', 'neo4': 'neo4', 'E3': 'ecard2', 'E4': 'ecard3'}
+NOMS_JA = {'ポケモンいれかえ': 'Switch', 'げんきのかけら': 'Revive', 'ポケモンセンター': 'Pokémon Center', 'ポケモン図鑑': 'Pokédex',
+           'ポケモン回収': 'Scoop Up', 'いいきずぐすり': 'Super Potion', 'きずぐすり': 'Potion', 'パソコン通信': 'Computer Search',
+           '詐欺師オーク教授': 'Impostor Professor Oak', 'ダブル無色エネルギー': 'Double Colorless Energy',
+           '基本炎エネルギー': 'Fire Energy', '基本水エネルギー': 'Water Energy', '基本草エネルギー': 'Grass Energy',
+           '基本雷エネルギー': 'Lightning Energy', '基本超エネルギー': 'Psychic Energy', '基本闘エネルギー': 'Fighting Energy',
+           'ギャンブラー': 'Gambler', 'フジろうじん': 'Mr. Fuji', 'なにかの化石': 'Mysterious Fossil', 'リサイクル': 'Recycle',
+           'せまいジム': 'Narrow Gym', 'リムーブ禁止ジム': 'No Removal Gym', 'エリカの香水': "Erika's Perfume"}
+CHAMPIONS_JA = {'タケシ': 'Brock', 'カスミ': 'Misty', 'マチス': 'Lt. Surge', 'エリカ': 'Erika', 'ナツメ': 'Sabrina',
+                'カツラ': 'Blaine', 'キョウ': 'Koga', 'サカキ': 'Giovanni'}
+
+
+def _famille_ja(n):
+    n = n or ''
+    if '暗い' in n or 'わるい' in n: return 'dark'
+    if '軽い' in n or 'やさしい' in n: return 'light'
+    if '輝く' in n or 'ひかる' in n: return 'shining'
+    for k, v in CHAMPIONS_JA.items():
+        if n.startswith(k + 'の'): return 'de:' + v
+    return 'de:?' if 'の' in n else ''
+
+
+def _famille_en(n):
+    for p, f in (('Dark ', 'dark'), ('Light ', 'light'), ('Shining ', 'shining')):
+        if n.startswith(p): return f
+    return 'de:' + n.split("'s ")[0] if "'s " in n else ''
+
+
+def liens_vieux_japonais(d, a_image):
+    """{rang d'une vieille carte japonaise sans image : rang de sa jumelle anglaise}."""
+    cards, sets = d['cards'], d['sets']
+    par_set = collections.defaultdict(list)
+    for j, c in enumerate(cards):
+        if sets[c['s']]['reg'] == 'en' and a_image[j]:
+            par_set[sets[c['s']]['id']].append(j)
+    num = lambda j: int(re.sub(r'\D', '', cards[j]['num']) or 0)
+    out = {}
+    for i, c in enumerate(cards):
+        s = sets[c['s']]
+        if a_image[i] or s['reg'] != 'ja' or s['id'] not in SETS_JUMEAUX_JA:
+            continue
+        nom = c['n'].get('ja') or c['n'].get('en') or ''
+        en = par_set[SETS_JUMEAUX_JA[s['id']]]
+        if c.get('dex'):
+            if c['dex'] == 201:
+                continue
+            cand = [j for j in en if cards[j].get('dex') == c['dex'] and _famille_en(cards[j]['n'].get('en', '')) == _famille_ja(nom)]
+        elif nom in NOMS_JA:
+            cand = [j for j in en if cards[j]['n'].get('en') == NOMS_JA[nom]]
+        else:
+            continue
+        if c.get('i') is not None:
+            cand = [j for j in cand if cards[j].get('i') == c['i']]
+        if cand and len({cards[j].get('i') for j in cand}) == 1:
+            out[str(i)] = min(cand, key=num)
+    print('vieux sets japonais : %d cartes montrent l’image de leur jumelle anglaise' % len(out))
+    return out
+
+
 # ---------- Bilan : pourquoi ces cartes n'ont-elles pas d'image ? ----------
 def bilan(d, mask, ptcg):
     cards, sets = d['cards'], d['sets']
@@ -939,6 +1005,7 @@ def main():
     a_image = [a or str(i) in cc for i, a in enumerate(a_image)]
     alt = liens_editions(d, a_image, ancien, catalogue)
     alt.update({k: v for k, v in liens_reeditions(d, a_image).items() if k not in alt})
+    alt.update({k: v for k, v in liens_vieux_japonais(d, a_image).items() if k not in alt})
     print('cartes sans aucune image : %d ; avec l’image d’un autre set : %d ; restent sans image : %d' % (a_image.count(False), len(alt), a_image.count(False) - len(alt)))
     out = {'cards': d['generated'], 'coupees': coupees, 'ptcg': ptcg, 'cc': cc, 'alt': alt, 'mask': ''.join(D36[m // 36] + D36[m % 36] for m in mask)}
     json.dump(out, open(FICHIER, 'w'), separators=(',', ':'))
