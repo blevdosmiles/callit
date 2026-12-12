@@ -14,13 +14,16 @@
 }
 
 /* Le grand bouton, sur la nébuleuse (mêmes classes que le Top 5 : .t5-st + .aa-bg) */
-.scd { display: block; margin: 14px 0 6px; text-decoration: none; color: #fff; border-radius: var(--r-m, 18px); -webkit-tap-highlight-color: transparent; }
+.scd-box { position: relative; margin: 14px 0 6px; }
+.scd { display: block; text-decoration: none; color: #fff; border-radius: var(--r-m, 18px); -webkit-tap-highlight-color: transparent; }
 .scd:focus-visible { outline: 3px solid var(--gain); outline-offset: 3px; }
 .scd .scd-st { height: 156px; touch-action: auto; box-shadow: 0 14px 30px -16px rgba(20, 10, 60, .7); }
 .sk-scd { height: 156px; margin: 14px 0 6px; border-radius: var(--r-m, 18px); }
 .scd-cw { position: absolute; right: 30px; top: 24px; width: 80px; height: 112px; transform: rotate(5deg); }
 .scd-cw .cimg { width: 100%; height: 100%; border-radius: 5px; overflow: hidden; box-shadow: 0 14px 26px rgba(0, 0, 0, .55); background: #222; aspect-ratio: auto; }
 .scd-cw .cimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Carte inclinée plus nette (Magic floue, 12/12/2026) : Chrome la lisse mieux une fois sur son propre calque */
+.scd-cw .cimg { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .scd-cw .cimg .ph, .scd-cw .cimg .badge, .scd-cw .cimg .fallback { display: none; }
 .scd-cw i, .scs-cw i { position: absolute; width: 16px; height: 16px; border: 2.5px solid #4cc98a; z-index: 2; }
 .scd-cw .a, .scs-cw .a { left: -9px; top: -9px; border-right: 0; border-bottom: 0; border-radius: 6px 0 0 0; }
@@ -41,12 +44,18 @@
 .scd-tx span { display: block; margin-top: 6px; font-size: 14px; color: rgba(255, 255, 255, .82); }
 .scd-act { position: absolute; left: 18px; bottom: 18px; z-index: 2; display: flex; align-items: center; gap: 14px; }
 .scd-go { height: 38px; padding: 0 16px 0 12px; border-radius: 999px; background: #fff; color: #16161a; display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 15px; }
-@media (max-width: 374px) { .scd-tx { right: 124px; } .scd-tx b { font-size: 23px; } .scd-cw { right: 22px; } }
+@media (max-width: 374px) { .scd-tx { right: 124px; } .scd-tx b { font-size: 23px; } .scd-cw { right: 22px; } .scd-nm { right: 15px; } }
+/* Petite flèche ronde, discrète, dans le coin bas droit de la carte du jour (12/12/2026, Jérémie : « juste la petite flèche ») : elle ouvre sa fiche. */
+.scd-nm { position: absolute; z-index: 3; right: 23px; top: 118px; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; text-decoration: none; background: rgba(14, 12, 20, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border: 1px solid rgba(255, 255, 255, .22); -webkit-tap-highlight-color: transparent; }
+.scd-nm::before { content: ""; position: absolute; inset: -10px; } /* zone à toucher plus grande que le rond */
+.scd-nm::after { content: "›"; font-size: 17px; line-height: 1; margin-top: -2px; opacity: .9; }
+.scd-nm:hover { background: rgba(14, 12, 20, .8); }
+.scd-nm:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
 /* Ordinateur (05/12/2026, Jérémie : « pas très beau sur PC ») : plus haut, texte plus grand, « Gratuit, sans compte. » à côté du bouton,
    la carte dans son viseur vers le milieu et, reliés à elle par un trait fin, ce que le scan lit (cote, état, centrage, à grader ?). Téléphone inchangé. */
 .scd-free, .scd-lst { display: none; }
 @media (min-width: 700px) {
-  .scd { margin-top: 12px; }
+  .scd-box { margin-top: 12px; }
   .scd .scd-st, .sk-scd { height: 212px; }
   .scd-tx { left: 36px; top: 40px; right: auto; width: 330px; }
   .scd-tx b { font-size: 36px; letter-spacing: -.01em; }
@@ -56,8 +65,8 @@
   .scd-free { display: block; font-size: 13px; color: rgba(255, 255, 255, .72); white-space: nowrap; }
   /* La carte et ses annotations tiennent le bord droit du bandeau (Jérémie, 07/12/2026 : « la carte est très mal placée », elle
      flottait au milieu sur un grand écran). --lw = largeur des annotations, selon la langue. */
-  .scd { --lw: 70px; --ld: 40px; }
-  :lang(en) .scd { --lw: 102px; } :lang(de) .scd { --lw: 78px; } :lang(es) .scd { --lw: 160px; } :lang(it) .scd { --lw: 146px; }
+  .scd-box { --lw: 70px; --ld: 40px; }
+  :lang(en) .scd-box { --lw: 102px; } :lang(de) .scd-box { --lw: 78px; } :lang(es) .scd-box { --lw: 160px; } :lang(it) .scd-box { --lw: 146px; }
   .scd-cw { left: auto; right: calc(var(--ld) + var(--lw) + 52px); top: 30px; width: 110px; height: 154px; transform: rotate(4deg); }
   /* Ce que le scan lit, en annotations reliées à la carte par un trait fin (pas une liste à coches) */
   .scd-lst { display: block; position: absolute; z-index: 2; right: var(--ld); width: var(--lw); top: 50%; transform: translateY(-50%); margin: 0; padding: 0; list-style: none; }
@@ -65,8 +74,10 @@
   .scd-lst li::before { content: ""; position: absolute; top: 50%; right: calc(100% + 10px); width: 42px; height: 1px; background: linear-gradient(to left, rgba(255, 255, 255, .55), rgba(255, 255, 255, .2)); }
   .scd-lst li::after { content: ""; position: absolute; top: calc(50% - 3px); right: calc(100% + 48px); width: 6px; height: 6px; border-radius: 50%; background: #4cc98a; box-shadow: 0 0 0 2px rgba(0, 0, 0, .35); }
   .scd:hover .scd-go { background: #f1f1f4; }
+  /* Ordinateur : « Découvrir » centré sur le bas de la carte */
+  .scd-nm { right: calc(var(--ld) + var(--lw) + 52px - 12px); top: 164px; width: 28px; height: 28px; }
 }
-@media (min-width: 700px) and (max-width: 899px) { .scd-lst { display: none; } .scd-cw { left: auto; right: 64px; } }
+@media (min-width: 700px) and (max-width: 899px) { .scd-lst { display: none; } .scd-cw { left: auto; right: 64px; } .scd-nm { right: 52px; } }
 
 /* Fenêtre de la première visite */
 .scs-back { position: fixed; inset: 0; z-index: 9000; background: rgba(10, 10, 12, .55); animation: scsf .25s ease; }
