@@ -78,3 +78,45 @@ body[data-theme="dark"] .mc-page, :root[data-theme="dark"] .mc-page { background
   .mc-pied { left: 50%; transform: translateX(-50%); max-width: 720px; border: 1px solid var(--line); border-bottom: 0; border-radius: var(--r-m) var(--r-m) 0 0; }
   .mc-ouvert { max-width: min(760px, calc((100vh - 290px) * var(--ar) + 40px)); margin: 0 auto; }
 }
+
+/* Couverture dessinée (classeurs-dessin.js) */
+.mc-cover.a-dessin { overflow: hidden; }
+.mc-cover-px { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+.mc-cover.a-dessin::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 5px 0 0 rgba(0, 0, 0, .28); pointer-events: none; }
+.mc-tete-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.mc-rang .mc-lien-suppr { padding: 6px 4px; }
+
+/* L'atelier de dessin : plein écran */
+html.px-ouvert, html.px-ouvert body { overflow: hidden; }
+.px-atelier { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; background: var(--bg, #ebebe8); color: var(--ink); padding-bottom: env(safe-area-inset-bottom); }
+.px-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; border-bottom: 1px solid var(--line); }
+.px-tete b { font-family: var(--serif); font-size: var(--t-l); font-weight: 600; }
+.px-zone { flex: 1; min-height: 0; position: relative; overflow: hidden; touch-action: none; background: repeating-conic-gradient(var(--soft) 0 25%, transparent 0 50%) 0 0 / 16px 16px; }
+.px-zone canvas { position: absolute; inset: 0; touch-action: none; cursor: crosshair; }
+.px-bas { display: flex; flex-direction: column; gap: 10px; padding: 10px 14px 14px; border-top: 1px solid var(--line); background: var(--surface, #fff); }
+.px-outils { display: flex; align-items: center; gap: 6px; }
+.px-outil { width: 44px; height: 44px; border-radius: 12px; border: 0; background: var(--chip); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.px-outil[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+.px-sep { flex: 1; }
+.px-pals { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.px-pals button { flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--chip); color: var(--ink); font: inherit; font-size: var(--t-s); font-weight: 600; cursor: pointer; }
+.px-pals button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+.px-couleurs { display: flex; flex-wrap: wrap; gap: 7px; }
+.px-c { position: relative; width: 34px; height: 34px; border-radius: 999px; border: 0; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); cursor: pointer; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.px-c[aria-pressed="true"] { outline: 2.5px solid var(--gain); outline-offset: 2px; }
+.px-perso { background: conic-gradient(#f44, #fd3, #4c4, #3cf, #44f, #c4c, #f44); }
+.px-perso[style*="#"] { background: var(--c); }
+.px-perso span { font-weight: 700; color: #fff; text-shadow: 0 0 3px rgba(0, 0, 0, .6); }
+.px-perso input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.px-ligne { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.px-lab { font-weight: 600; }
+.px-grilles button { padding: 0 12px; font-size: var(--t-s); }
+.px-lien { margin-left: auto; border: 0; background: none; color: var(--loss); font: inherit; font-size: var(--t-s); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px 0; }
+@media (min-width: 860px) {
+  .px-atelier { display: grid; grid-template-columns: 1fr 380px; grid-template-rows: auto 1fr; }
+  .px-tete { grid-column: 1 / -1; }
+  .px-zone { min-height: 0; }
+  .px-bas { border-top: 0; border-left: 1px solid var(--line); overflow: auto; }
+}
+.mc-rang .mc-lien-suppr { align-self: center; }
+@media (min-width: 860px) { .px-pals { flex-wrap: wrap; overflow: visible; } }

@@ -49,7 +49,11 @@
   const nbLabel = n => n === 1 ? T('1 carte') : T('{0} cartes', n);
   const fmtLabel = f => f.replace('x', '×');
 
+  // la couverture : son dessin en pixel art s'il y en a un (classeurs-dessin.js), sinon sa première carte en fenêtre
+  const dessinDe = cl => (cl.dessin !== undefined ? cl.dessin : (window.CallItDessin && cl.id ? CallItDessin.lire(cl.id) : null));
   function couverture(cl, x) {
+    const d = dessinDe(cl), u = d && CallItDessin.image(d);
+    if (u) return `<span class="mc-cover a-dessin" style="--cl:${esc(cl.couleur)}" aria-hidden="true"><img class="mc-cover-px" src="${u}" alt=""></span>`;
     const im = x && x.c ? cimg(x.c, { it: x.it }) : '';
     return `<span class="mc-cover" style="--cl:${esc(cl.couleur)}" aria-hidden="true">${im ? `<span class="mc-cover-im">${im}</span>` : ''}</span>`;
   }
@@ -82,7 +86,8 @@
     const cs = cases(cl, parId(), brut.hors || {}), [co, ra] = FORMATS[cl.format], par = co * ra, pages = Math.max(1, Math.ceil(cs.length / par));
     if (pageDe !== id) { page = 0; pageDe = id; }
     page = Math.min(Math.max(0, page), pages - 1);
-    const modif = `<a class="btn small" href="#/classeurs/${esc(cl.id)}/modifier">${esc(T('Modifier'))}</a>`;
+    const d = dessinDe(cl), partage = d ? `<button class="iconbtn mc-partage" data-mc="partager" data-mcpid="${esc(cl.id)}" aria-label="${esc(T('Partager la couverture'))}" title="${esc(T('Partager la couverture'))}">${icon('share')}</button>` : '';
+    const modif = `<span class="mc-tete-actions">${partage}<a class="btn small" href="#/classeurs/${esc(cl.id)}/modifier">${esc(T('Modifier'))}</a></span>`;
     const poche = x => {
       if (!x) return '<span class="mc-poche vide"></span>';
       if (!x.c) return `<span class="mc-poche envie"><span class="mc-nom">${esc(x.nom)}</span><span class="mc-star" aria-hidden="true">☆</span></span>`;
@@ -101,8 +106,8 @@
     if (ed && ed.pour === (id || 'nouveau')) return ed;
     const cl = id && lire().liste.find(x => x.id === id);
     edQ = ''; edConf = false;
-    ed = cl ? { pour: id, id, nom: cl.nom, couleur: cl.couleur, format: cl.format, cartes: cl.cartes.slice() }
-      : { pour: 'nouveau', id: '', nom: '', couleur: COULEURS[0][0], format: '3x3', cartes: [] };
+    ed = cl ? { pour: id, id, nom: cl.nom, couleur: cl.couleur, format: cl.format, cartes: cl.cartes.slice(), dessin: window.CallItDessin ? CallItDessin.lire(id) : null }
+      : { pour: 'nouveau', id: '', nom: '', couleur: COULEURS[0][0], format: '3x3', cartes: [], dessin: null };
     return ed;
   }
   function choixHtml() {
@@ -127,6 +132,7 @@
       <div class="pad mc-form">
         <div class="mc-champ-ligne">${couverture(ed, null)}<label class="mc-champ"><span class="sr">${esc(T('Nom du classeur'))}</span><input id="mc-nom" class="fld" maxlength="28" autocomplete="off" placeholder="${esc(T('Nom du classeur'))}" value="${esc(ed.nom)}"></label></div>
         <div class="mc-rang"><span class="mc-lab">${esc(T('Couleur'))}</span><div class="mc-teintes">${COULEURS.map(([c, n]) => `<button type="button" class="mc-teinte" data-mcc="${c}" style="--c:${c}" aria-label="${esc(T(n))}" title="${esc(T(n))}" aria-pressed="${ed.couleur === c}"></button>`).join('')}</div></div>
+        ${window.CallItDessin ? `<div class="mc-rang"><span class="mc-lab">${esc(T('Dessin'))}</span><button type="button" class="btn small" data-mc="dessin">${esc(T(ed.dessin ? 'Modifier le dessin' : 'Dessiner la couverture'))}</button>${ed.dessin ? `<button type="button" class="iconbtn mc-partage" data-mc="partager" aria-label="${esc(T('Partager la couverture'))}" title="${esc(T('Partager la couverture'))}">${icon('share')}</button><button type="button" class="mc-lien-suppr" data-mc="sansdessin">${esc(T('Retirer'))}</button>` : `<span class="small mc-par">${esc(T('en pixel art'))}</span>`}</div>` : ''}
         <div class="mc-rang"><span class="mc-lab">${esc(T('Format'))}</span><div class="face mc-fmt" role="group">${fmt}</div><span class="small mc-par">${esc(T('{0} cartes par page', par))}</span></div>
         <div class="mc-cartes-tete"><b>${esc(T('Choisir les cartes'))}</b><span class="small">${esc(T('dans l’ordre où tu les touches'))}</span></div>
         <label class="ce-q mc-q"><span class="sr">${esc(T('Chercher dans ma collection'))}</span>${typeof icon === 'function' ? icon('search', 18) : ''}<input id="mc-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(T('Chercher…'))}" value="${esc(edQ)}"></label>
@@ -165,11 +171,23 @@
     if (t.dataset.mcc) { ed.couleur = t.dataset.mcc; redessine(); return; }
     const a = t.dataset.mc;
     if (a === 'prec' || a === 'suiv') { page += a === 'suiv' ? 1 : -1; redessine(); return; }
+    if (a === 'dessin') {
+      const nom = document.getElementById('mc-nom'); if (nom) ed.nom = nom.value;
+      const moi = ed; CallItDessin.ouvrir(ed.dessin, ed.couleur).then(d => { if (d === undefined || ed !== moi) return; ed.dessin = d; redessine(); });
+      return;
+    }
+    if (a === 'sansdessin') { ed.dessin = null; redessine(); return; }
+    if (a === 'partager') {
+      const cl = t.dataset.mcpid ? lire().liste.find(x => x.id === t.dataset.mcpid) : ed; if (!cl) return;
+      const d = t.dataset.mcpid ? CallItDessin.lire(cl.id) : ed.dessin;
+      const nom = document.getElementById('mc-nom'); CallItDessin.partager(d, (nom ? nom.value.trim() : cl.nom) || T('Mon classeur'), cl.couleur);
+      return;
+    }
     if (a === 'suppr') { edConf = true; redessine(); return; }
     if (a === 'non') { edConf = false; redessine(); return; }
     if (a === 'oui') {
       const l = lire().liste.filter(x => x.id !== ed.id);
-      if (ecrire(l)) { const n = ed.nom; ed = null; location.hash = '#/classeurs'; toast(F('Classeur « {0} » supprimé', n || T('Mon classeur'))); }
+      if (ecrire(l)) { const n = ed.nom; if (window.CallItDessin) CallItDessin.garder(ed.id, null); ed = null; location.hash = '#/classeurs'; toast(F('Classeur « {0} » supprimé', n || T('Mon classeur'))); }
       return;
     }
     if (a === 'ok') {
@@ -180,7 +198,7 @@
       const obj = { id, nom: ed.nom, couleur: ed.couleur, format: ed.format, cartes: ed.cartes.slice(0, MAX_CARTES) };
       if (id) { const i = l.findIndex(x => x.id === id); if (i >= 0) l[i] = obj; else return; }
       else { if (l.length >= MAX) return; id = obj.id = 'm' + Date.now().toString(36); l.push(obj); }
-      if (ecrire(l)) { ed = null; pageDe = ''; location.hash = '#/classeurs/' + id; }
+      if (ecrire(l)) { if (window.CallItDessin) CallItDessin.garder(id, ed.dessin); ed = null; pageDe = ''; location.hash = '#/classeurs/' + id; }
     }
   });
   document.addEventListener('input', e => {
