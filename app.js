@@ -4223,6 +4223,12 @@ function scanEditions(list) {
   return [...new Set([c0, ...CARDS.filter(c => !c.x && memeCarte(c, c0))])].slice(0, 12);
 }
 const scanEstPromo = c => /(^|-)P$|promo/i.test(String(c && c.set && c.set.id || '')) || /プロモ|promo/i.test(Object.values((c && c.set && c.set.name) || {}).join(' '));
+// Les versions 1re édition de la 1re carte proposée (même nom anglais, ou même Pokémon et même illustrateur) ; jamais une autre carte
+function scanEd1Cartes(list) {
+  const r0 = list && list[0]; if (!r0) return [];
+  const nom = c => norm((c.n && c.n.en) || c.nEn || ''), n0 = nom(r0);
+  return list.filter(c => c && (c.f & 2) && (c === r0 || memeCarte(c, r0) || (n0 && nom(c) === n0)));
+}
 // Promo en tête et même carte dans un set parmi les propositions : la carte du set passe devant (la promo juste après)
 function scanPromoApres(list) {
   const c0 = list && list[0]; if (!c0 || !scanEstPromo(c0)) return list;
@@ -4540,17 +4546,17 @@ async function runScanLecture(file, run) {
     res.read = { text, nums: m.nums }; // pour les points à vérifier (scanCheck)
     if (run.region) res.region = run.region;
     if (tpEd) res.editions = tpEd, res.tampon = true; // tampon vu, plusieurs anniversaires possibles (Dracaufeu 25 et 30 ans)
-    /* Tampon « Edition 1 » (4/12/2026), à gauche sous l'illustration, cherché dès qu'une des 4 premières cartes existe en 1re édition.
-       Vu : la carte est en 1re édition, et seules les cartes qui en ont une restent devant (Dracaufeu : Set de Base oui, Base Set 2
-       et Legendary Collection non). Une seule de ce nom : sûre. */
-    const top4 = (res.results || []).slice(0, 4);
-    if (PKM && top4.some(c => c.f & 2) && !res.tampon && window.CallItTampon && CallItTampon.ed1 && scanState === run) {
+    /* Tampon « Edition 1 » (4/12/2026), à gauche sous l'illustration, cherché seulement si la 1re carte proposée existe en
+       1re édition (la même carte : même nom, ou même Pokémon et même illustrateur). Vu : la version 1re édition de cette carte
+       passe devant (Dracaufeu : Set de Base oui, Base Set 2 et Legendary Collection non). Une seule : sûre.
+       Avant le 12/12/2026, toutes les cartes 1re édition de la liste passaient devant, même d'un autre Pokémon : un faux tampon
+       vu sur une Crapustule moderne (illustration chargée) mettait Noctali ★VS en tête, « Carte reconnue ». */
+    const ed1C = PKM ? scanEd1Cartes(res.results || []) : [];
+    if (ed1C.length && !res.tampon && window.CallItTampon && CallItTampon.ed1 && scanState === run) {
       let e1 = null; try { e1 = await CallItTampon.ed1(file); } catch (e) { e1 = null; }
       if (e1 && e1.score >= CallItTampon.ED1_MIN) {
-        const nom = c => norm(c.n && c.n.en || ''), n0 = nom(res.results[0]);
-        const avec = res.results.filter(c => c.f & 2), memes = avec.filter(c => nom(c) === n0);
-        if (!res.sure && memes.length === 1) { res.sure = true; res.via = res.via || 'dessin'; delete res.editions; }
-        res.results = [...new Set([...memes, ...avec.slice(0, 4), ...res.results])];
+        if (!res.sure && ed1C.length === 1) { res.sure = true; res.via = res.via || 'dessin'; delete res.editions; }
+        res.results = [...new Set([...ed1C, ...res.results])];
         if (res.results[0].f & 2) res.ed1 = res.results[0].key;
       }
     }
