@@ -5894,12 +5894,22 @@ function setIndexPanel(sIdx) {
 let IDX = null;
 function indices() {
   if (IDX) return IDX;
-  // Pokémon : les 100 cartes vintage les plus chères ; autres jeux (12/12/2026, l'indice était vide) : les 100 cartes les plus chères du jeu
-  const vint = idxUniq(CARDS.filter(c => (PKM ? isVintage(c) : !c.x) && idxM(c)).sort((a, b) => idxM(b)[0] - idxM(a)[0])).slice(0, 100);
-  const bySet = new Map();
-  for (const c of CARDS) { if (c.x || c.set.reg !== 'en') continue; (bySet.get(c.s) || bySet.set(c.s, []).get(c.s)).push(c); }
-  const sets = [...bySet.values()].map(cs => Object.assign(agg(cs), { set: cs[0].set, s: cs[0].s, top: setIndex(cs[0].s).top })).filter(x => x.n >= 15);
-  IDX = { vint: Object.assign(agg(vint), { cards: vint }), sets }; // les Pokémon : pokeIdx()
+  // Chaque partie n'est calculée que quand on la regarde (12/12/2026) : les sets prenaient presque tout le temps
+  // d'ouverture de l'écran (1,3 s sur un téléphone lent) alors que l'onglet ouvert est Vintage 100.
+  let vint = null, sets = null;
+  IDX = {
+    // Pokémon : les 100 cartes vintage les plus chères ; autres jeux (12/12/2026, l'indice était vide) : les 100 cartes les plus chères du jeu
+    get vint() { if (!vint) { const v = idxUniq(CARDS.filter(c => (PKM ? isVintage(c) : !c.x) && idxM(c)).sort((a, b) => idxM(b)[0] - idxM(a)[0])).slice(0, 100); vint = Object.assign(agg(v), { cards: v }); } return vint; },
+    get sets() {
+      if (!sets) {
+        const bySet = new Map();
+        for (const c of CARDS) { if (c.x || c.set.reg !== 'en') continue; (bySet.get(c.s) || bySet.set(c.s, []).get(c.s)).push(c); }
+        sets = [...bySet.values()].map(cs => Object.assign(agg(cs), { set: cs[0].set, s: cs[0].s, top: setIndex(cs[0].s).top })).filter(x => x.n >= 15);
+      }
+      return sets;
+    },
+    setsPret: () => !!sets
+  }; // les Pokémon : pokeIdx()
   return IDX;
 }
 /* Cote par Pokémon (29/11/2026, demande de Jérémie) : la cote moyenne de ses 10 cartes les plus chères (versions anglaises,
@@ -5916,6 +5926,24 @@ function varGroupe(cards) {
   if (!VAR_VENTES) return { ch: agg(cards).ch, k: k.length };
   const a = k.map(c => idxM(c)[1] / idxM(c)[2] - 1).sort((x, y) => x - y), n = a.length;
   return { ch: n ? (n % 2 ? a[n >> 1] : (a[n / 2 - 1] + a[n / 2]) / 2) : null, k: n };
+}
+/* Onglet des indices déjà calculé ? Sinon l'écran s'affiche tout de suite avec « Calcul en cours… »,
+   le calcul se fait juste après (idxPrepare), puis les résultats remplacent le symbole. */
+function idxPret() {
+  if (idxTab === 'sets') return !!(IDX && IDX.setsPret());
+  if (idxTab === 'pokemon' || idxTab === 'dresseurs') return !PKM || !!PIDX;
+  if (idxTab === 'prix') return !PKM || !!(TIDX && TIDX.cur === userCur());
+  return true;
+}
+let idxPrepT = 0;
+function idxPrepare() {
+  clearTimeout(idxPrepT);
+  // deux images d'écran pour que le symbole soit bien affiché avant le calcul (qui bloque la page un moment)
+  requestAnimationFrame(() => { idxPrepT = setTimeout(() => {
+    if (app.dataset.r !== 'indices' || idxPret()) return;
+    if (idxTab === 'sets') indices().sets; else if (idxTab === 'prix') tranchesIdx(); else pokeIdx();
+    if (app.dataset.r === 'indices') render(true);
+  }, 16); });
 }
 let PIDX = null;
 function pokeIdx() {
@@ -5995,7 +6023,8 @@ function viewIndices() {
   const row = (href, thumb, title, sub, v, ch, card) => `<a class="line" href="${href}">${thumb ? `<span class="thumb">${cimg(thumb)}</span>` : ''}<span class="mid"><b>${esc(title)}</b><span>${sub}</span></span><span class="px"><b class="num">${card ? eurC(v) : eur(v)}</b>${pct(ch)}</span></a>`;
   if (!PKM && idxTab !== 'vintage' && idxTab !== 'sets') idxTab = 'vintage'; // onglets propres à Pokémon
   let body = '';
-  if (idxTab === 'vintage') {
+  if (!idxPret()) body = `<div class="ix-calcul" role="status"><span class="ix-rond" aria-hidden="true"></span>${tr('Calcul en cours…')}</div>`;
+  else if (idxTab === 'vintage') {
     // 12/12/2026 (demande de Jérémie) : courbe de l'indice à droite sur ordinateur, sous le chiffre sur téléphone ; un petit graphique
     // par carte ; sur ordinateur, rang, année et poids dans l'indice. Les courbes viennent des relevés du matin (indices-courbes.js).
     const nom = PKM ? 'Vintage 100' : 'Top 100', top1 = I.vint.cards.length ? idxM(I.vint.cards[0])[0] : 1;
@@ -7037,7 +7066,8 @@ function render(keepFocus) {
   app.querySelectorAll('[data-reveal]').forEach(x => { if (!hadRev.has(x.dataset.reveal)) x.classList.add('reveal'); });
   document.title = tr(title);
   if (r === 'carte' || r === 'a-grader') loadHist();
-  if (r === 'indices' && window.idxCourbes) idxCourbes();
+  if (r === 'indices' && !idxPret()) idxPrepare();
+  else if (r === 'indices' && window.idxCourbes) idxCourbes();
   if (r === 'carte' || r === 'scelle') loadEbay();
   if (r === 'envies') loadEbayEnvies();
   if (r === 'centrage') { const sc = document.getElementById('ctrscroll'), im = sc && sc.querySelector('img'); if (sc) { const fit = () => { CTR.ar = im.naturalWidth + ' / ' + im.naturalHeight; const a0 = CTR.asp; CTR.asp = im.naturalWidth / im.naturalHeight; if (CTR.type === 'ecard' && a0 !== CTR.asp) setTimeout(ctrSoft); sc.style.aspectRatio = CTR.ar; sc.scrollLeft = CTR.sx || 0; sc.scrollTop = CTR.sy || 0; }; if (im.complete && im.naturalWidth) fit(); else im.addEventListener('load', fit); } }
