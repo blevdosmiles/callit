@@ -1,0 +1,41 @@
+/* CallIt! · menus de choix et couleur perso (choix.js) : feuille du bas sur téléphone, fenêtre au milieu sur ordinateur */
+dialog.ch-sheet { max-width: 440px; overflow: hidden; }
+dialog.ch-sheet:focus { outline: none; }
+.ch-sheet .sheet-in { gap: 10px; padding-top: 10px; max-height: 80vh; }
+.ch-sheet .sheet-in::before { content: ""; align-self: center; width: 38px; height: 4px; border-radius: 4px; background: var(--line); flex: none; }
+@media (min-width: 700px) { .ch-sheet .sheet-in::before { display: none; } .ch-sheet .sheet-in { padding-top: 16px; } }
+.ch-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ch-tete b { font-family: var(--serif); font-weight: 700; font-size: var(--t-l); }
+.ch-fermer { width: 34px; height: 34px; border-radius: 999px; border: 0; background: var(--chip); color: var(--ink); font-size: 15px; cursor: pointer; flex: none; }
+
+/* Liste des choix : une seule colonne aux fines séparations, choix actuel en gras + coche verte */
+.ch-liste { overflow-y: auto; overscroll-behavior: contain; margin: 0 -16px; padding: 0 16px; }
+.ch-opt { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 0 4px; border: 0; border-bottom: 1px solid var(--line-soft); background: transparent; color: var(--ink); font: inherit; font-size: var(--t-m); text-align: left; cursor: pointer; }
+.ch-opt:last-child { border-bottom: 0; }
+.ch-opt span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-opt[aria-selected="true"] { font-weight: 700; }
+.ch-opt svg { color: var(--gain); flex: none; }
+.ch-opt:disabled { color: var(--muted); cursor: default; }
+.ch-opt:focus-visible { outline: 2px solid var(--gain); outline-offset: -2px; border-radius: var(--r-s); }
+@media (hover: hover) { .ch-opt:not(:disabled):hover { background: var(--soft2); border-radius: var(--r-s); } }
+.ch-groupe { padding: 12px 4px 4px; font-size: var(--t-s); color: var(--muted); font-weight: 600; }
+
+/* Couleur perso : palette ronde, deux réglettes, aperçu + code à gauche des boutons */
+.ch-pal { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 7px; }
+.ch-pastille { aspect-ratio: 1; width: 100%; border-radius: 999px; border: 0; padding: 0; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); cursor: pointer; }
+:root[data-theme="dark"] .ch-pastille, :root[data-theme="dark"] .ch-apercu { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
+.ch-pastille[aria-pressed="true"] { outline: 2.5px solid var(--gain); outline-offset: 2px; }
+.ch-reg { display: flex; align-items: center; gap: 12px; font-size: var(--t-s); font-weight: 600; }
+.ch-reg span { width: 58px; flex: none; color: var(--text2); }
+.ch-reg input { flex: 1; min-width: 0; height: 26px; margin: 0; appearance: none; -webkit-appearance: none; background: transparent; cursor: pointer; }
+.ch-reg input::-webkit-slider-runnable-track { height: 12px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
+.ch-reg input::-moz-range-track { height: 12px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
+.ch-reg input[data-r="h"]::-webkit-slider-runnable-track { background: linear-gradient(90deg, #f33, #fb2, #ee3, #3c4, #3ce, #36f, #b3f, #f3a, #f33); }
+.ch-reg input[data-r="h"]::-moz-range-track { background: linear-gradient(90deg, #f33, #fb2, #ee3, #3c4, #3ce, #36f, #b3f, #f3a, #f33); }
+.ch-reg input[data-r="l"]::-webkit-slider-runnable-track { background: var(--ch-tl); }
+.ch-reg input[data-r="l"]::-moz-range-track { background: var(--ch-tl); }
+.ch-reg input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -6px; border-radius: 999px; background: #fff; border: 0; box-shadow: 0 1px 4px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(0, 0, 0, .1); }
+.ch-reg input::-moz-range-thumb { width: 24px; height: 24px; border-radius: 999px; background: #fff; border: 0; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+.ch-pied { display: flex; align-items: center; gap: 10px; padding-top: 4px; }
+.ch-apercu { width: 34px; height: 34px; border-radius: 999px; background: var(--ch-v); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); flex: none; }
+.ch-code { flex: 1; font-variant-numeric: tabular-nums; font-size: var(--t-s); color: var(--text2); font-weight: 600; }
