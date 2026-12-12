@@ -6941,7 +6941,7 @@ function render(keepFocus) {
   if (!S.face && direct) { presetLangs(); S.face = 'galerie'; S.langsSet = true; saveS(); applyTheme(); }
   // Un seul visage depuis le 11/12/2026 : Marché et Joueur deviennent Galerie (les decks sont dans Ma collection > Mes decks)
   if (S.face && S.face !== 'galerie') { S.face = 'galerie'; saveS(); applyTheme(); }
-  if (!S.face) { app.innerHTML = viewWelcome(); app.dataset.r = 'bienvenue'; document.title = 'CallIt!'; return; }
+  if (!S.face) { app.innerHTML = viewWelcome(); introFit(); app.dataset.r = 'bienvenue'; document.title = 'CallIt!'; return; }
   const r = parts[0] || '';
   app.dataset.r = r; delete app.dataset.apercu;
   let html, title = 'CallIt!';
@@ -7084,14 +7084,31 @@ function introVol(i, d, k) {
   const a = i * 2.39996 + (d > 0 ? 0 : Math.PI), r = (260 + (i % 3) * 90) * k;
   return [Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r * 1.3), Math.round(((i * 37) % 50 - 25) * k)];
 }
+// La question tient sur une ligne : on réduit la taille (jusqu'à 22 px), sinon elle passe à la ligne
+function introFit() {
+  const h = document.querySelector('.intro .in-h'); if (!h) return;
+  h.style.fontSize = ''; h.style.whiteSpace = 'nowrap'; let fs = 32;
+  while (h.scrollWidth > h.clientWidth + 1 && fs > 22) { fs -= 1; h.style.fontSize = fs + 'px'; }
+  if (h.scrollWidth > h.clientWidth + 1) h.style.whiteSpace = '';
+}
 function introEnter(d, avant) {
   const corps = document.querySelector('.intro .in-corps'), fond = document.querySelector('.intro .in-fond'); if (!corps || INTRO_ANIM === '0') return;
   if (INTRO_ANIM === 'A') corps.animate([{ transform: `perspective(1000px) rotateY(${90 * d}deg)`, opacity: .3 }, { transform: 'perspective(1000px) rotateY(0deg)', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1.15)' });
   else if (INTRO_ANIM === 'D') { // la question d'abord (fondu simple), puis les réponses une à une, en courbe (12/12, Jérémie : pas de plongée)
     const h = corps.querySelector('.in-h'), sub = corps.querySelector('.in-sub'); let t = 80;
-    if (h && !h.children.length) { // la question apparaît mot par mot
-      h.innerHTML = h.textContent.split(/(\s+)/).map(w => /^\s+$/.test(w) ? (w.includes('\u00a0') ? '&nbsp;' : ' ') : `<span class="in-mot">${esc(w)}</span>`).join('');
-      h.querySelectorAll('.in-mot').forEach(m => { m.animate([{ transform: 'translateY(.35em) rotate(4deg)', opacity: 0, filter: 'blur(4px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 460, delay: t, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' }); t += 110; });
+    if (h && !h.children.length) { // la question apparaît avec un petit effet (3 essais : ?q=1 mots qui montent, 2 lettres qui tombent, 3 machine à écrire)
+      const mots = h.textContent.split(/ +/), Q = ((location.search.match(/[?&]q=([123])/) || [])[1]) || '1';
+      if (Q === '1') {
+        h.innerHTML = mots.map(w => `<span class="in-mw"><span class="in-mot">${esc(w)}</span></span>`).join(' ');
+        h.querySelectorAll('.in-mot').forEach(m => { m.animate([{ transform: 'translateY(105%)' }, { transform: 'none' }], { duration: 560, delay: t, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' }); t += 90; });
+      } else {
+        h.innerHTML = mots.map(w => `<span class="in-mot">${[...w].map(l => `<span class="in-l">${esc(l)}</span>`).join('')}</span>`).join(' ');
+        const ls = [...h.querySelectorAll('.in-l')];
+        if (Q === '2') ls.forEach(l => { l.animate([{ transform: 'translateY(-.7em) rotate(-8deg)', opacity: 0, offset: 0 }, { opacity: 1, offset: .15 }, { transform: 'translateY(.06em)', offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 520, delay: t, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'backwards' }); t += 32; });
+        else { ls.forEach(l => { l.animate([{ visibility: 'hidden' }, { visibility: 'hidden' }], { duration: t, fill: 'backwards' }); t += 45; });
+          const c = document.createElement('span'); c.className = 'in-curseur'; h.appendChild(c);
+          c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, iterations: Math.ceil((t + 900) / 500), direction: 'alternate', easing: 'steps(1)' }).onfinish = () => c.remove(); }
+      }
     } else if (h) { h.animate([{ transform: 'translateY(10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, delay: t, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' }); t += 200; }
     if (sub) sub.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: t + 120, fill: 'backwards' });
     const t0 = t + 320;

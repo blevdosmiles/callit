@@ -1617,3 +1617,6 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 }
 .ih-st .cimg { background: transparent; padding: 0; }
 .in-mot { display: inline-block; }
+.in-mw { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: .1em; margin-bottom: -.1em; }
+.in-l { display: inline-block; white-space: pre; }
+.in-curseur { display: inline-block; width: 3px; height: .9em; margin-left: 4px; vertical-align: -.08em; background: var(--gain, #4cc98a); border-radius: 2px; }
