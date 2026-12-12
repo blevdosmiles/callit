@@ -502,6 +502,7 @@ def troisieme_source(d, a_image, ancien):
     print('CardCorpus : %d séries lues (%d en panne), %d cartes reçoivent une image, %d écartées (numéro différent ou plusieurs images)'
           % (len(m['sets']) - pannes, pannes, len(out), refus))
     out.update(par_series(d, [a or str(i) in out for i, a in enumerate(a_image)]))
+    out.update(par_noms_forces(d, [a or str(i) in out for i, a in enumerate(a_image)]))
     return out
 
 
@@ -564,6 +565,40 @@ def nom_cc(t):
     return re.sub(r'[\W_]', '', unicodedata.normalize('NFKC', t or '').lower())
 
 
+# Sets que CardCorpus range sous un autre code et une autre date que nous (vérifié le 12/12/2026 dans son dépôt
+# GitHub : même liste, mêmes numéros, mêmes noms). Ils passent ensuite par les mêmes contrôles que les autres.
+SETS_CC_FORCES = {'mfb': 'english/my-first-battle', 'tk-hs-g': 'english/hs-trainer-kit-gyarados',
+                  'tk-hs-r': 'english/hs-trainer-kit-raichu', 'mep': 'english/me-black-star-promos',
+                  'CoroCoro-P': 'japanese/corocoro-comics', 'VS1': 'japanese/pokemon-vs'}
+
+
+def par_noms_forces(d, a_image):
+    """Sets de SETS_CC_FORCES que le numéro seul ne relie pas (My First Battle n'a pas de numéro chez CardCorpus,
+    promos à numéro texte) : même numéro ET même nom, sinon un nom qui n'appartient qu'à une seule carte du set."""
+    cards, sets = d['cards'], d['sets']
+    nz = lambda t: unicodedata.normalize('NFKC', t or '').lower().replace(' ', '')
+    out = {}
+    for sid_nous, sid_cc in SETS_CC_FORCES.items():
+        sans = [i for i, c in enumerate(cards) if not a_image[i] and sets[c['s']]['id'] == sid_nous]
+        if not sans:
+            continue
+        j = lire_json(CC_API + 'sets/%s.json' % urllib.parse.quote(sid_cc), essais=2, pause=5)
+        cc = [c for c in (j or {}).get('cards') or [] if ((c.get('picture') or {}).get('front') or {}).get('image')
+              and not c['picture']['front'].get('watermark')]
+        for i in sans:
+            c = cards[i]
+            noms = {nz(v) for v in c['n'].values()}
+            nom_ok = lambda y: nz(y.get('name')) in noms or nz(y.get('englishName')) in noms
+            num_ok = lambda y: nz(c['num']) in (nz(y['id']), nz((y.get('number') or {}).get('short')))
+            cand = [y for y in cc if num_ok(y) and nom_ok(y)]
+            if not cand and not any(num_ok(y) for y in cc):
+                cand = [y for y in cc if nom_ok(y)]
+            if len(cand) == 1 and (not c.get('dex') or c['dex'] in {x.get('id') for x in cand[0].get('species') or []} or not cand[0].get('species')):
+                out[str(i)] = cand[0]['picture']['front']['image']
+    print('CardCorpus par le nom (sets forcés) : %d cartes' % len(out))
+    return out
+
+
 def par_series(d, a_image):
     cards, sets = d['cards'], d['sets']
     restes = collections.defaultdict(list)
@@ -615,6 +650,8 @@ def par_series(d, a_image):
         for l in langues:
             cands = [x['id'] for x in listes.get(CATALOGUES_CC[l], [])
                      if norm(x.get('code') or x.get('printedCode') or '') == norm(s['id']) or (s.get('date') and date_cc(x) == s['date'])]
+            if SETS_CC_FORCES.get(s['id'], '').startswith(CATALOGUES_CC[l] + '/'):
+                cands = [SETS_CC_FORCES[s['id']]] + [x for x in cands if x != SETS_CC_FORCES[s['id']]]
             retenu, n = None, 0
             for sid in cands:
                 par = lire(sid)

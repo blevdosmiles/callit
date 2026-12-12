@@ -32,7 +32,11 @@
   {"carte": "en:2021swsh:12",
    "faux": {"dex": 391},
    "vrai": {"dex": 390},
-   "preuve": "Ouisticram (Chimchar) n° 12 de la Collection McDonald's 2021 : les 16 autres Chimchar de la base portent le n° 390 du Pokédex, le 391 est Chimpenfeu (Monferno). pokemontcg.io donne 390 pour cette carte (mcd21-12). TCGdex donnait 391"}
+   "preuve": "Ouisticram (Chimchar) n° 12 de la Collection McDonald's 2021 : les 16 autres Chimchar de la base portent le n° 390 du Pokédex, le 391 est Chimpenfeu (Monferno). pokemontcg.io donne 390 pour cette carte (mcd21-12). TCGdex donnait 391"},
+  {"carte": "en:mfb:31", "faux": {"dex": 129}, "vrai": {"dex": 131},
+   "preuve": "My First Battle 31 = Lapras (Lokhlass, n° 131) : nom de la carte dans la base et CardCorpus english/my-first-battle (Lapras, espèce 131). La base donnait 129 (Magicarpe)"},
+  {"carte": "en:mfb:22", "faux": {"dex": 130}, "vrai": {"dex": 101},
+   "preuve": "My First Battle 22 = Electrode (Électrode, n° 101) : nom de la carte dans la base et CardCorpus english/my-first-battle (Electrode, espèce 101). La base donnait 130 (Léviator)"}
  ],
  "non_tranches": [
   "Natsumi Yashida (mfb 4 Gloom) : sans doute Natsumi Yoshida, mais aucune source publique lue ne le confirme",
