@@ -12,7 +12,7 @@
 .ix-sombre .lc-grid { stroke: rgba(255,255,255,.18); }
 .ix-sombre .hp .chip { background: rgba(255,255,255,.08); color: rgba(255,255,255,.85); border-color: transparent; }
 .ix-sombre .hp .chip.on { background: #fff; color: #111; }
-.ix-sombre .hp .chip:disabled { color: rgba(255,255,255,.45); background: transparent; }
+.ix-sombre .hp .chip:disabled { color: rgba(255,255,255,.5) !important; background: transparent; opacity: 1; }
 .ix-sombre .ix-spark i { box-shadow: none; }
 .ix-sombre .ix-attente { background: rgba(255,255,255,.08); }
 .ix-top { grid-area: top; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: #fff; align-self: start; width: 100%; }
