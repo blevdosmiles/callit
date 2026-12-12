@@ -2998,7 +2998,7 @@ const uiLangSel = () => `<select data-act="uilang" aria-label="Langue de l'appli
    2. Tes jeux : un ou plusieurs (S.jeux), Sport compris (remis le 12/12/2026, Jérémie : « le sport arrive »).
    3. Tes préférés : un écran par jeu choisi (revenus.js, window.CallItRevenus.intro), puis l'accueil. */
 let introStep = 0;
-const INTRO_ANIM = ((location.search.match(/[?&]anim=([ABC])/) || [])[1]) || ''; // essais en cours : ?anim=B (plongée) ou ?anim=C (distribution)
+const INTRO_ANIM = ((location.search.match(/[?&]anim=([ABCD0])/) || [])[1]) || 'D'; // D (choix de Jérémie, 12/12) : la question arrive en plongée douce, puis les réponses en courbe ; essais : ?anim=A/B/C, ?anim=0 = sans
 const introGames = () => { const j = Array.isArray(S.jeux) && S.jeux.length ? S.jeux : myGames(); return j.filter(k => GAMES[k] && (k !== 'pkm' || PKM)); };
 // Pictos dessinés pour l'intro (12/12/2026) : cartes en éventail, carte et ses bordures mesurées, partage, carte et loupe.
 // Le fond plein (#192b24 = vert à 14 % sur le fond sombre) cache ce qui passe derrière.
@@ -3046,7 +3046,7 @@ function viewWelcome() {
     corps = step === 1 ? `<h1 class="in-h">${tr('Tes jeux')}</h1><p class="in-sub">${tr('Un ou plusieurs.')}</p>${welcomeGames()}`
       : (window.CallItRevenus && CallItRevenus.intro ? CallItRevenus.intro(games[step - 2]) : '');
   }
-  return `<div class="intro"><div class="in-fond" aria-hidden="true" style="${INTRO_ANIM === 'B' ? `transform:scale(${(1 + .1 * step).toFixed(2)})` : ''}"></div><div class="in-ecran">
+  return `<div class="intro"><div class="in-fond" aria-hidden="true" style="${INTRO_ANIM === 'B' || INTRO_ANIM === 'D' ? `transform:scale(${(1 + .1 * step).toFixed(2)})` : ''}"></div><div class="in-ecran">
   <div class="in-haut">${haut}</div><div class="in-corps${step > 1 ? ' in-corps-haut' : ''}">${corps}</div><div class="in-bas">${btn}${pts}</div></div></div>`;
 }
 
@@ -7038,11 +7038,11 @@ function introGo(d) {
     if (window.CallItRevenus && CallItRevenus.introReset) CallItRevenus.introReset();
     window.scrollTo(0, 0); render(); introBusy = false; if (!calmMotion()) introEnter(d, avant);
   };
-  if (!INTRO_ANIM || !corps || calmMotion() || !corps.animate) return suite();
+  if (INTRO_ANIM === '0' || !corps || calmMotion() || !corps.animate) return suite();
   introBusy = true;
   let a;
   if (INTRO_ANIM === 'A') a = corps.animate([{ transform: 'perspective(1000px) rotateY(0deg)', opacity: 1 }, { transform: `perspective(1000px) rotateY(${-90 * d}deg)`, opacity: .3 }], { duration: 240, easing: 'cubic-bezier(.55,0,.8,.3)', fill: 'forwards' });
-  else if (INTRO_ANIM === 'B') {
+  else if (INTRO_ANIM === 'B' || INTRO_ANIM === 'D') {
     introWarp(d);
     if (fond) fond.animate([{ transform: fond.style.transform || 'none', opacity: 1 }, { transform: `scale(${d > 0 ? 1.25 : .85})`, opacity: .6 }], { duration: 320, easing: 'cubic-bezier(.5,0,.9,.4)', fill: 'forwards' });
     a = corps.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: `scale(${d > 0 ? 1.15 : .9})`, opacity: 0 }], { duration: 260, easing: 'cubic-bezier(.55,0,.9,.5)', fill: 'forwards' });
@@ -7084,9 +7084,16 @@ function introVol(i, d, k) {
   return [Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r * 1.3), Math.round(((i * 37) % 50 - 25) * k)];
 }
 function introEnter(d, avant) {
-  const corps = document.querySelector('.intro .in-corps'), fond = document.querySelector('.intro .in-fond'); if (!corps || !INTRO_ANIM) return;
+  const corps = document.querySelector('.intro .in-corps'), fond = document.querySelector('.intro .in-fond'); if (!corps || INTRO_ANIM === '0') return;
   if (INTRO_ANIM === 'A') corps.animate([{ transform: `perspective(1000px) rotateY(${90 * d}deg)`, opacity: .3 }, { transform: 'perspective(1000px) rotateY(0deg)', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1.15)' });
-  else if (INTRO_ANIM === 'B') {
+  else if (INTRO_ANIM === 'D') { // la question d'abord (plongée douce), puis les réponses une à une, en courbe
+    if (fond) fond.animate([{ transform: `scale(${d > 0 ? 1 : 1.3})`, opacity: 0 }, { transform: fond.style.transform || 'none', opacity: 1 }], { duration: 600, easing: 'cubic-bezier(.1,.7,.2,1)' });
+    corps.querySelectorAll('.in-h, .in-sub').forEach((el, i) => el.animate([{ transform: `scale(${d > 0 ? .9 : 1.1})`, opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 520, delay: 60 + i * 90, easing: 'cubic-bezier(.15,.75,.2,1)', fill: 'backwards' }));
+    [...corps.querySelectorAll('.in-li, .in-jeu, .in-search, .chip, .in-compte')].forEach((el, i) => {
+      const [x, y, r] = introVol(i + 3, d, .8), c = Math.cos(.8), s = Math.sin(.8), mx = Math.round((x * c - y * s) * .35), my = Math.round((x * s + y * c) * .35);
+      el.animate([{ transform: `translate(${x}px, ${y}px) rotate(${r}deg) scale(.8)`, opacity: 0 }, { transform: `translate(${mx}px, ${my}px) rotate(${r / 3}deg) scale(.95)`, opacity: .8, offset: .55 }, { transform: 'none', opacity: 1 }], { duration: 900, delay: 420 + Math.min(i, 12) * 50, easing: 'cubic-bezier(.3,.7,.35,1)', fill: 'backwards' });
+    });
+  } else if (INTRO_ANIM === 'B') {
     if (fond) fond.animate([{ transform: `scale(${d > 0 ? 1 : 1.3})`, opacity: 0 }, { transform: fond.style.transform || 'none', opacity: 1 }], { duration: 600, easing: 'cubic-bezier(.1,.7,.2,1)' });
     corps.animate([{ transform: `scale(${d > 0 ? .9 : 1.1})`, opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 420, delay: 80, easing: 'cubic-bezier(.15,.75,.2,1)', fill: 'backwards' });
   } else {
