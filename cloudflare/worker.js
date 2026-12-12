@@ -69,7 +69,7 @@ async function copieImage(url, ctx) {
   let r = await cache.match(cle);
   if (r && !TYPES_IMAGES.has(typeDe(r))) r = null; // copie gardée avant le contrôle du type (06/12/2026)
   if (!r) {
-    const o = await lireImage(u, { cf: { cacheEverything: true, cacheTtl: 2592000 } });
+    const o = await lireImage(u, { cf: { cacheEverything: true, cacheTtl: 2592000 }, headers: { 'user-agent': 'CallIt/1.0 (+https://callitcards.com)', accept: 'image/*' } });
     if (!o) return new Response('Image introuvable', { status: 404 });
     r = new Response(o.body, { headers: { 'content-type': typeDe(o), 'cache-control': 'public, max-age=2592000', 'access-control-allow-origin': '*' } });
     ctx.waitUntil(cache.put(cle, r.clone()));
