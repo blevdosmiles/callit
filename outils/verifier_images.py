@@ -874,12 +874,38 @@ REEDITIONS = {
                '026': ('swsh8', '114'), '027': ('swsh9', '123'), '028': ('swsh1', '138'), '029': ('ecard2', '149'), '030': ('sv02', '203')},
 }
 
+# Images prises à la main sur Bulbagarden Archives (12/12/2026, décision de Jérémie : pour les cartes qu'aucune source
+# autorisée n'a, on peut prendre l'image ailleurs). Une image par carte, vérifiée : même nom, même numéro.
+# L'appli les lit par callitcards.com/api/image (le site refuse l'affichage direct depuis un autre site).
+IMAGES_MANUELLES = {
+    ('xya', '54a'): 'https://archives.bulbagarden.net/media/upload/0/04/ZygardeEXFatesCollide54a.jpg',
+    ('xya', '28a'): 'https://archives.bulbagarden.net/media/upload/2/2b/JolteonEXGenerations28a.jpg',
+    ('xya', '24a'): 'https://archives.bulbagarden.net/media/upload/4/4f/MManectricEXPhantomForces24a.jpg',
+    ('xya', '55a'): 'https://archives.bulbagarden.net/media/upload/7/72/MLucarioEXFuriousFists55a.jpg',
+    ('xya', '92a'): 'https://archives.bulbagarden.net/media/upload/0/0c/TrainerMailRoaringSkies92a.jpg',
+    ('BW-P', 'No. 259'): 'https://archives.bulbagarden.net/media/upload/f/f6/Pokemon_Card_Game_Trainer_BW-P.jpg',
+    ('SM-P', 'No. 447'): 'https://archives.bulbagarden.net/media/upload/6/6e/ZeraoraFriendsSMPromo.jpg',
+}
+
+
+def images_manuelles(d, a_image):
+    cards, sets = d['cards'], d['sets']
+    return {str(i): IMAGES_MANUELLES[(sets[c['s']]['id'], c['num'])] for i, c in enumerate(cards)
+            if not a_image[i] and (sets[c['s']]['id'], c['num']) in IMAGES_MANUELLES}
+
+
 # Cartes japonaises sans image, imprimées avec le même dessin en anglais (vérifié à la main le 12/12/2026, demande de
 # Jérémie : Dracolosse est un des Pokémon préférés). Même règle : même espèce, même illustrateur quand notre base le
 # connaît des deux côtés. L'appli écrit « EN » sur l'image (« image de la version anglaise »).
 JUMELLES_JA = {
     'PMCG3': {'043': ('base3', '4')},   # Dracolosse, Fossile japonais → Fossil 4/62 (Kagemaru Himeno)
-    'neo4': {'094': ('neo4', '14')},    # Dracolosse lumineux, Neo 4 japonais → Neo Destiny 14/105
+    'neo4': {'094': ('neo4', '14'),     # Dracolosse lumineux, Neo 4 japonais → Neo Destiny 14/105
+             '095': ('neo4', '15')},    # Togetic lumineux (光から光, nom retraduit) → Neo Destiny 15
+    # Dresseurs (12/12/2026) : nom japonais traduit à la main, carte anglaise au même nom, même dessin
+    'PMCG1': {'073': ('base1', '95'), '083': ('base1', '85'), '071': ('base1', '94'), '090': ('base1', '71')},  # Switch, Pokémon Center, Potion, Computer Search
+    'PMCG5': {'088': ('gym1', '118'), '090': ('gym2', '101')},  # Secret Mission, Brock's Protection
+    'PMCG6': {'082': ('gym2', '112'), '092': ('gym2', '119'), '076': ('gym1', '121'), '088': ('gym2', '121')},  # Blaine's Quiz #3, Rocket's Minefield Gym, Blaine's Gamble, Sabrina's Psychic Control
+    'neo1': {'092': ('neo1', '89')},    # Super Energy Retrieval
 }
 
 
@@ -898,6 +924,8 @@ def liens_reeditions(d, a_image):
         jumelle = s['reg'] == 'ja'  # illustrateur parfois absent côté japonais : alors l'espèce seule, relevée à la main
         meme_carte = oc is not None and ((c.get('i') is not None and oc.get('i') == c.get('i')) or (jumelle and c.get('i') is None)) and (
             (c.get('dex') and c['dex'] == oc.get('dex')) or norm(c['n'].get('en')) == norm(oc['n'].get('en')))
+        if jumelle and oc is not None and not c.get('dex') and not oc.get('dex'):
+            meme_carte = True  # dresseur japonais : relié à la main par son nom traduit (JUMELLES_JA)
         if meme_carte and a_image[j]:
             out[str(i)] = j
         else:
@@ -1074,7 +1102,8 @@ def main():
     alt.update({k: v for k, v in liens_reeditions(d, a_image).items() if k not in alt})
     alt.update({k: v for k, v in liens_vieux_japonais(d, a_image).items() if k not in alt})
     print('cartes sans aucune image : %d ; avec l’image d’un autre set : %d ; restent sans image : %d' % (a_image.count(False), len(alt), a_image.count(False) - len(alt)))
-    out = {'cards': d['generated'], 'coupees': coupees, 'ptcg': ptcg, 'cc': cc, 'alt': alt, 'mask': ''.join(D36[m // 36] + D36[m % 36] for m in mask)}
+    url = images_manuelles(d, [a or str(i) in alt for i, a in enumerate(a_image)])
+    out = {'cards': d['generated'], 'coupees': coupees, 'ptcg': ptcg, 'cc': cc, 'alt': alt, 'url': url, 'mask': ''.join(D36[m // 36] + D36[m % 36] for m in mask)}
     json.dump(out, open(FICHIER, 'w'), separators=(',', ':'))
     hb = images_hors_base()
     if hb:  # CardCorpus a répondu : sinon le fichier précédent reste
