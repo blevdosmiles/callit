@@ -120,3 +120,25 @@ html.px-ouvert, html.px-ouvert body { overflow: hidden; }
 }
 .mc-rang .mc-lien-suppr { align-self: center; }
 @media (min-width: 860px) { .px-pals { flex-wrap: wrap; overflow: visible; } }
+
+/* Outils simplifiés et « Partir d'une image » (12/12/2026) */
+.px-remplir { display: inline-flex; align-items: center; gap: 6px; }
+.px-remplir[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.px-vide { background: repeating-conic-gradient(#d9d9d4 0 25%, #fff 0 50%) 0 0 / 12px 12px; }
+.px-vide::after { content: ''; position: absolute; left: 50%; top: 4px; bottom: 4px; width: 2px; background: var(--loss); transform: rotate(45deg); }
+.px-import { gap: 8px; }
+.px-import .px-lab { margin-right: 2px; }
+.px-photo { position: relative; overflow: hidden; cursor: pointer; }
+.px-photo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.px-feuille { position: absolute; inset: 0; z-index: 5; background: var(--bg, #ebebe8); display: flex; flex-direction: column; }
+.px-feuille-in { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.px-feuille .pad { padding: 12px 14px 4px; }
+.px-cartes { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; padding: 10px 14px 20px; align-content: start; }
+.px-carte { border: 0; background: none; padding: 0; text-align: center; font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+.px-carte span { font-size: var(--t-s); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.px-f-haut { display: flex; flex-direction: column; gap: 10px; }
+.px-f-haut .face { align-self: flex-start; }
+#app[data-r="classeurs"] .top .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; }
+.px-modes button { padding: 0 12px; }
+.px-zoom { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; }
+.px-zoom .px-outil { box-shadow: 0 2px 8px rgba(0, 0, 0, .18); background: var(--surface, #fff); }

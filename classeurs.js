@@ -86,7 +86,7 @@
     const cs = cases(cl, parId(), brut.hors || {}), [co, ra] = FORMATS[cl.format], par = co * ra, pages = Math.max(1, Math.ceil(cs.length / par));
     if (pageDe !== id) { page = 0; pageDe = id; }
     page = Math.min(Math.max(0, page), pages - 1);
-    const d = dessinDe(cl), partage = d ? `<button class="iconbtn mc-partage" data-mc="partager" data-mcpid="${esc(cl.id)}" aria-label="${esc(T('Partager la couverture'))}" title="${esc(T('Partager la couverture'))}">${icon('share')}</button>` : '';
+    const partage = cs.length || dessinDe(cl) ? `<button class="iconbtn mc-partage" data-mc="menu-partage" data-mcpid="${esc(cl.id)}" aria-label="${esc(T('Partager'))}" title="${esc(T('Partager'))}">${icon('share')}</button>` : '';
     const modif = `<span class="mc-tete-actions">${partage}<a class="btn small" href="#/classeurs/${esc(cl.id)}/modifier">${esc(T('Modifier'))}</a></span>`;
     const poche = x => {
       if (!x) return '<span class="mc-poche vide"></span>';
@@ -150,6 +150,55 @@
   }
   window.CallItClasseurs = { view };
 
+  /* ---------- Partager le classeur : dans le Social (couverture + pages en images) ou l'image de la couverture ---------- */
+  // une page en image 1080×1350 : bord de la couleur du classeur, page claire, cartes dans leurs pochettes
+  async function imagePage(cl, liste, n) {
+    const [co, ra] = FORMATS[cl.format], par = co * ra, c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const x = c.getContext('2d');
+    x.fillStyle = '#18181b'; x.fillRect(0, 0, 1080, 1350);
+    const pw = 960, cw0 = (pw - 60 - (co - 1) * 16) / co, ch0 = cw0 * 88 / 63, ph = Math.min(1180, ra * ch0 + (ra - 1) * 16 + 60);
+    const px = (1080 - pw) / 2, py = (1350 - ph) / 2 - 20;
+    x.fillStyle = cl.couleur; x.beginPath(); x.roundRect(px - 18, py - 18, pw + 36, ph + 36, 28); x.fill();
+    x.fillStyle = '#f4f4f1'; x.beginPath(); x.roundRect(px, py, pw, ph, 14); x.fill();
+    const cw = Math.min(cw0, (ph - 60 - (ra - 1) * 16) / ra * 63 / 88), chh = cw * 88 / 63, gx = px + (pw - co * cw - (co - 1) * 16) / 2, gy = py + (ph - ra * chh - (ra - 1) * 16) / 2;
+    const cases = liste.slice(n * par, n * par + par);
+    await Promise.all(Array.from({ length: par }, async (_, i) => {
+      const X = gx + (i % co) * (cw + 16), Y = gy + Math.floor(i / co) * (chh + 16), it = cases[i];
+      x.fillStyle = 'rgba(0,0,0,.06)'; x.beginPath(); x.roundRect(X, Y, cw, chh, 10); x.fill();
+      if (!it || !it.c) return;
+      const l = (typeof imgOrder === 'function' ? imgOrder(it.c, it.it ? it.it.lang || prefLang(it.c) : prefLang(it.c)) : [])[0];
+      const im = l ? await CallItDessin.lireImage(imgUrl(it.c, l, par > 4 ? 'low' : 'high')) : null;
+      if (im) { x.save(); x.beginPath(); x.roundRect(X, Y, cw, chh, 10); x.clip(); x.globalAlpha = it.envie ? .5 : 1; x.drawImage(im, X, Y, cw, chh); x.restore(); }
+      else { x.fillStyle = '#5c5c56'; x.font = '500 22px Geist, sans-serif'; x.textAlign = 'center'; x.fillText(cardName(it.c).slice(0, 18), X + cw / 2, Y + chh / 2, cw - 12); }
+    }));
+    x.textAlign = 'center'; x.fillStyle = '#a3a39b'; x.font = '500 30px Geist, sans-serif';
+    x.fillText(T('{0} · page {1}', cl.nom || T('Mon classeur'), n + 1), 540, 1320, 980);
+    return new Promise(ok => c.toBlob(ok, 'image/jpeg', .9));
+  }
+  async function publierSocial(cl) {
+    if (!window.CallItSocial || !CallItSocial.publierClasseur) return;
+    toast(tr('Préparation des images…'));
+    const { brut } = lire(), cs = cases(cl, parId(), brut.hors || {}), d = dessinDe(cl), [co, ra] = FORMATS[cl.format];
+    const photos = [];
+    if (d) photos.push(await CallItDessin.imagePartage(d, cl.nom || T('Mon classeur'), cl.couleur));
+    const pages = Math.min(8 - photos.length, Math.ceil(cs.length / (co * ra)));
+    for (let n = 0; n < pages; n++) photos.push(await imagePage(cl, cs, n));
+    CallItSocial.publierClasseur(photos.filter(Boolean), cl.nom || T('Mon classeur'));
+  }
+  function menuPartage(cl) {
+    const social = !!(window.CallItSocial && CallItSocial.publierClasseur), img = !!dessinDe(cl);
+    if (social && !img) return publierSocial(cl);
+    if (!social) return img && CallItDessin.partager(dessinDe(cl), cl.nom || T('Mon classeur'), cl.couleur);
+    const d = document.createElement('dialog'); d.className = 'sheet';
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(T('Partager mon classeur'))}</b>
+      <button class="btn full between" value="social"><span>${esc(T('Dans le Social'))}</span><span class="small">${esc(T('la couverture et les pages'))}</span></button>
+      <button class="btn full between" value="image"><span>${esc(T('Image de la couverture'))}</span><span class="small">${esc(T('à enregistrer'))}</span></button>
+      <button class="btn" value="cancel">${esc(T('Annuler'))}</button></form>`;
+    document.body.appendChild(d);
+    d.addEventListener('close', () => { const v = d.returnValue; d.remove(); if (v === 'social') publierSocial(cl); else if (v === 'image') CallItDessin.partager(dessinDe(cl), cl.nom || T('Mon classeur'), cl.couleur); });
+    d.showModal();
+  }
+  window.CallItClasseurs.imagePage = imagePage;
+
   /* ---------- Gestes ---------- */
   const ici = () => /^#\/classeurs(\/|$)/.test(location.hash);
   const redessine = () => render();
@@ -177,6 +226,7 @@
       return;
     }
     if (a === 'sansdessin') { ed.dessin = null; redessine(); return; }
+    if (a === 'menu-partage') { const cl = lire().liste.find(x => x.id === t.dataset.mcpid); if (cl) menuPartage(cl); return; }
     if (a === 'partager') {
       const cl = t.dataset.mcpid ? lire().liste.find(x => x.id === t.dataset.mcpid) : ed; if (!cl) return;
       const d = t.dataset.mcpid ? CallItDessin.lire(cl.id) : ed.dessin;
