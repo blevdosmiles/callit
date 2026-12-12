@@ -664,6 +664,33 @@ a.seal-coll { text-decoration: none; }
   ::view-transition-old(carte), ::view-transition-new(carte) { animation-duration: .25s; }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }
 }
+/* Plus aucun changement brut (12/12/2026) : fenêtres, feuilles du bas, onglets de la fiche, petits messages.
+   Même famille que le changement de page (fondu court, petit glissé), 140 à 220 ms. La fermeture des fenêtres
+   est animée par app.js (dlgSortie). Rien du tout si l'appareil demande moins d'animations. */
+@keyframes ci-fade { from { opacity: 0; } }
+@keyframes ci-up { from { transform: translateY(28px); opacity: .4; } }
+@keyframes ci-pop { from { transform: translateY(8px) scale(.98); opacity: 0; } }
+@keyframes ci-out-down { to { transform: translateY(28px); opacity: 0; } }
+@keyframes ci-out { to { transform: translateY(6px) scale(.98); opacity: 0; } }
+@keyframes ci-out-fade { to { opacity: 0; } }
+@keyframes ci-toast { from { opacity: 0; transform: translate(-50%, 8px); } }
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: ci-fade .18s ease-out; }
+  dialog[open]::backdrop { animation: ci-fade .2s ease-out; }
+  dialog.sheet[open] { animation: ci-up .22s cubic-bezier(.2, .8, .25, 1); }
+  dialog.dlg-sortie { animation: ci-out-fade .14s ease-in forwards; pointer-events: none; }
+  dialog.sheet.dlg-sortie { animation: ci-out-down .16s ease-in forwards; }
+  dialog.dlg-sortie::backdrop { animation: ci-out-fade .16s ease-in forwards; }
+  @media (min-width: 700px) {
+    dialog.sheet[open] { animation: ci-pop .2s ease-out; }
+    dialog.sheet.dlg-sortie { animation: ci-out .14s ease-in forwards; }
+  }
+  .av-sheet { animation: ci-up .22s cubic-bezier(.2, .8, .25, 1); }
+  .av-dim, .aa, .px-atelier { animation: ci-fade .2s ease-out; }
+  .fc-panel.tab-in { animation: ci-fade .16s ease-out; }
+  .toast { animation: ci-toast .18s ease-out; }
+  .toast.sortie { animation: ci-out-fade .15s ease-in forwards; }
+}
 .sheet-in textarea.fld[name="t"] { font-family: var(--sans); font-size: 16px; }
 
 .artist-links { margin-top: 14px; }

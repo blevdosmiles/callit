@@ -5149,7 +5149,7 @@ function shareChoice(key) {
 }
 function toastAction(msg, label, fn, duree) {
   toast(msg); const t = document.querySelector('.toast'); if (!t) return;
-  if (duree) { clearTimeout(toastT); toastT = setTimeout(() => t.remove(), duree); } // une question laisse le temps de répondre
+  if (duree) { clearTimeout(toastT); toastT = setTimeout(() => toastSortie(t), duree); } // une question laisse le temps de répondre
   const b = document.createElement('button'); b.className = 'toast-btn'; b.textContent = label; b.onclick = () => { t.remove(); fn(); }; t.appendChild(b);
 }
 function wishLabel(key) {
@@ -6723,7 +6723,9 @@ function ask(question, okLabel, onOk) {
   d.showModal();
 }
 let toastT;
-function toast(msg) { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.textContent = msg; clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 2200); }
+function toast(msg) { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.classList.remove('sortie'); t.textContent = msg; clearTimeout(toastT); toastT = setTimeout(() => toastSortie(t), 2200); }
+// Le petit message s'efface en fondu au lieu de disparaître d'un coup (12/12/2026)
+function toastSortie(t) { if (calmMotion() || !t.isConnected) return t.remove(); t.classList.add('sortie'); toastT = setTimeout(() => t.remove(), 160); }
 
 // Exemples de recherche des autres jeux : les noms des cartes les plus cotées du jeu ouvert (les exemples Pokémon
 // donnaient « Aucune carte » dans Magic, One Piece…). Un seul passage sur la base, gardé tant qu'on ne change pas de jeu.
@@ -6885,7 +6887,7 @@ document.addEventListener('click', e => {
   else if (a === 'flang') { const y = window.scrollY; history.replaceState(history.state, '', location.pathname + location.search + '#/carte/' + encodeURIComponent(el.dataset.key) + '?lang=' + el.dataset.v); render(); window.scrollTo(0, y); }
   else if (a === 'vsort') { const y = window.scrollY; verSort = el.dataset.v; render(); window.scrollTo(0, y); }
   else if (a === 'idx') { idxTab = el.dataset.v; render(); }
-  else if (a === 'ftab') { ficheTab = el.dataset.v; app.querySelectorAll('.fc-tabs [role="tab"]').forEach(b => b.setAttribute('aria-selected', b === el)); app.querySelectorAll('.fc-panel').forEach(p => { p.hidden = p.id !== 'fp-' + ficheTab; }); }
+  else if (a === 'ftab') { ficheTab = el.dataset.v; app.querySelectorAll('.fc-tabs [role="tab"]').forEach(b => b.setAttribute('aria-selected', b === el)); app.querySelectorAll('.fc-panel').forEach(p => { const was = p.hidden; p.hidden = p.id !== 'fp-' + ficheTab; p.classList.toggle('tab-in', was && !p.hidden); }); }
   else if (a === 'fshare' && window.CallItCherche && !el.dataset.direct) shareChoice(el.dataset.key); // Partager la fiche ou « Je cherche cette carte » (cherche.js)
   else if (a === 'fshare') { const c = BYKEY.get(el.dataset.key), url = 'https://callitcards.com/' + location.hash; if (navigator.share) navigator.share({ title: c ? cardName(c) : 'CallIt!', url }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast(tr('Lien copié')), () => toast(F('Copie impossible'))); }
   else if (a === 'graded1') { gradEd1 = el.dataset.v === '1'; gradeesBloc(EBAY_ANN.get(EBAY_DERNIERE)); }
@@ -7169,6 +7171,38 @@ function introEnter(d, avant) {
   }
 }
 const calmMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+/* Fenêtres (<dialog>) refermées en douceur (12/12/2026, « pas de changement brut ») : l'ouverture est animée en CSS
+   (styles.css), la fermeture ici, pour toutes les fenêtres de l'appli sans toucher à chaque écran. close(), un bouton
+   de formulaire « dialog » et la touche Échap jouent un court fondu (160 ms) puis ferment vraiment : l'événement
+   « close » (et la valeur choisie) arrive comme avant, juste après. Moins d'animations demandées : fermeture immédiate. */
+(function dlgSortie() {
+  const P = window.HTMLDialogElement && HTMLDialogElement.prototype; if (!P || P.ciDoux) return; P.ciDoux = true;
+  const close0 = P.close, modal0 = P.showModal, show0 = P.show;
+  const anime = d => d.open && d.isConnected && !calmMotion() && typeof d.getAnimations === 'function';
+  P.close = function () {
+    if (this.ciT) return; // déjà en train de se fermer
+    if (!anime(this)) return close0.apply(this, arguments);
+    const args = arguments; this.classList.add('dlg-sortie');
+    this.ciT = setTimeout(() => { this.ciT = 0; this.classList.remove('dlg-sortie'); if (this.open) close0.apply(this, args); }, 170);
+  };
+  const rouvre = (f0) => function () { // rouverte pendant le fondu : on annule la fermeture
+    if (this.ciT) { clearTimeout(this.ciT); this.ciT = 0; this.classList.remove('dlg-sortie'); if (this.open) return; }
+    return f0.apply(this, arguments);
+  };
+  P.showModal = rouvre(modal0); P.show = rouvre(show0);
+  // Bouton d'un formulaire method="dialog" : même valeur rendue que la fermeture du navigateur
+  addEventListener('submit', e => {
+    const f = e.target, sb = e.submitter; if (e.defaultPrevented || !f || !f.closest) return;
+    const m = ((sb && sb.getAttribute('formmethod')) || f.getAttribute('method') || '').toLowerCase(); if (m !== 'dialog') return;
+    const d = f.closest('dialog'); if (!d || !anime(d)) return;
+    e.preventDefault(); if (sb && sb.hasAttribute('value')) d.close(sb.value); else d.close();
+  });
+  // Échap / retour : après les écouteurs de la fenêtre elle-même (certaines empêchent de fermer pendant un envoi)
+  addEventListener('cancel', e => {
+    const d = e.target; if (!(d instanceof HTMLDialogElement)) return;
+    d.addEventListener('cancel', ev => { if (!ev.defaultPrevented && anime(d)) { ev.preventDefault(); d.close(); } }, { once: true });
+  }, true);
+})();
 let vtFrom = null;
 document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('a.tile'); vtFrom = t && !e.target.closest('.heart') ? t.querySelector('.cimg') : null; }, true);
 function pageEnter() { if (calmMotion()) return; app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); }
