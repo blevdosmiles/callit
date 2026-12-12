@@ -154,3 +154,10 @@ Tape au moins 3 lettres.	Type at least 3 letters.	Gib mindestens 3 Buchstaben ei
 Trop de recherches aujourd’hui. Réessaie demain, ou remplis la fiche à la main.	Too many searches today. Try again tomorrow, or fill in the card yourself.	Heute zu viele Suchen. Versuch es morgen wieder oder füll die Karte selbst aus.	Demasiadas búsquedas hoy. Vuelve a intentarlo mañana o rellena la ficha a mano.	Troppe ricerche oggi. Riprova domani o compila la scheda a mano.
 La recherche ne répond pas pour l’instant. Remplis la fiche à la main.	Search isn’t responding right now. Fill in the card yourself.	Die Suche antwortet gerade nicht. Füll die Karte selbst aus.	La búsqueda no responde ahora. Rellena la ficha a mano.	La ricerca non risponde al momento. Compila la scheda a mano.
 Base	Base	Basis	Base	Base
+Joueur, carte, série…	Player, card, set…	Spieler, Karte, Serie…	Jugador, carta, colección…	Giocatore, carta, serie…
+Chercher une carte de sport	Search for a sports card	Sportkarte suchen	Buscar una carta deportiva	Cerca una carta sportiva
+Ajoute l’année ou la série pour affiner.	Add the year or the set to narrow it down.	Füge Jahr oder Serie hinzu, um einzugrenzen.	Añade el año o la colección para afinar.	Aggiungi l’anno o la serie per restringere.
+Refais la recherche pour ouvrir cette carte.	Search again to open this card.	Such noch einmal, um diese Karte zu öffnen.	Vuelve a buscar para abrir esta carta.	Rifai la ricerca per aprire questa carta.
+Aucune carte trouvée. Essaie avec moins de mots.	No card found. Try with fewer words.	Keine Karte gefunden. Versuch es mit weniger Wörtern.	No se encontró ninguna carta. Prueba con menos palabras.	Nessuna carta trovata. Prova con meno parole.
+Sous-série	Subset	Unterserie	Subcolección	Sottoserie
+Tape un joueur, et si tu peux l’année ou la série, puis Chercher.	Type a player, and if you can the year or set, then Search.	Gib einen Spieler ein, wenn möglich mit Jahr oder Serie, dann Suchen.	Escribe un jugador, y si puedes el año o la colección, y luego Buscar.	Scrivi un giocatore, e se puoi l’anno o la serie, poi Cerca.
