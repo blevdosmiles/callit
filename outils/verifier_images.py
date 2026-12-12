@@ -893,6 +893,34 @@ IMAGES_MANUELLES = {
     ('neo2', '057'): 'https://archives.bulbagarden.net/media/upload/e/e6/RuinWallCrossingtheRuins.jpg',  # version Ptéra
     ('en', 'miscp', '001'): 'https://archives.bulbagarden.net/media/upload/b/b3/AncientMewThePowerofOnepromo.jpg',  # Mew ancestral, version internationale
     ('ja', 'miscp', '001'): 'https://archives.bulbagarden.net/media/upload/d/dd/AncientMewNintedoError.jpg',  # version japonaise (« Nintedo »)
+    # Cartes chinoises (12/12/2026 soir) : site officiel asiatique, fiche relue (même numéro, même nom, même produit).
+    # SV-P no0 (樂園度假地) écartée : trois versions au même nom, on ne sait pas laquelle est la nôtre.
+    ('S-P', '134'): 'https://asia.pokemon-card.com/tw/card-img/tw00005607.png',
+    ('S-P', '200'): 'https://asia.pokemon-card.com/tw/card-img/tw00007210.png',
+    ('S-P', 'n'): 'https://asia.pokemon-card.com/tw/card-img/tw00007823.png',
+    ('S-P', '207'): 'https://asia.pokemon-card.com/tw/card-img/tw00007140.png',
+    ('S-P', '197'): 'https://asia.pokemon-card.com/tw/card-img/tw00006940.png',
+    ('S-P', '199'): 'https://asia.pokemon-card.com/tw/card-img/tw00007209.png',
+    ('S-P', '198'): 'https://asia.pokemon-card.com/tw/card-img/tw00007208.png',
+    ('S-P', '206'): 'https://asia.pokemon-card.com/tw/card-img/tw00007142.png',
+    ('S-P', '205'): 'https://asia.pokemon-card.com/tw/card-img/tw00007137.png',
+    ('S-P', '204'): 'https://asia.pokemon-card.com/tw/card-img/tw00007139.png',
+    ('S-P', '202'): 'https://asia.pokemon-card.com/tw/card-img/tw00007037.png',
+    ('S-P', '203'): 'https://asia.pokemon-card.com/tw/card-img/tw00007136.png',
+    ('S-P', '222'): 'https://asia.pokemon-card.com/tw/card-img/tw00007219.png',
+    ('SV-P', 'GRA'): 'https://asia.pokemon-card.com/tw/card-img/tw00007815.png',
+    ('SV-P', 'FIR'): 'https://asia.pokemon-card.com/tw/card-img/tw00007816.png',
+    ('SV-P', 'WAT'): 'https://asia.pokemon-card.com/tw/card-img/tw00007817.png',
+    ('SV-P', 'LIG'): 'https://asia.pokemon-card.com/tw/card-img/tw00007818.png',
+    ('SV-P', 'PSY'): 'https://asia.pokemon-card.com/tw/card-img/tw00007819.png',
+    ('SV-P', 'FIG'): 'https://asia.pokemon-card.com/tw/card-img/tw00007820.png',
+    ('SV-P', 'DAR'): 'https://asia.pokemon-card.com/tw/card-img/tw00007821.png',
+    ('SV-P', 'MET'): 'https://asia.pokemon-card.com/tw/card-img/tw00007822.png',
+    ('SV-P', 'no1'): 'https://asia.pokemon-card.com/tw/card-img/tw00009025.png',
+    ('SV-P', 'no2'): 'https://asia.pokemon-card.com/tw/card-img/tw00009026.png',
+    ('SV-P', 'no3'): 'https://asia.pokemon-card.com/tw/card-img/tw00009027.png',
+    ('SC2a', '093'): 'https://asia.pokemon-card.com/tw/card-img/tw00001037.png',
+    ('SCD', '097'): 'https://asia.pokemon-card.com/tw/card-img/tw00002206.png',
 }
 
 
