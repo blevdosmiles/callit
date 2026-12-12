@@ -181,18 +181,64 @@
       corps: `<p class="dc-p">${esc(e[3])}</p>${vraiesPhotos(ie)}`, src: esc(F('Source : {0}', (typeof ERR_SOURCES !== 'undefined' && (ERR_SOURCES[GAME] || ERR_SOURCES.pkm)) || 'Bulbapedia')),
       bouton: 'Vérifier la mienne', href: carteHref(c), part: [urlCarte(c), cardName(c)] });
   }
-  // Caméo : un Pokémon caché dans l'illustration d'une carte, sans en être le sujet
+  /* Caméo : un ou plusieurs Pokémon dans l'illustration d'une carte, sans en être le sujet (liste de RotomAmiti, data/cameos.json).
+     12/12/2026, Jérémie : « toujours la même phrase, ça se voit que c'est l'IA », « il se cache, mais en vrai il est au premier
+     plan », « quand il y a plusieurs caméos, dire tous ceux qui se trouvent et demander si tu arrives à les voir », « reste appuyé
+     pour zoomer ». On part donc de la carte (tous ses caméos), et la phrase change selon la note de la liste (silhouette, peluche,
+     statue…). Sans note, on ne sait ni la taille ni la place du Pokémon : tournures neutres, jamais « se cache ». Rien de deviné. */
+  let camInv = null;
+  function camCartes(C) {
+    if (camInv && camInv.src === C) return camInv.l;
+    const m = new Map();
+    for (const [dex, ks] of Object.entries(C.d || {})) for (const k of ks) { if (!m.has(k)) m.set(k, []); const l = m.get(k); if (!l.some(x => x.dex === dex)) l.push({ dex, note: (C.notes || {})[k + '|' + dex] || '' }); }
+    const l = [...m].map(([k, cs]) => [BYKEY.get(k), cs]).filter(([c]) => ok(c));
+    camInv = { src: C, l }; return l;
+  }
+  // Note de la liste (en anglais) → tournure. Seulement les notes claires ; « Jumbo » parle du format de la carte, pas du Pokémon.
+  const CAM_NOTES = [
+    [/only partially visible/i, 'On n’aperçoit qu’une partie de {0}', 'en partie'],
+    [/silhouette|shadow/i, 'La silhouette de {0} sur cette carte', 'en silhouette'],
+    [/ditto'?s disguise/i, 'Métamorphe déguisé en {0}', 'Métamorphe déguisé'],
+    [/plush/i, 'Une peluche {0} dans le décor', 'en peluche'],
+    [/statue|carving/i, 'Une statue de {0} dans le décor', 'en statue'],
+    [/figure/i, 'Une figurine {0} dans le décor', 'en figurine'],
+    [/fossil/i, 'Le fossile de {0} dans l’illustration', 'en fossile'],
+    [/picture|drawing|poster|painting|graffiti|stained glass/i, '{0} en image dans le décor', 'en image'],
+    [/sign/i, '{0} sur une enseigne', 'sur une enseigne'],
+    [/sweets|cake|candy/i, '{0} en friandise', 'en friandise'],
+    [/costume/i, 'Un costume de {0}', 'en costume'],
+    [/mask/i, 'Un masque de {0}', 'en masque'],
+    [/clothing/i, '{0} sur un vêtement', 'sur un vêtement'],
+  ];
+  const camNote = n => n ? CAM_NOTES.find(([re]) => re.test(n)) : null;
+  const CAM_UN = ['{0} apparaît aussi sur cette carte', '{0} fait une apparition', '{0} s’invite sur cette carte', 'Tu avais remarqué {0} ?'];
+  const CAM_PLUS = ['Tu arrives à tous les voir ?', '{0} Pokémon à retrouver sur cette carte', 'Tu les as tous repérés ?'];
+  const hache = t => { let h = 0; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+  const zoomTip = () => `<span class="dc-ztip" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>${esc(tr('Reste appuyé pour zoomer'))}</span>`;
   function ficheCameo(k = 0) {
     if (!PKM) return '';
     const C = data.cameos; if (!C) { lire('cameos', 'data/cameos.json'); return ''; }
-    const l = prefere(Object.entries(C.d || {}).map(([dex, ks]) => [dex, ks.map(k => BYKEY.get(k)).filter(ok)]).filter(([, cs]) => cs.length), k, x => x[1].find(aime));
-    const t = tirer(l, 2 + 4 * k); if (!t) return '';
-    const [dex, cs] = t, c = cs[(jour() + k) % cs.length], nom = speciesName(+dex) || speciesName(dex);
-    if (!nom) return '';
-    return fiche({ c, sorte: 'Caméo', droite: setName(c.set), titre: esc(F('{0} se cache dans cette carte', nom)),
-      corps: `<p class="dc-p">${esc(F('{0} apparaît dans l’illustration de {1}, sans en être le sujet.', nom, cardName(c)))}${cs.length > 1 ? ' ' + esc(F('On le retrouve dans {0} cartes.', cs.length)) : ''}</p>`,
-      src: `${esc(tr('Source :'))} <a href="${esc(C.url || '')}" target="_blank" rel="noopener">${esc(tr('liste des caméos de RotomAmiti'))}</a>`,
-      bouton: 'Voir les cartes', href: '#/recherche?cameo=' + encodeURIComponent(dex), part: [urlCarte(c), cardName(c)] });
+    // Une fiche sur trois : une carte à plusieurs caméos (il y en a moins, on veut quand même les voir passer)
+    let l = camCartes(C); const lm = l.filter(x => x[1].length > 1); if (lm.length && k % 3 === 1) l = lm;
+    const t = tirer(prefere(l, k, x => x[0]), 2 + 4 * k); if (!t) return '';
+    const [c, cs0] = t, cs = cs0.map(x => ({ ...x, nom: speciesName(+x.dex) || speciesName(x.dex) })).filter(x => x.nom);
+    if (!cs.length) return '';
+    const h = hache(c.key), src = `${esc(tr('Source :'))} <a href="${esc(C.url || '')}" target="_blank" rel="noopener">${esc(tr('liste des caméos de RotomAmiti'))}</a>`;
+    const mur = murCarte(c).replace('</a>', zoomTip() + '</a>');
+    if (cs.length === 1) {
+      const x = cs[0], n = camNote(x.note), autres = (C.d[x.dex] || []).filter(kk => kk !== c.key && ok(BYKEY.get(kk))).length;
+      const titre = F(n ? n[1] : CAM_UN[h % CAM_UN.length], x.nom);
+      return fiche({ c, mur, sorte: 'Caméo', droite: setName(c.set), titre: esc(titre),
+        corps: autres ? `<p class="dc-p">${esc(F(autres > 1 ? 'On retrouve {0} sur {1} autres cartes.' : 'On retrouve {0} sur une autre carte.', x.nom, autres))}</p>` : '',
+        src, bouton: autres ? 'Voir les cartes' : '', href: '#/recherche?cameo=' + encodeURIComponent(x.dex), part: [urlCarte(c), cardName(c)] });
+    }
+    // Plusieurs caméos : on les nomme tous, et on demande si on arrive à tous les voir
+    const MAX = 12, puce = x => { const n = camNote(x.note); return `<a class="dc-cam" href="#/recherche?cameo=${encodeURIComponent(x.dex)}">${esc(x.nom)}${n ? ` <small>${esc(tr(n[2]))}</small>` : ''}</a>`; };
+    const reste = cs.length - MAX;
+    const puces = `<div class="dc-cams">${cs.slice(0, MAX).map(puce).join('')}${reste > 0 ? `<button class="dc-cam dc-cam-plus" data-dc="camplus">+${reste}</button><span class="dc-cam-suite" hidden>${cs.slice(MAX).map(puce).join('')}</span>` : ''}</div>`;
+    return fiche({ c, mur, sorte: 'Caméos', droite: setName(c.set), titre: esc(F(CAM_PLUS[h % CAM_PLUS.length], cs.length)),
+      corps: `<p class="dc-p">${esc(F('Dans l’illustration de {0} :', cardName(c)))}</p>${puces}`,
+      src, bouton: '', href: '', part: [urlCarte(c), cardName(c)] });
   }
   // Illustrateur : un artiste (ceux que je suis d'abord), sa carte la plus chère, ses comptes officiels vérifiés
   function ficheArtiste(k = 0) {
@@ -269,6 +315,49 @@
     const att = !fiches.length ? `<div class="so-vide small">${tr('Chargement…')}</div>` : '';
     return `<div class="dc">${blocsEbay()}${fiches.join('')}${att}${fiches.length && pages < 40 ? '<div class="dc-encore" aria-hidden="true"></div>' : ''}</div>`;
   }
+
+  // « +N » des caméos : le reste de la liste
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-dc="camplus"]'); if (!b) return;
+    e.preventDefault(); const s = b.nextElementSibling; if (s) { s.hidden = false; s.replaceWith(...s.childNodes); } b.remove();
+  });
+
+  /* Loupe au doigt (12/12/2026, Jérémie : « reste appuyé sur l'image pour zoomer ») : un appui long sur la carte d'une fiche
+     ouvre une loupe ronde qui suit le doigt (au-dessus du doigt au téléphone, sous la souris à l'ordinateur). Pendant ce
+     temps, la carte ne penche plus et la page ne défile plus ; en lâchant, la loupe disparaît et la fiche ne s'ouvre pas. */
+  const LZ = 3, LT = 360;
+  let lp = null;
+  const lpFin = () => { if (!lp) return; clearTimeout(lp.t); if (lp.el) { lp.el.remove(); lp.mur.classList.remove('dc-loupant'); lp.mur._glisse = true; const m = lp.mur; setTimeout(() => { m._glisse = false; }, 80); } lp = null; };
+  function lpPlace(x, y) {
+    if (!lp.img.isConnected) { lpFin(); return; } // le fil s'est redessiné entre-temps
+    const r = lp.img.getBoundingClientRect(), D = lp.el.offsetWidth;
+    const cx = Math.max(r.left, Math.min(r.right, x)), cy = Math.max(r.top, Math.min(r.bottom, y));
+    lp.el.style.left = (x - D / 2) + 'px'; lp.el.style.top = (y - D / 2 - (lp.tactile ? D * .75 : 0)) + 'px';
+    lp.el.style.backgroundSize = (r.width * LZ) + 'px ' + (r.height * LZ) + 'px';
+    lp.el.style.backgroundPosition = (D / 2 - (cx - r.left) * LZ) + 'px ' + (D / 2 - (cy - r.top) * LZ) + 'px';
+  }
+  window.addEventListener('pointerdown', e => {
+    const mur = e.target.closest && e.target.closest('.dc-scene .dc-mur'); const img = mur && mur.querySelector('.cimg img');
+    if (!img || (e.pointerType === 'mouse' && e.button)) return;
+    lpFin(); lp = { mur, img, x: e.clientX, y: e.clientY, tactile: e.pointerType !== 'mouse' };
+    lp.t = setTimeout(() => {
+      if (!lp || lp.el || !img.isConnected) return;
+      const el = document.createElement('div'); el.className = 'dc-lens'; el.setAttribute('aria-hidden', 'true');
+      el.style.backgroundImage = `url("${(img.currentSrc || img.src).replace(/"/g, '%22')}")`;
+      document.body.appendChild(el); lp.el = el; mur.classList.add('dc-loupant');
+      mur.querySelectorAll('.so-tilt').forEach(t => { t.style.transform = ''; });
+      lpPlace(lp.x, lp.y); if (navigator.vibrate) try { navigator.vibrate(8); } catch (er) { /* rien */ }
+    }, LT);
+  }, true);
+  window.addEventListener('pointermove', e => {
+    if (!lp) return;
+    if (!lp.el) { if (Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 8) { clearTimeout(lp.t); lp = null; } return; }
+    e.stopImmediatePropagation(); lp.x = e.clientX; lp.y = e.clientY; lpPlace(lp.x, lp.y);
+  }, true);
+  window.addEventListener('pointerup', lpFin, true); window.addEventListener('pointercancel', lpFin, true);
+  document.addEventListener('touchmove', e => { if (lp && lp.el) e.preventDefault(); }, { passive: false });
+  document.addEventListener('dragstart', e => { if (e.target.closest && e.target.closest('.dc-scene .dc-mur')) e.preventDefault(); });
+  document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.dc-scene .dc-mur')) e.preventDefault(); });
 
   document.addEventListener('click', async e => {
     const b = e.target.closest && e.target.closest('[data-dc="partager"]'); if (!b) return;

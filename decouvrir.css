@@ -116,3 +116,17 @@
 .dc-lb::backdrop { background: rgba(10, 8, 16, .88); }
 .dc-lb img { display: block; max-width: 94vw; max-height: 86vh; border-radius: 8px; margin: 0 auto; }
 .dc-lb p { color: #ddd; margin: 8px 0 0; }
+
+/* Caméos (12/12/2026) : tous les Pokémon de la carte en puces, et la loupe au doigt (appui long) */
+.dc-cams { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.dc-cam { display: inline-flex; align-items: baseline; gap: 5px; height: 30px; align-items: center; padding: 0 11px; border-radius: 999px; background: var(--soft); color: var(--ink); font-size: 14px; font-weight: 500; text-decoration: none; border: 0; font-family: inherit; cursor: pointer; }
+.dc-cam small { color: var(--muted); font-weight: 400; font-size: 12px; }
+.dc-cam-plus { color: var(--muted); }
+.dc-scene .dc-mur { position: relative; }
+.dc-ztip { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px; border-radius: 999px;
+  background: rgba(10, 9, 14, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #f4f2ee; font-size: 12px; font-weight: 500; white-space: nowrap; pointer-events: none; transition: opacity .2s; }
+.dc-scene .dc-mur:has(.dc-ztip) { padding-bottom: 40px; }
+.dc-loupant .dc-ztip { opacity: 0; }
+.dc-lens { position: fixed; z-index: 60; width: 168px; height: 168px; border-radius: 50%; pointer-events: none; background-color: #241f2e; background-repeat: no-repeat;
+  border: 3px solid #f4f2ee; box-shadow: 0 0 0 1px rgba(10, 9, 14, .5), 0 16px 34px rgba(0, 0, 0, .55); }
+@media (min-width: 900px) { .dc-lens { width: 210px; height: 210px; } }
