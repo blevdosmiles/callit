@@ -288,7 +288,7 @@
     const sc = app.querySelector('.qz-score');
     if (sc && pts && !calme()) { const t0 = performance.now(), fin = avant + pts; sc.classList.add('qz-score-on'); const pas = t => { const x = Math.min(1, (t - t0) / 600); sc.textContent = nb(Math.round(avant + pts * (1 - Math.pow(1 - x, 3)))); if (x < 1) requestAnimationFrame(pas); else { sc.textContent = nb(fin); sc.classList.remove('qz-score-on'); } }; sc.textContent = nb(avant); requestAnimationFrame(pas); }
     const su = app.querySelector('[data-qz="suivante"]');
-    if (su) { const b = su.getBoundingClientRect(); if (b.bottom > innerHeight - 80) setTimeout(() => su.scrollIntoView({ behavior: calme() ? 'auto' : 'smooth', block: 'center' }), 250); }
+    if (su) { const b = su.getBoundingClientRect(); if (b.bottom > innerHeight - 80) setTimeout(() => su.scrollIntoView({ behavior: calme() ? 'auto' : 'smooth', block: 'nearest' }), 250); }
   }
   // Petites phrases après chaque réponse : une dizaine par moment de la série (début, retour, 2, 3, 4 et plus ; même chose pour les ratées).
   // {0} = nombre d’affilée, {1} = nom du jeu, {2} = questions restantes.

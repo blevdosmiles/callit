@@ -99,7 +99,7 @@
   function construire(c, src) {
     const el = document.createElement('div'); el.className = 'f3d';
     el.setAttribute('aria-label', astuce());
-    el.innerHTML = `<div class="aa-bg" aria-hidden="true"></div><div class="f3d-sh"></div>
+    el.innerHTML = `<div class="aa-bg" aria-hidden="true"></div><div class="f3d-sh"></div><div class="f3d-cible" aria-hidden="true"></div>
       <div class="f3d-cw"><div class="f3d-card"><div class="f3d-f"><img src="${esc(src)}" alt="${esc(cardName(c))}" draggable="false"><div class="f3d-spec"></div></div><i class="f3d-ed l"></i><i class="f3d-ed r"></i><div class="f3d-f v"></div></div></div>
       <div class="f3d-hint">${astuce()}</div>`;
     const me = { key: c.key, src, el, n: 0, motif: '', ang: -14, tilt: 5, to: null, drag: null, t0: performance.now() };
@@ -155,6 +155,8 @@
     if (!K || K.key !== c.key || K.src !== src) { K = construire(c, src); K.dort = true; }
     K.el.querySelector('.f3d-f.v').innerHTML = dos(c); K.motif = ''; habiller(K);
     h.appendChild(K.el); h.classList.add('f3d-on');
+    // Arrivée depuis une liste (carte qui vole, app.js) : elle se pose à plat puis prend doucement sa pose de 3/4, sans saut
+    if (document.documentElement.classList.contains('vt-fiche')) { K.ang = 0; K.tilt = 0; K.to = -14; K.flip = false; }
     if (K.dort) { K.dort = false; K.boucle(); }
   }
 

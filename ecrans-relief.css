@@ -31,7 +31,7 @@
 .dp-c { font-size: var(--t-s); color: var(--muted2); }
 .dp-x { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--soft); color: var(--muted); font-size: 13px; cursor: pointer; }
 .dp-bar { height: 4px; border-radius: 4px; background: var(--soft); margin: 10px 0 4px; overflow: hidden; }
-.dp-bar i { display: block; height: 100%; background: var(--gain); border-radius: 4px; transition: width .4s ease-out; }
+.dp-bar i { display: block; height: 100%; width: 100%; background: var(--gain); border-radius: 4px; transform: scaleX(0); transform-origin: left center; transition: transform .4s ease-out; }
 .dp-l { display: flex; align-items: center; gap: 12px; padding: 10px 0; color: inherit; text-decoration: none; border-top: 1px solid var(--line-soft); }
 .dp-l:first-of-type { border-top: 0; }
 .dp-l .grow { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
@@ -281,3 +281,40 @@
 .vx-traits-c .h { left: -9px; right: -9px; height: 0; border-top: 1.5px dashed; transform: translateY(-.75px); }
 .vx-traits-c .o { border-color: #fff; } .vx-traits-c .c { border-color: #22c55e; }
 @media (min-width: 900px) { .vx-traits-c { translate: 0 22px; } }
+
+/* ---------- Audit des animations (13/12/2026) ----------
+   Règle de Jérémie : une carte n'apparaît jamais en fondu ni en transparence, elle se retourne ; et seulement des
+   déplacements et des fondus (transform, opacity), qui restent fluides pendant que l'appli calcule. */
+.vr-c { transform: perspective(600px) translateX(var(--x)) translateY(0) rotate(var(--r)) scale(1) rotateY(0deg); }
+@keyframes vr-entre { from { transform: perspective(600px) translateX(0) translateY(18px) rotate(0deg) scale(.9) rotateY(90deg); } }
+@keyframes vx-k { 0% { transform: perspective(600px) translateY(10px) scale(.95) rotateY(90deg); } 6%, 94% { transform: perspective(600px) translateY(0) scale(1) rotateY(0deg); } 100% { transform: perspective(600px) translateY(0) scale(1) rotateY(-90deg); } }
+@keyframes vx-col-k { 0% { transform: perspective(600px) translateX(-52px) translateY(10px) scale(1) rotate(0deg) rotateY(90deg); } 5%, 63% { transform: perspective(600px) translateX(-52px) translateY(0) scale(1) rotate(0deg) rotateY(0deg); } 75% { transform: perspective(600px) translateX(78px) translateY(18px) scale(.28) rotate(6deg) rotateY(0deg); } 79%, 100% { transform: perspective(600px) translateX(78px) translateY(18px) scale(0) rotate(6deg) rotateY(0deg); } }
+@keyframes vx-ph-k { 0% { transform: perspective(600px) translateY(14px) rotateX(0deg) rotate(-7deg) rotateY(90deg); } 5%, 9% { transform: perspective(600px) translateY(14px) rotateX(0deg) rotate(-7deg) rotateY(0deg); } 25% { transform: perspective(600px) translateY(-14px) rotateX(0deg) rotate(-2deg) rotateY(0deg); } 37% { transform: perspective(600px) translateY(2px) rotateX(46deg) rotate(3deg) rotateY(0deg); } 47%, 94% { transform: perspective(600px) translateY(0) rotateX(0deg) rotate(0deg) rotateY(0deg); } 100% { transform: perspective(600px) translateY(0) rotateX(0deg) rotate(0deg) rotateY(-90deg); } }
+@keyframes vx-ph-k3 { 0% { transform: perspective(600px) translateY(10px) scale(1) rotateY(90deg); } 5%, 12% { transform: perspective(600px) translateY(10px) scale(1) rotateY(0deg); } 27% { transform: perspective(600px) translateY(-12px) scale(1.12) rotateY(0deg); } 36% { transform: perspective(600px) translateY(-6px) scale(1.12) rotateY(0deg); } 46%, 94% { transform: perspective(600px) translateY(0) scale(1) rotateY(0deg); } 100% { transform: perspective(600px) translateY(0) scale(1) rotateY(-90deg); } }
+@keyframes vx-cl-k { 0% { transform: perspective(600px) translateX(-90px) translateY(0) rotate(0deg) scale(1) rotateY(90deg); } 6%, 32% { transform: perspective(600px) translateX(-72px) translateY(0) rotate(-4deg) scale(1) rotateY(0deg); } 56%, 94% { transform: perspective(600px) translateX(50px) translateY(1px) rotate(0deg) scale(.355) rotateY(0deg); } 100% { transform: perspective(600px) translateX(50px) translateY(1px) rotate(0deg) scale(.355) rotateY(-90deg); } }
+/* Reflet qui passe sur la carte : la bande glisse (transform) au lieu de déplacer son fond */
+.vx-reflet { inset: 0 auto 0 0; width: 260%; background-size: 100% 100%; background-position: 0 0; transform: translateX(-80%); }
+@keyframes vx-reflet { 0%, 34% { transform: translateX(-80%); } 48%, 100% { transform: translateX(24.6%); } }
+@keyframes vx-reflet-cl { 0%, 56% { transform: translateX(-80%); } 70%, 100% { transform: translateX(24.6%); } }
+@keyframes vx-reflet-gr { 0%, 68% { transform: translateX(-80%); } 82%, 100% { transform: translateX(24.6%); } }
+/* Case du classeur qui s'allume, cœur qui devient rouge, partage qui devient vert, point du chrono : un calque qui apparaît */
+.vx-page > i:nth-of-type(5) { position: relative; animation-name: none; }
+.vx-page > i:nth-of-type(5)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.5px var(--vert), 0 0 10px rgba(76, 201, 138, .5); opacity: 0; animation: inherit; animation-name: vx-case; }
+@keyframes vx-case { 0%, 50% { opacity: 0; } 56%, 64% { opacity: 1; } 72%, 100% { opacity: 0; } }
+.vx-coeur::before, .vx-share::before { content: ""; position: absolute; inset: -1px; border-radius: 50%; background: #e5484d; opacity: 0; z-index: -1; animation: inherit; animation-name: vx-fond-rouge; }
+.vx-share::before { background: var(--vert); animation-name: vx-fond-vert; }
+.vx-coeur, .vx-share { isolation: isolate; }
+@keyframes vx-coeur { 0% { opacity: 0; } 6%, 21% { opacity: 1; transform: none; } 25% { transform: scale(1.25); } 29%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes vx-fond-rouge { 0%, 21% { opacity: 0; } 25%, 100% { opacity: 1; } }
+@keyframes vx-share { 0% { opacity: 0; } 6%, 21% { opacity: 1; transform: none; } 25% { transform: scale(1.25); } 29%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes vx-fond-vert { 0%, 21% { opacity: 0; } 25% { opacity: 1; } 29%, 100% { opacity: 0; } }
+.vx-chrono > i { animation-name: none; }
+.vx-chrono > i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 3px rgba(229, 72, 77, .3); opacity: 0; animation: inherit; animation-name: vx-point; }
+@keyframes vx-point { 0%, 66% { opacity: 0; } 70%, 100% { opacity: 1; } }
+/* Ombre sous la carte : flou fixe, seules la taille et l'opacité bougent */
+.vx-photo .vx-ombre { filter: blur(5px); }
+@keyframes vx-ombre3 { 0%, 30% { opacity: 0; transform: translateY(14px) scale(1.25); } 36% { opacity: .5; } 46%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+/* Logo de l'attente « plus long que prévu » : la nébuleuse glisse derrière (calque déplacé) au lieu de faire défiler son fond */
+.att-logo { background: #0d0b1e; animation: none; isolation: isolate; }
+.att-logo::before { content: ""; position: absolute; top: -10%; bottom: -10%; left: 0; width: 260%; background: url(pages-nebuleuse.webp) center / cover; z-index: -1; animation: att-neb 9s linear infinite; }
+@keyframes att-neb { 0%, 100% { transform: translateX(0) translateY(0); } 50% { transform: translateX(-61.5%) translateY(-2%); } }

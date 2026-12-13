@@ -1370,12 +1370,16 @@ function ctrCourbeLance(img, L, side) {
   CallItCourbure.pour(img, L.slice(), { sansBord: CTR.type === 'full' && side === 'recto' }).then(r => { if (!r) return; CTR.courbeDe.set(img, r); if (r.v && r.v.courbe) render(); }).catch(() => {});
 }
 const ctrCourbeIgn = img => !!(img && CTR.courbeIgn.has(img));
+let ctrCourbeT = 0;
 function ctrCourbeMaj() {
   if (!CTR.img || !CTR.L || !window.CallItCourbure) return;
+  // Pendant que la carte vole jusqu'au centrage (redresse-anim.js), ce calcul lourd figeait le vol : il attend qu'elle soit posée
+  if (window.CallItRedresseAnim && CallItRedresseAnim.enVol && CallItRedresseAnim.enVol()) { CTR.courbeEnCours = true; clearTimeout(ctrCourbeT); ctrCourbeT = setTimeout(ctrCourbeMaj, 80); return; }
   const k = CTR.img.length + ':' + CTR.img.slice(-40) + ':' + CTR.L.map(v => Math.round(v * 2)).join(',');
-  if (CTR.courbe && CTR.courbe.k === k) return;
-  const img = CTR.img; CTR.courbe = { k, img, v: null };
-  CallItCourbure.pour(img, CTR.L.slice(), { sansBord: CTR.type === 'full' && CTR.side === 'recto' }).then(r => { if (CTR.courbe && CTR.courbe.k === k) { CTR.courbe.v = r && r.v; CTR.courbe.m = r && r.m; CTR.courbe.z = r && r.z; if (r) CTR.courbeDe.set(img, r);
+  if (CTR.courbe && CTR.courbe.k === k) { if (CTR.courbe.fait) CTR.courbeEnCours = false; return; }
+  const img = CTR.img; CTR.courbe = { k, img, v: null }; CTR.courbeEnCours = true;
+  const finCalcul = () => { if (CTR.courbe && CTR.courbe.k === k) { CTR.courbe.fait = true; CTR.courbeEnCours = false; } };
+  CallItCourbure.pour(img, CTR.L.slice(), { sansBord: CTR.type === 'full' && CTR.side === 'recto' }).finally(() => setTimeout(finCalcul, 0)).then(r => { if (CTR.courbe && CTR.courbe.k === k) { CTR.courbe.v = r && r.v; CTR.courbe.m = r && r.m; CTR.courbe.z = r && r.z; if (r) CTR.courbeDe.set(img, r);
     // Trait posé à côté de la vraie limite sur tout un côté : on le recale une fois, avant « Valider les contours » (29/11)
     const dc = r && r.z && r.z.decal; if (dc && Object.keys(dc).length && CTR.img === img && !CTR.okd.has(img) && !CTR.courbeCale.has(img)) { CTR.courbeCale.add(img); Object.entries(dc).forEach(([i, d]) => { CTR.L[+i] = Math.round((CTR.L[+i] + d) * 100) / 100; }); render(); return; } if (r && r.v && r.v.courbe && CTR.img === img) render(); } });
 }
@@ -4032,7 +4036,7 @@ function loadScript(src) { return new Promise((ok, ko) => { const s = document.c
 function scanBar(p) {
   if (!scanState || scanState.status !== 'lecture') return;
   if (scanState.part) p = (scanState.part[0] + p) / scanState.part[1];
-  scanState.progress = p; const b = document.querySelector('.scan-bar > span'); if (b) b.style.width = Math.round(p * 100) + '%';
+  scanState.progress = p; const b = document.querySelector('.scan-bar > span'); if (b) b.style.transform = `scaleX(${Math.min(1, p)})`;
 }
 async function getOcr() {
   if (ocrWorker) return ocrWorker;
@@ -4727,7 +4731,7 @@ function scanPanel() {
   const st = scanState, done = st.status === 'fini';
   const ph = st.photo ? `<img class="scan-ph" src="${st.photo}" alt="${esc(tr('Ta photo'))}">` : '';
   let msg = '';
-  if (st.status === 'lecture') msg = `<div class="sub">${st.step === 2 ? F('Lecture de plus près… (un peu plus longue la première fois)') : F('Lecture de la carte… (quelques secondes la première fois)')}</div><div class="scan-bar"><span style="width:${Math.round((st.progress || 0) * 100)}%"></span></div>`;
+  if (st.status === 'lecture') msg = `<div class="sub">${st.step === 2 ? F('Lecture de plus près… (un peu plus longue la première fois)') : F('Lecture de la carte… (quelques secondes la première fois)')}</div><div class="scan-bar"><span style="transform:scaleX(${Math.min(1, st.progress || 0)})"></span></div>`;
   else if (st.status === 'ia') msg = `<div class="sub">${esc(tr('L’IA lit la carte…'))}</div>`;
   else if (st.via === 'ia' && st.iaNone) msg = `<div class="sub">${esc(tr(st.iaNone === 'dos' ? 'C’est le dos de la carte : photographie la face.' : st.iaNone === 'scelle' ? 'C’est un produit scellé : cherche-le dans l’onglet Scellés.' : 'L’IA ne trouve pas de carte sur cette photo. Reprends-la plus nette, la carte en entier.'))}</div>`;
   else if (st.status === 'erreur') msg = `<div class="sub">${F('La lecture n’a pas marché. Réessaie avec une photo plus nette, ou tape le nom.')}</div>`;
@@ -7420,7 +7424,7 @@ document.addEventListener('click', e => {
   else if (a === 'vsort') { const y = window.scrollY; verSort = el.dataset.v; render(); window.scrollTo(0, y); }
   else if (a === 'idx') { if (el.dataset.v !== idxTab) IXFLIP = ixPodAvant(); idxTab = el.dataset.v; render(); }
   else if (a === 'ixinfo') ixInfo();
-  else if (a === 'ftab') { ficheTab = el.dataset.v; app.querySelectorAll('.fc-tabs [role="tab"]').forEach(b => b.setAttribute('aria-selected', b === el)); app.querySelectorAll('.fc-panel').forEach(p => { const was = p.hidden; p.hidden = p.id !== 'fp-' + ficheTab; p.classList.toggle('tab-in', was && !p.hidden); }); }
+  else if (a === 'ftab') { const avant = ficheTab; ficheTab = el.dataset.v; app.querySelectorAll('.fc-tabs [role="tab"]').forEach(b => b.setAttribute('aria-selected', b === el)); ficheTabGlisse(avant, ficheTab); }
   else if (a === 'fshare' && window.CallItCherche && !el.dataset.direct) shareChoice(el.dataset.key); // Partager la fiche ou « Je cherche cette carte » (cherche.js)
   else if (a === 'fshare') { const c = BYKEY.get(el.dataset.key), url = 'https://callitcards.com/' + location.hash; if (navigator.share) navigator.share({ title: c ? cardName(c) : 'CallIt!', url }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast(tr('Lien copié')), () => toast(F('Copie impossible'))); }
   else if (a === 'graded1') { gradEd1 = el.dataset.v === '1'; gradeesBloc(EBAY_ANN.get(EBAY_DERNIERE)); }
@@ -7749,37 +7753,83 @@ document.addEventListener('click', e => {
   const im = t && !e.target.closest('.heart') ? t.querySelector('.cimg') : null;
   vtFrom = im ? { im, px: t.querySelector('.px .num, .px b, .price, .tprice'), href: t.getAttribute('href') } : null;
 }, true);
+/* Onglets de la fiche (audit des animations, 13/12/2026) : l'ancien contenu part sur le côté pendant que le nouveau arrive,
+   d'un seul mouvement, dans le sens de l'onglet touché ; rien en transparence. Réglage « moins d'animations » : changement direct. */
+function ficheTabGlisse(de, vers) {
+  const pans = [...app.querySelectorAll('.fc-panel')], pOld = app.querySelector('#fp-' + de), pNew = app.querySelector('#fp-' + vers);
+  const montre = () => pans.forEach(p => { p.hidden = p.id !== 'fp-' + vers; });
+  if (!pOld || !pNew || pOld === pNew || pOld.hidden || calmMotion() || !pOld.animate) return montre();
+  const ordre = [...app.querySelectorAll('.fc-tabs [role="tab"]')].map(b => b.dataset.v), sens = ordre.indexOf(vers) > ordre.indexOf(de) ? 1 : -1;
+  const box = pOld.parentElement, rb = box.getBoundingClientRect(), r = pOld.getBoundingClientRect();
+  if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
+  const clip = box.style.overflowX; box.style.overflowX = 'clip';
+  Object.assign(pOld.style, { position: 'absolute', left: (r.left - rb.left) + 'px', top: (r.top - rb.top) + 'px', width: r.width + 'px', pointerEvents: 'none' });
+  pans.forEach(p => { p.hidden = p !== pNew && p !== pOld; });
+  const o = { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' };
+  const a1 = pOld.animate([{ transform: 'none' }, { transform: `translateX(${-sens * 100}%)` }], o);
+  pNew.animate([{ transform: `translateX(${sens * 100}%)` }, { transform: 'none' }], o);
+  const fin = () => { Object.assign(pOld.style, { position: '', left: '', top: '', width: '', pointerEvents: '' }); box.style.overflowX = clip; montre(); };
+  a1.onfinish = fin; a1.oncancel = fin;
+}
 function pageEnter() { if (window.ogSansFondu) { window.ogSansFondu = false; return; } if (calmMotion()) return; app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); }
 window.addEventListener('hashchange', () => {
-  const r = location.hash.split('?')[0]; navDepth = r === '#/' || r === '' || r === '#' ? 0 : Math.max(0, navDepth + (goingBack ? -1 : 1)); goingBack = false;
+  const r = location.hash.split('?')[0], retour = goingBack; navDepth = r === '#/' || r === '' || r === '#' ? 0 : Math.max(0, navDepth + (goingBack ? -1 : 1)); goingBack = false;
   if (r === '#/centrage' && r !== lastRoute) CTR.mode = 'mesurer'; // « Mesurer le centrage » ; #/analyse pose 'analyser' dans render()
   const changed = r !== lastRoute;
   const go = () => { render(); if (r !== lastRoute) { window.scrollTo(0, 0); lastRoute = r; } };
   const from = vtFrom; vtFrom = null;
   const nomme = (el, n) => { if (el) el.style.viewTransitionName = n; return el; };
-  const ficheEls = () => [document.querySelector('.fiche-img .cimg'), document.querySelector('.fc-price .fc-v')];
+  // Carte de la fiche : la carte 3D sur la nébuleuse quand elle est posée (fiche-3d.js), sinon l'image simple
+  const ficheEls = () => [document.querySelector('.fiche-img.f3d-on .f3d-cible') || document.querySelector('.fiche-img .cimg'), document.querySelector('.fc-price .fc-v')];
+  // Attend que la fiche ait sa carte 3D (0,3 s au plus) : la carte qui vole tombe à sa vraie place, sans saut à l'arrivée
+  const ficheProte = () => new Promise(res => { const t0 = performance.now(); const t = () => { if (document.querySelector('.fiche-img.f3d-on') || performance.now() - t0 > 300 || !document.querySelector('.fiche-img')) res(); else setTimeout(t, 16); }; t(); });
   const visible = el => { if (!el) return false; const b = el.getBoundingClientRect(); return b.bottom > 0 && b.top < innerHeight && b.width > 0; };
   const peut = document.startViewTransition && !calmMotion();
   if (peut && from && document.body.contains(from.im) && r.startsWith('#/carte/')) {
     // Aller : la vignette touchée grandit jusqu'à la grande image, son prix glisse jusqu'à la cote
     nomme(from.im, 'carte'); nomme(from.px, 'cote');
-    document.documentElement.classList.add('vt-fiche');
-    const vt = document.startViewTransition(() => { nomme(from.im, ''); nomme(from.px, ''); go(); const [f, v] = ficheEls(); nomme(f, 'carte'); if (from.px) nomme(v, 'cote'); });
-    vt.finished.finally(() => { ficheEls().forEach(el => nomme(el, '')); document.documentElement.classList.remove('vt-fiche'); });
+    document.documentElement.classList.add('vt-fiche'); document.documentElement.dataset.vtSens = 'd';
+    const vt = document.startViewTransition(() => { nomme(from.im, ''); nomme(from.px, ''); go(); return ficheProte().then(() => { const [f, v] = ficheEls(); nomme(f, 'carte'); if (from.px) nomme(v, 'cote'); }); });
+    vt.finished.finally(() => { ficheEls().forEach(el => nomme(el, '')); document.documentElement.classList.remove('vt-fiche'); delete document.documentElement.dataset.vtSens; });
     vtRetour = { href: from.href, liste: lastRoute };
   } else if (peut && vtRetour && r === vtRetour.liste && document.querySelector('.fiche-img .cimg')) {
     // Retour : la grande image redescend à sa place dans la liste, si la ligne est à l'écran
     const back = vtRetour; vtRetour = null; const [f, v] = ficheEls();
-    nomme(f, 'carte'); nomme(v, 'cote'); document.documentElement.classList.add('vt-fiche');
-    let cible = [];
-    const vt = document.startViewTransition(() => {
-      nomme(f, ''); nomme(v, ''); go();
-      const a = [...document.querySelectorAll('a[href^="#/carte/"]')].find(x => x.getAttribute('href') === back.href), im = a && a.querySelector('.cimg');
-      if (visible(im)) { cible = [nomme(im, 'carte'), nomme(a.querySelector('.px .num, .px b, .price, .tprice'), 'cote')]; }
-    });
-    vt.finished.finally(() => { cible.forEach(el => nomme(el, '')); document.documentElement.classList.remove('vt-fiche'); });
-  } else { if (!r.startsWith('#/carte/')) vtRetour = null; go(); if (changed && r !== '#/signaler') pageEnter(); }
+    // Carte 3D : on pose son image à plat à la même place (une vraie image déjà décodée), c'est elle qui redescend dans la liste
+    const im3 = f && f.classList.contains('f3d-cible') && document.querySelector('.fiche-img .f3d-f img');
+    let plat = null;
+    if (im3) { plat = im3.cloneNode(); Object.assign(plat.style, { width: '100%', height: '100%', objectFit: 'cover', borderRadius: '11px', display: 'block' }); f.appendChild(plat); }
+    const lancer = () => {
+      nomme(f, 'carte'); nomme(v, 'cote'); document.documentElement.classList.add('vt-fiche'); document.documentElement.dataset.vtSens = 'g';
+      let cible = [];
+      const vt = document.startViewTransition(() => {
+        nomme(f, ''); nomme(v, ''); go();
+        const a = [...document.querySelectorAll('a[href^="#/carte/"]')].find(x => x.getAttribute('href') === back.href), im = a && a.querySelector('.cimg');
+        if (visible(im)) { cible = [nomme(im, 'carte'), nomme(a.querySelector('.px .num, .px b, .price, .tprice'), 'cote')]; }
+      });
+      vt.finished.finally(() => { cible.forEach(el => nomme(el, '')); document.documentElement.classList.remove('vt-fiche'); delete document.documentElement.dataset.vtSens; });
+    };
+    if (plat && plat.decode) Promise.race([plat.decode().catch(() => {}), new Promise(r2 => setTimeout(r2, 120))]).then(lancer); else lancer();
+  } else {
+    if (!r.startsWith('#/carte/')) vtRetour = null;
+    // Changement d'écran (audit des animations, 13/12/2026) : plus de page entière en fondu (cartes vues en transparence, image
+    // vide au milieu, flash clair avant les écrans sombres). Le nouvel écran glisse par-dessus l'ancien, sans transparence :
+    // barre du bas = dans le sens de l'onglet, sinon de la droite (et de la gauche pour « Retour »). Sans ça : petit glissé vertical.
+    const sens = changed && r !== '#/signaler' && !window.ogSansFondu ? sensPage(lastRoute, r, retour) : '';
+    if (peut && sens) {
+      const H = document.documentElement; H.classList.add('vt-glisse'); H.dataset.vtSens = sens;
+      const vt = document.startViewTransition(go);
+      vt.finished.finally(() => { H.classList.remove('vt-glisse'); delete H.dataset.vtSens; });
+    } else { go(); if (changed && r !== '#/signaler') pageEnter(); }
+  }
 });
+// Sens du glissé entre deux écrans : 'd' = le nouveau arrive de la droite, 'g' = de la gauche
+const ONGLETS_BAS = ['#/', '#/recherche', '#/salles', '#/collection', '#/salles/moi'];
+function sensPage(de, vers, retour) {
+  const n = x => (x === '' || x === '#' ? '#/' : x), a = ONGLETS_BAS.indexOf(n(de)), b = ONGLETS_BAS.indexOf(n(vers));
+  if (a >= 0 && b >= 0) return b > a ? 'd' : 'g';
+  return retour ? 'g' : 'd';
+}
 
 (async function start() {
   const pre = window.CALLIT_PRE || {};

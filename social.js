@@ -711,6 +711,8 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     // « Pour toi » : les publications des membres d'abord, puis Découvrir sans fin (même si le fil ne se charge pas)
     const suite = V.onglet === 'pour' && window.CallItDecouvrir && (fil.fin || fil.err) ? `<div class="so-suite">${fil.posts.length ? `<p class="so-sep small">${tr('Tu as vu toutes les publications des membres. La suite : des cartes à découvrir.')}</p>` : ''}${window.CallItDecouvrir.html(dessiner, { ordre: ordreDecouvrir })}</div>` : '';
     if (dc) liste = dc.html(dessiner);
+    // Premier chargement (audit des animations, 13/12/2026) : la place du premier post est déjà là, il s'y pose sans pousser la page
+    else if (V.onglet === 'pour' && !fil.posts.length && !fil.fin && !fil.err) liste = `<div class="so-post so-squelette" aria-hidden="true"><div class="sq-tete"><i></i><b></b></div><div class="sq-photo"></div><div class="sq-pied"></div></div><div class="so-encore-p small so-vide">${tr('Chargement…')}</div>` + suite;
     else if (V.onglet === 'pour') liste = fil.posts.map(p => carteSure(p)).join('') + (fil.err && !fil.posts.length ? '' : !fil.fin ? `<div class="so-encore-p small so-vide">${tr('Chargement…')}</div>` : '') + suite;
     else if (fil.err) liste = `<div class="so-vide"><p>${esc(fil.err)}</p><button class="btn" data-so="recharger">${tr('Réessayer')}</button></div>`;
     else if (!fil.posts.length && fil.charge) liste = `<div class="so-vide small">${tr('Chargement…')}</div>`;
