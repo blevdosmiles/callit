@@ -7003,7 +7003,8 @@ function render(keepFocus) {
   else if (r === 'centrage') {
     if (q.get('partage') && 'caches' in window) { // photo reçue par « Partager → CallIt! »
       history.replaceState(null, '', '#/centrage');
-      caches.open('callit-partage').then(c => c.match('photo').then(res => res && res.blob().then(b => { c.delete('photo'); ctrLoad(new File([b], 'photo.jpg', { type: b.type || 'image/jpeg' })); }))).catch(() => {});
+      // Réponse express pour les groupes (reponse-express.js) : mesure toute seule puis « Copier la réponse »
+      caches.open('callit-partage').then(c => c.match('photo').then(res => res && res.blob().then(b => { c.delete('photo'); const f = new File([b], 'photo.jpg', { type: b.type || 'image/jpeg' }); setTimeout(() => window.CallItExpress ? CallItExpress(f) : ctrLoad(f), 0); }))).catch(() => {});
     }
     html = viewCentrage(q); title = 'Centrage · CallIt!';
   }
@@ -7246,4 +7247,5 @@ async function dataChanged(f) {
   }
 }
 // Pour l'appli mobile : ouvrir le centrage avec une image reçue (« Partager → CallIt! » côté Android/iOS)
-window.CallItCentrage = blob => { if (!blob) return; if (location.hash.split('?')[0] !== '#/centrage') location.hash = '#/centrage'; setTimeout(() => ctrLoad(blob instanceof File ? blob : new File([blob], 'photo.jpg', { type: blob.type || 'image/jpeg' })), 50); };
+// Photo reçue des applis (natif.js) : réponse express pour les groupes (reponse-express.js), sinon le centrage habituel
+window.CallItCentrage = blob => { if (!blob) return; if (window.CallItExpress) return CallItExpress(blob); if (location.hash.split('?')[0] !== '#/centrage') location.hash = '#/centrage'; setTimeout(() => ctrLoad(blob instanceof File ? blob : new File([blob], 'photo.jpg', { type: blob.type || 'image/jpeg' })), 50); };
