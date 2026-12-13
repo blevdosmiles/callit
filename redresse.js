@@ -869,7 +869,7 @@
       const G = geo(), cible = () => { const im = document.querySelector('#ctrwrap img'); if (!im || !im.complete || !im.naturalWidth || RD.open) return null;
         const r = im.getBoundingClientRect(); if (!r.width) return null; const fx = MARGIN / (1 + 2 * MARGIN), fy = MARGIN / (RATIO + 2 * MARGIN);
         return { left: r.left + r.width * fx, top: r.top + r.height * fy, width: r.width * (1 - 2 * fx), height: r.height * (1 - 2 * fy) }; };
-      if (A && v && G) A.jouer({ el: v, src: RD.src, w: W, h: H, q: RD.q, S0: coinsEcran(G), pendant: () => apply(true), cible }); else pause().then(() => apply(true)); }
+      if (A && v && G) A.jouer({ el: v, src: RD.src, w: W, h: H, q: RD.q, S0: coinsEcran(G), pendant: () => apply(true), cible, plat: () => CTR.img, marge: MARGIN }); else pause().then(() => apply(true)); }
     else if (a === 'tourne') retourner();
     else if (a === 'skip') apply(false);
     else if (a === 'back') { RD.open = false; RD.back = false; render(); window.scrollTo(0, 0); }

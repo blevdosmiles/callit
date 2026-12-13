@@ -51,49 +51,78 @@
       const w = o.w, h = o.h, Q = o.q.map(([x, y]) => [x * w, y * h]);
       const S0 = o.S0.map(([x, y]) => [x + R.left, y + R.top]);
       const root = document.createElement('div'); root.className = 'rda';
+      const voile = document.createElement('div'); voile.className = 'rda-voile';
       const scene = document.createElement('div'); scene.className = 'rda-scene';
       scene.style.cssText = `left:${R.left}px;top:${R.top}px;width:${R.width}px;height:${R.height}px`;
-      const img = cls => { const i = new Image(); i.className = cls; i.alt = ''; i.src = o.src; i.style.width = w + 'px'; i.style.height = h + 'px'; return i; };
-      const fond = img('rda-fond'), carte = img('rda-carte');
-      carte.style.clipPath = `polygon(${Q.map(([x, y]) => `${x}px ${y}px`).join(',')})`;
-      fond.style.transform = m3d(homog(Q, o.S0)); carte.style.transform = m3d(homog(Q, S0));
-      scene.append(fond); root.append(scene, carte); document.body.append(root);
+      const photo = cls => { const i = new Image(); i.className = cls; i.alt = ''; i.src = o.src; i.style.width = w + 'px'; i.style.height = h + 'px'; return i; };
+      const fond = photo('rda-fond'), carte0 = photo('rda-carte');
+      carte0.style.clipPath = `polygon(${Q.map(([x, y]) => `${x}px ${y}px`).join(',')})`;
+      fond.style.transform = m3d(homog(Q, o.S0)); carte0.style.transform = m3d(homog(Q, S0));
+      scene.append(fond); root.append(voile, scene, carte0); document.body.append(root);
       document.documentElement.classList.add('rda-on');
       let fini = false;
-      const finir = () => { if (fini) return; fini = true; root.classList.add('out'); document.documentElement.classList.remove('rda-on'); setTimeout(() => { root.remove(); fin(); }, 200); };
+      const finir = () => { if (fini) return; fini = true; root.classList.add('out'); document.documentElement.classList.remove('rda-on'); traits('in'); setTimeout(() => { root.remove(); fin(); }, 200); };
       root.addEventListener('pointerdown', e => { e.preventDefault(); finir(); });
-      // 1. le fond s'éteint (transition CSS), puis la vraie remise à plat
-      const te = performance.now(), eteindre = now => { if (fini || vole) return; const v = Math.min(1, (now - te) / 240); fond.style.opacity = 1 - 0.75 * ease(v); if (v < 1) requestAnimationFrame(eteindre); };
-      let vole = false; requestAnimationFrame(eteindre);
-      setTimeout(() => {
-        if (o.pendant) o.pendant();
-        // 2. on attend l'écran suivant et la place de la carte dessus (au plus 2,5 s)
-        const t0 = performance.now();
-        const attendre = () => {
+      // Traits du centrage : cachés pendant le vol, puis ils se tracent une fois la carte posée
+      const traits = k => { const wr = document.getElementById('ctrwrap'); if (!wr) return; wr.classList.toggle('traits-attente', k === 'attente'); if (k === 'in') { wr.classList.remove('traits-in'); void wr.offsetWidth; wr.classList.add('traits-in'); } };
+      // 1. l'écran autour s'efface en douceur, il ne reste que la carte (rien ne bouge pendant la vraie remise à plat)
+      const t0 = performance.now();
+      const avant = now => {
+        if (fini) return; const v = Math.min(1, (now - t0) / 220), e = lisse(v);
+        voile.style.opacity = e; fond.style.opacity = 1 - 0.8 * e;
+        if (v < 1) { requestAnimationFrame(avant); return; }
+        // 2. la vraie remise à plat (écran figé un instant, invisible : rien ne bouge), puis l'écran du centrage
+        setTimeout(() => { if (fini) return; if (o.pendant) o.pendant(); attendre(performance.now()); }, 30);
+      };
+      requestAnimationFrame(avant);
+      const attendre = ta => {
+        const go = () => {
           if (fini) return;
-          const T = o.cible && o.cible();
-          if (T) return voler(T);
-          if (performance.now() - t0 > 2500) return finir();
-          requestAnimationFrame(attendre);
+          const T = o.cible && o.cible(), src = o.plat && o.plat();
+          if (T && src) return preparer(T, src);
+          if (performance.now() - ta > 2500) return finir();
+          requestAnimationFrame(go);
         };
-        requestAnimationFrame(attendre);
-      }, 240);
-      // 3. la carte se met à plat en allant à sa place
-      const voler = T => {
-        const S1 = [[T.left, T.top], [T.left + T.width, T.top], [T.left + T.width, T.top + T.height], [T.left, T.top + T.height]];
-        const A = decompose(S0), B = decompose(S1), D = 620, t1 = performance.now();
-        vole = true; fond.style.opacity = 0.25;
-        const tick = now => {
+        go();
+      };
+      // La carte remise à plat (sans la marge), réduite à la taille de l'écran : légère à déplacer, donc fluide
+      const preparer = (T, src) => {
+        traits('attente');
+        const im = new Image();
+        im.onload = () => {
           if (fini) return;
-          const v = Math.min(1, (now - t1) / D), e = ease(v);
-          carte.style.transform = m3d(homog(Q, mix(A, B, e))); scene.style.opacity = 1 - Math.min(1, v / 0.7);
-          carte.style.filter = `drop-shadow(0 ${(14 * Math.sin(Math.PI * v)).toFixed(1)}px ${(22 * Math.sin(Math.PI * v)).toFixed(1)}px rgba(0,0,0,${(0.35 * Math.sin(Math.PI * v)).toFixed(2)}))`;
-          if (v < 1) requestAnimationFrame(tick); else { fini = true; document.documentElement.classList.remove('rda-on'); root.remove(); fin(); }
+          const mx = Math.round(im.naturalWidth * (o.marge || 0) / (1 + 2 * (o.marge || 0))), cw = im.naturalWidth - 2 * mx, ch = Math.round(im.naturalHeight - 2 * mx);
+          const r = window.devicePixelRatio || 1, k = Math.min(1, (T.width * r * 1.25) / cw), c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(cw * k)); c.height = Math.max(1, Math.round(ch * k));
+          c.getContext('2d').drawImage(im, mx, mx, cw, ch, 0, 0, c.width, c.height);
+          c.className = 'rda-plat'; const cr = [[0, 0], [c.width, 0], [c.width, c.height], [0, c.height]];
+          c.style.transform = m3d(homog(cr, S0)); root.append(c); carte0.remove();
+          voler(T, c, cr);
+        };
+        im.onerror = finir; im.src = src;
+      };
+      // 3. la carte se redresse en glissant jusqu'à sa place ; l'écran du centrage apparaît autour d'elle
+      const voler = (T, c, cr) => {
+        const S1 = [[T.left, T.top], [T.left + T.width, T.top], [T.left + T.width, T.top + T.height], [T.left, T.top + T.height]];
+        const A = decompose(S0), B = decompose(S1), D = 680; let t1 = 0;
+        const tick = now => {
+          if (fini) return; if (!t1) t1 = now;
+          const v = Math.min(1, (now - t1) / D), e = glisse(v);
+          c.style.transform = m3d(homog(cr, mix(A, B, e)));
+          scene.style.opacity = 1 - Math.min(1, v / 0.35); voile.style.opacity = 1 - lisse(Math.min(1, v / 0.75));
+          if (v < 1) requestAnimationFrame(tick);
+          else { fini = true; document.documentElement.classList.remove('rda-on'); traits('in'); root.remove(); fin(); }
         };
         requestAnimationFrame(tick);
       };
     });
   }
+  // Courbes de vitesse : départ franc et arrivée très douce (comme les applis du téléphone), sans à-coup
+  const lisse = t => t * t * (3 - 2 * t);
+  const bezier = (x1, y1, x2, y2) => t => { // courbe CSS cubic-bezier, résolue par dichotomie
+    const f = (a, b, u) => 3 * a * u * (1 - u) * (1 - u) + 3 * b * u * u * (1 - u) + u * u * u;
+    let lo = 0, hi = 1, u = t; for (let i = 0; i < 22; i++) { u = (lo + hi) / 2; if (f(x1, x2, u) < t) lo = u; else hi = u; } return f(y1, y2, u); };
+  const glisse = bezier(0.3, 0.7, 0.2, 1);
   /* ---------- Ce que l'appli voit sur la photo (13/12/2026) ----------
      Mesures faites sur la photo elle-même, jamais inventées : luminosité moyenne de la carte, tache de reflet (pixels blancs
      brûlés d'un seul tenant ; un holo pailleté fait des points, pas une tache), netteté (variance du laplacien). Seuils réglés
