@@ -170,6 +170,7 @@
         else if ((net && !incertaine) || sansTexte || !lecteurPret) onText('', false, im);
         else {
           const text = await lireLangue(cv, im);
+          if (V.on && isScan()) im = await fortBorne(fr, im, text);
           if (V.on && isScan()) onText(text, false, im);
         }
       } catch (e) { V.hint = 'Lecture impossible pour l’instant. Réessaie dans un instant.'; drawHint(); await wait(1200); }
@@ -221,6 +222,23 @@
     } catch (e) { /* on garde le dessin seul */ }
     return im;
   }
+
+  /* Le dessin hésite, mais le texte lu désigne quelques cartes par deux indices (nom, attaque rare, n° du Pokédex) : on lit
+     leur numéro en bas de la carte (« 115/162 ») pour choisir. Metagross italienne dans une pochette de classeur (13/12/2026) :
+     « Meteorpugno » et « 0376 » lus, quatre Metagross possibles, le numéro les départage. */
+  async function parFort(src, im, text) {
+    if (typeof scanCode !== 'function' || !text) return im;
+    const mt = matchScan(text);
+    if (mt.sure || !mt.fort || mt.fort.length < 2 || mt.fort.length > 12) return im;
+    if (typeof fuseScan === 'function' && fuseScan(mt, im).sure) return im;
+    try {
+      const blob = src instanceof Blob ? src : await new Promise(ok => src.toBlob(ok, 'image/jpeg', 0.92));
+      const c = blob && await scanCode(blob, mt.fort, { large: 1200, souple: true });
+      if (c) return { how: 'code', list: [{ c, d: 0 }], group: [c], sure: true, best: 0, gap: 99, code: true };
+    } catch (e) { /* on garde le dessin */ }
+    return im;
+  }
+  const fortBorne = (src, im, text) => sansTexte ? Promise.resolve(im) : borne(parFort(src, im, text), 6000, 'code', im);
 
   /* ---------- Une lecture → une carte ajoutée (ou un conseil) ---------- */
   // Mots imprimés sur toutes les cartes d'une langue (faiblesse, retraite…) : ils trahissent la langue même quand le nom
@@ -329,10 +347,17 @@
     if (im && im.how === 'carte' && im.best <= CallItEmpreinte.SURE_MAX) xs = im.sure ? im.group.slice() : im.list.filter(x => x.d <= im.best + 4).map(x => x.c);
     // + les réimpressions au même dessin sans image (M2a, MC…), que le dessin seul ne voit pas (30/11/2026)
     if (typeof scanSoeurs === 'function') xs = [...xs, ...scanSoeurs(xs)];
+    // Cartes désignées par deux indices lus (nom, attaque rare, n° du Pokédex) : devant celles d'un dessin qui hésite
+    // (Metagross italienne en pochette, 13/12/2026 : six cartes au hasard proposées, la bonne absente)
+    // Dessin flou (au-delà de 40) : les cartes d'une attaque rare lue passent aussi devant
+    const flou = !im || (!im.sure && im.best > 40), atkLue = flou && m.atk ? m.results.filter(c => (m.atk.get(c) || 0) >= 3).slice(0, 4) : [];
+    const fort = (m.fort || []).slice(0, 4);
+    if (!(im && im.sure)) xs = [...fort, ...atkLue, ...xs];
     xs = [...new Set([...xs, ...m.results.slice(0, 4)])].filter(c => !c.x && (!c.langs.length || visibleLangs(c).length));
     // Kana ou kanji lus : carte japonaise, même si quelques lettres latines ont été lues aussi (30/11/2026)
     const kana = /[\u3040-\u30ff\u4e00-\u9faf]{2}/.test(String(text || ''));
-    const west = !kana && WEST_WORDS.test(norm(text || '')), reg = SS.lang ? (ASIA.has(SS.lang) ? 'ja' : 'en') : kana ? 'ja' : west ? 'en' : (String(text || '').trim() ? 'ja' : '');
+    // Attaque d'une carte occidentale lue (« Meteorpugno ») : carte occidentale, même sans « Debolezza » lu
+    const west = !kana && (WEST_WORDS.test(norm(text || '')) || [...fort, ...atkLue].some(c => c.set && c.set.reg === 'en')), reg = SS.lang ? (ASIA.has(SS.lang) ? 'ja' : 'en') : kana ? 'ja' : west ? 'en' : (String(text || '').trim() ? 'ja' : '');
     if (reg) xs.sort((a, b) => (b.set.reg === reg) - (a.set.reg === reg));
     // les sets de la session d'abord (album rangé par set)
     { const ss = setsSession(); if (ss.size) xs.sort((a, b) => (ss.get(b.set.id) || 0) - (ss.get(a.set.id) || 0)); }
@@ -447,7 +472,7 @@
     const im = await drawing(f).then(im => im && im.sure && (im.group.length > 1 || (typeof scanSoeurs === 'function' && scanSoeurs(im.group).length)) ? codeBorne(f, im) : im);
     const net = im && im.sure && im.group.length === 1 && im.best <= 36 && im.gap >= 20;
     const text = (net && !langueIncertaine(im)) || sansTexte ? '' : await lireLangue(await prepImage(f), im);
-    return { im, text };
+    return { im: await fortBorne(f, im, text), text };
   }
   async function fromPhotos(files) {
     files = [...files].filter(f => /^image\//.test(f.type || 'image/'));

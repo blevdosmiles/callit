@@ -285,7 +285,21 @@
     const sure = list[0].d <= (grid ? GRID_MAX : SURE_MAX) && gap >= (grid ? GRID_GAP : SURE_GAP);
     // Dessin vraiment loin de tout (rien de net, pas une carte) : il ne sert qu'à départager ce que le texte a trouvé
     const weak = !sure && list[0].d > (grid ? GRID_MAX : SURE_MAX);
-    return { list, group: group.map(x => x.c), sure, weak, best: list[0].d, gap, how: cp.how };
+    const res = { list, group: group.map(x => x.c), sure, weak, best: list[0].d, gap, how: cp.how };
+    // Gardé (non énumérable) pour proche() : l'empreinte de la carte repérée
+    if (cp.how === 'carte') Object.defineProperty(res, '_q', { value: { qs, g }, enumerable: false });
+    return res;
+  }
+  /* Distance du dessin de la carte repérée à quelques cartes précises (celles que le texte lu désigne). Sert quand le dessin
+     seul hésite entre des cartes au hasard mais que le texte ne laisse que quelques cartes : le dessin les départage.
+     Seulement quand la carte a été repérée sur la photo (sans repérage, chercher un cadre pour chaque carte trouve toujours
+     un cadre qui lui ressemble un peu : essayé le 13/12/2026, la Metagross italienne n'en sortait pas). Map(carte → distance) ou null. */
+  function proche(im, cards) {
+    const o = im && im._q; if (!o || !cards || !cards.length) return null;
+    const ix = IDXS.get(o.g); if (!ix || jeu() !== o.g) return null;
+    const out = new Map();
+    for (const c of cards) { const i = rangDe(ix, c.key); if (i == null) continue; let d = Infinity; for (const q of o.qs) d = Math.min(d, dist(q, ix.H, i)); out.set(c, d); }
+    return out.size ? out : null;
   }
   /* Chercher la carte dans une image où le repérage a échoué ou s'est trompé (« Lire le live », 10/12/2026 : la main du
      vendeur, une toploader ou un boîtier cassent les bords). Banc d'essai : avec les vrais coins, le dessin reconnaît la carte
@@ -341,12 +355,15 @@
   /* Deux cartes au même dessin (réimpression, autre langue) ? Index du jeu déjà chargé ; null si on ne sait pas.
      Sert au vote de « Lire le live » (bulle.js) : les lectures d'une même carte sous deux éditions comptent ensemble. */
   const rangs = new Map();
+  function rangDe(ix, key) {
+    let r = rangs.get(ix); if (!r) { r = new Map(); ix.keys.forEach((k, i) => r.set(k, ix.m ? null : i)); if (ix.keysOf) ix.keysOf.forEach((ks, i) => ks.forEach(k => r.set(k, i))); rangs.set(ix, r); }
+    return r.get(key);
+  }
   function memeDessin(a, b) {
     if (a === b) return true;
     const ix = IDXS.get(jeu()); if (!ix) return null;
-    let r = rangs.get(ix); if (!r) { r = new Map(); ix.keys.forEach((k, i) => r.set(k, ix.m ? null : i)); if (ix.keysOf) ix.keysOf.forEach((ks, i) => ks.forEach(k => r.set(k, i))); rangs.set(ix, r); }
-    const i = r.get(a), j = r.get(b); if (i == null || j == null) return null;
+    const i = rangDe(ix, a), j = rangDe(ix, b); if (i == null || j == null) return null;
     return dist(Uint32Array.from(ix.H.subarray(i * 6, i * 6 + 6)), ix.H, j) <= SAME;
   }
-  window.CallItEmpreinte = Object.assign({}, CORE, { load, match, chercher, cardPixels, memeDessin, SURE_MAX, SURE_GAP, SAME, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
+  window.CallItEmpreinte = Object.assign({}, CORE, { load, match, chercher, cardPixels, memeDessin, proche, SURE_MAX, SURE_GAP, SAME, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
 })(typeof self !== 'undefined' ? self : this);
