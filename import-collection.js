@@ -432,13 +432,22 @@
     ['Collectr', 'Profil, puis Exporter la collection (Collectr Pro) : tu reçois un fichier CSV.'],
     ['Dex', 'Réglages, Données, puis Exporter la collection (Dex+) : un fichier CSV.'],
     ['Cardmarket', 'Stock, puis Exporter : un fichier CSV avec le numéro Cardmarket de chaque carte.'],
+    ['TCGplayer', 'Exporte ta collection en fichier CSV depuis TCGplayer, puis choisis ce fichier ici.'],
+    ['ManaBox', 'Exporte ta collection en fichier CSV depuis ManaBox, puis choisis ce fichier ici.'],
     ['Ton tableur', 'Une ligne par carte, avec au moins le nom, et si possible le set et le numéro.']
   ];
   /* ---------- « Envoie-nous le problème » (13/12/2026, Jérémie : « si l'import marche pas, propose de nous envoyer les bugs ») ----------
      Rien ne part sans son geste. Table « retours » (kind « bug », texte commençant par « Import pas réussi ») : titres des colonnes,
      les 4 premières lignes du fichier et les lignes pas reconnues, jamais le reste de la collection. */
   function souci(motif) { E.souci = motif; if (E.etape === 'source' || E.etape === 'nom') setTimeout(rendre, 0); }
-  const lienSouci = q => `<p class="sub ic-note ic-souci">${e(T(q))} <button type="button" class="lien" data-ic="souci">${e(T('Envoie-nous le problème'))}</button></p>`;
+  // petit dessin à nous (13/12/2026, Jérémie : « un petit meme pour dire qu'il y a un problème ») : une carte qui agite le drapeau blanc
+  const OUPS = `<svg class="ic-oups-svg" viewBox="0 0 72 72" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M52 40 L60 8"/><path d="M60 8 C66 10 68 6 72 9 L69 21 C65 18 63 22 57 20 Z" fill="var(--ic-drapeau, #fff)"/>
+    <g transform="rotate(-8 30 42)"><rect x="12" y="18" width="34" height="48" rx="5" fill="var(--surface, #fff)"/><rect x="16" y="22" width="26" height="40" rx="3" stroke="var(--gain)" stroke-width="1.6"/>
+    <path d="M22 37 l5 4 M27 37 l-5 4 M33 37 l5 4 M38 37 l-5 4"/><path d="M23 52 c3 -3 9 -3 12 0"/><path d="M44 30 c2 3 2 5 0 6 c-2 -1 -2 -3 0 -6 z" fill="var(--gain)" stroke="none"/></g>
+    <path d="M44 46 L53 41"/></svg>`;
+  const lienSouci = (q, gros) => gros ? `<div class="ic-oups"><span class="ic-oups-img">${OUPS}</span><span class="ic-t"><b>${e(T('Ce fichier nous résiste'))}</b><span class="sub">${e(T(q))} <button type="button" class="lien" data-ic="souci">${e(T('Envoie-nous le problème'))}</button></span></span></div>`
+    : `<p class="sub ic-note ic-souci">${e(T(q))} <button type="button" class="lien" data-ic="souci">${e(T('Envoie-nous le problème'))}</button></p>`;
   function envoyerSouci() {
     const d = document.createElement('dialog'); d.className = 'sheet';
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${e(T('Envoie-nous le problème'))}</b>
@@ -471,7 +480,7 @@
   }
   function vueSource() {
     return `<div class="pad ic">
-      <p class="sub ic-intro">${e(T('Récupère ta collection d’une autre appli ou de ton tableur, en une fois.'))}</p>
+      ${E.souci ? lienSouci('On regarde pourquoi si tu nous l’envoies.', true) : E.appli && AIDE.some(x => x[0] === E.appli) ? `<div class="ic-bloc ic-appli"><div class="ic-l ic-col"><div class="ic-t"><b>${e(T(E.appli === 'Ton tableur' ? 'Depuis ton tableur' : 'Depuis {0}', E.appli))}</b><span class="sub">${e(T(AIDE.find(x => x[0] === E.appli)[1]))}</span></div></div></div>` : `<p class="sub ic-intro">${e(T('Récupère ta collection d’une autre appli ou de ton tableur, en une fois.'))}</p>`}
       <div class="ic-bloc">
         <div class="ic-l"><div class="ic-t"><b>${e(T('Un fichier Excel ou CSV'))}</b><span class="sub">${e(APPS.filter(a => a !== 'PriceCharting').join(', '))}${e(T(', ton tableur…'))}</span></div><label class="btn primary ic-fich">${e(T('Choisir un fichier'))}<input type="file" accept=".csv,.tsv,.txt,.xlsx,.json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-ic-fichier></label></div>
         <div class="ic-l ic-col"><div class="ic-t"><b>${e(T('Le lien de ta collection PriceCharting'))}</b><span class="sub">${e(T('Elle doit être publique. On lit tes cartes, pas leurs prix.'))}</span></div>
@@ -479,7 +488,6 @@
         <div class="ic-l ic-col"><div class="ic-t"><b>${e(T('Un tableau copié'))}</b><span class="sub">${e(T('Copie les lignes dans Excel ou Google Sheets, puis colle-les ici.'))}</span></div>
           <textarea id="ic-colle" class="fld ic-colle" rows="3" placeholder="${e(T('Nom ⇥ Set ⇥ Numéro ⇥ Quantité'))}">${e(E.colle || '')}</textarea><div><button type="button" class="btn" data-ic="colle">${e(T('Lire le tableau'))}</button></div></div>
       </div>
-      ${E.souci ? lienSouci('L’import ne marche pas ?') : ''}
       <details class="ic-aide"><summary>${e(T('Comment récupérer ma collection ?'))}</summary>${AIDE.map(([a, t]) => `<p><b>${e(a)}</b> · ${e(T(t))}</p>`).join('')}</details>
     </div>`;
   }
@@ -496,7 +504,7 @@
       <h2 class="ic-h"><label for="ic-nom">${e(T('Comment veux-tu appeler cet import ?'))}</label></h2>
       <input id="ic-nom" class="fld" maxlength="28" autocomplete="off" value="${e(E.nom || '')}">
       <p class="sub ic-note">${e(T('Ce nom te sert à retrouver ces cartes, ou à annuler l’import.'))}</p>
-      ${E.souci ? lienSouci('L’import ne marche pas ?') : ''}
+      ${E.souci ? lienSouci('On regarde pourquoi si tu nous l’envoies.', true) : ''}
       ${mapping}
     </div>
     <div class="mc-pied ic-pied"><span class="sub">${e(T(n === 1 ? '1 ligne à lire' : '{0} lignes à lire', n))}</span><button type="button" class="btn primary" data-ic="charger">${e(T('Charger les cartes'))}</button></div>`;
@@ -602,7 +610,7 @@
     const l = imports().filter(aImp); if (!l.length) return '';
     return `<div class="ic-faits">${l.slice(0, 5).map(im => `<div class="ic-fait"><span class="ic-t"><b>${e(im.nom)}</b><span class="sub">${e(T('{0} cartes · le {1}', collection.filter(it => it.imp === im.id).reduce((s, it) => s + (it.qty || 1), 0), im.date.split('-').reverse().slice(0, 2).join('/')))}</span></span><button type="button" class="lien" data-icx="${e(im.id)}">${e(T('Annuler l’import'))}</button></div>`).join('')}</div>`;
   }
-  document.addEventListener('click', ev => { const t = ev.target.closest('[data-icx]'); if (t) { const d = t.closest('dialog'); if (d) d.close(); annuler(t.dataset.icx); } const x = ev.target.closest('[data-act="export-csv"]'); if (x) exporterCSV(); if (ev.target.closest('[data-act="import-nouveau"]')) reset(); });
+  document.addEventListener('click', ev => { const t = ev.target.closest('[data-icx]'); if (t) { const d = t.closest('dialog'); if (d) d.close(); annuler(t.dataset.icx); } const x = ev.target.closest('[data-act="export-csv"]'); if (x) exporterCSV(); const nv = ev.target.closest('[data-act="import-nouveau"]'); if (nv) { reset(); if (nv.dataset.appli) E.appli = nv.dataset.appli; } });
 
   window.CallItImport = { view, reset: () => reset(), listeImports, exporterCSV, _test: { lireCSV, lireXLSX, colonnes, versLignes, ligneLibre, trouver: l => trouver(l, indexer()), etatDe, langueDe } };
 })();
