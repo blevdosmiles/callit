@@ -1425,7 +1425,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
   const TRAIT_TXT = {
     pli: { fr: 'pli léger, vu en comparant avec l’image officielle', en: 'light crease, found by comparing with the official image', it: 'piega leggera, vista confrontando con l’immagine ufficiale', es: 'pliegue leve, visto al comparar con la imagen oficial', de: 'leichter Knick, beim Vergleich mit dem offiziellen Bild gefunden' },
     rayure: { fr: 'rayure, vue en comparant avec l’image officielle', en: 'scratch, found by comparing with the official image', it: 'graffio, visto confrontando con l’immagine ufficiale', es: 'rayado, visto al comparar con la imagen oficial', de: 'Kratzer, beim Vergleich mit dem offiziellen Bild gefunden' },
-    cheveu: { fr: 'cheveu ou poussière sur la carte (pas un défaut) : essuie et reprends la photo', en: 'hair or dust on the card (not a defect): wipe it and retake the photo', it: 'capello o polvere sulla carta (non è un difetto): pulisci e rifai la foto', es: 'pelo o polvo sobre la carta (no es un defecto): límpiala y repite la foto', de: 'Haar oder Staub auf der Karte (kein Mangel): abwischen und neu fotografieren' },
+    cheveu: { fr: 'poil, cheveu ou poussière sur la carte (pas un défaut) : essuie et reprends la photo', en: 'hair or dust on the card (not a defect): wipe it and retake the photo', it: 'capello o polvere sulla carta (non è un difetto): pulisci e rifai la foto', es: 'pelo o polvo sobre la carta (no es un defecto): límpiala y repite la foto', de: 'Haar oder Staub auf der Karte (kein Mangel): abwischen und neu fotografieren' },
     doigt: { fr: 'un doigt sur un bord (vu en comparant avec l’image officielle)', en: 'a finger on an edge (found by comparing with the official image)', it: 'un dito su un bordo (visto confrontando con l’immagine ufficiale)', es: 'un dedo en un borde (visto al comparar con la imagen oficial)', de: 'ein Finger am Rand (beim Vergleich mit dem offiziellen Bild gefunden)' },
     court: { pli: { fr: 'pli léger', en: 'light crease', it: 'piega leggera', es: 'pliegue leve', de: 'leichter Knick' }, rayure: { fr: 'rayure', en: 'scratch', it: 'graffio', es: 'rayado', de: 'Kratzer' } },
   };
@@ -1446,9 +1446,9 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
   function traitsAppliquer(j, L, res) {
     if (!res || !j || typeof j !== 'object') return null;
     const { t, cats } = res, lang = (typeof UI === 'string' && TRAIT_TXT.pli[UI]) ? UI : 'fr', vus = { pli: [], rayure: [] };
-    // Règle fixe (Jérémie, 13/12/2026 : « un pli a une forme régulière ou du moins continue ») : un « pli » dont le trait
-    // ondule d'après la mesure du programme est compté comme un cheveu, quoi qu'en dise l'IA
-    for (const c of cats) { const tr = t.traits.find(x => x.n === c.n); if (c.cat === 'pli' && tr && tr.ond > (CallItTraits.ONDULE || 2.5)) c.cat = 'cheveu'; if (tr && vus[c.cat]) vus[c.cat].push(tr); }
+    // Règles fixes (Jérémie, 13/12/2026 : « un pli a une forme régulière ou du moins continue », puis « c'est un poil ») : un
+    // « pli » qui ondule, ou court et loin de tout bord, d'après les mesures du programme, compte comme un cheveu ou un poil
+    for (const c of cats) { const tr = t.traits.find(x => x.n === c.n); if (c.cat === 'pli' && tr && CallItTraits.pliPossible && !CallItTraits.pliPossible(tr)) c.cat = 'cheveu'; if (tr && vus[c.cat]) vus[c.cat].push(tr); }
     const place = tr => ({ x: L[0] + tr.x * (L[3] - L[0]) / 100, y: L[4] + tr.y * (L[7] - L[4]) / 100, taille: Math.max(2, tr.l * (L[3] - L[0]) / 200) });
     const ajoute = cat => vus[cat].forEach(tr => {
       (j.defauts = Array.isArray(j.defauts) ? j.defauts : []).unshift(TRAIT_TXT[cat][lang]);

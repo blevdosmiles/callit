@@ -201,8 +201,13 @@ Regarde d'abord la forme du trait sur la photo (régulière ou ondulée, où il 
 
   // Seuil de forme : au-delà de 2,5 px d'écart moyen à une courbe douce, le trait ondule (Gengar plié : 0,3 à 0,5)
   const ONDULE = 2.5;
+  // Un pli vient d'une carte pliée : il touche un bord (ou coupe un coin) ou il est long. Un trait court qui commence et
+  // s'arrête au milieu de la carte est un poil ou un cheveu (Gengar du groupe Facebook : 4,4 % de la largeur, à 24 % du bord ;
+  // Jérémie, 13/12/2026 : « je pense quand même que c'est un poil »).
+  const PLI_LONG = 15, PLI_BORD = 3;
+  const pliPossible = t => t.ond <= ONDULE && (t.bord < PLI_BORD || t.l >= PLI_LONG);
   // Les mesures du programme, données à l'IA avec la planche : elle n'a pas à deviner la forme ni le bord
-  const mesures = traits => '\nMesures du programme (fiables) :\n' + traits.map(t => `- trait ${t.n} : forme ${t.ond > ONDULE ? 'ondulée' : 'régulière'}, épaisseur ${t.ep > 0.5 ? 'qui varie' : 'à peu près constante'}, ${t.bord < 3 ? 'touche un bord de la carte' : 'ne touche aucun bord'}.`).join('\n');
+  const mesures = traits => '\nMesures du programme (fiables) :\n' + traits.map(t => `- trait ${t.n} : forme ${t.ond > ONDULE ? 'ondulée' : 'régulière'}, épaisseur ${t.ep > 0.5 ? 'qui varie' : 'à peu près constante'}, longueur ${t.l} % de la largeur de la carte, ${t.bord < PLI_BORD ? 'touche un bord de la carte' : 'ne touche aucun bord'}.`).join('\n');
 
-  window.CallItTraits = { chercher, QUESTION, mesures, ONDULE };
+  window.CallItTraits = { chercher, QUESTION, mesures, ONDULE, pliPossible };
 })();
