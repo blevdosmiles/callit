@@ -94,25 +94,31 @@
 
   /* ---------- Comprendre les colonnes ---------- */
   const CHAMPS = [
-    ['nom', 'Carte', ['name', 'cardname', 'productname', 'card', 'nom', 'nomdelacarte', 'carte', 'nome', 'nombre', 'product', 'item', 'title', 'karte', 'kartenname', 'englishname', 'nameen']],
+    ['nom', 'Carte', ['name', 'cardname', 'productname', 'card', 'nom', 'nomdelacarte', 'carte', 'nome', 'nombre', 'product', 'item', 'title', 'karte', 'kartenname', 'englishname', 'nameen', 'pokemon', 'nomdupokemon', 'cartepokemon', 'macarte', 'nomcarte', 'designation', 'libelle']],
     ['set', 'Set', ['set', 'setname', 'expansion', 'expansionname', 'edition', 'extension', 'serie', 'series', 'console', 'consolename', 'espansione', 'expansion name', 'setcode', 'edicion']],
-    ['num', 'Numéro', ['number', 'cardnumber', 'no', 'num', 'numero', 'collectornumber', 'nr', 'nummer', 'setnumber', 'cardno', 'numerocarte', 'n']],
-    ['qte', 'Quantité', ['quantity', 'qty', 'count', 'quantite', 'quantita', 'cantidad', 'anzahl', 'amount', 'copies', 'nb', 'exemplaires', 'havequantity', 'totalquantity']],
-    ['etat', 'État', ['condition', 'etat', 'cond', 'stato', 'estado', 'zustand', 'conditionname']],
-    ['note', 'Gradée', ['grade', 'graded', 'gradingcompany', 'grader', 'gradation', 'grading']],
+    ['num', 'Numéro', ['number', 'cardnumber', 'no', 'num', 'numero', 'collectornumber', 'nr', 'nummer', 'setnumber', 'cardno', 'numerocarte', 'n', 'numerodecarte', 'cardnumero', 'numero', 'numerodanslaserie']],
+    ['qte', 'Quantité', ['quantity', 'qty', 'count', 'quantite', 'quantita', 'cantidad', 'anzahl', 'amount', 'copies', 'nb', 'exemplaires', 'havequantity', 'totalquantity', 'combien', 'nbexemplaires', 'quantitepossedee', 'stock', 'qte', 'qt']],
+    ['etat', 'État', ['condition', 'etat', 'cond', 'etatdelacarte', 'qualite', 'stato', 'estado', 'zustand', 'conditionname']],
+    ['note', 'Gradée', ['grade', 'graded', 'gradingcompany', 'grader', 'gradation', 'grading', 'gradee', 'notepsa', 'gradeepar', 'slab']],
     ['langue', 'Langue', ['language', 'langue', 'lang', 'lingua', 'idioma', 'sprache']],
     ['rev', 'Reverse', ['foil', 'isfoil', 'reverse', 'reverseholo', 'holo', 'finish', 'printing', 'variant', 'version', 'isreverseholo']],
     ['paye', 'Prix payé', ['purchaseprice', 'pricepaid', 'prixdachat', 'cost', 'costbasis', 'paid', 'prixpaye', 'acquisto', 'prezzodiacquisto', 'buyprice', 'averagecostpaid', 'precio de compra', 'preciodecompra', 'einkaufspreis']],
     ['cm', 'N° Cardmarket', ['idproduct', 'cardmarketid', 'cardmarketproductid', 'cmid']]
   ];
   // indice de colonne de chaque champ (−1 : absent) d'après la ligne d'en-tête
+  // « Card # », « N° », « Nº de carte » : le signe veut dire numéro (plat() l'efface)
+  const titre = x => plat(String(x == null ? '' : x).replace(/\bn[°º]|#|№/gi, ' numero '));
   function colonnes(tete) {
-    const h = tete.map(plat), m = {};
+    const h = tete.map(titre), m = {}, pris = new Set();
+    // 1) titres exacts d'abord, 2) puis titres qui contiennent un des mots (« Nom de la carte », « Prix d'achat (€) »)
+    for (const [k, , mots] of CHAMPS) { const ok = mots.map(plat); m[k] = h.findIndex(x => ok.includes(x)); if (m[k] >= 0) pris.add(m[k]); }
     for (const [k, , mots] of CHAMPS) {
-      const ok = mots.map(plat);
-      let i = h.findIndex(x => ok.includes(x));
-      if (i < 0 && k !== 'num' && k !== 'note') i = h.findIndex(x => x && ok.some(w => w.length > 3 && x.includes(w)));
-      m[k] = i;
+      if (m[k] >= 0 || k === 'note') continue;
+      const ok = mots.map(plat).filter(w => w.length > 3);
+      m[k] = h.findIndex((x, j) => x && !pris.has(j) && ok.some(w => x.includes(w))
+        && !(k === 'nom' && /numero|number|set|serie|extension|langue|language/.test(x))
+        && !(k === 'num' && /cardmarket|tcgplayer|idproduct/.test(x)));
+      if (m[k] >= 0) pris.add(m[k]);
     }
     if (m.note === m.etat) m.note = -1;
     return m;
@@ -144,7 +150,7 @@
     const v = (r, k) => (m[k] >= 0 ? String(r[m[k]] || '').trim() : '');
     return rangs.map(r => {
       let nom = v(r, 'nom'), num = v(r, 'num');
-      if (!num) { const x = nom.match(/^(.*?)\s*[#№]\s*([A-Za-z0-9-]+)\s*$/); if (x) { nom = x[1]; num = x[2]; } } // « Charizard #4 »
+      if (!num) { const x = nom.match(/^(.*?)\s*[#№]\s*([A-Za-z0-9-]+)\s*$/) || nom.match(/^(.*\S)\s+([A-Za-z]{0,4}\d{1,4})\s*\/\s*[A-Za-z]{0,4}\d{1,4}\s*$/); if (x) { nom = x[1]; num = x[2]; } } // « Charizard #4 », « Pikachu 25/165 »
       const q = parseInt(v(r, 'qte').replace(/[^\d]/g, ''), 10);
       return { nom, num, set: v(r, 'set'), qte: q > 0 ? Math.min(999, q) : 1, etat: v(r, 'etat'), note: v(r, 'note'), langue: v(r, 'langue'), rev: v(r, 'rev'), paye: v(r, 'paye'), cm: v(r, 'cm') };
     }).filter(l => l.nom || l.cm);
@@ -158,7 +164,7 @@
     if (g) { const nom = { psa: 'PSA', cgc: 'CGC', bgs: 'BGS', beckett: 'BGS', pca: 'PCA', 'ap grading': 'AP Grading' }[g[1]] || 'Autre'; return { cond: 'NM', grader: nom, grade: (g[2] || '').replace(',', '.') }; }
     const p = plat(etat);
     const cond = /^(mt|mint|m|gemmint|neuf)$/.test(p) ? 'MT' : /^(nm|nearmint|nmmint|ungraded|loose|raw|brut|brute|quasineuf|nuovo)/.test(p) || !p ? 'NM'
-      : /^(ex|excellent|lightlyplayed|lp|slightlyplayed|sp|tresbonetat)/.test(p) ? (/^(lp|lightly|slightly|sp)/.test(p) ? 'LP' : 'EX')
+      : /^(ex|excellent|lightlyplayed|lp|slightlyplayed|sp|tresbon)/.test(p) ? (/^(lp|lightly|slightly|sp)/.test(p) ? 'LP' : 'EX')
       : /^(gd|good|bon|bonetat|buono)/.test(p) ? 'GD' : /^(pl|played|moderatelyplayed|mp|joue)/.test(p) ? 'PL'
       : /^(po|poor|damaged|dmg|hp|heavilyplayed|abime)/.test(p) ? 'PO' : 'NM';
     return { cond, grader: '', grade: '' };
@@ -289,16 +295,17 @@
 
   async function chargerFichier(f) {
     if (!f) return;
-    if (f.size > 25e6) { toast(T('Ce fichier est trop gros (25 Mo au plus).')); return; }
     const nom = f.name || 'fichier';
+    E.essai = { fichier: nom.slice(0, 120), taille: f.size, type: f.type || '' };
+    if (f.size > 25e6) { souci('fichier trop gros'); toast(T('Ce fichier est trop gros (25 Mo au plus).')); return; }
     try {
       let rangs;
       if (/\.xlsx$/i.test(nom) || f.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') rangs = await lireXLSX(await f.arrayBuffer());
-      else if (/\.(xls|numbers|ods)$/i.test(nom)) { toast(T('Enregistre ce fichier en .xlsx ou en .csv, puis réessaie.')); return; }
+      else if (/\.(xls|numbers|ods)$/i.test(nom)) { souci('format ' + nom.split('.').pop()); toast(T('Enregistre ce fichier en .xlsx ou en .csv, puis réessaie.')); return; }
       else if (/\.json$/i.test(nom)) { if (typeof importCol === 'function') importCol(f); return; } // une sauvegarde CallIt!
       else rangs = lireCSV(await f.text());
       prendreTableau(rangs, nom, deviner(nom, rangs));
-    } catch (er) { toast(T('Ce fichier ne s’ouvre pas. Essaie en .csv.')); }
+    } catch (er) { souci('fichier illisible : ' + String(er && er.message || er).slice(0, 200)); toast(T('Ce fichier ne s’ouvre pas. Essaie en .csv.')); }
   }
   // d'où vient le fichier (pour le nom proposé) : d'après son nom et ses colonnes
   function deviner(nom, rangs) {
@@ -314,9 +321,14 @@
   }
   function prendreTableau(rangs, fichier, source) {
     rangs = (rangs || []).filter(r => r && r.some(x => String(x).trim()));
-    if (!rangs.length) { toast(T('Rien à lire dans ce fichier.')); return; }
-    const m = colonnes(rangs[0]); const tete = aDesColonnes(m);
-    E.fichier = fichier; E.source = source || ''; E.tete = tete ? rangs[0] : null; E.rangs = tete ? rangs.slice(1) : rangs; E.m = tete ? m : sansTete(rangs);
+    if (!rangs.length) { souci('rien à lire'); toast(T('Rien à lire dans ce fichier.')); return; }
+    E.essai = Object.assign(E.essai || {}, { exemple: rangs.slice(0, 4).map(r => r.map(x => String(x).slice(0, 60)).join(' | ')) }); E.souci = '';
+    // la ligne des titres n'est pas toujours la 1re (titre du tableau, lignes vides au-dessus) : on la cherche dans les 10 premières
+    let h = 0, m = colonnes(rangs[0]);
+    const force = mm => Object.values(mm).filter(i => i >= 0).length;
+    for (let i = 0; i < Math.min(10, rangs.length - 1); i++) { const mi = colonnes(rangs[i]); if (aDesColonnes(mi) && force(mi) >= 2) { h = i; m = mi; break; } }
+    const tete = aDesColonnes(m);
+    E.fichier = fichier; E.source = source || ''; E.tete = tete ? rangs[h] : null; E.rangs = tete ? rangs.slice(h + 1) : rangs; E.m = tete ? m : sansTete(rangs);
     E.nom = E.nom || ((source ? T('Ma collection {0}', source) : T('Import du {0}', jjmm()))).slice(0, 28);
     E.etape = 'nom'; rendre();
   }
@@ -329,7 +341,7 @@
       const r = await fetch(site + '/api/import/pricecharting?u=' + encodeURIComponent(u));
       const j = await r.json().catch(() => ({}));
       E.attente = false;
-      if (!r.ok || !Array.isArray(j.lignes)) { toast(T(j.erreur === 'trop' ? 'Trop d’essais d’un coup. Réessaie dans une minute.' : 'Cette collection ne s’ouvre pas. Vérifie qu’elle est publique.')); rendre(); return; }
+      if (!r.ok || !Array.isArray(j.lignes)) { souci('PriceCharting : ' + (j.erreur || r.status)); toast(T(j.erreur === 'trop' ? 'Trop d’essais d’un coup. Réessaie dans une minute.' : 'Cette collection ne s’ouvre pas. Vérifie qu’elle est publique.')); rendre(); return; }
       if (!j.lignes.length) { toast(T('Cette collection est vide.')); rendre(); return; }
       E.fichier = T('Collection PriceCharting'); E.source = 'PriceCharting'; E.tete = null; E.m = {}; E.rangs = null;
       E.lignes = j.lignes.map(l => ({ nom: l.nom, num: l.num, set: l.set, qte: l.qte || 1, etat: l.etat || '', note: '', langue: '', rev: '', paye: '', cm: '' }));
@@ -347,7 +359,7 @@
     const nouveaux = [];
     xs.forEach((x, k) => {
       const c = x.choix, st = etatDe(x.l.etat, x.l.note), paye = parseFloat(String(x.l.paye || '').replace(/[^\d.,-]/g, '').replace(',', '.'));
-      const revTxt = plat(x.l.rev), rev = !!revTxt && !/^(no|non|false|0|normal|nonfoil|regular|standard)$/.test(revTxt);
+      const revTxt = plat(x.l.rev), rev = !!revTxt && !/^(no|non|nein|false|faux|0|normale?|nonfoil|nonholo|regular|standard|aucune?|classique|simple|unlimited|1stedition)$/.test(revTxt);
       const it = { id: (Date.now() + k).toString(36) + Math.random().toString(36).slice(2, 6), key: c.key, lang: langueDe(x.l.langue) || (c.set.reg === 'ja' ? 'ja' : ANGLAIS.has(E.source) && c.set.reg === 'en' ? 'en' : prefLang(c)), cond: st.cond, rev: PKM ? rev : false, grader: st.grader, grade: st.grade, val: null, qty: Math.max(1, x.l.qte || 1), paid: paye > 0 ? paye : null, cur: userCur(), date: aujourdhui(), note: '', imp: id };
       while (avant.has(it.id)) it.id += 'x';
       avant.add(it.id); collection.push(it); nouveaux.push({ it, c });
@@ -420,11 +432,55 @@
     ['Collectr', 'Profil, puis Exporter la collection (Collectr Pro) : tu reçois un fichier CSV.'],
     ['Dex', 'Réglages, Données, puis Exporter la collection (Dex+) : un fichier CSV.'],
     ['Cardmarket', 'Stock, puis Exporter : un fichier CSV avec le numéro Cardmarket de chaque carte.'],
+    ['TCGplayer', 'Exporte ta collection en fichier CSV depuis TCGplayer, puis choisis ce fichier ici.'],
+    ['ManaBox', 'Exporte ta collection en fichier CSV depuis ManaBox, puis choisis ce fichier ici.'],
     ['Ton tableur', 'Une ligne par carte, avec au moins le nom, et si possible le set et le numéro.']
   ];
+  /* ---------- « Envoie-nous le problème » (13/12/2026, Jérémie : « si l'import marche pas, propose de nous envoyer les bugs ») ----------
+     Rien ne part sans son geste. Table « retours » (kind « bug », texte commençant par « Import pas réussi ») : titres des colonnes,
+     les 4 premières lignes du fichier et les lignes pas reconnues, jamais le reste de la collection. */
+  function souci(motif) { E.souci = motif; if (E.etape === 'source' || E.etape === 'nom') setTimeout(rendre, 0); }
+  // petit dessin à nous (13/12/2026, Jérémie : « un petit meme pour dire qu'il y a un problème ») : une carte qui agite le drapeau blanc
+  const OUPS = `<svg class="ic-oups-svg" viewBox="0 0 72 72" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M52 40 L60 8"/><path d="M60 8 C66 10 68 6 72 9 L69 21 C65 18 63 22 57 20 Z" fill="var(--ic-drapeau, #fff)"/>
+    <g transform="rotate(-8 30 42)"><rect x="12" y="18" width="34" height="48" rx="5" fill="var(--surface, #fff)"/><rect x="16" y="22" width="26" height="40" rx="3" stroke="var(--gain)" stroke-width="1.6"/>
+    <path d="M22 37 l5 4 M27 37 l-5 4 M33 37 l5 4 M38 37 l-5 4"/><path d="M23 52 c3 -3 9 -3 12 0"/><path d="M44 30 c2 3 2 5 0 6 c-2 -1 -2 -3 0 -6 z" fill="var(--gain)" stroke="none"/></g>
+    <path d="M44 46 L53 41"/></svg>`;
+  const lienSouci = (q, gros) => gros ? `<div class="ic-oups"><span class="ic-oups-img">${OUPS}</span><span class="ic-t"><b>${e(T('Ce fichier nous résiste'))}</b><span class="sub">${e(T(q))} <button type="button" class="lien" data-ic="souci">${e(T('Envoie-nous le problème'))}</button></span></span></div>`
+    : `<p class="sub ic-note ic-souci">${e(T(q))} <button type="button" class="lien" data-ic="souci">${e(T('Envoie-nous le problème'))}</button></p>`;
+  function envoyerSouci() {
+    const d = document.createElement('dialog'); d.className = 'sheet';
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${e(T('Envoie-nous le problème'))}</b>
+      <div class="small">${e(T('On regardera pourquoi l’import n’a pas marché, pour le corriger. On reçoit les titres des colonnes, les premières lignes du fichier et les lignes pas reconnues, jamais le reste de ta collection.'))}</div>
+      <label class="stack" style="gap:6px"><b style="font-size:var(--t-m)">${e(T('Qu’est-ce qui ne va pas ? (facultatif)'))}</b><textarea name="t" class="fld" rows="3" maxlength="1000" placeholder="${e(T('L’appli d’où vient le fichier, la carte qui manque…'))}"></textarea></label>
+      <div class="btns"><button class="btn" value="cancel" formnovalidate>${e(T('Annuler'))}</button><button class="btn primary" value="ok">${e(T('Envoyer'))}</button></div></form>`;
+    document.body.appendChild(d);
+    d.addEventListener('close', async () => {
+      const t = (d.querySelector('textarea[name=t]').value || '').trim(); d.remove();
+      if (d.returnValue !== 'ok') return;
+      const es = E.essai || {}, r = E.res, lg = l => [l.nom, l.num, l.set, l.langue].filter(Boolean).join(' · ');
+      const texte = ['Import pas réussi', E.souci ? 'Problème : ' + E.souci : '', 'Source : ' + (E.source || '—') + (E.lien ? ' (lien PriceCharting)' : ''),
+        es.fichier ? 'Fichier : ' + es.fichier + ' (' + Math.round((es.taille || 0) / 1024) + ' Ko, ' + (es.type || '?') + ')' : '',
+        E.tete ? 'Titres : ' + E.tete.map(x => String(x).slice(0, 40)).join(' | ') : (E.rangs ? 'Sans ligne de titres' : ''),
+        E.m ? 'Colonnes comprises : ' + CHAMPS.map(([k, n]) => n + '=' + (E.m[k] >= 0 ? (E.tete ? String(E.tete[E.m[k]]).slice(0, 30) : E.m[k] + 1) : '—')).join(', ') : '',
+        es.exemple ? 'Début du fichier :\n' + es.exemple.join('\n') : '',
+        r ? 'Résultat : ' + (r.ok.length + r.doute.length) + ' reconnues, ' + r.doute.length + ' à vérifier, ' + r.absent.length + ' pas trouvées, ' + r.scelles.length + ' scellés pas trouvés, sur ' + E.lignes.length : '',
+        r && r.absent.length ? 'Pas trouvées :\n' + r.absent.slice(0, 40).map(lg).join('\n') : '',
+        r && r.scelles.length ? 'Scellés pas trouvés :\n' + r.scelles.slice(0, 15).map(lg).join('\n') : '',
+        r && r.doute.length ? 'À vérifier :\n' + r.doute.slice(0, 20).map(x => lg(x.l) + ' → ' + (x.choix ? x.choix.key : 'aucune')).join('\n') : '',
+        t ? 'Selon la personne : ' + t : '', 'Jeu : ' + (typeof GAME !== 'undefined' ? GAME : '?')].filter(Boolean).join('\n');
+      try {
+        const c = typeof supa === 'function' ? await supa() : null; if (!c) throw new Error('hors ligne');
+        const { error } = await c.from('retours').insert({ kind: 'bug', texte: texte.slice(0, 3000), capture: null, page: '#/importer', langue: typeof UI !== 'undefined' ? UI : '', appareil: navigator.userAgent.slice(0, 300) });
+        if (error) throw error;
+        toast(T('Merci, c’est bien reçu !'));
+      } catch (er) { toast(T('Pas envoyé : vérifie ta connexion et réessaie.')); }
+    });
+    d.showModal();
+  }
   function vueSource() {
     return `<div class="pad ic">
-      <p class="sub ic-intro">${e(T('Récupère ta collection d’une autre appli ou de ton tableur, en une fois.'))}</p>
+      ${E.souci ? lienSouci('On regarde pourquoi si tu nous l’envoies.', true) : E.appli && AIDE.some(x => x[0] === E.appli) ? `<div class="ic-bloc ic-appli"><div class="ic-l ic-col"><div class="ic-t"><b>${e(T(E.appli === 'Ton tableur' ? 'Depuis ton tableur' : 'Depuis {0}', E.appli))}</b><span class="sub">${e(T(AIDE.find(x => x[0] === E.appli)[1]))}</span></div></div></div>` : `<p class="sub ic-intro">${e(T('Récupère ta collection d’une autre appli ou de ton tableur, en une fois.'))}</p>`}
       <div class="ic-bloc">
         <div class="ic-l"><div class="ic-t"><b>${e(T('Un fichier Excel ou CSV'))}</b><span class="sub">${e(APPS.filter(a => a !== 'PriceCharting').join(', '))}${e(T(', ton tableur…'))}</span></div><label class="btn primary ic-fich">${e(T('Choisir un fichier'))}<input type="file" accept=".csv,.tsv,.txt,.xlsx,.json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-ic-fichier></label></div>
         <div class="ic-l ic-col"><div class="ic-t"><b>${e(T('Le lien de ta collection PriceCharting'))}</b><span class="sub">${e(T('Elle doit être publique. On lit tes cartes, pas leurs prix.'))}</span></div>
@@ -448,6 +504,7 @@
       <h2 class="ic-h"><label for="ic-nom">${e(T('Comment veux-tu appeler cet import ?'))}</label></h2>
       <input id="ic-nom" class="fld" maxlength="28" autocomplete="off" value="${e(E.nom || '')}">
       <p class="sub ic-note">${e(T('Ce nom te sert à retrouver ces cartes, ou à annuler l’import.'))}</p>
+      ${E.souci ? lienSouci('On regarde pourquoi si tu nous l’envoies.', true) : ''}
       ${mapping}
     </div>
     <div class="mc-pied ic-pied"><span class="sub">${e(T(n === 1 ? '1 ligne à lire' : '{0} lignes à lire', n))}</span><button type="button" class="btn primary" data-ic="charger">${e(T('Charger les cartes'))}</button></div>`;
@@ -470,6 +527,7 @@
         ${r.doute.length ? `<span class="sub"><b class="ic-att">${e(T('{0} à vérifier', r.doute.length))}</b> : ${e(T('plusieurs cartes possibles.'))}</span>` : `<span class="sub">${e(T('Tout est clair.'))}</span>`}</div>
       ${doute}${prods}${absents}
       <p class="sub ic-note">${e(T('Rien n’est encore ajouté : tu choisis où ranger ces cartes juste après.'))}</p>
+      ${lienSouci(r.absent.length || r.scelles.length || r.doute.length ? 'Des cartes manquent ou sont mal reconnues ?' : 'Un souci avec cet import ?')}
     </div>
     <div class="mc-pied ic-pied"><button type="button" class="lien" data-ic="retour-nom">${e(T('Retour'))}</button><button type="button" class="btn primary" data-ic="ranger"${xs.length || r.produits.length ? '' : ' disabled'}>${e(T('Continuer'))}</button></div>`;
   }
@@ -512,11 +570,12 @@
     if (a === 'lien') { const i = document.getElementById('ic-lien'); E.lien = i ? i.value : ''; chargerLien(E.lien); return; }
     if (a === 'colle') { const i = document.getElementById('ic-colle'); E.colle = i ? i.value : ''; if (!E.colle.trim()) { toast(T('Colle d’abord tes lignes.')); return; } prendreTableau(lireCSV(E.colle), T('Tableau collé'), ''); return; }
     if (a === 'changer') { E.etape = 'source'; E.lignes = null; E.rangs = null; E.nom = ''; E.source = ''; E.corriger = false; rendre(); return; }
+    if (a === 'souci') { envoyerSouci(); return; }
     if (a === 'corriger') { E.corriger = true; rendre(); return; }
     if (a === 'charger') {
       lireNom(); if (!E.nom) { toast(T('Donne un nom à cet import.')); return; }
       if (E.rangs) E.lignes = versLignes(E.rangs, E.m);
-      if (!E.lignes || !E.lignes.length) { toast(T('Aucune carte lue. Vérifie la colonne du nom.')); return; }
+      if (!E.lignes || !E.lignes.length) { souci('aucune carte lue'); toast(T('Aucune carte lue. Vérifie la colonne du nom.')); return; }
       const go = () => { const t0 = performance.now(); analyser(); E.ms = Math.round(performance.now() - t0); E.etape = 'verif'; E.tout = false; rendre(); };
       const veutCatalogue = PKM && typeof loadSealed === 'function' && !catalogue() && E.lignes.some(l => !l.num && !l.cm && SCELLE.test(l.nom));
       if (veutCatalogue) { t.disabled = true; Promise.resolve(loadSealed()).catch(() => null).then(go); } else go();
@@ -551,7 +610,7 @@
     const l = imports().filter(aImp); if (!l.length) return '';
     return `<div class="ic-faits">${l.slice(0, 5).map(im => `<div class="ic-fait"><span class="ic-t"><b>${e(im.nom)}</b><span class="sub">${e(T('{0} cartes · le {1}', collection.filter(it => it.imp === im.id).reduce((s, it) => s + (it.qty || 1), 0), im.date.split('-').reverse().slice(0, 2).join('/')))}</span></span><button type="button" class="lien" data-icx="${e(im.id)}">${e(T('Annuler l’import'))}</button></div>`).join('')}</div>`;
   }
-  document.addEventListener('click', ev => { const t = ev.target.closest('[data-icx]'); if (t) { const d = t.closest('dialog'); if (d) d.close(); annuler(t.dataset.icx); } const x = ev.target.closest('[data-act="export-csv"]'); if (x) exporterCSV(); if (ev.target.closest('[data-act="import-nouveau"]')) reset(); });
+  document.addEventListener('click', ev => { const t = ev.target.closest('[data-icx]'); if (t) { const d = t.closest('dialog'); if (d) d.close(); annuler(t.dataset.icx); } const x = ev.target.closest('[data-act="export-csv"]'); if (x) exporterCSV(); const nv = ev.target.closest('[data-act="import-nouveau"]'); if (nv) { reset(); if (nv.dataset.appli) E.appli = nv.dataset.appli; } });
 
   window.CallItImport = { view, reset: () => reset(), listeImports, exporterCSV, _test: { lireCSV, lireXLSX, colonnes, versLignes, ligneLibre, trouver: l => trouver(l, indexer()), etatDe, langueDe } };
 })();

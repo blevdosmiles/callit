@@ -1232,20 +1232,22 @@ function vrCartes(graine) {
 // Petite scène animée « comment ça se fait » (13/12/2026, Jérémie : « des petites vidéos explicatives sur comment ça se fait »).
 // Trois temps qui tournent en boucle, avec une légende par temps ; tout en CSS, avec une vraie carte du jeu choisi.
 function vrDemo(kind, c) {
-  const k = c ? `<span class="vx-k">${cimg(c)}</span>` : `<span class="vx-k vx-k-svg"><svg viewBox="0 0 63 88"><rect x="1.5" y="1.5" width="60" height="85" rx="4" fill="#f3d36b" stroke="#fff" stroke-width="2"/><rect x="8" y="10" width="47" height="34" rx="1.5" fill="#7fb6d9"/><rect x="8" y="50" width="47" height="4" rx="2" fill="#c9a640"/><rect x="8" y="58" width="36" height="3.5" rx="1.7" fill="#c9a640"/><rect x="8" y="65" width="42" height="3.5" rx="1.7" fill="#c9a640"/></svg></span>`;
+  const k = c ? `<span class="vx-k">${cimg(c)}<i class="vx-reflet"></i></span>` : `<span class="vx-k vx-k-svg"><svg viewBox="0 0 63 88"><rect x="1.5" y="1.5" width="60" height="85" rx="4" fill="#f3d36b" stroke="#fff" stroke-width="2"/><rect x="8" y="10" width="47" height="34" rx="1.5" fill="#7fb6d9"/><rect x="8" y="50" width="47" height="4" rx="2" fill="#c9a640"/><rect x="8" y="58" width="36" height="3.5" rx="1.7" fill="#c9a640"/><rect x="8" y="65" width="42" height="3.5" rx="1.7" fill="#c9a640"/></svg><i class="vx-reflet"></i></span>`;
   const p = c && price(c) > 0 ? eur(price(c)) : '';
   const nom = c ? esc(cardName(c)) : '';
-  const caps = l => `<span class="vx-cap">${l.map((t, i) => `<span class="vx-cap${i + 1}">${esc(t)}</span>`).join('')}</span>`;
-  const tel = '<span class="vx-tel"><span class="vx-scan"></span><span class="vx-flash"></span></span>';
+  // Légende : le numéro de l'étape en vert, la phrase en Fraunces, et trois traits qui se remplissent (comme des stories)
+  const caps = l => `<span class="vx-cap">${l.map((t, i) => `<span class="vx-cap${i + 1}"><b>${i + 1}</b>${esc(t)}</span>`).join('')}<span class="vx-traits"><i></i><i></i><i></i></span></span>`;
+  const viseur = '<span class="vx-tel"><i></i><i></i><i></i><i></i><span class="vx-scan"></span><span class="vx-flash"></span></span>';
   const doigt = '<span class="vx-doigt"></span>';
+  const bulle = (cls, t, v) => `<span class="vx-bulle ${cls}"><span>${t}</span><b>${v}</b></span>`;
   const S = {
-    collection: () => `${k}${tel}<span class="vx-bulle"><b>${nom}</b><span>${F('Cote')} ${p}</span></span><span class="vx-boite">${icon('coll', 22)}<b>+1</b></span><span class="vx-total">${F('1 carte')} · ${p}</span>${caps([F('Prends-la en photo'), F('Reconnue, avec sa cote'), F('Ajoutée à ta collection')])}`,
-    photo: () => `<span class="vx-tapis"></span><span class="vx-poche"></span>${k}${tel}<span class="vx-ok">${icon('check', 16)}</span>${caps([F('Sors-la de la pochette'), F('À plat sur un fond uni'), F('Photo bien de face')])}`,
-    classeurs: () => `<span class="vx-page">${'<i></i>'.repeat(9)}</span>${k}${caps([F('Choisis un format'), F('Place tes cartes'), F('Comme un vrai classeur')])}`,
-    envies: () => `${k}<span class="vx-coeur">${icon('heart', 18)}</span>${doigt}<span class="vx-bulle vx-b2"><b>${F('Prix max')}</b><span>${p}</span></span>${caps([F('Touche le cœur'), F('Fixe ton prix max'), F('On te prévient')])}`,
-    grader: () => `${k}<span class="vx-reg"><i></i><i></i><i></i><i></i></span><span class="vx-bulle vx-b2"><b>${F('Centrage')}</b><span>52/48</span></span>${caps([F('Une photo de face'), F('On mesure le centrage'), F('On compare les prix')])}`,
-    vendre: () => `${k}<span class="vx-bulle vx-b1"><b>${F('Prix conseillé')}</b><span>${p}</span></span><span class="vx-bulle vx-b2"><b>${F('Annonce prête')}</b><span>${icon('share', 13)}</span></span>${caps([F('Choisis ta carte'), F('Le bon prix'), F('L’annonce à copier')])}`,
-    encheres: () => `${k}<span class="vx-chrono"><span class="vx-t1">2 h 00</span><span class="vx-t2">0 h 10</span><span class="vx-t3">0 h 05</span></span><span class="vx-bulle vx-b2"><b>${F('Plus que 5 min')}</b><span>${F('Max')} ${p}</span></span>${caps([F('Colle le lien eBay'), F('Fixe ton max'), F('On te prévient avant la fin')])}`
+    collection: () => `${k}${viseur}${bulle('vx-b-col', nom, p)}<span class="vx-tuile"><span>${F('Ma collection')}</span><b>${p}</b><em>+1</em></span>${caps([F('Prends-la en photo'), F('Reconnue, avec sa cote'), F('Ajoutée à ta collection')])}`,
+    photo: () => `<span class="vx-tapis"></span><span class="vx-ombre"></span><span class="vx-poche"><i></i></span>${k}${viseur}<span class="vx-ok">${icon('check', 14)}</span>${caps([F('Sors-la de la pochette'), F('À plat sur un fond uni'), F('Photo bien de face')])}`,
+    classeurs: () => `<span class="vx-page"><span class="vx-anneaux"><i></i><i></i><i></i></span>${'<i></i>'.repeat(9)}</span>${k}${caps([F('Choisis un format'), F('Place tes cartes'), F('Comme un vrai classeur')])}`,
+    envies: () => `${k}<span class="vx-coeur">${icon('heart', 16)}</span>${doigt}${bulle('vx-b2', F('Prix max'), p)}${caps([F('Touche le cœur'), F('Fixe ton prix max'), F('On te prévient')])}`,
+    grader: () => `<span class="vx-flip">${k.replace('vx-k', 'vx-k vx-face')}<span class="vx-dos"><i></i></span></span><span class="vx-reg"><i></i><i></i></span>${bulle('vx-b1', F('Recto'), '52/48')}${bulle('vx-b2', F('Verso'), '55/45')}${caps([F('On mesure le recto'), F('Puis le verso'), F('On compare les prix')])}`,
+    vendre: () => `${k}${bulle('vx-b1', F('Prix conseillé'), p)}${bulle('vx-b2', F('Annonce prête'), `${icon('share', 14)} ${F('Copier')}`)}${caps([F('Choisis ta carte'), F('Le bon prix'), F('L’annonce à copier')])}`,
+    encheres: () => `${k}<span class="vx-chrono"><i></i><span class="vx-t1">2 h 00</span><span class="vx-t2">0 h 10</span><span class="vx-t3">0 h 05</span></span>${bulle('vx-b2', F('Plus que 5 min'), `${F('Max')} ${p}`)}${caps([F('Colle le lien eBay'), F('Fixe ton max'), F('On te prévient avant la fin')])}`
   };
   return S[kind] ? `<div class="vx vx-${kind}" aria-hidden="true">${S[kind]()}</div>` : '';
 }
@@ -4158,18 +4160,30 @@ function matchScan(text, ja) {
   const up = ' ' + String(text || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ') + ' ';
   const codeIn = c => c.set.reg === 'ja' && c.set.id.length >= 3 && /\d/.test(c.set.id) && up.includes(' ' + c.set.id.toUpperCase() + ' ');
   // Noms d'attaques et de talents lus (« Call of the Night », « Danseflamme ») : rare = +3 par nom, courant (> 60 cartes) = +1
-  const atk = new Map();
+  const atk = new Map(), atkN = new Map(); // atkN : combien de noms d'attaque rares différents de cette carte sont lus
   if (ATTAQUES && GAME === 'pkm') {
     const tw0 = ' ' + t.replace(/[^a-z0-9'-]+/g, ' ').trim() + ' ';
-    for (const [n, cs] of ATTAQUES) if (tw0.includes(n)) { const w = cs.length <= 60 ? 3 : 1; for (const c of cs) atk.set(c, Math.min(6, (atk.get(c) || 0) + w)); }
+    /* Nom d'un seul mot coupé par un reflet (« Meteorpug », « Puliscopp », « teorpugno ») : un morceau de 7 lettres au moins,
+       qui fait au moins les trois quarts du nom, compte aussi (Metagross italienne en pochette, 13/12/2026) */
+    const bouts = tw0.split(' ').filter(w => w.length >= 7 && /^[a-z]+$/.test(w));
+    const coupe = n => { const m = n.trim(); if (m.includes(' ') || m.length > 16) return false; return bouts.some(b => b.length >= m.length * 0.75 && b.length < m.length && (m.startsWith(b) || m.endsWith(b))); };
+    for (const [n, cs] of ATTAQUES) if (tw0.includes(n) || (bouts.length && coupe(n))) { const w = cs.length <= 60 ? 3 : 1; for (const c of cs) { atk.set(c, Math.min(6, (atk.get(c) || 0) + w)); if (w === 3) atkN.set(c, (atkN.get(c) || 0) + 1); } }
   }
+  /* Numéro du Pokédex imprimé sous l'illustration des cartes récentes (« N. 0376 », « No. 0376 », « N° 0376 », « Nr. 0376 »),
+     souvent mieux lu que le nom ou le petit numéro du bas (Metagross italienne dans une pochette, 13/12/2026) : +2 aux cartes de
+     ce Pokémon. Seul, il ne propose rien (une quarantaine de Metagross) ; avec une attaque ou le nom, il les départage. */
+  const dexLus = new Set();
+  for (const mm of t.matchAll(/(\bn[or]?\s*[.°º:]?\s*)?\b(0\d{3}|10[0-2]\d)\b(?=([^\n]{0,40}pokemon)?)/g)) if (mm[1] || mm[3]) { const d = +mm[2]; if (d >= 1) dexLus.add(d); }
+  const fort = []; // cartes désignées par deux indices lus parmi : le nom, une attaque rare, le n° du Pokédex
   const scored = [];
   for (const c of CARDS) {
     let sc = 0;
     for (const [a, b] of nums) { if (c.numN === a) { sc += 3; if (totN(c) === b.replace(/\D/g, '') || norm(totN(c)) === b) sc += 3; } }
     const j = jaOf(c);
     if (sc || !nums.length || j) {
-      let ns = nameScore(c) + (atk.get(c) || 0);
+      const nmS = nameScore(c), atS = atk.get(c) || 0, dexOk = !!(c.dex && dexLus.has(c.dex));
+      let ns = nmS + atS + (dexOk ? 2 : 0);
+      if (!nums.length && ((nmS >= 3) + Math.min(2, atkN.get(c) || 0) + dexOk) >= 2) fort.push(c);
       if (j) ns = Math.max(ns, j.d ? 3.2 - j.d / 10 : 3.5 + j.k.length / 10);
       // Nom japonais lu mais numéro mal lu (« 8/165 » pour « 025/165 ») : la carte reste proposée, devant si le total du set va
       if (!sc && j && nums.some(([, b]) => totN(c) === b.replace(/\D/g, ''))) ns += 3;
@@ -4199,7 +4213,7 @@ function matchScan(text, ja) {
   // Carte japonaise : le code du set et le numéro complet (« SV2a » et « 025/165 ») suffisent, même sans le nom
   const coded = scored.filter(([c]) => codeIn(c) && total(c));
   if (coded.length === 1) { const c = coded[0][0]; return { nums, results: [c], sure: true, langs: c.langs.slice(0, 1) }; }
-  return { nums, results: scored.filter(x => x[1] >= Math.max(3, top * 0.6)).slice(0, 30).map(x => x[0]), sure: false, langs: [], atk, egal: scored.length > 1 && scored[1][1] === top };
+  return { nums, results: scored.filter(x => x[1] >= Math.max(3, top * 0.6)).slice(0, 30).map(x => x[0]), sure: false, langs: [], atk, egal: scored.length > 1 && scored[1][1] === top, fort: fort.filter(c => !c.x).slice(0, 12) };
 }
 /* 2e lecture, quand la 1re ne suffit pas : on cherche la carte sur la photo et on la remet droite (redresse.js), puis on relit
    de plus près le bas (numéro, code du set) et le haut (le nom), en japonais sauf sur une carte occidentale (mots « Weakness »,
@@ -4319,15 +4333,38 @@ function codeMotif(c) {
   if (GAME === 'ygo') { const m = String(c.num).match(/^([A-Z0-9]+)-([A-Z]{0,2})(\d+)$/i); if (m) return new RegExp(codeNorm(m[1]) + '[A-Z0-9]{0,2}' + codeNorm(m[3])); }
   const k = codeNorm(c.num); return k.length >= 3 ? new RegExp(k) : null;
 }
+/* Carte « couchée » trouvée dans une photo en hauteur (pochette de classeur, 13/12/2026 : le haut de la pochette et le bas de
+   l'illustration pris pour une carte couchée) : on garde ses bords gauche et droit et on la prolonge vers le bas au format
+   d'une carte, un peu plus long (le haut de la pochette est au-dessus de la carte). Sinon le cadre tel quel. */
+function debout(img, q) {
+  const xs = q.map(p => p[0]), ys = q.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height, w = (x1 - x0) * W, h = (y1 - y0) * H;
+  if (!(H > W && w > h)) return q;
+  const hh = Math.min(1 - y0, w * 88 / 63 * 1.15 / H);
+  return [[x0, y0], [x1, y0], [x1, y0 + hh], [x0, y0 + hh]];
+}
+/* Le numéro « 115/162 » d'une carte lu dans le texte T à une faute près ? Nombre de chiffres différents (ajout, oubli, chiffre
+   changé) entre « 115/162 » et le passage de T qui lui ressemble le plus. 9 : pas de numéro à comparer. */
+function presque(c, T) {
+  const a = String(c.numN || ''), b = totN(c); if (!/^\d+$/.test(a) || !/^\d+$/.test(b)) return 9;
+  const P = a + '/' + b, n = P.length; let prev = new Array(n + 1).fill(0).map((_, j) => j), best = n;
+  for (let i = 1; i <= T.length; i++) {
+    const cur = [0]; // début libre dans T
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (T[i - 1] === P[j - 1] ? 0 : 1));
+    if (cur[n] < best) best = cur[n]; prev = cur;
+  }
+  return best;
+}
 async function scanCode(file, cands, opt) {
   const zone = CODE_ZONES[GAME]; if (!zone || !cands || cands.length < 2 || cands.length > 12) return null;
   const motifs = cands.map(c => [c, codeMotif(c)]).filter(x => x[1]); if (motifs.length < 2) return null;
   const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
   const R = window.CallItRedresse; if (!R) return null;
+  const souple = !!(opt && opt.souple);
   const url = URL.createObjectURL(file); let card = null;
   try {
     const img = await ld(url), d = R.detectCorners(img); let q = d && d.ok ? d.q : null;
-    if (!q && R.findCard) { const f = R.findCard(img); if (f && f.score >= 0.7) q = f.q; }
+    if (!q && R.findCard) { const f = R.findCard(img); if (f && f.score >= 0.7) q = souple ? debout(img, f.q) : f.q; }
     if (q) card = await ld(R.warp(img, q, 0, 1400));
   } catch (e) { card = null; } finally { URL.revokeObjectURL(url); }
   if (!card) return null;
@@ -4339,12 +4376,13 @@ async function scanCode(file, cands, opt) {
      noyait ce petit texte dans le reste (illustrateur, © Nintendo) : Kirlia M2a 070/193 jamais lue (11/12/2026). On lit d'abord
      le coin bas gauche, agrandi, puis toute la bande (cartes anciennes : numéro en bas à droite). Essai sur photo simulée :
      coin « 070/193 » lu 3 fois sur 3, bande entière 0 fois sur 4. */
-  const zones = PKM ? [[0, 0.42, 0.935, 0.995], [0, 0.5, 0.9, 1], [0, 1, zone[0], zone[1]]] : [[0, 1, zone[0], zone[1]]];
-  const w = await getOcr(); let found = null;
+  const zones = souple && PKM ? [[0, 0.42, 0.935, 0.995, 1], [0, 0.55, 0.72, 1, 1], [0, 0.55, 0.72, 1, 1.5]] : PKM ? [[0, 0.42, 0.935, 0.995], [0, 0.5, 0.9, 1], [0, 1, zone[0], zone[1]]] : [[0, 1, zone[0], zone[1]]];
+  const w = await getOcr(); let found = null; const proches = new Map();
   try {
-    for (const [x0, x1, y0, y1] of zones) {
-      const c = document.createElement('canvas'), sw = (x1 - x0) * W, sh = (y1 - y0) * H, k = LW / sw;
-      c.width = LW; c.height = Math.max(8, Math.round(sh * k));
+    // 5e valeur d'une zone (souple) : lue aussi plus grand (× 1,5), le petit numéro sous un reflet se lit parfois mieux
+    for (const [x0, x1, y0, y1, gr] of zones) {
+      const lw = Math.round(LW * (gr || 1)), c = document.createElement('canvas'), sw = (x1 - x0) * W, sh = (y1 - y0) * H, k = lw / sw;
+      c.width = lw; c.height = Math.max(8, Math.round(sh * k));
       const g = c.getContext('2d'); g.drawImage(card, x0 * W, y0 * H, sw, sh, 0, 0, c.width, c.height);
       /* Gris = le canal le plus clair (max R, V, B) : un fond coloré (violet, rouge, bleu) reste clair et le texte noir ressort.
          (« gris + contraste » rendait le fond violet presque noir : M2a 070/193 illisible, 30/11/2026.) Puis on étire les niveaux. */
@@ -4361,7 +4399,14 @@ async function scanCode(file, cands, opt) {
            retirés, les autres gardés : tout recoller faisait de « 070/193 ©2025 » « 070/1930025 », qui ne correspondait plus
            (même chose devant : « Rni0 070/193 » → « RN10070/193 »), 11/12/2026. */
         const TS = String(raw).toUpperCase().replace(/O/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ');
-        const ok = motifs.filter(([, re]) => re.test(re.slash ? TS : T)).map(x => x[0]);
+        let ok = motifs.filter(([, re]) => re.test(re.slash ? TS : T)).map(x => x[0]);
+        /* Souple (quelques cartes déjà désignées par deux indices lus) : un chiffre mal lu est permis, si une seule carte est
+           aussi proche. « 115/162 » de la Metagross en pochette (13/12/2026) se lisait « 115/164 » ou « K71715/162 ». */
+        if (souple && !ok.length) {
+          for (const c of cands) { const d = presque(c, TS); if (d < (proches.get(c) ?? 9)) proches.set(c, d); }
+          const xs = [...proches].sort((a, b) => a[1] - b[1]);
+          if (xs.length && xs[0][1] <= 1 && (!xs[1] || xs[1][1] > xs[0][1])) ok = [xs[0][0]];
+        }
         if (ok.length === 1) { found = ok[0]; break; }
       }
       if (found) break;
@@ -4391,13 +4436,28 @@ function fuseScan(m, im) {
   // Cartes vues par les deux : d'abord celles dont le numéro est lu (« 4/102 » sépare Base Set, Base Set 2, Legendary Collection…
   // qui ont le même dessin), puis par ressemblance du dessin
   const imC = im.list.map(x => x.c), both = imC.filter(c => txt.has(c) || numOk(c)).sort((a, b) => numOk(b) - numOk(a));
-  const out = (results, sure, langs) => ({ nums: m.nums, results: [...new Set(results)].slice(0, 30), sure, langs: langs || [], via: 'dessin' });
+  const out = (results, sure, langs) => ({ nums: m.nums, results: [...new Set(results)].slice(0, 30), sure, langs: langs || [], via: 'dessin', fort: m.fort, atk: m.atk });
   if (m.sure) { // le texte suffit ; le dessin ne fait que ranger les autres propositions
     if (!im.sure || im.group.includes(m.results[0])) return m;
     // Dessin presque identique à une carte, loin de toutes les autres : il l'emporte sur un nom lu (terrain de base Magic,
     // nom commun à plusieurs cartes). Seuils mesurés sur photos simulées (30/11/2026).
     if (im.best <= 24 && im.gap >= 16) return out([...im.group, m.results[0], ...m.results], im.group.length === 1, []);
     return { ...m, sure: false, results: [...new Set([m.results[0], ...im.group, ...m.results])].slice(0, 30) }; // le texte et le dessin ne disent pas la même carte
+  }
+  /* Dessin qui hésite, mais deux indices lus (nom, attaque rare, n° du Pokédex) ne laissent que quelques cartes : le dessin
+     les compare une à une, chacune dans le cadre où elle ressemble le plus (Metagross italienne dans une pochette, 13/12/2026 :
+     « Meteorpugno » et « 0376 » lus, deux Metagross possibles, la bonne à 50, l'autre loin). Sûre si elle est nettement devant. */
+  if (!im.sure && m.fort && m.fort.length && window.CallItEmpreinte && CallItEmpreinte.proche) {
+    const dd = CallItEmpreinte.proche(im, m.fort);
+    if (dd && dd.size) {
+      const xs = [...dd].sort((a, b) => a[1] - b[1]), [c0, d0] = xs[0];
+      const meme = x => x === c0 || CallItEmpreinte.memeDessin(c0, x) === true;
+      const autre = xs.find(([c]) => !meme(c)), grp = xs.filter(([c]) => meme(c)).map(([c]) => c);
+      if (d0 <= CallItEmpreinte.SURE_MAX + 10 && (!autre || autre[1] - d0 >= FORT_ECART)) {
+        const r = out([...grp, ...m.results, ...imC.slice(0, 6)], grp.length === 1, m.results[0] === c0 ? m.langs : []);
+        r.via = 'texte+dessin'; r.fortD = d0; return r;
+      }
+    }
   }
   if (im.sure) {
     const g = im.group, gt = g.filter(c => txt.has(c) || numOk(c));
@@ -4425,7 +4485,7 @@ function fuseScan(m, im) {
 const scanIaReady = () => !!(window.CallItIA && CallItIA.ready() && CallItIA.identify);
 let scanFile = null; // la photo du dernier scan d'une carte : « Mesurer le centrage » la reprend telle quelle
 // Dessin assez net pour répondre sans lire le texte : distance à la carte et écart avec toute autre illustration
-const DESSIN_NET = 40, DESSIN_ECART = 16, DESSIN_DEVANT = 6;
+const DESSIN_NET = 40, DESSIN_ECART = 16, DESSIN_DEVANT = 6, FORT_ECART = 10;
 // Le lecteur de texte et l'index des dessins se préparent dès qu'un écran de scan s'ouvre, pas au premier scan
 let scanPret = '';
 function scanPrechauffe() {
@@ -6312,7 +6372,7 @@ function viewCollection() {
 function importBox(mode) {
   // Importer depuis une autre appli et exporter en CSV (import-collection.js, 13/12/2026) ; la sauvegarde CallIt! (JSON) reste en dessous
   const imp = !!window.CallItImport, apps = ['Collectr', 'Dex', 'PriceCharting', 'Cardmarket', 'TCGplayer', 'Ton tableur'];
-  if (mode === 'vide' && imp) return `<div class="panel stack ib-vide" style="margin-top:12px"><b style="font-size:var(--t-m)">Tu viens d’une autre appli ?</b><div class="sub">Récupère ta collection en une fois, avec un fichier Excel ou CSV, ou le lien de ta collection PriceCharting.</div><div class="ib-apps">${apps.map(a => `<span>${esc(tr(a))}</span>`).join('')}</div><div class="row" style="flex-wrap:wrap"><a class="btn small" href="#/importer" data-act="import-nouveau">Importer ma collection</a></div></div>`;
+  if (mode === 'vide' && imp) return `<div class="panel stack ib-vide" style="margin-top:12px"><b style="font-size:var(--t-m)">Tu viens d’une autre appli ?</b><div class="sub">Récupère ta collection en une fois, avec un fichier Excel ou CSV, ou le lien de ta collection PriceCharting.</div><div class="ib-apps">${apps.map(a => `<a href="#/importer" data-act="import-nouveau" data-appli="${esc(a)}">${esc(tr(a))}</a>`).join('')}</div><div class="row" style="flex-wrap:wrap"><a class="btn small" href="#/importer" data-act="import-nouveau">Importer ma collection</a></div></div>`;
   return `<div style="margin-top:12px;border:1.5px dashed var(--field-line);border-radius:16px;padding:12px 14px" class="stack"><b style="font-size:var(--t-m)">${imp ? 'Importer ou exporter' : 'Sauvegarder ou importer'}</b>${imp ? `<div class="sub">Récupère ta collection d’une autre appli (Collectr, Dex, PriceCharting, Cardmarket, Excel…), ou repars avec la tienne en CSV.</div><div class="row" style="flex-wrap:wrap"><a class="btn small" href="#/importer" data-act="import-nouveau">Importer depuis une autre appli</a><button class="btn small" data-act="export-csv">Exporter en Excel (CSV)</button></div>${CallItImport.listeImports()}<div class="small ib-sauve">Sauvegarde CallIt! : <button class="lien" data-act="export">Exporter</button> · <label class="lien">Importer<input type="file" accept="application/json,.json" data-act="import" class="sr"></label></div>` : `<div class="sub">Garde une copie de ta collection dans un fichier, ou importe une sauvegarde CallIt!.</div><div class="row" style="flex-wrap:wrap"><button class="btn small" data-act="export">Exporter ma collection</button><label class="btn small">Importer une sauvegarde<input type="file" accept="application/json,.json" data-act="import" class="sr"></label></div>`}</div>`;
 }
 

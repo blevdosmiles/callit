@@ -39,7 +39,7 @@
   }
   // Bloc « plus long que prévu » : le logo CallIt! animé, ce qu'on essayait de faire, et « Réessayer »
   function bloc(dansOuverture, texteBut) {
-    return `<span class="att-lent"><span class="att-logo" aria-hidden="true"><span class="att-orbe"></span><span class="att-marque"><span class="call">Call</span><span class="it">It!</span></span></span><span class="att-tx"><b>${T('C’est plus long que prévu')}</b><span>${texteBut || but(dansOuverture)} ${T('Vérifie ta connexion.')}</span></span><button type="button" class="btn small primary" data-act="attente-reessayer">${T('Réessayer')}</button></span>`;
+    return `<span class="att-lent"><span class="att-logo" aria-hidden="true"><span class="att-orbe"></span><span class="att-marque"><span class="call">Call</span><span class="it">It!</span></span></span><span class="att-tx"><b>${T('C’est plus long que prévu')}</b><span>${texteBut || but(dansOuverture)} ${T('Vérifie ta connexion.')}</span></span><span class="att-acts"><button type="button" class="btn small primary" data-act="attente-reessayer">${T('Réessayer')}</button><button type="button" class="linkbtn" data-act="attente-signaler" data-but="${(texteBut || but(dansOuverture)).replace(/"/g, '&quot;')}">${T('Signaler le problème')}</button></span></span>`;
   }
   window.CallItAttente = { bloc: t => bloc(false, t) };
   function verifie() {
@@ -54,5 +54,14 @@
     });
   }
   setInterval(verifie, 2000);
-  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-act="attente-reessayer"]')) location.reload(); });
+  document.addEventListener('click', e => {
+    if (!e.target.closest) return;
+    if (e.target.closest('[data-act="attente-reessayer"]')) return location.reload();
+    // « Signaler le problème » : la fenêtre des bugs, déjà remplie avec l'écran et ce qui n'a pas chargé
+    const s = e.target.closest('[data-act="attente-signaler"]'); if (!s || typeof openFeedback !== 'function') return;
+    openFeedback();
+    const ta = document.querySelector('dialog.sheet textarea[name="t"]'); if (!ta) return;
+    ta.value = `${T('Chargement trop long')} (${location.hash || '#/'}) : ${s.dataset.but} ${navigator.onLine === false ? T('(hors connexion)') : ''}`.trim() + '\n';
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  });
 })();
