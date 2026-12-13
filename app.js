@@ -5729,7 +5729,7 @@ function drawHist() {
   if (!HPTS || !document.body.contains(HPTS.box)) return;
   const { since, intro, box } = HPTS, src = HIST_SOURCES[0];
   const all = histSerie(box, HPTS.pts, src);
-  if (all.pts.length < 2) { box.innerHTML = `<div class="sub" style="line-height:1.45">${intro}</div><div class="small">${F('Relevé commencé le {0} · {1} jour enregistré. La vraie courbe apparaît dès le deuxième jour.', since, HPTS.pts.length)}</div>${cmCurve(box)}`; return; }
+  if (all.pts.length < 2 || HPTS.pts.length < 2) { box.innerHTML = `<div class="sub" style="line-height:1.45">${intro}</div><div class="small">${F('Relevé commencé le {0} · {1} jour enregistré. La vraie courbe apparaît dès le deuxième jour.', since, HPTS.pts.length)}</div>${cmCurve(box)}`; return; }
   const lastT = all.pts[all.pts.length - 1][0].getTime();
   const periods = HIST_PER, av = histAvail(all.pts), avail = periods.filter(([n]) => av.includes(n));
   const per = av.includes(histPeriod) ? histPeriod : av.filter(n => n <= histPeriod).pop() || av[0];
@@ -5738,21 +5738,56 @@ function drawHist() {
   const cl = histClean ? cleanSeries(rel) : { pts: rel, out: 0 };
   let pts = [...rep, ...(cl.pts.length >= 2 || rep.length ? cl.pts : rel)];
   if (pts.length < 2) pts = all.pts.slice(-2);
-  const withRep = pts.some(p => p[3]); let fx;
+  // Fiche lisible (13/12/2026, « franchement on comprend rien ici ») : la courbe ne montre que la cote relevée chaque matin,
+  // à sa propre échelle (valeurs écrites sur l'axe), sans moitié vide avant le premier relevé ni moyennes posées dessus.
+  // Au-dessus : la cote du jour et sa variation depuis le début de la courbe (même mesure que la courbe).
+  // Les moyennes de vente restent écrites sous la courbe (histCles), avec leur prix.
+  const jr = cl.pts.length >= 2 ? cl.pts : rel.length >= 2 ? rel : HPTS.pts.slice(-2);
+  const c = BYKEY.get(box.dataset.key), q = PKM && c ? quote(c) : null, a30 = q && q.m ? q.m[4] : 0;
+  const v0 = jr[0][1], vn = jr[jr.length - 1][1], dv = vn - v0, dp = v0 ? Math.round(dv / v0 * 100) : 0;
+  const sens = Math.abs(dv) < 0.005 ? '' : dv > 0 ? 'gain' : 'loss';
+  // Écart arrondi à l'euro dès que la cote dépasse 10 € (comme les prix affichés) : « −1,38 € » entre « 31 € » et « 30 € » se lisait mal
+  const cur = userCur(), rt = rate(cur), ad = Math.abs(dv) * (rt || 1), ecart = vn >= 10 && ad >= 1 ? money(Math.round(ad), rt ? cur : 'EUR', 0) : eur(Math.abs(dv));
+  const dTxt = !sens ? tr('stable') : `${dv > 0 ? '+' : '−'}${ecart} (${dp > 0 ? '+' : dp < 0 ? '−' : ''}${Math.abs(dp)} %)`;
+  const debut = jr[0][0].toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' });
+  let fx;
+  // Changement de période : la courbe d'avant se transforme en la nouvelle, couleur comprise (mêmes transitions que les Indices)
+  const prev = box.querySelector('.lc-axe'), chg = !!(prev && HPTS.per && HPTS.per !== per);
+  if (chg) HPTS.morph = { ys: prev.dataset.ys.split(' ').map(Number), col: prev.dataset.col, t0: performance.now() };
+  // L'écran peut se redessiner pendant la transformation : elle reprend là où elle en était
+  const avant = HPTS.morph && performance.now() - HPTS.morph.t0 < 650 ? HPTS.morph : null, morph = !!avant;
+  HPTS.per = per;
   box.innerHTML = `<div class="hp">${periods.map(([n, l]) => `<button class="chip${per === n ? ' on' : ''}" data-act="hp" data-v="${n}" ${avail.some(a => a[0] === n) ? '' : `disabled title="${tr('Pas encore assez de jours relevés')}"`}>${tr(l)}</button>`).join('')}</div>
-  ${lineChart(pts, tr('Historique de la cote'), { labels: withRep })}
-  ${histCles(pts, histVentes && BYKEY.get(box.dataset.key))}
-  <div class="hist-opts">
-    <label class="sw"><input type="checkbox" data-act="hventes" ${histVentes ? 'checked' : ''}><i></i>${tr('Ventes')}</label>
-    ${rel.length >= 5 ? `<label class="sw"><input type="checkbox" data-act="hclean" ${histClean ? 'checked' : ''}><i></i>${tr('Masquer les pics')}${histClean && cl.out ? ` <span class="sub">(${cl.out})</span>` : ''}</label>` : ''}
-  </div>
-  <p class="hist-note">${histVentes && PKM ? esc(tr('Ventes : prix moyens payés sur Cardmarket, toutes langues et tous états. En vert, celle qui sert à la cote.')) + ' ' : ''}${esc(F(PKM ? 'Cote relevée chaque matin depuis le {0}.' : 'Tendance {1} relevée chaque matin depuis le {0}.', since, src.nom()))}</p>
-  ${PKM && (fx = coteFixe(quote(BYKEY.get(box.dataset.key) || {}))) ? `<div class="small" style="line-height:1.45">${esc(fx)}</div>` : ''}`;
+  <div class="hh"><b class="num hh-v">${eur(vn)}</b><b class="num hh-d ${sens}">${sens ? (dv > 0 ? '▲ ' : '▼ ') : ''}${esc(dTxt)}</b><span class="sub">${esc(F('depuis le {0}', debut))}</span></div>
+  ${lineChart(jr, tr('Historique de la cote'), { axe: true, anim: 'f' + box.dataset.key, morph })}
+  ${histCles(pts, BYKEY.get(box.dataset.key))}
+  ${rel.length >= 5 ? `<div class="hist-opts"><label class="sw"><input type="checkbox" data-act="hclean" ${histClean ? 'checked' : ''}><i></i>${tr('Masquer les pics')}${histClean && cl.out ? ` <span class="sub">(${cl.out})</span>` : ''}</label></div>` : ''}
+  <p class="hist-note">${esc(F(PKM ? 'Cote relevée chaque matin depuis le {0}.' : 'Tendance {1} relevée chaque matin depuis le {0}.', since, src.nom()))} ${esc(tr('Touche la courbe pour voir le prix d’un jour.'))}${PKM && q ? ' ' + esc(tr('Dessous : prix moyens payés sur Cardmarket (toutes langues, tous états) ; en vert, celui qui sert à la cote.')) : ''}${PKM && a30 > 0 && per === 30 ? ' ' + esc(F('Le « % sur 30 jours » du haut compare la cote du jour au prix moyen vendu sur 30 jours ({0}).', eur(a30))) : ''}</p>
+  ${PKM && (fx = coteFixe(q || {})) ? `<div class="small" style="line-height:1.45">${esc(fx)}</div>` : ''}`;
+  if (avant) lcTransforme(box.querySelector('.lc-axe'), avant);
+}
+function lcTransforme(lc, de) {
+  if (!lc || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const trait = lc.querySelector('.lc-trait'), aire = lc.querySelector('.lc-aire'), stops = lc.querySelectorAll('stop');
+  const R = lc.dataset.ys.split(' ').map(Number), col = lc.dataset.col, dFin = trait.getAttribute('d');
+  const pose = Y => { const d = Y.map((y, k) => `${k ? 'L' : 'M'}${(k * 1000 / 60).toFixed(1)} ${y.toFixed(2)}`).join(' '); trait.setAttribute('d', d); aire.setAttribute('d', d + ' L1000 100 L0 100 Z'); };
+  lc.classList.add('lc-morph');
+  trait.style.stroke = de.col; stops.forEach(st => { st.style.stopColor = de.col; }); pose(de.ys);
+  void lc.offsetWidth; // couleur de départ posée, la transition CSS mène à la nouvelle
+  trait.style.stroke = col; stops.forEach(st => { st.style.stopColor = col; });
+  const t0 = de.t0 || performance.now(), D = 650, ease = t => 1 - Math.pow(1 - t, 3);
+  const pas = now => {
+    if (!lc.isConnected) return;
+    const t = Math.min(1, (now - t0) / D), e = ease(t);
+    if (t < 1) { pose(de.ys.map((y, k) => y + (R[k] - y) * e)); requestAnimationFrame(pas); }
+    else { trait.setAttribute('d', dFin); aire.setAttribute('d', dFin.replace(/^M/, 'M') + ' L1000 100 L0 100 Z'); }
+  };
+  requestAnimationFrame(pas);
 }
 
 // Sous la courbe de la fiche : chaque repère avec son prix (moyennes de vente en gris, cote du jour en couleur)
 function histCles(pts, c) {
-  const last = pts[pts.length - 1], first = pts.find(p => !p[3]) || last, col = last[1] >= first[1] ? 'var(--gain)' : 'var(--loss)';
+  const last = pts[pts.length - 1], first = pts.find(p => !p[3]) || last, col = Math.abs(last[1] - first[1]) < 0.005 ? 'var(--muted)' : last[1] > first[1] ? 'var(--gain)' : 'var(--loss)';
   const cle = (ic, v, nom, st = '') => `<div class="lc-cle"><b class="num"${st}>${eur(v)}</b><span>${ic}${esc(nom)}</span></div>`;
   // Fiche, ventes affichées : les trois moyennes de vente du guide (30 j, 7 j, hier), celle retenue pour la cote en vert
   if (c && PKM && quote(c)) {
@@ -5774,8 +5809,12 @@ function cmCurve(box) {
    Les points 'moy' (moyennes de vente d'une source, pas un relevé du jour) sont reliés en pointillés. */
 let LC_ID = 0;
 // o.labels : les prix sont donnés sous la courbe (fiche carte) : pas de maximum écrit, moyennes de vente en gris et sans pointillés
+// o.axe : échelle à la taille des prix (plus bas et plus haut écrits sur l'axe) au lieu de partir de 0 (fiche carte, 13/12/2026)
+// o.anim : la courbe se trace de gauche à droite la première fois qu'elle s'affiche avec ces données (pas à chaque rafraîchissement)
+const LC_VUES = new Set();
 function lineChart(pts, label, o = {}) {
-  const vs = pts.map(x => x[1]), mx = Math.max(...vs) * 1.08 || 1, n = pts.length;
+  const n = pts.length; if (o.axe) return lineChartAxe(pts, label, o);
+  const vs = pts.map(x => x[1]), mx = Math.max(...vs) * 1.08 || 1;
   const ts = pts.map(x => x[0] instanceof Date ? x[0].getTime() : NaN), t0 = ts[0], tn = ts[n - 1], timed = n > 1 && ts.every(t => !isNaN(t)) && tn > t0;
   // Fiche carte, tant que nos relevés sont courts : axe coupé en deux (28/11/2026, « le bout de courbe est un peu naze »).
   // À gauche (0 à 40 %) les moyennes Cardmarket, à droite (50 à 100 %) nos relevés, chacun à sa propre échelle de temps.
@@ -5798,7 +5837,7 @@ function lineChart(pts, label, o = {}) {
   let ticks = brk ? [[0, fd(pts[0][0])], [X(km + 1), fd(pts[km + 1][0])], [100, fd(pts[n - 1][0])]] : pts.some(x => x[2] && x[3] !== 'moy') ? pts.map((x, i) => [X(i), x[2]]) : [[0, fd(pts[0][0])], ...(k >= 0 && cut < n - 1 ? [[X(cut), fd(pts[cut][0])]] : []), [100, fd(pts[n - 1][0])]];
   ticks = ticks.filter((t, i) => i === ticks.length - 1 ? true : ticks[ticks.length - 1][0] - t[0] >= 16).filter((t, i, a) => !i || t[0] - a[i - 1][0] >= 16 || i === a.length - 1);
   const tick = ([x, l], i, a) => `<span style="left:${x.toFixed(1)}%;transform:translateX(${i === 0 && x < 8 ? '0' : i === a.length - 1 && x > 92 ? '-100%' : '-50%'})">${esc(String(l))}</span>`;
-  return `<div class="lc${o.labels ? ' lc-labs' : ''}" data-pts="${data}" role="img" aria-label="${esc(label)}">
+  return `<div class="lc${o.labels ? ' lc-labs' : ''}${lcAnim(pts, label, o)}" data-pts="${data}" role="img" aria-label="${esc(label)}">
     ${o.labels ? '' : `<div class="lc-max" style="top:calc(${Y(mx / 1.08).toFixed(2)}% - 16px)">${eur(mx / 1.08)}</div>`}<div class="lc-zero">0</div>
     <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="1000" y1="${Y(mx / 1.08).toFixed(2)}" y2="${Y(mx / 1.08).toFixed(2)}" class="lc-grid"/><line x1="0" x2="1000" y1="100" y2="100" class="lc-base"/>
       ${o.labels ? `<defs><linearGradient id="lcg${++LC_ID}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>` : ''}<path d="${d} L${(X(n - 1) * 10).toFixed(1)} 100 L${(X(a) * 10).toFixed(1)} 100 Z" fill="${o.labels ? `url(#lcg${LC_ID})` : col}" opacity="${o.labels ? 1 : .08}"/>${brk ? `<line x1="450" x2="450" y1="0" y2="100" class="lc-brk"/>` : ''}${dashed ? `<path d="${dashed}" fill="none" stroke="${col}" stroke-width="1.75" stroke-dasharray="5 5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>` : ''}<path d="${solid}" fill="none" stroke="${col}" stroke-width="${o.labels ? 2.5 : 1.75}" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
@@ -5808,7 +5847,45 @@ function lineChart(pts, label, o = {}) {
     <span class="lc-cur" hidden></span><span class="lc-tip" hidden></span>
   </div><div class="lc-x">${ticks.map(tick).join('')}</div>`;
 }
-document.addEventListener('pointermove', e => {
+const lcAnim = (pts, label, o) => {
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return '';
+  const k = o.anim || label + '|' + pts.length + '|' + pts[0][1] + '|' + pts[pts.length - 1][1]; // fiche : une seule fois par carte
+  if (LC_VUES.has(k)) return ''; LC_VUES.add(k); return ' lc-anim';
+};
+function lineChartAxe(pts, label, o) {
+  const n = pts.length, vs = pts.map(x => x[1]), lo = Math.min(...vs), hi = Math.max(...vs);
+  // Échelle (13/12/2026, « c'est lisible une échelle de 30 à 31 ? ») : au moins 20 % du prix de haut en bas (40 % : « trop large »), pour qu'une baisse
+  // de 1 € sur 30 € reste un petit mouvement, et des graduations rondes (25 €, 30 €, 35 €) au lieu du plus haut et du plus bas.
+  const cen = (hi + lo) / 2, span = Math.max((hi - lo) * 1.6, cen * 0.2, 0.04);
+  const raw = span / 2, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(x => x >= raw * 0.999);
+  let y0 = Math.floor((cen - span / 2) / step) * step, y1 = Math.ceil((cen + span / 2) / step) * step;
+  if (y0 < 0) { y1 -= y0; y0 = 0; }
+  const ts = pts.map(x => x[0].getTime()), t0 = ts[0], tn = ts[n - 1];
+  const X = i => (tn === t0 ? i / Math.max(1, n - 1) : (ts[i] - t0) / (tn - t0)) * 100, Y = v => (1 - (v - y0) / (y1 - y0)) * 100;
+  const d = pts.map((x, i) => `${i ? 'L' : 'M'}${(X(i) * 10).toFixed(1)} ${Y(vs[i]).toFixed(2)}`).join(' ');
+  const dv = vs[n - 1] - vs[0], col = Math.abs(dv) < 0.005 ? 'var(--muted)' : dv > 0 ? 'var(--gain)' : 'var(--loss)';
+  const fd = x => x.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
+  const data = esc(JSON.stringify(pts.map((x, i) => [fd(x[0]), eur(x[1]), X(i), Y(x[1])])));
+  const g = 'lcg' + (++LC_ID);
+  // 61 hauteurs régulières de gauche à droite : la courbe suivante part de celle-ci (changement de période, comme sur Indices)
+  const ys = []; for (let k = 0, j = 0; k <= 60; k++) { const x = k * 100 / 60; while (j < n - 2 && X(j + 1) < x) j++; const a = X(j), b = X(Math.min(j + 1, n - 1)), u = b === a ? 0 : Math.min(1, Math.max(0, (x - a) / (b - a))); ys.push(+(Y(vs[j]) + (Y(vs[Math.min(j + 1, n - 1)]) - Y(vs[j])) * u).toFixed(2)); }
+  const axe = []; for (let v = y1; v >= y0 - step / 2; v -= step) axe.push(+v.toFixed(6));
+  const cur = userCur(), rt = rate(cur), grad = v => money(v * (rt || 1), rt ? cur : 'EUR', step * (rt || 1) >= 1 ? 0 : 2);
+  // Dates : début, fin, et le milieu quand il y a la place
+  const mid = n > 6 ? Math.round((n - 1) / 2) : -1;
+  const ticks = [[0, fd(pts[0][0]), '0'], ...(mid > 0 ? [[X(mid), fd(pts[mid][0]), '-50%']] : []), [100, fd(pts[n - 1][0]), '-100%']];
+  return `<div class="lc lc-axe${o.morph ? '' : lcAnim(pts, label, o)}" data-pts="${data}" data-ys="${ys.join(' ')}" data-col="${col}" role="img" aria-label="${esc(label)}">
+    <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${col}" stop-opacity=".24"/><stop offset="1" style="stop-color:${col}" stop-opacity="0"/></linearGradient></defs>
+      ${axe.map(v => `<line x1="0" x2="1000" y1="${Y(v).toFixed(2)}" y2="${Y(v).toFixed(2)}" class="lc-grid"/>`).join('')}<line x1="0" x2="1000" y1="100" y2="100" class="lc-base"/>
+      <path class="lc-aire" d="${d} L1000 100 L0 100 Z" fill="url(#${g})"/><path class="lc-trait" d="${d}" fill="none" style="stroke:${col}" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>
+    ${axe.map(v => `<span class="lc-yv" style="top:${Y(v).toFixed(2)}%">${grad(v)}</span>`).join('')}
+    ${n <= 40 ? pts.slice(0, -1).map((x, i) => `<span class="lc-dot lc-jour" style="left:${X(i)}%;top:${Y(vs[i])}%;background:${col}"></span>`).join('') : ''}
+    <span class="lc-dot lc-fin" style="left:100%;top:${Y(vs[n - 1])}%;background:${col}"></span>
+    <span class="lc-cur" hidden></span><span class="lc-tip" hidden></span>
+  </div><div class="lc-x">${ticks.map(([x, l, t]) => `<span style="left:${x.toFixed(1)}%;transform:translateX(${t})">${esc(l)}</span>`).join('')}</div>`;
+}
+// Survol à la souris, et toucher sur téléphone (le doigt posé ou glissé sur la courbe montre le prix du jour)
+const lcPoint = e => {
   const lc = e.target.closest && e.target.closest('.lc'); document.querySelectorAll('.lc-tip:not([hidden]),.lc-cur:not([hidden])').forEach(el => { if (!lc || !lc.contains(el)) el.hidden = true; });
   if (!lc) return;
   const pts = JSON.parse(lc.dataset.pts), r = lc.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 100;
@@ -5817,7 +5894,9 @@ document.addEventListener('pointermove', e => {
   tip.hidden = cur.hidden = false; tip.textContent = best[0] + ' · ' + best[1];
   cur.style.left = best[2] + '%'; cur.style.top = best[3] + '%';
   tip.style.left = Math.min(Math.max(best[2], 15), 85) + '%';
-});
+};
+document.addEventListener('pointermove', lcPoint);
+document.addEventListener('pointerdown', lcPoint);
 
 /* ---------- Rang dans le set, voisines, phrase-résumé, « À savoir » ---------- */
 const numKey = c => { const m = String(c.num).match(/^(\D*)(\d+)(.*)$/); return m ? [m[1], +m[2], m[3]] : [String(c.num), 0, '']; };
@@ -6105,6 +6184,24 @@ function idxPrepare() {
     if (app.dataset.r === 'indices') render(true);
   }, 16); });
 }
+/* Onglets suivants calculés d'avance (13/12/2026, « le passage de Vintage 100 à Par set
+   n'est toujours pas fluide ») : les sets par petits morceaux. Le toucher sur
+   « Par set » affiche alors tout de suite le résultat, sans « Calcul en cours… ». */
+let idxAvT = 0;
+function idxAvance() {
+  // Pas par requestIdleCallback : la nébuleuse anime l'écran sans arrêt et les temps morts n'arrivaient que toutes les 3 s.
+  // Morceaux de 8 ms toutes les 24 ms, après le tracé des courbes : l'écran garde ses images, les sets sont prêts en 2 à 3 s.
+  if (idxAvT || (IDX && IDX.setsPret())) return; // les Pokémon : pokeFond()
+  const pas = () => {
+    idxAvT = 0;
+    if (app.dataset.r !== 'indices') return;
+    const I = indices();
+    if (I.setsPret()) return;
+    if (idxTab !== 'sets') I.setsEtape(8);
+    idxAvT = setTimeout(pas, 24);
+  };
+  idxAvT = setTimeout(pas, 1200);
+}
 let PIDX = null;
 /* 13/12/2026 (« le chargement des cartes Dresseurs est long ») : le calcul passe sur les ~57 000 cartes anglaises
    (0,1 s sur ordinateur, ~1 s sur téléphone, page figée pendant ce temps). Il se fait maintenant par petits morceaux
@@ -6254,8 +6351,9 @@ function ixRevele(el, delai = 0) {
 // avant de changer d'onglet : on garde le podium affiché (l'élément lui-même : sa nébuleuse continue de tourner)
 function ixPodAvant() {
   if (calmMotion()) return null;
-  const pod = document.querySelector('.ix-podium');
-  return { pod, listes: !!document.querySelector('#app .sect') };
+  const pod = document.querySelector('#app .ix-sombre'); // le podium, ou le bandeau de Vintage 100
+  // où sont les cartes et le bandeau avant le changement : après, l'ancien bandeau n'est plus dans la page
+  return { pod, listes: !!document.querySelector('#app .sect'), cartes: pod ? ixCartesPos(pod) : [], h: pod ? pod.offsetHeight : 0 };
 }
 /* après (13/12/2026, « trop brut ») : l'ancien podium reste par-dessus le nouveau ; ses cartes tournent jusqu'à la tranche,
    puis il s'efface en fondu (la nébuleuse passe doucement à celle du nouveau 1er) pendant que les nouvelles cartes finissent le tour.
@@ -6263,9 +6361,10 @@ function ixPodAvant() {
 function ixPodFlip() {
   const av = IXFLIP; IXFLIP = null; if (!av) return false;
   const doux = { easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' };
+  const neuf = document.querySelector('#app .ix-sombre'), vieux = av.pod;
+  if (!neuf || !vieux) { ixRevele(neuf); return true; }
+  if (!neuf.classList.contains('ix-podium') || !vieux.classList.contains('ix-podium')) { ixBandeauVers(vieux, neuf, av); return true; }
   document.querySelectorAll('#app .sect, #app .sect + .list, #app .list').forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 140 + Math.min(i, 4) * 40, ...doux }));
-  const neuf = document.querySelector('.ix-podium'), vieux = av.pod;
-  if (!neuf || !vieux) { ixRevele(neuf || document.querySelector('#app .ix-sombre')); return true; }
   // l'ancien par-dessus, à la même place
   const hote = neuf.parentNode; hote.style.position = 'relative';
   Object.assign(vieux.style, { position: 'absolute', left: neuf.offsetLeft + 'px', top: neuf.offsetTop + 'px', width: neuf.offsetWidth + 'px', height: neuf.offsetHeight + 'px', margin: 0, zIndex: 2, pointerEvents: 'none' });
@@ -6280,6 +6379,64 @@ function ixPodFlip() {
   // le fond : l'ancien s'efface sur le nouveau (les marches et le titre sont les mêmes, rien ne bouge)
   vieux.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, delay: 260, easing: 'ease-in-out', fill: 'forwards' }).onfinish = () => vieux.remove();
   return true;
+}
+/* Vintage 100 ↔ podium (13/12/2026, « tes fondus sur les images, ça fait très cheap », « vieux flash », « très haché »,
+   « toujours en continu, cette impression de flow ») : un seul mouvement. Les cartes de l'ancien bandeau volent jusqu'à la place
+   des nouvelles (n° 1 vers n° 1…) et se retournent en arrivant sur la nouvelle carte ; le fond du bandeau se resserre ou
+   s'allonge jusqu'à la nouvelle hauteur, la liste en dessous le suit. Tout en transform/opacity : le navigateur le joue
+   même quand la page calcule (nébuleuse, courbes). Aucune image en fondu ; seuls les textes. */
+// Cartes d'un bandeau, rangées n° 1, 2, 3 : centre à l'écran, taille sans rotation, angle
+function ixCartesPos(band) {
+  const pod = band.classList.contains('ix-podium');
+  const els = pod ? [1, 2, 3].map(r => band.querySelector(`.ixp-r${r} .ixp-carte`)) : [0, 1, 2].map(i => band.querySelector(`.ix-f${i} .cimg`));
+  return els.map(el => {
+    if (!el) return null;
+    const r = el.getBoundingClientRect(); let a = 0, k = 1;
+    const f = el.closest('.ix-f');
+    if (f) { const m = new DOMMatrix(getComputedStyle(f).transform); a = Math.atan2(m.b, m.a) * 180 / Math.PI; k = Math.hypot(m.a, m.b); }
+    return { el, cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: el.offsetWidth * k, h: el.offsetHeight * k, a };
+  });
+}
+function ixBandeauVers(vieux, neuf, av) {
+  const D = 620, doux = 'cubic-bezier(.45,.05,.25,1)', h0 = av.h || vieux.offsetHeight, h1 = neuf.offsetHeight, ky = h0 / h1;
+  // le fond : l'ancien passe SOUS le nouveau (dont le fond est retiré le temps du mouvement) et se resserre jusqu'à sa hauteur ;
+  // le fond du nouveau apparaît par-dessus lui, sous les cartes et les textes : aucune carte n'est vue en transparence
+  const fond = neuf.querySelector('.aa-bg'), hote = neuf.parentNode; hote.style.position = 'relative';
+  Object.assign(vieux.style, { position: 'absolute', left: neuf.offsetLeft + 'px', top: neuf.offsetTop + 'px', width: neuf.offsetWidth + 'px', height: h0 + 'px', margin: 0, zIndex: 0, pointerEvents: 'none', transformOrigin: '50% 0' });
+  hote.insertBefore(vieux, neuf); neuf.style.zIndex = 1; neuf.style.background = 'transparent';
+  [...vieux.children].forEach(c => { if (!c.classList.contains('aa-bg')) c.style.visibility = 'hidden'; }); // ses cartes volent à part
+  const fin = () => { vieux.remove(); neuf.style.background = ''; neuf.style.zIndex = ''; };
+  vieux.animate([{ transform: 'none' }, { transform: `scaleY(${1 / ky})` }], { duration: D, easing: doux, fill: 'forwards' });
+  // bandeau qui s'allonge (podium → Vintage 100) : le nouveau est coupé au bas de l'ancien, qui descend avec lui
+  const rr = getComputedStyle(neuf).borderTopLeftRadius || '0px';
+  if (h1 > h0) neuf.animate([{ clipPath: `inset(0 0 ${h1 - h0}px 0 round ${rr})` }, { clipPath: `inset(0 0 0 0 round ${rr})` }], { duration: D, easing: doux });
+  if (fond) fond.animate([{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }], { duration: D + 120, easing: 'ease-in-out', fill: 'backwards' }).onfinish = fin; else setTimeout(fin, D + 120);
+  // la liste en dessous suit le bas du bandeau
+  [...hote.parentNode.children].filter(el => el !== hote && hote.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).slice(0, 6)
+    .forEach(el => el.animate([{ transform: `translateY(${h0 - h1}px)` }, { transform: 'none' }], { duration: D, easing: doux }));
+  // les cartes : chacune vole de son ancienne place à la nouvelle, puis se retourne sur la nouvelle
+  const de = av.cartes || [], vers = ixCartesPos(neuf), vol = D * 0.72;
+  vers.forEach((b, i) => {
+    if (!b) return;
+    const a = de[i];
+    b.el.animate([{ transform: 'perspective(700px) rotateY(-90deg)', opacity: 0 }, { transform: 'perspective(700px) rotateY(-90deg)', opacity: 1, offset: .01 }, { transform: 'perspective(700px) rotateY(0)', opacity: 1 }], { duration: D - vol + 120, delay: vol + i * 30, easing: 'cubic-bezier(.2,.6,.3,1)', fill: 'backwards' });
+    if (!a) return;
+    const o = document.createElement('div');
+    o.className = 'ix-vol'; o.appendChild(a.el.cloneNode(true));
+    Object.assign(o.style, { left: (b.cx - b.w / 2) + 'px', top: (b.cy - b.h / 2) + 'px', width: b.w + 'px', height: b.h + 'px' });
+    document.body.appendChild(o);
+    const dx = a.cx - b.cx, dy = a.cy - b.cy, k = a.w / b.w;
+    o.animate([
+      { transform: `translate(${dx}px, ${dy}px) rotate(${a.a}deg) scale(${k})` },
+      { transform: `translate(0, 0) rotate(${b.a}deg) scale(1)`, offset: vol / (vol + 140) },
+      { transform: `rotate(${b.a}deg) perspective(700px) rotateY(90deg)` }
+    ], { duration: vol + 140 + i * 30, easing: doux, fill: 'forwards' }).onfinish = () => o.remove();
+  });
+  // les textes : l'ancien s'efface tout de suite, le nouveau arrive à la fin
+  [...neuf.children].filter(c => !c.classList.contains('aa-bg')).forEach(c => {
+    if (c.querySelector('.ixp-carte, .ix-f')) c.querySelectorAll('.ixp-nom, .ixp-ch, .ix-topn, .ixp-marche, h2').forEach(t => t.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: D - 160, easing: 'ease-out', fill: 'backwards' }));
+    else c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: D - 220, easing: 'ease-out', fill: 'backwards' });
+  });
 }
 /* Pendant le calcul des sets (13/12/2026, demande de Jérémie : « une par une, et qu'elles se rangent ») : les meilleures hausses
    déjà trouvées arrivent une ligne à la fois ; quand une nouvelle passe devant, les autres glissent pour lui faire place.
@@ -7418,6 +7575,7 @@ function render(keepFocus) {
   if (r === 'carte' || r === 'a-grader') loadHist();
   if (r === 'indices' && !idxPret()) { window.CallItLogoAnime?.scan(app); idxPrepare(); }
   else if (r === 'indices') { if (IXFLIP && !ixPodFlip()) IXFLIP = null; if (window.idxCourbes) idxCourbes(); }
+  if (r === 'indices') idxAvance();
   pokeFond(); // ne fait rien si c'est déjà prêt ou en cours
   if (r === 'carte' || r === 'scelle') loadEbay();
   if (r === 'envies') loadEbayEnvies();

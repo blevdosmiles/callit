@@ -1674,6 +1674,21 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .in-mw { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: .1em; margin-bottom: -.1em; }
 .in-l { display: inline-block; white-space: pre; }
 .in-curseur { display: inline-block; width: 3px; height: .9em; margin-left: 4px; vertical-align: -.08em; background: var(--gain, #4cc98a); border-radius: 2px; }
+
+/* Historique des prix de la fiche (13/12/2026) : cote du jour + variation au-dessus, axe à la taille des prix, tracé animé */
+.hh { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+.hh-v { font-size: var(--t-l, 1.15rem); font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
+.hh-d { font-size: var(--t-m); font-weight: 600; color: var(--muted); }
+.hh-d.gain { color: var(--gain); } .hh-d.loss { color: var(--loss); }
+.lc-axe { height: 140px; margin: 34px 0 0 44px; touch-action: pan-y; }
+.lc-axe + .lc-x { margin-left: 44px; }
+.lc-yv { position: absolute; left: -44px; width: 38px; text-align: right; transform: translateY(-50%); font-size: var(--t-s); color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
+.lc-fin { width: 9px; height: 9px; box-shadow: 0 0 0 3px var(--surface); }
+@keyframes lcTrace { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% -2% -10% 0); } }
+@keyframes lcPop { from { opacity: 0; } to { opacity: 1; } }
+.lc-anim > svg { animation: lcTrace .9s cubic-bezier(.35,.7,.25,1) both; }
+.lc-anim > .lc-dot, .lc-anim > .lc-yv { animation: lcPop .3s ease-out .75s both; }
+@media (prefers-reduced-motion: reduce) { .lc-anim > svg, .lc-anim > .lc-dot, .lc-anim > .lc-yv { animation: none; } }
 /* Petit dessin « oups » (carte KO + drapeau blanc) pour tout ce qu'on ne trouve pas (13/12/2026) */
 .oups-svg { width: 100%; height: 100%; display: block; }
 :root[data-theme="dark"] .oups-svg { --oups-drapeau: #f2f2f2; }
@@ -1745,3 +1760,11 @@ body:has(#ixhist .ix-attente) .ix-line .ix-spark:empty::before { content: ''; po
 .ixp-r2 .ixp-marche { height: 44px; }
 .ixp-r3 .ixp-marche { height: 30px; }
 @media (min-width: 760px) { .ix-podium { padding: 20px 24px 0; } .ixp-scene { gap: 16px; } }
+/* Changement de période sur la fiche : couleur qui glisse, points et valeurs qui reviennent après la transformation (comme Indices) */
+.lc-morph .lc-trait { transition: stroke .65s ease; }
+.lc-morph stop { transition: stop-color .65s ease; }
+.lc-morph > .lc-dot, .lc-morph > .lc-yv { animation: lcPop .3s ease-out .55s both; }
+/* Carte qui vole d'un bandeau des Indices à l'autre (ixBandeauVers, 13/12/2026) */
+.ix-vol { position: fixed; z-index: 50; pointer-events: none; transform-origin: 50% 50%; will-change: transform; }
+.ix-vol > * { width: 100% !important; height: 100% !important; margin: 0 !important; display: block; }
+.ix-vol img { width: 100%; height: 100%; object-fit: contain; border-radius: 5px; }
