@@ -375,7 +375,7 @@
     const head = `<div class="top top-start"><h1 class="title">${esc(title)}</h1><button class="iconbtn" data-ce="menu" aria-haspopup="dialog" aria-label="${esc(F('Plus d’options'))}">${I.more}</button></div>`;
     const rows = allRows();
     if (!rows.length && !sealedCol.length) {
-      return head + gamesRow() + seg() + videRiche({ titre: esc(collection.length ? F('Aucune carte de {0} dans ta collection', GI.name) : F('Commence ta collection')), texte: esc(F('Une photo suffit : on reconnaît la carte et tu vois sa cote. La valeur de ta collection se calcule toute seule.')),
+      return head + gamesRow() + seg() + videRiche({ demo: 'collection', titre: esc(collection.length ? F('Aucune carte de {0} dans ta collection', GI.name) : F('Commence ta collection')), texte: esc(F('Une photo suffit : on reconnaît la carte et tu vois sa cote. La valeur de ta collection se calcule toute seule.')),
         points: [esc(F('Valeur totale et courbe sur 30 jours')), esc(F('Hausses et baisses du jour')), esc(F('Tes classeurs et ta salle 3D'))],
         actions: [['#/scanner', esc(F('Scanner ma première carte')), true], ['#/scan', esc(F('Scanner tout mon album'))]] }) + `${collection.length ? addRow() : ''}${collection.length ? `<div class="pad">${typeof importBox === 'function' ? importBox() : ''}</div>` : `<div class="pad">${typeof importBox === 'function' ? importBox('vide') : ''}</div>`}${tabs('collection')}`;
     }

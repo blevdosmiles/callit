@@ -1229,9 +1229,29 @@ function vrCartes(graine) {
   const pool = vrCartes.memo.pool;
   return pool.length >= 3 ? [0, 1, 2].map(k => pool[(j * 7 + k * 19) % pool.length]) : [];
 }
+// Petite scène animée « comment ça se fait » (13/12/2026, Jérémie : « des petites vidéos explicatives sur comment ça se fait »).
+// Trois temps qui tournent en boucle, avec une légende par temps ; tout en CSS, avec une vraie carte du jeu choisi.
+function vrDemo(kind, c) {
+  const k = c ? `<span class="vx-k">${cimg(c)}</span>` : `<span class="vx-k vx-k-svg"><svg viewBox="0 0 63 88"><rect x="1.5" y="1.5" width="60" height="85" rx="4" fill="#f3d36b" stroke="#fff" stroke-width="2"/><rect x="8" y="10" width="47" height="34" rx="1.5" fill="#7fb6d9"/><rect x="8" y="50" width="47" height="4" rx="2" fill="#c9a640"/><rect x="8" y="58" width="36" height="3.5" rx="1.7" fill="#c9a640"/><rect x="8" y="65" width="42" height="3.5" rx="1.7" fill="#c9a640"/></svg></span>`;
+  const p = c && price(c) > 0 ? eur(price(c)) : '';
+  const nom = c ? esc(cardName(c)) : '';
+  const caps = l => `<span class="vx-cap">${l.map((t, i) => `<span class="vx-cap${i + 1}">${esc(t)}</span>`).join('')}</span>`;
+  const tel = '<span class="vx-tel"><span class="vx-scan"></span><span class="vx-flash"></span></span>';
+  const doigt = '<span class="vx-doigt"></span>';
+  const S = {
+    collection: () => `${k}${tel}<span class="vx-bulle"><b>${nom}</b><span>${F('Cote')} ${p}</span></span><span class="vx-boite">${icon('coll', 22)}<b>+1</b></span><span class="vx-total">${F('1 carte')} · ${p}</span>${caps([F('Prends-la en photo'), F('Reconnue, avec sa cote'), F('Ajoutée à ta collection')])}`,
+    photo: () => `<span class="vx-tapis"></span><span class="vx-poche"></span>${k}${tel}<span class="vx-ok">${icon('check', 16)}</span>${caps([F('Sors-la de la pochette'), F('À plat sur un fond uni'), F('Photo bien de face')])}`,
+    classeurs: () => `<span class="vx-page">${'<i></i>'.repeat(9)}</span>${k}${caps([F('Choisis un format'), F('Place tes cartes'), F('Comme un vrai classeur')])}`,
+    envies: () => `${k}<span class="vx-coeur">${icon('heart', 18)}</span>${doigt}<span class="vx-bulle vx-b2"><b>${F('Prix max')}</b><span>${p}</span></span>${caps([F('Touche le cœur'), F('Fixe ton prix max'), F('On te prévient')])}`,
+    grader: () => `${k}<span class="vx-reg"><i></i><i></i><i></i><i></i></span><span class="vx-bulle vx-b2"><b>${F('Centrage')}</b><span>52/48</span></span>${caps([F('Une photo de face'), F('On mesure le centrage'), F('On compare les prix')])}`,
+    vendre: () => `${k}<span class="vx-bulle vx-b1"><b>${F('Prix conseillé')}</b><span>${p}</span></span><span class="vx-bulle vx-b2"><b>${F('Annonce prête')}</b><span>${icon('share', 13)}</span></span>${caps([F('Choisis ta carte'), F('Le bon prix'), F('L’annonce à copier')])}`,
+    encheres: () => `${k}<span class="vx-chrono"><span class="vx-t1">2 h 00</span><span class="vx-t2">0 h 10</span><span class="vx-t3">0 h 05</span></span><span class="vx-bulle vx-b2"><b>${F('Plus que 5 min')}</b><span>${F('Max')} ${p}</span></span>${caps([F('Colle le lien eBay'), F('Fixe ton max'), F('On te prévient avant la fin')])}`
+  };
+  return S[kind] ? `<div class="vx vx-${kind}" aria-hidden="true">${S[kind]()}</div>` : '';
+}
 function videRiche(o) {
   const l = o.cartes === false ? [] : vrCartes([...String(o.titre)].reduce((a, ch) => a + ch.charCodeAt(0), 0));
-  const art = l.length ? `<div class="vr-cartes" aria-hidden="true">${l.map((c, k) => `<span class="vr-c vr-c${k}">${cimg(c)}</span>`).join('')}</div>`
+  const art = o.demo && l.length ? vrDemo(o.demo, l[1]) : l.length ? `<div class="vr-cartes" aria-hidden="true">${l.map((c, k) => `<span class="vr-c vr-c${k}">${cimg(c)}</span>`).join('')}</div>`
     : `<div class="vr-pic" aria-hidden="true">${o.pic || icon('coll', 34)}</div>`;
   const acts = (o.actions || []).map(([h, lab, prim, extra]) => h == null ? `<button type="button" class="btn${prim ? ' primary' : ''}"${extra || ''}>${lab}</button>` : prim ? `<a class="btn primary" href="${h}"${extra || ''}>${lab}</a>` : `<a class="linkbtn" href="${h}"${extra || ''}>${lab}</a>`).join('');
   const pts = o.points ? `<ul class="vr-pts">${o.points.map(t => `<li>${icon('check', 14)}<span>${t}</span></li>`).join('')}</ul>` : '';
@@ -1583,7 +1603,7 @@ function viewCentrage(params) {
     ${CTR.img ? '' : ctrNavIntegre()}
     ${okd && res && !res.bad ? '' : `<div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F('Prendre une photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label>
 </div>`}
-    ${CTR.img ? '' : `<div class="ctr-ex"><div class="ctr-ex-art"><svg class="ctr-ex-svg" viewBox="0 0 120 160" aria-hidden="true"><rect x="6" y="6" width="108" height="148" rx="7" fill="#f3d36b" stroke="#fff" stroke-width="3"/><rect x="18" y="22" width="84" height="62" rx="2" fill="#7fb6d9" stroke="#2fbf71" stroke-width="3"/><rect x="18" y="92" width="84" height="7" rx="3" fill="#c9a640"/><rect x="18" y="106" width="64" height="6" rx="3" fill="#c9a640"/><rect x="18" y="118" width="74" height="6" rx="3" fill="#c9a640"/><path d="M6 0v6M114 0v6M6 154v6M114 154v6M0 6h6M0 154h6M114 6h6M114 154h6" stroke="#fff" stroke-width="2"/></svg></div><div class="ctr-ex-tx"><b>${F('La bonne photo')}</b><ul><li>${F('Carte bien à plat, de face')}</li><li>${F('Sur un fond uni, sans reflet')}</li><li>${F('Ensuite : en blanc les bords de la carte, en vert le cadre de l’illustration')}</li></ul><span class="small">${F('La photo reste sur ton appareil.')}</span></div></div>${ctrBascule('analyser')}`}
+    ${CTR.img ? '' : `<div class="ctr-ex"><div class="ctr-ex-art">${vrDemo('photo', vrCartes(3)[1])}</div><div class="ctr-ex-tx"><b>${F('La bonne photo')}</b><ul><li>${F('Carte bien à plat, de face')}</li><li>${F('Sur un fond uni, sans reflet')}</li><li>${F('Ensuite : en blanc les bords de la carte, en vert le cadre de l’illustration')}</li></ul><span class="small">${F('La photo reste sur ton appareil.')}</span></div></div>${ctrBascule('analyser')}`}
     ${CTR.img ? `${res && !res.bad ? ctrCourbeBloc() : ''}${res && !res.bad && !okd ? `<div class="panel stack ctr-check" style="gap:8px"><b style="font-size:var(--t-m)">${F('Vérifie les contours')}</b>
       <ol class="rd-steps"><li>${F('Les traits blancs suivent les bords de la carte.')}</li><li>${F('Les traits verts suivent le cadre de l’illustration.')}</li><li>${F('Un trait décalé ? Touche-le et fais-le glisser.')}</li></ol>
       <div class="small">${F('Mesure en cours : {0} · {1}', res.lr + '/' + (100 - res.lr), res.tb + '/' + (100 - res.tb))}</div>
@@ -2768,7 +2788,7 @@ function agCalc() {
 function viewAGrader() {
   const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null, rr = agFace('recto'), rv = agFace('verso');
   const top = `<div class="top top-start">${backBtn()}<h1 class="title">${F('À grader ?')}</h1></div>`;
-  if (!rr && !rv) return `${top}${videRiche({ titre: F('Ta carte vaut-elle le grading ?'), texte: F('On mesure le centrage sur ta photo, puis on compare le prix de la carte gradée au coût du grading.'), points: [F('Note la plus probable'), F('Ce que ça peut te rapporter, frais compris')], actions: [['#/centrage', F('Mesurer le centrage'), true]] })}${tabs('')}`;
+  if (!rr && !rv) return `${top}${videRiche({ demo: 'grader', titre: F('Ta carte vaut-elle le grading ?'), texte: F('On mesure le centrage sur ta photo, puis on compare le prix de la carte gradée au coût du grading.'), points: [F('Note la plus probable'), F('Ce que ça peut te rapporter, frais compris')], actions: [['#/centrage', F('Mesurer le centrage'), true]] })}${tabs('')}`;
   const A = agCalc(), { uneven, rrOk, psa, p, fee, verdict, why, cls } = A;
   const fr = r => r ? `${r.lr}/${100 - r.lr} · ${r.tb}/${100 - r.tb}` : '—', frLab = r => r && r.ecard ? ` <span class="ag-sub">${F('haut/droite · gauche/bas')}</span>` : '';
   const q = c ? (PKM ? cardName(c, 'en') || cardName(c) : c.n.en || cardName(c)) + ' ' + (PKM ? numLabel(c) : c.num) : sc ? sc.q : '';
@@ -5200,7 +5220,7 @@ function viewWish() {
   const cur = folders.find(([f]) => f.id === wishFolder) || null;
   const list = cur ? cur[1] : wish.items;
   const head = `<div class="top"><h1 class="title">${F('Ma collection')}</h1></div>${colTabs('envies')}`;
-  if (!wish.items.length) return head + videRiche({ titre: F('Les cartes que tu veux'), texte: `${tr('Touche le cœur')} ${icon('heart', 14)} ${tr('sur une carte ou un produit scellé pour l’ajouter ici. Tu pourras ensuite la ranger en dossiers et fixer un prix maximum.')}`,
+  if (!wish.items.length) return head + videRiche({ demo: 'envies', titre: F('Les cartes que tu veux'), texte: `${tr('Touche le cœur')} ${icon('heart', 14)} ${tr('sur une carte ou un produit scellé pour l’ajouter ici. Tu pourras ensuite la ranger en dossiers et fixer un prix maximum.')}`,
     points: [F('Les annonces sous ta limite de prix'), F('Les enchères qui finissent bientôt')], actions: [['#/recherche', tr('Chercher une carte'), true]] }) + tabs('collection');
   if ([...new Set(list.filter(x => x.key.startsWith('sealed:')))].length && !SEALED) loadSealed();
   const cards = list.map(x => [x, BYKEY.get(x.key)]).filter(r => r[1]), seals = list.filter(x => x.key.startsWith('sealed:'));

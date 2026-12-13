@@ -25,8 +25,23 @@
   };
   // Filet de sécurité sur les « Chargement… » qui restent
   const vus = new WeakMap();
-  const MSG = () => (window.tr ? tr('C’est plus long que prévu. Vérifie ta connexion.') : 'C’est plus long que prévu. Vérifie ta connexion.');
-  const BTN = () => (window.tr ? tr('Réessayer') : 'Réessayer');
+  const T = t => (window.tr ? tr(t) : t);
+  // Ce qu'on essayait de faire, selon l'écran (Jérémie : « indiquer ce qu'on essaie de faire, pour qu'on comprenne mieux »)
+  function but(dansOuverture) {
+    if (dansOuverture) return T('On télécharge les cartes et leurs cotes. Ensuite elles restent sur ton appareil.');
+    const h = (location.hash || '#/').slice(2).split(/[/?]/);
+    if (h[0] === 'salles') return h[1] === 'u' ? T('On récupère le profil et les cartes de ce collectionneur.') : h[1] === 'moi' ? T('On récupère ton profil et tes publications.') : T('On récupère les dernières publications du Social.');
+    if (/^(collection|envies|classeurs|portefeuille)$/.test(h[0])) return T('On met à jour la cote de tes cartes.');
+    if (/^(carte|fiche|c)$/.test(h[0])) return T('On récupère les prix et les ventes de cette carte.');
+    if (/^(encheres|live|cherche)$/.test(h[0])) return T('On récupère les offres en cours.');
+    if (/^(analyse|scanner|centrage)$/.test(h[0])) return T('On prépare la lecture de ta carte.');
+    return T('On récupère les infos de cette page.');
+  }
+  // Bloc « plus long que prévu » : le logo CallIt! animé, ce qu'on essayait de faire, et « Réessayer »
+  function bloc(dansOuverture, texteBut) {
+    return `<span class="att-lent"><span class="att-logo" aria-hidden="true"><span class="att-orbe"></span><span class="att-marque"><span class="call">Call</span><span class="it">It!</span></span></span><span class="att-tx"><b>${T('C’est plus long que prévu')}</b><span>${texteBut || but(dansOuverture)} ${T('Vérifie ta connexion.')}</span></span><button type="button" class="btn small primary" data-act="attente-reessayer">${T('Réessayer')}</button></span>`;
+  }
+  window.CallItAttente = { bloc: t => bloc(false, t) };
   function verifie() {
     const app = document.getElementById('app'); if (!app) return;
     const now = Date.now();
@@ -35,7 +50,7 @@
       const t = vus.get(el); if (!t) { vus.set(el, now); return; }
       if (now - t < (el.closest('.loading') ? 45e3 : 20e3) || el.dataset.lent) return; // ouverture de l'appli : 45 s (17 s mesurées sur un téléphone lent)
       el.dataset.lent = '1';
-      el.innerHTML = `<span class="att-lent"><span>${MSG()}</span><button type="button" class="btn small primary" data-act="attente-reessayer">${BTN()}</button></span>`;
+      el.innerHTML = bloc(!!el.closest('.loading'));
     });
   }
   setInterval(verifie, 2000);
