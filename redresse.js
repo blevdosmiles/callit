@@ -232,22 +232,56 @@
     // un rectangle un peu plus grand, centré pareil et de même angle, qui suit lui aussi ses bords, est le vrai bord de la carte.
     const ctr = c => [c.P.reduce((t, p) => t + p[0], 0) / 4, c.P.reduce((t, p) => t + p[1], 0) / 4], ang = c => Math.atan2(c.P[1][1] - c.P[0][1], c.P[1][0] - c.P[0][0]);
     const encl = cands.filter(c => { const a = ctr(c), b = ctr(pick); let da = Math.abs(ang(c) - ang(pick)) % (Math.PI / 2); da = Math.min(da, Math.PI / 2 - da);
-      return c.area > pick.area * 1.08 && c.area < pick.area * 1.5 && c.score >= best.score * 0.75 && da < 3 * Math.PI / 180 && Math.hypot(a[0] - b[0], a[1] - b[1]) < Math.sqrt(pick.area) * 0.06; });
+      return c.area > pick.area * 1.08 && c.area < pick.area * 1.5 && c.score >= best.score * 0.75 && da < 3 * Math.PI / 180 && Math.hypot(a[0] - b[0], a[1] - b[1]) < Math.sqrt(pick.area) * 0.06
+        && (c.area < pick.area * 1.25 || bandeUnie(img, pick.P, c.P, E)); }); // au-delà, seulement si l'entre-deux est une bordure imprimée (sinon c'est une toploader)
     if (encl.length) pick = encl.sort((a, b) => b.score - a.score || b.area - a.area)[0];
+    // Carte dans une toploader (13/12/2026, photos de Jérémie : Lugia, Dracaufeu, dos en toploader dans la main) : la toploader
+    // (76 × 101 mm) et la carte (63 × 88) sont deux rectangles au format carte, emboîtés, qui suivent aussi bien leurs bords ; le plus
+    // grand gagnait. La carte est le rectangle de même angle, tout entier dedans, 1,3 à 1,7 fois plus petit (le cadre imprimé d'une
+    // carte nue, lui, n'est que 1,2 fois plus petit) et centré en largeur (le plastique la serre des deux côtés).
+    const dedans = (c, o) => { const C = ctr(c); let da = Math.abs(ang(c) - ang(o)) % (Math.PI / 2); da = Math.min(da, Math.PI / 2 - da); if (da > 4 * Math.PI / 180) return false;
+      const sg = o.P.map((p, i) => { const q = o.P[(i + 1) % 4]; return (q[0] - p[0]) * (C[1] - p[1]) - (q[1] - p[1]) * (C[0] - p[0]); });
+      if (!(sg.every(v => v > 0) || sg.every(v => v < 0))) return false;
+      // tous les coins de c dans o (un peu de marge pour le trait)
+      return c.P.every(([x, y]) => { const z = o.P.map((p, i) => { const q = o.P[(i + 1) % 4], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return ((q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0])) / l; }); return z.every(v => v * Math.sign(sg[0]) > -2); }); };
+    const largeur = c => Math.min(len(c.P[0], c.P[1]), len(c.P[1], c.P[2])), axeL = c => { const [a, b] = len(c.P[0], c.P[1]) < len(c.P[1], c.P[2]) ? [c.P[0], c.P[1]] : [c.P[1], c.P[2]]; const l = len(a, b) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+    // Un rectangle extérieur aux coins arrondis (au moins 2, aucun carré) est déjà la carte, ou sa pochette : on ne cherche rien dedans
+    const S0 = pix(img), k0 = S0.w / W, arO = coinsArrondis(S0, pick.P.map(([x, y]) => [x * k0, y * k0])), dejaUneCarte = arO.filter(v => v === 1).length >= 2 && !arO.includes(0);
+    const carteDedans = dejaUneCarte ? [] : cands.filter(c => { if (c.area * 1.3 > pick.area || c.area * 1.7 < pick.area || c.score < best.score * 0.85 || !dedans(c, pick)) return false;
+      // plus étroite ET moins haute : un rectangle qui garde les bords gauche et droit de la carte (bande du nom → texte) n'est pas une carte dedans
+      const hauteur = o => Math.max(len(o.P[0], o.P[1]), len(o.P[1], o.P[2])), rl = largeur(pick) / largeur(c), rh = hauteur(pick) / hauteur(c);
+      if (rl < 1.16 || rl > 1.35 || rh < 1.04 || rh > 1.35) return false; // toploader : 76 / 63 = 1,21 en largeur ; pochette de couleur → cadre imprimé : 1,16
+      const u = axeL(pick), a = ctr(c), b = ctr(pick); if (Math.abs((a[0] - b[0]) * u[0] + (a[1] - b[1]) * u[1]) >= largeur(pick) * 0.05) return false;
+      // Entre les deux : la bordure imprimée d'une carte nue est d'une seule couleur tout autour (jaune, argent, bleu du dos) ;
+      // à travers le plastique d'une toploader, on voit la main, la table, des reflets : des couleurs qui changent.
+      return !bandeUnie(img, c.P, pick.P, E); });
+    if (carteDedans.length) pick = { ...carteDedans.sort((a, b) => b.score - a.score || b.area - a.area)[0], dans: true, hors: pick.P };
     // Chaque côté est poussé vers l'extérieur tant qu'un bord parallèle bien suivi s'y trouve (jusqu'à 9 % de la largeur) :
     // sur fond clair, le bord jaune → illustration ressort mieux que le bord de la carte, juste à côté.
     // Rectangle qui n'a pas le format carte (Méga-Dracaufeu EX du 06/12/2026 : bande entre le cartouche du nom et l'attaque,
     // prise pour une carte couchée) : on suit ses deux côtés qui sont des bords de la carte jusqu'au bout, et on garde la carte entière.
     const rat = Q => { const a = (len(Q[0], Q[1]) + len(Q[2], Q[3])) / 2, b = (len(Q[1], Q[2]) + len(Q[3], Q[0])) / 2; return Math.max(a, b) / Math.min(a, b); };
     if (Math.abs(rat(pick.P) / RATIO - 1) > 0.06) { const pr = prolonger(E, pick.P); if (pr) pick = { ...pick, P: pr }; }
-    let P = expandOut(E, pick.P);
+    let P = pick.dans ? pick.P : expandOut(E, pick.P);
     // Premier coin = en haut à gauche de la carte debout : le côté du haut est un petit côté
  if (len(P[0], P[1]) > len(P[1], P[2])) P = [P[1], P[2], P[3], P[0]];
     // des deux petits côtés, celui du haut est le plus haut sur la photo
     if ((P[0][1] + P[1][1]) > (P[2][1] + P[3][1])) P = [P[2], P[3], P[0], P[1]];
-    return { q: P.map(([x, y]) => [x / W, y / H]), score: pick.score };
+    return { q: P.map(([x, y]) => [x / W, y / H]), score: pick.score, dans: !!pick.dans, hors: pick.hors && pick.hors.map(([x, y]) => [x / W, y / H]) };
   }
 
+  // La bande entre un rectangle intérieur I et un rectangle extérieur O (coins en px de la carte des contours E) est-elle d'une seule couleur ?
+  function bandeUnie(img, I, O, E) {
+    const S = pix(img), k = S.w / E.W, v = [];
+    for (let i = 0; i < 4; i++) for (let u = 0.15; u <= 0.851; u += 0.05) {
+      const a = [I[i][0] + (I[(i + 1) % 4][0] - I[i][0]) * u, I[i][1] + (I[(i + 1) % 4][1] - I[i][1]) * u], b = [O[i][0] + (O[(i + 1) % 4][0] - O[i][0]) * u, O[i][1] + (O[(i + 1) % 4][1] - O[i][1]) * u];
+      // au milieu de la bande, en face du même point des deux côtés (les coins des deux rectangles sont dans le même ordre)
+      const c = coul(S, (a[0] + b[0]) / 2 * k, (a[1] + b[1]) / 2 * k); if (c) v.push(c);
+    }
+    if (v.length < 20) return false;
+    const med = [0, 1, 2].map(j => v.map(c => c[j]).sort((x, y) => x - y)[v.length >> 1]), d = v.map(c => dc(c, med)).sort((x, y) => x - y);
+    return d[Math.floor(d.length * 0.75)] < 60;
+  }
   /* ---------- Perspective : homographie et rééchantillonnage ---------- */
   // Matrice qui envoie les 4 points a[i] sur b[i] (résolution d'un système 8×8)
   function homography(a, b) {
@@ -427,17 +461,35 @@
     // (Dracaufeu 1re édition du 29/11/2026, coin haut droit à -1,7 % : carte pas redressée, 58/42 · 36/64). On reprend
     // alors le rectangle au format carte, s'il est net.
     const dehors = ok && q.some(([x, y]) => x < -0.005 || x > 1.005 || y < -0.005 || y > 1.005);
-    if (cov < 0.6 || dehors) { const f = findCard(RD.img); if (f && (f.score > cov || dehors && f.score >= 0.9)) { q = f.q; ok = true; } }
+    let hors = null; // la toploader (ou le boîtier) autour de la carte trouvée dedans
+    if (cov < 0.6 || dehors) { const f = findCard(RD.img); if (f && (f.score > cov || dehors && f.score >= 0.9)) { q = f.q; ok = true; hors = f.hors; } }
     // Le cadre trouvé n'est qu'une moitié d'une carte couchée (même hauteur, deux fois moins large) : on prend la carte entière
     else if (ok) { const f = findCard(RD.img), aire = Q => { const Z = Q.map(([x, y]) => [x * W, y * H]); return Math.abs(Z.reduce((t, p, k) => { const n = Z[(k + 1) % 4]; return t + p[0] * n[1] - n[0] * p[1]; }, 0)) / 2; };
       if (f && f.score >= 0.75) { const r = aire(f.q) / (aire(q) || 1), cx = q.reduce((t, p) => t + p[0], 0) / 4, cy = q.reduce((t, p) => t + p[1], 0) / 4, xs = f.q.map(p => p[0]), ys = f.q.map(p => p[1]);
-        if (r > 1.5 && r < 2.6 && cx > Math.min(...xs) && cx < Math.max(...xs) && cy > Math.min(...ys) && cy < Math.max(...ys)) q = f.q; } }
+        if (r > 1.5 && r < 2.6 && cx > Math.min(...xs) && cx < Math.max(...xs) && cy > Math.min(...ys) && cy < Math.max(...ys)) q = f.q;
+        // Le repérage par la couleur a pris la toploader, et la recherche par les bords a trouvé la carte dedans : on prend la carte
+        else if (f.dans && r > 1 / 1.75 && r < 1 / 1.25) { const qx = q.map(p => p[0]), qy = q.map(p => p[1]);
+          if (f.q.every(([x, y]) => x > Math.min(...qx) && x < Math.max(...qx) && y > Math.min(...qy) && y < Math.max(...qy))) q = f.q; } } }
     // Carte posée sur un carton ou dans une toploader : on prend la carte (coins arrondis) ; sinon, carte dans un boîtier gradé ?
     let carte = null; // la carte trouvée dans son fond : déjà calée sur son bord, le recalage fin pourrait repartir sur le fond
-    if (ok) { const v = versCarte(q); if (v) q = carte = v; else if (!dejaCarte(q)) { const b = dansBoitier(RD.img, q); if (b) q = b.q; } }
+    // Rectangle emboîté dans un plus grand : si le grand est un boîtier gradé, sa carte se trouve comme avant (étiquette, fenêtre)
+    const bh = hors && dansBoitier(RD.img, hors);
+    if (bh) q = bh.q;
+    else if (ok) { const v = versCarte(q); if (v) q = carte = v; else if (!dejaCarte(q)) { const b = dansBoitier(RD.img, q); if (b) q = b.q; } }
     RD.auto = ok; RD.main = false;
     if (!ok) { FR.c = [W / 2, H / 2]; FR.h = Math.min(H * 0.75, W * 0.75 * RATIO); FR.a = 0; return false; }
     frameFromQuad(q); if (!carte) refineSnap(q);
+    // Forme impossible pour une carte (13/12/2026) : on reprend le repérage sans le recalage fin, puis la carte trouvée par
+    // ses 4 bords droits ; si rien n'a une forme de carte, cadre au format carte posé au même endroit, et la carte reste à caler.
+    const fin = () => frameCorners().map(([x, y]) => [x / W, y / H]);
+    if (!formeCarte(fin(), W, H)) {
+      frameFromQuad(q);
+      if (!formeCarte(fin(), W, H)) {
+        const f = findCard(RD.img), v = f && (versCarte(f.q) || f.q);
+        if (v && formeCarte(v, W, H)) frameFromQuad(v);
+        else { frameFromQuad(q); FR.t = 0; FR.s = 0; FR.q = 1; FR.d = null; RD.auto = false; return false; }
+      }
+    }
     return true;
   }
   /* ---------- Carte dans un boîtier (PSA, Beckett, CGC…) ----------
@@ -590,6 +642,30 @@
     return Math.abs(h / w / RATIO - 1) < 0.03 && estCarte(q);
   }
   function estCarte(q) { const S = pix(RD.img), ar = coinsArrondis(S, q.map(([x, y]) => [x * S.w, y * S.h])); return ar.filter(x => x === 1).length >= 2 && !ar.includes(0); }
+  /* ---------- Une forme de carte possible (13/12/2026) ----------
+     Jérémie : « tu suggères des formes de cartes qui n'ont aucun sens ». Une carte photographiée de biais reste l'image d'un
+     rectangle de 63 × 88 mm vu par un appareil photo. Des 4 coins, on retrouve le vrai format du rectangle (méthode de Zhang et He,
+     centre optique au milieu de la photo) : hauteur / largeur doit valoir 88 / 63 à 12 % près, la forme être convexe et ses angles
+     rester entre 50° et 130°. Sinon le cadre vient d'un mélange de bords (carte, pochette, doigt) et on ne le propose pas. */
+  function rapportVrai(P, W, H) {
+    const m = P.map(([x, y]) => [x - W / 2, y - H / 2, 1]), X = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], D = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const [m1, m2, m4, m3] = m, c14 = X(m1, m4), k2 = D(c14, m3) / (D(X(m2, m4), m3) || 1e-9), k3 = D(c14, m2) / (D(X(m3, m4), m2) || 1e-9);
+    const n2 = m2.map((v, i) => k2 * v - m1[i]), n3 = m3.map((v, i) => k3 * v - m1[i]), den = n2[2] * n3[2];
+    let f2 = Math.abs(den) > 1e-12 ? -(n2[0] * n3[0] + n2[1] * n3[1]) / den : 0; if (!(f2 > 0) || !isFinite(f2)) f2 = 0;
+    const w2 = n2[0] ** 2 + n2[1] ** 2 + f2 * n2[2] ** 2, h2 = n3[0] ** 2 + n3[1] ** 2 + f2 * n3[2] ** 2;
+    return { r: Math.sqrt(h2 / (w2 || 1e-9)), f: Math.sqrt(f2) };
+  }
+  function formeCarte(q, W, H) {
+    const P = q.map(([x, y]) => [x * W, y * H]); let sg = 0;
+    for (let i = 0; i < 4; i++) {
+      const a = P[(i + 3) % 4], b = P[i], c = P[(i + 1) % 4], u = [a[0] - b[0], a[1] - b[1]], v = [c[0] - b[0], c[1] - b[1]], lu = Math.hypot(...u), lv = Math.hypot(...v);
+      if (lu < 8 || lv < 8) return false;
+      const cr = u[0] * v[1] - u[1] * v[0], s = Math.sign(cr); if (!s || (sg && s !== sg)) return false; sg = s; // convexe
+      const ang = Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / (lu * lv)))) * 180 / Math.PI; if (ang < 50 || ang > 130) return false;
+    }
+    let r = rapportVrai(P, W, H).r; if (r < 1) r = 1 / r; // carte couchée : même format
+    return Math.abs(r / RATIO - 1) < 0.12;
+  }
   /* Le cadre au format carte reste fixe à l'écran ; c'est la photo qui bouge, grandit et tourne dessous
      (comme le recadrage d'une photo de profil). FR décrit où tombe le cadre sur la photo d'origine. */
   const LZ = 4; // grossissement des loupes
@@ -738,6 +814,9 @@
     if (!RD.open || e.pointerType !== 'touch' || !vise(e.target)) return;
     if (RW && RW.id !== e.pointerId && !CD) { const w = RW; RW = null; downReel(w.ev); downReel(e); return; } // 2e doigt : on agrandit / tourne
     if (CD || PTS.size) { downReel(e); return; }
+    // Doigt posé sur le rond d'un coin ou la poignée d'un bord (13/12/2026, Jérémie : « je peux pas recaler avec les doigts si je
+    // veux aller plus vite ») : on tire tout de suite, sans attendre l'appui long qui sert à ne pas gêner le défilement
+    if (e.target.closest('#rdview') && coinPres(e)) { downReel(e); return; }
     RW = { id: e.pointerId, t0: e.timeStamp, x: e.clientX, y: e.clientY, ev: { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, target: e.target, preventDefault() {} } };
   });
   document.addEventListener('pointermove', e => {
@@ -747,7 +826,11 @@
     downReel(w.ev);
   });
   ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, e => { if (RW && e.pointerId === RW.id) RW = null; }));
-  document.addEventListener('touchstart', e => { if (RD.open && e.touches.length >= 2 && vise(e.target) && e.cancelable) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchstart', e => {
+    if (!RD.open || !vise(e.target) || !e.cancelable) return;
+    // deux doigts (agrandir, tourner) ou un doigt sur un rond / une poignée : la page ne défile pas
+    if (e.touches.length >= 2 || (e.touches.length === 1 && e.target.closest('#rdview') && coinPres(e.touches[0]))) e.preventDefault();
+  }, { passive: false });
   document.addEventListener('touchmove', e => { if (RD.open && (CD || PTS.size) && e.cancelable) e.preventDefault(); }, { passive: false });
   document.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') downReel(e); });
   function downReel(e) {
@@ -1028,13 +1111,13 @@
         try {
           RDT++; UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; CTR.ia = null; CTR.zoom = 1; CTR.sx = CTR.sy = 0;
           await pause(); const det = detectCorners(img); RD.src = src; RD.img = img; RD.q = det.q; RD.auto = det.ok;
-          await pause(); frameFrom(det.q, det.ok); RD.h0 = FR.h; await pause();
+          await pause(); const trouve = frameFrom(det.q, det.ok); RD.h0 = FR.h; await pause();
           const W = img.naturalWidth, H = img.naturalHeight; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]);
           // Ce que l'appli voit sur la photo (reflet, lumière, flou) et repérage des bords montré à l'ouverture du calage (13/12/2026)
           const AN = window.CallItRedresseAnim; RD.soucis = AN && AN.soucis ? AN.soucis(img, RD.q, !!det.ok) : []; RD.soucisDe = src; RD.reperage = { ok: !!det.ok };
           // Coins pas trouvés (08/12/2026, Jérémie : « caler la carte et faire le centrage à la suite, sans sortir ») : la photo
           // est calée au mieux tout de suite, et « Caler la carte » s'ouvrira juste avant les traits de cette face
-          apply(true, () => done({ ok: !!det.ok, aCaler: !det.ok }));
+          apply(true, () => done({ ok: !!det.ok && trouve, aCaler: !det.ok || !trouve }));
         } catch (e) { ko(); }
       })); img0.src = r.result; };
       r.readAsDataURL(file);
