@@ -237,3 +237,12 @@
 .vx-photo .vx-cap > span:not(.vx-traits) { white-space: normal; align-items: flex-end; line-height: 1.15; bottom: 8px; }
 .vx-photo .vx-tapis { bottom: 52px; }
 .vx-photo .vx-k { top: 16px; } .vx-photo .vx-poche { top: 26px; } .vx-photo .vx-ombre { top: 24px; } .vx-photo .vx-tel { top: 8px; } .vx-photo .vx-ok { top: 6px; }
+/* La bonne photo v3 (Jérémie : « de travers puis à plat, ça se comprend pas ») : tout reste droit.
+   1 la carte sort de la pochette vers le haut ; 2 elle se pose sur le fond uni (elle descend, son ombre se resserre) ; 3 photo. */
+.vx-photo { perspective: none; }
+.vx-photo .vx-poche { transform: none; animation-name: vx-poche3; }
+@keyframes vx-poche3 { 0% { opacity: 0; transform: none; } 5%, 13% { opacity: 1; transform: none; } 27%, 100% { opacity: 0; transform: translateY(54px); } }
+.vx-photo .vx-k { animation-name: vx-ph-k3; }
+@keyframes vx-ph-k3 { 0% { opacity: 0; transform: translateY(10px); } 5%, 12% { opacity: 1; transform: translateY(10px); } 27% { transform: translateY(-12px) scale(1.12); } 36% { transform: translateY(-6px) scale(1.12); } 46%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.vx-photo .vx-ombre { animation-name: vx-ombre3; }
+@keyframes vx-ombre3 { 0%, 30% { opacity: 0; transform: translateY(14px) scale(1.25); filter: blur(10px); } 36% { opacity: .5; } 46%, 94% { opacity: 1; transform: none; filter: blur(4px); } 100% { opacity: 0; } }
