@@ -1,0 +1,161 @@
+/* CallIt! · Traits absents de l'image officielle (13/12/2026, demandé par Jérémie : « même avec un recto et un verso, tu dois
+   avoir des process pour avoir un grading constant »).
+   Sur une photo seule, l'IA voit souvent un pli léger mais le classe « à vérifier », et la note ne baisse pas : le Gengar plié
+   (vrai PSA 3-4) sortait PSA 7-9 à chaque essai, même avec des exemples de plis montrés. Ici, un programme fixe, sur l'appareil,
+   compare la face redressée à l'image officielle de la carte : il garde les traits fins et allongés qui ne sont pas sur
+   l'officielle (ni droits comme les filets imprimés), puis montre chaque trait à l'IA à côté de la même zone de l'officielle.
+   L'IA doit choisir : pli, rayure, dessin (imprimé sur l'officielle) ou autre (reflet, flou, holo différent), sans « à vérifier ».
+   Essai du 13/12 (prototype, mêmes réglages) : le pli du Gengar est le seul trait trouvé, et l'IA le classe « pli » ; sur 5 autres
+   cartes, les 37 traits trouvés (textes plus nets, holo d'une autre impression) sont tous classés « dessin » ou « autre », et les
+   rayures de l'holo du Mackogneur « rayure ». Fichiers d'essai : project-files/essais-ia/comparaison-officielle.
+   Tout se fait en JavaScript simple (pas de bibliothèque) : environ 0,3 s sur un téléphone récent. */
+(() => {
+  const W = 1000, H = Math.round(W * 88 / 63);
+
+  function gris(src, box) { // box : [x, y, w, h] en px de src (la carte seule) ; null = image entière
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingQuality = 'high';
+    if (box) g.drawImage(src, box[0], box[1], box[2], box[3], 0, 0, W, H); else g.drawImage(src, 0, 0, W, H);
+    const d = g.getImageData(0, 0, W, H).data, o = new Float32Array(W * H);
+    for (let i = 0; i < o.length; i++) o[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+    return { g: o, c };
+  }
+  // Flou gaussien approché (3 flous en boîte, séparables)
+  function flou(a, w, h, s) {
+    if (s <= 0) return a.slice();
+    const r = Math.max(1, Math.round(Math.sqrt(12 * s * s / 3 + 1) / 2 - 0.5));
+    let x = a.slice(), t = new Float32Array(a.length);
+    const passe = (src, dst, horiz) => {
+      const n = horiz ? w : h, m = horiz ? h : w, st = horiz ? 1 : w, ln = horiz ? w : 1;
+      for (let j = 0; j < m; j++) {
+        const b = j * ln; let acc = 0;
+        for (let k = -r; k <= r; k++) acc += src[b + Math.min(n - 1, Math.max(0, k)) * st];
+        for (let i = 0; i < n; i++) {
+          dst[b + i * st] = acc / (2 * r + 1);
+          acc += src[b + Math.min(n - 1, i + r + 1) * st] - src[b + Math.max(0, i - r) * st];
+        }
+      }
+    };
+    for (let k = 0; k < 3; k++) { passe(x, t, true); passe(t, x, false); }
+    return x;
+  }
+  function dilate(a, w, h, r) { // maximum sur un carré (2r+1), séparable
+    const t = new Float32Array(a.length), o = new Float32Array(a.length);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let m = 0; for (let k = Math.max(0, x - r); k <= Math.min(w - 1, x + r); k++) m = Math.max(m, a[y * w + k]); t[y * w + x] = m; }
+    for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) { let m = 0; for (let k = Math.max(0, y - r); k <= Math.min(h - 1, y + r); k++) m = Math.max(m, t[k * w + x]); o[y * w + x] = m; }
+    return o;
+  }
+  // Échantillon de la photo après échelle (autour du centre) et décalage
+  function transforme(a, w, h, p) {
+    const [sx, sy, dx, dy] = p, o = new Float32Array(w * h), cx = w / 2, cy = h / 2;
+    for (let y = 0; y < h; y++) {
+      const v = (y - cy - dy) / sy + cy, y0 = Math.floor(v), fy = v - y0;
+      for (let x = 0; x < w; x++) {
+        const u = (x - cx - dx) / sx + cx, x0 = Math.floor(u), fx = u - x0;
+        if (x0 < 0 || y0 < 0 || x0 >= w - 1 || y0 >= h - 1) { o[y * w + x] = a[Math.min(h - 1, Math.max(0, Math.round(v))) * w + Math.min(w - 1, Math.max(0, Math.round(u)))]; continue; }
+        const i = y0 * w + x0;
+        o[y * w + x] = a[i] * (1 - fx) * (1 - fy) + a[i + 1] * fx * (1 - fy) + a[i + w] * (1 - fx) * fy + a[i + w + 1] * fx * fy;
+      }
+    }
+    return o;
+  }
+  function reduit(a, w, h, f) {
+    const ww = Math.floor(w / f), hh = Math.floor(h / f), o = new Float32Array(ww * hh);
+    for (let y = 0; y < hh; y++) for (let x = 0; x < ww; x++) { let s = 0; for (let j = 0; j < f; j++) for (let i = 0; i < f; i++) s += a[(y * f + j) * w + x * f + i]; o[y * ww + x] = s / (f * f); }
+    return { a: o, w: ww, h: hh };
+  }
+  function pente(a, w, h) {
+    const o = new Float32Array(w * h);
+    for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) { const i = y * w + x; o[i] = Math.abs(a[i + 1] - a[i]) + Math.abs(a[i + w] - a[i]); }
+    return flou(o, w, h, 1);
+  }
+  // Recalage : la face redressée et l'officielle ne se superposent jamais au pixel (bords coupés, photo un peu de biais)
+  function recale(A, B) {
+    let p = [1, 1, 0, 0];
+    for (const [f, ds, dd] of [[4, 0.02, 12], [2, 0.008, 4]]) {
+      const ra = reduit(A, W, H, f), rb = reduit(B, W, H, f), gb = pente(rb.a, rb.w, rb.h);
+      const x0 = Math.round(0.06 * ra.w), x1 = Math.round(0.94 * ra.w), y0 = Math.round(0.06 * ra.h), y1 = Math.round(0.94 * ra.h);
+      const score = q => {
+        const ga = pente(transforme(ra.a, ra.w, ra.h, [q[0], q[1], q[2] / f, q[3] / f]), ra.w, ra.h); let s = 0;
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) s += Math.abs(ga[y * ra.w + x] - gb[y * ra.w + x]);
+        return s;
+      };
+      for (let it = 0; it < 3; it++) for (let i = 0; i < 4; i++) {
+        const st = i < 2 ? ds : dd; let best = [score(p), p[i]];
+        for (const v of [p[i] - st, p[i] + st, p[i] - 2 * st, p[i] + 2 * st]) { const q = p.slice(); q[i] = v; const s = score(q); if (s < best[0]) best = [s, v]; }
+        p[i] = best[1];
+      }
+    }
+    return p;
+  }
+  function details(a) { const b = flou(a, W, H, 3), o = new Float32Array(a.length); for (let i = 0; i < a.length; i++) o[i] = Math.abs(a[i] - b[i]); return o; }
+
+  /* Cherche les traits. photo : image de la face (carte redressée) ; box : la carte dans cette image (px) ; officielle : image
+     officielle chargée (CORS permis). Renvoie { traits: [{ n, x, y, l }] (x, y en % de la carte, l en % de sa largeur),
+     planche: dataURL JPEG des paires photo | officielle, ou null s'il n'y a aucun trait }. */
+  function chercher(photo, box, officielle) {
+    const P = gris(photo, box), O = gris(officielle, null), p = recale(P.g, O.g);
+    // Recalage au bout de sa course : la photo ne se superpose pas à l'officielle (autre carte, carte mal redressée) → rien
+    if (Math.abs(p[0] - 1) > 0.06 || Math.abs(p[1] - 1) > 0.06 || Math.abs(p[2]) > 30 || Math.abs(p[3]) > 30) return { traits: [], planche: null, recalage: p, rate: true };
+    const A = transforme(P.g, W, H, p), dA = details(A), dB = dilate(details(O.g), W, H, 3);
+    let d = new Float32Array(W * H); for (let i = 0; i < d.length; i++) d[i] = Math.max(0, dA[i] - dB[i]);
+    d = flou(d, W, H, 1.5);
+    // Marge de 1,5 % et coins arrondis (rayon d'environ 3 mm) : le fond autour de la carte n'est pas sur l'officielle
+    const e = Math.round(0.015 * W), r = Math.round(0.048 * W);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let hors = x < e || y < e || x >= W - e || y >= H - e;
+      if (!hors) { const cx = x < e + r ? e + r : x > W - e - r ? W - e - r : -1, cy = y < e + r ? e + r : y > H - e - r ? H - e - r : -1; if (cx >= 0 && cy >= 0 && (x - cx) ** 2 + (y - cy) ** 2 > r * r) hors = true; }
+      if (hors) d[y * W + x] = 0;
+    }
+    // Seuil relatif (99,8e centile), comme le prototype : les photos n'ont pas toutes la même netteté
+    const tri = Float32Array.from(d.filter((v, i) => i % 7 === 0)).sort(), ref = tri[Math.floor(tri.length * 0.998)] || 1;
+    let m = new Uint8Array(W * H); for (let i = 0; i < m.length; i++) m[i] = d[i] / ref * 255 > 60 ? 1 : 0;
+    // Fermeture 5 × 5 : relie les morceaux d'un même trait
+    const ferme = (src, max) => { const f = Float32Array.from(src), o = dilate(max ? f : f.map(v => 1 - v), W, H, 2); return Uint8Array.from(max ? o : o.map(v => 1 - v)); };
+    m = ferme(ferme(m, true), false);
+    // Zones d'un seul tenant, gardées si fines, allongées et pas droites comme un filet imprimé
+    const vu = new Int32Array(W * H), out = [], pile = [];
+    for (let s = 0; s < m.length; s++) {
+      if (!m[s] || vu[s]) continue;
+      const pts = []; pile.push(s); vu[s] = 1;
+      while (pile.length) { const i = pile.pop(); pts.push(i); const x = i % W, y = (i - x) / W; for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1]) if (j >= 0 && m[j] && !vu[j]) { vu[j] = 1; pile.push(j); } }
+      if (pts.length < 40) continue;
+      let mx = 0, my = 0; for (const i of pts) { mx += i % W; my += Math.floor(i / W); } mx /= pts.length; my /= pts.length;
+      let sxx = 0, syy = 0, sxy = 0; for (const i of pts) { const x = i % W - mx, y = Math.floor(i / W) - my; sxx += x * x; syy += y * y; sxy += x * y; }
+      const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(ang), uy = Math.sin(ang);
+      let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+      for (const i of pts) { const x = i % W - mx, y = Math.floor(i / W) - my, a = x * ux + y * uy, b = -x * uy + y * ux; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); }
+      const L = a1 - a0 + 1, Lg = b1 - b0 + 1, deg = Math.abs(ang * 180 / Math.PI) % 90, droit = Math.min(deg, 90 - deg) < 4 && Lg < 16;
+      if (L >= 0.035 * W && L / Lg >= 4 && !droit) out.push({ L, x: mx, y: my });
+    }
+    out.sort((a, b) => b.L - a.L);
+    const traits = out.slice(0, 8).map((t, i) => ({ n: i + 1, x: +(100 * t.x / W).toFixed(1), y: +(100 * t.y / H).toFixed(1), l: +(100 * t.L / W).toFixed(1), px: t }));
+    if (!traits.length) return { traits: [], planche: null, recalage: p };
+    // Planche : 2 paires par rangée, photo recalée à gauche, officielle à droite, numérotées
+    const T = 260, pc = document.createElement('canvas'), rows = Math.ceil(traits.length / 2);
+    pc.width = 1120; pc.height = rows * 310; const g = pc.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, pc.width, pc.height); g.fillStyle = '#000'; g.font = 'bold 22px sans-serif';
+    // la photo recalée, en couleur : même transformation que les gris
+    const pr = document.createElement('canvas'); pr.width = W; pr.height = H; const gp = pr.getContext('2d');
+    gp.setTransform(p[0], 0, 0, p[1], W / 2 + p[2] - p[0] * W / 2, H / 2 + p[3] - p[1] * H / 2); gp.drawImage(P.c, 0, 0);
+    traits.forEach((t, i) => {
+      const R = Math.max(60, t.px.L * 0.8), x0 = Math.max(0, t.px.x - R), y0 = Math.max(0, t.px.y - R), x1 = Math.min(W, t.px.x + R), y1 = Math.min(H, t.px.y + R);
+      const ox = (i % 2) * 560, oy = Math.floor(i / 2) * 310;
+      g.fillText(`${t.n}  photo`, ox + 4, oy + 28); g.fillText('officielle', ox + 284, oy + 28);
+      g.drawImage(pr, x0, y0, x1 - x0, y1 - y0, ox, oy + 40, T, T); g.drawImage(O.c, x0, y0, x1 - x0, y1 - y0, ox + 280, oy + 40, T, T);
+      delete t.px;
+    });
+    return { traits, planche: pc.toDataURL('image/jpeg', 0.88), recalage: p };
+  }
+
+  const QUESTION = `Chaque paire montre une même zone d'une carte à collectionner : à gauche la photo de la carte de la personne, à droite l'image officielle de la carte (scan plus flou, parfois d'une autre impression : l'holo peut être différent et le texte un peu décalé). Un programme a repéré dans chaque zone un trait qui ne serait pas sur l'image officielle.
+Pour chaque paire, réponds par une seule catégorie :
+- "pli" : une ligne physique (claire ou sombre, souvent courbe) qui traverse le fond, les lettres ou la bordure sur la photo et qui n'existe pas sur l'officielle ;
+- "rayure" : un trait fin et net qui coupe le motif sur la photo seulement ;
+- "dessin" : la même chose est imprimée sur l'officielle (texte, contour, motif holo, même légèrement décalé, plus net ou d'une autre couleur) ;
+- "autre" : reflet, flou, ombre, salissure, ou zone où les deux images ne montrent pas la même chose.
+Ne réponds pas « à vérifier » : choisis. Réponds uniquement en JSON : {"zones":[{"n":1,"cat":"pli|rayure|dessin|autre","pourquoi":"8 mots maximum"}]}`;
+
+  window.CallItTraits = { chercher, QUESTION };
+})();
