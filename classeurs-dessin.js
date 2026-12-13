@@ -10,7 +10,9 @@
    - Une case vide laisse voir la couleur du classeur.
    Le dessin est gardé sur l'appareil, à part des classeurs (la salle 3D réécrit la liste des classeurs sans connaître
    ce champ) : clé callit-classeurs-dessins[-jeu], { <id du classeur>: { w, h, cols: [couleurs], p: 'cases' } },
-   chaque case = un caractère (0 = vide, 1-9a-z = n° de couleur dans cols). */
+   chaque case = un caractère (0 = vide, 1-9a-z = n° de couleur dans cols).
+   13/12/2026 (Jérémie : « on avait dit qu'on laissait aussi la possibilité de rajouter une photo ») : une photo telle quelle
+   peut faire la couverture, champ photo (JPEG 480×600 recadré au centre) ; le pixel art se dessine par-dessus (case vide = la photo). */
 (function () {
   'use strict';
   const GRILLES = [[16, 20], [24, 30], [32, 40], [48, 60], [64, 80]];
@@ -27,17 +29,18 @@
   const e = s => (typeof esc === 'function' ? esc(s) : String(s));
 
   /* ---------- Garder et montrer ---------- */
-  const valide = d => d && Number.isInteger(d.w) && Number.isInteger(d.h) && GRILLES.some(([w, h]) => w === d.w && h === d.h)
+  const PHOTO = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
+  const valide = d => d && (d.photo === undefined || (typeof d.photo === 'string' && d.photo.length < 400000 && PHOTO.test(d.photo))) && Number.isInteger(d.w) && Number.isInteger(d.h) && GRILLES.some(([w, h]) => w === d.w && h === d.h)
     && Array.isArray(d.cols) && d.cols.length <= 35 && d.cols.every(c => /^#[0-9a-f]{6}$/i.test(c)) && typeof d.p === 'string' && d.p.length === d.w * d.h;
   function tous() { try { const o = JSON.parse(localStorage.getItem(cleD()) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (er) { return {}; } }
   const lire = id => { const d = tous()[id]; return valide(d) ? d : null; };
   function garder(id, d) {
-    const o = tous(); if (d && valide(d) && /[1-9a-z]/.test(d.p)) o[id] = d; else delete o[id];
-    try { localStorage.setItem(cleD(), JSON.stringify(o)); return true; } catch (er) { return false; }
+    const o = tous(); if (d && valide(d) && (d.photo || /[1-9a-z]/.test(d.p))) o[id] = d; else delete o[id];
+    try { localStorage.setItem(cleD(), JSON.stringify(o)); return true; } catch (er) { if (typeof toast === 'function') toast(T('Plus de place sur cet appareil pour la photo de couverture.')); return false; }
   }
   const cache = new Map();
-  function image(d) {
-    if (!valide(d)) return '';
+  function image(d) { // les cases seulement (la photo, s'il y en a une, se pose dessous : d.photo)
+    if (!valide(d) || !/[1-9a-z]/.test(d.p)) return '';
     const k = d.w + 'x' + d.h + d.cols.join('') + d.p; if (cache.has(k)) return cache.get(k);
     const c = document.createElement('canvas'); c.width = d.w; c.height = d.h;
     const x = c.getContext('2d');
@@ -45,11 +48,31 @@
     const u = c.toDataURL('image/png'); if (cache.size > 60) cache.clear(); cache.set(k, u); return u;
   }
 
+  // une photo du téléphone → JPEG 480×600 recadré au centre (la forme de la couverture), assez léger pour rester sur l'appareil
+  async function photo(fichier) {
+    const u = URL.createObjectURL(fichier);
+    try {
+      const im = await lireUne(u), c = document.createElement('canvas'); c.width = 480; c.height = 600;
+      const r = Math.max(480 / im.naturalWidth, 600 / im.naturalHeight), w = im.naturalWidth * r, h = im.naturalHeight * r;
+      const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 480, 600); x.drawImage(im, (480 - w) / 2, (600 - h) / 2, w, h);
+      return c.toDataURL('image/jpeg', 0.8);
+    } catch (er) { if (typeof toast === 'function') toast(T('Cette image ne s’ouvre pas. Essaie une autre.')); return null; }
+    finally { setTimeout(() => URL.revokeObjectURL(u), 2000); }
+  }
+  // poser une photo sous le dessin (ou seule) ; null retire la photo
+  function avecPhoto(d, ph) {
+    const base = d && valide(d) ? Object.assign({}, d) : { w: GRILLES[1][0], h: GRILLES[1][1], cols: [], p: '0'.repeat(GRILLES[1][0] * GRILLES[1][1]) };
+    if (ph) base.photo = ph; else delete base.photo;
+    return base.photo || /[1-9a-z]/.test(base.p) ? base : null;
+  }
+
   /* ---------- L'atelier ---------- */
   // ouvrir(dessin ou null, couleur du classeur) → Promise : le dessin, null (tout effacé) ou undefined (annulé)
   function ouvrir(dessin, fond) {
     return new Promise(fin => {
       let [W, H] = dessin && valide(dessin) ? [dessin.w, dessin.h] : GRILLES[1];
+      const fondPhoto = dessin && valide(dessin) && dessin.photo ? dessin.photo : null; let imFond = null;
+      if (fondPhoto) { imFond = new Image(); imFond.onload = () => dessiner(); imFond.src = fondPhoto; }
       // en mémoire : une couleur par case ('' = vide)
       let px = new Array(W * H).fill('');
       if (dessin && valide(dessin)) for (let i = 0; i < px.length; i++) { const n = CH.indexOf(dessin.p[i]); px[i] = n > 0 ? dessin.cols[n - 1] || '' : ''; }
@@ -103,6 +126,7 @@
       function dessiner() {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, vw, vh);
         ctx.fillStyle = fond || '#1b1c20'; ctx.fillRect(ox, oy, W * s, H * s);
+        if (imFond && imFond.complete && imFond.naturalWidth) ctx.drawImage(imFond, ox, oy, W * s, H * s);
         for (let i = 0; i < px.length; i++) if (px[i]) { ctx.fillStyle = px[i]; ctx.fillRect(ox + (i % W) * s, oy + ((i / W) | 0) * s, Math.ceil(s), Math.ceil(s)); }
         if (s >= 7) { // la grille, seulement quand les cases sont assez grandes
           ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1; ctx.beginPath();
@@ -233,9 +257,10 @@
         dessiner();
       }
       function resultat() {
-        if (!px.some(Boolean)) return null;
+        if (!px.some(Boolean)) return fondPhoto ? { w: W, h: H, cols: [], p: '0'.repeat(W * H), photo: fondPhoto } : null;
         const cols = [...new Set(px.filter(Boolean))].slice(0, 35);
-        return { w: W, h: H, cols, p: px.map(c => { const n = cols.indexOf(c); return n < 0 ? '0' : CH[n + 1]; }).join('') };
+        const d = { w: W, h: H, cols, p: px.map(c => { const n = cols.indexOf(c); return n < 0 ? '0' : CH[n + 1]; }).join('') };
+        if (fondPhoto) d.photo = fondPhoto; return d;
       }
       function fermer(v) { if (ro) ro.disconnect(); removeEventListener('resize', ajuster); removeEventListener('keydown', clavier, true); document.documentElement.classList.remove('px-ouvert'); box.remove(); fin(v); }
       const clavier = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); fermer(undefined); } else if ((ev.ctrlKey || ev.metaKey) && ev.key === 'z') { ev.preventDefault(); annuler(); } };
@@ -283,8 +308,9 @@
     const ch = 960, cw = Math.round(ch * d.w / d.h), cx = (1080 - cw) / 2, cy = 90;
     x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(cx + 14, cy + 18, cw, ch);
     x.fillStyle = fond || '#1b1c20'; x.fillRect(cx, cy, cw, ch);
-    const im = new Image(); im.src = image(d); await im.decode().catch(() => null);
-    x.imageSmoothingEnabled = false; x.drawImage(im, cx, cy, cw, ch);
+    if (d.photo) { const ph = new Image(); ph.src = d.photo; if (await ph.decode().then(() => true, () => false)) x.drawImage(ph, cx, cy, cw, ch); }
+    const u = image(d);
+    if (u) { const im = new Image(); im.src = u; await im.decode().catch(() => null); x.imageSmoothingEnabled = false; x.drawImage(im, cx, cy, cw, ch); x.imageSmoothingEnabled = true; }
     x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(cx, cy, 26, ch);
     x.textAlign = 'center'; x.fillStyle = '#ececea'; x.font = '600 60px Fraunces, Georgia, serif';
     x.fillText(nom || T('Mon classeur'), 540, cy + ch + 100, 980);
@@ -300,5 +326,5 @@
     const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = 'callit-classeur.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
   }
 
-  window.CallItDessin = { ouvrir, image, lire, garder, valide, partager, imagePartage, lireImage };
+  window.CallItDessin = { ouvrir, image, lire, garder, valide, partager, imagePartage, lireImage, photo, avecPhoto };
 })();
