@@ -1697,3 +1697,10 @@ body:has(#ixhist .ix-attente) .ix-line .ix-spark:empty::before { content: ''; po
 .cl-mix .av { position: absolute; left: 50%; top: 0; transform: translateX(-50%); color: var(--ink); white-space: pre; }
 .cl-mix .avl { display: inline-block; transform: scale(0); transform-origin: 50% 85%; }
 .ix-calcul.ix-calcul-court { min-height: 96px; padding-top: 12px; }
+/* Explication des indices repliée (13/12/2026, demande de Jérémie) */
+.ix-info { margin: 8px 0 0; }
+.ix-info summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--muted2); font-size: var(--t-s, 13px); list-style: none; padding: 4px 0; }
+.ix-info summary::-webkit-details-marker { display: none; }
+.ix-info summary::after { content: ''; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform .15s; }
+.ix-info[open] summary::after { transform: translateY(1px) rotate(-135deg); }
+.ix-info p { margin: 4px 0 0; line-height: 1.45; }
