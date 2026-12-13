@@ -6041,9 +6041,10 @@ let idxTab = 'vintage';
 const ixLigne = (href, thumb, title, sub, v, ch, card) => `<a class="line" href="${href}">${thumb ? `<span class="thumb">${cimg(thumb)}</span>` : ''}<span class="mid"><b>${esc(title)}</b><span>${sub}</span></span><span class="px"><b class="num">${card ? eurC(v) : eur(v)}</b>${pct(ch)}</span></a>`;
 // Ligne d'un set (13/12/2026, plus de relief) : rang, vignette de sa carte phare, et une barre qui montre l'ampleur de la variation
 const ixSetLigne = (x, i) => `<a class="line ix-sl" href="#/recherche?set=${x.s}">${i != null ? `<span class="ix-slrk num">${i + 1}</span>` : ''}<span class="thumb">${cimg(x.top.cards[0])}</span><span class="mid"><b>${esc(setName(x.set))}</b><span>${esc(year(x.set))} · ${x.n} cartes · top 3 : ${eur(x.top.v)}</span>${x.ch != null ? `<span class="ix-slbar ${x.ch < 0 ? 'bas' : 'haut'}"><i style="width:${Math.max(3, Math.min(100, Math.abs(x.ch) * 200)).toFixed(0)}%"></i></span>` : ''}</span><span class="px"><b class="num">${eur(x.v)}</b>${pct(x.ch)}</span></a>`;
-// Bandeau sombre de « Par set » : la plus forte hausse du mois, avec ses 3 cartes phares en éventail (même famille que Vintage 100)
-const ixSetHero = h => !h ? '' : `<div class="pad"><div class="panel ix-panel ix-sombre ix-sethero"><span class="aa-bg" aria-hidden="true"></span><div class="ix-txt"><h2 class="ix-nom">${esc(setName(h.set))}</h2><div class="num ix-val">${eur(h.v)}</div><div>${pct(h.ch)} <span class="sub">${tr('sur 30 jours')}</span></div><div class="small">${tr('La plus forte hausse du mois')}<br>${esc(year(h.set))} · ${h.n} cartes</div></div>
-  <a class="ix-top" href="#/recherche?set=${h.s}" aria-label="${esc(setName(h.set))}"><span class="ix-fan">${[1, 0, 2].map(i => h.top.cards[i] ? `<span class="ix-f ix-f${i}">${cimg(h.top.cards[i], { big: i === 0, eager: true })}</span>` : '').join('')}</span></a></div></div>`;
+// Podium de « Par set » (13/12/2026, demande de Jérémie) : les 3 plus fortes hausses du mois sur des marches, dans le bandeau sombre
+const ixPodium = l => { if (!l.length) return '';
+  const marche = (x, r) => !x ? '<span class="ixp-col"></span>' : `<a class="ixp-col ixp-r${r}" href="#/recherche?set=${x.s}"><span class="ixp-carte">${cimg(x.top.cards[0], { big: r === 1, eager: true })}</span><b class="ixp-nom">${esc(setName(x.set))}</b><span class="ixp-ch">${pct(x.ch)}</span><span class="ixp-marche"><span>${r}</span></span></a>`;
+  return `<div class="pad"><div class="panel ix-sombre ix-podium"><span class="aa-bg" aria-hidden="true"></span><h2 class="ix-nom">${tr('Plus fortes hausses du mois')}</h2><div class="ixp-scene">${marche(l[1], 2)}${marche(l[0], 1)}${marche(l[2], 3)}</div></div></div>`; };
 /* Pendant le calcul des sets (13/12/2026, demande de Jérémie : « une par une, et qu'elles se rangent ») : les meilleures hausses
    déjà trouvées arrivent une ligne à la fois ; quand une nouvelle passe devant, les autres glissent pour lui faire place.
    À la fin, le logo se replie et l'écran complet prend la place sans que la liste bouge. */
@@ -6087,17 +6088,23 @@ function ixpPas() {
 }
 function ixpFin() {
   const X = IXP; IXP = null;
-  const avant = document.querySelector('#ixpartiel .ix-sl'), y0 = avant && avant.getBoundingClientRect().top;
+  const avant = new Map([...document.querySelectorAll('#ixpartiel .ix-sl')].map(el => [el.getAttribute('href'), el.getBoundingClientRect().top]));
   if (app.dataset.r !== 'indices') return;
   render(true);
-  if (calmMotion() || y0 == null || !X) return;
-  // le bandeau arrive à la place du logo, la liste glisse de sa place d'avant à sa nouvelle place, le reste apparaît en fondu
-  const hero = document.querySelector('.ix-sethero'), apres = document.querySelector('#app .ix-sl'), d = apres ? y0 - apres.getBoundingClientRect().top : 0;
-  if (hero) hero.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'ease-out' });
-  const blocs = [...document.querySelectorAll('#app .sect, #app .sect + .list')];
-  blocs.forEach((el, i) => i < 2
-    ? el.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.25,1)' })
-    : el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 120, easing: 'ease-out', fill: 'backwards' }));
+  if (calmMotion() || !avant.size || !X) return;
+  // le podium arrive à la place du logo (les 3 premiers y montent), les lignes suivantes glissent de leur ancienne place à la nouvelle
+  const pod = document.querySelector('.ix-podium');
+  if (pod) {
+    pod.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
+    pod.querySelectorAll('.ixp-col').forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: [140, 40, 240][i], easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' }));
+  }
+  const premiere = document.querySelector('#app .sect + .list');
+  document.querySelectorAll('#app .ix-sl').forEach(el => {
+    if (!premiere || !premiere.contains(el)) return;
+    const y = avant.get(el.getAttribute('href')); if (y == null) return;
+    el.animate([{ transform: `translateY(${y - el.getBoundingClientRect().top}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.25,1)' });
+  });
+  [...document.querySelectorAll('#app .sect, #app .sect + .list')].slice(2).forEach(el => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 160, easing: 'ease-out', fill: 'backwards' }));
 }
 const IX_INFO = {
   sets: 'Deux indices par set : le set complet (une carte de chaque, version anglaise) et le top 3 (ses trois cartes les plus chères), avec leur variation sur 30 jours.',
@@ -6137,8 +6144,8 @@ function viewIndices() {
     <div class="list ix-list"><div class="ix-head" id="ixhead"><span class="ix-rk">#</span><span class="mid">${tr('Carte')}</span><span class="ix-yr">${tr('Année')}</span><span class="ix-part">${tr('Poids')}</span><span class="ix-spark"></span><span class="px">${tr('Cote')}</span></div>${I.vint.cards.map(ixRow).join('')}</div>`;
   } else if (idxTab === 'sets') {
     const l = I.sets.filter(x => x.ch != null).sort((a, b) => b.ch - a.ch);
-    body = `${ixSetHero(l[0])}
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En hausse</h2></div><div class="list">${l.slice(0, 10).map(ixSetLigne).join('')}</div>
+    body = `${ixPodium(l.slice(0, 3))}
+    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En hausse</h2></div><div class="list">${l.slice(3, 10).map((x, i) => ixSetLigne(x, i + 3)).join('')}</div>
     <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En baisse</h2></div><div class="list">${l.slice(-10).reverse().map(ixSetLigne).join('')}</div>
     <div class="sect"><h2 class="h2" style="font-family:var(--sans)">Les sets les plus chers</h2></div><div class="list">${I.sets.slice().sort((a, b) => b.v - a.v).slice(0, 10).map(ixSetLigne).join('')}</div>`;
   } else if (idxTab === 'dresseurs') {
