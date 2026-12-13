@@ -1675,6 +1675,17 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .in-l { display: inline-block; white-space: pre; }
 .in-curseur { display: inline-block; width: 3px; height: .9em; margin-left: 4px; vertical-align: -.08em; background: var(--gain, #4cc98a); border-radius: 2px; }
 
+.gr-wrap { display: flex; flex-direction: column; gap: 14px; margin-top: 6px; padding-bottom: 24px; }
+.gr-lead { padding: 4px 2px 0; }
+.gr-big { font-family: var(--serif); font-size: var(--t-l); line-height: 1.3; margin: 0 0 8px; color: var(--ink); font-weight: 600; }
+.gr-sub { margin: 0; font-size: var(--t-m); line-height: 1.5; color: var(--muted); }
+.gr-list { border: 1px solid var(--line); border-radius: var(--r-m); }
+.gr-row { display: flex; gap: 12px; align-items: flex-start; padding: 14px; }
+.gr-row + .gr-row { border-top: 1px solid var(--line); }
+.gr-row b { display: block; font-size: var(--t-m); margin: 1px 0 3px; }
+.gr-row p { margin: 0; font-size: var(--t-s); line-height: 1.5; color: var(--muted); }
+.gr-foot { margin: 2px 2px 0; font-size: var(--t-s); color: var(--muted); }
+@media (min-width: 900px) { .gr-wrap { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.5fr); column-gap: 40px; row-gap: 6px; grid-template-rows: auto 1fr; align-items: start; max-width: 1180px; margin-top: 18px; } .gr-lead { grid-column: 1; grid-row: 1; } .gr-foot { grid-column: 1; grid-row: 2; } .gr-list { grid-column: 2; grid-row: 1 / span 2; } .gr-big { font-size: var(--t-xl); } }
 /* Indices : onglet en cours de calcul (12/12/2026) : petit rond qui tourne, à la place des listes, le temps du calcul */
 .ix-calcul { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 180px; color: var(--muted2); font-size: var(--t-m); }
 #ixhist .ix-attente::before { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--gain); flex: none; box-sizing: border-box; }
