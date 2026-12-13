@@ -46,14 +46,18 @@
     for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) { let m = 0; for (let k = Math.max(0, y - r); k <= Math.min(h - 1, y + r); k++) m = Math.max(m, t[k * w + x]); o[y * w + x] = m; }
     return o;
   }
-  // Échantillon de la photo après échelle (autour du centre) et décalage
-  function transforme(a, w, h, p) {
-    const [sx, sy, dx, dy] = p, o = new Float32Array(w * h), cx = w / 2, cy = h / 2;
+  /* Échantillon de la photo déformée : p = décalages (en px de la carte à W de large) des 4 coins, dans l'ordre haut gauche,
+     haut droit, bas droit, bas gauche, x puis y. Chaque point de la carte vient du point de la photo donné par le mélange des
+     4 coins décalés (déformation douce, assez proche d'une perspective pour une carte déjà redressée à quelques px près). */
+  function transforme(a, w, h, p, f) {
+    const o = new Float32Array(w * h), k = 1 / (f || 1);
     for (let y = 0; y < h; y++) {
-      const v = (y - cy - dy) / sy + cy, y0 = Math.floor(v), fy = v - y0;
+      const v = y / (h - 1);
       for (let x = 0; x < w; x++) {
-        const u = (x - cx - dx) / sx + cx, x0 = Math.floor(u), fx = u - x0;
-        if (x0 < 0 || y0 < 0 || x0 >= w - 1 || y0 >= h - 1) { o[y * w + x] = a[Math.min(h - 1, Math.max(0, Math.round(v))) * w + Math.min(w - 1, Math.max(0, Math.round(u)))]; continue; }
+        const u = x / (w - 1), a0 = (1 - u) * (1 - v), a1 = u * (1 - v), a2 = u * v, a3 = (1 - u) * v;
+        const sxp = x + k * (a0 * p[0] + a1 * p[2] + a2 * p[4] + a3 * p[6]), syp = y + k * (a0 * p[1] + a1 * p[3] + a2 * p[5] + a3 * p[7]);
+        const x0 = Math.floor(sxp), y0 = Math.floor(syp), fx = sxp - x0, fy = syp - y0;
+        if (x0 < 0 || y0 < 0 || x0 >= w - 1 || y0 >= h - 1) { o[y * w + x] = a[Math.min(h - 1, Math.max(0, Math.round(syp))) * w + Math.min(w - 1, Math.max(0, Math.round(sxp)))]; continue; }
         const i = y0 * w + x0;
         o[y * w + x] = a[i] * (1 - fx) * (1 - fy) + a[i + 1] * fx * (1 - fy) + a[i + w] * (1 - fx) * fy + a[i + w + 1] * fx * fy;
       }
@@ -70,20 +74,21 @@
     for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) { const i = y * w + x; o[i] = Math.abs(a[i + 1] - a[i]) + Math.abs(a[i + w] - a[i]); }
     return flou(o, w, h, 1);
   }
-  // Recalage : la face redressée et l'officielle ne se superposent jamais au pixel (bords coupés, photo un peu de biais)
+  // Recalage : la face redressée et l'officielle ne se superposent jamais au pixel (coins posés à la main à quelques px près,
+  // bords coupés différemment) : on cherche le décalage de chaque coin, d'abord en gros (1/4), puis plus finement (1/2)
   function recale(A, B) {
-    let p = [1, 1, 0, 0];
-    for (const [f, ds, dd] of [[4, 0.02, 12], [2, 0.008, 4]]) {
+    const p = new Array(8).fill(0);
+    for (const [f, st0, st1, tours] of [[4, 16, 4, 2], [2, 2, 2, 1]]) {
       const ra = reduit(A, W, H, f), rb = reduit(B, W, H, f), gb = pente(rb.a, rb.w, rb.h);
-      const x0 = Math.round(0.06 * ra.w), x1 = Math.round(0.94 * ra.w), y0 = Math.round(0.06 * ra.h), y1 = Math.round(0.94 * ra.h);
+      const x0 = Math.round(0.04 * ra.w), x1 = Math.round(0.96 * ra.w), y0 = Math.round(0.04 * ra.h), y1 = Math.round(0.96 * ra.h);
       const score = q => {
-        const ga = pente(transforme(ra.a, ra.w, ra.h, [q[0], q[1], q[2] / f, q[3] / f]), ra.w, ra.h); let s = 0;
-        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) s += Math.abs(ga[y * ra.w + x] - gb[y * ra.w + x]);
+        const ga = pente(transforme(ra.a, ra.w, ra.h, q, f), ra.w, ra.h); let s = 0;
+        for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) s += Math.abs(ga[y * ra.w + x] - gb[y * ra.w + x]);
         return s;
       };
-      for (let it = 0; it < 3; it++) for (let i = 0; i < 4; i++) {
-        const st = i < 2 ? ds : dd; let best = [score(p), p[i]];
-        for (const v of [p[i] - st, p[i] + st, p[i] - 2 * st, p[i] + 2 * st]) { const q = p.slice(); q[i] = v; const s = score(q); if (s < best[0]) best = [s, v]; }
+      for (let st = st0; st >= st1; st /= 2) for (let it = 0; it < tours; it++) for (let i = 0; i < 8; i++) {
+        let best = [score(p), p[i]];
+        for (const v of [p[i] - st, p[i] + st]) { const q = p.slice(); q[i] = v; const s = score(q); if (s < best[0]) best = [s, v]; }
         p[i] = best[1];
       }
     }
@@ -97,8 +102,8 @@
   function chercher(photo, box, officielle) {
     const P = gris(photo, box), O = gris(officielle, null), p = recale(P.g, O.g);
     // Recalage au bout de sa course : la photo ne se superpose pas à l'officielle (autre carte, carte mal redressée) → rien
-    if (Math.abs(p[0] - 1) > 0.06 || Math.abs(p[1] - 1) > 0.06 || Math.abs(p[2]) > 30 || Math.abs(p[3]) > 30) return { traits: [], planche: null, recalage: p, rate: true };
-    const A = transforme(P.g, W, H, p), dA = details(A), dB = dilate(details(O.g), W, H, 3);
+    if (p.some(v => Math.abs(v) > 60)) return { traits: [], planche: null, recalage: p, rate: true };
+    const A = transforme(P.g, W, H, p, 1), dA = details(A), dB = dilate(details(O.g), W, H, 3);
     let d = new Float32Array(W * H); for (let i = 0; i < d.length; i++) d[i] = Math.max(0, dA[i] - dB[i]);
     d = flou(d, W, H, 1.5);
     // Marge de 1,5 % et coins arrondis (rayon d'environ 3 mm) : le fond autour de la carte n'est pas sur l'officielle
@@ -138,7 +143,9 @@
     g.fillStyle = '#fff'; g.fillRect(0, 0, pc.width, pc.height); g.fillStyle = '#000'; g.font = 'bold 22px sans-serif';
     // la photo recalée, en couleur : même transformation que les gris
     const pr = document.createElement('canvas'); pr.width = W; pr.height = H; const gp = pr.getContext('2d');
-    gp.setTransform(p[0], 0, 0, p[1], W / 2 + p[2] - p[0] * W / 2, H / 2 + p[3] - p[1] * H / 2); gp.drawImage(P.c, 0, 0);
+    { const src = P.c.getContext('2d').getImageData(0, 0, W, H).data, dst = gp.createImageData(W, H);
+      for (let ch = 0; ch < 3; ch++) { const a = new Float32Array(W * H); for (let i = 0; i < a.length; i++) a[i] = src[i * 4 + ch]; const b = transforme(a, W, H, p, 1); for (let i = 0; i < b.length; i++) { dst.data[i * 4 + ch] = b[i]; dst.data[i * 4 + 3] = 255; } }
+      gp.putImageData(dst, 0, 0); }
     traits.forEach((t, i) => {
       const R = Math.max(60, t.px.L * 0.8), x0 = Math.max(0, t.px.x - R), y0 = Math.max(0, t.px.y - R), x1 = Math.min(W, t.px.x + R), y1 = Math.min(H, t.px.y + R);
       const ox = (i % 2) * 560, oy = Math.floor(i / 2) * 310;

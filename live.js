@@ -1417,6 +1417,52 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       ? Object.assign({}, z, { x: bx + +z.x * bw / 100, y: by + +z.y * bh / 100 }, n(z.taille) ? { taille: +z.taille * bw / 100 } : {}) : z);
     return j;
   }
+  /* Plis et rayures trouvés en comparant la face à l'image officielle (traits.js, 13/12/2026) : un programme fixe repère les
+     traits absents de l'officielle, puis l'IA classe chacun (pli, rayure, dessin, autre) en le voyant à côté de la même zone de
+     l'officielle, sans pouvoir répondre « à vérifier ». Un pli ou une rayure ainsi confirmé compte dans la note : c'est ce qui
+     rend la note constante (le Gengar plié sortait PSA 7-9, le pli toujours classé « à vérifier »). j est la lecture de la face,
+     zones déjà en % de la photo entière ; elle est complétée ici. Renvoie { n, cats } ou null (pas d'officielle, CORS refusé…). */
+  const TRAIT_TXT = {
+    pli: { fr: 'pli léger, vu en comparant avec l’image officielle', en: 'light crease, found by comparing with the official image', it: 'piega leggera, vista confrontando con l’immagine ufficiale', es: 'pliegue leve, visto al comparar con la imagen oficial', de: 'leichter Knick, beim Vergleich mit dem offiziellen Bild gefunden' },
+    rayure: { fr: 'rayure, vue en comparant avec l’image officielle', en: 'scratch, found by comparing with the official image', it: 'graffio, visto confrontando con l’immagine ufficiale', es: 'rayado, visto al comparar con la imagen oficial', de: 'Kratzer, beim Vergleich mit dem offiziellen Bild gefunden' },
+    court: { pli: { fr: 'pli léger', en: 'light crease', it: 'piega leggera', es: 'pliegue leve', de: 'leichter Knick' }, rayure: { fr: 'rayure', en: 'scratch', it: 'graffio', es: 'rayado', de: 'Kratzer' } },
+  };
+  // Lancée en même temps que la lecture de la face (elle ne l'attend pas) : la recherche des traits puis leur classement par l'IA
+  async function traitsLancer(im, L, ref) {
+    try {
+      if (!window.CallItTraits || !Array.isArray(L) || L.length !== 8) return null;
+      const off = await new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = ref; });
+      await new Promise(r => setTimeout(r, 30)); // laisse partir la demande de lecture de la face avant le calcul
+      const Wp = im.naturalWidth || im.width, Hp = im.naturalHeight || im.height;
+      const t = CallItTraits.chercher(im, [L[0] / 100 * Wp, L[4] / 100 * Hp, (L[3] - L[0]) / 100 * Wp, (L[7] - L[4]) / 100 * Hp], off);
+      if (!t.traits.length) return { t, cats: [] };
+      const a = await askClaude(iaAuth(), CallItTraits.QUESTION, 1024, t.planche, []);
+      return { t, cats: (a && Array.isArray(a.zones) ? a.zones : []).map(z => ({ n: +z.n, cat: ['pli', 'rayure', 'dessin', 'autre'].includes(S2(z.cat)) ? S2(z.cat) : 'autre' })) };
+    } catch (e) { return null; } // comparaison impossible (image officielle refusée, CORS…) : la lecture reste celle de l'IA
+  }
+  // Complète la lecture j de la face (zones déjà en % de la photo entière) avec les plis et rayures confirmés
+  function traitsAppliquer(j, L, res) {
+    if (!res || !j || typeof j !== 'object') return null;
+    const { t, cats } = res, lang = (typeof UI === 'string' && TRAIT_TXT.pli[UI]) ? UI : 'fr', vus = { pli: [], rayure: [] };
+    for (const c of cats) { const tr = t.traits.find(x => x.n === c.n); if (tr && vus[c.cat]) vus[c.cat].push(tr); }
+    const place = tr => ({ x: L[0] + tr.x * (L[3] - L[0]) / 100, y: L[4] + tr.y * (L[7] - L[4]) / 100, taille: Math.max(2, tr.l * (L[3] - L[0]) / 200) });
+    const ajoute = cat => vus[cat].forEach(tr => {
+      (j.defauts = Array.isArray(j.defauts) ? j.defauts : []).unshift(TRAIT_TXT[cat][lang]);
+      (j.zones = Array.isArray(j.zones) ? j.zones : []).unshift({ critere: 'surface', ...place(tr), quoi: TRAIT_TXT.court[cat], officielle: 1 });
+    });
+    if (vus.pli.length) {
+      if (['', 'aucun', 'doute'].includes(S2(j.plis))) j.plis = 'leger';
+      j.plis_recherche = (S2(j.plis_recherche) + ' ' + TRAIT_TXT.pli[lang] + '.').trim();
+      if (Array.isArray(j.defauts)) j.defauts = j.defauts.filter(d => !/(pli|crease|piega|pliegue|knick)[^.]*(vérifier|check|verific|prüfen)/i.test(S2(d))); // le « pli possible, à vérifier » est tranché
+      ajoute('pli');
+    }
+    if (vus.rayure.length) {
+      if (['', 'parfaite', 'usure_legere'].includes(S2(j.surface_niveau))) j.surface_niveau = vus.rayure.length > 1 ? 'rayures' : 'une_rayure';
+      ajoute('rayure');
+    }
+    if (Array.isArray(j.zones)) j.zones = j.zones.slice(0, 8);
+    return { n: t.traits.length, cats: cats.map(c => c.n + ':' + c.cat), recalage: t.recalage };
+  }
   /* Gros plans agrandis des moitiés haute et basse de la carte (dans ses contours). Sur la carte entière, l'IA rate souvent
      un pli léger d'une photo de groupe Facebook (environ 1 000 px) ; sur ces gros plans, elle le trouve (Gengar, 28/11/2026).
      Seulement s'ils agrandissent vraiment la carte par rapport à l'image entière (kFace : son échelle, de faceJpeg) : sur une
@@ -1489,7 +1535,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      (28/11/2026). Des contours déplacés de plus de 1,5 % (carte mal trouvée, corrigée) relancent la lecture. La langue n'entre
      pas dans la clé : les constats courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de
      l'analyse : les anciennes réponses ne reviennent plus. */
-  const LU_V = '2026-12-13-etapes-bosses-usine', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
+  const LU_V = '2026-12-13-traits-officielle', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
   async function cleLu(url, side, carte) {
     try {
       if (typeof url !== 'string' || !url.startsWith('data:') || !window.crypto || !crypto.subtle) return null;
@@ -1654,8 +1700,11 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         if (1 + nImg(extra) + 2 <= 18) extra.push(...halfZooms(im, L, side, 5500000 - f.url.length - poids(extra), f.k));
         const modele = gros.length ? BORDS_PROMPT.replace('"caches": [', GROS_CHAMP + '"caches": [') : BORDS_PROMPT;
         const plus = lum.length || gros.length, avant = plus && o && o.avant && typeof o.avant === 'object' ? '\n' + BORDS_AVANT(o.avant) : '';
+        const tp = o && o.ref ? traitsLancer(im, L, o.ref) : null;
         const j = await askClaude(iaAuth(), modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (G.n ? '\n' + BORDS_GROS(G.n) : '') + (o && o.carte ? '\n' + o.carte : '') + avant, 4096, f.url, extra);
-        const r = { j: psaPlafond(grosPhoto(zonesPhoto(j, f.box), f.box), side), lum: lum.length / 2, gros: G.n, carte: o && o.carte ? 1 : 0 };
+        zonesPhoto(j, f.box);
+        const tr2 = tp ? traitsAppliquer(j, L, await tp) : null;
+        const r = { j: psaPlafond(grosPhoto(j, f.box), side), lum: lum.length / 2, gros: G.n, carte: o && o.carte ? 1 : 0, ...(tr2 ? { traits: tr2 } : {}) };
         if (!plus) await garderLu(url, side, L, r, o && o.carte);
         return r;
       } catch (e) { return { err: iaError(e) }; }
