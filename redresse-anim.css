@@ -1,0 +1,25 @@
+/* CallIt! · La carte se remet à plat après le calage et va se poser sur l'écran suivant (redresse-anim.js, 13/12/2026) */
+.rda { position: fixed; inset: 0; z-index: 60; pointer-events: auto; transition: opacity .2s ease; }
+.rda.out { opacity: 0; }
+.rda img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; user-select: none; will-change: transform; }
+.rda-voile { position: fixed; inset: 0; background: var(--bg, #ebebe8); opacity: 0; }
+.rda-scene { position: fixed; overflow: hidden; background: #000; border-radius: var(--r-m); }
+.rda canvas.rda-plat { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; border-radius: 3%; }
+/* Traits du centrage : cachés pendant que la carte arrive, puis ils se tracent (blancs d'abord, verts ensuite) */
+#ctrwrap.traits-attente .ctr-line, #ctrwrap.traits-attente .vc-cp { opacity: 0; }
+#ctrwrap.traits-in .ctr-line.v { animation: trV .5s cubic-bezier(.22, 1, .36, 1) both; }
+#ctrwrap.traits-in .ctr-line.h { animation: trH .5s cubic-bezier(.22, 1, .36, 1) both; }
+#ctrwrap.traits-in .ctr-line.in { animation-delay: .14s; }
+#ctrwrap.traits-in .vc-cp { animation: trF .35s ease .38s both; }
+@keyframes trV { from { scale: 1 0; opacity: 0; } to { scale: 1 1; opacity: 1; } }
+@keyframes trH { from { scale: 0 1; opacity: 0; } to { scale: 1 1; opacity: 1; } }
+@keyframes trF { from { opacity: 0; } to { opacity: 1; } }
+/* Photo qui arrive : le voile autour de la carte et les poignées suivent le cadre qui se resserre (--rd-a de 0 à 1) */
+.rd-frame .rd-dim { opacity: var(--rd-a, 1); }
+.rd-frame .rd-hs, .rd-frame .rd-es { opacity: calc(var(--rd-a, 1) * 1.6 - .6); }
+/* Pendant le vol, le reste du calage se fait discret */
+.rda-on .rd-crow, .rda-on .rd-cal ~ * { opacity: .35; transition: opacity .2s ease; }
+.rd-state.warn { background: color-mix(in srgb, #f2b84b 18%, transparent); color: #a86a00; }
+:root[data-theme="dark"] .rd-state.warn { color: #f2b84b; }
+.rda-svg { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rda-trait { fill: none; stroke: #4cc98a; stroke-width: 2.5; stroke-linejoin: round; }

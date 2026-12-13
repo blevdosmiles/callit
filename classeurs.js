@@ -423,7 +423,17 @@
     for (const cl of lire().liste) { const i = cl.cartes.indexOf('k:' + key); if (i >= 0) { const [co, ra] = FORMATS[cl.format]; return T('Pour « {0} », page {1}', cl.nom || T('Mon classeur'), Math.floor(i / (co * ra)) + 1); } }
     return '';
   }
-  Object.assign(window.CallItClasseurs, { poserScan, pour, FORMATS });
+  // pour l'import d'une collection (import-collection.js, 13/12/2026) : créer des classeurs, places libres, retirer ceux d'un import annulé
+  function creer(o) {
+    const { liste } = lire(); if (liste.length >= MAX) return null;
+    let id = 'm' + Date.now().toString(36); while (liste.some(x => x.id === id)) id = 'm' + (parseInt(id.slice(1), 36) + 1).toString(36);
+    const coul = COULEURS[(liste.length + 1) % COULEURS.length][0];
+    liste.push({ id, nom: String(o.nom || T('Mon classeur')).slice(0, 28), couleur: o.couleur || coul, format: FORMATS[o.format] ? o.format : '3x3', cartes: (o.cartes || []).slice(0, MAX_CARTES).map(String) });
+    return ecrire(liste) ? id : null;
+  }
+  const libres = () => Math.max(0, MAX - lire().liste.length);
+  function supprimer(ids) { const l = lire().liste.filter(x => !ids.includes(x.id)); ecrire(l); if (window.CallItDessin) ids.forEach(id => CallItDessin.garder(id, null)); }
+  Object.assign(window.CallItClasseurs, { poserScan, pour, FORMATS, creer, libres, supprimer });
 
   /* ---------- Gestes ---------- */
   const ici = () => /^#\/classeurs(\/|$)/.test(location.hash);
