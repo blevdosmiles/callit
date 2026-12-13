@@ -2998,6 +2998,7 @@ const uiLangSel = () => `<select data-act="uilang" aria-label="Langue de l'appli
    2. Tes jeux : un ou plusieurs (S.jeux), Sport compris (remis le 12/12/2026, Jérémie : « le sport arrive »).
    3. Tes préférés : un écran par jeu choisi (revenus.js, window.CallItRevenus.intro), puis l'accueil. */
 let introStep = 0;
+const INTRO_ANIM = ((location.search.match(/[?&]anim=([ABCD0])/) || [])[1]) || 'D'; // D (choix de Jérémie, 12/12) : la question arrive en fondu, puis les réponses en courbe ; essais : ?anim=A/B/C, ?anim=0 = sans
 const introGames = () => { const j = Array.isArray(S.jeux) && S.jeux.length ? S.jeux : myGames(); return j.filter(k => GAMES[k] && (k !== 'pkm' || PKM)); };
 // Pictos dessinés pour l'intro (12/12/2026) : cartes en éventail, carte et ses bordures mesurées, partage, carte et loupe.
 // Le fond plein (#192b24 = vert à 14 % sur le fond sombre) cache ce qui passe derrière.
@@ -3031,7 +3032,7 @@ function viewWelcome() {
   const last = step === total - 1, btn = `<button class="btn primary in-btn" data-act="${last ? 'wdone' : 'inext'}">${tr(last ? 'C\'est parti' : 'Suivant')}</button>`;
   let haut, corps;
   if (step === 0) {
-    haut = `<div class="title" style="margin:0">${logo(26)}</div>${acctReady() ? `<button class="in-lien" data-act="wconnect">${tr('Me connecter')}</button>` : ''}`;
+    haut = `<div class="title" style="margin:0">${logo(26)}</div>${acctReady() ? `<button class="in-lien" data-act="wconnect">${icon('user', 16)}${tr('Me connecter')}</button>` : ''}`;
     corps = `<h1 class="in-h">${F('Bienvenue sur {0}', '<span class="marque"><span class="call">Call</span><span class="it">It!</span></span>')}</h1>
     <p class="in-sub">${tr('Ici, tu peux :')}</p>
     <div class="in-liste">
@@ -3042,10 +3043,10 @@ function viewWelcome() {
     </div>`;
   } else {
     haut = `<button class="in-lien in-retour" data-act="iback" aria-label="${esc(tr('Retour'))}">${icon('back', 22)}</button><button class="in-lien" data-act="wdone">${tr('Passer')}</button>`;
-    corps = step === 1 ? `<h1 class="in-h">${tr('Tes jeux')}</h1><p class="in-sub">${tr('Un ou plusieurs.')}</p>${welcomeGames()}`
+    corps = step === 1 ? `<h1 class="in-h">${esc(tr('Tes jeux ?')).replace(/ ([?!:])/g, '&nbsp;$1')}</h1><p class="in-sub">${tr('Un ou plusieurs.')}</p>${welcomeGames()}`
       : (window.CallItRevenus && CallItRevenus.intro ? CallItRevenus.intro(games[step - 2]) : '');
   }
-  return `<div class="intro"><div class="in-fond" aria-hidden="true"></div><div class="in-ecran">
+  return `<div class="intro"><div class="in-fond" aria-hidden="true" style="${INTRO_ANIM === 'B' ? `transform:scale(${(1 + .1 * step).toFixed(2)})` : ''}"></div><div class="in-ecran">
   <div class="in-haut">${haut}</div><div class="in-corps${step > 1 ? ' in-corps-haut' : ''}">${corps}</div><div class="in-bas">${btn}${pts}</div></div></div>`;
 }
 
@@ -3119,11 +3120,14 @@ function scanDay() {
   if (SPORT_ON) return '';
   if (!CARDS.length) return '<div class="sk sk-scd" aria-hidden="true"></div>'; // place gardée pendant le chargement
   const c = scanDayCard();
-  return `<a class="scd" href="#/scanner" data-scneuf aria-label="${esc(tr('Scanne ta carte'))}"><div class="t5-st scd-st"><div class="aa-bg" aria-hidden="true"></div>
-    ${c ? `<div class="scd-cw" aria-hidden="true">${cimg(c, { big: true, eager: true })}<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="scd-ln"></span></div>` : ''}
+  // Carte du jour (12/12/2026, Jérémie : « des fois y en a des belles ») : on la touche, elle s'agrandit et propose sa fiche
+  // (accueil-scan.js) ; un petit cœur à côté l'ajoute à mes envies. Le cœur est hors du grand bouton (pas de bouton dans un lien).
+  const nm = c ? heartBtn(c.key).replace('class="heart', 'class="heart scd-heart') : '';
+  return `<div class="scd-box"><a class="scd" href="#/scanner" data-scneuf aria-label="${esc(tr('Scanne ta carte'))}"><div class="t5-st scd-st"><div class="aa-bg" aria-hidden="true"></div>
+    ${c ? `<div class="scd-cw" aria-hidden="true" data-key="${esc(c.key)}" data-nm="${esc(cardName(c))}" data-set="${esc(setName(c.set) + ' · ' + numLabel(c))}">${cimg(c, { big: true, eager: true })}<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="scd-ln"></span></div>` : ''}
     <div class="scd-tx"><b>${tr('Scanne ta carte')}</b><span>${tr('et rejoins les Graders')}</span></div>
     <span class="scd-act"><span class="scd-go">${icon('camera', 18)}${tr('Scanner')}</span><small class="scd-free">${tr('Gratuit, sans compte.')}</small></span>
-    <ul class="scd-lst" aria-hidden="true">${['Cote', 'État', 'Centrage', 'À grader ?'].map(t => `<li>${tr(t)}</li>`).join('')}</ul></div></a>`;
+    <ul class="scd-lst" aria-hidden="true">${['Cote', 'État', 'Centrage', 'À grader ?'].map(t => `<li>${tr(t)}</li>`).join('')}</ul></div></a>${nm}</div>`;
 }
 // Sous la recherche : le Mode Live à gauche, mes jeux à droite (seulement s'il y en a plusieurs)
 // Tuiles « Tout CallIt! » (29/11/2026, choix de Jérémie) : les fonctions du menu ☰ visibles sur l'accueil, masquables.
@@ -5193,7 +5197,7 @@ function viewWish() {
 // « Mes decks » seulement pour ceux qui jouent (Jérémie, 12/12/2026 : la plupart des collectionneurs ne jouent pas) :
 // case « Je joue aussi » dans le menu ⋯ de Ma collection, ou dès qu'on a un deck.
 const showDecks = () => !!S.joue || myDecks.length > 0;
-const colTabs = cur => `<div class="pad"><div class="ce-seg" role="tablist" aria-label="${esc(F('Ma collection'))}">${[['col', '#/collection', 'Mes cartes'], ['envies', '#/envies', 'Mes envies'], ['decks', '#/decks', 'Mes decks']].filter(([k]) => k !== 'decks' || cur === 'decks' || showDecks()).map(([k, h, l]) => `<a role="tab" aria-selected="${k === cur}" class="${k === cur ? 'on' : ''}" href="${h}">${esc(F(l))}</a>`).join('')}</div></div>`;
+const colTabs = cur => `<div class="pad"><div class="ce-seg" role="tablist" aria-label="${esc(F('Ma collection'))}">${[['col', '#/collection', 'Mes cartes'], ['envies', '#/envies', 'Mes envies'], ['classeurs', '#/classeurs', 'Mes classeurs'], ['decks', '#/decks', 'Mes decks']].filter(([k]) => k !== 'decks' || cur === 'decks' || showDecks()).map(([k, h, l]) => `<a role="tab" aria-selected="${k === cur}" class="${k === cur ? 'on' : ''}" href="${h}">${esc(F(l))}</a>`).join('')}</div></div>`;
 
 /* Liste des illustrateurs */
 let artistsIdx = null, artistSort = 'pop', artistQ = '', artistShown = 30;
@@ -5433,7 +5437,7 @@ async function loadEbay() {
       <span class="fc-ench-p"><b>${esc(moneyR(en.prix, en.devise))}</b><span class="fc-ebay-reste" data-fin="${esc(en.fin)}">${esc(ebayReste(en.fin))}</span>${en.direct ? `<span class="small">${esc(F('ou {0} direct', moneyR(en.direct, en.devise)))}</span>` : ''}</span></a>`; };
   const enchere = ens.length ? `<div class="fc-ench"><div class="between"><b>${esc(tr(ens.length > 1 ? 'Enchères' : 'Enchère'))}</b><span class="sub">${esc(tr('finissent bientôt'))}</span></div>${ens.map(ligneEnch).join('')}</div>` : '';
   box.innerHTML = `<div class="between"><b>${esc(tr('Sur eBay'))}</b><span class="sub">${d.total} ${esc(tr(d.total > 1 ? 'annonces' : 'annonce'))}</span></div>
-    ${puces}${d.total || enchere ? offre + enchere + (window.CallItAnnonce && !seal ? CallItAnnonce.lignes(d.liste, cur, box.dataset.key) : '') : `<div class="sub">${esc(F('Aucune annonce en {0} pour l’instant.', nomL(ebayLang)))}</div>`}
+    ${puces}${d.total || enchere ? offre + enchere + (window.CallItAnnonce && !seal ? CallItAnnonce.lignes(d.liste, cur, box.dataset.key, b.med) : '') : `<div class="sub">${esc(F('Aucune annonce en {0} pour l’instant.', nomL(ebayLang)))}</div>`}
     <div class="small">${esc(tr('Prix actuels, pas des ventes.'))}${ex ? ' ' + esc(linkTag(ex).replace(/^./, x => x.toUpperCase())) + '.' : ''}</div>`;
   box.hidden = false;
   ebayCompte();
@@ -5469,14 +5473,40 @@ function gradeesBloc(d) {
   const p = (ed1 ? p1 : d && d.psa) || {}, notes = ['bl', 10, 9, 8].filter(n => p[n]); // bl : Black Label (Beckett 10)
   const puces = aEd1 ? `<div class="fc-ebay-langs">${[[0, tr('Illimitée')], [1, tr('1re édition')]].map(([v, t]) => `<button class="chip${!!v === ed1 ? ' on' : ''}" data-act="graded1" data-v="${v}" aria-pressed="${!!v === ed1}">${esc(t)}</button>`).join('')}</div>` : '';
   if (!notes.length && !aEd1) { box.hidden = true; return; }
+  // Prix arrondis pour la clarté (demande de Jérémie, 12/12/2026) : à 10 € sous 1 000, à 100 € sous 10 000, puis au millier
+  const mR = v => moneyR(v == null ? v : v < 100 ? v : v < 1000 ? Math.round(v / 10) * 10 : v < 10000 ? Math.round(v / 100) * 100 : Math.round(v / 1000) * 1000, d.devise);
   const rel = l => `target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}"`;
-  const lignes = notes.map(n => { const o = p[n], l = ebayLink(o.url);
-    return `<a class="fc-grad-l" href="${esc(l.url)}" ${rel(l)}><b>${n === 'bl' ? 'Black Label' : 'PSA ' + n}</b><span class="fc-grad-p"><span>${esc(F('dès {0}', moneyR(o.min, d.devise)))}</span><span class="small">${esc(F(o.n > 1 ? '{0} annonces' : '{0} annonce', o.n))}</span></span></a>`; }).join('');
+  // Visage Marché (demande de Jérémie, 09/12/2026) : prix moyen DEMANDÉ par note et fourchette des annonces ; une seule échelle
+  // de la cote non gradée jusqu'au Black Label (un point par note, échelle logarithmique) pour voir le saut de prix d'une note à
+  // l'autre ; l'annonce la moins chère est signalée quand elle est à 15 % ou plus sous la moyenne de sa note. Jamais des ventes.
+  const riche = notes.some(n => p[n].moy != null);
+  const kc = riche && document.getElementById('fc-ebay'), cc = kc && BYKEY.get(kc.dataset.key), cote = cc ? price(cc) : null; // cote en euros
+  const coteD = cote ? (d.devise === 'EUR' ? cote : rate(d.devise) ? cote * rate(d.devise) : null) : null; // dans la devise de l'eBay
+  const nomN = n => n === 'bl' ? 'Black Label' : 'PSA ' + n, moyN = n => p[n].moy != null ? p[n].moy : p[n].min;
+  const pts = riche ? [...(coteD ? [[tr('Cote'), coteD, 0]] : []), ...[8, 9, 10, 'bl'].filter(n => p[n]).map(n => [n === 'bl' ? 'BL' : String(n), moyN(n), 1])] : [];
+  const lo = pts.length ? Math.log(Math.min(...pts.map(x => x[1]))) : 0, hi = pts.length ? Math.log(Math.max(...pts.map(x => x[1]))) : 1;
+  // Prix au-dessus de chaque point (demande de Jérémie, 12/12/2026) ; points écartés d'au moins 25 % (ou à égale distance s'il y en a 5) pour que les prix ne se chevauchent pas
+  const xs = pts.map(([, v]) => (Math.log(v) - lo) / (hi - lo || 1) * 100);
+  const ecart = Math.min(25, 100 / Math.max(1, xs.length - 1)); for (let i = 1; i < xs.length; i++) xs[i] = Math.max(xs[i], xs[i - 1] + ecart);
+  const fin = xs.length ? xs[xs.length - 1] : 100; if (fin > 100) for (let i = 0; i < xs.length; i++) xs[i] = xs[i] * 100 / fin;
+  const echelle = pts.length > 1 && hi > lo ? `<div class="fc-grad-ech" aria-hidden="true"><span class="fc-grad-ech-l"></span>${pts.map(([t, v, g], i) =>
+    `<span class="fc-grad-pt${g ? '' : ' brut'}" style="left:${Math.round(xs[i])}%"><span class="fc-grad-pv">${esc(mR(v))}</span><i></i><span>${esc(t)}</span></span>`).join('')}</div>` : '';
+  const ligneRiche = n => { const o = p[n], l = ebayLink(o.url), moy = moyN(n), max = o.max != null ? o.max : o.min;
+    const fois = cote && moy ? (enEur(moy, d.devise) || 0) / cote : null;
+    const sous = o.n > 1 && moy > 0 ? Math.round((1 - o.min / moy) * 100) : 0;
+    return `<a class="fc-grad-l fc-grad-r" href="${esc(l.url)}" ${rel(l)} title="${esc(F('Voir la moins chère : {0}', mR(o.min)))}">
+      <span class="fc-grad-n"><b>${nomN(n)}</b><span class="small">${esc(F(o.n > 1 ? '{0} annonces' : '{0} annonce', o.n))}</span></span>
+      <span class="fc-grad-p"><span><b>${esc(mR(moy))}</b>${fois && fois >= 1.5 ? ` <span class="fc-grad-x">×${esc((fois >= 10 ? Math.round(fois) : Math.round(fois * 10) / 10).toLocaleString(LOCALE))}</span>` : ''}</span><span class="small">${esc(o.n > 1 && max > o.min ? F('{0} à {1}', mR(o.min), mR(max)) : F('dès {0}', mR(o.min)))}</span></span>
+      ${sous >= 15 ? `<span class="fc-grad-bas">${esc(F('Une annonce à {0}, {1} % sous la moyenne', mR(o.min), sous))} ↗</span>` : ''}</a>`; };
+  const lignes = riche ? notes.map(ligneRiche).join('') : notes.map(n => { const o = p[n], l = ebayLink(o.url);
+    return `<a class="fc-grad-l" href="${esc(l.url)}" ${rel(l)}><b>${n === 'bl' ? 'Black Label' : 'PSA ' + n}</b><span class="fc-grad-p"><span>${esc(F('dès {0}', mR(o.min)))}</span><span class="small">${esc(F(o.n > 1 ? '{0} annonces' : '{0} annonce', o.n))}</span></span></a>`; }).join('');
   const lk = notes.length ? ebayLink(p[notes[0]].url) : { partner: false };
+  // Vraies ventes : lien vers les ventes terminées PSA sur eBay (demande de Jérémie, 12/12/2026) ; on ne les lit pas, on y renvoie
+  const qv = (document.getElementById('fc-ebay') || {}).dataset; const venduL = notes.length && qv && qv.q ? ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(qv.q + ' PSA')}&LH_Sold=1&LH_Complete=1`) : null;
   // Boutons d'édition sur la ligne du titre, à la place de « Sur eBay » (callit design : pas de ligne en plus)
-  box.innerHTML = `<div class="between"><b>${esc(tr('Gradées'))}</b>${puces || `<span class="sub">${esc(tr('Sur eBay'))}</span>`}</div>
-    ${notes.length ? `<div class="fc-grad-t">${lignes}</div>` : `<div class="sub">${esc(tr('Aucune annonce PSA pour l’instant.'))}</div>`}
-    <div class="fc-grad-pied"><span class="small">${esc(tr('Prix actuels, pas des ventes.'))}${lk.partner ? ' ' + esc(linkTag(lk).replace(/^./, x => x.toUpperCase())) + '.' : ''}</span><a class="fc-grad-psa" href="https://www.psacard.com/pop" target="_blank" rel="noopener">${esc(tr('Population chez PSA'))} ↗</a></div>`;
+  box.innerHTML = `<div class="between"><b>${esc(tr('Gradées'))}</b>${puces || `<span class="sub">${esc(tr(riche ? 'Prix moyen demandé' : 'Sur eBay'))}</span>`}</div>
+    ${echelle}${notes.length ? `<div class="fc-grad-t">${lignes}</div>` : `<div class="sub">${esc(tr('Aucune annonce PSA pour l’instant.'))}</div>`}
+    <div class="fc-grad-pied"><span class="small">${esc(tr(riche ? 'Prix moyens demandés, pas des ventes.' : 'Prix actuels, pas des ventes.'))}${riche && cote ? ' ' + esc(tr('×10 = dix fois la cote.')) : ''}${lk.partner ? ' ' + esc(linkTag(lk).replace(/^./, x => x.toUpperCase())) + '.' : ''}</span><span class="fc-grad-liens">${venduL ? `<a class="fc-grad-psa" href="${esc(venduL.url)}" ${rel(venduL)}>${esc(tr('Ventes PSA sur eBay'))} ↗</a>` : ''}<a class="fc-grad-psa" href="https://www.psacard.com/pop" target="_blank" rel="noopener">${esc(tr('Population chez PSA'))} ↗</a></span></div>`;
   box.hidden = false;
 }
 
@@ -5864,7 +5894,8 @@ function setIndexPanel(sIdx) {
 let IDX = null;
 function indices() {
   if (IDX) return IDX;
-  const vint = idxUniq(CARDS.filter(c => isVintage(c) && idxM(c)).sort((a, b) => idxM(b)[0] - idxM(a)[0])).slice(0, 100);
+  // Pokémon : les 100 cartes vintage les plus chères ; autres jeux (12/12/2026, l'indice était vide) : les 100 cartes les plus chères du jeu
+  const vint = idxUniq(CARDS.filter(c => (PKM ? isVintage(c) : !c.x) && idxM(c)).sort((a, b) => idxM(b)[0] - idxM(a)[0])).slice(0, 100);
   const bySet = new Map();
   for (const c of CARDS) { if (c.x || c.set.reg !== 'en') continue; (bySet.get(c.s) || bySet.set(c.s, []).get(c.s)).push(c); }
   const sets = [...bySet.values()].map(cs => Object.assign(agg(cs), { set: cs[0].set, s: cs[0].s, top: setIndex(cs[0].s).top })).filter(x => x.n >= 15);
@@ -5960,14 +5991,23 @@ const pct = ch => { if (ch == null) return '—'; const r = Math.round(ch * 1000
 let idxTab = 'vintage';
 function viewIndices() {
   const I = indices();
-  const tabsH = [['vintage', 'Vintage 100'], ['sets', 'Par set'], ['pokemon', 'Par Pokémon'], ['dresseurs', 'Dresseurs'], ['prix', 'Par prix']].filter(t => PKM || (t[0] !== 'prix' && t[0] !== 'dresseurs')).map(([k, l]) => `<button data-act="idx" data-v="${k}" aria-pressed="${idxTab === k}">${l}</button>`).join('');
+  const tabsH = [['vintage', PKM ? 'Vintage 100' : 'Top 100'], ['sets', 'Par set'], ['pokemon', 'Par Pokémon'], ['dresseurs', 'Dresseurs'], ['prix', 'Par prix']].filter(t => PKM || t[0] === 'vintage' || t[0] === 'sets').map(([k, l]) => `<button data-act="idx" data-v="${k}" aria-pressed="${idxTab === k}">${l}</button>`).join('');
   const row = (href, thumb, title, sub, v, ch, card) => `<a class="line" href="${href}">${thumb ? `<span class="thumb">${cimg(thumb)}</span>` : ''}<span class="mid"><b>${esc(title)}</b><span>${sub}</span></span><span class="px"><b class="num">${card ? eurC(v) : eur(v)}</b>${pct(ch)}</span></a>`;
+  if (!PKM && idxTab !== 'vintage' && idxTab !== 'sets') idxTab = 'vintage'; // onglets propres à Pokémon
   let body = '';
   if (idxTab === 'vintage') {
-    body = `<div class="pad"><div class="panel stack" style="gap:6px"><div class="sub">Vintage 100</div><div class="num" style="font-weight:700;font-size:var(--t-prix);letter-spacing:-.03em">${eur(I.vint.v)}</div><div>${pct(I.vint.ch)} <span class="sub">sur 30 jours</span></div>
-    <div class="small" style="line-height:1.45">Les 100 cartes vintage les plus chères, additionnées.</div></div></div>
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">Les 100 cartes de l’indice</h2></div>
-    <div class="list">${I.vint.cards.map(c => row('#/carte/' + encodeURIComponent(c.key), c, cardName(c), esc(setName(c.set)) + ' · ' + esc(numLabel(c)), idxM(c)[0], idxCardCh(c), true)).join('')}</div>`;
+    // 12/12/2026 (demande de Jérémie) : courbe de l'indice à droite sur ordinateur, sous le chiffre sur téléphone ; un petit graphique
+    // par carte ; sur ordinateur, rang, année et poids dans l'indice. Les courbes viennent des relevés du matin (indices-courbes.js).
+    const nom = PKM ? 'Vintage 100' : 'Top 100', top1 = I.vint.cards.length ? idxM(I.vint.cards[0])[0] : 1;
+    const ixRow = (c, i) => { const v = idxM(c)[0], part = v / I.vint.v;
+      return `<a class="line ix-line" href="#/carte/${encodeURIComponent(c.key)}"><span class="ix-rk">${i + 1}</span><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}</span></span>`
+        + `<span class="ix-yr">${esc(year(c.set))}</span><span class="ix-part"><span class="ix-bar"><i style="width:${Math.min(100, v / top1 * 100).toFixed(1)}%"></i></span><span>${F('{0} % de l’indice', (part * 100).toLocaleString(LOCALE, { maximumFractionDigits: 1 }))}</span></span>`
+        + `<span class="ix-spark" data-i="${i}"></span><span class="px"><b class="num">${eurC(v)}</b>${pct(idxCardCh(c))}</span></a>`; };
+    body = `<div class="pad"><div class="panel ix-panel"><div class="ix-txt"><div class="sub">${tr(nom)}</div><div class="num" style="font-weight:700;font-size:var(--t-prix);letter-spacing:-.03em">${eur(I.vint.v)}</div><div>${pct(I.vint.ch)} <span class="sub">${tr('sur 30 jours')}</span></div>
+    <div class="small" style="line-height:1.45">${tr(PKM ? 'Les 100 cartes vintage les plus chères, additionnées.' : 'Les 100 cartes les plus chères du jeu, additionnées.')}</div></div>
+    ${I.vint.cards[0] ? `<a class="ix-top" href="#/carte/${encodeURIComponent(I.vint.cards[0].key)}"><span class="ix-st"><span class="aa-bg"></span><span class="ix-big">${cimg(I.vint.cards[0], { big: true })}</span></span><span class="ix-topn">1. ${esc(cardName(I.vint.cards[0]))}</span></a>` : ''}<div class="ix-chart" id="ixhist"></div></div></div>
+    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">${tr('Les 100 cartes de l’indice')}</h2></div>
+    <div class="list ix-list"><div class="ix-head" id="ixhead"><span class="ix-rk">#</span><span class="mid">${tr('Carte')}</span><span class="ix-yr">${tr('Année')}</span><span class="ix-part">${tr('Poids')}</span><span class="ix-spark"></span><span class="px">${tr('Cote')}</span></div>${I.vint.cards.map(ixRow).join('')}</div>`;
   } else if (idxTab === 'sets') {
     const l = I.sets.filter(x => x.ch != null).sort((a, b) => b.ch - a.ch);
     body = `<p class="pad small" style="margin:8px 0 0;line-height:1.45">Deux indices par set : le set complet (une carte de chaque, version anglaise) et le top 3 (ses trois cartes les plus chères), avec leur variation sur 30 jours.</p>
@@ -6703,7 +6743,7 @@ document.addEventListener('click', e => {
   if (a === 'reload') { location.reload(); return; }
   if (a === 'gamechip') { switchGame(el.dataset.v); return; }
   if (a === 'wjeu') { toggleWelcomeGame(el.dataset.v); return; }
-  if (a === 'inext' || a === 'iback') { introStep = Math.max(0, introStep + (a === 'inext' ? 1 : -1)); if (window.CallItRevenus && CallItRevenus.introReset) CallItRevenus.introReset(); window.scrollTo(0, 0); render(); return; }
+  if (a === 'inext' || a === 'iback') { introGo(a === 'inext' ? 1 : -1); return; }
   if (a === 'wconnect') { presetLangs(); S.face = 'galerie'; S.langsSet = true; introStep = 0; saveS(); applyTheme(); acctMode = 'connecter'; acctVoir = true; acctInconnu = ''; location.hash = '#/reglages'; render(); }
   // « C'est parti » ou « Passer » : arrivé par un lien vers une page précise (compte, recherche, annonce…), on y reste ; sinon l'accueil
   else if (a === 'wdone') { presetLangs(); S.face = 'galerie'; S.langsSet = true; introStep = 0; saveS(); applyTheme(); if (!/^#\/./.test(location.hash)) location.hash = '#/'; render(); window.scrollTo(0, 0);
@@ -6940,7 +6980,7 @@ function render(keepFocus) {
   if (!S.face && direct) { presetLangs(); S.face = 'galerie'; S.langsSet = true; saveS(); applyTheme(); }
   // Un seul visage depuis le 11/12/2026 : Marché et Joueur deviennent Galerie (les decks sont dans Ma collection > Mes decks)
   if (S.face && S.face !== 'galerie') { S.face = 'galerie'; saveS(); applyTheme(); }
-  if (!S.face) { app.innerHTML = viewWelcome(); app.dataset.r = 'bienvenue'; document.title = 'CallIt!'; return; }
+  if (!S.face) { app.innerHTML = viewWelcome(); introFit(); app.dataset.r = 'bienvenue'; document.title = 'CallIt!'; return; }
   const r = parts[0] || '';
   app.dataset.r = r; delete app.dataset.apercu;
   let html, title = 'CallIt!';
@@ -6954,6 +6994,7 @@ function render(keepFocus) {
   else if (r === 'illustrateur') { const nm = decodeURIComponent(parts[1] || ''); html = viewArtist(nm); title = nm + ' · CallIt!'; }
   else if (r === 'envies') { html = viewWish(); title = 'Mes envies · CallIt!'; }
   else if (r === 'decks') { html = viewDecks(); title = 'Mes decks · CallIt!'; }
+  else if (r === 'classeurs' && window.CallItClasseurs) { html = CallItClasseurs.view(parts[1], parts[2]); title = 'Mes classeurs · CallIt!'; } // classeurs.js (12/12/2026)
   else if (r === 'stats') { html = viewStats(); title = 'Statistiques · CallIt!'; }
   else if (r === 'testeur') { html = viewTester(); title = 'Devenir testeur · CallIt!'; }
   else if (r === 'analyses') { html = viewMesAnalyses(); title = 'Mes analyses · CallIt!'; }
@@ -6994,6 +7035,7 @@ function render(keepFocus) {
   app.querySelectorAll('[data-reveal]').forEach(x => { if (!hadRev.has(x.dataset.reveal)) x.classList.add('reveal'); });
   document.title = tr(title);
   if (r === 'carte' || r === 'a-grader') loadHist();
+  if (r === 'indices' && window.idxCourbes) idxCourbes();
   if (r === 'carte' || r === 'scelle') loadEbay();
   if (r === 'envies') loadEbayEnvies();
   if (r === 'centrage') { const sc = document.getElementById('ctrscroll'), im = sc && sc.querySelector('img'); if (sc) { const fit = () => { CTR.ar = im.naturalWidth + ' / ' + im.naturalHeight; const a0 = CTR.asp; CTR.asp = im.naturalWidth / im.naturalHeight; if (CTR.type === 'ecard' && a0 !== CTR.asp) setTimeout(ctrSoft); sc.style.aspectRatio = CTR.ar; sc.scrollLeft = CTR.sx || 0; sc.scrollTop = CTR.sy || 0; }; if (im.complete && im.naturalWidth) fit(); else im.addEventListener('load', fit); } }
@@ -7023,6 +7065,109 @@ let focusSearch = false;
 let lastRoute = '', navDepth = 0, goingBack = false; // pages visitées dans l'appli : « Retour » ne sort jamais du site
 /* Animations de page : la carte touchée s'agrandit vers sa fiche (View Transitions, si le navigateur sait faire),
    sinon un léger fondu à chaque changement de page. Rien si l'appareil demande moins d'animations. */
+
+/* Passage d'un écran d'arrivée à l'autre (essais du 12/12/2026, ?anim=A, B ou C) :
+   A « Carte retournée » : le contenu tourne comme une carte qu'on retourne.
+   B « Plongée » : on avance dans la nébuleuse, l'ancien écran s'efface en arrière, le nouveau arrive net.
+   C « Distribution » : les éléments du nouvel écran sont distribués un par un comme des cartes. */
+let introBusy = false;
+function introGo(d) {
+  if (introBusy) return;
+  const corps = document.querySelector('.intro .in-corps'), fond = document.querySelector('.intro .in-fond');
+  const suite = () => {
+    const avant = introStep; introStep = Math.max(0, introStep + d);
+    if (window.CallItRevenus && CallItRevenus.introReset) CallItRevenus.introReset();
+    window.scrollTo(0, 0); render(); introBusy = false; if (!calmMotion()) introEnter(d, avant);
+  };
+  if (INTRO_ANIM === '0' || !corps || calmMotion() || !corps.animate) return suite();
+  introBusy = true;
+  let a;
+  if (INTRO_ANIM === 'A') a = corps.animate([{ transform: 'perspective(1000px) rotateY(0deg)', opacity: 1 }, { transform: `perspective(1000px) rotateY(${-90 * d}deg)`, opacity: .3 }], { duration: 240, easing: 'cubic-bezier(.55,0,.8,.3)', fill: 'forwards' });
+  else if (INTRO_ANIM === 'D') a = corps.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: 240, easing: 'ease-in', fill: 'forwards' });
+  else if (INTRO_ANIM === 'B') {
+    introWarp(d);
+    if (fond) fond.animate([{ transform: fond.style.transform || 'none', opacity: 1 }, { transform: `scale(${d > 0 ? 1.25 : .85})`, opacity: .6 }], { duration: 320, easing: 'cubic-bezier(.5,0,.9,.4)', fill: 'forwards' });
+    a = corps.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: `scale(${d > 0 ? 1.15 : .9})`, opacity: 0 }], { duration: 260, easing: 'cubic-bezier(.55,0,.9,.5)', fill: 'forwards' });
+  } else {
+    const its = [...corps.querySelectorAll('.in-h, .in-sub, .in-li, .in-jeu, .in-search, .chip, .in-compte')];
+    its.forEach((el, i) => { const [x, y, r] = introVol(i, d, .45); el.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${x}px, ${y}px) rotate(${r}deg) scale(.85)`, opacity: 0 }], { duration: 380, delay: Math.min(i, 10) * 18, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'forwards' }); });
+    a = corps.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 380 + Math.min(its.length, 10) * 18 });
+  }
+  a.onfinish = suite;
+}
+// Plongée (B) : des étoiles filent vers nous depuis le centre, accélèrent puis ralentissent, au-dessus de la nébuleuse
+function introWarp(d) {
+  const c = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+  c.className = 'in-warp'; c.width = W * dpr; c.height = H * dpr; document.body.appendChild(c);
+  const g = c.getContext('2d'); g.scale(dpr, dpr);
+  const cx = W / 2, cy = H * .42, N = 70, T = 750, t0 = performance.now();
+  const st = Array.from({ length: N }, () => ({ a: Math.random() * Math.PI * 2, r: 6 + Math.random() * Math.hypot(W, H) * .45, w: .6 + Math.random() * 1.6, v: .6 + Math.random() * .8, h: Math.random() < .25 }));
+  const vit = t => Math.sin(Math.PI * Math.min(1, t)) ** 1.6; // 0 → max → 0
+  let r0 = 0;
+  const pas = now => {
+    const t = (now - t0) / T; if (t >= 1) { c.remove(); return; }
+    const v = vit(t), dr = (d > 0 ? 1 : -1) * v * 14;
+    g.clearRect(0, 0, W, H);
+    for (const s of st) {
+      const r1 = s.r, r2 = Math.max(1, s.r + dr * s.v * (s.r / 140 + .3));
+      s.r = r2; if (s.r > Math.hypot(W, H)) s.r = 4 + Math.random() * 30; if (s.r < 2) s.r = Math.hypot(W, H) * .6;
+      const x1 = cx + Math.cos(s.a) * r1, y1 = cy + Math.sin(s.a) * r1, x2 = cx + Math.cos(s.a) * r2, y2 = cy + Math.sin(s.a) * r2;
+      g.strokeStyle = `rgba(255,255,255,${(.35 * v).toFixed(2)})`;
+      g.lineWidth = .8; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+    }
+    requestAnimationFrame(pas);
+  };
+  requestAnimationFrame(pas);
+}
+// Distribution (C) : chaque élément part ou arrive d'un côté différent (angle d'or), avec sa propre rotation
+function introVol(i, d, k) {
+  const a = i * 2.39996 + (d > 0 ? 0 : Math.PI), r = (260 + (i % 3) * 90) * k;
+  return [Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r * 1.3), Math.round(((i * 37) % 50 - 25) * k)];
+}
+// La question tient sur une ligne : on réduit la taille (jusqu'à 22 px), sinon elle passe à la ligne
+function introFit() {
+  const h = document.querySelector('.intro .in-h'); if (!h) return;
+  h.style.fontSize = ''; h.style.whiteSpace = 'nowrap'; let fs = 32;
+  while (h.scrollWidth > h.clientWidth + 1 && fs > 22) { fs -= 1; h.style.fontSize = fs + 'px'; }
+  if (h.scrollWidth > h.clientWidth + 1) h.style.whiteSpace = '';
+}
+function introEnter(d, avant) {
+  const corps = document.querySelector('.intro .in-corps'), fond = document.querySelector('.intro .in-fond'); if (!corps || INTRO_ANIM === '0') return;
+  if (INTRO_ANIM === 'A') corps.animate([{ transform: `perspective(1000px) rotateY(${90 * d}deg)`, opacity: .3 }, { transform: 'perspective(1000px) rotateY(0deg)', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1.15)' });
+  else if (INTRO_ANIM === 'D') { // la question d'abord (fondu simple), puis les réponses une à une, en courbe (12/12, Jérémie : pas de plongée)
+    const h = corps.querySelector('.in-h'), sub = corps.querySelector('.in-sub'); let t = 80;
+    if (h && !h.children.length) { // la question apparaît avec un petit effet (3 essais : ?q=1 mots qui montent, 2 lettres qui tombent, 3 machine à écrire)
+      const mots = h.textContent.split(/ +/), Q = ((location.search.match(/[?&]q=([123])/) || [])[1]) || '2'; // 2 = lettres qui tombent (choix de Jérémie, 12/12)
+      if (Q === '1') {
+        h.innerHTML = mots.map(w => `<span class="in-mw"><span class="in-mot">${esc(w)}</span></span>`).join(' ');
+        h.querySelectorAll('.in-mot').forEach(m => { m.animate([{ transform: 'translateY(105%)' }, { transform: 'none' }], { duration: 560, delay: t, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' }); t += 90; });
+      } else {
+        h.innerHTML = mots.map(w => `<span class="in-mot">${[...w].map(l => `<span class="in-l">${esc(l)}</span>`).join('')}</span>`).join(' ');
+        const ls = [...h.querySelectorAll('.in-l')];
+        if (Q === '2') ls.forEach(l => { l.animate([{ transform: 'translateY(-.7em) rotate(-8deg)', opacity: 0, offset: 0 }, { opacity: 1, offset: .15 }, { transform: 'translateY(.06em)', offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 520, delay: t, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'backwards' }); t += 32; });
+        else { ls.forEach(l => { l.animate([{ visibility: 'hidden' }, { visibility: 'hidden' }], { duration: t, fill: 'backwards' }); t += 45; });
+          const c = document.createElement('span'); c.className = 'in-curseur'; h.appendChild(c);
+          c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, iterations: Math.ceil((t + 900) / 500), direction: 'alternate', easing: 'steps(1)' }).onfinish = () => c.remove(); }
+      }
+    } else if (h) { h.animate([{ transform: 'translateY(10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, delay: t, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' }); t += 200; }
+    if (sub) sub.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: t + 120, fill: 'backwards' });
+    const t0 = t + 320;
+    [...corps.querySelectorAll('.in-li, .in-jeu, .in-search, .chip, .in-compte')].forEach((el, i) => {
+      const [x, y, r] = introVol(i + 3, d, .8), c = Math.cos(.8), s = Math.sin(.8), mx = Math.round((x * c - y * s) * .35), my = Math.round((x * s + y * c) * .35);
+      el.animate([{ transform: `translate(${x}px, ${y}px) rotate(${r}deg) scale(.8)`, opacity: 0 }, { transform: `translate(${mx}px, ${my}px) rotate(${r / 3}deg) scale(.95)`, opacity: .8, offset: .55 }, { transform: 'none', opacity: 1 }], { duration: 900, delay: t0 + Math.min(i, 12) * 50, easing: 'cubic-bezier(.3,.7,.35,1)', fill: 'backwards' });
+    });
+  } else if (INTRO_ANIM === 'B') {
+    if (fond) fond.animate([{ transform: `scale(${d > 0 ? 1 : 1.3})`, opacity: 0 }, { transform: fond.style.transform || 'none', opacity: 1 }], { duration: 600, easing: 'cubic-bezier(.1,.7,.2,1)' });
+    corps.animate([{ transform: `scale(${d > 0 ? .9 : 1.1})`, opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 420, delay: 80, easing: 'cubic-bezier(.15,.75,.2,1)', fill: 'backwards' });
+  } else {
+    const its = [...corps.querySelectorAll('.in-h, .in-sub, .in-li, .in-jeu, .in-search, .chip, .in-compte')];
+    its.forEach((el, i) => { // trajet en courbe : le point du milieu est tourné de 45° par rapport au départ
+      const [x, y, r] = introVol(i + 3, d, .8), c = Math.cos(.8), s = Math.sin(.8), mx = Math.round((x * c - y * s) * .35), my = Math.round((x * s + y * c) * .35);
+      el.animate([{ transform: `translate(${x}px, ${y}px) rotate(${r}deg) scale(.8)`, opacity: 0 }, { transform: `translate(${mx}px, ${my}px) rotate(${r / 3}deg) scale(.95)`, opacity: .8, offset: .55 }, { transform: 'none', opacity: 1 }], { duration: 950, delay: Math.min(i, 12) * 55, easing: 'cubic-bezier(.3,.7,.35,1)', fill: 'backwards' });
+    });
+  }
+}
 const calmMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 let vtFrom = null;
 document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('a.tile'); vtFrom = t && !e.target.closest('.heart') ? t.querySelector('.cimg') : null; }, true);

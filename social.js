@@ -616,8 +616,12 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const stats = `<div class="so-hero-sts">${rang ? `<span class="so-hero-st so-hero-st-rang">${badgeRang(x.rang, 44, true)}<span>${esc(F(RANGS_NOMS[x.rang]))}</span></span>` : ''}${stat(x.nb || 0, x.nb > 1 ? tr('abonnés') : tr('abonné'))}${ob.total ? stat(`${ob.justes}/${ob.total}`, tr('Bon œil')) : ''}${o.lien ? '' : stat(nbP, nbP > 1 ? tr('publications') : tr('publication'))}</div>`;
     const avatar = moi && !o.lien ? `<button class="so-av-btn" data-so="avatar" aria-label="${tr('Changer mon image')}">${av(uid, x.pseudo, 'xl')}<span class="so-av-crayon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span></button>` : av(uid, x.pseudo, 'xl');
     const chev = o.lien ? `<span class="so-hero-chev" aria-hidden="true">${CHEV}</span>` : '';
+    const mutuel = !moi && !o.lien && x.suivi && x.suitMoi;
     const suivre = o.lien || moi ? '' : `<button class="so-hero-suivre${x.suivi ? ' on' : ''}" data-so="${x.suivi ? 'nesuisplus' : 'suivre'}" data-u="${uid}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x.suivi ? '<path d="M5 12.5l4.5 4.5L19 7"/>' : '<path d="M12 5v14M5 12h14"/>'}</svg>${x.suivi ? tr('Abonné') : tr('Suivre')}</button>`;
-    const corps = `<div class="aa-bg" aria-hidden="true"></div><div class="so-hero-in"><span class="so-hero-av">${avatar}</span><div class="so-hero-id"><b class="so-hero-nom">${esc(x.pseudo)}</b></div>${suivre}${chev}</div>${stats}`;
+    // Abonnés l'un de l'autre (13/12/2026) : « Te suit aussi » et le bouton « Écrire » à côté de « Abonné »
+    const sousNom = !moi && !o.lien && x.suitMoi ? `<span class="so-hero-rang">${tr('Te suit aussi')}</span>` : '';
+    const acts = mutuel ? `<div class="so-hero-acts">${suivre}<a class="so-hero-suivre so-hero-ecrire" href="#/salles/m/${esc(uid)}">${BULLE}${tr('Écrire')}</a></div>` : '';
+    const corps = `<div class="aa-bg" aria-hidden="true"></div><div class="so-hero-in"><span class="so-hero-av">${avatar}</span><div class="so-hero-id"><b class="so-hero-nom">${esc(x.pseudo)}</b>${sousNom}</div>${mutuel ? '' : suivre}${chev}</div>${acts}${stats}`;
     const k = uid + '|' + (a ? a.i : '');
     return o.lien ? `<a class="so-hero" href="#/salles/moi" data-neb="${esc(k)}">${corps}</a>` : `<div class="so-hero" data-neb="${esc(k)}">${corps}</div>`;
   }
@@ -797,7 +801,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   const ROUE = `<a class="iconbtn" style="margin-left:auto" href="#/reglages" aria-label="${tr('Réglages')}">${SVG('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>', 20)}</a>`;
   const teteMoi = () => `<div class="top">${MENU_BTN}<h1 class="title grow">${tr('Mon profil')}</h1>${ROUE}</div>`;
   const HEART_R = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.5 2.8c0 6-7.5 10.6-7.5 10.6z" fill="#b4232a"/></svg>';
-  function blocMesCartes() {
+  function blocMesCartes(extra = '') {
     const p = typeof portfolio === 'function' ? portfolio() : { n: 0, value: 0 };
     const nE = typeof wish !== 'undefined' && wish.items ? wish.items.length : 0;
     const nA = (load('liensAvis', []) || []).length, nouv = window.CallItAvisNouveaux ? window.CallItAvisNouveaux() : 0;
@@ -809,6 +813,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       ${ligne('#/envies', HEART_R, '#b4232a', tr('Mes envies'), nE ? esc(F(nE > 1 ? '{0} cartes' : '{0} carte', nE)) : tr('Touche le cœur sur une carte'))}
       ${ligne('#/analyses', SVG('<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M9 12.5l2 2 4-4.5"/>'), '#3a6ea5', tr('Mes analyses'), nA ? esc(F(nA > 1 ? '{0} analyses' : '{0} analyse', nA)) + (nouv ? ' · ' + esc(F(nouv > 1 ? '{0} nouveaux avis' : '{0} nouvel avis', nouv)) : '') : tr('Tes analyses partagées et leurs avis'))}
       ${salleOk ? ligne('#/salle', SVG('<rect x="3" y="4" width="7" height="6" rx="1"/><rect x="13" y="3" width="8" height="10" rx="1"/><path d="M2.5 20.5h19M12 17.5h8"/>'), '#7a3a44', tr('Ma salle 3D'), tr('Bêta')) : ''}
+      ${extra}
     </div>`;
   }
   // Préférés : pour Pokémon, le bloc des compteurs (blocPokemon) ; pour les autres jeux, la liste « Mes préférés » de revenus.js
@@ -825,7 +830,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     // Son propre profil sans pseudo (04/12/2026) : proposer d'en choisir un au lieu de « n'existe plus »
     if (!x.pseudo && moi) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Choisis un pseudo pour avoir ton profil : tes publications, tes abonnés et ton score « Bon œil ». Les autres ne voient que ton pseudo.')}</p><button class="btn primary" data-so="monpseudo">${tr('Choisir mon pseudo')}</button></div></div>`;
     if (!x.pseudo) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Ce profil n’existe plus ou n’est pas visible.')}</p><a class="btn small primary" href="#/salles">${tr('Voir le fil')}</a></div></div>${tabs('salles')}`;
-    const prefs = moi ? blocPokemon() + blocPrefs() : '';
+    const prefs = moi ? blocPokemon() + blocPrefs() : blocGouts(x.gouts) + blocClasseurs(x) + blocPrefAutre(x.gouts);
     const salle = x.salle ? `<a class="so-blk row" href="#/salle/v/${uid}"><span class="grow"><b>${moi ? tr('Ma salle 3D') : tr('Sa salle 3D')}</b></span><span class="btn small">${tr('Visiter')}</span></a>` : '';
     const pubs = (x.posts || []).map(p => carteSure(p)).join('');
     return `<div class="so">${tete}<div class="so-feed">${heroProfil(uid, x)}${prefs}${salle}<section class="so-sec"><div class="so-sec-h"><h2>${moi ? tr('Mes publications') : tr('Publications')}</h2></div>${pubs || `<div class="so-vide small">${moi ? tr('Tes publications s’afficheront ici.') : tr('Rien de publié pour l’instant.')}</div>`}</section></div></div>`;
@@ -837,7 +842,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     // Sans pseudo : la ligne pour en choisir un, puis tout le reste de l'espace
     if (!x.pseudo) return `<div class="so">${teteMoi()}<div class="so-feed"><div class="so-blk row" style="gap:12px"><span class="grow small">${tr('Choisis un pseudo pour avoir ton profil : tes publications, tes abonnés et ton score « Bon œil ». Les autres ne voient que ton pseudo.')}</span><button class="btn small primary" data-so="monpseudo">${tr('Choisir mon pseudo')}</button></div>${fin}</div></div>${tabs('salles/moi')}`;
     const pubs = (x.posts || []).map(p => carteSure(p)).join('');
-    return `<div class="so">${teteMoi()}<div class="so-feed">${heroProfil(uid, x)}${blocMesCartes()}${blocPreferes()}${blocPrefs()}<section class="so-sec"><div class="so-sec-h"><h2>${tr('Mes publications')}</h2></div>${pubs || `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`}</section></div></div>${tabs('salles/moi')}`;
+    return `<div class="so">${teteMoi()}<div class="so-feed">${heroProfil(uid, x)}${blocMesCartes(ligneMessages())}${blocGouts(mesGouts(x.gouts), true)}${blocPreferes()}${blocClasseurs(x, true)}${blocPrefs()}<section class="so-sec"><div class="so-sec-h"><h2>${tr('Mes publications')}</h2></div>${pubs || `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`}</section></div></div>${tabs('salles/moi')}`;
   }
   // Sans compte (05/12/2026) : « Ton espace ». La collection, les envies et les préférés marchent déjà sur l'appareil ;
   // le compte ajoute le profil public et la collection sur tous les appareils.
@@ -864,16 +869,184 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     return `<div class="so">${tete}<div class="so-feed">${lep}${l || (lep ? '' : `<div class="so-vide small">${tr('Rien à valider ni à traiter.')}</div>`)}<p class="small">${tr('Au retrait, l’auteur doit pouvoir savoir pourquoi : réponds-lui depuis request@callitcards.com s’il écrit.')}</p></div></div>`;
   }
 
+  /* ---------- Profil enrichi (13/12/2026, Jérémie : « voir qui on suit, quels Pokémon on aime, quels sets, ce qu'on collectionne ») ----------
+     Les goûts sont tirés de l'appareil du joueur (collection, préférés, illustrateurs suivis, préférées) et écrits dans sl_profils.gouts
+     quand il ouvre son profil, pour que les autres les voient. « Masquer » (goutsCaches) les retire. Rien n'est demandé en plus. */
+  const jeuDeCle = k => { const m = /^(mtg|ygo|op|lor|fab|rb|gun|dg|sport):/.exec(k || ''); return m ? m[1] : 'pkm'; };
+  function imgCarte(c) { try { const o = imgOrder(c, PKM ? prefLang(c) : 'x'), u = o[0] && imgUrl(c, o[0], 'low'); return AV_OK(u) ? u : ''; } catch (e) { return ''; } }
+  const court = (s, n) => String(s || '').slice(0, n);
+  function mesGouts(avant) {
+    if (load('goutsCaches', false)) return null;
+    const a = objet(avant) || {}, nJ = {}, nL = {};
+    collection.forEach(it => { const j = jeuDeCle(it.key); nJ[j] = (nJ[j] || 0) + 1; if (it.lang && LANG_FLAG[it.lang]) nL[it.lang] = (nL[it.lang] || 0) + 1; });
+    const jeux = Object.keys(nJ).filter(j => GAMES[j]).sort((x, y) => nJ[y] - nJ[x]).slice(0, 5);
+    const langues = Object.keys(nL).sort((x, y) => nL[y] - nL[x]).slice(0, 4);
+    // Pokémon préférés (favs de revenus.js) : une image de carte à son effigie, seulement quand les cartes Pokémon sont chargées
+    let pk = tab(a.pk);
+    if (PKM && typeof CARDS !== 'undefined') { const f = load('favs', {}) || {};
+      pk = tab(f.pkm).filter(x => x && x.t === 'dex').slice(0, 10).map(x => { const c = CARDS.find(y => String(y.dex) === String(x.v) && imgOrder(y, 'en').length); return { d: +x.v || 0, n: court(x.l, 40), i: c ? imgCarte(c) : '' }; }); }
+    // Sets : ceux où il a le plus de cartes, pour le jeu ouvert ; ceux des autres jeux restent tels qu'écrits la dernière fois
+    const nS = new Map(); collection.forEach(it => { const c = BYKEY.get(it.key); if (c && c.set) nS.set(c.set, (nS.get(c.set) || 0) + 1); });
+    const sets = [...nS].sort((x, y) => y[1] - x[1]).slice(0, 4).map(([s]) => ({ j: GAME, n: court(setName(s), 50), y: court(s.date, 4) }))
+      .concat(tab(a.sets).filter(s => objet(s) && s.j !== GAME)).slice(0, 6);
+    const arts = (load('follows', []) || []).filter(x => typeof x === 'string').slice(0, 10).map(x => court(x, 60));
+    let pref = objet(a.pref) || null;
+    try { const cfg = prefCfg(), tous = prefTous(); if (tous.length) pref = { f: cfg.fmt, c: prefListe(cfg, tous).map(y => ({ k: court(y.c.key, 80), n: court(cardName(y.c), 60), i: imgCarte(y.c) })).filter(x => x.i) }; } catch (e) { /* on garde l'ancienne */ }
+    return { jeux, langues, pk, sets, arts, pref };
+  }
+  let goutsEnvoi = null;
+  async function publierGouts() {
+    const x = me && cache.get('u' + me.id); if (!x || !x.pseudo || goutsEnvoi) return;
+    const g = mesGouts(x.gouts); if (JSON.stringify(g) === JSON.stringify(x.gouts || null)) return;
+    goutsEnvoi = client().then(c => c.from('sl_profils').update({ gouts: g }).eq('user_id', me.id)).then(({ error }) => { if (!error) { x.gouts = g; if (isHere()) dessiner(); } })
+      .catch(() => {}).finally(() => { goutsEnvoi = null; });
+  }
+  const PI = (h, href) => href ? `<a class="so-pi" href="${href}">${h}</a>` : `<span class="so-pi">${h}</span>`;
+  const rondImg = u => AV_OK(u) ? `<i class="so-rond" style="background-image:url('${esc(u)}')"></i>` : '<i class="so-rond so-rond-vide"></i>';
+  function blocGouts(g, moi) {
+    g = objet(g);
+    if (!g) return moi ? `<div class="so-blk row"><span class="grow small">${tr('Tes goûts sont masqués sur ton profil.')}</span><button class="btn small" data-so="gouts" data-v="1">${tr('Montrer')}</button></div>` : '';
+    const L = [], ligne = (k, v) => L.push(`<div class="so-gx-l"><span class="so-gx-k">${k}</span><div class="so-gx-v">${v}</div></div>`);
+    const col = tab(g.jeux).filter(j => GAMES[j]).map(j => PI(esc(GAMES[j].name)))
+      .concat(tab(g.langues).filter(l => LANG_FLAG[l] && LANG[l]).map(l => PI(LANG_FLAG[l] + esc(tr(LANG[l].name)))));
+    if (col.length) ligne(tr('Collectionne'), col.join(''));
+    // Sur mon profil, mes Pokémon préférés ont déjà leur bloc avec les compteurs
+    const pk = moi && PKM ? [] : tab(g.pk).filter(objet).slice(0, 10);
+    if (pk.length) ligne(tr('Pokémon préférés'), pk.map(p => `<span class="so-pk">${rondImg(p.i)}<span>${esc(court(p.n, 40))}</span></span>`).join(''));
+    const sets = tab(g.sets).filter(objet);
+    if (sets.length) ligne(tr('Sets'), sets.map(s => PI(`${esc(court(s.n, 50))}${/^\d{4}$/.test(s.y) ? ` <small>${s.y}</small>` : ''}`)).join(''));
+    const arts = tab(g.arts).filter(a => typeof a === 'string' && a);
+    if (arts.length) ligne(tr('Illustrateurs suivis'), arts.map(a => PI(esc(court(a, 60)), esc(artistHref(a)))).join(''));
+    const pied = moi ? `<div class="so-gx-pied"><span class="grow small">${tr('Visible par tous sur ton profil.')}</span><button class="linkbtn" data-so="gouts" data-v="0">${tr('Masquer')}</button></div>` : '';
+    return L.length || pied ? `<div class="so-blk so-gx">${L.join('')}${pied}</div>` : '';
+  }
+  // Classeurs publiés dans le Social (PR #413) : couverture = 1re photo, vers la publication
+  function blocClasseurs(x, moi) {
+    const l = (x.posts || []).filter(p => p.kind === 'classeur' && p.carte && PHOTO_URL(p.carte.photos[0])); if (!l.length) return '';
+    return `<section class="so-sec"><div class="so-sec-h"><h2>${moi ? tr('Mes classeurs') : tr('Ses classeurs')}</h2><span class="so-sec-n">${l.length}</span></div>
+      <div class="so-cls">${l.map(p => `<a class="so-cl" href="#/salles/p/${p.id}"><span class="so-cl-c"><img src="${PHOTO_URL(p.carte.photos[0])}" alt="" loading="lazy"></span><b>${esc(court(p.carte.nom, 40) || tr('Classeur'))}</b><span class="small">${F(p.carte.photos.length > 1 ? '{0} photos' : '{0} photo', p.carte.photos.length)}</span></a>`).join('')}</div></section>`;
+  }
+  // Ses préférées : la page de classeur qu'il a rangée sur son appareil, telle qu'il l'a publiée
+  function blocPrefAutre(g) {
+    const p = objet(g && g.pref); if (!p) return ''; const fmt = PREF_FMT[p.f] ? p.f : '3x3', l = tab(p.c).filter(y => objet(y) && AV_OK(y.i)).slice(0, PREF_FMT[fmt][1]); if (!l.length) return '';
+    return `<section class="so-sec"><div class="so-sec-h"><h2>${tr('Ses préférées')}</h2></div><div class="so-pref so-classeur c${PREF_FMT[fmt][0]}">${l.map(y => {
+      const im = `<div class="cimg"><img src="${esc(y.i)}" alt="${esc(court(y.n, 60))}" loading="lazy"></div>`;
+      return BYKEY.has(y.k) ? `<a href="#/carte/${encodeURIComponent(y.k)}">${im}</a>` : `<span class="so-pref-c">${im}</span>`; }).join('')}</div></section>`;
+  }
+
+  /* ---------- Messages entre abonnés mutuels (13/12/2026, choix de Jérémie sur la carte du 12/12) ----------
+     Seulement si les deux se suivent ; pas de numéro, d'adresse ni de lien (même règle que les commentaires, et la base le refuse aussi) ;
+     signaler un message, bloquer. Conversation relue toutes les 15 s tant qu'elle est ouverte. */
+  const MSG = { liste: null, conv: new Map(), nonLus: 0 };
+  const BULLE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>';
+  async function lireNonLus() {
+    if (!me) return;
+    try { const c = await client(); const { count } = await c.from('sl_messages').select('id', { count: 'exact', head: true }).eq('a', me.id).is('lu', null);
+      if ((count || 0) !== MSG.nonLus) { MSG.nonLus = count || 0; if (isHere() && parts()[1] === 'u') dessiner(); } } catch (e) { /* sans le chiffre */ }
+  }
+  const ligneMessages = () => `<a class="so-mc-l" href="#/salles/messages"><span class="so-mc-ic" style="--c:#0a7a44">${SVG('<path d="M4 5h16v11H9l-5 4z"/>')}</span><span class="grow"><b>${tr('Messages')}</b><span class="small">${MSG.nonLus ? esc(F(MSG.nonLus > 1 ? '{0} nouveaux messages' : '{0} nouveau message', MSG.nonLus)) : tr('Avec ceux qui te suivent aussi')}</span></span>${MSG.nonLus ? '<span class="so-pt" aria-hidden="true"></span>' : ''}<span class="so-mc-chev">${CHEV}</span></a>`;
+  const sansCompteMsg = t => `<div class="so">${t}<div class="so-vide"><p>${tr('Connecte-toi pour écrire aux collectionneurs que tu suis.')}</p><a class="btn primary" href="#/reglages?compte=connecter">${tr('Me connecter')}</a></div></div>`;
+  function ecranMessages() {
+    const tete = `<div class="top">${backBtn()}<h1 class="title grow">${tr('Messages')}</h1></div>`;
+    if (!me) return sansCompteMsg(tete);
+    const l = MSG.liste;
+    if (!l) return `<div class="so">${tete}<div class="so-vide small">${tr('Chargement…')}</div></div>`;
+    if (!l.length) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Pas encore de message. Quand un collectionneur te suit et que tu le suis aussi, le bouton « Écrire » apparaît sur son profil.')}</p><a class="btn small primary" href="#/salles">${tr('Voir le fil')}</a></div></div>${tabs('salles/moi')}`;
+    return `<div class="so">${tete}<div class="so-feed"><div class="so-blk so-cv-l">${l.map(v => `<a class="so-cv${v.nl ? ' nv' : ''}" href="#/salles/m/${v.u}">${av(v.u, v.pseudo, 'g')}<span class="grow so-cv-t"><b>${esc(v.pseudo || '?')}</b><span>${v.moi ? esc(tr('Toi :')) + ' ' : ''}${esc(court(v.t, 90))}</span></span><span class="so-cv-h">${quand(v.cree)}</span>${v.nl ? '<span class="so-pt" aria-hidden="true"></span>' : ''}</a>`).join('')}</div></div></div>${tabs('salles/moi')}`;
+  }
+  async function chargerMessages() {
+    if (!me) { dessiner(); return; }
+    MSG.liste = MSG.liste || null; dessiner();
+    try {
+      const c = await client();
+      const { data, error } = await c.from('sl_messages').select('de,a,texte,cree,lu').or(`de.eq.${me.id},a.eq.${me.id}`).order('cree', { ascending: false }).limit(400); if (error) throw error;
+      const par = new Map();
+      for (const m of data || []) { const u = m.de === me.id ? m.a : m.de; let v = par.get(u); if (!v) { v = { u, t: m.texte, cree: m.cree, moi: m.de === me.id, nl: 0 }; par.set(u, v); } if (m.a === me.id && !m.lu) v.nl++; }
+      const ids = [...par.keys()], pr = ids.length ? (await c.from('sl_profils').select('user_id,pseudo').in('user_id', ids)).data || [] : [];
+      const ps = new Map(pr.map(x => [x.user_id, x.pseudo]));
+      MSG.liste = [...par.values()].filter(v => ps.has(v.u)).map(v => Object.assign(v, { pseudo: ps.get(v.u) }));
+    } catch (e) { MSG.liste = []; toast(tr('Chargement impossible. Réessaie plus tard.')); }
+    dessiner();
+  }
+  const jourDe = d => { const x = new Date(d), j = new Date(); const k = y => y.toDateString(); if (k(x) === k(j)) return tr('Aujourd’hui'); j.setDate(j.getDate() - 1); if (k(x) === k(j)) return tr('Hier'); return x.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }); };
+  const heureDe = d => new Date(d).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+  function ecranConv(uid) {
+    const v = MSG.conv.get(uid) || {};
+    const tete = `<div class="top">${backBtn()}<a class="so-cv-tete grow" href="#/salles/u/${esc(uid)}">${av(uid, v.pseudo)}<b>${esc(v.pseudo || '')}</b></a><button class="iconbtn" data-so="plusu" data-u="${esc(uid)}" data-n="${esc(v.pseudo || '')}" aria-label="${tr('Plus')}">⋯</button></div>`;
+    if (!me) return sansCompteMsg(tete);
+    if (!v.l) return `<div class="so">${tete}<div class="so-vide small">${tr('Chargement…')}</div></div>`;
+    let jour = '';
+    const fil2 = v.l.map(m => { const j = jourDe(m.cree), sep = j !== jour ? `<span class="so-m-jour">${esc(j)}</span>` : ''; jour = j; const moi = m.de === me.id;
+      const ct = objet(m.carte), carte = ct && AV_OK(ct.i) ? `<span class="so-m-carte"><img src="${esc(ct.i)}" alt=""><span><b>${esc(court(ct.n, 60))}</b>${ct.s ? `<small>${esc(court(ct.s, 80))}</small>` : ''}</span></span>` : '';
+      const corps = carte ? (BYKEY.has(ct.k) ? `<a href="#/carte/${encodeURIComponent(ct.k)}">${carte}</a>` : carte) : esc(m.texte);
+      return `${sep}<div class="so-m ${moi ? 'moi' : 'lui'}${carte ? ' so-m-c' : ''}"${moi ? '' : ` data-so="msgplus" data-id="${m.id}"`}>${corps}</div><span class="so-m-h ${moi ? 'moi' : ''}">${heureDe(m.cree)}</span>`; }).join('');
+    const refus = v.refus ? `<span class="so-m-refus">${tr('Pas envoyé : les numéros, adresses et liens ne passent pas.')}</span>` : '';
+    const bas = v.mutuels ? `<form class="so-m-saisie" data-so-form="msg" data-u="${esc(uid)}"><button type="button" class="iconbtn" data-so="msgcarte" data-u="${esc(uid)}" aria-label="${tr('Montrer une carte')}">${SVG('<rect x="6" y="3" width="12" height="18" rx="2"/>', 20)}</button><textarea class="fld" name="t" rows="1" maxlength="1000" placeholder="${tr('Écris ton message…')}"></textarea><button class="btn small primary">${tr('Envoyer')}</button></form>`
+      : `<div class="so-m-saisie so-m-ferme small">${tr('Pour vous écrire, suivez-vous l’un l’autre.')}</div>`;
+    return `<div class="so so-conv">${tete}<div class="so-m-fil">${fil2 || `<div class="so-vide small">${F('Dis bonjour à {0} !', esc(v.pseudo || ''))}</div>`}${refus}</div>${bas}</div>`;
+  }
+  async function chargerConv(uid, discret) {
+    if (!me || !/^[0-9a-f-]{36}$/.test(uid)) { dessiner(); return; }
+    const v = MSG.conv.get(uid) || {}; MSG.conv.set(uid, v); if (!discret) dessiner();
+    try {
+      const c = await client();
+      const [ms, pr, mu] = await Promise.all([
+        c.from('sl_messages').select('id,de,a,texte,carte,cree').or(`and(de.eq.${me.id},a.eq.${uid}),and(de.eq.${uid},a.eq.${me.id})`).order('cree', { ascending: false }).limit(200),
+        v.pseudo ? { data: { pseudo: v.pseudo } } : c.from('sl_profils').select('pseudo').eq('user_id', uid).maybeSingle(), c.rpc('sl_mutuels', { autre: uid })]);
+      if (ms.error) throw ms.error;
+      const l = (ms.data || []).reverse(), avant = (v.l || []).length;
+      Object.assign(v, { l, pseudo: pr.data && pr.data.pseudo, mutuels: !!mu.data });
+      if (l.some(m => m.a === me.id && m.de === uid)) c.from('sl_messages').update({ lu: new Date().toISOString() }).eq('a', me.id).eq('de', uid).is('lu', null).then(() => lireNonLus());
+      if (!discret || l.length !== avant) { const bas0 = innerHeight + scrollY >= document.body.scrollHeight - 80; const f = document.querySelector('[data-so-form="msg"] [name=t]'), brouillon = f ? f.value : '';
+        dessiner(); const f2 = document.querySelector('[data-so-form="msg"] [name=t]'); if (f2 && brouillon) f2.value = brouillon; if (!discret || bas0) scrollTo(0, document.body.scrollHeight); }
+    } catch (e) { if (!discret) { v.l = v.l || []; dessiner(); } }
+  }
+  setInterval(() => { const [, a, b] = parts(); if (me && isHere() && a === 'm' && b && document.visibilityState === 'visible') chargerConv(b, true); }, 15000);
+  async function envoyerMsg(uid, texte, carte) {
+    const v = MSG.conv.get(uid) || {}; v.refus = false;
+    // refusé sur l'appareil : le texte reste dans le champ pour être corrigé
+    const garde = () => { dessiner(); const f = document.querySelector('[data-so-form="msg"] [name=t]'); if (f && !carte) { f.value = texte; f.style.height = Math.min(f.scrollHeight, 120) + 'px'; } scrollTo(0, document.body.scrollHeight); };
+    if (aCoord(texte)) { v.refus = true; garde(); return false; }
+    try { const c = await client(); const { error } = await c.from('sl_messages').insert(Object.assign({ a: uid, texte: court(texte, 1000) }, carte ? { carte } : {}));
+      if (error) throw error; MSG.liste = null; await chargerConv(uid, true); scrollTo(0, document.body.scrollHeight); return true; }
+    catch (e) { const m = String(e && e.message || '');
+      if (/trop de messages/.test(m)) toast(tr('Trop de messages d’un coup, réessaie dans un moment.'));
+      else if (/row-level security/.test(m)) { v.refus = !aCoord(texte) && /[@.]|\d{6,}/.test(texte); if (!v.refus) { v.mutuels = false; toast(tr('Pour vous écrire, suivez-vous l’un l’autre.')); } garde(); }
+      else toast(tr('Envoi impossible. Réessaie plus tard.'));
+      return false; }
+  }
+  // Montrer une carte de sa collection (jeu ouvert) dans la conversation
+  function choisirCarteMsg(uid) {
+    const items = collection.map(it => ({ it, c: BYKEY.get(it.key) })).filter(x => x.c);
+    if (!items.length) { toast(tr('Ajoute d’abord des cartes à ta collection.')); return; }
+    const d = document.createElement('dialog'); d.className = 'sheet';
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Montrer une carte')}</b><input class="fld" name="q" placeholder="${tr('Chercher dans ma collection')}" autocomplete="off"><div class="so-m-choix"></div><div class="btns"><button class="btn" value="cancel">${tr('Annuler')}</button></div></form>`;
+    const zone = d.querySelector('.so-m-choix'), q = d.querySelector('[name=q]');
+    const liste = () => { const t = norm(q.value || ''); zone.innerHTML = items.filter(x => !t || norm(cardName(x.c)).includes(t)).slice(0, 60).map(x => `<button type="button" class="so-m-ch" data-k="${esc(x.c.key)}">${cimg(x.c, { it: x.it })}<span>${esc(cardName(x.c))}</span></button>`).join('') || `<div class="small">${tr('Aucune carte trouvée.')}</div>`; };
+    q.addEventListener('input', liste); liste();
+    zone.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const c = BYKEY.get(b.dataset.k); d.close();
+      if (c) envoyerMsg(uid, cardName(c), { k: court(c.key, 80), n: court(cardName(c), 60), s: court([setName(c.set), numLabel(c)].filter(Boolean).join(' · '), 80), i: imgCarte(c) }); });
+    d.addEventListener('close', () => d.remove()); document.body.appendChild(d); d.showModal();
+  }
+  document.addEventListener('submit', async e => {
+    const f = e.target.closest && e.target.closest('[data-so-form="msg"]'); if (!f) return;
+    e.preventDefault(); const inp = f.querySelector('[name=t]'), t = inp.value.trim(); if (!t || f.dataset.envoi) return;
+    f.dataset.envoi = '1'; if (await envoyerMsg(f.dataset.u, t)) { const i2 = document.querySelector('[data-so-form="msg"] [name=t]'); if (i2) i2.value = ''; } else delete f.dataset.envoi;
+  });
+  // Entrée envoie sur ordinateur ; Maj + Entrée passe à la ligne. Le champ grandit jusqu'à 4 lignes.
+  document.addEventListener('keydown', e => { const t = e.target; if (!t.matches || !t.matches('[data-so-form="msg"] [name=t]')) return; if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer:fine)').matches) { e.preventDefault(); t.form.requestSubmit(); } });
+  document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('[data-so-form="msg"] [name=t]')) return; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 120) + 'px'; });
+
   function dessiner() {
     if (!isHere()) return;
     const [, a, b] = parts();
     const y = scrollY;
     // #/salles/moi (04/12/2026) : « Mon profil » du menu et des Réglages ; connecté, on passe à son profil
     if (a === 'moi' && me) { location.replace('#/salles/u/' + me.id); return; }
-    app.innerHTML = a === 'p' ? ecranPost(b) : a === 'u' ? ecranProfil(b) : a === 'moi' ? ecranMoi() : a === 'moderation' ? ecranModeration() : ecranFil();
+    app.innerHTML = a === 'p' ? ecranPost(b) : a === 'u' ? ecranProfil(b) : a === 'moi' ? ecranMoi() : a === 'moderation' ? ecranModeration() : a === 'messages' ? ecranMessages() : a === 'm' ? ecranConv(b) : ecranFil();
     if (typeof i18nApply === 'function') i18nApply(app);
     scrollTo(0, y); lireAvatars(); nebuleuses(); scenes();
-    if (a !== 'p' && a !== 'u') observer();
+    if (a !== 'p' && a !== 'u' && a !== 'messages' && a !== 'm') observer();
   }
 
   /* ---------- Chargements par écran ---------- */
@@ -900,11 +1073,15 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const k = 'u' + uid; cache.set(k, { charge: true }); dessiner();
     try {
       const c = await client();
-      const [pr, posts, oeil, ab, sa, rang] = await Promise.all([
-        c.from('sl_profils').select('pseudo').eq('user_id', uid).maybeSingle(), page('profil', null, uid), c.rpc('sl_bon_oeil', { qui: uid }),
-        c.from('sl_abonnements').select('suiveur').eq('suivi', uid), c.from('sl_salles').select('user_id').eq('user_id', uid).maybeSingle(), lireRang(uid)]);
+      const [pr0, posts, oeil, ab, sa, rang, sm] = await Promise.all([
+        c.from('sl_profils').select('pseudo,gouts').eq('user_id', uid).maybeSingle(), page('profil', null, uid), c.rpc('sl_bon_oeil', { qui: uid }),
+        c.from('sl_abonnements').select('suiveur').eq('suivi', uid), c.from('sl_salles').select('user_id').eq('user_id', uid).maybeSingle(), lireRang(uid),
+        me && me.id !== uid ? c.from('sl_abonnements').select('suivi').eq('suiveur', uid).eq('suivi', me.id).maybeSingle() : { data: null }]);
+      // sans le fichier profil-messages.sql, la colonne gouts n'existe pas encore : on relit le seul pseudo
+      const pr = pr0.error ? await c.from('sl_profils').select('pseudo').eq('user_id', uid).maybeSingle() : pr0;
       const abos = ab.data || [];
-      cache.set(k, { pseudo: pr.data && pr.data.pseudo, posts, oeil: oeil.data, nb: abos.length, suivi: !!(me && abos.some(x => x.suiveur === me.id)), salle: !!sa.data, rang });
+      cache.set(k, { pseudo: pr.data && pr.data.pseudo, gouts: pr.data && pr.data.gouts, posts, oeil: oeil.data, nb: abos.length, suivi: !!(me && abos.some(x => x.suiveur === me.id)), suitMoi: !!(sm && sm.data), salle: !!sa.data, rang });
+      if (me && me.id === uid) { publierGouts(); lireNonLus(); }
     } catch (e) { cache.set(k, {}); }
     dessiner();
   }
@@ -928,6 +1105,8 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (a === 'p' && b) chargerPost(b);
     else if (a === 'u' && b) chargerProfil(b);
     else if (a === 'moderation') chargerModeration();
+    else if (a === 'messages') chargerMessages();
+    else if (a === 'm' && b) chargerConv(b);
     else chargerFil(false);
   }
   // Une publication a changé : on la relit partout où elle est affichée
@@ -1077,7 +1256,9 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   }
   // Une carte de mes préférés (Pokémon/personnage, illustrateur ou set de ma collection et de mes envies) : pour Découvrir
   const aime = c => { if (!c) return false; const pr = prefs(), su = sujet(c), i = ill(c); return !!((su && pr.P.has(su)) || (i && pr.I.has(i)) || (c.set && pr.S.has(c.set.id))); };
-  window.CallItSocial = Object.assign(window.CallItSocial || {}, { photoErreur, aime });
+  // « Mes classeurs » (classeurs.js, 12/12/2026) : publier un classeur, photos = images faites par l'appli (couverture, pages)
+  async function publierClasseur(photos, nom) { if (await pret({ k: 'publier' })) feuillePublier({ kind: 'classeur', jeu: S.game, nom: String(nom || '').slice(0, 80) }, photos.slice(0, MAXPH).map(b => ({ b }))); }
+  window.CallItSocial = Object.assign(window.CallItSocial || {}, { photoErreur, aime, publierClasseur });
   async function envoyerPhoto(blob) {
     const c = await client(), nom = `${me.id}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.jpg`;
     const { error } = await c.storage.from('social').upload(nom, blob, { contentType: 'image/jpeg', upsert: false });
@@ -1154,7 +1335,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     let question = info.kind === 'analyse' || info.kind === 'carte' ? 'grader' : 'montrer', pour = 'tous', coms = true, envoi = false;
     const qPossibles = QUESTIONS.filter(([k]) => info.kind !== 'classeur' || k === 'montrer' || k === 'histoire');
     const d = document.createElement('dialog'); d.className = 'sheet';
-    const titre = info.kind === 'analyse' ? [info.nom, info.info].filter(Boolean).join(' · ') : tr(info.kind === 'classeur' ? 'Photos d’un classeur' : 'Photos d’une carte');
+    const titre = info.kind === 'analyse' ? [info.nom, info.info].filter(Boolean).join(' · ') : info.kind === 'classeur' && info.nom ? info.nom : tr(info.kind === 'classeur' ? 'Photos d’un classeur' : 'Photos d’une carte');
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Partager avec la communauté')}</b>
     <div><b>${esc(titre)}</b>${info.note ? ` <span class="small"><b class="so-n">${esc(noteTxt(info.note))}</b> ${tr(info.ctr ? 'centrage seul, état pas analysé' : 'note maximale espérée')}</span>` : ''}</div>
     ${info.ctr && typeof ctrIaRun === 'function' ? `<div class="row so-offert"><span class="small grow">${tr('Coins, bords et surface pas encore analysés : l’analyse est offerte pour le Social.')}</span><button type="button" class="btn" data-offert>${tr('Analyser l’état')}</button></div>` : ''}
@@ -1351,9 +1532,14 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       try { if (navigator.share) { await navigator.share({ title: 'CallIt!', url }); return; } } catch (er) { return; }
       try { await navigator.clipboard.writeText(url); toast(tr('Lien copié')); } catch (er) { toast(F('Copie impossible')); } return; }
     if (k === 'plus') { menuPost(id); return; }
-    if (k === 'plusu') { const uid = b.dataset.u, x = cache.get('u' + uid) || {}; const d = document.createElement('dialog'); d.className = 'sheet';
+    if (k === 'plusu') { const uid = b.dataset.u, x = cache.get('u' + uid) || { pseudo: b.dataset.n }; const d = document.createElement('dialog'); d.className = 'sheet';
       d.innerHTML = `<form class="sheet-in" method="dialog"><button class="btn" value="sig">${tr('Signaler ce profil')}</button><button class="btn" value="bloq">${F('Bloquer {0}', esc(x.pseudo || ''))}</button><button class="btn" value="cancel">${tr('Annuler')}</button></form>`;
       document.body.appendChild(d); d.addEventListener('close', async () => { const v = d.returnValue; d.remove(); if (v === 'sig' && await pret()) signaler('profil', uid); else if (v === 'bloq') bloquer(uid, x.pseudo); }); d.showModal(); return; }
+    if (k === 'gouts') { save('goutsCaches', b.dataset.v !== '1'); const x = me && cache.get('u' + me.id); if (x) publierGouts(); dessiner(); return; }
+    if (k === 'msgcarte') { choisirCarteMsg(b.dataset.u); return; }
+    if (k === 'msgplus') { const d = document.createElement('dialog'); d.className = 'sheet';
+      d.innerHTML = `<form class="sheet-in" method="dialog"><button class="btn" value="sig">${tr('Signaler ce message')}</button><button class="btn" value="cancel">${tr('Annuler')}</button></form>`;
+      document.body.appendChild(d); d.addEventListener('close', () => { const v = d.returnValue; d.remove(); if (v === 'sig') signaler('message', id); }); d.showModal(); return; }
     if (k === 'accueilvu') { save('slAccueilVu', true); dessiner(); return; }
     if (k === 'publier') { if (await pret({ k })) choisirPublier(); return; }
     if (k === 'signaler') { if (await pret()) signaler(b.dataset.t, b.dataset.c); return; }

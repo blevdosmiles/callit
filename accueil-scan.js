@@ -59,6 +59,35 @@
     el.querySelector('.btn.primary').focus({ preventScroll: true });
   }
 
+  /* La carte du jour agrandie (12/12/2026, Jérémie : « cliquer pour que ça zoome et propose d'ouvrir la page ») :
+     elle part de sa place dans le bandeau, se redresse au centre, avec son nom, son set et « Voir la fiche ». */
+  function agrandir(cw) {
+    const src = srcDe(cw), d = cw.dataset; if (!d.key) return;
+    etape('parcours/0-carte-du-jour');
+    const back = document.createElement('div'); back.className = 'scz-back';
+    const el = document.createElement('div'); el.className = 'scz'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', d.nm || '');
+    const esc = t => String(t || '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+    el.innerHTML = `<div class="scz-img">${src ? `<img src="${esc(src)}" alt="">` : ''}</div>
+      <div class="scz-tx"><b>${esc(d.nm)}</b><span>${esc(d.set)}</span></div>
+      <div class="scz-act"><a class="btn primary" href="#/carte/${encodeURIComponent(d.key)}">${tr('Voir la fiche')}</a><button type="button">${tr('Fermer')}</button></div>`;
+    document.body.append(back, el);
+    const img = el.querySelector('.scz-img'), a = cw.getBoundingClientRect(), b = img.getBoundingClientRect();
+    // Départ : la carte à sa place et inclinée comme dans le bandeau
+    img.style.transition = 'none';
+    img.style.transform = `translate(${a.left + a.width / 2 - (b.left + b.width / 2)}px, ${a.top + a.height / 2 - (b.top + b.height / 2)}px) scale(${a.width / b.width}) rotate(${innerWidth >= 700 ? 4 : 5}deg)`;
+    img.offsetWidth; img.style.transition = ''; img.style.transform = '';
+    requestAnimationFrame(() => { back.classList.add('ouvert'); el.classList.add('ouvert'); });
+    let fini = false;
+    const fermer = () => { if (fini) return; fini = true; back.remove(); el.remove(); document.removeEventListener('keydown', k); window.removeEventListener('hashchange', fermer); };
+    const k = e => { if (e.key === 'Escape') fermer(); };
+    back.addEventListener('click', fermer);
+    el.addEventListener('click', e => { if (e.target === el) fermer(); });
+    el.querySelector('button').addEventListener('click', fermer);
+    el.querySelector('.btn.primary').addEventListener('click', () => { etape('parcours/0-carte-du-jour-fiche'); setTimeout(fermer, 0); });
+    document.addEventListener('keydown', k); window.addEventListener('hashchange', fermer);
+    el.querySelector('.btn.primary').focus({ preventScroll: true });
+  }
+
   function verifier() {
     allumer();
     if (parLien || attente || ouverte || lu() || !document.querySelector('.scd')) return;
@@ -67,6 +96,8 @@
   // Le grand bouton lui-même
   // Un seul chemin (06/12/2026) : il ouvre le choix une carte / un album / un set, comme le menu et Ma collection
   document.addEventListener('click', e => {
+    const cw = e.target.closest && e.target.closest('.scd .scd-cw');
+    if (cw) { e.preventDefault(); e.stopPropagation(); agrandir(cw); return; }
     if (!(e.target.closest && e.target.closest('.scd'))) return;
     etape('parcours/0-bouton-scan-accueil');
     if (window.CallItScanSheet) { e.preventDefault(); e.stopPropagation(); window.CallItScanSheet(); }

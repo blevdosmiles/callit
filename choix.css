@@ -1,0 +1,40 @@
+/* CallIt! · menus de choix et couleur perso (choix.js) : feuille du bas sur téléphone, fenêtre au milieu sur ordinateur */
+dialog.ch-sheet { max-width: 440px; overflow: hidden; }
+dialog.ch-sheet:focus { outline: none; }
+.ch-sheet .sheet-in { gap: 10px; padding-top: 10px; max-height: 80vh; }
+.ch-sheet .sheet-in::before { content: ""; align-self: center; width: 38px; height: 4px; border-radius: 4px; background: var(--line); flex: none; }
+@media (min-width: 700px) { .ch-sheet .sheet-in::before { display: none; } .ch-sheet .sheet-in { padding-top: 16px; } }
+.ch-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ch-tete b { font-family: var(--serif); font-weight: 700; font-size: var(--t-l); }
+.ch-fermer { width: 34px; height: 34px; border-radius: 999px; border: 0; background: var(--chip); color: var(--ink); font-size: 15px; cursor: pointer; flex: none; }
+
+/* Liste des choix : une seule colonne aux fines séparations, choix actuel en gras + coche verte */
+.ch-liste { overflow-y: auto; overscroll-behavior: contain; margin: 0 -16px; padding: 0 16px; }
+.ch-opt { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 0 4px; border: 0; border-bottom: 1px solid var(--line-soft); background: transparent; color: var(--ink); font: inherit; font-size: var(--t-m); text-align: left; cursor: pointer; }
+.ch-opt:last-child { border-bottom: 0; }
+.ch-opt span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-opt[aria-selected="true"] { font-weight: 700; }
+.ch-opt svg { color: var(--gain); flex: none; }
+.ch-opt:disabled { color: var(--muted); cursor: default; }
+.ch-opt:focus-visible { outline: 2px solid var(--gain); outline-offset: -2px; border-radius: var(--r-s); }
+@media (hover: hover) { .ch-opt:not(:disabled):hover { background: var(--soft2); border-radius: var(--r-s); } }
+.ch-groupe { padding: 12px 4px 4px; font-size: var(--t-s); color: var(--muted); font-weight: 600; }
+
+/* Couleur perso : spectre (teinte × clarté) + bande de gris, mes couleurs, aperçu + code à gauche de « Choisir » */
+.ch-zone { display: flex; gap: 10px; height: 220px; }
+.ch-spectre, .ch-gris { position: relative; border-radius: var(--r-s); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); touch-action: none; cursor: crosshair; }
+.ch-spectre { flex: 1; background: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, 0) 50%, #000 100%), linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+.ch-gris { width: 34px; flex: none; background: linear-gradient(180deg, #fff, #000); }
+.ch-spectre:focus-visible, .ch-gris:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
+.ch-curseur { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 999px; border: 3px solid #fff; background: var(--ch-v); box-shadow: 0 0 0 1px rgba(0, 0, 0, .35), 0 2px 6px rgba(0, 0, 0, .35); pointer-events: none; }
+.ch-gris .ch-curseur { left: 50%; }
+.ch-curseur[hidden] { display: none; }
+.ch-mes { display: flex; align-items: center; gap: 12px; }
+.ch-mes > span { font-size: var(--t-s); font-weight: 600; color: var(--text2); white-space: nowrap; }
+.ch-mes > div { display: flex; gap: 8px; overflow-x: auto; padding: 4px; margin: -4px; }
+.ch-pastille { width: 30px; height: 30px; flex: none; border-radius: 999px; border: 0; padding: 0; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); cursor: pointer; }
+:root[data-theme="dark"] .ch-pastille, :root[data-theme="dark"] .ch-apercu, :root[data-theme="dark"] .ch-spectre, :root[data-theme="dark"] .ch-gris { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
+.ch-pastille[aria-pressed="true"] { outline: 2.5px solid var(--gain); outline-offset: 2px; }
+.ch-pied { display: flex; align-items: center; gap: 10px; padding-top: 4px; }
+.ch-apercu { width: 34px; height: 34px; border-radius: 999px; background: var(--ch-v); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); flex: none; }
+.ch-code { flex: 1; font-variant-numeric: tabular-nums; font-size: var(--t-s); color: var(--text2); font-weight: 600; }

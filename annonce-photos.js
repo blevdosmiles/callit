@@ -33,7 +33,7 @@
   const AP = { on: false, a: null, key: '', idx: {}, img: null };
   const actif = () => AP.on && ROUTE() === 'centrage';
 
-  async function mesurer(a, i, key) {
+  async function mesurer(a, i, key, side) {
     const u = a && a.photos && a.photos[i]; if (!u) return;
     toast(F('Ouverture de la photo du vendeur…'));
     let b;
@@ -45,6 +45,7 @@
       const h = '#/centrage' + (key ? '?carte=' + encodeURIComponent(key) : '');
       if (location.hash !== h) location.hash = h; else render();
     }
+    if (side === 'recto' || side === 'verso') CTR.side = side; // « Ajuster les traits » du dos depuis « Vérifier une annonce »
     AP.idx[CTR.side] = i;
     setTimeout(() => ctrLoad(new File([b], 'annonce.jpg', { type: b.type || 'image/jpeg' })), neuf ? 60 : 0);
     if (window.goatcounter && goatcounter.count) try { goatcounter.count({ path: 'centrage/annonce-ebay', title: 'Mesurer une annonce eBay', event: true }); } catch (e) { /* stats facultatives */ }
@@ -85,12 +86,58 @@
   window.addEventListener('hashchange', () => { if (AP.on && ROUTE() !== 'centrage') AP.on = false; });
 
   /* ---------- Fiche : les annonces avec photo, sous les prix du bloc « Sur eBay » ---------- */
-  function lignes(liste, devise, key) {
-    if (!liste || !liste.length) return '';
-    return `<div class="ap-lignes">${liste.map(x => `<div class="ap-ligne"><img src="${esc(x.image)}" alt="" loading="lazy">
-      <div class="ap-l-t"><b class="num">${esc(moneyR(x.prix, devise))}</b><span class="small">${esc(x.titre)}</span></div>
-      <button type="button" class="btn small" data-ap-item="${esc(x.id)}" data-ap-key="${esc(key || '')}">${F('Mesurer')}</button></div>`).join('')}</div>`;
+  /* Top 5 raw centré (13/12/2026) : les annonces non gradées les moins chères, centrage du recto mesuré
+     tout seul sur la photo du vendeur (mêmes outils que « Vérifier une annonce »), sur l'appareil, rien de gardé. */
+  const TC = { tri: 'prix', res: new Map() };
+  const grande = u => String(u || '').replace(/\/s-l\d+\./, '/s-l1600.');
+  const rCls = w => w <= 55 ? 'ok' : w <= 65 ? 'mid' : 'loss';
+  function ligneTC(x, devise, key, fa) {
+    const r = TC.res.get(x.id), l = lien(x.url);
+    const rat = !r ? `<span class="small tc-av">${F('Mesure du centrage…')}</span>`
+      : r.ok ? `<span class="av-pill ${rCls(Math.max(r.lr, 100 - r.lr))}">↔ ${r.lr}/${100 - r.lr}</span><span class="av-pill ${rCls(Math.max(r.tb, 100 - r.tb))}">↕ ${r.tb}/${100 - r.tb}</span><span class="small tc-av">${F('PSA {0} max', r.psa)}</span>`
+      : `<span class="small tc-av">${F('Photo pas mesurable')}</span>`;
+    return `<div class="ap-ligne tc-l"><img src="${esc(x.image)}" alt="" loading="lazy">
+      <div class="ap-l-t"><div class="tc-h"><b class="num">${esc(moneyR(x.prix, devise))}</b><a class="linkbtn small" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${F('Voir l’annonce')} ↗</a></div>
+      <span class="small tc-titre">${esc(x.titre)}</span>
+      <div class="tc-rat">${rat}<button type="button" class="linkbtn small tc-adj" data-ap-item="${esc(x.id)}" data-ap-key="${esc(key || '')}">${F(r && r.ok ? 'Ajuster' : 'Mesurer')}</button></div></div></div>`;
   }
+  function lignes(liste0, devise, key, med) {
+    const liste = (liste0 || []).filter(x => !(med && x.prix < med / 4)).slice(0, 5);
+    if (!liste.length) return '';
+    const c = key && typeof BYKEY !== 'undefined' && BYKEY.get(key), rr = c && typeof rar === 'function' ? rar(c) || '' : '';
+    const fa = /illustration|full|secret|hyper|ultra|alt/i.test(rr);
+    const id = 'tc' + Math.random().toString(36).slice(2, 7);
+    setTimeout(() => mesurerTC(id, liste, devise, key, fa), 0); // après l'ajout du bloc à la page
+    return `<div class="tc" id="${id}">${corpsTC(liste, devise, key, fa)}</div>`;
+  }
+  function corpsTC(liste, devise, key, fa) {
+    const l = TC.tri === 'centre' ? liste.slice().sort((a, b) => { const ra = TC.res.get(a.id), rb = TC.res.get(b.id); return (ra && ra.ok ? ra.worst : 999) - (rb && rb.ok ? rb.worst : 999) || a.prix - b.prix; }) : liste;
+    return `<div class="between tc-top"><span class="tc-tt"><b>${F('Non gradées')}</b><span class="sub tc-sub">${F('les moins chères')}</span></span>
+      <div class="tc-tri" role="group"><button type="button" class="${TC.tri === 'prix' ? 'on' : ''}" data-tc-tri="prix">${F('Prix')}</button><button type="button" class="${TC.tri === 'centre' ? 'on' : ''}" data-tc-tri="centre">${F('Centrage')}</button></div></div>
+      ${l.map(x => ligneTC(x, devise, key, fa)).join('')}
+      <div class="small tc-pied">${F(fa ? 'Centrage du recto, mesuré sur la photo du vendeur : à vérifier, surtout sur une carte full art.' : 'Centrage du recto, mesuré sur la photo du vendeur : à vérifier.')} ${F('Liens partenaires eBay.')}</div>`;
+  }
+  // Les photos (1 600 px) ne se téléchargent que quand le bloc arrive à l'écran, une à la fois
+  function mesurerTC(id, liste, devise, key, fa) {
+    const box = () => document.getElementById(id);
+    const maj = () => { const b = box(); if (b) { b._tc = [liste, devise, key, fa]; b.innerHTML = corpsTC(liste, devise, key, fa); } };
+    const b0 = box(); if (!b0) return; b0._tc = [liste, devise, key, fa];
+    const go = async () => {
+      for (const x of liste) {
+        if (!box()) return;
+        if (!TC.res.has(x.id)) TC.res.set(x.id, await mesureFace(grande(x.image), 'recto', key));
+        maj();
+      }
+    };
+    if (liste.every(x => TC.res.has(x.id))) return maj();
+    if (!('IntersectionObserver' in window)) return go();
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); go(); } }, { rootMargin: '200px' });
+    io.observe(b0);
+  }
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('[data-tc-tri]'); if (!t) return;
+    TC.tri = t.dataset.tcTri; const b = t.closest('.tc'); if (b && b._tc) b.innerHTML = corpsTC(...b._tc);
+  });
 
   /* ---------- « Vérifier une annonce eBay » : les photos de l'annonce ---------- */
   const SEL = new Map(); // numéro d'annonce → photo choisie
@@ -146,11 +193,62 @@
     e.preventDefault(); try { window.CallItBulleNatif.capturer(); } catch (er) { toast(F('La bulle n’est pas ouverte.')); }
   });
 
+
+  /* ---------- « Vérifier une annonce eBay » : traits posés tout seuls sur les photos du vendeur (12/12/2026) ----------
+     Recto = 1re photo ; dos = 1re autre photo où le bleu franc domine (dos des cartes Pokémon). Chaque photo est calée
+     (coins), redressée puis mesurée par les mêmes outils que « Mesurer le centrage » (redresse.js, ctrDetect), sur
+     l'appareil et sans rien garder (licence eBay) : seuls les chiffres et l'image le temps de la visite.
+     Coins pas trouvés : { ok: false } et l'écran propose « Caler la carte » (mesure habituelle). */
+  const CENTRE = new Map(); // numéro d'annonce → promesse { recto, verso }
+  const blobDe = u => fetch(api('/api/ebay/photo?u=' + encodeURIComponent(u))).then(r => { if (!r.ok) throw 0; return r.blob(); });
+  const imgDe = src => new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = src; });
+  async function bleu(u) {
+    try {
+      const im = await imgDe(URL.createObjectURL(await blobDe(petite(u)))), cv = document.createElement('canvas'); cv.width = 40; cv.height = 40;
+      // Part de bleu franc dans toute la photo : 13 à 26 % pour le dos d'une carte Pokémon, 1 à 2 % pour un recto (Dracaufeu-ex 199/165, 12/12/2026)
+      const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, 40, 40);
+      const d = g.getImageData(0, 0, 40, 40).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 2] > d[i] + 40 && d[i + 2] > d[i + 1] + 15) n++;
+      URL.revokeObjectURL(im.src); return n / 1600 >= 0.12;
+    } catch (e) { return false; }
+  }
+  async function mesureFace(u, side, key) {
+    const R = window.CallItRedresse; if (!R || typeof ctrDetect !== 'function') return { ok: false };
+    let src;
+    try {
+      src = URL.createObjectURL(await blobDe(u)); const img = await imgDe(src);
+      const det = R.detectCorners(img); let q = det.q, ok = det.ok;
+      const cov = ok ? R.frameCover(img, q) : 0;
+      if (cov < 0.6) { const f = R.findCard(img); if (f && f.score > Math.max(cov, 0.75)) { q = f.q; ok = true; } }
+      if (!ok || q.some(([x, y]) => x < -0.005 || x > 1.005 || y < -0.005 || y > 1.005)) return { ok: false };
+      const M = 0.06, RATIO = typeof GAME !== 'undefined' && GAME === 'ygo' ? 86 / 59 : 88 / 63, url = R.warp(img, q, M, 1600), im2 = await imgDe(url);
+      const c = key && typeof BYKEY !== 'undefined' && BYKEY.get(key), fin = side === 'recto' && typeof finitionCarte === 'function' ? finitionCarte(c) : null;
+      if (fin && fin.ecard) return { ok: false }; // e-Card : bordures différentes, mesure habituelle
+      const L = ctrDetect(im2, { x: M / (1 + 2 * M) * 100, y: M / (RATIO + 2 * M) * 100 }, 'cls');
+      const sh = L && typeof ctrShares === 'function' ? ctrShares(L) : null; if (!sh) return { ok: false };
+      const [lr, tb] = sh.map(Math.round), worst = Math.max(lr, 100 - lr, tb, 100 - tb);
+      const psa = (PSA_CTR.find(([, f, v]) => worst <= (side === 'verso' ? v : f)) || [1])[0];
+      return { ok: true, url, L, lr, tb, worst, psa, w: im2.naturalWidth, h: im2.naturalHeight };
+    } catch (e) { return { ok: false }; } finally { if (src) URL.revokeObjectURL(src); }
+  }
+  function centreAuto(a, key) {
+    if (!a || !a.photos || !a.photos.length) return Promise.resolve(null);
+    const k = a.id + '|' + (key || '');
+    if (!CENTRE.has(k)) CENTRE.set(k, (async () => {
+      const res = { recto: Object.assign({ i: 0 }, await mesureFace(a.photos[0], 'recto', key)) };
+      if (typeof PKM === 'undefined' || PKM) for (let i = 1; i < Math.min(a.photos.length, 6); i++) if (await bleu(a.photos[i])) { res.verso = Object.assign({ i }, await mesureFace(a.photos[i], 'verso', key)); break; }
+      return res;
+    })());
+    return CENTRE.get(k);
+  }
+  // « Ajuster les traits » / « Caler la carte » : la mesure habituelle, sur la photo de cette face
+  function ajuster(a, i, side, key) { return mesurer(a, i, key, side); }
+
   window.CallItAnnonce = {
     depuisEcran,    // bulle Android (bulle.js)
     actif,          // redresse.js : pas de sauvegarde sur l'appareil pendant la mesure d'une photo de vendeur
     lignes,         // fiche (app.js, loadEbay)
     blocAnnonce,    // « Vérifier une annonce eBay » (encheres.js)
-    lire, numeroDe, domaineDe,
+    lire, numeroDe, domaineDe, petite,
+    centreAuto, ajuster, // « Vérifier une annonce eBay » : traits posés tout seuls, puis la mesure habituelle
   };
 })();
