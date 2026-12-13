@@ -52,7 +52,7 @@
     if (SC.files.recto !== file) return; // une autre photo entre-temps
     const st = typeof scanState !== 'undefined' ? scanState : null;
     if (st && st.sure && st.results && st.results[0] && !CTR.key) { const av = CTR.type; CTR.key = st.results[0].key; CTR.ref = null; SC.cle = true; edition1(st); if (typeof ctrAdapteType === 'function') ctrAdapteType(av); }
-    if (route() === 'scanner') render();
+    if (route() === 'scanner' || (route() === 'centrage' && CTR.key)) render();
   }
   // Tampon « Edition 1 » repéré par la lecture (runScan) : « 1re édition » est cochée pour cet exemplaire, avec un mot pour vérifier
   // Langue lue sur la carte (attaques, « Weakness »…) : la langue de l'exemplaire est choisie toute seule (07/12/2026)
@@ -100,6 +100,9 @@
     if (f === 'recto') SC.lireApres = file;
     if (SC.det.length) redevine();
     if (res.ok || res.aCaler) { for (let k = 0; k < 40 && !(R().recaler && R().recaler()); k++) await new Promise(r => setTimeout(r, 25)); }
+    // 13/12/2026, Jérémie : « on limite les sorties d'écran » : après « Valider », la carte se remet à plat puis on passe tout
+    // de suite aux bordures de cette face, sans repasser par le Scanner (SC.direct, lu au retour du calage dans render)
+    SC.direct = f; if (R().vientDeValider) R().vientDeValider();
     ouvrirCalage();
   }
   // Le calage est l'écran de #/analyse (redresse.js) ; en revenant de lui, render() nous ramène ici
@@ -472,6 +475,8 @@
   document.addEventListener('change', e => {
     const i = e.target;
     if (i && i.dataset && i.dataset.scajout && route() === 'scanner') { AJOUT = i.checked; try { localStorage.setItem('callit.scanAjout', AJOUT ? '1' : '0'); } catch (er) { /* stockage indisponible */ } return; }
+    // « Mesure aussi le verso » au bout des bordures du recto : la photo du verso se prend là, sans revenir au Scanner
+    if (i && i.dataset && i.dataset.scverso && i.files && i.files[0] && route() === 'centrage') { const f = i.files[0]; i.value = ''; charger('verso', f); return; }
     if (!i || !i.files || !i.files.length || route() !== 'scanner') return;
     if (i.dataset.scface) { const f = i.files[0]; i.value = ''; charger(i.dataset.scface, f); }
     else if (i.dataset.scdet) { const fs = [...i.files]; i.value = ''; ajouter(fs); }
@@ -519,7 +524,14 @@
     else if (SC.traits && r !== 'centrage') { if (!CTR.okd.has(SC.traits)) CTR.okd.add(SC.traits); SC.traits = ''; }
     if (ana) {
       // Retour du calage ouvert depuis cet écran
-      if (SC.recal && !(R().ouvert && R().ouvert())) { if (CTR.img) CTR.okd.add(CTR.img); SC.recal = ''; if (typeof goingBack !== 'undefined') goingBack = true; history.back(); return; }
+      if (SC.recal && !(R().ouvert && R().ouvert()) && SC.direct && R().vientDeValider && R().vientDeValider() && CTR.img) {
+        SC.recal = ''; SC.direct = ''; CTR.scan = true; SC.ajout = AJOUT; CTR.okd.delete(CTR.img);
+        location.replace('#/centrage' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''));
+        // La carte se lit pendant qu'on vérifie les bordures : son nom et sa cote arrivent sur « Ton centrage »
+        if (SC.lireApres && SC.files.recto === SC.lireApres) { const fl = SC.lireApres; SC.lireApres = null; setTimeout(() => lireCarte(fl), 300); }
+        return;
+      }
+      if (SC.recal && !(R().ouvert && R().ouvert())) { if (CTR.img) CTR.okd.add(CTR.img); SC.recal = ''; SC.direct = ''; if (typeof goingBack !== 'undefined') goingBack = true; history.back(); return; }
       // « Analyser la carte » avant le résultat : les photos se prennent sur cet écran (une autre carte demandée : on repart de zéro)
       const key = param('carte'); if (key && CTR.key && key !== CTR.key) neuf(key);
       const lue = FACES.some(f => { const i = imgOf(f); return i && ((CTR.iaAll || {})[i] || (f === CTR.side && CTR.ia)); });

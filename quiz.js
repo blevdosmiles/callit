@@ -618,7 +618,7 @@
     }
   }
   window.addEventListener('hashchange', cacherLoupe);
-  document.addEventListener('change', e => { const sel = e.target.closest('[data-qz-set]'); if (!sel || !ici()) return; reglages.set = sel.value; save('quizEntrainement', reglages); });
+  document.addEventListener('change', e => { const sel = e.target.closest && e.target.closest('[data-qz-set]'); if (!sel || !ici()) return; reglages.set = sel.value; save('quizEntrainement', reglages); });
   window.addEventListener('scroll', () => { if (LP && LP.style.display === 'block' && !matchMedia('(pointer: fine)').matches) cacherLoupe(); }, { passive: true });
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-qz]'); if (!b || !ici()) return;
