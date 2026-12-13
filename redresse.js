@@ -323,7 +323,7 @@
   ctrLoad = function (file) {
     const r = new FileReader();
     r.onerror = loadFail;
-    r.onload = () => { const img0 = new Image(); img0.onerror = loadFail; img0.onload = () => shrink(img0, r.result, (img, src) => { try { nouveauRecto(); UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; const det = detectCorners(img); RD.src = src; RD.img = img; RD.lock = new Set(); RD.q = det.q; RD.auto = det.ok; frameFrom(det.q, det.ok); RD.h0 = FR.h; CTR.zoom = 1; CTR.sx = CTR.sy = 0; CTR.ia = null; RD.open = true; render(); window.scrollTo(0, 0); } catch (e) { loadFail(); } }); img0.src = r.result; };
+    r.onload = () => { const img0 = new Image(); img0.onerror = loadFail; img0.onload = () => shrink(img0, r.result, (img, src) => { try { nouveauRecto(); UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; const det = detectCorners(img); RD.src = src; RD.img = img; RD.lock = new Set(); RD.q = det.q; RD.auto = det.ok; RD.soucis = []; RD.reperage = null; frameFrom(det.q, det.ok); RD.h0 = FR.h; CTR.zoom = 1; CTR.sx = CTR.sy = 0; CTR.ia = null; RD.open = true; render(); window.scrollTo(0, 0); } catch (e) { loadFail(); } }); img0.src = r.result; };
     r.readAsDataURL(file);
   };
   // Centrage : la carte redressée garde jusqu'à 1 600 px de large (900 avant le 28/11/2026). L'Analyse complète lit alors
@@ -615,7 +615,7 @@
     return `<div class="top top-start">${backBtn()}<h1 class="title">${T('Caler la carte')}</h1></div>
     <div class="pad stack" style="gap:12px">
       ${scanEnCours() ? '' : `<div class="rd-step"><span class="rd-dot on">1</span><b>${T('Caler la carte')}</b><span class="rd-sep"></span><span class="rd-dot">2</span><span>${T('Mesurer')}</span></div>`}
-      <div class="rd-cal stack${RD.lock.size ? '' : ' rd-l0'}" style="gap:10px"><div class="rd-crow">${lp(0)}<div class="rd-mid"><div class="rd-state${RD.auto ? ' ok' : ''}">${RD.auto ? '✓ ' + T('Carte trouvée') : T('Carte pas trouvée')}</div><span class="small rd-aide" id="rdaide">${aide()}</span></div>${lp(1)}</div>
+      <div class="rd-cal stack${RD.lock.size ? '' : ' rd-l0'}" style="gap:10px"><div class="rd-crow">${lp(0)}<div class="rd-mid">${RD.soucis && RD.soucis.length && RD.soucisDe === RD.src ? `<div class="rd-state warn" title="${T(RD.soucis[0].l)}">⚠ ${T(RD.soucis[0].c)}</div>` : `<div class="rd-state${RD.auto ? ' ok' : ''}">${RD.auto ? '✓ ' + T('Carte trouvée') : T('Carte pas trouvée')}</div>`}<span class="small rd-aide" id="rdaide">${aide()}</span></div>${lp(1)}</div>
       <div class="rd-view${RD.lock.size ? ' lk' : ''}" id="rdview"><canvas id="rdcv"></canvas><svg class="rd-frame" id="rdframe"><path class="rd-dim" fill-rule="evenodd"/><path class="rd-fr"/><g class="rd-es">${[0, 1, 2, 3].map(i => `<g class="rd-e" data-e="${i}"><rect class="rd-e-o" x="-22" y="-14" width="44" height="28" rx="14"/><rect class="rd-e-i" x="-13" y="-3.5" width="26" height="7" rx="3.5"/></g>`).join('')}</g><g class="rd-hs">${[0, 1, 2, 3].map(i => `<g class="rd-h" data-i="${i}"><circle class="rd-h-o" r="17"/><circle class="rd-h-i" r="8"/></g>`).join('')}</g></svg></div>
       <div class="rd-crow">${lp(3)}<div class="rd-mid"><button class="btn primary" data-rd="ok">${T('Valider')}</button><div class="rd-outils"><button class="linkbtn" data-rd="snap" aria-label="${T('Recaler tout seul')}">⌖ ${T('Recaler')}</button>${undoBtn('c').replace('btn small', 'linkbtn')}</div></div>${lp(2)}</div></div>
       <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">${matchMedia('(pointer: coarse)').matches ? `<label class="btn small">${typeof icon === 'function' ? icon('camera', 16) : ''} ${T('Reprendre la photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label>` : ''}<label class="btn small">${T('Changer la photo')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div>
@@ -901,7 +901,12 @@
       // « Analyse terminée » restait par-dessus le calage quand on touchait Recaler (29/11/2026) : on le referme
       if (window.CallItAttente && CallItAttente.ouvert()) CallItAttente.fermer();
       app.innerHTML = view(); document.title = 'Centrage · CallIt!';
-      refresh(); return;
+      refresh();
+      if (RD.reperage && window.CallItRedresseAnim && CallItRedresseAnim.reperer) {
+        const o = RD.reperage, W = RD.img.naturalWidth, H = RD.img.naturalHeight; RD.reperage = null;
+        CallItRedresseAnim.reperer({ el: document.getElementById('rdview'), img: RD.img, src: RD.src, w: W, h: H, q: frameCorners().map(([x, y]) => [x / W, y / H]), ok: o.ok, soucis: RD.soucis });
+      }
+      return;
     }
     if (route() !== 'centrage') RD.open = false;
     baseRender(keepFocus);
@@ -1013,6 +1018,8 @@
           await pause(); const det = detectCorners(img); RD.src = src; RD.img = img; RD.q = det.q; RD.auto = det.ok;
           await pause(); frameFrom(det.q, det.ok); RD.h0 = FR.h; await pause();
           const W = img.naturalWidth, H = img.naturalHeight; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]);
+          // Ce que l'appli voit sur la photo (reflet, lumière, flou) et repérage des bords montré à l'ouverture du calage (13/12/2026)
+          const AN = window.CallItRedresseAnim; RD.soucis = AN && AN.soucis ? AN.soucis(img, RD.q, !!det.ok) : []; RD.soucisDe = src; RD.reperage = { ok: !!det.ok };
           // Coins pas trouvés (08/12/2026, Jérémie : « caler la carte et faire le centrage à la suite, sans sortir ») : la photo
           // est calée au mieux tout de suite, et « Caler la carte » s'ouvrira juste avant les traits de cette face
           apply(true, () => done({ ok: !!det.ok, aCaler: !det.ok }));

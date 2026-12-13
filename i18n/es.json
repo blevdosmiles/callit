@@ -5389,5 +5389,18 @@
 "✦ Lot avec l’IA": "✦ Lote con la IA",
 "✦ Pré-gradation": "✦ Pregradación",
 "✦ Pré-gradation (autre face)": "✦ Pregradación (otra cara)",
-"Carte remise à plat": "Carta enderezada"
+"Carte remise à plat": "Carta enderezada",
+"Bords trouvés": "Bordes encontrados",
+"Coins pas trouvés": "Esquinas no encontradas",
+"Repérage des bords…": "Buscando los bordes…",
+"Reflet sur la carte": "Reflejo en la carta",
+"Reflet sur la carte : incline-la un peu": "Reflejo en la carta: inclínala un poco",
+"Photo sombre": "Foto oscura",
+"Photo sombre : ajoute de la lumière": "Foto oscura: añade luz",
+"Photo trop claire": "Foto demasiado clara",
+"Photo trop claire : moins de lumière": "Foto demasiado clara: menos luz",
+"Photo floue": "Foto borrosa",
+"Photo floue : tiens le téléphone bien stable": "Foto borrosa: sujeta el móvil firme",
+"Carte pas repérée": "Carta no localizada",
+"Carte pas repérée : pose-la sur un fond uni, sans motif": "Carta no localizada: ponla sobre un fondo liso"
 }

@@ -12,3 +12,16 @@
 .rda.pose .rda-pastille { opacity: 1; transform: translate(-50%, 0); }
 /* Pendant l'animation, le reste du calage se fait discret */
 .rda-on .rd-crow, .rda-on .rd-cal ~ * { opacity: .35; transition: opacity .25s ease; }
+/* Repérage des bords à l'arrivée de la photo */
+.rdr img.rdr-photo { transform: none; }
+.rdr-cv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rdr-ligne { position: absolute; left: 0; right: 0; top: -1px; height: 2px; background: linear-gradient(90deg, transparent, #4cc98a 20%, #b8f0d1 50%, #4cc98a 80%, transparent); box-shadow: 0 0 12px 2px rgba(76,201,138,.55); opacity: 0; pointer-events: none; }
+.rda-trait.doute { stroke: #f2b84b; }
+.rdr-vu { position: absolute; left: 12px; top: 10px; color: #b8f0d1; font: 600 var(--t-s, 13px)/1.2 var(--sans, sans-serif); opacity: 0; transition: opacity .25s ease; }
+.rdr-etat { position: absolute; left: 50%; bottom: 12px; transform: translate(-50%, 6px); max-width: calc(100% - 24px); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 14px; border-radius: 14px; background: rgba(11,11,13,.82); color: #7ee0ab; font: 600 var(--t-s, 13px)/1.3 var(--sans, sans-serif); text-align: center; opacity: 0; transition: opacity .3s ease, transform .3s ease; }
+.rdr-etat span { color: #ececea; font-weight: 500; }
+.rdr-etat.doute b { color: #f2b84b; }
+.rdr.pose .rdr-etat { opacity: 1; transform: translate(-50%, 0); }
+.rd-state.warn { background: color-mix(in srgb, #f2b84b 18%, transparent); color: #a86a00; }
+:root[data-theme="dark"] .rd-state.warn { color: #f2b84b; }
+.rda.rdr { position: absolute; inset: 0; border-radius: 0; z-index: 5; }
