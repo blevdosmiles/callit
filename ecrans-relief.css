@@ -272,3 +272,8 @@
 @keyframes vx-share { 0% { opacity: 0; } 6%, 21% { opacity: 1; transform: none; } 25% { transform: scale(1.25); background: var(--vert); color: #0d1f16; } 29%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 .vx-annonce .vx-doigt { left: 50%; top: 22px; margin-left: -6px; animation-name: vx-tape; }
 @media (min-width: 900px) { .vx-share { translate: 0 22px; } }
+.vx-annonce .vx-reg { animation-name: vx-reg3; }
+.vx-annonce .vx-reg i:nth-child(1) { border-style: dashed; }
+.vx-annonce .vx-reg i:nth-child(2) { border-style: dashed; }
+@keyframes vx-reg3 { 0%, 58% { opacity: 0; transform: scale(1.18); } 66%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.vx-annonce .vx-bulle { max-width: 150px; }
