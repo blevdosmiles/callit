@@ -103,7 +103,7 @@
       e.submitter.disabled = true; save('retourConnexion', location.hash);
       try { await sendMagicLink(em, cx); } catch (er) { /* le message d'erreur vient de sendMagicLink */ }
       if (cx && acctInconnu === em) { e.submitter.disabled = false; d.querySelector('.so-err').textContent = F('Aucun compte avec {0}. Vérifie l’adresse, ou touche « Créer mon compte ».', em); return; }
-      d.querySelector('form').innerHTML = `<b style="font-size:var(--t-l)">${tr('Regarde tes e-mails')}</b><p style="margin:0">${F('Lien envoyé à {0}. Ouvre-le sur cet appareil : tu reviens ici, connecté.', `<b>${esc(em)}</b>`)}${act && act.k === 'vote' ? ' ' + tr('Ton vote partira tout seul.') : ''}</p><p class="small" style="margin:0">${tr('Pense à regarder dans les indésirables.')}</p><div class="btns"><button class="btn primary" value="cancel">${tr('OK')}</button></div>`;
+      d.querySelector('form').innerHTML = `<b style="font-size:var(--t-l)">${tr('Regarde tes e-mails')}</b><p style="margin:0">${F('Lien envoyé à {0}. Ouvre-le sur cet appareil : tu reviens ici avec ton compte ouvert.', `<b>${esc(em)}</b>`)}${act && act.k === 'vote' ? ' ' + tr('Ton vote partira tout seul.') : ''}</p><p class="small" style="margin:0">${tr('Pense à regarder dans les indésirables.')}</p><div class="btns"><button class="btn primary" value="cancel">${tr('OK')}</button></div>`;
     });
     d.addEventListener('close', () => d.remove());
     d.showModal();
@@ -249,7 +249,7 @@
       if (i && pr.I.has(i)) return { k: 'I', ic: '✎', why: F('Illustrée par {0}, que tu aimes', i) };
       if (c.set && pr.S.has(c.set.id)) return { k: 'S', ic: '◆', why: F('Un set que tu collectionnes : {0}', setName(c.set)) };
     }
-    return { k: 'D', ic: n ? '' : '1', why: n ? '' : tr('Personne n’a encore voté : sois le premier') };
+    return { k: 'D', ic: n ? '' : '1', why: n ? '' : tr('Personne n’a encore voté : à toi de commencer') };
   }
   function poids() {
     const st = load('slMix', {}), w = {};
@@ -696,7 +696,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     else if (!fil.posts.length && fil.charge) liste = `<div class="so-vide small">${tr('Chargement…')}</div>`;
     else if (V.onglet === 'groupes' && !fil.posts.length) liste = (GR.mes && GR.mes.length) ? `<div class="so-vide small">${fil.charge ? tr('Chargement…') : tr('Rien de nouveau dans tes groupes. Publie la première carte !')}</div>` : '';
     else if (!fil.posts.length && V.onglet === 'moi') liste = `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`;
-    else if (!fil.posts.length) liste = `<div class="so-vide"><p>${V.onglet === 'abos' ? tr('Tu ne suis encore personne. Touche « Suivre » sur une publication.') : V.onglet === 'moi' ? tr('Tu n’as encore rien publié.') : tr('Rien pour l’instant. Sois le premier à publier !')}</p><button class="btn primary" data-so="publier">+ ${tr('Publier')}</button></div>`;
+    else if (!fil.posts.length) liste = `<div class="so-vide"><p>${V.onglet === 'abos' ? tr('Tu ne suis encore personne. Touche « Suivre » sur une publication.') : V.onglet === 'moi' ? tr('Tu n’as encore rien publié.') : tr('Rien pour l’instant. À toi d’ouvrir le bal !')}</p><button class="btn primary" data-so="publier">+ ${tr('Publier')}</button></div>`;
     else liste = fil.posts.map(p => carteSure(p)).join('') + (fil.fin ? '' : `<button class="btn so-plus-btn" data-so="encore">${fil.charge ? tr('Chargement…') : tr('Voir plus')}</button>`);
     const accueil = load('slAccueilVu', false) ? '' : `<div class="so-blk so-accueil"><div class="so-accueil-h"><b class="grow">${tr('Bienvenue dans le Social')}</b><button class="iconbtn so-plus" data-so="accueilvu" aria-label="${tr('Fermer')}">✕</button></div><p class="small" style="margin:4px 0 0">${tr('Montre tes cartes, demande aux autres si elles valent le grading, vote sur les leurs et visite leurs salles 3D.')}</p><div class="so-acc-l"><span><b>1</b>${tr('Vote sur une carte')}</span><span><b>2</b>${tr('Suis un collectionneur')}</span><span><b>3</b>${tr('Publie la tienne')}</span></div><button type="button" class="btn primary small so-acc-go" data-so="publier">+ ${tr('Publier ma première carte')}</button></div>`;
     const moiTete = V.onglet === 'moi' ? blocMoi() : V.onglet === 'groupes' ? blocGroupes() : '';
@@ -958,7 +958,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (!me) return sansCompteMsg(tete);
     const l = MSG.liste;
     if (!l) return `<div class="so">${tete}<div class="so-vide small">${tr('Chargement…')}</div></div>`;
-    if (!l.length) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Pas encore de message. Quand un collectionneur te suit et que tu le suis aussi, le bouton « Écrire » apparaît sur son profil.')}</p><a class="btn small primary" href="#/salles">${tr('Voir le fil')}</a></div></div>${tabs('salles/moi')}`;
+    if (!l.length) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Pas encore de message. Dès que vous vous suivez mutuellement, le bouton « Écrire » apparaît sur le profil.')}</p><a class="btn small primary" href="#/salles">${tr('Voir le fil')}</a></div></div>${tabs('salles/moi')}`;
     return `<div class="so">${tete}<div class="so-feed"><div class="so-blk so-cv-l">${l.map(v => `<a class="so-cv${v.nl ? ' nv' : ''}" href="#/salles/m/${v.u}">${av(v.u, v.pseudo, 'g')}<span class="grow so-cv-t"><b>${esc(v.pseudo || '?')}</b><span>${v.moi ? esc(tr('Toi :')) + ' ' : ''}${esc(court(v.t, 90))}</span></span><span class="so-cv-h">${quand(v.cree)}</span>${v.nl ? '<span class="so-pt" aria-hidden="true"></span>' : ''}</a>`).join('')}</div></div></div>${tabs('salles/moi')}`;
   }
   async function chargerMessages() {
@@ -1887,7 +1887,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   function accueilCarte(p) {
     const ph = photosDe(p)[0], n = p.oui + p.non, nom = p.carte ? [p.carte.nom, p.carte.info].filter(Boolean).join(' · ') : '', v = ACC.vu[p.id];
     const bas = v ? `<div class="hsoc-fin"><span class="small"><b>${tr('Merci pour ton vote !')}</b> ${F('{0} % oui', Math.round(100 * v.o / v.n))}</span><a class="btn small" href="#/salles">${tr('Carte suivante')}</a></div>`
-      : `<div class="hsoc-v"><button class="btn small primary" data-hsoc="1" data-id="${p.id}">${ICO.oui} ${tr('Oui')}</button><button class="btn small" data-hsoc="0" data-id="${p.id}">${ICO.non} ${tr('Non')}</button><span class="small">${n ? F(n > 1 ? '{0} votes' : '{0} vote', n) : tr('Sois le premier à voter')}</span></div>`;
+      : `<div class="hsoc-v"><button class="btn small primary" data-hsoc="1" data-id="${p.id}">${ICO.oui} ${tr('Oui')}</button><button class="btn small" data-hsoc="0" data-id="${p.id}">${ICO.non} ${tr('Non')}</button><span class="small">${n ? F(n > 1 ? '{0} votes' : '{0} vote', n) : tr('Personne n’a voté : à toi de lancer le vote')}</span></div>`;
     return `<div class="hsoc-c"><a class="hsoc-ph" href="#/salles/p/${p.id}" aria-label="${tr('Voir la carte')}"><img src="${ph.u}" alt="" loading="lazy"></a>
 <div class="hsoc-tx"><b class="hsoc-q">${tr('À grader ?')}</b><span class="hsoc-who" data-noi18n><b>${esc(nom || p.pseudo)}</b><span class="small">${nom ? esc(p.pseudo) + ', ' : ''}${quand(p.cree)}</span></span>${bas}</div></div>`;
   }
