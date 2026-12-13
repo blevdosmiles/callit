@@ -36,6 +36,7 @@
 
   let profil; // undefined : pas encore lu ; null : pas de profil ; { pseudo }
   let fil = { cle: '', posts: [], fin: false, charge: false, err: '' };
+  const filVus = new Map(); // dernier contenu lu de chaque onglet (cle → { posts, fin }), pour changer d'onglet sans clignoter
   const cache = new Map(); // publications et profils ouverts : { post, coms } / { pseudo, posts, oeil, suivi, nb }
   const quand = d => { const s = (Date.now() - new Date(d)) / 1000; return s < 3600 ? F('{0} min', Math.max(1, Math.round(s / 60))) : s < 86400 ? F('{0} h', Math.round(s / 3600)) : s < 172800 ? tr('hier') : F('{0} j', Math.round(s / 86400)); };
   const initiale = p => esc((p || '?').slice(0, 1).toUpperCase());
@@ -197,20 +198,32 @@
     return p;
   }
   async function chargerFil(plus) {
-    if (V.onglet === 'decouvrir' && window.CallItDecouvrir) { dessiner(); return; }
+    if (V.onglet === 'decouvrir' && window.CallItDecouvrir) { fil.garde = false; dessiner(); return; }
     if (V.onglet === 'groupes' && !plus) chargerGroupes();
     const cle = V.onglet + '|' + V.jeu + '|' + (me ? me.id : '');
-    if (fil.charge || (plus && fil.fin)) return;
-    if (!plus || fil.cle !== cle) fil = { cle, posts: [], fin: false, charge: false, err: '' };
-    fil.charge = true; if (!plus) dessiner();
+    if ((fil.charge && fil.cle === cle) || (plus && fil.fin)) return;
+    // Changement d'onglet (13/12/2026) : le dernier contenu connu de l'onglet s'affiche tout de suite, puis il est relu sans
+    // rien effacer ; sans contenu connu, l'ancien reste affiché et « Chargement… » n'apparaît que si la lecture dure plus d'une seconde.
+    let attente = null;
+    if (!plus || fil.cle !== cle) {
+      const vu = filVus.get(cle);
+      fil = { cle, posts: vu ? vu.posts.slice() : [], fin: vu ? vu.fin : false, charge: false, err: '' };
+      fil.charge = true;
+      if (!plus) { if (vu) dessiner(); else { fil.garde = true; attente = setTimeout(() => { if (fil.cle === cle && fil.charge) { fil.garde = false; dessiner(); } }, 1000); } }
+    } else fil.charge = true;
     try {
       const avant = plus && fil.posts.length ? fil.posts[fil.posts.length - 1].id : null;
+      const ici = fil;
       let l = await page(V.onglet === 'moi' ? 'moi' : V.onglet, avant);
+      if (fil !== ici) return; // un autre onglet a été choisi entre-temps
       if (V.onglet === 'grader') { if (!plus) mixVu = new Set(); l = melanger(l); }
       else if (V.onglet === 'pour') l = rangPour(l);
+      else if (V.onglet === 'abos') rangPour(l); // même ligne « pourquoi » qu'en « Pour toi », l'ordre reste celui des dates
+      if (!plus) fil.posts = [];
       fil.posts.push(...l); fil.fin = l.length < 20; fil.err = '';
+      filVus.set(cle, { posts: fil.posts.slice(), fin: fil.fin });
     } catch (e) { fil.err = tr('Le fil ne s’est pas chargé. Vérifie ta connexion.'); }
-    fil.charge = false; dessiner();
+    clearTimeout(attente); fil.charge = false; fil.garde = false; dessiner();
   }
 
   /* ---------- Fil « À grader ? » mélangé selon mes préférés ----------
@@ -319,7 +332,14 @@
   }
   // Ordre des fiches Découvrir d'une « page » k : les sortes préférées d'abord ; une sorte très aimée revient 2 fois,
   // une sorte peu regardée une page sur deux (jamais supprimée : les goûts peuvent changer)
+  // L'ordre d'une page déjà montrée ne change plus pendant la visite (13/12/2026) : sinon les goûts appris en faisant défiler
+  // changeaient les fiches au-dessus de l'écran, qui étaient refaites (clignotement et saut du fil)
+  const ordresVus = new Map();
   function ordreDecouvrir(k) {
+    if (!ordresVus.has(k)) ordresVus.set(k, ordreCalcule(k));
+    return ordresVus.get(k);
+  }
+  function ordreCalcule(k) {
     const w = poidsPour(), S = ['erreur', 'cameo', 'artiste', 'sortie'];
     const garde = S.filter(s => w['d:' + s] >= 0.8 || k % 2 === 0).sort((a, b) => w['d:' + b] - w['d:' + a] || (k % 2 ? -1 : 1));
     return garde.concat(garde.filter(s => w['d:' + s] >= 1.6).map(s => s + '+'));
@@ -511,7 +531,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     }
     const txt = p.texte ? `<p class="so-txt${qDe(p) === 'histoire' ? ' so-hist' : ''}" data-noi18n>${esc(p.texte)}</p>` : '';
     const pied = `<div class="so-acts"><button class="so-act${p.j_aime ? ' on' : ''}" data-so="aime" data-id="${p.id}" aria-pressed="${!!p.j_aime}">${p.j_aime ? '♥' : '♡'} ${p.aime}</button>${detail ? `<span class="so-act">${ICO.com} ${p.nb_com}</span>` : `<a class="so-act" href="#/salles/p/${p.id}" aria-label="${tr('Commentaires')}">${ICO.com} ${p.nb_com}</a>`}<button class="so-act so-part" data-so="partager" data-id="${p.id}" aria-label="${tr('Partager')}">${ICO.part}</button></div>`;
-    const why = !detail && (V.onglet === 'grader' || V.onglet === 'pour') && p._why && !p.mon_vote ? `<div class="so-why${p._ic === '1' ? ' n' : ''}" data-noi18n><i aria-hidden="true">${p._ic}</i>${esc(p._why)}</div>` : '';
+    const why = !detail && (V.onglet === 'grader' || V.onglet === 'pour' || V.onglet === 'abos') && p._why && !p.mon_vote ? `<div class="so-why${p._ic === '1' ? ' n' : ''}" data-noi18n><i aria-hidden="true">${p._ic}</i>${esc(p._why)}</div>` : '';
     return `<article class="so-post" data-pid="${p.id}">${tete}${grTag(p)}${moi && p.attente ? ligneAttente(p) : ''}${why}${qDe(p) === 'histoire' ? `<div class="so-q"><b>${tr('Son histoire')}</b></div>` : ''}${corps}${ligneCarte(p)}${blocQuestion(p)}${txt}${suiviGrade(p, detail)}${pied}</article>`;
   }
 
@@ -685,7 +705,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   function ecranFil() {
     const jeux = JEUX();
     const tete = `<div class="top">${`<button class="iconbtn dw-btn" data-act="vymenu" aria-label="${tr('Menu')}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>`}<h1 class="title grow">${tr('Social')}</h1><span class="so-beta">${tr('Bêta')}</span><button class="btn primary" data-so="publier">+ ${tr('Publier')}</button></div>`;
-    const ch = `<div class="chips so-chips">${ONGLETS.map(([k, l]) => `<button class="chip${V.onglet === k ? ' on' : ''}" data-so="onglet" data-k="${k}" aria-pressed="${V.onglet === k}">${tr(l)}</button>`).join('')}${jeux.length > 1 && V.onglet !== 'decouvrir' ? `<select class="chip so-jeu" data-so="jeu" aria-label="${tr('Jeu')}"><option value="">${tr('Tous les jeux')}</option>${jeux.map(k => `<option value="${k}"${V.jeu === k ? ' selected' : ''}>${esc(nomJeu(k))}</option>`).join('')}</select>` : ''}</div>`;
+    const ch = `<div class="chips so-chips" data-og-seul>${ONGLETS.map(([k, l]) => `<button class="chip${V.onglet === k ? ' on' : ''}" data-so="onglet" data-k="${k}" aria-pressed="${V.onglet === k}">${tr(l)}</button>`).join('')}${jeux.length > 1 && V.onglet !== 'decouvrir' ? `<select class="chip so-jeu" data-so="jeu" aria-label="${tr('Jeu')}"><option value="">${tr('Tous les jeux')}</option>${jeux.map(k => `<option value="${k}"${V.jeu === k ? ' selected' : ''}>${esc(nomJeu(k))}</option>`).join('')}</select>` : ''}</div>`;
     let liste;
     const dc = V.onglet === 'decouvrir' && window.CallItDecouvrir;
     // « Pour toi » : les publications des membres d'abord, puis Découvrir sans fin (même si le fil ne se charge pas)
@@ -697,7 +717,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     else if (V.onglet === 'groupes' && !fil.posts.length) liste = (GR.mes && GR.mes.length) ? `<div class="so-vide small">${fil.charge ? tr('Chargement…') : tr('Rien de nouveau dans tes groupes. Publie la première carte !')}</div>` : '';
     else if (!fil.posts.length && V.onglet === 'moi') liste = `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`;
     else if (!fil.posts.length) liste = `<div class="so-vide"><p>${V.onglet === 'abos' ? tr('Tu ne suis encore personne. Touche « Suivre » sur une publication.') : V.onglet === 'moi' ? tr('Tu n’as encore rien publié.') : tr('Rien pour l’instant. À toi d’ouvrir le bal !')}</p><button class="btn primary" data-so="publier">+ ${tr('Publier')}</button></div>`;
-    else liste = fil.posts.map(p => carteSure(p)).join('') + (fil.fin ? '' : `<button class="btn so-plus-btn" data-so="encore">${fil.charge ? tr('Chargement…') : tr('Voir plus')}</button>`);
+    else liste = fil.posts.map(p => carteSure(p)).join('') + (fil.fin ? (V.onglet === 'abos' ? `<p class="so-sep small">${tr('C’est tout pour les collectionneurs que tu suis. D’autres publications t’attendent dans « Pour toi ».')}</p>` : '') : `<button class="btn so-plus-btn" data-so="encore">${fil.charge ? tr('Chargement…') : tr('Voir plus')}</button>`);
     const accueil = load('slAccueilVu', false) ? '' : `<div class="so-blk so-accueil"><div class="so-accueil-h"><b class="grow">${tr('Bienvenue dans le Social')}</b><button class="iconbtn so-plus" data-so="accueilvu" aria-label="${tr('Fermer')}">✕</button></div><p class="small" style="margin:4px 0 0">${tr('Montre tes cartes, demande aux autres si elles valent le grading, vote sur les leurs et visite leurs salles 3D.')}</p><div class="so-acc-l"><span><b>1</b>${tr('Vote sur une carte')}</span><span><b>2</b>${tr('Suis un collectionneur')}</span><span><b>3</b>${tr('Publie la tienne')}</span></div><button type="button" class="btn primary small so-acc-go" data-so="publier">+ ${tr('Publier ma première carte')}</button></div>`;
     const moiTete = V.onglet === 'moi' ? blocMoi() : V.onglet === 'groupes' ? blocGroupes() : '';
     return `<div class="so">${tete}${ch}<div class="so-feed">${V.onglet === 'moi' ? '' : accueil}${moiTete}${liste}</div></div>${tabs('salles')}`;
@@ -1044,13 +1064,54 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   document.addEventListener('keydown', e => { const t = e.target; if (!t.matches || !t.matches('[data-so-form="msg"] [name=t]')) return; if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer:fine)').matches) { e.preventDefault(); t.form.requestSubmit(); } });
   document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('[data-so-form="msg"] [name=t]')) return; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 120) + 'px'; });
 
+  /* ---------- Dessin sans tout refaire (13/12/2026) ----------
+     Jérémie : « quand on fait défiler le fil, des images se mettent à clignoter » et « Pour toi et Suivis, au final ça fait
+     un clignotement inutile ». Avant, chaque nouvelle page du fil (publications, fiches Découvrir, annonces eBay, images de
+     profil) refaisait tout l'écran : toutes les images et les nébuleuses étaient recréées, d'où le clignotement.
+     Maintenant on compare le nouveau dessin à l'ancien : un bloc identique reste tel quel (image, nébuleuse et inclinaison
+     comprises), seuls les blocs nouveaux ou changés sont posés. On ne descend que dans les grands contenants (BLOCS). */
+  const BLOCS = ['so', 'so-feed', 'so-suite', 'dc', 'so-chips'];
+  const estBloc = n => n.nodeType === 1 && BLOCS.some(k => n.classList.contains(k));
+  const srcDe = n => n.nodeType === 1 ? n.outerHTML : n.nodeType === 3 ? '#' + n.nodeValue : null;
+  function marquer(n) { n._src = srcDe(n); if (estBloc(n)) n.childNodes.forEach(marquer); }
+  function fusion(a, b) {
+    const vieux = [...a.childNodes], libres = new Map();
+    for (const n of vieux) if (n._src != null) { if (!libres.has(n._src)) libres.set(n._src, []); libres.get(n._src).push(n); }
+    const pris = new Set(), choix = [];
+    for (const nb of [...b.childNodes]) {
+      const src = srcDe(nb); let garde = null;
+      const l = src != null && libres.get(src);
+      while (l && l.length && !garde) { const o = l.shift(); if (!pris.has(o)) garde = o; }
+      if (!garde && estBloc(nb)) { // même contenant (même balise, mêmes classes) : on garde la boîte et on compare son contenu
+        const o = vieux.find(x => !pris.has(x) && x.nodeType === 1 && x.tagName === nb.tagName && x.getAttribute('class') === nb.getAttribute('class'));
+        if (o) {
+          for (const at of [...o.attributes]) if (!nb.hasAttribute(at.name)) o.removeAttribute(at.name);
+          for (const at of [...nb.attributes]) if (o.getAttribute(at.name) !== at.value) o.setAttribute(at.name, at.value);
+          fusion(o, nb); o._src = src; garde = o;
+        }
+      }
+      if (!garde) { marquer(nb); garde = nb; }
+      pris.add(garde); choix.push(garde);
+    }
+    // on retire d'abord ce qui n'est plus là, puis on pose dans l'ordre : un bloc gardé n'est jamais déplacé sans raison
+    // (déplacer un élément relance ses animations et ses images)
+    for (const o of vieux) if (!pris.has(o)) o.remove();
+    choix.forEach((n, i) => { const ici = a.childNodes[i]; if (ici !== n) a.insertBefore(n, ici || null); });
+  }
+  function poser(el, html, cle) {
+    if (el._soCle !== cle || !el.firstChild || el.firstChild._src == null) { el.innerHTML = html; el.childNodes.forEach(marquer); el._soCle = cle; return; }
+    const t = document.createElement('template'); t.innerHTML = html; fusion(el, t.content);
+  }
+
   function dessiner() {
     if (!isHere()) return;
     const [, a, b] = parts();
+    if (!a && fil.garde) return; // onglet en cours de lecture : l'ancien contenu reste affiché (pas de « Chargement… » éclair)
     const y = scrollY;
     // #/salles/moi (04/12/2026) : « Mon profil » du menu et des Réglages ; connecté, on passe à son profil
     if (a === 'moi' && me) { location.replace('#/salles/u/' + me.id); return; }
-    app.innerHTML = a === 'p' ? ecranPost(b) : a === 'u' ? ecranProfil(b) : a === 'moi' ? ecranMoi() : a === 'moderation' ? ecranModeration() : a === 'messages' ? ecranMessages() : a === 'm' ? ecranConv(b) : a === 'g' ? ecranGroupe(b) : ecranFil();
+    const html = a === 'p' ? ecranPost(b) : a === 'u' ? ecranProfil(b) : a === 'moi' ? ecranMoi() : a === 'moderation' ? ecranModeration() : a === 'messages' ? ecranMessages() : a === 'm' ? ecranConv(b) : a === 'g' ? ecranGroupe(b) : ecranFil();
+    poser(app, html, (a || '') + '/' + (b || ''));
     if (typeof i18nApply === 'function') i18nApply(app);
     scrollTo(0, y); lireAvatars(); nebuleuses(); scenes();
     if (a !== 'p' && a !== 'u' && a !== 'messages' && a !== 'm' && a !== 'g') observer();
@@ -1768,7 +1829,10 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       const p = trouve(id); if (p) { const art = b.closest('[data-pid]'); if (art && art.querySelector('.so-q')) { const vieux = art.querySelectorAll('.so-q, .so-vote, .so-seg, .so-notes-e, .so-env, .so-hint'); const tmp = document.createElement('div'); tmp.innerHTML = blocQuestion(p); vieux[0].before(...tmp.childNodes); vieux.forEach(x => x.remove()); } else dessiner(); }
       return;
     }
-    if (k === 'onglet') { if (V.onglet === 'grader' && b.dataset.k !== 'grader') mixDepart(); V.onglet = b.dataset.k; saveV(); chargerFil(false); return; }
+    if (k === 'onglet') { if (V.onglet === 'grader' && b.dataset.k !== 'grader') mixDepart(); V.onglet = b.dataset.k; saveV();
+      // la pastille passe tout de suite sur l'onglet choisi (elle glisse : onglets.js), le contenu suit dès qu'il est lu
+      b.parentElement.querySelectorAll('[data-so="onglet"]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); x._src = x.outerHTML; });
+      chargerFil(false); return; }
     if (k === 'preffmt') { const c = prefCfg(); save('prefs', { ids: c.ids, fmt: b.dataset.f }); dessiner(); return; }
     if (k === 'ranger') { rangerPrefs(); return; }
     if (k === 'avatar') { if (me && await pret()) choisirAvatar(); return; }
