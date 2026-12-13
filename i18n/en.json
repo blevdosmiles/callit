@@ -5179,6 +5179,7 @@
 "{0} se bombe de {1} mm : le centrage risque d’être faux.": "{0} bulges by {1} mm: the centering may be wrong.",
 "{0} se bombe de {1} mm, la bordure dépasse ou rentre par endroits.": "{0} bulges by {1} mm, the border sticks out or cuts in here and there.",
 "{0} se cache dans cette carte": "{0} is hiding in this card",
+"{0} sets sur {1}": "{0} of {1} sets",
 "{0} signalement": "{0} report",
 "{0} signalements": "{0} reports",
 "{0} sortie": "{0} release",

@@ -1696,3 +1696,4 @@ body:has(#ixhist .ix-attente) .ix-line .ix-spark:empty::before { content: ''; po
 .cl-mix .lt { position: absolute; top: 0; will-change: transform, opacity; transform-origin: 50% 82%; }
 .cl-mix .av { position: absolute; left: 50%; top: 0; transform: translateX(-50%); color: var(--ink); white-space: pre; }
 .cl-mix .avl { display: inline-block; transform: scale(0); transform-origin: 50% 85%; }
+.ix-calcul.ix-calcul-court { min-height: 96px; padding-top: 12px; }

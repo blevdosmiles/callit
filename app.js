@@ -5874,9 +5874,9 @@ const idxUniq = cards => { const vu = new Set(); return cards.filter(c => idxM(c
 // v : cotes additionnées (n cartes) ; ch : variation, donnée seulement si les cartes qui comptent pèsent au moins la moitié de l'indice
 const agg = (cards) => { let v = 0, vk = 0, v7 = 0, v30 = 0, n = 0; for (const c of idxUniq(cards)) { const m = idxM(c); v += m[0]; n++; if (m[3]) { vk += m[0]; v7 += m[1]; v30 += m[2]; } } return { v, ch: v30 && vk >= v / 2 ? (PKM ? vk : v7) / v30 - 1 : null, n }; }; // Pokémon : les cotes contre le prix moyen vendu 30 j
 let SIDX = new Map();
-function setIndex(sIdx) {
+function setIndex(sIdx, cartes) {
   if (SIDX.has(sIdx)) return SIDX.get(sIdx);
-  const cs = idxUniq(CARDS.filter(c => c.s === sIdx));
+  const cs = idxUniq(cartes || CARDS.filter(c => c.s === sIdx));
   const top = cs.slice().sort((a, b) => idxM(b)[0] - idxM(a)[0]).slice(0, 3);
   const r = { full: agg(cs), top: Object.assign(agg(top), { cards: top }), set: DB.sets[sIdx], s: sIdx };
   SIDX.set(sIdx, r); return r;
@@ -5896,18 +5896,29 @@ function indices() {
   if (IDX) return IDX;
   // Chaque partie n'est calculée que quand on la regarde (12/12/2026) : les sets prenaient presque tout le temps
   // d'ouverture de l'écran (1,3 s sur un téléphone lent) alors que l'onglet ouvert est Vintage 100.
-  let vint = null, sets = null;
+  let vint = null, sets = null, etat = null;
   IDX = {
     // Pokémon : les 100 cartes vintage les plus chères ; autres jeux (12/12/2026, l'indice était vide) : les 100 cartes les plus chères du jeu
     get vint() { if (!vint) { const v = idxUniq(CARDS.filter(c => (PKM ? isVintage(c) : !c.x) && idxM(c)).sort((a, b) => idxM(b)[0] - idxM(a)[0])).slice(0, 100); vint = Object.assign(agg(v), { cards: v }); } return vint; },
-    get sets() {
-      if (!sets) {
-        const bySet = new Map();
-        for (const c of CARDS) { if (c.x || c.set.reg !== 'en') continue; (bySet.get(c.s) || bySet.set(c.s, []).get(c.s)).push(c); }
-        sets = [...bySet.values()].map(cs => Object.assign(agg(cs), { set: cs[0].set, s: cs[0].s, top: setIndex(cs[0].s).top })).filter(x => x.n >= 15);
+    get sets() { while (!this.setsEtape(Infinity)); return sets; },
+    // Calcul par morceaux (13/12/2026, demande de Jérémie) : l'écran montre les sets déjà calculés pendant que le reste se fait
+    setsEtape(budget) {
+      if (sets) return true;
+      if (!etat) {
+        const bySet = new Map(), tous = new Map();
+        for (const c of CARDS) { (tous.get(c.s) || tous.set(c.s, []).get(c.s)).push(c); if (c.x || c.set.reg !== 'en') continue; (bySet.get(c.s) || bySet.set(c.s, []).get(c.s)).push(c); }
+        etat = { groupes: [...bySet.values()], tous, i: 0, faits: [] };
+        if (budget !== Infinity) return false;
       }
-      return sets;
+      const fin = performance.now() + budget;
+      while (etat.i < etat.groupes.length && performance.now() < fin) {
+        const cs = etat.groupes[etat.i++], x = Object.assign(agg(cs), { set: cs[0].set, s: cs[0].s, top: setIndex(cs[0].s, etat.tous.get(cs[0].s)).top });
+        if (x.n >= 15) etat.faits.push(x);
+      }
+      if (etat.i < etat.groupes.length) return false;
+      sets = etat.faits; etat = null; return true;
     },
+    setsPartiel: () => etat && { faits: etat.faits, i: etat.i, n: etat.groupes.length },
     setsPret: () => !!sets
   }; // les Pokémon : pokeIdx()
   return IDX;
@@ -5941,6 +5952,16 @@ function idxPrepare() {
   // deux images d'écran pour que le symbole soit bien affiché avant le calcul (qui bloque la page un moment)
   requestAnimationFrame(() => { idxPrepT = setTimeout(() => {
     if (app.dataset.r !== 'indices' || idxPret()) return;
+    if (idxTab === 'sets') { // par morceaux de 12 ms : la page reste vivante et les sets s'affichent au fur et à mesure
+      let vu = 0;
+      const pas = () => {
+        if (app.dataset.r !== 'indices' || idxTab !== 'sets') return;
+        if (indices().setsEtape(12)) { render(true); return; }
+        if (performance.now() - vu > 140) { vu = performance.now(); ixPartiel(); }
+        idxPrepT = setTimeout(pas, 0);
+      };
+      pas(); return;
+    }
     if (idxTab === 'sets') indices().sets; else if (idxTab === 'prix') tranchesIdx(); else pokeIdx();
     if (app.dataset.r === 'indices') render(true);
   }, 16); });
@@ -6017,13 +6038,22 @@ function pokeVogueBlock() {
 }
 const pct = ch => { if (ch == null) return '—'; const r = Math.round(ch * 1000) / 10; return r === 0 ? `<span style="font-weight:700">0 %</span>` : `<span class="${r > 0 ? 'gain' : 'loss'}" style="font-weight:700">${r > 0 ? '+' : ''}${r.toLocaleString(LOCALE)} %</span>`; };
 let idxTab = 'vintage';
+const ixLigne = (href, thumb, title, sub, v, ch, card) => `<a class="line" href="${href}">${thumb ? `<span class="thumb">${cimg(thumb)}</span>` : ''}<span class="mid"><b>${esc(title)}</b><span>${sub}</span></span><span class="px"><b class="num">${card ? eurC(v) : eur(v)}</b>${pct(ch)}</span></a>`;
+const ixSetLigne = x => ixLigne('#/recherche?set=' + x.s, x.top.cards[0], setName(x.set), year(x.set) + ' · ' + x.n + ' cartes · top 3 : ' + eur(x.top.v) + ' ' + pct(x.top.ch), x.v, x.ch);
+// Pendant le calcul des sets : les meilleures hausses déjà trouvées, retriées à chaque morceau (le logo au-dessus continue de tourner)
+function ixPartiel() {
+  const P = IDX && IDX.setsPartiel(), box = document.getElementById('ixpartiel'); if (!P || !box) return;
+  const l = P.faits.filter(x => x.ch != null).sort((a, b) => b.ch - a.ch).slice(0, 10);
+  box.innerHTML = `<div class="sect between"><h2 class="h2" style="font-family:var(--sans)">En hausse</h2><span class="small">${esc(F('{0} sets sur {1}', P.i, P.n))}</span></div><div class="list">${l.map(ixSetLigne).join('')}</div>`;
+}
 function viewIndices() {
   const I = indices();
   const tabsH = [['vintage', PKM ? 'Vintage 100' : 'Top 100'], ['sets', 'Par set'], ['pokemon', 'Par Pokémon'], ['dresseurs', 'Dresseurs'], ['prix', 'Par prix']].filter(t => PKM || t[0] === 'vintage' || t[0] === 'sets').map(([k, l]) => `<button data-act="idx" data-v="${k}" aria-pressed="${idxTab === k}">${l}</button>`).join('');
-  const row = (href, thumb, title, sub, v, ch, card) => `<a class="line" href="${href}">${thumb ? `<span class="thumb">${cimg(thumb)}</span>` : ''}<span class="mid"><b>${esc(title)}</b><span>${sub}</span></span><span class="px"><b class="num">${card ? eurC(v) : eur(v)}</b>${pct(ch)}</span></a>`;
+  const row = ixLigne;
   if (!PKM && idxTab !== 'vintage' && idxTab !== 'sets') idxTab = 'vintage'; // onglets propres à Pokémon
   let body = '';
-  if (!idxPret()) body = `<div class="ix-calcul" role="status"><span class="cl-mix" style="font-size:26px"></span>${tr('Calcul en cours…')}</div>`;
+  if (!idxPret() && idxTab === 'sets') body = `<div class="ix-calcul ix-calcul-court" role="status"><span class="cl-mix" style="font-size:26px"></span>${tr('Calcul en cours…')}</div><div id="ixpartiel" aria-live="off"></div>`;
+  else if (!idxPret()) body = `<div class="ix-calcul" role="status"><span class="cl-mix" style="font-size:26px"></span>${tr('Calcul en cours…')}</div>`;
   else if (idxTab === 'vintage') {
     // 12/12/2026 (demande de Jérémie) : courbe de l'indice à droite sur ordinateur, sous le chiffre sur téléphone ; un petit graphique
     // par carte ; sur ordinateur, rang, année et poids dans l'indice. Les courbes viennent des relevés du matin (indices-courbes.js).
