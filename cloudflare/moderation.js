@@ -126,6 +126,17 @@ export async function modererTout(env, maintenant = Date.now()) {
       if (!await noter(env, `sl_commentaires?id=eq.${c.id}`, k.res === 'ok' ? { controle: 'ok' } : { controle: 'refuse', cache: true })) return;
     } catch (e) { console.log('moderation: commentaire', c && c.id, String(e)); }
   }
+  // 3. groupes (13/12/2026, outils/supabase/groupes.sql) : nom et description, visibles tout de suite, masqués si douteux.
+  // Un nom ou une description modifiés remettent controle à vide : le groupe repasse ici, quel que soit son âge.
+  const gs = await aControler(env, `sl_groupes?controle=is.null&select=id,nom,texte&order=id.asc&limit=${MAX}`);
+  for (const g of gs) {
+    try {
+      const t = [g.nom, g.texte].filter(x => typeof x === 'string' && x.trim()).join('\n');
+      const k = await controler(env, t, []);
+      if (k.echec) { journal('sl_groupes', g.id, k); return; }
+      if (!await noter(env, `sl_groupes?id=eq.${g.id}`, k.res === 'ok' ? { controle: 'ok' } : { controle: 'refuse', cache: true })) return;
+    } catch (e) { console.log('moderation: groupe', g && g.id, String(e)); }
+  }
 }
 
 // GET /api/moderation : l'équipe (comptes de stats_admins) vérifie que le contrôle répond. Une phrase et une image du site
