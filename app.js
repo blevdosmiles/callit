@@ -768,7 +768,8 @@ const imgBad = new Set();  // "clé|langue" en échec
 const isVintage = c => PKM && c.set.reg === 'en' && (c.set.date || '9') < '2003-07';
 // Images réellement disponibles (data/images.json, vérifié chaque semaine) : on évite les essais inutiles
 let IMGS = null;
-fetch('data/images.json').then(r => r.ok ? r.json() : null).then(j => { if (j && DB && j.cards === DB.generated) { IMGS = j; render(); } else if (j) IMGS = j; }).catch(() => {});
+// IMGS_PRET : promesse tenue quand la liste est arrivée (la salle 3D l'attend : sans elle, des adresses d'images qui n'existent pas)
+const IMGS_PRET = fetch('data/images.json').then(r => r.ok ? r.json() : null).then(j => { if (j && DB && j.cards === DB.generated) { IMGS = j; render(); } else if (j) IMGS = j; }).catch(() => {});
 const imgMask = c => { if (!PKM || !IMGS || !IMGS.mask || IMGS.cards !== DB.generated) return null; const D = '0123456789abcdefghijklmnopqrstuvwxyz'; return D.indexOf(IMGS.mask[c.idx * 2]) * 36 + D.indexOf(IMGS.mask[c.idx * 2 + 1]); };
 // 2e source (pokemontcg.io) : seulement les images relevées dans data/images.json, où chaque carte a été vérifiée
 const ptcgPath = c => (imgMask(c) != null && IMGS.ptcg && IMGS.ptcg[c.idx]) || null;
@@ -1265,6 +1266,8 @@ function vrDemo(kind, c) {
     envies: () => `${k}<span class="vx-coeur">${icon('heart', 16)}</span>${doigt}${bulle('vx-b2', F('Prix max'), p)}${caps([F('Touche le cœur'), F('Fixe ton prix max'), F('On te prévient')])}`,
     grader: () => `<span class="vx-flip">${k.replace('vx-k', 'vx-k vx-face')}<span class="vx-dos"><i></i></span></span><span class="vx-reg"><i></i><i></i></span>${bulle('vx-b1', F('Recto'), '52/48')}${bulle('vx-b2', F('Verso'), '55/45')}${caps([F('On mesure le recto'), F('Puis le verso'), F('On compare les prix')])}`,
     vendre: () => `${k}${bulle('vx-b1', F('Prix conseillé'), p)}${bulle('vx-b2', F('Annonce prête'), `${icon('share', 14)} ${F('Copier')}`)}${caps([F('Choisis ta carte'), F('Le bon prix'), F('L’annonce à copier')])}`,
+    // Vérifier une annonce eBay (13/12/2026) : Partager dans l'appli eBay → CallIt! → cote et prix à ne pas dépasser (70 % de la cote)
+    annonce: () => `${k}<span class="vx-share">${icon('share', 15)}</span>${doigt}${bulle('vx-b1', F('Partager avec'), 'CallIt!')}<span class="vx-traits-c"><i class="v o" style="left:0"></i><i class="v o" style="left:100%"></i><i class="h o" style="top:0"></i><i class="h o" style="top:100%"></i><i class="v c" style="left:6.5%"></i><i class="v c" style="left:94%"></i><i class="h c" style="top:5%"></i><i class="h c" style="top:95.5%"></i></span>${bulle('vx-b2', F('Centrage mesuré'), '52/48 · PSA 9')}${caps([F('Sur l’annonce, touche Partager'), F('Choisis CallIt!'), F('Centrage, cote et prix max')])}`,
     encheres: () => `${k}<span class="vx-chrono"><i></i><span class="vx-t1">2 h 00</span><span class="vx-t2">0 h 10</span><span class="vx-t3">0 h 05</span></span>${bulle('vx-b2', F('Plus que 5 min'), `${F('Max')} ${p}`)}${caps([F('Colle le lien eBay'), F('Fixe ton max'), F('On te prévient avant la fin')])}`
   };
   return S[kind] ? `<div class="vx vx-${kind}" aria-hidden="true">${S[kind]()}</div>` : '';
@@ -1923,7 +1926,8 @@ function ctrCorrHero(N) {
 const ctrFacesVues = () => { const o = {}; for (const k of ['recto', 'verso']) { const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {}; if (f.img) o[k] = { img: f.img, L: f.L }; } return o; };
 function ctr3d() {
   if (!window.CallItAttente || !CallItAttente.vitrine || !CTR.img) return '';
-  return `<div class="ctr-3dw"><div class="ctr-vit" aria-label="${esc(F('Clique ou fais glisser pour la retourner'))}"></div><div class="small">${F('Clique ou fais glisser pour la retourner')}</div></div>`;
+  const t = F('Clique ou fais glisser pour la retourner, reste appuyé pour zoomer et inspecter'); // loupe : loupe-carte.js (13/12/2026)
+  return `<div class="ctr-3dw"><div class="ctr-vit" aria-label="${esc(t)}"></div><div class="small">${t}</div></div>`;
 }
 new MutationObserver(() => {
   const h = document.querySelector('.ctr-vit:empty'); if (!h || !window.CallItAttente || !matchMedia('(min-width: 900px)').matches) return;
@@ -4394,7 +4398,8 @@ async function scanCode(file, cands, opt) {
      le coin bas gauche, agrandi, puis toute la bande (cartes anciennes : numéro en bas à droite). Essai sur photo simulée :
      coin « 070/193 » lu 3 fois sur 3, bande entière 0 fois sur 4. */
   const zones = souple && PKM ? [[0, 0.42, 0.935, 0.995, 1], [0, 0.55, 0.72, 1, 1], [0, 0.55, 0.72, 1, 1.5]] : PKM ? [[0, 0.42, 0.935, 0.995], [0, 0.5, 0.9, 1], [0, 1, zone[0], zone[1]]] : [[0, 1, zone[0], zone[1]]];
-  const w = await getOcr(); let found = null; const proches = new Map();
+  // opt.worker : un lecteur à part (« Scanner mon album » lit le code pendant que l'autre lecteur lit tout le texte)
+  const w = opt && opt.worker ? await opt.worker() : await getOcr(); let found = null; const proches = new Map();
   try {
     // 5e valeur d'une zone (souple) : lue aussi plus grand (× 1,5), le petit numéro sous un reflet se lit parfois mieux
     for (const [x0, x1, y0, y1, gr] of zones) {
@@ -6078,7 +6083,7 @@ function varGroupe(cards) {
    le calcul se fait juste après (idxPrepare), puis les résultats remplacent le symbole. */
 function idxPret() {
   if (idxTab === 'sets') return !!(IDX && IDX.setsPret());
-  if (idxTab === 'pokemon' || idxTab === 'dresseurs') return !PKM || !!PIDX;
+  if (idxTab === 'pokemon' || idxTab === 'dresseurs') return !PKM || pokeDuCache();
   if (idxTab === 'prix') return !PKM || !!(TIDX && TIDX.cur === userCur());
   return true;
 }
@@ -6098,28 +6103,68 @@ function idxPrepare() {
       };
       pas(); return;
     }
+    if (idxTab === 'pokemon' || idxTab === 'dresseurs') { // par morceaux : la page reste vivante pendant le calcul
+      const pas = () => {
+        if (app.dataset.r !== 'indices' || (idxTab !== 'pokemon' && idxTab !== 'dresseurs')) return;
+        if (pokeEtape(12)) { render(true); return; }
+        idxPrepT = setTimeout(pas, 0);
+      };
+      pas(); return;
+    }
     if (idxTab === 'sets') indices().sets; else if (idxTab === 'prix') tranchesIdx(); else pokeIdx();
     if (app.dataset.r === 'indices') render(true);
   }, 16); });
 }
 let PIDX = null;
-function pokeIdx() {
-  if (PIDX) return PIDX;
-  const byDex = new Map();
-  for (const c of CARDS) if (!c.x && c.dex && c.set.reg === 'en' && idxM(c)) (byDex.get(c.dex) || byDex.set(c.dex, []).get(c.dex)).push(c);
+/* 13/12/2026 (« le chargement des cartes Dresseurs est long ») : le calcul passe sur les ~57 000 cartes anglaises
+   (0,1 s sur ordinateur, ~1 s sur téléphone, page figée pendant ce temps). Il se fait maintenant par petits morceaux
+   (pokeEtape) : en fond dès qu'on ouvre les Indices, pour que Par Pokémon et Dresseurs soient prêts au toucher. */
+let PETAT = null;
+/* 13/12/2026 (idée de Jérémie : « garder en mémoire les 10 plus hauts du précédent top ») : une fois calculés, les classements
+   affichés (10 hausses, 10 baisses, 10 plus cotés, Pokémon et Dresseurs) sont gardés sur l'appareil avec la date du guide de prix.
+   Tant que le guide ne change pas (une fois par jour), ils s'affichent tout de suite, sans aucun calcul. */
+const PIDX_K = 'pidx1';
+function pokeGarde() {
+  const pk = x => ({ d: x.dex, k: x.nom, c: x.cards.map(c => c.key), n: x.n, a: x.avg, h: x.ch });
+  const dix = o => ({ up: o.up.slice(0, 10).map(pk), down: o.down.slice(0, 10).map(pk), all: o.all.slice().sort((a, b) => b.avg - a.avg).slice(0, 10).map(pk) });
+  try { localStorage.setItem(STORE + PIDX_K, JSON.stringify({ p: priceDate(), n: CARDS.length, ...dix(PIDX), dr: dix(PIDX.dr) })); } catch (e) { /* appareil plein : on recalculera */ }
+}
+function pokeDuCache() {
+  if (PIDX) return true;
+  if (PETAT || !PKM) return false;
+  const j = load(PIDX_K, null);
+  if (!j || !j.dr || !priceDate() || j.p !== priceDate() || j.n !== CARDS.length) return false;
+  const un = x => { const cards = x.c.map(k => BYKEY.get(k)).filter(Boolean); if (!cards.length) return null;
+    return { dex: x.d, nom: x.k, name: x.d ? speciesName(x.d) || cardName(cards[0]) : cardName(cards[0]), cards, n: x.n, avg: x.a, ch: x.h }; };
+  const L = a => (a || []).map(un).filter(Boolean);
+  PIDX = { all: L(j.all), up: L(j.up), down: L(j.down), dr: { all: L(j.dr.all), up: L(j.dr.up), down: L(j.dr.down) }, cache: true };
+  return true;
+}
+function pokeEtape(ms) {
+  if (pokeDuCache()) return true;
+  if (!PETAT || PETAT.cards !== CARDS) PETAT = { cards: CARDS, i: 0, byDex: new Map(), byName: new Map() };
+  const E = PETAT, fin = performance.now() + ms, N = CARDS.length;
+  while (E.i < N) {
+    const c = CARDS[E.i++];
+    if (!c.x && c.set.reg === 'en') {
+      if (c.dex) { if (idxM(c)) (E.byDex.get(c.dex) || E.byDex.set(c.dex, []).get(c.dex)).push(c); }
+      // Dresseurs (29/11/2026) : la base ne dit pas quel Pokémon est dessiné sur une carte Dresseur ; on les regroupe par nom
+      // (Lilie, Cynthia, Ultra Ball…), avec la même règle (top 10, au moins 5 cartes). Les Énergies ne comptent pas.
+      else if (c.n.en && !/\bEnergy\b/i.test(c.n.en) && idxM(c)) (E.byName.get(c.n.en) || E.byName.set(c.n.en, []).get(c.n.en)).push(c);
+    }
+    if (!(E.i & 511) && performance.now() > fin) return false;
+  }
+  PETAT = null;
   const all = [];
-  for (const [dex, cs] of byDex) {
+  for (const [dex, cs] of E.byDex) {
     const top = idxUniq(cs).sort((a, b) => idxM(b)[0] - idxM(a)[0]).slice(0, POKE_TOP);
     if (top.length < POKE_MIN) continue;
     const a = agg(top), g = varGroupe(top), avg = a.v / a.n;
     all.push({ dex, name: speciesName(dex) || cardName(top[0]), cards: top, n: a.n, avg, ch: g.k >= POKE_MIN && avg >= POKE_MIN_V ? g.ch : null });
   }
   const l = all.filter(x => x.ch != null).sort((a, b) => b.ch - a.ch);
-  // Dresseurs (29/11/2026) : la base ne dit pas quel Pokémon est dessiné sur une carte Dresseur ; on les regroupe par nom
-  // (Lilie, Cynthia, Ultra Ball…), avec la même règle (top 10, au moins 5 cartes). Les Énergies ne comptent pas.
-  const byName = new Map(), dr = [];
-  for (const c of CARDS) if (!c.x && !c.dex && c.set.reg === 'en' && c.n.en && !/\bEnergy\b/i.test(c.n.en) && idxM(c)) (byName.get(c.n.en) || byName.set(c.n.en, []).get(c.n.en)).push(c);
-  for (const [k, cs] of byName) {
+  const dr = [];
+  for (const [k, cs] of E.byName) {
     const top = idxUniq(cs).sort((a, b) => idxM(b)[0] - idxM(a)[0]).slice(0, POKE_TOP);
     if (top.length < POKE_MIN) continue;
     const a = agg(top), g = varGroupe(top), avg = a.v / a.n;
@@ -6128,7 +6173,28 @@ function pokeIdx() {
   const ld = dr.filter(x => x.ch != null).sort((a, b) => b.ch - a.ch);
   PIDX = { all, up: l.filter(x => x.ch > 0.01), down: l.filter(x => x.ch < -0.01).reverse(),
     dr: { all: dr, up: ld.filter(x => x.ch > 0.01), down: ld.filter(x => x.ch < -0.01).reverse() } };
+  pokeGarde();
+  return true;
+}
+function pokeIdx() {
+  if (!PIDX) pokeEtape(Infinity);
   return PIDX;
+}
+/* En fond, chez tout le monde (13/12/2026, demande de Jérémie) : dès que les cartes et le guide du jour sont là, le calcul se fait
+   par petits morceaux quand le téléphone n'a rien d'autre à faire, quel que soit l'écran ; le résultat est gardé sur l'appareil
+   (pokeGarde), donc ça n'arrive qu'une fois par guide de prix. Sur les Indices : plus vite (morceaux de 8 ms), et après les sets. */
+let pokeFondT = 0;
+function pokeFond() {
+  if (!PKM || pokeFondT || typeof CARDS === 'undefined' || !CARDS.length || !(PRIX && PRIX.guide) || pokeDuCache()) return; // attendre le guide du jour
+  const pas = () => {
+    pokeFondT = 0;
+    if (PIDX || !PKM) return;
+    const ici = app.dataset.r === 'indices';
+    if ((ici && idxTab === 'sets' && IDX && !IDX.setsPret()) || (window.callitBusy && window.callitBusy())) { pokeFondT = setTimeout(pas, 500); return; } // les sets ou un live d'abord
+    pokeEtape(ici ? 8 : 5);
+    if (!PIDX) pokeFondT = window.requestIdleCallback ? requestIdleCallback(pas, { timeout: ici ? 200 : 3000 }) : setTimeout(pas, ici ? 16 : 60);
+  };
+  pokeFondT = setTimeout(pas, app.dataset.r === 'indices' ? 400 : 3000); // après l'affichage de l'écran et de ses animations
 }
 /* Évolution des prix par tranche (29/11/2026) : toutes les cartes cotées (versions anglaises), rangées selon leur cote dans
    la devise affichée. Variation de la tranche : ses cotes additionnées contre son prix moyen vendu sur 30 jours (règle des indices). */
@@ -7362,6 +7428,7 @@ function render(keepFocus) {
   if (r === 'carte' || r === 'a-grader') loadHist();
   if (r === 'indices' && !idxPret()) { window.CallItLogoAnime?.scan(app); idxPrepare(); }
   else if (r === 'indices') { if (IXFLIP && !ixPodFlip()) IXFLIP = null; if (window.idxCourbes) idxCourbes(); }
+  pokeFond(); // ne fait rien si c'est déjà prêt ou en cours
   if (r === 'carte' || r === 'scelle') loadEbay();
   if (r === 'envies') loadEbayEnvies();
   if (r === 'centrage') { const sc = document.getElementById('ctrscroll'), im = sc && sc.querySelector('img'); if (sc) { const fit = () => { CTR.ar = im.naturalWidth + ' / ' + im.naturalHeight; const a0 = CTR.asp; CTR.asp = im.naturalWidth / im.naturalHeight; if (CTR.type === 'ecard' && a0 !== CTR.asp) setTimeout(ctrSoft); sc.style.aspectRatio = CTR.ar; sc.scrollLeft = CTR.sx || 0; sc.scrollTop = CTR.sy || 0; }; if (im.complete && im.naturalWidth) fit(); else im.addEventListener('load', fit); } }
@@ -7626,7 +7693,7 @@ async function dataChanged(f) {
     b.prix = pj;
     for (const c of b.db.cards) { const p = c.cm ? pj.row(c.cm, b.db.priceFields) : null; if (p) c.p = p; }
     if (b !== GAME_MEM.get(GAME)) { b.cache = null; return; } // listes calculées avec les anciens prix : refaites au retour
-    PRIX = pj; moversCache = null; SET_TOP = null; IDX = null; PIDX = null; TIDX = null; SIDX = new Map(); render(true);
+    PRIX = pj; moversCache = null; SET_TOP = null; IDX = null; PIDX = null; PETAT = null; TIDX = null; SIDX = new Map(); render(true);
   } else if (f === 'data/rates.json') {
     if (!j.rates || (RATES.date && j.date && j.date <= RATES.date)) return;
     RATES = j; render(true);

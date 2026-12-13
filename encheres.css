@@ -131,12 +131,6 @@
 /* Écran vide */
 .av-form { display: flex; flex-direction: column; gap: 12px; }
 .av-form-act { display: flex; gap: 8px; flex-wrap: wrap; }
-.av-how { display: flex; flex-direction: column; gap: 12px; }
-.av-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.av-steps li { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; font-size: var(--t-s); color: var(--text2); line-height: 1.35; }
-.av-ico { width: 40px; height: 40px; border-radius: 12px; background: var(--soft); display: grid; place-items: center; color: var(--ink); }
-.av-ico svg { width: 22px; height: 22px; }
-.av-ico-logo { font-family: var(--serif); font-weight: 700; font-size: 18px; display: flex; align-items: center; justify-content: center; }
 .av-g { color: var(--gain); }
 @media (min-width: 900px) {
   .av-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; gap: 16px; }
@@ -154,3 +148,5 @@
 .av-rec-img .cimg { width: 100%; height: 100%; }
 .av-rec-img img { width: 100%; height: 100%; object-fit: cover; }
 .av-rec-img .ph { font-size: 9px; line-height: 1.1; overflow: hidden; }
+/* Écran vide (13/12/2026) : formulaire et dernières vérifications de la même largeur que la petite vidéo */
+@media (min-width: 900px) { .av-form, .av-recent { max-width: 760px; width: 100%; } }

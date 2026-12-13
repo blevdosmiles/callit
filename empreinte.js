@@ -177,7 +177,7 @@
       // keysOf[i] : les cartes de l'empreinte i
       const keysOf = j.m ? Array.from({ length: n }, () => []) : null;
       if (j.m) j.m.forEach((h, i) => { if (h < n) keysOf[h].push(keys[i]); });
-      const ix = { H, keys, keysOf, n, v: j.v, jeu: g };
+      const ix = { H, keys, keysOf, n, v: j.v, jeu: g, has: new Set(keys) };
       IDXS.set(g, ix); return ix;
     }).catch(e => { idxPs.delete(g); throw e; });
     idxPs.set(g, p); return p;
@@ -375,5 +375,7 @@
     const i = rangDe(ix, a), j = rangDe(ix, b); if (i == null || j == null) return null;
     return memeImage(Uint32Array.from(ix.H.subarray(i * 6, i * 6 + 6)), ix.H, j, reg(a) !== reg(b));
   }
-  window.CallItEmpreinte = Object.assign({}, CORE, { load, match, chercher, cardPixels, memeDessin, proche, SURE_MAX, SURE_GAP, SAME, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
+  // La carte a-t-elle sa propre image dans un index chargé ?
+  const aImage = k => { for (const ix of IDXS.values()) if (ix && ix.has && ix.has.has(k)) return true; return false; };
+  window.CallItEmpreinte = Object.assign({}, CORE, { aImage, load, match, chercher, cardPixels, memeDessin, proche, SURE_MAX, SURE_GAP, SAME, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
 })(typeof self !== 'undefined' ? self : this);
