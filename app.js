@@ -5956,7 +5956,7 @@ function idxPrepare() {
       let vu = 0;
       const pas = () => {
         if (app.dataset.r !== 'indices' || idxTab !== 'sets') return;
-        if (indices().setsEtape(12)) { render(true); return; }
+        if (indices().setsEtape(12)) { ixPartiel(true); return; } // la fin : les lignes finissent de se ranger, puis l'écran complet
         if (performance.now() - vu > 140) { vu = performance.now(); ixPartiel(); }
         idxPrepT = setTimeout(pas, 0);
       };
@@ -6040,11 +6040,62 @@ const pct = ch => { if (ch == null) return '—'; const r = Math.round(ch * 1000
 let idxTab = 'vintage';
 const ixLigne = (href, thumb, title, sub, v, ch, card) => `<a class="line" href="${href}">${thumb ? `<span class="thumb">${cimg(thumb)}</span>` : ''}<span class="mid"><b>${esc(title)}</b><span>${sub}</span></span><span class="px"><b class="num">${card ? eurC(v) : eur(v)}</b>${pct(ch)}</span></a>`;
 const ixSetLigne = x => ixLigne('#/recherche?set=' + x.s, x.top.cards[0], setName(x.set), year(x.set) + ' · ' + x.n + ' cartes · top 3 : ' + eur(x.top.v) + ' ' + pct(x.top.ch), x.v, x.ch);
-// Pendant le calcul des sets : les meilleures hausses déjà trouvées, retriées à chaque morceau (le logo au-dessus continue de tourner)
-function ixPartiel() {
-  const P = IDX && IDX.setsPartiel(), box = document.getElementById('ixpartiel'); if (!P || !box) return;
-  const l = P.faits.filter(x => x.ch != null).sort((a, b) => b.ch - a.ch).slice(0, 10);
-  box.innerHTML = `<div class="sect between"><h2 class="h2" style="font-family:var(--sans)">En hausse</h2><span class="small">${esc(F('{0} sets sur {1}', P.i, P.n))}</span></div><div class="list">${l.map(ixSetLigne).join('')}</div>`;
+const IX_SETS_INTRO = '<p class="pad small" style="margin:8px 0 0;line-height:1.45">Deux indices par set : le set complet (une carte de chaque, version anglaise) et le top 3 (ses trois cartes les plus chères), avec leur variation sur 30 jours.</p>';
+/* Pendant le calcul des sets (13/12/2026, demande de Jérémie : « une par une, et qu'elles se rangent ») : les meilleures hausses
+   déjà trouvées arrivent une ligne à la fois ; quand une nouvelle passe devant, les autres glissent pour lui faire place.
+   À la fin, le logo se replie et l'écran complet prend la place sans que la liste bouge. */
+let IXP = null;
+function ixPartiel(fini) {
+  const P = IDX && (fini ? { faits: IDX.sets, i: IDX.sets.length, n: IDX.sets.length } : IDX.setsPartiel()), box = document.getElementById('ixpartiel');
+  if (!box) { if (fini && app.dataset.r === 'indices') render(true); return; }
+  if (!P) return;
+  if (!IXP || IXP.box !== box) {
+    box.innerHTML = `${IX_SETS_INTRO}<div class="sect between"><h2 class="h2" style="font-family:var(--sans)">En hausse</h2><span class="small ixp-n"></span></div><div class="list"></div>`;
+    IXP = { box, list: box.querySelector('.list'), n: box.querySelector('.ixp-n'), rows: new Map(), cible: [], t: 0, fini: false };
+  }
+  IXP.cible = P.faits.filter(x => x.ch != null).sort((a, b) => b.ch - a.ch).slice(0, 10);
+  IXP.n.textContent = fini ? '' : F('{0} sets sur {1}', P.i, P.n);
+  IXP.fini = !!fini;
+  if (!IXP.t) ixpPas();
+}
+function ixpPas() {
+  const X = IXP; X.t = 0;
+  if (!X.box.isConnected || app.dataset.r !== 'indices' || idxTab !== 'sets') { IXP = null; return; }
+  const doux = !calmMotion(), cles = X.cible.map(x => x.s), rang = new Map(cles.map((k, i) => [k, i]));
+  const affiches = [...X.rows.keys()], manque = X.cible.find(x => !X.rows.has(x.s)), dehors = affiches.filter(k => !rang.has(k));
+  if (!manque && !dehors.length) {
+    // tout est à sa place : on attend la suite du calcul, ou c'est la fin
+    if (X.fini) ixpFin(); return;
+  }
+  const avant = new Map([...X.rows].map(([k, el]) => [k, el.getBoundingClientRect().top]));
+  // une seule chose par pas : une ligne qui sort (si la liste est pleine) et/ou une ligne qui entre
+  if (dehors.length && (manque ? X.rows.size >= 10 : true)) { const k = dehors[dehors.length - 1]; X.rows.get(k).remove(); X.rows.delete(k); }
+  let neuf = null;
+  if (manque && X.rows.size < 10) { const t = document.createElement('template'); t.innerHTML = ixSetLigne(manque); neuf = t.content.firstElementChild; X.rows.set(manque.s, neuf); }
+  [...X.rows.entries()].sort((a, b) => (rang.get(a[0]) ?? 99) - (rang.get(b[0]) ?? 99)).forEach(([, el]) => X.list.appendChild(el));
+  if (doux) {
+    X.rows.forEach((el, k) => {
+      if (el === neuf) { el.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' }); return; }
+      const d = avant.get(k) - el.getBoundingClientRect().top;
+      if (Math.abs(d) > 1) el.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.25,1)' });
+    });
+  }
+  X.t = setTimeout(ixpPas, doux ? 75 : 0);
+}
+function ixpFin() {
+  const calc = document.querySelector('.ix-calcul'), X = IXP; IXP = null;
+  const fin = () => {
+    if (app.dataset.r !== 'indices') return;
+    render(true);
+    // les blocs suivants (En baisse, les plus chers) apparaissent doucement sous la liste déjà en place
+    if (!calmMotion()) document.querySelectorAll('#app .sect ~ .list ~ .sect, #app .sect ~ .list ~ .sect + .list').forEach(el => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }));
+  };
+  if (!calc || calmMotion() || !X) { fin(); return; }
+  // le logo se replie : la liste remonte à la place qu'elle aura dans l'écran complet
+  const h = calc.getBoundingClientRect().height;
+  const a = calc.animate([{ height: h + 'px', opacity: 1 }, { height: '0px', opacity: 0, paddingTop: '0px', minHeight: '0px' }], { duration: 220, easing: 'ease-in-out', fill: 'forwards' });
+  calc.style.overflow = 'hidden';
+  a.onfinish = fin;
 }
 function viewIndices() {
   const I = indices();
@@ -6071,7 +6122,7 @@ function viewIndices() {
     <div class="list ix-list"><div class="ix-head" id="ixhead"><span class="ix-rk">#</span><span class="mid">${tr('Carte')}</span><span class="ix-yr">${tr('Année')}</span><span class="ix-part">${tr('Poids')}</span><span class="ix-spark"></span><span class="px">${tr('Cote')}</span></div>${I.vint.cards.map(ixRow).join('')}</div>`;
   } else if (idxTab === 'sets') {
     const l = I.sets.filter(x => x.ch != null).sort((a, b) => b.ch - a.ch);
-    body = `<p class="pad small" style="margin:8px 0 0;line-height:1.45">Deux indices par set : le set complet (une carte de chaque, version anglaise) et le top 3 (ses trois cartes les plus chères), avec leur variation sur 30 jours.</p>
+    body = `${IX_SETS_INTRO}
     <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En hausse</h2></div><div class="list">${l.slice(0, 10).map(x => row('#/recherche?set=' + x.s, x.top.cards[0], setName(x.set), year(x.set) + ' · ' + x.n + ' cartes · top 3 : ' + eur(x.top.v) + ' ' + pct(x.top.ch), x.v, x.ch)).join('')}</div>
     <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En baisse</h2></div><div class="list">${l.slice(-10).reverse().map(x => row('#/recherche?set=' + x.s, x.top.cards[0], setName(x.set), year(x.set) + ' · ' + x.n + ' cartes · top 3 : ' + eur(x.top.v) + ' ' + pct(x.top.ch), x.v, x.ch)).join('')}</div>
     <div class="sect"><h2 class="h2" style="font-family:var(--sans)">Les sets les plus chers</h2></div><div class="list">${I.sets.slice().sort((a, b) => b.v - a.v).slice(0, 10).map(x => row('#/recherche?set=' + x.s, x.top.cards[0], setName(x.set), year(x.set) + ' · ' + x.n + ' cartes · top 3 : ' + eur(x.top.v) + ' ' + pct(x.top.ch), x.v, x.ch)).join('')}</div>`;
