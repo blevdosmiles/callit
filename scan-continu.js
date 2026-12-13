@@ -16,9 +16,38 @@
 
   /* ---------- La session, gardée sur l'appareil (rien n'est perdu si la page se recharge) ---------- */
   // « Me demander l'état des cartes à 5 € ou plus » est coché d'office (modèle d'écran du 27/11/2026)
-  const SS = Object.assign({ items: [], cond: 'NM', lang: '', askLang: false, askCond: true }, load('scanSession', {}));
+  const SS = Object.assign({ items: [], cond: 'NM', lang: '', askLang: false, askCond: true, cl: null }, load('scanSession', {}));
   if (!Array.isArray(SS.items)) SS.items = [];
-  const saveS = () => save('scanSession', { items: SS.items, cond: SS.cond, lang: SS.lang, askLang: SS.askLang, askCond: SS.askCond });
+  const saveS = () => save('scanSession', { items: SS.items, cond: SS.cond, lang: SS.lang, askLang: SS.askLang, askCond: SS.askCond, cl: SS.cl });
+
+  /* ---------- Scanner un vrai classeur (13/12/2026, Jérémie) : chaque carte reconnue prend la case suivante, en S
+     (vers la droite, puis vers la gauche à la rangée d'après), ou la case touchée (« Je choisis »). « Case vide » saute
+     une poche. À la fin, les cartes ajoutées à la collection sont posées à leur place dans le classeur (classeurs.js). ---------- */
+  const FMT = { '2x2': [2, 2], '3x3': [3, 3], '4x3': [4, 3] };
+  const clPar = () => { const f = FMT[SS.cl.format] || FMT['3x3']; return { co: f[0], ra: f[1], par: f[0] * f[1] }; };
+  const pris = () => new Set(live().filter(it => it.case != null).map(it => it.case).concat(SS.cl.vides || []));
+  // la case de la k-ième poche en S, à partir de la première case du scan
+  const caseS = k => { const { co, par } = clPar(), p = Math.floor(k / par), q = k % par, r = Math.floor(q / co), c = q % co; return SS.cl.debut + p * par + r * co + (r % 2 ? co - 1 - c : c); };
+  function caseCourante() {
+    if (SS.cl.force != null && !pris().has(SS.cl.force)) return SS.cl.force;
+    const t = pris(); for (let k = 0; k < 1000; k++) { const i = caseS(k); if (!t.has(i)) return i; }
+    return SS.cl.debut;
+  }
+  function clHtml() {
+    if (!SS.cl) return '';
+    const { co, par } = clPar(), cur = caseCourante(), p0 = SS.cl.debut + Math.floor((cur - SS.cl.debut) / par) * par;
+    const parCase = new Map(live().filter(it => it.case != null).map(it => [it.case, it])), vides = new Set(SS.cl.vides || []), main = SS.cl.ordre === 'main';
+    const cell = i => {
+      const it = parCase.get(i), c = it && BYKEY.get(it.key), n = i - p0 + 1;
+      const cls = 'sc-cl-c' + (i === cur ? ' cur' : '') + (vides.has(i) ? ' vide' : '');
+      const inner = c ? cimg(c) : vides.has(i) ? esc(tr('vide')) : n;
+      return main && !c ? `<button type="button" class="${cls}" data-sc="clcase" data-v="${i}" aria-label="${esc(F('Case {0}', n))}">${inner}</button>` : `<span class="${cls}">${inner}</span>`;
+    };
+    const page = Math.floor((p0) / par) + 1;
+    return `<div class="sc-cl"><div class="sc-cl-g" style="--co:${co}">${Array.from({ length: par }, (_, k) => cell(p0 + k)).join('')}</div>
+      <div class="sc-cl-t"><b>${esc(F('Page {0} · case {1}', page, cur - p0 + 1))}</b><span class="small">${esc(tr(main ? 'Touche une case, puis montre sa carte.' : 'Montre la carte de cette poche : elle se place toute seule, puis on passe à la suivante.'))}</span>
+      <span class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn small" data-sc="clvide">${esc(tr('Case vide'))}</button><button type="button" class="linkbtn small" data-sc="clordre">${esc(tr(main ? 'Automatique' : 'Je choisis la case'))}</button></span></div></div>`;
+  }
   let seq = 0;
   const newId = () => Date.now().toString(36) + (seq++ % 46656).toString(36).padStart(3, '0') + Math.random().toString(36).slice(2, 4);
   const live = () => SS.items.filter(it => BYKEY.has(it.key));
@@ -387,6 +416,7 @@
     // Déjà là : on demande si c'est bien un exemplaire de plus (scan caméra ; avec des photos, la liste de fin le signale)
     if (ok !== true && !V.photos && owned(c)) { retenir(); V.ask = { step: 'dup', key: c.key, lang, sur }; V.hint = ''; drawCam(); return; }
     const it = { id: newId(), key: c.key, lang, cond: SS.cond, at: Date.now() };
+    if (SS.cl) { it.case = caseCourante(); SS.cl.force = null; }
     if (sur) it.reg = regDe(c); // région sûre : elle guide les cartes suivantes de la session
     if (ok === 'main') try { localStorage.setItem('scanRegion', regDe(c)); } catch (e) {} // choisie à la main : retenue pour les photos
     SS.items.push(it); saveS();
@@ -556,7 +586,7 @@
     const n = live().length;
     const tog = (id, on, label) => `<label class="sc-tog"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span><b>${esc(tr(label))}</b></span></label>`;
     return `<div class="sc">
-      ${topBar('Scanner mon album')}
+      ${topBar(SS.cl ? F('Scanner « {0} »', SS.cl.nom) : 'Scanner mon album')}
       <div class="pad stack" style="gap:12px">
         <div class="panel stack" style="gap:12px">
           <h2 class="h2" style="margin:0">${esc(tr('Réglages du scan'))}</h2>
@@ -571,11 +601,12 @@
   }
   function viewCam() {
     return `<div class="sc">
-      ${topBar('Scanner mon album')}
+      ${topBar(SS.cl ? F('Scanner « {0} »', SS.cl.nom) : 'Scanner mon album')}
       <div class="pad"><div class="sc-total" id="sc-total">${totalHtml()}</div></div>
       <div class="pad small sc-sets"><span>${esc(SS.lang ? langName(SS.lang) : tr('Langue automatique'))} · ${esc(condName(SS.cond))}${SS.askLang || SS.askCond ? ' · ' + esc(tr('je te demande à chaque carte')) : ''}</span><button class="linkbtn small" data-sc="setup">${esc(tr('Modifier'))}</button></div>
       <div class="pad" id="sc-cambox">${camBody()}</div>
       <div class="pad sc-hint" id="sc-hint" aria-live="polite">${hintHtml()}</div>
+      ${SS.cl ? `<div class="pad" id="sc-cl">${clHtml()}</div>` : ''}
       <div class="pad sc-actions"><button class="btn primary" data-sc="fin" ${live().length ? '' : 'disabled'}>${esc(tr('Terminer la session'))}</button>${V.err ? '' : photoInput('Ajouter des photos')}</div>
       <div class="pad"><div class="sc-strip" id="sc-strip">${stripHtml()}</div></div>
     </div>`;
@@ -629,7 +660,7 @@
     const box = root.querySelector('#sc-cambox');
     if (box && !!V.err !== !!box.querySelector('.sc-nocam')) { draw(); return; }
     const set = (id, h) => { const el = root.querySelector(id); if (el) el.innerHTML = h; };
-    set('#sc-total', totalHtml()); set('#sc-strip', stripHtml()); drawHint(); drawAsk();
+    set('#sc-total', totalHtml()); set('#sc-strip', stripHtml()); if (SS.cl) set('#sc-cl', clHtml()); drawHint(); drawAsk();
     const fin = root.querySelector('[data-sc="fin"]'); if (fin) fin.disabled = !live().length;
     const pop = root.querySelector('#sc-pop');
     if (pop && V.pop && Date.now() - V.popT < 1500) {
@@ -644,15 +675,24 @@
 
   /* ---------- Actions ---------- */
   function nouvelleSession() {
-    SS.items = []; saveS();
+    SS.items = []; if (SS.cl) { SS.cl.vides = []; SS.cl.force = null; } saveS();
     Object.assign(V, { ask: null, again: null, seen: null, unsure: 0, gone: 0, hint: '', pop: null, ref: null, lastSig: null, garde: 0 });
   }
   // Ajoute les cartes cochées ; celles qu'on a décochées restent dans la session (on peut la vider ensuite)
   function addAll() {
     const xs = live().filter(it => !it.off); if (!xs.length) return;
     const today = new Date().toISOString().slice(0, 10);
-    for (const it of xs) collection.push({ id: newId(), key: it.key, lang: it.lang, cond: it.cond || SS.cond, rev: false, grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: today, note: '' });
+    const places = [];
+    for (const it of xs) { const id = newId(); collection.push({ id, key: it.key, lang: it.lang, cond: it.cond || SS.cond, rev: false, grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: today, note: '' }); if (it.case != null) places.push([it.case, id]); }
     saveCol(); recordHistory();
+    const cl = SS.cl;
+    if (cl && window.CallItClasseurs && CallItClasseurs.poserScan) {
+      CallItClasseurs.poserScan(cl.id, places);
+      const n = xs.length; SS.items = SS.items.filter(it => !xs.includes(it)); SS.cl = null; saveS(); V.view = 'setup'; V.again = null; V.hint = '';
+      stopCam(); location.hash = '#/classeurs/' + cl.id;
+      setTimeout(() => toast(F(n > 1 ? '{0} cartes rangées dans « {1} »' : '1 carte rangée dans « {1} »', n, cl.nom)), 50);
+      return;
+    }
     const n = xs.length, done = new Set(xs.map(it => it.id)); SS.items = SS.items.filter(it => !done.has(it.id)); saveS(); V.view = 'setup'; V.again = null; V.hint = '';
     stopCam(); location.hash = '#/collection';
     setTimeout(() => toast(n > 1 ? tr(n + ' cartes ajoutées à ta collection') : tr('Carte ajoutée à ta collection')), 50);
@@ -663,7 +703,10 @@
     if (a === 'guide') { e.preventDefault(); openGuide(); return; }
     if (a === 'gsel') { GSEL = el.dataset.v; const box = el.closest('.sc-guidebox'); if (box) { box.innerHTML = guideHtml(); const on = box.querySelector('.sc-gtab.on'); } return; }
     if (!isScan()) return;
-    if (a === 'close') { stopCam(); V.view = 'setup'; history.length > 1 ? history.back() : (location.hash = '#/'); }
+    if (a === 'close') { stopCam(); V.view = 'setup'; if (SS.cl && !live().length) { SS.cl = null; saveS(); } history.length > 1 ? history.back() : (location.hash = '#/'); }
+    else if (a === 'clvide' && SS.cl) { SS.cl.vides = (SS.cl.vides || []).concat(caseCourante()); SS.cl.force = null; saveS(); drawCam(); }
+    else if (a === 'clcase' && SS.cl) { SS.cl.force = +el.dataset.v; saveS(); drawCam(); }
+    else if (a === 'clordre' && SS.cl) { SS.cl.ordre = SS.cl.ordre === 'main' ? 'S' : 'main'; SS.cl.force = null; saveS(); drawCam(); }
     else if (a === 'start') { V.view = 'cam'; draw(); }
     // Nouveau scan : la session repart vide (09/12/2026, Jérémie : l'historique de la fois d'avant restait affiché).
     // Les cartes jamais ajoutées à la collection de la session d'avant sont laissées de côté.
@@ -779,5 +822,11 @@
   };
   if (DB && S.face && (isScan() || route() === 'etats')) render();
   // Pour les essais automatiques (outils/test_scan_album_region.mjs) : rien d'autre ne s'en sert
-  window.CallItScanAlbum = { onText, add, SS, V, regSession, byCode };
+  // Scanner un classeur (classeurs.js) : nouvelle session tournée vers ce classeur
+  function classeur(o) {
+    SS.items = []; SS.cl = { id: o.id, nom: o.nom, format: FMT[o.format] ? o.format : '3x3', debut: Math.max(0, o.debut | 0), ordre: o.ordre === 'main' ? 'main' : 'S', vides: [], force: null };
+    saveS(); Object.assign(V, { ask: null, again: null, hint: '', pop: null, ref: null, lastSig: null }); V.view = 'setup';
+    if (isScan()) draw(); else location.hash = '#/scan';
+  }
+  window.CallItScanAlbum = { onText, add, SS, V, regSession, byCode, classeur, caseCourante };
 })();
