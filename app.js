@@ -6171,6 +6171,25 @@ function idxPrepare() {
     if (app.dataset.r === 'indices') render(true);
   }, 16); });
 }
+/* Onglets suivants calculés d'avance, pendant que l'écran ne fait rien (13/12/2026, « le passage de Vintage 100 à Par set
+   n'est toujours pas fluide ») : les sets par petits morceaux dans les temps morts, puis les Pokémon. Le toucher sur
+   « Par set » affiche alors tout de suite le résultat, sans « Calcul en cours… ». */
+let idxAvT = 0;
+function idxAvance() {
+  // Pas par requestIdleCallback : la nébuleuse anime l'écran sans arrêt et les temps morts n'arrivaient que toutes les 3 s.
+  // Morceaux de 8 ms toutes les 24 ms, après le tracé des courbes : l'écran garde ses images, les sets sont prêts en 2 à 3 s.
+  if (idxAvT || (IDX && IDX.setsPret() && (!PKM || PIDX))) return;
+  const pas = () => {
+    idxAvT = 0;
+    if (app.dataset.r !== 'indices') return;
+    const I = indices();
+    if (!I.setsPret()) { if (idxTab !== 'sets') I.setsEtape(8); }
+    else if (PKM && !PIDX) pokeIdx();
+    else return;
+    idxAvT = setTimeout(pas, 24);
+  };
+  idxAvT = setTimeout(pas, 1200);
+}
 let PIDX = null;
 function pokeIdx() {
   if (PIDX) return PIDX;
@@ -7431,6 +7450,7 @@ function render(keepFocus) {
   if (r === 'carte' || r === 'a-grader') loadHist();
   if (r === 'indices' && !idxPret()) { window.CallItLogoAnime?.scan(app); idxPrepare(); }
   else if (r === 'indices') { if (IXFLIP && !ixPodFlip()) IXFLIP = null; if (window.idxCourbes) idxCourbes(); }
+  if (r === 'indices') idxAvance();
   if (r === 'carte' || r === 'scelle') loadEbay();
   if (r === 'envies') loadEbayEnvies();
   if (r === 'centrage') { const sc = document.getElementById('ctrscroll'), im = sc && sc.querySelector('img'); if (sc) { const fit = () => { CTR.ar = im.naturalWidth + ' / ' + im.naturalHeight; const a0 = CTR.asp; CTR.asp = im.naturalWidth / im.naturalHeight; if (CTR.type === 'ecard' && a0 !== CTR.asp) setTimeout(ctrSoft); sc.style.aspectRatio = CTR.ar; sc.scrollLeft = CTR.sx || 0; sc.scrollTop = CTR.sy || 0; }; if (im.complete && im.naturalWidth) fit(); else im.addEventListener('load', fit); } }
