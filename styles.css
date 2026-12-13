@@ -1647,3 +1647,18 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .in-mw { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: .1em; margin-bottom: -.1em; }
 .in-l { display: inline-block; white-space: pre; }
 .in-curseur { display: inline-block; width: 3px; height: .9em; margin-left: 4px; vertical-align: -.08em; background: var(--gain, #4cc98a); border-radius: 2px; }
+
+/* Historique des prix de la fiche (13/12/2026) : cote du jour + variation au-dessus, axe à la taille des prix, tracé animé */
+.hh { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+.hh-v { font-size: var(--t-l, 1.15rem); font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
+.hh-d { font-size: var(--t-m); font-weight: 600; color: var(--muted); }
+.hh-d.gain { color: var(--gain); } .hh-d.loss { color: var(--loss); }
+.lc-axe { height: 140px; margin: 26px 0 0 0; touch-action: pan-y; }
+.lc-yv { position: absolute; left: 0; transform: translateY(-120%); font-size: var(--t-s); color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
+.lc-yv-lo { transform: translateY(20%); }
+.lc-fin { width: 9px; height: 9px; box-shadow: 0 0 0 3px var(--surface); }
+@keyframes lcTrace { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% -2% -10% 0); } }
+@keyframes lcPop { from { opacity: 0; } to { opacity: 1; } }
+.lc-anim > svg { animation: lcTrace .9s cubic-bezier(.35,.7,.25,1) both; }
+.lc-anim > .lc-dot, .lc-anim > .lc-yv { animation: lcPop .3s ease-out .75s both; }
+@media (prefers-reduced-motion: reduce) { .lc-anim > svg, .lc-anim > .lc-dot, .lc-anim > .lc-yv { animation: none; } }
