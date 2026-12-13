@@ -202,7 +202,7 @@
       const texte = libre && !SS.lang;
       if (it && (texte || codeApres)) {
         it.prov = 1;
-        const p = suite(it, texte ? pTexte || lireTexte(cv) : null, cv, codeApres ? codeBorne(src, im) : null).catch(() => {}).finally(() => { corrections.delete(p); });
+        const p = suite(it, texte ? pTexte || lireTexte(cv) : null, cv, codeApres ? Object.assign(codeBorne(src, im), { group: im.group.slice() }) : null).catch(() => {}).finally(() => { corrections.delete(p); });
         corrections.add(p);
       }
       return { im, ok, rapide: true };
@@ -224,8 +224,12 @@
   async function suite(it, pTexte, cv, pCode) {
     // Le code imprimé lu après l'ajout (« M2a 070/193 ») : il désigne l'édition, sa région est sûre
     if (pCode) {
+      /* Le numéro relu ne fait que confirmer le dessin (13/12/2026) : il choisit parmi les éditions au même dessin, ou une
+         réimpression qui n'a pas d'image à elle (M2a, MC). Une carte qui a sa propre image, différente, n'est jamais prise sur
+         un numéro mal lu (SV3 012 lue SV9s 180, autre image du même Pokémon par le même illustrateur). */
       const imc = await pCode, c2 = imc && imc.code && imc.group[0];
-      if (c2 && SS.items.includes(it)) { if (c2.key !== it.key) { it.key = c2.key; if (!c2.langs.includes(it.lang)) it.lang = langFor(c2, {}, ''); } it.reg = regDe(c2); saveS(); }
+      const memeDessin = c2 && (pCode.group.includes(c2) || !(window.CallItEmpreinte && CallItEmpreinte.aImage && CallItEmpreinte.aImage(c2.key)));
+      if (c2 && memeDessin && SS.items.includes(it)) { if (c2.key !== it.key) { it.key = c2.key; if (!c2.langs.includes(it.lang)) it.lang = langFor(c2, {}, ''); } it.reg = regDe(c2); saveS(); }
     }
     if (!pTexte) { delete it.prov; saveS(); if (V.view === 'cam') drawCam(); return; }
     const text = await pTexte;
@@ -454,7 +458,16 @@
     if (!cs.length) return null;
     // Éditions dans les deux régions et rien ne dit laquelle : pas de choix au hasard
     if (!reg && new Set(cs.map(regDe)).size > 1) return null;
-    const xs = reg ? cs.filter(c => c.set && regDe(c) === reg) : cs.slice();
+    let xs = reg ? cs.filter(c => c.set && regDe(c) === reg) : cs.slice();
+    /* Dessin sûr : seulement ses éditions (même image) et les réimpressions sans image à elles. Sinon le set de la session
+       passait devant le dessin : une Salamèche SV3 012 notée Zacian SV9s 180, une autre carte du set de la carte d'avant
+       (13/12/2026). */
+    if (im && im.sure && im.group) {
+      const vu = new Set(im.group), sg = new Set(im.group.map(c => typeof sigCarte === 'function' && sigCarte(c)).filter(Boolean));
+      const aIm = k => window.CallItEmpreinte && CallItEmpreinte.aImage && CallItEmpreinte.aImage(k);
+      const ys = xs.filter(c => vu.has(c) || (sg.has(sigCarte(c)) && !aIm(c.key)));
+      if (ys.length) xs = ys;
+    }
     // la plus proche du dessin d'abord (Kirlia M2a 070 plutôt que la promo M-P 067 au même dessin)
     xs.sort(ordreRegion(im));
     return xs[0] || cs[0];
@@ -476,6 +489,10 @@
       const ss = setsSession();
       if (!estPromo(c) && ss.has(c.set.id)) return c;
       xs = xs.filter(x => !estPromo(x) && (estPromo(c) || ss.has(x.set.id)));
+      // seulement une édition au même dessin (ou sans image à elle) : SV9s 180, autre image du même Pokémon par le même
+      // illustrateur, n'est pas la SV3 012 photographiée (13/12/2026)
+      const vu = new Set(im && im.group || []), aIm = k => window.CallItEmpreinte && CallItEmpreinte.aImage && CallItEmpreinte.aImage(k);
+      xs = xs.filter(x => vu.has(x) || !aIm(x.key));
     }
     if (!xs.length) return c;
     xs.sort(ordreRegion(im));
