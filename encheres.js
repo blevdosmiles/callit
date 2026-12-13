@@ -33,7 +33,7 @@
   const REMINDS = [[60, '1 h avant'], [10, '10 min avant'], [2, '2 min avant']];
   let items = load('encheres', []); // [{id, url, title, end, max, cur, okAt, remind:[min], done:{min:true}}]
   const saveItems = () => save('encheres', items);
-  const st = { form: !items.length, err: '', edit: null };
+  const st = { form: false, err: '', edit: null }; // 13/12/2026 : liste vide = présentation + bouton, plus le formulaire brut à l'arrivée
   const route = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
   const isHere = () => DB && S.face && route() === 'encheres';
   const itemId = u => { const m = /\/itm\/(?:[^/?#]*\/)?(\d{9,15})/.exec(u || ''); return m ? m[1] : null; };
@@ -432,11 +432,12 @@
     const perm = canNotify() ? Notification.permission : 'absent';
     const editing = st.edit && items.find(x => x.id === st.edit);
     return `<div class="top">${backBtn()}<h1 class="title">${F('Mes enchères')}</h1></div>
+    ${!items.length && !st.form && !editing && typeof videRiche === 'function' ? videRiche({ demo: 'encheres', titre: F('Ne rate plus la fin d’une enchère'), texte: F('Colle le lien d’une enchère eBay et valide ton prix maximum : CallIt! te prévient avant la fin et ouvre l’annonce. C’est toi qui enchéris, CallIt! ne se connecte jamais à ton compte eBay.'), actions: [[null, `${GAVEL} ${F('Ajouter une enchère')}`, true, ' data-en="new"']] }) : ''}
     <div class="pad stack" style="gap:14px">
       ${perm === 'default' ? `<div class="panel row" style="gap:10px;align-items:center;justify-content:space-between"><span class="small">${F('Autorise les notifications pour être prévenu quand CallIt! est ouvert.')}</span><button class="btn small" type="button" data-en="perm">${F('Activer')}</button></div>` : ''}
-      ${st.form || editing ? formHtml(editing) : `<button class="btn" type="button" data-en="new" style="align-self:flex-start">${GAVEL} ${F('Ajouter une enchère')}</button>`}
+      ${st.form || editing ? formHtml(editing) : !items.length ? '' : `<button class="btn" type="button" data-en="new" style="align-self:flex-start">${GAVEL} ${F('Ajouter une enchère')}</button>`}
       ${list.map(it => itemHtml(it, now)).join('')}
-      ${items.length ? '' : `<div class="note">${F('Colle le lien d’une enchère eBay et valide ton prix maximum : CallIt! te prévient avant la fin et ouvre l’annonce. C’est toi qui enchéris, CallIt! ne se connecte jamais à ton compte eBay.')}</div>`}
+      ${items.length || !st.form ? '' : `<div class="note">${F('Colle le lien d’une enchère eBay et valide ton prix maximum : CallIt! te prévient avant la fin et ouvre l’annonce. C’est toi qui enchéris, CallIt! ne se connecte jamais à ton compte eBay.')}</div>`}
       ${perm === 'denied' ? `<div class="note">${F('Notifications bloquées dans ce navigateur : utilise « Ajouter à mon agenda ».')}</div>` : ''}
       ${items.length ? `<div class="small">${F('Les notifications marchent tant que CallIt! est ouvert (onglet ou appli). Pour être prévenu à coup sûr, ajoute l’enchère à ton agenda.')}</div>` : ''}
       <!-- Enchère de dernière seconde : encart retiré tant que la fonction n’existe pas (revue du 27/11/2026) -->

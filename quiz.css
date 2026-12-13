@@ -204,3 +204,12 @@ details.qz-recap .qz-fiche { background: var(--soft); margin: 0 0 12px; }
 /* Première question caméo : la pastille qui dit qu'on peut zoomer (disparaît après le premier zoom) */
 .qz-ztip { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); max-width: 90%; padding: 5px 10px; border-radius: 999px; background: rgba(10, 9, 14, .62);
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #f4f2ee; font-size: 12px; font-weight: 500; line-height: 1.25; text-align: center; white-space: nowrap; pointer-events: none; }
+
+/* 13/12/2026 (revue des écrans) : la question suivante glisse depuis la droite, le score grossit pendant qu'il défile */
+#app.qz-in > *:not(.top):not(.tabs):not(.qz-etapes) { animation: qz-glisse .32s cubic-bezier(.2, .8, .2, 1) both; }
+#app.qz-in > *:not(.top):not(.tabs):nth-child(3) { animation-delay: .04s; }
+#app.qz-in > *:not(.top):not(.tabs):nth-child(4) { animation-delay: .08s; }
+@keyframes qz-glisse { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+.qz-score { transition: transform .2s ease-out, background-color .2s; }
+.qz-score.qz-score-on { transform: scale(1.18); background: color-mix(in srgb, var(--gain) 18%, var(--surface)); color: var(--gain); }
+@media (prefers-reduced-motion: reduce) { #app.qz-in > * { animation: none !important; } }

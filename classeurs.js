@@ -97,7 +97,8 @@
     const head = `<div class="top"><h1 class="title">${esc(T('Ma collection'))}</h1></div>${colTabs('classeurs')}`;
     const salle = window.CallItSalle && CallItSalle.dispo() ? `<a class="mc-salle small" href="#/salle">${esc(T('Aussi dans ta salle 3D'))}</a>` : '';
     if (!collection.length && !liste.length && !wish.items.length) {
-      return head + `<div class="pad"><div class="note impasse"><span>${esc(T('Ajoute des cartes à ta collection pour faire tes classeurs.'))}</span><a class="btn small primary" href="#/scanner">${esc(T('Scanner'))}</a></div></div>` + tabs('collection');
+      return head + videRiche({ demo: 'classeurs', titre: esc(T('Range tes cartes en classeurs')), texte: esc(T('Choisis un format (2×2, 3×3, 4×3), une couleur, et place tes cartes page par page, comme dans un vrai classeur.')),
+        actions: [['#/scanner', esc(T('Scanner ma première carte')), true], ['#/recherche', esc(T('Chercher une carte'))]] }) + tabs('collection');
     }
     const scan = liste.length < MAX && PKM && window.CallItScanAlbum && CallItScanAlbum.classeur ? `<button type="button" class="btn primary" data-mc="scan-nouveau">${esc(T('Scanner un classeur'))}</button>` : '';
     const nouveau = liste.length < MAX ? `${scan}<a class="btn${scan ? '' : ' primary'}" href="#/classeurs/nouveau">+ ${esc(T('Nouveau classeur'))}</a>` : `<span class="small">${esc(T('21 classeurs au plus.'))}</span>`;
@@ -422,7 +423,17 @@
     for (const cl of lire().liste) { const i = cl.cartes.indexOf('k:' + key); if (i >= 0) { const [co, ra] = FORMATS[cl.format]; return T('Pour « {0} », page {1}', cl.nom || T('Mon classeur'), Math.floor(i / (co * ra)) + 1); } }
     return '';
   }
-  Object.assign(window.CallItClasseurs, { poserScan, pour, FORMATS });
+  // pour l'import d'une collection (import-collection.js, 13/12/2026) : créer des classeurs, places libres, retirer ceux d'un import annulé
+  function creer(o) {
+    const { liste } = lire(); if (liste.length >= MAX) return null;
+    let id = 'm' + Date.now().toString(36); while (liste.some(x => x.id === id)) id = 'm' + (parseInt(id.slice(1), 36) + 1).toString(36);
+    const coul = COULEURS[(liste.length + 1) % COULEURS.length][0];
+    liste.push({ id, nom: String(o.nom || T('Mon classeur')).slice(0, 28), couleur: o.couleur || coul, format: FORMATS[o.format] ? o.format : '3x3', cartes: (o.cartes || []).slice(0, MAX_CARTES).map(String) });
+    return ecrire(liste) ? id : null;
+  }
+  const libres = () => Math.max(0, MAX - lire().liste.length);
+  function supprimer(ids) { const l = lire().liste.filter(x => !ids.includes(x.id)); ecrire(l); if (window.CallItDessin) ids.forEach(id => CallItDessin.garder(id, null)); }
+  Object.assign(window.CallItClasseurs, { poserScan, pour, FORMATS, creer, libres, supprimer });
 
   /* ---------- Gestes ---------- */
   const ici = () => /^#\/classeurs(\/|$)/.test(location.hash);

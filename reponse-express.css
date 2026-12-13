@@ -1,0 +1,15 @@
+/* Réponse express pour les groupes (reponse-express.js, 13/12/2026) */
+dialog.rx .sheet-in { gap: 12px; }
+.rx-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rx-t { font: 700 var(--t-l, 19px)/1.2 Fraunces, Georgia, serif; }
+.rx-x { border: 0; background: var(--chip); color: var(--ink); width: 36px; height: 36px; border-radius: 50%; font-size: 15px; cursor: pointer; flex: none; }
+.rx-langs { gap: 10px; align-items: center; flex-wrap: wrap; }
+.rx-vd { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-variant-numeric: tabular-nums; }
+.rx-vd b { font-size: var(--t-m, 17px); }
+.rx-pas { padding: 6px 11px; border-radius: 999px; background: color-mix(in srgb, var(--gain) 14%, transparent); color: var(--gain); font-weight: 700; font-size: 14px; white-space: nowrap; }
+.rx-txt { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 14px; line-height: 1.45; min-height: 66px; overflow-wrap: anywhere; }
+.rx-txt .it { font-style: normal; color: var(--gain); }
+.rx-url { color: #2563eb; }
+[data-theme="dark"] .rx-url { color: #7aa2ff; }
+.rx-go, .rx-plus { gap: 10px; align-items: center; flex-wrap: wrap; }
+.rx-sep { height: 1px; background: var(--line); }
