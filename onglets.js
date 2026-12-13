@@ -42,14 +42,21 @@
     const de = olds[0].getBoundingClientRect(), iOld = l.indexOf(olds[0]), k = cle(row), ancienL = row.scrollLeft;
     if (it.tagName === 'A') { window.ogSansFondu = true; setTimeout(() => { window.ogSansFondu = false; }, 600); } // onglet = lien : pas de fondu de toute la page, seul le contenu glisse
     const t0 = performance.now();
-    const cherche = () => {
+    let fait = false;
+    // On guette le nouvel affichage dès qu'il est posé (avant que l'écran ne soit peint), sinon on voit une image
+    // du nouveau contenu en entier puis il disparaît pour revenir en glissant : le « flash ».
+    const essaie = () => {
+      if (fait) return true;
       const rows = row.isConnected ? [row] : [...document.querySelectorAll(ROW)].filter(r => cle(r) === k);
       for (const r of rows) {
         const l2 = items(r), v = l2[i];
-        if (v && actif(v) && l2.filter(actif).length === 1) { glisse(r, de, v, ancienL); contenu(r, i > iOld ? 1 : -1); return; }
+        if (v && actif(v) && l2.filter(actif).length === 1) { fait = true; obs.disconnect(); glisse(r, de, v, ancienL); contenu(r, i > iOld ? 1 : -1); return true; }
       }
-      if (performance.now() - t0 < 500) requestAnimationFrame(cherche);
+      return false;
     };
+    const obs = new MutationObserver(() => { essaie(); });
+    obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-pressed', 'aria-selected'] });
+    const cherche = () => { if (essaie()) return; if (performance.now() - t0 < 500) requestAnimationFrame(cherche); else obs.disconnect(); };
     requestAnimationFrame(cherche);
   }, true);
 })();
