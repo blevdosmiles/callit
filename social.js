@@ -822,6 +822,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (!x || x.charge) return `<div class="so">${tete}<div class="so-vide small">${tr('Chargement…')}</div></div>`;
     // Son propre profil sans pseudo (04/12/2026) : proposer d'en choisir un au lieu de « n'existe plus »
     if (!x.pseudo && moi) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Choisis un pseudo pour avoir ton profil : tes publications, tes abonnés et ton score « Bon œil ». Les autres ne voient que ton pseudo.')}</p><button class="btn primary" data-so="monpseudo">${tr('Choisir mon pseudo')}</button></div></div>`;
+    if (x.err) return `<div class="so">${tete}<div class="so-vide"><p>${tr('C’est plus long que prévu. Vérifie ta connexion.')}</p><button type="button" class="btn small primary" data-act="attente-reessayer">${tr('Réessayer')}</button></div></div>${tabs('salles')}`;
     if (!x.pseudo) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Ce profil n’existe plus ou n’est pas visible.')}</p><a class="btn small primary" href="#/salles">${tr('Voir le fil')}</a></div></div>${tabs('salles')}`;
     const prefs = moi ? blocPokemon() + blocPrefs() : blocVitrineP(x) + blocGouts(x.gouts) + blocClasseurs(x) + blocPrefAutre(x.gouts);
     const salle = x.salle ? `<a class="so-blk row" href="#/salle/v/${uid}"><span class="grow"><b>${moi ? tr('Ma salle 3D') : tr('Sa salle 3D')}</b></span><span class="btn small">${tr('Visiter')}</span></a>` : '';
@@ -832,6 +833,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const x = cache.get('u' + uid);
     const fin = `${blocMesCartes()}${blocPreferes()}`;
     if (!x || x.charge) return `<div class="so">${teteMoi()}<div class="so-feed"><div class="so-vide small">${tr('Chargement…')}</div>${fin}</div></div>${tabs('salles/moi')}`;
+    if (x.err) return `<div class="so">${teteMoi()}<div class="so-feed"><div class="so-blk row" style="gap:12px"><span class="grow small">${tr('C’est plus long que prévu. Vérifie ta connexion.')}</span><button type="button" class="btn small primary" data-act="attente-reessayer">${tr('Réessayer')}</button></div>${fin}</div></div>${tabs('salles/moi')}`;
     // Sans pseudo : la ligne pour en choisir un, puis tout le reste de l'espace
     if (!x.pseudo) return `<div class="so">${teteMoi()}<div class="so-feed"><div class="so-blk row" style="gap:12px"><span class="grow small">${tr('Choisis un pseudo pour avoir ton profil : tes publications, tes abonnés et ton score « Bon œil ». Les autres ne voient que ton pseudo.')}</span><button class="btn small primary" data-so="monpseudo">${tr('Choisir mon pseudo')}</button></div>${fin}</div></div>${tabs('salles/moi')}`;
     const pubs = (x.posts || []).map(p => carteSure(p)).join('');
@@ -1084,10 +1086,12 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
         me && me.id !== uid ? c.from('sl_abonnements').select('suivi').eq('suiveur', uid).eq('suivi', me.id).maybeSingle() : { data: null }]);
       // sans le fichier profil-messages.sql, la colonne gouts n'existe pas encore : on relit le seul pseudo
       const pr = pr0.error ? await c.from('sl_profils').select('pseudo').eq('user_id', uid).maybeSingle() : pr0;
+      // Réseau coupé ou trop lent (13/12/2026) : le dire, au lieu de « Ce profil n'existe plus »
+      if (pr.error && !pr.data) { cache.set(k, { err: true }); dessiner(); return; }
       const abos = ab.data || [];
       cache.set(k, { pseudo: pr.data && pr.data.pseudo, gouts: pr.data && pr.data.gouts, posts, oeil: oeil.data, nb: abos.length, suivi: !!(me && abos.some(x => x.suiveur === me.id)), suitMoi: !!(sm && sm.data), salle: !!sa.data, rang });
       if (me && me.id === uid) { publierGouts(); lireNonLus(); }
-    } catch (e) { cache.set(k, {}); }
+    } catch (e) { cache.set(k, { err: true }); }
     dessiner();
   }
   async function chargerModeration() {
