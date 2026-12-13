@@ -264,3 +264,11 @@
 .vx-grader .vx-flip > .vx-k { margin: 0; left: 0; top: 0; width: 100%; }
 @keyframes vx-recto { 0%, 36% { transform: rotateY(0); opacity: 1; } 40.9% { opacity: 1; } 41%, 95.9% { opacity: 0; } 46%, 92% { transform: rotateY(180deg); } 96%, 100% { opacity: 1; } 100% { transform: rotateY(360deg); } }
 @keyframes vx-verso { 0%, 36% { transform: rotateY(-180deg); opacity: 0; } 40.9% { opacity: 0; } 41%, 95.9% { opacity: 1; } 46%, 92% { transform: rotateY(0); } 96%, 100% { opacity: 0; } 100% { transform: rotateY(180deg); } }
+/* Vérifier une annonce eBay (13/12/2026) : on touche Partager, on choisit CallIt!, le prix max s'affiche */
+.vx-annonce .vx-k { margin-left: -66px; }
+.vx-annonce .vx-bulle { margin-left: 14px; }
+.vx-annonce .vx-b1 { top: 10px; } .vx-annonce .vx-b2 { top: 66px; }
+.vx-share { left: 50%; top: 4px; margin-left: -16px; width: 28px; height: 28px; border-radius: 50%; background: var(--verre); border: 1px solid var(--bord); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #fff; display: grid; place-items: center; z-index: 4; animation-name: vx-share; }
+@keyframes vx-share { 0% { opacity: 0; } 6%, 21% { opacity: 1; transform: none; } 25% { transform: scale(1.25); background: var(--vert); color: #0d1f16; } 29%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.vx-annonce .vx-doigt { left: 50%; top: 22px; margin-left: -6px; animation-name: vx-tape; }
+@media (min-width: 900px) { .vx-share { translate: 0 22px; } }
