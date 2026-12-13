@@ -32,21 +32,30 @@
   const CRIT = { coins: 'Coins', bords: 'Bords', surface: 'Surface' };
   // Intensité choisie par la personne (30/11/2026, Jérémie : « grosse rayure, coin vraiment endommagé doit balancer dans la note ») :
   // l = léger, n = net, g = grave ; remplace le niveau du type (grille PSA, PLAF plus bas)
+  // 13/12/2026 (Jérémie : « pq tu n'appliques pas la grille PSA ? ») : chaque sorte de défaut a sa propre échelle, lue sur la grille PSA
+  // (psacard.com/gradingstandards). Avant, un point blanc « net » prenait l'échelle des coins arrondis (PSA 5).
+  //  - blanc (points blancs, coin ou bord blanchi) : 8 « slightest fraying at one or two corners », 7 « slight fraying on some corners »,
+  //    6 « graduated fraying » / « slight notching »
+  //  - coin émoussé : 5 « very minor rounding », 4 « slightly rounded », 3 « rounded » ; coin abîmé : 4, 3, 2 « accelerated rounding »
+  //  - éclat au bord : 6 « slight notching », 5 « minor chipping », 3 usure nette
   const NIV = {
-    coins: { l: { coins_niveau: 'tres_leger' }, n: { coins_niveau: 'debut_arrondi' }, g: { coins_niveau: 'tres_abimes' } },
-    bords: { l: { bords_niveau: 'points' }, n: { bords_niveau: 'eclats' }, g: { bords_niveau: 'usure_nette' } },
+    blanc_coins: { l: { coins_niveau: 'tres_leger' }, n: { coins_niveau: 'leger' }, g: { coins_niveau: 'effiloches' } },
+    blanc_bords: { l: { bords_niveau: 'points' }, n: { bords_niveau: 'points_nets' }, g: { bords_niveau: 'encoches' } },
+    coin_arrondi: { l: { coins_niveau: 'debut_arrondi' }, n: { coins_niveau: 'leg_arrondis' }, g: { coins_niveau: 'arrondis' } },
+    coin_abime: { l: { coins_niveau: 'leg_arrondis' }, n: { coins_niveau: 'arrondis' }, g: { coins_niveau: 'tres_abimes' } },
+    eclat: { l: { bords_niveau: 'encoches' }, n: { bords_niveau: 'eclats' }, g: { bords_niveau: 'usure_nette' } },
     rayure: { l: { surface_niveau: 'une_rayure' }, n: { surface_niveau: 'rayures' }, g: { surface_niveau: 'eraflures' } },
     pli: { l: { plis: 'leger' }, n: { plis: 'net' }, g: { plis: 'plusieurs' } }
   };
-  const nivDe = (tag, k) => NIV[tag] || (['coin_blanchi', 'coin_arrondi', 'coin_abime'].includes(tag) ? NIV.coins : ['bord_blanchi', 'eclat'].includes(tag) ? NIV.bords : tag === 'points_blancs' && NIV[k] ? NIV[k] : null);
+  const nivDe = (tag, k) => NIV[tag] || (tag === 'coin_blanchi' ? NIV.blanc_coins : tag === 'bord_blanchi' ? NIV.blanc_bords : tag === 'points_blancs' && (k === 'coins' || k === 'bords') ? NIV['blanc_' + k] : null);
   // Plusieurs étiquettes possibles sur un même défaut confirmé (30/11/2026 : points blancs + coin abîmé) ; « ia » = « C'est bien ça »
   const tagsDe = e => !e ? [] : Array.isArray(e.tags) && e.tags.length ? e.tags.filter(t => t !== 'ia') : e.tag && e.tag !== 'ia' ? [e.tag] : [];
 
   // Même grille PSA que live.js (psaCap) : la note ne dépasse jamais celle du pire défaut
   const PLAF = {
     plis: { leger: 4, net: 3, plusieurs: 2 },
-    coins_niveau: { tres_leger: 8, leger: 7, debut_arrondi: 5, leg_arrondis: 4, arrondis: 3, tres_abimes: 2 },
-    bords_niveau: { points: 8, encoches: 6, eclats: 5, usure_nette: 3 },
+    coins_niveau: { tres_leger: 8, leger: 7, effiloches: 6, debut_arrondi: 5, leg_arrondis: 4, arrondis: 3, tres_abimes: 2 },
+    bords_niveau: { points: 8, points_nets: 7, encoches: 6, eclats: 5, usure_nette: 3 },
     surface_niveau: { usure_legere: 7, une_rayure: 6, rayures: 5, eraflures: 4 }
   };
   const capDe = (k, v, side) => k === 'taches' ? (v === 'legere' || v === 'nette' ? (side === 'verso' ? (v === 'nette' ? 4 : 7) : 3) : 10) : (PLAF[k] || {})[v] || 10;

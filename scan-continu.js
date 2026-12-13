@@ -16,9 +16,38 @@
 
   /* ---------- La session, gardée sur l'appareil (rien n'est perdu si la page se recharge) ---------- */
   // « Me demander l'état des cartes à 5 € ou plus » est coché d'office (modèle d'écran du 27/11/2026)
-  const SS = Object.assign({ items: [], cond: 'NM', lang: '', askLang: false, askCond: true }, load('scanSession', {}));
+  const SS = Object.assign({ items: [], cond: 'NM', lang: '', askLang: false, askCond: true, cl: null }, load('scanSession', {}));
   if (!Array.isArray(SS.items)) SS.items = [];
-  const saveS = () => save('scanSession', { items: SS.items, cond: SS.cond, lang: SS.lang, askLang: SS.askLang, askCond: SS.askCond });
+  const saveS = () => save('scanSession', { items: SS.items, cond: SS.cond, lang: SS.lang, askLang: SS.askLang, askCond: SS.askCond, cl: SS.cl });
+
+  /* ---------- Scanner un vrai classeur (13/12/2026, Jérémie) : chaque carte reconnue prend la case suivante, en S
+     (vers la droite, puis vers la gauche à la rangée d'après), ou la case touchée (« Je choisis »). « Case vide » saute
+     une poche. À la fin, les cartes ajoutées à la collection sont posées à leur place dans le classeur (classeurs.js). ---------- */
+  const FMT = { '2x2': [2, 2], '3x3': [3, 3], '4x3': [4, 3] };
+  const clPar = () => { const f = FMT[SS.cl.format] || FMT['3x3']; return { co: f[0], ra: f[1], par: f[0] * f[1] }; };
+  const pris = () => new Set(live().filter(it => it.case != null).map(it => it.case).concat(SS.cl.vides || []));
+  // la case de la k-ième poche en S, à partir de la première case du scan
+  const caseS = k => { const { co, par } = clPar(), p = Math.floor(k / par), q = k % par, r = Math.floor(q / co), c = q % co; return SS.cl.debut + p * par + r * co + (r % 2 ? co - 1 - c : c); };
+  function caseCourante() {
+    if (SS.cl.force != null && !pris().has(SS.cl.force)) return SS.cl.force;
+    const t = pris(); for (let k = 0; k < 1000; k++) { const i = caseS(k); if (!t.has(i)) return i; }
+    return SS.cl.debut;
+  }
+  function clHtml() {
+    if (!SS.cl) return '';
+    const { co, par } = clPar(), cur = caseCourante(), p0 = SS.cl.debut + Math.floor((cur - SS.cl.debut) / par) * par;
+    const parCase = new Map(live().filter(it => it.case != null).map(it => [it.case, it])), vides = new Set(SS.cl.vides || []), main = SS.cl.ordre === 'main';
+    const cell = i => {
+      const it = parCase.get(i), c = it && BYKEY.get(it.key), n = i - p0 + 1;
+      const cls = 'sc-cl-c' + (i === cur ? ' cur' : '') + (vides.has(i) ? ' vide' : '');
+      const inner = c ? cimg(c) : vides.has(i) ? esc(tr('vide')) : n;
+      return main && !c ? `<button type="button" class="${cls}" data-sc="clcase" data-v="${i}" aria-label="${esc(F('Case {0}', n))}">${inner}</button>` : `<span class="${cls}">${inner}</span>`;
+    };
+    const page = Math.floor((p0) / par) + 1;
+    return `<div class="sc-cl"><div class="sc-cl-g" style="--co:${co}">${Array.from({ length: par }, (_, k) => cell(p0 + k)).join('')}</div>
+      <div class="sc-cl-t"><b>${esc(F('Page {0} · case {1}', page, cur - p0 + 1))}</b><span class="small">${esc(tr(main ? 'Touche une case, puis montre sa carte.' : 'Montre la carte de cette poche : elle se place toute seule, puis on passe à la suivante.'))}</span>
+      <span class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn small" data-sc="clvide">${esc(tr('Case vide'))}</button><button type="button" class="linkbtn small" data-sc="clordre">${esc(tr(main ? 'Automatique' : 'Je choisis la case'))}</button></span></div></div>`;
+  }
   let seq = 0;
   const newId = () => Date.now().toString(36) + (seq++ % 46656).toString(36).padStart(3, '0') + Math.random().toString(36).slice(2, 4);
   const live = () => SS.items.filter(it => BYKEY.has(it.key));
@@ -128,25 +157,114 @@
       if (!cv) { await wait(300); continue; }
       try {
         V.busy = true;
-        // D'abord le dessin de la carte (empreinte.js, une fraction de seconde) : s'il désigne une seule carte sans hésiter,
-        // pas besoin de lire le texte (plusieurs secondes). Sinon on lit le texte, et les deux se combinent (fuseScan).
-        const fr = grabFrame(true); let im = await drawing(fr);
-        if (!V.on || !isScan()) break;
-        if (im && im.sure && (im.group.length > 1 || (typeof scanSoeurs === 'function' && scanSoeurs(im.group).length))) im = await codeBorne(fr, im);
-        // Dessin très net (sur nos photos, les bonnes cartes sont à ≤ 18) et une seule langue possible : pas besoin du texte
-        const net = im && im.sure && im.group.length === 1 && im.best <= 36 && im.gap >= 20;
-        const incertaine = langueIncertaine(im);
-        // Langue à lire mais lecteur pas encore prêt (premières secondes) : on attend un peu plutôt que de demander
-        if (incertaine && !lecteurPret && !sansTexte) { V.hint = 'Je lis la carte…'; drawHint(); }
-        else if ((net && !incertaine) || sansTexte || !lecteurPret) onText('', false, im);
-        else {
-          const text = await lireLangue(cv, im);
-          if (V.on && isScan()) onText(text, false, im);
-        }
+        await traiter(grabFrame(true), cv, false);
       } catch (e) { V.hint = 'Lecture impossible pour l’instant. Réessaie dans un instant.'; drawHint(); await wait(1200); }
       V.busy = false;
       await wait(150);
     }
+  }
+  /* ---------- Lecture rapide (13/12/2026, Jérémie : « faudrait du 1 sec par photo ») ----------
+     Mesuré sur 106 photos : dessin 0,1 s, code en bas à gauche 0,8 s, texte 1,1 s (jusqu'à 4,7 s), lus l'un après l'autre.
+     Maintenant le texte démarre en même temps que le dessin, le code est lu par un 2e lecteur pendant ce temps, et la carte est
+     ajoutée dès que le dessin (et le code s'il faut choisir l'édition) la désignent, avec la langue la plus probable (celle des
+     cartes d'avant du classeur). Le texte, qui finit de se lire en arrière-plan, corrige ensuite la langue et la région
+     (« Faiblesse », nom ou attaque lus). Sans région connue (1re carte d'une session), on attend le texte comme avant. */
+  let ocrCodeP = null, lecture = null;
+  const corrections = new Set();
+  const getOcrCode = () => ocrCodeP || (ocrCodeP = (async () => {
+    if (!window.Tesseract) await loadScript('vendor/ocr/tesseract.min.js');
+    const base = new URL('vendor/ocr/', location.href).href;
+    return Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', gzip: true });
+  })().catch(e => { ocrCodeP = null; throw e; }));
+  const besoinCode = im => !!(im && im.sure && (im.group.length > 1 || (typeof scanSoeurs === 'function' && scanSoeurs(im.group).length)));
+  function lireTexte(cv) { const p = lireBorne(cv); lecture = p; p.finally(() => { if (lecture === p) lecture = null; }); return p; }
+  // La carte est-elle désignée sans le texte ? Dessin net (ou code lu) et région connue (ou carte d'une seule région)
+  function pretSansTexte(im) {
+    if (!im || !im.sure || !im.group || !im.group.length) return false;
+    // carte bien repérée (pas un cadre « grille » essayé au hasard) et dessin net, ou code lu
+    if (!im.code && !(im.how === 'carte' && im.best <= 36 && im.gap >= 20)) return false;
+    if (SS.lang || regSession()) return true; // pas le dessin seul : sur le banc, il se trompe de région 3 fois sur 37
+    return im.group.length === 1 && (!!im.code || !jumelles(im.group[0]).length);
+  }
+  async function traiter(src, cv, fromPhoto) {
+    const libre = !sansTexte && (fromPhoto || lecteurPret);
+    const pTexte = libre && !lecture ? lireTexte(cv) : null; // le texte démarre tout de suite si le lecteur est libre
+    const t0 = performance.now(), tt = V.tt = {}, pas = k => { tt[k] = Math.round(performance.now() - t0); };
+    let im = await drawing(src); pas('dessin');
+    if (!fromPhoto && (!V.on || !isScan())) return { im, ok: false };
+    // Le code imprimé n'est attendu que s'il faut choisir l'édition pour pouvoir ajouter ; sinon il est lu après l'ajout
+    let codeApres = besoinCode(im);
+    if (codeApres && !pretSansTexte(im)) { im = await codeBorne(src, im); pas('code'); codeApres = false; }
+    tt.pret = pretSansTexte(im);
+    if (tt.pret) {
+      const n = SS.items.length, ok = onText('', fromPhoto, im); pas('ajout');
+      const it = SS.items.length > n ? SS.items[SS.items.length - 1] : null;
+      const texte = libre && !SS.lang;
+      if (it && (texte || codeApres)) {
+        it.prov = 1;
+        const p = suite(it, texte ? pTexte || lireTexte(cv) : null, cv, codeApres ? Object.assign(codeBorne(src, im), { group: im.group.slice() }) : null).catch(() => {}).finally(() => { corrections.delete(p); });
+        corrections.add(p);
+      }
+      return { im, ok, rapide: true };
+    }
+    const incertaine = langueIncertaine(im);
+    // Langue à lire mais lecteur pas encore prêt (premières secondes) : on attend un peu plutôt que de demander
+    if (!fromPhoto && incertaine && !lecteurPret && !sansTexte) { V.hint = 'Je lis la carte…'; drawHint(); return { im, ok: false }; }
+    if (!libre) return { im, ok: onText('', fromPhoto, im) };
+    // Même carte que l'image d'avant (la caméra la voit deux fois avant d'ajouter) : son texte déjà lu sert encore
+    const cle = im && im.group ? im.group.map(c => c.key).join(',') : '', tc = V.texteVu;
+    const text = tc && cle && tc.cle === cle && Date.now() - tc.at < 5000 ? tc.text : await lireLangue(cv, im, pTexte || lireTexte(cv));
+    if (cle) V.texteVu = { cle, text, at: Date.now() };
+    if (!fromPhoto && (!V.on || !isScan())) return { im, ok: false };
+    im = await fortBorne(src, im, text);
+    if (!fromPhoto && (!V.on || !isScan())) return { im, ok: false };
+    return { im, text, ok: onText(text, fromPhoto, im) };
+  }
+  // Le texte d'une carte déjà ajoutée : corrige sa langue et sa région (jumelle japonaise ↔ occidentale)
+  async function suite(it, pTexte, cv, pCode) {
+    // Le code imprimé lu après l'ajout (« M2a 070/193 ») : il désigne l'édition, sa région est sûre
+    if (pCode) {
+      /* Le numéro relu ne fait que confirmer le dessin (13/12/2026) : il choisit parmi les éditions au même dessin, ou une
+         réimpression qui n'a pas d'image à elle (M2a, MC). Une carte qui a sa propre image, différente, n'est jamais prise sur
+         un numéro mal lu (SV3 012 lue SV9s 180, autre image du même Pokémon par le même illustrateur). */
+      const imc = await pCode, c2 = imc && imc.code && imc.group[0];
+      const memeDessin = c2 && (pCode.group.includes(c2) || !(window.CallItEmpreinte && CallItEmpreinte.aImage && CallItEmpreinte.aImage(c2.key)));
+      if (c2 && memeDessin && SS.items.includes(it)) { if (c2.key !== it.key) { it.key = c2.key; if (!c2.langs.includes(it.lang)) it.lang = langFor(c2, {}, ''); } it.reg = regDe(c2); saveS(); }
+    }
+    if (!pTexte) { delete it.prov; saveS(); if (V.view === 'cam') drawCam(); return; }
+    const text = await pTexte;
+    const c = BYKEY.get(it.key); if (!c) return;
+    const xs = [c, ...jumelles(c)];
+    // Rien d'occidental lu et la carte existe en japonais : le lecteur japonais relit (nom japonais lu → japonaise)
+    let ja = '';
+    if (!regLue(text, xs) && xs.some(x => regDe(x) === 'ja') && typeof getOcrJa === 'function') {
+      const k = Math.min(1, 900 / cv.height), petit = document.createElement('canvas');
+      petit.width = Math.round(cv.width * k); petit.height = Math.round(cv.height * k); petit.getContext('2d').drawImage(cv, 0, 0, petit.width, petit.height);
+      ja = await borne((async () => { const w = await getOcrJa(); const { data } = await w.recognize(petit); return data.text || ''; })(), 6000, 'japonais', '', false);
+    }
+    corriger(it, text, ja);
+  }
+  function corriger(it, text, ja) {
+    delete it.prov;
+    if (!SS.items.includes(it) || !(text || ja)) { saveS(); return; }
+    let c = BYKEY.get(it.key); if (!c) return;
+    const sg = typeof sigCarte === 'function' && sigCarte(c);
+    let r = regLue(text, [c, ...jumelles(c)]);
+    // Japonaise : seulement si le lecteur japonais a lu le nom japonais de cette carte (des kana seuls ne prouvent rien)
+    if (!r && ja && sg && regDe(c) !== 'ja') {
+      const tw = jumelles(c).filter(x => regDe(x) === 'ja'), nj = x => typeof jaSkel === 'function' ? jaSkel((x.n && x.n.ja) || '') : '';
+      const lu = jaSkel(ja).replace(/\s+/g, '');
+      if (tw.some(x => { const n = nj(x); return n.length >= 3 && lu.includes(n); })) r = 'ja';
+    }
+    if (r && r !== regDe(c)) {
+      const tw = jumelles(c).filter(x => regDe(x) === r).sort((a, b) => estPromo(a) - estPromo(b))[0];
+      if (tw) { it.key = tw.key; c = tw; }
+    }
+    if (r && regDe(c) === r) it.reg = r;
+    const l = langPreuve(c, matchScan(text), text);
+    if (l) { it.lang = l; it.lp = 1; } else if (!c.langs.includes(it.lang)) it.lang = langFor(c, {}, '');
+    saveS();
+    if (V.view === 'cam') drawCam();
   }
   const wait = ms => new Promise(r => setTimeout(r, ms));
   /* Sur certains téléphones le lecteur d'écriture ne répond jamais (appli Android de Jérémie, 06/12/2026) : chaque lecture a un
@@ -169,8 +287,8 @@
   }
   /* Texte lu pour reconnaître la carte et sa langue : d'abord en lettres latines (attaques, « Faiblesse »…). Si rien n'y dit la
      langue et que le dessin existe en japonais, le lecteur japonais relit la carte : des kana lus → carte japonaise. */
-  async function lireLangue(cv, im) {
-    const text = await lireBorne(cv);
+  async function lireLangue(cv, im, pTexte) {
+    const text = await (pTexte || lireBorne(cv));
     if (sansTexte || SS.lang || !im || !im.sure || typeof getOcrJa !== 'function') return text;
     const xs = editionsDessin(im);
     if (!xs.some(c => regDe(c) === 'ja') || regLue(text, xs)) return text;
@@ -184,14 +302,34 @@
      code (« M2a 070/193 ») ; une seule édition qui correspond → le dessin ne désigne plus qu'elle (30/11/2026). */
   async function parCode(src, im) {
     if (!im || !im.sure || !im.group || typeof scanCode !== 'function') return im;
-    const eds = [...im.group, ...(typeof scanSoeurs === 'function' ? scanSoeurs(im.group) : [])]; if (eds.length < 2) return im;
+    let eds = [...im.group, ...(typeof scanSoeurs === 'function' ? scanSoeurs(im.group) : [])];
+    // région de la session connue : ses éditions seulement (au-delà de 12 éditions, le code n'est pas lu)
+    { const r = regSession(), xs = r ? eds.filter(c => regDe(c) === r) : eds; if (xs.length >= 2) eds = xs; }
+    if (eds.length < 2) return im;
     try {
       const blob = src instanceof Blob ? src : await new Promise(ok => src.toBlob(ok, 'image/jpeg', 0.92));
-      const c = blob && await scanCode(blob, eds, { large: 1200 });
+      const c = blob && await scanCode(blob, eds, { large: 1200, worker: getOcrCode });
       if (c) return { ...im, group: [c], list: [{ c, d: im.best }, ...im.list.filter(x => x.c !== c)], gap: Math.max(im.gap, 20), code: true };
     } catch (e) { /* on garde le dessin seul */ }
     return im;
   }
+
+  /* Le dessin hésite, mais le texte lu désigne quelques cartes par deux indices (nom, attaque rare, n° du Pokédex) : on lit
+     leur numéro en bas de la carte (« 115/162 ») pour choisir. Metagross italienne dans une pochette de classeur (13/12/2026) :
+     « Meteorpugno » et « 0376 » lus, quatre Metagross possibles, le numéro les départage. */
+  async function parFort(src, im, text) {
+    if (typeof scanCode !== 'function' || !text) return im;
+    const mt = matchScan(text);
+    if (mt.sure || !mt.fort || mt.fort.length < 2 || mt.fort.length > 12) return im;
+    if (typeof fuseScan === 'function' && fuseScan(mt, im).sure) return im;
+    try {
+      const blob = src instanceof Blob ? src : await new Promise(ok => src.toBlob(ok, 'image/jpeg', 0.92));
+      const c = blob && await scanCode(blob, mt.fort, { large: 1200, souple: true, worker: getOcrCode });
+      if (c) return { how: 'code', list: [{ c, d: 0 }], group: [c], sure: true, best: 0, gap: 99, code: true };
+    } catch (e) { /* on garde le dessin */ }
+    return im;
+  }
+  const fortBorne = (src, im, text) => sansTexte ? Promise.resolve(im) : borne(parFort(src, im, text), 6000, 'code', im);
 
   /* ---------- Une lecture → une carte ajoutée (ou un conseil) ---------- */
   // Mots imprimés sur toutes les cartes d'une langue (faiblesse, retraite…) : ils trahissent la langue même quand le nom
@@ -200,14 +338,35 @@
   function langFor(c, m, text) {
     const langs = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'];
     if (SS.lang && langs.includes(SS.lang)) return SS.lang; // la langue choisie en haut de l'écran
+    return langPreuve(c, m, text) || langSession(c) || (langs.includes(prefLang(c)) || !langs.length ? prefLang(c) : langs[0]);
+  }
+  // Langue lue sur la carte, '' si rien ne la dit
+  function langPreuve(c, m, text) {
+    const langs = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'];
+    if (langs.length === 1) return langs[0];
     const t = norm(text || ''), seen = langs.filter(l => MARKS[l] && MARKS[l].test(t));
     // Les attaques et talents lus (« Annulla » → italien), puis les mots de toutes les cartes (« Faiblesse » → français)
     const atk = typeof langueAttaques === 'function' ? langueAttaques([c], text).filter(l => langs.includes(l)) : [];
     if (atk.length === 1) return atk[0];
     if (atk.length > 1) { const both = atk.filter(l => seen.includes(l)); if (both.length === 1) return both[0]; return atk.includes(prefLang(c)) ? prefLang(c) : atk[0]; }
     if (seen.length === 1) return seen[0];
-    const read = (m.langs || []).filter(l => langs.includes(l)), pref = prefLang(c);
-    return !read.length || read.includes(pref) ? pref : read[0];
+    // Le nom de la carte dans une seule langue (« Dracolosse » → français, « Sarahs Hilfe » → allemand, 13/12/2026)
+    { const ls = nomLangue(c, t, langs); if (ls.length === 1) return ls[0]; }
+    // Mots du texte des attaques propres à une langue (« assegnate », « avversario » → italien), lus même collés
+    { const ls = Object.keys(MOTS_LANGUE).filter(l => langs.includes(l) && (t.match(MOTS_LANGUE[l]) || []).length >= 2); if (ls.length === 1) return ls[0]; }
+    const read = (m && m.langs || []).filter(l => langs.includes(l));
+    return read.length && !read.includes(prefLang(c)) ? read[0] : '';
+  }
+  // Langue des dernières cartes de la session que cette carte peut avoir (un classeur italien reste italien)
+  function langSession(c) {
+    for (let i = SS.items.length - 1; i >= Math.max(0, SS.items.length - 8); i--) { const x = SS.items[i]; if (x.lp && x.lang && c.langs.includes(x.lang)) return x.lang; }
+    return '';
+  }
+  // Langues dont le nom propre de la carte (mot de 5 lettres au moins, absent du nom dans les autres langues) est lu
+  function nomLangue(c, t, langs) {
+    const n = c.n || {}, mots = l => norm(n[l] || '').split(/[^a-z0-9]+/).filter(w => w.length >= 5);
+    const lus = new Set(t.split(/[^a-z0-9]+/));
+    return langs.filter(l => mots(l).some(w => lus.has(w) && !langs.some(k => k !== l && mots(k).includes(w))));
   }
   // Reconnaissance par le dessin (empreinte.js) : null si elle n'est pas là ou coupée
   const drawing = src => src && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(src).catch(() => null) : Promise.resolve(null);
@@ -229,7 +388,11 @@
   function ordreRegion(im) {
     const vu = im && im.list ? im.list.map(x => x.c) : [], rang = c => { const i = vu.indexOf(c); return i < 0 ? 999 : i; };
     const ss = setsSession(), poids = c => ss.get(c.set && c.set.id) || 0;
-    return (a, b) => poids(b) - poids(a) || rang(a) - rang(b) || estPromo(a) - estPromo(b);
+    /* Langue : dans la région japonaise, des sets n'existent qu'en chinois, thaï ou indonésien (SVD, SV3s…) avec le même dessin
+       que la carte japonaise. L'édition dans la langue des cartes lues de la session d'abord, sinon la japonaise ou l'anglaise
+       (les plus courantes), 13/12/2026. */
+    const lg = c => { const l = langSession(c) || (regDe(c) === 'ja' ? 'ja' : 'en'); return c.langs.includes(l) ? 1 : 0; };
+    return (a, b) => poids(b) - poids(a) || lg(b) - lg(a) || rang(a) - rang(b) || estPromo(a) - estPromo(b);
   }
   /* Région (japonaise ou occidentale) de la session, seulement d'après des preuves : la langue choisie en haut de l'écran,
      les cartes de la session dont la région était sûre (texte ou code lu, carte choisie à la main, carte qui n'existe que
@@ -244,14 +407,41 @@
     const p = typeof scanRegionPref === 'function' && scanRegionPref();
     return p && p.sur ? p.reg : '';
   }
-  // Région lue sur la carte : kana ou kanji → japonaise, mots du texte occidental (faiblesse, retraite…) → occidentale
+  // sans limite de mot : le lecteur colle souvent les mots (« leJEnergie assegnatelalquesto »), d'où des mots de 6 lettres au moins
+  const MOTS_OUEST = /(energy|energie|energia|rimischia|shuffle|damage|degats|schaden|opponent|adversaire|avversario|gegner|adversario|oponente|panchina|attached|assegnat|attachee|angelegt|infligge|inflige|attacco|attaque|attacke|ataque|questo|dieses|moneta|difensore|defending|coin flip|flip a coin|lancez une piece|pokemon defenseur|munze|verteidigende|moneda|defensor|pontos|puntos|voce|turno|banco|banca|habilidad|abilita|fahigkeit)/g;
+  const MOTS_LANGUE = { it: /(assegnat|questo|avversario|panchina|infligge|attacco|rimischia|mazzo|moneta|difensore|esce testa)/g, fr: /(adversaire|attaque|degats|attachee|melange|cette carte)/g,
+    en: /(opponent|damage|attached|shuffle|benched)/g, de: /(gegner|schaden|angelegt|attacke|dieses|mische|fahigkeit|deines)/g,
+    es: /(puntos de|tus pokemon|rival|lanza una|moneda|este ataque|banca|descarta|habilidad(?!e))/g, pt: /(pontos de|voce|seus pokemon|deles|esse ataque|jogue uma|habilidade|banco|cara ou coroa)/g };
+  /* Région lue sur la carte (13/12/2026, banc de 106 photos en 9 langues) : seulement des signes sûrs.
+     Le lecteur japonais, passé sur une carte occidentale (pleine illustration surtout), « voit » 40 à 60 kana dans les reflets,
+     autant que sur une vraie carte japonaise : quelques kana ne disent donc plus « japonaise ». Signes sûrs d'une carte
+     occidentale : le nom d'une de ses éditions occidentales lu en lettres latines (« Sarahs Hilfe », « Knattatox »), deux mots
+     courants du texte des attaques, un mot de toutes les cartes (« Faiblesse »), une de ses attaques. Rien de sûr pour une
+     japonaise (même 30 kana lus se voient sur des cartes allemandes) : '' et la session, le dessin ou une question décident. */
   function regLue(text, cs) {
-    const t = String(text || '');
-    if (/[\u3040-\u30ff\u4e00-\u9faf]{2}/.test(t)) return 'ja';
-    if (WEST_WORDS.test(norm(t))) return 'en';
-    // une attaque de l'édition occidentale lue en lettres latines (« Danseflamme », « Annulla »)
+    const t = String(text || ''), n = norm(t);
+    { const vus = new Set((n.match(MOTS_OUEST) || []).map(w => w.slice(0, 5))); if (vus.size >= 2) return 'en'; }
+    if (WEST_WORDS.test(n)) return 'en';
     const occ = (cs || []).filter(c => c && c.set && c.set.reg === 'en');
-    return occ.length && typeof langueAttaques === 'function' && langueAttaques(occ, t).some(l => !ASIA.has(l)) ? 'en' : '';
+    if (occ.length && nomOccLu(occ, n)) return 'en';
+    if (occ.length && typeof langueAttaques === 'function' && langueAttaques(occ, t).some(l => !ASIA.has(l))) return 'en';
+    return '';
+  }
+  // Le nom d'une édition occidentale lu (un mot de 6 lettres au moins de son nom, dans une langue occidentale)
+  function nomOccLu(cs, n) {
+    const mots = new Set(n.split(/[^a-z0-9]+/).filter(w => w.length >= 6));
+    if (!mots.size) return false;
+    return cs.some(c => Object.entries(c.n || {}).some(([l, nm]) => !ASIA.has(l) && norm(nm).split(/[^a-z0-9]+/).some(w => w.length >= 6 && mots.has(w))));
+  }
+  /* Région d'après le dessin : les éditions japonaise et occidentale ont la même illustration mais pas le même texte autour.
+     Sur le banc, quand l'une est plus proche de 6 au moins : la bonne région 34 fois, la mauvaise 3 fois. Signe faible : il ne
+     passe qu'après ce qui est lu et la région de la session. */
+  function regDessin(im) {
+    if (!im || !im.list || !im.sure) return '';
+    const g = new Set(im.group), best = {};
+    for (const x of im.list) if (g.has(x.c)) { const r = regDe(x.c); if (!(best[r] <= x.d)) best[r] = x.d; }
+    if (best.ja == null || best.en == null) return '';
+    return best.ja <= best.en - 6 ? 'ja' : best.en <= best.ja - 6 ? 'en' : '';
   }
   // Éditions possibles d'après le dessin : celles qu'il désigne et la même carte dans l'autre région
   const editionsDessin = im => { if (!im || !im.group) return []; const xs = [...im.group]; for (const c of im.group) xs.push(...jumelles(c)); return [...new Set(xs)]; };
@@ -268,7 +458,16 @@
     if (!cs.length) return null;
     // Éditions dans les deux régions et rien ne dit laquelle : pas de choix au hasard
     if (!reg && new Set(cs.map(regDe)).size > 1) return null;
-    const xs = reg ? cs.filter(c => c.set && regDe(c) === reg) : cs.slice();
+    let xs = reg ? cs.filter(c => c.set && regDe(c) === reg) : cs.slice();
+    /* Dessin sûr : seulement ses éditions (même image) et les réimpressions sans image à elles. Sinon le set de la session
+       passait devant le dessin : une Salamèche SV3 012 notée Zacian SV9s 180, une autre carte du set de la carte d'avant
+       (13/12/2026). */
+    if (im && im.sure && im.group) {
+      const vu = new Set(im.group), sg = new Set(im.group.map(c => typeof sigCarte === 'function' && sigCarte(c)).filter(Boolean));
+      const aIm = k => window.CallItEmpreinte && CallItEmpreinte.aImage && CallItEmpreinte.aImage(k);
+      const ys = xs.filter(c => vu.has(c) || (sg.has(sigCarte(c)) && !aIm(c.key)));
+      if (ys.length) xs = ys;
+    }
     // la plus proche du dessin d'abord (Kirlia M2a 070 plutôt que la promo M-P 067 au même dessin)
     xs.sort(ordreRegion(im));
     return xs[0] || cs[0];
@@ -290,6 +489,10 @@
       const ss = setsSession();
       if (!estPromo(c) && ss.has(c.set.id)) return c;
       xs = xs.filter(x => !estPromo(x) && (estPromo(c) || ss.has(x.set.id)));
+      // seulement une édition au même dessin (ou sans image à elle) : SV9s 180, autre image du même Pokémon par le même
+      // illustrateur, n'est pas la SV3 012 photographiée (13/12/2026)
+      const vu = new Set(im && im.group || []), aIm = k => window.CallItEmpreinte && CallItEmpreinte.aImage && CallItEmpreinte.aImage(k);
+      xs = xs.filter(x => vu.has(x) || !aIm(x.key));
     }
     if (!xs.length) return c;
     xs.sort(ordreRegion(im));
@@ -300,10 +503,15 @@
     if (im && im.how === 'carte' && im.best <= CallItEmpreinte.SURE_MAX) xs = im.sure ? im.group.slice() : im.list.filter(x => x.d <= im.best + 4).map(x => x.c);
     // + les réimpressions au même dessin sans image (M2a, MC…), que le dessin seul ne voit pas (30/11/2026)
     if (typeof scanSoeurs === 'function') xs = [...xs, ...scanSoeurs(xs)];
+    // Cartes désignées par deux indices lus (nom, attaque rare, n° du Pokédex) : devant celles d'un dessin qui hésite
+    // (Metagross italienne en pochette, 13/12/2026 : six cartes au hasard proposées, la bonne absente)
+    // Dessin flou (au-delà de 40) : les cartes d'une attaque rare lue passent aussi devant
+    const flou = !im || (!im.sure && im.best > 40), atkLue = flou && m.atk ? m.results.filter(c => (m.atk.get(c) || 0) >= 3).slice(0, 4) : [];
+    const fort = (m.fort || []).slice(0, 4);
+    if (!(im && im.sure)) xs = [...fort, ...atkLue, ...xs];
     xs = [...new Set([...xs, ...m.results.slice(0, 4)])].filter(c => !c.x && (!c.langs.length || visibleLangs(c).length));
-    // Kana ou kanji lus : carte japonaise, même si quelques lettres latines ont été lues aussi (30/11/2026)
-    const kana = /[\u3040-\u30ff\u4e00-\u9faf]{2}/.test(String(text || ''));
-    const west = !kana && WEST_WORDS.test(norm(text || '')), reg = SS.lang ? (ASIA.has(SS.lang) ? 'ja' : 'en') : kana ? 'ja' : west ? 'en' : (String(text || '').trim() ? 'ja' : '');
+    // Région lue (regLue : signes sûrs seulement, 13/12/2026) ; attaque d'une carte occidentale lue (« Meteorpugno ») : occidentale
+    const reg = SS.lang ? (ASIA.has(SS.lang) ? 'ja' : 'en') : (regLue(text, xs) || ([...fort, ...atkLue].some(c => c.set && c.set.reg === 'en') ? 'en' : '') || regDessin(im));
     if (reg) xs.sort((a, b) => (b.set.reg === reg) - (a.set.reg === reg));
     // les sets de la session d'abord (album rangé par set)
     { const ss = setsSession(); if (ss.size) xs.sort((a, b) => (ss.get(b.set.id) || 0) - (ss.get(a.set.id) || 0)); }
@@ -316,7 +524,7 @@
     // Dessin sûr mais même dessin dans plusieurs éditions (japonaise M2a et française Héros Transcendants…) sans code lu :
     // l'édition de la langue de la session plutôt que « Laquelle ? » (06/12/2026)
     // Région de cette carte : lue sur la carte, sinon celle de la session (seulement si elle est sûre)
-    const regS = (SS.lang ? '' : regLue(text, [...editionsDessin(im), ...m.results.slice(0, 4)])) || regSession();
+    const regS = (SS.lang ? '' : regLue(text, [...editionsDessin(im), ...m.results.slice(0, 4)])) || regSession() || (SS.lang ? '' : regDessin(im));
     // Avec des photos (personne pour répondre), à défaut de région sûre : la dernière région choisie, sinon le dessin le plus proche
     const pref = !regS && fromPhoto && typeof scanRegionPref === 'function' && scanRegionPref();
     const reg = regS || (pref && pref.reg) || (fromPhoto && im && im.list && im.list[0] ? regDe(im.list[0].c) : '');
@@ -342,7 +550,8 @@
     const c = m.sure && m.results[0];
     // Carte reconnue par le dessin seul : il faut la voir deux fois de suite avant de l'ajouter (un reflet ou un bougé
     // peut ressembler une fois à une autre carte). Lue par le texte (numéro + nom) : ajoutée tout de suite, comme avant.
-    if (c && !c.x && !fromPhoto && !mt.sure) {
+    // (le code imprimé lu, « M2a 070/193 », qui confirme le dessin vaut une 2e vue, 13/12/2026)
+    if (c && !c.x && !fromPhoto && !mt.sure && !(im && im.code)) {
       const k = c.key; V.seen = V.seen && V.seen.key === k ? { key: k, n: V.seen.n + 1 } : { key: k, n: 1 };
       if (V.seen.n < 2) { V.hint = 'Ne bouge pas…'; drawHint(); return false; }
     }
@@ -371,7 +580,10 @@
     }
     // Région sûre : lue, celle de la session, carte désignée par son texte ou son code, ou carte d'une seule région
     const sur = !!(regS || mt.sure || (im && im.code) || !jumelles(c).length);
+    const n = SS.items.length;
     add(c, langFor(c, m, text), false, sur);
+    // langue lue sur la carte (ou choisie en haut) : elle guide les cartes suivantes de la session (langSession)
+    if (SS.items.length > n && (SS.lang || (text && langPreuve(c, m, text) && c.langs.length > 1))) SS.items[SS.items.length - 1].lp = 1;
     return true;
   }
   // Combien d'exemplaires de cette carte j'ai déjà : dans ma collection, et en comptant cette session
@@ -387,6 +599,7 @@
     // Déjà là : on demande si c'est bien un exemplaire de plus (scan caméra ; avec des photos, la liste de fin le signale)
     if (ok !== true && !V.photos && owned(c)) { retenir(); V.ask = { step: 'dup', key: c.key, lang, sur }; V.hint = ''; drawCam(); return; }
     const it = { id: newId(), key: c.key, lang, cond: SS.cond, at: Date.now() };
+    if (SS.cl) { it.case = caseCourante(); SS.cl.force = null; }
     if (sur) it.reg = regDe(c); // région sûre : elle guide les cartes suivantes de la session
     if (ok === 'main') try { localStorage.setItem('scanRegion', regDe(c)); } catch (e) {} // choisie à la main : retenue pour les photos
     SS.items.push(it); saveS();
@@ -405,26 +618,36 @@
   }
   function answer(field, value) {
     const it = V.ask && SS.items.find(x => x.id === V.ask.id); if (!it) { V.ask = null; drawCam(); return; }
-    if (field) { it[field] = value; saveS(); }
+    if (field) { it[field] = value; if (field === 'lang') it.lp = 1; saveS(); }
     V.ask = V.ask.step === 'lang' && V.askC ? { id: it.id, step: 'cond' } : null;
     if (!V.ask) { V.again = null; V.gone = 0; V.hint = 'Carte suivante !'; }
     drawCam();
   }
 
   // Sans caméra, ou en plus : plusieurs photos d'un coup, lues l'une après l'autre
+  // Une photo → { im : ce que le dessin a vu, text : le texte lu } (aussi utilisé par le banc d'essai outils/essai_scan_album.mjs)
+  // Une photo lue jusqu'au bout, sans rien ajouter (banc d'essai) : dessin, code et texte lus en même temps
+  async function lirePhoto(f) {
+    const t = { t0: performance.now() }, pas = k => { t[k] = Math.round(performance.now() - t.t0); };
+    const cvP = prepImage(f), pTexte = sansTexte ? Promise.resolve('') : cvP.then(cv => lireBorne(cv));
+    let im = await drawing(f); pas('dessin');
+    if (besoinCode(im)) { im = await codeBorne(f, im); pas('code'); }
+    const text = sansTexte ? '' : await lireLangue(await cvP, im, pTexte); pas('texte');
+    im = await fortBorne(f, im, text); pas('fort'); delete t.t0;
+    return { im, text, t };
+  }
   async function fromPhotos(files) {
     files = [...files].filter(f => /^image\//.test(f.type || 'image/'));
     if (!files.length) return;
     let ok = 0, ko = 0; V.photos = files.length; drawHint();
     for (const f of files) {
       try {
-        const im = await drawing(f).then(im => im && im.sure && (im.group.length > 1 || (typeof scanSoeurs === 'function' && scanSoeurs(im.group).length)) ? codeBorne(f, im) : im);
-        const net = im && im.sure && im.group.length === 1 && im.best <= 36 && im.gap >= 20;
-        const text = (net && !langueIncertaine(im)) || sansTexte ? '' : await lireLangue(await prepImage(f), im);
-        if (onText(text, true, im)) ok++; else ko++;
+        const r = await traiter(f, await prepImage(f), true);
+        if (r.ok) ok++; else ko++;
       } catch (e) { ko++; }
       V.photos--; drawHint();
     }
+    await Promise.all([...corrections]); // les langues encore en lecture
     V.photos = 0;
     V.hint = ko ? (ok ? F('{0} reconnues, {1} à chercher à la main (photo floue ou numéro caché).', ok, ko) : 'Aucune carte reconnue : cadre la carte bien à plat, avec le numéro en bas net et lisible.') : '';
     V.garde = ko ? Date.now() + 8000 : 0;
@@ -556,7 +779,7 @@
     const n = live().length;
     const tog = (id, on, label) => `<label class="sc-tog"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span><b>${esc(tr(label))}</b></span></label>`;
     return `<div class="sc">
-      ${topBar('Scanner mon album')}
+      ${topBar(SS.cl ? F('Scanner « {0} »', SS.cl.nom) : 'Scanner mon album')}
       <div class="pad stack" style="gap:12px">
         <div class="panel stack" style="gap:12px">
           <h2 class="h2" style="margin:0">${esc(tr('Réglages du scan'))}</h2>
@@ -571,11 +794,12 @@
   }
   function viewCam() {
     return `<div class="sc">
-      ${topBar('Scanner mon album')}
+      ${topBar(SS.cl ? F('Scanner « {0} »', SS.cl.nom) : 'Scanner mon album')}
       <div class="pad"><div class="sc-total" id="sc-total">${totalHtml()}</div></div>
       <div class="pad small sc-sets"><span>${esc(SS.lang ? langName(SS.lang) : tr('Langue automatique'))} · ${esc(condName(SS.cond))}${SS.askLang || SS.askCond ? ' · ' + esc(tr('je te demande à chaque carte')) : ''}</span><button class="linkbtn small" data-sc="setup">${esc(tr('Modifier'))}</button></div>
       <div class="pad" id="sc-cambox">${camBody()}</div>
       <div class="pad sc-hint" id="sc-hint" aria-live="polite">${hintHtml()}</div>
+      ${SS.cl ? `<div class="pad" id="sc-cl">${clHtml()}</div>` : ''}
       <div class="pad sc-actions"><button class="btn primary" data-sc="fin" ${live().length ? '' : 'disabled'}>${esc(tr('Terminer la session'))}</button>${V.err ? '' : photoInput('Ajouter des photos')}</div>
       <div class="pad"><div class="sc-strip" id="sc-strip">${stripHtml()}</div></div>
     </div>`;
@@ -629,7 +853,7 @@
     const box = root.querySelector('#sc-cambox');
     if (box && !!V.err !== !!box.querySelector('.sc-nocam')) { draw(); return; }
     const set = (id, h) => { const el = root.querySelector(id); if (el) el.innerHTML = h; };
-    set('#sc-total', totalHtml()); set('#sc-strip', stripHtml()); drawHint(); drawAsk();
+    set('#sc-total', totalHtml()); set('#sc-strip', stripHtml()); if (SS.cl) set('#sc-cl', clHtml()); drawHint(); drawAsk();
     const fin = root.querySelector('[data-sc="fin"]'); if (fin) fin.disabled = !live().length;
     const pop = root.querySelector('#sc-pop');
     if (pop && V.pop && Date.now() - V.popT < 1500) {
@@ -644,15 +868,24 @@
 
   /* ---------- Actions ---------- */
   function nouvelleSession() {
-    SS.items = []; saveS();
+    SS.items = []; if (SS.cl) { SS.cl.vides = []; SS.cl.force = null; } saveS();
     Object.assign(V, { ask: null, again: null, seen: null, unsure: 0, gone: 0, hint: '', pop: null, ref: null, lastSig: null, garde: 0 });
   }
   // Ajoute les cartes cochées ; celles qu'on a décochées restent dans la session (on peut la vider ensuite)
   function addAll() {
     const xs = live().filter(it => !it.off); if (!xs.length) return;
     const today = new Date().toISOString().slice(0, 10);
-    for (const it of xs) collection.push({ id: newId(), key: it.key, lang: it.lang, cond: it.cond || SS.cond, rev: false, grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: today, note: '' });
+    const places = [];
+    for (const it of xs) { const id = newId(); collection.push({ id, key: it.key, lang: it.lang, cond: it.cond || SS.cond, rev: false, grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: today, note: '' }); if (it.case != null) places.push([it.case, id]); }
     saveCol(); recordHistory();
+    const cl = SS.cl;
+    if (cl && window.CallItClasseurs && CallItClasseurs.poserScan) {
+      CallItClasseurs.poserScan(cl.id, places);
+      const n = xs.length; SS.items = SS.items.filter(it => !xs.includes(it)); SS.cl = null; saveS(); V.view = 'setup'; V.again = null; V.hint = '';
+      stopCam(); location.hash = '#/classeurs/' + cl.id;
+      setTimeout(() => toast(F(n > 1 ? '{0} cartes rangées dans « {1} »' : '1 carte rangée dans « {1} »', n, cl.nom)), 50);
+      return;
+    }
     const n = xs.length, done = new Set(xs.map(it => it.id)); SS.items = SS.items.filter(it => !done.has(it.id)); saveS(); V.view = 'setup'; V.again = null; V.hint = '';
     stopCam(); location.hash = '#/collection';
     setTimeout(() => toast(n > 1 ? tr(n + ' cartes ajoutées à ta collection') : tr('Carte ajoutée à ta collection')), 50);
@@ -663,7 +896,10 @@
     if (a === 'guide') { e.preventDefault(); openGuide(); return; }
     if (a === 'gsel') { GSEL = el.dataset.v; const box = el.closest('.sc-guidebox'); if (box) { box.innerHTML = guideHtml(); const on = box.querySelector('.sc-gtab.on'); } return; }
     if (!isScan()) return;
-    if (a === 'close') { stopCam(); V.view = 'setup'; history.length > 1 ? history.back() : (location.hash = '#/'); }
+    if (a === 'close') { stopCam(); V.view = 'setup'; if (SS.cl && !live().length) { SS.cl = null; saveS(); } history.length > 1 ? history.back() : (location.hash = '#/'); }
+    else if (a === 'clvide' && SS.cl) { SS.cl.vides = (SS.cl.vides || []).concat(caseCourante()); SS.cl.force = null; saveS(); drawCam(); }
+    else if (a === 'clcase' && SS.cl) { SS.cl.force = +el.dataset.v; saveS(); drawCam(); }
+    else if (a === 'clordre' && SS.cl) { SS.cl.ordre = SS.cl.ordre === 'main' ? 'S' : 'main'; SS.cl.force = null; saveS(); drawCam(); }
     else if (a === 'start') { V.view = 'cam'; draw(); }
     // Nouveau scan : la session repart vide (09/12/2026, Jérémie : l'historique de la fois d'avant restait affiché).
     // Les cartes jamais ajoutées à la collection de la session d'avant sont laissées de côté.
@@ -737,7 +973,7 @@
     else if (it && t.classList.contains('sc-ilang')) {
       const c = BYKEY.get(it.key), j = c && !langsDe(c).includes(t.value) && jumelle(c, t.value);
       if (j) { it.key = j.key; it.reg = regDe(j); } // même carte, édition de l'autre région
-      it.lang = t.value; saveS(); draw();
+      it.lang = t.value; it.lp = 1; saveS(); draw();
     }
     else if (it && t.classList.contains('sc-icond')) { it.cond = t.value; saveS(); draw(); }
   });
@@ -779,5 +1015,11 @@
   };
   if (DB && S.face && (isScan() || route() === 'etats')) render();
   // Pour les essais automatiques (outils/test_scan_album_region.mjs) : rien d'autre ne s'en sert
-  window.CallItScanAlbum = { onText, add, SS, V, regSession, byCode };
+  // Scanner un classeur (classeurs.js) : nouvelle session tournée vers ce classeur
+  function classeur(o) {
+    SS.items = []; SS.cl = { id: o.id, nom: o.nom, format: FMT[o.format] ? o.format : '3x3', debut: Math.max(0, o.debut | 0), ordre: o.ordre === 'main' ? 'main' : 'S', vides: [], force: null };
+    saveS(); Object.assign(V, { ask: null, again: null, hint: '', pop: null, ref: null, lastSig: null }); V.view = 'setup';
+    if (isScan()) draw(); else location.hash = '#/scan';
+  }
+  window.CallItScanAlbum = { onText, add, lirePhoto, traiter, corrections, prepare: () => getOcr().then(() => { lecteurPret = true; }), SS, V, regSession, byCode, classeur, caseCourante };
 })();

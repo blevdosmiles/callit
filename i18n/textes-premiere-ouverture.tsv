@@ -3,7 +3,7 @@ Tes jeux	Your games	Deine Spiele	Tus juegos	I tuoi giochi
 Un ou plusieurs.	One or more.	Eins oder mehrere.	Uno o varios.	Uno o più.
 Passer	Skip	Überspringen	Omitir	Salta
 Suivant	Next	Weiter	Siguiente	Avanti
-Bienvenue sur {0}	Welcome to {0}	Willkommen bei {0}	Bienvenido a {0}	Benvenuto su {0}
+Bienvenue sur {0}	Welcome to {0}	Willkommen bei {0}	Te damos la bienvenida a {0}	Ti diamo il benvenuto su {0}
 Ici, tu peux :	Here you can:	Hier kannst du:	Aquí puedes:	Qui puoi:
 Gérer ta collection	Manage your collection	Deine Sammlung verwalten	Gestionar tu colección	Gestire la tua collezione
 Tes cartes et leur valeur, au même endroit	Your cards and their value, in one place	Deine Karten und ihr Wert an einem Ort	Tus cartas y su valor, en un solo lugar	Le tue carte e il loro valore, in un unico posto
@@ -21,3 +21,9 @@ Aucun nom trouvé.	No name found.	Kein Name gefunden.	No se encontró ningún no
 {0} choisi	{0} chosen	{0} gewählt	{0} elegido	{0} scelto
 {0} choisis	{0} chosen	{0} gewählt	{0} elegidos	{0} scelti
 Scanne ta première carte	Scan your first card	Scanne deine erste Karte	Escanea tu primera carta	Scansiona la tua prima carta
+Sa carte la plus cotée	Their most valuable card	Die wertvollste Karte	Su carta más cotizada	La sua carta più quotata
+Voir ses cartes	See their cards	Karten ansehen	Ver sus cartas	Vedi le sue carte
+Touche un nom pour l’ajouter.	Tap a name to add it.	Tippe auf einen Namen, um ihn hinzuzufügen.	Toca un nombre para añadirlo.	Tocca un nome per aggiungerlo.
+Touche un nom : on te montre sa carte la plus cotée.	Tap a name to see its most valuable card.	Tippe auf einen Namen, um die wertvollste Karte zu sehen.	Toca un nombre para ver su carta más cotizada.	Tocca un nome per vedere la sua carta più quotata.
+Tu as déjà toutes ses cartes.	You already have all their cards.	Du hast schon alle Karten.	Ya tienes todas sus cartas.	Hai già tutte le sue carte.
+Tes jeux ?	Your games?	Deine Spiele?	¿Tus juegos?	I tuoi giochi?

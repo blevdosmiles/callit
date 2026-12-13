@@ -1,10 +1,7 @@
 name: Essai modèle de reconnaissance (live)
 # Un réseau déjà entraîné (MobileNet) contre l'empreinte du dessin, sur les cartes des faux lives cachées par la main (10/12/2026).
 on:
-  pull_request:
-    paths:
-      - 'outils/essai_modele_cartes.mjs'
-      - '.github/workflows/essai-modele.yml'
+  # Lancé à la main seulement (essai)
   workflow_dispatch:
 permissions:
   contents: read

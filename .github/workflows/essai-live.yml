@@ -3,11 +3,7 @@ name: Essai « Lire le live » (bulle)
 # (outils/essai_live_images.mjs) passés dans la vraie page de la bulle (outils/essai_live_bulle.mjs). Lancé à la main.
 # Lancé aussi sur une PR qui touche la bulle ou ce banc d'essai (seul moyen de le lancer avant qu'il soit sur main).
 on:
-  pull_request:
-    paths:
-      - 'bulle.js'
-      - 'outils/essai_live_*.mjs'
-      - '.github/workflows/essai-live.yml'
+  # Lancé à la main seulement (essai)
   workflow_dispatch:
     inputs:
       n:

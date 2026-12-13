@@ -3,8 +3,7 @@ name: Appli Android
 # Android : fichier .apk à télécharger dans l'onglet Actions (« Artifacts »), installable sur un téléphone de test.
 # iPhone : voir ios.yml (lancé à la demande).
 on:
-  push:
-    paths: ['mobile/**', '.github/workflows/mobile.yml']
+  # Lancé à la main pour une nouvelle version (plus à chaque envoi, pour économiser les minutes GitHub)
   workflow_dispatch:
 permissions:
   contents: write

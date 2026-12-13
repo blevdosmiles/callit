@@ -41,13 +41,31 @@
 .qz-tete { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
 .qz-question { font-family: var(--serif); font-weight: 700; font-size: 22px; line-height: 1.2; margin: 6px 0 0; text-align: center; }
 .qz-scene { display: flex; justify-content: center; align-items: flex-start; }
+/* Nébuleuse derrière la carte de la question (13/12/2026, Jérémie : « y a pas la nébuleuse sur le quiz ? ») : image fixe,
+   pas de WebGL (l'écran est redessiné à chaque toucher) */
+.qz-q .qz-scene { margin: 0 -16px; padding: 18px 0; background-color: #0d0b1e;
+  /* la texture de l'image garde ses étoiles et ses nuages (luminosité), les couleurs viennent de la carte */
+  background-image: url(pages-nebuleuse.webp), radial-gradient(70% 80% at 22% 30%, hsl(var(--qh2, 230) 60% 42%), transparent 72%), radial-gradient(65% 75% at 80% 65%, hsl(var(--qh1, 270) 60% 44%), transparent 72%), radial-gradient(50% 60% at 50% 100%, hsl(var(--qh3, 300) 60% 42%), transparent 72%), linear-gradient(hsl(var(--qh1, 270) 40% 22%), hsl(var(--qh1, 270) 40% 22%));
+  background-size: cover; background-position: center; background-blend-mode: luminosity, normal, normal, normal, normal; transition: --qh1 1.4s ease-in-out, --qh2 1.4s ease-in-out, --qh3 1.4s ease-in-out; }
+@property --qh1 { syntax: '<number>'; inherits: false; initial-value: 270; }
+@property --qh2 { syntax: '<number>'; inherits: false; initial-value: 230; }
+@property --qh3 { syntax: '<number>'; inherits: false; initial-value: 300; }
+@media (min-width: 700px) { .qz-q .qz-scene { margin: 0; border-radius: 14px; } }
 .qz-cadre { position: relative; width: min(246px, 62vw); aspect-ratio: 63 / 88; }
 .qz-carte { position: absolute; inset: 3.6% 3.6%; border-radius: 4.5% / 3.2%; overflow: hidden; box-shadow: 0 10px 26px rgba(0,0,0,.22); background: var(--soft); }
 .qz-carte .cimg { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
 .qz-carte .cimg img { width: 100%; height: 100%; object-fit: cover; }
+/* 13/12/2026 : pas d'éclair blanc pendant que l'image arrive : place sombre sur la nébuleuse, l'image apparaît en fondu */
+.qz-scene .qz-carte, .qz-scene .qz-carte .cimg { background: rgba(255, 255, 255, .07); }
+.qz-scene .qz-carte .cimg img { opacity: 0; transition: opacity .22s ease-out; }
+.qz-scene .qz-carte .cimg img.qz-vu { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .qz-scene .qz-carte .cimg img { transition: none; } }
 /* Bas de la carte caché (illustrateur, numéro, année y sont écrits) */
-.qz-bande { position: absolute; left: 0; right: 0; bottom: 0; height: 11%; display: flex; align-items: center; justify-content: center;
-  background: repeating-linear-gradient(135deg, #2b2b31 0 8px, #34343b 8px 16px); color: #fff; font-family: var(--serif); font-weight: 700; font-size: 18px; }
+.qz-bande { position: absolute; left: 0; right: 0; bottom: 0; height: 13.5%; display: flex; align-items: center; justify-content: center;
+  /* 13/12/2026 (Jérémie : bande grise « laide ») : nébuleuse noire et grise, étoiles et petits points d'interrogation */
+  background: url(quiz-bande-motif.svg) 0 50% / auto 100% repeat-x, linear-gradient(rgba(0, 0, 0, .2), rgba(0, 0, 0, .4)), url(pages-nebuleuse.webp) center / 260% auto, linear-gradient(#2a2a2f, #141416);
+  background-blend-mode: normal, normal, luminosity, normal; border-top: 1px solid rgba(255, 255, 255, .28);
+  color: #fff; font-family: var(--serif); font-weight: 700; font-size: 16px; text-shadow: 0 0 8px rgba(0, 0, 0, .9), 0 0 2px rgba(0, 0, 0, .9); }
 .qz-bas { display: flex; flex-direction: column; gap: 10px; }
 .qz-reponses { background: var(--surface); border-radius: var(--r-m); overflow: hidden; }
 .qz-rep { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 8px 16px; font: 600 var(--t-m) var(--sans); color: var(--ink); background: transparent; border: 0; text-align: left; cursor: pointer; }
@@ -201,3 +219,68 @@ details.qz-recap .qz-fiche { background: var(--soft); margin: 0 0 12px; }
 .qz-fiche .qz-anec-info { padding: 12px 16px; }
 .qz-anec-mini img { width: 40px; height: 40px; image-rendering: pixelated; }
 @media (max-width: 899px) { .qz-cadre:has(> .qz-anec) { aspect-ratio: auto; height: 200px; width: min(300px, 80vw); } .qz-anec img { width: auto; height: 120px; } }
+/* Première question caméo : la pastille qui dit qu'on peut zoomer (disparaît après le premier zoom) */
+.qz-ztip { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); max-width: 90%; padding: 5px 10px; border-radius: 999px; background: rgba(10, 9, 14, .62);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #f4f2ee; font-size: 12px; font-weight: 500; line-height: 1.25; text-align: center; white-space: nowrap; pointer-events: none; }
+
+/* 13/12/2026 (revue des écrans) : la question suivante glisse depuis la droite, le score grossit pendant qu'il défile */
+#app.qz-in > *:not(.top):not(.tabs):not(.qz-etapes):not(.qz-q) { animation: qz-glisse .32s cubic-bezier(.2, .8, .2, 1) both; }
+/* La nébuleuse reste en place : seules la question, la carte et les réponses glissent */
+#app.qz-in .qz-q .qz-tete, #app.qz-in .qz-q .qz-cadre, #app.qz-in .qz-q .qz-duo, #app.qz-in .qz-q .qz-bas { animation: qz-glisse .34s cubic-bezier(.2, .8, .2, 1) both; }
+#app.qz-in .qz-q .qz-cadre, #app.qz-in .qz-q .qz-duo { animation-delay: .03s; }
+#app.qz-in .qz-q .qz-bas { animation-delay: .07s; }
+/* Passage à la question suivante : la carte finit son tour (quart de tour commencé dans suivante()) */
+.qz-q .qz-scene { perspective: 900px; }
+#app.qz-in.qz-flip .qz-q .qz-cadre { animation: qz-tourne .26s cubic-bezier(.1, .5, .3, 1) both; }
+@keyframes qz-tourne { from { transform: rotateY(-90deg); } to { transform: none; } }
+#app.qz-in > *:not(.top):not(.tabs):nth-child(3) { animation-delay: .04s; }
+#app.qz-in > *:not(.top):not(.tabs):nth-child(4) { animation-delay: .08s; }
+@keyframes qz-glisse { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+.qz-score { transition: transform .2s ease-out, background-color .2s; }
+.qz-score.qz-score-on { transform: scale(1.18); background: color-mix(in srgb, var(--gain) 18%, var(--surface)); color: var(--gain); }
+@media (prefers-reduced-motion: reduce) { #app.qz-in > *, #app.qz-in .qz-q * { animation: none !important; } .qz-q .qz-scene { transition: none; } }
+
+/* Niveaux de connaissance (13/12/2026) : 5 ronds reliés, étoiles dessous */
+.qz-nv-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.qz-nvs { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 14px; }
+.qz-nvs::before { content: ''; position: absolute; left: 10%; right: 10%; top: 19px; height: 2px; background: var(--line); }
+.qz-nv { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.qz-nv:disabled { cursor: default; }
+.qz-nv .r { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 16px var(--sans); background: var(--surface); border: 2px solid var(--line); color: var(--muted); }
+.qz-nv.fait .r { background: var(--gain); border-color: var(--gain); color: #fff; }
+:root[data-theme="dark"] .qz-nv.fait .r { color: #0d1f15; }
+.qz-nv.libre .r { color: var(--ink); }
+.qz-nv.ici .r { border-color: var(--gain); color: var(--gain); box-shadow: 0 0 0 4px color-mix(in srgb, var(--gain) 18%, transparent); }
+.qz-nv .e { font-size: 12px; color: var(--muted); line-height: 1; height: 13px; white-space: nowrap; }
+.qz-nv.ici .e { color: var(--gain); font-weight: 600; }
+.qz-nv .e i, .qz-nv-gain .et i { font-style: normal; color: var(--line); }
+.qz-nv .e i.on, .qz-nv-gain .et i.on { color: #d6a72c; }
+.qz-nv-info { display: flex; flex-direction: column; gap: 2px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.qz-nv-pts { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.qz-nv-pts .small { flex: 1; margin: 0; }
+.qz-nv-pts .btn { flex: none; }
+.qz-nv-pts a.small { flex: none; color: var(--ink); font-weight: 600; }
+.qz-nv-pts .b { display: flex; flex: none; }
+.qz-nv-pts.fin { border-top: 0; padding-top: 0; }
+.qz-nv-gain { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.qz-nv-gain .et { font-size: 22px; letter-spacing: 2px; }
+.qz-nv.fait.ici .r { color: #fff; }
+:root[data-theme="dark"] .qz-nv.fait.ici .r { color: #0d1f15; }
+
+/* Bandeau du défi du jour (13/12/2026) : nébuleuse en haut du bloc, comme les écrans vides */
+.qz-defi-b { padding: 0; overflow: hidden; }
+.qz-defi-tx { padding: 14px 16px 16px; }
+.qz-ban { position: relative; height: 150px; background: #0d0b1e url(pages-nebuleuse.webp) center / cover; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.qz-ban-b { display: flex; align-items: center; gap: 18px; }
+.qz-bc { position: relative; width: 86px; aspect-ratio: 63 / 88; border-radius: 6px; overflow: hidden; transform: rotate(-6deg); box-shadow: 0 14px 26px -10px rgba(0,0,0,.7); }
+.qz-bc .cimg { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
+.qz-bc .cimg img { width: 100%; height: 100%; object-fit: cover; }
+.qz-bc .qz-bande { font-size: 13px; }
+.qz-bopts { display: block; width: 168px; background: var(--surface); border-radius: 10px; overflow: hidden; box-shadow: 0 14px 26px -12px rgba(0,0,0,.6); }
+.qz-bopts i { font-style: normal; display: flex; align-items: center; gap: 7px; height: 27px; padding: 0 9px; font: 600 11px var(--sans); color: var(--ink); white-space: nowrap; overflow: hidden; }
+.qz-bopts i + i { border-top: 1px solid var(--line); }
+.qz-bopts i b { flex: none; width: 15px; height: 15px; border-radius: 50%; border: 1.2px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 8px; color: var(--muted); }
+.qz-bopts i.ok { background: color-mix(in srgb, var(--gain) 13%, var(--surface)); color: var(--gain); }
+.qz-bopts i.ok b { background: var(--gain); border-color: var(--gain); color: #fff; }
+.qz-ban-score { position: absolute; right: 12px; bottom: 10px; height: 30px; padding: 0 12px; border-radius: var(--r-pill); background: var(--gain); color: #fff; font: 700 14px var(--sans); display: flex; align-items: center; }
+@media (min-width: 900px) { .qz-q .qz-scene { justify-content: center; padding: 28px; } }

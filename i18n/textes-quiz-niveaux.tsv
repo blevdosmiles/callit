@@ -1,0 +1,47 @@
+fr	en	de	es	it
+Les bases	The basics	Die Grundlagen	Lo básico	Le basi
+Années et cotes	Years and values	Jahre und Werte	Años y valores	Anni e valori
+Les sets	Sets	Die Sets	Las colecciones	I set
+De quel set vient la carte	Which set the card is from	Aus welchem Set die Karte stammt	De qué colección es la carta	Da quale set viene la carta
+Les illustrateurs	Illustrators	Die Illustratoren	Los ilustradores	Gli illustratori
+Qui a dessiné la carte	Who drew the card	Wer die Karte gezeichnet hat	Quién dibujó la carta	Chi ha disegnato la carta
+Les anciennes cartes	Older cards	Ältere Karten	Las cartas antiguas	Le carte vecchie
+Les cartes les plus anciennes du jeu	The game's oldest cards	Die ältesten Karten des Spiels	Las cartas más antiguas del juego	Le carte più vecchie del gioco
+Les numéros	Card numbers	Die Nummern	Los números	I numeri
+Numéro dans le set	Number in the set	Nummer im Set	Número en la colección	Numero nel set
+Niveau {0}	Level {0}	Stufe {0}	Nivel {0}	Livello {0}
+Mes niveaux	My levels	Meine Stufen	Mis niveles	I miei livelli
+{0} étoiles sur 15	{0} of 15 stars	{0} von 15 Sternen	{0} de 15 estrellas	{0} stelle su 15
+{0} étoiles sur 3	{0} of 3 stars	{0} von 3 Sternen	{0} de 3 estrellas	{0} stelle su 3
+À jouer	To play	Zu spielen	Por jugar	Da giocare
+Jouer le niveau {0}	Play level {0}	Stufe {0} spielen	Jugar el nivel {0}	Gioca il livello {0}
+7 sur 10 pour passer, +{0} points de grader par étoile.	7 out of 10 to pass, +{0} grader points per star.	7 von 10 zum Bestehen, +{0} Grader-Punkte pro Stern.	7 de 10 para pasar, +{0} puntos de grader por estrella.	7 su 10 per passare, +{0} punti grader per stella.
+7 sur 10 pour passer au niveau suivant.	7 out of 10 to reach the next level.	7 von 10 für die nächste Stufe.	7 de 10 para pasar al siguiente nivel.	7 su 10 per passare al livello successivo.
+Connecte-toi pour gagner des points de grader.	Sign in to earn grader points.	Melde dich an, um Grader-Punkte zu sammeln.	Inicia sesión para ganar puntos de grader.	Accedi per guadagnare punti grader.
+{0} points de grader gagnés au quiz	{0} grader points earned in the quiz	{0} Grader-Punkte im Quiz gesammelt	{0} puntos de grader ganados en el quiz	{0} punti grader guadagnati nel quiz
+Le quiz t’a rapporté ses {0} points de grader.	The quiz has given you its {0} grader points.	Das Quiz hat dir seine {0} Grader-Punkte gebracht.	El quiz te ha dado sus {0} puntos de grader.	Il quiz ti ha dato i suoi {0} punti grader.
+Mon rang	My rank	Mein Rang	Mi rango	Il mio grado
++1 point de grader dès 7 bonnes, +2 pour un sans-faute.	+1 grader point from 7 right, +2 for a perfect score.	+1 Grader-Punkt ab 7 richtigen, +2 ohne Fehler.	+1 punto de grader desde 7 aciertos, +2 sin fallos.	+1 punto grader da 7 giuste, +2 senza errori.
+Pas assez de cartes pour ce niveau.	Not enough cards for this level.	Nicht genug Karten für diese Stufe.	No hay suficientes cartas para este nivel.	Non ci sono abbastanza carte per questo livello.
+Calcul des points…	Counting points…	Punkte werden berechnet…	Calculando puntos…	Calcolo dei punti…
+Partie jouée hors connexion : pas de points de grader.	Played offline: no grader points.	Offline gespielt: keine Grader-Punkte.	Partida sin conexión: sin puntos de grader.	Partita giocata offline: nessun punto grader.
+Tu as déjà joué 3 fois ce niveau aujourd’hui : cette partie ne rapporte pas de points.	You've already played this level 3 times today: this game earns no points.	Du hast diese Stufe heute schon 3-mal gespielt: Dieses Spiel bringt keine Punkte.	Ya has jugado este nivel 3 veces hoy: esta partida no da puntos.	Hai già giocato questo livello 3 volte oggi: questa partita non dà punti.
+Défi déjà compté aujourd’hui.	Challenge already counted today.	Herausforderung heute schon gezählt.	Reto ya contado hoy.	Sfida già contata oggi.
+Partie trop rapide : pas de points de grader.	Game too fast: no grader points.	Spiel zu schnell: keine Grader-Punkte.	Partida demasiado rápida: sin puntos de grader.	Partita troppo veloce: nessun punto grader.
++{0} points de grader	+{0} grader points	+{0} Grader-Punkte	+{0} puntos de grader	+{0} punti grader
+{0} points pour {1}	{0} points to {1}	{0} Punkte bis {1}	{0} puntos para {1}	{0} punti per {1}
+Le quiz t’a déjà rapporté ses {0} points de grader. Pour monter plus haut, pointe des défauts sur les analyses partagées.	The quiz has already given you its {0} grader points. To climb higher, point out flaws on shared checks.	Das Quiz hat dir schon seine {0} Grader-Punkte gebracht. Um höher zu steigen, markiere Mängel in geteilten Analysen.	El quiz ya te ha dado sus {0} puntos de grader. Para subir más, señala defectos en los análisis compartidos.	Il quiz ti ha già dato i suoi {0} punti grader. Per salire di più, segnala difetti nelle analisi condivise.
+Pas de nouvelle étoile, pas de nouveaux points.	No new star, no new points.	Kein neuer Stern, keine neuen Punkte.	Sin estrella nueva, sin puntos nuevos.	Nessuna nuova stella, nessun nuovo punto.
+7 bonnes réponses pour gagner des points.	7 right answers to earn points.	7 richtige Antworten, um Punkte zu sammeln.	7 aciertos para ganar puntos.	7 risposte giuste per guadagnare punti.
+7 bonnes réponses pour gagner un point de grader.	7 right answers to earn a grader point.	7 richtige Antworten für einen Grader-Punkt.	7 aciertos para ganar un punto de grader.	7 risposte giuste per guadagnare un punto grader.
+Niveau {0} validé	Level {0} passed	Stufe {0} bestanden	Nivel {0} superado	Livello {0} superato
+Pas encore	Not yet	Noch nicht	Todavía no	Non ancora
+Toutes les étoiles du niveau.	All the stars for this level.	Alle Sterne dieser Stufe.	Todas las estrellas del nivel.	Tutte le stelle del livello.
+10 sur 10 pour la 3e étoile.	10 out of 10 for the 3rd star.	10 von 10 für den 3. Stern.	10 de 10 para la 3.ª estrella.	10 su 10 per la 3ª stella.
+9 sur 10 pour la 2e étoile.	9 out of 10 for the 2nd star.	9 von 10 für den 2. Stern.	9 de 10 para la 2.ª estrella.	9 su 10 per la 2ª stella.
+7 bonnes réponses pour passer au niveau suivant.	7 right answers to reach the next level.	7 richtige Antworten für die nächste Stufe.	7 aciertos para pasar al siguiente nivel.	7 risposte giuste per passare al livello successivo.
+On monte en pointant des défauts justes, confirmés par les autres, et un peu avec le quiz.	You climb by pointing out real flaws confirmed by others, and a little with the quiz.	Man steigt auf, indem man echte, von anderen bestätigte Mängel markiert, und ein wenig mit dem Quiz.	Se sube señalando defectos reales confirmados por otros, y un poco con el quiz.	Si sale segnalando difetti veri confermati dagli altri, e un po' con il quiz.
+À quelle occasion cette carte a-t-elle été distribuée ?	On what occasion was this card given out?	Zu welchem Anlass wurde diese Karte verteilt?	¿En qué ocasión se repartió esta carta?	In quale occasione è stata distribuita questa carta?
+Promos	Promos	Promos	Promos	Promo
+Occasion	Occasion	Anlass	Ocasión	Occasione
+En quelle année cette carte a-t-elle été distribuée ?	In what year was this card given out?	In welchem Jahr wurde diese Karte verteilt?	¿En qué año se repartió esta carta?	In che anno è stata distribuita questa carta?
