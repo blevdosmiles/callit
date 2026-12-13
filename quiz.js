@@ -458,9 +458,16 @@
     if (P.i + 1 >= P.qs.length) return finir();
     // 13/12/2026 (Jérémie : « pas fluide ») : on remonte d'abord en douceur, puis la nouvelle carte et les réponses glissent ;
     // le fond (nébuleuse) reste en place et change de couleur en fondu
-    const go = () => { P.i++; P.t0 = 0; P.choisi = -1; P.sel = -1; precharger(P.i + 1); if (ici()) { draw(); if (!calme()) { app.classList.remove('qz-in'); void app.offsetWidth; app.classList.add('qz-in'); setTimeout(() => app.classList.remove('qz-in'), 450); } } };
+    // 13/12/2026 (Jérémie : « tourner la carte et l'autre apparaît ») : la carte tourne d'un quart de tour, la suivante finit le tour
+    const go = () => { P.i++; P.t0 = 0; P.choisi = -1; P.sel = -1; precharger(P.i + 1); if (ici()) { draw(); if (!calme()) { app.classList.remove('qz-in'); void app.offsetWidth; app.classList.add('qz-in', 'qz-flip'); setTimeout(() => app.classList.remove('qz-in', 'qz-flip'), 450); } } };
     if (P.passe) return; P.passe = true;
-    const fin = () => { P.passe = false; go(); };
+    const fin = () => {
+      const cd = app.querySelector('.qz-q .qz-cadre');
+      if (!cd || calme() || !cd.animate) { P.passe = false; go(); return; }
+      app.querySelectorAll('.qz-q .qz-tete, .qz-q .qz-bas').forEach(e => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, fill: 'forwards' }));
+      const a = cd.animate([{ transform: 'none' }, { transform: 'rotateY(90deg)' }], { duration: 170, easing: 'cubic-bezier(.5, 0, .9, .5)', fill: 'forwards' });
+      a.onfinish = () => { P.passe = false; go(); };
+    };
     if (window.scrollY > 4 && !calme()) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       const t0 = performance.now(), att = () => (window.scrollY <= 2 || performance.now() - t0 > 600 ? fin() : requestAnimationFrame(att)); requestAnimationFrame(att);
