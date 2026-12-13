@@ -342,7 +342,7 @@
     const c = await supa().catch(() => null);
     if (!c || !me) {
       save('retourConnexion', '#/sorties');
-      toast(tr('Crée ton compte gratuit pour être prévenu'));
+      toast(tr('Crée ton compte gratuit pour recevoir une alerte'));
       try { acctVoir = true; } catch (e) { /* ancienne version */ }
       location.hash = '#/reglages'; return;
     }
