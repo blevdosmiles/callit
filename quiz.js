@@ -299,7 +299,7 @@
     "On sent que t’as révisé.",
     "Échauffement réussi.",
     "Ça démarre fort.",
-    "Joli, on sent le collectionneur.",
+    "Joli, ça sent la collection bien rangée.",
     "Pas mal pour un début.",
     "Toi, tu connais tes classiques.",
     "Ça part bien, garde le rythme.",
@@ -308,7 +308,7 @@
     "okRetour": [
     "Voilà, c’est mieux.",
     "Ah, te revoilà.",
-    "Tu t’es réveillé.",
+    "Ah, le réveil a sonné.",
     "Ça va mieux comme ça.",
     "Le retour du boss.",
     "On respire.",
@@ -323,7 +323,7 @@
     "Tu dors avec tes classeurs ?",
     "Même pas besoin de la loupe.",
     "Tu connais ton sujet.",
-    "On sent l’habitué.",
+    "On sent l’habitude.",
     "Ça enchaîne.",
     "Rien ne t’arrête.",
     "Propre, comme une carte sous sleeve.",
@@ -342,7 +342,7 @@
     "Niveau gradé 10."
     ],
     "ok4": [
-    "Tu es tellement chaud que quand tu cliques sur une bonne réponse, ça me brûle.",
+    "Tu es tellement en feu que quand tu cliques sur une bonne réponse, ça me brûle.",
     "{0} d’affilée. Laisse un peu de cartes aux autres.",
     "{0} de suite. Je vais vérifier tes poches.",
     "Arrête, tu vas casser le quiz.",
@@ -377,14 +377,14 @@
     ],
     "koChute": [
     "Aïe.",
-    "Tu étais si bien parti…",
+    "C’était si bien parti…",
     "Même un PSA 1 a ses fans.",
     "Celle-là n’était pas dans ton classeur.",
-    "Ça arrive aux meilleurs.",
+    "Ça arrive même aux légendes.",
     "Petite rayure sur le score.",
     "La série s’arrête là.",
     "Celle-là, tu ne l’as pas vue venir.",
-    "Un peu trop confiant ?",
+    "Un peu trop de confiance ?",
     "On dira que c’était un test."
     ],
     "ko2": [
@@ -400,7 +400,7 @@
     "Respire, ça va revenir."
     ],
     "ko3": [
-    "T’es sûr que tu y connais quelque chose à {1} ?",
+    "Tu y connais vraiment quelque chose à {1} ?",
     "On va dire que tu fais exprès.",
     "{0} d’affilée. Tu joues les yeux fermés ?",
     "Tu as prêté ton téléphone à ton petit frère ?",
@@ -725,7 +725,7 @@
   }
 
   // Fin de partie : une réaction et une phrase selon le nombre de bonnes réponses (sur 10).
-  const FIN = [[10, ["chevre-couronne", "lion-en-feu"], ["Sans faute. Je n'ai rien à ajouter, à part : respect.", "10 sur 10. Tu as appris les cartes par cœur ou quoi ?", "Perfect. Envoie ton score, il faut que tout le monde voie ça."]], [8, ["chien-fier", "bouledogue-cool"], ["Gros score. Le perfect, c'est pour demain.", "Pas loin du sans-faute. Tu sens que ça chauffe ?", "Expert validé. Ou presque."]], [6, ["capybara-stonks", "chat-cool"], ["Plus de bonnes que de ratées, on prend.", "Pas mal du tout. Encore un effort et tu fais peur.", "Solide. Ton classeur peut être fier de toi."]], [4, ["chat-tout-va-bien", "lama-blase"], ["Moitié-moitié. Le verre est à moitié plein, non ?", "Ça passe juste. Demain on vise plus haut.", "Pas ouf, pas nul. Le juste milieu."]], [2, ["chat-pleure-pouce", "panda-cache"], ["Aïe. On va dire que c'était un échauffement.", "Dur. Ressors tes classeurs et révise un peu.", "T'as de la chance que je ne puisse pas partager ton résultat pour faire rire tes potes."]], [0, ["raton-poubelle", "poisson-vide"], ["Tu es sûr de connaître {0} ?", "Bon. On efface tout et on recommence demain ?", "Même en répondant au hasard, tu faisais mieux."]]];
+  const FIN = [[10, ["chevre-couronne", "lion-en-feu"], ["Sans faute. Je n'ai rien à ajouter, à part : respect.", "10 sur 10. Tu as appris les cartes par cœur ou quoi ?", "Perfect. Envoie ton score, il faut que tout le monde voie ça."]], [8, ["chien-fier", "bouledogue-cool"], ["Gros score. Le perfect, c'est pour demain.", "Pas loin du sans-faute. Tu sens que ça chauffe ?", "Niveau expert validé. Ou presque."]], [6, ["capybara-stonks", "chat-cool"], ["Plus de bonnes que de ratées, on prend.", "Pas mal du tout. Encore un effort et tu fais peur.", "Solide. Ton classeur peut être fier de toi."]], [4, ["chat-tout-va-bien", "lama-blase"], ["Moitié-moitié. Le verre est à moitié plein, non ?", "Ça passe juste. Demain on vise plus haut.", "Pas ouf, pas nul. Le juste milieu."]], [2, ["chat-pleure-pouce", "panda-cache"], ["Aïe. On va dire que c'était un échauffement.", "Dur. Ressors tes classeurs et révise un peu.", "T'as de la chance que je ne puisse pas partager ton résultat pour faire rire tes potes."]], [0, ["raton-poubelle", "poisson-vide"], ["{0}, tu connais vraiment ?", "Bon. On efface tout et on recommence demain ?", "Même en répondant au hasard, tu faisais mieux."]]];
   function finDePartie(res) {
     const sur10 = Math.round(res.bonnes * 10 / Math.max(1, res.n));
     const [, imgs, L] = FIN.find(f => sur10 >= f[0]);
