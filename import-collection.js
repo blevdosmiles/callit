@@ -242,13 +242,35 @@
     return null;
   }
 
+  /* ---------- Produits scellés : retrouvés dans notre catalogue (Mes scellés) ---------- */
+  // 13/12/2026, Jérémie : « pourquoi 4 produits scellés pas reconnus alors qu'on les a ? ». PriceCharting écrit
+  // « Elite Trainer Box » + set « Pokemon Chaos Rising » ; Cardmarket « Chaos Rising Elite Trainer Box ».
+  const catalogue = () => (PKM && typeof SEALED !== 'undefined' && SEALED ? SEALED : null);
+  const motsScelle = t => norm(String(t || '').replace(/pok[eé]mon\s+center/ig, ' pokemoncenter ').replace(/\betb\b/ig, ' elite trainer box ')).replace(/[^a-z0-9]+/g, ' ')
+    .split(' ').filter(w => w && !/^(pokemon|tcg|the|of|and|x|en|english|sealed)$/.test(w));
+  function trouverScelle(l) {
+    const S = catalogue(); if (!S) return null;
+    const set = motsScelle(String(l.set || '').replace(/^pok[eé]mon\s+/i, '')), nom = motsScelle(l.nom);
+    const voulu = new Set(set.concat(nom)); if (voulu.size < 2) return null;
+    let best = null, bs = -1e9;
+    for (const x of S.items) {
+      if (x.asia) continue;
+      const w = motsScelle(x.name); if (set.length && !set.every(m => w.includes(m))) continue;
+      const pris = w.filter(m => voulu.has(m)).length, enTrop = w.length - pris, manque = [...voulu].filter(m => !w.includes(m)).length;
+      if (pris < 2) continue;
+      const sc = pris * 2 - enTrop * 1.5 - manque;
+      if (sc > bs) { bs = sc; best = x; }
+    }
+    return best && bs > 0 ? best : null;
+  }
+
   /* ---------- L'état de l'import en cours ---------- */
   let E = null; // { etape, source, fichier, nom, rangs, tete, m, lignes, res, rangement, sansTete }
   const reset = () => { E = { etape: 'source', rangement: 'classeur' }; };
   function analyser() {
-    const ix = indexer(); const res = { ok: [], doute: [], absent: [], scelles: [] };
+    const ix = indexer(); const res = { ok: [], doute: [], absent: [], scelles: [], produits: [] };
     E.lignes.forEach((l, i) => {
-      if (!l.num && !l.cm && SCELLE.test(l.nom)) { res.scelles.push(l); return; }
+      if (!l.num && !l.cm && SCELLE.test(l.nom)) { const p = trouverScelle(l); (p ? res.produits : res.scelles).push(p ? { l, p } : l); return; }
       const r = trouver(l, ix);
       if (!r) { res.absent.push(l); return; }
       const x = { i, l, c: r.c, autres: r.autres || [], choix: r.c };
@@ -258,6 +280,7 @@
   }
   const retenues = () => E.res.ok.concat(E.res.doute).filter(x => x.choix);
   const nbCartes = xs => xs.reduce((s, x) => s + (x.l.qte || 1), 0);
+  const nbProduits = () => nbCartes((E.res && E.res.produits) || []);
   function valeur(xs) {
     let v = 0;
     for (const x of xs) { const o = ownValue({ key: x.choix.key, lang: langueDe(x.l.langue) || (ANGLAIS.has(E.source) && x.choix.set.reg === 'en' ? 'en' : prefLang(x.choix)), cond: etatDe(x.l.etat, x.l.note).cond }, x.choix); if (o && o.u) v += o.u * (x.l.qte || 1); }
@@ -319,7 +342,7 @@
   const ANGLAIS = new Set(['PriceCharting', 'Collectr', 'TCGplayer', 'Dex', 'ManaBox']);
   /* ---------- Importer ---------- */
   function importer() {
-    const xs = retenues(); if (!xs.length) return;
+    const xs = retenues(), prods = E.res.produits || []; if (!xs.length && !prods.length) return;
     const id = 'i' + Date.now().toString(36), avant = new Set(collection.map(x => String(x.id)));
     const nouveaux = [];
     xs.forEach((x, k) => {
@@ -330,6 +353,15 @@
       avant.add(it.id); collection.push(it); nouveaux.push({ it, c });
     });
     saveCol(); if (typeof recordHistory === 'function') recordHistory();
+    // produits scellés : dans Mes scellés (pas dans un classeur)
+    if (prods.length && typeof sealedCol !== 'undefined') {
+      prods.forEach((x, k) => {
+        const paye = parseFloat(String(x.l.paye || '').replace(/[^\d.,-]/g, '').replace(',', '.'));
+        const lg = langueDe(x.l.langue) || (ANGLAIS.has(E.source) ? 'en' : (typeof S !== 'undefined' && S.nameLang && sealedLangs(x.p).includes(S.nameLang) ? S.nameLang : 'en'));
+        sealedCol.push({ id: (Date.now() + 5000 + k).toString(36) + Math.random().toString(36).slice(2, 6), pid: x.p.id, lang: lg, qty: Math.max(1, x.l.qte || 1), paid: paye > 0 ? paye : null, cur: userCur(), date: aujourdhui(), imp: id });
+      });
+      saveSealed();
+    }
     // ranger
     const cls = [], CC = window.CallItClasseurs;
     if (CC && CC.creer && E.rangement !== 'col') {
@@ -349,15 +381,16 @@
     }
     const liste = imports(); liste.unshift({ id, nom: E.nom || T('Mon import'), date: aujourdhui(), n: nbCartes(xs), lignes: nouveaux.length, src: E.source || '', cls });
     try { localStorage.setItem(cleImports(), JSON.stringify(liste.slice(0, 30))); } catch (er) { /* la liste sert seulement à annuler */ }
-    const n = nbCartes(xs), nom = E.nom; reset();
-    toast(T('{0} cartes importées dans « {1} »', n, nom));
-    location.hash = cls.length === 1 ? '#/classeurs/' + cls[0] : cls.length ? '#/classeurs' : '#/collection';
+    const n = nbCartes(xs), np = nbProduits(), nom = E.nom; reset();
+    toast(np ? T('{0} cartes et {1} produits scellés importés dans « {2} »', n, np, nom) : T('{0} cartes importées dans « {1} »', n, nom));
+    location.hash = !xs.length && np ? '#/collection' : cls.length === 1 ? '#/classeurs/' + cls[0] : cls.length ? '#/classeurs' : '#/collection';
   }
   function imports() { try { const l = JSON.parse(localStorage.getItem(cleImports()) || '[]'); return Array.isArray(l) ? l.filter(x => x && /^i[0-9a-z]+$/.test(x.id)) : []; } catch (er) { return []; } }
   function annuler(id) {
     const l = imports(), im = l.find(x => x.id === id); if (!im) return;
-    const n = collection.filter(it => it.imp === id).length;
-    ask(T('Retirer les {0} cartes de « {1} » de ta collection ?', n, im.nom), T('Annuler l’import'), () => {
+    const n = collection.filter(it => it.imp === id).length, ns = typeof sealedCol !== 'undefined' ? sealedCol.filter(it => it.imp === id).length : 0;
+    ask(ns ? T('Retirer les {0} cartes et {1} produits scellés de « {2} » de ta collection ?', n, ns, im.nom) : T('Retirer les {0} cartes de « {1} » de ta collection ?', n, im.nom), T('Annuler l’import'), () => {
+      if (ns) { for (let i = sealedCol.length - 1; i >= 0; i--) if (sealedCol[i].imp === id) { if (typeof markDeleted === 'function') markDeleted(sealedCol[i].id, 'sealed'); sealedCol.splice(i, 1); } saveSealed(); }
       for (let i = collection.length - 1; i >= 0; i--) if (collection[i].imp === id) { if (typeof markDeleted === 'function') markDeleted(collection[i].id, 'card'); collection.splice(i, 1); }
       saveCol(); if (typeof recordHistory === 'function') recordHistory();
       if (im.cls && im.cls.length && window.CallItClasseurs && CallItClasseurs.supprimer) CallItClasseurs.supprimer(im.cls);
@@ -422,21 +455,23 @@
   const vignette = (c, on, i, j) => `<button type="button" class="ic-prop${on ? ' on' : ''}" data-ic="choisir" data-i="${i}" data-j="${j}" aria-pressed="${on}" title="${e(setName(c.set) + ' · ' + numLabel(c))}">${cimg(c)}</button>`;
   function vueVerif() {
     const r = E.res, xs = retenues(), n = nbCartes(xs), total = E.lignes.length, v = valeur(xs);
-    const pct = total ? Math.round(100 * (r.ok.length + r.doute.length) / total) : 0;
+    const pct = total ? Math.round(100 * (r.ok.length + r.doute.length + r.produits.length) / total) : 0;
+    const prods = r.produits.length ? `<h2 class="ic-h">${e(T('Produits scellés'))} <span class="sub">${e(T('ils vont dans Mes scellés'))}</span></h2>
+      <div class="ic-bloc">${r.produits.map(x => `<div class="ic-l"><span class="ic-t"><b>${e(x.p.name)}</b><span class="sub">${e([x.l.nom, x.l.set].filter(Boolean).join(' · '))}</span></span><span class="sub">${e((x.l.qte || 1) + ' ×')}</span></div>`).join('')}</div>` : '';
     const doute = r.doute.length ? `<h2 class="ic-h">${e(T('À vérifier'))} <span class="sub">${e(T('la plus probable est choisie, touche une autre pour changer'))}</span></h2>
       <div class="ic-bloc">${r.doute.slice(0, E.tout ? 400 : 12).map((x, i) => { const cs = [x.c].concat(x.autres); return `<div class="ic-l ic-col"><div class="ic-t"><b>${e(x.l.nom)}${x.l.num ? ' · ' + e(x.l.num) : ''}${x.l.set ? ' · ' + e(x.l.set) : ''}</b><span class="sub">${e(T('Laquelle as-tu ?'))} ${e(setName(x.choix.set))} · ${e(numLabel(x.choix))}</span></div><div class="ic-props">${cs.map((c, j) => vignette(c, c === x.choix, r.doute.indexOf(x), j)).join('')}<button type="button" class="ic-prop ic-aucune${x.choix ? '' : ' on'}" data-ic="aucune" data-i="${r.doute.indexOf(x)}" aria-pressed="${!x.choix}">${e(T('Aucune'))}</button></div></div>`; }).join('')}
       ${r.doute.length > 12 && !E.tout ? `<div class="ic-l"><button type="button" class="lien" data-ic="tout">${e(T('Voir les {0} cartes à vérifier', r.doute.length))}</button></div>` : ''}</div>` : '';
     const absents = r.absent.length || r.scelles.length ? `<h2 class="ic-h">${e(T('Pas ajoutées'))}</h2><div class="ic-bloc">
       ${r.absent.length ? `<div class="ic-l ic-col"><div class="ic-t"><b>${e(T(r.absent.length === 1 ? '1 carte pas trouvée dans notre base' : '{0} cartes pas trouvées dans notre base', r.absent.length))}</b><span class="sub">${e(r.absent.slice(0, 6).map(l => [l.nom, l.num, l.set].filter(Boolean).join(' ')).join(' · '))}${r.absent.length > 6 ? ' …' : ''}</span></div></div>` : ''}
-      ${r.scelles.length ? `<div class="ic-l ic-col"><div class="ic-t"><b>${e(T(r.scelles.length === 1 ? '1 produit scellé' : '{0} produits scellés', r.scelles.length))}</b><span class="sub">${e(r.scelles.slice(0, 4).map(l => [l.nom, l.set].filter(Boolean).join(' · ')).join(' / '))} · ${e(T('à ajouter dans Mes scellés'))}</span></div></div>` : ''}</div>` : '';
+      ${r.scelles.length ? `<div class="ic-l ic-col"><div class="ic-t"><b>${e(T(r.scelles.length === 1 ? '1 produit scellé' : '{0} produits scellés', r.scelles.length))}</b><span class="sub">${e(r.scelles.slice(0, 4).map(l => [l.nom, l.set].filter(Boolean).join(' · ')).join(' / '))} · ${e(T('pas trouvés dans notre catalogue'))}</span></div></div>` : ''}</div>` : '';
     return `<div class="pad ic">
-      <div class="ic-bloc ic-resume"><div><b class="ic-gros">${e(T(n === 1 ? '1 carte reconnue' : '{0} cartes reconnues', n))}</b> <span class="sub">${e(T('{0} lignes sur {1}', r.ok.length + r.doute.length, total))}${v ? ' · ' + e(T('valeur {0}', moneyR(v, userCur()))) : ''}</span></div>
+      <div class="ic-bloc ic-resume"><div><b class="ic-gros">${e(T(n === 1 ? '1 carte reconnue' : '{0} cartes reconnues', n))}</b> <span class="sub">${e(T('{0} lignes sur {1}', r.ok.length + r.doute.length + r.produits.length, total))}${r.produits.length ? ' · ' + e(T(nbProduits() === 1 ? '+ 1 produit scellé' : '+ {0} produits scellés', nbProduits())) : ''}${v ? ' · ' + e(T('valeur {0}', moneyR(v, userCur()))) : ''}</span></div>
         <div class="ic-barre" aria-hidden="true"><i style="width:${pct}%"></i></div>
         ${r.doute.length ? `<span class="sub"><b class="ic-att">${e(T('{0} à vérifier', r.doute.length))}</b> : ${e(T('plusieurs cartes possibles.'))}</span>` : `<span class="sub">${e(T('Tout est clair.'))}</span>`}</div>
-      ${doute}${absents}
+      ${doute}${prods}${absents}
       <p class="sub ic-note">${e(T('Rien n’est encore ajouté : tu choisis où ranger ces cartes juste après.'))}</p>
     </div>
-    <div class="mc-pied ic-pied"><button type="button" class="lien" data-ic="retour-nom">${e(T('Retour'))}</button><button type="button" class="btn primary" data-ic="ranger"${xs.length ? '' : ' disabled'}>${e(T('Continuer'))}</button></div>`;
+    <div class="mc-pied ic-pied"><button type="button" class="lien" data-ic="retour-nom">${e(T('Retour'))}</button><button type="button" class="btn primary" data-ic="ranger"${xs.length || r.produits.length ? '' : ' disabled'}>${e(T('Continuer'))}</button></div>`;
   }
   function vueRanger() {
     const xs = retenues(), n = nbCartes(xs), CC = window.CallItClasseurs, libres = CC && CC.libres ? CC.libres() : 0;
@@ -453,7 +488,7 @@
         ${opt('sets', 'Triées par set dans des classeurs', e(T(sets.length === 1 ? 'Un classeur pour ce set, rangé par numéro.' : 'Un classeur par set ({0} sets), rangé par numéro.', sets.length)) + (libres && sets.length > libres ? ' · ' + e(T('les plus petits ensemble dans « Autres sets »')) : '') + plein, `<span class="ic-minis">${parSet}</span>`, !libres)}
         ${opt('col', 'Seulement dans ma collection', e(T('Sans classeur. Tu pourras en faire plus tard.')))}
       </div>
-      <p class="sub ic-note">${e(T('Tu peux annuler cet import en entier depuis le menu ⋯ de Ma collection.'))}</p>
+      <p class="sub ic-note">${nbProduits() ? e(T(nbProduits() === 1 ? 'Le produit scellé va dans Mes scellés.' : 'Les {0} produits scellés vont dans Mes scellés.', nbProduits())) + ' ' : ''}${e(T('Tu peux annuler cet import en entier depuis le menu ⋯ de Ma collection.'))}</p>
     </div>
     <div class="mc-pied ic-pied"><button type="button" class="lien" data-ic="retour-verif">${e(T('Retour'))}</button><span class="ic-pied-d"><span class="sub">${e(T(n === 1 ? '1 carte' : '{0} cartes', n))}</span><button type="button" class="btn primary" data-ic="importer">${e(T('Importer'))}</button></span></div>`;
   }
@@ -482,7 +517,10 @@
       lireNom(); if (!E.nom) { toast(T('Donne un nom à cet import.')); return; }
       if (E.rangs) E.lignes = versLignes(E.rangs, E.m);
       if (!E.lignes || !E.lignes.length) { toast(T('Aucune carte lue. Vérifie la colonne du nom.')); return; }
-      const t0 = performance.now(); analyser(); E.ms = Math.round(performance.now() - t0); E.etape = 'verif'; E.tout = false; rendre(); return;
+      const go = () => { const t0 = performance.now(); analyser(); E.ms = Math.round(performance.now() - t0); E.etape = 'verif'; E.tout = false; rendre(); };
+      const veutCatalogue = PKM && typeof loadSealed === 'function' && !catalogue() && E.lignes.some(l => !l.num && !l.cm && SCELLE.test(l.nom));
+      if (veutCatalogue) { t.disabled = true; Promise.resolve(loadSealed()).catch(() => null).then(go); } else go();
+      return;
     }
     if (a === 'choisir') { const x = E.res.doute[+t.dataset.i]; if (x) { x.choix = [x.c].concat(x.autres)[+t.dataset.j] || x.c; const y = scrollY; render(); scrollTo(0, y); } return; }
     if (a === 'aucune') { const x = E.res.doute[+t.dataset.i]; if (x) { x.choix = null; const y = scrollY; render(); scrollTo(0, y); } return; }
@@ -509,7 +547,8 @@
 
   // Les imports déjà faits (menu ⋯ de Ma collection) : nom, nombre de cartes, « Annuler l'import »
   function listeImports() {
-    const l = imports().filter(im => collection.some(it => it.imp === im.id)); if (!l.length) return '';
+    const aImp = im => collection.some(it => it.imp === im.id) || (typeof sealedCol !== 'undefined' && sealedCol.some(it => it.imp === im.id));
+    const l = imports().filter(aImp); if (!l.length) return '';
     return `<div class="ic-faits">${l.slice(0, 5).map(im => `<div class="ic-fait"><span class="ic-t"><b>${e(im.nom)}</b><span class="sub">${e(T('{0} cartes · le {1}', collection.filter(it => it.imp === im.id).reduce((s, it) => s + (it.qty || 1), 0), im.date.split('-').reverse().slice(0, 2).join('/')))}</span></span><button type="button" class="lien" data-icx="${e(im.id)}">${e(T('Annuler l’import'))}</button></div>`).join('')}</div>`;
   }
   document.addEventListener('click', ev => { const t = ev.target.closest('[data-icx]'); if (t) { const d = t.closest('dialog'); if (d) d.close(); annuler(t.dataset.icx); } const x = ev.target.closest('[data-act="export-csv"]'); if (x) exporterCSV(); if (ev.target.closest('[data-act="import-nouveau"]')) reset(); });
