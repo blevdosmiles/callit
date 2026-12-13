@@ -669,7 +669,16 @@
     const G = geo(); if (!G || !RD.img) return; padShow();
     const cv = document.getElementById('rdcv'), r = fit(cv), ctx = cv.getContext('2d');
     ctx.setTransform(r, 0, 0, r, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, G.vw, G.vh); ctx.save(); paint(ctx, G); ctx.restore();
-    const C = coinsEcran(G), fr = document.getElementById('rdframe');
+    const C0 = coinsEcran(G), fr = document.getElementById('rdframe');
+    // Photo qui arrive (13/12/2026) : le cadre part du tour de la photo et se resserre sur la carte, d'un seul mouvement doux
+    let C = C0;
+    if (RD.arrive) {
+      const v = Math.max(0, Math.min(1, (performance.now() - RD.arrive) / 520)), e = 1 - Math.pow(1 - v, 3), m = 10;
+      const B = [[m, m], [G.vw - m, m], [G.vw - m, G.vh - m], [m, G.vh - m]];
+      C = C0.map((p, i) => [B[i][0] + (p[0] - B[i][0]) * e, B[i][1] + (p[1] - B[i][1]) * e]);
+      fr.style.setProperty('--rd-a', e.toFixed(3));
+      if (v < 1) requestAnimationFrame(() => { if (RD.arrive && RD.open) refresh(); }); else { RD.arrive = 0; fr.style.removeProperty('--rd-a'); }
+    }
     fr.querySelectorAll('.rd-h').forEach(h => { const p = C[+h.dataset.i]; h.setAttribute('transform', `translate(${p[0]} ${p[1]})`); h.classList.toggle('on', !!(CD && CD.i === +h.dataset.i) || RD.hl === +h.dataset.i); h.classList.toggle('lk', RD.lock.has(+h.dataset.i)); });
     fr.querySelectorAll('.rd-e').forEach(h => { const i = +h.dataset.e, a = C[i], b = C[(i + 1) % 4], ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
       h.setAttribute('transform', `translate(${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2}) rotate(${ang})`); h.classList.toggle('on', !!(CD && CD.e === i));
@@ -679,8 +688,8 @@
     document.querySelectorAll('canvas.rd-loupe').forEach(el => {
       const i = +el.dataset.i, rr = fit(el), lw = el.clientWidth, lh = el.clientHeight, c = el.getContext('2d');
       c.setTransform(rr, 0, 0, rr, 0, 0); c.fillStyle = '#000'; c.fillRect(0, 0, lw, lh);
-      c.save(); c.translate(lw / 2, lh / 2); c.scale(LZ, LZ); c.translate(-C[i][0], -C[i][1]); paint(c, G); c.restore();
-      const P = C[(i + 3) % 4], N2 = C[(i + 1) % 4], L = p => [lw / 2 + (p[0] - C[i][0]) * LZ, lh / 2 + (p[1] - C[i][1]) * LZ]; // l'angle du cadre
+      c.save(); c.translate(lw / 2, lh / 2); c.scale(LZ, LZ); c.translate(-C0[i][0], -C0[i][1]); paint(c, G); c.restore();
+      const P = C0[(i + 3) % 4], N2 = C0[(i + 1) % 4], L = p => [lw / 2 + (p[0] - C0[i][0]) * LZ, lh / 2 + (p[1] - C0[i][1]) * LZ]; // l'angle du cadre
       c.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--gain').trim() || '#0a7a44'; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(...L(P)); c.arcTo(lw / 2, lh / 2, ...L(N2), G.fw * 0.05 * LZ); c.lineTo(...L(N2)); c.stroke();
     });
     const sl = document.getElementById('rdangle'), deg = -FR.a * 180 / Math.PI; if (sl && document.activeElement !== sl) sl.value = Math.round(deg * 10);
@@ -744,7 +753,7 @@
   function downReel(e) {
     if (!RD.open || !e.target.closest) return;
     const onView = e.target.closest('#rdview'), lp = e.target.closest('canvas.rd-loupe'); if (!onView && !lp) return;
-    push('c'); RD.main = true;
+    RD.arrive = 0; push('c'); RD.main = true;
     // Un coin verrouillé : la photo ne glisse plus (sinon tous les coins bougeraient avec elle), le doigt fait défiler la page
     if (onView && RD.lock.size && !coinPres(e)) return;
     e.preventDefault();
@@ -908,7 +917,7 @@
       app.innerHTML = view(); document.title = 'Centrage · CallIt!';
       refresh();
       // Photo qui arrive : le cadre vert se pose en douceur sur la carte (13/12/2026)
-      if (RD.reperage) { RD.reperage = null; const fr = document.getElementById('rdframe'); if (fr) fr.classList.add('arrive'); }
+      if (RD.reperage) { RD.reperage = null; if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { RD.arrive = performance.now() + 120; refresh(); } }
       return;
     }
     if (route() !== 'centrage') RD.open = false;

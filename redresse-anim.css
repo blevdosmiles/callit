@@ -14,14 +14,12 @@
 @keyframes trV { from { scale: 1 0; opacity: 0; } to { scale: 1 1; opacity: 1; } }
 @keyframes trH { from { scale: 0 1; opacity: 0; } to { scale: 1 1; opacity: 1; } }
 @keyframes trF { from { opacity: 0; } to { opacity: 1; } }
-/* Le cadre vert se pose en douceur sur la carte à l'arrivée de la photo */
-.rd-frame.arrive .rd-fr { animation: rdPose .5s cubic-bezier(.2, .8, .2, 1) both; transform-box: view-box; transform-origin: center; }
-.rd-frame.arrive .rd-dim { animation: rdDim .5s ease both; }
-.rd-frame.arrive .rd-hs, .rd-frame.arrive .rd-es { animation: rdDim .35s ease .3s both; }
-@keyframes rdPose { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
-@keyframes rdDim { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .rd-frame.arrive *, #ctrwrap.traits-in * { animation: none !important; } }
+/* Photo qui arrive : le voile autour de la carte et les poignées suivent le cadre qui se resserre (--rd-a de 0 à 1) */
+.rd-frame .rd-dim { opacity: var(--rd-a, 1); }
+.rd-frame .rd-hs, .rd-frame .rd-es { opacity: calc(var(--rd-a, 1) * 1.6 - .6); }
 /* Pendant le vol, le reste du calage se fait discret */
 .rda-on .rd-crow, .rda-on .rd-cal ~ * { opacity: .35; transition: opacity .2s ease; }
 .rd-state.warn { background: color-mix(in srgb, #f2b84b 18%, transparent); color: #a86a00; }
 :root[data-theme="dark"] .rd-state.warn { color: #f2b84b; }
+.rda-svg { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rda-trait { fill: none; stroke: #4cc98a; stroke-width: 2.5; stroke-linejoin: round; }

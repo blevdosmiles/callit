@@ -58,7 +58,10 @@
       const fond = photo('rda-fond'), carte0 = photo('rda-carte');
       carte0.style.clipPath = `polygon(${Q.map(([x, y]) => `${x}px ${y}px`).join(',')})`;
       fond.style.transform = m3d(homog(Q, o.S0)); carte0.style.transform = m3d(homog(Q, S0));
-      scene.append(fond); root.append(voile, scene, carte0); document.body.append(root);
+      // Le contour vert du calage reste un instant puis s'efface : rien ne disparaît d'un coup au toucher de « Valider »
+      const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'rda-svg');
+      const trait = document.createElementNS(NS, 'path'); trait.setAttribute('class', 'rda-trait'); trait.setAttribute('d', path(S0)); svg.append(trait);
+      scene.append(fond); root.append(voile, scene, carte0, svg); document.body.append(root);
       document.documentElement.classList.add('rda-on');
       let fini = false;
       const finir = () => { if (fini) return; fini = true; root.classList.add('out'); document.documentElement.classList.remove('rda-on'); traits('in'); setTimeout(() => { root.remove(); fin(); }, 200); };
@@ -69,7 +72,7 @@
       const t0 = performance.now();
       const avant = now => {
         if (fini) return; const v = Math.min(1, (now - t0) / 220), e = lisse(v);
-        voile.style.opacity = e; fond.style.opacity = 1 - 0.8 * e;
+        voile.style.opacity = e; fond.style.opacity = 1 - 0.8 * e; svg.style.opacity = 1 - e;
         if (v < 1) { requestAnimationFrame(avant); return; }
         // 2. la vraie remise à plat (écran figé un instant, invisible : rien ne bouge), puis l'écran du centrage
         setTimeout(() => { if (fini) return; if (o.pendant) o.pendant(); attendre(performance.now()); }, 30);
