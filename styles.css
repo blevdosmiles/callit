@@ -1697,3 +1697,11 @@ body:has(#ixhist .ix-attente) .ix-line .ix-spark:empty::before { content: ''; po
 .cl-mix .av { position: absolute; left: 50%; top: 0; transform: translateX(-50%); color: var(--ink); white-space: pre; }
 .cl-mix .avl { display: inline-block; transform: scale(0); transform-origin: 50% 85%; }
 .ix-calcul.ix-calcul-court { min-height: 96px; padding-top: 12px; }
+/* Par set (13/12/2026, plus de relief) : bandeau de la plus forte hausse, rang et barre de variation sur chaque ligne */
+.ix-panel.ix-sethero { grid-template-areas: "txt top"; margin-top: 10px; }
+@media (min-width: 700px) { .ix-panel.ix-sethero { grid-template-columns: minmax(0, 1fr) 260px; grid-template-areas: "txt top"; } }
+.ix-sl .ix-slrk { flex: none; width: 22px; color: var(--muted); font-size: var(--t-s); text-align: right; font-variant-numeric: tabular-nums; }
+.ix-sl .mid { min-width: 0; }
+.ix-slbar { display: block; height: 3px; width: min(140px, 60%); margin-top: 5px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.ix-slbar i { display: block; height: 100%; border-radius: 2px; background: var(--gain); }
+.ix-slbar.bas i { background: var(--loss); }
