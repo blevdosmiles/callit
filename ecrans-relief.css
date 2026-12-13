@@ -196,3 +196,4 @@
 .vx-tel > span { position: absolute; }
 .vx-photo .vx-cap > span { font-size: 10.5px; padding: 3px 8px; } .vx-photo .vx-cap { bottom: 8px; }
 .att-marque .call { color: #fff; }
+.att-acts { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: center; }
