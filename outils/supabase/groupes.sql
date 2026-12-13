@@ -33,6 +33,8 @@ grant select (id, createur, nom, texte, sujet, cle, image, jeu, cree) on public.
 grant insert (nom, texte, sujet, cle, image, jeu) on public.sl_groupes to authenticated;
 grant update (nom, texte, image) on public.sl_groupes to authenticated;
 grant delete on public.sl_groupes to authenticated;
+-- Le contrôle automatique (cloudflare/moderation.js, clé de service) lit et note les groupes.
+grant select, update on public.sl_groupes to service_role;
 drop policy if exists "groupes visibles" on public.sl_groupes;
 create policy "groupes visibles" on public.sl_groupes for select to anon, authenticated
   using (createur = (select auth.uid()) or (not cache and not public.sl_bloque(createur)));
