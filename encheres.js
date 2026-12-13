@@ -341,17 +341,13 @@
   const ilYa = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? F('à l’instant') : m < 60 ? F('il y a {0} min', m) : m < 1440 ? F('il y a {0} h', Math.round(m / 60)) : m < 2880 ? F('hier') : F('il y a {0} j', Math.round(m / 1440)); };
   function videView() {
     const l = load(RECENTS, []).filter(x => cardOf(x.key)), coller = navigator.clipboard && navigator.clipboard.readText;
-    return `<form class="panel av-form" data-en-check="1" autocomplete="off">
+    const demo = typeof videRiche === 'function' ? videRiche({ demo: 'annonce', cls: 'vr-dans', titre: F('Le plus rapide : depuis l’appli eBay'), texte: F('Sur l’annonce, touche Partager puis choisis CallIt! : tu vois tout de suite son centrage, sa cote et le prix à ne pas dépasser.') }) : '';
+    return `${demo}<form class="panel av-form" data-en-check="1" autocomplete="off">
         <label class="field">${F('Lien ou titre de l’annonce')}<input name="q" placeholder="${F('Lien eBay ou titre, ex. Dracaufeu 4/102')}" value="${esc(chk.url || chk.title)}"></label>
         ${chk.err ? `<div class="note" role="alert">${esc(chk.err)}</div>` : ''}
         <div class="av-form-act"><button class="btn primary" type="submit">${F('Vérifier')}</button>${coller ? `<button class="btn" type="button" data-av-coller="1">${F('Coller le lien')}</button>` : ''}</div>
       </form>
-      <div class="panel av-how"><b>${F('Le plus rapide : depuis l’appli eBay')}</b>
-        <ol class="av-steps">
-          <li><span class="av-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></span><span>${F('Touche Partager sur l’annonce')}</span></li>
-          <li><span class="av-ico av-ico-logo" aria-hidden="true">C<span class="av-g">!</span></span><span>${F('Choisis {0}', logo(13))}</span></li>
-          <li><span class="av-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 14h18"/><path d="M8 11v6M14 10v8"/><circle cx="17.5" cy="14" r="2.2" fill="currentColor" stroke="none"/></svg></span><span>${F('Le prix est situé tout de suite')}</span></li>
-        </ol></div>
+
       ${l.length ? `<div class="panel av-recent"><div class="between"><b>${F('Tes dernières vérifications')}</b><button class="linkbtn small" type="button" data-av-effacer="1">${F('Effacer')}</button></div>
         ${l.map((x, i) => { const c = cardOf(x.key); return `<button type="button" class="av-rec" data-av-recent="${i}"><span class="av-rec-img">${cimg(c, { lang: x.cl || undefined })}</span><span class="av-rec-t"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))} · ${ilYa(x.t)}</span></span>${x.ecart != null ? `<span class="av-tag ${x.ecart <= pctMax() - 100 ? 'gain' : x.ecart > 5 ? 'loss' : ''}">${x.ecart > 0 ? '+' : x.ecart < 0 ? '−' : ''}${Math.abs(x.ecart)} %</span>` : ''}</button>`; }).join('')}</div>` : ''}`;
   }
