@@ -6165,18 +6165,21 @@ function pokeIdx() {
   if (!PIDX) pokeEtape(Infinity);
   return PIDX;
 }
-// En fond sur les Indices : des morceaux de 8 ms quand la page est libre ; s'arrête si on quitte les Indices (reprend au retour)
+/* En fond, chez tout le monde (13/12/2026, demande de Jérémie) : dès que les cartes et le guide du jour sont là, le calcul se fait
+   par petits morceaux quand le téléphone n'a rien d'autre à faire, quel que soit l'écran ; le résultat est gardé sur l'appareil
+   (pokeGarde), donc ça n'arrive qu'une fois par guide de prix. Sur les Indices : plus vite (morceaux de 8 ms), et après les sets. */
 let pokeFondT = 0;
 function pokeFond() {
-  if (!PKM || pokeDuCache() || pokeFondT) return;
+  if (!PKM || pokeFondT || typeof CARDS === 'undefined' || !CARDS.length || !(PRIX && PRIX.guide) || pokeDuCache()) return; // attendre le guide du jour
   const pas = () => {
     pokeFondT = 0;
-    if (PIDX || app.dataset.r !== 'indices' || !PKM) return;
-    if (idxTab === 'sets' && IDX && !IDX.setsPret()) { pokeFondT = setTimeout(pas, 200); return; } // les sets d'abord
-    pokeEtape(8);
-    if (!PIDX) pokeFondT = window.requestIdleCallback ? requestIdleCallback(pas, { timeout: 200 }) : setTimeout(pas, 16);
+    if (PIDX || !PKM) return;
+    const ici = app.dataset.r === 'indices';
+    if ((ici && idxTab === 'sets' && IDX && !IDX.setsPret()) || (window.callitBusy && window.callitBusy())) { pokeFondT = setTimeout(pas, 500); return; } // les sets ou un live d'abord
+    pokeEtape(ici ? 8 : 5);
+    if (!PIDX) pokeFondT = window.requestIdleCallback ? requestIdleCallback(pas, { timeout: ici ? 200 : 3000 }) : setTimeout(pas, ici ? 16 : 60);
   };
-  pokeFondT = setTimeout(pas, 400); // après l'affichage de l'écran et de ses animations
+  pokeFondT = setTimeout(pas, app.dataset.r === 'indices' ? 400 : 3000); // après l'affichage de l'écran et de ses animations
 }
 /* Évolution des prix par tranche (29/11/2026) : toutes les cartes cotées (versions anglaises), rangées selon leur cote dans
    la devise affichée. Variation de la tranche : ses cotes additionnées contre son prix moyen vendu sur 30 jours (règle des indices). */
@@ -7410,7 +7413,7 @@ function render(keepFocus) {
   if (r === 'carte' || r === 'a-grader') loadHist();
   if (r === 'indices' && !idxPret()) { window.CallItLogoAnime?.scan(app); idxPrepare(); }
   else if (r === 'indices') { if (IXFLIP && !ixPodFlip()) IXFLIP = null; if (window.idxCourbes) idxCourbes(); }
-  if (r === 'indices') pokeFond();
+  pokeFond(); // ne fait rien si c'est déjà prêt ou en cours
   if (r === 'carte' || r === 'scelle') loadEbay();
   if (r === 'envies') loadEbayEnvies();
   if (r === 'centrage') { const sc = document.getElementById('ctrscroll'), im = sc && sc.querySelector('img'); if (sc) { const fit = () => { CTR.ar = im.naturalWidth + ' / ' + im.naturalHeight; const a0 = CTR.asp; CTR.asp = im.naturalWidth / im.naturalHeight; if (CTR.type === 'ecard' && a0 !== CTR.asp) setTimeout(ctrSoft); sc.style.aspectRatio = CTR.ar; sc.scrollLeft = CTR.sx || 0; sc.scrollTop = CTR.sy || 0; }; if (im.complete && im.naturalWidth) fit(); else im.addEventListener('load', fit); } }
