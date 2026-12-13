@@ -142,7 +142,7 @@
     if (lc && ecoule < DUREE && !lc.classList.contains('ix-morph')) { lc.classList.add('ix-trace'); lc.style.setProperty('--ix-d', -Math.round(ecoule) + 'ms'); }
     if (vue) vue.disconnect();
     if (!('IntersectionObserver' in window)) return;
-    vue = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('ix-trace'); faites.add(e.target.dataset.i); vue.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    vue = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('ix-trace'); faites.add(e.target.dataset.i); vue.unobserve(e.target); } }), { rootMargin: '0px 0px 25% 0px' });
     document.querySelectorAll('.ix-line .ix-spark').forEach(el => { if (el.firstChild && !faites.has(el.dataset.i)) { el.classList.add('ix-avant'); vue.observe(el); } });
   }
 
