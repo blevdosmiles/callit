@@ -132,10 +132,14 @@
 .av-form { display: flex; flex-direction: column; gap: 12px; }
 .av-form-act { display: flex; gap: 8px; flex-wrap: wrap; }
 .av-how { display: flex; flex-direction: column; gap: 12px; }
-.av-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.av-steps li { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; font-size: var(--t-s); color: var(--text2); line-height: 1.35; }
-.av-ico { width: 40px; height: 40px; border-radius: 12px; background: var(--soft); display: grid; place-items: center; color: var(--ink); }
-.av-ico svg { width: 22px; height: 22px; }
+.av-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.av-steps li { display: flex; align-items: center; gap: 12px; font-size: var(--t-m); color: var(--ink); line-height: 1.3; }
+.av-ico { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--chip); display: grid; place-items: center; color: var(--ink); }
+.av-ico svg { width: 20px; height: 20px; }
+@media (min-width: 700px) {
+  .av-steps { flex-direction: row; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .av-steps li + li::before { content: ''; width: 7px; height: 7px; border-top: 2px solid var(--muted); border-right: 2px solid var(--muted); transform: rotate(45deg); margin-right: 8px; flex: none; }
+}
 .av-ico-logo { font-family: var(--serif); font-weight: 700; font-size: 18px; display: flex; align-items: center; justify-content: center; }
 .av-g { color: var(--gain); }
 @media (min-width: 900px) {
