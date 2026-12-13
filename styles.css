@@ -1683,11 +1683,14 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .pad > .oups { background: var(--surface); border-radius: var(--r-m); padding: 12px 14px; }
 /* le drapeau blanc : la carte l'agite de droite à gauche depuis sa main, comme pour déclarer forfait (13/12/2026, Jérémie) */
 .oups-svg { overflow: visible; }
-.oups-baton { transform-box: view-box; transform-origin: 52px 40px; animation: oups-forfait .9s cubic-bezier(.45,0,.55,1) infinite alternate; }
+.oups-baton { transform-box: view-box; transform-origin: 52px 40px; animation: oups-forfait 1.8s ease-in-out infinite; }
+/* le drapeau traîne derrière le geste : à droite du bâton quand il part à gauche, puis il passe à gauche quand il revient */
+.oups-cote { transform-box: view-box; transform-origin: 59px 14px; animation: oups-cote 1.8s ease-in-out infinite; }
 .oups-drapeau { transform-box: view-box; transform-origin: 59px 14px; animation: oups-flotte .45s ease-in-out infinite alternate; }
-@keyframes oups-forfait { 0% { transform: rotate(22deg); } 100% { transform: rotate(-58deg); } }
+@keyframes oups-forfait { 0%, 100% { transform: rotate(22deg); } 50% { transform: rotate(-58deg); } }
+@keyframes oups-cote { 0% { transform: scaleX(.2); } 10%, 40% { transform: scaleX(1); } 50% { transform: scaleX(-.2); } 60%, 90% { transform: scaleX(-1); } 100% { transform: scaleX(.2); } }
 @keyframes oups-flotte { 0% { transform: skewY(-5deg) scaleX(.94); } 100% { transform: skewY(5deg) scaleX(1.04); } }
-@media (prefers-reduced-motion: reduce) { .oups-baton, .oups-drapeau { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .oups-baton, .oups-cote, .oups-drapeau { animation: none; } }
 
 /* Indices : onglet en cours de calcul (12/12/2026) : petit rond qui tourne, à la place des listes, le temps du calcul */
 .ix-calcul { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 180px; color: var(--muted2); font-size: var(--t-m); }
