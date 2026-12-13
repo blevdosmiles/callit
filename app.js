@@ -6068,7 +6068,7 @@ function varGroupe(cards) {
    le calcul se fait juste après (idxPrepare), puis les résultats remplacent le symbole. */
 function idxPret() {
   if (idxTab === 'sets') return !!(IDX && IDX.setsPret());
-  if (idxTab === 'pokemon' || idxTab === 'dresseurs') return !PKM || !!PIDX;
+  if (idxTab === 'pokemon' || idxTab === 'dresseurs') return !PKM || pokeDuCache();
   if (idxTab === 'prix') return !PKM || !!(TIDX && TIDX.cur === userCur());
   return true;
 }
@@ -6105,8 +6105,28 @@ let PIDX = null;
    (0,1 s sur ordinateur, ~1 s sur téléphone, page figée pendant ce temps). Il se fait maintenant par petits morceaux
    (pokeEtape) : en fond dès qu'on ouvre les Indices, pour que Par Pokémon et Dresseurs soient prêts au toucher. */
 let PETAT = null;
-function pokeEtape(ms) {
+/* 13/12/2026 (idée de Jérémie : « garder en mémoire les 10 plus hauts du précédent top ») : une fois calculés, les classements
+   affichés (10 hausses, 10 baisses, 10 plus cotés, Pokémon et Dresseurs) sont gardés sur l'appareil avec la date du guide de prix.
+   Tant que le guide ne change pas (une fois par jour), ils s'affichent tout de suite, sans aucun calcul. */
+const PIDX_K = 'pidx1';
+function pokeGarde() {
+  const pk = x => ({ d: x.dex, k: x.nom, c: x.cards.map(c => c.key), n: x.n, a: x.avg, h: x.ch });
+  const dix = o => ({ up: o.up.slice(0, 10).map(pk), down: o.down.slice(0, 10).map(pk), all: o.all.slice().sort((a, b) => b.avg - a.avg).slice(0, 10).map(pk) });
+  try { localStorage.setItem(STORE + PIDX_K, JSON.stringify({ p: priceDate(), n: CARDS.length, ...dix(PIDX), dr: dix(PIDX.dr) })); } catch (e) { /* appareil plein : on recalculera */ }
+}
+function pokeDuCache() {
   if (PIDX) return true;
+  if (PETAT || !PKM) return false;
+  const j = load(PIDX_K, null);
+  if (!j || !j.dr || !priceDate() || j.p !== priceDate() || j.n !== CARDS.length) return false;
+  const un = x => { const cards = x.c.map(k => BYKEY.get(k)).filter(Boolean); if (!cards.length) return null;
+    return { dex: x.d, nom: x.k, name: x.d ? speciesName(x.d) || cardName(cards[0]) : cardName(cards[0]), cards, n: x.n, avg: x.a, ch: x.h }; };
+  const L = a => (a || []).map(un).filter(Boolean);
+  PIDX = { all: L(j.all), up: L(j.up), down: L(j.down), dr: { all: L(j.dr.all), up: L(j.dr.up), down: L(j.dr.down) }, cache: true };
+  return true;
+}
+function pokeEtape(ms) {
+  if (pokeDuCache()) return true;
   if (!PETAT || PETAT.cards !== CARDS) PETAT = { cards: CARDS, i: 0, byDex: new Map(), byName: new Map() };
   const E = PETAT, fin = performance.now() + ms, N = CARDS.length;
   while (E.i < N) {
@@ -6138,6 +6158,7 @@ function pokeEtape(ms) {
   const ld = dr.filter(x => x.ch != null).sort((a, b) => b.ch - a.ch);
   PIDX = { all, up: l.filter(x => x.ch > 0.01), down: l.filter(x => x.ch < -0.01).reverse(),
     dr: { all: dr, up: ld.filter(x => x.ch > 0.01), down: ld.filter(x => x.ch < -0.01).reverse() } };
+  pokeGarde();
   return true;
 }
 function pokeIdx() {
@@ -6147,7 +6168,7 @@ function pokeIdx() {
 // En fond sur les Indices : des morceaux de 8 ms quand la page est libre ; s'arrête si on quitte les Indices (reprend au retour)
 let pokeFondT = 0;
 function pokeFond() {
-  if (!PKM || PIDX || pokeFondT) return;
+  if (!PKM || pokeDuCache() || pokeFondT) return;
   const pas = () => {
     pokeFondT = 0;
     if (PIDX || app.dataset.r !== 'indices' || !PKM) return;
