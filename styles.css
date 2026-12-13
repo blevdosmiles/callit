@@ -1764,3 +1764,7 @@ body:has(#ixhist .ix-attente) .ix-line .ix-spark:empty::before { content: ''; po
 .lc-morph .lc-trait { transition: stroke .65s ease; }
 .lc-morph stop { transition: stop-color .65s ease; }
 .lc-morph > .lc-dot, .lc-morph > .lc-yv { animation: lcPop .3s ease-out .55s both; }
+/* Carte qui vole d'un bandeau des Indices à l'autre (ixBandeauVers, 13/12/2026) */
+.ix-vol { position: fixed; z-index: 50; pointer-events: none; transform-origin: 50% 50%; will-change: transform; }
+.ix-vol > * { width: 100% !important; height: 100% !important; margin: 0 !important; display: block; }
+.ix-vol img { width: 100%; height: 100%; object-fit: contain; border-radius: 5px; }
