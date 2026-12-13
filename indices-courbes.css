@@ -42,6 +42,7 @@
 .ix-spark { flex: none; width: 84px; height: 34px; position: relative; display: block; color: var(--muted); }
 .ix-spark svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .ix-spark i { position: absolute; width: 7px; height: 7px; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px var(--surface); }
+.ix-spark b { position: absolute; width: 4px; height: 4px; border-radius: 50%; transform: translate(-50%, -50%); }
 .ix-spark em { display: none; }
 .ix-dep { stroke: currentColor; stroke-opacity: .3; stroke-dasharray: 3 3; }
 
@@ -72,12 +73,12 @@
 @keyframes ixTrace { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% -2% -10% 0); } }
 @keyframes ixPop { from { opacity: 0; } to { opacity: 1; } }
 .ix-trace > svg { animation: ixTrace .9s cubic-bezier(.35,.7,.25,1) var(--ix-d, 0ms) both; }
-.ix-trace > .ix-pt, .ix-trace > i { animation: ixPop .25s ease-out calc(800ms + var(--ix-d, 0ms)) both; }
-.ix-avant:not(.ix-trace) > svg, .ix-avant:not(.ix-trace) > i { opacity: 0; }
+.ix-trace > .ix-pt, .ix-trace > i, .ix-trace > b { animation: ixPop .25s ease-out calc(800ms + var(--ix-d, 0ms)) both; }
+.ix-avant:not(.ix-trace) > svg, .ix-avant:not(.ix-trace) > i, .ix-avant:not(.ix-trace) > b { opacity: 0; }
 .ix-spark.ix-trace > svg { animation-duration: .7s; animation-delay: 0ms; }
-.ix-spark.ix-trace > i { animation-delay: .6s; }
+.ix-spark.ix-trace > i, .ix-spark.ix-trace > b { animation-delay: .6s; }
 /* Changement de période : couleur qui glisse, points et repères qui reviennent après la transformation */
 .ix-morph .ix-trait { transition: stroke .65s ease; }
 .ix-morph stop { transition: stop-color .65s ease; }
 .ix-morph > .ix-pt, .ix-morph > .ix-v { animation: ixPop .3s ease-out .55s both; }
-@media (prefers-reduced-motion: reduce) { .ix-trace > svg, .ix-trace > .ix-pt, .ix-trace > i { animation: none; } .ix-avant > svg, .ix-avant > i { opacity: 1 !important; } }
+@media (prefers-reduced-motion: reduce) { .ix-trace > svg, .ix-trace > .ix-pt, .ix-trace > i, .ix-trace > b { animation: none; } .ix-avant > svg, .ix-avant > i { opacity: 1 !important; } }

@@ -115,10 +115,12 @@
       const rg = Math.max(mx - mn, (mx + mn) / 2 * 0.06), base = (mx + mn) / 2 - rg / 2;
       const a = sr[0][0], b = sr[sr.length - 1][0];
       const P = sr.map(([t, v]) => [(t - a) / (b - a || 1) * W, flat ? H * 0.55 : 4 + (1 - (v - base) / rg) * (H - 10)]);
+      // Un petit point à chaque relevé où la cote a changé (13/12/2026, demande de Jérémie) ; le gros point = aujourd'hui
       const ch = vs[vs.length - 1] / vs[0] - 1, col = couleur(ch), d = lisse(P), g = 'ixs' + el.dataset.i, z = P[P.length - 1];
       el.innerHTML = `<svg viewBox="-3 -3 ${W + 6} ${H + 6}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
         <line x1="0" x2="${W}" y1="${P[0][1].toFixed(2)}" y2="${P[0][1].toFixed(2)}" class="ix-dep" vector-effect="non-scaling-stroke"/>
         <path d="${d} L${W} ${H} L0 ${H} Z" fill="url(#${g})"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        ${P.slice(1, -1).map((q, k) => vs[k + 1] !== vs[k] ? `<b style="left:${(q[0] / W * 100).toFixed(1)}%;top:${((q[1] + 3) / (H + 6) * 100).toFixed(1)}%;background:${col}"></b>` : '').join('')}
         <i style="left:${(z[0] / W * 100).toFixed(1)}%;top:${((z[1] + 3) / (H + 6) * 100).toFixed(1)}%;background:${col}"></i>
         <em>${flat ? tr('stable') : eur(mn) + ' – ' + eur(mx)}</em>`;
       el.title = F('{0} → {1} depuis le {2}', eur(vs[0]), eur(vs[vs.length - 1]), fd(sr[0][0], true));
