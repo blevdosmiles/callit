@@ -295,16 +295,17 @@
 
   async function chargerFichier(f) {
     if (!f) return;
-    if (f.size > 25e6) { toast(T('Ce fichier est trop gros (25 Mo au plus).')); return; }
     const nom = f.name || 'fichier';
+    E.essai = { fichier: nom.slice(0, 120), taille: f.size, type: f.type || '' };
+    if (f.size > 25e6) { souci('fichier trop gros'); toast(T('Ce fichier est trop gros (25 Mo au plus).')); return; }
     try {
       let rangs;
       if (/\.xlsx$/i.test(nom) || f.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') rangs = await lireXLSX(await f.arrayBuffer());
-      else if (/\.(xls|numbers|ods)$/i.test(nom)) { toast(T('Enregistre ce fichier en .xlsx ou en .csv, puis réessaie.')); return; }
+      else if (/\.(xls|numbers|ods)$/i.test(nom)) { souci('format ' + nom.split('.').pop()); toast(T('Enregistre ce fichier en .xlsx ou en .csv, puis réessaie.')); return; }
       else if (/\.json$/i.test(nom)) { if (typeof importCol === 'function') importCol(f); return; } // une sauvegarde CallIt!
       else rangs = lireCSV(await f.text());
       prendreTableau(rangs, nom, deviner(nom, rangs));
-    } catch (er) { toast(T('Ce fichier ne s’ouvre pas. Essaie en .csv.')); }
+    } catch (er) { souci('fichier illisible : ' + String(er && er.message || er).slice(0, 200)); toast(T('Ce fichier ne s’ouvre pas. Essaie en .csv.')); }
   }
   // d'où vient le fichier (pour le nom proposé) : d'après son nom et ses colonnes
   function deviner(nom, rangs) {
@@ -320,7 +321,8 @@
   }
   function prendreTableau(rangs, fichier, source) {
     rangs = (rangs || []).filter(r => r && r.some(x => String(x).trim()));
-    if (!rangs.length) { toast(T('Rien à lire dans ce fichier.')); return; }
+    if (!rangs.length) { souci('rien à lire'); toast(T('Rien à lire dans ce fichier.')); return; }
+    E.essai = Object.assign(E.essai || {}, { exemple: rangs.slice(0, 4).map(r => r.map(x => String(x).slice(0, 60)).join(' | ')) }); E.souci = '';
     // la ligne des titres n'est pas toujours la 1re (titre du tableau, lignes vides au-dessus) : on la cherche dans les 10 premières
     let h = 0, m = colonnes(rangs[0]);
     const force = mm => Object.values(mm).filter(i => i >= 0).length;
@@ -339,7 +341,7 @@
       const r = await fetch(site + '/api/import/pricecharting?u=' + encodeURIComponent(u));
       const j = await r.json().catch(() => ({}));
       E.attente = false;
-      if (!r.ok || !Array.isArray(j.lignes)) { toast(T(j.erreur === 'trop' ? 'Trop d’essais d’un coup. Réessaie dans une minute.' : 'Cette collection ne s’ouvre pas. Vérifie qu’elle est publique.')); rendre(); return; }
+      if (!r.ok || !Array.isArray(j.lignes)) { souci('PriceCharting : ' + (j.erreur || r.status)); toast(T(j.erreur === 'trop' ? 'Trop d’essais d’un coup. Réessaie dans une minute.' : 'Cette collection ne s’ouvre pas. Vérifie qu’elle est publique.')); rendre(); return; }
       if (!j.lignes.length) { toast(T('Cette collection est vide.')); rendre(); return; }
       E.fichier = T('Collection PriceCharting'); E.source = 'PriceCharting'; E.tete = null; E.m = {}; E.rangs = null;
       E.lignes = j.lignes.map(l => ({ nom: l.nom, num: l.num, set: l.set, qte: l.qte || 1, etat: l.etat || '', note: '', langue: '', rev: '', paye: '', cm: '' }));
@@ -432,6 +434,41 @@
     ['Cardmarket', 'Stock, puis Exporter : un fichier CSV avec le numéro Cardmarket de chaque carte.'],
     ['Ton tableur', 'Une ligne par carte, avec au moins le nom, et si possible le set et le numéro.']
   ];
+  /* ---------- « Envoie-nous le problème » (13/12/2026, Jérémie : « si l'import marche pas, propose de nous envoyer les bugs ») ----------
+     Rien ne part sans son geste. Table « retours » (kind « bug », texte commençant par « Import pas réussi ») : titres des colonnes,
+     les 4 premières lignes du fichier et les lignes pas reconnues, jamais le reste de la collection. */
+  function souci(motif) { E.souci = motif; if (E.etape === 'source' || E.etape === 'nom') setTimeout(rendre, 0); }
+  const lienSouci = q => `<p class="sub ic-note ic-souci">${e(T(q))} <button type="button" class="lien" data-ic="souci">${e(T('Envoie-nous le problème'))}</button></p>`;
+  function envoyerSouci() {
+    const d = document.createElement('dialog'); d.className = 'sheet';
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${e(T('Envoie-nous le problème'))}</b>
+      <div class="small">${e(T('On regardera pourquoi l’import n’a pas marché, pour le corriger. On reçoit les titres des colonnes, les premières lignes du fichier et les lignes pas reconnues, jamais le reste de ta collection.'))}</div>
+      <label class="stack" style="gap:6px"><b style="font-size:var(--t-m)">${e(T('Qu’est-ce qui ne va pas ? (facultatif)'))}</b><textarea name="t" class="fld" rows="3" maxlength="1000" placeholder="${e(T('L’appli d’où vient le fichier, la carte qui manque…'))}"></textarea></label>
+      <div class="btns"><button class="btn" value="cancel" formnovalidate>${e(T('Annuler'))}</button><button class="btn primary" value="ok">${e(T('Envoyer'))}</button></div></form>`;
+    document.body.appendChild(d);
+    d.addEventListener('close', async () => {
+      const t = (d.querySelector('textarea[name=t]').value || '').trim(); d.remove();
+      if (d.returnValue !== 'ok') return;
+      const es = E.essai || {}, r = E.res, lg = l => [l.nom, l.num, l.set, l.langue].filter(Boolean).join(' · ');
+      const texte = ['Import pas réussi', E.souci ? 'Problème : ' + E.souci : '', 'Source : ' + (E.source || '—') + (E.lien ? ' (lien PriceCharting)' : ''),
+        es.fichier ? 'Fichier : ' + es.fichier + ' (' + Math.round((es.taille || 0) / 1024) + ' Ko, ' + (es.type || '?') + ')' : '',
+        E.tete ? 'Titres : ' + E.tete.map(x => String(x).slice(0, 40)).join(' | ') : (E.rangs ? 'Sans ligne de titres' : ''),
+        E.m ? 'Colonnes comprises : ' + CHAMPS.map(([k, n]) => n + '=' + (E.m[k] >= 0 ? (E.tete ? String(E.tete[E.m[k]]).slice(0, 30) : E.m[k] + 1) : '—')).join(', ') : '',
+        es.exemple ? 'Début du fichier :\n' + es.exemple.join('\n') : '',
+        r ? 'Résultat : ' + (r.ok.length + r.doute.length) + ' reconnues, ' + r.doute.length + ' à vérifier, ' + r.absent.length + ' pas trouvées, ' + r.scelles.length + ' scellés pas trouvés, sur ' + E.lignes.length : '',
+        r && r.absent.length ? 'Pas trouvées :\n' + r.absent.slice(0, 40).map(lg).join('\n') : '',
+        r && r.scelles.length ? 'Scellés pas trouvés :\n' + r.scelles.slice(0, 15).map(lg).join('\n') : '',
+        r && r.doute.length ? 'À vérifier :\n' + r.doute.slice(0, 20).map(x => lg(x.l) + ' → ' + (x.choix ? x.choix.key : 'aucune')).join('\n') : '',
+        t ? 'Selon la personne : ' + t : '', 'Jeu : ' + (typeof GAME !== 'undefined' ? GAME : '?')].filter(Boolean).join('\n');
+      try {
+        const c = typeof supa === 'function' ? await supa() : null; if (!c) throw new Error('hors ligne');
+        const { error } = await c.from('retours').insert({ kind: 'bug', texte: texte.slice(0, 3000), capture: null, page: '#/importer', langue: typeof UI !== 'undefined' ? UI : '', appareil: navigator.userAgent.slice(0, 300) });
+        if (error) throw error;
+        toast(T('Merci, c’est bien reçu !'));
+      } catch (er) { toast(T('Pas envoyé : vérifie ta connexion et réessaie.')); }
+    });
+    d.showModal();
+  }
   function vueSource() {
     return `<div class="pad ic">
       <p class="sub ic-intro">${e(T('Récupère ta collection d’une autre appli ou de ton tableur, en une fois.'))}</p>
@@ -442,6 +479,7 @@
         <div class="ic-l ic-col"><div class="ic-t"><b>${e(T('Un tableau copié'))}</b><span class="sub">${e(T('Copie les lignes dans Excel ou Google Sheets, puis colle-les ici.'))}</span></div>
           <textarea id="ic-colle" class="fld ic-colle" rows="3" placeholder="${e(T('Nom ⇥ Set ⇥ Numéro ⇥ Quantité'))}">${e(E.colle || '')}</textarea><div><button type="button" class="btn" data-ic="colle">${e(T('Lire le tableau'))}</button></div></div>
       </div>
+      ${E.souci ? lienSouci('L’import ne marche pas ?') : ''}
       <details class="ic-aide"><summary>${e(T('Comment récupérer ma collection ?'))}</summary>${AIDE.map(([a, t]) => `<p><b>${e(a)}</b> · ${e(T(t))}</p>`).join('')}</details>
     </div>`;
   }
@@ -458,6 +496,7 @@
       <h2 class="ic-h"><label for="ic-nom">${e(T('Comment veux-tu appeler cet import ?'))}</label></h2>
       <input id="ic-nom" class="fld" maxlength="28" autocomplete="off" value="${e(E.nom || '')}">
       <p class="sub ic-note">${e(T('Ce nom te sert à retrouver ces cartes, ou à annuler l’import.'))}</p>
+      ${E.souci ? lienSouci('L’import ne marche pas ?') : ''}
       ${mapping}
     </div>
     <div class="mc-pied ic-pied"><span class="sub">${e(T(n === 1 ? '1 ligne à lire' : '{0} lignes à lire', n))}</span><button type="button" class="btn primary" data-ic="charger">${e(T('Charger les cartes'))}</button></div>`;
@@ -480,6 +519,7 @@
         ${r.doute.length ? `<span class="sub"><b class="ic-att">${e(T('{0} à vérifier', r.doute.length))}</b> : ${e(T('plusieurs cartes possibles.'))}</span>` : `<span class="sub">${e(T('Tout est clair.'))}</span>`}</div>
       ${doute}${prods}${absents}
       <p class="sub ic-note">${e(T('Rien n’est encore ajouté : tu choisis où ranger ces cartes juste après.'))}</p>
+      ${lienSouci(r.absent.length || r.scelles.length || r.doute.length ? 'Des cartes manquent ou sont mal reconnues ?' : 'Un souci avec cet import ?')}
     </div>
     <div class="mc-pied ic-pied"><button type="button" class="lien" data-ic="retour-nom">${e(T('Retour'))}</button><button type="button" class="btn primary" data-ic="ranger"${xs.length || r.produits.length ? '' : ' disabled'}>${e(T('Continuer'))}</button></div>`;
   }
@@ -522,11 +562,12 @@
     if (a === 'lien') { const i = document.getElementById('ic-lien'); E.lien = i ? i.value : ''; chargerLien(E.lien); return; }
     if (a === 'colle') { const i = document.getElementById('ic-colle'); E.colle = i ? i.value : ''; if (!E.colle.trim()) { toast(T('Colle d’abord tes lignes.')); return; } prendreTableau(lireCSV(E.colle), T('Tableau collé'), ''); return; }
     if (a === 'changer') { E.etape = 'source'; E.lignes = null; E.rangs = null; E.nom = ''; E.source = ''; E.corriger = false; rendre(); return; }
+    if (a === 'souci') { envoyerSouci(); return; }
     if (a === 'corriger') { E.corriger = true; rendre(); return; }
     if (a === 'charger') {
       lireNom(); if (!E.nom) { toast(T('Donne un nom à cet import.')); return; }
       if (E.rangs) E.lignes = versLignes(E.rangs, E.m);
-      if (!E.lignes || !E.lignes.length) { toast(T('Aucune carte lue. Vérifie la colonne du nom.')); return; }
+      if (!E.lignes || !E.lignes.length) { souci('aucune carte lue'); toast(T('Aucune carte lue. Vérifie la colonne du nom.')); return; }
       const go = () => { const t0 = performance.now(); analyser(); E.ms = Math.round(performance.now() - t0); E.etape = 'verif'; E.tout = false; rendre(); };
       const veutCatalogue = PKM && typeof loadSealed === 'function' && !catalogue() && E.lignes.some(l => !l.num && !l.cm && SCELLE.test(l.nom));
       if (veutCatalogue) { t.disabled = true; Promise.resolve(loadSealed()).catch(() => null).then(go); } else go();
