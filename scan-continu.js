@@ -253,6 +253,8 @@
     if (atk.length === 1) return atk[0];
     if (atk.length > 1) { const both = atk.filter(l => seen.includes(l)); if (both.length === 1) return both[0]; return atk.includes(prefLang(c)) ? prefLang(c) : atk[0]; }
     if (seen.length === 1) return seen[0];
+    // Mots du texte des attaques propres à une langue (« assegnate », « avversario » → italien), lus même collés
+    { const ls = Object.keys(MOTS_LANGUE).filter(l => langs.includes(l) && (t.match(MOTS_LANGUE[l]) || []).length >= 2); if (ls.length === 1) return ls[0]; }
     const read = (m.langs || []).filter(l => langs.includes(l)), pref = prefLang(c);
     return !read.length || read.includes(pref) ? pref : read[0];
   }
@@ -292,8 +294,17 @@
     return p && p.sur ? p.reg : '';
   }
   // Région lue sur la carte : kana ou kanji → japonaise, mots du texte occidental (faiblesse, retraite…) → occidentale
+  // sans limite de mot : le lecteur colle souvent les mots (« leJEnergie assegnatelalquesto »), d'où des mots de 6 lettres au moins
+  const MOTS_OUEST = /(energy|energie|energia|rimischia|shuffle|damage|degats|schaden|opponent|adversaire|avversario|gegner|adversario|oponente|panchina|attached|assegnat|attachee|angelegt|infligge|inflige|attacco|attaque|attacke|ataque|questo|dieses|moneta|difensore|defending|coin flip|flip a coin|lancez une piece|pokemon defenseur|munze|verteidigende|moneda|defensor)/g;
+  const MOTS_LANGUE = { it: /(assegnat|questo|avversario|panchina|infligge|attacco|rimischia|mazzo|moneta|difensore|esce testa)/g, fr: /(adversaire|attaque|degats|attachee|melange|cette carte)/g,
+    en: /(opponent|damage|attached|shuffle|benched)/g, de: /(gegner|schaden|angelegt|attacke|dieses|mische)/g };
   function regLue(text, cs) {
     const t = String(text || '');
+    /* Mots courants du texte des attaques, en lettres latines : deux différents suffisent (une carte japonaise lue par le
+       lecteur latin ne donne que des bribes). Regardés AVANT les kanji : le lecteur japonais, passé sur une carte italienne,
+       « voit » des kanji dans les reflets (« 宮田 昭 » sur « Dormi! », 13/12/2026). Mega Skarmory ex italien : « Energie »,
+       « assegnate » lus, mais ni « Debolezza » ni l'attaque entière : la jumelle japonaise était ajoutée. */
+    { const vus = new Set((norm(t).match(MOTS_OUEST) || []).map(w => w.slice(0, 5))); if (vus.size >= 2) return 'en'; }
     if (/[\u3040-\u30ff\u4e00-\u9faf]{2}/.test(t)) return 'ja';
     if (WEST_WORDS.test(norm(t))) return 'en';
     // une attaque de l'édition occidentale lue en lettres latines (« Danseflamme », « Annulla »)
