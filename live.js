@@ -1425,6 +1425,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
   const TRAIT_TXT = {
     pli: { fr: 'pli léger, vu en comparant avec l’image officielle', en: 'light crease, found by comparing with the official image', it: 'piega leggera, vista confrontando con l’immagine ufficiale', es: 'pliegue leve, visto al comparar con la imagen oficial', de: 'leichter Knick, beim Vergleich mit dem offiziellen Bild gefunden' },
     rayure: { fr: 'rayure, vue en comparant avec l’image officielle', en: 'scratch, found by comparing with the official image', it: 'graffio, visto confrontando con l’immagine ufficiale', es: 'rayado, visto al comparar con la imagen oficial', de: 'Kratzer, beim Vergleich mit dem offiziellen Bild gefunden' },
+    doigt: { fr: 'un doigt sur un bord (vu en comparant avec l’image officielle)', en: 'a finger on an edge (found by comparing with the official image)', it: 'un dito su un bordo (visto confrontando con l’immagine ufficiale)', es: 'un dedo en un borde (visto al comparar con la imagen oficial)', de: 'ein Finger am Rand (beim Vergleich mit dem offiziellen Bild gefunden)' },
     court: { pli: { fr: 'pli léger', en: 'light crease', it: 'piega leggera', es: 'pliegue leve', de: 'leichter Knick' }, rayure: { fr: 'rayure', en: 'scratch', it: 'graffio', es: 'rayado', de: 'Kratzer' } },
   };
   // Lancée en même temps que la lecture de la face (elle ne l'attend pas) : la recherche des traits puis leur classement par l'IA
@@ -1437,7 +1438,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       const t = CallItTraits.chercher(im, [L[0] / 100 * Wp, L[4] / 100 * Hp, (L[3] - L[0]) / 100 * Wp, (L[7] - L[4]) / 100 * Hp], off);
       if (!t.traits.length) return { t, cats: [] };
       const a = await askClaude(iaAuth(), CallItTraits.QUESTION, 1024, t.planche, []);
-      return { t, cats: (a && Array.isArray(a.zones) ? a.zones : []).map(z => ({ n: +z.n, cat: ['pli', 'rayure', 'dessin', 'autre'].includes(S2(z.cat)) ? S2(z.cat) : 'autre' })) };
+      return { t, cats: (a && Array.isArray(a.zones) ? a.zones : []).map(z => ({ n: +z.n, cat: ['pli', 'rayure', 'dessin', 'doigt', 'autre'].includes(S2(z.cat)) ? S2(z.cat) : 'autre' })) };
     } catch (e) { return null; } // comparaison impossible (image officielle refusée, CORS…) : la lecture reste celle de l'IA
   }
   // Complète la lecture j de la face (zones déjà en % de la photo entière) avec les plis et rayures confirmés
@@ -1460,6 +1461,8 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       if (['', 'parfaite', 'usure_legere'].includes(S2(j.surface_niveau))) j.surface_niveau = vus.rayure.length > 1 ? 'rayures' : 'une_rayure';
       ajoute('rayure');
     }
+    // Un doigt sur le bord n'est pas un défaut, mais cache cette partie : dit dans « caches » (« à vérifier » côté bords)
+    if (cats.some(c => c.cat === 'doigt') && !(Array.isArray(j.caches) && j.caches.some(c => /doigt|finger|dito|dedo|finger/i.test(S2(c))))) (j.caches = Array.isArray(j.caches) ? j.caches : []).push(TRAIT_TXT.doigt[lang]);
     if (Array.isArray(j.zones)) j.zones = j.zones.slice(0, 8);
     return { n: t.traits.length, cats: cats.map(c => c.n + ':' + c.cat), recalage: t.recalage };
   }

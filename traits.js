@@ -4,7 +4,8 @@
    (vrai PSA 3-4) sortait PSA 7-9 à chaque essai, même avec des exemples de plis montrés. Ici, un programme fixe, sur l'appareil,
    compare la face redressée à l'image officielle de la carte : il garde les traits fins et allongés qui ne sont pas sur
    l'officielle (ni droits comme les filets imprimés), puis montre chaque trait à l'IA à côté de la même zone de l'officielle.
-   L'IA doit choisir : pli, rayure, dessin (imprimé sur l'officielle) ou autre (reflet, flou, holo différent), sans « à vérifier ».
+   L'IA doit choisir : pli, rayure, dessin (imprimé sur l'officielle), doigt (demi-cercle sur un bord) ou autre (reflet, ombre,
+   flou, holo différent), sans « à vérifier ».
    Essai du 13/12 (prototype, mêmes réglages) : le pli du Gengar est le seul trait trouvé, et l'IA le classe « pli » ; sur 5 autres
    cartes, les 37 traits trouvés (textes plus nets, holo d'une autre impression) sont tous classés « dessin » ou « autre », et les
    rayures de l'holo du Mackogneur « rayure ». Fichiers d'essai : project-files/essais-ia/comparaison-officielle.
@@ -103,16 +104,25 @@
     const P = gris(photo, box), O = gris(officielle, null), p = recale(P.g, O.g);
     // Recalage au bout de sa course : la photo ne se superpose pas à l'officielle (autre carte, carte mal redressée) → rien
     if (p.some(v => Math.abs(v) > 60)) return { traits: [], planche: null, recalage: p, rate: true };
-    const A = transforme(P.g, W, H, p, 1), dA = details(A), dB = dilate(details(O.g), W, H, 3);
+    // L'image officielle n'a pas de fond (coins arrondis vides) et ses bords ne tombent jamais pile sur ceux de la photo : on
+    // recopie le fond de la photo autour de la carte officielle (idée de Jérémie, 13/12/2026). Ainsi le bord et les coins
+    // arrondis se comparent aussi, et les plis d'un coin corné peuvent être trouvés.
+    const A = transforme(P.g, W, H, p, 1), Oc = O.g.slice(), rc = Math.round(0.048 * W);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const cx = x < rc ? rc : x > W - 1 - rc ? W - 1 - rc : -1, cy = y < rc ? rc : y > H - 1 - rc ? H - 1 - rc : -1;
+      if (cx >= 0 && cy >= 0 && (x - cx) ** 2 + (y - cy) ** 2 > rc * rc) Oc[y * W + x] = A[y * W + x];
+    }
+    // L'officielle (souvent 600 px de large) est parfois bien plus floue que la photo : la photo est alors floutée, sinon chaque
+    // lettre plus nette ressortirait comme un trait (Raichu du groupe Facebook). Pas sur une photo déjà aussi floue (Gengar).
+    const moy = a => { let t = 0; for (let i = 0; i < a.length; i += 5) t += a[i]; return t / (a.length / 5); };
+    let dA = details(A); const dO = details(Oc), net = moy(dA) / Math.max(1e-3, moy(dO));
+    if (net > 1.3) dA = details(flou(A, W, H, 1));
+    const dB = dilate(dO, W, H, 3);
     let d = new Float32Array(W * H); for (let i = 0; i < d.length; i++) d[i] = Math.max(0, dA[i] - dB[i]);
     d = flou(d, W, H, 1.5);
-    // Marge de 1,5 % et coins arrondis (rayon d'environ 3 mm) : le fond autour de la carte n'est pas sur l'officielle
-    const e = Math.round(0.015 * W), r = Math.round(0.048 * W);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      let hors = x < e || y < e || x >= W - e || y >= H - e;
-      if (!hors) { const cx = x < e + r ? e + r : x > W - e - r ? W - e - r : -1, cy = y < e + r ? e + r : y > H - e - r ? H - e - r : -1; if (cx >= 0 && cy >= 0 && (x - cx) ** 2 + (y - cy) ** 2 > r * r) hors = true; }
-      if (hors) d[y * W + x] = 0;
-    }
+    // Seule une bande de 0,6 % au bord de l'image est écartée (les flous y débordent)
+    const e = Math.round(0.006 * W);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x < e || y < e || x >= W - e || y >= H - e) d[y * W + x] = 0;
     // Seuil relatif (99,8e centile), comme le prototype : les photos n'ont pas toutes la même netteté
     const tri = Float32Array.from(d.filter((v, i) => i % 7 === 0)).sort(), ref = tri[Math.floor(tri.length * 0.998)] || 1;
     let m = new Uint8Array(W * H); for (let i = 0; i < m.length; i++) m[i] = d[i] / ref * 255 > 60 ? 1 : 0;
@@ -136,7 +146,7 @@
     }
     out.sort((a, b) => b.L - a.L);
     const traits = out.slice(0, 8).map((t, i) => ({ n: i + 1, x: +(100 * t.x / W).toFixed(1), y: +(100 * t.y / H).toFixed(1), l: +(100 * t.L / W).toFixed(1), px: t }));
-    if (!traits.length) return { traits: [], planche: null, recalage: p };
+    if (!traits.length) return { traits: [], planche: null, recalage: p, net: +net.toFixed(2) };
     // Planche : 2 paires par rangée, photo recalée à gauche, officielle à droite, numérotées
     const T = 260, pc = document.createElement('canvas'), rows = Math.ceil(traits.length / 2);
     pc.width = 1120; pc.height = rows * 310; const g = pc.getContext('2d');
@@ -153,7 +163,7 @@
       g.drawImage(pr, x0, y0, x1 - x0, y1 - y0, ox, oy + 40, T, T); g.drawImage(O.c, x0, y0, x1 - x0, y1 - y0, ox + 280, oy + 40, T, T);
       delete t.px;
     });
-    return { traits, planche: pc.toDataURL('image/jpeg', 0.88), recalage: p };
+    return { traits, planche: pc.toDataURL('image/jpeg', 0.88), recalage: p, net: +net.toFixed(2) };
   }
 
   const QUESTION = `Chaque paire montre une même zone d'une carte à collectionner : à gauche la photo de la carte de la personne, à droite l'image officielle de la carte (scan plus flou, parfois d'une autre impression : l'holo peut être différent et le texte un peu décalé). Un programme a repéré dans chaque zone un trait qui ne serait pas sur l'image officielle.
@@ -161,8 +171,9 @@ Pour chaque paire, réponds par une seule catégorie :
 - "pli" : une ligne physique (claire ou sombre, souvent courbe) qui traverse le fond, les lettres ou la bordure sur la photo et qui n'existe pas sur l'officielle ;
 - "rayure" : un trait fin et net qui coupe le motif sur la photo seulement ;
 - "dessin" : la même chose est imprimée sur l'officielle (texte, contour, motif holo, même légèrement décalé, plus net ou d'une autre couleur) ;
-- "autre" : reflet, flou, ombre, salissure, ou zone où les deux images ne montrent pas la même chose.
-Ne réponds pas « à vérifier » : choisis. Réponds uniquement en JSON : {"zones":[{"n":1,"cat":"pli|rayure|dessin|autre","pourquoi":"8 mots maximum"}]}`;
+- "doigt" : le bout d'un doigt ou d'un ongle posé sur la carte, souvent un petit demi-cercle de couleur peau sur un bord ou un coin ;
+- "autre" : reflet, flou, ombre (contour doux, forme trop régulière, souvent celle de la main ou du téléphone), salissure, ou zone où les deux images ne montrent pas la même chose.
+Ne réponds pas « à vérifier » : choisis. Réponds uniquement en JSON : {"zones":[{"n":1,"cat":"pli|rayure|dessin|doigt|autre","pourquoi":"8 mots maximum"}]}`;
 
   window.CallItTraits = { chercher, QUESTION };
 })();
