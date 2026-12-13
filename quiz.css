@@ -46,7 +46,10 @@
 .qz-q .qz-scene { margin: 0 -16px; padding: 18px 0; background-color: #0d0b1e;
   /* la texture de l'image garde ses étoiles et ses nuages (luminosité), les couleurs viennent de la carte */
   background-image: url(pages-nebuleuse.webp), radial-gradient(70% 80% at 22% 30%, hsl(var(--qh2, 230) 60% 42%), transparent 72%), radial-gradient(65% 75% at 80% 65%, hsl(var(--qh1, 270) 60% 44%), transparent 72%), radial-gradient(50% 60% at 50% 100%, hsl(var(--qh3, 300) 60% 42%), transparent 72%), linear-gradient(hsl(var(--qh1, 270) 40% 22%), hsl(var(--qh1, 270) 40% 22%));
-  background-size: cover; background-position: center; background-blend-mode: luminosity, normal, normal, normal, normal; transition: background-color .4s; }
+  background-size: cover; background-position: center; background-blend-mode: luminosity, normal, normal, normal, normal; transition: --qh1 1.4s ease-in-out, --qh2 1.4s ease-in-out, --qh3 1.4s ease-in-out; }
+@property --qh1 { syntax: '<number>'; inherits: false; initial-value: 270; }
+@property --qh2 { syntax: '<number>'; inherits: false; initial-value: 230; }
+@property --qh3 { syntax: '<number>'; inherits: false; initial-value: 300; }
 @media (min-width: 700px) { .qz-q .qz-scene { margin: 0; border-radius: 14px; } }
 .qz-cadre { position: relative; width: min(246px, 62vw); aspect-ratio: 63 / 88; }
 .qz-carte { position: absolute; inset: 3.6% 3.6%; border-radius: 4.5% / 3.2%; overflow: hidden; box-shadow: 0 10px 26px rgba(0,0,0,.22); background: var(--soft); }
@@ -213,13 +216,17 @@ details.qz-recap .qz-fiche { background: var(--soft); margin: 0 0 12px; }
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #f4f2ee; font-size: 12px; font-weight: 500; line-height: 1.25; text-align: center; white-space: nowrap; pointer-events: none; }
 
 /* 13/12/2026 (revue des écrans) : la question suivante glisse depuis la droite, le score grossit pendant qu'il défile */
-#app.qz-in > *:not(.top):not(.tabs):not(.qz-etapes) { animation: qz-glisse .32s cubic-bezier(.2, .8, .2, 1) both; }
+#app.qz-in > *:not(.top):not(.tabs):not(.qz-etapes):not(.qz-q) { animation: qz-glisse .32s cubic-bezier(.2, .8, .2, 1) both; }
+/* La nébuleuse reste en place : seules la question, la carte et les réponses glissent */
+#app.qz-in .qz-q .qz-tete, #app.qz-in .qz-q .qz-cadre, #app.qz-in .qz-q .qz-duo, #app.qz-in .qz-q .qz-bas { animation: qz-glisse .34s cubic-bezier(.2, .8, .2, 1) both; }
+#app.qz-in .qz-q .qz-cadre, #app.qz-in .qz-q .qz-duo { animation-delay: .03s; }
+#app.qz-in .qz-q .qz-bas { animation-delay: .07s; }
 #app.qz-in > *:not(.top):not(.tabs):nth-child(3) { animation-delay: .04s; }
 #app.qz-in > *:not(.top):not(.tabs):nth-child(4) { animation-delay: .08s; }
 @keyframes qz-glisse { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 .qz-score { transition: transform .2s ease-out, background-color .2s; }
 .qz-score.qz-score-on { transform: scale(1.18); background: color-mix(in srgb, var(--gain) 18%, var(--surface)); color: var(--gain); }
-@media (prefers-reduced-motion: reduce) { #app.qz-in > * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { #app.qz-in > *, #app.qz-in .qz-q * { animation: none !important; } .qz-q .qz-scene { transition: none; } }
 
 /* Niveaux de connaissance (13/12/2026) : 5 ronds reliés, étoiles dessous */
 .qz-nv-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }

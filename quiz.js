@@ -98,7 +98,23 @@
   // Promos : à quelle occasion la carte a été distribuée (13/12/2026, idée de Jérémie, « genre Psyduck Munch »).
   // L'occasion vient de la base (champ ev, 2 483 promos Pokémon) ; les 3 autres choix sont pris parmi les occasions de la
   // même époque (± 4 ans), sans deux noms de la même famille (« Meiji Chocolate, June 2005 » / « … June 2004 »).
-  const TEINTES = new Map(); // clé de carte → 3 teintes de sa nébuleuse dans le quiz
+  const TEINTES = new Map(); // clé de carte → promesse des 3 teintes de sa nébuleuse dans le quiz
+  let QH = null; // teintes affichées en ce moment (le fondu part d'elles)
+  function teintesDe(c) {
+    if (TEINTES.has(c.key)) return TEINTES.get(c.key);
+    const m = /src="([^"]+)"/.exec(cimg(c, { big: true }));
+    const p = m && window.CallItAttente && CallItAttente.palette
+      ? CallItAttente.palette(SHARE_API + '/api/image?u=' + encodeURIComponent(m[1].replace(/&amp;/g, '&'))).then(l => (l && l.length ? l.slice(0, 3).map(o => o.h) : null)).catch(() => null)
+      : Promise.resolve(null);
+    TEINTES.set(c.key, p); return p;
+  }
+  // Pose les teintes ; pour un fondu, chaque teinte prend le plus court chemin sur le cercle des couleurs (350° → 10°, pas 350° → 10° à l'envers)
+  function poseTeintes(el, h, fondu) {
+    if (!h) return;
+    const v = h.map((x, k) => { if (!fondu || !QH) return x; let d = ((x - QH[k]) % 360 + 540) % 360 - 180; return QH[k] + d; });
+    if (fondu) { QH = v; void getComputedStyle(el).backgroundImage; } // lu avant le changement : le navigateur part bien des anciennes couleurs
+    v.forEach((x, k) => el.style.setProperty('--qh' + (k + 1), x));
+  }
   let PROMOS = null;
   const anEv = e => { const m = /\b(19[89]\d|20[0-3]\d)\b/.exec(e); return m ? +m[1] : 0; };
   function promos() {
@@ -244,6 +260,8 @@
     for (const q of P.qs.slice(i, i + 2)) for (const c of q.cartes) {
       const m = /src="([^"]+)"/.exec(cimg(c, { big: true })); if (m) { const im = new Image(); im.src = m[1].replace(/&amp;/g, '&'); }
     }
+    // Couleurs de la nébuleuse des questions suivantes lues d'avance : le fondu part tout de suite
+    for (const q of P.qs.slice(i, i + 2)) { const c = q.cartes && q.cartes[0]; if (c && q.t !== 'cote') teintesDe(c); }
   }
   // Pas de chrono (Jérémie, 06/12 : « ça met trop de stress ») : on note seulement le temps mis, pour départager les égalités
   function lancerChrono() { P.t0 = performance.now(); P.choisi = -1; P.sel = -1; }
@@ -433,7 +451,15 @@
   function suivante() {
     if (!P || P.choisi === -1 || performance.now() - (P.repondu || 0) < 400) return;
     if (P.i + 1 >= P.qs.length) return finir();
-    P.i++; P.t0 = 0; P.choisi = -1; P.sel = -1; precharger(P.i + 1); if (ici()) { draw(); window.scrollTo(0, 0); if (!calme()) { app.classList.remove('qz-in'); void app.offsetWidth; app.classList.add('qz-in'); setTimeout(() => app.classList.remove('qz-in'), 400); } }
+    // 13/12/2026 (Jérémie : « pas fluide ») : on remonte d'abord en douceur, puis la nouvelle carte et les réponses glissent ;
+    // le fond (nébuleuse) reste en place et change de couleur en fondu
+    const go = () => { P.i++; P.t0 = 0; P.choisi = -1; P.sel = -1; precharger(P.i + 1); if (ici()) { draw(); if (!calme()) { app.classList.remove('qz-in'); void app.offsetWidth; app.classList.add('qz-in'); setTimeout(() => app.classList.remove('qz-in'), 450); } } };
+    if (P.passe) return; P.passe = true;
+    const fin = () => { P.passe = false; go(); };
+    if (window.scrollY > 4 && !calme()) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const t0 = performance.now(), att = () => (window.scrollY <= 2 || performance.now() - t0 > 600 ? fin() : requestAnimationFrame(att)); requestAnimationFrame(att);
+    } else { window.scrollTo(0, 0); fin(); }
   }
   function finir() {
     P.fini = true;
@@ -748,18 +774,10 @@
     // /api/image, même origine, sinon la lecture des pixels est refusée), fond CSS teinté, pas de WebGL
     const sc = app.querySelector('.qz-q .qz-scene');
     if (sc && P && !P.fini) {
-      const q = P.qs[P.i], c = q.cartes && q.cartes[0], im = sc.querySelector('.qz-carte img');
-      const pose = h => { if (h) h.forEach((x, k) => sc.style.setProperty('--qh' + (k + 1), x)); };
-      if (c && im) {
-        if (TEINTES.has(c.key)) pose(TEINTES.get(c.key));
-        else if (window.CallItAttente && CallItAttente.palette) {
-          TEINTES.set(c.key, null);
-          CallItAttente.palette(SHARE_API + '/api/image?u=' + encodeURIComponent(im.currentSrc || im.src)).then(l => {
-            const h = l && l.length ? l.slice(0, 3).map(o => o.h) : null; TEINTES.set(c.key, h);
-            const s2 = app.querySelector('.qz-q .qz-scene'); if (h && s2 && P && !P.fini && P.qs[P.i] === q) { h.forEach((x, k) => s2.style.setProperty('--qh' + (k + 1), x)); }
-          });
-        }
-      }
+      const q = P.qs[P.i], c = q.cartes && q.cartes[0];
+      // on part des couleurs de la question d'avant, puis fondu vers celles de la carte (propriétés --qh déclarées dans quiz.css)
+      poseTeintes(sc, QH, false);
+      if (c) teintesDe(c).then(h => { const s2 = app.querySelector('.qz-q .qz-scene'); if (h && s2 && P && !P.fini && P.qs[P.i] === q) requestAnimationFrame(() => poseTeintes(s2, h, true)); });
     }
     // Fin de partie : petite nébuleuse derrière la carte de résultat, aux couleurs de la réaction
     const st = app.querySelector('.qz-rc-st:not([data-neb])');
