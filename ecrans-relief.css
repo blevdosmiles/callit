@@ -272,8 +272,12 @@
 @keyframes vx-share { 0% { opacity: 0; } 6%, 21% { opacity: 1; transform: none; } 25% { transform: scale(1.25); background: var(--vert); color: #0d1f16; } 29%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 .vx-annonce .vx-doigt { left: 50%; top: 22px; margin-left: -6px; animation-name: vx-tape; }
 @media (min-width: 900px) { .vx-share { translate: 0 22px; } }
-.vx-annonce .vx-reg { animation-name: vx-reg3; }
-.vx-annonce .vx-reg i:nth-child(1) { border-style: dashed; }
-.vx-annonce .vx-reg i:nth-child(2) { border-style: dashed; }
 @keyframes vx-reg3 { 0%, 58% { opacity: 0; transform: scale(1.18); } 66%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 .vx-annonce .vx-bulle { max-width: 150px; }
+/* Mêmes traits que l'écran du centrage : pointillés blancs au bord de la carte, verts à la fin de la bordure, qui dépassent un peu */
+.vx-traits-c { position: absolute; left: 50%; top: 14px; width: 68px; height: 95px; margin-left: -66px; z-index: 3; opacity: 0; animation: var(--d) infinite both vx-reg3; }
+.vx-traits-c i { position: absolute; filter: drop-shadow(0 0 .8px rgba(0, 0, 0, .95)); }
+.vx-traits-c .v { top: -9px; bottom: -9px; width: 0; border-left: 1.5px dashed; transform: translateX(-.75px); }
+.vx-traits-c .h { left: -9px; right: -9px; height: 0; border-top: 1.5px dashed; transform: translateY(-.75px); }
+.vx-traits-c .o { border-color: #fff; } .vx-traits-c .c { border-color: #22c55e; }
+@media (min-width: 900px) { .vx-traits-c { translate: 0 22px; } }
