@@ -4121,18 +4121,30 @@ function matchScan(text, ja) {
   const up = ' ' + String(text || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ') + ' ';
   const codeIn = c => c.set.reg === 'ja' && c.set.id.length >= 3 && /\d/.test(c.set.id) && up.includes(' ' + c.set.id.toUpperCase() + ' ');
   // Noms d'attaques et de talents lus (« Call of the Night », « Danseflamme ») : rare = +3 par nom, courant (> 60 cartes) = +1
-  const atk = new Map();
+  const atk = new Map(), atkN = new Map(); // atkN : combien de noms d'attaque rares différents de cette carte sont lus
   if (ATTAQUES && GAME === 'pkm') {
     const tw0 = ' ' + t.replace(/[^a-z0-9'-]+/g, ' ').trim() + ' ';
-    for (const [n, cs] of ATTAQUES) if (tw0.includes(n)) { const w = cs.length <= 60 ? 3 : 1; for (const c of cs) atk.set(c, Math.min(6, (atk.get(c) || 0) + w)); }
+    /* Nom d'un seul mot coupé par un reflet (« Meteorpug », « Puliscopp », « teorpugno ») : un morceau de 7 lettres au moins,
+       qui fait au moins les trois quarts du nom, compte aussi (Metagross italienne en pochette, 13/12/2026) */
+    const bouts = tw0.split(' ').filter(w => w.length >= 7 && /^[a-z]+$/.test(w));
+    const coupe = n => { const m = n.trim(); if (m.includes(' ') || m.length > 16) return false; return bouts.some(b => b.length >= m.length * 0.75 && b.length < m.length && (m.startsWith(b) || m.endsWith(b))); };
+    for (const [n, cs] of ATTAQUES) if (tw0.includes(n) || (bouts.length && coupe(n))) { const w = cs.length <= 60 ? 3 : 1; for (const c of cs) { atk.set(c, Math.min(6, (atk.get(c) || 0) + w)); if (w === 3) atkN.set(c, (atkN.get(c) || 0) + 1); } }
   }
+  /* Numéro du Pokédex imprimé sous l'illustration des cartes récentes (« N. 0376 », « No. 0376 », « N° 0376 », « Nr. 0376 »),
+     souvent mieux lu que le nom ou le petit numéro du bas (Metagross italienne dans une pochette, 13/12/2026) : +2 aux cartes de
+     ce Pokémon. Seul, il ne propose rien (une quarantaine de Metagross) ; avec une attaque ou le nom, il les départage. */
+  const dexLus = new Set();
+  for (const mm of t.matchAll(/(\bn[or]?\s*[.°º:]?\s*)?\b(0\d{3}|10[0-2]\d)\b(?=([^\n]{0,40}pokemon)?)/g)) if (mm[1] || mm[3]) { const d = +mm[2]; if (d >= 1) dexLus.add(d); }
+  const fort = []; // cartes désignées par deux indices lus parmi : le nom, une attaque rare, le n° du Pokédex
   const scored = [];
   for (const c of CARDS) {
     let sc = 0;
     for (const [a, b] of nums) { if (c.numN === a) { sc += 3; if (totN(c) === b.replace(/\D/g, '') || norm(totN(c)) === b) sc += 3; } }
     const j = jaOf(c);
     if (sc || !nums.length || j) {
-      let ns = nameScore(c) + (atk.get(c) || 0);
+      const nmS = nameScore(c), atS = atk.get(c) || 0, dexOk = !!(c.dex && dexLus.has(c.dex));
+      let ns = nmS + atS + (dexOk ? 2 : 0);
+      if (!nums.length && ((nmS >= 3) + Math.min(2, atkN.get(c) || 0) + dexOk) >= 2) fort.push(c);
       if (j) ns = Math.max(ns, j.d ? 3.2 - j.d / 10 : 3.5 + j.k.length / 10);
       // Nom japonais lu mais numéro mal lu (« 8/165 » pour « 025/165 ») : la carte reste proposée, devant si le total du set va
       if (!sc && j && nums.some(([, b]) => totN(c) === b.replace(/\D/g, ''))) ns += 3;
@@ -4162,7 +4174,7 @@ function matchScan(text, ja) {
   // Carte japonaise : le code du set et le numéro complet (« SV2a » et « 025/165 ») suffisent, même sans le nom
   const coded = scored.filter(([c]) => codeIn(c) && total(c));
   if (coded.length === 1) { const c = coded[0][0]; return { nums, results: [c], sure: true, langs: c.langs.slice(0, 1) }; }
-  return { nums, results: scored.filter(x => x[1] >= Math.max(3, top * 0.6)).slice(0, 30).map(x => x[0]), sure: false, langs: [], atk, egal: scored.length > 1 && scored[1][1] === top };
+  return { nums, results: scored.filter(x => x[1] >= Math.max(3, top * 0.6)).slice(0, 30).map(x => x[0]), sure: false, langs: [], atk, egal: scored.length > 1 && scored[1][1] === top, fort: fort.filter(c => !c.x).slice(0, 12) };
 }
 /* 2e lecture, quand la 1re ne suffit pas : on cherche la carte sur la photo et on la remet droite (redresse.js), puis on relit
    de plus près le bas (numéro, code du set) et le haut (le nom), en japonais sauf sur une carte occidentale (mots « Weakness »,
@@ -4282,15 +4294,38 @@ function codeMotif(c) {
   if (GAME === 'ygo') { const m = String(c.num).match(/^([A-Z0-9]+)-([A-Z]{0,2})(\d+)$/i); if (m) return new RegExp(codeNorm(m[1]) + '[A-Z0-9]{0,2}' + codeNorm(m[3])); }
   const k = codeNorm(c.num); return k.length >= 3 ? new RegExp(k) : null;
 }
+/* Carte « couchée » trouvée dans une photo en hauteur (pochette de classeur, 13/12/2026 : le haut de la pochette et le bas de
+   l'illustration pris pour une carte couchée) : on garde ses bords gauche et droit et on la prolonge vers le bas au format
+   d'une carte, un peu plus long (le haut de la pochette est au-dessus de la carte). Sinon le cadre tel quel. */
+function debout(img, q) {
+  const xs = q.map(p => p[0]), ys = q.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height, w = (x1 - x0) * W, h = (y1 - y0) * H;
+  if (!(H > W && w > h)) return q;
+  const hh = Math.min(1 - y0, w * 88 / 63 * 1.15 / H);
+  return [[x0, y0], [x1, y0], [x1, y0 + hh], [x0, y0 + hh]];
+}
+/* Le numéro « 115/162 » d'une carte lu dans le texte T à une faute près ? Nombre de chiffres différents (ajout, oubli, chiffre
+   changé) entre « 115/162 » et le passage de T qui lui ressemble le plus. 9 : pas de numéro à comparer. */
+function presque(c, T) {
+  const a = String(c.numN || ''), b = totN(c); if (!/^\d+$/.test(a) || !/^\d+$/.test(b)) return 9;
+  const P = a + '/' + b, n = P.length; let prev = new Array(n + 1).fill(0).map((_, j) => j), best = n;
+  for (let i = 1; i <= T.length; i++) {
+    const cur = [0]; // début libre dans T
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (T[i - 1] === P[j - 1] ? 0 : 1));
+    if (cur[n] < best) best = cur[n]; prev = cur;
+  }
+  return best;
+}
 async function scanCode(file, cands, opt) {
   const zone = CODE_ZONES[GAME]; if (!zone || !cands || cands.length < 2 || cands.length > 12) return null;
   const motifs = cands.map(c => [c, codeMotif(c)]).filter(x => x[1]); if (motifs.length < 2) return null;
   const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
   const R = window.CallItRedresse; if (!R) return null;
+  const souple = !!(opt && opt.souple);
   const url = URL.createObjectURL(file); let card = null;
   try {
     const img = await ld(url), d = R.detectCorners(img); let q = d && d.ok ? d.q : null;
-    if (!q && R.findCard) { const f = R.findCard(img); if (f && f.score >= 0.7) q = f.q; }
+    if (!q && R.findCard) { const f = R.findCard(img); if (f && f.score >= 0.7) q = souple ? debout(img, f.q) : f.q; }
     if (q) card = await ld(R.warp(img, q, 0, 1400));
   } catch (e) { card = null; } finally { URL.revokeObjectURL(url); }
   if (!card) return null;
@@ -4302,12 +4337,13 @@ async function scanCode(file, cands, opt) {
      noyait ce petit texte dans le reste (illustrateur, © Nintendo) : Kirlia M2a 070/193 jamais lue (11/12/2026). On lit d'abord
      le coin bas gauche, agrandi, puis toute la bande (cartes anciennes : numéro en bas à droite). Essai sur photo simulée :
      coin « 070/193 » lu 3 fois sur 3, bande entière 0 fois sur 4. */
-  const zones = PKM ? [[0, 0.42, 0.935, 0.995], [0, 0.5, 0.9, 1], [0, 1, zone[0], zone[1]]] : [[0, 1, zone[0], zone[1]]];
-  const w = await getOcr(); let found = null;
+  const zones = souple && PKM ? [[0, 0.42, 0.935, 0.995, 1], [0, 0.55, 0.72, 1, 1], [0, 0.55, 0.72, 1, 1.5]] : PKM ? [[0, 0.42, 0.935, 0.995], [0, 0.5, 0.9, 1], [0, 1, zone[0], zone[1]]] : [[0, 1, zone[0], zone[1]]];
+  const w = await getOcr(); let found = null; const proches = new Map();
   try {
-    for (const [x0, x1, y0, y1] of zones) {
-      const c = document.createElement('canvas'), sw = (x1 - x0) * W, sh = (y1 - y0) * H, k = LW / sw;
-      c.width = LW; c.height = Math.max(8, Math.round(sh * k));
+    // 5e valeur d'une zone (souple) : lue aussi plus grand (× 1,5), le petit numéro sous un reflet se lit parfois mieux
+    for (const [x0, x1, y0, y1, gr] of zones) {
+      const lw = Math.round(LW * (gr || 1)), c = document.createElement('canvas'), sw = (x1 - x0) * W, sh = (y1 - y0) * H, k = lw / sw;
+      c.width = lw; c.height = Math.max(8, Math.round(sh * k));
       const g = c.getContext('2d'); g.drawImage(card, x0 * W, y0 * H, sw, sh, 0, 0, c.width, c.height);
       /* Gris = le canal le plus clair (max R, V, B) : un fond coloré (violet, rouge, bleu) reste clair et le texte noir ressort.
          (« gris + contraste » rendait le fond violet presque noir : M2a 070/193 illisible, 30/11/2026.) Puis on étire les niveaux. */
@@ -4324,7 +4360,14 @@ async function scanCode(file, cands, opt) {
            retirés, les autres gardés : tout recoller faisait de « 070/193 ©2025 » « 070/1930025 », qui ne correspondait plus
            (même chose devant : « Rni0 070/193 » → « RN10070/193 »), 11/12/2026. */
         const TS = String(raw).toUpperCase().replace(/O/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ');
-        const ok = motifs.filter(([, re]) => re.test(re.slash ? TS : T)).map(x => x[0]);
+        let ok = motifs.filter(([, re]) => re.test(re.slash ? TS : T)).map(x => x[0]);
+        /* Souple (quelques cartes déjà désignées par deux indices lus) : un chiffre mal lu est permis, si une seule carte est
+           aussi proche. « 115/162 » de la Metagross en pochette (13/12/2026) se lisait « 115/164 » ou « K71715/162 ». */
+        if (souple && !ok.length) {
+          for (const c of cands) { const d = presque(c, TS); if (d < (proches.get(c) ?? 9)) proches.set(c, d); }
+          const xs = [...proches].sort((a, b) => a[1] - b[1]);
+          if (xs.length && xs[0][1] <= 1 && (!xs[1] || xs[1][1] > xs[0][1])) ok = [xs[0][0]];
+        }
         if (ok.length === 1) { found = ok[0]; break; }
       }
       if (found) break;
@@ -4354,13 +4397,28 @@ function fuseScan(m, im) {
   // Cartes vues par les deux : d'abord celles dont le numéro est lu (« 4/102 » sépare Base Set, Base Set 2, Legendary Collection…
   // qui ont le même dessin), puis par ressemblance du dessin
   const imC = im.list.map(x => x.c), both = imC.filter(c => txt.has(c) || numOk(c)).sort((a, b) => numOk(b) - numOk(a));
-  const out = (results, sure, langs) => ({ nums: m.nums, results: [...new Set(results)].slice(0, 30), sure, langs: langs || [], via: 'dessin' });
+  const out = (results, sure, langs) => ({ nums: m.nums, results: [...new Set(results)].slice(0, 30), sure, langs: langs || [], via: 'dessin', fort: m.fort, atk: m.atk });
   if (m.sure) { // le texte suffit ; le dessin ne fait que ranger les autres propositions
     if (!im.sure || im.group.includes(m.results[0])) return m;
     // Dessin presque identique à une carte, loin de toutes les autres : il l'emporte sur un nom lu (terrain de base Magic,
     // nom commun à plusieurs cartes). Seuils mesurés sur photos simulées (30/11/2026).
     if (im.best <= 24 && im.gap >= 16) return out([...im.group, m.results[0], ...m.results], im.group.length === 1, []);
     return { ...m, sure: false, results: [...new Set([m.results[0], ...im.group, ...m.results])].slice(0, 30) }; // le texte et le dessin ne disent pas la même carte
+  }
+  /* Dessin qui hésite, mais deux indices lus (nom, attaque rare, n° du Pokédex) ne laissent que quelques cartes : le dessin
+     les compare une à une, chacune dans le cadre où elle ressemble le plus (Metagross italienne dans une pochette, 13/12/2026 :
+     « Meteorpugno » et « 0376 » lus, deux Metagross possibles, la bonne à 50, l'autre loin). Sûre si elle est nettement devant. */
+  if (!im.sure && m.fort && m.fort.length && window.CallItEmpreinte && CallItEmpreinte.proche) {
+    const dd = CallItEmpreinte.proche(im, m.fort);
+    if (dd && dd.size) {
+      const xs = [...dd].sort((a, b) => a[1] - b[1]), [c0, d0] = xs[0];
+      const meme = x => x === c0 || CallItEmpreinte.memeDessin(c0, x) === true;
+      const autre = xs.find(([c]) => !meme(c)), grp = xs.filter(([c]) => meme(c)).map(([c]) => c);
+      if (d0 <= CallItEmpreinte.SURE_MAX + 10 && (!autre || autre[1] - d0 >= FORT_ECART)) {
+        const r = out([...grp, ...m.results, ...imC.slice(0, 6)], grp.length === 1, m.results[0] === c0 ? m.langs : []);
+        r.via = 'texte+dessin'; r.fortD = d0; return r;
+      }
+    }
   }
   if (im.sure) {
     const g = im.group, gt = g.filter(c => txt.has(c) || numOk(c));
@@ -4388,7 +4446,7 @@ function fuseScan(m, im) {
 const scanIaReady = () => !!(window.CallItIA && CallItIA.ready() && CallItIA.identify);
 let scanFile = null; // la photo du dernier scan d'une carte : « Mesurer le centrage » la reprend telle quelle
 // Dessin assez net pour répondre sans lire le texte : distance à la carte et écart avec toute autre illustration
-const DESSIN_NET = 40, DESSIN_ECART = 16, DESSIN_DEVANT = 6;
+const DESSIN_NET = 40, DESSIN_ECART = 16, DESSIN_DEVANT = 6, FORT_ECART = 10;
 // Le lecteur de texte et l'index des dessins se préparent dès qu'un écran de scan s'ouvre, pas au premier scan
 let scanPret = '';
 function scanPrechauffe() {
