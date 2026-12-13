@@ -6,19 +6,21 @@ name: Copie de test sur Cloudflare
 # les tâches planifiées (crons) ne tournent pas sur la copie de test.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+# Copie faite seulement si la PR porte l'étiquette « copie-de-test » (pour économiser les minutes GitHub)
 permissions:
   contents: read
   pull-requests: write
 env:
   COMPTE: 49e9d03173cee583d4128f2f3021fcd9
 concurrency:
-  group: test-${{ github.event.pull_request.number }}
+  # Une étiquette autre que « copie-de-test » ne doit pas annuler une copie en cours.
+  group: test-${{ github.event.pull_request.number }}${{ github.event.action == 'labeled' && github.event.label.name != 'copie-de-test' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 jobs:
   copie-de-test:
     # Seulement pour les branches du dépôt (les secrets ne sont pas donnés aux PR venues d'ailleurs).
-    if: vars.CLOUDFLARE_ACTIF == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+    if: vars.CLOUDFLARE_ACTIF == 'true' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'copie-de-test') && (github.event.action != 'labeled' || github.event.label.name == 'copie-de-test')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

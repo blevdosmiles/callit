@@ -41,7 +41,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deployer:
-    if: vars.CLOUDFLARE_ACTIF == 'true'
+    # Après un relevé, mise en ligne seulement s'il a réussi (un relevé raté n'a rien changé).
+    if: vars.CLOUDFLARE_ACTIF == 'true' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
