@@ -23,3 +23,26 @@
 .ap-band-l .ap-vigns { flex: none; max-width: 60%; }
 .ap-band-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ap-act .btn { white-space: nowrap; }
+/* Top 5 raw centré (maquette 13/12/2026) */
+.tc { display: flex; flex-direction: column; margin-top: 4px; }
+.tc-top { padding-bottom: 8px; gap: 10px; }
+.tc-tri { display: inline-flex; flex: none; background: var(--chip); border-radius: 999px; padding: 2px; }
+.tc-tri button { font: inherit; font-size: var(--t-s); font-weight: 600; border: 0; background: none; color: var(--muted, inherit); padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+.tc-tri button.on { background: var(--card-bg); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.tc-l { grid-template-columns: 44px 1fr auto; align-items: center; }
+.tc-h { display: flex; align-items: baseline; gap: 8px; }
+.tc-titre { -webkit-line-clamp: 1 !important; }
+.tc-rat { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 3px; }
+.tc-rat .av-pill { padding: 2px 8px; }
+.tc-rat .linkbtn { margin-left: 2px; }
+.tc-av, .tc-wait { color: var(--muted, inherit); }
+.tc-go { flex: none; white-space: nowrap; }
+.tc-pied { padding-top: 8px; border-top: 1px solid var(--line-soft); }
+.tc-l { grid-template-columns: 44px 1fr; }
+.tc-h { justify-content: space-between; }
+.tc-tt { display: flex; align-items: baseline; gap: 8px; }
+.tc-adj { margin-left: auto !important; }
+.tc-tt { white-space: nowrap; min-width: 0; }
+.tc-rat { flex-wrap: nowrap; gap: 5px; }
+.tc-rat .av-pill { padding: 2px 7px; }
+.tc-rat .tc-av { white-space: nowrap; }
