@@ -496,6 +496,8 @@
       if (ill(c)) L.push([artistHref(ill(c)), F('Illustrateur'), ill(c)]);
       if (c.set) L.push([`#/recherche?set=${c.s}`, F('Set'), setName(c.set) + (annee(c) ? ' (' + annee(c) + ')' : '')]);
       if (t === 'cameo' && dex) L.push([`#/recherche?cameo=${dex}`, F('Caméos'), speciesName(dex)]);
+      // Promo : l'occasion d'abord (c'est la réponse), l'illustrateur ne sert à rien ici
+      if (t === 'promo' && c.ev) { L.splice(1, ill(c) ? 1 : 0, [`#/recherche?q=${encodeURIComponent(c.ev)}`, F('Occasion'), c.ev]); }
     }
     return `<div class="qz-fiche">${L.map(([h, k, v]) => `<a href="${h}"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span>${CHEV}</a>`).join('')}</div>`;
   }
