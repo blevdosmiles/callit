@@ -168,13 +168,13 @@
 
   const QUESTION = `Chaque paire montre une même zone d'une carte à collectionner : à gauche la photo de la carte de la personne, à droite l'image officielle de la carte (scan plus flou, parfois d'une autre impression : l'holo peut être différent et le texte un peu décalé). Un programme a repéré dans chaque zone un trait qui ne serait pas sur l'image officielle.
 Pour chaque paire, réponds par une seule catégorie :
-- "pli" : une marque DANS la carte (claire ou sombre, souvent courbe) : le vernis est cassé, le reflet ou le motif sont un peu déformés le long de la ligne, qui traverse le fond, les lettres ou la bordure et n'existe pas sur l'officielle ;
+- "pli" : une marque DANS la carte : le vernis est cassé, le reflet ou le motif sont un peu déformés le long de la ligne. Un pli a une forme régulière et continue (droite ou en arc doux, sans vagues ni zigzags) et va souvent jusqu'à un bord ou un coin ;
 - "rayure" : un trait fin et net qui coupe le motif sur la photo seulement ;
 - "dessin" : la même chose est imprimée sur l'officielle (texte, contour, motif holo, même légèrement décalé, plus net ou d'une autre couleur) ;
-- "cheveu" : un cheveu, un poil, une fibre ou une poussière posé SUR la carte : trait très fin et net, souvent plus sombre ou plus brillant que la carte, qui peut dépasser de la carte ou finir en pointe, sans casser le reflet ni déformer le motif autour ;
+- "cheveu" : un cheveu, un poil, une fibre ou une poussière posé SUR la carte : trait très fin et net, souvent ondulé ou irrégulier (vagues, petit crochet, épaisseur qui varie), qui commence et s'arrête au milieu de la carte ou en dépasse, sans casser le reflet ni déformer le motif autour ;
 - "doigt" : le bout d'un doigt ou d'un ongle posé sur la carte, souvent un petit demi-cercle de couleur peau sur un bord ou un coin ;
 - "autre" : reflet, flou, ombre (contour doux, forme trop régulière, souvent celle de la main ou du téléphone), salissure, ou zone où les deux images ne montrent pas la même chose.
-Ne réponds pas « à vérifier » : choisis. Réponds uniquement en JSON : {"zones":[{"n":1,"cat":"pli|rayure|dessin|cheveu|doigt|autre","pourquoi":"8 mots maximum"}]}`;
+Regarde d'abord la forme du trait sur la photo (régulière ou ondulée, où il commence et finit), puis choisis. Ne réponds pas « à vérifier ». Réponds uniquement en JSON : {"zones":[{"n":1,"cat":"pli|rayure|dessin|cheveu|doigt|autre","pourquoi":"8 mots maximum"}]}`;
 
   window.CallItTraits = { chercher, QUESTION };
 })();
