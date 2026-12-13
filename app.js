@@ -6052,6 +6052,13 @@ const ixPodPoke = l => ixPodium(l.map(x => ({ href: pokeHref(x), card: x.cards[0
 // Ligne Pokémon / Dresseur des indices : rang et barre de variation, comme Par set
 const ixPokeLigne = (x, i) => `<a class="line ix-sl" href="${pokeHref(x)}"><span class="ix-slrk num">${i + 1}</span><span class="thumb">${cimg(x.cards[0])}</span><span class="mid"><b>${esc(x.name)}</b><span>${F('Top {0} : cote moyenne', x.n)}</span>${x.ch != null ? `<span class="ix-slbar ${x.ch < 0 ? 'bas' : 'haut'}"><i style="width:${Math.max(3, Math.min(100, Math.abs(x.ch) * 200)).toFixed(0)}%"></i></span>` : ''}</span><span class="px"><b class="num">${eurC(x.avg)}</b>${pct(x.ch)}</span></a>`;
 let IXFLIP = null;
+/* Un bandeau sombre n'apparaît jamais par l'opacité (13/12/2026, « pourquoi ce flash ») : sur le fond clair, un fondu depuis 0
+   fait passer le bloc par le blanc. Il se dévoile de haut en bas, déjà opaque, et seul son contenu arrive en fondu. */
+function ixRevele(el, delai = 0) {
+  if (!el || calmMotion()) return;
+  el.animate([{ clipPath: 'inset(0 0 100% 0 round var(--radius))' }, { clipPath: 'inset(0 0 0 0 round var(--radius))' }], { duration: 380, delay: delai, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' });
+  [...el.children].filter(c => !c.classList.contains('aa-bg')).forEach(c => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: delai + 160, easing: 'ease-out', fill: 'backwards' }));
+}
 // avant de changer d'onglet : on garde le podium affiché (l'élément lui-même : sa nébuleuse continue de tourner)
 function ixPodAvant() {
   if (calmMotion()) return null;
@@ -6066,7 +6073,7 @@ function ixPodFlip() {
   const doux = { easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' };
   document.querySelectorAll('#app .sect, #app .sect + .list, #app .list').forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 140 + Math.min(i, 4) * 40, ...doux }));
   const neuf = document.querySelector('.ix-podium'), vieux = av.pod;
-  if (!neuf || !vieux) { const b = neuf || document.querySelector('#app .ix-panel'); if (b) b.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, ...doux }); return true; }
+  if (!neuf || !vieux) { ixRevele(neuf || document.querySelector('#app .ix-sombre')); return true; }
   // l'ancien par-dessus, à la même place
   const hote = neuf.parentNode; hote.style.position = 'relative';
   Object.assign(vieux.style, { position: 'absolute', left: neuf.offsetLeft + 'px', top: neuf.offsetTop + 'px', width: neuf.offsetWidth + 'px', height: neuf.offsetHeight + 'px', margin: 0, zIndex: 2, pointerEvents: 'none' });
@@ -6133,7 +6140,7 @@ function ixpFin() {
   // le podium arrive à la place du logo (les 3 premiers y montent), les lignes suivantes glissent de leur ancienne place à la nouvelle
   const pod = document.querySelector('.ix-podium');
   if (pod && !flip) {
-    pod.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
+    ixRevele(pod);
     pod.querySelectorAll('.ixp-col').forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: [140, 40, 240][i], easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' }));
   }
   const premiere = document.querySelector('#app .sect + .list');
