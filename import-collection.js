@@ -94,25 +94,31 @@
 
   /* ---------- Comprendre les colonnes ---------- */
   const CHAMPS = [
-    ['nom', 'Carte', ['name', 'cardname', 'productname', 'card', 'nom', 'nomdelacarte', 'carte', 'nome', 'nombre', 'product', 'item', 'title', 'karte', 'kartenname', 'englishname', 'nameen']],
+    ['nom', 'Carte', ['name', 'cardname', 'productname', 'card', 'nom', 'nomdelacarte', 'carte', 'nome', 'nombre', 'product', 'item', 'title', 'karte', 'kartenname', 'englishname', 'nameen', 'pokemon', 'nomdupokemon', 'cartepokemon', 'macarte', 'nomcarte', 'designation', 'libelle']],
     ['set', 'Set', ['set', 'setname', 'expansion', 'expansionname', 'edition', 'extension', 'serie', 'series', 'console', 'consolename', 'espansione', 'expansion name', 'setcode', 'edicion']],
-    ['num', 'Numéro', ['number', 'cardnumber', 'no', 'num', 'numero', 'collectornumber', 'nr', 'nummer', 'setnumber', 'cardno', 'numerocarte', 'n']],
-    ['qte', 'Quantité', ['quantity', 'qty', 'count', 'quantite', 'quantita', 'cantidad', 'anzahl', 'amount', 'copies', 'nb', 'exemplaires', 'havequantity', 'totalquantity']],
-    ['etat', 'État', ['condition', 'etat', 'cond', 'stato', 'estado', 'zustand', 'conditionname']],
-    ['note', 'Gradée', ['grade', 'graded', 'gradingcompany', 'grader', 'gradation', 'grading']],
+    ['num', 'Numéro', ['number', 'cardnumber', 'no', 'num', 'numero', 'collectornumber', 'nr', 'nummer', 'setnumber', 'cardno', 'numerocarte', 'n', 'numerodecarte', 'cardnumero', 'numero', 'numerodanslaserie']],
+    ['qte', 'Quantité', ['quantity', 'qty', 'count', 'quantite', 'quantita', 'cantidad', 'anzahl', 'amount', 'copies', 'nb', 'exemplaires', 'havequantity', 'totalquantity', 'combien', 'nbexemplaires', 'quantitepossedee', 'stock', 'qte', 'qt']],
+    ['etat', 'État', ['condition', 'etat', 'cond', 'etatdelacarte', 'qualite', 'stato', 'estado', 'zustand', 'conditionname']],
+    ['note', 'Gradée', ['grade', 'graded', 'gradingcompany', 'grader', 'gradation', 'grading', 'gradee', 'notepsa', 'gradeepar', 'slab']],
     ['langue', 'Langue', ['language', 'langue', 'lang', 'lingua', 'idioma', 'sprache']],
     ['rev', 'Reverse', ['foil', 'isfoil', 'reverse', 'reverseholo', 'holo', 'finish', 'printing', 'variant', 'version', 'isreverseholo']],
     ['paye', 'Prix payé', ['purchaseprice', 'pricepaid', 'prixdachat', 'cost', 'costbasis', 'paid', 'prixpaye', 'acquisto', 'prezzodiacquisto', 'buyprice', 'averagecostpaid', 'precio de compra', 'preciodecompra', 'einkaufspreis']],
     ['cm', 'N° Cardmarket', ['idproduct', 'cardmarketid', 'cardmarketproductid', 'cmid']]
   ];
   // indice de colonne de chaque champ (−1 : absent) d'après la ligne d'en-tête
+  // « Card # », « N° », « Nº de carte » : le signe veut dire numéro (plat() l'efface)
+  const titre = x => plat(String(x == null ? '' : x).replace(/\bn[°º]|#|№/gi, ' numero '));
   function colonnes(tete) {
-    const h = tete.map(plat), m = {};
+    const h = tete.map(titre), m = {}, pris = new Set();
+    // 1) titres exacts d'abord, 2) puis titres qui contiennent un des mots (« Nom de la carte », « Prix d'achat (€) »)
+    for (const [k, , mots] of CHAMPS) { const ok = mots.map(plat); m[k] = h.findIndex(x => ok.includes(x)); if (m[k] >= 0) pris.add(m[k]); }
     for (const [k, , mots] of CHAMPS) {
-      const ok = mots.map(plat);
-      let i = h.findIndex(x => ok.includes(x));
-      if (i < 0 && k !== 'num' && k !== 'note') i = h.findIndex(x => x && ok.some(w => w.length > 3 && x.includes(w)));
-      m[k] = i;
+      if (m[k] >= 0 || k === 'note') continue;
+      const ok = mots.map(plat).filter(w => w.length > 3);
+      m[k] = h.findIndex((x, j) => x && !pris.has(j) && ok.some(w => x.includes(w))
+        && !(k === 'nom' && /numero|number|set|serie|extension|langue|language/.test(x))
+        && !(k === 'num' && /cardmarket|tcgplayer|idproduct/.test(x)));
+      if (m[k] >= 0) pris.add(m[k]);
     }
     if (m.note === m.etat) m.note = -1;
     return m;
@@ -144,7 +150,7 @@
     const v = (r, k) => (m[k] >= 0 ? String(r[m[k]] || '').trim() : '');
     return rangs.map(r => {
       let nom = v(r, 'nom'), num = v(r, 'num');
-      if (!num) { const x = nom.match(/^(.*?)\s*[#№]\s*([A-Za-z0-9-]+)\s*$/); if (x) { nom = x[1]; num = x[2]; } } // « Charizard #4 »
+      if (!num) { const x = nom.match(/^(.*?)\s*[#№]\s*([A-Za-z0-9-]+)\s*$/) || nom.match(/^(.*\S)\s+([A-Za-z]{0,4}\d{1,4})\s*\/\s*[A-Za-z]{0,4}\d{1,4}\s*$/); if (x) { nom = x[1]; num = x[2]; } } // « Charizard #4 », « Pikachu 25/165 »
       const q = parseInt(v(r, 'qte').replace(/[^\d]/g, ''), 10);
       return { nom, num, set: v(r, 'set'), qte: q > 0 ? Math.min(999, q) : 1, etat: v(r, 'etat'), note: v(r, 'note'), langue: v(r, 'langue'), rev: v(r, 'rev'), paye: v(r, 'paye'), cm: v(r, 'cm') };
     }).filter(l => l.nom || l.cm);
@@ -158,7 +164,7 @@
     if (g) { const nom = { psa: 'PSA', cgc: 'CGC', bgs: 'BGS', beckett: 'BGS', pca: 'PCA', 'ap grading': 'AP Grading' }[g[1]] || 'Autre'; return { cond: 'NM', grader: nom, grade: (g[2] || '').replace(',', '.') }; }
     const p = plat(etat);
     const cond = /^(mt|mint|m|gemmint|neuf)$/.test(p) ? 'MT' : /^(nm|nearmint|nmmint|ungraded|loose|raw|brut|brute|quasineuf|nuovo)/.test(p) || !p ? 'NM'
-      : /^(ex|excellent|lightlyplayed|lp|slightlyplayed|sp|tresbonetat)/.test(p) ? (/^(lp|lightly|slightly|sp)/.test(p) ? 'LP' : 'EX')
+      : /^(ex|excellent|lightlyplayed|lp|slightlyplayed|sp|tresbon)/.test(p) ? (/^(lp|lightly|slightly|sp)/.test(p) ? 'LP' : 'EX')
       : /^(gd|good|bon|bonetat|buono)/.test(p) ? 'GD' : /^(pl|played|moderatelyplayed|mp|joue)/.test(p) ? 'PL'
       : /^(po|poor|damaged|dmg|hp|heavilyplayed|abime)/.test(p) ? 'PO' : 'NM';
     return { cond, grader: '', grade: '' };
@@ -315,8 +321,12 @@
   function prendreTableau(rangs, fichier, source) {
     rangs = (rangs || []).filter(r => r && r.some(x => String(x).trim()));
     if (!rangs.length) { toast(T('Rien à lire dans ce fichier.')); return; }
-    const m = colonnes(rangs[0]); const tete = aDesColonnes(m);
-    E.fichier = fichier; E.source = source || ''; E.tete = tete ? rangs[0] : null; E.rangs = tete ? rangs.slice(1) : rangs; E.m = tete ? m : sansTete(rangs);
+    // la ligne des titres n'est pas toujours la 1re (titre du tableau, lignes vides au-dessus) : on la cherche dans les 10 premières
+    let h = 0, m = colonnes(rangs[0]);
+    const force = mm => Object.values(mm).filter(i => i >= 0).length;
+    for (let i = 0; i < Math.min(10, rangs.length - 1); i++) { const mi = colonnes(rangs[i]); if (aDesColonnes(mi) && force(mi) >= 2) { h = i; m = mi; break; } }
+    const tete = aDesColonnes(m);
+    E.fichier = fichier; E.source = source || ''; E.tete = tete ? rangs[h] : null; E.rangs = tete ? rangs.slice(h + 1) : rangs; E.m = tete ? m : sansTete(rangs);
     E.nom = E.nom || ((source ? T('Ma collection {0}', source) : T('Import du {0}', jjmm()))).slice(0, 28);
     E.etape = 'nom'; rendre();
   }
@@ -347,7 +357,7 @@
     const nouveaux = [];
     xs.forEach((x, k) => {
       const c = x.choix, st = etatDe(x.l.etat, x.l.note), paye = parseFloat(String(x.l.paye || '').replace(/[^\d.,-]/g, '').replace(',', '.'));
-      const revTxt = plat(x.l.rev), rev = !!revTxt && !/^(no|non|false|0|normal|nonfoil|regular|standard)$/.test(revTxt);
+      const revTxt = plat(x.l.rev), rev = !!revTxt && !/^(no|non|nein|false|faux|0|normale?|nonfoil|nonholo|regular|standard|aucune?|classique|simple|unlimited|1stedition)$/.test(revTxt);
       const it = { id: (Date.now() + k).toString(36) + Math.random().toString(36).slice(2, 6), key: c.key, lang: langueDe(x.l.langue) || (c.set.reg === 'ja' ? 'ja' : ANGLAIS.has(E.source) && c.set.reg === 'en' ? 'en' : prefLang(c)), cond: st.cond, rev: PKM ? rev : false, grader: st.grader, grade: st.grade, val: null, qty: Math.max(1, x.l.qte || 1), paid: paye > 0 ? paye : null, cur: userCur(), date: aujourdhui(), note: '', imp: id };
       while (avant.has(it.id)) it.id += 'x';
       avant.add(it.id); collection.push(it); nouveaux.push({ it, c });
