@@ -3,6 +3,7 @@
    - #/salles : le fil. Onglets Pour toi, Abonnements, À grader ?, Moi ; filtre par jeu (tous les jeux, pas que Pokémon).
    - #/salles/p/<id> : une publication, ses commentaires, le vote « À grader ? » et le suivi de la carte chez PSA, CGC…
    - #/salles/u/<id> : un collectionneur (pseudo, « Bon œil », ses publications, suivre, bloquer, signaler).
+   - #/salles/g/<id> : un groupe de fans (13/12/2026, groupes.sql) ; la puce « Groupes » du fil liste mes groupes et ceux à rejoindre.
    - #/salles/moderation : les signalements (comptes de stats_admins seulement).
    Ce qu'on publie : une analyse CallIt! (photos recto/verso recadrées), des photos d'une carte ou d'un classeur (sans la 3D),
    ou sa salle 3D (salle-3d.js, #/salle?publier=1). Rien n'est public par défaut.
@@ -120,6 +121,8 @@
       else if (a.k === 'aime') { await c.from('sl_aime').insert({ post_id: +a.id }); rafraichir(a.id); }
       else if (a.k === 'aimecom') { await c.from('sl_aime_com').insert({ com_id: +a.id }); if (a.p) rafraichir(a.p); }
       else if (a.k === 'publier') choisirPublier();
+      else if (a.k === 'grjoin') await rejoindre(a.id);
+      else if (a.k === 'grcreer') feuilleGroupe();
     } catch (e) { /* rien : la personne peut refaire l'action */ }
     finally { reprise = false; }
   }
@@ -153,9 +156,12 @@
   }
 
   /* ---------- Lecture ---------- */
-  async function page(onglet, avant, qui, un) {
+  async function page(onglet, avant, qui, un, groupe) {
     const c = await client();
-    const { data, error } = await c.rpc('sl_fil', { onglet, jeu_choisi: onglet === 'profil' || un ? null : V.jeu || null, avant: avant || null, qui: qui || null, un: un || null });
+    // groupe : la page d'un groupe (groupes.sql) ; tous les jeux y sont montrés
+    const arg = { onglet, jeu_choisi: onglet === 'profil' || un || groupe ? null : V.jeu || null, avant: avant || null, qui: qui || null, un: un || null };
+    if (groupe) arg.groupe = groupe;
+    const { data, error } = await c.rpc('sl_fil', arg);
     if (error) throw error;
     const l = (Array.isArray(data) ? data : []).map(propre).filter(Boolean);
     await repartition(c, l);
@@ -192,6 +198,7 @@
   }
   async function chargerFil(plus) {
     if (V.onglet === 'decouvrir' && window.CallItDecouvrir) { dessiner(); return; }
+    if (V.onglet === 'groupes' && !plus) chargerGroupes();
     const cle = V.onglet + '|' + V.jeu + '|' + (me ? me.id : '');
     if (fil.charge || (plus && fil.fin)) return;
     if (!plus || fil.cle !== cle) fil = { cle, posts: [], fin: false, charge: false, err: '' };
@@ -505,7 +512,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const txt = p.texte ? `<p class="so-txt${qDe(p) === 'histoire' ? ' so-hist' : ''}" data-noi18n>${esc(p.texte)}</p>` : '';
     const pied = `<div class="so-acts"><button class="so-act${p.j_aime ? ' on' : ''}" data-so="aime" data-id="${p.id}" aria-pressed="${!!p.j_aime}">${p.j_aime ? '♥' : '♡'} ${p.aime}</button>${detail ? `<span class="so-act">${ICO.com} ${p.nb_com}</span>` : `<a class="so-act" href="#/salles/p/${p.id}" aria-label="${tr('Commentaires')}">${ICO.com} ${p.nb_com}</a>`}<button class="so-act so-part" data-so="partager" data-id="${p.id}" aria-label="${tr('Partager')}">${ICO.part}</button></div>`;
     const why = !detail && (V.onglet === 'grader' || V.onglet === 'pour') && p._why && !p.mon_vote ? `<div class="so-why${p._ic === '1' ? ' n' : ''}" data-noi18n><i aria-hidden="true">${p._ic}</i>${esc(p._why)}</div>` : '';
-    return `<article class="so-post" data-pid="${p.id}">${tete}${moi && p.attente ? ligneAttente(p) : ''}${why}${qDe(p) === 'histoire' ? `<div class="so-q"><b>${tr('Son histoire')}</b></div>` : ''}${corps}${ligneCarte(p)}${blocQuestion(p)}${txt}${suiviGrade(p, detail)}${pied}</article>`;
+    return `<article class="so-post" data-pid="${p.id}">${tete}${grTag(p)}${moi && p.attente ? ligneAttente(p) : ''}${why}${qDe(p) === 'histoire' ? `<div class="so-q"><b>${tr('Son histoire')}</b></div>` : ''}${corps}${ligneCarte(p)}${blocQuestion(p)}${txt}${suiviGrade(p, detail)}${pied}</article>`;
   }
 
   // Rang « Œil de grader » d'un compte qui a un pseudo (04/12/2026, demandé par Jérémie : abonnés + rang sur le profil)
@@ -559,23 +566,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
      1. une carte : sa collection (les plus chères d'abord) ou la recherche ; 2. cadrer dans le rond (glisser + zoom). */
   const avCarteUrl = c => { try { const o = imgOrder(c, PKM ? prefLang(c) : 'x'); return o[0] ? new URL(imgUrl(c, o[0], 'high'), 'https://callitcards.com/').href : ''; } catch (e) { return ''; } };
   function choisirAvatar() {
-    const d = document.createElement('dialog'); d.className = 'sheet';
-    const mine = typeof vtItems === 'function' ? vtItems().slice(0, 24).map(x => ({ c: x.c, it: x.it })) : [];
-    const grille = l => (l = l.map(x => ({ ...x, u: avCarteUrl(x.c) })).filter(x => AV_OK(x.u))).length ? l.map(x => `<button type="button" class="so-moi-carte" data-k="${esc(x.c.key)}" data-img="${esc(x.u)}" aria-label="${esc(cardName(x.c))}">${cimg(x.c, x.it ? { it: x.it } : {})}</button>`).join('') : '';
-    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Choisir une carte')}</b>
-      <input class="fld" type="search" name="q" placeholder="${tr('Chercher une carte')}" autocomplete="off">
-      <div class="so-av-grille">${grille(mine) || `<p class="small" style="margin:0">${tr('Cherche une carte par son nom.')}</p>`}</div>
-      <div class="btns">${AV.get(me.id) ? `<button class="btn" value="retirer">${tr('Retirer l’image')}</button>` : ''}<button class="btn" value="cancel">${tr('Annuler')}</button></div></form>`;
-    document.body.appendChild(d);
-    const g = d.querySelector('.so-av-grille'); let t = 0;
-    d.querySelector('[name=q]').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => {
-      const q = e.target.value.trim(); if (q.length < 2) { g.innerHTML = grille(mine); return; }
-      const r = (searchCards(new URLSearchParams({ q })) || []).slice(0, 60).map(c => ({ c }));
-      g.innerHTML = grille(r) || `<p class="small" style="margin:0">${tr('Aucune carte trouvée.')}</p>`; }, 250); });
-    g.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const c = BYKEY.get(b.dataset.k), u = b.dataset.img;
-      if (!AV_OK(u)) { toast(tr('Image indisponible pour cette carte.')); return; } d.close('carte'); cadrerAvatar(u, c ? cardName(c) : ''); });
-    d.addEventListener('close', () => { const v = d.returnValue; d.remove(); if (v === 'retirer') enregistrerAvatar(null); });
-    d.showModal();
+    choisirCarte(tr('Choisir une carte'), (c, u) => cadrerAvatar(u, c ? cardName(c) : ''), AV.get(me.id) ? { label: tr('Retirer l’image'), fait: () => enregistrerAvatar(null) } : null);
   }
   function cadrerAvatar(url, c) {
     const a = { i: url, x: 50, y: 22, z: 2.2 }, d = document.createElement('dialog'); d.className = 'sheet';
@@ -634,7 +625,8 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (!window.CallItAttente || !CallItAttente.nebuleuse) return;
     document.querySelectorAll('.so-hero[data-neb]').forEach(h => {
       const bg = h.querySelector('.aa-bg'); if (!bg || bg._neb) return; bg._neb = true;
-      const vivant = () => bg.isConnected, a = AV.get(h.dataset.neb.split('|')[0]);
+      // groupe (« g<id>|<image> ») : les couleurs de son image ; profil : celles de l'image de profil
+      const k = h.dataset.neb.split('|'), vivant = () => bg.isConnected, a = k[0][0] === 'g' ? (AV_OK(k.slice(1).join('|')) ? { i: k.slice(1).join('|') } : null) : AV.get(k[0]);
       couleursAvatar(a && a.i).then(u => { if (vivant()) CallItAttente.nebuleuse(h, bg, u, vivant, true); });
     });
   }
@@ -687,7 +679,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
 
   /* ---------- Écrans ---------- */
   // « Découvrir » (05/12/2026) : cartes, histoire et bonnes affaires de mes envies, sans compte (decouvrir.js)
-  const ONGLETS = [['pour', 'Pour toi'], ['abos', 'Suivis'], ['grader', 'À grader ?'], ['prix', 'Le prix'], ['etat', 'Quel état ?'], ['histoire', 'Histoires'], ['decouvrir', 'Découvrir']];
+  const ONGLETS = [['pour', 'Pour toi'], ['abos', 'Suivis'], ['groupes', 'Groupes'], ['grader', 'À grader ?'], ['prix', 'Le prix'], ['etat', 'Quel état ?'], ['histoire', 'Histoires'], ['decouvrir', 'Découvrir']];
   // « Moi » n'est plus une puce du Social (05/12/2026) : c'est l'onglet « Profil » de la barre du bas (#/salles/moi)
   if (V.onglet === 'moi') V.onglet = 'pour';
   function ecranFil() {
@@ -702,11 +694,12 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     else if (V.onglet === 'pour') liste = fil.posts.map(p => carteSure(p)).join('') + (fil.err && !fil.posts.length ? '' : !fil.fin ? `<div class="so-encore-p small so-vide">${tr('Chargement…')}</div>` : '') + suite;
     else if (fil.err) liste = `<div class="so-vide"><p>${esc(fil.err)}</p><button class="btn" data-so="recharger">${tr('Réessayer')}</button></div>`;
     else if (!fil.posts.length && fil.charge) liste = `<div class="so-vide small">${tr('Chargement…')}</div>`;
+    else if (V.onglet === 'groupes' && !fil.posts.length) liste = (GR.mes && GR.mes.length) ? `<div class="so-vide small">${fil.charge ? tr('Chargement…') : tr('Rien de nouveau dans tes groupes. Publie la première carte !')}</div>` : '';
     else if (!fil.posts.length && V.onglet === 'moi') liste = `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`;
     else if (!fil.posts.length) liste = `<div class="so-vide"><p>${V.onglet === 'abos' ? tr('Tu ne suis encore personne. Touche « Suivre » sur une publication.') : V.onglet === 'moi' ? tr('Tu n’as encore rien publié.') : tr('Rien pour l’instant. Sois le premier à publier !')}</p><button class="btn primary" data-so="publier">+ ${tr('Publier')}</button></div>`;
     else liste = fil.posts.map(p => carteSure(p)).join('') + (fil.fin ? '' : `<button class="btn so-plus-btn" data-so="encore">${fil.charge ? tr('Chargement…') : tr('Voir plus')}</button>`);
     const accueil = load('slAccueilVu', false) ? '' : `<div class="so-blk so-accueil"><div class="so-accueil-h"><b class="grow">${tr('Bienvenue dans le Social')}</b><button class="iconbtn so-plus" data-so="accueilvu" aria-label="${tr('Fermer')}">✕</button></div><p class="small" style="margin:4px 0 0">${tr('Montre tes cartes, demande aux autres si elles valent le grading, vote sur les leurs et visite leurs salles 3D.')}</p></div>`;
-    const moiTete = V.onglet === 'moi' ? blocMoi() : '';
+    const moiTete = V.onglet === 'moi' ? blocMoi() : V.onglet === 'groupes' ? blocGroupes() : '';
     return `<div class="so">${tete}${ch}<div class="so-feed">${V.onglet === 'moi' ? '' : accueil}${moiTete}${liste}</div></div>${tabs('salles')}`;
   }
   function ecranPost(id) {
@@ -857,7 +850,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (!x || x.charge) return `<div class="so">${tete}<div class="so-vide small">${tr('Chargement…')}</div></div>`;
     if (x.err) return `<div class="so">${tete}<div class="so-vide"><p>${esc(x.err)}</p></div></div>`;
     const MOTIF = { insulte: 'Insulte', choquant: 'Contenu choquant', arnaque: 'Arnaque', perso: 'Données personnelles', autre: 'Autre' };
-    const l = x.liste.map(s => { const c = s.contenu || {}, ph = c.carte ? tab(c.carte.photos).map(PHOTO_URL).filter(Boolean) : c.vignette ? [PHOTO_URL(c.vignette)].filter(Boolean) : [];
+    const l = x.liste.map(s => { const c = s.contenu || {}, ph = c.carte ? tab(c.carte.photos).map(PHOTO_URL).filter(Boolean) : c.vignette ? [PHOTO_URL(c.vignette)].filter(Boolean) : AV_OK(c.image) ? [c.image] : [];
       return `<div class="so-blk"><div class="row"><b class="grow">${s.attente ? tr('À valider') + (s.suspect ? ' · ' + tr('photo douteuse') : '') : esc(s.cible) + ' · ' + F(s.nb > 1 ? '{0} signalements' : '{0} signalement', s.nb)}</b>${c.cache ? `<span class="so-pill">${tr('masqué')}</span>` : ''}</div>
       <div class="small">${tr('Auteur')} : ${esc(c.pseudo || '?')} · ${(s.motifs || []).map(m => esc(tr(MOTIF[m.motif] || m.motif)) + (m.texte ? ' « ' + esc(m.texte) + ' »' : '')).join(' · ')}</div>
       ${c.texte ? `<p class="so-txt" data-noi18n>${esc(c.texte)}</p>` : ''}${ph.length ? `<div class="so-mod-ph">${ph.map(u => `<img src="${u}" alt="">`).join('')}</div>` : ''}
@@ -1043,10 +1036,10 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const y = scrollY;
     // #/salles/moi (04/12/2026) : « Mon profil » du menu et des Réglages ; connecté, on passe à son profil
     if (a === 'moi' && me) { location.replace('#/salles/u/' + me.id); return; }
-    app.innerHTML = a === 'p' ? ecranPost(b) : a === 'u' ? ecranProfil(b) : a === 'moi' ? ecranMoi() : a === 'moderation' ? ecranModeration() : a === 'messages' ? ecranMessages() : a === 'm' ? ecranConv(b) : ecranFil();
+    app.innerHTML = a === 'p' ? ecranPost(b) : a === 'u' ? ecranProfil(b) : a === 'moi' ? ecranMoi() : a === 'moderation' ? ecranModeration() : a === 'messages' ? ecranMessages() : a === 'm' ? ecranConv(b) : a === 'g' ? ecranGroupe(b) : ecranFil();
     if (typeof i18nApply === 'function') i18nApply(app);
     scrollTo(0, y); lireAvatars(); nebuleuses(); scenes();
-    if (a !== 'p' && a !== 'u' && a !== 'messages' && a !== 'm') observer();
+    if (a !== 'p' && a !== 'u' && a !== 'messages' && a !== 'm' && a !== 'g') observer();
   }
 
   /* ---------- Chargements par écran ---------- */
@@ -1107,6 +1100,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     else if (a === 'moderation') chargerModeration();
     else if (a === 'messages') chargerMessages();
     else if (a === 'm' && b) chargerConv(b);
+    else if (a === 'g' && b) { chargerGroupe(b); chargerGroupes(); }
     else chargerFil(false);
   }
   // Une publication a changé : on la relit partout où elle est affichée
@@ -1300,19 +1294,22 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     feuillePublier(info, [r && { b: r, r: 'recto', fixe: true }, v && { b: v, r: 'verso', fixe: true }].filter(Boolean));
   }
   // Depuis le fil : photos d'une carte ou d'un classeur (sans la 3D)
-  function choisirPublier() {
+  // groupe : « Publier ici » depuis la page d'un groupe (photos d'une carte ou d'un classeur seulement)
+  function choisirPublier(groupe) {
+    const g = groupe && grTrouve(groupe);
+    if (me && GR.mes === null) chargerGroupes(); // pour proposer « Dans un groupe » dans la feuille suivante
     const d = document.createElement('dialog'); d.className = 'sheet';
-    d.innerHTML = `<form class="sheet-in so-pub" method="dialog"><b style="font-size:var(--t-l)">${tr('Publier')}</b>
+    d.innerHTML = `<form class="sheet-in so-pub" method="dialog"><b style="font-size:var(--t-l)">${g ? F('Publier dans {0}', esc(g.nom)) : tr('Publier')}</b>
     <button class="btn full between" value="carte"><span>${tr('Photos d’une carte')}</span><span class="small">${tr('jusqu’à 8')}</span></button>
     <button class="btn full between" value="classeur"><span>${tr('Photos d’un classeur')}</span><span class="small">${tr('jusqu’à 8')}</span></button>
-    <a class="btn full between" href="#/analyse"><span>${tr('Une analyse de carte')}</span><span class="small">${tr('recto, verso, note')}</span></a>
-    ${window.CallItSalle && CallItSalle.dispo() ? `<a class="btn full between" href="#/salle?publier=1"><span>${tr('Ma salle 3D')}</span><span class="small">${tr('les autres la visitent')}</span></a>` : ''}
+    ${g ? '' : `<a class="btn full between" href="#/analyse"><span>${tr('Une analyse de carte')}</span><span class="small">${tr('recto, verso, note')}</span></a>`}
+    ${!g && window.CallItSalle && CallItSalle.dispo() ? `<a class="btn full between" href="#/salle?publier=1"><span>${tr('Ma salle 3D')}</span><span class="small">${tr('les autres la visitent')}</span></a>` : ''}
     <button class="btn" value="cancel">${tr('Annuler')}</button></form>`;
     document.body.appendChild(d);
     d.addEventListener('click', e => { if (e.target.closest('a')) d.close(); });
     d.addEventListener('close', () => {
       const k = d.returnValue; d.remove(); if (k !== 'carte' && k !== 'classeur') return;
-      feuillePublier({ kind: k, jeu: S.game }, []);
+      feuillePublier({ kind: k, jeu: S.game, groupe: g ? g.id : null }, []);
     });
     d.showModal();
   }
@@ -1347,6 +1344,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     <div class="so-opts">
       <div class="so-opt"><span>${tr('Qui peut voir')}</span><span class="face" role="group"><button type="button" data-pour="tous" aria-pressed="true">${tr('Tout le monde')}</button><button type="button" data-pour="abonnes" aria-pressed="false">${tr('Abonnés')}</button></span></div>
       <label class="so-opt"><span>${tr('Autoriser les commentaires')}</span><input type="checkbox" name="c" checked></label>
+      ${(GR.mes || []).length ? `<label class="so-opt"><span>${tr('Dans un groupe')}</span><select class="chip so-gr-sel" name="g" aria-label="${tr('Dans un groupe')}"><option value="">${tr('Aucun')}</option>${GR.mes.map(g => `<option value="${g.id}"${+info.groupe === g.id ? ' selected' : ''}>${esc(g.nom)}</option>`).join('')}</select></label>` : ''}
     </div>
     <div class="so-err small" role="alert"></div>
     <div class="row"><span class="small grow">${tr('Pas d’adresse, de téléphone ni de nom de famille.')}</span><button class="btn" value="cancel" formnovalidate>${tr('Annuler')}</button><button class="btn primary" value="ok">${tr('Publier')}</button></div></form>`;
@@ -1398,15 +1396,16 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
         const c = await client();
         if (propose) carteJ.propose = propose;
         const ligne = { kind: info.kind, jeu: info.jeu || null, carte: carteJ, texte: t || null, a_grader: question === 'grader', pour, commentaires_ok: coms, question, suspect: !!suspect };
+        const gSel = d.querySelector('[name=g]'), gid = gSel ? +gSel.value : +info.groupe || 0; if (gid) ligne.groupe_id = gid;
         let { data, error } = await c.from('sl_posts').insert(ligne).select('id,a_valider').single();
         // Base pas encore à jour (salles-questions.sql pas lancé) : publiée comme avant, sans la question
         if (error && /question/.test(error.message || '')) { delete ligne.question; if (ligne.texte) ligne.texte = ligne.texte.slice(0, 500); ({ data, error } = await c.from('sl_posts').insert(ligne).select('id,a_valider').single()); }
         if (error) throw error;
         if (data.a_valider) setTimeout(() => toast(tr('Ta publication est en vérification : les autres la verront après un contrôle rapide.')), 400);
-        d.close(); fil.cle = ''; location.hash = '#/salles/p/' + data.id;
+        d.close(); fil.cle = ''; if (ligne.groupe_id) { cache.delete('g' + ligne.groupe_id); GR.t = 0; } location.hash = '#/salles/p/' + data.id;
         const url = location.origin + location.pathname + '#/salles/p/' + data.id;
         if (!data.a_valider) setTimeout(() => toastAction(tr('C’est publié !'), tr('Partager le lien'), async () => { try { if (navigator.share) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); toast(tr('Lien copié')); } } catch (e) { /* partage annulé */ } }), 300);
-      } catch (er) { envoi = false; e.submitter.disabled = false; err(/trop de publications/.test(er && er.message) ? tr('20 publications par jour au plus.') : tr('Envoi impossible. Réessaie plus tard.')); }
+      } catch (er) { envoi = false; e.submitter.disabled = false; err(/trop de publications/.test(er && er.message) ? tr('20 publications par jour au plus.') : /pas membre du groupe/.test(er && er.message) ? tr('Rejoins le groupe pour y publier.') : tr('Envoi impossible. Réessaie plus tard.')); }
     });
     d.addEventListener('close', () => { d.remove(); setTimeout(() => urls.forEach(x => URL.revokeObjectURL(x)), 3000); });
     d.showModal();
@@ -1472,13 +1471,14 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   }
   function menuPost(id) {
     const p = trouve(id); if (!p) return;
-    const moi = me && p.user_id === me.id;
+    const moi = me && p.user_id === me.id, gr = p.groupe_id && grTrouve(p.groupe_id), anim = !!(gr && me && gr.createur === me.id);
     const d = document.createElement('dialog'); d.className = 'sheet';
-    d.innerHTML = `<form class="sheet-in" method="dialog">${moi ? `<button class="btn" value="supp">${tr('Supprimer ma publication')}</button>` : `<button class="btn" value="sig">${tr('Signaler')}</button><button class="btn" value="bloq">${F('Bloquer {0}', esc(p.pseudo))}</button>`}<button class="btn" value="cancel">${tr('Annuler')}</button></form>`;
+    d.innerHTML = `<form class="sheet-in" method="dialog">${anim ? `<button class="btn" value="grret">${tr('Retirer du groupe')}</button>` : ''}${moi ? `<button class="btn" value="supp">${tr('Supprimer ma publication')}</button>` : `<button class="btn" value="sig">${tr('Signaler')}</button><button class="btn" value="bloq">${F('Bloquer {0}', esc(p.pseudo))}</button>`}<button class="btn" value="cancel">${tr('Annuler')}</button></form>`;
     document.body.appendChild(d);
     d.addEventListener('close', async () => {
       const v = d.returnValue; d.remove();
-      if (v === 'sig') { if (await pret()) signaler(p.kind === 'salle' ? 'salle' : 'post', p.kind === 'salle' ? p.user_id : p.id); }
+      if (v === 'grret') retirerDuGroupe(p);
+      else if (v === 'sig') { if (await pret()) signaler(p.kind === 'salle' ? 'salle' : 'post', p.kind === 'salle' ? p.user_id : p.id); }
       else if (v === 'bloq') bloquer(p.user_id, p.pseudo);
       else if (v === 'supp' && confirm(tr('Supprimer cette publication ? Ses photos, ses votes et ses commentaires disparaissent aussi.'))) {
         try {
@@ -1496,6 +1496,243 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (!(await pret()) || !confirm(F('Bloquer {0} ? Vous ne verrez plus vos publications, l’un comme l’autre.', pseudo || ''))) return;
     try { const c = await client(); await c.from('sl_abonnements').delete().eq('suiveur', me.id).eq('suivi', uid); const { error } = await c.from('sl_blocages').insert({ bloque: uid }); if (error && error.code !== '23505') throw error;
       fil.posts = fil.posts.filter(x => x.user_id !== uid); toast(tr('Bloqué')); if (parts()[1] === 'u') location.hash = '#/salles'; else dessiner(); }
+    catch (e) { toast(tr('Envoi impossible. Réessaie plus tard.')); }
+  }
+
+  /* ---------- Groupes de fans (13/12/2026, Jérémie : « des petits groupes sur le social, entre fans de Psyduck, de Gengar,
+     de Neo Genesis… ») ----------
+     Maquette validée : apercus/groupes-fans/. Base : outils/supabase/groupes.sql (sl_groupes, sl_groupe_membres, sl_posts.groupe_id).
+     - puce « Groupes » du fil : mes groupes (ronds), groupes à rejoindre choisis d'après mes préférés, puis les publications de mes groupes ;
+     - #/salles/g/<id> : la page d'un groupe (rejoindre, publier ici, ses publications) ;
+     - tout compte avec un pseudo crée jusqu'à 3 groupes, tous publics ; le nom passe le contrôle automatique (moderation.js) ;
+     - le créateur sort une publication hors sujet de son groupe ; un groupe se signale (masqué au 3e signalement).
+     Les suggestions sont calculées sur l'appareil (préférés, illustrateurs suivis, sets de la collection) : rien n'est envoyé. */
+  const GR = { mes: null, tous: null, charge: false, err: '' };
+  // Sous l'auteur d'une publication : le groupe où elle a été publiée (pas sur la page de ce groupe)
+  const grTag = p => p.groupe_id && p.groupe_nom && !(parts()[1] === 'g' && +parts()[2] === p.groupe_id) ? `<a class="so-grp-tag" href="#/salles/g/${+p.groupe_id}">${GR_ICO}<span data-noi18n>${esc(p.groupe_nom)}</span></a>` : '';
+  const GR_ICO = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><circle cx="16.5" cy="10" r="2.6"/><path d="M3.5 19c.6-3 3-4.6 5.5-4.6s4.9 1.6 5.5 4.6M14.6 15c2.6-.4 5 .9 5.9 4"/></svg>';
+  const INFO_ICO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5" stroke-linecap="round"/></svg>';
+  const SUJETS = () => [['pokemon', PKM ? 'Un Pokémon' : 'Un personnage'], ['set', 'Un set'], ['illustrateur', 'Un illustrateur'], ['autre', 'Autre']];
+  const sujetNom = s => tr(({ pokemon: PKM ? 'Pokémon' : 'Personnage', set: 'Set', illustrateur: 'Illustrateur', autre: 'Groupe' })[s] || 'Groupe');
+  const grImg = g => g && AV_OK(g.image) ? { i: g.image, x: 50, y: 24, z: 2.6 } : null;
+  const grRond = (g, cl = '') => { const a = grImg(g); return a ? `<span class="so-av so-av-img ${cl}" style="${esc(avStyle(a))}" aria-hidden="true"></span>` : `<span class="so-av ${cl}" style="background:${couleur(String(g.id))}" aria-hidden="true">${initiale(g.nom)}</span>`; };
+  const grMembres = n => F(n > 1 ? '{0} membres' : '{0} membre', n || 0);
+  const grTrouve = id => ((cache.get('g' + id) || {}).g) || (GR.mes || []).concat(GR.tous || []).find(g => g.id === +id);
+  async function chargerGroupes(force) {
+    const qui = me ? me.id : '';
+    if (GR.charge || (!force && GR.tous && GR.qui === qui && Date.now() - GR.t < 60e3)) return;
+    GR.charge = true; GR.qui = qui;
+    try {
+      const c = await client();
+      const [t, m] = await Promise.all([c.rpc('sl_groupes_liste', { mes: false }), me ? c.rpc('sl_groupes_liste', { mes: true }) : { data: [] }]);
+      if (t.error) throw t.error;
+      GR.tous = t.data || []; GR.mes = m.error ? [] : m.data || []; GR.err = ''; GR.t = Date.now();
+    } catch (e) { GR.err = tr('Les groupes ne se sont pas chargés. Vérifie ta connexion.'); GR.tous = GR.tous || []; GR.mes = GR.mes || []; }
+    GR.charge = false; if (isHere()) dessiner();
+  }
+  // Pourquoi ce groupe pour moi : un de mes Pokémon préférés, un illustrateur que je suis, un set de ma collection
+  function grPourquoi(g) {
+    try {
+      if (g.sujet === 'pokemon' && g.cle) { const f = load('favs', {}) || {}; if (tab(f[g.jeu || 'pkm']).some(x => x && x.t === 'dex' && 'd' + x.v === g.cle)) return tr('Dans tes préférés'); }
+      if (g.sujet === 'illustrateur' && g.cle && typeof illKey === 'function') { if ((load('follows', []) || []).some(x => typeof x === 'string' && illKey(x) === illKey(g.cle))) return tr('Illustrateur que tu suis'); }
+      if (g.sujet === 'set' && g.cle) { let n = 0; collection.forEach(it => { const c = BYKEY.get(it.key); if (c && c.set && c.set.id === g.cle) n++; }); if (n) return F(n > 1 ? 'Tu as {0} cartes de ce set' : 'Tu as {0} carte de ce set', n); }
+    } catch (e) { /* sans raison, le groupe garde sa place */ }
+    return '';
+  }
+  function grSuggestions() {
+    return (GR.tous || []).filter(g => !g.membre).map(g => ({ g, r: grPourquoi(g) }))
+      .sort((a, b) => (!!b.r - !!a.r) || ((b.g.jeu === GAME) - (a.g.jeu === GAME)) || (b.g.membres - a.g.membres));
+  }
+  const grLigne = ({ g, r }) => `<div class="so-gr"><a class="so-gr-l" href="#/salles/g/${g.id}">${grRond(g)}<span class="so-gr-t"><b data-noi18n>${esc(g.nom)}</b><span class="small">${r ? `<i class="so-gr-pq">♥</i> ${esc(r)} · ` : ''}${grMembres(g.membres)}</span></span></a><button class="btn small" data-so="grjoin" data-id="${g.id}">${tr('Rejoindre')}</button></div>`;
+  function blocGroupes() {
+    if (GR.qui !== (me ? me.id : '') && !GR.charge) setTimeout(chargerGroupes, 0); // le compte est arrivé après la lecture
+    if (!GR.tous) return `<div class="so-vide small">${tr('Chargement…')}</div>`;
+    const mes = GR.mes || [], sug = grSuggestions().slice(0, 4);
+    const ronds = `<div class="so-sec-h so-gr-h"><h2>${tr('Tes groupes')}</h2></div><div class="so-grs">${mes.map(g => `<a class="so-grs-i" href="#/salles/g/${g.id}">${grRond(g, g.semaine ? 'nv' : '')}<span data-noi18n>${esc(g.nom)}</span></a>`).join('')}<button class="so-grs-i" data-so="grcreer"><span class="so-grs-plus" aria-hidden="true">+</span><span>${tr('Créer un groupe')}</span></button></div>`;
+    // Aucun groupe encore (lancement) : inviter à créer le premier
+    if (!GR.tous.length && !mes.length) return `${GR.err ? `<div class="so-vide"><p>${esc(GR.err)}</p><button class="btn" data-so="grrecharger">${tr('Réessayer')}</button></div>` : ''}<div class="so-blk so-gr-vide"><b>${tr('Aucun groupe pour l’instant')}</b><div class="row" style="gap:12px"><span class="small grow">${tr('Crée le premier : les fans d’un Pokémon, d’un set ou d’un illustrateur.')}</span><button class="btn primary so-grf-ok" data-so="grcreer">${tr('Créer un groupe')}</button></div></div>`;
+    const rej = sug.length ? `<div class="so-sec-h so-gr-h"><h2>${tr('À rejoindre')}</h2><button class="linkbtn" data-so="grchercher">${tr('Chercher')}</button></div><div class="so-grl">${sug.map(grLigne).join('')}</div>` : '';
+    return ronds + rej + (mes.length ? `<div class="so-sec-h so-gr-h"><h2>${tr('Dans tes groupes')}</h2></div>` : '');
+  }
+  // Chercher un groupe par son nom (dans la base, pas seulement les 60 plus suivis)
+  function chercherGroupes() {
+    const d = document.createElement('dialog'); d.className = 'sheet';
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Chercher un groupe')}</b>
+      <input class="fld" type="search" name="q" placeholder="${tr('Nom du groupe')}" autocomplete="off">
+      <div class="so-grl so-gr-res"></div><button class="btn" value="cancel">${tr('Fermer')}</button></form>`;
+    document.body.appendChild(d);
+    const res = d.querySelector('.so-gr-res'), liste = l => l.length ? l.map(g => grLigne({ g, r: grPourquoi(g) })).join('') : `<p class="small" style="margin:0">${tr('Aucun groupe trouvé. Crée-le !')}</p>`;
+    res.innerHTML = liste(grSuggestions().map(x => x.g).slice(0, 20));
+    let t = 0;
+    d.querySelector('[name=q]').addEventListener('input', e => { clearTimeout(t); t = setTimeout(async () => {
+      const q = e.target.value.trim(); if (q.length < 2) { res.innerHTML = liste(grSuggestions().map(x => x.g).slice(0, 20)); return; }
+      try { const c = await client(); const { data, error } = await c.rpc('sl_groupes_liste', { mes: false, q }); if (error) throw error; res.innerHTML = liste((data || []).filter(g => !g.membre)); }
+      catch (er) { res.innerHTML = `<p class="small" style="margin:0">${tr('Recherche impossible. Réessaie plus tard.')}</p>`; } }, 300); });
+    d.addEventListener('click', e => { if (e.target.closest('a')) d.close(); });
+    d.addEventListener('close', () => d.remove());
+    d.showModal();
+  }
+  // La page d'un groupe
+  async function chargerGroupe(id, plus) {
+    const k = 'g' + id, x0 = cache.get(k);
+    if (x0 && x0.charge) return;
+    if (plus && x0 && x0.fin) return;
+    const x = plus && x0 ? x0 : { posts: [], fin: false };
+    x.charge = true; if (!plus) cache.set(k, x); dessiner();
+    try {
+      const c = await client();
+      const avant = plus && x.posts.length ? x.posts[x.posts.length - 1].id : null;
+      const [g, l] = await Promise.all([plus && x.g ? { data: [x.g] } : c.rpc('sl_groupes_liste', { mes: false, un: +id }), page('pour', avant, null, null, +id)]);
+      if (g.error) throw g.error;
+      x.g = (g.data || [])[0] || null; x.posts.push(...l); x.fin = l.length < 20; x.err = '';
+    } catch (e) { x.err = tr('Le groupe ne s’est pas chargé. Vérifie ta connexion.'); }
+    x.charge = false; cache.set(k, x); dessiner();
+  }
+  function ecranGroupe(id) {
+    const x = cache.get('g' + id), g = x && x.g;
+    const tete = `<div class="top">${backBtn()}<h1 class="title grow">${tr('Groupe')}</h1>${g ? `<button class="iconbtn so-top-d" data-so="grplus" data-id="${g.id}" aria-label="${tr('Plus')}">⋯</button>` : ''}</div>`;
+    if (!x || (x.charge && !g)) return `<div class="so">${tete}<div class="so-vide small">${tr('Chargement…')}</div></div>${tabs('salles')}`;
+    if (!g) return `<div class="so">${tete}<div class="so-vide"><p>${esc(x.err || tr('Ce groupe n’existe plus ou n’est pas visible.'))}</p><a class="btn small primary" href="#/salles">${tr('Voir les groupes')}</a></div></div>${tabs('salles')}`;
+    const stat = (n, l) => `<span class="so-hero-st"><b>${n}</b><span>${l}</span></span>`;
+    const sous = sujetNom(g.sujet) + (g.createur_pseudo ? ' · ' + F('créé par {0}', esc(g.createur_pseudo)) : '');
+    const acts = g.membre ? `<div class="so-hero-acts"><button class="so-hero-suivre on" data-so="grquitter" data-id="${g.id}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>${tr('Membre')}</button><button class="so-hero-suivre so-hero-ecrire" data-so="grpublier" data-id="${g.id}">+ ${tr('Publier ici')}</button></div>`
+      : `<div class="so-hero-acts"><button class="so-hero-suivre so-hero-ecrire" data-so="grjoin" data-id="${g.id}">${tr('Rejoindre le groupe')}</button></div>`;
+    const hero = `<div class="so-hero so-gr-hero" data-neb="${esc('g' + g.id + '|' + (g.image || ''))}"><div class="aa-bg" aria-hidden="true"></div><div class="so-hero-in"><span class="so-hero-av">${grRond(g, 'xl')}</span><div class="so-hero-id"><b class="so-hero-nom" data-noi18n>${esc(g.nom)}</b><span class="so-hero-rang">${sous}</span></div></div>
+      ${g.texte ? `<p class="so-gr-desc" data-noi18n>${esc(g.texte)}</p>` : ''}${acts}
+      <div class="so-hero-sts">${stat(g.membres, g.membres > 1 ? tr('membres') : tr('membre'))}${stat(g.publications, g.publications > 1 ? tr('publications') : tr('publication'))}${stat(g.semaine, tr('cette semaine'))}</div></div>`;
+    const regle = `<div class="so-gr-regle">${INFO_ICO}<span>${tr('Pas de vente ni d’échange dans les groupes. Pour acheter : eBay ou Cardmarket.')}</span></div>`;
+    const pubs = x.posts.map(p => carteSure(p)).join('');
+    const vide = `<div class="so-vide"><p>${g.membre ? tr('Rien de publié pour l’instant. Montre la première carte !') : tr('Rien de publié pour l’instant.')}</p>${g.membre ? `<button class="btn primary" data-so="grpublier" data-id="${g.id}">+ ${tr('Publier ici')}</button>` : ''}</div>`;
+    const plusB = x.fin || !x.posts.length ? '' : `<button class="btn so-plus-btn" data-so="grencore" data-id="${g.id}">${x.charge ? tr('Chargement…') : tr('Voir plus')}</button>`;
+    return `<div class="so">${tete}<div class="so-feed">${hero}${regle}${pubs || (x.charge ? `<div class="so-vide small">${tr('Chargement…')}</div>` : vide)}${plusB}</div></div>${tabs('salles')}`;
+  }
+  // Une carte pour l'image du groupe (et pour l'image de profil) : sa collection, ou la recherche
+  function choisirCarte(titre, choisi, extra) {
+    const d = document.createElement('dialog'); d.className = 'sheet';
+    const mine = typeof vtItems === 'function' ? vtItems().slice(0, 24).map(x => ({ c: x.c, it: x.it })) : [];
+    const grille = l => (l = l.map(x => ({ ...x, u: avCarteUrl(x.c) })).filter(x => AV_OK(x.u))).length ? l.map(x => `<button type="button" class="so-moi-carte" data-k="${esc(x.c.key)}" data-img="${esc(x.u)}" aria-label="${esc(cardName(x.c))}">${cimg(x.c, x.it ? { it: x.it } : {})}</button>`).join('') : '';
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(titre)}</b>
+      <input class="fld" type="search" name="q" placeholder="${tr('Chercher une carte')}" autocomplete="off">
+      <div class="so-av-grille">${grille(mine) || `<p class="small" style="margin:0">${tr('Cherche une carte par son nom.')}</p>`}</div>
+      <div class="btns">${extra ? `<button class="btn" value="extra">${esc(extra.label)}</button>` : ''}<button class="btn" value="cancel">${tr('Annuler')}</button></div></form>`;
+    document.body.appendChild(d);
+    const g = d.querySelector('.so-av-grille'); let t = 0;
+    d.querySelector('[name=q]').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => {
+      const q = e.target.value.trim(); if (q.length < 2) { g.innerHTML = grille(mine); return; }
+      const r = (searchCards(new URLSearchParams({ q })) || []).slice(0, 60).map(c => ({ c }));
+      g.innerHTML = grille(r) || `<p class="small" style="margin:0">${tr('Aucune carte trouvée.')}</p>`; }, 250); });
+    g.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const c = BYKEY.get(b.dataset.k), u = b.dataset.img;
+      if (!AV_OK(u)) { toast(tr('Image indisponible pour cette carte.')); return; } d.close('carte'); choisi(c, u); });
+    d.addEventListener('close', () => { const v = d.returnValue; d.remove(); if (v === 'extra' && extra) extra.fait(); });
+    d.showModal();
+  }
+  // Créer (ou modifier) un groupe : autour de quoi, la carte qui donne son image, le nom, quelques mots
+  function feuilleGroupe(g0) {
+    const edit = !!g0;
+    let sujet = edit ? g0.sujet : 'pokemon', carte = null, image = edit ? g0.image : '', cle = edit ? g0.cle : null, touche = edit, envoi = false;
+    const d = document.createElement('dialog'); d.className = 'sheet';
+    d.innerHTML = `<form class="sheet-in so-grf" method="dialog"><div class="row"><b class="grow" style="font-size:var(--t-l)">${edit ? tr('Modifier le groupe') : tr('Créer un groupe')}</b><button class="iconbtn" value="cancel" formnovalidate aria-label="${tr('Fermer')}">✕</button></div>
+      <div class="so-grf-f"><span class="so-grf-l">${tr('C’est autour de quoi ?')}</span><div class="so-grf-seg" role="radiogroup" aria-label="${tr('C’est autour de quoi ?')}">${SUJETS().map(([k, l]) => `<button type="button" class="chip${k === sujet ? ' on' : ''}" role="radio" data-sj="${k}" aria-checked="${k === sujet}"${edit ? ' disabled' : ''}>${tr(l)}</button>`).join('')}</div></div>
+      <div class="so-grf-f"><span class="so-grf-l so-grf-cl"></span><button type="button" class="so-grf-carte" data-grcarte></button><span class="small so-grf-aide">${tr('Son image devient celle du groupe.')}</span></div>
+      <label class="so-grf-f"><span class="so-grf-l">${tr('Nom du groupe')}</span><input class="fld" name="n" maxlength="40" autocomplete="off" required value="${esc(edit ? g0.nom : '')}"></label>
+      <label class="so-grf-f"><span class="so-grf-l">${tr('Quelques mots')} <span class="small">(${tr('facultatif')})</span></span><textarea class="fld" name="t" rows="2" maxlength="300">${esc(edit ? g0.texte || '' : '')}</textarea></label>
+      <div class="so-err small" role="alert"></div>
+      <div class="row" style="gap:12px"><span class="small grow">${edit ? '' : tr('Ouvert à tous. Tu pourras retirer les publications hors sujet.')}</span><button class="btn primary so-grf-ok" value="ok">${edit ? tr('Enregistrer') : tr('Créer le groupe')}</button></div></form>`;
+    document.body.appendChild(d);
+    const nomI = d.querySelector('[name=n]'), err = m => { d.querySelector('.so-err').textContent = m; };
+    const libCarte = () => ({ pokemon: PKM ? tr('Pokémon') : tr('Personnage'), set: tr('Une carte du set'), illustrateur: tr('Une carte de l’illustrateur'), autre: tr('Image du groupe') })[sujet];
+    const majCarte = () => {
+      d.querySelector('.so-grf-cl').textContent = libCarte();
+      const b = d.querySelector('[data-grcarte]'), a = AV_OK(image) ? { i: image, x: 50, y: 24, z: 2.6 } : null;
+      const nom = carte ? (sujet === 'set' ? setName(carte.set) : sujet === 'illustrateur' ? ill(carte) : sujet === 'pokemon' ? nomSujet(carte) : cardName(carte)) : (edit ? '' : '');
+      b.innerHTML = a ? `<span class="so-av so-av-img" style="${esc(avStyle(a))}" aria-hidden="true"></span><span class="grow" data-noi18n>${esc(nom || tr('Carte choisie'))}</span><span class="small">${tr('Changer')}</span>` : `<span class="so-grs-plus" aria-hidden="true">+</span><span class="grow">${tr('Choisir une carte')}</span>`;
+    };
+    // la carte choisie donne l'image, la clé du sujet (n° du Pokémon, code du set, illustrateur) et un nom proposé
+    const appliquer = () => {
+      if (!carte) return;
+      let propose = '';
+      if (sujet === 'pokemon') { cle = PKM && carte.dex ? 'd' + carte.dex : String(cardName(carte, 'en') || '').toLowerCase().slice(0, 80); propose = F('Fans de {0}', nomSujet(carte)); }
+      else if (sujet === 'set') { cle = carte.set && carte.set.id ? String(carte.set.id).slice(0, 80) : null; propose = carte.set ? setName(carte.set) : ''; }
+      else if (sujet === 'illustrateur') { const n = ill(carte); cle = n ? String(n).slice(0, 80) : null; propose = n || ''; }
+      else cle = null;
+      if (!touche && propose) nomI.value = String(propose).slice(0, 40);
+    };
+    majCarte();
+    nomI.addEventListener('input', () => { touche = true; });
+    d.addEventListener('click', e => {
+      const s = e.target.closest('[data-sj]'); if (s && !edit) { sujet = s.dataset.sj; d.querySelectorAll('[data-sj]').forEach(x => { const on = x === s; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); }); appliquer(); majCarte(); return; }
+      if (e.target.closest('[data-grcarte]')) choisirCarte(libCarte(), (c, u) => { carte = c; image = u; appliquer(); majCarte(); err(''); });
+    });
+    d.querySelector('form').addEventListener('submit', async e => {
+      if (!e.submitter || e.submitter.value !== 'ok') return;
+      e.preventDefault(); if (envoi) return;
+      const nom = nomI.value.trim().replace(/\s+/g, ' '), t = d.querySelector('[name=t]').value.trim();
+      if (nom.length < 3) return err(tr('Le nom doit faire au moins 3 lettres.'));
+      if (aCoord(nom) || aCoord(t)) return err(tr('Pas d’e-mail, de téléphone ni de lien, pour ta sécurité.'));
+      if (!AV_OK(image)) return err(tr('Choisis une carte pour l’image du groupe.'));
+      envoi = true; e.submitter.disabled = true; err('');
+      try {
+        const c = await client();
+        const r = edit ? await c.from('sl_groupes').update({ nom, texte: t || null, image }).eq('id', g0.id).select('id').single()
+          : await c.from('sl_groupes').insert({ nom, texte: t || null, sujet, cle: cle || null, image, jeu: GAME || null }).select('id').single();
+        if (r.error) throw r.error;
+        d.close(); GR.t = 0; cache.delete('g' + r.data.id); chargerGroupes(true);
+        if (edit) { toast(tr('Enregistré')); chargerGroupe(r.data.id); }
+        else { location.hash = '#/salles/g/' + r.data.id; setTimeout(() => toast(tr('Ton groupe est créé. Publie la première carte !')), 300); }
+      } catch (er) {
+        envoi = false; e.submitter.disabled = false;
+        const m = String(er && (er.message || er.code) || '');
+        err(er && er.code === '23505' ? tr('Ce nom est déjà pris. Choisis-en un autre.') : /trop de groupes/.test(m) ? tr('3 groupes au plus par compte.') : tr('Envoi impossible. Réessaie plus tard.'));
+      }
+    });
+    d.addEventListener('close', () => d.remove());
+    d.showModal();
+  }
+  async function rejoindre(id) {
+    const g = grTrouve(id);
+    try {
+      const c = await client(); const { error } = await c.from('sl_groupe_membres').insert({ groupe_id: +id });
+      if (error && error.code !== '23505') throw error;
+      if (g) { g.membre = true; g.membres = (g.membres || 0) + 1; }
+      GR.t = 0; chargerGroupes(true); fil.cle = ''; toast(g ? F('Tu as rejoint {0}', g.nom) : tr('C’est fait.')); dessiner();
+    } catch (e) { toast(/trop de groupes/.test(e && e.message) ? tr('100 groupes au plus.') : tr('Envoi impossible. Réessaie plus tard.')); }
+  }
+  async function quitter(id) {
+    const g = grTrouve(id); if (!g) return;
+    if (me && g.createur === me.id) { toast(tr('Tu as créé ce groupe : tu peux le fermer depuis ⋯.')); return; }
+    if (!confirm(F('Quitter {0} ?', g.nom))) return;
+    try { const c = await client(); const { error } = await c.from('sl_groupe_membres').delete().eq('groupe_id', g.id).eq('user_id', me.id); if (error) throw error;
+      g.membre = false; g.membres = Math.max(0, (g.membres || 1) - 1); GR.t = 0; chargerGroupes(true); fil.cle = ''; dessiner(); }
+    catch (e) { toast(tr('Envoi impossible. Réessaie plus tard.')); }
+  }
+  function menuGroupe(id) {
+    const g = grTrouve(id); if (!g) return;
+    const moiC = me && g.createur === me.id;
+    const d = document.createElement('dialog'); d.className = 'sheet';
+    d.innerHTML = `<form class="sheet-in" method="dialog"><button class="btn" value="part">${tr('Partager le groupe')}</button>${moiC ? `<button class="btn" value="modif">${tr('Modifier le groupe')}</button><button class="btn" value="fermer">${tr('Fermer le groupe')}</button>` : `${g.membre ? `<button class="btn" value="quit">${tr('Quitter le groupe')}</button>` : ''}<button class="btn" value="sig">${tr('Signaler le groupe')}</button>`}<button class="btn" value="cancel">${tr('Annuler')}</button></form>`;
+    document.body.appendChild(d);
+    d.addEventListener('close', async () => {
+      const v = d.returnValue; d.remove();
+      if (v === 'part') { const url = 'https://callitcards.com/#/salles/g/' + g.id;
+        try { if (navigator.share) { await navigator.share({ title: g.nom + ' · CallIt!', url }); return; } } catch (er) { return; }
+        try { await navigator.clipboard.writeText(url); toast(tr('Lien copié')); } catch (er) { toast(F('Copie impossible')); } }
+      else if (v === 'modif') feuilleGroupe(g);
+      else if (v === 'quit') quitter(g.id);
+      else if (v === 'sig') { if (await pret()) signaler('groupe', g.id); }
+      else if (v === 'fermer' && confirm(tr('Fermer ce groupe ? Les publications restent sur le profil de leurs auteurs.'))) {
+        try { const c = await client(); const { error } = await c.from('sl_groupes').delete().eq('id', g.id); if (error) throw error;
+          cache.delete('g' + g.id); GR.t = 0; chargerGroupes(true); toast(tr('Groupe fermé')); location.hash = '#/salles'; }
+        catch (er) { toast(tr('Envoi impossible. Réessaie plus tard.')); }
+      }
+    });
+    d.showModal();
+  }
+  // Le créateur sort une publication hors sujet de son groupe (elle reste sur le profil de son auteur)
+  async function retirerDuGroupe(p) {
+    if (!confirm(tr('Retirer cette publication du groupe ? Elle reste sur le profil de son auteur.'))) return;
+    try { const c = await client(); const { data, error } = await c.rpc('sl_groupe_retirer', { pid: p.id }); if (error || !data) throw error || new Error('refus');
+      const x = cache.get('g' + p.groupe_id); if (x && x.posts) x.posts = x.posts.filter(y => y.id !== p.id); if (x && x.g) x.g.publications = Math.max(0, x.g.publications - 1);
+      p.groupe_id = null; p.groupe_nom = null; toast(tr('Retirée du groupe')); dessiner(); }
     catch (e) { toast(tr('Envoi impossible. Réessaie plus tard.')); }
   }
 
@@ -1540,6 +1777,15 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (k === 'msgplus') { const d = document.createElement('dialog'); d.className = 'sheet';
       d.innerHTML = `<form class="sheet-in" method="dialog"><button class="btn" value="sig">${tr('Signaler ce message')}</button><button class="btn" value="cancel">${tr('Annuler')}</button></form>`;
       document.body.appendChild(d); d.addEventListener('close', () => { const v = d.returnValue; d.remove(); if (v === 'sig') signaler('message', id); }); d.showModal(); return; }
+    // Groupes de fans (13/12/2026)
+    if (k === 'grcreer') { if (await pret({ k: 'grcreer' })) feuilleGroupe(); return; }
+    if (k === 'grchercher') { chercherGroupes(); return; }
+    if (k === 'grplus') { menuGroupe(id); return; }
+    if (k === 'grencore') { chargerGroupe(id, true); return; }
+    if (k === 'grrecharger') { GR.t = 0; chargerGroupes(true); return; }
+    if (k === 'grjoin') { if (await pret({ k: 'grjoin', id })) { b.disabled = true; await rejoindre(id); } return; }
+    if (k === 'grquitter') { if (me) quitter(id); return; }
+    if (k === 'grpublier') { if (await pret({ k: 'publier' })) choisirPublier(+id); return; }
     if (k === 'accueilvu') { save('slAccueilVu', true); dessiner(); return; }
     if (k === 'publier') { if (await pret({ k })) choisirPublier(); return; }
     if (k === 'signaler') { if (await pret()) signaler(b.dataset.t, b.dataset.c); return; }
