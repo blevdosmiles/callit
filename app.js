@@ -6157,7 +6157,7 @@ function viewIndices() {
   return `<div class="top">${backBtn()}<h1 class="title">Indices de prix</h1>${IX_INFO[idxTab] ? `<button class="iconbtn" data-act="ixinfo" style="margin-left:auto" aria-label="${esc(tr('Comment c’est calculé ?'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></button>` : ''}</div>
   <div class="pad" style="overflow-x:auto;scrollbar-width:none"><div class="face" role="group" aria-label="Indices" style="display:inline-flex;white-space:nowrap">${tabsH}</div></div>${body}
 
-  <div class="pad" style="margin-top:14px"><div class="note">${PKM && (idxTab === 'pokemon' || idxTab === 'prix' || idxTab === 'dresseurs') ? F('Calculé sur le guide de prix Cardmarket du {0} (prix moyen vendu cette semaine comparé au mois).', fdate(priceDate())) : `Calculé sur le guide de prix Cardmarket du ${fdate(priceDate())} ${PKM ? '(cotes du jour comparées au prix moyen vendu sur 30 jours).' : '(cote tendance comparée à la moyenne sur 30 jours).'}`}</div></div>
+  <div class="pad" style="margin-top:14px"${idxPret() ? "" : " hidden"}><div class="note">${PKM && (idxTab === 'pokemon' || idxTab === 'prix' || idxTab === 'dresseurs') ? F('Calculé sur le guide de prix Cardmarket du {0} (prix moyen vendu cette semaine comparé au mois).', fdate(priceDate())) : `Calculé sur le guide de prix Cardmarket du ${fdate(priceDate())} ${PKM ? '(cotes du jour comparées au prix moyen vendu sur 30 jours).' : '(cote tendance comparée à la moyenne sur 30 jours).'}`}</div></div>
   ${tabs('')}`;
 }
 
