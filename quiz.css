@@ -55,6 +55,11 @@
 .qz-carte { position: absolute; inset: 3.6% 3.6%; border-radius: 4.5% / 3.2%; overflow: hidden; box-shadow: 0 10px 26px rgba(0,0,0,.22); background: var(--soft); }
 .qz-carte .cimg { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
 .qz-carte .cimg img { width: 100%; height: 100%; object-fit: cover; }
+/* 13/12/2026 : pas d'éclair blanc pendant que l'image arrive : place sombre sur la nébuleuse, l'image apparaît en fondu */
+.qz-scene .qz-carte, .qz-scene .qz-carte .cimg { background: rgba(255, 255, 255, .07); }
+.qz-scene .qz-carte .cimg img { opacity: 0; transition: opacity .22s ease-out; }
+.qz-scene .qz-carte .cimg img.qz-vu { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .qz-scene .qz-carte .cimg img { transition: none; } }
 /* Bas de la carte caché (illustrateur, numéro, année y sont écrits) */
 .qz-bande { position: absolute; left: 0; right: 0; bottom: 0; height: 11%; display: flex; align-items: center; justify-content: center;
   background: repeating-linear-gradient(135deg, #2b2b31 0 8px, #34343b 8px 16px); color: #fff; font-family: var(--serif); font-weight: 700; font-size: 18px; }

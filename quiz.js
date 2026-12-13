@@ -236,7 +236,7 @@
         P.ticket = me ? apiQuiz('debut', { jeu: GAME, niv }).catch(() => null) : null;
         precharger(0);
         if (window.CallItEtape) CallItEtape('quiz/niveau' + niv + '/' + GAME);
-        draw(); return;
+        entree(); return;
       }
       if (mode !== 'defi' && reglages.cartes === 'collection') {
         const ks = new Set(collection.map(it => it.key)); cartes = CARDS.filter(c => ks.has(c.key) && !c.x);
@@ -251,9 +251,14 @@
       if (mode === 'defi') P.ticket = me ? apiQuiz('debut', { jeu: GAME, niv: 0 }).catch(() => null) : null;
       precharger(0);
       if (window.CallItEtape) CallItEtape('quiz/' + mode + '/' + GAME);
-      draw();
+      entree();
     };
     if (PKM && !CAMEOS) loadCameos().then(go); else go();
+  }
+  // Début de partie : haut de page, fond sombre posé tout de suite, seuls la question, la carte et les réponses glissent
+  function entree() {
+    window.scrollTo(0, 0); draw(); if (calme()) return;
+    app.classList.remove('qz-in'); void app.offsetWidth; app.classList.add('qz-in'); setTimeout(() => app.classList.remove('qz-in'), 450);
   }
   // Images de la question et de la suivante chargées d'avance : le chrono ne part qu'une fois la carte affichée
   function precharger(i) {
@@ -757,6 +762,7 @@
     else if (navigator.clipboard) navigator.clipboard.writeText(txt + '\n' + url).then(() => toast(F('Score copié')), () => toast(F('Copie impossible')));
   }
 
+  const IMG_VUES = new Set();
   function draw() {
     let html;
     if (GAME === 'sport') html = `${entete(F('Quiz'))}${impasse(F('Le quiz se joue avec les cartes des jeux de l’appli.'), [['#/', 'Accueil']])}${tabs('quiz')}`;
@@ -769,6 +775,12 @@
     document.title = tr('Quiz') + ' · CallIt!';
     if (P && !P.fini && P.choisi === -1 && !P.t0) { lancerChrono(); P.vu = performance.now(); }
     const zc = app.querySelector('.qz-carte');
+    // image déjà vue (redessin après un toucher) : montrée tout de suite ; sinon fondu à l'arrivée, pas d'éclair blanc
+    app.querySelectorAll('.qz-scene .qz-carte img').forEach(im => {
+      const vu = () => { im.classList.add('qz-vu'); IMG_VUES.add(im.src); };
+      if (IMG_VUES.has(im.src) || (im.complete && im.naturalWidth)) im.classList.add('qz-vu'), IMG_VUES.add(im.src);
+      else { im.addEventListener('load', vu, { once: true }); im.addEventListener('error', vu, { once: true }); }
+    });
     if (zc && P && !P.fini) loupe(zc, !!P.qs[P.i].cache);
     // Nébuleuse de la question aux couleurs de la carte (13/12/2026, Jérémie) : teintes lues une fois par carte (image passée par
     // /api/image, même origine, sinon la lecture des pixels est refusée), fond CSS teinté, pas de WebGL
