@@ -7,7 +7,8 @@
    place, seul le dos est réécrit (la collection a pu changer). */
 (() => {
   let K = null; // la scène en cours : { key, el, ... }
-  const astuce = () => window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches ? tr('Clique sur la carte pour la retourner') : tr('Touche la carte pour la retourner');
+  // 13/12/2026 : la loupe (loupe-carte.js) est dite dans l'astuce, avec les mots de Jérémie
+  const astuce = () => window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches ? tr('Clique ou fais glisser pour la retourner, reste appuyé pour zoomer et inspecter') : tr('Touche ou fais glisser pour la retourner, reste appuyé pour zoomer et inspecter');
   const reduit = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   /* 05/12/2026 (Jérémie : « trop fade… en uni », il veut un dos en harmonie avec les couleurs de la carte et de la nébuleuse,
@@ -121,9 +122,12 @@
     el.addEventListener('pointermove', e => { const d = me.drag; if (!d || me.pin) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.m = Math.max(d.m, Math.abs(dx), Math.abs(dy)); me.ang = d.a + dx * .6; me.tilt = Math.max(-70, Math.min(70, d.t - dy * .35)); });
     const auDos = () => { const a = ((me.ang % 360) + 360) % 360; return a > 90 && a < 270; };
     const lache = () => { const d = me.drag; if (!d) return; me.drag = null;
+      if (window.CallItLoupe && CallItLoupe.vient()) { me.to = Math.round((me.ang + 14) / 180) * 180 - 14; me.flip = true; return; } // on vient de zoomer : la carte reprend sa pose, sans se retourner
       if (d.m < 6 && d.go && auDos()) { me.to = Math.round((me.ang + 14) / 180) * 180 - 14; aller(d.go, c); return; }
       const next = d.m < 6 ? me.ang + 180 : me.ang; me.flip = d.m < 6; me.to = Math.round((next + 14) / 180) * 180 - 14; };
     el.addEventListener('pointerup', lache); el.addEventListener('pointercancel', lache);
+    // Loupe ouverte (appui long) : la carte se met bien à plat, de face, le temps du zoom
+    el.addEventListener('callit:loupe', e => { if (!e.detail.on) return; me.to = Math.round(me.ang / 180) * 180; me.flip = false; });
     me.boucle = () => {
       let last = performance.now();
       const loop = now => {
@@ -131,7 +135,9 @@
         const dt = Math.min(.1, (now - last) / 1000); last = now;
         if (me.to != null) { const k = reduit() ? 1 : Math.min(1, dt * 7); me.ang += (me.to - me.ang) * k; if (Math.abs(me.to - me.ang) < .3) { me.ang = me.to; me.to = null; me.flip = false; } }
         if (!me.drag && me.to != null && me.flip) me.tilt += (5 - me.tilt) * (reduit() ? 1 : Math.min(1, dt * 7)); // la carte reste penchée où on la laisse, sauf quand on la retourne
-        const sw = me.drag || me.to != null || me.z > 1 || reduit() ? 0 : Math.sin((now - me.t0) / 1400) * 6, A = me.ang + sw, rad = A * Math.PI / 180;
+        const lz = cw.classList.contains('lz-on'); // loupe ouverte : à plat, sans balancement
+        if (lz) me.tilt += (0 - me.tilt) * (reduit() ? 1 : Math.min(1, dt * 9));
+        const sw = me.drag || me.to != null || me.z > 1 || lz || reduit() ? 0 : Math.sin((now - me.t0) / 1400) * 6, A = me.ang + sw, rad = A * Math.PI / 180;
         card.style.transform = `rotateX(${me.tilt}deg) rotateY(${A}deg)`;
         spec.style.backgroundPosition = `${50 + Math.sin(rad) * 60}% 0`; if (me.fx) me.fx(A, me.tilt);
         sh.style.transform = `scaleX(${.35 + .65 * Math.abs(Math.cos(rad))})`;
