@@ -61,8 +61,11 @@
 .qz-scene .qz-carte .cimg img.qz-vu { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .qz-scene .qz-carte .cimg img { transition: none; } }
 /* Bas de la carte caché (illustrateur, numéro, année y sont écrits) */
-.qz-bande { position: absolute; left: 0; right: 0; bottom: 0; height: 11%; display: flex; align-items: center; justify-content: center;
-  background: repeating-linear-gradient(135deg, #2b2b31 0 8px, #34343b 8px 16px); color: #fff; font-family: var(--serif); font-weight: 700; font-size: 18px; }
+.qz-bande { position: absolute; left: 0; right: 0; bottom: 0; height: 13.5%; display: flex; align-items: center; justify-content: center;
+  /* 13/12/2026 (Jérémie : bande grise « laide ») : nébuleuse noire et grise, étoiles et petits points d'interrogation */
+  background: url(quiz-bande-motif.svg) 0 50% / auto 100% repeat-x, linear-gradient(rgba(0, 0, 0, .2), rgba(0, 0, 0, .4)), url(pages-nebuleuse.webp) center / 260% auto, linear-gradient(#2a2a2f, #141416);
+  background-blend-mode: normal, normal, luminosity, normal; border-top: 1px solid rgba(255, 255, 255, .28);
+  color: #fff; font-family: var(--serif); font-weight: 700; font-size: 16px; text-shadow: 0 0 8px rgba(0, 0, 0, .9), 0 0 2px rgba(0, 0, 0, .9); }
 .qz-bas { display: flex; flex-direction: column; gap: 10px; }
 .qz-reponses { background: var(--surface); border-radius: var(--r-m); overflow: hidden; }
 .qz-rep { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 8px 16px; font: 600 var(--t-m) var(--sans); color: var(--ink); background: transparent; border: 0; text-align: left; cursor: pointer; }

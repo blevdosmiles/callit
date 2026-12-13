@@ -822,7 +822,7 @@
       const r = el.getBoundingClientRect();
       const D = Math.round(Math.min(150, r.width * .64)), R = D / 2, W = r.width * Z, H = r.height * Z;
       let x = Math.max(0, Math.min(1, (cx - r.left) / r.width)), y = Math.max(0, Math.min(1, (cy - r.top) / r.height));
-      if (cache) y = Math.min(y, .89 - R / H);
+      if (cache) y = Math.min(y, .865 - R / H); // bande = 13,5 % du bas (quiz.css)
       if (!load('loupeVue', false)) save('loupeVue', true);
       document.querySelectorAll('.qz-ztip').forEach(t => t.remove());
       if (!LP) { LP = document.createElement('div'); LP.className = 'qz-loupe'; LP.setAttribute('aria-hidden', 'true'); document.body.appendChild(LP); }
