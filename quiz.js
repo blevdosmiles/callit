@@ -670,12 +670,17 @@
     const d = defiDuJour();
     // Image du défi (13/12/2026, Jérémie : « l'image ne donne pas du tout envie de cliquer ») : bandeau nébuleuse en haut du bloc
     const vr = typeof vrCartes === 'function' ? vrCartes(GAME.length * 31 + 7) : [];
-    const DOSQ = `<span class="qz-dq" aria-hidden="true"><b>?</b></span>`;
-    const opt = load('maqDefi', 'a');
+    // Aperçu d'une question (son choix du 13/12) : une vraie carte au bas caché et les réponses comme dans le quiz, la bonne en vert
     let art = '';
-    if (vr.length === 3 && opt === 'a') art = `<div class="vr-cartes qz-ban-a" aria-hidden="true"><span class="vr-c vr-c0">${cimg(vr[0])}</span><span class="vr-c vr-c1 qz-mys">${DOSQ}</span><span class="vr-c vr-c2">${cimg(vr[2])}</span></div>`;
-    else if (vr.length === 3 && opt === 'b') art = `<div class="qz-ban-b" aria-hidden="true"><span class="qz-bc">${cimg(vr[1], { big: true })}<span class="qz-bande">?</span></span><span class="qz-bopts"><i>A</i><i class="ok">B</i><i>C</i><i>D</i></span></div>`;
-    else art = `<div class="qz-ban-c" aria-hidden="true">${vr.length === 3 ? `<span class="vr-c vr-c0">${cimg(vr[0])}</span><span class="vr-c vr-c2">${cimg(vr[2])}</span>` : ''}<img src="reactions-quiz/singe-detective.png" alt="" width="132" height="132"></div>`;
+    if (vr.length === 3) {
+      const noms = [], aj = n => { if (n && !noms.includes(n) && !/^(n\/a|unknown)$/i.test(n)) noms.push(n); };
+      if (ill(vr[1])) [vr[1], vr[0], vr[2]].forEach(c => aj(ill(c)));
+      for (let k = 0; noms.length < 4 && k < 40 && DB.ills && DB.ills.length; k++) aj(DB.ills[(GAME.length * 97 + k * 131) % DB.ills.length]);
+      if (noms.length === 4) {
+        const ordre = [noms[1], noms[0], noms[2], noms[3]];
+        art = `<div class="qz-ban-b" aria-hidden="true"><span class="qz-bc">${cimg(vr[1], { big: true })}<span class="qz-bande">?</span></span><span class="qz-bopts">${ordre.map((n, k) => `<i${k === 1 ? ' class="ok"' : ''}><b>${k === 1 ? '✓' : 'ABCD'[k]}</b>${esc(n)}</i>`).join('')}</span></div>`;
+      }
+    }
     const ban = `<div class="qz-ban">${art}${d ? `<span class="qz-ban-score">${esc(nb(d.score))}</span>` : ''}</div>`;
     const defi = d
       ? `<div class="panel qz-bloc qz-defi-b">${ban}<div class="qz-defi-tx"><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(F('{0} bonnes réponses sur {1}. Prochain défi dans {2}.', d.bonnes, d.n, avant()))}</p>
@@ -817,7 +822,7 @@
       const r = el.getBoundingClientRect();
       const D = Math.round(Math.min(150, r.width * .64)), R = D / 2, W = r.width * Z, H = r.height * Z;
       let x = Math.max(0, Math.min(1, (cx - r.left) / r.width)), y = Math.max(0, Math.min(1, (cy - r.top) / r.height));
-      if (cache) y = Math.min(y, .89 - R / H);
+      if (cache) y = Math.min(y, .865 - R / H); // bande = 13,5 % du bas (quiz.css)
       if (!load('loupeVue', false)) save('loupeVue', true);
       document.querySelectorAll('.qz-ztip').forEach(t => t.remove());
       if (!LP) { LP = document.createElement('div'); LP.className = 'qz-loupe'; LP.setAttribute('aria-hidden', 'true'); document.body.appendChild(LP); }
