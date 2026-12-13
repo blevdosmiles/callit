@@ -41,6 +41,10 @@
 .qz-tete { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
 .qz-question { font-family: var(--serif); font-weight: 700; font-size: 22px; line-height: 1.2; margin: 6px 0 0; text-align: center; }
 .qz-scene { display: flex; justify-content: center; align-items: flex-start; }
+/* Nébuleuse derrière la carte de la question (13/12/2026, Jérémie : « y a pas la nébuleuse sur le quiz ? ») : image fixe,
+   pas de WebGL (l'écran est redessiné à chaque toucher) */
+.qz-q .qz-scene { margin: 0 -16px; padding: 18px 0; background: #0d0b1e url(pages-nebuleuse.webp) center / cover; }
+@media (min-width: 700px) { .qz-q .qz-scene { margin: 0; border-radius: 14px; } }
 .qz-cadre { position: relative; width: min(246px, 62vw); aspect-ratio: 63 / 88; }
 .qz-carte { position: absolute; inset: 3.6% 3.6%; border-radius: 4.5% / 3.2%; overflow: hidden; box-shadow: 0 10px 26px rgba(0,0,0,.22); background: var(--soft); }
 .qz-carte .cimg { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
@@ -263,3 +267,4 @@ details.qz-recap .qz-fiche { background: var(--soft); margin: 0 0 12px; }
 .qz-ban-c .vr-c0 { --x: -66px; --r: -14deg; } .qz-ban-c .vr-c2 { --x: 66px; --r: 14deg; }
 .qz-ban-c img { position: relative; z-index: 3; image-rendering: pixelated; filter: drop-shadow(0 8px 14px rgba(0,0,0,.5)); }
 .qz-ban-score { position: absolute; right: 12px; bottom: 10px; height: 30px; padding: 0 12px; border-radius: var(--r-pill); background: var(--gain); color: #fff; font: 700 14px var(--sans); display: flex; align-items: center; }
+@media (min-width: 900px) { .qz-q .qz-scene { justify-content: center; padding: 28px; } }
