@@ -161,6 +161,9 @@
       } catch (e) { if (cadre === moi) { clearTimeout(attente); root.querySelector('.sl-cadre').innerHTML = message('reseau'); cadre = null; } return; }
       D = visite.donnees; envoyer(); return;
     }
+    // Pokémon : attendre la liste des images disponibles (data/images.json), sinon des sets récents (M2a…) reçoivent des
+    // adresses TCGdex qui n'existent pas au lieu de leur image CardCorpus (13/12/2026). 5 s au plus.
+    if (PKM && !IMGS && typeof IMGS_PRET !== 'undefined') { try { await Promise.race([IMGS_PRET, new Promise(r => setTimeout(r, 5000))]); } catch (e) { /* sans la liste */ } }
     if (PKM && sealedCol.length && !SEALED) { try { await loadSealed(); } catch (e) { /* sans les scellés */ } }
     // Magic : les adresses des images arrivent juste après l'ouverture du jeu ; sport : les photos sur l'appareil
     if (!PKM && GAME !== 'sport' && typeof imagesPretes === 'function') { try { await imagesPretes(); } catch (e) { /* sans images */ } }
