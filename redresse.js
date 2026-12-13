@@ -861,7 +861,7 @@
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-rd]'); if (!b) return;
     const a = b.dataset.rd;
-    if (a === 'ok') { if (b.disabled) return; b.disabled = true; const W = RD.img.naturalWidth, H = RD.img.naturalHeight; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]);
+    if (a === 'ok') { if (b.disabled) return; b.disabled = true; RD.valide = true; const W = RD.img.naturalWidth, H = RD.img.naturalHeight; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]);
       // La carte se remet à plat sous les yeux (13/12/2026) ; la vraie remise à plat (apply) se fait quand elle est posée
       const A = window.CallItRedresseAnim, v = document.getElementById('rdview');
       if (A && v) A.jouer({ el: v, src: RD.src, w: W, h: H, q: RD.q, ratio: RATIO, pendant: () => apply(true) }); else pause().then(() => apply(true)); }
@@ -1033,6 +1033,6 @@
   const recaler = () => { if (!RD.src) return false; RD.back = !!CTR.img; RD.qBack = RD.q && RD.q.map(p => p.slice()); RD.open = true; return true; };
   // Contour retenu d'une face (photo d'origine + 4 coins de 0 à 1), pour le dessiner sur la vignette du Scanner (11/12/2026)
   const contour = f => { const o = f === CTR.side ? (RD.src && RD.img ? { src: RD.src, q: RD.q, w: RD.img.naturalWidth, h: RD.img.naturalHeight } : null) : RDF[f]; return o && o.q && o.w ? { src: o.src, q: o.q, w: o.w, h: o.h } : null; };
-  Object.assign(window.CallItRedresse, { contour, cadre: () => RD.img && frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), chargerAuto, recaler, retourner, ouvert: () => !!(RD.open && RD.src), fermer: () => { RD.open = false; } });
+  Object.assign(window.CallItRedresse, { contour, cadre: () => RD.img && frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), chargerAuto, recaler, retourner, ouvert: () => !!(RD.open && RD.src), vientDeValider: () => { const v = !!RD.valide; RD.valide = false; return v; }, fermer: () => { RD.open = false; } });
   window.addEventListener('pagehide', () => { if (route() === 'centrage') save(); });
 })();
