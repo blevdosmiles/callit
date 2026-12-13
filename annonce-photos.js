@@ -86,7 +86,7 @@
   window.addEventListener('hashchange', () => { if (AP.on && ROUTE() !== 'centrage') AP.on = false; });
 
   /* ---------- Fiche : les annonces avec photo, sous les prix du bloc « Sur eBay » ---------- */
-  /* Top 5 raw centré (maquette 13/12/2026) : les annonces non gradées les moins chères, centrage du recto mesuré
+  /* Top 5 raw centré (13/12/2026) : les annonces non gradées les moins chères, centrage du recto mesuré
      tout seul sur la photo du vendeur (mêmes outils que « Vérifier une annonce »), sur l'appareil, rien de gardé. */
   const TC = { tri: 'prix', res: new Map() };
   const grande = u => String(u || '').replace(/\/s-l\d+\./, '/s-l1600.');
@@ -94,7 +94,7 @@
   function ligneTC(x, devise, key, fa) {
     const r = TC.res.get(x.id), l = lien(x.url);
     const rat = !r ? `<span class="small tc-av">${F('Mesure du centrage…')}</span>`
-      : r.ok ? `<span class="av-pill ${rCls(Math.max(r.lr, 100 - r.lr))}">↔ ${r.lr}/${100 - r.lr}</span><span class="av-pill ${rCls(Math.max(r.tb, 100 - r.tb))}">↕ ${r.tb}/${100 - r.tb}</span><span class="small tc-av">PSA ${r.psa} max</span>`
+      : r.ok ? `<span class="av-pill ${rCls(Math.max(r.lr, 100 - r.lr))}">↔ ${r.lr}/${100 - r.lr}</span><span class="av-pill ${rCls(Math.max(r.tb, 100 - r.tb))}">↕ ${r.tb}/${100 - r.tb}</span><span class="small tc-av">${F('PSA {0} max', r.psa)}</span>`
       : `<span class="small tc-av">${F('Photo pas mesurable')}</span>`;
     return `<div class="ap-ligne tc-l"><img src="${esc(x.image)}" alt="" loading="lazy">
       <div class="ap-l-t"><div class="tc-h"><b class="num">${esc(moneyR(x.prix, devise))}</b><a class="linkbtn small" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${F('Voir l’annonce')} ↗</a></div>
@@ -107,7 +107,7 @@
     const c = key && typeof BYKEY !== 'undefined' && BYKEY.get(key), rr = c && typeof rar === 'function' ? rar(c) || '' : '';
     const fa = /illustration|full|secret|hyper|ultra|alt/i.test(rr);
     const id = 'tc' + Math.random().toString(36).slice(2, 7);
-    setTimeout(() => mesurerTC(id, liste, devise, key, fa), 0);
+    setTimeout(() => mesurerTC(id, liste, devise, key, fa), 0); // après l'ajout du bloc à la page
     return `<div class="tc" id="${id}">${corpsTC(liste, devise, key, fa)}</div>`;
   }
   function corpsTC(liste, devise, key, fa) {
@@ -117,15 +117,22 @@
       ${l.map(x => ligneTC(x, devise, key, fa)).join('')}
       <div class="small tc-pied">${F(fa ? 'Centrage du recto, mesuré sur la photo du vendeur : à vérifier, surtout sur une carte full art.' : 'Centrage du recto, mesuré sur la photo du vendeur : à vérifier.')} ${F('Liens partenaires eBay.')}</div>`;
   }
-  async function mesurerTC(id, liste, devise, key, fa) {
+  // Les photos (1 600 px) ne se téléchargent que quand le bloc arrive à l'écran, une à la fois
+  function mesurerTC(id, liste, devise, key, fa) {
     const box = () => document.getElementById(id);
     const maj = () => { const b = box(); if (b) { b._tc = [liste, devise, key, fa]; b.innerHTML = corpsTC(liste, devise, key, fa); } };
-    maj();
-    for (const x of liste) {
-      if (!box()) return;
-      if (!TC.res.has(x.id)) { const t0 = performance.now(); const r = await mesureFace(grande(x.image), 'recto', key); TC.res.set(x.id, r); console.log('MAQ', x.id, x.prix, JSON.stringify({ ok: r.ok, lr: r.lr, tb: r.tb, psa: r.psa, ms: Math.round(performance.now() - t0) })); }
-      maj();
-    }
+    const b0 = box(); if (!b0) return; b0._tc = [liste, devise, key, fa];
+    const go = async () => {
+      for (const x of liste) {
+        if (!box()) return;
+        if (!TC.res.has(x.id)) TC.res.set(x.id, await mesureFace(grande(x.image), 'recto', key));
+        maj();
+      }
+    };
+    if (liste.every(x => TC.res.has(x.id))) return maj();
+    if (!('IntersectionObserver' in window)) return go();
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); go(); } }, { rootMargin: '200px' });
+    io.observe(b0);
   }
   document.addEventListener('click', e => {
     const t = e.target.closest && e.target.closest('[data-tc-tri]'); if (!t) return;
