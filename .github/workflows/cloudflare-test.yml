@@ -45,6 +45,8 @@ jobs:
         env:
           SHA: ${{ github.event.pull_request.head.sha }}
         run: sed -i "s/^const SITE = '[^']*'/const SITE = 'test-${SHA::9}'/" sw.js && grep -m1 "^const SITE" sw.js
+      - name: Code de l'appli rendu difficile à relire (seulement sur la copie envoyée)
+        run: bash outils/rendre_illisible.sh
       - name: Envoi de la copie de test
         # Version figée par son empreinte : cette action reçoit le jeton Cloudflare, elle ne doit pas changer sans relecture.
         # Empreinte de l'étiquette v3 relevée le 06/12/2026 dans le journal de mise en ligne. Pour la mettre à jour : remplacer l'empreinte.
