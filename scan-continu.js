@@ -253,8 +253,18 @@
     if (atk.length === 1) return atk[0];
     if (atk.length > 1) { const both = atk.filter(l => seen.includes(l)); if (both.length === 1) return both[0]; return atk.includes(prefLang(c)) ? prefLang(c) : atk[0]; }
     if (seen.length === 1) return seen[0];
+    // Le nom de la carte dans une seule langue (« Dracolosse » → français, « Sarahs Hilfe » → allemand, 13/12/2026)
+    { const ls = nomLangue(c, t, langs); if (ls.length === 1) return ls[0]; }
+    // Mots du texte des attaques propres à une langue (« assegnate », « avversario » → italien), lus même collés
+    { const ls = Object.keys(MOTS_LANGUE).filter(l => langs.includes(l) && (t.match(MOTS_LANGUE[l]) || []).length >= 2); if (ls.length === 1) return ls[0]; }
     const read = (m.langs || []).filter(l => langs.includes(l)), pref = prefLang(c);
     return !read.length || read.includes(pref) ? pref : read[0];
+  }
+  // Langues dont le nom propre de la carte (mot de 5 lettres au moins, absent du nom dans les autres langues) est lu
+  function nomLangue(c, t, langs) {
+    const n = c.n || {}, mots = l => norm(n[l] || '').split(/[^a-z0-9]+/).filter(w => w.length >= 5);
+    const lus = new Set(t.split(/[^a-z0-9]+/));
+    return langs.filter(l => mots(l).some(w => lus.has(w) && !langs.some(k => k !== l && mots(k).includes(w))));
   }
   // Reconnaissance par le dessin (empreinte.js) : null si elle n'est pas là ou coupée
   const drawing = src => src && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(src).catch(() => null) : Promise.resolve(null);
@@ -291,14 +301,41 @@
     const p = typeof scanRegionPref === 'function' && scanRegionPref();
     return p && p.sur ? p.reg : '';
   }
-  // Région lue sur la carte : kana ou kanji → japonaise, mots du texte occidental (faiblesse, retraite…) → occidentale
+  // sans limite de mot : le lecteur colle souvent les mots (« leJEnergie assegnatelalquesto »), d'où des mots de 6 lettres au moins
+  const MOTS_OUEST = /(energy|energie|energia|rimischia|shuffle|damage|degats|schaden|opponent|adversaire|avversario|gegner|adversario|oponente|panchina|attached|assegnat|attachee|angelegt|infligge|inflige|attacco|attaque|attacke|ataque|questo|dieses|moneta|difensore|defending|coin flip|flip a coin|lancez une piece|pokemon defenseur|munze|verteidigende|moneda|defensor|pontos|puntos|voce|turno|banco|banca|habilidad|abilita|fahigkeit)/g;
+  const MOTS_LANGUE = { it: /(assegnat|questo|avversario|panchina|infligge|attacco|rimischia|mazzo|moneta|difensore|esce testa)/g, fr: /(adversaire|attaque|degats|attachee|melange|cette carte)/g,
+    en: /(opponent|damage|attached|shuffle|benched)/g, de: /(gegner|schaden|angelegt|attacke|dieses|mische|fahigkeit|deines)/g,
+    es: /(puntos de|tus pokemon|rival|lanza una|moneda|este ataque|banca|descarta|habilidad(?!e))/g, pt: /(pontos de|voce|seus pokemon|deles|esse ataque|jogue uma|habilidade|banco|cara ou coroa)/g };
+  /* Région lue sur la carte (13/12/2026, banc de 106 photos en 9 langues) : seulement des signes sûrs.
+     Le lecteur japonais, passé sur une carte occidentale (pleine illustration surtout), « voit » 40 à 60 kana dans les reflets,
+     autant que sur une vraie carte japonaise : quelques kana ne disent donc plus « japonaise ». Signes sûrs d'une carte
+     occidentale : le nom d'une de ses éditions occidentales lu en lettres latines (« Sarahs Hilfe », « Knattatox »), deux mots
+     courants du texte des attaques, un mot de toutes les cartes (« Faiblesse »), une de ses attaques. Rien de sûr pour une
+     japonaise (même 30 kana lus se voient sur des cartes allemandes) : '' et la session, le dessin ou une question décident. */
   function regLue(text, cs) {
-    const t = String(text || '');
-    if (/[\u3040-\u30ff\u4e00-\u9faf]{2}/.test(t)) return 'ja';
-    if (WEST_WORDS.test(norm(t))) return 'en';
-    // une attaque de l'édition occidentale lue en lettres latines (« Danseflamme », « Annulla »)
+    const t = String(text || ''), n = norm(t);
+    { const vus = new Set((n.match(MOTS_OUEST) || []).map(w => w.slice(0, 5))); if (vus.size >= 2) return 'en'; }
+    if (WEST_WORDS.test(n)) return 'en';
     const occ = (cs || []).filter(c => c && c.set && c.set.reg === 'en');
-    return occ.length && typeof langueAttaques === 'function' && langueAttaques(occ, t).some(l => !ASIA.has(l)) ? 'en' : '';
+    if (occ.length && nomOccLu(occ, n)) return 'en';
+    if (occ.length && typeof langueAttaques === 'function' && langueAttaques(occ, t).some(l => !ASIA.has(l))) return 'en';
+    return '';
+  }
+  // Le nom d'une édition occidentale lu (un mot de 6 lettres au moins de son nom, dans une langue occidentale)
+  function nomOccLu(cs, n) {
+    const mots = new Set(n.split(/[^a-z0-9]+/).filter(w => w.length >= 6));
+    if (!mots.size) return false;
+    return cs.some(c => Object.entries(c.n || {}).some(([l, nm]) => !ASIA.has(l) && norm(nm).split(/[^a-z0-9]+/).some(w => w.length >= 6 && mots.has(w))));
+  }
+  /* Région d'après le dessin : les éditions japonaise et occidentale ont la même illustration mais pas le même texte autour.
+     Sur le banc, quand l'une est plus proche de 6 au moins : la bonne région 34 fois, la mauvaise 3 fois. Signe faible : il ne
+     passe qu'après ce qui est lu et la région de la session. */
+  function regDessin(im) {
+    if (!im || !im.list || !im.sure) return '';
+    const g = new Set(im.group), best = {};
+    for (const x of im.list) if (g.has(x.c)) { const r = regDe(x.c); if (!(best[r] <= x.d)) best[r] = x.d; }
+    if (best.ja == null || best.en == null) return '';
+    return best.ja <= best.en - 6 ? 'ja' : best.en <= best.ja - 6 ? 'en' : '';
   }
   // Éditions possibles d'après le dessin : celles qu'il désigne et la même carte dans l'autre région
   const editionsDessin = im => { if (!im || !im.group) return []; const xs = [...im.group]; for (const c of im.group) xs.push(...jumelles(c)); return [...new Set(xs)]; };
@@ -354,10 +391,8 @@
     const fort = (m.fort || []).slice(0, 4);
     if (!(im && im.sure)) xs = [...fort, ...atkLue, ...xs];
     xs = [...new Set([...xs, ...m.results.slice(0, 4)])].filter(c => !c.x && (!c.langs.length || visibleLangs(c).length));
-    // Kana ou kanji lus : carte japonaise, même si quelques lettres latines ont été lues aussi (30/11/2026)
-    const kana = /[\u3040-\u30ff\u4e00-\u9faf]{2}/.test(String(text || ''));
-    // Attaque d'une carte occidentale lue (« Meteorpugno ») : carte occidentale, même sans « Debolezza » lu
-    const west = !kana && (WEST_WORDS.test(norm(text || '')) || [...fort, ...atkLue].some(c => c.set && c.set.reg === 'en')), reg = SS.lang ? (ASIA.has(SS.lang) ? 'ja' : 'en') : kana ? 'ja' : west ? 'en' : (String(text || '').trim() ? 'ja' : '');
+    // Région lue (regLue : signes sûrs seulement, 13/12/2026) ; attaque d'une carte occidentale lue (« Meteorpugno ») : occidentale
+    const reg = SS.lang ? (ASIA.has(SS.lang) ? 'ja' : 'en') : (regLue(text, xs) || ([...fort, ...atkLue].some(c => c.set && c.set.reg === 'en') ? 'en' : '') || regDessin(im));
     if (reg) xs.sort((a, b) => (b.set.reg === reg) - (a.set.reg === reg));
     // les sets de la session d'abord (album rangé par set)
     { const ss = setsSession(); if (ss.size) xs.sort((a, b) => (ss.get(b.set.id) || 0) - (ss.get(a.set.id) || 0)); }
@@ -370,7 +405,7 @@
     // Dessin sûr mais même dessin dans plusieurs éditions (japonaise M2a et française Héros Transcendants…) sans code lu :
     // l'édition de la langue de la session plutôt que « Laquelle ? » (06/12/2026)
     // Région de cette carte : lue sur la carte, sinon celle de la session (seulement si elle est sûre)
-    const regS = (SS.lang ? '' : regLue(text, [...editionsDessin(im), ...m.results.slice(0, 4)])) || regSession();
+    const regS = (SS.lang ? '' : regLue(text, [...editionsDessin(im), ...m.results.slice(0, 4)])) || regSession() || (SS.lang ? '' : regDessin(im));
     // Avec des photos (personne pour répondre), à défaut de région sûre : la dernière région choisie, sinon le dessin le plus proche
     const pref = !regS && fromPhoto && typeof scanRegionPref === 'function' && scanRegionPref();
     const reg = regS || (pref && pref.reg) || (fromPhoto && im && im.list && im.list[0] ? regDe(im.list[0].c) : '');

@@ -48,7 +48,11 @@
   // appli téléphone : la salle vient du site, les images de nos copies (Yu-Gi-Oh!, One Piece) aussi
   const abs = u => { try { return new URL(u, NATIF ? SITE + '/' : location.href).href; } catch (e) { return ''; } };
   // les images de la carte, la meilleure d'abord (dans la langue de mon exemplaire), puis deux de secours
-  const images = (c, lang, q) => imgOrder(c, lang || prefLang(c)).slice(0, 3).map(l => imgUrl(c, l, q)).filter(u => u && !/^data:/.test(u)).map(abs).filter(Boolean);
+  // La salle (salle3d/) n'accepte que les hébergeurs qui permettent d'en faire des textures 3D (CORS) : les autres
+  // (CardCorpus, sets japonais récents comme M2a) passent par notre copie /api/image, sinon cases vides et image cassée (13/12/2026).
+  const DIRECT = /^https:\/\/(assets\.tcgdex\.net|images\.pokemontcg\.io|cards\.scryfall\.io|en\.onepiece-cardgame\.com|(www\.)?callitcards\.com)\//;
+  const parSite = u => !u || DIRECT.test(u) || !/^https:\/\//.test(u) ? u : abs('/api/image?u=' + encodeURIComponent(u));
+  const images = (c, lang, q) => imgOrder(c, lang || prefLang(c)).slice(0, 3).map(l => imgUrl(c, l, q)).filter(u => u && !/^data:/.test(u)).map(abs).map(parSite).filter(Boolean);
   let compte = null; // pour l'avis : combien de cartes, de sets, de gradées et de scellés
 
   function scelles() {

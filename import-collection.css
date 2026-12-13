@@ -50,7 +50,14 @@ html[data-theme="dark"] .ic-att, body.dark .ic-att { color: #f0b35a; }
 #app[data-r="importer"] .ic-pied ~ .tabs { display: none; }
 /* Ma collection : bloc « Tu viens d'une autre appli ? » et imports déjà faits */
 .ib-apps { display: flex; flex-wrap: wrap; gap: 6px; }
-.ib-apps span { font-size: 13px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; color: var(--muted); }
+.ib-apps span, .ib-apps a { font-size: 13px; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; color: var(--ink); text-decoration: none; background: var(--surface, #fff); }
 .ib-sauve { color: var(--muted); }
 .ic-faits { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
 .ic-fait { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+/* « Ce fichier nous résiste » : petit dessin + lien d'envoi */
+.ic-oups { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; background: var(--surface, #fff); }
+.ic-oups-img { flex: none; width: 64px; height: 64px; color: var(--ink); }
+
+.ic-oups .ic-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+.ic-appli { margin-bottom: 12px; }
