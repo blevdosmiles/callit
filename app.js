@@ -7172,7 +7172,12 @@ function introEnter(d, avant) {
 }
 const calmMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 let vtFrom = null;
-document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('a.tile'); vtFrom = t && !e.target.closest('.heart') ? t.querySelector('.cimg') : null; }, true);
+let vtRetour = null; // 13/12/2026 : la carte touchée (vignette + prix) qui grandit vers la fiche, et revient au retour
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('a[href^="#/carte/"]');
+  const im = t && !e.target.closest('.heart') ? t.querySelector('.cimg') : null;
+  vtFrom = im ? { im, px: t.querySelector('.px .num, .px b, .price, .tprice'), href: t.getAttribute('href') } : null;
+}, true);
 function pageEnter() { if (calmMotion()) return; app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); }
 window.addEventListener('hashchange', () => {
   const r = location.hash.split('?')[0]; navDepth = r === '#/' || r === '' || r === '#' ? 0 : Math.max(0, navDepth + (goingBack ? -1 : 1)); goingBack = false;
@@ -7180,11 +7185,29 @@ window.addEventListener('hashchange', () => {
   const changed = r !== lastRoute;
   const go = () => { render(); if (r !== lastRoute) { window.scrollTo(0, 0); lastRoute = r; } };
   const from = vtFrom; vtFrom = null;
-  if (from && document.body.contains(from) && document.startViewTransition && !calmMotion() && r.startsWith('#/carte/')) {
-    from.style.viewTransitionName = 'carte';
-    const vt = document.startViewTransition(() => { from.style.viewTransitionName = ''; go(); const f = document.querySelector('.fiche-img .cimg'); if (f) f.style.viewTransitionName = 'carte'; });
-    vt.finished.finally(() => { const f = document.querySelector('.fiche-img .cimg'); if (f) f.style.viewTransitionName = ''; });
-  } else { go(); if (changed && r !== '#/signaler') pageEnter(); }
+  const nomme = (el, n) => { if (el) el.style.viewTransitionName = n; return el; };
+  const ficheEls = () => [document.querySelector('.fiche-img .cimg'), document.querySelector('.fc-price .fc-v')];
+  const visible = el => { if (!el) return false; const b = el.getBoundingClientRect(); return b.bottom > 0 && b.top < innerHeight && b.width > 0; };
+  const peut = document.startViewTransition && !calmMotion();
+  if (peut && from && document.body.contains(from.im) && r.startsWith('#/carte/')) {
+    // Aller : la vignette touchée grandit jusqu'à la grande image, son prix glisse jusqu'à la cote
+    nomme(from.im, 'carte'); nomme(from.px, 'cote');
+    document.documentElement.classList.add('vt-fiche');
+    const vt = document.startViewTransition(() => { nomme(from.im, ''); nomme(from.px, ''); go(); const [f, v] = ficheEls(); nomme(f, 'carte'); if (from.px) nomme(v, 'cote'); });
+    vt.finished.finally(() => { ficheEls().forEach(el => nomme(el, '')); document.documentElement.classList.remove('vt-fiche'); });
+    vtRetour = { href: from.href, liste: lastRoute };
+  } else if (peut && vtRetour && r === vtRetour.liste && document.querySelector('.fiche-img .cimg')) {
+    // Retour : la grande image redescend à sa place dans la liste, si la ligne est à l'écran
+    const back = vtRetour; vtRetour = null; const [f, v] = ficheEls();
+    nomme(f, 'carte'); nomme(v, 'cote'); document.documentElement.classList.add('vt-fiche');
+    let cible = [];
+    const vt = document.startViewTransition(() => {
+      nomme(f, ''); nomme(v, ''); go();
+      const a = [...document.querySelectorAll('a[href^="#/carte/"]')].find(x => x.getAttribute('href') === back.href), im = a && a.querySelector('.cimg');
+      if (visible(im)) { cible = [nomme(im, 'carte'), nomme(a.querySelector('.px .num, .px b, .price, .tprice'), 'cote')]; }
+    });
+    vt.finished.finally(() => { cible.forEach(el => nomme(el, '')); document.documentElement.classList.remove('vt-fiche'); });
+  } else { if (!r.startsWith('#/carte/')) vtRetour = null; go(); if (changed && r !== '#/signaler') pageEnter(); }
 });
 
 (async function start() {
