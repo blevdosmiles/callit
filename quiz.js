@@ -202,7 +202,8 @@
   // Toucher une réponse la choisit ; « Valider » la confirme (un toucher seul validait sans le vouloir)
   function choisir(k) {
     if (!P || P.fini || P.choisi !== -1 || !P.t0 || performance.now() - (P.vu || 0) < 350) return;
-    P.sel = P.sel === k ? -1 : k; redraw();
+    // 13/12/2026 (revue des écrans) : un seul toucher pour répondre, comme dans les quiz modernes ; le temps compte dès l'affichage
+    P.sel = k; repondre(k);
   }
   function repondre(k) {
     if (!P || P.fini || P.choisi !== -1 || !P.t0 || k < 0) return;
@@ -210,7 +211,13 @@
     const pts = ok ? 100 * q.x : 0;
     P.choisi = k; P.repondu = performance.now(); P.rep.push({ ok, ms, pts });
     P.mot = petitMot(ok);
+    const avant = P.rep.slice(0, -1).reduce((a, r) => a + r.pts, 0);
     redraw();
+    if (!ici()) return;
+    const sc = app.querySelector('.qz-score');
+    if (sc && pts && !calme()) { const t0 = performance.now(), fin = avant + pts; sc.classList.add('qz-score-on'); const pas = t => { const x = Math.min(1, (t - t0) / 600); sc.textContent = nb(Math.round(avant + pts * (1 - Math.pow(1 - x, 3)))); if (x < 1) requestAnimationFrame(pas); else { sc.textContent = nb(fin); sc.classList.remove('qz-score-on'); } }; sc.textContent = nb(avant); requestAnimationFrame(pas); }
+    const su = app.querySelector('[data-qz="suivante"]');
+    if (su) { const b = su.getBoundingClientRect(); if (b.bottom > innerHeight - 80) setTimeout(() => su.scrollIntoView({ behavior: calme() ? 'auto' : 'smooth', block: 'center' }), 250); }
   }
   // Petites phrases après chaque réponse : une dizaine par moment de la série (début, retour, 2, 3, 4 et plus ; même chose pour les ratées).
   // {0} = nombre d’affilée, {1} = nom du jeu, {2} = questions restantes.
@@ -378,7 +385,7 @@
   function suivante() {
     if (!P || P.choisi === -1 || performance.now() - (P.repondu || 0) < 400) return;
     if (P.i + 1 >= P.qs.length) return finir();
-    P.i++; P.t0 = 0; P.choisi = -1; P.sel = -1; precharger(P.i + 1); if (ici()) { draw(); window.scrollTo(0, 0); }
+    P.i++; P.t0 = 0; P.choisi = -1; P.sel = -1; precharger(P.i + 1); if (ici()) { draw(); window.scrollTo(0, 0); if (!calme()) { app.classList.remove('qz-in'); void app.offsetWidth; app.classList.add('qz-in'); setTimeout(() => app.classList.remove('qz-in'), 400); } }
   }
   function finir() {
     P.fini = true;
@@ -448,6 +455,7 @@
   // ---------- Écrans ----------
   const ici = () => parseHash().parts[0] === 'quiz';
   const redraw = () => { if (ici()) draw(); };
+  const calme = () => (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || (typeof calmMotion === 'function' && calmMotion());
   const avant = () => { const ms = Date.parse(jourUTC() + 'T00:00:00Z') + 86400000 - Date.now(); const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000); return F('{0} h {1}', h, String(m).padStart(2, '0')); };
   const entete = (titre, act) => `<div class="top">${act || backBtn('#/')}<h1 class="title">${esc(titre)}</h1></div>`;
 
@@ -494,7 +502,7 @@
     }
     const apres = rep
       ? `<div class="qz-apres"><div class="qz-suite ${derniere.ok ? 'ok' : 'ko'}" role="status">${P.image ? `<img class="qz-reac" src="reactions-quiz/${P.image}.png" alt="" onerror="this.remove()" width="64" height="64">` : ''}<p>${derniere.ok ? `<b class="gain">${esc(q.x > 1 ? F('Points doublés.') : F('Bonne réponse.'))}</b>` : `<b class="loss">${esc(F('Raté.'))}</b>`}${P.mot ? `<span class="qz-mot">${esc(P.mot)}</span>` : ''}</p><button class="btn primary" data-qz="suivante">${esc(P.i + 1 >= P.qs.length ? F('Voir mon score') : F('Suivante'))}</button></div>${liens(q.t === 'cote' ? q.opts.map(o => o.c) : q.cartes, q.t, q.dex, q.a)}</div>`
-      : `<div class="qz-valider"><button class="btn primary" data-qz="valider"${P.sel < 0 ? ' disabled' : ''}>${esc(F('Valider'))}</button>${q.x > 1 ? `<span class="small">${esc(F('Question difficile : points doublés.'))}</span>` : ''}</div>`;
+      : q.x > 1 ? `<div class="qz-valider"><span class="small">${esc(F('Question difficile : points doublés.'))}</span></div>` : '';
     return `<div class="top">${fermer}<h1 class="title">${esc(titre)}</h1><span class="qz-score">${esc(nb(total))}</span></div>
       <div class="pad qz-etapes" aria-label="${esc(F('Question {0} sur {1}', P.i + 1, P.qs.length))}">${etapes}</div>
       <div class="pad qz-q"><div class="qz-tete"><p class="qz-question">${esc(q.txt).replace(/ ([?:!])/g, '\u00a0$1')}</p></div>${scene}<div class="qz-bas">${reponses}${apres}</div></div>`;
