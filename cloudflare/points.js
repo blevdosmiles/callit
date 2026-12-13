@@ -73,13 +73,95 @@ export async function recalculer(env, code, a, avis, defauts) {
 // Effacement du compte : ses points et sa place dans tous les classements
 export async function effacerPoints(env, uid) {
   await env.R2.delete(PTS + uid + '.json').catch(() => {});
+  await env.R2.delete(QUIZ + uid + '.json').catch(() => {});
   const l = await env.R2.list({ prefix: CLA, limit: 1000 }).catch(() => ({ objects: [] }));
   for (const o of l.objects) { const c = await lireJ(env, o.key); if (c && uid in c) { delete c[uid]; await ecrire(env, o.key, c); } }
+}
+
+// ---------- Quiz : niveaux de connaissance et points de grader (13/12/2026, demande de Jérémie) ----------
+// 5 niveaux par jeu ; 7/10 = 1 étoile (le niveau suivant s'ouvre), 9/10 = 2, 10/10 = 3. Chaque étoile gagnée la 1re fois
+// rapporte 2 × n° du niveau. Défi du jour : +1 dès 7 bonnes, +2 pour un sans-faute, 2 points par jour au plus (tous jeux).
+// Le quiz rapporte 250 points au plus en tout (Loupe d'or) : au-delà, seuls les défauts confirmés font monter, et il ne
+// donne jamais de crédits de scan (compteur c[mois] inchangé). Contrôle léger (Jérémie : « qui a envie de tricher à des
+// choses comme ça ») : il faut un compte et être en ligne au début et à la fin (ticket du serveur, à usage unique),
+// au moins 15 s pour 10 questions, 3 parties comptées par niveau et par jour.
+// Rangement : quiz/<compte>.json = { j: { pkm: [étoiles des 5 niveaux] }, q: points gagnés au quiz, d: { jour: points du défi,
+// 'jour|jeu': 1 }, e: { 'jour|jeu|niv': parties }, tk: { id: { j, n, t } } }
+const QUIZ = 'quiz/', QUIZ_MAX = 250, NIVEAUX = 5, MIN_MS = 15000, ESSAIS = 3, JEU = /^[a-z]{2,6}$/;
+const etoilesDe = b => (b >= 10 ? 3 : b >= 9 ? 2 : b >= 7 ? 1 : 0);
+const jourUTC = () => new Date().toISOString().slice(0, 10);
+async function routesQuiz(request, env, url, uid) {
+  const p = url.pathname, Q = (await lireJ(env, QUIZ + uid + '.json')) || {};
+  Q.j = Q.j || {}; Q.d = Q.d || {}; Q.e = Q.e || {}; Q.tk = Q.tk || {}; Q.q = Q.q || 0;
+  const jour = jourUTC();
+  const nettoyer = () => {
+    for (const k of Object.keys(Q.d)) if (!k.startsWith(jour)) delete Q.d[k];
+    for (const k of Object.keys(Q.e)) if (!k.startsWith(jour)) delete Q.e[k];
+    for (const [k, t] of Object.entries(Q.tk)) if (Date.now() - t.t > 3600e3) delete Q.tk[k];
+  };
+  const etat = jeu => ({ etoiles: Q.j[jeu] || [0, 0, 0, 0, 0], quiz: Q.q, max: QUIZ_MAX, defi: !!Q.d[jour + '|' + jeu] });
+  if (p === '/api/quiz/moi') { const jeu = url.searchParams.get('jeu') || ''; return json(JEU.test(jeu) ? etat(jeu) : { erreur: 'jeu' }, JEU.test(jeu) ? 200 : 400); }
+  if (request.method !== 'POST') return json({ erreur: 'inconnu' }, 404);
+  let b; try { b = await request.json(); } catch (e) { return json({ erreur: 'requete' }, 400); }
+  nettoyer();
+  if (p === '/api/quiz/debut') {
+    const jeu = String(b.jeu || ''), n = b.niv == null ? 0 : Number(b.niv); // n = 0 : défi du jour ; 1 à 5 : niveau
+    if (!JEU.test(jeu) || !Number.isInteger(n) || n < 0 || n > NIVEAUX) return json({ erreur: 'requete' }, 400);
+    const et = Q.j[jeu] || [];
+    let compte = true;
+    if (n === 0) compte = !Q.d[jour + '|' + jeu];
+    else { if (n > 1 && !(et[n - 2] > 0)) return json({ erreur: 'ferme' }, 403); compte = (Q.e[jour + '|' + jeu + '|' + n] || 0) < ESSAIS; }
+    if (!compte) return json({ compte: false, ...etat(jeu) });
+    const id = crypto.randomUUID().slice(0, 13);
+    const ks = Object.keys(Q.tk); if (ks.length >= 6) delete Q.tk[ks[0]];
+    Q.tk[id] = { j: jeu, n, t: Date.now() };
+    if (n > 0) Q.e[jour + '|' + jeu + '|' + n] = (Q.e[jour + '|' + jeu + '|' + n] || 0) + 1;
+    await ecrire(env, QUIZ + uid + '.json', Q);
+    return json({ compte: true, ticket: id });
+  }
+  if (p === '/api/quiz/fin') {
+    const t = Q.tk[String(b.ticket || '')], bonnes = Number(b.bonnes);
+    if (!t) return json({ erreur: 'ticket' }, 400);
+    delete Q.tk[String(b.ticket)];
+    if (!Number.isInteger(bonnes) || bonnes < 0 || bonnes > 10) return json({ erreur: 'requete' }, 400);
+    let gain = 0, avant = 0, apres = 0;
+    if (Date.now() - t.t < MIN_MS) { await ecrire(env, QUIZ + uid + '.json', Q); return json({ erreur: 'vite', ...etat(t.j) }); }
+    if (t.n === 0) {
+      if (!Q.d[jour + '|' + t.j]) {
+        Q.d[jour + '|' + t.j] = 1;
+        gain = Math.max(0, Math.min(bonnes >= 10 ? 2 : bonnes >= 7 ? 1 : 0, 2 - (Q.d[jour] || 0)));
+        Q.d[jour] = (Q.d[jour] || 0) + gain;
+      }
+    } else {
+      const et = Q.j[t.j] = (Q.j[t.j] || [0, 0, 0, 0, 0]).slice(0, NIVEAUX);
+      avant = et[t.n - 1] || 0; apres = Math.max(avant, etoilesDe(bonnes)); et[t.n - 1] = apres;
+      gain = (apres - avant) * 2 * t.n;
+    }
+    gain = Math.max(0, Math.min(gain, QUIZ_MAX - Q.q));
+    Q.q += gain;
+    await ecrire(env, QUIZ + uid + '.json', Q);
+    if (gain) {
+      const mois = moisDe(Date.now()), P = (await lirePoints(env, [uid])).get(uid);
+      P.t = (P.t || 0) + gain; P.m = P.m || {}; P.m[mois] = (P.m[mois] || 0) + gain; P.q = Q.q;
+      await ecrire(env, PTS + uid + '.json', P);
+      const cla = (await lireJ(env, CLA + mois + '.json')) || {}; cla[uid] = (cla[uid] || 0) + gain;
+      await ecrire(env, CLA + mois + '.json', cla);
+    }
+    const P = (await lirePoints(env, [uid])).get(uid), r = rangDe(P);
+    return json({ gain, avant, apres, ...etat(t.j), total: Math.max(0, P.t || 0), rang: r, prochain: r < 9 ? RANGS[r + 1][0] : null });
+  }
+  return json({ erreur: 'inconnu' }, 404);
 }
 
 // /api/points/moi (son rang, ses points), /api/classement?mois=AAAA-MM (top 10 du mois). null sinon.
 export async function routesPoints(request, env, url, uidDe) {
   const p = url.pathname;
+  if (p.startsWith('/api/quiz/')) {
+    if (request.method === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'authorization, content-type', 'access-control-max-age': '86400' } });
+    const uid = request.headers.get('authorization') ? await uidDe(request) : null;
+    if (!uid) return json({ erreur: 'compte' }, 401);
+    return routesQuiz(request, env, url, uid);
+  }
   if (p !== '/api/points/moi' && p !== '/api/classement' && p !== '/api/rang') return null;
   if (request.method === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET', 'access-control-allow-headers': 'authorization', 'access-control-max-age': '86400' } });
   if (request.method !== 'GET') return json({ erreur: 'inconnu' }, 404);
@@ -97,7 +179,7 @@ export async function routesPoints(request, env, url, uidDe) {
     if (!uid) return json({ erreur: 'compte' }, 401);
     const P = (await lirePoints(env, [uid])).get(uid), r = rangDe(P), cla = (await lireJ(env, CLA + mois + '.json')) || {};
     const place = (cla[uid] || 0) > 0 ? Object.values(cla).filter(n => n > cla[uid]).length + 1 : null;
-    return json({ total: Math.max(0, P.t || 0), mois: Math.max(0, (P.m || {})[mois] || 0), rang: r, prochain: r < 9 ? RANGS[r + 1][0] : null, ok: P.ok || 0, ko: P.ko || 0, confirmes: (P.c || {})[mois] || 0, place });
+    return json({ total: Math.max(0, P.t || 0), mois: Math.max(0, (P.m || {})[mois] || 0), rang: r, prochain: r < 9 ? RANGS[r + 1][0] : null, ok: P.ok || 0, ko: P.ko || 0, quiz: P.q || 0, confirmes: (P.c || {})[mois] || 0, place });
   }
   const cla = (await lireJ(env, CLA + mois + '.json')) || {};
   const tri = Object.entries(cla).filter(([, n]) => n > 0).sort((x, y) => y[1] - x[1]).slice(0, 40);

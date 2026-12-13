@@ -434,12 +434,12 @@
     return `<div class="top">${backBtn()}<h1 class="title">${F('Mes enchères')}</h1></div>
     ${!items.length && !st.form && !editing && typeof videRiche === 'function' ? videRiche({ demo: 'encheres', titre: F('Ne rate plus la fin d’une enchère'), texte: F('Colle le lien d’une enchère eBay et valide ton prix maximum : CallIt! te prévient avant la fin et ouvre l’annonce. C’est toi qui enchéris, CallIt! ne se connecte jamais à ton compte eBay.'), actions: [[null, `${GAVEL} ${F('Ajouter une enchère')}`, true, ' data-en="new"']] }) : ''}
     <div class="pad stack" style="gap:14px">
-      ${perm === 'default' ? `<div class="panel row" style="gap:10px;align-items:center;justify-content:space-between"><span class="small">${F('Autorise les notifications pour être prévenu quand CallIt! est ouvert.')}</span><button class="btn small" type="button" data-en="perm">${F('Activer')}</button></div>` : ''}
+      ${perm === 'default' ? `<div class="panel row" style="gap:10px;align-items:center;justify-content:space-between"><span class="small">${F('Autorise les notifications pour recevoir une alerte quand CallIt! est ouvert.')}</span><button class="btn small" type="button" data-en="perm">${F('Activer')}</button></div>` : ''}
       ${st.form || editing ? formHtml(editing) : !items.length ? '' : `<button class="btn" type="button" data-en="new" style="align-self:flex-start">${GAVEL} ${F('Ajouter une enchère')}</button>`}
       ${list.map(it => itemHtml(it, now)).join('')}
       ${items.length || !st.form ? '' : `<div class="note">${F('Colle le lien d’une enchère eBay et valide ton prix maximum : CallIt! te prévient avant la fin et ouvre l’annonce. C’est toi qui enchéris, CallIt! ne se connecte jamais à ton compte eBay.')}</div>`}
       ${perm === 'denied' ? `<div class="note">${F('Notifications bloquées dans ce navigateur : utilise « Ajouter à mon agenda ».')}</div>` : ''}
-      ${items.length ? `<div class="small">${F('Les notifications marchent tant que CallIt! est ouvert (onglet ou appli). Pour être prévenu à coup sûr, ajoute l’enchère à ton agenda.')}</div>` : ''}
+      ${items.length ? `<div class="small">${F('Les notifications marchent tant que CallIt! est ouvert (onglet ou appli). Pour ne rien rater, ajoute l’enchère à ton agenda.')}</div>` : ''}
       <!-- Enchère de dernière seconde : encart retiré tant que la fonction n’existe pas (revue du 27/11/2026) -->
     </div>`;
   }

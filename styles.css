@@ -674,6 +674,33 @@ a.seal-coll { text-decoration: none; }
   .vt-fiche::view-transition-old(root) { animation: none; }
   .vt-fiche::view-transition-new(root) { animation: vt-entre .3s ease-out both; }
 }
+/* Plus aucun changement brut (12/12/2026) : fenêtres, feuilles du bas, onglets de la fiche, petits messages.
+   Même famille que le changement de page (fondu court, petit glissé), 140 à 220 ms. La fermeture des fenêtres
+   est animée par app.js (dlgSortie). Rien du tout si l'appareil demande moins d'animations. */
+@keyframes ci-fade { from { opacity: 0; } }
+@keyframes ci-up { from { transform: translateY(28px); opacity: .4; } }
+@keyframes ci-pop { from { transform: translateY(8px) scale(.98); opacity: 0; } }
+@keyframes ci-out-down { to { transform: translateY(28px); opacity: 0; } }
+@keyframes ci-out { to { transform: translateY(6px) scale(.98); opacity: 0; } }
+@keyframes ci-out-fade { to { opacity: 0; } }
+@keyframes ci-toast { from { opacity: 0; transform: translate(-50%, 8px); } }
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: ci-fade .18s ease-out; }
+  dialog[open]::backdrop { animation: ci-fade .2s ease-out; }
+  dialog.sheet[open] { animation: ci-up .22s cubic-bezier(.2, .8, .25, 1); }
+  dialog.dlg-sortie { animation: ci-out-fade .14s ease-in forwards; pointer-events: none; }
+  dialog.sheet.dlg-sortie { animation: ci-out-down .16s ease-in forwards; }
+  dialog.dlg-sortie::backdrop { animation: ci-out-fade .16s ease-in forwards; }
+  @media (min-width: 700px) {
+    dialog.sheet[open] { animation: ci-pop .2s ease-out; }
+    dialog.sheet.dlg-sortie { animation: ci-out .14s ease-in forwards; }
+  }
+  .av-sheet { animation: ci-up .22s cubic-bezier(.2, .8, .25, 1); }
+  .av-dim, .aa, .px-atelier { animation: ci-fade .2s ease-out; }
+  .fc-panel.tab-in { animation: ci-fade .16s ease-out; }
+  .toast { animation: ci-toast .18s ease-out; }
+  .toast.sortie { animation: ci-out-fade .15s ease-in forwards; }
+}
 .sheet-in textarea.fld[name="t"] { font-family: var(--sans); font-size: 16px; }
 
 .artist-links { margin-top: 14px; }
@@ -1658,3 +1685,48 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .oups-drapeau { transform-box: view-box; transform-origin: 59px 14px; animation: oups-flotte 1.4s ease-in-out infinite alternate; }
 @keyframes oups-flotte { 0% { transform: rotate(-7deg) skewY(-4deg) scaleX(.94); } 100% { transform: rotate(5deg) skewY(5deg) scaleX(1.04); } }
 @media (prefers-reduced-motion: reduce) { .oups-drapeau { animation: none; } }
+
+/* Indices : onglet en cours de calcul (12/12/2026) : petit rond qui tourne, à la place des listes, le temps du calcul */
+.ix-calcul { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 180px; color: var(--muted2); font-size: var(--t-m); }
+#ixhist .ix-attente::before { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--gain); flex: none; box-sizing: border-box; }
+/* Courbes des relevés en route (indices-courbes.js) : le même rond dans le bloc gris, et un trait gris discret
+   à la place de chaque petite courbe, seulement pendant le chargement */
+#ixhist .ix-attente { display: flex; align-items: center; justify-content: center; }
+#ixhist .ix-attente::before { content: ''; }
+body:has(#ixhist .ix-attente) .ix-line .ix-spark:empty::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; border-radius: 2px; background: var(--line); opacity: .6; }
+@media (prefers-reduced-motion: no-preference) {
+  #ixhist .ix-attente::before { animation: ix-tourne .8s linear infinite; }
+}
+@keyframes ix-tourne { to { transform: rotate(360deg); } }
+
+/* Logo animé des attentes (logo-anime.js) : C! s'ouvre, « act lil! », « act ill! », « until you… », CallIt! */
+.cl-mix { position: relative; display: inline-flex; align-items: center; font-family: var(--serif); font-weight: 700; letter-spacing: -.02em; line-height: 1; color: var(--ink); white-space: nowrap; }
+.cl-mix .it, .cl-mix .vert { color: var(--gain); }
+.cl-mix .ligne { position: relative; display: inline-block; }
+.cl-mix .mot { visibility: hidden; }
+.cl-mix .lt { position: absolute; top: 0; will-change: transform, opacity; transform-origin: 50% 82%; }
+.cl-mix .av { position: absolute; left: 50%; top: 0; transform: translateX(-50%); color: var(--ink); white-space: pre; }
+.cl-mix .avl { display: inline-block; transform: scale(0); transform-origin: 50% 85%; }
+.ix-calcul.ix-calcul-court { min-height: 96px; padding-top: 12px; }
+/* Par set (13/12/2026, plus de relief) : podium des 3 plus fortes hausses, rang et barre de variation sur chaque ligne */
+.ix-sl .ix-slrk { flex: none; width: 22px; color: var(--muted); font-size: var(--t-s); text-align: right; font-variant-numeric: tabular-nums; }
+.ix-sl .mid { min-width: 0; }
+.ix-slbar { display: block; height: 3px; width: min(140px, 60%); margin-top: 5px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.ix-slbar i { display: block; height: 100%; border-radius: 2px; background: var(--gain); }
+.ix-slbar.bas i { background: var(--loss); }
+
+.ix-podium { margin-top: 10px; padding: 16px 14px 0; display: flex; flex-direction: column; gap: 14px; }
+.ixp-scene { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 8px; max-width: 520px; width: 100%; margin: 0 auto; }
+.ixp-col { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-decoration: none; color: #fff; text-align: center; }
+.ixp-carte { display: block; width: 62%; aspect-ratio: 63 / 88; margin-bottom: 4px; filter: drop-shadow(0 8px 14px rgba(0,0,0,.5)); }
+.ixp-r1 .ixp-carte { width: 74%; }
+.ixp-carte img { width: 100%; height: 100%; object-fit: contain; border-radius: 5px; display: block; }
+.ixp-nom { font-size: var(--t-s, 13px); font-weight: 600; line-height: 1.2; max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ixp-ch { font-size: var(--t-s, 13px); }
+.ixp-marche { width: 100%; margin-top: 6px; display: flex; align-items: flex-start; justify-content: center; padding-top: 6px; border-radius: 8px 8px 0 0; background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.06)); box-shadow: inset 0 1px 0 rgba(255,255,255,.22); }
+.ixp-marche span { font-family: var(--serif); font-weight: 700; font-size: 22px; line-height: 1; color: rgba(255,255,255,.9); }
+.ixp-r1 .ixp-marche { height: 64px; background: linear-gradient(180deg, rgba(255,255,255,.24), rgba(255,255,255,.08)); }
+.ixp-r1 .ixp-marche span { font-size: 28px; color: #fff; }
+.ixp-r2 .ixp-marche { height: 44px; }
+.ixp-r3 .ixp-marche { height: 30px; }
+@media (min-width: 760px) { .ix-podium { padding: 20px 24px 0; } .ixp-scene { gap: 16px; } }

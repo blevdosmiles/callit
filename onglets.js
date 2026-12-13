@@ -23,6 +23,7 @@
     a.onfinish = fin; a.oncancel = fin;
   }
   function contenu(row, sens) {
+    if (row.closest('[data-og-seul]')) return; // l'écran anime lui-même son contenu (Indices : podium qui se retourne)
     const app = document.getElementById('app'); if (!app) return;
     let bloc = row; while (bloc.parentElement && bloc.parentElement !== app) bloc = bloc.parentElement;
     if (bloc.parentElement !== app) return;
