@@ -1760,3 +1760,7 @@ body:has(#ixhist .ix-attente) .ix-line .ix-spark:empty::before { content: ''; po
 .ixp-r2 .ixp-marche { height: 44px; }
 .ixp-r3 .ixp-marche { height: 30px; }
 @media (min-width: 760px) { .ix-podium { padding: 20px 24px 0; } .ixp-scene { gap: 16px; } }
+/* Changement de période sur la fiche : couleur qui glisse, points et valeurs qui reviennent après la transformation (comme Indices) */
+.lc-morph .lc-trait { transition: stroke .65s ease; }
+.lc-morph stop { transition: stop-color .65s ease; }
+.lc-morph > .lc-dot, .lc-morph > .lc-yv { animation: lcPop .3s ease-out .55s both; }

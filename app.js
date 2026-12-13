@@ -5746,13 +5746,38 @@ function drawHist() {
   const dTxt = !sens ? tr('stable') : `${dv > 0 ? '+' : '−'}${ecart} (${dp > 0 ? '+' : dp < 0 ? '−' : ''}${Math.abs(dp)} %)`;
   const debut = jr[0][0].toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' });
   let fx;
+  // Changement de période : la courbe d'avant se transforme en la nouvelle, couleur comprise (mêmes transitions que les Indices)
+  const prev = box.querySelector('.lc-axe'), chg = !!(prev && HPTS.per && HPTS.per !== per);
+  if (chg) HPTS.morph = { ys: prev.dataset.ys.split(' ').map(Number), col: prev.dataset.col, t0: performance.now() };
+  // L'écran peut se redessiner pendant la transformation : elle reprend là où elle en était
+  const avant = HPTS.morph && performance.now() - HPTS.morph.t0 < 650 ? HPTS.morph : null, morph = !!avant;
+  HPTS.per = per;
   box.innerHTML = `<div class="hp">${periods.map(([n, l]) => `<button class="chip${per === n ? ' on' : ''}" data-act="hp" data-v="${n}" ${avail.some(a => a[0] === n) ? '' : `disabled title="${tr('Pas encore assez de jours relevés')}"`}>${tr(l)}</button>`).join('')}</div>
   <div class="hh"><b class="num hh-v">${eur(vn)}</b><b class="num hh-d ${sens}">${sens ? (dv > 0 ? '▲ ' : '▼ ') : ''}${esc(dTxt)}</b><span class="sub">${esc(F('depuis le {0}', debut))}</span></div>
-  ${lineChart(jr, tr('Historique de la cote'), { axe: true, anim: 'f' + box.dataset.key + per })}
+  ${lineChart(jr, tr('Historique de la cote'), { axe: true, anim: 'f' + box.dataset.key, morph })}
   ${histCles(pts, BYKEY.get(box.dataset.key))}
   ${rel.length >= 5 ? `<div class="hist-opts"><label class="sw"><input type="checkbox" data-act="hclean" ${histClean ? 'checked' : ''}><i></i>${tr('Masquer les pics')}${histClean && cl.out ? ` <span class="sub">(${cl.out})</span>` : ''}</label></div>` : ''}
   <p class="hist-note">${esc(F(PKM ? 'Cote relevée chaque matin depuis le {0}.' : 'Tendance {1} relevée chaque matin depuis le {0}.', since, src.nom()))} ${esc(tr('Touche la courbe pour voir le prix d’un jour.'))}${PKM && q ? ' ' + esc(tr('Dessous : prix moyens payés sur Cardmarket (toutes langues, tous états) ; en vert, celui qui sert à la cote.')) : ''}${PKM && a30 > 0 && per === 30 ? ' ' + esc(F('Le « % sur 30 jours » du haut compare la cote du jour au prix moyen vendu sur 30 jours ({0}).', eur(a30))) : ''}</p>
   ${PKM && (fx = coteFixe(q || {})) ? `<div class="small" style="line-height:1.45">${esc(fx)}</div>` : ''}`;
+  if (avant) lcTransforme(box.querySelector('.lc-axe'), avant);
+}
+function lcTransforme(lc, de) {
+  if (!lc || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const trait = lc.querySelector('.lc-trait'), aire = lc.querySelector('.lc-aire'), stops = lc.querySelectorAll('stop');
+  const R = lc.dataset.ys.split(' ').map(Number), col = lc.dataset.col, dFin = trait.getAttribute('d');
+  const pose = Y => { const d = Y.map((y, k) => `${k ? 'L' : 'M'}${(k * 1000 / 60).toFixed(1)} ${y.toFixed(2)}`).join(' '); trait.setAttribute('d', d); aire.setAttribute('d', d + ' L1000 100 L0 100 Z'); };
+  lc.classList.add('lc-morph');
+  trait.style.stroke = de.col; stops.forEach(st => { st.style.stopColor = de.col; }); pose(de.ys);
+  void lc.offsetWidth; // couleur de départ posée, la transition CSS mène à la nouvelle
+  trait.style.stroke = col; stops.forEach(st => { st.style.stopColor = col; });
+  const t0 = de.t0 || performance.now(), D = 650, ease = t => 1 - Math.pow(1 - t, 3);
+  const pas = now => {
+    if (!lc.isConnected) return;
+    const t = Math.min(1, (now - t0) / D), e = ease(t);
+    if (t < 1) { pose(de.ys.map((y, k) => y + (R[k] - y) * e)); requestAnimationFrame(pas); }
+    else { trait.setAttribute('d', dFin); aire.setAttribute('d', dFin.replace(/^M/, 'M') + ' L1000 100 L0 100 Z'); }
+  };
+  requestAnimationFrame(pas);
 }
 
 // Sous la courbe de la fiche : chaque repère avec son prix (moyennes de vente en gris, cote du jour en couleur)
@@ -5819,7 +5844,7 @@ function lineChart(pts, label, o = {}) {
 }
 const lcAnim = (pts, label, o) => {
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return '';
-  const k = (o.anim || label) + '|' + pts.length + '|' + pts[0][1] + '|' + pts[pts.length - 1][1];
+  const k = o.anim || label + '|' + pts.length + '|' + pts[0][1] + '|' + pts[pts.length - 1][1]; // fiche : une seule fois par carte
   if (LC_VUES.has(k)) return ''; LC_VUES.add(k); return ' lc-anim';
 };
 function lineChartAxe(pts, label, o) {
@@ -5833,14 +5858,16 @@ function lineChartAxe(pts, label, o) {
   const fd = x => x.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
   const data = esc(JSON.stringify(pts.map((x, i) => [fd(x[0]), eur(x[1]), X(i), Y(x[1])])));
   const plat = eur(hi) === eur(lo), g = 'lcg' + (++LC_ID);
+  // 61 hauteurs régulières de gauche à droite : la courbe suivante part de celle-ci (changement de période, comme sur Indices)
+  const ys = []; for (let k = 0, j = 0; k <= 60; k++) { const x = k * 100 / 60; while (j < n - 2 && X(j + 1) < x) j++; const a = X(j), b = X(Math.min(j + 1, n - 1)), u = b === a ? 0 : Math.min(1, Math.max(0, (x - a) / (b - a))); ys.push(+(Y(vs[j]) + (Y(vs[Math.min(j + 1, n - 1)]) - Y(vs[j])) * u).toFixed(2)); }
   const axe = plat ? [hi] : [hi, lo];
   // Dates : début, fin, et le milieu quand il y a la place
   const mid = n > 6 ? Math.round((n - 1) / 2) : -1;
   const ticks = [[0, fd(pts[0][0]), '0'], ...(mid > 0 ? [[X(mid), fd(pts[mid][0]), '-50%']] : []), [100, fd(pts[n - 1][0]), '-100%']];
-  return `<div class="lc lc-axe${lcAnim(pts, label, o)}" data-pts="${data}" role="img" aria-label="${esc(label)}">
-    <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".24"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+  return `<div class="lc lc-axe${o.morph ? '' : lcAnim(pts, label, o)}" data-pts="${data}" data-ys="${ys.join(' ')}" data-col="${col}" role="img" aria-label="${esc(label)}">
+    <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${col}" stop-opacity=".24"/><stop offset="1" style="stop-color:${col}" stop-opacity="0"/></linearGradient></defs>
       ${axe.map(v => `<line x1="0" x2="1000" y1="${Y(v).toFixed(2)}" y2="${Y(v).toFixed(2)}" class="lc-grid"/>`).join('')}<line x1="0" x2="1000" y1="100" y2="100" class="lc-base"/>
-      <path d="${d} L1000 100 L0 100 Z" fill="url(#${g})"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <path class="lc-aire" d="${d} L1000 100 L0 100 Z" fill="url(#${g})"/><path class="lc-trait" d="${d}" fill="none" style="stroke:${col}" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>
     ${axe.map((v, i) => `<span class="lc-yv${i ? ' lc-yv-lo' : ''}" style="top:${Y(v).toFixed(2)}%">${eur(v)}</span>`).join('')}
     ${n <= 40 ? pts.slice(0, -1).map((x, i) => `<span class="lc-dot lc-jour" style="left:${X(i)}%;top:${Y(vs[i])}%;background:${col}"></span>`).join('') : ''}
     <span class="lc-dot lc-fin" style="left:100%;top:${Y(vs[n - 1])}%;background:${col}"></span>
