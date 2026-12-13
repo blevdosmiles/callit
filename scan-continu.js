@@ -442,15 +442,20 @@
   }
 
   // Sans caméra, ou en plus : plusieurs photos d'un coup, lues l'une après l'autre
+  // Une photo → { im : ce que le dessin a vu, text : le texte lu } (aussi utilisé par le banc d'essai outils/essai_scan_album.mjs)
+  async function lirePhoto(f) {
+    const im = await drawing(f).then(im => im && im.sure && (im.group.length > 1 || (typeof scanSoeurs === 'function' && scanSoeurs(im.group).length)) ? codeBorne(f, im) : im);
+    const net = im && im.sure && im.group.length === 1 && im.best <= 36 && im.gap >= 20;
+    const text = (net && !langueIncertaine(im)) || sansTexte ? '' : await lireLangue(await prepImage(f), im);
+    return { im, text };
+  }
   async function fromPhotos(files) {
     files = [...files].filter(f => /^image\//.test(f.type || 'image/'));
     if (!files.length) return;
     let ok = 0, ko = 0; V.photos = files.length; drawHint();
     for (const f of files) {
       try {
-        const im = await drawing(f).then(im => im && im.sure && (im.group.length > 1 || (typeof scanSoeurs === 'function' && scanSoeurs(im.group).length)) ? codeBorne(f, im) : im);
-        const net = im && im.sure && im.group.length === 1 && im.best <= 36 && im.gap >= 20;
-        const text = (net && !langueIncertaine(im)) || sansTexte ? '' : await lireLangue(await prepImage(f), im);
+        const { im, text } = await lirePhoto(f);
         if (onText(text, true, im)) ok++; else ko++;
       } catch (e) { ko++; }
       V.photos--; drawHint();
@@ -828,5 +833,5 @@
     saveS(); Object.assign(V, { ask: null, again: null, hint: '', pop: null, ref: null, lastSig: null }); V.view = 'setup';
     if (isScan()) draw(); else location.hash = '#/scan';
   }
-  window.CallItScanAlbum = { onText, add, SS, V, regSession, byCode, classeur, caseCourante };
+  window.CallItScanAlbum = { onText, add, lirePhoto, SS, V, regSession, byCode, classeur, caseCourante };
 })();
