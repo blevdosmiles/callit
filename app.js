@@ -5204,7 +5204,7 @@ function viewGratuit() {
   return `<div class="top">${backBtn()}<h1 class="title">Pourquoi c’est gratuit ?</h1></div>
   <div class="pad gr-wrap">
     <div class="gr-lead"><p class="gr-big">Fait par un collectionneur,<br>pour les collectionneurs.</p>
-    <p class="gr-sub">${F('{0} est gratuit et le restera pour l’essentiel : cote, collection, centrage, recherche. Voici d’où vient l’argent qui le fait tourner.', M)}</p></div>
+    <p class="gr-sub">${F('{0} est gratuit et le restera pour l’essentiel : cote, collection, centrage, recherche.', M)}<br>${F('Voici d’où vient l’argent qui le fait tourner.')}</p></div>
     <div class="gr-list">${rows.map(([c, i, t, d]) => `<div class="gr-row">${sw(c)}${i}</span><div><b>${t}</b><p>${d}</p></div></div>`).join('')}</div>
     <p class="gr-foot">Une question ? <a href="mailto:request@callitcards.com">request@callitcards.com</a></p>
   </div>${tabs('')}`;
