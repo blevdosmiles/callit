@@ -861,7 +861,10 @@
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-rd]'); if (!b) return;
     const a = b.dataset.rd;
-    if (a === 'ok') { if (b.disabled) return; b.disabled = true; const W = RD.img.naturalWidth, H = RD.img.naturalHeight; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); pause().then(() => apply(true)); }
+    if (a === 'ok') { if (b.disabled) return; b.disabled = true; const W = RD.img.naturalWidth, H = RD.img.naturalHeight; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]);
+      // La carte se remet à plat sous les yeux (13/12/2026) ; la vraie remise à plat (apply) se fait quand elle est posée
+      const A = window.CallItRedresseAnim, v = document.getElementById('rdview');
+      if (A && v) A.jouer({ el: v, src: RD.src, w: W, h: H, q: RD.q, ratio: RATIO, pendant: () => apply(true) }); else pause().then(() => apply(true)); }
     else if (a === 'tourne') retourner();
     else if (a === 'skip') apply(false);
     else if (a === 'back') { RD.open = false; RD.back = false; render(); window.scrollTo(0, 0); }
