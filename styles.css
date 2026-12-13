@@ -1683,9 +1683,9 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .pad > .oups { background: var(--surface); border-radius: var(--r-m); padding: 12px 14px; }
 /* le drapeau blanc : la carte l'agite de droite à gauche depuis sa main, comme pour déclarer forfait (13/12/2026, Jérémie) */
 .oups-svg { overflow: visible; }
-.oups-baton { transform-box: view-box; transform-origin: 52px 40px; animation: oups-forfait 1.1s ease-in-out infinite alternate; }
-.oups-drapeau { transform-box: view-box; transform-origin: 59px 14px; animation: oups-flotte .55s ease-in-out infinite alternate; }
-@keyframes oups-forfait { 0% { transform: rotate(16deg); } 100% { transform: rotate(-22deg); } }
+.oups-baton { transform-box: view-box; transform-origin: 52px 40px; animation: oups-forfait .9s cubic-bezier(.45,0,.55,1) infinite alternate; }
+.oups-drapeau { transform-box: view-box; transform-origin: 59px 14px; animation: oups-flotte .45s ease-in-out infinite alternate; }
+@keyframes oups-forfait { 0% { transform: rotate(22deg); } 100% { transform: rotate(-58deg); } }
 @keyframes oups-flotte { 0% { transform: skewY(-5deg) scaleX(.94); } 100% { transform: skewY(5deg) scaleX(1.04); } }
 @media (prefers-reduced-motion: reduce) { .oups-baton, .oups-drapeau { animation: none; } }
 

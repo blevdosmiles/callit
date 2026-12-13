@@ -1220,10 +1220,10 @@ function tabs(cur) {
 // Petit dessin à nous pour « on ne trouve pas / ça n'a pas marché » (13/12/2026, Jérémie : « un petit meme », puis « sur les cartes aussi,
 // pour tout où on ne trouve pas ») : une carte KO qui agite le drapeau blanc. Tracé ici, aucune image reprise.
 const oupsSvg = () => `<svg class="oups-svg" viewBox="0 0 72 72" overflow="visible" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-    <g class="oups-baton"><path d="M52 40 L60 8"/><path class="oups-drapeau" d="M60 8 C66 10 68 6 72 9 L69 21 C65 18 63 22 57 20 Z" fill="var(--oups-drapeau, #fff)"/></g>
+    
     <g transform="rotate(-8 30 42)"><rect x="12" y="18" width="34" height="48" rx="5" fill="var(--surface, #fff)"/><rect x="16" y="22" width="26" height="40" rx="3" stroke="var(--gain)" stroke-width="1.6"/>
     <path d="M22 37 l5 4 M27 37 l-5 4 M33 37 l5 4 M38 37 l-5 4"/><path d="M23 52 c3 -3 9 -3 12 0"/><path d="M44 30 c2 3 2 5 0 6 c-2 -1 -2 -3 0 -6 z" fill="var(--gain)" stroke="none"/></g>
-    <path d="M44 46 L53 41"/></svg>`;
+    <path d="M44 46 L53 41"/><g class="oups-baton"><path d="M52 40 L60 8"/><path class="oups-drapeau" d="M60 8 C66 10 68 6 72 9 L69 21 C65 18 63 22 57 20 Z" fill="var(--oups-drapeau, #fff)"/></g></svg>`;
 const oupsBloc = (titre, corps) => `<div class="oups"><span class="oups-img">${oupsSvg()}</span><span class="oups-t">${titre ? `<b>${titre}</b>` : ''}${corps}</span></div>`;
 function impasse(msg, b) {
   const [h, l] = (b || [['#/recherche', 'Chercher une carte']])[0];
