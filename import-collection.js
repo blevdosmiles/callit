@@ -441,11 +441,7 @@
      les 4 premières lignes du fichier et les lignes pas reconnues, jamais le reste de la collection. */
   function souci(motif) { E.souci = motif; if (E.etape === 'source' || E.etape === 'nom') setTimeout(rendre, 0); }
   // petit dessin à nous (13/12/2026, Jérémie : « un petit meme pour dire qu'il y a un problème ») : une carte qui agite le drapeau blanc
-  const OUPS = `<svg class="ic-oups-svg" viewBox="0 0 72 72" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M52 40 L60 8"/><path d="M60 8 C66 10 68 6 72 9 L69 21 C65 18 63 22 57 20 Z" fill="var(--ic-drapeau, #fff)"/>
-    <g transform="rotate(-8 30 42)"><rect x="12" y="18" width="34" height="48" rx="5" fill="var(--surface, #fff)"/><rect x="16" y="22" width="26" height="40" rx="3" stroke="var(--gain)" stroke-width="1.6"/>
-    <path d="M22 37 l5 4 M27 37 l-5 4 M33 37 l5 4 M38 37 l-5 4"/><path d="M23 52 c3 -3 9 -3 12 0"/><path d="M44 30 c2 3 2 5 0 6 c-2 -1 -2 -3 0 -6 z" fill="var(--gain)" stroke="none"/></g>
-    <path d="M44 46 L53 41"/></svg>`;
+  const OUPS = typeof oupsSvg === 'function' ? oupsSvg() : '';
   const lienSouci = (q, gros) => gros ? `<div class="ic-oups"><span class="ic-oups-img">${OUPS}</span><span class="ic-t"><b>${e(T('Ce fichier nous résiste'))}</b><span class="sub">${e(T(q))} <button type="button" class="lien" data-ic="souci">${e(T('Envoie-nous le problème'))}</button></span></span></div>`
     : `<p class="sub ic-note ic-souci">${e(T(q))} <button type="button" class="lien" data-ic="souci">${e(T('Envoie-nous le problème'))}</button></p>`;
   function envoyerSouci() {
