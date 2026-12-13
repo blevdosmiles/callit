@@ -43,7 +43,10 @@
 .qz-scene { display: flex; justify-content: center; align-items: flex-start; }
 /* Nébuleuse derrière la carte de la question (13/12/2026, Jérémie : « y a pas la nébuleuse sur le quiz ? ») : image fixe,
    pas de WebGL (l'écran est redessiné à chaque toucher) */
-.qz-q .qz-scene { margin: 0 -16px; padding: 18px 0; background: #0d0b1e url(pages-nebuleuse.webp) center / cover; }
+.qz-q .qz-scene { margin: 0 -16px; padding: 18px 0; background-color: #0d0b1e;
+  /* la texture de l'image garde ses étoiles et ses nuages (luminosité), les couleurs viennent de la carte */
+  background-image: url(pages-nebuleuse.webp), radial-gradient(70% 80% at 22% 30%, hsl(var(--qh2, 230) 60% 42%), transparent 72%), radial-gradient(65% 75% at 80% 65%, hsl(var(--qh1, 270) 60% 44%), transparent 72%), radial-gradient(50% 60% at 50% 100%, hsl(var(--qh3, 300) 60% 42%), transparent 72%), linear-gradient(hsl(var(--qh1, 270) 40% 22%), hsl(var(--qh1, 270) 40% 22%));
+  background-size: cover; background-position: center; background-blend-mode: luminosity, normal, normal, normal, normal; transition: background-color .4s; }
 @media (min-width: 700px) { .qz-q .qz-scene { margin: 0; border-radius: 14px; } }
 .qz-cadre { position: relative; width: min(246px, 62vw); aspect-ratio: 63 / 88; }
 .qz-carte { position: absolute; inset: 3.6% 3.6%; border-radius: 4.5% / 3.2%; overflow: hidden; box-shadow: 0 10px 26px rgba(0,0,0,.22); background: var(--soft); }

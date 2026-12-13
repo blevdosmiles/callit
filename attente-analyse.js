@@ -437,5 +437,5 @@ void main(){
   // Nébuleuse seule sur un fond donné (écran « Vérifier les défauts », 29/11/2026) : mêmes couleurs que l'Analyse
   // riche (par défaut) : les trois couleurs à égalité ; false = l'ancienne nébuleuse à une couleur dominante
   function nebuleuse(st, bg, src, alive, riche) { teintes(st); if (src) palette(src).then(c => { if (alive()) teintes(st, c); }); glSur(st, bg, alive, riche); }
-  window.CallItAttente = { ouvrir, fin, fermer, vitrine, nebuleuse, ouvert: () => !!S };
+  window.CallItAttente = { ouvrir, fin, fermer, vitrine, nebuleuse, palette, ouvert: () => !!S };
 })();

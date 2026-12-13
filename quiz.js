@@ -98,6 +98,7 @@
   // Promos : à quelle occasion la carte a été distribuée (13/12/2026, idée de Jérémie, « genre Psyduck Munch »).
   // L'occasion vient de la base (champ ev, 2 483 promos Pokémon) ; les 3 autres choix sont pris parmi les occasions de la
   // même époque (± 4 ans), sans deux noms de la même famille (« Meiji Chocolate, June 2005 » / « … June 2004 »).
+  const TEINTES = new Map(); // clé de carte → 3 teintes de sa nébuleuse dans le quiz
   let PROMOS = null;
   const anEv = e => { const m = /\b(19[89]\d|20[0-3]\d)\b/.exec(e); return m ? +m[1] : 0; };
   function promos() {
@@ -743,6 +744,23 @@
     if (P && !P.fini && P.choisi === -1 && !P.t0) { lancerChrono(); P.vu = performance.now(); }
     const zc = app.querySelector('.qz-carte');
     if (zc && P && !P.fini) loupe(zc, !!P.qs[P.i].cache);
+    // Nébuleuse de la question aux couleurs de la carte (13/12/2026, Jérémie) : teintes lues une fois par carte (image passée par
+    // /api/image, même origine, sinon la lecture des pixels est refusée), fond CSS teinté, pas de WebGL
+    const sc = app.querySelector('.qz-q .qz-scene');
+    if (sc && P && !P.fini) {
+      const q = P.qs[P.i], c = q.cartes && q.cartes[0], im = sc.querySelector('.qz-carte img');
+      const pose = h => { if (h) h.forEach((x, k) => sc.style.setProperty('--qh' + (k + 1), x)); };
+      if (c && im) {
+        if (TEINTES.has(c.key)) pose(TEINTES.get(c.key));
+        else if (window.CallItAttente && CallItAttente.palette) {
+          TEINTES.set(c.key, null);
+          CallItAttente.palette(SHARE_API + '/api/image?u=' + encodeURIComponent(im.currentSrc || im.src)).then(l => {
+            const h = l && l.length ? l.slice(0, 3).map(o => o.h) : null; TEINTES.set(c.key, h);
+            const s2 = app.querySelector('.qz-q .qz-scene'); if (h && s2 && P && !P.fini && P.qs[P.i] === q) { h.forEach((x, k) => s2.style.setProperty('--qh' + (k + 1), x)); }
+          });
+        }
+      }
+    }
     // Fin de partie : petite nébuleuse derrière la carte de résultat, aux couleurs de la réaction
     const st = app.querySelector('.qz-rc-st:not([data-neb])');
     if (st && window.CallItAttente && CallItAttente.nebuleuse) {
