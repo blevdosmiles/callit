@@ -157,26 +157,110 @@
       if (!cv) { await wait(300); continue; }
       try {
         V.busy = true;
-        // D'abord le dessin de la carte (empreinte.js, une fraction de seconde) : s'il désigne une seule carte sans hésiter,
-        // pas besoin de lire le texte (plusieurs secondes). Sinon on lit le texte, et les deux se combinent (fuseScan).
-        const fr = grabFrame(true); let im = await drawing(fr);
-        if (!V.on || !isScan()) break;
-        if (im && im.sure && (im.group.length > 1 || (typeof scanSoeurs === 'function' && scanSoeurs(im.group).length))) im = await codeBorne(fr, im);
-        // Dessin très net (sur nos photos, les bonnes cartes sont à ≤ 18) et une seule langue possible : pas besoin du texte
-        const net = im && im.sure && im.group.length === 1 && im.best <= 36 && im.gap >= 20;
-        const incertaine = langueIncertaine(im);
-        // Langue à lire mais lecteur pas encore prêt (premières secondes) : on attend un peu plutôt que de demander
-        if (incertaine && !lecteurPret && !sansTexte) { V.hint = 'Je lis la carte…'; drawHint(); }
-        else if ((net && !incertaine) || sansTexte || !lecteurPret) onText('', false, im);
-        else {
-          const text = await lireLangue(cv, im);
-          if (V.on && isScan()) im = await fortBorne(fr, im, text);
-          if (V.on && isScan()) onText(text, false, im);
-        }
+        await traiter(grabFrame(true), cv, false);
       } catch (e) { V.hint = 'Lecture impossible pour l’instant. Réessaie dans un instant.'; drawHint(); await wait(1200); }
       V.busy = false;
       await wait(150);
     }
+  }
+  /* ---------- Lecture rapide (13/12/2026, Jérémie : « faudrait du 1 sec par photo ») ----------
+     Mesuré sur 106 photos : dessin 0,1 s, code en bas à gauche 0,8 s, texte 1,1 s (jusqu'à 4,7 s), lus l'un après l'autre.
+     Maintenant le texte démarre en même temps que le dessin, le code est lu par un 2e lecteur pendant ce temps, et la carte est
+     ajoutée dès que le dessin (et le code s'il faut choisir l'édition) la désignent, avec la langue la plus probable (celle des
+     cartes d'avant du classeur). Le texte, qui finit de se lire en arrière-plan, corrige ensuite la langue et la région
+     (« Faiblesse », nom ou attaque lus). Sans région connue (1re carte d'une session), on attend le texte comme avant. */
+  let ocrCodeP = null, lecture = null;
+  const corrections = new Set();
+  const getOcrCode = () => ocrCodeP || (ocrCodeP = (async () => {
+    if (!window.Tesseract) await loadScript('vendor/ocr/tesseract.min.js');
+    const base = new URL('vendor/ocr/', location.href).href;
+    return Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', gzip: true });
+  })().catch(e => { ocrCodeP = null; throw e; }));
+  const besoinCode = im => !!(im && im.sure && (im.group.length > 1 || (typeof scanSoeurs === 'function' && scanSoeurs(im.group).length)));
+  function lireTexte(cv) { const p = lireBorne(cv); lecture = p; p.finally(() => { if (lecture === p) lecture = null; }); return p; }
+  // La carte est-elle désignée sans le texte ? Dessin net (ou code lu) et région connue (ou carte d'une seule région)
+  function pretSansTexte(im) {
+    if (!im || !im.sure || !im.group || !im.group.length) return false;
+    // carte bien repérée (pas un cadre « grille » essayé au hasard) et dessin net, ou code lu
+    if (!im.code && !(im.how === 'carte' && im.best <= 36 && im.gap >= 20)) return false;
+    if (SS.lang || regSession()) return true; // pas le dessin seul : sur le banc, il se trompe de région 3 fois sur 37
+    return im.group.length === 1 && (!!im.code || !jumelles(im.group[0]).length);
+  }
+  async function traiter(src, cv, fromPhoto) {
+    const libre = !sansTexte && (fromPhoto || lecteurPret);
+    const pTexte = libre && !lecture ? lireTexte(cv) : null; // le texte démarre tout de suite si le lecteur est libre
+    const t0 = performance.now(), tt = V.tt = {}, pas = k => { tt[k] = Math.round(performance.now() - t0); };
+    let im = await drawing(src); pas('dessin');
+    if (!fromPhoto && (!V.on || !isScan())) return { im, ok: false };
+    // Le code imprimé n'est attendu que s'il faut choisir l'édition pour pouvoir ajouter ; sinon il est lu après l'ajout
+    let codeApres = besoinCode(im);
+    if (codeApres && !pretSansTexte(im)) { im = await codeBorne(src, im); pas('code'); codeApres = false; }
+    tt.pret = pretSansTexte(im);
+    if (tt.pret) {
+      const n = SS.items.length, ok = onText('', fromPhoto, im); pas('ajout');
+      const it = SS.items.length > n ? SS.items[SS.items.length - 1] : null;
+      const texte = libre && !SS.lang;
+      if (it && (texte || codeApres)) {
+        it.prov = 1;
+        const p = suite(it, texte ? pTexte || lireTexte(cv) : null, cv, codeApres ? codeBorne(src, im) : null).catch(() => {}).finally(() => { corrections.delete(p); });
+        corrections.add(p);
+      }
+      return { im, ok, rapide: true };
+    }
+    const incertaine = langueIncertaine(im);
+    // Langue à lire mais lecteur pas encore prêt (premières secondes) : on attend un peu plutôt que de demander
+    if (!fromPhoto && incertaine && !lecteurPret && !sansTexte) { V.hint = 'Je lis la carte…'; drawHint(); return { im, ok: false }; }
+    if (!libre) return { im, ok: onText('', fromPhoto, im) };
+    // Même carte que l'image d'avant (la caméra la voit deux fois avant d'ajouter) : son texte déjà lu sert encore
+    const cle = im && im.group ? im.group.map(c => c.key).join(',') : '', tc = V.texteVu;
+    const text = tc && cle && tc.cle === cle && Date.now() - tc.at < 5000 ? tc.text : await lireLangue(cv, im, pTexte || lireTexte(cv));
+    if (cle) V.texteVu = { cle, text, at: Date.now() };
+    if (!fromPhoto && (!V.on || !isScan())) return { im, ok: false };
+    im = await fortBorne(src, im, text);
+    if (!fromPhoto && (!V.on || !isScan())) return { im, ok: false };
+    return { im, text, ok: onText(text, fromPhoto, im) };
+  }
+  // Le texte d'une carte déjà ajoutée : corrige sa langue et sa région (jumelle japonaise ↔ occidentale)
+  async function suite(it, pTexte, cv, pCode) {
+    // Le code imprimé lu après l'ajout (« M2a 070/193 ») : il désigne l'édition, sa région est sûre
+    if (pCode) {
+      const imc = await pCode, c2 = imc && imc.code && imc.group[0];
+      if (c2 && SS.items.includes(it)) { if (c2.key !== it.key) { it.key = c2.key; if (!c2.langs.includes(it.lang)) it.lang = langFor(c2, {}, ''); } it.reg = regDe(c2); saveS(); }
+    }
+    if (!pTexte) { delete it.prov; saveS(); if (V.view === 'cam') drawCam(); return; }
+    const text = await pTexte;
+    const c = BYKEY.get(it.key); if (!c) return;
+    const xs = [c, ...jumelles(c)];
+    // Rien d'occidental lu et la carte existe en japonais : le lecteur japonais relit (nom japonais lu → japonaise)
+    let ja = '';
+    if (!regLue(text, xs) && xs.some(x => regDe(x) === 'ja') && typeof getOcrJa === 'function') {
+      const k = Math.min(1, 900 / cv.height), petit = document.createElement('canvas');
+      petit.width = Math.round(cv.width * k); petit.height = Math.round(cv.height * k); petit.getContext('2d').drawImage(cv, 0, 0, petit.width, petit.height);
+      ja = await borne((async () => { const w = await getOcrJa(); const { data } = await w.recognize(petit); return data.text || ''; })(), 6000, 'japonais', '', false);
+    }
+    corriger(it, text, ja);
+  }
+  function corriger(it, text, ja) {
+    delete it.prov;
+    if (!SS.items.includes(it) || !(text || ja)) { saveS(); return; }
+    let c = BYKEY.get(it.key); if (!c) return;
+    const sg = typeof sigCarte === 'function' && sigCarte(c);
+    let r = regLue(text, [c, ...jumelles(c)]);
+    // Japonaise : seulement si le lecteur japonais a lu le nom japonais de cette carte (des kana seuls ne prouvent rien)
+    if (!r && ja && sg && regDe(c) !== 'ja') {
+      const tw = jumelles(c).filter(x => regDe(x) === 'ja'), nj = x => typeof jaSkel === 'function' ? jaSkel((x.n && x.n.ja) || '') : '';
+      const lu = jaSkel(ja).replace(/\s+/g, '');
+      if (tw.some(x => { const n = nj(x); return n.length >= 3 && lu.includes(n); })) r = 'ja';
+    }
+    if (r && r !== regDe(c)) {
+      const tw = jumelles(c).filter(x => regDe(x) === r).sort((a, b) => estPromo(a) - estPromo(b))[0];
+      if (tw) { it.key = tw.key; c = tw; }
+    }
+    if (r && regDe(c) === r) it.reg = r;
+    const l = langPreuve(c, matchScan(text), text);
+    if (l) { it.lang = l; it.lp = 1; } else if (!c.langs.includes(it.lang)) it.lang = langFor(c, {}, '');
+    saveS();
+    if (V.view === 'cam') drawCam();
   }
   const wait = ms => new Promise(r => setTimeout(r, ms));
   /* Sur certains téléphones le lecteur d'écriture ne répond jamais (appli Android de Jérémie, 06/12/2026) : chaque lecture a un
@@ -199,8 +283,8 @@
   }
   /* Texte lu pour reconnaître la carte et sa langue : d'abord en lettres latines (attaques, « Faiblesse »…). Si rien n'y dit la
      langue et que le dessin existe en japonais, le lecteur japonais relit la carte : des kana lus → carte japonaise. */
-  async function lireLangue(cv, im) {
-    const text = await lireBorne(cv);
+  async function lireLangue(cv, im, pTexte) {
+    const text = await (pTexte || lireBorne(cv));
     if (sansTexte || SS.lang || !im || !im.sure || typeof getOcrJa !== 'function') return text;
     const xs = editionsDessin(im);
     if (!xs.some(c => regDe(c) === 'ja') || regLue(text, xs)) return text;
@@ -214,10 +298,13 @@
      code (« M2a 070/193 ») ; une seule édition qui correspond → le dessin ne désigne plus qu'elle (30/11/2026). */
   async function parCode(src, im) {
     if (!im || !im.sure || !im.group || typeof scanCode !== 'function') return im;
-    const eds = [...im.group, ...(typeof scanSoeurs === 'function' ? scanSoeurs(im.group) : [])]; if (eds.length < 2) return im;
+    let eds = [...im.group, ...(typeof scanSoeurs === 'function' ? scanSoeurs(im.group) : [])];
+    // région de la session connue : ses éditions seulement (au-delà de 12 éditions, le code n'est pas lu)
+    { const r = regSession(), xs = r ? eds.filter(c => regDe(c) === r) : eds; if (xs.length >= 2) eds = xs; }
+    if (eds.length < 2) return im;
     try {
       const blob = src instanceof Blob ? src : await new Promise(ok => src.toBlob(ok, 'image/jpeg', 0.92));
-      const c = blob && await scanCode(blob, eds, { large: 1200 });
+      const c = blob && await scanCode(blob, eds, { large: 1200, worker: getOcrCode });
       if (c) return { ...im, group: [c], list: [{ c, d: im.best }, ...im.list.filter(x => x.c !== c)], gap: Math.max(im.gap, 20), code: true };
     } catch (e) { /* on garde le dessin seul */ }
     return im;
@@ -233,7 +320,7 @@
     if (typeof fuseScan === 'function' && fuseScan(mt, im).sure) return im;
     try {
       const blob = src instanceof Blob ? src : await new Promise(ok => src.toBlob(ok, 'image/jpeg', 0.92));
-      const c = blob && await scanCode(blob, mt.fort, { large: 1200, souple: true });
+      const c = blob && await scanCode(blob, mt.fort, { large: 1200, souple: true, worker: getOcrCode });
       if (c) return { how: 'code', list: [{ c, d: 0 }], group: [c], sure: true, best: 0, gap: 99, code: true };
     } catch (e) { /* on garde le dessin */ }
     return im;
@@ -247,6 +334,12 @@
   function langFor(c, m, text) {
     const langs = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'];
     if (SS.lang && langs.includes(SS.lang)) return SS.lang; // la langue choisie en haut de l'écran
+    return langPreuve(c, m, text) || langSession(c) || (langs.includes(prefLang(c)) || !langs.length ? prefLang(c) : langs[0]);
+  }
+  // Langue lue sur la carte, '' si rien ne la dit
+  function langPreuve(c, m, text) {
+    const langs = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'];
+    if (langs.length === 1) return langs[0];
     const t = norm(text || ''), seen = langs.filter(l => MARKS[l] && MARKS[l].test(t));
     // Les attaques et talents lus (« Annulla » → italien), puis les mots de toutes les cartes (« Faiblesse » → français)
     const atk = typeof langueAttaques === 'function' ? langueAttaques([c], text).filter(l => langs.includes(l)) : [];
@@ -257,8 +350,13 @@
     { const ls = nomLangue(c, t, langs); if (ls.length === 1) return ls[0]; }
     // Mots du texte des attaques propres à une langue (« assegnate », « avversario » → italien), lus même collés
     { const ls = Object.keys(MOTS_LANGUE).filter(l => langs.includes(l) && (t.match(MOTS_LANGUE[l]) || []).length >= 2); if (ls.length === 1) return ls[0]; }
-    const read = (m.langs || []).filter(l => langs.includes(l)), pref = prefLang(c);
-    return !read.length || read.includes(pref) ? pref : read[0];
+    const read = (m && m.langs || []).filter(l => langs.includes(l));
+    return read.length && !read.includes(prefLang(c)) ? read[0] : '';
+  }
+  // Langue des dernières cartes de la session que cette carte peut avoir (un classeur italien reste italien)
+  function langSession(c) {
+    for (let i = SS.items.length - 1; i >= Math.max(0, SS.items.length - 8); i--) { const x = SS.items[i]; if (x.lp && x.lang && c.langs.includes(x.lang)) return x.lang; }
+    return '';
   }
   // Langues dont le nom propre de la carte (mot de 5 lettres au moins, absent du nom dans les autres langues) est lu
   function nomLangue(c, t, langs) {
@@ -286,7 +384,11 @@
   function ordreRegion(im) {
     const vu = im && im.list ? im.list.map(x => x.c) : [], rang = c => { const i = vu.indexOf(c); return i < 0 ? 999 : i; };
     const ss = setsSession(), poids = c => ss.get(c.set && c.set.id) || 0;
-    return (a, b) => poids(b) - poids(a) || rang(a) - rang(b) || estPromo(a) - estPromo(b);
+    /* Langue : dans la région japonaise, des sets n'existent qu'en chinois, thaï ou indonésien (SVD, SV3s…) avec le même dessin
+       que la carte japonaise. L'édition dans la langue des cartes lues de la session d'abord, sinon la japonaise ou l'anglaise
+       (les plus courantes), 13/12/2026. */
+    const lg = c => { const l = langSession(c) || (regDe(c) === 'ja' ? 'ja' : 'en'); return c.langs.includes(l) ? 1 : 0; };
+    return (a, b) => poids(b) - poids(a) || lg(b) - lg(a) || rang(a) - rang(b) || estPromo(a) - estPromo(b);
   }
   /* Région (japonaise ou occidentale) de la session, seulement d'après des preuves : la langue choisie en haut de l'écran,
      les cartes de la session dont la région était sûre (texte ou code lu, carte choisie à la main, carte qui n'existe que
@@ -431,7 +533,8 @@
     const c = m.sure && m.results[0];
     // Carte reconnue par le dessin seul : il faut la voir deux fois de suite avant de l'ajouter (un reflet ou un bougé
     // peut ressembler une fois à une autre carte). Lue par le texte (numéro + nom) : ajoutée tout de suite, comme avant.
-    if (c && !c.x && !fromPhoto && !mt.sure) {
+    // (le code imprimé lu, « M2a 070/193 », qui confirme le dessin vaut une 2e vue, 13/12/2026)
+    if (c && !c.x && !fromPhoto && !mt.sure && !(im && im.code)) {
       const k = c.key; V.seen = V.seen && V.seen.key === k ? { key: k, n: V.seen.n + 1 } : { key: k, n: 1 };
       if (V.seen.n < 2) { V.hint = 'Ne bouge pas…'; drawHint(); return false; }
     }
@@ -460,7 +563,10 @@
     }
     // Région sûre : lue, celle de la session, carte désignée par son texte ou son code, ou carte d'une seule région
     const sur = !!(regS || mt.sure || (im && im.code) || !jumelles(c).length);
+    const n = SS.items.length;
     add(c, langFor(c, m, text), false, sur);
+    // langue lue sur la carte (ou choisie en haut) : elle guide les cartes suivantes de la session (langSession)
+    if (SS.items.length > n && (SS.lang || (text && langPreuve(c, m, text) && c.langs.length > 1))) SS.items[SS.items.length - 1].lp = 1;
     return true;
   }
   // Combien d'exemplaires de cette carte j'ai déjà : dans ma collection, et en comptant cette session
@@ -495,7 +601,7 @@
   }
   function answer(field, value) {
     const it = V.ask && SS.items.find(x => x.id === V.ask.id); if (!it) { V.ask = null; drawCam(); return; }
-    if (field) { it[field] = value; saveS(); }
+    if (field) { it[field] = value; if (field === 'lang') it.lp = 1; saveS(); }
     V.ask = V.ask.step === 'lang' && V.askC ? { id: it.id, step: 'cond' } : null;
     if (!V.ask) { V.again = null; V.gone = 0; V.hint = 'Carte suivante !'; }
     drawCam();
@@ -503,11 +609,15 @@
 
   // Sans caméra, ou en plus : plusieurs photos d'un coup, lues l'une après l'autre
   // Une photo → { im : ce que le dessin a vu, text : le texte lu } (aussi utilisé par le banc d'essai outils/essai_scan_album.mjs)
+  // Une photo lue jusqu'au bout, sans rien ajouter (banc d'essai) : dessin, code et texte lus en même temps
   async function lirePhoto(f) {
-    const im = await drawing(f).then(im => im && im.sure && (im.group.length > 1 || (typeof scanSoeurs === 'function' && scanSoeurs(im.group).length)) ? codeBorne(f, im) : im);
-    const net = im && im.sure && im.group.length === 1 && im.best <= 36 && im.gap >= 20;
-    const text = (net && !langueIncertaine(im)) || sansTexte ? '' : await lireLangue(await prepImage(f), im);
-    return { im: await fortBorne(f, im, text), text };
+    const t = { t0: performance.now() }, pas = k => { t[k] = Math.round(performance.now() - t.t0); };
+    const cvP = prepImage(f), pTexte = sansTexte ? Promise.resolve('') : cvP.then(cv => lireBorne(cv));
+    let im = await drawing(f); pas('dessin');
+    if (besoinCode(im)) { im = await codeBorne(f, im); pas('code'); }
+    const text = sansTexte ? '' : await lireLangue(await cvP, im, pTexte); pas('texte');
+    im = await fortBorne(f, im, text); pas('fort'); delete t.t0;
+    return { im, text, t };
   }
   async function fromPhotos(files) {
     files = [...files].filter(f => /^image\//.test(f.type || 'image/'));
@@ -515,11 +625,12 @@
     let ok = 0, ko = 0; V.photos = files.length; drawHint();
     for (const f of files) {
       try {
-        const { im, text } = await lirePhoto(f);
-        if (onText(text, true, im)) ok++; else ko++;
+        const r = await traiter(f, await prepImage(f), true);
+        if (r.ok) ok++; else ko++;
       } catch (e) { ko++; }
       V.photos--; drawHint();
     }
+    await Promise.all([...corrections]); // les langues encore en lecture
     V.photos = 0;
     V.hint = ko ? (ok ? F('{0} reconnues, {1} à chercher à la main (photo floue ou numéro caché).', ok, ko) : 'Aucune carte reconnue : cadre la carte bien à plat, avec le numéro en bas net et lisible.') : '';
     V.garde = ko ? Date.now() + 8000 : 0;
@@ -845,7 +956,7 @@
     else if (it && t.classList.contains('sc-ilang')) {
       const c = BYKEY.get(it.key), j = c && !langsDe(c).includes(t.value) && jumelle(c, t.value);
       if (j) { it.key = j.key; it.reg = regDe(j); } // même carte, édition de l'autre région
-      it.lang = t.value; saveS(); draw();
+      it.lang = t.value; it.lp = 1; saveS(); draw();
     }
     else if (it && t.classList.contains('sc-icond')) { it.cond = t.value; saveS(); draw(); }
   });
@@ -893,5 +1004,5 @@
     saveS(); Object.assign(V, { ask: null, again: null, hint: '', pop: null, ref: null, lastSig: null }); V.view = 'setup';
     if (isScan()) draw(); else location.hash = '#/scan';
   }
-  window.CallItScanAlbum = { onText, add, lirePhoto, SS, V, regSession, byCode, classeur, caseCourante };
+  window.CallItScanAlbum = { onText, add, lirePhoto, traiter, corrections, prepare: () => getOcr().then(() => { lecteurPret = true; }), SS, V, regSession, byCode, classeur, caseCourante };
 })();
