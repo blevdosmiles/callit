@@ -6269,8 +6269,11 @@ function viewCollection() {
   ${mySealedBlock()}
   <div class="pad">${prog}${importBox()}</div>${tabs('collection')}`;
 }
-function importBox() {
-  return `<div style="margin-top:12px;border:1.5px dashed var(--field-line);border-radius:16px;padding:12px 14px" class="stack"><b style="font-size:var(--t-m)">Sauvegarder ou importer</b><div class="sub">Garde une copie de ta collection dans un fichier, ou importe une sauvegarde CallIt!.</div><div class="row" style="flex-wrap:wrap"><button class="btn small" data-act="export">Exporter ma collection</button><label class="btn small">Importer une sauvegarde<input type="file" accept="application/json,.json" data-act="import" class="sr"></label></div></div>`;
+function importBox(mode) {
+  // Importer depuis une autre appli et exporter en CSV (import-collection.js, 13/12/2026) ; la sauvegarde CallIt! (JSON) reste en dessous
+  const imp = !!window.CallItImport, apps = ['Collectr', 'Dex', 'PriceCharting', 'Cardmarket', 'TCGplayer', 'Ton tableur'];
+  if (mode === 'vide' && imp) return `<div class="panel stack ib-vide" style="margin-top:12px"><b style="font-size:var(--t-m)">Tu viens d’une autre appli ?</b><div class="sub">Récupère ta collection en une fois, avec un fichier Excel ou CSV, ou le lien de ta collection PriceCharting.</div><div class="ib-apps">${apps.map(a => `<span>${esc(tr(a))}</span>`).join('')}</div><div class="row" style="flex-wrap:wrap"><a class="btn small" href="#/importer" data-act="import-nouveau">Importer ma collection</a></div></div>`;
+  return `<div style="margin-top:12px;border:1.5px dashed var(--field-line);border-radius:16px;padding:12px 14px" class="stack"><b style="font-size:var(--t-m)">${imp ? 'Importer ou exporter' : 'Sauvegarder ou importer'}</b>${imp ? `<div class="sub">Récupère ta collection d’une autre appli (Collectr, Dex, PriceCharting, Cardmarket, Excel…), ou repars avec la tienne en CSV.</div><div class="row" style="flex-wrap:wrap"><a class="btn small" href="#/importer" data-act="import-nouveau">Importer depuis une autre appli</a><button class="btn small" data-act="export-csv">Exporter en Excel (CSV)</button></div>${CallItImport.listeImports()}<div class="small ib-sauve">Sauvegarde CallIt! : <button class="lien" data-act="export">Exporter</button> · <label class="lien">Importer<input type="file" accept="application/json,.json" data-act="import" class="sr"></label></div>` : `<div class="sub">Garde une copie de ta collection dans un fichier, ou importe une sauvegarde CallIt!.</div><div class="row" style="flex-wrap:wrap"><button class="btn small" data-act="export">Exporter ma collection</button><label class="btn small">Importer une sauvegarde<input type="file" accept="application/json,.json" data-act="import" class="sr"></label></div>`}</div>`;
 }
 
 /* Réglages (06/12/2026, Jérémie : « très fade », « un peu fouillis ») : rangés par usage, chaque ligne avec son picto en couleur
@@ -6313,7 +6316,8 @@ function viewSettings() {
   const cartes = rgRow(RG.langs, '#7a3a44', 'Langues des cartes', S.excluded.length ? esc(andList(langNames(LANGS.map(l => l[0]).filter(c => !S.excluded.includes(c))))) : 'Toutes affichées', `<span class="rg-val">${nbLangs}</span>${rgChev}`, 'a', ' href="#/langues"')
     + rgRow(RG.name, '#3a6ea5', 'Noms des cartes en', '', `<select data-act="set" data-k="nameLang" aria-label="Noms des cartes en">${LANGS.map(([c, n]) => `<option value="${c}" ${S.nameLang === c ? 'selected' : ''}>${n}</option>`).join('')}</select>`, 'label')
     + rgRow(RG.star, '#0a7a44', 'État minimum', '', `<select data-act="set" data-k="minCond" aria-label="État minimum">${CONDS.map(([c, n]) => `<option value="${c}" ${S.minCond === c ? 'selected' : ''}>${n}${c === 'PO' ? '' : ' et mieux'}</option>`).join('')}</select>`, 'label');
-  const donnees = rgRow(RG.dl, '#0a7a44', 'Exporter ma collection', 'Une copie dans un fichier', rgChev, 'button', ' data-act="export"')
+  const donnees = (window.CallItImport ? rgRow(RG.up, '#a15c00', 'Importer depuis une autre appli', 'Collectr, Dex, PriceCharting, Excel…', rgChev, 'a', ' href="#/importer"') + rgRow(RG.dl, '#0a7a44', 'Exporter en Excel (CSV)', 'Pour une autre appli ou ton tableur', rgChev, 'button', ' data-act="export-csv"') : '')
+    + rgRow(RG.dl, '#0a7a44', 'Exporter ma collection', 'Une copie dans un fichier', rgChev, 'button', ' data-act="export"')
     + rgRow(RG.up, '#3a6ea5', 'Importer une sauvegarde', 'Un fichier CallIt!', `${rgChev}<input type="file" accept="application/json,.json" data-act="import" class="sr">`, 'label')
     + rgRow(RG.bin, '#b4232a', '<span class="rg-red">Tout effacer</span>', 'Collection et réglages de cet appareil', rgChev, 'button', ' data-act="wipe"');
   return `<div class="top top-start">${backBtn('#/salles/moi')}<h1 class="title">Réglages</h1></div>
@@ -6994,6 +6998,7 @@ function render(keepFocus) {
   else if (r === 'illustrateur') { const nm = decodeURIComponent(parts[1] || ''); html = viewArtist(nm); title = nm + ' · CallIt!'; }
   else if (r === 'envies') { html = viewWish(); title = 'Mes envies · CallIt!'; }
   else if (r === 'decks') { html = viewDecks(); title = 'Mes decks · CallIt!'; }
+  else if (r === 'importer' && window.CallItImport) { html = CallItImport.view(); title = 'Importer ma collection · CallIt!'; } // import-collection.js (13/12/2026)
   else if (r === 'classeurs' && window.CallItClasseurs) { html = CallItClasseurs.view(parts[1], parts[2]); title = 'Mes classeurs · CallIt!'; } // classeurs.js (12/12/2026)
   else if (r === 'stats') { html = viewStats(); title = 'Statistiques · CallIt!'; }
   else if (r === 'testeur') { html = viewTester(); title = 'Devenir testeur · CallIt!'; }

@@ -1,0 +1,518 @@
+/* CallIt! · Importer sa collection depuis une autre appli (13/12/2026).
+   Jérémie : « c'est vraiment important que quelqu'un puisse passer d'un outil à un autre sans se faire chier, faut qu'on
+   puisse récupérer facilement les clients des autres applis » ; « comment tu veux appeler cet import », puis « ranger tel quel,
+   ou parmi ses classeurs ».
+   - Sources : un fichier Excel (.xlsx) ou CSV (Collectr, Dex, Cardmarket, TCGplayer, son tableur…), un tableau collé, ou le
+     lien d'une collection publique PriceCharting (lue par callitcards.com, cloudflare/import.js, SANS leurs prix).
+   - Colonnes reconnues dans plusieurs langues (nom, set, numéro, quantité, état, langue, reverse, prix payé, n° Cardmarket).
+   - Cartes retrouvées par n° Cardmarket, sinon set + numéro + nom ; « Classic Collection » rangée par certains sites dans le
+     set principal avec l'ancien numéro (PriceCharting : Dracaufeu #4 dans « 30th Celebration ») : retrouvée par le nom.
+   - Plusieurs cartes possibles : « À vérifier », la plus probable est déjà choisie, on touche une autre pour changer.
+   - Ranger : tel quel dans un classeur au nom de l'import, trié par set dans des classeurs, ou seulement dans la collection.
+   - Chaque exemplaire importé garde le n° de son import (champ imp) : « Annuler l'import » retire tout d'un coup.
+   - Exporter en CSV (s'ouvre dans Excel) : on peut repartir avec ses cartes quand on veut.
+   Ce que l'import ne fait pas : produits scellés (listés, à ajouter à la main), cartes d'un autre jeu que celui ouvert. */
+(function () {
+  'use strict';
+  const T = (s, ...a) => (typeof F === 'function' ? F(s, ...a) : s);
+  const e = s => esc(s);
+  const cleImports = () => 'callit-imports' + (typeof GAME === 'string' && GAME !== 'pkm' ? '-' + GAME : '');
+  const MAX_LIGNES = 20000;
+  const aujourdhui = () => new Date().toISOString().slice(0, 10);
+  const jjmm = () => { const d = new Date(); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
+  const plat = s => norm(String(s == null ? '' : s)).replace(/[^a-z0-9]+/g, '');
+
+  /* ---------- Lire un fichier ---------- */
+  // CSV / TSV / point-virgule : séparateur deviné sur les premières lignes, guillemets gérés
+  function lireCSV(t) {
+    t = String(t).replace(/^﻿/, '');
+    const debut = t.split(/\r?\n/).slice(0, 5).join('\n');
+    const compte = c => { let n = 0, q = false; for (const ch of debut) { if (ch === '"') q = !q; else if (!q && ch === c) n++; } return n; };
+    const sep = [',', ';', '\t', '|'].sort((a, b) => compte(b) - compte(a))[0];
+    const rangs = []; let rang = [], champ = '', q = false;
+    for (let i = 0; i < t.length; i++) {
+      const ch = t[i];
+      if (q) { if (ch === '"') { if (t[i + 1] === '"') { champ += '"'; i++; } else q = false; } else champ += ch; continue; }
+      if (ch === '"' && champ === '') q = true;
+      else if (ch === sep) { rang.push(champ); champ = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && t[i + 1] === '\n') i++; rang.push(champ); champ = ''; if (rang.some(x => x.trim())) rangs.push(rang); rang = []; if (rangs.length > MAX_LIGNES) break; }
+      else champ += ch;
+    }
+    rang.push(champ); if (rang.some(x => x.trim())) rangs.push(rang);
+    return rangs.map(r => r.map(x => x.trim()));
+  }
+
+  // Excel .xlsx : un zip (lu avec DecompressionStream, sans bibliothèque) ; première feuille, textes partagés
+  async function lireXLSX(buf) {
+    const v = new DataView(buf), u8 = new Uint8Array(buf);
+    let fin = -1; for (let i = u8.length - 22; i >= Math.max(0, u8.length - 70000); i--) if (v.getUint32(i, true) === 0x06054b50) { fin = i; break; }
+    if (fin < 0) throw new Error('zip');
+    const n = v.getUint16(fin + 10, true); let p = v.getUint32(fin + 16, true); const fichiers = {};
+    for (let k = 0; k < n; k++) {
+      if (v.getUint32(p, true) !== 0x02014b50) break;
+      const meth = v.getUint16(p + 10, true), taille = v.getUint32(p + 20, true), ln = v.getUint16(p + 28, true), lx = v.getUint16(p + 30, true), lc = v.getUint16(p + 32, true), loc = v.getUint32(p + 42, true);
+      fichiers[new TextDecoder().decode(u8.subarray(p + 46, p + 46 + ln))] = { meth, taille, loc };
+      p += 46 + ln + lx + lc;
+    }
+    async function lire(nom) {
+      const f = fichiers[nom]; if (!f) return null;
+      const d = f.loc + 30 + v.getUint16(f.loc + 26, true) + v.getUint16(f.loc + 28, true), brut = u8.subarray(d, d + f.taille);
+      if (f.meth === 0) return new TextDecoder().decode(brut);
+      const flux = new Blob([brut]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      return new Response(flux).text();
+    }
+    const xml = s => new DOMParser().parseFromString(s, 'application/xml');
+    const partages = []; const ss = await lire('xl/sharedStrings.xml');
+    if (ss) for (const si of xml(ss).getElementsByTagName('si')) partages.push([...si.getElementsByTagName('t')].map(t => t.textContent).join(''));
+    // la première feuille dans l'ordre du classeur (pas forcément sheet1.xml)
+    let feuille = 'xl/worksheets/sheet1.xml';
+    try {
+      const wb = xml(await lire('xl/workbook.xml')), rels = xml(await lire('xl/_rels/workbook.xml.rels'));
+      const s1 = wb.getElementsByTagName('sheet')[0], rid = s1 && (s1.getAttribute('r:id') || s1.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'));
+      const rel = [...rels.getElementsByTagName('Relationship')].find(r => r.getAttribute('Id') === rid);
+      if (rel) { const cible = rel.getAttribute('Target').replace(/^\/?xl\//, '').replace(/^\//, ''); if (fichiers['xl/' + cible]) feuille = 'xl/' + cible; }
+    } catch (er) { /* sheet1.xml */ }
+    const s = await lire(feuille); if (!s) throw new Error('feuille');
+    const col = r => { let c = 0; for (const ch of r.replace(/\d+/g, '')) c = c * 26 + ch.charCodeAt(0) - 64; return c - 1; };
+    const rangs = [];
+    for (const row of xml(s).getElementsByTagName('row')) {
+      const r = [];
+      for (const c of row.getElementsByTagName('c')) {
+        const t = c.getAttribute('t'), vv = c.getElementsByTagName('v')[0], ref = c.getAttribute('r');
+        let val = '';
+        if (t === 's') val = partages[+(vv && vv.textContent)] || '';
+        else if (t === 'inlineStr') val = [...c.getElementsByTagName('t')].map(x => x.textContent).join('');
+        else val = vv ? vv.textContent : '';
+        r[ref ? col(ref) : r.length] = String(val).trim();
+      }
+      for (let i = 0; i < r.length; i++) if (r[i] == null) r[i] = '';
+      if (r.some(Boolean)) rangs.push(r);
+      if (rangs.length > MAX_LIGNES) break;
+    }
+    return rangs;
+  }
+
+  /* ---------- Comprendre les colonnes ---------- */
+  const CHAMPS = [
+    ['nom', 'Carte', ['name', 'cardname', 'productname', 'card', 'nom', 'nomdelacarte', 'carte', 'nome', 'nombre', 'product', 'item', 'title', 'karte', 'kartenname', 'englishname', 'nameen']],
+    ['set', 'Set', ['set', 'setname', 'expansion', 'expansionname', 'edition', 'extension', 'serie', 'series', 'console', 'consolename', 'espansione', 'expansion name', 'setcode', 'edicion']],
+    ['num', 'Numéro', ['number', 'cardnumber', 'no', 'num', 'numero', 'collectornumber', 'nr', 'nummer', 'setnumber', 'cardno', 'numerocarte', 'n']],
+    ['qte', 'Quantité', ['quantity', 'qty', 'count', 'quantite', 'quantita', 'cantidad', 'anzahl', 'amount', 'copies', 'nb', 'exemplaires', 'havequantity', 'totalquantity']],
+    ['etat', 'État', ['condition', 'etat', 'cond', 'stato', 'estado', 'zustand', 'conditionname']],
+    ['note', 'Gradée', ['grade', 'graded', 'gradingcompany', 'grader', 'gradation', 'grading']],
+    ['langue', 'Langue', ['language', 'langue', 'lang', 'lingua', 'idioma', 'sprache']],
+    ['rev', 'Reverse', ['foil', 'isfoil', 'reverse', 'reverseholo', 'holo', 'finish', 'printing', 'variant', 'version', 'isreverseholo']],
+    ['paye', 'Prix payé', ['purchaseprice', 'pricepaid', 'prixdachat', 'cost', 'costbasis', 'paid', 'prixpaye', 'acquisto', 'prezzodiacquisto', 'buyprice', 'averagecostpaid', 'precio de compra', 'preciodecompra', 'einkaufspreis']],
+    ['cm', 'N° Cardmarket', ['idproduct', 'cardmarketid', 'cardmarketproductid', 'cmid']]
+  ];
+  // indice de colonne de chaque champ (−1 : absent) d'après la ligne d'en-tête
+  function colonnes(tete) {
+    const h = tete.map(plat), m = {};
+    for (const [k, , mots] of CHAMPS) {
+      const ok = mots.map(plat);
+      let i = h.findIndex(x => ok.includes(x));
+      if (i < 0 && k !== 'num' && k !== 'note') i = h.findIndex(x => x && ok.some(w => w.length > 3 && x.includes(w)));
+      m[k] = i;
+    }
+    if (m.note === m.etat) m.note = -1;
+    return m;
+  }
+  const aDesColonnes = m => m.nom >= 0 || m.cm >= 0;
+  // tableau sans ligne d'en-tête (copié d'Excel) : 1re colonne de texte = nom, 2e = set ; 1re colonne de nombres = numéro, 2e = quantité
+  function sansTete(rangs) {
+    const n = Math.max(...rangs.slice(0, 50).map(r => r.length)); if (n < 2) return {};
+    const nombre = i => rangs.slice(0, 50).every(r => !r[i] || /^#?[A-Za-z]{0,4}\d{1,4}[a-z]?(\s*\/\s*\d{1,4})?$/.test(String(r[i]).trim()));
+    const textes = [], nombres = []; for (let i = 0; i < n; i++) (nombre(i) ? nombres : textes).push(i);
+    if (!textes.length) return {};
+    const m = { nom: textes[0], set: textes.length > 1 ? textes[1] : -1, num: nombres.length ? nombres[0] : -1, qte: nombres.length > 1 ? nombres[1] : -1, etat: -1, note: -1, langue: -1, rev: -1, paye: -1, cm: -1 };
+    return m;
+  }
+
+  // une ligne de texte libre : « 2x Dracaufeu 4/102 Set de Base », « Charizard #4 30th Celebration »
+  function ligneLibre(s) {
+    s = String(s).replace(/\s+/g, ' ').trim(); if (!s) return null;
+    let qte = 1; const q = s.match(/^(\d{1,3})\s*[x×]\s+|\s+[x×]\s*(\d{1,3})$|^(\d{1,3})\s+(?=\D)/i);
+    if (q) { qte = +(q[1] || q[2] || q[3]); s = s.replace(q[0], ' ').trim(); }
+    const n = s.match(/(?:^|\s)#?\s*([A-Za-z]{0,5}\d{1,4}[a-z]?)(?:\s*\/\s*[A-Za-z]{0,4}\d{1,4})?(?=\s|$)/);
+    if (!n) return { nom: s, num: '', set: '', qte };
+    return { nom: s.slice(0, n.index).trim(), num: n[1], set: s.slice(n.index + n[0].length).trim(), qte };
+  }
+
+  // tableau (rangs) → lignes { nom, num, set, qte, etat, note, langue, rev, paye, cm }
+  function versLignes(rangs, m) {
+    if (!aDesColonnes(m)) return rangs.map(r => ligneLibre(r.filter(Boolean).join(' '))).filter(Boolean);
+    const v = (r, k) => (m[k] >= 0 ? String(r[m[k]] || '').trim() : '');
+    return rangs.map(r => {
+      let nom = v(r, 'nom'), num = v(r, 'num');
+      if (!num) { const x = nom.match(/^(.*?)\s*[#№]\s*([A-Za-z0-9-]+)\s*$/); if (x) { nom = x[1]; num = x[2]; } } // « Charizard #4 »
+      const q = parseInt(v(r, 'qte').replace(/[^\d]/g, ''), 10);
+      return { nom, num, set: v(r, 'set'), qte: q > 0 ? Math.min(999, q) : 1, etat: v(r, 'etat'), note: v(r, 'note'), langue: v(r, 'langue'), rev: v(r, 'rev'), paye: v(r, 'paye'), cm: v(r, 'cm') };
+    }).filter(l => l.nom || l.cm);
+  }
+
+  /* ---------- Retrouver les cartes ---------- */
+  const LANGUES = { en: ['english', 'anglais', 'inglese', 'ingles', 'englisch', 'en', 'eng', '1'], fr: ['french', 'francais', 'francese', 'frances', 'franzosisch', 'fr', 'fra', '2'], de: ['german', 'allemand', 'tedesco', 'aleman', 'deutsch', 'de', 'ger', '3'], es: ['spanish', 'espagnol', 'spagnolo', 'espanol', 'spanisch', 'es', 'spa', '4'], it: ['italian', 'italien', 'italiano', 'italienisch', 'it', 'ita', '5'], 'zh-cn': ['simplifiedchinese', 'chinesesimplified', 'schinese', '6'], ja: ['japanese', 'japonais', 'giapponese', 'japones', 'japanisch', 'ja', 'jp', 'jpn', '7'], pt: ['portuguese', 'portugais', 'portoghese', 'portugues', 'pt', 'por', '8'], ko: ['korean', 'coreen', 'coreano', 'koreanisch', 'ko', 'kr', 'kor', '10'], 'zh-tw': ['traditionalchinese', 'chinesetraditional', 'tchinese', 'chinese', 'chinois', '11'] };
+  const langueDe = s => { const p = plat(s); if (!p) return ''; for (const [k, l] of Object.entries(LANGUES)) if (l.includes(p)) return k; return ''; };
+  function etatDe(etat, note) {
+    const s = norm(etat + ' ' + note), g = s.match(/\b(psa|cgc|bgs|beckett|pca|ap grading|sgc|tag|ace)\b\s*(?:grade\s*)?(\d{1,2}(?:[.,]5)?)?/);
+    if (g) { const nom = { psa: 'PSA', cgc: 'CGC', bgs: 'BGS', beckett: 'BGS', pca: 'PCA', 'ap grading': 'AP Grading' }[g[1]] || 'Autre'; return { cond: 'NM', grader: nom, grade: (g[2] || '').replace(',', '.') }; }
+    const p = plat(etat);
+    const cond = /^(mt|mint|m|gemmint|neuf)$/.test(p) ? 'MT' : /^(nm|nearmint|nmmint|ungraded|loose|raw|brut|brute|quasineuf|nuovo)/.test(p) || !p ? 'NM'
+      : /^(ex|excellent|lightlyplayed|lp|slightlyplayed|sp|tresbonetat)/.test(p) ? (/^(lp|lightly|slightly|sp)/.test(p) ? 'LP' : 'EX')
+      : /^(gd|good|bon|bonetat|buono)/.test(p) ? 'GD' : /^(pl|played|moderatelyplayed|mp|joue)/.test(p) ? 'PL'
+      : /^(po|poor|damaged|dmg|hp|heavilyplayed|abime)/.test(p) ? 'PO' : 'NM';
+    return { cond, grader: '', grade: '' };
+  }
+  const SCELLE = /\b(elite trainer box|etb|booster|display|box|coffret|collection|tin|blister|bundle|deck|pack|case|premium|coffret dresseur)\b/i;
+  const MOTS_JEU = /\b(pok[eé]mon|magic( the gathering)?|mtg|yu-?gi-?oh!?|one piece|lorcana|tcg|cards?|card game|jcc)\b/gi;
+  // nom de la carte ramené à l'essentiel pour comparer (régions, suffixes ex/GX/V… retirés)
+  const coeur = s => plat(String(s).replace(/\b(alolan|galarian|hisuian|paldean|d'alola|de galar|de hisui|de paldea|mega|méga|ex|gx|v|vmax|vstar|v-union|break|lv\.?\s*x|prime|legend|star|δ|delta species|shining|radiant|full art|reverse holo|holo)\b/gi, ' '));
+  let index = null; // pour le jeu ouvert : ensembles de sets par nom, cartes par set
+  function indexer() {
+    if (index && index.cards === CARDS) return index;
+    const sets = new Map(), parSet = new Map(), parNom = new Map();
+    for (const c of CARDS) {
+      if (!c || !c.set || c.x) continue;
+      let l = parSet.get(c.set); if (!l) { l = []; parSet.set(c.set, l); }
+      l.push(c);
+      const noms = new Set(Object.values(c.n || {}).filter(Boolean).map(coeur)); if (c.nEn) noms.add(coeur(c.nEn));
+      for (const nn of noms) if (nn) { let x = parNom.get(nn); if (!x) { x = []; parNom.set(nn, x); } x.push(c); }
+    }
+    for (const s of parSet.keys()) {
+      const noms = new Set([...Object.values(s.name || {}), s.id, typeof setCode === 'function' ? setCode(s) : ''].filter(Boolean).map(plat));
+      for (const nn of noms) if (nn) { let x = sets.get(nn); if (!x) { x = []; sets.set(nn, x); } if (!x.includes(s)) x.push(s); }
+    }
+    return (index = { cards: CARDS, sets, parSet, parNom, tousSets: [...parSet.keys()] });
+  }
+  const numPlat = s => String(s || '').split('/')[0].replace(/^#/, '').trim().toUpperCase().replace(/^([A-Z]*)0+(?=\d)/, '$1');
+  const nomOk = (c, nom) => { const a = coeur(nom); if (!a) return true; return Object.values(c.n || {}).concat(c.nEn || []).some(x => { const b = coeur(x); return b && (b === a || (a.length > 3 && b.includes(a)) || (b.length > 3 && a.includes(b))); }); };
+  // sets possibles pour le texte du fichier, par paliers (le plus sûr d'abord) : nom exact, puis noms contenus l'un dans l'autre
+  function setsDe(txt, ix) {
+    let t = String(txt || ''); const ja = /\b(japanese|japan|japonais|jap|jp)\b/i.test(t), zh = /\b(chinese|chinois)\b/i.test(t), ko = /\b(korean|coréen|coreen)\b/i.test(t);
+    t = t.replace(MOTS_JEU, ' ').replace(/\b(japanese|japan|japonais|jap|jp|chinese|chinois|korean|coréen|coreen|english|anglais)\b/gi, ' ')
+      .replace(/^\s*(sv|swsh|sm|xy|bw|dp|me|ex|hgss|pop)\s*\d*\s*[:\-–]\s*/i, ' '); // préfixes de TCGplayer / Collectr : « SV: », « SWSH07: », « SM - »
+    const p = plat(t); if (!p) return { paliers: [], ja, zh, ko };
+    const reg = ja ? 'ja' : zh ? 'zh' : ko ? 'ko' : null;
+    const filtre = l => { if (reg) { const r = l.filter(s => String(s.reg || '').startsWith(reg)); return r.length ? r : l; } const occ = l.filter(s => s.reg !== 'ja'); return occ.length ? occ : l; };
+    const paliers = [];
+    if (ix.sets.get(p)) paliers.push(filtre(ix.sets.get(p)));
+    if (p.length >= 3) {
+      const sc = new Map();
+      for (const [k, l] of ix.sets) { if (k.length < 3 || k === p) continue; const v = p.includes(k) ? k.length / p.length : k.includes(p) ? p.length / k.length : 0; if (v > 0) for (const s of l) sc.set(s, Math.max(sc.get(s) || 0, v)); }
+      const tri = [...sc.entries()].sort((a, b) => b[1] - a[1]); let k = 0;
+      while (k < tri.length && paliers.length < 6) { const v = tri[k][1], pal = []; while (k < tri.length && tri[k][1] === v) pal.push(tri[k++][0]); paliers.push(filtre(pal)); }
+    }
+    return { paliers, ja, zh, ko };
+  }
+  // sets « frères » : Classic Collection et sous-sets sortis avec le set (même série, nom qui commence pareil)
+  const freres = (sets, ix) => ix.tousSets.filter(s => !sets.includes(s) && sets.some(b => s.reg === b.reg && (plat(setName(s, 'en')).startsWith(plat(setName(b, 'en')).slice(0, 4)) && s.serie === b.serie)));
+  // une ligne → { c (la plus probable), autres: [..] (à vérifier), raison } ou null
+  function trouver(l, ix) {
+    if (l.cm) { const c = BYKEY.get('cm:' + String(l.cm).replace(/\D/g, '')); if (c) return { c, autres: [] }; }
+    const num = numPlat(l.num), { paliers, ja } = setsDe(l.set, ix), lg = langueDe(l.langue);
+    const exact = c => { const a = plat(l.nom); return !!a && [cardName(c, 'en'), c.nEn].concat(Object.values(c.n || {})).some(x => x && plat(x) === a); };
+    const choix = (cs, pref) => {
+      cs = [...new Set(cs)]; if (!cs.length) return null;
+      if (cs.length > 1) { const jp = lg ? lg === 'ja' : ja; const r = cs.filter(c => jp === (c.set.reg === 'ja')); if (r.length) cs = r; }
+      if (pref && cs.length > 1) { const r = cs.filter(pref); if (r.length) cs = r; }
+      if (cs.length > 1 && l.nom) { const r = cs.filter(exact); if (r.length) cs = r; }
+      return { c: cs[0], autres: cs.slice(1, 4) };
+    };
+    for (const sets of paliers) {
+      const dans = sets.flatMap(s => ix.parSet.get(s) || []);
+      if (num) {
+        const parNum = dans.filter(c => numPlat(c.num) === num);
+        const bons = parNum.filter(c => nomOk(c, l.nom));
+        if (bons.length) return choix(bons);
+        if (parNum.length && !l.nom) return choix(parNum);
+      }
+    }
+    // set reconnu, numéro absent ou différent : par le nom exact, dans le set puis ses sets frères (Classic Collection…), puis le nom approché
+    if (l.nom && paliers.length) {
+      const sets = paliers[0], dans = sets.flatMap(s => ix.parSet.get(s) || []), fr = freres(sets, ix).flatMap(s => ix.parSet.get(s) || []);
+      for (const groupe of [dans.filter(exact), fr.filter(exact), dans.filter(c => nomOk(c, l.nom))]) if (groupe.length) return Object.assign(choix(groupe, num ? c => numPlat(c.num) === num : null), groupe.length > 1 ? {} : {});
+    }
+    // pas de set reconnu : nom + numéro dans toute la base, sinon le nom seul (à vérifier)
+    if (l.nom) {
+      const tous = (ix.parNom.get(coeur(l.nom)) || []).slice().sort((a, b) => (b.set.date || '').localeCompare(a.set.date || ''));
+      const parNum = num ? tous.filter(c => numPlat(c.num) === num) : [];
+      if (parNum.length) { const r = choix(parNum); if (r && paliers.length) r.doute = true; return r; }
+      if (tous.length && tous.length <= 60) { const r = choix(tous); if (r) { r.doute = true; return r; } }
+    }
+    return null;
+  }
+
+  /* ---------- L'état de l'import en cours ---------- */
+  let E = null; // { etape, source, fichier, nom, rangs, tete, m, lignes, res, rangement, sansTete }
+  const reset = () => { E = { etape: 'source', rangement: 'classeur' }; };
+  function analyser() {
+    const ix = indexer(); const res = { ok: [], doute: [], absent: [], scelles: [] };
+    E.lignes.forEach((l, i) => {
+      if (!l.num && !l.cm && SCELLE.test(l.nom)) { res.scelles.push(l); return; }
+      const r = trouver(l, ix);
+      if (!r) { res.absent.push(l); return; }
+      const x = { i, l, c: r.c, autres: r.autres || [], choix: r.c };
+      if (x.autres.length || r.doute) res.doute.push(x); else res.ok.push(x);
+    });
+    E.res = res;
+  }
+  const retenues = () => E.res.ok.concat(E.res.doute).filter(x => x.choix);
+  const nbCartes = xs => xs.reduce((s, x) => s + (x.l.qte || 1), 0);
+  function valeur(xs) {
+    let v = 0;
+    for (const x of xs) { const o = ownValue({ key: x.choix.key, lang: langueDe(x.l.langue) || (ANGLAIS.has(E.source) && x.choix.set.reg === 'en' ? 'en' : prefLang(x.choix)), cond: etatDe(x.l.etat, x.l.note).cond }, x.choix); if (o && o.u) v += o.u * (x.l.qte || 1); }
+    return v;
+  }
+
+  async function chargerFichier(f) {
+    if (!f) return;
+    if (f.size > 25e6) { toast(T('Ce fichier est trop gros (25 Mo au plus).')); return; }
+    const nom = f.name || 'fichier';
+    try {
+      let rangs;
+      if (/\.xlsx$/i.test(nom) || f.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') rangs = await lireXLSX(await f.arrayBuffer());
+      else if (/\.(xls|numbers|ods)$/i.test(nom)) { toast(T('Enregistre ce fichier en .xlsx ou en .csv, puis réessaie.')); return; }
+      else if (/\.json$/i.test(nom)) { if (typeof importCol === 'function') importCol(f); return; } // une sauvegarde CallIt!
+      else rangs = lireCSV(await f.text());
+      prendreTableau(rangs, nom, deviner(nom, rangs));
+    } catch (er) { toast(T('Ce fichier ne s’ouvre pas. Essaie en .csv.')); }
+  }
+  // d'où vient le fichier (pour le nom proposé) : d'après son nom et ses colonnes
+  function deviner(nom, rangs) {
+    const n = norm(nom), h = plat((rangs[0] || []).join(' '));
+    if (/collectr/.test(n) || /portfolioname/.test(h)) return 'Collectr';
+    if (/dex/.test(n)) return 'Dex';
+    if (/cardmarket|mkm/.test(n) || /idproduct/.test(h)) return 'Cardmarket';
+    if (/tcgplayer/.test(n) || /tcgplayerid/.test(h)) return 'TCGplayer';
+    if (/manabox/.test(n)) return 'ManaBox';
+    if (/pricecharting/.test(n) || /consolename/.test(h)) return 'PriceCharting';
+    if (/callit/.test(n)) return 'CallIt!';
+    return '';
+  }
+  function prendreTableau(rangs, fichier, source) {
+    rangs = (rangs || []).filter(r => r && r.some(x => String(x).trim()));
+    if (!rangs.length) { toast(T('Rien à lire dans ce fichier.')); return; }
+    const m = colonnes(rangs[0]); const tete = aDesColonnes(m);
+    E.fichier = fichier; E.source = source || ''; E.tete = tete ? rangs[0] : null; E.rangs = tete ? rangs.slice(1) : rangs; E.m = tete ? m : sansTete(rangs);
+    E.nom = E.nom || ((source ? T('Ma collection {0}', source) : T('Import du {0}', jjmm()))).slice(0, 28);
+    E.etape = 'nom'; rendre();
+  }
+  async function chargerLien(adresse) {
+    const u = String(adresse || '').trim();
+    if (!/pricecharting\.com\/offers/i.test(u) || !/seller=/i.test(u)) { toast(T('Colle le lien de ta collection PriceCharting (pricecharting.com/offers?…seller=…).')); return; }
+    E.attente = true; rendre();
+    const site = window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() ? 'https://callitcards.com' : '';
+    try {
+      const r = await fetch(site + '/api/import/pricecharting?u=' + encodeURIComponent(u));
+      const j = await r.json().catch(() => ({}));
+      E.attente = false;
+      if (!r.ok || !Array.isArray(j.lignes)) { toast(T(j.erreur === 'trop' ? 'Trop d’essais d’un coup. Réessaie dans une minute.' : 'Cette collection ne s’ouvre pas. Vérifie qu’elle est publique.')); rendre(); return; }
+      if (!j.lignes.length) { toast(T('Cette collection est vide.')); rendre(); return; }
+      E.fichier = T('Collection PriceCharting'); E.source = 'PriceCharting'; E.tete = null; E.m = {}; E.rangs = null;
+      E.lignes = j.lignes.map(l => ({ nom: l.nom, num: l.num, set: l.set, qte: l.qte || 1, etat: l.etat || '', note: '', langue: '', rev: '', paye: '', cm: '' }));
+      E.nom = E.nom || T('Ma collection {0}', 'PriceCharting').slice(0, 28);
+      E.etape = 'nom'; rendre();
+    } catch (er) { E.attente = false; toast(T('Pas de connexion. Réessaie.')); rendre(); }
+  }
+
+  // appli ou site américain : sans colonne Langue, ses cartes sont en anglais (pas dans la langue de l'interface)
+  const ANGLAIS = new Set(['PriceCharting', 'Collectr', 'TCGplayer', 'Dex', 'ManaBox']);
+  /* ---------- Importer ---------- */
+  function importer() {
+    const xs = retenues(); if (!xs.length) return;
+    const id = 'i' + Date.now().toString(36), avant = new Set(collection.map(x => String(x.id)));
+    const nouveaux = [];
+    xs.forEach((x, k) => {
+      const c = x.choix, st = etatDe(x.l.etat, x.l.note), paye = parseFloat(String(x.l.paye || '').replace(/[^\d.,-]/g, '').replace(',', '.'));
+      const revTxt = plat(x.l.rev), rev = !!revTxt && !/^(no|non|false|0|normal|nonfoil|regular|standard)$/.test(revTxt);
+      const it = { id: (Date.now() + k).toString(36) + Math.random().toString(36).slice(2, 6), key: c.key, lang: langueDe(x.l.langue) || (c.set.reg === 'ja' ? 'ja' : ANGLAIS.has(E.source) && c.set.reg === 'en' ? 'en' : prefLang(c)), cond: st.cond, rev: PKM ? rev : false, grader: st.grader, grade: st.grade, val: null, qty: Math.max(1, x.l.qte || 1), paid: paye > 0 ? paye : null, cur: userCur(), date: aujourdhui(), note: '', imp: id };
+      while (avant.has(it.id)) it.id += 'x';
+      avant.add(it.id); collection.push(it); nouveaux.push({ it, c });
+    });
+    saveCol(); if (typeof recordHistory === 'function') recordHistory();
+    // ranger
+    const cls = [], CC = window.CallItClasseurs;
+    if (CC && CC.creer && E.rangement !== 'col') {
+      const libres = CC.libres();
+      if (E.rangement === 'classeur' && libres > 0) {
+        for (let k = 0; k < nouveaux.length && cls.length < libres; k += 1000) {
+          const part = nouveaux.slice(k, k + 1000), nom = (E.nom || T('Mon import')).slice(0, k ? 24 : 28) + (k ? ' (' + (k / 1000 + 1) + ')' : '');
+          const cid = CC.creer({ nom, format: '3x3', cartes: part.map(n => String(n.it.id)) }); if (cid) cls.push(cid);
+        }
+      } else if (E.rangement === 'sets' && libres > 0) {
+        const g = new Map(); for (const n of nouveaux) { const k = n.c.set; if (!g.has(k)) g.set(k, []); g.get(k).push(n); }
+        const ordre = [...g.entries()].sort((a, b) => b[1].length - a[1].length);
+        const seuls = ordre.length <= libres ? ordre : ordre.slice(0, libres - 1), reste = ordre.slice(seuls.length).flatMap(x => x[1]);
+        for (const [s, ns] of seuls) { const cid = CC.creer({ nom: setName(s).slice(0, 28), format: '3x3', cartes: ns.sort((a, b) => (parseInt(a.c.num, 10) || 0) - (parseInt(b.c.num, 10) || 0)).slice(0, 1000).map(n => String(n.it.id)) }); if (cid) cls.push(cid); }
+        if (reste.length) { const cid = CC.creer({ nom: T('Autres sets'), format: '3x3', cartes: reste.slice(0, 1000).map(n => String(n.it.id)) }); if (cid) cls.push(cid); }
+      }
+    }
+    const liste = imports(); liste.unshift({ id, nom: E.nom || T('Mon import'), date: aujourdhui(), n: nbCartes(xs), lignes: nouveaux.length, src: E.source || '', cls });
+    try { localStorage.setItem(cleImports(), JSON.stringify(liste.slice(0, 30))); } catch (er) { /* la liste sert seulement à annuler */ }
+    const n = nbCartes(xs), nom = E.nom; reset();
+    toast(T('{0} cartes importées dans « {1} »', n, nom));
+    location.hash = cls.length === 1 ? '#/classeurs/' + cls[0] : cls.length ? '#/classeurs' : '#/collection';
+  }
+  function imports() { try { const l = JSON.parse(localStorage.getItem(cleImports()) || '[]'); return Array.isArray(l) ? l.filter(x => x && /^i[0-9a-z]+$/.test(x.id)) : []; } catch (er) { return []; } }
+  function annuler(id) {
+    const l = imports(), im = l.find(x => x.id === id); if (!im) return;
+    const n = collection.filter(it => it.imp === id).length;
+    ask(T('Retirer les {0} cartes de « {1} » de ta collection ?', n, im.nom), T('Annuler l’import'), () => {
+      for (let i = collection.length - 1; i >= 0; i--) if (collection[i].imp === id) { if (typeof markDeleted === 'function') markDeleted(collection[i].id, 'card'); collection.splice(i, 1); }
+      saveCol(); if (typeof recordHistory === 'function') recordHistory();
+      if (im.cls && im.cls.length && window.CallItClasseurs && CallItClasseurs.supprimer) CallItClasseurs.supprimer(im.cls);
+      try { localStorage.setItem(cleImports(), JSON.stringify(l.filter(x => x.id !== id))); } catch (er) { /* rien */ }
+      toast(T('Import « {0} » annulé', im.nom)); render();
+    });
+  }
+
+  /* ---------- Exporter en CSV (Excel) ---------- */
+  function exporterCSV() {
+    const q = v => { const s = v == null ? '' : String(v); return /[",;\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const tete = ['Name', 'Name (local)', 'Set', 'Number', 'Language', 'Condition', 'Reverse', 'Grader', 'Grade', 'Quantity', 'Purchase price', 'Currency', 'Date added', 'CallIt! price (EUR)', 'Cardmarket ID'];
+    const lignes = [tete.map(q).join(',')];
+    for (const it of collection) {
+      const c = BYKEY.get(it.key); if (!c) continue;
+      const v = ownValue(it, c);
+      lignes.push([cardName(c, 'en') || cardName(c), cardName(c), setName(c.set, 'en') || setName(c.set), c.num, it.lang || '', (CONDS.find(x => x[0] === it.cond) || ['', it.cond || ''])[1], it.rev ? 'yes' : '', it.grader || '', it.grade || '', it.qty || 1, it.paid != null ? it.paid : '', it.paid != null ? it.cur || '' : '', it.date || '', v && v.v ? v.v.toFixed(2) : '', c.cm || ''].map(q).join(','));
+    }
+    const blob = new Blob(['﻿' + lignes.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'callit-collection-' + aujourdhui() + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  }
+
+  /* ---------- Écrans ---------- */
+  const APPS = ['Collectr', 'Dex', 'PriceCharting', 'Cardmarket', 'TCGplayer', 'ManaBox'];
+  const AIDE = [
+    ['PriceCharting', 'Ouvre ta collection, mets-la en public, puis copie l’adresse de la page et colle-la ici.'],
+    ['Collectr', 'Profil, puis Exporter la collection (Collectr Pro) : tu reçois un fichier CSV.'],
+    ['Dex', 'Réglages, Données, puis Exporter la collection (Dex+) : un fichier CSV.'],
+    ['Cardmarket', 'Stock, puis Exporter : un fichier CSV avec le numéro Cardmarket de chaque carte.'],
+    ['Ton tableur', 'Une ligne par carte, avec au moins le nom, et si possible le set et le numéro.']
+  ];
+  function vueSource() {
+    return `<div class="pad ic">
+      <p class="sub ic-intro">${e(T('Récupère ta collection d’une autre appli ou de ton tableur, en une fois.'))}</p>
+      <div class="ic-bloc">
+        <div class="ic-l"><div class="ic-t"><b>${e(T('Un fichier Excel ou CSV'))}</b><span class="sub">${e(APPS.filter(a => a !== 'PriceCharting').join(', '))}${e(T(', ton tableur…'))}</span></div><label class="btn primary ic-fich">${e(T('Choisir un fichier'))}<input type="file" accept=".csv,.tsv,.txt,.xlsx,.json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-ic-fichier></label></div>
+        <div class="ic-l ic-col"><div class="ic-t"><b>${e(T('Le lien de ta collection PriceCharting'))}</b><span class="sub">${e(T('Elle doit être publique. On lit tes cartes, pas leurs prix.'))}</span></div>
+          <div class="ic-champ"><input id="ic-lien" class="fld" type="url" inputmode="url" autocomplete="off" placeholder="https://www.pricecharting.com/offers?…" value="${e(E.lien || '')}"><button type="button" class="btn" data-ic="lien"${E.attente ? ' disabled' : ''}>${e(T(E.attente ? 'Lecture…' : 'Lire'))}</button></div></div>
+        <div class="ic-l ic-col"><div class="ic-t"><b>${e(T('Un tableau copié'))}</b><span class="sub">${e(T('Copie les lignes dans Excel ou Google Sheets, puis colle-les ici.'))}</span></div>
+          <textarea id="ic-colle" class="fld ic-colle" rows="3" placeholder="${e(T('Nom ⇥ Set ⇥ Numéro ⇥ Quantité'))}">${e(E.colle || '')}</textarea><div><button type="button" class="btn" data-ic="colle">${e(T('Lire le tableau'))}</button></div></div>
+      </div>
+      <details class="ic-aide"><summary>${e(T('Comment récupérer ma collection ?'))}</summary>${AIDE.map(([a, t]) => `<p><b>${e(a)}</b> · ${e(T(t))}</p>`).join('')}</details>
+    </div>`;
+  }
+  function vueNom() {
+    const n = E.lignes ? E.lignes.length : E.rangs.length;
+    const champs = E.tete ? CHAMPS.filter(([k]) => E.corriger || E.m[k] >= 0) : [];
+    const mapping = E.tete ? `<h2 class="ic-h">${e(T('Ce qu’on a compris du fichier'))}</h2>
+      <div class="ic-bloc ic-cols">${champs.map(([k, l]) => `<div class="ic-colrow"><span class="sub">${e(T(l))}</span>${E.corriger
+        ? `<select data-icm="${k}" aria-label="${e(T(l))}"><option value="-1">${e(T('Aucune'))}</option>${E.tete.map((h, i) => `<option value="${i}"${E.m[k] === i ? ' selected' : ''}>${e(h || T('Colonne {0}', i + 1))}</option>`).join('')}</select>`
+        : `<b>${e(E.tete[E.m[k]])}</b>`}</div>`).join('')}</div>
+      ${E.corriger ? '' : `<p class="sub ic-note">${e(T('Une colonne mal comprise ?'))} <button type="button" class="lien" data-ic="corriger">${e(T('Corriger'))}</button></p>`}` : '';
+    return `<div class="pad ic">
+      <div class="ic-fichier"><span class="ic-ico" aria-hidden="true">${E.source === 'PriceCharting' && !E.tete ? 'PC' : /\.xlsx$/i.test(E.fichier || '') ? 'XLS' : 'CSV'}</span><span class="ic-t"><b>${e(E.fichier || '')}</b><span class="sub">${e(T(n === 1 ? '1 ligne' : '{0} lignes', n))}${E.source ? ' · <span class="ic-ok">' + e(T('format {0} reconnu', E.source)) + '</span>' : ''}</span></span><button type="button" class="lien" data-ic="changer">${e(T('Changer'))}</button></div>
+      <h2 class="ic-h"><label for="ic-nom">${e(T('Comment veux-tu appeler cet import ?'))}</label></h2>
+      <input id="ic-nom" class="fld" maxlength="28" autocomplete="off" value="${e(E.nom || '')}">
+      <p class="sub ic-note">${e(T('Ce nom te sert à retrouver ces cartes, ou à annuler l’import.'))}</p>
+      ${mapping}
+    </div>
+    <div class="mc-pied ic-pied"><span class="sub">${e(T(n === 1 ? '1 ligne à lire' : '{0} lignes à lire', n))}</span><button type="button" class="btn primary" data-ic="charger">${e(T('Charger les cartes'))}</button></div>`;
+  }
+  const vignette = (c, on, i, j) => `<button type="button" class="ic-prop${on ? ' on' : ''}" data-ic="choisir" data-i="${i}" data-j="${j}" aria-pressed="${on}" title="${e(setName(c.set) + ' · ' + numLabel(c))}">${cimg(c)}</button>`;
+  function vueVerif() {
+    const r = E.res, xs = retenues(), n = nbCartes(xs), total = E.lignes.length, v = valeur(xs);
+    const pct = total ? Math.round(100 * (r.ok.length + r.doute.length) / total) : 0;
+    const doute = r.doute.length ? `<h2 class="ic-h">${e(T('À vérifier'))} <span class="sub">${e(T('la plus probable est choisie, touche une autre pour changer'))}</span></h2>
+      <div class="ic-bloc">${r.doute.slice(0, E.tout ? 400 : 12).map((x, i) => { const cs = [x.c].concat(x.autres); return `<div class="ic-l ic-col"><div class="ic-t"><b>${e(x.l.nom)}${x.l.num ? ' · ' + e(x.l.num) : ''}${x.l.set ? ' · ' + e(x.l.set) : ''}</b><span class="sub">${e(T('Laquelle as-tu ?'))} ${e(setName(x.choix.set))} · ${e(numLabel(x.choix))}</span></div><div class="ic-props">${cs.map((c, j) => vignette(c, c === x.choix, r.doute.indexOf(x), j)).join('')}<button type="button" class="ic-prop ic-aucune${x.choix ? '' : ' on'}" data-ic="aucune" data-i="${r.doute.indexOf(x)}" aria-pressed="${!x.choix}">${e(T('Aucune'))}</button></div></div>`; }).join('')}
+      ${r.doute.length > 12 && !E.tout ? `<div class="ic-l"><button type="button" class="lien" data-ic="tout">${e(T('Voir les {0} cartes à vérifier', r.doute.length))}</button></div>` : ''}</div>` : '';
+    const absents = r.absent.length || r.scelles.length ? `<h2 class="ic-h">${e(T('Pas ajoutées'))}</h2><div class="ic-bloc">
+      ${r.absent.length ? `<div class="ic-l ic-col"><div class="ic-t"><b>${e(T(r.absent.length === 1 ? '1 carte pas trouvée dans notre base' : '{0} cartes pas trouvées dans notre base', r.absent.length))}</b><span class="sub">${e(r.absent.slice(0, 6).map(l => [l.nom, l.num, l.set].filter(Boolean).join(' ')).join(' · '))}${r.absent.length > 6 ? ' …' : ''}</span></div></div>` : ''}
+      ${r.scelles.length ? `<div class="ic-l ic-col"><div class="ic-t"><b>${e(T(r.scelles.length === 1 ? '1 produit scellé' : '{0} produits scellés', r.scelles.length))}</b><span class="sub">${e(r.scelles.slice(0, 4).map(l => [l.nom, l.set].filter(Boolean).join(' · ')).join(' / '))} · ${e(T('à ajouter dans Mes scellés'))}</span></div></div>` : ''}</div>` : '';
+    return `<div class="pad ic">
+      <div class="ic-bloc ic-resume"><div><b class="ic-gros">${e(T(n === 1 ? '1 carte reconnue' : '{0} cartes reconnues', n))}</b> <span class="sub">${e(T('{0} lignes sur {1}', r.ok.length + r.doute.length, total))}${v ? ' · ' + e(T('valeur {0}', moneyR(v, userCur()))) : ''}</span></div>
+        <div class="ic-barre" aria-hidden="true"><i style="width:${pct}%"></i></div>
+        ${r.doute.length ? `<span class="sub"><b class="ic-att">${e(T('{0} à vérifier', r.doute.length))}</b> : ${e(T('plusieurs cartes possibles.'))}</span>` : `<span class="sub">${e(T('Tout est clair.'))}</span>`}</div>
+      ${doute}${absents}
+      <p class="sub ic-note">${e(T('Rien n’est encore ajouté : tu choisis où ranger ces cartes juste après.'))}</p>
+    </div>
+    <div class="mc-pied ic-pied"><button type="button" class="lien" data-ic="retour-nom">${e(T('Retour'))}</button><button type="button" class="btn primary" data-ic="ranger"${xs.length ? '' : ' disabled'}>${e(T('Continuer'))}</button></div>`;
+  }
+  function vueRanger() {
+    const xs = retenues(), n = nbCartes(xs), CC = window.CallItClasseurs, libres = CC && CC.libres ? CC.libres() : 0;
+    const sets = [...new Set(xs.map(x => x.choix.set))];
+    if (!libres && E.rangement !== 'col') E.rangement = 'col';
+    const opt = (k, titre, sous, extra, off) => `<label class="ic-choix${off ? ' off' : ''}"><input type="radio" name="ic-r" value="${k}"${E.rangement === k ? ' checked' : ''}${off ? ' disabled' : ''}><span class="ic-t"><b>${e(T(titre))}</b><span class="sub">${sous}</span>${extra || ''}</span></label>`;
+    const mini = (nom, coul) => `<span class="ic-mini" style="--cl:${coul}"><em>${e(nom)}</em></span>`;
+    const coul = ['#24406e', '#8e2b2b', '#1f4a3a', '#42306a', '#a4456b', '#575a61', '#1b1c20'];
+    const parSet = sets.slice(0, Math.min(3, sets.length)).map((s, i) => mini(setName(s), coul[(i + 1) % coul.length])).join('') + (sets.length > 3 ? mini('+ ' + (sets.length - 3), coul[4]) : '');
+    const plein = libres ? '' : ' · ' + e(T('tu as déjà 21 classeurs'));
+    return `<div class="pad ic">
+      <div class="ic-bloc">
+        ${opt('classeur', 'Telles quelles dans un classeur', e(T('Un classeur « {0} », dans l’ordre du fichier.', E.nom || T('Mon import'))) + plein, `<span class="ic-minis">${mini(E.nom || '', coul[0])}</span>`, !libres)}
+        ${opt('sets', 'Triées par set dans des classeurs', e(T(sets.length === 1 ? 'Un classeur pour ce set, rangé par numéro.' : 'Un classeur par set ({0} sets), rangé par numéro.', sets.length)) + (libres && sets.length > libres ? ' · ' + e(T('les plus petits ensemble dans « Autres sets »')) : '') + plein, `<span class="ic-minis">${parSet}</span>`, !libres)}
+        ${opt('col', 'Seulement dans ma collection', e(T('Sans classeur. Tu pourras en faire plus tard.')))}
+      </div>
+      <p class="sub ic-note">${e(T('Tu peux annuler cet import en entier depuis le menu ⋯ de Ma collection.'))}</p>
+    </div>
+    <div class="mc-pied ic-pied"><button type="button" class="lien" data-ic="retour-verif">${e(T('Retour'))}</button><span class="ic-pied-d"><span class="sub">${e(T(n === 1 ? '1 carte' : '{0} cartes', n))}</span><button type="button" class="btn primary" data-ic="importer">${e(T('Importer'))}</button></span></div>`;
+  }
+  const TITRES = { source: 'Importer ma collection', nom: 'Importer ma collection', verif: '', ranger: '' };
+  function view() {
+    if (!E) reset();
+    const titre = E.etape === 'verif' ? E.nom || T('Mon import') : E.etape === 'ranger' ? T('Ranger tes {0} cartes', nbCartes(retenues())) : T(TITRES[E.etape]);
+    const retour = E.etape === 'source' ? '#/collection' : '';
+    const corps = E.etape === 'nom' ? vueNom() : E.etape === 'verif' ? vueVerif() : E.etape === 'ranger' ? vueRanger() : vueSource();
+    return `<div class="top">${retour ? backBtn(retour) : `<button class="iconbtn" data-ic="precedent" data-back aria-label="${e(T('Retour'))}">${icon('back')}</button>`}<h1 class="title">${e(titre)}</h1></div>${corps}`;
+  }
+  const ici = () => app && app.dataset.r === 'importer';
+  function rendre() { if (ici()) { render(); window.scrollTo(0, 0); } }
+  const lireNom = () => { const n = document.getElementById('ic-nom'); if (n) E.nom = n.value.trim().slice(0, 28) || E.nom; };
+
+  document.addEventListener('click', ev => {
+    if (!ici() || !E) return;
+    const t = ev.target.closest('[data-ic]'); if (!t) return;
+    const a = t.dataset.ic;
+    if (a === 'precedent') { lireNom(); E.etape = E.etape === 'ranger' ? 'verif' : E.etape === 'verif' ? 'nom' : 'source'; rendre(); return; }
+    if (a === 'lien') { const i = document.getElementById('ic-lien'); E.lien = i ? i.value : ''; chargerLien(E.lien); return; }
+    if (a === 'colle') { const i = document.getElementById('ic-colle'); E.colle = i ? i.value : ''; if (!E.colle.trim()) { toast(T('Colle d’abord tes lignes.')); return; } prendreTableau(lireCSV(E.colle), T('Tableau collé'), ''); return; }
+    if (a === 'changer') { E.etape = 'source'; E.lignes = null; E.rangs = null; E.nom = ''; E.source = ''; E.corriger = false; rendre(); return; }
+    if (a === 'corriger') { E.corriger = true; rendre(); return; }
+    if (a === 'charger') {
+      lireNom(); if (!E.nom) { toast(T('Donne un nom à cet import.')); return; }
+      if (E.rangs) E.lignes = versLignes(E.rangs, E.m);
+      if (!E.lignes || !E.lignes.length) { toast(T('Aucune carte lue. Vérifie la colonne du nom.')); return; }
+      const t0 = performance.now(); analyser(); E.ms = Math.round(performance.now() - t0); E.etape = 'verif'; E.tout = false; rendre(); return;
+    }
+    if (a === 'choisir') { const x = E.res.doute[+t.dataset.i]; if (x) { x.choix = [x.c].concat(x.autres)[+t.dataset.j] || x.c; const y = scrollY; render(); scrollTo(0, y); } return; }
+    if (a === 'aucune') { const x = E.res.doute[+t.dataset.i]; if (x) { x.choix = null; const y = scrollY; render(); scrollTo(0, y); } return; }
+    if (a === 'tout') { E.tout = true; const y = scrollY; render(); scrollTo(0, y); return; }
+    if (a === 'retour-nom') { E.etape = 'nom'; rendre(); return; }
+    if (a === 'ranger') { E.etape = 'ranger'; rendre(); return; }
+    if (a === 'retour-verif') { E.etape = 'verif'; rendre(); return; }
+    if (a === 'importer') { importer(); return; }
+  });
+  document.addEventListener('change', ev => {
+    if (!ici() || !E) return;
+    const t = ev.target;
+    if (t.matches('[data-ic-fichier]') && t.files[0]) { const f = t.files[0]; t.value = ''; chargerFichier(f); return; }
+    if (t.matches('[data-icm]')) { E.m[t.dataset.icm] = +t.value; return; }
+    if (t.name === 'ic-r') { E.rangement = t.value; return; }
+  });
+  document.addEventListener('input', ev => {
+    if (!ici() || !E) return;
+    if (ev.target.id === 'ic-nom') E.nom = ev.target.value.slice(0, 28);
+    if (ev.target.id === 'ic-lien') E.lien = ev.target.value;
+    if (ev.target.id === 'ic-colle') E.colle = ev.target.value;
+  });
+  document.addEventListener('keydown', ev => { if (ici() && ev.key === 'Enter' && ev.target.id === 'ic-lien') { ev.preventDefault(); E.lien = ev.target.value; chargerLien(E.lien); } });
+
+  // Les imports déjà faits (menu ⋯ de Ma collection) : nom, nombre de cartes, « Annuler l'import »
+  function listeImports() {
+    const l = imports().filter(im => collection.some(it => it.imp === im.id)); if (!l.length) return '';
+    return `<div class="ic-faits">${l.slice(0, 5).map(im => `<div class="ic-fait"><span class="ic-t"><b>${e(im.nom)}</b><span class="sub">${e(T('{0} cartes · le {1}', collection.filter(it => it.imp === im.id).reduce((s, it) => s + (it.qty || 1), 0), im.date.split('-').reverse().slice(0, 2).join('/')))}</span></span><button type="button" class="lien" data-icx="${e(im.id)}">${e(T('Annuler l’import'))}</button></div>`).join('')}</div>`;
+  }
+  document.addEventListener('click', ev => { const t = ev.target.closest('[data-icx]'); if (t) { const d = t.closest('dialog'); if (d) d.close(); annuler(t.dataset.icx); } const x = ev.target.closest('[data-act="export-csv"]'); if (x) exporterCSV(); if (ev.target.closest('[data-act="import-nouveau"]')) reset(); });
+
+  window.CallItImport = { view, reset: () => reset(), listeImports, exporterCSV, _test: { lireCSV, lireXLSX, colonnes, versLignes, ligneLibre, trouver: l => trouver(l, indexer()), etatDe, langueDe } };
+})();
