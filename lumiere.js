@@ -59,28 +59,11 @@
       return js.some(j => { const p = String(j.plis || '').trim(); return !!p && p !== 'aucun'; }) || N.hi >= 8;
     } catch (e) { return false; }
   }
-  /* Pli « à vérifier » (13/12/2026) : sur une photo seule, l'IA voit souvent le pli mais ne peut pas trancher, et la note
-     ne baisse pas (Gengar plié, vrai PSA 3-4, lu PSA 7-9 à chaque essai, même avec des exemples de plis montrés). La photo
-     sous la lampe fait ressortir le relief : la ligne de l'Analyse poussée le demande alors clairement, avec la place du pli. */
-  function pliDoute() {
-    try {
-      for (const { j, face } of ctrIaFaces()) {
-        if (String(j.plis || '').trim() !== 'doute') continue;
-        const d = (Array.isArray(j.defauts) ? j.defauts : []).map(v => String(v || '')).find(v => /pli|crease|piega|knick|pliegue/i.test(v)) || '';
-        // la place seulement : « Fine ligne… à droite de l'attaque : pli possible, à vérifier » → « à droite de l'attaque »
-        const ou = (d.split(/\s:\s/)[0].match(/\b(à|au|en|sur|près|dans|sous|vers)\b.*$/i) || [''])[0].replace(/[\s,;.]+$/, '');
-        return { face, ou: ou.length > 70 ? ou.slice(0, 68).replace(/\s+\S*$/, '') + '…' : ou };
-      }
-    } catch (e) { /* lecture absente ou ancienne : pas de demande */ }
-    return null;
-  }
   function ligne() {
     const fs = FACES.filter(lue); if (!fs.length) return '';
     // Analyse en cours (écran d'attente refermé) : on le dit, le résultat se met à jour tout seul
     if (LUM.run) return `<div class="lum-bloc"><a class="lum-row" href="#/scanner"><span class="lum-ic">${LAMPE}</span><b>${T('Analyse poussée en cours…')}</b>${beta()}<span class="lum-end"><span class="lum-spin" aria-hidden="true"></span></span></a></div>`;
     const ok = fs.filter(fait);
-    const pd = !ok.length && pliDoute();
-    if (pd) return `<div class="lum-bloc"><a class="lum-row" href="#/scanner" data-face="${esc(pd.face)}"><span class="lum-ic">${LAMPE}</span><span class="lum-txt"><b>${T('Vérifier le pli à la lampe')}</b>${pd.ou ? `<small>${esc(pd.ou)}</small>` : ''}</span><span class="lum-tag">${T('Pli possible')}</span><span class="lum-end">${CHEV}</span></a></div>`;
     if (!ok.length) return `<div class="lum-bloc"><a class="lum-row" href="#/scanner"><span class="lum-ic">${LAMPE}</span><b>${T('Analyse poussée')}</b>${beta()}${conseil() ? `<span class="lum-tag">${T('Conseillé')}</span>` : ''}<span class="lum-end">${CHEV}</span></a></div>`;
     const np = ok.reduce((a, k) => a + nb(k), 0), quoi = np > 1 ? T('{0} photos', np) : T('1 photo');
     return `<div class="lum-bloc"><a class="lum-row fait" href="#/scanner"><span class="lum-ic">${LAMPE}</span><b>${T('Analyse poussée faite')}</b>${beta()}<span class="lum-end">${quoi ? `<span>${esc(quoi)}</span>` : ''}${CHEV}</span></a>
@@ -377,7 +360,7 @@
   /* ---------- Gestes ---------- */
   document.addEventListener('click', e => {
     const t = e.target.closest && e.target.closest('[data-lum], a.lum-row'); if (!t) return;
-    if (t.matches('a.lum-row')) { const fs = FACES.filter(lue); LUM.face = fs.includes(t.dataset.face) ? t.dataset.face : fs.includes(CTR.side) ? CTR.side : fs[0] || 'recto'; LUM.retour = CTR.mode || 'analyser'; LUM.depuis = true; return; } // le lien ouvre #/lumiere
+    if (t.matches('a.lum-row')) { const fs = FACES.filter(lue); LUM.face = fs.includes(CTR.side) ? CTR.side : fs[0] || 'recto'; LUM.retour = CTR.mode || 'analyser'; LUM.depuis = true; return; } // le lien ouvre #/lumiere
     const a = t.dataset.lum;
     if (a === 'face' && !LUM.busy && !LUM.run) { LUM.face = t.dataset.v; render(); window.scrollTo(0, 0); }
     else if (a === 'sel' && !LUM.busy && !LUM.run) { const d = etat(LUM.face), n = +t.dataset.n; d.sel = d.sel === n && d.p[n] ? 0 : n; render(); }
