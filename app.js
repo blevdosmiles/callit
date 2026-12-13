@@ -1891,6 +1891,7 @@ function ctrIa() {
   const sub = `${N.bl ? F('Black Label possible chez Beckett (BGS)') + ', ' : ''}${N.lo < N.hi ? F('plutôt {0} à {1}', N.lo, N.hi) + ', ' : ''}${F(N.by === 'etat' ? N.lim : N.by === 'ctr' ? 'limitée par le centrage' : N.by === 'face' ? 'une seule face vue' : 'centrage seul : coins, bords et surface pas lus')}`;
   return `<div class="ctr-full"><b style="font-size:var(--t-m)">${F('Analyse complète')}</b>
   <div class="ctr-hero"><button type="button" class="ctr-hero-img" data-act="ctrcarte" aria-label="${F('Agrandir')}"><img src="${esc(ctrSrc(CTR.img))}" alt=""></button><div><div class="small">${F('Note maximale espérée')}</div><div class="ctr-big"><b>${N.hi}</b><span class="small">${sub}</span></div>${cc ? `<span class="ctr-etat ${ccl}">${F('État')} <b>${cc}</b> ${ctrEtatNom(ce, UI === 'en' ? 'en' : UI === 'fr' ? 'fr' : 'x', F)}</span>` : ''}${ctrCorrHero(N)}</div></div>
+  ${ctrGrader(N, fx)}
   ${ctr3d()}
   <div class="ctr-lns">${rows}</div>
   ${window.CTR_COURT ? `<div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn primary" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon analyse')}</button><a class="btn" href="#/a-grader">${F('À grader ?')}</a></div>` : `<div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon analyse')}</button></div>`}
@@ -1903,6 +1904,64 @@ function ctrIa() {
   ${N.etat ? `<div class="small">${F('État : la grille Cardmarket, jamais meilleur que les coins, les bords et la surface. Deux états (NM/EX) : la carte est entre les deux. L’EX de Cardmarket correspond à peu près au « LP » des groupes américains.')}</div>` : ''}
   ${def.length ? `<div class="small"><b>${F('Défauts')}</b> ${esc(def.join(' · '))}</div>` : ''}
   <div class="small">${same}</div><details class="ctr-grids"><summary>${F('Leurs grilles en bref')}</summary><div class="ctr-grid">${CTR_GRIDS.map(([n, t, u]) => `<b>${n}</b><span>${F(t)} <a href="${u}" target="_blank" rel="noopener">${F('Grille officielle')}</a></span>`).join('')}</div><div class="small" style="color:var(--muted)">${F('Les notes au-dessus du 10 Gem Mint (Pristine, Black Label, 10+) dépendent de détails invisibles sur une photo : CallIt! ne les promet pas.')}</div></details></div></details></div>`;
+}
+/* Avis du grader (Jérémie, 13/12/2026 : « en plus de la note, une réponse en tant que grader : la surface ne semble pas très
+   propre, on dirait un poil ou une rayure, à confirmer avec d'autres angles et photos, et la personne peut choisir d'en
+   rajouter »). Écrit à partir de la lecture déjà faite, sans nouvelle demande à l'IA : même lecture = même avis. Le bouton
+   mène à l'Analyse poussée (lampe sur le côté, gros plans) seulement s'il reste quelque chose à confirmer. */
+const CTR_OU = [['en haut à gauche', 'en haut', 'en haut à droite'], ['à gauche', 'au centre', 'à droite'], ['en bas à gauche', 'en bas', 'en bas à droite']];
+function ctrGrader(N, fx) {
+  const S2 = x => typeof x === 'string' ? x.trim() : '', ou = (x, y) => F(CTR_OU[y < 33 ? 0 : y > 66 ? 2 : 1][x < 33 ? 0 : x > 66 ? 2 : 1]);
+  const ph = [F(N.hi >= 9 ? 'Carte en très bel état.' : N.hi >= 7 ? 'Carte en bon état, avec de petits défauts.' : N.hi >= 5 ? 'Carte qui a vécu : des défauts se voient.' : 'Carte très marquée.')];
+  if (N.by === 'etat' && N.lim) ph.push(F('Note {0}.', F(N.lim)));
+  else if (N.by === 'ctr') ph.push(F('Note {0}.', F('limitée par le centrage')));
+  else if (N.by === 'face') ph.push(F('Une seule face vue : ajoute l’autre face pour une note complète.'));
+  let doute = false;
+  const poil = fx.flatMap(({ j }) => Array.isArray(j.traits_poil) ? j.traits_poil : [])[0];
+  if (poil) { doute = true; ph.push(F('La surface ne semble pas très propre : on dirait un poil ou une rayure {0}. À confirmer avec d’autres angles.', ou(+poil.x, +poil.y))); }
+  const dv = [...new Set(fx.flatMap(({ j }) => (Array.isArray(j.defauts) ? j.defauts : []).map(S2).filter(d => d && /vérifier|confirmer|check|verific|prüfen/i.test(d) && !/poil|hair|pelo|haar/i.test(d))))];
+  if (dv.length) { doute = true; ph.push(F('À confirmer sous d’autres angles : {0}.', dv.slice(0, 2).join(' ; '))); }
+  const ca = [...new Set(fx.flatMap(({ j }) => (Array.isArray(j.caches) ? j.caches : []).map(S2).filter(Boolean)))];
+  if (ca.length) { doute = true; ph.push(F('Une partie est cachée ({0}) : refais la photo sans rien devant.', ca[0])); }
+  const pv = N.rows.filter(r => r[0] !== 'ctr' && !r[2]).map(r => F(r[1]).toLowerCase());
+  if (pv.length) { doute = true; ph.push(F('Pas vu sur la photo : {0}.', pv.join(', '))); }
+  const btn = doute ? `<div class="ctr-grader-plus"><a class="btn" href="#/scanner">${F('Ajouter des photos')}</a><span class="small">${F('Lampe ou gros plans, pour confirmer')}</span></div>` : '';
+  return `<div class="ctr-grader"><p><b>${F('Avis du grader')}</b> ${esc(ph.join(' '))}</p>${ctrPrixGrader(N)}${btn}</div>`;
+}
+/* Prix brut contre prix gradé, puis verdict (Jérémie, 13/12/2026 : « en RAW vaut actuellement X sur une moyenne de 5 offres,
+   contre les prix sur les notes espérées, et rendre un verdict »). Source : la recherche eBay de la fiche (/api/ebay/annonces,
+   gardée 6 h). Brut = moyenne des 5 annonces non gradées les moins chères (sans les copies à moins du quart du prix du milieu) ;
+   gradé = prix moyen demandé par note PSA. Ce sont des prix DEMANDÉS, pas des ventes : c'est écrit. */
+const CTR_PRIX = new Map();
+function ctrPrixGrader(N) {
+  const c = CTR.key && BYKEY.get(CTR.key); if (!c) return '';
+  const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, v = PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0', k = c.key + '|' + m + '|' + v;
+  let d = CTR_PRIX.get(k);
+  if (d === undefined) {
+    CTR_PRIX.set(k, null);
+    fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q: ebayApiQuery(c), m, sport: SPORT_ON ? '1' : '0', v }))
+      .then(r => r.ok ? r.json() : false).catch(() => false).then(x => { CTR_PRIX.set(k, x || false); if (document.querySelector('.ctr-grader')) render(); });
+    d = null;
+  }
+  if (d === null) return `<p class="small ctr-grader-prix">${F('Je compare avec les prix sur eBay…')}</p>`;
+  const cur = d && d.devise, e = x => x != null && cur ? enEur(+x, cur) : null;
+  const liste = d && Array.isArray(d.liste) ? d.liste.map(i => e(i.prix)).filter(x => x != null) : [];
+  const brut = liste.length ? liste.reduce((a, b) => a + b, 0) / liste.length : price(c);
+  if (brut == null) return '';
+  const gr = g => { const o = d && ((d.psa || {})[g] || {}).moy != null ? { p: e(d.psa[g].moy), n: d.psa[g].n } : d && (((d.notes || {}).PSA || {})[g] || {}).med != null ? { p: e(d.notes.PSA[g].med), n: d.notes.PSA[g].n } : null; return o && o.p != null ? o : null; };
+  const lo = Math.max(1, Math.round(N.lo)), hi = Math.max(lo, Math.round(N.hi)), fee = gradeFee(brut), frais = fee ? fee.fee + GRADE_SHIP : null;
+  const ph = [liste.length ? F('En brut, elle vaut environ {0} (moyenne des {1} annonces les moins chères sur eBay).', eur(brut), liste.length) : F('En brut, elle vaut environ {0} (cote CallIt!).', eur(brut))];
+  const notes = [...new Set([lo, hi])].map(g => ({ g, o: gr(g) }));
+  const vus = notes.filter(x => x.o);
+  if (vus.length) ph.push(F('Gradée : {0}.', vus.map(x => F('PSA {0} environ {1} ({2} annonces)', x.g, eur(x.o.p), x.o.n)).join(', ')));
+  if (frais) ph.push(F('Gradation et envoi : environ {0}.', eur(frais)));
+  const gain = x => x && x.o && frais != null ? x.o.p - frais - brut : null, gLo = gain(notes[0]), gHi = gain(notes[notes.length - 1]);
+  let verdict;
+  if (gHi == null) verdict = F('Pas assez d’annonces gradées PSA {0} pour trancher.', hi);
+  else if (gLo != null && gLo > 0) verdict = F('ça vaut le coup, même en PSA {0} elle vaudrait environ {1} de plus qu’en brut.', lo, eur(gLo));
+  else if (gHi > 0) verdict = lo < hi ? F('à tenter seulement pour un PSA {0} (environ {1} de plus), en PSA {2} tu y perds.', hi, eur(gHi), lo) : F('ça vaut le coup, environ {0} de plus qu’en brut.', eur(gHi));
+  else verdict = F('garde-la ou vends-la en brut, la gradation coûterait plus qu’elle ne rapporte.');
+  return `<p class="ctr-grader-prix">${esc(ph.join(' '))}</p><p class="ctr-grader-prix"><b>${F('Verdict')} : ${esc(verdict)}</b></p><p class="small ctr-grader-src">${F('Prix demandés sur eBay en ce moment, pas des ventes.')}</p>`;
 }
 /* Défauts validés ou retirés par le propriétaire (defauts.js). Sur son propre écran (29/11/2026, Jérémie) : plus de
    « Corrigée par toi » (il n'a pas de raison de se mentir), mais ses corrections restent visibles, avec la note de l'appli

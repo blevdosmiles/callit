@@ -1425,7 +1425,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
   const TRAIT_TXT = {
     pli: { fr: 'pli léger, vu en comparant avec l’image officielle', en: 'light crease, found by comparing with the official image', it: 'piega leggera, vista confrontando con l’immagine ufficiale', es: 'pliegue leve, visto al comparar con la imagen oficial', de: 'leichter Knick, beim Vergleich mit dem offiziellen Bild gefunden' },
     rayure: { fr: 'rayure, vue en comparant avec l’image officielle', en: 'scratch, found by comparing with the official image', it: 'graffio, visto confrontando con l’immagine ufficiale', es: 'rayado, visto al comparar con la imagen oficial', de: 'Kratzer, beim Vergleich mit dem offiziellen Bild gefunden' },
-    cheveu: { fr: 'poil, cheveu ou poussière sur la carte (pas un défaut) : essuie et reprends la photo', en: 'hair or dust on the card (not a defect): wipe it and retake the photo', it: 'capello o polvere sulla carta (non è un difetto): pulisci e rifai la foto', es: 'pelo o polvo sobre la carta (no es un defecto): límpiala y repite la foto', de: 'Haar oder Staub auf der Karte (kein Mangel): abwischen und neu fotografieren' },
+    cheveu: { fr: 'on dirait un poil ou une rayure : à confirmer avec d’autres angles', en: 'looks like a hair or a scratch: to confirm from other angles', it: 'sembra un pelo o un graffio: da confermare con altre angolazioni', es: 'parece un pelo o un rayado: a confirmar con otros ángulos', de: 'sieht aus wie ein Haar oder ein Kratzer: aus anderen Winkeln prüfen' },
     doigt: { fr: 'un doigt sur un bord (vu en comparant avec l’image officielle)', en: 'a finger on an edge (found by comparing with the official image)', it: 'un dito su un bordo (visto confrontando con l’immagine ufficiale)', es: 'un dedo en un borde (visto al comparar con la imagen oficial)', de: 'ein Finger am Rand (beim Vergleich mit dem offiziellen Bild gefunden)' },
     court: { pli: { fr: 'pli léger', en: 'light crease', it: 'piega leggera', es: 'pliegue leve', de: 'leichter Knick' }, rayure: { fr: 'rayure', en: 'scratch', it: 'graffio', es: 'rayado', de: 'Kratzer' } },
   };
@@ -1465,7 +1465,9 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       ajoute('rayure');
     }
     // Un cheveu ou une poussière s'enlève : pas un défaut, mais on le dit (« essuie et reprends la photo »)
-    if (cats.some(c => c.cat === 'cheveu')) (j.defauts = Array.isArray(j.defauts) ? j.defauts : []).push(TRAIT_TXT.cheveu[lang]);
+    // Gardé aussi à part (place en % de la carte) pour l'avis du grader de l'écran (app.js, ctrGrader)
+    const poils = cats.filter(c => c.cat === 'cheveu').map(c => t.traits.find(x => x.n === c.n)).filter(Boolean);
+    if (poils.length) { (j.defauts = Array.isArray(j.defauts) ? j.defauts : []).push(TRAIT_TXT.cheveu[lang]); j.traits_poil = poils.map(tr => ({ x: tr.x, y: tr.y })); }
     // Un doigt sur le bord n'est pas un défaut, mais cache cette partie : dit dans « caches » (« à vérifier » côté bords)
     if (cats.some(c => c.cat === 'doigt') && !(Array.isArray(j.caches) && j.caches.some(c => /doigt|finger|dito|dedo|finger/i.test(S2(c))))) (j.caches = Array.isArray(j.caches) ? j.caches : []).push(TRAIT_TXT.doigt[lang]);
     if (Array.isArray(j.zones)) j.zones = j.zones.slice(0, 8);
@@ -1543,7 +1545,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      (28/11/2026). Des contours déplacés de plus de 1,5 % (carte mal trouvée, corrigée) relancent la lecture. La langue n'entre
      pas dans la clé : les constats courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de
      l'analyse : les anciennes réponses ne reviennent plus. */
-  const LU_V = '2026-12-13-traits-forme', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
+  const LU_V = '2026-12-13-avis-grader', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
   async function cleLu(url, side, carte) {
     try {
       if (typeof url !== 'string' || !url.startsWith('data:') || !window.crypto || !crypto.subtle) return null;

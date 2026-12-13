@@ -795,6 +795,13 @@ a.seal-coll { text-decoration: none; }
 .ctr-verdict > .small { margin-bottom: 2px; }
 /* Analyse complète : même présentation que l'image partagée (v25) */
 .ctr-full { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+.ctr-grader { border-left: 3px solid var(--gain); padding: 2px 0 2px 12px; display: flex; flex-direction: column; gap: 8px; }
+.ctr-grader p { margin: 0; font-size: var(--t-s); line-height: 1.45; color: var(--ink); }
+.ctr-grader-prix { margin: 0; font-size: var(--t-s); line-height: 1.45; }
+.ctr-grader-src { margin: -4px 0 0; color: var(--muted); }
+.ctr-grader-plus { display: flex; align-items: center; gap: 10px; }
+.ctr-grader-plus .btn { flex: none; }
+.ctr-grader-plus .small { color: var(--muted); min-width: 0; max-width: 200px; }
 .ctr-crit { background: var(--soft); border: 1px solid var(--line); border-radius: var(--r-m); padding: 2px 14px; }
 .ctr-row { display: grid; grid-template-columns: 22px 78px 50px 1fr; gap: 10px; align-items: center; padding: 12px 0; }
 .ctr-row + .ctr-row { border-top: 1px solid var(--line); }
