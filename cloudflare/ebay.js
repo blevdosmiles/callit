@@ -127,7 +127,7 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
     if (!v) return base ? { ...base, liste: [], total: 0, brutes: { n: 0 }, gradees: { n: 0 }, psa: {}, psa1: {}, etats: {}, notes: {}, exemple: null, exempleGradee: null, langue } : null;
     filtre = `categoryId:${cat},${base.aspectLangue}:{${v.valeur}}`;
   }
-  const cle = new Request(`https://cache.callitcards.com/ebay17?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}${cat === CAT_SCELLE ? "&s=3" : ""}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay18?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}${cat === CAT_SCELLE ? "&s=3" : ""}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
@@ -160,9 +160,11 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
     return items.filter(i => i.price.currency === devise && (i.conditionId === GRADEE) === gr && +i.price.value >= med / 4).sort((a, b) => a.price.value - b.price.value)[0]; };
   const fiche = i => i ? { titre: i.title.slice(0, 120), prix: +i.price.value, url: i.itemWebUrl, image: ((i.thumbnailImages || [])[0] || i.image || {}).imageUrl || null, vendeur: vendeur(i) } : null;
   const moinsCher = moins(false);
-  // Quelques annonces non gradées avec photo, les moins chères, pour « Mesurer » sur la fiche
-  const liste = items.filter(i => i.price.currency === devise && i.conditionId !== GRADEE && i.image && i.image.imageUrl && i.legacyItemId)
-    .sort((a, b) => a.price.value - b.price.value).slice(0, 3)
+  // Les 5 annonces non gradées avec photo les moins chères, pour le centrage mesuré sur la fiche (13/12/2026 : 3 → 5,
+  // sans celles à moins du quart du prix du milieu, souvent une copie). Aucun appel eBay en plus : la photo vient de cette recherche.
+  const tB = prix(false), planch = tB.length >= 5 ? mediane(tB) / 4 : 0;
+  const liste = items.filter(i => i.price.currency === devise && i.conditionId !== GRADEE && i.image && i.image.imageUrl && i.legacyItemId && +i.price.value >= planch)
+    .sort((a, b) => a.price.value - b.price.value).slice(0, 5)
     .map(i => ({ id: i.legacyItemId, titre: i.title.slice(0, 90), prix: +i.price.value, image: i.image.imageUrl, url: i.itemWebUrl }));
   // Gradées PSA 10, 9 et 8 : la note est lue dans le titre de l'annonce (« PSA 10 », « PSA9 »…), sans les demi-notes
   // (PSA 8.5). Pour chaque note : nombre d'annonces, prix le plus bas et l'annonce correspondante (05/12/2026).

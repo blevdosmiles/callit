@@ -1233,7 +1233,7 @@ function metaLines(meta) {
 function tile(c, opts = {}) {
 
   const meta = (c.set.reg === 'ja' ? 'JP · ' : '') + (opts.meta != null ? opts.meta : `${setName(c.set)} · ${year(c.set)}`);
-  return `<a class="tile" href="#/carte/${encodeURIComponent(c.key)}${opts.lang ? '?lang=' + encodeURIComponent(opts.lang) : ''}">${cimg(c, opts)}${heartBtn(c.key)}<span class="nm">${esc(cardName(c))}</span><span class="mt">${metaLines(meta)}</span>${opts.from ? `<span class="from">${fromPrice(c)}</span>` : ''}${opts.cm ? cmGo(c) : ''}</a>`;
+  return `<a class="tile" href="#/carte/${encodeURIComponent(c.key)}${opts.lang ? '?lang=' + encodeURIComponent(opts.lang) : ''}">${cimg(c, opts)}${heartBtn(c.key)}<span class="nm">${esc(cardName(c))}</span><span class="mt">${metaLines(meta)}</span>${opts.pour ? `<span class="mt pour">${esc(opts.pour)}</span>` : ''}${opts.from ? `<span class="from">${fromPrice(c)}</span>` : ''}${opts.cm ? cmGo(c) : ''}</a>`;
 }
 function langChips(c) {
   const ex = excluded(), ok = c.langs.filter(l => !ex.has(l));
@@ -5190,7 +5190,7 @@ function viewWish() {
   return head + `<div class="pad chips scroll" style="margin-top:12px"><button class="chip ${!cur ? 'on' : ''}" data-act="wf" data-v="">Tout (${wish.items.length})</button>${folders.length > 1 ? folders.map(([f, xs]) => `<button class="chip ${cur && cur[0].id === f.id ? 'on' : ''}" data-act="wf" data-v="${f.id}">${esc(f.name)} (${xs.length})</button>`).join('') : '' /* un seul dossier (celui de départ) : même contenu que « Tout », pas de doublon (11/12/2026) */}<button class="chip" data-act="wfnew">+ Dossier</button></div>
   <div class="pad between" style="margin-top:10px"><span class="sub">${list.length} envie${list.length > 1 ? 's' : ''} · environ ${eur(total)} au total</span>${cur && cur[0].id !== 'f0' ? `<span class="row" style="gap:6px"><button class="btn small" data-act="wfren" data-v="${cur[0].id}">Renommer</button><button class="btn small" data-act="wfdel" data-v="${cur[0].id}">Supprimer</button></span>` : ''}</div>
   ${cards.length > 1 ? '<div id="lv-box" hidden></div>' : ''}
-  ${cards.length ? `<div class="grid" style="margin-top:10px">${cards.map(([x, c]) => tile(c, { meta: (price(c) ? eurC(price(c)) : 'sans cote') + (x.max != null ? ' · max ' + money(x.max) : '') })).join('')}</div>` : ''}
+  ${cards.length ? `<div class="grid" style="margin-top:10px">${cards.map(([x, c]) => tile(c, { meta: (price(c) ? eurC(price(c)) : 'sans cote') + (x.max != null ? ' · max ' + money(x.max) : ''), pour: window.CallItClasseurs && CallItClasseurs.pour ? CallItClasseurs.pour(c.key) : '' })).join('')}</div>` : ''}
   ${seals.length && SEALED ? `<div class="sect"><h2 class="h2">Scellés</h2></div><div class="list">${seals.map(x => { const y = SEALED.byId.get(+x.key.slice(7)); return y ? sealedRow(y, x.max != null ? 'max ' + money(x.max) : '') : ''; }).join('')}</div>` : ''}
   <div class="pad" style="margin-top:14px"><div class="note">Touche le cœur pour retirer une envie. Sur la fiche d’une carte, « Ranger » choisit le dossier et le prix max.</div></div>${tabs('collection')}`;
 }
@@ -5437,7 +5437,7 @@ async function loadEbay() {
       <span class="fc-ench-p"><b>${esc(moneyR(en.prix, en.devise))}</b><span class="fc-ebay-reste" data-fin="${esc(en.fin)}">${esc(ebayReste(en.fin))}</span>${en.direct ? `<span class="small">${esc(F('ou {0} direct', moneyR(en.direct, en.devise)))}</span>` : ''}</span></a>`; };
   const enchere = ens.length ? `<div class="fc-ench"><div class="between"><b>${esc(tr(ens.length > 1 ? 'Enchères' : 'Enchère'))}</b><span class="sub">${esc(tr('finissent bientôt'))}</span></div>${ens.map(ligneEnch).join('')}</div>` : '';
   box.innerHTML = `<div class="between"><b>${esc(tr('Sur eBay'))}</b><span class="sub">${d.total} ${esc(tr(d.total > 1 ? 'annonces' : 'annonce'))}</span></div>
-    ${puces}${d.total || enchere ? offre + enchere + (window.CallItAnnonce && !seal ? CallItAnnonce.lignes(d.liste, cur, box.dataset.key) : '') : `<div class="sub">${esc(F('Aucune annonce en {0} pour l’instant.', nomL(ebayLang)))}</div>`}
+    ${puces}${d.total || enchere ? offre + enchere + (window.CallItAnnonce && !seal ? CallItAnnonce.lignes(d.liste, cur, box.dataset.key, b.med) : '') : `<div class="sub">${esc(F('Aucune annonce en {0} pour l’instant.', nomL(ebayLang)))}</div>`}
     <div class="small">${esc(tr('Prix actuels, pas des ventes.'))}${ex ? ' ' + esc(linkTag(ex).replace(/^./, x => x.toUpperCase())) + '.' : ''}</div>`;
   box.hidden = false;
   ebayCompte();
@@ -6032,9 +6032,11 @@ function viewIndices() {
       return `<a class="line ix-line" href="#/carte/${encodeURIComponent(c.key)}"><span class="ix-rk">${i + 1}</span><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}</span></span>`
         + `<span class="ix-yr">${esc(year(c.set))}</span><span class="ix-part"><span class="ix-bar"><i style="width:${Math.min(100, v / top1 * 100).toFixed(1)}%"></i></span><span>${F('{0} % de l’indice', (part * 100).toLocaleString(LOCALE, { maximumFractionDigits: 1 }))}</span></span>`
         + `<span class="ix-spark" data-i="${i}"></span><span class="px"><b class="num">${eurC(v)}</b>${pct(idxCardCh(c))}</span></a>`; };
-    body = `<div class="pad"><div class="panel ix-panel"><div class="ix-txt"><div class="sub">${tr(nom)}</div><div class="num" style="font-weight:700;font-size:var(--t-prix);letter-spacing:-.03em">${eur(I.vint.v)}</div><div>${pct(I.vint.ch)} <span class="sub">${tr('sur 30 jours')}</span></div>
+    // 12/12/2026 (maquette validée) : bandeau sombre sur la nébuleuse, top 3 en éventail
+    const top3 = I.vint.cards.slice(0, 3);
+    body = `<div class="pad"><div class="panel ix-panel ix-sombre${PKM ? ' ix-vint' : ''}"><span class="aa-bg" aria-hidden="true"></span><div class="ix-txt"><h2 class="ix-nom">${tr(nom)}</h2><div class="num ix-val">${eur(I.vint.v)}</div><div>${pct(I.vint.ch)} <span class="sub">${tr('sur 30 jours')}</span></div>
     <div class="small" style="line-height:1.45">${tr(PKM ? 'Les 100 cartes vintage les plus chères, additionnées.' : 'Les 100 cartes les plus chères du jeu, additionnées.')}</div></div>
-    ${I.vint.cards[0] ? `<a class="ix-top" href="#/carte/${encodeURIComponent(I.vint.cards[0].key)}"><span class="ix-st"><span class="aa-bg"></span><span class="ix-big">${cimg(I.vint.cards[0], { big: true })}</span></span><span class="ix-topn">1. ${esc(cardName(I.vint.cards[0]))}</span></a>` : ''}<div class="ix-chart" id="ixhist"></div></div></div>
+    ${top3.length ? `<a class="ix-top" href="#/carte/${encodeURIComponent(top3[0].key)}"><span class="ix-fan">${[1, 0, 2].map(i => top3[i] ? `<span class="ix-f ix-f${i}">${cimg(top3[i], { big: i === 0, eager: true })}</span>` : '').join('')}</span><span class="ix-topn">1. ${esc(cardName(top3[0]))} · ${eurC(idxM(top3[0])[0])}</span></a>` : ''}<div class="ix-chart" id="ixhist"></div></div></div>
     <div class="sect"><h2 class="h2" style="font-family:var(--sans)">${tr('Les 100 cartes de l’indice')}</h2></div>
     <div class="list ix-list"><div class="ix-head" id="ixhead"><span class="ix-rk">#</span><span class="mid">${tr('Carte')}</span><span class="ix-yr">${tr('Année')}</span><span class="ix-part">${tr('Poids')}</span><span class="ix-spark"></span><span class="px">${tr('Cote')}</span></div>${I.vint.cards.map(ixRow).join('')}</div>`;
   } else if (idxTab === 'sets') {
@@ -7234,7 +7236,12 @@ const calmMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-mo
   }, true);
 })();
 let vtFrom = null;
-document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('a.tile'); vtFrom = t && !e.target.closest('.heart') ? t.querySelector('.cimg') : null; }, true);
+let vtRetour = null; // 13/12/2026 : la carte touchée (vignette + prix) qui grandit vers la fiche, et revient au retour
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('a[href^="#/carte/"]');
+  const im = t && !e.target.closest('.heart') ? t.querySelector('.cimg') : null;
+  vtFrom = im ? { im, px: t.querySelector('.px .num, .px b, .price, .tprice'), href: t.getAttribute('href') } : null;
+}, true);
 function pageEnter() { if (calmMotion()) return; app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); }
 window.addEventListener('hashchange', () => {
   const r = location.hash.split('?')[0]; navDepth = r === '#/' || r === '' || r === '#' ? 0 : Math.max(0, navDepth + (goingBack ? -1 : 1)); goingBack = false;
@@ -7242,11 +7249,29 @@ window.addEventListener('hashchange', () => {
   const changed = r !== lastRoute;
   const go = () => { render(); if (r !== lastRoute) { window.scrollTo(0, 0); lastRoute = r; } };
   const from = vtFrom; vtFrom = null;
-  if (from && document.body.contains(from) && document.startViewTransition && !calmMotion() && r.startsWith('#/carte/')) {
-    from.style.viewTransitionName = 'carte';
-    const vt = document.startViewTransition(() => { from.style.viewTransitionName = ''; go(); const f = document.querySelector('.fiche-img .cimg'); if (f) f.style.viewTransitionName = 'carte'; });
-    vt.finished.finally(() => { const f = document.querySelector('.fiche-img .cimg'); if (f) f.style.viewTransitionName = ''; });
-  } else { go(); if (changed && r !== '#/signaler') pageEnter(); }
+  const nomme = (el, n) => { if (el) el.style.viewTransitionName = n; return el; };
+  const ficheEls = () => [document.querySelector('.fiche-img .cimg'), document.querySelector('.fc-price .fc-v')];
+  const visible = el => { if (!el) return false; const b = el.getBoundingClientRect(); return b.bottom > 0 && b.top < innerHeight && b.width > 0; };
+  const peut = document.startViewTransition && !calmMotion();
+  if (peut && from && document.body.contains(from.im) && r.startsWith('#/carte/')) {
+    // Aller : la vignette touchée grandit jusqu'à la grande image, son prix glisse jusqu'à la cote
+    nomme(from.im, 'carte'); nomme(from.px, 'cote');
+    document.documentElement.classList.add('vt-fiche');
+    const vt = document.startViewTransition(() => { nomme(from.im, ''); nomme(from.px, ''); go(); const [f, v] = ficheEls(); nomme(f, 'carte'); if (from.px) nomme(v, 'cote'); });
+    vt.finished.finally(() => { ficheEls().forEach(el => nomme(el, '')); document.documentElement.classList.remove('vt-fiche'); });
+    vtRetour = { href: from.href, liste: lastRoute };
+  } else if (peut && vtRetour && r === vtRetour.liste && document.querySelector('.fiche-img .cimg')) {
+    // Retour : la grande image redescend à sa place dans la liste, si la ligne est à l'écran
+    const back = vtRetour; vtRetour = null; const [f, v] = ficheEls();
+    nomme(f, 'carte'); nomme(v, 'cote'); document.documentElement.classList.add('vt-fiche');
+    let cible = [];
+    const vt = document.startViewTransition(() => {
+      nomme(f, ''); nomme(v, ''); go();
+      const a = [...document.querySelectorAll('a[href^="#/carte/"]')].find(x => x.getAttribute('href') === back.href), im = a && a.querySelector('.cimg');
+      if (visible(im)) { cible = [nomme(im, 'carte'), nomme(a.querySelector('.px .num, .px b, .price, .tprice'), 'cote')]; }
+    });
+    vt.finished.finally(() => { cible.forEach(el => nomme(el, '')); document.documentElement.classList.remove('vt-fiche'); });
+  } else { if (!r.startsWith('#/carte/')) vtRetour = null; go(); if (changed && r !== '#/signaler') pageEnter(); }
 });
 
 (async function start() {

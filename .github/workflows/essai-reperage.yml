@@ -1,10 +1,8 @@
 name: Essai repérage de la carte (live)
 # Retrouver la carte dans une image de live (main, plastique) : ancienne recherche contre recherche affinée (10/12/2026).
 on:
-  pull_request:
-    paths:
-      - 'outils/essai_reperage.mjs'
-      - '.github/workflows/essai-reperage.yml'
+  # Lancé à la main seulement (essai)
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

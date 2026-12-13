@@ -1,8 +1,8 @@
 name: Essai Yu-Gi-Oh! Cardmarket
 # Vérifie, sur une PR qui touche la base Yu-Gi-Oh!, comment ses cartes se relient aux produits Cardmarket.
 on:
-  pull_request:
-    paths: ['outils/jeux_yugioh.py', 'outils/diag_ygo_cm.py', '.github/workflows/essai_ygo.yml']
+  # Lancé à la main seulement (essai)
+  workflow_dispatch:
 # Cette tâche ne fait que lire le dépôt
 permissions:
   contents: read
