@@ -1914,7 +1914,8 @@ function ctrCorrHero(N) {
 const ctrFacesVues = () => { const o = {}; for (const k of ['recto', 'verso']) { const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {}; if (f.img) o[k] = { img: f.img, L: f.L }; } return o; };
 function ctr3d() {
   if (!window.CallItAttente || !CallItAttente.vitrine || !CTR.img) return '';
-  return `<div class="ctr-3dw"><div class="ctr-vit" aria-label="${esc(F('Clique ou fais glisser pour la retourner'))}"></div><div class="small">${F('Clique ou fais glisser pour la retourner')}</div></div>`;
+  const t = F('Clique ou fais glisser pour la retourner, reste appuyé pour zoomer et inspecter'); // loupe : loupe-carte.js (13/12/2026)
+  return `<div class="ctr-3dw"><div class="ctr-vit" aria-label="${esc(t)}"></div><div class="small">${t}</div></div>`;
 }
 new MutationObserver(() => {
   const h = document.querySelector('.ctr-vit:empty'); if (!h || !window.CallItAttente || !matchMedia('(min-width: 900px)').matches) return;
