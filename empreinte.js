@@ -244,6 +244,14 @@
      même carte dans une autre langue) ont presque la même empreinte : elles restent groupées en tête (group), et c'est le texte lu
      (numéro, nom) qui choisit entre elles. Seuils mesurés sur des photos (outils/essai_empreintes.mjs). */
   const SURE_MAX = 64, SURE_GAP = 12, SAME = 14, MARGE = 0.05, BORDS_MIN = 0.7;
+  /* Même illustration (réimpression, autre langue) : empreintes à 14 près, ou dessin presque identique (≤ 10) et carte à 34 près.
+     Les cartes pleine illustration japonaises et occidentales ont le même dessin mais un texte placé autrement : Mega Skarmory ex
+     POR 106/088 et sa jumelle japonaise M3 099 sont à 30 (dessin 8). Mesuré sur 3 000 cartes de l'index (13/12/2026) : 1 190 paires
+     de réimpressions trouvées avant, 2 444 avec cette règle, et 7 paires de Pokémon différents (dresseurs à plusieurs Pokémon). */
+  // autreRegion : seulement entre une carte japonaise et une occidentale. Dans une même région, deux cartes à 22 au même dessin
+  // sont deux cartes différentes (M-Dracaufeu EX 13/106 et sa version dorée 107/106) : on garde la règle stricte.
+  const memeImage = (q, H, i, autreRegion) => { const p = parts(q, H, i), d = p[0] + p[1] + W_COL * p[2]; return d <= SAME || (!!autreRegion && p[0] <= 10 && d <= 34); };
+  const reg = c => (c && c.set && c.set.reg) || String(c && c.key || c || '').split(':')[0];
   const GRID_MAX = 40, GRID_GAP = 16; // carte trouvée par les cadres essayés (pas par le repérage) : plus strict
   async function match(src, opts = {}) {
     if (typeof CARDS === 'undefined' || typeof BYKEY === 'undefined' || jeu() === 'sport') return null;
@@ -279,8 +287,9 @@
     if (!list.length) return null;
     // Même dessin que la 1re (réimpression, autre langue) : distance entre leurs empreintes officielles
     const ref = Uint32Array.from(ix.H.subarray(list[0].i * 6, list[0].i * 6 + 6));
-    const group = list.filter(x => dist(ref, ix.H, x.i) <= SAME);
-    const other = list.find(x => dist(ref, ix.H, x.i) > SAME);
+    const r0 = reg(list[0].c), same = x => memeImage(ref, ix.H, x.i, reg(x.c) !== r0);
+    const group = list.filter(same);
+    const other = list.find(x => !same(x));
     const gap = other ? other.d - list[0].d : 99, grid = cp.how === 'grille';
     const sure = list[0].d <= (grid ? GRID_MAX : SURE_MAX) && gap >= (grid ? GRID_GAP : SURE_GAP);
     // Dessin vraiment loin de tout (rien de net, pas une carte) : il ne sert qu'à départager ce que le texte a trouvé
@@ -348,7 +357,8 @@
     const list = []; for (const [i, d] of near) for (const kk of ix.keysOf ? ix.keysOf[i] : [ix.keys[i]]) { const c = BYKEY.get(kk); if (c) list.push({ c, d, i }); }
     if (!list.length) return null;
     const ref = Uint32Array.from(ix.H.subarray(list[0].i * 6, list[0].i * 6 + 6));
-    const group = list.filter(x => dist(ref, ix.H, x.i) <= SAME), other = list.find(x => dist(ref, ix.H, x.i) > SAME);
+    const r0 = reg(list[0].c), same = x => memeImage(ref, ix.H, x.i, reg(x.c) !== r0);
+    const group = list.filter(same), other = list.find(x => !same(x));
     const gap = other ? other.d - list[0].d : 99, sure = list[0].d <= CH_MAX && gap >= CH_GAP;
     return { list, group: group.map(x => x.c), sure, weak: !sure, best: list[0].d, gap, how: 'cherche', essais: cands.length, ang: best.ang };
   }
@@ -363,7 +373,7 @@
     if (a === b) return true;
     const ix = IDXS.get(jeu()); if (!ix) return null;
     const i = rangDe(ix, a), j = rangDe(ix, b); if (i == null || j == null) return null;
-    return dist(Uint32Array.from(ix.H.subarray(i * 6, i * 6 + 6)), ix.H, j) <= SAME;
+    return memeImage(Uint32Array.from(ix.H.subarray(i * 6, i * 6 + 6)), ix.H, j, reg(a) !== reg(b));
   }
   window.CallItEmpreinte = Object.assign({}, CORE, { load, match, chercher, cardPixels, memeDessin, proche, SURE_MAX, SURE_GAP, SAME, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
 })(typeof self !== 'undefined' ? self : this);
