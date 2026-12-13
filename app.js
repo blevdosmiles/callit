@@ -6003,9 +6003,11 @@ function viewIndices() {
       return `<a class="line ix-line" href="#/carte/${encodeURIComponent(c.key)}"><span class="ix-rk">${i + 1}</span><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}</span></span>`
         + `<span class="ix-yr">${esc(year(c.set))}</span><span class="ix-part"><span class="ix-bar"><i style="width:${Math.min(100, v / top1 * 100).toFixed(1)}%"></i></span><span>${F('{0} % de l’indice', (part * 100).toLocaleString(LOCALE, { maximumFractionDigits: 1 }))}</span></span>`
         + `<span class="ix-spark" data-i="${i}"></span><span class="px"><b class="num">${eurC(v)}</b>${pct(idxCardCh(c))}</span></a>`; };
-    body = `<div class="pad"><div class="panel ix-panel"><div class="ix-txt"><div class="sub">${tr(nom)}</div><div class="num" style="font-weight:700;font-size:var(--t-prix);letter-spacing:-.03em">${eur(I.vint.v)}</div><div>${pct(I.vint.ch)} <span class="sub">${tr('sur 30 jours')}</span></div>
+    // 12/12/2026 (maquette validée) : bandeau sombre sur la nébuleuse, top 3 en éventail
+    const top3 = I.vint.cards.slice(0, 3);
+    body = `<div class="pad"><div class="panel ix-panel ix-sombre${PKM ? ' ix-vint' : ''}"><span class="aa-bg" aria-hidden="true"></span><div class="ix-txt"><h2 class="ix-nom">${tr(nom)}</h2><div class="num ix-val">${eur(I.vint.v)}</div><div>${pct(I.vint.ch)} <span class="sub">${tr('sur 30 jours')}</span></div>
     <div class="small" style="line-height:1.45">${tr(PKM ? 'Les 100 cartes vintage les plus chères, additionnées.' : 'Les 100 cartes les plus chères du jeu, additionnées.')}</div></div>
-    ${I.vint.cards[0] ? `<a class="ix-top" href="#/carte/${encodeURIComponent(I.vint.cards[0].key)}"><span class="ix-st"><span class="aa-bg"></span><span class="ix-big">${cimg(I.vint.cards[0], { big: true })}</span></span><span class="ix-topn">1. ${esc(cardName(I.vint.cards[0]))}</span></a>` : ''}<div class="ix-chart" id="ixhist"></div></div></div>
+    ${top3.length ? `<a class="ix-top" href="#/carte/${encodeURIComponent(top3[0].key)}"><span class="ix-fan">${[1, 0, 2].map(i => top3[i] ? `<span class="ix-f ix-f${i}">${cimg(top3[i], { big: i === 0, eager: true })}</span>` : '').join('')}</span><span class="ix-topn">1. ${esc(cardName(top3[0]))} · ${eurC(idxM(top3[0])[0])}</span></a>` : ''}<div class="ix-chart" id="ixhist"></div></div></div>
     <div class="sect"><h2 class="h2" style="font-family:var(--sans)">${tr('Les 100 cartes de l’indice')}</h2></div>
     <div class="list ix-list"><div class="ix-head" id="ixhead"><span class="ix-rk">#</span><span class="mid">${tr('Carte')}</span><span class="ix-yr">${tr('Année')}</span><span class="ix-part">${tr('Poids')}</span><span class="ix-spark"></span><span class="px">${tr('Cote')}</span></div>${I.vint.cards.map(ixRow).join('')}</div>`;
   } else if (idxTab === 'sets') {
@@ -7170,7 +7172,12 @@ function introEnter(d, avant) {
 }
 const calmMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 let vtFrom = null;
-document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('a.tile'); vtFrom = t && !e.target.closest('.heart') ? t.querySelector('.cimg') : null; }, true);
+let vtRetour = null; // 13/12/2026 : la carte touchée (vignette + prix) qui grandit vers la fiche, et revient au retour
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('a[href^="#/carte/"]');
+  const im = t && !e.target.closest('.heart') ? t.querySelector('.cimg') : null;
+  vtFrom = im ? { im, px: t.querySelector('.px .num, .px b, .price, .tprice'), href: t.getAttribute('href') } : null;
+}, true);
 function pageEnter() { if (calmMotion()) return; app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); }
 window.addEventListener('hashchange', () => {
   const r = location.hash.split('?')[0]; navDepth = r === '#/' || r === '' || r === '#' ? 0 : Math.max(0, navDepth + (goingBack ? -1 : 1)); goingBack = false;
@@ -7178,11 +7185,29 @@ window.addEventListener('hashchange', () => {
   const changed = r !== lastRoute;
   const go = () => { render(); if (r !== lastRoute) { window.scrollTo(0, 0); lastRoute = r; } };
   const from = vtFrom; vtFrom = null;
-  if (from && document.body.contains(from) && document.startViewTransition && !calmMotion() && r.startsWith('#/carte/')) {
-    from.style.viewTransitionName = 'carte';
-    const vt = document.startViewTransition(() => { from.style.viewTransitionName = ''; go(); const f = document.querySelector('.fiche-img .cimg'); if (f) f.style.viewTransitionName = 'carte'; });
-    vt.finished.finally(() => { const f = document.querySelector('.fiche-img .cimg'); if (f) f.style.viewTransitionName = ''; });
-  } else { go(); if (changed && r !== '#/signaler') pageEnter(); }
+  const nomme = (el, n) => { if (el) el.style.viewTransitionName = n; return el; };
+  const ficheEls = () => [document.querySelector('.fiche-img .cimg'), document.querySelector('.fc-price .fc-v')];
+  const visible = el => { if (!el) return false; const b = el.getBoundingClientRect(); return b.bottom > 0 && b.top < innerHeight && b.width > 0; };
+  const peut = document.startViewTransition && !calmMotion();
+  if (peut && from && document.body.contains(from.im) && r.startsWith('#/carte/')) {
+    // Aller : la vignette touchée grandit jusqu'à la grande image, son prix glisse jusqu'à la cote
+    nomme(from.im, 'carte'); nomme(from.px, 'cote');
+    document.documentElement.classList.add('vt-fiche');
+    const vt = document.startViewTransition(() => { nomme(from.im, ''); nomme(from.px, ''); go(); const [f, v] = ficheEls(); nomme(f, 'carte'); if (from.px) nomme(v, 'cote'); });
+    vt.finished.finally(() => { ficheEls().forEach(el => nomme(el, '')); document.documentElement.classList.remove('vt-fiche'); });
+    vtRetour = { href: from.href, liste: lastRoute };
+  } else if (peut && vtRetour && r === vtRetour.liste && document.querySelector('.fiche-img .cimg')) {
+    // Retour : la grande image redescend à sa place dans la liste, si la ligne est à l'écran
+    const back = vtRetour; vtRetour = null; const [f, v] = ficheEls();
+    nomme(f, 'carte'); nomme(v, 'cote'); document.documentElement.classList.add('vt-fiche');
+    let cible = [];
+    const vt = document.startViewTransition(() => {
+      nomme(f, ''); nomme(v, ''); go();
+      const a = [...document.querySelectorAll('a[href^="#/carte/"]')].find(x => x.getAttribute('href') === back.href), im = a && a.querySelector('.cimg');
+      if (visible(im)) { cible = [nomme(im, 'carte'), nomme(a.querySelector('.px .num, .px b, .price, .tprice'), 'cote')]; }
+    });
+    vt.finished.finally(() => { cible.forEach(el => nomme(el, '')); document.documentElement.classList.remove('vt-fiche'); });
+  } else { if (!r.startsWith('#/carte/')) vtRetour = null; go(); if (changed && r !== '#/signaler') pageEnter(); }
 });
 
 (async function start() {
