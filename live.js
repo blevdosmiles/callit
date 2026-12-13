@@ -1438,7 +1438,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       const Wp = im.naturalWidth || im.width, Hp = im.naturalHeight || im.height;
       const t = CallItTraits.chercher(im, [L[0] / 100 * Wp, L[4] / 100 * Hp, (L[3] - L[0]) / 100 * Wp, (L[7] - L[4]) / 100 * Hp], off);
       if (!t.traits.length) return { t, cats: [] };
-      const a = await askClaude(iaAuth(), CallItTraits.QUESTION, 1024, t.planche, []);
+      const a = await askClaude(iaAuth(), CallItTraits.QUESTION + (CallItTraits.mesures ? CallItTraits.mesures(t.traits) : ''), 1024, t.planche, []);
       return { t, cats: (a && Array.isArray(a.zones) ? a.zones : []).map(z => ({ n: +z.n, cat: ['pli', 'rayure', 'dessin', 'cheveu', 'doigt', 'autre'].includes(S2(z.cat)) ? S2(z.cat) : 'autre' })) };
     } catch (e) { return null; } // comparaison impossible (image officielle refusée, CORS…) : la lecture reste celle de l'IA
   }
@@ -1446,7 +1446,9 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
   function traitsAppliquer(j, L, res) {
     if (!res || !j || typeof j !== 'object') return null;
     const { t, cats } = res, lang = (typeof UI === 'string' && TRAIT_TXT.pli[UI]) ? UI : 'fr', vus = { pli: [], rayure: [] };
-    for (const c of cats) { const tr = t.traits.find(x => x.n === c.n); if (tr && vus[c.cat]) vus[c.cat].push(tr); }
+    // Règle fixe (Jérémie, 13/12/2026 : « un pli a une forme régulière ou du moins continue ») : un « pli » dont le trait
+    // ondule d'après la mesure du programme est compté comme un cheveu, quoi qu'en dise l'IA
+    for (const c of cats) { const tr = t.traits.find(x => x.n === c.n); if (c.cat === 'pli' && tr && tr.ond > (CallItTraits.ONDULE || 2.5)) c.cat = 'cheveu'; if (tr && vus[c.cat]) vus[c.cat].push(tr); }
     const place = tr => ({ x: L[0] + tr.x * (L[3] - L[0]) / 100, y: L[4] + tr.y * (L[7] - L[4]) / 100, taille: Math.max(2, tr.l * (L[3] - L[0]) / 200) });
     const ajoute = cat => vus[cat].forEach(tr => {
       (j.defauts = Array.isArray(j.defauts) ? j.defauts : []).unshift(TRAIT_TXT[cat][lang]);
@@ -1541,7 +1543,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      (28/11/2026). Des contours déplacés de plus de 1,5 % (carte mal trouvée, corrigée) relancent la lecture. La langue n'entre
      pas dans la clé : les constats courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de
      l'analyse : les anciennes réponses ne reviennent plus. */
-  const LU_V = '2026-12-13-traits-officielle', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
+  const LU_V = '2026-12-13-traits-forme', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
   async function cleLu(url, side, carte) {
     try {
       if (typeof url !== 'string' || !url.startsWith('data:') || !window.crypto || !crypto.subtle) return null;

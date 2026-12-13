@@ -142,10 +142,33 @@
       let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
       for (const i of pts) { const x = i % W - mx, y = Math.floor(i / W) - my, a = x * ux + y * uy, b = -x * uy + y * ux; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); }
       const L = a1 - a0 + 1, Lg = b1 - b0 + 1, deg = Math.abs(ang * 180 / Math.PI) % 90, droit = Math.min(deg, 90 - deg) < 4 && Lg < 16;
-      if (L >= 0.035 * W && L / Lg >= 4 && !droit) out.push({ L, x: mx, y: my });
+      if (!(L >= 0.035 * W && L / Lg >= 4 && !droit)) continue;
+      // Forme (règle de Jérémie, 13/12/2026 : un pli est régulier et continu) : le long du trait, par tranches de 8 px, on
+      // relève le milieu et l'épaisseur. ond = écart moyen (px à 1 000 de large) du milieu à une courbe douce (parabole) :
+      // un pli droit ou en arc reste près de 0-2, un cheveu qui ondule s'en écarte. ep = variation de l'épaisseur.
+      const nb = Math.max(2, Math.ceil(L / 8)), cb = new Float32Array(nb), lo = new Float32Array(nb).fill(1e9), hi = new Float32Array(nb).fill(-1e9), nn = new Uint16Array(nb);
+      let bord = 1e9;
+      for (const i of pts) {
+        const X = i % W, Y = Math.floor(i / W), x = X - mx, y = Y - my, a = x * ux + y * uy, b = -x * uy + y * ux, k = Math.min(nb - 1, Math.floor((a - a0) / 8));
+        cb[k] += b; nn[k]++; lo[k] = Math.min(lo[k], b); hi[k] = Math.max(hi[k], b); bord = Math.min(bord, X, Y, W - 1 - X, H - 1 - Y);
+      }
+      const ka = [], kb = [], ke = [];
+      for (let k = 0; k < nb; k++) if (nn[k]) { ka.push(k); kb.push(cb[k] / nn[k]); ke.push(hi[k] - lo[k] + 1); }
+      let ond = 0, ep = 0;
+      if (ka.length >= 4) {
+        // parabole b = c0 + c1 k + c2 k² par moindres carrés (équations normales 3 × 3)
+        const S = [0, 0, 0, 0, 0], T = [0, 0, 0];
+        ka.forEach((k, j) => { let q = 1; for (let e = 0; e < 5; e++) { S[e] += q; if (e < 3) T[e] += q * kb[j]; q *= k; } });
+        const M = [[S[0], S[1], S[2], T[0]], [S[1], S[2], S[3], T[1]], [S[2], S[3], S[4], T[2]]];
+        for (let c = 0; c < 3; c++) { let r = c; for (let q = c + 1; q < 3; q++) if (Math.abs(M[q][c]) > Math.abs(M[r][c])) r = q; [M[c], M[r]] = [M[r], M[c]]; for (let q = 0; q < 3; q++) if (q !== c && M[c][c]) { const f = M[q][c] / M[c][c]; for (let e = c; e < 4; e++) M[q][e] -= f * M[c][e]; } }
+        const C = M.map((row, c) => row[c] ? row[3] / row[c] : 0);
+        ka.forEach((k, j) => { ond += Math.abs(kb[j] - (C[0] + C[1] * k + C[2] * k * k)); }); ond /= ka.length;
+        const me = ke.reduce((t, v) => t + v, 0) / ke.length; ep = Math.sqrt(ke.reduce((t, v) => t + (v - me) ** 2, 0) / ke.length) / me;
+      }
+      out.push({ L, x: mx, y: my, ond, ep, bord });
     }
     out.sort((a, b) => b.L - a.L);
-    const traits = out.slice(0, 8).map((t, i) => ({ n: i + 1, x: +(100 * t.x / W).toFixed(1), y: +(100 * t.y / H).toFixed(1), l: +(100 * t.L / W).toFixed(1), px: t }));
+    const traits = out.slice(0, 8).map((t, i) => ({ n: i + 1, x: +(100 * t.x / W).toFixed(1), y: +(100 * t.y / H).toFixed(1), l: +(100 * t.L / W).toFixed(1), ond: +t.ond.toFixed(1), ep: +t.ep.toFixed(2), bord: +(100 * t.bord / W).toFixed(1), px: t }));
     if (!traits.length) return { traits: [], planche: null, recalage: p, net: +net.toFixed(2) };
     // Planche : 2 paires par rangée, photo recalée à gauche, officielle à droite, numérotées
     const T = 260, pc = document.createElement('canvas'), rows = Math.ceil(traits.length / 2);
@@ -176,5 +199,10 @@ Pour chaque paire, réponds par une seule catégorie :
 - "autre" : reflet, flou, ombre (contour doux, forme trop régulière, souvent celle de la main ou du téléphone), salissure, ou zone où les deux images ne montrent pas la même chose.
 Regarde d'abord la forme du trait sur la photo (régulière ou ondulée, où il commence et finit), puis choisis. Ne réponds pas « à vérifier ». Réponds uniquement en JSON : {"zones":[{"n":1,"cat":"pli|rayure|dessin|cheveu|doigt|autre","pourquoi":"8 mots maximum"}]}`;
 
-  window.CallItTraits = { chercher, QUESTION };
+  // Seuil de forme : au-delà de 2,5 px d'écart moyen à une courbe douce, le trait ondule (Gengar plié : 0,3 à 0,5)
+  const ONDULE = 2.5;
+  // Les mesures du programme, données à l'IA avec la planche : elle n'a pas à deviner la forme ni le bord
+  const mesures = traits => '\nMesures du programme (fiables) :\n' + traits.map(t => `- trait ${t.n} : forme ${t.ond > ONDULE ? 'ondulée' : 'régulière'}, épaisseur ${t.ep > 0.5 ? 'qui varie' : 'à peu près constante'}, ${t.bord < 3 ? 'touche un bord de la carte' : 'ne touche aucun bord'}.`).join('\n');
+
+  window.CallItTraits = { chercher, QUESTION, mesures, ONDULE };
 })();
