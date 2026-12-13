@@ -493,7 +493,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const ph = photosDe(p), titre = p.carte ? [p.carte.nom, p.carte.info].filter(Boolean).join(' · ') : '';
     const sous = p.kind === 'salle' ? tr(QUOI.salle) : titre || tr(QUOI[p.kind] || '');
     const moi = me && p.user_id === me.id;
-    const tete = `<div class="so-who">${av(p.user_id, p.pseudo)}<a class="grow so-lien" href="#/salles/u/${p.user_id}"><span class="so-name">${esc(p.pseudo)}</span><span class="small">${esc(sous)} · ${quand(p.cree)}${p.jeu && p.kind !== 'salle' ? ' · ' + esc(nomJeu(p.jeu)) : ''}</span></a>${moi ? '' : p.suivi ? '' : `<button class="btn small" data-so="suivre" data-u="${p.user_id}">${tr('Suivre')}</button>`}<button class="iconbtn so-plus" data-so="plus" data-id="${p.id}" aria-label="${tr('Plus')}">⋯</button></div>`;
+    const tete = `<div class="so-who">${av(p.user_id, p.pseudo)}<a class="grow so-lien" href="#/salles/u/${p.user_id}"><span class="so-name">${esc(p.pseudo)}</span><span class="small">${esc(sous)} · ${quand(p.cree)}${p.jeu && p.kind !== 'salle' ? ' · ' + esc(nomJeu(p.jeu)) : ''}</span></a>${moi || p.suivi || location.hash.startsWith('#/salles/u/' + p.user_id) ? '' : `<button class="btn small" data-so="suivre" data-u="${p.user_id}">${tr('Suivre')}</button>`}<button class="iconbtn so-plus" data-so="plus" data-id="${p.id}" aria-label="${tr('Plus')}">⋯</button></div>`;
     let corps = '';
     if (p.kind === 'salle') {
       const v = PHOTO_URL(p.vignette);
@@ -621,7 +621,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     // Abonnés l'un de l'autre (13/12/2026) : « Te suit aussi » et le bouton « Écrire » à côté de « Abonné »
     const sousNom = !moi && !o.lien && x.suitMoi ? `<span class="so-hero-rang">${tr('Te suit aussi')}</span>` : '';
     const acts = mutuel ? `<div class="so-hero-acts">${suivre}<a class="so-hero-suivre so-hero-ecrire" href="#/salles/m/${esc(uid)}">${BULLE}${tr('Écrire')}</a></div>` : '';
-    const corps = `<div class="aa-bg" aria-hidden="true"></div><div class="so-hero-in"><span class="so-hero-av">${avatar}</span><div class="so-hero-id"><b class="so-hero-nom">${esc(x.pseudo)}</b>${sousNom}</div>${mutuel ? '' : suivre}${chev}</div>${acts}${stats}`;
+    const corps = `<div class="aa-bg" aria-hidden="true"></div><div class="so-hero-in"><span class="so-hero-av">${avatar}</span><div class="so-hero-id"><b class="so-hero-nom${String(x.pseudo || '').length > 16 ? ' tres-long' : String(x.pseudo || '').length > 9 ? ' long' : ''}">${esc(x.pseudo).replace(/([_.\-])/g, '$1<wbr>')}</b>${sousNom}</div>${mutuel ? '' : suivre}${chev}</div>${acts}${stats}`;
     const k = uid + '|' + (a ? a.i : '');
     return o.lien ? `<a class="so-hero" href="#/salles/moi" data-neb="${esc(k)}">${corps}</a>` : `<div class="so-hero" data-neb="${esc(k)}">${corps}</div>`;
   }
@@ -705,7 +705,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     else if (!fil.posts.length && V.onglet === 'moi') liste = `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`;
     else if (!fil.posts.length) liste = `<div class="so-vide"><p>${V.onglet === 'abos' ? tr('Tu ne suis encore personne. Touche « Suivre » sur une publication.') : V.onglet === 'moi' ? tr('Tu n’as encore rien publié.') : tr('Rien pour l’instant. Sois le premier à publier !')}</p><button class="btn primary" data-so="publier">+ ${tr('Publier')}</button></div>`;
     else liste = fil.posts.map(p => carteSure(p)).join('') + (fil.fin ? '' : `<button class="btn so-plus-btn" data-so="encore">${fil.charge ? tr('Chargement…') : tr('Voir plus')}</button>`);
-    const accueil = load('slAccueilVu', false) ? '' : `<div class="so-blk so-accueil"><div class="so-accueil-h"><b class="grow">${tr('Bienvenue dans le Social')}</b><button class="iconbtn so-plus" data-so="accueilvu" aria-label="${tr('Fermer')}">✕</button></div><p class="small" style="margin:4px 0 0">${tr('Montre tes cartes, demande aux autres si elles valent le grading, vote sur les leurs et visite leurs salles 3D.')}</p></div>`;
+    const accueil = load('slAccueilVu', false) ? '' : `<div class="so-blk so-accueil"><div class="so-accueil-h"><b class="grow">${tr('Bienvenue dans le Social')}</b><button class="iconbtn so-plus" data-so="accueilvu" aria-label="${tr('Fermer')}">✕</button></div><p class="small" style="margin:4px 0 0">${tr('Montre tes cartes, demande aux autres si elles valent le grading, vote sur les leurs et visite leurs salles 3D.')}</p><div class="so-acc-l"><span><b>1</b>${tr('Vote sur une carte')}</span><span><b>2</b>${tr('Suis un collectionneur')}</span><span><b>3</b>${tr('Publie la tienne')}</span></div><button type="button" class="btn primary small so-acc-go" data-so="publier">+ ${tr('Publier ma première carte')}</button></div>`;
     const moiTete = V.onglet === 'moi' ? blocMoi() : '';
     return `<div class="so">${tete}${ch}<div class="so-feed">${V.onglet === 'moi' ? '' : accueil}${moiTete}${liste}</div></div>${tabs('salles')}`;
   }
@@ -830,7 +830,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     // Son propre profil sans pseudo (04/12/2026) : proposer d'en choisir un au lieu de « n'existe plus »
     if (!x.pseudo && moi) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Choisis un pseudo pour avoir ton profil : tes publications, tes abonnés et ton score « Bon œil ». Les autres ne voient que ton pseudo.')}</p><button class="btn primary" data-so="monpseudo">${tr('Choisir mon pseudo')}</button></div></div>`;
     if (!x.pseudo) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Ce profil n’existe plus ou n’est pas visible.')}</p><a class="btn small primary" href="#/salles">${tr('Voir le fil')}</a></div></div>${tabs('salles')}`;
-    const prefs = moi ? blocPokemon() + blocPrefs() : blocGouts(x.gouts) + blocClasseurs(x) + blocPrefAutre(x.gouts);
+    const prefs = moi ? blocPokemon() + blocPrefs() : blocVitrineP(x) + blocGouts(x.gouts) + blocClasseurs(x) + blocPrefAutre(x.gouts);
     const salle = x.salle ? `<a class="so-blk row" href="#/salle/v/${uid}"><span class="grow"><b>${moi ? tr('Ma salle 3D') : tr('Sa salle 3D')}</b></span><span class="btn small">${tr('Visiter')}</span></a>` : '';
     const pubs = (x.posts || []).map(p => carteSure(p)).join('');
     return `<div class="so">${tete}<div class="so-feed">${heroProfil(uid, x)}${prefs}${salle}<section class="so-sec"><div class="so-sec-h"><h2>${moi ? tr('Mes publications') : tr('Publications')}</h2></div>${pubs || `<div class="so-vide small">${moi ? tr('Tes publications s’afficheront ici.') : tr('Rien de publié pour l’instant.')}</div>`}</section></div></div>`;
@@ -849,7 +849,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   function ecranMoi() {
     const invite = `<div class="so-blk so-invite"><div class="so-invite-h"><span class="so-av g so-invite-av" aria-hidden="true">?</span><span class="grow"><b>${tr('Ton espace')}</b><span class="small">${tr('Ta collection est gardée sur cet appareil. Avec un compte gratuit, tu la retrouves partout et tu as ton profil.')}</span></span></div>
       <div class="row" style="gap:14px"><a class="btn primary" href="#/reglages?compte=creer">${tr('Créer mon compte')}</a><a class="linkbtn" href="#/reglages?compte=connecter">${tr('Me connecter')}</a></div></div>`;
-    return `<div class="so">${teteMoi()}<div class="so-feed">${invite}${blocMesCartes()}${blocPreferes()}</div></div>${tabs('salles/moi')}`;
+    return `<div class="so">${teteMoi()}<div class="so-feed">${invite}${window.CallItDepart ? CallItDepart.bloc({ cls: 'dp-so' }) : ''}${blocMesCartes()}${blocPreferes()}</div></div>${tabs('salles/moi')}`;
   }
   function ecranModeration() {
     const x = cache.get('mod');
@@ -921,6 +921,18 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     return L.length || pied ? `<div class="so-blk so-gx">${L.join('')}${pied}</div>` : '';
   }
   // Classeurs publiés dans le Social (PR #413) : couverture = 1re photo, vers la publication
+  // Vitrine du profil (13/12/2026, revue des écrans : profil « plat ») : ses 3 cartes publiées les plus cotées, encadrées sur la nébuleuse
+  function blocVitrineP(x) {
+    const vu = new Set(), l = [];
+    for (const p of x.posts || []) {
+      const k = p.carte && p.carte.cle, c = k && (!p.jeu || p.jeu === GAME) ? BYKEY.get(k) : null;
+      if (c && !vu.has(k)) { vu.add(k); l.push(c); }
+    }
+    if (!l.length) return '';
+    l.sort((a, b) => (price(b) || 0) - (price(a) || 0));
+    const cases = l.slice(0, 3).map(c => `<a class="so-vitp-c" href="#/carte/${encodeURIComponent(c.key)}"><span class="so-vitp-cadre">${cimg(c)}</span><span class="so-vitp-n">${esc(cardName(c))}</span>${price(c) ? `<span class="so-vitp-p">${eurC(price(c))}</span>` : ''}</a>`).join('');
+    return `<section class="so-vitp"><h2>${tr('Ses plus belles cartes')}</h2><div class="so-vitp-l n${Math.min(3, l.length)}">${cases}</div></section>`;
+  }
   function blocClasseurs(x, moi) {
     const l = (x.posts || []).filter(p => p.kind === 'classeur' && p.carte && PHOTO_URL(p.carte.photos[0])); if (!l.length) return '';
     return `<section class="so-sec"><div class="so-sec-h"><h2>${moi ? tr('Mes classeurs') : tr('Ses classeurs')}</h2><span class="so-sec-n">${l.length}</span></div>

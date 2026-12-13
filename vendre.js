@@ -254,7 +254,7 @@
   function view(c) {
     const top = `<div class="top">${backBtn()}<h1 class="title">${F('Vendre ma carte')}</h1></div>`;
 
-    if (!c) return `${top}${impasse(F('Choisis la carte à vendre dans ta collection.'), [['#/collection', 'Voir ma collection']])}`;
+    if (!c) return `${top}${videRiche({ titre: F('Vends ta carte au bon prix'), texte: F('Choisis la carte dans ta collection : on te prépare le prix conseillé, le texte de l’annonce et les sites où la vendre dans ton pays.'), actions: [['#/collection', F('Choisir dans ma collection'), true]] })}`;
     if (!V.lang || !(c.langs || []).includes(V.lang)) V.lang = (c.langs && c.langs[0]) || null;
     if (!['ebay', 'fb', 'vinted', 'autre'].includes(V.where) && !paList().includes(V.where)) V.where = 'ebay';
     if (V.where !== 'ebay') V.fmt = 'fixe';

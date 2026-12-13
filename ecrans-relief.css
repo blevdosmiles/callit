@@ -1,0 +1,88 @@
+/* Écran vide « avec relief » (13/12/2026) : trois cartes en éventail sur la nébuleuse, puis titre, phrase, un bouton vert */
+.vr { margin-top: 14px; border-radius: var(--r-m); overflow: hidden; background: var(--surface); box-shadow: 0 1px 0 var(--line); }
+.vr-art { position: relative; height: 168px; background: #0d0b1e url(pages-nebuleuse.webp) center / cover; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.vr-cartes { position: relative; width: 210px; height: 140px; }
+.vr-c { position: absolute; top: 14px; left: 50%; width: 84px; margin-left: -42px; border-radius: 6px; box-shadow: 0 14px 26px -10px rgba(0, 0, 0, .7); transform-origin: 50% 120%; animation: vr-entre .5s cubic-bezier(.2, .9, .3, 1.15) both; }
+.vr-c .cimg { border-radius: 6px; overflow: hidden; aspect-ratio: 63 / 88; }
+.vr-c .cimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vr-c .cimg .ph { font-size: 9px; }
+.vr-c0 { --r: -13deg; --x: -58px; z-index: 1; animation-delay: .05s; }
+.vr-c1 { --r: 0deg; --x: 0px; top: 4px; z-index: 2; animation-delay: .12s; }
+.vr-c2 { --r: 13deg; --x: 58px; z-index: 1; animation-delay: .19s; }
+.vr-c { transform: translateX(var(--x)) rotate(var(--r)); }
+@keyframes vr-entre { from { opacity: 0; transform: translateX(0) translateY(18px) rotate(0deg) scale(.9); } }
+.vr-pic { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .25); }
+.vr-tx { padding: 18px 18px 20px; display: flex; flex-direction: column; gap: 8px; }
+.vr-t { margin: 0; font-family: var(--serif); font-size: var(--t-l); font-weight: 600; line-height: 1.2; }
+.vr-p { margin: 0; font-size: var(--t-m); color: var(--text2); line-height: 1.45; }
+.vr-pts { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 6px; font-size: var(--t-s); color: var(--text2); }
+.vr-pts li { display: flex; gap: 8px; align-items: center; }
+.vr-pts svg { color: var(--gain); flex: none; }
+.vr-acts { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 6px; }
+.vr-acts .btn { flex: none; }
+@media (min-width: 900px) { .vr { display: grid; grid-template-columns: 300px 1fr; max-width: 760px; } .vr-art { height: auto; min-height: 220px; } .vr-tx { justify-content: center; padding: 24px 28px; } }
+@media (prefers-reduced-motion: reduce) { .vr-c { animation: none; } }
+
+/* « Pour bien commencer » (13/12/2026) : trois premiers pas à cocher */
+.dp { margin-top: 14px; background: var(--surface); border-radius: var(--r-m); padding: 14px 14px 6px; box-shadow: 0 1px 0 var(--line); transition: opacity .2s, transform .2s; }
+.dp.dp-sort { opacity: 0; transform: translateY(-6px); }
+.dp-h { display: flex; align-items: center; gap: 10px; }
+.dp-h h2 { margin: 0; font-family: var(--serif); font-size: var(--t-l); font-weight: 600; }
+.dp-c { font-size: var(--t-s); color: var(--muted2); }
+.dp-x { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--soft); color: var(--muted); font-size: 13px; cursor: pointer; }
+.dp-bar { height: 4px; border-radius: 4px; background: var(--soft); margin: 10px 0 4px; overflow: hidden; }
+.dp-bar i { display: block; height: 100%; background: var(--gain); border-radius: 4px; transition: width .4s ease-out; }
+.dp-l { display: flex; align-items: center; gap: 12px; padding: 10px 0; color: inherit; text-decoration: none; border-top: 1px solid var(--line-soft); }
+.dp-l:first-of-type { border-top: 0; }
+.dp-l .grow { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.dp-l b { font-size: var(--t-m); font-weight: 600; }
+.dp-n { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: var(--t-s); font-weight: 700; background: var(--soft); color: var(--muted); }
+.dp-l.cur .dp-n { background: var(--gain); color: #fff; }
+.dp-l.ok .dp-n { background: color-mix(in srgb, var(--gain) 14%, transparent); color: var(--gain); }
+.dp-l.ok b { color: var(--muted2); font-weight: 500; text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted2) 50%, transparent); }
+.dp-go { color: var(--muted2); font-size: 22px; line-height: 1; }
+.dp-l:not(.ok):active { transform: scale(.99); }
+@media (min-width: 900px) { .dp { max-width: 640px; } }
+.dp-so { margin-top: 0; }
+.dp-l .grow { flex: 1; }
+
+/* En voyage sans ville (13/12/2026) : des villes à toucher au lieu d'un écran vide */
+.vy-idees { margin-top: 14px; }
+.vy-idees-t { margin: 0 0 10px; font-size: var(--t-m); color: var(--text2); line-height: 1.45; }
+.vy-idees .chip svg { width: 14px; height: 14px; vertical-align: -2px; }
+
+/* Mesurer le centrage, avant la photo (13/12/2026) : un exemple dessiné de la bonne photo au lieu d'un paragraphe gris */
+.ctr-ex { display: flex; gap: 16px; align-items: center; background: var(--surface); border-radius: var(--r-m); padding: 14px; box-shadow: 0 1px 0 var(--line); }
+.ctr-ex-art { flex: none; width: 108px; padding: 12px; border-radius: 14px; background: #0d0b1e url(pages-nebuleuse.webp) center / cover; }
+.ctr-ex-svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 8px 12px rgba(0,0,0,.5)); }
+.ctr-ex-tx { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ctr-ex-tx b { font-family: var(--serif); font-size: var(--t-l); font-weight: 600; }
+.ctr-ex-tx ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: var(--t-s); color: var(--text2); line-height: 1.4; }
+.ctr-ex-tx .small { color: var(--muted2); }
+
+/* Social, carte de bienvenue (13/12/2026) : trois pas et un bouton */
+.so-accueil { background: linear-gradient(rgba(10,9,14,.5), rgba(10,9,14,.62)), #0d0b1e url(pages-nebuleuse.webp) center / cover; color: #f4f2ee; border: 0 !important; }
+.so-accueil .small { color: rgba(244,242,238,.85); }
+.so-accueil .so-plus { background: rgba(255,255,255,.14); color: #f4f2ee; }
+.so-acc-l { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.so-acc-l span { display: flex; flex-direction: column; gap: 6px; font-size: var(--t-s); font-weight: 600; line-height: 1.25; padding: 10px; border-radius: 12px; background: rgba(10,9,14,.4); }
+.so-acc-l b { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #f4f2ee; color: #17141f; font-size: 12px; }
+.so-acc-go { align-self: flex-start; }
+
+/* Onglets qui glissent (onglets.js, 13/12/2026) */
+.og-row > * { position: relative; z-index: 1; }
+.og-row > .og-ghost { position: absolute; z-index: 0; pointer-events: none; }
+.og-cache { background: transparent !important; }
+
+/* Blocs dépliables (13/12/2026) : ils s'ouvrent et se ferment en douceur au lieu de faire sauter la page
+   (navigateurs récents ; ailleurs, ouverture immédiate comme avant) */
+@media (prefers-reduced-motion: no-preference) {
+  :root { interpolate-size: allow-keywords; }
+  details::details-content { height: 0; overflow: clip; transition: height .25s ease-out, content-visibility .25s allow-discrete; }
+  details[open]::details-content { height: auto; }
+}
+
+/* Chargement trop long (attente-max.js, 13/12/2026) */
+.att-lent { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.att-lent > span { flex: 1 1 180px; }
+.att-lent .btn { flex: none; }

@@ -97,7 +97,8 @@
     const head = `<div class="top"><h1 class="title">${esc(T('Ma collection'))}</h1></div>${colTabs('classeurs')}`;
     const salle = window.CallItSalle && CallItSalle.dispo() ? `<a class="mc-salle small" href="#/salle">${esc(T('Aussi dans ta salle 3D'))}</a>` : '';
     if (!collection.length && !liste.length && !wish.items.length) {
-      return head + `<div class="pad"><div class="note impasse"><span>${esc(T('Ajoute des cartes à ta collection pour faire tes classeurs.'))}</span><a class="btn small primary" href="#/scanner">${esc(T('Scanner'))}</a></div></div>` + tabs('collection');
+      return head + videRiche({ titre: esc(T('Range tes cartes en classeurs')), texte: esc(T('Choisis un format (2×2, 3×3, 4×3), une couleur, et place tes cartes page par page, comme dans un vrai classeur.')),
+        actions: [['#/scanner', esc(T('Scanner ma première carte')), true], ['#/recherche', esc(T('Chercher une carte'))]] }) + tabs('collection');
     }
     const scan = liste.length < MAX && PKM && window.CallItScanAlbum && CallItScanAlbum.classeur ? `<button type="button" class="btn primary" data-mc="scan-nouveau">${esc(T('Scanner un classeur'))}</button>` : '';
     const nouveau = liste.length < MAX ? `${scan}<a class="btn${scan ? '' : ' primary'}" href="#/classeurs/nouveau">+ ${esc(T('Nouveau classeur'))}</a>` : `<span class="small">${esc(T('21 classeurs au plus.'))}</span>`;

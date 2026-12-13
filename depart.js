@@ -1,0 +1,40 @@
+/* CallIt! · « Pour bien commencer » (13/12/2026, revue des écrans : « qu'on sache toujours quoi faire en arrivant »).
+   Trois premiers pas à cocher, sur l'accueil (après la fenêtre de la première visite) et dans Profil :
+   ajouter sa première carte, mesurer une carte, choisir ses préférés. Le bloc disparaît quand tout est fait ou si on le ferme.
+   Rien ne quitte l'appareil : tout est dans localStorage (callit.v1.depart). */
+(() => {
+  const K = 'depart';
+  const etat = () => load(K, {});
+  const marque = k => { const e = etat(); if (!e[k]) { e[k] = Date.now(); save(K, e); } };
+  const favs = () => { const f = load('favs', {}); return Array.isArray(f.pkm) && f.pkm.length > 0; };
+  // « Mesurer une carte » : le centrage lancé depuis Scanner une carte, ou l'écran À grader ouvert avec une mesure
+  window.addEventListener('load', () => {
+    const avant = window.CallItEtape;
+    window.CallItEtape = function (nom) { if (/^parcours\/(3-mesurer|4-lancer)/.test(nom)) marque('mesure'); return avant && avant.apply(this, arguments); };
+  });
+  window.addEventListener('hashchange', () => { if (/^#\/(a-grader|ma-carte)/.test(location.hash) && document.querySelector('.ag-sub, .mc-etat')) marque('mesure'); });
+  function pas() {
+    const e = etat();
+    return [
+      ['carte', tr('Ajouter ma première carte'), tr('Une photo, et tu vois sa cote'), '#/scanner', collection.length > 0],
+      ['mesure', tr('Mesurer une carte'), tr('Centrage et état, pour savoir si elle vaut le grading'), '#/scanner', !!e.mesure],
+      ['prefs', tr('Choisir mes Pokémon préférés'), tr('Leurs cartes et leurs enchères d’abord'), '#/preferes', !PKM || favs()]
+    ];
+  }
+  function bloc(o = {}) {
+    if (load('departFerme', false)) return '';
+    if (o.accueil) { try { if (!localStorage.getItem('callit.v1.scanpop')) return ''; } catch (e) { return ''; } }
+    const l = pas(), faits = l.filter(x => x[4]).length;
+    if (faits === l.length) return '';
+    const suivant = l.find(x => !x[4]);
+    const lignes = l.map(([k, t, s, h, ok]) => ok
+      ? `<div class="dp-l ok"><span class="dp-n">${icon('check', 14)}</span><span class="grow"><b>${t}</b></span></div>`
+      : `<a class="dp-l${k === suivant[0] ? ' cur' : ''}" href="${h}"><span class="dp-n">${l.findIndex(x => x[0] === k) + 1}</span><span class="grow"><b>${t}</b><span class="small">${s}</span></span><span class="dp-go" aria-hidden="true">›</span></a>`).join('');
+    return `<section class="dp${o.cls ? ' ' + o.cls : ''}" aria-label="${tr('Pour bien commencer')}"><div class="dp-h"><h2 class="grow">${tr('Pour bien commencer')}</h2><span class="dp-c">${F('{0} sur {1}', faits, l.length)}</span><button type="button" class="dp-x" data-act="departferme" aria-label="${tr('Masquer')}">✕</button></div><div class="dp-bar"><i style="width:${Math.round(faits / l.length * 100)}%"></i></div>${lignes}</section>`;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-act="departferme"]'); if (!b) return;
+    save('departFerme', true); const s = b.closest('.dp'); if (s) { s.classList.add('dp-sort'); setTimeout(() => s.remove(), 200); }
+  });
+  window.CallItDepart = { bloc, marque };
+})();
