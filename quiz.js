@@ -299,7 +299,7 @@
     "On sent que t’as révisé.",
     "Échauffement réussi.",
     "Ça démarre fort.",
-    "Joli, on sent le collectionneur.",
+    "Joli, ça sent la collection bien rangée.",
     "Pas mal pour un début.",
     "Toi, tu connais tes classiques.",
     "Ça part bien, garde le rythme.",
@@ -308,7 +308,7 @@
     "okRetour": [
     "Voilà, c’est mieux.",
     "Ah, te revoilà.",
-    "Tu t’es réveillé.",
+    "Ah, le réveil a sonné.",
     "Ça va mieux comme ça.",
     "Le retour du boss.",
     "On respire.",
@@ -323,7 +323,7 @@
     "Tu dors avec tes classeurs ?",
     "Même pas besoin de la loupe.",
     "Tu connais ton sujet.",
-    "On sent l’habitué.",
+    "On sent l’habitude.",
     "Ça enchaîne.",
     "Rien ne t’arrête.",
     "Propre, comme une carte sous sleeve.",
@@ -342,7 +342,7 @@
     "Niveau gradé 10."
     ],
     "ok4": [
-    "Tu es tellement chaud que quand tu cliques sur une bonne réponse, ça me brûle.",
+    "Tu es tellement en feu que quand tu cliques sur une bonne réponse, ça me brûle.",
     "{0} d’affilée. Laisse un peu de cartes aux autres.",
     "{0} de suite. Je vais vérifier tes poches.",
     "Arrête, tu vas casser le quiz.",
@@ -377,14 +377,14 @@
     ],
     "koChute": [
     "Aïe.",
-    "Tu étais si bien parti…",
+    "C’était si bien parti…",
     "Même un PSA 1 a ses fans.",
     "Celle-là n’était pas dans ton classeur.",
-    "Ça arrive aux meilleurs.",
+    "Ça arrive même aux légendes.",
     "Petite rayure sur le score.",
     "La série s’arrête là.",
     "Celle-là, tu ne l’as pas vue venir.",
-    "Un peu trop confiant ?",
+    "Un peu trop de confiance ?",
     "On dira que c’était un test."
     ],
     "ko2": [
@@ -400,7 +400,7 @@
     "Respire, ça va revenir."
     ],
     "ko3": [
-    "T’es sûr que tu y connais quelque chose à {1} ?",
+    "Tu y connais vraiment quelque chose à {1} ?",
     "On va dire que tu fais exprès.",
     "{0} d’affilée. Tu joues les yeux fermés ?",
     "Tu as prêté ton téléphone à ton petit frère ?",
@@ -670,12 +670,17 @@
     const d = defiDuJour();
     // Image du défi (13/12/2026, Jérémie : « l'image ne donne pas du tout envie de cliquer ») : bandeau nébuleuse en haut du bloc
     const vr = typeof vrCartes === 'function' ? vrCartes(GAME.length * 31 + 7) : [];
-    const DOSQ = `<span class="qz-dq" aria-hidden="true"><b>?</b></span>`;
-    const opt = load('maqDefi', 'a');
+    // Aperçu d'une question (son choix du 13/12) : une vraie carte au bas caché et les réponses comme dans le quiz, la bonne en vert
     let art = '';
-    if (vr.length === 3 && opt === 'a') art = `<div class="vr-cartes qz-ban-a" aria-hidden="true"><span class="vr-c vr-c0">${cimg(vr[0])}</span><span class="vr-c vr-c1 qz-mys">${DOSQ}</span><span class="vr-c vr-c2">${cimg(vr[2])}</span></div>`;
-    else if (vr.length === 3 && opt === 'b') art = `<div class="qz-ban-b" aria-hidden="true"><span class="qz-bc">${cimg(vr[1], { big: true })}<span class="qz-bande">?</span></span><span class="qz-bopts"><i>A</i><i class="ok">B</i><i>C</i><i>D</i></span></div>`;
-    else art = `<div class="qz-ban-c" aria-hidden="true">${vr.length === 3 ? `<span class="vr-c vr-c0">${cimg(vr[0])}</span><span class="vr-c vr-c2">${cimg(vr[2])}</span>` : ''}<img src="reactions-quiz/singe-detective.png" alt="" width="132" height="132"></div>`;
+    if (vr.length === 3) {
+      const noms = [], aj = n => { if (n && !noms.includes(n) && !/^(n\/a|unknown)$/i.test(n)) noms.push(n); };
+      if (ill(vr[1])) [vr[1], vr[0], vr[2]].forEach(c => aj(ill(c)));
+      for (let k = 0; noms.length < 4 && k < 40 && DB.ills && DB.ills.length; k++) aj(DB.ills[(GAME.length * 97 + k * 131) % DB.ills.length]);
+      if (noms.length === 4) {
+        const ordre = [noms[1], noms[0], noms[2], noms[3]];
+        art = `<div class="qz-ban-b" aria-hidden="true"><span class="qz-bc">${cimg(vr[1], { big: true })}<span class="qz-bande">?</span></span><span class="qz-bopts">${ordre.map((n, k) => `<i${k === 1 ? ' class="ok"' : ''}><b>${k === 1 ? '✓' : 'ABCD'[k]}</b>${esc(n)}</i>`).join('')}</span></div>`;
+      }
+    }
     const ban = `<div class="qz-ban">${art}${d ? `<span class="qz-ban-score">${esc(nb(d.score))}</span>` : ''}</div>`;
     const defi = d
       ? `<div class="panel qz-bloc qz-defi-b">${ban}<div class="qz-defi-tx"><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(F('{0} bonnes réponses sur {1}. Prochain défi dans {2}.', d.bonnes, d.n, avant()))}</p>
@@ -725,7 +730,7 @@
   }
 
   // Fin de partie : une réaction et une phrase selon le nombre de bonnes réponses (sur 10).
-  const FIN = [[10, ["chevre-couronne", "lion-en-feu"], ["Sans faute. Je n'ai rien à ajouter, à part : respect.", "10 sur 10. Tu as appris les cartes par cœur ou quoi ?", "Perfect. Envoie ton score, il faut que tout le monde voie ça."]], [8, ["chien-fier", "bouledogue-cool"], ["Gros score. Le perfect, c'est pour demain.", "Pas loin du sans-faute. Tu sens que ça chauffe ?", "Expert validé. Ou presque."]], [6, ["capybara-stonks", "chat-cool"], ["Plus de bonnes que de ratées, on prend.", "Pas mal du tout. Encore un effort et tu fais peur.", "Solide. Ton classeur peut être fier de toi."]], [4, ["chat-tout-va-bien", "lama-blase"], ["Moitié-moitié. Le verre est à moitié plein, non ?", "Ça passe juste. Demain on vise plus haut.", "Pas ouf, pas nul. Le juste milieu."]], [2, ["chat-pleure-pouce", "panda-cache"], ["Aïe. On va dire que c'était un échauffement.", "Dur. Ressors tes classeurs et révise un peu.", "T'as de la chance que je ne puisse pas partager ton résultat pour faire rire tes potes."]], [0, ["raton-poubelle", "poisson-vide"], ["Tu es sûr de connaître {0} ?", "Bon. On efface tout et on recommence demain ?", "Même en répondant au hasard, tu faisais mieux."]]];
+  const FIN = [[10, ["chevre-couronne", "lion-en-feu"], ["Sans faute. Je n'ai rien à ajouter, à part : respect.", "10 sur 10. Tu as appris les cartes par cœur ou quoi ?", "Perfect. Envoie ton score, il faut que tout le monde voie ça."]], [8, ["chien-fier", "bouledogue-cool"], ["Gros score. Le perfect, c'est pour demain.", "Pas loin du sans-faute. Tu sens que ça chauffe ?", "Niveau expert validé. Ou presque."]], [6, ["capybara-stonks", "chat-cool"], ["Plus de bonnes que de ratées, on prend.", "Pas mal du tout. Encore un effort et tu fais peur.", "Solide. Ton classeur peut être fier de toi."]], [4, ["chat-tout-va-bien", "lama-blase"], ["Moitié-moitié. Le verre est à moitié plein, non ?", "Ça passe juste. Demain on vise plus haut.", "Pas ouf, pas nul. Le juste milieu."]], [2, ["chat-pleure-pouce", "panda-cache"], ["Aïe. On va dire que c'était un échauffement.", "Dur. Ressors tes classeurs et révise un peu.", "T'as de la chance que je ne puisse pas partager ton résultat pour faire rire tes potes."]], [0, ["raton-poubelle", "poisson-vide"], ["{0}, tu connais vraiment ?", "Bon. On efface tout et on recommence demain ?", "Même en répondant au hasard, tu faisais mieux."]]];
   function finDePartie(res) {
     const sur10 = Math.round(res.bonnes * 10 / Math.max(1, res.n));
     const [, imgs, L] = FIN.find(f => sur10 >= f[0]);
@@ -817,7 +822,7 @@
       const r = el.getBoundingClientRect();
       const D = Math.round(Math.min(150, r.width * .64)), R = D / 2, W = r.width * Z, H = r.height * Z;
       let x = Math.max(0, Math.min(1, (cx - r.left) / r.width)), y = Math.max(0, Math.min(1, (cy - r.top) / r.height));
-      if (cache) y = Math.min(y, .89 - R / H);
+      if (cache) y = Math.min(y, .865 - R / H); // bande = 13,5 % du bas (quiz.css)
       if (!load('loupeVue', false)) save('loupeVue', true);
       document.querySelectorAll('.qz-ztip').forEach(t => t.remove());
       if (!LP) { LP = document.createElement('div'); LP.className = 'qz-loupe'; LP.setAttribute('aria-hidden', 'true'); document.body.appendChild(LP); }

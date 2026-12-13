@@ -5267,7 +5267,7 @@ function shareChoice(key) {
 }
 function toastAction(msg, label, fn, duree) {
   toast(msg); const t = document.querySelector('.toast'); if (!t) return;
-  if (duree) { clearTimeout(toastT); toastT = setTimeout(() => t.remove(), duree); } // une question laisse le temps de répondre
+  if (duree) { clearTimeout(toastT); toastT = setTimeout(() => toastSortie(t), duree); } // une question laisse le temps de répondre
   const b = document.createElement('button'); b.className = 'toast-btn'; b.textContent = label; b.onclick = () => { t.remove(); fn(); }; t.appendChild(b);
 }
 function wishLabel(key) {
@@ -5993,9 +5993,9 @@ const idxUniq = cards => { const vu = new Set(); return cards.filter(c => idxM(c
 // v : cotes additionnées (n cartes) ; ch : variation, donnée seulement si les cartes qui comptent pèsent au moins la moitié de l'indice
 const agg = (cards) => { let v = 0, vk = 0, v7 = 0, v30 = 0, n = 0; for (const c of idxUniq(cards)) { const m = idxM(c); v += m[0]; n++; if (m[3]) { vk += m[0]; v7 += m[1]; v30 += m[2]; } } return { v, ch: v30 && vk >= v / 2 ? (PKM ? vk : v7) / v30 - 1 : null, n }; }; // Pokémon : les cotes contre le prix moyen vendu 30 j
 let SIDX = new Map();
-function setIndex(sIdx) {
+function setIndex(sIdx, cartes) {
   if (SIDX.has(sIdx)) return SIDX.get(sIdx);
-  const cs = idxUniq(CARDS.filter(c => c.s === sIdx));
+  const cs = idxUniq(cartes || CARDS.filter(c => c.s === sIdx));
   const top = cs.slice().sort((a, b) => idxM(b)[0] - idxM(a)[0]).slice(0, 3);
   const r = { full: agg(cs), top: Object.assign(agg(top), { cards: top }), set: DB.sets[sIdx], s: sIdx };
   SIDX.set(sIdx, r); return r;
@@ -6013,12 +6013,33 @@ function setIndexPanel(sIdx) {
 let IDX = null;
 function indices() {
   if (IDX) return IDX;
-  // Pokémon : les 100 cartes vintage les plus chères ; autres jeux (12/12/2026, l'indice était vide) : les 100 cartes les plus chères du jeu
-  const vint = idxUniq(CARDS.filter(c => (PKM ? isVintage(c) : !c.x) && idxM(c)).sort((a, b) => idxM(b)[0] - idxM(a)[0])).slice(0, 100);
-  const bySet = new Map();
-  for (const c of CARDS) { if (c.x || c.set.reg !== 'en') continue; (bySet.get(c.s) || bySet.set(c.s, []).get(c.s)).push(c); }
-  const sets = [...bySet.values()].map(cs => Object.assign(agg(cs), { set: cs[0].set, s: cs[0].s, top: setIndex(cs[0].s).top })).filter(x => x.n >= 15);
-  IDX = { vint: Object.assign(agg(vint), { cards: vint }), sets }; // les Pokémon : pokeIdx()
+  // Chaque partie n'est calculée que quand on la regarde (12/12/2026) : les sets prenaient presque tout le temps
+  // d'ouverture de l'écran (1,3 s sur un téléphone lent) alors que l'onglet ouvert est Vintage 100.
+  let vint = null, sets = null, etat = null;
+  IDX = {
+    // Pokémon : les 100 cartes vintage les plus chères ; autres jeux (12/12/2026, l'indice était vide) : les 100 cartes les plus chères du jeu
+    get vint() { if (!vint) { const v = idxUniq(CARDS.filter(c => (PKM ? isVintage(c) : !c.x) && idxM(c)).sort((a, b) => idxM(b)[0] - idxM(a)[0])).slice(0, 100); vint = Object.assign(agg(v), { cards: v }); } return vint; },
+    get sets() { while (!this.setsEtape(Infinity)); return sets; },
+    // Calcul par morceaux (13/12/2026, demande de Jérémie) : l'écran montre les sets déjà calculés pendant que le reste se fait
+    setsEtape(budget) {
+      if (sets) return true;
+      if (!etat) {
+        const bySet = new Map(), tous = new Map();
+        for (const c of CARDS) { (tous.get(c.s) || tous.set(c.s, []).get(c.s)).push(c); if (c.x || c.set.reg !== 'en') continue; (bySet.get(c.s) || bySet.set(c.s, []).get(c.s)).push(c); }
+        etat = { groupes: [...bySet.values()], tous, i: 0, faits: [] };
+        if (budget !== Infinity) return false;
+      }
+      const fin = performance.now() + budget;
+      while (etat.i < etat.groupes.length && performance.now() < fin) {
+        const cs = etat.groupes[etat.i++], x = Object.assign(agg(cs), { set: cs[0].set, s: cs[0].s, top: setIndex(cs[0].s, etat.tous.get(cs[0].s)).top });
+        if (x.n >= 15) etat.faits.push(x);
+      }
+      if (etat.i < etat.groupes.length) return false;
+      sets = etat.faits; etat = null; return true;
+    },
+    setsPartiel: () => etat && { faits: etat.faits, i: etat.i, n: etat.groupes.length },
+    setsPret: () => !!sets
+  }; // les Pokémon : pokeIdx()
   return IDX;
 }
 /* Cote par Pokémon (29/11/2026, demande de Jérémie) : la cote moyenne de ses 10 cartes les plus chères (versions anglaises,
@@ -6035,6 +6056,34 @@ function varGroupe(cards) {
   if (!VAR_VENTES) return { ch: agg(cards).ch, k: k.length };
   const a = k.map(c => idxM(c)[1] / idxM(c)[2] - 1).sort((x, y) => x - y), n = a.length;
   return { ch: n ? (n % 2 ? a[n >> 1] : (a[n / 2 - 1] + a[n / 2]) / 2) : null, k: n };
+}
+/* Onglet des indices déjà calculé ? Sinon l'écran s'affiche tout de suite avec « Calcul en cours… »,
+   le calcul se fait juste après (idxPrepare), puis les résultats remplacent le symbole. */
+function idxPret() {
+  if (idxTab === 'sets') return !!(IDX && IDX.setsPret());
+  if (idxTab === 'pokemon' || idxTab === 'dresseurs') return !PKM || !!PIDX;
+  if (idxTab === 'prix') return !PKM || !!(TIDX && TIDX.cur === userCur());
+  return true;
+}
+let idxPrepT = 0;
+function idxPrepare() {
+  clearTimeout(idxPrepT);
+  // deux images d'écran pour que le symbole soit bien affiché avant le calcul (qui bloque la page un moment)
+  requestAnimationFrame(() => { idxPrepT = setTimeout(() => {
+    if (app.dataset.r !== 'indices' || idxPret()) return;
+    if (idxTab === 'sets') { // par morceaux de 12 ms : la page reste vivante et les sets s'affichent au fur et à mesure
+      let vu = 0;
+      const pas = () => {
+        if (app.dataset.r !== 'indices' || idxTab !== 'sets') return;
+        if (indices().setsEtape(12)) { ixPartiel(true); return; } // la fin : les lignes finissent de se ranger, puis l'écran complet
+        if (performance.now() - vu > 140) { vu = performance.now(); ixPartiel(); }
+        idxPrepT = setTimeout(pas, 0);
+      };
+      pas(); return;
+    }
+    if (idxTab === 'sets') indices().sets; else if (idxTab === 'prix') tranchesIdx(); else pokeIdx();
+    if (app.dataset.r === 'indices') render(true);
+  }, 16); });
 }
 let PIDX = null;
 function pokeIdx() {
@@ -6108,13 +6157,141 @@ function pokeVogueBlock() {
 }
 const pct = ch => { if (ch == null) return '—'; const r = Math.round(ch * 1000) / 10; return r === 0 ? `<span style="font-weight:700">0 %</span>` : `<span class="${r > 0 ? 'gain' : 'loss'}" style="font-weight:700">${r > 0 ? '+' : ''}${r.toLocaleString(LOCALE)} %</span>`; };
 let idxTab = 'vintage';
+const ixLigne = (href, thumb, title, sub, v, ch, card) => `<a class="line" href="${href}">${thumb ? `<span class="thumb">${cimg(thumb)}</span>` : ''}<span class="mid"><b>${esc(title)}</b><span>${sub}</span></span><span class="px"><b class="num">${card ? eurC(v) : eur(v)}</b>${pct(ch)}</span></a>`;
+// Ligne d'un set (13/12/2026, plus de relief) : rang, vignette de sa carte phare, et une barre qui montre l'ampleur de la variation
+const ixSetLigne = (x, i) => `<a class="line ix-sl" href="#/recherche?set=${x.s}">${i != null ? `<span class="ix-slrk num">${i + 1}</span>` : ''}<span class="thumb">${cimg(x.top.cards[0])}</span><span class="mid"><b>${esc(setName(x.set))}</b><span>${esc(year(x.set))} · ${x.n} cartes · top 3 : ${eur(x.top.v)}</span>${x.ch != null ? `<span class="ix-slbar ${x.ch < 0 ? 'bas' : 'haut'}"><i style="width:${Math.max(3, Math.min(100, Math.abs(x.ch) * 200)).toFixed(0)}%"></i></span>` : ''}</span><span class="px"><b class="num">${eur(x.v)}</b>${pct(x.ch)}</span></a>`;
+// Podium (13/12/2026, demande de Jérémie) : les 3 plus fortes hausses du mois sur des marches, dans le bandeau sombre.
+// Même podium dans Par set, Par Pokémon et Dresseurs ; d'un onglet à l'autre, chaque carte se retourne et laisse place à la nouvelle.
+const ixPodium = l => { if (!l.length) return '';
+  const marche = (x, r) => !x ? '<span class="ixp-col"></span>' : `<a class="ixp-col ixp-r${r}" href="${x.href}"><span class="ixp-carte">${cimg(x.card, { big: r === 1, eager: true })}</span><b class="ixp-nom">${esc(x.name)}</b><span class="ixp-ch">${pct(x.ch)}</span><span class="ixp-marche"><span>${r}</span></span></a>`;
+  return `<div class="pad"><div class="panel ix-sombre ix-podium"><span class="aa-bg" aria-hidden="true"></span><h2 class="ix-nom">${tr('Plus fortes hausses du mois')}</h2><div class="ixp-scene">${marche(l[1], 2)}${marche(l[0], 1)}${marche(l[2], 3)}</div></div></div>`; };
+const ixPodSets = l => ixPodium(l.map(x => ({ href: '#/recherche?set=' + x.s, card: x.top.cards[0], name: setName(x.set), ch: x.ch })));
+const pokeHref = x => x.dex ? '#/recherche?dex=' + x.dex : '#/recherche?q=' + encodeURIComponent(x.name);
+const ixPodPoke = l => ixPodium(l.map(x => ({ href: pokeHref(x), card: x.cards[0], name: x.name, ch: x.ch })));
+// Ligne Pokémon / Dresseur des indices : rang et barre de variation, comme Par set
+const ixPokeLigne = (x, i) => `<a class="line ix-sl" href="${pokeHref(x)}"><span class="ix-slrk num">${i + 1}</span><span class="thumb">${cimg(x.cards[0])}</span><span class="mid"><b>${esc(x.name)}</b><span>${F('Top {0} : cote moyenne', x.n)}</span>${x.ch != null ? `<span class="ix-slbar ${x.ch < 0 ? 'bas' : 'haut'}"><i style="width:${Math.max(3, Math.min(100, Math.abs(x.ch) * 200)).toFixed(0)}%"></i></span>` : ''}</span><span class="px"><b class="num">${eurC(x.avg)}</b>${pct(x.ch)}</span></a>`;
+let IXFLIP = null;
+/* Un bandeau sombre n'apparaît jamais par l'opacité (13/12/2026, « pourquoi ce flash ») : sur le fond clair, un fondu depuis 0
+   fait passer le bloc par le blanc. Le fond du bandeau est là tout de suite, seul son contenu arrive en fondu
+   (l'opacité tourne à part : elle continue même quand la page calcule, comme les courbes de Vintage 100). */
+function ixRevele(el, delai = 0) {
+  if (!el || calmMotion()) return;
+  [...el.children].filter(c => !c.classList.contains('aa-bg')).forEach(c => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: delai, easing: 'ease-out', fill: 'backwards' }));
+}
+// avant de changer d'onglet : on garde le podium affiché (l'élément lui-même : sa nébuleuse continue de tourner)
+function ixPodAvant() {
+  if (calmMotion()) return null;
+  const pod = document.querySelector('.ix-podium');
+  return { pod, listes: !!document.querySelector('#app .sect') };
+}
+/* après (13/12/2026, « trop brut ») : l'ancien podium reste par-dessus le nouveau ; ses cartes tournent jusqu'à la tranche,
+   puis il s'efface en fondu (la nébuleuse passe doucement à celle du nouveau 1er) pendant que les nouvelles cartes finissent le tour.
+   Les listes en dessous glissent légèrement en apparaissant. */
+function ixPodFlip() {
+  const av = IXFLIP; IXFLIP = null; if (!av) return false;
+  const doux = { easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' };
+  document.querySelectorAll('#app .sect, #app .sect + .list, #app .list').forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 140 + Math.min(i, 4) * 40, ...doux }));
+  const neuf = document.querySelector('.ix-podium'), vieux = av.pod;
+  if (!neuf || !vieux) { ixRevele(neuf || document.querySelector('#app .ix-sombre')); return true; }
+  // l'ancien par-dessus, à la même place
+  const hote = neuf.parentNode; hote.style.position = 'relative';
+  Object.assign(vieux.style, { position: 'absolute', left: neuf.offsetLeft + 'px', top: neuf.offsetTop + 'px', width: neuf.offsetWidth + 'px', height: neuf.offsetHeight + 'px', margin: 0, zIndex: 2, pointerEvents: 'none' });
+  hote.appendChild(vieux);
+  [1, 2, 3].forEach((r, k) => {
+    const d = k * 80, vc = vieux.querySelector(`.ixp-r${r} .ixp-carte`), nc = neuf.querySelector(`.ixp-r${r} .ixp-carte`);
+    vieux.querySelectorAll(`.ixp-r${r} .ixp-nom, .ixp-r${r} .ixp-ch`).forEach(el => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: d, easing: 'ease-in', fill: 'forwards' }));
+    if (vc) vc.animate([{ transform: 'perspective(700px) rotateY(0)' }, { transform: 'perspective(700px) rotateY(90deg) scale(1.04)' }], { duration: 280, delay: d, easing: 'cubic-bezier(.55,0,.8,.4)', fill: 'forwards' });
+    if (nc) nc.animate([{ transform: 'perspective(700px) rotateY(-90deg) scale(1.04)', opacity: 0 }, { transform: 'perspective(700px) rotateY(-90deg) scale(1.04)', opacity: 1, offset: .01 }, { transform: 'perspective(700px) rotateY(0)', opacity: 1 }], { duration: 380, delay: 280 + d, easing: 'cubic-bezier(.2,.6,.3,1)', fill: 'backwards' });
+    neuf.querySelectorAll(`.ixp-r${r} .ixp-nom, .ixp-r${r} .ixp-ch`).forEach(el => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 360 + d, easing: 'ease-out', fill: 'backwards' }));
+  });
+  // le fond : l'ancien s'efface sur le nouveau (les marches et le titre sont les mêmes, rien ne bouge)
+  vieux.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, delay: 260, easing: 'ease-in-out', fill: 'forwards' }).onfinish = () => vieux.remove();
+  return true;
+}
+/* Pendant le calcul des sets (13/12/2026, demande de Jérémie : « une par une, et qu'elles se rangent ») : les meilleures hausses
+   déjà trouvées arrivent une ligne à la fois ; quand une nouvelle passe devant, les autres glissent pour lui faire place.
+   À la fin, le logo se replie et l'écran complet prend la place sans que la liste bouge. */
+let IXP = null;
+function ixPartiel(fini) {
+  const P = IDX && (fini ? { faits: IDX.sets, i: IDX.sets.length, n: IDX.sets.length } : IDX.setsPartiel()), box = document.getElementById('ixpartiel');
+  if (!box) { if (fini && app.dataset.r === 'indices') render(true); return; }
+  if (!P) return;
+  if (!IXP || IXP.box !== box) {
+    box.innerHTML = `<div class="sect between"><h2 class="h2" style="font-family:var(--sans)">En hausse</h2><span class="small ixp-n"></span></div><div class="list"></div>`;
+    IXP = { box, list: box.querySelector('.list'), n: box.querySelector('.ixp-n'), rows: new Map(), cible: [], t: 0, fini: false };
+  }
+  IXP.cible = P.faits.filter(x => x.ch != null).sort((a, b) => b.ch - a.ch).slice(0, 10);
+  IXP.n.textContent = fini ? '' : F('{0} sets sur {1}', P.i, P.n);
+  IXP.fini = !!fini;
+  if (!IXP.t) ixpPas();
+}
+function ixpPas() {
+  const X = IXP; X.t = 0;
+  if (!X.box.isConnected || app.dataset.r !== 'indices' || idxTab !== 'sets') { IXP = null; return; }
+  const doux = !calmMotion(), cles = X.cible.map(x => x.s), rang = new Map(cles.map((k, i) => [k, i]));
+  const affiches = [...X.rows.keys()], manque = X.cible.find(x => !X.rows.has(x.s)), dehors = affiches.filter(k => !rang.has(k));
+  if (!manque && !dehors.length) {
+    // tout est à sa place : on attend la suite du calcul, ou c'est la fin
+    if (X.fini) ixpFin(); return;
+  }
+  const avant = new Map([...X.rows].map(([k, el]) => [k, el.getBoundingClientRect().top]));
+  // une seule chose par pas : une ligne qui sort (si la liste est pleine) et/ou une ligne qui entre
+  if (dehors.length && (manque ? X.rows.size >= 10 : true)) { const k = dehors[dehors.length - 1]; X.rows.get(k).remove(); X.rows.delete(k); }
+  let neuf = null;
+  if (manque && X.rows.size < 10) { const t = document.createElement('template'); t.innerHTML = ixSetLigne(manque, 0); neuf = t.content.firstElementChild; X.rows.set(manque.s, neuf); }
+  [...X.rows.entries()].sort((a, b) => (rang.get(a[0]) ?? 99) - (rang.get(b[0]) ?? 99)).forEach(([, el], i) => { X.list.appendChild(el); const rk = el.querySelector('.ix-slrk'); if (rk) rk.textContent = i + 1; });
+  if (doux) {
+    X.rows.forEach((el, k) => {
+      if (el === neuf) { el.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' }); return; }
+      const d = avant.get(k) - el.getBoundingClientRect().top;
+      if (Math.abs(d) > 1) el.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.25,1)' });
+    });
+  }
+  X.t = setTimeout(ixpPas, doux ? 75 : 0);
+}
+function ixpFin() {
+  const X = IXP; IXP = null;
+  const avant = new Map([...document.querySelectorAll('#ixpartiel .ix-sl')].map(el => [el.getAttribute('href'), el.getBoundingClientRect().top]));
+  if (app.dataset.r !== 'indices') return;
+  const flip = !!IXFLIP;
+  render(true);
+  if (calmMotion() || !avant.size || !X) return;
+  // le podium arrive à la place du logo (les 3 premiers y montent), les lignes suivantes glissent de leur ancienne place à la nouvelle
+  const pod = document.querySelector('.ix-podium');
+  if (pod && !flip) {
+    ixRevele(pod);
+    pod.querySelectorAll('.ixp-col').forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: [140, 40, 240][i], easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' }));
+  }
+  const premiere = document.querySelector('#app .sect + .list');
+  document.querySelectorAll('#app .ix-sl').forEach(el => {
+    if (!premiere || !premiere.contains(el)) return;
+    const y = avant.get(el.getAttribute('href')); if (y == null) return;
+    el.animate([{ transform: `translateY(${y - el.getBoundingClientRect().top}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.25,1)' });
+  });
+  [...document.querySelectorAll('#app .sect, #app .sect + .list')].slice(2).forEach(el => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 160, easing: 'ease-out', fill: 'backwards' }));
+}
+const IX_INFO = {
+  sets: 'Deux indices par set : le set complet (une carte de chaque, version anglaise) et le top 3 (ses trois cartes les plus chères), avec leur variation sur 30 jours.',
+  dresseurs: 'Les cartes Dresseur regroupées par nom (Lilie, Cynthia, Ultra Ball…) : la cote moyenne de leurs 10 cartes les plus chères (versions anglaises). L’évolution compare le prix moyen vendu cette semaine à celui du mois.',
+  prix: 'Toutes les cartes cotées (versions anglaises), rangées selon leur cote. L’évolution compare le prix moyen vendu cette semaine à celui du mois (la carte du milieu de chaque tranche).',
+  pokemon: 'Pour chaque Pokémon : la cote moyenne de ses 10 cartes les plus chères (versions anglaises). L’évolution compare le prix moyen vendu cette semaine à celui du mois.',
+};
+// Explication de l'onglet (13/12/2026, demande de Jérémie : la cacher un peu) : un petit (i) à droite du titre ouvre une feuille
+function ixInfo() {
+  const t = IX_INFO[idxTab]; if (!t) return;
+  const d = document.createElement('dialog'); d.className = 'sheet';
+  d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(tr('Comment c’est calculé ?'))}</b><p style="margin:0;line-height:1.5;color:var(--text2)">${t}</p><div class="btns"><button class="btn primary ink" value="ok">${esc(tr('J’ai compris'))}</button></div></form>`;
+  document.body.appendChild(d); d.addEventListener('close', () => d.remove()); d.showModal();
+}
 function viewIndices() {
   const I = indices();
   const tabsH = [['vintage', PKM ? 'Vintage 100' : 'Top 100'], ['sets', 'Par set'], ['pokemon', 'Par Pokémon'], ['dresseurs', 'Dresseurs'], ['prix', 'Par prix']].filter(t => PKM || t[0] === 'vintage' || t[0] === 'sets').map(([k, l]) => `<button data-act="idx" data-v="${k}" aria-pressed="${idxTab === k}">${l}</button>`).join('');
-  const row = (href, thumb, title, sub, v, ch, card) => `<a class="line" href="${href}">${thumb ? `<span class="thumb">${cimg(thumb)}</span>` : ''}<span class="mid"><b>${esc(title)}</b><span>${sub}</span></span><span class="px"><b class="num">${card ? eurC(v) : eur(v)}</b>${pct(ch)}</span></a>`;
+  const row = ixLigne;
   if (!PKM && idxTab !== 'vintage' && idxTab !== 'sets') idxTab = 'vintage'; // onglets propres à Pokémon
   let body = '';
-  if (idxTab === 'vintage') {
+  if (!idxPret() && idxTab === 'sets') body = `<div class="ix-calcul ix-calcul-court" role="status"><span class="cl-mix" style="font-size:26px"></span>${tr('Calcul en cours…')}</div><div id="ixpartiel" aria-live="off"></div>`;
+  else if (!idxPret()) body = `<div class="ix-calcul" role="status"><span class="cl-mix" style="font-size:26px"></span>${tr('Calcul en cours…')}</div>`;
+  else if (idxTab === 'vintage') {
     // 12/12/2026 (demande de Jérémie) : courbe de l'indice à droite sur ordinateur, sous le chiffre sur téléphone ; un petit graphique
     // par carte ; sur ordinateur, rang, année et poids dans l'indice. Les courbes viennent des relevés du matin (indices-courbes.js).
     const nom = PKM ? 'Vintage 100' : 'Top 100', top1 = I.vint.cards.length ? idxM(I.vint.cards[0])[0] : 1;
@@ -6131,30 +6308,30 @@ function viewIndices() {
     <div class="list ix-list"><div class="ix-head" id="ixhead"><span class="ix-rk">#</span><span class="mid">${tr('Carte')}</span><span class="ix-yr">${tr('Année')}</span><span class="ix-part">${tr('Poids')}</span><span class="ix-spark"></span><span class="px">${tr('Cote')}</span></div>${I.vint.cards.map(ixRow).join('')}</div>`;
   } else if (idxTab === 'sets') {
     const l = I.sets.filter(x => x.ch != null).sort((a, b) => b.ch - a.ch);
-    body = `<p class="pad small" style="margin:8px 0 0;line-height:1.45">Deux indices par set : le set complet (une carte de chaque, version anglaise) et le top 3 (ses trois cartes les plus chères), avec leur variation sur 30 jours.</p>
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En hausse</h2></div><div class="list">${l.slice(0, 10).map(x => row('#/recherche?set=' + x.s, x.top.cards[0], setName(x.set), year(x.set) + ' · ' + x.n + ' cartes · top 3 : ' + eur(x.top.v) + ' ' + pct(x.top.ch), x.v, x.ch)).join('')}</div>
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En baisse</h2></div><div class="list">${l.slice(-10).reverse().map(x => row('#/recherche?set=' + x.s, x.top.cards[0], setName(x.set), year(x.set) + ' · ' + x.n + ' cartes · top 3 : ' + eur(x.top.v) + ' ' + pct(x.top.ch), x.v, x.ch)).join('')}</div>
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">Les sets les plus chers</h2></div><div class="list">${I.sets.slice().sort((a, b) => b.v - a.v).slice(0, 10).map(x => row('#/recherche?set=' + x.s, x.top.cards[0], setName(x.set), year(x.set) + ' · ' + x.n + ' cartes · top 3 : ' + eur(x.top.v) + ' ' + pct(x.top.ch), x.v, x.ch)).join('')}</div>`;
+    body = `${ixPodSets(l.slice(0, 3))}
+    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En hausse</h2></div><div class="list">${l.slice(3, 10).map((x, i) => ixSetLigne(x, i + 3)).join('')}</div>
+    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En baisse</h2></div><div class="list">${l.slice(-10).reverse().map(ixSetLigne).join('')}</div>
+    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">Les sets les plus chers</h2></div><div class="list">${I.sets.slice().sort((a, b) => b.v - a.v).slice(0, 10).map(ixSetLigne).join('')}</div>`;
   } else if (idxTab === 'dresseurs') {
     const D = pokeIdx().dr;
-    body = `<p class="pad small" style="margin:8px 0 0;line-height:1.45">Les cartes Dresseur regroupées par nom (Lilie, Cynthia, Ultra Ball…) : la cote moyenne de leurs 10 cartes les plus chères (versions anglaises). L’évolution compare le prix moyen vendu cette semaine à celui du mois.</p>
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En hausse</h2></div><div class="list">${D.up.slice(0, 10).map(pokeRow).join('')}</div>
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En baisse</h2></div><div class="list">${D.down.slice(0, 10).map(pokeRow).join('')}</div>
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">Les plus cotés</h2></div><div class="list">${D.all.slice().sort((a, b) => b.avg - a.avg).slice(0, 10).map(pokeRow).join('')}</div>`;
+    body = `${ixPodPoke(D.up.slice(0, 3))}
+    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En hausse</h2></div><div class="list">${D.up.slice(3, 10).map((x, i) => ixPokeLigne(x, i + 3)).join('')}</div>
+    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En baisse</h2></div><div class="list">${D.down.slice(0, 10).map(ixPokeLigne).join('')}</div>
+    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">Les plus cotés</h2></div><div class="list">${D.all.slice().sort((a, b) => b.avg - a.avg).slice(0, 10).map(ixPokeLigne).join('')}</div>`;
   } else if (idxTab === 'prix') {
-    body = `<p class="pad small" style="margin:8px 0 0;line-height:1.45">Toutes les cartes cotées (versions anglaises), rangées selon leur cote. L’évolution compare le prix moyen vendu cette semaine à celui du mois (la carte du milieu de chaque tranche).</p>
+    body = `
     <div class="list" style="margin-top:8px">${tranchesIdx().filter(t => t.n).map(trancheRow).join('')}</div>`;
   } else {
     const P = pokeIdx();
-    body = `<p class="pad small" style="margin:8px 0 0;line-height:1.45">Pour chaque Pokémon : la cote moyenne de ses 10 cartes les plus chères (versions anglaises). L’évolution compare le prix moyen vendu cette semaine à celui du mois.</p>
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En hausse</h2></div><div class="list">${P.up.slice(0, 10).map(pokeRow).join('')}</div>
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En baisse</h2></div><div class="list">${P.down.slice(0, 10).map(pokeRow).join('')}</div>
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">Les plus cotés</h2></div><div class="list">${P.all.slice().sort((a, b) => b.avg - a.avg).slice(0, 10).map(pokeRow).join('')}</div>`;
+    body = `${ixPodPoke(P.up.slice(0, 3))}
+    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En hausse</h2></div><div class="list">${P.up.slice(3, 10).map((x, i) => ixPokeLigne(x, i + 3)).join('')}</div>
+    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En baisse</h2></div><div class="list">${P.down.slice(0, 10).map(ixPokeLigne).join('')}</div>
+    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">Les plus cotés</h2></div><div class="list">${P.all.slice().sort((a, b) => b.avg - a.avg).slice(0, 10).map(ixPokeLigne).join('')}</div>`;
   }
-  return `<div class="top">${backBtn()}<h1 class="title">Indices de prix</h1></div>
-  <div class="pad" style="overflow-x:auto;scrollbar-width:none"><div class="face" role="group" aria-label="Indices" style="display:inline-flex;white-space:nowrap">${tabsH}</div></div>${body}
+  return `<div class="top">${backBtn()}<h1 class="title">Indices de prix</h1>${IX_INFO[idxTab] ? `<button class="iconbtn" data-act="ixinfo" style="margin-left:auto" aria-label="${esc(tr('Comment c’est calculé ?'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></button>` : ''}</div>
+  <div class="pad" style="overflow-x:auto;scrollbar-width:none"><div class="face" role="group" aria-label="Indices" data-og-seul style="display:inline-flex;white-space:nowrap">${tabsH}</div></div>${body}
 
-  <div class="pad" style="margin-top:14px"><div class="note">${PKM && (idxTab === 'pokemon' || idxTab === 'prix' || idxTab === 'dresseurs') ? F('Calculé sur le guide de prix Cardmarket du {0} (prix moyen vendu cette semaine comparé au mois).', fdate(priceDate())) : `Calculé sur le guide de prix Cardmarket du ${fdate(priceDate())} ${PKM ? '(cotes du jour comparées au prix moyen vendu sur 30 jours).' : '(cote tendance comparée à la moyenne sur 30 jours).'}`}</div></div>
+  <div class="pad" style="margin-top:14px"${idxPret() ? "" : " hidden"}><div class="note">${PKM && (idxTab === 'pokemon' || idxTab === 'prix' || idxTab === 'dresseurs') ? F('Calculé sur le guide de prix Cardmarket du {0} (prix moyen vendu cette semaine comparé au mois).', fdate(priceDate())) : `Calculé sur le guide de prix Cardmarket du ${fdate(priceDate())} ${PKM ? '(cotes du jour comparées au prix moyen vendu sur 30 jours).' : '(cote tendance comparée à la moyenne sur 30 jours).'}`}</div></div>
   ${tabs('')}`;
 }
 
@@ -6848,7 +7025,9 @@ function ask(question, okLabel, onOk) {
   d.showModal();
 }
 let toastT;
-function toast(msg) { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.textContent = msg; clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 2200); }
+function toast(msg) { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.classList.remove('sortie'); t.textContent = msg; clearTimeout(toastT); toastT = setTimeout(() => toastSortie(t), 2200); }
+// Le petit message s'efface en fondu au lieu de disparaître d'un coup (12/12/2026)
+function toastSortie(t) { if (calmMotion() || !t.isConnected) return t.remove(); t.classList.add('sortie'); toastT = setTimeout(() => t.remove(), 160); }
 
 // Exemples de recherche des autres jeux : les noms des cartes les plus cotées du jeu ouvert (les exemples Pokémon
 // donnaient « Aucune carte » dans Magic, One Piece…). Un seul passage sur la base, gardé tant qu'on ne change pas de jeu.
@@ -7009,8 +7188,9 @@ document.addEventListener('click', e => {
   else if (a === 'cmcond') { const y = window.scrollY; cmCond = el.dataset.v; render(); window.scrollTo(0, y); }
   else if (a === 'flang') { const y = window.scrollY; history.replaceState(history.state, '', location.pathname + location.search + '#/carte/' + encodeURIComponent(el.dataset.key) + '?lang=' + el.dataset.v); render(); window.scrollTo(0, y); }
   else if (a === 'vsort') { const y = window.scrollY; verSort = el.dataset.v; render(); window.scrollTo(0, y); }
-  else if (a === 'idx') { idxTab = el.dataset.v; render(); }
-  else if (a === 'ftab') { ficheTab = el.dataset.v; app.querySelectorAll('.fc-tabs [role="tab"]').forEach(b => b.setAttribute('aria-selected', b === el)); app.querySelectorAll('.fc-panel').forEach(p => { p.hidden = p.id !== 'fp-' + ficheTab; }); }
+  else if (a === 'idx') { if (el.dataset.v !== idxTab) IXFLIP = ixPodAvant(); idxTab = el.dataset.v; render(); }
+  else if (a === 'ixinfo') ixInfo();
+  else if (a === 'ftab') { ficheTab = el.dataset.v; app.querySelectorAll('.fc-tabs [role="tab"]').forEach(b => b.setAttribute('aria-selected', b === el)); app.querySelectorAll('.fc-panel').forEach(p => { const was = p.hidden; p.hidden = p.id !== 'fp-' + ficheTab; p.classList.toggle('tab-in', was && !p.hidden); }); }
   else if (a === 'fshare' && window.CallItCherche && !el.dataset.direct) shareChoice(el.dataset.key); // Partager la fiche ou « Je cherche cette carte » (cherche.js)
   else if (a === 'fshare') { const c = BYKEY.get(el.dataset.key), url = 'https://callitcards.com/' + location.hash; if (navigator.share) navigator.share({ title: c ? cardName(c) : 'CallIt!', url }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast(tr('Lien copié')), () => toast(F('Copie impossible'))); }
   else if (a === 'graded1') { gradEd1 = el.dataset.v === '1'; gradeesBloc(EBAY_ANN.get(EBAY_DERNIERE)); }
@@ -7163,7 +7343,8 @@ function render(keepFocus) {
   app.querySelectorAll('[data-reveal]').forEach(x => { if (!hadRev.has(x.dataset.reveal)) x.classList.add('reveal'); });
   document.title = tr(title);
   if (r === 'carte' || r === 'a-grader') loadHist();
-  if (r === 'indices' && window.idxCourbes) idxCourbes();
+  if (r === 'indices' && !idxPret()) { window.CallItLogoAnime?.scan(app); idxPrepare(); }
+  else if (r === 'indices') { if (IXFLIP && !ixPodFlip()) IXFLIP = null; if (window.idxCourbes) idxCourbes(); }
   if (r === 'carte' || r === 'scelle') loadEbay();
   if (r === 'envies') loadEbayEnvies();
   if (r === 'centrage') { const sc = document.getElementById('ctrscroll'), im = sc && sc.querySelector('img'); if (sc) { const fit = () => { CTR.ar = im.naturalWidth + ' / ' + im.naturalHeight; const a0 = CTR.asp; CTR.asp = im.naturalWidth / im.naturalHeight; if (CTR.type === 'ecard' && a0 !== CTR.asp) setTimeout(ctrSoft); sc.style.aspectRatio = CTR.ar; sc.scrollLeft = CTR.sx || 0; sc.scrollTop = CTR.sy || 0; }; if (im.complete && im.naturalWidth) fit(); else im.addEventListener('load', fit); } }
@@ -7297,6 +7478,38 @@ function introEnter(d, avant) {
   }
 }
 const calmMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+/* Fenêtres (<dialog>) refermées en douceur (12/12/2026, « pas de changement brut ») : l'ouverture est animée en CSS
+   (styles.css), la fermeture ici, pour toutes les fenêtres de l'appli sans toucher à chaque écran. close(), un bouton
+   de formulaire « dialog » et la touche Échap jouent un court fondu (160 ms) puis ferment vraiment : l'événement
+   « close » (et la valeur choisie) arrive comme avant, juste après. Moins d'animations demandées : fermeture immédiate. */
+(function dlgSortie() {
+  const P = window.HTMLDialogElement && HTMLDialogElement.prototype; if (!P || P.ciDoux) return; P.ciDoux = true;
+  const close0 = P.close, modal0 = P.showModal, show0 = P.show;
+  const anime = d => d.open && d.isConnected && !calmMotion() && typeof d.getAnimations === 'function';
+  P.close = function () {
+    if (this.ciT) return; // déjà en train de se fermer
+    if (!anime(this)) return close0.apply(this, arguments);
+    const args = arguments; this.classList.add('dlg-sortie');
+    this.ciT = setTimeout(() => { this.ciT = 0; this.classList.remove('dlg-sortie'); if (this.open) close0.apply(this, args); }, 170);
+  };
+  const rouvre = (f0) => function () { // rouverte pendant le fondu : on annule la fermeture
+    if (this.ciT) { clearTimeout(this.ciT); this.ciT = 0; this.classList.remove('dlg-sortie'); if (this.open) return; }
+    return f0.apply(this, arguments);
+  };
+  P.showModal = rouvre(modal0); P.show = rouvre(show0);
+  // Bouton d'un formulaire method="dialog" : même valeur rendue que la fermeture du navigateur
+  addEventListener('submit', e => {
+    const f = e.target, sb = e.submitter; if (e.defaultPrevented || !f || !f.closest) return;
+    const m = ((sb && sb.getAttribute('formmethod')) || f.getAttribute('method') || '').toLowerCase(); if (m !== 'dialog') return;
+    const d = f.closest('dialog'); if (!d || !anime(d)) return;
+    e.preventDefault(); if (sb && sb.hasAttribute('value')) d.close(sb.value); else d.close();
+  });
+  // Échap / retour : après les écouteurs de la fenêtre elle-même (certaines empêchent de fermer pendant un envoi)
+  addEventListener('cancel', e => {
+    const d = e.target; if (!(d instanceof HTMLDialogElement)) return;
+    d.addEventListener('cancel', ev => { if (!ev.defaultPrevented && anime(d)) { ev.preventDefault(); d.close(); } }, { once: true });
+  }, true);
+})();
 let vtFrom = null;
 let vtRetour = null; // 13/12/2026 : la carte touchée (vignette + prix) qui grandit vers la fiche, et revient au retour
 document.addEventListener('click', e => {
@@ -7340,7 +7553,13 @@ window.addEventListener('hashchange', () => {
   const pre = window.CALLIT_PRE || {};
   document.body.dataset.face = G() ? 'galerie' : 'marche';
   // Accueil de la dernière visite déjà remis par demarrage.js : il reste affiché le temps que les cartes soient prêtes
-  if (!app.dataset.apercu) app.innerHTML = `<div class="loading"><div class="title">${logo(30)}</div><div class="sub">${esc(F('Chargement des cartes {0}…', GI.name))}</div></div>`;
+  // Écran d'attente : le logo animé déjà lancé par index.html continue (on n'ajoute que la phrase)
+  if (!app.dataset.apercu) {
+    const enCours = app.querySelector('.loading .cl-mix'), sub = `<div class="sub">${esc(F('Chargement des cartes {0}…', GI.name))}</div>`;
+    if (enCours) { app.querySelector('.loading .sub')?.remove(); app.querySelector('.loading').insertAdjacentHTML('beforeend', sub); }
+    else app.innerHTML = `<div class="loading"><div class="title"><span class="cl-mix" style="font-size:30px"></span></div>${sub}</div>`;
+    window.CallItLogoAnime?.scan(app);
+  }
   await i18nReady;
   // Accueil sans aperçu de la dernière visite : on montre tout de suite sa forme (haut de page, choix du jeu, blocs gris).
   // Ses boutons attendent les cartes (comme ceux de l'aperçu, voir demarrage.js) ; les liens et la recherche marchent.
