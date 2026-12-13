@@ -1683,14 +1683,12 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .pad > .oups { background: var(--surface); border-radius: var(--r-m); padding: 12px 14px; }
 /* le drapeau blanc : la carte l'agite de droite à gauche depuis sa main, comme pour déclarer forfait (13/12/2026, Jérémie) */
 .oups-svg { overflow: visible; }
-.oups-baton { transform-box: view-box; transform-origin: 52px 40px; animation: oups-forfait 1.8s ease-in-out infinite; }
+.oups-baton { transform-box: view-box; transform-origin: 52px 40px; animation: oups-forfait 1.6s linear infinite; }
 /* le drapeau traîne derrière le geste : à droite du bâton quand il part à gauche, puis il passe à gauche quand il revient */
-.oups-cote { transform-box: view-box; transform-origin: 59px 14px; animation: oups-cote 1.8s ease-in-out infinite; }
-.oups-drapeau { transform-box: view-box; transform-origin: 59px 14px; animation: oups-flotte .45s ease-in-out infinite alternate; }
-@keyframes oups-forfait { 0%, 100% { transform: rotate(22deg); } 50% { transform: rotate(-58deg); } }
-@keyframes oups-cote { 0% { transform: scaleX(.2); } 10%, 40% { transform: scaleX(1); } 50% { transform: scaleX(-.2); } 60%, 90% { transform: scaleX(-1); } 100% { transform: scaleX(.2); } }
-@keyframes oups-flotte { 0% { transform: skewY(-5deg) scaleX(.94); } 100% { transform: skewY(5deg) scaleX(1.04); } }
-@media (prefers-reduced-motion: reduce) { .oups-baton, .oups-cote, .oups-drapeau { animation: none; } }
+.oups-cote { transform-box: view-box; transform-origin: 52px 13px; animation: oups-cote 1.6s linear infinite; }
+@keyframes oups-forfait { 0% { transform: rotate(30.0deg); } 5% { transform: rotate(28.2deg); } 10% { transform: rotate(22.9deg); } 15% { transform: rotate(14.7deg); } 20% { transform: rotate(4.4deg); } 25% { transform: rotate(-7.0deg); } 30% { transform: rotate(-18.4deg); } 35% { transform: rotate(-28.7deg); } 40% { transform: rotate(-36.9deg); } 45% { transform: rotate(-42.2deg); } 50% { transform: rotate(-44.0deg); } 55% { transform: rotate(-42.2deg); } 60% { transform: rotate(-36.9deg); } 65% { transform: rotate(-28.7deg); } 70% { transform: rotate(-18.4deg); } 75% { transform: rotate(-7.0deg); } 80% { transform: rotate(4.4deg); } 85% { transform: rotate(14.7deg); } 90% { transform: rotate(22.9deg); } 95% { transform: rotate(28.2deg); } 100% { transform: rotate(30.0deg); } }
+@keyframes oups-cote { 0% { transform: scaleX(-0.56); } 5% { transform: scaleX(0.12); } 10% { transform: scaleX(0.56); } 15% { transform: scaleX(1.00); } 20% { transform: scaleX(1.00); } 25% { transform: scaleX(1.00); } 30% { transform: scaleX(1.00); } 35% { transform: scaleX(1.00); } 40% { transform: scaleX(1.00); } 45% { transform: scaleX(1.00); } 50% { transform: scaleX(0.56); } 55% { transform: scaleX(0.12); } 60% { transform: scaleX(-0.56); } 65% { transform: scaleX(-1.00); } 70% { transform: scaleX(-1.00); } 75% { transform: scaleX(-1.00); } 80% { transform: scaleX(-1.00); } 85% { transform: scaleX(-1.00); } 90% { transform: scaleX(-1.00); } 95% { transform: scaleX(-1.00); } 100% { transform: scaleX(-0.56); } }
+@media (prefers-reduced-motion: reduce) { .oups-baton, .oups-cote { animation: none; } }
 
 /* Indices : onglet en cours de calcul (12/12/2026) : petit rond qui tourne, à la place des listes, le temps du calcul */
 .ix-calcul { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 180px; color: var(--muted2); font-size: var(--t-m); }
