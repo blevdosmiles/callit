@@ -7,9 +7,9 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>fr</string>
 	<key>NSCameraUsageDescription</key>
-	<string>CallIt! utilise l'appareil photo pour reconnaître une carte (nom et numéro). La photo reste sur ton téléphone.</string>
+	<string>CallIt! uses the camera to photograph your cards, to recognize them, measure their centering and check their condition. When you ask for a condition analysis, the photo is sent to CallIt! for processing.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>CallIt! peut lire une photo de carte déjà prise pour la reconnaître. La photo reste sur ton téléphone.</string>
+	<string>CallIt! reads the card photos you choose, to recognize the card and check its condition. When you ask for a condition analysis, the photo is sent to CallIt! for processing.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleURLTypes</key>
