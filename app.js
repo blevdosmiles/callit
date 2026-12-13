@@ -6597,7 +6597,7 @@ const badgeRang = (r, size, sansNom) => { if (!window.CallItBadge) return `<span
 function mesRangs(cur) { // planche des 10 rangs, le sien en avant
   const d = document.createElement('dialog'); d.className = 'sheet'; document.body.appendChild(d);
   d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${F('Les 10 rangs')}</b>
-    <div class="small">${F('On monte en pointant des défauts justes, confirmés par les autres.')}</div>
+    <div class="small">${F('On monte en pointant des défauts justes, confirmés par les autres, et un peu avec le quiz.')}</div>
     <div class="mesa-rgs">${RANGS_NOMS.map((n, i) => `<div class="mesa-rgc${i === cur ? ' on' : ''}${i === 9 ? ' dk' : ''}">${badgeRang(i, 96)}<b>${F(n)}</b><span class="small">${F('{0} points', RANGS_PTS[i])}</span></div>`).join('')}</div>
     <div class="btns"><button class="btn" value="cancel">${tr('Fermer')}</button></div></form>`;
   d.addEventListener('close', () => d.remove()); d.showModal();

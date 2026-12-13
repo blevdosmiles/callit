@@ -125,6 +125,12 @@
   function plan(theme, unSet) {
     // Un seul set choisi : « de quel set » et « quelle année » n'ont plus de sens
     if (unSet && (theme === 'tout' || theme === 'set' || theme === 'annee')) return PKM ? ['ill', 'ill', 'ill', 'cote', 'cote', 'cote', 'cameo', 'num', 'num', 'anec'] : ['ill', 'ill', 'ill', 'ill', 'cote', 'cote', 'cote', 'cote', 'num', 'num'];
+    // Niveaux de connaissance : un thème par niveau (caméos et anecdotes glissés pour Pokémon)
+    if (theme === 'niv1') return ['annee', 'annee', 'annee', 'annee', 'annee', 'cote', 'cote', 'cote', 'cote', 'cote'];
+    if (theme === 'niv2') return PKM ? ['set', 'set', 'set', 'set', 'set', 'set', 'set', 'set', 'cameo', 'anec'] : Array(N_Q).fill('set');
+    if (theme === 'niv3') return PKM ? ['ill', 'ill', 'ill', 'ill', 'ill', 'ill', 'ill', 'ill', 'cameo', 'anec'] : Array(N_Q).fill('ill');
+    if (theme === 'niv4') return ['set', 'set', 'set', 'ill', 'ill', 'ill', 'annee', 'annee', 'cote', 'cote'];
+    if (theme === 'niv5') return Array(N_Q).fill('num');
     if (theme !== 'tout') return Array(N_Q).fill(theme);
     return PKM ? ['set', 'set', 'ill', 'ill', 'cote', 'cote', 'annee', 'cameo', 'num', 'anec'] : ['set', 'set', 'set', 'ill', 'ill', 'cote', 'cote', 'cote', 'annee', 'num'];
   }
@@ -171,10 +177,20 @@
     const si = L.find(i => DB.sets[i].id === id);
     return si != null ? si : (L.length ? L[0] : -1);
   }
-  function demarrer(mode) {
+  function demarrer(mode, niv) {
     if (mode === 'defi' && defiDuJour()) { draw(); return; }
     const go = () => {
       let cartes = null;
+      if (mode === 'niv') {
+        const seed = 'n|' + niv + '|' + Date.now() + '|' + Math.random();
+        const qs = tirer(seed, 'niv' + niv, niv === 4 ? cartesAnciennes() : null, false);
+        if (qs.length < N_Q) { toast(F('Pas assez de cartes pour ce niveau.')); return; }
+        P = { mode, niv, jeu: GAME, qs, i: 0, rep: [], t0: 0, fini: false, choisi: -1, sel: -1 };
+        P.ticket = me ? apiQuiz('debut', { jeu: GAME, niv }).catch(() => null) : null;
+        precharger(0);
+        if (window.CallItEtape) CallItEtape('quiz/niveau' + niv + '/' + GAME);
+        draw(); return;
+      }
       if (mode !== 'defi' && reglages.cartes === 'collection') {
         const ks = new Set(collection.map(it => it.key)); cartes = CARDS.filter(c => ks.has(c.key) && !c.x);
         if (cartes.length < 12) { toast(F('Il faut au moins 12 cartes de ce jeu dans ta collection.')); return; }
@@ -185,6 +201,7 @@
       const qs = tirer(seed, mode === 'defi' ? 'tout' : reglages.theme, cartes, si >= 0);
       if (qs.length < 3) { toast(F('Pas assez de cartes pour ce thème.')); return; }
       P = { mode, jeu: GAME, qs, i: 0, rep: [], t0: 0, fini: false, choisi: -1, sel: -1 };
+      if (mode === 'defi') P.ticket = me ? apiQuiz('debut', { jeu: GAME, niv: 0 }).catch(() => null) : null;
       precharger(0);
       if (window.CallItEtape) CallItEtape('quiz/' + mode + '/' + GAME);
       draw();
@@ -393,6 +410,7 @@
     P.res = { jour: jourUTC(), score, bonnes, n: P.qs.length, ms, rep: P.rep.map(r => (r.ok ? 1 : 0)),
       recap: P.qs.map((q, i) => ({ k: (q.t === 'cote' ? q.opts.slice().sort((x, y) => y.ok - x.ok).map(o => o.c) : q.cartes).map(c => c.key), b: q.opts.find(o => o.ok).l, t: q.t, dex: q.dex, a: q.a, ok: P.rep[i] ? P.rep[i].ok : false, ms: P.rep[i] ? P.rep[i].ms : 0 })) };
     if (P.mode === 'defi') { const D = defis(); D[P.jeu] = P.res; save('quizDefi', D); envoyer(P.res); }
+    if (P.mode === 'defi' || P.mode === 'niv') finNiveau();
     if (ici()) { draw(); window.scrollTo(0, 0); }
   }
 
@@ -459,13 +477,125 @@
   const avant = () => { const ms = Date.parse(jourUTC() + 'T00:00:00Z') + 86400000 - Date.now(); const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000); return F('{0} h {1}', h, String(m).padStart(2, '0')); };
   const entete = (titre, act) => `<div class="top">${act || backBtn('#/')}<h1 class="title">${esc(titre)}</h1></div>`;
 
+
+  // ---------- Niveaux de connaissance (13/12/2026, demande de Jérémie) ----------
+  // 5 niveaux par jeu, du plus simple au plus dur. 7 bonnes sur 10 = niveau validé (1 étoile) et le suivant s'ouvre ;
+  // 9 = 2 étoiles, 10 = 3. Avec un compte, chaque étoile gagnée la 1re fois rapporte 2 × n° du niveau en points de grader
+  // (cloudflare/points.js, routes /api/quiz/*, 250 points au plus en tout). Sans compte, les étoiles restent sur l'appareil.
+  const NIV = [['Les bases', 'Années et cotes'], ['Les sets', 'De quel set vient la carte'], ['Les illustrateurs', 'Qui a dessiné la carte'], ['Les anciennes cartes', 'Les cartes les plus anciennes du jeu'], ['Les numéros', 'Numéro dans le set']];
+  const etoilesDe = b => (b >= 10 ? 3 : b >= 9 ? 2 : b >= 7 ? 1 : 0);
+  const etoiles = n => [0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}">★</i>`).join('');
+  const CADENAS = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  let NQ = null, nqCharge = '', nivChoisi = null; // NQ : { jeu, etoiles, quiz, max } (serveur si compte, sinon appareil)
+  const nivLocaux = () => load('quizNiveaux', {});
+  function niveaux() {
+    if (me && NQ && NQ.jeu === GAME) return NQ;
+    return { jeu: GAME, etoiles: (nivLocaux()[GAME] || [0, 0, 0, 0, 0]).slice(0, 5), local: true };
+  }
+  const ouvert = (et, n) => n === 1 || (et[n - 2] || 0) > 0;
+  function nivCourant(et) {
+    if (nivChoisi && ouvert(et, nivChoisi)) return nivChoisi;
+    for (let n = 1; n <= 5; n++) if (ouvert(et, n) && !et[n - 1]) return n;
+    for (let n = 1; n <= 5; n++) if (et[n - 1] < 3) return n;
+    return 5;
+  }
+  async function apiQuiz(chemin, corps) {
+    const j = typeof jetonCompte === 'function' ? await jetonCompte() : null; if (!j) return null;
+    const r = await fetch(SHARE_API + '/api/quiz/' + chemin, corps ? { method: 'POST', headers: { authorization: 'Bearer ' + j, 'content-type': 'application/json' }, body: JSON.stringify(corps) } : { headers: { authorization: 'Bearer ' + j }, cache: 'no-store' });
+    return r.ok ? r.json() : null;
+  }
+  function chargerNiveaux(force) {
+    if (!me) return; const k = GAME + '|' + me.id;
+    if (!force && nqCharge === k) return; nqCharge = k;
+    apiQuiz('moi?jeu=' + GAME).then(o => { if (o && o.etoiles) { NQ = { jeu: GAME, ...o }; if (ici() && !P) draw(); } }).catch(() => {});
+  }
+  // Cartes du niveau 4 : celles d'avant 2010 s'il y en a assez, sinon le tiers le plus ancien du jeu
+  function cartesAnciennes() {
+    const L = pool().cartes, v = L.filter(c => (c.set.date || '9') < '2010');
+    if (v.length >= 150) return v;
+    return L.slice().sort((x, y) => (x.set.date || '').localeCompare(y.set.date || '')).slice(0, Math.max(40, Math.round(L.length / 3)));
+  }
+  function blocNiveaux() {
+    chargerNiveaux();
+    const N = niveaux(), et = N.etoiles, cur = nivCourant(et), tot = et.reduce((x, y) => x + y, 0);
+    const pas = NIV.map((_, i) => { const n = i + 1, e = et[i] || 0, ok = ouvert(et, n), cls = (e > 0 ? 'fait' : ok ? 'libre' : 'ferme') + (n === cur ? ' ici' : '');
+      return `<button type="button" class="qz-nv ${cls}" ${ok ? `data-qz="nivsel" data-n="${n}"` : 'disabled'} aria-label="${esc(F('Niveau {0}', n) + ' · ' + F(NIV[i][0]))}" aria-pressed="${n === cur}"><span class="r">${ok ? n : CADENAS}</span><span class="e">${e > 0 ? etoiles(e) : n === cur ? esc(F('À jouer')) : '&nbsp;'}</span></button>`; }).join('');
+    const pts = !me
+      ? `<div class="qz-nv-pts"><span class="small">${esc(F('Connecte-toi pour gagner des points de grader.'))}</span><button class="btn small" data-qz="compte">${esc(F('Me connecter'))}</button></div>`
+      : N.local ? '' : `<div class="qz-nv-pts">${typeof badgeRang === 'function' && typeof MESP !== 'undefined' && MESP ? `<span class="b">${badgeRang(MESP.rang, 34, true)}</span>` : ''}<span class="small">${esc(N.quiz >= N.max ? F('Le quiz t’a rapporté ses {0} points de grader.', N.max) : F('{0} points de grader gagnés au quiz', N.quiz || 0))}</span><a class="small" href="#/analyses">${esc(F('Mon rang'))}</a></div>`;
+    if (me && typeof mespCharger === 'function') mespCharger();
+    return `<div class="panel qz-bloc"><div class="qz-nv-tete"><h2 class="h2">${esc(F('Mes niveaux'))}</h2><span class="small">${esc(F('{0} étoiles sur 15', tot))}</span></div>
+      <div class="qz-nvs">${pas}</div>
+      <div class="qz-nv-info"><b>${esc(F('Niveau {0}', cur) + ' · ' + F(NIV[cur - 1][0]))}</b><span class="small">${esc(F(NIV[cur - 1][1]))}</span></div>
+      <div class="qz-ligne-btn"><button class="btn${defiDuJour() ? ' primary' : ''}" data-qz="niv" data-n="${cur}">${esc(F('Jouer le niveau {0}', cur))}</button><span class="small">${esc(me ? F('7 sur 10 pour passer, +{0} points de grader par étoile.', 2 * cur) : F('7 sur 10 pour passer au niveau suivant.'))}</span></div>
+      ${pts}</div>`;
+  }
+  // Fin d'une partie de niveau ou du défi : étoiles gardées sur l'appareil sans compte, points demandés au serveur avec
+  function finNiveau() {
+    const bonnes = P.res.bonnes;
+    if (P.mode === 'niv') {
+      const L = nivLocaux(), et = (L[P.jeu] || [0, 0, 0, 0, 0]).slice(0, 5);
+      P.avant = (niveaux().etoiles[P.niv - 1]) || 0;
+      et[P.niv - 1] = Math.max(et[P.niv - 1] || 0, etoilesDe(bonnes)); L[P.jeu] = et; save('quizNiveaux', L);
+      P.apres = Math.max(P.avant, etoilesDe(bonnes));
+    }
+    if (!me) return;
+    const tk = P.ticket, partie = P;
+    if (!tk) { partie.pts = { horsLigne: true }; return; }
+    partie.pts = { attente: true };
+    tk.then(t => {
+      if (!t) { partie.pts = { horsLigne: true }; return null; }
+      if (!t.compte) { partie.pts = { pasCompte: true }; return null; }
+      return apiQuiz('fin', { ticket: t.ticket, bonnes });
+    }).then(o => {
+      if (o) {
+        partie.pts = o;
+        if (o.etoiles) { NQ = { jeu: partie.jeu, etoiles: o.etoiles, quiz: o.quiz, max: o.max }; if (partie.mode === 'niv') { partie.avant = o.erreur ? partie.avant : o.avant; partie.apres = o.erreur ? partie.apres : o.apres; } }
+        if (typeof MESP !== 'undefined' && o.rang != null) { MESP = null; }
+      } else if (partie.pts && partie.pts.attente) partie.pts = { horsLigne: true };
+      if (P === partie && ici()) draw();
+    }).catch(() => { partie.pts = { horsLigne: true }; if (P === partie && ici()) draw(); });
+  }
+  const RANGS_N = () => (typeof RANGS_NOMS !== 'undefined' ? RANGS_NOMS : []);
+  function lignePoints(x) {
+    if (!me) return `<div class="qz-nv-pts fin"><span class="small">${esc(F('Connecte-toi pour gagner des points de grader.'))}</span><button class="btn small" data-qz="compte">${esc(F('Me connecter'))}</button></div>`;
+    if (!x || x.attente) return `<div class="qz-nv-pts fin"><span class="small">${esc(F('Calcul des points…'))}</span></div>`;
+    let txt;
+    if (x.horsLigne) txt = F('Partie jouée hors connexion : pas de points de grader.');
+    else if (x.pasCompte) txt = P && P.mode === 'niv' ? F('Tu as déjà joué 3 fois ce niveau aujourd’hui : cette partie ne rapporte pas de points.') : F('Défi déjà compté aujourd’hui.');
+    else if (x.erreur === 'vite') txt = F('Partie trop rapide : pas de points de grader.');
+    else if (x.gain > 0) {
+      const b = typeof badgeRang === 'function' ? `<span class="b">${badgeRang(x.rang, 46, true)}</span>` : '';
+      const suite = x.prochain ? F('{0} points pour {1}', x.prochain - x.total, F(RANGS_N()[x.rang + 1] || '')) : '';
+      return `<div class="qz-nv-pts fin">${b}<div><b class="gain">${esc(F('+{0} points de grader', x.gain))}</b>${suite ? `<div class="small">${esc(suite)}</div>` : ''}</div></div>`;
+    }
+    else if (x.quiz >= x.max) txt = F('Le quiz t’a déjà rapporté ses {0} points de grader. Pour monter plus haut, pointe des défauts sur les analyses partagées.', x.max);
+    else txt = P && P.mode === 'niv' ? (P.apres > 0 ? F('Pas de nouvelle étoile, pas de nouveaux points.') : F('7 bonnes réponses pour gagner des points.')) : F('7 bonnes réponses pour gagner un point de grader.');
+    return `<div class="qz-nv-pts fin"><span class="small">${esc(txt)}</span></div>`;
+  }
+  function vueNiveauFini(res) {
+    const fdp = finDePartie(res), n = P.niv, ok = P.apres > 0, nouveau = P.apres > P.avant;
+    const titre = ok ? (nouveau && !P.avant ? F('Niveau {0} validé', n) : F('Niveau {0}', n) + ' · ' + res.bonnes + '/10') : F('Pas encore');
+    const sousTitre = P.apres >= 3 ? F('Toutes les étoiles du niveau.') : P.apres === 2 ? F('10 sur 10 pour la 3e étoile.') : P.apres === 1 ? F('9 sur 10 pour la 2e étoile.') : F('7 bonnes réponses pour passer au niveau suivant.');
+    const suivant = ok && n < 5;
+    return `${entete(F(NIV[n - 1][0]), `<button class="iconbtn" data-qz="accueil" data-back aria-label="Retour">${icon('back')}</button>`)}
+      <div class="pad qz-corps">
+        <div class="panel qz-bloc qz-res"><div class="qz-rc-st"><div class="aa-bg"></div><figure class="qz-rc ${fdp.ton}" aria-label="${esc(F('{0} sur {1}', res.bonnes, res.n))}"><div class="qz-rc-haut"><b>${esc(F('Niveau {0}', n))}</b><span>${esc(res.bonnes + '/' + res.n)}</span></div><div class="qz-rc-art"><img src="reactions-quiz/${fdp.img}.png" alt="" onerror="this.remove()" width="128" height="128"></div><figcaption>${esc(fdp.mot)}</figcaption><div class="qz-rc-bas"><span>${esc(GI.name)}</span><span>${esc(res.jour.split('-').reverse().slice(0, 2).join('/'))}</span></div></figure></div>
+          <div class="qz-res-info"><div class="qz-tot"><b>${esc(titre)}</b></div>
+          <div class="qz-nv-gain"><span class="et" aria-label="${esc(F('{0} étoiles sur 3', P.apres))}">${etoiles(P.apres)}</span><span class="small">${esc(sousTitre)}</span></div>
+          ${lignePoints(P.pts)}
+          <div class="qz-ligne-btn">${suivant ? `<button class="btn primary" data-qz="niv" data-n="${n + 1}">${esc(F('Niveau {0}', n + 1))}</button><button class="btn" data-qz="niv" data-n="${n}">${esc(F('Rejouer'))}</button>` : `<button class="btn primary" data-qz="niv" data-n="${n}">${esc(F('Rejouer'))}</button><button class="btn" data-qz="accueil">${esc(F('Quiz'))}</button>`}</div></div></div>
+        RECAP_ICI
+      </div>${tabs('quiz')}`;
+  }
+
   function vueAccueil() {
     const d = defiDuJour();
     const defi = d
       ? `<div class="panel qz-bloc"><div class="qz-defi"><div class="qz-dos fait"><b>${esc(nb(d.score))}</b></div><div><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(F('{0} bonnes réponses sur {1}. Prochain défi dans {2}.', d.bonnes, d.n, avant()))}</p></div></div>
          <div class="qz-ligne-btn"><button class="btn" data-qz="resultat">${esc(F('Voir mon résultat'))}</button></div></div>`
       : `<div class="panel qz-bloc"><div class="qz-defi"><div class="qz-dos"><b>?</b></div><div><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(F('10 cartes, les mêmes pour tout le monde. Prends ton temps.'))}</p></div></div>
-         <div class="qz-ligne-btn"><button class="btn primary" data-qz="defi">${esc(F('Jouer le défi'))}</button><span class="small">${esc(F('Une partie par jour. Nouveau défi dans {0}.', avant()))}</span></div></div>`;
+         <div class="qz-ligne-btn"><button class="btn primary" data-qz="defi">${esc(F('Jouer le défi'))}</button><span class="small">${esc(me ? F('+1 point de grader dès 7 bonnes, +2 pour un sans-faute.') : F('Une partie par jour. Nouveau défi dans {0}.', avant()))}</span></div></div>`;
     const ch = (k, v, l) => `<button class="chip${reglages[k] === v ? ' on' : ''}" data-qz="r" data-k="${k}" data-v="${v}" aria-pressed="${reglages[k] === v}">${esc(F(l))}</button>`;
     const entr = `<div class="panel qz-bloc"><h2 class="h2">${esc(F('M’entraîner'))}</h2>
       <div class="qz-rang"><span class="k">${esc(F('Sur'))}</span><div class="chips scroll">${THEMES().map(([v, l]) => ch('theme', v, l)).join('')}</div></div>
@@ -473,7 +603,7 @@
       ${reglages.cartes === 'set' ? (() => { const cur = setChoisi(); return `<div class="qz-rang"><span class="k">${esc(F('Set'))}</span><select class="qz-set" data-qz-set aria-label="${esc(F('Set'))}">${setsQuiz().map(i => `<option value="${esc(DB.sets[i].id)}"${i === cur ? ' selected' : ''}>${esc(setName(DB.sets[i]) + (DB.sets[i].date ? ' (' + DB.sets[i].date.slice(0, 4) + ')' : ''))}</option>`).join('')}</select></div>`; })() : ''}
       <div class="qz-ligne-btn"><button class="btn" data-qz="entrainement">${esc(F('Lancer'))}</button><span class="small">${esc(F('Sans limite de parties, hors classement.'))}</span></div></div>`;
     chargerClassement();
-    return `${entete(F('Quiz'))}<div class="pad qz-gc">${gameChips()}</div><div class="pad qz-corps">${defi}${entr}${blocClassement(true)}</div>${tabs('quiz')}`;
+    return `${entete(F('Quiz'))}<div class="pad qz-gc">${gameChips()}</div><div class="pad qz-corps">${defi}${blocNiveaux()}${entr}${blocClassement(true)}</div>${tabs('quiz')}`;
   }
 
   // Question caméo : tant qu'on n'a jamais zoomé, une pastille dit qu'on peut (12/12/2026, Jérémie : « pareil sur le quiz la première fois »)
@@ -485,7 +615,7 @@
   function vueQuestion() {
     const q = P.qs[P.i], rep = P.choisi !== -1, total = P.rep.reduce((s, r) => s + r.pts, 0);
     const etapes = P.qs.map((x, i) => `<i class="${i < P.rep.length ? (P.rep[i].ok ? 'ok' : 'ko') : i === P.i ? 'ici' : ''}"></i>`).join('');
-    const titre = P.mode === 'defi' ? F('Défi du jour') : F('Entraînement');
+    const titre = P.mode === 'defi' ? F('Défi du jour') : P.mode === 'niv' ? F('Niveau {0}', P.niv) : F('Entraînement');
     const fermer = `<button class="iconbtn" data-qz="quitter" data-back aria-label="${esc(F('Quitter la partie'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
     const derniere = rep ? P.rep[P.rep.length - 1] : null;
     let scene, reponses;
@@ -527,6 +657,8 @@
       const cs = x.k.map(k => BYKEY.get(k)).filter(Boolean);
       return `<details class="qz-recap"><summary><span class="thumb">${cimg(c)}</span><span class="q"><b>${esc(x.b)}</b>${esc(autre ? F('Plus chère que {0}', cardName(autre)) : F(quoi) + ' · ' + cardName(c))}</span><span class="tps ${x.ok ? 'gain' : 'loss'}">${x.ok ? esc((x.ms / 1000).toFixed(1).replace('.', ',') + ' s') : esc(F('Raté'))}</span></summary>${liens(cs, x.t, x.dex)}</details>`;
     }).join('');
+    const recapBloc = recap ? `<div class="panel qz-bloc"><h2 class="h2">${esc(F('Tes réponses'))}</h2>${recap}</div>` : '';
+    if (P && P.mode === 'niv' && P.res === res) return vueNiveauFini(res).replace('RECAP_ICI', () => recapBloc);
     const defi = !P || P.mode === 'defi', fdp = finDePartie(res);
     chargerClassement();
     return `${entete(defi ? F('Défi du jour') : F('Entraînement'), `<button class="iconbtn" data-qz="accueil" data-back aria-label="Retour">${icon('back')}</button>`)}
@@ -534,8 +666,9 @@
         <div class="panel qz-bloc qz-res"><div class="qz-rc-st"><div class="aa-bg"></div><figure class="qz-rc ${fdp.ton}" aria-label="${esc(F('{0} sur {1}', res.bonnes, res.n))}"><div class="qz-rc-haut"><b>${esc(defi ? F('Défi du jour') : F('Entraînement'))}</b><span>${esc(res.bonnes + '/' + res.n)}</span></div><div class="qz-rc-art"><img src="reactions-quiz/${fdp.img}.png" alt="" onerror="this.remove()" width="128" height="128"></div><figcaption>${esc(fdp.mot)}</figcaption><div class="qz-rc-bas"><span>${esc(GI.name)}</span><span>${esc(res.jour.split('-').reverse().slice(0, 2).join('/'))}</span></div></figure></div>
           <div class="qz-res-info"><div class="qz-tot"><b>${esc(nb(res.score))}</b><span class="small">${esc(F('points'))}</span><span class="small qz-tps">${esc((res.ms / 1000).toFixed(1).replace('.', ',') + ' s')} ${esc(F('par réponse'))}</span></div>
           <div class="qz-grille" aria-hidden="true">${grille}</div>
+          ${defi && enDirect && P && P.res === res ? lignePoints(P.pts) : ''}
           <div class="qz-ligne-btn">${defi ? `<button class="btn primary" data-qz="partager">${esc(F('Partager mon score'))}</button><button class="btn" data-qz="accueil">${esc(F('M’entraîner'))}</button>` : `<button class="btn primary" data-qz="entrainement">${esc(F('Rejouer'))}</button><button class="btn" data-qz="accueil">${esc(F('Quiz'))}</button>`}</div></div></div>
-        ${recap ? `<div class="panel qz-bloc"><h2 class="h2">${esc(F('Tes réponses'))}</h2>${recap}</div>` : ''}
+        ${recapBloc}
         ${defi ? blocClassement(false) + `<p class="small" style="text-align:center;margin:0">${esc(F('Prochain défi dans {0}.', avant()))}</p>` : ''}
       </div>${tabs('quiz')}`;
   }
@@ -634,6 +767,8 @@
     const a = b.dataset.qz;
     if (a === 'defi') demarrer('defi');
     else if (a === 'entrainement') demarrer('entrainement');
+    else if (a === 'niv') { const n = +b.dataset.n; if (n >= 1 && n <= 5 && ouvert(niveaux().etoiles, n)) { nivChoisi = n; demarrer('niv', n); } }
+    else if (a === 'nivsel') { nivChoisi = +b.dataset.n; draw(); }
     else if (a === 'rep') choisir(+b.dataset.k);
     else if (a === 'valider') repondre(P ? P.sel : -1);
     else if (a === 'suivante') suivante();
