@@ -6052,31 +6052,34 @@ const ixPodPoke = l => ixPodium(l.map(x => ({ href: pokeHref(x), card: x.cards[0
 // Ligne Pokémon / Dresseur des indices : rang et barre de variation, comme Par set
 const ixPokeLigne = (x, i) => `<a class="line ix-sl" href="${pokeHref(x)}"><span class="ix-slrk num">${i + 1}</span><span class="thumb">${cimg(x.cards[0])}</span><span class="mid"><b>${esc(x.name)}</b><span>${F('Top {0} : cote moyenne', x.n)}</span>${x.ch != null ? `<span class="ix-slbar ${x.ch < 0 ? 'bas' : 'haut'}"><i style="width:${Math.max(3, Math.min(100, Math.abs(x.ch) * 200)).toFixed(0)}%"></i></span>` : ''}</span><span class="px"><b class="num">${eurC(x.avg)}</b>${pct(x.ch)}</span></a>`;
 let IXFLIP = null;
-// avant de changer d'onglet : on garde les cartes du podium affiché
+// avant de changer d'onglet : on garde le podium affiché (l'élément lui-même : sa nébuleuse continue de tourner)
 function ixPodAvant() {
-  if (calmMotion() || !document.querySelector('.ix-podium')) return null;
-  return [1, 2, 3].map(r => { const c = document.querySelector(`.ixp-r${r} .ixp-carte`); return c && c.cloneNode(true); });
+  if (calmMotion()) return null;
+  const pod = document.querySelector('.ix-podium');
+  return { pod, listes: !!document.querySelector('#app .sect') };
 }
-// après : l'ancienne carte tourne jusqu'à disparaître sur la tranche, la nouvelle finit le tour
+/* après (13/12/2026, « trop brut ») : l'ancien podium reste par-dessus le nouveau ; ses cartes tournent jusqu'à la tranche,
+   puis il s'efface en fondu (la nébuleuse passe doucement à celle du nouveau 1er) pendant que les nouvelles cartes finissent le tour.
+   Les listes en dessous glissent légèrement en apparaissant. */
 function ixPodFlip() {
-  const av = IXFLIP; if (!av || !document.querySelector('.ix-podium')) return false;
-  IXFLIP = null;
+  const av = IXFLIP; IXFLIP = null; if (!av) return false;
+  const doux = { easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' };
+  document.querySelectorAll('#app .sect, #app .sect + .list, #app .list').forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 140 + Math.min(i, 4) * 40, ...doux }));
+  const neuf = document.querySelector('.ix-podium'), vieux = av.pod;
+  if (!neuf || !vieux) { const b = neuf || document.querySelector('#app .ix-panel'); if (b) b.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, ...doux }); return true; }
+  // l'ancien par-dessus, à la même place
+  const hote = neuf.parentNode; hote.style.position = 'relative';
+  Object.assign(vieux.style, { position: 'absolute', left: neuf.offsetLeft + 'px', top: neuf.offsetTop + 'px', width: neuf.offsetWidth + 'px', height: neuf.offsetHeight + 'px', margin: 0, zIndex: 2, pointerEvents: 'none' });
+  hote.appendChild(vieux);
   [1, 2, 3].forEach((r, k) => {
-    const col = document.querySelector(`.ixp-r${r}`), neuf = col && col.querySelector('.ixp-carte'), vieux = av[r - 1]; if (!neuf) return;
-    const delai = k * 90;
-    col.querySelectorAll('.ixp-nom, .ixp-ch').forEach(el => el.animate([{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1 }], { duration: 460, delay: delai, easing: 'ease-out', fill: 'backwards' }));
-    if (!vieux || vieux.querySelector('img')?.getAttribute('src') === neuf.querySelector('img')?.getAttribute('src')) return;
-    Object.assign(vieux.style, { position: 'absolute', left: neuf.offsetLeft + 'px', top: neuf.offsetTop + 'px', width: neuf.offsetWidth + 'px', height: neuf.offsetHeight + 'px', margin: 0, pointerEvents: 'none' });
-    col.appendChild(vieux);
-    neuf.style.opacity = '0';
-    // on attend l'image de la nouvelle carte (au plus 0,4 s) pour ne pas retourner une carte blanche
-    const im = neuf.querySelector('img'), pret = !im || im.complete ? Promise.resolve() : Promise.race([new Promise(ok => { im.addEventListener('load', ok, { once: true }); im.addEventListener('error', ok, { once: true }); }), new Promise(ok => setTimeout(ok, 400))]);
-    pret.then(() => {
-      neuf.style.opacity = '';
-      vieux.animate([{ transform: 'perspective(700px) rotateY(0)' }, { transform: 'perspective(700px) rotateY(90deg)' }], { duration: 210, delay: delai, easing: 'ease-in', fill: 'forwards' }).onfinish = () => vieux.remove();
-      neuf.animate([{ transform: 'perspective(700px) rotateY(-90deg)', opacity: 0 }, { transform: 'perspective(700px) rotateY(-90deg)', opacity: 1, offset: .5 }, { transform: 'perspective(700px) rotateY(0)', opacity: 1 }], { duration: 420, delay: delai, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' });
-    });
+    const d = k * 80, vc = vieux.querySelector(`.ixp-r${r} .ixp-carte`), nc = neuf.querySelector(`.ixp-r${r} .ixp-carte`);
+    vieux.querySelectorAll(`.ixp-r${r} .ixp-nom, .ixp-r${r} .ixp-ch`).forEach(el => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: d, easing: 'ease-in', fill: 'forwards' }));
+    if (vc) vc.animate([{ transform: 'perspective(700px) rotateY(0)' }, { transform: 'perspective(700px) rotateY(90deg) scale(1.04)' }], { duration: 280, delay: d, easing: 'cubic-bezier(.55,0,.8,.4)', fill: 'forwards' });
+    if (nc) nc.animate([{ transform: 'perspective(700px) rotateY(-90deg) scale(1.04)', opacity: 0 }, { transform: 'perspective(700px) rotateY(-90deg) scale(1.04)', opacity: 1, offset: .01 }, { transform: 'perspective(700px) rotateY(0)', opacity: 1 }], { duration: 380, delay: 280 + d, easing: 'cubic-bezier(.2,.6,.3,1)', fill: 'backwards' });
+    neuf.querySelectorAll(`.ixp-r${r} .ixp-nom, .ixp-r${r} .ixp-ch`).forEach(el => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 360 + d, easing: 'ease-out', fill: 'backwards' }));
   });
+  // le fond : l'ancien s'efface sur le nouveau (les marches et le titre sont les mêmes, rien ne bouge)
+  vieux.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, delay: 260, easing: 'ease-in-out', fill: 'forwards' }).onfinish = () => vieux.remove();
   return true;
 }
 /* Pendant le calcul des sets (13/12/2026, demande de Jérémie : « une par une, et qu'elles se rangent ») : les meilleures hausses
