@@ -1654,3 +1654,7 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .oups-img { flex: none; width: 64px; height: 64px; color: var(--ink); }
 .oups-t { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
 .pad > .oups { background: var(--surface); border-radius: var(--r-m); padding: 12px 14px; }
+/* le drapeau blanc flotte (13/12/2026, Jérémie : « on pourrait animer le drapeau ? ») */
+.oups-drapeau { transform-box: view-box; transform-origin: 59px 14px; animation: oups-flotte 1.4s ease-in-out infinite alternate; }
+@keyframes oups-flotte { 0% { transform: rotate(-7deg) skewY(-4deg) scaleX(.94); } 100% { transform: rotate(5deg) skewY(5deg) scaleX(1.04); } }
+@media (prefers-reduced-motion: reduce) { .oups-drapeau { animation: none; } }
