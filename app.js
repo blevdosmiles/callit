@@ -6088,28 +6088,48 @@ function idxPrepare() {
       };
       pas(); return;
     }
+    if (idxTab === 'pokemon' || idxTab === 'dresseurs') { // par morceaux : la page reste vivante pendant le calcul
+      const pas = () => {
+        if (app.dataset.r !== 'indices' || (idxTab !== 'pokemon' && idxTab !== 'dresseurs')) return;
+        if (pokeEtape(12)) { render(true); return; }
+        idxPrepT = setTimeout(pas, 0);
+      };
+      pas(); return;
+    }
     if (idxTab === 'sets') indices().sets; else if (idxTab === 'prix') tranchesIdx(); else pokeIdx();
     if (app.dataset.r === 'indices') render(true);
   }, 16); });
 }
 let PIDX = null;
-function pokeIdx() {
-  if (PIDX) return PIDX;
-  const byDex = new Map();
-  for (const c of CARDS) if (!c.x && c.dex && c.set.reg === 'en' && idxM(c)) (byDex.get(c.dex) || byDex.set(c.dex, []).get(c.dex)).push(c);
+/* 13/12/2026 (« le chargement des cartes Dresseurs est long ») : le calcul passe sur les ~57 000 cartes anglaises
+   (0,1 s sur ordinateur, ~1 s sur téléphone, page figée pendant ce temps). Il se fait maintenant par petits morceaux
+   (pokeEtape) : en fond dès qu'on ouvre les Indices, pour que Par Pokémon et Dresseurs soient prêts au toucher. */
+let PETAT = null;
+function pokeEtape(ms) {
+  if (PIDX) return true;
+  if (!PETAT || PETAT.cards !== CARDS) PETAT = { cards: CARDS, i: 0, byDex: new Map(), byName: new Map() };
+  const E = PETAT, fin = performance.now() + ms, N = CARDS.length;
+  while (E.i < N) {
+    const c = CARDS[E.i++];
+    if (!c.x && c.set.reg === 'en') {
+      if (c.dex) { if (idxM(c)) (E.byDex.get(c.dex) || E.byDex.set(c.dex, []).get(c.dex)).push(c); }
+      // Dresseurs (29/11/2026) : la base ne dit pas quel Pokémon est dessiné sur une carte Dresseur ; on les regroupe par nom
+      // (Lilie, Cynthia, Ultra Ball…), avec la même règle (top 10, au moins 5 cartes). Les Énergies ne comptent pas.
+      else if (c.n.en && !/\bEnergy\b/i.test(c.n.en) && idxM(c)) (E.byName.get(c.n.en) || E.byName.set(c.n.en, []).get(c.n.en)).push(c);
+    }
+    if (!(E.i & 511) && performance.now() > fin) return false;
+  }
+  PETAT = null;
   const all = [];
-  for (const [dex, cs] of byDex) {
+  for (const [dex, cs] of E.byDex) {
     const top = idxUniq(cs).sort((a, b) => idxM(b)[0] - idxM(a)[0]).slice(0, POKE_TOP);
     if (top.length < POKE_MIN) continue;
     const a = agg(top), g = varGroupe(top), avg = a.v / a.n;
     all.push({ dex, name: speciesName(dex) || cardName(top[0]), cards: top, n: a.n, avg, ch: g.k >= POKE_MIN && avg >= POKE_MIN_V ? g.ch : null });
   }
   const l = all.filter(x => x.ch != null).sort((a, b) => b.ch - a.ch);
-  // Dresseurs (29/11/2026) : la base ne dit pas quel Pokémon est dessiné sur une carte Dresseur ; on les regroupe par nom
-  // (Lilie, Cynthia, Ultra Ball…), avec la même règle (top 10, au moins 5 cartes). Les Énergies ne comptent pas.
-  const byName = new Map(), dr = [];
-  for (const c of CARDS) if (!c.x && !c.dex && c.set.reg === 'en' && c.n.en && !/\bEnergy\b/i.test(c.n.en) && idxM(c)) (byName.get(c.n.en) || byName.set(c.n.en, []).get(c.n.en)).push(c);
-  for (const [k, cs] of byName) {
+  const dr = [];
+  for (const [k, cs] of E.byName) {
     const top = idxUniq(cs).sort((a, b) => idxM(b)[0] - idxM(a)[0]).slice(0, POKE_TOP);
     if (top.length < POKE_MIN) continue;
     const a = agg(top), g = varGroupe(top), avg = a.v / a.n;
@@ -6118,7 +6138,24 @@ function pokeIdx() {
   const ld = dr.filter(x => x.ch != null).sort((a, b) => b.ch - a.ch);
   PIDX = { all, up: l.filter(x => x.ch > 0.01), down: l.filter(x => x.ch < -0.01).reverse(),
     dr: { all: dr, up: ld.filter(x => x.ch > 0.01), down: ld.filter(x => x.ch < -0.01).reverse() } };
+  return true;
+}
+function pokeIdx() {
+  if (!PIDX) pokeEtape(Infinity);
   return PIDX;
+}
+// En fond sur les Indices : des morceaux de 8 ms quand la page est libre ; s'arrête si on quitte les Indices (reprend au retour)
+let pokeFondT = 0;
+function pokeFond() {
+  if (!PKM || PIDX || pokeFondT) return;
+  const pas = () => {
+    pokeFondT = 0;
+    if (PIDX || app.dataset.r !== 'indices' || !PKM) return;
+    if (idxTab === 'sets' && IDX && !IDX.setsPret()) { pokeFondT = setTimeout(pas, 200); return; } // les sets d'abord
+    pokeEtape(8);
+    if (!PIDX) pokeFondT = window.requestIdleCallback ? requestIdleCallback(pas, { timeout: 200 }) : setTimeout(pas, 16);
+  };
+  pokeFondT = setTimeout(pas, 400); // après l'affichage de l'écran et de ses animations
 }
 /* Évolution des prix par tranche (29/11/2026) : toutes les cartes cotées (versions anglaises), rangées selon leur cote dans
    la devise affichée. Variation de la tranche : ses cotes additionnées contre son prix moyen vendu sur 30 jours (règle des indices). */
@@ -7352,6 +7389,7 @@ function render(keepFocus) {
   if (r === 'carte' || r === 'a-grader') loadHist();
   if (r === 'indices' && !idxPret()) { window.CallItLogoAnime?.scan(app); idxPrepare(); }
   else if (r === 'indices') { if (IXFLIP && !ixPodFlip()) IXFLIP = null; if (window.idxCourbes) idxCourbes(); }
+  if (r === 'indices') pokeFond();
   if (r === 'carte' || r === 'scelle') loadEbay();
   if (r === 'envies') loadEbayEnvies();
   if (r === 'centrage') { const sc = document.getElementById('ctrscroll'), im = sc && sc.querySelector('img'); if (sc) { const fit = () => { CTR.ar = im.naturalWidth + ' / ' + im.naturalHeight; const a0 = CTR.asp; CTR.asp = im.naturalWidth / im.naturalHeight; if (CTR.type === 'ecard' && a0 !== CTR.asp) setTimeout(ctrSoft); sc.style.aspectRatio = CTR.ar; sc.scrollLeft = CTR.sx || 0; sc.scrollTop = CTR.sy || 0; }; if (im.complete && im.naturalWidth) fit(); else im.addEventListener('load', fit); } }
@@ -7616,7 +7654,7 @@ async function dataChanged(f) {
     b.prix = pj;
     for (const c of b.db.cards) { const p = c.cm ? pj.row(c.cm, b.db.priceFields) : null; if (p) c.p = p; }
     if (b !== GAME_MEM.get(GAME)) { b.cache = null; return; } // listes calculées avec les anciens prix : refaites au retour
-    PRIX = pj; moversCache = null; SET_TOP = null; IDX = null; PIDX = null; TIDX = null; SIDX = new Map(); render(true);
+    PRIX = pj; moversCache = null; SET_TOP = null; IDX = null; PIDX = null; PETAT = null; TIDX = null; SIDX = new Map(); render(true);
   } else if (f === 'data/rates.json') {
     if (!j.rates || (RATES.date && j.date && j.date <= RATES.date)) return;
     RATES = j; render(true);
