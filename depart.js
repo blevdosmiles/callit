@@ -5,7 +5,8 @@
 (() => {
   const K = 'depart';
   const etat = () => load(K, {});
-  const marque = k => { const e = etat(); if (!e[k]) { e[k] = Date.now(); save(K, e); } };
+  const etape = n => { if (window.CallItEtape) CallItEtape(n); }; // compté dans GoatCounter, pour mesurer si le bloc aide
+  const marque = k => { const e = etat(); if (!e[k]) { e[k] = Date.now(); save(K, e); etape('parcours/depart-fait-' + k); } };
   const favs = () => { const f = load('favs', {}); return Array.isArray(f.pkm) && f.pkm.length > 0; };
   // « Mesurer une carte » : le centrage lancé depuis Scanner une carte, ou l'écran À grader ouvert avec une mesure
   window.addEventListener('load', () => {
@@ -33,7 +34,9 @@
     return `<section class="dp${o.cls ? ' ' + o.cls : ''}" aria-label="${tr('Pour bien commencer')}"><div class="dp-h"><h2 class="grow">${tr('Pour bien commencer')}</h2><span class="dp-c">${F('{0} sur {1}', faits, l.length)}</span><button type="button" class="dp-x" data-act="departferme" aria-label="${tr('Masquer')}">✕</button></div><div class="dp-bar"><i style="width:${Math.round(faits / l.length * 100)}%"></i></div>${lignes}</section>`;
   }
   document.addEventListener('click', e => {
+    const l = e.target.closest && e.target.closest('.dp-l[href]'); if (l) { const i = [...l.parentElement.querySelectorAll('.dp-l')].indexOf(l); etape('parcours/depart-touche-' + (i + 1)); }
     const b = e.target.closest && e.target.closest('[data-act="departferme"]'); if (!b) return;
+    etape('parcours/depart-ferme');
     save('departFerme', true); const s = b.closest('.dp'); if (s) { s.classList.add('dp-sort'); setTimeout(() => s.remove(), 200); }
   });
   window.CallItDepart = { bloc, marque };
