@@ -122,3 +122,12 @@ dialog.sheet.sc-choice-pc.sc-over { outline: 2px dashed var(--gain); outline-off
 .sc-owned { color: var(--accent, #f5a623); }
 .sc-ask { max-height: calc(100% - 20px); overflow: auto; }
 .sc-cand .mid span:last-child { white-space: normal; }
+/* Scanner un classeur : la page sous la caméra, case suivante en vert (13/12/2026) */
+.sc-cl { display: flex; gap: 14px; align-items: flex-start; }
+.sc-cl-g { display: grid; grid-template-columns: repeat(var(--co), 1fr); gap: 5px; width: 168px; flex: none; background: #1f1f24; border-radius: 10px; padding: 7px; }
+.sc-cl-c { aspect-ratio: 63 / 88; border-radius: 3px; background: #2e2e35; color: #8a8a84; font-size: 11px; display: grid; place-items: center; overflow: hidden; border: 0; padding: 0; font-family: inherit; }
+button.sc-cl-c { cursor: pointer; }
+.sc-cl-c .cimg, .sc-cl-c img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+.sc-cl-c.cur { outline: 2px solid #4cc98a; outline-offset: 1px; color: #4cc98a; font-weight: 700; background: #24342b; }
+.sc-cl-c.vide { background: transparent; box-shadow: inset 0 0 0 1px #6a6a64; }
+.sc-cl-t { display: flex; flex-direction: column; gap: 6px; min-width: 0; }

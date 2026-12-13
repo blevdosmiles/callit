@@ -50,7 +50,7 @@ body[data-theme="dark"] .mc-page, :root[data-theme="dark"] .mc-page { background
 .mc-champ-ligne { display: flex; align-items: center; gap: 12px; }
 .mc-champ { flex: 1; min-width: 0; }
 .mc-rang { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.mc-lab { width: 62px; font-weight: 600; font-size: var(--t-m); }
+.mc-lab { min-width: 62px; flex: none; font-weight: 600; font-size: var(--t-m); }
 .mc-teintes { display: flex; gap: 8px; flex-wrap: wrap; }
 .mc-teinte { width: 32px; height: 32px; border-radius: 999px; border: 0; background: var(--c); cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15); }
 .mc-teinte[aria-pressed="true"] { outline: 2px solid var(--gain); outline-offset: 2px; }
@@ -142,3 +142,58 @@ html.px-ouvert, html.px-ouvert body { overflow: hidden; }
 .px-modes button { padding: 0 12px; }
 .px-zoom { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; }
 .px-zoom .px-outil { box-shadow: 0 2px 8px rgba(0, 0, 0, .18); background: var(--surface, #fff); }
+
+/* ---------- Cartes à trouver, idées, scan d'un classeur (13/12/2026) ---------- */
+button.mc-poche { border: 0; padding: 0; font: inherit; cursor: pointer; width: 100%; }
+.mc-poche.envie { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .35); outline: 1.5px dashed rgba(160, 160, 150, .8); outline-offset: -1.5px; }
+.mc-poche.envie .cimg { opacity: .38; filter: grayscale(.4); }
+.mc-tu { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); background: #fff; color: #16161a; border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 600; white-space: nowrap; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
+.f4x3 .mc-tu { font-size: 11px; padding: 2px 7px; }
+.mc-bas { display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap; padding-top: 12px; }
+.mc-lien { border: 0; background: none; color: var(--text2, var(--muted)); font: inherit; font-size: var(--t-s); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px 2px; }
+.mc-src { margin: 4px 0 8px; display: flex; }
+.mc-src button { flex: 1; }
+.mc-ch-w { position: relative; }
+.mc-ch-w + .mc-ch-w, .mc-ch-w + .mc-choix, .mc-choix + .mc-ch-w { border-top: 1px solid var(--line); }
+.mc-ch-w .mc-choix { padding-right: 118px; }
+.mc-ch-w .mc-num { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); }
+.mc-tog { position: absolute; right: 50px; top: 50%; transform: translateY(-50%); border: 1px dashed var(--muted); background: var(--surface, transparent); color: var(--muted); border-radius: 8px; padding: 4px 8px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.mc-tog.on { border: 1px solid var(--gain); color: var(--gain); }
+.mc-amoi { color: var(--gain); }
+/* feuille « Tu l'as ? » */
+.mc-trou-c { display: flex; gap: 12px; align-items: center; }
+.mc-trou-c > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mc-trou-im { width: 54px; flex: none; }
+.mc-trou-im .cimg, .mc-trou-im img { width: 100%; border-radius: 4px; }
+.mc-trou-b { display: flex; gap: 8px; flex-wrap: wrap; }
+.mc-trou-b .btn { flex: 1 1 auto; }
+/* feuille « Idées » */
+.mc-id-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.mc-id-h b { font-size: var(--t-l); }
+.mc-idee { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line); }
+.mc-id-r { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.mc-id-c { width: 44px; flex: none; }
+.mc-id-c .cimg, .mc-id-c img { width: 100%; border-radius: 3px; }
+.mc-id-c.pale { opacity: .42; outline: 1.5px dashed var(--muted); outline-offset: -1.5px; border-radius: 3px; }
+.mc-id-sp { flex: 1; }
+.mc-id-pied { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 8px; }
+/* idée tirée de la collection, en haut de la liste */
+.mc-prop { display: flex; gap: 14px; align-items: center; background: var(--surface, #fff); border: 1.5px solid var(--gain); border-radius: var(--r-m, 14px); padding: 12px 14px; margin-top: 12px; }
+.mc-eventail { position: relative; width: 70px; height: 62px; flex: none; }
+.mc-eventail > * { position: absolute; width: 40px !important; top: 2px; border-radius: 3px; box-shadow: 0 3px 8px rgba(0, 0, 0, .25); overflow: hidden; }
+.mc-eventail > :nth-child(1) { left: 0; transform: rotate(-10deg); }
+.mc-eventail > :nth-child(2) { left: 15px; z-index: 1; }
+.mc-eventail > :nth-child(3) { left: 30px; transform: rotate(10deg); z-index: 2; }
+.mc-eventail img { width: 100%; display: block; }
+.mc-prop .mc-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mc-prop-b { display: flex; gap: 10px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+.mc-fmt label { display: inline-flex; }
+.mc-fmt label input { position: absolute; opacity: 0; pointer-events: none; }
+.mc-fmt label span { min-height: var(--h-s); display: inline-flex; align-items: center; padding: 0 14px; border-radius: var(--r-pill); font-weight: 600; cursor: pointer; }
+.mc-fmt label input:checked + span { background: var(--ink); color: var(--on-ink); }
+.tile .mt.pour { color: var(--gain); font-weight: 600; }
+/* couverture : photo telle quelle, le pixel art posé dessus (13/12) */
+.mc-cover-ph { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.mc-cover.a-dessin .mc-cover-px { position: relative; }
+.mc-photo { position: relative; overflow: hidden; cursor: pointer; }
+.mc-photo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
