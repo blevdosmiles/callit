@@ -1217,9 +1217,17 @@ function tabs(cur) {
   return `<div class="tabs"><nav aria-label="Navigation"><a class="brand" href="#/" aria-label="CallIt!, accueil">${logo(26)}</a>${t.map(([h, l, i]) => `<a href="#/${h}" ${cur === h ? 'aria-current="page"' : ''}>${icon(i, 22)}<span>${l}</span></a>`).join('')}<span class="tabs-end">${faceSwitch()}<button class="iconbtn" data-act="vymenu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></span></nav></div>`;
 }
 // Page « introuvable » (06/12/2026, impasses) : jamais un message seul, toujours un bouton pour repartir
+// Petit dessin à nous pour « on ne trouve pas / ça n'a pas marché » (13/12/2026, Jérémie : « un petit meme », puis « sur les cartes aussi,
+// pour tout où on ne trouve pas ») : une carte KO qui agite le drapeau blanc. Tracé ici, aucune image reprise.
+const oupsSvg = () => `<svg class="oups-svg" viewBox="0 0 72 72" overflow="visible" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    
+    <g transform="rotate(-8 30 42)"><rect x="12" y="18" width="34" height="48" rx="5" fill="var(--surface, #fff)"/><rect x="16" y="22" width="26" height="40" rx="3" stroke="var(--gain)" stroke-width="1.6"/>
+    <path d="M22 37 l5 4 M27 37 l-5 4 M33 37 l5 4 M38 37 l-5 4"/><path d="M23 52 c3 -3 9 -3 12 0"/><path d="M44 30 c2 3 2 5 0 6 c-2 -1 -2 -3 0 -6 z" fill="var(--gain)" stroke="none"/></g>
+    <path d="M44 46 L53 41"/><g class="oups-baton"><path d="M52 41 L52 7"/><g class="oups-cote"><path class="oups-drapeau" d="M52 7 C56 4 60 10 66 7 C65 11 65 15 66 19 C60 22 57 16 52 19 Z" fill="var(--oups-drapeau, #fff)"><animate attributeName="d" dur=".75s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.33;.66;1" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1" values="M52 7 C56 4 60 10 66 7 C65 11 65 15 66 19 C60 22 57 16 52 19 Z;M52 7 C56 10 61 4 66 8 C66 12 66 15 65 19 C61 16 56 22 52 19 Z;M52 7 C57 6 61 9 66 6 C66 10 65 14 66 18 C61 21 57 17 52 19 Z;M52 7 C56 4 60 10 66 7 C65 11 65 15 66 19 C60 22 57 16 52 19 Z"/></path></g></g></svg>`;
+const oupsBloc = (titre, corps) => `<div class="oups"><span class="oups-img">${oupsSvg()}</span><span class="oups-t">${titre ? `<b>${titre}</b>` : ''}${corps}</span></div>`;
 function impasse(msg, b) {
   const [h, l] = (b || [['#/recherche', 'Chercher une carte']])[0];
-  return `<div class="pad"><div class="note impasse"><span>${msg}</span><a class="btn small primary" href="${h}">${tr(l)}</a></div></div>`;
+  return `<div class="pad">${oupsBloc('', `<span>${msg}</span><span><a class="btn small primary" href="${h}">${tr(l)}</a></span>`)}</div>`;
 }
 // Écran vide « avec relief » (13/12/2026, revue des écrans : « pas des trucs plats ») : trois vraies cartes du jeu en éventail
 // sur la nébuleuse, un titre, une phrase, un seul bouton vert et au plus un lien. Les cartes changent chaque jour.
@@ -3973,9 +3981,8 @@ function fixNote(q, fx) {
 // Rien du tout, même en corrigeant : jamais un cul-de-sac, on propose d'autres façons de trouver la carte
 function noResult(q) {
   const ideas = PKM ? ['Dracaufeu', 'Pikachu', 'Ectoplasma', 'Évoli'] : [];
-  return `<div class="pad" style="padding-top:14px"><div class="fixnote stack" role="status"><b>${F('Aucune carte pour « {0} ».', esc((q || '').trim()))}</b>
-  <span class="sub">${F('Essaie seulement le nom, le nom anglais ou le numéro écrit en bas de la carte (par exemple 65/82).')}</span>
-  <div class="row" style="gap:8px;flex-wrap:wrap">${PKM ? `<label class="btn small" for="scanfile" role="button">${icon('camera', 16)} ${F('Scanner la carte')}</label>` : ''}<a class="btn small" href="#/recherche">${F('Parcourir les sets')}</a></div>
+  return `<div class="pad" style="padding-top:14px"><div class="fixnote stack" role="status">${oupsBloc(F('Aucune carte pour « {0} ».', esc((q || '').trim())), `<span class="sub">${F('Essaie seulement le nom, le nom anglais ou le numéro écrit en bas de la carte (par exemple 65/82).')}</span>`)}
+  <div class="row" style="gap:8px;flex-wrap:wrap">${PKM ? `<label class="btn small primary" for="scanfile" role="button">${icon('camera', 16)} ${F('Scanner la carte')}</label>` : ''}<a class="btn small" href="#/recherche">${F('Parcourir les sets')}</a></div>
   ${ideas.length ? `<div class="chips">${ideas.map(i => `<a class="chip" href="#/recherche?q=${encodeURIComponent(i)}">${esc(i)}</a>`).join('')}</div>` : ''}</div></div>`;
 }
 
@@ -4719,7 +4726,7 @@ function scanPanel() {
   else if (st.status === 'ia') msg = `<div class="sub">${esc(tr('L’IA lit la carte…'))}</div>`;
   else if (st.via === 'ia' && st.iaNone) msg = `<div class="sub">${esc(tr(st.iaNone === 'dos' ? 'C’est le dos de la carte : photographie la face.' : st.iaNone === 'scelle' ? 'C’est un produit scellé : cherche-le dans l’onglet Scellés.' : 'L’IA ne trouve pas de carte sur cette photo. Reprends-la plus nette, la carte en entier.'))}</div>`;
   else if (st.status === 'erreur') msg = `<div class="sub">${F('La lecture n’a pas marché. Réessaie avec une photo plus nette, ou tape le nom.')}</div>`;
-  else if (!st.results.length) msg = `<div class="sub">${F('Aucune carte reconnue. Astuce : cadre la carte bien à plat, avec le numéro en bas (par exemple 65/82) net et lisible.')}</div>`;
+  else if (!st.results.length) msg = oupsBloc(F('Aucune carte reconnue'), `<span class="sub">${F('Cadre la carte bien à plat, avec le numéro en bas (par exemple 65/82) net et lisible.')}</span>`);
   // Ce que l'IA a vu et qui change la cote, et le bouton pour lui demander quand la lecture gratuite n'est pas sûre
   const ia = st.via === 'ia' && st.ia;
   const iaNotes = ia ? [st.sure ? '' : tr('Lu par l’IA : vérifie que c’est la bonne version.'), ia.reverse ? tr('L’IA voit une version reverse : choisis « Reverse » dans la fiche pour sa cote.') : '', ia.edition1 ? tr('L’IA voit le tampon « Edition 1 ».') : '', ia.tampon ? F('Tampon vu par l’IA : {0}. La cote affichée est celle de la carte sans tampon.', ia.tampon) : '', ia.cartes >= 2 ? tr('Plusieurs cartes sur la photo : seule la plus visible est lue. Pour un lot, utilise le Mode Live.') : ''].filter(Boolean) : [];
@@ -4896,7 +4903,7 @@ function sealedResults(params) {
   const empty = !res.length && !hid.length;
   return `<div class="pad chips scroll srch-filt" style="padding-top:10px"><span class="face seal-zone" role="group" aria-label="${esc(tr('Zone'))}"><a class="${!asiaZone ? 'on' : ''}" href="${qs('zone', '')}" aria-pressed="${!asiaZone}">${F('Europe, US')}</a><a class="${asiaZone ? 'on' : ''}" href="${qs('zone', 'asie')}" aria-pressed="${asiaZone}">${F('Asie')}</a></span><a class="chip ${!cat ? 'on' : ''}" href="${qs('cat', '')}">Tout</a>${cats.map(k => `<a class="chip ${cat === k ? 'on' : ''}" href="${qs('cat', k)}">${k}</a>`).join('')}</div>
   ${mosa}  <div class="sect between" style="padding-top:14px"><b style="font-size:var(--t-l)">${res.length.toLocaleString(LOCALE)} produit${res.length > 1 ? 's' : ''}</b><label class="sub">tri : <select data-act="sort" style="border:0;background:transparent;font-weight:600">${[['pert', asiaZone ? 'plus récents' : 'par collection'], ['prix-', 'prix décroissant'], ['prix+', 'prix croissant'], ['ancien', 'plus anciens']].map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
-  ${empty ? `<div class="pad stack" style="margin-top:14px"><div class="sub">${esc(params.get('q') ? F('Aucun produit pour « {0} ». Essaie un nom de set ou un type (Display, ETB, coffret).', params.get('q')) : F('Aucun produit de ce type ici.'))}</div></div>` : list}
+  ${empty ? `<div class="pad stack" style="margin-top:14px">${oupsBloc('', `<span class="sub">${esc(params.get('q') ? F('Aucun produit pour « {0} ». Essaie un nom de set ou un type (Display, ETB, coffret).', params.get('q')) : F('Aucun produit de ce type ici.'))}</span>`)}</div>` : list}
   ${hid.length ? `<div class="pad srch-hid"><span>${showHidden ? 'Produits de langues exclues affichés.' : `${hid.length} produit${hid.length > 1 ? 's' : ''} masqué${hid.length > 1 ? 's' : ''} (langues exclues).`}</span><button class="linkbtn small" data-act="showhidden">${showHidden ? 'Masquer' : 'Voir'}</button></div>` : ''}
   ${empty ? '' : `<div class="pad small muted" style="margin-top:14px">${asiaZone ? 'Cotes Cardmarket du ' + fdate(SEALED.generated) + '.' : 'Cotes Cardmarket du ' + fdate(SEALED.generated) + ', toutes langues européennes confondues.'}</div>`}`;
 }

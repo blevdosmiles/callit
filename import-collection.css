@@ -57,7 +57,7 @@ html[data-theme="dark"] .ic-att, body.dark .ic-att { color: #f0b35a; }
 /* « Ce fichier nous résiste » : petit dessin + lien d'envoi */
 .ic-oups { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; background: var(--surface, #fff); }
 .ic-oups-img { flex: none; width: 64px; height: 64px; color: var(--ink); }
-.ic-oups-svg { width: 100%; height: 100%; display: block; }
+
 .ic-oups .ic-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-@media (prefers-color-scheme: dark) { .ic-oups-img { --ic-drapeau: #f2f2f2; } }
+
 .ic-appli { margin-bottom: 12px; }
