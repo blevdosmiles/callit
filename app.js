@@ -1232,20 +1232,22 @@ function vrCartes(graine) {
 // Petite scène animée « comment ça se fait » (13/12/2026, Jérémie : « des petites vidéos explicatives sur comment ça se fait »).
 // Trois temps qui tournent en boucle, avec une légende par temps ; tout en CSS, avec une vraie carte du jeu choisi.
 function vrDemo(kind, c) {
-  const k = c ? `<span class="vx-k">${cimg(c)}</span>` : `<span class="vx-k vx-k-svg"><svg viewBox="0 0 63 88"><rect x="1.5" y="1.5" width="60" height="85" rx="4" fill="#f3d36b" stroke="#fff" stroke-width="2"/><rect x="8" y="10" width="47" height="34" rx="1.5" fill="#7fb6d9"/><rect x="8" y="50" width="47" height="4" rx="2" fill="#c9a640"/><rect x="8" y="58" width="36" height="3.5" rx="1.7" fill="#c9a640"/><rect x="8" y="65" width="42" height="3.5" rx="1.7" fill="#c9a640"/></svg></span>`;
+  const k = c ? `<span class="vx-k">${cimg(c)}<i class="vx-reflet"></i></span>` : `<span class="vx-k vx-k-svg"><svg viewBox="0 0 63 88"><rect x="1.5" y="1.5" width="60" height="85" rx="4" fill="#f3d36b" stroke="#fff" stroke-width="2"/><rect x="8" y="10" width="47" height="34" rx="1.5" fill="#7fb6d9"/><rect x="8" y="50" width="47" height="4" rx="2" fill="#c9a640"/><rect x="8" y="58" width="36" height="3.5" rx="1.7" fill="#c9a640"/><rect x="8" y="65" width="42" height="3.5" rx="1.7" fill="#c9a640"/></svg><i class="vx-reflet"></i></span>`;
   const p = c && price(c) > 0 ? eur(price(c)) : '';
   const nom = c ? esc(cardName(c)) : '';
-  const caps = l => `<span class="vx-cap">${l.map((t, i) => `<span class="vx-cap${i + 1}">${esc(t)}</span>`).join('')}</span>`;
-  const tel = '<span class="vx-tel"><span class="vx-scan"></span><span class="vx-flash"></span></span>';
+  // Légende : le numéro de l'étape en vert, la phrase en Fraunces, et trois traits qui se remplissent (comme des stories)
+  const caps = l => `<span class="vx-cap">${l.map((t, i) => `<span class="vx-cap${i + 1}"><b>${i + 1}</b>${esc(t)}</span>`).join('')}<span class="vx-traits"><i></i><i></i><i></i></span></span>`;
+  const viseur = '<span class="vx-tel"><i></i><i></i><i></i><i></i><span class="vx-scan"></span><span class="vx-flash"></span></span>';
   const doigt = '<span class="vx-doigt"></span>';
+  const bulle = (cls, t, v) => `<span class="vx-bulle ${cls}"><span>${t}</span><b>${v}</b></span>`;
   const S = {
-    collection: () => `${k}${tel}<span class="vx-bulle"><b>${nom}</b><span>${F('Cote')} ${p}</span></span><span class="vx-boite">${icon('coll', 22)}<b>+1</b></span><span class="vx-total">${F('1 carte')} · ${p}</span>${caps([F('Prends-la en photo'), F('Reconnue, avec sa cote'), F('Ajoutée à ta collection')])}`,
-    photo: () => `<span class="vx-tapis"></span><span class="vx-poche"></span>${k}${tel}<span class="vx-ok">${icon('check', 16)}</span>${caps([F('Sors-la de la pochette'), F('À plat sur un fond uni'), F('Photo bien de face')])}`,
-    classeurs: () => `<span class="vx-page">${'<i></i>'.repeat(9)}</span>${k}${caps([F('Choisis un format'), F('Place tes cartes'), F('Comme un vrai classeur')])}`,
-    envies: () => `${k}<span class="vx-coeur">${icon('heart', 18)}</span>${doigt}<span class="vx-bulle vx-b2"><b>${F('Prix max')}</b><span>${p}</span></span>${caps([F('Touche le cœur'), F('Fixe ton prix max'), F('On te prévient')])}`,
-    grader: () => `${k}<span class="vx-reg"><i></i><i></i><i></i><i></i></span><span class="vx-bulle vx-b2"><b>${F('Centrage')}</b><span>52/48</span></span>${caps([F('Une photo de face'), F('On mesure le centrage'), F('On compare les prix')])}`,
-    vendre: () => `${k}<span class="vx-bulle vx-b1"><b>${F('Prix conseillé')}</b><span>${p}</span></span><span class="vx-bulle vx-b2"><b>${F('Annonce prête')}</b><span>${icon('share', 13)}</span></span>${caps([F('Choisis ta carte'), F('Le bon prix'), F('L’annonce à copier')])}`,
-    encheres: () => `${k}<span class="vx-chrono"><span class="vx-t1">2 h 00</span><span class="vx-t2">0 h 10</span><span class="vx-t3">0 h 05</span></span><span class="vx-bulle vx-b2"><b>${F('Plus que 5 min')}</b><span>${F('Max')} ${p}</span></span>${caps([F('Colle le lien eBay'), F('Fixe ton max'), F('On te prévient avant la fin')])}`
+    collection: () => `${k}${viseur}${bulle('vx-b-col', nom, p)}<span class="vx-tuile"><span>${F('Ma collection')}</span><b>${p}</b><em>+1</em></span>${caps([F('Prends-la en photo'), F('Reconnue, avec sa cote'), F('Ajoutée à ta collection')])}`,
+    photo: () => `<span class="vx-tapis"></span><span class="vx-ombre"></span><span class="vx-poche"><i></i></span>${k}${viseur}<span class="vx-ok">${icon('check', 14)}</span>${caps([F('Sors-la de la pochette'), F('À plat sur un fond uni'), F('Photo bien de face')])}`,
+    classeurs: () => `<span class="vx-page"><span class="vx-anneaux"><i></i><i></i><i></i></span>${'<i></i>'.repeat(9)}</span>${k}${caps([F('Choisis un format'), F('Place tes cartes'), F('Comme un vrai classeur')])}`,
+    envies: () => `${k}<span class="vx-coeur">${icon('heart', 16)}</span>${doigt}${bulle('vx-b2', F('Prix max'), p)}${caps([F('Touche le cœur'), F('Fixe ton prix max'), F('On te prévient')])}`,
+    grader: () => `${k}<span class="vx-reg"><i></i><i></i><i></i><i></i></span>${bulle('vx-b2', F('Centrage'), '52/48')}${caps([F('Une photo de face'), F('On mesure le centrage'), F('On compare les prix')])}`,
+    vendre: () => `${k}${bulle('vx-b1', F('Prix conseillé'), p)}${bulle('vx-b2', F('Annonce prête'), `${icon('share', 14)} ${F('Copier')}`)}${caps([F('Choisis ta carte'), F('Le bon prix'), F('L’annonce à copier')])}`,
+    encheres: () => `${k}<span class="vx-chrono"><i></i><span class="vx-t1">2 h 00</span><span class="vx-t2">0 h 10</span><span class="vx-t3">0 h 05</span></span>${bulle('vx-b2', F('Plus que 5 min'), `${F('Max')} ${p}`)}${caps([F('Colle le lien eBay'), F('Fixe ton max'), F('On te prévient avant la fin')])}`
   };
   return S[kind] ? `<div class="vx vx-${kind}" aria-hidden="true">${S[kind]()}</div>` : '';
 }
