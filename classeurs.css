@@ -50,7 +50,7 @@ body[data-theme="dark"] .mc-page, :root[data-theme="dark"] .mc-page { background
 .mc-champ-ligne { display: flex; align-items: center; gap: 12px; }
 .mc-champ { flex: 1; min-width: 0; }
 .mc-rang { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.mc-lab { width: 62px; font-weight: 600; font-size: var(--t-m); }
+.mc-lab { min-width: 62px; flex: none; font-weight: 600; font-size: var(--t-m); }
 .mc-teintes { display: flex; gap: 8px; flex-wrap: wrap; }
 .mc-teinte { width: 32px; height: 32px; border-radius: 999px; border: 0; background: var(--c); cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15); }
 .mc-teinte[aria-pressed="true"] { outline: 2px solid var(--gain); outline-offset: 2px; }
@@ -192,3 +192,8 @@ button.mc-poche { border: 0; padding: 0; font: inherit; cursor: pointer; width: 
 .mc-fmt label span { min-height: var(--h-s); display: inline-flex; align-items: center; padding: 0 14px; border-radius: var(--r-pill); font-weight: 600; cursor: pointer; }
 .mc-fmt label input:checked + span { background: var(--ink); color: var(--on-ink); }
 .tile .mt.pour { color: var(--gain); font-weight: 600; }
+/* couverture : photo telle quelle, le pixel art posé dessus (13/12) */
+.mc-cover-ph { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.mc-cover.a-dessin .mc-cover-px { position: relative; }
+.mc-photo { position: relative; overflow: hidden; cursor: pointer; }
+.mc-photo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }

@@ -71,11 +71,20 @@
   const nbLabel = n => n === 1 ? T('1 carte') : T('{0} cartes', n);
   const fmtLabel = f => f.replace('x', '×');
 
+  // la ligne « Couverture » du formulaire : pixel art et/ou photo telle quelle (le dessin se pose sur la photo)
+  function couvRang() {
+    const d = ed.dessin, px = !!(d && CallItDessin.image(d)), ph = !!(d && d.photo);
+    const dessinBtn = `<button type="button" class="btn small" data-mc="dessin">${esc(T(px ? 'Modifier le dessin' : ph ? 'Dessiner dessus' : 'Dessiner en pixel art'))}</button>`;
+    const photoBtn = `<label class="btn small mc-photo">${esc(T(ph ? 'Changer de photo' : 'Mettre une photo'))}<input type="file" accept="image/*" data-mc-photo></label>`;
+    const fin = d ? `<button type="button" class="iconbtn mc-partage" data-mc="partager" aria-label="${esc(T('Partager la couverture'))}" title="${esc(T('Partager la couverture'))}">${icon('share')}</button><button type="button" class="mc-lien-suppr" data-mc="sansdessin">${esc(T(px && ph ? 'Tout retirer' : 'Retirer'))}</button>` : '';
+    return `<div class="mc-rang"><span class="mc-lab">${esc(T('Couverture'))}</span>${dessinBtn}${photoBtn}${fin}</div>`;
+  }
+
   // la couverture : son dessin en pixel art s'il y en a un (classeurs-dessin.js), sinon sa première carte en fenêtre
   const dessinDe = cl => (cl.dessin !== undefined ? cl.dessin : (window.CallItDessin && cl.id ? CallItDessin.lire(cl.id) : null));
   function couverture(cl, x) {
-    const d = dessinDe(cl), u = d && CallItDessin.image(d);
-    if (u) return `<span class="mc-cover a-dessin" style="--cl:${esc(cl.couleur)}" aria-hidden="true"><img class="mc-cover-px" src="${u}" alt=""></span>`;
+    const d = dessinDe(cl), u = d && CallItDessin.image(d), ph = d && d.photo;
+    if (u || ph) return `<span class="mc-cover a-dessin" style="--cl:${esc(cl.couleur)}" aria-hidden="true">${ph ? `<img class="mc-cover-ph" src="${ph}" alt="">` : ''}${u ? `<img class="mc-cover-px" src="${u}" alt="">` : ''}</span>`;
     const im = x && x.c ? cimg(x.c, { it: x.it }) : '';
     return `<span class="mc-cover" style="--cl:${esc(cl.couleur)}" aria-hidden="true">${im ? `<span class="mc-cover-im">${im}</span>` : ''}</span>`;
   }
@@ -190,7 +199,7 @@
       <div class="pad mc-form">
         <div class="mc-champ-ligne">${couverture(ed, null)}<label class="mc-champ"><span class="sr">${esc(T('Nom du classeur'))}</span><input id="mc-nom" class="fld" maxlength="28" autocomplete="off" placeholder="${esc(T('Nom du classeur'))}" value="${esc(ed.nom)}"></label></div>
         <div class="mc-rang"><span class="mc-lab">${esc(T('Couleur'))}</span><div class="mc-teintes">${COULEURS.map(([c, n]) => `<button type="button" class="mc-teinte" data-mcc="${c}" style="--c:${c}" aria-label="${esc(T(n))}" title="${esc(T(n))}" aria-pressed="${ed.couleur === c}"></button>`).join('')}</div></div>
-        ${window.CallItDessin ? `<div class="mc-rang"><span class="mc-lab">${esc(T('Dessin'))}</span><button type="button" class="btn small" data-mc="dessin">${esc(T(ed.dessin ? 'Modifier le dessin' : 'Dessiner la couverture'))}</button>${ed.dessin ? `<button type="button" class="iconbtn mc-partage" data-mc="partager" aria-label="${esc(T('Partager la couverture'))}" title="${esc(T('Partager la couverture'))}">${icon('share')}</button><button type="button" class="mc-lien-suppr" data-mc="sansdessin">${esc(T('Retirer'))}</button>` : `<span class="small mc-par">${esc(T('en pixel art'))}</span>`}</div>` : ''}
+        ${window.CallItDessin ? couvRang() : ''}
         <div class="mc-rang"><span class="mc-lab">${esc(T('Format'))}</span><div class="face mc-fmt" role="group">${fmt}</div><span class="small mc-par">${esc(T('{0} cartes par page', par))}</span></div>
         <div class="mc-cartes-tete"><b>${esc(T('Choisir les cartes'))}</b><span class="small">${esc(T('dans l’ordre où tu les touches'))}</span></div>
         <div class="face mc-src" role="group" aria-label="${esc(T('Choisir dans'))}">${SOURCES.map(([k, l]) => `<button type="button" data-mcs="${k}" aria-pressed="${edSrc === k}">${esc(T(l))}</button>`).join('')}</div>
@@ -508,6 +517,12 @@
     if (!ici() || !ed) return;
     if (e.target.id === 'mc-nom') { ed.nom = e.target.value; return; }
     if (e.target.id === 'mc-q') { edQ = e.target.value; const box = document.getElementById('mc-choix'); if (box) { box.innerHTML = choixHtml(); box.scrollTop = 0; } }
+  });
+  document.addEventListener('change', e => {
+    if (!ici() || !ed || !e.target.matches('[data-mc-photo]') || !e.target.files[0]) return;
+    const f = e.target.files[0], moi = ed; e.target.value = '';
+    const nom = document.getElementById('mc-nom'); if (nom) ed.nom = nom.value;
+    CallItDessin.photo(f).then(ph => { if (!ph || ed !== moi) return; ed.dessin = CallItDessin.avecPhoto(ed.dessin, ph); redessine(); });
   });
   // glisser du doigt sur la page : page suivante ou précédente
   let x0 = null, y0 = 0;
