@@ -864,7 +864,12 @@
     if (a === 'ok') { if (b.disabled) return; b.disabled = true; RD.valide = true; const W = RD.img.naturalWidth, H = RD.img.naturalHeight; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]);
       // La carte se remet à plat sous les yeux (13/12/2026) ; la vraie remise à plat (apply) se fait quand elle est posée
       const A = window.CallItRedresseAnim, v = document.getElementById('rdview');
-      if (A && v) A.jouer({ el: v, src: RD.src, w: W, h: H, q: RD.q, ratio: RATIO, pendant: () => apply(true) }); else pause().then(() => apply(true)); }
+      // Départ = l'écran tel qu'il est (coins du cadre à l'écran) ; arrivée = la carte sur l'écran suivant, à la place exacte de la photo
+      // redressée (marge MARGIN autour de la carte) : on ne voit qu'une seule image qui passe d'un écran à l'autre
+      const G = geo(), cible = () => { const im = document.querySelector('#ctrwrap img'); if (!im || !im.complete || !im.naturalWidth || RD.open) return null;
+        const r = im.getBoundingClientRect(); if (!r.width) return null; const fx = MARGIN / (1 + 2 * MARGIN), fy = MARGIN / (RATIO + 2 * MARGIN);
+        return { left: r.left + r.width * fx, top: r.top + r.height * fy, width: r.width * (1 - 2 * fx), height: r.height * (1 - 2 * fy) }; };
+      if (A && v && G) A.jouer({ el: v, src: RD.src, w: W, h: H, q: RD.q, S0: coinsEcran(G), pendant: () => apply(true), cible }); else pause().then(() => apply(true)); }
     else if (a === 'tourne') retourner();
     else if (a === 'skip') apply(false);
     else if (a === 'back') { RD.open = false; RD.back = false; render(); window.scrollTo(0, 0); }
@@ -902,10 +907,8 @@
       if (window.CallItAttente && CallItAttente.ouvert()) CallItAttente.fermer();
       app.innerHTML = view(); document.title = 'Centrage · CallIt!';
       refresh();
-      if (RD.reperage && window.CallItRedresseAnim && CallItRedresseAnim.reperer) {
-        const o = RD.reperage, W = RD.img.naturalWidth, H = RD.img.naturalHeight; RD.reperage = null;
-        CallItRedresseAnim.reperer({ el: document.getElementById('rdview'), img: RD.img, src: RD.src, w: W, h: H, q: frameCorners().map(([x, y]) => [x / W, y / H]), ok: o.ok, soucis: RD.soucis });
-      }
+      // Photo qui arrive : le cadre vert se pose en douceur sur la carte (13/12/2026)
+      if (RD.reperage) { RD.reperage = null; const fr = document.getElementById('rdframe'); if (fr) fr.classList.add('arrive'); }
       return;
     }
     if (route() !== 'centrage') RD.open = false;
