@@ -1309,6 +1309,37 @@ ${IA_WRITE}`;
   // Ce qu'un doigt cache n'est ni parfait ni abîmé : sans cette règle, le doigt posé sur le bord droit du Gengar (28/11/2026)
   // passait pour une « irrégularité du bord », ou le bord sous le doigt pour « parfait ». Placée après BORDS_FACE, comme essayé.
   const BORDS_CACHES = `Parties cachées : la carte est souvent tenue avec les doigts. Un doigt, un reflet très fort, une pochette opaque ou le bord de la photo peuvent cacher une partie d'un bord, d'un coin ou de la surface. Ce n'est pas un défaut de la carte, mais tu ne peux pas juger cette partie. Liste-les dans le champ "caches" de l'objet JSON, avec ce qui les cache (par exemple « bord droit, au milieu : doigt »), vide si rien n'est caché. Pour le critère concerné, ne mets pas 5, et écris « à vérifier » avec la partie cachée dans son constat et dans ses constats courts.`;
+  /* Analyse en deux étapes (13/12/2026, idée de Jérémie après les vidéos de graders) : un « repéreur » liste tout ce qui peut
+     être un défaut, en comparant la photo à l'image officielle de la carte (ce qui est aussi sur l'image officielle fait partie
+     du dessin), puis un « correcteur » juge ce relevé avec la grille PSA et écrit le compte rendu. Le correcteur ne reçoit que
+     la face réduite : il coûte bien moins que le repéreur. Le ticket d'une analyse payée donne 2 appels par face. */
+  const REPERE_PROMPT = `Étape 1 sur 2 : tu es le repéreur. Tu ne donnes aucune note : tu listes tout ce qui peut être un défaut sur cette face d'une carte à collectionner. Un correcteur jugera ton relevé ensuite.
+Images : d'abord la photo de la carte, puis, si elle est jointe, l'image officielle de la même carte, sans défaut, puis des gros plans (coins, moitiés agrandies).
+Méthode, dans l'ordre, sans rien sauter :
+1. Les 4 coins un par un (haut gauche, haut droit, bas droit, bas gauche) : point blanc, blanchiment, coin émoussé, corné ou écrasé.
+2. Les 4 bords un par un : points blancs, encoches, éclats, bordure foncée écaillée.
+3. Toute la surface, bande par bande : rayures, bosses, plis, taches, écriture, traces de rouleaux, lignes d'impression, poussière ou empreintes.
+Compare chaque zone avec l'image officielle : une ligne, une texture ou un motif qui est aussi sur l'image officielle fait partie du dessin, ce n'est pas un défaut (mets "officielle": true). Ce qui n'y est pas est un défaut possible. L'image officielle peut être dans une autre langue ou d'une autre impression : compare le dessin et les bordures, pas le texte ni les couleurs exactes.
+Une bosse est un petit creux rond de quelques mm où le reflet se déforme, avec une ombre en croissant. La poussière est un point posé sur la surface, loin des coins et des bords, avec sa petite ombre. Les traces de rouleaux sont de fines lignes parallèles, souvent verticales, en bas ou au dos.
+Liste aussi ce qui est faible ou douteux, avec "sur": "doute". Ne liste pas les reflets de lumière, le flou ni la pochette.
+Réponds uniquement avec un objet JSON, sans texte autour :
+{"marques": [{"type": "point_blanc" | "blanchiment" | "coin_abime" | "encoche" | "eclat" | "rayure" | "bosse" | "pli" | "tache" | "ecriture" | "usine" | "poussiere", "critere": "coins" | "bords" | "surface", "ou": "place précise, en 6 mots maximum", "x": position en % de la largeur de la PREMIÈRE photo, "y": en % de sa hauteur, "vu_sur": "photo" | "gros plan" | "les deux", "officielle": true | false, "sur": "sur" | "doute", "detail": "ce que tu vois, en 12 mots maximum"}] (25 au plus, les plus nets d'abord ; vide si tu ne vois rien), "caches": ["parties cachées (doigt, reflet très fort, pochette), avec leur place"]}`;
+  // Images officielles que le relais laisse passer (supabase/functions/ia-relais : HOTES_IMAGES et dossier img/ du site)
+  const REF_OK = /^https:\/\/(assets\.tcgdex\.net|images\.pokemontcg\.io|cards\.scryfall\.io|(www\.)?callitcards\.com\/img\/)[^?#]*$/;
+  const REPERE_TYPES = ['point_blanc', 'blanchiment', 'coin_abime', 'encoche', 'eclat', 'rayure', 'bosse', 'pli', 'tache', 'ecriture', 'usine', 'poussiere'];
+  // Le relevé, nettoyé et raccourci, pour la consigne du correcteur (le relais prend 12 000 signes de texte au plus)
+  function releve(r) {
+    const t = (v, n) => (typeof v === 'string' ? v : '').replace(/\s+/g, ' ').slice(0, n), num = v => Math.round(Math.max(0, Math.min(100, +v || 0)));
+    const m = (r && Array.isArray(r.marques) ? r.marques : []).filter(x => x && typeof x === 'object').slice(0, 25).map(x => ({
+      type: REPERE_TYPES.includes(x.type) ? x.type : 'autre', critere: ['coins', 'bords', 'surface'].includes(x.critere) ? x.critere : 'surface',
+      ou: t(x.ou, 50), x: num(x.x), y: num(x.y), vu_sur: t(x.vu_sur, 12), officielle: x.officielle === true, sur: x.sur === 'doute' ? 'doute' : 'sur', detail: t(x.detail, 90),
+    }));
+    let txt = JSON.stringify(m);
+    while (txt.length > 2400 && m.length) { m.pop(); txt = JSON.stringify(m); }
+    const c = (r && Array.isArray(r.caches) ? r.caches : []).map(v => t(v, 60)).filter(Boolean).slice(0, 4);
+    return { n: m.length, texte: `Relevé du repéreur (étape 1) : un premier correcteur a examiné cette face avec des gros plans des coins et des moitiés, et l'a comparée à l'image officielle de la carte. Voici les marques qu'il a listées (x, y en % de la photo) : ${txt}${c.length ? ' ; parties cachées : ' + c.join(' ; ') : ''}.
+Tu es le correcteur (étape 2 sur 2). Vérifie chaque marque sur la photo. Une marque "officielle": true fait partie du dessin de la carte : ce n'est pas un défaut. Pour "poussiere", suis l'étape 5. Juge toutes les autres avec les étapes et la grille PSA ci-dessus. Ta photo est réduite : une marque vue "sur" (sûre) sur un gros plan compte, même si tu ne la vois pas bien ; ne l'écarte que si ta photo prouve que c'est un reflet ou une ombre. Une marque "doute" suit la règle du doute. Garde ses positions dans "zones". Tu peux ajouter ce que le repéreur a manqué.` };
+  }
   function smallJpeg(url) {
     return new Promise((ok, ko) => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1568 / Math.max(im.width, im.height)); const cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); ok(cv.toDataURL('image/jpeg', 0.9)); }; im.onerror = ko; im.src = url; });
   }
@@ -1489,7 +1520,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      (28/11/2026). Des contours déplacés de plus de 1,5 % (carte mal trouvée, corrigée) relancent la lecture. La langue n'entre
      pas dans la clé : les constats courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de
      l'analyse : les anciennes réponses ne reviennent plus. */
-  const LU_V = '2026-12-13-etapes-bosses-usine', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
+  const LU_V = '2026-12-13-repereur-correcteur', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
   async function cleLu(url, side, carte) {
     try {
       if (typeof url !== 'string' || !url.startsWith('data:') || !window.crypto || !crypto.subtle) return null;
@@ -1651,11 +1682,26 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         const nImg = l => l.filter(b => b.type === 'image').length;
         const G = o && o.gros ? await grosBlocs(o.gros, 5500000 - f.url.length - poids(coins) - poids(lum) - 700000, 18 - 1 - nImg(coins) - nImg(lum)) : { blocs: [], n: 0 }, gros = G.blocs;
         const extra = [...lum, ...gros, ...coins];
-        if (1 + nImg(extra) + 2 <= 18) extra.push(...halfZooms(im, L, side, 5500000 - f.url.length - poids(extra), f.k));
+        if (1 + nImg(extra) + 2 + (lum.length || gros.length ? 0 : 1) <= 18) extra.push(...halfZooms(im, L, side, 5500000 - f.url.length - poids(extra), f.k));
         const modele = gros.length ? BORDS_PROMPT.replace('"caches": [', GROS_CHAMP + '"caches": [') : BORDS_PROMPT;
         const plus = lum.length || gros.length, avant = plus && o && o.avant && typeof o.avant === 'object' ? '\n' + BORDS_AVANT(o.avant) : '';
-        const j = await askClaude(iaAuth(), modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (G.n ? '\n' + BORDS_GROS(G.n) : '') + (o && o.carte ? '\n' + o.carte : '') + avant, 4096, f.url, extra);
-        const r = { j: psaPlafond(grosPhoto(zonesPhoto(j, f.box), f.box), side), lum: lum.length / 2, gros: G.n, carte: o && o.carte ? 1 : 0 };
+        const carteTxt = o && o.carte ? '\n' + o.carte : '';
+        // Deux étapes (repéreur puis correcteur) pour l'analyse simple ; l'Analyse poussée (lampe, gros plans) garde une lecture
+        let j = null, etapes = 1, nRel = 0;
+        if (!plus) {
+          const ref = o && typeof o.ref === 'string' && REF_OK.test(o.ref) ? o.ref : null;
+          const refBloc = ref ? [{ type: 'text', text: "Image officielle de cette carte, sans défaut (peut être d'une autre langue ou d'une autre impression) :" }, { type: 'image', source: { type: 'url', url: ref } }] : [];
+          let rep = null;
+          try { rep = await askClaude(iaAuth(), REPERE_PROMPT + '\n' + BORDS_FACE(side) + carteTxt, 4096, f.url, [...refBloc, ...extra]); } catch (e) { rep = null; }
+          if (rep && Array.isArray(rep.marques)) {
+            const R = releve(rep), petite = await smallJpeg(f.url);
+            j = await askClaude(iaAuth(), modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + carteTxt + '\n' + R.texte, 4096, petite, []);
+            etapes = 2; nRel = R.n;
+          }
+        }
+        // Repéreur en échec (réponse illisible, image officielle refusée…) ou Analyse poussée : une seule lecture, comme avant
+        if (!j) j = await askClaude(iaAuth(), modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (G.n ? '\n' + BORDS_GROS(G.n) : '') + carteTxt + avant, 4096, f.url, extra);
+        const r = { j: psaPlafond(grosPhoto(zonesPhoto(j, f.box), f.box), side), lum: lum.length / 2, gros: G.n, carte: o && o.carte ? 1 : 0, etapes, releve: nRel };
         if (!plus) await garderLu(url, side, L, r, o && o.carte);
         return r;
       } catch (e) { return { err: iaError(e) }; }
