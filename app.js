@@ -6351,7 +6351,7 @@ function ixRevele(el, delai = 0) {
 // avant de changer d'onglet : on garde le podium affiché (l'élément lui-même : sa nébuleuse continue de tourner)
 function ixPodAvant() {
   if (calmMotion()) return null;
-  const pod = document.querySelector('.ix-podium');
+  const pod = document.querySelector('#app .ix-sombre'); // le podium, ou le bandeau de Vintage 100
   return { pod, listes: !!document.querySelector('#app .sect') };
 }
 /* après (13/12/2026, « trop brut ») : l'ancien podium reste par-dessus le nouveau ; ses cartes tournent jusqu'à la tranche,
@@ -6361,8 +6361,9 @@ function ixPodFlip() {
   const av = IXFLIP; IXFLIP = null; if (!av) return false;
   const doux = { easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' };
   document.querySelectorAll('#app .sect, #app .sect + .list, #app .list').forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 140 + Math.min(i, 4) * 40, ...doux }));
-  const neuf = document.querySelector('.ix-podium'), vieux = av.pod;
-  if (!neuf || !vieux) { ixRevele(neuf || document.querySelector('#app .ix-sombre')); return true; }
+  const neuf = document.querySelector('#app .ix-sombre'), vieux = av.pod;
+  if (!neuf || !vieux) { ixRevele(neuf); return true; }
+  if (!neuf.classList.contains('ix-podium') || !vieux.classList.contains('ix-podium')) { ixBandeauVers(vieux, neuf); return true; }
   // l'ancien par-dessus, à la même place
   const hote = neuf.parentNode; hote.style.position = 'relative';
   Object.assign(vieux.style, { position: 'absolute', left: neuf.offsetLeft + 'px', top: neuf.offsetTop + 'px', width: neuf.offsetWidth + 'px', height: neuf.offsetHeight + 'px', margin: 0, zIndex: 2, pointerEvents: 'none' });
@@ -6377,6 +6378,24 @@ function ixPodFlip() {
   // le fond : l'ancien s'efface sur le nouveau (les marches et le titre sont les mêmes, rien ne bouge)
   vieux.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, delay: 260, easing: 'ease-in-out', fill: 'forwards' }).onfinish = () => vieux.remove();
   return true;
+}
+/* Vintage 100 ↔ podium (13/12/2026, « tes fondus sur les images, ça fait très cheap », « tu fais toujours un vieux flash ») :
+   le bandeau sombre ne disparaît jamais. L'ancien reste par-dessus le nouveau et prend sa hauteur ; ses cartes tournent
+   jusqu'à la tranche et ses textes s'effacent, puis son fond s'efface sur le nouveau, et les nouvelles cartes finissent le tour.
+   Aucune image n'apparaît en fondu : seulement les textes. */
+function ixBandeauVers(vieux, neuf) {
+  const hote = neuf.parentNode, h0 = vieux.offsetHeight, h1 = neuf.offsetHeight; hote.style.position = 'relative';
+  Object.assign(vieux.style, { position: 'absolute', left: neuf.offsetLeft + 'px', top: neuf.offsetTop + 'px', width: neuf.offsetWidth + 'px', height: h0 + 'px', margin: 0, zIndex: 2, pointerEvents: 'none', overflow: 'hidden' });
+  hote.appendChild(vieux);
+  const doux = 'cubic-bezier(.2,.8,.25,1)', cartes = el => [...el.querySelectorAll('.ixp-carte, .ix-f .cimg')];
+  vieux.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 380, easing: doux, fill: 'forwards' });
+  cartes(vieux).forEach((c, k) => c.animate([{ transform: 'perspective(700px) rotateY(0)' }, { transform: 'perspective(700px) rotateY(90deg) scale(1.04)' }], { duration: 260, delay: k * 60, easing: 'cubic-bezier(.55,0,.8,.4)', fill: 'forwards' }));
+  [...vieux.children].filter(c => !c.classList.contains('aa-bg')).forEach(c => { if (!cartes(c).length) c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' }); });
+  vieux.querySelectorAll('.ixp-nom, .ixp-ch, .ix-topn').forEach(el => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' }));
+  cartes(neuf).forEach((c, k) => c.animate([{ transform: 'perspective(700px) rotateY(-90deg) scale(1.04)', opacity: 0 }, { transform: 'perspective(700px) rotateY(-90deg) scale(1.04)', opacity: 1, offset: .01 }, { transform: 'perspective(700px) rotateY(0)', opacity: 1 }], { duration: 380, delay: 500 + k * 70, easing: 'cubic-bezier(.2,.6,.3,1)', fill: 'backwards' }));
+  [...neuf.children].filter(c => !c.classList.contains('aa-bg')).forEach(c => { if (!cartes(c).length) c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 420, easing: 'ease-out', fill: 'backwards' }); });
+  neuf.querySelectorAll('.ixp-nom, .ixp-ch, .ix-topn').forEach(el => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 760, easing: 'ease-out', fill: 'backwards' }));
+  vieux.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, delay: 240, easing: 'ease-in-out', fill: 'forwards' }).onfinish = () => vieux.remove(); // fini avant que les nouvelles cartes tournent : aucune image vue en transparence
 }
 /* Pendant le calcul des sets (13/12/2026, demande de Jérémie : « une par une, et qu'elles se rangent ») : les meilleures hausses
    déjà trouvées arrivent une ligne à la fois ; quand une nouvelle passe devant, les autres glissent pour lui faire place.
