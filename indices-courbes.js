@@ -55,9 +55,9 @@
     const av = histAvail(pts.map(p => [new Date(p[0]), p[1]]));
     const p = av.includes(per) ? per : av.filter(n => n <= per).pop() || av[0];
     const tn = pts[pts.length - 1][0], vis = pts.filter(x => x[0] >= tn - p * 864e5 - 36e5);
-    // Échelle (13/12/2026, « de 44 215 à 43 115 », comme la courbe d'une fiche) : au moins 40 % de la valeur de haut en bas,
+    // Échelle (13/12/2026, « de 44 215 à 43 115 », comme la courbe d'une fiche) : au moins 20 % de la valeur de haut en bas (40 % : « trop large »),
     // pour qu'une baisse de 3 % reste un petit mouvement, et des graduations rondes au lieu du plus haut et du plus bas.
-    const vs = vis.map(x => x[1]), lo = Math.min(...vs), hi = Math.max(...vs), cen = (hi + lo) / 2, span = Math.max((hi - lo) * 1.6, cen * 0.4, 0.04);
+    const vs = vis.map(x => x[1]), lo = Math.min(...vs), hi = Math.max(...vs), cen = (hi + lo) / 2, span = Math.max((hi - lo) * 1.6, cen * 0.2, 0.04);
     const raw = span / 2, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(x => x >= raw * 0.999);
     let y0 = Math.floor((cen - span / 2) / step) * step, y1 = Math.ceil((cen + span / 2) / step) * step;
     if (y0 < 0) { y1 -= y0; y0 = 0; }

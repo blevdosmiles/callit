@@ -5854,9 +5854,9 @@ const lcAnim = (pts, label, o) => {
 };
 function lineChartAxe(pts, label, o) {
   const n = pts.length, vs = pts.map(x => x[1]), lo = Math.min(...vs), hi = Math.max(...vs);
-  // Échelle (13/12/2026, « c'est lisible une échelle de 30 à 31 ? ») : au moins 40 % du prix de haut en bas, pour qu'une baisse
+  // Échelle (13/12/2026, « c'est lisible une échelle de 30 à 31 ? ») : au moins 20 % du prix de haut en bas (40 % : « trop large »), pour qu'une baisse
   // de 1 € sur 30 € reste un petit mouvement, et des graduations rondes (25 €, 30 €, 35 €) au lieu du plus haut et du plus bas.
-  const cen = (hi + lo) / 2, span = Math.max((hi - lo) * 1.6, cen * 0.4, 0.04);
+  const cen = (hi + lo) / 2, span = Math.max((hi - lo) * 1.6, cen * 0.2, 0.04);
   const raw = span / 2, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(x => x >= raw * 0.999);
   let y0 = Math.floor((cen - span / 2) / step) * step, y1 = Math.ceil((cen + span / 2) / step) * step;
   if (y0 < 0) { y1 -= y0; y0 = 0; }
