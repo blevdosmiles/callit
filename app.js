@@ -6023,7 +6023,7 @@ function viewIndices() {
   const row = (href, thumb, title, sub, v, ch, card) => `<a class="line" href="${href}">${thumb ? `<span class="thumb">${cimg(thumb)}</span>` : ''}<span class="mid"><b>${esc(title)}</b><span>${sub}</span></span><span class="px"><b class="num">${card ? eurC(v) : eur(v)}</b>${pct(ch)}</span></a>`;
   if (!PKM && idxTab !== 'vintage' && idxTab !== 'sets') idxTab = 'vintage'; // onglets propres à Pokémon
   let body = '';
-  if (!idxPret()) body = `<div class="ix-calcul" role="status"><span class="ix-rond" aria-hidden="true"></span>${tr('Calcul en cours…')}</div>`;
+  if (!idxPret()) body = `<div class="ix-calcul" role="status"><span class="cl-mix" style="font-size:26px"></span>${tr('Calcul en cours…')}</div>`;
   else if (idxTab === 'vintage') {
     // 12/12/2026 (demande de Jérémie) : courbe de l'indice à droite sur ordinateur, sous le chiffre sur téléphone ; un petit graphique
     // par carte ; sur ordinateur, rang, année et poids dans l'indice. Les courbes viennent des relevés du matin (indices-courbes.js).
@@ -7068,7 +7068,7 @@ function render(keepFocus) {
   app.querySelectorAll('[data-reveal]').forEach(x => { if (!hadRev.has(x.dataset.reveal)) x.classList.add('reveal'); });
   document.title = tr(title);
   if (r === 'carte' || r === 'a-grader') loadHist();
-  if (r === 'indices' && !idxPret()) idxPrepare();
+  if (r === 'indices' && !idxPret()) { window.CallItLogoAnime?.scan(app); idxPrepare(); }
   else if (r === 'indices' && window.idxCourbes) idxCourbes();
   if (r === 'carte' || r === 'scelle') loadEbay();
   if (r === 'envies') loadEbayEnvies();
@@ -7278,7 +7278,13 @@ window.addEventListener('hashchange', () => {
   const pre = window.CALLIT_PRE || {};
   document.body.dataset.face = G() ? 'galerie' : 'marche';
   // Accueil de la dernière visite déjà remis par demarrage.js : il reste affiché le temps que les cartes soient prêtes
-  if (!app.dataset.apercu) app.innerHTML = `<div class="loading"><div class="title">${logo(30)}</div><div class="sub">${esc(F('Chargement des cartes {0}…', GI.name))}</div></div>`;
+  // Écran d'attente : le logo animé déjà lancé par index.html continue (on n'ajoute que la phrase)
+  if (!app.dataset.apercu) {
+    const enCours = app.querySelector('.loading .cl-mix'), sub = `<div class="sub">${esc(F('Chargement des cartes {0}…', GI.name))}</div>`;
+    if (enCours) { app.querySelector('.loading .sub')?.remove(); app.querySelector('.loading').insertAdjacentHTML('beforeend', sub); }
+    else app.innerHTML = `<div class="loading"><div class="title"><span class="cl-mix" style="font-size:30px"></span></div>${sub}</div>`;
+    window.CallItLogoAnime?.scan(app);
+  }
   await i18nReady;
   // Accueil sans aperçu de la dernière visite : on montre tout de suite sa forme (haut de page, choix du jeu, blocs gris).
   // Ses boutons attendent les cartes (comme ceux de l'aperçu, voir demarrage.js) ; les liens et la recherche marchent.

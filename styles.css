@@ -1676,14 +1676,23 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .in-curseur { display: inline-block; width: 3px; height: .9em; margin-left: 4px; vertical-align: -.08em; background: var(--gain, #4cc98a); border-radius: 2px; }
 
 /* Indices : onglet en cours de calcul (12/12/2026) : petit rond qui tourne, à la place des listes, le temps du calcul */
-.ix-calcul { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 180px; color: var(--muted2); font-size: var(--t-m); }
-.ix-rond, #ixhist .ix-attente::before { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--gain); flex: none; box-sizing: border-box; }
+.ix-calcul { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 180px; color: var(--muted2); font-size: var(--t-m); }
+#ixhist .ix-attente::before { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--gain); flex: none; box-sizing: border-box; }
 /* Courbes des relevés en route (indices-courbes.js) : le même rond dans le bloc gris, et un trait gris discret
    à la place de chaque petite courbe, seulement pendant le chargement */
 #ixhist .ix-attente { display: flex; align-items: center; justify-content: center; }
 #ixhist .ix-attente::before { content: ''; }
 body:has(#ixhist .ix-attente) .ix-line .ix-spark:empty::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; border-radius: 2px; background: var(--line); opacity: .6; }
 @media (prefers-reduced-motion: no-preference) {
-  .ix-rond, #ixhist .ix-attente::before { animation: ix-tourne .8s linear infinite; }
+  #ixhist .ix-attente::before { animation: ix-tourne .8s linear infinite; }
 }
 @keyframes ix-tourne { to { transform: rotate(360deg); } }
+
+/* Logo animé des attentes (logo-anime.js) : C! s'ouvre, « act lil! », « act ill! », « until you… », CallIt! */
+.cl-mix { position: relative; display: inline-flex; align-items: center; font-family: var(--serif); font-weight: 700; letter-spacing: -.02em; line-height: 1; color: var(--ink); white-space: nowrap; }
+.cl-mix .it, .cl-mix .vert { color: var(--gain); }
+.cl-mix .ligne { position: relative; display: inline-block; }
+.cl-mix .mot { visibility: hidden; }
+.cl-mix .lt { position: absolute; top: 0; will-change: transform, opacity; transform-origin: 50% 82%; }
+.cl-mix .av { position: absolute; left: 50%; top: 0; transform: translateX(-50%); color: var(--ink); white-space: pre; }
+.cl-mix .avl { display: inline-block; transform: scale(0); transform-origin: 50% 85%; }

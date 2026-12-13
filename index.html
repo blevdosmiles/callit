@@ -69,7 +69,7 @@
 <link rel="stylesheet" href="choix.css">
 </head>
 <body data-face="galerie">
-<main id="app"><div class="loading"><div class="title"><span class="logo" style="font-size:30px"><span><span class="marque"><span class="call">Call</span><span class="it">It!</span></span></span></span></div></div></main>
+<main id="app"><div class="loading"><div class="title"><span class="cl-mix" style="font-size:30px" data-depart="1000"><span class="call">Call</span><span class="it">It!</span></span></div></div></main>
 <!-- Version sans JavaScript (robots qui ne lancent pas l'appli, navigateurs sans JavaScript) : présentation et liens vers les pages fixes /fr/, /it/, /en/… générées par outils/pages_seo.py. Invisible quand l'appli tourne. -->
 <noscript><div style="max-width:720px;margin:0 auto;padding:24px 16px;font:16px/1.5 system-ui,sans-serif">
 <h1>CallIt! Cards (callitcards.com)</h1>
@@ -91,6 +91,7 @@
 </ul>
 </div></noscript>
 <!-- defer : les scripts s'exécutent dans cet ordre une fois la page lue, sans empêcher l'écran de s'afficher avant -->
+<script src="logo-anime.js" defer></script>
 <script src="i18n.js" defer></script>
 <script src="app.js" defer></script>
 <script src="collection.js" defer></script>
