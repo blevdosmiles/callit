@@ -6041,10 +6041,44 @@ let idxTab = 'vintage';
 const ixLigne = (href, thumb, title, sub, v, ch, card) => `<a class="line" href="${href}">${thumb ? `<span class="thumb">${cimg(thumb)}</span>` : ''}<span class="mid"><b>${esc(title)}</b><span>${sub}</span></span><span class="px"><b class="num">${card ? eurC(v) : eur(v)}</b>${pct(ch)}</span></a>`;
 // Ligne d'un set (13/12/2026, plus de relief) : rang, vignette de sa carte phare, et une barre qui montre l'ampleur de la variation
 const ixSetLigne = (x, i) => `<a class="line ix-sl" href="#/recherche?set=${x.s}">${i != null ? `<span class="ix-slrk num">${i + 1}</span>` : ''}<span class="thumb">${cimg(x.top.cards[0])}</span><span class="mid"><b>${esc(setName(x.set))}</b><span>${esc(year(x.set))} · ${x.n} cartes · top 3 : ${eur(x.top.v)}</span>${x.ch != null ? `<span class="ix-slbar ${x.ch < 0 ? 'bas' : 'haut'}"><i style="width:${Math.max(3, Math.min(100, Math.abs(x.ch) * 200)).toFixed(0)}%"></i></span>` : ''}</span><span class="px"><b class="num">${eur(x.v)}</b>${pct(x.ch)}</span></a>`;
-// Podium de « Par set » (13/12/2026, demande de Jérémie) : les 3 plus fortes hausses du mois sur des marches, dans le bandeau sombre
+// Podium (13/12/2026, demande de Jérémie) : les 3 plus fortes hausses du mois sur des marches, dans le bandeau sombre.
+// Même podium dans Par set, Par Pokémon et Dresseurs ; d'un onglet à l'autre, chaque carte se retourne et laisse place à la nouvelle.
 const ixPodium = l => { if (!l.length) return '';
-  const marche = (x, r) => !x ? '<span class="ixp-col"></span>' : `<a class="ixp-col ixp-r${r}" href="#/recherche?set=${x.s}"><span class="ixp-carte">${cimg(x.top.cards[0], { big: r === 1, eager: true })}</span><b class="ixp-nom">${esc(setName(x.set))}</b><span class="ixp-ch">${pct(x.ch)}</span><span class="ixp-marche"><span>${r}</span></span></a>`;
+  const marche = (x, r) => !x ? '<span class="ixp-col"></span>' : `<a class="ixp-col ixp-r${r}" href="${x.href}"><span class="ixp-carte">${cimg(x.card, { big: r === 1, eager: true })}</span><b class="ixp-nom">${esc(x.name)}</b><span class="ixp-ch">${pct(x.ch)}</span><span class="ixp-marche"><span>${r}</span></span></a>`;
   return `<div class="pad"><div class="panel ix-sombre ix-podium"><span class="aa-bg" aria-hidden="true"></span><h2 class="ix-nom">${tr('Plus fortes hausses du mois')}</h2><div class="ixp-scene">${marche(l[1], 2)}${marche(l[0], 1)}${marche(l[2], 3)}</div></div></div>`; };
+const ixPodSets = l => ixPodium(l.map(x => ({ href: '#/recherche?set=' + x.s, card: x.top.cards[0], name: setName(x.set), ch: x.ch })));
+const pokeHref = x => x.dex ? '#/recherche?dex=' + x.dex : '#/recherche?q=' + encodeURIComponent(x.name);
+const ixPodPoke = l => ixPodium(l.map(x => ({ href: pokeHref(x), card: x.cards[0], name: x.name, ch: x.ch })));
+// Ligne Pokémon / Dresseur des indices : rang et barre de variation, comme Par set
+const ixPokeLigne = (x, i) => `<a class="line ix-sl" href="${pokeHref(x)}"><span class="ix-slrk num">${i + 1}</span><span class="thumb">${cimg(x.cards[0])}</span><span class="mid"><b>${esc(x.name)}</b><span>${F('Top {0} : cote moyenne', x.n)}</span>${x.ch != null ? `<span class="ix-slbar ${x.ch < 0 ? 'bas' : 'haut'}"><i style="width:${Math.max(3, Math.min(100, Math.abs(x.ch) * 200)).toFixed(0)}%"></i></span>` : ''}</span><span class="px"><b class="num">${eurC(x.avg)}</b>${pct(x.ch)}</span></a>`;
+let IXFLIP = null;
+// avant de changer d'onglet : on garde les cartes du podium affiché
+function ixPodAvant() {
+  if (calmMotion() || !document.querySelector('.ix-podium')) return null;
+  return [1, 2, 3].map(r => { const c = document.querySelector(`.ixp-r${r} .ixp-carte`); return c && c.cloneNode(true); });
+}
+// après : l'ancienne carte tourne jusqu'à disparaître sur la tranche, la nouvelle finit le tour
+function ixPodFlip() {
+  const av = IXFLIP; if (!av || !document.querySelector('.ix-podium')) return false;
+  IXFLIP = null;
+  [1, 2, 3].forEach((r, k) => {
+    const col = document.querySelector(`.ixp-r${r}`), neuf = col && col.querySelector('.ixp-carte'), vieux = av[r - 1]; if (!neuf) return;
+    const delai = k * 90;
+    col.querySelectorAll('.ixp-nom, .ixp-ch').forEach(el => el.animate([{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1 }], { duration: 460, delay: delai, easing: 'ease-out', fill: 'backwards' }));
+    if (!vieux || vieux.querySelector('img')?.getAttribute('src') === neuf.querySelector('img')?.getAttribute('src')) return;
+    Object.assign(vieux.style, { position: 'absolute', left: neuf.offsetLeft + 'px', top: neuf.offsetTop + 'px', width: neuf.offsetWidth + 'px', height: neuf.offsetHeight + 'px', margin: 0, pointerEvents: 'none' });
+    col.appendChild(vieux);
+    neuf.style.opacity = '0';
+    // on attend l'image de la nouvelle carte (au plus 0,4 s) pour ne pas retourner une carte blanche
+    const im = neuf.querySelector('img'), pret = !im || im.complete ? Promise.resolve() : Promise.race([new Promise(ok => { im.addEventListener('load', ok, { once: true }); im.addEventListener('error', ok, { once: true }); }), new Promise(ok => setTimeout(ok, 400))]);
+    pret.then(() => {
+      neuf.style.opacity = '';
+      vieux.animate([{ transform: 'perspective(700px) rotateY(0)' }, { transform: 'perspective(700px) rotateY(90deg)' }], { duration: 210, delay: delai, easing: 'ease-in', fill: 'forwards' }).onfinish = () => vieux.remove();
+      neuf.animate([{ transform: 'perspective(700px) rotateY(-90deg)', opacity: 0 }, { transform: 'perspective(700px) rotateY(-90deg)', opacity: 1, offset: .5 }, { transform: 'perspective(700px) rotateY(0)', opacity: 1 }], { duration: 420, delay: delai, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' });
+    });
+  });
+  return true;
+}
 /* Pendant le calcul des sets (13/12/2026, demande de Jérémie : « une par une, et qu'elles se rangent ») : les meilleures hausses
    déjà trouvées arrivent une ligne à la fois ; quand une nouvelle passe devant, les autres glissent pour lui faire place.
    À la fin, le logo se replie et l'écran complet prend la place sans que la liste bouge. */
@@ -6090,11 +6124,12 @@ function ixpFin() {
   const X = IXP; IXP = null;
   const avant = new Map([...document.querySelectorAll('#ixpartiel .ix-sl')].map(el => [el.getAttribute('href'), el.getBoundingClientRect().top]));
   if (app.dataset.r !== 'indices') return;
+  const flip = !!IXFLIP;
   render(true);
   if (calmMotion() || !avant.size || !X) return;
   // le podium arrive à la place du logo (les 3 premiers y montent), les lignes suivantes glissent de leur ancienne place à la nouvelle
   const pod = document.querySelector('.ix-podium');
-  if (pod) {
+  if (pod && !flip) {
     pod.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
     pod.querySelectorAll('.ixp-col').forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: [140, 40, 240][i], easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' }));
   }
@@ -6144,25 +6179,25 @@ function viewIndices() {
     <div class="list ix-list"><div class="ix-head" id="ixhead"><span class="ix-rk">#</span><span class="mid">${tr('Carte')}</span><span class="ix-yr">${tr('Année')}</span><span class="ix-part">${tr('Poids')}</span><span class="ix-spark"></span><span class="px">${tr('Cote')}</span></div>${I.vint.cards.map(ixRow).join('')}</div>`;
   } else if (idxTab === 'sets') {
     const l = I.sets.filter(x => x.ch != null).sort((a, b) => b.ch - a.ch);
-    body = `${ixPodium(l.slice(0, 3))}
+    body = `${ixPodSets(l.slice(0, 3))}
     <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En hausse</h2></div><div class="list">${l.slice(3, 10).map((x, i) => ixSetLigne(x, i + 3)).join('')}</div>
     <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En baisse</h2></div><div class="list">${l.slice(-10).reverse().map(ixSetLigne).join('')}</div>
     <div class="sect"><h2 class="h2" style="font-family:var(--sans)">Les sets les plus chers</h2></div><div class="list">${I.sets.slice().sort((a, b) => b.v - a.v).slice(0, 10).map(ixSetLigne).join('')}</div>`;
   } else if (idxTab === 'dresseurs') {
     const D = pokeIdx().dr;
-    body = `
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En hausse</h2></div><div class="list">${D.up.slice(0, 10).map(pokeRow).join('')}</div>
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En baisse</h2></div><div class="list">${D.down.slice(0, 10).map(pokeRow).join('')}</div>
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">Les plus cotés</h2></div><div class="list">${D.all.slice().sort((a, b) => b.avg - a.avg).slice(0, 10).map(pokeRow).join('')}</div>`;
+    body = `${ixPodPoke(D.up.slice(0, 3))}
+    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En hausse</h2></div><div class="list">${D.up.slice(3, 10).map((x, i) => ixPokeLigne(x, i + 3)).join('')}</div>
+    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En baisse</h2></div><div class="list">${D.down.slice(0, 10).map(ixPokeLigne).join('')}</div>
+    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">Les plus cotés</h2></div><div class="list">${D.all.slice().sort((a, b) => b.avg - a.avg).slice(0, 10).map(ixPokeLigne).join('')}</div>`;
   } else if (idxTab === 'prix') {
     body = `
     <div class="list" style="margin-top:8px">${tranchesIdx().filter(t => t.n).map(trancheRow).join('')}</div>`;
   } else {
     const P = pokeIdx();
-    body = `
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En hausse</h2></div><div class="list">${P.up.slice(0, 10).map(pokeRow).join('')}</div>
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En baisse</h2></div><div class="list">${P.down.slice(0, 10).map(pokeRow).join('')}</div>
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">Les plus cotés</h2></div><div class="list">${P.all.slice().sort((a, b) => b.avg - a.avg).slice(0, 10).map(pokeRow).join('')}</div>`;
+    body = `${ixPodPoke(P.up.slice(0, 3))}
+    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En hausse</h2></div><div class="list">${P.up.slice(3, 10).map((x, i) => ixPokeLigne(x, i + 3)).join('')}</div>
+    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En baisse</h2></div><div class="list">${P.down.slice(0, 10).map(ixPokeLigne).join('')}</div>
+    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">Les plus cotés</h2></div><div class="list">${P.all.slice().sort((a, b) => b.avg - a.avg).slice(0, 10).map(ixPokeLigne).join('')}</div>`;
   }
   return `<div class="top">${backBtn()}<h1 class="title">Indices de prix</h1>${IX_INFO[idxTab] ? `<button class="iconbtn" data-act="ixinfo" style="margin-left:auto" aria-label="${esc(tr('Comment c’est calculé ?'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></button>` : ''}</div>
   <div class="pad" style="overflow-x:auto;scrollbar-width:none"><div class="face" role="group" aria-label="Indices" style="display:inline-flex;white-space:nowrap">${tabsH}</div></div>${body}
@@ -7020,7 +7055,7 @@ document.addEventListener('click', e => {
   else if (a === 'cmcond') { const y = window.scrollY; cmCond = el.dataset.v; render(); window.scrollTo(0, y); }
   else if (a === 'flang') { const y = window.scrollY; history.replaceState(history.state, '', location.pathname + location.search + '#/carte/' + encodeURIComponent(el.dataset.key) + '?lang=' + el.dataset.v); render(); window.scrollTo(0, y); }
   else if (a === 'vsort') { const y = window.scrollY; verSort = el.dataset.v; render(); window.scrollTo(0, y); }
-  else if (a === 'idx') { idxTab = el.dataset.v; render(); }
+  else if (a === 'idx') { if (el.dataset.v !== idxTab) IXFLIP = ixPodAvant(); idxTab = el.dataset.v; render(); }
   else if (a === 'ixinfo') ixInfo();
   else if (a === 'ftab') { ficheTab = el.dataset.v; app.querySelectorAll('.fc-tabs [role="tab"]').forEach(b => b.setAttribute('aria-selected', b === el)); app.querySelectorAll('.fc-panel').forEach(p => { const was = p.hidden; p.hidden = p.id !== 'fp-' + ficheTab; p.classList.toggle('tab-in', was && !p.hidden); }); }
   else if (a === 'fshare' && window.CallItCherche && !el.dataset.direct) shareChoice(el.dataset.key); // Partager la fiche ou « Je cherche cette carte » (cherche.js)
@@ -7173,7 +7208,7 @@ function render(keepFocus) {
   document.title = tr(title);
   if (r === 'carte' || r === 'a-grader') loadHist();
   if (r === 'indices' && !idxPret()) { window.CallItLogoAnime?.scan(app); idxPrepare(); }
-  else if (r === 'indices' && window.idxCourbes) idxCourbes();
+  else if (r === 'indices') { if (IXFLIP && !ixPodFlip()) IXFLIP = null; if (window.idxCourbes) idxCourbes(); }
   if (r === 'carte' || r === 'scelle') loadEbay();
   if (r === 'envies') loadEbayEnvies();
   if (r === 'centrage') { const sc = document.getElementById('ctrscroll'), im = sc && sc.querySelector('img'); if (sc) { const fit = () => { CTR.ar = im.naturalWidth + ' / ' + im.naturalHeight; const a0 = CTR.asp; CTR.asp = im.naturalWidth / im.naturalHeight; if (CTR.type === 'ecard' && a0 !== CTR.asp) setTimeout(ctrSoft); sc.style.aspectRatio = CTR.ar; sc.scrollLeft = CTR.sx || 0; sc.scrollTop = CTR.sy || 0; }; if (im.complete && im.naturalWidth) fit(); else im.addEventListener('load', fit); } }
