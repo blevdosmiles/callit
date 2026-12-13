@@ -5849,18 +5849,23 @@ const lcAnim = (pts, label, o) => {
 };
 function lineChartAxe(pts, label, o) {
   const n = pts.length, vs = pts.map(x => x[1]), lo = Math.min(...vs), hi = Math.max(...vs);
-  // Marge : au moins 10 % du prix, pour qu'un mouvement de quelques centimes ne ressemble pas à un effondrement
-  const pad = Math.max((hi - lo) * 0.3, hi * 0.1, 0.01), y0 = Math.max(0, lo - pad), y1 = hi + pad;
+  // Échelle (13/12/2026, « c'est lisible une échelle de 30 à 31 ? ») : au moins 40 % du prix de haut en bas, pour qu'une baisse
+  // de 1 € sur 30 € reste un petit mouvement, et des graduations rondes (25 €, 30 €, 35 €) au lieu du plus haut et du plus bas.
+  const cen = (hi + lo) / 2, span = Math.max((hi - lo) * 1.6, cen * 0.4, 0.04);
+  const raw = span / 2, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(x => x >= raw * 0.999);
+  let y0 = Math.floor((cen - span / 2) / step) * step, y1 = Math.ceil((cen + span / 2) / step) * step;
+  if (y0 < 0) { y1 -= y0; y0 = 0; }
   const ts = pts.map(x => x[0].getTime()), t0 = ts[0], tn = ts[n - 1];
   const X = i => (tn === t0 ? i / Math.max(1, n - 1) : (ts[i] - t0) / (tn - t0)) * 100, Y = v => (1 - (v - y0) / (y1 - y0)) * 100;
   const d = pts.map((x, i) => `${i ? 'L' : 'M'}${(X(i) * 10).toFixed(1)} ${Y(vs[i]).toFixed(2)}`).join(' ');
   const dv = vs[n - 1] - vs[0], col = Math.abs(dv) < 0.005 ? 'var(--muted)' : dv > 0 ? 'var(--gain)' : 'var(--loss)';
   const fd = x => x.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
   const data = esc(JSON.stringify(pts.map((x, i) => [fd(x[0]), eur(x[1]), X(i), Y(x[1])])));
-  const plat = eur(hi) === eur(lo), g = 'lcg' + (++LC_ID);
+  const g = 'lcg' + (++LC_ID);
   // 61 hauteurs régulières de gauche à droite : la courbe suivante part de celle-ci (changement de période, comme sur Indices)
   const ys = []; for (let k = 0, j = 0; k <= 60; k++) { const x = k * 100 / 60; while (j < n - 2 && X(j + 1) < x) j++; const a = X(j), b = X(Math.min(j + 1, n - 1)), u = b === a ? 0 : Math.min(1, Math.max(0, (x - a) / (b - a))); ys.push(+(Y(vs[j]) + (Y(vs[Math.min(j + 1, n - 1)]) - Y(vs[j])) * u).toFixed(2)); }
-  const axe = plat ? [hi] : [hi, lo];
+  const axe = []; for (let v = y1; v >= y0 - step / 2; v -= step) axe.push(+v.toFixed(6));
+  const cur = userCur(), rt = rate(cur), grad = v => money(v * (rt || 1), rt ? cur : 'EUR', step * (rt || 1) >= 1 ? 0 : 2);
   // Dates : début, fin, et le milieu quand il y a la place
   const mid = n > 6 ? Math.round((n - 1) / 2) : -1;
   const ticks = [[0, fd(pts[0][0]), '0'], ...(mid > 0 ? [[X(mid), fd(pts[mid][0]), '-50%']] : []), [100, fd(pts[n - 1][0]), '-100%']];
@@ -5868,7 +5873,7 @@ function lineChartAxe(pts, label, o) {
     <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${col}" stop-opacity=".24"/><stop offset="1" style="stop-color:${col}" stop-opacity="0"/></linearGradient></defs>
       ${axe.map(v => `<line x1="0" x2="1000" y1="${Y(v).toFixed(2)}" y2="${Y(v).toFixed(2)}" class="lc-grid"/>`).join('')}<line x1="0" x2="1000" y1="100" y2="100" class="lc-base"/>
       <path class="lc-aire" d="${d} L1000 100 L0 100 Z" fill="url(#${g})"/><path class="lc-trait" d="${d}" fill="none" style="stroke:${col}" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>
-    ${axe.map((v, i) => `<span class="lc-yv${i ? ' lc-yv-lo' : ''}" style="top:${Y(v).toFixed(2)}%">${eur(v)}</span>`).join('')}
+    ${axe.map(v => `<span class="lc-yv" style="top:${Y(v).toFixed(2)}%">${grad(v)}</span>`).join('')}
     ${n <= 40 ? pts.slice(0, -1).map((x, i) => `<span class="lc-dot lc-jour" style="left:${X(i)}%;top:${Y(vs[i])}%;background:${col}"></span>`).join('') : ''}
     <span class="lc-dot lc-fin" style="left:100%;top:${Y(vs[n - 1])}%;background:${col}"></span>
     <span class="lc-cur" hidden></span><span class="lc-tip" hidden></span>

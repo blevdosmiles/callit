@@ -1680,9 +1680,9 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .hh-v { font-size: var(--t-l, 1.15rem); font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
 .hh-d { font-size: var(--t-m); font-weight: 600; color: var(--muted); }
 .hh-d.gain { color: var(--gain); } .hh-d.loss { color: var(--loss); }
-.lc-axe { height: 140px; margin: 26px 0 0 0; touch-action: pan-y; }
-.lc-yv { position: absolute; left: 0; transform: translateY(-120%); font-size: var(--t-s); color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
-.lc-yv-lo { transform: translateY(20%); }
+.lc-axe { height: 140px; margin: 34px 0 0 44px; touch-action: pan-y; }
+.lc-axe + .lc-x { margin-left: 44px; }
+.lc-yv { position: absolute; left: -44px; width: 38px; text-align: right; transform: translateY(-50%); font-size: var(--t-s); color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
 .lc-fin { width: 9px; height: 9px; box-shadow: 0 0 0 3px var(--surface); }
 @keyframes lcTrace { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% -2% -10% 0); } }
 @keyframes lcPop { from { opacity: 0; } to { opacity: 1; } }
