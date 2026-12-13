@@ -95,6 +95,34 @@
     if (autres.length < 3) return null;
     return { t: 'num', cartes: [c], txt: F('Quel est le numéro de cette carte ?'), opts: choix(numTxt(c), autres, r), cache: true, x: 2, info: infoCarte(c) };
   }
+  // Promos : à quelle occasion la carte a été distribuée (13/12/2026, idée de Jérémie, « genre Psyduck Munch »).
+  // L'occasion vient de la base (champ ev, 2 483 promos Pokémon) ; les 3 autres choix sont pris parmi les occasions de la
+  // même époque (± 4 ans), sans deux noms de la même famille (« Meiji Chocolate, June 2005 » / « … June 2004 »).
+  let PROMOS = null;
+  const anEv = e => { const m = /\b(19[89]\d|20[0-3]\d)\b/.exec(e); return m ? +m[1] : 0; };
+  function promos() {
+    if (PROMOS && PROMOS.db === DB) return PROMOS;
+    const L = CARDS.filter(c => c.ev && !c.x && c.set && typeof imgOrder === 'function' && imgOrder(c, 'fr').length);
+    // Année de chaque occasion : celle écrite dans son nom, sinon l'année du set de ses cartes
+    const ans = new Map();
+    for (const c of CARDS) if (c.ev && !ans.get(c.ev)) ans.set(c.ev, anEv(c.ev) || +String((c.set && c.set.date) || '').slice(0, 4) || 0);
+    return (PROMOS = { db: DB, L, ans });
+  }
+  const famille = e => e.toLowerCase().replace(/\b(19|20)\d\d\b/g, '').split(/[ ,]+/).filter(Boolean).slice(0, 2).join(' ');
+  function qPromo(c, r) {
+    const P = promos(), an = P.ans.get(c.ev) || 0;
+    // Une fois sur trois, quand le nom de l'occasion donne l'année : « En quelle année… » (Jérémie : « parfois le lieu, parfois l'année »)
+    if (anEv(c.ev) && r() < 0.34) {
+      const a = anEv(c.ev), autres = melange([-3, -2, -1, 1, 2, 3].map(x => a + x).filter(x => x >= 1996 && x <= new Date().getFullYear()), r).slice(0, 3).map(String);
+      if (autres.length === 3) return { t: 'promo', cartes: [c], txt: F('En quelle année cette carte a-t-elle été distribuée ?'), opts: choix(String(a), autres, r), x: 1, info: infoCarte(c) + ' ' + c.ev + '.' };
+    }
+    if (!an) return null;
+    const vus = new Set([famille(c.ev)]), autres = [];
+    const proches = [...P.ans].filter(([e, d]) => e !== c.ev && d && Math.abs(d - an) <= 3);
+    for (const [e] of melange(proches, r)) { const f = famille(e); if (!vus.has(f)) { vus.add(f); autres.push(e); } if (autres.length === 3) break; }
+    if (autres.length < 3) return null;
+    return { t: 'promo', cartes: [c], txt: F('À quelle occasion cette carte a-t-elle été distribuée ?'), opts: choix(c.ev, autres, r), x: 1, info: infoCarte(c) };
+  }
   function qCote(a, b) {
     const pa = price(a), pb = price(b);
     if (!(pa >= 2 && pb >= 2) || Math.max(pa, pb) / Math.min(pa, pb) < 1.5) return null;
@@ -121,7 +149,7 @@
   }
 
   // ---------- Tirage d'une partie ----------
-  const THEMES = () => [['tout', 'Tout'], ['set', 'Sets'], ['ill', 'Illustrateurs'], ['cote', 'Cotes'], ['annee', 'Années'], ...(PKM ? [['cameo', 'Caméos'], ['anec', 'Anecdotes']] : []), ['num', 'Numéros']];
+  const THEMES = () => [['tout', 'Tout'], ['set', 'Sets'], ['ill', 'Illustrateurs'], ['cote', 'Cotes'], ['annee', 'Années'], ...(PKM ? [['cameo', 'Caméos'], ['promo', 'Promos'], ['anec', 'Anecdotes']] : []), ['num', 'Numéros']];
   function plan(theme, unSet) {
     // Un seul set choisi : « de quel set » et « quelle année » n'ont plus de sens
     if (unSet && (theme === 'tout' || theme === 'set' || theme === 'annee')) return PKM ? ['ill', 'ill', 'ill', 'cote', 'cote', 'cote', 'cameo', 'num', 'num', 'anec'] : ['ill', 'ill', 'ill', 'ill', 'cote', 'cote', 'cote', 'cote', 'num', 'num'];
@@ -129,7 +157,7 @@
     if (theme === 'niv1') return ['annee', 'annee', 'annee', 'annee', 'annee', 'cote', 'cote', 'cote', 'cote', 'cote'];
     if (theme === 'niv2') return PKM ? ['set', 'set', 'set', 'set', 'set', 'set', 'set', 'set', 'cameo', 'anec'] : Array(N_Q).fill('set');
     if (theme === 'niv3') return PKM ? ['ill', 'ill', 'ill', 'ill', 'ill', 'ill', 'ill', 'ill', 'cameo', 'anec'] : Array(N_Q).fill('ill');
-    if (theme === 'niv4') return ['set', 'set', 'set', 'ill', 'ill', 'ill', 'annee', 'annee', 'cote', 'cote'];
+    if (theme === 'niv4') return PKM ? ['set', 'set', 'set', 'ill', 'ill', 'ill', 'annee', 'promo', 'cote', 'cote'] : ['set', 'set', 'set', 'ill', 'ill', 'ill', 'annee', 'annee', 'cote', 'cote'];
     if (theme === 'niv5') return Array(N_Q).fill('num');
     if (theme !== 'tout') return Array(N_Q).fill(theme);
     return PKM ? ['set', 'set', 'ill', 'ill', 'cote', 'cote', 'annee', 'cameo', 'num', 'anec'] : ['set', 'set', 'set', 'ill', 'ill', 'cote', 'cote', 'cote', 'annee', 'num'];
@@ -144,12 +172,14 @@
     const cheres = plusPetits(L.filter(c => price(c) >= 2), seed + '|cote', 120);
     const chere = () => { while (cheres.length) { const c = cheres.shift(); if (!pris.has(c.key)) return c; } return null; };
     const anecs = PKM ? melange(ANEC.map((_, i) => i), rng(seed + '|anec')) : [];
+    const promosT = PKM && types.includes('promo') ? plusPetits(cartes ? (k => promos().L.filter(c => k.has(c.key)))(new Set(cartes.map(c => c.key))) : promos().L, seed + '|promo', 40) : [];
     const camKeys = PKM && CAMEOS ? plusPetits([...new Set(Object.values(CAMEOS.d).flat())].filter(k => { const c = BYKEY.get(k); return c && (!cartes || cartes.includes(c)); }), seed + '|cam', 40, k => k) : [];
     for (const t of types) {
       let q = null, essais = 0;
       while (!q && essais++ < 30) {
         if (t === 'cameo') { const k = camKeys.shift(); if (!k) break; if (!pris.has(k)) q = qCameo(k, rng(seed + '|' + k)); continue; }
         if (t === 'cote') { const a = chere(), b = chere(); if (!a || !b) break; q = qCote(a, b); continue; }
+        if (t === 'promo') { const c = promosT.shift(); if (!c) break; if (!pris.has(c.key)) q = qPromo(c, rng(seed + '|promo|' + c.key)); continue; }
         if (t === 'anec') { if (!anecs.length) break; const i = anecs.shift(); q = qAnec(i, rng(seed + '|anec|' + i)); continue; }
         const c = suivante(); if (!c) break;
         const rq = rng(seed + '|' + t + '|' + c.key);
@@ -591,11 +621,20 @@
 
   function vueAccueil() {
     const d = defiDuJour();
+    // Image du défi (13/12/2026, Jérémie : « l'image ne donne pas du tout envie de cliquer ») : bandeau nébuleuse en haut du bloc
+    const vr = typeof vrCartes === 'function' ? vrCartes(GAME.length * 31 + 7) : [];
+    const DOSQ = `<span class="qz-dq" aria-hidden="true"><b>?</b></span>`;
+    const opt = load('maqDefi', 'a');
+    let art = '';
+    if (vr.length === 3 && opt === 'a') art = `<div class="vr-cartes qz-ban-a" aria-hidden="true"><span class="vr-c vr-c0">${cimg(vr[0])}</span><span class="vr-c vr-c1 qz-mys">${DOSQ}</span><span class="vr-c vr-c2">${cimg(vr[2])}</span></div>`;
+    else if (vr.length === 3 && opt === 'b') art = `<div class="qz-ban-b" aria-hidden="true"><span class="qz-bc">${cimg(vr[1], { big: true })}<span class="qz-bande">?</span></span><span class="qz-bopts"><i>A</i><i class="ok">B</i><i>C</i><i>D</i></span></div>`;
+    else art = `<div class="qz-ban-c" aria-hidden="true">${vr.length === 3 ? `<span class="vr-c vr-c0">${cimg(vr[0])}</span><span class="vr-c vr-c2">${cimg(vr[2])}</span>` : ''}<img src="reactions-quiz/singe-detective.png" alt="" width="132" height="132"></div>`;
+    const ban = `<div class="qz-ban">${art}${d ? `<span class="qz-ban-score">${esc(nb(d.score))}</span>` : ''}</div>`;
     const defi = d
-      ? `<div class="panel qz-bloc"><div class="qz-defi"><div class="qz-dos fait"><b>${esc(nb(d.score))}</b></div><div><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(F('{0} bonnes réponses sur {1}. Prochain défi dans {2}.', d.bonnes, d.n, avant()))}</p></div></div>
-         <div class="qz-ligne-btn"><button class="btn" data-qz="resultat">${esc(F('Voir mon résultat'))}</button></div></div>`
-      : `<div class="panel qz-bloc"><div class="qz-defi"><div class="qz-dos"><b>?</b></div><div><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(F('10 cartes, les mêmes pour tout le monde. Prends ton temps.'))}</p></div></div>
-         <div class="qz-ligne-btn"><button class="btn primary" data-qz="defi">${esc(F('Jouer le défi'))}</button><span class="small">${esc(me ? F('+1 point de grader dès 7 bonnes, +2 pour un sans-faute.') : F('Une partie par jour. Nouveau défi dans {0}.', avant()))}</span></div></div>`;
+      ? `<div class="panel qz-bloc qz-defi-b">${ban}<div class="qz-defi-tx"><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(F('{0} bonnes réponses sur {1}. Prochain défi dans {2}.', d.bonnes, d.n, avant()))}</p>
+         <div class="qz-ligne-btn"><button class="btn" data-qz="resultat">${esc(F('Voir mon résultat'))}</button></div></div></div>`
+      : `<div class="panel qz-bloc qz-defi-b">${ban}<div class="qz-defi-tx"><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(F('10 cartes, les mêmes pour tout le monde. Prends ton temps.'))}</p>
+         <div class="qz-ligne-btn"><button class="btn primary" data-qz="defi">${esc(F('Jouer le défi'))}</button><span class="small">${esc(me ? F('+1 point de grader dès 7 bonnes, +2 pour un sans-faute.') : F('Une partie par jour. Nouveau défi dans {0}.', avant()))}</span></div></div></div>`;
     const ch = (k, v, l) => `<button class="chip${reglages[k] === v ? ' on' : ''}" data-qz="r" data-k="${k}" data-v="${v}" aria-pressed="${reglages[k] === v}">${esc(F(l))}</button>`;
     const entr = `<div class="panel qz-bloc"><h2 class="h2">${esc(F('M’entraîner'))}</h2>
       <div class="qz-rang"><span class="k">${esc(F('Sur'))}</span><div class="chips scroll">${THEMES().map(([v, l]) => ch('theme', v, l)).join('')}</div></div>
@@ -652,7 +691,7 @@
       const tps = `<span class="tps ${x.ok ? 'gain' : 'loss'}">${x.ok ? esc((x.ms / 1000).toFixed(1).replace('.', ',') + ' s') : esc(F('Raté'))}</span>`;
       if (x.t === 'anec' && ANEC[x.a]) return `<details class="qz-recap"><summary><span class="thumb qz-anec-mini"><img src="reactions-quiz/hibou-reveil.png" alt="" width="40" height="40"></span><span class="q"><b>${esc(x.b)}</b>${esc(F(ANEC[x.a][0]))}</span>${tps}</summary>${liensAnec(x.a)}</details>`;
       const c = BYKEY.get(x.k[0]); if (!c) return '';
-      const quoi = { set: 'Set', ill: 'Illustrateur', cote: 'Cote', annee: 'Année', cameo: 'Caméo', num: 'Numéro' }[x.t] || '';
+      const quoi = { set: 'Set', ill: 'Illustrateur', cote: 'Cote', annee: 'Année', cameo: 'Caméo', num: 'Numéro', promo: 'Occasion' }[x.t] || '';
       const autre = x.t === 'cote' && BYKEY.get(x.k[1]);
       const cs = x.k.map(k => BYKEY.get(k)).filter(Boolean);
       return `<details class="qz-recap"><summary><span class="thumb">${cimg(c)}</span><span class="q"><b>${esc(x.b)}</b>${esc(autre ? F('Plus chère que {0}', cardName(autre)) : F(quoi) + ' · ' + cardName(c))}</span><span class="tps ${x.ok ? 'gain' : 'loss'}">${x.ok ? esc((x.ms / 1000).toFixed(1).replace('.', ',') + ' s') : esc(F('Raté'))}</span></summary>${liens(cs, x.t, x.dex)}</details>`;
