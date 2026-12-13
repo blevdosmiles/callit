@@ -86,12 +86,58 @@
   window.addEventListener('hashchange', () => { if (AP.on && ROUTE() !== 'centrage') AP.on = false; });
 
   /* ---------- Fiche : les annonces avec photo, sous les prix du bloc « Sur eBay » ---------- */
-  function lignes(liste, devise, key) {
-    if (!liste || !liste.length) return '';
-    return `<div class="ap-lignes">${liste.map(x => `<div class="ap-ligne"><img src="${esc(x.image)}" alt="" loading="lazy">
-      <div class="ap-l-t"><b class="num">${esc(moneyR(x.prix, devise))}</b><span class="small">${esc(x.titre)}</span></div>
-      <button type="button" class="btn small" data-ap-item="${esc(x.id)}" data-ap-key="${esc(key || '')}">${F('Mesurer')}</button></div>`).join('')}</div>`;
+  /* Top 5 raw centré (13/12/2026) : les annonces non gradées les moins chères, centrage du recto mesuré
+     tout seul sur la photo du vendeur (mêmes outils que « Vérifier une annonce »), sur l'appareil, rien de gardé. */
+  const TC = { tri: 'prix', res: new Map() };
+  const grande = u => String(u || '').replace(/\/s-l\d+\./, '/s-l1600.');
+  const rCls = w => w <= 55 ? 'ok' : w <= 65 ? 'mid' : 'loss';
+  function ligneTC(x, devise, key, fa) {
+    const r = TC.res.get(x.id), l = lien(x.url);
+    const rat = !r ? `<span class="small tc-av">${F('Mesure du centrage…')}</span>`
+      : r.ok ? `<span class="av-pill ${rCls(Math.max(r.lr, 100 - r.lr))}">↔ ${r.lr}/${100 - r.lr}</span><span class="av-pill ${rCls(Math.max(r.tb, 100 - r.tb))}">↕ ${r.tb}/${100 - r.tb}</span><span class="small tc-av">${F('PSA {0} max', r.psa)}</span>`
+      : `<span class="small tc-av">${F('Photo pas mesurable')}</span>`;
+    return `<div class="ap-ligne tc-l"><img src="${esc(x.image)}" alt="" loading="lazy">
+      <div class="ap-l-t"><div class="tc-h"><b class="num">${esc(moneyR(x.prix, devise))}</b><a class="linkbtn small" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${F('Voir l’annonce')} ↗</a></div>
+      <span class="small tc-titre">${esc(x.titre)}</span>
+      <div class="tc-rat">${rat}<button type="button" class="linkbtn small tc-adj" data-ap-item="${esc(x.id)}" data-ap-key="${esc(key || '')}">${F(r && r.ok ? 'Ajuster' : 'Mesurer')}</button></div></div></div>`;
   }
+  function lignes(liste0, devise, key, med) {
+    const liste = (liste0 || []).filter(x => !(med && x.prix < med / 4)).slice(0, 5);
+    if (!liste.length) return '';
+    const c = key && typeof BYKEY !== 'undefined' && BYKEY.get(key), rr = c && typeof rar === 'function' ? rar(c) || '' : '';
+    const fa = /illustration|full|secret|hyper|ultra|alt/i.test(rr);
+    const id = 'tc' + Math.random().toString(36).slice(2, 7);
+    setTimeout(() => mesurerTC(id, liste, devise, key, fa), 0); // après l'ajout du bloc à la page
+    return `<div class="tc" id="${id}">${corpsTC(liste, devise, key, fa)}</div>`;
+  }
+  function corpsTC(liste, devise, key, fa) {
+    const l = TC.tri === 'centre' ? liste.slice().sort((a, b) => { const ra = TC.res.get(a.id), rb = TC.res.get(b.id); return (ra && ra.ok ? ra.worst : 999) - (rb && rb.ok ? rb.worst : 999) || a.prix - b.prix; }) : liste;
+    return `<div class="between tc-top"><span class="tc-tt"><b>${F('Non gradées')}</b><span class="sub tc-sub">${F('les moins chères')}</span></span>
+      <div class="tc-tri" role="group"><button type="button" class="${TC.tri === 'prix' ? 'on' : ''}" data-tc-tri="prix">${F('Prix')}</button><button type="button" class="${TC.tri === 'centre' ? 'on' : ''}" data-tc-tri="centre">${F('Centrage')}</button></div></div>
+      ${l.map(x => ligneTC(x, devise, key, fa)).join('')}
+      <div class="small tc-pied">${F(fa ? 'Centrage du recto, mesuré sur la photo du vendeur : à vérifier, surtout sur une carte full art.' : 'Centrage du recto, mesuré sur la photo du vendeur : à vérifier.')} ${F('Liens partenaires eBay.')}</div>`;
+  }
+  // Les photos (1 600 px) ne se téléchargent que quand le bloc arrive à l'écran, une à la fois
+  function mesurerTC(id, liste, devise, key, fa) {
+    const box = () => document.getElementById(id);
+    const maj = () => { const b = box(); if (b) { b._tc = [liste, devise, key, fa]; b.innerHTML = corpsTC(liste, devise, key, fa); } };
+    const b0 = box(); if (!b0) return; b0._tc = [liste, devise, key, fa];
+    const go = async () => {
+      for (const x of liste) {
+        if (!box()) return;
+        if (!TC.res.has(x.id)) TC.res.set(x.id, await mesureFace(grande(x.image), 'recto', key));
+        maj();
+      }
+    };
+    if (liste.every(x => TC.res.has(x.id))) return maj();
+    if (!('IntersectionObserver' in window)) return go();
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); go(); } }, { rootMargin: '200px' });
+    io.observe(b0);
+  }
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('[data-tc-tri]'); if (!t) return;
+    TC.tri = t.dataset.tcTri; const b = t.closest('.tc'); if (b && b._tc) b.innerHTML = corpsTC(...b._tc);
+  });
 
   /* ---------- « Vérifier une annonce eBay » : les photos de l'annonce ---------- */
   const SEL = new Map(); // numéro d'annonce → photo choisie
