@@ -646,6 +646,7 @@ a.seal-coll { text-decoration: none; }
 @media (min-width: 900px) { .list.results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .list.results > :not(.line) { grid-column: 1 / -1; } }
 
 /* Petites animations : 150 à 250 ms, seulement transform et opacity */
+@keyframes vt-entre { from { opacity: 0; } }
 @keyframes ci-enter { from { opacity: 0; transform: translateY(6px); } }
 @keyframes ci-reveal { from { opacity: 0; transform: translateY(10px) scale(.98); } }
 @media (prefers-reduced-motion: no-preference) {
@@ -663,6 +664,15 @@ a.seal-coll { text-decoration: none; }
   }
   ::view-transition-old(carte), ::view-transition-new(carte) { animation-duration: .25s; }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }
+  /* 13/12/2026 : carte touchée → fiche. La carte et son prix voyagent (courbe douce, léger dépassement),
+     le reste de la page s'efface derrière. Retour : le même chemin à l'envers. */
+  .vt-fiche::view-transition-group(carte), .vt-fiche::view-transition-group(cote) { animation-duration: .48s; animation-timing-function: cubic-bezier(.2, .9, .25, 1.06); }
+  .vt-fiche::view-transition-group(carte) { z-index: 2; }
+  .vt-fiche::view-transition-old(carte), .vt-fiche::view-transition-new(carte) { animation-duration: .3s; height: 100%; object-fit: contain; }
+  .vt-fiche::view-transition-old(cote), .vt-fiche::view-transition-new(cote) { animation-duration: .3s; height: 100%; width: auto; object-fit: none; object-position: left center; }
+  /* Fond : l'ancienne page reste en place, la nouvelle apparaît par-dessus (pas de zoom, pas de flash blanc) */
+  .vt-fiche::view-transition-old(root) { animation: none; }
+  .vt-fiche::view-transition-new(root) { animation: vt-entre .3s ease-out both; }
 }
 .sheet-in textarea.fld[name="t"] { font-family: var(--sans); font-size: 16px; }
 
