@@ -9,6 +9,7 @@ import { modererTout, routeModeration } from './moderation.js';
 import { envoyerRappels, annoncerSorties } from './rappels.js';
 import { routeEbay } from './ebay.js';
 import { routeSport } from './sport.js';
+import { routeImport } from './import.js';
 import { menage } from './limites.js';
 import { lireImage, TYPES_IMAGES, typeDe } from './images.js';
 // Anciennes adresses de pages renommées (nom d'illustrateur corrigé) → nouvelle adresse. Fait par outils/pages_seo.py.
@@ -139,6 +140,10 @@ const coeur = {
     // Copie d'une image de carte pour lire ses couleurs (nébuleuse de la fiche et du Top 5) : certains hébergeurs d'images
     // (CardCorpus) ne permettent pas à la page de lire les pixels ; seulement les hébergeurs d'images de cartes déjà utilisés.
     if (url.pathname === '/api/image' && request.method === 'GET') return copieImage(url, ctx);
+
+    // Importer sa collection depuis une page publique de PriceCharting, sans leurs prix (cloudflare/import.js, 13/12/2026)
+    const im = routeImport(request, env, url, ctx, tropDEnvois);
+    if (im) return im;
 
     // Annonces eBay en cours d'une carte + avis de suppression de compte imposé par eBay (cloudflare/ebay.js)
     const eb = routeEbay(request, env, url, ctx, tropDEnvois);

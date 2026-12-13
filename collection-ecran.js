@@ -375,7 +375,7 @@
     const head = `<div class="top top-start"><h1 class="title">${esc(title)}</h1><button class="iconbtn" data-ce="menu" aria-haspopup="dialog" aria-label="${esc(F('Plus d’options'))}">${I.more}</button></div>`;
     const rows = allRows();
     if (!rows.length && !sealedCol.length) {
-      return head + gamesRow() + seg() + `<div class="pad" style="margin-top:14px"><div class="panel stack ce-empty"><b>${esc(collection.length ? F('Aucune carte de {0} dans ta collection', GI.name) : F('Ta collection est vide'))}</b><div class="sub">${esc(F('Scanne une carte ou tout ton album, ou coche les cartes d’un set.'))}</div></div></div>${addRow()}<div class="pad">${typeof importBox === 'function' ? importBox() : ''}</div>${tabs('collection')}`;
+      return head + gamesRow() + seg() + `<div class="pad" style="margin-top:14px"><div class="panel stack ce-empty"><b>${esc(collection.length ? F('Aucune carte de {0} dans ta collection', GI.name) : F('Ta collection est vide'))}</b><div class="sub">${esc(F('Scanne une carte ou tout ton album, ou coche les cartes d’un set.'))}</div></div></div>${addRow()}<div class="pad">${typeof importBox === 'function' ? importBox('vide') : ''}</div>${tabs('collection')}`;
     }
     const al = colExtra('alert');
     // Ordinateur (12/12/2026, « très vide, pas très vivant ») : valeur et « Mes Pokémon préférés » côte à côte, courbe de valeur dans le bloc
