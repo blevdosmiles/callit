@@ -1425,6 +1425,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
   const TRAIT_TXT = {
     pli: { fr: 'pli léger, vu en comparant avec l’image officielle', en: 'light crease, found by comparing with the official image', it: 'piega leggera, vista confrontando con l’immagine ufficiale', es: 'pliegue leve, visto al comparar con la imagen oficial', de: 'leichter Knick, beim Vergleich mit dem offiziellen Bild gefunden' },
     rayure: { fr: 'rayure, vue en comparant avec l’image officielle', en: 'scratch, found by comparing with the official image', it: 'graffio, visto confrontando con l’immagine ufficiale', es: 'rayado, visto al comparar con la imagen oficial', de: 'Kratzer, beim Vergleich mit dem offiziellen Bild gefunden' },
+    cheveu: { fr: 'cheveu ou poussière sur la carte (pas un défaut) : essuie et reprends la photo', en: 'hair or dust on the card (not a defect): wipe it and retake the photo', it: 'capello o polvere sulla carta (non è un difetto): pulisci e rifai la foto', es: 'pelo o polvo sobre la carta (no es un defecto): límpiala y repite la foto', de: 'Haar oder Staub auf der Karte (kein Mangel): abwischen und neu fotografieren' },
     doigt: { fr: 'un doigt sur un bord (vu en comparant avec l’image officielle)', en: 'a finger on an edge (found by comparing with the official image)', it: 'un dito su un bordo (visto confrontando con l’immagine ufficiale)', es: 'un dedo en un borde (visto al comparar con la imagen oficial)', de: 'ein Finger am Rand (beim Vergleich mit dem offiziellen Bild gefunden)' },
     court: { pli: { fr: 'pli léger', en: 'light crease', it: 'piega leggera', es: 'pliegue leve', de: 'leichter Knick' }, rayure: { fr: 'rayure', en: 'scratch', it: 'graffio', es: 'rayado', de: 'Kratzer' } },
   };
@@ -1438,7 +1439,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       const t = CallItTraits.chercher(im, [L[0] / 100 * Wp, L[4] / 100 * Hp, (L[3] - L[0]) / 100 * Wp, (L[7] - L[4]) / 100 * Hp], off);
       if (!t.traits.length) return { t, cats: [] };
       const a = await askClaude(iaAuth(), CallItTraits.QUESTION, 1024, t.planche, []);
-      return { t, cats: (a && Array.isArray(a.zones) ? a.zones : []).map(z => ({ n: +z.n, cat: ['pli', 'rayure', 'dessin', 'doigt', 'autre'].includes(S2(z.cat)) ? S2(z.cat) : 'autre' })) };
+      return { t, cats: (a && Array.isArray(a.zones) ? a.zones : []).map(z => ({ n: +z.n, cat: ['pli', 'rayure', 'dessin', 'cheveu', 'doigt', 'autre'].includes(S2(z.cat)) ? S2(z.cat) : 'autre' })) };
     } catch (e) { return null; } // comparaison impossible (image officielle refusée, CORS…) : la lecture reste celle de l'IA
   }
   // Complète la lecture j de la face (zones déjà en % de la photo entière) avec les plis et rayures confirmés
@@ -1461,6 +1462,8 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       if (['', 'parfaite', 'usure_legere'].includes(S2(j.surface_niveau))) j.surface_niveau = vus.rayure.length > 1 ? 'rayures' : 'une_rayure';
       ajoute('rayure');
     }
+    // Un cheveu ou une poussière s'enlève : pas un défaut, mais on le dit (« essuie et reprends la photo »)
+    if (cats.some(c => c.cat === 'cheveu')) (j.defauts = Array.isArray(j.defauts) ? j.defauts : []).push(TRAIT_TXT.cheveu[lang]);
     // Un doigt sur le bord n'est pas un défaut, mais cache cette partie : dit dans « caches » (« à vérifier » côté bords)
     if (cats.some(c => c.cat === 'doigt') && !(Array.isArray(j.caches) && j.caches.some(c => /doigt|finger|dito|dedo|finger/i.test(S2(c))))) (j.caches = Array.isArray(j.caches) ? j.caches : []).push(TRAIT_TXT.doigt[lang]);
     if (Array.isArray(j.zones)) j.zones = j.zones.slice(0, 8);
