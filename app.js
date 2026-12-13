@@ -5188,6 +5188,27 @@ function acctBanner(short) {
   return `<div class="pad" style="margin-top:12px"><div class="banner acct-b">${x}
 <div class="acct-t"><b>Garde ta collection en sécurité</b><span class="small">Ton adresse e-mail et 3 clics, c’est tout.</span></div><div class="acct-pied"><a class="btn small primary" href="#/reglages" data-cm="creer">Créer un compte</a>${deja}</div></div></div>`;
 }
+
+/* « Pourquoi c'est gratuit ? » (#/gratuit, 13/12/2026, demande de Jérémie) : d'où vient l'argent, en 4 points, menu ☰ > Aide.
+   Pas de prix du Pro tant qu'il n'est pas en vente ; rien sur des « stats anonymes » tant que rien n'existe. */
+function viewGratuit() {
+  const M = '<span class="marque"><span class="call">Call</span><span class="it">It!</span></span>';
+  const ic = p => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const rows = [
+    ['green', ic('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'), 'Les liens partenaires', 'Quand tu achètes sur eBay ou Amazon par un lien marqué « lien partenaire », le site nous reverse une petite commission. Tu paies exactement le même prix.'],
+    ['calme:#0a5a7a', ic('<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M14 19a4 4 0 0 1 7 0"/>'), 'Tout le monde est montré', 'On affiche tous les sites et toutes les boutiques, qu’ils nous paient ou non, et jamais dans l’ordre de la commission.'],
+    ['calme:#6b4fa3', ic('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'), 'Tes données restent à toi', 'On ne vend jamais tes données, ta collection ni tes envies. Pas de publicité ciblée. <a href="#/confidentialite">Données personnelles</a>'],
+    ['calme:#b07a0c', ic('<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/>'), 'Les analyses de carte', 'Chaque analyse nous coûte un peu. Des crédits sont offerts chaque mois à tous les comptes ; une formule Pro, facultative, viendra plus tard pour ceux qui en font beaucoup.'],
+  ];
+  const sw = c => /^calme:/.test(c) ? `<span class="hl-sw sw-calme" style="--c:${c.slice(6)}">` : `<span class="hl-sw sw-${c}">`;
+  return `<div class="top">${backBtn()}<h1 class="title">Pourquoi c’est gratuit ?</h1></div>
+  <div class="pad gr-wrap">
+    <div class="gr-lead"><p class="gr-big">Fait par un collectionneur,<br>pour les collectionneurs.</p>
+    <p class="gr-sub">${F('{0} est gratuit et le restera pour l’essentiel : cote, collection, centrage, recherche. Voici d’où vient l’argent qui le fait tourner.', M)}</p></div>
+    <div class="gr-list">${rows.map(([c, i, t, d]) => `<div class="gr-row">${sw(c)}${i}</span><div><b>${t}</b><p>${d}</p></div></div>`).join('')}</div>
+    <p class="gr-foot">Une question ? <a href="mailto:request@callitcards.com">request@callitcards.com</a></p>
+  </div>${tabs('')}`;
+}
 function viewPrivacy() {
   return `<div class="top">${backBtn()}<h1 class="title">Données personnelles</h1></div>
   <div class="pad stack legal" style="gap:12px;margin-top:8px">
@@ -7103,6 +7124,7 @@ function render(keepFocus) {
   else if (r === 'stats') { html = viewStats(); title = 'Statistiques · CallIt!'; }
   else if (r === 'testeur') { html = viewTester(); title = 'Devenir testeur · CallIt!'; }
   else if (r === 'analyses') { html = viewMesAnalyses(); title = 'Mes analyses · CallIt!'; }
+  else if (r === 'gratuit') { html = viewGratuit(); title = 'Pourquoi c’est gratuit ? · CallIt!'; }
   else if (r === 'confidentialite') { html = viewPrivacy(); title = 'Données personnelles · CallIt!'; }
   else if (r === 'scelle') { html = viewSealed(parts[1]); title = 'Produit scellé · CallIt!'; }
   else if (r === 'centrage') {
