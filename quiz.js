@@ -114,7 +114,7 @@
     // Une fois sur trois, quand le nom de l'occasion donne l'année : « En quelle année… » (Jérémie : « parfois le lieu, parfois l'année »)
     if (anEv(c.ev) && r() < 0.34) {
       const a = anEv(c.ev), autres = melange([-3, -2, -1, 1, 2, 3].map(x => a + x).filter(x => x >= 1996 && x <= new Date().getFullYear()), r).slice(0, 3).map(String);
-      if (autres.length === 3) return { t: 'promo', cartes: [c], txt: F('En quelle année cette carte a-t-elle été distribuée ?'), opts: choix(String(a), autres, r), x: 1, info: infoCarte(c) + ' ' + c.ev + '.' };
+      if (autres.length === 3) return { t: 'promo', cartes: [c], txt: F('En quelle année cette carte a-t-elle été distribuée ?'), opts: choix(String(a), autres, r), cache: true, x: 1, info: infoCarte(c) + ' ' + c.ev + '.' };
     }
     if (!an) return null;
     const vus = new Set([famille(c.ev)]), autres = [];
@@ -485,7 +485,9 @@
     const a = ANEC[i]; if (!a) return '';
     return `<div class="qz-fiche"><p class="qz-anec-info">${esc(F(a[2]))}</p><a href="${esc(a[3])}" target="_blank" rel="noopener"><span class="k">${esc(F('Source'))}</span><span class="v">${esc(a[4])}</span>${CHEV}</a></div>`;
   }
-  function liens(cartes, t, dex, a) {
+  // court (13/12/2026, Jérémie : « ça semble un peu hors sujet ») : sous la réponse, seulement la ligne liée à la question ;
+  // le récapitulatif de fin garde tout le bloc
+  function liens(cartes, t, dex, a, court) {
     if (t === 'anec') return liensAnec(a);
     // Un petit bloc rangé (libellé à gauche, valeur à droite) : chaque ligne mène à sa page
     const L = [];
@@ -498,6 +500,10 @@
       if (t === 'cameo' && dex) L.push([`#/recherche?cameo=${dex}`, F('Caméos'), speciesName(dex)]);
       // Promo : l'occasion d'abord (c'est la réponse), l'illustrateur ne sert à rien ici
       if (t === 'promo' && c.ev) { L.splice(1, ill(c) ? 1 : 0, [`#/recherche?q=${encodeURIComponent(c.ev)}`, F('Occasion'), c.ev]); }
+    }
+    if (court && t !== 'cote') {
+      const garde = { set: F('Set'), ill: F('Illustrateur'), cameo: F('Caméos'), promo: F('Occasion') }[t] || F('Carte');
+      const l = L.find(x => x[1] === garde) || L[0]; L.length = 0; if (l) L.push(l);
     }
     return `<div class="qz-fiche">${L.map(([h, k, v]) => `<a href="${h}"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span>${CHEV}</a>`).join('')}</div>`;
   }
@@ -672,7 +678,7 @@
       }).join('')}</div>`;
     }
     const apres = rep
-      ? `<div class="qz-apres"><div class="qz-suite ${derniere.ok ? 'ok' : 'ko'}" role="status">${P.image ? `<img class="qz-reac" src="reactions-quiz/${P.image}.png" alt="" onerror="this.remove()" width="64" height="64">` : ''}<p>${derniere.ok ? `<b class="gain">${esc(q.x > 1 ? F('Points doublés.') : F('Bonne réponse.'))}</b>` : `<b class="loss">${esc(F('Raté.'))}</b>`}${P.mot ? `<span class="qz-mot">${esc(P.mot)}</span>` : ''}</p><button class="btn primary" data-qz="suivante">${esc(P.i + 1 >= P.qs.length ? F('Voir mon score') : F('Suivante'))}</button></div>${liens(q.t === 'cote' ? q.opts.map(o => o.c) : q.cartes, q.t, q.dex, q.a)}</div>`
+      ? `<div class="qz-apres"><div class="qz-suite ${derniere.ok ? 'ok' : 'ko'}" role="status">${P.image ? `<img class="qz-reac" src="reactions-quiz/${P.image}.png" alt="" onerror="this.remove()" width="64" height="64">` : ''}<p>${derniere.ok ? `<b class="gain">${esc(q.x > 1 ? F('Points doublés.') : F('Bonne réponse.'))}</b>` : `<b class="loss">${esc(F('Raté.'))}</b>`}${P.mot ? `<span class="qz-mot">${esc(P.mot)}</span>` : ''}</p><button class="btn primary" data-qz="suivante">${esc(P.i + 1 >= P.qs.length ? F('Voir mon score') : F('Suivante'))}</button></div>${liens(q.t === 'cote' ? q.opts.map(o => o.c) : q.cartes, q.t, q.dex, q.a, true)}</div>`
       : q.x > 1 ? `<div class="qz-valider"><span class="small">${esc(F('Question difficile : points doublés.'))}</span></div>` : '';
     return `<div class="top">${fermer}<h1 class="title">${esc(titre)}</h1><span class="qz-score">${esc(nb(total))}</span></div>
       <div class="pad qz-etapes" aria-label="${esc(F('Question {0} sur {1}', P.i + 1, P.qs.length))}">${etapes}</div>
