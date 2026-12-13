@@ -814,6 +814,9 @@
     if (!RD.open || e.pointerType !== 'touch' || !vise(e.target)) return;
     if (RW && RW.id !== e.pointerId && !CD) { const w = RW; RW = null; downReel(w.ev); downReel(e); return; } // 2e doigt : on agrandit / tourne
     if (CD || PTS.size) { downReel(e); return; }
+    // Doigt posé sur le rond d'un coin ou la poignée d'un bord (13/12/2026, Jérémie : « je peux pas recaler avec les doigts si je
+    // veux aller plus vite ») : on tire tout de suite, sans attendre l'appui long qui sert à ne pas gêner le défilement
+    if (e.target.closest('#rdview') && coinPres(e)) { downReel(e); return; }
     RW = { id: e.pointerId, t0: e.timeStamp, x: e.clientX, y: e.clientY, ev: { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, target: e.target, preventDefault() {} } };
   });
   document.addEventListener('pointermove', e => {
@@ -823,7 +826,11 @@
     downReel(w.ev);
   });
   ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, e => { if (RW && e.pointerId === RW.id) RW = null; }));
-  document.addEventListener('touchstart', e => { if (RD.open && e.touches.length >= 2 && vise(e.target) && e.cancelable) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchstart', e => {
+    if (!RD.open || !vise(e.target) || !e.cancelable) return;
+    // deux doigts (agrandir, tourner) ou un doigt sur un rond / une poignée : la page ne défile pas
+    if (e.touches.length >= 2 || (e.touches.length === 1 && e.target.closest('#rdview') && coinPres(e.touches[0]))) e.preventDefault();
+  }, { passive: false });
   document.addEventListener('touchmove', e => { if (RD.open && (CD || PTS.size) && e.cancelable) e.preventDefault(); }, { passive: false });
   document.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') downReel(e); });
   function downReel(e) {
