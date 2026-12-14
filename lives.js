@@ -109,19 +109,19 @@
       <span class="lv-date"><b class="num">${d.getDate()}</b><span>${esc(d.toLocaleDateString(LOCALE, { month: 'short' }).replace(/\.$/, ''))}</span><span class="lv-h num">${esc(d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }))}</span></span>
       <span class="lv-mid"><b class="lv-t">${esc(live.titre)}</b><span class="small">${esc([pseudo(live), NOM_P[live.plateforme]].filter(Boolean).join(' · '))}${q.live ? ` · <span class="lv-direct">${esc(q.t)}</span>` : ''}</span>
         ${cs.length ? `<span class="lv-mini">${cs.slice(0, 6).map(c => `<span class="lv-mv">${cimg(c)}</span>`).join('')}${cs.length > 6 ? `<span class="lv-plus small">+${cs.length - 6}</span>` : ''}</span>` : ''}
-        ${env.length ? `<span class="lv-pastille">${icon('heart', 12)} ${esc(env.length > 1 ? F('{0} de tes envies', env.length) : T('Dans tes envies'))}</span>` : ''}</span></a>`;
+        ${env.length ? `<span class="lv-pastille" data-noi18n>${icon('heart', 12)} ${esc(env.length > 1 ? F('{0} de tes envies', env.length) : T('Dans tes envies'))}</span>` : ''}</span></a>`;
   }
   function vueListe() {
     chargerListe(); chargerMiens();
     const top = `<div class="top top-start">${backBtn()}<h1 class="title">${T('Lives à venir')}</h1></div>`;
     const annoncer = `<div class="pad"><div class="panel lv-annonce"><span class="grow small">${T('Tu vends en live ? Annonce-le : les membres qui cherchent tes cartes sont prévenus.')}</span><a class="btn small" href="#/lives/annoncer">${T('Annoncer mon live')}</a></div></div>`;
     const miens = MIENS.filter(x => !x.annule && new Date(x.debut) > Date.now() - 3 * 3600e3);
-    const blocMiens = miens.length ? `<div class="sect between"><h2 class="h2">${T('Tes lives')}</h2><span class="sub">${miens.length}</span></div><div class="pad"><div class="lv-liste">${miens.map(ligneLive).join('')}</div></div>` : '';
+    const blocMiens = miens.length ? `<div class="sect between"><h2 class="h2">${T('Tes lives')}</h2><span class="sub" data-noi18n>${miens.length}</span></div><div class="pad"><div class="lv-liste">${miens.map(ligneLive).join('')}</div></div>` : '';
     if (!LISTE) return `${top}${annoncer}<div class="pad"><div class="note">${T('Chargement…')}</div></div>${tabs('')}`;
     const autres = LISTE.filter(x => !me || x.user_id !== me.id);
     // Ceux qui ont tes envies d'abord, puis par date
     const tri = [...autres].sort((a, b) => (mesEnvies(b).length > 0) - (mesEnvies(a).length > 0) || new Date(a.debut) - new Date(b.debut));
-    const corps = tri.length ? `<div class="sect between"><h2 class="h2">${T('À venir')}</h2><span class="sub">${F(tri.length > 1 ? '{0} lives' : '{0} live', tri.length)}</span></div><div class="pad"><div class="lv-liste">${tri.map(ligneLive).join('')}</div></div>`
+    const corps = tri.length ? `<div class="sect between"><h2 class="h2">${T('À venir')}</h2><span class="sub" data-noi18n>${F(tri.length > 1 ? '{0} lives' : '{0} live', tri.length)}</span></div><div class="pad"><div class="lv-liste">${tri.map(ligneLive).join('')}</div></div>`
       : listeErr ? `<div class="pad"><div class="note">${T('Pas de connexion : réessaie dans un instant.')}</div></div>`
       : videRiche({ titre: T('Aucun live annoncé pour l’instant'), texte: T('Quand un vendeur annonce un live avec une carte de tes envies, tu es prévenu sur ton téléphone.'), actions: [['#/envies', T('Voir mes envies'), false]] });
     return `${top}${blocMiens}${corps}${annoncer}
@@ -138,7 +138,7 @@
     if (!live || live.annule) return `${top(T('Live'))}${impasse(T('Ce live n’est plus annoncé.'), [['#/lives', 'Voir les lives à venir']])}${tabs('')}`;
     const moi = me && live.user_id === me.id, p = pseudo(live), q = dans(live.debut), cs = cartesDe(live), env = mesEnvies(live);
     const tete = `<div class="panel lv-bloc"><div class="lv-tete"><span class="lv-av" style="background:${couleur(live.user_id)}">${initiales(p)}</span><span class="grow"><b>${esc(live.titre)}</b><span class="small">${esc([NOM_P[live.plateforme], moi ? T('Ton live') : ''].filter(Boolean).join(' · ') || T('Live'))}</span></span></div>
-      <div class="lv-quand"><span class="lv-j">${esc(jourHeure(live.debut))}</span><span class="lv-r${q.live ? ' lv-direct' : ''}">${esc(q.t)}</span></div></div>`;
+      <div class="lv-quand"><span class="lv-j">${esc(jourHeure(live.debut))}</span><span data-noi18n class="lv-r${q.live ? ' lv-direct' : ''}">${esc(q.t)}</span></div></div>`;
     // La carte de tes envies en grand, avec sa cote et ton prix max ; les autres en dessous
     const vedette = env[0];
     let cartes = '';
@@ -149,7 +149,7 @@
         ${pr ? `<span class="lv-cote">${F('Cote {0}', MARQUE)} <b class="num">${esc(eurC(pr))}</b></span>` : ''}${w && w.max != null ? `<span class="small">${F('Ton prix max : {0}', `<b class="num">${esc(money(w.max, undefined, w.max >= 10 && Number.isInteger(w.max) ? 0 : 2))}</b>`)}</span>` : ''}</span></div>
         ${autres.length ? `<div class="small lv-aussi">${T('Aussi dans ce live')}</div><div class="lv-grille lv-g5">${autres.map(c => vignette(c)).join('')}</div>` : ''}</div>`;
     } else if (cs.length) {
-      cartes = `<div class="panel lv-bloc"><div class="row between"><h2 class="h2">${T('Cartes du live')}</h2><span class="sub">${F(cs.length > 1 ? '{0} cartes' : '{0} carte', cs.length)}</span></div><div class="lv-grille lv-g5">${cs.map(c => vignette(c)).join('')}</div></div>`;
+      cartes = `<div class="panel lv-bloc"><div class="row between"><h2 class="h2">${T('Cartes du live')}</h2><span class="sub" data-noi18n>${F(cs.length > 1 ? '{0} cartes' : '{0} carte', cs.length)}</span></div><div class="lv-grille lv-g5">${cs.map(c => vignette(c)).join('')}</div></div>`;
     }
     const pl = lienLive(live);
     const ouvrir = `<div class="lv-ouvrir"><a class="btn primary" href="${esc(pl.url)}" target="_blank" rel="noopener${pl.partner ? ' sponsored' : ''}">${esc(ouvrirTxt(live.plateforme))} ↗</a>${pl.partner ? `<span class="small">${T('Lien partenaire eBay')}</span>` : ''}</div>`;
@@ -208,16 +208,16 @@
         <div class="so-err small lv-err" role="alert"></div>
       </div>
       <div class="panel lv-bloc">
-        <div class="row between"><h2 class="h2">${T('Cartes du live')}</h2><span class="sub">${cs.length ? F(cs.length > 1 ? '{0} cartes' : '{0} carte', cs.length) : ''}</span></div>
+        <div class="row between"><h2 class="h2">${T('Cartes du live')}</h2><span class="sub" data-noi18n>${cs.length ? F(cs.length > 1 ? '{0} cartes' : '{0} carte', cs.length) : ''}</span></div>
         <div class="lv-grille lv-g4">${cs.map(c => `<span class="lv-v">${cimg(c)}<button type="button" class="lv-x" data-lv="retirer" data-k="${esc(c.key)}" aria-label="${esc(F('Retirer {0}', cardName(c)))}">✕</button></span>`).join('')}
           ${scanEnCours ? `<span class="lv-v lv-lecture"><span class="small">${T('Lecture…')}</span></span>` : ''}
           ${cs.length < MAX_CARTES ? `<button type="button" class="lv-v lv-ajout" data-lv="${albumOk() ? 'album' : 'ajouter'}"><b>＋</b>${albumOk() ? T('Scanner mes cartes') : T('Scanner une carte')}</button>` : ''}</div>
         ${cs.length < MAX_CARTES && albumOk() ? `<button type="button" class="linkbtn small lv-chercher" data-lv="ajouter">${T('Ou cherche une carte par son nom')}</button>` : ''}
-        <div class="lv-attente"${attente ? '' : ' hidden'}>${icon('heart', 14)} <span>${attente ? esc(F(attente > 1 ? '{0} membres attendent une de ces cartes' : '{0} membre attend une de ces cartes', attente)) : ''}</span></div>
+        <div data-noi18n class="lv-attente"${attente ? '' : ' hidden'}>${icon('heart', 14)} <span>${attente ? esc(F(attente > 1 ? '{0} membres attendent une de ces cartes' : '{0} membre attend une de ces cartes', attente)) : ''}</span></div>
       </div>
       <label class="panel lv-bloc lv-rappel"><span class="grow"><b>${T('Rappel aux membres au début')}</b></span><span class="sw"><input type="checkbox" role="switch" name="rappel"${B.rappel ? ' checked' : ''}><i></i></span></label>
       ${miens.length && !B.id ? `<a class="panel lv-bloc row lv-lien" href="#/lives"><b class="grow">${T('Mes lives à venir')}</b><span class="small">${F('{0} · voir', miens.length)}</span></a>` : ''}
-      <div class="lv-pied"><span class="small grow lv-pied-txt">${esc(piedTxt())}</span><button class="btn primary" type="submit"${envoi ? ' disabled' : ''}>${B.id ? T('Enregistrer') : T('Publier mon live')}</button></div>
+      <div class="lv-pied"><span class="small grow lv-pied-txt" data-noi18n>${esc(piedTxt())}</span><button class="btn primary" type="submit"${envoi ? ' disabled' : ''}>${B.id ? T('Enregistrer') : T('Publier mon live')}</button></div>
     </form>${tabs('')}`;
   }
   // Toutes les cartes du live d'un coup : le scan d'album en rafale (scan-continu.js), Pokémon seulement
