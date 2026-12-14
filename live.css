@@ -283,6 +283,7 @@
 .lv10 .bl-k10-v b.g { font-size: 34px; }
 .lv10 .bl-spk { width: 84px; height: 28px; }
 .lv10 .bl-k10-pc { font-size: 13px; }
+.lv10 .bl-spk-d { font-size: 11px; margin-top: 1px; }
 .lv10 .bl-k10-s { font-size: 12.5px; }
 .lv10 .bl-pc, .lv10 .bl-pill { font-size: 13px; padding: 3px 10px; }
 .lv10 .bl-opt { font-size: 13px; }
@@ -317,13 +318,13 @@
   .lv10-h b { font-size: 22px; }
   .lv10 .bl-k10-v b.g { font-size: 28px; }
   .lv10 .bl-lv-p b { font-size: 15px; }
-  .lv10 .bl-spk { width: 56px; height: 20px; }
+  .lv10 .bl-spk { width: 72px; height: 22px; }
+  .lv10 .bl-spk-d { font-size: 10px; }
   .lv10-opts { flex-wrap: nowrap; }
   .lv10-opts .bl-seg { min-width: 0; }
   .lv10-ench { gap: 8px; }
-  .lv10-ench label { display: none; }
   .lv10-in { height: 38px; }
-  .lv10-in input { width: 52px; }
+  .lv10-in input { width: 64px; }
   .lv10-ok { font-size: 12.5px; padding: 4px 10px; }
   .lv10 .bl-gb b { font-size: 13px; }
   .lv10 .bl-seg button { font-size: 13px; padding: 6px 6px; }

@@ -449,7 +449,7 @@
   function v10Html(c) {
     const e = estimate(c), Px = P(), { l, d0, d } = v10Data(c), ref = v10Ref(c, e, d);
     st.ref = [ref && ref.v, ref && ref.range];
-    const s = curvePts(c), sp = !(ref && ref.ebay) && s && s.pts.length > 1 && s.pc != null && Px ? `<span class="bl-k10-cb">${Px.spark(s)}<b class="bl-k10-pc ${s.pc < 0 ? 'loss' : 'gain'}">${s.pc > 0 ? '+' : ''}${s.pc} %</b></span>` : '';
+    const s = curvePts(c), sp = !(ref && ref.ebay) && s && s.pts.length > 1 && s.pc != null && Px ? Px.sparkBloc(s, 'l' + c.key) : '';
     const perL = n => { const x = HIST_PER.find(q => q[0] === n); return x ? tr(x[1]) : n + ' j'; };
     const coteTxt = ref && ref.ebay ? eur(ref.v) : !e ? '—' : e.kind === 'ordre' ? `${eur(e.lo)} – ${eur(e.hi)}` : eur(e.mid);
     const lab = !e || !L.graded ? F('Cote {0}', MARQUE) : ref && ref.ebay ? esc(F('Prix {0}', L.grader + ' ' + L.grade.replace('.', ','))) : esc(tr('Estimation'));
@@ -461,7 +461,7 @@
       : st.v10p === 'max' ? `<div class="bl-rg">${[60, 70, 80, 90].map(v => `<button type="button" class="bl-opt${maxPct() === v ? ' on' : ''}" data-lv="v10pct" data-v="${v}">${v} %</button>`).join('')}<label class="bl-eur"><input id="lvpct" type="number" inputmode="numeric" min="5" max="200" value="${maxPct()}" aria-label="${esc(tr('Pourcentage de la cote'))}"><span>%</span></label></div>`
       : st.v10p === 'lang' ? `<div class="bl-rg bl-wrap">${lvLangs(c).map(x => `<button type="button" class="bl-opt${x === l ? ' on' : ''}" data-lv="lang" data-v="${x}">${(Px && Px.FLAG[x]) || ''} ${esc(tr((LANG[x] || { name: x }).name))}</button>`).join('')}</div>`
       : st.v10p === 'soc' ? `<div class="bl-rg">${(Px ? Px.SOCS : ['PSA']).map(x => `<button type="button" class="bl-opt${x === L.grader ? ' on' : ''}" data-lv="grader" data-v="${x}">${x}</button>`).join('')}</div>` : '';
-    const ench = `<div class="lv10-ench"><label for="lvlp">${esc(tr('Prix annoncé'))}</label><span class="lv10-in"><input id="lvlp" inputmode="decimal" placeholder="${esc(tr('Prix annoncé'))}" value="${esc(st.livePrice)}"><span>${esc(userCur() === 'EUR' ? '€' : userCur())}</span></span><span id="lv-verdict">${v10Verdict()}</span></div>${bidCtl()}`;
+    const ench = `<div class="lv10-ench"><label for="lvlp">${esc(tr('Prix annoncé'))}</label><span class="lv10-in"><input id="lvlp" inputmode="decimal" placeholder="0" value="${esc(st.livePrice)}"><span>${esc(userCur() === 'EUR' ? '€' : userCur())}</span></span><span id="lv-verdict">${v10Verdict()}</span></div>${bidCtl()}`;
     const cond = k => `--c:${COND_COL[k]};--t:${(Px && Px.COND_TXT[k]) || '#fff'}`;
     const cells = !Px ? '' : L.graded
       ? Px.prixNotes(d, L.grader).map(p => `<button type="button" class="bl-lv-p${p.est || !p.v ? ' est' : ''}${String(p.n0) === L.grade ? ' vu' : ''}" data-lv="grade" data-v="${p.n0}"><i class="bl-cnd gr">${esc(p.k)}</i><b class="num">${p.v ? eur(p.v) : '—'}</b><span class="n">${p.n ? F('{0} ann.', p.n) : esc(tr('aucune'))}</span></button>`).join('')

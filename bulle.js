@@ -120,12 +120,62 @@
     }
     return histPer(c, HB.get(c.key) || [], B.per || 30);
   }
-  function spark(s) {
+  /* Mini-courbe de la cote (14/12/2026, « c'est quoi cette courbe ? ») :
+     - échelle d'au moins 12 % de haut : un écart de 2 % reste presque plat (avant, le min et le max prenaient toute la hauteur
+       et une cote stable avait l'air de grimper) ;
+     - ligne pointillée = le prix de départ du pourcentage (prix moyen vendu 30 j, ou premier relevé), à côté de la date
+       du premier et du dernier point ; couleur neutre quand la variation est de 0 % ;
+     - changement de période : l'ancienne courbe se transforme en la nouvelle (règle « flow », jamais de fondu). */
+  const SPK_N = 41, SPK = new Map();
+  function sparkYs(s) {
+    const v = s.pts.map(p => p[1]), t = s.pts.map(p => p[0].getTime()), a = t[0], z = t[t.length - 1] - a || 1;
+    const base = s.base || v[0], lo = Math.min(base, ...v), hi = Math.max(base, ...v), mid = (lo + hi) / 2, span = Math.max(hi - lo, mid * 0.12) || 1;
+    const y = x => Math.round((12 - (x - mid) / span * 18) * 10) / 10, ys = [];
+    for (let i = 0, k = 0; i < SPK_N; i++) {
+      const ti = a + z * i / (SPK_N - 1);
+      while (k < t.length - 2 && t[k + 1] < ti) k++;
+      const f = t[k + 1] > t[k] ? Math.min(1, Math.max(0, (ti - t[k]) / (t[k + 1] - t[k]))) : 1;
+      ys.push(y(v[k] + (v[k + 1] - v[k]) * f));
+    }
+    return { ys, ref: y(base) };
+  }
+  const sens = pc => (pc > 0 ? 'gain' : pc < 0 ? 'loss' : 'zero');
+  const spkPts = ys => ys.map((y, i) => `${Math.round(i * 800 / (SPK_N - 1)) / 10},${y}`).join(' ');
+  function spark(s, k) {
     if (!s || s.pts.length < 2) return '';
-    const v = s.pts.map(p => p[1]), t = s.pts.map(p => p[0].getTime()), lo = Math.min(...v), hi = Math.max(...v), a = t[0], z = t[t.length - 1] - a || 1;
-    const xy = s.pts.map((p, i) => [Math.round((t[i] - a) / z * 800) / 10, Math.round((21 - (hi > lo ? (v[i] - lo) / (hi - lo) : 0.5) * 18) * 10) / 10]);
-    const l = xy.map(p => p.join(',')).join(' ');
-    return `<svg class="bl-spk${s.pc < 0 ? ' bas' : ''}" viewBox="0 0 80 24" aria-hidden="true"><polygon points="0,24 ${l} 80,24" fill="currentColor" opacity=".13"/><polyline points="${l}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+    const { ys, ref } = sparkYs(s), l = spkPts(ys);
+    return `<svg class="bl-spk ${sens(s.pc)}" viewBox="0 0 80 24" preserveAspectRatio="none" aria-hidden="true"${k ? ` data-k="${k}" data-ys="${ys.join(' ')}" data-ref="${ref}"` : ''}><line class="bl-spk-ref" x1="0" x2="80" y1="${ref}" y2="${ref}" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2.5" vector-effect="non-scaling-stroke"/><polygon points="0,24 ${l} 80,24" fill="currentColor" opacity=".13"/><polyline points="${l}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+  }
+  // Bloc complet : courbe, dates du premier et du dernier point, variation (même chiffre que la ligne pointillée)
+  function sparkBloc(s, k) {
+    if (!s || s.pts.length < 2 || s.pc == null) return '';
+    const L = typeof LOCALE !== 'undefined' ? LOCALE : undefined, d = x => x.toLocaleDateString(L, { day: 'numeric', month: 'short' }).replace(/\.$/, '');
+    const t0 = s.pts[0][0], t1 = s.pts[s.pts.length - 1][0], ref = s.b30 ? tr('Pointillés : prix moyen vendu sur 30 jours.') : tr('Pointillés : cote du premier jour.');
+    if (k) queueMicrotask(sparkMorph);
+    return `<span class="bl-k10-cb" title="${esc(F('Cote du {0} au {1}.', d(t0), d(t1)) + ' ' + ref)}">${spark(s, k)}<span class="bl-spk-d"><span>${esc(d(t0))}</span><span>${esc(d(t1))}</span></span><b class="bl-k10-pc ${sens(s.pc)}">${s.pc > 0 ? '+' : ''}${s.pc} %</b></span>`;
+  }
+  // Transformation continue de l'ancienne courbe vers la nouvelle (450 ms) ; reprend où elle en était si l'écran se redessine
+  function sparkMorph() {
+    const docs = [document]; try { const w = window.documentPictureInPicture && window.documentPictureInPicture.window; if (w) docs.push(w.document); } catch (e) {}
+    docs.forEach(doc => doc.querySelectorAll('svg.bl-spk[data-k]:not([data-vu])').forEach(svg => {
+      svg.setAttribute('data-vu', '1');
+      const k = svg.dataset.k, ys = svg.dataset.ys.split(' ').map(Number), ref = +svg.dataset.ref, win = doc.defaultView || window;
+      const col = win.getComputedStyle(svg).color, prev = SPK.get(k), now = win.performance.now();
+      const fin = { ys, ref, col };
+      if (!prev || win.matchMedia('(prefers-reduced-motion: reduce)').matches || (prev.fin.ys.join() === ys.join() && prev.fin.ref === ref && prev.fin.col === col && !prev.anim)) { SPK.set(k, { fin, cur: fin }); return; }
+      const de = prev.cur, t0 = now, D = 450, poly = svg.querySelector('polyline'), pg = svg.querySelector('polygon'), ln = svg.querySelector('line');
+      const pas = tt => {
+        const t = Math.min(1, tt), e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        const cy = ys.map((y, i) => Math.round((de.ys[i] + (y - de.ys[i]) * e) * 10) / 10), cr = de.ref + (ref - de.ref) * e, l = spkPts(cy);
+        poly.setAttribute('points', l); pg.setAttribute('points', `0,24 ${l} 80,24`); ln.setAttribute('y1', cr); ln.setAttribute('y2', cr);
+        svg.style.color = t < 1 ? `color-mix(in srgb, ${col} ${Math.round(e * 100)}%, ${de.col})` : '';
+        const cur = { ys: cy, ref: cr, col: svg.style.color || col };
+        SPK.set(k, { fin, cur, anim: t < 1 });
+      };
+      pas(0);
+      const tic = () => { if (!svg.isConnected) return; const t = (win.performance.now() - t0) / D; pas(t); if (t < 1) win.requestAnimationFrame(tic); };
+      win.requestAnimationFrame(tic);
+    }));
   }
   // Prix par état (non gradée) : annonces eBay quand il y en a 3 au moins, sinon notre estimation
   function prixEtats(c, l, d) {
@@ -169,7 +219,7 @@
     const tete = `<div class="bl-t10"><button type="button" class="bl-lv-img" data-b="fiche" aria-label="${tr('Ouvrir la fiche')}">${cimg(c)}</button><div class="bl-t10-n"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span></div>${lv.mode === 'eu' ? `<button type="button" class="iconbtn sm bl-stop" data-b="eufin" aria-label="${tr('Fermer')}">✕</button>` : stopBtn}</div>`;
     if (lv.mode === 'eu') return euHtml(c, l, d, mx, tete);
     const perL = n => { const x = (typeof HIST_PER !== 'undefined' ? HIST_PER : []).find(q => q[0] === n); return x ? tr(x[1]) : n + ' j'; };
-    const kc = `<div class="bl-k10"><div class="bl-k10-c bl-k10-cote"><span class="bl-k10-l">${F('Cote {0}', marque)}</span><button type="button" class="bl-k10-f" data-b="fiche"><b class="num">${cote ? eur(cote.mid) : '—'}</b>${s && s.pts.length > 1 ? `<span class="bl-k10-cb">${spark(s)}<b class="bl-k10-pc ${s.pc < 0 ? 'loss' : 'gain'}">${s.pc > 0 ? '+' : ''}${s.pc} %</b></span>` : `<span class="bl-k10-s">${tr('Courbe sur la fiche')}</span>`}</button>${s && s.pts.length > 1 ? `<span><button type="button" class="bl-pill bl-per" data-b="perp">${perL(s.days)} ▾</button></span>` : ''}</div>
+    const kc = `<div class="bl-k10"><div class="bl-k10-c bl-k10-cote"><span class="bl-k10-l">${F('Cote {0}', marque)}</span><button type="button" class="bl-k10-f" data-b="fiche"><b class="num">${cote ? eur(cote.mid) : '—'}</b>${s && s.pts.length > 1 ? sparkBloc(s, 'b' + c.key) : `<span class="bl-k10-s">${tr('Courbe sur la fiche')}</span>`}</button>${s && s.pts.length > 1 ? `<span><button type="button" class="bl-pill bl-per" data-b="perp">${perL(s.days)} ▾</button></span>` : ''}</div>
       <button type="button" class="bl-k10-c" data-b="maxp"><span class="bl-k10-l">${tr('Mon max')}</span><span class="bl-k10-v"><b class="num g">${mx ? eur(mx.v) : '—'}</b><span class="bl-pc">${lv.maxEur != null ? '€' : B.maxPct + ' %'} ▾</span></span><span class="bl-k10-s">${mx ? mx.sous : ''}</span></button></div>`;
     const panneau = lv.panneau === 'max' ? `<div class="bl-rg">${[60, 70, 80, 90].map(v => `<button type="button" class="bl-opt${lv.maxEur == null && B.maxPct === v ? ' on' : ''}" data-b="pct" data-v="${v}">${v} %</button>`).join('')}<label class="bl-eur"><input id="blmax" type="number" inputmode="decimal" min="0" step="1" placeholder="${tr('Autre')}" value="${lv.maxEur != null ? Math.round(toUser(lv.maxEur)) : ''}"><span>${esc(userCur() === 'EUR' ? '€' : userCur())}</span></label></div>`
       : lv.panneau === 'lang' ? `<div class="bl-rg bl-wrap">${c.langs.map(x => `<button type="button" class="bl-opt${x === l ? ' on' : ''}" data-b="langue" data-v="${x}">${FLAG[x] || ''} ${esc(nomL(x))}</button>`).join('')}</div>`
@@ -211,7 +261,7 @@
   }
   // Partagé avec le Mode Live (live.js) : mêmes prix eBay par état, même courbe, mêmes boutons, même feu d'artifice
   window.CallItPrix = {
-    annonces: annoncesEbay, prixEtats, prixNotes: (d, soc) => prixNotes(d, soc), spark, feu: el => feu(el), boutonsAchat, FLAG, COND_TXT, SOCS, NOTES,
+    annonces: annoncesEbay, prixEtats, prixNotes: (d, soc) => prixNotes(d, soc), spark, sparkBloc, feu: el => feu(el), boutonsAchat, FLAG, COND_TXT, SOCS, NOTES,
     quandPret(f) { EBW.add(f); },
   };
   function ajouterCollection() {

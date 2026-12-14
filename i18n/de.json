@@ -5789,5 +5789,8 @@
 "✦ Lire avec l’IA": "✦ Mit KI lesen",
 "✦ Lot avec l’IA": "✦ Lot mit KI",
 "✦ Pré-gradation": "✦ Vor-Grading",
-"✦ Pré-gradation (autre face)": "✦ Vor-Grading (andere Seite)"
+"✦ Pré-gradation (autre face)": "✦ Vor-Grading (andere Seite)",
+"Cote du {0} au {1}.": "Vom {0} bis {1}.",
+"Pointillés : prix moyen vendu sur 30 jours.": "Gestrichelt: durchschnittlicher Verkaufspreis über 30 Tage.",
+"Pointillés : cote du premier jour.": "Gestrichelt: Preis am ersten Tag."
 }
