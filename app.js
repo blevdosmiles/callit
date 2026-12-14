@@ -1909,11 +1909,26 @@ function ctrIa() {
    propre, on dirait un poil ou une rayure, à confirmer avec d'autres angles et photos, et la personne peut choisir d'en
    rajouter »). Écrit à partir de la lecture déjà faite, sans nouvelle demande à l'IA : même lecture = même avis. Le bouton
    mène à l'Analyse poussée (lampe sur le côté, gros plans) seulement s'il reste quelque chose à confirmer. */
+// Ce que veut dire chaque niveau de défaut (live.js, PSA_PLAF), en mots de la grille PSA
+const CTR_PSA_QUOI = {
+  plis: { leger: 'un pli léger', net: 'un pli', plusieurs: 'plusieurs plis' },
+  coins_niveau: { tres_leger: 'un très léger blanchi sur un ou deux coins', leger: 'des coins légèrement effilochés', effiloches: 'des coins effilochés', debut_arrondi: 'des coins qui commencent à s’arrondir', leg_arrondis: 'des coins légèrement arrondis', arrondis: 'des coins arrondis', tres_abimes: 'des coins très abîmés' },
+  bords_niveau: { points: 'quelques points blancs sur les bords', points_nets: 'des points blancs nets sur les bords', encoches: 'de petites encoches sur les bords', eclats: 'des éclats sur les bords', usure_nette: 'des bords nettement usés' },
+  surface_niveau: { usure_legere: 'une légère usure de surface', une_rayure: 'une rayure fine', rayures: 'plusieurs rayures légères', eraflures: 'des éraflures' },
+};
 const CTR_OU = [['en haut à gauche', 'en haut', 'en haut à droite'], ['à gauche', 'au centre', 'à droite'], ['en bas à gauche', 'en bas', 'en bas à droite']];
 function ctrGrader(N, fx) {
   const S2 = x => typeof x === 'string' ? x.trim() : '', ou = (x, y) => F(CTR_OU[y < 33 ? 0 : y > 66 ? 2 : 1][x < 33 ? 0 : x > 66 ? 2 : 1]);
   const ph = [F(N.hi >= 9 ? 'Carte en très bel état.' : N.hi >= 7 ? 'Carte en bon état, avec de petits défauts.' : N.hi >= 5 ? 'Carte qui a vécu : des défauts se voient.' : 'Carte très marquée.')];
-  if (N.by === 'etat' && N.lim) ph.push(F('Note {0}.', F(N.lim)));
+  // La note se justifie par la grille PSA (14/12/2026, Jérémie : « avec cette rayure, selon les critères PSA, la carte ne peut
+  // pas dépasser… ») : le défaut qui plafonne (j.plafond, posé par psaPlafond dans live.js) et sa limite
+  const pl = fx.map(({ j, face }) => ({ p: j.plafond, j, face })).filter(x => x.p && x.p.cap < 10).sort((a, b) => a.p.cap - b.p.cap)[0];
+  const quoi = pl && (pl.p.k === 'taches' ? 'une tache' : (CTR_PSA_QUOI[pl.p.k] || {})[String(pl.j[pl.p.k] || '').trim()]
+    || (['coins_niveau', 'bords_niveau'].includes(pl.p.k) ? 'des coins et des bords abîmés' : null));
+  const ctrR = agFace('recto'), ctrV = agFace('verso'), pire = [ctrR, ctrV].filter(Boolean).sort((a, b) => a.psa - b.psa)[0];
+  if (N.by === 'ctr' && pire) ph.push(F('Avec un centrage de {0}, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.', `${Math.max(pire.lr, 100 - pire.lr)}/${Math.min(pire.lr, 100 - pire.lr)}`, pire.psa));
+  else if (quoi) ph.push(F(pl.face === 'verso' ? 'Avec {0} au verso, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.' : 'Avec {0}, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.', F(quoi), pl.p.cap));
+  else if (N.by === 'etat' && N.lim) ph.push(F('Note {0}.', F(N.lim)));
   else if (N.by === 'ctr') ph.push(F('Note {0}.', F('limitée par le centrage')));
   else if (N.by === 'face') ph.push(F('Une seule face vue : ajoute l’autre face pour une note complète.'));
   let doute = false;
