@@ -248,7 +248,11 @@
     let list = st.results.length ? st.results : (q.length >= 2 && !st.key ? find(q) : []);
     // Beaucoup de résultats (ex. « eevee promo ») : on peut filtrer par série et en voir plus que 8
     let setBar = '', more = '';
-    if (list.length > 8 || st.fyear || st.fset) {
+    // « Promos seulement » (comme dans la bulle, PR #371) : un numéro comme 22 existe dans des dizaines de sets ; les promos d'un live passent devant
+    const estPromo = c => !!(c && c.set && (/promo|black star/i.test((c.set.name && (c.set.name.en || c.set.name.fr)) || '') || /-p$|^p-|promo/i.test(c.set.id || '') || c.pr));
+    const nPromo = list.filter(estPromo).length, chipP = nPromo && (nPromo < list.length || st.fpromo) ? `<button type="button" class="chip${st.fpromo ? ' on' : ''}" data-lv="fpromo" aria-pressed="${!!st.fpromo}">${esc(F('Promos seulement ({0})', nPromo))}</button>` : '';
+    if (st.fpromo && nPromo) list = list.filter(estPromo); else if (!nPromo) st.fpromo = false;
+    if (list.length > 8 || st.fyear || st.fset || chipP) {
       // Année d'abord (ex. 1999), puis la série (collection) parmi les cartes de cette année
       const years = [...new Set(list.map(x => x.set && year(x.set)).filter(Boolean))].sort((a, b) => b.localeCompare(a));
       if (st.fyear && !years.includes(st.fyear)) st.fyear = null;
@@ -257,7 +261,7 @@
       const sk = x => setName(x.set) + '|' + year(x.set), sets = new Map(); list.forEach(x => { if (x.set && !sets.has(sk(x))) sets.set(sk(x), x.set); });
       if (st.fset && !sets.has(st.fset)) st.fset = null;
       const selS = sets.size > 1 ? `<label class="lv-fsel"><span class="small lv-lab">${esc(tr('Set'))}</span><select data-lvf="fset"><option value="">${esc(tr('Tous'))}</option>${[...sets.entries()].sort((a, b) => (b[1].date || '').localeCompare(a[1].date || '')).map(([k, x]) => `<option value="${esc(k)}"${st.fset === k ? ' selected' : ''}>${esc(setName(x))}${year(x) && !st.fyear ? ' · ' + year(x) : ''}</option>`).join('')}</select></label>` : '';
-      if (selY || selS) setBar = `<div class="lv-filters">${selY}${selS}</div>`;
+      if (selY || selS || chipP) setBar = `<div class="lv-filters">${chipP}${selY}${selS}</div>`;
       if (st.fset) list = list.filter(x => x.set && sk(x) === st.fset);
       const lim = st.flim || 8;
       if (list.length > lim) more = `<button type="button" class="btn small lv-more" data-lv="fmore">${esc(F('Voir plus ({0})', list.length - lim))}</button>`;
@@ -1921,6 +1925,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'fyear') { st.fyear = v || null; st.fset = null; st.flim = 0; draw(); }
       else if (a === 'fset') { st.fset = v || null; st.flim = 0; draw(); }
       else if (a === 'fmore') { st.flim = (st.flim || 8) + 20; draw(); }
+      else if (a === 'fpromo') { st.fpromo = !st.fpromo; st.fset = null; st.fyear = null; st.flim = 0; draw(); }
       else if (a === 'pgzoom') { st.pgBig = !st.pgBig; draw(); }
       else if (a === 'pgctr') { const u = st.pregrade && st.pregrade.url; if (u && typeof baseShare === 'function') fetch(u).then(r => r.blob()).then(b => baseShare(b)); else location.hash = '#/centrage'; }
       else if (a === 'pgapply') { L.graded = true; L.grader = 'PSA'; L.grade = v; saveL(); draw(); }
@@ -1981,7 +1986,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         const on = /on$/i.test(t.value.trim()); if (on) ls(IA_FLAG, '1'); else { ls(IA_FLAG, null); ls(IA_KEY, null); }
         st.q = ''; toast(on ? 'Scan IA affiché sur cet appareil' : 'Scan IA caché et clé effacée'); draw(); return;
       }
-      if (t.id === 'lvq') { st.q = t.value; st.fset = null; st.fyear = null; st.flim = 0; st.key = null; st.sid = null; st.sres = null; st.results = []; st.scan = null; st.alts = []; clearTimeout(tq); tq = setTimeout(draw, 120); }
+      if (t.id === 'lvq') { st.q = t.value; st.fset = null; st.fyear = null; st.fpromo = false; st.flim = 0; st.key = null; st.sid = null; st.sres = null; st.results = []; st.scan = null; st.alts = []; clearTimeout(tq); tq = setTimeout(draw, 120); }
       else if (t.id === 'lvlp' || t.id === 'lvpct') {
         if (t.id === 'lvlp') st.livePrice = t.value; else { const n = parseInt(t.value, 10); if (n >= 5 && n <= 200) { L.maxPct = n; saveL(); } }
         const [ref, range] = st.ref || [], box = el.querySelector('#lv-verdict'), mv = el.querySelector('#lv-maxv');
