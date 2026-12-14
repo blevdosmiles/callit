@@ -163,6 +163,7 @@
 
   function poser(h, c, src) {
     if (!K || K.key !== c.key || K.src !== src) { K = construire(c, src); K.dort = true; }
+    K.el.querySelector('.f3d-cible').replaceChildren(); // jamais d'image à plat restée d'un vol précédent sous la carte 3D
     K.el.querySelector('.f3d-f.v').innerHTML = dos(c); K.motif = ''; if (!document.documentElement.classList.contains('vt-fiche')) habiller(K); // sinon le dos se dessine après le vol
     h.appendChild(K.el); h.classList.add('f3d-on');
     // Arrivée depuis une liste (carte qui vole, app.js) : elle se pose à plat puis prend doucement sa pose de 3/4, sans saut

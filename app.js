@@ -7832,7 +7832,9 @@ window.addEventListener('hashchange', () => {
         const a = [...document.querySelectorAll('a[href^="#/carte/"]')].find(x => x.getAttribute('href') === back.href), im = a && a.querySelector('.cimg');
         if (visible(im)) { cible = [nomme(im, 'carte'), nomme(a.querySelector('.px .num, .px b, .price, .tprice'), 'cote')]; } else document.documentElement.classList.add('vt-seul');
       });
-      vt.finished.finally(() => { cible.forEach(el => nomme(el, '')); document.documentElement.classList.remove('vt-fiche', 'vt-seul'); delete document.documentElement.dataset.vtSens; });
+      // L'image à plat est retirée de la carte 3D : celle-ci est gardée (fiche-3d.js) et resservait l'image à la prochaine ouverture
+      // de la même carte, posée sous la carte 3D qui tourne (Pyroli, 14/12/2026)
+      vt.finished.finally(() => { if (plat) plat.remove(); cible.forEach(el => nomme(el, '')); document.documentElement.classList.remove('vt-fiche', 'vt-seul'); delete document.documentElement.dataset.vtSens; });
     };
     if (plat) decode(plat).then(lancer); else lancer();
   } else {
