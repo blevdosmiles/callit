@@ -1223,14 +1223,15 @@ button.line[aria-current="true"] { border-color: var(--ink); }
   /* Note et petite carte sur la nébuleuse (fond sombre dans les deux modes : c'est la scène de l'Analyse) */
   .ctr-hero { position: relative; isolation: isolate; overflow: hidden; padding: 16px 14px; border-radius: 16px; background: #0e0b1c; color: #f4f3ef; gap: 16px; }
   .ctr-hero-bg { display: block; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-  .ctr-hero-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8,6,18,0) 30%, rgba(8,6,18,.45)); }
+  .ctr-hero-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8,6,18,.15) 0, rgba(8,6,18,.15) 28%, rgba(8,6,18,.78) 44%, rgba(8,6,18,.82)); }
+  .ctr-hero > div:not(.ctr-hero-bg) { text-shadow: 0 1px 2px rgba(0,0,0,.7); }
   .ctr-hero .ctr-hero-img img { width: 96px; box-shadow: 0 10px 26px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.08); }
-  .ctr-hero .small { color: rgba(244,243,239,.78); }
+  .ctr-hero .small { color: rgba(250,249,246,.92); }
   .ctr-hero .ctr-big b { color: #fff; }
-  .ctr-hero .ctr-etat, .ctr-hero .ctr-etat.mid, .ctr-hero .ctr-etat.loss { background: rgba(255,255,255,.12); color: #f4f3ef; }
+  .ctr-hero .ctr-etat, .ctr-hero .ctr-etat.mid, .ctr-hero .ctr-etat.loss { background: rgba(8,6,18,.6); border: 1px solid rgba(255,255,255,.18); color: #fff; text-shadow: none; }
   .ctr-hero .ctr-etat b { color: #6fe0a4; } .ctr-hero .ctr-etat.mid b { color: #ffc46b; } .ctr-hero .ctr-etat.loss b { color: #ff9b91; }
-  .ctr-hero .btn { background: rgba(255,255,255,.1); color: #fff; border-color: rgba(255,255,255,.35); }
-  .ctr-hero .ctr-corr-l { color: rgba(244,243,239,.78); }
+  .ctr-hero .btn { background: rgba(8,6,18,.6); color: #fff; border-color: rgba(255,255,255,.45); text-shadow: none; }
+  .ctr-hero .ctr-corr-l { color: rgba(250,249,246,.92); }
 }
 .ctr-lns { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
 .ctr-ln { border-bottom: 1px solid var(--line); }
