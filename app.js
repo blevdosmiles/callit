@@ -1919,29 +1919,46 @@ const CTR_PSA_QUOI = {
 const CTR_OU = [['en haut à gauche', 'en haut', 'en haut à droite'], ['à gauche', 'au centre', 'à droite'], ['en bas à gauche', 'en bas', 'en bas à droite']];
 function ctrGrader(N, fx) {
   const S2 = x => typeof x === 'string' ? x.trim() : '', ou = (x, y) => F(CTR_OU[y < 33 ? 0 : y > 66 ? 2 : 1][x < 33 ? 0 : x > 66 ? 2 : 1]);
-  const ph = [F(N.hi >= 9 ? 'Carte en très bel état.' : N.hi >= 7 ? 'Carte en bon état, avec de petits défauts.' : N.hi >= 5 ? 'Carte qui a vécu : des défauts se voient.' : 'Carte très marquée.')];
-  // La note se justifie par la grille PSA (14/12/2026, Jérémie : « avec cette rayure, selon les critères PSA, la carte ne peut
-  // pas dépasser… ») : le défaut qui plafonne (j.plafond, posé par psaPlafond dans live.js) et sa limite
-  const pl = fx.map(({ j, face }) => ({ p: j.plafond, j, face })).filter(x => x.p && x.p.cap < 10).sort((a, b) => a.p.cap - b.p.cap)[0];
-  const quoi = pl && (pl.p.k === 'taches' ? 'une tache' : (CTR_PSA_QUOI[pl.p.k] || {})[String(pl.j[pl.p.k] || '').trim()]
-    || (['coins_niveau', 'bords_niveau'].includes(pl.p.k) ? 'des coins et des bords abîmés' : null));
-  const ctrR = agFace('recto'), ctrV = agFace('verso'), pire = [ctrR, ctrV].filter(Boolean).sort((a, b) => a.psa - b.psa)[0];
-  if (N.by === 'ctr' && pire) ph.push(F('Avec un centrage de {0}, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.', `${Math.max(pire.lr, 100 - pire.lr)}/${Math.min(pire.lr, 100 - pire.lr)}`, pire.psa));
-  else if (quoi) ph.push(F(pl.face === 'verso' ? 'Avec {0} au verso, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.' : 'Avec {0}, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.', F(quoi), pl.p.cap));
-  else if (N.by === 'etat' && N.lim) ph.push(F('Note {0}.', F(N.lim)));
-  else if (N.by === 'ctr') ph.push(F('Note {0}.', F('limitée par le centrage')));
-  else if (N.by === 'face') ph.push(F('Une seule face vue : ajoute l’autre face pour une note complète.'));
+  /* Les 4 critères de la gradation, chacun avec ce qui a été vu et sa limite dans la grille PSA, puis la note globale
+     (14/12/2026, Jérémie : « reprendre les 4 critères de gradation et une note et avis global », « justifier la note : avec
+     cette rayure, selon les critères PSA, la carte ne peut pas dépasser… »). Limites : PSA_PLAF de live.js (CallItPSA). */
+  const PL = (window.CallItPSA || {}).PLAF || {};
+  const pire = k => { let r = null; fx.forEach(({ j, face }) => { const lev = S2(j[k]), cap = (PL[k] || {})[lev]; if (cap && (!r || cap < r.cap)) r = { k, lev, cap, face }; }); return r; };
+  const dit = r => { const q = (CTR_PSA_QUOI[r.k] || {})[r.lev]; return q ? F(r.face === 'verso' ? '{0} au verso, PSA {1} au plus' : '{0}, PSA {1} au plus', F(q), r.cap) : ''; };
+  const rien = F('rien de net vu, à confirmer sous d’autres angles');
+  const ctrR = agFace('recto'), ctrV = agFace('verso'), cs = [[ctrR, 'recto'], [ctrV, 'verso']].filter(x => x[0]).sort((a, b) => a[0].psa - b[0].psa)[0];
+  const ecart = r => { const d = Math.max(Math.abs(r.lr - 50), Math.abs(r.tb - 50)); return `${50 + d}/${50 - d}`; };
+  const L = [];
+  L.push(['Centrage', !cs ? F('pas mesuré') : cs[0].psa >= 10 ? F('bien centré ({0})', ecart(cs[0])) : F(cs[1] === 'verso' ? '{0} au verso, PSA {1} au plus' : '{0} au recto, PSA {1} au plus', ecart(cs[0]), cs[0].psa)]);
+  const co = pire('coins_niveau'), bo = pire('bords_niveau');
+  L.push(['Coins', co ? dit(co) : rien]);
+  L.push(['Bords', bo ? dit(bo) : rien]);
+  // Surface : rayures et usure, mais aussi pli et tache (ce sont eux qui baissent le plus la note)
+  const su = [pire('plis'), pire('surface_niveau')].filter(Boolean).sort((a, b) => a.cap - b.cap);
+  const ta = fx.map(({ j, face }) => ({ t: S2(j.taches), face })).find(x => x.t === 'legere' || x.t === 'nette');
+  const tCap = ta ? (ta.face === 'verso' ? (ta.t === 'nette' ? 4 : 7) : 3) : 10;
+  let surf = su.map(dit).filter(Boolean);
+  if (ta) surf.push(F(ta.face === 'verso' ? '{0} au verso, PSA {1} au plus' : '{0}, PSA {1} au plus', F('une tache'), tCap));
   let doute = false;
   const poil = fx.flatMap(({ j }) => Array.isArray(j.traits_poil) ? j.traits_poil : [])[0];
-  if (poil) { doute = true; ph.push(F('La surface ne semble pas très propre : on dirait un poil ou une rayure {0}. À confirmer avec d’autres angles.', ou(+poil.x, +poil.y))); }
+  if (poil) { doute = true; surf.push(F('on dirait un poil ou une rayure {0}, à confirmer avec d’autres angles', ou(+poil.x, +poil.y))); }
+  L.push(['Surface', surf.length ? surf.join(' ; ') : rien]);
+  // Note globale : celle de l'écran (ctrNote), et le critère qui la fixe
+  const lim = [cs && cs[0].psa < 10 ? { cap: cs[0].psa, n: 'le centrage' } : null, co && { cap: co.cap, n: 'les coins' }, bo && { cap: bo.cap, n: 'les bords' }, su[0] && { cap: su[0].cap, n: 'la surface' }, ta && { cap: tCap, n: 'la surface' }]
+    .filter(Boolean).sort((a, b) => a.cap - b.cap)[0];
+  const glob = [F(N.hi >= 9 ? 'Carte en très bel état.' : N.hi >= 7 ? 'Carte en bon état, avec de petits défauts.' : N.hi >= 5 ? 'Carte qui a vécu : des défauts se voient.' : 'Carte très marquée.')];
+  if (lim) glob.push(F('Comme chez PSA, la note suit le pire défaut : ici {0}.', F(lim.n)));
+  else if (N.by === 'face') glob.push(F('Une seule face vue : ajoute l’autre face pour une note complète.'));
   const dv = [...new Set(fx.flatMap(({ j }) => (Array.isArray(j.defauts) ? j.defauts : []).map(S2).filter(d => d && /vérifier|confirmer|check|verific|prüfen/i.test(d) && !/poil|hair|pelo|haar/i.test(d))))];
-  if (dv.length) { doute = true; ph.push(F('À confirmer sous d’autres angles : {0}.', dv.slice(0, 2).join(' ; '))); }
+  if (dv.length) { doute = true; glob.push(F('À confirmer sous d’autres angles : {0}.', dv.slice(0, 2).join(' ; '))); }
   const ca = [...new Set(fx.flatMap(({ j }) => (Array.isArray(j.caches) ? j.caches : []).map(S2).filter(Boolean)))];
-  if (ca.length) { doute = true; ph.push(F('Une partie est cachée ({0}) : refais la photo sans rien devant.', ca[0])); }
-  const pv = N.rows.filter(r => r[0] !== 'ctr' && !r[2]).map(r => F(r[1]).toLowerCase());
-  if (pv.length) { doute = true; ph.push(F('Pas vu sur la photo : {0}.', pv.join(', '))); }
+  if (ca.length) { doute = true; glob.push(F('Une partie est cachée ({0}) : refais la photo sans rien devant.', ca[0])); }
+  if (L.some(x => x[1] === rien)) doute = true;
   const btn = doute ? `<div class="ctr-grader-plus"><a class="btn" href="#/scanner">${F('Ajouter des photos')}</a><span class="small">${F('Lampe ou gros plans, pour confirmer')}</span></div>` : '';
-  return `<div class="ctr-grader"><p><b>${F('Avis CallIt! :')}</b> ${esc(ph.join(' '))}</p>${ctrPrixGrader(N)}${btn}</div>`;
+  const note = `${F('Note globale : PSA {0}', N.hi)}${N.lo < N.hi ? ' ' + F('(plutôt {0} à {1})', N.lo, N.hi) : ''}`;
+  return `<div class="ctr-grader"><b class="ctr-grader-t">${F('Avis CallIt! :')}</b>
+  <ul class="ctr-grader-l">${L.map(([k, t]) => `<li><b>${F(k)}</b> ${esc(t)}</li>`).join('')}</ul>
+  <p><b>${esc(note)}.</b> ${esc(glob.join(' '))}</p>${ctrPrixGrader(N)}${btn}</div>`;
 }
 /* Prix brut contre prix gradé, puis verdict (Jérémie, 13/12/2026 : « en RAW vaut actuellement X sur une moyenne de 5 offres,
    contre les prix sur les notes espérées, et rendre un verdict »). Source : la recherche eBay de la fiche (/api/ebay/annonces,

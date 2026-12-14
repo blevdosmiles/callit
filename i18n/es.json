@@ -5801,5 +5801,19 @@
 "des coins et des bords abîmés": "esquinas y bordes dañados",
 "Avec {0}, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.": "Con {0}, según la escala PSA, la carta no puede superar PSA {1}.",
 "Avec {0} au verso, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.": "Con {0} en el reverso, según la escala PSA, la carta no puede superar PSA {1}.",
-"Avec un centrage de {0}, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.": "Con un centrado de {0}, según la escala PSA, la carta no puede superar PSA {1}."
+"Avec un centrage de {0}, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.": "Con un centrado de {0}, según la escala PSA, la carta no puede superar PSA {1}.",
+"{0}, PSA {1} au plus": "{0}, PSA {1} como máximo",
+"{0} au verso, PSA {1} au plus": "{0} en el reverso, PSA {1} como máximo",
+"{0} au recto, PSA {1} au plus": "{0} en el anverso, PSA {1} como máximo",
+"rien de net vu, à confirmer sous d’autres angles": "nada claro visto, a confirmar con otros ángulos",
+"pas mesuré": "no medido",
+"bien centré ({0})": "bien centrada ({0})",
+"on dirait un poil ou une rayure {0}, à confirmer avec d’autres angles": "parece un pelo o un rayado {0}, a confirmar con otros ángulos",
+"Comme chez PSA, la note suit le pire défaut : ici {0}.": "Como en PSA, la nota sigue el peor defecto: aquí {0}.",
+"le centrage": "el centrado",
+"les coins": "las esquinas",
+"les bords": "los bordes",
+"la surface": "la superficie",
+"Note globale : PSA {0}": "Nota global: PSA {0}",
+"(plutôt {0} à {1})": "(más bien de {0} a {1})"
 }

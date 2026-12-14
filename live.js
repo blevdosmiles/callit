@@ -1348,6 +1348,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     bords_niveau: { points: 8, points_nets: 7, encoches: 6, eclats: 5, usure_nette: 3 },
     surface_niveau: { usure_legere: 7, une_rayure: 6, rayures: 5, eraflures: 4 },
   };
+  window.CallItPSA = { PLAF: PSA_PLAF }; // pour l'avis CallIt! (app.js, ctrGrader) : la limite PSA de chaque critère
   // Plafond PSA d'une face : { cap, k } (k = ce qui limite : plis, taches, coins_niveau…), ou cap 10 si rien
   function psaCap(j, side) {
     let cap = 10, k = '';

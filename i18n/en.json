@@ -5801,5 +5801,19 @@
 "des coins et des bords abîmés": "damaged corners and edges",
 "Avec {0}, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.": "With {0}, the PSA grading scale caps the card at PSA {1}.",
 "Avec {0} au verso, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.": "With {0} on the back, the PSA grading scale caps the card at PSA {1}.",
-"Avec un centrage de {0}, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.": "With {0} centering, the PSA grading scale caps the card at PSA {1}."
+"Avec un centrage de {0}, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.": "With {0} centering, the PSA grading scale caps the card at PSA {1}.",
+"{0}, PSA {1} au plus": "{0}, PSA {1} at most",
+"{0} au verso, PSA {1} au plus": "{0} on the back, PSA {1} at most",
+"{0} au recto, PSA {1} au plus": "{0} on the front, PSA {1} at most",
+"rien de net vu, à confirmer sous d’autres angles": "nothing clear seen, to confirm from other angles",
+"pas mesuré": "not measured",
+"bien centré ({0})": "well centered ({0})",
+"on dirait un poil ou une rayure {0}, à confirmer avec d’autres angles": "looks like a hair or a scratch {0}, to confirm from other angles",
+"Comme chez PSA, la note suit le pire défaut : ici {0}.": "As at PSA, the grade follows the worst flaw: here {0}.",
+"le centrage": "the centering",
+"les coins": "the corners",
+"les bords": "the edges",
+"la surface": "the surface",
+"Note globale : PSA {0}": "Overall grade: PSA {0}",
+"(plutôt {0} à {1})": "(more likely {0} to {1})"
 }

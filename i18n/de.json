@@ -5801,5 +5801,19 @@
 "des coins et des bords abîmés": "beschädigte Ecken und Kanten",
 "Avec {0}, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.": "Mit {0} kann die Karte laut PSA-Skala nicht über PSA {1} kommen.",
 "Avec {0} au verso, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.": "Mit {0} auf der Rückseite kann die Karte laut PSA-Skala nicht über PSA {1} kommen.",
-"Avec un centrage de {0}, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.": "Mit einer Zentrierung von {0} kann die Karte laut PSA-Skala nicht über PSA {1} kommen."
+"Avec un centrage de {0}, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.": "Mit einer Zentrierung von {0} kann die Karte laut PSA-Skala nicht über PSA {1} kommen.",
+"{0}, PSA {1} au plus": "{0}, höchstens PSA {1}",
+"{0} au verso, PSA {1} au plus": "{0} auf der Rückseite, höchstens PSA {1}",
+"{0} au recto, PSA {1} au plus": "{0} auf der Vorderseite, höchstens PSA {1}",
+"rien de net vu, à confirmer sous d’autres angles": "nichts Deutliches gesehen, aus anderen Winkeln prüfen",
+"pas mesuré": "nicht gemessen",
+"bien centré ({0})": "gut zentriert ({0})",
+"on dirait un poil ou une rayure {0}, à confirmer avec d’autres angles": "sieht aus wie ein Haar oder ein Kratzer {0}, aus anderen Winkeln prüfen",
+"Comme chez PSA, la note suit le pire défaut : ici {0}.": "Wie bei PSA richtet sich die Note nach dem schlimmsten Mangel: hier {0}.",
+"le centrage": "die Zentrierung",
+"les coins": "die Ecken",
+"les bords": "die Kanten",
+"la surface": "die Oberfläche",
+"Note globale : PSA {0}": "Gesamtnote: PSA {0}",
+"(plutôt {0} à {1})": "(eher {0} bis {1})"
 }
