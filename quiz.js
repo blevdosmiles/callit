@@ -288,7 +288,7 @@
     const sc = app.querySelector('.qz-score');
     if (sc && pts && !calme()) { const t0 = performance.now(), fin = avant + pts; sc.classList.add('qz-score-on'); const pas = t => { const x = Math.min(1, (t - t0) / 600); sc.textContent = nb(Math.round(avant + pts * (1 - Math.pow(1 - x, 3)))); if (x < 1) requestAnimationFrame(pas); else { sc.textContent = nb(fin); sc.classList.remove('qz-score-on'); } }; sc.textContent = nb(avant); requestAnimationFrame(pas); }
     const su = app.querySelector('[data-qz="suivante"]');
-    if (su) { const b = su.getBoundingClientRect(); if (b.bottom > innerHeight - 80) setTimeout(() => su.scrollIntoView({ behavior: calme() ? 'auto' : 'smooth', block: 'center' }), 250); }
+    if (su) { const b = su.getBoundingClientRect(); if (b.bottom > innerHeight - 80) setTimeout(() => su.scrollIntoView({ behavior: calme() ? 'auto' : 'smooth', block: 'nearest' }), 250); }
   }
   // Petites phrases après chaque réponse : une dizaine par moment de la série (début, retour, 2, 3, 4 et plus ; même chose pour les ratées).
   // {0} = nombre d’affilée, {1} = nom du jeu, {2} = questions restantes.
@@ -459,13 +459,16 @@
     // 13/12/2026 (Jérémie : « pas fluide ») : on remonte d'abord en douceur, puis la nouvelle carte et les réponses glissent ;
     // le fond (nébuleuse) reste en place et change de couleur en fondu
     // 13/12/2026 (Jérémie : « tourner la carte et l'autre apparaît ») : la carte tourne d'un quart de tour, la suivante finit le tour
-    const go = () => { P.i++; P.t0 = 0; P.choisi = -1; P.sel = -1; precharger(P.i + 1); if (ici()) { draw(); if (!calme()) { app.classList.remove('qz-in'); void app.offsetWidth; app.classList.add('qz-in', 'qz-flip'); setTimeout(() => app.classList.remove('qz-in', 'qz-flip'), 450); } } };
+    const go = () => { P.i++; P.t0 = 0; P.choisi = -1; P.sel = -1; precharger(P.i + 1); if (ici()) { draw(); if (!calme()) { app.classList.remove('qz-in'); void app.offsetWidth; app.classList.add('qz-in', 'qz-flip'); setTimeout(() => app.classList.remove('qz-in', 'qz-flip'), 520); } } };
     if (P.passe) return; P.passe = true;
     const fin = () => {
       const cd = app.querySelector('.qz-q .qz-cadre');
       if (!cd || calme() || !cd.animate) { P.passe = false; go(); return; }
-      app.querySelectorAll('.qz-q .qz-tete, .qz-q .qz-bas').forEach(e => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, fill: 'forwards' }));
-      const a = cd.animate([{ transform: 'none' }, { transform: 'rotateY(90deg)' }], { duration: 170, easing: 'cubic-bezier(.5, 0, .9, .5)', fill: 'forwards' });
+      // 14/12/2026 (« fallait faire la transition entre deux questions ») : un seul tour de carte continu, en perspective : elle
+      // accélère jusqu'à se présenter par la tranche, la question suivante est dessinée à ce moment-là (invisible), puis la
+      // nouvelle carte finit le tour à la même vitesse et ralentit ; seuls les textes passent en fondu
+      app.querySelectorAll('.qz-q .qz-tete, .qz-q .qz-bas').forEach(e => e.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(-14px)' }], { duration: 230, easing: 'ease-in', fill: 'forwards' }));
+      const a = cd.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(90deg)' }], { duration: 250, easing: 'cubic-bezier(.55, 0, 1, .45)', fill: 'forwards' });
       a.onfinish = () => { P.passe = false; go(); };
     };
     if (window.scrollY > 4 && !calme()) {
@@ -721,8 +724,13 @@
         return `<button class="qz-rep${cls}" data-qz="rep" data-k="${k}" aria-pressed="${k === P.sel}"${rep ? ' disabled' : ''}><span class="l">${marque}</span><span class="t">${esc(o.l)}</span>${rep && o.ok && derniere.ok ? `<span class="pts">+${derniere.pts}</span>` : ''}</button>`;
       }).join('')}</div>`;
     }
+    // 14/12/2026 (Jérémie : « la réponse et le commentaire devraient se poser sur la carte, sinon ça veut redescendre ») : le verdict,
+    // la petite phrase et « Suivante » se posent sur la carte de la question, rien à faire défiler ; les liens vers la carte, son set,
+    // son illustrateur restent dans « Tes réponses » en fin de partie (l'anecdote garde son explication sous les réponses)
+    const suite = rep ? `<div class="qz-suite ${derniere.ok ? 'ok' : 'ko'}" role="status">${P.image ? `<img class="qz-reac" src="reactions-quiz/${P.image}.png" alt="" onerror="this.remove()" width="64" height="64">` : ''}<p>${derniere.ok ? `<b class="gain">${esc(q.x > 1 ? F('Points doublés.') : F('Bonne réponse.'))}</b>` : `<b class="loss">${esc(F('Raté.'))}</b>`}${P.mot ? `<span class="qz-mot">${esc(P.mot)}</span>` : ''}</p><button class="btn primary" data-qz="suivante">${esc(P.i + 1 >= P.qs.length ? F('Voir mon score') : F('Suivante'))}</button></div>` : '';
+    if (rep && q.t !== 'cote') scene = scene.slice(0, -'</div></div>'.length) + `<div class="qz-pose">${suite}</div></div></div>`;
     const apres = rep
-      ? `<div class="qz-apres"><div class="qz-suite ${derniere.ok ? 'ok' : 'ko'}" role="status">${P.image ? `<img class="qz-reac" src="reactions-quiz/${P.image}.png" alt="" onerror="this.remove()" width="64" height="64">` : ''}<p>${derniere.ok ? `<b class="gain">${esc(q.x > 1 ? F('Points doublés.') : F('Bonne réponse.'))}</b>` : `<b class="loss">${esc(F('Raté.'))}</b>`}${P.mot ? `<span class="qz-mot">${esc(P.mot)}</span>` : ''}</p><button class="btn primary" data-qz="suivante">${esc(P.i + 1 >= P.qs.length ? F('Voir mon score') : F('Suivante'))}</button></div>${liens(q.t === 'cote' ? q.opts.map(o => o.c) : q.cartes, q.t, q.dex, q.a, true)}</div>`
+      ? (q.t === 'cote' ? `<div class="qz-apres">${suite}</div>` : q.t === 'anec' ? `<div class="qz-apres">${liens(q.cartes, q.t, q.dex, q.a, true)}</div>` : '')
       : q.x > 1 ? `<div class="qz-valider"><span class="small">${esc(F('Question difficile : points doublés.'))}</span></div>` : '';
     return `<div class="top">${fermer}<h1 class="title">${esc(titre)}</h1><span class="qz-score">${esc(nb(total))}</span></div>
       <div class="pad qz-etapes" aria-label="${esc(F('Question {0} sur {1}', P.i + 1, P.qs.length))}">${etapes}</div>

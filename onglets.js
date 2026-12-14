@@ -32,15 +32,43 @@
     const cibles = [];
     if (bloc !== row) { let s = row.nextElementSibling; while (s) { cibles.push(s); s = s.nextElementSibling; } }
     while (n) { if (!n.matches('.tabs, script, dialog')) cibles.push(n); n = n.nextElementSibling; }
-    cibles.slice(0, 6).forEach(el => el.animate([{ opacity: 0, transform: `translateX(${sens * 18}px)` }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' }));
+    // Sans transparence (audit des animations, 13/12/2026) : seules les positions bougent, les cartes ne sont jamais vues en fondu
+    cibles.slice(0, 6).forEach(el => el.animate([{ transform: `translateX(${sens * 28}px)` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' }));
+  }
+  // Avec les transitions de vue du navigateur : l'ancien contenu part sur le côté pendant que le nouveau arrive, d'un seul
+  // mouvement, comme quand on fait glisser des pages ; en-tête, rangée d'onglets et barre du bas ne bougent pas.
+  function carrousel(e, it, row, i, iOld, de, k, ancienL) {
+    const H = document.documentElement, top = () => document.querySelector('#app > .top');
+    const nomme = (el, n) => { if (el) el.style.viewTransitionName = n; };
+    e.preventDefault(); e.stopImmediatePropagation();
+    nomme(row, 'og-puces'); nomme(top(), 'og-entete');
+    H.classList.add('vt-puces'); H.dataset.vtSens = i > iOld ? 'd' : 'g';
+    let nouv = null;
+    const vt = document.startViewTransition(() => new Promise(res => {
+      nomme(row, ''); nomme(top(), '');
+      if (it.tagName === 'A') { window.ogSansFondu = true; setTimeout(() => { window.ogSansFondu = false; }, 600); }
+      it.dataset.ogRelance = '1'; it.click(); delete it.dataset.ogRelance;
+      const t0 = performance.now();
+      const tente = () => {
+        const rows = row.isConnected ? [row] : [...document.querySelectorAll(ROW)].filter(r => cle(r) === k);
+        for (const r of rows) { const l2 = items(r), v = l2[i]; if (v && actif(v) && l2.filter(actif).length === 1) { nouv = r; nomme(r, 'og-puces'); nomme(top(), 'og-entete'); glisse(r, de, v, ancienL); return res(); } }
+        if (performance.now() - t0 < 600) setTimeout(tente, 16); else res();
+      };
+      tente();
+    }));
+    vt.finished.finally(() => { nomme(nouv, ''); nomme(row, ''); nomme(top(), ''); H.classList.remove('vt-puces'); delete H.dataset.vtSens; });
   }
   document.addEventListener('click', e => {
     if (calme()) return;
-    const it = e.target.closest && e.target.closest('a, button'); if (!it) return;
+    const it = e.target.closest && e.target.closest('a, button'); if (!it || it.dataset.ogRelance) return;
     const row = it.parentElement; if (!row || !row.matches(ROW)) return;
     const l = items(row), i = l.indexOf(it), olds = l.filter(actif);
     if (i < 0 || olds.length !== 1 || olds[0] === it) return;
     const de = olds[0].getBoundingClientRect(), iOld = l.indexOf(olds[0]), k = cle(row), ancienL = row.scrollLeft;
+    // Le glissé de tout le contenu est réservé aux onglets d'écran, en haut de page (Ma collection, Recherche…) ; un choix plus bas
+    // (période d'une courbe, filtre dans une fiche) ne fait glisser que ce qui le suit
+    const enHaut = row.getBoundingClientRect().top + window.scrollY < 320;
+    if (enHaut && document.startViewTransition && !row.closest('[data-og-seul]') && !document.documentElement.classList.contains('vt-glisse')) return carrousel(e, it, row, i, iOld, de, k, ancienL);
     if (it.tagName === 'A') { window.ogSansFondu = true; setTimeout(() => { window.ogSansFondu = false; }, 600); } // onglet = lien : pas de fondu de toute la page, seul le contenu glisse
     const t0 = performance.now();
     let fait = false;

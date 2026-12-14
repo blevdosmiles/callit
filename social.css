@@ -534,3 +534,10 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-grf-aide { color: var(--muted); margin-top: -2px; }
 .so-gr-sel { max-width: 55%; }
 .so-grf .grow, .so-grf-carte .grow { flex: 1; min-width: 0; }
+/* Place du premier post pendant le chargement (audit des animations, 13/12/2026) : même forme qu'un post, rien qui clignote */
+.so-squelette { pointer-events: none; }
+.so-squelette .sq-tete { display: flex; align-items: center; gap: 10px; padding: 12px; }
+.so-squelette .sq-tete i { width: 34px; height: 34px; border-radius: 50%; background: var(--soft); }
+.so-squelette .sq-tete b { width: 40%; height: 12px; border-radius: 6px; background: var(--soft); }
+.so-squelette .sq-photo { aspect-ratio: 4 / 3; background: var(--soft); }
+.so-squelette .sq-pied { height: 44px; }

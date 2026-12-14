@@ -51,8 +51,8 @@ body.bulle-mode .bulle:has(.bl-lv) { padding-top: 8px; }
 .bl-radar.rate::after { background: #d9761f; }
 @keyframes bl-tour { to { transform: rotate(360deg); } }
 .bl-barre { height: 3px; border-radius: 3px; background: var(--line); overflow: hidden; }
-.bl-barre span { display: block; height: 100%; width: 0; background: var(--gain); border-radius: 3px; animation: bl-avance linear forwards; }
-@keyframes bl-avance { to { width: 100%; } }
+.bl-barre span { display: block; height: 100%; width: 100%; background: var(--gain); border-radius: 3px; transform: scaleX(0); transform-origin: left center; animation: bl-avance linear forwards; }
+@keyframes bl-avance { to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .bl-radar { animation: none; } }
 .bl-t10 { display: flex; align-items: center; gap: 10px; }
 .bl-lv-img { width: 34px; flex: none; padding: 0; border: 0; background: none; cursor: pointer; }

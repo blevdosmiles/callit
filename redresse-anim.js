@@ -44,8 +44,21 @@
      1. le fond autour de la carte s'éteint ; 2. pendant() fait la vraie remise à plat et ouvre l'écran suivant ;
      3. la carte quitte le calage, se met à plat et va se poser à sa place sur l'écran suivant (cible() donne ce rectangle).
      Une seule image continue d'un écran à l'autre (13/12/2026, Jérémie : « un effet waouh, mais une continuité »). */
+  let enVol = false;
+  // Attend que l'écran du centrage ne soit plus reconstruit (150 ms sans nouveau #ctrwrap, 1,5 s au plus)
+  function stable(f) {
+    let wr = document.getElementById('ctrwrap'), t = 0, fait = false; const t0 = performance.now();
+    const go = () => { if (fait) return; fait = true; mo.disconnect(); f(); };
+    const mo = new MutationObserver(() => { const w = document.getElementById('ctrwrap'); if (w !== wr) { wr = w; clearTimeout(t); t = setTimeout(pret, 150); } });
+    mo.observe(document.body, { childList: true, subtree: true });
+    const calcul = () => typeof CTR !== 'undefined' && CTR && CTR.courbeEnCours;
+    const pret = () => { if (calcul() && performance.now() - t0 < 1500) { t = setTimeout(pret, 60); return; } go(); };
+    t = setTimeout(pret, 150); setTimeout(go, 1500);
+  }
   function jouer(o) {
-    return new Promise(fin => {
+    enVol = true;
+    return new Promise(fin0 => {
+      const fin = () => { enVol = false; fin0(); };
       const R = o.el && o.el.getBoundingClientRect();
       if (!R || !R.width || reduit() || !o.S0) { if (o.pendant) o.pendant(); fin(); return; }
       const w = o.w, h = o.h, Q = o.q.map(([x, y]) => [x * w, y * h]);
@@ -67,7 +80,13 @@
       const finir = () => { if (fini) return; fini = true; root.classList.add('out'); document.documentElement.classList.remove('rda-on'); traits('in'); setTimeout(() => { root.remove(); fin(); }, 200); };
       root.addEventListener('pointerdown', e => { e.preventDefault(); finir(); });
       // Traits du centrage : cachés pendant le vol, puis ils se tracent une fois la carte posée
-      const traits = k => { const wr = document.getElementById('ctrwrap'); if (!wr) return; wr.classList.toggle('traits-attente', k === 'attente'); if (k === 'in') { wr.classList.remove('traits-in'); void wr.offsetWidth; wr.classList.add('traits-in'); } };
+      // 13/12/2026 (audit des animations) : l'état est posé sur <html> et plus sur #ctrwrap, que l'écran recrée pendant le vol ;
+      // les traits ne se tracent qu'une fois l'écran stable (plus de traits qui s'affichent, disparaissent puis se redessinent).
+      const traits = k => {
+        const H = document.documentElement;
+        if (k === 'attente') { H.classList.remove('rda-traits-in'); H.classList.add('rda-traits-attente'); return; }
+        stable(() => { H.classList.remove('rda-traits-attente'); H.classList.add('rda-traits-in'); setTimeout(() => H.classList.remove('rda-traits-in'), 1100); });
+      };
       // 1. l'écran autour s'efface en douceur, il ne reste que la carte (rien ne bouge pendant la vraie remise à plat)
       const t0 = performance.now();
       const avant = now => {
@@ -81,7 +100,10 @@
       const attendre = ta => {
         const go = () => {
           if (fini) return;
-          const T = o.cible && o.cible(), src = o.plat && o.plat();
+          let T = o.cible && o.cible(); const src = o.plat && o.plat();
+          // La carte doit se poser là où on la voit : si elle tombe hors de l'écran (on avait défilé jusqu'à « Valider »),
+          // la page remonte tout de suite, sous le voile, donc sans que rien ne bouge à l'œil
+          if (T && (T.top < 8 || T.top + T.height > innerHeight - 8)) { window.scrollBy(0, T.top - Math.max(8, (innerHeight - T.height) / 3)); T = o.cible(); }
           if (T && src) return preparer(T, src);
           if (performance.now() - ta > 2500) return finir();
           requestAnimationFrame(go);
@@ -107,10 +129,12 @@
       // 3. la carte se redresse en glissant jusqu'à sa place ; l'écran du centrage apparaît autour d'elle
       const voler = (T, c, cr) => {
         const S1 = [[T.left, T.top], [T.left + T.width, T.top], [T.left + T.width, T.top + T.height], [T.left, T.top + T.height]];
-        const A = decompose(S0), B = decompose(S1), D = 680; let t1 = 0;
+        const A = decompose(S0), D = 680; let t1 = 0, B = decompose(S1);
         const tick = now => {
           if (fini) return; if (!t1) t1 = now;
           const v = Math.min(1, (now - t1) / D), e = glisse(v);
+          // L'écran d'arrivée peut encore bouger pendant le vol : on vise sa place à chaque image, la carte tombe pile dessus
+          const T2 = o.cible && o.cible(); if (T2) B = decompose([[T2.left, T2.top], [T2.left + T2.width, T2.top], [T2.left + T2.width, T2.top + T2.height], [T2.left, T2.top + T2.height]]);
           c.style.transform = m3d(homog(cr, mix(A, B, e)));
           scene.style.opacity = 1 - Math.min(1, v / 0.35); voile.style.opacity = 1 - lisse(Math.min(1, v / 0.75));
           if (v < 1) requestAnimationFrame(tick);
@@ -166,5 +190,5 @@
     if (!trouvee && !out.length) out.push({ c: 'Carte pas repérée', l: 'Carte pas repérée : pose-la sur un fond uni, sans motif' });
     return out;
   }
-  window.CallItRedresseAnim = { jouer, soucis };
+  window.CallItRedresseAnim = { jouer, soucis, enVol: () => enVol };
 })();

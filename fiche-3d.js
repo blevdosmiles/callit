@@ -99,7 +99,7 @@
   function construire(c, src) {
     const el = document.createElement('div'); el.className = 'f3d';
     el.setAttribute('aria-label', astuce());
-    el.innerHTML = `<div class="aa-bg" aria-hidden="true"></div><div class="f3d-sh"></div>
+    el.innerHTML = `<div class="aa-bg" aria-hidden="true"></div><div class="f3d-sh"></div><div class="f3d-cible" aria-hidden="true"></div>
       <div class="f3d-cw"><div class="f3d-card"><div class="f3d-f"><img src="${esc(src)}" alt="${esc(cardName(c))}" draggable="false"><div class="f3d-spec"></div></div><i class="f3d-ed l"></i><i class="f3d-ed r"></i><div class="f3d-f v"></div></div></div>
       <div class="f3d-hint">${astuce()}</div>`;
     const me = { key: c.key, src, el, n: 0, motif: '', ang: -14, tilt: 5, to: null, drag: null, t0: performance.now() };
@@ -118,7 +118,7 @@
     el.addEventListener('pointerup', leve, true); el.addEventListener('pointercancel', leve, true);
     el.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); me.z = Math.max(1, Math.min(3.2, me.z * Math.exp(-e.deltaY * .01))); zoomer(); }, { passive: false });
     el.addEventListener('dblclick', () => { if (me.z > 1) { me.z = 1; zoomer(); } });
-    el.addEventListener('pointerdown', e => { if (me.pin) return; const g = e.target.closest && e.target.closest('[data-go]'); me.drag = { x: e.clientX, y: e.clientY, a: me.ang, t: me.tilt, m: 0, go: g && el.contains(g) ? g.dataset.go : null }; me.to = null; try { el.setPointerCapture(e.pointerId); } catch (x) {} });
+    el.addEventListener('pointerdown', e => { if (me.pin) return; const g = e.target.closest && e.target.closest('[data-go]'); me.drag = { x: e.clientX, y: e.clientY, a: me.ang, t: me.tilt, m: 0, go: g && el.contains(g) ? g.dataset.go : null }; me.to = null; if (me.pose) { me.pose = null; el.style.setProperty('--f3d-lum', '1'); } try { el.setPointerCapture(e.pointerId); } catch (x) {} });
     el.addEventListener('pointermove', e => { const d = me.drag; if (!d || me.pin) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.m = Math.max(d.m, Math.abs(dx), Math.abs(dy)); me.ang = d.a + dx * .6; me.tilt = Math.max(-70, Math.min(70, d.t - dy * .35)); });
     const auDos = () => { const a = ((me.ang % 360) + 360) % 360; return a > 90 && a < 270; };
     const lache = () => { const d = me.drag; if (!d) return; me.drag = null;
@@ -133,28 +133,40 @@
       const loop = now => {
         if (!vivant()) { me.dort = true; return; }
         const dt = Math.min(.1, (now - last) / 1000); last = now;
+        // Arrivée depuis une liste : la carte reste exactement à plat tant qu'elle vole (même pose que l'image qui vole), puis prend
+        // sa pose de 3/4 avec un départ et une fin en douceur (14/12/2026 : plus de saut à l'arrivée dans la nébuleuse)
+        if (me.pose) { const H = document.documentElement;
+          if (H.classList.contains('vt-fiche')) { me.ang = 0; me.tilt = 0; me.pose.t = 0; me.t0 = now; }
+          else { if (!me.pose.t) me.pose.t = now; const q = Math.min(1, (now - me.pose.t) / 1100), e = q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
+            me.ang = -14 * e; me.tilt = 5 * e; me.t0 = now; if (q >= 1) me.pose = null; }
+          // reflets et éclat de lumière qui arrivent avec la pose, au lieu d'un voile blanc sur la carte qui vient de se poser (14/12/2026)
+          el.style.setProperty('--f3d-lum', me.pose ? (me.pose.t ? Math.min(1, (now - me.pose.t) / 1100) : 0).toFixed(3) : '1'); }
         if (me.to != null) { const k = reduit() ? 1 : Math.min(1, dt * 7); me.ang += (me.to - me.ang) * k; if (Math.abs(me.to - me.ang) < .3) { me.ang = me.to; me.to = null; me.flip = false; } }
         if (!me.drag && me.to != null && me.flip) me.tilt += (5 - me.tilt) * (reduit() ? 1 : Math.min(1, dt * 7)); // la carte reste penchée où on la laisse, sauf quand on la retourne
         const lz = cw.classList.contains('lz-on'); // loupe ouverte : à plat, sans balancement
         if (lz) me.tilt += (0 - me.tilt) * (reduit() ? 1 : Math.min(1, dt * 9));
-        const sw = me.drag || me.to != null || me.z > 1 || lz || reduit() ? 0 : Math.sin((now - me.t0) / 1400) * 6, A = me.ang + sw, rad = A * Math.PI / 180;
+        const sw = me.pose || me.drag || me.to != null || me.z > 1 || lz || reduit() ? 0 : Math.sin((now - me.t0) / 1400) * 6, A = me.ang + sw, rad = A * Math.PI / 180;
         card.style.transform = `rotateX(${me.tilt}deg) rotateY(${A}deg)`;
         spec.style.backgroundPosition = `${50 + Math.sin(rad) * 60}% 0`; if (me.fx) me.fx(A, me.tilt);
         sh.style.transform = `scaleX(${.35 + .65 * Math.abs(Math.cos(rad))})`;
         el.style.setProperty('--f3d-a', Math.sin(rad).toFixed(3)); // reflet du dos
-        if (++me.n % 20 === 0) habiller(me); // teintes de la nébuleuse arrivées ou changées
+        if (++me.n % 20 === 0 && !me.pose) habiller(me); // teintes de la nébuleuse arrivées ou changées
         requestAnimationFrame(loop);
       };
       requestAnimationFrame(loop);
-      couleurs(src).then(u => { if (vivant()) window.CallItAttente.nebuleuse(el, el.querySelector('.aa-bg'), u, vivant, true); });
+      // La nébuleuse démarre une fois la carte posée : son premier dessin est lourd et figeait la carte en plein vol (14/12/2026)
+      const apresVol = () => new Promise(ok => { const t = () => document.documentElement.classList.contains('vt-fiche') ? setTimeout(t, 50) : ok(); t(); });
+      couleurs(src).then(u => apresVol().then(() => { if (vivant()) window.CallItAttente.nebuleuse(el, el.querySelector('.aa-bg'), u, vivant, true); }));
     };
     return me;
   }
 
   function poser(h, c, src) {
     if (!K || K.key !== c.key || K.src !== src) { K = construire(c, src); K.dort = true; }
-    K.el.querySelector('.f3d-f.v').innerHTML = dos(c); K.motif = ''; habiller(K);
+    K.el.querySelector('.f3d-f.v').innerHTML = dos(c); K.motif = ''; if (!document.documentElement.classList.contains('vt-fiche')) habiller(K); // sinon le dos se dessine après le vol
     h.appendChild(K.el); h.classList.add('f3d-on');
+    // Arrivée depuis une liste (carte qui vole, app.js) : elle se pose à plat puis prend doucement sa pose de 3/4, sans saut
+    if (document.documentElement.classList.contains('vt-fiche')) { K.ang = 0; K.tilt = 0; K.to = null; K.flip = false; K.pose = { t: 0 }; }
     if (K.dort) { K.dort = false; K.boucle(); }
   }
 

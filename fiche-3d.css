@@ -7,6 +7,9 @@
 .f3d .aa-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .f3d-sh { position: absolute; left: 50%; top: 88%; width: 190px; height: 24px; margin: -12px 0 0 -95px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.55), transparent); filter: blur(3px); }
 .f3d-cw { position: absolute; left: 50%; top: 46%; width: 232px; height: 324px; margin: -162px 0 0 -116px; transform-style: preserve-3d; }
+/* Place à plat de la carte, sans 3D : c'est là que la carte touchée dans une liste vient se poser (app.js, vt-fiche) */
+.f3d-cible { position: absolute; left: 50%; top: 46%; width: 232px; height: 324px; margin: -162px 0 0 -116px; pointer-events: none; }
+.vt-fiche .f3d-cw, .vt-fiche .f3d-sh { visibility: hidden; }
 .f3d-card { position: absolute; inset: 0; transform-style: preserve-3d; }
 .f3d-f { position: absolute; inset: 0; border-radius: 11px; overflow: hidden; -webkit-backface-visibility: hidden; backface-visibility: hidden; transform: translateZ(.8px); box-shadow: 0 18px 40px -16px rgba(0,0,0,.7); }
 .f3d-f.v { transform: rotateY(180deg) translateZ(.8px); }
@@ -60,3 +63,8 @@
 /* Zoom à deux doigts : l'astuce s'efface, la carte agrandie peut déborder du cadre */
 .f3d-zoom .f3d-hint { opacity: 0; }
 .f3d-cw { transition: none; transform-origin: 50% 50%; }
+/* La nébuleuse arrive en douceur derrière la carte au lieu d'apparaître d'un coup sur le fond noir (audit des animations, 13/12/2026) */
+@media (prefers-reduced-motion: no-preference) { .f3d .aa-bg > * { animation: f3d-neb .6s ease-out both; } }
+@keyframes f3d-neb { from { opacity: 0; } }
+/* 14/12/2026 : pendant que la carte arrivée d'une liste prend sa pose, l'éclat et les reflets montent avec elle (--f3d-lum, fiche-3d.js) */
+.f3d .f3d-spec, .f3d .f3d-fx { opacity: var(--f3d-lum, 1); }
