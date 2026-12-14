@@ -118,7 +118,7 @@
     el.addEventListener('pointerup', leve, true); el.addEventListener('pointercancel', leve, true);
     el.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); me.z = Math.max(1, Math.min(3.2, me.z * Math.exp(-e.deltaY * .01))); zoomer(); }, { passive: false });
     el.addEventListener('dblclick', () => { if (me.z > 1) { me.z = 1; zoomer(); } });
-    el.addEventListener('pointerdown', e => { if (me.pin) return; const g = e.target.closest && e.target.closest('[data-go]'); me.drag = { x: e.clientX, y: e.clientY, a: me.ang, t: me.tilt, m: 0, go: g && el.contains(g) ? g.dataset.go : null }; me.to = null; me.pose = null; try { el.setPointerCapture(e.pointerId); } catch (x) {} });
+    el.addEventListener('pointerdown', e => { if (me.pin) return; const g = e.target.closest && e.target.closest('[data-go]'); me.drag = { x: e.clientX, y: e.clientY, a: me.ang, t: me.tilt, m: 0, go: g && el.contains(g) ? g.dataset.go : null }; me.to = null; if (me.pose) { me.pose = null; el.style.setProperty('--f3d-lum', '1'); } try { el.setPointerCapture(e.pointerId); } catch (x) {} });
     el.addEventListener('pointermove', e => { const d = me.drag; if (!d || me.pin) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.m = Math.max(d.m, Math.abs(dx), Math.abs(dy)); me.ang = d.a + dx * .6; me.tilt = Math.max(-70, Math.min(70, d.t - dy * .35)); });
     const auDos = () => { const a = ((me.ang % 360) + 360) % 360; return a > 90 && a < 270; };
     const lache = () => { const d = me.drag; if (!d) return; me.drag = null;
@@ -138,7 +138,9 @@
         if (me.pose) { const H = document.documentElement;
           if (H.classList.contains('vt-fiche')) { me.ang = 0; me.tilt = 0; me.pose.t = 0; me.t0 = now; }
           else { if (!me.pose.t) me.pose.t = now; const q = Math.min(1, (now - me.pose.t) / 1100), e = q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
-            me.ang = -14 * e; me.tilt = 5 * e; me.t0 = now; if (q >= 1) me.pose = null; } }
+            me.ang = -14 * e; me.tilt = 5 * e; me.t0 = now; if (q >= 1) me.pose = null; }
+          // reflets et éclat de lumière qui arrivent avec la pose, au lieu d'un voile blanc sur la carte qui vient de se poser (14/12/2026)
+          el.style.setProperty('--f3d-lum', me.pose ? (me.pose.t ? Math.min(1, (now - me.pose.t) / 1100) : 0).toFixed(3) : '1'); }
         if (me.to != null) { const k = reduit() ? 1 : Math.min(1, dt * 7); me.ang += (me.to - me.ang) * k; if (Math.abs(me.to - me.ang) < .3) { me.ang = me.to; me.to = null; me.flip = false; } }
         if (!me.drag && me.to != null && me.flip) me.tilt += (5 - me.tilt) * (reduit() ? 1 : Math.min(1, dt * 7)); // la carte reste penchée où on la laisse, sauf quand on la retourne
         const lz = cw.classList.contains('lz-on'); // loupe ouverte : à plat, sans balancement

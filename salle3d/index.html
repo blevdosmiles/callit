@@ -379,6 +379,17 @@ body.appli #toast { top: calc(12px + env(safe-area-inset-top, 0px)); }
 #chargement .ch-astuce b { display: block; font: 600 13px/1.2 var(--serif); color: var(--gain); margin-bottom: 4px; }
 #chargement .ch-pile { position: relative; height: 4.2em; font-size: 13px; }
 #chargement .ch-pile span { position: absolute; inset: 0; color: var(--doux); font-size: 13px; line-height: 1.4; white-space: normal; }
+/* 14/12/2026 (Jérémie : « ptet on met notre animation CallIt! aussi ») : le logo animé de l'appli (../logo-anime.js) en tête du cadre,
+   à la place du point lumineux ; il tourne avec element.animate, donc aussi pendant que la 3D occupe l'appareil */
+#chargement .ch-logo { display: flex; justify-content: center; height: 30px; font-size: 26px; margin: 0 0 10px; }
+.cl-mix { position: relative; display: inline-flex; align-items: center; font-family: var(--serif); font-weight: 700; letter-spacing: -.02em; line-height: 1; color: var(--texte); white-space: nowrap; }
+.cl-mix .it, .cl-mix .vert { color: var(--gain); }
+.cl-mix .ligne { position: relative; display: inline-block; }
+.cl-mix .mot { visibility: hidden; }
+.cl-mix .lt { position: absolute; top: 0; will-change: transform, opacity; transform-origin: 50% 82%; }
+.cl-mix .av { position: absolute; left: 50%; top: 0; transform: translateX(-50%); color: var(--texte); white-space: pre; }
+.cl-mix .avl { display: inline-block; transform: scale(0); transform-origin: 50% 85%; }
+#chargement:has(.ch-logo[data-ok]) p::before { display: none; }
 #chargement p::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #ff2a8a; box-shadow: 0 0 12px 3px #ff2a8a; animation: lueur 1.4s ease-in-out infinite; }
 @keyframes lueur { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { #chargement p::before { animation: none !important; } #chargement, #chargement .ch-barre i { transition: none; } button, #apercu { transition: none; } }
@@ -649,8 +660,8 @@ window.CALLIT_APERCU = function (jeu) {
 </div>
 
 <div id="toast" role="status" hidden></div>
-<div id="chargement"><p><span class="ch-txt">La 3D se prépare…</span></p><div class="ch-barre" aria-hidden="true"><i></i></div><div class="ch-astuce"><b>Le savais-tu ?</b><div class="ch-pile"><span></span></div></div></div>
-<script src="chargement.js?v=2"></script>
+<div id="chargement"><span class="cl-mix ch-logo"></span><p><span class="ch-txt">La 3D se prépare…</span></p><div class="ch-barre" aria-hidden="true"><i></i></div><div class="ch-astuce"><b>Le savais-tu ?</b><div class="ch-pile"><span></span></div></div></div>
+<script src="chargement.js?v=3"></script><script src="../logo-anime.js" defer></script>
 
 <script>
 (function () {

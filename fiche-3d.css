@@ -66,3 +66,5 @@
 /* La nébuleuse arrive en douceur derrière la carte au lieu d'apparaître d'un coup sur le fond noir (audit des animations, 13/12/2026) */
 @media (prefers-reduced-motion: no-preference) { .f3d .aa-bg > * { animation: f3d-neb .6s ease-out both; } }
 @keyframes f3d-neb { from { opacity: 0; } }
+/* 14/12/2026 : pendant que la carte arrivée d'une liste prend sa pose, l'éclat et les reflets montent avec elle (--f3d-lum, fiche-3d.js) */
+.f3d .f3d-spec, .f3d .f3d-fx { opacity: var(--f3d-lum, 1); }
