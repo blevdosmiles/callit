@@ -250,17 +250,17 @@
     let setBar = '', more = '';
     // « Promos seulement » (comme dans la bulle, PR #371) : un numéro comme 22 existe dans des dizaines de sets ; les promos d'un live passent devant
     const estPromo = c => !!(c && c.set && (/promo|black star/i.test((c.set.name && (c.set.name.en || c.set.name.fr)) || '') || /-p$|^p-|promo/i.test(c.set.id || '') || c.pr));
-    const nPromo = list.filter(estPromo).length, chipP = nPromo && (nPromo < list.length || st.fpromo) ? `<button type="button" class="chip${st.fpromo ? ' on' : ''}" data-lv="fpromo" aria-pressed="${!!st.fpromo}">${esc(F('Promos seulement ({0})', nPromo))}</button>` : '';
+    const nPromo = list.filter(estPromo).length, chipP = nPromo && (nPromo < list.length || st.fpromo) ? `<button type="button" class="lv-fp${st.fpromo ? ' on' : ''}" data-lv="fpromo" aria-pressed="${!!st.fpromo}">${esc(F('Promos seulement ({0})', nPromo))}</button>` : '';
     if (st.fpromo && nPromo) list = list.filter(estPromo); else if (!nPromo) st.fpromo = false;
     if (list.length > 8 || st.fyear || st.fset || chipP) {
       // Année d'abord (ex. 1999), puis la série (collection) parmi les cartes de cette année
       const years = [...new Set(list.map(x => x.set && year(x.set)).filter(Boolean))].sort((a, b) => b.localeCompare(a));
       if (st.fyear && !years.includes(st.fyear)) st.fyear = null;
-      const selY = years.length > 1 ? `<label class="lv-fsel"><span class="small lv-lab">${esc(tr('Année'))}</span><select data-lvf="fyear"><option value="">${esc(tr('Toutes'))}</option>${years.map(y => `<option value="${y}"${st.fyear === y ? ' selected' : ''}>${y}</option>`).join('')}</select></label>` : '';
+      const selY = years.length > 1 ? `<label class="lv-fsel lv-fy"><select data-lvf="fyear" aria-label="${esc(tr('Année'))}"><option value="">${esc(tr('Année'))}</option>${years.map(y => `<option value="${y}"${st.fyear === y ? ' selected' : ''}>${y}</option>`).join('')}</select></label>` : '';
       if (st.fyear) list = list.filter(x => x.set && year(x.set) === st.fyear);
       const sk = x => setName(x.set) + '|' + year(x.set), sets = new Map(); list.forEach(x => { if (x.set && !sets.has(sk(x))) sets.set(sk(x), x.set); });
       if (st.fset && !sets.has(st.fset)) st.fset = null;
-      const selS = sets.size > 1 ? `<label class="lv-fsel"><span class="small lv-lab">${esc(tr('Set'))}</span><select data-lvf="fset"><option value="">${esc(tr('Tous'))}</option>${[...sets.entries()].sort((a, b) => (b[1].date || '').localeCompare(a[1].date || '')).map(([k, x]) => `<option value="${esc(k)}"${st.fset === k ? ' selected' : ''}>${esc(setName(x))}${year(x) && !st.fyear ? ' · ' + year(x) : ''}</option>`).join('')}</select></label>` : '';
+      const selS = sets.size > 1 ? `<label class="lv-fsel lv-fs"><select data-lvf="fset" aria-label="${esc(tr('Set'))}"><option value="">${esc(tr('Set'))}</option>${[...sets.entries()].sort((a, b) => (b[1].date || '').localeCompare(a[1].date || '')).map(([k, x]) => `<option value="${esc(k)}"${st.fset === k ? ' selected' : ''}>${esc(setName(x))}${year(x) && !st.fyear ? ' · ' + year(x) : ''}</option>`).join('')}</select></label>` : '';
       if (selY || selS || chipP) setBar = `<div class="lv-filters">${chipP}${selY}${selS}</div>`;
       if (st.fset) list = list.filter(x => x.set && sk(x) === st.fset);
       const lim = st.flim || 8;
