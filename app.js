@@ -6707,7 +6707,9 @@ function openCmSheet(key, lang0, opts) {
   const mine = (visibleLangs(c).length ? visibleLangs(c) : c.langs).filter(l => !(c.inf || []).includes(l));
   let lang = mine.length === 1 ? mine[0] : [lang0, cmLangSel].find(l => l && mine.includes(l)) || null;
   let cond = COND_RANK[opts.cond] != null ? opts.cond : COND_RANK[cmCond] != null ? cmCond : S.minCond;
-  const d = document.createElement('dialog'); d.className = 'sheet cm-sheet';
+  // opts.doc : document où ouvrir la fenêtre (la fenêtre flottante du Mode Live a le sien, sinon la fenêtre s'ouvrait cachée derrière, 14/12/2026)
+  const doc = opts.doc || document;
+  const d = doc.createElement('dialog'); d.className = 'sheet cm-sheet';
   const draw = () => {
     const ls = lang ? [lang] : mine;
     const cmUrl = !c.cm ? `https://www.cardmarket.com/fr/${GI.cm}/Products/Search?searchString=${encodeURIComponent(c.n.en || cardName(c))}` : cmProductUrl(c, ls.filter(l => CM_LANG[l]).length === c.langs.filter(l => CM_LANG[l]).length ? [] : ls.filter(l => CM_LANG[l]), cond);
@@ -6728,7 +6730,7 @@ function openCmSheet(key, lang0, opts) {
     if (e.target === d) d.close();
   });
   d.addEventListener('close', () => { d.remove(); if (!opts.keep) render(); });
-  draw(); document.body.appendChild(d); d.showModal();
+  draw(); doc.body.appendChild(d); d.showModal();
 }
 function cmOffers(c, langsSel) {
   if (!c.cm) return `<div class="pad stack" style="margin-top:16px"><a class="extlink" href="https://www.cardmarket.com/fr/${GI.cm}/Products/Search?searchString=${encodeURIComponent(c.n.en || cardName(c))}" target="_blank" rel="noopener"><b>Chercher sur Cardmarket</b><span class="small">lien externe, sans commission</span></a></div>`;
