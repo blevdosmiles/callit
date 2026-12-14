@@ -1,0 +1,106 @@
+fr	en	de	es	it
+Cote du {0} au {1}.	From {0} to {1}.	Vom {0} bis {1}.	Del {0} al {1}.	Dal {0} al {1}.
+Pointillés : prix moyen vendu sur 30 jours.	Dotted line: average sold price over 30 days.	Gestrichelt: durchschnittlicher Verkaufspreis über 30 Tage.	Línea de puntos: precio medio vendido en 30 días.	Tratteggio: prezzo medio venduto su 30 giorni.
+Pointillés : cote du premier jour.	Dotted line: price on the first day.	Gestrichelt: Preis am ersten Tag.	Línea de puntos: precio del primer día.	Tratteggio: quotazione del primo giorno.
+Carte en très bel état.	Card in very nice condition.	Karte in sehr schönem Zustand.	Carta en muy buen estado.	Carta in ottime condizioni.
+Carte en bon état, avec de petits défauts.	Card in good condition, with small flaws.	Karte in gutem Zustand, mit kleinen Mängeln.	Carta en buen estado, con pequeños defectos.	Carta in buone condizioni, con piccoli difetti.
+Carte qui a vécu : des défauts se voient.	Card shows wear: flaws are visible.	Karte mit Gebrauchsspuren: Mängel sind sichtbar.	Carta con uso: se ven defectos.	Carta vissuta: i difetti si vedono.
+Carte très marquée.	Heavily worn card.	Stark abgenutzte Karte.	Carta muy marcada.	Carta molto segnata.
+Note {0}.	Grade {0}.	Note {0}.	Nota {0}.	Voto {0}.
+Une seule face vue : ajoute l’autre face pour une note complète.	Only one side seen: add the other side for a full grade.	Nur eine Seite gesehen: füge die andere hinzu für eine vollständige Note.	Solo se vio una cara: añade la otra para una nota completa.	Vista una sola faccia: aggiungi l’altra per un voto completo.
+La surface ne semble pas très propre : on dirait un poil ou une rayure {0}. À confirmer avec d’autres angles.	The surface does not look very clean: it looks like a hair or a scratch {0}. To confirm from other angles.	Die Oberfläche wirkt nicht ganz sauber: sieht aus wie ein Haar oder ein Kratzer {0}. Aus anderen Winkeln prüfen.	La superficie no parece muy limpia: parece un pelo o un rayado {0}. A confirmar con otros ángulos.	La superficie non sembra molto pulita: sembra un pelo o un graffio {0}. Da confermare con altre angolazioni.
+À confirmer sous d’autres angles : {0}.	To confirm from other angles: {0}.	Aus anderen Winkeln prüfen: {0}.	A confirmar con otros ángulos: {0}.	Da confermare con altre angolazioni: {0}.
+Une partie est cachée ({0}) : refais la photo sans rien devant.	Part of the card is hidden ({0}): retake the photo with nothing in front.	Ein Teil ist verdeckt ({0}): mach das Foto ohne etwas davor neu.	Una parte está oculta ({0}): repite la foto sin nada delante.	Una parte è nascosta ({0}): rifai la foto senza niente davanti.
+Pas vu sur la photo : {0}.	Not seen on the photo: {0}.	Auf dem Foto nicht zu sehen: {0}.	No se ve en la foto: {0}.	Non visto nella foto: {0}.
+Je compare avec les prix sur eBay…	Comparing with eBay prices…	Vergleiche mit den eBay-Preisen…	Comparando con los precios de eBay…	Confronto con i prezzi su eBay…
+En brut, elle vaut environ {0} (moyenne des {1} annonces les moins chères sur eBay).	Raw, it is worth about {0} (average of the {1} cheapest eBay listings).	Raw ist sie etwa {0} wert (Durchschnitt der {1} günstigsten eBay-Angebote).	En raw, vale unos {0} (media de los {1} anuncios más baratos en eBay).	Raw, vale circa {0} (media dei {1} annunci più economici su eBay).
+En brut, elle vaut environ {0} (cote CallIt!).	Raw, it is worth about {0} (CallIt! value).	Raw ist sie etwa {0} wert (CallIt!-Wert).	En raw, vale unos {0} (cotización CallIt!).	Raw, vale circa {0} (quotazione CallIt!).
+Gradée : {0}.	Graded: {0}.	Gegradet: {0}.	Gradeada: {0}.	Gradata: {0}.
+PSA {0} environ {1} ({2} annonces)	PSA {0} about {1} ({2} listings)	PSA {0} etwa {1} ({2} Angebote)	PSA {0} unos {1} ({2} anuncios)	PSA {0} circa {1} ({2} annunci)
+Pas assez d’annonces gradées PSA {0} pour trancher.	Not enough PSA {0} listings to decide.	Nicht genug PSA-{0}-Angebote für eine Entscheidung.	No hay suficientes anuncios PSA {0} para decidir.	Non ci sono abbastanza annunci PSA {0} per decidere.
+ça vaut le coup, même en PSA {0} elle vaudrait environ {1} de plus qu’en brut.	worth it, even at PSA {0} it would be worth about {1} more than raw.	lohnt sich, selbst mit PSA {0} wäre sie etwa {1} mehr wert als raw.	vale la pena, incluso en PSA {0} valdría unos {1} más que en raw.	ne vale la pena, anche in PSA {0} varrebbe circa {1} in più che raw.
+à tenter seulement pour un PSA {0} (environ {1} de plus), en PSA {2} tu y perds.	only worth trying for a PSA {0} (about {1} more), at PSA {2} you lose money.	nur für ein PSA {0} einen Versuch wert (etwa {1} mehr), bei PSA {2} verlierst du.	solo vale la pena para un PSA {0} (unos {1} más), en PSA {2} pierdes.	da tentare solo per un PSA {0} (circa {1} in più), in PSA {2} ci perdi.
+ça vaut le coup, environ {0} de plus qu’en brut.	worth it, about {0} more than raw.	lohnt sich, etwa {0} mehr als raw.	vale la pena, unos {0} más que en raw.	ne vale la pena, circa {0} in più che raw.
+garde-la ou vends-la en brut, la gradation coûterait plus qu’elle ne rapporte.	keep it or sell it raw, grading would cost more than it brings.	behalte sie oder verkaufe sie raw, das Grading würde mehr kosten als es bringt.	guárdala o véndela en raw, el gradeo costaría más de lo que aporta.	tienila o vendila raw, la gradazione costerebbe più di quanto rende.
+Verdict	Verdict	Fazit	Veredicto	Verdetto
+Prix demandés sur eBay en ce moment, pas des ventes.	Current eBay asking prices, not sales.	Aktuelle eBay-Angebotspreise, keine Verkäufe.	Precios pedidos ahora en eBay, no ventas.	Prezzi richiesti ora su eBay, non vendite.
+Lampe ou gros plans, pour confirmer	Lamp or close-ups, to confirm	Lampe oder Nahaufnahmen, zur Bestätigung	Lámpara o primeros planos, para confirmar	Lampada o primi piani, per confermare
+Avis CallIt! :	CallIt! view:	CallIt!-Einschätzung:	Opinión CallIt!:	Parere CallIt!:
+Gradation PSA et envoi : environ {0} (selon la valeur de la carte, retour en plus).	PSA grading and shipping: about {0} (depends on the card's value, return extra).	PSA-Grading und Versand: etwa {0} (je nach Kartenwert, Rückversand extra).	Gradeo PSA y envío: unos {0} (según el valor de la carta, vuelta aparte).	Gradazione PSA e spedizione: circa {0} (secondo il valore della carta, ritorno a parte).
+un pli léger	a light crease	ein leichter Knick	un pliegue leve	una piega leggera
+un pli	a crease	ein Knick	un pliegue	una piega
+plusieurs plis	several creases	mehrere Knicke	varios pliegues	diverse pieghe
+un très léger blanchi sur un ou deux coins	very slight whitening on one or two corners	ganz leichtes Weißeln an ein oder zwei Ecken	un blanqueo muy leve en una o dos esquinas	un leggerissimo sbiancamento su uno o due angoli
+des coins légèrement effilochés	slightly frayed corners	leicht ausgefranste Ecken	esquinas ligeramente deshilachadas	angoli leggermente sfilacciati
+des coins effilochés	frayed corners	ausgefranste Ecken	esquinas deshilachadas	angoli sfilacciati
+des coins qui commencent à s’arrondir	corners starting to round	Ecken, die rund zu werden beginnen	esquinas que empiezan a redondearse	angoli che iniziano ad arrotondarsi
+des coins légèrement arrondis	slightly rounded corners	leicht abgerundete Ecken	esquinas ligeramente redondeadas	angoli leggermente arrotondati
+des coins arrondis	rounded corners	abgerundete Ecken	esquinas redondeadas	angoli arrotondati
+des coins très abîmés	badly damaged corners	stark beschädigte Ecken	esquinas muy dañadas	angoli molto rovinati
+quelques points blancs sur les bords	a few white specks on the edges	ein paar weiße Pünktchen an den Kanten	algunos puntos blancos en los bordes	qualche puntino bianco sui bordi
+des points blancs nets sur les bords	clear white specks on the edges	deutliche weiße Pünktchen an den Kanten	puntos blancos claros en los bordes	puntini bianchi evidenti sui bordi
+de petites encoches sur les bords	small nicks on the edges	kleine Kerben an den Kanten	pequeñas muescas en los bordes	piccole tacche sui bordi
+des éclats sur les bords	chipped edges	abgesplitterte Kanten	bordes astillados	schegge sui bordi
+des bords nettement usés	clearly worn edges	deutlich abgenutzte Kanten	bordes claramente gastados	bordi nettamente consumati
+une légère usure de surface	light surface wear	leichte Oberflächenabnutzung	un ligero desgaste de superficie	una leggera usura della superficie
+une rayure fine	a light scratch	ein feiner Kratzer	un rayado fino	un graffio sottile
+plusieurs rayures légères	several light scratches	mehrere leichte Kratzer	varios rayados leves	diversi graffi leggeri
+des éraflures	scuffs	Schrammen	rozaduras	delle abrasioni
+une tache	a stain	ein Fleck	una mancha	una macchia
+des coins et des bords abîmés	damaged corners and edges	beschädigte Ecken und Kanten	esquinas y bordes dañados	angoli e bordi rovinati
+Avec {0}, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.	With {0}, the PSA grading scale caps the card at PSA {1}.	Mit {0} kann die Karte laut PSA-Skala nicht über PSA {1} kommen.	Con {0}, según la escala PSA, la carta no puede superar PSA {1}.	Con {0}, secondo la griglia PSA, la carta non può superare PSA {1}.
+Avec {0} au verso, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.	With {0} on the back, the PSA grading scale caps the card at PSA {1}.	Mit {0} auf der Rückseite kann die Karte laut PSA-Skala nicht über PSA {1} kommen.	Con {0} en el reverso, según la escala PSA, la carta no puede superar PSA {1}.	Con {0} sul retro, secondo la griglia PSA, la carta non può superare PSA {1}.
+Avec un centrage de {0}, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.	With {0} centering, the PSA grading scale caps the card at PSA {1}.	Mit einer Zentrierung von {0} kann die Karte laut PSA-Skala nicht über PSA {1} kommen.	Con un centrado de {0}, según la escala PSA, la carta no puede superar PSA {1}.	Con una centratura di {0}, secondo la griglia PSA, la carta non può superare PSA {1}.
+{0}, PSA {1} au plus	{0}, PSA {1} at most	{0}, höchstens PSA {1}	{0}, PSA {1} como máximo	{0}, PSA {1} al massimo
+{0} au verso, PSA {1} au plus	{0} on the back, PSA {1} at most	{0} auf der Rückseite, höchstens PSA {1}	{0} en el reverso, PSA {1} como máximo	{0} sul retro, PSA {1} al massimo
+{0} au recto, PSA {1} au plus	{0} on the front, PSA {1} at most	{0} auf der Vorderseite, höchstens PSA {1}	{0} en el anverso, PSA {1} como máximo	{0} sul fronte, PSA {1} al massimo
+rien de net vu, à confirmer sous d’autres angles	nothing clear seen, to confirm from other angles	nichts Deutliches gesehen, aus anderen Winkeln prüfen	nada claro visto, a confirmar con otros ángulos	niente di evidente, da confermare con altre angolazioni
+pas mesuré	not measured	nicht gemessen	no medido	non misurato
+bien centré ({0})	well centered ({0})	gut zentriert ({0})	bien centrada ({0})	ben centrata ({0})
+on dirait un poil ou une rayure {0}, à confirmer avec d’autres angles	looks like a hair or a scratch {0}, to confirm from other angles	sieht aus wie ein Haar oder ein Kratzer {0}, aus anderen Winkeln prüfen	parece un pelo o un rayado {0}, a confirmar con otros ángulos	sembra un pelo o un graffio {0}, da confermare con altre angolazioni
+Comme chez PSA, la note suit le pire défaut : ici {0}.	As at PSA, the grade follows the worst flaw: here {0}.	Wie bei PSA richtet sich die Note nach dem schlimmsten Mangel: hier {0}.	Como en PSA, la nota sigue el peor defecto: aquí {0}.	Come da PSA, il voto segue il difetto peggiore: qui {0}.
+le centrage	the centering	die Zentrierung	el centrado	la centratura
+les coins	the corners	die Ecken	las esquinas	gli angoli
+les bords	the edges	die Kanten	los bordes	i bordi
+la surface	the surface	die Oberfläche	la superficie	la superficie
+Note globale : PSA {0}	Overall grade: PSA {0}	Gesamtnote: PSA {0}	Nota global: PSA {0}	Voto globale: PSA {0}
+(plutôt {0} à {1})	(more likely {0} to {1})	(eher {0} bis {1})	(más bien de {0} a {1})	(piuttosto da {0} a {1})
+Comme chez PSA, la note suit le pire défaut : ici {0} ({1}).	As at PSA, the grade follows the worst flaw: here {0} ({1}).	Wie bei PSA richtet sich die Note nach dem schlimmsten Mangel: hier {0} ({1}).	Como en PSA, la nota sigue el peor defecto: aquí {0} ({1}).	Come da PSA, il voto segue il difetto peggiore: qui {0} ({1}).
+On dirait un poil ou une rayure {0} : à confirmer avec d’autres angles.	Looks like a hair or a scratch {0}: to confirm from other angles.	Sieht aus wie ein Haar oder ein Kratzer {0}: aus anderen Winkeln prüfen.	Parece un pelo o un rayado {0}: a confirmar con otros ángulos.	Sembra un pelo o un graffio {0}: da confermare con altre angolazioni.
+À confirmer : {0}.	To confirm: {0}.	Zu prüfen: {0}.	A confirmar: {0}.	Da confermare: {0}.
+En brut : environ {0} ({1} annonces eBay).	Raw: about {0} ({1} eBay listings).	Raw: etwa {0} ({1} eBay-Angebote).	En raw: unos {0} ({1} anuncios de eBay).	Raw: circa {0} ({1} annunci eBay).
+En brut : environ {0} (cote CallIt!).	Raw: about {0} (CallIt! value).	Raw: etwa {0} (CallIt!-Wert).	En raw: unos {0} (cotización CallIt!).	Raw: circa {0} (quotazione CallIt!).
+PSA {0} : environ {1}.	PSA {0}: about {1}.	PSA {0}: etwa {1}.	PSA {0}: unos {1}.	PSA {0}: circa {1}.
+Gradation PSA et envoi : environ {0}.	PSA grading and shipping: about {0}.	PSA-Grading und Versand: etwa {0}.	Gradeo PSA y envío: unos {0}.	Gradazione PSA e spedizione: circa {0}.
+Prix demandés sur eBay, pas des ventes. Tarif PSA selon la valeur, retour en plus.	eBay asking prices, not sales. PSA fee depends on value, return extra.	eBay-Angebotspreise, keine Verkäufe. PSA-Gebühr je nach Wert, Rückversand extra.	Precios pedidos en eBay, no ventas. Tarifa PSA según el valor, vuelta aparte.	Prezzi richiesti su eBay, non vendite. Tariffa PSA secondo il valore, ritorno a parte.
+Aucun défaut relevé	No flaw found	Kein Mangel festgestellt	Ningún defecto encontrado	Nessun difetto rilevato
+Bien centré ({0})	Well centered ({0})	Gut zentriert ({0})	Bien centrada ({0})	Ben centrata ({0})
+Note maximale espérée : PSA {0}.	Highest expected grade: PSA {0}.	Höchste erwartete Note: PSA {0}.	Nota máxima esperada: PSA {0}.	Voto massimo atteso: PSA {0}.
+{0} défauts	{0} flaws	{0} Mängel	{0} defectos	{0} difetti
+(verso)	(back)	(Rückseite)	(reverso)	(retro)
+PSA {0} au plus	PSA {0} at most	höchstens PSA {0}	PSA {0} como máximo	PSA {0} al massimo
+Note maximale espérée PSA {0} : comme chez PSA, la note suit le pire défaut, ici {1} ({2}).	Highest expected grade PSA {0}: as at PSA, the grade follows the worst flaw, here {1} ({2}).	Höchste erwartete Note PSA {0}: wie bei PSA richtet sie sich nach dem schlimmsten Mangel, hier {1} ({2}).	Nota máxima esperada PSA {0}: como en PSA, la nota sigue el peor defecto, aquí {1} ({2}).	Voto massimo atteso PSA {0}: come da PSA, il voto segue il difetto peggiore, qui {1} ({2}).
+En brut	Raw	Raw	En raw	Raw
+Une tache	A stain	Ein Fleck	Una mancha	Una macchia
+Un pli léger	A light crease	Ein leichter Knick	Un pliegue leve	Una piega leggera
+Un pli	A crease	Ein Knick	Un pliegue	Una piega
+Plusieurs plis	Several creases	Mehrere Knicke	Varios pliegues	Diverse pieghe
+Très léger blanchi sur 1 ou 2 coins	Very slight whitening on 1 or 2 corners	Ganz leichtes Weißeln an 1 oder 2 Ecken	Blanqueo muy leve en 1 o 2 esquinas	Leggerissimo sbiancamento su 1 o 2 angoli
+Légèrement effilochés	Slightly frayed	Leicht ausgefranst	Ligeramente deshilachadas	Leggermente sfilacciati
+Effilochés	Frayed	Ausgefranst	Deshilachadas	Sfilacciati
+Début d’arrondi	Starting to round	Beginnen rund zu werden	Empiezan a redondearse	Inizio di arrotondamento
+Légèrement arrondis	Slightly rounded	Leicht abgerundet	Ligeramente redondeadas	Leggermente arrotondati
+Arrondis	Rounded	Abgerundet	Redondeadas	Arrotondati
+Quelques points blancs	A few white specks	Ein paar weiße Pünktchen	Algunos puntos blancos	Qualche puntino bianco
+Points blancs nets	Clear white specks	Deutliche weiße Pünktchen	Puntos blancos claros	Puntini bianchi evidenti
+Petites encoches	Small nicks	Kleine Kerben	Pequeñas muescas	Piccole tacche
+Éclats	Chips	Absplitterungen	Astillas	Schegge
+Nettement usés	Clearly worn	Deutlich abgenutzt	Claramente gastados	Nettamente consumati
+Légère usure	Light wear	Leichte Abnutzung	Ligero desgaste	Leggera usura
+Une rayure fine	A light scratch	Ein feiner Kratzer	Un rayado fino	Un graffio sottile
+Plusieurs rayures légères	Several light scratches	Mehrere leichte Kratzer	Varios rayados leves	Diversi graffi leggeri
+Éraflures	Scuffs	Schrammen	Rozaduras	Abrasioni
+Moyenne de {0} annonces eBay, pas des ventes.	Average of {0} eBay listings, not sales.	Durchschnitt von {0} eBay-Angeboten, keine Verkäufe.	Media de {0} anuncios de eBay, no ventas.	Media di {0} annunci eBay, non vendite.
+Prix demandés sur eBay, pas des ventes.	eBay asking prices, not sales.	eBay-Angebotspreise, keine Verkäufe.	Precios pedidos en eBay, no ventas.	Prezzi richiesti su eBay, non vendite.
+Analyser avec ces photos	Analyse with these photos	Mit diesen Fotos analysieren	Analizar con estas fotos	Analizza con queste foto
+La note est revue avec tes gros plans.	The grade is checked again with your close-ups.	Die Note wird mit deinen Nahaufnahmen überprüft.	La nota se revisa con tus primeros planos.	Il voto viene rivisto con i tuoi primi piani.
