@@ -589,7 +589,9 @@
       if (!E.lignes || !E.lignes.length) { souci('aucune carte lue'); toast(T('Aucune carte lue. Vérifie la colonne du nom.')); return; }
       const go = () => { const t0 = performance.now(); analyser(); E.ms = Math.round(performance.now() - t0); E.etape = 'verif'; E.tout = false; E.toutes = false; E.anim = true; rendre(); E.anim = false; distribuer(); };
       const veutCatalogue = PKM && typeof loadSealed === 'function' && !catalogue() && E.lignes.some(l => !l.num && !l.cm && SCELLE.test(l.nom));
-      if (veutCatalogue) { t.disabled = true; Promise.resolve(loadSealed()).catch(() => null).then(go); } else go();
+      // Les vraies photos des boîtes (salle3d/boites) : sans elles, sealPic() montrait le logo du set (14/12/2026)
+      const veutPhotos = typeof loadBoites === 'function' && typeof BOITES !== 'undefined' && !BOITES && E.lignes.some(l => !l.num && !l.cm && SCELLE.test(l.nom));
+      if (veutCatalogue || veutPhotos) { t.disabled = true; Promise.all([veutCatalogue ? Promise.resolve(loadSealed()).catch(() => null) : null, veutPhotos ? Promise.resolve(loadBoites()).catch(() => null) : null]).then(go); } else go();
       return;
     }
     if (a === 'choisir') { const x = E.res.doute[+t.dataset.i]; if (x) { x.choix = [x.c].concat(x.autres)[+t.dataset.j] || x.c; const y = scrollY; render(); scrollTo(0, y); } return; }
