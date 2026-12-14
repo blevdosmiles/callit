@@ -1270,6 +1270,13 @@ button.line[aria-current="true"] { border-color: var(--ink); }
   .ctr-full:has(.ctr-3dw) .ctr-hero-img { display: none; }
   .ctr-full > .ctr-3dw { display: flex; flex-direction: column; align-items: center; gap: 10px; grid-column: 1; grid-row: 2 / span 7; position: sticky; top: 96px; }
   .ctr-3dw .small { color: var(--muted); text-align: center; }
+  /* Titre à droite du chiffre, comme sur téléphone (14/12/2026) */
+  .ctr-hero > div:not(.ctr-hero-bg) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 10px; align-items: center; justify-items: start; }
+  .ctr-hero .ctr-big { display: contents; }
+  .ctr-hero .ctr-big > b { grid-column: 1; grid-row: 1 / span 2; }
+  .ctr-hero > div:not(.ctr-hero-bg) > .small:first-child { grid-column: 2; grid-row: 1; align-self: end; font-weight: 600; color: var(--ink); }
+  .ctr-hero .ctr-big > .small { grid-column: 2; grid-row: 2; align-self: start; }
+  .ctr-hero .ctr-etat, .ctr-hero .ctr-corr-l, .ctr-hero .btn { grid-column: 1 / -1; }
   .ctr-vit { width: 100%; }
   .ctr-full > .row { justify-content: flex-start !important; }
   .ctr-full > .ctr-avis { justify-self: start; padding-left: 0; }
