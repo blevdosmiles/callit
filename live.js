@@ -1294,14 +1294,14 @@ ${IA_WRITE}`;
   const BORDS_FACE = side => side === 'verso'
     ? `Cette photo est le VERSO (le dos) de la carte : examine-le avec les mêmes critères que le recto. Sur un dos, regarde surtout les points blancs et le blanchiment des bords et des coins (très visibles sur un dos bleu ou foncé), les plis et les bosses vus par l'arrière, les taches (cire, humidité, encre), l'usure et les rayures de la surface, les marques de stylo ou d'autocollant.`
     : `Cette photo est le RECTO (la face) de la carte.`;
-  const BORDS_PROMPT = `Cette photo montre une face d'une carte à collectionner, prise par son propriétaire avant un envoi en gradation. Examine uniquement l'état physique, comme un correcteur PSA. Ne juge pas le centrage.
-${PSA_METHODE}
-Plis et bosses, étape à part : balaye ensuite toute la carte bande par bande, surtout la zone de texte et l'illustration. Un pli léger se voit comme une ligne courbe ou droite, plus claire ou plus sombre, qui traverse les lettres ou le motif sans suivre l'impression, ou comme un reflet qui se casse. Décris ce que tu vois dans "plis_recherche" AVANT de choisir "plis". Choisis « leger » ou plus quand la ligne se voit bien : elle traverse les lettres, la bordure unie ou le motif sans suivre l'impression, ou le reflet se casse nettement dessus. Quand la photo ne permet pas de trancher (marque très faible, reflet du toploader ou de la pochette, foil texturé), choisis « doute » : la note ne baisse pas, mais écris « pli possible, à vérifier » et sa place dans le constat de la surface.
-Rayures, étape à part : balaye aussi l'holo et l'illustration (surtout le ciel et les fonds unis), puis la zone de texte. Une rayure se voit comme un trait fin, droit ou un peu courbe, plus clair ou plus sombre, qui coupe le motif sans en suivre les lignes. Décris ce que tu vois dans "surface_recherche" AVANT de choisir "surface_niveau". Le décor imprimé n'est pas une rayure : contours des nuages, tourbillons et dégradés du dos de la carte, texture régulière de l'holo. Choisis « une_rayure » ou plus seulement pour un trait qui coupe nettement le motif.
-${PSA_TEXTURE} Un trait que la photo ne permet pas de trancher ne change pas "surface_niveau" (exception à la règle du doute ci-dessous) : écris « à vérifier » et sa place dans le constat de la surface.
-Cherche surtout : plis (même petits, souvent dans un coin, visibles comme une ligne claire ou un reflet cassé), coins corné, arrondis, écrasés ou blanchis, points blancs, éclats et encoches sur les bords, taches (brunes, d'humidité, d'encre) y compris sur les bords, rayures sur l'holo et dans le texte, bosses.
+  const BORDS_PROMPT = `Cette photo montre une face d'une carte à collectionner, prise avant un envoi en gradation. Tu es un correcteur PSA : juge l'état physique, pas le centrage. Suis ces étapes dans l'ordre.
+1. Coins et bords. ${PSA_METHODE}
+2. Plis et bosses. Balaye toute la carte bande par bande, texte et illustration compris. Un pli est une ligne, plus claire ou plus sombre, qui traverse les lettres ou le motif sans suivre l'impression, ou un reflet qui se casse. Une bosse est un petit creux rond de quelques mm où le reflet se déforme, avec une ombre en croissant : c'est le défaut le plus raté, cherche-la partout, verso compris. Décris ce que tu vois dans "plis_recherche" AVANT de choisir "plis" ; « leger » ou plus seulement si la ligne se voit bien. Une bosse sans ligne va en surface, au moins « usure_legere ». Si tu ne peux pas trancher (marque très faible, reflet de la pochette, foil texturé) : « doute », la note ne baisse pas, écris « pli possible, à vérifier » et sa place.
+3. Rayures. Balaye l'holo et l'illustration (ciel, fonds unis), puis le texte. Une rayure est un trait fin qui coupe le motif sans en suivre les lignes. Décris ce que tu vois dans "surface_recherche" AVANT de choisir "surface_niveau" ; « une_rayure » ou plus seulement pour un trait qui coupe nettement le motif. Un trait douteux ne change pas "surface_niveau" (exception à la règle du doute) : écris « à vérifier » et sa place.
+4. Pas des défauts : le décor imprimé (nuages, tourbillons et dégradés du dos, texture de l'holo), le holo bleed, les erreurs d'impression, un reflet, le flou, la pochette. ${PSA_TEXTURE}
+5. Poussière et empreintes (exception à la règle du doute) : un point posé SUR la surface, loin des coins et des bords, avec sa petite ombre, ou une trace grasse, s'essuie. Ne baisse aucune note ; écris « poussière ou empreinte probable : essuie et reprends la photo » et sa place. Un point blanc sur un coin ou un bord reste un défaut.
+6. Défauts d'usine, comptés aussi, avec « (usine) » : traces de rouleaux (fines lignes verticales parallèles, en bas ou au dos) et ligne d'impression (trait droit sur toute la carte, fréquent sur les illustrations rares) = surface, « usure_legere » sauf si très marquées ; bordure noire écaillée = bords.
 ${PSA_DOUTE}
-Le holo bleed et les erreurs d'impression ne sont pas des défauts d'état. Un reflet de lumière, le flou ou la pochette ne sont pas des défauts de la carte.
 Réponds uniquement avec un objet JSON, sans texte autour :
 {"visible": true ou false (false si la photo est trop floue, trop sombre ou ne montre pas la carte en entier), "coins_detail": {"hg": "constat du coin haut gauche", "hd": "…", "bd": "…", "bg": "…"}, "coins": "court constat, en précisant lesquels (haut gauche, bas droit…)", "bords": "court constat, en précisant où", "surface": "court constat", "defauts": ["liste des défauts vus, avec leur position"], "caches": ["parties de la carte cachées (doigt, reflet très fort, pochette, bord de la photo), avec leur position ; vide si rien n'est caché"], ${PSA_CHAMPS}, "fiabilite": "faible" | "moyenne" | "bonne", "notes": {"coins": 1 à 5, "bords": 1 à 5, "surface": 1 à 5} (5 = parfait, 4 = très léger défaut, 3 = usure visible, 2 = abîmé ou plié, 1 = très abîmé), "etat": "MT" | "NM" | "EX" | "GD" | "LP" | "PL" | "PO" (état Cardmarket probable de cette face ; une carte pliée est au mieux PL), "psa": [note PSA basse, note PSA haute] (fourchette probable d'après coins, bords et surface seulement, entiers de 1 à 10 ; la note est celle du PIRE défaut, jamais une moyenne), "zones": [{"critere": "coins" | "bords" | "surface", "x": position du défaut en % de la largeur de la PREMIÈRE photo, "y": en % de sa hauteur, "taille": rayon de la zone en % de la largeur, "quoi": {"fr": "ce défaut précis et où, en 6 mots maximum (ex. : coin haut gauche blanchi)", "en": "…", "it": "…", "es": "…", "de": "…"}}] (un repère par défaut vu, coins et bords de cette face compris, les plus graves d'abord, 8 au plus, vide si aucun ; chaque défaut cité dans les constats a son repère), "courts": {"fr": {"coins": "constat en 8 mots maximum", "bords": "…", "surface": "…"}, "en": {…}, "it": {…}, "es": {…}, "de": {…}} (les mêmes constats très courts dans ces 5 langues, pour une image partagée)}
 ${PSA_REGLES}
@@ -1349,6 +1349,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     bords_niveau: { points: 8, points_nets: 7, encoches: 6, eclats: 5, usure_nette: 3 },
     surface_niveau: { usure_legere: 7, une_rayure: 6, rayures: 5, eraflures: 4 },
   };
+  window.CallItPSA = { PLAF: PSA_PLAF }; // pour l'avis CallIt! (app.js, ctrGrader) : la limite PSA de chaque critère
   // Plafond PSA d'une face : { cap, k } (k = ce qui limite : plis, taches, coins_niveau…), ou cap 10 si rien
   function psaCap(j, side) {
     let cap = 10, k = '';
@@ -1417,6 +1418,62 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     j.zones = j.zones.map(z => z && typeof z === 'object' && n(z.x) && n(z.y)
       ? Object.assign({}, z, { x: bx + +z.x * bw / 100, y: by + +z.y * bh / 100 }, n(z.taille) ? { taille: +z.taille * bw / 100 } : {}) : z);
     return j;
+  }
+  /* Plis et rayures trouvés en comparant la face à l'image officielle (traits.js, 13/12/2026) : un programme fixe repère les
+     traits absents de l'officielle, puis l'IA classe chacun (pli, rayure, dessin, autre) en le voyant à côté de la même zone de
+     l'officielle, sans pouvoir répondre « à vérifier ». Un pli ou une rayure ainsi confirmé compte dans la note : c'est ce qui
+     rend la note constante (le Gengar plié sortait PSA 7-9, le pli toujours classé « à vérifier »). j est la lecture de la face,
+     zones déjà en % de la photo entière ; elle est complétée ici. Renvoie { n, cats } ou null (pas d'officielle, CORS refusé…). */
+  const TRAIT_TXT = {
+    pli: { fr: 'pli léger, vu en comparant avec l’image officielle', en: 'light crease, found by comparing with the official image', it: 'piega leggera, vista confrontando con l’immagine ufficiale', es: 'pliegue leve, visto al comparar con la imagen oficial', de: 'leichter Knick, beim Vergleich mit dem offiziellen Bild gefunden' },
+    rayure: { fr: 'rayure, vue en comparant avec l’image officielle', en: 'scratch, found by comparing with the official image', it: 'graffio, visto confrontando con l’immagine ufficiale', es: 'rayado, visto al comparar con la imagen oficial', de: 'Kratzer, beim Vergleich mit dem offiziellen Bild gefunden' },
+    cheveu: { fr: 'on dirait un poil ou une rayure : à confirmer avec d’autres angles', en: 'looks like a hair or a scratch: to confirm from other angles', it: 'sembra un pelo o un graffio: da confermare con altre angolazioni', es: 'parece un pelo o un rayado: a confirmar con otros ángulos', de: 'sieht aus wie ein Haar oder ein Kratzer: aus anderen Winkeln prüfen' },
+    doigt: { fr: 'un doigt sur un bord (vu en comparant avec l’image officielle)', en: 'a finger on an edge (found by comparing with the official image)', it: 'un dito su un bordo (visto confrontando con l’immagine ufficiale)', es: 'un dedo en un borde (visto al comparar con la imagen oficial)', de: 'ein Finger am Rand (beim Vergleich mit dem offiziellen Bild gefunden)' },
+    court: { pli: { fr: 'pli léger', en: 'light crease', it: 'piega leggera', es: 'pliegue leve', de: 'leichter Knick' }, rayure: { fr: 'rayure', en: 'scratch', it: 'graffio', es: 'rayado', de: 'Kratzer' } },
+  };
+  // Lancée en même temps que la lecture de la face (elle ne l'attend pas) : la recherche des traits puis leur classement par l'IA
+  async function traitsLancer(im, L, ref) {
+    try {
+      if (!window.CallItTraits || !Array.isArray(L) || L.length !== 8) return null;
+      const off = await new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = ref; });
+      await new Promise(r => setTimeout(r, 30)); // laisse partir la demande de lecture de la face avant le calcul
+      const Wp = im.naturalWidth || im.width, Hp = im.naturalHeight || im.height;
+      const t = CallItTraits.chercher(im, [L[0] / 100 * Wp, L[4] / 100 * Hp, (L[3] - L[0]) / 100 * Wp, (L[7] - L[4]) / 100 * Hp], off);
+      if (!t.traits.length) return { t, cats: [] };
+      const a = await askClaude(iaAuth(), CallItTraits.QUESTION + (CallItTraits.mesures ? CallItTraits.mesures(t.traits) : ''), 1024, t.planche, []);
+      return { t, cats: (a && Array.isArray(a.zones) ? a.zones : []).map(z => ({ n: +z.n, cat: ['pli', 'rayure', 'dessin', 'cheveu', 'doigt', 'autre'].includes(S2(z.cat)) ? S2(z.cat) : 'autre' })) };
+    } catch (e) { return null; } // comparaison impossible (image officielle refusée, CORS…) : la lecture reste celle de l'IA
+  }
+  // Complète la lecture j de la face (zones déjà en % de la photo entière) avec les plis et rayures confirmés
+  function traitsAppliquer(j, L, res) {
+    if (!res || !j || typeof j !== 'object') return null;
+    const { t, cats } = res, lang = (typeof UI === 'string' && TRAIT_TXT.pli[UI]) ? UI : 'fr', vus = { pli: [], rayure: [] };
+    // Règles fixes (Jérémie, 13/12/2026 : « un pli a une forme régulière ou du moins continue », puis « c'est un poil ») : un
+    // « pli » qui ondule, ou court et loin de tout bord, d'après les mesures du programme, compte comme un cheveu ou un poil
+    for (const c of cats) { const tr = t.traits.find(x => x.n === c.n); if (c.cat === 'pli' && tr && CallItTraits.pliPossible && !CallItTraits.pliPossible(tr)) c.cat = 'cheveu'; if (tr && vus[c.cat]) vus[c.cat].push(tr); }
+    const place = tr => ({ x: L[0] + tr.x * (L[3] - L[0]) / 100, y: L[4] + tr.y * (L[7] - L[4]) / 100, taille: Math.max(2, tr.l * (L[3] - L[0]) / 200) });
+    const ajoute = cat => vus[cat].forEach(tr => {
+      (j.defauts = Array.isArray(j.defauts) ? j.defauts : []).unshift(TRAIT_TXT[cat][lang]);
+      (j.zones = Array.isArray(j.zones) ? j.zones : []).unshift({ critere: 'surface', ...place(tr), quoi: TRAIT_TXT.court[cat], officielle: 1 });
+    });
+    if (vus.pli.length) {
+      if (['', 'aucun', 'doute'].includes(S2(j.plis))) j.plis = 'leger';
+      j.plis_recherche = (S2(j.plis_recherche) + ' ' + TRAIT_TXT.pli[lang] + '.').trim();
+      if (Array.isArray(j.defauts)) j.defauts = j.defauts.filter(d => !/(pli|crease|piega|pliegue|knick)[^.]*(vérifier|check|verific|prüfen)/i.test(S2(d))); // le « pli possible, à vérifier » est tranché
+      ajoute('pli');
+    }
+    if (vus.rayure.length) {
+      if (['', 'parfaite', 'usure_legere'].includes(S2(j.surface_niveau))) j.surface_niveau = vus.rayure.length > 1 ? 'rayures' : 'une_rayure';
+      ajoute('rayure');
+    }
+    // Un cheveu ou une poussière s'enlève : pas un défaut, mais on le dit (« essuie et reprends la photo »)
+    // Gardé aussi à part (place en % de la carte) pour l'avis du grader de l'écran (app.js, ctrGrader)
+    const poils = cats.filter(c => c.cat === 'cheveu').map(c => t.traits.find(x => x.n === c.n)).filter(Boolean);
+    if (poils.length) { (j.defauts = Array.isArray(j.defauts) ? j.defauts : []).push(TRAIT_TXT.cheveu[lang]); j.traits_poil = poils.map(tr => ({ x: tr.x, y: tr.y })); }
+    // Un doigt sur le bord n'est pas un défaut, mais cache cette partie : dit dans « caches » (« à vérifier » côté bords)
+    if (cats.some(c => c.cat === 'doigt') && !(Array.isArray(j.caches) && j.caches.some(c => /doigt|finger|dito|dedo|finger/i.test(S2(c))))) (j.caches = Array.isArray(j.caches) ? j.caches : []).push(TRAIT_TXT.doigt[lang]);
+    if (Array.isArray(j.zones)) j.zones = j.zones.slice(0, 8);
+    return { n: t.traits.length, cats: cats.map(c => c.n + ':' + c.cat), recalage: t.recalage };
   }
   /* Gros plans agrandis des moitiés haute et basse de la carte (dans ses contours). Sur la carte entière, l'IA rate souvent
      un pli léger d'une photo de groupe Facebook (environ 1 000 px) ; sur ces gros plans, elle le trouve (Gengar, 28/11/2026).
@@ -1490,7 +1547,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      (28/11/2026). Des contours déplacés de plus de 1,5 % (carte mal trouvée, corrigée) relancent la lecture. La langue n'entre
      pas dans la clé : les constats courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de
      l'analyse : les anciennes réponses ne reviennent plus. */
-  const LU_V = '2026-12-06-cumul-coins-bords', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
+  const LU_V = '2026-12-13-avis-grader', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
   async function cleLu(url, side, carte) {
     try {
       if (typeof url !== 'string' || !url.startsWith('data:') || !window.crypto || !crypto.subtle) return null;
@@ -1655,8 +1712,11 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         if (1 + nImg(extra) + 2 <= 18) extra.push(...halfZooms(im, L, side, 5500000 - f.url.length - poids(extra), f.k));
         const modele = gros.length ? BORDS_PROMPT.replace('"caches": [', GROS_CHAMP + '"caches": [') : BORDS_PROMPT;
         const plus = lum.length || gros.length, avant = plus && o && o.avant && typeof o.avant === 'object' ? '\n' + BORDS_AVANT(o.avant) : '';
+        const tp = o && o.ref ? traitsLancer(im, L, o.ref) : null;
         const j = await askClaude(iaAuth(), modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (G.n ? '\n' + BORDS_GROS(G.n) : '') + (o && o.carte ? '\n' + o.carte : '') + avant, 4096, f.url, extra);
-        const r = { j: psaPlafond(grosPhoto(zonesPhoto(j, f.box), f.box), side), lum: lum.length / 2, gros: G.n, carte: o && o.carte ? 1 : 0 };
+        zonesPhoto(j, f.box);
+        const tr2 = tp ? traitsAppliquer(j, L, await tp) : null;
+        const r = { j: psaPlafond(grosPhoto(j, f.box), side), lum: lum.length / 2, gros: G.n, carte: o && o.carte ? 1 : 0, ...(tr2 ? { traits: tr2 } : {}) };
         if (!plus) await garderLu(url, side, L, r, o && o.carte);
         return r;
       } catch (e) { return { err: iaError(e) }; }
