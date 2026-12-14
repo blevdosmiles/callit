@@ -207,7 +207,7 @@
   }
   // Deux vrais boutons côte à côte : eBay d'abord (lien partenaire signalé), puis les offres Cardmarket déjà filtrées
   function boutonsAchat(eb, cm, filtre, court) {
-    return `<div class="bl-go"><a class="bl-gb" href="${esc(eb.url)}" target="_blank" rel="noopener${eb.partner ? ' sponsored' : ''}"><b>${court ? 'eBay' : tr('Voir sur eBay')} ↗</b><span>${eb.partner ? tr('lien partenaire') : tr('Achat immédiat')}</span></a><a class="bl-gb" href="${esc(cm)}" target="_blank" rel="noopener"><b>${court ? 'Cardmarket' : tr('Offres Cardmarket')} ↗</b><span>${esc(filtre || tr('Toutes langues'))}</span></a></div>`;
+    return `<div class="bl-go"><a class="bl-gb" href="${esc(eb.url)}" target="_blank" rel="noopener${eb.partner ? ' sponsored' : ''}"><b class="bl-ebay">${window.EBAY_LOGO ? `<span class="ebay-marque">${EBAY_LOGO}</span>` : 'eBay'} ↗</b><span>${eb.partner ? tr('lien partenaire') : tr('Achat immédiat')}</span></a><a class="bl-gb" href="${esc(cm)}" target="_blank" rel="noopener"><b>${court ? 'Cardmarket' : tr('Offres Cardmarket')} ↗</b><span>${esc(filtre || tr('Toutes langues'))}</span></a></div>`;
   }
   // Partagé avec le Mode Live (live.js) : mêmes prix eBay par état, même courbe, mêmes boutons, même feu d'artifice
   window.CallItPrix = {
