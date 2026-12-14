@@ -1223,11 +1223,11 @@ button.line[aria-current="true"] { border-color: var(--ink); }
   /* Note et carte sur la nébuleuse (14/12/2026, Jérémie : la page était « fade et sans relief », puis « l'image pourrait
      prendre toute la hauteur, note maximale espérée à droite de la note, le remplissage de la nébuleuse pas très beau »).
      La nébuleuse couvre tout le bloc ; un léger voile en vignette garde les textes lisibles sans bande sombre. */
-  .ctr-hero { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 12px 10px 10px; border-radius: 18px; background: #0e0b1c; color: #f6f5f1; }
+  .ctr-hero { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: clamp(96px, 32vw, 136px) minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 12px 10px 10px; border-radius: 18px; background: #0e0b1c; color: #f6f5f1; }
   .ctr-hero-bg { display: block; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
   .ctr-hero-bg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(120% 90% at 30% 50%, rgba(8,6,18,0) 35%, rgba(8,6,18,.45) 100%), rgba(8,6,18,.18); }
   .ctr-hero .ctr-hero-img { align-self: stretch; display: flex; align-items: center; }
-  .ctr-hero .ctr-hero-img img { width: 136px; border-radius: 7px; box-shadow: 0 14px 30px rgba(0,0,0,.55), 0 2px 6px rgba(0,0,0,.4), 0 0 0 1px rgba(255,255,255,.1); }
+  .ctr-hero .ctr-hero-img img { width: 100%; border-radius: 7px; box-shadow: 0 14px 30px rgba(0,0,0,.55), 0 2px 6px rgba(0,0,0,.4), 0 0 0 1px rgba(255,255,255,.1); }
   .ctr-hero > div:not(.ctr-hero-bg) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 8px; align-items: center; text-shadow: 0 1px 3px rgba(0,0,0,.75); }
   .ctr-hero .ctr-big { display: contents; }
   .ctr-hero .ctr-big > b { grid-column: 1; grid-row: 1 / span 2; font-size: 60px; line-height: .9; color: #fff; }
@@ -1237,7 +1237,7 @@ button.line[aria-current="true"] { border-color: var(--ink); }
   .ctr-hero .ctr-etat b { display: inline-block; padding: 0 7px; margin: 0 2px; border-radius: 6px; background: rgba(8,6,18,.55); border: 1px solid rgba(255,255,255,.22); text-shadow: none; color: #6fe0a4; }
   .ctr-hero .ctr-etat.mid b { color: #ffc46b; } .ctr-hero .ctr-etat.loss b { color: #ff9b91; }
   .ctr-hero .ctr-corr-l { grid-column: 1 / -1; color: rgba(246,245,241,.9); }
-  .ctr-hero .btn { grid-column: 1 / -1; justify-self: start; white-space: nowrap; padding: 8px 12px; font-size: 14px; min-height: 0; background: rgba(8,6,18,.5); color: #fff; border-color: rgba(255,255,255,.45); text-shadow: none; backdrop-filter: blur(6px); }
+  .ctr-hero .btn { grid-column: 1 / -1; justify-self: start; max-width: 100%; white-space: nowrap; padding: 8px 12px; font-size: 14px; min-height: 0; background: rgba(8,6,18,.5); color: #fff; border-color: rgba(255,255,255,.45); text-shadow: none; backdrop-filter: blur(6px); }
 }
 .ctr-lns { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
 .ctr-ln { border-bottom: 1px solid var(--line); }
