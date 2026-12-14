@@ -77,9 +77,9 @@
   }
   // Recalage : la face redressée et l'officielle ne se superposent jamais au pixel (coins posés à la main à quelques px près,
   // bords coupés différemment) : on cherche le décalage de chaque coin, d'abord en gros (1/4), puis plus finement (1/2)
-  function recale(A, B) {
+  function recale(A, B, gros) { // gros : seulement le passage en gros (pour comparer plusieurs cadres de départ)
     const p = new Array(8).fill(0);
-    for (const [f, st0, st1, tours] of [[4, 16, 4, 2], [2, 2, 2, 1]]) {
+    for (const [f, st0, st1, tours] of gros ? [[4, 16, 4, 2]] : [[4, 16, 4, 2], [2, 2, 2, 1]]) {
       const ra = reduit(A, W, H, f), rb = reduit(B, W, H, f), gb = pente(rb.a, rb.w, rb.h);
       const x0 = Math.round(0.04 * ra.w), x1 = Math.round(0.96 * ra.w), y0 = Math.round(0.04 * ra.h), y1 = Math.round(0.96 * ra.h);
       const score = q => {
@@ -92,6 +92,7 @@
         for (const v of [p[i] - st, p[i] + st]) { const q = p.slice(); q[i] = v; const s = score(q); if (s < best[0]) best = [s, v]; }
         p[i] = best[1];
       }
+      p.score = score(p) / ((x1 - x0) * (y1 - y0) / 4); // écart restant, par point comparé
     }
     return p;
   }
@@ -101,7 +102,16 @@
      officielle chargée (CORS permis). Renvoie { traits: [{ n, x, y, l }] (x, y en % de la carte, l en % de sa largeur),
      planche: dataURL JPEG des paires photo | officielle, ou null s'il n'y a aucun trait }. */
   function chercher(photo, box, officielle) {
-    const P = gris(photo, box), O = gris(officielle, null), p = recale(P.g, O.g);
+    /* Le recalage part du cadre posé par le calage et peut rester coincé à côté (14/12/2026 : Gengar plié de l'appli, cadre
+       décalé d'un demi-pour-cent → bords pris pour 8 traits et pli manqué ; cadre rentré de 0,5 % → le pli seul). On essaie
+       donc le cadre tel quel, un peu rentré et un peu sorti, et on garde celui qui se superpose le mieux à l'officielle. */
+    const O = gris(officielle, null), b0 = box || [0, 0, photo.naturalWidth || photo.width, photo.naturalHeight || photo.height];
+    let P = null, p = null;
+    for (const k of [0, -0.005, 0.005, -0.01, 0.01]) {
+      const dx = k * b0[2], dy = k * b0[3], b = [b0[0] + dx, b0[1] + dy, b0[2] - 2 * dx, b0[3] - 2 * dy];
+      const Pk = gris(photo, b), pk = recale(Pk.g, O.g);
+      if (!p || pk.score < p.score) { P = Pk; p = pk; box = b; }
+    }
     // Recalage au bout de sa course : la photo ne se superpose pas à l'officielle (autre carte, carte mal redressée) → rien
     if (p.some(v => Math.abs(v) > 60)) return { traits: [], planche: null, recalage: p, rate: true };
     // L'image officielle n'a pas de fond (coins arrondis vides) et ses bords ne tombent jamais pile sur ceux de la photo : on
@@ -213,14 +223,16 @@ Regarde d'abord la forme du trait sur la photo (régulière ou ondulée, où il 
      officielle doit être agrandie vers l'extérieur à au moins 3 coins, donc la vraie carte dépasse ce que le calage a pris
      (photo rognée, ou cadre intérieur pris pour la carte). Sur des cartes entières, les coins rentrent ou restent en place
      (de 0 à +64) ; sur l'Umbreon rogné, ils sortent (largeur -28 à -46 aux 4 coins, hauteur -34 et -42 en haut).
-     Essai du 14/12 sur 59 photos (banc des langues + photos de groupe) : seul l'Umbreon est repéré. */
+     Essai du 14/12 sur 59 photos (banc des langues + photos de groupe), avant et après les 5 cadres de départ : seul
+     l'Umbreon est repéré. */
   const SORTIE = -15;
   function coupee(p) {
     if (!Array.isArray(p) || p.length !== 8) return false;
-    // Vers l'extérieur sur les deux axes : en largeur à 3 coins au moins, en hauteur à 2 au moins. Une carte en pochette fait
+    // Vers l'extérieur sur les deux axes : en largeur aux 4 coins, en hauteur à 2 au moins (3 coins en largeur : fausse alerte
+    // sur une carte thaïe entière en pochette). Une carte en pochette fait
     // souvent bouger seulement la hauteur (0 en largeur) : ce n'est pas une carte coupée (3 photos du banc des langues).
     const x = [p[0], -p[2], -p[4], p[6]], y = [p[1], p[3], -p[5], -p[7]];
-    return x.filter(v => v < SORTIE).length >= 3 && y.filter(v => v < SORTIE).length >= 2;
+    return x.filter(v => v < SORTIE).length >= 4 && y.filter(v => v < SORTIE).length >= 2;
   }
   window.CallItTraits = { chercher, QUESTION, mesures, ONDULE, pliPossible, coupee };
 })();

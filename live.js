@@ -1725,14 +1725,15 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         if (1 + nImg(extra) + 2 <= 18) extra.push(...halfZooms(im, L, side, 5500000 - f.url.length - poids(extra), f.k));
         const modele = gros.length ? BORDS_PROMPT.replace('"caches": [', GROS_CHAMP + '"caches": [') : BORDS_PROMPT;
         const plus = lum.length || gros.length, avant = plus && o && o.avant && typeof o.avant === 'object' ? '\n' + BORDS_AVANT(o.avant) : '';
-        // Carte coupée sur la photo (14/12/2026, Umbreon rogné dans sa bordure noté quand même) : repérée en posant l'image
-        // officielle sur la photo, AVANT de payer la lecture. Pas de note : on demande la carte entière.
-        const tc = o && o.ref ? await traitsChercher(im, L, o.ref) : null;
-        if (tc && CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) return { err: COUPEE_TXT[(typeof UI === 'string' && COUPEE_TXT[UI]) ? UI : 'fr'] };
-        const tp = tc ? traitsLancer(tc) : null;
+        // L'image officielle se pose sur la photo pendant la lecture (5 cadres de départ essayés, quelques secondes)
+        const tcP = o && o.ref ? traitsChercher(im, L, o.ref) : Promise.resolve(null);
+        const tp = tcP.then(tc => tc && !(CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) ? traitsLancer(tc) : null);
         const j = await askClaude(iaAuth(), modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (G.n ? '\n' + BORDS_GROS(G.n) : '') + (o && o.carte ? '\n' + o.carte : '') + avant, 4096, f.url, extra);
         zonesPhoto(j, f.box);
-        const tr2 = tp ? traitsAppliquer(j, L, await tp) : null;
+        // Carte coupée sur la photo (14/12/2026, Umbreon rogné dans sa bordure noté quand même) : pas de note, on demande la carte entière
+        const tc = await tcP;
+        if (tc && CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) return { err: COUPEE_TXT[(typeof UI === 'string' && COUPEE_TXT[UI]) ? UI : 'fr'] };
+        const tr2 = traitsAppliquer(j, L, await tp);
         const r = { j: psaPlafond(grosPhoto(j, f.box), side), lum: lum.length / 2, gros: G.n, carte: o && o.carte ? 1 : 0, ...(tr2 ? { traits: tr2 } : {}) };
         if (!plus) await garderLu(url, side, L, r, o && o.carte);
         return r;
