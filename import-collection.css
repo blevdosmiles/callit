@@ -61,24 +61,23 @@ html[data-theme="dark"] .ic-att, body.dark .ic-att { color: #f0b35a; }
 .ic-oups .ic-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 
 .ic-appli { margin-bottom: 12px; }
-/* Écran de vérification : les cartes en images, distribuées une à une, puis les scellés (14/12/2026) */
-.ic-cartes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; perspective: 900px; }
+/* Écran de vérification : les cartes en images, posées une à une, puis les scellés (14/12/2026) */
+.ic-cartes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; }
 @media (min-width: 600px) { .ic-cartes { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (min-width: 960px) { .ic-cartes { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
 .ic-c { position: relative; }
-.ic-k { display: block; position: relative; transform-style: preserve-3d; }
-.ic-f { display: block; position: relative; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.ic-k { display: block; position: relative; }
+.ic-f { display: block; position: relative; }
 .ic-f .cimg { border-radius: 6px; overflow: hidden; box-shadow: 0 2px 6px rgba(0, 0, 0, .18); }
-.ic-dos { position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 245 / 342; border-radius: 6px; transform: rotateY(180deg); backface-visibility: hidden; -webkit-backface-visibility: hidden;
-  background: radial-gradient(120% 80% at 30% 20%, #2f5d8a 0%, #1b2f4f 55%, #121a2c 100%); box-shadow: inset 0 0 0 3px #d9dde3, inset 0 0 0 5px #1b2f4f, inset 0 0 0 6px rgba(255, 255, 255, .35); }
 .ic-q { position: absolute; bottom: 5px; right: 5px; font: 600 10px/1 var(--font, inherit); background: rgba(0, 0, 0, .72); color: #fff; border-radius: 999px; padding: 3px 5px; }
 .ic-px { display: block; text-align: center; font-size: 12px; color: var(--muted); margin-top: 4px; min-height: 1em; }
 .ic-plus { text-align: center; margin-top: 10px; }
+.ic-sd { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
 .ic-s .ic-st { width: 72px; height: 60px; flex: none; }
-.ic-anim .ic-k { animation: icDonne .6s cubic-bezier(.2, .8, .25, 1) both paused; animation-delay: calc(var(--i) * 55ms); }
-.ic-anim.ic-go .ic-k, .ic-anim.ic-go .ic-s { animation-play-state: running; }
-@keyframes icDonne { from { transform: translate3d(0, 28px, 0) rotateY(180deg) rotateZ(-5deg) scale(.92); } 60% { transform: translate3d(0, -4px, 0) rotateY(10deg) rotateZ(0) scale(1.02); } to { transform: none; } }
+.ic-anim .ic-c { animation: icDonne .42s cubic-bezier(.2, .8, .25, 1) both paused; animation-delay: calc(var(--i) * 55ms); }
+.ic-anim.ic-go .ic-c, .ic-anim.ic-go .ic-s { animation-play-state: running; }
+@keyframes icDonne { from { transform: translate3d(0, 18px, 0) scale(0); } 70% { transform: translate3d(0, -2px, 0) scale(1.04); } to { transform: none; } }
 .ic-anim .ic-s { animation: icGlisse .5s cubic-bezier(.2, .8, .25, 1) both paused; animation-delay: calc(var(--i) * 55ms + 150ms); }
 @keyframes icGlisse { from { transform: translate3d(110%, 0, 0); } to { transform: none; } }
 .ic-anim .ic-bloc:has(.ic-s) { overflow: hidden; }
-@media (prefers-reduced-motion: reduce) { .ic-anim .ic-k, .ic-anim .ic-s { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ic-anim .ic-c, .ic-anim .ic-s { animation: none; } }

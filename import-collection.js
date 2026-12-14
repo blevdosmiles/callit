@@ -508,16 +508,16 @@
     const r = E.res, xs = retenues(), n = nbCartes(xs), total = E.lignes.length, v = valeur(xs);
     const pct = total ? Math.round(100 * (r.ok.length + r.doute.length + r.produits.length) / total) : 0;
     /* 14/12/2026, Jérémie : « c'est pas très beau, faudrait une animation et montrer les cartes et scellés ».
-       Les cartes reconnues en images, les plus chères d'abord, distribuées une à une (elles arrivent de dos et se
-       retournent) ; les scellés avec leur photo glissent ensuite. Animation jouée une seule fois, à l'arrivée sur l'écran. */
+       Les cartes reconnues en images, les plus chères d'abord, posées une à une (sans dos de carte : « vraiment pas
+       beau », 14/12) ; les scellés avec leur photo, triés par valeur, glissent ensuite. Animation jouée une seule fois, à l'arrivée sur l'écran. */
     const triees = xs.map(x => [x, valeurUn(x)]).sort((a, b) => b[1] - a[1]);
     const maxC = E.toutes ? triees.length : 24;
     const cartes = triees.length ? `<h2 class="ic-h">${e(T('Tes cartes'))} <span class="sub">${e(T('les plus chères d’abord'))}</span></h2>
-      <div class="ic-cartes">${triees.slice(0, maxC).map(([x, u], k) => `<div class="ic-c" style="--i:${Math.min(k, 23)}" title="${e(cardName(x.choix) + ' · ' + setName(x.choix.set) + ' · ' + numLabel(x.choix))}"><span class="ic-k"><span class="ic-f">${cimg(x.choix, { lang: langueX(x), eager: k < 24 })}${(x.l.qte || 1) > 1 ? `<b class="ic-q">${e((x.l.qte || 1) + '×')}</b>` : ''}</span><span class="ic-dos" aria-hidden="true"></span></span>${u >= 0.5 ? `<span class="ic-px num">${e(moneyR(u, userCur()))}</span>` : ''}</div>`).join('')}</div>
+      <div class="ic-cartes">${triees.slice(0, maxC).map(([x, u], k) => `<div class="ic-c" style="--i:${Math.min(k, 23)}" title="${e(cardName(x.choix) + ' · ' + setName(x.choix.set) + ' · ' + numLabel(x.choix))}"><span class="ic-k"><span class="ic-f">${cimg(x.choix, { lang: langueX(x), eager: k < 24 })}${(x.l.qte || 1) > 1 ? `<b class="ic-q">${e((x.l.qte || 1) + '×')}</b>` : ''}</span></span>${u >= 0.5 ? `<span class="ic-px num">${e(moneyR(u, userCur()))}</span>` : ''}</div>`).join('')}</div>
       ${triees.length > maxC ? `<div class="ic-plus"><button type="button" class="lien" data-ic="toutes">${e(T('Tout voir'))}</button></div>` : ''}` : '';
     const nAnim = Math.min(triees.length, maxC, 24);
     const prods = r.produits.length ? `<h2 class="ic-h">${e(T('Produits scellés'))} <span class="sub">${e(T('ils vont dans Mes scellés'))}</span></h2>
-      <div class="ic-bloc">${r.produits.map((x, k) => `<div class="ic-l ic-s" style="--i:${nAnim + k}"><span class="thumb seal ic-st">${typeof sealPic === 'function' ? sealPic(x.p, 26) : ''}</span><span class="ic-t"><b>${e(x.p.name)}</b><span class="sub">${e([x.p.catFr, x.l.set].filter(Boolean).join(' · '))}</span></span><span class="sub">${e((x.l.qte || 1) + ' ×')}</span></div>`).join('')}</div>` : '';
+      <div class="ic-bloc">${r.produits.map(x => [x, typeof sPrice === 'function' ? sPrice(x.p) || 0 : 0]).sort((a, b) => b[1] * (b[0].l.qte || 1) - a[1] * (a[0].l.qte || 1)).map(([x, pu], k) => `<div class="ic-l ic-s" style="--i:${nAnim + k}"><span class="thumb seal ic-st">${typeof sealPic === 'function' ? sealPic(x.p, 26) : ''}</span><span class="ic-t"><b>${e(x.p.name)}</b><span class="sub">${e([x.p.catFr, x.l.set].filter(Boolean).join(' · '))}</span></span><span class="ic-sd"><span class="sub">${e((x.l.qte || 1) + ' ×')}</span>${pu ? `<span class="sub num">${e(eur(pu))}</span>` : ''}</span></div>`).join('')}</div>` : '';
     const doute = r.doute.length ? `<h2 class="ic-h">${e(T('À vérifier'))} <span class="sub">${e(T('la plus probable est choisie, touche une autre pour changer'))}</span></h2>
       <div class="ic-bloc">${r.doute.slice(0, E.tout ? 400 : 12).map((x, i) => { const cs = [x.c].concat(x.autres); return `<div class="ic-l ic-col"><div class="ic-t"><b>${e(x.l.nom)}${x.l.num ? ' · ' + e(x.l.num) : ''}${x.l.set ? ' · ' + e(x.l.set) : ''}</b><span class="sub">${e(T('Laquelle as-tu ?'))} ${e(setName(x.choix.set))} · ${e(numLabel(x.choix))}</span></div><div class="ic-props">${cs.map((c, j) => vignette(c, c === x.choix, r.doute.indexOf(x), j)).join('')}<button type="button" class="ic-prop ic-aucune${x.choix ? '' : ' on'}" data-ic="aucune" data-i="${r.doute.indexOf(x)}" aria-pressed="${!x.choix}">${e(T('Aucune'))}</button></div></div>`; }).join('')}
       ${r.doute.length > 12 && !E.tout ? `<div class="ic-l"><button type="button" class="lien" data-ic="tout">${e(T('Voir les {0} cartes à vérifier', r.doute.length))}</button></div>` : ''}</div>` : '';
@@ -561,7 +561,7 @@
     const corps = E.etape === 'nom' ? vueNom() : E.etape === 'verif' ? vueVerif() : E.etape === 'ranger' ? vueRanger() : vueSource();
     return `<div class="top">${retour ? backBtn(retour) : `<button class="iconbtn" data-ic="precedent" data-back aria-label="${e(T('Retour'))}">${icon('back')}</button>`}<h1 class="title">${e(titre)}</h1></div>${corps}`;
   }
-  /* Les cartes attendent face cachée que leurs images soient prêtes (700 ms au plus), puis se retournent une à une :
+  /* Les cartes attendent, pas encore posées, que leurs images soient prêtes (700 ms au plus), puis se retournent une à une :
      sans ça, les premières se retournaient sur un cadre vide pendant le chargement. */
   function distribuer() {
     const z = document.querySelector('.ic-anim'); if (!z) return;
