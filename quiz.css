@@ -233,8 +233,8 @@ details.qz-recap .qz-fiche { background: var(--soft); margin: 0 0 12px; }
 #app.qz-in .qz-q .qz-bas { animation-delay: .07s; }
 /* Passage à la question suivante : la carte finit son tour (quart de tour commencé dans suivante()) */
 .qz-q .qz-scene { perspective: 900px; }
-#app.qz-in.qz-flip .qz-q .qz-cadre { animation: qz-tourne .26s cubic-bezier(.1, .5, .3, 1) both; }
-@keyframes qz-tourne { from { transform: rotateY(-90deg); } to { transform: none; } }
+#app.qz-in.qz-flip .qz-q .qz-cadre { animation: qz-tourne .36s cubic-bezier(0, .55, .45, 1) both; }
+@keyframes qz-tourne { from { transform: rotateY(-90deg); } to { transform: rotateY(0deg); } }
 #app.qz-in > *:not(.top):not(.tabs):nth-child(3) { animation-delay: .04s; }
 #app.qz-in > *:not(.top):not(.tabs):nth-child(4) { animation-delay: .08s; }
 @keyframes qz-glisse { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }

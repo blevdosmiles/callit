@@ -7748,11 +7748,22 @@ const calmMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-mo
 })();
 let vtFrom = null;
 let vtRetour = null; // 13/12/2026 : la carte touchée (vignette + prix) qui grandit vers la fiche, et revient au retour
+// Le navigateur remettait la position de la liste sur la fiche encore affichée au moment du retour (la fiche sautait
+// avant de partir, 14/12/2026) : entre une carte ouverte depuis une liste et son retour, c'est l'appli qui place la liste
+const vtDefile = m => { try { history.scrollRestoration = m; } catch (x) {} };
 document.addEventListener('click', e => {
   const t = e.target.closest && e.target.closest('a[href^="#/carte/"]');
   const im = t && !e.target.closest('.heart') ? t.querySelector('.cimg') : null;
-  vtFrom = im ? { im, px: t.querySelector('.px .num, .px b, .price, .tprice'), href: t.getAttribute('href') } : null;
+  vtFrom = im ? { im, px: t.querySelector('.px .num, .px b, .price, .tprice'), href: t.getAttribute('href'), y: window.scrollY } : null;
+  if (im) vtDefile('manual'); // posé sur la page de la liste, avant de la quitter : le navigateur ne la replacera pas au retour
 }, true);
+// Dès que le doigt se pose sur une carte d'une liste, la grande image de sa fiche commence à charger : la carte peut s'envoler
+// plus tôt vers la fiche (14/12/2026, « à-coup au début » relevé par Jérémie)
+document.addEventListener('pointerdown', e => {
+  const im = e.target.closest && e.target.closest('a[href^="#/carte/"] .cimg img[data-key]'); if (!im || im.dataset.pre) return;
+  im.dataset.pre = '1'; const c = BYKEY.get(im.dataset.key); if (!c) return;
+  try { const pre = new Image(); pre.decoding = 'async'; pre.src = imgSrc(c, im.dataset.lang, 'high'); } catch (x) {}
+}, { capture: true, passive: true });
 /* Onglets de la fiche (audit des animations, 13/12/2026) : l'ancien contenu part sur le côté pendant que le nouveau arrive,
    d'un seul mouvement, dans le sens de l'onglet touché ; rien en transparence. Réglage « moins d'animations » : changement direct. */
 function ficheTabGlisse(de, vers) {
@@ -7777,41 +7788,47 @@ window.addEventListener('hashchange', () => {
   if (r === '#/centrage' && r !== lastRoute) CTR.mode = 'mesurer'; // « Mesurer le centrage » ; #/analyse pose 'analyser' dans render()
   const changed = r !== lastRoute;
   const go = () => { render(); if (r !== lastRoute) { window.scrollTo(0, 0); lastRoute = r; } };
-  const from = vtFrom; vtFrom = null;
+  const from = vtFrom; vtFrom = null; const yListe = from ? from.y : 0;
   const nomme = (el, n) => { if (el) el.style.viewTransitionName = n; return el; };
   // Carte de la fiche : la carte 3D sur la nébuleuse quand elle est posée (fiche-3d.js), sinon l'image simple
   const ficheEls = () => [document.querySelector('.fiche-img.f3d-on .f3d-cible') || document.querySelector('.fiche-img .cimg'), document.querySelector('.fc-price .fc-v')];
   // Attend que la fiche ait sa carte 3D (0,3 s au plus) : la carte qui vole tombe à sa vraie place, sans saut à l'arrivée
   const ficheProte = () => new Promise(res => { const t0 = performance.now(); const t = () => { if (document.querySelector('.fiche-img.f3d-on') || performance.now() - t0 > 300 || !document.querySelector('.fiche-img')) res(); else setTimeout(t, 16); }; t(); });
-  const visible = el => { if (!el) return false; const b = el.getBoundingClientRect(); return b.bottom > 0 && b.top < innerHeight && b.width > 0; };
+  // La carte ne revient à sa place que si cette place est entièrement visible (ni sous la barre du bas, ni sous l'en-tête) :
+  // sinon elle part avec la fiche, au lieu de filer vers le bas de l'écran (14/12/2026, Jérémie)
+  const visible = el => { if (!el) return false; const b = el.getBoundingClientRect(), bas = document.querySelector('.tabs'), lim = bas && bas.offsetParent ? bas.getBoundingClientRect().top : innerHeight; return b.width > 0 && b.top >= 48 && b.bottom <= lim - 4; };
+  // Image de la carte posée à plat à la place de la carte 3D (une vraie image décodée, nette) : c'est elle qui vole
+  const aPlat = f => { const im3 = f && f.classList.contains('f3d-cible') && document.querySelector('.fiche-img .f3d-f img'); if (!im3) return null;
+    const plat = im3.cloneNode(); Object.assign(plat.style, { width: '100%', height: '100%', objectFit: 'cover', borderRadius: '11px', display: 'block' }); f.appendChild(plat); return plat; };
+  const decode = im => im && im.decode ? Promise.race([im.decode().catch(() => {}), new Promise(r2 => setTimeout(r2, 120))]) : Promise.resolve();
   const peut = document.startViewTransition && !calmMotion();
   if (peut && from && document.body.contains(from.im) && r.startsWith('#/carte/')) {
     // Aller : la vignette touchée grandit jusqu'à la grande image, son prix glisse jusqu'à la cote
     nomme(from.im, 'carte'); nomme(from.px, 'cote');
     document.documentElement.classList.add('vt-fiche'); document.documentElement.dataset.vtSens = 'd';
-    const vt = document.startViewTransition(() => { nomme(from.im, ''); nomme(from.px, ''); go(); return ficheProte().then(() => { const [f, v] = ficheEls(); nomme(f, 'carte'); if (from.px) nomme(v, 'cote'); }); });
-    vt.finished.finally(() => { ficheEls().forEach(el => nomme(el, '')); document.documentElement.classList.remove('vt-fiche'); delete document.documentElement.dataset.vtSens; });
-    vtRetour = { href: from.href, liste: lastRoute };
+    let plat = null;
+    const vt = document.startViewTransition(() => { nomme(from.im, ''); nomme(from.px, ''); go(); return ficheProte().then(() => { const [f, v] = ficheEls(); nomme(f, 'carte'); if (from.px) nomme(v, 'cote');
+      plat = aPlat(f); if (plat) { document.documentElement.classList.add('vt-net'); return decode(plat); } }); });
+    vt.finished.finally(() => { ficheEls().forEach(el => nomme(el, '')); if (plat) plat.remove(); document.documentElement.classList.remove('vt-fiche', 'vt-net'); delete document.documentElement.dataset.vtSens; });
+    vtRetour = { href: from.href, liste: lastRoute, y: yListe }; vtDefile('manual');
   } else if (peut && vtRetour && r === vtRetour.liste && document.querySelector('.fiche-img .cimg')) {
     // Retour : la grande image redescend à sa place dans la liste, si la ligne est à l'écran
-    const back = vtRetour; vtRetour = null; const [f, v] = ficheEls();
+    const back = vtRetour; vtRetour = null; vtDefile('auto'); const [f, v] = ficheEls();
     // Carte 3D : on pose son image à plat à la même place (une vraie image déjà décodée), c'est elle qui redescend dans la liste
-    const im3 = f && f.classList.contains('f3d-cible') && document.querySelector('.fiche-img .f3d-f img');
-    let plat = null;
-    if (im3) { plat = im3.cloneNode(); Object.assign(plat.style, { width: '100%', height: '100%', objectFit: 'cover', borderRadius: '11px', display: 'block' }); f.appendChild(plat); }
+    const plat = aPlat(f);
     const lancer = () => {
       nomme(f, 'carte'); nomme(v, 'cote'); document.documentElement.classList.add('vt-fiche'); document.documentElement.dataset.vtSens = 'g';
       let cible = [];
       const vt = document.startViewTransition(() => {
-        nomme(f, ''); nomme(v, ''); go();
+        nomme(f, ''); nomme(v, ''); go(); if (back.y) window.scrollTo(0, back.y); // la liste revient où on l'avait laissée
         const a = [...document.querySelectorAll('a[href^="#/carte/"]')].find(x => x.getAttribute('href') === back.href), im = a && a.querySelector('.cimg');
-        if (visible(im)) { cible = [nomme(im, 'carte'), nomme(a.querySelector('.px .num, .px b, .price, .tprice'), 'cote')]; }
+        if (visible(im)) { cible = [nomme(im, 'carte'), nomme(a.querySelector('.px .num, .px b, .price, .tprice'), 'cote')]; } else document.documentElement.classList.add('vt-seul');
       });
-      vt.finished.finally(() => { cible.forEach(el => nomme(el, '')); document.documentElement.classList.remove('vt-fiche'); delete document.documentElement.dataset.vtSens; });
+      vt.finished.finally(() => { cible.forEach(el => nomme(el, '')); document.documentElement.classList.remove('vt-fiche', 'vt-seul'); delete document.documentElement.dataset.vtSens; });
     };
-    if (plat && plat.decode) Promise.race([plat.decode().catch(() => {}), new Promise(r2 => setTimeout(r2, 120))]).then(lancer); else lancer();
+    if (plat) decode(plat).then(lancer); else lancer();
   } else {
-    if (!r.startsWith('#/carte/')) vtRetour = null;
+    if (!r.startsWith('#/carte/') && vtRetour) { vtRetour = null; vtDefile('auto'); }
     // Changement d'écran (audit des animations, 13/12/2026) : plus de page entière en fondu (cartes vues en transparence, image
     // vide au milieu, flash clair avant les écrans sombres). Le nouvel écran glisse par-dessus l'ancien, sans transparence :
     // barre du bas = dans le sens de l'onglet, sinon de la droite (et de la gauche pour « Retour »). Sans ça : petit glissé vertical.
