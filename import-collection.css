@@ -95,3 +95,4 @@ button.ic-app:active { background: var(--soft); }
 .ic-etapes li::before { content: counter(ic); flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--gain, #0a7a44); color: #fff; font: 600 12px/22px var(--font, inherit); text-align: center; transform: translateY(-1px); }
 .ic-action { display: flex; flex-direction: column; gap: 10px; padding-top: 2px; }
 .pad.ic textarea.ic-colle { font-family: inherit; }
+@media (min-width: 760px) { .ic-guide, .ic-h1, .ic-h1 + .ic-bloc, .ic-h1 + .ic-bloc + .ic-note { max-width: 640px; } }
