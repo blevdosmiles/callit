@@ -3019,7 +3019,7 @@
 "Offres Cardmarket en {0}": "Cardmarket offers in {0}",
 "Offres Cardmarket · {0} ou mieux": "Cardmarket offers · {0} or better",
 "Offres eBay": "eBay offers",
-"Offres eBay puis Cardmarket, liens partenaires.": "eBay then Cardmarket offers, partner links.",
+"Offres eBay (lien partenaire) puis Cardmarket.": "eBay offers (partner link), then Cardmarket.",
 "Ok, ça commence bien.": "OK, off to a good start.",
 "On adapte l'appli. Tu pourras changer à tout moment.": "We'll adapt the app. You can change this at any time.",
 "On affiche tous les sites et toutes les boutiques, qu’ils nous paient ou non, et jamais dans l’ordre de la commission.": "We show every site and every shop, whether they pay us or not, and never ordered by commission.",
@@ -5938,5 +5938,7 @@
 "✦ Lire avec l’IA": "✦ Read with AI",
 "✦ Lot avec l’IA": "✦ Lot with AI",
 "✦ Pré-gradation": "✦ Pre-grading",
-"✦ Pré-gradation (autre face)": "✦ Pre-grading (other side)"
+"✦ Pré-gradation (autre face)": "✦ Pre-grading (other side)",
+"Classeur illustré {0}": "Illustrated {0} binder",
+"Pour ta plus belle carte": "For your best card"
 }
