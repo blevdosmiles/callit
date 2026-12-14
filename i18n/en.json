@@ -5768,7 +5768,6 @@
 "En brut, elle vaut environ {0} (cote CallIt!).": "Raw, it is worth about {0} (CallIt! value).",
 "Gradée : {0}.": "Graded: {0}.",
 "PSA {0} environ {1} ({2} annonces)": "PSA {0} about {1} ({2} listings)",
-"Gradation et envoi : environ {0}.": "Grading and shipping: about {0}.",
 "Pas assez d’annonces gradées PSA {0} pour trancher.": "Not enough PSA {0} listings to decide.",
 "ça vaut le coup, même en PSA {0} elle vaudrait environ {1} de plus qu’en brut.": "worth it, even at PSA {0} it would be worth about {1} more than raw.",
 "à tenter seulement pour un PSA {0} (environ {1} de plus), en PSA {2} tu y perds.": "only worth trying for a PSA {0} (about {1} more), at PSA {2} you lose money.",
@@ -5777,5 +5776,6 @@
 "Verdict": "Verdict",
 "Prix demandés sur eBay en ce moment, pas des ventes.": "Current eBay asking prices, not sales.",
 "Lampe ou gros plans, pour confirmer": "Lamp or close-ups, to confirm",
-"Avis CallIt! :": "CallIt! view:"
+"Avis CallIt! :": "CallIt! view:",
+"Gradation PSA et envoi : environ {0} (selon la valeur de la carte, retour en plus).": "PSA grading and shipping: about {0} (depends on the card's value, return extra)."
 }

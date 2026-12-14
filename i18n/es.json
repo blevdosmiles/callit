@@ -5768,7 +5768,6 @@
 "En brut, elle vaut environ {0} (cote CallIt!).": "En raw, vale unos {0} (cotización CallIt!).",
 "Gradée : {0}.": "Gradeada: {0}.",
 "PSA {0} environ {1} ({2} annonces)": "PSA {0} unos {1} ({2} anuncios)",
-"Gradation et envoi : environ {0}.": "Gradeo y envío: unos {0}.",
 "Pas assez d’annonces gradées PSA {0} pour trancher.": "No hay suficientes anuncios PSA {0} para decidir.",
 "ça vaut le coup, même en PSA {0} elle vaudrait environ {1} de plus qu’en brut.": "vale la pena, incluso en PSA {0} valdría unos {1} más que en raw.",
 "à tenter seulement pour un PSA {0} (environ {1} de plus), en PSA {2} tu y perds.": "solo vale la pena para un PSA {0} (unos {1} más), en PSA {2} pierdes.",
@@ -5777,5 +5776,6 @@
 "Verdict": "Veredicto",
 "Prix demandés sur eBay en ce moment, pas des ventes.": "Precios pedidos ahora en eBay, no ventas.",
 "Lampe ou gros plans, pour confirmer": "Lámpara o primeros planos, para confirmar",
-"Avis CallIt! :": "Opinión CallIt!:"
+"Avis CallIt! :": "Opinión CallIt!:",
+"Gradation PSA et envoi : environ {0} (selon la valeur de la carte, retour en plus).": "Gradeo PSA y envío: unos {0} (según el valor de la carta, vuelta aparte)."
 }

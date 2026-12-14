@@ -1890,7 +1890,7 @@ function ctrIa() {
   const same = N.hi >= 10 && !N.bl ? F('Même note chez toutes les sociétés, sauf Beckett (BGS) où un 10 PSA correspond à un 9,5.') : F('Même note chez toutes les sociétés : PSA, BGS, CGC, TAG, PCA, CCC, Collect Aura et GRAAD.');
   const sub = `${N.bl ? F('Black Label possible chez Beckett (BGS)') + ', ' : ''}${N.lo < N.hi ? F('plutôt {0} à {1}', N.lo, N.hi) + ', ' : ''}${F(N.by === 'etat' ? N.lim : N.by === 'ctr' ? 'limitée par le centrage' : N.by === 'face' ? 'une seule face vue' : 'centrage seul : coins, bords et surface pas lus')}`;
   return `<div class="ctr-full"><b style="font-size:var(--t-m)">${F('Analyse complète')}</b>
-  <div class="ctr-hero"><button type="button" class="ctr-hero-img" data-act="ctrcarte" aria-label="${F('Agrandir')}"><img src="${esc(ctrSrc(CTR.img))}" alt=""></button><div><div class="small">${F('Note maximale espérée')}</div><div class="ctr-big"><b>${N.hi}</b><span class="small">${sub}</span></div>${cc ? `<span class="ctr-etat ${ccl}">${F('État')} <b>${cc}</b> ${ctrEtatNom(ce, UI === 'en' ? 'en' : UI === 'fr' ? 'fr' : 'x', F)}</span>` : ''}${ctrCorrHero(N)}</div></div>
+  <div class="ctr-hero"><div class="ctr-hero-bg" aria-hidden="true"></div><button type="button" class="ctr-hero-img" data-act="ctrcarte" aria-label="${F('Agrandir')}"><img src="${esc(ctrSrc(CTR.img))}" alt=""></button><div><div class="small">${F('Note maximale espérée')}</div><div class="ctr-big"><b>${N.hi}</b><span class="small">${sub}</span></div>${cc ? `<span class="ctr-etat ${ccl}">${F('État')} <b>${cc}</b> ${ctrEtatNom(ce, UI === 'en' ? 'en' : UI === 'fr' ? 'fr' : 'x', F)}</span>` : ''}${ctrCorrHero(N)}</div></div>
   ${ctrGrader(N, fx)}
   ${ctr3d()}
   <div class="ctr-lns">${rows}</div>
@@ -1949,13 +1949,17 @@ function ctrPrixGrader(N) {
   const brut = liste.length ? liste.reduce((a, b) => a + b, 0) / liste.length : price(c);
   if (brut == null) return '';
   const gr = g => { const o = d && ((d.psa || {})[g] || {}).moy != null ? { p: e(d.psa[g].moy), n: d.psa[g].n } : d && (((d.notes || {}).PSA || {})[g] || {}).med != null ? { p: e(d.notes.PSA[g].med), n: d.notes.PSA[g].n } : null; return o && o.p != null ? o : null; };
-  const lo = Math.max(1, Math.round(N.lo)), hi = Math.max(lo, Math.round(N.hi)), fee = gradeFee(brut), frais = fee ? fee.fee + GRADE_SHIP : null;
+  // Frais de PSA (on compare des prix PSA) : PSA facture selon la valeur déclarée, c.-à-d. le prix de la carte une fois notée
+  // (palier de GRADE_CO, 13/12/2026 : avant, la société la moins chère et la valeur brute, ~22 € « trop peu » pour Jérémie)
+  const psaCo = GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], fraisDe = v => { const f = psaCo ? gradeTier(psaCo, v) : null; return f == null ? null : f + GRADE_SHIP; };
+  const lo = Math.max(1, Math.round(N.lo)), hi = Math.max(lo, Math.round(N.hi));
   const ph = [liste.length ? F('En brut, elle vaut environ {0} (moyenne des {1} annonces les moins chères sur eBay).', eur(brut), liste.length) : F('En brut, elle vaut environ {0} (cote CallIt!).', eur(brut))];
   const notes = [...new Set([lo, hi])].map(g => ({ g, o: gr(g) }));
   const vus = notes.filter(x => x.o);
   if (vus.length) ph.push(F('Gradée : {0}.', vus.map(x => F('PSA {0} environ {1} ({2} annonces)', x.g, eur(x.o.p), x.o.n)).join(', ')));
-  if (frais) ph.push(F('Gradation et envoi : environ {0}.', eur(frais)));
-  const gain = x => x && x.o && frais != null ? x.o.p - frais - brut : null, gLo = gain(notes[0]), gHi = gain(notes[notes.length - 1]);
+  const fr = vus.length ? fraisDe(vus[vus.length - 1].o.p) : fraisDe(brut);
+  if (fr != null) ph.push(F('Gradation PSA et envoi : environ {0} (selon la valeur de la carte, retour en plus).', eur(fr)));
+  const gain = x => { const f = x && x.o ? fraisDe(x.o.p) : null; return f != null ? x.o.p - f - brut : null; }, gLo = gain(notes[0]), gHi = gain(notes[notes.length - 1]);
   let verdict;
   if (gHi == null) verdict = F('Pas assez d’annonces gradées PSA {0} pour trancher.', hi);
   else if (gLo != null && gLo > 0) verdict = F('ça vaut le coup, même en PSA {0} elle vaudrait environ {1} de plus qu’en brut.', lo, eur(gLo));
@@ -1988,6 +1992,13 @@ function ctr3d() {
   const t = F('Clique ou fais glisser pour la retourner, reste appuyé pour zoomer et inspecter'); // loupe : loupe-carte.js (13/12/2026)
   return `<div class="ctr-3dw"><div class="ctr-vit" aria-label="${esc(t)}"></div><div class="small">${t}</div></div>`;
 }
+/* Sur téléphone, la note et la petite carte sont posées sur la nébuleuse de l'Analyse, aux couleurs de la carte (14/12/2026,
+   Jérémie : « on met pas l'image dans la nébuleuse ? », la page lui semblait « fade et sans relief »). Rien ne bouge de place. */
+new MutationObserver(() => {
+  const bg = document.querySelector('.ctr-hero-bg:empty'); if (!bg || !window.CallItAttente || !CallItAttente.nebuleuse || matchMedia('(min-width: 900px)').matches) return;
+  bg.appendChild(document.createElement('i')); // plus « vide » : une seule nébuleuse par rendu
+  CallItAttente.nebuleuse(bg.parentNode, bg, CTR.img ? ctrSrc(CTR.img) : null, () => bg.isConnected);
+}).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
 new MutationObserver(() => {
   const h = document.querySelector('.ctr-vit:empty'); if (!h || !window.CallItAttente || !matchMedia('(min-width: 900px)').matches) return;
   CallItAttente.vitrine(h, { faces: ctrFacesVues(), devant: 'recto' });

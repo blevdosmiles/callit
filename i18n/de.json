@@ -5768,7 +5768,6 @@
 "En brut, elle vaut environ {0} (cote CallIt!).": "Raw ist sie etwa {0} wert (CallIt!-Wert).",
 "Gradée : {0}.": "Gegradet: {0}.",
 "PSA {0} environ {1} ({2} annonces)": "PSA {0} etwa {1} ({2} Angebote)",
-"Gradation et envoi : environ {0}.": "Grading und Versand: etwa {0}.",
 "Pas assez d’annonces gradées PSA {0} pour trancher.": "Nicht genug PSA-{0}-Angebote für eine Entscheidung.",
 "ça vaut le coup, même en PSA {0} elle vaudrait environ {1} de plus qu’en brut.": "lohnt sich, selbst mit PSA {0} wäre sie etwa {1} mehr wert als raw.",
 "à tenter seulement pour un PSA {0} (environ {1} de plus), en PSA {2} tu y perds.": "nur für ein PSA {0} einen Versuch wert (etwa {1} mehr), bei PSA {2} verlierst du.",
@@ -5777,5 +5776,6 @@
 "Verdict": "Fazit",
 "Prix demandés sur eBay en ce moment, pas des ventes.": "Aktuelle eBay-Angebotspreise, keine Verkäufe.",
 "Lampe ou gros plans, pour confirmer": "Lampe oder Nahaufnahmen, zur Bestätigung",
-"Avis CallIt! :": "CallIt!-Einschätzung:"
+"Avis CallIt! :": "CallIt!-Einschätzung:",
+"Gradation PSA et envoi : environ {0} (selon la valeur de la carte, retour en plus).": "PSA-Grading und Versand: etwa {0} (je nach Kartenwert, Rückversand extra)."
 }
