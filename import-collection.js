@@ -236,7 +236,12 @@
     // set reconnu, numéro absent ou différent : par le nom exact, dans le set puis ses sets frères (Classic Collection…), puis le nom approché
     if (l.nom && paliers.length) {
       const sets = paliers[0], dans = sets.flatMap(s => ix.parSet.get(s) || []), fr = freres(sets, ix).flatMap(s => ix.parSet.get(s) || []);
-      for (const groupe of [dans.filter(exact), fr.filter(exact), dans.filter(c => nomOk(c, l.nom))]) if (groupe.length) return Object.assign(choix(groupe, num ? c => numPlat(c.num) === num : null), groupe.length > 1 ? {} : {});
+      // Numéro donné qui n'est pas celui de la carte du set : c'est la réimpression de la Collection Classique, rangée par
+      // PriceCharting dans le set principal avec son ANCIEN numéro (Lugia « 30th Celebration #149 » = Lugia d'Aquapolis 149,
+      // réimprimé en 30th-c 029 ; il était pris pour le Lugia 121 du set, Jérémie le 14/12/2026). Les frères passent alors devant.
+      const exD = dans.filter(exact), exF = fr.filter(exact), numOk = c => numPlat(c.num) === num;
+      const groupes = num && exF.length && !exD.some(numOk) ? [exF, exD] : [exD, exF];
+      for (const groupe of [...groupes, dans.filter(c => nomOk(c, l.nom))]) if (groupe.length) return choix(groupe, num ? numOk : null);
     }
     // pas de set reconnu : nom + numéro dans toute la base, sinon le nom seul (à vérifier)
     if (l.nom) {
