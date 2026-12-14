@@ -1231,7 +1231,7 @@ button.line[aria-current="true"] { border-color: var(--ink); }
   .ctr-hero > div:not(.ctr-hero-bg) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 8px; align-items: center; text-shadow: 0 1px 3px rgba(0,0,0,.75); }
   .ctr-hero .ctr-big { display: contents; }
   .ctr-hero .ctr-big > b { grid-column: 1; grid-row: 1 / span 2; font-size: 60px; line-height: .9; color: #fff; }
-  .ctr-hero > div:not(.ctr-hero-bg) > .small:first-child { grid-column: 2; grid-row: 1; align-self: end; font-size: 13px; font-weight: 600; color: #fff; line-height: 1.2; }
+  .ctr-hero > div:not(.ctr-hero-bg) > .small:first-child { grid-column: 2; grid-row: 1; align-self: end; padding-top: 14px; font-size: 15px; font-weight: 700; color: #fff; line-height: 1.1; }
   .ctr-hero .ctr-big > .small { grid-column: 2; grid-row: 2; align-self: start; font-size: 12.5px; line-height: 1.3; color: rgba(246,245,241,.9); }
   .ctr-hero .ctr-etat, .ctr-hero .ctr-etat.mid, .ctr-hero .ctr-etat.loss { grid-column: 1 / -1; display: block; padding: 0; border: 0; border-radius: 0; background: none; font-size: 13px; line-height: 1.45; color: #fff; }
   .ctr-hero .ctr-etat b { display: inline-block; padding: 0 7px; margin: 0 2px; border-radius: 6px; background: rgba(8,6,18,.55); border: 1px solid rgba(255,255,255,.22); text-shadow: none; color: #6fe0a4; }
@@ -1246,7 +1246,9 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .ctr-ln .ctr-lab { font-weight: 600; }
 .ctr-ln .ctr-lab .ctr-psa { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 400; line-height: 1.3; color: var(--muted); }
 .ctr-w { display: flex; gap: 8px; align-items: center; justify-content: flex-end; font-size: 13px; color: var(--muted); text-align: right; }
-.ctr-th { width: 30px; height: 30px; flex: none; border-radius: 6px; border: 1px solid var(--line); background-repeat: no-repeat; }
+.ctr-th { position: relative; width: 34px; height: 34px; flex: none; border-radius: 7px; border: 1px solid var(--line); background-repeat: no-repeat; }
+/* Plusieurs défauts sur ce critère (14/12/2026, idée de Jérémie) : le gros plan est voilé et porte leur nombre, pour inviter à ouvrir la ligne */
+.ctr-th.n::after { content: attr(data-n); position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: rgba(10,8,20,.55); color: #fff; font: 700 15px/1 var(--serif); }
 .ctr-chev { color: var(--muted); transition: transform .2s; }
 .ctr-ln[open] .ctr-chev, .ctr-calc[open] > summary .ctr-chev { transform: rotate(90deg); }
 .ctr-ln-in { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; padding: 0 0 12px 32px; font-size: 13px; }
@@ -1272,7 +1274,7 @@ button.line[aria-current="true"] { border-color: var(--ink); }
   .ctr-hero > div:not(.ctr-hero-bg) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 10px; align-items: center; justify-items: start; }
   .ctr-hero .ctr-big { display: contents; }
   .ctr-hero .ctr-big > b { grid-column: 1; grid-row: 1 / span 2; }
-  .ctr-hero > div:not(.ctr-hero-bg) > .small:first-child { grid-column: 2; grid-row: 1; align-self: end; font-weight: 600; color: var(--ink); }
+  .ctr-hero > div:not(.ctr-hero-bg) > .small:first-child { grid-column: 2; grid-row: 1; align-self: end; padding-top: 12px; font-size: 15px; font-weight: 700; color: var(--ink); }
   .ctr-hero .ctr-big > .small { grid-column: 2; grid-row: 2; align-self: start; }
   .ctr-hero .ctr-etat, .ctr-hero .ctr-corr-l, .ctr-hero .btn { grid-column: 1 / -1; }
   .ctr-vit { width: 100%; }
