@@ -283,7 +283,7 @@
     const d = document.createElement('dialog'); d.className = 'sheet';
     d.innerHTML = `<form class="sheet-in mc-trou" method="dialog"><div class="mc-trou-c"><span class="mc-trou-im">${cimg(c)}</span><span><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span><span class="small">${esc(T('Pas encore dans ta collection'))}</span></span></div>
       <div class="mc-trou-b"><button class="btn" value="jelai">${esc(T('Je l’ai'))}</button><button class="btn" value="changer">${esc(T('Changer de carte'))}</button><button class="btn primary" value="offres">${esc(T('Voir les offres'))}</button></div>
-      <div class="small">${esc(T('Offres eBay puis Cardmarket, liens partenaires.'))}</div></form>`;
+      <div class="small">${esc(T('Offres eBay (lien partenaire) puis Cardmarket.'))}</div></form>`;
     document.body.appendChild(d);
     d.addEventListener('close', () => {
       const v = d.returnValue; d.remove();

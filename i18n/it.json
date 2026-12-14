@@ -2971,7 +2971,7 @@
 "Offres Cardmarket en {0}": "Offerte Cardmarket in {0}",
 "Offres Cardmarket · {0} ou mieux": "Offerte Cardmarket · {0} o meglio",
 "Offres eBay": "Offerte eBay",
-"Offres eBay puis Cardmarket, liens partenaires.": "Offerte eBay poi Cardmarket, link partner.",
+"Offres eBay (lien partenaire) puis Cardmarket.": "Offerte eBay (link partner) poi Cardmarket.",
 "Ok, ça commence bien.": "Ok, si comincia bene.",
 "On adapte l'appli. Tu pourras changer à tout moment.": "Adattiamo l'app. Potrai cambiarlo in qualsiasi momento.",
 "On affiche tous les sites et toutes les boutiques, qu’ils nous paient ou non, et jamais dans l’ordre de la commission.": "Mostriamo tutti i siti e tutti i negozi, che ci paghino o no, e mai in ordine di commissione.",
@@ -5894,5 +5894,7 @@
 "Moyenne de {0} annonces eBay, pas des ventes.": "Media di {0} annunci eBay, non vendite.",
 "Prix demandés sur eBay, pas des ventes.": "Prezzi richiesti su eBay, non vendite.",
 "Analyser avec ces photos": "Analizza con queste foto",
-"La note est revue avec tes gros plans.": "Il voto viene rivisto con i tuoi primi piani."
+"La note est revue avec tes gros plans.": "Il voto viene rivisto con i tuoi primi piani.",
+"Classeur illustré {0}": "Raccoglitore illustrato {0}",
+"Pour ta plus belle carte": "Per la tua carta più bella"
 }

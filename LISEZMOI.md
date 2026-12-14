@@ -183,8 +183,8 @@ Les prix n'y sont pas, pour que le dépôt ne grossisse pas chaque jour. Taille 
   archétypes (Yu-Gi-Oh!), personnages (One Piece). Leurs cartes, puis leurs enchères eBay qui finissent bientôt
   (lien partenaire). Gardés sur l'appareil (`callit.v1.favs`), jamais vendus.
 - **Prendre soin de tes cartes** (`#/soin`, bouton dans Ma collection) : Protéger, Classer, Embellir, calculés
-  sur la collection (nombre de cartes, cartes à plus de 20 € et 100 €, gradées, scellés). Liens Amazon et Etsy
-  normaux pour l'instant : mettre l'identifiant partenaire dans `SHOP_TAG` et l'étiquette passe à « lien partenaire ».
+  sur la collection (nombre de cartes, cartes à plus de 20 € et 100 €, gradées, scellés). Liens Amazon
+  seulement (identifiants partenaires par pays dans `SHOP_TAG`, « lien partenaire » affiché) ; plus d'Etsy depuis le 14/12/2026.
 - **Jauge d'assurance** (Portefeuille, dès 1 500 € de collection) : plafond « objets de valeur » saisi → % couvert.
 - Règles : tout montrer, partenaire ou non ; l'ordre ne dépend jamais de la commission ; chaque lien partenaire est signalé.
 - Liens eBay de l'appli : `ebayLink()` dans `app.js` (lien partenaire si possible), étiquette `linkTag()`.
