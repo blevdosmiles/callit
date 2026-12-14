@@ -7,6 +7,7 @@ import { analyse, nettoyer, tropDEnvois } from './analyse.js';
 import { routeAlerte, verifierAlertes } from './alertes.js';
 import { modererTout, routeModeration } from './moderation.js';
 import { envoyerRappels, annoncerSorties } from './rappels.js';
+import { verifierLives } from './lives.js';
 import { routeEbay } from './ebay.js';
 import { routeImport } from './import.js';
 import { menage } from './limites.js';
@@ -218,6 +219,7 @@ export default {
   async scheduled(event, env, ctx) {
     if (event.cron === '23 * * * *') { ctx.waitUntil(nettoyer(env)); ctx.waitUntil(envoyerRappels(env)); ctx.waitUntil(annoncerSorties(env)); ctx.waitUntil(menage(env).catch(() => {})); } // rappels « Me prévenir » : seulement à 18 h (Paris)
     ctx.waitUntil(verifierAlertes(env));
+    ctx.waitUntil(verifierLives(env).catch(() => {})); // lives des vendeurs : « Ta carte passe en live » et rappel du début (cloudflare/lives.js)
     ctx.waitUntil(modererTout(env, event.scheduledTime).catch(() => {})); // photos et textes du Social (cloudflare/moderation.js), sans les secrets : ne fait rien
   },
 };

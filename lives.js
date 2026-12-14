@@ -1,0 +1,367 @@
+/* CallIt! · Lives annoncés par les vendeurs (14/12/2026, maquette du 06/12 : /mnt/project-files/apercus/live-vendeurs/)
+   eBay Live, Whatnot et TikTok n'ont pas d'accès public à leurs lives (et leur lecture automatique est interdite) : c'est
+   le vendeur qui annonce son live sur CallIt! et liste les cartes qu'il passera. Chaque membre qui a une de ces cartes dans
+   ses envies reçoit « Ta carte passe en live » sur son téléphone, puis un rappel au début (cloudflare/lives.js).
+   Écrans :
+   - #/lives : les lives à venir du jeu choisi (ceux qui ont tes envies sont marqués), tes lives, « Annoncer mon live ».
+     Dans le menu ☰, rubrique « Acheter », juste sous « Mode Live ».
+   - #/lives/<id> : la fiche d'un live (ta carte, sa cote et ton prix max, « Me prévenir au début », ouvrir le live, signaler).
+   - #/lives/annoncer (?id= pour modifier) : le formulaire du vendeur. Réservé à CallIt! Pro (décision du 14/12, pas de paiement
+     par live). Aucun paiement n'existe encore : aujourd'hui Pro = testeurs du test fermé et admins (outils/supabase/lives.sql).
+   Pas de messagerie ni d'échange entre membres (règle du 30/11). Jamais d'e-mail pour ces alertes.
+   Fichier séparé de app.js : il réutilise ses fonctions (render, parseHash, cimg, cardName, setName, numLabel, price, eurC,
+   money, wished, supa, me, toast, ask, backBtn, tabs, videRiche, icon…). */
+(function () {
+  'use strict';
+  if (typeof render !== 'function') return;
+
+  const PLATEFORMES = [['ebay', 'eBay Live'], ['whatnot', 'Whatnot'], ['tiktok', 'TikTok'], ['autre', 'Autre']];
+  const NOM_P = { ebay: 'eBay Live', whatnot: 'Whatnot', tiktok: 'TikTok', autre: '' };
+  // Liens acceptés (même règle que lives_lien_ok dans outils/supabase/lives.sql) : jamais un lien vers un site inconnu
+  const LIEN_OK = {
+    ebay: /^https:\/\/([a-z0-9-]+\.)*ebay\.(com|fr|it|de|es|co\.uk|at|ch|nl|be|ie|pl|ca|com\.au)(\/|$)/i,
+    whatnot: /^https:\/\/([a-z0-9-]+\.)*whatnot\.com(\/|$)/i,
+    tiktok: /^https:\/\/([a-z0-9-]+\.)*tiktok\.com(\/|$)/i,
+    autre: /^https:\/\/([a-z0-9-]+\.)*(youtube\.com|youtu\.be|twitch\.tv|instagram\.com|facebook\.com|fb\.watch|kick\.com)(\/|$)/i
+  };
+  const lienOk = (p, l) => !!l && l.length <= 300 && !/[\s<>"']/.test(l) && !!LIEN_OK[p] && LIEN_OK[p].test(l);
+  const MAX_CARTES = 40;
+  const route = () => parseHash().parts;
+  const ici = () => route()[0] === 'lives';
+  const T = s => (typeof tr === 'function' ? tr(s) : s);
+  const MARQUE = '<span class="lv-marque">Call<span>It!</span></span>';
+
+  /* ---------- Données ---------- */
+  let LISTE = null, listeJeu = '', listeT = 0, listeErr = false, enCours = false; // lives à venir du jeu
+  const FICHES = new Map(); // id → live (avec pseudo), y compris les miens annulés
+  const PSEUDOS = new Map(); // user_id → pseudo
+  let RAPPELS = new Set(load('livesRappels', [])), rappelsLus = false;
+  const garderRappels = () => save('livesRappels', [...RAPPELS]);
+  let DROIT = null, droitDe = ''; // null : pas encore lu ; true/false pour le compte connecté
+
+  async function client() { const c = await supa(); if (!c) throw new Error('hors ligne'); return c; }
+  async function lirePseudos(ids) {
+    const manque = [...new Set(ids)].filter(u => !PSEUDOS.has(u)); if (!manque.length) return;
+    try { const c = await client(); const { data } = await c.from('sl_profils').select('user_id,pseudo').in('user_id', manque); manque.forEach(u => PSEUDOS.set(u, '')); (data || []).forEach(r => PSEUDOS.set(r.user_id, r.pseudo || '')); } catch (e) { /* sans pseudo : « un vendeur » */ }
+  }
+  const CHAMPS = 'id,user_id,plateforme,titre,debut,lien,jeu,cartes,rappel,annule';
+  function chargerListe(force) {
+    if (enCours || (!force && LISTE && listeJeu === GAME && Date.now() - listeT < 60000)) return;
+    if (!acctReady()) { LISTE = []; return; }
+    enCours = true; listeErr = false;
+    client().then(c => c.from('lives').select(CHAMPS).eq('jeu', GAME).eq('annule', false).gt('debut', new Date(Date.now() - 3 * 3600e3).toISOString()).order('debut').limit(150))
+      .then(async ({ data, error }) => {
+        if (error) throw error;
+        const l = (data || []).filter(x => !x.annule);
+        await lirePseudos(l.map(x => x.user_id));
+        l.forEach(x => FICHES.set(String(x.id), x));
+        LISTE = l; listeJeu = GAME; listeT = Date.now();
+      })
+      .catch(() => { listeErr = true; if (!LISTE) LISTE = []; })
+      .finally(() => { enCours = false; if (ici()) render(); });
+  }
+  let miensLus = '', MIENS = [];
+  function chargerMiens() {
+    if (!me || miensLus === me.id) return; miensLus = me.id;
+    client().then(c => c.from('lives').select(CHAMPS).eq('user_id', me.id).eq('annule', false).gt('debut', new Date(Date.now() - 3 * 3600e3).toISOString()).order('debut').limit(20))
+      .then(({ data }) => { MIENS = data || []; MIENS.forEach(x => FICHES.set(String(x.id), x)); if (ici()) render(); }).catch(() => { miensLus = ''; });
+  }
+  function chargerFiche(id) {
+    if (FICHES.has(id) || chargerFiche[id]) return; chargerFiche[id] = 1;
+    client().then(c => c.from('lives').select(CHAMPS).eq('id', +id).maybeSingle()).then(async ({ data }) => {
+      if (data) { await lirePseudos([data.user_id]); FICHES.set(id, data); } else FICHES.set(id, null);
+    }).catch(() => { delete chargerFiche[id]; }).finally(() => { if (ici()) render(); });
+  }
+  function lireRappels() {
+    if (rappelsLus || !me) return; rappelsLus = true;
+    client().then(c => c.from('lives_rappels').select('live_id')).then(({ data, error }) => { if (error || !data) return; RAPPELS = new Set(data.map(x => String(x.live_id))); garderRappels(); if (ici()) render(); }).catch(() => { rappelsLus = false; });
+  }
+  function lireDroit() {
+    if (!me) { DROIT = false; droitDe = ''; return; }
+    if (droitDe === me.id) return; droitDe = me.id; DROIT = null;
+    client().then(c => c.rpc('lives_droit')).then(({ data, error }) => { DROIT = !error && data === true; }).catch(() => { DROIT = false; }).finally(() => { if (ici()) render(); });
+  }
+
+  /* ---------- Petits morceaux ---------- */
+  const carteDe = x => x && typeof x.k === 'string' ? BYKEY.get(x.k) : null;
+  const cartesDe = live => (Array.isArray(live.cartes) ? live.cartes : []).map(carteDe).filter(Boolean);
+  const mesEnvies = live => cartesDe(live).filter(c => wished(c.key));
+  const pseudo = live => PSEUDOS.get(live.user_id) || T('un vendeur');
+  const initiales = p => esc(String(p || '?').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').slice(0, 2).map(m => m[0] || '').join('').toUpperCase() || '?');
+  const couleur = id => ['#3b5a4f', '#3a6ea5', '#b04a7a', '#b07a2a', '#5b8a5a', '#7a5ab0', '#a54a3a'][parseInt(String(id).replace(/[^0-9a-f]/g, '').slice(0, 6) || '0', 16) % 7];
+  const jourHeure = d => { const x = new Date(d); const j = x.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' }), h = x.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+    return (j.charAt(0).toUpperCase() + j.slice(1)) + ' · ' + (UI === 'fr' ? h.replace(':', ' h ') : h); };
+  function dans(d) {
+    const s = (new Date(d) - Date.now()) / 1000;
+    if (s <= 0) return s > -3 * 3600 ? { t: T('En direct'), live: true } : { t: T('Terminé') };
+    if (s < 3600) return { t: F('dans {0} min', Math.max(1, Math.round(s / 60))) };
+    if (s < 86400) return { t: F('dans {0} h', Math.round(s / 3600)) };
+    return { t: F('dans {0} j', Math.round(s / 86400)) };
+  }
+  const lienLive = live => { const pl = live.plateforme === 'ebay' && window.callitPartnerLink ? callitPartnerLink(live.lien) : { url: live.lien, partner: false }; return pl; };
+  const ouvrirTxt = p => p === 'autre' ? T('Ouvrir le live') : F('Ouvrir sur {0}', NOM_P[p]);
+  const vignette = (c, extra = '') => `<a class="lv-v" href="#/carte/${encodeURIComponent(c.key)}" aria-label="${esc(cardName(c))}"${extra}>${cimg(c)}</a>`;
+
+  /* ---------- #/lives : les lives à venir ---------- */
+  function ligneLive(live) {
+    const cs = cartesDe(live), env = mesEnvies(live), d = new Date(live.debut), q = dans(live.debut);
+    return `<a class="lv-ligne" href="#/lives/${live.id}">
+      <span class="lv-date"><b class="num">${d.getDate()}</b><span>${esc(d.toLocaleDateString(LOCALE, { month: 'short' }).replace(/\.$/, ''))}</span><span class="lv-h num">${esc(d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }))}</span></span>
+      <span class="lv-mid"><b class="lv-t">${esc(live.titre)}</b><span class="small">${esc([pseudo(live), NOM_P[live.plateforme]].filter(Boolean).join(' · '))}${q.live ? ` · <span class="lv-direct">${esc(q.t)}</span>` : ''}</span>
+        ${cs.length ? `<span class="lv-mini">${cs.slice(0, 6).map(c => `<span class="lv-mv">${cimg(c)}</span>`).join('')}${cs.length > 6 ? `<span class="lv-plus small">+${cs.length - 6}</span>` : ''}</span>` : ''}
+        ${env.length ? `<span class="lv-pastille">${icon('heart', 12)} ${esc(env.length > 1 ? F('{0} de tes envies', env.length) : T('Dans tes envies'))}</span>` : ''}</span></a>`;
+  }
+  function vueListe() {
+    chargerListe(); chargerMiens();
+    const top = `<div class="top top-start">${backBtn()}<h1 class="title">${T('Lives à venir')}</h1></div>`;
+    const annoncer = `<div class="pad"><div class="panel lv-annonce"><span class="grow small">${T('Tu vends en live ? Annonce-le : les membres qui cherchent tes cartes sont prévenus.')}</span><a class="btn small" href="#/lives/annoncer">${T('Annoncer mon live')}</a></div></div>`;
+    const miens = MIENS.filter(x => !x.annule && new Date(x.debut) > Date.now() - 3 * 3600e3);
+    const blocMiens = miens.length ? `<div class="sect between"><h2 class="h2">${T('Tes lives')}</h2><span class="sub">${miens.length}</span></div><div class="pad"><div class="lv-liste">${miens.map(ligneLive).join('')}</div></div>` : '';
+    if (!LISTE) return `${top}${annoncer}<div class="pad"><div class="note">${T('Chargement…')}</div></div>${tabs('')}`;
+    const autres = LISTE.filter(x => !me || x.user_id !== me.id);
+    // Ceux qui ont tes envies d'abord, puis par date
+    const tri = [...autres].sort((a, b) => (mesEnvies(b).length > 0) - (mesEnvies(a).length > 0) || new Date(a.debut) - new Date(b.debut));
+    const corps = tri.length ? `<div class="sect between"><h2 class="h2">${T('À venir')}</h2><span class="sub">${F(tri.length > 1 ? '{0} lives' : '{0} live', tri.length)}</span></div><div class="pad"><div class="lv-liste">${tri.map(ligneLive).join('')}</div></div>`
+      : listeErr ? `<div class="pad"><div class="note">${T('Pas de connexion : réessaie dans un instant.')}</div></div>`
+      : videRiche({ titre: T('Aucun live annoncé pour l’instant'), texte: T('Quand un vendeur annonce un live avec une carte de tes envies, tu es prévenu sur ton téléphone.'), actions: [['#/envies', T('Voir mes envies'), false]] });
+    return `${top}${blocMiens}${corps}${annoncer}
+      <div class="pad"><p class="note">${T('Les lives sont annoncés par les vendeurs eux-mêmes. CallIt! ne vend rien : l’achat se fait sur la plateforme du live.')}</p></div>${tabs('')}`;
+  }
+
+  /* ---------- #/lives/<id> : la fiche d'un live ---------- */
+  function vueFiche(id) {
+    if (!FICHES.has(id)) chargerFiche(id);
+    lireRappels();
+    const live = FICHES.get(id);
+    const top = t => `<div class="top top-start">${backBtn('#/lives')}<h1 class="title">${esc(t)}</h1></div>`;
+    if (live === undefined) return `${top(T('Live'))}<div class="pad"><div class="note">${T('Chargement…')}</div></div>${tabs('')}`;
+    if (!live || live.annule) return `${top(T('Live'))}${impasse(T('Ce live n’est plus annoncé.'), [['#/lives', 'Voir les lives à venir']])}${tabs('')}`;
+    const moi = me && live.user_id === me.id, p = pseudo(live), q = dans(live.debut), cs = cartesDe(live), env = mesEnvies(live);
+    const tete = `<div class="panel lv-bloc"><div class="lv-tete"><span class="lv-av" style="background:${couleur(live.user_id)}">${initiales(p)}</span><span class="grow"><b>${esc(live.titre)}</b><span class="small">${esc([NOM_P[live.plateforme], moi ? T('Ton live') : ''].filter(Boolean).join(' · ') || T('Live'))}</span></span></div>
+      <div class="lv-quand"><span class="lv-j">${esc(jourHeure(live.debut))}</span><span class="lv-r${q.live ? ' lv-direct' : ''}">${esc(q.t)}</span></div></div>`;
+    // La carte de tes envies en grand, avec sa cote et ton prix max ; les autres en dessous
+    const vedette = env[0];
+    let cartes = '';
+    if (vedette) {
+      const w = wished(vedette.key), pr = price(vedette), autres = cs.filter(c => c !== vedette);
+      cartes = `<div class="panel lv-bloc"><div class="lv-envie"><a class="lv-grande" href="#/carte/${encodeURIComponent(vedette.key)}">${cimg(vedette, { big: true })}</a><span class="grow">
+        <span class="lv-pastille">${icon('heart', 12)} ${T('Dans tes envies')}</span><b class="lv-nom">${esc(cardName(vedette))}</b><span class="small">${esc(setName(vedette.set) + ' · ' + numLabel(vedette))}</span>
+        ${pr ? `<span class="lv-cote">${F('Cote {0}', MARQUE)} <b class="num">${esc(eurC(pr))}</b></span>` : ''}${w && w.max != null ? `<span class="small">${F('Ton prix max : {0}', `<b class="num">${esc(money(w.max, undefined, w.max >= 10 && Number.isInteger(w.max) ? 0 : 2))}</b>`)}</span>` : ''}</span></div>
+        ${autres.length ? `<div class="small lv-aussi">${T('Aussi dans ce live')}</div><div class="lv-grille lv-g5">${autres.map(c => vignette(c)).join('')}</div>` : ''}</div>`;
+    } else if (cs.length) {
+      cartes = `<div class="panel lv-bloc"><div class="row between"><h2 class="h2">${T('Cartes du live')}</h2><span class="sub">${F(cs.length > 1 ? '{0} cartes' : '{0} carte', cs.length)}</span></div><div class="lv-grille lv-g5">${cs.map(c => vignette(c)).join('')}</div></div>`;
+    }
+    const pl = lienLive(live);
+    const ouvrir = `<div class="lv-ouvrir"><a class="btn primary" href="${esc(pl.url)}" target="_blank" rel="noopener${pl.partner ? ' sponsored' : ''}">${esc(ouvrirTxt(live.plateforme))} ↗</a>${pl.partner ? `<span class="small">${T('Lien partenaire eBay')}</span>` : ''}</div>`;
+    if (moi) {
+      return `${top(T('Ton live'))}<div class="lv-corps">${tete}${cartes}
+        <div class="panel lv-bloc row"><span class="grow small">${live.rappel ? T('Les membres qui ont une de ces cartes en envie auront un rappel au début.') : T('Pas de rappel au début pour les membres.')}</span><a class="btn small" href="#/lives/annoncer?id=${live.id}">${T('Modifier')}</a></div>
+        ${ouvrir}<button class="linkbtn lv-signal" data-lv="annuler" data-id="${live.id}">${T('Annuler ce live')}</button></div>${tabs('')}`;
+    }
+    const on = RAPPELS.has(String(live.id));
+    const rappel = q.live ? '' : `<label class="panel lv-bloc lv-rappel"><span class="grow"><b>${T('Me prévenir au début du live')}</b></span><span class="sw"><input type="checkbox" role="switch" data-lv="rappel" data-id="${live.id}"${on ? ' checked' : ''}><i></i></span></label>`;
+    return `${top(F('Live de {0}', p))}<div class="lv-corps">${tete}${cartes}${rappel}${ouvrir}<button class="linkbtn lv-signal" data-lv="signaler" data-id="${live.id}">${T('Signaler ce live')}</button></div>${tabs('')}`;
+  }
+
+  /* ---------- #/lives/annoncer : le formulaire du vendeur ---------- */
+  const vide = () => ({ id: null, plateforme: 'ebay', titre: '', quand: '', lien: '', cartes: [], rappel: true });
+  let B = Object.assign(vide(), load('liveBrouillon', {})); // brouillon gardé sur l'appareil
+  if (B.id) B = vide();
+  const garderB = () => { if (!B.id) save('liveBrouillon', B); };
+  let attente = null, attenteCle = '', attenteT = 0, envoi = false, scanEnCours = false;
+  const localDT = d => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
+  function lireAttente() {
+    const cle = B.cartes.join('|'); if (cle === attenteCle) return; attenteCle = cle; clearTimeout(attenteT);
+    if (!B.cartes.length || !me || DROIT !== true) { attente = null; return; }
+    attenteT = setTimeout(() => client().then(c => c.rpc('lives_attente', { cles: B.cartes })).then(({ data, error }) => { attente = error ? null : +data || 0; majAttente(); }).catch(() => {}), 400);
+  }
+  function majAttente() { // sans redessiner tout l'écran (le clavier resterait ouvert)
+    const a = document.querySelector('.lv-attente'), p = document.querySelector('.lv-pied-txt');
+    if (a) { a.hidden = !attente; a.querySelector('span').textContent = attente ? F(attente > 1 ? '{0} membres attendent une de ces cartes' : '{0} membre attend une de ces cartes', attente) : ''; }
+    if (p) p.textContent = piedTxt();
+  }
+  const piedTxt = () => attente ? F(attente > 1 ? 'Les {0} membres sont prévenus dès la publication.' : 'Le membre est prévenu dès la publication.', attente) : T('Les membres qui cherchent tes cartes sont prévenus dès la publication.');
+  function vueAnnoncer() {
+    const id = parseHash().q.get('id');
+    const top = `<div class="top top-start">${backBtn('#/lives')}<h1 class="title">${id ? T('Modifier mon live') : T('Annoncer mon live')}</h1></div>`;
+    if (!acctReady()) return `${top}${impasse(T('Bientôt disponible.'), [['#/lives', 'Voir les lives à venir']])}${tabs('')}`;
+    if (!me) return `${top}${videRiche({ titre: T('Annonce ton live'), texte: T('Les membres qui ont une de tes cartes dans leurs envies sont prévenus sur leur téléphone, puis au début du live.'), points: [T('eBay Live, Whatnot, TikTok…'), T('Tes cartes scannées en quelques secondes')], actions: [[null, T('Créer mon compte'), true, ' data-lv="compte"']] })}${tabs('')}`;
+    lireDroit(); chargerMiens();
+    if (DROIT === null) return `${top}<div class="pad"><div class="note">${T('Chargement…')}</div></div>${tabs('')}`;
+    if (DROIT === false) return `${top}${videRiche({ titre: F('Inclus dans {0} Pro', MARQUE), texte: T('Annoncer tes lives sera inclus dans l’abonnement Pro, sans frais par live. Il ouvre bientôt ; les testeurs y ont déjà accès.'), points: [T('Les membres qui cherchent tes cartes sont prévenus'), T('Un rappel au début du live')], actions: [['#/testeur', T('Devenir testeur'), true], ['#/lives', T('Voir les lives à venir'), false]] })}${tabs('')}`;
+    if (id && B.id !== id) { // modifier un live existant : on part de ce qui est enregistré
+      const l = FICHES.get(id);
+      if (!l) { chargerFiche(id); return `${top}<div class="pad"><div class="note">${T('Chargement…')}</div></div>${tabs('')}`; }
+      B = { id, plateforme: l.plateforme, titre: l.titre, quand: localDT(l.debut), lien: l.lien, cartes: (l.cartes || []).map(x => x.k).filter(Boolean), rappel: l.rappel };
+      attenteCle = '';
+    } else if (!id && B.id) { B = Object.assign(vide(), load('liveBrouillon', {}), { id: null }); attenteCle = ''; }
+    lireAttente();
+    const cs = B.cartes.map(k => BYKEY.get(k)).filter(Boolean);
+    const miens = MIENS.filter(x => !x.annule && new Date(x.debut) > Date.now());
+    const min = localDT(Date.now()), max = localDT(Date.now() + 30 * 864e5);
+    return `${top}<form class="lv-corps lv-form" data-lv="form" novalidate>
+      <div class="panel lv-bloc">
+        <div class="lv-chips" role="radiogroup" aria-label="${T('Plateforme')}">${PLATEFORMES.map(([k, n]) => `<button type="button" class="chip${B.plateforme === k ? ' on' : ''}" role="radio" aria-checked="${B.plateforme === k}" data-lv="plat" data-p="${k}">${esc(T(n))}</button>`).join('')}</div>
+        <label class="lv-champ"><span class="k">${T('Titre')}</span><input name="titre" maxlength="80" autocomplete="off" placeholder="${T('Ex. Vintage Wizards, sans prix de réserve')}" value="${esc(B.titre)}"></label>
+        <label class="lv-champ"><span class="k">${T('Quand')}</span><input name="quand" type="datetime-local" min="${min}" max="${max}" value="${esc(B.quand)}"></label>
+        <label class="lv-champ"><span class="k">${T('Lien')}</span><input name="lien" type="url" inputmode="url" autocomplete="off" placeholder="${esc(lienExemple(B.plateforme))}" value="${esc(B.lien)}"></label>
+        <div class="so-err small lv-err" role="alert"></div>
+      </div>
+      <div class="panel lv-bloc">
+        <div class="row between"><h2 class="h2">${T('Cartes du live')}</h2><span class="sub">${cs.length ? F(cs.length > 1 ? '{0} cartes' : '{0} carte', cs.length) : ''}</span></div>
+        <div class="lv-grille lv-g4">${cs.map(c => `<span class="lv-v">${cimg(c)}<button type="button" class="lv-x" data-lv="retirer" data-k="${esc(c.key)}" aria-label="${esc(F('Retirer {0}', cardName(c)))}">✕</button></span>`).join('')}
+          ${scanEnCours ? `<span class="lv-v lv-lecture"><span class="small">${T('Lecture…')}</span></span>` : ''}
+          ${cs.length < MAX_CARTES ? `<button type="button" class="lv-v lv-ajout" data-lv="ajouter"><b>＋</b>${T('Scanner une carte')}</button>` : ''}</div>
+        <div class="lv-attente"${attente ? '' : ' hidden'}>${icon('heart', 14)} <span>${attente ? esc(F(attente > 1 ? '{0} membres attendent une de ces cartes' : '{0} membre attend une de ces cartes', attente)) : ''}</span></div>
+      </div>
+      <label class="panel lv-bloc lv-rappel"><span class="grow"><b>${T('Rappel aux membres au début')}</b></span><span class="sw"><input type="checkbox" role="switch" name="rappel"${B.rappel ? ' checked' : ''}><i></i></span></label>
+      ${miens.length && !B.id ? `<a class="panel lv-bloc row lv-lien" href="#/lives"><b class="grow">${T('Mes lives à venir')}</b><span class="small">${F('{0} · voir', miens.length)}</span></a>` : ''}
+      <div class="lv-pied"><span class="small grow lv-pied-txt">${esc(piedTxt())}</span><button class="btn primary" type="submit"${envoi ? ' disabled' : ''}>${B.id ? T('Enregistrer') : T('Publier mon live')}</button></div>
+    </form>${tabs('')}`;
+  }
+  const lienExemple = p => ({ ebay: 'https://www.ebay.fr/…', whatnot: 'https://www.whatnot.com/live/…', tiktok: 'https://www.tiktok.com/@…', autre: 'https://www.youtube.com/…' })[p];
+
+  // Ajouter une carte : scanner (comme partout dans l'appli) ou chercher par le nom
+  const fichier = (() => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.setAttribute('capture', 'environment'); i.hidden = true; document.body.appendChild(i); return i; })();
+  fichier.addEventListener('change', () => { const f = fichier.files && fichier.files[0]; fichier.value = ''; if (f) scanner(f); });
+  async function scanner(f) {
+    if (typeof runScan !== 'function') return;
+    scanEnCours = true; render();
+    try { await runScan(f, { reste: true }); } catch (e) { /* le résultat (même vide) est dans scanState */ }
+    // La lecture peut finir après runScan (scan lent) : on attend l'état « fini », 25 s au plus
+    const t0 = Date.now();
+    while (typeof scanState !== 'undefined' && scanState && scanState.status !== 'fini' && Date.now() - t0 < 25000) await new Promise(ok => setTimeout(ok, 250));
+    const st = typeof scanState !== 'undefined' ? scanState : null; scanState = null; scanEnCours = false;
+    const res = st && Array.isArray(st.results) ? st.results.filter(c => c && c.key) : [];
+    if (st && st.sure && res[0]) { ajouter(res[0]); toast(F('Ajoutée : {0}', cardName(res[0]))); }
+    else feuilleCartes(res.slice(0, 12), res.length ? T('Laquelle est-ce ?') : T('Aucune carte reconnue. Cherche-la par son nom.'));
+    if (ici()) render();
+  }
+  function ajouter(c) { if (!c || B.cartes.includes(c.key) || B.cartes.length >= MAX_CARTES) return; B.cartes.push(c.key); garderB(); }
+  function feuilleCartes(proposees, message) {
+    const d = document.createElement('dialog'); d.className = 'sheet';
+    const grille = l => l.map(c => `<button type="button" class="lv-v" data-k="${esc(c.key)}" aria-label="${esc(cardName(c) + ' · ' + setName(c.set))}">${cimg(c)}</button>`).join('');
+    d.innerHTML = `<form class="sheet-in" method="dialog"><div class="row"><b class="grow" style="font-size:var(--t-l)">${T('Ajouter une carte')}</b><button class="iconbtn" value="cancel" aria-label="${T('Fermer')}">✕</button></div>
+      ${proposees ? '' : `<button type="button" class="btn primary" data-scan>${icon('camera', 18)} ${T('Scanner une carte')}</button>`}
+      ${message ? `<p class="small" style="margin:0">${esc(message)}</p>` : ''}
+      <input class="fld" type="search" name="q" placeholder="${T('Ou cherche-la par son nom')}" autocomplete="off">
+      <div class="lv-grille lv-g4 lv-choix">${proposees ? grille(proposees) : ''}</div></form>`;
+    document.body.appendChild(d);
+    const g = d.querySelector('.lv-choix'); let t = 0;
+    d.querySelector('[name=q]').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => {
+      const q = e.target.value.trim(); if (q.length < 2) { g.innerHTML = proposees ? grille(proposees) : ''; return; }
+      const r = (searchCards(new URLSearchParams({ q })) || []).slice(0, 40);
+      g.innerHTML = r.length ? grille(r) : `<p class="small" style="margin:0">${T('Aucune carte trouvée.')}</p>`; }, 220); });
+    g.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; ajouter(BYKEY.get(b.dataset.k)); d.close('ok'); });
+    const sc = d.querySelector('[data-scan]'); if (sc) sc.addEventListener('click', () => { d.close('scan'); fichier.click(); });
+    d.addEventListener('close', () => { d.remove(); if (d.returnValue === 'ok' && ici()) render(); });
+    d.showModal();
+  }
+  function lireFormulaire(f) {
+    B.titre = f.titre.value.trim(); B.quand = f.quand.value; B.lien = f.lien.value.trim(); B.rappel = f.rappel.checked; garderB();
+  }
+  async function publier(f) {
+    lireFormulaire(f);
+    const err = m => { const e = f.querySelector('.lv-err'); if (e) e.textContent = m; };
+    if (B.titre.length < 3) return err(T('Donne un titre à ton live.'));
+    const d = new Date(B.quand);
+    if (!B.quand || isNaN(d)) return err(T('Choisis le jour et l’heure du live.'));
+    if (d < Date.now() - 15 * 60e3 || d > Date.now() + 30 * 864e5) return err(T('Le live doit avoir lieu dans les 30 prochains jours.'));
+    if (!/^https:\/\//i.test(B.lien) && /^[a-z0-9.-]+\.[a-z]{2,}\//i.test(B.lien)) B.lien = 'https://' + B.lien;
+    if (!lienOk(B.plateforme, B.lien)) return err(B.plateforme === 'autre' ? T('Colle le lien du live (YouTube, Twitch, Instagram, Facebook ou Kick).') : F('Colle le lien de ton live {0}.', NOM_P[B.plateforme]));
+    if (!B.cartes.length) return err(T('Ajoute au moins une carte : c’est elle qui prévient les membres.'));
+    // Un pseudo, comme pour le Social : c'est le nom que voient les membres
+    if (window.CallItSalles && !(await CallItSalles.pret({ k: 'live' }))) return;
+    envoi = true; render();
+    const cartes = B.cartes.map(k => BYKEY.get(k)).filter(Boolean).map(c => ({ k: c.key, n: Object.fromEntries(['fr', 'en', 'it', 'de', 'es'].map(l => [l, cardName(c, l)]).filter(([, v]) => v && v !== '?')) }));
+    const ligne = { plateforme: B.plateforme, titre: B.titre.slice(0, 80), debut: d.toISOString(), lien: B.lien, cartes, rappel: B.rappel };
+    try {
+      const c = await client();
+      const r = B.id ? await c.from('lives').update(ligne).eq('id', +B.id).select(CHAMPS).single() : await c.from('lives').insert({ ...ligne, jeu: GAME }).select(CHAMPS).single();
+      if (r.error) throw r.error;
+      FICHES.set(String(r.data.id), r.data); miensLus = ''; listeT = 0; PSEUDOS.delete(me.id);
+      const modif = !!B.id; B = vide(); save('liveBrouillon', {}); envoi = false;
+      toast(modif ? T('Live modifié') : T('Live publié : les membres sont prévenus'));
+      location.hash = '#/lives/' + r.data.id;
+    } catch (e) {
+      envoi = false; render();
+      const code = e && e.code, msg = String(e && e.message || '');
+      setTimeout(() => { const f2 = document.querySelector('[data-lv="form"]'); if (f2) f2.querySelector('.lv-err').textContent =
+        code === '54000' || /trop de lives/.test(msg) ? T('Tu as déjà annoncé beaucoup de lives : réessaie demain.')
+        : code === '22023' || /hors limites/.test(msg) ? T('Le live doit avoir lieu dans les 30 prochains jours.')
+        : code === '42501' ? T('Annoncer un live est réservé à CallIt! Pro.')
+        : T('Envoi impossible. Réessaie dans un instant.'); }, 30);
+    }
+  }
+
+  /* ---------- Actions ---------- */
+  async function basculerRappel(id, on) {
+    if (!me) { save('retourConnexion', location.hash); toast(T('Crée ton compte gratuit pour recevoir une alerte')); try { acctVoir = true; } catch (e) { /* ancienne version */ } location.hash = '#/reglages'; return; }
+    if (on) RAPPELS.add(id); else RAPPELS.delete(id); garderRappels();
+    try {
+      const c = await client();
+      const r = on ? await c.from('lives_rappels').upsert({ user_id: me.id, live_id: +id }) : await c.from('lives_rappels').delete().eq('live_id', +id);
+      if (r.error) throw r.error;
+      toast(on ? (NATIF ? T('C’est noté : notification au début du live') : T('C’est noté : notification au début du live, dans l’appli CallIt! sur ton téléphone')) : T('Rappel retiré'));
+    } catch (e) { if (on) RAPPELS.delete(id); else RAPPELS.add(id); garderRappels(); render(); toast(T('Pas de connexion : réessaie dans un instant')); }
+  }
+  function signaler(id) {
+    if (!me) { toast(T('Connecte-toi pour signaler un live')); return; }
+    const d = document.createElement('dialog'); d.className = 'sheet';
+    const R = [['faux', 'Faux live ou lien trompeur'], ['hors_sujet', 'Rien à voir avec les cartes'], ['arnaque', 'Arnaque'], ['autre', 'Autre chose']];
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${T('Signaler ce live')}</b>${R.map(([k, l]) => `<button class="btn" value="${k}">${esc(T(l))}</button>`).join('')}<button class="linkbtn" style="align-self:center" value="cancel">${T('Annuler')}</button></form>`;
+    document.body.appendChild(d);
+    d.addEventListener('close', async () => { const v = d.returnValue; d.remove(); if (!v || v === 'cancel') return;
+      try { const c = await client(); const { error } = await c.from('lives_signalements').insert({ live_id: +id, raison: v }); if (error && error.code !== '23505') throw error; toast(T('Merci, c’est signalé.')); }
+      catch (e) { toast(T('Envoi impossible. Réessaie plus tard.')); } });
+    d.showModal();
+  }
+  function annuler(id) {
+    ask(T('Annuler ce live ? Il disparaît de CallIt! et aucun rappel ne part.'), T('Annuler le live'), async () => {
+      try { const c = await client(); const { error } = await c.from('lives').update({ annule: true }).eq('id', +id); if (error) throw error;
+        const l = FICHES.get(id); if (l) l.annule = true; MIENS = MIENS.filter(x => String(x.id) !== id); if (LISTE) LISTE = LISTE.filter(x => String(x.id) !== id);
+        toast(T('Live annulé')); location.hash = '#/lives'; }
+      catch (e) { toast(T('Pas de connexion : réessaie dans un instant')); }
+    });
+  }
+
+  document.addEventListener('click', e => {
+    if (!ici()) return;
+    const b = e.target.closest('[data-lv]'); if (!b || b.tagName === 'INPUT') return;
+    const a = b.dataset.lv, f = b.closest('form[data-lv="form"]');
+    if (a === 'plat') { e.preventDefault(); if (f) lireFormulaire(f); B.plateforme = b.dataset.p; garderB(); render(); }
+    else if (a === 'retirer') { e.preventDefault(); if (f) lireFormulaire(f); B.cartes = B.cartes.filter(k => k !== b.dataset.k); garderB(); render(); }
+    else if (a === 'ajouter') { e.preventDefault(); if (f) lireFormulaire(f); feuilleCartes(null, ''); }
+    else if (a === 'signaler') { e.preventDefault(); signaler(b.dataset.id); }
+    else if (a === 'annuler') { e.preventDefault(); annuler(b.dataset.id); }
+    else if (a === 'compte') { e.preventDefault(); save('retourConnexion', '#/lives/annoncer'); try { acctMode = 'creer'; acctVoir = true; } catch (er) { /* ancienne version */ } location.hash = '#/reglages'; }
+  });
+  document.addEventListener('change', e => {
+    if (!ici()) return;
+    const i = e.target;
+    if (i.dataset && i.dataset.lv === 'rappel') basculerRappel(i.dataset.id, i.checked);
+    else if (i.closest && i.closest('form[data-lv="form"]')) lireFormulaire(i.closest('form'));
+  });
+  document.addEventListener('submit', e => {
+    const f = e.target; if (!f.matches || !f.matches('form[data-lv="form"]')) return;
+    e.preventDefault(); if (!envoi) publier(f);
+  });
+
+  /* ---------- Routeur ---------- */
+  const baseRender = render;
+  render = function (keepFocus) {
+    const p = DB && S.face ? route() : [];
+    if (p[0] === 'lives') {
+      document.body.dataset.face = G() ? 'galerie' : 'marche';
+      const sous = p[1] || '';
+      app.innerHTML = sous === 'annoncer' ? vueAnnoncer() : sous ? vueFiche(sous) : vueListe();
+      app.dataset.r = 'lives';
+      document.title = (sous === 'annoncer' ? T('Annoncer mon live') : T('Lives à venir')) + ' · CallIt!';
+      return;
+    }
+    baseRender(keepFocus);
+  };
+  window.addEventListener('callit:jeu', () => { LISTE = null; listeT = 0; });
+  window.CallItLives = { lienOk, recharger: () => { listeT = 0; miensLus = ''; } };
+  if (DB && S.face && ici()) render();
+})();
