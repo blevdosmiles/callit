@@ -5971,5 +5971,12 @@
 "Les {0} membres sont prévenus dès la publication.": "The {0} members are alerted as soon as you publish.",
 "Le membre est prévenu dès la publication.": "The member is alerted as soon as you publish.",
 "Faux live ou lien trompeur": "Fake live or misleading link",
-"Rien à voir avec les cartes": "Nothing to do with cards"
+"Rien à voir avec les cartes": "Nothing to do with cards",
+"Scanner mes cartes": "Scan my cards",
+"Ou cherche une carte par son nom": "Or search for a card by name",
+"Scanner les cartes du live": "Scan the live’s cards",
+"Ajouter les {0} cartes au live": "Add the {0} cards to the live",
+"Ajouter la carte au live": "Add the card to the live",
+"{0} cartes ajoutées au live": "{0} cards added to the live",
+"Carte ajoutée au live": "Card added to the live"
 }

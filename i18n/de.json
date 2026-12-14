@@ -5971,5 +5971,12 @@
 "Les {0} membres sont prévenus dès la publication.": "Die {0} Mitglieder werden sofort benachrichtigt.",
 "Le membre est prévenu dès la publication.": "Das Mitglied wird sofort benachrichtigt.",
 "Faux live ou lien trompeur": "Falscher Livestream oder irreführender Link",
-"Rien à voir avec les cartes": "Hat nichts mit Karten zu tun"
+"Rien à voir avec les cartes": "Hat nichts mit Karten zu tun",
+"Scanner mes cartes": "Meine Karten scannen",
+"Ou cherche une carte par son nom": "Oder suche eine Karte nach Namen",
+"Scanner les cartes du live": "Karten des Livestreams scannen",
+"Ajouter les {0} cartes au live": "Die {0} Karten zum Livestream hinzufügen",
+"Ajouter la carte au live": "Karte zum Livestream hinzufügen",
+"{0} cartes ajoutées au live": "{0} Karten zum Livestream hinzugefügt",
+"Carte ajoutée au live": "Karte zum Livestream hinzugefügt"
 }

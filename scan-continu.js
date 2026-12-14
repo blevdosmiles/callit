@@ -16,9 +16,9 @@
 
   /* ---------- La session, gardée sur l'appareil (rien n'est perdu si la page se recharge) ---------- */
   // « Me demander l'état des cartes à 5 € ou plus » est coché d'office (modèle d'écran du 27/11/2026)
-  const SS = Object.assign({ items: [], cond: 'NM', lang: '', askLang: false, askCond: true, cl: null }, load('scanSession', {}));
+  const SS = Object.assign({ items: [], cond: 'NM', lang: '', askLang: false, askCond: true, cl: null, pourLive: false }, load('scanSession', {}));
   if (!Array.isArray(SS.items)) SS.items = [];
-  const saveS = () => save('scanSession', { items: SS.items, cond: SS.cond, lang: SS.lang, askLang: SS.askLang, askCond: SS.askCond, cl: SS.cl });
+  const saveS = () => save('scanSession', { items: SS.items, cond: SS.cond, lang: SS.lang, askLang: SS.askLang, askCond: SS.askCond, cl: SS.cl, pourLive: !!SS.pourLive });
 
   /* ---------- Scanner un vrai classeur (13/12/2026, Jérémie) : chaque carte reconnue prend la case suivante, en S
      (vers la droite, puis vers la gauche à la rangée d'après), ou la case touchée (« Je choisis »). « Case vide » saute
@@ -815,7 +815,7 @@
     const n = live().length;
     const tog = (id, on, label) => `<label class="sc-tog"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span><b>${esc(tr(label))}</b></span></label>`;
     return `<div class="sc">
-      ${topBar(SS.cl ? F('Scanner « {0} »', SS.cl.nom) : 'Scanner mon album')}
+      ${topBar(SS.cl ? F('Scanner « {0} »', SS.cl.nom) : SS.pourLive ? 'Scanner les cartes du live' : 'Scanner mon album')}
       <div class="pad stack" style="gap:12px">
         <div class="panel stack" style="gap:12px">
           <h2 class="h2" style="margin:0">${esc(tr('Réglages du scan'))}</h2>
@@ -830,7 +830,7 @@
   }
   function viewCam() {
     return `<div class="sc">
-      ${topBar(SS.cl ? F('Scanner « {0} »', SS.cl.nom) : 'Scanner mon album')}
+      ${topBar(SS.cl ? F('Scanner « {0} »', SS.cl.nom) : SS.pourLive ? 'Scanner les cartes du live' : 'Scanner mon album')}
       <div class="pad"><div class="sc-total" id="sc-total">${totalHtml()}</div></div>
       <div class="pad small sc-sets"><span>${esc(SS.lang ? langName(SS.lang) : tr('Langue automatique'))} · ${esc(condName(SS.cond))}${SS.askLang || SS.askCond ? ' · ' + esc(tr('je te demande à chaque carte')) : ''}</span><button class="linkbtn small" data-sc="setup">${esc(tr('Modifier'))}</button></div>
       <div class="pad" id="sc-cambox">${camBody()}</div>
@@ -862,7 +862,7 @@
       <div class="top"><button class="iconbtn" data-sc="back" data-back aria-label="${esc(tr('Reprendre le scan'))}">${icon('back')}</button><h1 class="title">${esc(tr('Fin de la session'))}</h1></div>
       <div class="pad"><div class="sc-total">${totalHtml()}</div></div>
       ${n ? `<div class="pad sc-actions">${n > 1 ? `<button class="linkbtn small" data-sc="pickall">${esc(tr(k === n ? 'Tout décocher' : 'Tout cocher'))}</button>` : ''}${guideLink()}</div>${groups}
-      <div class="pad sc-actions"><button class="btn primary" data-sc="addall" ${k ? '' : 'disabled'}>${esc(k === n ? (n > 1 ? F('Ajouter les {0} cartes à ma collection', n) : tr('Ajouter la carte à ma collection')) : k > 1 ? F('Ajouter les {0} cartes cochées', k) : F('Ajouter la carte cochée'))}</button><button class="btn small" data-sc="back">${esc(tr('Reprendre le scan'))}</button><button class="linkbtn small" data-sc="clear">${esc(tr('Vider la session'))}</button></div>
+      <div class="pad sc-actions"><button class="btn primary" data-sc="addall" ${k ? '' : 'disabled'}>${esc(SS.pourLive ? (k > 1 ? F('Ajouter les {0} cartes au live', k) : tr('Ajouter la carte au live')) : k === n ? (n > 1 ? F('Ajouter les {0} cartes à ma collection', n) : tr('Ajouter la carte à ma collection')) : k > 1 ? F('Ajouter les {0} cartes cochées', k) : F('Ajouter la carte cochée'))}</button><button class="btn small" data-sc="back">${esc(tr('Reprendre le scan'))}</button><button class="linkbtn small" data-sc="clear">${esc(tr('Vider la session'))}</button></div>
       <p class="pad small sc-note">${esc(tr('Les cotes sont celles du guide de prix Cardmarket, ajustées selon l’état et la langue. Tu pourras modifier chaque carte dans ta collection.'))}</p>`
       : `<div class="pad"><div class="panel">${esc(tr('La session est vide.'))} <button class="linkbtn" data-sc="back">${esc(tr('Reprendre le scan'))}</button></div></div>`}
     </div>`;
@@ -910,6 +910,14 @@
   // Ajoute les cartes cochées ; celles qu'on a décochées restent dans la session (on peut la vider ensuite)
   function addAll() {
     const xs = live().filter(it => !it.off); if (!xs.length) return;
+    // Cartes d'un live (lives.js, 14/12/2026) : elles vont dans « Annoncer mon live », pas dans la collection
+    if (SS.pourLive && window.CallItLives && CallItLives.ajouterCartes) {
+      const n = CallItLives.ajouterCartes(xs.map(it => it.key)), done = new Set(xs.map(it => it.id));
+      SS.items = SS.items.filter(it => !done.has(it.id)); SS.pourLive = false; saveS(); V.view = 'setup'; V.again = null; V.hint = '';
+      stopCam(); location.hash = CallItLives.adresse ? CallItLives.adresse() : '#/lives/annoncer';
+      setTimeout(() => toast(n > 1 ? F('{0} cartes ajoutées au live', n) : tr('Carte ajoutée au live')), 50);
+      return;
+    }
     retenirLangues(xs);
     const today = new Date().toISOString().slice(0, 10);
     const places = [];
@@ -933,7 +941,7 @@
     if (a === 'guide') { e.preventDefault(); openGuide(); return; }
     if (a === 'gsel') { GSEL = el.dataset.v; const box = el.closest('.sc-guidebox'); if (box) { box.innerHTML = guideHtml(); const on = box.querySelector('.sc-gtab.on'); } return; }
     if (!isScan()) return;
-    if (a === 'close') { stopCam(); V.view = 'setup'; if (SS.cl && !live().length) { SS.cl = null; saveS(); } history.length > 1 ? history.back() : (location.hash = '#/'); }
+    if (a === 'close') { stopCam(); V.view = 'setup'; if (SS.cl && !live().length) { SS.cl = null; saveS(); } if (SS.pourLive) { SS.pourLive = false; saveS(); } history.length > 1 ? history.back() : (location.hash = '#/'); }
     else if (a === 'clvide' && SS.cl) { SS.cl.vides = (SS.cl.vides || []).concat(caseCourante()); SS.cl.force = null; saveS(); drawCam(); }
     else if (a === 'clcase' && SS.cl) { SS.cl.force = +el.dataset.v; saveS(); drawCam(); }
     else if (a === 'clordre' && SS.cl) { SS.cl.ordre = SS.cl.ordre === 'main' ? 'S' : 'main'; SS.cl.force = null; saveS(); drawCam(); }
@@ -1043,7 +1051,7 @@
       document.title = tr('Scanner mon album') + ' · CallIt!';
       if (!PKM) { location.hash = '#/'; return; }
       if (root && app.contains(root)) { if (V.view === 'cam') drawCam(); else draw(); return; }
-      if (V.view === 'cam') V.view = 'setup'; // en revenant sur l'écran : d'abord les réglages (la liste « fin » reste ouverte)
+      if (V.view === 'cam' && !SS.pourLive) V.view = 'setup'; // en revenant sur l'écran : d'abord les réglages (la liste « fin » reste ouverte)
       mount();
       return;
     }
@@ -1058,5 +1066,11 @@
     saveS(); Object.assign(V, { ask: null, again: null, hint: '', pop: null, ref: null, lastSig: null }); V.view = 'setup';
     if (isScan()) draw(); else location.hash = '#/scan';
   }
-  window.CallItScanAlbum = { onText, add, lirePhoto, traiter, corrections, prepare: () => getOcr().then(() => { lecteurPret = true; }), SS, V, regSession, byCode, classeur, caseCourante };
+  // Scanner les cartes d'un live (lives.js) : nouvelle session, caméra tout de suite, fin = « Ajouter au live »
+  function pourLive() {
+    SS.items = []; SS.cl = null; SS.pourLive = true; saveS();
+    Object.assign(V, { ask: null, again: null, seen: null, unsure: 0, gone: 0, hint: '', pop: null, ref: null, lastSig: null, garde: 0 }); V.view = 'cam';
+    if (isScan()) draw(); else location.hash = '#/scan';
+  }
+  window.CallItScanAlbum = { onText, add, lirePhoto, traiter, corrections, prepare: () => getOcr().then(() => { lecteurPret = true; }), SS, V, regSession, byCode, classeur, caseCourante, pourLive };
 })();

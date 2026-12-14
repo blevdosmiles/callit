@@ -5971,5 +5971,12 @@
 "Les {0} membres sont prévenus dès la publication.": "I {0} membri vengono avvisati appena pubblichi.",
 "Le membre est prévenu dès la publication.": "Il membro viene avvisato appena pubblichi.",
 "Faux live ou lien trompeur": "Live falso o link ingannevole",
-"Rien à voir avec les cartes": "Niente a che vedere con le carte"
+"Rien à voir avec les cartes": "Niente a che vedere con le carte",
+"Scanner mes cartes": "Scansiona le mie carte",
+"Ou cherche une carte par son nom": "Oppure cerca una carta per nome",
+"Scanner les cartes du live": "Scansiona le carte del live",
+"Ajouter les {0} cartes au live": "Aggiungi le {0} carte al live",
+"Ajouter la carte au live": "Aggiungi la carta al live",
+"{0} cartes ajoutées au live": "{0} carte aggiunte al live",
+"Carte ajoutée au live": "Carta aggiunta al live"
 }

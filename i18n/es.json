@@ -5971,5 +5971,12 @@
 "Les {0} membres sont prévenus dès la publication.": "Se avisa a los {0} miembros en cuanto publicas.",
 "Le membre est prévenu dès la publication.": "Se avisa al miembro en cuanto publicas.",
 "Faux live ou lien trompeur": "Directo falso o enlace engañoso",
-"Rien à voir avec les cartes": "Nada que ver con cartas"
+"Rien à voir avec les cartes": "Nada que ver con cartas",
+"Scanner mes cartes": "Escanear mis cartas",
+"Ou cherche une carte par son nom": "O busca una carta por su nombre",
+"Scanner les cartes du live": "Escanear las cartas del directo",
+"Ajouter les {0} cartes au live": "Añadir las {0} cartas al directo",
+"Ajouter la carte au live": "Añadir la carta al directo",
+"{0} cartes ajoutées au live": "{0} cartas añadidas al directo",
+"Carte ajoutée au live": "Carta añadida al directo"
 }

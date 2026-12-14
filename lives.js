@@ -211,7 +211,8 @@
         <div class="row between"><h2 class="h2">${T('Cartes du live')}</h2><span class="sub">${cs.length ? F(cs.length > 1 ? '{0} cartes' : '{0} carte', cs.length) : ''}</span></div>
         <div class="lv-grille lv-g4">${cs.map(c => `<span class="lv-v">${cimg(c)}<button type="button" class="lv-x" data-lv="retirer" data-k="${esc(c.key)}" aria-label="${esc(F('Retirer {0}', cardName(c)))}">✕</button></span>`).join('')}
           ${scanEnCours ? `<span class="lv-v lv-lecture"><span class="small">${T('Lecture…')}</span></span>` : ''}
-          ${cs.length < MAX_CARTES ? `<button type="button" class="lv-v lv-ajout" data-lv="ajouter"><b>＋</b>${T('Scanner une carte')}</button>` : ''}</div>
+          ${cs.length < MAX_CARTES ? `<button type="button" class="lv-v lv-ajout" data-lv="${albumOk() ? 'album' : 'ajouter'}"><b>＋</b>${albumOk() ? T('Scanner mes cartes') : T('Scanner une carte')}</button>` : ''}</div>
+        ${cs.length < MAX_CARTES && albumOk() ? `<button type="button" class="linkbtn small lv-chercher" data-lv="ajouter">${T('Ou cherche une carte par son nom')}</button>` : ''}
         <div class="lv-attente"${attente ? '' : ' hidden'}>${icon('heart', 14)} <span>${attente ? esc(F(attente > 1 ? '{0} membres attendent une de ces cartes' : '{0} membre attend une de ces cartes', attente)) : ''}</span></div>
       </div>
       <label class="panel lv-bloc lv-rappel"><span class="grow"><b>${T('Rappel aux membres au début')}</b></span><span class="sw"><input type="checkbox" role="switch" name="rappel"${B.rappel ? ' checked' : ''}><i></i></span></label>
@@ -219,6 +220,9 @@
       <div class="lv-pied"><span class="small grow lv-pied-txt">${esc(piedTxt())}</span><button class="btn primary" type="submit"${envoi ? ' disabled' : ''}>${B.id ? T('Enregistrer') : T('Publier mon live')}</button></div>
     </form>${tabs('')}`;
   }
+  // Toutes les cartes du live d'un coup : le scan d'album en rafale (scan-continu.js), Pokémon seulement
+  const albumOk = () => PKM && !!(window.CallItScanAlbum && CallItScanAlbum.pourLive);
+  function ajouterCartes(keys) { const n0 = B.cartes.length; (keys || []).forEach(k => ajouter(BYKEY.get(k))); return B.cartes.length - n0; }
   const lienExemple = p => ({ ebay: 'https://www.ebay.fr/…', whatnot: 'https://www.whatnot.com/live/…', tiktok: 'https://www.tiktok.com/@…', autre: 'https://www.youtube.com/…' })[p];
 
   // Ajouter une carte : scanner (comme partout dans l'appli) ou chercher par le nom
@@ -242,7 +246,7 @@
     const d = document.createElement('dialog'); d.className = 'sheet';
     const grille = l => l.map(c => `<button type="button" class="lv-v" data-k="${esc(c.key)}" aria-label="${esc(cardName(c) + ' · ' + setName(c.set))}">${cimg(c)}</button>`).join('');
     d.innerHTML = `<form class="sheet-in" method="dialog"><div class="row"><b class="grow" style="font-size:var(--t-l)">${T('Ajouter une carte')}</b><button class="iconbtn" value="cancel" aria-label="${T('Fermer')}">✕</button></div>
-      ${proposees ? '' : `<button type="button" class="btn primary" data-scan>${icon('camera', 18)} ${T('Scanner une carte')}</button>`}
+      ${proposees || albumOk() ? '' : `<button type="button" class="btn primary" data-scan>${icon('camera', 18)} ${T('Scanner une carte')}</button>`}
       ${message ? `<p class="small" style="margin:0">${esc(message)}</p>` : ''}
       <input class="fld" type="search" name="q" placeholder="${T('Ou cherche-la par son nom')}" autocomplete="off">
       <div class="lv-grille lv-g4 lv-choix">${proposees ? grille(proposees) : ''}</div></form>`;
@@ -331,6 +335,7 @@
     const a = b.dataset.lv, f = b.closest('form[data-lv="form"]');
     if (a === 'plat') { e.preventDefault(); if (f) lireFormulaire(f); B.plateforme = b.dataset.p; garderB(); render(); }
     else if (a === 'retirer') { e.preventDefault(); if (f) lireFormulaire(f); B.cartes = B.cartes.filter(k => k !== b.dataset.k); garderB(); render(); }
+    else if (a === 'album') { e.preventDefault(); if (f) lireFormulaire(f); CallItScanAlbum.pourLive(); }
     else if (a === 'ajouter') { e.preventDefault(); if (f) lireFormulaire(f); feuilleCartes(null, ''); }
     else if (a === 'signaler') { e.preventDefault(); signaler(b.dataset.id); }
     else if (a === 'annuler') { e.preventDefault(); annuler(b.dataset.id); }
@@ -362,6 +367,6 @@
     baseRender(keepFocus);
   };
   window.addEventListener('callit:jeu', () => { LISTE = null; listeT = 0; });
-  window.CallItLives = { lienOk, recharger: () => { listeT = 0; miensLus = ''; } };
+  window.CallItLives = { lienOk, ajouterCartes, adresse: () => '#/lives/annoncer' + (B.id ? '?id=' + B.id : ''), recharger: () => { listeT = 0; miensLus = ''; } };
   if (DB && S.face && ici()) render();
 })();
