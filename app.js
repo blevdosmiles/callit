@@ -1905,7 +1905,7 @@ function ctrIa() {
   ${def.length ? `<div class="small"><b>${F('Défauts')}</b> ${esc(def.join(' · '))}</div>` : ''}
   <div class="small">${same}</div><details class="ctr-grids"><summary>${F('Leurs grilles en bref')}</summary><div class="ctr-grid">${CTR_GRIDS.map(([n, t, u]) => `<b>${n}</b><span>${F(t)} <a href="${u}" target="_blank" rel="noopener">${F('Grille officielle')}</a></span>`).join('')}</div><div class="small" style="color:var(--muted)">${F('Les notes au-dessus du 10 Gem Mint (Pristine, Black Label, 10+) dépendent de détails invisibles sur une photo : CallIt! ne les promet pas.')}</div></details></div></details></div>`;
 }
-/* Avis du grader (Jérémie, 13/12/2026 : « en plus de la note, une réponse en tant que grader : la surface ne semble pas très
+/* Avis CallIt! (« Avis du grader » au départ ; Jérémie, 13/12/2026 : « en plus de la note, une réponse en tant que grader : la surface ne semble pas très
    propre, on dirait un poil ou une rayure, à confirmer avec d'autres angles et photos, et la personne peut choisir d'en
    rajouter »). Écrit à partir de la lecture déjà faite, sans nouvelle demande à l'IA : même lecture = même avis. Le bouton
    mène à l'Analyse poussée (lampe sur le côté, gros plans) seulement s'il reste quelque chose à confirmer. */
@@ -1926,7 +1926,7 @@ function ctrGrader(N, fx) {
   const pv = N.rows.filter(r => r[0] !== 'ctr' && !r[2]).map(r => F(r[1]).toLowerCase());
   if (pv.length) { doute = true; ph.push(F('Pas vu sur la photo : {0}.', pv.join(', '))); }
   const btn = doute ? `<div class="ctr-grader-plus"><a class="btn" href="#/scanner">${F('Ajouter des photos')}</a><span class="small">${F('Lampe ou gros plans, pour confirmer')}</span></div>` : '';
-  return `<div class="ctr-grader"><p><b>${F('Avis du grader')}</b> ${esc(ph.join(' '))}</p>${ctrPrixGrader(N)}${btn}</div>`;
+  return `<div class="ctr-grader"><p><b>${F('Avis CallIt! :')}</b> ${esc(ph.join(' '))}</p>${ctrPrixGrader(N)}${btn}</div>`;
 }
 /* Prix brut contre prix gradé, puis verdict (Jérémie, 13/12/2026 : « en RAW vaut actuellement X sur une moyenne de 5 offres,
    contre les prix sur les notes espérées, et rendre un verdict »). Source : la recherche eBay de la fiche (/api/ebay/annonces,
