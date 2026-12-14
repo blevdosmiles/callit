@@ -81,3 +81,17 @@ html[data-theme="dark"] .ic-att, body.dark .ic-att { color: #f0b35a; }
 @keyframes icGlisse { from { transform: translate3d(110%, 0, 0); } to { transform: none; } }
 .ic-anim .ic-bloc:has(.ic-s) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .ic-anim .ic-c, .ic-anim .ic-s { animation: none; } }
+/* Premier écran guidé (14/12/2026) : d'où vient ta collection ? puis les étapes de cette appli */
+.ic-h1 { margin-top: 4px; }
+button.ic-app { width: 100%; background: none; border: 0; border-top: 1px solid var(--line); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button.ic-app:first-child { border-top: 0; }
+button.ic-app:active { background: var(--soft); }
+.ic-marque { width: 38px; height: 38px; border-radius: 10px; background: rgba(128, 128, 128, .16); color: var(--ink); display: grid; place-items: center; font: 600 17px/1 var(--font-title, Fraunces, serif); flex: none; }
+.ic-chev { color: var(--muted); flex: none; }
+.ic-guide { padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.ic-guide-tete { display: flex; align-items: center; gap: 12px; }
+.ic-etapes { margin: 0; padding: 0; list-style: none; counter-reset: ic; display: flex; flex-direction: column; gap: 10px; }
+.ic-etapes li { counter-increment: ic; display: flex; gap: 10px; align-items: baseline; }
+.ic-etapes li::before { content: counter(ic); flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--gain, #0a7a44); color: #fff; font: 600 12px/22px var(--font, inherit); text-align: center; transform: translateY(-1px); }
+.ic-action { display: flex; flex-direction: column; gap: 10px; padding-top: 2px; }
+.pad.ic textarea.ic-colle { font-family: inherit; }

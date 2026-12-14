@@ -472,17 +472,39 @@
     });
     d.showModal();
   }
+  /* 14/12/2026, Jérémie : « très moche, ça ne traîne pas par la main ». Le premier écran demande d'abord d'où vient
+     la collection (une ligne par appli), puis montre seulement les étapes de cette appli et la seule action utile. */
+  const GUIDE = {
+    PriceCharting: { sous: 'Avec le lien de ta collection', etapes: ['Ouvre ta collection sur PriceCharting.', 'Mets-la en public.', 'Copie l’adresse de la page et colle-la ici.'], action: 'lien' },
+    Collectr: { sous: 'Avec un fichier CSV', etapes: ['Dans Collectr, ouvre ton Profil.', 'Touche Exporter la collection (il faut Collectr Pro).', 'Choisis ici le fichier CSV reçu.'], action: 'fichier' },
+    Dex: { sous: 'Avec un fichier CSV', etapes: ['Dans Dex, ouvre Réglages, puis Données.', 'Touche Exporter la collection (il faut Dex+).', 'Choisis ici le fichier CSV reçu.'], action: 'fichier' },
+    Cardmarket: { sous: 'Avec un fichier CSV', etapes: ['Sur Cardmarket, ouvre ton Stock.', 'Touche Exporter : tu reçois un fichier CSV.', 'Choisis ce fichier ici.'], action: 'fichier' },
+    TCGplayer: { sous: 'Avec un fichier CSV', etapes: ['Exporte ta collection en fichier CSV depuis TCGplayer.', 'Choisis ce fichier ici.'], action: 'fichier' },
+    ManaBox: { sous: 'Avec un fichier CSV', etapes: ['Exporte ta collection en fichier CSV depuis ManaBox.', 'Choisis ce fichier ici.'], action: 'fichier' },
+    'Ton tableur': { sous: 'Excel, Google Sheets, CSV', etapes: ['Une ligne par carte, avec au moins le nom, et si possible le set et le numéro.', 'Choisis le fichier, ou copie les lignes et colle-les ici.'], action: 'tableur' }
+  };
+  const ORDRE = ['PriceCharting', 'Collectr', 'Dex', 'Cardmarket', 'TCGplayer', 'ManaBox', 'Ton tableur'];
+  const CHEV = '<svg class="ic-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  const marque = a => `<span class="ic-marque" aria-hidden="true">${a === 'Ton tableur' ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/></svg>' : e(a[0])}</span>`;
+  const btnFichier = (cl) => `<label class="btn ${cl || 'primary'} ic-fich">${e(T('Choisir le fichier'))}<input type="file" accept=".csv,.tsv,.txt,.xlsx,.json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-ic-fichier></label>`;
   function vueSource() {
+    const g = E.appli && GUIDE[E.appli];
+    if (!g) return `<div class="pad ic">
+      ${E.souci ? lienSouci('On regarde pourquoi si tu nous l’envoies.', true) : ''}
+      <h2 class="ic-h ic-h1">${e(T('D’où vient ta collection ?'))}</h2>
+      <div class="ic-bloc">${ORDRE.map(a => `<button type="button" class="ic-l ic-app" data-ic="appli" data-appli="${e(a)}">${marque(a)}<span class="ic-t"><b>${e(T(a))}</b><span class="sub">${e(T(GUIDE[a].sous))}</span></span>${CHEV}</button>`).join('')}</div>
+      <p class="sub ic-note">${e(T('Rien n’est ajouté avant que tu aies vu tes cartes.'))}</p>
+    </div>`;
+    const action = g.action === 'lien' ? `<div class="ic-champ"><input id="ic-lien" class="fld" type="url" inputmode="url" autocomplete="off" placeholder="https://www.pricecharting.com/offers?…" value="${e(E.lien || '')}"><button type="button" class="btn primary" data-ic="lien"${E.attente ? ' disabled' : ''}>${e(T(E.attente ? 'Lecture…' : 'Lire'))}</button></div>`
+      : g.action === 'fichier' ? `<div>${btnFichier()}</div>`
+      : `<div>${btnFichier()}</div><textarea id="ic-colle" class="fld ic-colle" rows="3" placeholder="${e(T('Ou colle tes lignes ici'))}">${e(E.colle || '')}</textarea><div><button type="button" class="btn" data-ic="colle">${e(T('Lire les lignes'))}</button></div>`;
     return `<div class="pad ic">
-      ${E.souci ? lienSouci('On regarde pourquoi si tu nous l’envoies.', true) : E.appli && AIDE.some(x => x[0] === E.appli) ? `<div class="ic-bloc ic-appli"><div class="ic-l ic-col"><div class="ic-t"><b>${e(T(E.appli === 'Ton tableur' ? 'Depuis ton tableur' : 'Depuis {0}', E.appli))}</b><span class="sub">${e(T(AIDE.find(x => x[0] === E.appli)[1]))}</span></div></div></div>` : `<p class="sub ic-intro">${e(T('Récupère ta collection d’une autre appli ou de ton tableur, en une fois.'))}</p>`}
-      <div class="ic-bloc">
-        <div class="ic-l"><div class="ic-t"><b>${e(T('Un fichier Excel ou CSV'))}</b><span class="sub">${e(APPS.filter(a => a !== 'PriceCharting').join(', '))}${e(T(', ton tableur…'))}</span></div><label class="btn primary ic-fich">${e(T('Choisir un fichier'))}<input type="file" accept=".csv,.tsv,.txt,.xlsx,.json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-ic-fichier></label></div>
-        <div class="ic-l ic-col"><div class="ic-t"><b>${e(T('Le lien de ta collection PriceCharting'))}</b><span class="sub">${e(T('Elle doit être publique. On lit tes cartes, pas leurs prix.'))}</span></div>
-          <div class="ic-champ"><input id="ic-lien" class="fld" type="url" inputmode="url" autocomplete="off" placeholder="https://www.pricecharting.com/offers?…" value="${e(E.lien || '')}"><button type="button" class="btn" data-ic="lien"${E.attente ? ' disabled' : ''}>${e(T(E.attente ? 'Lecture…' : 'Lire'))}</button></div></div>
-        <div class="ic-l ic-col"><div class="ic-t"><b>${e(T('Un tableau copié'))}</b><span class="sub">${e(T('Copie les lignes dans Excel ou Google Sheets, puis colle-les ici.'))}</span></div>
-          <textarea id="ic-colle" class="fld ic-colle" rows="3" placeholder="${e(T('Nom ⇥ Set ⇥ Numéro ⇥ Quantité'))}">${e(E.colle || '')}</textarea><div><button type="button" class="btn" data-ic="colle">${e(T('Lire le tableau'))}</button></div></div>
+      ${E.souci ? lienSouci('On regarde pourquoi si tu nous l’envoies.', true) : ''}
+      <div class="ic-bloc ic-guide">
+        <div class="ic-guide-tete">${marque(E.appli)}<span class="ic-t"><b>${e(T(E.appli === 'Ton tableur' ? 'Depuis ton tableur' : 'Depuis {0}', E.appli))}</b><span class="sub">${e(T(g.sous))}</span></span><button type="button" class="lien" data-ic="autre-appli">${e(T('Changer'))}</button></div>
+        <ol class="ic-etapes">${g.etapes.map(t => `<li>${e(T(t))}</li>`).join('')}</ol>
+        <div class="ic-action">${action}</div>
       </div>
-      <details class="ic-aide"><summary>${e(T('Comment récupérer ma collection ?'))}</summary>${AIDE.map(([a, t]) => `<p><b>${e(a)}</b> · ${e(T(t))}</p>`).join('')}</details>
     </div>`;
   }
   function vueNom() {
@@ -557,7 +579,7 @@
   function view() {
     if (!E) reset();
     const titre = E.etape === 'verif' ? E.nom || T('Mon import') : E.etape === 'ranger' ? T('Ranger tes {0} cartes', nbCartes(retenues())) : T(TITRES[E.etape]);
-    const retour = E.etape === 'source' ? '#/collection' : '';
+    const retour = E.etape === 'source' && !E.appli ? '#/collection' : '';
     const corps = E.etape === 'nom' ? vueNom() : E.etape === 'verif' ? vueVerif() : E.etape === 'ranger' ? vueRanger() : vueSource();
     return `<div class="top">${retour ? backBtn(retour) : `<button class="iconbtn" data-ic="precedent" data-back aria-label="${e(T('Retour'))}">${icon('back')}</button>`}<h1 class="title">${e(titre)}</h1></div>${corps}`;
   }
@@ -577,11 +599,14 @@
     if (!ici() || !E) return;
     const t = ev.target.closest('[data-ic]'); if (!t) return;
     const a = t.dataset.ic;
+    if (a === 'precedent' && E.etape === 'source') { E.appli = ''; E.souci = ''; rendre(); return; }
     if (a === 'precedent') { lireNom(); E.etape = E.etape === 'ranger' ? 'verif' : E.etape === 'verif' ? 'nom' : 'source'; rendre(); return; }
     if (a === 'lien') { const i = document.getElementById('ic-lien'); E.lien = i ? i.value : ''; chargerLien(E.lien); return; }
     if (a === 'colle') { const i = document.getElementById('ic-colle'); E.colle = i ? i.value : ''; if (!E.colle.trim()) { toast(T('Colle d’abord tes lignes.')); return; } prendreTableau(lireCSV(E.colle), T('Tableau collé'), ''); return; }
     if (a === 'changer') { E.etape = 'source'; E.lignes = null; E.rangs = null; E.nom = ''; E.source = ''; E.corriger = false; rendre(); return; }
     if (a === 'souci') { envoyerSouci(); return; }
+    if (a === 'appli') { E.appli = t.dataset.appli; rendre(); return; }
+    if (a === 'autre-appli') { E.appli = ''; rendre(); return; }
     if (a === 'corriger') { E.corriger = true; rendre(); return; }
     if (a === 'charger') {
       lireNom(); if (!E.nom) { toast(T('Donne un nom à cet import.')); return; }
