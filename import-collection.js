@@ -287,11 +287,9 @@
   const retenues = () => E.res.ok.concat(E.res.doute).filter(x => x.choix);
   const nbCartes = xs => xs.reduce((s, x) => s + (x.l.qte || 1), 0);
   const nbProduits = () => nbCartes((E.res && E.res.produits) || []);
-  function valeur(xs) {
-    let v = 0;
-    for (const x of xs) { const o = ownValue({ key: x.choix.key, lang: langueDe(x.l.langue) || (ANGLAIS.has(E.source) && x.choix.set.reg === 'en' ? 'en' : prefLang(x.choix)), cond: etatDe(x.l.etat, x.l.note).cond }, x.choix); if (o && o.u) v += o.u * (x.l.qte || 1); }
-    return v;
-  }
+  const langueX = x => langueDe(x.l.langue) || (ANGLAIS.has(E.source) && x.choix.set.reg === 'en' ? 'en' : prefLang(x.choix));
+  function valeurUn(x) { const o = ownValue({ key: x.choix.key, lang: langueX(x), cond: etatDe(x.l.etat, x.l.note).cond }, x.choix); return o && o.u ? o.u : 0; }
+  function valeur(xs) { return xs.reduce((v, x) => v + valeurUn(x) * (x.l.qte || 1), 0); }
 
   async function chargerFichier(f) {
     if (!f) return;
@@ -509,19 +507,28 @@
   function vueVerif() {
     const r = E.res, xs = retenues(), n = nbCartes(xs), total = E.lignes.length, v = valeur(xs);
     const pct = total ? Math.round(100 * (r.ok.length + r.doute.length + r.produits.length) / total) : 0;
+    /* 14/12/2026, Jérémie : « c'est pas très beau, faudrait une animation et montrer les cartes et scellés ».
+       Les cartes reconnues en images, les plus chères d'abord, distribuées une à une (elles arrivent de dos et se
+       retournent) ; les scellés avec leur photo glissent ensuite. Animation jouée une seule fois, à l'arrivée sur l'écran. */
+    const triees = xs.map(x => [x, valeurUn(x)]).sort((a, b) => b[1] - a[1]);
+    const maxC = E.toutes ? triees.length : 24;
+    const cartes = triees.length ? `<h2 class="ic-h">${e(T('Tes cartes'))} <span class="sub">${e(T('les plus chères d’abord'))}</span></h2>
+      <div class="ic-cartes">${triees.slice(0, maxC).map(([x, u], k) => `<div class="ic-c" style="--i:${Math.min(k, 23)}" title="${e(cardName(x.choix) + ' · ' + setName(x.choix.set) + ' · ' + numLabel(x.choix))}"><span class="ic-k"><span class="ic-f">${cimg(x.choix, { lang: langueX(x), eager: k < 24 })}${(x.l.qte || 1) > 1 ? `<b class="ic-q">${e((x.l.qte || 1) + '×')}</b>` : ''}</span><span class="ic-dos" aria-hidden="true"></span></span>${u >= 0.5 ? `<span class="ic-px num">${e(moneyR(u, userCur()))}</span>` : ''}</div>`).join('')}</div>
+      ${triees.length > maxC ? `<div class="ic-plus"><button type="button" class="lien" data-ic="toutes">${e(T('Tout voir'))}</button></div>` : ''}` : '';
+    const nAnim = Math.min(triees.length, maxC, 24);
     const prods = r.produits.length ? `<h2 class="ic-h">${e(T('Produits scellés'))} <span class="sub">${e(T('ils vont dans Mes scellés'))}</span></h2>
-      <div class="ic-bloc">${r.produits.map(x => `<div class="ic-l"><span class="ic-t"><b>${e(x.p.name)}</b><span class="sub">${e([x.l.nom, x.l.set].filter(Boolean).join(' · '))}</span></span><span class="sub">${e((x.l.qte || 1) + ' ×')}</span></div>`).join('')}</div>` : '';
+      <div class="ic-bloc">${r.produits.map((x, k) => `<div class="ic-l ic-s" style="--i:${nAnim + k}"><span class="thumb seal ic-st">${typeof sealPic === 'function' ? sealPic(x.p, 26) : ''}</span><span class="ic-t"><b>${e(x.p.name)}</b><span class="sub">${e([x.p.catFr, x.l.set].filter(Boolean).join(' · '))}</span></span><span class="sub">${e((x.l.qte || 1) + ' ×')}</span></div>`).join('')}</div>` : '';
     const doute = r.doute.length ? `<h2 class="ic-h">${e(T('À vérifier'))} <span class="sub">${e(T('la plus probable est choisie, touche une autre pour changer'))}</span></h2>
       <div class="ic-bloc">${r.doute.slice(0, E.tout ? 400 : 12).map((x, i) => { const cs = [x.c].concat(x.autres); return `<div class="ic-l ic-col"><div class="ic-t"><b>${e(x.l.nom)}${x.l.num ? ' · ' + e(x.l.num) : ''}${x.l.set ? ' · ' + e(x.l.set) : ''}</b><span class="sub">${e(T('Laquelle as-tu ?'))} ${e(setName(x.choix.set))} · ${e(numLabel(x.choix))}</span></div><div class="ic-props">${cs.map((c, j) => vignette(c, c === x.choix, r.doute.indexOf(x), j)).join('')}<button type="button" class="ic-prop ic-aucune${x.choix ? '' : ' on'}" data-ic="aucune" data-i="${r.doute.indexOf(x)}" aria-pressed="${!x.choix}">${e(T('Aucune'))}</button></div></div>`; }).join('')}
       ${r.doute.length > 12 && !E.tout ? `<div class="ic-l"><button type="button" class="lien" data-ic="tout">${e(T('Voir les {0} cartes à vérifier', r.doute.length))}</button></div>` : ''}</div>` : '';
     const absents = r.absent.length || r.scelles.length ? `<h2 class="ic-h">${e(T('Pas ajoutées'))}</h2><div class="ic-bloc">
       ${r.absent.length ? `<div class="ic-l ic-col"><div class="ic-t"><b>${e(T(r.absent.length === 1 ? '1 carte pas trouvée dans notre base' : '{0} cartes pas trouvées dans notre base', r.absent.length))}</b><span class="sub">${e(r.absent.slice(0, 6).map(l => [l.nom, l.num, l.set].filter(Boolean).join(' ')).join(' · '))}${r.absent.length > 6 ? ' …' : ''}</span></div></div>` : ''}
       ${r.scelles.length ? `<div class="ic-l ic-col"><div class="ic-t"><b>${e(T(r.scelles.length === 1 ? '1 produit scellé' : '{0} produits scellés', r.scelles.length))}</b><span class="sub">${e(r.scelles.slice(0, 4).map(l => [l.nom, l.set].filter(Boolean).join(' · ')).join(' / '))} · ${e(T('pas trouvés dans notre catalogue'))}</span></div></div>` : ''}</div>` : '';
-    return `<div class="pad ic">
+    return `<div class="pad ic${E.anim ? ' ic-anim' : ''}">
       <div class="ic-bloc ic-resume"><div><b class="ic-gros">${e(T(n === 1 ? '1 carte reconnue' : '{0} cartes reconnues', n))}</b> <span class="sub">${e(T('{0} lignes sur {1}', r.ok.length + r.doute.length + r.produits.length, total))}${r.produits.length ? ' · ' + e(T(nbProduits() === 1 ? '+ 1 produit scellé' : '+ {0} produits scellés', nbProduits())) : ''}${v ? ' · ' + e(T('valeur {0}', moneyR(v, userCur()))) : ''}</span></div>
         <div class="ic-barre" aria-hidden="true"><i style="width:${pct}%"></i></div>
         ${r.doute.length ? `<span class="sub"><b class="ic-att">${e(T('{0} à vérifier', r.doute.length))}</b> : ${e(T('plusieurs cartes possibles.'))}</span>` : `<span class="sub">${e(T('Tout est clair.'))}</span>`}</div>
-      ${doute}${prods}${absents}
+      ${cartes}${doute}${prods}${absents}
       <p class="sub ic-note">${e(T('Rien n’est encore ajouté : tu choisis où ranger ces cartes juste après.'))}</p>
       ${lienSouci(r.absent.length || r.scelles.length || r.doute.length ? 'Des cartes manquent ou sont mal reconnues ?' : 'Un souci avec cet import ?')}
     </div>
@@ -554,6 +561,14 @@
     const corps = E.etape === 'nom' ? vueNom() : E.etape === 'verif' ? vueVerif() : E.etape === 'ranger' ? vueRanger() : vueSource();
     return `<div class="top">${retour ? backBtn(retour) : `<button class="iconbtn" data-ic="precedent" data-back aria-label="${e(T('Retour'))}">${icon('back')}</button>`}<h1 class="title">${e(titre)}</h1></div>${corps}`;
   }
+  /* Les cartes attendent face cachée que leurs images soient prêtes (700 ms au plus), puis se retournent une à une :
+     sans ça, les premières se retournaient sur un cadre vide pendant le chargement. */
+  function distribuer() {
+    const z = document.querySelector('.ic-anim'); if (!z) return;
+    const imgs = [...z.querySelectorAll('.ic-c img')].slice(0, 12);
+    const pret = Promise.all(imgs.map(im => im.decode ? im.decode().catch(() => null) : null));
+    Promise.race([pret, new Promise(r => setTimeout(r, 700))]).then(() => z.classList.add('ic-go'));
+  }
   const ici = () => app && app.dataset.r === 'importer';
   function rendre() { if (ici()) { render(); window.scrollTo(0, 0); } }
   const lireNom = () => { const n = document.getElementById('ic-nom'); if (n) E.nom = n.value.trim().slice(0, 28) || E.nom; };
@@ -572,13 +587,14 @@
       lireNom(); if (!E.nom) { toast(T('Donne un nom à cet import.')); return; }
       if (E.rangs) E.lignes = versLignes(E.rangs, E.m);
       if (!E.lignes || !E.lignes.length) { souci('aucune carte lue'); toast(T('Aucune carte lue. Vérifie la colonne du nom.')); return; }
-      const go = () => { const t0 = performance.now(); analyser(); E.ms = Math.round(performance.now() - t0); E.etape = 'verif'; E.tout = false; rendre(); };
+      const go = () => { const t0 = performance.now(); analyser(); E.ms = Math.round(performance.now() - t0); E.etape = 'verif'; E.tout = false; E.toutes = false; E.anim = true; rendre(); E.anim = false; distribuer(); };
       const veutCatalogue = PKM && typeof loadSealed === 'function' && !catalogue() && E.lignes.some(l => !l.num && !l.cm && SCELLE.test(l.nom));
       if (veutCatalogue) { t.disabled = true; Promise.resolve(loadSealed()).catch(() => null).then(go); } else go();
       return;
     }
     if (a === 'choisir') { const x = E.res.doute[+t.dataset.i]; if (x) { x.choix = [x.c].concat(x.autres)[+t.dataset.j] || x.c; const y = scrollY; render(); scrollTo(0, y); } return; }
     if (a === 'aucune') { const x = E.res.doute[+t.dataset.i]; if (x) { x.choix = null; const y = scrollY; render(); scrollTo(0, y); } return; }
+    if (a === 'toutes') { E.toutes = true; const y = scrollY; render(); scrollTo(0, y); return; }
     if (a === 'tout') { E.tout = true; const y = scrollY; render(); scrollTo(0, y); return; }
     if (a === 'retour-nom') { E.etape = 'nom'; rendre(); return; }
     if (a === 'ranger') { E.etape = 'ranger'; rendre(); return; }
