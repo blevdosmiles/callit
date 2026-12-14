@@ -1424,6 +1424,13 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      l'officielle, sans pouvoir répondre « à vérifier ». Un pli ou une rayure ainsi confirmé compte dans la note : c'est ce qui
      rend la note constante (le Gengar plié sortait PSA 7-9, le pli toujours classé « à vérifier »). j est la lecture de la face,
      zones déjà en % de la photo entière ; elle est complétée ici. Renvoie { n, cats } ou null (pas d'officielle, CORS refusé…). */
+  const COUPEE_TXT = {
+    fr: 'On ne voit pas toute la carte : refais la photo avec ses 4 bords et ses 4 coins.',
+    en: 'The whole card isn’t visible: take the photo again with all 4 edges and 4 corners.',
+    it: 'Non si vede tutta la carta: rifai la foto con i 4 bordi e i 4 angoli.',
+    es: 'No se ve toda la carta: vuelve a hacer la foto con sus 4 bordes y sus 4 esquinas.',
+    de: 'Die Karte ist nicht ganz zu sehen: mach das Foto neu, mit allen 4 Rändern und 4 Ecken.',
+  };
   const TRAIT_TXT = {
     pli: { fr: 'pli léger, vu en comparant avec l’image officielle', en: 'light crease, found by comparing with the official image', it: 'piega leggera, vista confrontando con l’immagine ufficiale', es: 'pliegue leve, visto al comparar con la imagen oficial', de: 'leichter Knick, beim Vergleich mit dem offiziellen Bild gefunden' },
     rayure: { fr: 'rayure, vue en comparant avec l’image officielle', en: 'scratch, found by comparing with the official image', it: 'graffio, visto confrontando con l’immagine ufficiale', es: 'rayado, visto al comparar con la imagen oficial', de: 'Kratzer, beim Vergleich mit dem offiziellen Bild gefunden' },
@@ -1432,17 +1439,23 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     court: { pli: { fr: 'pli léger', en: 'light crease', it: 'piega leggera', es: 'pliegue leve', de: 'leichter Knick' }, rayure: { fr: 'rayure', en: 'scratch', it: 'graffio', es: 'rayado', de: 'Kratzer' } },
   };
   // Lancée en même temps que la lecture de la face (elle ne l'attend pas) : la recherche des traits puis leur classement par l'IA
-  async function traitsLancer(im, L, ref) {
+  // 1re partie, sans IA : l'image officielle posée sur la photo et les traits trouvés (null si la comparaison est impossible)
+  async function traitsChercher(im, L, ref) {
     try {
       if (!window.CallItTraits || !Array.isArray(L) || L.length !== 8) return null;
       const off = await new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = ref; });
-      await new Promise(r => setTimeout(r, 30)); // laisse partir la demande de lecture de la face avant le calcul
       const Wp = im.naturalWidth || im.width, Hp = im.naturalHeight || im.height;
-      const t = CallItTraits.chercher(im, [L[0] / 100 * Wp, L[4] / 100 * Hp, (L[3] - L[0]) / 100 * Wp, (L[7] - L[4]) / 100 * Hp], off);
+      return CallItTraits.chercher(im, [L[0] / 100 * Wp, L[4] / 100 * Hp, (L[3] - L[0]) / 100 * Wp, (L[7] - L[4]) / 100 * Hp], off);
+    } catch (e) { return null; } // comparaison impossible (image officielle refusée, CORS…) : la lecture reste celle de l'IA
+  }
+  // 2e partie : l'IA range chaque trait trouvé (pli, rayure, dessin…)
+  async function traitsLancer(t) {
+    try {
+      if (!t) return null;
       if (!t.traits.length) return { t, cats: [] };
       const a = await askClaude(iaAuth(), CallItTraits.QUESTION + (CallItTraits.mesures ? CallItTraits.mesures(t.traits) : ''), 1024, t.planche, []);
       return { t, cats: (a && Array.isArray(a.zones) ? a.zones : []).map(z => ({ n: +z.n, cat: ['pli', 'rayure', 'dessin', 'cheveu', 'doigt', 'autre'].includes(S2(z.cat)) ? S2(z.cat) : 'autre' })) };
-    } catch (e) { return null; } // comparaison impossible (image officielle refusée, CORS…) : la lecture reste celle de l'IA
+    } catch (e) { return null; }
   }
   // Complète la lecture j de la face (zones déjà en % de la photo entière) avec les plis et rayures confirmés
   function traitsAppliquer(j, L, res) {
@@ -1712,7 +1725,11 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         if (1 + nImg(extra) + 2 <= 18) extra.push(...halfZooms(im, L, side, 5500000 - f.url.length - poids(extra), f.k));
         const modele = gros.length ? BORDS_PROMPT.replace('"caches": [', GROS_CHAMP + '"caches": [') : BORDS_PROMPT;
         const plus = lum.length || gros.length, avant = plus && o && o.avant && typeof o.avant === 'object' ? '\n' + BORDS_AVANT(o.avant) : '';
-        const tp = o && o.ref ? traitsLancer(im, L, o.ref) : null;
+        // Carte coupée sur la photo (14/12/2026, Umbreon rogné dans sa bordure noté quand même) : repérée en posant l'image
+        // officielle sur la photo, AVANT de payer la lecture. Pas de note : on demande la carte entière.
+        const tc = o && o.ref ? await traitsChercher(im, L, o.ref) : null;
+        if (tc && CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) return { err: COUPEE_TXT[(typeof UI === 'string' && COUPEE_TXT[UI]) ? UI : 'fr'] };
+        const tp = tc ? traitsLancer(tc) : null;
         const j = await askClaude(iaAuth(), modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (G.n ? '\n' + BORDS_GROS(G.n) : '') + (o && o.carte ? '\n' + o.carte : '') + avant, 4096, f.url, extra);
         zonesPhoto(j, f.box);
         const tr2 = tp ? traitsAppliquer(j, L, await tp) : null;

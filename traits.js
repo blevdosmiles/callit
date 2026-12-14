@@ -209,5 +209,18 @@ Regarde d'abord la forme du trait sur la photo (régulière ou ondulée, où il 
   // Les mesures du programme, données à l'IA avec la planche : elle n'a pas à deviner la forme ni le bord
   const mesures = traits => '\nMesures du programme (fiables) :\n' + traits.map(t => `- trait ${t.n} : forme ${t.ond > ONDULE ? 'ondulée' : 'régulière'}, épaisseur ${t.ep > 0.5 ? 'qui varie' : 'à peu près constante'}, longueur ${t.l} % de la largeur de la carte, ${t.bord < PLI_BORD ? 'touche un bord de la carte' : 'ne touche aucun bord'}.`).join('\n');
 
-  window.CallItTraits = { chercher, QUESTION, mesures, ONDULE, pliPossible };
+  /* Carte coupée (14/12/2026, Umbreon rogné dans sa bordure jaune, noté quand même) : pour se poser sur la photo, l'image
+     officielle doit être agrandie vers l'extérieur à au moins 3 coins, donc la vraie carte dépasse ce que le calage a pris
+     (photo rognée, ou cadre intérieur pris pour la carte). Sur des cartes entières, les coins rentrent ou restent en place
+     (de 0 à +64) ; sur l'Umbreon rogné, ils sortent (largeur -28 à -46 aux 4 coins, hauteur -34 et -42 en haut).
+     Essai du 14/12 sur 59 photos (banc des langues + photos de groupe) : seul l'Umbreon est repéré. */
+  const SORTIE = -15;
+  function coupee(p) {
+    if (!Array.isArray(p) || p.length !== 8) return false;
+    // Vers l'extérieur sur les deux axes : en largeur à 3 coins au moins, en hauteur à 2 au moins. Une carte en pochette fait
+    // souvent bouger seulement la hauteur (0 en largeur) : ce n'est pas une carte coupée (3 photos du banc des langues).
+    const x = [p[0], -p[2], -p[4], p[6]], y = [p[1], p[3], -p[5], -p[7]];
+    return x.filter(v => v < SORTIE).length >= 3 && y.filter(v => v < SORTIE).length >= 2;
+  }
+  window.CallItTraits = { chercher, QUESTION, mesures, ONDULE, pliPossible, coupee };
 })();
