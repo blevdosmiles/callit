@@ -1,0 +1,60 @@
+/* CallIt! · Arrivée vers Ma collection (14/12/2026), voir arrivee.js */
+/* 1. Ma collection vide */
+.arr-sec { margin-top: 20px; }
+.arr-h { font-family: var(--serif); font-weight: 600; font-size: var(--t-l); margin: 0 16px 10px; }
+.arr-hl { display: flex; align-items: baseline; justify-content: space-between; margin-right: 16px; }
+.arr-hl .arr-h { margin-bottom: 10px; }
+.arr-hl .linkbtn { color: var(--ink); font-weight: 500; font-size: var(--t-s); }
+.arr-rail { display: flex; gap: 10px; overflow-x: auto; padding: 0 16px 6px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: 16px; }
+.arr-rail::-webkit-scrollbar { display: none; }
+.arr-c { flex: none; width: 104px; position: relative; scroll-snap-align: start; }
+.arr-im { display: block; text-decoration: none; }
+.arr-im .cimg { width: 104px; border-radius: 6px; box-shadow: 0 3px 10px rgba(0, 0, 0, .22); }
+.arr-c b { display: block; font-size: 13px; font-weight: 600; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arr-plus { position: absolute; right: 6px; top: 112px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--gain); color: #fff; display: grid; place-items: center; font: 600 21px/1 var(--sans); box-shadow: 0 2px 8px rgba(0, 0, 0, .35); cursor: pointer; transition: transform .2s cubic-bezier(.2, .9, .3, 1.3), background .2s; }
+:root[data-theme="dark"] .arr-plus { color: #0d1f15; }
+.arr-plus:active { transform: scale(.88); }
+.arr-plus.ok { background: #fff; color: #0a7a44; animation: arr-pop .32s cubic-bezier(.2, .9, .3, 1.4); cursor: default; }
+@keyframes arr-pop { from { transform: scale(.6); } to { transform: none; } }
+.arr-sets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px; }
+.arr-s { border-radius: 14px; background: var(--soft); padding: 12px; display: flex; flex-direction: column; gap: 4px; min-height: 84px; color: var(--ink); text-decoration: none; }
+.arr-s:nth-child(n+5) { display: none; }
+.arr-logo { height: 32px; max-width: 100%; object-fit: contain; object-position: left center; margin-bottom: 4px; }
+.arr-s b { font-size: 13px; font-weight: 600; line-height: 1.25; }
+@media (min-width: 900px) { .arr-sets { grid-template-columns: repeat(6, 1fr); } .arr-s:nth-child(n+5) { display: flex; } }
+/* Rappel « Ta collection … t'attend » */
+.arr-rap { margin-top: 14px; padding: 14px; border-radius: var(--r-m); background: var(--surface); border: 1px solid rgba(76, 201, 138, .4); display: flex; gap: 12px; align-items: flex-start; }
+.arr-rap-ic { width: 40px; height: 40px; border-radius: 12px; background: rgba(76, 201, 138, .14); color: var(--gain); display: grid; place-items: center; flex: none; }
+.arr-rap b { display: block; font-size: var(--t-m); margin-top: 2px; }
+.arr-rap-l { display: flex; gap: 16px; align-items: center; margin-top: 10px; }
+.arr-rap-l .linkbtn { color: var(--ink); font-weight: 500; }
+.arr-rap-x { width: 32px; height: 32px; background: none; font-size: 20px; color: var(--muted); margin: -4px -4px 0 0; }
+.arr-sort { transition: opacity .2s, transform .2s; opacity: 0; transform: translateY(-6px); }
+/* 2. Première ouverture : dernier écran */
+.arr-apps .in-jeu.arr-large { grid-column: 1 / -1; }
+.in-plus-tard { display: block; margin: 12px auto 0; background: none; border: 0; color: rgba(255, 255, 255, .8); font: 500 15px var(--sans); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* 3. Après l'import : les plus belles cartes */
+html.arr-bloque { overflow: hidden; }
+.arr-hits { position: fixed; inset: 0; z-index: 60; background: #111113; color: #fff; --ink: #ececea; --gain: #4cc98a; transform: translate3d(0, 100%, 0); transition: transform .45s cubic-bezier(.2, .8, .25, 1); }
+.arr-hits.arr-on { transform: none; }
+.arr-hits-in { position: relative; height: 100%; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; padding: calc(20px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; }
+.arr-fan { position: relative; height: 250px; flex: none; margin: 10px 0 18px; }
+.arr-f { position: absolute; left: 50%; top: 20px; width: 124px; margin-left: -62px; border-radius: 8px; box-shadow: 0 16px 34px rgba(0, 0, 0, .55); transform-origin: 50% 100%; transition: transform .7s cubic-bezier(.2, .8, .25, 1) .15s; transform: translate3d(0, 60px, 0) scale(.8); }
+.arr-f .cimg { width: 124px; border-radius: 8px; }
+.arr-f1 { z-index: 2; top: 0; width: 140px; margin-left: -70px; }
+.arr-f1 .cimg { width: 140px; }
+.arr-on .arr-f0 { transform: translate3d(-84px, 0, 0) rotate(-9deg); }
+.arr-on .arr-f1 { transform: none; }
+.arr-on .arr-f2 { transform: translate3d(84px, 0, 0) rotate(9deg); }
+.arr-li { color: #fff; text-decoration: none; }
+.arr-px { font-family: var(--serif); font-size: 18px; font-weight: 600; color: #4cc98a; white-space: nowrap; }
+.arr-hits .in-bas { margin-top: auto; padding-top: 18px; }
+@media (prefers-reduced-motion: reduce) { .arr-hits, .arr-f { transition: none; } .arr-plus.ok { animation: none; } }
+.arr-hits .btn.primary.in-btn { min-width: 190px; height: var(--h-l); background: #0a7a44; border-color: #0a7a44; color: #fff; }
+.arr-hits .arr-li .arr-px { font-size: 18px; color: #4cc98a; }
+.arr-hits .in-plus-tard { color: rgba(255, 255, 255, .8); }
+/* 4. Scanner une carte : « Ajouter à ma collection » sous la carte reconnue */
+.scn-ajout { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+.scn-dedans { flex-basis: 100%; }
+.scn-vol { position: fixed; z-index: 70; margin: 0; border-radius: 8px; pointer-events: none; object-fit: contain; box-shadow: 0 10px 24px rgba(0, 0, 0, .45); will-change: transform; }
+.arr-li .grow { flex: 1; min-width: 0; }
