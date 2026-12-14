@@ -199,10 +199,12 @@
     if (tt.pret) {
       const n = SS.items.length, ok = onText('', fromPhoto, im); pas('ajout');
       const it = SS.items.length > n ? SS.items[SS.items.length - 1] : null;
-      const texte = libre && !SS.lang;
+      /* Le texte corrige la langue même si la carte a été ajoutée avant que le lecteur soit prêt (14/12/2026 : classeur
+         italien de Jérémie noté tout en « Français », cartes passées pendant que le lecteur se chargeait jamais relues). */
+      const texte = !sansTexte && !SS.lang;
       if (it && (texte || codeApres)) {
         it.prov = 1;
-        const p = suite(it, texte ? pTexte || lireTexte(cv) : null, cv, codeApres ? Object.assign(codeBorne(src, im), { group: im.group.slice() }) : null).catch(() => {}).finally(() => { corrections.delete(p); });
+        const p = suite(it, texte ? pTexte || (libre ? lireTexte(cv) : apresLecteur(cv)) : null, cv, codeApres ? Object.assign(codeBorne(src, im), { group: im.group.slice() }) : null).catch(() => {}).finally(() => { corrections.delete(p); });
         corrections.add(p);
       }
       return { im, ok, rapide: true };
@@ -246,6 +248,8 @@
   }
   function corriger(it, text, ja) {
     delete it.prov;
+    if (it.main) { saveS(); return; } // langue choisie à la main dans la liste : elle reste
+    const avant = it.key + '/' + it.lang;
     if (!SS.items.includes(it) || !(text || ja)) { saveS(); return; }
     let c = BYKEY.get(it.key); if (!c) return;
     const sg = typeof sigCarte === 'function' && sigCarte(c);
@@ -264,7 +268,7 @@
     const l = langPreuve(c, matchScan(text), text);
     if (l) { it.lang = l; it.lp = 1; } else if (!c.langs.includes(it.lang)) it.lang = langFor(c, {}, '');
     saveS();
-    if (V.view === 'cam') drawCam();
+    if (V.view === 'cam') drawCam(); else if (V.view === 'fin' && avant !== it.key + '/' + it.lang) draw();
   }
   const wait = ms => new Promise(r => setTimeout(r, ms));
   /* Sur certains téléphones le lecteur d'écriture ne répond jamais (appli Android de Jérémie, 06/12/2026) : chaque lecture a un
@@ -281,10 +285,18 @@
     return Promise.race([p.then(v => { if (compte) lents = 0; return v; }, () => repli), trop]).finally(() => clearTimeout(t));
   }
   const codeBorne = (src, im) => sansTexte ? Promise.resolve(im) : borne(parCode(src, im), 3000, 'code', im);
-  async function lireBorne(cv) {
-    if (sansTexte) return '';
-    return borne((async () => { const w = await getOcr(); const { data } = await w.recognize(cv); return data.text || ''; })(), 5000, 'texte', '');
+  /* Les lectures passent l'une après l'autre et le temps limité de chacune part de son tour (14/12/2026) : avant, quand on
+     enchaînait vite les cartes, les relectures de langue attendaient derrière les autres, dépassaient les 5 s et coupaient le
+     texte pour toute la session (cartes laissées dans la langue de l'appli). */
+  let fileOcr = Promise.resolve();
+  function lireBorne(cv) {
+    if (sansTexte) return Promise.resolve('');
+    const p = fileOcr.then(() => sansTexte ? '' : borne((async () => { const w = await getOcr(); const { data } = await w.recognize(cv); return data.text || ''; })(), 5000, 'texte', ''));
+    fileOcr = p.catch(() => {});
+    return p;
   }
+  // Le texte d'une carte ajoutée pendant que le lecteur se charge : lu dès qu'il est prêt (rien s'il ne l'est jamais)
+  const apresLecteur = cv => borne(getOcr().then(() => true), 25000, 'attente', false, false).then(ok => { if (!ok) return ''; lecteurPret = true; return lireBorne(cv); });
   /* Texte lu pour reconnaître la carte et sa langue : d'abord en lettres latines (attaques, « Faiblesse »…). Si rien n'y dit la
      langue et que le dessin existe en japonais, le lecteur japonais relit la carte : des kana lus → carte japonaise. */
   async function lireLangue(cv, im, pTexte) {
@@ -338,7 +350,31 @@
   function langFor(c, m, text) {
     const langs = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'];
     if (SS.lang && langs.includes(SS.lang)) return SS.lang; // la langue choisie en haut de l'écran
-    return langPreuve(c, m, text) || langSession(c) || (langs.includes(prefLang(c)) || !langs.length ? prefLang(c) : langs[0]);
+    return langPreuve(c, m, text) || langSession(c) || langHabituelle(c) || (langs.includes(prefLang(c)) || !langs.length ? prefLang(c) : langs[0]);
+  }
+  /* Rien de lu sur la carte : la langue de mes derniers scans d'album (celle que j'ai confirmée ou choisie), sinon celle de la
+     plupart de mes cartes de cette région dans ma collection (3 au moins). Avant (14/12/2026), la langue de l'appli : un
+     classeur italien scanné avec l'appli en français sortait tout en « Français ». */
+  let habCol = null;
+  function langHabituelle(c) {
+    const reg = regDe(c), ok = l => l && c.langs.includes(l);
+    let m = {}; try { m = JSON.parse(localStorage.getItem('scanLangues') || '{}') || {}; } catch (e) { /* rien */ }
+    if (ok(m[reg])) return m[reg];
+    if (!habCol || habCol.n !== collection.length) {
+      const n = { ja: {}, en: {} };
+      for (const x of collection) { const k = x.lang && BYKEY.get(x.key); if (k) { const r = n[regDe(k)]; r[x.lang] = (r[x.lang] || 0) + (+x.qty || 1); } }
+      habCol = { n: collection.length, best: Object.fromEntries(Object.entries(n).map(([r, o]) => [r, Object.entries(o).sort((a, b) => b[1] - a[1])])) };
+    }
+    const b = (habCol.best[reg] || []).find(([l]) => ok(l));
+    return b && b[1] >= 3 ? b[0] : '';
+  }
+  // À l'ajout dans la collection : la langue la plus fréquente des cartes lues ou choisies à la main, par région
+  function retenirLangues(xs) {
+    const n = {}; for (const it of xs) { const c = BYKEY.get(it.key); if (c && it.lp && it.lang) { const r = regDe(c); n[r] = n[r] || {}; n[r][it.lang] = (n[r][it.lang] || 0) + 1; } }
+    if (!Object.keys(n).length) return;
+    let m = {}; try { m = JSON.parse(localStorage.getItem('scanLangues') || '{}') || {}; } catch (e) { /* rien */ }
+    for (const [r, o] of Object.entries(n)) m[r] = Object.entries(o).sort((a, b) => b[1] - a[1])[0][0];
+    try { localStorage.setItem('scanLangues', JSON.stringify(m)); } catch (e) { /* rien */ }
   }
   // Langue lue sur la carte, '' si rien ne la dit
   function langPreuve(c, m, text) {
@@ -874,6 +910,7 @@
   // Ajoute les cartes cochées ; celles qu'on a décochées restent dans la session (on peut la vider ensuite)
   function addAll() {
     const xs = live().filter(it => !it.off); if (!xs.length) return;
+    retenirLangues(xs);
     const today = new Date().toISOString().slice(0, 10);
     const places = [];
     for (const it of xs) { const id = newId(); collection.push({ id, key: it.key, lang: it.lang, cond: it.cond || SS.cond, rev: false, grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: today, note: '' }); if (it.case != null) places.push([it.case, id]); }
@@ -973,7 +1010,7 @@
     else if (it && t.classList.contains('sc-ilang')) {
       const c = BYKEY.get(it.key), j = c && !langsDe(c).includes(t.value) && jumelle(c, t.value);
       if (j) { it.key = j.key; it.reg = regDe(j); } // même carte, édition de l'autre région
-      it.lang = t.value; it.lp = 1; saveS(); draw();
+      it.lang = t.value; it.lp = 1; it.main = 1; saveS(); draw();
     }
     else if (it && t.classList.contains('sc-icond')) { it.cond = t.value; saveS(); draw(); }
   });
