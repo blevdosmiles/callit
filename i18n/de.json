@@ -5823,5 +5823,7 @@
 "En brut : environ {0} (cote CallIt!).": "Raw: etwa {0} (CallIt!-Wert).",
 "PSA {0} : environ {1}.": "PSA {0}: etwa {1}.",
 "Gradation PSA et envoi : environ {0}.": "PSA-Grading und Versand: etwa {0}.",
-"Prix demandés sur eBay, pas des ventes. Tarif PSA selon la valeur, retour en plus.": "eBay-Angebotspreise, keine Verkäufe. PSA-Gebühr je nach Wert, Rückversand extra."
+"Prix demandés sur eBay, pas des ventes. Tarif PSA selon la valeur, retour en plus.": "eBay-Angebotspreise, keine Verkäufe. PSA-Gebühr je nach Wert, Rückversand extra.",
+"Aucun défaut relevé": "Kein Mangel festgestellt",
+"Bien centré ({0})": "Gut zentriert ({0})"
 }

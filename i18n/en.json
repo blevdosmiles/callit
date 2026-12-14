@@ -5823,5 +5823,7 @@
 "En brut : environ {0} (cote CallIt!).": "Raw: about {0} (CallIt! value).",
 "PSA {0} : environ {1}.": "PSA {0}: about {1}.",
 "Gradation PSA et envoi : environ {0}.": "PSA grading and shipping: about {0}.",
-"Prix demandés sur eBay, pas des ventes. Tarif PSA selon la valeur, retour en plus.": "eBay asking prices, not sales. PSA fee depends on value, return extra."
+"Prix demandés sur eBay, pas des ventes. Tarif PSA selon la valeur, retour en plus.": "eBay asking prices, not sales. PSA fee depends on value, return extra.",
+"Aucun défaut relevé": "No flaw found",
+"Bien centré ({0})": "Well centered ({0})"
 }

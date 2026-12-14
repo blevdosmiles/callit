@@ -1886,7 +1886,7 @@ function ctrIa() {
   const PI = ctrPsaInfo(N, fx);
   const rows = N.rows.map(([k, lab, sc, word, txt, t, plus]) => { const zk = zs.filter(z => z.k === k).slice(0, 2), z0 = zk[0];
     const th = z0 ? (() => { const { hw, hh, cx, cy } = ctrZoomBox(z0); return `<span class="ctr-th" style="background-image:url('${esc(ctrSrc(z0.img))}');background-size:${(100 / (2 * hw)).toFixed(1)}% ${(100 / (2 * hh)).toFixed(1)}%;background-position:${((cx - hw) / (1 - 2 * hw) * 100).toFixed(1)}% ${((cy - hh) / (1 - 2 * hh) * 100).toFixed(1)}%"></span>`; })() : '';
-    return `<details class="ctr-ln"><summary>${CTR_PICTO[k]}<b class="ctr-lab">${F(lab)}${PI.lignes[k] ? `<small class="ctr-psa">${esc(PI.lignes[k])}</small>` : ''}</b><span class="ctr-w">${th}${F(word)}</span><span class="ctr-sc s${sc || 0}">${!sc ? '–' : k === 'surface' && sc > 1 ? `${sc - 1}–${sc}` : sc}<small>/5</small></span><span class="ctr-chev" aria-hidden="true">›</span></summary><div class="ctr-ln-in">${tag(t)}${txt ? `<span>${esc(txt)}</span>` : ''}${plus || ''}${ctrZooms(zk)}</div></details>`; }).join('');
+    return `<details class="ctr-ln"><summary>${CTR_PICTO[k]}<b class="ctr-lab">${F(lab)}${PI.lignes[k] ? `<small class="ctr-psa">${esc(PI.lignes[k].charAt(0).toUpperCase() + PI.lignes[k].slice(1))}</small>` : ''}</b><span class="ctr-w">${th}${F(word)}</span><span class="ctr-sc s${sc || 0}">${!sc ? '–' : k === 'surface' && sc > 1 ? `${sc - 1}–${sc}` : sc}<small>/5</small></span><span class="ctr-chev" aria-hidden="true">›</span></summary><div class="ctr-ln-in">${tag(t)}${txt ? `<span>${esc(txt)}</span>` : ''}${plus || ''}${ctrZooms(zk)}</div></details>`; }).join('');
   const cc = N.cond, ce = N.etat, ccl = cc ? (['MT', 'NM'].includes(ce.k2) ? 'gain' : ['EX', 'GD'].includes(ce.k2) ? 'mid' : 'loss') : '';
   const same = N.hi >= 10 && !N.bl ? F('Même note chez toutes les sociétés, sauf Beckett (BGS) où un 10 PSA correspond à un 9,5.') : F('Même note chez toutes les sociétés : PSA, BGS, CGC, TAG, PCA, CCC, Collect Aura et GRAAD.');
   const sub = `${N.bl ? F('Black Label possible chez Beckett (BGS)') + ', ' : ''}${N.lo < N.hi ? F('plutôt {0} à {1}', N.lo, N.hi) + ', ' : ''}${F(N.by === 'etat' ? N.lim : N.by === 'ctr' ? 'limitée par le centrage' : N.by === 'face' ? 'une seule face vue' : 'centrage seul : coins, bords et surface pas lus')}`;
@@ -1930,15 +1930,17 @@ function ctrPsaInfo(N, fx) {
   const ctrR = agFace('recto'), ctrV = agFace('verso'), cs = [[ctrR, 'recto'], [ctrV, 'verso']].filter(x => x[0]).sort((a, b) => a[0].psa - b[0].psa)[0];
   const ecart = r => { const d = Math.max(Math.abs(r.lr - 50), Math.abs(r.tb - 50)); return `${50 + d}/${50 - d}`; };
   const lignes = {};
-  if (cs && cs[0].psa < 10) lignes.ctr = F(cs[1] === 'verso' ? '{0} au verso, PSA {1} au plus' : '{0} au recto, PSA {1} au plus', ecart(cs[0]), cs[0].psa);
+  if (cs && cs[0].psa >= 10) lignes.ctr = F('Bien centré ({0})', ecart(cs[0]));
+  else if (cs) lignes.ctr = F(cs[1] === 'verso' ? '{0} au verso, PSA {1} au plus' : '{0} au recto, PSA {1} au plus', ecart(cs[0]), cs[0].psa);
   const co = pire('coins_niveau'), bo = pire('bords_niveau');
-  if (co) lignes.coins = dit(co);
-  if (bo) lignes.bords = dit(bo);
+  const aucun = F('Aucun défaut relevé'), lu = k => fx.some(({ j }) => +((j.notes || {})[k]) >= 1);
+  lignes.coins = co ? dit(co) : lu('coins') ? aucun : '';
+  lignes.bords = bo ? dit(bo) : lu('bords') ? aucun : '';
   const su = [pire('plis'), pire('surface_niveau')].filter(Boolean).sort((a, b) => a.cap - b.cap);
   const ta = fx.map(({ j, face }) => ({ t: S2(j.taches), face })).find(x => x.t === 'legere' || x.t === 'nette');
   const tCap = ta ? (ta.face === 'verso' ? (ta.t === 'nette' ? 4 : 7) : 3) : 10;
   const sl = su.map(dit); if (ta) sl.push(F(ta.face === 'verso' ? '{0} au verso, PSA {1} au plus' : '{0}, PSA {1} au plus', F('une tache'), tCap));
-  if (sl.length) lignes.surface = sl.join(' ; ');
+  lignes.surface = sl.length ? sl.join(' ; ') : lu('surface') ? aucun : '';
   const lim = [cs && cs[0].psa < 10 ? { cap: cs[0].psa, n: 'le centrage', q: ecart(cs[0]) } : null, co && { cap: co.cap, n: 'les coins', q: nom(co) }, bo && { cap: bo.cap, n: 'les bords', q: nom(bo) },
     su[0] && { cap: su[0].cap, n: 'la surface', q: nom(su[0]) }, ta && { cap: tCap, n: 'la surface', q: F('une tache') }].filter(Boolean).sort((a, b) => a.cap - b.cap)[0];
   const poil = fx.flatMap(({ j }) => Array.isArray(j.traits_poil) ? j.traits_poil : [])[0];
