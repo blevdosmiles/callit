@@ -1163,7 +1163,8 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       const c = it.key && BYKEY.get(it.key);
       if (!c) return `<div class="line lv-lotrow"><span class="thumb">?</span><span class="mid"><b>Non reconnue</b><span>${esc(it.label || '')}</span><span class="row" style="gap:10px;margin-top:4px"><button type="button" class="linkbtn" data-lv="lotfind" data-v="${i}">Chercher</button><button type="button" class="linkbtn" data-lv="lotdel" data-v="${i}">Retirer</button></span></span></div>`;
       const e = estFor(c, it); if (e) { total += e.mid; n++; }
-      const vers = [...new Set([it.key, ...it.alts])].map(k => BYKEY.get(k)).filter(Boolean);
+      // Toujours les autres versions du même nom dans le menu (Draco EX Dragon reconnu seul : pas de menu, 14/12/2026)
+      const vers = [...new Set([it.key, ...withSameName(it.key, it.alts || [], 12)])].map(k => BYKEY.get(k)).filter(Boolean);
       const sel = (name, opts) => `<select data-lvsel="${name}" data-i="${i}" aria-label="${name === 'ver' ? 'Version' : name === 'cond' ? 'État' : 'Langue'}">${opts}</select>`;
       const zb = it.img ? `<button type="button" class="linkbtn" data-lv="lotcmp" data-v="${i}">${esc(tr('Agrandir et comparer'))}</button>` : '';
       return `<div class="line lv-lotrow${st.lotCmp === i ? ' on' : ''}"><span class="thumb">${it.img ? `<button type="button" class="lv-lotzoom" data-lv="lotcmp" data-v="${i}" aria-label="${esc(tr('Agrandir et comparer'))}">${cimg(c)}</button>` : cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}</span>${it.cmp ? `<span class="lv-lotnote">${esc(tr('L’IA compare les versions…'))}</span>` : it.unsure ? `<span class="lv-lotnote">${esc(tr('Version à vérifier'))}</span>` : ''}
@@ -1924,7 +1925,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'pgctr') { const u = st.pregrade && st.pregrade.url; if (u && typeof baseShare === 'function') fetch(u).then(r => r.blob()).then(b => baseShare(b)); else location.hash = '#/centrage'; }
       else if (a === 'pgapply') { L.graded = true; L.grader = 'PSA'; L.grade = v; saveL(); draw(); }
       // Offres d'une carte du lot (30/11/2026, demande de Jérémie) : fenêtre « Voir les offres » de la fiche, déjà réglée sur l'état et la langue de la carte
-      else if (a === 'lotoffres' && st.lot) { const it = st.lot.items[+v]; if (it && it.key && typeof openCmSheet === 'function') openCmSheet(it.key, it.lang, { cond: it.cond, keep: true }); }
+      else if (a === 'lotoffres' && st.lot) { const it = st.lot.items[+v]; if (it && it.key && typeof openCmSheet === 'function') openCmSheet(it.key, it.lang, { cond: it.cond, keep: true, doc: el.ownerDocument }); }
       else if (a === 'lotdel') { st.lot.items.splice(+v, 1); st.lotCmp = null; draw(); }
       else if (a === 'lotcmp' && st.lot) { const it = st.lot.items[+v]; if (it) { st.lotCmp = +v; draw(); lotCrop(it).then(u => { it.crop = u; draw(); const el = root && root.querySelector('#lvlotcmp'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }).catch(() => {}); } }
       else if (a === 'lotcmpclose') { st.lotCmp = null; draw(); }
