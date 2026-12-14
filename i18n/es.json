@@ -5815,5 +5815,13 @@
 "les bords": "los bordes",
 "la surface": "la superficie",
 "Note globale : PSA {0}": "Nota global: PSA {0}",
-"(plutôt {0} à {1})": "(más bien de {0} a {1})"
+"(plutôt {0} à {1})": "(más bien de {0} a {1})",
+"Comme chez PSA, la note suit le pire défaut : ici {0} ({1}).": "Como en PSA, la nota sigue el peor defecto: aquí {0} ({1}).",
+"On dirait un poil ou une rayure {0} : à confirmer avec d’autres angles.": "Parece un pelo o un rayado {0}: a confirmar con otros ángulos.",
+"À confirmer : {0}.": "A confirmar: {0}.",
+"En brut : environ {0} ({1} annonces eBay).": "En raw: unos {0} ({1} anuncios de eBay).",
+"En brut : environ {0} (cote CallIt!).": "En raw: unos {0} (cotización CallIt!).",
+"PSA {0} : environ {1}.": "PSA {0}: unos {1}.",
+"Gradation PSA et envoi : environ {0}.": "Gradeo PSA y envío: unos {0}.",
+"Prix demandés sur eBay, pas des ventes. Tarif PSA selon la valeur, retour en plus.": "Precios pedidos en eBay, no ventas. Tarifa PSA según el valor, vuelta aparte."
 }

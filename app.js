@@ -1883,17 +1883,18 @@ function ctrIa() {
      la carte, un critère par ligne (le détail en touchant la ligne), les explications repliées dans « Comment c'est calculé ».
      L'image partagée et la page du lien court gardent la présentation v25. */
   const zs = N.zooms.map((z, i) => ({ ...z, i }));
+  const PI = ctrPsaInfo(N, fx);
   const rows = N.rows.map(([k, lab, sc, word, txt, t, plus]) => { const zk = zs.filter(z => z.k === k).slice(0, 2), z0 = zk[0];
     const th = z0 ? (() => { const { hw, hh, cx, cy } = ctrZoomBox(z0); return `<span class="ctr-th" style="background-image:url('${esc(ctrSrc(z0.img))}');background-size:${(100 / (2 * hw)).toFixed(1)}% ${(100 / (2 * hh)).toFixed(1)}%;background-position:${((cx - hw) / (1 - 2 * hw) * 100).toFixed(1)}% ${((cy - hh) / (1 - 2 * hh) * 100).toFixed(1)}%"></span>`; })() : '';
-    return `<details class="ctr-ln"><summary>${CTR_PICTO[k]}<b class="ctr-lab">${F(lab)}</b><span class="ctr-w">${th}${F(word)}</span><span class="ctr-sc s${sc || 0}">${!sc ? '–' : k === 'surface' && sc > 1 ? `${sc - 1}–${sc}` : sc}<small>/5</small></span><span class="ctr-chev" aria-hidden="true">›</span></summary><div class="ctr-ln-in">${tag(t)}${txt ? `<span>${esc(txt)}</span>` : ''}${plus || ''}${ctrZooms(zk)}</div></details>`; }).join('');
+    return `<details class="ctr-ln"><summary>${CTR_PICTO[k]}<b class="ctr-lab">${F(lab)}${PI.lignes[k] ? `<small class="ctr-psa">${esc(PI.lignes[k])}</small>` : ''}</b><span class="ctr-w">${th}${F(word)}</span><span class="ctr-sc s${sc || 0}">${!sc ? '–' : k === 'surface' && sc > 1 ? `${sc - 1}–${sc}` : sc}<small>/5</small></span><span class="ctr-chev" aria-hidden="true">›</span></summary><div class="ctr-ln-in">${tag(t)}${txt ? `<span>${esc(txt)}</span>` : ''}${plus || ''}${ctrZooms(zk)}</div></details>`; }).join('');
   const cc = N.cond, ce = N.etat, ccl = cc ? (['MT', 'NM'].includes(ce.k2) ? 'gain' : ['EX', 'GD'].includes(ce.k2) ? 'mid' : 'loss') : '';
   const same = N.hi >= 10 && !N.bl ? F('Même note chez toutes les sociétés, sauf Beckett (BGS) où un 10 PSA correspond à un 9,5.') : F('Même note chez toutes les sociétés : PSA, BGS, CGC, TAG, PCA, CCC, Collect Aura et GRAAD.');
   const sub = `${N.bl ? F('Black Label possible chez Beckett (BGS)') + ', ' : ''}${N.lo < N.hi ? F('plutôt {0} à {1}', N.lo, N.hi) + ', ' : ''}${F(N.by === 'etat' ? N.lim : N.by === 'ctr' ? 'limitée par le centrage' : N.by === 'face' ? 'une seule face vue' : 'centrage seul : coins, bords et surface pas lus')}`;
   return `<div class="ctr-full"><b style="font-size:var(--t-m)">${F('Analyse complète')}</b>
-  <div class="ctr-hero"><div class="ctr-hero-bg" aria-hidden="true"></div><button type="button" class="ctr-hero-img" data-act="ctrcarte" aria-label="${F('Agrandir')}"><img src="${esc(ctrSrc(CTR.img))}" alt=""></button><div><div class="small">${F('Note maximale espérée')}</div><div class="ctr-big"><b>${N.hi}</b><span class="small">${sub}</span></div>${cc ? `<span class="ctr-etat ${ccl}">${F('État')} <b>${cc}</b> ${ctrEtatNom(ce, UI === 'en' ? 'en' : UI === 'fr' ? 'fr' : 'x', F)}</span>` : ''}${ctrCorrHero(N)}</div></div>
-  ${ctrGrader(N, fx)}
+  <div class="ctr-hero"><div class="ctr-hero-bg" aria-hidden="true"></div><button type="button" class="ctr-hero-img" data-act="ctrcarte" aria-label="${F('Agrandir')}"><img src="${esc(ctrSrc(CTR.img))}" alt=""></button><div><div class="small">${F('Note maximale espérée')}</div><div class="ctr-big"><b>${N.hi}</b><span class="small">${sub}</span></div>${cc ? `<span class="ctr-etat ${ccl}">${F('État')} <b>${cc}</b> ${ce.k === ce.k2 && UI !== 'en' ? F(CTR_COND_FR[ce.k]) : ctrEtatNom(ce, UI === 'en' ? 'en' : UI === 'fr' ? 'fr' : 'x', F)}</span>` : ''}${ctrCorrHero(N)}</div></div>
   ${ctr3d()}
   <div class="ctr-lns">${rows}</div>
+  ${ctrGrader(N, fx)}
   ${window.CTR_COURT ? `<div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn primary" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon analyse')}</button><a class="btn" href="#/a-grader">${F('À grader ?')}</a></div>` : `<div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon analyse')}</button></div>`}
   ${(() => { const x = ctrAvisBtn(); return x ? `<div class="row" style="justify-content:center">${x}</div>` : ''; })()}
   ${ctrCmLien(ce && ce.k2)}
@@ -1917,48 +1918,48 @@ const CTR_PSA_QUOI = {
   surface_niveau: { usure_legere: 'une légère usure de surface', une_rayure: 'une rayure fine', rayures: 'plusieurs rayures légères', eraflures: 'des éraflures' },
 };
 const CTR_OU = [['en haut à gauche', 'en haut', 'en haut à droite'], ['à gauche', 'au centre', 'à droite'], ['en bas à gauche', 'en bas', 'en bas à droite']];
-function ctrGrader(N, fx) {
+/* Ce que la grille PSA dit de chaque critère (14/12/2026, Jérémie : « justifier la note : avec cette rayure, selon les critères
+   PSA, la carte ne peut pas dépasser… », puis « tout dans un seul bloc ») : une petite ligne sous chaque critère de la liste,
+   et le critère qui fixe la note pour l'avis CallIt!. Limites : PSA_PLAF de live.js (CallItPSA). */
+function ctrPsaInfo(N, fx) {
   const S2 = x => typeof x === 'string' ? x.trim() : '', ou = (x, y) => F(CTR_OU[y < 33 ? 0 : y > 66 ? 2 : 1][x < 33 ? 0 : x > 66 ? 2 : 1]);
-  /* Les 4 critères de la gradation, chacun avec ce qui a été vu et sa limite dans la grille PSA, puis la note globale
-     (14/12/2026, Jérémie : « reprendre les 4 critères de gradation et une note et avis global », « justifier la note : avec
-     cette rayure, selon les critères PSA, la carte ne peut pas dépasser… »). Limites : PSA_PLAF de live.js (CallItPSA). */
   const PL = (window.CallItPSA || {}).PLAF || {};
   const pire = k => { let r = null; fx.forEach(({ j, face }) => { const lev = S2(j[k]), cap = (PL[k] || {})[lev]; if (cap && (!r || cap < r.cap)) r = { k, lev, cap, face }; }); return r; };
-  const dit = r => { const q = (CTR_PSA_QUOI[r.k] || {})[r.lev]; return q ? F(r.face === 'verso' ? '{0} au verso, PSA {1} au plus' : '{0}, PSA {1} au plus', F(q), r.cap) : ''; };
-  const rien = F('rien de net vu, à confirmer sous d’autres angles');
+  const nom = r => F((CTR_PSA_QUOI[r.k] || {})[r.lev] || '');
+  const dit = r => F(r.face === 'verso' ? '{0} au verso, PSA {1} au plus' : '{0}, PSA {1} au plus', nom(r), r.cap);
   const ctrR = agFace('recto'), ctrV = agFace('verso'), cs = [[ctrR, 'recto'], [ctrV, 'verso']].filter(x => x[0]).sort((a, b) => a[0].psa - b[0].psa)[0];
   const ecart = r => { const d = Math.max(Math.abs(r.lr - 50), Math.abs(r.tb - 50)); return `${50 + d}/${50 - d}`; };
-  const L = [];
-  L.push(['Centrage', !cs ? F('pas mesuré') : cs[0].psa >= 10 ? F('bien centré ({0})', ecart(cs[0])) : F(cs[1] === 'verso' ? '{0} au verso, PSA {1} au plus' : '{0} au recto, PSA {1} au plus', ecart(cs[0]), cs[0].psa)]);
+  const lignes = {};
+  if (cs && cs[0].psa < 10) lignes.ctr = F(cs[1] === 'verso' ? '{0} au verso, PSA {1} au plus' : '{0} au recto, PSA {1} au plus', ecart(cs[0]), cs[0].psa);
   const co = pire('coins_niveau'), bo = pire('bords_niveau');
-  L.push(['Coins', co ? dit(co) : rien]);
-  L.push(['Bords', bo ? dit(bo) : rien]);
-  // Surface : rayures et usure, mais aussi pli et tache (ce sont eux qui baissent le plus la note)
+  if (co) lignes.coins = dit(co);
+  if (bo) lignes.bords = dit(bo);
   const su = [pire('plis'), pire('surface_niveau')].filter(Boolean).sort((a, b) => a.cap - b.cap);
   const ta = fx.map(({ j, face }) => ({ t: S2(j.taches), face })).find(x => x.t === 'legere' || x.t === 'nette');
   const tCap = ta ? (ta.face === 'verso' ? (ta.t === 'nette' ? 4 : 7) : 3) : 10;
-  let surf = su.map(dit).filter(Boolean);
-  if (ta) surf.push(F(ta.face === 'verso' ? '{0} au verso, PSA {1} au plus' : '{0}, PSA {1} au plus', F('une tache'), tCap));
-  let doute = false;
+  const sl = su.map(dit); if (ta) sl.push(F(ta.face === 'verso' ? '{0} au verso, PSA {1} au plus' : '{0}, PSA {1} au plus', F('une tache'), tCap));
+  if (sl.length) lignes.surface = sl.join(' ; ');
+  const lim = [cs && cs[0].psa < 10 ? { cap: cs[0].psa, n: 'le centrage', q: ecart(cs[0]) } : null, co && { cap: co.cap, n: 'les coins', q: nom(co) }, bo && { cap: bo.cap, n: 'les bords', q: nom(bo) },
+    su[0] && { cap: su[0].cap, n: 'la surface', q: nom(su[0]) }, ta && { cap: tCap, n: 'la surface', q: F('une tache') }].filter(Boolean).sort((a, b) => a.cap - b.cap)[0];
   const poil = fx.flatMap(({ j }) => Array.isArray(j.traits_poil) ? j.traits_poil : [])[0];
-  if (poil) { doute = true; surf.push(F('on dirait un poil ou une rayure {0}, à confirmer avec d’autres angles', ou(+poil.x, +poil.y))); }
-  L.push(['Surface', surf.length ? surf.join(' ; ') : rien]);
-  // Note globale : celle de l'écran (ctrNote), et le critère qui la fixe
-  const lim = [cs && cs[0].psa < 10 ? { cap: cs[0].psa, n: 'le centrage' } : null, co && { cap: co.cap, n: 'les coins' }, bo && { cap: bo.cap, n: 'les bords' }, su[0] && { cap: su[0].cap, n: 'la surface' }, ta && { cap: tCap, n: 'la surface' }]
-    .filter(Boolean).sort((a, b) => a.cap - b.cap)[0];
-  const glob = [F(N.hi >= 9 ? 'Carte en très bel état.' : N.hi >= 7 ? 'Carte en bon état, avec de petits défauts.' : N.hi >= 5 ? 'Carte qui a vécu : des défauts se voient.' : 'Carte très marquée.')];
-  if (lim) glob.push(F('Comme chez PSA, la note suit le pire défaut : ici {0}.', F(lim.n)));
-  else if (N.by === 'face') glob.push(F('Une seule face vue : ajoute l’autre face pour une note complète.'));
+  return { lignes, lim, poil: poil ? ou(+poil.x, +poil.y) : null };
+}
+/* Avis CallIt! : court (14/12/2026, « trop de texte ») : pourquoi cette note, ce qui reste à confirmer, puis prix et verdict.
+   Le détail par critère est dans la liste juste en dessous. */
+function ctrGrader(N, fx) {
+  const S2 = x => typeof x === 'string' ? x.trim() : '', PI = ctrPsaInfo(N, fx), ph = [];
+  if (PI.lim) ph.push(F('Comme chez PSA, la note suit le pire défaut : ici {0} ({1}).', F(PI.lim.n), PI.lim.q));
+  else if (N.by === 'face') ph.push(F('Une seule face vue : ajoute l’autre face pour une note complète.'));
+  else ph.push(F(N.hi >= 9 ? 'Carte en très bel état.' : 'Carte en bon état, avec de petits défauts.'));
+  let doute = false;
+  if (PI.poil) { doute = true; ph.push(F('On dirait un poil ou une rayure {0} : à confirmer avec d’autres angles.', PI.poil)); }
   const dv = [...new Set(fx.flatMap(({ j }) => (Array.isArray(j.defauts) ? j.defauts : []).map(S2).filter(d => d && /vérifier|confirmer|check|verific|prüfen/i.test(d) && !/poil|hair|pelo|haar/i.test(d))))];
-  if (dv.length) { doute = true; glob.push(F('À confirmer sous d’autres angles : {0}.', dv.slice(0, 2).join(' ; '))); }
+  if (dv.length) { doute = true; ph.push(F('À confirmer : {0}.', dv[0])); }
   const ca = [...new Set(fx.flatMap(({ j }) => (Array.isArray(j.caches) ? j.caches : []).map(S2).filter(Boolean)))];
-  if (ca.length) { doute = true; glob.push(F('Une partie est cachée ({0}) : refais la photo sans rien devant.', ca[0])); }
-  if (L.some(x => x[1] === rien)) doute = true;
+  if (ca.length) { doute = true; ph.push(F('Une partie est cachée ({0}) : refais la photo sans rien devant.', ca[0])); }
+  if (N.rows.some(r => r[0] !== 'ctr' && !r[2])) doute = true;
   const btn = doute ? `<div class="ctr-grader-plus"><a class="btn" href="#/scanner">${F('Ajouter des photos')}</a><span class="small">${F('Lampe ou gros plans, pour confirmer')}</span></div>` : '';
-  const note = `${F('Note globale : PSA {0}', N.hi)}${N.lo < N.hi ? ' ' + F('(plutôt {0} à {1})', N.lo, N.hi) : ''}`;
-  return `<div class="ctr-grader"><b class="ctr-grader-t">${F('Avis CallIt! :')}</b>
-  <ul class="ctr-grader-l">${L.map(([k, t]) => `<li><b>${F(k)}</b> ${esc(t)}</li>`).join('')}</ul>
-  <p><b>${esc(note)}.</b> ${esc(glob.join(' '))}</p>${ctrPrixGrader(N)}${btn}</div>`;
+  return `<div class="ctr-grader"><p><b>${F('Avis CallIt! :')}</b> ${esc(ph.join(' '))}</p>${ctrPrixGrader(N)}${btn}</div>`;
 }
 /* Prix brut contre prix gradé, puis verdict (Jérémie, 13/12/2026 : « en RAW vaut actuellement X sur une moyenne de 5 offres,
    contre les prix sur les notes espérées, et rendre un verdict »). Source : la recherche eBay de la fiche (/api/ebay/annonces,
@@ -1985,19 +1986,19 @@ function ctrPrixGrader(N) {
   // (palier de GRADE_CO, 13/12/2026 : avant, la société la moins chère et la valeur brute, ~22 € « trop peu » pour Jérémie)
   const psaCo = GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], fraisDe = v => { const f = psaCo ? gradeTier(psaCo, v) : null; return f == null ? null : f + GRADE_SHIP; };
   const lo = Math.max(1, Math.round(N.lo)), hi = Math.max(lo, Math.round(N.hi));
-  const ph = [liste.length ? F('En brut, elle vaut environ {0} (moyenne des {1} annonces les moins chères sur eBay).', eur(brut), liste.length) : F('En brut, elle vaut environ {0} (cote CallIt!).', eur(brut))];
+  const ph = [liste.length ? F('En brut : environ {0} ({1} annonces eBay).', eur(brut), liste.length) : F('En brut : environ {0} (cote CallIt!).', eur(brut))];
   const notes = [...new Set([lo, hi])].map(g => ({ g, o: gr(g) }));
   const vus = notes.filter(x => x.o);
-  if (vus.length) ph.push(F('Gradée : {0}.', vus.map(x => F('PSA {0} environ {1} ({2} annonces)', x.g, eur(x.o.p), x.o.n)).join(', ')));
+  if (vus.length) ph.push(vus.map(x => F('PSA {0} : environ {1}.', x.g, eur(x.o.p))).join(' '));
   const fr = vus.length ? fraisDe(vus[vus.length - 1].o.p) : fraisDe(brut);
-  if (fr != null) ph.push(F('Gradation PSA et envoi : environ {0} (selon la valeur de la carte, retour en plus).', eur(fr)));
+  if (fr != null) ph.push(F('Gradation PSA et envoi : environ {0}.', eur(fr)));
   const gain = x => { const f = x && x.o ? fraisDe(x.o.p) : null; return f != null ? x.o.p - f - brut : null; }, gLo = gain(notes[0]), gHi = gain(notes[notes.length - 1]);
   let verdict;
   if (gHi == null) verdict = F('Pas assez d’annonces gradées PSA {0} pour trancher.', hi);
   else if (gLo != null && gLo > 0) verdict = F('ça vaut le coup, même en PSA {0} elle vaudrait environ {1} de plus qu’en brut.', lo, eur(gLo));
   else if (gHi > 0) verdict = lo < hi ? F('à tenter seulement pour un PSA {0} (environ {1} de plus), en PSA {2} tu y perds.', hi, eur(gHi), lo) : F('ça vaut le coup, environ {0} de plus qu’en brut.', eur(gHi));
   else verdict = F('garde-la ou vends-la en brut, la gradation coûterait plus qu’elle ne rapporte.');
-  return `<p class="ctr-grader-prix">${esc(ph.join(' '))}</p><p class="ctr-grader-prix"><b>${F('Verdict')} : ${esc(verdict)}</b></p><p class="small ctr-grader-src">${F('Prix demandés sur eBay en ce moment, pas des ventes.')}</p>`;
+  return `<p class="ctr-grader-prix">${esc(ph.join(' '))}</p><p class="ctr-grader-prix"><b>${F('Verdict')} : ${esc(verdict)}</b></p><p class="small ctr-grader-src">${F('Prix demandés sur eBay, pas des ventes. Tarif PSA selon la valeur, retour en plus.')}</p>`;
 }
 /* Défauts validés ou retirés par le propriétaire (defauts.js). Sur son propre écran (29/11/2026, Jérémie) : plus de
    « Corrigée par toi » (il n'a pas de raison de se mentir), mais ses corrections restent visibles, avec la note de l'appli

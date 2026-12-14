@@ -5815,5 +5815,13 @@
 "les bords": "the edges",
 "la surface": "the surface",
 "Note globale : PSA {0}": "Overall grade: PSA {0}",
-"(plutôt {0} à {1})": "(more likely {0} to {1})"
+"(plutôt {0} à {1})": "(more likely {0} to {1})",
+"Comme chez PSA, la note suit le pire défaut : ici {0} ({1}).": "As at PSA, the grade follows the worst flaw: here {0} ({1}).",
+"On dirait un poil ou une rayure {0} : à confirmer avec d’autres angles.": "Looks like a hair or a scratch {0}: to confirm from other angles.",
+"À confirmer : {0}.": "To confirm: {0}.",
+"En brut : environ {0} ({1} annonces eBay).": "Raw: about {0} ({1} eBay listings).",
+"En brut : environ {0} (cote CallIt!).": "Raw: about {0} (CallIt! value).",
+"PSA {0} : environ {1}.": "PSA {0}: about {1}.",
+"Gradation PSA et envoi : environ {0}.": "PSA grading and shipping: about {0}.",
+"Prix demandés sur eBay, pas des ventes. Tarif PSA selon la valeur, retour en plus.": "eBay asking prices, not sales. PSA fee depends on value, return extra."
 }
