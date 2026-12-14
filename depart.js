@@ -31,7 +31,7 @@
     const lignes = l.map(([k, t, s, h, ok]) => ok
       ? `<div class="dp-l ok"><span class="dp-n">${icon('check', 14)}</span><span class="grow"><b>${t}</b></span></div>`
       : `<a class="dp-l${k === suivant[0] ? ' cur' : ''}" href="${h}"><span class="dp-n">${l.findIndex(x => x[0] === k) + 1}</span><span class="grow"><b>${t}</b><span class="small">${s}</span></span><span class="dp-go" aria-hidden="true">›</span></a>`).join('');
-    return `<section class="dp${o.cls ? ' ' + o.cls : ''}" aria-label="${tr('Pour bien commencer')}"><div class="dp-h"><h2 class="grow">${tr('Pour bien commencer')}</h2><span class="dp-c">${F('{0} sur {1}', faits, l.length)}</span><button type="button" class="dp-x" data-act="departferme" aria-label="${tr('Masquer')}">✕</button></div><div class="dp-bar"><i style="width:${Math.round(faits / l.length * 100)}%"></i></div>${lignes}</section>`;
+    return `<section class="dp${o.cls ? ' ' + o.cls : ''}" aria-label="${tr('Pour bien commencer')}"><div class="dp-h"><h2 class="grow">${tr('Pour bien commencer')}</h2><span class="dp-c">${F('{0} sur {1}', faits, l.length)}</span><button type="button" class="dp-x" data-act="departferme" aria-label="${tr('Masquer')}">✕</button></div><div class="dp-bar"><i style="transform:scaleX(${faits / l.length})"></i></div>${lignes}</section>`;
   }
   document.addEventListener('click', e => {
     const l = e.target.closest && e.target.closest('.dp-l[href]'); if (l) { const i = [...l.parentElement.querySelectorAll('.dp-l')].indexOf(l); etape('parcours/depart-touche-' + (i + 1)); }

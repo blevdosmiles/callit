@@ -367,12 +367,32 @@ body.appli #toast { top: calc(12px + env(safe-area-inset-top, 0px)); }
 #apercu { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; pointer-events: none; transition: opacity .8s ease; }
 #apercu.flou { filter: blur(16px) brightness(.75); transform: scale(1.06); }
 #apercu.parti { opacity: 0; }
-#chargement { position: fixed; z-index: 7; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom, 0px)); padding: 9px 15px; border-radius: 999px; background: var(--verre); border: 1px solid var(--trait); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); white-space: nowrap; }
+/* 14/12/2026 (Jérémie : « très long et vide ») : pendant que la salle se construit, ce qui se prépare vraiment (étapes lues
+   dans window.TEMPS) avec une barre qui avance, et un « Le savais-tu ? » selon le jeu, qui change toutes les 7 s */
+#chargement { position: fixed; z-index: 7; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom, 0px)); width: min(340px, calc(100vw - 32px)); box-sizing: border-box; padding: 14px 16px 15px; border-radius: 14px; background: var(--verre); border: 1px solid var(--trait); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: opacity .4s ease, translate .4s ease; }
+#chargement.fini { opacity: 0; translate: 0 10px; }
 @media (min-width: 860px) { #chargement { left: 24px; transform: none; bottom: 24px; } }
-#chargement p { margin: 0; color: var(--doux); font-size: 14px; display: flex; align-items: center; gap: 10px; }
+#chargement p { margin: 0; color: var(--texte); font-size: 14px; display: flex; align-items: center; gap: 10px; }
+#chargement .ch-barre { height: 3px; margin: 11px 0 0; border-radius: 2px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+#chargement .ch-barre i { display: block; height: 100%; background: var(--gain); transform-origin: left; transform: scaleX(.04); transition: transform .6s cubic-bezier(.3, .7, .2, 1); }
+#chargement .ch-astuce { margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--trait); overflow: hidden; }
+#chargement .ch-astuce b { display: block; font: 600 13px/1.2 var(--serif); color: var(--gain); margin-bottom: 4px; }
+#chargement .ch-pile { position: relative; height: 4.2em; font-size: 13px; }
+#chargement .ch-pile span { position: absolute; inset: 0; color: var(--doux); font-size: 13px; line-height: 1.4; white-space: normal; }
+/* 14/12/2026 (Jérémie : « ptet on met notre animation CallIt! aussi ») : le logo animé de l'appli (../logo-anime.js) en tête du cadre,
+   à la place du point lumineux ; il tourne avec element.animate, donc aussi pendant que la 3D occupe l'appareil */
+#chargement .ch-logo { display: flex; justify-content: center; height: 30px; font-size: 26px; margin: 0 0 10px; }
+.cl-mix { position: relative; display: inline-flex; align-items: center; font-family: var(--serif); font-weight: 700; letter-spacing: -.02em; line-height: 1; color: var(--texte); white-space: nowrap; }
+.cl-mix .it, .cl-mix .vert { color: var(--gain); }
+.cl-mix .ligne { position: relative; display: inline-block; }
+.cl-mix .mot { visibility: hidden; }
+.cl-mix .lt { position: absolute; top: 0; will-change: transform, opacity; transform-origin: 50% 82%; }
+.cl-mix .av { position: absolute; left: 50%; top: 0; transform: translateX(-50%); color: var(--texte); white-space: pre; }
+.cl-mix .avl { display: inline-block; transform: scale(0); transform-origin: 50% 85%; }
+#chargement:has(.ch-logo[data-ok]) p::before { display: none; }
 #chargement p::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #ff2a8a; box-shadow: 0 0 12px 3px #ff2a8a; animation: lueur 1.4s ease-in-out infinite; }
 @keyframes lueur { 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { #chargement p::before { animation: none; } button, #apercu { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #chargement p::before { animation: none !important; } #chargement, #chargement .ch-barre i { transition: none; } button, #apercu { transition: none; } }
 /* dans l'appli : l'en-tête (←, Ma salle, Bêta, Donner mon avis) est celui de l'appli ; pas de vue visiteur pour l'instant */
 body.appli .titre, body.appli .mode { display: none; }
 </style>
@@ -640,7 +660,8 @@ window.CALLIT_APERCU = function (jeu) {
 </div>
 
 <div id="toast" role="status" hidden></div>
-<div id="chargement"><p>La 3D se prépare…</p></div>
+<div id="chargement"><span class="cl-mix ch-logo"></span><p><span class="ch-txt">La 3D se prépare…</span></p><div class="ch-barre" aria-hidden="true"><i></i></div><div class="ch-astuce"><b>Le savais-tu ?</b><div class="ch-pile"><span></span></div></div></div>
+<script src="chargement.js?v=3"></script><script src="../logo-anime.js" defer></script>
 
 <script>
 (function () {

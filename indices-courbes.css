@@ -32,8 +32,10 @@
 .ix-chart { min-height: 150px; }
 .ix-lc { height: 96px; margin-top: 12px; }
 .ix-pt { position: absolute; width: 5px; height: 5px; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
-.ix-v { position: absolute; left: 0; transform: translateY(-125%); font-size: var(--t-s); color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
-.ix-v.ix-lo { transform: translateY(25%); }
+/* Graduations rondes dans une marge à gauche de la courbe (13/12/2026) */
+.ix-lc { margin-left: 62px; }
+.ix-x-axe { margin-left: 62px; }
+.ix-v { position: absolute; left: -62px; width: 56px; text-align: right; transform: translateY(-50%); font-size: var(--t-s); color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; }
 .ix-x { display: flex; justify-content: space-between; font-size: var(--t-s); color: var(--muted); margin-top: 4px; }
 .ix-cle { margin-top: 6px; line-height: 1.45; }
 .ix-attente { height: 130px; border-radius: var(--r-s); background: var(--soft); opacity: .5; }

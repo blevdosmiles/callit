@@ -161,7 +161,7 @@
       if (e.dataset.s === k) { e.classList.add('now'); ic.textContent = ''; }
       else if (e.classList.contains('now')) { e.classList.remove('now'); e.classList.add(e.dataset.s === 'centrage' ? 'ok' : 'vu'); ic.textContent = '✓'; }
     });
-    const st = me.el.querySelector('.aa-steps'); if (st && STEPS.includes(k)) st.style.setProperty('--aa-p', STEPS.indexOf(k) * 25 + '%'); // le trait avance jusqu'à l'étape en cours
+    const st = me.el.querySelector('.aa-steps'); if (st && STEPS.includes(k)) st.style.setProperty('--aa-k', STEPS.indexOf(k) / 3); // le trait avance jusqu'à l'étape en cours
   };
   const live = me => S === me && !me.done;
 
@@ -208,9 +208,14 @@
   const BORDS = [[50, 4.5, 'Bord du haut'], [95.5, 50, 'Bord droit'], [50, 95.5, 'Bord du bas'], [4.5, 50, 'Bord gauche']];
   async function loupe(me, f, spots, k) {
     const d = me.faces[f]; if (!d.src) return;
-    step(me, k); const R = rect(me), Z = 3.2, pos = (x, y) => ({ left: R.x + R.w * x / 100 + 'px', top: R.y + R.h * y / 100 + 'px', backgroundPosition: `${-(R.w * Z * x / 100 - 46)}px ${-(R.h * Z * y / 100 - 46)}px` });
-    const lp = mk(me, 'aa-loupe', { backgroundImage: `url("${d.src}")`, backgroundSize: `${R.w * Z}px ${R.h * Z}px`, ...pos(spots[0][0], spots[0][1]) }); void lp.offsetWidth;
-    for (const [x, y, t] of spots) { if (!live(me)) break; Object.assign(lp.style, pos(x, y)); lp.classList.add('on'); say(me, tx(t)); await wait(950); }
+    // Audit des animations (13/12/2026) : la loupe et la photo grossie se déplacent par translate (fluide même pendant les calculs),
+    // plus par left/top/background-position que le téléphone recalcule à chaque image
+    step(me, k); const R = rect(me), Z = 3.2;
+    const lp = mk(me, 'aa-loupe', { left: '0px', top: '0px' }), im = document.createElement('div'); im.className = 'aa-loupe-i';
+    Object.assign(im.style, { backgroundImage: `url("${d.src}")`, width: R.w * Z + 'px', height: R.h * Z + 'px' }); lp.prepend(im);
+    const pos = (x, y) => { lp.style.translate = `${R.x + R.w * x / 100}px ${R.y + R.h * y / 100}px`; im.style.translate = `${-(R.w * Z * x / 100 - 46)}px ${-(R.h * Z * y / 100 - 46)}px`; };
+    pos(spots[0][0], spots[0][1]); void lp.offsetWidth;
+    for (const [x, y, t] of spots) { if (!live(me)) break; pos(x, y); lp.classList.add('on'); say(me, tx(t)); await wait(950); }
     lp.classList.remove('on'); await wait(300); lp.remove();
   }
   async function inspect(me, f) {
@@ -269,7 +274,7 @@
     await goTo(me, me.devant, 1, 1500); if (S !== me) return;
     const el = me.el; el.classList.add('fin'); el.querySelector('.aa-tt').textContent = tx('Analyse terminée');
     $$(me, '.aa-st').forEach(e => { e.classList.remove('now', 'vu'); e.classList.add('ok'); e.querySelector('.ic').textContent = '✓'; });
-    { const st = el.querySelector('.aa-steps'); if (st) st.style.setProperty('--aa-p', '75%'); }
+    { const st = el.querySelector('.aa-steps'); if (st) st.style.setProperty('--aa-k', 1); }
     const n = Object.keys(me.res).reduce((s, k) => s + pins(me.faces[k], me.res[k]).length, 0);
     say(me, n === 0 ? tx('Rien de visible sur ces photos') : n === 1 ? tx('{0} point à regarder de près', 1) : tx('{0} points à regarder de près', n));
     const R = rect(me), stage = el.querySelector('.aa-stage');

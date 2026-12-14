@@ -368,7 +368,7 @@ dialog.sheet::backdrop { background: rgba(22,22,26,.4); }
 .iconbtn.scanbig { width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--ink); color: var(--on-ink); cursor: pointer; }
 label.iconbtn { cursor: pointer; }
 .scan-bar { height: 6px; border-radius: 3px; background: var(--line-soft); overflow: hidden; }
-.scan-bar > span { display: block; height: 100%; background: var(--ink); transition: width .2s; }
+.scan-bar > span { display: block; height: 100%; width: 100%; background: var(--ink); transform: scaleX(0); transform-origin: left center; transition: transform .2s; } /* scaleX : fluide pendant la lecture (13/12/2026) */
 details.small summary { cursor: pointer; }
 .line .mid .langs { display: flex; white-space: normal; }
 .line .mid .lg { display: inline-block; color: var(--ink); }
@@ -647,10 +647,35 @@ a.seal-coll { text-decoration: none; }
 
 /* Petites animations : 150 à 250 ms, seulement transform et opacity */
 @keyframes vt-entre { from { opacity: 0; } }
-@keyframes ci-enter { from { opacity: 0; transform: translateY(6px); } }
+@keyframes ci-glisse { from { transform: translateY(12px); } }
+@keyframes vg-arrive-d { from { transform: translateX(100%); } }
+@keyframes vg-recule-g { to { transform: translateX(-28%); } }
+@keyframes vg-part-d { to { transform: translateX(100%); } }
+@keyframes vg-revient-g { from { transform: translateX(-28%); } }
+@keyframes vg-sort-g { to { transform: translateX(-100%); } }
+@keyframes vg-carte-part { to { transform: translateX(100vw); } }
 @keyframes ci-reveal { from { opacity: 0; transform: translateY(10px) scale(.98); } }
 @media (prefers-reduced-motion: no-preference) {
-  #app.enter { animation: ci-enter .22s ease-out; }
+  #app.enter > :not(.tabs) { animation: ci-glisse .26s cubic-bezier(.2, .8, .25, 1); }
+  /* Changement d'écran (13/12/2026) : le nouvel écran glisse par-dessus l'ancien, rien en transparence (app.js, sensPage) */
+  .vt-glisse .tabs, .vt-puces .tabs { view-transition-name: barre-bas; }
+  /* Onglets d'un écran (onglets.js) : le contenu glisse d'un bloc, en-tête et rangée d'onglets restent en place */
+  .vt-puces::view-transition-group(barre-bas), .vt-puces::view-transition-group(og-puces), .vt-puces::view-transition-group(og-entete) { animation: none; z-index: 3; }
+  .vt-puces::view-transition-old(barre-bas), .vt-puces::view-transition-old(og-puces), .vt-puces::view-transition-old(og-entete) { animation: none; opacity: 0; }
+  .vt-puces::view-transition-new(barre-bas), .vt-puces::view-transition-new(og-puces), .vt-puces::view-transition-new(og-entete) { animation: none; }
+  .vt-puces::view-transition-old(root), .vt-puces::view-transition-new(root) { animation-duration: .3s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); animation-fill-mode: both; mix-blend-mode: normal; }
+  .vt-puces[data-vt-sens="d"]::view-transition-old(root) { animation-name: vg-sort-g; }
+  .vt-puces[data-vt-sens="d"]::view-transition-new(root) { animation-name: vg-arrive-d; }
+  .vt-puces[data-vt-sens="g"]::view-transition-old(root) { animation-name: vg-part-d; }
+  .vt-puces[data-vt-sens="g"]::view-transition-new(root) { animation-name: vg-sort-g; animation-direction: reverse; }
+  .vt-glisse::view-transition-group(barre-bas) { animation: none; z-index: 3; }
+  .vt-glisse::view-transition-old(barre-bas) { animation: none; opacity: 0; }
+  .vt-glisse::view-transition-new(barre-bas) { animation: none; }
+  .vt-glisse::view-transition-old(root), .vt-glisse::view-transition-new(root) { animation-duration: .34s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); animation-fill-mode: both; mix-blend-mode: normal; }
+  .vt-glisse[data-vt-sens="d"]::view-transition-old(root) { animation-name: vg-recule-g; }
+  .vt-glisse[data-vt-sens="d"]::view-transition-new(root) { animation-name: vg-arrive-d; box-shadow: -10px 0 30px rgba(0, 0, 0, .14); }
+  .vt-glisse[data-vt-sens="g"]::view-transition-old(root) { animation-name: vg-part-d; z-index: 2; box-shadow: -10px 0 30px rgba(0, 0, 0, .14); }
+  .vt-glisse[data-vt-sens="g"]::view-transition-new(root) { animation-name: vg-revient-g; }
   .reveal { animation: ci-reveal .25s ease-out both; }
   .tile .cimg { transition: transform .18s ease-out; }
   .tile:active .cimg { transform: scale(.97); }
@@ -666,13 +691,28 @@ a.seal-coll { text-decoration: none; }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }
   /* 13/12/2026 : carte touchée → fiche. La carte et son prix voyagent (courbe douce, léger dépassement),
      le reste de la page s'efface derrière. Retour : le même chemin à l'envers. */
-  .vt-fiche::view-transition-group(carte), .vt-fiche::view-transition-group(cote) { animation-duration: .48s; animation-timing-function: cubic-bezier(.2, .9, .25, 1.06); }
+  .vt-fiche::view-transition-group(carte), .vt-fiche::view-transition-group(cote) { animation-duration: .64s; animation-timing-function: cubic-bezier(.3, .7, .2, 1); } /* 14/12 : plus lent, sans dépassement (« trop brut ») */
   .vt-fiche::view-transition-group(carte) { z-index: 2; }
-  .vt-fiche::view-transition-old(carte), .vt-fiche::view-transition-new(carte) { animation-duration: .3s; height: 100%; object-fit: contain; }
+  /* Une seule image de carte, opaque, qui vole (13/12/2026, audit des animations : plus de fondu entre deux images) ;
+     la vraie image de la fiche prend le relais à l'arrivée */
+  .vt-fiche::view-transition-old(carte), .vt-fiche::view-transition-new(carte) { animation: none; height: 100%; object-fit: contain; }
+  .vt-fiche::view-transition-new(carte) { opacity: 0; }
+  /* La grande image nette de la fiche est prête : c'est elle qui vole, depuis la place de la vignette (pas de relais à l'arrivée) */
+  .vt-net::view-transition-old(carte) { opacity: 0; }
+  .vt-net::view-transition-new(carte) { opacity: 1; }
+  /* Retour, place de la carte cachée dans la liste : la carte part avec la fiche, du même glissé */
+  .vt-seul::view-transition-old(carte), .vt-seul::view-transition-old(cote) { animation: vg-carte-part .56s cubic-bezier(.3, .7, .2, 1) both; }
   .vt-fiche::view-transition-old(cote), .vt-fiche::view-transition-new(cote) { animation-duration: .3s; height: 100%; width: auto; object-fit: none; object-position: left center; }
-  /* Fond : l'ancienne page reste en place, la nouvelle apparaît par-dessus (pas de zoom, pas de flash blanc) */
-  .vt-fiche::view-transition-old(root) { animation: none; }
-  .vt-fiche::view-transition-new(root) { animation: vt-entre .3s ease-out both; }
+  /* Fond : la fiche glisse par-dessus la liste pendant que la carte vole (même glissé que les autres écrans, sans transparence) */
+  .vt-fiche::view-transition-old(root), .vt-fiche::view-transition-new(root) { animation-duration: .56s; animation-timing-function: cubic-bezier(.3, .7, .2, 1); animation-fill-mode: both; mix-blend-mode: normal; }
+  .vt-fiche[data-vt-sens="d"]::view-transition-old(root) { animation-name: vg-recule-g; }
+  .vt-fiche[data-vt-sens="d"]::view-transition-new(root) { animation-name: vg-arrive-d; box-shadow: -10px 0 30px rgba(0, 0, 0, .14); }
+  .vt-fiche[data-vt-sens="g"]::view-transition-old(root) { animation-name: vg-part-d; z-index: 1; box-shadow: -10px 0 30px rgba(0, 0, 0, .14); }
+  .vt-fiche[data-vt-sens="g"]::view-transition-new(root) { animation-name: vg-revient-g; }
+  .vt-fiche .tabs { view-transition-name: barre-bas; }
+  .vt-fiche::view-transition-group(barre-bas) { animation: none; z-index: 3; }
+  .vt-fiche::view-transition-old(barre-bas) { animation: none; opacity: 0; }
+  .vt-fiche::view-transition-new(barre-bas) { animation: none; }
 }
 /* Plus aucun changement brut (12/12/2026) : fenêtres, feuilles du bas, onglets de la fiche, petits messages.
    Même famille que le changement de page (fondu court, petit glissé), 140 à 220 ms. La fermeture des fenêtres
@@ -697,7 +737,6 @@ a.seal-coll { text-decoration: none; }
   }
   .av-sheet { animation: ci-up .22s cubic-bezier(.2, .8, .25, 1); }
   .av-dim, .aa, .px-atelier { animation: ci-fade .2s ease-out; }
-  .fc-panel.tab-in { animation: ci-fade .16s ease-out; }
   .toast { animation: ci-toast .18s ease-out; }
   .toast.sortie { animation: ci-out-fade .15s ease-in forwards; }
 }
@@ -1718,6 +1757,21 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .in-mw { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: .1em; margin-bottom: -.1em; }
 .in-l { display: inline-block; white-space: pre; }
 .in-curseur { display: inline-block; width: 3px; height: .9em; margin-left: 4px; vertical-align: -.08em; background: var(--gain, #4cc98a); border-radius: 2px; }
+
+/* Historique des prix de la fiche (13/12/2026) : cote du jour + variation au-dessus, axe à la taille des prix, tracé animé */
+.hh { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+.hh-v { font-size: var(--t-l, 1.15rem); font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
+.hh-d { font-size: var(--t-m); font-weight: 600; color: var(--muted); }
+.hh-d.gain { color: var(--gain); } .hh-d.loss { color: var(--loss); }
+.lc-axe { height: 140px; margin: 34px 0 0 44px; touch-action: pan-y; }
+.lc-axe + .lc-x { margin-left: 44px; }
+.lc-yv { position: absolute; left: -44px; width: 38px; text-align: right; transform: translateY(-50%); font-size: var(--t-s); color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
+.lc-fin { width: 9px; height: 9px; box-shadow: 0 0 0 3px var(--surface); }
+@keyframes lcTrace { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% -2% -10% 0); } }
+@keyframes lcPop { from { opacity: 0; } to { opacity: 1; } }
+.lc-anim > svg { animation: lcTrace .9s cubic-bezier(.35,.7,.25,1) both; }
+.lc-anim > .lc-dot, .lc-anim > .lc-yv { animation: lcPop .3s ease-out .75s both; }
+@media (prefers-reduced-motion: reduce) { .lc-anim > svg, .lc-anim > .lc-dot, .lc-anim > .lc-yv { animation: none; } }
 /* Petit dessin « oups » (carte KO + drapeau blanc) pour tout ce qu'on ne trouve pas (13/12/2026) */
 .oups-svg { width: 100%; height: 100%; display: block; }
 :root[data-theme="dark"] .oups-svg { --oups-drapeau: #f2f2f2; }
@@ -1789,3 +1843,25 @@ body:has(#ixhist .ix-attente) .ix-line .ix-spark:empty::before { content: ''; po
 .ixp-r2 .ixp-marche { height: 44px; }
 .ixp-r3 .ixp-marche { height: 30px; }
 @media (min-width: 760px) { .ix-podium { padding: 20px 24px 0; } .ixp-scene { gap: 16px; } }
+/* Changement de période sur la fiche : couleur qui glisse, points et valeurs qui reviennent après la transformation (comme Indices) */
+.lc-morph .lc-trait { transition: stroke .65s ease; }
+.lc-morph stop { transition: stop-color .65s ease; }
+.lc-morph > .lc-dot, .lc-morph > .lc-yv { animation: lcPop .3s ease-out .55s both; }
+/* Carte qui vole d'un bandeau des Indices à l'autre (ixBandeauVers, 13/12/2026) */
+.ix-vol { position: fixed; z-index: 50; pointer-events: none; transform-origin: 50% 50%; will-change: transform; }
+.ix-vol > * { width: 100% !important; height: 100% !important; margin: 0 !important; display: block; }
+.ix-vol img { width: 100%; height: 100%; object-fit: contain; border-radius: 5px; }
+
+/* Logo eBay officiel sur les boutons eBay (14/12/2026) : jamais déformé ni recoloré, toujours sur fond blanc avec un peu d'espace autour */
+.ebay-logo { display: block; height: 18px; width: auto; flex: none; }
+.ebay-marque { display: inline-flex; align-items: center; padding: 3px 6px; border-radius: 6px; background: #fff; line-height: 0; flex: none; }
+.fc-marques { display: inline-flex !important; align-items: center; gap: 6px; }
+.fc-offres small.fc-marques { opacity: 1; margin-top: 3px; }
+.fc-marques .ebay-marque { padding: 2px 5px; border-radius: 5px; }
+.fc-marques .ebay-logo { height: 14px; }
+.fc-offres small.fc-marques > span:last-child { opacity: .7; }
+.ebay-btn { background: #fff; color: #111; border: 1.5px solid color-mix(in srgb, var(--ink) 18%, transparent); gap: 8px; }
+.ebay-btn .ebay-logo { height: 22px; }
+.ebay-btn:hover { background: #f4f4f4; }
+.bl-gb b.bl-ebay { display: inline-flex; align-items: center; gap: 5px; overflow: visible; }
+.bl-gb b.bl-ebay .ebay-logo { height: 15px; }
