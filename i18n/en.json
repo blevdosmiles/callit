@@ -5789,5 +5789,8 @@
 "✦ Lire avec l’IA": "✦ Read with AI",
 "✦ Lot avec l’IA": "✦ Lot with AI",
 "✦ Pré-gradation": "✦ Pre-grading",
-"✦ Pré-gradation (autre face)": "✦ Pre-grading (other side)"
+"✦ Pré-gradation (autre face)": "✦ Pre-grading (other side)",
+"Cote du {0} au {1}.": "From {0} to {1}.",
+"Pointillés : prix moyen vendu sur 30 jours.": "Dotted line: average sold price over 30 days.",
+"Pointillés : cote du premier jour.": "Dotted line: price on the first day."
 }
