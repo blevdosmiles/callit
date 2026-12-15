@@ -24,7 +24,7 @@
 .lv-pastille svg { fill: currentColor; stroke: none; }
 .lv-direct { color: #b4232a; font-weight: 700; }
 :root[data-theme="dark"] .lv-direct { color: #ff8a80; }
-.lv-annonce { display: flex; align-items: center; gap: 12px; }
+.lv-annonce { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
 .lv-annonce .btn { flex: none; white-space: nowrap; }
 
 /* Fiche du live */
@@ -86,39 +86,25 @@
 }
 .lv-chercher { margin-top: 10px; color: var(--muted); font-weight: 500; }
 
-/* Scène en haut de « Lives à venir » : écran de live + cartes en éventail (jouée une fois, transform seulement) */
-.lv-scene { position: relative; overflow: hidden; height: 148px; border-radius: var(--radius); padding: 16px 18px; display: flex; align-items: flex-end;
-  background: radial-gradient(120% 140% at 85% 20%, #3b2a6b 0%, #1d1838 45%, #0f1020 100%); color: #fff; isolation: isolate; }
-.lv-scene::before { content: ''; position: absolute; inset: 0; z-index: -1; background:
-  radial-gradient(40% 60% at 78% 70%, rgba(46,170,110,.28), transparent 70%), radial-gradient(30% 50% at 60% 10%, rgba(180,35,42,.22), transparent 70%); }
-.lv-sc-txt { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 3px; max-width: 54%; }
-.lv-sc-txt b { font-family: var(--serif); font-size: 20px; line-height: 1.15; }
-.lv-sc-txt span { font-size: 13px; color: rgba(255,255,255,.72); }
-.lv-sc-tel { position: absolute; right: 44px; bottom: -26px; width: 78px; height: 150px; border-radius: 16px; background: #0b0b14; border: 2px solid rgba(255,255,255,.18); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
-.lv-sc-ecran { position: absolute; inset: 5px; border-radius: 11px; background: linear-gradient(160deg, #2b2350, #15132a 60%, #241634); }
-.lv-sc-onair { position: absolute; top: 12px; left: 10px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 5px; background: #d6333b; font: 700 9px/1.2 var(--sans, system-ui); letter-spacing: .04em; }
-.lv-sc-onair i { width: 5px; height: 5px; border-radius: 50%; background: #fff; position: relative; }
-.lv-sc-onair i::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 1.5px solid #fff; transform: scale(.4); opacity: 0; }
-.lv-sc-c { position: absolute; width: 50px; bottom: 34px; left: 14px; transform-origin: 50% 120%; filter: drop-shadow(0 6px 10px rgba(0,0,0,.5)); }
-.lv-sc-c .cimg { border-radius: 4px; }
-.lv-sc-c .badge, .lv-sc-c .cimg.fb .fallback { display: none; }
-.lv-sc-c.c1 { transform: translateX(-34px) rotate(-16deg); z-index: 1; }
-.lv-sc-c.c2 { transform: translateX(34px) rotate(16deg); z-index: 1; }
-.lv-sc-c.c3 { transform: translateY(-10px) rotate(0deg); z-index: 2; }
-.lv-scene.lv-attend .lv-sc-tel { transform: translateY(110%); }
-/* Ouverture : le téléphone monte, le point LIVE s'allume, les cartes arrivent de la droite et se posent en éventail */
-.lv-anime .lv-sc-tel { animation: lvTel .55s calc(0ms + var(--lvt, 0ms)) cubic-bezier(.2,.8,.2,1) both; }
-.lv-anime .lv-sc-onair { animation: lvOnair .35s calc(450ms + var(--lvt, 0ms)) cubic-bezier(.3,1.5,.5,1) both; }
-.lv-anime .lv-sc-onair i::after { animation: lvOnde 1.5s calc(800ms + var(--lvt, 0ms)) ease-out 2; }
-.lv-anime .lv-sc-c { animation: .7s cubic-bezier(.2,.9,.25,1.05) both; }
-.lv-anime .lv-sc-c.c1 { animation-name: lvC1; animation-delay: calc(350ms + var(--lvt, 0ms)); }
-.lv-anime .lv-sc-c.c2 { animation-name: lvC2; animation-delay: calc(500ms + var(--lvt, 0ms)); }
-.lv-anime .lv-sc-c.c3 { animation-name: lvC3; animation-delay: calc(650ms + var(--lvt, 0ms)); }
-@keyframes lvTel { from { transform: translateY(110%); } }
-@keyframes lvOnair { from { transform: scale(0); } }
-@keyframes lvOnde { from { transform: scale(.4); opacity: .9; } to { transform: scale(2.4); opacity: 0; } }
-@keyframes lvC1 { from { transform: translate(260px, -40px) rotate(40deg); } }
-@keyframes lvC2 { from { transform: translate(260px, 10px) rotate(50deg); } }
-@keyframes lvC3 { from { transform: translate(260px, -70px) rotate(30deg); } }
-@media (prefers-reduced-motion: reduce) { .lv-anime .lv-sc-tel, .lv-anime .lv-sc-onair, .lv-anime .lv-sc-c, .lv-sc-onair i::after { animation: none; } }
-@media (min-width: 700px) { .lv-scene { height: 170px; } .lv-sc-tel { right: 18%; } }
+/* Le live à la une : une seule carte blanche, les cartes du live en éventail à gauche (élément fort de l'écran) */
+.lv-une { display: flex; align-items: center; gap: 16px; color: inherit; text-decoration: none; padding: 14px 16px; overflow: hidden; }
+.lv-une-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.lv-une-q { color: var(--ink); font-weight: 600; }
+.lv-point { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 6px; vertical-align: 1px; }
+.lv-eventail { position: relative; flex: none; width: 128px; height: 108px; margin-left: -2px; }
+.lv-ev { position: absolute; left: 38px; bottom: 2px; width: 52px; transform-origin: 50% 130%; filter: drop-shadow(0 4px 8px rgba(0,0,0,.22)); }
+.lv-ev .cimg { border-radius: 4px; }
+.lv-ev .badge, .lv-ev .cimg.fb .fallback { display: none; }
+.lv-eventail .c1 { z-index: 3; }
+.lv-eventail.n2 .c1 { transform: rotate(7deg) translateX(10px); } .lv-eventail.n2 .c2 { transform: rotate(-9deg) translateX(-12px); z-index: 2; }
+.lv-eventail.n3 .c2 { transform: rotate(-12deg) translateX(-18px); z-index: 2; } .lv-eventail.n3 .c3 { transform: rotate(12deg) translateX(18px); z-index: 1; }
+/* Ouverture : les cartes montent du bas de la carte blanche, l'une après l'autre, et se posent en éventail */
+.lv-anime .lv-ev { animation: .65s cubic-bezier(.2,.9,.25,1.04) both; }
+.lv-anime .c3 { animation-name: lvEv3; animation-delay: calc(80ms + var(--lvt, 0ms)); }
+.lv-anime .c2 { animation-name: lvEv2; animation-delay: calc(200ms + var(--lvt, 0ms)); }
+.lv-anime .c1 { animation-name: lvEv1; animation-delay: calc(320ms + var(--lvt, 0ms)); }
+@keyframes lvEv1 { from { transform: translateY(150px) rotate(0deg); } }
+@keyframes lvEv2 { from { transform: translateY(150px) rotate(0deg); } }
+@keyframes lvEv3 { from { transform: translateY(150px) rotate(0deg); } }
+@media (prefers-reduced-motion: reduce) { .lv-anime .lv-ev { animation: none; } }
+.lv-mv .cimg, .lv-ev .cimg { background: transparent; box-shadow: none; }
