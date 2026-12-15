@@ -871,7 +871,10 @@
   // Modèle choisi : Rapide (Haiku, par défaut) ou Précis (Sonnet, environ 20 fois plus cher, lit mieux les cartes difficiles)
   // Expert (Opus, environ 40 fois Haiku) pour les cartes vraiment difficiles.
   const IA_MODEL_K = 'callit.iaModel', iaMod = () => ({ sonnet: 'sonnet', opus: 'opus' })[ls(IA_MODEL_K)] || '';
-  const iaModel = () => iaFree() ? 'claude-haiku-5-5' : ({ sonnet: 'claude-sonnet-5-5', opus: relayOn() ? 'claude-sonnet-5-5' : 'claude-opus-5-5' })[iaMod()] || 'claude-haiku-5-5';
+  // Analyse complète : un seul mode pour tout le monde (choix de Jérémie, 15/12/2026), la lecture qui compte et mesure,
+  // toujours avec le même modèle. Le choix Rapide / Précis / Expert ne règle plus que la lecture des cartes du Mode Live.
+  let enAnalyse = 0;
+  const iaModel = () => enAnalyse ? 'claude-sonnet-5-5' : iaFree() ? 'claude-haiku-5-5' : ({ sonnet: 'claude-sonnet-5-5', opus: relayOn() ? 'claude-sonnet-5-5' : 'claude-opus-5-5' })[iaMod()] || 'claude-haiku-5-5';
   const iaEffort = () => 'medium'; // effort normal partout (choix de Jérémie, 26/11) : l'IA prend le temps de bien regarder
   function iaFlagFromUrl() { const q = location.hash.split('?')[1] || ''; const v = new URLSearchParams(q).get('ia'); if (v === '1') ls(IA_FLAG, '1'); else if (v === '0') { ls(IA_FLAG, null); ls(IA_KEY, null); } }
   // Clé IA enregistrée et écran du live connecté : « Lire avec l'IA » devient le bouton principal (vert), un seul vert à l'écran
@@ -2006,7 +2009,8 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     // side : « recto » ou « verso » (une tache au recto pèse bien plus lourd chez PSA)
     // o.lum : les deux photos « sous la lumière » de cette face (lumiere.js), à la même échelle que url
     // o.gros : gros plans de la face ; o.avant : sa lecture précédente (j), que l'IA vérifie avec ces photos en plus
-    async bords(url, side, L, o) {
+    async bords(url, side, L, o) { enAnalyse++; try { return await this.bordsLire(url, side, L, o); } finally { enAnalyse--; } },
+    async bordsLire(url, side, L, o) {
       try {
         const im = await loadImg(url), zs = await cornerZooms(im, L), f = faceJpeg(im, L);
         const coins = zs ? zs.flatMap((z, i) => [{ type: 'text', text: `Gros plan du coin ${['haut gauche', 'haut droit', 'bas droit', 'bas gauche'][i]} :` }, jpegBlock(z)]) : [];
@@ -2051,7 +2055,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     fusion, // plusieurs lectures d'une face réunies (essais : outils/essai_fusion.mjs)
     // Crédits (credits.js) : les analyses passent-elles par le relais de CallIt! (crédits comptés) ? Quel mode sera payé ?
     relais: () => !iaKey() && relayOn(),
-    mode: () => iaModel() === 'claude-sonnet-5-5' ? 'precise' : 'rapide',
+    mode: () => 'rapide', // un seul mode : l'analyse est payée au prix unique (cout_rapide, outils/supabase/analyse_unique.sql)
     ticket: t => { anaTicket = t || null; },
     rafraichir: () => relayCheck(true),
     dejaLu: (url, side, L, carte) => dejaLu(url, side, L, carte).catch(() => null),

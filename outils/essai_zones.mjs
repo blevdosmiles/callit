@@ -121,7 +121,7 @@ const tailles = await page.evaluate(async () => {
 });
 const a3 = appels.splice(s.length).map(a => a.sorte + ' ' + a.images);
 res.cas.push(['Surface : 2 moitiés à 1 000 px, 4 blocs à 1 500 px, 6 blocs à 2 400 px (' + tailles.join(' ; ') + ' ; demandes : ' + a3.join(', ') + ')', a3.join() === 'zones 6,zones 8,zones 10']);
-res.cas.push(['Rapide : inchangé, 3 lectures habituelles, aucune par zones (' + s.slice(2).join(', ') + ')', s.slice(2).join() === 'face haiku,face haiku,face haiku' && bout2.rapide.lectures === 3]);
+res.cas.push(['Un seul mode : sans réglage, l\'analyse part aussi par zones sur le même modèle, puis la lecture habituelle si la réponse est inutilisable (' + s.slice(2).join(', ') + ')', s.slice(2).join() === 'zones sonnet,face sonnet' && !!bout2.rapide.psa && !bout2.rapide.lectures]);
 console.log(res.lignes.join('\n'));
 console.log('\nExemple (coin haut droit blanchi, bord du bas caché, pli net) :\n' + JSON.stringify({ coins: res.exemple.coins, bords: res.exemple.bords, surface: res.exemple.surface, defauts: res.exemple.defauts, courts_en: res.exemple.courts.en, psa: res.exemple.psa }, null, 1) + '\n');
 let rate = 0; for (const [nom, ok] of res.cas) { console.log((ok ? 'OK   ' : 'RATÉ ') + nom); if (!ok) rate++; }
