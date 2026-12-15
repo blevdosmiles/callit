@@ -1359,8 +1359,15 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
   function psaCap(j, side) {
     let cap = 10, k = '';
     const t = (c, kk) => { if (c && c < cap) { cap = c; k = kk; } };
-    Object.entries(PSA_PLAF).forEach(([kk, m]) => t(m[S2(j && j[kk])], kk));
-    const ta = S2(j && j.taches); if ((ta === 'legere' && !tacheDouteuse(j)) || ta === 'nette') t(side === 'verso' ? (ta === 'nette' ? 4 : 7) : 3, 'taches');
+    // Plusieurs lectures (fusion, plus bas) : le plafond du critère est celui des lectures réunies, tant que son niveau n'a pas
+    // été changé depuis (correction du propriétaire, trait confirmé en comparant avec l'image officielle)
+    const pv = j && j.plaf_vote && j.plaf_vote.caps && j.plaf_vote.lab ? j.plaf_vote : null;
+    const vote = kk => pv && pv.caps[kk] != null && pv.lab[kk] === S2(j[kk]) ? +pv.caps[kk] : null;
+    // (un critère que la majorité des lectures dit sans défaut ne porte pas la mention « PSA … au plus » : k reste vide)
+    Object.entries(PSA_PLAF).forEach(([kk, m]) => t(vote(kk) != null ? vote(kk) : m[S2(j && j[kk])], vote(kk) != null && !m[S2(j[kk])] ? '' : kk));
+    const ta = S2(j && j.taches);
+    if (vote('taches') != null) t(vote('taches'), ta === 'legere' || ta === 'nette' ? 'taches' : '');
+    else if ((ta === 'legere' && !tacheDouteuse(j)) || ta === 'nette') t(side === 'verso' ? (ta === 'nette' ? 4 : 7) : 3, 'taches');
     // Coins ET bords abîmés sur la même face (06/12/2026, Mew de Francesco : 4 coins blanchis et des bords blancs partout, 5 donné,
     // Jérémie : « j'aurais dit 4 ») : un cran de moins, PSA juge la carte dans son ensemble.
     const cc = PSA_PLAF.coins_niveau[S2(j && j.coins_niveau)] || 10, cb = PSA_PLAF.bords_niveau[S2(j && j.bords_niveau)] || 10;
@@ -1379,6 +1386,76 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     }
     j.plafond = { cap, k }; return j;
   }
+  /* Plusieurs lectures de la même face (15/12/2026, Jérémie : « on devrait toujours retomber sur les mêmes résultats à chaque
+     scan »). Mesuré le 15/12 sur 5 photos lues 8 fois chacune sans rien changer : en Rapide, la même photo donne les coins
+     « parfaits » ou « très léger défaut » au hasard, donc PSA 10 ou 8 selon l'essai (la grille n'a pas de 9). Une seule lecture
+     ne peut pas être constante : l'IA ne lit jamais deux fois pareil, et aucun réglage ne l'y oblige.
+     On lit donc la face plusieurs fois en même temps, puis une règle fixe réunit les lectures, critère par critère (pli,
+     tache, coins, bords, surface), d'après le plafond PSA que chaque lecture donne à ce critère :
+     - lectures proches (2 points d'écart au plus) : la moyenne. « Parfaits » pour l'une et « très léger » pour les autres : 9 ;
+     - lectures éloignées (un pli vu par une seule) : ce que dit la majorité, avec 1 point de moins si une lecture a vu pire.
+     Un défaut compte donc s'il est vu par la majorité ; vu par une seule lecture, il enlève 1 point au plus.
+     Sur les lectures enregistrées (outils/essai_fusion.mjs), une lecture tombe à 2 points ou plus de la note la plus fréquente
+     jusqu'à 1 fois sur 4 ; avec trois lectures, 4 fois sur 100 au pire : la note tient sur deux notes voisines. Les textes et les repères viennent de la lecture la plus proche du
+     résultat. */
+  const VOTE_ORD = {
+    plis: ['aucun', 'doute', 'leger', 'net', 'plusieurs'], taches: ['aucune', 'legere', 'nette'],
+    coins_niveau: ['parfaits', 'tres_leger', 'leger', 'effiloches', 'debut_arrondi', 'leg_arrondis', 'arrondis', 'tres_abimes'],
+    bords_niveau: ['parfaits', 'points', 'points_nets', 'encoches', 'eclats', 'usure_nette'],
+    surface_niveau: ['parfaite', 'usure_legere', 'une_rayure', 'rayures', 'eraflures'],
+  };
+  const VOTE_CRIT = { coins_niveau: 'coins', bords_niveau: 'bords', surface_niveau: 'surface' };
+  const medBas = xs => xs.slice().sort((a, b) => a - b)[Math.floor((xs.length - 1) / 2)], medHaut = xs => xs.slice().sort((a, b) => a - b)[Math.ceil((xs.length - 1) / 2)];
+  // Plafond d'un critère dans une lecture seule (10 = rien)
+  const capLecture = (v, kk, side) => { const n = S2(v && v[kk]); return kk === 'taches' ? ((n === 'legere' && !tacheDouteuse(v)) || n === 'nette' ? (side === 'verso' ? (n === 'nette' ? 4 : 7) : 3) : 10) : (PSA_PLAF[kk][n] || 10); };
+  // Plafonds de plusieurs lectures réunis : moyenne s'ils sont proches, sinon majorité (1 point de moins si une lecture a vu pire)
+  function capVote(xs) {
+    const s = xs.slice().sort((a, b) => a - b), n = s.length; if (!n) return 10;
+    if (s[n - 1] - s[0] <= 2) return Math.round(s.reduce((a, b) => a + b, 0) / n - 1e-9);
+    const m = s[Math.ceil((n - 1) / 2)]; return s[0] < m ? m - 1 : m;
+  }
+  function fusion(votes, side) {
+    const tous = (votes || []).filter(v => v && typeof v === 'object');
+    if (tous.length < 2) return tous[0] || null;
+    const V = tous.filter(v => v.visible !== false);
+    if (V.length * 2 <= tous.length) return tous.find(v => v.visible === false) || tous[0]; // la majorité ne voit pas bien la carte
+    const lab = {};
+    Object.entries(VOTE_ORD).forEach(([k, ord]) => { const r = V.map(v => ord.indexOf(S2(v[k]))).filter(i => i >= 0); if (r.length) lab[k] = ord[medBas(r)]; });
+    // La lecture la plus proche du résultat donne les textes et les repères (un pli ou une tache en désaccord pèse double)
+    const accord = v => Object.keys(lab).reduce((a, k) => a + (S2(v[k]) === lab[k] ? (k === 'plis' || k === 'taches' ? 2 : 1) : 0), 0);
+    const rep = V.reduce((b, v) => accord(v) > accord(b) ? v : b, V[0]), o = JSON.parse(JSON.stringify(rep)), liste = a => Array.isArray(a) ? a : [];
+    Object.assign(o, lab);
+    // Un critère où cette lecture n'est pas du même avis : son texte et ses repères viennent d'une lecture qui l'est
+    Object.entries(VOTE_CRIT).forEach(([kk, k]) => {
+      if (lab[kk] == null || S2(rep[kk]) === lab[kk]) return;
+      const src = V.find(v => S2(v[kk]) === lab[kk]); if (!src) return;
+      if (src[k] != null) o[k] = src[k];
+      if (src.courts && typeof src.courts === 'object') { o.courts = o.courts && typeof o.courts === 'object' ? o.courts : {}; Object.keys(src.courts).forEach(l => { if (src.courts[l] && src.courts[l][k] != null) o.courts[l] = Object.assign({}, o.courts[l], { [k]: src.courts[l][k] }); }); }
+      if (k === 'coins' && src.coins_detail) o.coins_detail = JSON.parse(JSON.stringify(src.coins_detail));
+      o.zones = [...liste(o.zones).filter(z => !z || z.critere !== k), ...JSON.parse(JSON.stringify(liste(src.zones).filter(z => z && z.critere === k)))];
+    });
+    // Un pli vu par une minorité : « pli possible, à vérifier » (1 point de moins, voir capVote)
+    if (lab.plis === 'aucun' && V.some(v => PSA_PLAF.plis[S2(v.plis)])) { lab.plis = 'doute'; o.plis = 'doute'; }
+    const caps = {}; [...Object.keys(PSA_PLAF), 'taches'].forEach(kk => { caps[kk] = capVote(V.map(v => capLecture(v, kk, side))); });
+    o.plaf_vote = { caps, lab: Object.fromEntries(Object.keys(caps).map(kk => [kk, S2(o[kk])])) };
+    if (V.some(v => v.notes && typeof v.notes === 'object')) { o.notes = Object.assign({}, o.notes); ['coins', 'bords', 'surface'].forEach(k => { const xs = V.map(v => Math.round(+((v.notes || {})[k]))).filter(x => x >= 1 && x <= 5); if (xs.length) o.notes[k] = medHaut(xs); }); }
+    const rang = (k, ord, med) => { const r = V.map(v => ord.indexOf(S2(v[k]))).filter(i => i >= 0); if (r.length) o[k] = ord[med(r)]; };
+    rang('etat', ['MT', 'NM', 'EX', 'GD', 'LP', 'PL', 'PO'], medBas); rang('fiabilite', ['bonne', 'moyenne', 'faible'], medHaut);
+    // La fourchette de l'IA : réunie par la même règle que les plafonds ; psaPlafond la borne ensuite avec les plafonds réunis
+    const ps = V.map(v => Array.isArray(v.psa) && v.psa.length === 2 && v.psa.every(x => isFinite(+x)) ? [Math.min(+v.psa[0], +v.psa[1]), Math.max(+v.psa[0], +v.psa[1])] : null).filter(Boolean);
+    if (ps.length) o.psa = [capVote(ps.map(p => p[0])), capVote(ps.map(p => p[1]))]; else delete o.psa;
+    o.lectures = V.length; return o;
+  }
+  /* Combien de lectures par face. Précis (Sonnet) et Expert : une seule, la même photo y donne la même note à 1 point près
+     (mesuré le 15/12/2026). Rapide (Haiku, environ 12 fois moins cher) : 3 avec la clé de l'appareil ; 2 par le relais de
+     CallIt!, dont le ticket d'une analyse permet 2 appels par face (credits.sql). Sans ticket, chaque appel au relais
+     compterait comme une lecture de plus : une seule. */
+  const nLectures = () => iaModel() !== 'claude-haiku-5-5' ? 1 : iaKey() ? 3 : anaTicket ? 2 : 1;
+  /* Le tri des traits trouvés en comparant avec l'image officielle (traits.js) ne compte qu'en Précis ou Expert. En Rapide,
+     il répondait au hasard (15/12/2026, 8 essais par photo) : le même trait était dit pli, rayure, reflet ou dessin, et le
+     Poussifeu, carte propre, sortait « plié » ou « rayé » une fois sur deux (PSA 3–4 ou 5–6 au lieu de 9–10). Plusieurs
+     lectures n'y changent rien : la majorité disait « pli » sur un trait que le Précis dit 4 fois sur 4 ne pas en être un. */
+  const traitsTries = () => iaModel() !== 'claude-haiku-5-5';
   // Gros plans des 4 coins (carte trouvée et remise droite sur l'appareil, en pleine résolution) : l'IA voit les petits plis
   // L : contours validés sur la page Centrage (en % de l'image, comme CTR.L). Ils servent quand la carte n'est pas trouvée
   // toute seule (dos bleu sur fond sombre, par exemple) : sans eux, pas de gros plans, et les points blancs passent inaperçus.
@@ -1565,7 +1642,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      (28/11/2026). Des contours déplacés de plus de 1,5 % (carte mal trouvée, corrigée) relancent la lecture. La langue n'entre
      pas dans la clé : les constats courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de
      l'analyse : les anciennes réponses ne reviennent plus. */
-  const LU_V = '2026-12-13-avis-grader', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
+  const LU_V = '2026-12-15-lectures', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
   async function cleLu(url, side, carte) {
     try {
       if (typeof url !== 'string' || !url.startsWith('data:') || !window.crypto || !crypto.subtle) return null;
@@ -1732,8 +1809,14 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         const plus = lum.length || gros.length, avant = plus && o && o.avant && typeof o.avant === 'object' ? '\n' + BORDS_AVANT(o.avant) : '';
         // L'image officielle se pose sur la photo pendant la lecture (5 cadres de départ essayés, quelques secondes)
         const tcP = o && o.ref ? traitsChercher(im, L, o.ref) : Promise.resolve(null);
-        const tp = tcP.then(tc => tc && !(CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) ? traitsLancer(tc) : null);
-        const j = await askClaude(iaAuth(), modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (G.n ? '\n' + BORDS_GROS(G.n) : '') + (o && o.carte ? '\n' + o.carte : '') + avant, 4096, f.url, extra);
+        const tp = tcP.then(tc => traitsTries() && tc && !(CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) ? traitsLancer(tc) : null);
+        // La même demande, lue une ou plusieurs fois en même temps (nLectures), puis réunie par une règle fixe (fusion)
+        const consigne = modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (G.n ? '\n' + BORDS_GROS(G.n) : '') + (o && o.carte ? '\n' + o.carte : '') + avant;
+        const lues = await Promise.allSettled(Array.from({ length: nLectures() }, () => askClaude(iaAuth(), consigne, 4096, f.url, extra)));
+        const faites = lues.filter(x => x.status === 'fulfilled').map(x => x.value);
+        if (!faites.length) throw lues[0].reason;
+        const pleines = faites.filter(v => v && typeof v === 'object' && (v.notes || v.visible === false));
+        const j = pleines.length > 1 ? fusion(pleines, side) : pleines[0] || faites[0];
         zonesPhoto(j, f.box);
         // Carte coupée sur la photo (14/12/2026, Umbreon rogné dans sa bordure noté quand même) : pas de note, on demande la carte entière
         const tc = await tcP;
@@ -1745,6 +1828,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       } catch (e) { return { err: iaError(e) }; }
     },
     plafond: psaCap,
+    fusion, // plusieurs lectures d'une face réunies (essais : outils/essai_fusion.mjs)
     // Crédits (credits.js) : les analyses passent-elles par le relais de CallIt! (crédits comptés) ? Quel mode sera payé ?
     relais: () => !iaKey() && relayOn(),
     mode: () => iaModel() === 'claude-sonnet-5-5' ? 'precise' : 'rapide',
