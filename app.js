@@ -4672,9 +4672,14 @@ async function runScanLecture(file, run) {
     if (im && im.list) run.partiel = im.list.map(x => x.c);
     let text = '', ja = '', mt = { nums: [], results: [], sure: false, langs: [] }, m = null, codeVu = false;
     const avecCode = c => ({ nums: [], ...m, results: [...new Set([c, ...((m && m.results) || []), ...im.list.map(x => x.c)])].slice(0, 30), sure: true, langs: [], via: 'dessin' });
-    if (im && im.sure && im.group.length === 1 && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART) m = avecCode(im.group[0]);
-    else if (im && im.sure && im.group.length > 1 && scanState === run) {
+    /* La même carte existe dans une autre région (japonaise / occidentale) parmi les dessins proches : le dessin seul ne dit pas
+       laquelle. Le Dracolosse Fossile français était pris pour la japonaise PMCG3 depuis que son empreinte existe (13/12/2026,
+       japonaise à 24, anglaise à 44 : le texte français l'éloigne de l'image anglaise). On lit le code, puis le texte. */
+    const autreRegion = im && im.sure && im.group.length === 1 ? im.list.slice(1, 6).map(x => x.c).filter(c => c.set && im.group[0].set && c.set.reg !== im.group[0].set.reg && memeCarte(c, im.group[0])) : [];
+    if (im && im.sure && im.group.length === 1 && !autreRegion.length && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART) m = avecCode(im.group[0]);
+    else if (im && im.sure && (im.group.length > 1 || autreRegion.length) && scanState === run) {
       codeVu = true;
+      if (autreRegion.length) im.group = [...im.group, ...autreRegion];
       try { const c = await scanCode(file, [...im.group, ...scanSoeurs(im.group)]); if (c) m = avecCode(c); } catch (e) { /* lecture du texte ensuite */ }
     }
     photo = await phP;
