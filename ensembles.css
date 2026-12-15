@@ -5,8 +5,10 @@
 .ens-info .btn { flex: none; white-space: nowrap; }
 .ens-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 @media (min-width: 700px) {
-  .ens { flex-direction: row; align-items: flex-start; gap: 20px; }
-  .ens-g { margin: 0; flex: none; width: calc(var(--co) * 112px); max-width: 50%; }
+  .ens { flex-direction: row; align-items: flex-start; gap: 24px; width: fit-content; max-width: 100%; padding: 16px 20px; }
+  .ens-w { display: inline-block; vertical-align: top; }
+  .ens-g { margin: 0; flex: none; width: calc(var(--co) * 112px); max-width: 60vw; }
+  .ens-info { width: 220px; }
   .ens-info { flex-direction: column; align-items: flex-start; }
 }
 .ens-r { display: flex; justify-content: center; gap: 4px; }
