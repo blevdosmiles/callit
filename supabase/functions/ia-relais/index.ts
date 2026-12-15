@@ -128,9 +128,12 @@ function nettoyer(d: any): { corps: any; photos: number; versions: number } | nu
     if (c.some((x: any) => !x)) return null;
     messages.push({ role: "user", content: c });
   }
-  // La première demande doit commencer par la capture de la carte (en JPEG)
+  // La première demande doit commencer par la capture de la carte (en JPEG) ; une courte annonce peut la précéder
+  // (« La carte entière : », lecture par zones : l'image nommée avant d'être montrée est mieux lue, mesuré le 15/12/2026)
   const premier = messages[0].content;
-  if (!Array.isArray(premier) || premier[0].type !== "image" || premier[0].source.type !== "base64") return null;
+  if (!Array.isArray(premier)) return null;
+  const capture = premier[0].type === "text" && premier[0].text.length <= 60 ? premier[1] : premier[0];
+  if (!capture || capture.type !== "image" || capture.source.type !== "base64") return null;
   if (texte > MAX_TEXTE || versions > MAX_VERSIONS || photos + versions > MAX_IMAGES) return null;
   const out: any = { model: d.model, max_tokens: Math.min(Math.max(1, Math.floor(Number(d.max_tokens)) || 0), MAX_REPONSE), messages };
   if (typeof d.system === "string" && d.system.length <= 2000) out.system = d.system;

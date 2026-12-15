@@ -94,9 +94,9 @@ const bout = await page.evaluate(async () => {
   return out;
 });
 const nb = m => appels.filter(a => a === m).length;
-res.cas.push(['Rapide : 3 demandes pour la face, aucune pour le tri des traits', nb('face claude-haiku-5-5') === 3 && nb('tri claude-haiku-5-5') === 0]);
-res.cas.push(['Rapide : « très léger » vu par 1 lecture sur 3 → note max 9 (' + JSON.stringify(bout.rapide) + ')', !!bout.rapide.psa && bout.rapide.psa[1] === 9 && bout.rapide.lectures === 3 && bout.rapide.cap === 9]);
-res.cas.push(['Précis : 1 seule demande pour la face (' + JSON.stringify(bout.precis) + ')', nb('face claude-sonnet-5-5') === 1 && !!bout.precis.psa && bout.precis.lectures === 1]);
+// Un seul mode (15/12/2026) : avec ou sans réglage du Mode Live, l'analyse part sur le même modèle et donne le même résultat
+res.cas.push(['Un seul mode : aucune demande sur le petit modèle, aucune lecture en triple (' + appels.join(', ') + ')', appels.length > 0 && appels.every(a => /claude-sonnet-5-5$/.test(a)) && bout.rapide.lectures === 1 && bout.precis.lectures === 1]);
+res.cas.push(['Un seul mode : une note avec ou sans réglage (' + JSON.stringify(bout.rapide) + ' ; ' + JSON.stringify(bout.precis) + ')', !!bout.rapide.psa && !!bout.precis.psa]);
 console.log(res.lignes.join('\n'));
 console.log(`\nLectures à 2 points ou plus de la note la plus fréquente, au pire : ${res.bilan.une} % avec 1 lecture, ${res.bilan.trois} % avec 3.`);
 let rate = 0; for (const [nom, ok] of res.cas) { console.log((ok ? 'OK   ' : 'RATÉ ') + nom); if (!ok) rate++; }
