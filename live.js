@@ -1541,7 +1541,6 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     z.usure = fr < 2 ? 'non' : fr < 10 ? 'traces' : fr < 25 ? 'legere' : 'nette';
     z.taches = nt <= 0 || tm <= 0 ? 'aucune' : tcode(tm);
     // Un repère par défaut de surface que l'IA a situé : [code du texte, x, y] en % de la carte découpée
-    z.plisVus = plis.map(p => ({ mm: num(p.mm), x: num(p.x), y: num(p.y), ou: S2(p.ou) }));
     z.reperes = [...plis.map(p => ['pli_' + z.plis, p]), ...rayures.map(p => ['ray_une', p]), ...taches.map(p => ['tache_' + tcode(num(p.mm)), p]), ...poils.map(p => ['poil', p])]
       .filter(([, p]) => ici(p)).map(([code, p]) => [code, Math.min(100, num(p.x)), Math.min(100, num(p.y))]);
     return z;
@@ -1665,29 +1664,10 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
   /* Chaque image est annoncée AVANT d'être montrée, la carte entière comprise (15/12/2026, mesuré en ligne après la mise en
      service : avec la carte entière envoyée d'abord puis nommée après, le pli léger du Gengar n'était plus vu, 0 fois sur 3 ;
      nommée avant, 6 fois sur 6, sans faux pli sur les 6 autres photos). */
-  /* Pli ou poil : la forme du trait est mesurée par le programme, pas jugée par l'IA (15/12/2026 : sur le Gengar de Sabrina,
-     l'IA comptait « 1 pli de 12 mm » aux 3 lectures pour un trait fin qui ondule et fait un coude, c'est-à-dire un poil, alors
-     que la demande lui décrit la différence). Quand l'image officielle a pu être posée sur la photo (traits.js), chaque pli
-     compté est rapproché du trait que le programme a trouvé au même endroit ; si ses mesures disent qu'il ne peut pas être un
-     pli (il ondule, ou il est court et loin de tout bord : CallItTraits.pliPossible), il devient un poil et ne compte plus. */
-  function zonesPoils(z, tc) {
-    if (!z || !Array.isArray(z.plisVus) || !z.plisVus.length || !tc || !Array.isArray(tc.traits) || !window.CallItTraits || !CallItTraits.pliPossible) return z;
-    const poils = [], plis = [];
-    z.plisVus.forEach(p => {
-      const t = tc.traits.map(t => ({ t, d: Math.hypot(t.x - p.x, t.y - p.y) })).sort((a, b) => a.d - b.d)[0];
-      (t && t.d <= 10 && !CallItTraits.pliPossible(t.t) ? poils : plis).push(p);
-    });
-    if (!poils.length) return z;
-    z.plisVus = plis; z.poil = true; z.poils_mesures = poils.length;
-    z.plis = !plis.length ? 'aucun' : plis.length > 1 ? 'plusieurs' : plis[0].mm <= 20 ? 'leger' : 'net';
-    z.ou = plis.length ? plis[0].ou : '';
-    z.reperes = (z.reperes || []).filter(r => !/^pli_/.test(r[0])).concat(plis.map(p => ['pli_' + z.plis, p.x, p.y]), poils.map(p => ['poil', p.x, p.y]));
-    return z;
-  }
   // La face lue par zones : null si la réponse n'a pas la forme attendue (la lecture habituelle prend alors le relais)
-  async function zonesLire(im, L, side, carte, tcP) {
-    const p = zonesPlanches(im, L), [z, tc] = await Promise.all([askClaude(iaAuth(), ZONES_PROMPT(side, p.nb) + (carte ? '\n' + carte : ''), 1024, p.url, p.extra, null, 'La carte entière :'), Promise.resolve(tcP).catch(() => null)]);
-    return zonesVersJ(zonesPoils(zonesComptes(z), tc), side, p.box);
+  async function zonesLire(im, L, side, carte) {
+    const p = zonesPlanches(im, L), z = await askClaude(iaAuth(), ZONES_PROMPT(side, p.nb) + (carte ? '\n' + carte : ''), 1024, p.url, p.extra, null, 'La carte entière :');
+    return zonesVersJ(zonesComptes(z), side, p.box);
   }
   // Gros plans des 4 coins (carte trouvée et remise droite sur l'appareil, en pleine résolution) : l'IA voit les petits plis
   // L : contours validés sur la page Centrage (en % de l'image, comme CTR.L). Ils servent quand la carte n'est pas trouvée
@@ -1875,7 +1855,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
      (28/11/2026). Des contours déplacés de plus de 1,5 % (carte mal trouvée, corrigée) relancent la lecture. La langue n'entre
      pas dans la clé : les constats courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de
      l'analyse : les anciennes réponses ne reviennent plus. */
-  const LU_V = '2026-12-15-comptes3', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
+  const LU_V = '2026-12-15-comptes2', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
   async function cleLu(url, side, carte) {
     try {
       if (typeof url !== 'string' || !url.startsWith('data:') || !window.crypto || !crypto.subtle) return null;
@@ -2048,7 +2028,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
         // Précis et Expert, sans photo en plus : lecture par zones (une seule demande, codes fermés). Sinon, ou si sa réponse
         // n'a pas la bonne forme, la lecture habituelle.
         const parZones = zonesMode() && !plus;
-        let j = parZones ? await zonesLire(im, L, side, o && o.carte, tcP) : null;
+        let j = parZones ? await zonesLire(im, L, side, o && o.carte) : null;
         if (!j) {
           const lues = await Promise.allSettled(Array.from({ length: nLectures() }, () => askClaude(iaAuth(), consigne, 4096, f.url, extra)));
           const faites = lues.filter(x => x.status === 'fulfilled').map(x => x.value);
@@ -2067,7 +2047,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
       } catch (e) { return { err: iaError(e) }; }
     },
     plafond: psaCap,
-    zones: { versJ: zonesVersJ, planches: zonesPlanches, comptes: zonesComptes, poils: zonesPoils }, // lecture par zones (essais : outils/essai_zones.mjs)
+    zones: { versJ: zonesVersJ, planches: zonesPlanches, comptes: zonesComptes }, // lecture par zones (essais : outils/essai_zones.mjs)
     fusion, // plusieurs lectures d'une face réunies (essais : outils/essai_fusion.mjs)
     // Crédits (credits.js) : les analyses passent-elles par le relais de CallIt! (crédits comptés) ? Quel mode sera payé ?
     relais: () => !iaKey() && relayOn(),
