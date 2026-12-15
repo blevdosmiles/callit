@@ -4484,7 +4484,9 @@ const CODE_ZONES = { ygo: [0.68, 0.79], op: [0.88, 1], mtg: [0.87, 1], pkm: [0.8
 const codeNorm = x => String(x || '').toUpperCase().replace(/O/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/Z/g, '2').replace(/[^A-Z0-9]/g, '');
 function codeMotif(c) {
   // Pokémon : « 4/102 » (le numéro et le total du set) ; les promos sans total (SWSH241) par leur numéro
-  if (PKM) { const a = String(c.numN || ''), b = totN(c); if (/^\d+$/.test(a) && /^\d+$/.test(b)) { const re = new RegExp('(^|[^0-9])0*' + a + '/0*' + b + '([^0-9]|$)'); re.slash = true; return re; } }
+  /* Gem Pack chinois (« 1405/07☆ », 15/12/2026) : le symbole de rareté est collé au numéro et se lit comme un chiffre
+     (« 1405/074% ») ; pour ces numéros à 4 chiffres, rien n'est exigé après « /07 ». */
+  if (PKM) { const a = String(c.numN || ''), b = totN(c); if (/^\d+$/.test(a) && /^\d+$/.test(b)) { const re = new RegExp('(^|[^0-9])0*' + a + '/0*' + b + (/^\d{4}$/.test(String(c.num || '')) && c.tot ? '' : '([^0-9]|$)')); re.slash = true; return re; } }
   if (GAME === 'ygo') { const m = String(c.num).match(/^([A-Z0-9]+)-([A-Z]{0,2})(\d+)$/i); if (m) return new RegExp(codeNorm(m[1]) + '[A-Z0-9]{0,2}' + codeNorm(m[3])); }
   const k = codeNorm(c.num); return k.length >= 3 ? new RegExp(k) : null;
 }
@@ -4520,6 +4522,8 @@ async function scanCode(file, cands, opt) {
   try {
     const img = await ld(url), d = R.detectCorners(img); let q = d && d.ok ? d.q : null;
     if (!q && R.findCard) { const f = R.findCard(img); if (f && f.score >= 0.7) q = souple ? debout(img, f.q) : f.q; }
+    // carte trouvée trop courte (barre brillante prise pour le bas) : le numéro, en bas, serait coupé (empreinte.js)
+    if (q && window.CallItEmpreinte && CallItEmpreinte.allonge) q = CallItEmpreinte.allonge(q, img.naturalWidth || img.width, img.naturalHeight || img.height);
     if (q) card = await ld(R.warp(img, q, 0, 1400));
   } catch (e) { card = null; } finally { URL.revokeObjectURL(url); }
   if (!card) return null;
