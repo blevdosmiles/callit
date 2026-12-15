@@ -5706,6 +5706,8 @@
 "{0} lignes non reconnues : vérifie le nom": "{0} líneas no reconocidas: revisa el nombre",
 "{0} lignes sur {1}": "{0} filas de {1}",
 "{0} lignes à lire": "{0} filas por leer",
+"{0} manquante · {1}": "{0} falta · {1}",
+"{0} manquantes · {1}": "{0} faltan · {1}",
 "{0} membre": "{0} miembro",
 "{0} membres": "{0} miembros",
 "{0} min": "{0} min",

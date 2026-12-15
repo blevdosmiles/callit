@@ -5706,6 +5706,8 @@
 "{0} lignes non reconnues : vérifie le nom": "{0} Zeilen nicht erkannt: Prüfe den Namen",
 "{0} lignes sur {1}": "{0} von {1} Zeilen",
 "{0} lignes à lire": "{0} Zeilen zu lesen",
+"{0} manquante · {1}": "{0} fehlt · {1}",
+"{0} manquantes · {1}": "{0} fehlen · {1}",
 "{0} membre": "{0} Mitglied",
 "{0} membres": "{0} Mitglieder",
 "{0} min": "{0} Min.",

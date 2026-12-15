@@ -5706,6 +5706,8 @@
 "{0} lignes non reconnues : vérifie le nom": "{0} lines not recognised: check the name",
 "{0} lignes sur {1}": "{0} rows out of {1}",
 "{0} lignes à lire": "{0} rows to read",
+"{0} manquante · {1}": "{0} missing · {1}",
+"{0} manquantes · {1}": "{0} missing · {1}",
 "{0} membre": "{0} member",
 "{0} membres": "{0} members",
 "{0} min": "{0} min",
