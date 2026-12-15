@@ -720,7 +720,7 @@
       scene = `<div class="qz-duo">${q.opts.map((o, k) => `<button class="qz-choix-carte${rep ? (o.ok ? ' bonne' : k === P.choisi ? ' fausse' : '') : k === P.sel ? ' sel' : ''}" data-qz="rep" data-k="${k}" aria-pressed="${k === P.sel}"${rep ? ' disabled' : ''}>${cimg(o.c, { big: true, eager: true })}<span class="qz-nom">${esc(o.l)}</span>${rep ? `<span class="qz-px">${esc(eurC(price(o.c)))}</span>` : ''}</button>`).join('')}</div>`;
       reponses = '';
     } else {
-      scene = `<div class="qz-scene"><div class="qz-cadre${derniere ? (derniere.ok ? ' ok' : ' ko') : ''}">${q.t === 'anec' ? `<div class="qz-carte qz-anec"><b class="qz-anec-haut">${esc(F('Le savais-tu ?'))}</b><span class="qz-anec-art"><img src="reactions-quiz/hibou-reveil.png" alt="" width="128" height="128"></span><span class="qz-anec-bas">${esc(GI.name)}</span></div>` : carteQ(q.cartes[0], q)}${derniere ? `<span class="qz-tampon" aria-hidden="true">${derniere.ok ? '✓' : '✗'}</span>` : ''}</div></div>`;
+      scene = `<div class="qz-scene"><div class="qz-cadre${derniere ? (derniere.ok ? ' ok' : ' ko') : ''}">${q.t === 'anec' ? `<div class="qz-anec"><img src="reactions-quiz/hibou-reveil.png" alt="" width="128" height="128"><b>${esc(F('Le savais-tu ?'))}</b></div>` : carteQ(q.cartes[0], q)}${derniere ? `<span class="qz-tampon" aria-hidden="true">${derniere.ok ? '✓' : '✗'}</span>` : ''}</div></div>`;
       reponses = `<div class="qz-reponses" role="group">${q.opts.map((o, k) => {
         const cls = rep ? (o.ok ? ' bonne' : k === P.choisi ? ' fausse' : '') : k === P.sel ? ' sel' : '';
         const marque = rep && o.ok ? '✓' : rep && k === P.choisi ? '✕' : 'ABCD'[k];

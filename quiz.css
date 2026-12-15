@@ -210,15 +210,11 @@ details.qz-recap .qz-fiche { background: var(--soft); margin: 0 0 12px; }
 @media (min-width: 900px) { .qz-rc { width: 200px; } .qz-rc figcaption { font-size: 12px; } }
 .qz-tps { margin-left: auto; }
 
-/* Question anecdote (15/12/2026, Jérémie : mise en page « étrange ») : une vraie carte « Le savais-tu ? » à la place de la carte,
-   même famille que la carte de fin de partie (titre, illustration encadrée, ligne du bas) */
-.qz-scene .qz-anec { display: flex; flex-direction: column; gap: 3.5%; padding: 5.5% 5.5% 4%; cursor: default; background: #22252b;
-  box-shadow: inset 0 0 0 2px #c9a227, 0 10px 26px rgba(0,0,0,.3); }
-.qz-anec-haut { font: 700 clamp(15px, 6.2cqw, 22px)/1.15 var(--serif); color: #f4f2ee; padding: 0 1%; }
-.qz-anec-art { flex: 1; min-height: 0; display: grid; place-items: center; border-radius: 6px; overflow: hidden;
-  background: radial-gradient(circle at 50% 42%, #3a3424, #1a1b1f 78%); box-shadow: inset 0 0 0 2px color-mix(in srgb, #c9a227 70%, #22252b); }
-.qz-anec-art img { width: 86%; height: auto; image-rendering: pixelated; }
-.qz-anec-bas { font-size: 12px; color: #f4f2ee; opacity: .6; padding: 0 1%; }
+/* Question anecdote (15/12/2026, Jérémie : cadre vide « étrange », puis carte « très moche ») : le hibou seul sur la nébuleuse,
+   en grand, sans carte ni cadre, « Le savais-tu ? » dessous */
+.qz-anec { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; cursor: default; }
+.qz-anec img { width: 82%; height: auto; image-rendering: pixelated; filter: drop-shadow(0 10px 18px rgba(0,0,0,.45)); }
+.qz-anec b { font: 700 clamp(18px, 7cqw, 26px)/1.2 var(--serif); color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.6); }
 .qz-cadre:has(> .qz-anec) { container-type: inline-size; }
 .qz-anec-info { margin: 0; padding: 12px 0; font-size: var(--t-m); line-height: 1.45; color: var(--ink); border-bottom: 1px solid var(--line); }
 .qz-fiche .qz-anec-info { padding: 12px 16px; }
