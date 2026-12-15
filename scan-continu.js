@@ -428,7 +428,13 @@
        que la carte japonaise. L'édition dans la langue des cartes lues de la session d'abord, sinon la japonaise ou l'anglaise
        (les plus courantes), 13/12/2026. */
     const lg = c => { const l = langSession(c) || (regDe(c) === 'ja' ? 'ja' : 'en'); return c.langs.includes(l) ? 1 : 0; };
-    return (a, b) => poids(b) - poids(a) || lg(b) - lg(a) || rang(a) - rang(b) || estPromo(a) - estPromo(b);
+    /* Gem Pack chinois (15/12/2026) : même dessin que la carte japonaise d'origine et 5 versions brillantes entre elles. Quand le
+       dessin voit l'une nettement plus près (8 au moins), elle passe avant la langue : sinon la japonaise SV7a 050 était
+       toujours choisie pour la Gem Pack CBB5C 1702 vue à 2. */
+    const d = new Map(); if (im && im.list) for (const x of im.list) if (!d.has(x.c)) d.set(x.c, x.d);
+    const gem = c => !!(c && c.tot && /^\d{4}$/.test(String(c.num || '')));
+    const pres = (a, b) => { if (!gem(a) && !gem(b)) return 0; const da = d.has(a) ? d.get(a) : 999, db = d.has(b) ? d.get(b) : 999; return Math.abs(da - db) >= 8 ? da - db : 0; };
+    return (a, b) => poids(b) - poids(a) || pres(a, b) || lg(b) - lg(a) || rang(a) - rang(b) || estPromo(a) - estPromo(b);
   }
   /* Région (japonaise ou occidentale) de la session, seulement d'après des preuves : la langue choisie en haut de l'écran,
      les cartes de la session dont la région était sûre (texte ou code lu, carte choisie à la main, carte qui n'existe que
