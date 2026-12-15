@@ -145,16 +145,12 @@
         <span class="small lv-une-q" data-noi18n>${q.live ? `<span class="lv-direct"><i class="lv-point"></i>${esc(q.t)}</span>` : `${esc(jour)} · ${esc(heure)} · ${esc(q.t)}`}</span>
         ${env.length ? `<span class="lv-pastille" data-noi18n>${icon('heart', 12)} ${esc(env.length > 1 ? F('{0} de tes envies', env.length) : T('Dans tes envies'))}</span>` : ''}</span></a></div>`;
   }
-  /* Nébuleuse CallIt! derrière les cartes du live à la une, aux couleurs de sa 1re carte (comme Social).
+  /* Nébuleuse CallIt! derrière les cartes du live à la une, toujours aux mêmes couleurs.
      render() réécrit la page plusieurs fois (squelette, puis la liste, puis les pseudos…) : on garde la MÊME zone
-     et son dessin animé d'un rendu à l'autre (seul l'éventail est remplacé), et les couleurs glissent vers
-     celles de la nouvelle carte au lieu de sauter. Rien ne repart de zéro, rien ne clignote. */
-  let NEB = null, teintesVues = null; // dernières teintes : la visite suivante démarre dessus
-  function teintesVers(zone, hs) { // hs = 3 teintes (ordre du dessin) ; passage en 700 ms
-    const de = zone._glH || [270, 230, 190], t0 = performance.now(), d = (a, b) => ((b - a + 540) % 360) - 180;
-    const pas = now => { const k = Math.min(1, (now - t0) / 700), e = k * k * (3 - 2 * k); zone._glH = de.map((h, i) => (h + d(h, hs[i]) * e + 360) % 360); if (k < 1 && zone.isConnected) requestAnimationFrame(pas); };
-    requestAnimationFrame(pas);
-  }
+     et son dessin animé d'un rendu à l'autre (seul l'éventail est remplacé). Rien ne repart de zéro, rien ne clignote. */
+  // Couleurs fixes, propres à « Lives à venir » (violet, bleu, turquoise) : la même page à chaque visite, quelle que soit la carte
+  const TEINTES_LIVES = [230, 270, 190];
+  let NEB = null;
   function nebuleuse() {
     const zone = app.querySelector('.lv-neb'); if (!zone) return;
     if (NEB && NEB.zone !== zone && NEB.zone.querySelector('canvas')) {
@@ -163,17 +159,10 @@
       zone.replaceWith(NEB.zone);
     } else {
       if (!window.CallItAttente || !CallItAttente.nebuleuse) return;
-      const dep = teintesVues || [230, 270, 190]; NEB = { zone, src: '' }; zone._glH = dep.slice();
+      const dep = TEINTES_LIVES; NEB = { zone }; zone._glH = dep.slice();
       CallItAttente.nebuleuse(zone, zone.querySelector('.aa-bg'), null, () => zone.isConnected, true);
       zone._glH = dep.slice();
     }
-    const im = NEB.zone.querySelector('.lv-ev.c1 img'), src = im && im.src && !/^data:/.test(im.src) ? im.src : '';
-    if (!src || src === NEB.src) return; NEB.src = src;
-    const z = NEB.zone;
-    (window.CallItCouleursImage ? CallItCouleursImage(src).catch(() => null) : Promise.resolve(null))
-      .then(u => u && CallItAttente.palette ? CallItAttente.palette(u) : null)
-      .then(c => { if (!c || !c.length || NEB.zone !== z) return; const hs = [0, 1, 2].map(i => c[i] ? c[i].h : (c[0].h + 120 * i) % 360); teintesVues = [hs[1], hs[0], hs[2]]; teintesVers(z, teintesVues); })
-      .catch(() => {});
   }
   function vueListe() {
     chargerListe(); chargerMiens();
