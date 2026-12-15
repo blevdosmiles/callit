@@ -163,6 +163,44 @@
     }
     return best && best.Q;
   }
+  /* Tranche d'une carte couchée (15/12/2026, Lugia 30 ans de Jérémie dans un boîtier, carte couchée et coupée par la photo) :
+     l'illustration d'une carte, couchée, a le même format qu'une carte debout, et ses deux grands côtés sont ceux de la carte.
+     Si deux côtés opposés du rectangle continuent nettement au-delà de ses coins, ce n'est qu'une tranche d'un rectangle plus
+     grand : la carte entière est le long de ces deux bords, au format carte, calée sur le bout où le bord s'arrête. Si l'autre
+     bout sort de la photo, la carte est coupée. Renvoie { Q, coupee }, { rejet } (une tranche qui ne donne pas une carte : un
+     mélange de bords, comme la pochette et le cadre du texte sur le Lugia en pochette du 15/12) ou null (pas une tranche). */
+  function trancheCarte(E, P) {
+    const { W, H, mag, gx, gy, thr } = E, len = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+    const dans = (x, y) => x >= 1 && y >= 1 && x < W - 1 && y < H - 1;
+    const bord = (x, y, ux, uy) => { x = Math.round(x); y = Math.round(y); if (!dans(x, y)) return false;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const i = (y + dy) * W + x + dx, m = mag[i]; if (m > thr * 0.6 && Math.abs(gx[i] * ux + gy[i] * uy) < m * 0.5) return true; } return false; };
+    // Jusqu'où le bord continue au-delà d'un bout (en longueurs de a→b) ; sort = le bord va jusqu'au bout de la photo
+    const bout = (a, b, s) => { const L = len(a, b) || 1, ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L; let last = 0, miss = 0, sort = false;
+      for (let k = 1; k < L * 1.5; k++) { const t = (s < 0 ? 0 : 1) + s * k / L, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
+        if (!dans(x, y)) { sort = miss <= 16; break; }
+        if (bord(x, y, ux, uy)) { last = k / L; miss = 0; } else if (++miss > 16) break; }
+      return { d: last, sort }; };
+    const paires = [[[P[0], P[1]], [P[3], P[2]]], [[P[1], P[2]], [P[0], P[3]]]].map(([A, B]) => {
+      const a0 = bout(A[0], A[1], -1), b0 = bout(B[0], B[1], -1), a1 = bout(A[0], A[1], 1), b1 = bout(B[0], B[1], 1);
+      return { A, B, av: Math.min(a0.d, b0.d), ap: Math.min(a1.d, b1.d), sAv: a0.sort && b0.sort, sAp: a1.sort && b1.sort };
+    });
+    // Les deux côtés d'une paire continuent ensemble de plus de 15 % ; ceux de l'autre paire s'arrêtent aux coins (sinon : grille, classeur)
+    const pr = paires.findIndex((p, i) => Math.max(p.av, p.ap) > 0.15 && Math.max(paires[1 - i].av, paires[1 - i].ap) < 0.06);
+    if (pr < 0) return null;
+    const { A, B, av, ap, sAv, sAp } = paires[pr], La = len(A[0], A[1]) || 1, larg = (len(A[0], B[0]) + len(A[1], B[1])) / 2, long = larg * RATIO;
+    // Les deux bords continuent : la carte est couchée le long d'eux (sa largeur = l'écart entre eux)
+    let t0 = -av, t1 = 1 + ap; const manque = long / La - (t1 - t0);
+    if (manque < -0.12) return { rejet: true }; // plus long qu'une carte : une tranche d'autre chose (pochette, cadre du texte…), pas la carte
+    let coupee = false;
+    if (manque > 0.04) {
+      if (sAv && !sAp) t0 -= manque; else if (sAp && !sAv) t1 += manque;
+      else if (sAv && sAp) { t0 -= manque / 2; t1 += manque / 2; } else return { rejet: true }; // le bord s'arrête des deux côtés avant la longueur d'une carte
+      coupee = true;
+    } else { const m = manque / 2; t0 -= m; t1 += m; }
+    const at = (S, t) => [S[0][0] + (S[1][0] - S[0][0]) * t, S[0][1] + (S[1][1] - S[0][1]) * t];
+    const Q = [at(A, t0), at(A, t1), at(B, t1), at(B, t0)];
+    return { Q, coupee: coupee || Q.some(([x, y]) => x < -2 || y < -2 || x > W + 2 || y > H + 2) };
+  }
   function expandOut(E, P) {
     const cx = P.reduce((t, p) => t + p[0], 0) / 4, cy = P.reduce((t, p) => t + p[1], 0) / 4;
     const short = Math.min(Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]), Math.hypot(P[2][0] - P[1][0], P[2][1] - P[1][1])), dmax = Math.max(3, short * 0.09);
@@ -261,7 +299,13 @@
     // Rectangle qui n'a pas le format carte (Méga-Dracaufeu EX du 06/12/2026 : bande entre le cartouche du nom et l'attaque,
     // prise pour une carte couchée) : on suit ses deux côtés qui sont des bords de la carte jusqu'au bout, et on garde la carte entière.
     const rat = Q => { const a = (len(Q[0], Q[1]) + len(Q[2], Q[3])) / 2, b = (len(Q[1], Q[2]) + len(Q[3], Q[0])) / 2; return Math.max(a, b) / Math.min(a, b); };
-    if (Math.abs(rat(pick.P) / RATIO - 1) > 0.06) { const pr = prolonger(E, pick.P); if (pr) pick = { ...pick, P: pr }; }
+    // Tranche d'une carte couchée (illustration au format carte) : la carte entière le long de ses deux bords, même coupée par la photo
+    const pr0 = Math.abs(rat(pick.P) / RATIO - 1) > 0.06 ? prolonger(E, pick.P) : null; // pas au format carte : prolonger d'abord (Méga-Dracaufeu)
+    const tr = !pick.dans && !pr0 && Math.abs(rat(pick.P) / RATIO - 1) <= 0.06 && trancheCarte(E, pick.P); // seulement un rectangle au format carte
+    if (tr && tr.rejet) return null; // mieux vaut « Carte pas repérée » qu'un cadre posé en travers de la carte
+    if (tr) { let Q = tr.Q; if (len(Q[0], Q[1]) > len(Q[1], Q[2])) Q = [Q[1], Q[2], Q[3], Q[0]]; if ((Q[0][1] + Q[1][1]) > (Q[2][1] + Q[3][1])) Q = [Q[2], Q[3], Q[0], Q[1]];
+      return { q: Q.map(([x, y]) => [x / W, y / H]), score: pick.score, dans: false, coupee: tr.coupee }; }
+    if (pr0) pick = { ...pick, P: pr0 };
     let P = pick.dans ? pick.P : expandOut(E, pick.P);
     // Premier coin = en haut à gauche de la carte debout : le côté du haut est un petit côté
  if (len(P[0], P[1]) > len(P[1], P[2])) P = [P[1], P[2], P[3], P[0]];
@@ -1115,13 +1159,35 @@
           const W = img.naturalWidth, H = img.naturalHeight; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]);
           // Ce que l'appli voit sur la photo (reflet, lumière, flou) et repérage des bords montré à l'ouverture du calage (13/12/2026)
           const AN = window.CallItRedresseAnim; RD.soucis = AN && AN.soucis ? AN.soucis(img, RD.q, !!det.ok) : []; RD.soucisDe = src; RD.reperage = { ok: !!det.ok };
+          // Carte coupée par le bord de la photo (15/12/2026, Lugia couché de Jérémie) : le cadre la prend entière, au-delà de la photo, et on le dit
+          const coupee = RD.q.some(([x, y]) => x < -0.015 || y < -0.015 || x > 1.015 || y > 1.015);
+          if (coupee) RD.soucis = [{ c: 'Carte coupée', l: 'Carte coupée : prends-la en entier dans la photo' }, ...RD.soucis.filter(o => o.c !== 'Carte pas repérée')];
           // Coins pas trouvés (08/12/2026, Jérémie : « caler la carte et faire le centrage à la suite, sans sortir ») : la photo
           // est calée au mieux tout de suite, et « Caler la carte » s'ouvrira juste avant les traits de cette face
-          apply(true, () => done({ ok: !!det.ok && trouve, aCaler: !det.ok || !trouve }));
+          apply(true, () => done({ ok: !!det.ok && trouve && !coupee, aCaler: !det.ok || !trouve || coupee }));
         } catch (e) { ko(); }
       })); img0.src = r.result; };
       r.readAsDataURL(file);
     });
+  }
+  /* Contours retrouvés grâce à l'image de la carte reconnue (contour-ref.js, 15/12/2026) : quand les bords n'ont pas suffi,
+     on cherche le dessin de la carte dans la photo. Le cadre est posé sur les 4 coins trouvés (orientation comprise : carte
+     couchée ou à l'envers, elle revient debout) ; le calage reste à valider par la personne. Renvoie true si le cadre a bougé. */
+  async function parReference(url) {
+    const img = RD.img, src = RD.src; if (!img || !url || !window.CallItContourRef) return false;
+    let ref = null; try { ref = await new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = url; }); } catch (e) { return false; }
+    if (RD.img !== img || RD.src !== src) return false; // une autre photo entre-temps
+    let r = null; try { r = window.CallItContourRef.trouver(img, ref); } catch (e) { r = null; }
+    const W = img.naturalWidth, H = img.naturalHeight;
+    if (!r || !formeCarte(r.q, W, H) || RD.img !== img) return false;
+    push('c'); frameFromQuad(r.q); refineSnap(r.q);
+    RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); RD.auto = true; RD.main = false; RD.parRef = src;
+    const coupee = RD.q.some(([x, y]) => x < -0.015 || y < -0.015 || x > 1.015 || y > 1.015);
+    RD.soucis = (RD.soucis || []).filter(o => o.c !== 'Carte pas repérée' && o.c !== 'Carte coupée');
+    if (coupee) RD.soucis.unshift({ c: 'Carte coupée', l: 'Carte coupée : prends-la en entier dans la photo' });
+    RD.soucisDe = src;
+    if (RD.open) { render(); saveSoon(); return true; }
+    await new Promise(fin => apply(true, fin)); return true;
   }
   // Mettre la carte à l'endroit : le cadre tourne d'un demi-tour et la carte est redressée à nouveau
   function retourner(fin) {
@@ -1135,6 +1201,6 @@
   const recaler = () => { if (!RD.src) return false; RD.back = !!CTR.img; RD.qBack = RD.q && RD.q.map(p => p.slice()); RD.open = true; return true; };
   // Contour retenu d'une face (photo d'origine + 4 coins de 0 à 1), pour le dessiner sur la vignette du Scanner (11/12/2026)
   const contour = f => { const o = f === CTR.side ? (RD.src && RD.img ? { src: RD.src, q: RD.q, w: RD.img.naturalWidth, h: RD.img.naturalHeight } : null) : RDF[f]; return o && o.q && o.w ? { src: o.src, q: o.q, w: o.w, h: o.h } : null; };
-  Object.assign(window.CallItRedresse, { contour, cadre: () => RD.img && frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), chargerAuto, recaler, retourner, ouvert: () => !!(RD.open && RD.src), vientDeValider: () => { const v = !!RD.valide; RD.valide = false; return v; }, fermer: () => { RD.open = false; } });
+  Object.assign(window.CallItRedresse, { contour, parReference, cadre: () => RD.img && frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), chargerAuto, recaler, retourner, ouvert: () => !!(RD.open && RD.src), vientDeValider: () => { const v = !!RD.valide; RD.valide = false; return v; }, fermer: () => { RD.open = false; } });
   window.addEventListener('pagehide', () => { if (route() === 'centrage') save(); });
 })();
