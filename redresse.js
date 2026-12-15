@@ -167,7 +167,8 @@
      l'illustration d'une carte, couchée, a le même format qu'une carte debout, et ses deux grands côtés sont ceux de la carte.
      Si deux côtés opposés du rectangle continuent nettement au-delà de ses coins, ce n'est qu'une tranche d'un rectangle plus
      grand : la carte entière est le long de ces deux bords, au format carte, calée sur le bout où le bord s'arrête. Si l'autre
-     bout sort de la photo, la carte est coupée. Renvoie { Q, coupee } ou null (le rectangle n'est pas une tranche). */
+     bout sort de la photo, la carte est coupée. Renvoie { Q, coupee }, { rejet } (une tranche qui ne donne pas une carte : un
+     mélange de bords, comme la pochette et le cadre du texte sur le Lugia en pochette du 15/12) ou null (pas une tranche). */
   function trancheCarte(E, P) {
     const { W, H, mag, gx, gy, thr } = E, len = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
     const dans = (x, y) => x >= 1 && y >= 1 && x < W - 1 && y < H - 1;
@@ -189,11 +190,11 @@
     const { A, B, av, ap, sAv, sAp } = paires[pr], La = len(A[0], A[1]) || 1, larg = (len(A[0], B[0]) + len(A[1], B[1])) / 2, long = larg * RATIO;
     // Les deux bords continuent : la carte est couchée le long d'eux (sa largeur = l'écart entre eux)
     let t0 = -av, t1 = 1 + ap; const manque = long / La - (t1 - t0);
-    if (manque < -0.12) return null; // plus long qu'une carte : ce n'est pas une carte couchée
+    if (manque < -0.12) return { rejet: true }; // plus long qu'une carte : une tranche d'autre chose (pochette, cadre du texte…), pas la carte
     let coupee = false;
     if (manque > 0.04) {
       if (sAv && !sAp) t0 -= manque; else if (sAp && !sAv) t1 += manque;
-      else if (sAv && sAp) { t0 -= manque / 2; t1 += manque / 2; } else return null; // le bord s'arrête des deux côtés avant la longueur d'une carte
+      else if (sAv && sAp) { t0 -= manque / 2; t1 += manque / 2; } else return { rejet: true }; // le bord s'arrête des deux côtés avant la longueur d'une carte
       coupee = true;
     } else { const m = manque / 2; t0 -= m; t1 += m; }
     const at = (S, t) => [S[0][0] + (S[1][0] - S[0][0]) * t, S[0][1] + (S[1][1] - S[0][1]) * t];
@@ -297,12 +298,14 @@
     // sur fond clair, le bord jaune → illustration ressort mieux que le bord de la carte, juste à côté.
     // Rectangle qui n'a pas le format carte (Méga-Dracaufeu EX du 06/12/2026 : bande entre le cartouche du nom et l'attaque,
     // prise pour une carte couchée) : on suit ses deux côtés qui sont des bords de la carte jusqu'au bout, et on garde la carte entière.
+    const rat = Q => { const a = (len(Q[0], Q[1]) + len(Q[2], Q[3])) / 2, b = (len(Q[1], Q[2]) + len(Q[3], Q[0])) / 2; return Math.max(a, b) / Math.min(a, b); };
     // Tranche d'une carte couchée (illustration au format carte) : la carte entière le long de ses deux bords, même coupée par la photo
-    const tr = !pick.dans && trancheCarte(E, pick.P);
+    const pr0 = Math.abs(rat(pick.P) / RATIO - 1) > 0.06 ? prolonger(E, pick.P) : null; // pas au format carte : prolonger d'abord (Méga-Dracaufeu)
+    const tr = !pick.dans && !pr0 && Math.abs(rat(pick.P) / RATIO - 1) <= 0.06 && trancheCarte(E, pick.P); // seulement un rectangle au format carte
+    if (tr && tr.rejet) return null; // mieux vaut « Carte pas repérée » qu'un cadre posé en travers de la carte
     if (tr) { let Q = tr.Q; if (len(Q[0], Q[1]) > len(Q[1], Q[2])) Q = [Q[1], Q[2], Q[3], Q[0]]; if ((Q[0][1] + Q[1][1]) > (Q[2][1] + Q[3][1])) Q = [Q[2], Q[3], Q[0], Q[1]];
       return { q: Q.map(([x, y]) => [x / W, y / H]), score: pick.score, dans: false, coupee: tr.coupee }; }
-    const rat = Q => { const a = (len(Q[0], Q[1]) + len(Q[2], Q[3])) / 2, b = (len(Q[1], Q[2]) + len(Q[3], Q[0])) / 2; return Math.max(a, b) / Math.min(a, b); };
-    if (Math.abs(rat(pick.P) / RATIO - 1) > 0.06) { const pr = prolonger(E, pick.P); if (pr) pick = { ...pick, P: pr }; }
+    if (pr0) pick = { ...pick, P: pr0 };
     let P = pick.dans ? pick.P : expandOut(E, pick.P);
     // Premier coin = en haut à gauche de la carte debout : le côté du haut est un petit côté
  if (len(P[0], P[1]) > len(P[1], P[2])) P = [P[1], P[2], P[3], P[0]];
