@@ -20,7 +20,7 @@
      de la carte (--aa-h1, la même que la nébuleuse), cadre fin intérieur. Les infos en lignes « nom à gauche, valeur à
      droite » séparées par de fins traits, sans étiquette en majuscules, chiffres en taille normale. */
   function dos(c) {
-    const pr = price(c), dl = ficheDelta(c), owned = collection.filter(it => it.key === c.key);
+    const pr = ficheCote(c).pr, dl = ficheDelta(c), owned = collection.filter(it => it.key === c.key);
     const n = owned.reduce((s, it) => s + (it.qty || 1), 0);
     const pd = priceDate(), date = pd ? new Date(pd.slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }) : '';
     const src = PKM ? (date ? F('Cardmarket, {0}', date) : 'Cardmarket') : esc(SRCc(c));
@@ -160,6 +160,9 @@
     };
     return me;
   }
+
+  // La cote du dos suit la version choisie (Normale / Reverse) comme le haut de la fiche
+  window.CallItFiche3DCote = c => { if (K && K.key === c.key) { K.el.querySelector('.f3d-f.v').innerHTML = dos(c); K.motif = ''; habiller(K); } };
 
   function poser(h, c, src) {
     if (!K || K.key !== c.key || K.src !== src) { K = construire(c, src); K.dort = true; }

@@ -167,7 +167,7 @@
     const right = `<span class="ce-gv"><b class="num">${moneyR(g.tot)}</b><span>${esc(F(nb > 1 ? '{0} cartes' : '{0} carte', nb.toLocaleString(LOCALE)))}</span></span>`;
     if (V.group !== 'set') return `<div class="ce-g"><div class="ce-gh"><h2 class="h2">${esc(g.k)}</h2>${right}</div></div>`;
     const si = +g.k.slice(1), st = DB.sets[si], p = setProgress(si);
-    const rest = p.have >= p.total ? `<b class="gain">${esc(F('Set complet !'))}</b>` : p.missing ? `<a href="#/manque/${si}">${esc(F('il manque {0}', moneyR(p.cost)))}${p.unpriced ? ' *' : ''}</a>` : '';
+    const rest = p.have >= p.total ? `<b class="gain">${esc(F('Set complet !'))}</b>` : p.missing ? `<a href="#/manque/${si}">${esc(F(p.missing > 1 ? '{0} manquantes · {1}' : '{0} manquante · {1}', p.missing.toLocaleString(LOCALE), moneyR(p.cost)))}${p.unpriced ? ' *' : ''}</a>` : '';
     return `<div class="ce-g"><div class="ce-gh"><h2 class="h2"><a href="#/recherche?set=${si}">${esc(setName(st))}</a></h2>${right}</div>
       <div class="ce-bar" role="img" aria-label="${esc(F('Set : {0} sur {1}', p.have, p.total))}"><i style="width:${pct(p.have, p.total)}%"></i></div>
       <div class="ce-bl"><span>${esc(F('Set : {0} sur {1}', p.have, p.total))}</span>${rest}</div>
@@ -375,9 +375,10 @@
     const head = `<div class="top top-start"><h1 class="title">${esc(title)}</h1><button class="iconbtn" data-ce="menu" aria-haspopup="dialog" aria-label="${esc(F('Plus d’options'))}">${I.more}</button></div>`;
     const rows = allRows();
     if (!rows.length && !sealedCol.length) {
-      return head + gamesRow() + seg() + videRiche({ demo: 'collection', titre: esc(collection.length ? F('Aucune carte de {0} dans ta collection', GI.name) : F('Commence ta collection')), texte: esc(F('Une photo suffit : on reconnaît la carte et tu vois sa cote. La valeur de ta collection se calcule toute seule.')),
+      const arr = window.CallItArrivee;
+      return head + gamesRow() + seg() + (arr ? arr.rappel() : '') + videRiche({ demo: 'collection', titre: esc(collection.length ? F('Aucune carte de {0} dans ta collection', GI.name) : F('Commence ta collection')), texte: esc(F('Une photo suffit : on reconnaît la carte et tu vois sa cote. La valeur de ta collection se calcule toute seule.')),
         points: [esc(F('Valeur totale et courbe sur 30 jours')), esc(F('Hausses et baisses du jour')), esc(F('Tes classeurs et ta salle 3D'))],
-        actions: [['#/scanner', esc(F('Scanner ma première carte')), true], ['#/scan', esc(F('Scanner tout mon album'))]] }) + `${collection.length ? addRow() : ''}${collection.length ? `<div class="pad">${typeof importBox === 'function' ? importBox() : ''}</div>` : `<div class="pad">${typeof importBox === 'function' ? importBox('vide') : ''}</div>`}${tabs('collection')}`;
+        actions: [['#/scanner', esc(F('Scanner ma première carte')), true], ['#/scan', esc(F('Scanner tout mon album'))]] }) + (arr && !collection.length ? arr.vide() : '') + `${collection.length ? addRow() : ''}${collection.length ? `<div class="pad">${typeof importBox === 'function' ? importBox() : ''}</div>` : `<div class="pad">${typeof importBox === 'function' ? importBox('vide') : ''}</div>`}${tabs('collection')}`;
     }
     const al = colExtra('alert');
     // Ordinateur (12/12/2026, « très vide, pas très vivant ») : valeur et « Mes Pokémon préférés » côte à côte, courbe de valeur dans le bloc

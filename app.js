@@ -1946,14 +1946,21 @@ function ctrPsaInfo(N, fx) {
   const lignes = {}, court = r => F((CTR_PSA_COURT[r.k] || {})[r.lev] || '') + (r.face === 'verso' ? ' ' + F('(verso)') : '');
   if (cs) lignes.ctr = cs[0].psa >= 10 ? F('Bien centré ({0})', ecart(cs[0])) : ecart(cs[0]) + (cs[1] === 'verso' ? ' ' + F('(verso)') : '');
   const co = pire('coins_niveau'), bo = pire('bords_niveau');
-  const aucun = F('Aucun défaut relevé'), lu = k => fx.some(({ j }) => +((j.notes || {})[k]) >= 1);
-  lignes.coins = co ? court(co) : lu('coins') ? aucun : '';
-  lignes.bords = bo ? court(bo) : lu('bords') ? aucun : '';
+  /* « Aucun défaut relevé » seulement si la note du critère est 5/5 sur chaque face ; sinon le constat court de la face la moins
+     bonne (14/12/2026 : surface « Aucun défaut relevé » mais 3–4/5 sur une vraie analyse) */
+  const lu = k => { const f = fx.filter(({ j }) => +((j.notes || {})[k]) >= 1).sort((a, b) => a.j.notes[k] - b.j.notes[k])[0]; if (!f) return '';
+    if (+f.j.notes[k] >= 5) return F('Aucun défaut relevé');
+    const cl = ((f.j.courts || {})[UI] || (f.j.courts || {}).fr || {})[k], t = S2(cl) || S2(f.j[k]);
+    return t ? t.replace(/\.$/, '') + (f.face === 'verso' ? ' ' + F('(verso)') : '') : F('Petite usure'); };
+  lignes.coins = co ? court(co) : lu('coins');
+  lignes.bords = bo ? court(bo) : lu('bords');
   const su = [pire('plis'), pire('surface_niveau')].filter(Boolean).sort((a, b) => a.cap - b.cap);
-  const ta = fx.map(({ j, face }) => ({ t: S2(j.taches), face })).find(x => x.t === 'legere' || x.t === 'nette');
+  const tD = (window.CallItPSA || {}).tacheDouteuse || (() => false);
+  const ta = fx.map(({ j, face }) => ({ t: S2(j.taches), face, d: tD(j) })).find(x => (x.t === 'legere' && !x.d) || x.t === 'nette');
   const tCap = ta ? (ta.face === 'verso' ? (ta.t === 'nette' ? 4 : 7) : 3) : 10;
   const sl = su.map(court); if (ta) sl.push(F('Une tache') + (ta.face === 'verso' ? ' ' + F('(verso)') : ''));
-  lignes.surface = sl.length ? sl.join(', ') : lu('surface') ? aucun : '';
+  // « Légère usure, une tache » : minuscule après la virgule (14/12/2026, « Légère usure, Une tache »)
+  lignes.surface = sl.length ? sl.map((x, i) => i ? x.charAt(0).toLocaleLowerCase() + x.slice(1) : x).join(', ') : lu('surface');
   const lim = [cs && cs[0].psa < 10 ? { cap: cs[0].psa, n: 'le centrage', q: ecart(cs[0]), k: 'ctr' } : null, co && { cap: co.cap, n: 'les coins', q: nom(co), k: 'coins' }, bo && { cap: bo.cap, n: 'les bords', q: nom(bo), k: 'bords' },
     su[0] && { cap: su[0].cap, n: 'la surface', q: nom(su[0]), k: 'surface' }, ta && { cap: tCap, n: 'la surface', q: F('une tache'), k: 'surface' }].filter(Boolean).sort((a, b) => a.cap - b.cap)[0];
   const poil = fx.flatMap(({ j }) => Array.isArray(j.traits_poil) ? j.traits_poil : [])[0];
@@ -1993,15 +2000,24 @@ function ctrPrixGrader(N) {
   }
   if (d === null) return `<p class="small ctr-grader-prix">${F('Je compare avec les prix sur eBay…')}</p>`;
   const cur = d && d.devise, e = x => x != null && cur ? enEur(+x, cur) : null;
-  const liste = d && Array.isArray(d.liste) ? d.liste.map(i => e(i.prix)).filter(x => x != null) : [];
-  const brut = liste.length ? liste.reduce((a, b) => a + b, 0) / liste.length : price(c);
+  /* Prix bruts (15/12/2026, vraies analyses du 14/12 : Gengar 1 874 € sur 2 annonces, Mackogneur 1re édition à 14 €) :
+     l'édition de la carte analysée compte (titre « 1st edition »…), les annonces à plus de 3 fois ou moins du tiers de la
+     cote CallIt! sont écartées, et sous 3 annonces on garde la cote. */
+  const ed1 = !!(CTR.first && (c.f & 2)), PREM = /\b(1st|first)[\s-]*ed|\b1\s*(re|ère|ere|a|e)?\s*[ée]d|[ée]dition[\s-]*1\b|\b1\.?\s*auflage|prima\s*edizione|primera\s*edici/i;
+  const cote0 = price(c), cote = cote0 != null ? cote0 * (ed1 ? CTR_FIRST_K : 1) : null;
+  const liste = d && Array.isArray(d.liste) ? d.liste.filter(i => PREM.test(i.titre || '') === ed1).map(i => e(i.prix)).filter(x => x != null && (cote == null || (x <= 3 * cote && x >= cote / 3))) : [];
+  const parAnn = liste.length >= 3, brut = parAnn ? liste.reduce((a, b) => a + b, 0) / liste.length : cote;
   if (brut == null) return '';
-  const gr = g => { const o = d && ((d.psa || {})[g] || {}).moy != null ? { p: e(d.psa[g].moy), n: d.psa[g].n } : d && (((d.notes || {}).PSA || {})[g] || {}).med != null ? { p: e(d.notes.PSA[g].med), n: d.notes.PSA[g].n } : null; return o && o.p != null ? o : null; };
+  // Prix gradés : ceux de la 1re édition pour une 1re édition (psa1) ; la médiane par société seulement sur 2 annonces ou plus
+  const P = d && (ed1 ? d.psa1 : d.psa) || {};
+  const gr = g => { const o = (P[g] || {}).moy != null ? { p: e(P[g].moy), n: P[g].n } : !ed1 && d && (((d.notes || {}).PSA || {})[g] || {}).med != null && d.notes.PSA[g].n >= 2 ? { p: e(d.notes.PSA[g].med), n: d.notes.PSA[g].n } : null; return o && o.p != null ? o : null; };
   // Frais de PSA (on compare des prix PSA) : PSA facture selon la valeur déclarée, c.-à-d. le prix de la carte une fois notée
   // (palier de GRADE_CO, 13/12/2026 : avant, la société la moins chère et la valeur brute, ~22 € « trop peu » pour Jérémie)
   const psaCo = GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], fraisDe = v => { const f = psaCo ? gradeTier(psaCo, v) : null; return f == null ? null : f + GRADE_SHIP; };
   const lo = Math.max(1, Math.round(N.lo)), hi = Math.max(lo, Math.round(N.hi));
   const notes = [...new Set([lo, hi])].map(g => ({ g, o: gr(g) }));
+  // Une note plus basse plus chère que la note du dessus (Dracolosse : PSA 7 à 2 853 € contre PSA 8 à 801 €) : ce ne sont pas les mêmes cartes
+  if (notes.length === 2 && notes[0].o && notes[1].o && notes[0].o.p > notes[1].o.p) notes[0].o = null;
   const vus = notes.filter(x => x.o);
   const fr = vus.length ? fraisDe(vus[vus.length - 1].o.p) : fraisDe(brut);
   // Les chiffres sur une ligne (règle CallIt!) : brut, prix gradé(s), frais
@@ -2012,7 +2028,7 @@ function ctrPrixGrader(N) {
   else if (gLo != null && gLo > 0) verdict = F('ça vaut le coup, même en PSA {0} elle vaudrait environ {1} de plus qu’en brut.', lo, eur(gLo));
   else if (gHi > 0) verdict = lo < hi ? F('à tenter seulement pour un PSA {0} (environ {1} de plus), en PSA {2} tu y perds.', hi, eur(gHi), lo) : F('ça vaut le coup, environ {0} de plus qu’en brut.', eur(gHi));
   else verdict = F('garde-la ou vends-la en brut, la gradation coûterait plus qu’elle ne rapporte.');
-  return `<div class="ctr-prix3">${cases.map(([l, v]) => `<span><small>${esc(l)}</small><b class="num">${esc(v)}</b></span>`).join('')}</div><p class="ctr-grader-prix"><b>${F('Verdict')} : ${esc(verdict)}</b></p><p class="small ctr-grader-src">${liste.length ? F('Moyenne de {0} annonces eBay, pas des ventes.', liste.length) : F('Prix demandés sur eBay, pas des ventes.')}</p>`;
+  return `<div class="ctr-prix3">${cases.map(([l, v]) => `<span><small>${esc(l)}</small><b class="num">${esc(v)}</b></span>`).join('')}</div><p class="ctr-grader-prix"><b>${F('Verdict')} : ${esc(verdict.charAt(0).toLocaleLowerCase() + verdict.slice(1))}</b></p><p class="small ctr-grader-src">${parAnn ? F('Moyenne de {0} annonces eBay, pas des ventes.', liste.length) : vus.length ? F('En brut : cote CallIt!. Gradé : prix demandés sur eBay, pas des ventes.') : F('Cote CallIt!, pas assez d’annonces eBay.')}</p>`;
 }
 /* Défauts validés ou retirés par le propriétaire (defauts.js). Sur son propre écran (29/11/2026, Jérémie) : plus de
    « Corrigée par toi » (il n'a pas de raison de se mentir), mais ses corrections restent visibles, avec la note de l'appli
@@ -3205,9 +3221,10 @@ function toggleWelcomeGame(k) {
   render();
 }
 function viewWelcome() {
-  const games = introGames(), total = 2 + games.length, step = Math.min(introStep, total - 1);
+  // Dernier écran (14/12/2026, arrivee.js) : « Ta collection est déjà dans une autre appli ? »
+  const arr = window.CallItArrivee, games = introGames(), total = 2 + games.length + (arr ? 1 : 0), step = Math.min(introStep, total - 1), ecArr = !!arr && step === total - 1;
   const pts = `<div class="in-points" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<i${i === step ? ' class="on"' : ''}></i>`).join('')}</div>`;
-  const last = step === total - 1, btn = `<button class="btn primary in-btn" data-act="${last ? 'wdone' : 'inext'}">${tr(last ? 'C\'est parti' : 'Suivant')}</button>`;
+  const last = step === total - 1, btn = ecArr ? arr.boutonsIntro() : `<button class="btn primary in-btn" data-act="${last ? 'wdone' : 'inext'}">${tr(last ? 'C\'est parti' : 'Suivant')}</button>`;
   let haut, corps;
   if (step === 0) {
     haut = `<div class="title" style="margin:0">${logo(26)}</div>${acctReady() ? `<button class="in-lien" data-act="wconnect">${icon('user', 16)}${tr('Me connecter')}</button>` : ''}`;
@@ -3221,7 +3238,7 @@ function viewWelcome() {
     </div>`;
   } else {
     haut = `<button class="in-lien in-retour" data-act="iback" aria-label="${esc(tr('Retour'))}">${icon('back', 22)}</button><button class="in-lien" data-act="wdone">${tr('Passer')}</button>`;
-    corps = step === 1 ? `<h1 class="in-h">${esc(tr('Tes jeux ?')).replace(/ ([?!:])/g, '&nbsp;$1')}</h1><p class="in-sub">${tr('Un ou plusieurs.')}</p>${welcomeGames()}`
+    corps = ecArr ? arr.etapeIntro() : step === 1 ? `<h1 class="in-h">${esc(tr('Tes jeux ?')).replace(/ ([?!:])/g, '&nbsp;$1')}</h1><p class="in-sub">${tr('Un ou plusieurs.')}</p>${welcomeGames()}`
       : (window.CallItRevenus && CallItRevenus.intro ? CallItRevenus.intro(games[step - 2]) : '');
   }
   return `<div class="intro"><div class="in-fond" aria-hidden="true" style="${INTRO_ANIM === 'B' ? `transform:scale(${(1 + .1 * step).toFixed(2)})` : ''}"></div><div class="in-ecran">
@@ -4671,9 +4688,14 @@ async function runScanLecture(file, run) {
     if (im && im.list) run.partiel = im.list.map(x => x.c);
     let text = '', ja = '', mt = { nums: [], results: [], sure: false, langs: [] }, m = null, codeVu = false;
     const avecCode = c => ({ nums: [], ...m, results: [...new Set([c, ...((m && m.results) || []), ...im.list.map(x => x.c)])].slice(0, 30), sure: true, langs: [], via: 'dessin' });
-    if (im && im.sure && im.group.length === 1 && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART) m = avecCode(im.group[0]);
-    else if (im && im.sure && im.group.length > 1 && scanState === run) {
+    /* La même carte existe dans une autre région (japonaise / occidentale) parmi les dessins proches : le dessin seul ne dit pas
+       laquelle. Le Dracolosse Fossile français était pris pour la japonaise PMCG3 depuis que son empreinte existe (13/12/2026,
+       japonaise à 24, anglaise à 44 : le texte français l'éloigne de l'image anglaise). On lit le code, puis le texte. */
+    const autreRegion = im && im.sure && im.group.length === 1 ? im.list.slice(1, 6).map(x => x.c).filter(c => c.set && im.group[0].set && c.set.reg !== im.group[0].set.reg && memeCarte(c, im.group[0])) : [];
+    if (im && im.sure && im.group.length === 1 && !autreRegion.length && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART) m = avecCode(im.group[0]);
+    else if (im && im.sure && (im.group.length > 1 || autreRegion.length) && scanState === run) {
       codeVu = true;
+      if (autreRegion.length) im.group = [...im.group, ...autreRegion];
       try { const c = await scanCode(file, [...im.group, ...scanSoeurs(im.group)]); if (c) m = avecCode(c); } catch (e) { /* lecture du texte ensuite */ }
     }
     photo = await phP;
@@ -6697,18 +6719,31 @@ function viewIndices() {
 let ficheTab = 'prix';
 // Variation affichée en haut de la fiche : Pokémon = la cote du jour contre le prix moyen vendu sur 30 jours (q.dc, la même que
 // la courbe « 1 mois » et que « Ça bouge ») ; autres jeux = tendance contre moyenne sur 30 jours. null quand on ne peut rien dire.
+// Version montrée par la carte 3D (choix « Normale / Reverse », fiche-reflets.js) : la cote du haut de la fiche et du dos
+// suit cette version (15/12/2026, Jérémie : « ça ne change pas le prix si je le passe en reverse »)
+let FICHE_REV = '';
+function ficheCote(c) {
+  const qh = PKM && FICHE_REV === c.key ? quoteHolo(c) : null;
+  return qh ? { pr: qh.v, q: qh, rev: true } : { pr: price(c), q: PKM ? quote(c) : null, rev: false };
+}
+window.CallItFicheRev = (c, on) => {
+  const avant = FICHE_REV; FICHE_REV = on ? c.key : FICHE_REV === c.key ? '' : FICHE_REV;
+  if (avant === FICHE_REV) return;
+  const fp = document.querySelector('.fc-top .fc-price'); if (fp) fp.outerHTML = fichePrice(c);
+  if (window.CallItFiche3DCote) window.CallItFiche3DCote(c);
+};
 function ficheDelta(c) {
-  if (PKM) { const q = quote(c); if (!q || q.src !== 'moy' || !(q.v >= 1) || q.dc == null) return null; return { d: Math.round(q.dc * 100), weak: q.conf === 0 }; }
+  if (PKM) { const q = ficheCote(c).q; if (!q || q.src !== 'moy' || !(q.v >= 1) || q.dc == null) return null; return { d: Math.round(q.dc * 100), weak: q.conf === 0 }; }
   const t = pf(c, 'trend'), lo = pf(c, 'low'), a30 = pf(c, 'avg30'), m = t != null ? t : lo;
   return m != null && a30 ? { d: Math.round((m - a30) / a30 * 100), weak: false } : null;
 }
 function fichePrice(c, lang) {
-  const pr = price(c);
+  const fc = ficheCote(c), pr = fc.pr;
   if (!(pr > 0)) return `<div class="panel fc-price"><div class="fc-lab">${tr(evRare(c) ? 'Pas de cote' : 'Pas encore de cote')}</div><div class="small">${c.cml ? F('La version la moins chère de cette carte (toutes impressions) est à {0} sur Cardmarket.', `<b>${eur(c.cml)}</b>`) : evRare(c) ? tr('Carte de récompense très rare, absente de Cardmarket.') : c.set.reg === 'ja' ? tr('Les cartes asiatiques sont peu vendues en Europe.') : ''}</div>${offresBtn(c)}</div>`;
-  const q = PKM ? quote(c) : null, bas = q && q.src === 'bas', dl = ficheDelta(c);
+  const q = fc.q, bas = q && q.src === 'bas', dl = ficheDelta(c);
   const pill = !dl ? '' : `<span class="fc-pill ${dl.weak || !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}">${dl.d > 0 ? '+' : ''}${dl.d} % ${tr('sur 30 jours')}${dl.weak ? ' · ' + tr('à confirmer') : ''}</span>`;
-  const src = PKM ? F('Cote Cardmarket du {0}, toutes langues', new Date((priceDate() || '').slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })) : c.pu ? 'TCGplayer (' + tr('États-Unis') + ')' : F('{0}, toutes langues', esc(SRC()));
-  return `<div class="panel fc-price"><div class="fc-lab">${bas ? tr('Pas de vente récente. Offre la moins chère :') : tr('Vaut environ')}</div><div class="fc-v num">${eurC(pr)}</div><div class="small">${src}</div>${pill}${offresBtn(c)}</div>`;
+  const src = PKM ? F(fc.rev ? 'Cote Cardmarket du {0}, version reverse' : 'Cote Cardmarket du {0}, toutes langues', new Date((priceDate() || '').slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })) : c.pu ? 'TCGplayer (' + tr('États-Unis') + ')' : F('{0}, toutes langues', esc(SRC()));
+  return `<div class="panel fc-price"><div class="fc-lab">${bas ? tr('Pas de vente récente. Offre la moins chère :') : tr('Vaut environ')}</div><div class="fc-v num">${eurC(pr)}</div><div class="small">${src}</div>${pill}${offresBtn(c, fc.rev ? fc.q.m[0] : undefined)}</div>`;
 }
 function viewCard(key, params) {
   const c = BYKEY.get(key);
@@ -6777,6 +6812,7 @@ function viewCard(key, params) {
   ${panel('prix', prixTab)}${panel('infos', infosTab)}${panel('vendre', vendreTab)}${panel('centrage', centrageTab)}${objetsTab ? panel('objets', objetsTab) : ''}
   </div></div>
   ${c.x ? `<div class="pad" style="margin-top:12px"><div class="note">${tr(c.cc ? 'Pas encore de détails pour cette carte.' : 'Pas encore d’image ni de détails pour cette carte.')}</div></div>` : neighbours(c)}
+  ${window.CallItEnsembles ? CallItEnsembles.bloc(c) : ''}
   ${samePoke.length ? `<div class="sect between"><h2 class="h2">${F('Autres versions de {0}', esc(speciesName(c.dex) || cardName(c)))}</h2><a class="sub" href="#/recherche?dex=${c.dex}">tout voir</a></div><div class="pad chips scroll" style="padding-bottom:10px">${[['prix-', 'Prix ↓'], ['prix+', 'Prix ↑'], ['recent', 'Plus récentes'], ['ancien', 'Plus anciennes']].map(([k, l]) => `<button class="chip${verSort === k ? ' on' : ''}" data-act="vsort" data-v="${k}">${l}</button>`).join('')}</div><div class="hrow versions">${samePoke.map(x => tile(x, { meta: (verSort.startsWith('prix') ? (price(x) ? eurC(price(x)) : 'sans cote') : year(x.set)) + ' · ' + setName(x.set) })).join('')}</div>` : ''}
   ${sameIll.length ? `<div class="sect between"><h2 class="h2">Du même illustrateur</h2><a class="sub" href="${artistHref(ill(c))}">tout voir</a></div><div class="hrow">${sameIll.map(x => tile(x)).join('')}</div>` : ''}
   <div style="height:20px"></div>${tabs('')}`;
@@ -6805,8 +6841,8 @@ const cmProductUrl = (c, langs, cond) => {
 const EBAY_LOGO = '<svg class="ebay-logo" viewBox="0 0 122 48.592" role="img" aria-label="eBay"><path fill="#F02D2D" d="M24.355 22.759c-.269-5.738-4.412-7.838-8.826-7.813-4.756.026-8.544 2.459-9.183 7.915zM6.234 26.93c.364 5.553 4.208 8.814 9.476 8.785 3.648-.021 6.885-1.524 7.952-4.763l6.306-.035c-1.187 6.568-8.151 8.834-14.145 8.866C4.911 39.844.043 33.865-.002 25.759c-.05-8.927 4.917-14.822 15.765-14.884 8.628-.048 14.978 4.433 15.033 14.291l.01 1.625z"/><path fill="#0968F6" d="M46.544 35.429c5.688-.032 9.543-4.148 9.508-10.32s-3.947-10.246-9.622-10.214-9.543 4.148-9.509 10.32 3.974 10.245 9.623 10.214zM30.652.029l6.116-.034.085 15.369c2.978-3.588 7.1-4.65 11.167-4.674 6.817-.037 14.412 4.518 14.468 14.454.045 8.29-5.941 14.407-14.422 14.454-4.463.026-8.624-1.545-11.218-4.681a33.237 33.237 0 01-.19 3.731l-5.994.034c.09-1.915.185-4.364.174-6.322z"/><path fill="#FFBD14" d="M77.282 25.724c-5.548.216-8.985 1.229-8.965 4.883.013 2.365 1.94 4.919 6.7 4.891 6.415-.035 9.826-3.556 9.794-9.289v-.637c-2.252.02-5.039.054-7.529.152zm13.683 7.506c.01 1.778.071 3.538.232 5.1l-5.688.032a33.381 33.381 0 01-.225-3.825c-3.052 3.8-6.708 4.909-11.783 4.938-7.532.042-11.585-3.915-11.611-8.518-.037-6.665 5.434-9.049 14.954-9.318 2.6-.072 5.529-.1 7.945-.116v-.637c-.026-4.463-2.9-6.285-7.854-6.257-3.68.021-6.368 1.561-6.653 4.2l-6.434.035c.645-6.566 7.53-8.269 13.595-8.3 7.263-.04 13.406 2.508 13.448 10.192z"/><path fill="#92C821" d="M91.939 19.852l-4.5-8.362 7.154-.04 10.589 20.922 10.328-21.02 6.486-.048-18.707 37.251-6.85.039 5.382-10.348-9.887-18.393"/></svg>';
 const ebayMarque = () => `<span class="ebay-marque">${EBAY_LOGO}</span>`;
 window.EBAY_LOGO = EBAY_LOGO;
-function offresBtn(c) {
-  const low = pf(c, 'low');
+function offresBtn(c, bas) { // bas : offre la moins chère de la version montrée (reverse choisie sur la carte 3D)
+  const low = bas !== undefined ? bas : pf(c, 'low');
   return `<button type="button" class="fc-offres" data-act="offres"><span>${tr('Voir les offres')}<small class="fc-marques">${ebayMarque()}<span>· Cardmarket</span></small></span><span class="p">${low > 0 ? F('dès {0}', eur(low)) : ''}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>`;
 }
 function allerAuxOffres() {

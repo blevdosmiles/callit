@@ -18,7 +18,9 @@
   const SC = { busy: '', files: {}, det: [], recal: '', depart: null, aCaler: {} };
   // Après le scan : une seule case « L'ajouter à ma collection » (parcours carte unique validé par Jérémie le 29/11/2026 ; elle remplace
   // le choix « Ma collection / Analyse / Les deux »). Le résultat est toujours le même : « Ma carte » (ma-carte.js). Choix gardé sur l'appareil.
-  let AJOUT = true; try { const b = localStorage.getItem('callit.scanAjout'); if (b === '0') AJOUT = false; } catch (e) { /* stockage indisponible */ }
+  // 14/12/2026 (Jérémie : « pouvoir juste l'ajouter à la collection, sans faire le centrage ») : la case est remplacée par le bouton
+  // « Ajouter à ma collection » sous la carte reconnue. « Mesurer le centrage » n'ajoute plus rien tout seul (Ma carte garde son bouton Ajouter).
+  const AJOUT = false;
   let NUM = 0;
   const imgOf = f => f === CTR.side ? CTR.img : (CTR.faces[f] || {}).img;
   const LOf = f => f === CTR.side ? CTR.L : (CTR.faces[f] || {}).L;
@@ -53,12 +55,24 @@
     const st = typeof scanState !== 'undefined' ? scanState : null;
     if (st && st.sure && st.results && st.results[0] && !CTR.key) { const av = CTR.type; CTR.key = st.results[0].key; CTR.ref = null; SC.cle = true; edition1(st); if (typeof ctrAdapteType === 'function') ctrAdapteType(av); }
     if (route() === 'scanner' || (route() === 'centrage' && CTR.key)) render();
+    calerParRef();
   }
   // Tampon « Edition 1 » repéré par la lecture (runScan) : « 1re édition » est cochée pour cet exemplaire, avec un mot pour vérifier
   // Langue lue sur la carte (attaques, « Weakness »…) : la langue de l'exemplaire est choisie toute seule (07/12/2026)
   function edition1(st) {
     if (st && st.ed1 && st.ed1 === CTR.key) { CTR.first = true; CTR.ed1Vu = CTR.key; }
     if (st && st.langue && !CTR.lang && st.results && st.results[0] && st.results[0].key === CTR.key) CTR.lang = st.langue;
+  }
+  /* Bords pas trouvés sur la photo du recto, mais carte connue : son dessin sert à retrouver les contours (contour-ref.js,
+     idée de Jérémie du 15/12/2026). L'image affichée pour la carte (même dessin, parfois une autre langue) sert de référence. */
+  const refImage = c => { try { const l = imgOrder(c, PKM ? prefLang(c) : 'x')[0]; return l ? imgUrl(c, l, 'high') : null; } catch (e) { return null; } };
+  async function calerParRef() {
+    const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key), file = SC.files.recto;
+    if (!c || !file || (SC.calOk || {}).recto || CTR.side !== 'recto' || !R().parReference) return false;
+    const fait = CTR.key + '|' + file.name + '|' + file.size + '|' + file.lastModified; if (SC.refFait === fait) return false; SC.refFait = fait;
+    const ok = await R().parReference(refImage(c));
+    if (ok && SC.files.recto === file) { if (window.CallItEtape) CallItEtape('parcours/contour-par-reference'); if (route() === 'scanner') render(); }
+    return ok;
   }
   const stLu = () => (typeof scanState !== 'undefined' && scanState && scanState.reste ? scanState : null);
   const enLecture = () => { const st = stLu(); return !!(st && (st.status === 'lecture' || st.status === 'ia')); };
@@ -73,6 +87,7 @@
         <span class="small">${T('La carte')}</span><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span>
         <span class="small mc-ok">✓ ${T('Validée')}</span>${SC.cle ? `<button type="button" class="linkbtn mc-lien" data-sc="autre">${T('Ce n’est pas elle ?')}</button>` : ''}</div></div>
         ${!SC.autre && typeof ctrEx === 'function' ? `<div class="scn-ex">${ctrEx(c)}</div>` : ''}
+        ${!SC.autre ? actions(c) : ''}
         ${SC.autre ? `<div class="stack" style="gap:10px;margin-top:12px">${res.length ? `<div class="mc-tiles">${res.map(tuile).join('')}</div>` : ''}${chercher}</div>` : ''}</div>`;
     }
     if (enLecture()) return `<div class="panel scn-carte stack" style="gap:8px"><b>${T('Lecture de la carte…')}</b><div class="scan-bar"><span style="transform:scaleX(${Math.min(1, st.progress || 0)})"></span></div></div>`;
@@ -95,10 +110,16 @@
     // Coins pas trouvés : la photo est calée au mieux et marquée « à caler » ; la personne la cale juste avant ses traits
     // Le calage s'ouvre tout de suite sur la photo, cadre déjà posé (11/12/2026, Jérémie : « on prend la photo, le calage se fait
     // et on ajuste », sans sortir puis revenir) ; « Valider » ramène ici. La lecture de la carte part au retour (SC.lireApres).
-    SC.aCaler[f] = false;
+    SC.aCaler[f] = false; if (SC.plusTard) SC.plusTard[f] = false; (SC.calOk = SC.calOk || {})[f] = !!res.ok;
     if (CTR.img && res.ok) CTR.okd.add(CTR.img);
     if (f === 'recto') SC.lireApres = file;
     if (SC.det.length) redevine();
+    // 14/12/2026, Jérémie : « pouvoir juste scanner une carte sans faire le centrage, si on veut juste l'ajouter à la collection ».
+    // Recto d'une carte pas encore connue : la carte est lue tout de suite (calage automatique gardé), puis on choisit
+    // « Ajouter à ma collection » ou « Mesurer le centrage » ; le calage s'ouvre seulement pour mesurer (SC.aCaler, voir calerAvant).
+    // Carte déjà choisie (venue de sa fiche ou de « Tes plus belles cartes ») : on vient pour mesurer, le calage s'ouvre comme avant.
+    if (f === 'recto' && !SC.fixe) { SC.aCaler[f] = true; SC.plusTard = { recto: true }; render(); return; }
+    if (f === 'recto' && !res.ok && CTR.key) await calerParRef(); // carte déjà connue (venue de sa fiche) : son dessin cale la photo
     if (res.ok || res.aCaler) { for (let k = 0; k < 40 && !(R().recaler && R().recaler()); k++) await new Promise(r => setTimeout(r, 25)); }
     // 13/12/2026, Jérémie : « on limite les sorties d'écran » : après « Valider », la carte se remet à plat puis on passe tout
     // de suite aux bordures de cette face, sans repasser par le Scanner (SC.direct, lu au retour du calage dans render)
@@ -108,7 +129,7 @@
   // Le calage est l'écran de #/analyse (redresse.js) ; en revenant de lui, render() nous ramène ici
   function ouvrirCalage() { SC.recal = CTR.side; location.hash = '#/analyse' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); }
   async function recaler(f) {
-    if (SC.busy) return; face(f); SC.aCaler[f] = false;
+    if (SC.busy) return; face(f); SC.aCaler[f] = false; if (SC.plusTard) SC.plusTard[f] = false;
     // Le calage gardé de cette face revient en un instant (redresse.js) : on l'attend avant d'ouvrir l'écran
     for (let k = 0; k < 40 && !(R().recaler && R().recaler()); k++) await new Promise(r => setTimeout(r, 25));
     if (R().ouvert && R().ouvert()) ouvrirCalage();
@@ -281,7 +302,7 @@
   // Le calage gardé de la face revient un instant après le changement de face (redresse.js) : on l'attend
   async function calerAvant(f) {
     if (!SC.aCaler[f] || !R().recaler) return false;
-    for (let k = 0; k < 60; k++) { if (CTR.side === f && R().recaler()) { SC.aCaler[f] = false; return true; } await new Promise(r => setTimeout(r, 25)); }
+    for (let k = 0; k < 60; k++) { if (CTR.side === f && R().recaler()) { SC.aCaler[f] = false; if (SC.plusTard) SC.plusTard[f] = false; return true; } await new Promise(r => setTimeout(r, 25)); }
     return false;
   }
   async function scanner() {
@@ -401,7 +422,7 @@
   function bloc(f) {
     const img = imgOf(f), busy = SC.busy === f, off = SC.busy ? ' disabled' : '';
     const choix = `<span class="scn-acts">${tel() ? `<label class="scn-b">${CAM} ${T('Photo')}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${off}></label>` : ''}<label class="scn-b">${IMG} ${T(tel() ? 'Choisir' : 'Choisir une photo')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>`;
-    const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `${vignette(f, img)}${tel() ? `<label class="scn-reprise" aria-label="${esc(T('Reprendre la photo'))}" title="${esc(T('Reprendre la photo'))}">${CAM}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${off}></label>` : ''}<button type="button" class="scn-tourne" data-sc="tourne" data-v="${f}" aria-label="${T('Retourner')}" title="${T('Retourner')}"${off}>↻</button>${SC.aCaler[f] ? `<span class="scn-acaler">${T('À caler')}</span>` : '<span class="scn-ok" aria-hidden="true">✓</span>'}` : `<span class="scn-vide">${CARTE}${choix}</span>`;
+    const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `${vignette(f, img)}${tel() ? `<label class="scn-reprise" aria-label="${esc(T('Reprendre la photo'))}" title="${esc(T('Reprendre la photo'))}">${CAM}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${off}></label>` : ''}<button type="button" class="scn-tourne" data-sc="tourne" data-v="${f}" aria-label="${T('Retourner')}" title="${T('Retourner')}"${off}>↻</button>${SC.aCaler[f] && !(SC.plusTard || {})[f] ? `<span class="scn-acaler">${T('À caler')}</span>` : '<span class="scn-ok" aria-hidden="true">✓</span>'}` : `<span class="scn-vide">${CARTE}${choix}</span>`;
     const fait = img && !busy ? `<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recaler')}</button><label class="scn-b soft">${T('Changer')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>` : '';
     return `<div class="scn-face" data-scdrop="${f}"><div class="scn-h"><b>${T(f === 'recto' ? 'Recto' : 'Verso')}</b>${f === 'verso' ? `<span>${T('Facultatif')}</span>` : ''}</div><div class="scn-slot${img && !busy ? ' plein' : ''}">${slot}</div>${fait}</div>`;
   }
@@ -422,20 +443,46 @@
       : 'Compte gratuit : l’état de ta carte, ta collection gardée avec son centrage sur tous tes appareils, et le test de l’appli téléphone avant sa sortie.';
     return `<div class="scn-compte"><span>${T(t)}</span><a class="linkbtn" href="#/reglages?compte=creer" data-cm="creer">${T('Créer mon compte')}</a></div>`;
   }
+  // Carte déjà analysée + nouvelles photos de détails : le bouton du bas les analyse (voir bouton())
+  function relance() { const ok = iaOk(), deja = ok && !aRelancer().length; return ok && !deja && SC.det.length && FACES.every(f => !imgOf(f) || lu(f)); }
+  // Sous la carte reconnue : l'ajouter tout de suite, ou mesurer son centrage
+  function actions(c) {
+    const off = SC.busy ? ' disabled' : '', dedans = typeof collection !== 'undefined' && collection.some(it => it.key === c.key);
+    const mes = relance() ? '' : `<button type="button" class="btn" data-sc="go"${off}>${T('Mesurer le centrage')}</button>`;
+    return `<div class="scn-ajout">${dedans ? `<span class="small mc-ok scn-dedans">✓ ${T('Dans ta collection')}</span><button type="button" class="btn" data-sc="ajout"${off}>${T('En ajouter une')}</button>` : `<button type="button" class="btn primary" data-sc="ajout"${off}>${T('Ajouter à ma collection')}</button>`}${mes}</div>`;
+  }
+  // Ajouter : la carte part vers l'onglet Collection, puis le scanner est prêt pour la suivante
+  function ajouter() {
+    const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key); if (!c || typeof collection === 'undefined') return;
+    const src = document.querySelector('.scn-carte .mc-art img'), cible = document.querySelector('.tabs a[href="#/collection"], .tabs [data-r="collection"], nav a[href="#/collection"]');
+    collection.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: c.key, lang: CTR.lang || (typeof prefLang === 'function' ? prefLang(c) : 'en'), cond: 'NM', rev: false, grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: new Date().toISOString().slice(0, 10), note: '' });
+    saveCol(); if (typeof recordHistory === 'function') recordHistory();
+    if (window.CallItEtape) CallItEtape('parcours/scanner-ajout-direct');
+    const fin = () => { neuf(''); if (route() === 'scanner') { render(); window.scrollTo({ top: 0, behavior: 'smooth' }); } toast(T('Ajoutée à ta collection')); };
+    const calme = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!src || !cible || calme) { fin(); return; }
+    const a = src.getBoundingClientRect(), b = cible.getBoundingClientRect(), v = src.cloneNode();
+    v.className = 'scn-vol'; Object.assign(v.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' });
+    document.body.appendChild(v); src.style.visibility = 'hidden';
+    const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2), k = Math.max(.12, 26 / a.width);
+    const an = v.animate([{ transform: 'none' }, { transform: `translate3d(${dx * .45}px,${dy * .45 - 90}px,0) scale(${(1 + k) / 2}) rotate(4deg)`, offset: .45 }, { transform: `translate3d(${dx}px,${dy}px,0) scale(${k}) rotate(8deg)` }], { duration: 650, easing: 'cubic-bezier(.45,0,.25,1)' });
+    an.onfinish = () => { v.remove(); cible.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' }); fin(); };
+  }
   // La case de la collection, le bouton, puis « Tu vas obtenir » (ce que le résultat montrera)
   function bouton() {
     const r = imgOf('recto'), off = SC.busy ? ' disabled' : '', ok = iaOk();
     if (SC.busy === 'prep') return `<div class="scn-go"><button type="button" class="btn primary" disabled>${T('Préparation…')}</button></div>`;
     const li = (t, x) => `<li><span aria-hidden="true">✓</span><span>${T(t)}${x ? ` <b>${T(x)}</b>` : ''}</span></li>`;
     const quoi = `<div class="scn-quoi"><b>${T('Tu vas obtenir')}</b><ul>${li('La carte et sa cote')}${li('Le centrage, mesuré sur ta photo')}${li('Coins, bords, surface et note', ok ? '' : '(compte gratuit)')}${li('Notre avis : à faire grader ou pas')}</ul>${ok ? '' : compteLigne()}</div>`;
-    const caseCol = `<label class="scn-case"><input type="checkbox" data-scajout="1"${AJOUT ? ' checked' : ''}${off}><span>${T('L’ajouter à ma collection')}</span></label>`;
+    const caseCol = '';
     if (!r) return `<div class="scn-go"><button type="button" class="btn primary" disabled>${T('Mesurer le centrage')}</button><span class="small">${T('Ajoute au moins le recto.')}</span></div>${quoi}`;
     // La carte d'abord (« Laquelle est-ce ? » au-dessus), ou « Je ne la trouve pas »
     if (!CTR.key && !SC.sans) return `${caseCol}<div class="scn-go"><button type="button" class="btn primary" disabled>${T('Mesurer le centrage')}</button><span class="small">${T(enLecture() ? 'Lecture de la carte…' : 'Valide d’abord la carte.')}</span></div>${quoi}`;
     const deja = ok && !aRelancer().length;
     // Carte déjà analysée + nouvelles photos de détails (bouton « Ajouter des photos » de l'Avis CallIt!, 14/12/2026) : on les analyse
     // tout de suite (Analyse poussée). Avant, « Mesurer le centrage » ramenait à l'ancien résultat sans lire les nouvelles photos.
-    if (ok && !deja && SC.det.length && FACES.every(f => !imgOf(f) || lu(f))) return `${caseCol}<div class="scn-go"><button type="button" class="btn primary" data-sc="relance"${off}>${T('Analyser avec ces photos')}</button><span class="small">${T('La note est revue avec tes gros plans.')}</span></div>${quoi}`;
+    if (relance()) return `${caseCol}<div class="scn-go"><button type="button" class="btn primary" data-sc="relance"${off}>${T('Analyser avec ces photos')}</button><span class="small">${T('La note est revue avec tes gros plans.')}</span></div>${quoi}`;
+    if (CTR.key) return quoi; // les boutons sont sous la carte reconnue (actions)
     return `${caseCol}<div class="scn-go"><button type="button" class="btn primary" data-sc="go"${off}>${T('Mesurer le centrage')}</button><span class="small">${T(deja ? 'Déjà analysée : le résultat suit.' : 'Ensuite : partager ton centrage ou lancer l’analyse.')}</span></div>${quoi}`;
   }
   function view() {
@@ -463,8 +510,9 @@
     else if (a === 'voir') voir(+t.dataset.i);
     else if (a === 'traits') traits(t.dataset.v);
     else if (a === 'go') mesurer();
+    else if (a === 'ajout') ajouter();
     else if (a === 'relance') scanner();
-    else if (a === 'pick') { const av = CTR.type; CTR.key = t.dataset.key; CTR.ref = null; SC.cle = true; SC.autre = false; SC.sans = false; if (typeof ctrAdapteType === 'function') ctrAdapteType(av); render(); }
+    else if (a === 'pick') { const av = CTR.type; CTR.key = t.dataset.key; CTR.ref = null; SC.cle = true; SC.autre = false; SC.sans = false; if (typeof ctrAdapteType === 'function') ctrAdapteType(av); render(); calerParRef(); }
     else if (a === 'autre') { SC.autre = !SC.autre; render(); }
     else if (a === 'sans') { SC.sans = true; render(); }
     else if (a === 'choisir') { SC.sans = false; render(); }

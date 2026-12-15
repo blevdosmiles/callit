@@ -12,15 +12,14 @@
   if (typeof render !== 'function') return;
 
   /* ---------- Liens vers les boutiques ----------
-     Les programmes partenaires (Amazon par pays, Etsy par Awin) ne sont pas encore ouverts : ces liens sont des liens
-     normaux, signalés « lien externe, sans commission ». Le jour où un identifiant partenaire existe, on le met dans
-     SHOP_TAG : le lien devient un lien partenaire et son étiquette change toute seule. */
+     Amazon : identifiants partenaires par pays dans SHOP_TAG (lien partenaire signalé). Sans identifiant pour le pays, le lien
+     reste normal et signalé « lien externe ». Plus aucun lien Etsy (14/12/2026, Jérémie) : aucun partenariat Etsy. */
   const AMAZON = { FR: 'fr', MC: 'fr', LU: 'fr', BE: 'fr', IT: 'it', DE: 'de', AT: 'de', CH: 'de', ES: 'es', PT: 'es', NL: 'nl',
     GB: 'co.uk', IE: 'co.uk', MT: 'co.uk', CY: 'co.uk', IS: 'co.uk', PL: 'pl', SE: 'se', US: 'com', CA: 'ca', JP: 'co.jp', AU: 'com.au' };
   // Identifiants Amazon Partenaires, créés le 26/11/2026 (un programme par pays ; la Belgique n'en a pas : amazon.fr)
   const SHOP_TAG = { amazon: { it: 'callitcards-21', fr: 'callitcards0b-21', de: 'callitcards04-21', es: 'callitcards06-21',
     'co.uk': 'callitcards0c-21', nl: 'callitcards0f-21', pl: 'callitcards03-21', se: 'callitcard076-21',
-    com: 'callitcards-20' }, etsy: null };  // com : États-Unis, créé le 29/11/2026
+    com: 'callitcards-20' } };  // com : États-Unis, créé le 29/11/2026
   // Amazon renvoie le visiteur vers l'Amazon du pays où il SE TROUVE (lien amazon.fr ouvert en Italie → amazon.it, fiche et
   // identifiant perdus ; vu le 04/12/2026) : le fuseau horaire passe avant le pays choisi dans les réglages.
   const TZ_AMZ = { 'Europe/Paris': 'FR', 'Europe/Monaco': 'MC', 'Europe/Luxembourg': 'LU', 'Europe/Brussels': 'BE', 'Europe/Rome': 'IT',
@@ -35,7 +34,7 @@
       const d = AMAZON[paysAmazon()] || 'de', tag = SHOP_TAG.amazon[d];
       return { url: `https://www.amazon.${d}/s?k=${encodeURIComponent(q)}${tag ? '&tag=' + encodeURIComponent(tag) : ''}`, partner: !!tag, name: 'Amazon' };
     }
-    return { url: `https://www.etsy.com/search?q=${encodeURIComponent(q)}`, partner: false, name: 'Etsy' };
+    return null;
   }
   const out = (l, label, cls = 'btn small') => `<a class="${cls}" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${label}</a>`;
 
@@ -309,8 +308,8 @@
       if (st.sealed) add('amazon', w + ' booster box acrylic case', tr('Boîtier acrylique pour display'), F('Pour tes {0} produits scellés', st.sealed));
     } else if (tab === 'classer') {
       const binders = Math.max(1, Math.ceil(st.n / 360));
-      // D'abord des classeurs faits par des artistes, à l'image de ce qu'on collectionne ; les classeurs classiques en dessous
-      add('etsy', `${fav ? fav + ' ' : ''}${w} binder handmade`, tr('Soutenir des artistes avec des classeurs uniques'), fav ? F('Autour de {0}', fav) : F('Pour tes cartes {0}', u.label));
+      // D'abord un classeur à l'image de ses préférés (s'il en a) ; les classeurs classiques en dessous
+      if (fav) add('amazon', `${fav} ${w} binder`, F('Classeur illustré {0}', fav), F('Autour de {0}', fav));
       add('amazon', `${w} binder 9 pocket`, F('Classeur {0}, 9 cases', u.label), st.n > 360 ? F('Pour tes {0} cartes : {1} classeurs', st.n, binders) : tr('Pour ranger ta collection par set'));
       add('amazon', `${GAME === 'sport' ? 'sports' : w} card storage box 1000`, tr('Boîte de rangement 1 000 cartes'), tr('Pour les doubles et les cartes communes'));
       if (u.player) {
@@ -318,21 +317,21 @@
         add('amazon', `playmat ${w}`, tr('Tapis de jeu'), tr('Pour jouer sans abîmer tes cartes'));
       }
     } else if (tab === 'embellir') {
-      add('etsy', `${w} card frame`, tr('Cadre anti-UV'), F('Pour une carte de {0}', forFav));
-      if (st.graded) add('etsy', `${w} graded card wall display`, tr('Support mural pour cartes gradées'), F('Pour tes {0} cartes gradées', st.graded));
-      add('etsy', `${w} card display stand`, tr('Présentoir de bureau'), tr('Pour la carte du moment'));
-      if (st.sealed) add('etsy', `${w} booster box display case`, tr('Vitrine éclairée'), F('Pour tes {0} produits scellés', st.sealed));
-    } else { // Coups de cœur : des objets à l'image de ce qu'on collectionne, faits par des artisans quand c'est possible
+      add('amazon', `${w} card frame UV`, tr('Cadre anti-UV'), F('Pour une carte de {0}', forFav));
+      if (st.graded) add('amazon', `${w} graded card wall display`, tr('Support mural pour cartes gradées'), F('Pour tes {0} cartes gradées', st.graded));
+      add('amazon', `${w} card display stand`, tr('Présentoir de bureau'), tr('Pour la carte du moment'));
+      if (st.sealed) add('amazon', `${w} booster box display case LED`, tr('Vitrine éclairée'), F('Pour tes {0} produits scellés', st.sealed));
+    } else { // Coups de cœur : des objets à l'image de ce qu'on collectionne (Amazon, liens partenaires ; plus d'Etsy depuis le 14/12/2026, pas de partenariat)
       const who = fav ? `${fav} ${GAME === 'sport' ? w : u.w}` : w;
       if (GAME === 'sport') {
-        add('etsy', `${who} display frame`, F('Cadre {0}', forFav), tr('Fait par un artisan'));
-        add('etsy', `${w} card display case personalized`, tr('Vitrine personnalisée'), F('À tes couleurs : {0}', forFav));
-        add('etsy', `${w} graded slab stand`, tr('Support pour carte gradée'), F('Pour ta plus belle carte de {0}', u.label));
+        add('amazon', `${who} display frame`, F('Cadre {0}', forFav), tr('Pour tes plus belles cartes'));
+        add('amazon', `${w} card display case`, tr('Vitrine personnalisée'), F('À tes couleurs : {0}', forFav));
+        add('amazon', `${w} graded slab stand`, tr('Support pour carte gradée'), F('Pour ta plus belle carte de {0}', u.label));
       } else {
-        add('etsy', `${who} card frame`, F('Cadre illustré {0}', forFav), tr('Fait par un artisan'));
+        add('amazon', `${who} card frame`, F('Cadre illustré {0}', forFav), tr('Pour ta plus belle carte'));
         add('amazon', `${who} card sleeves`, F('Pochettes illustrées {0}', forFav), tr('Pour tes plus belles cartes'));
-        add('etsy', `${who} playmat`, F('Tapis illustré {0}', forFav), tr(u.player ? 'Pour jouer' : 'Pour poser tes cartes'));
-        if (u.player) add('etsy', `${w} deck box handmade`, tr('Deck box d’artisan'), tr('En bois ou en cuir'));
+        add('amazon', `${who} playmat`, F('Tapis illustré {0}', forFav), tr(u.player ? 'Pour jouer' : 'Pour poser tes cartes'));
+        if (u.player) add('amazon', `${who} deck box`, tr('Deck box'), tr('Pour emporter ton deck'));
         if (PKM && fav) add('amazon', 'funko pop ' + fav, F('Figurine {0}', fav), tr('Pour ton étagère'));
       }
     }
@@ -355,7 +354,7 @@
   /* ---------- Objets à l'image de la carte (onglet « Objets » de la fiche, 29/11/2026) ----------
      Demande de Jérémie : seulement quand des objets à l'image du Pokémon existent vraiment, rien de générique,
      pour que l'appli ne ressemble pas à un site de vente. Liste tenue à la main (gammes officielles connues :
-     classeurs et tapis Ultra PRO, pochettes Pokémon Center, figurines Funko) ; CallIt! ne lit rien sur Amazon ni Etsy.
+     classeurs et tapis Ultra PRO, pochettes Pokémon Center, figurines Funko) ; CallIt! ne lit rien sur Amazon.
      Lettres : c = classeur, p = pochettes, t = tapis de jeu, f = figurine. Le nom anglais sert aux recherches. */
   const OBJETS = {
     1: ['Bulbasaur', 'f'], 4: ['Charmander', 'f'], 6: ['Charizard', 'cptf'], 7: ['Squirtle', 'f'], 25: ['Pikachu', 'cptf'],

@@ -305,7 +305,7 @@
      Tout est calculé et gardé sur le téléphone (rien n'est envoyé) ; GoatCounter compte seulement, sans nom, les vues,
      gestes et départs par sorte (social-pour/…) pour régler les réglages de départ. */
   const catPost = p => 'q:' + (p.kind === 'salle' ? 'salle' : qDe(p));
-  const PCATS = ['q:grader', 'q:prix', 'q:etat', 'q:histoire', 'q:montrer', 'q:salle', 'd:erreur', 'd:cameo', 'd:artiste', 'd:sortie'];
+  const PCATS = ['q:grader', 'q:prix', 'q:etat', 'q:histoire', 'q:montrer', 'q:salle', 'd:erreur', 'd:cameo', 'd:artiste', 'd:sortie', 'd:ensemble'];
   function poidsPour() {
     const st = load('slPour', {}), w = {};
     const taux = k => { const x = st[k] || {}; return ((x.c || 0) + (x.t || 0) * 0.5 + 1) / ((x.v || 0) + (x.d || 0) * 2 + 4); };
@@ -340,7 +340,7 @@
     return ordresVus.get(k);
   }
   function ordreCalcule(k) {
-    const w = poidsPour(), S = ['erreur', 'cameo', 'artiste', 'sortie'];
+    const w = poidsPour(), S = ['erreur', 'cameo', 'artiste', 'sortie'].concat(k % 2 ? [] : ['ensemble']); // cartes qui se suivent : une page sur deux (« de temps en temps »)
     const garde = S.filter(s => w['d:' + s] >= 0.8 || k % 2 === 0).sort((a, b) => w['d:' + b] - w['d:' + a] || (k % 2 ? -1 : 1));
     return garde.concat(garde.filter(s => w['d:' + s] >= 1.6).map(s => s + '+'));
   }

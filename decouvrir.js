@@ -303,7 +303,20 @@
       bouton: 'Me prévenir', href: '#/sorties', part: [location.origin + location.pathname + '#/sorties', nom] });
   }
 
-  const FICHES = { erreur: ficheErreur, cameo: ficheCameo, artiste: ficheArtiste, sortie: ficheSortie };
+  // Cartes qui se suivent (ensembles.js, 15/12/2026) : un groupe officiel posé comme sur une page de classeur
+  function ficheEnsemble(k = 0) {
+    const E = window.CallItEnsembles; if (!E) return '';
+    const f = E.fiche(k, () => redessiner()); if (!f) return '';
+    const { c, mur, n, a, g, sets } = f;
+    const p = a ? F('Tu en as {0} sur {1}.', a, n) : g.t === 'h' ? tr('Posées dans cet ordre, elles racontent une histoire.') : tr('Posées dans cet ordre, leurs dessins se raccordent.');
+    return fiche({ c: null, mur, sorte: g.t === 'h' ? 'Une histoire' : 'Ces cartes se suivent', droite: sets.length === 1 ? setName(sets[0]) : F('{0} sets', sets.length),
+      titre: esc(F(g.t === 'h' ? 'Ces {0} cartes racontent une histoire' : 'Ces {0} cartes se suivent', n)),
+      corps: `<p class="dc-p">${esc(p)}${g.a ? ' ' + esc(F('Illustrées par {0}.', g.a)) : ''}</p>`,
+      src: `${esc(tr('Source :'))} <a href="https://bulbapedia.bulbagarden.net/wiki/${g.t === 'h' ? 'Narrative_illustration' : 'Combined_illustration'}" target="_blank" rel="noopener">Bulbapedia</a>`,
+      bouton: 'Voir les cartes', href: '#/carte/' + encodeURIComponent(c.key), part: [urlCarte(c), F('Ces {0} cartes se suivent', n)] });
+  }
+
+  const FICHES = { erreur: ficheErreur, cameo: ficheCameo, artiste: ficheArtiste, sortie: ficheSortie, ensemble: ficheEnsemble };
   // opts.ordre(k) (fil « Pour toi » de social.js) : les sortes de la page k dans l'ordre des goûts ; « sorte+ » = une 2e fiche
   // de cette sorte, tirée plus loin. Chaque fiche porte sa sorte (data-sorte) pour apprendre ce qu'on regarde.
   function html(redraw, opts) {
@@ -322,7 +335,7 @@
     // tirée autrement (autre erreur, autre caméo, autre illustrateur, sortie suivante) ; les doublons du jour sont écartés
     const vus = new Set(), fiches = [];
     for (let k = 0; k < pages; k++) {
-      const pg = [ficheErreur(k), ficheCameo(k), ficheArtiste(k), ficheSortie(k)].filter(Boolean);
+      const pg = [ficheErreur(k), ficheCameo(k), ficheArtiste(k), ficheSortie(k), k % 2 ? '' : ficheEnsemble(k / 2)].filter(Boolean);
       for (const h of (k % 2 ? pg.reverse() : pg)) { const cle = h.slice(0, 400); if (!vus.has(cle)) { vus.add(cle); fiches.push(h); } }
     }
     setTimeout(suivre, 0);
