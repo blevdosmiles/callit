@@ -57,7 +57,7 @@
         l.forEach(x => FICHES.set(String(x.id), x));
         LISTE = l; listeJeu = GAME; listeT = Date.now();
       })
-      .catch(() => { listeErr = true; if (!LISTE) LISTE = []; })
+      .catch(() => { listeErr = true; if (!LISTE) LISTE = []; listeJeu = GAME; listeT = Date.now() - 45000; }) // réessai dans 15 s, jamais en boucle
       .finally(() => { enCours = false; if (ici()) render(); });
   }
   let miensLus = '', MIENS = [];
