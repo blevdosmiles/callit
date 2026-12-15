@@ -1170,6 +1170,25 @@
       r.readAsDataURL(file);
     });
   }
+  /* Contours retrouvés grâce à l'image de la carte reconnue (contour-ref.js, 15/12/2026) : quand les bords n'ont pas suffi,
+     on cherche le dessin de la carte dans la photo. Le cadre est posé sur les 4 coins trouvés (orientation comprise : carte
+     couchée ou à l'envers, elle revient debout) ; le calage reste à valider par la personne. Renvoie true si le cadre a bougé. */
+  async function parReference(url) {
+    const img = RD.img, src = RD.src; if (!img || !url || !window.CallItContourRef) return false;
+    let ref = null; try { ref = await new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = url; }); } catch (e) { return false; }
+    if (RD.img !== img || RD.src !== src) return false; // une autre photo entre-temps
+    let r = null; try { r = window.CallItContourRef.trouver(img, ref); } catch (e) { r = null; }
+    const W = img.naturalWidth, H = img.naturalHeight;
+    if (!r || !formeCarte(r.q, W, H) || RD.img !== img) return false;
+    push('c'); frameFromQuad(r.q); refineSnap(r.q);
+    RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); RD.auto = true; RD.main = false; RD.parRef = src;
+    const coupee = RD.q.some(([x, y]) => x < -0.015 || y < -0.015 || x > 1.015 || y > 1.015);
+    RD.soucis = (RD.soucis || []).filter(o => o.c !== 'Carte pas repérée' && o.c !== 'Carte coupée');
+    if (coupee) RD.soucis.unshift({ c: 'Carte coupée', l: 'Carte coupée : prends-la en entier dans la photo' });
+    RD.soucisDe = src;
+    if (RD.open) { render(); saveSoon(); return true; }
+    await new Promise(fin => apply(true, fin)); return true;
+  }
   // Mettre la carte à l'endroit : le cadre tourne d'un demi-tour et la carte est redressée à nouveau
   function retourner(fin) {
     if (!RD.src || !RD.img) return false;
@@ -1182,6 +1201,6 @@
   const recaler = () => { if (!RD.src) return false; RD.back = !!CTR.img; RD.qBack = RD.q && RD.q.map(p => p.slice()); RD.open = true; return true; };
   // Contour retenu d'une face (photo d'origine + 4 coins de 0 à 1), pour le dessiner sur la vignette du Scanner (11/12/2026)
   const contour = f => { const o = f === CTR.side ? (RD.src && RD.img ? { src: RD.src, q: RD.q, w: RD.img.naturalWidth, h: RD.img.naturalHeight } : null) : RDF[f]; return o && o.q && o.w ? { src: o.src, q: o.q, w: o.w, h: o.h } : null; };
-  Object.assign(window.CallItRedresse, { contour, cadre: () => RD.img && frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), chargerAuto, recaler, retourner, ouvert: () => !!(RD.open && RD.src), vientDeValider: () => { const v = !!RD.valide; RD.valide = false; return v; }, fermer: () => { RD.open = false; } });
+  Object.assign(window.CallItRedresse, { contour, parReference, cadre: () => RD.img && frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), chargerAuto, recaler, retourner, ouvert: () => !!(RD.open && RD.src), vientDeValider: () => { const v = !!RD.valide; RD.valide = false; return v; }, fermer: () => { RD.open = false; } });
   window.addEventListener('pagehide', () => { if (route() === 'centrage') save(); });
 })();
