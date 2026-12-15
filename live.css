@@ -187,9 +187,19 @@
 .lv-cmbtn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink); }
 .lv-cmwhat { font-weight: 500; color: var(--muted); font-size: var(--t-s); }
 .lv-langs .lv-flag { width: 18px; height: 12px; }
-.lv-filters { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 4px 0 10px; }
-.lv-fsel { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-.lv-fsel select { height: var(--h-m); max-width: 260px; padding: 0 30px 0 12px; border-radius: var(--r-s); border: 1px solid var(--line); background-color: var(--soft); color: var(--ink); font: inherit; font-size: var(--t-s); }
+.lv-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 10px; min-width: 0; }
+.lv-fsel { display: flex; min-width: 0; }
+.lv-fy { flex: none; } .lv-fy select { width: auto; min-width: 104px; } .lv-fs { flex: 1 1 170px; max-width: 340px; }
+@media (max-width: 699px) { .lv-fs { max-width: none; } }
+.lv-fsel select, .lv-fp { height: 36px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); background-color: transparent; color: var(--ink); font: inherit; font-size: 14px; white-space: nowrap; }
+.lv-fsel { position: relative; }
+.lv-fsel select { appearance: none; -webkit-appearance: none; background-image: none; width: 100%; min-width: 0; padding: 0 34px 0 14px; text-overflow: ellipsis; overflow: hidden; cursor: pointer; }
+.lv-fsel select::-ms-expand { display: none; }
+.lv-fsel::after { content: ''; position: absolute; right: 15px; top: 50%; width: 6px; height: 6px; border-right: 1.6px solid var(--muted); border-bottom: 1.6px solid var(--muted); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+.lv-fsel select:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
+.lv-fp { flex: none; padding: 0 14px; cursor: pointer; font-weight: 500; }
+.lv-fp.on { background: var(--gain); border-color: var(--gain); color: #0b1a12; font-weight: 600; }
+.lv-fp:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
 .lv-ed1 { width: 22px; height: 22px; flex: none; display: block; }
 .lv-ed1chip { padding: 0 8px; display: inline-flex; align-items: center; }
 .lv-ed1chip .lv-ed1 { width: 30px; height: 30px; }
