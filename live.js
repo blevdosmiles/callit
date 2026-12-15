@@ -992,11 +992,11 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
   const iaSeen = j => ({ set: S2(j.set), promo: j.promo === true, edition1: j.edition1 === true });
   // Un appel à Claude avec l'image de la zone lue ; renvoie le JSON de la réponse
   let fmtOff = false; // l'API a refusé un format imposé une fois : on n'en envoie plus de toute la session
-  async function askClaude(key, prompt, maxTokens, dataUrl, extra, schema) {
+  async function askClaude(key, prompt, maxTokens, dataUrl, extra, schema, avant) {
     const data = (dataUrl || colorShot(true)).split(',')[1];
     const body = fmt => ({
       model: iaModel(), max_tokens: maxTokens * 4, output_config: Object.assign({ effort: iaEffort() }, fmt ? { format: { type: 'json_schema', schema } } : {}),
-      messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } }, ...(extra || []), { type: 'text', text: prompt }] }],
+      messages: [{ role: 'user', content: [...(avant ? [{ type: 'text', text: avant }] : []), { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } }, ...(extra || []), { type: 'text', text: prompt }] }],
     });
     let res;
     const useFmt = !!schema && !fmtOff;
@@ -1374,7 +1374,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     else if ((ta === 'legere' && !tacheDouteuse(j)) || ta === 'nette') t(side === 'verso' ? (ta === 'nette' ? 4 : 7) : 3, 'taches');
     // Coins ET bords abîmés sur la même face (06/12/2026, Mew de Francesco : 4 coins blanchis et des bords blancs partout, 5 donné,
     // Jérémie : « j'aurais dit 4 ») : un cran de moins, PSA juge la carte dans son ensemble.
-    const cc = PSA_PLAF.coins_niveau[S2(j && j.coins_niveau)] || 10, cb = PSA_PLAF.bords_niveau[S2(j && j.bords_niveau)] || 10;
+    const cc = vote('coins_niveau') != null ? vote('coins_niveau') : PSA_PLAF.coins_niveau[S2(j && j.coins_niveau)] || 10, cb = vote('bords_niveau') != null ? vote('bords_niveau') : PSA_PLAF.bords_niveau[S2(j && j.bords_niveau)] || 10;
     if (cc <= 5 && cb <= 5) t(Math.max(1, Math.min(cc, cb) - 1), cc <= cb ? 'coins_niveau' : 'bords_niveau');
     return { cap, k };
   }
@@ -1539,7 +1539,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     const u = c => c.toDataURL('image/jpeg', surface.length > 4 ? 0.88 : 0.92), bloc = (txt, c) => [{ type: 'text', text: txt }, jpegBlock(u(c))];
     return {
       url: u(fit(card, 1568)), box: [x / W0 * 100, y / H0 * 100, w / W0 * 100, h / H0 * 100],
-      extra: [{ type: 'text', text: 'L’image ci-dessus est la carte entière.' }, ...bloc('Planche des 4 coins, agrandis :', coins), ...bloc('Planche des bords gauche et droit, agrandis, en 4 moitiés :', bv), ...bloc('Planche des bords du haut et du bas, agrandis :', bh),
+      extra: [...bloc('Planche des 4 coins, agrandis :', coins), ...bloc('Planche des bords gauche et droit, agrandis, en 4 moitiés :', bv), ...bloc('Planche des bords du haut et du bas, agrandis :', bh),
         ...surface.flatMap(b => bloc(b.t, b.c))],
       nb: surface.length,
     };
@@ -1550,12 +1550,25 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     const v = Object.values(o || {}).map(x => M[S2(x)]).filter(Boolean); if (!v.length) return 10;
     const m = Math.min(...v); return m >= 10 ? 10 : Math.max(1, m - (m >= 8 && v.filter(x => x < 10).length >= 3 ? 1 : 0));
   }
+  /* Bords : pas de saut de 4 points pour un seul mot (15/12/2026, verso du Mew de Francesco lu 6 fois : toujours les 4 coins
+     blanchis et des points blancs nets sur 4 morceaux, mais le bord du haut dit « points nets » ou « usure » selon la lecture,
+     donc 7 ou 3). Règles fixes : du blanc continu sur un seul morceau = 4 (3 dès deux morceaux) ; des points nets ou pire sur
+     3 morceaux ou plus = 5 au plus ; et, avec des bords à 5 ou moins, les 4 coins tous touchés coûtent 1 point de plus.
+     Ce Mew sort alors 3 ou 4 (Jérémie : « j'aurais dit 4 », puis « 3 c'est très bien »). */
+  function zonesBords(z) {
+    const v = Object.values(z.bords || {}).map(x => Z_BORDS[S2(x)]).filter(Boolean); let cb = zonesGroupe(z.bords, Z_BORDS);
+    if (cb === 3 && v.filter(x => x <= 3).length === 1) cb = 4;
+    if (v.filter(x => x <= 7).length >= 3) cb = Math.min(cb, 5);
+    const c = Object.values(z.coins || {}).map(x => Z_COINS[S2(x)]).filter(Boolean);
+    if (cb <= 5 && c.length === 4 && c.every(x => x <= 8)) cb = Math.max(1, cb - 1);
+    return cb;
+  }
   // Les codes des zones deviennent la lecture habituelle de la face (niveaux, plafonds, notes, textes, repères), par des règles fixes
   function zonesVersJ(z, side, box) {
     if (!z || typeof z !== 'object' || !z.coins || typeof z.coins !== 'object' || !z.bords || typeof z.bords !== 'object') return null;
     if (z.visible === false) return { visible: false };
     const li = Math.max(0, Z_LG.indexOf(typeof UI === 'string' ? UI : 'fr')), [bx, by, bw, bh] = box, maj = s => s.charAt(0).toUpperCase() + s.slice(1);
-    const cc = zonesGroupe(z.coins, Z_COINS), cb = zonesGroupe(z.bords, Z_BORDS), pl = ['leger', 'net', 'plusieurs'].includes(S2(z.plis)) ? S2(z.plis) : 'aucun';
+    const cc = zonesGroupe(z.coins, Z_COINS), cb = zonesBords(z), pl = ['leger', 'net', 'plusieurs'].includes(S2(z.plis)) ? S2(z.plis) : 'aucun';
     const ray = S2(z.rayures), us = S2(z.usure), ta = S2(z.taches), poil = z.poil === true;
     const cs = Math.min({ une: 6, plusieurs: 5, eraflures: 4 }[ray] || 10, { legere: 7, nette: 5 }[us] || 10);
     const niv = (cap, t) => t.find(([c]) => cap >= c)[1];
@@ -1568,6 +1581,8 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     };
     // Les plafonds exacts (9 pour un seul point blanc : la grille des niveaux n'a pas de 9), lus par psaCap tant que le niveau n'a pas été corrigé
     j.plaf_vote = { caps: { coins_niveau: cc, bords_niveau: cb, surface_niveau: cs }, lab: { coins_niveau: j.coins_niveau, bords_niveau: j.bords_niveau, surface_niveau: j.surface_niveau } };
+    // Tache pâle au recto : 5 au plus, pas 3 (le recto du même Mew sortait 7, 7 puis 3 pour une « tache légère » lue une fois sur 3) ; une tache nette reste à 3
+    if (ta === 'legere' && side !== 'verso') { j.plaf_vote.caps.taches = 5; j.plaf_vote.lab.taches = 'legere'; }
     const cap = psaCap(j, side).cap; j.psa = [Math.max(1, cap - 1), cap];
     const n5 = c => c >= 10 ? 5 : c >= 8 ? 4 : c >= 6 ? 3 : c >= 4 ? 2 : 1;
     j.notes = { coins: n5(cc), bords: n5(cb), surface: Math.min(n5(cs), pl !== 'aucun' ? 2 : 5, j.taches !== 'aucune' ? (side === 'verso' && ta === 'legere' ? 3 : 2) : 5) };
@@ -1579,7 +1594,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     Object.entries(z.bords).forEach(([k, v]) => { v = S2(v); if (!Z_OU[k]) return; if (v === 'cache') caches.push(['bords', k]); else if (Z_BORDS[v] && v !== 'net') vus.push(['bords', Z_BORDS[v], k, v]); });
     const surf = []; // [plafond, code]
     if (pl !== 'aucun') surf.push([{ leger: 4, net: 3, plusieurs: 2 }[pl], 'pli_' + pl]);
-    if (j.taches !== 'aucune') surf.push([side === 'verso' ? (ta === 'nette' ? 4 : 7) : 3, 'tache_' + ta]);
+    if (j.taches !== 'aucune') surf.push([side === 'verso' ? (ta === 'nette' ? 4 : 7) : ta === 'nette' ? 3 : 5, 'tache_' + ta]);
     if ({ une: 1, plusieurs: 1, eraflures: 1 }[ray]) surf.push([{ une: 6, plusieurs: 5, eraflures: 4 }[ray], 'ray_' + ray]);
     if (us === 'legere' || us === 'nette') surf.push([us === 'nette' ? 5 : 7, 'usure_' + us]);
     surf.sort((a, b) => a[0] - b[0]);
@@ -1606,9 +1621,12 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
       .sort((a, b) => a.cap - b.cap).slice(0, 8).map(({ cap: _c, ...r }) => r);
     return j;
   }
+  /* Chaque image est annoncée AVANT d'être montrée, la carte entière comprise (15/12/2026, mesuré en ligne après la mise en
+     service : avec la carte entière envoyée d'abord puis nommée après, le pli léger du Gengar n'était plus vu, 0 fois sur 3 ;
+     nommée avant, 6 fois sur 6, sans faux pli sur les 6 autres photos). */
   // La face lue par zones : null si la réponse n'a pas la forme attendue (la lecture habituelle prend alors le relais)
   async function zonesLire(im, L, side, carte) {
-    const p = zonesPlanches(im, L), z = await askClaude(iaAuth(), ZONES_PROMPT(side, p.nb) + (carte ? '\n' + carte : ''), 1024, p.url, p.extra);
+    const p = zonesPlanches(im, L), z = await askClaude(iaAuth(), ZONES_PROMPT(side, p.nb) + (carte ? '\n' + carte : ''), 1024, p.url, p.extra, null, 'La carte entière :');
     return zonesVersJ(z, side, p.box);
   }
   // Gros plans des 4 coins (carte trouvée et remise droite sur l'appareil, en pleine résolution) : l'IA voit les petits plis
@@ -1797,7 +1815,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
      (28/11/2026). Des contours déplacés de plus de 1,5 % (carte mal trouvée, corrigée) relancent la lecture. La langue n'entre
      pas dans la clé : les constats courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de
      l'analyse : les anciennes réponses ne reviennent plus. */
-  const LU_V = '2026-12-15-zones2', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
+  const LU_V = '2026-12-15-zones3', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
   async function cleLu(url, side, carte) {
     try {
       if (typeof url !== 'string' || !url.startsWith('data:') || !window.crypto || !crypto.subtle) return null;

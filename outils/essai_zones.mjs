@@ -38,7 +38,7 @@ await page.route('https://api.anthropic.com/**', async r => {
   const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'content-type': 'application/json' };
   if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
   const b = JSON.parse(r.request().postData() || '{}'), c = b.messages[0].content, txt = c.filter(x => x.type === 'text').map(x => x.text).join('\n'), zones = txt.includes('UN des codes donnés');
-  appels.push({ sorte: zones ? 'zones' : txt.includes('Tu es un correcteur PSA : juge') ? 'face' : 'autre', modele: b.model, images: c.filter(x => x.type === 'image').length, finition: txt.includes('FINITION-ESSAI') });
+  appels.push({ debut: c[0].type === 'text' && c[0].text === 'La carte entière :' && c[1].type === 'image', sorte: zones ? 'zones' : txt.includes('Tu es un correcteur PSA : juge') ? 'face' : 'autre', modele: b.model, images: c.filter(x => x.type === 'image').length, finition: txt.includes('FINITION-ESSAI') });
   const j = zones ? reponse : { visible: true, plis: 'aucun', taches: 'aucune', coins_niveau: 'parfaits', bords_niveau: 'parfaits', surface_niveau: 'parfaite', coins: 'x', bords: 'x', surface: 'x', defauts: [], caches: [], fiabilite: 'bonne', etat: 'NM', psa: [9, 10], notes: { coins: 5, bords: 5, surface: 5 }, zones: [], courts: {} };
   return r.fulfill({ status: 200, headers: h, body: JSON.stringify({ id: 'msg_essai', type: 'message', role: 'assistant', model: b.model, content: [{ type: 'text', text: JSON.stringify(j) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } }) });
 });
@@ -54,7 +54,10 @@ const res = await page.evaluate(({ VRAIES, N, B }) => {
     ['1 coin « pointe » : 9', cap(Z({ coins: { ...N, hg: 'pointe' } })) === 9],
     ['3 coins « pointe » : 8', cap(Z({ coins: { hg: 'pointe', hd: 'pointe', bg: 'pointe', bd: 'net' } })) === 8],
     ['1 coin blanchi : 8 ; 3 coins blanchis : 7', cap(Z({ coins: { ...N, bd: 'blanchi' } })) === 8 && cap(Z({ coins: { hg: 'blanchi', hd: 'blanchi', bg: 'blanchi', bd: 'net' } })) === 7],
-    ['coin arrondi : 4 ; bord usé : 3 ; les deux : 2 (coins et bords abîmés ensemble)', cap(Z({ coins: { ...N, hg: 'arrondi' } })) === 4 && cap(Z({ bords: { ...B, haut: 'usure' } })) === 3 && cap(Z({ coins: { ...N, hg: 'arrondi' }, bords: { ...B, haut: 'usure' } })) === 2],
+    ['coin arrondi : 4 ; blanc continu sur un morceau de bord : 4, sur deux : 3 ; coin arrondi et bord usé ensemble : 3', cap(Z({ coins: { ...N, hg: 'arrondi' } })) === 4 && cap(Z({ bords: { ...B, haut: 'usure' } })) === 4 && cap(Z({ bords: { ...B, haut: 'usure', bas: 'usure' } })) === 3 && cap(Z({ coins: { ...N, hg: 'arrondi' }, bords: { ...B, haut: 'usure' } })) === 3],
+    ['verso du Mew de Francesco, ses deux lectures : 3 (bord du haut « usure ») et 4 (« points nets »), plus 3 et 7', cap(Z({ coins: { hg: 'blanchi', hd: 'blanchi', bg: 'blanchi', bd: 'blanchi' }, bords: { gauche_haut: 'points_nets', gauche_bas: 'points', droit_haut: 'points_nets', droit_bas: 'points', haut: 'usure', bas: 'points_nets' }, usure: 'legere' }), 'verso') === 3 && cap(Z({ coins: { hg: 'blanchi', hd: 'blanchi', bg: 'blanchi', bd: 'blanchi' }, bords: { gauche_haut: 'points_nets', gauche_bas: 'points', droit_haut: 'points_nets', droit_bas: 'points', haut: 'points_nets', bas: 'points_nets' }, usure: 'legere' }), 'verso') === 4],
+    ['points nets sur 2 morceaux seulement : 7 ; sur 3 : 5', cap(Z({ bords: { ...B, haut: 'points_nets', bas: 'points_nets' } })) === 7 && cap(Z({ bords: { ...B, haut: 'points_nets', bas: 'points_nets', droit_bas: 'points_nets' } })) === 5],
+    ['tache pâle au recto : 5 ; au verso : 7', cap(Z({ taches: 'legere' })) === 5 && cap(Z({ taches: 'legere' }), 'verso') === 7],
     ['une rayure : 6 ; plusieurs : 5 ; usure légère : 7', cap(Z({ rayures: 'une' })) === 6 && cap(Z({ rayures: 'plusieurs' })) === 5 && cap(Z({ usure: 'legere' })) === 7],
     ['pli léger 4, net 3, plusieurs 2', cap(Z({ plis: 'leger' })) === 4 && cap(Z({ plis: 'net' })) === 3 && cap(Z({ plis: 'plusieurs' })) === 2],
     ['tache nette : 3 au recto, 4 au verso', cap(Z({ taches: 'nette' })) === 3 && cap(Z({ taches: 'nette' }), 'verso') === 4],
@@ -77,7 +80,7 @@ const bout = await page.evaluate(async () => {
   const r = await CallItIA.bords(url, 'recto', L, { carte: 'FINITION-ESSAI' }); return r.err ? { err: r.err } : { psa: r.j.psa, cap: r.j.plafond && r.j.plafond.cap, k: r.j.plafond && r.j.plafond.k, coins: r.j.coins, zones: r.j.zones.length, x: r.j.zones[0] && Math.round(r.j.zones[0].x) };
 });
 const a1 = appels.splice(0);
-res.cas.push(['Précis : 1 seule demande, par zones, 6 images, finition de la carte jointe, pas de tri des traits (' + JSON.stringify(a1) + ')', a1.length === 1 && a1[0].sorte === 'zones' && a1[0].modele === 'claude-sonnet-5-5' && a1[0].images === 6 && a1[0].finition]);
+res.cas.push(['Précis : 1 seule demande, par zones, 6 images dont la carte entière annoncée avant, finition de la carte jointe, pas de tri des traits (' + JSON.stringify(a1) + ')', a1.length === 1 && a1[0].sorte === 'zones' && a1[0].modele === 'claude-sonnet-5-5' && a1[0].images === 6 && a1[0].finition && a1[0].debut]);
 res.cas.push(['Précis : coin haut droit blanchi → 7-8, limité par les coins, repère en haut à droite (' + JSON.stringify(bout) + ')', !!bout.psa && bout.psa.join('-') === '7-8' && bout.cap === 8 && bout.k === 'coins_niveau' && bout.zones === 1 && bout.x > 90]);
 reponse = { n_importe: 'quoi' };
 const bout2 = await page.evaluate(async () => {
