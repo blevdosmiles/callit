@@ -1,0 +1,27 @@
+/* CallIt! · Cartes qui se suivent (ensembles.js) : bloc « Va avec » de la fiche, fiche de Découvrir */
+.ens { display: flex; flex-direction: column; gap: 12px; }
+.ens-g { display: flex; flex-direction: column; gap: 4px; width: 100%; max-width: calc(var(--co) * 96px); margin: 0 auto; }
+.ens-info { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ens-info .btn { flex: none; white-space: nowrap; }
+.ens-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+@media (min-width: 700px) {
+  .ens { flex-direction: row; align-items: flex-start; gap: 24px; width: fit-content; max-width: 100%; padding: 16px 20px; }
+  .ens-w { display: inline-block; vertical-align: top; }
+  .ens-g { margin: 0; flex: none; width: calc(var(--co) * 112px); max-width: 60vw; }
+  .ens-info { width: 220px; }
+  .ens-info { flex-direction: column; align-items: flex-start; }
+}
+.ens-r { display: flex; justify-content: center; gap: 4px; }
+.ens-c { flex: 0 0 calc((100% - (var(--co) - 1) * 4px) / var(--co)); display: block; border-radius: 6px; text-decoration: none; }
+.ens-c .cimg, body[data-face="galerie"] .ens-c .cimg { padding: 0; border-radius: 6px; }
+.ens-c .cimg img { border-radius: 6px; }
+.ens-c.pale .cimg { opacity: .32; filter: grayscale(.7); }
+.ens-c.ici { outline: 2px solid var(--gain); outline-offset: 2px; }
+.ens-w + .ens-w { margin-top: 10px; }
+
+/* Découvrir : le groupe entier sur la nébuleuse, cartes serrées comme sur une page de classeur */
+.dc-ens-g { display: flex; flex-direction: column; gap: 3px; width: min(100%, calc(var(--co) * 96px)); }
+.dc-ens-g .ens-r { gap: 3px; }
+.dc-scene .dc-mur.dc-ens .cimg, .dc-mur.dc-ens .cimg { width: auto; flex: 0 0 calc((100% - (var(--co) - 1) * 3px) / var(--co)); border-radius: 4px; box-shadow: 0 8px 14px -8px rgba(0, 0, 0, .5); padding: 0; }
+.dc-mur.dc-ens .cimg img { border-radius: 4px; }
+@media (min-width: 700px) { .dc-ens-g { width: min(100%, calc(var(--co) * 118px)); } }

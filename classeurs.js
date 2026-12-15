@@ -464,10 +464,22 @@
     const ded = pagesDediees(cl.id)[p];
     const ps = ideesMesCartes(cl, cs, p, par).map(o => ({ ...o, cartes: o.mes.map(m => m.x.c), its: o.mes.map(m => m.x.it) }));
     if (ps.length < 3 && libres.length) { const pageCs = cs.slice(p0, p0 + par); for (const o of pistes(pageCs.some(Boolean) ? pageCs : cs, cl.cartes, Math.min(4, libres.length))) ps.push({ ...o, trouver: true }); }
+    // Cartes officielles qui se suivent (ensembles.js) : le groupe posé dans son ordre, les cartes qui manquent à trouver
+    const ENS = window.CallItEnsembles;
+    if (ENS && PKM) {
+      await ENS.charger();
+      const cleDe = id => id.startsWith('k:') ? id.slice(2) : ((collection.find(it => String(it.id) === id) || {}).key);
+      const clesCl = cl.cartes.filter(id => id !== '-').map(cleDe).filter(Boolean);
+      const mes = new Set(collection.map(it => it.key));
+      const o = ENS.idees(clesCl, co, ra).find(x => !x.places.every(q => { const id = cl.cartes[p0 + q.place]; return id && id !== '-' && cleDe(id) === q.key; }));
+      if (o) ps.unshift({ ens: o, f: 1, titre: T(o.g.t === 'h' ? 'Une page qui raconte une histoire' : 'Compléter le panorama'),
+        pq: o.a >= o.n ? T('Tu as les {0} cartes : elles seront posées dans l’ordre.', o.n) : T('Tu en as {0} sur {1}. Les autres seront à trouver, à leur place.', o.a, o.n),
+        cartes: o.g.cles.map(k => BYKEY.get(k)).filter(Boolean), pales: new Set(o.g.cles.filter(k => !mes.has(k))) });
+    }
     ps.splice(3);
     const d = document.createElement('dialog'); d.className = 'sheet';
     const lib = ded ? T('Page « {0} »', ded) : libres.length ? T(libres.length === 1 ? '1 case libre' : '{0} cases libres', libres.length) : T('Avec tes cartes');
-    const vignettes = o => o.cartes.slice(0, 4).map((c, k) => `<span class="mc-id-c${o.trouver ? ' pale' : ''}" title="${esc(cardName(c))}">${cimg(c, o.its ? { it: o.its[k] } : {})}</span>`).join('') + (o.cartes.length > 4 ? `<span class="mc-id-plus small">+${o.cartes.length - 4}</span>` : '');
+    const vignettes = o => o.cartes.slice(0, 4).map((c, k) => `<span class="mc-id-c${o.trouver || (o.pales && o.pales.has(c.key)) ? ' pale' : ''}" title="${esc(cardName(c))}">${cimg(c, o.its ? { it: o.its[k] } : {})}</span>`).join('') + (o.cartes.length > 4 ? `<span class="mc-id-plus small">+${o.cartes.length - 4}</span>` : '');
     d.innerHTML = `<form class="sheet-in mc-idees" method="dialog"><div class="mc-id-h"><b>${esc(T(ps.length > 1 ? '{0} idées pour cette page' : 'Une idée pour cette page', ps.length))}</b><span class="small">${esc(lib)}${ded ? ` · <button class="mc-lien" value="liberer">${esc(T('Libérer la page'))}</button>` : ''}</span></div>
       ${ps.length ? ps.map((o, k) => `<div class="mc-idee"><b>${esc(o.titre)}</b><span class="small">${esc(o.pq)}</span><div class="mc-id-r">${vignettes(o)}<span class="mc-id-sp"></span><button class="btn${k ? '' : ' primary'}" value="${k}">${esc(T(o.trouver ? 'Ajouter' : 'Ranger ici'))}</button></div></div>`).join('')
         : `<p class="small">${esc(T('Pas d’idée nette pour cette page. Choisis toi-même dans « Modifier ».'))}</p>`}
@@ -479,6 +491,31 @@
       if (v === 'liberer') { garderPage(cl.id, p, null); toast(T('Page libérée')); render(); return; }
       const o = ps[+v]; if (!o) return;
       const l = lire().liste, c2 = l.find(x => x.id === cl.id); if (!c2) return;
+      if (o.ens) { // le groupe à sa place sur la page ; les cartes déplacées vont dans les cases libres de la page, sinon à la fin
+        const idDe = id => id && id !== '-' ? (id.startsWith('k:') ? id.slice(2) : ((collection.find(it => String(it.id) === id) || {}).key)) : null;
+        while (c2.cartes.length < p0 + par) c2.cartes.push('-');
+        const veut = new Map(o.ens.places.map(q => [p0 + q.place, q.key])), cles = new Set(veut.values()), pris = new Map(), parties = [];
+        let env = false, k = 0;
+        // 1. les cartes du groupe déjà dans le classeur (hors autres pages dédiées) sont retirées de leur case (elles vont à leur place)
+        const dd = pagesDediees(cl.id), ailleurs = x => Math.floor(x / par) !== p && dd[Math.floor(x / par)] != null; // règle : on ne prend rien sur une autre page dédiée
+        c2.cartes.forEach((id, x) => { const key = idDe(id); if (key && cles.has(key) && !pris.has(key) && !ailleurs(x)) { pris.set(key, id); c2.cartes[x] = '-'; } });
+        // 2. ce qui occupe les cases du groupe est mis de côté
+        for (const i of veut.keys()) if (c2.cartes[i] !== '-') { parties.push(c2.cartes[i]); c2.cartes[i] = '-'; }
+        // 3. chaque carte à sa place : celle du classeur, sinon un exemplaire libre, sinon à trouver (et dans Mes envies)
+        for (const [i, key] of veut) {
+          let id = pris.get(key);
+          if (!id || id.startsWith('k:')) { const it = exemplaireLibre(key, c2.cartes.concat(parties)); if (it) id = String(it.id); }
+          if (!id) { id = 'k:' + key; if (ajouterEnvie(key)) env = true; }
+          if (id.startsWith('k:')) k++;
+          c2.cartes[i] = id;
+        }
+        for (let i = p0; i < p0 + par && parties.length; i++) if (!veut.has(i) && c2.cartes[i] === '-') c2.cartes[i] = parties.shift();
+        c2.cartes.push(...parties);
+        while (c2.cartes.length && c2.cartes[c2.cartes.length - 1] === '-') c2.cartes.pop();
+        if (env) saveWish();
+        if (ecrire(l)) { garderPage(cl.id, p, T('Cartes qui se suivent')); render(); toast(k ? T(k > 1 ? 'Page faite : {0} cartes à trouver (aussi dans Mes envies)' : 'Page faite : 1 carte à trouver (aussi dans Mes envies)', k) : T('Page faite')); }
+        return;
+      }
       if (o.trouver) { // cartes à trouver : seulement dans les cases vides de cette page
         const trous = libres.slice(); let env = false, k = 0;
         for (const c of o.cartes) { const i = trous.shift(); if (i == null) break; const it = exemplaireLibre(c.key, c2.cartes), id = it ? String(it.id) : 'k:' + c.key;
