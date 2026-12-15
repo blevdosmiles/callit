@@ -2104,7 +2104,7 @@ const CTR_TYPES_DEF = { usure: 'Usure blanche', pli: 'Pli', ray: 'Rayure', tache
 const ctrTypeDef = z => CTR_TYPES_DEF[z.type] ? z.type : '';
 // Fond d'une vignette carrée de c px, centrée sur le défaut
 const ctrZoomBg = (z, c) => { const { hw, hh, cx, cy } = ctrZoomBox(z), w = c / (2 * hw), h = c / (2 * hh); return `background-image:url('${esc(ctrSrc(z.img))}');background-size:${w.toFixed(1)}px ${h.toFixed(1)}px;background-position:${(c / 2 - cx * w).toFixed(1)}px ${(c / 2 - cy * h).toFixed(1)}px`; };
-const ctrRond = z => ctrTypeDef(z) && !z.large ? `<i class="ctr-rond t-${z.type}"></i>` : '';
+const ctrRond = z => ctrTypeDef(z) && !z.large ? `<i class="ctr-rond t-${z.type}${z.cas ? ' g' : ''}"></i>` : '';
 function ctrZooms(zs) {
   if (!zs.length) return '';
   return `<div class="ctr-defs">${zs.map(z => { const ty = ctrTypeDef(z);
@@ -2121,7 +2121,7 @@ function ctrZoomView(i) {
     // la zone peut dépasser la photo (défaut sur un bord) : on ne dessine que la partie qui existe
     const x0 = (cx - hw) * W, y0 = (cy - hh) * H, ax = Math.max(0, x0), ay = Math.max(0, y0), bx = Math.min(W, x0 + sw), by = Math.min(H, y0 + sh);
     if (bx > ax && by > ay) g.drawImage(im, ax, ay, bx - ax, by - ay, (ax - x0) * k, (ay - y0) * k, (bx - ax) * k, (by - ay) * k);
-    if (ctrTypeDef(z) && !z.large) { const col = getComputedStyle(document.documentElement).getPropertyValue('--def-' + z.type).trim() || '#fff', r = cv.width * 0.25, lw = Math.max(3, cv.width / 140);
+    if (ctrTypeDef(z) && !z.large) { const col = getComputedStyle(document.documentElement).getPropertyValue('--def-' + z.type).trim() || '#fff', r = cv.width * (z.cas ? 0.4 : 0.25), lw = Math.max(3, cv.width / 140);
       g.beginPath(); g.arc(cv.width / 2, cv.height / 2, r, 0, 7); g.lineWidth = lw * 2.1; g.strokeStyle = 'rgba(255,255,255,.92)'; g.stroke(); g.lineWidth = lw; g.strokeStyle = col; if (z.type === 'doute') g.setLineDash([lw * 3, lw * 2]); g.stroke(); g.setLineDash([]); }
     const d = document.createElement('dialog'); d.className = 'ph-view ctr-zv';
     d.innerHTML = `<form method="dialog"><button class="ph-view-in" aria-label="${F('Fermer')}"></button>${row ? `<div class="ctr-zv-cap"><b>${F(row[1])} · ${ctrTypeDef(z) ? F(CTR_TYPES_DEF[z.type]) : F(row[3])}</b>${z.q || row[4] ? `<span>${esc(z.q || row[4])}</span>` : ''}</div>` : ''}</form>`;
@@ -2159,7 +2159,7 @@ function ctrZonesChoix(fs, txtFace, max) { // max : 2 gros plans par ligne sur l
   const all = [];
   fs.forEach(({ face, j, n }) => (j && j.visible !== false && Array.isArray(j.zones) ? j.zones : []).forEach(z => {
     const x = +(z || {}).x, y = +(z || {}).y;
-    if (z && ['coins', 'bords', 'surface'].includes(z.critere) && x >= 0 && x <= 100 && y >= 0 && y <= 100) all.push({ k: z.critere, face, n, x, y, taille: z.taille, type: z.type, large: !!z.large, quoi: z.quoi, o: all.length });
+    if (z && ['coins', 'bords', 'surface'].includes(z.critere) && x >= 0 && x <= 100 && y >= 0 && y <= 100) all.push({ k: z.critere, face, n, x, y, taille: z.taille, type: z.type, large: !!z.large, cas: !!z.cas, quoi: z.quoi, o: all.length });
   }));
   // Seulement les défauts de la face qui donne le texte de la ligne : sinon la vignette montre autre chose que le texte
   // (Poussifeu du 28/11 : « rayure dans le ciel » au recto, vignette sur un coin du verso).
@@ -2207,7 +2207,7 @@ function ctrNote(raw) {
   const une = !(rr && rv) && ias.length < 2; if (une && hi > CTR_UNE_FACE) { hi = CTR_UNE_FACE; lo = Math.min(lo, hi); by = 'face'; }
   // Zooms sur les défauts repérés par l'IA (« zones »), choisis comme sur l'image partagée (ctrZonesChoix)
   const txtFace = Object.fromEntries(['coins', 'bords', 'surface'].map(k => [k, (crit(k) || {}).face]));
-  const zooms = ctrZonesChoix(fx.map((x, n) => ({ face: x.face, j: x.j, n })), txtFace, 4).map(z => ({ k: z.k, img: fx[z.n].img, x: z.x, y: z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), type: z.type, large: z.large, face: z.face, q: z.quoi && typeof z.quoi === 'object' ? String(z.quoi[UI] || z.quoi.fr || '').replace(/^./, c => c.toUpperCase()) : '' }));
+  const zooms = ctrZonesChoix(fx.map((x, n) => ({ face: x.face, j: x.j, n })), txtFace, 4).map(z => ({ k: z.k, img: fx[z.n].img, x: z.x, y: z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), type: z.type, large: z.large, cas: z.cas, face: z.face, q: z.quoi && typeof z.quoi === 'object' ? String(z.quoi[UI] || z.quoi.fr || '').replace(/^./, c => c.toUpperCase()) : '' }));
   rows.forEach(r => { if (r[2] == null) return; const n = ctrAutres(fx, r[0], zooms.filter(z => z.k === r[0]).length); if (n) r[4] = `${r[4]} · ${F(n > 1 ? '+{0} autres' : '+1 autre', n)}`; });
   const etat = ctrEtat(ias), cond = etat ? etat.code : undefined;
   // Corrigée par le propriétaire : la note de l'appli (sans les corrections) reste donnée à côté, partout
