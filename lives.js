@@ -111,20 +111,47 @@
         ${cs.length ? `<span class="lv-mini">${cs.slice(0, 6).map(c => `<span class="lv-mv">${cimg(c)}</span>`).join('')}${cs.length > 6 ? `<span class="lv-plus small">+${cs.length - 6}</span>` : ''}</span>` : ''}
         ${env.length ? `<span class="lv-pastille" data-noi18n>${icon('heart', 12)} ${esc(env.length > 1 ? F('{0} de tes envies', env.length) : T('Dans tes envies'))}</span>` : ''}</span></a>`;
   }
+  /* Petite scène en haut de la liste : un écran de live où les cartes viennent se poser en éventail.
+     Jouée une seule fois par visite de #/lives (render() redessine souvent : ensuite elle est déjà posée). */
+  let sceneJouee = false, scenePop = null;
+  window.addEventListener('hashchange', () => { if (!/^#\/?lives\/?$/.test(location.hash)) sceneJouee = false; });
+  function cartesScene(autres) {
+    const vu = new Set(), out = [], prendre = c => { if (c && !vu.has(c.key) && out.length < 3) { vu.add(c.key); out.push(c); } };
+    autres.forEach(l => mesEnvies(l).forEach(prendre));
+    autres.forEach(l => cartesDe(l).forEach(prendre));
+    wish.items.forEach(x => prendre(BYKEY.get(x.key)));
+    if (out.length < 3) {
+      if (!scenePop || scenePop.g !== GAME) scenePop = { g: GAME, l: CARDS.filter(c => c.img || c.p).map(c => [c, price(c) || 0]).sort((x, y) => y[1] - x[1]).slice(0, 3).map(x => x[0]) };
+      scenePop.l.forEach(prendre);
+    }
+    return out;
+  }
+  function scene(autres) {
+    const cs = cartesScene(autres), env = autres.filter(l => mesEnvies(l).length).length;
+    // render() peut redessiner pendant l'ouverture : l'animation reprend là où elle en était (délai négatif), sans à-coup
+    if (LISTE && !sceneJouee) { sceneJouee = Date.now(); }
+    const ecoule = sceneJouee ? Date.now() - sceneJouee : 0, anime = LISTE && ecoule < 4000;
+    const titre = autres.length ? F(autres.length > 1 ? '{0} lives à venir' : '{0} live à venir', autres.length) : T('Les lives des vendeurs');
+    const sous = env ? F('dont {0} avec tes envies', env) : T('Les cartes que tu cherches, en direct');
+    return `<div class="pad"><div class="lv-scene${!LISTE ? ' lv-attend' : anime ? ' lv-anime' : ''}"${anime ? ` style="--lvt:-${ecoule}ms"` : ''}>
+      <div class="lv-sc-txt" data-noi18n><b>${esc(titre)}</b><span>${esc(sous)}</span></div>
+      <div class="lv-sc-tel" aria-hidden="true"><span class="lv-sc-ecran"></span><span class="lv-sc-onair"><i></i>LIVE</span>
+        ${LISTE ? cs.map((c, i) => `<span class="lv-sc-c c${i + 1}">${cimg(c)}</span>`).join('') : ''}</div></div></div>`;
+  }
   function vueListe() {
     chargerListe(); chargerMiens();
     const top = `<div class="top top-start">${backBtn()}<h1 class="title">${T('Lives à venir')}</h1></div>`;
     const annoncer = `<div class="pad"><div class="panel lv-annonce"><span class="grow small">${T('Tu vends en live ? Annonce-le : les membres qui cherchent tes cartes sont prévenus.')}</span><a class="btn small" href="#/lives/annoncer">${T('Annoncer mon live')}</a></div></div>`;
     const miens = MIENS.filter(x => !x.annule && new Date(x.debut) > Date.now() - 3 * 3600e3);
     const blocMiens = miens.length ? `<div class="sect between"><h2 class="h2">${T('Tes lives')}</h2><span class="sub" data-noi18n>${miens.length}</span></div><div class="pad"><div class="lv-liste">${miens.map(ligneLive).join('')}</div></div>` : '';
-    if (!LISTE) return `${top}${annoncer}<div class="pad"><div class="note">${T('Chargement…')}</div></div>${tabs('')}`;
+    if (!LISTE) return `${top}${scene([])}${annoncer}<div class="pad"><div class="note">${T('Chargement…')}</div></div>${tabs('')}`;
     const autres = LISTE.filter(x => !me || x.user_id !== me.id);
     // Ceux qui ont tes envies d'abord, puis par date
     const tri = [...autres].sort((a, b) => (mesEnvies(b).length > 0) - (mesEnvies(a).length > 0) || new Date(a.debut) - new Date(b.debut));
     const corps = tri.length ? `<div class="sect between"><h2 class="h2">${T('À venir')}</h2><span class="sub" data-noi18n>${F(tri.length > 1 ? '{0} lives' : '{0} live', tri.length)}</span></div><div class="pad"><div class="lv-liste">${tri.map(ligneLive).join('')}</div></div>`
       : listeErr ? `<div class="pad"><div class="note">${T('Pas de connexion : réessaie dans un instant.')}</div></div>`
       : videRiche({ titre: T('Aucun live annoncé pour l’instant'), texte: T('Quand un vendeur annonce un live avec une carte de tes envies, tu es prévenu sur ton téléphone.'), actions: [['#/envies', T('Voir mes envies'), false]] });
-    return `${top}${blocMiens}${corps}${annoncer}
+    return `${top}${scene(autres)}${blocMiens}${corps}${annoncer}
       <div class="pad"><p class="note">${T('Les lives sont annoncés par les vendeurs eux-mêmes. CallIt! ne vend rien : l’achat se fait sur la plateforme du live.')}</p></div>${tabs('')}`;
   }
 
