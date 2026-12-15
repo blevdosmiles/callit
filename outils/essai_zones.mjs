@@ -1,0 +1,97 @@
+// CallIt! · Essai de la lecture par zones (Précis et Expert, live.js : zonesPlanches, ZONES_PROMPT, zonesVersJ), 15/12/2026.
+// 1. Rejoue de VRAIES réponses : 5 photos (Gengar recto et verso, Poussifeu, Mew, Noctali) lues 3 fois chacune en Précis avec
+//    cette demande (15/12/2026, callitcards.com) : les 3 réponses de chaque photo étaient identiques, à un « caché » près.
+//    Seuls les codes sont gardés ici (pas les photos).
+// 2. Cas simples des règles fixes (codes → plafonds PSA, notes, textes, repères).
+// 3. La vraie fonction de l'Analyse (CallItIA.bords) avec une fausse IA : combien de demandes partent, et avec quoi.
+// Usage : node outils/essai_zones.mjs   (lance un petit serveur local et ouvre l'appli dans Chromium)
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const RACINE = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const srv = http.createServer((q, r) => {
+  let f = path.join(RACINE, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html';
+  if (!f.startsWith(RACINE) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+}).listen(0);
+const port = srv.address().port;
+
+
+const N = { hg: 'net', hd: 'net', bg: 'net', bd: 'net' }, B = { gauche_haut: 'net', gauche_bas: 'net', droit_haut: 'net', droit_bas: 'net', haut: 'net', bas: 'net' };
+const Z = o => Object.assign({ visible: true, coins: { ...N }, bords: { ...B }, plis: 'aucun', rayures: 'aucune', usure: 'non', taches: 'aucune', poil: false, ou: '', x: 0, y: 0 }, o);
+// [photo, face, réponse lue 3 fois sur 3, note maximale attendue]
+const VRAIES = [
+  ['Gengar recto', 'recto', Z({ plis: 'leger', ou: 'fine ligne courbe claire près du texte', x: 70, y: 70 }), 4],
+  ['Gengar verso', 'verso', Z({ coins: { ...N, hg: 'pointe', hd: 'pointe' }, bords: { ...B, gauche_haut: 'un_point', droit_haut: 'points_nets', droit_bas: 'points', haut: 'points' }, usure: 'legere', taches: 'point', ou: 'bord droit haut' }), 7],
+  ['Poussifeu', 'recto', Z({}), 10],
+  ['Mew', 'recto', Z({}), 10],
+  ['Noctali recto', 'recto', Z({ bords: { ...B, droit_haut: 'un_point' }, taches: 'point', ou: 'petit point rouge sur le bord droit' }), 9],
+];
+const nav = await chromium.launch(), page = await nav.newPage();
+await page.route(u => !u.href.startsWith('http://localhost:' + port), r => r.abort()); // rien ne sort : seul le code local tourne
+const appels = []; let reponse = Z({ coins: { ...N, hd: 'blanchi' } });
+await page.route('https://api.anthropic.com/**', async r => {
+  const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'content-type': 'application/json' };
+  if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
+  const b = JSON.parse(r.request().postData() || '{}'), c = b.messages[0].content, txt = c.filter(x => x.type === 'text').map(x => x.text).join('\n'), zones = txt.includes('UN des codes donnés');
+  appels.push({ sorte: zones ? 'zones' : txt.includes('Tu es un correcteur PSA : juge') ? 'face' : 'autre', modele: b.model, images: c.filter(x => x.type === 'image').length, finition: txt.includes('FINITION-ESSAI') });
+  const j = zones ? reponse : { visible: true, plis: 'aucun', taches: 'aucune', coins_niveau: 'parfaits', bords_niveau: 'parfaits', surface_niveau: 'parfaite', coins: 'x', bords: 'x', surface: 'x', defauts: [], caches: [], fiabilite: 'bonne', etat: 'NM', psa: [9, 10], notes: { coins: 5, bords: 5, surface: 5 }, zones: [], courts: {} };
+  return r.fulfill({ status: 200, headers: h, body: JSON.stringify({ id: 'msg_essai', type: 'message', role: 'assistant', model: b.model, content: [{ type: 'text', text: JSON.stringify(j) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } }) });
+});
+await page.goto(`http://localhost:${port}/index.html`);
+await page.waitForFunction(() => window.CallItIA && CallItIA.zones && typeof CallItIA.zones.versJ === 'function', null, { timeout: 30000 });
+const res = await page.evaluate(({ VRAIES, N, B }) => {
+  const Z = o => Object.assign({ visible: true, coins: { ...N }, bords: { ...B }, plis: 'aucun', rayures: 'aucune', usure: 'non', taches: 'aucune', poil: false, ou: '', x: 0, y: 0 }, o);
+  const BOX = [10, 20, 60, 70], lire = (z, side) => CallItIA.zones.versJ(z, side || 'recto', BOX), cap = (z, side) => { const j = lire(z, side); return CallItIA.plafond(j, side || 'recto').cap; };
+  const lignes = [], cas = [];
+  for (const [nom, side, z, attendu] of VRAIES) { const j = lire(z, side), c = CallItIA.plafond(j, side).cap; lignes.push(`${nom} : note max ${c} (${j.psa.join('-')}) · coins ${j.notes.coins}/5 « ${j.coins} » · bords ${j.notes.bords}/5 « ${j.bords} » · surface ${j.notes.surface}/5 « ${j.surface} » · ${j.etat}`); cas.push([`${nom} : ${attendu}`, c === attendu && j.psa[1] === attendu]); }
+  const j1 = lire(Z({ coins: { ...N, hd: 'blanchi' }, bords: { ...B, bas: 'cache' }, plis: 'net', ou: 'en travers du texte', x: 50, y: 80 }));
+  cas.push(
+    ['1 coin « pointe » : 9', cap(Z({ coins: { ...N, hg: 'pointe' } })) === 9],
+    ['3 coins « pointe » : 8', cap(Z({ coins: { hg: 'pointe', hd: 'pointe', bg: 'pointe', bd: 'net' } })) === 8],
+    ['1 coin blanchi : 8 ; 3 coins blanchis : 7', cap(Z({ coins: { ...N, bd: 'blanchi' } })) === 8 && cap(Z({ coins: { hg: 'blanchi', hd: 'blanchi', bg: 'blanchi', bd: 'net' } })) === 7],
+    ['coin arrondi : 4 ; bord usé : 3 ; les deux : 2 (coins et bords abîmés ensemble)', cap(Z({ coins: { ...N, hg: 'arrondi' } })) === 4 && cap(Z({ bords: { ...B, haut: 'usure' } })) === 3 && cap(Z({ coins: { ...N, hg: 'arrondi' }, bords: { ...B, haut: 'usure' } })) === 2],
+    ['une rayure : 6 ; plusieurs : 5 ; usure légère : 7', cap(Z({ rayures: 'une' })) === 6 && cap(Z({ rayures: 'plusieurs' })) === 5 && cap(Z({ usure: 'legere' })) === 7],
+    ['pli léger 4, net 3, plusieurs 2', cap(Z({ plis: 'leger' })) === 4 && cap(Z({ plis: 'net' })) === 3 && cap(Z({ plis: 'plusieurs' })) === 2],
+    ['tache nette : 3 au recto, 4 au verso', cap(Z({ taches: 'nette' })) === 3 && cap(Z({ taches: 'nette' }), 'verso') === 4],
+    ['petit point : la note ne baisse pas, « à vérifier » dans les défauts', (j => CallItIA.plafond(j, 'recto').cap === 10 && j.defauts.some(d => /vérifier|check/.test(d)) && j.zones.length === 1)(lire(Z({ taches: 'point', x: 30, y: 40 })))],
+    ['poil : la note ne baisse pas, pli « aucun »', (j => CallItIA.plafond(j, 'recto').cap === 10 && j.plis === 'aucun' && j.defauts.some(d => /poil|hair/.test(d)))(lire(Z({ poil: true })))],
+    ['pli net : surface 2/5, état PO, repère placé dans la photo', j1.notes.surface === 2 && j1.etat === 'PO' && j1.zones[0].critere === 'surface' && Math.abs(j1.zones[0].x - 40) < 0.01 && Math.abs(j1.zones[0].y - 76) < 0.01],
+    ['zone cachée : citée, fiabilité moyenne, note inchangée', j1.caches.length === 1 && j1.fiabilite === 'moyenne' && /vérifier|check/.test(j1.bords) && j1.notes.bords === 5],
+    ['textes des 5 langues, repères avec leur texte', ['fr', 'en', 'it', 'es', 'de'].every(l => j1.courts[l] && j1.courts[l].coins && j1.courts[l].surface && j1.zones.every(z => z.quoi[l])) && /^Top right: slight whitening$/.test(j1.courts.en.coins) && /^Haut droit : légèrement blanchi$/.test(j1.courts.fr.coins)],
+    ['niveau corrigé ensuite : la grille reprend la main', (j => { j.coins_niveau = 'arrondis'; return CallItIA.plafond(j, 'recto').cap === 3; })(lire(Z({ coins: { ...N, hg: 'pointe' } })))],
+    ['photo illisible : pas de note', lire(Z({ visible: false })).visible === false],
+    ['réponse sans zones : refusée', lire({ visible: true, psa: [9, 10] }) === null],
+  );
+  return { lignes, cas, exemple: j1 };
+}, { VRAIES, N, B });
+// 3e partie : CallItIA.bords avec la fausse IA
+const bout = await page.evaluate(async () => {
+  const c = document.createElement('canvas'); c.width = 630; c.height = 880; const g = c.getContext('2d'); g.fillStyle = '#e8c93a'; g.fillRect(0, 0, 630, 880); g.fillStyle = '#7a5aa8'; g.fillRect(40, 40, 550, 800);
+  const url = c.toDataURL('image/jpeg', 0.9), L = [0, 6, 94, 100, 0, 5, 95, 100];
+  localStorage.setItem('callit.anthropicKey', 'cle-d-essai'); localStorage.setItem('callit.liveIA', '1'); localStorage.setItem('callit.iaModel', 'sonnet');
+  const r = await CallItIA.bords(url, 'recto', L, { carte: 'FINITION-ESSAI' }); return r.err ? { err: r.err } : { psa: r.j.psa, cap: r.j.plafond && r.j.plafond.cap, k: r.j.plafond && r.j.plafond.k, coins: r.j.coins, zones: r.j.zones.length, x: r.j.zones[0] && Math.round(r.j.zones[0].x) };
+});
+const a1 = appels.splice(0);
+res.cas.push(['Précis : 1 seule demande, par zones, 6 images, finition de la carte jointe, pas de tri des traits (' + JSON.stringify(a1) + ')', a1.length === 1 && a1[0].sorte === 'zones' && a1[0].modele === 'claude-sonnet-5-5' && a1[0].images === 6 && a1[0].finition]);
+res.cas.push(['Précis : coin haut droit blanchi → 7-8, limité par les coins, repère en haut à droite (' + JSON.stringify(bout) + ')', !!bout.psa && bout.psa.join('-') === '7-8' && bout.cap === 8 && bout.k === 'coins_niveau' && bout.zones === 1 && bout.x > 90]);
+reponse = { n_importe: 'quoi' };
+const bout2 = await page.evaluate(async () => {
+  const c = document.createElement('canvas'); c.width = 630; c.height = 880; const g = c.getContext('2d'); g.fillStyle = '#3a6ae8'; g.fillRect(0, 0, 630, 880);
+  const out = {}; let r = await CallItIA.bords(c.toDataURL('image/jpeg', 0.9), 'verso', [0, 6, 94, 100, 0, 5, 95, 100], {}); out.secours = r.err ? { err: r.err } : { psa: r.j.psa };
+  localStorage.removeItem('callit.iaModel'); c.getContext('2d').fillRect(0, 0, 10, 10);
+  r = await CallItIA.bords(c.toDataURL('image/jpeg', 0.8), 'verso', [0, 6, 94, 100, 0, 5, 95, 100], {}); out.rapide = r.err ? { err: r.err } : { psa: r.j.psa, lectures: r.j.lectures };
+  return out;
+});
+const s = appels.map(a => a.sorte + ' ' + a.modele.replace('claude-', '').replace('-5-5', ''));
+res.cas.push(['Précis, réponse par zones inutilisable : la lecture habituelle prend le relais (' + s.slice(0, 2).join(', ') + ')', s[0] === 'zones sonnet' && s[1] === 'face sonnet' && !!bout2.secours.psa]);
+res.cas.push(['Rapide : inchangé, 3 lectures habituelles, aucune par zones (' + s.slice(2).join(', ') + ')', s.slice(2).join() === 'face haiku,face haiku,face haiku' && bout2.rapide.lectures === 3]);
+console.log(res.lignes.join('\n'));
+console.log('\nExemple (coin haut droit blanchi, bord du bas caché, pli net) :\n' + JSON.stringify({ coins: res.exemple.coins, bords: res.exemple.bords, surface: res.exemple.surface, defauts: res.exemple.defauts, courts_en: res.exemple.courts.en, psa: res.exemple.psa }, null, 1) + '\n');
+let rate = 0; for (const [nom, ok] of res.cas) { console.log((ok ? 'OK   ' : 'RATÉ ') + nom); if (!ok) rate++; }
+await nav.close(); srv.close();
+if (rate) { console.error(`\n${rate} cas ratés`); process.exit(1); }
