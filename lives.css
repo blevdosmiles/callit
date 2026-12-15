@@ -119,3 +119,15 @@
 .lv-qui { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .lv-qui > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lv-pseudo { color: var(--ink); font-weight: 600; text-decoration: none; }
+/* Squelette de la 1re visite : la même forme que la page chargée, sans animation */
+.lv-barre { display: block; height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 9%, transparent); margin: 5px 0; }
+.lv-une.lv-sq .lv-barre:first-child { height: 16px; }
+.lv-ligne.lv-sq .lv-date { height: 64px; }
+/* Les textes du live à la une se posent pendant que ses cartes montent (textes seulement en fondu, jamais les cartes) */
+.lv-anime .lv-une-txt > * { animation: lvTxt .4s cubic-bezier(.2,.8,.2,1) both; }
+.lv-anime .lv-une-txt > :nth-child(2) { animation-delay: calc(60ms + var(--lvt, 0ms)); }
+.lv-anime .lv-une-txt > :nth-child(3) { animation-delay: calc(120ms + var(--lvt, 0ms)); }
+.lv-anime .lv-une-txt > :nth-child(4) { animation-delay: calc(180ms + var(--lvt, 0ms)); }
+.lv-anime .lv-une-txt > :first-child { animation-delay: var(--lvt, 0ms); }
+@keyframes lvTxt { from { transform: translateY(8px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .lv-anime .lv-une-txt > * { animation: none; } }

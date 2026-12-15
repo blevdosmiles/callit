@@ -46,9 +46,18 @@
       (data || []).forEach(r => { PSEUDOS.set(r.user_id, r.pseudo || ''); if (r.av_img) AVS.set(r.user_id, { i: r.av_img, x: r.av_x, y: r.av_y, z: r.av_z }); }); } catch (e) { /* sans pseudo : « un vendeur » */ }
   }
   const CHAMPS = 'id,user_id,plateforme,titre,debut,lien,jeu,cartes,rappel,annule';
+  // Dernière liste vue, gardée sur l'appareil : à la visite suivante la page s'affiche tout de suite, puis se met à jour
+  function depuisCache() {
+    if (LISTE && listeJeu === GAME) return;
+    try { const c = JSON.parse(localStorage.getItem('callit.v1.livesCache') || 'null'); if (!c || c.g !== GAME || Date.now() - c.t > 7 * 86400e3 || !Array.isArray(c.l)) return;
+      (c.p || []).forEach(([u, ps, av]) => { if (!PSEUDOS.has(u)) PSEUDOS.set(u, ps); if (av && !AVS.has(u)) AVS.set(u, av); });
+      LISTE = c.l.filter(x => new Date(x.debut) > Date.now() - 3 * 3600e3); LISTE.forEach(x => FICHES.set(String(x.id), x)); listeJeu = GAME; listeT = 0;
+    } catch (e) { /* cache illisible */ }
+  }
   function chargerListe(force) {
+    depuisCache();
     if (enCours || (!force && LISTE && listeJeu === GAME && Date.now() - listeT < 60000)) return;
-    if (!acctReady()) { LISTE = []; return; }
+    if (!acctReady()) { if (!LISTE) LISTE = []; return; }
     enCours = true; listeErr = false;
     client().then(c => c.from('lives').select(CHAMPS).eq('jeu', GAME).eq('annule', false).gt('debut', new Date(Date.now() - 3 * 3600e3).toISOString()).order('debut').limit(150))
       .then(async ({ data, error }) => {
@@ -57,6 +66,7 @@
         await lirePseudos(l.map(x => x.user_id));
         l.forEach(x => FICHES.set(String(x.id), x));
         LISTE = l; listeJeu = GAME; listeT = Date.now();
+        try { localStorage.setItem('callit.v1.livesCache', JSON.stringify({ g: GAME, t: listeT, l, p: l.map(x => [x.user_id, PSEUDOS.get(x.user_id) || '', AVS.get(x.user_id) || null]) })); } catch (e) { /* plein : tant pis */ }
       })
       .catch(() => { listeErr = true; if (!LISTE) LISTE = []; listeJeu = GAME; listeT = Date.now() - 45000; }) // réessai dans 15 s, jamais en boucle
       .finally(() => { enCours = false; if (ici()) render(); });
@@ -120,7 +130,7 @@
      Jouée une seule fois par visite de #/lives ; si render() redessine pendant l'ouverture, l'animation
      reprend là où elle en était (délai négatif), sans à-coup. Transform seulement : ni fondu ni flash. */
   let uneDebut = 0;
-  window.addEventListener('hashchange', () => { if (!/^#\/?lives\/?$/.test(location.hash)) uneDebut = 0; });
+  window.addEventListener('hashchange', () => { if (!/^#\/?lives\/?$/.test(location.hash)) { uneDebut = 0; NEB = null; } });
   function aLaUne(live) {
     const env = mesEnvies(live), cs = [...env, ...cartesDe(live).filter(c => !env.includes(c))].slice(0, 3);
     const d = new Date(live.debut), q = dans(live.debut);
@@ -136,18 +146,34 @@
         ${env.length ? `<span class="lv-pastille" data-noi18n>${icon('heart', 12)} ${esc(env.length > 1 ? F('{0} de tes envies', env.length) : T('Dans tes envies'))}</span>` : ''}</span></a></div>`;
   }
   /* Nébuleuse CallIt! derrière les cartes du live à la une, aux couleurs de sa 1re carte (comme Social).
-     render() réécrit la page plusieurs fois au chargement : on garde le même fond animé (même live) au lieu
-     d'en recréer un, sinon il repartirait de zéro à chaque fois (saut visible). */
-  let nebFond = null;
+     render() réécrit la page plusieurs fois (squelette, puis la liste, puis les pseudos…) : on garde la MÊME zone
+     et son dessin animé d'un rendu à l'autre (seul l'éventail est remplacé), et les couleurs glissent vers
+     celles de la nouvelle carte au lieu de sauter. Rien ne repart de zéro, rien ne clignote. */
+  let NEB = null, teintesVues = null; // dernières teintes : la visite suivante démarre dessus
+  function teintesVers(zone, hs) { // hs = 3 teintes (ordre du dessin) ; passage en 700 ms
+    const de = zone._glH || [270, 230, 190], t0 = performance.now(), d = (a, b) => ((b - a + 540) % 360) - 180;
+    const pas = now => { const k = Math.min(1, (now - t0) / 700), e = k * k * (3 - 2 * k); zone._glH = de.map((h, i) => (h + d(h, hs[i]) * e + 360) % 360); if (k < 1 && zone.isConnected) requestAnimationFrame(pas); };
+    requestAnimationFrame(pas);
+  }
   function nebuleuse() {
     const zone = app.querySelector('.lv-neb'); if (!zone) return;
-    const bg = zone.querySelector('.aa-bg');
-    if (nebFond && nebFond.live === zone.dataset.live && nebFond.el.querySelector('canvas')) { bg.replaceWith(nebFond.el); return; }
-    if (!window.CallItAttente || !CallItAttente.nebuleuse) return;
-    nebFond = { live: zone.dataset.live, el: bg };
-    const vivant = () => bg.isConnected, im = zone.querySelector('.lv-ev.c1 img'), src = im && im.src && !/^data:/.test(im.src) ? im.src : '';
-    (src && window.CallItCouleursImage ? CallItCouleursImage(src).catch(() => null) : Promise.resolve(null))
-      .then(u => { if (vivant()) { CallItAttente.nebuleuse(zone, bg, u, vivant, true); zone.classList.add('neb'); } });
+    if (NEB && NEB.zone !== zone && NEB.zone.querySelector('canvas')) {
+      const ev = zone.querySelector('.lv-eventail'), old = NEB.zone.querySelector('.lv-eventail');
+      if (ev && old) old.replaceWith(ev); else if (ev) NEB.zone.appendChild(ev); else if (old) old.remove();
+      zone.replaceWith(NEB.zone);
+    } else {
+      if (!window.CallItAttente || !CallItAttente.nebuleuse) return;
+      const dep = teintesVues || [230, 270, 190]; NEB = { zone, src: '' }; zone._glH = dep.slice();
+      CallItAttente.nebuleuse(zone, zone.querySelector('.aa-bg'), null, () => zone.isConnected, true);
+      zone._glH = dep.slice();
+    }
+    const im = NEB.zone.querySelector('.lv-ev.c1 img'), src = im && im.src && !/^data:/.test(im.src) ? im.src : '';
+    if (!src || src === NEB.src) return; NEB.src = src;
+    const z = NEB.zone;
+    (window.CallItCouleursImage ? CallItCouleursImage(src).catch(() => null) : Promise.resolve(null))
+      .then(u => u && CallItAttente.palette ? CallItAttente.palette(u) : null)
+      .then(c => { if (!c || !c.length || NEB.zone !== z) return; const hs = [0, 1, 2].map(i => c[i] ? c[i].h : (c[0].h + 120 * i) % 360); teintesVues = [hs[1], hs[0], hs[2]]; teintesVers(z, teintesVues); })
+      .catch(() => {});
   }
   function vueListe() {
     chargerListe(); chargerMiens();
@@ -155,7 +181,11 @@
     const annoncer = `<div class="pad"><div class="panel lv-annonce"><span class="grow small">${T('Tu vends en live ? Préviens ceux qui cherchent tes cartes.')}</span><a class="btn small" href="#/lives/annoncer">${T('Annoncer mon live')}</a></div></div>`;
     const miens = MIENS.filter(x => !x.annule && new Date(x.debut) > Date.now() - 3 * 3600e3);
     const blocMiens = miens.length ? `<div class="sect between"><h2 class="h2">${T('Tes lives')}</h2><span class="sub" data-noi18n>${miens.length}</span></div><div class="pad"><div class="lv-liste">${miens.map(ligneLive).join('')}</div></div>` : '';
-    if (!LISTE) return `${top}${annoncer}<div class="pad"><div class="note">${T('Chargement…')}</div></div>${tabs('')}`;
+    // Pas encore de liste (1re visite) : la page a déjà sa forme finale (live à la une sur sa nébuleuse, deux lignes),
+    // le contenu vient s'y poser ; jamais de bloc vide ni de « Chargement… »
+    if (!LISTE) return `${top}<div class="pad"><div class="panel lv-une lv-sq" aria-busy="true"><span class="lv-neb"><span class="aa-bg" aria-hidden="true"></span></span>
+      <span class="lv-une-txt"><i class="lv-barre" style="width:82%"></i><i class="lv-barre" style="width:55%"></i><i class="lv-barre" style="width:68%"></i></span></div></div>
+      <div class="sect between"><h2 class="h2">${T('Ensuite')}</h2></div><div class="pad"><div class="lv-liste">${[70, 52].map(w => `<span class="lv-ligne lv-sq"><span class="lv-date"></span><span class="lv-mid"><i class="lv-barre" style="width:${w}%"></i><i class="lv-barre" style="width:${w - 18}%"></i></span></span>`).join('')}</div></div>${annoncer}${tabs('')}`;
     const autres = LISTE.filter(x => !me || x.user_id !== me.id);
     // Ceux qui ont tes envies d'abord, puis par date
     const tri = [...autres].sort((a, b) => (mesEnvies(b).length > 0) - (mesEnvies(a).length > 0) || new Date(a.debut) - new Date(b.debut));
@@ -408,5 +438,8 @@
   };
   window.addEventListener('callit:jeu', () => { LISTE = null; listeT = 0; });
   window.CallItLives = { lienOk, ajouterCartes, adresse: () => '#/lives/annoncer' + (B.id ? '?id=' + B.id : ''), recharger: () => { listeT = 0; miensLus = ''; } };
+  // Liste lue en avance, quelques secondes après l'ouverture de l'appli (une petite requête) : en arrivant sur
+  // « Lives à venir », elle est déjà là (sinon la dernière vue, sinon la page dans sa forme finale qui se remplit)
+  setTimeout(() => { if (DB && S.face && !ici()) chargerListe(); }, 4000);
   if (DB && S.face && ici()) render();
 })();
