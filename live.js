@@ -17,7 +17,14 @@
   for (const [id] of BLOCKS) if (!L.blocks.some(b => b[0] === id)) L.blocks.push([id, true]);
   L.blocks = L.blocks.filter(b => BLOCKS.some(x => x[0] === b[0]));
   const saveL = () => save('live', L);
-  let recent = load('liveRecent', []); // [{key, lang}]
+  /* Cartes vues (15/12/2026, Jérémie : « un historique de 14 jours par compte ») : [{key, lang, t}]
+     gardées 14 jours (les cartes en envie tant qu'elles y sont : le cœur = mes envies partout, son choix), rangées à part pour chaque compte connecté sur cet appareil. */
+  const VU_JOURS = 14, VU_MAX = 60;
+  const vuCle = () => 'liveRecent' + (typeof me !== 'undefined' && me && me.id ? ':' + me.id : '');
+  const vuPropre = l => { const lim = Date.now() - VU_JOURS * 864e5; return (Array.isArray(l) ? l : []).filter(r => r && r.key && ((typeof wished === 'function' && wished(r.key)) || (r.t || 0) >= lim)).slice(0, VU_MAX); };
+  let recentCle = null, recent = [];
+  const vus = () => { const k = vuCle(); if (k !== recentCle) { recentCle = k; const old = load(k, null); recent = vuPropre((old == null && k !== 'liveRecent' ? load('liveRecent', []) : old || []).map(r => ({ ...r, t: r.t || Date.now() }))); } return recent; };
+  const vusSave = () => { recent = vuPropre(recent); save(recentCle || vuCle(), recent); };
   const st = { alts: [], sid: null, key: null, lang: null, q: '', results: [], scan: null, livePrice: '', custom: false, picking: null };
 
   /* ---------- Estimation du prix ---------- */
@@ -98,7 +105,7 @@
   const parseNum = s => { const v = parseFloat(String(s).replace(/\s/g, '').replace(',', '.')); return isNaN(v) ? null : v; };
   function pick(key, lang) {
     stopFollow(); st.key = key; st.lang = lang || null; st.livePrice = ''; st.results = []; st.picking = null; st.alts = [...new Set([st.key, ...(st.alts || [])])].filter(k => k && k !== key); st.cmp = false; st.first = false; st.altOk = false; st.altOpen = false;
-    recent = [{ key, lang: st.lang }, ...recent.filter(r => r.key !== key)].slice(0, 8); save('liveRecent', recent);
+    { vus(); recent = [{ key, lang: st.lang, t: Date.now() }, ...recent.filter(r => r.key !== key)]; vusSave(); }
     if (st.tampImg && st.tampFor !== key) { st.tampFor = key; const im = st.tampImg; setTimeout(() => tamponsLive(im), 0); } // carte choisie après une photo : ses tampons
     const c = BYKEY.get(key); if (c && c.cm && !c.x) loadHistFor(c);
     draw();
@@ -275,7 +282,7 @@
     else if (c && !list.length && st.alts && st.alts.length && !(st.altOpen || (st.scan && st.scan.unsure && !st.altOk))) out += `<div class="lv-alts"><button type="button" class="chip" data-lv="altopen" aria-expanded="false">${esc(tr('Pas celle-ci ?'))}</button></div>`;
     else if (c && !list.length && st.alts && st.alts.length) out += `<div class="lv-alts">${st.altOk || st.altOpen ? `<span class="small">Pas celle-ci ?</span>` : `<button type="button" class="chip lv-altok" data-lv="altok">✓ ${esc(tr('C’est elle'))}</button><span class="small">${esc(tr('ou'))}</span>`}${st.shot ? `<button type="button" class="chip lv-cmpbtn" data-lv="cmp">${esc(tr('Agrandir et comparer'))}</button>` : ''}${st.alts.map(k => { const x = BYKEY.get(k); return x ? `<button type="button" class="chip" data-lv="pick" data-v="${esc(k)}">${esc(cardName(x))} · ${esc(setName(x.set))} ${esc(numLabel(x))}</button>` : ''; }).join('')}<button type="button" class="chip lv-cmpbtn" data-lv="allver" data-v="${esc(cardName(c))}">${esc(F('Toutes les versions de {0}', cardName(c)))}</button></div>`;
     if (c && !list.length) out += v10Html(c) + L.blocks.filter(b => b[1] && !['carte', 'prix', 'live'].includes(b[0])).map(([id]) => blockHtml(id, c)).join('');
-    if (!c && !list.length && !q) out += recent.length ? `<div class="small" style="margin:10px 2px 6px;font-weight:600">Vues récemment</div><div class="chips lv-recent">${recent.map(r => { const x = BYKEY.get(r.key); return x ? `<button type="button" class="chip" data-lv="pick" data-v="${esc(r.key)}">${esc(cardName(x))} · ${esc(numLabel(x))}</button>` : ''; }).join('')}</div>`
+    if (!c && !list.length && !q) out += vus().length ? `<div class="small" style="margin:10px 2px 6px;font-weight:600">${esc(tr('Vues récemment'))}</div><div class="chips lv-recent">${[...recent.filter(r => wished(r.key)), ...recent.filter(r => !wished(r.key))].map(r => { const x = BYKEY.get(r.key), w = wished(r.key); return x ? `<button type="button" class="chip${w ? ' lv-envie' : ''}" data-lv="pick" data-v="${esc(r.key)}">${w ? `<span class="lv-coeur on" aria-label="${esc(tr('Dans mes envies'))}">${icon('heart', 13)}</span>` : ''}${esc(cardName(x))} · ${esc(numLabel(x))}</button>` : ''; }).join('')}</div>`
       : '';
     if (!c && !list.length && !q && !helpOpen()) out += helpRow();
     if (!c && !list.length && !q) out += ebayLives();
@@ -482,7 +489,7 @@
     const plus = `<button type="button" class="bl-pill" data-lv="more" aria-expanded="${!!st.more}">${esc(tr('Plus de choix'))} ${st.more ? '▴' : '▾'}</button>`;
     const al = alertOf(c);
     const tete = `<div class="lv10-h"><b>${esc(cardName(c, st.lang || undefined))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${rarFr(c) ? ' · ' + esc(rarFr(c)) : ''}</span></div>`;
-    const liensCarte = `<div class="lv10-lk"><button type="button" class="linkbtn" data-lv="fiche">${esc(tr('Fiche complète'))}</button><button type="button" class="linkbtn" data-lv="wish">${wished(c.key) ? esc(tr('Dans mes envies ✓')) : esc(tr('+ Mes envies'))}</button></div>`;
+    const liensCarte = `<div class="lv10-lk"><button type="button" class="linkbtn" data-lv="fiche">${esc(tr('Fiche complète'))}</button><button type="button" class="linkbtn lv-coeur${wished(c.key) ? ' on' : ''}" data-lv="wish" aria-pressed="${wished(c.key)}">${icon('heart', 16)}${wished(c.key) ? esc(tr('Dans mes envies')) : esc(tr('Mes envies'))}</button></div>`;
     if (st.eu === c.key) return `<div class="lv10"><div class="lv10-img"><div class="lv10-ph">${cimg(c, { lang: st.lang || undefined })}</div><div class="lv10-hm">${tete}</div></div><div class="lv10-main"><div class="lv10-hp">${tete}</div>${v10Eu(c, mx)}</div></div>`;
     return `<div class="lv10"><div class="lv10-img"><button type="button" class="lv10-ph" data-lv="fiche" aria-label="${esc(tr('Ouvrir la fiche'))}">${cimg(c, { lang: st.lang || undefined })}</button><div class="lv10-hm">${tete}${liensCarte}</div><div class="lv10-lkp">${liensCarte}</div></div>
       <div class="lv10-main"><div class="lv10-hp">${tete}</div>${iaVarNote(c)}${kc}${pan && (st.v10p === 'per' || st.v10p === 'max') ? pan : ''}${al ? `<div class="lv-alert">${esc(al)}</div>` : ''}${ench}
