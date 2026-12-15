@@ -1668,9 +1668,32 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
      service : avec la carte entière envoyée d'abord puis nommée après, le pli léger du Gengar n'était plus vu, 0 fois sur 3 ;
      nommée avant, 6 fois sur 6, sans faux pli sur les 6 autres photos). */
   // La face lue par zones : null si la réponse n'a pas la forme attendue (la lecture habituelle prend alors le relais)
-  async function zonesLire(im, L, side, carte) {
-    const p = zonesPlanches(im, L), z = await askClaude(iaAuth(), ZONES_PROMPT(side, p.nb) + (carte ? '\n' + carte : ''), 1024, p.url, p.extra, null, 'La carte entière :');
-    return zonesVersJ(zonesComptes(z), side, p.box);
+  /* Plusieurs photos de la même face (15/12/2026, Jérémie : « dans l'idéal une personne est censée fournir plusieurs photos
+     pour une vraie analyse »). Chaque photo est comptée seule, avec la même demande, puis les comptes sont réunis par une
+     règle fixe : ce qui est vu sur une photo existe (un pli ne se voit souvent que sous une lumière de côté), donc on garde
+     le pire de chaque zone. Deux défauts de surface à moins de 10 % l'un de l'autre sont le même défaut : on garde le plus
+     grand. Une zone cachée sur une photo (-1) prend la valeur d'une photo où elle se voit.
+     Mesuré sur l'Aquali plié de Jérémie : photo de face seule 6, photo éclairée de côté seule 3, les deux réunies 2 (deux plis). */
+  function zonesUnir(liste) {
+    const L = (liste || []).filter(c => c && typeof c === 'object' && c.visible !== false && c.coins_blanc_mm && c.bords_points);
+    if (L.length < 2) return L[0] || (liste || [])[0] || null;
+    const num = v => isFinite(+v) ? +v : 0, pire = vs => { const v = vs.map(num), ok = v.filter(x => x >= 0); return ok.length ? Math.max(...ok) : -1; };
+    const obj = (k, cles) => { const o = {}; cles.forEach(z => { o[z] = pire(L.map(c => (c[k] || {})[z])); }); return o; };
+    const pres = (a, b) => Math.hypot(num(a.x) - num(b.x), (num(a.y) - num(b.y)) * 1.4) < 10;
+    const uns = k => { const out = []; L.forEach(c => (Array.isArray(c[k]) ? c[k] : []).forEach(d => { if (!d || typeof d !== 'object') return; const i = out.findIndex(o => pres(o, d)); if (i < 0) out.push(d); else if (num(d.mm) > num(out[i].mm)) out[i] = d; })); return out; };
+    const B = ['gauche_haut', 'gauche_bas', 'droit_haut', 'droit_bas', 'haut', 'bas'], plis = uns('plis').filter(d => num(d.mm) > 0);
+    return { visible: true, coins_blanc_mm: obj('coins_blanc_mm', ['hg', 'hd', 'bg', 'bd']), coins_arrondis: [...new Set(L.flatMap(c => Array.isArray(c.coins_arrondis) ? c.coins_arrondis.map(S2) : []))],
+      bords_points: obj('bords_points', B), bords_continu_mm: obj('bords_continu_mm', B), plis,
+      // un trait dit « poil » sur une photo et « pli » sur une autre, au même endroit : le pli reste, le poil ne compte pas deux fois
+      poils: uns('poils').filter(d => !plis.some(q => pres(q, d))), rayures: uns('rayures'), taches: uns('taches'),
+      frottements_pct: pire(L.map(c => c.frottements_pct)), photos: L.length };
+  }
+  // lum : les autres photos de cette face, déjà posées à la même place que la première (lumiere.js) : 2 au plus
+  async function zonesLire(im, L, side, carte, lum) {
+    const lire = async img => { const p = zonesPlanches(img, L); return { p, z: await askClaude(iaAuth(), ZONES_PROMPT(side, p.nb) + (carte ? '\n' + carte : ''), 1024, p.url, p.extra, null, 'La carte entière :') }; };
+    const autres = (Array.isArray(lum) ? lum.slice(0, 2) : []).map(u => loadImg(u).then(lire).then(r => r.z).catch(() => null));
+    const [un, ...plus] = await Promise.all([lire(im), ...autres]);
+    return zonesVersJ(zonesComptes(zonesUnir([un.z, ...plus])), side, un.p.box);
   }
   // Gros plans des 4 coins (carte trouvée et remise droite sur l'appareil, en pleine résolution) : l'IA voit les petits plis
   // L : contours validés sur la page Centrage (en % de l'image, comme CTR.L). Ils servent quand la carte n'est pas trouvée
@@ -2026,13 +2049,14 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
         const plus = lum.length || gros.length, avant = plus && o && o.avant && typeof o.avant === 'object' ? '\n' + BORDS_AVANT(o.avant) : '';
         // L'image officielle se pose sur la photo pendant la lecture (5 cadres de départ essayés, quelques secondes)
         const tcP = o && o.ref ? traitsChercher(im, L, o.ref) : Promise.resolve(null);
-        const tp = tcP.then(tc => traitsTries() && !(zonesMode() && !plus) && tc && !(CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) ? traitsLancer(tc) : null);
+        // Lecture par zones : sans gros plan pris de près (eux gardent la lecture habituelle) ; les photos « sous la lumière » y passent aussi
+        const parZones = zonesMode() && !gros.length;
+        const tp = tcP.then(tc => traitsTries() && !parZones && tc && !(CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) ? traitsLancer(tc) : null);
         // La même demande, lue une ou plusieurs fois en même temps (nLectures), puis réunie par une règle fixe (fusion)
         const consigne = modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (G.n ? '\n' + BORDS_GROS(G.n) : '') + (o && o.carte ? '\n' + o.carte : '') + avant;
         // Précis et Expert, sans photo en plus : lecture par zones (une seule demande, codes fermés). Sinon, ou si sa réponse
         // n'a pas la bonne forme, la lecture habituelle.
-        const parZones = zonesMode() && !plus;
-        let j = parZones ? await zonesLire(im, L, side, o && o.carte) : null;
+        let j = parZones ? await zonesLire(im, L, side, o && o.carte, lum.length ? o.lum : null) : null;
         if (!j) {
           const lues = await Promise.allSettled(Array.from({ length: nLectures() }, () => askClaude(iaAuth(), consigne, 4096, f.url, extra)));
           const faites = lues.filter(x => x.status === 'fulfilled').map(x => x.value);
@@ -2051,7 +2075,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
       } catch (e) { return { err: iaError(e) }; }
     },
     plafond: psaCap,
-    zones: { versJ: zonesVersJ, planches: zonesPlanches, comptes: zonesComptes }, // lecture par zones (essais : outils/essai_zones.mjs)
+    zones: { versJ: zonesVersJ, planches: zonesPlanches, comptes: zonesComptes, unir: zonesUnir }, // lecture par zones (essais : outils/essai_zones.mjs)
     fusion, // plusieurs lectures d'une face réunies (essais : outils/essai_fusion.mjs)
     // Crédits (credits.js) : les analyses passent-elles par le relais de CallIt! (crédits comptés) ? Quel mode sera payé ?
     relais: () => !iaKey() && relayOn(),
