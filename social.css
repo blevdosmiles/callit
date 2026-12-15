@@ -541,3 +541,13 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-squelette .sq-tete b { width: 40%; height: 12px; border-radius: 6px; background: var(--soft); }
 .so-squelette .sq-photo { aspect-ratio: 4 / 3; background: var(--soft); }
 .so-squelette .sq-pied { height: 44px; }
+/* Vendeur / boutique (15/12/2026) : question avec le pseudo, pastille sur le profil */
+.so-vend { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.so-vend legend { padding: 0; margin-bottom: 6px; color: var(--ink); font-weight: 600; }
+.so-vend-l { display: flex; flex-wrap: wrap; gap: 6px; }
+.so-vend-c { position: relative; }
+.so-vend-c input { position: absolute; opacity: 0; pointer-events: none; }
+.so-vend-c span { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); cursor: pointer; font-size: 14px; }
+.so-vend-c input:checked + span { border-color: var(--gain); background: color-mix(in srgb, var(--gain) 12%, var(--surface)); color: var(--gain); font-weight: 600; }
+.so-vend-c input:focus-visible + span { outline: 2px solid var(--gain); outline-offset: 2px; }
+.so-hero-vend { align-self: flex-start; display: inline-flex; align-items: center; min-height: 22px; padding: 0 9px; border-radius: 999px; background: rgba(255,255,255,.16); color: #fff; font-size: 12px; font-weight: 600; margin-top: 3px; }

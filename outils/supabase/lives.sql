@@ -153,3 +153,10 @@ $$;
 revoke all on function public.lives_attente(text[]) from public, anon;
 grant execute on function public.lives_attente(text[]) to authenticated;
 create index if not exists collection_items_envies on public.collection_items ((data->>'key')) where kind = 'wish' and not deleted;
+
+-- 15/12/2026 : vendeur ou boutique, choisi avec le pseudo (ou dans Mon profil), montré sur le profil.
+-- Annoncer un live le met à « vendeur » s'il n'avait rien choisi.
+alter table public.sl_profils add column if not exists vend text check (vend in ('vendeur', 'boutique'));
+grant select (vend) on public.sl_profils to anon, authenticated;
+grant insert (vend) on public.sl_profils to authenticated;
+grant update (vend) on public.sl_profils to authenticated;

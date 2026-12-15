@@ -186,6 +186,25 @@
       <div class="pad"><p class="note">${T('Les lives sont annoncés par les vendeurs eux-mêmes. CallIt! ne vend rien : l’achat se fait sur la plateforme du live.')}</p></div>${tabs('')}`;
   }
 
+  /* ---------- Sur le profil (social.js) : « Ses lives à venir » / « Mes lives » ---------- */
+  const PROFILS = new Map(); // user_id → lives à venir (null = en lecture)
+  function lireProfil(uid) {
+    PROFILS.set(uid, null);
+    client().then(c => c.from('lives').select(CHAMPS).eq('user_id', uid).eq('annule', false).gt('debut', new Date(Date.now() - 3 * 3600e3).toISOString()).order('debut').limit(10))
+      .then(async ({ data, error }) => { const l = error ? [] : data || []; await lirePseudos([uid]); l.forEach(x => FICHES.set(String(x.id), x)); PROFILS.set(uid, l);
+        if (l.length && /^#\/?salles\/(u\/|moi)/.test(location.hash)) render(); })
+      .catch(() => PROFILS.set(uid, []));
+  }
+  function blocProfil(uid, moi) {
+    if (!acctReady()) return '';
+    if (!PROFILS.has(uid)) lireProfil(uid);
+    const l = PROFILS.get(uid) || [];
+    if (!moi && !l.length) return ''; // rien d'annoncé : le profil d'un autre reste tel quel
+    const lignes = l.length ? `<div class="lv-liste lv-liste-p">${l.map(ligneLive).join('')}</div>` : '';
+    const pied = moi ? `<div class="lv-p-pied"><span class="grow small">${l.length ? T('Les membres qui cherchent tes cartes sont prévenus.') : T('Annonce ton prochain live : les membres qui cherchent tes cartes sont prévenus.')}</span><a class="btn small${l.length ? '' : ' primary'}" href="#/lives/annoncer">${T('Annoncer mon live')}</a></div>` : '';
+    return `<section class="so-sec lv-sec-p"><div class="so-sec-h"><h2>${moi ? T('Mes lives') : T('Ses lives à venir')}</h2></div>${lignes}${pied}</section>`;
+  }
+
   /* ---------- #/lives/<id> : la fiche d'un live ---------- */
   function vueFiche(id) {
     if (!FICHES.has(id)) chargerFiche(id);
@@ -341,7 +360,9 @@
       const c = await client();
       const r = B.id ? await c.from('lives').update(ligne).eq('id', +B.id).select(CHAMPS).single() : await c.from('lives').insert({ ...ligne, jeu: GAME }).select(CHAMPS).single();
       if (r.error) throw r.error;
-      FICHES.set(String(r.data.id), r.data); miensLus = ''; listeT = 0; PSEUDOS.delete(me.id);
+      FICHES.set(String(r.data.id), r.data); miensLus = ''; listeT = 0; PSEUDOS.delete(me.id); PROFILS.delete(me.id);
+      // Annoncer un live = vendre : c'est écrit sur son profil s'il ne l'avait pas déjà dit (boutique gardée)
+      if (window.CallItSalles && CallItSalles.vend && !CallItSalles.vend() && CallItSalles.ecrireVend) CallItSalles.ecrireVend('vendeur');
       const modif = !!B.id; B = vide(); save('liveBrouillon', {}); envoi = false;
       toast(modif ? T('Live modifié') : T('Live publié : les membres sont prévenus'));
       location.hash = '#/lives/' + r.data.id;
@@ -426,7 +447,7 @@
     baseRender(keepFocus);
   };
   window.addEventListener('callit:jeu', () => { LISTE = null; listeT = 0; });
-  window.CallItLives = { lienOk, ajouterCartes, adresse: () => '#/lives/annoncer' + (B.id ? '?id=' + B.id : ''), recharger: () => { listeT = 0; miensLus = ''; } };
+  window.CallItLives = { lienOk, ajouterCartes, blocProfil, adresse: () => '#/lives/annoncer' + (B.id ? '?id=' + B.id : ''), recharger: () => { listeT = 0; miensLus = ''; } };
   // Liste lue en avance, quelques secondes après l'ouverture de l'appli (une petite requête) : en arrivant sur
   // « Lives à venir », elle est déjà là (sinon la dernière vue, sinon la page dans sa forme finale qui se remplit)
   setTimeout(() => { if (DB && S.face && !ici()) chargerListe(); }, 4000);

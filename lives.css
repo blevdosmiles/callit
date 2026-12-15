@@ -131,3 +131,7 @@
 .lv-anime .lv-une-txt > :first-child { animation-delay: var(--lvt, 0ms); }
 @keyframes lvTxt { from { transform: translateY(8px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .lv-anime .lv-une-txt > * { animation: none; } }
+/* Sur le profil : « Mes lives » / « Ses lives à venir » */
+.lv-sec-p .lv-liste-p { border: 1px solid var(--line); }
+.lv-p-pied { display: flex; align-items: center; gap: 12px; padding: 12px 2px 2px; }
+.lv-p-pied .btn { flex: none; white-space: nowrap; }

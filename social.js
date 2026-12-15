@@ -69,7 +69,7 @@
   async function client() { const c = await supa(); if (!c) throw new Error(tr('Pas de connexion')); return c; }
   async function lireProfil() {
     if (!me) { profil = null; return null; }
-    try { const c = await client(); const { data } = await c.from('sl_profils').select('pseudo').eq('user_id', me.id).maybeSingle(); profil = data || null; }
+    try { const c = await client(); let r = await c.from('sl_profils').select('pseudo,vend').eq('user_id', me.id).maybeSingle(); if (r.error) r = await c.from('sl_profils').select('pseudo').eq('user_id', me.id).maybeSingle(); profil = r.data || null; }
     catch (e) { profil = null; }
     return profil;
   }
@@ -82,7 +82,7 @@
     if (!me) { if (act) save('slAttente', { ...act, t: Date.now() }); feuilleCompte(act); return false; }
     if (profil === undefined) await lireProfil();
     if (profil) return true;
-    return choisirPseudo();
+    return choisirPseudo(act);
   }
   // Créer son compte (ou se connecter) sans quitter le fil : lien de connexion par e-mail
   function feuilleCompte(act) {
@@ -127,12 +127,36 @@
     } catch (e) { /* rien : la personne peut refaire l'action */ }
     finally { reprise = false; }
   }
-  function choisirPseudo() {
+  // Vendeur ou boutique (15/12/2026, lives des vendeurs) : demandé avec le pseudo, modifiable dans Mon profil.
+  // Montré sur le profil ; seuls ceux qui vendent voient « Mes lives » et « Annoncer mon live » dans leur profil.
+  const VENDS = [['', 'Je collectionne'], ['vendeur', 'Je vends aussi'], ['boutique', 'J’ai une boutique']];
+  const puceVend = v => v === 'boutique' ? tr('Boutique') : v === 'vendeur' ? tr('Vendeur') : '';
+  const choixVend = (v = '') => `<fieldset class="so-vend"><legend class="small">${tr('Tu vends des cartes ?')}</legend><div class="so-vend-l">${VENDS.map(([k, l]) => `<label class="so-vend-c"><input type="radio" name="vend" value="${k}"${k === v ? ' checked' : ''}><span>${tr(l)}</span></label>`).join('')}</div></fieldset>`;
+  async function ecrireVend(v) { // colonne absente tant que lives.sql n'est pas lancé : on n'insiste pas
+    try { const c = await client(); const { error } = await c.from('sl_profils').update({ vend: v || null }).eq('user_id', me.id); if (error) return false; if (profil) profil.vend = v || null; const x = cache.get('u' + me.id); if (x) x.vend = v || null; return true; } catch (e) { return false; }
+  }
+  function feuilleVend() {
+    const d = document.createElement('dialog'); d.className = 'sheet';
+    const v = (cache.get('u' + me.id) || {}).vend || '';
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Tu vends des cartes ?')}</b>
+      <p class="small" style="margin:0">${tr('Si tu vends, c’est écrit sur ton profil et tu peux annoncer tes lives : les membres qui cherchent tes cartes sont prévenus.')}</p>
+      ${choixVend(v).replace(/<legend[^>]*>.*?<\/legend>/, '')}<div class="so-err small" role="alert"></div>
+      <div class="btns"><button class="btn" value="cancel" formnovalidate>${tr('Annuler')}</button><button class="btn primary" value="ok">${tr('Enregistrer')}</button></div></form>`;
+    document.body.appendChild(d);
+    d.querySelector('form').addEventListener('submit', async e => {
+      if (!e.submitter || e.submitter.value !== 'ok') return; e.preventDefault();
+      const nv = (d.querySelector('[name=vend]:checked') || {}).value || '';
+      if (await ecrireVend(nv)) { d.close('ok'); dessiner(); } else d.querySelector('.so-err').textContent = tr('Envoi impossible. Réessaie plus tard.');
+    });
+    d.addEventListener('close', () => d.remove()); d.showModal();
+  }
+  function choisirPseudo(act) {
     return new Promise(ok => {
       const d = document.createElement('dialog'); d.className = 'sheet';
       d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Ton pseudo')}</b>
       <p class="small" style="margin:0">${tr('C’est le seul nom que les autres verront. Pas de nom de famille.')}</p>
       <input class="fld" name="p" maxlength="20" autocomplete="off" placeholder="${tr('3 à 20 lettres, chiffres, . _ -')}" pattern="[A-Za-z0-9._\\-]{3,20}" required>
+      ${choixVend(act && act.k === 'live' ? 'vendeur' : '')}
       <label class="row so-check"><input type="checkbox" name="age" required><span>${F('J’ai {0} ans ou plus', ageMin())}</span></label>
       <div class="small">${F('En participant, tu acceptes les {0}.', `<a href="#/confidentialite">${tr('règles du Social')}</a>`)}</div>
       <div class="so-err small" role="alert"></div>
@@ -146,9 +170,11 @@
         if (!/^[A-Za-z0-9._-]{3,20}$/.test(p)) return err(tr('3 à 20 lettres, chiffres, . _ -'));
         if (!d.querySelector('[name=age]').checked) return err(F('Le Social est réservé aux {0} ans et plus.', ageMin()));
         try {
-          const c = await client(); const { error } = await c.from('sl_profils').insert({ pseudo: p, quinze_ans: true });
+          const vend = (d.querySelector('[name=vend]:checked') || {}).value || null;
+          const c = await client(); let { error } = await c.from('sl_profils').insert(vend ? { pseudo: p, quinze_ans: true, vend } : { pseudo: p, quinze_ans: true });
+          if (error && vend && error.code !== '23505') ({ error } = await c.from('sl_profils').insert({ pseudo: p, quinze_ans: true })); // colonne vend pas encore là
           if (error) return err(error.code === '23505' ? tr('Ce pseudo est déjà pris.') : tr('Envoi impossible. Réessaie plus tard.'));
-          profil = { pseudo: p }; d.close('ok');
+          profil = { pseudo: p, vend }; d.close('ok');
         } catch (er) { err(tr('Envoi impossible. Réessaie plus tard.')); }
       });
       d.addEventListener('close', () => { d.remove(); ok(!!profil); });
@@ -630,7 +656,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const mutuel = !moi && !o.lien && x.suivi && x.suitMoi;
     const suivre = o.lien || moi ? '' : `<button class="so-hero-suivre${x.suivi ? ' on' : ''}" data-so="${x.suivi ? 'nesuisplus' : 'suivre'}" data-u="${uid}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x.suivi ? '<path d="M5 12.5l4.5 4.5L19 7"/>' : '<path d="M12 5v14M5 12h14"/>'}</svg>${x.suivi ? tr('Abonné') : tr('Suivre')}</button>`;
     // Abonnés l'un de l'autre (13/12/2026) : « Te suit aussi » et le bouton « Écrire » à côté de « Abonné »
-    const sousNom = !moi && !o.lien && x.suitMoi ? `<span class="so-hero-rang">${tr('Te suit aussi')}</span>` : '';
+    const vend = puceVend(x.vend), sousNom = (vend ? `<span class="so-hero-vend">${vend}</span>` : '') + (!moi && !o.lien && x.suitMoi ? `<span class="so-hero-rang">${tr('Te suit aussi')}</span>` : '');
     const acts = mutuel ? `<div class="so-hero-acts">${suivre}<a class="so-hero-suivre so-hero-ecrire" href="#/salles/m/${esc(uid)}">${BULLE}${tr('Écrire')}</a></div>` : '';
     const corps = `<div class="aa-bg" aria-hidden="true"></div><div class="so-hero-in"><span class="so-hero-av">${avatar}</span><div class="so-hero-id"><b class="so-hero-nom${String(x.pseudo || '').length > 16 ? ' tres-long' : String(x.pseudo || '').length > 9 ? ' long' : ''}">${esc(x.pseudo).replace(/([_.\-])/g, '$1<wbr>')}</b>${sousNom}</div>${mutuel ? '' : suivre}${chev}</div>${acts}${stats}`;
     const k = uid + '|' + (a ? a.i : '');
@@ -849,7 +875,8 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const prefs = moi ? blocPokemon() + blocPrefs() : blocVitrineP(x) + blocGouts(x.gouts) + blocClasseurs(x) + blocPrefAutre(x.gouts);
     const salle = x.salle ? `<a class="so-blk row" href="#/salle/v/${uid}"><span class="grow"><b>${moi ? tr('Ma salle 3D') : tr('Sa salle 3D')}</b></span><span class="btn small">${tr('Visiter')}</span></a>` : '';
     const pubs = (x.posts || []).map(p => carteSure(p)).join('');
-    return `<div class="so">${tete}<div class="so-feed">${heroProfil(uid, x)}${prefs}${salle}<section class="so-sec"><div class="so-sec-h"><h2>${moi ? tr('Mes publications') : tr('Publications')}</h2></div>${pubs || `<div class="so-vide small">${moi ? tr('Tes publications s’afficheront ici.') : tr('Rien de publié pour l’instant.')}</div>`}</section></div></div>`;
+    const lives = window.CallItLives && CallItLives.blocProfil ? CallItLives.blocProfil(uid, false) : '';
+    return `<div class="so">${tete}<div class="so-feed">${heroProfil(uid, x)}${lives}${prefs}${salle}<section class="so-sec"><div class="so-sec-h"><h2>${moi ? tr('Mes publications') : tr('Publications')}</h2></div>${pubs || `<div class="so-vide small">${moi ? tr('Tes publications s’afficheront ici.') : tr('Rien de publié pour l’instant.')}</div>`}</section></div></div>`;
   }
   function ecranMonProfil(uid) {
     const x = cache.get('u' + uid);
@@ -859,7 +886,9 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     // Sans pseudo : la ligne pour en choisir un, puis tout le reste de l'espace
     if (!x.pseudo) return `<div class="so">${teteMoi()}<div class="so-feed"><div class="so-blk row" style="gap:12px"><span class="grow small">${tr('Choisis un pseudo pour avoir ton profil : tes publications, tes abonnés et ton score « Bon œil ». Les autres ne voient que ton pseudo.')}</span><button class="btn small primary" data-so="monpseudo">${tr('Choisir mon pseudo')}</button></div>${fin}</div></div>${tabs('salles/moi')}`;
     const pubs = (x.posts || []).map(p => carteSure(p)).join('');
-    return `<div class="so">${teteMoi()}<div class="so-feed">${heroProfil(uid, x)}${blocMesCartes(ligneMessages())}${blocGouts(mesGouts(x.gouts), true)}${blocPreferes()}${blocClasseurs(x, true)}${blocPrefs()}<section class="so-sec"><div class="so-sec-h"><h2>${tr('Mes publications')}</h2></div>${pubs || `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`}</section></div></div>${tabs('salles/moi')}`;
+    const lives = x.vend ? (window.CallItLives && CallItLives.blocProfil ? CallItLives.blocProfil(uid, true) : '')
+      : `<div class="so-blk row so-vend-inv" style="gap:12px"><span class="grow small">${tr('Tu vends des cartes ? Dis-le sur ton profil et annonce tes lives.')}</span><button class="btn small" data-so="vend">${tr('Je vends')}</button></div>`;
+    return `<div class="so">${teteMoi()}<div class="so-feed">${heroProfil(uid, x)}${lives}${blocMesCartes(ligneMessages())}${blocGouts(mesGouts(x.gouts), true)}${blocPreferes()}${blocClasseurs(x, true)}${blocPrefs()}<section class="so-sec"><div class="so-sec-h"><h2>${tr('Mes publications')}</h2></div>${pubs || `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`}</section></div></div>${tabs('salles/moi')}`;
   }
   // Sans compte (05/12/2026) : « Ton espace ». La collection, les envies et les préférés marchent déjà sur l'appareil ;
   // le compte ajoute le profil public et la collection sur tous les appareils.
@@ -1144,7 +1173,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     try {
       const c = await client();
       const [pr0, posts, oeil, ab, sa, rang, sm] = await Promise.all([
-        c.from('sl_profils').select('pseudo,gouts').eq('user_id', uid).maybeSingle(), page('profil', null, uid), c.rpc('sl_bon_oeil', { qui: uid }),
+        c.from('sl_profils').select('pseudo,gouts,vend').eq('user_id', uid).maybeSingle().then(r => r.error ? c.from('sl_profils').select('pseudo,gouts').eq('user_id', uid).maybeSingle() : r), page('profil', null, uid), c.rpc('sl_bon_oeil', { qui: uid }),
         c.from('sl_abonnements').select('suiveur').eq('suivi', uid), c.from('sl_salles').select('user_id').eq('user_id', uid).maybeSingle(), lireRang(uid),
         me && me.id !== uid ? c.from('sl_abonnements').select('suivi').eq('suiveur', uid).eq('suivi', me.id).maybeSingle() : { data: null }]);
       // sans le fichier profil-messages.sql, la colonne gouts n'existe pas encore : on relit le seul pseudo
@@ -1152,7 +1181,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       // Réseau coupé ou trop lent (13/12/2026) : le dire, au lieu de « Ce profil n'existe plus »
       if (pr.error && !pr.data) { cache.set(k, { err: true }); dessiner(); return; }
       const abos = ab.data || [];
-      cache.set(k, { pseudo: pr.data && pr.data.pseudo, gouts: pr.data && pr.data.gouts, posts, oeil: oeil.data, nb: abos.length, suivi: !!(me && abos.some(x => x.suiveur === me.id)), suitMoi: !!(sm && sm.data), salle: !!sa.data, rang });
+      cache.set(k, { pseudo: pr.data && pr.data.pseudo, gouts: pr.data && pr.data.gouts, vend: pr.data && pr.data.vend, posts, oeil: oeil.data, nb: abos.length, suivi: !!(me && abos.some(x => x.suiveur === me.id)), suitMoi: !!(sm && sm.data), salle: !!sa.data, rang });
       if (me && me.id === uid) { publierGouts(); lireNonLus(); }
     } catch (e) { cache.set(k, { err: true }); }
     dessiner();
@@ -1838,6 +1867,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (k === 'preffmt') { const c = prefCfg(); save('prefs', { ids: c.ids, fmt: b.dataset.f }); dessiner(); return; }
     if (k === 'ranger') { rangerPrefs(); return; }
     if (k === 'avatar') { if (me && await pret()) choisirAvatar(); return; }
+    if (k === 'vend') { if (me && await pret()) feuilleVend(); return; }
     if (k === 'allervoter' || k === 'allersuivre') { V.onglet = k === 'allervoter' ? 'grader' : 'pour'; saveV(); chargerFil(false); scrollTo(0, 0); return; }
     if (k === 'sallepub') { location.hash = '#/salle?publier=1'; return; }
     if (k === 'pubcarte') { const c = BYKEY.get(b.dataset.k); if (await pret({ k: 'publier' })) feuillePublier({ kind: 'carte', jeu: S.game, nom: c ? cardName(c) : '' }, []); return; }
@@ -1971,7 +2001,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     else b.disabled = false;
   });
 
-  window.CallItSalles = { depuisAnalyse, pret, envoyerPhoto, redessiner, client, PHOTO_URL, moiMenu, accueil };
+  window.CallItSalles = { depuisAnalyse, pret, envoyerPhoto, redessiner, client, PHOTO_URL, moiMenu, accueil, ecrireVend, vend: () => profil ? profil.vend : undefined };
   // social.js arrive après le premier dessin de l'accueil : on y ajoute le bloc
   if (/^#?\/?$/.test(location.hash) && !document.getElementById('hsoc')) { const t = document.querySelector('.home-head .pad'); if (t) t.insertAdjacentHTML('beforeend', accueil()); }
   let derniere = '';
