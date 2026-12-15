@@ -199,3 +199,20 @@ button.mc-poche { border: 0; padding: 0; font: inherit; cursor: pointer; width: 
 .mc-cover.a-dessin .mc-cover-px { position: relative; }
 .mc-photo { position: relative; overflow: hidden; cursor: pointer; }
 .mc-photo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+/* Suggestions pendant qu'on remplit (15/12/2026) : une rangée de vignettes à toucher, cartes à trouver pâlies */
+.mc-sugg { display: flex; flex-direction: column; gap: 8px; }
+.mc-sugg-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: var(--t-s); }
+.mc-sugg-h > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-sugg-h .small { color: var(--muted); }
+.mc-sugg-h .mc-lien { flex: none; }
+.mc-sugg-r { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.mc-sugg-r::-webkit-scrollbar { display: none; }
+.mc-sugg-c { flex: none; width: 54px; aspect-ratio: 63 / 88; padding: 0; border: 0; border-radius: 5px; overflow: hidden; background: rgba(0, 0, 0, .05); cursor: pointer; }
+.mc-sugg-c .cimg { width: 100%; height: 100%; border-radius: 0; aspect-ratio: auto; background: none; }
+.mc-sugg-c img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+.mc-sugg-c .ph, .mc-sugg-c .cimg .fallback, .mc-sugg-c .badge, .mc-vign .cimg .fallback { display: none; }
+.mc-sugg-c.pale .cimg { opacity: .4; }
+/* La question du départ : deux choix, le titre puis une ligne plus petite */
+.btn.mc-dep { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; height: auto; min-height: 64px; padding: 10px 18px; text-align: left; border-radius: var(--r-m, 14px); }
+.btn.mc-dep .small { color: var(--muted); font-weight: 400; }
