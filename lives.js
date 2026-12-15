@@ -34,7 +34,7 @@
   /* ---------- Données ---------- */
   let LISTE = null, listeJeu = '', listeT = 0, listeErr = false, enCours = false; // lives à venir du jeu
   const FICHES = new Map(); // id → live (avec pseudo), y compris les miens annulés
-  const PSEUDOS = new Map(); // user_id → pseudo
+  const PSEUDOS = new Map(), AVS = new Map(); // user_id → pseudo ; user_id → photo de profil (sl_profils.av_*), comme dans Social
   let RAPPELS = new Set(load('livesRappels', [])), rappelsLus = false;
   const garderRappels = () => save('livesRappels', [...RAPPELS]);
   let DROIT = null, droitDe = ''; // null : pas encore lu ; true/false pour le compte connecté
@@ -42,7 +42,8 @@
   async function client() { const c = await supa(); if (!c) throw new Error('hors ligne'); return c; }
   async function lirePseudos(ids) {
     const manque = [...new Set(ids)].filter(u => !PSEUDOS.has(u)); if (!manque.length) return;
-    try { const c = await client(); const { data } = await c.from('sl_profils').select('user_id,pseudo').in('user_id', manque); manque.forEach(u => PSEUDOS.set(u, '')); (data || []).forEach(r => PSEUDOS.set(r.user_id, r.pseudo || '')); } catch (e) { /* sans pseudo : « un vendeur » */ }
+    try { const c = await client(); const { data } = await c.from('sl_profils').select('user_id,pseudo,av_img,av_x,av_y,av_z').in('user_id', manque); manque.forEach(u => PSEUDOS.set(u, ''));
+      (data || []).forEach(r => { PSEUDOS.set(r.user_id, r.pseudo || ''); if (r.av_img) AVS.set(r.user_id, { i: r.av_img, x: r.av_x, y: r.av_y, z: r.av_z }); }); } catch (e) { /* sans pseudo : « un vendeur » */ }
   }
   const CHAMPS = 'id,user_id,plateforme,titre,debut,lien,jeu,cartes,rappel,annule';
   function chargerListe(force) {
@@ -87,6 +88,10 @@
   const cartesDe = live => (Array.isArray(live.cartes) ? live.cartes : []).map(carteDe).filter(Boolean);
   const mesEnvies = live => cartesDe(live).filter(c => wished(c.key));
   const pseudo = live => PSEUDOS.get(live.user_id) || T('un vendeur');
+  // Photo de profil du vendeur (la même que dans Social), sinon ses initiales sur sa couleur
+  const avatar = (live, cl = '') => { const a = AVS.get(live.user_id), so = window.CallItSocial;
+    return a && so && so.avOk && so.avOk(a.i) ? `<span class="lv-av lv-av-img ${cl}" style="${esc(so.avStyle(a))}" aria-hidden="true"></span>`
+      : `<span class="lv-av ${cl}" style="background:${couleur(live.user_id)}" aria-hidden="true">${initiales(pseudo(live))}</span>`; };
   const initiales = p => esc(String(p || '?').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').slice(0, 2).map(m => m[0] || '').join('').toUpperCase() || '?');
   const couleur = id => ['#3b5a4f', '#3a6ea5', '#b04a7a', '#b07a2a', '#5b8a5a', '#7a5ab0', '#a54a3a'][parseInt(String(id).replace(/[^0-9a-f]/g, '').slice(0, 6) || '0', 16) % 7];
   const jourHeure = d => { const x = new Date(d); const j = x.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' }), h = x.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
@@ -107,7 +112,7 @@
     const cs = cartesDe(live), env = mesEnvies(live), d = new Date(live.debut), q = dans(live.debut);
     return `<a class="lv-ligne" href="#/lives/${live.id}">
       <span class="lv-date"><b class="num">${d.getDate()}</b><span>${esc(d.toLocaleDateString(LOCALE, { month: 'short' }).replace(/\.$/, ''))}</span><span class="lv-h num">${esc(d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }))}</span></span>
-      <span class="lv-mid"><b class="lv-t">${esc(live.titre)}</b><span class="small">${esc([pseudo(live), NOM_P[live.plateforme]].filter(Boolean).join(' · '))}${q.live ? ` · <span class="lv-direct">${esc(q.t)}</span>` : ''}</span>
+      <span class="lv-mid"><b class="lv-t">${esc(live.titre)}</b><span class="small lv-qui">${avatar(live, 'p')}<span>${esc([pseudo(live), NOM_P[live.plateforme]].filter(Boolean).join(' · '))}</span>${q.live ? ` · <span class="lv-direct">${esc(q.t)}</span>` : ''}</span>
         ${cs.length ? `<span class="lv-mini">${cs.slice(0, 6).map(c => `<span class="lv-mv">${cimg(c)}</span>`).join('')}${cs.length > 6 ? `<span class="lv-plus small">+${cs.length - 6}</span>` : ''}</span>` : ''}
         ${env.length ? `<span class="lv-pastille" data-noi18n>${icon('heart', 12)} ${esc(env.length > 1 ? F('{0} de tes envies', env.length) : T('Dans tes envies'))}</span>` : ''}</span></a>`;
   }
@@ -123,11 +128,26 @@
     const ecoule = Date.now() - uneDebut, anime = ecoule < 2500;
     const jour = d.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' }), heure = d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
     return `<div class="pad"><a class="panel lv-une${anime ? ' lv-anime' : ''}" href="#/lives/${live.id}"${anime ? ` style="--lvt:-${ecoule}ms"` : ''}>
-      <span class="lv-eventail n${cs.length}" aria-hidden="true">${cs.map((c, i) => `<span class="lv-ev c${i + 1}">${cimg(c)}</span>`).join('')}</span>
+      <span class="lv-neb" data-live="${live.id}"><span class="aa-bg" aria-hidden="true"></span>
+        <span class="lv-eventail n${cs.length}" aria-hidden="true">${cs.map((c, i) => `<span class="lv-ev c${i + 1}">${cimg(c)}</span>`).join('')}</span></span>
       <span class="lv-une-txt"><b class="lv-t">${esc(live.titre)}</b>
-        <span class="small">${esc([pseudo(live), NOM_P[live.plateforme]].filter(Boolean).join(' · '))}</span>
+        <span class="small lv-qui">${avatar(live, 'p')}<span>${esc([pseudo(live), NOM_P[live.plateforme]].filter(Boolean).join(' · '))}</span></span>
         <span class="small lv-une-q" data-noi18n>${q.live ? `<span class="lv-direct"><i class="lv-point"></i>${esc(q.t)}</span>` : `${esc(jour)} · ${esc(heure)} · ${esc(q.t)}`}</span>
         ${env.length ? `<span class="lv-pastille" data-noi18n>${icon('heart', 12)} ${esc(env.length > 1 ? F('{0} de tes envies', env.length) : T('Dans tes envies'))}</span>` : ''}</span></a></div>`;
+  }
+  /* Nébuleuse CallIt! derrière les cartes du live à la une, aux couleurs de sa 1re carte (comme Social).
+     render() réécrit la page plusieurs fois au chargement : on garde le même fond animé (même live) au lieu
+     d'en recréer un, sinon il repartirait de zéro à chaque fois (saut visible). */
+  let nebFond = null;
+  function nebuleuse() {
+    const zone = app.querySelector('.lv-neb'); if (!zone) return;
+    const bg = zone.querySelector('.aa-bg');
+    if (nebFond && nebFond.live === zone.dataset.live && nebFond.el.querySelector('canvas')) { bg.replaceWith(nebFond.el); return; }
+    if (!window.CallItAttente || !CallItAttente.nebuleuse) return;
+    nebFond = { live: zone.dataset.live, el: bg };
+    const vivant = () => bg.isConnected, im = zone.querySelector('.lv-ev.c1 img'), src = im && im.src && !/^data:/.test(im.src) ? im.src : '';
+    (src && window.CallItCouleursImage ? CallItCouleursImage(src).catch(() => null) : Promise.resolve(null))
+      .then(u => { if (vivant()) { CallItAttente.nebuleuse(zone, bg, u, vivant, true); zone.classList.add('neb'); } });
   }
   function vueListe() {
     chargerListe(); chargerMiens();
@@ -156,7 +176,7 @@
     if (live === undefined) return `${top(T('Live'))}<div class="pad"><div class="note">${T('Chargement…')}</div></div>${tabs('')}`;
     if (!live || live.annule) return `${top(T('Live'))}${impasse(T('Ce live n’est plus annoncé.'), [['#/lives', 'Voir les lives à venir']])}${tabs('')}`;
     const moi = me && live.user_id === me.id, p = pseudo(live), q = dans(live.debut), cs = cartesDe(live), env = mesEnvies(live);
-    const tete = `<div class="panel lv-bloc"><div class="lv-tete"><span class="lv-av" style="background:${couleur(live.user_id)}">${initiales(p)}</span><span class="grow"><b>${esc(live.titre)}</b><span class="small">${esc([NOM_P[live.plateforme], moi ? T('Ton live') : ''].filter(Boolean).join(' · ') || T('Live'))}</span></span></div>
+    const tete = `<div class="panel lv-bloc"><div class="lv-tete"><a href="#/salles/u/${esc(live.user_id)}" aria-label="${esc(p)}">${avatar(live)}</a><span class="grow"><b>${esc(live.titre)}</b><span class="small"><a class="lv-pseudo" href="#/salles/u/${esc(live.user_id)}">${esc(p)}</a>${esc(' · ' + ([NOM_P[live.plateforme], moi ? T('Ton live') : ''].filter(Boolean).join(' · ') || T('Live')))}</span></span></div>
       <div class="lv-quand"><span class="lv-j">${esc(jourHeure(live.debut))}</span><span data-noi18n class="lv-r${q.live ? ' lv-direct' : ''}">${esc(q.t)}</span></div></div>`;
     // La carte de tes envies en grand, avec sa cote et ton prix max ; les autres en dessous
     const vedette = env[0];
@@ -380,6 +400,7 @@
       const sous = p[1] || '';
       app.innerHTML = sous === 'annoncer' ? vueAnnoncer() : sous ? vueFiche(sous) : vueListe();
       app.dataset.r = 'lives';
+      nebuleuse();
       document.title = (sous === 'annoncer' ? T('Annoncer mon live') : T('Lives à venir')) + ' · CallIt!';
       return;
     }

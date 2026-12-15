@@ -87,12 +87,18 @@
 .lv-chercher { margin-top: 10px; color: var(--muted); font-weight: 500; }
 
 /* Le live à la une : une seule carte blanche, les cartes du live en éventail à gauche (élément fort de l'écran) */
-.lv-une { display: flex; align-items: center; gap: 16px; color: inherit; text-decoration: none; padding: 14px 16px; overflow: hidden; }
+.lv-une { display: flex; align-items: stretch; gap: 16px; color: inherit; text-decoration: none; padding: 0 16px 0 0; overflow: hidden; }
+.lv-une-txt { padding: 14px 0; justify-content: center; }
+/* Nébuleuse CallIt! (attente-analyse.js) derrière l'éventail, collée au bord gauche de la carte blanche */
+.lv-neb { position: relative; isolation: isolate; overflow: hidden; flex: none; width: 150px; min-height: 136px; display: flex; align-items: center; justify-content: center; background: #17141f;
+  background-image: radial-gradient(60% 70% at 25% 35%, hsl(var(--aa-h2, 230) 70% 42% / .55), transparent 70%), radial-gradient(55% 65% at 78% 60%, hsl(var(--aa-h1, 270) 70% 45% / .5), transparent 70%), radial-gradient(40% 50% at 55% 95%, hsl(var(--aa-h3, 300) 70% 45% / .35), transparent 70%); }
+.lv-neb .aa-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.lv-neb .aa-bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .lv-une-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .lv-une-q { color: var(--ink); font-weight: 600; }
 .lv-point { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 6px; vertical-align: 1px; }
 .lv-eventail { position: relative; flex: none; width: 128px; height: 108px; margin-left: -2px; }
-.lv-ev { position: absolute; left: 38px; bottom: 2px; width: 52px; transform-origin: 50% 130%; filter: drop-shadow(0 4px 8px rgba(0,0,0,.22)); }
+.lv-ev { position: absolute; left: 38px; bottom: 2px; width: 52px; transform-origin: 50% 130%; filter: drop-shadow(0 6px 10px rgba(0,0,0,.45)); }
 .lv-ev .cimg { border-radius: 4px; }
 .lv-ev .badge, .lv-ev .cimg.fb .fallback { display: none; }
 .lv-eventail .c1 { z-index: 3; }
@@ -108,3 +114,8 @@
 @keyframes lvEv3 { from { transform: translateY(150px) rotate(0deg); } }
 @media (prefers-reduced-motion: reduce) { .lv-anime .lv-ev { animation: none; } }
 .lv-mv .cimg, .lv-ev .cimg { background: transparent; box-shadow: none; }
+.lv-av-img { box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+.lv-av.p { width: 24px; height: 24px; font-size: 10px; }
+.lv-qui { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.lv-qui > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-pseudo { color: var(--ink); font-weight: 600; text-decoration: none; }
