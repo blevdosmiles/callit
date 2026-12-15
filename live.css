@@ -348,5 +348,7 @@
 .lv-recent { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); padding-right: 24px; }
 .lv-recent::-webkit-scrollbar { display: none; }
 .lv-recent .chip { flex: none; }
-.lv-recent .lv-etoile, .lv-favbtn.on { color: #e0a526; }
-.lv-favbtn { text-decoration: none; font-size: 18px; line-height: 1; padding: 0 2px; }
+.lv-coeur { display: inline-flex; align-items: center; gap: 5px; }
+.lv-coeur svg { fill: none; flex: none; }
+.lv-coeur.on svg { color: #b4232a; fill: #b4232a; }
+.lv-recent .lv-coeur { margin-right: 2px; vertical-align: -2px; }
