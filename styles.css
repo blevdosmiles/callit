@@ -856,6 +856,21 @@ a.seal-coll { text-decoration: none; }
 .ctr-sc small { font-family: var(--sans); font-size: var(--t-s); color: var(--muted); font-weight: 600; margin-left: 1px; }
 .ctr-txt { font-size: var(--t-m); }
 .ctr-zooms { display: flex; gap: 6px; margin-top: 6px; }
+/* Défauts entourés, une couleur par type (15/12/2026) : bleu usure blanche, rouge pli, orange rayure, violet tache, gris pointillé à vérifier */
+:root { --def-usure: #2f7de1; --def-pli: #e5484d; --def-ray: #e8890c; --def-tache: #8e4ec6; --def-doute: #77776f; }
+.ctr-rond { position: absolute; left: 50%; top: 50%; width: 54%; height: 54%; transform: translate(-50%, -50%); border-radius: 50%; border: 2.5px solid var(--k, #fff); box-shadow: 0 0 0 1.5px rgba(255,255,255,.92), 0 0 0 2.5px rgba(0,0,0,.35), inset 0 0 0 1.5px rgba(0,0,0,.5); pointer-events: none; }
+.ctr-th .ctr-rond { border-width: 2px; }
+.ctr-rond.g { width: 80%; height: 80%; } /* défaut de bord situé par sa case : le cercle couvre la case */
+.t-usure { --k: var(--def-usure); } .t-pli { --k: var(--def-pli); } .t-ray { --k: var(--def-ray); } .t-tache { --k: var(--def-tache); } .t-doute { --k: var(--def-doute); }
+.ctr-rond.t-doute { border-style: dashed; }
+.ctr-defs { display: grid; gap: 8px; flex-basis: 100%; }
+.ctr-def { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; }
+.ctr-def > span { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ctr-def > span > b { display: flex; align-items: center; gap: 7px; font-size: 13.5px; }
+.ctr-def > span > b::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--k); flex: none; }
+.ctr-def > span > span { color: var(--muted); }
+.ctr-zoom, .ctr-th { background-color: #101014; overflow: hidden; }
+button.ctr-zoom { position: relative; background-color: #101014; }
 .ctr-zoom { width: 52px; height: 52px; border-radius: 10px; background-repeat: no-repeat; border: 1px solid var(--line); }
 /* Vignette touchable : un bouton qui garde exactement l'allure de l'ancienne vignette */
 button.ctr-zoom { flex: none; padding: 0; margin: 0; background-color: transparent; cursor: zoom-in; -webkit-appearance: none; appearance: none; }
