@@ -2371,6 +2371,7 @@
 "Le lien de la fiche": "Enlace de la ficha",
 "Le lien de ta collection PriceCharting": "El enlace de tu colección de PriceCharting",
 "Le lien partagé n’est pas une annonce eBay.": "El enlace compartido no es un anuncio de eBay.",
+"Le lien {0} doit être une adresse {0} qui commence par https://": "El enlace de {0} debe ser una dirección de {0} que empiece por https://",
 "Le lien {0} montre la mesure du centrage pendant 7 jours, puis s’efface.": "El enlace {0} muestra la medida del centrado durante 7 días y luego se borra.",
 "Le lien {0} montre la mesure du centrage. Il est gardé dans ton compte, dans « Mes analyses ».": "El enlace {0} muestra la medida del centrado. Se guarda en tu cuenta, en «Mis análisis».",
 "Le lien {0} montre l’analyse complète pendant 48 h, puis s’efface.": "El enlace {0} muestra el análisis completo durante 48 h y luego se borra.",
@@ -4490,6 +4491,7 @@
 "Tes publications, tes abonnés et ton score « Bon œil ».": "Tus publicaciones, tus seguidores y tu puntuación «Buen ojo».",
 "Tes reprints des {0} ans": "Tus reimpresiones del {0}.º aniversario",
 "Tes réponses": "Tus respuestas",
+"Tes réseaux (facultatif)": "Tus redes (opcional)",
 "Tes sports": "Tus deportes",
 "Tes univers Magic préférés ?": "¿Tus universos de Magic favoritos?",
 "Tes univers, sets et cartes": "Tus universos, sets y cartas",
@@ -6105,5 +6107,6 @@
 "✦ Lire avec l’IA": "✦ Leer con la IA",
 "✦ Lot avec l’IA": "✦ Lote con la IA",
 "✦ Pré-gradation": "✦ Pregradación",
-"✦ Pré-gradation (autre face)": "✦ Pregradación (otra cara)"
+"✦ Pré-gradation (autre face)": "✦ Pregradación (otra cara)",
+"＋ Ajouter mes réseaux": "＋ Añadir mis redes"
 }

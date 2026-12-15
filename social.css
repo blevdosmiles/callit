@@ -551,3 +551,12 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-vend-c input:checked + span { border-color: var(--gain); background: color-mix(in srgb, var(--gain) 12%, var(--surface)); color: var(--gain); font-weight: 600; }
 .so-vend-c input:focus-visible + span { outline: 2px solid var(--gain); outline-offset: 2px; }
 .so-hero-vend { align-self: flex-start; display: inline-flex; align-items: center; min-height: 22px; padding: 0 9px; border-radius: 999px; background: rgba(255,255,255,.16); color: #fff; font-size: 12px; font-weight: 600; margin-top: 3px; }
+/* Réseaux des vendeurs : pastilles sous l'en-tête du profil */
+.so-res-l { display: flex; flex-wrap: wrap; gap: 6px; }
+.so-res { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 13px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.so-res svg { color: var(--muted); }
+.so-res-aj { font-weight: 500; color: var(--muted); border-style: dashed; background: transparent; }
+.so-res-f { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.so-res-f legend { padding: 0; margin-bottom: 6px; color: var(--ink); font-weight: 600; }
+.so-res-c { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 10px; font-size: 14px; }
+.so-res-c .fld { min-height: 40px; font-size: 14px; }

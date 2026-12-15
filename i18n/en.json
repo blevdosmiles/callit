@@ -2371,6 +2371,7 @@
 "Le lien de la fiche": "Link to the card page",
 "Le lien de ta collection PriceCharting": "The link to your PriceCharting collection",
 "Le lien partagé n’est pas une annonce eBay.": "The shared link is not an eBay listing.",
+"Le lien {0} doit être une adresse {0} qui commence par https://": "The {0} link must be a {0} address starting with https://",
 "Le lien {0} montre la mesure du centrage pendant 7 jours, puis s’efface.": "The link {0} shows the centering measurement for 7 days, then disappears.",
 "Le lien {0} montre la mesure du centrage. Il est gardé dans ton compte, dans « Mes analyses ».": "The link {0} shows the centering measurement. It is kept in your account, in “My analyses”.",
 "Le lien {0} montre l’analyse complète pendant 48 h, puis s’efface.": "The link {0} shows the full analysis for 48 hours, then disappears.",
@@ -4490,6 +4491,7 @@
 "Tes publications, tes abonnés et ton score « Bon œil ».": "Your posts, your followers and your “Good eye” score.",
 "Tes reprints des {0} ans": "Your {0}th anniversary reprints",
 "Tes réponses": "Your answers",
+"Tes réseaux (facultatif)": "Your socials (optional)",
 "Tes sports": "Your sports",
 "Tes univers Magic préférés ?": "Your favourite Magic universes?",
 "Tes univers, sets et cartes": "Your universes, sets and cards",
@@ -6105,5 +6107,6 @@
 "✦ Lire avec l’IA": "✦ Read with AI",
 "✦ Lot avec l’IA": "✦ Lot with AI",
 "✦ Pré-gradation": "✦ Pre-grading",
-"✦ Pré-gradation (autre face)": "✦ Pre-grading (other side)"
+"✦ Pré-gradation (autre face)": "✦ Pre-grading (other side)",
+"＋ Ajouter mes réseaux": "＋ Add my socials"
 }

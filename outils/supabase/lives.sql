@@ -160,3 +160,27 @@ alter table public.sl_profils add column if not exists vend text check (vend in 
 grant select (vend) on public.sl_profils to anon, authenticated;
 grant insert (vend) on public.sl_profils to authenticated;
 grant update (vend) on public.sl_profils to authenticated;
+
+-- 15/12/2026 : réseaux des vendeurs et boutiques, montrés sur leur profil. Seulement les plateformes de vente en live
+-- (mêmes adresses que les lives), en https, une par plateforme. Pas de site perso, pas de numéro, pas d'adresse.
+create or replace function public.sl_reseaux_ok(r jsonb) returns boolean
+language sql immutable set search_path = '' as $$
+  select r is null or (jsonb_typeof(r) = 'object' and not exists (
+    select 1 from jsonb_each(r) e where jsonb_typeof(e.value) <> 'string' or char_length(e.value #>> '{}') > 200 or (e.value #>> '{}') ~ '[\s<>"'']'
+      or not case e.key
+        when 'ebay' then (e.value #>> '{}') ~* '^https://([a-z0-9-]+\.)*ebay\.(com|fr|it|de|es|co\.uk|at|ch|nl|be|ie|pl|ca|com\.au)/'
+        when 'whatnot' then (e.value #>> '{}') ~* '^https://([a-z0-9-]+\.)*whatnot\.com/'
+        when 'tiktok' then (e.value #>> '{}') ~* '^https://([a-z0-9-]+\.)*tiktok\.com/'
+        when 'instagram' then (e.value #>> '{}') ~* '^https://([a-z0-9-]+\.)*instagram\.com/'
+        when 'youtube' then (e.value #>> '{}') ~* '^https://([a-z0-9-]+\.)*(youtube\.com|youtu\.be)/'
+        when 'twitch' then (e.value #>> '{}') ~* '^https://([a-z0-9-]+\.)*twitch\.tv/'
+        when 'facebook' then (e.value #>> '{}') ~* '^https://([a-z0-9-]+\.)*facebook\.com/'
+        when 'kick' then (e.value #>> '{}') ~* '^https://([a-z0-9-]+\.)*kick\.com/'
+        else false end));
+$$;
+alter table public.sl_profils add column if not exists reseaux jsonb;
+alter table public.sl_profils drop constraint if exists sl_profils_reseaux_ok;
+-- réseaux seulement pour un vendeur ou une boutique
+alter table public.sl_profils add constraint sl_profils_reseaux_ok check (public.sl_reseaux_ok(reseaux) and (reseaux is null or vend is not null));
+grant select (reseaux) on public.sl_profils to anon, authenticated;
+grant update (reseaux) on public.sl_profils to authenticated;

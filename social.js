@@ -130,24 +130,47 @@
   // Vendeur ou boutique (15/12/2026, lives des vendeurs) : demandé avec le pseudo, modifiable dans Mon profil.
   // Montré sur le profil ; seuls ceux qui vendent voient « Mes lives » et « Annoncer mon live » dans leur profil.
   const VENDS = [['', 'Je collectionne'], ['vendeur', 'Je vends aussi'], ['boutique', 'J’ai une boutique']];
+  // Réseaux des vendeurs (15/12/2026) : seulement les plateformes de vente en live, même contrôle que dans la base (sl_reseaux_ok)
+  const RESEAUX = [['ebay', 'eBay', /^https:\/\/([a-z0-9-]+\.)*ebay\.(com|fr|it|de|es|co\.uk|at|ch|nl|be|ie|pl|ca|com\.au)\//i, 'https://www.ebay.fr/str/…'],
+    ['whatnot', 'Whatnot', /^https:\/\/([a-z0-9-]+\.)*whatnot\.com\//i, 'https://www.whatnot.com/user/…'], ['tiktok', 'TikTok', /^https:\/\/([a-z0-9-]+\.)*tiktok\.com\//i, 'https://www.tiktok.com/@…'],
+    ['instagram', 'Instagram', /^https:\/\/([a-z0-9-]+\.)*instagram\.com\//i, 'https://www.instagram.com/…'], ['youtube', 'YouTube', /^https:\/\/([a-z0-9-]+\.)*(youtube\.com|youtu\.be)\//i, 'https://www.youtube.com/@…'],
+    ['twitch', 'Twitch', /^https:\/\/([a-z0-9-]+\.)*twitch\.tv\//i, 'https://www.twitch.tv/…'], ['facebook', 'Facebook', /^https:\/\/([a-z0-9-]+\.)*facebook\.com\//i, 'https://www.facebook.com/…'], ['kick', 'Kick', /^https:\/\/([a-z0-9-]+\.)*kick\.com\//i, 'https://kick.com/…']];
+  const reseauOk = (k, u) => { const r = RESEAUX.find(x => x[0] === k); return !!r && typeof u === 'string' && u.length <= 200 && !/[\s<>"']/.test(u) && r[2].test(u); };
+  const ARR = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>';
+  function blocReseaux(x, moi) {
+    const r = x && x.vend && x.reseaux && typeof x.reseaux === 'object' ? RESEAUX.filter(([k]) => reseauOk(k, x.reseaux[k])) : [];
+    if (!r.length && !(moi && x && x.vend)) return '';
+    const pills = r.map(([k, n]) => `<a class="so-res" href="${esc(x.reseaux[k])}" target="_blank" rel="noopener nofollow ugc">${esc(n)}${ARR}</a>`).join('');
+    return `<div class="so-res-l">${pills}${moi ? `<button class="so-res so-res-aj" data-so="vend">${r.length ? tr('Modifier') : tr('＋ Ajouter mes réseaux')}</button>` : ''}</div>`;
+  }
   const puceVend = v => v === 'boutique' ? tr('Boutique') : v === 'vendeur' ? tr('Vendeur') : '';
   const choixVend = (v = '') => `<fieldset class="so-vend"><legend class="small">${tr('Tu vends des cartes ?')}</legend><div class="so-vend-l">${VENDS.map(([k, l]) => `<label class="so-vend-c"><input type="radio" name="vend" value="${k}"${k === v ? ' checked' : ''}><span>${tr(l)}</span></label>`).join('')}</div></fieldset>`;
-  async function ecrireVend(v) { // colonne absente tant que lives.sql n'est pas lancé : on n'insiste pas
-    try { const c = await client(); const { error } = await c.from('sl_profils').update({ vend: v || null }).eq('user_id', me.id); if (error) return false; if (profil) profil.vend = v || null; const x = cache.get('u' + me.id); if (x) x.vend = v || null; return true; } catch (e) { return false; }
+  async function ecrireVend(v, res) { // colonnes absentes tant que lives.sql n'est pas lancé : on n'insiste pas
+    const maj = res === undefined ? { vend: v || null } : { vend: v || null, reseaux: v ? res : null };
+    if (!v) maj.reseaux = null;
+    try { const c = await client(); const { error } = await c.from('sl_profils').update(maj).eq('user_id', me.id); if (error) return false;
+      if (profil) Object.assign(profil, maj); const x = cache.get('u' + me.id); if (x) Object.assign(x, maj); return true; } catch (e) { return false; }
   }
   function feuilleVend() {
     const d = document.createElement('dialog'); d.className = 'sheet';
     const v = (cache.get('u' + me.id) || {}).vend || '';
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Tu vends des cartes ?')}</b>
       <p class="small" style="margin:0">${tr('Si tu vends, c’est écrit sur ton profil et tu peux annoncer tes lives : les membres qui cherchent tes cartes sont prévenus.')}</p>
-      ${choixVend(v).replace(/<legend[^>]*>.*?<\/legend>/, '')}<div class="so-err small" role="alert"></div>
+      ${choixVend(v).replace(/<legend[^>]*>.*?<\/legend>/, '')}
+      <fieldset class="so-res-f"${v ? '' : ' hidden'}><legend class="small">${tr('Tes réseaux (facultatif)')}</legend>
+        ${RESEAUX.map(([k, n, , ph]) => `<label class="so-res-c"><span>${esc(n)}</span><input class="fld" name="r_${k}" type="url" inputmode="url" autocomplete="off" placeholder="${esc(ph)}" value="${esc(((cache.get('u' + me.id) || {}).reseaux || {})[k] || '')}"></label>`).join('')}</fieldset>
+      <div class="so-err small" role="alert"></div>
       <div class="btns"><button class="btn" value="cancel" formnovalidate>${tr('Annuler')}</button><button class="btn primary" value="ok">${tr('Enregistrer')}</button></div></form>`;
     document.body.appendChild(d);
     d.querySelector('form').addEventListener('submit', async e => {
       if (!e.submitter || e.submitter.value !== 'ok') return; e.preventDefault();
       const nv = (d.querySelector('[name=vend]:checked') || {}).value || '';
-      if (await ecrireVend(nv)) { d.close('ok'); dessiner(); } else d.querySelector('.so-err').textContent = tr('Envoi impossible. Réessaie plus tard.');
+      const res = {}; let faux = '';
+      if (nv) for (const [k, n] of RESEAUX) { const u = d.querySelector(`[name=r_${k}]`).value.trim(); if (!u) continue; if (!reseauOk(k, u)) { faux = n; break; } res[k] = u; }
+      if (faux) { d.querySelector('.so-err').textContent = F('Le lien {0} doit être une adresse {0} qui commence par https://', faux); return; }
+      if (await ecrireVend(nv, Object.keys(res).length ? res : null)) { d.close('ok'); dessiner(); } else d.querySelector('.so-err').textContent = tr('Envoi impossible. Réessaie plus tard.');
     });
+    d.addEventListener('change', e => { if (e.target.name === 'vend') d.querySelector('.so-res-f').hidden = !e.target.value; });
     d.addEventListener('close', () => d.remove()); d.showModal();
   }
   function choisirPseudo(act) {
@@ -876,7 +899,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const salle = x.salle ? `<a class="so-blk row" href="#/salle/v/${uid}"><span class="grow"><b>${moi ? tr('Ma salle 3D') : tr('Sa salle 3D')}</b></span><span class="btn small">${tr('Visiter')}</span></a>` : '';
     const pubs = (x.posts || []).map(p => carteSure(p)).join('');
     const lives = window.CallItLives && CallItLives.blocProfil ? CallItLives.blocProfil(uid, false) : '';
-    return `<div class="so">${tete}<div class="so-feed">${heroProfil(uid, x)}${lives}${prefs}${salle}<section class="so-sec"><div class="so-sec-h"><h2>${moi ? tr('Mes publications') : tr('Publications')}</h2></div>${pubs || `<div class="so-vide small">${moi ? tr('Tes publications s’afficheront ici.') : tr('Rien de publié pour l’instant.')}</div>`}</section></div></div>`;
+    return `<div class="so">${tete}<div class="so-feed">${heroProfil(uid, x)}${blocReseaux(x, false)}${lives}${prefs}${salle}<section class="so-sec"><div class="so-sec-h"><h2>${moi ? tr('Mes publications') : tr('Publications')}</h2></div>${pubs || `<div class="so-vide small">${moi ? tr('Tes publications s’afficheront ici.') : tr('Rien de publié pour l’instant.')}</div>`}</section></div></div>`;
   }
   function ecranMonProfil(uid) {
     const x = cache.get('u' + uid);
@@ -888,7 +911,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const pubs = (x.posts || []).map(p => carteSure(p)).join('');
     const lives = x.vend ? (window.CallItLives && CallItLives.blocProfil ? CallItLives.blocProfil(uid, true) : '')
       : `<div class="so-blk row so-vend-inv" style="gap:12px"><span class="grow small">${tr('Tu vends des cartes ? Dis-le sur ton profil et annonce tes lives.')}</span><button class="btn small" data-so="vend">${tr('Je vends')}</button></div>`;
-    return `<div class="so">${teteMoi()}<div class="so-feed">${heroProfil(uid, x)}${lives}${blocMesCartes(ligneMessages())}${blocGouts(mesGouts(x.gouts), true)}${blocPreferes()}${blocClasseurs(x, true)}${blocPrefs()}<section class="so-sec"><div class="so-sec-h"><h2>${tr('Mes publications')}</h2></div>${pubs || `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`}</section></div></div>${tabs('salles/moi')}`;
+    return `<div class="so">${teteMoi()}<div class="so-feed">${heroProfil(uid, x)}${blocReseaux(x, true)}${lives}${blocMesCartes(ligneMessages())}${blocGouts(mesGouts(x.gouts), true)}${blocPreferes()}${blocClasseurs(x, true)}${blocPrefs()}<section class="so-sec"><div class="so-sec-h"><h2>${tr('Mes publications')}</h2></div>${pubs || `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`}</section></div></div>${tabs('salles/moi')}`;
   }
   // Sans compte (05/12/2026) : « Ton espace ». La collection, les envies et les préférés marchent déjà sur l'appareil ;
   // le compte ajoute le profil public et la collection sur tous les appareils.
@@ -1173,7 +1196,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     try {
       const c = await client();
       const [pr0, posts, oeil, ab, sa, rang, sm] = await Promise.all([
-        c.from('sl_profils').select('pseudo,gouts,vend').eq('user_id', uid).maybeSingle().then(r => r.error ? c.from('sl_profils').select('pseudo,gouts').eq('user_id', uid).maybeSingle() : r), page('profil', null, uid), c.rpc('sl_bon_oeil', { qui: uid }),
+        c.from('sl_profils').select('pseudo,gouts,vend,reseaux').eq('user_id', uid).maybeSingle().then(r => r.error ? c.from('sl_profils').select('pseudo,gouts').eq('user_id', uid).maybeSingle() : r), page('profil', null, uid), c.rpc('sl_bon_oeil', { qui: uid }),
         c.from('sl_abonnements').select('suiveur').eq('suivi', uid), c.from('sl_salles').select('user_id').eq('user_id', uid).maybeSingle(), lireRang(uid),
         me && me.id !== uid ? c.from('sl_abonnements').select('suivi').eq('suiveur', uid).eq('suivi', me.id).maybeSingle() : { data: null }]);
       // sans le fichier profil-messages.sql, la colonne gouts n'existe pas encore : on relit le seul pseudo
@@ -1181,7 +1204,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       // Réseau coupé ou trop lent (13/12/2026) : le dire, au lieu de « Ce profil n'existe plus »
       if (pr.error && !pr.data) { cache.set(k, { err: true }); dessiner(); return; }
       const abos = ab.data || [];
-      cache.set(k, { pseudo: pr.data && pr.data.pseudo, gouts: pr.data && pr.data.gouts, vend: pr.data && pr.data.vend, posts, oeil: oeil.data, nb: abos.length, suivi: !!(me && abos.some(x => x.suiveur === me.id)), suitMoi: !!(sm && sm.data), salle: !!sa.data, rang });
+      cache.set(k, { pseudo: pr.data && pr.data.pseudo, gouts: pr.data && pr.data.gouts, vend: pr.data && pr.data.vend, reseaux: pr.data && pr.data.reseaux, posts, oeil: oeil.data, nb: abos.length, suivi: !!(me && abos.some(x => x.suiveur === me.id)), suitMoi: !!(sm && sm.data), salle: !!sa.data, rang });
       if (me && me.id === uid) { publierGouts(); lireNonLus(); }
     } catch (e) { cache.set(k, { err: true }); }
     dessiner();
