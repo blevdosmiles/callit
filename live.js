@@ -1461,7 +1461,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      lectures n'y changent rien : la majorité disait « pli » sur un trait que le Précis dit 4 fois sur 4 ne pas en être un. */
   const traitsTries = () => iaModel() !== 'claude-haiku-5-5';
   /* Lecture par zones (15/12/2026, Jérémie : « des analyses qualitatives et le plus proche de la réalité »). En Précis et en
-     Expert, le programme découpe lui-même la carte en gros plans (4 coins, bords en 6 morceaux, 2 moitiés) ; l'IA tranche
+     Expert, le programme découpe lui-même la carte en gros plans (4 coins, bords en 6 morceaux, surface en 2 moitiés ou en 4 à 6 blocs selon la taille de la photo) ; l'IA tranche
      chaque zone avec un code fermé, sans note, sans fourchette et sans texte à rédiger ; la note sort de la grille PSA et les
      textes des 5 langues viennent de l'appli. Mesuré le 15/12 sur 5 photos lues 3 fois : la même note 15 fois sur 15 (avec
      l'ancienne demande, 1 point d'écart), réponse 3 fois plus courte, environ 35 % moins cher. En Rapide, ces mêmes questions
@@ -1495,7 +1495,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     coin: ['coin', 'corner', 'angolo', 'esquina', 'Ecke'],
   };
   const Z_LG = ['fr', 'en', 'it', 'es', 'de'];
-  const ZONES_PROMPT = side => `Tu es un correcteur PSA. Voici le ${side === 'verso' ? 'verso' : 'recto'} d'une carte à collectionner, puis des gros plans découpés par un programme : les 4 coins, les bords en 6 morceaux, les 2 moitiés. Juge l'état physique seulement, pas le centrage. Tu dois trancher pour chaque zone avec UN des codes donnés, d'après ce que tu vois vraiment sur le gros plan. Le décor imprimé, la texture ou le motif de l'holo, un reflet, le flou, une pochette, une poussière posée sur la carte ne sont pas des défauts. Si un doigt, un reflet ou la pochette cache la zone : "cache".
+  const ZONES_PROMPT = (side, nb) => `Tu es un correcteur PSA. Voici le ${side === 'verso' ? 'verso' : 'recto'} d'une carte à collectionner, puis des gros plans découpés par un programme : les 4 coins, les bords en 6 morceaux, ${nb > 2 ? 'la surface en ' + nb + ' blocs qui se recouvrent un peu' : 'les 2 moitiés'}. Juge l'état physique seulement, pas le centrage. Tu dois trancher pour chaque zone avec UN des codes donnés, d'après ce que tu vois vraiment sur le gros plan. Le décor imprimé, la texture ou le motif de l'holo, un reflet, le flou, une pochette, une poussière posée sur la carte ne sont pas des défauts. Si un doigt, un reflet ou la pochette cache la zone : "cache".
 Coins (chaque coin) : "net" (pointe intacte, aucune trace blanche) | "pointe" (un minuscule point blanc à la pointe seulement) | "blanchi" (blanc visible sur la pointe, léger effilochage) | "effiloche" (carton effiloché net) | "arrondi_debut" | "arrondi" | "abime" | "cache".
 Bords (chaque morceau) : "net" | "un_point" (un seul petit point blanc) | "points" (quelques petits points blancs) | "points_nets" (points blancs nombreux ou gros) | "encoches" | "eclats" | "usure" (blanc continu) | "cache".
 Foils texturés : beaucoup de cartes (full art, illustrations rares, cartes or, holo cosmos, reverse) ont une surface couverte de fines lignes, stries ou hachures régulières qui suivent le dessin ou couvrent toute la carte. C'est l'impression normale : ni rayure ni usure. Sur ces cartes, une rayure doit casser la texture : un trait isolé qui la traverse dans une autre direction.
@@ -1528,11 +1528,20 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     const coins = planche([{ t: 'COIN HAUT GAUCHE', c: cut(card, 0, 0, s, s, kc) }, { t: 'COIN HAUT DROIT', c: cut(card, W - s, 0, s, s, kc) }, { t: 'COIN BAS GAUCHE', c: cut(card, 0, H - s, s, s, kc) }, { t: 'COIN BAS DROIT', c: cut(card, W - s, H - s, s, s, kc) }], 2);
     const bv = fit(planche([{ t: 'GAUCHE, haut', c: cut(card, 0, 0, t, H / 2, kv) }, { t: 'GAUCHE, bas', c: cut(card, 0, H / 2, t, H / 2, kv) }, { t: 'DROIT, haut', c: cut(card, W - t, 0, t, H / 2, kv) }, { t: 'DROIT, bas', c: cut(card, W - t, H / 2, t, H / 2, kv) }], 4), 1568);
     const bh = planche([{ t: 'BORD DU HAUT', c: cut(card, 0, 0, W, t, kh) }, { t: 'BORD DU BAS', c: cut(card, 0, H - t, W, t, kh) }], 1);
-    const u = c => c.toDataURL('image/jpeg', 0.92), bloc = (txt, c) => [{ type: 'text', text: txt }, jpegBlock(u(c))];
+    /* La surface. Photo d'environ 1 000 px de large : 2 moitiés agrandies montrent déjà chaque pixel. Photo plus grande
+       (Jérémie, 15/12/2026 : « il me semblait qu'avant c'était découpé en plein de petits blocs ») : 4 blocs au-delà de
+       1 100 px de large, 6 au-delà de 2 000, pour que l'image envoyée (1 568 px au plus) ne perde pas de détail. */
+    const cols = W > 1100 ? 2 : 1, rows = W > 2000 ? 3 : 2, NC = ['gauche', 'droite'], NR = rows === 3 ? ['haut', 'milieu', 'bas'] : ['haut', 'bas'], surface = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const sw = cols === 1 ? W : W * 0.55, sh = H * (rows === 3 ? 0.38 : 0.55), sx = c ? W - sw : 0, sy = r === 0 ? 0 : r === rows - 1 ? H - sh : (H - sh) / 2;
+      surface.push({ t: cols === 1 ? `Moitié ${r ? 'basse' : 'haute'} de la carte, agrandie :` : `Bloc ${NR[r]} ${NC[c]} de la carte, agrandi :`, c: fit(cut(card, sx, sy, sw, sh, Math.min(2, 1568 / Math.max(sw, sh))), 1568) });
+    }
+    const u = c => c.toDataURL('image/jpeg', surface.length > 4 ? 0.88 : 0.92), bloc = (txt, c) => [{ type: 'text', text: txt }, jpegBlock(u(c))];
     return {
       url: u(fit(card, 1568)), box: [x / W0 * 100, y / H0 * 100, w / W0 * 100, h / H0 * 100],
       extra: [{ type: 'text', text: 'L’image ci-dessus est la carte entière.' }, ...bloc('Planche des 4 coins, agrandis :', coins), ...bloc('Planche des bords gauche et droit, agrandis, en 4 moitiés :', bv), ...bloc('Planche des bords du haut et du bas, agrandis :', bh),
-        ...bloc('Moitié haute de la carte, agrandie :', fit(cut(card, 0, 0, W, H * 0.55, 1568 / W), 1568)), ...bloc('Moitié basse de la carte, agrandie :', fit(cut(card, 0, H * 0.45, W, H * 0.55, 1568 / W), 1568))],
+        ...surface.flatMap(b => bloc(b.t, b.c))],
+      nb: surface.length,
     };
   }
   // Plafond PSA d'un groupe de zones (coins ou bords) : la pire zone ; 3 zones touchées ou plus, pour un défaut encore léger
@@ -1599,7 +1608,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
   }
   // La face lue par zones : null si la réponse n'a pas la forme attendue (la lecture habituelle prend alors le relais)
   async function zonesLire(im, L, side, carte) {
-    const p = zonesPlanches(im, L), z = await askClaude(iaAuth(), ZONES_PROMPT(side) + (carte ? '\n' + carte : ''), 1024, p.url, p.extra);
+    const p = zonesPlanches(im, L), z = await askClaude(iaAuth(), ZONES_PROMPT(side, p.nb) + (carte ? '\n' + carte : ''), 1024, p.url, p.extra);
     return zonesVersJ(z, side, p.box);
   }
   // Gros plans des 4 coins (carte trouvée et remise droite sur l'appareil, en pleine résolution) : l'IA voit les petits plis
@@ -1788,7 +1797,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
      (28/11/2026). Des contours déplacés de plus de 1,5 % (carte mal trouvée, corrigée) relancent la lecture. La langue n'entre
      pas dans la clé : les constats courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de
      l'analyse : les anciennes réponses ne reviennent plus. */
-  const LU_V = '2026-12-15-zones', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
+  const LU_V = '2026-12-15-zones2', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
   async function cleLu(url, side, carte) {
     try {
       if (typeof url !== 'string' || !url.startsWith('data:') || !window.crypto || !crypto.subtle) return null;

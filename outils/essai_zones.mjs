@@ -89,6 +89,16 @@ const bout2 = await page.evaluate(async () => {
 });
 const s = appels.map(a => a.sorte + ' ' + a.modele.replace('claude-', '').replace('-5-5', ''));
 res.cas.push(['Précis, réponse par zones inutilisable : la lecture habituelle prend le relais (' + s.slice(0, 2).join(', ') + ')', s[0] === 'zones sonnet' && s[1] === 'face sonnet' && !!bout2.secours.psa]);
+reponse = Z({});
+const tailles = await page.evaluate(async () => {
+  localStorage.setItem('callit.iaModel', 'sonnet'); const out = [];
+  for (const w of [1000, 1500, 2400]) { const c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * 1.4); const g = c.getContext('2d'); g.fillStyle = '#e8c93a'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#2a8a5a'; g.fillRect(w * 0.06, w * 0.06, w * 0.88, w * 1.28);
+    const p = CallItIA.zones.planches(c, [0, 6, 94, 100, 0, 5, 95, 100]); out.push(p.nb + ' blocs, ' + Math.round((p.url.length + p.extra.reduce((a, b) => a + (b.source ? b.source.data.length : 0), 0)) / 1000) + ' k signes');
+    await CallItIA.bords(c.toDataURL('image/jpeg', 0.9), 'recto', [0, 6, 94, 100, 0, 5, 95, 100], {}); }
+  localStorage.removeItem('callit.iaModel'); return out;
+});
+const a3 = appels.splice(s.length).map(a => a.sorte + ' ' + a.images);
+res.cas.push(['Surface : 2 moitiés à 1 000 px, 4 blocs à 1 500 px, 6 blocs à 2 400 px (' + tailles.join(' ; ') + ' ; demandes : ' + a3.join(', ') + ')', a3.join() === 'zones 6,zones 8,zones 10']);
 res.cas.push(['Rapide : inchangé, 3 lectures habituelles, aucune par zones (' + s.slice(2).join(', ') + ')', s.slice(2).join() === 'face haiku,face haiku,face haiku' && bout2.rapide.lectures === 3]);
 console.log(res.lignes.join('\n'));
 console.log('\nExemple (coin haut droit blanchi, bord du bas caché, pli net) :\n' + JSON.stringify({ coins: res.exemple.coins, bords: res.exemple.bords, surface: res.exemple.surface, defauts: res.exemple.defauts, courts_en: res.exemple.courts.en, psa: res.exemple.psa }, null, 1) + '\n');
