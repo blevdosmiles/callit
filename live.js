@@ -17,7 +17,15 @@
   for (const [id] of BLOCKS) if (!L.blocks.some(b => b[0] === id)) L.blocks.push([id, true]);
   L.blocks = L.blocks.filter(b => BLOCKS.some(x => x[0] === b[0]));
   const saveL = () => save('live', L);
-  let recent = load('liveRecent', []); // [{key, lang}]
+  /* Cartes vues (15/12/2026, Jérémie : « un historique de 14 jours par compte » + favoris) : [{key, lang, t, fav}]
+     gardées 14 jours (les favorites tant qu'on ne les retire pas), rangées à part pour chaque compte connecté sur cet appareil. */
+  const VU_JOURS = 14, VU_MAX = 60;
+  const vuCle = () => 'liveRecent' + (typeof me !== 'undefined' && me && me.id ? ':' + me.id : '');
+  const vuPropre = l => { const lim = Date.now() - VU_JOURS * 864e5; return (Array.isArray(l) ? l : []).filter(r => r && r.key && (r.fav || (r.t || 0) >= lim)).slice(0, VU_MAX); };
+  let recentCle = null, recent = [];
+  const vus = () => { const k = vuCle(); if (k !== recentCle) { recentCle = k; const old = load(k, null); recent = vuPropre((old == null && k !== 'liveRecent' ? load('liveRecent', []) : old || []).map(r => ({ ...r, t: r.t || Date.now() }))); } return recent; };
+  const vusSave = () => { recent = vuPropre(recent); save(recentCle || vuCle(), recent); };
+  const estFav = key => vus().some(r => r.key === key && r.fav);
   const st = { alts: [], sid: null, key: null, lang: null, q: '', results: [], scan: null, livePrice: '', custom: false, picking: null };
 
   /* ---------- Estimation du prix ---------- */
@@ -98,7 +106,7 @@
   const parseNum = s => { const v = parseFloat(String(s).replace(/\s/g, '').replace(',', '.')); return isNaN(v) ? null : v; };
   function pick(key, lang) {
     stopFollow(); st.key = key; st.lang = lang || null; st.livePrice = ''; st.results = []; st.picking = null; st.alts = [...new Set([st.key, ...(st.alts || [])])].filter(k => k && k !== key); st.cmp = false; st.first = false; st.altOk = false; st.altOpen = false;
-    recent = [{ key, lang: st.lang }, ...recent.filter(r => r.key !== key)].slice(0, 8); save('liveRecent', recent);
+    { const av = vus().find(r => r.key === key); recent = [{ key, lang: st.lang, t: Date.now(), fav: !!(av && av.fav) }, ...recent.filter(r => r.key !== key)]; vusSave(); }
     if (st.tampImg && st.tampFor !== key) { st.tampFor = key; const im = st.tampImg; setTimeout(() => tamponsLive(im), 0); } // carte choisie après une photo : ses tampons
     const c = BYKEY.get(key); if (c && c.cm && !c.x) loadHistFor(c);
     draw();
@@ -275,7 +283,7 @@
     else if (c && !list.length && st.alts && st.alts.length && !(st.altOpen || (st.scan && st.scan.unsure && !st.altOk))) out += `<div class="lv-alts"><button type="button" class="chip" data-lv="altopen" aria-expanded="false">${esc(tr('Pas celle-ci ?'))}</button></div>`;
     else if (c && !list.length && st.alts && st.alts.length) out += `<div class="lv-alts">${st.altOk || st.altOpen ? `<span class="small">Pas celle-ci ?</span>` : `<button type="button" class="chip lv-altok" data-lv="altok">✓ ${esc(tr('C’est elle'))}</button><span class="small">${esc(tr('ou'))}</span>`}${st.shot ? `<button type="button" class="chip lv-cmpbtn" data-lv="cmp">${esc(tr('Agrandir et comparer'))}</button>` : ''}${st.alts.map(k => { const x = BYKEY.get(k); return x ? `<button type="button" class="chip" data-lv="pick" data-v="${esc(k)}">${esc(cardName(x))} · ${esc(setName(x.set))} ${esc(numLabel(x))}</button>` : ''; }).join('')}<button type="button" class="chip lv-cmpbtn" data-lv="allver" data-v="${esc(cardName(c))}">${esc(F('Toutes les versions de {0}', cardName(c)))}</button></div>`;
     if (c && !list.length) out += v10Html(c) + L.blocks.filter(b => b[1] && !['carte', 'prix', 'live'].includes(b[0])).map(([id]) => blockHtml(id, c)).join('');
-    if (!c && !list.length && !q) out += recent.length ? `<div class="small" style="margin:10px 2px 6px;font-weight:600">Vues récemment</div><div class="chips lv-recent">${recent.map(r => { const x = BYKEY.get(r.key); return x ? `<button type="button" class="chip" data-lv="pick" data-v="${esc(r.key)}">${esc(cardName(x))} · ${esc(numLabel(x))}</button>` : ''; }).join('')}</div>`
+    if (!c && !list.length && !q) out += vus().length ? `<div class="small" style="margin:10px 2px 6px;font-weight:600">${esc(tr('Vues récemment'))}</div><div class="chips lv-recent">${[...recent.filter(r => r.fav), ...recent.filter(r => !r.fav)].map(r => { const x = BYKEY.get(r.key); return x ? `<button type="button" class="chip${r.fav ? ' lv-fav' : ''}" data-lv="pick" data-v="${esc(r.key)}">${r.fav ? '<span class="lv-etoile" aria-label="' + esc(tr('Favori')) + '">★</span> ' : ''}${esc(cardName(x))} · ${esc(numLabel(x))}</button>` : ''; }).join('')}</div>`
       : '';
     if (!c && !list.length && !q && !helpOpen()) out += helpRow();
     if (!c && !list.length && !q) out += ebayLives();
@@ -482,7 +490,7 @@
     const plus = `<button type="button" class="bl-pill" data-lv="more" aria-expanded="${!!st.more}">${esc(tr('Plus de choix'))} ${st.more ? '▴' : '▾'}</button>`;
     const al = alertOf(c);
     const tete = `<div class="lv10-h"><b>${esc(cardName(c, st.lang || undefined))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${rarFr(c) ? ' · ' + esc(rarFr(c)) : ''}</span></div>`;
-    const liensCarte = `<div class="lv10-lk"><button type="button" class="linkbtn" data-lv="fiche">${esc(tr('Fiche complète'))}</button><button type="button" class="linkbtn" data-lv="wish">${wished(c.key) ? esc(tr('Dans mes envies ✓')) : esc(tr('+ Mes envies'))}</button></div>`;
+    const liensCarte = `<div class="lv10-lk"><button type="button" class="linkbtn" data-lv="fiche">${esc(tr('Fiche complète'))}</button><button type="button" class="linkbtn" data-lv="wish">${wished(c.key) ? esc(tr('Dans mes envies ✓')) : esc(tr('+ Mes envies'))}</button><button type="button" class="linkbtn lv-favbtn${estFav(c.key) ? ' on' : ''}" data-lv="fav" aria-pressed="${estFav(c.key)}" aria-label="${esc(tr('Favori'))}" title="${esc(tr('Favori'))}">${estFav(c.key) ? '★' : '☆'}</button></div>`;
     if (st.eu === c.key) return `<div class="lv10"><div class="lv10-img"><div class="lv10-ph">${cimg(c, { lang: st.lang || undefined })}</div><div class="lv10-hm">${tete}</div></div><div class="lv10-main"><div class="lv10-hp">${tete}</div>${v10Eu(c, mx)}</div></div>`;
     return `<div class="lv10"><div class="lv10-img"><button type="button" class="lv10-ph" data-lv="fiche" aria-label="${esc(tr('Ouvrir la fiche'))}">${cimg(c, { lang: st.lang || undefined })}</button><div class="lv10-hm">${tete}${liensCarte}</div><div class="lv10-lkp">${liensCarte}</div></div>
       <div class="lv10-main"><div class="lv10-hp">${tete}</div>${iaVarNote(c)}${kc}${pan && (st.v10p === 'per' || st.v10p === 'max') ? pan : ''}${al ? `<div class="lv-alert">${esc(al)}</div>` : ''}${ench}
@@ -2346,6 +2354,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'helpok') { st.help = false; if (!L.helpSeen) { L.helpSeen = true; saveL(); } draw(); const q = root.querySelector('.lv-helpbtn'); if (q) q.focus(); }
       else if (a === 'up' || a === 'down') { const i = +v, j = a === 'up' ? i - 1 : i + 1; if (L.blocks[j]) { [L.blocks[i], L.blocks[j]] = [L.blocks[j], L.blocks[i]]; saveL(); draw(); } }
       else if (a === 'wish') { const c = card(); if (c) { toggleWish(c.key); draw(); } }
+      else if (a === 'fav') { const c = card(); if (c) { const r = vus().find(x => x.key === c.key); if (r) r.fav = !r.fav; else recent.unshift({ key: c.key, lang: st.lang, t: Date.now(), fav: true }); vusSave(); draw(); } }
       else if (a === 'add') { const c = card(); if (c) { if (pipWin) toast('Ajout depuis la fenêtre principale'); window.focus(); openItemSheet(c.key); } }
       else if (a === 'fiche') { const c = card(); if (c) { if (pipWin) { window.focus(); location.hash = '#/carte/' + encodeURIComponent(c.key); } else location.hash = '#/carte/' + encodeURIComponent(c.key); } }
       else if (a === 'pip') openPip();
