@@ -116,6 +116,7 @@
     // Relief du papier : chaque trait gravé a un côté éclairé et un côté dans l'ombre, qui changent avec la lumière
     const om = document.createElement('b'); om.className = 'fx-etch-ombre'; om.setAttribute('aria-hidden', 'true');
     const lu = document.createElement('b'); lu.className = 'fx-etch-lum'; lu.setAttribute('aria-hidden', 'true');
+    if (c.set && c.set.id === 'lc') face.dataset.lc = '1'; // Legendary Collection : reverse à paillettes (« feux d'artifice »)
     face.insertBefore(fx, face.querySelector('.f3d-spec')); face.insertBefore(om, fx.nextSibling); face.insertBefore(lu, om.nextSibling); face.insertBefore(et, lu.nextSibling);
     let vrai = '', hd = ''; // variantes du jeu pour cette carte : h (holo), e (gravure), r (reverse) ; hd : gravure en pleine définition
     const mettre = f => {
@@ -140,7 +141,7 @@
       // « Reverse » d'office si j'ai un exemplaire reverse
       const b = bouton = document.createElement('div'); b.className = 'f3d-rev'; b.setAttribute('role', 'group');
       b.innerHTML = `<button type="button" data-v="0">${esc(tr('Normale'))}</button><button type="button" data-v="1">${esc(tr('Reverse'))}</button>`;
-      const pose = on => { if (on) mettre('reverse'); else normale(); b.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.v === '1') === on))); };
+      const pose = on => { if (on) mettre('reverse'); else normale(); if (window.CallItFicheRev) CallItFicheRev(c, on); b.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.v === '1') === on))); };
       pose(monReverse(c));
       ['pointerdown', 'pointerup', 'click'].forEach(t => b.addEventListener(t, e => e.stopPropagation()));
       b.addEventListener('click', e => { const x = e.target.closest('button'); if (x) pose(x.dataset.v === '1'); });
