@@ -33,21 +33,38 @@ const VRAIES = [
 ];
 const nav = await chromium.launch(), page = await nav.newPage();
 await page.route(u => !u.href.startsWith('http://localhost:' + port), r => r.abort()); // rien ne sort : seul le code local tourne
-const appels = []; let reponse = Z({ coins: { ...N, hd: 'blanchi' } });
+const Z0 = { hg: 0, hd: 0, bg: 0, bd: 0 }, B0 = { gauche_haut: 0, gauche_bas: 0, droit_haut: 0, droit_bas: 0, haut: 0, bas: 0 };
+const C = o => Object.assign({ visible: true, coins_blanc_mm: { ...Z0 }, coins_arrondis: [], bords_points: { ...B0 }, bords_continu_mm: { ...B0 }, plis: [{ mm: 0, ou: '' }], poils: 0, rayures: 0, taches: 0, tache_mm: 0, frottements_pct: 0 }, o);
+const bp = a => Object.fromEntries(Object.keys(B0).map((k, i) => [k, a[i]]));
+// VRAIS comptes (15/12/2026, Précis, 7 faces lues 3 fois ; une ligne par réponse différente) : [photo, face, comptes, note maximale attendue]
+const COMPTES = [
+  ['Gengar recto (3 lectures, pli de 12 ou 15 mm)', 'recto', C({ plis: [{ mm: 12, ou: 'fine ligne courbe près de Call of the Night' }], taches: 1, tache_mm: 3 }), 4],
+  ['Gengar verso', 'verso', C({ coins_blanc_mm: { ...Z0, hg: 0.3, hd: 0.3 }, bords_points: bp([1, 0, 15, 4, 6, 0]), bords_continu_mm: bp([0, 0, 0, 0, 3, 0]), taches: 1, tache_mm: 1 }), 6],
+  ['Poussifeu (3 lectures)', 'recto', C({}), 10],
+  ['Mew en toploader, lecture avec 2 rayures', 'recto', C({ bords_points: bp([1, 1, 1, 1, 2, 2]), rayures: 2, taches: 1, tache_mm: 2, frottements_pct: 10 }), 5],
+  ['Mew en toploader, lecture sans rayure', 'recto', C({ bords_points: bp([2, 1, 1, 1, 2, 2]), frottements_pct: 10 }), 7],
+  ['Noctali recto (3 lectures)', 'recto', C({ bords_points: bp([0, 0, 1, 0, 0, 0]), rayures: 1, taches: 1, tache_mm: 0.5 }), 6],
+  ['Mew de Francesco recto (3 lectures)', 'recto', C({ taches: 1, tache_mm: 1, frottements_pct: 3 }), 8],
+  ['Mew de Francesco verso, 25 mm de blanc continu (2 lectures)', 'verso', C({ coins_blanc_mm: { hg: 0.5, hd: 0.5, bg: 0.5, bd: 0.5 }, bords_points: bp([6, 3, 4, 4, 15, 10]), bords_continu_mm: bp([4, 2, 3, 2, 8, 6]), rayures: 1, taches: 1, tache_mm: 2, frottements_pct: 3 }), 4],
+  ['Mew de Francesco verso, 31 mm (1 lecture)', 'verso', C({ coins_blanc_mm: { hg: 0.5, hd: 0.5, bg: 0.5, bd: 0.5 }, bords_points: bp([6, 3, 4, 3, 15, 10]), bords_continu_mm: bp([4, 2, 3, 2, 12, 8]), frottements_pct: 3 }), 3],
+];
+const appels = []; let reponse = C({ coins_blanc_mm: { ...Z0, hd: 1 } });
 await page.route('https://api.anthropic.com/**', async r => {
   const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'content-type': 'application/json' };
   if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
-  const b = JSON.parse(r.request().postData() || '{}'), c = b.messages[0].content, txt = c.filter(x => x.type === 'text').map(x => x.text).join('\n'), zones = txt.includes('UN des codes donnés');
+  const b = JSON.parse(r.request().postData() || '{}'), c = b.messages[0].content, txt = c.filter(x => x.type === 'text').map(x => x.text).join('\n'), zones = txt.includes('tu COMPTES et tu MESURES');
   appels.push({ debut: c[0].type === 'text' && c[0].text === 'La carte entière :' && c[1].type === 'image', sorte: zones ? 'zones' : txt.includes('Tu es un correcteur PSA : juge') ? 'face' : 'autre', modele: b.model, images: c.filter(x => x.type === 'image').length, finition: txt.includes('FINITION-ESSAI') });
   const j = zones ? reponse : { visible: true, plis: 'aucun', taches: 'aucune', coins_niveau: 'parfaits', bords_niveau: 'parfaits', surface_niveau: 'parfaite', coins: 'x', bords: 'x', surface: 'x', defauts: [], caches: [], fiabilite: 'bonne', etat: 'NM', psa: [9, 10], notes: { coins: 5, bords: 5, surface: 5 }, zones: [], courts: {} };
   return r.fulfill({ status: 200, headers: h, body: JSON.stringify({ id: 'msg_essai', type: 'message', role: 'assistant', model: b.model, content: [{ type: 'text', text: JSON.stringify(j) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } }) });
 });
 await page.goto(`http://localhost:${port}/index.html`);
 await page.waitForFunction(() => window.CallItIA && CallItIA.zones && typeof CallItIA.zones.versJ === 'function', null, { timeout: 30000 });
-const res = await page.evaluate(({ VRAIES, N, B }) => {
+const res = await page.evaluate(({ VRAIES, N, B, COMPTES }) => {
   const Z = o => Object.assign({ visible: true, coins: { ...N }, bords: { ...B }, plis: 'aucun', rayures: 'aucune', usure: 'non', taches: 'aucune', poil: false, ou: '', x: 0, y: 0 }, o);
   const BOX = [10, 20, 60, 70], lire = (z, side) => CallItIA.zones.versJ(z, side || 'recto', BOX), cap = (z, side) => { const j = lire(z, side); return CallItIA.plafond(j, side || 'recto').cap; };
   const lignes = [], cas = [];
+  for (const [nom, side, c, attendu] of COMPTES) { const j = CallItIA.zones.versJ(CallItIA.zones.comptes(c), side, BOX), cp = CallItIA.plafond(j, side).cap; lignes.push(`${nom} : note max ${cp} (${j.psa.join('-')}) · coins ${j.notes.coins}/5 « ${j.coins} » · bords ${j.notes.bords}/5 « ${j.bords} » · surface ${j.notes.surface}/5 « ${j.surface} »`); cas.push([`${nom} : ${attendu}`, cp === attendu && j.psa[1] === attendu]); }
+  cas.push(['comptes : coin caché (-1) cité, pointe arrondie = 4, réponse sans comptes refusée', (j => j.caches.length === 1 && CallItIA.plafond(j, 'recto').cap === 4)(CallItIA.zones.versJ(CallItIA.zones.comptes(Object.assign({}, COMPTES[2][2], { coins_blanc_mm: { hg: -1, hd: 0, bg: 2, bd: 0 }, coins_arrondis: ['bg'] })), 'recto', BOX)) && CallItIA.zones.comptes({ coins: {}, bords: {} }) === null]);
   for (const [nom, side, z, attendu] of VRAIES) { const j = lire(z, side), c = CallItIA.plafond(j, side).cap; lignes.push(`${nom} : note max ${c} (${j.psa.join('-')}) · coins ${j.notes.coins}/5 « ${j.coins} » · bords ${j.notes.bords}/5 « ${j.bords} » · surface ${j.notes.surface}/5 « ${j.surface} » · ${j.etat}`); cas.push([`${nom} : ${attendu}`, c === attendu && j.psa[1] === attendu]); }
   const j1 = lire(Z({ coins: { ...N, hd: 'blanchi' }, bords: { ...B, bas: 'cache' }, plis: 'net', ou: 'en travers du texte', x: 50, y: 80 }));
   cas.push(
@@ -71,7 +88,7 @@ const res = await page.evaluate(({ VRAIES, N, B }) => {
     ['réponse sans zones : refusée', lire({ visible: true, psa: [9, 10] }) === null],
   );
   return { lignes, cas, exemple: j1 };
-}, { VRAIES, N, B });
+}, { VRAIES: [], N, B, COMPTES });
 // 3e partie : CallItIA.bords avec la fausse IA
 const bout = await page.evaluate(async () => {
   const c = document.createElement('canvas'); c.width = 630; c.height = 880; const g = c.getContext('2d'); g.fillStyle = '#e8c93a'; g.fillRect(0, 0, 630, 880); g.fillStyle = '#7a5aa8'; g.fillRect(40, 40, 550, 800);
@@ -92,7 +109,7 @@ const bout2 = await page.evaluate(async () => {
 });
 const s = appels.map(a => a.sorte + ' ' + a.modele.replace('claude-', '').replace('-5-5', ''));
 res.cas.push(['Précis, réponse par zones inutilisable : la lecture habituelle prend le relais (' + s.slice(0, 2).join(', ') + ')', s[0] === 'zones sonnet' && s[1] === 'face sonnet' && !!bout2.secours.psa]);
-reponse = Z({});
+reponse = C({});
 const tailles = await page.evaluate(async () => {
   localStorage.setItem('callit.iaModel', 'sonnet'); const out = [];
   for (const w of [1000, 1500, 2400]) { const c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * 1.4); const g = c.getContext('2d'); g.fillStyle = '#e8c93a'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#2a8a5a'; g.fillRect(w * 0.06, w * 0.06, w * 0.88, w * 1.28);
