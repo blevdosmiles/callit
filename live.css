@@ -343,3 +343,8 @@
 .lv10 .bl-b10 .btn.soft { background: none; border: 1.5px solid color-mix(in srgb, var(--ink) 28%, transparent); color: var(--ink); }
 .lv10 .bl-seg { flex-wrap: nowrap; }
 .lv10 .bl-seg button { white-space: nowrap; }
+
+/* « Vues récemment » sur une seule ligne qui défile de côté (15/12/2026 : 8 cartes prenaient la moitié de la fenêtre flottante) */
+.lv-recent { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); padding-right: 24px; }
+.lv-recent::-webkit-scrollbar { display: none; }
+.lv-recent .chip { flex: none; }
