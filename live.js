@@ -1349,13 +1349,18 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     bords_niveau: { points: 8, points_nets: 7, encoches: 6, eclats: 5, usure_nette: 3 },
     surface_niveau: { usure_legere: 7, une_rayure: 6, rayures: 5, eraflures: 4 },
   };
-  window.CallItPSA = { PLAF: PSA_PLAF }; // pour l'avis CallIt! (app.js, ctrGrader) : la limite PSA de chaque critère
+  /* Tache douteuse (15/12/2026, Raichu Fossile noté PSA 3 pour une « tache » que la lecture elle-même disait à vérifier) :
+     une tache légère dont les défauts disent « à vérifier » ne plafonne pas la note, elle passe dans « À confirmer ».
+     Une tache nette compte toujours. */
+  const DOUTE_RE = /vérifier|confirmer|possible|peut-être|semble|check|maybe|possibl|verific|prüfen/i, TACHE_RE = /tache|marque|salet|spot|stain|mark|macchi|mancha|fleck/i;
+  const tacheDouteuse = j => S2(j && j.taches) === 'legere' && (Array.isArray(j.defauts) ? j.defauts : []).some(d => typeof d === 'string' && TACHE_RE.test(d) && DOUTE_RE.test(d));
+  window.CallItPSA = { PLAF: PSA_PLAF, tacheDouteuse }; // pour l'avis CallIt! (app.js, ctrGrader) : la limite PSA de chaque critère
   // Plafond PSA d'une face : { cap, k } (k = ce qui limite : plis, taches, coins_niveau…), ou cap 10 si rien
   function psaCap(j, side) {
     let cap = 10, k = '';
     const t = (c, kk) => { if (c && c < cap) { cap = c; k = kk; } };
     Object.entries(PSA_PLAF).forEach(([kk, m]) => t(m[S2(j && j[kk])], kk));
-    const ta = S2(j && j.taches); if (ta === 'legere' || ta === 'nette') t(side === 'verso' ? (ta === 'nette' ? 4 : 7) : 3, 'taches');
+    const ta = S2(j && j.taches); if ((ta === 'legere' && !tacheDouteuse(j)) || ta === 'nette') t(side === 'verso' ? (ta === 'nette' ? 4 : 7) : 3, 'taches');
     // Coins ET bords abîmés sur la même face (06/12/2026, Mew de Francesco : 4 coins blanchis et des bords blancs partout, 5 donné,
     // Jérémie : « j'aurais dit 4 ») : un cran de moins, PSA juge la carte dans son ensemble.
     const cc = PSA_PLAF.coins_niveau[S2(j && j.coins_niveau)] || 10, cb = PSA_PLAF.bords_niveau[S2(j && j.bords_niveau)] || 10;

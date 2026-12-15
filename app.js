@@ -1946,14 +1946,21 @@ function ctrPsaInfo(N, fx) {
   const lignes = {}, court = r => F((CTR_PSA_COURT[r.k] || {})[r.lev] || '') + (r.face === 'verso' ? ' ' + F('(verso)') : '');
   if (cs) lignes.ctr = cs[0].psa >= 10 ? F('Bien centré ({0})', ecart(cs[0])) : ecart(cs[0]) + (cs[1] === 'verso' ? ' ' + F('(verso)') : '');
   const co = pire('coins_niveau'), bo = pire('bords_niveau');
-  const aucun = F('Aucun défaut relevé'), lu = k => fx.some(({ j }) => +((j.notes || {})[k]) >= 1);
-  lignes.coins = co ? court(co) : lu('coins') ? aucun : '';
-  lignes.bords = bo ? court(bo) : lu('bords') ? aucun : '';
+  /* « Aucun défaut relevé » seulement si la note du critère est 5/5 sur chaque face ; sinon le constat court de la face la moins
+     bonne (14/12/2026 : surface « Aucun défaut relevé » mais 3–4/5 sur une vraie analyse) */
+  const lu = k => { const f = fx.filter(({ j }) => +((j.notes || {})[k]) >= 1).sort((a, b) => a.j.notes[k] - b.j.notes[k])[0]; if (!f) return '';
+    if (+f.j.notes[k] >= 5) return F('Aucun défaut relevé');
+    const cl = ((f.j.courts || {})[UI] || (f.j.courts || {}).fr || {})[k], t = S2(cl) || S2(f.j[k]);
+    return t ? t.replace(/\.$/, '') + (f.face === 'verso' ? ' ' + F('(verso)') : '') : F('Petite usure'); };
+  lignes.coins = co ? court(co) : lu('coins');
+  lignes.bords = bo ? court(bo) : lu('bords');
   const su = [pire('plis'), pire('surface_niveau')].filter(Boolean).sort((a, b) => a.cap - b.cap);
-  const ta = fx.map(({ j, face }) => ({ t: S2(j.taches), face })).find(x => x.t === 'legere' || x.t === 'nette');
+  const tD = (window.CallItPSA || {}).tacheDouteuse || (() => false);
+  const ta = fx.map(({ j, face }) => ({ t: S2(j.taches), face, d: tD(j) })).find(x => (x.t === 'legere' && !x.d) || x.t === 'nette');
   const tCap = ta ? (ta.face === 'verso' ? (ta.t === 'nette' ? 4 : 7) : 3) : 10;
   const sl = su.map(court); if (ta) sl.push(F('Une tache') + (ta.face === 'verso' ? ' ' + F('(verso)') : ''));
-  lignes.surface = sl.length ? sl.join(', ') : lu('surface') ? aucun : '';
+  // « Légère usure, une tache » : minuscule après la virgule (14/12/2026, « Légère usure, Une tache »)
+  lignes.surface = sl.length ? sl.map((x, i) => i ? x.charAt(0).toLocaleLowerCase() + x.slice(1) : x).join(', ') : lu('surface');
   const lim = [cs && cs[0].psa < 10 ? { cap: cs[0].psa, n: 'le centrage', q: ecart(cs[0]), k: 'ctr' } : null, co && { cap: co.cap, n: 'les coins', q: nom(co), k: 'coins' }, bo && { cap: bo.cap, n: 'les bords', q: nom(bo), k: 'bords' },
     su[0] && { cap: su[0].cap, n: 'la surface', q: nom(su[0]), k: 'surface' }, ta && { cap: tCap, n: 'la surface', q: F('une tache'), k: 'surface' }].filter(Boolean).sort((a, b) => a.cap - b.cap)[0];
   const poil = fx.flatMap(({ j }) => Array.isArray(j.traits_poil) ? j.traits_poil : [])[0];
@@ -1993,15 +2000,24 @@ function ctrPrixGrader(N) {
   }
   if (d === null) return `<p class="small ctr-grader-prix">${F('Je compare avec les prix sur eBay…')}</p>`;
   const cur = d && d.devise, e = x => x != null && cur ? enEur(+x, cur) : null;
-  const liste = d && Array.isArray(d.liste) ? d.liste.map(i => e(i.prix)).filter(x => x != null) : [];
-  const brut = liste.length ? liste.reduce((a, b) => a + b, 0) / liste.length : price(c);
+  /* Prix bruts (15/12/2026, vraies analyses du 14/12 : Gengar 1 874 € sur 2 annonces, Mackogneur 1re édition à 14 €) :
+     l'édition de la carte analysée compte (titre « 1st edition »…), les annonces à plus de 3 fois ou moins du tiers de la
+     cote CallIt! sont écartées, et sous 3 annonces on garde la cote. */
+  const ed1 = !!(CTR.first && (c.f & 2)), PREM = /\b(1st|first)[\s-]*ed|\b1\s*(re|ère|ere|a|e)?\s*[ée]d|[ée]dition[\s-]*1\b|\b1\.?\s*auflage|prima\s*edizione|primera\s*edici/i;
+  const cote0 = price(c), cote = cote0 != null ? cote0 * (ed1 ? CTR_FIRST_K : 1) : null;
+  const liste = d && Array.isArray(d.liste) ? d.liste.filter(i => PREM.test(i.titre || '') === ed1).map(i => e(i.prix)).filter(x => x != null && (cote == null || (x <= 3 * cote && x >= cote / 3))) : [];
+  const parAnn = liste.length >= 3, brut = parAnn ? liste.reduce((a, b) => a + b, 0) / liste.length : cote;
   if (brut == null) return '';
-  const gr = g => { const o = d && ((d.psa || {})[g] || {}).moy != null ? { p: e(d.psa[g].moy), n: d.psa[g].n } : d && (((d.notes || {}).PSA || {})[g] || {}).med != null ? { p: e(d.notes.PSA[g].med), n: d.notes.PSA[g].n } : null; return o && o.p != null ? o : null; };
+  // Prix gradés : ceux de la 1re édition pour une 1re édition (psa1) ; la médiane par société seulement sur 2 annonces ou plus
+  const P = d && (ed1 ? d.psa1 : d.psa) || {};
+  const gr = g => { const o = (P[g] || {}).moy != null ? { p: e(P[g].moy), n: P[g].n } : !ed1 && d && (((d.notes || {}).PSA || {})[g] || {}).med != null && d.notes.PSA[g].n >= 2 ? { p: e(d.notes.PSA[g].med), n: d.notes.PSA[g].n } : null; return o && o.p != null ? o : null; };
   // Frais de PSA (on compare des prix PSA) : PSA facture selon la valeur déclarée, c.-à-d. le prix de la carte une fois notée
   // (palier de GRADE_CO, 13/12/2026 : avant, la société la moins chère et la valeur brute, ~22 € « trop peu » pour Jérémie)
   const psaCo = GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], fraisDe = v => { const f = psaCo ? gradeTier(psaCo, v) : null; return f == null ? null : f + GRADE_SHIP; };
   const lo = Math.max(1, Math.round(N.lo)), hi = Math.max(lo, Math.round(N.hi));
   const notes = [...new Set([lo, hi])].map(g => ({ g, o: gr(g) }));
+  // Une note plus basse plus chère que la note du dessus (Dracolosse : PSA 7 à 2 853 € contre PSA 8 à 801 €) : ce ne sont pas les mêmes cartes
+  if (notes.length === 2 && notes[0].o && notes[1].o && notes[0].o.p > notes[1].o.p) notes[0].o = null;
   const vus = notes.filter(x => x.o);
   const fr = vus.length ? fraisDe(vus[vus.length - 1].o.p) : fraisDe(brut);
   // Les chiffres sur une ligne (règle CallIt!) : brut, prix gradé(s), frais
@@ -2012,7 +2028,7 @@ function ctrPrixGrader(N) {
   else if (gLo != null && gLo > 0) verdict = F('ça vaut le coup, même en PSA {0} elle vaudrait environ {1} de plus qu’en brut.', lo, eur(gLo));
   else if (gHi > 0) verdict = lo < hi ? F('à tenter seulement pour un PSA {0} (environ {1} de plus), en PSA {2} tu y perds.', hi, eur(gHi), lo) : F('ça vaut le coup, environ {0} de plus qu’en brut.', eur(gHi));
   else verdict = F('garde-la ou vends-la en brut, la gradation coûterait plus qu’elle ne rapporte.');
-  return `<div class="ctr-prix3">${cases.map(([l, v]) => `<span><small>${esc(l)}</small><b class="num">${esc(v)}</b></span>`).join('')}</div><p class="ctr-grader-prix"><b>${F('Verdict')} : ${esc(verdict)}</b></p><p class="small ctr-grader-src">${liste.length ? F('Moyenne de {0} annonces eBay, pas des ventes.', liste.length) : F('Prix demandés sur eBay, pas des ventes.')}</p>`;
+  return `<div class="ctr-prix3">${cases.map(([l, v]) => `<span><small>${esc(l)}</small><b class="num">${esc(v)}</b></span>`).join('')}</div><p class="ctr-grader-prix"><b>${F('Verdict')} : ${esc(verdict.charAt(0).toLocaleLowerCase() + verdict.slice(1))}</b></p><p class="small ctr-grader-src">${parAnn ? F('Moyenne de {0} annonces eBay, pas des ventes.', liste.length) : vus.length ? F('En brut : cote CallIt!. Gradé : prix demandés sur eBay, pas des ventes.') : F('Cote CallIt!, pas assez d’annonces eBay.')}</p>`;
 }
 /* Défauts validés ou retirés par le propriétaire (defauts.js). Sur son propre écran (29/11/2026, Jérémie) : plus de
    « Corrigée par toi » (il n'a pas de raison de se mentir), mais ses corrections restent visibles, avec la note de l'appli
