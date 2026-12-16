@@ -10,12 +10,12 @@
     const out = new Uint8Array(W * H);
     for (let i = 0, p = 0; i < W * H; i++, p += 4) {
       const r = px[p], g = px[p + 1], b = px[p + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), v = mx / 255, s = mx ? (mx - mn) / mx : 0;
-      if (s < 0.42 || v < 0.35) continue;
+      if (s < 0.36 || v < 0.35) continue;
       let h; const d = mx - mn || 1;
       if (mx === r) h = 60 * (((g - b) / d) % 6); else if (mx === g) h = 60 * ((b - r) / d + 2); else h = 60 * ((r - g) / d + 4);
       if (h < 0) h += 360;
       // Joues rouges qui tirent sur l'orange sous une lumière chaude : la limite est à 28°, le jaune commence à 33°
-      if (h >= 33 && h <= 66 && s >= 0.5 && v >= 0.55) out[i] = 1;
+      if (h >= 33 && h <= 66 && s >= 0.36 && v >= 0.5) out[i] = 1; // jaune pâle compris (tampon des 30 ans sous une lampe, 16/12/2026)
       else if ((h <= 28 || h >= 335) && s >= 0.5 && v >= 0.35) out[i] = 2;
     }
     return out;
@@ -66,7 +66,9 @@
       if (Math.max(L.n, R.n) > 4 * Math.min(L.n, R.n)) continue;
       const cy = (L.y + R.y) / 2, k = dx;
       const entre = jaune(cl, W, H, L.x1 + 1, cy - 0.18 * k, R.x0 - 1, cy + 0.18 * k); // entre les joues
-      const front = jaune(cl, W, H, L.x, cy - 0.85 * k, R.x, cy - 0.35 * k);           // au-dessus
+      // Au-dessus : le front. Sur le tampon des 30 ans, les joues sont plus écartées et plus bas sur la tête (Dracaufeu
+      // Collection Classique, 16/12/2026) : la bande haute tombait entre les oreilles, on prend aussi une bande plus basse.
+      const front = Math.max(jaune(cl, W, H, L.x, cy - 0.85 * k, R.x, cy - 0.35 * k), jaune(cl, W, H, L.x, cy - 0.6 * k, R.x, cy - 0.3 * k));
       const autourL = jaune(cl, W, H, L.x0 - 0.2 * k, L.y0 - 0.2 * k, L.x1 + 0.2 * k, L.y1 + 0.2 * k);
       const autourR = jaune(cl, W, H, R.x0 - 0.2 * k, R.y0 - 0.2 * k, R.x1 + 0.2 * k, R.y1 + 0.2 * k);
       // Les oreilles : pointes noires au-dessus et un peu en dehors des joues

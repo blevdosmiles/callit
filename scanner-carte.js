@@ -97,8 +97,12 @@
   }
 
   /* ---------- Photo d'une face ---------- */
+  // La même photo que l'autre face (16/12/2026, Dracaufeu 30 ans de Jérémie : deux rectos à l'écran) : refusée, avec un mot
+  const meme = (a, b) => !!(a && b && a.name === b.name && a.size === b.size && a.lastModified === b.lastModified);
   async function charger(f, file) {
     if (SC.busy || !file) return;
+    const autre = f === 'recto' ? 'verso' : 'recto';
+    if (meme(file, SC.files[autre]) && imgOf(autre)) { if (typeof toast === 'function') toast(T(f === 'verso' ? 'C’est la photo du recto : choisis celle du dos.' : 'C’est la photo du verso : choisis celle de face.')); return; }
     SC.busy = f; face(f); render(); await souffle();
     // Une erreur du calage ne doit jamais laisser l'écran bloqué (boutons grisés)
     let res; try { res = R().chargerAuto ? await R().chargerAuto(file) : { ok: false, err: true }; } catch (er) { res = { ok: false, err: true }; }
@@ -550,7 +554,7 @@
     const fs = images(e); if (!fs.length || SC.busy) return;
     const z = e.target.closest && e.target.closest('[data-scdrop]');
     const f = z ? z.dataset.scdrop : !imgOf('recto') ? 'recto' : !imgOf('verso') ? 'verso' : '';
-    if (f) charger(f, fs[0]); else ajouter(fs);
+    if (f) { const o = SC.files[f === 'recto' ? 'verso' : 'recto']; charger(f, fs.find(x => !meme(x, o)) || fs[0]); } else ajouter(fs);
   });
 
   /* ---------- Branchement dans l'appli ---------- */

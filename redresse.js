@@ -416,7 +416,8 @@
     const keep = RD.back && memeQ && CTR.L ? CTR.L.slice() : null; RD.back = false;
     // Image partagée : « Photo redressée automatiquement » seulement si les coins ont été trouvés par l'appli (RD.auto)
     if (straighten) (CTR.redr = CTR.redr || {})[url] = RD.auto && !RD.main ? 'auto' : 'main';
-    img.onload = () => { CTR.img = url; CTR.asp = img.naturalWidth / img.naturalHeight; if (keep) CTR.L = keep; else { try { CTR.L = ctrDetect(img, straighten ? { x: MARGIN / (1 + 2 * MARGIN) * 100, y: MARGIN / (RATIO + 2 * MARGIN) * 100 } : null); } catch (e) { CTR.L = [3, 8, 92, 97, 3, 8, 92, 97]; } CTR.sel = 0; } RD.open = false; render(); saveSoon(); if (fin) fin(); };
+    const face0 = CTR.side; // la face en cours peut changer pendant le chargement : la photo redressée ne va jamais sur l'autre face (16/12/2026)
+    img.onload = () => { if (CTR.side !== face0) { if (fin) fin(); return; } CTR.img = url; CTR.asp = img.naturalWidth / img.naturalHeight; if (keep) CTR.L = keep; else { try { CTR.L = ctrDetect(img, straighten ? { x: MARGIN / (1 + 2 * MARGIN) * 100, y: MARGIN / (RATIO + 2 * MARGIN) * 100 } : null); } catch (e) { CTR.L = [3, 8, 92, 97, 3, 8, 92, 97]; } CTR.sel = 0; } RD.open = false; render(); saveSoon(); if (fin) fin(); };
     img.src = url;
   }
 
@@ -534,7 +535,37 @@
         else { frameFromQuad(q); FR.t = 0; FR.s = 0; FR.q = 1; FR.d = null; RD.auto = false; return false; }
       }
     }
+    const c = completerFormat(RD.img, fin()); if (c) frameFromQuad(c);
     return true;
+  }
+  /* Cadre trop court pour une carte (16/12/2026, Dracaufeu Collection Classique 30 ans de Jérémie : la bande dorée du bas,
+     holographique comme le reste de la bordure, n'était pas prise ; cadre arrêté sur le bas du texte, 0,746 au lieu de 0,716).
+     Une carte fait toujours 63 × 88 mm : s'il manque plus de 2,5 % sur un sens, on cherche, en haut puis en bas (ou à gauche
+     et à droite), un bord net à la place qui donne le bon format, et les deux côtés doivent continuer jusque-là. */
+  function completerFormat(img, q) {
+    const E = edgeMap(img), A = q.map(([x, y]) => [x * E.W, y * E.H]), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const w0 = (len(A[0], A[1]) + len(A[3], A[2])) / 2, h0 = (len(A[0], A[3]) + len(A[1], A[2])) / 2, debout = h0 >= w0, r = debout ? h0 / w0 : w0 / h0;
+    const long = r < RATIO * 0.975; if (!long && !(r > RATIO * 1.025 && r < RATIO * 1.2)) return null;
+    // On rallonge toujours P0→P3 (et P1→P2) : la hauteur de la carte si elle est trop courte, sinon sa largeur
+    const tourne = debout !== long, P = tourne ? [A[1], A[2], A[3], A[0]] : A, T = long ? RATIO : 1 / RATIO;
+    const larg = (len(P[0], P[1]) + len(P[3], P[2])) / 2, haut = (len(P[0], P[3]) + len(P[1], P[2])) / 2, D = larg * T - haut;
+    if (!(D > 0)) return null;
+    const u = (a, b) => { const l = len(a, b) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }, uL = u(P[0], P[3]), uR = u(P[1], P[2]);
+    const add = (p, v, k) => [p[0] + v[0] * k, p[1] + v[1] * k];
+    let best = null;
+    for (let f = 0.6; f <= 1.451; f += 0.05) {
+      const k = f * D, bas = [P[0], P[1], add(P[2], uR, k), add(P[3], uL, k)], hautQ = [add(P[0], uL, -k), add(P[1], uR, -k), P[2], P[3]];
+      // le nouveau côté doit suivre un bord net, et les deux côtés doivent continuer jusqu'à lui
+      for (const [Q, cote, suit] of [[bas, sideCover(E, bas[2], bas[3]), Math.min(sideCover(E, P[2], bas[2]), sideCover(E, bas[3], P[3]))],
+        [hautQ, sideCover(E, hautQ[0], hautQ[1]), Math.min(sideCover(E, hautQ[1], P[1]), sideCover(E, P[0], hautQ[0]))]]) {
+        const ra = ((len(Q[0], Q[3]) + len(Q[1], Q[2])) / 2) / ((len(Q[0], Q[1]) + len(Q[3], Q[2])) / 2);
+        if (Math.abs(ra / T - 1) > 0.03 || suit < 0.6) continue;
+        const sc = cote + suit * 0.3; if (!best || sc > best.sc) best = { Q, sc, cote };
+      }
+    }
+    if (!best || best.cote < 0.6) return null;
+    const Q = tourne ? [best.Q[3], best.Q[0], best.Q[1], best.Q[2]] : best.Q, res = Q.map(([x, y]) => [x / E.W, y / E.H]);
+    return formeCarte(res, img.naturalWidth, img.naturalHeight) ? res : null;
   }
   /* ---------- Carte dans un boîtier (PSA, Beckett, CGC…) ----------
      Le repérage trouve d'abord le boîtier ou sa fenêtre (vu le 28/11/2026 sur un Méga-Ectoplasma Beckett : 83/17 au lieu de 51/49).
@@ -1175,12 +1206,12 @@
      on cherche le dessin de la carte dans la photo. Le cadre est posé sur les 4 coins trouvés (orientation comprise : carte
      couchée ou à l'envers, elle revient debout) ; le calage reste à valider par la personne. Renvoie true si le cadre a bougé. */
   async function parReference(url) {
-    const img = RD.img, src = RD.src; if (!img || !url || !window.CallItContourRef) return false;
+    const img = RD.img, src = RD.src, face0 = CTR.side; if (!img || !url || !window.CallItContourRef) return false;
     let ref = null; try { ref = await new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = url; }); } catch (e) { return false; }
     if (RD.img !== img || RD.src !== src) return false; // une autre photo entre-temps
     let r = null; try { r = window.CallItContourRef.trouver(img, ref); } catch (e) { r = null; }
     const W = img.naturalWidth, H = img.naturalHeight;
-    if (!r || !formeCarte(r.q, W, H) || RD.img !== img) return false;
+    if (!r || !formeCarte(r.q, W, H) || RD.img !== img || CTR.side !== face0) return false;
     push('c'); frameFromQuad(r.q); refineSnap(r.q);
     RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); RD.auto = true; RD.main = false; RD.parRef = src;
     const coupee = RD.q.some(([x, y]) => x < -0.015 || y < -0.015 || x > 1.015 || y > 1.015);
