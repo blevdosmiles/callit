@@ -1247,8 +1247,9 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .ctr-pli summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;font:600 15px var(--sans);cursor:pointer;list-style:none}
 .ctr-pli summary::-webkit-details-marker{display:none}
 .ctr-pli-hint{display:flex;align-items:center;gap:8px;font-weight:500;font-size:13px;color:var(--muted)}
-.ctr-pli-hint b{font-size:18px;color:var(--ink);transition:transform .2s}
+.ctr-pli-hint b{font-size:18px;color:var(--ink);transition:transform .38s cubic-bezier(.22,.8,.24,1)}
 .ctr-pli[open] .ctr-pli-hint b{transform:rotate(90deg)}
+.ctr-pli.pli-ferme .ctr-pli-hint b{transform:none}
 .ctr-pli-in{gap:10px;padding:0 0 14px}
 .ctr-pli .ctr-ask{border-top:0;padding-top:0}
 

@@ -1837,6 +1837,23 @@ const sessionGardee = () => { try { return Object.keys(localStorage).some(k => /
    Recto/Verso, le bloc Analyse complète tel quel, puis tout le reste replié sur 4 lignes. */
 // Garde ouvertes les lignes repliées que la personne a ouvertes (la page est redessinée à chaque changement)
 document.addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details.ctr-pli')) return; CTR.plis = CTR.plis || new Set(); if (d.open) CTR.plis.add(d.dataset.pli); else CTR.plis.delete(d.dataset.pli); }, true);
+/* Ouverture douce des lignes repliées (Jérémie, 16/12/2026 : « l'ouverture est brusque » sur « Où faire grader ») :
+   la hauteur s'ouvre ou se referme en continu, le contenu glisse un peu en apparaissant. Tout en Web Animations, pour que
+   ça marche aussi là où ::details-content n'existe pas (exclu dans ecrans-relief.css pour .ctr-pli). */
+document.addEventListener('click', e => {
+  const sm = e.target.closest && e.target.closest('details.ctr-pli > summary'); if (!sm) return;
+  const d = sm.parentElement, inn = d.querySelector('.ctr-pli-in');
+  if (!inn || !inn.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  e.preventDefault(); if (d._anim) return;
+  const ouvre = !d.open, EZ = 'cubic-bezier(.22,.8,.24,1)';
+  if (ouvre) d.open = true;
+  const h = inn.offsetHeight, pb = getComputedStyle(inn).paddingBottom; inn.style.overflow = 'hidden';
+  const k = ouvre ? [{ height: '0px', paddingBottom: '0px', opacity: 0, transform: 'translateY(-8px)' }, { height: h + 'px', paddingBottom: pb, opacity: 1, transform: 'none' }]
+    : [{ height: h + 'px', paddingBottom: pb, opacity: 1, transform: 'none' }, { height: '0px', paddingBottom: '0px', opacity: 0, transform: 'translateY(-8px)' }];
+  d.classList.toggle('pli-ferme', !ouvre);
+  d._anim = inn.animate(k, { duration: ouvre ? 380 : 280, easing: EZ });
+  d._anim.onfinish = d._anim.oncancel = () => { d._anim = null; inn.style.overflow = ''; if (!ouvre) { d.open = false; d.classList.remove('pli-ferme'); } };
+});
 function ctrCourt(res, okd) {
   const r = CTR.ia && CTR.ia.img === CTR.img ? CTR.ia : null;
   return !!(okd && res && !res.bad && r && r.j && r.j.visible !== false && !r.wait && !r.err && window.CallItIA && CallItIA.ready());
