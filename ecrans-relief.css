@@ -78,8 +78,8 @@
    (navigateurs récents ; ailleurs, ouverture immédiate comme avant) */
 @media (prefers-reduced-motion: no-preference) {
   :root { interpolate-size: allow-keywords; }
-  details::details-content { height: 0; overflow: clip; transition: height .25s ease-out, content-visibility .25s allow-discrete; }
-  details[open]::details-content { height: auto; }
+  details:not(.ctr-pli)::details-content { height: 0; overflow: clip; transition: height .25s ease-out, content-visibility .25s allow-discrete; }
+  details:not(.ctr-pli)[open]::details-content { height: auto; }
 }
 
 /* Chargement trop long (attente-max.js, 13/12/2026) */
@@ -402,3 +402,8 @@
 .ctr-qui-grand .mc-row > .mc-art .cimg, .ctr-qui-grand .mc-row > .mc-art img { width: 100%; height: 100%; object-fit: cover; }
 .ctr-qui-grand .mc-row > .stack { flex: 1 0 100%; align-items: center; text-align: center; }
 .ctr-qui-grand .ctr-qui-q { justify-content: center; }
+
+/* Carte des petites scènes : jamais le cadre blanc ni la pastille de langue des images « d'une autre langue »
+   (16/12/2026, Jérémie : « l'image est mal découpée ») : la carte remplit toute sa place. */
+.vx-k .cimg { padding: 0; background: none; }
+.vx-k .cimg .fallback { display: none; }
