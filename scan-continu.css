@@ -117,7 +117,10 @@ dialog.sheet.sc-choice-pc.sc-over { outline: 2px dashed var(--gain); outline-off
 .sc-cand .mid b { font-size: var(--t-m); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-cand .mid span { font-size: var(--t-s); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-code { display: flex; flex-direction: column; gap: 6px; }
-.sc-code .input { flex: 1; min-width: 0; }
+.sc-code-row { display: flex; align-items: flex-end; gap: 8px; }
+.sc-code-f { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.sc-code-f span { font-size: var(--t-s); color: var(--muted); }
+.sc-code .input { width: 100%; min-width: 0; box-sizing: border-box; height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line, rgba(127,127,127,.35)); background: var(--surface); color: var(--ink); font: inherit; }
 .sc-err { color: var(--danger, #d9534f); }
 .sc-owned { color: var(--accent, #f5a623); }
 .sc-ask { max-height: calc(100% - 20px); overflow: auto; }

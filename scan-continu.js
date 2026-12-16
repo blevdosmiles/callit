@@ -325,6 +325,18 @@
   /* Même illustration dans plusieurs éditions (ou réimpressions sans image, M2a, MC…) : on lit seulement la petite zone du
      code (« M2a 070/193 ») ; une seule édition qui correspond → le dessin ne désigne plus qu'elle (30/11/2026). */
   async function parCode(src, im) {
+    /* Dessin faible (reflets d'une pochette) et set de la session connu : on cherche le numéro imprimé parmi toutes les cartes
+       de ce set, en canal foncé. Fouinar Gem Pack « 0803/07 » (16/12/2026) : dessin trompé (une autre carte à 46), jamais
+       proposé ; le numéro se lit bien en foncé. */
+    const sid = codeProbable();
+    if (sid && im && (!im.sure || im.best >= 40) && typeof scanCode === 'function') {
+      const xs = CARDS.filter(c => c.set && c.set.id === sid);
+      try {
+        const blob = src instanceof Blob ? src : await new Promise(ok => src.toBlob(ok, 'image/jpeg', 0.92));
+        const c = blob && await scanCode(blob, xs, { fonce: true, worker: getOcrCode });
+        if (c) return { ...im, group: [c], list: [{ c, d: im.best }, ...(im.list || []).filter(x => x.c !== c)], sure: true, weak: false, gap: 20, code: true };
+      } catch (e) { /* suite ci-dessous */ }
+    }
     const gem = gemVersions(im);
     if (gem.length && typeof scanCode === 'function') {
       try {
@@ -819,7 +831,7 @@
     if (V.ask && V.ask.step === 'pick') {
       const cs = V.ask.cands.map(k => BYKEY.get(k)).filter(Boolean);
       const list = cs.map(c => `<button class="sc-cand" data-sc="pickc" data-v="${esc(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))}</span><span>${esc(c.set.id)} · ${esc(numLabel(c))}</span></span></button>`).join('');
-      return `<div class="small"><b>${esc(tr(cs.length ? 'Je ne suis pas sûr. Laquelle est-ce ?' : 'Je ne reconnais pas cette carte.'))}</b></div>${list ? `<div class="sc-cands">${list}</div>` : ''}<form class="sc-code" data-sc-form="code"><label class="small" for="sc-code">${esc(tr('Ou tape le code du set et le numéro, imprimés en bas de la carte'))}</label><div class="row" style="gap:8px"><input id="sc-code" class="input" placeholder="${esc(tr('ex. M2a 070'))}" autocomplete="off" autocapitalize="characters"><button class="btn small primary" type="submit">OK</button></div>${V.ask.err ? `<div class="small sc-err">${esc(tr(V.ask.err))}</div>` : ''}</form><div class="row"><button class="linkbtn small" data-sc="pickno">${esc(tr('Passer cette carte'))}</button></div>`;
+      return `<div class="small"><b>${esc(tr(cs.length ? 'Je ne suis pas sûr. Laquelle est-ce ?' : 'Je ne reconnais pas cette carte.'))}</b></div>${list ? `<div class="sc-cands">${list}</div>` : ''}<form class="sc-code" data-sc-form="code"><div class="small">${esc(tr(cs.length ? 'Pas dedans ? Recopie le bas gauche de la carte :' : 'Recopie le bas gauche de la carte :'))}</div><div class="sc-code-row"><label class="sc-code-f"><span>${esc(tr('Code'))}</span><input id="sc-code" class="input" value="${esc(V.ask.code != null ? V.ask.code : codeProbable())}" placeholder="${esc(tr('ex. :'))} M2a" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label class="sc-code-f"><span>${esc(tr('Numéro'))}</span><input id="sc-num" class="input" value="${esc(V.ask.num || '')}" placeholder="${esc(tr('ex. :'))} ${esc(numExemple())}" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button class="btn small primary" type="submit">${esc(tr('Ajouter'))}</button></div>${V.ask.err ? `<div class="small sc-err">${esc(tr(V.ask.err))}</div>` : ''}</form><div class="row"><button class="linkbtn small" data-sc="pickno">${esc(tr('Passer cette carte'))}</button></div>`;
     }
     const it = V.ask && SS.items.find(x => x.id === V.ask.id), c = it && BYKEY.get(it.key);
     if (!c) return '';
@@ -997,6 +1009,13 @@
      tel qu'il est imprimé (« 070/193 »). Avant (09/12/2026) : sans espace, ou sans le code du set, « Carte introuvable ». */
   const sansZero = n => String(n).toLowerCase().replace(/^0+(?=\w)/, '');
   const codeSet = x => String(x || '').toLowerCase().replace(/[\s_-]+/g, '');
+  // Exemple de numéro dans la case : un numéro du set de la session (« 0101 » pour une Gem Pack), sinon « 070 »
+  function numExemple() { const id = codeProbable(), c = id && CARDS.find(x => x.set && x.set.id === id); return c ? String(c.num) : '070'; }
+  // Le code du set des dernières cartes de la session, tel qu'imprimé (CBB7C, M2a) : la case « Code » est déjà remplie
+  function codeProbable() {
+    for (let i = SS.items.length - 1; i >= 0; i--) { const c = BYKEY.get(SS.items[i].key); if (c && c.set && c.set.reg !== 'en') return c.set.id; }
+    return '';
+  }
   function byCode(q) {
     let tot = '';
     const t = String(q || '').trim().toLowerCase().replace(/\s*\/\s*(\d+)/, (_, x) => { tot = x; return ''; }).replace(/[\s_-]+/g, ' ').trim();
@@ -1026,10 +1045,14 @@
   document.addEventListener('submit', e => {
     const f = e.target.closest && e.target.closest('[data-sc-form="code"]'); if (!f || !isScan()) return;
     e.preventDefault();
-    const q = (f.querySelector('#sc-code') || {}).value || '', c = byCode(q);
+    /* Deux cases (16/12/2026, Jérémie : « demander le code en bas à gauche et le numéro ensuite ») : le code du set, déjà
+       rempli avec celui des cartes de la session (un album est rangé par set), puis le numéro. « 0803/07 » ou « 070/193 »
+       tapés en entier marchent aussi. Le numéro seul, sans code, comme avant. */
+    const code = ((f.querySelector('#sc-code') || {}).value || '').trim(), num = ((f.querySelector('#sc-num') || {}).value || '').trim();
+    const c = num ? byCode(code ? code + ' ' + num : num) || byCode(num) : byCode(code);
     if (!c) {
-      if (V.ask) V.ask.err = 'Carte introuvable : vérifie le code (ex. M2a) et le numéro (ex. 070).';
-      drawAsk(); const i = root && root.querySelector('#sc-code'); if (i) { i.value = q; i.focus(); } return;
+      if (V.ask) { V.ask.err = 'Carte introuvable : vérifie le code et le numéro.'; V.ask.code = code; V.ask.num = num; }
+      drawAsk(); const i = root && root.querySelector(num ? '#sc-num' : '#sc-code'); if (i) i.focus(); return;
     }
     const t = V.ask && V.ask.text; V.ask = null; add(c, langFor(c, { langs: [] }, t), 'main', true);
   });

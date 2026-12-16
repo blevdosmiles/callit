@@ -4624,7 +4624,8 @@ function presque(c, T) {
   return best;
 }
 async function scanCode(file, cands, opt) {
-  const zone = CODE_ZONES[GAME]; if (!zone || !cands || cands.length < 2 || cands.length > 12) return null;
+  const fonce = !!(opt && opt.fonce); // fonce : seulement la lecture en canal foncé, parmi toutes les cartes d'un set (jusqu'à 400)
+  const zone = CODE_ZONES[GAME]; if (!zone || !cands || cands.length < 2 || cands.length > (fonce ? 400 : 12)) return null;
   const motifs = cands.map(c => [c, codeMotif(c)]).filter(x => x[1]); if (motifs.length < 2) return null;
   const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
   const R = window.CallItRedresse; if (!R) return null;
@@ -4651,7 +4652,7 @@ async function scanCode(file, cands, opt) {
   const w = opt && opt.worker ? await opt.worker() : await getOcr(); let found = null; const proches = new Map();
   try {
     // 5e valeur d'une zone (souple) : lue aussi plus grand (× 1,5), le petit numéro sous un reflet se lit parfois mieux
-    for (const [x0, x1, y0, y1, gr] of zones) {
+    for (const [x0, x1, y0, y1, gr] of fonce ? [] : zones) {
       const lw = Math.round(LW * (gr || 1)), c = document.createElement('canvas'), sw = (x1 - x0) * W, sh = (y1 - y0) * H, k = lw / sw;
       c.width = lw; c.height = Math.max(8, Math.round(sh * k));
       const g = c.getContext('2d'); g.drawImage(card, x0 * W, y0 * H, sw, sh, 0, 0, c.width, c.height);
@@ -4679,6 +4680,31 @@ async function scanCode(file, cands, opt) {
           if (xs.length && xs[0][1] <= 1 && (!xs[1] || xs[1][1] > xs[0][1])) ok = [xs[0][0]];
         }
         if (ok.length === 1) { found = ok[0]; break; }
+      }
+      if (found) break;
+    }
+    /* Dernier essai (Pokémon) : gris = le canal le plus FONCÉ (min R, V, B), en bandes étroites (3 % de la hauteur de la carte)
+       qui descendent sur le bas gauche, chacune lue seule en une ligne à 60 px de haut. Un numéro foncé cerné de blanc sous les
+       reflets d'une pochette (Gem Pack « 0803/07 », 16/12/2026) disparaissait dans le canal clair (8 lu 5 ou 3) ; lu dans tout
+       le coin, même en canal foncé, il restait illisible (« 0503707 ») ; seul dans sa bande, il est lu « 08037074 ».
+       Seulement pour « fonce » (dessin faible, cartes du set de la session) : lu après les autres zones, une Gem 0605 simulée
+       était prise pour 0603 (5 lu 3) alors que le dessin était net.
+       Réglé sur cette seule photo. */
+    const lire = async (c, psm) => {
+      await w.setParameters({ tessedit_pageseg_mode: psm });
+      const raw = (await w.recognize(c)).data.text || '', T = codeNorm(raw);
+      const TS = String(raw).toUpperCase().replace(/O/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ');
+      const ok = motifs.filter(([, re]) => re.test(re.slash ? TS : T)).map(x => x[0]);
+      return ok.length === 1 ? ok[0] : null;
+    };
+    if (!found && PKM && fonce) for (const [x0, x1] of [[0.17, 0.38], [0.04, 0.3]]) {
+      for (let y = 0.87; y <= 0.975 && !found; y += 0.012) {
+        const sw = (x1 - x0) * W, sh = 0.03 * H, m2 = document.createElement('canvas'); m2.height = 60; m2.width = Math.round(sw * 60 / sh);
+        const g = m2.getContext('2d'); g.drawImage(card, x0 * W, y * H, sw, sh, 0, 0, m2.width, m2.height);
+        const D = g.getImageData(0, 0, m2.width, m2.height), px = D.data;
+        for (let i = 0; i < px.length; i += 4) px[i] = px[i + 1] = px[i + 2] = Math.min(px[i], px[i + 1], px[i + 2]);
+        g.putImageData(D, 0, 0);
+        found = await lire(m2, '7');
       }
       if (found) break;
     }
