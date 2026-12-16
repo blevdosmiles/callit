@@ -27,7 +27,9 @@
     const f = typeof load === 'function' ? load('favs', {}) : {};
     const dex = new Set((Array.isArray(f.pkm) ? f.pkm : []).filter(x => x && x.t === 'dex').map(x => String(x.v)));
     let l = [];
-    if (dex.size) l = CARDS.filter(c => c.dex != null && dex.has(String(c.dex)) && ok(c) && prix(c) >= 1).sort((a, b) => (b.set.date || '').localeCompare(a.set.date || '') || prix(b) - prix(a)).slice(0, 10);
+    // « Belles illustrations » choisi (façon de collectionner) : les illustrations rares des derniers sets d'abord
+    if (aime('illus') && typeof AR_SIR !== 'undefined') { const idx = new Set(setsRecents(4).map(x => x[1])); l = CARDS.filter(c => idx.has(c.s) && ok(c) && AR_SIR.has(rar(c)) && prix(c) >= 2 && prix(c) <= 300).sort((a, b) => prix(b) - prix(a)).slice(0, 10); }
+    if (dex.size && l.length < 6) l = l.concat(CARDS.filter(c => c.dex != null && dex.has(String(c.dex)) && ok(c) && prix(c) >= 1).filter(c => !l.includes(c)).sort((a, b) => (b.set.date || '').localeCompare(a.set.date || '') || prix(b) - prix(a)).slice(0, 10 - l.length));
     if (l.length < 6) {
       const idx = new Set(setsRecents(3).map(x => x[1]));
       l = l.concat(CARDS.filter(c => idx.has(c.s) && ok(c) && prix(c) >= 2 && prix(c) <= 150 && !l.includes(c)).sort((a, b) => prix(b) - prix(a)).slice(0, 10 - l.length));
@@ -42,14 +44,14 @@
     return `<img class="arr-logo" src="${u(lg)}" alt="" loading="lazy"${lg !== 'en' ? ` onerror="this.onerror=null;this.src='${u('en')}'"` : ''}>`;
   }
   function vide() {
-    const l = propositions(), sets = setsRecents(6);
+    const l = propositions(), sets = setsRecents(6), mes = blocSets();
     const rail = l.length < 4 ? '' : `<section class="arr-sec"><h2 class="arr-h">${esc(T('Tu les as peut-être'))}</h2><div class="arr-rail">${l.map(c => {
       const a = deja(c.key);
       return `<div class="arr-c"><a href="#/carte/${encodeURIComponent(c.key)}" class="arr-im">${cimg(c)}</a><button type="button" class="arr-plus${a ? ' ok' : ''}" data-arr-ajout="${esc(c.key)}" aria-label="${esc(T('Ajouter à ma collection'))}"${a ? ' disabled' : ''}>${a ? icon('check', 15) : '+'}</button><b>${esc(cardName(c))}</b><span class="small">${eurC(prix(c))}</span></div>`;
     }).join('')}</div></section>`;
-    const blocSets = sets.length < 2 ? '' : `<section class="arr-sec"><div class="arr-hl"><h2 class="arr-h">${esc(T('Ajoute un set d’un coup'))}</h2><a class="linkbtn" href="#/recherche">${esc(T('Tous les sets'))}</a></div><div class="arr-sets">${sets.map(([st, i]) =>
+    const blocAjout = sets.length < 2 ? '' : `<section class="arr-sec"><div class="arr-hl"><h2 class="arr-h">${esc(T('Ajoute un set d’un coup'))}</h2><a class="linkbtn" href="#/recherche">${esc(T('Tous les sets'))}</a></div><div class="arr-sets">${sets.map(([st, i]) =>
       `<a class="arr-s" href="#/set/${i}">${logoSet(st)}<b>${esc(setName(st))}</b><span class="small">${esc(T('{0} cartes', st.count))}</span></a>`).join('')}</div></section>`;
-    return rail + blocSets;
+    return (mes ? `<div class="pad">${mes}</div>` : '') + rail + blocAjout;
   }
   // + : la carte entre dans la collection sans quitter l'écran (le bouton devient ✓)
   function ajoute(b) {
@@ -108,6 +110,114 @@
   }
   function fermerHits() { const d = document.querySelector('.arr-hits'); if (!d) return; d.classList.remove('arr-on'); document.documentElement.classList.remove('arr-bloque'); setTimeout(() => d.remove(), 380); }
 
+
+  /* ---------- 4. Façon de collectionner (15/12/2026, idée de Jérémie : « est-ce qu'il fait des mastersets etc. ») ----------
+     Maquette validée : apercus/arrivee-collection/facon-de-collectionner/. À la première ouverture de Ma collection, une fenêtre
+     « Tu collectionnes comment ? » (plusieurs choix, « Plus tard » = 3 jours). Mastersets ou sets complets : « Quels sets ? »
+     (15 derniers sets + recherche, plusieurs choix) puis un bloc « Mes mastersets » dans Ma collection. Un Pokémon : ses préférés,
+     donc son compteur. Belles illustrations : les AR/SIR d'abord dans « Tu les as peut-être ». Pour jouer : « Mes decks ».
+     Gardé sur l'appareil (clé facon, par jeu), montré sur le profil (ligne « Collectionne »). */
+  const CLE = () => 'facon' + (typeof GAME === 'string' && GAME !== 'pkm' ? '-' + GAME : '');
+  const facon = () => (typeof load === 'function' ? load(CLE(), null) : null);
+  const aime = k => { const f = facon(); return !!(f && Array.isArray(f.ch) && f.ch.includes(k)); };
+  const CHOIX = () => [['master', 'Mastersets'], ['sets', 'Sets complets'], ...(typeof PKM !== 'undefined' && PKM ? [['pkm', 'Un Pokémon']] : []), ['illus', 'Belles illustrations'], ['grad', 'Cartes gradées'], ['scel', 'Scellé'], ['jeu', 'Pour jouer'], ['tout', 'Un peu de tout']];
+  const COCHE = '<i class="fa-o" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4"><path d="M5 12l5 5 9-10"/></svg></i>';
+  const cleSet = st => st.reg + ':' + st.id;
+  const idxSet = k => (typeof DB !== 'undefined' && DB && DB.sets ? DB.sets.findIndex(st => cleSet(st) === k) : -1);
+  const tous = () => DB.sets.map((st, i) => [st, i]).filter(([st]) => !st.x && st.count >= 6 && (typeof PKM === 'undefined' || !PKM || st.reg === 'en'));
+  // La carte phare d'un set : à la place du logo quand il n'existe pas (Règne Delta, Collection Classique 30ᵉ…)
+  const phare = i => CARDS.filter(c => c.s === i && !c.x && (typeof hasImg !== 'function' || hasImg(c))).sort((a, b) => prix(b) - prix(a))[0];
+  function visuel(st, i) {
+    const lg = logoSet(st).replace('class="arr-logo"', 'class="fa-logo"').replace(/ onerror="[^"]*"/, ''), c = phare(i);
+    const k = c ? cimg(c) : '';
+    return `<span class="fa-lz">${lg ? lg + `<span class="fa-k" hidden>${k}</span>` : `<span class="fa-k">${k}</span>`}</span>`;
+  }
+  // logo absent : on montre la carte phare (pas d'onerror écrit dans la page : refusé par la politique de sécurité du site)
+  document.addEventListener('error', e => { const im = e.target; if (!im || !im.classList || !im.classList.contains('fa-logo')) return; const k = im.parentNode.querySelector('.fa-k'); if (k) k.hidden = false; im.remove(); }, true);
+  function avancee(i, master) {
+    const hors = (window.CallItCollection && window.CallItCollection.horsSet) || (() => false);
+    const all = CARDS.filter(c => c.s === i && !c.x && !hors(c)), have = new Set(), haveM = new Set();
+    for (const it of collection) { const c = BYKEY.get(it.key); if (!c || c.s !== i || c.x || hors(c)) continue; have.add(c.num); haveM.add(c.num + (it.rev && quoteHolo(c) ? '|r' : '|n')); }
+    const rev = master && typeof PKM !== 'undefined' && PKM ? all.filter(c => quoteHolo(c)).length : 0;
+    return rev ? { n: haveM.size, t: all.length + rev, rev: true } : { n: have.size, t: Math.max(all.length, DB.sets[i].count || 0) };
+  }
+  // Bloc « Mes mastersets » / « Mes sets » de Ma collection
+  function blocSets() {
+    const f = facon(); if (!f || !Array.isArray(f.sets) || !f.sets.length || typeof DB === 'undefined' || !DB) return '';
+    const master = f.ch.includes('master');
+    const ls = f.sets.map(idxSet).filter(i => i >= 0); if (!ls.length) return '';
+    return `<section class="fa-mes"><div class="fa-mes-h"><h2 class="arr-h">${esc(T(master ? 'Mes mastersets' : 'Mes sets'))}</h2><button type="button" class="linkbtn" data-fa="modifier">${esc(T('Modifier'))}</button></div>${ls.map(i => {
+      const st = DB.sets[i], a = avancee(i, master), pc = Math.min(100, Math.round(a.n / Math.max(1, a.t) * 100));
+      return `<div class="fa-r"><div class="fa-r-h">${visuel(st, i)}<b>${esc(setName(st))}</b></div><div class="ce-bar${a.rev ? ' m' : ''}"><i style="width:${a.n ? Math.max(3, pc) : 0}%"></i></div>
+        <div class="ce-bl"><span>${esc(T(a.rev ? '{0} sur {1}, reverses comprises' : '{0} sur {1}', a.n.toLocaleString(LOCALE), a.t.toLocaleString(LOCALE)))}</span>${a.n >= a.t ? `<b class="gain">${esc(T('Complet !'))}</b>` : `<a href="#/set/${i}">${esc(T('Cocher mes cartes'))} ›</a>`}</div></div>`;
+    }).join('')}</section>`;
+  }
+  // La fenêtre : étape 1 (comment) puis, pour les sets, étape 2 (lesquels)
+  let F1 = null;
+  function fenetre(etape2) {
+    if (document.querySelector('dialog.fa-sheet')) return;
+    const f = facon() || {}; let ch = new Set(f.ch || []), sets = new Set(f.sets || []), q = '';
+    const d = document.createElement('dialog'); d.className = 'sheet fa-sheet'; d.setAttribute('aria-label', T('Tu collectionnes comment ?'));
+    const un1 = () => `<form class="sheet-in" method="dialog"><h2 class="fa-t">${esc(T('Tu collectionnes comment ?')).replace(/ ([?!:])/g, '&nbsp;$1')}</h2><div class="fa-sub">${esc(T('Un ou plusieurs.'))}</div>
+      <div class="fa-ch" role="group">${CHOIX().map(([k, l]) => `<button type="button" class="chip fa-c${ch.has(k) ? ' on' : ''}" data-fa="ch" data-v="${k}" aria-pressed="${ch.has(k)}">${COCHE}${esc(T(l))}</button>`).join('')}</div>
+      <div class="fa-bas"><button type="button" class="btn primary" data-fa="ok1">${esc(T('Valider'))}</button><button type="button" class="linkbtn" data-fa="tard">${esc(T('Plus tard'))}</button></div></form>`;
+    const liste = () => {
+      const t = typeof norm === 'function' ? norm(q.trim()) : q.trim().toLowerCase();
+      let l = tous();
+      if (t) l = l.filter(([st]) => Object.values(st.name || {}).concat(st.id).some(n => (typeof norm === 'function' ? norm(String(n)) : String(n).toLowerCase()).includes(t)));
+      else { const j = auj(); l = l.filter(([st]) => st.date && st.date <= j && st.count >= 20).sort((a, b) => b[0].date.localeCompare(a[0].date)); }
+      l = l.slice(0, 15);
+      const deja = new Set(l.map(x => x[1])), choisis = [...sets].map(idxSet).filter(i => i >= 0 && !deja.has(i)).map(i => [DB.sets[i], i]);
+      l = choisis.concat(l);
+      return l.length ? l.map(([st, i]) => { const on = sets.has(cleSet(st)); return `<button type="button" class="fa-s${on ? ' on' : ''}" data-fa="set" data-v="${esc(cleSet(st))}" aria-pressed="${on}">${on ? COCHE : ''}${visuel(st, i)}<b>${esc(setName(st))}</b><span>${esc(T('{0} cartes', st.count))}</span></button>`; }).join('')
+        : `<div class="fa-vide small">${esc(T('Aucun set ne correspond.'))}</div>`;
+    };
+    const un2 = () => `<form class="sheet-in" method="dialog"><h2 class="fa-t">${esc(T(ch.has('master') ? 'Quels mastersets ?' : 'Quels sets ?')).replace(/ ([?!:])/g, '&nbsp;$1')}</h2><div class="fa-sub">${esc(T('Un ou plusieurs.'))}</div>
+      <input class="search fa-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(T('Chercher un set…'))}" aria-label="${esc(T('Chercher un set'))}" value="${esc(q)}">
+      <div class="fa-sets">${liste()}</div>
+      <div class="fa-bas"><button type="button" class="btn primary" data-fa="ok2">${esc(T('Valider'))}</button><button type="button" class="linkbtn" data-fa="retour">${esc(T('Retour'))}</button></div></form>`;
+    let page = etape2 ? 2 : 1;
+    const dessine = () => { d.innerHTML = page === 1 ? un1() : un2(); };
+    const fin = () => {
+      const avant = facon();
+      save(CLE(), { ch: [...ch], sets: ch.has('master') || ch.has('sets') ? [...sets].slice(0, 12) : [], t: Date.now() });
+      etape('parcours/facon-' + ([...ch].join('-') || 'rien'));
+      if (ch.has('jeu') && !(avant && avant.ch && avant.ch.includes('jeu')) && typeof S === 'object') { S.joue = true; saveS(); }
+      d.close();
+      const f = load('favs', {}) || {};
+      if (ch.has('pkm') && !(Array.isArray(f.pkm) && f.pkm.some(x => x && x.t === 'dex'))) location.hash = '#/preferes';
+      else render();
+    };
+    d.addEventListener('click', e => {
+      if (e.target === d) { d.close(); return; }
+      const b = e.target.closest('[data-fa]'); if (!b) return; e.preventDefault();
+      const a = b.dataset.fa;
+      if (a === 'ch') { const k = b.dataset.v; ch.has(k) ? ch.delete(k) : ch.add(k); if (k === 'tout' && ch.has('tout')) ch = new Set(['tout']); else if (k !== 'tout') ch.delete('tout'); dessine(); }
+      else if (a === 'tard') { save('faconTard', Date.now() + 3 * 864e5); etape('parcours/facon-plus-tard'); d.close(); }
+      else if (a === 'ok1') { if ((ch.has('master') || ch.has('sets'))) { page = 2; dessine(); } else fin(); }
+      else if (a === 'set') { const k = b.dataset.v; sets.has(k) ? sets.delete(k) : sets.add(k); const g = d.querySelector('.fa-sets'), y = g.scrollTop; g.innerHTML = liste(); g.scrollTop = y; }
+      else if (a === 'retour') { page = 1; dessine(); }
+      else if (a === 'ok2') fin();
+    });
+    d.addEventListener('input', e => { if (!e.target.classList.contains('fa-q')) return; q = e.target.value; d.querySelector('.fa-sets').innerHTML = liste(); });
+    d.addEventListener('close', () => { d.remove(); document.documentElement.classList.remove('arr-bloque'); });
+    dessine(); document.body.appendChild(d); d.showModal(); const b0 = d.querySelector('[data-fa]'); if (b0) b0.blur();
+    if (!etape2) etape('parcours/facon-question');
+  }
+  // Première ouverture de Ma collection (ou retour après « Plus tard ») : la question, une seule fois
+  function peutDemander() {
+    if (!/^#\/collection\/?$/.test(location.hash) || typeof DB === 'undefined' || !DB || !DB.sets || typeof CARDS === 'undefined' || !CARDS.length) return false;
+    if (facon() || (load('faconTard', 0) || 0) > Date.now() || document.querySelector('dialog[open], .arr-hits, .intro')) return false;
+    return true;
+  }
+  let minuteur = 0;
+  function guetter(n = 0) { clearTimeout(minuteur); minuteur = setTimeout(() => { if (peutDemander()) fenetre(false); else if (n < 12 && /^#\/collection\/?$/.test(location.hash) && !facon()) guetter(n + 1); }, n ? 1000 : 900); }
+  window.addEventListener('hashchange', () => guetter());
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => guetter()); else guetter();
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fa="modifier"]'); if (b && !b.closest('dialog')) { e.preventDefault(); fenetre(true); } });
+  // Pour le profil (social.js) et les idées de classeurs (classeurs.js)
+  const resume = () => { const f = facon(); if (!f || !Array.isArray(f.ch)) return []; const m = new Map(CHOIX()); return f.ch.filter(k => m.has(k) && k !== 'tout').map(k => T(m.get(k))); };
+
   /* ---------- Gestes ---------- */
   document.addEventListener('click', e => {
     const t = e.target.closest && e.target.closest('[data-arr-ajout],[data-arr-app],[data-arr-go],[data-arr-rap],[data-arr-hit]'); if (!t) return;
@@ -136,5 +246,5 @@
     if (!/^#\/(collection|classeurs)/.test(vers)) fermerHits();
   });
 
-  window.CallItArrivee = { vide, rappel, etapeIntro, boutonsIntro };
+  window.CallItArrivee = { vide, rappel, etapeIntro, boutonsIntro, blocSets, aime, resume };
 })();

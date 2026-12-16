@@ -201,12 +201,15 @@
     const liens = [];
     const [set, ns] = mode(c => c.s);
     if (set != null) { const c0 = recentes.find(c => c.s === set), hauts = recentes.filter(c => c.s === set).map(num), h = Math.max(...hauts);
-      liens.push({ r: ns / recentes.length + .02, titre: T('Même set : {0}', setName(c0.set)), test: c => c.s === set, ordre: (a, b) => Math.abs(num(a) - h) - Math.abs(num(b) - h) }); }
+      liens.push({ k: 'set', r: ns / recentes.length + .02, titre: T('Même set : {0}', setName(c0.set)), test: c => c.s === set, ordre: (a, b) => Math.abs(num(a) - h) - Math.abs(num(b) - h) }); }
     const [dex, nd] = mode(c => c.dex || null);
     if (dex != null) { const c0 = recentes.find(c => c.dex === dex);
-      liens.push({ r: nd / recentes.length + .03, titre: T('D’autres {0}', cardName(c0)), test: c => c.dex === dex, ordre: (a, b) => (b.set.date || '').localeCompare(a.set.date || '') }); }
+      liens.push({ k: 'dex', r: nd / recentes.length + .03, titre: T('D’autres {0}', cardName(c0)), test: c => c.dex === dex, ordre: (a, b) => (b.set.date || '').localeCompare(a.set.date || '') }); }
     const [ill, ni] = mode(illOk);
-    if (ill != null) liens.push({ r: ni / recentes.length, titre: T('Même illustrateur : {0}', illClean(DB.ills[ill])), test: c => c.i === ill, ordre: (a, b) => (b.set.date || '').localeCompare(a.set.date || '') });
+    if (ill != null) liens.push({ k: 'ill', r: ni / recentes.length, titre: T('Même illustrateur : {0}', illClean(DB.ills[ill])), test: c => c.i === ill, ordre: (a, b) => (b.set.date || '').localeCompare(a.set.date || '') });
+    // Façon de collectionner (arrivee.js) : les mastersets et sets complets mettent « Même set » devant, un Pokémon « D'autres … »
+    const A = window.CallItArrivee;
+    if (A && A.aime) liens.forEach(l => { if (l.k === 'set' && (A.aime('master') || A.aime('sets')) || l.k === 'dex' && A.aime('pkm') || l.k === 'ill' && A.aime('illus')) l.r += .5; });
     const libres = (typeof vtItems === 'function' ? vtItems() : []).filter(x => !ed.cartes.includes(String(x.it.id)) && !dans.has(x.c.key));
     const mesCles = new Set(collection.map(it => it.key));
     const out = [];
