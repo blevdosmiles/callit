@@ -159,7 +159,7 @@ ROWS = [
     ("Pas encore de cartes dans ta collection.", "No cards in your collection yet.", "Noch keine Karten in deiner Sammlung.", "Todavía no hay cartas en tu colección.", "Ancora nessuna carta nella tua collezione."),
     ("Remets la table basse pour y ouvrir un classeur.", "Put the coffee table back to open a binder on it.", "Stell den Couchtisch zurück, um einen Ordner darauf zu öffnen.", "Vuelve a poner la mesa baja para abrir una carpeta en ella.", "Rimetti il tavolino per aprirci un raccoglitore."),
     ("Plus assez de place sur cet appareil pour garder cette photo.", "Not enough space left on this device to keep this photo.", "Nicht mehr genug Platz auf diesem Gerät für dieses Foto.", "No queda espacio en este dispositivo para guardar esta foto.", "Non c’è più spazio su questo dispositivo per tenere questa foto."),
-    ("Avance avec les flèches, glisse pour regarder autour", "Move with the arrows, swipe to look around", "Mit den Pfeilen gehen, wischen zum Umsehen", "Avanza con las flechas, desliza para mirar alrededor", "Avanza con le frecce, scorri per guardarti intorno"),
+    ("Touche une carte ou une boîte pour t’en approcher", "Tap a card or a box to get closer", "Tippe auf eine Karte oder eine Box, um näher heranzugehen", "Toca una carta o una caja para acercarte", "Tocca una carta o una scatola per avvicinarti"),
     ("Gris", "Grey", "Grau", "Gris", "Grigio"),
     ("Modèle", "Model", "Modell", "Modelo", "Modello"),
 ]

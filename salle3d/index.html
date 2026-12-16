@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SA6pnNxxt9npPXAUSQ8Vx7aO3Wgye3JgPz1662BN5FM=' 'sha256-46FBgesIaZhoDZ/YMu4Bs5h00QkP64WkB9coaPD41UM=' 'sha256-yEDpPX5wNoVFlNfLFoq4g1BRkS4SaSV+N5kxKbiqIFQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://callitcards.com https://www.callitcards.com https://assets.tcgdex.net https://images.pokemontcg.io https://cards.scryfall.io https://en.onepiece-cardgame.com; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SA6pnNxxt9npPXAUSQ8Vx7aO3Wgye3JgPz1662BN5FM=' 'sha256-46FBgesIaZhoDZ/YMu4Bs5h00QkP64WkB9coaPD41UM=' 'sha256-V02q4xEO0wR8vMJo42hO0dd/THcBSFQsnuFf8XyWNfY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://callitcards.com https://www.callitcards.com https://assets.tcgdex.net https://images.pokemontcg.io https://cards.scryfall.io https://en.onepiece-cardgame.com; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0e100f">
@@ -219,7 +219,7 @@ body.amenage .mode { display: none; }
 #zone-nom { min-width: 112px; padding: 0 2px; text-align: center; font-size: 14.5px; font-weight: 500; white-space: nowrap; }
 /* joystick (écrans tactiles) : en bas à gauche, au-dessus de la barre ; vers le haut pour avancer, sur les côtés pour tourner */
 #manette { position: fixed; z-index: 2; left: max(16px, calc(env(safe-area-inset-left, 0px) + 10px)); bottom: calc(var(--feuille, 64px) + 14px); width: 108px; height: 108px; box-sizing: border-box; border-radius: 50%; display: none; place-items: center; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; color: rgba(236, 236, 234, .5); background: rgba(16, 17, 19, .3); border: 1px solid rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-body.tactile #manette { display: grid; }
+body.tactile #manette { display: none; } /* (16/12/2026) plus de marche : des points de vue fixes */
 body.tactile.lecture #manette, body.tactile.amenage #manette { display: none; }
 .manette-fleches { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #manette-bouton { width: 46px; height: 46px; border-radius: 50%; background: rgba(236, 236, 234, .9); box-shadow: 0 2px 10px rgba(0, 0, 0, .45); pointer-events: none; transition: transform .2s cubic-bezier(.2, .8, .3, 1.15); }
@@ -669,7 +669,7 @@ window.CALLIT_APERCU = function (jeu) {
   function lancer(d, origine) {
     if (window.CALLIT_SALLE) return;
     window.CALLIT_SALLE = d; window.CALLIT_ORIGINE = origine;
-    var s = document.createElement('script'); s.type = 'module'; s.src = 'salle.js?v=2a5e9c3ea3'; document.body.appendChild(s);
+    var s = document.createElement('script'); s.type = 'module'; s.src = 'salle.js?v=2e28be3195'; document.body.appendChild(s);
   }
   addEventListener('message', function (e) {
     if (e.source !== parent || !e.data || (e.data.type !== 'callit-salle-donnees' && e.data.type !== 'callit-salle-visite')) return;
