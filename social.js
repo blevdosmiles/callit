@@ -669,6 +669,18 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
 
   /* ---------- En-tête de profil sur la nébuleuse (04/12/2026, « fais mieux », d'après la maquette validée du 29/11) ----------
      La nébuleuse prend les couleurs de l'image de profil (sinon ses teintes par défaut). */
+  // Le pseudo reste sur UNE ligne (16/12/2026, Jérémie : « que le nom aille à la ligne c'est très laid ») :
+  // s'il ne tient pas, il rapetisse (jusqu’à 18 px, puis « Suivre » passe dessous), puis se coupe avec « … » en dernier recours
+  function ajusterNoms() {
+    document.querySelectorAll('.so-hero:not(.so-gr-hero) .so-hero-nom').forEach(n => {
+      const h = n.closest('.so-hero'), tasse = () => { let t = parseFloat(getComputedStyle(n).fontSize) || 28; while (n.scrollWidth > n.clientWidth + 1 && t > 18) { t -= 1; n.style.fontSize = t + 'px'; } };
+      h.classList.remove('nom-long'); n.style.fontSize = ''; tasse();
+      // toujours trop long : « Suivre » passe sous le pseudo pour lui laisser toute la largeur
+      if (n.scrollWidth > n.clientWidth + 1 && h.querySelector('.so-hero-in > .so-hero-suivre')) { h.classList.add('nom-long'); n.style.fontSize = ''; tasse(); }
+    });
+  }
+  window.addEventListener('resize', () => { if (document.querySelector('.so-hero-nom')) ajusterNoms(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => ajusterNoms());
   function heroProfil(uid, x, o = {}) {
     const moi = me && me.id === uid, a = AV.get(uid), ob = x.oeil || { total: 0, justes: 0 }, nbP = (x.posts || []).length;
     const stat = (n, l) => `<span class="so-hero-st"><b>${n}</b><span>${l}</span></span>`;
@@ -681,7 +693,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     // Abonnés l'un de l'autre (13/12/2026) : « Te suit aussi » et le bouton « Écrire » à côté de « Abonné »
     const vend = puceVend(x.vend), sousNom = (vend ? `<span class="so-hero-vend">${vend}</span>` : '') + (!moi && !o.lien && x.suitMoi ? `<span class="so-hero-rang">${tr('Te suit aussi')}</span>` : '');
     const acts = mutuel ? `<div class="so-hero-acts">${suivre}<a class="so-hero-suivre so-hero-ecrire" href="#/salles/m/${esc(uid)}">${BULLE}${tr('Écrire')}</a></div>` : '';
-    const corps = `<div class="aa-bg" aria-hidden="true"></div><div class="so-hero-in"><span class="so-hero-av">${avatar}</span><div class="so-hero-id"><b class="so-hero-nom${String(x.pseudo || '').length > 16 ? ' tres-long' : String(x.pseudo || '').length > 9 ? ' long' : ''}">${esc(x.pseudo).replace(/([_.\-])/g, '$1<wbr>')}</b>${sousNom}</div>${mutuel ? '' : suivre}${chev}</div>${acts}${stats}`;
+    const corps = `<div class="aa-bg" aria-hidden="true"></div><div class="so-hero-in"><span class="so-hero-av">${avatar}</span><div class="so-hero-id"><b class="so-hero-nom${String(x.pseudo || '').length > 16 ? ' tres-long' : String(x.pseudo || '').length > 9 ? ' long' : ''}">${esc(x.pseudo)}</b>${sousNom}</div>${mutuel ? '' : suivre}${chev}</div>${acts}${stats}`;
     const k = uid + '|' + (a ? a.i : '');
     return o.lien ? `<a class="so-hero" href="#/salles/moi" data-neb="${esc(k)}">${corps}</a>` : `<div class="so-hero" data-neb="${esc(k)}">${corps}</div>`;
   }
@@ -1167,7 +1179,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const html = a === 'p' ? ecranPost(b) : a === 'u' ? ecranProfil(b) : a === 'moi' ? ecranMoi() : a === 'moderation' ? ecranModeration() : a === 'messages' ? ecranMessages() : a === 'm' ? ecranConv(b) : a === 'g' ? ecranGroupe(b) : ecranFil();
     poser(app, html, (a || '') + '/' + (b || ''));
     if (typeof i18nApply === 'function') i18nApply(app);
-    scrollTo(0, y); lireAvatars(); nebuleuses(); scenes();
+    scrollTo(0, y); lireAvatars(); nebuleuses(); scenes(); ajusterNoms();
     if (a !== 'p' && a !== 'u' && a !== 'messages' && a !== 'm' && a !== 'g') observer();
   }
 

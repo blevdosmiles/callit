@@ -204,7 +204,7 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-av.xl { width: 84px; height: 84px; font-size: 32px; box-shadow: 0 0 0 1.5px rgba(255,255,255,.55), 0 8px 22px rgba(0,0,0,.45); }
 .so-hero .so-av-crayon { background: #f4f2ee; color: #17141f; box-shadow: 0 0 0 2px #17141f; }
 .so-hero-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.so-hero-nom { font-family: var(--serif); font-weight: 700; font-size: 28px; line-height: 1.05; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.so-hero-nom { font-family: var(--serif); font-weight: 700; font-size: 28px; line-height: 1.05; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .so-hero-rang { font-size: 14px; font-weight: 500; color: rgba(244,242,238,.82); }
 .so-hero-suivre { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.45); background: rgba(255,255,255,.14); color: #f4f2ee; font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1; cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .so-hero-suivre:not(.on) { background: #f4f2ee; color: #17141f; border-color: #f4f2ee; }
@@ -513,7 +513,7 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-gr-vide { display: flex; flex-direction: column; gap: 6px; }
 .so-gr-res { max-height: 52vh; overflow-y: auto; }
 .so-gr-desc { margin: 10px 2px 0; font-size: var(--t-s); line-height: 1.4; color: rgba(244,242,238,.88); overflow-wrap: anywhere; }
-.so-gr-hero .so-hero-nom { overflow-wrap: anywhere; }
+.so-gr-hero .so-hero-nom { overflow-wrap: anywhere; white-space: normal; }
 .so-gr-regle { display: flex; align-items: center; gap: 10px; background: var(--surface); border-radius: 14px; padding: 10px 14px; font-size: 12.5px; color: var(--muted); }
 .so-gr-regle svg { flex: none; }
 .so-grp-tag { display: flex; align-items: center; gap: 6px; margin: -4px 12px 6px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; width: fit-content; max-width: calc(100% - 24px); }
@@ -560,3 +560,7 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-res-f legend { padding: 0; margin-bottom: 6px; color: var(--ink); font-weight: 600; }
 .so-res-c { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 10px; font-size: 14px; }
 .so-res-c .fld { min-height: 40px; font-size: 14px; }
+/* Pseudo long : « Suivre » sous le pseudo, qui garde toute la largeur sur une ligne */
+.so-hero.nom-long .so-hero-in { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; row-gap: 8px; }
+.so-hero.nom-long .so-hero-av { grid-row: span 2; }
+.so-hero.nom-long .so-hero-in > .so-hero-suivre { grid-column: 2; justify-self: start; }
