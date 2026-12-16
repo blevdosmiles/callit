@@ -1890,6 +1890,7 @@
 "Formules à 12 £ et 15 £ pour les lots de 10 cartes": "£12 and £15 options for batches of 10 cards",
 "Forte": "Strong",
 "Frais (%)": "Fees (%)",
+"Frais PSA : {0} pour une valeur jusqu’à {1}, soit {2} % du prix en PSA {3}.": "PSA fee: {0} for a value up to {1}, i.e. {2}% of the PSA {3} price.",
 "Frais de port": "Shipping cost",
 "Frais de vente (%)": "Selling fees (%)",
 "France": "France",

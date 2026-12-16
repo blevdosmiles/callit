@@ -3005,7 +3005,10 @@ function agCalc() {
   else if (!N) { verdict = 'À confirmer'; why = F('Le centrage permet un PSA {0}. Il reste à voir les coins, les bords et la surface avant de payer une gradation.', psa); cls = 'mid'; }
   else if (psa >= 9) { verdict = 'Oui, ça peut valoir le coup'; why = F('Note maximale espérée : PSA {0}, centrage et état compris.', psa); cls = 'yes'; }
   else { verdict = 'À voir'; why = F('PSA 8 au mieux : la note rapporte moins.'); cls = 'mid'; }
-  return { c, sc, rr, rv, uneven, rrOk, psa, psaCtr, p, fee, N, verdict, why, cls, gp, d, gain, gv, frais };
+  // Palier PSA appliqué (valeur maximale en euros), pour expliquer les frais
+  const tr0 = gv != null && psaCo ? psaCo.tiers.find(([, m]) => m == null || gv * (psaCo.cur === 'EUR' ? 1 : rate(psaCo.cur) || 1) <= m) : null;
+  const cap = tr0 && tr0[1] != null ? tr0[1] / (psaCo.cur === 'EUR' ? 1 : rate(psaCo.cur) || 1) : null;
+  return { c, sc, rr, rv, uneven, rrOk, psa, psaCtr, p, fee, N, verdict, why, cls, gp, d, gain, gv, frais, cap };
 }
 function viewAGrader() {
   const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null, rr = agFace('recto'), rv = agFace('verso');
@@ -3032,7 +3035,7 @@ function viewAGrader() {
   ${c || sc ? `<div class="panel stack" style="gap:2px"><h2 class="h2" style="margin-bottom:6px">${F('Prix selon la note')}</h2>
     ${sc ? row(F(sc.how === 'moi' ? 'Sans note (ma valeur)' : 'Sans note (prix payé)'), p != null ? eur(p) : '—', false) : row(F('Sans note (cote Cardmarket)'), eurC(p), false)}
     ${[8, 9, 10].map(g => row(`PSA ${g}${g === psa && (rrOk || rv) ? ' · ' + F('ta note visée') : ''}`, `<a href="${esc(sold(g))}" target="_blank" rel="${soldL(g).partner ? 'sponsored ' : ''}noopener">${A.gp && A.gp[g] != null ? eur(A.gp[g]) : A.d === null ? '…' : F('Ventes eBay')}</a>`, g === psa && (rrOk || rv))).join('')}
-    ${A.gain != null ? `<div class="ag-calc"><div class="ag-row"><span>${F('Gain avec PSA {0}', psa)}</span><b class="num ${A.gain > 0 ? 'gain' : 'loss'}">${A.gain > 0 ? '+' : '−'}${eur(Math.abs(A.gain))}</b></div><div class="small">${F('{0} en PSA {1} − {2} de frais PSA − {3} d’envoi − {4} en brut', eur(A.gv), psa, eur(A.frais), eur(GRADE_SHIP), eur(p))}</div></div>` : ''}
+    ${A.gain != null ? `<div class="ag-calc"><div class="ag-row"><span>${F('Gain avec PSA {0}', psa)}</span><b class="num ${A.gain > 0 ? 'gain' : 'loss'}">${A.gain > 0 ? '+' : '−'}${eur(Math.abs(A.gain))}</b></div><div class="small">${F('{0} en PSA {1} − {2} de frais PSA − {3} d’envoi − {4} en brut', eur(A.gv), psa, eur(A.frais), eur(GRADE_SHIP), eur(p))}</div>${A.cap != null ? `<div class="small">${F('Frais PSA : {0} pour une valeur jusqu’à {1}, soit {2} % du prix en PSA {3}.', eur(A.frais), eurR(A.cap), Math.max(1, Math.round(A.frais / A.gv * 100)), psa)}</div>` : ''}</div>` : ''}
     <div class="small" style="margin-top:8px">${A.gp && [8, 9, 10].some(g => A.gp[g] != null) ? F('Prix PSA : moyenne des prix demandés sur eBay, pas des ventes.') + ' ' : ''}${fee ? F('Note la moins chère parmi les sociétés conseillées : {0} chez {1}, sans l’envoi.', gradeTxt(fee.fee), esc(fee.g.name)) + ' ' : ''}${F('Les liens ouvrent les ventes terminées sur eBay.')} ${ebayLink(ebayHome() + '/').partner ? F('Liens partenaires eBay.') : ''}</div></div>` : ''}
   ${agWhere(p)}
   ${sc ? `<div class="panel stack" style="gap:6px"><h2 class="h2">${F('Population PSA')}</h2><div class="small">${F('Combien d’exemplaires ont été notés, et combien en 10 : plus une note est rare, plus l’écart de prix est grand.')}</div><a class="extlink" href="https://www.psacard.com/pop" target="_blank" rel="noopener"><b>${F('Rapport de population PSA')}</b><span class="small">${F('lien externe')}</span></a></div>` : ''}
