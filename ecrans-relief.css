@@ -377,3 +377,9 @@
 /* Angles de la carte des petites scènes : ceux d'une vraie carte (3 mm sur 63), pas plus arrondis (16/12/2026, Jérémie :
    « pourquoi tu coupes les angles de la carte ? ») */
 .vx-k, .vx-k .cimg, .vx-k .cimg img { border-radius: 4.8% / 3.4%; }
+
+/* « Lecture de la carte… » : un trait qui va et vient tant que la carte est cherchée (en transform : il continue de bouger
+   même quand l'appli calcule), pour que l'écran ne paraisse jamais figé */
+.ctr-qui-grand .scan-bar { display: block; height: 4px; min-width: 90px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, currentColor 14%, transparent); }
+.ctr-qui-grand .scan-bar span { display: block; width: 40%; height: 100%; border-radius: 2px; background: var(--vert, #0b7a45); transform: none !important; animation: ctr-lect 1s ease-in-out infinite alternate; }
+@keyframes ctr-lect { from { translate: 0 0; } to { translate: 150% 0; } }

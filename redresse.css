@@ -128,3 +128,9 @@
 /* 06/12/2026 : défiler la page sur la photo, les loupes ou leurs flèches ne bouge plus le cadre (geste après un appui) */
 .rd-view, .rd-view.lk, .rd-lp .rd-loupe { touch-action: pan-y; }
 .rd-lp .rd-ca { touch-action: manipulation; }
+
+/* De « C'est bien elle ? » au calage : la photo vole jusqu'au cadre noir (le dessin du calage attend qu'elle soit posée),
+   le reste de l'écran arrive en même temps */
+.rd-view.rd-vol canvas, .rd-view.rd-vol .rd-frame { visibility: hidden; }
+.pad.rd-entre > :not(.rd-view) { animation: rd-entre .32s ease both; }
+@keyframes rd-entre { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
