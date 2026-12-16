@@ -1648,6 +1648,14 @@ function ctrQui(avantCalage) {
 // La question se pose juste après la photo, avant « Caler la carte » (16/12/2026, Jérémie : « pourquoi valider c'est bien elle
 // après avoir fait les bords ? ») : redresse.js affiche cet écran à la place du calage tant qu'elle n'a pas de réponse.
 window.ctrDemandeEcran = () => { const h = ctrQui(true); return h ? `<div class="top top-start">${backBtn()}<h1 class="title">${F('Mesurer le centrage')}</h1></div><div class="pad stack">${h}</div>` : ''; };
+// « La bonne photo » : l'animation ne repart pas du début quand la page est redessinée (16/12/2026, Jérémie : « au début ça
+// saute » ; la page est redessinée environ 4 s après l'ouverture). Chaque scène reprend là où elle en était.
+let VX_T0 = 0, VX_VU = null;
+function vxCale() {
+  const el = document.querySelector('.ctr-ex .vx'); if (!el || el === VX_VU || !el.getAnimations) return;
+  const now = performance.now(); if (!VX_VU || !VX_T0 || now - VX_T0 > 6e5) VX_T0 = now;
+  VX_VU = el; const t = now - VX_T0; if (t > 50) el.getAnimations({ subtree: true }).forEach(a => { try { a.currentTime = t; } catch (e) { /* animation finie */ } });
+}
 function viewCentrage(params) {
   const key = params.get('carte') || ''; if (key && key !== CTR.key) { if (CTR.key) ctrRepart(); CTR.first = false; CTR.lang = ''; } if (key) CTR.key = key;
   const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null;
@@ -1656,6 +1664,7 @@ function viewCentrage(params) {
   if (ctrCourt(res, okd)) return viewCentrageCourt(c, sc, res, okd, lines);
   if (CTR.mode === 'analyser') return viewAnalyser(c, sc, res, okd, lines);
   const avant = !CTR.img && !Object.values(CTR.faces).some(f => f && f.img); // avant la première photo : la photo, rien d'autre
+  if (avant) requestAnimationFrame(vxCale);
   const demande = !avant && !c && !sc && CTR.rec && !CTR.rec.sans && CTR.side === 'recto' && !!CTR.img; // « C'est bien elle ? » : seule à l'écran
   return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Mesurer le centrage')}</h1></div>
   <div class="pad stack${demande ? ' ctr-demande' : ''}" style="gap:12px">
