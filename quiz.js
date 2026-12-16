@@ -690,7 +690,7 @@
       for (let k = 0; noms.length < 4 && k < 40 && DB.ills && DB.ills.length; k++) aj(DB.ills[(GAME.length * 97 + k * 131) % DB.ills.length]);
       if (noms.length === 4) {
         const ordre = [noms[1], noms[0], noms[2], noms[3]];
-        art = `<div class="qz-ban-b" aria-hidden="true"><span class="qz-bc">${cimg(vr[1], { big: true })}<span class="qz-bande">?</span></span><span class="qz-bopts">${ordre.map((n, k) => `<i${k === 1 ? ' class="ok"' : ''}><b>${k === 1 ? '✓' : 'ABCD'[k]}</b>${esc(n)}</i>`).join('')}</span></div>`;
+        art = `<div class="qz-ban-b" aria-hidden="true"><span class="qz-bc">${cimg(vr[1], { big: true })}<span class="qz-bande">?</span></span><span class="qz-bopts">${ordre.map((n, k) => `<i${k === 1 ? ' class="ok"' : ''}><b data-noi18n>${k === 1 ? '✓' : 'ABCD'[k]}</b>${esc(n)}</i>`).join('')}</span></div>`;
       }
     }
     const ban = `<div class="qz-ban">${art}${d ? `<span class="qz-ban-score">${esc(nb(d.score))}</span>` : ''}</div>`;
@@ -730,7 +730,7 @@
       reponses = `<div class="qz-reponses" role="group">${q.opts.map((o, k) => {
         const cls = rep ? (o.ok ? ' bonne' : k === P.choisi ? ' fausse' : '') : k === P.sel ? ' sel' : '';
         const marque = rep && o.ok ? '✓' : rep && k === P.choisi ? '✕' : 'ABCD'[k];
-        return `<button class="qz-rep${cls}" data-qz="rep" data-k="${k}" aria-pressed="${k === P.sel}"${rep ? ' disabled' : ''}><span class="l">${marque}</span><span class="t">${esc(o.l)}</span>${rep && o.ok && derniere.ok ? `<span class="pts">+${derniere.pts}</span>` : ''}</button>`;
+        return `<button class="qz-rep${cls}" data-qz="rep" data-k="${k}" aria-pressed="${k === P.sel}"${rep ? ' disabled' : ''}><span class="l" data-noi18n>${marque}</span><span class="t">${esc(o.l)}</span>${rep && o.ok && derniere.ok ? `<span class="pts">+${derniere.pts}</span>` : ''}</button>`;
       }).join('')}</div>`;
     }
     // 14/12/2026 (Jérémie : « la réponse et le commentaire devraient se poser sur la carte, sinon ça veut redescendre ») : le verdict,
