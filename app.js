@@ -1643,6 +1643,27 @@ function ctrLectAnime() {
   const t = performance.now() - R.lectT0; anims.forEach(a => { a.currentTime = t; });
 }
 window.ctrLectAnime = ctrLectAnime;
+// La même jauge pour toutes les lectures de carte (Scanner, Ma carte, résultat du scan) : 16/12/2026, Jérémie, « animation
+// horrible de la recherche de la carte » = l'ancienne barre suivait la lecture, repartait à zéro à « Lecture de plus près »
+// et pouvait reculer. Elle avance maintenant à l'heure, depuis le début de cette lecture (scanState.lectT0).
+const lectJauge = () => `<div class="ctr-lect-l"><div class="ctr-jauge"><span></span></div><span class="ctr-pc" aria-hidden="true"><i class="d"><s>${ctrChiffres(9)}</s></i><i class="u"><s>${ctrChiffres(99)}</s></i> %</span></div>`;
+window.lectJauge = lectJauge;
+function lectAnime(g, H) {
+  if (!H || !g || !g.animate || g.dataset.ok) return;
+  g.dataset.ok = '1'; if (!H.lectT0) H.lectT0 = performance.now();
+  const box = g.closest('.ctr-lect-l') || document, { rapide, total } = CTR_LECT, quand = n => (n <= 80 ? n / 80 * rapide : rapide + (n - 80) / 19 * (total - rapide)) / total;
+  const opt = { duration: total, fill: 'both' }, pas = [], diz = [];
+  for (let n = 0; n <= 99; n++) { pas.push({ transform: `translateY(${-n}em)`, offset: quand(n), easing: 'steps(1, end)' }); if (n % 10 === 0) diz.push({ transform: `translateY(${-n / 10}em)`, offset: quand(n), easing: 'steps(1, end)' }); }
+  pas.push({ transform: 'translateY(-99em)', offset: 1 }); diz.push({ transform: 'translateY(-9em)', offset: 1 });
+  const u = box.querySelector('.ctr-pc .u s'), d = box.querySelector('.ctr-pc .d s');
+  const anims = [g.animate([{ transform: 'scaleX(0)', offset: 0 }, { transform: 'scaleX(.8)', offset: rapide / total }, { transform: 'scaleX(.99)', offset: 1 }], opt)];
+  if (u) anims.push(u.animate(pas, opt)); if (d) anims.push(d.animate(diz, opt));
+  const t = performance.now() - H.lectT0; anims.forEach(a => { a.currentTime = t; });
+}
+// Toute jauge de lecture qui apparaît (hors « C'est bien elle ? », animée par ctrLectAnime) part à l'heure de sa lecture
+new MutationObserver(() => {
+  document.querySelectorAll('.lect-scan .ctr-jauge > span:not([data-ok])').forEach(g => lectAnime(g, scanState));
+}).observe(document.documentElement, { childList: true, subtree: true });
 function ctrPhoto(file) {
   const tot = ctrReconnaitPrepare(file);
   if (!tot) { ctrLoad(file); return; }
@@ -5059,7 +5080,7 @@ function scanPanel() {
   const st = scanState, done = st.status === 'fini';
   const ph = st.photo ? `<img class="scan-ph" src="${st.photo}" alt="${esc(tr('Ta photo'))}">` : '';
   let msg = '';
-  if (st.status === 'lecture') msg = `<div class="sub">${st.step === 2 ? F('Lecture de plus près… (un peu plus longue la première fois)') : F('Lecture de la carte… (quelques secondes la première fois)')}</div><div class="scan-bar"><span style="transform:scaleX(${Math.min(1, st.progress || 0)})"></span></div>`;
+  if (st.status === 'lecture') msg = `<div class="sub">${st.step === 2 ? F('Lecture de plus près… (un peu plus longue la première fois)') : F('Lecture de la carte… (quelques secondes la première fois)')}</div><div class="lect-scan">${lectJauge()}</div>`;
   else if (st.status === 'ia') msg = `<div class="sub">${esc(tr('L’IA lit la carte…'))}</div>`;
   else if (st.via === 'ia' && st.iaNone) msg = `<div class="sub">${esc(tr(st.iaNone === 'dos' ? 'C’est le dos de la carte : photographie la face.' : st.iaNone === 'scelle' ? 'C’est un produit scellé : cherche-le dans l’onglet Scellés.' : 'L’IA ne trouve pas de carte sur cette photo. Reprends-la plus nette, la carte en entier.'))}</div>`;
   else if (st.status === 'erreur') msg = `<div class="sub">${F('La lecture n’a pas marché. Réessaie avec une photo plus nette, ou tape le nom.')}</div>`;

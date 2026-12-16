@@ -90,15 +90,19 @@
         ${!SC.autre ? actions(c) : ''}
         ${SC.autre ? `<div class="stack" style="gap:10px;margin-top:12px">${res.length ? `<div class="mc-tiles">${res.map(tuile).join('')}</div>` : ''}${chercher}</div>` : ''}</div>`;
     }
-    if (enLecture()) return `<div class="panel scn-carte stack" style="gap:8px"><b>${T('Lecture de la carte…')}</b><div class="scan-bar"><span style="transform:scaleX(${Math.min(1, st.progress || 0)})"></span></div></div>`;
+    if (enLecture()) return `<div class="panel scn-carte stack" style="gap:8px"><b>${T('Lecture de la carte…')}</b><div class="lect-scan">${window.lectJauge ? lectJauge() : ''}</div></div>`;
     if (SC.sans) return `<div class="panel scn-carte stack" style="gap:6px"><b>${T('Carte non choisie')}</b><span class="small">${T('L’analyse se fera sans la cote.')} <button type="button" class="linkbtn mc-lien" data-sc="choisir">${T('Choisir la carte')}</button></span></div>`;
     return `<div class="panel scn-carte stack" style="gap:10px"><div class="stack" style="gap:4px"><b>${T(res.length ? 'Laquelle est-ce ?' : 'Quelle carte ?')}</b><span class="small">${T(res.length ? 'Les plus probables d’abord. Touche la bonne carte.' : 'Carte pas reconnue : cherche-la par son nom ou son numéro.')}</span></div>
       ${res.length ? `<div class="mc-tiles">${res.map(tuile).join('')}</div>` : ''}${chercher}<button type="button" class="linkbtn mc-lien" data-sc="sans" style="align-self:flex-start">${T('Je ne la trouve pas')}</button></div>`;
   }
 
   /* ---------- Photo d'une face ---------- */
+  // La même photo que l'autre face (16/12/2026, Dracaufeu 30 ans de Jérémie : deux rectos à l'écran) : refusée, avec un mot
+  const meme = (a, b) => !!(a && b && a.name === b.name && a.size === b.size && a.lastModified === b.lastModified);
   async function charger(f, file) {
     if (SC.busy || !file) return;
+    const autre = f === 'recto' ? 'verso' : 'recto';
+    if (meme(file, SC.files[autre]) && imgOf(autre)) { if (typeof toast === 'function') toast(T(f === 'verso' ? 'C’est la photo du recto : choisis celle du dos.' : 'C’est la photo du verso : choisis celle de face.')); return; }
     SC.busy = f; face(f); render(); await souffle();
     // Une erreur du calage ne doit jamais laisser l'écran bloqué (boutons grisés)
     let res; try { res = R().chargerAuto ? await R().chargerAuto(file) : { ok: false, err: true }; } catch (er) { res = { ok: false, err: true }; }
@@ -118,7 +122,9 @@
     // Recto d'une carte pas encore connue : la carte est lue tout de suite (calage automatique gardé), puis on choisit
     // « Ajouter à ma collection » ou « Mesurer le centrage » ; le calage s'ouvre seulement pour mesurer (SC.aCaler, voir calerAvant).
     // Carte déjà choisie (venue de sa fiche ou de « Tes plus belles cartes ») : on vient pour mesurer, le calage s'ouvre comme avant.
-    if (f === 'recto' && !SC.fixe) { SC.aCaler[f] = true; SC.plusTard = { recto: true }; render(); return; }
+    // Verso ajouté sur cet écran : il reste ici aussi (16/12/2026, Jérémie : « en ajoutant le verso, ça m'a mis directement sur
+    // le centrage du verso ») ; son calage s'ouvre à son tour, après les traits du recto (calerAvant, centrage-verifier.js)
+    if ((f === 'recto' && !SC.fixe) || (f === 'verso' && route() === 'scanner')) { SC.aCaler[f] = true; SC.plusTard = Object.assign(SC.plusTard || {}, { [f]: true }); render(); return; }
     if (f === 'recto' && !res.ok && CTR.key) await calerParRef(); // carte déjà connue (venue de sa fiche) : son dessin cale la photo
     if (res.ok || res.aCaler) { for (let k = 0; k < 40 && !(R().recaler && R().recaler()); k++) await new Promise(r => setTimeout(r, 25)); }
     // 13/12/2026, Jérémie : « on limite les sorties d'écran » : après « Valider », la carte se remet à plat puis on passe tout
@@ -550,7 +556,7 @@
     const fs = images(e); if (!fs.length || SC.busy) return;
     const z = e.target.closest && e.target.closest('[data-scdrop]');
     const f = z ? z.dataset.scdrop : !imgOf('recto') ? 'recto' : !imgOf('verso') ? 'verso' : '';
-    if (f) charger(f, fs[0]); else ajouter(fs);
+    if (f) { const o = SC.files[f === 'recto' ? 'verso' : 'recto']; charger(f, fs.find(x => !meme(x, o)) || fs[0]); } else ajouter(fs);
   });
 
   /* ---------- Branchement dans l'appli ---------- */
