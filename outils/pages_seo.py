@@ -136,7 +136,7 @@ TX = {
   "tri": "Trier par",
   "t_num": "numéro",
   "t_date": "date",
-  "t_cote": "cote",
+  "t_cote": "prix",
   "source": "Cote CallIt! du {date}, calculée sur le guide de prix public Cardmarket.",
   "sans_cote": "{n} sans cote",
   "cameos": "Caméos",
@@ -304,7 +304,7 @@ TX = {
   "tri": "Ordina per",
   "t_num": "numero",
   "t_date": "data",
-  "t_cote": "quotazione",
+  "t_cote": "prezzo",
   "source": "Quotazione CallIt! del {date}, calcolata sulla guida prezzi pubblica di Cardmarket.",
   "sans_cote": "{n} senza quotazione",
   "cameos": "Cameo",
@@ -703,11 +703,11 @@ PHRASE = {'fr': ('Collectionne,', 'suis ta cote et', 'mesure ton centrage', 'gra
 
 # Fin de chaque description Google (16/12/2026, demande de Jérémie : « le lien doit montrer qu'on est une app gratuite pour collectionneurs »)
 APPLI = {
-    'fr': "CallIt!, l'appli gratuite des collectionneurs : collection, cote et centrage.",
+    'fr': "CallIt!, l'appli gratuite des collectionneurs : collection, prix et centrage.",
     'en': 'CallIt!, the free app for card collectors: collection, prices and centring.',
     'de': 'CallIt!, die kostenlose App für Sammler: Sammlung, Preise und Zentrierung.',
     'es': 'CallIt!, la app gratis para coleccionistas: colección, precios y centrado.',
-    'it': "CallIt!, l'app gratuita per collezionisti: collezione, quotazioni e centratura.",
+    'it': "CallIt!, l'app gratuita per collezionisti: collezione, prezzi e centratura.",
 }
 # Pages des Pokémon : description et phrase d'intro tirées des cotes (16/12/2026)
 POKE_TX = {
@@ -1283,7 +1283,7 @@ for l in LANGS:
 # Les pages sont servies depuis R2 (outils/r2_sync.py) et refaites chaque lundi avec la cote de ce jour-là.
 FICHE = {
     'fr': dict(t='{name} {num} {set} : prix et cote ({mois}) | CallIt!', sub='prix et cote', cote='cote CallIt! du {date}', v7='ventes 7 jours : {v}',
-               d='{name} {num} du set {set} ({year}) : cote {cote} au {date}.',
+               d='{name} {num} du set {set} ({year}) : prix {cote} au {date}.',
                d0='{name} {num} du set {set} ({year}){ill}.',
                p1='{name} est la carte n° {num} du set {set}{date}{ill}.', date=', sorti le {0}', ill=', illustrée par {0}',
                p2='Avec une cote de {cote}, elle se place {rang} sur les {n} cartes cotées du set.', p2top='Avec une cote de {cote}, c\'est la carte la plus chère du set.',
