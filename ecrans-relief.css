@@ -378,8 +378,12 @@
    « pourquoi tu coupes les angles de la carte ? ») */
 .vx-k, .vx-k .cimg, .vx-k .cimg img { border-radius: 4.8% / 3.4%; }
 
-/* « Lecture de la carte… » : un trait qui va et vient tant que la carte est cherchée (en transform : il continue de bouger
-   même quand l'appli calcule), pour que l'écran ne paraisse jamais figé */
-.ctr-qui-grand .scan-bar { display: block; height: 4px; min-width: 90px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, currentColor 14%, transparent); }
-.ctr-qui-grand .scan-bar span { display: block; width: 40%; height: 100%; border-radius: 2px; background: var(--vert, #0b7a45); transform: none !important; animation: ctr-lect 1s ease-in-out infinite alternate; }
-@keyframes ctr-lect { from { translate: 0 0; } to { translate: 150% 0; } }
+/* « Lecture de la carte… » : un pourcentage et une jauge qui se remplit (16/12/2026 : la barre qui allait et venait est
+   retirée). Les chiffres défilent en transform (app.js ctrLectAnime) : ils avancent même quand l'appli calcule. */
+.ctr-lect-l { display: flex; align-items: center; gap: 10px; }
+.ctr-pc { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+.ctr-pc i { display: inline-block; height: 1em; line-height: 1; overflow: hidden; vertical-align: -0.1em; font-style: normal; }
+.ctr-pc s { display: block; text-decoration: none; will-change: transform; }
+.ctr-pc s b { display: block; height: 1em; line-height: 1; font-weight: inherit; text-align: right; }
+.ctr-jauge { flex: 1 1 auto; height: 4px; min-width: 60px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, currentColor 14%, transparent); }
+.ctr-jauge span { display: block; height: 100%; border-radius: 2px; background: var(--vert, #0b7a45); transform: scaleX(0); transform-origin: left center; will-change: transform; }

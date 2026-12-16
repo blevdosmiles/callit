@@ -1036,6 +1036,7 @@
   // Écran de la question : chaque état arrive une seule fois en mouvement (jamais rejoué quand la page est redessinée).
   // La photo monte à sa place, puis la carte proposée se retourne à côté d'elle et son nom apparaît.
   function entreQuestion() {
+    if (window.ctrLectAnime) window.ctrLectAnime();
     const R = typeof CTR !== 'undefined' && CTR && CTR.rec, g = document.querySelector('.ctr-qui-grand'); if (!R || !g || !g.animate) return;
     const st = R.etat === 'lecture' ? 'lecture' : R.non ? 'choix' : 'carte', avant = R.vuEtat; if (avant === st) return; R.vuEtat = st;
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;

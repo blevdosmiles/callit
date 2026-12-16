@@ -44,7 +44,7 @@
      1. le fond autour de la carte s'éteint ; 2. pendant() fait la vraie remise à plat et ouvre l'écran suivant ;
      3. la carte quitte le calage, se met à plat et va se poser à sa place sur l'écran suivant (cible() donne ce rectangle).
      Une seule image continue d'un écran à l'autre (13/12/2026, Jérémie : « un effet waouh, mais une continuité »). */
-  // enVol : la carte bouge (du départ du vol à sa pose). Avant le vol, l'écran est immobile sous le voile : c'est là que les
+  // enVol : la carte bouge (du départ du vol à sa pose). Avant le vol, l'écran est immobile : c'est là que les
   // calculs lourds se font (remise à plat, puis « carte courbée ? »), jamais entre la pose de la carte et le tracé des traits
   // (16/12/2026, Jérémie : « quand on arrive au centrage il y a un petit à-coup », 200 à 350 ms mesurés).
   let enVol = false;
@@ -67,7 +67,6 @@
       const w = o.w, h = o.h, Q = o.q.map(([x, y]) => [x * w, y * h]);
       const S0 = o.S0.map(([x, y]) => [x + R.left, y + R.top]);
       const root = document.createElement('div'); root.className = 'rda';
-      const voile = document.createElement('div'); voile.className = 'rda-voile';
       const scene = document.createElement('div'); scene.className = 'rda-scene';
       scene.style.cssText = `left:${R.left}px;top:${R.top}px;width:${R.width}px;height:${R.height}px`;
       const photo = cls => { const i = new Image(); i.className = cls; i.alt = ''; i.src = o.src; i.style.width = w + 'px'; i.style.height = h + 'px'; return i; };
@@ -77,7 +76,7 @@
       // Le contour vert du calage reste un instant puis s'efface : rien ne disparaît d'un coup au toucher de « Valider »
       const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'rda-svg');
       const trait = document.createElementNS(NS, 'path'); trait.setAttribute('class', 'rda-trait'); trait.setAttribute('d', path(S0)); svg.append(trait);
-      scene.append(fond); root.append(voile, scene, carte0, svg); document.body.append(root);
+      scene.append(fond); root.append(scene, carte0, svg); document.body.append(root);
       document.documentElement.classList.add('rda-on');
       let fini = false;
       const finir = () => { if (fini) return; fini = true; root.classList.add('out'); document.documentElement.classList.remove('rda-on'); traits('in'); setTimeout(() => { root.remove(); fin(); }, 200); };
@@ -94,20 +93,36 @@
       // (16/12/2026, « le mot d'ordre est fluidité ») : ce fondu est confié au navigateur (il continue pendant les calculs), et la
       // vraie remise à plat part tout de suite, dessous : le fondu ne s'arrête plus avant le vol, la carte s'envole à sa suite.
       const t0 = performance.now(), D0 = 200, fonduOpt = { duration: 700, easing: 'ease-out', fill: 'forwards' };
-      const fondus = voile.animate ? [voile.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130, easing: 'ease-out', fill: 'forwards' }), fond.animate([{ opacity: 1 }, { opacity: 0.2 }], fonduOpt), svg.animate([{ opacity: 1 }, { opacity: 0 }], fonduOpt)] : [];
-      // Au départ du vol, seul le voile repasse à la main (il se rouvre pendant le vol) ; le fond et le contour finissent seuls
-      const fonduFini = () => { voile.style.opacity = 1; if (fondus[0]) { try { fondus[0].cancel(); } catch (e) { /* déjà finie */ } } };
-      // Le voile est opaque en 130 ms : l'écran du centrage se met en place dessous sans être vu
-      setTimeout(() => { if (fini) return; if (o.pendant) o.pendant(); attendre(performance.now()); }, 110);
+      const fonduOk = !!fond.animate;
+      if (fonduOk) { fond.animate([{ opacity: 1 }, { opacity: 0.2 }], fonduOpt); svg.animate([{ opacity: 1 }, { opacity: 0 }], fonduOpt); }
+      // 16/12/2026 (Jérémie : « un petit flash blanc avant de passer au centrage ») : plus aucun voile sur l'écran. L'ancien écran
+      // est gardé en image par-dessus le nouveau et les deux se croisent en fondu : à aucun moment l'écran n'est vide.
+      const croise = () => {
+        const app = document.getElementById('app'); let avant = null;
+        if (fonduOk && app) {
+          const r = app.getBoundingClientRect(); avant = app.cloneNode(true); avant.removeAttribute('id');
+          avant.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+          avant.querySelectorAll('input, button, a, label').forEach(e => e.setAttribute('tabindex', '-1'));
+          avant.setAttribute('aria-hidden', 'true'); avant.classList.add('rda-avant');
+          avant.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;padding:${getComputedStyle(app).padding}`;
+          root.insertBefore(avant, scene);
+        }
+        if (o.pendant) o.pendant();
+        if (!avant) return;
+        const opt = { duration: 380, easing: 'ease', fill: 'both' };
+        avant.animate([{ opacity: 1 }, { opacity: 0 }], opt).onfinish = () => avant.remove();
+        if (app) app.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease' });
+      };
+      setTimeout(() => { if (fini) return; traits('attente'); croise(); attendre(performance.now()); }, 110);
       const attendre = ta => {
         const go = () => {
           if (fini) return;
           let T = o.cible && o.cible(); const src = o.plat && o.plat();
           // La carte doit se poser là où on la voit : si elle tombe hors de l'écran (on avait défilé jusqu'à « Valider »),
-          // la page remonte tout de suite, sous le voile, donc sans que rien ne bouge à l'œil
+          // la page remonte tout de suite, pendant le fondu des deux écrans
           if (T && (T.top < 8 || T.top + T.height > innerHeight - 8)) { window.scrollBy(0, T.top - Math.max(8, (innerHeight - T.height) / 3)); T = o.cible(); }
           const calcul = typeof CTR !== 'undefined' && CTR && CTR.courbeEnCours && performance.now() - ta < 2000;
-          if (T && src && !calcul && performance.now() - t0 >= D0) { fonduFini(); return preparer(T, src); }
+          if (T && src && !calcul && performance.now() - t0 >= D0) return preparer(T, src);
           if (performance.now() - ta > 2500) return finir();
           requestAnimationFrame(go);
         };
@@ -141,7 +156,7 @@
           // L'écran d'arrivée peut encore bouger pendant le vol : on vise sa place à chaque image, la carte tombe pile dessus
           const T2 = o.cible && o.cible(); if (T2) B = decompose([[T2.left, T2.top], [T2.left + T2.width, T2.top], [T2.left + T2.width, T2.top + T2.height], [T2.left, T2.top + T2.height]]);
           c.style.transform = m3d(homog(cr, mix(A, B, e)));
-          scene.style.opacity = 1 - Math.min(1, v / 0.35); voile.style.opacity = 1 - lisse(Math.min(1, v / 0.75));
+          scene.style.opacity = 1 - Math.min(1, v / 0.35);
           if (v < 1) requestAnimationFrame(tick);
           else { fini = true; document.documentElement.classList.remove('rda-on'); traits('in'); root.remove(); fin(); }
         };
