@@ -370,11 +370,11 @@
   }
 
   // La collection s'en sert pour la photo d'un exemplaire (collection.js) : mêmes coins, même remise à plat, sans fond autour.
-  window.CallItRedresse = { detectCorners, warp, findCard, frameCover, dansBoitier: (img, q, dbg) => dansBoitier(img, q, dbg), versCarte: (q, dbg, im) => versCarte(q, dbg, im) };
+  window.CallItRedresse = { entreQuestion: () => entreQuestion(), detectCorners, warp, findCard, frameCover, dansBoitier: (img, q, dbg) => dansBoitier(img, q, dbg), versCarte: (q, dbg, im) => versCarte(q, dbg, im) };
 
   /* ---------- Chargement de la photo : on passe d'abord par les coins ---------- */
   // Photo illisible (format HEIC sur ordinateur, fichier abîmé…) : on le dit au lieu de ne rien faire
-  const loadFail = () => { if (typeof toast === 'function') toast(T('Cette photo ne s’ouvre pas. Reprends-la, ou choisis une photo JPEG ou PNG.')); };
+  const loadFail = () => { if (typeof CTR !== 'undefined' && CTR.rec && CTR.rec.debut) { CTR.rec = null; render(); } if (typeof toast === 'function') toast(T('Cette photo ne s’ouvre pas. Reprends-la, ou choisis une photo JPEG ou PNG.')); };
   // Très grandes photos (24 ou 48 Mpx) : l'iPhone refuse les images de plus de 16 Mpx dans un canvas. On les réduit
   // à 12 Mpx au chargement (la carte garde bien plus que les 2 576 px envoyés à l'analyse complète).
   const MAX_PX = 12e6;
@@ -1075,6 +1075,7 @@
     if (DB && route() === 'centrage' && RD.open && RD.src) {
       // « Analyse terminée » restait par-dessus le calage quand on touchait Recaler (29/11/2026) : on le referme
       if (window.CallItAttente && CallItAttente.ouvert()) CallItAttente.fermer();
+      if (typeof CTR !== 'undefined' && CTR.rec) CTR.rec.debut = false; // la photo est chargée : c'est le calage qui tient l'écran
       const h = view();
       // De « C'est bien elle ? » au calage (16/12/2026, Jérémie : « Caler la carte apparaît d'un coup ») : la photo de la question
       // vole jusqu'à sa place dans le cadre noir, le reste de l'écran arrive en même temps, puis le cadre vert se pose.

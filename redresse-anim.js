@@ -56,7 +56,8 @@
     mo.observe(document.body, { childList: true, subtree: true });
     const calcul = () => typeof CTR !== 'undefined' && CTR && CTR.courbeEnCours;
     const pret = () => { if (calcul() && performance.now() - t0 < 1500) { t = setTimeout(pret, 60); return; } go(); };
-    t = setTimeout(pret, 150); setTimeout(go, 1500);
+    // Les calculs sont finis avant le vol (16/12/2026) : les traits partent presque aussitôt la carte posée
+    t = setTimeout(pret, 40); setTimeout(go, 1500);
   }
   function jouer(o) {
     return new Promise(fin0 => {
@@ -90,15 +91,14 @@
         stable(() => { H.classList.remove('rda-traits-attente'); H.classList.add('rda-traits-in'); setTimeout(() => H.classList.remove('rda-traits-in'), 1100); });
       };
       // 1. l'écran autour s'efface en douceur, il ne reste que la carte (rien ne bouge pendant la vraie remise à plat)
-      const t0 = performance.now();
-      const avant = now => {
-        if (fini) return; const v = Math.min(1, (now - t0) / 220), e = lisse(v);
-        voile.style.opacity = e; fond.style.opacity = 1 - 0.8 * e; svg.style.opacity = 1 - e;
-        if (v < 1) { requestAnimationFrame(avant); return; }
-        // 2. la vraie remise à plat (écran figé un instant, invisible : rien ne bouge), puis l'écran du centrage
-        setTimeout(() => { if (fini) return; if (o.pendant) o.pendant(); attendre(performance.now()); }, 30);
-      };
-      requestAnimationFrame(avant);
+      // (16/12/2026, « le mot d'ordre est fluidité ») : ce fondu est confié au navigateur (il continue pendant les calculs), et la
+      // vraie remise à plat part tout de suite, dessous : le fondu ne s'arrête plus avant le vol, la carte s'envole à sa suite.
+      const t0 = performance.now(), D0 = 200, fonduOpt = { duration: 700, easing: 'ease-out', fill: 'forwards' };
+      const fondus = voile.animate ? [voile.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130, easing: 'ease-out', fill: 'forwards' }), fond.animate([{ opacity: 1 }, { opacity: 0.2 }], fonduOpt), svg.animate([{ opacity: 1 }, { opacity: 0 }], fonduOpt)] : [];
+      // Au départ du vol, seul le voile repasse à la main (il se rouvre pendant le vol) ; le fond et le contour finissent seuls
+      const fonduFini = () => { voile.style.opacity = 1; if (fondus[0]) { try { fondus[0].cancel(); } catch (e) { /* déjà finie */ } } };
+      // Le voile est opaque en 130 ms : l'écran du centrage se met en place dessous sans être vu
+      setTimeout(() => { if (fini) return; if (o.pendant) o.pendant(); attendre(performance.now()); }, 110);
       const attendre = ta => {
         const go = () => {
           if (fini) return;
@@ -107,7 +107,7 @@
           // la page remonte tout de suite, sous le voile, donc sans que rien ne bouge à l'œil
           if (T && (T.top < 8 || T.top + T.height > innerHeight - 8)) { window.scrollBy(0, T.top - Math.max(8, (innerHeight - T.height) / 3)); T = o.cible(); }
           const calcul = typeof CTR !== 'undefined' && CTR && CTR.courbeEnCours && performance.now() - ta < 2000;
-          if (T && src && !calcul) return preparer(T, src);
+          if (T && src && !calcul && performance.now() - t0 >= D0) { fonduFini(); return preparer(T, src); }
           if (performance.now() - ta > 2500) return finir();
           requestAnimationFrame(go);
         };
@@ -133,6 +133,8 @@
       const voler = (T, c, cr) => {
         const S1 = [[T.left, T.top], [T.left + T.width, T.top], [T.left + T.width, T.top + T.height], [T.left, T.top + T.height]];
         const A = decompose(S0), D = 680; let t1 = 0, B = decompose(S1); enVol = true;
+        // La photo d'arrivée est préparée pendant le vol : elle s'affiche à l'instant où la carte se pose (sinon un quart de seconde figé)
+        const dest = document.querySelector('#ctrwrap img'); if (dest && dest.decode) dest.decode().catch(() => {});
         const tick = now => {
           if (fini) return; if (!t1) t1 = now;
           const v = Math.min(1, (now - t1) / D), e = glisse(v);

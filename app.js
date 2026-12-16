@@ -1621,14 +1621,25 @@ function ctrAdapteType(avant) {
 /* « Mesurer le centrage » : la photo d'abord, puis la carte reconnue toute seule (la reconnaissance gratuite du scan) et
    « C'est bien elle ? ». Le type (e-Card…) vient alors de la carte ; il n'est demandé que si la carte n'est pas trouvée
    (Jérémie, 16/12/2026 : « il prend la photo, on la reconnaît, on lui demande si c'est bien elle, et après go »). */
-async function ctrReconnait(file) {
-  if (CTR.scan || CTR.mode === 'analyser' || CTR.side !== 'recto' || typeof runScan !== 'function') return;
-  if (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] !== 'centrage') return;
-  // Carte donnée par la fiche (dans l'adresse) : rien à reconnaître. Une carte restée d'une mesure précédente ne compte pas :
-  // la nouvelle photo la remplace (16/12/2026 : sans cela, la question n'était jamais posée à qui avait déjà mesuré une carte).
-  if (/[?&]carte=/.test(location.hash)) return;
+// Photo choisie (16/12/2026, « le mot d'ordre est fluidité ») : l'écran suivant s'affiche tout de suite, avec la photo et un
+// trait qui bouge ; le repérage des coins puis la recherche de la carte, qui occupent l'appli près d'une seconde, ne partent
+// qu'ensuite. Rien n'est figé à l'œil : ce qui bouge à ce moment-là ne dépend pas de ces calculs.
+function ctrPhoto(file) {
+  const tot = ctrReconnaitPrepare(file);
+  if (!tot) { ctrLoad(file); return; }
+  render(); if (window.CallItRedresse && CallItRedresse.entreQuestion) CallItRedresse.entreQuestion();
+  setTimeout(() => { ctrLoad(file); setTimeout(() => ctrReconnait(file, tot), 0); }, 90);
+}
+// Dit si la carte de cette photo sera cherchée, et prépare l'écran d'attente
+function ctrReconnaitPrepare(file) {
+  if (CTR.scan || CTR.mode === 'analyser' || CTR.side !== 'recto' || typeof runScan !== 'function') return null;
+  if (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] !== 'centrage') return null;
+  if (/[?&]carte=/.test(location.hash)) return null; // carte donnée par la fiche (dans l'adresse) : rien à reconnaître
   CTR.key = ''; CTR.ref = null; CTR.recCle = false;
-  const R = CTR.rec = { etat: 'lecture', src: URL.createObjectURL(file) };
+  return CTR.rec = { etat: 'lecture', debut: true, src: URL.createObjectURL(file) };
+}
+async function ctrReconnait(file, R) {
+  if (!R || CTR.rec !== R) return;
   try { await runScan(file, { reste: true }); } catch (e) { /* pas reconnue : on la cherchera par son nom */ }
   if (CTR.rec !== R) return;
   R.etat = 'fini'; render(); if (!CTR.key) window.scrollTo(0, 0);
@@ -1659,6 +1670,7 @@ function vxCale() {
   VX_VU = el; const t = now - VX_T0; if (t > 50) el.getAnimations({ subtree: true }).forEach(a => { try { a.currentTime = t; } catch (e) { /* animation finie */ } });
 }
 function viewCentrage(params) {
+  if (CTR.rec && CTR.rec.debut && !CTR.rec.sans && CTR.mode !== 'analyser') { const q = window.ctrDemandeEcran(); if (q) return q; } // photo choisie : la suite tout de suite
   const key = params.get('carte') || ''; if (key && key !== CTR.key) { if (CTR.key) ctrRepart(); CTR.first = false; CTR.lang = ''; } if (key) CTR.key = key;
   const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null;
   const res = ctrResult(), okd = CTR.img && CTR.okd.has(CTR.img);
@@ -7761,7 +7773,7 @@ document.addEventListener('click', e => {
   else if (a === 'wipe') ask('Effacer ta collection et tes réglages sur cet appareil ?', 'Tout effacer', () => { try { Object.keys(localStorage).filter(k => k.startsWith(STORE) || k === 'callit.anthropicKey' || k === 'callit.liveIA').forEach(k => localStorage.removeItem(k)); } catch (e) {} location.hash = '#/'; location.reload(); });
 });
 document.addEventListener('change', e => {
-  if ((e.target.id === 'ctrfile' || e.target.id === 'ctrfile2' || e.target.id === 'ctrfile3') && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; ctrLoad(f); ctrReconnait(f); return; }
+  if ((e.target.id === 'ctrfile' || e.target.id === 'ctrfile2' || e.target.id === 'ctrfile3') && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; ctrPhoto(f); return; }
   if ((e.target.id === 'scanfile' || e.target.id === 'scanfile2') && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; runScan(f); return; }
   const el = e.target; const a = el.dataset && el.dataset.act; if (!a) return;
   if (a === 'game') { switchGame(el.value); }
