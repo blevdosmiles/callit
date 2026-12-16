@@ -1624,7 +1624,9 @@ function ctrAdapteType(avant) {
 async function ctrReconnait(file) {
   if (CTR.scan || CTR.mode === 'analyser' || CTR.side !== 'recto' || typeof runScan !== 'function') return;
   if (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] !== 'centrage') return;
-  if (CTR.key && !CTR.recCle) return; // carte donnée par la fiche : rien à reconnaître
+  // Carte donnée par la fiche (dans l'adresse) : rien à reconnaître. Une carte restée d'une mesure précédente ne compte pas :
+  // la nouvelle photo la remplace (16/12/2026 : sans cela, la question n'était jamais posée à qui avait déjà mesuré une carte).
+  if (/[?&]carte=/.test(location.hash)) return;
   CTR.key = ''; CTR.ref = null; CTR.recCle = false;
   const R = CTR.rec = { etat: 'lecture', src: URL.createObjectURL(file) };
   try { await runScan(file, { reste: true }); } catch (e) { /* pas reconnue : on la cherchera par son nom */ }
