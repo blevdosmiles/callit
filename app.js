@@ -4503,7 +4503,10 @@ function codeMotif(c) {
   // Pokémon : « 4/102 » (le numéro et le total du set) ; les promos sans total (SWSH241) par leur numéro
   /* Gem Pack chinois (« 1405/07☆ », 15/12/2026) : le symbole de rareté est collé au numéro et se lit comme un chiffre
      (« 1405/074% ») ; pour ces numéros à 4 chiffres, rien n'est exigé après « /07 ». */
-  if (PKM) { const a = String(c.numN || ''), b = totN(c); if (/^\d+$/.test(a) && /^\d+$/.test(b)) { const re = new RegExp('(^|[^0-9])0*' + a + '/0*' + b + (/^\d{4}$/.test(String(c.num || '')) && c.tot ? '' : '([^0-9]|$)')); re.slash = true; return re; } }
+  /* Gem Pack (16/12/2026, vraies photos) : chiffres en italique, la barre se lit souvent « 7 » ou « 1 » et un espace se glisse
+     au milieu (« 120170748 », « 26 06/074 ») ; seules les versions d'un même Pokémon sont comparées. */
+  if (PKM && c.tot && /^\d{4}$/.test(String(c.num || ''))) { const n = String(c.num), b = totN(c); const re = new RegExp('(^|[^0-9])' + n.slice(0, 2) + ' ?' + n.slice(2) + ' ?[/17|] ?0?' + b); re.slash = true; return re; }
+  if (PKM) { const a = String(c.numN || ''), b = totN(c); if (/^\d+$/.test(a) && /^\d+$/.test(b)) { const re = new RegExp('(^|[^0-9])0*' + a + '/0*' + b + '([^0-9]|$)'); re.slash = true; return re; } }
   if (GAME === 'ygo') { const m = String(c.num).match(/^([A-Z0-9]+)-([A-Z]{0,2})(\d+)$/i); if (m) return new RegExp(codeNorm(m[1]) + '[A-Z0-9]{0,2}' + codeNorm(m[3])); }
   const k = codeNorm(c.num); return k.length >= 3 ? new RegExp(k) : null;
 }
