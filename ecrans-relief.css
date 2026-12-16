@@ -319,40 +319,6 @@
 .att-logo::before { content: ""; position: absolute; top: -10%; bottom: -10%; left: 0; width: 260%; background: url(pages-nebuleuse.webp) center / cover; z-index: -1; animation: att-neb 9s linear infinite; }
 @keyframes att-neb { 0%, 100% { transform: translateX(0) translateY(0); } 50% { transform: translateX(-61.5%) translateY(-2%); } }
 
-/* « La bonne photo » en 4 temps (16/12/2026) : après la photo de face, une 2e photo éclairée de côté, où un pli ressort.
-   Les trois premiers temps sont les mêmes, resserrés sur les trois premiers quarts de la boucle. */
-.vx-photo { --d: 9.6s; }
-.vx-photo .vx-traits { grid-template-columns: repeat(4, 1fr); }
-.vx-photo .vx-poche { animation-name: vx-poche4; }
-@keyframes vx-poche4 { 0% { opacity: 0; transform: none; } 3.75%, 9.75% { opacity: 1; transform: none; } 20.25%, 100% { opacity: 0; transform: translateY(54px); } }
-.vx-photo .vx-k { animation-name: vx-ph-k4; }
-@keyframes vx-ph-k4 { 0% { opacity: 0; transform: translateY(10px); } 3.75%, 9% { opacity: 1; transform: translateY(10px); } 20.25% { transform: translateY(-12px) scale(1.12); } 27% { transform: translateY(-6px) scale(1.12); } 34.5%, 95% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-.vx-photo .vx-tapis { animation-name: vx-tapis4; }
-@keyframes vx-tapis4 { 0%, 20.25% { opacity: 0; transform: scale(.94); } 27.75%, 95% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-.vx-photo .vx-ombre { animation-name: vx-ombre4; }
-@keyframes vx-ombre4 { 0%, 22.5% { opacity: 0; transform: translateY(14px) scale(1.25); } 27% { opacity: .5; } 34.5%, 95% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-.vx-photo .vx-tel { animation-name: vx-ph-tel4; }
-@keyframes vx-ph-tel4 { 0%, 37.5% { opacity: 0; transform: scale(1.4); } 45%, 56.25% { opacity: 1; transform: none; } 60%, 78% { opacity: 0; transform: scale(.97); } 82%, 93% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; transform: scale(.97); } }
-.vx-photo .vx-flash { animation-name: vx-ph-flash4; }
-@keyframes vx-ph-flash4 { 0%, 52.5% { opacity: 0; } 53.25% { opacity: .85; } 57%, 89.5% { opacity: 0; } 90.5% { opacity: .85; } 94%, 100% { opacity: 0; } }
-.vx-photo .vx-ok { animation-name: vx-ok4; }
-@keyframes vx-ok4 { 0%, 57% { opacity: 0; transform: scale(.4); } 60.75%, 70.5% { opacity: 1; transform: none; } 75%, 100% { opacity: 0; transform: none; } }
-.vx-photo .vx-cap .vx-cap1 { animation-name: vx-cap1q !important; } .vx-photo .vx-cap .vx-cap2 { animation-name: vx-cap2q !important; } .vx-photo .vx-cap .vx-cap3 { animation-name: vx-cap3q !important; } .vx-photo .vx-cap .vx-cap4 { animation-name: vx-cap4q !important; }
-@keyframes vx-cap1q { 0%, .75% { opacity: 0; transform: translateY(4px); } 3%, 22.5% { opacity: 1; transform: none; } 24.75%, 100% { opacity: 0; transform: translateY(-3px); } }
-@keyframes vx-cap2q { 0%, 24.75% { opacity: 0; transform: translateY(4px); } 27%, 47.25% { opacity: 1; transform: none; } 49.5%, 100% { opacity: 0; transform: translateY(-3px); } }
-@keyframes vx-cap3q { 0%, 49.5% { opacity: 0; transform: translateY(4px); } 51.75%, 71.25% { opacity: 1; transform: none; } 74.25%, 100% { opacity: 0; transform: translateY(-3px); } }
-@keyframes vx-cap4q { 0%, 75% { opacity: 0; transform: translateY(4px); } 77.5%, 95% { opacity: 1; transform: none; } 99%, 100% { opacity: 0; } }
-.vx-photo .vx-traits i:nth-child(1)::after { animation-name: vx-tr1q; } .vx-photo .vx-traits i:nth-child(2)::after { animation-name: vx-tr2q; } .vx-photo .vx-traits i:nth-child(3)::after { animation-name: vx-tr3q; } .vx-photo .vx-traits i:nth-child(4)::after { animation-name: vx-tr4q; }
-@keyframes vx-tr1q { 0% { transform: scaleX(0); } 25%, 97% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
-@keyframes vx-tr2q { 0%, 25% { transform: scaleX(0); } 50%, 97% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
-@keyframes vx-tr3q { 0%, 50% { transform: scaleX(0); } 75%, 97% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
-@keyframes vx-tr4q { 0%, 75% { transform: scaleX(0); } 97% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
-/* La lumière qui arrive du côté gauche, et le pli qu'elle fait ressortir sur la carte */
-.vx-lampe { left: 14px; top: 10px; bottom: 52px; width: 64%; border-radius: 8px 0 0 8px; background: linear-gradient(90deg, rgba(255, 236, 190, .6), rgba(255, 236, 190, .16) 45%, rgba(255, 236, 190, 0)); z-index: 2; animation-name: vx-lampe; }
-@keyframes vx-lampe { 0%, 73% { opacity: 0; transform: translateX(-18px); } 79%, 95% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-.vx-pli { left: 50%; top: 64px; margin-left: -25px; width: 30px; height: 1.5px; border-radius: 1px; background: #fff; box-shadow: 0 0 5px rgba(255, 255, 255, .9), 0 1.5px 0 rgba(0, 0, 0, .35); transform: rotate(32deg); z-index: 3; animation-name: vx-pli; }
-@keyframes vx-pli { 0%, 79% { opacity: 0; } 84%, 95% { opacity: 1; } 100% { opacity: 0; } }
-@media (min-width: 900px) { .vx-pli { translate: 0 22px; } }
 /* « La bonne photo » : fond sombre uni derrière la scène, sans nébuleuse (16/12/2026, Jérémie) */
 .ctr-ex-art { background: linear-gradient(170deg, #1d1f29, #111219); overflow: hidden; }
 /* « Mesurer le centrage » avant la photo, sur ordinateur : deux colonnes (les choix à gauche, « La bonne photo » en grand à droite)
@@ -392,8 +358,8 @@
 
 /* « La bonne photo » : la carte au milieu du tapis (16/12/2026, Jérémie : « la carte n'est pas centrée sur le tableau »).
    Le tapis va de 10 à 128 px, la carte de 16 à 91 : tout le groupe descend de 15 px, sur téléphone comme sur ordinateur. */
-.vx-photo :is(.vx-k, .vx-tel, .vx-ok, .vx-poche, .vx-ombre, .vx-pli) { translate: 0 15px; }
-@media (min-width: 900px) { .vx-photo :is(.vx-k, .vx-tel, .vx-ok, .vx-poche, .vx-ombre, .vx-pli) { translate: 0 15px; } }
+.vx-photo :is(.vx-k, .vx-tel, .vx-ok, .vx-poche, .vx-ombre) { translate: 0 15px; }
+@media (min-width: 900px) { .vx-photo :is(.vx-k, .vx-tel, .vx-ok, .vx-poche, .vx-ombre) { translate: 0 15px; } }
 
 /* Question posée juste après la photo : la photo et la carte proposée côte à côte, en grand, la question dessous */
 .ctr-qui-grand { max-width: 520px; width: 100%; margin: 0 auto; padding: 16px; }
