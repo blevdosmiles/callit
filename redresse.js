@@ -370,11 +370,11 @@
   }
 
   // La collection s'en sert pour la photo d'un exemplaire (collection.js) : mêmes coins, même remise à plat, sans fond autour.
-  window.CallItRedresse = { detectCorners, warp, findCard, frameCover, dansBoitier: (img, q, dbg) => dansBoitier(img, q, dbg), versCarte: (q, dbg, im) => versCarte(q, dbg, im) };
+  window.CallItRedresse = { entreQuestion: () => entreQuestion(), detectCorners, warp, findCard, frameCover, dansBoitier: (img, q, dbg) => dansBoitier(img, q, dbg), versCarte: (q, dbg, im) => versCarte(q, dbg, im) };
 
   /* ---------- Chargement de la photo : on passe d'abord par les coins ---------- */
   // Photo illisible (format HEIC sur ordinateur, fichier abîmé…) : on le dit au lieu de ne rien faire
-  const loadFail = () => { if (typeof toast === 'function') toast(T('Cette photo ne s’ouvre pas. Reprends-la, ou choisis une photo JPEG ou PNG.')); };
+  const loadFail = () => { if (typeof CTR !== 'undefined' && CTR.rec && CTR.rec.debut) { CTR.rec = null; render(); } if (typeof toast === 'function') toast(T('Cette photo ne s’ouvre pas. Reprends-la, ou choisis une photo JPEG ou PNG.')); };
   // Très grandes photos (24 ou 48 Mpx) : l'iPhone refuse les images de plus de 16 Mpx dans un canvas. On les réduit
   // à 12 Mpx au chargement (la carte garde bien plus que les 2 576 px envoyés à l'analyse complète).
   const MAX_PX = 12e6;
@@ -1064,6 +1064,41 @@
     }
   });
 
+  // Écran de la question : chaque état arrive une seule fois en mouvement (jamais rejoué quand la page est redessinée).
+  // La photo monte à sa place, puis la carte proposée se retourne à côté d'elle et son nom apparaît.
+  function entreQuestion() {
+    if (window.ctrLectAnime) window.ctrLectAnime();
+    const R = typeof CTR !== 'undefined' && CTR && CTR.rec, g = document.querySelector('.ctr-qui-grand'); if (!R || !g || !g.animate) return;
+    const st = R.etat === 'lecture' ? 'lecture' : R.non ? 'choix' : 'carte', avant = R.vuEtat; if (avant === st) return; R.vuEtat = st;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const doux = 'cubic-bezier(.3,.7,.2,1)';
+    if (!avant) g.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: doux });
+    if (st === 'carte') {
+      const c = g.querySelector('.mc-row > span.mc-art'), t = g.querySelector('.mc-row > .stack');
+      if (c) c.animate([{ transform: 'perspective(600px) rotateY(88deg)' }, { transform: 'perspective(600px) rotateY(0deg)' }], { duration: 420, easing: doux });
+      if (t) t.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 120, easing: doux, fill: 'backwards' });
+    } else if (st === 'choix') g.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: doux });
+  }
+  // La photo part de la vignette de la question et se pose là où le calage la dessine (même place, même angle) : une seule
+  // image qui passe d'un écran à l'autre, en transform seulement. Le cadre vert ne se pose qu'une fois la photo arrivée.
+  function volPhoto(r0, src) {
+    const G = geo(), v = G && G.v; if (!v || !src || !v.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return false;
+    const R = v.getBoundingClientRect(), W = RD.img.naturalWidth, H = RD.img.naturalHeight, w = W * G.k, hh = H * G.k;
+    // Centre de la photo à l'écran (même calcul que paint)
+    const ca = Math.cos(FR.a), sa = Math.sin(FR.a), dx = W / 2 - FR.c[0], dy = H / 2 - FR.c[1];
+    const cx = R.left + G.F[0] + (ca * dx + sa * dy) * G.k, cy = R.top + G.F[1] + (-sa * dx + ca * dy) * G.k;
+    const im = document.createElement('img'); im.src = src; im.alt = ''; im.className = 'rd-vol-ph';
+    im.style.cssText = `position:fixed;left:${cx - w / 2}px;top:${cy - hh / 2}px;width:${w}px;height:${hh}px;z-index:60;pointer-events:none;transform-origin:50% 50%;will-change:transform`;
+    const e0 = Math.max(r0.width / w, r0.height / hh), tx = r0.left + r0.width / 2 - cx, ty = r0.top + r0.height / 2 - cy;
+    // La photo ne dépasse pas du cadre noir à l'arrivée : même découpe que lui
+    const clipFin = `inset(${Math.max(0, R.top - (cy - hh / 2))}px ${Math.max(0, cx + w / 2 - R.right)}px ${Math.max(0, cy + hh / 2 - R.bottom)}px ${Math.max(0, R.left - (cx - w / 2))}px round 12px)`;
+    v.classList.add('rd-vol'); const pad = v.closest('.pad'); if (pad) pad.classList.add('rd-entre');
+    document.body.append(im);
+    const fin = () => { im.remove(); v.classList.remove('rd-vol'); if (pad) pad.classList.remove('rd-entre'); RD.reperage = null; if (RD.open) { RD.arrive = performance.now(); refresh(); } };
+    const an = im.animate([{ transform: `translate(${tx}px, ${ty}px) scale(${e0})`, clipPath: 'inset(0px round 6px)' }, { transform: `rotate(${-FR.a}rad)`, clipPath: clipFin }], { duration: 460, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'forwards' });
+    an.onfinish = fin; an.oncancel = fin; setTimeout(() => { if (im.isConnected) fin(); }, 900);
+    return true;
+  }
   /* ---------- Branchement dans le rendu de #/centrage ---------- */
   // #/analyse et #/analysis sont l'écran du centrage (app.js réécrit l'adresse, mais on ne dépend pas de l'ordre)
   const route = () => { const r = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0]; return r === 'analyse' || r === 'analysis' ? 'centrage' : r; };
@@ -1072,9 +1107,16 @@
     if (DB && route() === 'centrage' && RD.open && RD.src) {
       // « Analyse terminée » restait par-dessus le calage quand on touchait Recaler (29/11/2026) : on le referme
       if (window.CallItAttente && CallItAttente.ouvert()) CallItAttente.fermer();
-      const h = view(); app.innerHTML = h; document.title = 'Centrage · CallIt!';
-      if (h.indexOf('id="rdview"') < 0) return; // « C'est bien elle ? » d'abord : le calage s'ouvre à la réponse
+      if (typeof CTR !== 'undefined' && CTR.rec) CTR.rec.debut = false; // la photo est chargée : c'est le calage qui tient l'écran
+      const h = view();
+      // De « C'est bien elle ? » au calage (16/12/2026, Jérémie : « Caler la carte apparaît d'un coup ») : la photo de la question
+      // vole jusqu'à sa place dans le cadre noir, le reste de l'écran arrive en même temps, puis le cadre vert se pose.
+      const ph0 = h.indexOf('id="rdview"') >= 0 ? document.querySelector('.ctr-qui-grand .ctr-qui-ph') : null;
+      const r0 = ph0 && ph0.getBoundingClientRect(), src0 = ph0 && ph0.src;
+      app.innerHTML = h; document.title = 'Centrage · CallIt!';
+      if (h.indexOf('id="rdview"') < 0) { entreQuestion(); return; } // « C'est bien elle ? » d'abord : le calage s'ouvre à la réponse
       refresh();
+      if (r0 && r0.width && volPhoto(r0, src0)) return;
       // Photo qui arrive : le cadre vert se pose en douceur sur la carte (13/12/2026)
       if (RD.reperage) { RD.reperage = null; if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { RD.arrive = performance.now() + 120; refresh(); } }
       return;

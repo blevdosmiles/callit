@@ -2,7 +2,8 @@
 .rda { position: fixed; inset: 0; z-index: 60; pointer-events: auto; transition: opacity .2s ease; }
 .rda.out { opacity: 0; }
 .rda img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; user-select: none; will-change: transform; }
-.rda-voile { position: fixed; inset: 0; background: var(--bg, #ebebe8); opacity: 0; }
+.rda-avant { position: fixed; box-sizing: border-box; margin: 0; overflow: hidden; pointer-events: none; }
+.rda-avant .top + .pad { padding-top: 8px; }
 .rda-scene { position: fixed; overflow: hidden; background: #000; border-radius: var(--r-m); }
 .rda canvas.rda-plat { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; border-radius: 3%; }
 /* Traits du centrage : cachés pendant que la carte arrive, puis ils se tracent (blancs d'abord, verts ensuite) */

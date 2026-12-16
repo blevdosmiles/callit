@@ -1264,7 +1264,7 @@ function vrDemo(kind, c) {
   const bulle = (cls, t, v) => `<span class="vx-bulle ${cls}"><span>${t}</span><b>${v}</b></span>`;
   const S = {
     collection: () => `${k}${viseur}${bulle('vx-b-col', nom, p)}<span class="vx-tuile"><span>${F('Ma collection')}</span><b>${p}</b><em>+1</em></span>${caps([F('Prends-la en photo'), F('Reconnue, avec sa cote'), F('Ajoutée à ta collection')])}`,
-    photo: () => `<span class="vx-tapis"></span><span class="vx-ombre"></span><span class="vx-poche"><i></i></span>${k}${viseur}<span class="vx-lampe"></span><span class="vx-pli"></span><span class="vx-ok">${icon('check', 14)}</span>${caps([F('Sors-la de la pochette'), F('À plat sur un fond uni'), F('Photo bien de face'), F('Puis éclairée de côté')])}`,
+    photo: () => `<span class="vx-tapis"></span><span class="vx-ombre"></span><span class="vx-poche"><i></i></span>${k}${viseur}<span class="vx-ok">${icon('check', 14)}</span>${caps([F('Sors-la de la pochette'), F('À plat sur un fond uni'), F('Photo bien de face')])}`,
     classeurs: () => `<span class="vx-page"><span class="vx-anneaux"><i></i><i></i><i></i></span>${'<i></i>'.repeat(9)}</span>${k}${caps([F('Choisis un format'), F('Place tes cartes'), F('Comme un vrai classeur')])}`,
     envies: () => `${k}<span class="vx-coeur">${icon('heart', 16)}</span>${doigt}${bulle('vx-b2', F('Prix max'), p)}${caps([F('Touche le cœur'), F('Fixe ton prix max'), F('On te prévient')])}`,
     grader: () => `<span class="vx-flip">${k.replace('vx-k', 'vx-k vx-face')}<span class="vx-dos"><i></i></span></span><span class="vx-reg"><i></i><i></i></span>${bulle('vx-b1', F('Recto'), '52/48')}${bulle('vx-b2', F('Verso'), '55/45')}${caps([F('On mesure le recto'), F('Puis le verso'), F('On compare les prix')])}`,
@@ -1621,12 +1621,44 @@ function ctrAdapteType(avant) {
 /* « Mesurer le centrage » : la photo d'abord, puis la carte reconnue toute seule (la reconnaissance gratuite du scan) et
    « C'est bien elle ? ». Le type (e-Card…) vient alors de la carte ; il n'est demandé que si la carte n'est pas trouvée
    (Jérémie, 16/12/2026 : « il prend la photo, on la reconnaît, on lui demande si c'est bien elle, et après go »). */
-async function ctrReconnait(file) {
-  if (CTR.scan || CTR.mode === 'analyser' || CTR.side !== 'recto' || typeof runScan !== 'function') return;
-  if (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] !== 'centrage') return;
-  if (CTR.key && !CTR.recCle) return; // carte donnée par la fiche : rien à reconnaître
+// Photo choisie (16/12/2026, « le mot d'ordre est fluidité ») : l'écran suivant s'affiche tout de suite, avec la photo et un
+// trait qui bouge ; le repérage des coins puis la recherche de la carte, qui occupent l'appli près d'une seconde, ne partent
+// qu'ensuite. Rien n'est figé à l'œil : ce qui bouge à ce moment-là ne dépend pas de ces calculs.
+// « Lecture de la carte… » : un pourcentage et une jauge qui avancent (16/12/2026, Jérémie : la barre qui allait et venait
+// ne lui plaisait pas, « un % qui évolue »). Vite jusqu'à 80 %, puis lentement jusqu'à 99 % : la carte arrive en général avant.
+// Tout est en transform confié au navigateur : ça continue d'avancer pendant que l'appli cherche la carte, et l'écran
+// peut être redessiné sans que le compte reparte de zéro (il reprend à l'instant où il en était).
+const ctrChiffres = n => { let h = ''; for (let i = 0; i <= n; i++) h += '<b>' + (n > 9 ? i % 10 : i) + '</b>'; return h; };
+const CTR_LECT = { rapide: 1800, total: 9000 };
+function ctrLectAnime() {
+  const R = CTR.rec, g = document.querySelector('.ctr-qui-grand .ctr-jauge > span'); if (!R || !g || !g.animate || g.dataset.ok) return;
+  g.dataset.ok = '1'; if (!R.lectT0) R.lectT0 = performance.now();
+  const { rapide, total } = CTR_LECT, quand = n => (n <= 80 ? n / 80 * rapide : rapide + (n - 80) / 19 * (total - rapide)) / total;
+  const opt = { duration: total, fill: 'both' }, pas = [], diz = [];
+  for (let n = 0; n <= 99; n++) { pas.push({ transform: `translateY(${-n}em)`, offset: quand(n), easing: 'steps(1, end)' }); if (n % 10 === 0) diz.push({ transform: `translateY(${-n / 10}em)`, offset: quand(n), easing: 'steps(1, end)' }); }
+  pas.push({ transform: 'translateY(-99em)', offset: 1 }); diz.push({ transform: 'translateY(-9em)', offset: 1 });
+  const u = document.querySelector('.ctr-pc .u s'), d = document.querySelector('.ctr-pc .d s');
+  const anims = [g.animate([{ transform: 'scaleX(0)', offset: 0 }, { transform: 'scaleX(.8)', offset: rapide / total }, { transform: 'scaleX(.99)', offset: 1 }], opt)];
+  if (u) anims.push(u.animate(pas, opt)); if (d) anims.push(d.animate(diz, opt));
+  const t = performance.now() - R.lectT0; anims.forEach(a => { a.currentTime = t; });
+}
+window.ctrLectAnime = ctrLectAnime;
+function ctrPhoto(file) {
+  const tot = ctrReconnaitPrepare(file);
+  if (!tot) { ctrLoad(file); return; }
+  render(); if (window.CallItRedresse && CallItRedresse.entreQuestion) CallItRedresse.entreQuestion();
+  setTimeout(() => { ctrLoad(file); setTimeout(() => ctrReconnait(file, tot), 0); }, 90);
+}
+// Dit si la carte de cette photo sera cherchée, et prépare l'écran d'attente
+function ctrReconnaitPrepare(file) {
+  if (CTR.scan || CTR.mode === 'analyser' || CTR.side !== 'recto' || typeof runScan !== 'function') return null;
+  if (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] !== 'centrage') return null;
+  if (/[?&]carte=/.test(location.hash)) return null; // carte donnée par la fiche (dans l'adresse) : rien à reconnaître
   CTR.key = ''; CTR.ref = null; CTR.recCle = false;
-  const R = CTR.rec = { etat: 'lecture', src: URL.createObjectURL(file) };
+  return CTR.rec = { etat: 'lecture', debut: true, src: URL.createObjectURL(file) };
+}
+async function ctrReconnait(file, R) {
+  if (!R || CTR.rec !== R) return;
   try { await runScan(file, { reste: true }); } catch (e) { /* pas reconnue : on la cherchera par son nom */ }
   if (CTR.rec !== R) return;
   R.etat = 'fini'; render(); if (!CTR.key) window.scrollTo(0, 0);
@@ -1635,7 +1667,7 @@ function ctrQui(avantCalage) {
   const R = CTR.rec; if (!R || R.sans || CTR.key || CTR.side !== 'recto' || (!CTR.img && !avantCalage)) return '';
   const ph = `<img class="mc-art ctr-qui-ph" src="${esc(R.src || ctrSrc(CTR.img))}" alt="">`;
   const st = typeof scanState !== 'undefined' ? scanState : null;
-  if (R.etat === 'lecture') return `<div class="panel ctr-qui${avantCalage ? ' ctr-qui-grand' : ''}"><div class="mc-row">${ph}<div class="stack" style="gap:8px;flex:1;min-width:0"><b>${F('Lecture de la carte…')}</b><div class="scan-bar"><span style="transform:scaleX(${Math.min(1, (st && st.progress) || 0)})"></span></div></div></div></div>`;
+  if (R.etat === 'lecture') return `<div class="panel ctr-qui${avantCalage ? ' ctr-qui-grand' : ''}"><div class="mc-row">${ph}<div class="stack" style="gap:8px;flex:1;min-width:0"><b>${F('Lecture de la carte…')}</b><div class="ctr-lect-l"><div class="ctr-jauge"><span></span></div><span class="ctr-pc" aria-hidden="true"><i class="d"><s>${ctrChiffres(9)}</s></i><i class="u"><s>${ctrChiffres(99)}</s></i> %</span></div></div></div></div>`;
   const res = (st && st.results ? st.results : []).filter(x => x && x.key).slice(0, 7), x = res[0];
   const tuile = y => `<button type="button" class="mc-tile" data-act="ctrqui" data-key="${esc(y.key)}"><span class="mc-art">${cimg(y)}</span><b>${esc(cardName(y))}</b><span class="small">${esc(setName(y.set))} · ${esc(numLabel(y))}</span></button>`;
   if (x && !R.non) return `<div class="panel ctr-qui${avantCalage ? ' ctr-qui-grand' : ''}"><div class="mc-row">${ph}<span class="mc-art">${cimg(x)}</span><div class="stack" style="gap:3px;min-width:0"><b>${esc(cardName(x))}</b><span class="small">${esc(setName(x.set))} · ${esc(numLabel(x))}</span>
@@ -1648,7 +1680,16 @@ function ctrQui(avantCalage) {
 // La question se pose juste après la photo, avant « Caler la carte » (16/12/2026, Jérémie : « pourquoi valider c'est bien elle
 // après avoir fait les bords ? ») : redresse.js affiche cet écran à la place du calage tant qu'elle n'a pas de réponse.
 window.ctrDemandeEcran = () => { const h = ctrQui(true); return h ? `<div class="top top-start">${backBtn()}<h1 class="title">${F('Mesurer le centrage')}</h1></div><div class="pad stack">${h}</div>` : ''; };
+// « La bonne photo » : l'animation ne repart pas du début quand la page est redessinée (16/12/2026, Jérémie : « au début ça
+// saute » ; la page est redessinée environ 4 s après l'ouverture). Chaque scène reprend là où elle en était.
+let VX_T0 = 0, VX_VU = null;
+function vxCale() {
+  const el = document.querySelector('.ctr-ex .vx'); if (!el || el === VX_VU || !el.getAnimations) return;
+  const now = performance.now(); if (!VX_VU || !VX_T0 || now - VX_T0 > 6e5) VX_T0 = now;
+  VX_VU = el; const t = now - VX_T0; if (t > 50) el.getAnimations({ subtree: true }).forEach(a => { try { a.currentTime = t; } catch (e) { /* animation finie */ } });
+}
 function viewCentrage(params) {
+  if (CTR.rec && CTR.rec.debut && !CTR.rec.sans && CTR.mode !== 'analyser') { const q = window.ctrDemandeEcran(); if (q) return q; } // photo choisie : la suite tout de suite
   const key = params.get('carte') || ''; if (key && key !== CTR.key) { if (CTR.key) ctrRepart(); CTR.first = false; CTR.lang = ''; } if (key) CTR.key = key;
   const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null;
   const res = ctrResult(), okd = CTR.img && CTR.okd.has(CTR.img);
@@ -1656,6 +1697,7 @@ function viewCentrage(params) {
   if (ctrCourt(res, okd)) return viewCentrageCourt(c, sc, res, okd, lines);
   if (CTR.mode === 'analyser') return viewAnalyser(c, sc, res, okd, lines);
   const avant = !CTR.img && !Object.values(CTR.faces).some(f => f && f.img); // avant la première photo : la photo, rien d'autre
+  if (avant) requestAnimationFrame(vxCale);
   const demande = !avant && !c && !sc && CTR.rec && !CTR.rec.sans && CTR.side === 'recto' && !!CTR.img; // « C'est bien elle ? » : seule à l'écran
   return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Mesurer le centrage')}</h1></div>
   <div class="pad stack${demande ? ' ctr-demande' : ''}" style="gap:12px">
@@ -1666,7 +1708,7 @@ function viewCentrage(params) {
     ${CTR.img ? '' : ctrNavIntegre()}
     ${okd && res && !res.bad ? '' : `<div class="row ctr-actions" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F('Prendre une photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label>
 </div>`}
-    ${CTR.img ? '' : `<div class="ctr-ex"><div class="ctr-ex-art">${vrDemo('photo', BYKEY.get('en:base1:58') || vrCartes(3)[1])}</div><div class="ctr-ex-tx"><b>${F('La bonne photo')}</b><ul><li>${F('Carte bien à plat, de face')}</li><li>${F('Sur un fond uni, sans reflet')}</li><li>${F('Puis une photo éclairée de côté, pour les plis')}</li><li>${F('Ensuite : en blanc les bords de la carte, en vert le cadre de l’illustration')}</li></ul><span class="small">${F('La photo reste sur ton appareil.')}</span></div></div>`}
+    ${CTR.img ? '' : `<div class="ctr-ex"><div class="ctr-ex-art">${vrDemo('photo', BYKEY.get('en:base1:58') || vrCartes(3)[1])}</div><div class="ctr-ex-tx"><b>${F('La bonne photo')}</b><ul><li>${F('Carte bien à plat, de face')}</li><li>${F('Sur un fond uni, sans reflet')}</li><li>${F('Ensuite : en blanc les bords de la carte, en vert le cadre de l’illustration')}</li></ul><span class="small">${F('La photo reste sur ton appareil.')}</span></div></div>`}
     ${CTR.img ? `${res && !res.bad ? ctrCourbeBloc() : ''}${res && !res.bad && !okd ? `<div class="panel stack ctr-check" style="gap:8px"><b style="font-size:var(--t-m)">${F('Vérifie les contours')}</b>
       <ol class="rd-steps"><li>${F('Les traits blancs suivent les bords de la carte.')}</li><li>${F('Les traits verts suivent le cadre de l’illustration.')}</li><li>${F('Un trait décalé ? Touche-le et fais-le glisser.')}</li></ol>
       <div class="small">${F('Mesure en cours : {0} · {1}', res.lr + '/' + (100 - res.lr), res.tb + '/' + (100 - res.tb))}</div>
@@ -7750,7 +7792,7 @@ document.addEventListener('click', e => {
   else if (a === 'wipe') ask('Effacer ta collection et tes réglages sur cet appareil ?', 'Tout effacer', () => { try { Object.keys(localStorage).filter(k => k.startsWith(STORE) || k === 'callit.anthropicKey' || k === 'callit.liveIA').forEach(k => localStorage.removeItem(k)); } catch (e) {} location.hash = '#/'; location.reload(); });
 });
 document.addEventListener('change', e => {
-  if ((e.target.id === 'ctrfile' || e.target.id === 'ctrfile2' || e.target.id === 'ctrfile3') && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; ctrLoad(f); ctrReconnait(f); return; }
+  if ((e.target.id === 'ctrfile' || e.target.id === 'ctrfile2' || e.target.id === 'ctrfile3') && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; ctrPhoto(f); return; }
   if ((e.target.id === 'scanfile' || e.target.id === 'scanfile2') && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; runScan(f); return; }
   const el = e.target; const a = el.dataset && el.dataset.act; if (!a) return;
   if (a === 'game') { switchGame(el.value); }
