@@ -373,3 +373,19 @@
 /* Les deux actions de la page : de vrais boutons (angles un peu arrondis, plus hauts), pas des pastilles comme les choix
    Recto / Verso et les types de carte (16/12/2026, Jérémie). */
 .ctr-actions .btn { height: 44px; padding: 0 14px; border-radius: 11px; gap: 8px; }
+/* « C'est bien elle ? » : la question est seule à l'écran, la photo prise à côté de la carte proposée */
+.ctr-demande > :not(.ctr-qui) { display: none !important; }
+.ctr-qui .mc-row { align-items: center; }
+.ctr-qui-ph { width: 76px; aspect-ratio: 63 / 88; object-fit: cover; border-radius: 6px; }
+.ctr-qui-q > span { font-weight: 600; }
+@media (min-width: 900px) { .ctr-qui { max-width: 560px; } }
+
+/* Trait en cours de réglage (16/12/2026, Jérémie : « le faire apparaître différemment ») : il garde sa couleur (blanc = bord,
+   vert = cadre) mais devient plein et fin ; pendant qu'on le déplace, les sept autres s'effacent presque. Pas de clignotement
+   (il cacherait le bord une fois sur deux) ni de jaune (invisible sur la bordure jaune des cartes Pokémon). */
+#ctrwrap .ctr-line { transition: opacity .15s; }
+#ctrwrap .ctr-line.v.sel { border-left: 2px solid; transform: translateX(-1px); }
+#ctrwrap .ctr-line.h.sel { border-top: 2px solid; transform: translateY(-1px); }
+#ctrwrap .ctr-line.out.sel { border-color: var(--tb); }
+#ctrwrap .ctr-line.in.sel { border-color: var(--tc); }
+#ctrwrap.ctr-bouge .ctr-line:not(.sel) { opacity: .28; }
