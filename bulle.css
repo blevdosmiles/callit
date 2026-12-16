@@ -51,8 +51,8 @@ body.bulle-mode .bulle:has(.bl-lv) { padding-top: 8px; }
 .bl-radar.rate::after { background: #d9761f; }
 @keyframes bl-tour { to { transform: rotate(360deg); } }
 .bl-barre { height: 3px; border-radius: 3px; background: var(--line); overflow: hidden; }
-.bl-barre span { display: block; height: 100%; width: 0; background: var(--gain); border-radius: 3px; animation: bl-avance linear forwards; }
-@keyframes bl-avance { to { width: 100%; } }
+.bl-barre span { display: block; height: 100%; width: 100%; background: var(--gain); border-radius: 3px; transform: scaleX(0); transform-origin: left center; animation: bl-avance linear forwards; }
+@keyframes bl-avance { to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .bl-radar { animation: none; } }
 .bl-t10 { display: flex; align-items: center; gap: 10px; }
 .bl-lv-img { width: 34px; flex: none; padding: 0; border: 0; background: none; cursor: pointer; }
@@ -78,12 +78,14 @@ body.bulle-mode .bulle:has(.bl-lv) { padding-top: 8px; }
 .bl-k10-f > b { font-family: var(--sans); font-size: 17px; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bl-k10-cb { display: flex; flex-direction: column; align-items: center; gap: 1px; flex: none; }
 .bl-k10-pc { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.bl-k10-pc.gain { color: var(--gain); } .bl-k10-pc.loss { color: var(--loss); }
+.bl-k10-pc.gain { color: var(--gain); } .bl-k10-pc.loss { color: var(--loss); } .bl-k10-pc.zero { color: var(--muted); }
 .bl-k10-cote { cursor: default; }
 .bl-opt[disabled] { opacity: .4; cursor: default; }
 .bl-k10-c[data-b="maxp"] { background: color-mix(in srgb, var(--gain) 11%, transparent); }
 .bl-spk { width: 52px; height: 18px; color: var(--gain); flex: none; }
-.bl-spk.bas { color: var(--loss); }
+.bl-spk.loss { color: var(--loss); } .bl-spk.zero { color: var(--muted); }
+.bl-spk-ref { opacity: .55; }
+.bl-spk-d { display: flex; justify-content: space-between; align-self: stretch; gap: 6px; font-size: 9.5px; line-height: 1.1; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bl-k10-s { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bl-k10-s .gain { color: var(--gain); } .bl-k10-s .loss { color: var(--loss); }
 .bl-pc, .bl-pill { border: 1px solid color-mix(in srgb, var(--ink) 24%, transparent); border-radius: 999px; padding: 1px 8px; font-size: 11.5px; white-space: nowrap; background: none; color: var(--ink); font-family: inherit; }

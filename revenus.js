@@ -12,15 +12,14 @@
   if (typeof render !== 'function') return;
 
   /* ---------- Liens vers les boutiques ----------
-     Les programmes partenaires (Amazon par pays, Etsy par Awin) ne sont pas encore ouverts : ces liens sont des liens
-     normaux, signalés « lien externe, sans commission ». Le jour où un identifiant partenaire existe, on le met dans
-     SHOP_TAG : le lien devient un lien partenaire et son étiquette change toute seule. */
+     Amazon : identifiants partenaires par pays dans SHOP_TAG (lien partenaire signalé). Sans identifiant pour le pays, le lien
+     reste normal et signalé « lien externe ». Plus aucun lien Etsy (14/12/2026, Jérémie) : aucun partenariat Etsy. */
   const AMAZON = { FR: 'fr', MC: 'fr', LU: 'fr', BE: 'fr', IT: 'it', DE: 'de', AT: 'de', CH: 'de', ES: 'es', PT: 'es', NL: 'nl',
     GB: 'co.uk', IE: 'co.uk', MT: 'co.uk', CY: 'co.uk', IS: 'co.uk', PL: 'pl', SE: 'se', US: 'com', CA: 'ca', JP: 'co.jp', AU: 'com.au' };
   // Identifiants Amazon Partenaires, créés le 26/11/2026 (un programme par pays ; la Belgique n'en a pas : amazon.fr)
   const SHOP_TAG = { amazon: { it: 'callitcards-21', fr: 'callitcards0b-21', de: 'callitcards04-21', es: 'callitcards06-21',
     'co.uk': 'callitcards0c-21', nl: 'callitcards0f-21', pl: 'callitcards03-21', se: 'callitcard076-21',
-    com: 'callitcards-20' }, etsy: null };  // com : États-Unis, créé le 29/11/2026
+    com: 'callitcards-20' } };  // com : États-Unis, créé le 29/11/2026
   // Amazon renvoie le visiteur vers l'Amazon du pays où il SE TROUVE (lien amazon.fr ouvert en Italie → amazon.it, fiche et
   // identifiant perdus ; vu le 04/12/2026) : le fuseau horaire passe avant le pays choisi dans les réglages.
   const TZ_AMZ = { 'Europe/Paris': 'FR', 'Europe/Monaco': 'MC', 'Europe/Luxembourg': 'LU', 'Europe/Brussels': 'BE', 'Europe/Rome': 'IT',
@@ -35,7 +34,7 @@
       const d = AMAZON[paysAmazon()] || 'de', tag = SHOP_TAG.amazon[d];
       return { url: `https://www.amazon.${d}/s?k=${encodeURIComponent(q)}${tag ? '&tag=' + encodeURIComponent(tag) : ''}`, partner: !!tag, name: 'Amazon' };
     }
-    return { url: `https://www.etsy.com/search?q=${encodeURIComponent(q)}`, partner: false, name: 'Etsy' };
+    return null;
   }
   const out = (l, label, cls = 'btn small') => `<a class="${cls}" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${label}</a>`;
 
@@ -151,22 +150,25 @@
     cyclisme: ['Pogačar', 'Vingegaard', 'Evenepoel', 'Alaphilippe', 'Van der Poel']
   };
   const favSports = () => myFavs().filter(f => f.t === 'sport').map(f => f.v);
-  const chip = f => { const on = isFav(f); return `<button class="chip${on ? ' on' : ''}" data-rev="fav" data-t="${f.t}" data-v="${esc(f.v)}" data-l="${esc(f.l)}"${f.sp ? ` data-sp="${esc(f.sp)}"` : ''} aria-pressed="${on}">${esc(favLabel(f))}${on ? ' ' + icon('check', 14) : ''}</button>`; };
+  // Bouton d'un nom : la coche a toujours sa place (le bouton ne change pas de largeur) et l'ordre ne bouge pas (12/12, Jérémie)
+  const fxOk = () => `<span class="fx-ok" aria-hidden="true">${icon('check', 10)}</span>`;
+  const chipFx = (f, on, rev, extra = '') => `<button class="chip fx${on ? ' on' : ''}" data-rev="${rev}" data-t="${f.t}" data-v="${esc(f.v)}" data-l="${esc(f.l)}"${f.sp ? ` data-sp="${esc(f.sp)}"` : ''}${extra} aria-pressed="${on}">${fxOk()}${esc(favLabel(f))}</button>`;
+  const chip = f => chipFx(f, isFav(f), 'fav');
   function sportChips() {
     const sps = favSports(), its = mineHere(), mineSp = top(its.map(it => it.sp));
     const pick = sps.length ? sps : mineSp.slice(0, 1);
     const people = [];
     for (const it of its) { if (it.team) people.push({ t: 'q', v: it.team, l: it.team, sp: it.sp }); if (it.name) people.push({ t: 'q', v: it.name, l: it.name, sp: it.sp }); }
     for (const sp of pick) for (const x of SPORT_KNOWN[sp] || []) people.push({ t: 'q', v: x, l: x, sp });
-    for (const f of myFavs()) if (f.t === 'q') people.unshift(f);
-    const seen = new Set(), list = people.filter(f => !seen.has(favId(f)) && seen.add(favId(f))).slice(0, 18);
+    for (const f of myFavs()) if (f.t === 'q') people.push(f);
+    const seen = new Set(), list = people.filter(f => !seen.has(favId(f)) && seen.add(favId(f))).slice(0, 30);
     return `<div class="small" style="font-weight:600;margin-bottom:8px">${esc(tr('Tes sports'))}</div>
     <div class="chips wrap rv-favs">${Object.keys(SPORT_NAME).map(k => chip({ t: 'sport', v: k, l: SPORT_NAME[k] })).join('')}</div>
     <div class="small" style="font-weight:600;margin:16px 0 8px">${esc(tr('Tes équipes, pilotes, coureurs ou joueurs'))}</div>
     ${list.length ? `<div class="chips wrap rv-favs">${list.map(chip).join('')}</div>` : `<div class="small">${esc(tr('Choisis d’abord un sport, ou ajoute un nom.'))}</div>`}`;
   }
 
-  const catChip = ([k, l], go) => { const on = mtgCats().includes(k); return `<button class="chip${on ? ' on' : ''}" data-rev="mtgcat" data-v="${k}"${go ? ' data-go="1"' : ''} aria-pressed="${on}">${esc(tr(l))}${on ? ' ' + icon('check', 14) : ''}</button>`; };
+  const catChip = ([k, l], go) => { const on = mtgCats().includes(k); return `<button class="chip fx${on ? ' on' : ''}" data-rev="mtgcat" data-v="${k}"${go ? ' data-go="1"' : ''} aria-pressed="${on}">${fxOk()}${esc(tr(l))}</button>`; };
   function mtgChips() {
     const cats = mtgCats(), list = [];
     for (const f of myFavs()) list.push(f);
@@ -181,8 +183,8 @@
   function favChips() {
     if (GAME === 'sport') return sportChips() + favAddBox();
     if (GAME === 'mtg') return mtgChips() + favAddBox();
-    const list = suggestions(); for (const f of myFavs()) if (!list.some(x => favId(x) === favId(f))) list.unshift(f);
-    return `<div class="chips wrap rv-favs">${list.map(f => { const on = isFav(f); return `<button class="chip${on ? ' on' : ''}" data-rev="fav" data-t="${f.t}" data-v="${esc(f.v)}" data-l="${esc(f.l)}" aria-pressed="${on}">${esc(favLabel(f))}${on ? ' ' + icon('check', 14) : ''}</button>`; }).join('')}
+    const list = suggestions(); for (const f of myFavs()) if (!list.some(x => favId(x) === favId(f))) list.push(f);
+    return `<div class="chips wrap rv-favs">${list.map(chip).join('')}
     ${FAV.add ? '' : `<button class="chip" data-rev="favadd">+ ${esc(tr('Autre'))}</button>`}</div>${favAddForm()}`;
   }
   const favAddBox = () => (FAV.add ? '' : `<div class="chips wrap" style="margin-top:8px"><button class="chip" data-rev="favadd">+ ${esc(tr('Autre'))}</button></div>`) + favAddForm();
@@ -205,28 +207,50 @@
     ${ls.map(([f, l]) => `<a class="rv-row" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}"><span class="mid"><b>${esc(favLabel(f))}</b><span class="small">${esc(F('Sur eBay.{0}, fin la plus proche d’abord', ebayDomain()))}</span></span><span class="btn small">${esc(tr('Voir'))}</span></a>`).join('')}</div>`;
   }
 
+  // Vitrine en haut de « Tes préférés » : la carte la plus cotée du dernier nom touché (hauteur fixe, rien ne bouge en dessous)
+  const VIT = { cur: null, anim: false };
+  const topCards = new WeakMap();
+  function favTopCard(f) {
+    if (GAME === 'sport') return null;
+    let m = topCards.get(CARDS); if (!m) topCards.set(CARDS, m = new Map());
+    const k = favId(f); if (m.has(k)) return m.get(k);
+    const ok = favTest(f); let best = null, bp = -1;
+    for (const c of CARDS) if (ok(c) && hasImg(c) && !isHidden(c)) { const p = price(c) || 0; if (p > bp) { bp = p; best = c; } }
+    m.set(k, best); return best;
+  }
+  function vitrine() {
+    const fs = myFavs(), f = fs.find(x => favId(x) === VIT.cur) || fs[fs.length - 1], c = f && favTopCard(f), p = c && price(c);
+    return `<div class="rv-vit">${c ? `<a class="rv-vit-carte" href="#/carte/${encodeURIComponent(c.key)}">${cimg(c)}</a>` : `<div class="rv-vit-carte vide"></div>`}
+    <div class="rv-vit-info">${f ? `<b class="rv-vit-nom">${esc(favLabel(f))}</b>${c ? `<span class="rv-vit-set">${esc(setName(c.set))}${p ? ' · ' + eurC(p) : ''}</span><span class="rv-vit-quoi">${esc(tr('Sa carte la plus cotée'))}</span>
+      <a class="btn primary small rv-vit-btn" href="#/preferes?voir=${encodeURIComponent(favId(f))}">${esc(tr('Voir ses cartes'))}</a>` : ''}`
+      : `<span class="rv-vit-astuce">${esc(tr(GAME === 'sport' ? 'Touche un nom pour l’ajouter.' : 'Touche un nom : on te montre sa carte la plus cotée.'))}</span>`}</div></div>`;
+  }
+
   function viewFavs(q) {
-    const fs = myFavs(), [title, sub] = ASK[GAME] || ASK.pkm;
+    const fs = myFavs(), [title] = ASK[GAME] || ASK.pkm;
     const voir = q.get('voir'), one = voir && fs.find(f => favId(f) === voir);
-    const cards = favCards(one ? [one] : fs, one ? 60 : 24);
-    return `<div class="top">${backBtn()}<h1 class="title">${esc(tr(title)).replace(/ ([?!:])/g, '&nbsp;$1')}</h1></div>
-    <div class="pad" style="margin-top:6px">${favChips()}
-    <div class="note" style="margin-top:14px">${GAME === 'sport' ? esc(tr(sub)) + ' ' : ''}${esc(tr('Facultatif : tu peux passer.'))}</div></div>
-    ${fs.length ? `${GAME === 'sport' ? `<div class="pad" style="margin-top:18px">${favEbayRows(one ? [one] : fs)}</div>` : ''}
-    ${cards.length ? `<div class="sect between"><h2 class="h2">${esc(one ? (favLabel(one)) : tr('Leurs cartes'))}</h2><span class="sub">${esc(tr('que tu n’as pas encore'))}</span></div><div class="grid">${cards.map(c => tile(c, { meta: setName(c.set) + (price(c) ? ' · ' + eurC(price(c)) : '') })).join('')}</div>` : ''}
-    <div class="pad small" style="margin-top:14px">${esc(tr('Tes préférés restent sur cet appareil. Ils ne sont jamais vendus.'))}</div>`
-    : `<div class="pad small" style="margin-top:14px">${esc(tr('Touche un nom pour l’ajouter. Tu pourras changer quand tu veux.'))}</div>`}
+    if (one) { // « Voir ses cartes » : les cartes de ce nom que je n'ai pas encore
+      const cards = favCards([one], 60);
+      return `<div class="top">${backBtn()}<h1 class="title">${esc(favLabel(one))}</h1></div>
+      ${cards.length ? `<div class="sect between"><h2 class="h2">${esc(tr('Ses cartes'))}</h2><span class="sub">${esc(tr('que tu n’as pas encore'))}</span></div><div class="grid">${cards.map(c => tile(c, { meta: setName(c.set) + (price(c) ? ' · ' + eurC(price(c)) : '') })).join('')}</div>` : `<div class="pad small">${esc(tr('Tu as déjà toutes ses cartes.'))}</div>`}
+      <div style="height:20px"></div>${tabs('')}`;
+    }
+    const n = fs.length;
+    return `<div class="top">${backBtn()}<h1 class="title">${esc(tr(title).replace(/\s*[?¿]\s*/g, ''))}</h1></div>
+    <div class="pad" style="margin-top:6px">${vitrine()}<div class="rv-choix">${favChips()}</div>
+    <div class="rv-bas"><a class="btn primary" href="#/">${esc(tr('Terminé'))}</a><span class="small">${n ? F(n === 1 ? '{0} choisi' : '{0} choisis', `<b>${n}</b>`) : esc(tr('Facultatif : tu peux passer.'))}</span></div>
+    <div class="small" style="margin-top:10px">${esc(tr('Tes préférés restent sur cet appareil. Ils ne sont jamais vendus.'))}</div></div>
     <div style="height:20px"></div>${tabs('')}`;
   }
 
   // Accueil : l'invitation (une fois, « Plus tard » la referme), puis le bloc « Pour toi »
   function homeFavs() {
     const fs = myFavs();
-    if (!fs.length) {
-      if (load('favs-later', {})[GAME]) return '';
+    if (!fs.length || INV.keep === GAME) {
+      if (!fs.length && load('favs-later', {})[GAME]) return '';
       const [title, sub] = ASK[GAME] || ASK.pkm;
       return `<div class="pad" style="margin-top:16px"><div class="panel stack rv-ask"><b style="font-size:var(--t-l)">${esc(tr(title)).replace(/ ([?!:])/g, '&nbsp;$1')}</b><span class="sub">${esc(tr(sub))}</span>
-      <div class="chips wrap">${GAME === 'mtg' ? MTG_CAT.map(c => catChip(c, true)).join('') : (GAME === 'sport' ? Object.keys(SPORT_NAME).slice(0, 6).map(k => ({ t: 'sport', v: k, l: SPORT_NAME[k] })) : suggestions().slice(0, 6)).map(f => `<button class="chip" data-rev="fav" data-go="1" data-t="${f.t}" data-v="${esc(f.v)}" data-l="${esc(f.l)}">${esc(favLabel(f))}</button>`).join('')}<a class="chip" href="#/preferes">+ ${esc(tr('Autre'))}</a></div>
+      <div class="chips wrap">${GAME === 'mtg' ? MTG_CAT.map(c => catChip(c, true)).join('') : (GAME === 'sport' ? Object.keys(SPORT_NAME).slice(0, 6).map(k => ({ t: 'sport', v: k, l: SPORT_NAME[k] })) : suggestions().slice(0, 6)).map(f => chipFx(f, isFav(f), 'fav', ' data-go="1"')).join('')}<a class="chip" href="#/preferes">+ ${esc(tr('Autre'))}</a></div>
       <div class="row" style="gap:8px"><a class="btn primary small" href="#/preferes">${esc(tr('Choisir'))}</a><button class="btn small" data-rev="later">${esc(tr('Plus tard'))}</button></div></div></div>`;
     }
     const cards = favCards(fs, 12);
@@ -284,8 +308,8 @@
       if (st.sealed) add('amazon', w + ' booster box acrylic case', tr('Boîtier acrylique pour display'), F('Pour tes {0} produits scellés', st.sealed));
     } else if (tab === 'classer') {
       const binders = Math.max(1, Math.ceil(st.n / 360));
-      // D'abord des classeurs faits par des artistes, à l'image de ce qu'on collectionne ; les classeurs classiques en dessous
-      add('etsy', `${fav ? fav + ' ' : ''}${w} binder handmade`, tr('Soutenir des artistes avec des classeurs uniques'), fav ? F('Autour de {0}', fav) : F('Pour tes cartes {0}', u.label));
+      // D'abord un classeur à l'image de ses préférés (s'il en a) ; les classeurs classiques en dessous
+      if (fav) add('amazon', `${fav} ${w} binder`, F('Classeur illustré {0}', fav), F('Autour de {0}', fav));
       add('amazon', `${w} binder 9 pocket`, F('Classeur {0}, 9 cases', u.label), st.n > 360 ? F('Pour tes {0} cartes : {1} classeurs', st.n, binders) : tr('Pour ranger ta collection par set'));
       add('amazon', `${GAME === 'sport' ? 'sports' : w} card storage box 1000`, tr('Boîte de rangement 1 000 cartes'), tr('Pour les doubles et les cartes communes'));
       if (u.player) {
@@ -293,21 +317,21 @@
         add('amazon', `playmat ${w}`, tr('Tapis de jeu'), tr('Pour jouer sans abîmer tes cartes'));
       }
     } else if (tab === 'embellir') {
-      add('etsy', `${w} card frame`, tr('Cadre anti-UV'), F('Pour une carte de {0}', forFav));
-      if (st.graded) add('etsy', `${w} graded card wall display`, tr('Support mural pour cartes gradées'), F('Pour tes {0} cartes gradées', st.graded));
-      add('etsy', `${w} card display stand`, tr('Présentoir de bureau'), tr('Pour la carte du moment'));
-      if (st.sealed) add('etsy', `${w} booster box display case`, tr('Vitrine éclairée'), F('Pour tes {0} produits scellés', st.sealed));
-    } else { // Coups de cœur : des objets à l'image de ce qu'on collectionne, faits par des artisans quand c'est possible
+      add('amazon', `${w} card frame UV`, tr('Cadre anti-UV'), F('Pour une carte de {0}', forFav));
+      if (st.graded) add('amazon', `${w} graded card wall display`, tr('Support mural pour cartes gradées'), F('Pour tes {0} cartes gradées', st.graded));
+      add('amazon', `${w} card display stand`, tr('Présentoir de bureau'), tr('Pour la carte du moment'));
+      if (st.sealed) add('amazon', `${w} booster box display case LED`, tr('Vitrine éclairée'), F('Pour tes {0} produits scellés', st.sealed));
+    } else { // Coups de cœur : des objets à l'image de ce qu'on collectionne (Amazon, liens partenaires ; plus d'Etsy depuis le 14/12/2026, pas de partenariat)
       const who = fav ? `${fav} ${GAME === 'sport' ? w : u.w}` : w;
       if (GAME === 'sport') {
-        add('etsy', `${who} display frame`, F('Cadre {0}', forFav), tr('Fait par un artisan'));
-        add('etsy', `${w} card display case personalized`, tr('Vitrine personnalisée'), F('À tes couleurs : {0}', forFav));
-        add('etsy', `${w} graded slab stand`, tr('Support pour carte gradée'), F('Pour ta plus belle carte de {0}', u.label));
+        add('amazon', `${who} display frame`, F('Cadre {0}', forFav), tr('Pour tes plus belles cartes'));
+        add('amazon', `${w} card display case`, tr('Vitrine personnalisée'), F('À tes couleurs : {0}', forFav));
+        add('amazon', `${w} graded slab stand`, tr('Support pour carte gradée'), F('Pour ta plus belle carte de {0}', u.label));
       } else {
-        add('etsy', `${who} card frame`, F('Cadre illustré {0}', forFav), tr('Fait par un artisan'));
+        add('amazon', `${who} card frame`, F('Cadre illustré {0}', forFav), tr('Pour ta plus belle carte'));
         add('amazon', `${who} card sleeves`, F('Pochettes illustrées {0}', forFav), tr('Pour tes plus belles cartes'));
-        add('etsy', `${who} playmat`, F('Tapis illustré {0}', forFav), tr(u.player ? 'Pour jouer' : 'Pour poser tes cartes'));
-        if (u.player) add('etsy', `${w} deck box handmade`, tr('Deck box d’artisan'), tr('En bois ou en cuir'));
+        add('amazon', `${who} playmat`, F('Tapis illustré {0}', forFav), tr(u.player ? 'Pour jouer' : 'Pour poser tes cartes'));
+        if (u.player) add('amazon', `${who} deck box`, tr('Deck box'), tr('Pour emporter ton deck'));
         if (PKM && fav) add('amazon', 'funko pop ' + fav, F('Figurine {0}', fav), tr('Pour ton étagère'));
       }
     }
@@ -330,7 +354,7 @@
   /* ---------- Objets à l'image de la carte (onglet « Objets » de la fiche, 29/11/2026) ----------
      Demande de Jérémie : seulement quand des objets à l'image du Pokémon existent vraiment, rien de générique,
      pour que l'appli ne ressemble pas à un site de vente. Liste tenue à la main (gammes officielles connues :
-     classeurs et tapis Ultra PRO, pochettes Pokémon Center, figurines Funko) ; CallIt! ne lit rien sur Amazon ni Etsy.
+     classeurs et tapis Ultra PRO, pochettes Pokémon Center, figurines Funko) ; CallIt! ne lit rien sur Amazon.
      Lettres : c = classeur, p = pochettes, t = tapis de jeu, f = figurine. Le nom anglais sert aux recherches. */
   const OBJETS = {
     1: ['Bulbasaur', 'f'], 4: ['Charmander', 'f'], 6: ['Charizard', 'cptf'], 7: ['Squirtle', 'f'], 25: ['Pikachu', 'cptf'],
@@ -411,15 +435,15 @@
   function introChips(g) {
     const on = introFavs(g), q = INTRO.q, found = q ? introFind(g, q) : [];
     const list = (q ? found : introSugg(g)).slice();
-    if (!q) for (const f of on) if (!list.some(x => favId(x) === favId(f))) list.unshift(f);
-    const chip = f => { const sel = on.some(x => favId(x) === favId(f)); return `<button class="chip${sel ? ' on' : ''}" data-rev="ifav" data-g="${g}" data-t="${f.t}" data-v="${esc(f.v)}" data-l="${esc(f.l)}"${f.sp ? ` data-sp="${f.sp}"` : ''} aria-pressed="${sel}">${sel ? icon('check', 14) + ' ' : ''}${esc(favLabel(f))}</button>`; };
+    if (!q) for (const f of on) if (!list.some(x => favId(x) === favId(f))) list.push(f);
+    const chip = f => chipFx(f, on.some(x => favId(x) === favId(f)), 'ifav', ` data-g="${g}"`);
     const libre = q && g !== 'pkm' && !found.some(f => norm(f.l) === norm(q)) ? `<button class="chip" data-rev="ifav" data-g="${g}" data-t="q" data-v="${esc(q.trim())}" data-l="${esc(q.trim())}">+ ${esc(F('Ajouter « {0} »', q.trim()))}</button>` : '';
     return `<div class="chips wrap in-chips">${list.map(chip).join('')}${libre}</div>${q && !list.length && !libre ? `<div class="small in-vide">${esc(tr('Aucun nom trouvé.'))}</div>` : ''}`;
   }
   const introCompte = n => n ? F(n === 1 ? '{0} choisi' : '{0} choisis', `<b>${n}</b>`) : '';
   function introHtml(g) {
     const [title] = ASK[g] || ASK.pkm, n = introFavs(g).length;
-    return `<h1 class="in-h">${esc(tr(title).replace(/\s*[?¿]\s*/g, ''))}</h1>
+    return `<h1 class="in-h">${esc(tr(title)).replace(/ ([?!:])/g, '&nbsp;$1')}</h1>
     <p class="in-sub">${esc(tr('On te montrera d’abord leurs cartes. Choisis-en autant que tu veux.'))}</p>
     <label class="in-search">${icon('search', 18)}<input type="search" data-rev="ifind" data-g="${g}" value="${esc(INTRO.q)}" autocomplete="off" enterkeyhint="search" placeholder="${esc(g === 'pkm' ? tr('Chercher un Pokémon') : tr('Chercher ou ajouter un nom'))}" aria-label="${esc(tr('Chercher'))}"></label>
     <div id="in-chips">${introChips(g)}</div>
@@ -449,8 +473,19 @@
     const list = myFavs().slice(), i = list.findIndex(x => favId(x) === favId(f));
     if (i >= 0) list.splice(i, 1); else list.push(f);
     favs[GAME] = list; saveFavs();
-    if (el.dataset.go) { location.hash = '#/preferes'; return; }
-    render();
+    if (i < 0) VIT.cur = favId(f); else if (VIT.cur === favId(f)) VIT.cur = null;
+    if (el.dataset.go) INV.keep = GAME; // bloc de l'accueil : on reste sur l'accueil
+    VIT.anim = i < 0 && route() === 'preferes'; sansSaut(render);
+  }
+  const INV = { keep: null };
+  function sansSaut(fn) {
+    const y = window.scrollY; fn(); window.scrollTo(0, y);
+    if (VIT.anim && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      const c = document.querySelector('.rv-vit-carte'), t = document.querySelector('.rv-vit-info');
+      if (c && c.animate) c.animate([{ transform: 'translateY(14px) rotate(-3deg) scale(.95)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      if (t && t.animate) t.animate([{ transform: 'translateX(8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, delay: 80, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+    }
+    VIT.anim = false;
   }
   function addTyped(v) {
     v = (v || '').trim(); if (!v) return;
@@ -470,7 +505,7 @@
     const a = el.dataset.rev;
     if (a === 'fav') toggleFav(el);
     else if (a === 'ifav') introToggle(el);
-    else if (a === 'mtgcat') { const c = mtgCats().slice(), i = c.indexOf(el.dataset.v); if (i >= 0) c.splice(i, 1); else c.push(el.dataset.v); save('mtgcat', c); if (el.dataset.go) location.hash = '#/preferes'; else render(); }
+    else if (a === 'mtgcat') { const c = mtgCats().slice(), i = c.indexOf(el.dataset.v); if (i >= 0) c.splice(i, 1); else c.push(el.dataset.v); save('mtgcat', c); if (el.dataset.go) INV.keep = GAME; sansSaut(render); }
     else if (a === 'favadd') { FAV.add = true; FAV.err = ''; render(); const i = document.getElementById('rvq'); if (i) i.focus(); }
     else if (a === 'later') { const l = load('favs-later', {}); l[GAME] = 1; save('favs-later', l); render(); }
     else if (a === 'soin') { SOIN.tab = el.dataset.v; render(); }

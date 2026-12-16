@@ -37,7 +37,7 @@
 .aa-rake::before{content:"";position:absolute;top:-20%;bottom:-20%;width:55%;left:-60%;transform:skewX(-14deg);filter:blur(2px);mix-blend-mode:overlay;
   background:linear-gradient(90deg,transparent,rgba(255,255,255,.18) 30%,rgba(255,255,255,.75) 50%,rgba(255,255,255,.18) 70%,transparent)}
 .aa-rake.go::before{animation:aa-rake 1.9s cubic-bezier(.45,0,.4,1) both}
-@keyframes aa-rake{to{left:110%}}
+@keyframes aa-rake{from{transform:translateX(0) skewX(-14deg)}to{transform:translateX(309.1%) skewX(-14deg)}} /* glisse (transform) au lieu de left : fluide pendant les calculs (13/12/2026) */
 /* mesures et loupe, posées à plat sur la table */
 .aa-mes{position:absolute;inset:0;pointer-events:none;z-index:6}
 .aa-band{position:absolute;background:var(--aa-m2);opacity:0;transition:opacity .35s}
@@ -54,9 +54,10 @@
 .aa-tag{position:absolute;z-index:8;padding:3px 8px;border-radius:6px;background:var(--aa-m);color:var(--aa-mi);font:600 12px/1.2 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:.01em;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.22);opacity:0;transition:opacity .3s}
 .aa-tag.on{opacity:1}
 .aa-loupe{position:absolute;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;z-index:7;overflow:hidden;opacity:0;transform:scale(.6);background-color:hsl(var(--aa-h1,270) 35% 14%);background-repeat:no-repeat;
-  transition:left .6s cubic-bezier(.5,0,.2,1),top .6s cubic-bezier(.5,0,.2,1),background-position .6s cubic-bezier(.5,0,.2,1),opacity .3s,transform .4s cubic-bezier(.3,1.4,.5,1);
+  transition:translate .6s cubic-bezier(.5,0,.2,1),opacity .3s,transform .4s cubic-bezier(.3,1.4,.5,1);
   box-shadow:0 0 0 4px var(--aa-st1),0 0 0 5px var(--aa-st2),0 10px 24px rgba(20,30,40,.35)}
 .aa-loupe.on{opacity:1;transform:none}
+.aa-loupe-i{position:absolute;left:0;top:0;background-size:100% 100%;background-repeat:no-repeat;transition:translate .6s cubic-bezier(.5,0,.2,1)}
 .aa-loupe::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.55),transparent 38%),radial-gradient(circle,transparent 62%,rgba(0,0,0,.18))}
 /* défauts trouvés par l'analyse */
 .aa-pin{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;z-index:7;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 14px rgba(255,255,255,.6);background:radial-gradient(circle,#fff 0 2.5px,transparent 3px);transform:scale(0);transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
@@ -68,10 +69,10 @@
 .aa-foot{position:absolute;left:0;right:0;bottom:0;z-index:9;padding:36px 14px 16px;color:#fff;background:linear-gradient(rgba(6,6,12,0),rgba(6,6,12,.72) 42%)}
 .aa-what{min-height:22px;margin-bottom:14px;text-align:center;font:600 var(--t-m,15px)/1.3 var(--sans);color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.5)}
 /* frise des étapes : un trait qui se remplit d'une étape à l'autre */
-.aa-steps{position:relative;display:grid;grid-template-columns:repeat(4,1fr);--aa-p:0%}
+.aa-steps{position:relative;display:grid;grid-template-columns:repeat(4,1fr);--aa-k:0}
 .aa-steps::before,.aa-steps::after{content:"";position:absolute;left:12.5%;top:10px;height:2px;border-radius:2px}
 .aa-steps::before{right:12.5%;background:rgba(255,255,255,.18)}
-.aa-steps::after{width:var(--aa-p);background:hsl(var(--aa-h1,270) 85% 70%);box-shadow:0 0 10px hsl(var(--aa-h1,270) 90% 65%);transition:width .8s cubic-bezier(.4,0,.2,1)}
+.aa-steps::after{width:75%;transform-origin:left center;transform:scaleX(var(--aa-k,0));background:hsl(var(--aa-h1,270) 85% 70%);box-shadow:0 0 10px hsl(var(--aa-h1,270) 90% 65%);transition:transform .8s cubic-bezier(.4,0,.2,1)}
 .aa-st{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px;font:500 var(--t-s,13px) var(--sans);color:rgba(255,255,255,.6);transition:color .3s}
 .aa-st .ic{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.28);background:#14121c;display:grid;place-items:center;font:700 11px var(--sans);color:#fff;transition:background .3s,border-color .3s,box-shadow .3s}
 .aa-st.now{color:#fff}

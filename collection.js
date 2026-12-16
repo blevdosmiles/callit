@@ -458,7 +458,7 @@
     const pick = others.length ? `<div class="sect"><h2 class="h2">Ajouter une carte à revendre</h2></div><div class="list">${shown.map(pickLine).join('')}</div>
     ${others.length > shown.length ? `<div class="pad" style="margin-top:14px"><button class="btn" data-col="sellall">Voir toutes mes cartes (${others.length})</button></div>` : ''}`
       : !rows.length ? `<div class="pad" style="margin-top:14px"><a class="btn primary" href="#/recherche">Chercher une carte</a></div>` : '';
-    const note = `<div class="pad" style="margin-top:16px"><div class="note">${F('Estimation : cote {0} du jour, ajustée selon l’état et la langue de chaque carte. Tu es prévenu dans l’appli quand elle atteint ton prix visé.', esc(SRC()))}</div></div>`;
+    const note = `<div class="pad" style="margin-top:16px"><div class="note">${F('Estimation : cote {0} du jour, ajustée selon l’état et la langue de chaque carte. Une alerte s’affiche dans l’appli quand elle atteint ton prix visé.', esc(SRC()))}</div></div>`;
     return top + sum + (rows.length ? feeBox : '') + pick + (rows.length ? '' : feeBox) + note + tabs('collection');
   }
   // Fiche d'un exemplaire (app.js) : la case « À revendre », le prix visé et ce qu'il en resterait
@@ -480,8 +480,8 @@
       if (fee() > 0) bits.push(F('Il te resterait {0} après {1} de frais de vente.', `<b class="num">${ownMoney(keep)}</b>`, esc(feeTxt())));
       if (x.paid != null) bits.push(F('Bénéfice : {0} par rapport à ton prix d’achat.', `<b class="num ${keep - x.paid > -0.005 ? 'gain' : 'loss'}">${signed(keep - x.paid)}</b>`));
       if (x.grader) bits.push(esc(F('Carte gradée : l’alerte suit ta propre estimation.')));
-      else if (est != null) bits.push(est >= x.goal - 0.004 ? F('L’estimation du jour ({0}) atteint déjà ce prix.', `<span class="num">${ownMoney(est)}</span>`) : F('Estimation du jour : {0}. Tu seras prévenu dans l’appli quand elle atteindra ce prix.', `<span class="num">${ownMoney(est)}</span>`));
-    } else bits.push(esc(F('Donne un prix visé pour être prévenu dans l’appli quand l’estimation de ta carte l’atteint.')));
+      else if (est != null) bits.push(est >= x.goal - 0.004 ? F('L’estimation du jour ({0}) atteint déjà ce prix.', `<span class="num">${ownMoney(est)}</span>`) : F('Estimation du jour : {0}. Tu auras une alerte dans l’appli quand elle atteindra ce prix.', `<span class="num">${ownMoney(est)}</span>`));
+    } else bits.push(esc(F('Donne un prix visé pour recevoir une alerte dans l’appli quand l’estimation de ta carte l’atteint.')));
     box.innerHTML = bits.map(b => `<div>${b}</div>`).join('');
   }
 
@@ -775,6 +775,8 @@
       if (!PKM || !hasCards()) return null; const d = curveNow(); if (!d || d.none) return null;
       return d.c30 ? { label: F('Sur 30 jours'), c: d.c30 } : d.c7 ? { label: F('Sur 7 jours'), c: d.c7 } : d.all ? { label: F('Depuis le {0}', fmtDay(d.start)), c: d.all } : null;
     },
+    // Écran Ma collection sur ordinateur : les valeurs jour par jour (Pokémon seulement)
+    data: () => { if (!PKM || !hasCards()) return null; const d = curveNow(); return d && !d.none && d.v && d.v.length > 1 ? d : null; },
     // Accueil Marché : la même courbe, en petit
     spark: () => (!PKM || !hasCards() ? '' : `<div id="col-spark">${sparkHtml(curveNow()) || spark()}</div>`)
   };

@@ -161,7 +161,7 @@
       if (e.dataset.s === k) { e.classList.add('now'); ic.textContent = ''; }
       else if (e.classList.contains('now')) { e.classList.remove('now'); e.classList.add(e.dataset.s === 'centrage' ? 'ok' : 'vu'); ic.textContent = '✓'; }
     });
-    const st = me.el.querySelector('.aa-steps'); if (st && STEPS.includes(k)) st.style.setProperty('--aa-p', STEPS.indexOf(k) * 25 + '%'); // le trait avance jusqu'à l'étape en cours
+    const st = me.el.querySelector('.aa-steps'); if (st && STEPS.includes(k)) st.style.setProperty('--aa-k', STEPS.indexOf(k) / 3); // le trait avance jusqu'à l'étape en cours
   };
   const live = me => S === me && !me.done;
 
@@ -208,9 +208,14 @@
   const BORDS = [[50, 4.5, 'Bord du haut'], [95.5, 50, 'Bord droit'], [50, 95.5, 'Bord du bas'], [4.5, 50, 'Bord gauche']];
   async function loupe(me, f, spots, k) {
     const d = me.faces[f]; if (!d.src) return;
-    step(me, k); const R = rect(me), Z = 3.2, pos = (x, y) => ({ left: R.x + R.w * x / 100 + 'px', top: R.y + R.h * y / 100 + 'px', backgroundPosition: `${-(R.w * Z * x / 100 - 46)}px ${-(R.h * Z * y / 100 - 46)}px` });
-    const lp = mk(me, 'aa-loupe', { backgroundImage: `url("${d.src}")`, backgroundSize: `${R.w * Z}px ${R.h * Z}px`, ...pos(spots[0][0], spots[0][1]) }); void lp.offsetWidth;
-    for (const [x, y, t] of spots) { if (!live(me)) break; Object.assign(lp.style, pos(x, y)); lp.classList.add('on'); say(me, tx(t)); await wait(950); }
+    // Audit des animations (13/12/2026) : la loupe et la photo grossie se déplacent par translate (fluide même pendant les calculs),
+    // plus par left/top/background-position que le téléphone recalcule à chaque image
+    step(me, k); const R = rect(me), Z = 3.2;
+    const lp = mk(me, 'aa-loupe', { left: '0px', top: '0px' }), im = document.createElement('div'); im.className = 'aa-loupe-i';
+    Object.assign(im.style, { backgroundImage: `url("${d.src}")`, width: R.w * Z + 'px', height: R.h * Z + 'px' }); lp.prepend(im);
+    const pos = (x, y) => { lp.style.translate = `${R.x + R.w * x / 100}px ${R.y + R.h * y / 100}px`; im.style.translate = `${-(R.w * Z * x / 100 - 46)}px ${-(R.h * Z * y / 100 - 46)}px`; };
+    pos(spots[0][0], spots[0][1]); void lp.offsetWidth;
+    for (const [x, y, t] of spots) { if (!live(me)) break; pos(x, y); lp.classList.add('on'); say(me, tx(t)); await wait(950); }
     lp.classList.remove('on'); await wait(300); lp.remove();
   }
   async function inspect(me, f) {
@@ -269,7 +274,7 @@
     await goTo(me, me.devant, 1, 1500); if (S !== me) return;
     const el = me.el; el.classList.add('fin'); el.querySelector('.aa-tt').textContent = tx('Analyse terminée');
     $$(me, '.aa-st').forEach(e => { e.classList.remove('now', 'vu'); e.classList.add('ok'); e.querySelector('.ic').textContent = '✓'; });
-    { const st = el.querySelector('.aa-steps'); if (st) st.style.setProperty('--aa-p', '75%'); }
+    { const st = el.querySelector('.aa-steps'); if (st) st.style.setProperty('--aa-k', 1); }
     const n = Object.keys(me.res).reduce((s, k) => s + pins(me.faces[k], me.res[k]).length, 0);
     say(me, n === 0 ? tx('Rien de visible sur ces photos') : n === 1 ? tx('{0} point à regarder de près', 1) : tx('{0} points à regarder de près', n));
     const R = rect(me), stage = el.querySelector('.aa-stage');
@@ -407,8 +412,10 @@ void main(){
     const st = el.querySelector('.aa-stage'); teintes(st); nebPicker(st);
     st.addEventListener('pointerdown', e => { me.drag = { x: e.clientX, y: e.clientY, a: me.ang, t: me.tilt, m: 0 }; me.to = null; st.setPointerCapture(e.pointerId); e.preventDefault(); });
     st.addEventListener('pointermove', e => { const d = me.drag; if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.m = Math.max(d.m, Math.abs(dx), Math.abs(dy)); me.ang = d.a + dx * .6; me.tilt = Math.max(-25, Math.min(25, d.t - dy * .25)); });
-    const up = () => { const d = me.drag; if (!d) return; me.drag = null; const next = d.m < 6 ? me.ang + 180 : me.ang; me.to = Math.round((next + 16) / 180) * 180 - 16; me.tiltTo = 4; };
+    const up = () => { const d = me.drag; if (!d) return; me.drag = null; if (window.CallItLoupe && CallItLoupe.vient()) { me.to = Math.round((me.ang + 16) / 180) * 180 - 16; me.tiltTo = 4; return; } /* on vient de zoomer (loupe-carte.js) : pas de retournement */ const next = d.m < 6 ? me.ang + 180 : me.ang; me.to = Math.round((next + 16) / 180) * 180 - 16; me.tiltTo = 4; };
     st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+    // Loupe ouverte (appui long, 13/12/2026) : la carte se met à plat, de face, le temps du zoom
+    st.addEventListener('callit:loupe', e => { if (!e.detail.on) return; me.to = Math.round(me.ang / 180) * 180; me.tiltTo = 0; });
     vitLoops(me); return me;
   }
   function vitRake(me) { const f = Math.round(((me.ang % 360) + 360) % 360 / 180) % 2 ? 'verso' : 'recto', r = me.el.querySelector(`.aa-face[data-f="${f}"] .aa-rake`); if (!r || calm()) return; r.classList.remove('go'); void r.offsetWidth; r.classList.add('go'); }
@@ -418,7 +425,7 @@ void main(){
     const loop = now => {
       if (!alive()) return; const dt = Math.min(.1, (now - last) / 1000); last = now;
       if (me.to != null) { const k = calm() ? 1 : Math.min(1, dt * 7); me.ang += (me.to - me.ang) * k; me.tilt += ((me.tiltTo || 4) - me.tilt) * k; if (Math.abs(me.to - me.ang) < .3) { me.ang = me.to; me.to = null; vitRake(me); } }
-      const sw = me.drag || me.to != null || calm() ? 0 : Math.sin(now / 1400) * 5, A = me.ang + sw, rad = A * Math.PI / 180;
+      const sw = me.drag || me.to != null || calm() || card.parentNode.classList.contains('lz-on') ? 0 : Math.sin(now / 1400) * 5, A = me.ang + sw, rad = A * Math.PI / 180;
       card.style.transform = `rotateX(${me.tilt}deg) rotateY(${A}deg)`;
       el.querySelectorAll('.aa-spec').forEach(s => { s.style.backgroundPosition = `${50 + Math.sin(rad) * 60}% 0`; });
       shadow.style.transform = `scaleX(${.35 + .65 * Math.abs(Math.cos(rad))})`;
@@ -437,5 +444,5 @@ void main(){
   // Nébuleuse seule sur un fond donné (écran « Vérifier les défauts », 29/11/2026) : mêmes couleurs que l'Analyse
   // riche (par défaut) : les trois couleurs à égalité ; false = l'ancienne nébuleuse à une couleur dominante
   function nebuleuse(st, bg, src, alive, riche) { teintes(st); if (src) palette(src).then(c => { if (alive()) teintes(st, c); }); glSur(st, bg, alive, riche); }
-  window.CallItAttente = { ouvrir, fin, fermer, vitrine, nebuleuse, ouvert: () => !!S };
+  window.CallItAttente = { ouvrir, fin, fermer, vitrine, nebuleuse, palette, ouvert: () => !!S };
 })();

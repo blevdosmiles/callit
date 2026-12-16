@@ -55,7 +55,11 @@
 
   // Anecdotes Pokémon (jeux, dessin animé, histoire des cartes), écrites à la main et vérifiées, chacune avec sa source.
   // [question, [bonne réponse, 3 fausses], explication, lien de la source, nom de la source]. Demande de Jérémie le 12/12/2026.
-  const ANEC = [["En quelle année sont sortis les premiers jeux Pokémon au Japon ?", ["1996", "1994", "1998", "1999"], "Pokémon Rouge et Vert sont sortis le 27 février 1996 sur Game Boy. Ce jour est devenu le Pokémon Day.", "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Red_and_Green_Versions", "Bulbapedia"], ["Selon son dessinateur Ken Sugimori, quel est le tout premier Pokémon créé ?", ["Rhinoféros", "Pikachu", "Bulbizarre", "Mew"], "Rhinoféros est reconnu par le Guinness des records comme le premier Pokémon créé.", "https://www.guinnessworldrecords.com/world-records/118127-first-pokemon-character", "Guinness World Records"], ["Quand les toutes premières cartes Pokémon sont-elles sorties au Japon ?", ["Octobre 1996", "Février 1996", "Avril 1997", "Janvier 1999"], "Le premier set japonais est sorti le 20 octobre 1996. Les cartes en anglais n'arrivent que le 9 janvier 1999.", "https://en.wikipedia.org/wiki/Base_Set_(Pok%C3%A9mon)", "Wikipédia"], ["Quelle société publiait les cartes Pokémon en anglais jusqu'en 2003 ?", ["Wizards of the Coast", "Nintendo", "Bandai", "Konami"], "Wizards of the Coast, l'éditeur de Magic, a publié les cartes Pokémon en anglais de 1999 à 2003.", "https://bulbapedia.bulbagarden.net/wiki/Skyridge_(TCG)", "Bulbapedia"], ["Quel est le dernier set publié par Wizards of the Coast ?", ["Skyridge", "Aquapolis", "Expedition", "Neo Destiny"], "Skyridge est sorti en mai 2003, juste avant la fin du contrat de Wizards. Il n'a été imprimé qu'une fois, d'où ses prix élevés.", "https://bulbapedia.bulbagarden.net/wiki/Skyridge_(TCG)", "Bulbapedia"], ["Que signifie « Shadowless » pour une carte du Set de base ?", ["Le cadre de l'illustration n'a pas d'ombre", "La carte n'a pas de symbole de rareté", "Le Pokémon n'a pas d'ombre au sol", "La carte est imprimée sans holo"], "Sur les premiers tirages anglais, le cadre de l'illustration n'a pas d'ombre à droite. Ces cartes sont plus rares que les Illimitées.", "https://bulbapedia.bulbagarden.net/wiki/1st_Edition_(TCG)", "Bulbapedia"], ["Que veut dire le symbole « Édition 1 » sur une carte ?", ["Elle vient du premier tirage du set", "C'est la première carte du set", "Elle a été gagnée en tournoi", "C'est une carte de démonstration"], "Les cartes Édition 1 viennent du premier tirage d'un set, avant les tirages Illimités.", "https://bulbapedia.bulbagarden.net/wiki/1st_Edition_(TCG)", "Bulbapedia"], ["Comment obtenait-on la carte Pikachu Illustrator ?", ["En gagnant un concours de dessin", "Dans un booster", "Avec un billet de cinéma", "Avec un jeu Game Boy"], "Elle récompensait un concours d'illustration du magazine CoroCoro en 1998. Elle n'a jamais été vendue en booster.", "https://www.guinnessworldrecords.com/news/2026/2/logan-pauls-rare-pokemon-card-becomes-most-expensive-ever-sold-in-record-setting-auction", "Guinness World Records"], ["En février 2026, une Pikachu Illustrator notée 10 est devenue la carte la plus chère du monde. Pour combien ?", ["Environ 16,5 millions $", "Environ 5 millions $", "Environ 900 000 $", "Environ 50 millions $"], "L'exemplaire PSA 10 de Logan Paul s'est vendu 16 492 000 $, un record mondial.", "https://www.guinnessworldrecords.com/news/2026/2/logan-pauls-rare-pokemon-card-becomes-most-expensive-ever-sold-in-record-setting-auction", "Guinness World Records"], ["Aux États-Unis, avec quoi la carte Mew Antique était-elle offerte ?", ["Un billet pour le film Pokémon 2000", "Le jeu Pokémon Jaune", "Un menu de fast-food", "Un abonnement à un magazine"], "Elle était donnée avec un billet pour le film Pokémon 2000, seulement la première semaine.", "https://animenewsnetwork.com/news/2000-06-21/pokemon-the-movie-2000-cards", "Anime News Network"], ["Qui est Imakuni?, qu'on voit sur plusieurs cartes ?", ["Un vrai membre de l'équipe qui crée les cartes", "Un personnage du dessin animé", "Le créateur de Pokémon", "Un champion du monde"], "C'est Tomoaki Imakuni, membre de Creatures, la société qui crée les cartes. Il chante aussi et a dessiné des cartes.", "https://bulbapedia.bulbagarden.net/wiki/Tomoaki_Imakuni", "Bulbapedia"], ["Comment s'appelle le créateur de Pokémon ?", ["Satoshi Tajiri", "Shigeru Miyamoto", "Ken Sugimori", "Hideo Kojima"], "Satoshi Tajiri a fondé Game Freak, le studio qui a créé les jeux Pokémon.", "https://en.wikipedia.org/wiki/Satoshi_Tajiri", "Wikipédia"], ["Quelle passion d'enfance a inspiré Pokémon à Satoshi Tajiri ?", ["Attraper des insectes", "La pêche", "Les cartes à jouer", "Les dinosaures"], "Enfant, il collectionnait les insectes : ses camarades le surnommaient « Dr Insecte ».", "https://en.wikipedia.org/wiki/Satoshi_Tajiri", "Wikipédia"], ["En japonais, Sacha s'appelle Satoshi, comme le créateur de Pokémon. Et son rival Régis ?", ["Shigeru, comme Shigeru Miyamoto", "Hideo", "Takeshi", "Kenji"], "Le rival porte le prénom de Shigeru Miyamoto, le créateur de Mario, que Tajiri voyait comme un mentor.", "https://en.wikipedia.org/wiki/Ash_Ketchum", "Wikipédia"], ["Quand le dessin animé Pokémon a-t-il commencé au Japon ?", ["Avril 1997", "Février 1996", "Décembre 1998", "Janvier 1999"], "Le premier épisode, « Pikachu, je te choisis ! », est passé le 1er avril 1997 sur TV Tokyo.", "https://en.wikipedia.org/wiki/Pok%C3%A9mon,_I_Choose_You!", "Wikipédia"], ["Pourquoi l'épisode « Dennō Senshi Porygon » n'a-t-il plus jamais été diffusé ?", ["Ses flashs ont fait faire des malaises à des centaines d'enfants", "Il dévoilait un Pokémon secret", "Il était jugé trop violent", "Sa bande-son a été perdue"], "Diffusé une seule fois le 16 décembre 1997, il a envoyé plus de 600 enfants à l'hôpital. Le dessin animé s'est arrêté quatre mois.", "https://en.wikipedia.org/wiki/Denn%C5%8D_Senshi_Porygon", "Wikipédia"], ["Comment Mew s'est-il retrouvé dans les premiers jeux Pokémon ?", ["Un programmeur l'a ajouté en secret à la fin", "Il était prévu dès le début", "Nintendo l'a demandé", "Il est arrivé par une mise à jour"], "Shigeki Morimoto l'a glissé dans la place libérée à la fin du développement, sans que Nintendo le sache.", "https://www.gamespot.com/articles/how-mew-saved-pokemon/1100-6490812/", "GameSpot"], ["D'où vient le « Pika » de Pikachu ?", ["Le bruit d'une étincelle en japonais", "Un petit animal, le pika", "Le nom de sa créatrice", "Un éternuement"], "« Pika » évoque un éclair ou une étincelle. Sa créatrice Atsuko Nishida dit que la ressemblance avec l'animal pika est un hasard.", "https://soranews24.com/2018/05/03/shocking-news-star-pokemon-pikachus-design-isnt-based-on-a-mouse/", "SoraNews24"], ["Qui a dessiné Pikachu pour la première fois ?", ["Atsuko Nishida", "Ken Sugimori", "Satoshi Tajiri", "Mitsuhiro Arita"], "Atsuko Nishida, de Game Freak, a dessiné Pikachu. Elle ne voulait pas en faire une souris au départ.", "https://soranews24.com/2018/05/03/shocking-news-star-pokemon-pikachus-design-isnt-based-on-a-mouse/", "SoraNews24"], ["Combien de cartes compte le Set de base anglais de 1999 ?", ["102", "151", "64", "130"], "102 cartes : 69 Pokémon, 26 Dresseurs et 7 Énergies.", "https://en.wikipedia.org/wiki/Base_Set_(Pok%C3%A9mon)", "Wikipédia"], ["En quelle année est sorti Pokémon GO ?", ["2016", "2014", "2018", "2012"], "Sorti en juillet 2016, c'est l'appli la plus téléchargée sur iPhone en une première semaine.", "https://www.guinnessworldrecords.com/world-records/437197-most-downloaded-iphone-app-in-its-first-week", "Guinness World Records"], ["D'après la plupart des estimations, quelle franchise a rapporté le plus d'argent au monde ?", ["Pokémon", "Star Wars", "Mickey Mouse", "Hello Kitty"], "Pokémon est en tête de la plupart des classements, surtout grâce aux produits dérivés, même si les chiffres varient selon les sources.", "https://www.gamesradar.com/games/pokemon/pokemons-myth-like-status-as-the-worlds-highest-grossing-media-franchise-thrown-into-question-as-wiki-editor-says-it-may-have-been-surpassed-and-we-just-dont-know-it", "GamesRadar+"]];
+  const ANEC = [["Les premiers jeux Pokémon sont sortis au Japon en…", ["1996", "1994", "1998", "1999"], "Pokémon Rouge et Vert sont sortis le 27 février 1996 sur Game Boy. Ce jour est devenu le Pokémon Day.", "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Red_and_Green_Versions", "Bulbapedia"], ["D'après Ken Sugimori, le tout premier Pokémon dessiné est…", ["Rhinoféros", "Pikachu", "Bulbizarre", "Mew"], "Rhinoféros est reconnu par le Guinness des records comme le premier Pokémon créé.", "https://www.guinnessworldrecords.com/world-records/118127-first-pokemon-character", "Guinness World Records"], ["Les toutes premières cartes Pokémon sont sorties au Japon en…", ["Octobre 1996", "Février 1996", "Avril 1997", "Janvier 1999"], "Le premier set japonais est sorti le 20 octobre 1996. Les cartes en anglais n'arrivent que le 9 janvier 1999.", "https://en.wikipedia.org/wiki/Base_Set_(Pok%C3%A9mon)", "Wikipédia"], ["Jusqu'en 2003, les cartes Pokémon en anglais étaient publiées par…", ["Wizards of the Coast", "Nintendo", "Bandai", "Konami"], "Wizards of the Coast, l'éditeur de Magic, a publié les cartes Pokémon en anglais de 1999 à 2003.", "https://bulbapedia.bulbagarden.net/wiki/Skyridge_(TCG)", "Bulbapedia"], ["Le dernier set publié par Wizards of the Coast, c'est…", ["Skyridge", "Aquapolis", "Expedition", "Neo Destiny"], "Skyridge est sorti en mai 2003, juste avant la fin du contrat de Wizards. Il n'a été imprimé qu'une fois, d'où ses prix élevés.", "https://bulbapedia.bulbagarden.net/wiki/Skyridge_(TCG)", "Bulbapedia"], ["Une carte « Shadowless » du Set de base, ça veut dire…", ["Le cadre de l'illustration n'a pas d'ombre", "La carte n'a pas de symbole de rareté", "Le Pokémon n'a pas d'ombre au sol", "La carte est imprimée sans holo"], "Sur les premiers tirages anglais, le cadre de l'illustration n'a pas d'ombre à droite. Ces cartes sont plus rares que les Illimitées.", "https://bulbapedia.bulbagarden.net/wiki/1st_Edition_(TCG)", "Bulbapedia"], ["Le symbole « Édition 1 » sur une carte veut dire…", ["Elle vient du premier tirage du set", "C'est la première carte du set", "Elle a été gagnée en tournoi", "C'est une carte de démonstration"], "Les cartes Édition 1 viennent du premier tirage d'un set, avant les tirages Illimités.", "https://bulbapedia.bulbagarden.net/wiki/1st_Edition_(TCG)", "Bulbapedia"], ["La carte Pikachu Illustrator s'obtenait…", ["En gagnant un concours de dessin", "Dans un booster", "Avec un billet de cinéma", "Avec un jeu Game Boy"], "Elle récompensait un concours d'illustration du magazine CoroCoro en 1998. Elle n'a jamais été vendue en booster.", "https://www.guinnessworldrecords.com/news/2026/2/logan-pauls-rare-pokemon-card-becomes-most-expensive-ever-sold-in-record-setting-auction", "Guinness World Records"], ["En février 2026, une Pikachu Illustrator PSA 10 est devenue la carte la plus chère du monde. Elle s'est vendue…", ["Environ 16,5 millions $", "Environ 5 millions $", "Environ 900 000 $", "Environ 50 millions $"], "L'exemplaire PSA 10 de Logan Paul s'est vendu 16 492 000 $, un record mondial.", "https://www.guinnessworldrecords.com/news/2026/2/logan-pauls-rare-pokemon-card-becomes-most-expensive-ever-sold-in-record-setting-auction", "Guinness World Records"], ["Aux États-Unis, la carte Mew Antique était offerte avec…", ["Un billet pour le film Pokémon 2000", "Le jeu Pokémon Jaune", "Un menu de fast-food", "Un abonnement à un magazine"], "Elle était donnée avec un billet pour le film Pokémon 2000, seulement la première semaine.", "https://animenewsnetwork.com/news/2000-06-21/pokemon-the-movie-2000-cards", "Anime News Network"], ["Imakuni?, qu'on voit sur plusieurs cartes, c'est en vrai…", ["Un vrai membre de l'équipe qui crée les cartes", "Un personnage du dessin animé", "Le créateur de Pokémon", "Un champion du monde"], "C'est Tomoaki Imakuni, membre de Creatures, la société qui crée les cartes. Il chante aussi et a dessiné des cartes.", "https://bulbapedia.bulbagarden.net/wiki/Tomoaki_Imakuni", "Bulbapedia"], ["Le créateur de Pokémon s'appelle…", ["Satoshi Tajiri", "Shigeru Miyamoto", "Ken Sugimori", "Hideo Kojima"], "Satoshi Tajiri a fondé Game Freak, le studio qui a créé les jeux Pokémon.", "https://en.wikipedia.org/wiki/Satoshi_Tajiri", "Wikipédia"], ["Pokémon vient d'une passion d'enfance de Satoshi Tajiri. Laquelle ?", ["Attraper des insectes", "La pêche", "Les cartes à jouer", "Les dinosaures"], "Enfant, il collectionnait les insectes : ses camarades le surnommaient « Dr Insecte ».", "https://en.wikipedia.org/wiki/Satoshi_Tajiri", "Wikipédia"], ["En japonais, Sacha s'appelle Satoshi, comme le créateur de Pokémon. Son rival Régis, lui, s'appelle…", ["Shigeru, comme Shigeru Miyamoto", "Hideo", "Takeshi", "Kenji"], "Le rival porte le prénom de Shigeru Miyamoto, le créateur de Mario, que Tajiri voyait comme un mentor.", "https://en.wikipedia.org/wiki/Ash_Ketchum", "Wikipédia"], ["Le premier épisode du dessin animé Pokémon est passé au Japon en…", ["Avril 1997", "Février 1996", "Décembre 1998", "Janvier 1999"], "Le premier épisode, « Pikachu, je te choisis ! », est passé le 1er avril 1997 sur TV Tokyo.", "https://en.wikipedia.org/wiki/Pok%C3%A9mon,_I_Choose_You!", "Wikipédia"], ["L'épisode « Dennō Senshi Porygon » n'a plus jamais été diffusé. Pourquoi ?", ["Ses flashs ont fait faire des malaises à des centaines d'enfants", "Il dévoilait un Pokémon secret", "Il était jugé trop violent", "Sa bande-son a été perdue"], "Diffusé une seule fois le 16 décembre 1997, il a envoyé plus de 600 enfants à l'hôpital. Le dessin animé s'est arrêté quatre mois.", "https://en.wikipedia.org/wiki/Denn%C5%8D_Senshi_Porygon", "Wikipédia"], ["Mew est dans les premiers jeux Pokémon parce que…", ["Un programmeur l'a ajouté en secret à la fin", "Il était prévu dès le début", "Nintendo l'a demandé", "Il est arrivé par une mise à jour"], "Shigeki Morimoto l'a glissé dans la place libérée à la fin du développement, sans que Nintendo le sache.", "https://www.gamespot.com/articles/how-mew-saved-pokemon/1100-6490812/", "GameSpot"], ["D'où vient le « Pika » de Pikachu ?", ["Le bruit d'une étincelle en japonais", "Un petit animal, le pika", "Le nom de sa créatrice", "Un éternuement"], "« Pika » évoque un éclair ou une étincelle. Sa créatrice Atsuko Nishida dit que la ressemblance avec l'animal pika est un hasard.", "https://soranews24.com/2018/05/03/shocking-news-star-pokemon-pikachus-design-isnt-based-on-a-mouse/", "SoraNews24"], ["Pikachu a été dessiné pour la première fois par…", ["Atsuko Nishida", "Ken Sugimori", "Satoshi Tajiri", "Mitsuhiro Arita"], "Atsuko Nishida, de Game Freak, a dessiné Pikachu. Elle ne voulait pas en faire une souris au départ.", "https://soranews24.com/2018/05/03/shocking-news-star-pokemon-pikachus-design-isnt-based-on-a-mouse/", "SoraNews24"], ["Le Set de base anglais de 1999 compte combien de cartes ?", ["102", "151", "64", "130"], "102 cartes : 69 Pokémon, 26 Dresseurs et 7 Énergies.", "https://en.wikipedia.org/wiki/Base_Set_(Pok%C3%A9mon)", "Wikipédia"], ["Pokémon GO est sorti en…", ["2016", "2014", "2018", "2012"], "Sorti en juillet 2016, c'est l'appli la plus téléchargée sur iPhone en une première semaine.", "https://www.guinnessworldrecords.com/world-records/437197-most-downloaded-iphone-app-in-its-first-week", "Guinness World Records"], ["D'après la plupart des estimations, la franchise qui a rapporté le plus d'argent au monde, c'est…", ["Pokémon", "Star Wars", "Mickey Mouse", "Hello Kitty"], "Pokémon est en tête de la plupart des classements, surtout grâce aux produits dérivés, même si les chiffres varient selon les sources.", "https://www.gamesradar.com/games/pokemon/pokemons-myth-like-status-as-the-worlds-highest-grossing-media-franchise-thrown-into-question-as-wiki-editor-says-it-may-have-been-surpassed-and-we-just-dont-know-it", "GamesRadar+"]];
+  // Image des anecdotes (15/12/2026, Jérémie : « le mieux c'est de varier ») : ses 4 choix + 6 dessins faits pour (dont la main sur l'épaule), à tour de rôle
+  const ANEC_IMG = ['chat-monocle', 'carlin-livre', 'hibou-savant', 'singe-detective', 'raton-prof', 'chat-calcule', 'shiba-epaule', 'pingouin-loupe', 'hamster-historien', 'hibou-epaule'], anecImg = i => ANEC_IMG[(i || 0) % ANEC_IMG.length];
+  // dans une partie, les anecdotes qui se suivent changent d'image
+  const anecImgQ = () => { const premiere = P.qs.find(x => x.t === 'anec'); return anecImg((premiere ? premiere.a : 0) + P.qs.slice(0, P.i).filter(x => x.t === 'anec').length); };
   function qAnec(i, r) {
     const a = ANEC[i]; if (!a) return null;
     return { t: 'anec', a: i, cartes: [], txt: F(a[0]), opts: choix(F(a[1][0]), a[1].slice(1).map(x => F(x)), r), x: 1 };
@@ -67,10 +71,13 @@
     const autres = [];
     for (const x of melange(proches, r)) { const n = setName(x.st); if (!vus.has(n)) { vus.add(n); autres.push(n); } if (autres.length === 3) break; }
     if (autres.length < 3) return null;
-    return { t: 'set', cartes: [c], txt: F('De quel set vient cette carte ?'), opts: choix(bon, autres, r), x: 1, info: infoCarte(c) };
+    return { t: 'set', cartes: [c], txt: F('De quel set vient cette carte ?'), opts: choix(bon, autres, r), cache: true, x: 1, info: infoCarte(c) };
   }
+  // 15/12/2026 (Jérémie, capture Scarabrute) : sur les cartes Pokémon de l'époque EX (2003 à mi-2007, Japon compris), le nom de
+  // l'illustrateur est écrit juste sous l'image et pas en bas de la carte : la bande ne le cache pas, ces cartes sont écartées
+  const illSousImage = c => { if (!PKM || !c.set) return false; const d = Date.parse(c.set.date); return d >= Date.UTC(2002, 10, 1) && d < Date.UTC(2007, 6, 1); };
   function qIll(c, r) {
-    const bon = ill(c); if (!bon) return null;
+    const bon = ill(c); if (!bon || illSousImage(c)) return null;
     const P = pool(), vus = new Set([bon]), autres = [];
     const dans = [...(P.ills.get(c.s) || [])].map(i => DB.ills[i]);
     const ailleurs = DB.sets.map((st, si) => si).filter(si => P.ills.has(si)).sort((a, b) => Math.abs(Date.parse(DB.sets[a].date) - Date.parse(c.set.date)) - Math.abs(Date.parse(DB.sets[b].date) - Date.parse(c.set.date))).slice(0, 6)
@@ -95,6 +102,51 @@
     if (autres.length < 3) return null;
     return { t: 'num', cartes: [c], txt: F('Quel est le numéro de cette carte ?'), opts: choix(numTxt(c), autres, r), cache: true, x: 2, info: infoCarte(c) };
   }
+  // Promos : à quelle occasion la carte a été distribuée (13/12/2026, idée de Jérémie, « genre Psyduck Munch »).
+  // L'occasion vient de la base (champ ev, 2 483 promos Pokémon) ; les 3 autres choix sont pris parmi les occasions de la
+  // même époque (± 4 ans), sans deux noms de la même famille (« Meiji Chocolate, June 2005 » / « … June 2004 »).
+  const TEINTES = new Map(); // clé de carte → promesse des 3 teintes de sa nébuleuse dans le quiz
+  let QH = null; // teintes affichées en ce moment (le fondu part d'elles)
+  function teintesDe(c) {
+    if (TEINTES.has(c.key)) return TEINTES.get(c.key);
+    const m = /src="([^"]+)"/.exec(cimg(c, { big: true }));
+    const p = m && window.CallItAttente && CallItAttente.palette
+      ? CallItAttente.palette(SHARE_API + '/api/image?u=' + encodeURIComponent(m[1].replace(/&amp;/g, '&'))).then(l => (l && l.length ? l.slice(0, 3).map(o => o.h) : null)).catch(() => null)
+      : Promise.resolve(null);
+    TEINTES.set(c.key, p); return p;
+  }
+  // Pose les teintes ; pour un fondu, chaque teinte prend le plus court chemin sur le cercle des couleurs (350° → 10°, pas 350° → 10° à l'envers)
+  function poseTeintes(el, h, fondu) {
+    if (!h) return;
+    const v = h.map((x, k) => { if (!fondu || !QH) return x; let d = ((x - QH[k]) % 360 + 540) % 360 - 180; return QH[k] + d; });
+    if (fondu) { QH = v; void getComputedStyle(el).backgroundImage; } // lu avant le changement : le navigateur part bien des anciennes couleurs
+    v.forEach((x, k) => el.style.setProperty('--qh' + (k + 1), x));
+  }
+  let PROMOS = null;
+  const anEv = e => { const m = /\b(19[89]\d|20[0-3]\d)\b/.exec(e); return m ? +m[1] : 0; };
+  function promos() {
+    if (PROMOS && PROMOS.db === DB) return PROMOS;
+    const L = CARDS.filter(c => c.ev && !c.x && c.set && typeof imgOrder === 'function' && imgOrder(c, 'fr').length);
+    // Année de chaque occasion : celle écrite dans son nom, sinon l'année du set de ses cartes
+    const ans = new Map();
+    for (const c of CARDS) if (c.ev && !ans.get(c.ev)) ans.set(c.ev, anEv(c.ev) || +String((c.set && c.set.date) || '').slice(0, 4) || 0);
+    return (PROMOS = { db: DB, L, ans });
+  }
+  const famille = e => e.toLowerCase().replace(/\b(19|20)\d\d\b/g, '').split(/[ ,]+/).filter(Boolean).slice(0, 2).join(' ');
+  function qPromo(c, r) {
+    const P = promos(), an = P.ans.get(c.ev) || 0;
+    // Une fois sur trois, quand le nom de l'occasion donne l'année : « En quelle année… » (Jérémie : « parfois le lieu, parfois l'année »)
+    if (anEv(c.ev) && r() < 0.34) {
+      const a = anEv(c.ev), autres = melange([-3, -2, -1, 1, 2, 3].map(x => a + x).filter(x => x >= 1996 && x <= new Date().getFullYear()), r).slice(0, 3).map(String);
+      if (autres.length === 3) return { t: 'promo', cartes: [c], txt: F('En quelle année cette carte a-t-elle été distribuée ?'), opts: choix(String(a), autres, r), cache: true, x: 1, info: infoCarte(c) + ' ' + c.ev + '.' };
+    }
+    if (!an) return null;
+    const vus = new Set([famille(c.ev)]), autres = [];
+    const proches = [...P.ans].filter(([e, d]) => e !== c.ev && d && Math.abs(d - an) <= 3);
+    for (const [e] of melange(proches, r)) { const f = famille(e); if (!vus.has(f)) { vus.add(f); autres.push(e); } if (autres.length === 3) break; }
+    if (autres.length < 3) return null;
+    return { t: 'promo', cartes: [c], txt: F('À quelle occasion cette carte a-t-elle été distribuée ?'), opts: choix(c.ev, autres, r), x: 1, info: infoCarte(c) };
+  }
   function qCote(a, b) {
     const pa = price(a), pb = price(b);
     if (!(pa >= 2 && pb >= 2) || Math.max(pa, pb) / Math.min(pa, pb) < 1.5) return null;
@@ -103,23 +155,34 @@
   }
   // Caméos (Pokémon) : un Pokémon dessiné sur la carte sans en être le sujet (liste RotomAmiti, déjà dans la Recherche)
   let INV = null;
+  // Plusieurs tournures (12/12/2026, Jérémie : « fais des synonymes ») ; jamais « se cache » : la liste ne dit pas si le Pokémon est caché
+  const QCAM = [['Quel autre Pokémon apparaît sur cette carte ?', 'Quel Pokémon s’est glissé sur cette carte ?', 'Qui d’autre fait une apparition sur cette carte ?'],
+    ['Quels autres Pokémon apparaissent sur cette carte ?', 'Quels Pokémon se sont glissés sur cette carte ?', 'Qui d’autre fait une apparition sur cette carte ?']];
+  // La table des espèces écrit parfois « Farfurex de Hisui V », « Terapagos-ex » : on garde le nom seul
+  const sansForme = n => (n || '').replace(/[- ](ex|gx|v|vmax|vstar)$/i, '');
   function qCameo(key, r) {
     const c = BYKEY.get(key); if (!c || !CAMEOS) return null;
     if (!INV || INV.src !== CAMEOS) { INV = { src: CAMEOS, m: new Map() }; for (const [dex, ks] of Object.entries(CAMEOS.d)) for (const k of ks) (INV.m.get(k) || INV.m.set(k, new Set()).get(k)).add(+dex); }
     const dexs = [...(INV.m.get(key) || [])]; if (!dexs.length) return null;
-    const bonDex = dexs[Math.floor(r() * dexs.length)], bon = speciesName(bonDex); if (!bon) return null;
+    const bonDex = dexs[Math.floor(r() * dexs.length)], bon = sansForme(speciesName(bonDex)); if (!bon) return null;
     const exclus = new Set([...dexs, +c.dex]), autres = [], vus = new Set([bon]);
     const tous = Object.keys(DB.species).map(Number).filter(d => d > 0 && !exclus.has(d));
-    for (const d of melange(tous, r)) { const n = speciesName(d); if (n && !vus.has(n)) { vus.add(n); autres.push(n); } if (autres.length === 3) break; }
-    return { t: 'cameo', dex: bonDex, cartes: [c], txt: F('Quel Pokémon se cache aussi sur cette carte ?'), opts: choix(bon, autres, r), x: 1,
+    for (const d of melange(tous, r)) { const n = sansForme(speciesName(d)); if (n && !vus.has(n)) { vus.add(n); autres.push(n); } if (autres.length === 3) break; }
+    return { t: 'cameo', dex: bonDex, cartes: [c], txt: F(QCAM[dexs.length > 1 ? 1 : 0][Math.floor(r() * 3)]), opts: choix(bon, autres, r), x: 1,
       info: F('{0} apparaît sur {1}, {2}.', bon, cardName(c), setName(c.set)) };
   }
 
   // ---------- Tirage d'une partie ----------
-  const THEMES = () => [['tout', 'Tout'], ['set', 'Sets'], ['ill', 'Illustrateurs'], ['cote', 'Cotes'], ['annee', 'Années'], ...(PKM ? [['cameo', 'Caméos'], ['anec', 'Anecdotes']] : []), ['num', 'Numéros']];
+  const THEMES = () => [['tout', 'Tout'], ['set', 'Sets'], ['ill', 'Illustrateurs'], ['cote', 'Cotes'], ['annee', 'Années'], ...(PKM ? [['cameo', 'Caméos'], ['promo', 'Promos'], ['anec', 'Anecdotes']] : []), ['num', 'Numéros']];
   function plan(theme, unSet) {
     // Un seul set choisi : « de quel set » et « quelle année » n'ont plus de sens
     if (unSet && (theme === 'tout' || theme === 'set' || theme === 'annee')) return PKM ? ['ill', 'ill', 'ill', 'cote', 'cote', 'cote', 'cameo', 'num', 'num', 'anec'] : ['ill', 'ill', 'ill', 'ill', 'cote', 'cote', 'cote', 'cote', 'num', 'num'];
+    // Niveaux de connaissance : un thème par niveau (caméos et anecdotes glissés pour Pokémon)
+    if (theme === 'niv1') return ['annee', 'annee', 'annee', 'annee', 'annee', 'cote', 'cote', 'cote', 'cote', 'cote'];
+    if (theme === 'niv2') return PKM ? ['set', 'set', 'set', 'set', 'set', 'set', 'set', 'set', 'cameo', 'anec'] : Array(N_Q).fill('set');
+    if (theme === 'niv3') return PKM ? ['ill', 'ill', 'ill', 'ill', 'ill', 'ill', 'ill', 'ill', 'cameo', 'anec'] : Array(N_Q).fill('ill');
+    if (theme === 'niv4') return PKM ? ['set', 'set', 'set', 'ill', 'ill', 'ill', 'annee', 'promo', 'cote', 'cote'] : ['set', 'set', 'set', 'ill', 'ill', 'ill', 'annee', 'annee', 'cote', 'cote'];
+    if (theme === 'niv5') return Array(N_Q).fill('num');
     if (theme !== 'tout') return Array(N_Q).fill(theme);
     return PKM ? ['set', 'set', 'ill', 'ill', 'cote', 'cote', 'annee', 'cameo', 'num', 'anec'] : ['set', 'set', 'set', 'ill', 'ill', 'cote', 'cote', 'cote', 'annee', 'num'];
   }
@@ -133,12 +196,14 @@
     const cheres = plusPetits(L.filter(c => price(c) >= 2), seed + '|cote', 120);
     const chere = () => { while (cheres.length) { const c = cheres.shift(); if (!pris.has(c.key)) return c; } return null; };
     const anecs = PKM ? melange(ANEC.map((_, i) => i), rng(seed + '|anec')) : [];
+    const promosT = PKM && types.includes('promo') ? plusPetits(cartes ? (k => promos().L.filter(c => k.has(c.key)))(new Set(cartes.map(c => c.key))) : promos().L, seed + '|promo', 40) : [];
     const camKeys = PKM && CAMEOS ? plusPetits([...new Set(Object.values(CAMEOS.d).flat())].filter(k => { const c = BYKEY.get(k); return c && (!cartes || cartes.includes(c)); }), seed + '|cam', 40, k => k) : [];
     for (const t of types) {
       let q = null, essais = 0;
       while (!q && essais++ < 30) {
         if (t === 'cameo') { const k = camKeys.shift(); if (!k) break; if (!pris.has(k)) q = qCameo(k, rng(seed + '|' + k)); continue; }
         if (t === 'cote') { const a = chere(), b = chere(); if (!a || !b) break; q = qCote(a, b); continue; }
+        if (t === 'promo') { const c = promosT.shift(); if (!c) break; if (!pris.has(c.key)) q = qPromo(c, rng(seed + '|promo|' + c.key)); continue; }
         if (t === 'anec') { if (!anecs.length) break; const i = anecs.shift(); q = qAnec(i, rng(seed + '|anec|' + i)); continue; }
         const c = suivante(); if (!c) break;
         const rq = rng(seed + '|' + t + '|' + c.key);
@@ -166,10 +231,20 @@
     const si = L.find(i => DB.sets[i].id === id);
     return si != null ? si : (L.length ? L[0] : -1);
   }
-  function demarrer(mode) {
+  function demarrer(mode, niv) {
     if (mode === 'defi' && defiDuJour()) { draw(); return; }
     const go = () => {
       let cartes = null;
+      if (mode === 'niv') {
+        const seed = 'n|' + niv + '|' + Date.now() + '|' + Math.random();
+        const qs = tirer(seed, 'niv' + niv, niv === 4 ? cartesAnciennes() : null, false);
+        if (qs.length < N_Q) { toast(F('Pas assez de cartes pour ce niveau.')); return; }
+        P = { mode, niv, jeu: GAME, qs, i: 0, rep: [], t0: 0, fini: false, choisi: -1, sel: -1 };
+        P.ticket = me ? apiQuiz('debut', { jeu: GAME, niv }).catch(() => null) : null;
+        precharger(0);
+        if (window.CallItEtape) CallItEtape('quiz/niveau' + niv + '/' + GAME);
+        entree(); return;
+      }
       if (mode !== 'defi' && reglages.cartes === 'collection') {
         const ks = new Set(collection.map(it => it.key)); cartes = CARDS.filter(c => ks.has(c.key) && !c.x);
         if (cartes.length < 12) { toast(F('Il faut au moins 12 cartes de ce jeu dans ta collection.')); return; }
@@ -180,24 +255,33 @@
       const qs = tirer(seed, mode === 'defi' ? 'tout' : reglages.theme, cartes, si >= 0);
       if (qs.length < 3) { toast(F('Pas assez de cartes pour ce thème.')); return; }
       P = { mode, jeu: GAME, qs, i: 0, rep: [], t0: 0, fini: false, choisi: -1, sel: -1 };
+      if (mode === 'defi') P.ticket = me ? apiQuiz('debut', { jeu: GAME, niv: 0 }).catch(() => null) : null;
       precharger(0);
       if (window.CallItEtape) CallItEtape('quiz/' + mode + '/' + GAME);
-      draw();
+      entree();
     };
     if (PKM && !CAMEOS) loadCameos().then(go); else go();
+  }
+  // Début de partie : haut de page, fond sombre posé tout de suite, seuls la question, la carte et les réponses glissent
+  function entree() {
+    window.scrollTo(0, 0); draw(); if (calme()) return;
+    app.classList.remove('qz-in'); void app.offsetWidth; app.classList.add('qz-in'); setTimeout(() => app.classList.remove('qz-in'), 450);
   }
   // Images de la question et de la suivante chargées d'avance : le chrono ne part qu'une fois la carte affichée
   function precharger(i) {
     for (const q of P.qs.slice(i, i + 2)) for (const c of q.cartes) {
       const m = /src="([^"]+)"/.exec(cimg(c, { big: true })); if (m) { const im = new Image(); im.src = m[1].replace(/&amp;/g, '&'); }
     }
+    // Couleurs de la nébuleuse des questions suivantes lues d'avance : le fondu part tout de suite
+    for (const q of P.qs.slice(i, i + 2)) { const c = q.cartes && q.cartes[0]; if (c && q.t !== 'cote') teintesDe(c); }
   }
   // Pas de chrono (Jérémie, 06/12 : « ça met trop de stress ») : on note seulement le temps mis, pour départager les égalités
   function lancerChrono() { P.t0 = performance.now(); P.choisi = -1; P.sel = -1; }
   // Toucher une réponse la choisit ; « Valider » la confirme (un toucher seul validait sans le vouloir)
   function choisir(k) {
     if (!P || P.fini || P.choisi !== -1 || !P.t0 || performance.now() - (P.vu || 0) < 350) return;
-    P.sel = P.sel === k ? -1 : k; redraw();
+    // 13/12/2026 (revue des écrans) : un seul toucher pour répondre, comme dans les quiz modernes ; le temps compte dès l'affichage
+    P.sel = k; repondre(k);
   }
   function repondre(k) {
     if (!P || P.fini || P.choisi !== -1 || !P.t0 || k < 0) return;
@@ -205,7 +289,13 @@
     const pts = ok ? 100 * q.x : 0;
     P.choisi = k; P.repondu = performance.now(); P.rep.push({ ok, ms, pts });
     P.mot = petitMot(ok);
+    const avant = P.rep.slice(0, -1).reduce((a, r) => a + r.pts, 0);
     redraw();
+    if (!ici()) return;
+    const sc = app.querySelector('.qz-score');
+    if (sc && pts && !calme()) { const t0 = performance.now(), fin = avant + pts; sc.classList.add('qz-score-on'); const pas = t => { const x = Math.min(1, (t - t0) / 600); sc.textContent = nb(Math.round(avant + pts * (1 - Math.pow(1 - x, 3)))); if (x < 1) requestAnimationFrame(pas); else { sc.textContent = nb(fin); sc.classList.remove('qz-score-on'); } }; sc.textContent = nb(avant); requestAnimationFrame(pas); }
+    const su = app.querySelector('[data-qz="suivante"]');
+    if (su) { const b = su.getBoundingClientRect(); if (b.bottom > innerHeight - 80) setTimeout(() => su.scrollIntoView({ behavior: calme() ? 'auto' : 'smooth', block: 'nearest' }), 250); }
   }
   // Petites phrases après chaque réponse : une dizaine par moment de la série (début, retour, 2, 3, 4 et plus ; même chose pour les ratées).
   // {0} = nombre d’affilée, {1} = nom du jeu, {2} = questions restantes.
@@ -216,7 +306,7 @@
     "On sent que t’as révisé.",
     "Échauffement réussi.",
     "Ça démarre fort.",
-    "Joli, on sent le collectionneur.",
+    "Joli, ça sent la collection bien rangée.",
     "Pas mal pour un début.",
     "Toi, tu connais tes classiques.",
     "Ça part bien, garde le rythme.",
@@ -225,7 +315,7 @@
     "okRetour": [
     "Voilà, c’est mieux.",
     "Ah, te revoilà.",
-    "Tu t’es réveillé.",
+    "Ah, le réveil a sonné.",
     "Ça va mieux comme ça.",
     "Le retour du boss.",
     "On respire.",
@@ -240,7 +330,7 @@
     "Tu dors avec tes classeurs ?",
     "Même pas besoin de la loupe.",
     "Tu connais ton sujet.",
-    "On sent l’habitué.",
+    "On sent l’habitude.",
     "Ça enchaîne.",
     "Rien ne t’arrête.",
     "Propre, comme une carte sous sleeve.",
@@ -259,7 +349,7 @@
     "Niveau gradé 10."
     ],
     "ok4": [
-    "Tu es tellement chaud que quand tu cliques sur une bonne réponse, ça me brûle.",
+    "Tu es tellement en feu que quand tu cliques sur une bonne réponse, ça me brûle.",
     "{0} d’affilée. Laisse un peu de cartes aux autres.",
     "{0} de suite. Je vais vérifier tes poches.",
     "Arrête, tu vas casser le quiz.",
@@ -294,14 +384,14 @@
     ],
     "koChute": [
     "Aïe.",
-    "Tu étais si bien parti…",
+    "C’était si bien parti…",
     "Même un PSA 1 a ses fans.",
     "Celle-là n’était pas dans ton classeur.",
-    "Ça arrive aux meilleurs.",
+    "Ça arrive même aux légendes.",
     "Petite rayure sur le score.",
     "La série s’arrête là.",
     "Celle-là, tu ne l’as pas vue venir.",
-    "Un peu trop confiant ?",
+    "Un peu trop de confiance ?",
     "On dira que c’était un test."
     ],
     "ko2": [
@@ -317,7 +407,7 @@
     "Respire, ça va revenir."
     ],
     "ko3": [
-    "T’es sûr que tu y connais quelque chose à {1} ?",
+    "Tu y connais vraiment quelque chose à {1} ?",
     "On va dire que tu fais exprès.",
     "{0} d’affilée. Tu joues les yeux fermés ?",
     "Tu as prêté ton téléphone à ton petit frère ?",
@@ -343,11 +433,13 @@
     ]
     };
   // Réactions dessinées pour CallIt! (pixel art, reactions-quiz/), une liste par moment de la série.
-  const REACTIONS = {"okDebut": ["chat-cool", "chat-vibe", "chat-poli", "renard-clin", "canard-costume", "hamster-lunettes"], "okRetour": ["beagle-ouf", "chat-tempe", "hibou-reveil", "mouton-ouf", "tortue-victoire", "poussin-phenix"], "ok2": ["chat-bongo", "capybara-stonks", "corgi-diplome", "chat-hacker", "loutre-jongle"], "ok3": ["chien-fier", "shiba-regard", "singe-detective", "chevre-couronne", "chat-monocle", "bouledogue-cool"], "ok4": ["lion-en-feu", "shiba-muscle", "chat-cerveau-galaxie", "chat-yeux-laser", "ours-surf", "hamster-fusee"], "perfect": ["carte-qui-transpire", "chien-deux-boutons", "chien-panik", "suricate-apnee", "souris-funambule", "lapin-ongles"], "koDebut": ["chat-tout-va-bien", "chat-huh", "pigeon-perdu", "paresseux-banane", "chien-reveil", "chat-canape"], "koChute": ["hamster-choque", "singe-gene", "chat-verre", "phoque-facepalm", "canard-glisse", "chien-glace"], "ko2": ["chat-pleure-pouce", "shiba-triste", "chiot-couverture", "lama-blase", "grenouille-pluie", "panda-cache"], "ko3": ["chat-calcule", "chat-choque", "chat-salade", "raton-poubelle", "poisson-vide", "carlin-livre", "hamster-aide"], "fin": ["chevre-couronne"]};
+  const REACTIONS = {"okDebut": ["chat-cool", "chat-vibe", "chat-poli", "renard-clin", "canard-costume", "hamster-lunettes"], "okRetour": ["beagle-ouf", "chat-tempe", "hibou-reveil", "mouton-ouf", "tortue-victoire", "poussin-phenix"], "ok2": ["chat-bongo", "capybara-stonks", "corgi-diplome", "chat-hacker", "loutre-jongle"], "ok3": ["chien-fier", "shiba-regard", "singe-detective", "chevre-couronne", "chat-monocle", "bouledogue-cool"], "ok4": ["lion-en-feu", "shiba-muscle", "chat-cerveau-galaxie", "chat-yeux-laser", "ours-surf", "hamster-fusee"], "perfect": ["carte-qui-transpire", "chien-deux-boutons", "chien-panik", "suricate-apnee", "souris-funambule", "lapin-ongles"], "koDebut": ["raton-console", "chat-tout-va-bien", "chat-huh", "pigeon-perdu", "paresseux-banane", "chien-reveil", "chat-canape"], "koChute": ["hamster-choque", "singe-gene", "chat-verre", "phoque-facepalm", "canard-glisse", "chien-glace"], "ko2": ["chat-pleure-pouce", "raton-console", "shiba-triste", "chiot-couverture", "lama-blase", "grenouille-pluie", "panda-cache"], "ko3": ["chat-calcule", "chat-choque", "chat-salade", "raton-poubelle", "poisson-vide", "carlin-livre", "hamster-aide"], "fin": ["chevre-couronne"]};
   function reaction(k, premiere) {
     const L = REACTIONS[k] || []; if (!L.length) return '';
     P.vus = P.vus || [];
-    const libres = L.filter(n => !P.vus.includes(n)), choix = libres.length ? libres : L;
+    // jamais la même image que celle de l'anecdote affichée juste au-dessus
+    const q = P.qs[P.i], deja = q && q.t === 'anec' ? anecImgQ() : '';
+    const libres = L.filter(n => !P.vus.includes(n) && n !== deja), choix = libres.length ? libres : L.filter(n => n !== deja).length ? L.filter(n => n !== deja) : L;
     const n = premiere && libres.includes(L[0]) ? L[0] : choix[Math.floor(Math.random() * choix.length)];
     P.vus.push(n);
     return n;
@@ -373,7 +465,25 @@
   function suivante() {
     if (!P || P.choisi === -1 || performance.now() - (P.repondu || 0) < 400) return;
     if (P.i + 1 >= P.qs.length) return finir();
-    P.i++; P.t0 = 0; P.choisi = -1; P.sel = -1; precharger(P.i + 1); if (ici()) { draw(); window.scrollTo(0, 0); }
+    // 13/12/2026 (Jérémie : « pas fluide ») : on remonte d'abord en douceur, puis la nouvelle carte et les réponses glissent ;
+    // le fond (nébuleuse) reste en place et change de couleur en fondu
+    // 13/12/2026 (Jérémie : « tourner la carte et l'autre apparaît ») : la carte tourne d'un quart de tour, la suivante finit le tour
+    const go = () => { P.i++; P.t0 = 0; P.choisi = -1; P.sel = -1; precharger(P.i + 1); if (ici()) { draw(); if (!calme()) { app.classList.remove('qz-in'); void app.offsetWidth; app.classList.add('qz-in', 'qz-flip'); setTimeout(() => app.classList.remove('qz-in', 'qz-flip'), 520); } } };
+    if (P.passe) return; P.passe = true;
+    const fin = () => {
+      const cd = app.querySelector('.qz-q .qz-cadre');
+      if (!cd || calme() || !cd.animate) { P.passe = false; go(); return; }
+      // 14/12/2026 (« fallait faire la transition entre deux questions ») : un seul tour de carte continu, en perspective : elle
+      // accélère jusqu'à se présenter par la tranche, la question suivante est dessinée à ce moment-là (invisible), puis la
+      // nouvelle carte finit le tour à la même vitesse et ralentit ; seuls les textes passent en fondu
+      app.querySelectorAll('.qz-q .qz-tete, .qz-q .qz-bas').forEach(e => e.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(-14px)' }], { duration: 230, easing: 'ease-in', fill: 'forwards' }));
+      const a = cd.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(90deg)' }], { duration: 250, easing: 'cubic-bezier(.55, 0, 1, .45)', fill: 'forwards' });
+      a.onfinish = () => { P.passe = false; go(); };
+    };
+    if (window.scrollY > 4 && !calme()) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const t0 = performance.now(), att = () => (window.scrollY <= 2 || performance.now() - t0 > 600 ? fin() : requestAnimationFrame(att)); requestAnimationFrame(att);
+    } else { window.scrollTo(0, 0); fin(); }
   }
   function finir() {
     P.fini = true;
@@ -381,6 +491,7 @@
     P.res = { jour: jourUTC(), score, bonnes, n: P.qs.length, ms, rep: P.rep.map(r => (r.ok ? 1 : 0)),
       recap: P.qs.map((q, i) => ({ k: (q.t === 'cote' ? q.opts.slice().sort((x, y) => y.ok - x.ok).map(o => o.c) : q.cartes).map(c => c.key), b: q.opts.find(o => o.ok).l, t: q.t, dex: q.dex, a: q.a, ok: P.rep[i] ? P.rep[i].ok : false, ms: P.rep[i] ? P.rep[i].ms : 0 })) };
     if (P.mode === 'defi') { const D = defis(); D[P.jeu] = P.res; save('quizDefi', D); envoyer(P.res); }
+    if (P.mode === 'defi' || P.mode === 'niv') finNiveau();
     if (ici()) { draw(); window.scrollTo(0, 0); }
   }
 
@@ -425,7 +536,9 @@
     const a = ANEC[i]; if (!a) return '';
     return `<div class="qz-fiche"><p class="qz-anec-info">${esc(F(a[2]))}</p><a href="${esc(a[3])}" target="_blank" rel="noopener"><span class="k">${esc(F('Source'))}</span><span class="v">${esc(a[4])}</span>${CHEV}</a></div>`;
   }
-  function liens(cartes, t, dex, a) {
+  // court (13/12/2026, Jérémie : « ça semble un peu hors sujet ») : sous la réponse, seulement la ligne liée à la question ;
+  // le récapitulatif de fin garde tout le bloc
+  function liens(cartes, t, dex, a, court) {
     if (t === 'anec') return liensAnec(a);
     // Un petit bloc rangé (libellé à gauche, valeur à droite) : chaque ligne mène à sa page
     const L = [];
@@ -436,6 +549,12 @@
       if (ill(c)) L.push([artistHref(ill(c)), F('Illustrateur'), ill(c)]);
       if (c.set) L.push([`#/recherche?set=${c.s}`, F('Set'), setName(c.set) + (annee(c) ? ' (' + annee(c) + ')' : '')]);
       if (t === 'cameo' && dex) L.push([`#/recherche?cameo=${dex}`, F('Caméos'), speciesName(dex)]);
+      // Promo : l'occasion d'abord (c'est la réponse), l'illustrateur ne sert à rien ici
+      if (t === 'promo' && c.ev) { L.splice(1, ill(c) ? 1 : 0, [`#/recherche?q=${encodeURIComponent(c.ev)}`, F('Occasion'), c.ev]); }
+    }
+    if (court && t !== 'cote') {
+      const garde = { set: F('Set'), ill: F('Illustrateur'), cameo: F('Caméos'), promo: F('Occasion') }[t] || F('Carte');
+      const l = L.find(x => x[1] === garde) || L[0]; L.length = 0; if (l) L.push(l);
     }
     return `<div class="qz-fiche">${L.map(([h, k, v]) => `<a href="${h}"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span>${CHEV}</a>`).join('')}</div>`;
   }
@@ -443,16 +562,143 @@
   // ---------- Écrans ----------
   const ici = () => parseHash().parts[0] === 'quiz';
   const redraw = () => { if (ici()) draw(); };
+  const calme = () => (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || (typeof calmMotion === 'function' && calmMotion());
   const avant = () => { const ms = Date.parse(jourUTC() + 'T00:00:00Z') + 86400000 - Date.now(); const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000); return F('{0} h {1}', h, String(m).padStart(2, '0')); };
   const entete = (titre, act) => `<div class="top">${act || backBtn('#/')}<h1 class="title">${esc(titre)}</h1></div>`;
 
+
+  // ---------- Niveaux de connaissance (13/12/2026, demande de Jérémie) ----------
+  // 5 niveaux par jeu, du plus simple au plus dur. 7 bonnes sur 10 = niveau validé (1 étoile) et le suivant s'ouvre ;
+  // 9 = 2 étoiles, 10 = 3. Avec un compte, chaque étoile gagnée la 1re fois rapporte 2 × n° du niveau en points de grader
+  // (cloudflare/points.js, routes /api/quiz/*, 250 points au plus en tout). Sans compte, les étoiles restent sur l'appareil.
+  const NIV = [['Les bases', 'Années et cotes'], ['Les sets', 'De quel set vient la carte'], ['Les illustrateurs', 'Qui a dessiné la carte'], ['Les anciennes cartes', 'Les cartes les plus anciennes du jeu'], ['Les numéros', 'Numéro dans le set']];
+  const etoilesDe = b => (b >= 10 ? 3 : b >= 9 ? 2 : b >= 7 ? 1 : 0);
+  const etoiles = n => [0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}">★</i>`).join('');
+  const CADENAS = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  let NQ = null, nqCharge = '', nivChoisi = null; // NQ : { jeu, etoiles, quiz, max } (serveur si compte, sinon appareil)
+  const nivLocaux = () => load('quizNiveaux', {});
+  function niveaux() {
+    if (me && NQ && NQ.jeu === GAME) return NQ;
+    return { jeu: GAME, etoiles: (nivLocaux()[GAME] || [0, 0, 0, 0, 0]).slice(0, 5), local: true };
+  }
+  const ouvert = (et, n) => n === 1 || (et[n - 2] || 0) > 0;
+  function nivCourant(et) {
+    if (nivChoisi && ouvert(et, nivChoisi)) return nivChoisi;
+    for (let n = 1; n <= 5; n++) if (ouvert(et, n) && !et[n - 1]) return n;
+    for (let n = 1; n <= 5; n++) if (et[n - 1] < 3) return n;
+    return 5;
+  }
+  async function apiQuiz(chemin, corps) {
+    const j = typeof jetonCompte === 'function' ? await jetonCompte() : null; if (!j) return null;
+    const r = await fetch(SHARE_API + '/api/quiz/' + chemin, corps ? { method: 'POST', headers: { authorization: 'Bearer ' + j, 'content-type': 'application/json' }, body: JSON.stringify(corps) } : { headers: { authorization: 'Bearer ' + j }, cache: 'no-store' });
+    return r.ok ? r.json() : null;
+  }
+  function chargerNiveaux(force) {
+    if (!me) return; const k = GAME + '|' + me.id;
+    if (!force && nqCharge === k) return; nqCharge = k;
+    apiQuiz('moi?jeu=' + GAME).then(o => { if (o && o.etoiles) { NQ = { jeu: GAME, ...o }; if (ici() && !P) draw(); } }).catch(() => {});
+  }
+  // Cartes du niveau 4 : celles d'avant 2010 s'il y en a assez, sinon le tiers le plus ancien du jeu
+  function cartesAnciennes() {
+    const L = pool().cartes, v = L.filter(c => (c.set.date || '9') < '2010');
+    if (v.length >= 150) return v;
+    return L.slice().sort((x, y) => (x.set.date || '').localeCompare(y.set.date || '')).slice(0, Math.max(40, Math.round(L.length / 3)));
+  }
+  function blocNiveaux() {
+    chargerNiveaux();
+    const N = niveaux(), et = N.etoiles, cur = nivCourant(et), tot = et.reduce((x, y) => x + y, 0);
+    const pas = NIV.map((_, i) => { const n = i + 1, e = et[i] || 0, ok = ouvert(et, n), cls = (e > 0 ? 'fait' : ok ? 'libre' : 'ferme') + (n === cur ? ' ici' : '');
+      return `<button type="button" class="qz-nv ${cls}" ${ok ? `data-qz="nivsel" data-n="${n}"` : 'disabled'} aria-label="${esc(F('Niveau {0}', n) + ' · ' + F(NIV[i][0]))}" aria-pressed="${n === cur}"><span class="r">${ok ? n : CADENAS}</span><span class="e">${e > 0 ? etoiles(e) : n === cur ? esc(F('À jouer')) : '&nbsp;'}</span></button>`; }).join('');
+    const pts = !me
+      ? `<div class="qz-nv-pts"><span class="small">${esc(F('Connecte-toi pour gagner des points de grader.'))}</span><button class="btn small" data-qz="compte">${esc(F('Me connecter'))}</button></div>`
+      : N.local ? '' : `<div class="qz-nv-pts">${typeof badgeRang === 'function' && typeof MESP !== 'undefined' && MESP ? `<span class="b">${badgeRang(MESP.rang, 34, true)}</span>` : ''}<span class="small">${esc(N.quiz >= N.max ? F('Le quiz t’a rapporté ses {0} points de grader.', N.max) : F('{0} points de grader gagnés au quiz', N.quiz || 0))}</span><a class="small" href="#/analyses">${esc(F('Mon rang'))}</a></div>`;
+    if (me && typeof mespCharger === 'function') mespCharger();
+    return `<div class="panel qz-bloc"><div class="qz-nv-tete"><h2 class="h2">${esc(F('Mes niveaux'))}</h2><span class="small">${esc(F('{0} étoiles sur 15', tot))}</span></div>
+      <div class="qz-nvs">${pas}</div>
+      <div class="qz-nv-info"><b>${esc(F('Niveau {0}', cur) + ' · ' + F(NIV[cur - 1][0]))}</b><span class="small">${esc(F(NIV[cur - 1][1]))}</span></div>
+      <div class="qz-ligne-btn"><button class="btn${defiDuJour() ? ' primary' : ''}" data-qz="niv" data-n="${cur}">${esc(F('Jouer le niveau {0}', cur))}</button><span class="small">${esc(me ? F('7 sur 10 pour passer, +{0} points de grader par étoile.', 2 * cur) : F('7 sur 10 pour passer au niveau suivant.'))}</span></div>
+      ${pts}</div>`;
+  }
+  // Fin d'une partie de niveau ou du défi : étoiles gardées sur l'appareil sans compte, points demandés au serveur avec
+  function finNiveau() {
+    const bonnes = P.res.bonnes;
+    if (P.mode === 'niv') {
+      const L = nivLocaux(), et = (L[P.jeu] || [0, 0, 0, 0, 0]).slice(0, 5);
+      P.avant = (niveaux().etoiles[P.niv - 1]) || 0;
+      et[P.niv - 1] = Math.max(et[P.niv - 1] || 0, etoilesDe(bonnes)); L[P.jeu] = et; save('quizNiveaux', L);
+      P.apres = Math.max(P.avant, etoilesDe(bonnes));
+    }
+    if (!me) return;
+    const tk = P.ticket, partie = P;
+    if (!tk) { partie.pts = { horsLigne: true }; return; }
+    partie.pts = { attente: true };
+    tk.then(t => {
+      if (!t) { partie.pts = { horsLigne: true }; return null; }
+      if (!t.compte) { partie.pts = { pasCompte: true }; return null; }
+      return apiQuiz('fin', { ticket: t.ticket, bonnes });
+    }).then(o => {
+      if (o) {
+        partie.pts = o;
+        if (o.etoiles) { NQ = { jeu: partie.jeu, etoiles: o.etoiles, quiz: o.quiz, max: o.max }; if (partie.mode === 'niv') { partie.avant = o.erreur ? partie.avant : o.avant; partie.apres = o.erreur ? partie.apres : o.apres; } }
+        if (typeof MESP !== 'undefined' && o.rang != null) { MESP = null; }
+      } else if (partie.pts && partie.pts.attente) partie.pts = { horsLigne: true };
+      if (P === partie && ici()) draw();
+    }).catch(() => { partie.pts = { horsLigne: true }; if (P === partie && ici()) draw(); });
+  }
+  const RANGS_N = () => (typeof RANGS_NOMS !== 'undefined' ? RANGS_NOMS : []);
+  function lignePoints(x) {
+    if (!me) return `<div class="qz-nv-pts fin"><span class="small">${esc(F('Connecte-toi pour gagner des points de grader.'))}</span><button class="btn small" data-qz="compte">${esc(F('Me connecter'))}</button></div>`;
+    if (!x || x.attente) return `<div class="qz-nv-pts fin"><span class="small">${esc(F('Calcul des points…'))}</span></div>`;
+    let txt;
+    if (x.horsLigne) txt = F('Partie jouée hors connexion : pas de points de grader.');
+    else if (x.pasCompte) txt = P && P.mode === 'niv' ? F('Tu as déjà joué 3 fois ce niveau aujourd’hui : cette partie ne rapporte pas de points.') : F('Défi déjà compté aujourd’hui.');
+    else if (x.erreur === 'vite') txt = F('Partie trop rapide : pas de points de grader.');
+    else if (x.gain > 0) {
+      const b = typeof badgeRang === 'function' ? `<span class="b">${badgeRang(x.rang, 46, true)}</span>` : '';
+      const suite = x.prochain ? F('{0} points pour {1}', x.prochain - x.total, F(RANGS_N()[x.rang + 1] || '')) : '';
+      return `<div class="qz-nv-pts fin">${b}<div><b class="gain">${esc(x.gain === 1 ? F('+1 point de grader') : F('+{0} points de grader', x.gain))}</b>${suite ? `<div class="small">${esc(suite)}</div>` : ''}</div></div>`;
+    }
+    else if (x.quiz >= x.max) txt = F('Le quiz t’a déjà rapporté ses {0} points de grader. Pour monter plus haut, pointe des défauts sur les analyses partagées.', x.max);
+    else txt = P && P.mode === 'niv' ? (P.apres > 0 ? F('Pas de nouvelle étoile, pas de nouveaux points.') : F('7 bonnes réponses pour gagner des points.')) : F('7 bonnes réponses pour gagner un point de grader.');
+    return `<div class="qz-nv-pts fin"><span class="small">${esc(txt)}</span></div>`;
+  }
+  function vueNiveauFini(res) {
+    const fdp = finDePartie(res), n = P.niv, ok = P.apres > 0, nouveau = P.apres > P.avant;
+    const titre = ok ? (nouveau && !P.avant ? F('Niveau {0} validé', n) : F('Niveau {0}', n) + ' · ' + res.bonnes + '/10') : F('Pas encore');
+    const sousTitre = P.apres >= 3 ? F('Toutes les étoiles du niveau.') : P.apres === 2 ? F('10 sur 10 pour la 3e étoile.') : P.apres === 1 ? F('9 sur 10 pour la 2e étoile.') : F('7 bonnes réponses pour passer au niveau suivant.');
+    const suivant = ok && n < 5;
+    return `${entete(F(NIV[n - 1][0]), `<button class="iconbtn" data-qz="accueil" data-back aria-label="Retour">${icon('back')}</button>`)}
+      <div class="pad qz-corps">
+        <div class="panel qz-bloc qz-res"><div class="qz-rc-st"><div class="aa-bg"></div><figure class="qz-rc ${fdp.ton}" aria-label="${esc(F('{0} sur {1}', res.bonnes, res.n))}"><div class="qz-rc-haut"><b>${esc(F('Niveau {0}', n))}</b><span>${esc(res.bonnes + '/' + res.n)}</span></div><div class="qz-rc-art"><img src="reactions-quiz/${fdp.img}.png" alt="" onerror="this.remove()" width="128" height="128"></div><figcaption>${esc(fdp.mot)}</figcaption><div class="qz-rc-bas"><span>${esc(GI.name)}</span><span>${esc(res.jour.split('-').reverse().slice(0, 2).join('/'))}</span></div></figure></div>
+          <div class="qz-res-info"><div class="qz-tot"><b>${esc(titre)}</b></div>
+          <div class="qz-nv-gain"><span class="et" aria-label="${esc(F('{0} étoiles sur 3', P.apres))}">${etoiles(P.apres)}</span><span class="small">${esc(sousTitre)}</span></div>
+          ${lignePoints(P.pts)}
+          <div class="qz-ligne-btn">${suivant ? `<button class="btn primary" data-qz="niv" data-n="${n + 1}">${esc(F('Niveau {0}', n + 1))}</button><button class="btn" data-qz="niv" data-n="${n}">${esc(F('Rejouer'))}</button>` : `<button class="btn primary" data-qz="niv" data-n="${n}">${esc(F('Rejouer'))}</button><button class="btn" data-qz="accueil">${esc(F('Quiz'))}</button>`}</div></div></div>
+        RECAP_ICI
+      </div>${tabs('quiz')}`;
+  }
+
   function vueAccueil() {
     const d = defiDuJour();
+    // Image du défi (13/12/2026, Jérémie : « l'image ne donne pas du tout envie de cliquer ») : bandeau nébuleuse en haut du bloc
+    const vr = typeof vrCartes === 'function' ? vrCartes(GAME.length * 31 + 7) : [];
+    // Aperçu d'une question (son choix du 13/12) : une vraie carte au bas caché et les réponses comme dans le quiz, la bonne en vert
+    let art = '';
+    if (vr.length === 3) {
+      const noms = [], aj = n => { if (n && !noms.includes(n) && !/^(n\/a|unknown)$/i.test(n)) noms.push(n); };
+      if (ill(vr[1])) [vr[1], vr[0], vr[2]].forEach(c => aj(ill(c)));
+      for (let k = 0; noms.length < 4 && k < 40 && DB.ills && DB.ills.length; k++) aj(DB.ills[(GAME.length * 97 + k * 131) % DB.ills.length]);
+      if (noms.length === 4) {
+        const ordre = [noms[1], noms[0], noms[2], noms[3]];
+        art = `<div class="qz-ban-b" aria-hidden="true"><span class="qz-bc">${cimg(vr[1], { big: true })}<span class="qz-bande">?</span></span><span class="qz-bopts">${ordre.map((n, k) => `<i${k === 1 ? ' class="ok"' : ''}><b>${k === 1 ? '✓' : 'ABCD'[k]}</b>${esc(n)}</i>`).join('')}</span></div>`;
+      }
+    }
+    const ban = `<div class="qz-ban">${art}${d ? `<span class="qz-ban-score">${esc(nb(d.score))}</span>` : ''}</div>`;
     const defi = d
-      ? `<div class="panel qz-bloc"><div class="qz-defi"><div class="qz-dos fait"><b>${esc(nb(d.score))}</b></div><div><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(F('{0} bonnes réponses sur {1}. Prochain défi dans {2}.', d.bonnes, d.n, avant()))}</p></div></div>
-         <div class="qz-ligne-btn"><button class="btn" data-qz="resultat">${esc(F('Voir mon résultat'))}</button></div></div>`
-      : `<div class="panel qz-bloc"><div class="qz-defi"><div class="qz-dos"><b>?</b></div><div><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(F('10 cartes, les mêmes pour tout le monde. Prends ton temps.'))}</p></div></div>
-         <div class="qz-ligne-btn"><button class="btn primary" data-qz="defi">${esc(F('Jouer le défi'))}</button><span class="small">${esc(F('Une partie par jour. Nouveau défi dans {0}.', avant()))}</span></div></div>`;
+      ? `<div class="panel qz-bloc qz-defi-b">${ban}<div class="qz-defi-tx"><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(F('{0} bonnes réponses sur {1}. Prochain défi dans {2}.', d.bonnes, d.n, avant()))}</p>
+         <div class="qz-ligne-btn"><button class="btn" data-qz="resultat">${esc(F('Voir mon résultat'))}</button></div></div></div>`
+      : `<div class="panel qz-bloc qz-defi-b">${ban}<div class="qz-defi-tx"><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(F('10 cartes, les mêmes pour tout le monde. Prends ton temps.'))}</p>
+         <div class="qz-ligne-btn"><button class="btn primary" data-qz="defi">${esc(F('Jouer le défi'))}</button><span class="small">${esc(me ? F('+1 point de grader dès 7 bonnes, +2 pour un sans-faute.') : F('Une partie par jour. Nouveau défi dans {0}.', avant()))}</span></div></div></div>`;
     const ch = (k, v, l) => `<button class="chip${reglages[k] === v ? ' on' : ''}" data-qz="r" data-k="${k}" data-v="${v}" aria-pressed="${reglages[k] === v}">${esc(F(l))}</button>`;
     const entr = `<div class="panel qz-bloc"><h2 class="h2">${esc(F('M’entraîner'))}</h2>
       <div class="qz-rang"><span class="k">${esc(F('Sur'))}</span><div class="chips scroll">${THEMES().map(([v, l]) => ch('theme', v, l)).join('')}</div></div>
@@ -460,16 +706,19 @@
       ${reglages.cartes === 'set' ? (() => { const cur = setChoisi(); return `<div class="qz-rang"><span class="k">${esc(F('Set'))}</span><select class="qz-set" data-qz-set aria-label="${esc(F('Set'))}">${setsQuiz().map(i => `<option value="${esc(DB.sets[i].id)}"${i === cur ? ' selected' : ''}>${esc(setName(DB.sets[i]) + (DB.sets[i].date ? ' (' + DB.sets[i].date.slice(0, 4) + ')' : ''))}</option>`).join('')}</select></div>`; })() : ''}
       <div class="qz-ligne-btn"><button class="btn" data-qz="entrainement">${esc(F('Lancer'))}</button><span class="small">${esc(F('Sans limite de parties, hors classement.'))}</span></div></div>`;
     chargerClassement();
-    return `${entete(F('Quiz'))}<div class="pad qz-gc">${gameChips()}</div><div class="pad qz-corps">${defi}${entr}${blocClassement(true)}</div>${tabs('quiz')}`;
+    return `${entete(F('Quiz'))}<div class="pad qz-gc">${gameChips()}</div><div class="pad qz-corps">${defi}${blocNiveaux()}${entr}${blocClassement(true)}</div>${tabs('quiz')}`;
   }
 
+  // Question caméo : tant qu'on n'a jamais zoomé, une pastille dit qu'on peut (12/12/2026, Jérémie : « pareil sur le quiz la première fois »)
+  const souris = () => !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
+  const pastilleZoom = q => q.t === 'cameo' && !load('loupeVue', false) ? `<span class="qz-ztip" aria-hidden="true">${esc(F(souris() ? 'Passe la souris sur la carte pour zoomer' : 'Reste appuyé pour zoomer'))}</span>` : '';
   function carteQ(c, q, grand) {
-    return `<div class="qz-carte${q.cache ? ' cache' : ''}">${cimg(c, { big: true, eager: true })}${q.cache ? `<span class="qz-bande" aria-hidden="true">?</span>` : ''}</div><span class="qz-loupe-ic" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></span>`;
+    return `<div class="qz-carte${q.cache ? ' cache' : ''}">${cimg(c, { big: true, eager: true })}${q.cache ? `<span class="qz-bande" aria-hidden="true">?</span>` : ''}${pastilleZoom(q)}</div><span class="qz-loupe-ic" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></span>`;
   }
   function vueQuestion() {
     const q = P.qs[P.i], rep = P.choisi !== -1, total = P.rep.reduce((s, r) => s + r.pts, 0);
     const etapes = P.qs.map((x, i) => `<i class="${i < P.rep.length ? (P.rep[i].ok ? 'ok' : 'ko') : i === P.i ? 'ici' : ''}"></i>`).join('');
-    const titre = P.mode === 'defi' ? F('Défi du jour') : F('Entraînement');
+    const titre = P.mode === 'defi' ? F('Défi du jour') : P.mode === 'niv' ? F('Niveau {0}', P.niv) : F('Entraînement');
     const fermer = `<button class="iconbtn" data-qz="quitter" data-back aria-label="${esc(F('Quitter la partie'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
     const derniere = rep ? P.rep[P.rep.length - 1] : null;
     let scene, reponses;
@@ -477,23 +726,30 @@
       scene = `<div class="qz-duo">${q.opts.map((o, k) => `<button class="qz-choix-carte${rep ? (o.ok ? ' bonne' : k === P.choisi ? ' fausse' : '') : k === P.sel ? ' sel' : ''}" data-qz="rep" data-k="${k}" aria-pressed="${k === P.sel}"${rep ? ' disabled' : ''}>${cimg(o.c, { big: true, eager: true })}<span class="qz-nom">${esc(o.l)}</span>${rep ? `<span class="qz-px">${esc(eurC(price(o.c)))}</span>` : ''}</button>`).join('')}</div>`;
       reponses = '';
     } else {
-      scene = `<div class="qz-scene"><div class="qz-cadre${derniere ? (derniere.ok ? ' ok' : ' ko') : ''}">${q.t === 'anec' ? `<div class="qz-carte qz-anec"><img src="reactions-quiz/hibou-reveil.png" alt="" width="128" height="128"><b>${esc(F('Le savais-tu ?'))}</b></div>` : carteQ(q.cartes[0], q)}${derniere ? `<span class="qz-tampon" aria-hidden="true">${derniere.ok ? '✓' : '✗'}</span>` : ''}</div></div>`;
+      scene = `<div class="qz-scene"><div class="qz-cadre${derniere ? (derniere.ok ? ' ok' : ' ko') : ''}">${q.t === 'anec' ? `<div class="qz-anec"><img src="reactions-quiz/${anecImgQ()}.png" alt="" width="128" height="128"><b>${esc(F('Le savais-tu ?'))}</b></div>` : carteQ(q.cartes[0], q)}${derniere ? `<span class="qz-tampon" aria-hidden="true">${derniere.ok ? '✓' : '✗'}</span>` : ''}</div></div>`;
       reponses = `<div class="qz-reponses" role="group">${q.opts.map((o, k) => {
         const cls = rep ? (o.ok ? ' bonne' : k === P.choisi ? ' fausse' : '') : k === P.sel ? ' sel' : '';
         const marque = rep && o.ok ? '✓' : rep && k === P.choisi ? '✕' : 'ABCD'[k];
         return `<button class="qz-rep${cls}" data-qz="rep" data-k="${k}" aria-pressed="${k === P.sel}"${rep ? ' disabled' : ''}><span class="l">${marque}</span><span class="t">${esc(o.l)}</span>${rep && o.ok && derniere.ok ? `<span class="pts">+${derniere.pts}</span>` : ''}</button>`;
       }).join('')}</div>`;
     }
+    // 14/12/2026 (Jérémie : « la réponse et le commentaire devraient se poser sur la carte, sinon ça veut redescendre ») : le verdict,
+    // la petite phrase et « Suivante » se posent sur la carte de la question, rien à faire défiler ; les liens vers la carte, son set,
+    // son illustrateur restent dans « Tes réponses » en fin de partie (l'anecdote garde son explication sous les réponses)
+    const suite = rep ? `<div class="qz-suite ${derniere.ok ? 'ok' : 'ko'}" role="status">${P.image ? `<img class="qz-reac" src="reactions-quiz/${P.image}.png" alt="" onerror="this.remove()" width="128" height="128">` : ''}<p>${derniere.ok ? `<b class="gain">${esc(q.x > 1 ? F('Points doublés.') : F('Bonne réponse.'))}</b>` : `<b class="loss">${esc(F('Raté.'))}</b>`}${P.mot ? `<span class="qz-mot">${esc(P.mot)}</span>` : ''}</p><button class="btn primary" data-qz="suivante">${esc(P.i + 1 >= P.qs.length ? F('Voir mon score') : F('Suivante'))}</button></div>` : '';
+    if (rep && q.t !== 'cote') scene = scene.slice(0, -'</div></div>'.length) + `<div class="qz-pose">${suite}</div></div></div>`;
+    // 15/12/2026 (Jérémie : « d'un coup la mise en page a changé ») : sur ordinateur, le verdict est toujours sous les réponses,
+    // quel que soit le type de question ; sur téléphone il reste posé sur la carte (demande du 14/12), sous les deux cartes pour la cote
     const apres = rep
-      ? `<div class="qz-apres"><div class="qz-suite ${derniere.ok ? 'ok' : 'ko'}" role="status">${P.image ? `<img class="qz-reac" src="reactions-quiz/${P.image}.png" alt="" onerror="this.remove()" width="64" height="64">` : ''}<p>${derniere.ok ? `<b class="gain">${esc(q.x > 1 ? F('Points doublés.') : F('Bonne réponse.'))}</b>` : `<b class="loss">${esc(F('Raté.'))}</b>`}${P.mot ? `<span class="qz-mot">${esc(P.mot)}</span>` : ''}</p><button class="btn primary" data-qz="suivante">${esc(P.i + 1 >= P.qs.length ? F('Voir mon score') : F('Suivante'))}</button></div>${liens(q.t === 'cote' ? q.opts.map(o => o.c) : q.cartes, q.t, q.dex, q.a)}</div>`
-      : `<div class="qz-valider"><button class="btn primary" data-qz="valider"${P.sel < 0 ? ' disabled' : ''}>${esc(F('Valider'))}</button>${q.x > 1 ? `<span class="small">${esc(F('Question difficile : points doublés.'))}</span>` : ''}</div>`;
+      ? (q.t === 'cote' ? `<div class="qz-apres">${suite}</div>` : `<div class="qz-apres qz-ordi">${suite}</div>${q.t === 'anec' ? `<div class="qz-apres">${liens(q.cartes, q.t, q.dex, q.a, true)}</div>` : ''}`)
+      : q.x > 1 ? `<div class="qz-valider"><span class="small">${esc(F('Question difficile : points doublés.'))}</span></div>` : '';
     return `<div class="top">${fermer}<h1 class="title">${esc(titre)}</h1><span class="qz-score">${esc(nb(total))}</span></div>
       <div class="pad qz-etapes" aria-label="${esc(F('Question {0} sur {1}', P.i + 1, P.qs.length))}">${etapes}</div>
       <div class="pad qz-q"><div class="qz-tete"><p class="qz-question">${esc(q.txt).replace(/ ([?:!])/g, '\u00a0$1')}</p></div>${scene}<div class="qz-bas">${reponses}${apres}</div></div>`;
   }
 
   // Fin de partie : une réaction et une phrase selon le nombre de bonnes réponses (sur 10).
-  const FIN = [[10, ["chevre-couronne", "lion-en-feu"], ["Sans faute. Je n'ai rien à ajouter, à part : respect.", "10 sur 10. Tu as appris les cartes par cœur ou quoi ?", "Perfect. Envoie ton score, il faut que tout le monde voie ça."]], [8, ["chien-fier", "bouledogue-cool"], ["Gros score. Le perfect, c'est pour demain.", "Pas loin du sans-faute. Tu sens que ça chauffe ?", "Expert validé. Ou presque."]], [6, ["capybara-stonks", "chat-cool"], ["Plus de bonnes que de ratées, on prend.", "Pas mal du tout. Encore un effort et tu fais peur.", "Solide. Ton classeur peut être fier de toi."]], [4, ["chat-tout-va-bien", "lama-blase"], ["Moitié-moitié. Le verre est à moitié plein, non ?", "Ça passe juste. Demain on vise plus haut.", "Pas ouf, pas nul. Le juste milieu."]], [2, ["chat-pleure-pouce", "panda-cache"], ["Aïe. On va dire que c'était un échauffement.", "Dur. Ressors tes classeurs et révise un peu.", "T'as de la chance que je ne puisse pas partager ton résultat pour faire rire tes potes."]], [0, ["raton-poubelle", "poisson-vide"], ["Tu es sûr de connaître {0} ?", "Bon. On efface tout et on recommence demain ?", "Même en répondant au hasard, tu faisais mieux."]]];
+  const FIN = [[10, ["chevre-couronne", "lion-en-feu"], ["Sans faute. Je n'ai rien à ajouter, à part : respect.", "10 sur 10. Tu as appris les cartes par cœur ou quoi ?", "Perfect. Envoie ton score, il faut que tout le monde voie ça."]], [8, ["chien-fier", "bouledogue-cool"], ["Gros score. Le perfect, c'est pour demain.", "Pas loin du sans-faute. Tu sens que ça chauffe ?", "Niveau expert validé. Ou presque."]], [6, ["capybara-stonks", "chat-cool"], ["Plus de bonnes que de ratées, on prend.", "Pas mal du tout. Encore un effort et tu fais peur.", "Solide. Ton classeur peut être fier de toi."]], [4, ["chat-tout-va-bien", "lama-blase"], ["Moitié-moitié. Le verre est à moitié plein, non ?", "Ça passe juste. Demain on vise plus haut.", "Pas ouf, pas nul. Le juste milieu."]], [2, ["chat-pleure-pouce", "panda-cache"], ["Aïe. On va dire que c'était un échauffement.", "Dur. Ressors tes classeurs et révise un peu.", "T'as de la chance que je ne puisse pas partager ton résultat pour faire rire tes potes."]], [0, ["raton-poubelle", "poisson-vide"], ["{0}, tu connais vraiment ?", "Bon. On efface tout et on recommence demain ?", "Même en répondant au hasard, tu faisais mieux."]]];
   function finDePartie(res) {
     const sur10 = Math.round(res.bonnes * 10 / Math.max(1, res.n));
     const [, imgs, L] = FIN.find(f => sur10 >= f[0]);
@@ -504,13 +760,15 @@
     const grille = res.rep.map(ok => `<i class="${ok ? '' : 'ko'}"></i>`).join('');
     const recap = (res.recap || []).map(x => {
       const tps = `<span class="tps ${x.ok ? 'gain' : 'loss'}">${x.ok ? esc((x.ms / 1000).toFixed(1).replace('.', ',') + ' s') : esc(F('Raté'))}</span>`;
-      if (x.t === 'anec' && ANEC[x.a]) return `<details class="qz-recap"><summary><span class="thumb qz-anec-mini"><img src="reactions-quiz/hibou-reveil.png" alt="" width="40" height="40"></span><span class="q"><b>${esc(x.b)}</b>${esc(F(ANEC[x.a][0]))}</span>${tps}</summary>${liensAnec(x.a)}</details>`;
+      if (x.t === 'anec' && ANEC[x.a]) return `<details class="qz-recap"><summary><span class="thumb qz-anec-mini"><img src="reactions-quiz/${anecImg(x.a)}.png" alt="" width="40" height="40"></span><span class="q"><b>${esc(x.b)}</b>${esc(F(ANEC[x.a][0]))}</span>${tps}</summary>${liensAnec(x.a)}</details>`;
       const c = BYKEY.get(x.k[0]); if (!c) return '';
-      const quoi = { set: 'Set', ill: 'Illustrateur', cote: 'Cote', annee: 'Année', cameo: 'Caméo', num: 'Numéro' }[x.t] || '';
+      const quoi = { set: 'Set', ill: 'Illustrateur', cote: 'Cote', annee: 'Année', cameo: 'Caméo', num: 'Numéro', promo: 'Occasion' }[x.t] || '';
       const autre = x.t === 'cote' && BYKEY.get(x.k[1]);
       const cs = x.k.map(k => BYKEY.get(k)).filter(Boolean);
       return `<details class="qz-recap"><summary><span class="thumb">${cimg(c)}</span><span class="q"><b>${esc(x.b)}</b>${esc(autre ? F('Plus chère que {0}', cardName(autre)) : F(quoi) + ' · ' + cardName(c))}</span><span class="tps ${x.ok ? 'gain' : 'loss'}">${x.ok ? esc((x.ms / 1000).toFixed(1).replace('.', ',') + ' s') : esc(F('Raté'))}</span></summary>${liens(cs, x.t, x.dex)}</details>`;
     }).join('');
+    const recapBloc = recap ? `<div class="panel qz-bloc"><h2 class="h2">${esc(F('Tes réponses'))}</h2>${recap}</div>` : '';
+    if (P && P.mode === 'niv' && P.res === res) return vueNiveauFini(res).replace('RECAP_ICI', () => recapBloc);
     const defi = !P || P.mode === 'defi', fdp = finDePartie(res);
     chargerClassement();
     return `${entete(defi ? F('Défi du jour') : F('Entraînement'), `<button class="iconbtn" data-qz="accueil" data-back aria-label="Retour">${icon('back')}</button>`)}
@@ -518,8 +776,9 @@
         <div class="panel qz-bloc qz-res"><div class="qz-rc-st"><div class="aa-bg"></div><figure class="qz-rc ${fdp.ton}" aria-label="${esc(F('{0} sur {1}', res.bonnes, res.n))}"><div class="qz-rc-haut"><b>${esc(defi ? F('Défi du jour') : F('Entraînement'))}</b><span>${esc(res.bonnes + '/' + res.n)}</span></div><div class="qz-rc-art"><img src="reactions-quiz/${fdp.img}.png" alt="" onerror="this.remove()" width="128" height="128"></div><figcaption>${esc(fdp.mot)}</figcaption><div class="qz-rc-bas"><span>${esc(GI.name)}</span><span>${esc(res.jour.split('-').reverse().slice(0, 2).join('/'))}</span></div></figure></div>
           <div class="qz-res-info"><div class="qz-tot"><b>${esc(nb(res.score))}</b><span class="small">${esc(F('points'))}</span><span class="small qz-tps">${esc((res.ms / 1000).toFixed(1).replace('.', ',') + ' s')} ${esc(F('par réponse'))}</span></div>
           <div class="qz-grille" aria-hidden="true">${grille}</div>
+          ${defi && enDirect && P && P.res === res ? lignePoints(P.pts) : ''}
           <div class="qz-ligne-btn">${defi ? `<button class="btn primary" data-qz="partager">${esc(F('Partager mon score'))}</button><button class="btn" data-qz="accueil">${esc(F('M’entraîner'))}</button>` : `<button class="btn primary" data-qz="entrainement">${esc(F('Rejouer'))}</button><button class="btn" data-qz="accueil">${esc(F('Quiz'))}</button>`}</div></div></div>
-        ${recap ? `<div class="panel qz-bloc"><h2 class="h2">${esc(F('Tes réponses'))}</h2>${recap}</div>` : ''}
+        ${recapBloc}
         ${defi ? blocClassement(false) + `<p class="small" style="text-align:center;margin:0">${esc(F('Prochain défi dans {0}.', avant()))}</p>` : ''}
       </div>${tabs('quiz')}`;
   }
@@ -534,6 +793,7 @@
     else if (navigator.clipboard) navigator.clipboard.writeText(txt + '\n' + url).then(() => toast(F('Score copié')), () => toast(F('Copie impossible')));
   }
 
+  const IMG_VUES = new Set(), RC_VUES = new Set();
   function draw() {
     let html;
     if (GAME === 'sport') html = `${entete(F('Quiz'))}${impasse(F('Le quiz se joue avec les cartes des jeux de l’appli.'), [['#/', 'Accueil']])}${tabs('quiz')}`;
@@ -544,9 +804,27 @@
     else html = vueAccueil();
     app.innerHTML = html;
     document.title = tr('Quiz') + ' · CallIt!';
+    // 15/12/2026 (Jérémie : « l'animation du capybara est arrivée plusieurs fois ») : la carte de fin n'entre qu'une fois
+    const rc = app.querySelector('.qz-rc');
+    if (rc) { const k = rc.textContent + (rc.querySelector('img') || {}).src; if (RC_VUES.has(k)) rc.classList.add('deja'); else RC_VUES.add(k); }
     if (P && !P.fini && P.choisi === -1 && !P.t0) { lancerChrono(); P.vu = performance.now(); }
     const zc = app.querySelector('.qz-carte');
-    if (zc && P && !P.fini) loupe(zc, !!P.qs[P.i].cache);
+    // image déjà vue (redessin après un toucher) : montrée tout de suite ; sinon fondu à l'arrivée, pas d'éclair blanc
+    app.querySelectorAll('.qz-scene .qz-carte img').forEach(im => {
+      const vu = () => { im.classList.add('qz-vu'); IMG_VUES.add(im.src); };
+      if (IMG_VUES.has(im.src) || (im.complete && im.naturalWidth)) im.classList.add('qz-vu'), IMG_VUES.add(im.src);
+      else { im.addEventListener('load', vu, { once: true }); im.addEventListener('error', vu, { once: true }); }
+    });
+    if (zc && P && !P.fini && P.qs[P.i].t !== 'anec') loupe(zc, !!P.qs[P.i].cache);
+    // Nébuleuse de la question aux couleurs de la carte (13/12/2026, Jérémie) : teintes lues une fois par carte (image passée par
+    // /api/image, même origine, sinon la lecture des pixels est refusée), fond CSS teinté, pas de WebGL
+    const sc = app.querySelector('.qz-q .qz-scene');
+    if (sc && P && !P.fini) {
+      const q = P.qs[P.i], c = q.cartes && q.cartes[0];
+      // on part des couleurs de la question d'avant, puis fondu vers celles de la carte (propriétés --qh déclarées dans quiz.css)
+      poseTeintes(sc, QH, false);
+      if (c) teintesDe(c).then(h => { const s2 = app.querySelector('.qz-q .qz-scene'); if (h && s2 && P && !P.fini && P.qs[P.i] === q) requestAnimationFrame(() => poseTeintes(s2, h, true)); });
+    }
     // Fin de partie : petite nébuleuse derrière la carte de résultat, aux couleurs de la réaction
     const st = app.querySelector('.qz-rc-st:not([data-neb])');
     if (st && window.CallItAttente && CallItAttente.nebuleuse) {
@@ -566,7 +844,9 @@
       const r = el.getBoundingClientRect();
       const D = Math.round(Math.min(150, r.width * .64)), R = D / 2, W = r.width * Z, H = r.height * Z;
       let x = Math.max(0, Math.min(1, (cx - r.left) / r.width)), y = Math.max(0, Math.min(1, (cy - r.top) / r.height));
-      if (cache) y = Math.min(y, .89 - R / H);
+      if (cache) y = Math.min(y, .865 - R / H); // bande = 13,5 % du bas (quiz.css)
+      if (!load('loupeVue', false)) save('loupeVue', true);
+      document.querySelectorAll('.qz-ztip').forEach(t => t.remove());
       if (!LP) { LP = document.createElement('div'); LP.className = 'qz-loupe'; LP.setAttribute('aria-hidden', 'true'); document.body.appendChild(LP); }
       let left = cx - R, top = doigt ? cy - D - 28 : cy - R;
       if (top < 6) top = cy + 28;
@@ -608,7 +888,7 @@
     }
   }
   window.addEventListener('hashchange', cacherLoupe);
-  document.addEventListener('change', e => { const sel = e.target.closest('[data-qz-set]'); if (!sel || !ici()) return; reglages.set = sel.value; save('quizEntrainement', reglages); });
+  document.addEventListener('change', e => { const sel = e.target.closest && e.target.closest('[data-qz-set]'); if (!sel || !ici()) return; reglages.set = sel.value; save('quizEntrainement', reglages); });
   window.addEventListener('scroll', () => { if (LP && LP.style.display === 'block' && !matchMedia('(pointer: fine)').matches) cacherLoupe(); }, { passive: true });
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-qz]'); if (!b || !ici()) return;
@@ -616,6 +896,8 @@
     const a = b.dataset.qz;
     if (a === 'defi') demarrer('defi');
     else if (a === 'entrainement') demarrer('entrainement');
+    else if (a === 'niv') { const n = +b.dataset.n; if (n >= 1 && n <= 5 && ouvert(niveaux().etoiles, n)) { nivChoisi = n; demarrer('niv', n); } }
+    else if (a === 'nivsel') { nivChoisi = +b.dataset.n; draw(); }
     else if (a === 'rep') choisir(+b.dataset.k);
     else if (a === 'valider') repondre(P ? P.sel : -1);
     else if (a === 'suivante') suivante();

@@ -59,7 +59,7 @@ async function sightengine(u, o) {
 }
 
 /* ---------- Fausse base ---------- */
-const base = { posts: [], coms: [], salles: [], ecritures: [], lectures: [], lectureRefusee: false, ecritureRefusee: false };
+const base = { posts: [], coms: [], groupes: [], salles: [], ecritures: [], lectures: [], lectureRefusee: false, ecritureRefusee: false };
 const ADMIN = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', MEMBRE = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const JETONS = { 'jeton-de-l-equipe-pour-l-essai': ADMIN, 'jeton-d-un-membre-pour-l-essai': MEMBRE };
 async function supabase(u, o) {
@@ -67,12 +67,12 @@ async function supabase(u, o) {
   if (p === '/auth/v1/user') { const id = JETONS[(o.headers.authorization || '').replace('Bearer ', '')]; return id ? J({ id }) : J({ message: 'invalid' }, 401); }
   if (o.headers.authorization !== 'Bearer ' + ENV.SUPABASE_SERVICE_KEY) return J({ message: 'clé de service attendue' }, 401);
   if (p === '/rest/v1/stats_admins') return J(q.get('user_id') === 'eq.' + ADMIN ? [{ user_id: ADMIN }] : []);
-  for (const [table, cle] of [['sl_posts', 'posts'], ['sl_commentaires', 'coms']]) {
+  for (const [table, cle] of [['sl_posts', 'posts'], ['sl_commentaires', 'coms'], ['sl_groupes', 'groupes']]) {
     if (p !== '/rest/v1/' + table) continue;
     if (m === 'GET') {
       base.lectures.push(table + ' ' + q.get('cree'));
       if (base.lectureRefusee) return J({ code: '42501' }, 403);
-      const depuis = Date.parse((q.get('cree') || '').replace('gte.', ''));
+      const depuis = q.get('cree') ? Date.parse(q.get('cree').replace('gte.', '')) : -Infinity; // les groupes sont lus sans limite d'âge
       return J(base[cle].filter(x => x.controle == null && Date.parse(x.cree) >= depuis).sort((a, b) => a.id - b.id).slice(0, +q.get('limit')));
     }
     if (m === 'PATCH') {
@@ -103,8 +103,8 @@ async function passage(quand = T, env = ENV) {
   const avant = console.log; console.log = (...a) => journal.push(a.join(' '));
   try { await modererTout(env, quand); } finally { console.log = avant; }
 }
-function remise(posts = [], coms = [], salles = []) {
-  Object.assign(base, { posts, coms, salles, ecritures: [], lectures: [], lectureRefusee: false, ecritureRefusee: false });
+function remise(posts = [], coms = [], salles = [], groupes = []) {
+  Object.assign(base, { posts, coms, salles, groupes, ecritures: [], lectures: [], lectureRefusee: false, ecritureRefusee: false });
   Object.assign(se, { demandes: [], operations: 0, panne: null }); journal.length = 0;
 }
 const post = (id, o = {}) => ({ id, user_id: U, kind: 'carte', carte: null, texte: null, a_valider: false, cache: false, controle: null, cree: il_y_a(2), ...o });
@@ -224,6 +224,18 @@ remise([retenu(1, { texte: 'Très ancienne', cree: il_y_a(4 * 24 * 60, REPRISE) 
 point('au-delà de 3 jours : plus d’essai', se.demandes.length === 0 && etatDe(1) === 'sans résultat masquée à valider');
 remise([retenu(1, { texte: 'Récente' })]); await passage(undefined);
 point('sans heure donnée : l’heure du moment est prise, sans erreur', base.lectures.length >= 1);
+
+/* ====================== 5 bis. Groupes de fans (13/12/2026) ====================== */
+console.info('\n5 bis. Groupes de fans');
+const groupe = (id, o = {}) => ({ id, nom: 'Fans de Psykokwak', texte: null, cache: false, controle: null, cree: il_y_a(5 * 24 * 60), ...o });
+remise([], [], [], [groupe(1), groupe(2, { nom: 'Groupe insulte' }), groupe(3, { nom: 'Fans de Gengar', texte: 'Des cartes spectres' })]);
+await passage();
+point('groupes : lus sans limite d’âge (un nom modifié repasse au contrôle)', base.lectures.includes('sl_groupes null'), base.lectures.join(' | '));
+point('nom normal : contrôlé, reste visible', base.groupes[0].controle === 'ok' && !base.groupes[0].cache, JSON.stringify(base.groupes[0]));
+point('nom douteux : masqué', base.groupes[1].controle === 'refuse' && base.groupes[1].cache === true, JSON.stringify(base.groupes[1]));
+point('nom et description envoyés ensemble, une demande par groupe', se.demandes.length === 3 && se.demandes[2].texte === 'Fans de Gengar\nDes cartes spectres', se.demandes.map(d => d.texte).join(' | '));
+remise([], [], [], [groupe(1), groupe(2)]); se.panne = 'serveur'; await passage();
+point('groupes, service en panne : rien de noté, raison dans le journal', base.ecritures.length === 0 && journal.includes('moderation: pas de résultat pour texte sl_groupes 1 : 500 server_error 950'), journal.join(' | '));
 
 /* ====================== 6. L'équipe vérifie que le contrôle répond ====================== */
 console.info('\n6. Vérification par l’équipe (/api/moderation)');

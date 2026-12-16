@@ -102,7 +102,7 @@
         <div class="small">${sous}</div></div>
       <div class="stack" style="gap:6px">
         <b>${T('Coût des fonctionnalités')}</b>
-        ${ligne(T('Lecture d’une carte'), k.live)}${e.offre === 'pro' && k.live_precis > k.live ? ligne(T('Lecture en mode Précis'), k.live_precis) : ''}${ligne(T('Analyse Rapide'), k.rapide)}${ligne(T('Analyse Précise'), k.precise)}${ligne(T('Détail (Zoom ou Angles)'), k.photo)}${ligne(T('Centrage et scan d’album'), `<span style="color:var(--gain)">${T('Gratuit')}</span>`)}
+        ${ligne(T('Lecture d’une carte'), k.live)}${e.offre === 'pro' && k.live_precis > k.live ? ligne(T('Lecture en mode Précis'), k.live_precis) : ''}${ligne(T('Analyse complète'), k.rapide)}${ligne(T('Détail (Zoom ou Angles)'), k.photo)}${ligne(T('Centrage et scan d’album'), `<span style="color:var(--gain)">${T('Gratuit')}</span>`)}
       </div>
       <div class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:14px">
         <b style="font-size:var(--t-m)">${T('Inviter des amis')}</b>

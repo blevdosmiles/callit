@@ -52,7 +52,7 @@
         ${MC.autre ? `<div class="stack" style="gap:10px;margin-top:12px">${autres.length ? `<div class="mc-tiles">${autres.map(c => tuile(c)).join('')}</div>` : ''}${chercher()}${envoi(st)}</div>` : ''}</div>`;
     }
     if (st && (st.status === 'lecture' || st.status === 'ia')) {
-      return `<div class="panel mc-carte"><div class="mc-row">${photo}<div class="stack" style="gap:8px;min-width:0"><b>${F('Lecture de la carte…')}</b><div class="scan-bar"><span style="width:${Math.round((st.progress || 0) * 100)}%"></span></div></div></div></div>`;
+      return `<div class="panel mc-carte"><div class="mc-row">${photo}<div class="stack" style="gap:8px;min-width:0"><b>${F('Lecture de la carte…')}</b><div class="scan-bar"><span style="transform:scaleX(${Math.min(1, st.progress || 0)})"></span></div></div></div></div>`;
     }
     // Dessin reconnu mais présent dans plusieurs éditions (30/11/2026) : seulement ces éditions, numéro imprimé en premier,
     // pas les cartes devinées sur quelques lettres lues (ex. « Iscan » proposé à côté d'une Noctali-ex)

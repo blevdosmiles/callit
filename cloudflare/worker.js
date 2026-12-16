@@ -8,6 +8,7 @@ import { routeAlerte, verifierAlertes } from './alertes.js';
 import { modererTout, routeModeration } from './moderation.js';
 import { envoyerRappels, annoncerSorties } from './rappels.js';
 import { routeEbay } from './ebay.js';
+import { routeImport } from './import.js';
 import { menage } from './limites.js';
 import { lireImage, TYPES_IMAGES, typeDe } from './images.js';
 // Anciennes adresses de pages renommées (nom d'illustrateur corrigé) → nouvelle adresse. Fait par outils/pages_seo.py.
@@ -41,22 +42,28 @@ async function servirFichier(request, env, url) {
 }
 
 // Aperçu du lien de l'accueil (Facebook, WhatsApp…) dans la langue du lecteur : callitcards.com/?l=en (le # qui suit
-// éventuellement, comme #/analyse, n'est pas lu par Facebook). Sans ?l, l'aperçu reste en français (index.html).
+// éventuellement, comme #/analyse, n'est pas lu par Facebook). Le robot de Facebook ne dit pas la langue de celui qui lit :
+// depuis le 14/12/2026, sans ?l, l'aperçu est en ANGLAIS (groupes anglais et italiens) ; ?l=fr garde l'aperçu français.
+// Sans ?l, seules les balises og/twitter changent : le titre et la description lus par Google restent ceux d'index.html.
+// L'appli, elle, s'ouvre toujours dans la langue du navigateur du lecteur (i18n.js), quel que soit ?l.
 const APERCU = {
   en: { titre: 'CallIt! (Call It Cards) · daily prices and card collection', desc: 'Search in every language, daily prices in your currency, collection and wishlist. Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam and Digimon. Free, nothing to install.', locale: 'en_GB' },
   it: { titre: 'CallIt! (Call It Cards) · quotazione del giorno e collezione di carte', desc: 'Ricerca in tutte le lingue, quotazione del giorno nella tua valuta, collezione e lista dei desideri. Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam e Digimon. Gratis, senza installazione.', locale: 'it_IT' },
   es: { titre: 'CallIt! (Call It Cards) · cotización del día y colección de cartas', desc: 'Búsqueda en todos los idiomas, cotización del día en tu moneda, colección y lista de deseos. Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam y Digimon. Gratis, sin instalación.', locale: 'es_ES' },
   de: { titre: 'CallIt! (Call It Cards) · Tagespreise und Kartensammlung', desc: 'Suche in allen Sprachen, Tagespreise in deiner Währung, Sammlung und Wunschliste. Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam und Digimon. Kostenlos, ohne Installation.', locale: 'de_DE' },
 };
-function apercuLangue(reponse, l) {
+function apercuLangue(reponse, l, apercuSeul) {
   const t = APERCU[l], contenu = v => ({ element(e) { e.setAttribute('content', v); } });
-  return new HTMLRewriter()
+  const h = new HTMLRewriter();
+  if (l === 'fr') return h.on('meta[property="og:url"]', contenu('https://callitcards.com/?l=fr')).transform(reponse); // index.html est déjà en français
+  if (!apercuSeul) h
     .on('html', { element(e) { e.setAttribute('lang', l); } })
     .on('title', { element(e) { e.setInnerContent(t.titre); } })
-    .on('meta[name="description"]', contenu(t.desc))
+    .on('meta[name="description"]', contenu(t.desc));
+  return h
     .on('meta[property="og:title"]', contenu(t.titre))
     .on('meta[property="og:description"]', contenu(t.desc))
-    .on('meta[property="og:url"]', contenu('https://callitcards.com/?l=' + l))
+    .on('meta[property="og:url"]', contenu(apercuSeul ? 'https://callitcards.com/' : 'https://callitcards.com/?l=' + l))
     .on('meta[property="og:type"]', { element(e) { e.after(`<meta property="og:locale" content="${t.locale}">`, { html: true }); } })
     .transform(reponse);
 }
@@ -139,6 +146,10 @@ const coeur = {
     // (CardCorpus) ne permettent pas à la page de lire les pixels ; seulement les hébergeurs d'images de cartes déjà utilisés.
     if (url.pathname === '/api/image' && request.method === 'GET') return copieImage(url, ctx);
 
+    // Importer sa collection depuis une page publique de PriceCharting, sans leurs prix (cloudflare/import.js, 13/12/2026)
+    const im = routeImport(request, env, url, ctx, tropDEnvois);
+    if (im) return im;
+
     // Annonces eBay en cours d'une carte + avis de suppression de compte imposé par eBay (cloudflare/ebay.js)
     const eb = routeEbay(request, env, url, ctx, tropDEnvois);
     if (eb) return eb;
@@ -147,9 +158,10 @@ const coeur = {
     if (a) return a;
 
     const l = url.searchParams.get('l');
-    if ((url.pathname === '/' || url.pathname === '/index.html') && APERCU[l] && request.method === 'GET') {
+    if ((url.pathname === '/' || url.pathname === '/index.html') && request.method === 'GET') {
       const r = await servirFichier(request, env, url);
-      return ouvert(r.ok ? apercuLangue(r, l) : r);
+      const choisie = (APERCU[l] || l === 'fr') ? l : null;
+      return ouvert(r.ok ? apercuLangue(r, choisie || 'en', !choisie) : r);
     }
     if (!R2_DOSSIERS.test(url.pathname)) return ouvert(await servirFichier(request, env, url));
     if (request.method !== 'GET' && request.method !== 'HEAD') {

@@ -177,7 +177,7 @@
       // keysOf[i] : les cartes de l'empreinte i
       const keysOf = j.m ? Array.from({ length: n }, () => []) : null;
       if (j.m) j.m.forEach((h, i) => { if (h < n) keysOf[h].push(keys[i]); });
-      const ix = { H, keys, keysOf, n, v: j.v, jeu: g };
+      const ix = { H, keys, keysOf, n, v: j.v, jeu: g, has: new Set(keys) };
       IDXS.set(g, ix); return ix;
     }).catch(e => { idxPs.delete(g); throw e; });
     idxPs.set(g, p); return p;
@@ -185,7 +185,7 @@
   const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
   // La carte sur la photo, remise droite : { px, W, H } ; null si on ne la trouve pas.
   // Même repérage que le zoom du scan IA (cardZoom dans live.js) : CallItRedresse.detectCorners puis warp.
-  async function cardPixels(src) {
+  async function cardPixels(src, sansAllonge) {
     let img = src;
     if (typeof src === 'string') img = await ld(src);
     else if (typeof Blob !== 'undefined' && src instanceof Blob) { const u = URL.createObjectURL(src); try { img = await ld(u); } finally { URL.revokeObjectURL(u); } }
@@ -203,6 +203,8 @@
     // Carte dans une toploader ou posée sur un fond aux coins carrés : la carte elle-même (coins arrondis), comme le calage
     // (versCarte). Lugia 30 ans en toploader (4/12/2026) : le plastique était pris pour la carte, dessin à 54, Flygon proposé.
     if (q && R && R.versCarte) { try { const v = R.versCarte(q, false, im); if (v) q = v; } catch (e) { /* q gardé */ } }
+    let long = false;
+    if (q && !sansAllonge) { const q2 = allonge(q, cv.width, cv.height); long = q2 !== q; q = q2; }
     if (q) {
       const P = q.map(([x, y]) => [x * cv.width, y * cv.height]), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
       const w = (len(P[0], P[1]) + len(P[3], P[2])) / 2, h = (len(P[0], P[3]) + len(P[1], P[2])) / 2, ar = w / h, area = w * h / (cv.width * cv.height);
@@ -221,7 +223,19 @@
     const g = c2.getContext('2d', { willReadFrequently: true }); g.drawImage(card, 0, 0, W, H);
     // Où est la carte dans l'image : warp ajoute la même marge (en pixels) de chaque côté
     const mx = MARGE / (1 + 2 * MARGE), my = MARGE * card.naturalWidth / (1 + 2 * MARGE) / card.naturalHeight;
-    return { px: g.getImageData(0, 0, W, H).data, W, H, how, box: [mx, my, 1 - mx, 1 - my] };
+    return { px: g.getImageData(0, 0, W, H).data, W, H, how, box: [mx, my, 1 - mx, 1 - my], long };
+  }
+  /* Carte trouvée trop courte (15/12/2026, Gem Pack chinoises de Jérémie posées en pile sur une table) : la barre argentée
+     « Faiblesse / Retraite » de ces cartes brillantes est prise pour le bas de la carte, le cadre trouvé est presque carré et la
+     carte n'était plus lue. Le haut et les côtés sont justes : on prolonge les côtés vers le bas jusqu'au format d'une carte. */
+  function allonge(q, W, H) {
+    if (!q || q.length !== 4) return q;
+    const P = q.map(([x, y]) => [x * W, y * H]), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const w = (len(P[0], P[1]) + len(P[3], P[2])) / 2, hl = len(P[0], P[3]), hr = len(P[1], P[2]), ar = w / ((hl + hr) / 2);
+    if (!(ar > 0.8 && ar < 1.1) || !hl || !hr) return q;
+    const h2 = w * 88 / 63, bl = [P[0][0] + (P[3][0] - P[0][0]) * h2 / hl, P[0][1] + (P[3][1] - P[0][1]) * h2 / hl], br = [P[1][0] + (P[2][0] - P[1][0]) * h2 / hr, P[1][1] + (P[2][1] - P[1][1]) * h2 / hr];
+    if (Math.max(bl[1], br[1]) > H * 1.03) return q; // la carte sortirait de la photo : ce n'était pas ça
+    return [q[0], q[1], [br[0] / W, br[1] / H], [bl[0] / W, bl[1] / H]];
   }
   // Cadres de la forme d'une carte (63 × 88) dans une image W × H, en parts de l'image : la photo entière (si elle a la forme
   // d'une carte), puis 6 tailles, chacune à plusieurs places (au plus 5 × 5)
@@ -244,11 +258,41 @@
      même carte dans une autre langue) ont presque la même empreinte : elles restent groupées en tête (group), et c'est le texte lu
      (numéro, nom) qui choisit entre elles. Seuils mesurés sur des photos (outils/essai_empreintes.mjs). */
   const SURE_MAX = 64, SURE_GAP = 12, SAME = 14, MARGE = 0.05, BORDS_MIN = 0.7;
+  /* Même illustration (réimpression, autre langue) : empreintes à 14 près, ou dessin presque identique (≤ 10) et carte à 34 près.
+     Les cartes pleine illustration japonaises et occidentales ont le même dessin mais un texte placé autrement : Mega Skarmory ex
+     POR 106/088 et sa jumelle japonaise M3 099 sont à 30 (dessin 8). Mesuré sur 3 000 cartes de l'index (13/12/2026) : 1 190 paires
+     de réimpressions trouvées avant, 2 444 avec cette règle, et 7 paires de Pokémon différents (dresseurs à plusieurs Pokémon). */
+  // autreRegion : seulement entre une carte japonaise et une occidentale. Dans une même région, deux cartes à 22 au même dessin
+  // sont deux cartes différentes (M-Dracaufeu EX 13/106 et sa version dorée 107/106) : on garde la règle stricte.
+  const memeImage = (q, H, i, autreRegion) => { const p = parts(q, H, i), d = p[0] + p[1] + W_COL * p[2]; return d <= SAME || (!!autreRegion && p[0] <= 10 && d <= 34); };
+  const reg = c => (c && c.set && c.set.reg) || String(c && c.key || c || '').split(':')[0];
+  /* Gem Pack chinois (CBB1C à CBB7C, 15/12/2026) : chaque Pokémon y existe en 5 ou 6 versions au même dessin, numérotées
+     0101, 0102… (les 2 premiers chiffres = le Pokémon, les 2 derniers = la version : normale, reverse Poké Ball…). Le motif
+     brillant change l'empreinte de la carte entière (jusqu'à 26 entre deux versions) : elles n'étaient pas groupées, le dessin
+     n'était jamais « sûr » et aucune carte n'était ajoutée. Même set, même Pokémon, dessin à 16 près → même dessin ; le code
+     lu en bas (« 0101/07 ») choisit ensuite la version. */
+  const variante = c => c && c.tot && c.set && /^\d{4}$/.test(String(c.num || '')) ? c.set.id + ':' + String(c.num).slice(0, 2) : '';
+  const memeCarte = (ref, H, x, c0) => {
+    const v = variante(c0) || variante(x.c);
+    if (!v) return false;
+    const p = parts(ref, H, x.i);
+    if (variante(x.c) === variante(c0)) return p[0] <= 16;
+    /* Une version du Gem Pack et la carte japonaise ou occidentale d'origine (Rattatac de la Team Rocket CBB7C 0101 et SV10
+       077) : même dessin, texte chinois autour, comme une autre langue */
+    return !!(c0 && x.c && c0.set && x.c.set && c0.set.id !== x.c.set.id) && p[0] <= 10 && p[0] + p[1] + W_COL * p[2] <= 34;
+  };
   const GRID_MAX = 40, GRID_GAP = 16; // carte trouvée par les cadres essayés (pas par le repérage) : plus strict
   async function match(src, opts = {}) {
     if (typeof CARDS === 'undefined' || typeof BYKEY === 'undefined' || jeu() === 'sport') return null;
-    const g = jeu(), [ix, cp] = await Promise.all([load(g), cardPixels(src)]);
+    const g = jeu(), [ix, cp0] = await Promise.all([load(g), cardPixels(src)]);
+    let cp = cp0;
     if (!cp) return null;
+    /* Cadre prolongé (allonge) mais dessin loin de tout : ce n'était pas une carte coupée, on reprend sans prolonger
+       (banc du 15/12/2026 : un dresseur posé à plat, cadre carré pris ailleurs, se lisait par les cadres essayés) */
+    if (cp.long) {
+      const qs0 = describeAll(cp.px, cp.W, cp.H, 4, cp.box, BANDES[g] || null), n0 = nearest(qs0, ix.H, ix.n, 1)[0];
+      if (!n0 || n0[1] > 44) { const cp2 = await cardPixels(src, true); if (cp2) cp = cp2; }
+    }
     let box = cp.box; const bande = BANDES[g] || null;
     if (cp.how === 'grille') {
       // Le cadre dont le dessin est le plus proche d'une carte de l'index
@@ -279,13 +323,28 @@
     if (!list.length) return null;
     // Même dessin que la 1re (réimpression, autre langue) : distance entre leurs empreintes officielles
     const ref = Uint32Array.from(ix.H.subarray(list[0].i * 6, list[0].i * 6 + 6));
-    const group = list.filter(x => dist(ref, ix.H, x.i) <= SAME);
-    const other = list.find(x => dist(ref, ix.H, x.i) > SAME);
+    const r0 = reg(list[0].c), same = x => memeImage(ref, ix.H, x.i, reg(x.c) !== r0) || memeCarte(ref, ix.H, x, list[0].c);
+    const group = list.filter(same);
+    const other = list.find(x => !same(x));
     const gap = other ? other.d - list[0].d : 99, grid = cp.how === 'grille';
     const sure = list[0].d <= (grid ? GRID_MAX : SURE_MAX) && gap >= (grid ? GRID_GAP : SURE_GAP);
     // Dessin vraiment loin de tout (rien de net, pas une carte) : il ne sert qu'à départager ce que le texte a trouvé
     const weak = !sure && list[0].d > (grid ? GRID_MAX : SURE_MAX);
-    return { list, group: group.map(x => x.c), sure, weak, best: list[0].d, gap, how: cp.how };
+    const res = { list, group: group.map(x => x.c), sure, weak, best: list[0].d, gap, how: cp.how };
+    // Gardé (non énumérable) pour proche() : l'empreinte de la carte repérée
+    if (cp.how === 'carte') Object.defineProperty(res, '_q', { value: { qs, g }, enumerable: false });
+    return res;
+  }
+  /* Distance du dessin de la carte repérée à quelques cartes précises (celles que le texte lu désigne). Sert quand le dessin
+     seul hésite entre des cartes au hasard mais que le texte ne laisse que quelques cartes : le dessin les départage.
+     Seulement quand la carte a été repérée sur la photo (sans repérage, chercher un cadre pour chaque carte trouve toujours
+     un cadre qui lui ressemble un peu : essayé le 13/12/2026, la Metagross italienne n'en sortait pas). Map(carte → distance) ou null. */
+  function proche(im, cards) {
+    const o = im && im._q; if (!o || !cards || !cards.length) return null;
+    const ix = IDXS.get(o.g); if (!ix || jeu() !== o.g) return null;
+    const out = new Map();
+    for (const c of cards) { const i = rangDe(ix, c.key); if (i == null) continue; let d = Infinity; for (const q of o.qs) d = Math.min(d, dist(q, ix.H, i)); out.set(c, d); }
+    return out.size ? out : null;
   }
   /* Chercher la carte dans une image où le repérage a échoué ou s'est trompé (« Lire le live », 10/12/2026 : la main du
      vendeur, une toploader ou un boîtier cassent les bords). Banc d'essai : avec les vrais coins, le dessin reconnaît la carte
@@ -334,19 +393,25 @@
     const list = []; for (const [i, d] of near) for (const kk of ix.keysOf ? ix.keysOf[i] : [ix.keys[i]]) { const c = BYKEY.get(kk); if (c) list.push({ c, d, i }); }
     if (!list.length) return null;
     const ref = Uint32Array.from(ix.H.subarray(list[0].i * 6, list[0].i * 6 + 6));
-    const group = list.filter(x => dist(ref, ix.H, x.i) <= SAME), other = list.find(x => dist(ref, ix.H, x.i) > SAME);
+    const r0 = reg(list[0].c), same = x => memeImage(ref, ix.H, x.i, reg(x.c) !== r0) || memeCarte(ref, ix.H, x, list[0].c);
+    const group = list.filter(same), other = list.find(x => !same(x));
     const gap = other ? other.d - list[0].d : 99, sure = list[0].d <= CH_MAX && gap >= CH_GAP;
     return { list, group: group.map(x => x.c), sure, weak: !sure, best: list[0].d, gap, how: 'cherche', essais: cands.length, ang: best.ang };
   }
   /* Deux cartes au même dessin (réimpression, autre langue) ? Index du jeu déjà chargé ; null si on ne sait pas.
      Sert au vote de « Lire le live » (bulle.js) : les lectures d'une même carte sous deux éditions comptent ensemble. */
   const rangs = new Map();
+  function rangDe(ix, key) {
+    let r = rangs.get(ix); if (!r) { r = new Map(); ix.keys.forEach((k, i) => r.set(k, ix.m ? null : i)); if (ix.keysOf) ix.keysOf.forEach((ks, i) => ks.forEach(k => r.set(k, i))); rangs.set(ix, r); }
+    return r.get(key);
+  }
   function memeDessin(a, b) {
     if (a === b) return true;
     const ix = IDXS.get(jeu()); if (!ix) return null;
-    let r = rangs.get(ix); if (!r) { r = new Map(); ix.keys.forEach((k, i) => r.set(k, ix.m ? null : i)); if (ix.keysOf) ix.keysOf.forEach((ks, i) => ks.forEach(k => r.set(k, i))); rangs.set(ix, r); }
-    const i = r.get(a), j = r.get(b); if (i == null || j == null) return null;
-    return dist(Uint32Array.from(ix.H.subarray(i * 6, i * 6 + 6)), ix.H, j) <= SAME;
+    const i = rangDe(ix, a), j = rangDe(ix, b); if (i == null || j == null) return null;
+    return memeImage(Uint32Array.from(ix.H.subarray(i * 6, i * 6 + 6)), ix.H, j, reg(a) !== reg(b));
   }
-  window.CallItEmpreinte = Object.assign({}, CORE, { load, match, chercher, cardPixels, memeDessin, SURE_MAX, SURE_GAP, SAME, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
+  // La carte a-t-elle sa propre image dans un index chargé ?
+  const aImage = k => { for (const ix of IDXS.values()) if (ix && ix.has && ix.has.has(k)) return true; return false; };
+  window.CallItEmpreinte = Object.assign({}, CORE, { aImage, allonge, load, match, chercher, cardPixels, memeDessin, proche, SURE_MAX, SURE_GAP, SAME, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
 })(typeof self !== 'undefined' ? self : this);
