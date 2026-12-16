@@ -403,6 +403,12 @@ details.small summary { cursor: pointer; }
 .heart.big { width: 40px; height: 40px; }
 .heart::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
 .heart.big::after { inset: -2px; }
+/* Cœur des envies : écrasement puis rebond + petit anneau (16/12/2026) */
+@keyframes coeur-pop { 0% { transform: scale(1); } 30% { transform: scale(.72, .8); } 65% { transform: scale(1.28); } 100% { transform: scale(1); } }
+@keyframes coeur-anneau { 0% { opacity: .55; transform: scale(.6); } 100% { opacity: 0; transform: scale(1.5); } }
+.pop[data-act="heart"] svg { animation: coeur-pop .34s cubic-bezier(.2, .8, .2, 1); }
+.heart.pop::before { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid #b4232a; pointer-events: none; animation: coeur-anneau .38s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { .pop[data-act="heart"] svg, .heart.pop::before { animation: none; } }
 .heart:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
 .line .heart, .thumb .heart { display: none; }
 .wishbtn { display: inline-flex; align-items: center; gap: 6px; }
