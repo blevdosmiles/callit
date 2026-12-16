@@ -1258,13 +1258,13 @@ function vrDemo(kind, c) {
   const p = c && price(c) > 0 ? eur(price(c)) : '';
   const nom = c ? esc(cardName(c)) : '';
   // Légende : le numéro de l'étape en vert, la phrase en Fraunces, et trois traits qui se remplissent (comme des stories)
-  const caps = l => `<span class="vx-cap">${l.map((t, i) => `<span class="vx-cap${i + 1}"><b>${i + 1}</b>${esc(t)}</span>`).join('')}<span class="vx-traits"><i></i><i></i><i></i></span></span>`;
+  const caps = l => `<span class="vx-cap">${l.map((t, i) => `<span class="vx-cap${i + 1}"><b>${i + 1}</b>${esc(t)}</span>`).join('')}<span class="vx-traits">${'<i></i>'.repeat(l.length)}</span></span>`;
   const viseur = '<span class="vx-tel"><i></i><i></i><i></i><i></i><span class="vx-scan"></span><span class="vx-flash"></span></span>';
   const doigt = '<span class="vx-doigt"></span>';
   const bulle = (cls, t, v) => `<span class="vx-bulle ${cls}"><span>${t}</span><b>${v}</b></span>`;
   const S = {
     collection: () => `${k}${viseur}${bulle('vx-b-col', nom, p)}<span class="vx-tuile"><span>${F('Ma collection')}</span><b>${p}</b><em>+1</em></span>${caps([F('Prends-la en photo'), F('Reconnue, avec sa cote'), F('Ajoutée à ta collection')])}`,
-    photo: () => `<span class="vx-tapis"></span><span class="vx-ombre"></span><span class="vx-poche"><i></i></span>${k}${viseur}<span class="vx-ok">${icon('check', 14)}</span>${caps([F('Sors-la de la pochette'), F('À plat sur un fond uni'), F('Photo bien de face')])}`,
+    photo: () => `<span class="vx-tapis"></span><span class="vx-ombre"></span><span class="vx-poche"><i></i></span>${k}${viseur}<span class="vx-lampe"></span><span class="vx-pli"></span><span class="vx-ok">${icon('check', 14)}</span>${caps([F('Sors-la de la pochette'), F('À plat sur un fond uni'), F('Photo bien de face'), F('Puis éclairée de côté')])}`,
     classeurs: () => `<span class="vx-page"><span class="vx-anneaux"><i></i><i></i><i></i></span>${'<i></i>'.repeat(9)}</span>${k}${caps([F('Choisis un format'), F('Place tes cartes'), F('Comme un vrai classeur')])}`,
     envies: () => `${k}<span class="vx-coeur">${icon('heart', 16)}</span>${doigt}${bulle('vx-b2', F('Prix max'), p)}${caps([F('Touche le cœur'), F('Fixe ton prix max'), F('On te prévient')])}`,
     grader: () => `<span class="vx-flip">${k.replace('vx-k', 'vx-k vx-face')}<span class="vx-dos"><i></i></span></span><span class="vx-reg"><i></i><i></i></span>${bulle('vx-b1', F('Recto'), '52/48')}${bulle('vx-b2', F('Verso'), '55/45')}${caps([F('On mesure le recto'), F('Puis le verso'), F('On compare les prix')])}`,
@@ -1618,6 +1618,36 @@ function ctrAdapteType(avant) {
   if (CTR.side === 'recto' && CTR.img && CTR.L) redo(CTR.img, CTR.L, L => { CTR.L = L; });
   else { const f = CTR.faces.recto; if (f && f.img && f.L) redo(f.img, f.L, L => { f.L = L; }); }
 }
+/* « Mesurer le centrage » : la photo d'abord, puis la carte reconnue toute seule (la reconnaissance gratuite du scan) et
+   « C'est bien elle ? ». Le type (e-Card…) vient alors de la carte ; il n'est demandé que si la carte n'est pas trouvée
+   (Jérémie, 16/12/2026 : « il prend la photo, on la reconnaît, on lui demande si c'est bien elle, et après go »). */
+async function ctrReconnait(file) {
+  if (CTR.scan || CTR.mode === 'analyser' || CTR.side !== 'recto' || typeof runScan !== 'function') return;
+  if (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] !== 'centrage') return;
+  if (CTR.key && !CTR.recCle) return; // carte donnée par la fiche : rien à reconnaître
+  CTR.key = ''; CTR.ref = null; CTR.recCle = false;
+  const R = CTR.rec = { etat: 'lecture', src: URL.createObjectURL(file) };
+  try { await runScan(file, { reste: true }); } catch (e) { /* pas reconnue : on la cherchera par son nom */ }
+  if (CTR.rec !== R) return;
+  R.etat = 'fini'; render(); if (!CTR.key) window.scrollTo(0, 0);
+}
+function ctrQui(avantCalage) {
+  const R = CTR.rec; if (!R || R.sans || CTR.key || CTR.side !== 'recto' || (!CTR.img && !avantCalage)) return '';
+  const ph = `<img class="mc-art ctr-qui-ph" src="${esc(R.src || ctrSrc(CTR.img))}" alt="">`;
+  const st = typeof scanState !== 'undefined' ? scanState : null;
+  if (R.etat === 'lecture') return `<div class="panel ctr-qui${avantCalage ? ' ctr-qui-grand' : ''}"><div class="mc-row">${ph}<div class="stack" style="gap:8px;flex:1;min-width:0"><b>${F('Lecture de la carte…')}</b><div class="scan-bar"><span style="transform:scaleX(${Math.min(1, (st && st.progress) || 0)})"></span></div></div></div></div>`;
+  const res = (st && st.results ? st.results : []).filter(x => x && x.key).slice(0, 7), x = res[0];
+  const tuile = y => `<button type="button" class="mc-tile" data-act="ctrqui" data-key="${esc(y.key)}"><span class="mc-art">${cimg(y)}</span><b>${esc(cardName(y))}</b><span class="small">${esc(setName(y.set))} · ${esc(numLabel(y))}</span></button>`;
+  if (x && !R.non) return `<div class="panel ctr-qui${avantCalage ? ' ctr-qui-grand' : ''}"><div class="mc-row">${ph}<span class="mc-art">${cimg(x)}</span><div class="stack" style="gap:3px;min-width:0"><b>${esc(cardName(x))}</b><span class="small">${esc(setName(x.set))} · ${esc(numLabel(x))}</span>
+    <div class="row ctr-qui-q" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><span>${F('C’est bien elle ?')}</span><button type="button" class="btn small primary" data-act="ctrqui" data-key="${esc(x.key)}">${F('Oui')}</button><button type="button" class="btn small" data-act="ctrquinon">${F('Non')}</button></div></div></div></div>`;
+  const autres = res.slice(x && R.non ? 1 : 0, 7);
+  return `<div class="panel ctr-qui stack" style="gap:10px"><b>${F(autres.length ? 'Laquelle est-ce ?' : 'Quelle carte ?')}</b>${autres.length ? `<div class="mc-tiles">${autres.map(tuile).join('')}</div>` : ''}
+    <input class="fld" id="agq" placeholder="${esc(F('Nom ou numéro, ex. Lugia 149'))}" autocomplete="off"><div class="list" id="agres"></div>
+    <button type="button" class="linkbtn" data-act="ctrquisans" style="align-self:flex-start">${F('Je ne la trouve pas')}</button></div>`;
+}
+// La question se pose juste après la photo, avant « Caler la carte » (16/12/2026, Jérémie : « pourquoi valider c'est bien elle
+// après avoir fait les bords ? ») : redresse.js affiche cet écran à la place du calage tant qu'elle n'a pas de réponse.
+window.ctrDemandeEcran = () => { const h = ctrQui(true); return h ? `<div class="top top-start">${backBtn()}<h1 class="title">${F('Mesurer le centrage')}</h1></div><div class="pad stack">${h}</div>` : ''; };
 function viewCentrage(params) {
   const key = params.get('carte') || ''; if (key && key !== CTR.key) { if (CTR.key) ctrRepart(); CTR.first = false; CTR.lang = ''; } if (key) CTR.key = key;
   const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null;
@@ -1625,15 +1655,18 @@ function viewCentrage(params) {
   const lines = CTR.L ? CTR.L.map((v, i) => `<div class="ctr-line ${i < 4 ? 'v' : 'h'} ${i % 4 === 0 || i % 4 === 3 ? 'out' : 'in'}${CTR.sel === i ? ' sel' : ''}" style="${i < 4 ? 'left' : 'top'}:${v}%" data-i="${i}"></div>`).join('') : '';
   if (ctrCourt(res, okd)) return viewCentrageCourt(c, sc, res, okd, lines);
   if (CTR.mode === 'analyser') return viewAnalyser(c, sc, res, okd, lines);
+  const avant = !CTR.img && !Object.values(CTR.faces).some(f => f && f.img); // avant la première photo : la photo, rien d'autre
+  const demande = !avant && !c && !sc && CTR.rec && !CTR.rec.sans && CTR.side === 'recto' && !!CTR.img; // « C'est bien elle ? » : seule à l'écran
   return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Mesurer le centrage')}</h1></div>
-  <div class="pad stack" style="gap:12px">
-    ${c ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numLabel(c))}</div>${ctrEx(c)}` : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
-    <div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => { const done = k === CTR.side ? CTR.L : (CTR.faces[k] || {}).L; return `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}${done ? ' ✓' : ''}</button>`; }).join('')}</div>
-    ${ctrType()}
+  <div class="pad stack${demande ? ' ctr-demande' : ''}" style="gap:12px">
+    ${c ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numLabel(c))}${CTR.recCle ? ` · <button type="button" class="linkbtn" data-act="ctrquinon">${F('Ce n’est pas elle ?')}</button>${CTR.typeVoir ? '' : ` · <button type="button" class="linkbtn" data-act="ctrtypevoir">${F('Changer le type')}</button>`}` : ''}</div>${ctrEx(c)}` : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
+    ${avant ? '' : `<div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => { const done = k === CTR.side ? CTR.L : (CTR.faces[k] || {}).L; return `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}${done ? ' ✓' : ''}</button>`; }).join('')}</div>`}
+    ${avant ? '' : ctrQui()}
+    ${avant || (CTR.rec && !CTR.rec.sans && (!c || !CTR.typeVoir)) ? '' : ctrType()}
     ${CTR.img ? '' : ctrNavIntegre()}
-    ${okd && res && !res.bad ? '' : `<div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F('Prendre une photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label>
+    ${okd && res && !res.bad ? '' : `<div class="row ctr-actions" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F('Prendre une photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label>
 </div>`}
-    ${CTR.img ? '' : `<div class="ctr-ex"><div class="ctr-ex-art">${vrDemo('photo', vrCartes(3)[1])}</div><div class="ctr-ex-tx"><b>${F('La bonne photo')}</b><ul><li>${F('Carte bien à plat, de face')}</li><li>${F('Sur un fond uni, sans reflet')}</li><li>${F('Ensuite : en blanc les bords de la carte, en vert le cadre de l’illustration')}</li></ul><span class="small">${F('La photo reste sur ton appareil.')}</span></div></div>${ctrBascule('analyser')}`}
+    ${CTR.img ? '' : `<div class="ctr-ex"><div class="ctr-ex-art">${vrDemo('photo', BYKEY.get('en:base1:58') || vrCartes(3)[1])}</div><div class="ctr-ex-tx"><b>${F('La bonne photo')}</b><ul><li>${F('Carte bien à plat, de face')}</li><li>${F('Sur un fond uni, sans reflet')}</li><li>${F('Puis une photo éclairée de côté, pour les plis')}</li><li>${F('Ensuite : en blanc les bords de la carte, en vert le cadre de l’illustration')}</li></ul><span class="small">${F('La photo reste sur ton appareil.')}</span></div></div>`}
     ${CTR.img ? `${res && !res.bad ? ctrCourbeBloc() : ''}${res && !res.bad && !okd ? `<div class="panel stack ctr-check" style="gap:8px"><b style="font-size:var(--t-m)">${F('Vérifie les contours')}</b>
       <ol class="rd-steps"><li>${F('Les traits blancs suivent les bords de la carte.')}</li><li>${F('Les traits verts suivent le cadre de l’illustration.')}</li><li>${F('Un trait décalé ? Touche-le et fais-le glisser.')}</li></ol>
       <div class="small">${F('Mesure en cours : {0} · {1}', res.lr + '/' + (100 - res.lr), res.tb + '/' + (100 - res.tb))}</div>
@@ -3112,7 +3145,7 @@ document.addEventListener('pointerdown', e => {
   const fige = !!(window.CTR_FIGE && wrap.closest('.vc-bloque')), touch = e.pointerType === 'touch' && !fige;
   if (!locked && !touch) e.preventDefault(); CTRP.set(e.pointerId, [e.clientX, e.clientY]);
   if (CTRP.size === 2) {
-    if (ctrDrag) { CTR.L[ctrDrag.i] = ctrDrag.v0; const el = wrap.querySelector(`[data-i="${ctrDrag.i}"]`); if (el) el.style[ctrDrag.i < 4 ? 'left' : 'top'] = ctrDrag.v0 + '%'; ctrDrag = null; }
+    if (ctrDrag) { CTR.L[ctrDrag.i] = ctrDrag.v0; const el = wrap.querySelector(`[data-i="${ctrDrag.i}"]`); if (el) el.style[ctrDrag.i < 4 ? 'left' : 'top'] = ctrDrag.v0 + '%'; ctrDrag = null; wrap.classList.remove('ctr-bouge'); }
     const [a, b] = [...CTRP.values()], sc = document.getElementById('ctrscroll');
     ctrPinch = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z0: CTR.zoom || 1, m0: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s0: [sc.scrollLeft, sc.scrollTop] };
     return;
@@ -3122,7 +3155,7 @@ document.addEventListener('pointerdown', e => {
   // Au doigt : rien ne bouge encore ; le premier mouvement dit si on prend le trait ou si on fait défiler la page
   if (touch) { ctrDrag = { id: e.pointerId, i: best, v0: CTR.L[best], moved: false, x0: e.clientX, y0: e.clientY, tap: true, near: dist <= CTR_GRAB, t0: e.timeStamp }; return; }
   CTR.sel = best; ctrDrag = { id: e.pointerId, i: best, v0: CTR.L[best], moved: false, x0: e.clientX, y0: e.clientY, armed: true };
-  wrap.querySelectorAll('.ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === best)); ctrLoupe();
+  wrap.querySelectorAll('.ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === best)); wrap.classList.add('ctr-bouge'); ctrLoupe();
 });
 document.addEventListener('pointermove', e => {
   if (!CTRP.has(e.pointerId)) return;
@@ -3141,7 +3174,7 @@ document.addEventListener('pointermove', e => {
     const i = ctrDrag.i, take = ctrDrag.near && !ctrDrag.moved && (i < 4 ? Math.abs(dx) > Math.abs(dy) : e.timeStamp - ctrDrag.t0 >= CTR_HOLD);
     if (!take) { ctrDrag.moved = true; return; } // la page défile : le trait ne bouge pas
     ctrDrag.tap = false; ctrDrag.armed = true; CTR.sel = i;
-    wrap.querySelectorAll('.ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === i)); ctrLoupe();
+    wrap.querySelectorAll('.ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === i)); wrap.classList.add('ctr-bouge'); ctrLoupe();
   }
   if (!ctrDrag.moved && Math.hypot(e.clientX - ctrDrag.x0, e.clientY - ctrDrag.y0) < 3) return;
   ctrDrag.moved = true;
@@ -3172,7 +3205,7 @@ const ctrUp = e => {
   if (!CTRP.has(e.pointerId)) return; CTRP.delete(e.pointerId);
   if (ctrPinch) { if (CTRP.size === 0) ctrPinch = null; return; }
   if (ctrDrag && ctrDrag.id === e.pointerId) {
-    const d = ctrDrag; ctrDrag = null;
+    const d = ctrDrag, wr = document.getElementById('ctrwrap'); ctrDrag = null; if (wr) wr.classList.remove('ctr-bouge');
     if (d.tap) { if (e.type === 'pointerup' && !d.moved && CTR.sel !== d.i) { CTR.sel = d.i; ctrSoft(); } return; } // simple appui : choisir le trait
     if (e.type === 'pointercancel' && !d.moved) { CTR.L[d.i] = d.v0; ctrSoft(); return; } // geste repris par le navigateur : le trait reste où il était
     render();
@@ -7602,6 +7635,10 @@ document.addEventListener('click', e => {
   else if (a === 'ctrcompte') { save('retourConnexion', CTR.mode === 'analyser' ? '#/analyse' : '#/centrage'); if (!el.dataset.cm) acctMode = 'creer'; acctVoir = true; acctInconnu = ''; toast(F('Connecte-toi pour l’analyse complète : le compte est gratuit.')); location.hash = '#/reglages'; }
   else if (a === 'ctrask') ctrAskSend(el.dataset.q);
   else if (a === 'scanenvoi') openEnvoiScan();
+  else if (a === 'ctrqui') { const av = CTR.type; CTR.key = el.dataset.key; CTR.ref = null; CTR.recCle = true; CTR.typeVoir = false; if (CTR.rec) CTR.rec.non = false; ctrAdapteType(av); render(); }
+  else if (a === 'ctrquinon') { if (CTR.rec) CTR.rec.non = true; if (CTR.recCle) { const av = CTR.type; CTR.key = ''; CTR.ref = null; CTR.recCle = false; ctrAdapteType(av); } render(); }
+  else if (a === 'ctrtypevoir') { CTR.typeVoir = true; render(); }
+  else if (a === 'ctrquisans') { if (CTR.rec) CTR.rec.sans = true; render(); }
   else if (a === 'agpick') { CTR.pick = true; render(); const i = document.getElementById('agq'); if (i) i.focus(); }
   else if (a === 'agcard') { const av = CTR.type; CTR.key = el.dataset.key; CTR.ref = null; CTR.pick = false; ctrAdapteType(av); render(); window.scrollTo(0, 0); }
   else if (a === 'ctrok') { if (CTR.img) { CTR.okd.add(CTR.img); (CTR.vu = CTR.vu || new Set()).add(CTR.img); } /* vu : traits vérifiés par la personne, pas à refaire (01/12/2026) */ ctrGarde(); render(); window.scrollTo(0, 0); if (CTR.mode === 'analyser') ctrSuite(); else if (CTR.scan && CTR.side === 'recto' && CTR.faces.verso && CTR.faces.verso.img && !CTR.okd.has(CTR.faces.verso.img)) ctrFace('verso'); }
@@ -7687,7 +7724,7 @@ document.addEventListener('click', e => {
   else if (a === 'wipe') ask('Effacer ta collection et tes réglages sur cet appareil ?', 'Tout effacer', () => { try { Object.keys(localStorage).filter(k => k.startsWith(STORE) || k === 'callit.anthropicKey' || k === 'callit.liveIA').forEach(k => localStorage.removeItem(k)); } catch (e) {} location.hash = '#/'; location.reload(); });
 });
 document.addEventListener('change', e => {
-  if ((e.target.id === 'ctrfile' || e.target.id === 'ctrfile2' || e.target.id === 'ctrfile3') && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; ctrLoad(f); return; }
+  if ((e.target.id === 'ctrfile' || e.target.id === 'ctrfile2' || e.target.id === 'ctrfile3') && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; ctrLoad(f); ctrReconnait(f); return; }
   if ((e.target.id === 'scanfile' || e.target.id === 'scanfile2') && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; runScan(f); return; }
   const el = e.target; const a = el.dataset && el.dataset.act; if (!a) return;
   if (a === 'game') { switchGame(el.value); }

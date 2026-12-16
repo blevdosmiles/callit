@@ -720,7 +720,7 @@
   // Cadenas : un coin bien placé ne bouge plus par accident (demande du 05/12/2026)
   const LK = o => `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="${o ? 'M5.5 7V5a2.5 2.5 0 0 1 4.9-.7' : 'M5.5 7V5a2.5 2.5 0 0 1 5 0v2'}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
   const lp = i => { const on = RD.lock.has(i); return `<div class="rd-lp${on ? ' lock' : ''}"><canvas class="rd-loupe" data-i="${i}" aria-label="${T(['Coin en haut à gauche', 'Coin en haut à droite', 'Coin en bas à droite', 'Coin en bas à gauche'][i])}"></canvas>${fleches(i)}<button type="button" class="rd-lk" data-rl="${i}" aria-pressed="${on}" aria-label="${T(on ? 'Déverrouiller ce coin' : 'Verrouiller ce coin')}">${LK(!on)}</button></div>`; };
-  function view() { return pmSliders(view0()); }
+  function view() { const q = !scanEnCours() && typeof window.ctrDemandeEcran === 'function' ? window.ctrDemandeEcran() : ''; return q || pmSliders(view0()); }
   // Consigne qui suit l'avancée : d'abord verrouiller un coin bien placé, puis caler les autres (demande du 06/12/2026)
   const aide = () => { const n = RD.lock.size;
     if (!n) return `<b class="rd-n">1</b> ${T('Verrouille d’abord le coin le mieux placé')} <i class="rd-lki">${LK(true)}</i>`;
@@ -1041,7 +1041,8 @@
     if (DB && route() === 'centrage' && RD.open && RD.src) {
       // « Analyse terminée » restait par-dessus le calage quand on touchait Recaler (29/11/2026) : on le referme
       if (window.CallItAttente && CallItAttente.ouvert()) CallItAttente.fermer();
-      app.innerHTML = view(); document.title = 'Centrage · CallIt!';
+      const h = view(); app.innerHTML = h; document.title = 'Centrage · CallIt!';
+      if (h.indexOf('id="rdview"') < 0) return; // « C'est bien elle ? » d'abord : le calage s'ouvre à la réponse
       refresh();
       // Photo qui arrive : le cadre vert se pose en douceur sur la carte (13/12/2026)
       if (RD.reperage) { RD.reperage = null; if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { RD.arrive = performance.now() + 120; refresh(); } }
