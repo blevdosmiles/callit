@@ -176,7 +176,19 @@
     const base = new URL('vendor/ocr/', location.href).href;
     return Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', gzip: true });
   })().catch(e => { ocrCodeP = null; throw e; }));
-  const besoinCode = im => !!(im && im.sure && (im.group.length > 1 || (typeof scanSoeurs === 'function' && scanSoeurs(im.group).length)));
+  const besoinCode = im => !!(im && im.sure && (im.group.length > 1 || (typeof scanSoeurs === 'function' && scanSoeurs(im.group).length))) || gemVersions(im).length >= 2;
+  /* Gem Pack chinoises en vrai (16/12/2026, 4 photos de Jérémie en pochette, lumière basse) : toutes brillantes, les reflets
+     éloignent le dessin de l'image officielle (36 à 60) et des cartes au hasard arrivent aussi près : le dessin n'est jamais
+     sûr. Mais le Pokémon de la Gem Pack est presque toujours dans les plus proches : on lit alors le numéro (« 1201/07 »)
+     parmi ses versions. Au plus 2 Pokémon (12 versions), ceux que le dessin voit à 16 près de la meilleure. */
+  const gemV = c => !!(c && c.tot && /^\d{4}$/.test(String(c.num || '')));
+  function gemVersions(im) {
+    if (!im || im.sure || !im.list || !im.list.length) return [];
+    const slot = c => c.set.id + ':' + String(c.num).slice(0, 2), slots = [];
+    for (const x of im.list.slice(0, 12)) if (gemV(x.c) && x.d <= im.best + 16 && !slots.includes(slot(x.c))) slots.push(slot(x.c));
+    const xs = []; for (const x of im.list) if (gemV(x.c) && slots.slice(0, 2).includes(slot(x.c)) && !xs.includes(x.c)) xs.push(x.c);
+    return xs.length >= 2 && xs.length <= 12 ? xs : [];
+  }
   function lireTexte(cv) { const p = lireBorne(cv); lecture = p; p.finally(() => { if (lecture === p) lecture = null; }); return p; }
   // La carte est-elle désignée sans le texte ? Dessin net (ou code lu) et région connue (ou carte d'une seule région)
   function pretSansTexte(im) {
@@ -313,6 +325,15 @@
   /* Même illustration dans plusieurs éditions (ou réimpressions sans image, M2a, MC…) : on lit seulement la petite zone du
      code (« M2a 070/193 ») ; une seule édition qui correspond → le dessin ne désigne plus qu'elle (30/11/2026). */
   async function parCode(src, im) {
+    const gem = gemVersions(im);
+    if (gem.length && typeof scanCode === 'function') {
+      try {
+        const blob = src instanceof Blob ? src : await new Promise(ok => src.toBlob(ok, 'image/jpeg', 0.92));
+        const c = blob && await scanCode(blob, gem, { large: 1200, worker: getOcrCode });
+        if (c) return { ...im, group: [c], list: [{ c, d: im.best }, ...im.list.filter(x => x.c !== c)], sure: true, weak: false, gap: 20, code: true };
+      } catch (e) { /* on garde le dessin seul */ }
+      return im;
+    }
     if (!im || !im.sure || !im.group || typeof scanCode !== 'function') return im;
     let eds = [...im.group, ...(typeof scanSoeurs === 'function' ? scanSoeurs(im.group) : [])];
     // région de la session connue : ses éditions seulement (au-delà de 12 éditions, le code n'est pas lu)
