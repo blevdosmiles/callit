@@ -353,3 +353,16 @@
 .vx-pli { left: 50%; top: 64px; margin-left: -25px; width: 30px; height: 1.5px; border-radius: 1px; background: #fff; box-shadow: 0 0 5px rgba(255, 255, 255, .9), 0 1.5px 0 rgba(0, 0, 0, .35); transform: rotate(32deg); z-index: 3; animation-name: vx-pli; }
 @keyframes vx-pli { 0%, 79% { opacity: 0; } 84%, 95% { opacity: 1; } 100% { opacity: 0; } }
 @media (min-width: 900px) { .vx-pli { translate: 0 22px; } }
+/* « La bonne photo » : fond sombre uni derrière la scène, sans nébuleuse (16/12/2026, Jérémie) */
+.ctr-ex-art { background: linear-gradient(170deg, #1d1f29, #111219); overflow: hidden; }
+/* « Mesurer le centrage » avant la photo, sur ordinateur : deux colonnes (les choix à gauche, « La bonne photo » en grand à droite)
+   au lieu d'une bande étroite et d'une page vide (16/12/2026, Jérémie : « très vide sur pc »). */
+@media (min-width: 900px) {
+  .pad.stack:has(> .ctr-ex) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 28px; align-items: start; }
+  .pad.stack:has(> .ctr-ex) > * { grid-column: 1; justify-self: start; min-width: 0; max-width: 100%; }
+  .pad.stack:has(> .ctr-ex) > .ctr-ex { grid-column: 2; grid-row: 1 / span 6; justify-self: stretch; gap: 32px; padding: 24px; }
+  .pad.stack:has(> .ctr-ex) > .ctr-ex .ctr-ex-art { zoom: 1.7; }
+  .pad.stack:has(> .ctr-ex) > .ctr-ex .ctr-ex-tx { gap: 10px; }
+  .pad.stack:has(> .ctr-ex) > .ctr-ex .ctr-ex-tx b { font-size: var(--t-xl); }
+  .pad.stack:has(> .ctr-ex) > .ctr-ex .ctr-ex-tx ul { font-size: var(--t-m); gap: 8px; }
+}
