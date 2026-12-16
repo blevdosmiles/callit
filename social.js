@@ -129,7 +129,7 @@
   }
   // Vendeur ou boutique (15/12/2026, lives des vendeurs) : demandé avec le pseudo, modifiable dans Mon profil.
   // Montré sur le profil ; seuls ceux qui vendent voient « Mes lives » et « Annoncer mon live » dans leur profil.
-  const VENDS = [['', 'Je collectionne'], ['vendeur', 'Je vends aussi'], ['boutique', 'J’ai une boutique']];
+  const VENDS = [['', 'Non'], ['vendeur', 'Oui'], ['boutique', 'En boutique']];
   // Réseaux des vendeurs (15/12/2026) : seulement les plateformes de vente en live, même contrôle que dans la base (sl_reseaux_ok)
   const RESEAUX = [['ebay', 'eBay', /^https:\/\/([a-z0-9-]+\.)*ebay\.(com|fr|it|de|es|co\.uk|at|ch|nl|be|ie|pl|ca|com\.au)\//i, 'https://www.ebay.fr/str/…'],
     ['whatnot', 'Whatnot', /^https:\/\/([a-z0-9-]+\.)*whatnot\.com\//i, 'https://www.whatnot.com/user/…'], ['tiktok', 'TikTok', /^https:\/\/([a-z0-9-]+\.)*tiktok\.com\//i, 'https://www.tiktok.com/@…'],
