@@ -44,6 +44,9 @@
      1. le fond autour de la carte s'éteint ; 2. pendant() fait la vraie remise à plat et ouvre l'écran suivant ;
      3. la carte quitte le calage, se met à plat et va se poser à sa place sur l'écran suivant (cible() donne ce rectangle).
      Une seule image continue d'un écran à l'autre (13/12/2026, Jérémie : « un effet waouh, mais une continuité »). */
+  // enVol : la carte bouge (du départ du vol à sa pose). Avant le vol, l'écran est immobile sous le voile : c'est là que les
+  // calculs lourds se font (remise à plat, puis « carte courbée ? »), jamais entre la pose de la carte et le tracé des traits
+  // (16/12/2026, Jérémie : « quand on arrive au centrage il y a un petit à-coup », 200 à 350 ms mesurés).
   let enVol = false;
   // Attend que l'écran du centrage ne soit plus reconstruit (150 ms sans nouveau #ctrwrap, 1,5 s au plus)
   function stable(f) {
@@ -56,7 +59,6 @@
     t = setTimeout(pret, 150); setTimeout(go, 1500);
   }
   function jouer(o) {
-    enVol = true;
     return new Promise(fin0 => {
       const fin = () => { enVol = false; fin0(); };
       const R = o.el && o.el.getBoundingClientRect();
@@ -104,7 +106,8 @@
           // La carte doit se poser là où on la voit : si elle tombe hors de l'écran (on avait défilé jusqu'à « Valider »),
           // la page remonte tout de suite, sous le voile, donc sans que rien ne bouge à l'œil
           if (T && (T.top < 8 || T.top + T.height > innerHeight - 8)) { window.scrollBy(0, T.top - Math.max(8, (innerHeight - T.height) / 3)); T = o.cible(); }
-          if (T && src) return preparer(T, src);
+          const calcul = typeof CTR !== 'undefined' && CTR && CTR.courbeEnCours && performance.now() - ta < 2000;
+          if (T && src && !calcul) return preparer(T, src);
           if (performance.now() - ta > 2500) return finir();
           requestAnimationFrame(go);
         };
@@ -129,7 +132,7 @@
       // 3. la carte se redresse en glissant jusqu'à sa place ; l'écran du centrage apparaît autour d'elle
       const voler = (T, c, cr) => {
         const S1 = [[T.left, T.top], [T.left + T.width, T.top], [T.left + T.width, T.top + T.height], [T.left, T.top + T.height]];
-        const A = decompose(S0), D = 680; let t1 = 0, B = decompose(S1);
+        const A = decompose(S0), D = 680; let t1 = 0, B = decompose(S1); enVol = true;
         const tick = now => {
           if (fini) return; if (!t1) t1 = now;
           const v = Math.min(1, (now - t1) / D), e = glisse(v);
