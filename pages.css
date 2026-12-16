@@ -416,3 +416,4 @@ header .g3 b { color: #0a7a44; font-weight: 700; }
 .taux ul.cards li .m { text-align: left; justify-self: start; margin: 0; }
 .taux { max-width: 600px; box-sizing: border-box; }
 .taux table, .taux ul.cards { max-width: none; }
+.nw { white-space: nowrap; }

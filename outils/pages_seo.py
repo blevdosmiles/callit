@@ -1012,7 +1012,7 @@ for dex in sorted(species):
             a = [px['sets'].format(n=len(ks), s=ns, a0=ans[0], a1=ans[-1]) if ns > 1 and ans and ans[0] != ans[-1] else
                  px['sets1'].format(n=len(ks), a0=ans[0]) if ns == 1 and ans else e(combien(t, len(ks)))]
             if len(cot) > 1:
-                a.append(e(px['px'].format(bas=euros(cot[-1].cote, l), haut=euros(cot[0].cote, l))))
+                a.append(f'<span class="nw">{e(px["px"].format(bas=euros(cot[-1].cote, l), haut=euros(cot[0].cote, l)))}</span>')
             intro = f'<p class="sub">{" ".join(a)}</p>'
         body = f'<h1>{e(nm)} <span class="num">#{dex}</span></h1>{intro or '<p class="sub">' + e(combien(t, len(ks))) + '</p>'}{liste_cartes(ks, l)}'
         cam = CAMEOS.get(dex, [])
