@@ -1626,24 +1626,28 @@ async function ctrReconnait(file) {
   if (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] !== 'centrage') return;
   if (CTR.key && !CTR.recCle) return; // carte donnée par la fiche : rien à reconnaître
   CTR.key = ''; CTR.ref = null; CTR.recCle = false;
-  const R = CTR.rec = { etat: 'lecture' };
+  const R = CTR.rec = { etat: 'lecture', src: URL.createObjectURL(file) };
   try { await runScan(file, { reste: true }); } catch (e) { /* pas reconnue : on la cherchera par son nom */ }
   if (CTR.rec !== R) return;
   R.etat = 'fini'; render(); if (!CTR.key) window.scrollTo(0, 0);
 }
-function ctrQui() {
-  const R = CTR.rec; if (!R || R.sans || CTR.key || CTR.side !== 'recto' || !CTR.img) return '';
+function ctrQui(avantCalage) {
+  const R = CTR.rec; if (!R || R.sans || CTR.key || CTR.side !== 'recto' || (!CTR.img && !avantCalage)) return '';
+  const ph = `<img class="mc-art ctr-qui-ph" src="${esc(R.src || ctrSrc(CTR.img))}" alt="">`;
   const st = typeof scanState !== 'undefined' ? scanState : null;
-  if (R.etat === 'lecture') return `<div class="panel ctr-qui stack" style="gap:8px"><b>${F('Lecture de la carte…')}</b><div class="scan-bar"><span style="transform:scaleX(${Math.min(1, (st && st.progress) || 0)})"></span></div></div>`;
+  if (R.etat === 'lecture') return `<div class="panel ctr-qui${avantCalage ? ' ctr-qui-grand' : ''}"><div class="mc-row">${ph}<div class="stack" style="gap:8px;flex:1;min-width:0"><b>${F('Lecture de la carte…')}</b><div class="scan-bar"><span style="transform:scaleX(${Math.min(1, (st && st.progress) || 0)})"></span></div></div></div></div>`;
   const res = (st && st.results ? st.results : []).filter(x => x && x.key).slice(0, 7), x = res[0];
   const tuile = y => `<button type="button" class="mc-tile" data-act="ctrqui" data-key="${esc(y.key)}"><span class="mc-art">${cimg(y)}</span><b>${esc(cardName(y))}</b><span class="small">${esc(setName(y.set))} · ${esc(numLabel(y))}</span></button>`;
-  if (x && !R.non) return `<div class="panel ctr-qui"><div class="mc-row"><img class="mc-art ctr-qui-ph" src="${esc(ctrSrc(CTR.img))}" alt=""><span class="mc-art">${cimg(x)}</span><div class="stack" style="gap:3px;min-width:0"><b>${esc(cardName(x))}</b><span class="small">${esc(setName(x.set))} · ${esc(numLabel(x))}</span>
+  if (x && !R.non) return `<div class="panel ctr-qui${avantCalage ? ' ctr-qui-grand' : ''}"><div class="mc-row">${ph}<span class="mc-art">${cimg(x)}</span><div class="stack" style="gap:3px;min-width:0"><b>${esc(cardName(x))}</b><span class="small">${esc(setName(x.set))} · ${esc(numLabel(x))}</span>
     <div class="row ctr-qui-q" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><span>${F('C’est bien elle ?')}</span><button type="button" class="btn small primary" data-act="ctrqui" data-key="${esc(x.key)}">${F('Oui')}</button><button type="button" class="btn small" data-act="ctrquinon">${F('Non')}</button></div></div></div></div>`;
   const autres = res.slice(x && R.non ? 1 : 0, 7);
   return `<div class="panel ctr-qui stack" style="gap:10px"><b>${F(autres.length ? 'Laquelle est-ce ?' : 'Quelle carte ?')}</b>${autres.length ? `<div class="mc-tiles">${autres.map(tuile).join('')}</div>` : ''}
     <input class="fld" id="agq" placeholder="${esc(F('Nom ou numéro, ex. Lugia 149'))}" autocomplete="off"><div class="list" id="agres"></div>
     <button type="button" class="linkbtn" data-act="ctrquisans" style="align-self:flex-start">${F('Je ne la trouve pas')}</button></div>`;
 }
+// La question se pose juste après la photo, avant « Caler la carte » (16/12/2026, Jérémie : « pourquoi valider c'est bien elle
+// après avoir fait les bords ? ») : redresse.js affiche cet écran à la place du calage tant qu'elle n'a pas de réponse.
+window.ctrDemandeEcran = () => { const h = ctrQui(true); return h ? `<div class="top top-start">${backBtn()}<h1 class="title">${F('Mesurer le centrage')}</h1></div><div class="pad stack">${h}</div>` : ''; };
 function viewCentrage(params) {
   const key = params.get('carte') || ''; if (key && key !== CTR.key) { if (CTR.key) ctrRepart(); CTR.first = false; CTR.lang = ''; } if (key) CTR.key = key;
   const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null;

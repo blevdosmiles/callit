@@ -389,3 +389,16 @@
 #ctrwrap .ctr-line.out.sel { border-color: var(--tb); }
 #ctrwrap .ctr-line.in.sel { border-color: var(--tc); }
 #ctrwrap.ctr-bouge .ctr-line:not(.sel) { opacity: .28; }
+
+/* « La bonne photo » : la carte au milieu du tapis (16/12/2026, Jérémie : « la carte n'est pas centrée sur le tableau »).
+   Le tapis va de 10 à 128 px, la carte de 16 à 91 : tout le groupe descend de 15 px, sur téléphone comme sur ordinateur. */
+.vx-photo :is(.vx-k, .vx-tel, .vx-ok, .vx-poche, .vx-ombre, .vx-pli) { translate: 0 15px; }
+@media (min-width: 900px) { .vx-photo :is(.vx-k, .vx-tel, .vx-ok, .vx-poche, .vx-ombre, .vx-pli) { translate: 0 15px; } }
+
+/* Question posée juste après la photo : la photo et la carte proposée côte à côte, en grand, la question dessous */
+.ctr-qui-grand { max-width: 520px; width: 100%; margin: 0 auto; padding: 16px; }
+.ctr-qui-grand .mc-row { flex-wrap: wrap; justify-content: center; gap: 12px; }
+.ctr-qui-grand .mc-row > .mc-art { width: calc(50% - 6px); max-width: 220px; flex: none; aspect-ratio: 63 / 88; height: auto; border-radius: 10px; overflow: hidden; }
+.ctr-qui-grand .mc-row > .mc-art .cimg, .ctr-qui-grand .mc-row > .mc-art img { width: 100%; height: 100%; object-fit: cover; }
+.ctr-qui-grand .mc-row > .stack { flex: 1 0 100%; align-items: center; text-align: center; }
+.ctr-qui-grand .ctr-qui-q { justify-content: center; }
