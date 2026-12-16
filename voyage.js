@@ -588,6 +588,8 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     ];
     const buy = [
       ['#/live', 'Mode Live', LIVE_DOT, null],
+      // Lives annoncés par les vendeurs (lives.js, 14/12/2026) : à venir, fiche, « Annoncer mon live »
+      ['#/lives', 'Lives à venir', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.5"/><path d="M8 2.5l4 3.5 4-3.5"/><circle cx="12" cy="12.5" r="2.2" fill="currentColor" stroke="none"/></svg>', 'calme:#b4232a'],
       // « Mes enchères » cachée en attendant l'accès eBay (27/11/2026) : la page reste à #/encheres
       ['#/annonce', 'Vérifier une annonce eBay', GAVEL, '#b4232a'],
       ['#/voyage', 'En voyage', globe(18), 'calme:#0a7a44'],
