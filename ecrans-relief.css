@@ -373,3 +373,7 @@
    (16/12/2026, Jérémie : « l'image est mal découpée ») : la carte remplit toute sa place. */
 .vx-k .cimg { padding: 0; background: none; }
 .vx-k .cimg .fallback { display: none; }
+
+/* Angles de la carte des petites scènes : ceux d'une vraie carte (3 mm sur 63), pas plus arrondis (16/12/2026, Jérémie :
+   « pourquoi tu coupes les angles de la carte ? ») */
+.vx-k, .vx-k .cimg, .vx-k .cimg img { border-radius: 4.8% / 3.4%; }
