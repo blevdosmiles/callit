@@ -564,3 +564,12 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-hero.nom-long .so-hero-in { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; row-gap: 8px; }
 .so-hero.nom-long .so-hero-av { grid-row: span 2; }
 .so-hero.nom-long .so-hero-in > .so-hero-suivre { grid-column: 2; justify-self: start; }
+/* Boutique sur le profil (16/12/2026) : nom, ville, site ; « ✓ Boutique » blanc sur le héros une fois vérifiée */
+.so-hero-vend.ok { gap: 4px; background: #fff; color: #0d7a4f; white-space: nowrap; }
+.so-bq { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.so-bq-t { display: flex; flex-direction: column; min-width: 0; flex: 1 1 140px; }
+.so-bq-t b { font-family: var(--serif, Fraunces, serif); font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.so-bq-t .small { color: var(--muted); }
+.so-bq-att { font-style: italic; }
+.so-bq .so-res { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.so-bq-n { margin: 2px 0 0; color: var(--muted); }

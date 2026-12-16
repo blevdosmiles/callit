@@ -193,7 +193,7 @@
     try {
       const list = quick || await findShops(lat, lon, radius);
       if (st.run !== run) return; // une autre recherche a été lancée entre-temps : c'est elle qui affichera sa liste
-      st.shops = list; await loadCurated(); loadVotes(st.shops);
+      st.shops = list; await loadCurated(); loadVotes(st.shops); loadMembres(lat, lon, radius, run);
     } catch (e) {
       if (st.run !== run) return;
       await loadCurated();
@@ -213,6 +213,12 @@
       st.places = places.length > 1 ? places : null;
       pickPlace(places[0]);
     } catch (e) { st.loading = false; st.err = 'La recherche de ville ne répond pas pour l’instant. Réessaie dans une minute.'; draw(); }
+  }
+  /* Boutiques des membres CallIt!, vérifiées par l'équipe (16/12/2026, outils/supabase/boutiques-profil.sql) : placées au centre de leur
+     ville, elles ouvrent le profil de la boutique (ses lives, ses réseaux). Table absente ou hors connexion : rien ne s'affiche. */
+  function loadMembres(lat, lon, radius, run) {
+    st.membres = null;
+    rpc('sl_boutiques_pres', { p_lat: lat, p_lon: lon, p_km: radius }).then(rows => { if (st.run !== run || !Array.isArray(rows)) return; st.membres = rows; if (!st.loading) draw(); });
   }
   function pickPlace(p) {
     V.trip = { name: p.name, label: p.label || p.name, lat: p.lat, lon: p.lon, cc: p.cc, mine: !!p.mine, at: today() };
@@ -393,6 +399,9 @@
     const sub = tr(kindLabel(s)) + (s.d != null ? ' · ' + km(s.d) + ' ' + tr(V.trip && V.trip.mine ? 'de toi' : 'du centre') : '');
     return `<a class="line vy-shop vy-${lv}" href="#/boutique/${encodeURIComponent(s.id)}"><span class="vy-pin" title="${esc(tr(LEVEL[lv]))}"><span class="sr">${esc(tr(LEVEL[lv]))}</span>${PIN}</span><span class="mid"><b data-noi18n>${esc(s.name)}</b><span data-noi18n>${esc(sub)}${s.addr ? ' · ' + esc(s.addr) : ''}</span>${tg.length || cur ? `<span class="vy-tags">${cur ? '<span class="vy-tag callit">Repérée par CallIt!</span>' : ''}${tg.slice(0, 4).map(badge).join('')}</span>` : ''}</span>${m && m.visited ? `<span class="vy-stamped" title="Tamponnée">${STAMP}</span>` : ''}</a>`;
   }
+  function membreRow(b) {
+    return `<a class="line vy-shop vy-oui" href="#/salles/u/${encodeURIComponent(b.user_id)}"><span class="vy-pin">${PIN}</span><span class="mid"><b data-noi18n>${esc(b.nom)}</b><span data-noi18n>${esc(b.ville)}${b.pseudo ? ' · ' + esc(b.pseudo) : ''}</span><span class="vy-tags"><span class="vy-tag callit">✓ ${esc(tr('Boutique'))} CallIt!</span></span></span></a>`;
+  }
   function curatedRow(c) {
     return `<a class="line vy-shop" href="#/boutique/${encodeURIComponent(c.id)}"><span class="vy-pin">${PIN}</span><span class="mid"><b data-noi18n>${esc(c.name)}</b><span data-noi18n>${esc(c.city)}</span><span class="vy-tags"><span class="vy-tag callit">Repérée par CallIt!</span>${c.tags.map(id => TAG[id]).filter(Boolean).slice(0, 3).map(badge).join('')}</span></span></a>`;
   }
@@ -425,6 +434,7 @@
     else if (t && st.shops) {
       body = `<div class="sect between"><h2 class="h2">${esc(t.mine ? tr('Boutiques autour de moi') : F('Boutiques à {0}', t.name))}</h2><span class="sub">${esc(F(shown.length > 1 ? '{0} trouvées' : '{0} trouvée', shown.length))}</span></div>
       <div class="pad vy-bar"><div class="chips">${[2, 5, 15].map(r => `<button class="chip ${V.radius === r ? 'on' : ''}" data-act="vyradius" data-v="${r}">${r} km</button>`).join('')}</div><div class="vy-legend"><span class="vy-oui"><i></i>Sûr</span><span class="vy-peut"><i></i>À vérifier</span></div></div>
+      ${(st.membres || []).length ? `<div class="list vy-membres">${st.membres.map(membreRow).join('')}</div>` : ''}
       <div class="list">${shown.map(shopRow).join('') || `<div class="note">${esc(tr('Aucune boutique trouvée dans ce rayon. Essaie un rayon plus large.'))}</div>`}</div>
       ${unmatched.length ? `<div class="sect"><h2 class="h2">Repérées par CallIt!</h2></div><p class="pad small" style="margin:0 0 8px">Pas encore placées sur la carte : la fiche ouvre leur recherche dans Google Maps.</p><div class="list">${unmatched.map(curatedRow).join('')}</div>` : ''}
       <p class="pad small" style="margin-top:12px">Une boutique manque ? Tout le monde peut l’ajouter sur <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap</a>, elle apparaîtra ici.</p>`;

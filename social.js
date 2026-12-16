@@ -143,6 +143,7 @@
     const pills = r.map(([k, n]) => `<a class="so-res" href="${esc(x.reseaux[k])}" target="_blank" rel="noopener nofollow ugc">${esc(n)}${ARR}</a>`).join('');
     return `<div class="so-res-l">${pills}${moi ? `<button class="so-res so-res-aj" data-so="vend">${r.length ? tr('Modifier') : tr('＋ Ajouter mes réseaux')}</button>` : ''}</div>`;
   }
+  const CHK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const puceVend = v => v === 'boutique' ? tr('Boutique') : v === 'vendeur' ? tr('Vendeur') : '';
   const choixVend = (v = '') => `<fieldset class="so-vend"><legend class="small">${tr('Tu vends des cartes ?')}</legend><div class="so-vend-l">${VENDS.map(([k, l]) => `<label class="so-vend-c"><input type="radio" name="vend" value="${k}"${k === v ? ' checked' : ''}><span>${tr(l)}</span></label>`).join('')}</div></fieldset>`;
   async function ecrireVend(v, res) { // colonnes absentes tant que lives.sql n'est pas lancé : on n'insiste pas
@@ -151,12 +152,34 @@
     try { const c = await client(); const { error } = await c.from('sl_profils').update(maj).eq('user_id', me.id); if (error) return false;
       if (profil) Object.assign(profil, maj); const x = cache.get('u' + me.id); if (x) Object.assign(x, maj); return true; } catch (e) { return false; }
   }
+  /* Boutiques (16/12/2026, son « Code les boutiques ») : nom, ville, site dans sl_boutiques (lisible par lui seul) ;
+     montrés aux autres seulement une fois vérifiés par l'équipe (sl_boutiques_verifiees, outils/supabase/boutiques-profil.sql). */
+  const SITE_RE = /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/[^\s<>"']*)?$/i;
+  function bqErreur(b) {
+    if (b.nom.length < 2 || b.nom.length > 40 || /[<>"\n\r\t]/.test(b.nom)) return tr('Écris le nom de ta boutique.');
+    if (b.ville.length < 2 || b.ville.length > 40 || /[<>"\n\r\t0-9@]/.test(b.ville)) return tr('Écris la ville de ta boutique.');
+    if (aCoord(b.nom)) return tr('Pas d’e-mail, de téléphone ni de lien, pour ta sécurité.');
+    if (b.site && (b.site.length > 100 || !SITE_RE.test(b.site))) return tr('Le site doit commencer par https://');
+    return '';
+  }
+  async function ecrireBoutique(b) {
+    try { const c = await client(); const { error } = await c.from('sl_boutiques').upsert(Object.assign({ user_id: me.id }, b), { onConflict: 'user_id' }); if (error) return false;
+      const x = cache.get('u' + me.id); if (x) { const avant = x.bqMoi; x.bqMoi = b; if (x.bq && (!avant || avant.nom !== b.nom || avant.ville !== b.ville)) x.bq = null; else if (x.bq) x.bq.site = b.site; } return true; } catch (e) { return false; }
+  }
+  function blocBoutique(x, moi) {
+    const b = x && x.vend === 'boutique' ? (x.bq || (moi ? x.bqMoi : null)) : null; if (!b) return '';
+    const site = b.site && SITE_RE.test(b.site) ? `<a class="so-res" href="${esc(b.site)}" target="_blank" rel="noopener nofollow ugc" data-noi18n>${esc(b.site.replace(/^https:\/\/(www\.)?/i, '').replace(/\/$/, ''))}${ARR}</a>` : '';
+    return `<div class="so-bq"><div class="so-bq-t"><b data-noi18n>${esc(b.nom)}</b><span class="small" data-noi18n>${esc(b.ville)}</span>${x.bq ? '' : `<span class="small so-bq-att">${tr('En attente de vérification')}</span>`}</div>${site}</div>`;
+  }
   function feuilleVend() {
     const d = document.createElement('dialog'); d.className = 'sheet';
-    const v = (cache.get('u' + me.id) || {}).vend || '';
+    const v = (cache.get('u' + me.id) || {}).vend || '', bqMoi = (cache.get('u' + me.id) || {}).bqMoi;
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Tu vends des cartes ?')}</b>
       <p class="small" style="margin:0">${tr('Si tu vends, c’est écrit sur ton profil et tu peux annoncer tes lives : les membres qui cherchent tes cartes sont prévenus.')}</p>
       ${choixVend(v).replace(/<legend[^>]*>.*?<\/legend>/, '')}
+      <fieldset class="so-res-f so-bq-f"${v === 'boutique' ? '' : ' hidden'}><legend class="small">${tr('Ta boutique')}</legend>
+        ${[['nom', 'Nom', 40, 'text'], ['ville', 'Ville', 40, 'text'], ['site', 'Site', 100, 'url']].map(([k, n, m, t]) => `<label class="so-res-c"><span>${tr(n)}</span><input class="fld" name="b_${k}" type="${t}"${t === 'url' ? ' inputmode="url" placeholder="https://… (' + esc(tr('facultatif')) + ')"' : ''} maxlength="${m}" autocomplete="off" value="${esc((bqMoi || {})[k] || '')}"></label>`).join('')}
+        <p class="so-bq-n small">${tr('La coche ✓ s’affiche une fois ta boutique vérifiée par CallIt!.')}</p></fieldset>
       <fieldset class="so-res-f"${v ? '' : ' hidden'}><legend class="small">${tr('Tes réseaux (facultatif)')}</legend>
         ${RESEAUX.map(([k, n, , ph]) => `<label class="so-res-c"><span>${esc(n)}</span><input class="fld" name="r_${k}" type="url" inputmode="url" autocomplete="off" placeholder="${esc(ph)}" value="${esc(((cache.get('u' + me.id) || {}).reseaux || {})[k] || '')}"></label>`).join('')}</fieldset>
       <div class="so-err small" role="alert"></div>
@@ -168,9 +191,13 @@
       const res = {}; let faux = '';
       if (nv) for (const [k, n] of RESEAUX) { const u = d.querySelector(`[name=r_${k}]`).value.trim(); if (!u) continue; if (!reseauOk(k, u)) { faux = n; break; } res[k] = u; }
       if (faux) { d.querySelector('.so-err').textContent = F('Le lien {0} doit être une adresse {0} qui commence par https://', faux); return; }
-      if (await ecrireVend(nv, Object.keys(res).length ? res : null)) { d.close('ok'); dessiner(); } else d.querySelector('.so-err').textContent = tr('Envoi impossible. Réessaie plus tard.');
+      let bq = null;
+      if (nv === 'boutique') { bq = { nom: d.querySelector('[name=b_nom]').value.trim(), ville: d.querySelector('[name=b_ville]').value.trim(), site: d.querySelector('[name=b_site]').value.trim() || null };
+        const e1 = bqErreur(bq); if (e1) { d.querySelector('.so-err').textContent = e1; return; } }
+      if (await ecrireVend(nv, Object.keys(res).length ? res : null) && (nv !== 'boutique' || await ecrireBoutique(bq))) { d.close('ok'); dessiner(); } else d.querySelector('.so-err').textContent = tr('Envoi impossible. Réessaie plus tard.');
     });
-    d.addEventListener('change', e => { if (e.target.name === 'vend') d.querySelector('.so-res-f').hidden = !e.target.value; });
+    d.addEventListener('input', () => { d.querySelector('.so-err').textContent = ''; });
+    d.addEventListener('change', e => { if (e.target.name !== 'vend') return; d.querySelector('.so-res-f:not(.so-bq-f)').hidden = !e.target.value; d.querySelector('.so-bq-f').hidden = e.target.value !== 'boutique'; });
     d.addEventListener('close', () => d.remove()); d.showModal();
   }
   function choisirPseudo(act) {
@@ -691,7 +718,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const mutuel = !moi && !o.lien && x.suivi && x.suitMoi;
     const suivre = o.lien || moi ? '' : `<button class="so-hero-suivre${x.suivi ? ' on' : ''}" data-so="${x.suivi ? 'nesuisplus' : 'suivre'}" data-u="${uid}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x.suivi ? '<path d="M5 12.5l4.5 4.5L19 7"/>' : '<path d="M12 5v14M5 12h14"/>'}</svg>${x.suivi ? tr('Abonné') : tr('Suivre')}</button>`;
     // Abonnés l'un de l'autre (13/12/2026) : « Te suit aussi » et le bouton « Écrire » à côté de « Abonné »
-    const vend = puceVend(x.vend), sousNom = (vend ? `<span class="so-hero-vend">${vend}</span>` : '') + (!moi && !o.lien && x.suitMoi ? `<span class="so-hero-rang">${tr('Te suit aussi')}</span>` : '');
+    const vend = puceVend(x.vend), ok = x.vend === 'boutique' && x.bq, sousNom = (vend ? `<span class="so-hero-vend${ok ? ' ok' : ''}">${ok ? CHK : ''}${vend}</span>` : '') + (!moi && !o.lien && x.suitMoi ? `<span class="so-hero-rang">${tr('Te suit aussi')}</span>` : '');
     const acts = mutuel ? `<div class="so-hero-acts">${suivre}<a class="so-hero-suivre so-hero-ecrire" href="#/salles/m/${esc(uid)}">${BULLE}${tr('Écrire')}</a></div>` : '';
     const corps = `<div class="aa-bg" aria-hidden="true"></div><div class="so-hero-in"><span class="so-hero-av">${avatar}</span><div class="so-hero-id"><b class="so-hero-nom${String(x.pseudo || '').length > 16 ? ' tres-long' : String(x.pseudo || '').length > 9 ? ' long' : ''}">${esc(x.pseudo)}</b>${sousNom}</div>${mutuel ? '' : suivre}${chev}</div>${acts}${stats}`;
     const k = uid + '|' + (a ? a.i : '');
@@ -911,7 +938,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const salle = x.salle ? `<a class="so-blk row" href="#/salle/v/${uid}"><span class="grow"><b>${moi ? tr('Ma salle 3D') : tr('Sa salle 3D')}</b></span><span class="btn small">${tr('Visiter')}</span></a>` : '';
     const pubs = (x.posts || []).map(p => carteSure(p)).join('');
     const lives = window.CallItLives && CallItLives.blocProfil ? CallItLives.blocProfil(uid, false) : '';
-    return `<div class="so">${tete}<div class="so-feed">${heroProfil(uid, x)}${blocReseaux(x, false)}${lives}${prefs}${salle}<section class="so-sec"><div class="so-sec-h"><h2>${moi ? tr('Mes publications') : tr('Publications')}</h2></div>${pubs || `<div class="so-vide small">${moi ? tr('Tes publications s’afficheront ici.') : tr('Rien de publié pour l’instant.')}</div>`}</section></div></div>`;
+    return `<div class="so">${tete}<div class="so-feed">${heroProfil(uid, x)}${blocBoutique(x, false)}${blocReseaux(x, false)}${lives}${prefs}${salle}<section class="so-sec"><div class="so-sec-h"><h2>${moi ? tr('Mes publications') : tr('Publications')}</h2></div>${pubs || `<div class="so-vide small">${moi ? tr('Tes publications s’afficheront ici.') : tr('Rien de publié pour l’instant.')}</div>`}</section></div></div>`;
   }
   function ecranMonProfil(uid) {
     const x = cache.get('u' + uid);
@@ -923,7 +950,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const pubs = (x.posts || []).map(p => carteSure(p)).join('');
     const lives = x.vend ? (window.CallItLives && CallItLives.blocProfil ? CallItLives.blocProfil(uid, true) : '')
       : `<div class="so-blk row so-vend-inv" style="gap:12px"><span class="grow small">${tr('Tu vends des cartes ? Dis-le sur ton profil et annonce tes lives.')}</span><button class="btn small" data-so="vend">${tr('Je vends')}</button></div>`;
-    return `<div class="so">${teteMoi()}<div class="so-feed">${heroProfil(uid, x)}${blocReseaux(x, true)}${lives}${blocMesCartes(ligneMessages())}${blocGouts(mesGouts(x.gouts), true)}${blocPreferes()}${blocClasseurs(x, true)}${blocPrefs()}<section class="so-sec"><div class="so-sec-h"><h2>${tr('Mes publications')}</h2></div>${pubs || `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`}</section></div></div>${tabs('salles/moi')}`;
+    return `<div class="so">${teteMoi()}<div class="so-feed">${heroProfil(uid, x)}${blocBoutique(x, true)}${blocReseaux(x, true)}${lives}${blocMesCartes(ligneMessages())}${blocGouts(mesGouts(x.gouts), true)}${blocPreferes()}${blocClasseurs(x, true)}${blocPrefs()}<section class="so-sec"><div class="so-sec-h"><h2>${tr('Mes publications')}</h2></div>${pubs || `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`}</section></div></div>${tabs('salles/moi')}`;
   }
   // Sans compte (05/12/2026) : « Ton espace ». La collection, les envies et les préférés marchent déjà sur l'appareil ;
   // le compte ajoute le profil public et la collection sur tous les appareils.
@@ -947,7 +974,10 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       <div class="small">${tr('Auteur')} : ${esc(p.pseudo || '?')}${p.carte ? ' · ' + esc(p.carte) : ''}</div>${p.texte ? `<p class="so-txt small">${esc(p.texte)}</p>` : ''}
       <div class="so-mod-ph"><img src="${SUPA.url}/storage/v1/object/public/erreurs/${esc(p.chemin)}" alt=""></div>
       <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn small" data-so="epmod" data-id="${p.id}" data-a="publier">${tr('Publier')}</button><button class="btn small" data-so="epmod" data-id="${p.id}" data-a="retirer">${tr('Retirer')}</button></div></div>`).join('');
-    return `<div class="so">${tete}<div class="so-feed">${lep}${l || (lep ? '' : `<div class="so-vide small">${tr('Rien à valider ni à traiter.')}</div>`)}<p class="small">${tr('Au retrait, l’auteur doit pouvoir savoir pourquoi : réponds-lui depuis request@callitcards.com s’il écrit.')}</p></div></div>`;
+    const lbq = (x.bqs || []).map(b => `<div class="so-blk"><div class="row"><b class="grow">${tr('Boutique à vérifier')}</b></div>
+      <div class="small">${tr('Auteur')} : <a href="#/salles/u/${esc(b.user_id)}">${esc(b.pseudo || '?')}</a></div><p class="so-txt" data-noi18n><b>${esc(b.nom)}</b> · ${esc(b.ville)}${b.site ? ` · <a href="${esc(b.site)}" target="_blank" rel="noopener nofollow">${esc(b.site)}</a>` : ''}</p>
+      <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn small primary" data-so="bqmod" data-id="${esc(b.user_id)}" data-v="${esc(b.ville)}" data-a="1">${tr('Vérifiée')}</button><button class="btn small" data-so="bqmod" data-id="${esc(b.user_id)}" data-a="0">${tr('Refuser')}</button></div></div>`).join('');
+    return `<div class="so">${tete}<div class="so-feed">${lbq}${lep}${l || (lep || lbq ? '' : `<div class="so-vide small">${tr('Rien à valider ni à traiter.')}</div>`)}<p class="small">${tr('Au retrait, l’auteur doit pouvoir savoir pourquoi : réponds-lui depuis request@callitcards.com s’il écrit.')}</p></div></div>`;
   }
 
   /* ---------- Profil enrichi (13/12/2026, Jérémie : « voir qui on suit, quels Pokémon on aime, quels sets, ce qu'on collectionne ») ----------
@@ -1214,12 +1244,15 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
         c.from('sl_profils').select('pseudo,gouts,vend,reseaux').eq('user_id', uid).maybeSingle().then(r => r.error ? c.from('sl_profils').select('pseudo,gouts').eq('user_id', uid).maybeSingle() : r), page('profil', null, uid), c.rpc('sl_bon_oeil', { qui: uid }),
         c.from('sl_abonnements').select('suiveur').eq('suivi', uid), c.from('sl_salles').select('user_id').eq('user_id', uid).maybeSingle(), lireRang(uid),
         me && me.id !== uid ? c.from('sl_abonnements').select('suivi').eq('suiveur', uid).eq('suivi', me.id).maybeSingle() : { data: null }]);
+      // boutique vérifiée (tous) et, sur son propre profil, ce qu'il a écrit ; tables absentes tant que boutiques-profil.sql n'est pas lancé
+      const [bq, bqm] = pr0.data && pr0.data.vend === 'boutique' ? await Promise.all([c.from('sl_boutiques_verifiees').select('nom,ville,site').eq('user_id', uid).maybeSingle(),
+        me && me.id === uid ? c.from('sl_boutiques').select('nom,ville,site').eq('user_id', uid).maybeSingle() : { data: null }]).catch(() => [{}, {}]) : [{}, {}];
       // sans le fichier profil-messages.sql, la colonne gouts n'existe pas encore : on relit le seul pseudo
       const pr = pr0.error ? await c.from('sl_profils').select('pseudo').eq('user_id', uid).maybeSingle() : pr0;
       // Réseau coupé ou trop lent (13/12/2026) : le dire, au lieu de « Ce profil n'existe plus »
       if (pr.error && !pr.data) { cache.set(k, { err: true }); dessiner(); return; }
       const abos = ab.data || [];
-      cache.set(k, { pseudo: pr.data && pr.data.pseudo, gouts: pr.data && pr.data.gouts, vend: pr.data && pr.data.vend, reseaux: pr.data && pr.data.reseaux, posts, oeil: oeil.data, nb: abos.length, suivi: !!(me && abos.some(x => x.suiveur === me.id)), suitMoi: !!(sm && sm.data), salle: !!sa.data, rang });
+      cache.set(k, { pseudo: pr.data && pr.data.pseudo, gouts: pr.data && pr.data.gouts, vend: pr.data && pr.data.vend, reseaux: pr.data && pr.data.reseaux, bq: (bq && bq.data) || null, bqMoi: (bqm && bqm.data) || null, posts, oeil: oeil.data, nb: abos.length, suivi: !!(me && abos.some(x => x.suiveur === me.id)), suitMoi: !!(sm && sm.data), salle: !!sa.data, rang });
       if (me && me.id === uid) { publierGouts(); lireNonLus(); }
     } catch (e) { cache.set(k, { err: true }); }
     dessiner();
@@ -1231,11 +1264,13 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       const v = await c.rpc('sl_a_valider'); const att = (v.data || []).map(x => Object.assign({ nb: 0, motifs: [], attente: true }, x));
       // photos d'erreurs envoyées par les membres (« J'ai cette erreur »), avec la carte et l'erreur pour vérifier
       const ep = await c.rpc('ep_a_valider'); let E = null;
+      const bqv = await c.rpc('sl_boutiques_a_verifier'); // boutiques des membres, à vérifier avant d'être montrées
+
       if (!ep.error && (ep.data || []).length) E = await fetch('data/erreurs.json').then(r => r.ok ? r.json() : null).catch(() => null);
       const inv = {}; if (E) for (const [kk, l] of Object.entries(E.cartes || {})) for (const i of l) if (!inv[i]) inv[i] = kk;
       const eps = (ep.error ? [] : ep.data || []).map(x => { const c2 = inv[x.erreur] && BYKEY.get(inv[x.erreur]), e2 = E && E.e[x.erreur];
         return Object.assign({ carte: c2 ? cardName(c2) + ' · ' + setName(c2.set) : '', texte: e2 ? e2[3] : '' }, x); });
-      cache.set('mod', { eps, liste: att.concat((data || []).filter(s => !att.some(a => a.cible === s.cible && a.cible_id === s.cible_id))) }); }
+      cache.set('mod', { eps, bqs: bqv.error ? [] : bqv.data || [], liste: att.concat((data || []).filter(s => !att.some(a => a.cible === s.cible && a.cible_id === s.cible_id))) }); }
     catch (e) { cache.set('mod', { err: tr('Réservé à l’équipe CallIt!.') }); }
     dessiner();
   }
@@ -1975,6 +2010,15 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       } else if (k === 'suppcom') {
         const { error } = await c.from('sl_commentaires').delete().eq('id', b.dataset.c); if (error) throw error;
         const [, , pid] = parts(); rafraichir(pid);
+      } else if (k === 'bqmod') {
+        let pos = {};
+        if (b.dataset.a === '1') { // centre de la ville, pour En voyage (Nominatim, comme En voyage)
+          const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=fr&q=' + encodeURIComponent(b.dataset.v)).then(r => r.json());
+          if (!r || !r[0]) { toast(tr('Ville introuvable.')); return; }
+          pos = { p_lat: +r[0].lat, p_lon: +r[0].lon };
+        }
+        const { error } = await c.rpc('sl_boutique_verifier', Object.assign({ uid: id, ok: b.dataset.a === '1' }, pos)); if (error) throw error;
+        cache.delete('u' + id); toast(tr('C’est fait.')); chargerModeration();
       } else if (k === 'epmod') {
         const { error } = await c.rpc('ep_moderer', { pid: +id, action: b.dataset.a }); if (error) throw error;
         toast(tr('C’est fait.')); chargerModeration();
