@@ -142,7 +142,7 @@ TX = {
   "cameos": "Caméos",
   "cameos_d": "Les cartes où {name} apparaît sans en être le sujet.",
   "cameos_src": "Liste des caméos : {src}.",
-  "gratuit": "Collection et centrage gratuits",
+  "gratuit": "Collectionne, suis ta cote et mesure ton centrage gratuitement.",
   "feat": "Dans l'appli",
   "feats": [
    [
@@ -184,7 +184,7 @@ TX = {
   "cameos": "Cameos",
   "cameos_d": "Cards where {name} appears without being the main Pokémon.",
   "cameos_src": "Cameo list: {src}.",
-  "gratuit": "Free collection and centring",
+  "gratuit": "Collect, track your card values and measure centring for free.",
   "feat": "In the app",
   "feats": [
    [
@@ -226,7 +226,7 @@ TX = {
   "cameos": "Cameos",
   "cameos_d": "Karten, auf denen {name} zu sehen ist, ohne die Hauptfigur zu sein.",
   "cameos_src": "Cameo-Liste: {src}.",
-  "gratuit": "Sammlung und Zentrierung kostenlos",
+  "gratuit": "Kostenlos sammeln, Preise verfolgen und Zentrierung messen.",
   "feat": "In der App",
   "feats": [
    [
@@ -268,7 +268,7 @@ TX = {
   "cameos": "Cameos",
   "cameos_d": "Las cartas en las que aparece {name} sin ser el protagonista.",
   "cameos_src": "Lista de cameos: {src}.",
-  "gratuit": "Colección y centrado gratis",
+  "gratuit": "Colecciona, sigue tu cotización y mide el centrado gratis.",
   "feat": "En la app",
   "feats": [
    [
@@ -310,7 +310,7 @@ TX = {
   "cameos": "Cameo",
   "cameos_d": "Le carte in cui compare {name} senza esserne il protagonista.",
   "cameos_src": "Elenco dei cameo: {src}.",
-  "gratuit": "Collezione e centratura gratis",
+  "gratuit": "Colleziona, segui la quotazione e misura la centratura gratis.",
   "feat": "Nell'app",
   "feats": [
    [
@@ -691,11 +691,28 @@ GDIR = {'fr': ('guides', 'Guides'), 'it': ('guide', 'Guide'), 'en': ('guides', '
 
 # Marque (29/11/2026, règle de Jérémie) : dans « CallIt! » affiché sur la page, le « It! » est toujours en vert (.it, pages.css).
 # Seul le texte visible du <body> est touché : titres, descriptions et données pour Google gardent « CallIt! » tel quel.
+LANGUE_NOM = {'fr': 'Français', 'en': 'English', 'de': 'Deutsch', 'es': 'Español', 'it': 'Italiano'}
+# Phrase de l'en-tête (12/12/2026, choisie par Jérémie) : un picto vert devant chaque action, « gratuitement » en vert
+PHRASE = {'fr': ('Collectionne,', 'suis ta cote et', 'mesure ton centrage', 'gratuitement.'),
+          'en': ('Collect,', 'track your card values and', 'measure centring', 'for free.'),
+          'de': ('Sammeln,', 'Preise verfolgen und', 'Zentrierung messen,', 'alles kostenlos.'),
+          'es': ('Colecciona,', 'sigue tu cotización y', 'mide el centrado', 'gratis.'),
+          'it': ('Colleziona,', 'segui la quotazione e', 'misura la centratura', 'gratis.')}
+
+
+def phrase_entete(l):
+    a, b, c, d = PHRASE[l]
+    # mêmes pictos que l'accueil du site (PICTO_ACC), demande de Jérémie 12/12
+    ico = lambda k: f'<svg viewBox="0 0 32 32" aria-hidden="true">{PICTO_ACC[k]}</svg>'
+    return (f'<span class="gratuit g3"><span class="v">{ico("collection")}{e(a)}</span> <span class="v">{ico("cote")}{e(b)}</span> '
+            f'<span class="v">{ico("centrage")}{e(c)}</span> <b>{e(d)}</b></span>')
+
+
 def marque(html):
     i = html.find('<body>')
     if i < 0:
         return html
-    return html[:i] + re.sub(r'>([^<]*)<', lambda m: '>' + m.group(1).replace('CallIt!', 'Call<span class="it">It!</span>') + '<', html[i:])
+    return html[:i] + re.sub(r'>([^<]*)<', lambda m: '>' + m.group(1).replace('CallIt!', '<span class="mq">Call<span class="it">It!</span></span>') + '<', html[i:])
 
 
 def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='website', light=False):
@@ -706,7 +723,8 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
     nav = ''
     if crumbs:
         nav = '<nav class="bc">' + ' › '.join(f'<a href="{p}">{e(n)}</a>' if i < len(crumbs) - 1 else f'<span>{e(n)}</span>' for i, (n, p) in enumerate(crumbs)) + '</nav>'
-    langsw = ''.join(f'<a href="{alts[x]}" hreflang="{x}" lang="{x}">{drapeau(x)}{x.upper()}</a>' if x != l else f'<b>{drapeau(x)}{x.upper()}</b>' for x in LANGS if x in alts)
+    langsw = ''.join(f'<a href="{alts[x]}" hreflang="{x}" lang="{x}" title="{LANGUE_NOM[x]}">{drapeau(x)}<span class="sr">{LANGUE_NOM[x]}</span></a>' if x != l
+                     else f'<b title="{LANGUE_NOM[x]}">{drapeau(x)}<span class="sr">{LANGUE_NOM[x]}</span></b>' for x in LANGS if x in alts)
     img = image or SITE + '/icons/icon-512.png'
     og = f'''<meta property="og:title" content="{e(title)}">
 <meta property="og:image" content="{e(img)}">'''
@@ -736,7 +754,7 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
 {ldtxt}
 </head>
 <body>
-<header><a class="logo" href="/{l}/">Call<span>It!</span></a>{hdr}<span class="gratuit">{e(t['gratuit'])}</span><a class="cta" href="/">{e(t['openapp'])}</a></header>
+<header><a class="logo" href="/{l}/" aria-label="CallIt!">Call<span>It!</span></a>{hdr}{phrase_entete(l)}<a class="cta" href="/">{e(t['openapp'])}</a></header>
 <main>
 {nav}
 {body}
@@ -842,6 +860,68 @@ def app_link(k):
     return '/#/carte/' + k.key.replace('%', '%25').replace('?', '%3F').replace('#', '%23')
 
 
+# Taux de drop sur les pages des sets (16/12/2026, Jérémie : « on peut déjà le faire avec les taux de drop connus ») :
+# taux publiés par TCGplayer (data/taux_drop.json, les mêmes que l'écran Sorties de l'appli), source et nombre de boosters cités.
+# Pas de gain moyen (choix de Jérémie : « ça pousse pas trop à l'achat »).
+try:
+    TAUX = json.load(open(os.path.join(ROOT, 'data', 'taux_drop.json'), encoding='utf-8'))['sets']
+except Exception:
+    TAUX = {}
+TX_DROP = {
+    'fr': dict(h='Taux de drop : chances par booster', r='Rareté', c='Chance par booster', n='Cartes', un='1 sur {x}',
+               ph='Les cartes les plus chères et leur chance', ch='1 sur {x} boosters', lien='article TCGplayer', d=' Taux de drop par booster.',
+               src='Taux mesurés par TCGplayer sur {n} boosters anglais ouverts ({date}). Chance d\'une carte précise : taux de sa rareté divisé par le nombre de cartes de cette rareté.'),
+    'en': dict(h='Pull rates: odds per pack', r='Rarity', c='Odds per pack', n='Cards', un='1 in {x}',
+               ph='Most valuable cards and their odds', ch='1 in {x} packs', lien='TCGplayer article', d=' Pull rates per pack.',
+               src='Rates measured by TCGplayer over {n} English packs opened ({date}). Odds for a specific card: its rarity rate divided by the number of cards of that rarity.'),
+    'de': dict(h='Pull Rates: Chancen pro Booster', r='Seltenheit', c='Chance pro Booster', n='Karten', un='1 von {x}',
+               ph='Die teuersten Karten und ihre Chance', ch='1 von {x} Boostern', lien='TCGplayer-Artikel', d=' Pull Rates pro Booster.',
+               src='Raten von TCGplayer, gemessen an {n} geöffneten englischen Boostern ({date}). Chance auf eine bestimmte Karte: Rate ihrer Seltenheit geteilt durch die Anzahl der Karten dieser Seltenheit.'),
+    'es': dict(h='Tasas de aparición: probabilidad por sobre', r='Rareza', c='Probabilidad por sobre', n='Cartas', un='1 de cada {x}',
+               ph='Las cartas más caras y su probabilidad', ch='1 de cada {x} sobres', lien='artículo de TCGplayer', d=' Tasas de aparición por sobre.',
+               src='Tasas medidas por TCGplayer en {n} sobres ingleses abiertos ({date}). Probabilidad de una carta concreta: tasa de su rareza dividida por el número de cartas de esa rareza.'),
+    'it': dict(h='Pull rate: probabilità per busta', r='Rarità', c='Probabilità per busta', n='Carte', un='1 su {x}',
+               ph='Le carte più care e la loro probabilità', ch='1 su {x} buste', lien='articolo TCGplayer', d=' Pull rate per busta.',
+               src='Tassi misurati da TCGplayer su {n} buste inglesi aperte ({date}). Probabilità di una carta precisa: tasso della sua rarità diviso per il numero di carte di quella rarità.'),
+}
+def fmt_n(n, l):
+    """1122 → « 1 122 » (fr), « 1,122 » (en), « 1.122 » (de, es, it)."""
+    return f'{n:,}'.replace(',', {'fr': '\u202f', 'en': ',', 'de': '.', 'es': '.', 'it': '.'}[l])
+
+
+_SET_IDX = {}
+for _si in by_set:
+    _SET_IDX.setdefault(SETS[_si]['id'], _si)
+
+
+def bloc_taux(si, l):
+    S0 = TAUX.get(SETS[si]['id'])
+    if not S0:
+        return ''
+    x = TX_DROP[l]
+    lignes, phares = [], []
+    for k, pct in sorted(S0['r'].items(), key=lambda kv: -kv[1]):
+        cs = by_set.get(_SET_IDX[k], []) if k in _SET_IDX and k != SETS[si]['id'] else [c for c in by_set[si] if c.rar == k]
+        if not cs or not pct:
+            continue
+        lab = set_name(SETS[_SET_IDX[k]], l) if k in _SET_IDX and k != SETS[si]['id'] else (rar_txt(k, l) or k)
+        lignes.append(f'<tr><th>{e(lab)}</th><td>{e(x["un"].format(x=fmt_n(max(1, round(100 / pct)), l)))}</td><td>{len(cs)}</td></tr>')
+        for c in cs:
+            if c.cote:
+                phares.append((c, 100 / pct * len(cs)))
+    if not lignes:
+        return ''
+    phares.sort(key=lambda t: -t[0].cote)
+    li = ''.join(f'<li><span class="c"><a href="{card_path(c, l) if l in c.page_langs else card_path(c, "en")}">{e(c.names.get(l) or c.names.get("en") or "")}</a> '
+                 f'<span class="n">{e(c.numlabel)}</span></span><span class="m">{e(x["ch"].format(x=fmt_n(round(n), l)))}</span><span class="p">{e(euros(c.cote, l))}</span></li>'
+                 for c, n in phares[:5])
+    return (f'<section class="taux"><h2>{e(x["h"])}</h2><table><thead><tr><th>{e(x["r"])}</th><th>{e(x["c"])}</th><th>{e(x["n"])}</th></tr></thead>'
+            f'<tbody>{"".join(lignes)}</tbody></table>'
+            + (f'<h3>{e(x["ph"])}</h3><ul class="cards">{li}</ul>' if li else '')
+            + f'<p class="small">{e(x["src"].format(n=fmt_n(S0["n"], l), date=date_longue(S0["d"], l)))} '
+              f'<a href="{e(S0["u"])}" rel="nofollow noopener" target="_blank">{e(x["lien"])}</a></p></section>')
+
+
 # ---------- Pages des sets ----------
 order_sets = sorted(by_set, key=lambda si: (SETS[si].get('date') or '', SETS[si]['id']), reverse=True)
 for si in order_sets:
@@ -859,7 +939,10 @@ for si in order_sets:
         tot = sum(k.cote for k in ks if k.cote)
         sans = sum(1 for k in ks if not k.cote)
         val = (f'<p class="val">{e(t["valeur"])} <b>{e(euros(tot, l))}</b>' + (f' <span class="m0">({e(t["sans_cote"].format(n=sans))})</span>' if sans else '') + '</p>') if tot else ''
-        body = f'<h1>{e(sn)}</h1><p class="sub">{e(t["series"])} {e(s["serie"])} · {e(s.get("date") or "")} · {e(nb)}</p>{val}{liste_cartes(ks, l, True)}'
+        tx = bloc_taux(si, l)
+        if tx:
+            desc += TX_DROP[l]['d']
+        body = f'<h1>{e(sn)}</h1><p class="sub">{e(t["series"])} {e(s["serie"])} · {e(s.get("date") or "")} · {e(nb)}</p>{val}{tx}{liste_cartes(ks, l, True)}'
         crumbs = [('CallIt!', f'/{l}/'), (t['sets'], f'/{l}/set/'), (sn, set_path(si, l))]
         write(set_path(si, l), page(l, alts, title, desc, body, crumbs), l)
 
@@ -1391,12 +1474,6 @@ FC = {'fr': dict(r2='{rang} carte la plus chère du set {set}, derrière {top} (
       'it': dict(r2='{rang} carta più cara di {set}, dietro a {top} ({ctop}).', r2top='La carta più cara di {set}.',
                  r3='La carta {esp} più cara è quella di {set} ({ctop}).', r3top='La più cara delle {n} carte {esp} quotate.',
                  du='Vendite dal:', tout='Tutto', j7='7 g', m1='1 mese', m3='3 mesi', a1='1 anno')}
-
-
-def fmt_n(n, l):
-    """1122 → « 1 122 » (fr), « 1,122 » (en), « 1.122 » (de, es, it)."""
-    x = f'{n:,}'
-    return x.replace(',', {'fr': '\u202f', 'en': ',', 'de': '.', 'es': '.', 'it': '.'}[l])
 
 
 def rang_court(r, l):

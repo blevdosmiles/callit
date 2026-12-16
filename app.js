@@ -1892,8 +1892,9 @@ function ctrIa() {
   const zs = N.zooms.map((z, i) => ({ ...z, i }));
   const PI = ctrPsaInfo(N, fx);
   const rows = N.rows.map(([k, lab, sc, word, txt, t, plus]) => { const zt = zs.filter(z => z.k === k), zk = zt.slice(0, 4), z0 = zk[0];
-    const th = z0 ? (() => { const { hw, hh, cx, cy } = ctrZoomBox(z0); return `<span class="ctr-th${zt.length > 1 ? ' n' : ''}"${zt.length > 1 ? ` data-n="${zt.length}" aria-label="${esc(F('{0} défauts', zt.length))}"` : ''} style="background-image:url('${esc(ctrSrc(z0.img))}');background-size:${(100 / (2 * hw)).toFixed(1)}% ${(100 / (2 * hh)).toFixed(1)}%;background-position:${((cx - hw) / (1 - 2 * hw) * 100).toFixed(1)}% ${((cy - hh) / (1 - 2 * hh) * 100).toFixed(1)}%"></span>`; })() : '';
-    return `<details class="ctr-ln"><summary>${CTR_PICTO[k]}<b class="ctr-lab">${F(lab)}${PI.lignes[k] ? `<small class="ctr-psa">${esc(PI.lignes[k].charAt(0).toUpperCase() + PI.lignes[k].slice(1))}${PI.lim && PI.lim.k === k ? `<em>${esc(F('PSA {0} au plus', PI.lim.cap))}</em>` : ''}</small>` : ''}</b><span class="ctr-w">${th}</span><span class="ctr-sc s${sc || 0}">${!sc ? '–' : k === 'surface' && sc > 1 ? `${sc - 1}–${sc}` : sc}<small>/5</small></span><span class="ctr-chev" aria-hidden="true">›</span></summary><div class="ctr-ln-in">${tag(t)}${txt ? `<span>${esc(txt)}</span>` : ''}${plus || ''}${ctrZooms(zk)}</div></details>`; }).join('');
+    const th = z0 ? `<span class="ctr-th${zt.length > 1 ? ' n' : ''}"${zt.length > 1 ? ` data-n="${zt.length}" aria-label="${esc(F('{0} défauts', zt.length))}"` : ''} style="${ctrZoomBg(z0, 34)}">${zt.length > 1 ? '' : ctrRond(z0)}</span>` : '';
+    const parDef = zk.some(z => z.q); // chaque défaut a sa phrase : la phrase de la ligne ne se répète pas
+    return `<details class="ctr-ln"><summary>${CTR_PICTO[k]}<b class="ctr-lab">${F(lab)}${PI.lignes[k] ? `<small class="ctr-psa">${esc(PI.lignes[k].charAt(0).toUpperCase() + PI.lignes[k].slice(1))}${PI.lim && PI.lim.k === k ? `<em>${esc(F('PSA {0} au plus', PI.lim.cap))}</em>` : ''}</small>` : ''}</b><span class="ctr-w">${th}</span><span class="ctr-sc s${sc || 0}">${!sc ? '–' : k === 'surface' && sc > 1 ? `${sc - 1}–${sc}` : sc}<small>/5</small></span><span class="ctr-chev" aria-hidden="true">›</span></summary><div class="ctr-ln-in">${tag(t)}${txt && !parDef ? `<span>${esc(txt)}</span>` : ''}${plus || ''}${ctrZooms(zk)}</div></details>`; }).join('');
   const cc = N.cond, ce = N.etat, ccl = cc ? (['MT', 'NM'].includes(ce.k2) ? 'gain' : ['EX', 'GD'].includes(ce.k2) ? 'mid' : 'loss') : '';
   const same = N.hi >= 10 && !N.bl ? F('Même note chez toutes les sociétés, sauf Beckett (BGS) où un 10 PSA correspond à un 9,5.') : F('Même note chez toutes les sociétés : PSA, BGS, CGC, TAG, PCA, CCC, Collect Aura et GRAAD.');
   const sub = `${N.bl ? F('Black Label possible chez Beckett (BGS)') + ', ' : ''}${N.lo < N.hi ? F('plutôt {0} à {1}', N.lo, N.hi) : F(N.by === 'face' ? 'une seule face vue' : N.by === 'etat' || N.by === 'ctr' ? 'au mieux' : 'centrage seul : coins, bords et surface pas lus')}`; // la raison est dans l'avis CallIt! (14/12/2026)
@@ -2095,15 +2096,20 @@ function ctrSrc(u) {
 }
 /* Vignette zoomée d'une zone de la photo (carte redressée, rapport 63/88) : même cadrage que l'image partagée.
    La toucher l'ouvre en grand (ctrZoomView) ; z.i : sa place dans ctrNote().zooms. */
-const ctrZoomBox = z => { const hw = z.t / 100, hh = Math.min(0.5, hw * 63 / 88); return { hw, hh, cx: Math.min(1 - hw, Math.max(hw, z.x / 100)), cy: Math.min(1 - hh, Math.max(hh, z.y / 100)) }; };
+/* 15/12/2026 (Jérémie : « entourer à chaque fois le défaut en le mettant bien centré sur le cercle, avec des codes couleurs
+   selon le type ») : la vignette n'est plus recalée dans la photo, le défaut reste donc au centre même sur un bord, et un
+   cercle de la couleur de son type l'entoure. Un morceau de bord dont on ne connaît pas l'endroit exact (z.large) n'a pas de cercle. */
+const ctrZoomBox = z => { const hw = z.t / 100, hh = Math.min(0.5, hw * 63 / 88); return { hw, hh, cx: z.x / 100, cy: z.y / 100 }; };
+const CTR_TYPES_DEF = { usure: 'Usure blanche', pli: 'Pli', ray: 'Rayure', tache: 'Tache', doute: 'À vérifier' };
+const ctrTypeDef = z => CTR_TYPES_DEF[z.type] ? z.type : '';
+// Fond d'une vignette carrée de c px, centrée sur le défaut
+const ctrZoomBg = (z, c) => { const { hw, hh, cx, cy } = ctrZoomBox(z), w = c / (2 * hw), h = c / (2 * hh); return `background-image:url('${esc(ctrSrc(z.img))}');background-size:${w.toFixed(1)}px ${h.toFixed(1)}px;background-position:${(c / 2 - cx * w).toFixed(1)}px ${(c / 2 - cy * h).toFixed(1)}px`; };
+const ctrRond = z => ctrTypeDef(z) && !z.large ? `<i class="ctr-rond t-${z.type}${z.cas ? ' g' : ''}"></i>` : '';
 function ctrZooms(zs) {
   if (!zs.length) return '';
-  return `<span class="ctr-zooms">${zs.map(z => { const { hw, hh, cx, cy } = ctrZoomBox(z);
-    const px = (cx - hw) / (1 - 2 * hw) * 100, py = (cy - hh) / (1 - 2 * hh) * 100;
-    return `<button type="button" class="ctr-zoom" data-act="ctrzv" data-i="${z.i}" aria-label="${F('Agrandir')}" style="background-image:url('${esc(ctrSrc(z.img))}');background-size:${(100 / (2 * hw)).toFixed(1)}% ${(100 / (2 * hh)).toFixed(1)}%;background-position:${px.toFixed(1)}% ${py.toFixed(1)}%"></button>`; }).join('')}</span>`;
+  return `<div class="ctr-defs">${zs.map(z => { const ty = ctrTypeDef(z);
+    return `<div class="ctr-def${ty ? ' t-' + ty : ''}"><button type="button" class="ctr-zoom" data-act="ctrzv" data-i="${z.i}" aria-label="${F('Agrandir')}" style="${ctrZoomBg(z, 52)}">${ctrRond(z)}</button><span>${ty ? `<b>${F(CTR_TYPES_DEF[ty])}</b>` : ''}${z.q ? `<span>${esc(z.q)}</span>` : ''}</span></div>`; }).join('')}</div>`;
 }
-/* Gros plan touché (28/11/2026) : la même zone en grand, tirée de la photo redressée (jusqu'à 1 600 px de large), avec ce que
-   l'analyse en dit. On l'agrandit encore avec deux doigts ; toucher n'importe où la referme. */
 function ctrZoomView(i) {
   const N = ctrNote(), z = N.zooms[i]; if (!z) return;
   const row = N.rows.find(r => r[0] === z.k), im = new Image();
@@ -2111,9 +2117,14 @@ function ctrZoomView(i) {
     const W = im.naturalWidth, H = im.naturalHeight, { hw, hh, cx, cy } = ctrZoomBox(z);
     const sw = 2 * hw * W, sh = 2 * hh * H, k = Math.min(4, 1400 / Math.max(sw, sh)), cv = document.createElement('canvas');
     cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
-    const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, (cx - hw) * W, (cy - hh) * H, sw, sh, 0, 0, cv.width, cv.height);
+    const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#101014'; g.fillRect(0, 0, cv.width, cv.height);
+    // la zone peut dépasser la photo (défaut sur un bord) : on ne dessine que la partie qui existe
+    const x0 = (cx - hw) * W, y0 = (cy - hh) * H, ax = Math.max(0, x0), ay = Math.max(0, y0), bx = Math.min(W, x0 + sw), by = Math.min(H, y0 + sh);
+    if (bx > ax && by > ay) g.drawImage(im, ax, ay, bx - ax, by - ay, (ax - x0) * k, (ay - y0) * k, (bx - ax) * k, (by - ay) * k);
+    if (ctrTypeDef(z) && !z.large) { const col = getComputedStyle(document.documentElement).getPropertyValue('--def-' + z.type).trim() || '#fff', r = cv.width * (z.cas ? 0.4 : 0.25), lw = Math.max(3, cv.width / 140);
+      g.beginPath(); g.arc(cv.width / 2, cv.height / 2, r, 0, 7); g.lineWidth = lw * 2.1; g.strokeStyle = 'rgba(255,255,255,.92)'; g.stroke(); g.lineWidth = lw; g.strokeStyle = col; if (z.type === 'doute') g.setLineDash([lw * 3, lw * 2]); g.stroke(); g.setLineDash([]); }
     const d = document.createElement('dialog'); d.className = 'ph-view ctr-zv';
-    d.innerHTML = `<form method="dialog"><button class="ph-view-in" aria-label="${F('Fermer')}"></button>${row ? `<div class="ctr-zv-cap"><b>${F(row[1])} · ${F(row[3])}</b>${row[4] ? `<span>${esc(row[4])}</span>` : ''}</div>` : ''}</form>`;
+    d.innerHTML = `<form method="dialog"><button class="ph-view-in" aria-label="${F('Fermer')}"></button>${row ? `<div class="ctr-zv-cap"><b>${F(row[1])} · ${ctrTypeDef(z) ? F(CTR_TYPES_DEF[z.type]) : F(row[3])}</b>${z.q || row[4] ? `<span>${esc(z.q || row[4])}</span>` : ''}</div>` : ''}</form>`;
     d.querySelector('.ph-view-in').appendChild(cv);
     document.body.appendChild(d); d.addEventListener('close', () => d.remove()); d.addEventListener('click', () => d.close()); d.showModal();
   };
@@ -2144,15 +2155,15 @@ const ctrPoids = (j, k) => (ctrDefaut(j, k) ? 2 : 0) + (Array.isArray((j || {}).
    (Coins, Bords, Surface), d'abord ceux de la face qui donne le texte de la ligne, puis dans l'ordre de l'IA, recto d'abord.
    Avant (28/11/2026) : les 6 premiers, recto d'abord ; sur le Gengar, le seul coin repéré (le 7e) ne se voyait nulle part.
    fs : [{ face, j, n }], n étant rendu avec chaque gros plan ; txtFace : la face qui donne le texte de chaque ligne. */
-function ctrZonesChoix(fs, txtFace) {
+function ctrZonesChoix(fs, txtFace, max) { // max : 2 gros plans par ligne sur l'image partagée, 4 à l'écran (15/12/2026)
   const all = [];
   fs.forEach(({ face, j, n }) => (j && j.visible !== false && Array.isArray(j.zones) ? j.zones : []).forEach(z => {
     const x = +(z || {}).x, y = +(z || {}).y;
-    if (z && ['coins', 'bords', 'surface'].includes(z.critere) && x >= 0 && x <= 100 && y >= 0 && y <= 100) all.push({ k: z.critere, face, n, x, y, taille: z.taille, o: all.length });
+    if (z && ['coins', 'bords', 'surface'].includes(z.critere) && x >= 0 && x <= 100 && y >= 0 && y <= 100) all.push({ k: z.critere, face, n, x, y, taille: z.taille, type: z.type, large: !!z.large, cas: !!z.cas, quoi: z.quoi, o: all.length });
   }));
   // Seulement les défauts de la face qui donne le texte de la ligne : sinon la vignette montre autre chose que le texte
   // (Poussifeu du 28/11 : « rayure dans le ciel » au recto, vignette sur un coin du verso).
-  return ['coins', 'bords', 'surface'].flatMap(k => all.filter(z => z.k === k && (!txtFace[k] || z.face === txtFace[k])).slice(0, 2)).sort((a, b) => a.o - b.o);
+  return ['coins', 'bords', 'surface'].flatMap(k => all.filter(z => z.k === k && (!txtFace[k] || z.face === txtFace[k])).slice(0, max || 2)).sort((a, b) => a.o - b.o);
 }
 /* Défauts repérés en plus de ceux qui ont leur gros plan dans la ligne (30/11/2026, Tyranocif 8n4zd : carte très abîmée,
    coins et bords du recto repérés mais jamais écrits, la ligne ne reprenant que le texte du verso). La ligne dit alors
@@ -2196,7 +2207,7 @@ function ctrNote(raw) {
   const une = !(rr && rv) && ias.length < 2; if (une && hi > CTR_UNE_FACE) { hi = CTR_UNE_FACE; lo = Math.min(lo, hi); by = 'face'; }
   // Zooms sur les défauts repérés par l'IA (« zones »), choisis comme sur l'image partagée (ctrZonesChoix)
   const txtFace = Object.fromEntries(['coins', 'bords', 'surface'].map(k => [k, (crit(k) || {}).face]));
-  const zooms = ctrZonesChoix(fx.map((x, n) => ({ face: x.face, j: x.j, n })), txtFace).map(z => ({ k: z.k, img: fx[z.n].img, x: z.x, y: z.y, t: Math.max(5, Math.min(20, +z.taille || 6)) }));
+  const zooms = ctrZonesChoix(fx.map((x, n) => ({ face: x.face, j: x.j, n })), txtFace, 4).map(z => ({ k: z.k, img: fx[z.n].img, x: z.x, y: z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), type: z.type, large: z.large, cas: z.cas, face: z.face, q: z.quoi && typeof z.quoi === 'object' ? String(z.quoi[UI] || z.quoi.fr || '').replace(/^./, c => c.toUpperCase()) : '' }));
   rows.forEach(r => { if (r[2] == null) return; const n = ctrAutres(fx, r[0], zooms.filter(z => z.k === r[0]).length); if (n) r[4] = `${r[4]} · ${F(n > 1 ? '+{0} autres' : '+1 autre', n)}`; });
   const etat = ctrEtat(ias), cond = etat ? etat.code : undefined;
   // Corrigée par le propriétaire : la note de l'appli (sans les corrections) reste donnée à côté, partout
@@ -3245,6 +3256,12 @@ function viewWelcome() {
   <div class="in-haut">${haut}</div><div class="in-corps${step > 1 ? ' in-corps-haut' : ''}">${corps}</div><div class="in-bas">${btn}${pts}</div></div></div>`;
 }
 
+// Cœur des envies : petit écrasement puis rebond quand la carte entre dans les envies (16/12/2026, règles d'animation)
+function coeurPop(k) {
+  setTimeout(() => { if (!wished(k)) return; document.querySelectorAll('[data-act="heart"]').forEach(x => {
+    if (x.dataset.key !== k) return; x.classList.remove('pop'); void x.offsetWidth; x.classList.add('pop');
+    setTimeout(() => x.classList.remove('pop'), 450); }); }, 0);
+}
 function myGamesPanel() {
   const g = myGames();
   return `<div class="pad"><div class="mj" role="group" aria-label="Mes jeux">${shownGames().map(([k, x]) => { const on = g.includes(k); return `<button class="chip${on ? ' on' : ''}" data-act="monjeu" data-v="${k}" aria-pressed="${on}">${on ? VT_CHECK : ''}${esc(x.name)}</button>`; }).join('')}</div></div>`;
@@ -4484,7 +4501,9 @@ const CODE_ZONES = { ygo: [0.68, 0.79], op: [0.88, 1], mtg: [0.87, 1], pkm: [0.8
 const codeNorm = x => String(x || '').toUpperCase().replace(/O/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/Z/g, '2').replace(/[^A-Z0-9]/g, '');
 function codeMotif(c) {
   // Pokémon : « 4/102 » (le numéro et le total du set) ; les promos sans total (SWSH241) par leur numéro
-  if (PKM) { const a = String(c.numN || ''), b = totN(c); if (/^\d+$/.test(a) && /^\d+$/.test(b)) { const re = new RegExp('(^|[^0-9])0*' + a + '/0*' + b + '([^0-9]|$)'); re.slash = true; return re; } }
+  /* Gem Pack chinois (« 1405/07☆ », 15/12/2026) : le symbole de rareté est collé au numéro et se lit comme un chiffre
+     (« 1405/074% ») ; pour ces numéros à 4 chiffres, rien n'est exigé après « /07 ». */
+  if (PKM) { const a = String(c.numN || ''), b = totN(c); if (/^\d+$/.test(a) && /^\d+$/.test(b)) { const re = new RegExp('(^|[^0-9])0*' + a + '/0*' + b + (/^\d{4}$/.test(String(c.num || '')) && c.tot ? '' : '([^0-9]|$)')); re.slash = true; return re; } }
   if (GAME === 'ygo') { const m = String(c.num).match(/^([A-Z0-9]+)-([A-Z]{0,2})(\d+)$/i); if (m) return new RegExp(codeNorm(m[1]) + '[A-Z0-9]{0,2}' + codeNorm(m[3])); }
   const k = codeNorm(c.num); return k.length >= 3 ? new RegExp(k) : null;
 }
@@ -4520,6 +4539,8 @@ async function scanCode(file, cands, opt) {
   try {
     const img = await ld(url), d = R.detectCorners(img); let q = d && d.ok ? d.q : null;
     if (!q && R.findCard) { const f = R.findCard(img); if (f && f.score >= 0.7) q = souple ? debout(img, f.q) : f.q; }
+    // carte trouvée trop courte (barre brillante prise pour le bas) : le numéro, en bas, serait coupé (empreinte.js)
+    if (q && window.CallItEmpreinte && CallItEmpreinte.allonge) q = CallItEmpreinte.allonge(q, img.naturalWidth || img.width, img.naturalHeight || img.height);
     if (q) card = await ld(R.warp(img, q, 0, 1400));
   } catch (e) { card = null; } finally { URL.revokeObjectURL(url); }
   if (!card) return null;
@@ -7510,7 +7531,7 @@ document.addEventListener('click', e => {
   else if (a === 'scanana') { const f = scanFile, c = scanState && scanState.sure && scanState.results[0]; if (f && window.CallItScanner) CallItScanner.depuisScan(f, c ? c.key : ''); else if (f) { ctrRepart(); location.hash = '#/analyse' + (c ? '?carte=' + encodeURIComponent(c.key) : ''); setTimeout(() => ctrLoad(f), 60); } }
   else if (a === 'scanctr') { const f = scanFile, c = scanState && scanState.sure && scanState.results[0]; if (f) { ctrRepart(); location.hash = '#/centrage' + (c ? '?carte=' + encodeURIComponent(c.key) : ''); setTimeout(() => ctrLoad(f), 60); } }
   else if (a === 'scanclose') { scanState = null; const { q } = parseHash(); if (q.get('scan')) { q.delete('scan'); location.hash = '#/recherche' + (q.toString() ? '?' + q : ''); } else render(); }
-  else if (a === 'heart') { e.preventDefault(); e.stopPropagation(); toggleWish(el.dataset.key); }
+  else if (a === 'heart') { e.preventDefault(); e.stopPropagation(); const k = el.dataset.key; toggleWish(k); coeurPop(k); }
   else if (a === 'offres') { e.preventDefault(); allerAuxOffres(); }
   else if (a === 'cmgo') { e.preventDefault(); e.stopPropagation(); openCmSheet(el.dataset.key, el.dataset.lang); }
   else if (a === 'deckwish') { e.preventDefault(); deckWish(el.dataset.id); }

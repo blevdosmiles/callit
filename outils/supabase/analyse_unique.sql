@@ -4,6 +4,7 @@
 -- cout_rapide (10 crédits). Avec 300 crédits offerts par mois, un compte gratuit a 30 analyses par mois, soit 1 par jour
 -- en moyenne ; un compte Pro (4 000 crédits) en a 400 par mois, soit 13 par jour en moyenne.
 -- Le paramètre « mode » reste accepté ('rapide' ou 'precise') pour les applis pas encore mises à jour : il ne change plus rien.
+-- Chaque photo en plus est lue seule, avec la même demande : le ticket donne un appel de plus par photo (faces * 2 + photos).
 -- Seules ces deux fonctions changent (corps repris de credits.sql et credits_lecture.sql). Le relais IA ne change pas.
 -- À lancer une fois dans Supabase (SQL Editor), AVANT la mise en ligne de l'appli. Peut être relancé sans risque.
 -- Revenir en arrière : relancer credits.sql puis credits_lecture.sql.
@@ -25,7 +26,7 @@ begin
     return json_build_object('ok', false, 'raison', coalesce(d->>'raison', 'solde'), 'reste', coalesce((d->>'reste')::int, 0), 'cout', cout);
   end if;
   insert into public.credits_tickets (user_id, modele, appels)
-    values (uid, 'claude-sonnet-5-5', faces * 2) returning id into t;
+    values (uid, 'claude-sonnet-5-5', faces * 2 + photos) returning id into t;
   delete from public.credits_tickets where expire < now() - interval '1 day';
   perform public.parrain_recompenser(uid);
   d := public.credits_droits(uid);
@@ -53,7 +54,7 @@ begin
   if jour_total + cout > g.credits_jour_max then return json_build_object('ok', false, 'raison', 'jour'); end if;
   insert into public.credits_journal (user_id, usage, nb) values (uid, 'social_offert', cout);
   insert into public.credits_tickets (user_id, modele, appels)
-    values (uid, 'claude-sonnet-5-5', faces * 2) returning id into t;
+    values (uid, 'claude-sonnet-5-5', faces * 2 + photos) returning id into t;
   return json_build_object('ok', true, 'ticket', t, 'cout', 0, 'offert', true);
 end;
 $$;
