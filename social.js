@@ -909,7 +909,9 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const arts = (load('follows', []) || []).filter(x => typeof x === 'string').slice(0, 10).map(x => court(x, 60));
     let pref = objet(a.pref) || null;
     try { const cfg = prefCfg(), tous = prefTous(); if (tous.length) pref = { f: cfg.fmt, c: prefListe(cfg, tous).map(y => ({ k: court(y.c.key, 80), n: court(cardName(y.c), 60), i: imgCarte(y.c) })).filter(x => x.i) }; } catch (e) { /* on garde l'ancienne */ }
-    return { jeux, langues, pk, sets, arts, pref };
+    // Façon de collectionner (arrivee.js) : « Mastersets », « Belles illustrations »…
+    const fa = window.CallItArrivee && CallItArrivee.resume ? CallItArrivee.resume().slice(0, 8).map(x => court(x, 40)) : tab(a.fa);
+    return { jeux, langues, pk, sets, arts, pref, fa };
   }
   let goutsEnvoi = null;
   async function publierGouts() {
@@ -925,7 +927,8 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (!g) return moi ? `<div class="so-blk row"><span class="grow small">${tr('Tes goûts sont masqués sur ton profil.')}</span><button class="btn small" data-so="gouts" data-v="1">${tr('Montrer')}</button></div>` : '';
     const L = [], ligne = (k, v) => L.push(`<div class="so-gx-l"><span class="so-gx-k">${k}</span><div class="so-gx-v">${v}</div></div>`);
     const col = tab(g.jeux).filter(j => GAMES[j]).map(j => PI(esc(GAMES[j].name)))
-      .concat(tab(g.langues).filter(l => LANG_FLAG[l] && LANG[l]).map(l => PI(LANG_FLAG[l] + esc(tr(LANG[l].name)))));
+      .concat(tab(g.langues).filter(l => LANG_FLAG[l] && LANG[l]).map(l => PI(LANG_FLAG[l] + esc(tr(LANG[l].name)))))
+      .concat(tab(g.fa).filter(x => typeof x === 'string' && x).slice(0, 8).map(x => PI(esc(court(x, 40)))));
     if (col.length) ligne(tr('Collectionne'), col.join(''));
     // Sur mon profil, mes Pokémon préférés ont déjà leur bloc avec les compteurs
     const pk = moi && PKM ? [] : tab(g.pk).filter(objet).slice(0, 10);
