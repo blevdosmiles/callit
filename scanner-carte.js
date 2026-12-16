@@ -122,7 +122,9 @@
     // Recto d'une carte pas encore connue : la carte est lue tout de suite (calage automatique gardé), puis on choisit
     // « Ajouter à ma collection » ou « Mesurer le centrage » ; le calage s'ouvre seulement pour mesurer (SC.aCaler, voir calerAvant).
     // Carte déjà choisie (venue de sa fiche ou de « Tes plus belles cartes ») : on vient pour mesurer, le calage s'ouvre comme avant.
-    if (f === 'recto' && !SC.fixe) { SC.aCaler[f] = true; SC.plusTard = { recto: true }; render(); return; }
+    // Verso ajouté sur cet écran : il reste ici aussi (16/12/2026, Jérémie : « en ajoutant le verso, ça m'a mis directement sur
+    // le centrage du verso ») ; son calage s'ouvre à son tour, après les traits du recto (calerAvant, centrage-verifier.js)
+    if ((f === 'recto' && !SC.fixe) || (f === 'verso' && route() === 'scanner')) { SC.aCaler[f] = true; SC.plusTard = Object.assign(SC.plusTard || {}, { [f]: true }); render(); return; }
     if (f === 'recto' && !res.ok && CTR.key) await calerParRef(); // carte déjà connue (venue de sa fiche) : son dessin cale la photo
     if (res.ok || res.aCaler) { for (let k = 0; k < 40 && !(R().recaler && R().recaler()); k++) await new Promise(r => setTimeout(r, 25)); }
     // 13/12/2026, Jérémie : « on limite les sorties d'écran » : après « Valider », la carte se remet à plat puis on passe tout
