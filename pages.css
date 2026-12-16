@@ -397,3 +397,22 @@ header .g3 b { color: #0a7a44; font-weight: 700; }
 .cta .mq { font: 700 1.1em/1 Fraunces, Georgia, serif; letter-spacing: -.02em; }
 @media (max-width: 620px) { header .g3 { text-align: left; } }
 @media (min-width: 621px) { header .lg { margin-left: 14px; } header .lg + .gratuit { margin-left: auto; } }
+/* Taux de drop sur les pages des sets (16/12/2026) */
+.taux { margin: 18px 0 22px; padding: 16px 18px; background: var(--surface); border-radius: 14px; }
+.taux h2 { margin: 0 0 10px; }
+.taux h3 { font-size: 15px; margin: 16px 0 6px; }
+.taux table { width: 100%; max-width: 520px; border-collapse: collapse; font-size: 14px; }
+.taux th, .taux td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); }
+.taux thead th { color: var(--muted); font-weight: 500; font-size: 13px; }
+.taux td:last-child, .taux thead th:last-child { text-align: right; color: var(--muted); }
+.taux ul.cards { margin: 0; }
+.taux .small { margin: 12px 0 0; }
+.taux ul.cards { max-width: 520px; padding: 0; list-style: none; }
+.taux ul.cards li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.taux ul.cards li .c { grid-column: 1; }
+.taux ul.cards li .p { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+.taux ul.cards li .m { grid-column: 1; color: var(--muted); font-size: 13px; }
+.taux th:first-child { width: 45%; }
+.taux ul.cards li .m { text-align: left; justify-self: start; margin: 0; }
+.taux { max-width: 600px; box-sizing: border-box; }
+.taux table, .taux ul.cards { max-width: none; }
