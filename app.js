@@ -2022,9 +2022,7 @@ function ctrIa() {
   ${ctr3d()}
   <div class="ctr-lns">${rows}</div>
   ${ctrGrader(N, fx)}
-  ${window.CTR_COURT ? `<div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn primary" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon analyse')}</button><a class="btn" href="#/a-grader">${F('À grader ?')}</a></div>` : `<div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon analyse')}</button></div>`}
-  ${(() => { const x = ctrAvisBtn(); return x ? `<div class="row" style="justify-content:center">${x}</div>` : ''; })()}
-  ${ctrCmLien(ce && ce.k2)}
+  ${ctrActions(ce && ce.k2)}
   <button class="linkbtn ctr-avis" data-act="ctravis">${F('Donner mon avis')}</button>
   <details class="ctr-calc"><summary><span>${F('Comment c’est calculé')}</span><span class="ctr-chev" aria-hidden="true">›</span></summary><div class="stack" style="gap:8px">
   <div class="small">${F('Centrage mesuré sur tes contours. Coins, bords et surface estimés sur photo, fiabilité : {0}. La surface se voit mal en photo, d’où sa fourchette. Les sociétés ne sont pas toutes aussi sévères : la note réelle peut varier d’un point.', esc(F(S2(j.fiabilite) || 'faible')))}</div>
@@ -2100,8 +2098,8 @@ function ctrGrader(N, fx) {
   const ca = [...new Set(fx.flatMap(({ j }) => (Array.isArray(j.caches) ? j.caches : []).map(S2).filter(Boolean)))];
   if (ca.length) { doute = true; ph.push(F('Une partie est cachée ({0}) : refais la photo sans rien devant.', ca[0])); }
   if (N.rows.some(r => r[0] !== 'ctr' && !r[2])) doute = true;
-  const btn = doute ? `<div class="ctr-grader-plus"><a class="btn" href="#/scanner">${F('Ajouter des photos')}</a><span class="small">${F('Lampe ou gros plans, pour confirmer')}</span></div>` : '';
-  return `<div class="ctr-grader"><p><b>${F('Avis CallIt! :')}</b> ${esc(ph.join(' '))}</p>${ctrPrixGrader(N)}${btn}</div>`;
+  ctrGrader.doute = doute; // « Ajouter des photos » est dans la liste des actions, sous le bouton Partager (ctrActions)
+  return `<div class="ctr-grader"><p><b>${F('Avis CallIt! :')}</b> ${esc(ph.join(' '))}</p>${ctrPrixGrader(N)}</div>`;
 }
 /* Prix brut contre prix gradé, puis verdict (Jérémie, 13/12/2026 : « en RAW vaut actuellement X sur une moyenne de 5 offres,
    contre les prix sur les notes espérées, et rendre un verdict »). Source : la recherche eBay de la fiche (/api/ebay/annonces,
@@ -2141,7 +2139,7 @@ function ctrPrixGrader(N) {
   const vus = notes.filter(x => x.o);
   const fr = vus.length ? fraisDe(vus[vus.length - 1].o.p) : fraisDe(brut);
   // Les chiffres sur une ligne (règle CallIt!) : brut, prix gradé(s), frais
-  const cases = [[F('En brut'), eur(brut)], ...vus.map(x => ['PSA ' + x.g, eur(x.o.p)]), ...(fr != null ? [[F('Gradation'), eur(fr)]] : [])];
+  const cases = [[F('En brut'), eur(brut)], ...vus.map(x => ['PSA ' + x.g, eur(x.o.p)]), ...(fr != null ? [[F('Frais PSA + envoi'), eur(fr)]] : [])]; // le coût de la gradation, pas un prix (17/12/2026, Jérémie : « ils sortent d'où les 62 € de gradation ? »)
   const gain = x => { const f = x && x.o ? fraisDe(x.o.p) : null; return f != null ? x.o.p - f - brut : null; }, gLo = gain(notes[0]), gHi = gain(notes[notes.length - 1]);
   let verdict;
   if (gHi == null) verdict = F('Pas assez d’annonces gradées PSA {0} pour trancher.', hi);
@@ -2190,6 +2188,23 @@ new MutationObserver(() => {
    l'état trouvé par l'analyse (minimum) et sur la langue de la carte. CallIt! ne lit pas les offres, et ce n'est pas un lien
    partenaire : s'il le devient, l'écrire à côté. Langue : celle choisie pour le partage, sinon celle de l'exemplaire de la
    collection, sinon celle des noms de cartes (langue de l'appli), sinon la première des langues affichées. */
+/* Les actions sous l'analyse (17/12/2026, Jérémie : « les 4 boutons posés comme ça je trouve ça moche ») : un seul bouton,
+   Partager, puis une liste à fines séparations (À grader ?, offres Cardmarket, Ajouter des photos, avis des visiteurs),
+   chaque ligne avec sa précision à côté, au lieu de quatre boutons de tailles et de places différentes. */
+function ctrActions(cond) {
+  const L = [], ligne = (attrs, t, d, fin) => `<${attrs[0]} class="ctr-act" ${attrs[1]}><span class="ctr-act-t"><b>${t}</b>${d ? `<span class="small">${d}</span>` : ''}</span><span class="ctr-act-f" aria-hidden="true">${fin || '›'}</span></${attrs[0]}>`;
+  if (window.CTR_COURT) L.push(ligne(['a', 'href="#/a-grader"'], F('À grader ?'), ''));
+  const cm = ctrCmInfo(cond); if (cm) L.push(ligne(['a', `href="${cm.url}" target="_blank" rel="noopener"`], F('Offres Cardmarket'), `${esc(cm.info)} · ${F('lien externe, sans commission')}`, '↗'));
+  if (ctrGrader.doute) L.push(ligne(['a', 'href="#/scanner"'], F('Ajouter des photos'), F('Lampe ou gros plans, pour confirmer')));
+  const av = ctrAvisBtn(); if (av) L.push(av.replace('class="btn"', 'class="ctr-act"').replace(/>(.*)<\/button>$/, (m, t) => `><span class="ctr-act-t"><b>${t}</b></span><span class="ctr-act-f" aria-hidden="true">›</span></button>`));
+  return `<div class="ctr-actions"><button class="btn${window.CTR_COURT ? ' primary' : ''}" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon analyse')}</button>${L.length ? `<div class="ctr-act-l">${L.join('')}</div>` : ''}</div>`;
+}
+function ctrCmInfo(cond) {
+  const c = CTR.key && BYKEY.get(CTR.key); if (!c || !c.cm || COND_RANK[cond] == null) return null;
+  const own = collection.find(it => it.key === c.key), cands = [CTR.lang, own && own.lang, S.nameLang, ...(visibleLangs(c).length ? visibleLangs(c) : c.langs)];
+  const l = cands.find(x => x && c.langs.includes(x) && CM_LANG[x]);
+  return { url: cmProductUrl(c, l ? [l] : [], cond), info: [cond === 'MT' ? 'Mint' : F('{0} ou mieux', cond), l ? F(LANG[l].name) : F('Toutes les langues')].join(' · ') };
+}
 function ctrCmLien(cond) {
   const c = CTR.key && BYKEY.get(CTR.key); if (!c || !c.cm || COND_RANK[cond] == null) return '';
   const own = collection.find(it => it.key === c.key), cands = [CTR.lang, own && own.lang, S.nameLang, ...(visibleLangs(c).length ? visibleLangs(c) : c.langs)];
@@ -8330,7 +8345,9 @@ window.addEventListener('hashchange', () => {
     // Changement d'écran (audit des animations, 13/12/2026) : plus de page entière en fondu (cartes vues en transparence, image
     // vide au milieu, flash clair avant les écrans sombres). Le nouvel écran glisse par-dessus l'ancien, sans transparence :
     // barre du bas = dans le sens de l'onglet, sinon de la droite (et de la gauche pour « Retour »). Sans ça : petit glissé vertical.
-    const sens = changed && r !== '#/signaler' && !window.ogSansFondu ? sensPage(lastRoute, r, retour) : '';
+    // Pas de glissé sous l'écran d'attente de l'Analyse (17/12/2026, Jérémie : « la page semble s'être rechargée ») : le
+    // glissé capturait aussi cet écran, qui partait sur le côté et revenait.
+    const sens = changed && r !== '#/signaler' && !window.ogSansFondu && !(window.CallItAttente && CallItAttente.ouvert()) ? sensPage(lastRoute, r, retour) : '';
     if (peut && sens) {
       const H = document.documentElement; H.classList.add('vt-glisse'); H.dataset.vtSens = sens;
       const vt = document.startViewTransition(go);

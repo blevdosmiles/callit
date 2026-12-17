@@ -113,12 +113,17 @@
     const g = typeof GAME !== 'undefined' ? GAME : 'pkm', nom = typeof GAMES !== 'undefined' && GAMES[g] ? GAMES[g].name : '';
     return `<div class="aa-dos" style="--dos:${DOS_TEINTE[g] || '#2b2b30'}"><div class="aa-dos-in"><b>${esc(nom)}</b><span>${esc(tx('Verso non photographié'))}</span></div></div>`;
   }
+  // Ouverte d'avance (17/12/2026, Jérémie : « j'ai cliqué sur Lancer l'analyse, il s'est rien passé ») : le Scanner ouvre
+  // l'écran dès le toucher, pendant la préparation des photos ; l'analyse qui démarre ensuite le reprend tel quel.
+  const memes = o => { const f = (o && o.faces) || {}; return S && !S.done && S.pre && ['recto', 'verso'].every(k => ((f[k] || {}).img || null) === ((S.faces[k] || {}).img || null)); };
+  function annule() { if (S && S.pre) fermer(); }
   async function ouvrir(o) {
+    if (memes(o)) { S.pre = false; for (const k in S.faces) { const L = o.faces[k].L; if (okL(L)) S.faces[k].L = L; } return; }
     fermer();
     const faces = {}; for (const k of ['recto', 'verso']) { const d = (o.faces || {})[k]; if (d && d.img) faces[k] = { img: d.img, L: okL(d.L) ? d.L : null }; }
     const devant = faces[o.devant] ? o.devant : Object.keys(faces)[0]; if (!devant) return;
     const autre = devant === 'recto' ? 'verso' : 'recto';
-    const me = S = { faces, devant, res: {}, done: false, t0: performance.now(), ang: devant === 'recto' ? 0 : 180, spin: 0, anim: null, sway: 0 };
+    const me = S = { pre: !!o.pre, faces, devant, res: {}, done: false, t0: performance.now(), ang: devant === 'recto' ? 0 : 180, spin: 0, anim: null, sway: 0 };
     const L0 = faces[devant].L, ctr = L0 ? parts(L0, devant)[0] : null;
     const el = document.createElement('div'); el.className = 'aa'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', tx('Analyse complète'));
     el.innerHTML = `<div class="aa-in">
@@ -267,13 +272,17 @@
   function pins(face, r) {
     const j = r && r.j; if (!j || j.visible === false || !Array.isArray(j.zones)) return [];
     const L = face.L, lang = typeof UI === 'string' ? UI : 'fr', court = ((j.courts || {})[lang]) || {};
-    return j.zones.slice(0, 4).map(z => {
+    // 4 au plus par face, pris tour à tour dans Coins, Bords, Surface pour que chaque critère ait le sien
+    const zs = j.zones.filter(z => z && typeof z === 'object'), ord = [];
+    for (let i = 0; ord.length < zs.length && i < zs.length; i++) ['coins', 'bords', 'surface', ''].forEach(k => { const l = zs.filter(z => (['coins', 'bords', 'surface'].includes(String(z.critere).toLowerCase()) ? String(z.critere).toLowerCase() : '') === k); if (l[i]) ord.push(l[i]); });
+    return ord.map(z => {
       let x = +z.x, y = +z.y; if (!z || !isFinite(x) || !isFinite(y)) return null;
       if (L) { x = (x - L[0]) / (L[3] - L[0]) * 100; y = (y - L[4]) / (L[7] - L[4]) * 100; }
       if (x < -3 || x > 103 || y < -3 || y > 103) return null;
       const k = String(z.critere || '').toLowerCase();
-      return { x: Math.max(2, Math.min(98, x)), y: Math.max(2, Math.min(98, y)), t: tx(CRIT[k] || 'Défaut'), c: typeof court[k] === 'string' ? court[k] : '' };
-    }).filter(Boolean);
+      const q = z.quoi && typeof z.quoi === 'object' ? (z.quoi[lang] || z.quoi.fr) : (typeof z.quoi === 'string' ? z.quoi : '');
+      return { x: Math.max(2, Math.min(98, x)), y: Math.max(2, Math.min(98, y)), t: tx(CRIT[k] || 'Défaut'), c: typeof q === 'string' && q ? q : (typeof court[k] === 'string' ? court[k] : '') };
+    }).filter(Boolean).slice(0, 4);
   }
 
   async function fin(img, r) {
@@ -291,8 +300,10 @@
     const el = me.el; el.classList.add('fin'); el.querySelector('.aa-tt').textContent = tx('Analyse terminée');
     $$(me, '.aa-st').forEach(e => { e.classList.remove('now', 'vu'); e.classList.add('ok'); e.querySelector('.ic').textContent = '✓'; });
     { const st = el.querySelector('.aa-steps'); if (st) st.style.setProperty('--aa-k', 1); }
-    const n = Object.keys(me.res).reduce((s, k) => s + pins(me.faces[k], me.res[k]).length, 0);
-    say(me, n === 0 ? tx('Rien de visible sur ces photos') : n === 1 ? tx('{0} point à regarder de près', 1) : tx('{0} points à regarder de près', n));
+    // Le même nombre que « Vérifier les défauts » (tous les défauts repérés, recto + verso), et combien sont montrés ici
+    // (17/12/2026, Jérémie : « 8 points à regarder » pour 4 cercles, puis 16 défauts à vérifier).
+    const vu = pins(me.faces[me.devant], me.res[me.devant]).length, n = Object.values(me.res).reduce((a, r) => a + (r && r.j && Array.isArray(r.j.zones) ? r.j.zones.length : 0), 0);
+    say(me, n === 0 ? tx('Rien de visible sur ces photos') : (n === 1 ? tx('{0} défaut à vérifier', 1) : tx('{0} défauts à vérifier', n)) + (vu && vu < n ? ' · ' + tx('{0} montrés ici', vu) : ''));
     await bulles(me, pins(me.faces[me.devant], me.res[me.devant]));
     const go = el.querySelector('.aa-go'); if (go) go.focus({ preventScroll: true });
   }
@@ -300,43 +311,22 @@
      Une bulle par critère (ses repères reliés par un trait fin), rangée à gauche ou à droite de la table : jamais sur une autre
      bulle, jamais sur un repère, entre le haut de la table et le texte du bas. Les textes sont ceux de l'analyse, tels quels. */
   async function bulles(me, zs) {
+    // 17/12/2026 (Jérémie : bulles par-dessus la carte, traits le long du bord, « t'as fait pire ») : seulement des cercles
+    // numérotés sur la carte et, juste dessous, la liste numérotée des défauts. Rien ne cache la carte, aucun trait.
     if (!zs.length) return;
-    const el = me.el, stage = el.querySelector('.aa-stage'), R = rect(me), W = stage.clientWidth, foot = el.querySelector('.aa-foot');
-    const yMin = 44, yMax = (foot ? foot.offsetTop + 30 : stage.clientHeight) - 6, PIN = 13, GAP = 6;
-    const pts = zs.map(z => ({ x: R.x + R.w * z.x / 100, y: R.y + R.h * z.y / 100, z }));
-    const nb = el.querySelector('.aa-nebb'), sr = stage.getBoundingClientRect(), br = nb && nb.getBoundingClientRect(), bouton = br && br.width ? { x: br.left - sr.left, y: br.top - sr.top, w: br.width, h: br.height } : null; // le rond de la couleur, en haut à droite
-    const grp = []; pts.forEach(p => { const g = grp.find(g => g.t === p.z.t); if (g) g.pts.push(p); else grp.push({ t: p.z.t, c: p.z.c, pts: [p] }); });
-    // les repères d'abord, l'un après l'autre
-    for (const p of pts) { if (S !== me) return; const e = mk(me, 'aa-pin', { left: p.x + 'px', top: p.y + 'px' }); await wait(40); e.classList.add('on'); await wait(160); }
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'aa-fils'); el.querySelector('.aa-mes').appendChild(svg);
-    const pose = [], coupe = (a, b) => a.x < b.x + b.w + GAP && b.x < a.x + a.w + GAP && a.y < b.y + b.h + GAP && b.y < a.y + a.h + GAP;
-    const libre = b => b.y >= yMin && b.y + b.h <= yMax && !pose.some(q => coupe(b, q)) && !(bouton && coupe(b, bouton)) && !pts.some(p => p.x > b.x - PIN && p.x < b.x + b.w + PIN && p.y > b.y - PIN && p.y < b.y + b.h + PIN);
-    grp.sort((a, b) => a.pts[0].y - b.pts[0].y);
-    for (const g of grp) {
-      if (S !== me) return;
-      const c = mk(me, 'aa-call', { left: '0px', top: '0px' }); c.innerHTML = esc(g.t) + (g.c ? `<small>${esc(g.c)}</small>` : '');
-      const w = c.offsetWidth, h = c.offsetHeight, a = g.pts[0], cotes = a.x > W / 2 ? ['d', 'g'] : ['g', 'd'];
-      let best = null;
-      for (const cote of cotes) {
-        const x = cote === 'g' ? 10 : W - 10 - w, y0 = Math.round(a.y - h / 2);
-        for (let d = 0; d < 600; d += 4) {
-          const y = [y0 + d, y0 - d].find(y => libre({ x, y, w, h })); if (y == null) continue;
-          if (!best || d + 40 < best.d) best = { x, y, w, h, d }; break; // l'autre côté seulement s'il est bien plus près
-        }
-      }
-      if (!best) best = { x: a.x > W / 2 ? W - 10 - w : 10, y: Math.max(yMin, Math.min(yMax - h, Math.round(a.y - h / 2))), w, h };
-      pose.push(best); c.style.left = best.x + 'px'; c.style.top = best.y + 'px';
-      // un trait fin de chaque repère au bord le plus proche de sa bulle
-      for (const p of g.pts) {
-        const bx = Math.max(best.x, Math.min(best.x + w, p.x)), by = Math.max(best.y, Math.min(best.y + h, p.y)), L = Math.hypot(bx - p.x, by - p.y);
-        if (L < PIN + 2) continue;
-        const k = (PIN - 3) / L, ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        ln.setAttribute('x1', p.x + (bx - p.x) * k); ln.setAttribute('y1', p.y + (by - p.y) * k); ln.setAttribute('x2', bx); ln.setAttribute('y2', by); svg.appendChild(ln);
-        requestAnimationFrame(() => ln.classList.add('on'));
-      }
-      await wait(30); c.classList.add('on'); await wait(380);
-    }
+    const el = me.el, R = rect(me);
+    const pts = zs.map(z => ({ x: R.x + R.w * z.x / 100, y: R.y + R.h * z.y / 100, z })).sort((a, b) => a.y - b.y || a.x - b.x);
+    // deux repères presque l'un sur l'autre sont écartés juste assez pour lire leurs numéros
+    pts.forEach((p, i) => { p.n = i + 1; for (const q of pts.slice(0, i)) { const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy); if (d < 22) { if (d) { p.x += dx / d * (22 - d); p.y += dy / d * (22 - d); } else p.y += 22; } } });
+    for (const p of pts) { if (S !== me) return; const e = mk(me, 'aa-pin', { left: p.x + 'px', top: p.y + 'px' }); e.textContent = p.n; await wait(40); e.classList.add('on'); await wait(140); }
+    // même critère et même texte : une seule ligne avec les numéros de ses repères
+    const grp = []; pts.forEach(p => { const g = grp.find(g => g.t === p.z.t && g.c === p.z.c); if (g) g.n.push(p.n); else grp.push({ t: p.z.t, c: p.z.c, n: [p.n] }); });
+    if (S !== me) return;
+    const ul = mk(me, 'aa-liste', { left: '50%', top: Math.round(R.y + R.h + 12) + 'px' });
+    ul.innerHTML = grp.map(g => `<div class="aa-li">${g.n.map(n => `<i class="aa-n">${n}</i>`).join('')}<b>${esc(g.t)}</b>${g.c ? `<span>${esc(g.c)}</span>` : ''}</div>`).join('');
+    await wait(30); ul.classList.add('on');
   }
+
 
   // Fond « nébuleuse » dessiné par la carte graphique, aux teintes de l'illustration (--aa-h1..3). Sans WebGL, le dégradé CSS reste.
   // highp quand le téléphone l'a. Le hachage n'utilise plus sin() : sur beaucoup de téléphones, sin() d'un grand nombre est
@@ -504,5 +494,5 @@ void main(){
   // Nébuleuse seule sur un fond donné (écran « Vérifier les défauts », 29/11/2026) : mêmes couleurs que l'Analyse
   // riche (par défaut) : les trois couleurs à égalité ; false = l'ancienne nébuleuse à une couleur dominante
   function nebuleuse(st, bg, src, alive, riche) { teintes(st); if (src) palette(src).then(c => { if (alive()) teintes(st, c); }); glSur(st, bg, alive, riche); }
-  window.CallItAttente = { ouvrir, fin, fermer, apres, vitrine, nebuleuse, palette, ouvert: () => !!S };
+  window.CallItAttente = { ouvrir, annule, fin, fermer, apres, vitrine, nebuleuse, palette, ouvert: () => !!S, davance: () => !!(S && S.pre) };
 })();

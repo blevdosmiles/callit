@@ -1111,7 +1111,7 @@
   render = function (keepFocus) {
     if (DB && route() === 'centrage' && RD.open && RD.src) {
       // « Analyse terminée » restait par-dessus le calage quand on touchait Recaler (29/11/2026) : on le referme
-      if (window.CallItAttente && CallItAttente.ouvert()) CallItAttente.fermer();
+      if (window.CallItAttente && CallItAttente.ouvert() && !(CallItAttente.davance && CallItAttente.davance())) CallItAttente.fermer(); // pas l'écran ouvert d'avance par « Lancer l'analyse » (17/12/2026)
       if (typeof CTR !== 'undefined' && CTR.rec) CTR.rec.debut = false; // la photo est chargée : c'est le calage qui tient l'écran
       const h = view();
       // De « C'est bien elle ? » au calage (16/12/2026, Jérémie : « Caler la carte apparaît d'un coup ») : la photo de la question
