@@ -1907,3 +1907,7 @@ html.premiere, html.premiere body { background: #111113; }
 html.premiere #app > .loading { color: #fff; }
 html.premiere #app > .loading .call { color: #fff; }
 html.premiere #app > .loading .sub { display: none; }
+
+/* Barre du haut ajoutée sur ordinateur seulement aux écrans plein téléphone (Scanner mon album, Mode Live) */
+.barre-ordi { display: none; }
+@media (min-width: 700px) { .barre-ordi { display: block; } }

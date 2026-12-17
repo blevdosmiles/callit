@@ -269,7 +269,7 @@
     return `<div class="top">${backBtn()}<h1 class="title">${titre}</h1></div>
     <div class="pad"><div class="panel ss-res">
       <div class="ss-pics">${V.photo ? `<img class="ss-mine" src="${V.photo}" alt="${esc(tr('Ta photo'))}">` : ''}${face ? `<img class="ss-face" src="${face}" alt=""${faceRa(x) ? ` style="aspect-ratio:${faceRa(x)};flex:none;object-fit:cover;object-position:left"` : ''}>` : `<span class="ss-face ss-noface">${sealPic(x, 56)}</span>`}</div>
-      <h2 class="ss-nom">${esc(x.name)}</h2>
+      <h2 class="ss-nom">${esc(typeof sealNom === 'function' ? sealNom(x) : x.name)}</h2>
       <div class="sub">${esc(x.catFr)}${x.added && x.added > '2008' ? ' · ' + x.added.slice(0, 4) : ''} · ${esc(via)}</div>
       <div class="ss-prix"><b class="num">${p ? eur(p) : '—'}</b><span class="sub">${x.low ? esc(F('dès {0}', eur(x.low))) + ' · ' : ''}Cardmarket</span></div>
       <div class="ss-langs"><span class="sub">${tr('Ta boîte :')}</span>${vues.map(l => `<button class="chip${l === lang ? ' on' : ''}" data-ss="lang" data-v="${l}">${esc(tr(LANG[l].name))}</button>`).join('')}${vues.length < langs.length ? `<button class="chip" data-ss="langs" aria-label="${esc(tr('Autres langues'))}">…</button>` : ''}</div>

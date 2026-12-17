@@ -574,6 +574,7 @@
     try { localStorage.setItem('callit.liveAt', String(Date.now())); } catch (e) {}
     iaFlagFromUrl();
     target.innerHTML = shell(); root = target.querySelector('#live-root'); bind(root); draw();
+    if (target.id === 'app' && typeof tabs === 'function') target.insertAdjacentHTML('beforeend', `<div class="barre-ordi">${tabs('')}</div>`); // barre du haut sur ordinateur (17/12/2026)
     // Liens partenaires eBay (encheres.js, chargé après live.js) : on redessine dès qu'ils sont là, sinon la commission est perdue
     if (!window.callitPartnerLink) { const again = () => { if (window.callitPartnerLink && root) draw(); }; if (document.readyState === 'complete') setTimeout(again, 0); else window.addEventListener('load', again, { once: true }); }
   }
