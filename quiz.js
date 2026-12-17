@@ -162,7 +162,7 @@
   const sansForme = n => (n || '').replace(/[- ](ex|gx|v|vmax|vstar)$/i, '');
   function qCameo(key, r) {
     const c = BYKEY.get(key); if (!c || !CAMEOS) return null;
-    if (!INV || INV.src !== CAMEOS) { INV = { src: CAMEOS, m: new Map() }; for (const [dex, ks] of Object.entries(CAMEOS.d)) for (const k of ks) (INV.m.get(k) || INV.m.set(k, new Set()).get(k)).add(+dex); }
+    if (!INV || INV.src !== CAMEOS) { INV = { src: CAMEOS, m: new Map() }; for (const [dex, ks] of Object.entries(CAMEOS.d)) for (const k of ks) if (!camEvident(BYKEY.get(k), dex)) (INV.m.get(k) || INV.m.set(k, new Set()).get(k)).add(+dex); }
     const dexs = [...(INV.m.get(key) || [])]; if (!dexs.length) return null;
     const bonDex = dexs[Math.floor(r() * dexs.length)], bon = sansForme(speciesName(bonDex)); if (!bon) return null;
     const exclus = new Set([...dexs, +c.dex]), autres = [], vus = new Set([bon]);
@@ -197,7 +197,7 @@
     const chere = () => { while (cheres.length) { const c = cheres.shift(); if (!pris.has(c.key)) return c; } return null; };
     const anecs = PKM ? melange(ANEC.map((_, i) => i), rng(seed + '|anec')) : [];
     const promosT = PKM && types.includes('promo') ? plusPetits(cartes ? (k => promos().L.filter(c => k.has(c.key)))(new Set(cartes.map(c => c.key))) : promos().L, seed + '|promo', 40) : [];
-    const camKeys = PKM && CAMEOS ? plusPetits([...new Set(Object.values(CAMEOS.d).flat())].filter(k => { const c = BYKEY.get(k); return c && (!cartes || cartes.includes(c)); }), seed + '|cam', 40, k => k) : [];
+    const camKeys = PKM && CAMEOS ? plusPetits([...new Set(Object.entries(CAMEOS.d).flatMap(([dex, ks]) => ks.filter(k => !camEvident(BYKEY.get(k), dex))))].filter(k => { const c = BYKEY.get(k); return c && (!cartes || cartes.includes(c)); }), seed + '|cam', 40, k => k) : [];
     for (const t of types) {
       let q = null, essais = 0;
       while (!q && essais++ < 30) {
