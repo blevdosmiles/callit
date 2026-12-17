@@ -1914,3 +1914,15 @@ html.premiere #app > .loading .sub { display: none; }
 /* Accueil sur ordinateur : chaque rangée de cartes de la colonne de droite tient sur UNE ligne (17/12/2026 : « Pour toi » faisait
    3 lignes et repoussait l'artiste de la semaine et les Petits prix hors de vue) */
 @media (min-width: 700px) { .home-cols .col-b .hrow:not(.hero) { grid-template-rows: auto; grid-auto-rows: 0; row-gap: 0; overflow: hidden; padding-bottom: 0 !important; margin-bottom: 18px; } }
+/* Actions sous l'analyse (17/12/2026) : Partager, puis une liste à fines séparations à la place de 4 boutons épars */
+.ctr-actions { display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+.ctr-actions > .btn { align-self: center; }
+.ctr-act-l { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.ctr-act { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 48px; color: inherit; text-decoration: none; background: none; border: 0; border-top: 1px solid var(--line); font: inherit; text-align: left; cursor: pointer; width: 100%; }
+.ctr-act:first-child { border-top: 0; }
+.ctr-act:hover { background: var(--soft); }
+.ctr-act-t { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.ctr-act-t b { font-weight: 600; }
+.ctr-act-t .small { color: var(--muted); }
+.ctr-act-f { color: var(--muted); flex: none; }
+.ctr-act .ctr-avn { margin-left: 6px; }
