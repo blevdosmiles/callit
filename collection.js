@@ -175,9 +175,9 @@
   }
   function draw() {
     const p = parseHash().parts;
-    if (p[0] === 'vendues') { app.innerHTML = viewSold(); document.title = tr('Cartes vendues') + ' · CallIt!'; return; }
+    if (p[0] === 'vendues') { app.innerHTML = viewSold(); document.title = tr('Vendre') + ' · CallIt!'; return; }
     if (p[0] === 'revente') {
-      app.innerHTML = viewSell(); document.title = tr('À revendre') + ' · CallIt!';
+      app.innerHTML = viewSell(); document.title = tr('Vendre') + ' · CallIt!';
       const t = document.querySelector('.toast[data-sell]'); if (t) t.remove(); // on y est : le message d'alerte n'a plus lieu d'être
       return;
     }
@@ -440,8 +440,10 @@
     const paid = paidOf(it);
     return `<button type="button" class="line rs-line" data-col="sellpick" data-id="${esc(it.id)}"><span class="thumb">${cimg(c, { lang: it.lang, it })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(metaOf(it, c))}</span></span><span class="px"><b class="num">${e ? ownMoney(e.u) : '—'}</b>${paid != null ? `<span><span>payé</span> <span class="num">${ownMoney(paid)}</span></span>` : ''}</span></button>`;
   }
+  // Un seul écran « Vendre » (17/12/2026, test avec 6 profils) : les cartes à revendre et les cartes vendues, deux volets du même écran
+  const topVendre = v => `<div class="top">${backBtn()}<h1 class="title">${esc(F('Vendre'))}</h1></div><div class="pad" style="padding-top:10px"><div class="face" role="group" aria-label="${esc(F('Vendre'))}">${[['revente', 'À revendre'], ['vendues', 'Vendues']].map(([k, l]) => `<button type="button" data-col="vdseg" data-v="${k}" aria-pressed="${k === v}">${esc(F(l))}</button>`).join('')}</div></div>`;
   function viewSell() {
-    const rows = sellRows(), top = `<div class="top">${backBtn()}<h1 class="title">À revendre</h1></div>`;
+    const rows = sellRows(), top = topVendre('revente');
 
     keepSeen(rows, true); // la page est ouverte : les prix visés atteints sont vus
     let value = 0, paid = 0, gain = 0, base = 0, noPaid = 0, cards = 0;
@@ -467,7 +469,7 @@
     const g = it && it.goal != null ? String(it.cur && it.cur !== userCur() ? Math.round(toUser(curToEur(it.goal, it.cur)) * 100) / 100 : it.goal).replace('.', ',') : '';
     return `<label class="rs-chk"><input type="checkbox" name="sell" ${on ? 'checked' : ''}><span>À revendre</span></label>
   <label class="field" data-show="sell">${esc(F('Prix visé ({0}, facultatif)', userCur()))}<input name="goal" inputmode="decimal" placeholder="ex. 60" value="${esc(g)}"></label>
-  <div class="small" data-show="sell" data-sellnote style="line-height:1.45"></div>`;
+  <div class="small" data-show="sell" data-sellnote style="line-height:1.45"></div>${it ? `<a class="linkbtn" data-show="sell" href="#/vendre/${encodeURIComponent(it.key)}" style="align-self:flex-start">${esc(F('Créer une annonce'))}</a>` : ''}`;
   }
   // x : l'exemplaire tel que la fiche le décrit (montants dans la devise affichée)
   function sellSync(f, x, c) {
@@ -712,10 +714,10 @@
     return `<button type="button" class="line rs-line" data-col="soldrow" data-id="${esc(s.id)}"><span class="thumb">${c ? cimg(c, { lang: s.lang }) : ''}</span><span class="mid"><b>${esc(c ? cardName(c) : s.key)}</b><span>${esc(meta)}</span><span class="rs-m">${s.paid != null ? `<span>${esc(F('payé'))}</span> <span class="num">${ownMoney(toUser(s.paid) * q)}</span>` : `<span>${esc(F('prix payé inconnu'))}</span>`}</span></span><span class="px"><b class="num">${ownMoney(toUser(soldNet(s)) * q)}</b>${g != null ? `<span class="${g > -0.005 ? 'gain' : 'loss'}" style="font-weight:600"><span class="num">${signed(toUser(g))}</span></span>` : ''}</span></button>`;
   }
   function viewSold() {
-    const top = `<div class="top">${backBtn()}<h1 class="title">${esc(F('Cartes vendues'))}</h1></div>`;
+    const top = topVendre('vendues');
     if (!soldCol.length) return top + `<div class="pad" style="margin-top:16px"><div class="panel stack"><b>${esc(F('Aucune vente pour l’instant'))}</b><div class="sub">${esc(F('Ouvre une carte de ta collection et touche « Vendu » : CallIt! garde le prix de vente et calcule ton gain réel.'))}</div></div></div>${tabs('collection')}`;
     const m = soldSum(), list = soldCol.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    return top + `<div class="pad" style="padding-top:14px"><div class="sub">${esc(F('{0} vendues', nCards(m.n)))} · ${esc(F('frais déduits'))}</div><div class="num" style="font-weight:700;font-size:var(--t-prix);letter-spacing:-.03em">${ownMoney(m.net)}</div>
+    return top + `<div class="pad" style="padding-top:14px"><div class="sub">${esc(m.n > 1 ? F('{0} cartes vendues', m.n) : F('1 carte vendue'))} · ${esc(F('frais déduits'))}</div><div class="num" style="font-weight:700;font-size:var(--t-prix);letter-spacing:-.03em">${ownMoney(m.net)}</div>
     <div class="row" style="gap:18px;margin-top:4px;flex-wrap:wrap;align-items:flex-start">${m.base > 0 ? `<div><div class="small">${esc(F('Payé'))}</div><b class="num">${ownMoney(m.base)}</b></div><div><div class="small">${esc(F('Gain réel'))}</div><b class="num ${m.gain > -0.005 ? 'gain' : 'loss'}">${signed(m.gain)} · ${m.gain > -0.005 ? '+' : ''}${Math.round(m.gain / m.base * 100) || 0} %</b></div>` : ''}</div>
     ${m.noPaid ? `<div class="small" style="margin-top:6px">${esc(m.noPaid > 1 ? F('{0} cartes sans prix payé : elles ne comptent pas dans le gain.', m.noPaid) : F('1 carte sans prix payé : elle ne compte pas dans le gain.'))}</div>` : ''}</div>
     <div class="list" style="margin-top:14px">${list.map(soldLine).join('')}</div>
@@ -799,6 +801,7 @@
     else if (a === 'quick') quickAdd(el.dataset.key, el.dataset.lang, el.dataset.cond);
     else if (a === 'addcard') setTimeout(() => { const q = document.getElementById('q'); if (q) q.focus(); }, 120); // la recherche s'ouvre prête à taper le nom
     else if (a === 'edit' || a === 'sellrow') { const it = collection.find(x => x.id === el.dataset.id); if (it) openItemSheet(it.key, it.id); }
+    else if (a === 'vdseg') { if (parseHash().parts[0] !== el.dataset.v) location.replace('#/' + el.dataset.v); }
     else if (a === 'sellpick') { const it = collection.find(x => x.id === el.dataset.id); if (it) { SELL.pre = it.id; openItemSheet(it.key, it.id); } } // la fiche s'ouvre avec « À revendre » coché
     else if (a === 'soldrow') undoSold(el.dataset.id);
     else if (a === 'sellall') { SELL.all = true; redraw('[data-col="sellall"]'); }

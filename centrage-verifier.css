@@ -171,3 +171,7 @@
   .vc-deux .vc-live { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
   .vc-deux > .stack:last-child > * { grid-column: 2; }
 }
+
+/* Résultat sur ordinateur (17/12/2026) : la carte de gauche court sur toute la hauteur, la colonne de droite reste serrée en haut */
+@media (min-width: 900px) { .vc-deux > .vd { grid-column: 1; grid-row: 1 / span 9; } }
+.btn.primary .vc-etoile{color:inherit}
