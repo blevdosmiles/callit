@@ -408,7 +408,7 @@
     for (const r of rows) if (r.hit && (all || seen[r.it.id] === r.it.goal)) next[r.it.id] = r.it.goal;
     if (JSON.stringify(seen) !== JSON.stringify(next)) save('sellSeen', next);
   }
-  const hitTxt = f => (f.length > 1 ? esc(f.length + ' cartes ont atteint ton prix visé') : F('{0} a atteint ton prix visé', esc(cardName(f[0].c))));
+  const hitTxt = f => (f.length > 1 ? esc(f.length + ' cartes ont atteint ton prix d’alerte') : F('{0} a atteint ton prix d’alerte', esc(cardName(f[0].c))));
   function alertHtml(rows) {
     const f = fresh(rows || sellRows()); if (!f.length) return '';
     return `<a class="col-alert" href="#/revente"><span class="col-dot" aria-hidden="true"></span><b>${hitTxt(f)}</b><span class="col-go">Voir</span></a>`;
@@ -430,10 +430,10 @@
   const SELL = { all: false, pre: null };
   function sellLine(r) {
     const { it, c, n, est, goal, paid, gain, hit } = r;
-    const sums = [paid != null ? `<span>payé</span> <span class="num">${ownMoney(paid)}</span>` : '<span>prix payé à indiquer</span>', goal != null ? `<span>visé</span> <span class="num">${ownMoney(goal)}</span>` : '<span>pas de prix visé</span>', n > 1 && (paid != null || goal != null) ? '<span>par carte</span>' : ''].filter(Boolean).join(' · ');
+    const sums = [paid != null ? `<span>payé</span> <span class="num">${ownMoney(paid)}</span>` : '<span>prix payé à indiquer</span>', goal != null ? `<span>alerte à</span> <span class="num">${ownMoney(goal)}</span>` : '<span>pas d’alerte</span>', n > 1 && (paid != null || goal != null) ? '<span>par carte</span>' : ''].filter(Boolean).join(' · ');
     // Mouvement de la cote, le même que sur la fiche de la carte (rien si la cote est peu sûre ou si la carte est gradée)
     const q = PKM && !it.grader ? quote(c) : null, d = q && q.v >= 1 && q.conf > 0 && q.dc != null ? q.dc : null;
-    const more = [hit ? '<span class="rs-hit">Prix visé atteint</span>' : '', d != null ? `<span>${pct(d)} <span>sur 30 j</span></span>` : ''].filter(Boolean).join(' · ');
+    const more = [hit ? '<span class="rs-hit">Alerte atteinte</span>' : '', d != null ? `<span>${pct(d)} <span>sur 30 j</span></span>` : ''].filter(Boolean).join(' · ');
     return `<button type="button" class="line rs-line" data-col="sellrow" data-id="${esc(it.id)}"><span class="thumb">${cimg(c, { lang: it.lang, it })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(metaOf(it, c))}</span><span class="rs-m">${sums}</span>${more ? `<span class="rs-m">${more}</span>` : ''}</span><span class="px"><b class="num">${est != null ? ownMoney(est * n) : '—'}</b>${gain != null ? `<span class="${gain > -0.005 ? 'gain' : 'loss'}" style="font-weight:600"><span class="num">${signed(gain * n)}</span> <span>net</span></span>` : ''}</span></button>`;
   }
   function pickLine({ it, c, e }) {
@@ -452,7 +452,7 @@
     <div class="row" style="gap:18px;margin-top:4px;flex-wrap:wrap;align-items:flex-start">${fee() > 0 ? `<div><div class="small">Après frais de vente</div><b class="num">${ownMoney(net(value))}</b></div>` : ''}<div><div class="small">Payé</div><b class="num">${ownMoney(paid)}</b></div>${base > 0 ? `<div><div class="small">Bénéfice net estimé</div><b class="num ${gain > -0.005 ? 'gain' : 'loss'}">${signed(gain)} · ${gain > -0.005 ? '+' : ''}${Math.round(gain / base * 100) || 0} %</b></div>` : ''}</div>
     ${noPaid ? `<div class="small" style="margin-top:6px">${noPaid > 1 ? noPaid + ' cartes sans prix payé : elles ne comptent pas dans le bénéfice.' : '1 carte sans prix payé : elle ne compte pas dans le bénéfice.'}</div>` : ''}</div>
     <div class="list" style="margin-top:14px">${rows.map(sellLine).join('')}</div>`
-      : `<div class="pad" style="margin-top:16px"><div class="panel stack"><b>Aucune carte à revendre pour l’instant</b><div class="sub">Choisis une carte ci-dessous, coche « À revendre » et donne ton prix visé.</div></div></div>`;
+      : `<div class="pad" style="margin-top:16px"><div class="panel stack"><b>Aucune carte à revendre pour l’instant</b><div class="sub">Choisis une carte ci-dessous, coche « À revendre » et indique à partir de quel prix t’alerter.</div></div></div>`;
     const feeBox = `<div class="pad" style="margin-top:16px"><div class="panel stack" style="gap:8px"><label class="field rs-fee">Frais de vente (%)<input data-col="fee" inputmode="decimal" maxlength="5" autocomplete="off" value="${esc(fee().toLocaleString(LOCALE))}"></label>
     <div class="small" style="line-height:1.45">Sur eBay, un particulier ne paie souvent pas de frais de vente : vérifie pour ton pays. Compte environ 5 % sur Cardmarket. Les frais d’envoi ne sont pas comptés.</div></div></div>`;
     const others = collection.filter(it => !it.sell && BYKEY.has(it.key)).map(it => { const c = BYKEY.get(it.key); return { it, c, e: ownValue(it, c) }; }).sort((a, b) => (b.e ? b.e.u : 0) - (a.e ? a.e.u : 0));
@@ -460,7 +460,7 @@
     const pick = others.length ? `<div class="sect"><h2 class="h2">Ajouter une carte à revendre</h2></div><div class="list">${shown.map(pickLine).join('')}</div>
     ${others.length > shown.length ? `<div class="pad" style="margin-top:14px"><button class="btn" data-col="sellall">Voir toutes mes cartes (${others.length})</button></div>` : ''}`
       : !rows.length ? `<div class="pad" style="margin-top:14px"><a class="btn primary" href="#/recherche">Chercher une carte</a></div>` : '';
-    const note = `<div class="pad" style="margin-top:16px"><div class="note">${F('Estimation : cote {0} du jour, ajustée selon l’état et la langue de chaque carte. Une alerte s’affiche dans l’appli quand elle atteint ton prix visé.', esc(SRC()))}</div></div>`;
+    const note = `<div class="pad" style="margin-top:16px"><div class="note">${F('Estimation : cote {0} du jour, ajustée selon l’état et la langue de chaque carte. Une alerte s’affiche dans l’appli quand elle atteint ton prix d’alerte.', esc(SRC()))}</div></div>`;
     return top + sum + (rows.length ? feeBox : '') + pick + (rows.length ? '' : feeBox) + note + tabs('collection');
   }
   // Fiche d'un exemplaire (app.js) : la case « À revendre », le prix visé et ce qu'il en resterait
@@ -468,7 +468,7 @@
     const on = !!(it && (it.sell || SELL.pre === it.id)); SELL.pre = null;
     const g = it && it.goal != null ? String(it.cur && it.cur !== userCur() ? Math.round(toUser(curToEur(it.goal, it.cur)) * 100) / 100 : it.goal).replace('.', ',') : '';
     return `<label class="rs-chk"><input type="checkbox" name="sell" ${on ? 'checked' : ''}><span>À revendre</span></label>
-  <label class="field" data-show="sell">${esc(F('Prix visé ({0}, facultatif)', userCur()))}<input name="goal" inputmode="decimal" placeholder="ex. 60" value="${esc(g)}"></label>
+  <label class="field" data-show="sell">${esc(F('M’alerter à partir de ({0}, facultatif)', userCur()))}<input name="goal" inputmode="decimal" placeholder="ex. 60" value="${esc(g)}"></label>
   <div class="small" data-show="sell" data-sellnote style="line-height:1.45"></div>${it ? `<a class="linkbtn" data-show="sell" href="#/vendre/${encodeURIComponent(it.key)}" style="align-self:flex-start">${esc(F('Créer une annonce'))}</a>` : ''}`;
   }
   // x : l'exemplaire tel que la fiche le décrit (montants dans la devise affichée)
@@ -483,7 +483,7 @@
       if (x.paid != null) bits.push(F('Bénéfice : {0} par rapport à ton prix d’achat.', `<b class="num ${keep - x.paid > -0.005 ? 'gain' : 'loss'}">${signed(keep - x.paid)}</b>`));
       if (x.grader) bits.push(esc(F('Carte gradée : l’alerte suit ta propre estimation.')));
       else if (est != null) bits.push(est >= x.goal - 0.004 ? F('L’estimation du jour ({0}) atteint déjà ce prix.', `<span class="num">${ownMoney(est)}</span>`) : F('Estimation du jour : {0}. Tu auras une alerte dans l’appli quand elle atteindra ce prix.', `<span class="num">${ownMoney(est)}</span>`));
-    } else bits.push(esc(F('Donne un prix visé pour recevoir une alerte dans l’appli quand l’estimation de ta carte l’atteint.')));
+    } else bits.push(esc(F('Indique un prix pour être alerté dans l’appli quand l’estimation de ta carte l’atteint.')));
     box.innerHTML = bits.map(b => `<div>${b}</div>`).join('');
   }
 

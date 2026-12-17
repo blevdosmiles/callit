@@ -90,3 +90,6 @@ dialog.ph-view::backdrop { background: rgba(10,10,12,.86); }
 .ms-rv::after { content: ''; position: absolute; inset: -9px -6px; }
 .ms-rv.on { background: var(--gain); color: #fff; box-shadow: 0 0 0 1.5px #fff; }
 .ms-bar-l { flex-wrap: nowrap; white-space: nowrap; }
+
+/* Lignes « payé · alerte à » : sur deux lignes plutôt que coupées (un montant ne se coupe jamais, 17/12/2026) */
+.line .mid .rs-m { white-space: normal; overflow: visible; text-overflow: clip; }
