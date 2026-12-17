@@ -831,7 +831,7 @@ function markFallback(img) {
   const fb = box.querySelector('.fallback');
   if (got[0] === '@') { // image prêtée par la même carte d'un autre set : on le dit toujours
     const c = BYKEY.get(img.dataset.key), o = c && altCard(c), l = got === '@ptcg' ? 'en' : got === '@cc' ? (o && o.set.reg === 'en' ? 'en' : 'ja') : got.slice(1);
-    box.classList.add('fb');
+    box.classList.add('fb'); box.classList.toggle('fb-langue', !!(o && c && o.set.reg !== c.set.reg));
     // Une pastille courte sur l'image (« EN », « autre set ») ; la phrase entière au survol et pour les lecteurs d'écran
     // Collection Classique (réimpression à tampon anniversaire) : l'image prêtée est celle de la carte d'origine, sans le tampon.
     // « autre set » laissait croire à une mauvaise version (Raikou 30ᵉ, Jérémie le 14/12/2026)
@@ -841,6 +841,7 @@ function markFallback(img) {
   }
   if (got === 'cc') { box.classList.remove('fb'); if (fb) fbLabel(fb, '', ''); return; } // l'image de la carte elle-même, dans sa langue
   box.classList.toggle('fb', want !== got);
+  box.classList.toggle('fb-langue', want !== got); // simple écart de langue de l'image : caché sur les tuiles de Ma collection (17/12/2026), qui portent déjà la langue de mon exemplaire
   if (fb) { const g = got === 'ptcg' ? (want === 'en' ? '' : 'en') : want !== got ? got : ''; fbLabel(fb, g.toUpperCase(), g ? 'image de la version ' + (LANG_OF[g] || g) : ''); }
 
   if (got === 'ptcg') box.classList.toggle('fb', want !== 'en');
@@ -852,6 +853,8 @@ document.addEventListener('load', e => {
 }, true);
 document.addEventListener('error', e => {
   if (e.target.classList && e.target.classList.contains('seal-logo')) { const a = e.target.dataset.alt; if (a) { delete e.target.dataset.alt; e.target.src = a; } else { const box = e.target.parentNode; e.target.remove(); if (box && box.classList.contains('seal-sect-logo')) box.remove(); } return; }
+  // Logo de set absent dans la langue de l'appli : le logo anglais (17/12/2026 : l'ancien onerror écrit dans la page était refusé par la protection du site)
+  if (e.target.classList && e.target.classList.contains('arr-logo') && e.target.dataset.alt) { const a = e.target.dataset.alt; delete e.target.dataset.alt; e.target.src = a; return; }
   const img = e.target; if (!(img instanceof HTMLImageElement) || !img.dataset.key) return;
   if (!img.isConnected) return; // image retirée de l'écran pendant son chargement (on a changé de page) : ce n'est pas une image absente
   imgBad.add(img.dataset.key + '|' + img.dataset.lang);
@@ -1682,6 +1685,9 @@ async function ctrReconnait(file, R) {
   if (!R || CTR.rec !== R) return;
   try { await runScan(file, { reste: true }); } catch (e) { /* pas reconnue : on la cherchera par son nom */ }
   if (CTR.rec !== R) return;
+  // Carte reconnue pour de bon : plus de « C'est bien elle ? Oui / Non » (17/12/2026, test avec 6 profils) ; « Ce n'est pas elle ? » reste sous son nom
+  const st = typeof scanState !== 'undefined' ? scanState : null, x = st && st.sure && st.results && st.results[0];
+  if (x && x.key && !CTR.key) { const av = CTR.type; CTR.key = x.key; CTR.ref = null; CTR.recCle = true; CTR.typeVoir = false; ctrAdapteType(av); }
   R.etat = 'fini'; render(); if (!CTR.key) window.scrollTo(0, 0);
 }
 function ctrQui(avantCalage) {
@@ -3077,7 +3083,8 @@ function agEbay(c) {
 function agPsaPrix(d, g, ed1) {
   if (!d) return null;
   const P = (ed1 ? d.psa1 : d.psa) || {}, cur = d.devise, e = x => x != null && cur ? enEur(+x, cur) : null;
-  if ((P[g] || {}).moy != null) return e(P[g].moy);
+  // Un gain ne se chiffre qu'avec au moins 3 annonces de cette note, au prix du milieu (17/12/2026 : une seule annonce à 499 € donnait « +422 € »)
+  if ((P[g] || {}).moy != null) return P[g].n >= 3 ? e(P[g].med != null ? P[g].med : P[g].moy) : null;
   const n = !ed1 && ((d.notes || {}).PSA || {})[g];
   return n && n.med != null && n.n >= 2 ? e(n.med) : null;
 }
@@ -3105,7 +3112,10 @@ function agCalc() {
   else if (gain != null && !N) { verdict = 'À confirmer'; why = F('En PSA {0}, elle rapporterait environ {1} de plus qu’en brut, frais compris. Il reste à voir les coins, les bords et la surface avant de payer une gradation.', psa, eur(gain)); cls = 'mid'; }
   else if (gain != null) { verdict = 'Oui, ça peut valoir le coup'; why = F('Note maximale espérée : PSA {0}. Elle rapporterait environ {1} de plus qu’en brut, frais compris.', psa, eur(gain)); cls = 'yes'; }
   else if ((c || sc) && p != null && fee && p < fee.fee + GRADE_SHIP) { verdict = 'Plutôt non'; why = F('La carte vaut environ {0} : moins qu’une note et son envoi (environ {1}).', eurC(p), eurR(fee.fee + GRADE_SHIP)); cls = 'no'; }
-  else if (!N) { verdict = 'À confirmer'; why = F('Le centrage permet un PSA {0}. Il reste à voir les coins, les bords et la surface avant de payer une gradation.', psa); cls = 'mid'; }
+  else if (!N) { verdict = 'À confirmer'; why = F('Le centrage permet un PSA {0}. Il reste à voir les coins, les bords et la surface avant de payer une gradation.', psa); cls = 'mid';
+    // Trop peu d'annonces pour chiffrer : on le dit, avec le lien vers celles qui existent
+    const pg = d && ((ed1 ? d.psa1 : d.psa) || {})[Math.min(10, psa)];
+    if (pg && pg.n < 3) why += ' ' + F('Pas assez d’annonces PSA {0} pour chiffrer le gain.', psa) + (pg.url ? ` <a href="${esc(ebayLink(pg.url).url)}" target="_blank" rel="noopener sponsored">${F('Voir sur eBay')}</a> <span class="small">(${esc(linkTag(ebayLink(pg.url)))})</span>` : ''); }
   else if (psa >= 9) { verdict = 'Oui, ça peut valoir le coup'; why = F('Note maximale espérée : PSA {0}, centrage et état compris.', psa); cls = 'yes'; }
   else { verdict = 'À voir'; why = F('PSA 8 au mieux : la note rapporte moins.'); cls = 'mid'; }
   // Palier PSA appliqué (valeur maximale en euros), pour expliquer les frais
@@ -3116,7 +3126,7 @@ function agCalc() {
 function viewAGrader() {
   const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null, rr = agFace('recto'), rv = agFace('verso');
   const top = `<div class="top top-start">${backBtn()}<h1 class="title">${F('À grader ?')}</h1></div>`;
-  if (!rr && !rv) return `${top}${videRiche({ demo: 'grader', titre: F('Ta carte vaut-elle le grading ?'), texte: F('On mesure le centrage sur ta photo, puis on compare le prix de la carte gradée au coût du grading.'), points: [F('Note la plus probable'), F('Ce que ça peut te rapporter, frais compris')], actions: [['#/centrage', F('Mesurer le centrage'), true]] })}${tabs('')}`;
+  if (!rr && !rv) return `${top}${videRiche({ demo: 'grader', titre: F('Ta carte vaut-elle le grading ?'), texte: F('On mesure le centrage sur ta photo, puis on compare le prix de la carte gradée au coût du grading.'), points: [F('Note la plus probable'), F('Ce que ça peut te rapporter, frais compris')], actions: [['#/scanner', F('Scanner ma carte'), true]] })}${tabs('')}`; // un seul chemin de mesure (17/12/2026)
   const A = agCalc(), { uneven, rrOk, psa, p, fee, verdict, why, cls } = A;
   const fr = r => r ? `${r.lr}/${100 - r.lr} · ${r.tb}/${100 - r.tb}` : '—', frLab = r => r && r.ecard ? ` <span class="ag-sub">${F('haut/droite · gauche/bas')}</span>` : '';
   const q = c ? (PKM ? cardName(c, 'en') || cardName(c) : c.n.en || cardName(c)) + ' ' + (PKM ? numLabel(c) : c.num) : sc ? sc.q : '';
@@ -3375,26 +3385,32 @@ const INTRO_ICO = {
   jeu: '<rect x="3.5" y="2.5" width="11.4" height="16" rx="1.6" fill="currentColor" fill-opacity=".22"/><path d="M7 7h5M7 10h3.5"/><circle cx="15.5" cy="14.5" r="4.2" fill="#192b24"/><circle cx="15.5" cy="14.5" r="4.2" fill="currentColor" fill-opacity=".22"/><path d="M18.5 17.5l3 3"/>'
 };
 const introIco = k => `<span class="in-ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${INTRO_ICO[k]}</svg></span>`;
+// Rien de coché d'avance (17/12/2026, test avec 6 profils : Pokémon coché d'office envoyait le joueur One Piece sur
+// l'accueil Pokémon). Sport n'est plus proposé ici tant qu'il n'a pas de base de cartes.
+let wPremier = '';
+const wChoisis = () => Array.isArray(S.jeux) ? S.jeux : [];
 function welcomeGames() {
-  const g = Array.isArray(S.jeux) && S.jeux.length ? S.jeux : myGames();
-  return `<div class="in-jeux" role="group" aria-label="${esc(tr('Tes jeux'))}">${Object.entries(GAMES).map(([k, x]) => { const on = g.includes(k); return `<button class="in-jeu${on ? ' on' : ''}" data-act="wjeu" data-v="${k}" aria-pressed="${on}"><span class="in-coche" aria-hidden="true">${on ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4"><path d="M5 12l5 5 9-10"/></svg>' : ''}</span>${esc(x.name)}</button>`; }).join('')}</div>`;
+  const g = wChoisis();
+  return `<div class="in-jeux" role="group" aria-label="${esc(tr('Tes jeux'))}">${Object.entries(GAMES).filter(([k]) => k !== 'sport' || g.includes(k)).map(([k, x]) => { const on = g.includes(k); return `<button class="in-jeu${on ? ' on' : ''}" data-act="wjeu" data-v="${k}" aria-pressed="${on}"><span class="in-coche" aria-hidden="true">${on ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4"><path d="M5 12l5 5 9-10"/></svg>' : ''}</span>${esc(x.name)}</button>`; }).join('')}</div>`;
 }
 let wPrefetch = '';
 function toggleWelcomeGame(k) {
   if (!GAMES[k]) return;
-  const j = new Set(Array.isArray(S.jeux) && S.jeux.length ? S.jeux : myGames());
-  if (j.has(k)) {
-    if (j.size === 1) { toast(F('Choisis au moins un jeu.')); return; }
-    j.delete(k);
-  } else j.add(k);
-  S.jeux = Object.keys(GAMES).filter(x => j.has(x)); saveS();
-  // Le jeu affiché n'est plus coché : on télécharge déjà le premier jeu choisi, sans bloquer l'écran
-  if (!S.jeux.includes(GAME) && wPrefetch !== S.jeux[0] && !GAME_MEM.has(S.jeux[0])) { wPrefetch = S.jeux[0]; fetchGame(wPrefetch).catch(() => {}).finally(() => { wPrefetch = ''; }); }
-  render();
+  const j = new Set(wChoisis());
+  if (j.has(k)) j.delete(k); else j.add(k);
+  if (!j.has(wPremier)) wPremier = j.has(k) ? k : (Object.keys(GAMES).find(x => j.has(x)) || '');
+  if (j.size) S.jeux = Object.keys(GAMES).filter(x => j.has(x)); else delete S.jeux;
+  saveS();
+  // Le jeu affiché n'est pas le premier choisi : on le télécharge déjà, sans bloquer l'écran
+  if (DB && wPremier && wPremier !== GAME && wPrefetch !== wPremier && !GAME_MEM.has(wPremier)) { wPrefetch = wPremier; fetchGame(wPrefetch).catch(() => {}).finally(() => { wPrefetch = ''; }); }
+  DB ? render() : introDraw();
 }
+// Bienvenue dessinée sans attendre les cartes (première ouverture)
+function introDraw() { app.innerHTML = viewWelcome(); introFit(); app.dataset.r = 'bienvenue'; }
 function viewWelcome() {
   // Dernier écran (14/12/2026, arrivee.js) : « Ta collection est déjà dans une autre appli ? »
-  const arr = window.CallItArrivee, games = introGames(), total = 2 + games.length + (arr ? 1 : 0), step = Math.min(introStep, total - 1), ecArr = !!arr && step === total - 1;
+  // Deux écrans (17/12/2026) : Bienvenue, Tes jeux, puis l'accueil. Les préférés se règlent sur l'accueil, l'import dans Ma collection.
+  const arr = null, games = [], total = 2, step = Math.min(introStep, total - 1), ecArr = false;
   const pts = `<div class="in-points" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<i${i === step ? ' class="on"' : ''}></i>`).join('')}</div>`;
   const last = step === total - 1, btn = ecArr ? arr.boutonsIntro() : `<button class="btn primary in-btn" data-act="${last ? 'wdone' : 'inext'}">${tr(last ? 'C\'est parti' : 'Suivant')}</button>`;
   let haut, corps;
@@ -3466,8 +3482,8 @@ function installLink() {
   return `<button type="button" class="ctr-homelink" data-act="install">${icon('download', 16)}<b>${F('Installer l’appli')}</b><span>${F('sur ton écran d’accueil, gratuit')}</span></button>`;
 }
 function homeTop() {
-  return `<div class="home-head"><div class="top home-top"><a class="title" href="#/" style="text-decoration:none;color:inherit" aria-label="CallIt!, accueil">${logo(32)}</a><div class="row" style="gap:8px"><a class="btn lv-btn lv-top" href="#/live" aria-label="Mode Live"><span class="lv-dot" aria-hidden="true"></span>Live</a><a class="iconbtn" href="#/salles/moi" aria-label="Mon profil">${icon('user')}</a></div></div>
-  <div class="pad" style="padding-top:10px"><label for="homeq" class="sr">Chercher une carte</label><div class="searchrow"><input id="homeq" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="${PKM || GAME === 'mtg' ? 'Carte, set ou artiste…' : 'Carte ou set…'}">${PKM ? scanBtn('iconbtn scanbig') : ''}</div>${installLink()}${homeRow()}${scanDay()}${window.CallItDepart ? CallItDepart.bloc({ accueil: true }) : ''}${homeTuiles()}${window.CallItSalles && CallItSalles.accueil ? CallItSalles.accueil() : ''}</div></div>`;
+  return `<div class="home-head"><div class="top home-top"><a class="title" href="#/" style="text-decoration:none;color:inherit" aria-label="CallIt!, accueil">${logo(32)}</a><div class="row" style="gap:8px"><a class="iconbtn" href="#/salles/moi" aria-label="Mon profil">${icon('user')}</a></div></div>
+  <div class="pad" style="padding-top:10px"><label for="homeq" class="sr">Chercher une carte</label><div class="searchrow"><input id="homeq" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="${PKM || GAME === 'mtg' ? 'Carte, set ou artiste…' : 'Carte ou set…'}"></div>${installLink()}${homeRow()}${scanDay()}${window.CallItDepart ? CallItDepart.bloc({ accueil: true }) : ''}${homeTuiles()}${window.CallItSalles && CallItSalles.accueil ? CallItSalles.accueil() : ''}</div></div>`;
 }
 /* « Scanne ta carte » sur l'accueil (30/11/2026, demande de Jérémie) : un grand bouton sur la nébuleuse de l'Analyse,
    avec la carte du jour dans un viseur. La carte du jour : la même pour tout le monde, elle change à minuit ; jamais une carte
@@ -3508,7 +3524,13 @@ function scanDay() {
 const tuilesOn = () => S.tuiles !== false;
 function homeTuiles() {
   if (!tuilesOn()) return '';
-  return window.CallItTuiles ? window.CallItTuiles() : '<div class="sk sk-tuiles" aria-hidden="true"></div>';
+  return top5Place() + (window.CallItTuiles ? window.CallItTuiles() : '<div class="sk sk-tuiles" aria-hidden="true"></div>');
+}
+// La place du Top 5 est gardée dès le premier dessin (17/12/2026 : il arrivait 2 s après et poussait tout de 444 px).
+// Même règle que accueil-top5.js : au moins 3 cartes en hausse à 20 € ou plus.
+function top5Place() {
+  try { if (movers().up.filter(([c]) => (!PKM || c.dex) && price(c) >= 20).length < 3) return ''; } catch (e) { return ''; }
+  return `<section class="t5 t5-place" aria-hidden="true"><h2 class="h2">${esc(tr('Top 5 de la semaine'))}</h2><div class="t5-st sk"></div></section>`;
 }
 function homeRow() {
   const g = myGames();
@@ -3518,7 +3540,8 @@ function homeRow() {
   // « Devenir testeur » à droite du Mode Live (01/12/2026, Jérémie : inscription « plus simple et accessible »), seulement
   // s'il n'y a pas le choix des jeux à cet endroit
   const test = !games && testerPromo() ? `<a class="home-test" href="#/testeur">${phoneIc()}<span>Devenir testeur de l’appli</span></a>` : '';
-  return `<div class="home-row">${live}${games}${test}</div>`;
+  // Mode Live est dans le menu (17/12/2026, test avec 6 profils) : la rangée n'existe que s'il y a quelque chose à y mettre
+  return games || test ? `<div class="home-row">${games}${test}</div>` : '';
 }
 // Forme de l'accueil pendant le chargement des cartes (première visite, ou nouvelle version de l'appli) : les vrais boutons
 // du haut, le jeu choisi avec son petit cercle qui tourne, et des blocs gris à la place du contenu. Rien de cliquable ne
@@ -3809,12 +3832,12 @@ function viewGalerieHome() {
   const cheap = cheapPick();
   const vt = vitrine();
   const myBlock = vt ? `<div class="pad vt-pad">${vt}</div>${acctBanner(true)}${pushSuggestBanner()}${bougeBlock()}${pokeVogueBlock()}`
-    : `<div class="sect"><h2 class="h2">Ma collection</h2></div><div class="pad">${startCta()}</div>${bougeBlock()}${pokeVogueBlock()}`;
+    : `${bougeBlock()}${pokeVogueBlock()}`;
   return `${homeTop()}
   ${vt ? '' : acctBanner() + pushSuggestBanner()}${newcomerBlock()}
   <div class="home-cols"><div class="col-a col-vt">${myBlock}
   <div class="pad stack" style="gap:8px;margin-top:18px"><div class="small eyebrow">${PKM ? 'Explorer par' : 'Explorer'}</div>
-  <div class="chips wrap">${explore.map(([l, h]) => `<a class="chip" href="${h}">${esc(l)}</a>`).join('')}</div></div></div>
+  <div class="chips scroll">${explore.map(([l, h]) => `<a class="chip" href="${h}">${esc(l)}</a>`).join('')}</div></div></div>
   <div class="col-b">${revExtra('home')}${followedBlock()}${PKM ? '' : newestSetBlock()}${a.n ? '' : topCardsBlock()}${!a.n ? '<!--' : ''}
   <div class="sect"><div class="small eyebrow">L'artiste de la semaine</div>
   <h2 style="font-family:var(--serif);font-weight:500;font-size:var(--t-xl);line-height:1.05;margin:4px 0 0">${esc(a.name)}</h2>
@@ -4277,7 +4300,12 @@ function viewSearch(params) {
     const all = showHidden ? res : vis;
     const page = all.slice(0, shown);
     const hidLangs = [...new Set(hid.flatMap(c => c.langs))];
-    body = (fx ? fixNote(params.get('q'), fx) : '') + (all.length || hid.length ? `<div class="sect between" style="padding-top:16px"><b style="font-size:17px">${all.length.toLocaleString(LOCALE)} résultat${all.length > 1 ? 's' : ''}</b><div class="row" style="gap:8px;align-items:center"><label class="sub">tri : <select data-act="sort" style="border:0;background:transparent;font-weight:600">${Object.entries(sortL).map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>${vueSw()}</div></div>` : '') + `
+    // Un seul mot cherché et aucune carte dont un mot du nom commence par lui (« luffy » ne trouvait que Jumpluff, Baie Molletonnée…) :
+    // c'est sans doute une carte d'un autre jeu
+    const qm = norm((params.get('q') || '').trim()), noms = all.slice(0, 60).flatMap(c => Object.values(c.n || {})).filter(v => typeof v === 'string').map(norm);
+    // le mot n'apparaît qu'au milieu d'un autre mot (« fluffy »), jamais au début d'un mot d'un nom
+    const ailleurs = !fx && all.length && qm.length >= 4 && /^[a-z]+$/.test(qm) && !params.get('set') && noms.some(v => v.includes(qm)) && !noms.some(v => v.split(/[^a-z0-9]+/).some(w => w.startsWith(qm)));
+    body = (fx ? fixNote(params.get('q'), fx) : '') + (ailleurs ? `<div class="pad" style="padding-top:14px"><div class="fixnote stack" role="status"><span>${F('Aucune carte {0} ne s’appelle « {1} ».', esc(GI.name), esc((params.get('q') || '').trim()))}</span>${autresJeuxRow(params.get('q'))}</div></div>` : '') + (all.length || hid.length ? `<div class="sect between" style="padding-top:16px"><b style="font-size:17px">${all.length.toLocaleString(LOCALE)} résultat${all.length > 1 ? 's' : ''}</b><div class="row" style="gap:8px;align-items:center"><label class="sub">tri : <select data-act="sort" style="border:0;background:transparent;font-weight:600">${Object.entries(sortL).map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>${vueSw()}</div></div>` : '') + `
     ${S.vue !== 'liste' ? `<div class="grid">${page.map(c => tile(c, { badge: isHidden(c) ? 'exclue' : '', from: true, cm: true })).join('')}</div>` : `<div class="list results">${page.map(c => lineRow(c, isHidden(c))).join('')}</div>`}
     ${all.length > shown ? `<div class="pad" style="margin-top:14px"><button class="btn full" data-act="more">Voir plus (${(all.length - shown).toLocaleString(LOCALE)} restants)</button></div>` : ''}
     ${hid.length && (all.length <= shown || !all.length) ? `<div class="pad srch-hid"><span>${esc(showHidden ? F('Les {0} résultats en {1} sont affichés pour cette recherche.', hid.length, andList(langNames(hidLangs))) : F(hid.length > 1 ? '{0} résultats masqués ({1}).' : '{0} résultat masqué ({1}).', hid.length, andList(langNames(hidLangs))))}</span><button class="linkbtn small" data-act="showhidden">${showHidden ? 'Masquer' : 'Voir'}</button></div>` : ''}
@@ -4296,19 +4324,34 @@ function viewSearch(params) {
   ${scanState && !params.get('q') && !params.get('set') ? '' : body}${tabs('recherche')}`;
 }
 
+// Carte d'un autre jeu cherchée dans celui-ci (17/12/2026, test avec 6 profils : « luffy » dans Pokémon) : la même recherche, un toucher plus loin
+// Mots des noms de cartes de chaque jeu (data/noms-jeux.json, lu seulement quand une recherche ne trouve pas) :
+// on ne propose que le ou les jeux où le nom cherché existe vraiment (« luffy » → One Piece)
+let NOMS_JEUX = null, nomsJeuxLu = null;
+const nomsJeux = () => nomsJeuxLu || (nomsJeuxLu = fetch('data/noms-jeux.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => { NOMS_JEUX = {}; for (const g in j) NOMS_JEUX[g] = new Set(j[g].split(' ')); }));
+function jeuxDuNom(q) {
+  const mots = norm(q).match(/[a-z]{4,}/g); if (!mots || !NOMS_JEUX) return [];
+  const l = Object.keys(GAMES).filter(k => k !== GAME && NOMS_JEUX[k] && mots.every(m => NOMS_JEUX[k].has(m)));
+  return l.sort((a, b) => gameShown(b) - gameShown(a)).slice(0, 3);
+}
+function autresJeuxRow(q) {
+  if (!NOMS_JEUX) { nomsJeux().then(() => { if (jeuxDuNom(q).length && /^#\/recherche/.test(location.hash)) render(); }); return ''; }
+  const l = jeuxDuNom(q); if (!l.length) return '';
+  return `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><span class="small">${F('Ailleurs :')}</span>${l.map(k => `<button type="button" class="chip" data-act="gamechip" data-v="${k}">${esc(GAMES[k].name)}</button>`).join('')}</div>`;
+}
 // « Tu voulais dire… ? » : ce qui a été corrigé, avec un lien pour garder la recherche corrigée et les autres pistes
 function fixNote(q, fx) {
   const link = v => `<a class="chip" href="#/recherche?q=${encodeURIComponent(v)}">${esc(v)}</a>`;
   const head = fx.drop
     ? F('Aucune carte avec tous ces mots. Résultats sans « {0} » :', esc(fx.drop))
     : F('Aucune carte pour « {0} ». Tu voulais dire ?', esc(q.trim()));
-  return `<div class="pad" style="padding-top:14px"><div class="fixnote stack" role="status"><span>${head}</span><div class="chips">${link(fx.q)}${fx.alts.slice(0, 3).map(link).join('')}</div></div></div>`;
+  return `<div class="pad" style="padding-top:14px"><div class="fixnote stack" role="status"><span>${head}</span><div class="chips">${link(fx.q)}${fx.alts.slice(0, 3).map(link).join('')}</div>${autresJeuxRow(q)}</div></div>`;
 }
 // Rien du tout, même en corrigeant : jamais un cul-de-sac, on propose d'autres façons de trouver la carte
 function noResult(q) {
   const ideas = PKM ? ['Dracaufeu', 'Pikachu', 'Ectoplasma', 'Évoli'] : [];
   return `<div class="pad" style="padding-top:14px"><div class="fixnote stack" role="status">${oupsBloc(F('Aucune carte pour « {0} ».', esc((q || '').trim())), `<span class="sub">${F('Essaie seulement le nom, le nom anglais ou le numéro écrit en bas de la carte (par exemple 65/82).')}</span>`)}
-  <div class="row" style="gap:8px;flex-wrap:wrap">${PKM ? `<label class="btn small primary" for="scanfile" role="button">${icon('camera', 16)} ${F('Scanner la carte')}</label>` : ''}<a class="btn small" href="#/recherche">${F('Parcourir les sets')}</a></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap">${PKM ? `<label class="btn small primary" for="scanfile" role="button">${icon('camera', 16)} ${F('Scanner la carte')}</label>` : ''}<a class="btn small" href="#/recherche">${F('Parcourir les sets')}</a></div>${autresJeuxRow(q)}
   ${ideas.length ? `<div class="chips">${ideas.map(i => `<a class="chip" href="#/recherche?q=${encodeURIComponent(i)}">${esc(i)}</a>`).join('')}</div>` : ''}</div></div>`;
 }
 
@@ -6973,7 +7016,7 @@ function viewCard(key, params) {
   const ebayDom = ebayDomain();
   const ebay = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(ebayQuery(c, langsSel[0]))}`);
   const w = wished(c.key);
-  const ownedHtml = owned.length ? `<div class="pad" style="margin-top:14px"><div class="panel fc-owned"><div class="between"><b>${tr('Dans ma collection')}</b><span class="sub">${pl(owned.reduce((s, it) => s + (it.qty || 1), 0), 'exemplaire', 'exemplaires')}</span></div>${owned.map(it => `<div class="line"><span class="mid"><b>${esc(tr(LANG[it.lang] ? LANG[it.lang].name : it.lang))} · ${it.grader ? esc(it.grader + ' ' + (it.grade || '')) : esc(tr('Brute')) + ' · ' + esc((CONDS.find(x => x[0] === it.cond) || ['', '—'])[1])}</b><span>${it.qty > 1 ? it.qty + ' × · ' : ''}${F('payée {0}', it.paid != null ? money(it.paid, it.cur) : '—')}${it.date ? ' · ' + esc(it.date) : ''}${it.note ? ' · ' + esc(it.note) : ''}</span>${ctrLigne(it) ? `<span class="small" style="white-space:normal">${esc(F('Centrage'))} : ${esc(ctrLigne(it))}</span>` : ''}</span><button class="btn small" data-act="edit" data-id="${it.id}">${tr('Modifier')}</button></div>`).join('')}</div></div>` : '';
+  const ownedHtml = owned.length ? `<div class="pad" style="margin-top:14px"><div class="panel fc-owned"><div class="between"><b>${tr('Dans ma collection')}</b><span class="sub">${pl(owned.reduce((s, it) => s + (it.qty || 1), 0), 'exemplaire', 'exemplaires')}</span></div>${owned.map(it => `<div class="line"><span class="mid"><b>${esc(tr(LANG[it.lang] ? LANG[it.lang].name : it.lang))} · ${it.grader ? esc(it.grader + ' ' + (it.grade || '')) : esc(tr('Brute')) + ' · ' + esc((CONDS.find(x => x[0] === it.cond) || ['', '—'])[1])}</b><span>${it.qty > 1 ? it.qty + ' × · ' : ''}${F('payée {0}', it.paid != null ? money(it.paid, it.cur) : '—')}${it.date ? ' · ' + esc(it.date) : ''}${it.note ? ' · ' + esc(it.note) : ''}</span>${ctrLigne(it) ? `<span class="small" style="white-space:normal">${esc(F('Centrage'))} : ${esc(ctrLigne(it))}</span>` : ''}</span><button class="btn small" data-act="edit" data-id="${it.id}">${tr('Modifier')}</button></div>`).join('')}<button type="button" class="linkbtn small" data-act="add" data-key="${esc(c.key)}" style="margin-top:8px">${tr('Ajouter un autre exemplaire')}</button></div></div>` : '';
   const imgLangs = isVintage(c) && c.langs.length > 1 ? `<div class="small fc-imgl">${imgForce && imgForce !== 'en' ? `<a href="#/carte/${encodeURIComponent(c.key)}">${tr('Revenir à l\'image nette (anglaise)')}</a>` : `${tr('Image anglaise, plus nette.')} ${tr('Autres langues :')} ${c.langs.filter(l => l !== 'en').slice(0, 3).map(l => `<a href="#/carte/${encodeURIComponent(c.key)}?img=${l}">${LANG[l].short}</a>`).join(' · ')}`}</div>` : '';
   const T = [['prix', tr('Prix')], ['infos', tr('Infos')], ['vendre', tr('Vendre')], ['centrage', tr('Analyse')]];
   // Onglet « Objets » seulement quand des objets à l'image du Pokémon existent (liste dans revenus.js)
@@ -7016,7 +7059,7 @@ function viewCard(key, params) {
   <div class="fiche"><div class="fiche-a pad"><div class="fiche-img">${cimg(c, { big: true, eager: true, lang: wantLang, force: imgForce })}</div>
   <div class="fc-meta small"><a href="#/recherche?set=${c.s}">${esc(setName(c.set, nomLang))}</a> · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${c.f & 2 ? ' · ' + tr('existe aussi en 1re édition') : ''}${c.ev ? '<br>' + esc(c.ev) : ''}</div></div>
   <div class="fiche-b"><div class="pad fc-top">${fichePrice(c, wantLang)}</div>
-  <div class="pad btns" style="margin-top:12px"><button class="btn primary" data-act="add" data-key="${esc(c.key)}">${tr('Ajouter à ma collection')}</button><button class="btn wishbtn${w ? ' on' : ''}" data-act="heart" data-key="${esc(c.key)}" aria-pressed="${!!w}">${icon('heart', 18)} ${w ? tr('Dans mes envies') : tr('Envie')}</button></div>
+  <div class="pad btns" style="margin-top:12px">${owned.length ? `<button class="btn fc-dans" data-act="edit" data-id="${owned[owned.length - 1].id}">${icon('check', 16)} ${tr('Ajoutée')} · ${tr('Modifier')}</button>` : `<button class="btn primary" data-act="addvite" data-key="${esc(c.key)}">${tr('Ajouter à ma collection')}</button>`}<button class="btn wishbtn${w ? ' on' : ''}" data-act="heart" data-key="${esc(c.key)}" aria-pressed="${!!w}">${icon('heart', 18)} ${w ? tr('Dans mes envies') : tr('Envie')}</button></div>
   ${w ? `<div class="pad small" style="margin-top:6px">${F('Dans « {0} »', esc((wish.folders.find(f => f.id === w.folder) || {}).name || ''))}${w.max != null ? ' · max ' + money(w.max) : ''} · <a href="#" data-act="wishsheet" data-key="${esc(c.key)}">${tr('Ranger / prix max')}</a></div>` : ''}
   ${ownedHtml}
   <div class="fc-tabs${T.length > 4 ? ' fc-tabs-5' : ''}" role="tablist" aria-label="${esc(tr('Sections de la fiche'))}">${T.map(([k, l]) => `<button role="tab" id="ft-${k}" aria-controls="fp-${k}" aria-selected="${ficheTab === k}" data-act="ftab" data-v="${k}">${l}</button>`).join('')}</div>
@@ -7258,6 +7301,13 @@ function viewLangs() {
 }
 
 /* ---------- Formulaire d'ajout / modification ---------- */
+// Ajout en un toucher (17/12/2026, test avec 6 profils : la fenêtre de 11 champs arrêtait le nouveau venu). L'exemplaire
+// le plus courant : langue préférée, Near Mint, brute, un exemplaire, aujourd'hui. « Modifier » ouvre la fenêtre complète.
+function quickAdd(key) {
+  const c = BYKEY.get(key); if (!c) return;
+  collection.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key, lang: prefLang(c), cond: 'NM', rev: false, grader: '', grade: '', val: null, paid: null, cur: userCur(), qty: 1, date: new Date().toISOString().slice(0, 10), note: '' });
+  saveCol(); recordHistory(); toast('Ajoutée à ta collection'); render();
+}
 function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. depuis l'analyse de la carte)
   const c = BYKEY.get(key); const it = id ? collection.find(x => x.id === id) : null; if (!c) return;
   const langs = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'];
@@ -7303,6 +7353,8 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
     colExtra('sellSync', f, x, c); // « À revendre » : ce qu'il resterait au prix visé
   }
   f.addEventListener('change', sync); [f.val, f.paid, f.goal].forEach(el => el && el.addEventListener('input', sync)); sync();
+  // « Créer une annonce » : ce qui vient d'être saisi est gardé, la fenêtre se ferme, puis l'annonce s'ouvre
+  f.addEventListener('click', e => { const a = e.target.closest('a[href^="#/vendre/"]'); if (!a) return; e.preventDefault(); const h = a.getAttribute('href'); d.close('ok'); location.hash = h; });
   d.addEventListener('close', () => {
     const v = d.returnValue;
     if (v === 'ok') {
@@ -7330,14 +7382,46 @@ function openCondSheet() {
    Caché dans la bulle Android et pendant la fenêtre elle-même. Caché aussi là où il recouvrait un réglage (Jérémie, 07/12/2026) :
    Scanner (une carte, un album), Caler la carte, le centrage et le Live. « Signaler un problème » reste dans Réglages.
    Caché dans la salle 3D (11/12/2026) : il cachait des boutons de la salle, qui a déjà « Donner mon avis ».
-   Caché sur « Annoncer mon live » (14/12/2026) : il recouvrait « Publier mon live ». */
+   Caché sur « Annoncer mon live » (14/12/2026) : il recouvrait « Publier mon live ».
+   17/12/2026 (Jérémie : « toujours présente, on peut la laisser être déplacée ») : elle est sur tous les écrans et se déplace
+   au doigt. Lâchée, elle se range contre le bord le plus proche ; sa place est gardée sur l'appareil (callit.v1.fabPos). */
 (function signalerFlottant() {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'fb-fab'; b.dataset.act = 'feedback';
   const lab = () => tr('Signaler un problème');
-  const maj = () => { b.hidden = /^#\/?(bulle|signaler|lives\/annoncer)/.test(location.hash) || /^#\/?(scanner|scan|centrage|analyse|analysis|live|salle)(?=$|[/?])/.test(location.hash); b.setAttribute('aria-label', lab()); b.title = lab(); b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h11l-1.5 3.5L16 11H5"/></svg><span>' + esc(lab()) + '</span>'; };
+  const maj = () => { b.hidden = /^#\/?(bulle|signaler)/.test(location.hash); b.setAttribute('aria-label', lab()); b.title = lab(); b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h11l-1.5 3.5L16 11H5"/></svg><span>' + esc(lab()) + '</span>'; placer(); };
+  // Place : côté (g ou d) et hauteur en part de l'écran ; rien d'enregistré = la place d'origine (CSS)
+  let pos = load('fabPos', null);
+  const marge = () => innerWidth >= 700 ? 20 : 12;
+  function placer() {
+    if (!pos || b.hidden) { if (!pos) { b.style.left = b.style.top = b.style.right = b.style.bottom = ''; } return; }
+    const h = b.offsetHeight || 38, y = Math.max(marge() + 56, Math.min(innerHeight - h - marge(), pos.y * innerHeight));
+    b.style.bottom = 'auto'; b.style.top = y + 'px';
+    if (pos.c === 'g') { b.style.left = marge() + 'px'; b.style.right = 'auto'; } else { b.style.right = marge() + 'px'; b.style.left = 'auto'; }
+  }
+  let d = null, bouge = false;
+  b.addEventListener('pointerdown', e => { if (e.button) return; const r = b.getBoundingClientRect(); d = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, w: r.width, h: r.height }; bouge = false; try { b.setPointerCapture(e.pointerId); } catch (x) {} });
+  b.addEventListener('pointermove', e => {
+    if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (!bouge && Math.hypot(dx, dy) < 8) return;
+    if (!bouge) { bouge = true; b.classList.add('glisse'); }
+    b.style.transform = `translate(${dx}px, ${dy}px)`;
+  });
+  const fin = e => {
+    if (!d) return; const dd = d; d = null; if (!bouge) return;
+    const dx = e.clientX - dd.x, dy = e.clientY - dd.y, cx = dd.l + dx + dd.w / 2, top = Math.max(marge() + 56, Math.min(innerHeight - dd.h - marge(), dd.t + dy));
+    const avant = { l: dd.l + dx, t: dd.t + dy };
+    pos = { c: cx < innerWidth / 2 ? 'g' : 'd', y: top / innerHeight }; save('fabPos', pos);
+    b.classList.remove('glisse'); b.style.transform = ''; placer();
+    // Elle glisse jusqu'au bord depuis l'endroit où on l'a lâchée
+    const r = b.getBoundingClientRect();
+    if (b.animate && !calmMotion()) b.animate([{ transform: `translate(${avant.l - r.left}px, ${avant.t - r.top}px)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  };
+  b.addEventListener('pointerup', fin); b.addEventListener('pointercancel', fin);
+  // Après un déplacement, le toucher n'ouvre pas la fenêtre
+  b.addEventListener('click', e => { if (bouge) { bouge = false; e.preventDefault(); e.stopPropagation(); } }, true);
   const pose = () => { if (!document.body.contains(b)) document.body.appendChild(b); maj(); };
   if (document.body) pose(); else document.addEventListener('DOMContentLoaded', pose);
-  window.addEventListener('hashchange', maj);
+  window.addEventListener('hashchange', maj); window.addEventListener('resize', placer);
 })();
 /* Signaler un bug ou proposer une amélioration : un texte et une capture, envoyés à l'équipe (table « retours » en écriture seule) */
 function shrinkShot(file) {
@@ -7661,10 +7745,10 @@ document.addEventListener('click', e => {
   if (a === 'gamechip') { switchGame(el.dataset.v); return; }
   if (a === 'wjeu') { toggleWelcomeGame(el.dataset.v); return; }
   if (a === 'inext' || a === 'iback') { introGo(a === 'inext' ? 1 : -1); return; }
-  if (a === 'wconnect') { presetLangs(); S.face = 'galerie'; S.langsSet = true; introStep = 0; saveS(); applyTheme(); acctMode = 'connecter'; acctVoir = true; acctInconnu = ''; location.hash = '#/reglages'; render(); }
+  if (a === 'wconnect') { document.documentElement.classList.remove('premiere'); presetLangs(); S.face = 'galerie'; S.langsSet = true; introStep = 0; saveS(); applyTheme(); acctMode = 'connecter'; acctVoir = true; acctInconnu = ''; location.hash = '#/reglages'; render(); }
   // « C'est parti » ou « Passer » : arrivé par un lien vers une page précise (compte, recherche, annonce…), on y reste ; sinon l'accueil
-  else if (a === 'wdone') { presetLangs(); S.face = 'galerie'; S.langsSet = true; introStep = 0; saveS(); applyTheme(); if (!/^#\/./.test(location.hash)) location.hash = '#/'; render(); window.scrollTo(0, 0);
-    if (Array.isArray(S.jeux) && S.jeux.length && !S.jeux.includes(GAME)) switchGame(S.jeux[0]); } // jeu affiché décoché sur « Tes jeux »
+  else if (a === 'wdone') { document.documentElement.classList.remove('premiere'); presetLangs(); S.face = 'galerie'; S.langsSet = true; introStep = 0; saveS(); applyTheme(); if (!/^#\/./.test(location.hash)) location.hash = '#/'; render(); window.scrollTo(0, 0);
+    const j1 = wPremier || (Array.isArray(S.jeux) && S.jeux.length && !S.jeux.includes(GAME) ? S.jeux[0] : ''); wPremier = ''; if (j1 && j1 !== GAME && GAMES[j1]) switchGame(j1); } // jeu affiché décoché sur « Tes jeux »
   else if (a === 'pushon') { window.CallItNatif.notifications.activer().then(r => { toast(tr(r.ok ? 'Alertes activées' : 'Les notifications sont refusées dans les réglages du téléphone.')); render(); }); }
   else if (a === 'facemenu') openFaceSheet();
   else if (a === 'vue') { S.vue = el.dataset.v === 'liste' ? 'liste' : 'grille'; saveS(); render(); }
@@ -7677,6 +7761,7 @@ document.addEventListener('click', e => {
   else if (a === 'showhidden') { showHidden = !showHidden; render(); }
   else if (a === 'cond') openCondSheet();
   else if (a === 'add') openItemSheet(el.dataset.key);
+  else if (a === 'addvite') quickAdd(el.dataset.key);
   else if (a === 'ctradd') { // depuis l'analyse : la langue de l'exemplaire et l'état lu par l'IA (le plus abîmé des deux faces)
     const order = CONDS.map(x => x[0]), e = ctrEtat(ctrIaFaces().map(x => x.j)), cond = e && order.includes(e.k2) ? e.k2 : undefined;
     openItemSheet(CTR.key, null, { lang: CTR.lang, cond });
@@ -8005,7 +8090,7 @@ function introGo(d) {
   const suite = () => {
     const avant = introStep; introStep = Math.max(0, introStep + d);
     if (window.CallItRevenus && CallItRevenus.introReset) CallItRevenus.introReset();
-    window.scrollTo(0, 0); render(); introBusy = false; if (!calmMotion()) introEnter(d, avant);
+    window.scrollTo(0, 0); DB ? render() : introDraw(); introBusy = false; if (!calmMotion()) introEnter(d, avant);
   };
   if (INTRO_ANIM === '0' || !corps || calmMotion() || !corps.animate) return suite();
   introBusy = true;
@@ -8248,7 +8333,10 @@ function sensPage(de, vers, retour) {
   // Accueil sans aperçu de la dernière visite : on montre tout de suite sa forme (haut de page, choix du jeu, blocs gris).
   // Ses boutons attendent les cartes (comme ceux de l'aperçu, voir demarrage.js) ; les liens et la recherche marchent.
   if (!app.dataset.apercu && S.face && (location.hash.split('?')[0] || '#/') === '#/') try { app.innerHTML = homeSkeleton(); } catch (e) {}
-  document.addEventListener('click', e => { if (!DB && e.target.closest && e.target.closest('#app button, #app [data-act], #app select') && !e.target.closest('[data-act="reload"]')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  // Première ouverture (17/12/2026, Jérémie : « l'écran arrive 2 fois au tout début ») : Bienvenue tout de suite, sans passer par
+  // l'écran clair « Chargement des cartes ». Les cartes se chargent derrière ; « Suivant » et le choix des jeux marchent déjà.
+  else if (!S.face && /^(#\/?)?$/.test(location.hash)) try { introDraw(); } catch (e) {}
+  document.addEventListener('click', e => { if (!DB && e.target.closest && e.target.closest('#app button, #app [data-act], #app select') && !e.target.closest('[data-act="reload"], .intro [data-act="inext"], .intro [data-act="iback"], .intro [data-act="wjeu"]')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   let b0;
   try { b0 = await fetchGame(GAME); setGame(b0); } catch (e) {
     app.innerHTML = `<div class="loading"><div class="title">${logo(30)}</div><div class="sub">Impossible de charger les cartes. Vérifie ta connexion puis recharge la page.</div><button class="btn" data-act="reload">Recharger</button></div>`; delete app.dataset.apercu; pre.pret = performance.now(); return;

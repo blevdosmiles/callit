@@ -173,3 +173,7 @@
   .vc-deux > .stack:last-child > * { grid-column: 2; }
 }
 @media (max-width: 380px) { .vc-haut .vc-notes span { padding: 0 5px; font-size: 12px; gap: 3px; } .vc-haut .vc-notes { gap: 2px; } }
+
+/* Résultat sur ordinateur (17/12/2026) : la carte de gauche court sur toute la hauteur, la colonne de droite reste serrée en haut */
+@media (min-width: 900px) { .vc-deux > .vd { grid-column: 1; grid-row: 1 / span 9; } }
+.btn.primary .vc-etoile{color:inherit}

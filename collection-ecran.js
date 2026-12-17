@@ -388,6 +388,7 @@
       <div id="ce-body">${listHtml()}</div>
       ${mySealedBlock()}
       ${!G() ? colExtra('curve') : ''}
+      ${window.CallItArrivee && CallItArrivee.ligneFacon ? CallItArrivee.ligneFacon() : ''}
       <div class="pad ce-src">${esc(F('Estimation : cote {0} du jour, selon l’état et la langue de chaque carte.', SRC()))}</div>${tabs('collection')}`;
   }
 

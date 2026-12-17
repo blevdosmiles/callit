@@ -90,8 +90,7 @@
 
   function verifier() {
     allumer();
-    if (parLien || attente || ouverte || lu() || !document.querySelector('.scd')) return;
-    attente = setTimeout(ouvrir, 2000);
+    // Fenêtre « Scanne ta première carte » retirée (17/12/2026, test avec 6 profils) : le grand bouton de l'accueil dit déjà la même chose.
   }
   // Le grand bouton lui-même
   // Un seul chemin (06/12/2026) : il ouvre le choix une carte / un album / un set, comme le menu et Ma collection

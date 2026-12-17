@@ -92,8 +92,9 @@ jobs:
       - name: Enregistrer les bases
         run: |
           ls -la data/jeux
+          python3 outils/noms_jeux.py
           git config user.name "callit-bot"; git config user.email "callit-bot@users.noreply.github.com"
-          git add data/jeux
+          git add data/jeux data/noms-jeux.json
           git diff --cached --quiet || git commit -m "Bases des autres jeux (Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon)"
           git pull --rebase -q && git push
       - name: Miniatures des autres jeux (une seule fois par image)

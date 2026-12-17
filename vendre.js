@@ -334,7 +334,12 @@
     if (isHere()) {
       document.body.dataset.face = G() ? 'galerie' : 'marche';
       const c = BYKEY.get(keyOf());
-      if (c && c.key !== lastKey) { lastKey = c.key; step = 1; }
+      if (c && c.key !== lastKey) {
+        lastKey = c.key; step = 1;
+        // l'annonce part de MON exemplaire : sa langue et son état (celui marqué « À revendre » d'abord)
+        const mien = collection.filter(x => x.key === c.key && !x.grader).sort((a, b) => !!b.sell - !!a.sell)[0];
+        if (mien) { if ((c.langs || []).includes(mien.lang)) V.lang = mien.lang; if (COND_DEF[mien.cond]) V.cond = mien.cond; }
+      }
       app.innerHTML = view(c) + tabs('collection'); document.title = tr('Vendre ma carte') + ' · CallIt!';
       return;
     }

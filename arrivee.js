@@ -41,7 +41,7 @@
     if (typeof PKM === 'undefined' || !PKM || !st.serie || st.reg !== 'en') return '';
     const lg = ['fr', 'de', 'es', 'it'].includes(typeof UI === 'string' ? UI : '') ? UI : 'en';
     const u = l => `https://assets.tcgdex.net/${l}/${encodeURIComponent(st.serie)}/${encodeURIComponent(st.id)}/logo.png`;
-    return `<img class="arr-logo" src="${u(lg)}" alt="" loading="lazy"${lg !== 'en' ? ` onerror="this.onerror=null;this.src='${u('en')}'"` : ''}>`;
+    return `<img class="arr-logo" src="${u(lg)}" alt="" loading="lazy"${lg !== 'en' ? ` data-alt="${u('en')}"` : ''}>`;
   }
   function vide() {
     const l = propositions(), sets = setsRecents(6), mes = blocSets();
@@ -128,7 +128,7 @@
   // La carte phare d'un set : à la place du logo quand il n'existe pas (Règne Delta, Collection Classique 30ᵉ…)
   const phare = i => CARDS.filter(c => c.s === i && !c.x && (typeof hasImg !== 'function' || hasImg(c))).sort((a, b) => prix(b) - prix(a))[0];
   function visuel(st, i) {
-    const lg = logoSet(st).replace('class="arr-logo"', 'class="fa-logo"').replace(/ onerror="[^"]*"/, ''), c = phare(i);
+    const lg = logoSet(st).replace('class="arr-logo"', 'class="fa-logo"').replace(/ data-alt="[^"]*"/, ''), c = phare(i);
     const k = c ? cimg(c) : '';
     return `<span class="fa-lz">${lg ? lg + `<span class="fa-k" hidden>${k}</span>` : `<span class="fa-k">${k}</span>`}</span>`;
   }
@@ -207,8 +207,8 @@
   // Première ouverture de Ma collection (ou retour après « Plus tard ») : la question, une seule fois
   function peutDemander() {
     if (!/^#\/collection\/?$/.test(location.hash) || typeof DB === 'undefined' || !DB || !DB.sets || typeof CARDS === 'undefined' || !CARDS.length) return false;
-    if (facon() || (load('faconTard', 0) || 0) > Date.now() || document.querySelector('dialog[open], .arr-hits, .intro')) return false;
-    return true;
+    // Plus de fenêtre qui s'ouvre toute seule (17/12/2026, test avec 6 profils) : la question est une ligne en bas de Ma collection, dès 10 cartes (ligneFacon)
+    return false;
   }
   let minuteur = 0;
   function guetter(n = 0) { clearTimeout(minuteur); minuteur = setTimeout(() => { if (peutDemander()) fenetre(false); else if (n < 12 && /^#\/collection\/?$/.test(location.hash) && !facon()) guetter(n + 1); }, n ? 1000 : 900); }
@@ -246,5 +246,10 @@
     if (!/^#\/(collection|classeurs)/.test(vers)) fermerHits();
   });
 
-  window.CallItArrivee = { vide, rappel, etapeIntro, boutonsIntro, blocSets, aime, resume };
+  function ligneFacon() {
+    if (facon() || typeof collection === 'undefined' || collection.length < 10) return '';
+    return `<div class="pad small fa-ligne">${esc(T('Tu collectionnes comment ?'))} <button type="button" class="linkbtn" data-fa="repondre">${esc(T('Répondre'))}</button></div>`;
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fa="repondre"]'); if (b && !b.closest('dialog')) { e.preventDefault(); fenetre(false); } });
+  window.CallItArrivee = { vide, rappel, etapeIntro, boutonsIntro, blocSets, aime, resume, ligneFacon };
 })();

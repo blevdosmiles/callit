@@ -99,3 +99,13 @@
 /* 11/12/2026 : reprendre la photo avec l'appareil, en haut à gauche de la vignette (le ↻ est à droite) */
 .scn-reprise { position: absolute; left: 8px; top: 8px; width: 34px; height: 34px; border-radius: 50%; background: rgba(10,10,12,.62); color: #fff; display: grid; place-items: center; cursor: pointer; }
 .scn-reprise svg { width: 17px; height: 17px; }
+
+/* « Échanger recto et verso » : bouton rond posé entre les deux faces (17/12/2026, Jérémie) */
+.scn-faces { position: relative; }
+.scn-swap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 18px; line-height: 1; display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); z-index: 2; }
+.scn-swap:disabled { opacity: .5; }
+.scn-doute { align-self: center; font-size: var(--t-s); font-weight: 600; color: var(--loss); }
+/* Bouton de la case vide : jamais coupé dans une case étroite (« Foto auswählen », 17/12/2026) */
+.scn-vide .scn-acts { max-width: 100%; }
+.scn-vide .scn-b { max-width: 100%; padding: 0 10px; font-size: 13px; }
+.scn-h span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

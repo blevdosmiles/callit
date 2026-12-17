@@ -584,27 +584,24 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   // Quiz sur les cartes (quiz.js, 06/12/2026) : un chronomètre
   const QUIZ_IC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M18.5 6l1.5-1.5"/></svg>';
   window.CallItMenuMaj = () => { if (drawer) { const d = drawer.querySelector('.dw'); if (d) d.innerHTML = menuItems(); } };
+  const livesAnnonces = () => { try { const c = JSON.parse(localStorage.getItem('callit.v1.livesCache') || 'null'); return !!(c && Array.isArray(c.l) && c.l.length); } catch (e) { return false; } };
   function menuItems() {
     // Parcours repensé (05/12/2026) : Ma collection, Mes envies, Mes analyses, Mon profil et Réglages sont dans la barre du bas
     // (Ma collection, Profil) ; le menu garde « Mon profil » en haut (demande de Jérémie), puis les outils et l'aide.
+    // Rangement du 17/12/2026 (Jérémie : « ce qui est rangé dans les outils ne me semble pas être des outils ») :
+    // « Outils » = ce qui sert à faire quelque chose avec une carte ; « Découvrir » = ce qui se lit ou se joue.
     const tools = [
-      // Parcours carte unique (29/11/2026) : « Scanner » donne la carte, sa cote, le centrage et l'état sur un seul résultat
-      // (ma-carte.js). « Mesurer le centrage » et « Analyser la carte » n'ont plus d'entrée : ils sont dans ce résultat.
       ...(PKM ? [['scan', 'Scanner', icon('camera', 18), '#0a7a44']] : []),
-      ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
-      ...(GAME !== 'sport' ? [['#/quiz', 'Quiz', QUIZ_IC, 'calme:#6b4fa3']] : []),
+      ['#/live', 'Mode Live', LIVE_DOT, null],
+      ['#/annonce', 'Vérifier une annonce eBay', GAVEL, '#b4232a'],
       ...(PKM ? [['#/indices', 'Indices de prix', icon('chart', 18), 'green']] : []),
-      // Ma salle 3D : dans Mon profil et en tuile sur l'accueil (05/12/2026)
     ];
     const buy = [
-      ['#/live', 'Mode Live', LIVE_DOT, null],
-      // Lives annoncés par les vendeurs (lives.js, 14/12/2026) : à venir, fiche, « Annoncer mon live »
-      ['#/lives', 'Lives à venir', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.5"/><path d="M8 2.5l4 3.5 4-3.5"/><circle cx="12" cy="12.5" r="2.2" fill="currentColor" stroke="none"/></svg>', 'calme:#b4232a'],
-      // « Mes enchères » cachée en attendant l'accès eBay (27/11/2026) : la page reste à #/encheres
-      ['#/annonce', 'Vérifier une annonce eBay', GAVEL, '#b4232a'],
+      ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
+      ...(GAME !== 'sport' ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', 'calme:#a87412']] : []),
+      ...(GAME !== 'sport' ? [['#/quiz', 'Quiz', QUIZ_IC, 'calme:#6b4fa3']] : []),
       ['#/voyage', 'En voyage', globe(18), 'calme:#0a7a44'],
-      // Calendrier des sorties (sorties.js, 30/11/2026)
-      ...(GAME !== 'sport' ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', 'calme:#a87412']] : [])
+      ...(livesAnnonces() ? [['#/lives', 'Lives à venir', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.5"/><path d="M8 2.5l4 3.5 4-3.5"/><circle cx="12" cy="12.5" r="2.2" fill="currentColor" stroke="none"/></svg>', 'calme:#b4232a']] : []),
     ];
     const mine = [
       // Guides du collectionneur (30/11/2026) : avant, seulement tout en bas des Réglages
@@ -621,7 +618,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     return `<div class="dw-head">${logo(26)}<button class="iconbtn" data-act="vymenuclose" aria-label="Fermer le menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       ${carteMoi()}
       ${tools.length ? `<div class="dw-sec">Outils</div>${tools.map(row).join('')}` : ''}
-      <div class="dw-sec">Acheter</div>${buy.map(row).join('')}
+      <div class="dw-sec">Découvrir</div>${buy.map(row).join('')}
       <div class="dw-sec">Aide</div>${mine.map(row).join('')}
       <div class="dw-item dw-siderow"><b>Menu</b><div class="dw-side" role="group" aria-label="Côté du menu"><button data-act="vymenuside" data-side="g" class="${menuRight() ? '' : 'on'}" aria-pressed="${!menuRight()}">Gauche</button><button data-act="vymenuside" data-side="d" class="${menuRight() ? 'on' : ''}" aria-pressed="${menuRight()}">Droite</button></div></div>`;
   }
@@ -632,29 +629,20 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   function tuiles() {
     // Tuiles sans doublons (05/12/2026) : ni ce qui est dans la barre du bas (Ma collection, Social, Recherche, Profil avec
     // Mes envies), ni le Scanner et le Live qui ont leur bouton en haut de l'accueil
+    // Quatre tuiles (17/12/2026, test avec 6 profils) : les plus utiles, le reste est dans le menu (« Tout voir »)
     const t = [
       ['#/annonce', 'Vérifier une annonce', GAVEL, '#b4232a'],
-      ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', CUBE, '#7a3a44']] : []),
-      ...(PKM ? [['#/indices', 'Indices de prix', icon('chart', 18), 'green']] : []),
-      ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
-      ...(GAME !== 'sport' ? [['#/quiz', 'Quiz', QUIZ_IC, 'calme:#6b4fa3']] : []),
+      PKM ? ['#/indices', 'Indices de prix', icon('chart', 18), 'green'] : ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
       ...(GAME !== 'sport' ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', 'calme:#a87412']] : []),
-      ['#/voyage', 'En voyage', globe(18), '#0a7a44'],
-      ...(PKM && typeof GUIDES_DIR !== 'undefined' ? [['/' + (GUIDES_DIR[UI] || 'fr/guides') + '/', 'Guides', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>', 'calme:var(--ink)']] : [])
+      ...(GAME !== 'sport' ? [['#/quiz', 'Quiz', QUIZ_IC, 'calme:#6b4fa3']] : [])
     ];
-    // Pas de trou dans la grille de 4 (Jérémie, 05/12/2026 : « on a perdu un petit bloc sur les 8 ? ») : on complète avec
-    // les raccourcis de Mon profil, dans cet ordre
-    const extra = [['#/envies', 'Mes envies', HEART_RED, 'soft'],
-      ['#/analyses', 'Mes analyses', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M9 12.5l2 2 4-4.5"/></svg>', '#3a6ea5'],
-      ['#/preferes', 'Mes préférés', '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.5l-5.4 2.9 1.2-5.9-4.4-4.1 6-.7z"/></svg>', '#c58a12']];
-    while (t.length % 4 && extra.length) t.push(extra.shift());
     // Couleurs calmes (29/11/2026, Jérémie : « bcp mieux ») : seul « Scanner » est un carré vert plein ; les autres ont un fond
     // clair et leur logo en couleur (règle 60-30-10)
     const sw = (ic, c0, h, c = String(c0).replace(/^calme:/, '')) => h === 'scan' ? `<span class="hl-sw" style="background:${c}">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw sw-calme" style="--c:${c}">${ic}</span>`;
     const tile = ([h, n, ic, c]) => h === 'scan'
       ? `<button type="button" class="tc-t" data-act="vyscan" aria-haspopup="dialog">${sw(ic, c, h)}<span>${esc(tr(n))}</span></button>`
       : `<a class="tc-t" href="${h}">${sw(ic, c, h)}<span>${esc(tr(n))}</span></a>`;
-    return `<section class="tc" aria-label="${esc(tr('Tout CallIt!'))}"><div class="tc-h"><h2 class="h2">${esc(tr('Tout CallIt!'))}</h2><button type="button" class="tc-x" data-act="vytuilesx">${esc(tr('Masquer'))}</button></div><div class="tc-g">${t.map(tile).join('')}</div></section>`;
+    return `<section class="tc" aria-label="${esc(tr('Tout CallIt!'))}"><div class="tc-h"><h2 class="h2">${esc(tr('Tout CallIt!'))}</h2><button type="button" class="tc-x" data-act="vymenu">${esc(tr('Tout voir'))}</button></div><div class="tc-g">${t.map(tile).join('')}</div></section>`;
   }
   window.CallItTuiles = tuiles;
   let drawer = null;
