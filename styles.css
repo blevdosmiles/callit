@@ -1944,3 +1944,10 @@ html.premiere #app > .loading .sub { display: none; }
 .scd-box .scd-heart::after { inset: -9px; }
 @media (max-width: 699px) { .fb-fab::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; } }
 :where(a, button, summary, [role="button"], [tabindex]):focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
+
+/* Critique du 17/12/2026, petits défauts visibles */
+/* Fiche sur ordinateur : « Voir les offres » ne touche plus le logo eBay */
+@media (min-width: 700px) { .fc-offres > span:first-child { display: inline-flex; align-items: center; flex-wrap: wrap; column-gap: 10px; } .fc-offres small.fc-marques { margin-top: 0; } }
+/* Social, carte de bienvenue : le texte du bouton vert à pleine force (il prenait le gris clair des petits textes) */
+.so-accueil .btn.primary.small { color: #fff; }
+:root[data-theme="dark"] .so-accueil .btn.primary.small { color: #0d1f15; }
