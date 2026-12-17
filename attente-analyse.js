@@ -166,7 +166,13 @@
   const live = me => S === me && !me.done;
 
   // Se tourner face à une face (en faisant un tour en route), en douceur
-  const goTo = (me, f, turns, ms) => new Promise(r => { const base = f === 'recto' ? 0 : 180, to = base + Math.ceil((me.ang - base) / 360 + turns) * 360; me.anim = { from: me.ang, to, t: performance.now(), ms: calm() ? 1 : ms, r }; me.spin = 0; });
+  // Un mouvement qui en remplace un autre part de la vitesse qu'avait la carte (17/12/2026 : avant, il repartait de zéro en
+  // plein élan, d'où un à-coup) ; s'il reste de l'élan, la carte va au moins assez loin pour freiner sans revenir en arrière.
+  const goTo = (me, f, turns, ms) => new Promise(r => {
+    const base = f === 'recto' ? 0 : 180, v = calm() ? 0 : me.vel || 0, min = me.ang + Math.max(0, v) * ms / 1000 / 3;
+    const to = base + Math.ceil((min - base) / 360 + turns) * 360; if (me.anim) me.anim.r();
+    me.anim = { from: me.ang, to, t: performance.now(), ms: calm() ? 1 : ms, r, v0: Math.max(0, v) * ms / 1000 }; me.spin = 0;
+  });
   function rect(me) { const r = me.el.querySelector('.aa-cw').getBoundingClientRect(), s = me.el.querySelector('.aa-stage').getBoundingClientRect(); return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height }; }
   function mk(me, cls, css) { const e = document.createElement('div'); e.className = cls; Object.assign(e.style, css); me.el.querySelector('.aa-mes').appendChild(e); return e; }
 
@@ -232,9 +238,15 @@
     let last = performance.now();
     const loop = now => {
       if (S !== me) return; const dt = Math.min(.1, (now - last) / 1000); last = now;
-      if (me.anim) { const a = me.anim, p = Math.min(1, (now - a.t) / a.ms), e = p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; me.ang = a.from + (a.to - a.from) * e; if (p >= 1) { me.anim = null; a.r(); } }
+      const a0 = me.ang;
+      if (me.anim) { const a = me.anim, p = Math.min(1, (now - a.t) / a.ms), e = p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+        me.ang = a.v0 ? a.from + a.v0 * (p * p * p - 2 * p * p + p) + (a.to - a.from) * (3 * p * p - 2 * p * p * p) : a.from + (a.to - a.from) * e; // élan gardé : courbe d'Hermite
+        if (p >= 1) { me.anim = null; a.r(); } }
       else me.ang += dt * me.spin;
-      const sw = me.sway && !calm() ? Math.sin(now / 900) * me.sway : 0, A = me.ang + sw, rad = A * Math.PI / 180;
+      if (dt > 0) me.vel = (me.ang - a0) / dt;
+      // Le balancement s'installe et s'éteint en douceur (17/12/2026, Jérémie : un à-coup à la fin : il passait de 3° à 0 d'un coup)
+      me.swc = (me.swc || 0) + ((calm() ? 0 : me.sway || 0) - (me.swc || 0)) * Math.min(1, dt * 2.5);
+      const sw = Math.sin(now / 900) * me.swc, A = me.ang + sw, rad = A * Math.PI / 180;
       card.style.transform = `rotateY(${A}deg)`;
       el.querySelectorAll('.aa-spec').forEach(s => { s.style.backgroundPosition = `${50 + Math.sin(rad) * 60}% 0`; });
       shadow.style.transform = `scaleX(${.35 + .65 * Math.abs(Math.cos(rad))})`;
@@ -245,7 +257,7 @@
     // Arrivée : debout, d'en haut, en tournant
     cw.style.transform = 'translateY(-360px)'; cw.style.opacity = 0; me.spin = calm() ? 0 : 300; await wait(60);
     cw.style.transition = 'transform 1.2s cubic-bezier(.2,.8,.3,1.06), opacity .3s'; cw.style.opacity = 1; cw.style.transform = '';
-    await wait(1300); me.spin = calm() ? 0 : 120; await wait(500);
+    await wait(1300); if (!me.done && !me.anim) me.spin = calm() ? 0 : 120; await wait(500);
     const order = [me.devant, me.devant === 'recto' ? 'verso' : 'recto'].filter(f => me.faces[f]);
     while (live(me)) for (const f of order) { if (!live(me)) break; await inspect(me, f); }
   }
@@ -270,22 +282,60 @@
     me.res[f] = r; if (Object.keys(me.res).length < Object.keys(me.faces).length) return;
     // Une face sans réponse utilisable (erreur, photo floue) : on referme, le message s'affiche sur la page
     if (Object.values(me.res).some(x => !x || x.err || !x.j || x.j.visible === false)) { fermer(true); return; }
-    me.done = true; me.sway = 0; step(me, null); $$(me, '.aa-mes > *').forEach(e => e.remove());
-    await goTo(me, me.devant, 1, 1500); if (S !== me) return;
+    // Fin sans à-coup (17/12/2026) : le balancement s'éteint, la loupe et les mesures s'effacent en fondu, le dernier
+    // mouvement part de l'élan de la carte (avant, il repartait de zéro en plein tour), puis la carte se pose face visible.
+    me.done = true; me.sway = 0; step(me, null);
+    const vieux = $$(me, '.aa-mes > *'); vieux.forEach(e => e.classList.remove('on')); setTimeout(() => vieux.forEach(e => e.remove()), 450);
+    const base = me.devant === 'recto' ? 0 : 180, face = !me.anim && Math.abs(me.vel || 0) < 1 && Math.abs(((me.ang - base) % 360 + 540) % 360 - 180) < 1;
+    if (!face) { await goTo(me, me.devant, 0, 1300); if (S !== me) return; }
     const el = me.el; el.classList.add('fin'); el.querySelector('.aa-tt').textContent = tx('Analyse terminée');
     $$(me, '.aa-st').forEach(e => { e.classList.remove('now', 'vu'); e.classList.add('ok'); e.querySelector('.ic').textContent = '✓'; });
     { const st = el.querySelector('.aa-steps'); if (st) st.style.setProperty('--aa-k', 1); }
     const n = Object.keys(me.res).reduce((s, k) => s + pins(me.faces[k], me.res[k]).length, 0);
     say(me, n === 0 ? tx('Rien de visible sur ces photos') : n === 1 ? tx('{0} point à regarder de près', 1) : tx('{0} points à regarder de près', n));
-    const R = rect(me), stage = el.querySelector('.aa-stage');
-    for (const z of pins(me.faces[me.devant], me.res[me.devant])) {
-      if (S !== me) return;
-      const px = R.x + R.w * z.x / 100, py = R.y + R.h * z.y / 100, p = mk(me, 'aa-pin', { left: px + 'px', top: py + 'px' }); await wait(40); p.classList.add('on');
-      const c = mk(me, 'aa-call', { top: Math.max(8, py - 20) + 'px' }); c.innerHTML = esc(z.t) + (z.c ? `<small>${esc(z.c)}</small>` : '');
-      if (z.x > 50) c.style.right = (stage.clientWidth - px + 16) + 'px'; else c.style.left = (px + 16) + 'px';
-      await wait(30); c.classList.add('on'); await wait(550);
-    }
+    await bulles(me, pins(me.faces[me.devant], me.res[me.devant]));
     const go = el.querySelector('.aa-go'); if (go) go.focus({ preventScroll: true });
+  }
+  /* Bulles des défauts (17/12/2026, Jérémie : « Surface », « Bords »… empilées les unes sur les autres, illisibles).
+     Une bulle par critère (ses repères reliés par un trait fin), rangée à gauche ou à droite de la table : jamais sur une autre
+     bulle, jamais sur un repère, entre le haut de la table et le texte du bas. Les textes sont ceux de l'analyse, tels quels. */
+  async function bulles(me, zs) {
+    if (!zs.length) return;
+    const el = me.el, stage = el.querySelector('.aa-stage'), R = rect(me), W = stage.clientWidth, foot = el.querySelector('.aa-foot');
+    const yMin = 44, yMax = (foot ? foot.offsetTop + 30 : stage.clientHeight) - 6, PIN = 13, GAP = 6;
+    const pts = zs.map(z => ({ x: R.x + R.w * z.x / 100, y: R.y + R.h * z.y / 100, z }));
+    const nb = el.querySelector('.aa-nebb'), sr = stage.getBoundingClientRect(), br = nb && nb.getBoundingClientRect(), bouton = br && br.width ? { x: br.left - sr.left, y: br.top - sr.top, w: br.width, h: br.height } : null; // le rond de la couleur, en haut à droite
+    const grp = []; pts.forEach(p => { const g = grp.find(g => g.t === p.z.t); if (g) g.pts.push(p); else grp.push({ t: p.z.t, c: p.z.c, pts: [p] }); });
+    // les repères d'abord, l'un après l'autre
+    for (const p of pts) { if (S !== me) return; const e = mk(me, 'aa-pin', { left: p.x + 'px', top: p.y + 'px' }); await wait(40); e.classList.add('on'); await wait(160); }
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'aa-fils'); el.querySelector('.aa-mes').appendChild(svg);
+    const pose = [], coupe = (a, b) => a.x < b.x + b.w + GAP && b.x < a.x + a.w + GAP && a.y < b.y + b.h + GAP && b.y < a.y + a.h + GAP;
+    const libre = b => b.y >= yMin && b.y + b.h <= yMax && !pose.some(q => coupe(b, q)) && !(bouton && coupe(b, bouton)) && !pts.some(p => p.x > b.x - PIN && p.x < b.x + b.w + PIN && p.y > b.y - PIN && p.y < b.y + b.h + PIN);
+    grp.sort((a, b) => a.pts[0].y - b.pts[0].y);
+    for (const g of grp) {
+      if (S !== me) return;
+      const c = mk(me, 'aa-call', { left: '0px', top: '0px' }); c.innerHTML = esc(g.t) + (g.c ? `<small>${esc(g.c)}</small>` : '');
+      const w = c.offsetWidth, h = c.offsetHeight, a = g.pts[0], cotes = a.x > W / 2 ? ['d', 'g'] : ['g', 'd'];
+      let best = null;
+      for (const cote of cotes) {
+        const x = cote === 'g' ? 10 : W - 10 - w, y0 = Math.round(a.y - h / 2);
+        for (let d = 0; d < 600; d += 4) {
+          const y = [y0 + d, y0 - d].find(y => libre({ x, y, w, h })); if (y == null) continue;
+          if (!best || d + 40 < best.d) best = { x, y, w, h, d }; break; // l'autre côté seulement s'il est bien plus près
+        }
+      }
+      if (!best) best = { x: a.x > W / 2 ? W - 10 - w : 10, y: Math.max(yMin, Math.min(yMax - h, Math.round(a.y - h / 2))), w, h };
+      pose.push(best); c.style.left = best.x + 'px'; c.style.top = best.y + 'px';
+      // un trait fin de chaque repère au bord le plus proche de sa bulle
+      for (const p of g.pts) {
+        const bx = Math.max(best.x, Math.min(best.x + w, p.x)), by = Math.max(best.y, Math.min(best.y + h, p.y)), L = Math.hypot(bx - p.x, by - p.y);
+        if (L < PIN + 2) continue;
+        const k = (PIN - 3) / L, ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        ln.setAttribute('x1', p.x + (bx - p.x) * k); ln.setAttribute('y1', p.y + (by - p.y) * k); ln.setAttribute('x2', bx); ln.setAttribute('y2', by); svg.appendChild(ln);
+        requestAnimationFrame(() => ln.classList.add('on'));
+      }
+      await wait(30); c.classList.add('on'); await wait(380);
+    }
   }
 
   // Fond « nébuleuse » dessiné par la carte graphique, aux teintes de l'illustration (--aa-h1..3). Sans WebGL, le dégradé CSS reste.
@@ -435,14 +485,24 @@ void main(){
     glSur(el.querySelector('.aa-stage'), el.querySelector('.aa-bg'), alive);
   }
 
+  // La page derrière l'écran d'attente n'est redessinée qu'à sa fermeture (17/12/2026) : la redessiner à l'arrivée de la
+  // réponse bloquait l'animation un quart de seconde (l'à-coup vu par Jérémie juste avant « Analyse terminée »).
+  function apres(fn) { if (S) S.apres = fn; else fn(); }
   function fermer(montrer) {
     const me = S; if (!me) return; S = null;
-    document.removeEventListener('keydown', me.key); if (me.el) me.el.remove();
-    if (montrer) { const b = document.querySelector('.ctr-full'); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    document.removeEventListener('keydown', me.key);
+    const ote = () => { if (me.el) me.el.remove(); if (montrer) { const b = document.querySelector('.ctr-full'); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); } };
+    if (!me.apres) { ote(); return; }
+    // La page se redessine encore cachée ; si elle change d'adresse (« Ma carte » → résultat), on attend ce dernier dessin pour
+    // ne jamais laisser voir l'écran d'avant entre les deux
+    try { me.apres(); } catch (e) { console.error(e); }
+    let fait = false; const go = () => { if (fait) return; fait = true; window.removeEventListener('hashchange', h); requestAnimationFrame(ote); }, h = () => setTimeout(go, 0);
+    window.addEventListener('hashchange', h); setTimeout(go, 150);
   }
+
 
   // Nébuleuse seule sur un fond donné (écran « Vérifier les défauts », 29/11/2026) : mêmes couleurs que l'Analyse
   // riche (par défaut) : les trois couleurs à égalité ; false = l'ancienne nébuleuse à une couleur dominante
   function nebuleuse(st, bg, src, alive, riche) { teintes(st); if (src) palette(src).then(c => { if (alive()) teintes(st, c); }); glSur(st, bg, alive, riche); }
-  window.CallItAttente = { ouvrir, fin, fermer, vitrine, nebuleuse, palette, ouvert: () => !!S };
+  window.CallItAttente = { ouvrir, fin, fermer, apres, vitrine, nebuleuse, palette, ouvert: () => !!S };
 })();

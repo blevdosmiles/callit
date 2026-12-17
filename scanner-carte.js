@@ -313,6 +313,8 @@
   const idsLus = f => { const L = window.CallItLumiere && CallItLumiere.etat(f), d = L && L.fait; return d ? d.ids : ''; };
   const trie = l => [...l.filter(x => x.type === 'lampe').slice(0, 2), ...l.filter(x => x.type !== 'lampe')];
   const ids = (o, f) => trie(o[f]).map(x => x.id).join('-');
+  // Toutes les faces photographiées ont leur analyse (on arrive du résultat, par « Analyse poussée »)
+  const analysee = () => !!imgOf('recto') && FACES.every(f => !imgOf(f) || lu(f));
   function aRelancer() { const o = parFace(); return FACES.filter(f => imgOf(f) && (!lu(f) || ids(o, f) !== idsLus(f))); }
   function enFile(src) { return fetch(src).then(r => r.blob()).then(b => new File([b], 'carte.jpg', { type: b.type || 'image/jpeg' })); }
   const ajouteCarte = c => { if (c && window.CallItCollection && CallItCollection.ajouteScan) CallItCollection.ajouteScan({ sure: true, results: [c], langs: [] }); };
@@ -467,13 +469,15 @@
   }
   function details() {
     // Écran d'arrivée allégé (17/12/2026, test avec 6 profils) : les gros plans ne se proposent qu'une fois la carte analysée, ou s'il y en a déjà
-    if (!SC.det.length && SC.busy !== 'det' && !FACES.some(f => imgOf(f) && lu(f))) return '';
+    // Avant l'analyse : une seule ligne « Analyse poussée » (17/12/2026, Jérémie ne trouvait pas comment la faire d'emblée) ;
+    // la toucher ouvre le choix des photos, puis la section des détails s'affiche
+    if (!SC.det.length && SC.busy !== 'det' && !FACES.some(f => imgOf(f) && lu(f))) return imgOf('recto') ? `<label class="scn-pousse"><span class="scn-pousse-ic">${LAMPE}</span><b>${T('Analyse poussée')}</b><span class="lum-beta">${T('Bêta')}</span><span class="scn-pousse-plus" aria-hidden="true">+</span><input type="file" accept="image/*" multiple class="sr" data-scdet="1"${SC.busy ? ' disabled' : ''} aria-label="${esc(T('Ajouter des gros plans'))}"></label>` : '';
     const n = SC.det.length, busy = SC.busy === 'det', off = SC.busy ? ' disabled' : '', v = !!imgOf('verso');
     const ths = SC.det.map((x, i) => `<button type="button" class="scn-th" data-sc="voir" data-i="${i}" aria-label="${esc(T('Détail {0}', i + 1))}"${off}><img src="${x.th}" alt="">${v ? `<small>${x.deux && x.type === 'gros' ? 'R·V' : x.face === 'verso' ? 'V' : 'R'}</small>` : ''}${x.type === 'lampe' ? `<i class="scn-lampe" aria-label="${esc(T('Angles'))}">${LAMPE}</i>` : ''}</button>`).join('');
     const plus = busy ? '<span class="scn-th scn-plus"><span class="lum-spin" aria-hidden="true"></span></span>'
       : n < MAXD ? `<label class="scn-th scn-plus" aria-label="${esc(T('Ajouter'))}"><span aria-hidden="true">+</span><input type="file" accept="image/*" multiple class="sr" data-scdet="1"${off}></label>` : '';
     const vides = Array.from({ length: Math.max(0, MAXD - n - 1) }, () => '<span class="scn-th scn-libre"></span>').join('');
-    return `<div class="scn-det"><div class="between"><div class="scn-h"><b>${T('Détails')}</b><span class="lum-beta">${T('Bêta')}</span></div><span class="small">${T('{0} sur {1}', n, MAXD)}</span></div>
+    return `<div class="scn-det"><div class="between"><div class="scn-h"><b>${T('Analyse poussée')}</b><span class="lum-beta">${T('Bêta')}</span></div><span class="small">${T('{0} sur {1}', n, MAXD)}</span></div>
       <div class="scn-ths">${ths}${plus}${vides}</div><span class="small">${T('Zoom : de près. Angles : sous une lampe de côté.')}</span></div>`;
   }
   // Sans compte (01/12/2026, Jérémie) : ce que le compte gratuit apporte, en une ligne, avec le test de l'appli (sauf dans l'appli
@@ -489,17 +493,24 @@
   // Sous la carte reconnue : l'ajouter tout de suite, ou mesurer son centrage
   function actions(c) {
     const off = SC.busy ? ' disabled' : '', dedans = typeof collection !== 'undefined' && collection.some(it => it.key === c.key);
-    const mes = relance() ? '' : `<button type="button" class="btn" data-sc="go"${off}>${T('Mesurer le centrage')}</button>`;
-    return `<div class="scn-ajout">${dedans ? `<span class="small mc-ok scn-dedans">✓ ${T('Dans ta collection')}</span><button type="button" class="btn" data-sc="ajout"${off}>${T('En ajouter une')}</button>` : `<button type="button" class="btn primary" data-sc="ajout"${off}>${T('Ajouter à ma collection')}</button>`}${mes}</div>`;
+    // Carte déjà analysée (17/12/2026) : « Voir le résultat » au lieu de « Mesurer le centrage », et l'ajout à la collection
+    // n'est plus le gros bouton vert (Jérémie l'a touché en voulant lancer l'analyse poussée)
+    const fait = analysee(), mes = relance() ? '' : fait ? `<button type="button" class="btn" data-sc="relance"${off}>${T('Voir le résultat')}</button>` : `<button type="button" class="btn" data-sc="go"${off}>${T('Mesurer le centrage')}</button>`;
+    return `<div class="scn-ajout">${dedans ? `<span class="small mc-ok scn-dedans">✓ ${T('Dans ta collection')}</span><button type="button" class="btn" data-sc="ajout"${off}>${T('En ajouter une')}</button>` : `<button type="button" class="btn${fait ? '' : ' primary'}" data-sc="ajout"${off}>${T('Ajouter à ma collection')}</button>`}${mes}</div>`;
   }
   // Ajouter : la carte part vers l'onglet Collection, puis le scanner est prêt pour la suivante
-  function ajouter() {
+  // Nom à part (17/12/2026) : elle s'appelait aussi « ajouter », comme l'ajout des détails plus haut ; la seconde remplaçait la
+  // première, et ajouter des gros plans mettait la carte dans la collection puis vidait l'écran (« ça a tout redémarré »).
+  function ajouterCol() {
     const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key); if (!c || typeof collection === 'undefined') return;
     const src = document.querySelector('.scn-carte .mc-art img'), cible = document.querySelector('.tabs a[href="#/collection"], .tabs [data-r="collection"], nav a[href="#/collection"]');
     collection.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: c.key, lang: CTR.lang || (typeof prefLang === 'function' ? prefLang(c) : 'en'), cond: 'NM', rev: false, grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: new Date().toISOString().slice(0, 10), note: '' });
     saveCol(); if (typeof recordHistory === 'function') recordHistory();
     if (window.CallItEtape) CallItEtape('parcours/scanner-ajout-direct');
-    const fin = () => { neuf(''); if (route() === 'scanner') { render(); window.scrollTo({ top: 0, behavior: 'smooth' }); } toast(T('Ajoutée à ta collection')); };
+    // Carte déjà analysée : on garde tout (photos, analyse) et l'analyse part avec l'exemplaire (17/12/2026 : avant, l'écran
+    // repartait de zéro et l'analyse était perdue). Sinon, le scanner est prêt pour la carte suivante.
+    const garder = analysee(); if (garder) { CTR.itemId = collection[collection.length - 1].id; if (typeof ctrGarde === 'function') ctrGarde(); }
+    const fin = () => { if (!garder) neuf(''); if (route() === 'scanner') { render(); if (!garder) window.scrollTo({ top: 0, behavior: 'smooth' }); } toast(T('Ajoutée à ta collection')); };
     const calme = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!src || !cible || calme) { fin(); return; }
     const a = src.getBoundingClientRect(), b = cible.getBoundingClientRect(), v = src.cloneNode();
@@ -534,8 +545,8 @@
       ${c && !imgOf('recto') ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numLabel(c))}</div>` : ''}
       <div hidden>${FACES.map(f => `<button type="button" data-act="ctrside" data-v="${f}" tabindex="-1"></button>`).join('')}</div>
       <div class="scn-faces">${bloc('recto')}${bloc('verso')}${SC.files.recto && SC.files.verso && imgOf('recto') && imgOf('verso') ? `<button type="button" class="scn-swap" data-sc="echanger" aria-label="${esc(T('Échanger recto et verso'))}" title="${esc(T('Échanger recto et verso'))}"${SC.busy ? ' disabled' : ''}>⇄</button>` : ''}</div>
-      ${carte()}
       ${details()}
+      ${carte()}
       ${bouton()}
       <div class="small scn-album">${T('Tout un album ?')} <a href="#/scan">${T('Scanner mon album')}</a></div>
     </div>${tabs('')}`;
@@ -553,7 +564,7 @@
     else if (a === 'voir') voir(+t.dataset.i);
     else if (a === 'traits') traits(t.dataset.v);
     else if (a === 'go') mesurer();
-    else if (a === 'ajout') ajouter();
+    else if (a === 'ajout') ajouterCol();
     else if (a === 'relance') scanner();
     else if (a === 'pick') { const av = CTR.type; CTR.key = t.dataset.key; CTR.ref = null; SC.cle = true; SC.autre = false; SC.sans = false; if (typeof ctrAdapteType === 'function') ctrAdapteType(av); render(); calerParRef(); }
     else if (a === 'autre') { SC.autre = !SC.autre; render(); }
