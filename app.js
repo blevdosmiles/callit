@@ -2139,7 +2139,7 @@ function ctrPrixGrader(N) {
   const vus = notes.filter(x => x.o);
   const fr = vus.length ? fraisDe(vus[vus.length - 1].o.p) : fraisDe(brut);
   // Les chiffres sur une ligne (règle CallIt!) : brut, prix gradé(s), frais
-  const cases = [[F('En brut'), eur(brut)], ...vus.map(x => ['PSA ' + x.g, eur(x.o.p)]), ...(fr != null ? [[F('Gradation'), eur(fr)]] : [])];
+  const cases = [[F('En brut'), eur(brut)], ...vus.map(x => ['PSA ' + x.g, eur(x.o.p)]), ...(fr != null ? [[F('Frais PSA + envoi'), eur(fr)]] : [])]; // le coût de la gradation, pas un prix (17/12/2026, Jérémie : « ils sortent d'où les 62 € de gradation ? »)
   const gain = x => { const f = x && x.o ? fraisDe(x.o.p) : null; return f != null ? x.o.p - f - brut : null; }, gLo = gain(notes[0]), gHi = gain(notes[notes.length - 1]);
   let verdict;
   if (gHi == null) verdict = F('Pas assez d’annonces gradées PSA {0} pour trancher.', hi);
