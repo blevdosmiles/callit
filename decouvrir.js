@@ -16,7 +16,7 @@
 
   const MAX_ENVIES = 10; // demandes eBay par affichage, une à la fois (le serveur limite les demandes par minute)
   let ebayEtat = { cle: '', charge: false, fait: 0 };
-  const data = { erreurs: null, cameos: null, artistes: null, sorties: null, sortiesImg: null, zones: null, photos: null };
+  const data = { erreurs: null, cameos: null, pos: null, artistes: null, sorties: null, sortiesImg: null, zones: null, photos: null };
   const pris = {};
   function lire(nom, url) {
     if (pris[nom]) return; pris[nom] = 1;
@@ -114,6 +114,11 @@
   const carteHref = c => '#/carte/' + encodeURIComponent(c.key);
   // La carte sur la nébuleuse à ses couleurs, qu'on incline au doigt comme dans le fil (06/12/2026, Jérémie : « pareil pour les autres cartes »)
   const murCarte = (c, z) => {
+    // Plusieurs caméos repérés (17/12/2026) : un cadre sur chacun, sans loupe
+    if (Array.isArray(z) && Array.isArray(z[0])) {
+      if (z.length === 1) z = z[0];
+      else return `<a class="dc-mur" href="${carteHref(c)}"><span class="so-tilt">${cimg(c, { big: true })}${z.map(([x, y, w, h]) => `<i class="dc-zone" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%" aria-hidden="true"></i>`).join('')}<i class="so-reflet" aria-hidden="true"></i></span></a>`;
+    }
     if (!z) return `<a class="dc-mur" href="${carteHref(c)}"><span class="so-tilt">${cimg(c, { big: true })}<i class="so-reflet" aria-hidden="true"></i></span></a>`;
     // Erreur d'impression (06/12/2026, Jérémie : « on ne voit pas l'erreur ») : un cadre sur l'endroit, et une loupe à côté qui l'agrandit.
     // La zone est élargie pour que la loupe garde une forme simple (entre carré et 5 fois plus large que haute).
@@ -193,7 +198,7 @@
   function camCartes(C) {
     if (camInv && camInv.src === C) return camInv.l;
     const m = new Map();
-    for (const [dex, ks] of Object.entries(C.d || {})) for (const k of ks) { if (typeof camEvident === 'function' && camEvident(BYKEY.get(k), dex)) continue; if (!m.has(k)) m.set(k, []); const l = m.get(k); if (!l.some(x => x.dex === dex)) l.push({ dex, note: (C.notes || {})[k + '|' + dex] || '' }); }
+    for (const [dex, ks] of Object.entries(C.d || {})) for (const k of ks) { if (typeof camEvident === 'function' && camEvident(BYKEY.get(k), dex)) continue; if (!camPos(k, dex)) continue; if (!m.has(k)) m.set(k, []); const l = m.get(k); if (!l.some(x => x.dex === dex)) l.push({ dex, note: (C.notes || {})[k + '|' + dex] || '' }); }
     const l = [...m].map(([k, cs]) => [BYKEY.get(k), cs]).filter(([c]) => ok(c));
     camInv = { src: C, l }; return l;
   }
@@ -228,22 +233,24 @@
   const elide = t => UI === 'fr' ? t.replace(/\b([dD])e ([AEIOUYÉÈÊÂÎÔ])/g, '$1’$2') : t;
   // mélangé à la fin : sans ça, h % 3 ne dépendait que de la somme des lettres et tombait souvent pareil (17/12/2026)
   const hache = t => { let h = 0; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) >>> 0; h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); return (h ^ (h >>> 16)) >>> 0; };
-  const zoomTip = () => `<span class="dc-ztip" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>${esc(tr('Reste appuyé pour zoomer'))}</span>`;
   /* 17/12/2026, Jérémie sur l'Aquali-ex d'Évolutions Prismatiques : « je vois même pas où il est ». La liste ne donne pas la place
      du Pokémon dans l'illustration : tant qu'on ne peut pas la montrer, pas de fiche Caméo dans le feed (recherche et quiz gardent les caméos). */
-  const CAM_FEED = false;
+  // Place de chaque caméo (data/cameos-pos.json) : repérée le 17/12/2026 sur l'image de la carte, puis revérifiée sur un
+  // gros plan ; seuls les caméos vus les deux fois y sont. Le feed ne montre que ceux-là, avec un cadre et la loupe.
+  const camPos = (k, dex) => { const p = data.pos && data.pos.p && data.pos.p[k]; return p && p[dex] || null; };
   function ficheCameo(k = 0) {
-    if (!PKM || !CAM_FEED) return '';
+    if (!PKM) return '';
     const C = data.cameos; if (!C) { lire('cameos', 'data/cameos.json'); return ''; }
+    if (!data.pos) { lire('pos', 'data/cameos-pos.json'); return ''; }
     // Une fiche sur trois : une carte à plusieurs caméos ; les autres, un seul caméo
     let l = camCartes(C); const lm = l.filter(x => x[1].length > 1), l1 = l.filter(x => x[1].length === 1);
     l = k % 3 === 1 && lm.length ? lm : l1.length ? l1 : l;
     const t = tirer(prefere(l, k, x => x[0]), 2 + 4 * k); if (!t) return '';
-    const [c, cs0] = t, cs = cs0.map(x => ({ ...x, nom: (speciesName(+x.dex) || speciesName(x.dex) || '').replace(/[- ](ex|gx|v|vmax|vstar)$/i, '') })) // « Terapagos-ex », « Zéroïd GX » dans la table des espèces.filter(x => x.nom);
+    const [c, cs0] = t, cs = cs0.map(x => ({ ...x, nom: (speciesName(+x.dex) || speciesName(x.dex) || '').replace(/[- ](ex|gx|v|vmax|vstar)$/i, '') })).filter(x => x.nom); // « Terapagos-ex », « Zéroïd GX » dans la table des espèces
     if (!cs.length) return '';
     const h = hache(c.key), src = `${esc(tr('Source :'))} <a href="${esc(C.url || '')}" target="_blank" rel="noopener">${esc(tr('liste des caméos de RotomAmiti'))}</a>`;
     // La pastille « Reste appuyé pour zoomer » reste là tant que la personne n'a jamais zoomé (12/12/2026, Jérémie : « faut faire comprendre qu'ils peuvent zoomer »)
-    const mur = load('loupeVue', false) ? murCarte(c) : murCarte(c).replace('class="dc-mur"', 'class="dc-mur dc-mur-tip"').replace('</a>', zoomTip() + '</a>');
+    const mur = murCarte(c, cs.map(x => camPos(c.key, x.dex)));
     if (cs.length === 1) {
       const x = cs[0], n = camNote(x.note), autres = (C.d[x.dex] || []).filter(kk => kk !== c.key && ok(BYKEY.get(kk))).length;
       const titre = F(n ? n[1] : CAM_UN[h % CAM_UN.length], x.nom);
