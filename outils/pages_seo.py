@@ -754,7 +754,7 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
         nav = '<nav class="bc">' + ' › '.join(f'<a href="{p}">{e(n)}</a>' if i < len(crumbs) - 1 else f'<span>{e(n)}</span>' for i, (n, p) in enumerate(crumbs)) + '</nav>'
     langsw = ''.join(f'<a href="{alts[x]}" hreflang="{x}" lang="{x}" title="{LANGUE_NOM[x]}">{drapeau(x)}<span class="sr">{LANGUE_NOM[x]}</span></a>' if x != l
                      else f'<b title="{LANGUE_NOM[x]}">{drapeau(x)}<span class="sr">{LANGUE_NOM[x]}</span></b>' for x in LANGS if x in alts)
-    img = image or SITE + '/icons/icon-512.png'
+    img = image or SITE + '/icons/icon-512.png?v=2'
     og = f'''<meta property="og:title" content="{e(title)}">
 <meta property="og:image" content="{e(img)}">'''
     if not light:
