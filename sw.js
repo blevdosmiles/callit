@@ -74,7 +74,7 @@ async function relire(cache, url, copie, prevenir) {
   // Base au format de l'appli qui n'est plus sur le site : copie effacée, l'appli reprendra le fichier d'origine
   if (copie && r.status === 404 && /^data\/appli\//.test(chemin(new URL(url)) || '')) { await cache.delete(url); return null; }
   if (r.status === 304 || (copie && !r.ok)) return null;
-  if (r.ok) { await cache.put(url, r.clone()); await ranger(cache, url); }
+  if (r.ok && await garder(cache, url, r.clone())) await ranger(cache, url);
   if (copie && r.ok && prevenir) {
     const fichier = chemin(new URL(url));
     for (const cl of await self.clients.matchAll({ type: 'window' })) cl.postMessage({ type: 'callit-donnees', fichier });
@@ -98,16 +98,20 @@ async function copieDabord(e, nom, prevenir) {
   return (await suite) || fetch(e.request);
 }
 
+// Garder une copie sans jamais faire échouer la demande : quand la place manque sur l'appareil, le fichier venu du
+// réseau est quand même rendu à l'appli (avant, l'erreur d'écriture était prise pour une panne de réseau).
+async function garder(cache, cle, r) { try { await cache.put(cle, r); return true; } catch (err) { return false; } }
+
 async function reseauDabord(req, nom) {
   const cache = await caches.open(nom);
-  try { const r = await fetch(req); if (r.ok) await cache.put(req.url, r.clone()); return r; }
+  try { const r = await fetch(req); if (r.ok) await garder(cache, req.url, r.clone()); return r; }
   catch (err) { const hit = await cache.match(req.url); if (hit) return hit; throw err; }
 }
 
 async function code(req) {
   const cache = await caches.open(CODE), hit = await cache.match(req.url);
   if (hit) return hit;
-  try { const r = await fetch(req); if (r.ok) await cache.put(req.url, r.clone()); return r; }
+  try { const r = await fetch(req); if (r.ok) await garder(cache, req.url, r.clone()); return r; }
   catch (err) { const old = await caches.match(req.url); if (old) return old; throw err; }
 }
 
@@ -121,7 +125,7 @@ async function pageAppli(req) {
 async function image(req) {
   const cache = await caches.open(IMG), hit = await cache.match(req);
   if (hit) return hit;
-  const r = await fetch(req); if (r.ok) cache.put(req, r.clone()); return r;
+  const r = await fetch(req); if (r.ok) garder(cache, req, r.clone()); return r;
 }
 
 // L'appli demande de garder ce qui sert à l'ouvrir (cartes du jeu choisi, prix, taux, dictionnaire), déjà téléchargé :

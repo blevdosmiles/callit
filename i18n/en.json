@@ -2514,6 +2514,7 @@
 "Lecture IA": "AI read",
 "Lecture IA de la carte…": "AI reading the card…",
 "Lecture IA si la carte n’est pas reconnue": "AI read if the card isn’t recognised",
+"Lecture arrêtée avant la fin : {0} cartes lues. Vérifie qu’il n’en manque pas.": "Reading stopped before the end: {0} cards read. Check that none are missing.",
 "Lecture de la carte…": "Reading the card…",
 "Lecture de la carte… (quelques secondes la première fois)": "Reading the card… (a few seconds the first time)",
 "Lecture de l’annonce…": "Reading the listing…",

@@ -34,27 +34,49 @@ async function jetonGoogle(sa: { client_email: string; private_key: string }) {
   return acces.jeton;
 }
 
+const PAQUET = 100;
+// Un téléphone n'est retiré de la liste que si Firebase dit que CE téléphone n'existe plus : appli désinstallée (404,
+// UNREGISTERED) ou jeton qui n'en est pas un (400 qui parle du « registration token »). Tout autre 400 vient du message
+// lui-même : il échoue pareil pour tous, et on effaçait alors tous les téléphones visés (17/12/2026).
+export function jetonMort(statut: number, corps: string): boolean {
+  if (statut === 404) return true;
+  if (statut !== 400) return false;
+  return /UNREGISTERED|registration token|message\.token/i.test(corps);
+}
+
 Deno.serve(async req => {
   if (req.method !== 'POST') return new Response('POST seulement', { status: 405 });
   if ((req.headers.get('Authorization') || '') !== `Bearer ${CLE_SERVICE}`) return new Response('Réservé au serveur', { status: 401 });
   const brut = Deno.env.get('FIREBASE_COMPTE_SERVICE');
   if (!brut) return new Response('Firebase pas encore configuré', { status: 503 });
   const sa = JSON.parse(brut);
-  const { comptes, titre, texte, lien, type } = await req.json();
-  if (!Array.isArray(comptes) || !comptes.length || !titre) return new Response('comptes et titre obligatoires', { status: 400 });
+  let d: any; try { d = await req.json(); } catch { return new Response('JSON attendu', { status: 400 }); }
+  const { lien, type } = d || {};
+  // Une notification mal formée est refusée ici, avant Firebase : sinon Firebase la refuse pour chaque téléphone (17/12/2026)
+  const comptes: string[] = Array.isArray(d?.comptes) ? [...new Set(d.comptes.filter((c: unknown) => typeof c === 'string' && /^[0-9a-f-]{36}$/i.test(c)))] as string[] : [];
+  if (!comptes.length || comptes.length > 5000 || typeof d.titre !== 'string' || !d.titre.trim()) return new Response('comptes et titre obligatoires', { status: 400 });
+  if ((d.texte != null && typeof d.texte !== 'string') || (lien != null && typeof lien !== 'string') || (type != null && typeof type !== 'string')) return new Response('texte, lien et type : du texte', { status: 400 });
+  const titre = d.titre.trim().slice(0, 120), texte = (d.texte || '').slice(0, 400);
+  if (lien && lien.length > 300) return new Response('lien trop long', { status: 400 });
 
-  const { data: apps, error } = await sb.from('appareils').select('user_id, jeton, types').in('user_id', comptes);
-  if (error) return new Response(error.message, { status: 500 });
+  // Les appareils sont lus par paquets de 100 comptes : la liste part dans l'adresse de la demande, et 500 identifiants
+  // d'un coup la rendaient trop longue (17/12/2026)
+  const apps: { user_id: string; jeton: string; types: string[] | null }[] = [];
+  for (let i = 0; i < comptes.length; i += PAQUET) {
+    const { data, error } = await sb.from('appareils').select('user_id, jeton, types').in('user_id', comptes.slice(i, i + PAQUET));
+    if (error) return new Response(error.message, { status: 500 });
+    apps.push(...(data || []));
+  }
   const jeton = await jetonGoogle(sa);
   let envoyees = 0; const perimes: string[] = [];
-  for (const a of (apps || []).filter(a => !type || !a.types || a.types.includes(type))) {
+  for (const a of apps.filter(a => !type || !a.types || a.types.includes(type))) {
     const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
       method: 'POST', headers: { Authorization: `Bearer ${jeton}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: { token: a.jeton, notification: { title: titre, body: texte || '' }, data: lien ? { lien } : {}, android: { priority: 'high' } } })
+      body: JSON.stringify({ message: { token: a.jeton, notification: { title: titre, body: texte }, data: lien ? { lien } : {}, android: { priority: 'high' } } })
     });
-    if (r.ok) envoyees++;
-    else if (r.status === 404 || r.status === 400) perimes.push(a.jeton); // téléphone désinstallé ou jeton changé
+    if (r.ok) { envoyees++; continue; }
+    if (jetonMort(r.status, await r.text().catch(() => ''))) perimes.push(a.jeton);
   }
-  if (perimes.length) await sb.from('appareils').delete().in('jeton', perimes);
+  for (let i = 0; i < perimes.length; i += PAQUET) await sb.from('appareils').delete().in('jeton', perimes.slice(i, i + PAQUET));
   return Response.json({ envoyees, retirees: perimes.length });
 });

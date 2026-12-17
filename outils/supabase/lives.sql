@@ -90,9 +90,9 @@ begin
        or (select count(*) from public.lives where user_id = new.user_id and not annule and debut > now()) >= 10 then
       raise exception 'trop de lives annoncés' using errcode = '54000';
     end if;
-  elsif new.debut is distinct from old.debut then
-    new.debut_envoye := false;
   end if;
+  -- L'heure déplacée ne remet pas « début envoyé » à zéro : sinon un vendeur renvoyait « le live commence » aux membres
+  -- autant de fois qu'il déplaçait son live (17/12/2026). Un live déplacé avant son début n'a encore rien envoyé.
   return new;
 end;
 $$;

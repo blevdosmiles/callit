@@ -7,6 +7,8 @@ name: Vérifications
 # Les bases au format de l'appli (data/appli/, faites à la mise en ligne) redonnent exactement les cartes d'origine.
 # Le contrôle des photos du Social doit pouvoir se charger : outils/test_controle.py (sans réseau).
 # Le contrôle automatique du Social (cloudflare/moderation.js) doit noter ce qu'il contrôle : outils/essai_moderation.mjs (sans réseau).
+# Les avis, les points et les notifications (cloudflare/avis.js, points.js, rappels.js, lives.js) : outils/essai_avis.mjs et
+# outils/essai_notifications.mjs (sans réseau).
 on:
   pull_request:
     paths:
@@ -29,6 +31,12 @@ on:
       - cloudflare/comptes.js
       - cloudflare/points.js
       - outils/essai_moderation.mjs
+      - cloudflare/avis.js
+      - cloudflare/rappels.js
+      - cloudflare/lives.js
+      - supabase/functions/notifier/index.ts
+      - outils/essai_avis.mjs
+      - outils/essai_notifications.mjs
       - .github/workflows/tests.yml
   workflow_dispatch:
 permissions:
@@ -108,10 +116,17 @@ jobs:
         with:
           sparse-checkout: |
             cloudflare
+            supabase/functions/notifier
             outils/essai_moderation.mjs
+            outils/essai_avis.mjs
+            outils/essai_notifications.mjs
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Le contrôle automatique du Social note ce qu'il contrôle
         run: node outils/essai_moderation.mjs
+      - name: Avis des visiteurs et points
+        run: node outils/essai_avis.mjs
+      - name: Notifications (rappels, annonces, téléphones à retirer)
+        run: node outils/essai_notifications.mjs

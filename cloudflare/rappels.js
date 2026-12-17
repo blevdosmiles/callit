@@ -14,22 +14,57 @@ export function paris(d = new Date()) {
   const demain = new Date(Date.UTC(+p.year, +p.month - 1, +p.day + 1)).toISOString().slice(0, 10);
   return { jour, demain, heure: +p.hour };
 }
-export function texteRappel(nom) { return { titre: 'Demain : ' + nom, texte: 'Sortie demain en magasin. Ouvre CallIt! pour voir les produits.' }; }
+// Dans la langue du téléphone (17/12/2026 : le rappel partait en français pour tout le monde)
+const RAPPEL = {
+  fr: ['Demain : ', 'Sortie demain en magasin. Ouvre CallIt! pour voir les produits.'],
+  en: ['Tomorrow: ', 'In stores tomorrow. Open CallIt! to see the products.'],
+  de: ['Morgen: ', 'Ab morgen im Handel. Öffne CallIt!, um die Produkte zu sehen.'],
+  es: ['Mañana: ', 'Mañana en tiendas. Abre CallIt! para ver los productos.'],
+  it: ['Domani: ', 'Domani in negozio. Apri CallIt! per vedere i prodotti.']
+};
+export function texteRappel(nom, langue = 'fr') { const t = RAPPEL[langue] || RAPPEL.en; return { titre: t[0] + nom, texte: t[1] }; }
+
+// Lecture d'une table page par page : Supabase ne rend que 1 000 lignes par demande, quel que soit « limit », et sans
+// erreur. Au-delà, une partie des membres n'était plus prévenue (17/12/2026). chemin : sans limit ni offset.
+export async function lireTout(env, chemin, max = 50000) {
+  const out = [];
+  for (let debut = 0; debut < max; debut += 1000) {
+    const r = await fetch(`${SUPA}${chemin}${chemin.includes('?') ? '&' : '?'}limit=1000&offset=${debut}`, { headers: entetes(env) });
+    if (!r.ok) { const e = new Error('Supabase ' + r.status); e.status = r.status; throw e; }
+    const l = await r.json(); out.push(...l);
+    if (l.length < 1000) break;
+  }
+  return out;
+}
+// Langue du téléphone de chaque compte (le premier appareil trouvé), par paquets de 100 comptes
+async function languesDe(env, comptes) {
+  const m = new Map();
+  for (let i = 0; i < comptes.length; i += 100) {
+    const l = await lireTout(env, `/rest/v1/appareils?select=user_id,langue&user_id=in.(${comptes.slice(i, i + 100).map(encodeURIComponent).join(',')})&order=user_id`).catch(() => []);
+    for (const x of l) if (!m.has(x.user_id)) m.set(x.user_id, x.langue);
+  }
+  return m;
+}
 
 export async function envoyerRappels(env, maintenant = new Date(), forcer = false) {
   if (!env.SUPABASE_SERVICE_KEY) return 0;
   const { demain, heure } = paris(maintenant);
   if (heure !== 18 && !forcer) return 0;
-  const r = await fetch(`${SUPA}/rest/v1/rappels_sorties?select=user_id,sortie,nom&jour=eq.${demain}&envoye=is.false&limit=5000`, { headers: entetes(env) });
-  if (!r.ok) { console.log('rappels: lecture refusée', r.status, 'rappels_sorties'); return 0; }
-  const lignes = await r.json();
+  let lignes;
+  try { lignes = await lireTout(env, `/rest/v1/rappels_sorties?select=user_id,sortie,nom&jour=eq.${demain}&envoye=is.false&order=user_id,sortie`); }
+  catch (e) { console.log('rappels: lecture refusée', e.status, 'rappels_sorties'); return 0; }
+  const lg = await languesDe(env, [...new Set(lignes.map(l => l.user_id))]);
   const parSortie = new Map();
-  for (const l of lignes) { const k = l.sortie + '|' + l.nom; if (!parSortie.has(k)) parSortie.set(k, { sortie: l.sortie, nom: l.nom, comptes: [] }); parSortie.get(k).comptes.push(l.user_id); }
+  for (const l of lignes) {
+    const langue = RAPPEL[lg.get(l.user_id)] ? lg.get(l.user_id) : (lg.has(l.user_id) ? 'en' : 'fr'); // sans téléphone connu : rien ne partira, la ligne est quand même cochée
+    const k = l.sortie + '|' + l.nom + '|' + langue;
+    if (!parSortie.has(k)) parSortie.set(k, { sortie: l.sortie, nom: l.nom, langue, comptes: [] }); parSortie.get(k).comptes.push(l.user_id);
+  }
   let n = 0;
   for (const g of parSortie.values()) {
-    const { titre, texte } = texteRappel(g.nom);
-    for (let i = 0; i < g.comptes.length; i += 500) {
-      const comptes = g.comptes.slice(i, i + 500);
+    const { titre, texte } = texteRappel(g.nom, g.langue);
+    for (let i = 0; i < g.comptes.length; i += 100) { // 100 : la liste des comptes part dans l'adresse du « coché »
+      const comptes = g.comptes.slice(i, i + 100);
       const e = await fetch(SUPA + '/functions/v1/notifier', { method: 'POST', headers: { ...entetes(env), 'content-type': 'application/json' }, body: JSON.stringify({ comptes, titre, texte, lien: '#/sorties' }) });
       if (!e.ok) continue; // pas coché : réessayé au passage suivant seulement si c'est encore 18 h, sinon perdu (rare)
       const ids = comptes.map(encodeURIComponent).join(',');
@@ -65,21 +100,27 @@ export async function annoncerSorties(env, maintenant = new Date()) {
   if (!f.ok) return 0;
   const { jour } = paris(maintenant);
   const toutes = ((await f.json()).sorties || []).filter(s => s && s.id && s.d);
-  const deja = await fetch(`${SUPA}/rest/v1/sorties_annoncees?select=id&limit=10000`, { headers: entetes(env) });
-  if (!deja.ok) { console.log('rappels: lecture refusée', deja.status, 'sorties_annoncees'); return 0; }
-  const vues = new Set((await deja.json()).map(x => x.id));
+  let deja;
+  try { deja = await lireTout(env, '/rest/v1/sorties_annoncees?select=id&order=id'); }
+  catch (e) { console.log('rappels: lecture refusée', e.status, 'sorties_annoncees'); return 0; }
+  const vues = new Set(deja.map(x => x.id));
   const nouvelles = toutes.filter(s => !vues.has(s.id));
   if (!nouvelles.length) return 0;
   const ranger = ids => fetch(`${SUPA}/rest/v1/sorties_annoncees`, { method: 'POST', headers: { ...entetes(env), 'content-type': 'application/json', prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify(ids.map(id => ({ id }))) });
   if (!vues.size) { await ranger(nouvelles.map(s => s.id)); return 0; } // première fois : rien n'est « nouveau »
   // à venir seulement (jour pas encore passé, ou mois pas encore passé) et hors Japon
   const aVenir = s => (s.jeu || 'pkm') === 'pkm' && s.zone !== 'jp' && (s.d.length === 10 ? s.d >= jour : s.d >= jour.slice(0, 7));
-  const a = await fetch(`${SUPA}/rest/v1/appareils?select=user_id,langue&types=cs.{sorties}&limit=10000`, { headers: entetes(env) });
-  if (!a.ok) { console.log('rappels: lecture refusée', a.status, 'appareils'); return 0; }
+  let a;
+  try { a = await lireTout(env, '/rest/v1/appareils?select=user_id,langue&types=cs.{sorties}&order=user_id,jeton'); }
+  catch (e) { console.log('rappels: lecture refusée', e.status, 'appareils'); return 0; }
   const parLangue = new Map();
-  for (const x of await a.json()) { const l = ANNONCE[x.langue] ? x.langue : 'en'; if (!parLangue.has(l)) parLangue.set(l, new Set()); parLangue.get(l).add(x.user_id); }
+  for (const x of a) { const l = ANNONCE[x.langue] ? x.langue : 'en'; if (!parLangue.has(l)) parLangue.set(l, new Set()); parLangue.get(l).add(x.user_id); }
   let n = 0;
   for (const s of nouvelles) {
+    // On range d'abord, on envoie ensuite : si le rangement échoue, rien ne part (réessayé au passage suivant). Dans
+    // l'autre ordre, un rangement raté renvoyait la même annonce à tout le monde à chaque heure (17/12/2026).
+    const r = await ranger([s.id]).catch(() => null);
+    if (!r || !r.ok) { console.log('rappels: sortie pas rangée', s.id, r && r.status); continue; }
     if (aVenir(s)) for (const [langue, set] of parLangue) {
       const tous = [...set], { titre, texte } = texteAnnonce(s, langue);
       for (let i = 0; i < tous.length; i += 500) {
@@ -87,7 +128,6 @@ export async function annoncerSorties(env, maintenant = new Date()) {
         if (e.ok) n++;
       }
     }
-    await ranger([s.id]); // une seule fois, même si l'envoi a échoué (pas de doublon)
   }
   return n;
 }

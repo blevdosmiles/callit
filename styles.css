@@ -1932,3 +1932,15 @@ html.premiere #app > .loading .sub { display: none; }
 .au-l li:first-child { border-top: 0; padding-top: 0; }
 .au-f { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .au-f a { font-size: var(--t-s); color: var(--gain); font-weight: 600; white-space: nowrap; }
+
+/* Zones de toucher et clavier (17/12/2026, critique) : rien ne change à l'œil. Les petits boutons ronds gardent leur taille,
+   mais la zone qui réagit au doigt passe à 44 px ; au clavier, l'élément choisi a un contour de 2 px (les règles propres
+   à un élément restent prioritaires : :where() ne pèse rien). */
+.dp-x, .dc-part, .so-accueil .so-plus, .lv-hfold, .tc-x { position: relative; }
+.dp-x::after, .arr-plus::after, .so-accueil .so-plus::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
+.dc-part::after, .lv-hfold::after { content: ''; position: absolute; inset: -4px; }
+.tc-x::after { content: ''; position: absolute; inset: -6px 0; }
+.srch-cam::after { content: ''; position: absolute; inset: -2px; }
+.scd-box .scd-heart::after { inset: -9px; }
+@media (max-width: 699px) { .fb-fab::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; } }
+:where(a, button, summary, [role="button"], [tabindex]):focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }

@@ -350,6 +350,7 @@
       E.lignes = j.lignes.map(l => ({ nom: l.nom, num: l.num, set: l.set, qte: l.qte || 1, etat: l.etat || '', note: '', langue: '', rev: '', paye: '', cm: '' }));
       E.nom = E.nom || T('Ma collection {0}', 'PriceCharting').slice(0, 28);
       E.etape = 'nom'; rendre();
+      if (j.tronque) toast(T('Lecture arrêtée avant la fin : {0} cartes lues. Vérifie qu’il n’en manque pas.', j.lignes.length));
     } catch (er) { E.attente = false; toast(T('Pas de connexion. Réessaie.')); rendre(); }
   }
 

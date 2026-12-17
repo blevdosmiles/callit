@@ -10,7 +10,7 @@
 // Le doute sur l'authenticité n'est montré qu'au propriétaire (avec la clé du lien), jamais au public.
 
 import { vivante } from './comptes.js';
-import { lirePoints, poidsDe, rangDe, pseudos, recalculer } from './points.js';
+import { lirePoints, poidsDe, rangDe, pseudos, recalculer, noterAvis } from './points.js';
 import { marque } from './limites.js';
 const DOSSIER = 'analyses/';
 const TYPES = ['rayure', 'pli', 'tache', 'coin_blanchi', 'coin_arrondi', 'bord_blanchi', 'eclat', 'autre'];
@@ -57,8 +57,11 @@ export async function lireTous(env, code, masque) {
 export function agreger(avis, proprio, P = new Map(), N = new Map()) {
   const D = new Map(), poids = a => a.u && P.has(a.u) ? poidsDe(P.get(a.u)) : 1;
   const qui = a => a.u ? { p: N.get(a.u) || null, r: rangDe(P.get(a.u)) } : null;
-  avis.forEach(a => a.d.forEach(x => D.set(a.h.slice(0, 6) + x.i, { id: a.h.slice(0, 6) + x.i, f: x.f, x: x.x, y: x.y, t: x.t, a: x.a, oui: 1, non: 0, po: poids(a), pn: 0, vo: [qui(a)], vn: [], par: a.h, quand: a.t0 || a.t || 0 })));
-  avis.forEach(a => Object.entries(a.v).forEach(([id, s]) => { const d = D.get(id); if (!d || d.par === a.h) return; if (s > 0) { d.oui++; d.po += poids(a); d.vo.push(qui(a)); if (a.u) d.cu = (d.cu || 0) + 1; } else { d.non++; d.pn += poids(a); d.vn.push(qui(a)); } }));
+  avis.forEach(a => a.d.forEach(x => D.set(a.h.slice(0, 6) + x.i, { id: a.h.slice(0, 6) + x.i, f: x.f, x: x.x, y: x.y, t: x.t, a: x.a, oui: 1, non: 0, po: poids(a), pn: 0, vo: [qui(a)], vn: [], par: a.h, quand: a.t0 || a.t || 0, q: x.q || 0 })));
+  avis.forEach(a => Object.entries(a.v).forEach(([id, s]) => { const d = D.get(id); if (!d || d.par === a.h) return;
+    // Un vote donné avant que le défaut ne soit posé à cette place visait un autre défaut, retiré depuis : il ne compte pas
+    if (d.q && ((a.w && a.w[id]) || a.t || 0) < d.q) return;
+    if (s > 0) { d.oui++; d.po += poids(a); d.vo.push(qui(a)); if (a.u) d.cu = (d.cu || 0) + 1; } else { d.non++; d.pn += poids(a); d.vn.push(qui(a)); } }));
   const liste = l => ({ c: l.filter(Boolean).filter(x => x.p).sort((x, y) => y.r - x.r), m: l.filter(x => x && !x.p).length, s: l.filter(x => !x).length });
   const defauts = [...D.values()].sort((p, q) => p.quand - q.quand).map(d => {
     // Retenu : au moins 2 voix (pondérées par le rang) qui le voient, et plus que celles qui ne le voient pas
@@ -141,9 +144,18 @@ export async function routesAvis(request, env, url, cleDe, tropDEnvois, estPropr
     const vide = !p.d.length && !Object.keys(p.v).length && p.n == null && !Object.keys(p.c).length && !p.dt;
     if (vide) { await env.R2.delete(cle); await points(env, code, a); return json({ ok: true, id: h.slice(0, 6) }); }
     // Avec un compte CallIt! (connecté sur ce navigateur) : l'avis lui rapporte des points (cloudflare/points.js)
-    const u = uidDe && request.headers.get('authorization') ? await uidDe(request) : null;
-    const rec = { h, t0: (ancien && ancien.t0) || Date.now(), t: Date.now(), ...p, ...(u ? { u } : {}) };
+    // Connexion expirée ou vérification en panne : l'avis reste à son compte (sinon ses points repartaient).
+    const jeton = request.headers.get('authorization');
+    let u = uidDe && jeton ? await uidDe(request) : null;
+    if (!u && jeton && ancien && ancien.u) u = ancien.u;
+    // Date de pose de chaque défaut (gardée tant qu'il ne change pas) et date de chaque vote : une place libérée puis
+    // reprise par un autre défaut ne récupère pas les votes de l'ancien.
+    const t = Date.now(), vieux = ancien || {};
+    p.d.forEach(x => { const o = (vieux.d || []).find(y => y.i === x.i); x.q = o && o.f === x.f && o.x === x.x && o.y === x.y && o.t === x.t ? (o.q || vieux.t0 || t) : t; });
+    const w = {}; Object.keys(p.v).forEach(id => { w[id] = vieux.v && vieux.v[id] === p.v[id] ? ((vieux.w && vieux.w[id]) || vieux.t || t) : t; });
+    const rec = { h, t0: vieux.t0 || t, t, ...p, w, ...(u ? { u } : {}) };
     await env.R2.put(cle, JSON.stringify(rec), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
+    if (u && vieux.u !== u) await noterAvis(env, u, cle);
     await points(env, code, a);
     if (!ancien && a.uid && u !== a.uid) await prevenir(env, code, a);
     return json({ ok: true, id: h.slice(0, 6) });
