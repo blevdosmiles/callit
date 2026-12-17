@@ -852,6 +852,8 @@ document.addEventListener('load', e => {
 }, true);
 document.addEventListener('error', e => {
   if (e.target.classList && e.target.classList.contains('seal-logo')) { const a = e.target.dataset.alt; if (a) { delete e.target.dataset.alt; e.target.src = a; } else { const box = e.target.parentNode; e.target.remove(); if (box && box.classList.contains('seal-sect-logo')) box.remove(); } return; }
+  // Logo de set absent dans la langue de l'appli : le logo anglais (17/12/2026 : l'ancien onerror écrit dans la page était refusé par la protection du site)
+  if (e.target.classList && e.target.classList.contains('arr-logo') && e.target.dataset.alt) { const a = e.target.dataset.alt; delete e.target.dataset.alt; e.target.src = a; return; }
   const img = e.target; if (!(img instanceof HTMLImageElement) || !img.dataset.key) return;
   if (!img.isConnected) return; // image retirée de l'écran pendant son chargement (on a changé de page) : ce n'est pas une image absente
   imgBad.add(img.dataset.key + '|' + img.dataset.lang);
