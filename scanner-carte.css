@@ -117,3 +117,24 @@
 .scn-pousse-ic svg { width: 16px; height: 16px; }
 .scn-pousse-plus { margin-left: auto; font-size: 22px; line-height: 1; color: var(--gain); }
 .scn-pousse:has(input:disabled) { opacity: .5; cursor: default; }
+
+/* La carte entre le recto et le verso, compacte (17/12/2026, Jérémie : « en bas, ça prend beaucoup de place pour rien »,
+   « en haut c'est un peu vide ») : téléphone = recto | verso puis la carte dessous ; ordinateur = recto | carte | verso */
+.scn-faces { grid-template-columns: 1fr 1fr; grid-template-areas: "r v" "c c"; }
+.scn-faces > .scn-face[data-scdrop="recto"] { grid-area: r; }
+.scn-faces > .scn-face[data-scdrop="verso"] { grid-area: v; }
+.scn-faces > .scn-carte { grid-area: c; margin: 0; }
+.scn-faces > .scn-swap { grid-row: 1; grid-column: 1 / -1; justify-self: center; align-self: center; position: relative; left: auto; top: auto; transform: none; }
+.scn-carte { padding: 12px 14px; gap: 10px; }
+.scn-carte .mc-row { gap: 12px; }
+.scn-carte .mc-row > .mc-art { width: 48px; }
+.scn-carte .scn-ex .small[style*="font-weight"] { display: none; } /* « Ton exemplaire » : les puces suffisent */
+.scn-carte .scn-ex .stack { flex-direction: row; flex-wrap: wrap; gap: 6px 12px !important; }
+.scn-carte .scn-ex .chip { min-height: 34px; padding: 0 12px; }
+.scn-carte .scn-ajout { margin-top: 0; }
+@media (min-width: 900px) {
+  .scn-faces { grid-template-columns: 1fr minmax(300px, 1.15fr) 1fr; grid-template-areas: "r c v"; align-items: stretch; }
+  .scn-faces > .scn-carte { align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+  .scn-faces > .scn-carte .scn-ajout { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .scn-faces > .scn-swap { display: none; } /* la carte est au milieu ; « C'est le recto » reste sous le verso */
+}

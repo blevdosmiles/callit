@@ -177,3 +177,7 @@
 /* Résultat sur ordinateur (17/12/2026) : la carte de gauche court sur toute la hauteur, la colonne de droite reste serrée en haut */
 @media (min-width: 900px) { .vc-deux > .vd { grid-column: 1; grid-row: 1 / span 9; } }
 .btn.primary .vc-etoile{color:inherit}
+
+/* Changement de côté : la loupe glisse vers le nouveau côté (17/12/2026), seulement pendant ce changement */
+.vc-loupe.vc-glisse { transition: background-position .28s cubic-bezier(.3,0,.2,1), background-size .28s cubic-bezier(.3,0,.2,1); }
+.vc-loupe.vc-glisse i { transition: left .28s cubic-bezier(.3,0,.2,1), top .28s cubic-bezier(.3,0,.2,1); }

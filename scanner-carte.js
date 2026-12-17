@@ -84,8 +84,8 @@
     const res = st && st.results ? st.results.filter(x => x && x.key && (!c || x.key !== c.key)).slice(0, 6) : [];
     if (c) {
       return `<div class="panel scn-carte"><div class="mc-row"><span class="mc-art">${cimg(c)}</span><div class="stack" style="gap:2px;min-width:0">
-        <span class="small">${T('La carte')}</span><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span>
-        <span class="small mc-ok">✓ ${T('Validée')}</span>${SC.cle ? `<button type="button" class="linkbtn mc-lien" data-sc="autre">${T('Ce n’est pas elle ?')}</button>` : ''}</div></div>
+        <b>${esc(cardName(c))} <span class="mc-ok" aria-label="${esc(T('Validée'))}">✓</span></b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span>
+        ${SC.cle ? `<button type="button" class="linkbtn mc-lien" data-sc="autre">${T('Ce n’est pas elle ?')}</button>` : ''}</div></div>
         ${!SC.autre && typeof ctrEx === 'function' ? `<div class="scn-ex">${ctrEx(c)}</div>` : ''}
         ${!SC.autre ? actions(c) : ''}
         ${SC.autre ? `<div class="stack" style="gap:10px;margin-top:12px">${res.length ? `<div class="mc-tiles">${res.map(tuile).join('')}</div>` : ''}${chercher}</div>` : ''}</div>`;
@@ -224,7 +224,11 @@
 
   // Type deviné : la carte entière sur la photo = sous la lampe (2 au plus par face), sinon un gros plan. La personne peut changer.
   function devineType(c, f) {
-    let entiere = false; try { const d = R().detectCorners && R().detectCorners(c); entiere = !!(d && d.ok); } catch (e) { entiere = false; }
+    // Carte entière = contour trouvé, loin des bords de la photo et au format d'une carte (17/12/2026 : les gros plans des coins
+    // du Dracaufeu de Jérémie, carte coupée par le bord, passaient pour des photos « sous la lampe »)
+    let entiere = false; try { const d = R().detectCorners && R().detectCorners(c); if (d && d.ok && d.q) { const xs = d.q.map(p => p[0]), ys = d.q.map(p => p[1]), W = c.naturalWidth || c.width, H = c.naturalHeight || c.height;
+      const loin = Math.min(...xs) > 0.015 && Math.max(...xs) < 0.985 && Math.min(...ys) > 0.015 && Math.max(...ys) < 0.985, l = Math.hypot((d.q[1][0] - d.q[0][0]) * W, (d.q[1][1] - d.q[0][1]) * H), h = Math.hypot((d.q[3][0] - d.q[0][0]) * W, (d.q[3][1] - d.q[0][1]) * H), r = Math.min(l, h) / Math.max(l, h || 1);
+      entiere = loin && r > 0.62 && r < 0.82; } } catch (e) { entiere = false; }
     return entiere && SC.det.filter(x => x.type === 'lampe' && x.face === f).length < 2 ? 'lampe' : 'gros';
   }
   async function ajouter(files) {
@@ -238,8 +242,12 @@
         const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
         const th = document.createElement('canvas'); th.width = 120; th.height = 120;
         const s2 = Math.max(120 / c.width, 120 / c.height); th.getContext('2d').drawImage(c, (120 - c.width * s2) / 2, (120 - c.height * s2) / 2, c.width * s2, c.height * s2);
-        const url = c.toDataURL('image/jpeg', 0.9), e = imgOf('verso') && imgOf('recto') ? await ecart(c).catch(() => 0) : -1, f = e > 0 ? 'verso' : 'recto', im2 = await charge(url);
-        SC.det.push({ id: 'd' + (++NUM), url, th: th.toDataURL('image/jpeg', 0.85), face: f, deux: e !== -1 && Math.abs(e) < 0.08, type: devineType(im2, f) });
+        // Face trouvée toute seule (17/12/2026, Jérémie : « il peut pas retrouver lui-même ? ») : un dos reconnu (dos.js, carte
+        // entière sur la photo) = verso sûr ; sinon les couleurs comparées au recto et au verso. Pas sûr : le gros plan part avec
+        // les deux faces et l'analyse écarte celle qui ne va pas, sans rien demander.
+        const v = !!(imgOf('verso') && imgOf('recto')), dos = v && window.CallItDos && CallItDos.estDos(c);
+        const url = c.toDataURL('image/jpeg', 0.9), e = dos ? 1 : v ? await ecart(c).catch(() => 0) : -1, f = e > 0 ? 'verso' : 'recto', im2 = await charge(url);
+        SC.det.push({ id: 'd' + (++NUM), url, th: th.toDataURL('image/jpeg', 0.85), face: f, deux: !dos && e !== -1 && Math.abs(e) < 0.08, type: devineType(im2, f) });
       } catch (e) { rate++; }
     }
     SC.busy = ''; render();
@@ -270,8 +278,8 @@
     };
     const draw = () => { const gros = x.type === 'gros';
       dlg.innerHTML = `<form method="dialog">${gros ? `<div class="scn-gq"><img class="lum-gros-img" src="${x.url}" alt="">${quad()}</div>` : `<button class="ph-view-in" aria-label="${esc(T('Fermer'))}"><img class="lum-gros-img" src="${x.url}" alt=""></button>`}<div class="ctr-zv-cap scn-cap"><b>${T('Détail {0}', i + 1)}</b>
-      ${deux ? `<span class="face" role="group" aria-label="${esc(T('Face de la carte'))}">${FACES.map(f => `<button type="button" data-scf-face="${f}" aria-pressed="${x.face === f}">${T(f === 'recto' ? 'Recto' : 'Verso')}</button>`).join('')}</span>` : ''}
-      <span class="face" role="group" aria-label="${esc(T('Type de photo'))}">${[['gros', 'Zoom'], ['lampe', 'Angles']].map(([k, l]) => `<button type="button" data-scf-type="${k}" aria-pressed="${x.type === k}">${T(l)}</button>`).join('')}</span>
+      ${deux && x.deux && x.type === 'lampe' ? `<span class="face" role="group" aria-label="${esc(T('Face de la carte'))}">${FACES.map(f => `<button type="button" data-scf-face="${f}" aria-pressed="${x.face === f}">${T(f === 'recto' ? 'Recto' : 'Verso')}</button>`).join('')}</span>` : ''}
+
       ${gros ? zoomHtml() : ''}
       <span class="scn-dv-acts"><button type="button" class="linkbtn" data-retirer="1">${T('Retirer')}</button>${gros ? `<button type="button" class="linkbtn" data-fermer="1">${T('Fermer')}</button>` : ''}</span></div></form>`; };
     draw(); document.body.appendChild(dlg); dlg.addEventListener('close', () => { calc++; dlg.remove(); render(); });
@@ -311,7 +319,9 @@
   const iaOk = () => !!(window.CallItIA && CallItIA.ready());
   // Les détails de la face déjà lus, à l'identique (rien de nouveau : on montre le résultat sans relancer)
   const idsLus = f => { const L = window.CallItLumiere && CallItLumiere.etat(f), d = L && L.fait; return d ? d.ids : ''; };
-  const trie = l => [...l.filter(x => x.type === 'lampe').slice(0, 2), ...l.filter(x => x.type !== 'lampe')];
+  // Toutes les photos partent (17/12/2026, Jérémie : 4 photos ajoutées, « 2 photos » lues) : avant, au-delà de 2 photos
+  // « Angles » par face, les suivantes étaient laissées de côté ; elles partent maintenant comme des gros plans (preparer).
+  const trie = l => [...l.filter(x => x.type === 'lampe'), ...l.filter(x => x.type !== 'lampe')];
   const ids = (o, f) => trie(o[f]).map(x => x.id).join('-');
   // Toutes les faces photographiées ont leur analyse (on arrive du résultat, par « Analyse poussée »)
   const analysee = () => !!imgOf('recto') && FACES.every(f => !imgOf(f) || lu(f));
@@ -360,6 +370,10 @@
     if (!aRelancer().length) { SC.versAnalyse = true; aMaCarte(); reconnaitre(fichier); return; }
     // La carte est déjà analysée et des détails nouveaux arrivent : l'Analyse poussée refait les faces qui en ont
     if (FACES.every(f => !imgOf(f) || lu(f)) && window.CallItLumiere && CallItLumiere.analyser) { await preparer(); FACES.forEach(f => { if (!imgOf(f)) return; const d = CallItLumiere.etat(f), P = SC.prep[f]; d.p = { 1: P.p[0], 2: P.p[1] }; d.g = P.g.map(x => ({ id: x.id, url: x.url, q: x.q, ou: x.ou, th: x.th, ou: '' })); d.skip = true; }); CallItLumiere.analyser(); return; }
+    // L'écran d'attente s'ouvre tout de suite, par-dessus (17/12/2026) : la préparation (photos sous la lampe) et le passage
+    // à « Ma carte » se font derrière lui, sans rien de figé ni de page qui semble se recharger.
+    const Lde = f => f === CTR.side ? CTR.L : (CTR.faces[f] || {}).L;
+    if (window.CallItAttente && CallItAttente.annule) CallItAttente.ouvrir({ pre: true, devant: 'recto', faces: Object.fromEntries(FACES.filter(f => imgOf(f)).map(f => [f, { img: imgOf(f), L: Lde(f) }])) });
     await preparer();
     reconnaitre(fichier);
     const arrive = new Promise(r => { window.addEventListener('hashchange', r, { once: true }); setTimeout(r, 400); });
@@ -371,7 +385,7 @@
   // lancement). Choisie par la personne : on garde. Pas sûr : « R·V », le détail partira avec les deux faces.
   async function redevine() {
     for (const x of SC.det) { x.deux = false; if (!imgOf('verso') || !imgOf('recto') || x.faceChoisie) continue;
-      try { const e = await ecart(await charge(x.url)); x.face = e > 0 ? 'verso' : 'recto'; x.deux = Math.abs(e) < 0.08; } catch (e) { x.deux = true; } }
+      try { const im = await charge(x.url); if (window.CallItDos && CallItDos.estDos(im)) { x.face = 'verso'; continue; } const e = await ecart(im); x.face = e > 0 ? 'verso' : 'recto'; x.deux = Math.abs(e) < 0.08; } catch (e) { x.deux = true; } }
   }
   async function preparer() {
     SC.busy = 'prep'; render(); await souffle();
@@ -400,7 +414,7 @@
     const prep = SC.prep; face('recto');
     // Fin de l'analyse : on mène tout droit à la page de l'Analyse complète (ma-carte.js), « Ma carte » reste au retour
     SC.versAnalyse = true;
-    ctrIaRun({
+    const run = ctrIaRun({
       gros: { recto: prep.recto.g.map(x => ({ url: x.url, q: x.q, ou: x.ou })), verso: prep.verso.g.map(x => ({ url: x.url, q: x.q, ou: x.ou })) },
       lum: { recto: prep.recto.p.map(x => x.al), verso: prep.verso.p.map(x => x.al) },
       // Les détails lus deviennent les gros plans de l'Analyse poussée : « Gros plan » à côté de « À plat » en touchant un défaut
@@ -413,6 +427,8 @@
         d.skip = true; d.fait = { ids: [...P.p, ...d.g].map(x => x.id).join('-'), avant: null, apres: null, lum: r.lum || 0, gros: r.gros || 0, at: Date.now() };
       },
     });
+    // L'analyse n'a pas eu lieu (déjà faite, refusée…) : l'écran ouvert d'avance se referme
+    Promise.resolve(run).finally(() => { if (window.CallItAttente && CallItAttente.annule) CallItAttente.annule(); });
   }
 
   /* ---------- La barre de progression ---------- */
@@ -434,7 +450,7 @@
     if (!imgOf('recto')) return T('Ajoute la photo du recto.');
     if (!CTR.key && !SC.sans) return T(enLecture() ? 'Lecture de la carte…' : 'Valide la carte ci-dessous.');
     if (!imgOf('verso')) return T('Ajoute le verso pour une note plus juste, puis mesure le centrage.');
-    return T('Tout est prêt : mesure le centrage.');
+    return T(SC.det.length && iaOk() ? 'Tout est prêt : lance l’analyse.' : 'Tout est prêt : mesure le centrage.');
   }
   /* Trois étapes nommées au lieu du pourcentage (04/12/2026, centrage simplifié, maquette apercus/centrage-intuitif) :
      Photos, Centrage, Résultat ; la prochaine chose à faire reste écrite dessous sur cet écran et pendant le calage. */
@@ -473,12 +489,12 @@
     // la toucher ouvre le choix des photos, puis la section des détails s'affiche
     if (!SC.det.length && SC.busy !== 'det' && !FACES.some(f => imgOf(f) && lu(f))) return imgOf('recto') ? `<label class="scn-pousse"><span class="scn-pousse-ic">${LAMPE}</span><b>${T('Analyse poussée')}</b><span class="lum-beta">${T('Bêta')}</span><span class="scn-pousse-plus" aria-hidden="true">+</span><input type="file" accept="image/*" multiple class="sr" data-scdet="1"${SC.busy ? ' disabled' : ''} aria-label="${esc(T('Ajouter des gros plans'))}"></label>` : '';
     const n = SC.det.length, busy = SC.busy === 'det', off = SC.busy ? ' disabled' : '', v = !!imgOf('verso');
-    const ths = SC.det.map((x, i) => `<button type="button" class="scn-th" data-sc="voir" data-i="${i}" aria-label="${esc(T('Détail {0}', i + 1))}"${off}><img src="${x.th}" alt="">${v ? `<small>${x.deux && x.type === 'gros' ? 'R·V' : x.face === 'verso' ? 'V' : 'R'}</small>` : ''}${x.type === 'lampe' ? `<i class="scn-lampe" aria-label="${esc(T('Angles'))}">${LAMPE}</i>` : ''}</button>`).join('');
+    const ths = SC.det.map((x, i) => `<button type="button" class="scn-th" data-sc="voir" data-i="${i}" aria-label="${esc(T('Détail {0}', i + 1))}"${off}><img src="${x.th}" alt=""></button>` /* face et type trouvés tout seuls : plus de pastilles R/V ni d'icône (17/12/2026) */).join('');
     const plus = busy ? '<span class="scn-th scn-plus"><span class="lum-spin" aria-hidden="true"></span></span>'
       : n < MAXD ? `<label class="scn-th scn-plus" aria-label="${esc(T('Ajouter'))}"><span aria-hidden="true">+</span><input type="file" accept="image/*" multiple class="sr" data-scdet="1"${off}></label>` : '';
     const vides = Array.from({ length: Math.max(0, MAXD - n - 1) }, () => '<span class="scn-th scn-libre"></span>').join('');
     return `<div class="scn-det"><div class="between"><div class="scn-h"><b>${T('Analyse poussée')}</b><span class="lum-beta">${T('Bêta')}</span></div><span class="small">${T('{0} sur {1}', n, MAXD)}</span></div>
-      <div class="scn-ths">${ths}${plus}${vides}</div><span class="small">${T('Zoom : de près. Angles : sous une lampe de côté.')}</span></div>`;
+      <div class="scn-ths">${ths}${plus}${vides}</div></div>`;
   }
   // Sans compte (01/12/2026, Jérémie) : ce que le compte gratuit apporte, en une ligne, avec le test de l'appli (sauf dans l'appli
   // téléphone). « Créer mon compte » ouvre le formulaire, où une case inscrit aussi au test. Rien de promis qui n'existe pas :
@@ -495,8 +511,12 @@
     const off = SC.busy ? ' disabled' : '', dedans = typeof collection !== 'undefined' && collection.some(it => it.key === c.key);
     // Carte déjà analysée (17/12/2026) : « Voir le résultat » au lieu de « Mesurer le centrage », et l'ajout à la collection
     // n'est plus le gros bouton vert (Jérémie l'a touché en voulant lancer l'analyse poussée)
-    const fait = analysee(), mes = relance() ? '' : fait ? `<button type="button" class="btn" data-sc="relance"${off}>${T('Voir le résultat')}</button>` : `<button type="button" class="btn" data-sc="go"${off}>${T('Mesurer le centrage')}</button>`;
-    return `<div class="scn-ajout">${dedans ? `<span class="small mc-ok scn-dedans">✓ ${T('Dans ta collection')}</span><button type="button" class="btn" data-sc="ajout"${off}>${T('En ajouter une')}</button>` : `<button type="button" class="btn${fait ? '' : ' primary'}" data-sc="ajout"${off}>${T('Ajouter à ma collection')}</button>`}${mes}</div>`;
+    // Photos de l'Analyse poussée ajoutées avant l'analyse (17/12/2026, Jérémie ne trouvait pas comment la lancer) : « Lancer
+    // l'analyse » en bouton principal, le centrage reste à côté
+    const pousse = !analysee() && SC.det.length && iaOk(), lancer = pousse ? `<button type="button" class="btn primary" data-sc="relance"${off}>${T('Lancer l’analyse')}</button>` : '';
+    const fait = analysee() || pousse, mes = relance() ? '' : analysee() ? `<button type="button" class="btn" data-sc="relance"${off}>${T('Voir le résultat')}</button>` : `<button type="button" class="btn" data-sc="go"${off}>${T('Mesurer le centrage')}</button>`;
+    if (fait && !dedans) return `<div class="scn-ajout">${lancer}${mes}<button type="button" class="linkbtn scn-ajout-lien" data-sc="ajout"${off}>${T('Ajouter à ma collection')}</button></div>`;
+    return `<div class="scn-ajout">${lancer}${dedans ? `<span class="small mc-ok scn-dedans">✓ ${T('Dans ta collection')}</span><button type="button" class="btn" data-sc="ajout"${off}>${T('En ajouter une')}</button>` : `<button type="button" class="${fait ? 'linkbtn scn-ajout-lien' : 'btn primary'}" data-sc="ajout"${off}>${T('Ajouter à ma collection')}</button>`}${mes}</div>`;
   }
   // Ajouter : la carte part vers l'onglet Collection, puis le scanner est prêt pour la suivante
   // Nom à part (17/12/2026) : elle s'appelait aussi « ajouter », comme l'ajout des détails plus haut ; la seconde remplaçait la
@@ -544,9 +564,8 @@
       ${progres()}
       ${c && !imgOf('recto') ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numLabel(c))}</div>` : ''}
       <div hidden>${FACES.map(f => `<button type="button" data-act="ctrside" data-v="${f}" tabindex="-1"></button>`).join('')}</div>
-      <div class="scn-faces">${bloc('recto')}${bloc('verso')}${SC.files.recto && SC.files.verso && imgOf('recto') && imgOf('verso') ? `<button type="button" class="scn-swap" data-sc="echanger" aria-label="${esc(T('Échanger recto et verso'))}" title="${esc(T('Échanger recto et verso'))}"${SC.busy ? ' disabled' : ''}>⇄</button>` : ''}</div>
+      <div class="scn-faces">${bloc('recto')}${carte()}${bloc('verso')}${SC.files.recto && SC.files.verso && imgOf('recto') && imgOf('verso') ? `<button type="button" class="scn-swap" data-sc="echanger" aria-label="${esc(T('Échanger recto et verso'))}" title="${esc(T('Échanger recto et verso'))}"${SC.busy ? ' disabled' : ''}>⇄</button>` : ''}</div>
       ${details()}
-      ${carte()}
       ${bouton()}
       <div class="small scn-album">${T('Tout un album ?')} <a href="#/scan">${T('Scanner mon album')}</a></div>
     </div>${tabs('')}`;

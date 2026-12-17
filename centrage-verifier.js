@@ -123,6 +123,24 @@
       const cp = document.querySelector('#ctrwrap .vc-cph'); if (cp) { const w = document.createElement('div'); w.innerHTML = cotesPhoto(); cp.replaceWith(w.firstElementChild); }
       loupe(); });
   }
+  // Gauche / Haut / Droite / Bas (17/12/2026, Jérémie : « une animation bizarre comme si la page rechargeait ») : avant, le
+  // changement de côté passait par ctrSoft, qui refaisait des blocs entiers de la page. Ici, seul le panneau du réglage change :
+  // les boutons, les flèches et la loupe, qui glisse jusqu'au nouveau côté.
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.vc-fin [data-act="ctrside2"]'); if (!b || !actif()) return;
+    e.stopPropagation(); e.preventDefault();
+    const fo = b.closest('.vc-fin'), sd = b.dataset.v, cadre = CTR.sel % 4 === 1 || CTR.sel % 4 === 2; if (fo.dataset.sd === sd) return;
+    CTR.sel = CTR_SIDE[sd][cadre ? 1 : 0];
+    const u = document.createElement('div'); u.innerHTML = reglage(); const nf = u.firstElementChild;
+    fo.dataset.sd = sd;
+    fo.querySelectorAll('[data-act="ctrside2"]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === sd));
+    const lp = fo.querySelector('#vcloupe'), nl = nf.querySelector('#vcloupe');
+    if (lp && nl) { lp.className = nl.className; const t = lp.querySelector('.vc-lg'), nt = nl.querySelector('.vc-lg'); if (t && nt) t.textContent = nt.textContent; }
+    const d = fo.querySelector('.vc-duo'), nd = nf.querySelector('.vc-duo'); if (d && nd) d.replaceWith(nd);
+    document.querySelectorAll('#ctrwrap .ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === CTR.sel));
+    if (lp && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { lp.classList.add('vc-glisse'); clearTimeout(lp._g); lp._g = setTimeout(() => lp.classList.remove('vc-glisse'), 320); }
+    WIN = null; loupe();
+  }, true);
   const baseLoupe = ctrLoupe;
   ctrLoupe = function () { baseLoupe(); maj(); }; // eslint-disable-line no-global-assign
 
@@ -138,7 +156,9 @@
     // 06/12/2026 : le réglage (loupe du côté touché, Bord et Cadre) est toujours ouvert, juste sous la photo
     const aide = res ? reglage() : '';
     const ok = res && !res.bad ? `<button class="btn primary" data-act="ctrok">${F(autre ? 'C’est bon, au verso' : 'C’est bon, voir le résultat')}</button>` : '';
-    const type = CTR.side === 'recto' ? (VC.type ? ctrType() : `<div class="small vc-type">${F(CTR.type === 'ecard' ? 'Mesurée comme une e-Card : la gauche et le bas sont plus larges par design.' : 'Carte sans bordure ou e-Card ?')} <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>`) : '';
+    // Carte reconnue : son type (e-Card, sans bordure…) vient d'elle, on ne le demande plus (17/12/2026, Jérémie : « t'avais pas dit
+    // qu'on les détectait ? ») ; le lien reste quand la carte n'est pas reconnue, ou pour dire qu'elle est mesurée en e-Card.
+    const type = CTR.side === 'recto' && (VC.type || !CTR.key || CTR.type === 'ecard') ? (VC.type ? ctrType() : `<div class="small vc-type">${F(CTR.type === 'ecard' ? 'Mesurée comme une e-Card : la gauche et le bas sont plus larges par design.' : 'Carte sans bordure ou e-Card ?')} <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>`) : '';
     return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Vérifier le centrage')}</h1></div>
     <div class="pad stack vc" style="gap:12px">${etapes(1)}
       <div class="vc-deux"><div class="stack" style="gap:10px"><div class="vc-tete">${tog}${outils}</div>${live()}${photo(lines)}</div>
