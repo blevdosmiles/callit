@@ -79,7 +79,7 @@
       scene.append(fond); root.append(scene, carte0, svg); document.body.append(root);
       document.documentElement.classList.add('rda-on');
       let fini = false;
-      const finir = () => { if (fini) return; fini = true; root.classList.add('out'); document.documentElement.classList.remove('rda-on'); traits('in'); setTimeout(() => { root.remove(); fin(); }, 200); };
+      const finir = () => { if (fini) return; fini = true; fondre(); root.classList.add('out'); document.documentElement.classList.remove('rda-on'); traits('in'); setTimeout(() => { root.remove(); fin(); }, 200); };
       root.addEventListener('pointerdown', e => { e.preventDefault(); finir(); });
       // Traits du centrage : cachés pendant le vol, puis ils se tracent une fois la carte posée
       // 13/12/2026 (audit des animations) : l'état est posé sur <html> et plus sur #ctrwrap, que l'écran recrée pendant le vol ;
@@ -109,10 +109,17 @@
         }
         if (o.pendant) o.pendant();
         if (!avant) return;
-        const opt = { duration: 380, easing: 'ease', fill: 'both' };
-        avant.animate([{ opacity: 1 }, { opacity: 0 }], opt).onfinish = () => avant.remove();
-        if (app) app.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease' });
+        // 17/12/2026 (Jérémie : « l'image reste et le décor change derrière ») : le nouvel écran se dessine dessous, mais les deux
+        // écrans ne se croisent qu'au départ de la carte (fondre, dans voler) ; avant, ils se croisaient tout de suite et la carte
+        // restait immobile sur le nouvel écran pendant les calculs (jusqu'à une seconde).
+        if (app) app.style.opacity = '0';
+        fondre = () => {
+          fondre = () => {}; const opt = { duration: 380, easing: 'ease', fill: 'both' };
+          avant.animate([{ opacity: 1 }, { opacity: 0 }], opt).onfinish = () => avant.remove();
+          if (app) { app.style.opacity = ''; app.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease' }); }
+        };
       };
+      let fondre = () => {};
       setTimeout(() => { if (fini) return; traits('attente'); croise(); attendre(performance.now()); }, 110);
       const attendre = ta => {
         const go = () => {
@@ -148,6 +155,7 @@
       const voler = (T, c, cr) => {
         const S1 = [[T.left, T.top], [T.left + T.width, T.top], [T.left + T.width, T.top + T.height], [T.left, T.top + T.height]];
         const A = decompose(S0), D = 680; let t1 = 0, B = decompose(S1); enVol = true;
+        fondre();
         // La photo d'arrivée est préparée pendant le vol : elle s'affiche à l'instant où la carte se pose (sinon un quart de seconde figé)
         const dest = document.querySelector('#ctrwrap img'); if (dest && dest.decode) dest.decode().catch(() => {});
         const tick = now => {
