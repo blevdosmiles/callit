@@ -987,6 +987,30 @@ function searchCards(params) {
 let CAMEOS = null, cameosLoading = null;
 const loadCameos = () => cameosLoading || (cameosLoading = fetch('data/cameos.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => (CAMEOS = d || { d: {} })));
 const cameoCount = dex => CAMEOS ? ((CAMEOS.d[dex] || []).filter(k => BYKEY.get(k)).length) : 0;
+/* Caméo trop évident (17/12/2026, Jérémie sur « Tu avais remarqué Léviator ? » posé sur « Lien Spirituel Léviator » : « un peu
+   obvious ») : le Pokémon est dans le nom de la carte, dans une des langues à alphabet latin (Lien Spirituel X, Méga-X-ex,
+   Fossile …, Poupée Ronflex…), ou c'est sa propre carte (même n° de Pokédex, autre forme). Ces cartes restent dans la liste
+   (recherche, compteur), mais Découvrir et le quiz ne les présentent plus comme un Pokémon « à remarquer ». */
+let CAM_NOMS = null;
+const camNorm = t => ' ' + (t || '').replace(/♀/g, ' f ').replace(/♂/g, ' m ').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+const camSfx = t => (t || '').trim().replace(/[- ](ex|gx|v|vmax|vstar|break|lv\.? ?x|prime|legend)$/i, '');
+function camEvident(c, dex) {
+  if (!c) return false;
+  if (c.dex && String(c.dex) === String(dex)) return true;
+  if (!CAM_NOMS) { // nom le plus courant de chaque espèce dans chaque langue
+    const cnt = new Map();
+    for (const x of CARDS) if (x.dex && x.n) for (const [l, v] of Object.entries(x.n)) {
+      if (!latin(v)) continue; const k = x.dex + '|' + l, n = camNorm(camSfx(v)), m = cnt.get(k) || cnt.set(k, new Map()).get(k); m.set(n, (m.get(n) || 0) + 1);
+    }
+    CAM_NOMS = new Map();
+    for (const [k, m] of cnt) { const d = k.split('|')[0]; let b = '', n = 0; for (const [v, j] of m) if (j > n) { b = v; n = j; } (CAM_NOMS.get(d) || CAM_NOMS.set(d, new Set()).get(d)).add(b); }
+    for (const [d, v] of Object.entries(DB.species || {})) (CAM_NOMS.get(String(d)) || CAM_NOMS.set(String(d), new Set()).get(String(d))).add(camNorm(camSfx(v)));
+  }
+  const noms = [...(CAM_NOMS.get(String(dex)) || [])].filter(s => s.length >= 5), siens = c.dex ? [...(CAM_NOMS.get(String(c.dex)) || [])] : [];
+  // « Porygon-Z » n'est pas « Porygon » : on enlève d'abord le nom de l'espèce de la carte elle-même
+  return Object.values(c.n || {}).some(v => { if (!latin(v)) return false; let t = camNorm(v); for (const s of siens) t = t.split(s).join(' '); return noms.some(s => t.includes(s)); });
+}
 /* Caméos des autres jeux (data/cameos/<jeu>.json, outils/cameos_jeux.py, relevé chaque mois) :
    Magic : étiquettes des illustrations du projet Tagger de Scryfall (données Scryfall : jamais payantes) ;
    Yu-Gi-Oh! : pages « Card Trivia » de Yugipedia (texte sous licence CC BY-SA 4.0 : crédit + lien).

@@ -161,7 +161,10 @@
       <div class="dc-vtx"><span class="small">${credit}</span>${btn}</div></div>`;
   }
 
-  const TITRE_ERR = { corrigee: '{0} existe avec et sans erreur', variante: '{0} a une variante souvent prise pour une erreur', encre: '{0} a un défaut d’encre connu' };
+  const TITRE_ERR = {
+    corrigee: ['{0} existe avec et sans erreur', '{0} : une version avec erreur, une sans', 'Il y a deux versions de {0}'],
+    variante: ['{0} a une variante souvent prise pour une erreur', 'Erreur ou variante ? Le cas de {0}', '{0} : une variante à connaître'],
+    encre: ['{0} a un défaut d’encre connu', 'Un défaut d’encre connu sur {0}', '{0} : un défaut d’encre à vérifier'] };
   // Erreur d'impression : seulement celles qui peuvent valoir plus (erreur corrigée, variante, défaut d'encre connu)
   function ficheErreur(k = 0) {
     if (UI !== 'fr' || typeof ERR_JEU !== 'function' || !ERR_JEU()) return '';
@@ -177,7 +180,7 @@
     const c = BYKEY.get(t[0]), ie = t[1].find(aPhoto) ?? t[1].find(bon), e = E.e[ie];
     const Z = data.zones; if (!Z) lire('zones', 'data/erreurs-zones.json');
     const so = (typeof ERR_SORTE !== 'undefined' && ERR_SORTE[e[0]]) || [e[0]];
-    return fiche({ c, mur: Z && Z[ie] ? murCarte(c, Z[ie]) : null, sorte: 'Erreur d’impression', droite: setName(c.set), titre: esc(F(TITRE_ERR[e[0]] || '{0} : erreur connue', cardName(c))),
+    return fiche({ c, mur: Z && Z[ie] ? murCarte(c, Z[ie]) : null, sorte: 'Erreur d’impression', droite: setName(c.set), titre: esc(elide(F((l => l ? l[hache(cardName(c) + '|' + ie) % l.length] : '{0} : erreur connue')(TITRE_ERR[e[0]]), cardName(c)))),
       corps: `<p class="dc-p">${esc(e[3])}</p>${vraiesPhotos(ie)}`, src: esc(F('Source : {0}', (typeof ERR_SOURCES !== 'undefined' && (ERR_SOURCES[GAME] || ERR_SOURCES.pkm)) || 'Bulbapedia')),
       bouton: 'Vérifier la mienne', href: carteHref(c), part: [urlCarte(c), cardName(c)] });
   }
@@ -190,7 +193,7 @@
   function camCartes(C) {
     if (camInv && camInv.src === C) return camInv.l;
     const m = new Map();
-    for (const [dex, ks] of Object.entries(C.d || {})) for (const k of ks) { if (!m.has(k)) m.set(k, []); const l = m.get(k); if (!l.some(x => x.dex === dex)) l.push({ dex, note: (C.notes || {})[k + '|' + dex] || '' }); }
+    for (const [dex, ks] of Object.entries(C.d || {})) for (const k of ks) { if (typeof camEvident === 'function' && camEvident(BYKEY.get(k), dex)) continue; if (!m.has(k)) m.set(k, []); const l = m.get(k); if (!l.some(x => x.dex === dex)) l.push({ dex, note: (C.notes || {})[k + '|' + dex] || '' }); }
     const l = [...m].map(([k, cs]) => [BYKEY.get(k), cs]).filter(([c]) => ok(c));
     camInv = { src: C, l }; return l;
   }
@@ -211,17 +214,26 @@
     [/clothing/i, '{0} sur un vêtement', 'sur un vêtement'],
   ];
   const camNote = n => n ? CAM_NOTES.find(([re]) => re.test(n)) : null;
-  const CAM_UN = ['{0} apparaît aussi sur cette carte', '{0} fait une apparition', '{0} s’invite sur cette carte', 'Tu avais remarqué {0} ?'];
+  // 17/12/2026, Jérémie : « les phrases sont toujours les mêmes sur le feed » → plus de tournures, choisies par la carte
+  const CAM_UN = ['{0} apparaît aussi sur cette carte', '{0} fait une apparition', '{0} s’invite sur cette carte', 'Tu avais remarqué {0} ?',
+    'Tu as repéré {0} ?', 'Regarde bien : {0} est sur cette carte', 'Un invité sur cette carte : {0}', '{0} est dans l’illustration'];
+  const CAM_AUTRES = [['On retrouve {0} sur une autre carte.', 'On retrouve {0} sur {1} autres cartes.'],
+    ['{0} apparaît aussi sur une autre carte.', '{0} apparaît aussi sur {1} autres cartes.'],
+    ['Ce n’est pas sa seule apparition : une autre carte le montre.', 'Ce n’est pas sa seule apparition : {1} autres cartes le montrent.']];
   // Plusieurs caméos (12/12/2026, Jérémie : « Arrives-tu à voir X, Y et Z ? », « Tu les vois tous ? Il y a : ») : [titre, phrase avant les noms]
   const CAM_PLUS = [['Tu arrives à tous les voir ?', 'Dans l’illustration de {1} :'], ['Tu les vois tous ?', 'Il y a :'],
     ['{0} Pokémon à retrouver sur cette carte', 'Dans l’illustration de {1} :'], ['Tu les as tous repérés ?', 'Il y a :']];
   const liste = l => { try { return new Intl.ListFormat(LOCALE, { type: 'conjunction' }).format(l); } catch (e) { return l.join(', '); } };
   // « une partie de Amonistar » → « une partie d’Amonistar » (élision devant une voyelle, en français seulement)
   const elide = t => UI === 'fr' ? t.replace(/\b([dD])e ([AEIOUYÉÈÊÂÎÔ])/g, '$1’$2') : t;
-  const hache = t => { let h = 0; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+  // mélangé à la fin : sans ça, h % 3 ne dépendait que de la somme des lettres et tombait souvent pareil (17/12/2026)
+  const hache = t => { let h = 0; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) >>> 0; h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); return (h ^ (h >>> 16)) >>> 0; };
   const zoomTip = () => `<span class="dc-ztip" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>${esc(tr('Reste appuyé pour zoomer'))}</span>`;
+  /* 17/12/2026, Jérémie sur l'Aquali-ex d'Évolutions Prismatiques : « je vois même pas où il est ». La liste ne donne pas la place
+     du Pokémon dans l'illustration : tant qu'on ne peut pas la montrer, pas de fiche Caméo dans le feed (recherche et quiz gardent les caméos). */
+  const CAM_FEED = false;
   function ficheCameo(k = 0) {
-    if (!PKM) return '';
+    if (!PKM || !CAM_FEED) return '';
     const C = data.cameos; if (!C) { lire('cameos', 'data/cameos.json'); return ''; }
     // Une fiche sur trois : une carte à plusieurs caméos ; les autres, un seul caméo
     let l = camCartes(C); const lm = l.filter(x => x[1].length > 1), l1 = l.filter(x => x[1].length === 1);
@@ -236,7 +248,7 @@
       const x = cs[0], n = camNote(x.note), autres = (C.d[x.dex] || []).filter(kk => kk !== c.key && ok(BYKEY.get(kk))).length;
       const titre = F(n ? n[1] : CAM_UN[h % CAM_UN.length], x.nom);
       return fiche({ c, mur, sorte: 'Caméo', droite: setName(c.set), titre: esc(elide(titre)),
-        corps: autres ? `<p class="dc-p">${esc(elide(F(autres > 1 ? 'On retrouve {0} sur {1} autres cartes.' : 'On retrouve {0} sur une autre carte.', x.nom, autres)))}</p>` : '',
+        corps: autres ? `<p class="dc-p">${esc(elide(F(CAM_AUTRES[(h >>> 4) % CAM_AUTRES.length][autres > 1 ? 1 : 0], x.nom, autres)))}</p>` : '',
         src, bouton: autres ? 'Voir les cartes' : '', href: '#/recherche?cameo=' + encodeURIComponent(x.dex), part: [urlCarte(c), cardName(c)] });
     }
     // Plusieurs caméos : on les nomme tous, et on demande si on arrive à tous les voir
@@ -261,15 +273,18 @@
     const arts = topArtists(); if (!arts.length) return '';
     const suivis = arts.filter(a => (follows || []).includes(a.name));
     const a = tirer(suivis.length > k ? suivis : arts, 3 + 4 * k);
-    const c = CARDS.filter(x => x.i === a.i && ok(x)).sort((x, y) => (price(y) || 0) - (price(x) || 0))[jour() % 3];
+    const c = CARDS.filter(x => x.i === a.i && ok(x)).sort((x, y) => (price(y) || 0) - (price(x) || 0))[(jour() + hache(a.name)) % 3];
     if (!c) return '';
     const liens = A[a.name] || {}, noms = { site: tr('Son site'), x: 'X', instagram: 'Instagram', bluesky: 'Bluesky', pixiv: 'pixiv' };
     const ln = Object.keys(noms).filter(k => liens[k]).map(k => `<a href="${esc(liens[k])}" target="_blank" rel="noopener">${esc(noms[k])}</a>`).join('');
-    const n = CARDS.filter(x => x.i === a.i).length;
+    const n = CARDS.filter(x => x.i === a.i).length, r = (jour() + hache(a.name)) % 3, v = hache(c.key);
+    const ART_T = ['{0} a dessiné cette carte', 'Illustration signée {0}', 'Une carte de {0}', 'Le trait de {0}'];
+    const ART_P = [['{0} cartes à son nom dans CallIt!.'], ['On compte {0} cartes de {1} dans CallIt!.'],
+      [['C’est sa carte la mieux cotée en ce moment.', 'C’est sa 2e carte la mieux cotée en ce moment.', 'C’est sa 3e carte la mieux cotée en ce moment.'][r], '{0} cartes à son nom dans CallIt!.']];
     return `<article class="dc-fi"><div class="dc-murw so-scene dc-scene"><div class="aa-bg" aria-hidden="true"></div>${murCarte(c)}${heartBtn(c.key)}</div><div class="dc-cartel">
       <p class="dc-sorte"><b>${esc(tr('Illustrateur'))}</b><span>${esc(setName(c.set))}</span></p>
-      <h2 class="dc-titre">${esc(F('{0} a dessiné cette carte', a.name))}</h2>
-      <p class="dc-p">${esc(F('{0} cartes à son nom dans CallIt!.', n.toLocaleString(LOCALE)))}</p>
+      <h2 class="dc-titre">${esc(elide(F(ART_T[v % ART_T.length], a.name)))}</h2>
+      <p class="dc-p">${esc(elide(ART_P[(v >>> 3) % 3 === 2 && !(price(c) > 0) ? 0 : (v >>> 3) % 3].map(t => F(t, n.toLocaleString(LOCALE), a.name)).join(' ')))}</p>
       ${ln ? `<div class="dc-liens">${ln}</div><p class="dc-src">${esc(tr('Comptes officiels vérifiés à la main'))}</p>` : ''}
       <div class="dc-acts">${followBtn(a.name)}<a class="btn" href="${artistHref(a.name)}">${esc(tr('Ses cartes'))}</a><span class="grow"></span>${partager(urlCarte(c), cardName(c))}</div></div></article>`;
   }
@@ -308,9 +323,11 @@
     const E = window.CallItEnsembles; if (!E) return '';
     const f = E.fiche(k, () => redessiner()); if (!f) return '';
     const { c, mur, n, a, g, sets } = f;
-    const p = a ? F('Tu en as {0} sur {1}.', a, n) : g.t === 'h' ? tr('Posées dans cet ordre, elles racontent une histoire.') : tr('Posées dans cet ordre, leurs dessins se raccordent.');
+    const p = a ? F('Tu en as {0} sur {1}.', a, n) : tr((g.t === 'h' ? ['Posées dans cet ordre, elles racontent une histoire.', 'Dans l’ordre, chaque carte raconte la suite.']
+      : ['Posées dans cet ordre, leurs dessins se raccordent.', 'Côte à côte, leurs dessins n’en font qu’un.'])[(hache(c.key) >>> 5) % 2]);
     return fiche({ c: null, mur, sorte: g.t === 'h' ? 'Une histoire' : 'Ces cartes se suivent', droite: sets.length === 1 ? setName(sets[0]) : F('{0} sets', sets.length),
-      titre: esc(F(g.t === 'h' ? 'Ces {0} cartes racontent une histoire' : 'Ces {0} cartes se suivent', n)),
+      titre: esc(F((g.t === 'h' ? ['Ces {0} cartes racontent une histoire', 'Une histoire en {0} cartes', 'Lis ces {0} cartes dans l’ordre']
+        : ['Ces {0} cartes se suivent', 'Ces {0} cartes forment un seul dessin', 'Mets ces {0} cartes côte à côte'])[hache(c.key) % 3], n)),
       corps: `<p class="dc-p">${esc(p)}${g.a ? ' ' + esc(F('Illustrées par {0}.', g.a)) : ''}</p>`,
       src: `${esc(tr('Source :'))} <a href="https://bulbapedia.bulbagarden.net/wiki/${g.t === 'h' ? 'Narrative_illustration' : 'Combined_illustration'}" target="_blank" rel="noopener">Bulbapedia</a>`,
       bouton: 'Voir les cartes', href: '#/carte/' + encodeURIComponent(c.key), part: [urlCarte(c), F('Ces {0} cartes se suivent', n)] });
