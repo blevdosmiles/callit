@@ -563,7 +563,7 @@
   const ici = () => parseHash().parts[0] === 'quiz';
   const redraw = () => { if (ici()) draw(); };
   const calme = () => (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || (typeof calmMotion === 'function' && calmMotion());
-  const avant = () => { const ms = Date.parse(jourUTC() + 'T00:00:00Z') + 86400000 - Date.now(); const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000); return F('{0} h {1}', h, String(m).padStart(2, '0')); };
+  const avant = () => { const ms = Date.parse(jourUTC() + 'T00:00:00Z') + 86400000 - Date.now(); const mn = Math.max(1, Math.ceil(ms / 60000)), h = Math.floor(mn / 60), m = mn % 60; return F('{0} h {1}', h, String(m).padStart(2, '0')); }; // arrondi à la minute du dessus : jamais « 0 h 00 »
   const entete = (titre, act) => `<div class="top">${act || backBtn('#/')}<h1 class="title">${esc(titre)}</h1></div>`;
 
 

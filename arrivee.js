@@ -41,7 +41,7 @@
     if (typeof PKM === 'undefined' || !PKM || !st.serie || st.reg !== 'en') return '';
     const lg = ['fr', 'de', 'es', 'it'].includes(typeof UI === 'string' ? UI : '') ? UI : 'en';
     const u = l => `https://assets.tcgdex.net/${l}/${encodeURIComponent(st.serie)}/${encodeURIComponent(st.id)}/logo.png`;
-    return `<img class="arr-logo" src="${u(lg)}" alt="" loading="lazy"${lg !== 'en' ? ` onerror="this.onerror=null;this.src='${u('en')}'"` : ''}>`;
+    return `<img class="arr-logo" src="${u(lg)}" alt="" loading="lazy"${lg !== 'en' ? ` data-alt="${u('en')}"` : ''}>`;
   }
   function vide() {
     const l = propositions(), sets = setsRecents(6), mes = blocSets();
@@ -128,7 +128,7 @@
   // La carte phare d'un set : à la place du logo quand il n'existe pas (Règne Delta, Collection Classique 30ᵉ…)
   const phare = i => CARDS.filter(c => c.s === i && !c.x && (typeof hasImg !== 'function' || hasImg(c))).sort((a, b) => prix(b) - prix(a))[0];
   function visuel(st, i) {
-    const lg = logoSet(st).replace('class="arr-logo"', 'class="fa-logo"').replace(/ onerror="[^"]*"/, ''), c = phare(i);
+    const lg = logoSet(st).replace('class="arr-logo"', 'class="fa-logo"').replace(/ data-alt="[^"]*"/, ''), c = phare(i);
     const k = c ? cimg(c) : '';
     return `<span class="fa-lz">${lg ? lg + `<span class="fa-k" hidden>${k}</span>` : `<span class="fa-k">${k}</span>`}</span>`;
   }
