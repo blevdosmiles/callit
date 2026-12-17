@@ -1442,8 +1442,6 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .fb-fab:hover { color: var(--ink); opacity: 1; }
 .fb-fab[hidden] { display: none; }
 .fb-fab { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.fb-fab { transition: translate .22s cubic-bezier(.2,.8,.2,1); }
-@media (prefers-reduced-motion: reduce) { .fb-fab { transition: none; } }
 .fb-fab.glisse { opacity: 1; cursor: grabbing; box-shadow: 0 10px 24px -10px rgba(0,0,0,.45); }
 @media (max-width: 699px) { .fb-fab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .fb-fab { width: 38px; height: 38px; padding: 0; justify-content: center; } }
 @media (min-width: 700px) { .fb-fab { bottom: 20px; right: 20px; } }
