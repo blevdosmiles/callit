@@ -161,6 +161,10 @@ ROWS = [
     ("Plus assez de place sur cet appareil pour garder cette photo.", "Not enough space left on this device to keep this photo.", "Nicht mehr genug Platz auf diesem Gerät für dieses Foto.", "No queda espacio en este dispositivo para guardar esta foto.", "Non c’è più spazio su questo dispositivo per tenere questa foto."),
     ("Touche une carte ou une boîte pour t’en approcher", "Tap a card or a box to get closer", "Tippe auf eine Karte oder eine Box, um näher heranzugehen", "Toca una carta o una caja para acercarte", "Tocca una carta o una scatola per avvicinarti"),
     ("Gris", "Grey", "Grau", "Gris", "Grigio"),
+    ("Étiquette", "Label", "Etikett", "Etiqueta", "Etichetta"),
+    ("Blanche", "White", "Weiß", "Blanca", "Bianca"),
+    ("Noire", "Black", "Schwarz", "Negra", "Nera"),
+    ("Dorée", "Gold", "Gold", "Dorada", "Dorata"),
     ("Modèle", "Model", "Modell", "Modelo", "Modello"),
 ]
 
