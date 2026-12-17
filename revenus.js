@@ -196,8 +196,22 @@
   function favCards(fs, n) {
     if (GAME === 'sport') return [];
     const tests = fs.map(favTest), mine = new Set(collection.map(it => it.key));
-    return CARDS.filter(c => tests.some(t => t(c)) && !mine.has(c.key) && hasImg(c) && !isHidden(c))
-      .sort((x, y) => (y.set.date || '').localeCompare(x.set.date || '') || (price(y) || 0) - (price(x) || 0)).slice(0, n);
+    // 17/12/2026, Jérémie : « j'ai plein de Psykokwak », 8 variantes chinoises du même set à la suite. Désormais :
+    // une seule carte par set et par préféré (la plus cotée), les cartes sorties dans ma langue d'abord, puis les autres
+    // langues d'ici, l'Asie en dernier ; dans chaque groupe les plus récentes d'abord ; les préférés à tour de rôle ; le choix change chaque jour.
+    const moi = S.nameLang || UI, asie = typeof ASIA !== 'undefined' ? ASIA : new Set();
+    const rang = c => { const l = c.langs || []; return l.includes(moi) ? 0 : l.some(x => !asie.has(x)) ? 1 : 2; };
+    const files = tests.map(t => {
+      const parSet = new Map();
+      for (const c of CARDS) if (t(c) && !mine.has(c.key) && hasImg(c) && !isHidden(c)) { const k = c.set.id || c.set, b = parSet.get(k); if (!b || (price(c) || 0) > (price(b) || 0)) parSet.set(k, c); }
+      const l = [...parSet.values()].sort((x, y) => rang(x) - rang(y) || (y.set.date || '').localeCompare(x.set.date || '') || (price(y) || 0) - (price(x) || 0));
+      // « Sinon on verrait toujours les mêmes cartes » : chaque jour, la liste des cartes d'ici avance d'un cran (les cartes d'Asie restent à la fin)
+      const ici = l.filter(c => rang(c) < 2), pas = Math.max(1, Math.ceil(n / tests.length)), d = ici.length > pas ? (Math.floor(Date.now() / 864e5) * pas) % ici.length : 0;
+      return [...ici.slice(d), ...ici.slice(0, d), ...l.filter(c => rang(c) === 2)];
+    });
+    const out = [], vu = new Set();
+    for (let i = 0; out.length < n && files.some(f => i < f.length); i++) for (const f of files) { const c = f[i]; if (c && !vu.has(c.key) && out.length < n) { vu.add(c.key); out.push(c); } }
+    return out;
   }
   // Enchères eBay qui finissent bientôt (tri « fin la plus proche »), pour un préféré
   const favEbay = f => ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(favQuery(f))}&LH_Auction=1&_sop=1`);
@@ -253,7 +267,7 @@
       <div class="chips wrap">${GAME === 'mtg' ? MTG_CAT.map(c => catChip(c, true)).join('') : (GAME === 'sport' ? Object.keys(SPORT_NAME).slice(0, 6).map(k => ({ t: 'sport', v: k, l: SPORT_NAME[k] })) : suggestions().slice(0, 6)).map(f => chipFx(f, isFav(f), 'fav', ' data-go="1"')).join('')}<a class="chip" href="#/preferes">+ ${esc(tr('Autre'))}</a></div>
       <div class="row" style="gap:8px"><a class="btn primary small" href="#/preferes">${esc(tr('Choisir'))}</a><button class="btn small" data-rev="later">${esc(tr('Plus tard'))}</button></div></div></div>`;
     }
-    const cards = favCards(fs, 12);
+    const cards = favCards(fs, 8); // 8 au lieu de 12 : une ligne sur ordinateur, le reste de l'accueil (artiste de la semaine, Petits prix) reste à portée
     return `<div class="sect between"><h2 class="h2">${esc(tr('Pour toi'))}</h2><a class="sub" href="#/preferes">${esc(fs.map(favLabel).slice(0, 3).join(', ') + (fs.length > 3 ? '…' : ''))}</a></div>
     ${window.CallItCompteur ? `<div class="cp-home">${window.CallItCompteur.bloc()}</div>` : ''}
     ${cards.length ? `<div class="hrow">${cards.map(c => tile(c, { meta: setName(c.set) + (price(c) ? ' · ' + eurC(price(c)) : '') })).join('')}</div>` : ''}
