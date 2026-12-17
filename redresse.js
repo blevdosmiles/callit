@@ -401,7 +401,10 @@
   ctrLoad = function (file) {
     const r = new FileReader();
     r.onerror = loadFail;
-    r.onload = () => { const img0 = new Image(); img0.onerror = loadFail; img0.onload = () => shrink(img0, r.result, (img, src) => { try { nouveauRecto(); UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; const det = detectCorners(img); RD.src = src; RD.img = img; RD.lock = new Set(); RD.q = det.q; RD.auto = det.ok; RD.soucis = []; RD.reperage = null; frameFrom(det.q, det.ok); RD.h0 = FR.h; CTR.zoom = 1; CTR.sx = CTR.sy = 0; CTR.ia = null; RD.open = true; render(); window.scrollTo(0, 0); } catch (e) { loadFail(); } }); img0.src = r.result; };
+    r.onload = () => { const img0 = new Image(); img0.onerror = loadFail; img0.onload = () => shrink(img0, r.result, (img, src) => { try {
+      // Photo d'un dos posée sur le recto : elle va au verso toute seule (17/12/2026, dos.js) ; « C'est le recto » la remet
+      RD.dosVu = null; if (CTR.side === 'recto' && !RD.sansDos && window.CallItDos && CallItDos.estDos(img)) { ctrFace('verso'); RD.dosVu = file; }
+      RDT++; RD.sansDos = false; nouveauRecto(); UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; const det = detectCorners(img); RD.src = src; RD.img = img; RD.lock = new Set(); RD.q = det.q; RD.auto = det.ok; RD.soucis = []; RD.reperage = null; frameFrom(det.q, det.ok); RD.h0 = FR.h; CTR.zoom = 1; CTR.sx = CTR.sy = 0; CTR.ia = null; RD.open = true; render(); window.scrollTo(0, 0); } catch (e) { loadFail(); } }); img0.src = r.result; };
     r.readAsDataURL(file);
   };
   // Centrage : la carte redressée garde jusqu'à 1 600 px de large (900 avant le 28/11/2026). L'Analyse complète lit alors
@@ -761,12 +764,13 @@
   const scanEnCours = () => !!(window.CallItScanner && window.CallItScanner.SC && window.CallItScanner.SC.recal);
   // Chaque curseur a un − à gauche et un + à droite pour avancer d'un cran
   const pmSliders = h => h.replace(/(<input type="range" id="(\w+)"[^>]*>)/g, (m, inp, id) => `<button type="button" class="rs-pm" data-rs="${id}" data-d="-1" aria-label="−">−</button>${inp}<button type="button" class="rs-pm" data-rs="${id}" data-d="1" aria-label="+">+</button>`);
+  const dosIci = () => !!(RD.dosVu && CTR.side === 'verso');
   function view0() {
     const deg = Math.round(-FR.a * 1800 / Math.PI) / 10;
     return `<div class="top top-start">${backBtn()}<h1 class="title">${T('Caler la carte')}</h1></div>
     <div class="pad stack" style="gap:12px">
       ${scanEnCours() ? '' : `<div class="rd-step"><span class="rd-dot on">1</span><b>${T('Caler la carte')}</b><span class="rd-sep"></span><span class="rd-dot">2</span><span>${T('Mesurer')}</span></div>`}
-      <div class="rd-cal stack${RD.lock.size ? '' : ' rd-l0'}" style="gap:10px"><div class="rd-crow">${lp(0)}<div class="rd-mid">${RD.soucis && RD.soucis.length && RD.soucisDe === RD.src ? `<div class="rd-state warn" title="${T(RD.soucis[0].l)}">⚠ ${T(RD.soucis[0].c)}</div>` : `<div class="rd-state${RD.auto ? ' ok' : ''}">${RD.auto ? '✓ ' + T('Carte trouvée') : T('Carte pas trouvée')}</div>`}<span class="small rd-aide" id="rdaide">${aide()}</span></div>${lp(1)}</div>
+      <div class="rd-cal stack${RD.lock.size ? '' : ' rd-l0'}" style="gap:10px"><div class="rd-crow">${lp(0)}<div class="rd-mid">${RD.soucis && RD.soucis.length && RD.soucisDe === RD.src ? `<div class="rd-state warn" title="${T(RD.soucis[0].l)}">⚠ ${T(RD.soucis[0].c)}</div>` : `<div class="rd-state${RD.auto || dosIci() ? ' ok' : ''}">${dosIci() ? '✓ ' + T('Verso reconnu') : RD.auto ? '✓ ' + T('Carte trouvée') : T('Carte pas trouvée')}</div>`}${dosIci() ? `<button class="linkbtn rd-dos" data-rd="recto">${T('C’est le recto')}</button>` : ''}<span class="small rd-aide" id="rdaide">${aide()}</span></div>${lp(1)}</div>
       <div class="rd-view${RD.lock.size ? ' lk' : ''}" id="rdview"><canvas id="rdcv"></canvas><svg class="rd-frame" id="rdframe"><path class="rd-dim" fill-rule="evenodd"/><path class="rd-fr"/><g class="rd-es">${[0, 1, 2, 3].map(i => `<g class="rd-e" data-e="${i}"><rect class="rd-e-o" x="-22" y="-14" width="44" height="28" rx="14"/><rect class="rd-e-i" x="-13" y="-3.5" width="26" height="7" rx="3.5"/></g>`).join('')}</g><g class="rd-hs">${[0, 1, 2, 3].map(i => `<g class="rd-h" data-i="${i}"><circle class="rd-h-o" r="17"/><circle class="rd-h-i" r="8"/></g>`).join('')}</g></svg></div>
       <div class="rd-crow">${lp(3)}<div class="rd-mid"><button class="btn primary" data-rd="ok">${T('Valider')}</button><div class="rd-outils"><button class="linkbtn" data-rd="snap" aria-label="${T('Recaler tout seul')}">⌖ ${T('Recaler')}</button>${undoBtn('c').replace('btn small', 'linkbtn')}</div></div>${lp(2)}</div></div>
       <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">${matchMedia('(pointer: coarse)').matches ? `<label class="btn small">${typeof icon === 'function' ? icon('camera', 16) : ''} ${T('Reprendre la photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label>` : ''}<label class="btn small">${T('Changer la photo')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div>
@@ -1028,7 +1032,8 @@
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-rd]'); if (!b) return;
     const a = b.dataset.rd;
-    if (a === 'ok') { if (b.disabled) return; b.disabled = true; RD.valide = true; const W = RD.img.naturalWidth, H = RD.img.naturalHeight; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]);
+    if (a === 'recto') { const f = RD.dosVu; RD.dosVu = null; if (!f) return; ctrFace('recto'); RD.sansDos = true; ctrLoad(f); return; }
+    if (a === 'ok') { if (b.disabled) return; b.disabled = true; RD.valide = true; RD.dosVu = null; const W = RD.img.naturalWidth, H = RD.img.naturalHeight; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]);
       // La carte se remet à plat sous les yeux (13/12/2026) ; la vraie remise à plat (apply) se fait quand elle est posée
       const A = window.CallItRedresseAnim, v = document.getElementById('rdview');
       // Départ = l'écran tel qu'il est (coins du cadre à l'écran) ; arrivée = la carte sur l'écran suivant, à la place exacte de la photo
@@ -1275,6 +1280,6 @@
   const recaler = () => { if (!RD.src) return false; RD.back = !!CTR.img; RD.qBack = RD.q && RD.q.map(p => p.slice()); RD.open = true; return true; };
   // Contour retenu d'une face (photo d'origine + 4 coins de 0 à 1), pour le dessiner sur la vignette du Scanner (11/12/2026)
   const contour = f => { const o = f === CTR.side ? (RD.src && RD.img ? { src: RD.src, q: RD.q, w: RD.img.naturalWidth, h: RD.img.naturalHeight } : null) : RDF[f]; return o && o.q && o.w ? { src: o.src, q: o.q, w: o.w, h: o.h } : null; };
-  Object.assign(window.CallItRedresse, { contour, parReference, cadre: () => RD.img && frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), chargerAuto, recaler, retourner, ouvert: () => !!(RD.open && RD.src), vientDeValider: () => { const v = !!RD.valide; RD.valide = false; return v; }, fermer: () => { RD.open = false; } });
+  Object.assign(window.CallItRedresse, { oublier: f => { delete CTR.faces[f]; delete RDF[f]; }, contour, parReference, cadre: () => RD.img && frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), chargerAuto, recaler, retourner, ouvert: () => !!(RD.open && RD.src), vientDeValider: () => { const v = !!RD.valide; RD.valide = false; return v; }, fermer: () => { RD.open = false; } });
   window.addEventListener('pagehide', () => { if (route() === 'centrage') save(); });
 })();
