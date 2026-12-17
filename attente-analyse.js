@@ -311,53 +311,22 @@
      Une bulle par critère (ses repères reliés par un trait fin), rangée à gauche ou à droite de la table : jamais sur une autre
      bulle, jamais sur un repère, entre le haut de la table et le texte du bas. Les textes sont ceux de l'analyse, tels quels. */
   async function bulles(me, zs) {
+    // 17/12/2026 (Jérémie : bulles par-dessus la carte, traits le long du bord, « t'as fait pire ») : seulement des cercles
+    // numérotés sur la carte et, juste dessous, la liste numérotée des défauts. Rien ne cache la carte, aucun trait.
     if (!zs.length) return;
-    const el = me.el, stage = el.querySelector('.aa-stage'), R = rect(me), W = stage.clientWidth, foot = el.querySelector('.aa-foot');
-    const yMin = 44, yMax = (foot ? foot.offsetTop + 30 : stage.clientHeight) - 6, PIN = 13, GAP = 6;
-    // Numérotés de haut en bas : chaque repère et sa bulle portent le même numéro (17/12/2026, Jérémie : on ne voyait pas
-    // quelle bulle allait avec quel cercle). Deux repères presque l'un sur l'autre sont écartés juste assez pour se lire.
-    const pts = zs.map(z => ({ x: R.x + R.w * z.x / 100, y: R.y + R.h * z.y / 100, z })).sort((a, b) => a.y - b.y);
-    pts.forEach((p, i) => { p.n = i + 1; for (const q of pts.slice(0, i)) { const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy); if (d < 24) { const k = (24 - d) / (d || 1); p.x += (d ? dx : 0) * k; p.y += (d ? dy : 24); } } });
-    const nb = el.querySelector('.aa-nebb'), sr = stage.getBoundingClientRect(), br = nb && nb.getBoundingClientRect(), bouton = br && br.width ? { x: br.left - sr.left, y: br.top - sr.top, w: br.width, h: br.height } : null; // le rond de la couleur, en haut à droite
-    // Une bulle par repère (17/12/2026, Jérémie : « 4 cercles pour 3 bulles ») ; chaque bulle du côté de son repère, rangées
-    // de haut en bas dans l'ordre des repères : les traits ne se croisent plus.
-    const grp = [];
-    // même critère et même texte (« Surface · Plusieurs plis » deux fois) : une seule bulle, avec les numéros de ses repères
-    pts.forEach(p => { const cote = p.x > R.x + R.w / 2 ? 'd' : 'g', g = grp.find(g => g.t === p.z.t && g.c === p.z.c && g.cote === cote); if (g) g.pts.push(p); else grp.push({ t: p.z.t, c: p.z.c, pts: [p], cote }); }); // du même côté seulement : pas de trait à travers la carte
-    // les repères d'abord, l'un après l'autre
-    for (const p of pts) { if (S !== me) return; const e = mk(me, 'aa-pin', { left: p.x + 'px', top: p.y + 'px' }); e.textContent = p.n; await wait(40); e.classList.add('on'); await wait(160); }
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'aa-fils'); el.querySelector('.aa-mes').appendChild(svg);
-    const pose = [], coupe = (a, b) => a.x < b.x + b.w + GAP && b.x < a.x + a.w + GAP && a.y < b.y + b.h + GAP && b.y < a.y + a.h + GAP;
-    const libre = b => b.y >= yMin && b.y + b.h <= yMax && !pose.some(q => coupe(b, q)) && !(bouton && coupe(b, bouton)) && !pts.some(p => p.x > b.x - PIN && p.x < b.x + b.w + PIN && p.y > b.y - PIN && p.y < b.y + b.h + PIN);
-    grp.sort((a, b) => a.pts[0].y - b.pts[0].y);
-    for (const g of grp) {
-      if (S !== me) return;
-      const c = mk(me, 'aa-call', { left: '0px', top: '0px' }); c.innerHTML = g.pts.map(p => `<i class="aa-n">${p.n}</i>`).join('') + esc(g.t) + (g.c ? `<small>${esc(g.c)}</small>` : '');
-      const w = c.offsetWidth, h = c.offsetHeight, a = g.pts[0], cotes = g.cote === 'd' ? ['d', 'g'] : ['g', 'd'];
-      let best = null;
-      for (const cote of cotes) {
-        const x = cote === 'g' ? 10 : W - 10 - w, y0 = Math.round(a.y - h / 2);
-        // sous la dernière bulle du même côté (ordre des repères gardé : pas de croisement)
-        const der = pose.filter(q => q.x === x).reduce((m, q) => Math.max(m, q.y + q.h + GAP), -1e9);
-        for (let d = 0; d < 600; d += 4) {
-          const y = [y0 + d, y0 - d].find(y => y >= der && libre({ x, y, w, h })); if (y == null) continue;
-          best = { x, y, w, h, d }; break;
-        }
-        if (best) break; // l'autre côté seulement si celui du repère est plein
-      }
-      if (!best) best = { x: a.x > W / 2 ? W - 10 - w : 10, y: Math.max(yMin, Math.min(yMax - h, Math.round(a.y - h / 2))), w, h };
-      pose.push(best); c.style.left = best.x + 'px'; c.style.top = best.y + 'px';
-      // un trait fin de chaque repère au bord le plus proche de sa bulle
-      for (const p of g.pts) {
-        const bx = Math.max(best.x, Math.min(best.x + w, p.x)), by = Math.max(best.y, Math.min(best.y + h, p.y)), L = Math.hypot(bx - p.x, by - p.y);
-        if (L < PIN + 2) continue;
-        const k = (PIN - 3) / L, ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        ln.setAttribute('x1', p.x + (bx - p.x) * k); ln.setAttribute('y1', p.y + (by - p.y) * k); ln.setAttribute('x2', bx); ln.setAttribute('y2', by); svg.appendChild(ln);
-        requestAnimationFrame(() => ln.classList.add('on'));
-      }
-      await wait(30); c.classList.add('on'); await wait(380);
-    }
+    const el = me.el, R = rect(me);
+    const pts = zs.map(z => ({ x: R.x + R.w * z.x / 100, y: R.y + R.h * z.y / 100, z })).sort((a, b) => a.y - b.y || a.x - b.x);
+    // deux repères presque l'un sur l'autre sont écartés juste assez pour lire leurs numéros
+    pts.forEach((p, i) => { p.n = i + 1; for (const q of pts.slice(0, i)) { const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy); if (d < 22) { if (d) { p.x += dx / d * (22 - d); p.y += dy / d * (22 - d); } else p.y += 22; } } });
+    for (const p of pts) { if (S !== me) return; const e = mk(me, 'aa-pin', { left: p.x + 'px', top: p.y + 'px' }); e.textContent = p.n; await wait(40); e.classList.add('on'); await wait(140); }
+    // même critère et même texte : une seule ligne avec les numéros de ses repères
+    const grp = []; pts.forEach(p => { const g = grp.find(g => g.t === p.z.t && g.c === p.z.c); if (g) g.n.push(p.n); else grp.push({ t: p.z.t, c: p.z.c, n: [p.n] }); });
+    if (S !== me) return;
+    const ul = mk(me, 'aa-liste', { left: '50%', top: Math.round(R.y + R.h + 12) + 'px' });
+    ul.innerHTML = grp.map(g => `<div class="aa-li">${g.n.map(n => `<i class="aa-n">${n}</i>`).join('')}<b>${esc(g.t)}</b>${g.c ? `<span>${esc(g.c)}</span>` : ''}</div>`).join('');
+    await wait(30); ul.classList.add('on');
   }
+
 
   // Fond « nébuleuse » dessiné par la carte graphique, aux teintes de l'illustration (--aa-h1..3). Sans WebGL, le dégradé CSS reste.
   // highp quand le téléphone l'a. Le hachage n'utilise plus sin() : sur beaucoup de téléphones, sin() d'un grand nombre est
