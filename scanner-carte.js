@@ -35,7 +35,7 @@
   function neuf(key) {
     if (typeof ctrRepart === 'function') ctrRepart();
     CTR.key = key || ''; CTR.first = false; CTR.lang = ''; CTR.ed1Vu = ''; SC.fixe = key || '';
-    SC.files = {}; SC.det = []; SC.busy = ''; SC.recal = ''; SC.aCaler = {}; SC.cle = false; SC.sans = false; SC.autre = false; SC.lireApres = null; CTR.scan = false;
+    SC.files = {}; SC.det = []; SC.busy = ''; SC.recal = ''; SC.aCaler = {}; SC.cle = false; SC.sans = false; SC.autre = false; SC.lireApres = null; SC.dosVu = null; CTR.scan = false;
   }
 
   /* ---------- La carte, validée dès le recto ---------- */
@@ -99,8 +99,23 @@
   /* ---------- Photo d'une face ---------- */
   // La même photo que l'autre face (16/12/2026, Dracaufeu 30 ans de Jérémie : deux rectos à l'écran) : refusée, avec un mot
   const meme = (a, b) => !!(a && b && a.name === b.name && a.size === b.size && a.lastModified === b.lastModified);
-  async function charger(f, file) {
+  // « C'est le recto » : la photo prise pour un dos repart sur le recto, le verso redevient vide
+  async function cestRecto() {
+    const file = SC.dosVu; SC.dosVu = null; if (!file || SC.busy) return;
+    face('recto'); const RR = R(); if (RR.oublier) RR.oublier('verso'); else delete CTR.faces.verso;
+    SC.files.verso = null; if (SC.calOk) SC.calOk.verso = false; SC.aCaler.verso = false; if (SC.plusTard) SC.plusTard.verso = false;
+    await charger('recto', file, true);
+  }
+  async function charger(f, file, sansDos) {
     if (SC.busy || !file) return;
+    // Photo d'un dos posée sur le recto (verso encore vide) : elle va au verso toute seule (17/12/2026, dos.js, sans IA).
+    // Sous sa vignette, « C'est le recto » la remet à sa place.
+    if (f === 'recto' && !sansDos && !imgOf('verso') && window.CallItDos) {
+      SC.busy = f; render(); await souffle(); // la roue tourne pendant la comparaison (0,1 s environ sur téléphone)
+      const dos = await CallItDos.face(file) === 'verso'; SC.busy = '';
+      if (dos) { f = 'verso'; SC.dosVu = file; }
+    }
+    if (SC.dosVu && SC.dosVu !== file) SC.dosVu = null;
     const autre = f === 'recto' ? 'verso' : 'recto';
     if (meme(file, SC.files[autre]) && imgOf(autre)) { if (typeof toast === 'function') toast(T(f === 'verso' ? 'C’est la photo du recto : choisis celle du dos.' : 'C’est la photo du verso : choisis celle de face.')); return; }
     SC.busy = f; face(f); render(); await souffle();
@@ -429,7 +444,7 @@
     const img = imgOf(f), busy = SC.busy === f, off = SC.busy ? ' disabled' : '';
     const choix = `<span class="scn-acts">${tel() ? `<label class="scn-b">${CAM} ${T('Photo')}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${off}></label>` : ''}<label class="scn-b">${IMG} ${T(tel() ? 'Choisir' : 'Choisir une photo')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>`;
     const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `${vignette(f, img)}${tel() ? `<label class="scn-reprise" aria-label="${esc(T('Reprendre la photo'))}" title="${esc(T('Reprendre la photo'))}">${CAM}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${off}></label>` : ''}<button type="button" class="scn-tourne" data-sc="tourne" data-v="${f}" aria-label="${T('Retourner')}" title="${T('Retourner')}"${off}>↻</button>${SC.aCaler[f] && !(SC.plusTard || {})[f] ? `<span class="scn-acaler">${T('À caler')}</span>` : '<span class="scn-ok" aria-hidden="true">✓</span>'}` : `<span class="scn-vide">${CARTE}${choix}</span>`;
-    const fait = img && !busy ? `<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recaler')}</button><label class="scn-b soft">${T('Changer')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>` : '';
+    const fait = img && !busy ? `${f === 'verso' && SC.dosVu && SC.files.verso === SC.dosVu ? `<button type="button" class="linkbtn scn-dos" data-sc="cestrecto"${off}>${T('C’est le recto')}</button>` : ''}<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recaler')}</button><label class="scn-b soft">${T('Changer')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>` : '';
     return `<div class="scn-face" data-scdrop="${f}"><div class="scn-h"><b>${T(f === 'recto' ? 'Recto' : 'Verso')}</b>${f === 'verso' ? `<span>${T('Facultatif')}</span>` : ''}</div><div class="scn-slot${img && !busy ? ' plein' : ''}">${slot}</div>${fait}</div>`;
   }
   function details() {
@@ -513,6 +528,7 @@
     const a = t.dataset.sc;
     if (a === 'recaler') recaler(t.dataset.v);
     else if (a === 'tourne') tourner(t.dataset.v);
+    else if (a === 'cestrecto') cestRecto();
     else if (a === 'voir') voir(+t.dataset.i);
     else if (a === 'traits') traits(t.dataset.v);
     else if (a === 'go') mesurer();
