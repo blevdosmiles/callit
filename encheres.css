@@ -150,3 +150,17 @@
 .av-rec-img .ph { font-size: 9px; line-height: 1.1; overflow: hidden; }
 /* Écran vide (13/12/2026) : formulaire et dernières vérifications de la même largeur que la petite vidéo */
 @media (min-width: 900px) { .av-form, .av-recent { max-width: 760px; width: 100%; } }
+/* Points à vérifier de l'annonce (contrefaçons, 17/12/2026) : discrets, seulement s'il y a un fait */
+.av-tag.mid { color: #b45309; background: color-mix(in srgb, #d97706 14%, transparent); }
+:root[data-theme="dark"] .av-tag.mid, :root[data-theme="dark"] .av-flags .av-pill.mid { color: #f5a524; }
+.av-pin.mid b { color: #b45309; }
+.av-flags { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.av-flags-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.av-flags-h .av-pill { font-size: 12px; }
+.av-flags-h a { font-size: var(--t-s); color: var(--gain); font-weight: 600; white-space: nowrap; }
+.av-flag { display: grid; grid-template-columns: 8px 1fr; gap: 2px 10px; align-items: baseline; font-size: 14px; }
+.av-flag::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #d97706; transform: translateY(-1px); }
+.av-flag .small { grid-column: 2; }
+.av-flags-f { margin-top: 2px; }
+.av-pin.mid .av-pin-dot { background: #d97706; }
+:root[data-theme="dark"] .av-pin.mid b { color: #f5a524; }
