@@ -19,12 +19,11 @@
     return [
       ['carte', tr('Ajouter ma première carte'), tr('Une photo, et tu vois sa cote'), '#/scanner', collection.length > 0],
       ['mesure', tr('Mesurer une carte'), tr('Centrage et état, pour savoir si elle vaut le grading'), '#/scanner', !!e.mesure],
-      ['prefs', tr('Choisir mes Pokémon préférés'), tr('Leurs cartes et leurs enchères d’abord'), '#/preferes', !PKM || favs()]
-    ];
+      ['prefs', tr('Choisir mes Pokémon préférés'), tr('Leurs cartes et leurs enchères d’abord'), '#/preferes', favs()]
+    ].filter(x => x[0] !== 'prefs' || PKM); // hors Pokémon (Magic, One Piece…), ce pas n'a pas de sens : il n'est pas affiché (17/12/2026, Jérémie)
   }
   function bloc(o = {}) {
     if (load('departFerme', false)) return '';
-    if (o.accueil) { try { if (!localStorage.getItem('callit.v1.scanpop')) return ''; } catch (e) { return ''; } }
     const l = pas(), faits = l.filter(x => x[4]).length;
     if (faits === l.length) return '';
     const suivant = l.find(x => !x[4]);

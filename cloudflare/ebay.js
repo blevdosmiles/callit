@@ -191,7 +191,7 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
       if (!l.length) continue;
       // Prix moyen demandé (09/12/2026) : sans les annonces à plus de 3 fois le prix du milieu, pour qu'un prix fantaisiste ne tire pas la moyenne
       const v = l.map(i => +i.price.value), mil = v[Math.floor(v.length / 2)], ok = v.filter(x => x <= 3 * mil);
-      o[n] = { n: l.length, min: arrondi(v[0]), moy: arrondi(ok.reduce((a, b) => a + b, 0) / ok.length), max: arrondi(ok[ok.length - 1]), url: l[0].itemWebUrl };
+      o[n] = { n: l.length, min: arrondi(v[0]), med: arrondi(mil), moy: arrondi(ok.reduce((a, b) => a + b, 0) / ok.length), max: arrondi(ok[ok.length - 1]), url: l[0].itemWebUrl };
     }
     // Prix fantaisiste : plus de 30 fois la note du dessous (PSA 10 à 199 999 € quand PSA 9 est à 381 €) ne compte pas
     for (const [n, dessous] of [[10, 9], [9, 8]]) if (o[n] && o[dessous] && o[n].min > 30 * o[dessous].min) delete o[n];

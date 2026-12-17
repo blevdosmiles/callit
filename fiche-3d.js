@@ -8,6 +8,7 @@
 (() => {
   let K = null; // la scène en cours : { key, el, ... }
   // 13/12/2026 : la loupe (loupe-carte.js) est dite dans l'astuce, avec les mots de Jérémie
+  const astuceVue = () => { try { return !!localStorage.getItem('callit.v1.astuceFiche'); } catch (e) { return true; } };
   const astuce = () => window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches ? tr('Clique ou fais glisser pour la retourner, reste appuyé pour zoomer et inspecter') : tr('Touche ou fais glisser pour la retourner, reste appuyé pour zoomer et inspecter');
   const reduit = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -101,7 +102,9 @@
     el.setAttribute('aria-label', astuce());
     el.innerHTML = `<div class="aa-bg" aria-hidden="true"></div><div class="f3d-sh"></div><div class="f3d-cible" aria-hidden="true"></div>
       <div class="f3d-cw"><div class="f3d-card"><div class="f3d-f"><img src="${esc(src)}" alt="${esc(cardName(c))}" draggable="false"><div class="f3d-spec"></div></div><i class="f3d-ed l"></i><i class="f3d-ed r"></i><div class="f3d-f v"></div></div></div>
-      <div class="f3d-hint">${astuce()}</div>`;
+      ${astuceVue() ? '' : `<div class="f3d-hint f3d-hint-1">${astuce()}</div>`}`;
+    // L'astuce ne se montre qu'à la toute première fiche, 3 secondes (17/12/2026, test avec 6 profils)
+    if (!astuceVue()) { try { localStorage.setItem('callit.v1.astuceFiche', '1'); } catch (e) {} }
     const me = { key: c.key, src, el, n: 0, motif: '', ang: -14, tilt: 5, to: null, drag: null, t0: performance.now() };
     const card = el.querySelector('.f3d-card'), sh = el.querySelector('.f3d-sh'), spec = el.querySelector('.f3d-spec');
     const vivant = () => K === me && el.isConnected;

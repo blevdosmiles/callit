@@ -143,14 +143,17 @@
   function verifier() {
     inclinaisons();
     const tc = document.querySelector('.home-head .tc'); if (!tc || !window.CallItAttente || !CallItAttente.nebuleuse) return;
-    if (tc.previousElementSibling && tc.previousElementSibling.classList.contains('t5')) return;
+    const vrai = e => e && e.classList.contains('t5') && !e.classList.contains('t5-place');
+    if (vrai(tc.previousElementSibling)) return;
     let p; try { p = choisir(); } catch (e) { return; }
     p.then(top => {
-      if (top.length < 3 || !tc.isConnected) return;
-      if (tc.previousElementSibling && tc.previousElementSibling.classList.contains('t5')) return;
+      if (!tc.isConnected || vrai(tc.previousElementSibling)) return;
+      // La place gardée par l'accueil (app.js top5Place) : le Top 5 la prend, sans rien pousser
+      const place = tc.parentNode.querySelector('.t5-place');
+      if (top.length < 3) { if (place) place.remove(); return; }
       const key = top.map(x => x.c.key).join('|');
       if (!S || S.key !== key) S = construire(top);
-      tc.parentNode.insertBefore(S.sec, tc);
+      if (place) place.replaceWith(S.sec); else tc.parentNode.insertBefore(S.sec, tc);
       if (S.dort) { S.dort = false; S.boucle(); }
     });
   }

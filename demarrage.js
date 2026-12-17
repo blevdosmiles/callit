@@ -14,6 +14,8 @@
   // Mêmes fichiers que GAMES dans app.js, même langue que pickUiLang dans i18n.js
   const FICHIERS = { pkm: 'data/cards.json', mtg: 'data/jeux/mtg.json', ygo: 'data/jeux/ygo.json', op: 'data/jeux/op.json',
     lor: 'data/jeux/lor.json', fab: 'data/jeux/fab.json', rb: 'data/jeux/rb.json', gun: 'data/jeux/gun.json', dg: 'data/jeux/dg.json', sport: 'data/jeux/sport.json' };
+  // Toute première ouverture : fond sombre de l'écran Bienvenue dès le départ (17/12/2026 : l'écran clair d'attente puis Bienvenue = « l'écran arrive 2 fois »)
+  if (!s.face && /^(#\/?)?$/.test(location.hash)) document.documentElement.classList.add('premiere');
   const game = Object.prototype.hasOwnProperty.call(FICHIERS, s.game) ? s.game : 'pkm';
   const LANGUES = ['en', 'fr', 'de', 'es', 'it'];
   const pref = (navigator.languages || [navigator.language || 'en']).map(x => String(x).slice(0, 2).toLowerCase()).find(x => LANGUES.includes(x));

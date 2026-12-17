@@ -207,8 +207,8 @@
   // Première ouverture de Ma collection (ou retour après « Plus tard ») : la question, une seule fois
   function peutDemander() {
     if (!/^#\/collection\/?$/.test(location.hash) || typeof DB === 'undefined' || !DB || !DB.sets || typeof CARDS === 'undefined' || !CARDS.length) return false;
-    if (facon() || (load('faconTard', 0) || 0) > Date.now() || document.querySelector('dialog[open], .arr-hits, .intro')) return false;
-    return true;
+    // Plus de fenêtre qui s'ouvre toute seule (17/12/2026, test avec 6 profils) : la question est une ligne en bas de Ma collection, dès 10 cartes (ligneFacon)
+    return false;
   }
   let minuteur = 0;
   function guetter(n = 0) { clearTimeout(minuteur); minuteur = setTimeout(() => { if (peutDemander()) fenetre(false); else if (n < 12 && /^#\/collection\/?$/.test(location.hash) && !facon()) guetter(n + 1); }, n ? 1000 : 900); }
@@ -246,5 +246,10 @@
     if (!/^#\/(collection|classeurs)/.test(vers)) fermerHits();
   });
 
-  window.CallItArrivee = { vide, rappel, etapeIntro, boutonsIntro, blocSets, aime, resume };
+  function ligneFacon() {
+    if (facon() || typeof collection === 'undefined' || collection.length < 10) return '';
+    return `<div class="pad small fa-ligne">${esc(T('Tu collectionnes comment ?'))} <button type="button" class="linkbtn" data-fa="repondre">${esc(T('Répondre'))}</button></div>`;
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fa="repondre"]'); if (b && !b.closest('dialog')) { e.preventDefault(); fenetre(false); } });
+  window.CallItArrivee = { vide, rappel, etapeIntro, boutonsIntro, blocSets, aime, resume, ligneFacon };
 })();

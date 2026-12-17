@@ -68,3 +68,6 @@
 @keyframes f3d-neb { from { opacity: 0; } }
 /* 14/12/2026 : pendant que la carte arrivée d'une liste prend sa pose, l'éclat et les reflets montent avec elle (--f3d-lum, fiche-3d.js) */
 .f3d .f3d-spec, .f3d .f3d-fx { opacity: var(--f3d-lum, 1); }
+
+.f3d-hint-1 { animation: f3d-astuce 3.4s ease forwards; }
+@keyframes f3d-astuce { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
