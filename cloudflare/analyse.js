@@ -91,7 +91,7 @@ async function creer(request, env) {
     lang: LANGUES.includes(d.lang) ? d.lang : 'fr',
     carte: typeof d.carte === 'string' && /^[\w:.\-]{1,60}$/.test(d.carte) ? d.carte : '',
     nom: texte(d.nom, 80), info: texte(d.info, 120), recto, verso,
-    psa: note(d.psa), bgs: d.bgs === 0 ? 0 : note(d.bgs), cgc: d.cgc === 0 ? 0 : note(d.cgc),
+    psa: note(d.psa), bgs: d.bgs === 0 ? 0 : note(d.bgs), cgc: d.cgc === 0 ? 0 : note(d.cgc), tag: d.tag === 0 ? 0 : note(d.tag),
     // Défauts validés ou retirés par celui qui partage (29/11/2026) : la note de l'appli, dite à côté de la note corrigée
     appli: d.appli == null ? null : note(d.appli),
     // … et la liste de ses corrections (partie, retiré / confirmé / ajouté, ce que c'était), pour que les visiteurs les voient
@@ -166,7 +166,7 @@ function page(a, code, lang) {
   const fc = a.faces || {}, fr = fc.recto ? `/a/${code}-recto.jpg?v=${fc.recto}` : '', fv = fc.verso ? `/a/${code}-verso.jpg?v=${fc.verso}` : '';
   // Carte 3D : les vraies photos recto et verso, à faire tourner du doigt (CSS seul, rien à télécharger en plus)
   const c3d = fr || fv ? `<div class="c3" id="c3" aria-label="${esc(t.tourne)}"><div class="c3c" id="c3c"><div class="c3f" style="background-image:url('${fr || fv}')"><i class="sh"></i></div>${fv ? `<div class="c3f c3b" style="background-image:url('${fv}')"><i class="sh"></i></div>` : `<div class="c3f c3b c3dos"><div><span>${esc(t.dosNon)}</span></div></div>`}</div></div><div class="small c3t">${esc(t.tourne)}</div>` : '';
-  const notes = [a.psa != null ? `<span><b>PSA ${nb(a.psa)}</b> ${esc(t.auMieux)}</span>` : '', a.bgs ? `<span><b>BGS ${nb(a.bgs)}</b></span>` : '', a.cgc ? `<span><b>CGC ${nb(a.cgc)}</b></span>` : '',
+  const notes = [a.psa != null ? `<span><b>PSA ${nb(a.psa)}</b> ${esc(t.auMieux)}</span>` : '', a.bgs ? `<span><b>BGS ${nb(a.bgs)}</b></span>` : '', a.cgc ? `<span><b>CGC ${nb(a.cgc)}</b></span>` : '', a.tag ? `<span><b>TAG ${nb(a.tag)}</b></span>` : '',
     a.appli != null ? `<span class="m">✎ ${esc(fmt(t.corr, nb(a.appli)))}</span>` : ''].filter(Boolean).join('');
   const corrs = a.appli != null && Array.isArray(a.corr) && a.corr.length ? `<ul class="corrs">${a.corr.map(c => `<li>${esc(corrTxt(c, lang))}</li>`).join('')}</ul>` : '';
   const langues = LANGUES.map(l => `<a href="?l=${l}" class="chip${l === lang ? ' on' : ''}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ''}>${l.toUpperCase()}</a>`).join('');

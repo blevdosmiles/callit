@@ -61,10 +61,11 @@
     const { rr, rv } = mesures(), G = ctrGrades(rr, rv);
     const pas = rr ? '' : `<span class="small">${F('Vérifie aussi le recto pour la note.')}</span>`;
     const bl = G.bl === 'oui' ? ['ok', '✓'] : G.bl === 'limite' ? ['lim', F('limite')] : ['non', '✗'];
-    const notes = rr ? `<div class="vc-notes"><!-- PSA, CGC, BGS puis Black Label (une note BGS) à côté, 11/12/2026 -->
+    const notes = rr ? `<div class="vc-notes"><!-- PSA, CGC, BGS, TAG (17/12/2026) puis Black Label (une note BGS) à côté, 11/12/2026 -->
       <span class="${G.psa >= 9 ? 'ok' : G.psa <= 7 ? 'bas' : ''}">PSA <b class="num">${G.psa}</b></span>
       <span class="${G.cgc === 10 ? 'ok' : ''}">CGC <b class="num">${G.cgc || '< 9'}</b></span>
       <span class="${G.bgs >= 9.5 ? 'ok' : ''}">BGS <b class="num">${G.bgs ? G.bgs.toLocaleString(LOCALE) : '< 8'}</b></span>
+      <span class="${G.tag === 10 ? 'ok' : ''}">TAG <b class="num">${G.tag ? G.tag.toLocaleString(LOCALE) : '< ' + (8.5).toLocaleString(LOCALE)}</b></span>
       <span class="bl ${bl[0]}">Black Label ${bl[1]}</span></div>` : pas;
     return `<div class="vc-live vc-haut">${notes}<div class="vc-m">${duo(ratio('↔', res.labs[0], res.lr), 'l', 'r')}${duo(ratio('↕', res.labs[1], res.tb), 't', 'b')}</div></div>`;
   }
@@ -161,6 +162,7 @@
     const chip = (t, v) => `<span class="vd-chip">${t} <b>${v}</b></span>`;
     const bgs = G.bgs == null ? '' : chip('BGS', G.bgs ? n(G.bgs) : '&lt;8');
     const cgc = G.cgc == null ? '' : chip('CGC', G.cgc === 10 ? '10' : G.cgc === 9 ? '9' : '&lt;9');
+    const tag = G.tag == null ? '' : chip('TAG', G.tag ? n(G.tag) : '&lt;' + n(8.5));
     const mid = `<b class="ctr-mid">${F('limite')}</b>`;
     const bl = G.bl === 'oui' ? F('Black Label possible côté centrage : 50/50 au recto.') : G.bl === 'limite' ? F('Black Label : {0}. Il faut 50/50 au recto dans les deux sens, ici {1}.', mid, G.fw) : G.bl === 'front' ? F('Pas de Black Label : il faut 50/50 au recto, ici {0}.', G.fw) : G.bl === 'back' ? F('Pas de Black Label : il faut 55/45 au verso, ici {0}.', G.bw) : G.bl === 'courbe' ? F('Carte courbée : pas de 10 possible, même avec ce centrage.') : '';
     const pr = G.pr === 'oui' ? F('Pristine 10 possible : 50/50 au recto.') : G.pr === 'limite' ? F('Pristine 10 : {0}, il faut 50/50.', mid) : '';
@@ -170,7 +172,7 @@
         <span class="small">${F(rr && rv ? 'Recto et verso' : rr ? 'Recto seulement' : 'Verso seulement')}</span></div>
       ${rr ? `<div class="vd-note ${coul}"><b>${G.psa}</b><span>${F('PSA au mieux')}</span></div>` : ''}</div>
       <div class="vd-faces">${FACES.map(face).join('')}</div>
-      <div class="vd-chips">${bgs}${cgc}${q ? chip(F('Cote'), ownMoney(q.u)) : ''}</div>
+      <div class="vd-chips">${bgs}${cgc}${tag}${q ? chip(F('Cote'), ownMoney(q.u)) : ''}</div>
       ${q ? `<div class="small vd-pied">${F(q.estim ? 'estimation, non gradée' : 'non gradée')} · ${ownMoney(q.lo)} – ${ownMoney(q.hi)}</div>` : ''}
       ${notes.map(t => `<div class="small vd-pied">${t}</div>`).join('')}</div>`;
   }
