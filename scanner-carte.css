@@ -109,3 +109,11 @@
 .scn-vide .scn-acts { max-width: 100%; }
 .scn-vide .scn-b { max-width: 100%; padding: 0 10px; font-size: 13px; }
 .scn-h span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Ligne « Analyse poussée » avant la première analyse (17/12/2026) : la toucher ouvre le choix des gros plans */
+.scn-pousse { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 14px; border-radius: var(--r-m); background: var(--surface); cursor: pointer; }
+.scn-pousse b { font-weight: 600; }
+.scn-pousse-ic { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--bg); color: var(--ink); }
+.scn-pousse-ic svg { width: 16px; height: 16px; }
+.scn-pousse-plus { margin-left: auto; font-size: 22px; line-height: 1; color: var(--gain); }
+.scn-pousse:has(input:disabled) { opacity: .5; cursor: default; }
