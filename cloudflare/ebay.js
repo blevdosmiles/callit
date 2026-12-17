@@ -276,7 +276,9 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
 
 // Copies et objets autour de la carte, écartés sauf si la recherche les demande
 const JUNK = /\b(proxy|orica|custom|fan ?art|replica|réplique|fake|sticker|autocollant|metal|métal|gold(en)? card|carte dorée|coin|pin|badge|playmat|tapis|digital|code card|jumbo|oversize)\b/i;
-const horsCopies = q => new RegExp(JUNK.source.replace(/\\b/g, ''), 'i').test(q) ? null : JUNK;
+// Le mot entier doit être dans la recherche : sans les bornes de mot, « pin » dans Pinsir ou « métal » dans Métalosse
+// coupait le tri, et les copies entraient dans les prix de ces cartes (17/12/2026).
+const horsCopies = q => JUNK.test(q) ? null : JUNK;
 
 // L'enchère qui se termine le plus tôt (demande de Jérémie, 04/12/2026) : prix actuel, nombre d'enchères, date de fin.
 // Gardée 10 minutes seulement (le prix bouge) ; le temps restant est calculé par l'appli à partir de la date de fin.

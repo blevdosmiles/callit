@@ -15,6 +15,20 @@ const json = (o, status = 200) => new Response(JSON.stringify(o), { status, head
 const ecrire = (env, k, o, exp) => env.R2.put(k, JSON.stringify(o), { httpMetadata: { contentType: 'application/json' }, customMetadata: exp ? { exp: String(exp) } : undefined });
 const lireJ = (env, k) => env.R2.get(k).then(o => o ? o.json() : null).catch(() => null);
 export const moisDe = t => new Date(t).toISOString().slice(0, 7);
+// Lire, changer, écrire sans perdre le changement d'un autre arrivé en même temps : l'écriture ne passe que si le
+// fichier n'a pas bougé depuis sa lecture, sinon on relit et on recommence (même principe que cloudflare/limites.js).
+// change(valeur ou null) rend la nouvelle valeur, ou undefined pour ne rien écrire. Rend ce que change a rendu.
+async function modifier(env, k, change, exp) {
+  for (let essai = 0; essai < 8; essai++) {
+    if (essai) await new Promise(r => setTimeout(r, Math.random() * 20 * essai));
+    const o = await env.R2.get(k).catch(() => null);
+    const v = await change(o ? await o.json().catch(() => null) : null);
+    if (v === undefined) return v;
+    const ecrit = await env.R2.put(k, JSON.stringify(v), { httpMetadata: { contentType: 'application/json' }, customMetadata: exp ? { exp: String(exp) } : undefined, onlyIf: o ? { etagMatches: o.etag } : new Headers({ 'if-none-match': '*' }) });
+    if (ecrit) return v;
+  }
+  return undefined;
+}
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function rangDe(p) {
@@ -51,31 +65,53 @@ export async function recalculer(env, code, a, avis, defauts) {
     // okc : retenu avec au moins un autre compte qui le voit (plus dur à truquer : base des futurs crédits de scan)
     if (d.retenu) { o.ok++; o.p++; if (d.cu) o.okc++; } else if (d.faux) { o.ko++; o.p--; }
   });
-  const vieux = (await lireJ(env, DOSSIER + code + '-pts.json')) || {};
-  const comptes = new Set([...Object.keys(neuf), ...Object.keys(vieux)]), mois = moisDe(Date.now());
-  const diffs = [...comptes].map(u => { const n = neuf[u] || {}, v = vieux[u] || {}, d = k => (n[k] || 0) - (v[k] || 0); return [u, d('p'), d('ok'), d('ko'), d('okc')]; }).filter(x => x[1] || x[2] || x[3] || x[4]);
-  if (!diffs.length) return;
-  const P = await lirePoints(env, diffs.map(x => x[0]));
-  const cla = (await lireJ(env, CLA + mois + '.json')) || {};
+  // D'abord la fiche de l'analyse (ce que chacun y a gagné) : c'est elle qui donne la différence à ajouter, et une seule
+  // des demandes arrivées ensemble peut l'écrire à partir d'un même état. Les points ne sont donc pas comptés deux fois.
+  const mois = moisDe(Date.now());
+  let diffs = [];
+  const ecrit = await modifier(env, DOSSIER + code + '-pts.json', v => {
+    const vieux = v || {}, comptes = new Set([...Object.keys(neuf), ...Object.keys(vieux)]);
+    diffs = [...comptes].map(u => { const n = neuf[u] || {}, w = vieux[u] || {}, d = k => (n[k] || 0) - (w[k] || 0); return [u, d('p'), d('ok'), d('ko'), d('okc')]; }).filter(x => x[1] || x[2] || x[3] || x[4]);
+    return diffs.length ? neuf : undefined;
+  }, a.garde ? null : a.exp);
+  if (!ecrit || !diffs.length) return;
   for (const [u, dp, dok, dko, dokc] of diffs) {
-    const p = P.get(u); p.t = (p.t || 0) + dp; p.ok = Math.max(0, (p.ok || 0) + dok); p.ko = Math.max(0, (p.ko || 0) + dko);
-    p.m = p.m || {}; p.m[mois] = (p.m[mois] || 0) + dp;
-    p.c = p.c || {}; p.c[mois] = Math.max(0, (p.c[mois] || 0) + dokc); // défauts confirmés par d'autres comptes, ce mois
-    Object.keys(p.c).sort().slice(0, -13).forEach(k => delete p.c[k]);
-    Object.keys(p.m).sort().slice(0, -13).forEach(k => delete p.m[k]); // un an de mois suffit
-    await ecrire(env, PTS + u + '.json', p);
-    cla[u] = (cla[u] || 0) + dp; if (!cla[u]) delete cla[u];
+    await modifier(env, PTS + u + '.json', v => {
+      const p = v || { t: 0, m: {}, ok: 0, ko: 0 };
+      p.t = (p.t || 0) + dp; p.ok = Math.max(0, (p.ok || 0) + dok); p.ko = Math.max(0, (p.ko || 0) + dko);
+      p.m = p.m || {}; p.m[mois] = (p.m[mois] || 0) + dp;
+      p.c = p.c || {}; p.c[mois] = Math.max(0, (p.c[mois] || 0) + dokc); // défauts confirmés par d'autres comptes, ce mois
+      Object.keys(p.c).sort().slice(0, -13).forEach(k => delete p.c[k]);
+      Object.keys(p.m).sort().slice(0, -13).forEach(k => delete p.m[k]); // un an de mois suffit
+      return p;
+    });
   }
-  await ecrire(env, CLA + mois + '.json', cla);
-  await ecrire(env, DOSSIER + code + '-pts.json', neuf, a.garde ? null : a.exp);
+  await modifier(env, CLA + mois + '.json', v => {
+    const cla = v || {};
+    for (const [u, dp] of diffs) { cla[u] = (cla[u] || 0) + dp; if (!cla[u]) delete cla[u]; }
+    return cla;
+  });
 }
 
-// Effacement du compte : ses points et sa place dans tous les classements
+// Où chaque compte a laissé un avis (avis-de/<compte>.json : les 1 000 derniers fichiers), pour pouvoir les effacer
+// avec le compte sans parcourir toutes les analyses.
+const AVIS_DE = 'avis-de/';
+export async function noterAvis(env, uid, cle) {
+  if (!UUID.test(uid)) return;
+  try { await modifier(env, AVIS_DE + uid + '.json', v => { const l = Array.isArray(v) ? v : []; return l.includes(cle) ? undefined : [...l, cle].slice(-1000); }); } catch (e) { /* sans cette note, l'avis reste simplement anonyme à l'effacement */ }
+}
+
+// Effacement du compte : ses points, sa place dans tous les classements et les avis qu'il a laissés
 export async function effacerPoints(env, uid) {
   await env.R2.delete(PTS + uid + '.json').catch(() => {});
   await env.R2.delete(QUIZ + uid + '.json').catch(() => {});
   const l = await env.R2.list({ prefix: CLA, limit: 1000 }).catch(() => ({ objects: [] }));
-  for (const o of l.objects) { const c = await lireJ(env, o.key); if (c && uid in c) { delete c[uid]; await ecrire(env, o.key, c); } }
+  for (const o of l.objects) await modifier(env, o.key, c => { if (!c || !(uid in c)) return undefined; delete c[uid]; return c; });
+  // Ses avis sur les analyses des autres
+  const avis = (await lireJ(env, AVIS_DE + uid + '.json')) || [];
+  const cles = (Array.isArray(avis) ? avis : []).filter(k => typeof k === 'string' && /^analyses\/[a-z2-9]{5}-avis\/[a-f0-9]{32}\.json$/.test(k));
+  if (cles.length) await env.R2.delete(cles).catch(() => {});
+  await env.R2.delete(AVIS_DE + uid + '.json').catch(() => {});
 }
 
 // ---------- Quiz : niveaux de connaissance et points de grader (13/12/2026, demande de Jérémie) ----------
@@ -141,11 +177,9 @@ async function routesQuiz(request, env, url, uid) {
     Q.q += gain;
     await ecrire(env, QUIZ + uid + '.json', Q);
     if (gain) {
-      const mois = moisDe(Date.now()), P = (await lirePoints(env, [uid])).get(uid);
-      P.t = (P.t || 0) + gain; P.m = P.m || {}; P.m[mois] = (P.m[mois] || 0) + gain; P.q = Q.q;
-      await ecrire(env, PTS + uid + '.json', P);
-      const cla = (await lireJ(env, CLA + mois + '.json')) || {}; cla[uid] = (cla[uid] || 0) + gain;
-      await ecrire(env, CLA + mois + '.json', cla);
+      const mois = moisDe(Date.now());
+      await modifier(env, PTS + uid + '.json', v => { const P = v || { t: 0, m: {}, ok: 0, ko: 0 }; P.t = (P.t || 0) + gain; P.m = P.m || {}; P.m[mois] = (P.m[mois] || 0) + gain; P.q = Q.q; return P; });
+      await modifier(env, CLA + mois + '.json', v => { const cla = v || {}; cla[uid] = (cla[uid] || 0) + gain; return cla; });
     }
     const P = (await lirePoints(env, [uid])).get(uid), r = rangDe(P);
     return json({ gain, avant, apres, ...etat(t.j), total: Math.max(0, P.t || 0), rang: r, prochain: r < 9 ? RANGS[r + 1][0] : null });

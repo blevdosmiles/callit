@@ -39,6 +39,7 @@ const HOTES_IMAGES = ["assets.tcgdex.net", "images.pokemontcg.io", "cards.scryfa
 const HOTES_SITE = ["callitcards.com", "www.callitcards.com"];
 const IMAGE_SITE = /^\/img\/[A-Za-z0-9][A-Za-z0-9._\/-]{0,200}\.(webp|jpg|jpeg|png)$/;
 const MAX_TEXTE = 12_000;      // tout le texte d'une demande (les consignes de CallIt! font moins de 4 000 signes)
+const MAX_CONSIGNE = 6_000;    // la consigne « system » (au plus 2 500 signes dans l'appli avec le contexte d'une analyse des deux faces)
 const MAX_IMAGES = 18;         // la capture + jusqu'à 16 versions à comparer, ou une face et ses détails (Analyse complète)
 const MAX_VERSIONS = 16;       // images de référence (adresses) au plus
 const PHOTOS_PAR_UNITE = 5;    // taille d'une lecture simple : la capture et jusqu'à 4 gros plans ; au-delà, une unité de plus par tranche
@@ -77,6 +78,26 @@ async function appel(nom: string, jeton: string, args: Record<string, unknown> =
 async function rpc(nom: string, jeton: string, args: Record<string, unknown> = {}): Promise<any> {
   const r = await appel(nom, jeton, args);
   return r.ok ? r.corps : null;
+}
+
+// Rend une lecture comptée quand Anthropic a refusé la demande (17/12/2026). Le relais le fait avec la clé de service
+// (fournie d'office aux fonctions Supabase), jamais l'appli : ia_rendre n'est ouverte qu'à cette clé, vérifie qu'une
+// lecture de ce prix vient d'être comptée à ce compte et s'arrête à 5 par jour (outils/supabase/credits_rendre.sql).
+// Sans la clé ou sans la fonction dans la base : rien n'est rendu, comme avant.
+async function rendre(jeton: string, cout: number): Promise<boolean> {
+  try {
+    const url = Deno.env.get("SUPABASE_URL")!, service = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "").trim();
+    if (!service) return false;
+    const u = await fetch(`${url}/auth/v1/user`, { headers: { apikey: Deno.env.get("SUPABASE_ANON_KEY") || CLE_PUBLIQUE, Authorization: `Bearer ${jeton}` } });
+    const compte = u.ok ? (await u.json())?.id : null;
+    if (typeof compte !== "string" || !/^[0-9a-f-]{36}$/i.test(compte)) return false;
+    const r = await fetch(`${url}/rest/v1/rpc/ia_rendre`, {
+      method: "POST",
+      headers: { apikey: service, Authorization: `Bearer ${service}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ compte, nb: cout }),
+    });
+    return r.ok && (await r.json()) === true;
+  } catch { return false; }
 }
 
 // Compte une lecture simple avant de l'envoyer. La base reçoit le modèle demandé et la taille de la demande (en unités)
@@ -136,7 +157,12 @@ function nettoyer(d: any): { corps: any; photos: number; versions: number } | nu
   if (!capture || capture.type !== "image" || capture.source.type !== "base64") return null;
   if (texte > MAX_TEXTE || versions > MAX_VERSIONS || photos + versions > MAX_IMAGES) return null;
   const out: any = { model: d.model, max_tokens: Math.min(Math.max(1, Math.floor(Number(d.max_tokens)) || 0), MAX_REPONSE), messages };
-  if (typeof d.system === "string" && d.system.length <= 2000) out.system = d.system;
+  // Consigne de l'appli (questions sur une carte déjà analysée : la consigne porte ses notes et ses défauts). Trop longue,
+  // elle est refusée : la retirer sans rien dire donnait une réponse sans contexte, et la lecture était comptée (17/12/2026).
+  if (typeof d.system === "string" && d.system.length) {
+    if (d.system.length > MAX_CONSIGNE || texte + d.system.length > MAX_TEXTE) return null;
+    out.system = d.system;
+  }
   const eff = d.output_config && d.output_config.effort;
   if (["low", "medium", "high"].includes(eff)) out.output_config = { effort: eff };
   // Format de réponse imposé (JSON garanti) : seulement un schéma JSON court, il ne fait que contraindre la réponse
@@ -195,14 +221,25 @@ Deno.serve(async (req) => {
     if (c.offre === "gratuit") corps.model = "claude-haiku-5-5";
   }
 
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "x-api-key": cleIA, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify(corps),
-  });
-  // Erreur chez Anthropic : seulement un code vers l'appli (jamais le détail, qui pourrait parler du compte)
-  if (!r.ok) { await r.body?.cancel(); return reponse(h, 502, { erreur: "anthropic", statut: r.status }); }
-  const j = await r.json();
+  let r: Response, j: any;
+  try {
+    r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "x-api-key": cleIA, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify(corps),
+    });
+    // Erreur chez Anthropic : seulement un code vers l'appli (jamais le détail, qui pourrait parler du compte).
+    // Anthropic ne facture pas une demande qu'il refuse : la lecture comptée juste avant est rendue (rendre()).
+    if (!r.ok) {
+      await r.body?.cancel();
+      const rendu = !ticket && c && typeof c.cout === "number" ? await rendre(jeton, c.cout) : false;
+      return reponse(h, 502, { erreur: "anthropic", statut: r.status, rendu });
+    }
+    j = await r.json();
+  } catch {
+    // Connexion coupée en route : on ne sait pas si Anthropic a lu (et facturé) la demande, donc rien n'est rendu.
+    return reponse(h, 502, { erreur: "anthropic", statut: 0, rendu: false });
+  }
   // On ne renvoie que la réponse de l'IA, avec le nombre de lectures restantes
   const hh = ticket ? h : { ...h, "X-CallIt-Reste": String(c.reste), "Access-Control-Expose-Headers": "X-CallIt-Reste" };
   return new Response(JSON.stringify({ stop_reason: j.stop_reason, content: (j.content || []).filter((b: any) => b.type === "text").map((b: any) => ({ type: "text", text: b.text })) }), { status: 200, headers: hh });

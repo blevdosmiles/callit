@@ -2514,6 +2514,7 @@
 "Lecture IA": "Lettura IA",
 "Lecture IA de la carte…": "Lettura IA della carta…",
 "Lecture IA si la carte n’est pas reconnue": "Lettura IA se la carta non viene riconosciuta",
+"Lecture arrêtée avant la fin : {0} cartes lues. Vérifie qu’il n’en manque pas.": "Lettura interrotta prima della fine: {0} carte lette. Controlla che non ne manchi nessuna.",
 "Lecture de la carte…": "Lettura della carta…",
 "Lecture de la carte… (quelques secondes la première fois)": "Lettura della carta… (qualche secondo la prima volta)",
 "Lecture de l’annonce…": "Lettura dell’annuncio…",

@@ -2514,6 +2514,7 @@
 "Lecture IA": "KI-Lesung",
 "Lecture IA de la carte…": "KI liest die Karte …",
 "Lecture IA si la carte n’est pas reconnue": "KI-Lesung, wenn die Karte nicht erkannt wird",
+"Lecture arrêtée avant la fin : {0} cartes lues. Vérifie qu’il n’en manque pas.": "Lesen vor dem Ende abgebrochen: {0} Karten gelesen. Prüfe, ob welche fehlen.",
 "Lecture de la carte…": "Karte wird gelesen…",
 "Lecture de la carte… (quelques secondes la première fois)": "Karte wird gelesen… (beim ersten Mal ein paar Sekunden)",
 "Lecture de l’annonce…": "Angebot wird gelesen…",

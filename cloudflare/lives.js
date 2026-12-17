@@ -7,6 +7,7 @@
 // Jamais d'e-mail (règle du projet). Chaque texte part dans la langue du téléphone (table appareils, colonne langue).
 // On coche d'abord la case du live (annonce_envoyee, debut_envoye), on envoie ensuite : deux passages ne doublent rien.
 
+import { lireTout } from './rappels.js';
 const SUPA = 'https://gumeodpxjyjtkihynnsu.supabase.co';
 const entetes = env => ({ apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY });
 const NOM_PLATEFORME = { ebay: 'eBay Live', whatnot: 'Whatnot', tiktok: 'TikTok', autre: '' };
@@ -66,7 +67,7 @@ async function envieux(env, live) {
   const cartes = Array.isArray(live.cartes) ? live.cartes.filter(c => c && typeof c.k === 'string') : [];
   const m = new Map(); if (!cartes.length) return m;
   const parCle = new Map(cartes.map(c => [c.k, c]));
-  const l = await lire(env, `/rest/v1/collection_items?select=user_id,cle:data->>key&kind=eq.wish&deleted=is.false&data->>key=in.(${encodeURIComponent(liste([...parCle.keys()]))})&limit=20000`);
+  const l = await lireTout(env, `/rest/v1/collection_items?select=user_id,cle:data->>key&kind=eq.wish&deleted=is.false&data->>key=in.(${encodeURIComponent(liste([...parCle.keys()]))})&order=user_id,id`);
   for (const r of l) { if (r.user_id === live.user_id || !parCle.has(r.cle)) continue; if (!m.has(r.user_id)) m.set(r.user_id, []); const a = m.get(r.user_id); if (!a.includes(parCle.get(r.cle))) a.push(parCle.get(r.cle)); }
   return m;
 }
@@ -76,8 +77,8 @@ async function pseudoDe(env, uid) {
 // Langue du téléphone de chaque compte (le premier appareil trouvé)
 async function langues(env, comptes) {
   const m = new Map();
-  for (let i = 0; i < comptes.length; i += 200) {
-    const l = await lire(env, `/rest/v1/appareils?select=user_id,langue&user_id=in.(${comptes.slice(i, i + 200).join(',')})`).catch(() => []);
+  for (let i = 0; i < comptes.length; i += 100) {
+    const l = await lireTout(env, `/rest/v1/appareils?select=user_id,langue&user_id=in.(${comptes.slice(i, i + 100).join(',')})&order=user_id`).catch(() => []);
     for (const r of l) if (!m.has(r.user_id)) m.set(r.user_id, r.langue);
   }
   return m;
@@ -124,7 +125,7 @@ export async function verifierLives(env, maintenant = Date.now()) {
     try {
       if (!(await cocher(env, live.id, 'debut_envoye'))) continue;
       const env1 = live.rappel ? await envieux(env, live) : new Map();
-      const demandes = await lire(env, `/rest/v1/lives_rappels?select=user_id&live_id=eq.${live.id}&limit=20000`).catch(() => []);
+      const demandes = await lireTout(env, `/rest/v1/lives_rappels?select=user_id&live_id=eq.${live.id}&order=user_id`).catch(() => []);
       // Ceux qui l'ont demandé : sans type (jamais filtré) ; les autres : type « cartes »
       const dem = new Map(demandes.filter(r => r.user_id !== live.user_id).map(r => [r.user_id, env1.get(r.user_id) || []]));
       for (const u of dem.keys()) env1.delete(u);
