@@ -201,6 +201,9 @@
     const ana = `<button class="btn" data-act="${ok ? 'ctrscanana' : 'ctrcompte'}"><span class="vc-etoile">✦</span> ${F('Lancer l’analyse')}</button>`;
     // La carte scannée : un accès à sa fiche (cote, offres), et le rappel qu'elle est dans la collection quand elle y est
     const cf = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key), dans = cf && typeof collection !== 'undefined' && collection.some(it => it.key === cf.key);
+    // Pas encore dans la collection : l'ajouter d'ici, en un toucher, avec ce centrage (17/12/2026, critique : le parcours
+    // du nouveau venu se terminait sans ce bouton et sa collection restait vide)
+    const ajout = cf && !dans ? `<div class="vc-l"><button class="btn" data-vc="ajout">${F('Ajouter à ma collection')}</button><span class="small">${F('Avec ce centrage.')}</span></div>` : '';
     const fiche = cf ? `<div class="vc-l"><a class="btn" href="#/carte/${encodeURIComponent(cf.key)}">${F('Voir la fiche')}</a><span class="small">${F(dans ? 'Elle est dans ta collection, avec ce centrage.' : 'Sa cote, sa courbe de prix et les offres.')}</span></div>` : '';
     // « À grader ? » ici même (17/12/2026, test avec 6 profils) : le verdict et son gain, sans repasser par un autre écran
     let grader = '', sansEtat = false;
@@ -215,7 +218,7 @@
     <div class="pad stack vc" style="gap:12px">${etapes(2)}
       <div class="vc-deux">${dalle()}
       <div class="stack" style="gap:12px">${grader}
-        <div class="vc-choix"><div class="vc-l"><button class="btn${sansEtat ? '' : ' primary'}" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon centrage')}</button><span class="small">${F('Une image avec tes mesures, prête à envoyer.')}</span></div>
+        <div class="vc-choix">${ajout}<div class="vc-l"><button class="btn${sansEtat ? '' : ' primary'}" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon centrage')}</button><span class="small">${F('Une image avec tes mesures, prête à envoyer.')}</span></div>
         ${sansEtat ? '' : `<div class="vc-l">${ana}<span class="small">${F(ok ? 'Coins, bords, surface et note, puis une page à partager.' : 'Coins, bords, surface et note · compte gratuit.')}</span></div>`}
         </div>
         ${ctrCaseGraders()}${fiche ? `<div class="vc-choix">${fiche}</div>` : ''}${ctrComment()}</div></div>
@@ -285,6 +288,7 @@
     if (a === 'fin') { VC.fin = !VC.fin; render(); const r = VC.fin && app.querySelector('.vc-fin'); if (r && r.scrollIntoView) r.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     else if (a === 'lock') { VC.lock = !VC.lock; try { localStorage.setItem('callit-ctr-fige', VC.lock ? '1' : '0'); } catch (e) {} render(); }
     else if (a === 'type') { VC.type = true; render(); }
+    else if (a === 'ajout') { if (CTR.key && typeof quickAdd === 'function') { quickAdd(CTR.key); if (typeof ctrGarde === 'function') ctrGarde(); render(); } }
     else if (a === 'modif') { const f = b.dataset.v; ctrFace(f); CTR.okd.delete(CTR.img); render(); window.scrollTo(0, 0); }
   });
   // Nouvelle carte : réglage fin et type refermés

@@ -1254,6 +1254,8 @@ function openFaceSheet() {
 function tabs(cur) {
   // Barre du bas (05/12/2026, parcours repensé) : « Profil » remplace « Réglages » ; les Réglages s'ouvrent depuis la roue de Mon profil
   if (cur === 'reglages' || cur === 'salles/u' || cur === 'moi') cur = 'salles/moi';
+  // « Accueil » n'est allumé que sur l'accueil (17/12/2026, critique) : il le restait sur la fiche, le Scanner, les Sorties…
+  if (cur === '' && !/^#?\/?(\?.*)?$/.test(location.hash)) cur = null;
   const t = [['', 'Accueil', 'home'], ['recherche', 'Recherche', 'search'], ['salles', 'Social', 'social'], ['collection', G() || J() ? 'Collection' : 'Portefeuille', 'coll'], ['salles/moi', 'Profil', 'user']];
   return `<div class="tabs"><nav aria-label="Navigation"><a class="brand" href="#/" aria-label="CallIt!, accueil">${logo(26)}</a>${t.map(([h, l, i]) => `<a href="#/${h}" ${cur === h ? 'aria-current="page"' : ''}>${icon(i, 22)}<span>${l}</span></a>`).join('')}<span class="tabs-end">${faceSwitch()}<button class="iconbtn" data-act="vymenu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></span></nav></div>`;
 }
@@ -7543,9 +7545,32 @@ function openCondSheet() {
   b.addEventListener('pointerup', fin); b.addEventListener('pointercancel', fin);
   // Après un déplacement, le toucher n'ouvre pas la fenêtre
   b.addEventListener('click', e => { if (bouge) { bouge = false; e.preventDefault(); e.stopPropagation(); } }, true);
-  const pose = () => { if (!document.body.contains(b)) document.body.appendChild(b); maj(); };
+  // Elle ne reste pas posée sur un bouton (17/12/2026, critique : « Démarrer » du Live, « Me connecter » du Quiz, listes des
+  // Réglages) : quand l'écran s'arrête de bouger, si elle recouvre un bouton ou un champ, elle se décale seule au plus près
+  // (vers le haut d'abord). Sa place choisie n'est pas changée : elle y revient dès que la voie est libre.
+  const GENE = 'button, select, input, textarea, a.btn, [role="button"], summary';
+  let dy = 0, tEv = 0;
+  function gene(r, y) {
+    for (const [px, py] of [[.5, .5], [.15, .15], [.85, .15], [.15, .85], [.85, .85]]) {
+      const l = document.elementsFromPoint(r.left + r.width * px, r.top + y + r.height * py);
+      for (const e of l) { if (e === b || b.contains(e)) continue; if (e.closest && e.closest(GENE) && !e.closest('.tabs, .fb-fab')) return true; break; }
+    }
+    return false;
+  }
+  function eviter() {
+    if (b.hidden || d || !b.isConnected || document.querySelector('dialog[open]')) return;
+    const r = { left: b.offsetLeft, top: b.offsetTop, width: b.offsetWidth, height: b.offsetHeight }; // sa place, sans le décalage en cours
+    let y = 0;
+    if (gene(r, 0)) { const pas = r.height + 10, haut = marge() + 56, barre = document.querySelector('nav.tabs, .tabs'), tb = barre && barre.getBoundingClientRect(), bas = (tb && tb.height && tb.top > innerHeight / 2 ? tb.top : innerHeight) - r.height - marge(); y = [-1, 1, -2, 2, -3, 3, -4, 4].map(k => k * pas).find(v => r.top + v >= haut && r.top + v <= bas && !gene(r, v)) || 0; }
+    if (y !== dy) { dy = y; b.style.translate = y ? `0 ${y}px` : ''; }
+  }
+  const plusTard = ms => { clearTimeout(tEv); tEv = setTimeout(eviter, ms); };
+  const pose = () => { if (!document.body.contains(b)) document.body.appendChild(b); maj(); plusTard(600); };
   if (document.body) pose(); else document.addEventListener('DOMContentLoaded', pose);
-  window.addEventListener('hashchange', maj); window.addEventListener('resize', placer);
+  window.addEventListener('hashchange', () => { maj(); plusTard(600); }); window.addEventListener('resize', () => { placer(); plusTard(200); });
+  window.addEventListener('scroll', () => plusTard(180), { passive: true });
+  b.addEventListener('pointerup', () => plusTard(300));
+  if (typeof MutationObserver === 'function') document.addEventListener('DOMContentLoaded', () => { const m = document.querySelector('main') || document.body; let t2 = 0; new MutationObserver(() => { if (!t2) t2 = setTimeout(() => { t2 = 0; eviter(); }, 400); }).observe(m, { childList: true, subtree: true }); });
 })();
 /* Signaler un bug ou proposer une amélioration : un texte et une capture, envoyés à l'équipe (table « retours » en écriture seule) */
 function shrinkShot(file) {
