@@ -427,6 +427,8 @@ async function uneAnnonce(request, env, url, ctx, tropDEnvois) {
     prix: p && p.value ? +p.value : null, devise: p && p.currency || null, enchere,
     fin: it.itemEndDate || null,
     photos, url: it.itemWebUrl || null, lu: new Date().toISOString(),
+    // Avis du vendeur, pour « Points à vérifier » (17/12/2026) : ici 0 avis est gardé (vendeur tout neuf), contrairement aux listes
+    vendeurAvis: it.seller && it.seller.feedbackScore != null ? { n: +it.seller.feedbackScore || 0, pc: +it.seller.feedbackPercentage || 0 } : null,
   }, 200, 'public, max-age=3600');
   ctx.waitUntil(cache.put(cle, rep.clone()));
   return rep;

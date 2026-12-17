@@ -301,7 +301,7 @@
     const bLo = br ? prixUser(br.min, m.devise) : null, bHi = br ? prixUser(br.med, m.devise) : null;
     const S = Math.max(cote * 1.6, mx * 1.15, p ? p * 1.15 : 0, bHi ? bHi * 1.05 : 0), pos = v => Math.max(0, Math.min(100, v / S * 100)).toFixed(1) + '%';
     const r = p ? p / cote : null, ench = chk.a && chk.a !== 'wait' && chk.a.enchere;
-    const cls = r == null ? '' : r <= pctMax() / 100 ? 'gain' : r <= 1.05 ? '' : 'loss';
+    const cls = r == null ? '' : prixSuspect(r, cote) ? 'mid' : r <= pctMax() / 100 ? 'gain' : r <= 1.05 ? '' : 'loss';
     const tag = r == null ? '' : r < 0.95 ? F('{0} % sous la cote', Math.round((1 - r) * 100)) : r <= 1.05 ? F('Proche de la cote') : F('{0} % au-dessus de la cote', Math.round((r - 1) * 100));
     const phr = r == null ? F('Tape le prix de l’annonce pour le situer') : [r <= pctMax() / 100 ? F('Sous ton maximum.') : F('Au-dessus de ton maximum.'), ench ? F('Le prix d’une enchère peut encore monter.') : '', ref.gr ? F('La cote est celle de la carte non gradée.') : ''].filter(Boolean).join(' ');
     const v = n => money(n >= 10 ? Math.round(n) : Math.round(n * 10) / 10, userCur(), n >= 10 ? 0 : 2);
@@ -314,6 +314,25 @@
       <div class="av-labels"><span class="av-lab${mxG ? ' right' : ''}" style="${mxG ? `right:calc(100% - ${pos(mx)})` : `left:${pos(mx)}`}">${F('ton max')} <b>${v(mx)}</b></span><span class="av-lab${mxG ? '' : ' right'}" style="${mxG ? `left:${pos(cote)}` : `right:calc(100% - ${pos(cote)})`}">${F('cote')} <b>${eurC(est.mid)}</b></span></div>
       ${br ? `<div class="av-band-lab small"><span class="av-band-sw"></span>${F('prix demandés sur eBay : {0} à {1}', v(bLo), v(bHi))}</div>` : ''}</div>
       <p class="av-verdict">${tag ? `<span class="av-tag ${cls}">${tag}</span>` : ''}<span class="small">${phr}</span></p>`;
+  }
+  /* Points à vérifier de l'annonce (17/12/2026, contrefaçons, inspiré du « fake spotter » de card-skill) : seulement des faits
+     lus dans l'annonce, rien n'est affiché s'il n'y en a aucun. Jamais « fausse » : on dit quoi demander au vendeur. */
+  // Prix à moins de 40 % de la cote, pour une carte d'au moins 20 € (une enchère peut encore monter : pas de signal)
+  const prixSuspect = (r, cote) => r != null && r < 0.4 && cote >= toUser(20) && !(chk.a && chk.a !== 'wait' && chk.a.enchere);
+  // Mots des copies dans le titre (le mot trouvé est montré tel quel)
+  const MOTS_COPIE = /(?:^|[^\p{L}])(proxy|proxies|replica|r[ée]plique|replika|custom|orica|fan[ -]?made|fan[ -]?art|fake|non[ -]officiel(?:le)?|unofficial|non ufficiale|inoffiziell|copie|copy card)(?=$|[^\p{L}])/iu;
+  function signaux(ref) {
+    const c = cardOf(ref && ref.card), est = c && API() && API().estimer(c, { cond: ref.cc || 'NM', lang: ref.cl || null });
+    const cote = est && est.mid ? toUser(est.mid) : null, p = parseNum(chk.price), r = p && cote ? p / cote : null, L = [];
+    if (prixSuspect(r, cote)) L.push([F('Prix très bas'), F('Une vraie se vend rarement à {0} % de sa cote.', Math.max(1, Math.round(r * 100)))]);
+    const m = MOTS_COPIE.exec(chk.title || ''); if (m) L.push([F('« {0} » dans le titre', m[1].toLowerCase()), F('Mot utilisé pour les copies.')]);
+    const v = chk.a && chk.a !== 'wait' && chk.a.vendeurAvis;
+    if (v && v.n < 10) L.push([v.n ? F('Vendeur avec {0} avis', v.n) : F('Vendeur sans avis'), '']);
+    else if (v && v.pc && v.pc < 97) L.push([F('{0} % d’avis positifs', String(Math.round(v.pc * 10) / 10).replace('.', ',')), '']);
+    if (!L.length) return '';
+    return `<div class="av-flags"><div class="av-flags-h"><span class="av-pill mid">${L.length > 1 ? F('{0} points à vérifier', L.length) : F('1 point à vérifier')}</span>${PKM ? `<a href="${guideHref('fausse-carte')}">${F('Comment vérifier')} ›</a>` : ''}</div>
+      ${L.map(([t, d]) => `<div class="av-flag"><b>${esc(t)}</b>${d ? `<span class="small">${esc(d)}</span>` : ''}</div>`).join('')}
+      <div class="small av-flags-f">${F('Demande au vendeur une photo du dos et de la tranche.')}</div></div>`;
   }
   function tendance() {
     const v = (chk.h || []).map((x, i) => [i, x]).filter(p => p[1] != null && p[1] > 0); if (v.length < 5) return '';
@@ -378,7 +397,7 @@
         ${ref.odd && ref.card === alts[0] ? `<div class="small en-warn">${F('Le nom du titre ne correspond pas au numéro : vérifie la carte ci-dessous.')}</div>` : ''}
         ${blocCentrage(c, ref)}
         <div class="av-prixrow">${live}<label class="av-prix"><span class="small">${F(a && a.enchere ? 'Prix actuel' : 'Prix')}</span><input name="chkprice" inputmode="decimal" placeholder="${F('à taper')}" value="${esc(chk.price)}" aria-label="${F('Prix de l’annonce')}"><span class="av-cur">${esc(money(0, userCur(), 0).replace(/[\d\s\u00a0\u202f.,-]/g, ''))}</span></label></div>
-        <div data-en-verdict>${gauge(ref)}</div>
+        <div data-en-verdict>${gauge(ref)}${signaux(ref)}</div>
         <div class="av-cote"><span>${F('Cote')} ${logo(15)} <b class="num">${cote ? eurC(cote) : '—'}</b>${est && est.kind === 'estim' && lg ? ` <span class="small">${F('en {0}', tr((LANG[lg] || { name: lg }).name).toLowerCase())}</span>` : ''}</span>${tendance()}</div>
         ${link ? `<div class="av-act"><a class="btn primary" href="${esc(link.url)}" target="_blank" rel="noopener${link.partner ? ' sponsored' : ''}" data-en-go="1">${F('Voir l’annonce sur eBay')}</a><span class="small">${esc(linkTag(link))}</span></div>` : ''}
       </div>
@@ -496,7 +515,7 @@
   });
   document.addEventListener('input', ev => {
     const el = ev.target; if (!isCheck() || !el || el.name !== 'chkprice') return;
-    chk.price = el.value; chk.pAuto = false; const v = app.querySelector('[data-en-verdict]'); if (v) v.innerHTML = gauge(chk.ref);
+    chk.price = el.value; chk.pAuto = false; const v = app.querySelector('[data-en-verdict]'); if (v) v.innerHTML = gauge(chk.ref) + signaux(chk.ref);
     const c = chk.ref && cardOf(chk.ref.card); if (c) retenir(c, chk.ref);
   });
   function verifier(texte) {

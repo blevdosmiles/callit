@@ -1923,3 +1923,12 @@ html.premiere #app > .loading .sub { display: none; }
 .ctr-act-t .small { color: var(--muted); }
 .ctr-act-f { color: var(--muted); flex: none; }
 .ctr-act .ctr-avn { margin-left: 6px; }
+/* Vérifier l'authenticité dans l'Analyse (17/12/2026) : pastille seulement sur un fait sûr, fenêtre de 3 contrôles */
+.au-pill { display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: #b45309; background: color-mix(in srgb, #d97706 14%, transparent); white-space: nowrap; vertical-align: 1px; }
+:root[data-theme="dark"] .au-pill { color: #f5a524; }
+.au-sig { padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, #d97706 10%, transparent); font-size: 14px; display: flex; flex-direction: column; gap: 2px; }
+.au-l { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.au-l li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.au-l li:first-child { border-top: 0; padding-top: 0; }
+.au-f { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.au-f a { font-size: var(--t-s); color: var(--gain); font-weight: 600; white-space: nowrap; }
