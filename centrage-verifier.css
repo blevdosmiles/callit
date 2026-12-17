@@ -150,7 +150,8 @@
 @media (max-width: 380px) { .vc-haut .vc-m { gap: 8px; } .vc-haut .vc-r { padding: 0 7px; gap: 3px; } .vc-haut .vc-r b { font-size: 18px; } .vc-mm { font-size: 11.5px; } .vc-mm i { margin-left: 1px; } }
 .vc-duo-mm:first-child .vc-mm { align-items: flex-end; }
 .vc-haut .vc-m { align-items: center; }
-@media (max-width: 380px) { .vc-haut .vc-notes span { padding: 0 6px; font-size: 13px; } .vc-haut .vc-notes { gap: 3px; flex-wrap: nowrap; } }
+/* 5 pastilles depuis TAG (17/12/2026) : une seule ligne jusqu'aux téléphones de 430 px */
+@media (max-width: 440px) { .vc-haut .vc-notes span { padding: 0 6px; font-size: 13px; gap: 4px; } .vc-haut .vc-notes { gap: 3px; flex-wrap: nowrap; } }
 /* 11/12/2026 (Jérémie) : chiffres des ratios en blanc sur la couleur ; Black Label possible = case noire, ✓ et texte blanc */
 .vc-haut .vc-r { color: #fff; background: hsl(var(--h) 55% 36%); }
 :root[data-theme="dark"] .vc-haut .vc-r { color: #fff; background: hsl(var(--h) 50% 30%); }
@@ -171,6 +172,7 @@
   .vc-deux .vc-live { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
   .vc-deux > .stack:last-child > * { grid-column: 2; }
 }
+@media (max-width: 380px) { .vc-haut .vc-notes span { padding: 0 5px; font-size: 12px; gap: 3px; } .vc-haut .vc-notes { gap: 2px; } }
 
 /* Résultat sur ordinateur (17/12/2026) : la carte de gauche court sur toute la hauteur, la colonne de droite reste serrée en haut */
 @media (min-width: 900px) { .vc-deux > .vd { grid-column: 1; grid-row: 1 / span 9; } }
