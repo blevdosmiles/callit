@@ -910,6 +910,8 @@
   function mount() {
     root = document.createElement('div');
     app.innerHTML = ''; app.appendChild(root);
+    // Sur ordinateur, la barre du haut reste là comme sur les autres écrans (17/12/2026, test avec 6 profils)
+    if (typeof tabs === 'function') app.insertAdjacentHTML('beforeend', `<div class="barre-ordi">${tabs('')}</div>`);
     draw();
   }
   function draw() {
