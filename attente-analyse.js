@@ -459,7 +459,7 @@ void main(){
     const st = el.querySelector('.aa-stage'); teintes(st); nebPicker(st);
     st.addEventListener('pointerdown', e => { me.drag = { x: e.clientX, y: e.clientY, a: me.ang, t: me.tilt, m: 0 }; me.to = null; st.setPointerCapture(e.pointerId); e.preventDefault(); });
     st.addEventListener('pointermove', e => { const d = me.drag; if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.m = Math.max(d.m, Math.abs(dx), Math.abs(dy)); me.ang = d.a + dx * .6; me.tilt = Math.max(-25, Math.min(25, d.t - dy * .25)); });
-    const up = () => { const d = me.drag; if (!d) return; me.drag = null; if (window.CallItLoupe && CallItLoupe.vient()) { me.to = Math.round((me.ang + 16) / 180) * 180 - 16; me.tiltTo = 4; return; } /* on vient de zoomer (loupe-carte.js) : pas de retournement */ const next = d.m < 6 ? me.ang + 180 : me.ang; me.to = Math.round((next + 16) / 180) * 180 - 16; me.tiltTo = 4; };
+    const up = () => { const d = me.drag; if (!d) return; me.drag = null; if (window.CallItLoupe && CallItLoupe.vient()) { me.to = Math.round((me.ang + 16) / 180) * 180 - 16; me.tiltTo = 4; return; } /* on vient de zoomer (loupe-carte.js) : pas de retournement */ const next = d.m < 6 ? me.ang + 180 : me.ang, plat = el.querySelector('.aa-cw').classList.contains('dcar-plat'); /* défauts montrés (defauts.js) : la carte retombe à plat, de face */ me.to = plat ? Math.round(next / 180) * 180 : Math.round((next + 16) / 180) * 180 - 16; me.tiltTo = plat ? 0 : 4; };
     st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
     // Loupe ouverte (appui long, 13/12/2026) : la carte se met à plat, de face, le temps du zoom
     st.addEventListener('callit:loupe', e => { if (!e.detail.on) return; me.to = Math.round(me.ang / 180) * 180; me.tiltTo = 0; });
@@ -471,8 +471,8 @@ void main(){
     const alive = () => { if (V !== me) return false; if (!el.isConnected) { me.sleep = true; return false; } return true; };
     const loop = now => {
       if (!alive()) return; const dt = Math.min(.1, (now - last) / 1000); last = now;
-      if (me.to != null) { const k = calm() ? 1 : Math.min(1, dt * 7); me.ang += (me.to - me.ang) * k; me.tilt += ((me.tiltTo || 4) - me.tilt) * k; if (Math.abs(me.to - me.ang) < .3) { me.ang = me.to; me.to = null; vitRake(me); } }
-      const sw = me.drag || me.to != null || calm() || card.parentNode.classList.contains('lz-on') ? 0 : Math.sin(now / 1400) * 5, A = me.ang + sw, rad = A * Math.PI / 180;
+      if (me.to != null) { const k = calm() ? 1 : Math.min(1, dt * 7); me.ang += (me.to - me.ang) * k; me.tilt += ((me.tiltTo ?? 4) - me.tilt) * k; if (Math.abs(me.to - me.ang) < .3) { me.ang = me.to; me.to = null; vitRake(me); } }
+      const sw = me.drag || me.to != null || calm() || card.parentNode.classList.contains('lz-on') || card.parentNode.classList.contains('dcar-plat') ? 0 : Math.sin(now / 1400) * 5, A = me.ang + sw, rad = A * Math.PI / 180;
       card.style.transform = `rotateX(${me.tilt}deg) rotateY(${A}deg)`;
       el.querySelectorAll('.aa-spec').forEach(s => { s.style.backgroundPosition = `${50 + Math.sin(rad) * 60}% 0`; });
       shadow.style.transform = `scaleX(${.35 + .65 * Math.abs(Math.cos(rad))})`;

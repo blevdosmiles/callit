@@ -161,6 +161,18 @@
     r.n = r.retires + r.confirmes + r.ajoutes; return r;
   }
 
+  // Tous les défauts, recto puis verso : zones de l'analyse puis ajouts, numérotés à la suite (mêmes numéros dans
+  // « Vérifier les défauts » et sur la carte de l'analyse)
+  function tous(fx) {
+    const out = []; let n = 0;
+    fx.forEach(({ j, face: f, img }) => {
+      const c = lire(img);
+      (Array.isArray(j.zones) ? j.zones : []).forEach((z, i) => { if (z && CRIT[z.critere] && isFinite(+z.x) && isFinite(+z.y)) { const e = c.z[i] || null, mv = e && e.mv; out.push({ n: ++n, f, img, j, i, k: z.critere, x: mv ? mv.x : +z.x, y: mv ? mv.y : +z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), e }); } });
+      c.add.forEach((a, ai) => out.push({ n: ++n, f, img, j, ai, k: a.k, x: a.x, y: a.y, t: 6, e: { v: 'add', tag: a.tag, autre: a.autre } }));
+    });
+    return out;
+  }
+
   // ---------- Écran « Défauts repérés » ----------
   const Fx = (k, ...a) => typeof F === 'function' ? F(k, ...a) : k;
   const ou = (x, y, b) => { // position lisible dans la carte : « en haut à gauche »…
@@ -180,20 +192,12 @@
      « Sur ta carte, c'est un vrai défaut ? » (Oui / Non / passer), puis ce que c'était (facultatif), et un bilan à la fin
      avec « J'ai vu un défaut oublié ». Sur son propre écran, plus de « Corrigée par toi » : ses corrections se voient dans le
      bilan (et l'image partagée / le lien court les disent toujours aux autres). */
-  function ouvrir(faceVoulue) {
+  function ouvrir(faceVoulue, nVoulu) {
     const fx = typeof ctrIaFaces === 'function' ? ctrIaFaces(true) : []; if (!fx.length) return false;
     const Ls = facesL(), tailles = {};
     let mode = 'q', cur = null, face = fx.some(x => x.face === faceVoulue) ? faceVoulue : fx[0].face, s = null, point = null, avant = null;
     const d = document.createElement('dialog'); d.className = 'ctr-dv dv2';
-    const items = () => { // tous les défauts, recto puis verso : zones de l'analyse puis ajouts, numérotés à la suite
-      const out = []; let n = 0;
-      fx.forEach(({ j, face: f, img }) => {
-        const c = lire(img);
-        (Array.isArray(j.zones) ? j.zones : []).forEach((z, i) => { if (z && CRIT[z.critere] && isFinite(+z.x) && isFinite(+z.y)) { const e = c.z[i] || null, mv = e && e.mv; out.push({ n: ++n, f, img, j, i, k: z.critere, x: mv ? mv.x : +z.x, y: mv ? mv.y : +z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), e }); } });
-        c.add.forEach((a, ai) => out.push({ n: ++n, f, img, j, ai, k: a.k, x: a.x, y: a.y, t: 6, e: { v: 'add', tag: a.tag, autre: a.autre } }));
-      });
-      return out;
-    };
+    const items = () => tous(fx);
     const aVoir = () => items().filter(it => it.ai == null);
     const nomUn = (e, t) => t === 'autre' ? S2(e.autre) || Fx('Autre') : Fx(e.v === 'no' ? PASK[t] : (DEFK[t] || [])[1] || '');
     const nomTag = e => !e || !e.tag ? '' : e.v === 'no' ? nomUn(e, e.tag) : e.tag === 'ia' && !tagsDe(e).length ? Fx('comme l’analyse') : tagsDe(e).map(t => nomUn(e, t)).filter(Boolean).join(', ');
@@ -339,7 +343,7 @@
     });
     d.addEventListener('input', e => { if (e.target.dataset.dv === 'autre' && s) s.autre = e.target.value; });
     document.body.appendChild(d); d.addEventListener('close', () => d.remove());
-    va(premier()); d.showModal();
+    va((nVoulu && items().find(it => it.n === +nVoulu)) || premier()); d.showModal();
     return true;
   }
 
@@ -395,5 +399,86 @@
       c.add.forEach(a => { if (CRIT[a.k]) out.push({ k: a.k, v: 'add', tag: a.tag || '' }); }); });
     return out.slice(0, 12);
   }
+
+  // ---------- Défauts sur la carte de l'analyse (18/12/2026, maquette v4 validée par Jérémie : « faudrait pouvoir
+  // activer / désactiver la vision des défauts pour zoomer directement dessus ») ----------
+  // Le bouton « Défauts » pose sur la carte les cercles numérotés (mêmes numéros que « Vérifier les défauts »), un 2e appui
+  // les enlève. Ordinateur : un cercle ouvre la loupe ronde (même loupe que l'appui long, loupe-carte.js) sur ce défaut,
+  // nourrie de la photo de l'analyse. Téléphone : un cercle ouvre « Vérifier les défauts » sur ce défaut.
+  // Rien n'est ajouté autour de la carte ; les défauts retirés par le propriétaire ne sont pas montrés.
+  let vus = false, lz = null;
+  const OEIL = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const reperes = () => tous(typeof ctrIaFaces === 'function' ? ctrIaFaces(true) : []).filter(it => !(it.e && it.e.v === 'no'));
+  const bouton = () => `<button type="button" class="dcar-t" data-dc="vus" aria-pressed="${vus}">${OEIL}${esc(Fx('Défauts'))}</button>`;
+  const pin = (it, st) => `<button type="button" class="dcar-p" data-dc="n" data-n="${it.n}" data-f="${it.f}" style="${st}" aria-label="${esc(Fx('Défaut n° {0}', it.n))}">${it.n}</button>`;
+  // deux repères presque l'un sur l'autre sont écartés juste assez pour lire leurs numéros (positions en px)
+  const ecarte = (pts, d0) => { pts.forEach((p, i) => { for (const q of pts.slice(0, i)) { const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy); if (d < d0) { if (d) { p.x += dx / d * (d0 - d); p.y += dy / d * (d0 - d); } else p.y += d0; } } }); return pts; };
+  const enCarte = (v, a, b) => b - a > 1 ? (v - a) / (b - a) * 100 : v;
+  // Téléphone : la petite carte (photo en « cover » dans un cadre 63/88) ; les cercles se posent une fois l'image chargée
+  function hero(c) {
+    const im = c.querySelector('img'), btn = c.querySelector('.ctr-hero-img'), img = CTR.img, its = reperes().filter(it => it.img === img);
+    if (!im || !btn || !its.length) return;
+    c.classList.toggle('dcar-on', vus); c.insertAdjacentHTML('beforeend', bouton());
+    const pose = () => { if (!im.naturalWidth || !c.isConnected) return; btn.querySelectorAll('.dcar-p').forEach(e => e.remove());
+      const w = im.clientWidth, h = im.clientHeight, k = Math.max(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * k, dh = im.naturalHeight * k;
+      const pts = ecarte(its.map(it => ({ it, x: (w - dw) / 2 + it.x / 100 * dw, y: (h - dh) / 2 + it.y / 100 * dh })), 19);
+      btn.insertAdjacentHTML('beforeend', pts.map(p => pin(p.it, `left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px`)).join('')); };
+    if (im.complete) pose(); else im.addEventListener('load', pose, { once: true });
+  }
+  // Ordinateur : la carte qui tourne (vitrine de attente-analyse.js). Les cercles sont posés à plat par-dessus la carte (dans
+  // la carte en 3D, la face cachée attrapait les clics) : la carte se met à plat, de face, et les cercles de la face visible
+  // suivent son rectangle ; ils s'effacent le temps d'un retournement.
+  function vitrine(host) {
+    host.querySelectorAll('.dcar-ov, .dcar-t').forEach(e => e.remove());
+    const faces = typeof ctrFacesVues === 'function' ? ctrFacesVues() : {}, its = reperes(), cw = host.querySelector('.aa-cw'); if (!its.length || !cw) return;
+    const W = 172, H = 240, ov = document.createElement('div'); ov.className = 'dcar-ov';
+    for (const f of ['recto', 'verso']) { const d = faces[f], L = d && Array.isArray(d.L) && d.L.length === 8 ? d.L : null, here = d ? its.filter(it => it.img === d.img) : []; if (!here.length) continue;
+      const pts = ecarte(here.map(it => ({ it, x: (L ? enCarte(it.x, L[0], L[3]) : it.x) / 100 * W, y: (L ? enCarte(it.y, L[4], L[7]) : it.y) / 100 * H })), 15);
+      ov.insertAdjacentHTML('beforeend', `<div class="dcar-l" data-f="${f}">${pts.map(p => pin(p.it, `left:${(p.x / W * 100).toFixed(2)}%;top:${(p.y / H * 100).toFixed(2)}%`)).join('')}</div>`); }
+    host.appendChild(ov); host.insertAdjacentHTML('beforeend', bouton()); montre(host);
+    const card = cw.querySelector('.aa-card');
+    const suit = () => { if (!ov.isConnected) return; requestAnimationFrame(suit); if (!vus) return;
+      const r = cw.getBoundingClientRect(), h = host.getBoundingClientRect(), m = (getComputedStyle(card).transform.match(/matrix3d\(([^)]+)\)/) || [])[1], c = m ? +m.split(',')[0] : 1;
+      Object.assign(ov.style, { left: (r.left - h.left) + 'px', top: (r.top - h.top) + 'px', width: r.width + 'px', height: r.height + 'px' });
+      ov.dataset.f = Math.abs(c) < .985 ? '' : c > 0 ? 'recto' : 'verso'; };
+    suit();
+  }
+  function montre(host) {
+    host.classList.toggle('dcar-on', vus); const cw = host.querySelector('.aa-cw'); if (!cw) return;
+    cw.classList.toggle('dcar-plat', vus); if (vus) cw.dispatchEvent(new CustomEvent('callit:loupe', { bubbles: true, detail: { on: true } })); // la carte se met à plat, de face
+  }
+  // La loupe ronde sur un défaut (ordinateur) : la photo de l'analyse, grossie 3 fois autour du repère, à côté du cercle
+  function loupe(b) {
+    const n = +b.dataset.n, it = reperes().find(x => x.n === n), face = b.closest('.dcar-ov'), host = b.closest('.ctr-vit');
+    if (lz && lz.n === n) { finLoupe(); return; } finLoupe(); if (!it || !face || !host) return;
+    const L = ((typeof ctrFacesVues === 'function' ? ctrFacesVues() : {})[it.f] || {}).L, ok = Array.isArray(L) && L.length === 8 && L[3] - L[0] > 1 && L[7] - L[4] > 1;
+    const el = document.createElement('div'); el.className = 'lz-lens dcar-lz'; el.setAttribute('aria-hidden', 'true');
+    el.style.backgroundImage = `url("${String(typeof ctrSrc === 'function' ? ctrSrc(it.img) : it.img).replace(/"/g, '%22')}")`;
+    document.body.appendChild(el); b.classList.add('on'); lz = { n, el, b };
+    const Z = 3, suit = () => { if (!lz || lz.el !== el) return; if (!b.isConnected) { finLoupe(); return; }
+      const r = face.getBoundingClientRect(), p = b.getBoundingClientRect(), D = el.offsetWidth, x = p.left + p.width / 2, y = p.top + p.height / 2;
+      const pw = ok ? r.width / ((L[3] - L[0]) / 100) : r.width, ph = ok ? r.height / ((L[7] - L[4]) / 100) : r.height;
+      el.style.backgroundSize = `${pw * Z}px ${ph * Z}px`; el.style.backgroundPosition = `${D / 2 - it.x / 100 * pw * Z}px ${D / 2 - it.y / 100 * ph * Z}px`;
+      el.style.left = Math.max(4, Math.min(innerWidth - D - 4, x + 24)) + 'px'; el.style.top = Math.max(8, Math.min(innerHeight - D - 8, y - D / 2)) + 'px';
+      lz.raf = requestAnimationFrame(suit); };
+    suit();
+  }
+  function finLoupe() { if (!lz) return; cancelAnimationFrame(lz.raf); lz.el.remove(); lz.b.classList.remove('on'); lz = null; }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-dc]');
+    if (!b) { if (lz && !(e.target.closest && e.target.closest('.dcar-lz'))) finLoupe(); return; }
+    e.preventDefault(); e.stopPropagation();
+    if (b.dataset.dc === 'vus') { vus = !vus; if (!vus) finLoupe(); document.querySelectorAll('.dcar-t').forEach(t => t.setAttribute('aria-pressed', String(vus)));
+      document.querySelectorAll('.ctr-hero-c').forEach(c => c.classList.toggle('dcar-on', vus)); document.querySelectorAll('.ctr-vit').forEach(montre); return; }
+    if (b.closest('.ctr-vit')) loupe(b); else ouvrir(b.dataset.f, b.dataset.n);
+  }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && lz) finLoupe(); });
+  // La vitrine arrive après le rendu (app.js) : les cercles et le bouton se posent dès que la carte est là
+  new MutationObserver(() => {
+    document.querySelectorAll('.ctr-hero-c:not([data-dc])').forEach(c => { c.dataset.dc = '1'; hero(c); });
+    document.querySelectorAll('.ctr-vit:not([data-dc])').forEach(h => { if (h.querySelector('.aa-cw')) { h.dataset.dc = '1'; vitrine(h); } });
+    if (lz && !lz.b.isConnected) finLoupe();
+  }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
+
   window.CallItDefauts = { corrige, resume, liste, ouvrir, ligne, ajouterVisiteur, _capOf: capOf };
 })();
