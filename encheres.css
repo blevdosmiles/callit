@@ -177,3 +177,7 @@
 .av-wise-act { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
 @media (max-width: 480px) { .av-verdict .av-trend svg { width: 40px; } }
 .av-verdict .av-trend { white-space: nowrap; }
+/* 18/12/2026 (Jérémie) : la courbe de la cote au-dessus de la règle, à droite ; le prix de l'annonce se pose en dessous */
+.av-ruler-wrap.avec-tr { padding-top: 10px; }
+.av-tr-row { display: flex; justify-content: flex-end; margin-bottom: 50px; }
+.av-ruler-wrap.sans.avec-tr .av-tr-row { margin-bottom: 8px; }

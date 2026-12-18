@@ -306,14 +306,15 @@
     const phr = r == null ? F('Tape le prix de l’annonce pour le situer') : [ench ? F('Le prix d’une enchère peut encore monter.') : '', ref.gr ? F('La cote est celle de la carte non gradée.') : '', est.kind === 'estim' && ref.cl && LANG[ref.cl] ? F('Cote estimée en {0}.', tr(LANG[ref.cl].name).toLowerCase()) : ''].filter(Boolean).join(' ');
     const v = n => money(n >= 10 ? Math.round(n) : Math.round(n * 10) / 10, userCur(), n >= 10 ? 0 : 2);
     const mxG = mx <= cote, photo = chk.a && chk.a !== 'wait' && chk.a.photos && chk.a.photos[0];
-    return `<div class="av-ruler-wrap${p ? '' : ' sans'}"><div class="av-ruler" aria-hidden="true">
+    const tr = tendance();
+    return `<div class="av-ruler-wrap${p ? '' : ' sans'}${tr ? ' avec-tr' : ''}">${tr ? `<div class="av-tr-row">${tr}</div>` : ''}<div class="av-ruler" aria-hidden="true">
         ${br ? `<span class="av-band" style="left:${pos(bLo)};width:calc(${pos(bHi)} - ${pos(bLo)})"></span>` : ''}
         <span class="av-ok" style="width:${pos(mx)}"></span><span class="av-tick" style="left:${pos(mx)}"></span><span class="av-tick strong" style="left:${pos(cote)}"></span>
         ${p ? `<span class="av-pin ${cls}" style="--x:${pos(p)}">${photo ? `<span class="av-pin-card"><img src="${esc(ANN().petite(photo))}" alt=""></span>` : '<span class="av-pin-dot"></span>'}<b>${v(p)}</b></span>` : ''}
       </div>
-      <div class="av-labels"><span class="av-lab${mxG ? ' right' : ''}" style="${mxG ? (parseFloat(pos(mx)) < 28 ? 'left:0;padding:0' : `right:calc(100% - ${pos(mx)})`) : `left:${pos(mx)}`}">${F('ton max')} <b>${v(mx)}</b></span><span class="av-lab${mxG ? '' : ' right'}" style="${mxG ? `left:${pos(cote)}` : `right:calc(100% - ${pos(cote)})`}">${F('cote')} ${logo(12)} <b>${eurC(est.mid)}</b></span></div>
+      <div class="av-labels"><span class="av-lab${mxG ? ' right' : ''}" style="${mxG ? (parseFloat(pos(mx)) < 28 ? 'left:0;padding:0' : `right:calc(100% - ${pos(mx)})`) : `left:${pos(mx)}`}">${F('ton max')} <b>${v(mx)}</b></span><span class="av-lab${mxG ? '' : ' right'}" style="${mxG ? `left:${pos(cote)}` : `right:calc(100% - ${pos(cote)})`}">${logo(12)} <b>${eurC(est.mid)}</b></span></div>
       ${br ? `<div class="av-band-lab small"><span class="av-band-sw"></span>${F('prix demandés sur eBay : {0} à {1}', v(bLo), v(bHi))}</div>` : ''}</div>
-      <p class="av-verdict">${tag ? `<span class="av-tag ${cls}">${tag}</span>` : ''}${phr ? `<span class="small">${phr}</span>` : ''}${tendance()}</p>`;
+      <p class="av-verdict">${tag ? `<span class="av-tag ${cls}">${tag}</span>` : ''}${phr ? `<span class="small">${phr}</span>` : ''}</p>`;
   }
   /* Points à vérifier de l'annonce (17/12/2026, contrefaçons, inspiré du « fake spotter » de card-skill) : seulement des faits
      lus dans l'annonce, rien n'est affiché s'il n'y en a aucun. Jamais « fausse » : on dit quoi demander au vendeur. */
