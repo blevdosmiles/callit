@@ -280,7 +280,8 @@
       <button type="button" class="btn small av-adj" data-av-ajuster="${face}">${F('Caler la carte')}</button></div></div>`;
     const lines = f.L.map((v, i) => `<i class="ctr-line ${i < 4 ? 'v' : 'h'} ${[0, 3, 4, 7].includes(i) ? 'out' : 'in'}" style="${i < 4 ? 'left' : 'top'}:${v.toFixed(2)}%"></i>`).join('');
     const ok = ['recto', 'verso'].map(k => R[k]).filter(x => x && x.ok), psaC = Math.min(...ok.map(x => x.psa)), psaE = ETAT_PSA[ref.cc || 'NM'] || 10, note = Math.min(psaC, psaE);
-    const why = psaE < psaC ? F('limitée par l’état {0}', ref.cc || 'NM') : psaC < psaE ? F('limitée par le centrage') : F('centrage et état {0}', ref.cc || 'NM');
+    const ek = ref.cc || 'NM', etat = `<span class="av-etat" style="--c:${COND_COL[ek] || '#888'}">${esc(ek)}</span>`; // état en couleur (18/12/2026)
+    const why = psaE < psaC ? F('limitée par l’état {0}', etat) : psaC < psaE ? F('limitée par le centrage') : F('centrage et état {0}', etat);
     const m = chk.m && chk.m !== 'wait' ? chk.m : null, g = m && m.notes && m.notes.PSA && m.notes.PSA[note];
     const gp = g && g.med ? prixUser(g.med, m.devise) : null;
     const grade = gp != null ? `<span class="small av-gp">${F('En PSA {0} : {1} demandés sur eBay', note, moneyR(gp, userCur()))}</span>` : '';
@@ -305,12 +306,12 @@
     const tag = r == null ? '' : r < 0.95 ? F('{0} % sous la cote', Math.round((1 - r) * 100)) : r <= 1.05 ? F('Proche de la cote') : F('{0} % au-dessus de la cote', Math.round((r - 1) * 100));
     const phr = r == null ? F('Tape le prix de l’annonce pour le situer') : [ench ? F('Le prix d’une enchère peut encore monter.') : '', ref.gr ? F('La cote est celle de la carte non gradée.') : '', est.kind === 'estim' && ref.cl && LANG[ref.cl] ? F('Cote estimée en {0}.', tr(LANG[ref.cl].name).toLowerCase()) : ''].filter(Boolean).join(' ');
     const v = n => money(n >= 10 ? Math.round(n) : Math.round(n * 10) / 10, userCur(), n >= 10 ? 0 : 2);
-    const mxG = mx <= cote, photo = chk.a && chk.a !== 'wait' && chk.a.photos && chk.a.photos[0];
+    const mxG = mx <= cote;
     const crb = courbeLarge();
     return `<div class="av-ruler-wrap${p ? '' : ' sans'}${crb ? ' avec-crb' : ''}">${crb}<div class="av-ruler" aria-hidden="true">
         ${br ? `<span class="av-band" style="left:${pos(bLo)};width:calc(${pos(bHi)} - ${pos(bLo)})"></span>` : ''}
         <span class="av-ok" style="width:${pos(mx)}"></span><span class="av-tick" style="left:${pos(mx)}"></span><span class="av-tick strong" style="left:${pos(cote)}"></span>
-        ${p ? `<span class="av-pin ${cls}" style="--x:${pos(p)}">${photo ? `<span class="av-pin-card"><img src="${esc(ANN().petite(photo))}" alt=""></span>` : '<span class="av-pin-dot"></span>'}<b>${v(p)}</b></span>` : ''}
+        ${p ? `<span class="av-pin ${cls}" style="--x:${pos(p)}"><span class="av-pin-card">${cimg(c, { lang: ref.cl || undefined })}</span><b>${v(p)}</b></span>` : ''}
       </div>
       <div class="av-labels"><span class="av-lab${mxG ? ' right' : ''}" style="${mxG ? (parseFloat(pos(mx)) < 28 ? 'left:0;padding:0' : `right:calc(100% - ${pos(mx)})`) : `left:${pos(mx)}`}">${F('ton max')} <b>${v(mx)}</b></span><span class="av-lab${mxG ? '' : ' right'}" style="${mxG ? `left:${pos(cote)}` : `right:calc(100% - ${pos(cote)})`}">${logo(12)} <b>${eurC(est.mid)}</b>${tendance(true)}</span></div>
       ${br ? `<div class="av-band-lab small"><span class="av-band-sw"></span>${F('prix demandés sur eBay : {0} à {1}', v(bLo), v(bHi))}</div>` : ''}</div>
@@ -406,7 +407,7 @@
             <select data-en-sel="cc" data-v="check" aria-label="${F('État')}">${CONDS.map(([k]) => `<option value="${k}" ${k === (ref.cc || 'NM') ? 'selected' : ''}>${k}</option>`).join('')}</select></div></div>
         ${ref.odd && ref.card === alts[0] ? `<div class="small en-warn">${F('Le nom du titre ne correspond pas au numéro : vérifie la carte ci-dessous.')}</div>` : ''}
         ${blocCentrage(c, ref)}
-        <div class="av-prixrow">${live}<label class="av-prix"><span class="small">${F(a && a.enchere ? 'Prix actuel' : 'Prix')}</span><input name="chkprice" inputmode="decimal" placeholder="${F('à taper')}" value="${esc(chk.price)}" aria-label="${F('Prix de l’annonce')}"><span class="av-cur">${esc(money(0, userCur(), 0).replace(/[\d\s\u00a0\u202f.,-]/g, ''))}</span></label></div>
+        <div class="av-prixrow">${live}${chk.pAuto && chk.price ? `<button type="button" class="linkbtn small" data-en-chk="prix">${F('Modifier le prix')}</button>` : `<label class="av-prix"><span class="small">${F(a && a.enchere ? 'Prix actuel' : 'Prix')}</span><input name="chkprice" inputmode="decimal" placeholder="${F('à taper')}" value="${esc(chk.price)}" aria-label="${F('Prix de l’annonce')}"><span class="av-cur">${esc(money(0, userCur(), 0).replace(/[\d\s\u00a0\u202f.,-]/g, ''))}</span></label>`}</div>
         <div data-en-verdict>${gauge(ref)}${signaux(ref)}</div>
         ${link ? `<div class="av-act"><a class="btn primary" href="${esc(link.url)}" target="_blank" rel="noopener${link.partner ? ' sponsored' : ''}" data-en-go="1">${F('Voir l’annonce sur eBay')}</a><span class="small">${esc(linkTag(link))}</span></div>` : ''}
         ${wiseNote(a)}
@@ -525,7 +526,7 @@
   }
   document.addEventListener('click', ev => {
     const k = ev.target.closest && ev.target.closest('[data-en-chk]');
-    if (k && isCheck()) { chk.editing = true; draw2(); return; }
+    if (k && isCheck()) { if (k.dataset.enChk === 'prix') { chk.pAuto = false; draw2(); const i = app.querySelector('input[name="chkprice"]'); if (i) i.focus(); return; } chk.editing = true; draw2(); return; }
     const b = ev.target.closest && ev.target.closest('[data-en]'); if (!b || !isHere()) return;
     const a = b.dataset.en, it = items.find(x => x.id === b.dataset.v);
     if (a === 'new') { st.cardRef = null; st.shared = false; st.draft = null; st.form = true; st.edit = null; st.err = ''; draw(); }

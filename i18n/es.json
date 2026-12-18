@@ -6322,5 +6322,6 @@
 "{0} selon le moyen de paiement": "{0} según el medio de pago",
 "Taux relevés par Wise ({0}), frais Wise inclus. Les frais de carte de ta banque s’ajoutent.": "Tipos recogidos por Wise ({0}), comisiones de Wise incluidas. Las comisiones de tarjeta de tu banco se suman.",
 "Cote estimée en {0}.": "Cotización estimada en {0}.",
-"en {0} j": "en {0} d"
+"en {0} j": "en {0} d",
+"Modifier le prix": "Cambiar el precio"
 }
