@@ -3633,10 +3633,10 @@ function homeTuiles() {
   return top5Place() + (window.CallItTuiles ? window.CallItTuiles() : '<div class="sk sk-tuiles" aria-hidden="true"></div>');
 }
 // La place du Top 5 est gardée dès le premier dessin (17/12/2026 : il arrivait 2 s après et poussait tout de 444 px).
-// Même règle que accueil-top5.js : au moins 3 cartes en hausse à 20 € ou plus.
+// Même règle que accueil-top5.js : au moins 3 cartes en hausse (Pokémon dès 10 €, autres jeux 20 €).
 function top5Place() {
-  try { if (movers().up.filter(([c]) => (!PKM || c.dex) && price(c) >= 20).length < 3) return ''; } catch (e) { return ''; }
-  return `<section class="t5 t5-place" aria-hidden="true"><h2 class="h2">${esc(tr('Top 5 de la semaine'))}</h2><div class="t5-st sk"></div></section>`;
+  try { if (movers().up.filter(([c]) => (!PKM || c.dex) && price(c) >= (PKM ? 10 : 20)).length < 3) return ''; } catch (e) { return ''; }
+  return `<section class="t5 t5-place" aria-hidden="true"><h2 class="h2">${esc(tr('En hausse ce mois-ci'))}</h2><div class="t5-st sk"></div></section>`;
 }
 function homeRow() {
   const g = myGames();
