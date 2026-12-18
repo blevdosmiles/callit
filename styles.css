@@ -1148,7 +1148,7 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 .vt.vn.clair .vn-wall::before { background: radial-gradient(44% 44% at 50% 22%, color-mix(in srgb, var(--neon) 22%, transparent), transparent 78%); }
 .vt.vn.clair .vn-txt { color: color-mix(in srgb, var(--neon) 55%, #fff); text-shadow: 0 0 1px var(--neon), 0 0 3px var(--neon), 0 0 8px var(--neon), 0 0 18px color-mix(in srgb, var(--neon) 55%, transparent); }
 .vt.vn.clair .vn-neon { background-color: rgba(255,255,255,.25); box-shadow: inset 0 0 0 1px rgba(255,255,255,.5), 0 10px 18px -12px rgba(0,0,0,.35); }
-.vt.vn.clair .vt-foot { color: var(--ink); }
+.vt.vn.clair .vt-foot { color: #16161a; }
 .vt.vn.clair .vt-sum span, .vt.vn.clair .vt-ch span, .vt.vn.clair .vt-go { color: #4d4a44; }
 .vt.vn.clair .vt-ch.gain { color: #0a7a44; } .vt.vn.clair .vt-ch.loss { color: #b4232a; }
 .vt.vn.clair .vt-edit { background: rgba(255,255,255,.7); color: #16161a; }
@@ -1160,12 +1160,13 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 /* Effets du néon (onglet Néon de « Ma vitrine ») : chaque lettre (.l) a sa propre lueur ; le « It! » vert n'est jamais touché */
 .vn-txt .l { display: inline-block; }
 .e-mosaique .vn-txt .l { color: color-mix(in srgb, var(--n) 28%, #fff); text-shadow: 0 0 1px rgba(255,255,255,.95), 0 0 4px var(--n), 0 0 9px var(--n), 0 0 20px var(--n), 0 0 42px color-mix(in srgb, var(--n) 65%, transparent); }
-.e-mosaique .vn-txt .l:nth-child(5n+1) { --n: #ff2a8a; } .e-mosaique .vn-txt .l:nth-child(5n+2) { --n: #ffb347; } .e-mosaique .vn-txt .l:nth-child(5n+3) { --n: #2dff9a; }
-.e-mosaique .vn-txt .l:nth-child(5n+4) { --n: #22b4ff; } .e-mosaique .vn-txt .l:nth-child(5n) { --n: #9b5cff; }
-.vt.vn.clair.e-mosaique .vn-txt .l { color: color-mix(in srgb, var(--n) 55%, #fff); }
-.e-vague .vn-txt .l { animation: vn-teinte 6s linear infinite; animation-delay: calc(var(--i) * -.45s); }
-.e-fondu .vn-txt .l { animation: vn-teinte 12s linear infinite; }
-@keyframes vn-teinte { to { filter: hue-rotate(360deg); } }
+/* Couleurs choisies (2 à 5) : Mosaïque = une couleur par lettre (--n posé sur chaque lettre) ; Vague et Fondu passent d'une couleur
+   choisie à l'autre (@keyframes vn-cyc écrit dans la vitrine), toutes les lettres ensemble (Fondu) ou en décalé (Vague) */
+@property --n { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+.e-vague .vn-txt .l, .e-fondu .vn-txt .l { color: color-mix(in srgb, var(--n) 28%, #fff); text-shadow: 0 0 1px rgba(255,255,255,.95), 0 0 4px var(--n), 0 0 9px var(--n), 0 0 20px var(--n), 0 0 42px color-mix(in srgb, var(--n) 65%, transparent); }
+.vt.vn.clair.e-mosaique .vn-txt .l, .vt.vn.clair.e-vague .vn-txt .l, .vt.vn.clair.e-fondu .vn-txt .l { color: color-mix(in srgb, var(--n) 55%, #fff); }
+.e-vague .vn-txt .l { animation: vn-cyc 6s linear infinite; animation-delay: calc(var(--i) * -.45s); }
+.e-fondu .vn-txt .l { animation: vn-cyc 12s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .e-vague .vn-txt .l, .e-fondu .vn-txt .l { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .vt.vn-on .vn-txt, .vt.vn-on .m-neon .vn-bord::before, .vt.vn-on .vn-wall::before { animation: none; } .vn-frame { transition: none; } }
 /* Sans la valeur de la collection (le réglage par défaut) : rien que le mur, un peu plus d'espace sous les cadres */
@@ -1226,6 +1227,7 @@ dialog.vt-sheet::backdrop { background: rgba(22,22,26,.12); } /* le mur reste bi
 .mv-th-v > .vn-frame { z-index: 1; }
 .mv-th-v .vn-frame { filter: drop-shadow(0 4px 4px rgba(0,0,0,.45)); }
 .mv-th-t { font-size: var(--t-s); font-weight: 500; white-space: nowrap; }
+.mv-th-photo + .mv-th-t { white-space: normal; width: 76px; text-align: center; line-height: 1.2; }
 .mv-th[aria-checked="true"] .mv-th-v { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
 .mv-th[aria-checked="true"] .mv-th-t { font-weight: 700; }
 /* Matières du cadre */
@@ -1954,3 +1956,33 @@ html.premiere #app > .loading .sub { display: none; }
 /* Social, carte de bienvenue : le texte du bouton vert à pleine force (il prenait le gris clair des petits textes) */
 .so-accueil .btn.primary.small { color: #fff; }
 :root[data-theme="dark"] .so-accueil .btn.primary.small { color: #0d1f15; }
+
+/* Vitrine réaliste (appareils qui savent calculer en 3D) : l'image calculée (.vn-rendu) passe sous le néon ; les cartes du dessus
+   deviennent invisibles mais restent touchables. Tant que l'image n'est pas prête, le dessin habituel reste affiché. */
+.vt.vn.r3d .vn-frames { top: 104px; gap: 50px; }
+.vt.vn.r3d .vn-frame { --cw: 58px; }
+.vt.vn.r3d .vn-frame.s { --cw: 41px; }
+.vt.vn.r3d .vn-neon { background: none; box-shadow: none; }
+/* sans plaque, la lueur dépasse le texte : assez de marge pour qu'elle ne soit pas coupée net sur le côté ou en haut */
+.vt.vn.r3d .vn-txt { padding: .3em .7em; margin: -.3em -.7em; }
+.vn-rendu { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; pointer-events: none; opacity: 0; transition: opacity .35s; }
+.vt.vn.v3d-ok .vn-rendu { opacity: 1; }
+.vt.vn.v3d-ok { background-image: none; }
+.vt.vn.v3d-ok .vn-wall::before { display: none; }
+.vt.vn.v3d-ok .vn-frame { opacity: 0; filter: none; }
+/* la lumière du mur vient de l'image : le néon garde seulement un halo serré, de même taille pour toutes les couleurs */
+/* --n est déclarée (@property) donc jamais vide : le néon d'une seule couleur prend --neon, les lettres des effets prennent --n */
+.vt.vn.v3d-ok .vn-txt { text-shadow: 0 0 1px var(--neon), 0 0 2px var(--neon), 0 0 3px var(--neon), 0 0 8px var(--neon), 0 0 16px var(--neon), 0 0 28px var(--neon), 0 0 44px color-mix(in srgb, var(--neon) 60%, transparent); }
+.vt.vn.v3d-ok .vn-txt .l { text-shadow: 0 0 1px var(--n), 0 0 2px var(--n), 0 0 3px var(--n), 0 0 8px var(--n), 0 0 16px var(--n), 0 0 28px var(--n), 0 0 44px color-mix(in srgb, var(--n) 60%, transparent); }
+/* tube : cœur blanc, toute la couleur dans la lueur ; sur mur clair la lueur se voit moins, le tube garde donc sa couleur */
+.vt.vn.v3d-ok .vn-txt, .vt.vn.v3d-ok.e-mosaique .vn-txt .l, .vt.vn.v3d-ok.e-vague .vn-txt .l, .vt.vn.v3d-ok.e-fondu .vn-txt .l { color: #fff; }
+.vt.vn.v3d-ok.clair .vn-txt { color: color-mix(in srgb, var(--neon) 75%, #fff); }
+.vt.vn.v3d-ok.clair .vn-txt .l { color: color-mix(in srgb, var(--n) 75%, #fff); }
+.vt.vn.v3d-ok .vn-txt .it { text-shadow: 0 0 1px rgba(255,255,255,.95), 0 0 3px #2dff9a, 0 0 8px #2dff9a, 0 0 16px rgba(45,255,154,.55); }
+@media (prefers-reduced-motion: reduce) { .vn-rendu { transition: none; } }
+/* Vignettes photo des murs et cadres (onglets Mur et Cadre) */
+.mv-th-photo::before { display: none; }
+.mv-th-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Couleurs du néon à plusieurs : le numéro dit l'ordre des couleurs */
+.mv-multi .mv-dot.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink), 0 0 12px var(--c); }
+.mv-ordre { position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 8px; background: var(--ink); color: var(--surface); font: 600 10px/16px Geist, sans-serif; text-align: center; pointer-events: none; }
