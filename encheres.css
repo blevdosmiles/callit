@@ -164,7 +164,7 @@
 .av-flags-f { margin-top: 2px; }
 .av-pin.mid .av-pin-dot { background: #d97706; }
 :root[data-theme="dark"] .av-pin.mid b { color: #f5a524; }
-.av-wise { display: flex; flex-direction: column; gap: 4px; color: var(--text2); line-height: 1.45; border-top: 1px solid var(--line, rgba(127,127,127,.2)); padding-top: 10px; }
+.av-wise { display: flex; flex-direction: column; gap: 6px; color: var(--text2); line-height: 1.45; background: var(--soft); border-radius: var(--r-m); padding: 12px 14px; }
 .av-wise a:not(.btn) { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .av-wise-h { color: var(--text); }
 .av-wise-r { display: grid; grid-template-columns: 1fr auto 76px; gap: 10px; align-items: baseline; }
@@ -175,9 +175,7 @@
 .av-verdict > .small { flex-basis: 100%; order: 3; }
 .av-wise-r b.gain { color: var(--gain); }
 .av-wise-act { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
-@media (max-width: 480px) { .av-verdict .av-trend svg { width: 40px; } }
-.av-verdict .av-trend { white-space: nowrap; }
-/* 18/12/2026 (Jérémie) : la courbe de la cote au-dessus de la règle, à droite ; le prix de l'annonce se pose en dessous */
-.av-ruler-wrap.avec-tr { padding-top: 10px; }
-.av-tr-row { display: flex; justify-content: flex-end; margin-bottom: 50px; }
-.av-ruler-wrap.sans.avec-tr .av-tr-row { margin-bottom: 8px; }
+.av-lab .av-trend { margin-left: 4px; font-weight: 600; }
+.av-ruler-wrap { position: relative; }
+.av-crb { position: absolute; left: 0; right: 0; top: 6px; width: 100%; height: 28px; opacity: .45; color: var(--muted); }
+.av-crb.gain { color: var(--gain); } .av-crb.loss { color: var(--loss); }

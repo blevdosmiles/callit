@@ -306,13 +306,13 @@
     const phr = r == null ? F('Tape le prix de l’annonce pour le situer') : [ench ? F('Le prix d’une enchère peut encore monter.') : '', ref.gr ? F('La cote est celle de la carte non gradée.') : '', est.kind === 'estim' && ref.cl && LANG[ref.cl] ? F('Cote estimée en {0}.', tr(LANG[ref.cl].name).toLowerCase()) : ''].filter(Boolean).join(' ');
     const v = n => money(n >= 10 ? Math.round(n) : Math.round(n * 10) / 10, userCur(), n >= 10 ? 0 : 2);
     const mxG = mx <= cote, photo = chk.a && chk.a !== 'wait' && chk.a.photos && chk.a.photos[0];
-    const tr = tendance();
-    return `<div class="av-ruler-wrap${p ? '' : ' sans'}${tr ? ' avec-tr' : ''}">${tr ? `<div class="av-tr-row">${tr}</div>` : ''}<div class="av-ruler" aria-hidden="true">
+    const crb = courbeLarge();
+    return `<div class="av-ruler-wrap${p ? '' : ' sans'}${crb ? ' avec-crb' : ''}">${crb}<div class="av-ruler" aria-hidden="true">
         ${br ? `<span class="av-band" style="left:${pos(bLo)};width:calc(${pos(bHi)} - ${pos(bLo)})"></span>` : ''}
         <span class="av-ok" style="width:${pos(mx)}"></span><span class="av-tick" style="left:${pos(mx)}"></span><span class="av-tick strong" style="left:${pos(cote)}"></span>
         ${p ? `<span class="av-pin ${cls}" style="--x:${pos(p)}">${photo ? `<span class="av-pin-card"><img src="${esc(ANN().petite(photo))}" alt=""></span>` : '<span class="av-pin-dot"></span>'}<b>${v(p)}</b></span>` : ''}
       </div>
-      <div class="av-labels"><span class="av-lab${mxG ? ' right' : ''}" style="${mxG ? (parseFloat(pos(mx)) < 28 ? 'left:0;padding:0' : `right:calc(100% - ${pos(mx)})`) : `left:${pos(mx)}`}">${F('ton max')} <b>${v(mx)}</b></span><span class="av-lab${mxG ? '' : ' right'}" style="${mxG ? `left:${pos(cote)}` : `right:calc(100% - ${pos(cote)})`}">${logo(12)} <b>${eurC(est.mid)}</b></span></div>
+      <div class="av-labels"><span class="av-lab${mxG ? ' right' : ''}" style="${mxG ? (parseFloat(pos(mx)) < 28 ? 'left:0;padding:0' : `right:calc(100% - ${pos(mx)})`) : `left:${pos(mx)}`}">${F('ton max')} <b>${v(mx)}</b></span><span class="av-lab${mxG ? '' : ' right'}" style="${mxG ? `left:${pos(cote)}` : `right:calc(100% - ${pos(cote)})`}">${logo(12)} <b>${eurC(est.mid)}</b>${tendance(true)}</span></div>
       ${br ? `<div class="av-band-lab small"><span class="av-band-sw"></span>${F('prix demandés sur eBay : {0} à {1}', v(bLo), v(bHi))}</div>` : ''}</div>
       <p class="av-verdict">${tag ? `<span class="av-tag ${cls}">${tag}</span>` : ''}${phr ? `<span class="small">${phr}</span>` : ''}</p>`;
   }
@@ -335,9 +335,18 @@
       ${L.map(([t, d]) => `<div class="av-flag"><b>${esc(t)}</b>${d ? `<span class="small">${esc(d)}</span>` : ''}</div>`).join('')}
       <div class="small av-flags-f">${F('Demande au vendeur une photo du dos et de la tranche.')}</div></div>`;
   }
-  function tendance() {
+  // Courbe de la cote sur toute la largeur de la règle, juste au-dessus (18/12/2026, Jérémie : « la courbe devrait faire la longueur »)
+  function courbeLarge() {
     const v = (chk.h || []).map((x, i) => [i, x]).filter(p => p[1] != null && p[1] > 0); if (v.length < 5) return '';
     const lo = Math.min(...v.map(p => p[1])), hi = Math.max(...v.map(p => p[1])), n = chk.h.length - 1 || 1, pc = Math.round((v[v.length - 1][1] / v[0][1] - 1) * 100);
+    const d = v.map(([i, x], k) => (k ? 'L' : 'M') + (i / n * 100).toFixed(2) + ' ' + (hi > lo ? 22 - (x - lo) / (hi - lo) * 20 : 12).toFixed(2)).join(' ');
+    return `<svg class="av-crb ${pc > 0 ? 'gain' : pc < 0 ? 'loss' : ''}" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  }
+  // court : seulement « ↘ 18 % » à côté de la cote, sous la règle (18/12/2026, Jérémie : la courbe était illisible)
+  function tendance(court) {
+    const v = (chk.h || []).map((x, i) => [i, x]).filter(p => p[1] != null && p[1] > 0); if (v.length < 5) return '';
+    const lo = Math.min(...v.map(p => p[1])), hi = Math.max(...v.map(p => p[1])), n = chk.h.length - 1 || 1, pc = Math.round((v[v.length - 1][1] / v[0][1] - 1) * 100);
+    if (court) return pc ? ` <span class="av-trend ${pc > 0 ? 'gain' : 'loss'}" title="${esc(F('Évolution de la cote sur {0} jours', n))}">${pc > 0 ? '↗' : '↘'} ${Math.abs(pc)} %</span>` : '';
     const d = v.map(([i, x], k) => (k ? 'L' : 'M') + (i / n * 64).toFixed(1) + ' ' + (hi > lo ? 18 - (x - lo) / (hi - lo) * 16 : 10).toFixed(1)).join(' ');
     return `<span class="av-trend ${pc > 0 ? 'gain' : pc < 0 ? 'loss' : ''}" title="${esc(F('Évolution de la cote sur {0} jours', n))}"><svg width="64" height="20" viewBox="0 0 64 20" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="small">${pc > 0 ? '+' : ''}${pc} % ${F('en {0} j', n)}</span></span>`;
   }
