@@ -306,6 +306,10 @@
     const tag = r == null ? '' : r < 0.95 ? F('{0} % sous la cote', Math.round((1 - r) * 100)) : r <= 1.05 ? F('Proche de la cote') : F('{0} % au-dessus de la cote', Math.round((r - 1) * 100));
     const phr = r == null ? F('Tape le prix de l’annonce pour le situer') : [ench ? F('Le prix d’une enchère peut encore monter.') : '', ref.gr ? F('La cote est celle de la carte non gradée.') : '', est.kind === 'estim' && ref.cl && LANG[ref.cl] ? F('Cote estimée en {0}.', tr(LANG[ref.cl].name).toLowerCase()) : ''].filter(Boolean).join(' ');
     const v = n => money(n >= 10 ? Math.round(n) : Math.round(n * 10) / 10, userCur(), n >= 10 ? 0 : 2);
+    // Les deux mentions sous la règle : celle de gauche finit à son repère, celle de droite part du sien. 18/12/2026 : quand le
+    // prix dépasse de loin la cote, les repères sont serrés à gauche et « ton max » sortait de l'écran, coupé ; la mention de
+    // gauche garde maintenant toute sa largeur (elle part du bord) et celle de droite la suit.
+    const labMax = `${F('ton max')} <b>${v(mx)}</b>`, labCote = `${logo(12)} <b>${eurC(est.mid)}</b>${tendance(true)}`;
     const mxG = mx <= cote;
     const crb = courbeLarge();
     return `<div class="av-ruler-wrap${p ? '' : ' sans'}${crb ? ' avec-crb' : ''}">${crb}<div class="av-ruler" aria-hidden="true">
@@ -313,7 +317,7 @@
         <span class="av-ok" style="width:${pos(mx)}"></span><span class="av-tick" style="left:${pos(mx)}"></span><span class="av-tick strong" style="left:${pos(cote)}"></span>
         ${p ? `<span class="av-pin ${cls}" style="--x:${pos(p)}"><span class="av-pin-card">${cimg(c, { lang: ref.cl || undefined })}</span><b>${v(p)}</b></span>` : ''}
       </div>
-      <div class="av-labels"><span class="av-lab${mxG ? ' right' : ''}" style="${mxG ? (parseFloat(pos(mx)) < 28 ? 'left:0;padding:0' : `right:calc(100% - ${pos(mx)})`) : `left:${pos(mx)}`}">${F('ton max')} <b>${v(mx)}</b></span><span class="av-lab${mxG ? '' : ' right'}" style="${mxG ? `left:${pos(cote)}` : `right:calc(100% - ${pos(cote)})`}">${logo(12)} <b>${eurC(est.mid)}</b>${tendance(true)}</span></div>
+      <div class="av-labels">${(([g, d, pg, pd]) => `<span class="av-lab right" style="width:${pos(pg)}">${g}</span><span class="av-lab" style="margin-left:calc(${pos(pd)} - ${pos(pg)})">${d}</span>`)(mxG ? [labMax, labCote, mx, cote] : [labCote, labMax, cote, mx])}</div>
       ${br ? `<div class="av-band-lab small"><span class="av-band-sw"></span>${F('prix demandés sur eBay : {0} à {1}', v(bLo), v(bHi))}</div>` : ''}</div>
       <p class="av-verdict">${tag ? `<span class="av-tag ${cls}">${tag}</span>` : ''}${phr ? `<span class="small">${phr}</span>` : ''}</p>`;
   }

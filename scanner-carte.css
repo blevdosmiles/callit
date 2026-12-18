@@ -131,10 +131,12 @@
 .scn-carte .scn-ex .small[style*="font-weight"] { display: none; } /* « Ton exemplaire » : les puces suffisent */
 .scn-carte .scn-ex .stack { flex-direction: row; flex-wrap: wrap; gap: 6px 12px !important; }
 .scn-carte .scn-ex .chip { min-height: 34px; padding: 0 12px; }
-.scn-carte .scn-ajout { margin-top: 0; }
+/* 18/12/2026 : sur téléphone le bloc n'est pas en colonne souple, son « gap » ne joue pas : sans cette marge, les puces
+   « Illimitée / 1re édition » touchaient le bouton vert (0 px au lieu des 10 px de l'ordinateur) */
+.scn-carte .scn-ajout { margin-top: 10px; }
 @media (min-width: 900px) {
   .scn-faces { grid-template-columns: 1fr minmax(300px, 1.15fr) 1fr; grid-template-areas: "r c v"; align-items: stretch; }
   .scn-faces > .scn-carte { align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
-  .scn-faces > .scn-carte .scn-ajout { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .scn-faces > .scn-carte .scn-ajout { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 0; }
   .scn-faces > .scn-swap { display: none; } /* la carte est au milieu ; « C'est le recto » reste sous le verso */
 }

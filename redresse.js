@@ -455,7 +455,8 @@
   // « Coller aux bords » : autour du cadre posé à la main, on cherche le vrai bord de la carte de chaque côté
   // (changement de couleur le plus net), on y ajuste une droite, et les 4 croisements deviennent le cadre.
   let SNAP = null;
-  function snapEdges() {
+  // o (18/12/2026) : { dedans, dehors } en parts de la hauteur de la carte. Sans o, on cherche des deux côtés du cadre (3,5 %).
+  function snapEdges(o) {
     const img = RD.img; if (!img) return null;
     if (!SNAP || SNAP.img !== img) { const k = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight)), w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, w, h); SNAP = { img, k, w, h, d: g.getImageData(0, 0, w, h).data }; }
     const { k, w, h, d } = SNAP, C = frameCorners().map(([x, y]) => [x * k, y * k]);
@@ -467,9 +468,10 @@
       // le cadre imprimé). On garde ensuite la droite qui passe par le plus de points sur toute la longueur :
       // un mélange (pochette en haut, carte en bas) ne fait pas une droite et n'est donc jamais retenu.
       const R = Math.max(6, FR.h * k * 0.035), S = [];
+      const r0 = o ? -Math.max(2, FR.h * k * o.dedans) : -R, r1 = o ? FR.h * k * o.dehors : R, pmax = o ? 0.03 : 0.08;
       for (let u = 0.12; u <= 0.881; u += 0.02) {
         const bx = A[0] + (B[0] - A[0]) * u, by = A[1] + (B[1] - A[1]) * u; let best = 0; const G = [];
-        for (let r = -R; r <= R; r += 0.5) { const a = px(bx + nx * (r - 1.5), by + ny * (r - 1.5)), b = px(bx + nx * (r + 1.5), by + ny * (r + 1.5)); const g2 = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]); G.push([r, g2]); if (g2 > best) best = g2; }
+        for (let r = r0; r <= r1; r += 0.5) { const a = px(bx + nx * (r - 1.5), by + ny * (r - 1.5)), b = px(bx + nx * (r + 1.5), by + ny * (r + 1.5)); const g2 = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]); G.push([r, g2]); if (g2 > best) best = g2; }
         const cand = []; if (best > 40) for (let j = 1; j < G.length - 1; j++) if (G[j][1] >= best * 0.4 && G[j][1] >= G[j - 1][1] && G[j][1] >= G[j + 1][1]) cand.push([G[j][0], G[j][1] / best]);
         cand.sort((a, b) => b[1] - a[1]); cand.length = Math.min(cand.length, 6);
         S.push({ u: u * L, bx, by, cand });
@@ -478,15 +480,18 @@
       const tol = 1.5, fits = [];
       const ecart = Math.max(4, Math.floor(used.length / 3)); // deux points assez éloignés donnent la pente : 3 fois moins de paires
       for (let i = 0; i < used.length; i++) for (let j = i + ecart; j < used.length; j++) for (const [ri] of used[i].cand) for (const [rj] of used[j].cand) {
-        const sl = (rj - ri) / (used[j].u - used[i].u); if (Math.abs(sl) > 0.08) continue;
+        const sl = (rj - ri) / (used[j].u - used[i].u); if (Math.abs(sl) > pmax) continue;
         // score : force des sauts que la droite traverse ; d : distance moyenne au cadre repéré
         let n = 0, dsum = 0; for (const x of used) { const e = ri + sl * (x.u - used[i].u); let w = 0; for (const [r, g3] of x.cand) if (Math.abs(r - e) <= tol && g3 > w) w = g3; n += w; dsum += Math.abs(e); }
-        fits.push({ ri, sl, u0: used[i].u, n, d: dsum / used.length });
+        fits.push({ ri, sl, u0: used[i].u, n, d: dsum / used.length, m: ri + sl * ((used[0].u + used[used.length - 1].u) / 2 - used[i].u) });
       }
       if (!fits.length) return null;
       const nmax = fits.reduce((m, f) => Math.max(m, f.n), 0); if (nmax < Math.max(5, used.length * 0.3)) return null;
       // parmi les droites bien suivies (au moins la moitié du score de la meilleure), la plus proche du cadre repéré
-      const fit = fits.filter(f => f.n >= nmax * 0.5).sort((a, b) => a.d - b.d)[0];
+      let fit = fits.filter(f => f.n >= nmax * 0.5).sort((a, b) => a.d - b.d)[0];
+      // Recherche vers l'extérieur : ce choix dit QUEL bord (le premier au-delà du cadre) ; la droite gardée est ensuite la mieux
+      // suivie de ce bord-là (même distance au milieu, à 3 px près), sinon une droite en biais, qui coupe le bord, pouvait passer
+      if (o) fit = fits.filter(f => Math.abs(f.m - fit.m) <= 3).sort((a, b) => b.n - a.n)[0];
       const pts = []; for (const x of used) { const e = fit.ri + fit.sl * (x.u - fit.u0); let r0 = null; for (const [r] of x.cand) if (Math.abs(r - e) <= tol && (r0 == null || Math.abs(r - e) < Math.abs(r0 - e))) r0 = r; if (r0 != null) pts.push([x.bx + nx * r0, x.by + ny * r0]); }
       if (pts.length < 6) return null;
       let line; { const mx = pts.reduce((t, p) => t + p[0], 0) / pts.length, my = pts.reduce((t, p) => t + p[1], 0) / pts.length;
@@ -1251,7 +1256,33 @@
   }
   /* Contours retrouvés grâce à l'image de la carte reconnue (contour-ref.js, 15/12/2026) : quand les bords n'ont pas suffi,
      on cherche le dessin de la carte dans la photo. Le cadre est posé sur les 4 coins trouvés (orientation comprise : carte
-     couchée ou à l'envers, elle revient debout) ; le calage reste à valider par la personne. Renvoie true si le cadre a bougé. */
+     couchée ou à l'envers, elle revient debout) ; le calage reste à valider par la personne. Renvoie true si le cadre a bougé,
+     'garde' si le contour déjà trouvé sur les bords est confirmé par l'image et gardé tel quel.
+     18/12/2026 (Gengar Gym Heroes : recto 36/64 au lieu de 46/54) : l'image de la carte dit OÙ est la carte, les bords de la
+     photo disent où elle S'ARRÊTE. L'image de référence peut être un scan rogné (vieux sets) : le cadre qu'elle donne est alors
+     plus petit que la carte, et le recalage fin l'accrochait au bas du cadre jaune. Désormais :
+     - le contour trouvé sur les bords, s'il entoure ce cadre de près, est gardé (seule l'orientation vient de l'image) ;
+     - sinon, pour un scan rogné, le bord de la carte est le premier bord net au-delà du cadre (versDehors) ;
+     - sans bord net, le cadre de l'image est posé tel quel et la carte reste « pas repérée » : à caler à la main. */
+  // Le contour E (trouvé par les bords) et le cadre R (venu de l'image) désignent-ils la même carte ? Coins en px de la photo.
+  // Renvoie le décalage k (E[(i + k) % 4] est le coin i de la carte), ou -1. Scan rogné : E doit entourer R, de 5 % au plus.
+  function accordRef(E, R, rognee) {
+    const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), h = (len(R[0], R[3]) + len(R[1], R[2])) / 2 || 1;
+    let k = 0, dk = Infinity; for (let t = 0; t < 4; t++) { const d = R.reduce((v, p, i) => v + len(E[(i + t) % 4], p), 0); if (d < dk) { dk = d; k = t; } }
+    const ok = R.every((p, i) => {
+      const e = E[(i + k) % 4]; if (!rognee) return len(e, p) <= h * 0.015;
+      // écart du coin le long de chacun des deux côtés qui en partent : vers l'intérieur (0,6 % au plus) ou vers l'extérieur (5 % au plus)
+      return [R[(i + 1) % 4], R[(i + 3) % 4]].every(n => { const l = len(p, n) || 1, v = ((e[0] - p[0]) * (n[0] - p[0]) + (e[1] - p[1]) * (n[1] - p[1])) / l; return v <= h * 0.006 && v >= -h * 0.05; });
+    });
+    return ok ? k : -1;
+  }
+  // Cadre venu d'un scan rogné, déjà posé (frameFromQuad) : le bord de la carte est le premier bord net juste au-delà, sur les
+  // 4 côtés. Renvoie les 4 coins (fractions de la photo) ou null si un côté n'a pas de bord net ou si la forme n'est pas une carte.
+  function versDehors(q) {
+    const W = RD.img.naturalWidth, H = RD.img.naturalHeight, s2 = snapEdges({ dedans: 0.006, dehors: 0.05 });
+    if (!s2 || !formeCarte(s2, W, H)) return null;
+    return s2.every((p, i) => Math.hypot((p[0] - q[i][0]) * W, (p[1] - q[i][1]) * H) < FR.h * 0.075) ? s2 : null;
+  }
   async function parReference(url) {
     const img = RD.img, src = RD.src, face0 = CTR.side; if (!img || !url || !window.CallItContourRef) return false;
     let ref = null; try { ref = await new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = url; }); } catch (e) { return false; }
@@ -1259,14 +1290,33 @@
     let r = null; try { r = window.CallItContourRef.trouver(img, ref); } catch (e) { r = null; }
     const W = img.naturalWidth, H = img.naturalHeight;
     if (!r || !formeCarte(r.q, W, H) || RD.img !== img || CTR.side !== face0) return false;
-    push('c'); frameFromQuad(r.q); refineSnap(r.q);
-    RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); RD.auto = true; RD.main = false; RD.parRef = src;
+    const frac = P => P.map(([x, y]) => [x / W, y / H]), Rpx = r.q.map(([x, y]) => [x * W, y * H]);
+    // Le contour déjà trouvé sur la photo par les bords (pas le cadre posé par défaut, ni un cadre réglé à la main)
+    const E = RD.auto && !RD.main ? frameCorners() : null, k = E ? accordRef(E, Rpx, !!r.rognee) : -1;
+    const Ek = k >= 0 ? frac(E.map((p, i) => E[(i + k) % 4])) : null;
+    let pose = null, garde = false, sur = true; // pose : le cadre à poser (null = on garde celui des bords)
+    if (Ek && (!r.rognee || estCarte(Ek))) garde = true; // même carte, et coins arrondis vus sur la photo : c'est bien son bord
+    else if (r.rognee) {
+      const av = snapC(); frameFromQuad(r.q); const s2 = versDehors(r.q); Object.assign(FR, JSON.parse(av));
+      // Le premier bord net au-delà du cadre est celui que les bords avaient trouvé (à 0,8 % près) : on garde ce contour
+      if (Ek && (!s2 || s2.every((p, i) => Math.hypot((p[0] - Ek[i][0]) * W, (p[1] - Ek[i][1]) * H) < FR.h * 0.008))) garde = true;
+      else if (s2) pose = s2;
+      else { pose = r.q; sur = false; } // aucun bord net autour : cadre de l'image, plus petit que la carte, à caler à la main
+    }
+    if (garde) {
+      if (k) { push('c'); frameFromQuad(Ek); } // carte à l'envers ou couchée : même contour, remis debout
+    } else {
+      push('c'); frameFromQuad(pose || r.q); if (!pose) refineSnap(r.q);
+    }
+    RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); RD.auto = sur; RD.main = false; RD.parRef = src;
     const coupee = RD.q.some(([x, y]) => x < -0.015 || y < -0.015 || x > 1.015 || y > 1.015);
-    RD.soucis = (RD.soucis || []).filter(o => o.c !== 'Carte pas repérée' && o.c !== 'Carte coupée');
+    RD.soucis = (RD.soucis || []).filter(o => (o.c !== 'Carte pas repérée' || !sur) && o.c !== 'Carte coupée');
+    if (!sur && !RD.soucis.length) RD.soucis.push({ c: 'Carte pas repérée', l: 'Carte pas repérée : pose-la sur un fond uni, sans motif' });
     if (coupee) RD.soucis.unshift({ c: 'Carte coupée', l: 'Carte coupée : prends-la en entier dans la photo' });
     RD.soucisDe = src;
-    if (RD.open) { render(); saveSoon(); return true; }
-    await new Promise(fin => apply(true, fin)); return true;
+    if (garde && !k) { if (RD.open) render(); saveSoon(); return 'garde'; } // rien n'a bougé : la photo remise à plat reste la même
+    if (RD.open) { render(); saveSoon(); return garde ? 'garde' : true; }
+    await new Promise(fin => apply(true, fin)); return garde ? 'garde' : true;
   }
   // Mettre la carte à l'endroit : le cadre tourne d'un demi-tour et la carte est redressée à nouveau
   function retourner(fin) {
