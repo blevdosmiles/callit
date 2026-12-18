@@ -71,7 +71,8 @@
     if (!c || !file || (SC.calOk || {}).recto || CTR.side !== 'recto' || !R().parReference) return false;
     const fait = CTR.key + '|' + file.name + '|' + file.size + '|' + file.lastModified; if (SC.refFait === fait) return false; SC.refFait = fait;
     const ok = await R().parReference(refImage(c));
-    if (ok && SC.files.recto === file) { if (window.CallItEtape) CallItEtape('parcours/contour-par-reference'); if (route() === 'scanner') render(); }
+    // 'garde' (18/12/2026) : le contour trouvé sur les bords est confirmé par l'image de la carte et gardé tel quel
+    if (ok && SC.files.recto === file) { if (window.CallItEtape) CallItEtape(ok === 'garde' ? 'parcours/contour-confirme-par-image' : 'parcours/contour-par-reference'); if (route() === 'scanner') render(); }
     return ok;
   }
   const stLu = () => (typeof scanState !== 'undefined' && scanState && scanState.reste ? scanState : null);

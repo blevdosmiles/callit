@@ -156,16 +156,37 @@
     for (let i = 0; i < n; i++) if (!isNaN(A[i])) { const a = A[i] - ma, b = B[i] - mb; ab += a * b; aa += a * a; bb += b * b; }
     return ab / Math.sqrt(aa * bb || 1);
   }
-  /* photo, ref : images chargées. Renvoie { q (4 coins en fractions de la photo, en haut à gauche de la carte d'abord), n, s } ou null.
-     n = points d'accord, s = ressemblance de la carte remise à plat avec la référence. Plusieurs tailles de photo sont essayées
+  /* photo, ref : images chargées. Renvoie { q (4 coins en fractions de la photo, en haut à gauche de la carte d'abord), n, s, rognee } ou null.
+     n = points d'accord, s = ressemblance de la carte remise à plat avec la référence, rognee = la référence est un scan rogné
+     (le cadre q est alors un peu plus petit que la carte). Plusieurs tailles de photo sont essayées
      (les paillettes d'un holo brouillent les détails fins) et le cadre retenu est celui où la carte remise à plat ressemble le
      plus à la référence : un mauvais cadre peut réunir assez de points d'accord, jamais une carte remise à plat ressemblante. */
+  /* L'image de référence montre-t-elle la carte entière ? (18/12/2026, Gengar Gym Heroes : contour posé trop court, 36/64 au
+     lieu de 46/54.) Une carte entière a des coins arrondis : dans les 4 coins de l'image on voit le fond (transparent, blanc…).
+     Les vieux scans (Set de Base, Gym, Neo, e-Card…) sont rognés : la bordure va jusque dans les coins, et il en manque un peu
+     de chaque côté. Le cadre transporté depuis une telle image est donc plus petit que la vraie carte : redresse.js cherche
+     alors le bord de la carte sur la photo, juste au-delà. Vrai si au moins 3 coins de l'image ont la couleur de la bordure. */
+  function rognee(ref) {
+    const W0 = ref.naturalWidth || ref.width, H0 = ref.naturalHeight || ref.height, w = 240, h = Math.max(8, Math.round(H0 * w / W0));
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(ref, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data;
+    const pat = (x, y) => { const t = [0, 0, 0, 0]; let n = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const X = Math.min(w - 1, Math.max(0, Math.round(x) + i)), Y = Math.min(h - 1, Math.max(0, Math.round(y) + j)), k = (Y * w + X) * 4; for (let m = 0; m < 4; m++) t[m] += d[k + m]; n++; } return t.map(v => v / n); };
+    const e = 0.012 * w; let pareil = 0;
+    for (const [cx, cy, sx, sy] of [[0, 0, 1, 1], [1, 0, -1, 1], [1, 1, -1, -1], [0, 1, 1, -1]]) {
+      const X = cx * (w - 1), Y = cy * (h - 1), k = pat(X + sx * e, Y + sy * e), a = pat(X + sx * 0.14 * w, Y + sy * e), b = pat(X + sx * e, Y + sy * 0.14 * w);
+      if (k[3] < 250) return false; // coin transparent : carte entière, aux coins arrondis
+      if (Math.abs(k[0] - (a[0] + b[0]) / 2) + Math.abs(k[1] - (a[1] + b[1]) / 2) + Math.abs(k[2] - (a[2] + b[2]) / 2) < 45) pareil++;
+    }
+    return pareil >= 3;
+  }
   function trouver(photo, ref) {
     const cands = []; for (const base of [400, 560, 720]) cands.push(...essai(photo, ref, base));
     if (!cands.length) return null;
     const P = flou(gris(photo, 400), 1), Rg = flou(gris(ref, 40), 1);
     let best = null; for (const c of cands) { c.s = ressemblance(P, Rg, c.q); if (!best || c.s > best.s) best = c; }
-    return best.s >= 0.5 ? best : null; // cartes justes : 0,6 à 0,9 (essais du 15/12)
+    if (best.s < 0.5) return null; // cartes justes : 0,6 à 0,9 (essais du 15/12)
+    try { best.rognee = rognee(ref); } catch (e) { best.rognee = false; }
+    return best;
   }
-  window.CallItContourRef = { trouver };
+  window.CallItContourRef = { trouver, rognee };
 })();
