@@ -190,8 +190,13 @@
 /* Les autres annonces : de petites cartes grises (la grande carte posée sur la règle = cette annonce) */
 .av-pt, .av-pt-sw { width: 6px; height: 9px; border-radius: 1.5px; background: color-mix(in srgb, var(--ink) 24%, var(--surface)); box-shadow: 0 0 0 1px var(--surface); }
 .av-pt { position: absolute; top: 50%; margin: -4.5px 0 0 -3px; transform: translateY(calc(var(--h, 0) * var(--st, 11px) * -1)); }
-/* État écrit par le vendeur : petite étiquette à la couleur de l'état (mêmes couleurs que le sélecteur d'état) */
-.av-pt.e { width: 15px; height: 10px; margin: -5px 0 0 -7.5px; border-radius: 2px; background: var(--c); color: var(--t); font-size: 7.5px; font-weight: 700; line-height: 10px; text-align: center; letter-spacing: -.1px; font-style: normal; }
+/* Une fourchette par état écrit par les vendeurs : un fin trait de la couleur de l'état sous la ligne (un par état), puis les prix */
+.av-fr-t { position: absolute; top: calc(100% + 5px + var(--k) * 5px); height: 3px; border-radius: 1.5px; background: var(--c); opacity: .75; }
+.av-fr-t.choisi { opacity: 1; }
+.av-fr { display: flex; flex-wrap: wrap; column-gap: 14px; row-gap: 4px; color: var(--text2); font-variant-numeric: tabular-nums; }
+.av-fr-i { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.av-fr-i.choisi { color: var(--ink); font-weight: 650; }
+.av-fr-k { width: 18px; height: 13px; border-radius: 3px; background: var(--c); color: var(--t); font-size: 8.5px; font-weight: 700; line-height: 13px; text-align: center; letter-spacing: -.1px; }
 .av-evo { display: flex; align-items: center; gap: 12px; color: var(--text2); }
 .av-evo .bl-k10-cb { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 10px; row-gap: 1px; justify-items: stretch; }
 .av-evo .bl-spk { width: 84px; height: 22px; }

@@ -312,6 +312,7 @@
      1. en tête, le verdict en toutes lettres (seule couleur du bloc) et Achat immédiat / Enchère ;
      2. une seule règle : chaque petite carte grise = une autre annonce eBay non gradée de la carte, la zone verte va jusqu'à ton max,
         le seul trait = la cote CallIt!, la grande carte posée dessus = cette annonce, son prix écrit une seule fois (le toucher le modifie) ;
+        une fourchette de prix par état écrit par les vendeurs (traits de couleur sous la ligne, prix dessous) ;
      3. une phrase simple : plus chère (ou moins chère) que combien des autres annonces. */
   let largeurRegle = 0; // largeur de la règle des prix, mesurée après l'affichage (tranches des petites cartes)
   function gauge(ref) {
@@ -332,10 +333,18 @@
     // Rangées par tranche de prix et empilées : plus la pile est haute, plus il y a d'annonces à ce prix
     // Tranches d'au moins 16 px (l'étiquette d'un état en fait 15) : la largeur de la règle est mesurée à l'affichage (largeurRegle)
     const NB = Math.max(10, Math.min(44, Math.floor((largeurRegle || (innerWidth < 700 ? innerWidth - 100 : 460)) / 16))), pile = {};
-    // L'état écrit par le vendeur, quand il l'a écrit : la petite carte prend la couleur de l'état et porte ses lettres
-    const TXT = (window.CallItPrix && window.CallItPrix.COND_TXT) || {}, ecrit = esc(F('État écrit par le vendeur'));
     const points = autres.filter(x => x.v <= S).sort((x, y) => x.v - y.v).map(x => { const i = Math.min(NB - 1, Math.floor(x.v / S * NB)), h = pile[i] = (pile[i] || 0) + 1;
-      return `<i class="av-pt${x.e ? ' e' : ''}" style="left:${((i + 0.5) / NB * 100).toFixed(1)}%;--h:${h - 1}${x.e ? `;--c:${COND_COL[x.e]};--t:${TXT[x.e] || '#fff'}` : ''}"${x.e ? ` title="${ecrit}"` : ''}>${x.e || ''}</i>`; }).join('');
+      return `<i class="av-pt" style="left:${((i + 0.5) / NB * 100).toFixed(1)}%;--h:${h - 1}"></i>`; }).join('');
+    // Une fourchette par état écrit par les vendeurs (18/12/2026, Jérémie : « une fourchette par état plutôt ? ») : de l'annonce la moins
+    // chère à la plus chère de cet état. Sur la règle, un fin trait de la couleur de l'état sous la ligne ; dessous, les prix, l'état choisi
+    // d'abord et en gras. Rien quand aucun vendeur n'écrit l'état.
+    const TXT = (window.CallItPrix && window.CallItPrix.COND_TXT) || {}, choisi = ref.cc || 'NM';
+    const parEtat = CONDS.map(([k]) => { const t = autres.filter(x => x.e === k).map(x => x.v).sort((x, y) => x - y); return t.length ? { k, lo: t[0], hi: t[t.length - 1] } : null; }).filter(Boolean)
+      .sort((x, y) => (y.k === choisi) - (x.k === choisi));
+    const traits = parEtat.map((f, k) => { const a0 = Math.min(f.lo, S) / S * 100, a1 = Math.min(f.hi, S) / S * 100;
+      return `<i class="av-fr-t${f.k === choisi ? ' choisi' : ''}" style="left:${a0.toFixed(1)}%;width:max(4px, ${(a1 - a0).toFixed(1)}%);--k:${k};--c:${COND_COL[f.k]}"></i>`; }).join('');
+    const fourchettes = parEtat.length ? `<div class="small av-fr" title="${esc(F('État écrit par le vendeur'))}">${parEtat.map(f =>
+      `<span class="av-fr-i${f.k === choisi ? ' choisi' : ''}"><b class="av-fr-k" style="--c:${COND_COL[f.k]};--t:${TXT[f.k] || '#fff'}">${f.k}</b>${f.lo === f.hi ? v(f.lo) : `${v(f.lo)} – ${v(f.hi)}`}</span>`).join('')}</div>` : '';
     // Une pile haute se tasse (les cartes se chevauchent) pour ne jamais dépasser 48 px
     const hMax = Math.max(0, ...Object.values(pile)), pas = hMax > 1 ? Math.min(11, 39 / (hMax - 1)) : 11, hPile = hMax ? Math.round((hMax - 1) * pas + 9 + 10) : 0;
     // Celles qui sortent de la règle (plus chères) sont comptées au bout : « +15 », pour que le compte de la phrase se retrouve
@@ -350,10 +359,11 @@
       <div class="av-px-h">${tag ? `<span class="av-verd ${cls}">${tag}</span>` : ''}${a || phr || !tag ? `<span class="small av-px-phr">${liveTag(a)}${a && phr ? ' · ' : ''}${phr || (tag ? '' : F('Tape le prix de l’annonce pour le situer'))}</span>` : ''}</div>
       <div class="av-ruler-wrap${p ? (chk.pAuto ? '' : ' carte') : ' sans'}${hors ? ' plus' : ''}" style="--ph:${hPile}px"><div class="av-ruler" style="--st:${pas.toFixed(1)}px">
         ${points}${hors ? `<span class="av-plus">+${hors}</span>` : ''}
-        <span class="av-ok" style="width:${pos(mx)}"></span><span class="av-tick strong" style="left:${pos(cote)}"></span>
+        <span class="av-ok" style="width:${pos(mx)}"></span>${traits}<span class="av-tick strong" style="left:${pos(cote)}"></span>
         ${p ? `<span class="av-pin ${cls}" style="--x:${pos(p)}">${chk.pAuto ? `<button type="button" class="av-pin-p" data-en-chk="prix" title="${esc(F('Modifier le prix'))}">${v(p)}</button>` : ''}<span class="av-pin-card">${cimg(c, { lang: ref.cl || undefined })}</span></span>` : ''}
       </div>
-      <div class="av-labels">${(([g, d, pg, pd]) => `<span class="av-lab right" style="width:${pos(pg)}">${g}</span><span class="av-lab" style="margin-left:calc(${pos(pd)} - ${pos(pg)})">${d}</span>`)(mxG ? [labMax, labCote, mx, cote] : [labCote, labMax, cote, mx])}</div></div>
+      <div class="av-labels"${parEtat.length ? ` style="margin-top:${12 + parEtat.length * 5}px"` : ''}>${(([g, d, pg, pd]) => `<span class="av-lab right" style="width:${pos(pg)}">${g}</span><span class="av-lab" style="margin-left:calc(${pos(pd)} - ${pos(pg)})">${d}</span>`)(mxG ? [labMax, labCote, mx, cote] : [labCote, labMax, cote, mx])}</div></div>
+      ${fourchettes}
       ${rang ? `<div class="small av-rang"><i class="av-pt-sw" aria-hidden="true"></i>${rang}</div>` : ''}
       ${evolution(c)}
     </div>`;
