@@ -257,11 +257,6 @@
       fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q: ebayApiQuery(c), m, l, v: PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0', sport: typeof SPORT_ON !== 'undefined' && SPORT_ON ? '1' : '0' }))
         .then(r => r.ok ? r.json() : null).catch(() => null).then(d => { if (chk.mK === mk) { chk.m = d; draw2(); } });
     }
-    if (chk.hK !== c.key && c.cm && typeof histCle === 'function') {
-      chk.hK = c.key; chk.h = null;
-      fetch('historique/' + histCle(c.cm) + '.json').then(r => r.ok ? r.json() : null).catch(() => null)
-        .then(h => { const v = h && h.p && h.p[c.cm]; if (chk.hK === c.key && v) { chk.h = v; draw2(); } });
-    }
   }
 
   // Note PSA au mieux selon l'état choisi (proposée le 12/12/2026) : la note possible est la plus basse entre celle-ci et celle du centrage
@@ -294,32 +289,57 @@
       </div></div>`;
   }
   // La règle des prix : la photo de l'annonce posée là où tombe son prix, à côté du maximum conseillé, de la cote et des prix demandés sur eBay
+  // Achat immédiat / Enchère (et sa fin), en tête du bloc prix
+  function liveTag(a) {
+    if (!a) return '';
+    const fin = a.fin ? Date.parse(a.fin) - Date.now() : null;
+    const reste = fin == null ? '' : fin <= 0 ? F('terminée') : fin < 3600e3 ? F('fin dans {0} min', Math.max(1, Math.round(fin / 60e3))) : fin < 86400e3 ? F('fin dans {0} h', Math.floor(fin / 3600e3)) : F('fin dans {0} j', Math.floor(fin / 86400e3));
+    return `<span class="av-live${a.enchere && fin != null && fin < 3600e3 ? ' vite' : ''}">${a.enchere ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${esc(F('Enchère') + (reste ? ', ' + reste : ''))}` : esc(F('Achat immédiat'))}</span>`;
+  }
+  /* Le bloc prix (refait le 18/12/2026, Jérémie : « rends ça le plus agréable possible ») :
+     1. en tête, le verdict en toutes lettres (seule couleur du bloc) et Achat immédiat / Enchère ;
+     2. une seule règle : chaque petite carte grise = une autre annonce eBay non gradée de la carte, la zone verte va jusqu'à ton max,
+        le seul trait = la cote CallIt!, la grande carte posée dessus = cette annonce, son prix écrit une seule fois (le toucher le modifie) ;
+     3. une phrase simple : plus chère (ou moins chère) que combien des autres annonces. */
   function gauge(ref) {
     const c = cardOf(ref && ref.card), est = c && API() && API().estimer(c, { cond: ref.cc || 'NM', lang: ref.cl || null });
     const cote = est && est.mid ? toUser(est.mid) : null, p = parseNum(chk.price);
     if (!cote) return '';
+    const a = chk.a && chk.a !== 'wait' ? chk.a : null;
     const mx = cote * pctMax() / 100, m = chk.m && chk.m !== 'wait' ? chk.m : null, br = m && m.brutes && m.brutes.n >= 3 ? m.brutes : null;
-    const bLo = br ? prixUser(br.min, m.devise) : null, bHi = br ? prixUser(br.med, m.devise) : null;
+    const bHi = br ? prixUser(br.med, m.devise) : null;
     const S = Math.max(cote * 1.6, mx * 1.15, p ? p * 1.15 : 0, bHi ? bHi * 1.05 : 0), pos = v => Math.max(0, Math.min(100, v / S * 100)).toFixed(1) + '%';
-    const r = p ? p / cote : null, ench = chk.a && chk.a !== 'wait' && chk.a.enchere;
+    const r = p ? p / cote : null, ench = a && a.enchere;
     const cls = r == null ? '' : prixSuspect(r, cote) ? 'mid' : r <= pctMax() / 100 ? 'gain' : r <= 1.05 ? '' : 'loss';
     const tag = r == null ? '' : r < 0.95 ? F('{0} % sous la cote', Math.round((1 - r) * 100)) : r <= 1.05 ? F('Proche de la cote') : F('{0} % au-dessus de la cote', Math.round((r - 1) * 100));
-    const phr = r == null ? F('Tape le prix de l’annonce pour le situer') : [ench ? F('Le prix d’une enchère peut encore monter.') : '', ref.gr ? F('La cote est celle de la carte non gradée.') : '', est.kind === 'estim' && ref.cl && LANG[ref.cl] ? F('Cote estimée en {0}.', tr(LANG[ref.cl].name).toLowerCase()) : ''].filter(Boolean).join(' ');
+    const phr = [ench ? F('Le prix d’une enchère peut encore monter.') : '', ref.gr ? F('La cote est celle de la carte non gradée.') : '', est.kind === 'estim' && ref.cl && LANG[ref.cl] ? F('Cote estimée en {0}.', tr(LANG[ref.cl].name).toLowerCase()) : ''].filter(Boolean).join(' ');
     const v = n => money(n >= 10 ? Math.round(n) : Math.round(n * 10) / 10, userCur(), n >= 10 ? 0 : 2);
-    // Les deux mentions sous la règle : celle de gauche finit à son repère, celle de droite part du sien. 18/12/2026 : quand le
-    // prix dépasse de loin la cote, les repères sont serrés à gauche et « ton max » sortait de l'écran, coupé ; la mention de
-    // gauche garde maintenant toute sa largeur (elle part du bord) et celle de droite la suit.
-    const labMax = `${F('ton max')} <b>${v(mx)}</b>`, labCote = `${logo(12)} <b>${eurC(est.mid)}</b>${tendance(true)}`;
+    // Les autres annonces eBay non gradées de la carte (sans celle-ci), au prix de l'utilisateur
+    const autres = (m && m.vendeurs || []).filter(x => !x.g && x.prix && !(a && x.id === a.id)).map(x => prixUser(x.prix, m.devise)).filter(x => x != null);
+    // Rangées par tranche de prix et empilées : plus la pile est haute, plus il y a d'annonces à ce prix
+    const NB = 36, pile = {};
+    const points = autres.filter(x => x <= S).sort((x, y) => x - y).map(x => { const i = Math.min(NB - 1, Math.floor(x / S * NB)), h = pile[i] = (pile[i] || 0) + 1;
+      return `<i class="av-pt" style="left:${((i + 0.5) / NB * 100).toFixed(1)}%;--h:${h - 1}"></i>`; }).join('');
+    // Une pile haute se tasse (les cartes se chevauchent) pour ne jamais dépasser 48 px
+    const hMax = Math.max(0, ...Object.values(pile)), pas = hMax > 1 ? Math.min(11, 39 / (hMax - 1)) : 11, hPile = hMax ? Math.round((hMax - 1) * pas + 9 + 10) : 0;
+    // Celles qui sortent de la règle (plus chères) sont comptées au bout : « +15 », pour que le compte de la phrase se retrouve
+    const hors = autres.filter(x => x > S).length;
+    const plus = p ? autres.filter(x => x < p).length : 0, moins = p ? autres.filter(x => x > p).length : 0;
+    const n = autres.length, rang = !p || n < 3 ? '' : moins === n ? F('Moins chère que les {0} annonces eBay, tous états', n) : plus === n ? F('Plus chère que les {0} annonces eBay, tous états', n)
+      : plus >= moins ? F('Plus chère que {0} des {1} annonces eBay, tous états', plus, n) : F('Moins chère que {0} des {1} annonces eBay, tous états', moins, n);
+    // Les deux mentions sous la règle : celle de gauche finit à son repère, celle de droite part du sien (« ton max » ne sort plus de l'écran)
+    const labMax = `${F('ton max')} <b>${v(mx)}</b>`, labCote = `${logo(12)} <b>${eurC(est.mid)}</b>`;
     const mxG = mx <= cote;
-    const crb = courbeLarge();
-    return `<div class="av-ruler-wrap${p ? '' : ' sans'}${crb ? ' avec-crb' : ''}">${crb}<div class="av-ruler" aria-hidden="true">
-        ${br ? `<span class="av-band" style="left:${pos(bLo)};width:calc(${pos(bHi)} - ${pos(bLo)})"></span>` : ''}
-        <span class="av-ok" style="width:${pos(mx)}"></span><span class="av-tick" style="left:${pos(mx)}"></span><span class="av-tick strong" style="left:${pos(cote)}"></span>
-        ${p ? `<span class="av-pin ${cls}" style="--x:${pos(p)}"><span class="av-pin-card">${cimg(c, { lang: ref.cl || undefined })}</span><b>${v(p)}</b></span>` : ''}
+    return `<div class="av-px">
+      <div class="av-px-h">${tag ? `<span class="av-verd ${cls}">${tag}</span>` : ''}${a || phr || !tag ? `<span class="small av-px-phr">${liveTag(a)}${a && phr ? ' · ' : ''}${phr || (tag ? '' : F('Tape le prix de l’annonce pour le situer'))}</span>` : ''}</div>
+      <div class="av-ruler-wrap${p ? (chk.pAuto ? '' : ' carte') : ' sans'}${hors ? ' plus' : ''}" style="--ph:${hPile}px"><div class="av-ruler" style="--st:${pas.toFixed(1)}px">
+        ${points}${hors ? `<span class="av-plus">+${hors}</span>` : ''}
+        <span class="av-ok" style="width:${pos(mx)}"></span><span class="av-tick strong" style="left:${pos(cote)}"></span>
+        ${p ? `<span class="av-pin ${cls}" style="--x:${pos(p)}">${chk.pAuto ? `<button type="button" class="av-pin-p" data-en-chk="prix" title="${esc(F('Modifier le prix'))}">${v(p)}</button>` : ''}<span class="av-pin-card">${cimg(c, { lang: ref.cl || undefined })}</span></span>` : ''}
       </div>
-      <div class="av-labels">${(([g, d, pg, pd]) => `<span class="av-lab right" style="width:${pos(pg)}">${g}</span><span class="av-lab" style="margin-left:calc(${pos(pd)} - ${pos(pg)})">${d}</span>`)(mxG ? [labMax, labCote, mx, cote] : [labCote, labMax, cote, mx])}</div>
-      ${br ? `<div class="av-band-lab small"><span class="av-band-sw"></span>${F('prix demandés sur eBay : {0} à {1}', v(bLo), v(bHi))}</div>` : ''}</div>
-      <p class="av-verdict">${tag ? `<span class="av-tag ${cls}">${tag}</span>` : ''}${phr ? `<span class="small">${phr}</span>` : ''}</p>`;
+      <div class="av-labels">${(([g, d, pg, pd]) => `<span class="av-lab right" style="width:${pos(pg)}">${g}</span><span class="av-lab" style="margin-left:calc(${pos(pd)} - ${pos(pg)})">${d}</span>`)(mxG ? [labMax, labCote, mx, cote] : [labCote, labMax, cote, mx])}</div></div>
+      ${rang ? `<div class="small av-rang"><i class="av-pt-sw" aria-hidden="true"></i>${rang}</div>` : ''}
+    </div>`;
   }
   /* Points à vérifier de l'annonce (17/12/2026, contrefaçons, inspiré du « fake spotter » de card-skill) : seulement des faits
      lus dans l'annonce, rien n'est affiché s'il n'y en a aucun. Jamais « fausse » : on dit quoi demander au vendeur. */
@@ -339,21 +359,6 @@
     return `<div class="av-flags"><div class="av-flags-h"><span class="av-pill mid">${L.length > 1 ? F('{0} points à vérifier', L.length) : F('1 point à vérifier')}</span>${PKM ? `<a href="${guideHref('fausse-carte')}">${F('Comment vérifier')} ›</a>` : ''}</div>
       ${L.map(([t, d]) => `<div class="av-flag"><b>${esc(t)}</b>${d ? `<span class="small">${esc(d)}</span>` : ''}</div>`).join('')}
       <div class="small av-flags-f">${F('Demande au vendeur une photo du dos et de la tranche.')}</div></div>`;
-  }
-  // Courbe de la cote sur toute la largeur de la règle, juste au-dessus (18/12/2026, Jérémie : « la courbe devrait faire la longueur »)
-  function courbeLarge() {
-    const v = (chk.h || []).map((x, i) => [i, x]).filter(p => p[1] != null && p[1] > 0); if (v.length < 5) return '';
-    const lo = Math.min(...v.map(p => p[1])), hi = Math.max(...v.map(p => p[1])), n = chk.h.length - 1 || 1, pc = Math.round((v[v.length - 1][1] / v[0][1] - 1) * 100);
-    const d = v.map(([i, x], k) => (k ? 'L' : 'M') + (i / n * 100).toFixed(2) + ' ' + (hi > lo ? 22 - (x - lo) / (hi - lo) * 20 : 12).toFixed(2)).join(' ');
-    return `<svg class="av-crb ${pc > 0 ? 'gain' : pc < 0 ? 'loss' : ''}" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
-  }
-  // court : seulement « ↘ 18 % » à côté de la cote, sous la règle (18/12/2026, Jérémie : la courbe était illisible)
-  function tendance(court) {
-    const v = (chk.h || []).map((x, i) => [i, x]).filter(p => p[1] != null && p[1] > 0); if (v.length < 5) return '';
-    const lo = Math.min(...v.map(p => p[1])), hi = Math.max(...v.map(p => p[1])), n = chk.h.length - 1 || 1, pc = Math.round((v[v.length - 1][1] / v[0][1] - 1) * 100);
-    if (court) return pc ? ` <span class="av-trend ${pc > 0 ? 'gain' : 'loss'}" title="${esc(F('Évolution de la cote sur {0} jours', n))}">${pc > 0 ? '↗' : '↘'} ${Math.abs(pc)} %</span>` : '';
-    const d = v.map(([i, x], k) => (k ? 'L' : 'M') + (i / n * 64).toFixed(1) + ' ' + (hi > lo ? 18 - (x - lo) / (hi - lo) * 16 : 10).toFixed(1)).join(' ');
-    return `<span class="av-trend ${pc > 0 ? 'gain' : pc < 0 ? 'loss' : ''}" title="${esc(F('Évolution de la cote sur {0} jours', n))}"><svg width="64" height="20" viewBox="0 0 64 20" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="small">${pc > 0 ? '+' : ''}${pc} % ${F('en {0} j', n)}</span></span>`;
   }
   function ailleurs(c, ref, cm, lg) {
     const m = chk.m && chk.m !== 'wait' ? chk.m : null, p = parseNum(chk.price), id = chk.a && chk.a.id;
@@ -401,9 +406,7 @@
     const lg = ref.cl && CM_LANG[ref.cl] ? ref.cl : null;
     const cm = c.cm && typeof cmProductUrl === 'function' ? cmProductUrl(c, lg ? [lg] : [], ref.cc || 'NM') : null;
     const langOpts = ['', ...LANGS.map(l => l[0]).filter(l => !c.langs || c.langs.includes(l) || l === ref.cl)];
-    const a = chk.a && chk.a !== 'wait' ? chk.a : null, fin = a && a.fin ? Date.parse(a.fin) - Date.now() : null;
-    const reste = fin == null ? '' : fin <= 0 ? F('terminée') : fin < 3600e3 ? F('fin dans {0} min', Math.max(1, Math.round(fin / 60e3))) : fin < 86400e3 ? F('fin dans {0} h', Math.floor(fin / 3600e3)) : F('fin dans {0} j', Math.floor(fin / 86400e3));
-    const live = a ? `<span class="av-live${a.enchere && fin != null && fin < 3600e3 ? ' vite' : ''}">${a.enchere ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${esc(F('Enchère') + (reste ? ', ' + reste : ''))}` : esc(F('Achat immédiat'))}</span>` : '';
+    const a = chk.a && chk.a !== 'wait' ? chk.a : null, live = liveTag(a), g = gauge(ref);
     return `${top}<div class="pad av-grid">${src}
       <div class="panel av-hero">
         <div class="av-head"><div style="min-width:0"><a class="en-chk-name av-name" href="#/carte/${encodeURIComponent(c.key)}">${esc(cardName(c))}</a><div class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</div></div>
@@ -411,8 +414,8 @@
             <select data-en-sel="cc" data-v="check" aria-label="${F('État')}">${CONDS.map(([k]) => `<option value="${k}" ${k === (ref.cc || 'NM') ? 'selected' : ''}>${k}</option>`).join('')}</select></div></div>
         ${ref.odd && ref.card === alts[0] ? `<div class="small en-warn">${F('Le nom du titre ne correspond pas au numéro : vérifie la carte ci-dessous.')}</div>` : ''}
         ${blocCentrage(c, ref)}
-        <div class="av-prixrow">${live}${chk.pAuto && chk.price ? `<button type="button" class="linkbtn small" data-en-chk="prix">${F('Modifier le prix')}</button>` : `<label class="av-prix"><span class="small">${F(a && a.enchere ? 'Prix actuel' : 'Prix')}</span><input name="chkprice" inputmode="decimal" placeholder="${F('à taper')}" value="${esc(chk.price)}" aria-label="${F('Prix de l’annonce')}"><span class="av-cur">${esc(money(0, userCur(), 0).replace(/[\d\s\u00a0\u202f.,-]/g, ''))}</span></label>`}</div>
-        <div data-en-verdict>${gauge(ref)}${signaux(ref)}</div>
+        ${chk.pAuto && chk.price && g ? '' : `<div class="av-prixrow">${g ? '' : live}<label class="av-prix"><span class="small">${F(a && a.enchere ? 'Prix actuel' : 'Prix')}</span><input name="chkprice" inputmode="decimal" placeholder="${F('à taper')}" value="${esc(chk.price)}" aria-label="${F('Prix de l’annonce')}"><span class="av-cur">${esc(money(0, userCur(), 0).replace(/[\d\s\u00a0\u202f.,-]/g, ''))}</span></label></div>`}
+        <div data-en-verdict>${g}${signaux(ref)}</div>
         ${link ? `<div class="av-act"><a class="btn primary" href="${esc(link.url)}" target="_blank" rel="noopener${link.partner ? ' sponsored' : ''}" data-en-go="1">${F('Voir l’annonce sur eBay')}</a><span class="small">${esc(linkTag(link))}</span></div>` : ''}
         ${wiseNote(a)}
       </div>
