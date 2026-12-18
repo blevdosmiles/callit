@@ -71,15 +71,23 @@
     const jeu = typeof GAME === 'string' ? GAME : '';
     if (enCours && enJeu === jeu) return enCours;
     enJeu = jeu;
-    const cands = movers().up.filter(([c]) => (!PKM || c.dex) && price(c) >= 20).slice(0, 12);
-    enCours = Promise.all(cands.map(([c]) => imageDe(c))).then(srcs => cands.map(([c, d], i) => ({ c, d, src: srcs[i] })).filter(x => x.src).slice(0, 5));
+    // 18/12/2026 (Jérémie : « toujours les mêmes, c'est redondant ») : la hausse est mesurée sur 30 jours, les 5 premières ne bougeaient
+    // presque pas d'une semaine à l'autre. Maintenant : toutes les hausses fiables (Pokémon : dès 10 €), une carte par Pokémon,
+    // 5 par jour à tour de rôle (le même choix pour tout le monde, jamais les mêmes deux jours de suite), de la plus forte hausse à la plus faible.
+    const vus = new Set(), tous = movers().up.filter(([c]) => (!PKM || c.dex) && price(c) >= (PKM ? 10 : 20) && !(PKM && vus.has(c.dex)) && vus.add(PKM ? c.dex : c.key));
+    enCours = Promise.all(tous.map(([c]) => imageDe(c))).then(srcs => {
+      const l = tous.map(([c, d], i) => ({ c, d, src: srcs[i] })).filter(x => x.src), n = l.length;
+      if (n <= 5) return l;
+      const d0 = (Math.floor(Date.now() / 864e5) % Math.ceil(n / 5)) * 5;
+      return [0, 1, 2, 3, 4].map(i => l[(d0 + i) % n]).sort((a, b) => b.d - a.d);
+    });
     const ce = enCours; ce.then(() => setTimeout(() => { if (enCours === ce) enCours = null; }, 60000));
     return enCours;
   }
 
   function construire(top) {
-    const n = top.length, sec = document.createElement('section'); sec.className = 't5'; sec.setAttribute('aria-label', tr('Top 5 de la semaine'));
-    sec.innerHTML = `<h2 class="h2">${esc(tr('Top 5 de la semaine'))}</h2><div class="t5-st"><div class="aa-bg" aria-hidden="true"></div><div class="t5-sol"></div><div class="t5-cw">${top.map((x, i) => `<a class="t5-c" href="#/carte/${encodeURIComponent(x.c.key)}" draggable="false" aria-label="${esc(cardName(x.c))}"><div class="t5-f"><img src="${esc(x.src)}" alt="" draggable="false"><div class="t5-sp"></div><div class="t5-dk"></div><span class="t5-rk">${i + 1}</span></div></a>`).join('')}</div>
+    const n = top.length, sec = document.createElement('section'); sec.className = 't5'; sec.setAttribute('aria-label', tr('En hausse ce mois-ci'));
+    sec.innerHTML = `<h2 class="h2">${esc(tr('En hausse ce mois-ci'))}</h2><div class="t5-st"><div class="aa-bg" aria-hidden="true"></div><div class="t5-sol"></div><div class="t5-cw">${top.map((x, i) => `<a class="t5-c" href="#/carte/${encodeURIComponent(x.c.key)}" draggable="false" aria-label="${esc(cardName(x.c))}"><div class="t5-f"><img src="${esc(x.src)}" alt="" draggable="false"><div class="t5-sp"></div><div class="t5-dk"></div><span class="t5-rk">${i + 1}</span></div></a>`).join('')}</div>
       <div class="t5-inf"></div><div class="t5-dots">${top.map(() => '<i></i>').join('')}</div></div>`;
     const st = sec.querySelector('.t5-st'), inf = sec.querySelector('.t5-inf');
     const cards = [...st.querySelectorAll('.t5-c')].map(el => ({ el, sp: el.querySelector('.t5-sp'), dk: el.querySelector('.t5-dk') })), dots = [...st.querySelectorAll('.t5-dots i')];
