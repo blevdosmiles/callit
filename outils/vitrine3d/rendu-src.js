@@ -93,7 +93,7 @@ export async function rendre(o) {
   if (o.neon && o.neon.couleurs && o.neon.couleurs.length) {
     const cs = o.neon.couleurs.map(h => new THREE.Color(h)), moy = cs.reduce((a, c) => a.add(c), new THREE.Color(0, 0, 0)).multiplyScalar(1 / cs.length);
     const L = .2126 * moy.r + .7152 * moy.g + .0722 * moy.b, [nx, ny] = pos(o.neon.x + o.neon.w / 2, o.neon.y + o.neon.h / 2);
-    const p = new THREE.PointLight(moy, 60 * Math.pow(k, 1.8) * .35 / Math.max(.12, L) * (lum(M.teinte || '#ffffff') > .6 ? .5 : 1), cm(26), 1.8); p.position.set(nx, ny, cm(3.5)); sc.add(p);
+    const p = new THREE.PointLight(moy, 60 * Math.pow(k, 1.8) * .35 / Math.max(.12, L) * (lum(M.teinte || '#ffffff') > .6 ? .8 : 1), cm(26), 1.8); p.position.set(nx, ny, cm(3.5)); sc.add(p);
   }
   // Cartes : dans leur cadre, ou dans un boîtier CallIt! si elles sont gradées
   const modele = C.modele ? await chargeModele(o.base, C.modele).catch(() => null) : null;

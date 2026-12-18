@@ -1968,11 +1968,13 @@ html.premiere #app > .loading .sub { display: none; }
 .vt.vn.v3d-ok .vn-wall::before { display: none; }
 .vt.vn.v3d-ok .vn-frame { opacity: 0; filter: none; }
 /* la lumière du mur vient de l'image : le néon garde seulement un halo serré, de même taille pour toutes les couleurs */
-.vt.vn.v3d-ok .vn-txt, .vt.vn.v3d-ok .vn-txt .l { text-shadow: 0 0 1px rgba(255,255,255,.9), 0 0 3px var(--n, var(--neon)), 0 0 7px var(--n, var(--neon)), 0 0 14px var(--n, var(--neon)), 0 0 26px color-mix(in srgb, var(--n, var(--neon)) 60%, transparent); }
-.vt.vn.v3d-ok .vn-txt { color: color-mix(in srgb, var(--neon) 40%, #fff); }
-.vt.vn.v3d-ok.clair .vn-txt { color: color-mix(in srgb, var(--neon) 62%, #fff); }
-.vt.vn.v3d-ok.clair .vn-txt .l { color: color-mix(in srgb, var(--n) 62%, #fff); }
-.vt.vn.v3d-ok.e-mosaique .vn-txt .l, .vt.vn.v3d-ok.e-vague .vn-txt .l, .vt.vn.v3d-ok.e-fondu .vn-txt .l { color: color-mix(in srgb, var(--n) 30%, #fff); }
+/* --n est déclarée (@property) donc jamais vide : le néon d'une seule couleur prend --neon, les lettres des effets prennent --n */
+.vt.vn.v3d-ok .vn-txt { text-shadow: 0 0 1px var(--neon), 0 0 2px var(--neon), 0 0 3px var(--neon), 0 0 8px var(--neon), 0 0 16px var(--neon), 0 0 28px var(--neon), 0 0 44px color-mix(in srgb, var(--neon) 60%, transparent); }
+.vt.vn.v3d-ok .vn-txt .l { text-shadow: 0 0 1px var(--n), 0 0 2px var(--n), 0 0 3px var(--n), 0 0 8px var(--n), 0 0 16px var(--n), 0 0 28px var(--n), 0 0 44px color-mix(in srgb, var(--n) 60%, transparent); }
+/* tube : cœur blanc, toute la couleur dans la lueur ; sur mur clair la lueur se voit moins, le tube garde donc sa couleur */
+.vt.vn.v3d-ok .vn-txt, .vt.vn.v3d-ok.e-mosaique .vn-txt .l, .vt.vn.v3d-ok.e-vague .vn-txt .l, .vt.vn.v3d-ok.e-fondu .vn-txt .l { color: #fff; }
+.vt.vn.v3d-ok.clair .vn-txt { color: color-mix(in srgb, var(--neon) 75%, #fff); }
+.vt.vn.v3d-ok.clair .vn-txt .l { color: color-mix(in srgb, var(--n) 75%, #fff); }
 .vt.vn.v3d-ok .vn-txt .it { text-shadow: 0 0 1px rgba(255,255,255,.95), 0 0 3px #2dff9a, 0 0 8px #2dff9a, 0 0 16px rgba(45,255,154,.55); }
 @media (prefers-reduced-motion: reduce) { .vn-rendu { transition: none; } }
 /* Vignettes photo des murs et cadres (onglets Mur et Cadre) */
