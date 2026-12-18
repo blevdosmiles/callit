@@ -1339,7 +1339,7 @@ button.line[aria-current="true"] { border-color: var(--ink); }
   .ctr-full { display: grid; grid-template-columns: 300px minmax(0, 540px); justify-content: center; column-gap: 48px; row-gap: 12px; align-items: start; } /* colonne de droite limitée (17/12/2026, Jérémie : note /5 trop loin du nom de la catégorie) */
   .ctr-full > * { grid-column: 2; }
   .ctr-full > b:first-child { grid-column: 1 / -1; }
-  .ctr-full:has(.ctr-3dw) .ctr-hero-img { display: none; }
+  .ctr-full:has(.ctr-3dw) .ctr-hero-img, .ctr-full:has(.ctr-3dw) .ctr-hero-c { display: none; }
   .ctr-full > .ctr-3dw { display: flex; flex-direction: column; align-items: center; gap: 10px; grid-column: 1; grid-row: 2 / span 7; position: sticky; top: 96px; }
   .ctr-3dw .small { color: var(--muted); text-align: center; }
   /* Titre à droite du chiffre, comme sur téléphone (14/12/2026) */
