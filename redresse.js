@@ -1310,7 +1310,11 @@
     if (garde) {
       if (k) { push('c'); frameFromQuad(Ek); } // carte à l'envers ou couchée : même contour, remis debout
     } else {
-      push('c'); frameFromQuad(pose || r.q); if (!pose) refineSnap(r.q, o && o.serre);
+      push('c'); frameFromQuad(pose || r.q);
+      if (!pose && o && o.bleu) { // dos : chaque côté posé sur la fin du bord bleu (bordBleu), sinon le cadre de l'image tel quel
+        const F0 = frameCorners(), b = bordBleu(F0), Wp = img.naturalWidth, Hp = img.naturalHeight;
+        if (b && formeCarte(b.map(([x, y]) => [x / Wp, y / Hp]), Wp, Hp) && b.every((p, i) => Math.hypot(p[0] - F0[i][0], p[1] - F0[i][1]) < FR.h * 0.045)) frameFromQuad(b.map(([x, y]) => [x / Wp, y / Hp]));
+      } else if (!pose) refineSnap(r.q, o && o.serre);
     }
     RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); RD.auto = sur; RD.main = false; RD.parRef = src;
     const coupee = RD.q.some(([x, y]) => x < -0.015 || y < -0.015 || x > 1.015 || y > 1.015);
@@ -1328,11 +1332,64 @@
      quand les bords de la photo ont pris la sleeve ou la toploader. Toujours essayé sur la face du verso (Pokémon) : la recherche
      elle-même vérifie que la photo remise à plat ressemble au dos (sinon rien ne bouge). Le dos japonais (bord jaune) n'a pas encore
      d'image de référence. */
+  /* Bord bleu du dos (18/12/2026, photo de Jérémie en sleeve : le cadre donné par l'image du dos tombait 1,5 % trop haut).
+     Le cadre de l'image est juste à 2-3 % près ; chaque côté est ensuite posé là où le bleu du bord s'arrête : le long de
+     50 traits perpendiculaires au côté, la couleur du bord bleu est relevée juste à l'intérieur, puis on avance vers
+     l'extérieur jusqu'au premier changement franc de couleur (sleeve sombre, sleeve bleue plus claire, fond) ; une droite passe
+     par ces points (les points isolés sont écartés). Un côté sans bord net (reflet blanc de la sleeve sur le bord) est placé par le format de la carte (63 × 88)
+     à partir des trois autres. q : 4 coins en pixels de la photo, renvoie 4 coins en pixels ou null. */
+  function bordBleu(q) {
+    const S = pix(RD.img), W0 = RD.img.naturalWidth, k = S.w / W0, P = q.map(([x, y]) => [x * k, y * k]);
+    const col = (x, y) => { x = Math.max(0, Math.min(S.w - 1, Math.round(x))); y = Math.max(0, Math.min(S.h - 1, Math.round(y))); const o = (y * S.w + x) * 4; return [S.d[o], S.d[o + 1], S.d[o + 2]]; };
+    const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), h = (len(P[0], P[3]) + len(P[1], P[2])) / 2; if (h < 120) return null;
+    const N = 141, pas = 0.0005, o0 = -0.035, off = []; for (let i = 0; i < N; i++) off.push(o0 + i * pas);
+    const cotes = [];
+    for (let sd = 0; sd < 4; sd++) {
+      const A = P[sd], B = P[(sd + 1) % 4], L = len(A, B), tx = (B[0] - A[0]) / L, ty = (B[1] - A[1]) / L, nx = ty, ny = -tx, pts = [];
+      for (let j = 0; j < 50; j++) {
+        const u = 0.1 + 0.8 * j / 49, cx = A[0] + (B[0] - A[0]) * u, cy = A[1] + (B[1] - A[1]) * u, C = [];
+        for (let i = 0; i < N; i++) { const x = cx + nx * off[i] * h, y = cy + ny * off[i] * h, a1 = col(x - tx * 3, y - ty * 3), a2 = col(x, y), a3 = col(x + tx * 3, y + ty * 3); C.push([0, 1, 2].map(c => (a1[c] + a2[c] + a3[c]) / 3)); }
+        // couleur du bord bleu : médiane entre -2,6 % et -1,6 % (le cadre de l'image est juste à 2 % près)
+        const ref = [0, 1, 2].map(c => { const v = []; for (let i = 0; i < N; i++) if (off[i] >= -0.026 && off[i] <= -0.016) v.push(C[i][c]); v.sort((x, y) => x - y); return v[v.length >> 1]; });
+        if (ref[2] - (ref[0] + ref[1]) / 2 < 20) continue; // pas du bleu ici (reflet de la sleeve) : ce point ne compte pas
+        // écart = surtout la perte du bleu (une sleeve sur fond noir ne change la couleur que de 40), plus l'écart de couleur
+        const bl = c => c[2] - (c[0] + c[1]) / 2, b0 = bl(ref), dist = C.map(c => 2 * Math.abs(bl(c) - b0) + (Math.abs(c[0] - ref[0]) + Math.abs(c[1] - ref[1]) + Math.abs(c[2] - ref[2])) / 2), T = 60;
+        // depuis le bord bleu, le premier endroit où la couleur change franchement (sur 0,2 % au moins) : la fin de la carte
+        let i0 = off.findIndex(o => o >= -0.026); while (i0 < N - 1 && !(dist[i0] < T && dist[i0 + 1] < T)) i0++;
+        let e = -1; for (let i = i0; i < N - 4; i++) if (dist[i] >= T && dist[i + 1] >= T && dist[i + 2] >= T && dist[i + 3] >= T) { e = i; break; }
+        if (e > 0) pts.push([u, off[e] - pas / 2]);
+      }
+      // droite offset = a + b·u, en écartant deux fois les points loin d'elle
+      let pp = pts, ab = null;
+      for (let it = 0; it < 3 && pp.length >= 12; it++) {
+        const n = pp.length, mu = pp.reduce((t, p) => t + p[0], 0) / n, mo = pp.reduce((t, p) => t + p[1], 0) / n;
+        let sxy = 0, sxx = 0; for (const [u, o] of pp) { sxy += (u - mu) * (o - mo); sxx += (u - mu) ** 2; }
+        const b = sxx ? sxy / sxx : 0, a = mo - b * mu; ab = [a, b];
+        const r = pp.map(([u, o]) => Math.abs(a + b * u - o)), med = r.slice().sort((x, y) => x - y)[Math.floor(n / 2)];
+        pp = pp.filter((p, i) => r[i] <= Math.max(0.002, med * 2.5));
+      }
+      // le cadre de l'image est juste à 2 % près et presque parallèle au bord : un côté plus loin ou plus penché est un faux bord
+      cotes.push(ab && pp.length >= 12 && Math.abs(ab[0]) <= 0.02 && Math.abs(ab[0] + ab[1]) <= 0.02 && Math.abs(ab[1]) <= 0.012 ? { a: ab[0], b: ab[1] } : null);
+    }
+    const manque = cotes.filter(c => !c).length; if (manque > 1) return null;
+    if (manque === 1) { // côté sans bord net : le format de la carte le place, depuis le côté opposé
+      const i = cotes.indexOf(null), m = j => cotes[j].a + cotes[j].b / 2, R = 63 / 88;
+      const v = i === 1 || i === 3 ? R * (1 + m(0) + m(2)) - R - m(4 - i) : (R + m(1) + m(3)) / R - 1 - m(2 - i);
+      cotes[i] = { a: v, b: 0 };
+    }
+    const ligne = sd => { const A = P[sd], B = P[(sd + 1) % 4], L = len(A, B), nx = (B[1] - A[1]) / L, ny = -(B[0] - A[0]) / L, c = cotes[sd];
+      return [[A[0] + nx * c.a * h, A[1] + ny * c.a * h], [B[0] + nx * (c.a + c.b) * h, B[1] + ny * (c.a + c.b) * h]]; };
+    const inter = (l1, l2) => { const r = [l1[1][0] - l1[0][0], l1[1][1] - l1[0][1]], s2 = [l2[1][0] - l2[0][0], l2[1][1] - l2[0][1]], cr = r[0] * s2[1] - r[1] * s2[0]; if (Math.abs(cr) < 1e-9) return null;
+      const t = ((l2[0][0] - l1[0][0]) * s2[1] - (l2[0][1] - l1[0][1]) * s2[0]) / cr; return [l1[0][0] + r[0] * t, l1[0][1] + r[1] * t]; };
+    const C = [0, 1, 2, 3].map(i => inter(ligne((i + 3) % 4), ligne(i)));
+    if (C.some(c => !c)) return null;
+    return C.map(([x, y]) => [x / k, y / k]);
+  }
   const DOS_REF = 'img/dos-pokemon.webp';
   async function parDos() {
     const img = RD.img; if (!img || !window.CallItContourRef) return false;
     if (typeof GAME !== 'undefined' && GAME && GAME !== 'pkm') return false;
-    return parReference(DOS_REF, { serre: 0.015 });
+    return parReference(DOS_REF, { bleu: true });
   }
   // Mettre la carte à l'endroit : le cadre tourne d'un demi-tour et la carte est redressée à nouveau
   function retourner(fin) {
