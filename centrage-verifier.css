@@ -89,6 +89,7 @@
 .vc-loupe.h { cursor: ns-resize; }
 .vc-loupe i { pointer-events: none; }
 .vc-loupe i.sel { box-shadow: 0 0 0 1.5px #facc15; }
+.vc-ail { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border: 0; border-radius: 999px; background: rgba(0, 0, 0, .55); color: #fff; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
 .vc-lg { position: absolute; right: 6px; bottom: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 11px; font-weight: 600; pointer-events: none; }
 .vc-fl .btn.on { box-shadow: inset 0 0 0 2px #facc15; }
 @media (min-width: 900px) { .vc .vc-fin { max-width: none; } .vc-loupe { max-width: none; height: 120px; } }
