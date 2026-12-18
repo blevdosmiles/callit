@@ -190,11 +190,18 @@
 /* Les autres annonces : de petites cartes grises (la grande carte posée sur la règle = cette annonce) */
 .av-pt, .av-pt-sw { width: 6px; height: 9px; border-radius: 1.5px; background: color-mix(in srgb, var(--ink) 24%, var(--surface)); box-shadow: 0 0 0 1px var(--surface); }
 .av-pt { position: absolute; top: 50%; margin: -4.5px 0 0 -3px; transform: translateY(calc(var(--h, 0) * var(--st, 11px) * -1)); }
+/* État écrit par le vendeur : petite étiquette à la couleur de l'état (mêmes couleurs que le sélecteur d'état) */
+.av-pt.e { width: 15px; height: 10px; margin: -5px 0 0 -7.5px; border-radius: 2px; background: var(--c); color: var(--t); font-size: 7.5px; font-weight: 700; line-height: 10px; text-align: center; letter-spacing: -.1px; font-style: normal; }
+.av-evo { display: flex; align-items: center; gap: 12px; color: var(--text2); }
+.av-evo .bl-k10-cb { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 10px; row-gap: 1px; justify-items: stretch; }
+.av-evo .bl-spk { width: 84px; height: 22px; }
+.av-evo .bl-spk-d { grid-column: 1; }
+.av-evo .bl-k10-pc { grid-column: 2; grid-row: 1 / span 2; font-size: 13px; }
 .av-pt-sw { display: inline-block; flex: none; margin-right: 8px; position: relative; top: 1px; }
 .av-px .av-ruler-wrap.plus { padding-right: 34px; }
 .av-plus { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 8px; font-size: var(--t-s); line-height: 1; color: var(--text2); white-space: nowrap; }
 .av-rang { display: flex; align-items: baseline; color: var(--text2); text-wrap: balance; }
-.av-px .av-pin { bottom: -6px; z-index: 1; }
+.av-px .av-pin { bottom: -6px; z-index: 2; }
 .av-pin-p { order: -1; font: inherit; font-size: 15px; font-weight: 700; color: var(--ink); background: none; border: 0; padding: 0 0 4px; cursor: pointer; white-space: nowrap; text-decoration: underline dotted color-mix(in srgb, var(--ink) 35%, transparent); text-underline-offset: 4px; }
 .av-px .av-pin-card { width: 26px; height: 36px; border-radius: 3px; box-shadow: 0 0 0 2px var(--surface), 0 4px 10px -3px rgba(0,0,0,.5); }
 .av-px .av-pin.loss .av-pin-card { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px color-mix(in srgb, var(--loss) 70%, transparent), 0 4px 10px -3px rgba(0,0,0,.5); }

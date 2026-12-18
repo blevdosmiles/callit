@@ -257,6 +257,18 @@
       fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q: ebayApiQuery(c), m, l, v: PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0', sport: typeof SPORT_ON !== 'undefined' && SPORT_ON ? '1' : '0' }))
         .then(r => r.ok ? r.json() : null).catch(() => null).then(d => { if (chk.mK === mk) { chk.m = d; draw2(); } });
     }
+    // Évolution de la cote : relevé de chaque matin, la même courbe que le Live et la fiche (18/12/2026, Jérémie : « on a plus l'évolution ? »)
+    if (chk.hK !== c.key && c.cm && typeof histCle === 'function' && typeof HIST !== 'undefined') {
+      chk.hK = c.key; chk.h = null;
+      const n = histCle(c.cm);
+      (HIST.has(n) ? Promise.resolve(HIST.get(n)) : fetch('historique/' + n + '.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null).then(h => { if (h) HIST.set(n, h); return h; }))
+        .then(h => {
+          if (chk.hK !== c.key || !h || !h.p) return;
+          const t0 = new Date(h.start + 'T12:00:00').getTime();
+          chk.h = (h.p[c.cm] || []).map((v, i) => (v == null ? null : [new Date(t0 + i * 864e5), v / 100])).filter(Boolean);
+          draw2();
+        });
+    }
   }
 
   // Note PSA au mieux selon l'état choisi (proposée le 12/12/2026) : la note possible est la plus basse entre celle-ci et celle du centrage
@@ -301,6 +313,7 @@
      2. une seule règle : chaque petite carte grise = une autre annonce eBay non gradée de la carte, la zone verte va jusqu'à ton max,
         le seul trait = la cote CallIt!, la grande carte posée dessus = cette annonce, son prix écrit une seule fois (le toucher le modifie) ;
      3. une phrase simple : plus chère (ou moins chère) que combien des autres annonces. */
+  let largeurRegle = 0; // largeur de la règle des prix, mesurée après l'affichage (tranches des petites cartes)
   function gauge(ref) {
     const c = cardOf(ref && ref.card), est = c && API() && API().estimer(c, { cond: ref.cc || 'NM', lang: ref.cl || null });
     const cote = est && est.mid ? toUser(est.mid) : null, p = parseNum(chk.price);
@@ -315,16 +328,19 @@
     const phr = [ench ? F('Le prix d’une enchère peut encore monter.') : '', ref.gr ? F('La cote est celle de la carte non gradée.') : '', est.kind === 'estim' && ref.cl && LANG[ref.cl] ? F('Cote estimée en {0}.', tr(LANG[ref.cl].name).toLowerCase()) : ''].filter(Boolean).join(' ');
     const v = n => money(n >= 10 ? Math.round(n) : Math.round(n * 10) / 10, userCur(), n >= 10 ? 0 : 2);
     // Les autres annonces eBay non gradées de la carte (sans celle-ci), au prix de l'utilisateur
-    const autres = (m && m.vendeurs || []).filter(x => !x.g && x.prix && !(a && x.id === a.id)).map(x => prixUser(x.prix, m.devise)).filter(x => x != null);
+    const autres = (m && m.vendeurs || []).filter(x => !x.g && !x.hors && x.prix && !(a && x.id === a.id)).map(x => ({ v: prixUser(x.prix, m.devise), e: COND_COL[x.e] ? x.e : null })).filter(x => x.v != null);
     // Rangées par tranche de prix et empilées : plus la pile est haute, plus il y a d'annonces à ce prix
-    const NB = 36, pile = {};
-    const points = autres.filter(x => x <= S).sort((x, y) => x - y).map(x => { const i = Math.min(NB - 1, Math.floor(x / S * NB)), h = pile[i] = (pile[i] || 0) + 1;
-      return `<i class="av-pt" style="left:${((i + 0.5) / NB * 100).toFixed(1)}%;--h:${h - 1}"></i>`; }).join('');
+    // Tranches d'au moins 16 px (l'étiquette d'un état en fait 15) : la largeur de la règle est mesurée à l'affichage (largeurRegle)
+    const NB = Math.max(10, Math.min(44, Math.floor((largeurRegle || (innerWidth < 700 ? innerWidth - 100 : 460)) / 16))), pile = {};
+    // L'état écrit par le vendeur, quand il l'a écrit : la petite carte prend la couleur de l'état et porte ses lettres
+    const TXT = (window.CallItPrix && window.CallItPrix.COND_TXT) || {}, ecrit = esc(F('État écrit par le vendeur'));
+    const points = autres.filter(x => x.v <= S).sort((x, y) => x.v - y.v).map(x => { const i = Math.min(NB - 1, Math.floor(x.v / S * NB)), h = pile[i] = (pile[i] || 0) + 1;
+      return `<i class="av-pt${x.e ? ' e' : ''}" style="left:${((i + 0.5) / NB * 100).toFixed(1)}%;--h:${h - 1}${x.e ? `;--c:${COND_COL[x.e]};--t:${TXT[x.e] || '#fff'}` : ''}"${x.e ? ` title="${ecrit}"` : ''}>${x.e || ''}</i>`; }).join('');
     // Une pile haute se tasse (les cartes se chevauchent) pour ne jamais dépasser 48 px
     const hMax = Math.max(0, ...Object.values(pile)), pas = hMax > 1 ? Math.min(11, 39 / (hMax - 1)) : 11, hPile = hMax ? Math.round((hMax - 1) * pas + 9 + 10) : 0;
     // Celles qui sortent de la règle (plus chères) sont comptées au bout : « +15 », pour que le compte de la phrase se retrouve
-    const hors = autres.filter(x => x > S).length;
-    const plus = p ? autres.filter(x => x < p).length : 0, moins = p ? autres.filter(x => x > p).length : 0;
+    const hors = autres.filter(x => x.v > S).length;
+    const plus = p ? autres.filter(x => x.v < p).length : 0, moins = p ? autres.filter(x => x.v > p).length : 0;
     const n = autres.length, rang = !p || n < 3 ? '' : moins === n ? F('Moins chère que les {0} annonces eBay, tous états', n) : plus === n ? F('Plus chère que les {0} annonces eBay, tous états', n)
       : plus >= moins ? F('Plus chère que {0} des {1} annonces eBay, tous états', plus, n) : F('Moins chère que {0} des {1} annonces eBay, tous états', moins, n);
     // Les deux mentions sous la règle : celle de gauche finit à son repère, celle de droite part du sien (« ton max » ne sort plus de l'écran)
@@ -339,7 +355,15 @@
       </div>
       <div class="av-labels">${(([g, d, pg, pd]) => `<span class="av-lab right" style="width:${pos(pg)}">${g}</span><span class="av-lab" style="margin-left:calc(${pos(pd)} - ${pos(pg)})">${d}</span>`)(mxG ? [labMax, labCote, mx, cote] : [labCote, labMax, cote, mx])}</div></div>
       ${rang ? `<div class="small av-rang"><i class="av-pt-sw" aria-hidden="true"></i>${rang}</div>` : ''}
+      ${evolution(c)}
     </div>`;
+  }
+  // La petite courbe de la cote du Live (bulle.js) : dates du premier et du dernier jour, variation ; aucun prix écrit dessus
+  // (elle suit la cote de la carte, toutes langues, la règle suit l'état et la langue choisis)
+  function evolution(c) {
+    const Px = window.CallItPrix, s = chk.h && chk.hK === c.key && typeof histPer === 'function' ? histPer(c, chk.h, 30) : null;
+    const b = s && s.pts.length > 1 && s.pc != null && Px ? Px.sparkBloc(s, 'av' + c.key) : '';
+    return b ? `<div class="av-evo"><span class="small">${F('Évolution de la cote')}</span>${b}</div>` : '';
   }
   /* Points à vérifier de l'annonce (17/12/2026, contrefaçons, inspiré du « fake spotter » de card-skill) : seulement des faits
      lus dans l'annonce, rien n'est affiché s'il n'y en a aucun. Jamais « fausse » : on dit quoi demander au vendeur. */
@@ -596,6 +620,8 @@
       if (/[?&](lien|texte)=/.test(location.hash)) { takeCheck(); window.scrollTo(0, 0); }
       document.body.dataset.face = G() ? 'galerie' : 'marche';
       app.innerHTML = checkView() + tabs(''); document.title = tr('Vérifier une annonce eBay') + ' · CallIt!';
+      // Les petites cartes de la règle vont par tranches de 16 px : sa vraie largeur n'est connue qu'une fois affichée
+      const rg = app.querySelector('.av-px .av-ruler'); if (rg && rg.clientWidth && Math.abs(rg.clientWidth - largeurRegle) > 8) { largeurRegle = rg.clientWidth; app.innerHTML = checkView() + tabs(''); }
       const c = chk.ref && cardOf(chk.ref.card); charger(c && !chk.editing ? c : null);
       if (c && !chk.editing) retenir(c, chk.ref);
       return;

@@ -116,6 +116,39 @@ const codeLangue = v => (CODES.find(([, r]) => r.test(String(v).trim())) || [nul
 // Avis du vendeur (% positifs et nombre d'avis), donnés par eBay avec chaque annonce
 // eBay renvoie 0 % pour un vendeur sans avis (vu le 05/12) : rien n'est affiché dans ce cas, plutôt qu'un faux « 0 % »
 const vendeur = i => i && i.seller && +i.seller.feedbackPercentage > 0 && +i.seller.feedbackScore > 0 ? { pc: +i.seller.feedbackPercentage, n: +i.seller.feedbackScore } : null;
+// Rééditions d'une carte sortie avant 2021, écartées de ses annonces : « Celebrations » (2021), « Classic Collection » (2023),
+// les 25 ans et les 30 ans. 18/12/2026 : « Célébrations » avec accents, « 25 ans », « 30 ans », « 30th », « 30C » et « réédition »
+// passaient (11 des 33 annonces non gradées du Dracaufeu Set de Base sur eBay France étaient des rééditions).
+export const REIMP_RE = /\b(c[ée]l[ée]brations?|celebrazion[ei]|cel25|classic\s*coll\w*|tcg classic|trading card classic|(?:25|30)\s*(?:th|e|°|º|[èe]me)?\s*(?:anniv\w*|ans|ann\.?|anni|jahre|a[ñn]os|aniv\w*)|(?:25|30)th|30c|anniversar\w*|anniversaire|jubil\w*|ultra[\s-]*premium|evolutions?|xy\s*evo\w*|reprint\w*|r[ée]impression|r[ée][ée]dit\w*|ristampa)\b/i;
+// 1re édition, Shadowless, erreurs d'impression : jamais mêlées aux autres annonces de la carte
+const PREMIERE = /\b(1st|first)[\s-]*ed|\b1\s*(re|ère|ere|a|e)?\s*[ée]d|[ée]dition[\s-]*1\b|\b1\.?\s*auflage|prima\s*edizione|primera\s*edici/i;
+const SHADOWLESS = /shadow[\s-]*less|sans\s*ombre/i;
+// Erreurs d'impression (« misprint », « error », « erreur », « Fehldruck »…) : vendues bien plus cher, jamais mêlées aux autres (05/12/2026)
+const ERREUR = /mis[\s-]*print|mis[\s-]*cut|\berror\b|\berreur|fehldruck|errore|\bcrimp|off[\s-]*center|miscut|ink\s*(error|smear)|no\s*symbol|sans\s*symbole/i;
+// Annonce mise en « non gradée » mais dont le titre donne une note (« PSA 5 ») : une carte gradée
+const NOTE_TITRE = /\b(psa|bgs|cgc|pca|beckett)\s*[:#-]?\s*\d/i;
+// Pas la même carte que celle qu'on vérifie : gardée dans la liste, mais hors de la règle des prix de « Vérifier une annonce »
+export const horsRegle = t => PREMIERE.test(t || '') || SHADOWLESS.test(t || '') || ERREUR.test(t || '') || NOTE_TITRE.test(t || '');
+// État écrit par le vendeur (18/12/2026, Jérémie : « mettre les états renseignés sur la règle, en petit, quand on l'a ») :
+// lu dans le champ « état de la carte » d'eBay quand la recherche le donne, sinon dans le titre. RIEN quand il n'est pas
+// écrit (jamais NM par défaut, contrairement aux prix par état de la bulle). Du pire au meilleur : « NM/EX » donne EX.
+// MP (moderately played) compte en LP, HP (heavily played) en PL, comme dans les tableaux d'équivalence TCGplayer → Cardmarket.
+// « HP » collé à un nombre n'est pas lu (les PV d'une carte : « 120 HP »). Jamais lus : « EX » (Pokémon-EX), « PL » (cartes polonaises).
+const MOT = r => new RegExp('(?:^|[^\\p{L}\\p{N}])(?:' + r + ')(?=$|[^\\p{L}\\p{N}])', 'iu');
+const ETATS_ECRITS = [
+  ['NM', MOT('never[\\s-]*played|jamais[\\s-]*jou[ée]e?|mai[\\s-]*giocat[ao]|nie[\\s-]*gespielt|nunca[\\s-]*jugad[ao]')],
+  ['PO', MOT('poor|damaged|dmg|ab[iî]m[ée]e?|danneggiat[ao]|besch[äa]digt|da[ñn]ad[ao]')],
+  ['LP', MOT('lp|light(?:ly)?[\\s-]*play(?:ed)?|mp|moderate(?:ly)?[\\s-]*play(?:ed)?')],
+  ['PL', MOT('heav(?:y|ily)[\\s-]*play(?:ed)?|(?<!\\d\\s?)hp(?!\\s?\\d)|played|jou[ée]e?|giocat[ao]|bespielt|jugad[ao]')],
+  ['GD', MOT('good|vg|bon[\\s-]*[ée]tat|buono|gut|bueno')],
+  ['EX', MOT('excellent|eccellente|exzellent|excelente')],
+  ['NM', MOT('nm|near[\\s-]*mint|mint|quasi[\\s-]*neuve?|come[\\s-]*nuova|neuwertig|casi[\\s-]*nueva')],
+];
+export const etatEcrit = t => { for (const [k, r] of ETATS_ECRITS) if (r.test(t || '')) return k; return null; };
+const etatAnnonce = i => {
+  const d = (i.conditionDescriptors || []).find(x => /card condition|40001|[ée]tat|condizione|zustand|estado/i.test(x.name || ''));
+  return etatEcrit(d ? (d.values || []).map(v => v.content || '').join(' ') : '') || etatEcrit(i.title);
+};
 
 async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
   // Une langue demandée : on lit d'abord la recherche sans filtre (gardée en cache) pour connaître le nom exact
@@ -127,7 +160,7 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
     if (!v) return base ? { ...base, liste: [], total: 0, brutes: { n: 0 }, gradees: { n: 0 }, psa: {}, psa1: {}, etats: {}, notes: {}, exemple: null, exempleGradee: null, langue } : null;
     filtre = `categoryId:${cat},${base.aspectLangue}:{${v.valeur}}`;
   }
-  const cle = new Request(`https://cache.callitcards.com/ebay18?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}${cat === CAT_SCELLE ? "&s=3" : ""}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay19?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}${cat === CAT_SCELLE ? "&s=3" : ""}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
@@ -149,7 +182,7 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
   // « Classic Collection » 2023 au même numéro 4/102), sauf si la recherche les demande.
   const voulu = cat === CAT_SCELLE ? null : horsCopies(q); // scellés : « oversize card », « coin »… font partie du contenu
   // Carte sortie avant 2021 : ses réimpressions « Celebrations » (2021) et « Classic Collection » (2023) ont le même numéro
-  const REIMP = vieux ? /\b(celebrations?|cel25|classic\s*coll\w*|tcg classic|trading card classic|25(th|e|°|º)?\s*(anniv\w*|ann\.?)|anniversar\w*|anniversaire|jubil\w*|ultra[\s-]*premium|evolutions?|xy\s*evo\w*|reprint|r[ée]impression|ristampa)\b/i : null;
+  const REIMP = vieux ? REIMP_RE : null;
   const vide = cat === CAT_SCELLE ? VIDE : null;
   const items = (d.itemSummaries || []).filter(i => i.price && i.price.value && !(voulu && voulu.test(i.title || '')) && !(REIMP && REIMP.test(i.title || '')) && !(vide && vide.test(i.title || '')));
   const devise = items.length ? items[0].price.currency : null;
@@ -171,10 +204,6 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
   const notePSA = t => { const m = /\bPSA[\s:#-]*(10|9|8)(?![.,]\d|\d)/i.exec(t || ''); return m ? +m[1] : null; };
   // 1re édition (et Shadowless) à part, sinon une PSA 8 1re édition à 4 500 € passait pour la moins chère des PSA 8 (05/12/2026).
   // psa = sans mention d'édition (illimitée), psa1 = 1re édition seulement ; l'appli montre l'une ou l'autre.
-  const PREMIERE = /\b(1st|first)[\s-]*ed|\b1\s*(re|ère|ere|a|e)?\s*[ée]d|[ée]dition[\s-]*1\b|\b1\.?\s*auflage|prima\s*edizione|primera\s*edici/i;
-  const SHADOWLESS = /shadow[\s-]*less|sans\s*ombre/i;
-  // Erreurs d'impression (« misprint », « error », « erreur », « Fehldruck »…) : vendues bien plus cher, jamais mêlées aux autres (05/12/2026)
-  const ERREUR = /mis[\s-]*print|mis[\s-]*cut|\berror\b|\berreur|fehldruck|errore|\bcrimp|off[\s-]*center|miscut|ink\s*(error|smear)|no\s*symbol|sans\s*symbole/i;
   const gradees = items.filter(i => i.price.currency === devise && i.conditionId === GRADEE).filter(i => !ERREUR.test(i.title || '')).sort((a, b) => a.price.value - b.price.value);
   // Annonces PSA fiables seulement (12/12/2026, Dracaufeu Set de Base : PSA 10 à 891 € moins chère que la PSA 8 à 1 333 €) :
   // pas d'autre société de gradation dans le titre (« CGC 9.5 = PSA 10 »), une seule note PSA, pas de lot, et pas d'autre numéro
@@ -241,8 +270,9 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
     if (!g && +i.price.value < plancher) continue;
     const k = i.seller.username + '|' + g, o = parVendeur.get(k);
     if (o && o.prix <= +i.price.value) continue;
+    const e = g ? null : etatAnnonce(i), hors = !g && horsRegle(i.title);
     parVendeur.set(k, { u: i.seller.username, g, prix: +i.price.value, url: i.itemWebUrl, id: i.legacyItemId || null,
-      pays: (i.itemLocation && i.itemLocation.country) || null, av: vendeur(i) });
+      pays: (i.itemLocation && i.itemLocation.country) || null, av: vendeur(i), ...(e ? { e } : {}), ...(hors ? { hors: 1 } : {}) });
   }
   // Prix moyen demandé par note PSA (sans les 10 % d'annonces les plus chères et les moins chères), pour juger une gradée
   const moyPSA = {};
