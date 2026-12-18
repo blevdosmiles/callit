@@ -1960,6 +1960,8 @@ html.premiere #app > .loading .sub { display: none; }
 .vt.vn.r3d .vn-frame { --cw: 58px; }
 .vt.vn.r3d .vn-frame.s { --cw: 41px; }
 .vt.vn.r3d .vn-neon { background: none; box-shadow: none; }
+/* sans plaque, la lueur dépasse le texte : assez de marge pour qu'elle ne soit pas coupée net sur le côté ou en haut */
+.vt.vn.r3d .vn-txt { padding: .3em .7em; margin: -.3em -.7em; }
 .vn-rendu { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; pointer-events: none; opacity: 0; transition: opacity .35s; }
 .vt.vn.v3d-ok .vn-rendu { opacity: 1; }
 .vt.vn.v3d-ok { background-image: none; }
