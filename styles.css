@@ -1968,8 +1968,9 @@ html.premiere #app > .loading .sub { display: none; }
 .vt.vn.v3d-ok .vn-wall::before { display: none; }
 .vt.vn.v3d-ok .vn-frame { opacity: 0; filter: none; }
 /* la lumière du mur vient de l'image : le néon garde seulement un halo serré, de même taille pour toutes les couleurs */
-.vt.vn.v3d-ok .vn-txt, .vt.vn.v3d-ok .vn-txt .l { text-shadow: 0 0 1px rgba(255,255,255,.95), 0 0 3px var(--n, var(--neon)), 0 0 8px var(--n, var(--neon)), 0 0 16px color-mix(in srgb, var(--n, var(--neon)) 55%, transparent); }
-.vt.vn.v3d-ok .vn-txt { color: color-mix(in srgb, var(--neon) 22%, #fff); }
+.vt.vn.v3d-ok .vn-txt, .vt.vn.v3d-ok .vn-txt .l { text-shadow: 0 0 1px color-mix(in srgb, var(--n, var(--neon)) 50%, #fff), 0 0 3px var(--n, var(--neon)), 0 0 8px var(--n, var(--neon)), 0 0 16px color-mix(in srgb, var(--n, var(--neon)) 55%, transparent); }
+.vt.vn.v3d-ok .vn-txt { color: color-mix(in srgb, var(--neon) 62%, #fff); }
+.vt.vn.v3d-ok.e-mosaique .vn-txt .l, .vt.vn.v3d-ok.e-vague .vn-txt .l, .vt.vn.v3d-ok.e-fondu .vn-txt .l { color: color-mix(in srgb, var(--n) 62%, #fff); }
 .vt.vn.v3d-ok .vn-txt .it { text-shadow: 0 0 1px rgba(255,255,255,.95), 0 0 3px #2dff9a, 0 0 8px #2dff9a, 0 0 16px rgba(45,255,154,.55); }
 @media (prefers-reduced-motion: reduce) { .vn-rendu { transition: none; } }
 /* Vignettes photo des murs et cadres (onglets Mur et Cadre) */
