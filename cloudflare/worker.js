@@ -10,6 +10,7 @@ import { envoyerRappels, annoncerSorties } from './rappels.js';
 import { verifierLives } from './lives.js';
 import { routeEbay } from './ebay.js';
 import { routeSport } from './sport.js';
+import { routeWise } from './wise.js';
 import { routeImport } from './import.js';
 import { menage } from './limites.js';
 import { lireImage, TYPES_IMAGES, typeDe } from './images.js';
@@ -155,6 +156,10 @@ const coeur = {
     // Annonces eBay en cours d'une carte + avis de suppression de compte imposé par eBay (cloudflare/ebay.js)
     const eb = routeEbay(request, env, url, ctx, tropDEnvois);
     if (eb) return eb;
+
+    // Change d'une annonce eBay dans une autre devise : Wise et taux des banques (cloudflare/wise.js)
+    const wi = routeWise(request, env, url, ctx);
+    if (wi) return wi;
 
     // Cartes de sport : recherche dans la base CardSight AI et petite image de la carte (cloudflare/sport.js)
     const spo = routeSport(request, env, url, ctx, tropDEnvois);

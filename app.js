@@ -3141,7 +3141,7 @@ function agWhere(p) {
     <span class="small"><u>${F('Voir le site')}</u> · ${F(g.partner ? 'lien partenaire' : 'lien externe, sans commission')}</span></a>`; }).join('')}
   ${p != null && p < 50 && list.some(g => g.id === 'psa') ? `<div class="note">${F('Sous {0} de valeur, PSA rapporte rarement plus qu’il ne coûte : regarde les sociétés moins chères, ou regroupe plusieurs cartes dans un envoi.', eurR(50))}</div>` : ''}
   ${GRADE_ABROAD.has(S.country) ? `<div class="note">${F('Ces sociétés sont dans un autre pays : vérifie qu’elles acceptent le tien, et compte la douane à l’aller et au retour.')}</div>` : ''}
-  ${list.some(g => g.cur && g.cur !== country.cur) ? `<a class="note" href="https://wise.prf.hn/click/camref:1100l6A6Lk" target="_blank" rel="noopener sponsored">${F('Payer en livres ou en dollars : Wise')} · <u>${F('lien partenaire')}</u></a>` : ''}
+  ${list.some(g => g.cur && g.cur !== country.cur) ? `<a class="note" href="https://wise.prf.hn/click/camref:1100l6A6Lk" target="_blank" rel="noopener sponsored">${F('Payer dans une autre devise : Wise')} · <u>${F('lien partenaire')}</u></a>` : ''}
   <div class="small">${F('Ce n’est qu’un repère : choisis la société que tu préfères. Tarifs relevés le 25/11/2026 : vérifie le prix sur le site avant d’envoyer tes cartes, et assure le colis.')}</div>`);
 }
 function agFace(side) {

@@ -9,6 +9,7 @@ name: Vérifications
 # Le contrôle automatique du Social (cloudflare/moderation.js) doit noter ce qu'il contrôle : outils/essai_moderation.mjs (sans réseau).
 # Les avis, les points et les notifications (cloudflare/avis.js, points.js, rappels.js, lives.js) : outils/essai_avis.mjs et
 # outils/essai_notifications.mjs (sans réseau).
+# L'état écrit par le vendeur et les rééditions lus dans les titres eBay (cloudflare/ebay.js) : outils/essai_etats_ebay.mjs (sans réseau).
 on:
   pull_request:
     paths:
@@ -37,6 +38,8 @@ on:
       - supabase/functions/notifier/index.ts
       - outils/essai_avis.mjs
       - outils/essai_notifications.mjs
+      - cloudflare/ebay.js
+      - outils/essai_etats_ebay.mjs
       - .github/workflows/tests.yml
   workflow_dispatch:
 permissions:
@@ -120,6 +123,7 @@ jobs:
             outils/essai_moderation.mjs
             outils/essai_avis.mjs
             outils/essai_notifications.mjs
+            outils/essai_etats_ebay.mjs
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
@@ -130,3 +134,5 @@ jobs:
         run: node outils/essai_avis.mjs
       - name: Notifications (rappels, annonces, téléphones à retirer)
         run: node outils/essai_notifications.mjs
+      - name: États écrits et rééditions dans les titres eBay
+        run: node outils/essai_etats_ebay.mjs
