@@ -40,7 +40,7 @@ const id = r1.id + '0';
 await va('avis', { app: app('b'), v: { [id]: 1 } }, 'bon:' + B);
 point('retenu après le vote d’un autre compte : 1 point', await pts(A) === 1, await pts(A));
 // Dix avis arrivent ensemble : les points ne doivent pas être comptés plusieurs fois
-await Promise.all(Array.from({ length: 10 }, (_, i) => va('avis', { app: app('b'), v: { [id]: 1 }, n: 1 + i % 9 }, 'bon:' + B)));
+await Promise.all(Array.from({ length: 10 }, (_, i) => va('avis', { app: app('b'), v: { [id]: 1 }, n: 1 + i % 5 }, 'bon:' + B))); // notes 1 à 5 : la note 7 sert plus bas au test de la connexion expirée
 point('dix envois en même temps : toujours 1 point', await pts(A) === 1, await pts(A));
 point('… et 1 point au classement du mois', (await cla())[A] === 1, JSON.stringify(await cla()));
 
