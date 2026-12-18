@@ -129,8 +129,8 @@
     el.innerHTML = `<div class="aa-in">
       <div class="aa-head"><button type="button" class="iconbtn" data-aa="close" aria-label="${esc(tx('Retour'))}">${typeof icon === 'function' ? icon('back') : '←'}</button><h2>${esc(tx('Analyse complète'))}</h2></div>
       <div class="aa-stage"><div class="aa-bg" aria-hidden="true"></div>${NEB_BTN()}<div class="aa-status"><span class="aa-tt">${esc(tx('Analyse en cours'))}</span><b class="aa-time">0:00</b></div>
-        <div class="aa-shadow"></div>
-        <div class="aa-cw"><div class="aa-card">
+        <div class="aa-shadow" style="opacity:0"></div>
+        <div class="aa-cw" style="opacity:0;transform:translateY(-360px)"><div class="aa-card">
           <div class="aa-face" data-f="recto"></div><i class="aa-edge l"></i><i class="aa-edge r"></i><i class="aa-edge t"></i><i class="aa-edge b"></i><div class="aa-face v" data-f="verso"></div>
         </div></div><div class="aa-mes"></div>
       <div class="aa-foot"><div class="aa-what" aria-live="polite">${esc(tx('La carte arrive'))}</div>
@@ -150,7 +150,10 @@
     for (const f of [devant, autre]) {
       const d = faces[f], box = el.querySelector(`.aa-face[data-f="${f}"]`); if (!d) { if (box) box.innerHTML = dosType(); continue; }
       const src = d.L ? await crop(d.img, d.L) : d.img; if (S !== me) return;
-      if (src && f === devant) palette(src).then(c => { if (S !== me) return; teintes(el.querySelector('.aa-stage'), c); });
+      // 18/12/2026 : les teintes de la carte sont lues avant de lancer la nébuleuse (avant, elle démarrait en violet, orange et
+      // bleu, puis changeait de couleurs d'un coup) ; la carte, elle, reste cachée jusqu'à son arrivée (elle se montrait à plat
+      // un quart de seconde, disparaissait, puis arrivait d'en haut)
+      if (src && f === devant) { const c = await palette(src); if (S !== me) return; teintes(el.querySelector('.aa-stage'), c); }
       if (src) { d.src = src; box.innerHTML = `<img src="${src}" alt="" draggable="false"><div class="aa-spec"></div><div class="aa-rake"></div>`; }
     }
     glFond(me); run(me);
@@ -192,7 +195,10 @@
     // Le cadre intérieur, tracé sur la carte
     const frame = mk(me, 'aa-frame', { left: px(X(L[1])), top: px(Y(L[5])), width: px(X(L[2]) - X(L[1])), height: px(Y(L[6]) - Y(L[5])) });
     const all = [frame];
-    await wait(60); frame.classList.add('on'); say(me, tx(f === 'verso' ? 'Cadre du verso repéré' : 'Cadre du recto repéré')); await wait(650);
+    // Après chaque attente, l'analyse a pu finir entre-temps : on n'écrit plus rien (18/12/2026 : « Marge du bas : 5,8 mm » venait
+    // parfois remplacer « 3 défauts à vérifier » sous la carte, la réponse étant arrivée pendant les 40 ms d'attente d'une mesure)
+    await wait(60); if (!live(me)) { frame.remove(); return; }
+    frame.classList.add('on'); say(me, tx(f === 'verso' ? 'Cadre du verso repéré' : 'Cadre du recto repéré')); await wait(650);
     // Puis chaque marge : la bande, la cote d'un bord à l'autre et sa mesure
     const cy = R.y + R.h * .5, cx = R.x + R.w * .5, side = [
       ['Marge gauche', W * (L[1] - L[0]) / 100, 'h', X(L[0]), X(L[1]), cy - R.h * .18, { left: px(R.x - 12), top: px(cy - R.h * .18), transform: 'translate(-100%,-50%)' }],
@@ -206,7 +212,7 @@
       const lead = o === 'h' ? mk(me, 'aa-lead h', a0 < cx ? { left: px(R.x - 12), width: px(a0 - R.x + 12), top: px(at) } : { left: px(a1), width: px(R.x + R.w + 12 - a1), top: px(at) })
         : mk(me, 'aa-lead v', a0 < cy ? { top: px(R.y - 12), height: px(a0 - R.y + 12), left: px(at) } : { top: px(a1), height: px(R.y + R.h + 12 - a1), left: px(at) });
       const chip = mk(me, 'aa-tag', tag); chip.innerHTML = `<b>${mm(v)}</b>`;
-      all.push(band, dim, lead, chip); await wait(40);
+      all.push(band, dim, lead, chip); await wait(40); if (!live(me)) break;
       [band, dim, lead, chip].forEach(e => e.classList.add('on')); say(me, tx(t) + ' : ' + mm(v)); await wait(620);
       band.classList.remove('on');
     }
@@ -262,6 +268,7 @@
     // Arrivée : debout, d'en haut, en tournant
     cw.style.transform = 'translateY(-360px)'; cw.style.opacity = 0; me.spin = calm() ? 0 : 300; await wait(60);
     cw.style.transition = 'transform 1.2s cubic-bezier(.2,.8,.3,1.06), opacity .3s'; cw.style.opacity = 1; cw.style.transform = '';
+    shadow.style.transition = 'opacity .9s .3s'; shadow.style.opacity = 1;
     await wait(1300); if (!me.done && !me.anim) me.spin = calm() ? 0 : 120; await wait(500);
     const order = [me.devant, me.devant === 'recto' ? 'verso' : 'recto'].filter(f => me.faces[f]);
     while (live(me)) for (const f of order) { if (!live(me)) break; await inspect(me, f); }
