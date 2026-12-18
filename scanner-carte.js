@@ -72,6 +72,7 @@
     const fait = CTR.key + '|' + file.name + '|' + file.size + '|' + file.lastModified; if (SC.refFait === fait) return false; SC.refFait = fait;
     const ok = await R().parReference(refImage(c));
     // 'garde' (18/12/2026) : le contour trouvé sur les bords est confirmé par l'image de la carte et gardé tel quel
+    if (ok && SC.files.recto === file && R().trouvee) (SC.calOk = SC.calOk || {}).recto = R().trouvee();
     if (ok && SC.files.recto === file) { if (window.CallItEtape) CallItEtape(ok === 'garde' ? 'parcours/contour-confirme-par-image' : 'parcours/contour-par-reference'); if (route() === 'scanner') render(); }
     return ok;
   }
@@ -140,6 +141,8 @@
     SC.busy = f; face(f); render(); await souffle();
     // Une erreur du calage ne doit jamais laisser l'écran bloqué (boutons grisés)
     let res; try { res = R().chargerAuto ? await R().chargerAuto(file) : { ok: false, err: true }; } catch (er) { res = { ok: false, err: true }; }
+    // Dos d'Europe (18/12/2026) : le cadre se pose sur le bord bleu du dos, même dans une sleeve (image du dos, redresse.js parDos)
+    if (!res.err && f === 'verso' && R().parDos) { let o = false; try { o = await R().parDos(); } catch (er) { o = false; } if (o) res = { ok: true }; }
     SC.busy = '';
     if (res.err) { render(); return; }
     SC.files[f] = file; (SC.dos = SC.dos || {})[f] = !!SC.dosLu; if (f === 'verso') SC.douteVerso = !SC.dosLu && !sansDos && GAME === 'pkm' && !!window.CallItDos; if (window.CallItEtape) CallItEtape('parcours/2-photo-' + f);
@@ -354,6 +357,10 @@
   // Le calage gardé de la face revient un instant après le changement de face (redresse.js) : on l'attend
   async function calerAvant(f) {
     if (!SC.aCaler[f] || !R().recaler) return false;
+    // 18/12/2026 (Jérémie : « j'ai mis l'avant et l'arrière, pourquoi il me fait repasser par l'arrière ? ») : carte trouvée à coup
+    // sûr sur cette face (bords nets, ou image de la carte ou du dos) : pas de « Valider » sur un cadre déjà juste, on passe aux
+    // traits, qui restent à confirmer. « Recaler » sous la vignette et sur l'écran des traits reste là pour corriger.
+    if ((SC.calOk || {})[f]) { SC.aCaler[f] = false; if (SC.plusTard) SC.plusTard[f] = false; return false; }
     for (let k = 0; k < 60; k++) { if (CTR.side === f && R().recaler()) { SC.aCaler[f] = false; if (SC.plusTard) SC.plusTard[f] = false; return true; } await new Promise(r => setTimeout(r, 25)); }
     return false;
   }
