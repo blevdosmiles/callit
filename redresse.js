@@ -404,7 +404,9 @@
     r.onload = () => { const img0 = new Image(); img0.onerror = loadFail; img0.onload = () => shrink(img0, r.result, (img, src) => { try {
       // Photo d'un dos posée sur le recto : elle va au verso toute seule (17/12/2026, dos.js) ; « C'est le recto » la remet
       RD.dosVu = null; if (CTR.side === 'recto' && !RD.sansDos && window.CallItDos && CallItDos.estDos(img)) { ctrFace('verso'); RD.dosVu = file; }
-      RDT++; RD.sansDos = false; nouveauRecto(); UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; const det = detectCorners(img); RD.src = src; RD.img = img; RD.lock = new Set(); RD.q = det.q; RD.auto = det.ok; RD.soucis = []; RD.reperage = null; frameFrom(det.q, det.ok); RD.h0 = FR.h; CTR.zoom = 1; CTR.sx = CTR.sy = 0; CTR.ia = null; RD.open = true; render(); window.scrollTo(0, 0); } catch (e) { loadFail(); } }); img0.src = r.result; };
+      RDT++; RD.sansDos = false; nouveauRecto(); UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; const det = detectCorners(img); RD.src = src; RD.img = img; RD.lock = new Set(); RD.q = det.q; RD.auto = det.ok; RD.soucis = []; RD.reperage = null; frameFrom(det.q, det.ok); RD.h0 = FR.h; CTR.zoom = 1; CTR.sx = CTR.sy = 0; CTR.ia = null; RD.open = true; render(); window.scrollTo(0, 0);
+      if (CTR.side === 'verso') setTimeout(() => { parDos().catch(() => {}); }, 30); // dos d'Europe : cadre sur son bord bleu (18/12/2026)
+    } catch (e) { loadFail(); } }); img0.src = r.result; };
     r.readAsDataURL(file);
   };
   // Centrage : la carte redressée garde jusqu'à 1 600 px de large (900 avant le 28/11/2026). L'Analyse complète lit alors
@@ -629,9 +631,11 @@
     return { q: Q, s: best.s };
   }
   // Recalage fin sur le bord exact ; il ne doit qu'affiner : s'il déplace un coin de plus de 3 % de la hauteur, on garde le repérage
-  function refineSnap(q) {
-    const W = RD.img.naturalWidth, H = RD.img.naturalHeight, s2 = snapEdges();
-    if (s2 && s2.every((p, i) => Math.hypot((p[0] - q[i][0]) * W, (p[1] - q[i][1]) * H) < FR.h * 0.03)) frameFromQuad(s2);
+  // serre (part de la hauteur de la carte) : le bord n'est cherché qu'à ± serre du cadre posé. Pour le dos (18/12/2026) : son
+  // image donne le bord à 1 % près, et le bord d'une sleeve est souvent à 2-4 % de celui de la carte : une recherche large le prenait
+  function refineSnap(q, serre) {
+    const W = RD.img.naturalWidth, H = RD.img.naturalHeight, s2 = serre ? snapEdges({ dedans: serre, dehors: serre }) : snapEdges();
+    if (s2 && (serre ? formeCarte(s2, W, H) : true) && s2.every((p, i) => Math.hypot((p[0] - q[i][0]) * W, (p[1] - q[i][1]) * H) < FR.h * (serre ? serre * 1.5 : 0.03))) frameFromQuad(s2);
   }
   /* ---------- Carte posée sur un fond plus grand (toploader avec un carton noir, boîtier, cadre) ----------
      Vu le 29/11/2026 sur une Mew RGB en toploader posée sur un carton noir : le calage prenait le carton (coins carrés)
@@ -1283,7 +1287,7 @@
     if (!s2 || !formeCarte(s2, W, H)) return null;
     return s2.every((p, i) => Math.hypot((p[0] - q[i][0]) * W, (p[1] - q[i][1]) * H) < FR.h * 0.075) ? s2 : null;
   }
-  async function parReference(url) {
+  async function parReference(url, o) {
     const img = RD.img, src = RD.src, face0 = CTR.side; if (!img || !url || !window.CallItContourRef) return false;
     let ref = null; try { ref = await new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = url; }); } catch (e) { return false; }
     if (RD.img !== img || RD.src !== src) return false; // une autre photo entre-temps
@@ -1306,7 +1310,7 @@
     if (garde) {
       if (k) { push('c'); frameFromQuad(Ek); } // carte à l'envers ou couchée : même contour, remis debout
     } else {
-      push('c'); frameFromQuad(pose || r.q); if (!pose) refineSnap(r.q);
+      push('c'); frameFromQuad(pose || r.q); if (!pose) refineSnap(r.q, o && o.serre);
     }
     RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); RD.auto = sur; RD.main = false; RD.parRef = src;
     const coupee = RD.q.some(([x, y]) => x < -0.015 || y < -0.015 || x > 1.015 || y > 1.015);
@@ -1317,6 +1321,18 @@
     if (garde && !k) { if (RD.open) render(); saveSoon(); return 'garde'; } // rien n'a bougé : la photo remise à plat reste la même
     if (RD.open) { render(); saveSoon(); return garde ? 'garde' : true; }
     await new Promise(fin => apply(true, fin)); return garde ? 'garde' : true;
+  }
+  /* Dos des cartes d'Europe et des États-Unis (18/12/2026, Jérémie : « même dans une sleeve, tu es incapable de t'arrêter aux
+     contours bleus »). Le dos est toujours le même : son image (img/dos-pokemon.webp, carte entière aux coins arrondis) sert de
+     référence comme le dessin d'un recto reconnu. Le bord bleu foncé du dos est le bord de la carte : le cadre s'y pose même
+     quand les bords de la photo ont pris la sleeve ou la toploader. Toujours essayé sur la face du verso (Pokémon) : la recherche
+     elle-même vérifie que la photo remise à plat ressemble au dos (sinon rien ne bouge). Le dos japonais (bord jaune) n'a pas encore
+     d'image de référence. */
+  const DOS_REF = 'img/dos-pokemon.webp';
+  async function parDos() {
+    const img = RD.img; if (!img || !window.CallItContourRef) return false;
+    if (typeof GAME !== 'undefined' && GAME && GAME !== 'pkm') return false;
+    return parReference(DOS_REF, { serre: 0.015 });
   }
   // Mettre la carte à l'endroit : le cadre tourne d'un demi-tour et la carte est redressée à nouveau
   function retourner(fin) {
@@ -1330,6 +1346,6 @@
   const recaler = () => { if (!RD.src) return false; RD.back = !!CTR.img; RD.qBack = RD.q && RD.q.map(p => p.slice()); RD.open = true; return true; };
   // Contour retenu d'une face (photo d'origine + 4 coins de 0 à 1), pour le dessiner sur la vignette du Scanner (11/12/2026)
   const contour = f => { const o = f === CTR.side ? (RD.src && RD.img ? { src: RD.src, q: RD.q, w: RD.img.naturalWidth, h: RD.img.naturalHeight } : null) : RDF[f]; return o && o.q && o.w ? { src: o.src, q: o.q, w: o.w, h: o.h } : null; };
-  Object.assign(window.CallItRedresse, { oublier: f => { delete CTR.faces[f]; delete RDF[f]; }, contour, parReference, cadre: () => RD.img && frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), chargerAuto, recaler, retourner, ouvert: () => !!(RD.open && RD.src), vientDeValider: () => { const v = !!RD.valide; RD.valide = false; return v; }, fermer: () => { RD.open = false; } });
+  Object.assign(window.CallItRedresse, { oublier: f => { delete CTR.faces[f]; delete RDF[f]; }, contour, parReference, parDos, cadre: () => RD.img && frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), chargerAuto, recaler, retourner, ouvert: () => !!(RD.open && RD.src), vientDeValider: () => { const v = !!RD.valide; RD.valide = false; return v; }, fermer: () => { RD.open = false; } });
   window.addEventListener('pagehide', () => { if (route() === 'centrage') save(); });
 })();
