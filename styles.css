@@ -1911,6 +1911,9 @@ html.premiere #app > .loading .sub { display: none; }
 /* Barre du haut ajoutée sur ordinateur seulement aux écrans plein téléphone (Scanner mon album, Mode Live) */
 .barre-ordi { display: none; }
 @media (min-width: 700px) { .barre-ordi { display: block; } }
+/* Accueil sur ordinateur : chaque rangée de cartes de la colonne de droite tient sur UNE ligne (17/12/2026 : « Pour toi » faisait
+   3 lignes et repoussait l'artiste de la semaine et les Petits prix hors de vue) */
+@media (min-width: 700px) { .home-cols .col-b .hrow:not(.hero) { grid-template-rows: auto; grid-auto-rows: 0; row-gap: 0; overflow: hidden; padding-bottom: 0 !important; margin-bottom: 18px; } }
 /* Actions sous l'analyse (17/12/2026) : Partager, puis une liste à fines séparations à la place de 4 boutons épars */
 .ctr-actions { display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
 .ctr-actions > .btn { align-self: center; }
