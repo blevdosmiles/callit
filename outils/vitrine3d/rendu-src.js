@@ -24,6 +24,18 @@ function papierPeint(a, b) {
   x.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
 }
 
+// Grain de peinture au rouleau pour les murs unis : taches douces + grain fin, sans raccord visible (bruit répété en mosaïque)
+function grainPeinture() {
+  const p = document.createElement('canvas'); p.width = p.height = 64; const px = p.getContext('2d'), d = px.createImageData(64, 64); let s = 11; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < d.data.length; i += 4) { const v = 128 + (R() - .5) * 90; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } px.putImageData(d, 0, 0);
+  const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  const p3 = document.createElement('canvas'); p3.width = p3.height = 192; const x3 = p3.getContext('2d'); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) x3.drawImage(p, i * 64, j * 64);
+  x.drawImage(p3, -512, -512, 1536, 1536); // agrandi d'un seul tenant : pas de couture entre les carreaux
+  const f = x.getImageData(0, 0, 512, 512);
+  for (let i = 0; i < f.data.length; i += 4) { const n = (R() - .5) * 26; f.data[i] += n; f.data[i + 1] += n; f.data[i + 2] += n; }
+  x.putImageData(f, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+
 // Étiquette du boîtier CallIt! des gradées : la même que dans la salle 3D (année + set, nom, numéro ; CallIt! et la note ; filet vert)
 const TEINTES_ETIQUETTE = { blanc: ['#f7f7f4', '#1d1d22', '#2f9e6a', '#1d1d22', '#55555c'], noir: ['#121214', '#f2f0ea', '#4cc98a', '#3a3a40', '#a9a69e'], or: ['#c9a24a', '#1d1a12', '#1d6b47', '#6e5522', '#4a3d22'] };
 function etiquette({ etq, note }, teinte) {
@@ -64,7 +76,9 @@ export async function rendre(o) {
   const tx = M.tex && !M.uni ? M.tex : null;
   const [mapD, mapN, mapR, mapA] = tx ? await Promise.all(['diff', 'nor', 'rough', 'ao'].map((n, i) => chargeTex(`${o.base}${tx}-${n}.webp`, i === 0))) : [null, null, null, null];
   const papier = M.pap ? papierPeint(M.pap[0], M.pap[1]) : null; if (papier) papier.repeat.set(mW / k / 16, mH / k / 16);
+  const grain = M.uni ? grainPeinture() : null; if (grain) grain.repeat.set(mW / k / 30, mH / k / 30);
   const matMur = new THREE.MeshStandardMaterial({ color: M.teinte || '#ffffff', map: papier || rep(mapD), normalMap: rep(mapN), roughnessMap: rep(mapR), aoMap: rep(mapA), roughness: tx ? 1 : .92, normalScale: new THREE.Vector2(M.ns || 1.4, M.ns || 1.4) });
+  if (grain) { matMur.bumpMap = grain; matMur.bumpScale = M.grain || .5; }
   const geoMur = new THREE.PlaneGeometry(mW, mH); geoMur.setAttribute('uv1', geoMur.attributes.uv);
   const mur = new THREE.Mesh(geoMur, matMur); mur.receiveShadow = true; sc.add(mur);
   // Lumière : spots du plafond, chauds, un par carte ; un peu de lumière d'ambiance
