@@ -4610,7 +4610,10 @@ function attaqueLue(c, text) {
 function langueAttaques(cs, text) {
   if (!ATTAQUES || !cs || !cs.length || !text) return [];
   const tw = ' ' + norm(text).replace(/[^a-z0-9'-]+/g, ' ').trim() + ' ', vus = [];
-  for (const [n, xs, lg] of ATTAQUES) if (lg.length && tw.includes(n) && cs.some(c => xs.includes(c))) vus.push(lg);
+  // Nom lu à une lettre près (18/12/2026 : « Pistoia ad Acqua » pour « Pistola ad Acqua » sur une carte brillante) : seulement
+  // pour les noms d'au moins 9 signes de CETTE carte, donc sans risque de tomber sur le nom d'une autre.
+  const presque = n => { if (n.length < 11) return false; for (let i = 0; i + n.length <= tw.length; i++) { let e = 0; for (let j = 0; j < n.length && e < 2; j++) if (tw[i + j] !== n[j]) e++; if (e < 2) return true; } return false; };
+  for (const [n, xs, lg] of ATTAQUES) if (lg.length && cs.some(c => xs.includes(c)) && (tw.includes(n) || presque(n))) vus.push(lg);
   if (!vus.length) return [];
   // la langue que le plus de noms lus désignent (un nom commun à deux langues compte pour les deux)
   const n = {}; for (const lg of vus) for (const l of lg) n[l] = (n[l] || 0) + 1;
@@ -4621,6 +4624,14 @@ function langueAttaques(cs, text) {
 const LANG_MOTS = { en: /\b(weakness|retreat)\b/, fr: /\b(faiblesse|retraite)\b/, de: /(schwache|ruckzug|riickzug)/, it: /\b(debolezza|ritirata)\b/, es: /\b(debilidad|retirada)\b/, pt: /\b(fraqueza|recuo)\b/ };
 /* Langue de cet exemplaire d'après le texte lu : ses attaques et talents d'abord (« Destructive Roar » → anglais, « Annulla » →
    italien), puis les mots de toutes les cartes. '' si le texte ne permet pas de trancher (07/12/2026, Jérémie). */
+// Mots courants du texte des attaques, propres à chaque langue (lus sans accents) : ils départagent quand un nom d'attaque
+// s'écrit pareil dans deux langues (« Attacco Rapido » en italien et en portugais) ou qu'aucun nom n'est lu (18/12/2026).
+const LANG_COURANTS = { en: /\b(damage|this attack|flip a coin|your opponent|heads|tails)\b/g, fr: /\b(degats|cette attaque|lancez|votre adversaire|face|pile)\b/g, de: /\b(schaden|diese attacke|wirf eine|dein gegner|kopf|zahl)\b/g,
+  it: /\b(danni|questo attacco|infligge|lancia una|il tuo|lunghezza|croce)\b/g, es: /\b(puntos de dano|este ataque|lanza una|tu rival|longitud|cruz)\b/g, pt: /\b(pontos de dano|este ataque causa|jogue uma|seu oponente|comprimento|coroa)\b/g };
+function langueCourante(t, langs) {
+  const n = langs.map(l => [l, LANG_COURANTS[l] ? new Set(t.match(LANG_COURANTS[l]) || []).size : 0]).sort((a, b) => b[1] - a[1]);
+  return n[0] && n[0][1] >= 2 && (!n[1] || n[0][1] >= n[1][1] + 2) ? n[0][0] : '';
+}
 function langueLue(c, text) {
   if (!c || !text) return '';
   const langs = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'];
@@ -4628,8 +4639,8 @@ function langueLue(c, text) {
   const t = norm(text), mots = langs.filter(l => LANG_MOTS[l] && LANG_MOTS[l].test(t));
   const atk = langueAttaques([c], text).filter(l => langs.includes(l));
   if (atk.length === 1) return atk[0];
-  if (atk.length > 1) { const deux = atk.filter(l => mots.includes(l)); return deux.length === 1 ? deux[0] : ''; }
-  return mots.length === 1 ? mots[0] : '';
+  if (atk.length > 1) { const deux = atk.filter(l => mots.includes(l)); return deux.length === 1 ? deux[0] : langueCourante(t, atk); }
+  return mots.length === 1 ? mots[0] : mots.length ? langueCourante(t, mots) : langueCourante(t, langs);
 }
 function matchScan(text, ja) {
   const t = norm(text).replace(/[|]/g, '/');
