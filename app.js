@@ -1459,17 +1459,19 @@ const PSA_CTR = [[10, 55, 75], [9, 60, 90], [8, 65, 90], [7, 70, 90], [6, 80, 90
 CTR.courbeIgn = new Set(); CTR.courbeNon = new Set();
 // Dernier relevé de chaque photo (recto, verso) : l'Analyse dit « centrage approximatif » pour une face repérée courbée (29/11)
 CTR.courbeDe = new Map(); CTR.courbeCale = new Set();
-const ctrCourbeDe = img => { const r = img && CTR.courbeDe.get(img); return r && r.v && r.v.courbe && !CTR.courbeNon.has(img) ? r : null; };
+// 18/12 : « Carte courbée ? » retiré à la demande de Jérémie (trop de fausses alertes) : rien n'est relevé ni appliqué en silence.
+const CTR_COURBE_ACTIF = false;
+const ctrCourbeDe = img => { if (!CTR_COURBE_ACTIF) return null; const r = img && CTR.courbeDe.get(img); return r && r.v && r.v.courbe && !CTR.courbeNon.has(img) ? r : null; };
 // Parcours « Scanner une carte » : l'écran des contours n'est pas montré, on relève donc la courbure de chaque face validée ici
 CTR.courbeVu = new Set();
 function ctrCourbeLance(img, L, side) {
-  if (!img || !L || !window.CallItCourbure || CTR.courbeDe.has(img) || CTR.courbeVu.has(img)) return; CTR.courbeVu.add(img);
+  if (!CTR_COURBE_ACTIF || !img || !L || !window.CallItCourbure || CTR.courbeDe.has(img) || CTR.courbeVu.has(img)) return; CTR.courbeVu.add(img);
   CallItCourbure.pour(img, L.slice(), { sansBord: CTR.type === 'full' && side === 'recto' }).then(r => { if (!r) return; CTR.courbeDe.set(img, r); if (r.v && r.v.courbe) render(); }).catch(() => {});
 }
-const ctrCourbeIgn = img => !!(img && CTR.courbeIgn.has(img));
+const ctrCourbeIgn = img => !!(CTR_COURBE_ACTIF && img && CTR.courbeIgn.has(img));
 let ctrCourbeT = 0;
 function ctrCourbeMaj() {
-  if (!CTR.img || !CTR.L || !window.CallItCourbure) return;
+  if (!CTR_COURBE_ACTIF || !CTR.img || !CTR.L || !window.CallItCourbure) return;
   // Pendant que la carte vole jusqu'au centrage (redresse-anim.js), ce calcul lourd figeait le vol : il attend qu'elle soit posée
   if (window.CallItRedresseAnim && CallItRedresseAnim.enVol && CallItRedresseAnim.enVol()) { CTR.courbeEnCours = true; clearTimeout(ctrCourbeT); ctrCourbeT = setTimeout(ctrCourbeMaj, 80); return; }
   const k = CTR.img.length + ':' + CTR.img.slice(-40) + ':' + CTR.L.map(v => Math.round(v * 2)).join(',');
