@@ -6309,5 +6309,18 @@
 "✦ Pré-gradation": "✦ Pregradación",
 "✦ Pré-gradation (autre face)": "✦ Pregradación (otra cara)",
 "＋ Ajouter mes réseaux": "＋ Añadir mis redes",
-"Payer en livres ou en dollars : Wise": "Paga en libras o dólares: Wise"
+"Payer dans une autre devise : Wise": "Pagar en otra moneda: Wise",
+"Annonce en {0}": "Anuncio en {0}",
+"Payer avec Wise": "Pagar con Wise",
+"livres": "libras",
+"dollars": "dólares",
+"dollars canadiens": "dólares canadienses",
+"dollars australiens": "dólares australianos",
+"francs suisses": "francos suizos",
+"yens": "yenes",
+"euros": "euros",
+"{0} selon le moyen de paiement": "{0} según el medio de pago",
+"Taux relevés par Wise ({0}), frais Wise inclus. Les frais de carte de ta banque s’ajoutent.": "Tipos recogidos por Wise ({0}), comisiones de Wise incluidas. Las comisiones de tarjeta de tu banco se suman.",
+"Cote estimée en {0}.": "Cotización estimada en {0}.",
+"en {0} j": "en {0} d"
 }

@@ -303,7 +303,7 @@
     const r = p ? p / cote : null, ench = chk.a && chk.a !== 'wait' && chk.a.enchere;
     const cls = r == null ? '' : prixSuspect(r, cote) ? 'mid' : r <= pctMax() / 100 ? 'gain' : r <= 1.05 ? '' : 'loss';
     const tag = r == null ? '' : r < 0.95 ? F('{0} % sous la cote', Math.round((1 - r) * 100)) : r <= 1.05 ? F('Proche de la cote') : F('{0} % au-dessus de la cote', Math.round((r - 1) * 100));
-    const phr = r == null ? F('Tape le prix de l’annonce pour le situer') : [r <= pctMax() / 100 ? F('Sous ton maximum.') : F('Au-dessus de ton maximum.'), ench ? F('Le prix d’une enchère peut encore monter.') : '', ref.gr ? F('La cote est celle de la carte non gradée.') : ''].filter(Boolean).join(' ');
+    const phr = r == null ? F('Tape le prix de l’annonce pour le situer') : [ench ? F('Le prix d’une enchère peut encore monter.') : '', ref.gr ? F('La cote est celle de la carte non gradée.') : '', est.kind === 'estim' && ref.cl && LANG[ref.cl] ? F('Cote estimée en {0}.', tr(LANG[ref.cl].name).toLowerCase()) : ''].filter(Boolean).join(' ');
     const v = n => money(n >= 10 ? Math.round(n) : Math.round(n * 10) / 10, userCur(), n >= 10 ? 0 : 2);
     const mxG = mx <= cote, photo = chk.a && chk.a !== 'wait' && chk.a.photos && chk.a.photos[0];
     return `<div class="av-ruler-wrap${p ? '' : ' sans'}"><div class="av-ruler" aria-hidden="true">
@@ -311,9 +311,9 @@
         <span class="av-ok" style="width:${pos(mx)}"></span><span class="av-tick" style="left:${pos(mx)}"></span><span class="av-tick strong" style="left:${pos(cote)}"></span>
         ${p ? `<span class="av-pin ${cls}" style="--x:${pos(p)}">${photo ? `<span class="av-pin-card"><img src="${esc(ANN().petite(photo))}" alt=""></span>` : '<span class="av-pin-dot"></span>'}<b>${v(p)}</b></span>` : ''}
       </div>
-      <div class="av-labels"><span class="av-lab${mxG ? ' right' : ''}" style="${mxG ? `right:calc(100% - ${pos(mx)})` : `left:${pos(mx)}`}">${F('ton max')} <b>${v(mx)}</b></span><span class="av-lab${mxG ? '' : ' right'}" style="${mxG ? `left:${pos(cote)}` : `right:calc(100% - ${pos(cote)})`}">${F('cote')} <b>${eurC(est.mid)}</b></span></div>
+      <div class="av-labels"><span class="av-lab${mxG ? ' right' : ''}" style="${mxG ? `right:calc(100% - ${pos(mx)})` : `left:${pos(mx)}`}">${F('ton max')} <b>${v(mx)}</b></span><span class="av-lab${mxG ? '' : ' right'}" style="${mxG ? `left:${pos(cote)}` : `right:calc(100% - ${pos(cote)})`}">${F('cote')} ${logo(12)} <b>${eurC(est.mid)}</b></span></div>
       ${br ? `<div class="av-band-lab small"><span class="av-band-sw"></span>${F('prix demandés sur eBay : {0} à {1}', v(bLo), v(bHi))}</div>` : ''}</div>
-      <p class="av-verdict">${tag ? `<span class="av-tag ${cls}">${tag}</span>` : ''}<span class="small">${phr}</span></p>`;
+      <p class="av-verdict">${tag ? `<span class="av-tag ${cls}">${tag}</span>` : ''}${phr ? `<span class="small">${phr}</span>` : ''}${tendance()}</p>`;
   }
   /* Points à vérifier de l'annonce (17/12/2026, contrefaçons, inspiré du « fake spotter » de card-skill) : seulement des faits
      lus dans l'annonce, rien n'est affiché s'il n'y en a aucun. Jamais « fausse » : on dit quoi demander au vendeur. */
@@ -338,7 +338,7 @@
     const v = (chk.h || []).map((x, i) => [i, x]).filter(p => p[1] != null && p[1] > 0); if (v.length < 5) return '';
     const lo = Math.min(...v.map(p => p[1])), hi = Math.max(...v.map(p => p[1])), n = chk.h.length - 1 || 1, pc = Math.round((v[v.length - 1][1] / v[0][1] - 1) * 100);
     const d = v.map(([i, x], k) => (k ? 'L' : 'M') + (i / n * 64).toFixed(1) + ' ' + (hi > lo ? 18 - (x - lo) / (hi - lo) * 16 : 10).toFixed(1)).join(' ');
-    return `<span class="av-trend ${pc > 0 ? 'gain' : pc < 0 ? 'loss' : ''}" title="${esc(F('Évolution de la cote sur {0} jours', n))}"><svg width="64" height="20" viewBox="0 0 64 20" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="small">${pc > 0 ? '+' : ''}${pc} %</span></span>`;
+    return `<span class="av-trend ${pc > 0 ? 'gain' : pc < 0 ? 'loss' : ''}" title="${esc(F('Évolution de la cote sur {0} jours', n))}"><svg width="64" height="20" viewBox="0 0 64 20" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="small">${pc > 0 ? '+' : ''}${pc} % ${F('en {0} j', n)}</span></span>`;
   }
   function ailleurs(c, ref, cm, lg) {
     const m = chk.m && chk.m !== 'wait' ? chk.m : null, p = parseNum(chk.price), id = chk.a && chk.a.id;
@@ -398,11 +398,38 @@
         ${blocCentrage(c, ref)}
         <div class="av-prixrow">${live}<label class="av-prix"><span class="small">${F(a && a.enchere ? 'Prix actuel' : 'Prix')}</span><input name="chkprice" inputmode="decimal" placeholder="${F('à taper')}" value="${esc(chk.price)}" aria-label="${F('Prix de l’annonce')}"><span class="av-cur">${esc(money(0, userCur(), 0).replace(/[\d\s\u00a0\u202f.,-]/g, ''))}</span></label></div>
         <div data-en-verdict>${gauge(ref)}${signaux(ref)}</div>
-        <div class="av-cote"><span>${F('Cote')} ${logo(15)} <b class="num">${cote ? eurC(cote) : '—'}</b>${est && est.kind === 'estim' && lg ? ` <span class="small">${F('en {0}', tr((LANG[lg] || { name: lg }).name).toLowerCase())}</span>` : ''}</span>${tendance()}</div>
         ${link ? `<div class="av-act"><a class="btn primary" href="${esc(link.url)}" target="_blank" rel="noopener${link.partner ? ' sponsored' : ''}" data-en-go="1">${F('Voir l’annonce sur eBay')}</a><span class="small">${esc(linkTag(link))}</span></div>` : ''}
+        ${wiseNote(a)}
       </div>
       <div class="av-side">${ailleurs(c, ref, cm, lg)}${pick ? `<div class="panel">${pick}</div>` : ''}</div>
     </div>`;
+  }
+
+  // Annonce dans une autre devise (eBay UK, US…) : ce que coûte le prix avec Wise et au taux des banques du pays,
+  // d'après le comparatif public de Wise (/api/wise/change, cloudflare/wise.js). 18/12/2026, idée de Jérémie. Lien partenaire signalé.
+  const WISE = 'https://wise.prf.hn/click/camref:1100l6A6Lk';
+  const DEV_NOM = { GBP: 'livres', USD: 'dollars', CAD: 'dollars canadiens', AUD: 'dollars australiens', CHF: 'francs suisses', JPY: 'yens', EUR: 'euros' };
+  const wiseCh = {};
+  function wiseNote(a) {
+    const cur = userCur();
+    if (!a || !a.devise || !a.prix || a.devise === cur) return '';
+    const k = [a.devise, cur, a.prix, S.country].join('|');
+    if (!(k in wiseCh)) {
+      wiseCh[k] = 'wait';
+      fetch(SHARE_API + '/api/wise/change?' + new URLSearchParams({ de: a.devise, vers: cur, montant: a.prix, pays: S.country || '' }))
+        .then(r => r.ok ? r.json() : null).catch(() => null).then(d => { wiseCh[k] = d && d.wise ? d : null; const el = app.querySelector('[data-wise]'); if (el) el.outerHTML = wiseNote(a); });
+    }
+    const w = wiseCh[k], lien = `<a href="${WISE}" target="_blank" rel="noopener sponsored">${F('Payer avec Wise')}</a> · ${F('lien partenaire')}`;
+    const nom = DEV_NOM[a.devise] ? F(DEV_NOM[a.devise]) : a.devise;
+    if (!w || w === 'wait' || !w.banques || !w.banques.length) return `<div class="small av-wise" data-wise>${F('Annonce en {0}', esc(nom))} · ${lien}</div>`;
+    // Une ligne par banque du pays + Wise, rangées du moins cher au plus cher (jamais selon la commission)
+    const un = money(1, a.devise, 0), tx = v => money(v, cur, 3), jour = d => d ? new Date(d).toLocaleDateString(LOCALE, { day: 'numeric', month: 'numeric' }) : '';
+    const rows = [...w.banques, Object.assign({ wise: true }, w.wise)].sort((x, y) => x.cout - y.cout);
+    return `<div class="av-wise" data-wise>
+      <div class="small av-wise-h">${F('{0} selon le moyen de paiement', esc(moneyR(a.prix, a.devise)))}</div>
+      ${rows.map(r => `<div class="av-wise-r small"><span>${esc(r.nom)}</span><span class="num">${un} = ${tx(r.taux)}</span><b class="num">${money(r.cout, cur, 2)}</b></div>`).join('')}
+      <div class="small">${lien}</div>
+      <span class="av-wise-src">${F('Taux relevés par Wise ({0}), frais Wise inclus. Les frais de carte de ta banque s’ajoutent.', [...new Set(rows.map(r => jour(r.date)))].join(', '))}</span></div>`;
   }
 
   /* ---------- Vue ---------- */
