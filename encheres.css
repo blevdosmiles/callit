@@ -102,9 +102,9 @@
 .av-pin.gain .av-pin-dot { background: var(--gain); } .av-pin.loss .av-pin-dot { background: var(--loss); }
 @keyframes av-slide { from { left: 0; opacity: 0; } 20% { opacity: 1; } to { left: var(--x); } }
 @media (prefers-reduced-motion: reduce) { .av-pin { animation: none; } }
-.av-labels { position: relative; height: 20px; margin-top: 8px; font-size: var(--t-s); color: var(--muted); }
-.av-lab { position: absolute; top: 0; white-space: nowrap; padding-left: 4px; }
-.av-lab.right { padding: 0 4px 0 0; }
+.av-labels { display: flex; height: 20px; margin-top: 8px; font-size: var(--t-s); color: var(--muted); }
+.av-lab { flex: none; white-space: nowrap; padding-left: 4px; }
+.av-lab.right { min-width: max-content; text-align: right; padding: 0 4px 0 0; } /* jamais plus étroite que son texte : elle ne sort plus à gauche */
 .av-lab b { color: var(--ink); font-weight: 600; }
 .av-band-lab { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
 .av-band-sw { width: 18px; height: 10px; border-radius: 5px; flex: none; }
