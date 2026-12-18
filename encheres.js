@@ -311,7 +311,7 @@
         <span class="av-ok" style="width:${pos(mx)}"></span><span class="av-tick" style="left:${pos(mx)}"></span><span class="av-tick strong" style="left:${pos(cote)}"></span>
         ${p ? `<span class="av-pin ${cls}" style="--x:${pos(p)}">${photo ? `<span class="av-pin-card"><img src="${esc(ANN().petite(photo))}" alt=""></span>` : '<span class="av-pin-dot"></span>'}<b>${v(p)}</b></span>` : ''}
       </div>
-      <div class="av-labels"><span class="av-lab${mxG ? ' right' : ''}" style="${mxG ? `right:calc(100% - ${pos(mx)})` : `left:${pos(mx)}`}">${F('ton max')} <b>${v(mx)}</b></span><span class="av-lab${mxG ? '' : ' right'}" style="${mxG ? `left:${pos(cote)}` : `right:calc(100% - ${pos(cote)})`}">${F('cote')} ${logo(12)} <b>${eurC(est.mid)}</b></span></div>
+      <div class="av-labels"><span class="av-lab${mxG ? ' right' : ''}" style="${mxG ? (parseFloat(pos(mx)) < 28 ? 'left:0;padding:0' : `right:calc(100% - ${pos(mx)})`) : `left:${pos(mx)}`}">${F('ton max')} <b>${v(mx)}</b></span><span class="av-lab${mxG ? '' : ' right'}" style="${mxG ? `left:${pos(cote)}` : `right:calc(100% - ${pos(cote)})`}">${F('cote')} ${logo(12)} <b>${eurC(est.mid)}</b></span></div>
       ${br ? `<div class="av-band-lab small"><span class="av-band-sw"></span>${F('prix demandés sur eBay : {0} à {1}', v(bLo), v(bHi))}</div>` : ''}</div>
       <p class="av-verdict">${tag ? `<span class="av-tag ${cls}">${tag}</span>` : ''}${phr ? `<span class="small">${phr}</span>` : ''}${tendance()}</p>`;
   }
@@ -427,8 +427,8 @@
     const rows = [...w.banques, Object.assign({ wise: true }, w.wise)].sort((x, y) => x.cout - y.cout);
     return `<div class="av-wise" data-wise>
       <div class="small av-wise-h">${F('{0} selon le moyen de paiement', esc(moneyR(a.prix, a.devise)))}</div>
-      ${rows.map(r => `<div class="av-wise-r small"><span>${esc(r.nom)}</span><span class="num">${un} = ${tx(r.taux)}</span><b class="num">${money(r.cout, cur, 2)}</b></div>`).join('')}
-      <div class="small">${lien}</div>
+      ${rows.map((r, i) => `<div class="av-wise-r small"><span>${esc(r.nom)}</span><span class="num">${un} = ${tx(r.taux)}</span><b class="num${i ? '' : ' gain'}">${money(r.cout, cur, 2)}</b></div>`).join('')}
+      <div class="av-wise-act"><a class="btn small" href="${WISE}" target="_blank" rel="noopener sponsored">${F('Payer avec Wise')}</a><span class="small">${F('lien partenaire')}</span></div>
       <span class="av-wise-src">${F('Taux relevés par Wise ({0}), frais Wise inclus. Les frais de carte de ta banque s’ajoutent.', [...new Set(rows.map(r => jour(r.date)))].join(', '))}</span></div>`;
   }
 
