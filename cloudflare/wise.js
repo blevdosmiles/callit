@@ -32,7 +32,7 @@ export function calculer(d, montant, pays, vers) {
   const pctFrais = d.amount ? wq.fee / d.amount : 0;
   const ligne = (nom, rate, frais, date) => ({ nom, taux: Math.round(1e4 / rate) / 1e4, cout: r2(montant / rate / (1 - frais)), date: (date || '').slice(0, 10) });
   const base = montant / wq.rate, grille = FRAIS_CARTES[pays];
-  const cartes = grille && (!vers || grille.devise === vers) ? grille.banques.map(b => {
+  const cartes = grille && (!vers || grille.devise === vers) ? grille.banques.filter(b => b.gros).map(b => {
     const c = b.f.map(f => base + fraisDe(f, base)), lo = r2(Math.min(...c)), hi = r2(Math.max(...c));
     return b.f.length === 1 ? { nom: b.nom, f: b.f[0], cout: lo } : { nom: b.nom, cout: lo, coutMax: hi };
   }).sort((x, y) => (x.cout + (x.coutMax || x.cout)) - (y.cout + (y.coutMax || y.cout))) : [];

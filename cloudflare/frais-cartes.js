@@ -1,6 +1,8 @@
 // Frais d'un paiement PAR CARTE dans une autre devise, banque par banque (19/12/2026, Jérémie : sur eBay on paie par carte,
 // pas par virement). Tarifs « à la carte » des cartes Visa / Mastercard classiques (hors cartes haut de gamme et offres groupées).
 // Une formule = [frais fixe, % du montant, minimum, maximum], frais fixe / min / max dans la devise du pays.
+// gros : une des plus grandes banques du pays, la seule affichée (19/12/2026, Jérémie : « y en a trop, mets juste les plus grosses » ;
+// en France : « Banque postale, Société Générale, LCL, BNP ça devrait suffire »).
 // Plusieurs formules = banque régionale (une par caisse) : on affiche alors la fourchette.
 //
 // Sources (à revérifier tous les 6 mois environ) :
@@ -22,7 +24,7 @@ export const FRAIS_CARTES = {
       { nom: 'BoursoBank, Fortuneo, Hello bank, N26', f: [F(0, 0)] },
       { nom: 'BforBank', f: [F(0, 1.95)] },
       { nom: 'Monabanq', f: [F(0, 2.00)] },
-      { nom: 'La Banque Postale', f: [F(0, 2.30, 0, 6)] },
+      { nom: 'La Banque Postale', gros: 1, f: [F(0, 2.30, 0, 6)] },
       { nom: 'Crédit Mutuel', f: [F(2.10, 0), F(0.32, 2.10, 0, 7.60), F(0.35, 2.40), F(0.33, 2.50, 0, 10)] },
       { nom: 'Crédit Agricole', f: [F(0, 0), F(0, 2.03), F(0, 2.20), F(0.20, 2.00, 1.30), F(0.20, 2.10), F(0.25, 2.10), F(0, 2.40),
         F(0.20, 2.30), F(0, 2.50), F(0.21, 2.30), F(0.26, 2.30, 1.20), F(0.25, 2.40), F(0.26, 2.45), F(0.35, 2.40), F(0.38, 2.42),
@@ -35,18 +37,18 @@ export const FRAIS_CARTES = {
         F(0.60, 2.90), F(0.72, 2.90), F(0.70, 2.95), F(0.70, 3.00), F(0.80, 2.90), F(1, 2.80), F(1, 2.90), F(1, 2.90, 0, 7.75),
         F(2.20, 2.90, 0, 15)] },
       { nom: 'CIC', f: [F(0.33, 2.90, 0, 10)] },
-      { nom: 'Société Générale', f: [F(1, 2.70)] },
-      { nom: 'BNP Paribas', f: [F(0.90, 2.90)] },
-      { nom: 'LCL', f: [F(1.26, 3.05, 0.80)] },
+      { nom: 'Société Générale', gros: 1, f: [F(1, 2.70)] },
+      { nom: 'BNP Paribas', gros: 1, f: [F(0.90, 2.90)] },
+      { nom: 'LCL', gros: 1, f: [F(1.26, 3.05, 0.80)] },
     ],
   },
   IT: {
     devise: 'EUR', source: 'fogli informativi', maj: '2026-12-11',
     banques: [
       { nom: 'N26, Trade Republic', f: [F(0, 0)] },
-      { nom: 'Postepay Evolution', f: [F(0, 1.10)] },
-      { nom: 'UniCredit', f: [F(0, 1.75)] },
-      { nom: 'Intesa Sanpaolo', f: [F(0, 2.00)] },
+      { nom: 'Postepay Evolution', gros: 1, f: [F(0, 1.10)] },
+      { nom: 'UniCredit', gros: 1, f: [F(0, 1.75)] },
+      { nom: 'Intesa Sanpaolo', gros: 1, f: [F(0, 2.00)] },
     ],
   },
   GB: {
@@ -54,12 +56,12 @@ export const FRAIS_CARTES = {
     url: 'https://www.aph.com/community/holidays/using-your-debit-card-abroad-foreign-transaction-fees-for-16-uk-banks-compared/',
     banques: [
       { nom: 'Chase, Monzo, Starling, First Direct', f: [F(0, 0)] },
-      { nom: 'HSBC', f: [F(0, 2.75)] },
-      { nom: 'NatWest', f: [F(0, 2.75)] },
-      { nom: 'Santander', f: [F(0, 2.95)] },
-      { nom: 'Barclays', f: [F(0, 2.99)] },
+      { nom: 'HSBC', gros: 1, f: [F(0, 2.75)] },
+      { nom: 'NatWest', gros: 1, f: [F(0, 2.75)] },
+      { nom: 'Santander', gros: 1, f: [F(0, 2.95)] },
+      { nom: 'Barclays', gros: 1, f: [F(0, 2.99)] },
       { nom: 'Nationwide', f: [F(0, 2.99)] },
-      { nom: 'Lloyds', f: [F(0.50, 2.99)] },
+      { nom: 'Lloyds', gros: 1, f: [F(0.50, 2.99)] },
       { nom: 'Halifax', f: [F(0.50, 2.99)] },
       { nom: 'TSB', f: [F(1, 2.99)] },
     ],
