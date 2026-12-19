@@ -339,12 +339,16 @@
     // chère à la plus chère de cet état. Sur la règle, un fin trait de la couleur de l'état sous la ligne ; dessous, les prix, l'état choisi
     // d'abord et en gras. Rien quand aucun vendeur n'écrit l'état.
     const TXT = (window.CallItPrix && window.CallItPrix.COND_TXT) || {}, choisi = ref.cc || 'NM';
-    const parEtat = CONDS.map(([k]) => { const t = autres.filter(x => x.e === k).map(x => x.v).sort((x, y) => x - y); return t.length ? { k, lo: t[0], hi: t[t.length - 1] } : null; }).filter(Boolean)
-      .sort((x, y) => (y.k === choisi) - (x.k === choisi));
-    const traits = parEtat.map((f, k) => { const a0 = Math.min(f.lo, S) / S * 100, a1 = Math.min(f.hi, S) / S * 100;
+    // 19/12/2026 (Jérémie : « pourquoi le NM en début de ligne ? ») : rangées par prix, de la moins chère à la plus chère, comme la règle ;
+    // celles qui commencent au-delà de la règle n'ont pas de trait et viennent au bout, après « › », comme le « +14 » des petites cartes.
+    const parEtat = CONDS.map(([k]) => { const t = autres.filter(x => x.e === k).map(x => x.v).sort((x, y) => x - y); return t.length ? { k, lo: t[0], hi: t[t.length - 1], hors: t[0] > S } : null; }).filter(Boolean)
+      .sort((x, y) => x.lo - y.lo || x.hi - y.hi);
+    const dans = parEtat.filter(f => !f.hors);
+    const traits = dans.map((f, k) => { const a0 = f.lo / S * 100, a1 = Math.min(f.hi, S) / S * 100;
       return `<i class="av-fr-t${f.k === choisi ? ' choisi' : ''}" style="left:${a0.toFixed(1)}%;width:max(4px, ${(a1 - a0).toFixed(1)}%);--k:${k};--c:${COND_COL[f.k]}"></i>`; }).join('');
-    const fourchettes = parEtat.length ? `<div class="small av-fr" title="${esc(F('État écrit par le vendeur'))}">${parEtat.map(f =>
-      `<span class="av-fr-i${f.k === choisi ? ' choisi' : ''}"><b class="av-fr-k" style="--c:${COND_COL[f.k]};--t:${TXT[f.k] || '#fff'}">${f.k}</b>${f.lo === f.hi ? v(f.lo) : `${v(f.lo)} – ${v(f.hi)}`}</span>`).join('')}</div>` : '';
+    const etat = f => `<span class="av-fr-i${f.k === choisi ? ' choisi' : ''}"><b class="av-fr-k" style="--c:${COND_COL[f.k]};--t:${TXT[f.k] || '#fff'}">${f.k}</b>${f.lo === f.hi ? v(f.lo) : `${v(f.lo)} – ${v(f.hi)}`}</span>`;
+    const horsR = parEtat.filter(f => f.hors);
+    const fourchettes = parEtat.length ? `<div class="small av-fr" title="${esc(F('État écrit par le vendeur'))}">${dans.map(etat).join('')}${horsR.length ? `<span class="av-fr-hors" aria-hidden="true">›</span>${horsR.map(etat).join('')}` : ''}</div>` : '';
     // Une pile haute se tasse (les cartes se chevauchent) pour ne jamais dépasser 48 px
     const hMax = Math.max(0, ...Object.values(pile)), pas = hMax > 1 ? Math.min(11, 39 / (hMax - 1)) : 11, hPile = hMax ? Math.round((hMax - 1) * pas + 9 + 10) : 0;
     // Celles qui sortent de la règle (plus chères) sont comptées au bout : « +15 », pour que le compte de la phrase se retrouve
@@ -362,7 +366,7 @@
         <span class="av-ok" style="width:${pos(mx)}"></span>${traits}<span class="av-tick strong" style="left:${pos(cote)}"></span>
         ${p ? `<span class="av-pin ${cls}" style="--x:${pos(p)}">${chk.pAuto ? `<button type="button" class="av-pin-p" data-en-chk="prix" title="${esc(F('Modifier le prix'))}">${v(p)}</button>` : ''}<span class="av-pin-card">${cimg(c, { lang: ref.cl || undefined })}</span></span>` : ''}
       </div>
-      <div class="av-labels"${parEtat.length ? ` style="margin-top:${12 + parEtat.length * 5}px"` : ''}>${(([g, d, pg, pd]) => `<span class="av-lab right" style="width:${pos(pg)}">${g}</span><span class="av-lab" style="margin-left:calc(${pos(pd)} - ${pos(pg)})">${d}</span>`)(mxG ? [labMax, labCote, mx, cote] : [labCote, labMax, cote, mx])}</div></div>
+      <div class="av-labels"${dans.length ? ` style="margin-top:${12 + dans.length * 5}px"` : ''}>${(([g, d, pg, pd]) => `<span class="av-lab right" style="width:${pos(pg)}">${g}</span><span class="av-lab" style="margin-left:calc(${pos(pd)} - ${pos(pg)})">${d}</span>`)(mxG ? [labMax, labCote, mx, cote] : [labCote, labMax, cote, mx])}</div></div>
       ${fourchettes}
       ${rang ? `<div class="small av-rang"><i class="av-pt-sw" aria-hidden="true"></i>${rang}</div>` : ''}
       ${evolution(c)}
@@ -473,15 +477,25 @@
     }
     const w = wiseCh[k], lien = `<a href="${WISE}" target="_blank" rel="noopener sponsored">${F('Payer avec Wise')}</a> · ${F('lien partenaire')}`;
     const nom = DEV_NOM[a.devise] ? F(DEV_NOM[a.devise]) : a.devise;
-    if (!w || w === 'wait' || !w.banques || !w.banques.length) return `<div class="small av-wise" data-wise>${F('Annonce en {0}', esc(nom))} · ${lien}</div>`;
-    // Une ligne par banque du pays + Wise, rangées du moins cher au plus cher (jamais selon la commission)
     const un = money(1, a.devise, 0), tx = v => money(v, cur, 3), jour = d => d ? new Date(d).toLocaleDateString(LOCALE, { day: 'numeric', month: 'numeric' }) : '';
-    const rows = [...w.banques, Object.assign({ wise: true }, w.wise)].sort((x, y) => x.cout - y.cout);
+    if (!w || w === 'wait') return `<div class="small av-wise" data-wise>${F('Annonce en {0}', esc(nom))} · ${lien}</div>`;
+    // 19/12/2026 (Jérémie) : sur eBay on paie par carte. Une ligne par banque du pays avec ses frais publiés de paiement par carte
+    // hors de sa devise (gratuites comprises), + Wise et PayPal, du moins cher au plus cher (jamais selon la commission).
+    // Banque régionale (une grille par caisse) : la fourchette. Pays sans grille vérifiée : Wise et PayPal seulement.
+    const pct = n => n.toLocaleString(LOCALE, { maximumFractionDigits: 2 }) + ' %', fx = n => money(n, cur, n % 1 ? 2 : 0);
+    const frais = r => r.wise ? F('carte Wise') : r.paypal ? F('taux PayPal') : !r.f ? F('selon ta caisse') : !r.f[1] && !r.f[0] ? F('sans frais')
+      : [r.f[1] ? pct(r.f[1]) : '', r.f[0] ? fx(r.f[0]) : ''].filter(Boolean).join(' + ') + (r.f[3] ? ' · ' + F('max {0}', fx(r.f[3])) : '');
+    const prix = r => r.coutMax && Math.round(r.coutMax) !== Math.round(r.cout) ? `${money(Math.round(r.cout), cur, 0)} – ${money(Math.round(r.coutMax), cur, 0)}` : money(r.cout, cur, 2);
+    const mil = r => r.coutMax ? (r.cout + r.coutMax) / 2 : r.cout; // une fourchette est rangée par son milieu
+    const rows = [...(w.cartes || []), Object.assign({ wise: true }, w.wise), w.paypal ? Object.assign({ paypal: true }, w.paypal) : null].filter(Boolean)
+      .sort((x, y) => mil(x) - mil(y));
+    const src = w.source ? F('Frais publiés par les banques, relevé {0} du {1}.', w.source.url ? `<a href="${esc(w.source.url)}" target="_blank" rel="noopener">${esc(w.source.nom)}</a>` : esc(w.source.nom), jour(w.source.maj))
+      : F('Les frais de ta carte bancaire dépendent de ta banque.');
     return `<div class="av-wise" data-wise>
       <div class="small av-wise-h">${F('{0} selon le moyen de paiement', esc(moneyR(a.prix, a.devise)))}</div>
-      ${rows.map((r, i) => `<div class="av-wise-r small"><span>${esc(r.nom)}</span><span class="num">${un} = ${tx(r.taux)}</span><b class="num${i ? '' : ' gain'}">${money(r.cout, cur, 2)}</b></div>`).join('')}
+      ${rows.map((r, i) => `<div class="av-wise-r small${r.wise ? ' wise' : ''}"><span>${esc(r.nom)}</span><span class="av-wise-f">${frais(r)}</span><b class="num${i ? "" : " gain"}">${prix(r)}</b></div>`).join('')}
       <div class="av-wise-act"><a class="btn small" href="${WISE}" target="_blank" rel="noopener sponsored">${F('Payer avec Wise')}</a><span class="small">${F('lien partenaire')}</span></div>
-      <span class="av-wise-src">${F('Taux relevés par Wise ({0}), frais Wise inclus. Les frais de carte de ta banque s’ajoutent.', [...new Set(rows.map(r => jour(r.date)))].join(', '))}</span></div>`;
+      <span class="av-wise-src">${src} ${F('Taux du jour : {0} = {1}.', un, tx(w.vrai))}</span></div>`;
   }
 
   /* ---------- Vue ---------- */
