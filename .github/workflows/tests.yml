@@ -10,6 +10,7 @@ name: Vérifications
 # Les avis, les points et les notifications (cloudflare/avis.js, points.js, rappels.js, lives.js) : outils/essai_avis.mjs et
 # outils/essai_notifications.mjs (sans réseau).
 # L'état écrit par le vendeur et les rééditions lus dans les titres eBay (cloudflare/ebay.js) : outils/essai_etats_ebay.mjs (sans réseau).
+# Les frais de carte par banque dans une autre devise (cloudflare/wise.js, frais-cartes.js) : outils/essai_frais_cartes.mjs (sans réseau).
 on:
   pull_request:
     paths:
@@ -40,6 +41,9 @@ on:
       - outils/essai_notifications.mjs
       - cloudflare/ebay.js
       - outils/essai_etats_ebay.mjs
+      - cloudflare/wise.js
+      - cloudflare/frais-cartes.js
+      - outils/essai_frais_cartes.mjs
       - .github/workflows/tests.yml
   workflow_dispatch:
 permissions:
@@ -124,6 +128,7 @@ jobs:
             outils/essai_avis.mjs
             outils/essai_notifications.mjs
             outils/essai_etats_ebay.mjs
+            outils/essai_frais_cartes.mjs
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
@@ -136,3 +141,5 @@ jobs:
         run: node outils/essai_notifications.mjs
       - name: États écrits et rééditions dans les titres eBay
         run: node outils/essai_etats_ebay.mjs
+      - name: Frais de carte par banque dans une autre devise
+        run: node outils/essai_frais_cartes.mjs

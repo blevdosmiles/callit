@@ -163,13 +163,16 @@
 .av-wise { display: flex; flex-direction: column; gap: 6px; color: var(--text2); line-height: 1.45; background: color-mix(in srgb, var(--ink) 4%, transparent); border-radius: var(--r-m); padding: 12px 14px; }
 .av-wise a:not(.btn) { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .av-wise-h { color: var(--text); }
-.av-wise-r { display: grid; grid-template-columns: 1fr auto 76px; gap: 10px; align-items: baseline; }
+.av-wise-r { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; }
+.av-wise-f { color: var(--text2); opacity: .85; font-size: 12px; white-space: nowrap; }
+.av-wise-r.wise > span:first-child { color: var(--text); font-weight: 600; }
 .av-wise-r b { color: var(--text); text-align: right; }
 .av-wise-src { display: block; font-size: 12px; opacity: .8; }
 /* 18/12/2026 : la tendance de la cote sur la ligne du verdict (plus de ligne « Cote » en double sous la règle) */
 .av-verdict { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .av-verdict > .small { flex-basis: 100%; order: 3; }
 .av-wise-r b.gain { color: var(--gain); }
+.av-wise-r b { min-width: 76px; }
 .av-wise-act { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
 .av-etat { display: inline-block; padding: 1px 7px; border-radius: 999px; font-weight: 600; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
 .av-pin-card .cimg .fallback, .av-pin-card .cimg .ph, .av-pin-card .cimg .badge { display: none !important; }
@@ -196,6 +199,7 @@
 .av-fr { display: flex; flex-wrap: wrap; column-gap: 14px; row-gap: 4px; color: var(--text2); font-variant-numeric: tabular-nums; }
 .av-fr-i { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .av-fr-i.choisi { color: var(--ink); font-weight: 650; }
+.av-fr-hors { color: var(--text2); opacity: .7; }
 .av-fr-k { width: 18px; height: 13px; border-radius: 3px; background: var(--c); color: var(--t); font-size: 8.5px; font-weight: 700; line-height: 13px; text-align: center; letter-spacing: -.1px; }
 .av-evo { display: flex; align-items: center; gap: 12px; color: var(--text2); }
 .av-evo .bl-k10-cb { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 10px; row-gap: 1px; justify-items: stretch; }
