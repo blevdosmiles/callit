@@ -487,7 +487,10 @@
       : [r.f[1] ? pct(r.f[1]) : '', r.f[0] ? fx(r.f[0]) : ''].filter(Boolean).join(' + ') + (r.f[3] ? ' · ' + F('max {0}', fx(r.f[3])) : '');
     const prix = r => r.coutMax && Math.round(r.coutMax) !== Math.round(r.cout) ? `${money(Math.round(r.cout), cur, 0)} – ${money(Math.round(r.coutMax), cur, 0)}` : money(r.cout, cur, 2);
     const mil = r => r.coutMax ? (r.cout + r.coutMax) / 2 : r.cout; // une fourchette est rangée par son milieu
-    const rows = [...(w.cartes || []), Object.assign({ wise: true }, w.wise), w.paypal ? Object.assign({ paypal: true }, w.paypal) : null].filter(Boolean)
+    // 19/12/2026 (Jérémie, « Wise sans PayPal ») : Wise face aux banques classiques du pays ; ni PayPal, ni banques en ligne sans frais.
+    const classiques = (w.cartes || []).filter(r => !r.f || r.f[0] || r.f[1]);
+    if (!classiques.length) return `<div class="small av-wise" data-wise>${F('Annonce en {0}', esc(nom))} · ${lien}</div>`;
+    const rows = [...classiques, Object.assign({ wise: true }, w.wise)]
       .sort((x, y) => mil(x) - mil(y));
     const src = w.source ? F('Frais publiés par les banques, relevé {0} du {1}.', w.source.url ? `<a href="${esc(w.source.url)}" target="_blank" rel="noopener">${esc(w.source.nom)}</a>` : esc(w.source.nom), jour(w.source.maj))
       : F('Les frais de ta carte bancaire dépendent de ta banque.');
