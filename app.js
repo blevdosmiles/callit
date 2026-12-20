@@ -4528,7 +4528,7 @@ function viewSearch(params) {
   ${spDex && window.CallItCompteur ? `<div class="srch-cp">${window.CallItCompteur.lienRecherche(spDex)}</div>` : ''}${camNote}
   ${scanPanel()}
   ${params.get('set') && DB.sets[+params.get('set')] ? colExtra('setLink', +params.get('set')) + setIndexPanel(+params.get('set')) : ''}
-  ${scanState && !params.get('q') && !params.get('set') ? '' : body}${tabs('recherche')}`;
+  ${scanState && !scanState.reste && !params.get('q') && !params.get('set') ? '' : body}${tabs('recherche')}`;
 }
 
 // Carte d'un autre jeu cherchée dans celui-ci (17/12/2026, test avec 6 profils : « luffy » dans Pokémon) : la même recherche, un toucher plus loin
@@ -4761,7 +4761,14 @@ function matchScan(text, ja) {
        qui fait au moins les trois quarts du nom, compte aussi (Metagross italienne en pochette, 13/12/2026) */
     const bouts = tw0.split(' ').filter(w => w.length >= 7 && /^[a-z]+$/.test(w));
     const coupe = n => { const m = n.trim(); if (m.includes(' ') || m.length > 16) return false; return bouts.some(b => b.length >= m.length * 0.75 && b.length < m.length && (m.startsWith(b) || m.endsWith(b))); };
-    for (const [n, cs] of ATTAQUES) if (tw0.includes(n) || (bouts.length && coupe(n))) { const w = cs.length <= 60 ? 3 : 1; for (const c of cs) { atk.set(c, Math.min(6, (atk.get(c) || 0) + w)); if (w === 3) atkN.set(c, (atkN.get(c) || 0) + 1); } }
+    /* Nom de plusieurs mots lu avec des lettres fausses sur une carte brillante (20/12/2026, Feunard V de Jérémie :
+       « Rolymoyphe Multicaudal » pour « Polymorphe Multicaudal ») : les mots se suivent, chaque mot de 8 lettres ou plus
+       à 2 lettres près (même longueur), les plus courts exacts, et au moins un mot exact de 8 lettres ou plus. */
+    const mots = tw0.trim().split(' ');
+    const proche = (a, b) => { if (a === b) return 0; if (a.length !== b.length || a.length < 8) return 9; let e = 0; for (let i = 0; i < a.length && e < 3; i++) if (a[i] !== b[i]) e++; return e; };
+    const abime = n => { const w = n.trim().split(' '); if (w.length < 2 || n.length < 14) return false;
+      for (let i = 0; i + w.length <= mots.length; i++) { let ok = true, exact = false; for (let j = 0; j < w.length && ok; j++) { const e = proche(mots[i + j], w[j]); if (e > 2) ok = false; else if (!e && w[j].length >= 8) exact = true; } if (ok && exact) return true; } return false; };
+    for (const [n, cs] of ATTAQUES) if (tw0.includes(n) || (bouts.length && coupe(n)) || abime(n)) { const w = cs.length <= 60 ? 3 : 1; for (const c of cs) { atk.set(c, Math.min(6, (atk.get(c) || 0) + w)); if (w === 3) atkN.set(c, (atkN.get(c) || 0) + 1); } }
   }
   /* Numéro du Pokédex imprimé sous l'illustration des cartes récentes (« N. 0376 », « No. 0376 », « N° 0376 », « Nr. 0376 »),
      souvent mieux lu que le nom ou le petit numéro du bas (Metagross italienne dans une pochette, 13/12/2026) : +2 aux cartes de
@@ -5344,7 +5351,8 @@ document.addEventListener('click', e => {
   scanChoisie(key, cherchee);
 }, true);
 function scanPanel() {
-  if (!scanState) return '';
+  // Lecture faite par « Scanner une carte » (reste: true) : elle reste sur le Scanner, la Recherche ne la reprend pas (20/12/2026)
+  if (!scanState || scanState.reste) return '';
   const st = scanState, done = st.status === 'fini';
   const ph = st.photo ? `<img class="scan-ph" src="${st.photo}" alt="${esc(tr('Ta photo'))}">` : '';
   let msg = '';
