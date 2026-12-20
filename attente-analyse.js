@@ -276,7 +276,7 @@
 
   // Défauts à pointer : zones renvoyées par l'IA (en % de la photo), rapportées à la carte recadrée
   const CRIT = { coins: 'Coins', bords: 'Bords', surface: 'Surface' };
-  function pins(face, r) {
+  function pins(face, r, tous) {
     const j = r && r.j; if (!j || j.visible === false || !Array.isArray(j.zones)) return [];
     const L = face.L, lang = typeof UI === 'string' ? UI : 'fr', court = ((j.courts || {})[lang]) || {};
     // 4 au plus par face, pris tour à tour dans Coins, Bords, Surface pour que chaque critère ait le sien
@@ -288,8 +288,8 @@
       if (x < -3 || x > 103 || y < -3 || y > 103) return null;
       const k = String(z.critere || '').toLowerCase();
       const q = z.quoi && typeof z.quoi === 'object' ? (z.quoi[lang] || z.quoi.fr) : (typeof z.quoi === 'string' ? z.quoi : '');
-      return { x: Math.max(2, Math.min(98, x)), y: Math.max(2, Math.min(98, y)), t: tx(CRIT[k] || 'Défaut'), c: typeof q === 'string' && q ? q : (typeof court[k] === 'string' ? court[k] : '') };
-    }).filter(Boolean).slice(0, 4);
+      return { x: Math.max(2, Math.min(98, x)), y: Math.max(2, Math.min(98, y)), k: CRIT[k] ? k : '', t: tx(CRIT[k] || 'Défaut'), c: typeof q === 'string' && q ? q : (typeof court[k] === 'string' ? court[k] : '') };
+    }).filter(Boolean).slice(0, tous ? 99 : 4);
   }
 
   async function fin(img, r) {
@@ -310,13 +310,54 @@
     // Le même nombre que « Vérifier les défauts » (tous les défauts repérés, recto + verso), et combien sont montrés ici
     // (17/12/2026, Jérémie : « 8 points à regarder » pour 4 cercles, puis 16 défauts à vérifier).
     const vu = pins(me.faces[me.devant], me.res[me.devant]).length, n = Object.values(me.res).reduce((a, r) => a + (r && r.j && Array.isArray(r.j.zones) ? r.j.zones.length : 0), 0);
+    /* Recto et verso photographiés (20/12/2026, Jérémie : « bizarre que tous les défauts soient en haut à droite », « tous les
+       noter direct et dire combien au recto et au verso ») : la carte se range à gauche, l'autre face apparaît à droite, et tous
+       les défauts des deux faces sont numérotés. Une seule face photographiée : rien ne change. */
+    const autre = me.devant === 'recto' ? 'verso' : 'recto', pa = me.faces[autre] && me.res[autre] ? pins(me.faces[autre], me.res[autre], true) : null;
+    if (pa && n > 0) {
+      const pd = pins(me.faces[me.devant], me.res[me.devant], true), nz = f => { const r = me.res[f]; return r && r.j && Array.isArray(r.j.zones) ? r.j.zones.length : 0; };
+      say(me, (n === 1 ? tx('{0} défaut à vérifier', 1) : tx('{0} défauts à vérifier', n)) + ' · ' + tx('{0} au recto, {1} au verso', nz('recto'), nz('verso')));
+      await duo(me, autre, pd, pa);
+    } else {
     say(me, n === 0 ? tx('Rien de visible sur ces photos') : (n === 1 ? tx('{0} défaut à vérifier', 1) : tx('{0} défauts à vérifier', n)) + (vu && vu < n ? ' · ' + tx('{0} montrés ici', vu) : ''));
     await bulles(me, pins(me.faces[me.devant], me.res[me.devant]));
+    }
     const go = el.querySelector('.aa-go'); if (go) go.focus({ preventScroll: true });
   }
   /* Bulles des défauts (17/12/2026, Jérémie : « Surface », « Bords »… empilées les unes sur les autres, illisibles).
      Une bulle par critère (ses repères reliés par un trait fin), rangée à gauche ou à droite de la table : jamais sur une autre
      bulle, jamais sur un repère, entre le haut de la table et le texte du bas. Les textes sont ceux de l'analyse, tels quels. */
+  // Fin à deux faces : le recto à gauche, le verso à droite, tous les repères numérotés à la suite, une seule liste dessous
+  async function duo(me, autre, zd, za) {
+    const el = me.el, st = el.querySelector('.aa-stage'), cw = el.querySelector('.aa-cw'), sh = el.querySelector('.aa-shadow');
+    const foot0 = el.querySelector('.aa-foot'), W = st.clientWidth, H = st.clientHeight, fh = foot0 ? foot0.offsetHeight - 22 : 120, k = Math.max(.7, Math.min(1, (W - 60) / 344, (H - fh - 56 - 84) / 240)), haut = Math.max(50, Math.round(44 + (H - fh - 44 - (240 * k + 84)) / 2)), dx = (172 * k + 20) / 2, sx = me.devant === 'recto' ? -dx : dx, y0 = Math.round(H * .41), dy = haut + 120 * k - y0;
+    const src = me.faces[autre].src || me.faces[autre].img, c2 = document.createElement('div'); c2.className = 'aa-cw aa-cw2';
+    c2.innerHTML = '<div class="aa-face"><img alt=""></div>'; c2.querySelector('img').src = src;
+    for (const c of [cw, c2]) c.style.top = y0 + 'px'; // en px : la scène peut grandir ensuite sans déplacer les cartes
+    c2.style.opacity = 0; c2.style.transform = `translate(${-sx}px,${dy}px) scale(${k * .94})`; st.insertBefore(c2, cw.nextSibling);
+    if (sh) { sh.style.transition = 'opacity .3s'; sh.style.opacity = 0; }
+    await wait(30); if (S !== me) return;
+    cw.style.transition = c2.style.transition = 'transform .7s cubic-bezier(.3,.7,.2,1), opacity .45s .2s';
+    cw.style.transform = `translate(${sx}px,${dy}px) scale(${k})`; c2.style.transform = `translate(${-sx}px,${dy}px) scale(${k})`; c2.style.opacity = 1;
+    await wait(calm() ? 60 : 760); if (S !== me) return;
+    const s0 = st.getBoundingClientRect(), R = c => { const r = c.getBoundingClientRect(); return { x: r.left - s0.left, y: r.top - s0.top, w: r.width, h: r.height }; };
+    // Numéros rangés par catégorie (Coins, puis Bords, puis Surface), recto d'abord : chaque colonne a des numéros qui se suivent
+    const g = me.devant === 'recto' ? [[cw, zd], [c2, za]] : [[c2, za], [cw, zd]], pts = [], rang = z => { const i = ['coins', 'bords', 'surface'].indexOf(z.k); return i < 0 ? 3 : i; }; let bas = 0;
+    g.forEach(([c, zs], f) => { const r = R(c); bas = Math.max(bas, r.y + r.h); pts.push(...zs.map(z => ({ f, x: r.x + r.w * z.x / 100, y: r.y + r.h * z.y / 100, z }))); });
+    pts.sort((a, b) => rang(a.z) - rang(b.z) || a.f - b.f || a.y - b.y || a.x - b.x);
+    pts.forEach((p, i) => { p.n = i + 1; for (const q of pts.slice(0, i)) { const ex = p.x - q.x, ey = p.y - q.y, d = Math.hypot(ex, ey); if (d < 20) { if (d) { p.x += ex / d * (20 - d); p.y += ey / d * (20 - d); } else p.y += 20; } } });
+    for (const p of pts) { if (S !== me) return; const e = mk(me, 'aa-pin', { left: p.x + 'px', top: p.y + 'px' }); e.textContent = p.n; await wait(30); e.classList.add('on'); await wait(70); }
+    if (S !== me) return;
+    // Trois colonnes côte à côte : la catégorie, son nombre, les numéros de ses défauts (le détail est dans le résultat)
+    const ul = mk(me, 'aa-liste aa-cats', { left: '50%', top: Math.round(bas + 18) + 'px' });
+    const cats = ['coins', 'bords', 'surface'].map(k => ({ t: tx(CRIT[k]), l: pts.filter(p => p.z.k === k) })), reste = pts.filter(p => !p.z.k);
+    if (reste.length) cats.push({ t: tx('Défaut'), l: reste });
+    ul.innerHTML = cats.map(c => `<div class="aa-cat${c.l.length ? '' : ' vide'}"><b>${esc(c.t)} · ${c.l.length}</b><span>${c.l.map(p => `<i class="aa-n">${p.n}</i>`).join('')}</span></div>`).join('');
+    // La liste ne passe pas sous la frise : la scène grandit juste de ce qu'il faut
+    const foot = el.querySelector('.aa-foot'), besoin = Math.round(bas + 16 + ul.offsetHeight + (foot ? foot.offsetHeight - 22 : 0));
+    if (besoin > H) { st.style.transition = 'height .35s'; st.style.height = besoin + 'px'; }
+    await wait(30); ul.classList.add('on');
+  }
   async function bulles(me, zs) {
     // 17/12/2026 (Jérémie : bulles par-dessus la carte, traits le long du bord, « t'as fait pire ») : seulement des cercles
     // numérotés sur la carte et, juste dessous, la liste numérotée des défauts. Rien ne cache la carte, aucun trait.
