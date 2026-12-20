@@ -6247,12 +6247,55 @@ function upcomingSections(c) {
    qu'avec Marketplace Insights, sur demande. Le bloc reste caché tant que le serveur ne répond pas.
    Promo d'événement sans fiche Cardmarket (Pikachu Illustrator…) : pas de résumé des prix, les moins chères sont des
    reproductions (« dès 3 € » vu le 04/12/2026) ; une phrase de prudence à la place (Jérémie, 04/12/2026). */
-const ebayQuery = (c, l) => PKM ? cardName(c, l) + (c.nn ? '' : ' ' + numLabel(c)) : (c.n.en || cardName(c)) + ' ' + c.num + (GAME === 'mtg' ? ' ' + c.set.name.en : '');
+const ebayQuery = (c, l) => PKM ? ebayNomPkm(c, l) : (c.n.en || cardName(c)) + ' ' + c.num + (GAME === 'mtg' ? ' ' + c.set.name.en : '');
+function ebayNomPkm(c, l) {
+  const nom = cardName(c, l), num = c.nn ? '' : numLabel(c);
+  if (latin(nom)) return nom + (num ? ' ' + num : '');
+  const o = nomsTraduits(c), t = o && (o[l] || o[UI] || o.en);
+  if (t) return t + (num ? ' ' + num : '');
+  const sc = setCode(c.set);
+  return sc && num && !num.includes(sc) ? sc + ' ' + num : nom + (num ? ' ' + num : '');
+}
 // Pour le serveur : le nom dans toutes les langues de la carte, « (Charizard, Dracaufeu, Glurak) 199/165 » (eBay lit les
 // parenthèses comme « l'un ou l'autre »), sans « ex », « GX »… : 5 annonces avec le seul nom anglais sur eBay.fr, 67 ainsi (04/12/2026).
+/* Carte japonaise (ou asiatique) sans nom latin : les vendeurs européens écrivent le nom anglais (« Eevee & Snorlax GX
+   297/SM-P »). Avec le nom japonais, 0 annonce ; avec « Eevee Snorlax 297/SM-P », 128 sur eBay.it (20/12/2026).
+   Noms repris des cartes qui ont à la fois le nom japonais et des noms latins, ou de l'espèce (n° de Pokédex) ;
+   les duos/trios (« イーブイ&カビゴンGX ») sont traduits morceau par morceau. */
+const EB_LANGS = ['en', 'fr', 'de', 'it', 'es'];
+const ebSuffixe = n => n.replace(/(?:[-\s]+|(?<=[^\x00-\x7f]))(ex|EX|GX|V|VMAX|VSTAR|V-UNION|δ|☆|LV\.X|BREAK|LEGEND|◇|プリズムスター)$/u, '').trim();
+let EB_TRAD = null;
+function ebTrad() {
+  if (EB_TRAD && EB_TRAD.c === CARDS) return EB_TRAD;
+  const parJa = new Map(), parDex = new Map(), jaDex = new Map();
+  const compte = (m, k, l, v) => { const a = m.get(k) || m.set(k, {}).get(k); const b = a[l] || (a[l] = new Map()); b.set(v, (b.get(v) || 0) + 1); };
+  for (const c of CARDS) {
+    const n = c.n || {}, ja = n.ja && ebSuffixe(n.ja);
+    if (ja && c.dex && !jaDex.has(ja)) jaDex.set(ja, c.dex);
+    for (const l of EB_LANGS) { const v = n[l] && ebSuffixe(n[l]); if (!v || !latin(v)) continue; if (ja) compte(parJa, ja, l, v); if (c.dex) compte(parDex, String(c.dex), l, v); }
+  }
+  const meilleur = m => { const r = new Map(); for (const [k, a] of m) { const o = {}; for (const l in a) { let b = '', x = 0; for (const [v, k2] of a[l]) if (k2 > x) { b = v; x = k2; } o[l] = b; } r.set(k, o); } return r; };
+  return (EB_TRAD = { c: CARDS, parJa: meilleur(parJa), parDex: meilleur(parDex), jaDex });
+}
+function nomsTraduits(c) {
+  const n = c.n || {}, ja = n.ja || Object.values(n).find(v => v && !latin(v));
+  if (!ja) return null;
+  const t = ebTrad(), cle = ebSuffixe(ja);
+  const part = p => t.parJa.get(p) || (t.jaDex.get(p) && t.parDex.get(String(t.jaDex.get(p)))) || null;
+  let o = t.parJa.get(cle) || null;
+  if (!o && /[&＆]/.test(cle)) { const ps = cle.split(/\s*[&＆]\s*/).map(p => part(ebSuffixe(p))); if (ps.every(Boolean)) { o = {}; for (const l of EB_LANGS) if (ps.every(x => x[l] || x.en)) o[l] = ps.map(x => x[l] || x.en).join(' '); } }
+  if (!o && c.dex) o = t.parDex.get(String(c.dex)) || null;
+  return o && Object.keys(o).length ? o : null;
+}
 const ebayApiQuery = c => {
   if (!PKM) return ebayQuery(c);
-  const noms = [...new Set(['en', 'fr', 'de', 'it', 'es'].map(l => c.n && c.n[l]).filter(Boolean).map(n => n.replace(/[-\s]+(ex|EX|GX|V|VMAX|VSTAR|V-UNION|δ|☆|LV\.X)$/u, '').replace(/[(),]/g, ' ').trim()).filter(Boolean))];
+  let latins = EB_LANGS.map(l => c.n && c.n[l]).filter(Boolean);
+  if (!latins.length) {
+    const o = nomsTraduits(c); if (o) latins = EB_LANGS.map(l => o[l]).filter(Boolean);
+    // Dresseur/Énergie sans traduction : le code du set + numéro (« SV4a 350/190 » : 207 annonces, « ナンジャモ 350/190 » : 3)
+    else { const sc = setCode(c.set), nl = numLabel(c); if (sc && !c.nn && !nl.includes(sc)) return sc + ' ' + nl; }
+  }
+  const noms = [...new Set(latins.map(n => n.replace(/[-\s]+(ex|EX|GX|V|VMAX|VSTAR|V-UNION|δ|☆|LV\.X)$/u, '').replace(/[(),&]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean))];
   // Promo à numéro en lettres (XY178, SWSH050, SM60) : le numéro seul, les vendeurs n'écrivent pas « XY178/211 » (0 annonce, 05/12/2026)
   const num = /[a-z]/i.test(c.num || '') && !c.np && !c.x ? c.num : numLabel(c);
   const q = n => (n.length > 1 ? '(' + n.join(', ') + ')' : n[0] || cardName(c)) + (c.nn ? '' : ' ' + num);
