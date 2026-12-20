@@ -2178,6 +2178,7 @@ const CTR_PSA_QUOI = {
   coins_niveau: { tres_leger: 'un très léger blanchi sur un ou deux coins', leger: 'des coins légèrement effilochés', effiloches: 'des coins effilochés', debut_arrondi: 'des coins qui commencent à s’arrondir', leg_arrondis: 'des coins légèrement arrondis', arrondis: 'des coins arrondis', tres_abimes: 'des coins très abîmés' },
   bords_niveau: { points: 'quelques points blancs sur les bords', points_nets: 'des points blancs nets sur les bords', encoches: 'de petites encoches sur les bords', eclats: 'des éclats sur les bords', usure_nette: 'des bords nettement usés' },
   surface_niveau: { usure_legere: 'une légère usure de surface', une_rayure: 'une rayure fine', rayures: 'plusieurs rayures légères', eraflures: 'des éraflures' },
+  degats: { bosse: 'une bosse', bosses: 'plusieurs bosses', ecriture: 'de l’écriture ou de l’encre', dechirure: 'une petite déchirure', trou: 'un trou', eau: 'un dégât d’eau', dechirure_grande: 'une grande déchirure', manque: 'un morceau ou une couche de papier en moins' },
 };
 // Mots courts sous chaque critère de la liste (14/12/2026, « plus homogène », sans « PSA x au plus » à chaque ligne)
 const CTR_PSA_COURT = {
@@ -2185,6 +2186,7 @@ const CTR_PSA_COURT = {
   coins_niveau: { tres_leger: 'Très léger blanchi sur 1 ou 2 coins', leger: 'Légèrement effilochés', effiloches: 'Effilochés', debut_arrondi: 'Début d’arrondi', leg_arrondis: 'Légèrement arrondis', arrondis: 'Arrondis', tres_abimes: 'Très abîmés' },
   bords_niveau: { points: 'Quelques points blancs', points_nets: 'Points blancs nets', encoches: 'Petites encoches', eclats: 'Éclats', usure_nette: 'Nettement usés' },
   surface_niveau: { usure_legere: 'Légère usure', une_rayure: 'Une rayure fine', rayures: 'Plusieurs rayures légères', eraflures: 'Éraflures' },
+  degats: { bosse: 'Une bosse', bosses: 'Plusieurs bosses', ecriture: 'Écriture ou encre', dechirure: 'Petite déchirure', trou: 'Un trou', eau: 'Dégât d’eau', dechirure_grande: 'Grande déchirure', manque: 'Morceau ou couche de papier en moins' },
 };
 const CTR_OU = [['en haut à gauche', 'en haut', 'en haut à droite'], ['à gauche', 'au centre', 'à droite'], ['en bas à gauche', 'en bas', 'en bas à droite']];
 /* Ce que la grille PSA dit de chaque critère (14/12/2026, Jérémie : « justifier la note : avec cette rayure, selon les critères
@@ -2209,7 +2211,7 @@ function ctrPsaInfo(N, fx) {
     return t ? t.replace(/\.$/, '') + (f.face === 'verso' ? ' ' + F('(verso)') : '') : F('Petite usure'); };
   lignes.coins = co ? court(co) : lu('coins');
   lignes.bords = bo ? court(bo) : lu('bords');
-  const su = [pire('plis'), pire('surface_niveau')].filter(Boolean).sort((a, b) => a.cap - b.cap);
+  const su = [pire('degats'), pire('plis'), pire('surface_niveau')].filter(Boolean).sort((a, b) => a.cap - b.cap);
   const tD = (window.CallItPSA || {}).tacheDouteuse || (() => false);
   const ta = fx.map(({ j, face }) => ({ t: S2(j.taches), face, d: tD(j) })).find(x => (x.t === 'legere' && !x.d) || x.t === 'nette');
   const tCap = ta ? (ta.face === 'verso' ? (ta.t === 'nette' ? 4 : 7) : 3) : 10;
@@ -2373,7 +2375,7 @@ function ctrSrc(u) {
    selon le type ») : la vignette n'est plus recalée dans la photo, le défaut reste donc au centre même sur un bord, et un
    cercle de la couleur de son type l'entoure. Un morceau de bord usé sur sa longueur (z.large) a un ovale allongé en pointillés. */
 const ctrZoomBox = z => { const hw = z.t / 100, hh = Math.min(0.5, hw * 63 / 88); return { hw, hh, cx: z.x / 100, cy: z.y / 100 }; };
-const CTR_TYPES_DEF = { usure: 'Usure blanche', pli: 'Pli', ray: 'Rayure', tache: 'Tache', doute: 'À vérifier' };
+const CTR_TYPES_DEF = { degat: 'Gros dégât', usure: 'Usure blanche', pli: 'Pli', ray: 'Rayure', tache: 'Tache', doute: 'À vérifier' };
 const ctrTypeDef = z => CTR_TYPES_DEF[z.type] ? z.type : '';
 // Fond d'une vignette carrée de c px, centrée sur le défaut
 const ctrZoomBg = (z, c) => { const { hw, hh, cx, cy } = ctrZoomBox(z), w = c / (2 * hw), h = c / (2 * hh); return `background-image:url('${esc(ctrSrc(z.img))}');background-size:${w.toFixed(1)}px ${h.toFixed(1)}px;background-position:${(c / 2 - cx * w).toFixed(1)}px ${(c / 2 - cy * h).toFixed(1)}px`; };
@@ -2417,7 +2419,7 @@ const CTR_PICTO = (() => { const sv = b => `<svg class="ctr-pic" viewBox="0 0 24
 const CTR_UNE_FACE = 8; // plafond PSA quand une seule face a été vue
 /* Ce qui bloque la note quand l'état la limite : le défaut au plafond PSA le plus bas (pli, tache…), sinon le critère le plus bas.
    Sans ça, « PSA 3 » à côté de 3 critères en vert ne s'explique pas. */
-const CTR_LIM = { plis: 'limitée par le pli', taches: 'limitée par une tache', coins_niveau: 'limitée par les coins', bords_niveau: 'limitée par les bords', surface_niveau: 'limitée par la surface', nombre: 'limitée par le nombre de défauts' };
+const CTR_LIM = { degats: 'limitée par un gros dégât', plis: 'limitée par le pli', taches: 'limitée par une tache', coins_niveau: 'limitée par les coins', bords_niveau: 'limitée par les bords', surface_niveau: 'limitée par la surface', nombre: 'limitée par le nombre de défauts' };
 // À note égale, la face où l'IA a vu un défaut (points blancs du dos, coin effiloché…) donne le texte : sinon « coins propres » du recto cache le dos
 const ctrDefaut = (j, k) => { const v = String((j || {})[k + '_niveau'] || ''); return !!v && !/^parfait/.test(v); };
 /* Pour départager deux faces à note égale : un défaut nommé (niveau autre que « parfait ») compte, puis un défaut pointé sur la

@@ -56,7 +56,8 @@
     plis: { leger: 4, net: 3, plusieurs: 2 },
     coins_niveau: { tres_leger: 8, leger: 7, effiloches: 6, debut_arrondi: 5, leg_arrondis: 4, arrondis: 3, tres_abimes: 2 },
     bords_niveau: { points: 8, points_nets: 7, encoches: 6, eclats: 5, usure_nette: 3 },
-    surface_niveau: { usure_legere: 7, une_rayure: 6, rayures: 5, eraflures: 4 }
+    surface_niveau: { usure_legere: 7, une_rayure: 6, rayures: 5, eraflures: 4 },
+    degats: { bosse: 6, bosses: 5, ecriture: 5, dechirure: 2, trou: 2, eau: 2, dechirure_grande: 1, manque: 1 }
   };
   const capDe = (k, v, side) => k === 'taches' ? (v === 'legere' || v === 'nette' ? (side === 'verso' ? (v === 'nette' ? 4 : 7) : 3) : 10) : (PLAF[k] || {})[v] || 10;
   function capOf(j, side) {
@@ -117,7 +118,7 @@
     ['coins', 'bords', 'surface'].forEach(k => {
       const idx = Z.map((z, i) => z && z.critere === k ? i : -1).filter(i => i >= 0);
       if (!idx.length || !idx.every(i => (c.z[i] || {}).v === 'no') || c.add.some(a => a.k === k)) return;
-      if (k === 'surface') { o.surface_niveau = 'parfaite'; o.plis = 'aucun'; o.taches = 'aucune'; } else o[k + '_niveau'] = 'parfaits';
+      if (k === 'surface') { o.surface_niveau = 'parfaite'; o.plis = 'aucun'; o.taches = 'aucune'; o.degats = 'aucun'; } else o[k + '_niveau'] = 'parfaits';
       o.notes[k] = 5; marks[k] = { t: 'retire' };
     });
     const applique = (tag, k, autre, it) => {
