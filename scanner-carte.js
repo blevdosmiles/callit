@@ -161,7 +161,7 @@
     // Dos d'Europe (18/12/2026) : le cadre se pose sur le bord bleu du dos, même dans une sleeve (image du dos, redresse.js parDos)
     if (!res.err && f === 'verso' && R().parDos) { let o = false; try { o = await R().parDos(); } catch (er) { o = false; } if (o) res = { ok: true }; }
     SC.busy = '';
-    if (res.err) { render(); return; }
+    if (res.err) { SC.gel = 0; render(); return; }
     SC.files[f] = file; (SC.dos = SC.dos || {})[f] = !!SC.dosLu; if (f === 'verso') SC.douteVerso = !SC.dosLu && !sansDos && GAME === 'pkm' && !!window.CallItDos; if (window.CallItEtape) CallItEtape('parcours/2-photo-' + f);
     // La lecture de la carte part une fois la photo en place : jamais pendant le calage (son render() refermait le calage et
     // la photo du recto était perdue, 30/11/2026). Coins pas trouvés : elle part au retour sur cet écran.
@@ -184,7 +184,7 @@
     // 13/12/2026, Jérémie : « on limite les sorties d'écran » : après « Valider », la carte se remet à plat puis on passe tout
     // de suite aux bordures de cette face, sans repasser par le Scanner (SC.direct, lu au retour du calage dans render)
     SC.direct = f; if (R().vientDeValider) R().vientDeValider();
-    ouvrirCalage();
+    SC.gel = 0; ouvrirCalage();
   }
   // Le calage est l'écran de #/analyse (redresse.js) ; en revenant de lui, render() nous ramène ici
   function ouvrirCalage() { SC.recal = CTR.side; location.hash = '#/analyse' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); }
@@ -667,7 +667,13 @@
     const i = e.target;
     if (i && i.dataset && i.dataset.scajout && route() === 'scanner') { AJOUT = i.checked; try { localStorage.setItem('callit.scanAjout', AJOUT ? '1' : '0'); } catch (er) { /* stockage indisponible */ } return; }
     // « Mesure aussi le verso » au bout des bordures du recto : la photo du verso se prend là, sans revenir au Scanner
-    if (i && i.dataset && i.dataset.scverso && i.files && i.files[0] && route() === 'centrage') { const f = i.files[0]; i.value = ''; charger('verso', f); return; }
+    if (i && i.dataset && i.dataset.scverso && i.files && i.files[0] && route() === 'centrage') {
+      // « Ton centrage » reste à l'écran pendant que la photo se met en place (20/12/2026 : sinon un écran vide « Prendre une
+      // photo » puis les traits passaient une demi-seconde avant le calage) ; le bouton montre que ça travaille
+      const f = i.files[0], l = i.closest('label'); i.value = '';
+      if (l && !l.querySelector('.lum-spin')) { l.setAttribute('aria-busy', 'true'); l.insertAdjacentHTML('afterbegin', '<span class="lum-spin scn-pose" aria-hidden="true"></span> '); }
+      SC.gel = Date.now(); charger('verso', f).finally(() => { if (SC.gel) { SC.gel = 0; render(); } }); return;
+    }
     choisie(i);
   });
 
@@ -695,6 +701,7 @@
   let rendu = null;
   render = function (keepFocus) { rendu(keepFocus); remet(); };
   rendu = function (keepFocus) {
+    if (SC.gel && Date.now() - SC.gel < 15000 && route() === 'centrage' && document.querySelector('[data-scverso]')) return; // voir data-scverso
     // #/analyse devient #/centrage au premier rendu (app.js) : « Analyser la carte » = #/centrage en mode analyser
     const r = route(), ana = r === 'analyse' || r === 'analysis' || (r === 'centrage' && CTR.mode === 'analyser');
     if (CTR.scan && !['scanner', 'centrage', 'analyse', 'analysis', 'ma-carte', 'reglages'].includes(r)) { CTR.scan = false; SC.suite = ''; }
