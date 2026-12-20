@@ -1363,6 +1363,15 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     coins_niveau: { tres_leger: 8, leger: 7, effiloches: 6, debut_arrondi: 5, leg_arrondis: 4, arrondis: 3, tres_abimes: 2 },
     bords_niveau: { points: 8, points_nets: 7, encoches: 6, eclats: 5, usure_nette: 3 },
     surface_niveau: { usure_legere: 7, une_rayure: 6, rayures: 5, eraflures: 4 },
+    /* Gros dégâts (20/12/2026, Jérémie : « on compte les défauts et on donne des notes en fonction », « inspire-toi le plus
+       possible des grilles ») : rien ne les demandait, une carte déchirée sans pli ni tache pouvait sortir trop haut.
+       Grille PSA : PSA 1 = morceau manquant ou carte très décolorée ; PSA 1,5 exige une carte entière (ni grande déchirure,
+       ni couche de papier arrachée, ni coin manquant) ; PSA 2 = usure évidente. CGC : Fair 1,5 = un défaut majeur (trou
+       d'agrafe), Good 2 = un peu d'écriture. D'où : morceau ou couche en moins, grande déchirure (10 mm ou plus) = 1 ;
+       petite déchirure, trou, dégât d'eau = 2. L'écriture (mention « MK » chez PSA, la note se lit environ 2 crans plus
+       bas sans la mention) = 5 ; une bosse (enfoncement, non citée par PSA) = 6, plusieurs = 5 : ces trois derniers sont mon
+       choix, à ajuster sur de vraies cartes gradées. */
+    degats: { bosse: 6, bosses: 5, dechirure: 2, trou: 2, eau: 2, dechirure_grande: 1, manque: 1 },
   };
   /* Tache douteuse (15/12/2026, Raichu Fossile noté PSA 3 pour une « tache » que la lecture elle-même disait à vérifier) :
      une tache légère dont les défauts disent « à vérifier » ne plafonne pas la note, elle passe dans « À confirmer ».
@@ -1387,6 +1396,9 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     // Jérémie : « j'aurais dit 4 ») : un cran de moins, PSA juge la carte dans son ensemble.
     const cc = vote('coins_niveau') != null ? vote('coins_niveau') : PSA_PLAF.coins_niveau[S2(j && j.coins_niveau)] || 10, cb = vote('bords_niveau') != null ? vote('bords_niveau') : PSA_PLAF.bords_niveau[S2(j && j.bords_niveau)] || 10;
     if (cc <= 5 && cb <= 5) t(Math.max(1, Math.min(cc, cb) - 1), cc <= cb ? 'coins_niveau' : 'bords_niveau');
+    // Écriture ou encre (20/12/2026) : PSA ne plafonne pas, il note la carte puis ajoute « MK » ; sans mention, environ 2 notes de moins
+    // (forums Collectors et Beckett, retours de collectionneurs). On enlève 2 notes et on affiche MK.
+    if (j && j.mk === true) { cap = Math.max(1, cap - 2); if (!k) k = 'degats'; }
     return { cap, k };
   }
   function psaPlafond(j, side) {
@@ -1500,6 +1512,10 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     un_point: ['un petit point blanc', 'one small white dot', 'un puntino bianco', 'un puntito blanco', 'ein kleiner weißer Punkt'], points: ['quelques points blancs', 'a few white dots', 'alcuni puntini bianchi', 'algunos puntos blancos', 'einige weiße Punkte'],
     points_nets: ['points blancs nets', 'clear white dots', 'puntini bianchi evidenti', 'puntos blancos marcados', 'deutliche weiße Punkte'], encoches: ['petites encoches', 'small nicks', 'piccole tacche', 'pequeñas muescas', 'kleine Kerben'],
     eclats: ['éclats', 'chips', 'scheggiature', 'desconchones', 'Abplatzer'], usure: ['trait blanc continu', 'continuous white line', 'tratto bianco continuo', 'línea blanca continua', 'durchgehend weiße Linie'],
+    degat_bosse: ['une bosse', 'a dent', 'un’ammaccatura', 'una abolladura', 'eine Delle'], degat_bosses: ['plusieurs bosses', 'several dents', 'più ammaccature', 'varias abolladuras', 'mehrere Dellen'],
+    degat_ecriture: ['écriture ou encre', 'writing or ink', 'scritta o inchiostro', 'escritura o tinta', 'Beschriftung oder Tinte'], degat_dechirure: ['petite déchirure', 'small tear', 'piccolo strappo', 'pequeño desgarro', 'kleiner Riss'],
+    degat_dechirure_grande: ['grande déchirure', 'large tear', 'grande strappo', 'desgarro grande', 'großer Riss'], degat_trou: ['trou', 'hole', 'foro', 'agujero', 'Loch'],
+    degat_eau: ['dégât d’eau', 'water damage', 'danno da acqua', 'daño por agua', 'Wasserschaden'], degat_manque: ['morceau ou couche de papier en moins', 'missing piece or paper layer', 'pezzo o strato di carta mancante', 'falta un trozo o una capa de papel', 'fehlendes Stück oder Papierschicht'],
     cache: ['caché, à vérifier', 'hidden, to check', 'nascosto, da verificare', 'oculto, por comprobar', 'verdeckt, zu prüfen'],
     pli_leger: ['pli léger', 'light crease', 'piega leggera', 'pliegue leve', 'leichter Knick'], pli_net: ['pli net', 'clear crease', 'piega netta', 'pliegue marcado', 'deutlicher Knick'], pli_plusieurs: ['plusieurs plis', 'several creases', 'più pieghe', 'varios pliegues', 'mehrere Knicke'],
     ray_une: ['une rayure', 'one scratch', 'un graffio', 'un arañazo', 'ein Kratzer'], ray_plusieurs: ['plusieurs rayures', 'several scratches', 'più graffi', 'varios arañazos', 'mehrere Kratzer'], ray_eraflures: ['éraflures', 'scuffs', 'abrasioni', 'rozaduras', 'Schrammen'],
@@ -1520,15 +1536,16 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      3 lectures. Le texte ci-dessous est celui qui a été mesuré : ne pas le retoucher sans remesurer en ligne. */
   const ZONES_PROMPT = (side, nb) => `Tu es un correcteur PSA. Voici le ${side === 'verso' ? 'verso' : 'recto'} d'une carte à collectionner (63 mm de large, 88 mm de haut), puis des gros plans découpés par un programme : les 4 coins, les bords en 6 morceaux, ${nb > 2 ? 'la surface en ' + nb + ' blocs qui se recouvrent un peu' : 'les 2 moitiés'}. Tu ne donnes aucun avis : tu COMPTES et tu MESURES ce que tu vois vraiment sur les gros plans. Le décor imprimé, la texture ou le motif de l'holo (fines stries régulières), un reflet, le flou, une pochette ne comptent pas. Une zone cachée par un doigt, un reflet ou la pochette : -1.
 Coins : pour chaque coin, la longueur en mm de la zone blanche (carton à nu) à la pointe : 0 si la pointe est intacte, 0.3 pour un point minuscule, 1, 2, 3… Et la liste des coins dont la pointe est arrondie ou écrasée. Et la liste des coins vraiment abîmés : couche imprimée arrachée ou décollée, morceau manquant, coin plié ou écrasé à plat.
-Bords : pour chaque morceau, combien de points blancs distincts tu comptes sur la tranche et la bordure (0, 1, 2… ; 15 s'il y en a plus de 15), et la longueur en mm du plus long trait blanc continu (0 s'il n'y en a pas). Sur les images des bords, chaque morceau est coupé en 5 cases séparées par un blanc, numérotées de 1 à 5 (le numéro est écrit à côté de la case). Pour chaque morceau qui a un point ou un trait blanc, donne la liste de TOUTES les cases où un point ou un trait blanc se voit, dans l'ordre croissant. Dès que tu comptes au moins un point ou une longueur sur un morceau, sa liste doit contenir au moins une case ; liste vide [] si le morceau est net.
+Bords : pour chaque morceau, combien de points blancs distincts tu comptes sur la tranche et la bordure (0, 1, 2… ; 15 s'il y en a plus de 15), et la longueur en mm du plus long trait blanc continu (0 s'il n'y en a pas). Et la liste des morceaux où il manque de la matière : éclat, encoche, bord dentelé ou déchiré. Sur les images des bords, chaque morceau est coupé en 5 cases séparées par un blanc, numérotées de 1 à 5 (le numéro est écrit à côté de la case). Pour chaque morceau qui a un point ou un trait blanc, donne la liste de TOUTES les cases où un point ou un trait blanc se voit, dans l'ordre croissant. Dès que tu comptes au moins un point ou une longueur sur un morceau, sa liste doit contenir au moins une case ; liste vide [] si le morceau est net.
 Pour la surface, tu donnes la liste de ce que tu comptes, un élément par défaut, chacun avec sa position : x en % de la largeur et y en % de la hauteur de la PREMIÈRE image (la carte entière). Une liste vide si tu n'en vois aucun.
 Pli : une ligne régulière, droite ou à peine courbe, de largeur constante, plus claire ou plus sombre, qui traverse le texte ou le dessin sans suivre l'impression, ou un reflet qui se casse ; elle part souvent d'un bord ou d'un coin. Pour chacun, sa longueur en mm, la position de son milieu et sa place en 8 mots.
 Poil ou fil : un trait très fin, ondulé ou courbe de façon irrégulière, posé sur la carte, souvent avec une petite ombre.
 Rayure : un trait fin qui coupe le motif sans en suivre les lignes.
 Tache : une zone salie ou décolorée, avec sa taille en mm (un point de moins de 1 mm compte, avec sa taille).
+Gros dégâts : la liste de ceux que tu vois vraiment, un élément par dégât, avec sa position et sa taille en mm : "dechirure" (papier déchiré), "manque" (morceau de carte ou couche de papier en moins), "trou" (trou d'épingle, d'agrafe ou perforation), "ecriture" (stylo, crayon, feutre ou tampon ajouté), "bosse" (creux ou enfoncement dans le carton), "eau" (carte gondolée ou auréole d'eau). Liste vide si tu n'en vois aucun.
 Frottements : part de la surface qui a perdu son brillant ou porte des traces de frottement, en % (0 si aucune).
 Réponds uniquement avec cet objet JSON, sans texte autour :
-{"visible": true ou false, "coins_blanc_mm":{"hg":0,"hd":0,"bg":0,"bd":0},"coins_arrondis":[],"coins_abimes":[],"bords_points":{"gauche_haut":0,"gauche_bas":0,"droit_haut":0,"droit_bas":0,"haut":0,"bas":0},"bords_continu_mm":{"gauche_haut":0,"gauche_bas":0,"droit_haut":0,"droit_bas":0,"haut":0,"bas":0},"bords_case":{"gauche_haut":[],"gauche_bas":[],"droit_haut":[],"droit_bas":[],"haut":[],"bas":[]},"plis":[{"mm":0,"x":0,"y":0,"ou":""}],"poils":[{"x":0,"y":0}],"rayures":[{"x":0,"y":0}],"taches":[{"mm":0,"x":0,"y":0}],"frottements_pct":0}`;
+{"visible": true ou false, "coins_blanc_mm":{"hg":0,"hd":0,"bg":0,"bd":0},"coins_arrondis":[],"coins_abimes":[],"bords_points":{"gauche_haut":0,"gauche_bas":0,"droit_haut":0,"droit_bas":0,"haut":0,"bas":0},"bords_continu_mm":{"gauche_haut":0,"gauche_bas":0,"droit_haut":0,"droit_bas":0,"haut":0,"bas":0},"bords_eclats":[],"bords_case":{"gauche_haut":[],"gauche_bas":[],"droit_haut":[],"droit_bas":[],"haut":[],"bas":[]},"plis":[{"mm":0,"x":0,"y":0,"ou":""}],"poils":[{"x":0,"y":0}],"rayures":[{"x":0,"y":0}],"taches":[{"mm":0,"x":0,"y":0}],"degats":[{"quoi":"","mm":0,"x":0,"y":0}],"frottements_pct":0}`;
   /* Les comptes deviennent des codes par zone et des plafonds PSA, par une échelle fixe :
      - coin, blanc à la pointe : 0 mm = 10 ; jusqu'à 0,3 mm = 9 ; 1 mm = 8 ; 2 mm = 7 ; 3 mm = 6 ; plus = 5 ; pointe arrondie = 4 ;
      - bords, points blancs sur toute la face : 0 = 10 ; 1 = 9 ; 2 à 5 = 8 ; 6 à 15 = 7 ; plus = 6 ;
@@ -1541,18 +1558,21 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
   function zonesComptes(c) {
     if (!c || typeof c !== 'object' || !c.coins_blanc_mm || typeof c.coins_blanc_mm !== 'object' || !c.bords_points || typeof c.bords_points !== 'object') return null;
     if (c.visible === false) return { visible: false, coins: {}, bords: {} };
-    const num = v => isFinite(+v) ? +v : 0, arr = Array.isArray(c.coins_arrondis) ? c.coins_arrondis.map(S2) : [], abi = Array.isArray(c.coins_abimes) ? c.coins_abimes.map(S2) : [], cont = c.bords_continu_mm && typeof c.bords_continu_mm === 'object' ? c.bords_continu_mm : {};
+    const num = v => isFinite(+v) ? +v : 0, arr = Array.isArray(c.coins_arrondis) ? c.coins_arrondis.map(S2) : [], abi = Array.isArray(c.coins_abimes) ? c.coins_abimes.map(S2) : [], ecl = (Array.isArray(c.bords_eclats) ? c.bords_eclats.map(S2) : []).filter(k => Z_OU[k] && k.length > 2), cont = c.bords_continu_mm && typeof c.bords_continu_mm === 'object' ? c.bords_continu_mm : {};
     const z = { visible: true, coins: {}, bords: {}, comptes: c };
     ['hg', 'hd', 'bg', 'bd'].forEach(k => { const mm = num(c.coins_blanc_mm[k]); z.coins[k] = mm < 0 ? 'cache' : abi.includes(k) ? 'abime' : (arr.includes(k) && mm >= 3) || mm >= 6 ? 'arrondi_net' : arr.includes(k) || mm >= 4 ? 'arrondi' : mm <= 0 ? 'net' : mm <= 0.3 ? 'pointe' : mm <= 1 ? 'blanchi' : mm <= 2 ? 'blanc_net' : mm <= 3 ? 'effiloche' : 'arrondi_debut'; });
     let T = 0, S = 0;
-    Object.keys(Z_OU).filter(k => k.length > 2).forEach(k => { const n = num(c.bords_points[k]), mm = num(cont[k]); if (n < 0 || mm < 0) { z.bords[k] = 'cache'; return; } T += n; S += mm; z.bords[k] = mm >= 2 ? 'usure' : n <= 0 ? 'net' : n === 1 ? 'un_point' : n <= 5 ? 'points' : 'points_nets'; });
+    Object.keys(Z_OU).filter(k => k.length > 2).forEach(k => { const n = num(c.bords_points[k]), mm = num(cont[k]); if (n < 0 || mm < 0) { z.bords[k] = 'cache'; return; } T += n; S += mm; z.bords[k] = mm >= 2 ? 'usure' : ecl.includes(k) ? 'eclats' : n <= 0 ? 'net' : n === 1 ? 'un_point' : n <= 5 ? 'points' : 'points_nets'; });
     /* Place du défaut le long de chaque morceau de bord (15/12/2026, Jérémie : « entourer le défaut, bien centré sur le cercle »,
        puis « elle peut pas cartographier chacune des pièces ? »). Chaque morceau est envoyé en 5 cases numérotées, séparées par
        un blanc, rien n'est dessiné sur la carte ; l'IA donne la case. Essais du même jour : un % demandé à l'IA était faux (Munch :
        10 % au lieu de 55 %), des cases dessinées SUR l'image changeaient les comptes ; les cases séparées donnent la même case
        3 fois sur 3 (Gengar verso, 5 morceaux) et les mêmes notes sur 7 faces sur 8. */
     const bc = c.bords_case && typeof c.bords_case === 'object' ? c.bords_case : {}; z.bordsOu = {}; Object.keys(z.bords).forEach(k => { const l = casesDe(bc[k]); /* 1 ou 2 cases voisines : cercle au milieu ; défaut étalé sur 3 cases ou plus : pas de cercle */ if (l.length && l[l.length - 1] - l[0] <= 1 && z.bords[k] !== 'net' && z.bords[k] !== 'cache') z.bordsOu[k] = (l[0] + l[l.length - 1]) * 10 - 10; });
-    z.caps = { bords: Math.min(T <= 0 ? 10 : T <= 1 ? 9 : T <= 5 ? 8 : T <= 15 ? 7 : 6, S < 2 ? 10 : S < 6 ? 6 : S < 15 ? 5 : S < 30 ? 4 : 3) };
+    /* Éclats (20/12/2026, bords ébréchés du Feunard V écrits « trait blanc continu ») : de la matière en moins sur un morceau = 5
+       au plus (« Éclats »), sur 2 ou 3 morceaux = 4, sur 4 ou plus = 3. Un morceau qui a aussi un trait continu garde « usure ». */
+    const E = ecl.filter(k => z.bords[k] !== 'cache').length;
+    z.caps = { bords: Math.min(T <= 0 ? 10 : T <= 1 ? 9 : T <= 5 ? 8 : T <= 15 ? 7 : 6, S < 2 ? 10 : S < 6 ? 6 : S < 15 ? 5 : S < 30 ? 4 : 3, E <= 0 ? 10 : E === 1 ? 5 : E <= 3 ? 4 : 3) };
     // Listes avec positions ; un simple nombre (ancienne forme de la réponse) est accepté, sans repère
     const liste = (v, garde) => Array.isArray(v) ? v.filter(p => p && typeof p === 'object' && garde(p)) : Array.from({ length: Math.max(0, Math.round(num(v))) }, () => ({}));
     const ici = p => num(p.x) > 0 || num(p.y) > 0, plis = liste(c.plis, p => num(p.mm) > 0), poils = liste(c.poils, ici), rayures = liste(c.rayures, ici);
@@ -1560,11 +1580,15 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     const fr = num(c.frottements_pct), nt = taches.length, tm = Math.max(0, ...taches.map(t => num(t.mm))), tcode = mm => mm < 1.5 ? 'point' : mm <= 4 ? 'legere' : 'nette';
     z.plis = !plis.length ? 'aucun' : plis.length > 1 ? 'plusieurs' : num(plis[0].mm) <= 20 ? 'leger' : 'net';
     z.ou = plis.length ? S2(plis[0].ou) : '';
-    z.poil = poils.length > 0; z.rayures = !rayures.length ? 'aucune' : rayures.length === 1 ? 'une' : 'plusieurs';
+    z.poil = poils.length > 0; z.rayures = !rayures.length ? 'aucune' : rayures.length === 1 ? 'une' : rayures.length <= 3 ? 'plusieurs' : 'eraflures'; // 4 rayures ou plus : « éraflures » (4), niveau que rien n'atteignait avant le 20/12/2026
     z.usure = fr < 2 ? 'non' : fr < 10 ? 'traces' : fr < 25 ? 'legere' : 'nette';
     z.taches = nt <= 0 || tm <= 0 ? 'aucune' : tcode(tm);
+    // Gros dégâts : chacun devient un code de la grille (PSA_PLAF.degats) ; 2 bosses ou plus = « bosses »
+    const DG = { dechirure: 1, manque: 1, trou: 1, ecriture: 1, bosse: 1, eau: 1 }, dg = (Array.isArray(c.degats) ? c.degats : []).filter(p => p && typeof p === 'object' && DG[S2(p.quoi)] && ici(p));
+    const nb = dg.filter(p => S2(p.quoi) === 'bosse').length, dcode = p => { const q = S2(p.quoi); return q === 'dechirure' && num(p.mm) >= 10 ? 'dechirure_grande' : q === 'bosse' && nb >= 2 ? 'bosses' : q; };
+    z.degats = dg.map(p => [dcode(p), Math.min(100, num(p.x)), Math.min(100, num(p.y))]);
     // Un repère par défaut de surface que l'IA a situé : [code du texte, x, y] en % de la carte découpée
-    z.reperes = [...plis.map(p => ['pli_' + z.plis, p]), ...rayures.map(p => ['ray_une', p]), ...taches.map(p => ['tache_' + tcode(num(p.mm)), p]), ...poils.map(p => ['poil', p])]
+    z.reperes = [...dg.map(p => ['degat_' + dcode(p), p]), ...plis.map(p => ['pli_' + z.plis, p]), ...rayures.map(p => ['ray_une', p]), ...taches.map(p => ['tache_' + tcode(num(p.mm)), p]), ...poils.map(p => ['poil', p])]
       .filter(([, p]) => ici(p)).map(([code, p]) => [code, Math.min(100, num(p.x)), Math.min(100, num(p.y))]);
     return z;
   }
@@ -1640,9 +1664,11 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     const ray = S2(z.rayures), us = S2(z.usure), ta = S2(z.taches), poil = z.poil === true;
     const cs = Math.min({ une: 6, plusieurs: 5, eraflures: 4 }[ray] || 10, { traces: 8, legere: 7, nette: 5 }[us] || 10);
     const niv = (cap, t) => t.find(([c]) => cap >= c)[1];
+    const DGC = d => d === 'ecriture' ? 8 : PSA_PLAF.degats[d]; // l'écriture ne plafonne pas (2 notes de moins, psaCap) : 8 sert au rang et à la note de surface
+    const dgs = [...new Set((Array.isArray(z.degats) ? z.degats : []).map(d => S2(d[0])).filter(d => DGC(d)))].sort((a, b) => DGC(a) - DGC(b)), dcap = dgs.length ? DGC(dgs[0]) : 10;
     const j = {
       visible: true, zones_lues: { coins: z.coins, bords: z.bords, plis: S2(z.plis), rayures: ray, usure: us, taches: ta, poil, ...(z.comptes ? { comptes: z.comptes } : {}) },
-      plis: pl, taches: ta === 'legere' || ta === 'nette' ? ta : 'aucune',
+      plis: pl, taches: ta === 'legere' || ta === 'nette' ? ta : 'aucune', degats: dgs[0] || 'aucun', ...(dgs.includes('ecriture') ? { mk: true } : {}),
       coins_niveau: niv(cc, [[10, 'parfaits'], [8, 'tres_leger'], [7, 'leger'], [6, 'effiloches'], [5, 'debut_arrondi'], [4, 'leg_arrondis'], [3, 'arrondis'], [0, 'tres_abimes']]),
       bords_niveau: niv(cb, [[10, 'parfaits'], [8, 'points'], [7, 'points_nets'], [6, 'encoches'], [5, 'eclats'], [0, 'usure_nette']]),
       surface_niveau: niv(cs, [[10, 'parfaite'], [7, 'usure_legere'], [6, 'une_rayure'], [5, 'rayures'], [0, 'eraflures']]),
@@ -1653,7 +1679,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     if (ta === 'legere' && side !== 'verso') { j.plaf_vote.caps.taches = 5; j.plaf_vote.lab.taches = 'legere'; }
     const cap = psaCap(j, side).cap; j.psa = [Math.max(1, cap - 1), cap];
     const n5 = c => c >= 10 ? 5 : c >= 8 ? 4 : c >= 6 ? 3 : c >= 4 ? 2 : 1;
-    j.notes = { coins: n5(cc), bords: n5(cb), surface: Math.min(n5(cs), pl !== 'aucun' ? 2 : 5, j.taches !== 'aucune' ? (side === 'verso' && ta === 'legere' ? 3 : 2) : 5) };
+    j.notes = { coins: n5(cc), bords: n5(cb), surface: Math.min(n5(cs), n5(dcap), pl !== 'aucun' ? 2 : 5, j.taches !== 'aucune' ? (side === 'verso' && ta === 'legere' ? 3 : 2) : 5) };
     j.etat = pl !== 'aucun' ? (pl === 'leger' ? 'PL' : 'PO') : cap >= 9 ? 'NM' : cap >= 7 ? 'EX' : cap >= 6 ? 'GD' : cap >= 5 ? 'LP' : cap >= 3 ? 'PL' : 'PO';
     // Ce qui a été trouvé, zone par zone, le plus grave d'abord : [critère, plafond, endroit, code, x, y] (x, y en % de la carte découpée)
     const P = { hg: [4, 3], hd: [96, 3], bg: [4, 97], bd: [96, 97], gauche_haut: [3, 27], gauche_bas: [3, 73], droit_haut: [97, 27], droit_bas: [97, 73], haut: [50, 2.5], bas: [50, 97.5] };
@@ -1661,6 +1687,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     Object.entries(z.coins).forEach(([k, v]) => { v = S2(v); if (!Z_OU[k]) return; if (v === 'cache') caches.push(['coins', k]); else if (Z_COINS[v] && v !== 'net') vus.push(['coins', Z_COINS[v], k, v]); });
     Object.entries(z.bords).forEach(([k, v]) => { v = S2(v); if (!Z_OU[k]) return; if (v === 'cache') caches.push(['bords', k]); else if (Z_BORDS[v] && v !== 'net') vus.push(['bords', Z_BORDS[v], k, v]); });
     const surf = []; // [plafond, code]
+    dgs.forEach(d => surf.push([DGC(d), 'degat_' + d]));
     if (pl !== 'aucun') surf.push([{ leger: 4, net: 3, plusieurs: 2 }[pl], 'pli_' + pl]);
     if (j.taches !== 'aucune') surf.push([side === 'verso' ? (ta === 'nette' ? 4 : 7) : ta === 'nette' ? 3 : 5, 'tache_' + ta]);
     if ({ une: 1, plusieurs: 1, eraflures: 1 }[ray]) surf.push([{ une: 6, plusieurs: 5, eraflures: 4 }[ray], 'ray_' + ray]);
@@ -1688,7 +1715,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
        à vérifier). Un morceau de bord dont l'IA a donné la case est centré sur cette case (« cas » : le cercle fait la taille de la case,
        le défaut est dedans) ; sinon le repère reste au milieu du morceau et « large » le dit : pas de cercle. */
     const BO = z.bordsOu || {}, ouB = k => { const o = +BO[k]; if (!(o > 0)) return null; return k === 'haut' ? [o, 2.5] : k === 'bas' ? [o, 97.5] : [k.indexOf('gauche') === 0 ? 3 : 97, (/_bas$/.test(k) ? 50 : 0) + o / 2]; };
-    const typeDe = code => /^pli/.test(code) ? 'pli' : /^ray/.test(code) ? 'ray' : code === 'poil' || code === 'tache_point' ? 'doute' : /^tache/.test(code) ? 'tache' : 'usure';
+    const typeDe = code => /^degat/.test(code) ? 'degat' : /^pli/.test(code) ? 'pli' : /^ray/.test(code) ? 'ray' : code === 'poil' || code === 'tache_point' ? 'doute' : /^tache/.test(code) ? 'tache' : 'usure';
     j.zones = [...vus.map(x => { const o = x[0] === 'bords' ? ouB(x[2]) : null, p = o || P[x[2]]; return Object.assign({ critere: x[0], type: 'usure', taille: (o ? 9 : 5) * bw / 100, quoi: quoi(l => nomZone(x[0], x[2], l) + dp(l) + Z_QUOI[x[3]][l]), cap: x[1] }, x[0] === 'bords' ? (o ? { cas: true } : { large: true }) : {}, pos(p[0], p[1])); }),
       ...(Array.isArray(z.reperes) ? z.reperes.map(([code, px, py]) => Object.assign({ critere: 'surface', type: typeDe(code), taille: 7 * bw / 100, quoi: quoi(l => Z_QUOI[code][l]), cap: (surf.find(s => s[1] === code || (code === 'ray_une' && /^ray_/.test(s[1]))) || [10])[0] }, pos(px, py))) : []),
       ...(!Array.isArray(z.reperes) && place && (surf.length || doutes.length) ? [Object.assign({ critere: 'surface', type: typeDe((surf[0] || [0, doutes[0]])[1]), taille: 7 * bw / 100, quoi: quoi(l => Z_QUOI[(surf[0] || [0, doutes[0]])[1]][l]), cap: surf.length ? surf[0][0] : 10 }, pos(sx, sy))] : [])]
@@ -1714,7 +1741,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     const uns = k => { const out = []; L.forEach(c => (Array.isArray(c[k]) ? c[k] : []).forEach(d => { if (!d || typeof d !== 'object') return; const i = out.findIndex(o => pres(o, d)); if (i < 0) out.push(d); else if (num(d.mm) > num(out[i].mm)) out[i] = d; })); return out; };
     const B = ['gauche_haut', 'gauche_bas', 'droit_haut', 'droit_bas', 'haut', 'bas'], plis = uns('plis').filter(d => num(d.mm) > 0);
     return { visible: true, coins_blanc_mm: obj('coins_blanc_mm', ['hg', 'hd', 'bg', 'bd']), coins_arrondis: [...new Set(L.flatMap(c => Array.isArray(c.coins_arrondis) ? c.coins_arrondis.map(S2) : []))], coins_abimes: [...new Set(L.flatMap(c => Array.isArray(c.coins_abimes) ? c.coins_abimes.map(S2) : []))],
-      bords_points: obj('bords_points', B), bords_continu_mm: obj('bords_continu_mm', B), plis,
+      bords_points: obj('bords_points', B), bords_continu_mm: obj('bords_continu_mm', B), bords_eclats: [...new Set(L.flatMap(c => Array.isArray(c.bords_eclats) ? c.bords_eclats.map(S2) : []))], degats: L.flatMap(c => Array.isArray(c.degats) ? c.degats : []).filter((d, i, a) => d && typeof d === 'object' && a.findIndex(o => o && S2(o.quoi) === S2(d.quoi) && pres(o, d)) === i), plis,
       // la place du défaut d'un morceau de bord : celle de la photo qui en compte le plus sur ce morceau
       bords_case: Object.fromEntries(B.map(z => { const m = L.filter(c => casesDe((c.bords_case || {})[z]).length).sort((a, b) => num((b.bords_continu_mm || {})[z]) * 100 + num((b.bords_points || {})[z]) - num((a.bords_continu_mm || {})[z]) * 100 - num((a.bords_points || {})[z]))[0]; return [z, m ? casesDe(m.bords_case[z]) : []]; })),
       // un trait dit « poil » sur une photo et « pli » sur une autre, au même endroit : le pli reste, le poil ne compte pas deux fois
@@ -1914,7 +1941,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
      (28/11/2026). Des contours déplacés de plus de 1,5 % (carte mal trouvée, corrigée) relancent la lecture. La langue n'entre
      pas dans la clé : les constats courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de
      l'analyse : les anciennes réponses ne reviennent plus. */
-  const LU_V = '2026-12-20-coins-abimes', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
+  const LU_V = '2026-12-20-degats-mk', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
   async function cleLu(url, side, carte) {
     try {
       if (typeof url !== 'string' || !url.startsWith('data:') || !window.crypto || !crypto.subtle) return null;
