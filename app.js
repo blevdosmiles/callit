@@ -2153,7 +2153,7 @@ function ctrIa() {
     return `<details class="ctr-ln"><summary>${CTR_PICTO[k]}<b class="ctr-lab">${F(lab)}${PI.lignes[k] ? `<small class="ctr-psa">${esc(PI.lignes[k].charAt(0).toUpperCase() + PI.lignes[k].slice(1))}${PI.lim && PI.lim.k === k ? `<em>${esc(F('PSA {0} au plus', PI.lim.cap))}</em>` : ''}</small>` : ''}</b><span class="ctr-w">${th}</span><span class="ctr-sc s${sc || 0}">${!sc ? '–' : k === 'surface' && sc > 1 ? `${sc - 1}–${sc}` : sc}<small>/5</small></span><span class="ctr-chev" aria-hidden="true">›</span></summary><div class="ctr-ln-in">${tag(t)}${txt && !parDef ? `<span>${esc(txt)}</span>` : ''}${plus || ''}${ctrZooms(zk)}</div></details>`; }).join('');
   const cc = N.cond, ce = N.etat, ccl = cc ? (['MT', 'NM'].includes(ce.k2) ? 'gain' : ['EX', 'GD'].includes(ce.k2) ? 'mid' : 'loss') : '';
   const same = N.hi >= 10 && !N.bl ? F('Même note chez toutes les sociétés, sauf Beckett (BGS) où un 10 PSA correspond à un 9,5.') : F('Même note chez toutes les sociétés : PSA, BGS, CGC, TAG, PCA, CCC, Collect Aura et GRAAD.');
-  const sub = `${N.bl ? F('Black Label possible chez Beckett (BGS)') + ', ' : ''}${N.lo < N.hi ? F('plutôt {0} à {1}', N.lo, N.hi) : F(N.by === 'face' ? 'une seule face vue' : N.by === 'etat' || N.by === 'ctr' ? 'au mieux' : 'centrage seul : coins, bords et surface pas lus')}`; // la raison est dans l'avis CallIt! (14/12/2026)
+  const sub = `${N.bl ? F('Black Label possible chez Beckett (BGS)') + ', ' : ''}${N.lo < N.hi ? F('plutôt {0} à {1}', N.lo, N.hi) : F(N.by === 'face' ? 'une seule face vue' : N.by === 'etat' || N.by === 'ctr' ? 'au mieux' : 'centrage seul : coins, bords et surface pas lus')}${ctrIaFaces().some(x => x && x.j && x.j.mk === true) ? ' · MK' : ''}`; // la raison est dans l'avis CallIt! (14/12/2026) ; MK = écriture ou encre (20/12/2026)
   return `<div class="ctr-full"><b style="font-size:var(--t-m)">${F('Analyse complète')}</b>
   <div class="ctr-hero"><div class="ctr-hero-bg" aria-hidden="true"></div><span class="ctr-hero-c"><button type="button" class="ctr-hero-img" data-act="ctrcarte" aria-label="${F('Agrandir')}"><img src="${esc(ctrSrc(CTR.img))}" alt=""></button></span><div><div class="small" title="${F('Note maximale espérée')}">PSA</div><div class="ctr-big"><b>${N.hi}</b><span class="small">${sub}</span></div>${cc ? `<span class="ctr-etat ${ccl}">${F('État')} <b>${cc}</b> ${ce.k === ce.k2 && UI !== 'en' ? F(CTR_COND_FR[ce.k]) : ctrEtatNom(ce, UI === 'en' ? 'en' : UI === 'fr' ? 'fr' : 'x', F)}</span>` : ''}${ctrCorrHero(N)}</div></div>
   ${ctr3d()}
@@ -2215,7 +2215,7 @@ function ctrPsaInfo(N, fx) {
   const tD = (window.CallItPSA || {}).tacheDouteuse || (() => false);
   const ta = fx.map(({ j, face }) => ({ t: S2(j.taches), face, d: tD(j) })).find(x => (x.t === 'legere' && !x.d) || x.t === 'nette');
   const tCap = ta ? (ta.face === 'verso' ? (ta.t === 'nette' ? 4 : 7) : 3) : 10;
-  const sl = su.map(court); if (ta) sl.push(F('Une tache') + (ta.face === 'verso' ? ' ' + F('(verso)') : ''));
+  const sl = su.map(court); if (fx.some(({ j }) => j.mk === true)) sl.push(F(CTR_PSA_COURT.degats.ecriture)); if (ta) sl.push(F('Une tache') + (ta.face === 'verso' ? ' ' + F('(verso)') : ''));
   // « Légère usure, une tache » : minuscule après la virgule (14/12/2026, « Légère usure, Une tache »)
   lignes.surface = sl.length ? sl.map((x, i) => i ? x.charAt(0).toLocaleLowerCase() + x.slice(1) : x).join(', ') : lu('surface');
   const lim = [cs && cs[0].psa < 10 ? { cap: cs[0].psa, n: 'le centrage', q: ecart(cs[0]), k: 'ctr' } : null, co && { cap: co.cap, n: 'les coins', q: nom(co), k: 'coins' }, bo && { cap: bo.cap, n: 'les bords', q: nom(bo), k: 'bords' },
@@ -2229,6 +2229,7 @@ function ctrGrader(N, fx) {
   const S2 = x => typeof x === 'string' ? x.trim() : '', PI = ctrPsaInfo(N, fx), ph = []; // le titre n'est plus à côté du chiffre (14/12/2026 : « trop gros sur deux lignes »)
   if (PI.lim) ph.push(F('Note maximale espérée PSA {0} : comme chez PSA, la note suit le pire défaut, ici {1} ({2}).', N.hi, F(PI.lim.n), PI.lim.q));
   else ph.push(F('Note maximale espérée : PSA {0}.', N.hi));
+  if (fx.some(({ j }) => j && j.mk === true)) ph.push(F('Écriture ou encre : 2 notes de moins, PSA ajoute la mention MK.'));
   if (N.by === 'face') ph.push(F('Une seule face vue : ajoute l’autre face pour une note complète.'));
   let doute = false;
   if (PI.poil) { doute = true; ph.push(F('On dirait un poil ou une rayure {0} : à confirmer avec d’autres angles.', PI.poil)); }
@@ -2401,7 +2402,7 @@ function ctrZoomView(i) {
     if (ctrTypeDef(z) && z.large) { const col = getComputedStyle(document.documentElement).getPropertyValue('--def-' + z.type).trim() || '#fff', lw = Math.max(3, cv.width / 140), v = ctrLong(z) === 'v';
       const w = cv.width * (v ? 0.22 : 0.84), h = cv.height * (v ? 0.84 : 0.22), x = (cv.width - w) / 2, y = (cv.height - h) / 2, r = Math.min(w, h) / 2;
       const trace = () => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-      trace(); g.lineWidth = lw * 2.1; g.strokeStyle = 'rgba(255,255,255,.92)'; g.stroke(); trace(); g.lineWidth = lw; g.strokeStyle = col; g.setLineDash([lw * 3, lw * 2]); g.stroke(); g.setLineDash([]); }
+      trace(); g.lineWidth = lw; g.strokeStyle = col; g.setLineDash([lw * 3, lw * 2]); g.stroke(); g.setLineDash([]); }
     else if (ctrTypeDef(z)) { const col = getComputedStyle(document.documentElement).getPropertyValue('--def-' + z.type).trim() || '#fff', r = cv.width * (z.cas ? 0.4 : 0.25), lw = Math.max(3, cv.width / 140);
       g.beginPath(); g.arc(cv.width / 2, cv.height / 2, r, 0, 7); g.lineWidth = lw * 2.1; g.strokeStyle = 'rgba(255,255,255,.92)'; g.stroke(); g.lineWidth = lw; g.strokeStyle = col; if (z.type === 'doute') g.setLineDash([lw * 3, lw * 2]); g.stroke(); g.setLineDash([]); }
     const d = document.createElement('dialog'); d.className = 'ph-view ctr-zv';
@@ -2480,7 +2481,9 @@ function ctrNote(raw) {
   else if (rr || rv) rows.push(['ctr', 'Centrage', null, 'Non compté', F('Carte courbée : centrage approximatif'), 'v']); // centrage ignoré (carte courbée)
   ['coins', 'bords', 'surface'].forEach(k => { const r = crit(k), lab = { coins: 'Coins', bords: 'Bords', surface: 'Surface' }[k];
     rows.push(r ? [k, lab, r.s, k === 'surface' ? ['', 'Très marquée', 'Marquée', 'Rayée', 'Belle', 'Parfaite'][r.s] : CTR_CRIT_WORD[r.s], r.s === 5 && !r.cor ? F('Rien de détecté, à vérifier sous d’autres angles') : r.txt, r.cor ? 'c' : 'e'] : [k, lab, null, 'À vérifier', '', 'v']); });
-  const psas = ias.map(j => j.psa).filter(p => Array.isArray(p) && p.length === 2 && p.every(v => v >= 1 && v <= 10));
+  // Écriture ou encre sur une face (mention MK) : 2 notes de moins pour la carte entière, donc aussi sur l'autre face (20/12/2026)
+  const mkC = ias.some(j => j.mk === true);
+  const psas = ias.map(j => Array.isArray(j.psa) && mkC && j.mk !== true ? j.psa.map(v => Math.max(1, +v - 2)) : j.psa).filter(p => Array.isArray(p) && p.length === 2 && p.every(v => v >= 1 && v <= 10));
   const bl = G.bl === 'oui' && G.psa >= 10 && ias.length > 0 && ['coins', 'bords', 'surface'].every(k => (crit(k) || {}).s === 5);
   let lo = G.psa, hi = G.psa, by = 'seul';
   if (psas.length) { hi = Math.min(G.psa, ...psas.map(p => Math.max(+p[0], +p[1]))); lo = Math.min(hi, ...psas.map(p => Math.min(+p[0], +p[1]))); by = Math.min(...psas.map(p => Math.max(+p[0], +p[1]))) <= G.psa ? 'etat' : 'ctr'; }

@@ -1371,7 +1371,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
        petite déchirure, trou, dégât d'eau = 2. L'écriture (mention « MK » chez PSA, la note se lit environ 2 crans plus
        bas sans la mention) = 5 ; une bosse (enfoncement, non citée par PSA) = 6, plusieurs = 5 : ces trois derniers sont mon
        choix, à ajuster sur de vraies cartes gradées. */
-    degats: { bosse: 6, bosses: 5, ecriture: 5, dechirure: 2, trou: 2, eau: 2, dechirure_grande: 1, manque: 1 },
+    degats: { bosse: 6, bosses: 5, dechirure: 2, trou: 2, eau: 2, dechirure_grande: 1, manque: 1 },
   };
   /* Tache douteuse (15/12/2026, Raichu Fossile noté PSA 3 pour une « tache » que la lecture elle-même disait à vérifier) :
      une tache légère dont les défauts disent « à vérifier » ne plafonne pas la note, elle passe dans « À confirmer ».
@@ -1396,6 +1396,9 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     // Jérémie : « j'aurais dit 4 ») : un cran de moins, PSA juge la carte dans son ensemble.
     const cc = vote('coins_niveau') != null ? vote('coins_niveau') : PSA_PLAF.coins_niveau[S2(j && j.coins_niveau)] || 10, cb = vote('bords_niveau') != null ? vote('bords_niveau') : PSA_PLAF.bords_niveau[S2(j && j.bords_niveau)] || 10;
     if (cc <= 5 && cb <= 5) t(Math.max(1, Math.min(cc, cb) - 1), cc <= cb ? 'coins_niveau' : 'bords_niveau');
+    // Écriture ou encre (20/12/2026) : PSA ne plafonne pas, il note la carte puis ajoute « MK » ; sans mention, environ 2 notes de moins
+    // (forums Collectors et Beckett, retours de collectionneurs). On enlève 2 notes et on affiche MK.
+    if (j && j.mk === true) { cap = Math.max(1, cap - 2); if (!k) k = 'degats'; }
     return { cap, k };
   }
   function psaPlafond(j, side) {
@@ -1661,10 +1664,11 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     const ray = S2(z.rayures), us = S2(z.usure), ta = S2(z.taches), poil = z.poil === true;
     const cs = Math.min({ une: 6, plusieurs: 5, eraflures: 4 }[ray] || 10, { traces: 8, legere: 7, nette: 5 }[us] || 10);
     const niv = (cap, t) => t.find(([c]) => cap >= c)[1];
-    const dgs = [...new Set((Array.isArray(z.degats) ? z.degats : []).map(d => S2(d[0])).filter(d => PSA_PLAF.degats[d]))].sort((a, b) => PSA_PLAF.degats[a] - PSA_PLAF.degats[b]), dcap = dgs.length ? PSA_PLAF.degats[dgs[0]] : 10;
+    const DGC = d => d === 'ecriture' ? 8 : PSA_PLAF.degats[d]; // l'écriture ne plafonne pas (2 notes de moins, psaCap) : 8 sert au rang et à la note de surface
+    const dgs = [...new Set((Array.isArray(z.degats) ? z.degats : []).map(d => S2(d[0])).filter(d => DGC(d)))].sort((a, b) => DGC(a) - DGC(b)), dcap = dgs.length ? DGC(dgs[0]) : 10;
     const j = {
       visible: true, zones_lues: { coins: z.coins, bords: z.bords, plis: S2(z.plis), rayures: ray, usure: us, taches: ta, poil, ...(z.comptes ? { comptes: z.comptes } : {}) },
-      plis: pl, taches: ta === 'legere' || ta === 'nette' ? ta : 'aucune', degats: dgs[0] || 'aucun',
+      plis: pl, taches: ta === 'legere' || ta === 'nette' ? ta : 'aucune', degats: dgs[0] || 'aucun', ...(dgs.includes('ecriture') ? { mk: true } : {}),
       coins_niveau: niv(cc, [[10, 'parfaits'], [8, 'tres_leger'], [7, 'leger'], [6, 'effiloches'], [5, 'debut_arrondi'], [4, 'leg_arrondis'], [3, 'arrondis'], [0, 'tres_abimes']]),
       bords_niveau: niv(cb, [[10, 'parfaits'], [8, 'points'], [7, 'points_nets'], [6, 'encoches'], [5, 'eclats'], [0, 'usure_nette']]),
       surface_niveau: niv(cs, [[10, 'parfaite'], [7, 'usure_legere'], [6, 'une_rayure'], [5, 'rayures'], [0, 'eraflures']]),
@@ -1683,7 +1687,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     Object.entries(z.coins).forEach(([k, v]) => { v = S2(v); if (!Z_OU[k]) return; if (v === 'cache') caches.push(['coins', k]); else if (Z_COINS[v] && v !== 'net') vus.push(['coins', Z_COINS[v], k, v]); });
     Object.entries(z.bords).forEach(([k, v]) => { v = S2(v); if (!Z_OU[k]) return; if (v === 'cache') caches.push(['bords', k]); else if (Z_BORDS[v] && v !== 'net') vus.push(['bords', Z_BORDS[v], k, v]); });
     const surf = []; // [plafond, code]
-    dgs.forEach(d => surf.push([PSA_PLAF.degats[d], 'degat_' + d]));
+    dgs.forEach(d => surf.push([DGC(d), 'degat_' + d]));
     if (pl !== 'aucun') surf.push([{ leger: 4, net: 3, plusieurs: 2 }[pl], 'pli_' + pl]);
     if (j.taches !== 'aucune') surf.push([side === 'verso' ? (ta === 'nette' ? 4 : 7) : ta === 'nette' ? 3 : 5, 'tache_' + ta]);
     if ({ une: 1, plusieurs: 1, eraflures: 1 }[ray]) surf.push([{ une: 6, plusieurs: 5, eraflures: 4 }[ray], 'ray_' + ray]);
@@ -1937,7 +1941,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
      (28/11/2026). Des contours déplacés de plus de 1,5 % (carte mal trouvée, corrigée) relancent la lecture. La langue n'entre
      pas dans la clé : les constats courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de
      l'analyse : les anciennes réponses ne reviennent plus. */
-  const LU_V = '2026-12-20-degats', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
+  const LU_V = '2026-12-20-degats-mk', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
   async function cleLu(url, side, carte) {
     try {
       if (typeof url !== 'string' || !url.startsWith('data:') || !window.crypto || !crypto.subtle) return null;
