@@ -729,7 +729,11 @@ function finitionCarte(c) {
   const o = origineTampon(c), base = o || c; // e-Card et cristal : d'après la carte d'origine (même mise en page)
   const serie = base.set.serie || '', ecard = serie === 'ecard' || (base.set.reg === 'ja' && serie === 'e'), n = parseInt(base.num, 10), r = rar(c) || '';
   const cristal = (base.set.id === 'ecard2' || base.set.id === 'ecard3') && n > base.set.count;
-  return { ecard, cristal, holo: !!(c.f & 1), texture: RAR_TEXTURE.test(r), nom: cardName(c, 'en'), set: setName(c.set), annee: (c.set.date || '').slice(0, 4), num: numLabel(c), rarete: r };
+  /* Full arts d'Épée et Bouclier (V, VMAX, Dresseurs en pleine carte ; 20/12/2026, Feunard V 177/192 de Jérémie) : une fine bande
+     argentée fait le tour, l'illustration passe par-dessus par endroits et la bande du bas, qui porte la ligne du copyright,
+     est plus large par dessin (mesuré sur l'image officielle : 2,4 mm en haut, 3,9 mm en bas, 2,6 mm sur les côtés). */
+  const bande = (serie === 'swsh' || (base.set.reg === 'ja' && serie === 'S')) && /^(ultra rare|secret rare)$/i.test(r) && !/(tg|gg)$/.test(base.set.id);
+  return { ecard, cristal, bande, holo: !!(c.f & 1), texture: RAR_TEXTURE.test(r), nom: cardName(c, 'en'), set: setName(c.set), annee: (c.set.date || '').slice(0, 4), num: numLabel(c), rarete: r };
 }
 // Phrase donnée à l'IA de l'Analyse complète (recto seulement) : la carte reconnue et ce qui, sur elle, n'est pas un défaut
 // Image officielle de la carte reconnue (recto seulement : pas encore d'image du dos de référence), que l'Analyse compare à la
@@ -1450,7 +1454,7 @@ function ctrAuth() {
    La photo reste dans le navigateur : rien n'est envoyé. ---------- */
 const CTR = { img: null, side: 'recto', sel: 0, L: null, key: '', faces: {}, okd: new Set(), _t: 'cls', tm: '',
   // Type de carte : choisi par la personne pour cette carte, sinon déduit de la carte reconnue (e-Card → bordures e-Card, 30/11/2026)
-  get type() { if (this.tm && (this.tm === this.key || !this.key)) return this._t; const f = finitionCarte(this.key && BYKEY.get(this.key)); return f && f.ecard ? 'ecard' : this.tm && this.tm !== '*' ? 'cls' : this._t; }, // un choix fait pour une autre carte (e-Card) ne s'applique plus (01/12/2026 : Célébrations CC002 mesurée en e-Card)
+  get type() { if (this.tm && (this.tm === this.key || !this.key)) return this._t; const f = finitionCarte(this.key && BYKEY.get(this.key)); return f && f.ecard ? 'ecard' : f && f.bande ? 'bande' : this.tm && this.tm !== '*' ? 'cls' : this._t; }, // un choix fait pour une autre carte (e-Card) ne s'applique plus (01/12/2026 : Célébrations CC002 mesurée en e-Card)
   set type(v) { this._t = v; this.tm = this.key || '*'; } }; // okd : photos dont les contours ont été validés // faces : la mesure de l'autre face, gardée pendant qu'on mesure celle-ci
 // Seuils PSA (côté le plus large toléré) : recto puis verso
 const PSA_CTR = [[10, 55, 75], [9, 60, 90], [8, 65, 90], [7, 70, 90], [6, 80, 90], [5, 85, 90], [4, 85, 90], [3, 90, 90], [2, 90, 90], [1, 100, 100]];
@@ -1618,6 +1622,50 @@ function ctrDetect(img, hint, type = CTR.type) {
   const marine = c => c[2] > c[0] + 25 && c[2] > c[1] + 10 && c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11 < 110;
   const dos = [[colC, ox, 1, 0], [colC, ox, -1, 1], [rowC, oy, 1, 0], [rowC, oy, -1, 1]].filter(([P, o, dir, j]) => marine(bord(P, o[j] - (dir < 0 ? 1 : 0), dir, o[1] - o[0]))).length >= 3; // 3 côtés sur 4 : un bord mal trouvé ne fait pas rater le dos
   const nette = type === 'holo' || type === 'ecard' || dos;
+  /* Fine bande d'une seule couleur (type « bande ») : chaque côté est coupé en 12 tranches. Dans chaque tranche, la couleur
+     de chaque ligne est la médiane de ses points (le petit texte du copyright et les paillettes n'y pèsent pas). Une tranche
+     compte si sa couleur au bord est celle de la bande (médiane de toutes les tranches des 4 côtés) : là où l'illustration
+     recouvre la bande, elle est écartée. La largeur du côté est celle du plus grand groupe de tranches d'accord entre elles. */
+  const bandeFine = () => {
+    const N = 12, med3 = (xs, ys) => { const n = xs.length, R = new Uint8Array(n), G = new Uint8Array(n), B = new Uint8Array(n); for (let k = 0; k < n; k++) { const o = (ys[k] * W + xs[k]) * 4; R[k] = d[o]; G[k] = d[o + 1]; B[k] = d[o + 2]; } R.sort(); G.sort(); B.sort(); const m = n >> 1; return [R[m], G[m], B[m]]; };
+    const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), lumc = c => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
+    const cotes = [[true, ox[0], 1, ox[1] - ox[0], oy], [true, ox[1] - 1, -1, ox[1] - ox[0], oy], [false, oy[0], 1, oy[1] - oy[0], ox], [false, oy[1] - 1, -1, oy[1] - oy[0], ox]], T = [];
+    cotes.forEach(([vert, o, dir, span, lg], ci) => {
+      const a0 = lg[0] + (lg[1] - lg[0]) * 0.1, pas = (lg[1] - lg[0]) * 0.8 / N, lim = vert ? W : H, K0 = Math.round(span * 0.025), K1 = Math.round(span * 0.15);
+      for (let j = 0; j < N; j++) {
+        const along = []; for (let v = Math.round(a0 + j * pas); v < a0 + (j + 1) * pas; v += 2) along.push(v);
+        const P = []; for (let k = -K0; k <= K1; k++) { const q = o + dir * k; if (q < 0 || q >= lim) { P.push(null); continue; } const qs = along.map(() => q); P.push(vert ? med3(qs, along) : med3(along, qs)); }
+        // bord de la carte dans cette tranche : le saut de clarté le plus net autour du trait blanc
+        let k0 = K0, g0 = -1; for (let i = 1; i < 2 * K0; i++) if (P[i - 1] && P[i + 1]) { const g = Math.abs(lumc(P[i + 1]) - lumc(P[i - 1])); if (g > g0) { g0 = g; k0 = i; } }
+        const s0 = k0 + Math.max(2, Math.round(span * 0.008)), s1 = k0 + Math.max(4, Math.round(span * 0.018)); let c = [0, 0, 0], n = 0;
+        for (let i = s0; i <= s1; i++) if (P[i]) { c[0] += P[i][0]; c[1] += P[i][1]; c[2] += P[i][2]; n++; }
+        if (!n) continue; c = c.map(x => x / n); T.push({ ci, P, k0, s1, c, span });
+      }
+    });
+    if (T.length < 16) return null;
+    const mc = i => { const v = T.map(t => t.c[i]).sort((a, b) => a - b); return v[v.length >> 1]; }, ref = [mc(0), mc(1), mc(2)], out = [];
+    for (let ci = 0; ci < 4; ci++) {
+      const ws = [];
+      for (const t of T) { if (t.ci !== ci || dist(t.c, ref) > 45) continue; const P = t.P, th = 34;
+        for (let i = t.s1 + 1; i + 2 < P.length; i++) if (P[i] && P[i + 1] && P[i + 2] && dist(P[i], t.c) > th && dist(P[i + 1], t.c) > th && dist(P[i + 2], t.c) > th) {
+          // milieu du passage de la bande à ce qui suit
+          const c2 = P[Math.min(P.length - 1, i + Math.max(2, Math.round(t.span * 0.012)))] || P[i + 2], half = dist(c2, t.c) / 2; let j = i; while (j > t.s1 && dist(P[j - 1], t.c) >= half) j--;
+          ws.push(j - t.k0); break;
+        } }
+      if (ws.length < 2) return null;
+      const tol = Math.max(2, T.find(t => t.ci === ci).span * 0.006); let best = null;
+      for (const w of ws) { const g = ws.filter(x => Math.abs(x - w) <= tol); if (!best || g.length > best.length || (g.length === best.length && w > best.w)) best = Object.assign(g, { w }); }
+      if (best.length < 2) return null; best.sort((a, b) => a - b); let w = best[best.length >> 1];
+      // Un groupe plus large et d'accord lui aussi l'emporte : ce qui trompe une tranche (texte dans la bande, dessin qui
+      // déborde) raccourcit la mesure, alors que ce qui l'allonge ne tombe pas deux fois au même endroit
+      const besoin = Math.max(2, Math.ceil(ws.length * 0.25));
+      for (const x of ws) { if (x <= w + tol) continue; const g = ws.filter(y => Math.abs(y - x) <= tol).sort((a, b) => a - b); if (g.length >= besoin && g[g.length >> 1] > w) w = g[g.length >> 1]; }
+      out.push(w);
+    }
+    return out; // largeurs en px : gauche, droite, haut, bas
+  };
+  if (type === 'bande' && !dos) { let b = null; try { b = bandeFine(); } catch (e) { b = null; }
+    if (b) return [ox[0], ox[0] + b[0], ox[1] - b[1], ox[1]].map(v => v / W * 100).concat([oy[0], oy[0] + b[2], oy[1] - b[3], oy[1]].map(v => v / H * 100)); }
   // Dos : la photo n'est jamais tout à fait droite, et un trait de cadre un peu penché se noie dans la moyenne de toute la
   // hauteur (Gengar Fossil, photo de 720 px : trait droit posé dans le tourbillon). On cherche le saut dans 6 bandes
   // et on garde la position du milieu (médiane) : une bande trompée par le dessin ne tire plus le trait.
@@ -1645,6 +1693,8 @@ function ctrResult(L = CTR.L, side = CTR.side) {
   }
   let [lr, tb] = sh.map(Math.round);
   // Comparaison avec l'image officielle : on ne compte que l'écart avec une carte parfaitement centrée
+  // Bande plus large en bas par dessin (type « bande ») : la comparaison avec l'image officielle se fait toute seule
+  if (side === 'recto' && CTR.type === 'bande' && CTR.key && !(CTR.ref && CTR.ref.key === CTR.key)) ctrRefAuto();
   const ref = side === 'recto' && CTR.ref && CTR.ref.on && CTR.ref.key === CTR.key && CTR.ref.sh;
   if (ref) { lr = Math.round(Math.max(1, Math.min(99, 50 + sh[0] - ref[0]))); tb = Math.round(Math.max(1, Math.min(99, 50 + sh[1] - ref[1]))); }
   const worst = Math.max(lr, 100 - lr, tb, 100 - tb), back = side === 'verso';
@@ -1667,6 +1717,10 @@ async function ctrRefMeasure(c) {
     } catch (e) {}
   }
   return null;
+}
+function ctrRefAuto() {
+  const key = CTR.key, c = BYKEY.get(key); if (!c) return; CTR.ref = { key, wait: true };
+  ctrRefMeasure(c).then(sh => { if (CTR.key !== key || !CTR.ref || CTR.ref.key !== key || !CTR.ref.wait) return; CTR.ref = sh ? { key, sh, on: true } : { key, err: true }; if (route() === 'centrage' || route() === 'ma-carte' || route() === 'scanner') render(); });
 }
 function ctrRef() {
   const c = CTR.key && BYKEY.get(CTR.key); if (!c || CTR.side !== 'recto' || CTR.type === 'ecard') return '';
@@ -4528,7 +4582,7 @@ function viewSearch(params) {
   ${spDex && window.CallItCompteur ? `<div class="srch-cp">${window.CallItCompteur.lienRecherche(spDex)}</div>` : ''}${camNote}
   ${scanPanel()}
   ${params.get('set') && DB.sets[+params.get('set')] ? colExtra('setLink', +params.get('set')) + setIndexPanel(+params.get('set')) : ''}
-  ${scanState && !params.get('q') && !params.get('set') ? '' : body}${tabs('recherche')}`;
+  ${scanState && !scanState.reste && !params.get('q') && !params.get('set') ? '' : body}${tabs('recherche')}`;
 }
 
 // Carte d'un autre jeu cherchée dans celui-ci (17/12/2026, test avec 6 profils : « luffy » dans Pokémon) : la même recherche, un toucher plus loin
@@ -4761,7 +4815,14 @@ function matchScan(text, ja) {
        qui fait au moins les trois quarts du nom, compte aussi (Metagross italienne en pochette, 13/12/2026) */
     const bouts = tw0.split(' ').filter(w => w.length >= 7 && /^[a-z]+$/.test(w));
     const coupe = n => { const m = n.trim(); if (m.includes(' ') || m.length > 16) return false; return bouts.some(b => b.length >= m.length * 0.75 && b.length < m.length && (m.startsWith(b) || m.endsWith(b))); };
-    for (const [n, cs] of ATTAQUES) if (tw0.includes(n) || (bouts.length && coupe(n))) { const w = cs.length <= 60 ? 3 : 1; for (const c of cs) { atk.set(c, Math.min(6, (atk.get(c) || 0) + w)); if (w === 3) atkN.set(c, (atkN.get(c) || 0) + 1); } }
+    /* Nom de plusieurs mots lu avec des lettres fausses sur une carte brillante (20/12/2026, Feunard V de Jérémie :
+       « Rolymoyphe Multicaudal » pour « Polymorphe Multicaudal ») : les mots se suivent, chaque mot de 8 lettres ou plus
+       à 2 lettres près (même longueur), les plus courts exacts, et au moins un mot exact de 8 lettres ou plus. */
+    const mots = tw0.trim().split(' ');
+    const proche = (a, b) => { if (a === b) return 0; if (a.length !== b.length || a.length < 8) return 9; let e = 0; for (let i = 0; i < a.length && e < 3; i++) if (a[i] !== b[i]) e++; return e; };
+    const abime = n => { const w = n.trim().split(' '); if (w.length < 2 || n.length < 14) return false;
+      for (let i = 0; i + w.length <= mots.length; i++) { let ok = true, exact = false; for (let j = 0; j < w.length && ok; j++) { const e = proche(mots[i + j], w[j]); if (e > 2) ok = false; else if (!e && w[j].length >= 8) exact = true; } if (ok && exact) return true; } return false; };
+    for (const [n, cs] of ATTAQUES) if (tw0.includes(n) || (bouts.length && coupe(n)) || abime(n)) { const w = cs.length <= 60 ? 3 : 1; for (const c of cs) { atk.set(c, Math.min(6, (atk.get(c) || 0) + w)); if (w === 3) atkN.set(c, (atkN.get(c) || 0) + 1); } }
   }
   /* Numéro du Pokédex imprimé sous l'illustration des cartes récentes (« N. 0376 », « No. 0376 », « N° 0376 », « Nr. 0376 »),
      souvent mieux lu que le nom ou le petit numéro du bas (Metagross italienne dans une pochette, 13/12/2026) : +2 aux cartes de
@@ -5113,7 +5174,7 @@ function fuseScan(m, im) {
 const scanIaReady = () => !!(window.CallItIA && CallItIA.ready() && CallItIA.identify);
 let scanFile = null; // la photo du dernier scan d'une carte : « Mesurer le centrage » la reprend telle quelle
 // Dessin assez net pour répondre sans lire le texte : distance à la carte et écart avec toute autre illustration
-const DESSIN_NET = 40, DESSIN_ECART = 16, DESSIN_DEVANT = 6, FORT_ECART = 10;
+const DESSIN_NET = 40, DESSIN_ECART = 16, DESSIN_DEVANT = 6, DESSIN_HOLO = 56, FORT_ECART = 10;
 // Le lecteur de texte et l'index des dessins se préparent dès qu'un écran de scan s'ouvre, pas au premier scan
 let scanPret = '';
 function scanPrechauffe() {
@@ -5238,6 +5299,13 @@ async function runScanLecture(file, run) {
        dessin : leurs empreintes diffèrent par le cadre et le texte) : on la prend. Mesuré le 1/12/2026 sur 150 photos simulées :
        écart ≥ 6 et distance ≤ 40 → 94 cartes choisies, 0 erreur (écart ≥ 2 : 4 erreurs). */
     if (!m.sure && im && im.how === 'carte' && im.list.length > 1 && m.results[0] === im.list[0].c && im.list[0].d <= DESSIN_NET && im.list[1].d - im.list[0].d >= DESSIN_DEVANT) m = { ...m, sure: true, via: 'dessin' };
+    /* Toujours pas sûre (reflets holo : dessin ressemblant mais au-delà de 40, texte abîmé ; Feunard V full art, 20/12/2026) :
+       le dessin le plus proche est nettement devant tout AUTRE dessin, une attaque propre à cette carte est lue sur la photo, et
+       la langue lue ne laisse qu'une carte parmi celles qui ont ce dessin (l'anglaise et la japonaise ont le même). */
+    if (!m.sure && im && im.list.length > 1 && im.gap >= DESSIN_DEVANT && im.best <= DESSIN_HOLO && m.atk && im.group) {
+      const lu = scanRegion(text, ja), g = lu ? im.group.filter(c => c.set && c.set.reg === lu) : [], c = g.length === 1 ? g[0] : null;
+      if (c && (m.atk.get(c) || 0) >= 3) m = { ...m, results: [c, ...m.results.filter(x => x !== c)].slice(0, 30), sure: true, via: 'dessin' };
+    }
     /* Tampon anniversaire (30/11/2026) : les « Collection Classique » (Célébrations 25 ans, 30ᵉ Anniversaire) gardent le dessin
        et le numéro de l'originale (Lugia Aquapolis 149/147) ; seul le tampon Pikachu (joues « 25 » / « 30 ») les sépare */
     let tpEd = 0;
@@ -5344,7 +5412,8 @@ document.addEventListener('click', e => {
   scanChoisie(key, cherchee);
 }, true);
 function scanPanel() {
-  if (!scanState) return '';
+  // Lecture faite par « Scanner une carte » (reste: true) : elle reste sur le Scanner, la Recherche ne la reprend pas (20/12/2026)
+  if (!scanState || scanState.reste) return '';
   const st = scanState, done = st.status === 'fini';
   const ph = st.photo ? `<img class="scan-ph" src="${st.photo}" alt="${esc(tr('Ta photo'))}">` : '';
   let msg = '';

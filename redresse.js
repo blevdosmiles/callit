@@ -1287,6 +1287,11 @@
     if (!s2 || !formeCarte(s2, W, H)) return null;
     return s2.every((p, i) => Math.hypot((p[0] - q[i][0]) * W, (p[1] - q[i][1]) * H) < FR.h * 0.075) ? s2 : null;
   }
+  // Tous les coins de C (px) sont dans le quadrilatère Q (px), à tol près
+  function dansQuad(C, Q, tol) {
+    const aire = Q.reduce((v, p, i) => { const n = Q[(i + 1) % 4]; return v + p[0] * n[1] - n[0] * p[1]; }, 0), sg = aire > 0 ? 1 : -1;
+    return C.every(([x, y]) => Q.every((p, i) => { const n = Q[(i + 1) % 4], l = Math.hypot(n[0] - p[0], n[1] - p[1]) || 1; return sg * ((n[0] - p[0]) * (y - p[1]) - (n[1] - p[1]) * (x - p[0])) / l >= -tol; }));
+  }
   async function parReference(url, o) {
     const img = RD.img, src = RD.src, face0 = CTR.side; if (!img || !url || !window.CallItContourRef) return false;
     let ref = null; try { ref = await new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = url; }); } catch (e) { return false; }
@@ -1310,10 +1315,14 @@
     if (garde) {
       if (k) { push('c'); frameFromQuad(Ek); } // carte à l'envers ou couchée : même contour, remis debout
     } else {
-      push('c'); frameFromQuad(pose || r.q);
+      const av = snapC(); push('c'); frameFromQuad(pose || r.q);
       if (!pose && o && o.bleu) { // dos : chaque côté posé sur la fin du bord bleu (bordBleu), sinon le cadre de l'image tel quel
         const F0 = frameCorners(), b = bordBleu(F0), Wp = img.naturalWidth, Hp = img.naturalHeight;
         if (b && formeCarte(b.map(([x, y]) => [x / Wp, y / Hp]), Wp, Hp) && b.every((p, i) => Math.hypot(p[0] - F0[i][0], p[1] - F0[i][1]) < FR.h * 0.045)) frameFromQuad(b.map(([x, y]) => [x / Wp, y / Hp]));
+        // 20/12/2026 (dos du Feunard V de Jérémie, sans sleeve, « callage horrible ») : les bords nets de la photo avaient trouvé
+        // la carte au pixel près, et l'image du dos posait le cadre 1 à 2 % à côté, sur le fond. L'image du dos sert à trouver la
+        // carte DANS une sleeve ou un toploader : son cadre doit tenir dans le contour des bords. S'il en sort, on garde les bords.
+        if (E && !dansQuad(frameCorners(), E, FR.h * 0.004)) { Object.assign(FR, JSON.parse(av)); UNDO.c.pop(); garde = true; }
       } else if (!pose) refineSnap(r.q, o && o.serre);
     }
     RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); RD.auto = sur; RD.main = false; RD.parRef = src;
