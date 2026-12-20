@@ -126,3 +126,13 @@
 .aa-li .aa-n{flex:none;width:18px;height:18px;border-radius:50%;background:rgba(20,20,24,.82);border:1.5px solid #fff;color:#fff;font:700 10.5px/15px var(--sans);font-style:normal;text-align:center;text-shadow:none;box-sizing:border-box}
 .aa-li b{font-weight:600;flex:none}
 .aa-li span{opacity:.85;overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+/* Fin à deux faces (20/12/2026) : l'autre face, à plat, à côté de la carte */
+.aa-cw2 .aa-face{transform:none;box-shadow:0 10px 26px rgba(0,0,0,.4)}
+.aa-liste.aa-cats{flex-direction:row;justify-content:center;align-items:flex-start;gap:0;width:min(400px,94%)}
+.aa-cat{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;padding:0 8px}
+.aa-cat+.aa-cat{border-left:1px solid rgba(255,255,255,.22)}
+.aa-cat b{font-weight:600;font-size:13px;white-space:nowrap}
+.aa-cat.vide b{opacity:.6;font-weight:500}
+.aa-cat span{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.aa-cat .aa-n{flex:none;width:18px;height:18px;border-radius:50%;background:rgba(20,20,24,.82);border:1.5px solid #fff;color:#fff;font:700 10.5px/15px var(--sans);font-style:normal;text-align:center;text-shadow:none;box-sizing:border-box}

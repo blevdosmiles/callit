@@ -872,6 +872,8 @@ a.seal-coll { text-decoration: none; }
 .ctr-rond.g { width: 80%; height: 80%; } /* défaut de bord situé par sa case : le cercle couvre la case */
 .t-usure { --k: var(--def-usure); } .t-pli { --k: var(--def-pli); } .t-ray { --k: var(--def-ray); } .t-tache { --k: var(--def-tache); } .t-doute { --k: var(--def-doute); }
 .ctr-rond.t-doute { border-style: dashed; }
+.ctr-rond.lg { border-radius: 999px; border-style: dashed; } /* usure le long d'un bord : ovale allongé dans le sens du bord */
+.ctr-rond.lg.v { width: 30%; height: 84%; } .ctr-rond.lg.h { width: 84%; height: 30%; }
 .ctr-defs { display: grid; gap: 8px; flex-basis: 100%; }
 .ctr-def { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; }
 .ctr-def > span { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
