@@ -175,7 +175,11 @@
     if (SC.busy) return; face(f); SC.aCaler[f] = false; if (SC.plusTard) SC.plusTard[f] = false;
     // Le calage gardé de cette face revient en un instant (redresse.js) : on l'attend avant d'ouvrir l'écran
     for (let k = 0; k < 40 && !(R().recaler && R().recaler()); k++) await new Promise(r => setTimeout(r, 25));
-    if (R().ouvert && R().ouvert()) ouvrirCalage();
+    // 20/12/2026, Jérémie : « avant on validait le contour et direct ça posait les traits du centrage, on voyait la carte être
+    // redressée ». « Valider » mène tout droit aux traits de cette face (la carte vole et se met à plat), comme après une photo ;
+    // « Annuler » ou le retour ramènent ici.
+    // Comme « Mesurer le centrage » : les traits de l'autre face photographiée s'affichent à leur tour, à confirmer
+    if (R().ouvert && R().ouvert()) { FACES.forEach(x => { const i = imgOf(x); if (i && x !== f) CTR.okd.delete(i); }); SC.direct = f; if (R().vientDeValider) R().vientDeValider(); ouvrirCalage(); }
   }
 
   // « Traits » : l'écran de la mesure, traits à glisser (demandé par Jérémie le 29/11/2026 : sur une full art, il n'a pas pu
