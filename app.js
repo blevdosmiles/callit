@@ -5306,6 +5306,30 @@ async function runScanLecture(file, run) {
       const lu = scanRegion(text, ja), g = lu ? im.group.filter(c => c.set && c.set.reg === lu) : [], c = g.length === 1 ? g[0] : null;
       if (c && (m.atk.get(c) || 0) >= 3) m = { ...m, results: [c, ...m.results.filter(x => x !== c)].slice(0, 30), sure: true, via: 'dessin' };
     }
+    /* Toujours pas sûre (20/12/2026, Feunard V full art : selon l'appareil, les reflets donnent un autre texte et un autre
+       classement des dessins) : on VÉRIFIE les premières propositions une à une, en cherchant l'image officielle de chacune
+       dans la photo (contour-ref.js : points d'accord puis ressemblance de la carte remise à plat). La bonne carte sort à
+       0,6 – 0,9, les autres ne sont pas trouvées du tout. Une seule trouvée = c'est elle ; plusieurs (même dessin dans
+       deux sets) = elles passent devant, sans choisir. */
+    if (!m.sure && scanState === run && window.CallItContourRef && (m.results.length || (im && im.list.length))) {
+      try {
+        const cands = [...new Set([...m.results.slice(0, 3), ...((im && im.list) || []).slice(0, 4).map(x => x.c), ...((im && im.group) || []).slice(0, 2)])].filter(c => c && c.key).slice(0, 6);
+        const charge = (src, co) => new Promise((ok, ko) => { const i = new Image(); if (co) i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+        const u = URL.createObjectURL(file); let ph = null; try { ph = await charge(u); } finally { setTimeout(() => URL.revokeObjectURL(u), 1000); }
+        const vus = [];
+        for (const c of cands) {
+          if (scanState !== run) break;
+          let ref = null; try { const l = imgOrder(c, prefLang(c))[0]; ref = l && await charge(imgUrl(c, l, 'high'), true); } catch (e) { ref = null; }
+          if (!ref) continue;
+          await new Promise(r => setTimeout(r, 0)); // l'écran respire entre deux cartes
+          let r = null; try { r = CallItContourRef.trouver(ph, ref); } catch (e) { r = null; }
+          if (r && r.s >= 0.6) vus.push(c);
+        }
+        if (vus.length === 1) m = { ...m, results: [vus[0], ...m.results.filter(x => x !== vus[0])].slice(0, 30), sure: true, via: 'dessin' };
+        else if (vus.length > 1) m = { ...m, results: [...new Set([...vus, ...m.results])].slice(0, 30) };
+        run.verif = vus.length + '/' + cands.length;
+      } catch (e) { /* on garde les propositions */ }
+    }
     /* Tampon anniversaire (30/11/2026) : les « Collection Classique » (Célébrations 25 ans, 30ᵉ Anniversaire) gardent le dessin
        et le numéro de l'originale (Lugia Aquapolis 149/147) ; seul le tampon Pikachu (joues « 25 » / « 30 ») les sépare */
     let tpEd = 0;
