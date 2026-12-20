@@ -1795,7 +1795,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
       if (!window.CallItTraits || !Array.isArray(L) || L.length !== 8) return null;
       const off = await new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = ref; });
       const Wp = im.naturalWidth || im.width, Hp = im.naturalHeight || im.height;
-      return CallItTraits.chercher(im, [L[0] / 100 * Wp, L[4] / 100 * Hp, (L[3] - L[0]) / 100 * Wp, (L[7] - L[4]) / 100 * Hp], off);
+      return await CallItTraits.chercher(im, [L[0] / 100 * Wp, L[4] / 100 * Hp, (L[3] - L[0]) / 100 * Wp, (L[7] - L[4]) / 100 * Hp], off);
     } catch (e) { return null; } // comparaison impossible (image officielle refusée, CORS…) : la lecture reste celle de l'IA
   }
   // 2e partie : l'IA range chaque trait trouvé (pli, rayure, dessin…)

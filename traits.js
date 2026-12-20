@@ -77,7 +77,11 @@
   }
   // Recalage : la face redressée et l'officielle ne se superposent jamais au pixel (coins posés à la main à quelques px près,
   // bords coupés différemment) : on cherche le décalage de chaque coin, d'abord en gros (1/4), puis plus finement (1/2)
-  function recale(A, B, gros) { // gros : seulement le passage en gros (pour comparer plusieurs cadres de départ)
+  /* 20/12/2026 (Jérémie : « y a pas eu d'animation pendant l'analyse », écran d'attente figé sur « La carte arrive », 0:00) :
+     ce calcul tenait l'appli plusieurs secondes d'un seul bloc. Il rend la main toutes les 8 ms : l'écran continue de bouger. */
+  let tSouffle = 0;
+  const souffle = async () => { if (performance.now() - tSouffle < 8) return; await new Promise(r => setTimeout(r, 0)); tSouffle = performance.now(); };
+  async function recale(A, B, gros) { // gros : seulement le passage en gros (pour comparer plusieurs cadres de départ)
     const p = new Array(8).fill(0);
     for (const [f, st0, st1, tours] of gros ? [[4, 16, 4, 2]] : [[4, 16, 4, 2], [2, 2, 2, 1]]) {
       const ra = reduit(A, W, H, f), rb = reduit(B, W, H, f), gb = pente(rb.a, rb.w, rb.h);
@@ -89,7 +93,8 @@
       };
       for (let st = st0; st >= st1; st /= 2) for (let it = 0; it < tours; it++) for (let i = 0; i < 8; i++) {
         let best = [score(p), p[i]];
-        for (const v of [p[i] - st, p[i] + st]) { const q = p.slice(); q[i] = v; const s = score(q); if (s < best[0]) best = [s, v]; }
+        await souffle();
+        for (const v of [p[i] - st, p[i] + st]) { const q = p.slice(); q[i] = v; const s = score(q); if (s < best[0]) best = [s, v]; await souffle(); }
         p[i] = best[1];
       }
       p.score = score(p) / ((x1 - x0) * (y1 - y0) / 4); // écart restant, par point comparé
@@ -101,7 +106,7 @@
   /* Cherche les traits. photo : image de la face (carte redressée) ; box : la carte dans cette image (px) ; officielle : image
      officielle chargée (CORS permis). Renvoie { traits: [{ n, x, y, l }] (x, y en % de la carte, l en % de sa largeur),
      planche: dataURL JPEG des paires photo | officielle, ou null s'il n'y a aucun trait }. */
-  function chercher(photo, box, officielle) {
+  async function chercher(photo, box, officielle) {
     /* Le recalage part du cadre posé par le calage et peut rester coincé à côté (14/12/2026 : Gengar plié de l'appli, cadre
        décalé d'un demi-pour-cent → bords pris pour 8 traits et pli manqué ; cadre rentré de 0,5 % → le pli seul). On essaie
        donc le cadre tel quel, un peu rentré et un peu sorti, et on garde celui qui se superpose le mieux à l'officielle. */
@@ -109,7 +114,7 @@
     let P = null, p = null;
     for (const k of [0, -0.005, 0.005, -0.01, 0.01]) {
       const dx = k * b0[2], dy = k * b0[3], b = [b0[0] + dx, b0[1] + dy, b0[2] - 2 * dx, b0[3] - 2 * dy];
-      const Pk = gris(photo, b), pk = recale(Pk.g, O.g);
+      const Pk = gris(photo, b), pk = await recale(Pk.g, O.g);
       if (!p || pk.score < p.score) { P = Pk; p = pk; box = b; }
     }
     // Recalage au bout de sa course : la photo ne se superpose pas à l'officielle (autre carte, carte mal redressée) → rien
@@ -117,6 +122,7 @@
     // L'image officielle n'a pas de fond (coins arrondis vides) et ses bords ne tombent jamais pile sur ceux de la photo : on
     // recopie le fond de la photo autour de la carte officielle (idée de Jérémie, 13/12/2026). Ainsi le bord et les coins
     // arrondis se comparent aussi, et les plis d'un coin corné peuvent être trouvés.
+    await souffle();
     const A = transforme(P.g, W, H, p, 1), Oc = O.g.slice(), rc = Math.round(0.048 * W);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const cx = x < rc ? rc : x > W - 1 - rc ? W - 1 - rc : -1, cy = y < rc ? rc : y > H - 1 - rc ? H - 1 - rc : -1;
@@ -125,11 +131,11 @@
     // L'officielle (souvent 600 px de large) est parfois bien plus floue que la photo : la photo est alors floutée, sinon chaque
     // lettre plus nette ressortirait comme un trait (Raichu du groupe Facebook). Pas sur une photo déjà aussi floue (Gengar).
     const moy = a => { let t = 0; for (let i = 0; i < a.length; i += 5) t += a[i]; return t / (a.length / 5); };
-    let dA = details(A); const dO = details(Oc), net = moy(dA) / Math.max(1e-3, moy(dO));
+    await souffle(); let dA = details(A); await souffle(); const dO = details(Oc), net = moy(dA) / Math.max(1e-3, moy(dO));
     if (net > 1.3) dA = details(flou(A, W, H, 1));
-    const dB = dilate(dO, W, H, 3);
+    await souffle(); const dB = dilate(dO, W, H, 3); await souffle();
     let d = new Float32Array(W * H); for (let i = 0; i < d.length; i++) d[i] = Math.max(0, dA[i] - dB[i]);
-    d = flou(d, W, H, 1.5);
+    d = flou(d, W, H, 1.5); await souffle();
     // Seule une bande de 0,6 % au bord de l'image est écartée (les flous y débordent)
     const e = Math.round(0.006 * W);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x < e || y < e || x >= W - e || y >= H - e) d[y * W + x] = 0;
