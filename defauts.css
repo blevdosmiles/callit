@@ -164,7 +164,9 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 .dcar-t[aria-pressed="true"] { background: #fff; border-color: #fff; color: #16161a; }
 .ctr-hero-c .dcar-t { left: 6px; bottom: 6px; }
 .ctr-vit { position: relative; }
-.ctr-vit .dcar-t { left: calc(50% - 104px); top: calc(47% + 118px); }
+/* 21/12/2026 (Jérémie : « l'œil avec les défauts devrait être mis autre part ») : il cachait le bas de la carte ; il va dans le
+   coin haut gauche du cadre, en face de la pastille de couleur */
+.ctr-vit .dcar-t { left: 14px; top: 14px; }
 .dcar-p { position: absolute; z-index: 2; display: none; width: 20px; height: 20px; margin: -10px 0 0 -10px; padding: 0; border-radius: 50%; border: 1.5px solid #fff; background: rgba(20,20,24,.82); color: #fff; font: 700 11px/17px var(--sans); text-align: center; box-shadow: 0 0 0 1px rgba(0,0,0,.5); cursor: pointer; }
 .dcar-on .dcar-p { display: block; }
 .dcar-p.on { background: #fff; color: #16161a; }

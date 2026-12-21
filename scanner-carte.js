@@ -170,6 +170,14 @@
     let res; try { res = R().chargerAuto ? await R().chargerAuto(file) : { ok: false, err: true }; } catch (er) { res = { ok: false, err: true }; }
     // Dos d'Europe (18/12/2026) : le cadre se pose sur le bord bleu du dos, même dans une sleeve (image du dos, redresse.js parDos)
     if (!res.err && f === 'verso' && R().parDos) { let o = false; try { o = await R().parDos(); } catch (er) { o = false; } if (o) res = { ok: true }; }
+    // 21/12/2026 (Jérémie : « Dos non reconnu » sur un dos tout à fait normal) : sa photo est haute et la carte petite (un tiers
+    // de la hauteur), sous la plus petite taille que dos.js cherche dans la photo entière. Une fois le contour trouvé, on
+    // regarde la carte seule, remise droite : là elle remplit l'image.
+    if (!res.err && f === 'verso' && !SC.dosLu && !sansDos && window.CallItDos && R().contour && R().warp) {
+      try { const c = R().contour('verso') || (R().cadre && { q: R().cadre() }), src = (c && c.src) || URL.createObjectURL(file);
+        if (c && c.q) { const im = await charge(src), w = await charge(R().warp(im, c.q, 0, 400)); if (CallItDos.estDos(w)) SC.dosLu = true; }
+        if (!(c && c.src)) URL.revokeObjectURL(src); } catch (er) { /* on garde ce que la photo entière a dit */ }
+    }
     SC.busy = '';
     if (res.err) { SC.gel = 0; render(); return; }
     SC.files[f] = file; (SC.dos = SC.dos || {})[f] = !!SC.dosLu; if (f === 'verso') SC.douteVerso = !SC.dosLu && !sansDos && GAME === 'pkm' && !!window.CallItDos; if (window.CallItEtape) CallItEtape('parcours/2-photo-' + f);
