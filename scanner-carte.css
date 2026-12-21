@@ -140,3 +140,6 @@
   .scn-faces > .scn-carte .scn-ajout { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 0; }
   .scn-faces > .scn-swap { display: none; } /* la carte est au milieu ; « C'est le recto » reste sous le verso */
 }
+
+/* « Ajouter le verso » sur Ton centrage : la photo se met en place */
+.scn-pose { display: inline-block; width: 14px; height: 14px; border-width: 2px; vertical-align: -2px; }

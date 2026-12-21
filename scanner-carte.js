@@ -119,7 +119,24 @@
     const d = SC.dos || {}; await vider(); render();
     await charger('verso', a, true); SC.dos.verso = !!d.recto; await charger('recto', b, true); SC.dos.recto = !!d.verso; SC.douteVerso = GAME === 'pkm' && !!window.CallItDos && !d.recto; render();
   }
+  // 20/12/2026, Jérémie : « si j'essaie d'ajouter le verso pendant que le scan cherche le recto, ça ne fonctionne pas ». La
+  // photo choisie pendant qu'une autre se met en place attend son tour au lieu d'être perdue.
   async function charger(f, file, sansDos) {
+    if (!file) return;
+    if (SC.busy) { SC.aSuivre = [f, file, sansDos]; suivre(); return; }
+    await charger0(f, file, sansDos); suivre();
+  }
+  async function suivre() {
+    if (SC.suit || !SC.aSuivre) return; SC.suit = true;
+    try {
+      for (let k = 0; k < 3 && SC.aSuivre; k++) {
+        for (let w = 0; w < 400 && SC.busy; w++) await new Promise(r => setTimeout(r, 50));
+        if (SC.busy || route() !== 'scanner') { SC.aSuivre = null; break; }
+        const a = SC.aSuivre; SC.aSuivre = null; await charger0(a[0], a[1], a[2]);
+      }
+    } finally { SC.suit = false; }
+  }
+  async function charger0(f, file, sansDos) {
     if (SC.busy || !file) return;
     // Photo d'un dos posée sur le recto (verso encore vide) : elle va au verso toute seule (17/12/2026, dos.js, sans IA).
     // Sous sa vignette, « C'est le recto » la remet à sa place.
@@ -144,7 +161,7 @@
     // Dos d'Europe (18/12/2026) : le cadre se pose sur le bord bleu du dos, même dans une sleeve (image du dos, redresse.js parDos)
     if (!res.err && f === 'verso' && R().parDos) { let o = false; try { o = await R().parDos(); } catch (er) { o = false; } if (o) res = { ok: true }; }
     SC.busy = '';
-    if (res.err) { render(); return; }
+    if (res.err) { SC.gel = 0; render(); return; }
     SC.files[f] = file; (SC.dos = SC.dos || {})[f] = !!SC.dosLu; if (f === 'verso') SC.douteVerso = !SC.dosLu && !sansDos && GAME === 'pkm' && !!window.CallItDos; if (window.CallItEtape) CallItEtape('parcours/2-photo-' + f);
     // La lecture de la carte part une fois la photo en place : jamais pendant le calage (son render() refermait le calage et
     // la photo du recto était perdue, 30/11/2026). Coins pas trouvés : elle part au retour sur cet écran.
@@ -167,7 +184,7 @@
     // 13/12/2026, Jérémie : « on limite les sorties d'écran » : après « Valider », la carte se remet à plat puis on passe tout
     // de suite aux bordures de cette face, sans repasser par le Scanner (SC.direct, lu au retour du calage dans render)
     SC.direct = f; if (R().vientDeValider) R().vientDeValider();
-    ouvrirCalage();
+    SC.gel = 0; ouvrirCalage();
   }
   // Le calage est l'écran de #/analyse (redresse.js) ; en revenant de lui, render() nous ramène ici
   function ouvrirCalage() { SC.recal = CTR.side; location.hash = '#/analyse' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); }
@@ -379,6 +396,8 @@
     // 18/12/2026 (validé par Jérémie sur vidéo) : « Lancer l'analyse » se souvient de ce qu'on a demandé. Après le calage et
     // les traits des faces photographiées, l'analyse démarre toute seule, sans retoucher « Lancer l'analyse » sur « Ton
     // centrage » (avant : 6 touchers dont deux fois le même bouton). « Mesurer le centrage » garde son parcours.
+    // Traits déjà vérifiés par la personne sur cette photo (CTR.vu) : rien à recaler, on ne les redemande pas (20/12/2026)
+    FACES.forEach(f => { const i = imgOf(f); if (i && CTR.vu && CTR.vu.has(i)) SC.aCaler[f] = false; });
     if (FACES.some(f => SC.aCaler[f] && imgOf(f))) { await mesurer(); SC.suite = 'analyse'; return; }
     FACES.forEach(f => { const i = imgOf(f); if (i) CTR.okd.add(i); });
     SC.ajout = AJOUT; SC.lu = true; if (window.CallItEtape) CallItEtape('parcours/4-lancer-l-analyse');
@@ -498,7 +517,8 @@
   }
   function bloc(f) {
     const img = imgOf(f), busy = SC.busy === f, off = SC.busy ? ' disabled' : '';
-    const choix = `<span class="scn-acts">${tel() ? `<label class="scn-b">${CAM} ${T('Photo')}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${off}></label>` : ''}<label class="scn-b">${IMG} ${T(tel() ? 'Choisir' : 'Choisir une photo')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>`;
+    const offc = SC.busy && SC.busy !== 'recto' && SC.busy !== 'verso' ? ' disabled' : ''; // une photo se met en place : l'autre face peut déjà être choisie (elle attend son tour)
+    const choix = `<span class="scn-acts">${tel() ? `<label class="scn-b">${CAM} ${T('Photo')}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${offc}></label>` : ''}<label class="scn-b">${IMG} ${T(tel() ? 'Choisir' : 'Choisir une photo')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${offc}></label></span>`;
     const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `${vignette(f, img)}${tel() ? `<label class="scn-reprise" aria-label="${esc(T('Reprendre la photo'))}" title="${esc(T('Reprendre la photo'))}">${CAM}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${off}></label>` : ''}<button type="button" class="scn-tourne" data-sc="tourne" data-v="${f}" aria-label="${T('Retourner')}" title="${T('Retourner')}"${off}>↻</button>${SC.aCaler[f] && !(SC.plusTard || {})[f] ? `<span class="scn-acaler">${T('À caler')}</span>` : '<span class="scn-ok" aria-hidden="true">✓</span>'}` : `<span class="scn-vide">${CARTE}${choix}</span>`;
     const fait = img && !busy ? `${f === 'verso' && SC.douteVerso ? `<span class="scn-doute" role="status">${T('Dos non reconnu')}</span>` : ''}${f === 'verso' && SC.dosVu && SC.files.verso === SC.dosVu ? `<button type="button" class="linkbtn scn-dos" data-sc="cestrecto"${off}>${T('C’est le recto')}</button>` : ''}<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recaler')}</button><label class="scn-b soft">${T('Changer')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>` : '';
     return `<div class="scn-face" data-scdrop="${f}"><div class="scn-h"><b>${T(f === 'recto' ? 'Recto' : 'Verso')}</b>${f === 'verso' ? `<span>${T('Facultatif')}</span>` : ''}</div><div class="scn-slot${img && !busy ? ' plein' : ''}">${slot}</div>${fait}</div>`;
@@ -617,14 +637,44 @@
     const i = e.target; if (!SC.recal || !i || !(i.id === 'ctrfile' || i.id === 'ctrfile2') || !i.files || !i.files[0]) return;
     SC.files[SC.recal] = i.files[0]; if (SC.recal === 'recto') SC.lireApres = i.files[0];
   }, true);
+  function choisie(i) {
+    if (!i || !i.files || !i.files.length || route() !== 'scanner') return;
+    if (i.dataset.scface) { const f = i.files[0]; i.value = ''; charger(i.dataset.scface, f); }
+    else if (i.dataset.scdet) { const fs = [...i.files]; i.value = ''; ajouter(fs); }
+  }
+  // 20/12/2026 : la fenêtre « choisir une photo » reste ouverte plusieurs secondes ; si l'écran se redessine pendant ce temps
+  // (la carte du recto vient d'être lue), le bouton touché n'est plus dans la page et son choix était perdu sans un mot
+  // (Jérémie : « j'essaie d'ajouter le verso pendant que le scan cherche le recto, ça ne fonctionne pas »). On l'écoute lui-même.
+  document.addEventListener('click', e => {
+    const i = e.target && e.target.matches && e.target.matches('input[type=file][data-scface], input[type=file][data-scdet]') ? e.target : null;
+    if (!i) return; document.querySelectorAll('body > input[data-scgarde]').forEach(x => { if (x !== i) x.remove(); }); SC.ouvert = { i, t: Date.now() };
+    if (i.scEcoute) return; i.scEcoute = true;
+    i.addEventListener('change', () => { if (!i.isConnected) choisie(i); });
+  }, true);
+  // Et le bouton touché reprend sa place dans l'écran redessiné, tant que sa fenêtre peut être ouverte (3 min)
+  function remet() {
+    const o = SC.ouvert; if (!o) return;
+    if (Date.now() - o.t > 18e4) { SC.ouvert = null; return; }
+    if (o.i.isConnected || route() !== 'scanner') return;
+    const k = o.i.dataset.scface ? 'scface' : 'scdet', cap = o.i.hasAttribute('capture');
+    const n = [...document.querySelectorAll(`input[type=file][data-${k}]`)].find(x => x.dataset[k] === o.i.dataset[k] && x.hasAttribute('capture') === cap);
+    o.i.disabled = false;
+    // Pas de bouton équivalent dans l'écran du moment : il attend, caché, hors de l'écran (son choix arrive quand même)
+    if (n) n.replaceWith(o.i); else { o.i.classList.add('sr'); o.i.dataset.scgarde = '1'; document.body.appendChild(o.i); }
+  }
+  try { new MutationObserver(remet).observe(document.getElementById('app') || document.body, { childList: true, subtree: true }); } catch (er) { /* vieux navigateur : remet() après chaque rendu suffit */ }
   document.addEventListener('change', e => {
     const i = e.target;
     if (i && i.dataset && i.dataset.scajout && route() === 'scanner') { AJOUT = i.checked; try { localStorage.setItem('callit.scanAjout', AJOUT ? '1' : '0'); } catch (er) { /* stockage indisponible */ } return; }
     // « Mesure aussi le verso » au bout des bordures du recto : la photo du verso se prend là, sans revenir au Scanner
-    if (i && i.dataset && i.dataset.scverso && i.files && i.files[0] && route() === 'centrage') { const f = i.files[0]; i.value = ''; charger('verso', f); return; }
-    if (!i || !i.files || !i.files.length || route() !== 'scanner') return;
-    if (i.dataset.scface) { const f = i.files[0]; i.value = ''; charger(i.dataset.scface, f); }
-    else if (i.dataset.scdet) { const fs = [...i.files]; i.value = ''; ajouter(fs); }
+    if (i && i.dataset && i.dataset.scverso && i.files && i.files[0] && route() === 'centrage') {
+      // « Ton centrage » reste à l'écran pendant que la photo se met en place (20/12/2026 : sinon un écran vide « Prendre une
+      // photo » puis les traits passaient une demi-seconde avant le calage) ; le bouton montre que ça travaille
+      const f = i.files[0], l = i.closest('label'); i.value = '';
+      if (l && !l.querySelector('.lum-spin')) { l.setAttribute('aria-busy', 'true'); l.insertAdjacentHTML('afterbegin', '<span class="lum-spin scn-pose" aria-hidden="true"></span> '); }
+      SC.gel = Date.now(); charger('verso', f).finally(() => { if (SC.gel) { SC.gel = 0; render(); } }); return;
+    }
+    choisie(i);
   });
 
   // Ordinateur : une photo glissée sur l'écran (30/11/2026 : Jérémie n'arrivait pas à mettre le recto, l'ancienne fenêtre
@@ -647,8 +697,11 @@
   });
 
   /* ---------- Branchement dans l'appli ---------- */
-  const baseRender = render;
-  render = function (keepFocus) {
+  const baseRender0 = render, baseRender = function (keepFocus) { baseRender0(keepFocus); remet(); };
+  let rendu = null;
+  render = function (keepFocus) { rendu(keepFocus); remet(); };
+  rendu = function (keepFocus) {
+    if (SC.gel && Date.now() - SC.gel < 15000 && route() === 'centrage' && document.querySelector('[data-scverso]')) return; // voir data-scverso
     // #/analyse devient #/centrage au premier rendu (app.js) : « Analyser la carte » = #/centrage en mode analyser
     const r = route(), ana = r === 'analyse' || r === 'analysis' || (r === 'centrage' && CTR.mode === 'analyser');
     if (CTR.scan && !['scanner', 'centrage', 'analyse', 'analysis', 'ma-carte', 'reglages'].includes(r)) { CTR.scan = false; SC.suite = ''; }
