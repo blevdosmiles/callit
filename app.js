@@ -1599,10 +1599,10 @@ function ctrDetect(img, hint, type = CTR.type) {
   };
   // Bordure holo / dorée : les paillettes brouillent la couleur de la bordure. On prend le changement de couleur
   // le plus franc (moyenné sur toute la bande) entre 2,5 % et 15 % : c'est le cadre de l'illustration et du texte.
-  const holo = (P, o, dir, span, part = 0.6) => {
+  const holo = (P, o, dir, span, part = 0.6, lo = 0.03, hi = 0.15) => {
     const avg = (a, b) => { let r = 0, g2 = 0, bb = 0, k = 0; for (let i = Math.min(a, b); i <= Math.max(a, b); i++) { r += P[i * 3]; g2 += P[i * 3 + 1]; bb += P[i * 3 + 2]; k++; } return [r / k, g2 / k, bb / k]; };
     const w = Math.max(2, Math.round(span * 0.006)), V = [];
-    for (let i = o + dir * Math.round(span * 0.03); Math.abs(i - o) < span * 0.15; i += dir) { const a = avg(i - dir * w, i - dir), b = avg(i, i + dir * (w - 1)); V.push([i, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])]); }
+    for (let i = o + dir * Math.round(span * lo); Math.abs(i - o) < span * hi; i += dir) { const a = avg(i - dir * w, i - dir), b = avg(i, i + dir * (w - 1)); V.push([i, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])]); }
     if (!V.length) return null; const mx = Math.max(...V.map(v => v[1]));
     // le premier saut franc en partant du bord (le cadre peut commencer par une barre de nom moins contrastée)
     for (let k = 0; k < V.length; k++) if (V[k][1] >= mx * part) { while (k + 1 < V.length && V[k + 1][1] > V[k][1]) k++; return V[k][0]; }
@@ -1671,13 +1671,20 @@ function ctrDetect(img, hint, type = CTR.type) {
   // et on garde la position du milieu (médiane) : une bande trompée par le dessin ne tire plus le trait.
   const bandes = (n, m, idx) => [0.2, 0.3, 0.4, 0.5, 0.6, 0.7].map(a => { const P = new Float32Array(n * 3); for (let i = 0; i < n; i++) { let r = 0, gg = 0, bb = 0, k = 0; for (let j = Math.round(m * a); j < m * (a + 0.1); j++) { const o = idx(i, j) * 4; r += d[o]; gg += d[o + 1]; bb += d[o + 2]; k++; } P[i * 3] = r / k; P[i * 3 + 1] = gg / k; P[i * 3 + 2] = bb / k; } return P; });
   const med = l => { l = l.filter(v => v != null).sort((a, b) => a - b); return l.length >= 3 ? l[l.length >> 1] : null; };
-  const pair = (p, P, n, o, B) => {
+  // e-Card : on sait où finit la bordure dorée (gauche ≈ 11 % de la largeur, droite ≈ 3,5 %, haut ≈ 2 à 4 % de la hauteur,
+  // bas ≈ 6,5 %, mesurés sur les images officielles). Sans cette fenêtre, le saut le plus franc était le bas de la barre du nom
+  // (holo pâle, moins contrasté que le dessin) ou la barre Faiblesse : trait du haut sous le nom (Lugia 30 ans, 21/12/2026).
+  const EC = { x: [[0.065, 0.165], [0.015, 0.09]], y: [[0.015, 0.09], [0.03, 0.115]] };
+  const pair = (p, P, n, o, B, ec) => {
     const [o1, o2] = o, span = o2 - o1;
+    if (ec) { const e1 = holo(P, o1, 1, span, 0.6, ec[0][0], ec[0][1]), e2 = holo(P, o2 - 1, -1, span, 0.6, ec[1][0], ec[1][1]);
+      if (e1 != null && e2 != null) return [o1, e1, e2 + 1, o2].map(v => v / n * 100); }
     const i1 = (B ? med(B.map(Q => holo(Q, o1, 1, span, 0.4))) ?? holo(P, o1, 1, span) : nette ? holo(P, o1, 1, span) : inner(P, o1, 1, span)) ?? first(p, o1 + span * 0.02, o1 + span * 0.14, 1);
     const i2 = (B ? med(B.map(Q => holo(Q, o2 - 1, -1, span, 0.4))) ?? holo(P, o2 - 1, -1, span) : nette ? holo(P, o2 - 1, -1, span) : inner(P, o2 - 1, -1, span)) ?? first(p, o2 - span * 0.14, o2 - span * 0.02, -1);
     return [o1, i1, i2 + 1, o2].map(v => v / n * 100);
   };
-  return [...pair(col, colC, W, ox, dos && bandes(W, H, (x, y) => y * W + x)), ...pair(row, rowC, H, oy, dos && bandes(H, W, (y, x) => y * W + x))];
+  const ec = type === 'ecard' && !dos ? EC : null;
+  return [...pair(col, colC, W, ox, dos && bandes(W, H, (x, y) => y * W + x), ec && ec.x), ...pair(row, rowC, H, oy, dos && bandes(H, W, (y, x) => y * W + x), ec && ec.y)];
 }
 // Parts gauche et haut (en %) d'une mesure
 const ctrShares = L => { const l = L[1] - L[0], r = L[3] - L[2], t = L[5] - L[4], b = L[7] - L[6]; return l > 0 && r > 0 && t > 0 && b > 0 ? [l / (l + r) * 100, t / (t + b) * 100] : null; };
@@ -2895,6 +2902,7 @@ function ctrShare() {
     <div class="stack" style="gap:6px"><b style="font-size:var(--t-m)">${tr('Langue de l’image')}</b><div class="chips" data-noi18n>${SHARE_LANGS.map(l => `<button type="button" class="chip${l === lang ? ' on' : ''}" data-sl="${l}" aria-pressed="${l === lang}" aria-label="${UI_LANGS[l]}">${l.toUpperCase()}</button>`).join('')}</div></div>
     <div class="ctr-share-prev">${url ? `<img src="${url}" alt="">` : `<div class="small">${tr('Préparation de l’image…')}</div>`}</div>
     <div class="small">${tr('Une seule image avec le recto, le verso et le verdict : elle passe dans un commentaire Facebook.')}${link ? ' ' + F(seul ? (link.garde ? 'Le lien {0} montre la mesure du centrage. Il est gardé dans ton compte, dans « Mes analyses ».' : 'Le lien {0} montre la mesure du centrage pendant 7 jours, puis s’efface.') : (link.garde ? 'Le lien {0} montre l’analyse complète. Il est gardé dans ton compte, dans « Mes analyses ».' : 'Le lien {0} montre l’analyse complète pendant 7 jours, puis s’efface.'), `<b data-noi18n>${esc(link.url.replace('https://', ''))}</b>`) : ''}</div>
+    ${link ? `<div class="ctr-pub ctr-lien-copie"><b data-noi18n>${esc(link.url.replace('https://', ''))}</b><button class="btn small" type="button" data-sl="copier">${F('Copier')}</button></div>` : ''}
     <label class="ctr-pub"><span><b>${F('Demander l’avis des visiteurs')}</b><span class="small">${F('Ils pointent les défauts et votent.')}</span></span><input type="checkbox" class="sw" data-sl="pub"${S.avisPub !== false ? ' checked' : ''}></label>
     ${me || S.avisPub === false ? '' : `<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn small" type="button" data-sl="compte" data-cm="creer">${F('Créer mon compte gratuit')}</button><button class="linkbtn small" type="button" data-sl="compte" data-cm="connecter">${F('Me connecter')}</button><span class="small">${F('Pour suivre les avis.')}</span></div>`}
     <div class="btns"><button class="btn" value="cancel">${tr('Fermer')}</button>${window.CallItSalles ? `<button class="btn" type="button" data-sl="salles">${tr('Soumettre aux Graders')}</button>` : ''}${link ? `<button class="btn" type="button" data-sl="lien">${tr('Partager le lien')}</button>` : ''}<button class="btn primary" type="button" data-sl="go"${blob ? '' : ' disabled'}>${icon('share', 16)} ${tr('Partager l’image')}</button></div></form>`;
@@ -2919,6 +2927,8 @@ function ctrShare() {
     // Le lien seul (beaucoup d'applis gardent l'image et jettent le texte quand on partage les deux) : menu de partage, sinon copié
     // Le même lien que sur l'image : le code d'invitation du membre est rangé avec l'analyse (ctrLink), plus dans l'adresse
     const lienP = link && link.url;
+    // 21/12/2026 (Jérémie : « on peut pas avoir le lien déjà écrit et juste le copier avec la petite touche à côté ? »)
+    if (b.dataset.sl === 'copier') { if (!link) return; try { await navigator.clipboard.writeText(lienP); toast(tr('Lien copié')); if (window.CallItEtape) CallItEtape('partage/analyse/lien-copie'); } catch (er) { prompt('', lienP); } return; }
     if (b.dataset.sl === 'lien') { if (!link) return; try { if (navigator.share) { window.__ciPartage = 'lien'; await navigator.share({ url: lienP }); return; } } catch (er) { if (er && er.name === 'AbortError') return; }
       try { await navigator.clipboard.writeText(lienP); toast(tr('Lien copié')); if (window.CallItEtape) CallItEtape('partage/analyse/lien-copie'); } catch (er) { prompt('', lienP); } return; }
     if (b.dataset.sl !== 'go') { if (b.dataset.sl !== lang) { lang = b.dataset.sl; S.shareLang = lang; saveS(); make(); } return; }
@@ -2982,7 +2992,8 @@ async function ctrShareImage(lang, rr, rv, link) {
   const ico = await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = 'icons/icon-192.png'; });
   if (ico) { g.save(); g.beginPath(); g.roundRect(P, 51, 44, 44, 10); g.clip(); g.drawImage(ico, P, 51, 44, 44); g.restore(); }
   g.font = `700 40px ${serif}`; g.textAlign = 'left'; g.fillStyle = ink; const lx = P + (ico ? 54 : 0); g.fillText('Call', lx, 88); g.fillStyle = green; g.fillText('It!', lx + g.measureText('Call').width, 88);
-  const l1 = link ? T('Analyse complète') : T('Analyse ta carte'), l2 = link ? link.url.replace('https://', '') : 'callitcards.com';
+  // Centrage seul (aucune face analysée) : le lien n'annonce pas une « Analyse complète » (Jérémie, 21/12/2026)
+  const l1 = link ? T(ctrIaFaces().length ? 'Analyse complète' : 'Détail du centrage') : T('Analyse ta carte'), l2 = link ? link.url.replace('https://', '') : 'callitcards.com';
   g.font = `700 20px ${sans}`; const w1 = g.measureText(l1).width; g.font = `600 21px ${sans}`; const w2 = g.measureText(l2).width;
   const bw = Math.max(w1, w2) + 32, bx = W - P - bw, by = 42;
   g.lineWidth = 2; g.strokeStyle = green; rr2(bx, by, bw, 70, 14); g.stroke();
