@@ -4977,6 +4977,13 @@ function scanTampons(c) {
   if (!tamponIdx) { tamponIdx = new Map(); for (const x of CARDS) if (x.set && TAMPON_SETS.has(x.set.id) && x.i != null) { const k = nk(x); if (!tamponIdx.has(k)) tamponIdx.set(k, []); tamponIdx.get(k).push(x); } }
   return (tamponIdx.get(nk(c)) || []).filter(x => !c.set.date || !x.set.date || x.set.date > c.set.date);
 }
+// La même carte dans l'autre Collection Classique (Dracaufeu : Célébrations 25 ans et 30ᵉ Anniversaire), même région
+function tamponFreres(c) {
+  if (GAME !== 'pkm' || !c || !c.set || !TAMPON_SETS.has(c.set.id) || c.i == null) return [];
+  const nk = x => norm((x.n && x.n.en) || x.nEn || '').replace(/[^a-z0-9]/g, '') + '|' + x.i;
+  if (!tamponIdx) scanTampons({ set: { id: '' }, i: 0, n: { en: '' } });
+  return ((tamponIdx && tamponIdx.get(nk(c))) || []).filter(x => x !== c && x.set.id !== c.set.id && x.set.reg === c.set.reg);
+}
 // Langue de la carte d'après le texte lu : 'ja' (kana), 'en' (beaucoup de mots en lettres latines : textes d'attaque en anglais,
 // français, allemand…), '' si on ne sait pas. Une carte japonaise a aussi un peu de latin (illustrateur, © Nintendo) : d'où le seuil.
 const SCAN_KANA = 30, SCAN_MOTS_OUEST = /\b(weakness|resistance|retreat|faiblesse|retraite|schwache|resistenz|ruckzug|debilidad|resistencia|retirada|debolezza|resistenza|ritirata|fraqueza|recuo|damage|degats|schaden|danni|dano|energy|energie|energia|opponent|adversaire|gegner|avversario|rival|pokemon actif|active pokemon|benched|banc|evolves|evolue|stage|niveau|basic|attack|attaque)\b/g;
@@ -5363,7 +5370,7 @@ async function runScanLecture(file, run) {
     // Pas sûre, réimpression anniversaire en tête (même texte que l'originale) : sans tampon vu, l'originale passe devant (4/12/2026)
     const estTp = c => c && c.set && TAMPON_SETS.has(c.set.id), topTp = GAME === 'pkm' && !m.sure && estTp(m.results[0]) && m.results.some(x => !estTp(x));
     if ((tp.length || topTp) && scanState === run && window.CallItTampon) {
-      let vu = null; try { vu = await CallItTampon.vu(file); } catch (e) { vu = null; }
+      let vu = null; try { vu = await CallItTampon.vu(file); } catch (e) { vu = null; } run.vuTp = vu; run.vuFait = true;
       if (topTp && !(vu && vu.score >= 1)) {
         let o = m.results.filter(x => !estTp(x));
         const pref = !scanRegion(text, ja) && scanRegionPref(), o1 = pref && o[0].set.reg !== pref.reg && o.slice(1, 4).find(c => c.set && c.set.reg === pref.reg && memeCarte(c, o[0]));
@@ -5380,6 +5387,21 @@ async function runScanLecture(file, run) {
       }
       else if (vu && vu.score >= 1) { m = { ...m, results: [...tp, ...m.results.filter(x => !tp.includes(x))].slice(0, 30), sure: tp.length === 1, via: m.via || 'dessin' }; if (tp.length > 1) tpEd = tp.length; }
       else if (m.sure) m = { ...m, results: [...new Set([m.results[0], ...tp, ...m.results])].slice(0, 30) }; // pas de tampon vu : l'originale, la réimpression juste après
+    }
+    /* 25 ou 30 ans ? (21/12/2026, Jérémie : « pq il choisit les 25 alors que c'est écrit 30 dans le pikachu ».) La carte en tête
+       est une réimpression anniversaire qui existe aussi dans l'autre Collection Classique (Dracaufeu) : mêmes dessin, texte et
+       numéro. On lit les chiffres des joues du tampon (tampon.js quelAn). Lus : la bonne passe devant. Pas lisibles (photo trop
+       petite, tampon pas vu) : les deux sont proposées, à choisir, au lieu d'en affirmer une. */
+    if (GAME === 'pkm' && estTp(m.results[0]) && scanState === run && window.CallItTampon && CallItTampon.quelAn) {
+      const top = m.results[0], fr = tamponFreres(top);
+      if (fr.length) {
+        if (!run.vuFait) { try { run.vuTp = await CallItTampon.vu(file); } catch (e) { run.vuTp = null; } run.vuFait = true; }
+        let an = null; try { an = CallItTampon.quelAn(run.vuTp); } catch (e) { an = null; }
+        const de = c => c.set.id === 'cel25cc' ? 25 : 30, bon = an && an.an ? [top, ...fr].find(c => de(c) === an.an) : null;
+        if (bon) { m = { ...m, results: [bon, ...m.results.filter(x => x !== bon)], sure: m.sure || !!tpEd }; tpEd = 0; }
+        else { m = { ...m, results: [top, ...fr, ...m.results.filter(x => x !== top && !fr.includes(x))], sure: false }; tpEd = 1 + fr.length; }
+        run.an = an ? an.an + ' ' + an.s25.toFixed(2) + '/' + an.s30.toFixed(2) : '';
+      }
     }
     /* Langue de l'exemplaire : carte trouvée au dessin seul (texte pas lu) et imprimée en plusieurs langues → on lit le texte
        pour ses attaques (« Destructive Roar » → anglais). Jérémie, 07/12/2026 : « c'est à moi de cliquer c'est débile ». */

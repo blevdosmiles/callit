@@ -138,9 +138,51 @@
       const g = c2.getContext('2d', { willReadFrequently: true }); g.drawImage(w, 0, 0, W, H); return edition1(g.getImageData(0, 0, W, H).data, W, H);
     }
     if (opt && opt.ed1) return null;
-    if (q) res.push(lire(await ld(R.warp(im, q, 0, 600)), 500, 0.025));
+    if (q) { const wq = await ld(R.warp(im, q, 0, 1200)), r0 = lire(wq, 500, 0.025); if (r0) { r0.carte = true; r0.img = wq; } res.push(r0); } // carte : mesuré sur la carte remise droite, gardée pour lire les chiffres
     if (!res[0] || res[0].score < 1) res.push(lire(im, Math.min(900, Math.max(500, im.naturalWidth)), 0.01));
     return res.filter(Boolean).sort((a, b) => b.score - a.score)[0] || null;
   }
-  root.CallItTampon = Object.assign({}, CORE, { vu, ed1: src => vu(src, { ed1: true }) });
+  /* Les deux chiffres des joues, chacun ramené à un dessin de 20 × 20 cases (rouge ou non), cadré sur le chiffre.
+     img : la carte remise droite (ou une image officielle) ; tp : { x, y, d } du tampon, en parts de cette image. */
+  function chiffres(img, tp) {
+    const W0 = img.naturalWidth || img.width, H0 = img.naturalHeight || img.height, d = tp.d * W0, K = 160, w = 2 * K, h = K, N = 20;
+    const c2 = document.createElement('canvas'); c2.width = w; c2.height = h; const g = c2.getContext('2d', { willReadFrequently: true });
+    g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.imageSmoothingQuality = 'high';
+    g.drawImage(img, tp.x * W0 - d, tp.y * H0 - d / 2, 2 * d, d, 0, 0, w, h);
+    const cl = classes(g.getImageData(0, 0, w, h).data, w, h), out = [];
+    for (const cx of [K / 2, K * 1.5]) {
+      // le chiffre : la plus grande tache rouge d'un seul tenant près de la joue attendue (un reflet rouge à côté ne compte pas)
+      const R = K * 0.4, cy = h / 2, seen = new Uint8Array(w * h); let best = null;
+      for (let i0 = 0; i0 < w * h; i0++) {
+        if (cl[i0] !== 2 || seen[i0] || Math.hypot(i0 % w - cx, ((i0 / w) | 0) - cy) > R) continue;
+        const st = [i0], P = []; seen[i0] = 1; let x0 = w, x1 = -1, y0 = h, y1 = -1;
+        while (st.length) { const i = st.pop(), x = i % w, y = (i / w) | 0; P.push(i); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const k = yy * w + xx; if (!seen[k] && cl[k] === 2 && Math.hypot(xx - cx, yy - cy) <= R) { seen[k] = 1; st.push(k); } } }
+        if (!best || P.length > best.P.length) best = { P, x0, x1, y0, y1 };
+      }
+      if (!best || best.P.length < 60 || best.x1 - best.x0 < 8 || best.y1 - best.y0 < 8) return null;
+      const dans = new Uint8Array(w * h); for (const i of best.P) dans[i] = 1;
+      const { x0, x1, y0, y1 } = best, m = new Uint8Array(N * N);
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { // case rouge si plus de la moitié de ses points le sont
+        let r = 0, t = 0; for (let v = 0; v < 3; v++) for (let u = 0; u < 3; u++) { const x = Math.round(x0 + (i + (u + 0.5) / 3) / N * (x1 - x0 + 1) - 0.5), y = Math.round(y0 + (j + (v + 0.5) / 3) / N * (y1 - y0 + 1) - 0.5); t++; if (dans[y * w + x]) r++; }
+        m[j * N + i] = r * 2 > t ? 1 : 0; }
+      out.push(m);
+    }
+    return out;
+  }
+  /* 25 ou 30 ans ? (21/12/2026, Dracaufeu « 30 » de Jérémie lu comme celui des 25 ans.) Le tampon est à la même place et de la
+     même taille sur les deux réimpressions (mesuré : écart 1 %), seuls les chiffres changent. Chaque chiffre de la photo est comparé
+     aux 4 chiffres relevés sur les images officielles (Dracaufeu Célébrations pour « 2 » et « 5 », Dracaufeu 30ᵉ Anniversaire pour
+     « 3 » et « 0 ») : part de cases communes. On ne tranche que si l'écart est net (0,08) ; sinon 0, et l'appli propose les deux.
+     Essais : photo de Jérémie 0,67 / 0,86 ; images officielles floutées et réduites (carte de 1 000, 650, 420 px de large) :
+     25 ans 0,84-0,90 / 0,71-0,73, 30 ans 0,71-0,75 / 0,79-0,91 ; photos trop petites (chiffres en pâté) : 0,78 / 0,79, pas tranché. */
+  const GABARITS = { 0: '0000000111111100000000000011111111110000000001111111111111000000111111111111111000111111111111111110001111111111111111110111111110000111111101111111100001111111011111110000001111111111111000000011111111111110000000111111111111100000001111111111111000000111111111111111000011111110011111111111111111100111111111111111110000111111111111111000001111111111111100000000111111111100000000000111111110000000', 2: '0000001111111000000000001111111111100000000111111111111110000011111111111111110001111111111111111100011111111111111111101111111111111111111011111111001111111110111111110001111111001111111000111111110001111100011111111000000000001111111100000000111111111110001100011111111111101111000111111111111111110001111111111111111100011111111111111110000011111111111111000000000111111111100000000000111111100000', 3: '0000001111111100000000011111111111110000001111111111111110001111111111111111100011111111111111111000111111100000111110001111100000011111000001100000011111110000000001111111111110000000111111111111110000000111111001111110000000111000001111110000000000000011111100111000000011111111001111111111111111110011111111111111111000111111111111111100000111111111111111000000111111111111000000000011111111000000', 5: '0000000111111111100000001111111111111110000111111111111111110001111111111111111100011111111111111111000111111110111111110001111111000011111000111111110000000000001111111111111110000111111111111111111011111111111111111110011111111001111111101000111000011111111111110000011111111110111111111111111111000111111111111111110001111111111111111000000111111111111100000001111111111100000000000111111110000000' };
+  function quelAn(tp) {
+    if (!tp || !tp.carte || !tp.img || !(tp.score >= 1)) return null;
+    let m = null; try { m = chiffres(tp.img, tp); } catch (e) { m = null; } if (!m) return null;
+    const pareil = (a, g) => { let i = 0, u = 0; for (let k = 0; k < a.length; k++) { const b = g.charCodeAt(k) === 49; if (a[k] && b) i++; if (a[k] || b) u++; } return u ? i / u : 0; };
+    const s25 = (pareil(m[0], GABARITS[2]) + pareil(m[1], GABARITS[5])) / 2, s30 = (pareil(m[0], GABARITS[3]) + pareil(m[1], GABARITS[0])) / 2;
+    return { an: s25 - s30 >= 0.08 ? 25 : s30 - s25 >= 0.08 ? 30 : 0, s25, s30 };
+  }
+  root.CallItTampon = Object.assign({}, CORE, { vu, chiffres, quelAn, ed1: src => vu(src, { ed1: true }) });
 })(typeof window !== 'undefined' ? window : globalThis);
