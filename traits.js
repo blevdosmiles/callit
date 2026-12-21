@@ -118,7 +118,7 @@
       if (!p || pk.score < p.score) { P = Pk; p = pk; box = b; }
     }
     // Recalage au bout de sa course : la photo ne se superpose pas à l'officielle (autre carte, carte mal redressée) → rien
-    if (p.some(v => Math.abs(v) > 60)) return { traits: [], planche: null, recalage: p, rate: true };
+    if (p.some(v => Math.abs(v) > 60)) return { traits: [], planche: null, recalage: p, box, rate: true };
     // L'image officielle n'a pas de fond (coins arrondis vides) et ses bords ne tombent jamais pile sur ceux de la photo : on
     // recopie le fond de la photo autour de la carte officielle (idée de Jérémie, 13/12/2026). Ainsi le bord et les coins
     // arrondis se comparent aussi, et les plis d'un coin corné peuvent être trouvés.
@@ -185,7 +185,7 @@
     }
     out.sort((a, b) => b.L - a.L);
     const traits = out.slice(0, 8).map((t, i) => ({ n: i + 1, x: +(100 * t.x / W).toFixed(1), y: +(100 * t.y / H).toFixed(1), l: +(100 * t.L / W).toFixed(1), ond: +t.ond.toFixed(1), ep: +t.ep.toFixed(2), bord: +(100 * t.bord / W).toFixed(1), px: t }));
-    if (!traits.length) return { traits: [], planche: null, recalage: p, net: +net.toFixed(2) };
+    if (!traits.length) return { traits: [], planche: null, recalage: p, box, net: +net.toFixed(2) };
     // Planche : 2 paires par rangée, photo recalée à gauche, officielle à droite, numérotées
     const T = 260, pc = document.createElement('canvas'), rows = Math.ceil(traits.length / 2);
     pc.width = 1120; pc.height = rows * 310; const g = pc.getContext('2d');
@@ -202,7 +202,7 @@
       g.drawImage(pr, x0, y0, x1 - x0, y1 - y0, ox, oy + 40, T, T); g.drawImage(O.c, x0, y0, x1 - x0, y1 - y0, ox + 280, oy + 40, T, T);
       delete t.px;
     });
-    return { traits, planche: pc.toDataURL('image/jpeg', 0.88), recalage: p, net: +net.toFixed(2) };
+    return { traits, planche: pc.toDataURL('image/jpeg', 0.88), recalage: p, box, net: +net.toFixed(2) };
   }
 
   const QUESTION = `Chaque paire montre une même zone d'une carte à collectionner : à gauche la photo de la carte de la personne, à droite l'image officielle de la carte (scan plus flou, parfois d'une autre impression : l'holo peut être différent et le texte un peu décalé). Un programme a repéré dans chaque zone un trait qui ne serait pas sur l'image officielle.

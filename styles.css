@@ -1934,6 +1934,10 @@ html.premiere #app > .loading .sub { display: none; }
 .au-pill { display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: #b45309; background: color-mix(in srgb, #d97706 14%, transparent); white-space: nowrap; vertical-align: 1px; }
 :root[data-theme="dark"] .au-pill { color: #f5a524; }
 .au-sig { padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, #d97706 10%, transparent); font-size: 14px; display: flex; flex-direction: column; gap: 2px; }
+.au-syms { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; }
+.au-sym { display: flex; gap: 4px; }
+.au-sym img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; }
+.au-leg { margin-top: 4px; color: var(--muted); }
 .au-l { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .au-l li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .au-l li:first-child { border-top: 0; padding-top: 0; }
