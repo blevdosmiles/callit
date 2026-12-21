@@ -1,20 +1,16 @@
-/* CallIt! · Symboles d'énergie comparés à l'image officielle (21/12/2026, demande de Jérémie après le Latias ☆ 105/107 d'un
-   groupe Facebook : « on pourrait regarder ces détails lors des analyses à chaque fois aussi ? »). Change sa décision du 27/11
-   (pas de comparaison IA avec l'officielle, de peur qu'une photo mal prise mette toujours des doutes) : d'où les garde-fous.
-   1. Sur l'appareil, sans IA : les ronds des symboles du bas de l'image officielle (faiblesse, résistance, retraite) sont
-      repérés, puis chaque rond est cherché au même endroit sur la face redressée et recalée par traits.js. Une case par symbole :
-      rangée du haut la photo, rangée du bas l'officielle, à la même échelle.
-   2. L'IA MESURE (deux lectures) la taille du dessin dans son rond, case par case. Lui demander « pareil ou pas ? » ne marche pas :
-      sur le Latias, elle répondait « pareil » deux fois sur deux.
-   3. Règle fixe : « À vérifier » si les deux lectures trouvent le même symbole 8 points (en % du rond) plus petit ou plus grand.
-   Essai du 21/12 (project-files/essais-ia/symboles-officielle) : Latias du post 10 points d'écart (faiblesse, œil) 2 fois sur 2 ;
-   4 photos de Dracaufeu authentiques (17 symboles), 3 points au plus. Le décalage du dessin dans le rond ne départageait pas.
-   Rien n'est comparé sur une photo trop petite (rond de moins de 10 px) ou mal recalée. Ne change jamais la note. Jamais « fausse ». */
+/* CallIt! · Symboles d'énergie mis à côté de ceux de l'image officielle (21/12/2026, demande de Jérémie après le Latias ☆ 105/107
+   d'un groupe Facebook : « on pourrait regarder ces détails lors des analyses à chaque fois aussi ? »).
+   Pendant l'Analyse complète du recto, sur l'appareil et sans IA : les ronds des symboles du bas de l'image officielle
+   (faiblesse, résistance, retraite) sont repérés, puis chaque rond est cherché au même endroit sur la face redressée et recalée
+   par traits.js. « Vérifier l'authenticité » montre chaque paire, photo à gauche, officielle à droite : la personne juge à l'œil.
+   Pas de verdict (son choix du 21/12) : l'IA qui mesurait la taille de chaque dessin ne séparait pas le Latias des cartes
+   authentiques (Latias 6 à 9 points d'écart, Dracaufeu authentique jusqu'à 8 ; essais dans project-files/essais-ia/symboles-officielle).
+   Rien n'est montré sur une photo trop petite (rond de moins de 10 px), mal recalée, ou si le symbole ne ressemble pas assez à
+   l'officiel (autre version de la carte). Les vignettes restent en mémoire le temps de la visite (jamais enregistrées). */
 (() => {
   const W = 1000, H = Math.round(W * 88 / 63);
-  const ECART = 8;      // points (taille du dessin en % du diamètre du rond) pour « À vérifier », trouvés par les deux lectures
   const RMIN_PHOTO = 10; // rayon du rond sur la photo d'origine, en px, en dessous : photo trop petite pour comparer
-  const T = 180;         // côté d'une case de la planche envoyée à l'IA
+  const T = 180;         // côté d'une case agrandie
 
   function rgba(src, box) { // la carte à W × H ; box : [x, y, w, h] en px de src, null = image entière
     const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -120,9 +116,10 @@
     const h = 1.7 * r; g.drawImage(t, cx - h, cy - h, 2 * h, 2 * h, 0, 0, side, side); return c;
   }
 
-  /* Planche des symboles. photo : image de la face ; tc : réponse de CallItTraits.chercher (box et recalage) ; off : officielle
-     chargée (CORS permis). Renvoie null (rien à comparer) ou { planche (dataURL), n, paires: [{ photo, off }] (petites vignettes) }. */
-  async function planche(photo, tc, off) {
+  /* Paires de symboles. photo : image de la face ; tc : réponse de CallItTraits.chercher (box et recalage) ; off : officielle
+     chargée (CORS permis). Renvoie null (rien à montrer), { petite: true }, ou { paires: [{ photo, off, x, y }] } (vignettes
+     JPEG de T px, x et y en % de la carte). */
+  async function paires(photo, tc, off) {
     if (!tc || tc.rate || !tc.box || !Array.isArray(tc.recalage)) return null;
     const pause = () => new Promise(r => setTimeout(r, 0));
     const Oi = rgba(off, null), O = gris(Oi); await pause();
@@ -133,29 +130,11 @@
     const gardes = [];
     for (const c of cs) { const b = placer(P, O, c); if (b.ncc >= 0.6) gardes.push({ c, b }); await pause(); }
     if (!gardes.length) return null;
-    const n = gardes.length, gap = 8, lw = n * T + (n - 1) * gap, can = document.createElement('canvas');
-    can.width = lw; can.height = 2 * T + 14; const g = can.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, can.width, can.height);
-    const paires = gardes.map(({ c, b }, i) => {
-      const a = decoupe(Pi, c.x + b.dx, c.y + b.dy, c.r, T), o = decoupe(Oi, c.x, c.y, c.r, T);
-      g.drawImage(a, i * (T + gap), 0); g.drawImage(o, i * (T + gap), T + 14);
-      const v = s => { const k = document.createElement('canvas'); k.width = k.height = 96; k.getContext('2d').drawImage(s, 0, 0, 96, 96); return k.toDataURL('image/jpeg', 0.8); };
-      return { photo: v(a), off: v(o), x: +(c.x / W * 100).toFixed(1), y: +(c.y / H * 100).toFixed(1) };
-    });
-    return { planche: can.toDataURL('image/jpeg', 0.9), n, paires };
+    return { paires: gardes.map(({ c, b }) => ({
+      photo: decoupe(Pi, c.x + b.dx, c.y + b.dy, c.r, T).toDataURL('image/jpeg', 0.85), off: decoupe(Oi, c.x, c.y, c.r, T).toDataURL('image/jpeg', 0.85),
+      x: +(c.x / W * 100).toFixed(1), y: +(c.y / H * 100).toFixed(1) })) };
   }
 
-  const QUESTION = `Cette image n'est pas la carte entière. Rangée du haut : les symboles d'énergie du bas d'une carte PHOTOGRAPHIÉE, recadrés à la même échelle. Rangée du bas : les mêmes symboles sur l'image OFFICIELLE, dans le même ordre. Pour CHAQUE case des deux rangées, mesure : "taille" = largeur du dessin noir (étoile, œil, poing, goutte…) en % du diamètre du rond qui l'entoure ; "dx" et "dy" = décalage du centre du dessin par rapport au centre du rond, en % du diamètre (dx positif = vers la droite, dy positif = vers le bas). Mesure vraiment, case par case, sans supposer que les deux rangées sont pareilles. Réponds uniquement avec un objet JSON : {"haut":[{"taille":0,"dx":0,"dy":0}],"bas":[{"taille":0,"dx":0,"dy":0}]}`;
-  const SCHEMA = (() => { const m = { type: 'object', properties: { taille: { type: 'number' }, dx: { type: 'number' }, dy: { type: 'number' } }, required: ['taille', 'dx', 'dy'], additionalProperties: false };
-    return { type: 'object', properties: { haut: { type: 'array', items: m }, bas: { type: 'array', items: m } }, required: ['haut', 'bas'], additionalProperties: false }; })();
-
-  /* Règle fixe sur les lectures : écart de taille (photo moins officielle) de chaque symbole dans chaque lecture ; un symbole est
-     « à vérifier » si TOUTES les lectures (au moins 2) le trouvent à ECART points ou plus, dans le même sens. */
-  function verdict(lectures, n) {
-    const ok = (lectures || []).filter(l => l && Array.isArray(l.haut) && Array.isArray(l.bas) && l.haut.length === n && l.bas.length === n);
-    if (ok.length < 2) return null;
-    const ecarts = Array.from({ length: n }, (_, i) => ok.map(l => Math.round(+l.haut[i].taille - +l.bas[i].taille)));
-    const hors = ecarts.map(e => e.every(v => isFinite(v) && v >= ECART) ? 1 : e.every(v => isFinite(v) && v <= -ECART) ? -1 : 0);
-    return { ecarts, hors, alerte: hors.some(Boolean) };
-  }
-  window.CallItSymboles = { planche, verdict, ronds, QUESTION, SCHEMA, ECART, RMIN_PHOTO };
+  const vus = new Map(); // photo de la face → paires, le temps de la visite
+  window.CallItSymboles = { paires, ronds, vus, RMIN_PHOTO };
 })();

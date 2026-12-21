@@ -1835,19 +1835,14 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
       return t;
     } catch (e) { return null; } // comparaison impossible (image officielle refusée, CORS…) : la lecture reste celle de l'IA
   }
-  /* Symboles d'énergie comparés à l'officielle (symboles.js, 21/12/2026) : la planche photo | officielle, deux lectures qui
-     mesurent la taille de chaque dessin dans son rond, puis la règle fixe de symboles.js. Ne touche jamais à la note.
-     Renvoie null (rien de comparé), { petite: 1 } (photo trop petite) ou { n, ecarts, hors, paires? } (paires des seuls symboles à vérifier). */
-  async function symbolesLire(im, tc) {
+  /* Symboles d'énergie mis à côté de l'officielle (symboles.js, 21/12/2026) : sur l'appareil, sans IA, sans toucher à la note.
+     Les vignettes vont dans CallItSymboles.vus (le temps de la visite), pas dans la réponse gardée de l'analyse. */
+  async function symbolesLire(url, im, tc) {
     try {
-      if (!window.CallItSymboles || !tc || !tc.off) return null;
-      const pl = await CallItSymboles.planche(im, tc, tc.off); if (!pl) return null; if (pl.petite) return { petite: 1 };
-      const lu = await Promise.allSettled([0, 1].map(() => askClaude(iaAuth(), CallItSymboles.QUESTION, 512, pl.planche, [], CallItSymboles.SCHEMA)));
-      const v = CallItSymboles.verdict(lu.filter(x => x.status === 'fulfilled').map(x => x.value), pl.n); if (!v) return null;
-      const r = { n: pl.n, ecarts: v.ecarts, hors: v.hors };
-      if (v.alerte) r.paires = pl.paires.map((p, i) => v.hors[i] ? { ...p, sens: v.hors[i] } : null).filter(Boolean);
-      return r;
-    } catch (e) { return null; }
+      if (!window.CallItSymboles || !tc || !tc.off) return;
+      const r = await CallItSymboles.paires(im, tc, tc.off);
+      if (r && r.paires) CallItSymboles.vus.set(url, r.paires); else CallItSymboles.vus.delete(url);
+    } catch (e) { /* rien à montrer */ }
   }
   // 2e partie : l'IA range chaque trait trouvé (pli, rayure, dessin…)
   async function traitsLancer(t) {
@@ -2132,9 +2127,8 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
         // Lecture par zones : sans gros plan pris de près (eux gardent la lecture habituelle) ; les photos « sous la lumière » y passent aussi
         const parZones = zonesMode() && !gros.length;
         const tp = tcP.then(tc => traitsTries() && !parZones && tc && !(CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) ? traitsLancer(tc) : null);
-        // Symboles du bas comparés à l'officielle (recto seulement) : lancés après le tri des traits, qui garde ainsi sa place
-        // dans les appels payés d'avance de l'analyse (ticket)
-        const symP = side === 'recto' && o && o.ref ? tp.then(() => tcP).then(tc => tc && !tc.rate && !(CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) ? symbolesLire(im, tc) : null).catch(() => null) : Promise.resolve(null);
+        // Symboles du bas mis à côté de l'officielle (recto seulement), pendant la lecture
+        const symP = side === 'recto' && o && o.ref ? tcP.then(tc => tc && !tc.rate ? symbolesLire(url, im, tc) : null).catch(() => null) : Promise.resolve(null);
         // La même demande, lue une ou plusieurs fois en même temps (nLectures), puis réunie par une règle fixe (fusion)
         const consigne = modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (G.n ? '\n' + BORDS_GROS(G.n) : '') + (o && o.carte ? '\n' + o.carte : '') + avant;
         // Précis et Expert, sans photo en plus : lecture par zones (une seule demande, codes fermés). Sinon, ou si sa réponse
@@ -2152,8 +2146,8 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
         const tc = await tcP;
         if (tc && CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) return { err: COUPEE_TXT[(typeof UI === 'string' && COUPEE_TXT[UI]) ? UI : 'fr'] };
         const tr2 = traitsAppliquer(j, L, await tp);
-        const sym = await symP;
-        const r = { j: psaPlafond(grosPhoto(j, f.box), side), lum: lum.length / 2, gros: G.n, carte: o && o.carte ? 1 : 0, ...(tr2 ? { traits: tr2 } : {}), ...(sym ? { symboles: sym } : {}) };
+        await symP;
+        const r = { j: psaPlafond(grosPhoto(j, f.box), side), lum: lum.length / 2, gros: G.n, carte: o && o.carte ? 1 : 0, ...(tr2 ? { traits: tr2 } : {}) };
         if (!plus) await garderLu(url, side, L, r, o && o.carte);
         return r;
       } catch (e) { return { err: iaError(e) }; }

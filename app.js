@@ -1397,9 +1397,9 @@ const AUTH_TIPS = {
 };
 /* Authenticité dans l'Analyse (17/12/2026, demande de Jérémie, maquette v2 validée) : une ligne « Vérifier l'authenticité »
    parmi les actions sous « Partager », qui ouvre 3 contrôles courts choisis pour la carte. La pastille « À vérifier » ne vient
-   que d'un fait sûr : le dos reconnu par dos.js ne va pas avec la carte, ou (depuis le 21/12, à sa demande, ce qui change
-   son refus du 27/11) les symboles du bas mesurés deux fois nettement plus petits ou plus grands que sur l'officielle
-   (ctrAuthSym, symboles.js). Ne change jamais la note. Jamais « fausse ». */
+   que d'un fait sûr : le dos reconnu par dos.js ne va pas avec la carte. Depuis le 21/12 (sa demande, qui change son refus du
+   27/11), la fenêtre montre aussi les symboles du bas à côté de ceux de l'officielle, sans verdict (ctrAuthSym, symboles.js).
+   Ne change jamais la note. Jamais « fausse ». */
 const AUTH_COURT = {
   common: [['La lumière', 'Lampe du téléphone derrière la carte : peu de lumière, régulière.'], ['La loupe', 'Petits points nets en rosace, texte bien net.']],
   pkm: [['La tranche', 'Une fine couche sombre au milieu de l’épaisseur.'], ['Le dos', 'Bleu nuancé, Poké Ball nette, pas violet.']],
@@ -1438,25 +1438,19 @@ function ctrAuthSignal() {
   if (k === 'en' && c.set.reg === 'ja' && lang === 'ja' && (c.set.date || '0') >= '2002') return { t: 'Dos international sur une carte japonaise', d: 'Les cartes japonaises récentes ont leur propre dos.' };
   return null;
 }
-/* Symboles d'énergie du recto comparés à l'officielle pendant l'Analyse complète (symboles.js, 21/12/2026, demande de Jérémie) :
-   seulement si les deux lectures trouvent le même symbole nettement plus petit ou plus grand dans son rond. Indice, pas une preuve. */
+/* Symboles d'énergie du recto mis à côté de ceux de l'officielle pendant l'Analyse complète (symboles.js, 21/12/2026, demande de
+   Jérémie) : pas de verdict, la personne compare à l'œil (son choix du 21/12, aucune mesure ne séparait une copie des vraies). */
 const SYM_IMG = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
 function ctrAuthSym() {
-  const r = CTR.side === 'recto' ? CTR.ia : (CTR.faces.recto || {}).ia, s = r && r.symboles;
-  const P = s && Array.isArray(s.paires) ? s.paires.filter(p => p && SYM_IMG.test(p.photo || '') && SYM_IMG.test(p.off || '')) : [];
-  if (!P.length) return null;
-  const d = P.every(p => p.sens < 0) ? 'Dessin plus petit dans son rond que sur l’image officielle. À confirmer sur une photo nette, de face.'
-    : P.every(p => p.sens > 0) ? 'Dessin plus grand dans son rond que sur l’image officielle. À confirmer sur une photo nette, de face.'
-    : 'Dessins pas de la même taille dans leur rond que sur l’image officielle. À confirmer sur une photo nette, de face.';
-  return { t: 'Symboles différents de l’officielle', d, paires: P };
+  const img = CTR.side === 'recto' ? CTR.img : (CTR.faces.recto || {}).img, P = img && window.CallItSymboles ? CallItSymboles.vus.get(img) : null;
+  return Array.isArray(P) ? P.filter(p => p && SYM_IMG.test(p.photo || '') && SYM_IMG.test(p.off || '')) : [];
 }
 function ctrAuth() {
   const c = CTR.key && BYKEY.get(CTR.key), sig = ctrAuthSignal(), sym = ctrAuthSym(), d = document.createElement('dialog'); d.className = 'sheet';
   const lien = PKM ? `<a href="${guideHref('fausse-carte')}">${F('Comment vérifier')} ›</a>` : c ? `<a href="#/carte/${encodeURIComponent(c.key)}">${F('Comment vérifier')} ›</a>` : '';
   d.innerHTML = `<form class="sheet-in au-sheet" method="dialog"><b style="font-size:var(--t-l)">${F('Vérifier l’authenticité')}</b>
     ${sig ? `<div class="au-sig"><b>${F(sig.t)}</b><span class="small">${F(sig.d)}</span></div>` : ''}
-    ${sym ? `<div class="au-sig"><b>${F(sym.t)}</b><span class="small">${F(sym.d)}</span><div class="au-syms">${sym.paires.map(p => `<div class="au-sym"><img src="${p.photo}" alt="${F('Ta photo')}"><img src="${p.off}" alt="${F('Image officielle')}"></div>`).join('')}</div><span class="small au-leg">${F('À gauche ta photo, à droite l’officielle.')}</span></div>` : ''}
-    <ul class="au-l">${authCourt(c).map(([t, x]) => `<li><b>${F(t)}</b><span class="small">${F(x)}</span></li>`).join('')}</ul>
+    <ul class="au-l">${sym.length ? `<li><b>${F('Les symboles')}</b><span class="small">${F('À gauche ta photo, à droite l’officielle.')}</span><div class="au-syms">${sym.map(p => `<div class="au-sym"><img src="${p.photo}" alt="${F('Ta photo')}"><img src="${p.off}" alt="${F('Image officielle')}"></div>`).join('')}</div></li>` : ''}${authCourt(c).map(([t, x]) => `<li><b>${F(t)}</b><span class="small">${F(x)}</span></li>`).join('')}</ul>
     <div class="au-f"><span class="small">${F('Des indices, pas une preuve.')}</span>${lien}</div>
     <div class="btns"><button class="btn" value="ok">${F('Fermer')}</button></div></form>`;
   document.body.appendChild(d);
@@ -2366,7 +2360,7 @@ function ctrActions(cond) {
   { const fa = ctrIaFaces().map(x => x.face); if (fa.length === 1) L.unshift(ligne(['a', 'href="#/scanner"'], F(fa[0] === 'recto' ? 'Ajouter le verso' : 'Ajouter le recto'), F('Pour une note complète'))); }
   const cm = ctrCmInfo(cond); if (cm) L.push(ligne(['a', `href="${cm.url}" target="_blank" rel="noopener"`], F('Offres Cardmarket'), `${esc(cm.info)} · ${F('lien externe, sans commission')}`, '↗'));
   if (ctrGrader.doute) L.push(ligne(['a', 'href="#/scanner"'], F('Ajouter des photos'), F('Lampe ou gros plans, pour confirmer')));
-  { const c = CTR.key && BYKEY.get(CTR.key), sig = ctrAuthSignal() || ctrAuthSym(), t = authCourt(c).map(x => F(x[0]));
+  { const c = CTR.key && BYKEY.get(CTR.key), sig = ctrAuthSignal(), t = authCourt(c).map(x => F(x[0]));
     L.push(ligne(['button', 'type="button" data-act="ctrauth"'], F('Vérifier l’authenticité') + (sig ? ` <span class="au-pill">${F('À vérifier')}</span>` : ''), sig ? F(sig.t) : F('{0}, {1} et {2}', t[0], t[1].charAt(0).toLowerCase() + t[1].slice(1), t[2].charAt(0).toLowerCase() + t[2].slice(1)))); }
   const av = ctrAvisBtn(); if (av) L.push(av.replace('class="btn"', 'class="ctr-act"').replace(/>(.*)<\/button>$/, (m, t) => `><span class="ctr-act-t"><b>${t}</b></span><span class="ctr-act-f" aria-hidden="true">›</span></button>`));
   return `<div class="ctr-actions"><button class="btn${window.CTR_COURT ? ' primary' : ''}" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon analyse')}</button>${L.length ? `<div class="ctr-act-l">${L.join('')}</div>` : ''}</div>`;

@@ -1936,8 +1936,7 @@ html.premiere #app > .loading .sub { display: none; }
 .au-sig { padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, #d97706 10%, transparent); font-size: 14px; display: flex; flex-direction: column; gap: 2px; }
 .au-syms { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; }
 .au-sym { display: flex; gap: 4px; }
-.au-sym img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; }
-.au-leg { margin-top: 4px; color: var(--muted); }
+.au-sym img { width: 72px; height: 72px; border-radius: 8px; object-fit: cover; }
 .au-l { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .au-l li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .au-l li:first-child { border-top: 0; padding-top: 0; }
