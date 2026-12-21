@@ -1660,7 +1660,11 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     if (!z || typeof z !== 'object' || !z.coins || typeof z.coins !== 'object' || !z.bords || typeof z.bords !== 'object') return null;
     if (z.visible === false) return { visible: false };
     const li = Math.max(0, Z_LG.indexOf(typeof UI === 'string' ? UI : 'fr')), [bx, by, bw, bh] = box, maj = s => s.charAt(0).toUpperCase() + s.slice(1);
-    const cc = zonesGroupe(z.coins, Z_COINS), cb = z.caps && isFinite(+z.caps.bords) ? +z.caps.bords : zonesBords(z), pl = ['leger', 'net', 'plusieurs'].includes(S2(z.plis)) ? S2(z.plis) : 'aucun';
+    /* 21/12/2026 (Jérémie, Ectoplasma DP : « 7 à 8 avec 7 défauts ?! », puis « oui corrige ») : PSA 8 = un très léger blanc sur
+       UN OU DEUX coins ; « plusieurs coins » = 7. Trois coins touchés ou plus, même par un point minuscule, avec des points blancs
+       sur les bords de la même face : 7 au plus (avant : 8). */
+    const cb = z.caps && isFinite(+z.caps.bords) ? +z.caps.bords : zonesBords(z), nct = Object.values(z.coins || {}).map(x => Z_COINS[S2(x)]).filter(x => x && x < 10).length;
+    const cc = Math.min(zonesGroupe(z.coins, Z_COINS), nct >= 3 && cb < 10 ? 7 : 10), pl = ['leger', 'net', 'plusieurs'].includes(S2(z.plis)) ? S2(z.plis) : 'aucun';
     const ray = S2(z.rayures), us = S2(z.usure), ta = S2(z.taches), poil = z.poil === true;
     const cs = Math.min({ une: 6, plusieurs: 5, eraflures: 4 }[ray] || 10, { traces: 8, legere: 7, nette: 5 }[us] || 10);
     const niv = (cap, t) => t.find(([c]) => cap >= c)[1];

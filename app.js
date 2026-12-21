@@ -2207,8 +2207,9 @@ function ctrPsaInfo(N, fx) {
   const pire = k => { let r = null; fx.forEach(({ j, face }) => { const lev = S2(j[k]), cap = (PL[k] || {})[lev]; if (cap && (!r || cap < r.cap)) r = { k, lev, cap, face }; }); return r; };
   /* 21/12/2026 (Jérémie : « 7 à 8 avec 7 défauts ?! », 3 coins relevés mais « sur 1 ou 2 coins » écrit) : de minuscules points
      blancs (0,3 mm au plus) sur 3 ou 4 coins donnent aussi 8 (zonesGroupe de live.js) ; le texte dit alors combien de coins. */
-  const nbCoins = r => { if (r.k !== 'coins_niveau' || r.lev !== 'tres_leger') return 0; const f = fx.find(x => x.face === r.face), z = f && f.j.zones_lues && f.j.zones_lues.coins;
-    return z && typeof z === 'object' ? Object.values(z).filter(v => ['pointe', 'blanchi'].includes(S2(v))).length : 0; };
+  const nbCoins = r => { if (r.k !== 'coins_niveau' || !['tres_leger', 'leger'].includes(r.lev)) return 0; const f = fx.find(x => x.face === r.face), z = f && f.j.zones_lues && f.j.zones_lues.coins;
+    const v = z && typeof z === 'object' ? Object.values(z).map(S2).filter(x => x && x !== 'net' && x !== 'cache') : [];
+    return v.length && v.every(x => x === 'pointe' || (r.lev === 'tres_leger' && x === 'blanchi')) ? v.length : 0; };
   const nom = r => nbCoins(r) >= 3 ? F('de minuscules points blancs sur {0} coins', nbCoins(r)) : F((CTR_PSA_QUOI[r.k] || {})[r.lev] || '');
   const dit = r => F(r.face === 'verso' ? '{0} au verso, PSA {1} au plus' : '{0}, PSA {1} au plus', nom(r), r.cap);
   const ctrR = agFace('recto'), ctrV = agFace('verso'), cs = [[ctrR, 'recto'], [ctrV, 'verso']].filter(x => x[0]).sort((a, b) => a[0].psa - b[0].psa)[0];
