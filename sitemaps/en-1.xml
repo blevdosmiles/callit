@@ -1652,11 +1652,11 @@
 <url><loc>https://callitcards.com/en/set/xya.html</loc></url>
 <url><loc>https://callitcards.com/en/set/xyp.html</loc></url>
 <url><loc>https://callitcards.com/en/card/2011bw/1-slam.html</loc></url>
+<url><loc>https://callitcards.com/en/card/2011bw/10-charge-beam.html</loc></url>
 <url><loc>https://callitcards.com/en/card/2011bw/11-growl.html</loc></url>
 <url><loc>https://callitcards.com/en/card/2011bw/12-double-slap.html</loc></url>
 <url><loc>https://callitcards.com/en/card/2011bw/2-mega-drain.html</loc></url>
 <url><loc>https://callitcards.com/en/card/2011bw/3-ember.html</loc></url>
-<url><loc>https://callitcards.com/en/card/2011bw/4-water-pulse.html</loc></url>
 <url><loc>https://callitcards.com/en/card/2011bw/5-pound.html</loc></url>
 <url><loc>https://callitcards.com/en/card/2011bw/6-quick-attack.html</loc></url>
 <url><loc>https://callitcards.com/en/card/2011bw/7-yawn.html</loc></url>
@@ -1782,8 +1782,6 @@
 <url><loc>https://callitcards.com/en/card/30th-c/029-lugia.html</loc></url>
 <url><loc>https://callitcards.com/en/card/30th-c/030-magikarp.html</loc></url>
 <url><loc>https://callitcards.com/en/card/30th/040-pikachu.html</loc></url>
-<url><loc>https://callitcards.com/en/card/30th/054-pikachu-ex.html</loc></url>
-<url><loc>https://callitcards.com/en/card/30th/066-mew-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/30th/129-alolan-exeggutor.html</loc></url>
 <url><loc>https://callitcards.com/en/card/30th/130-moltres.html</loc></url>
 <url><loc>https://callitcards.com/en/card/30th/131-lapras.html</loc></url>
@@ -1793,12 +1791,8 @@
 <url><loc>https://callitcards.com/en/card/30th/135-morpeko.html</loc></url>
 <url><loc>https://callitcards.com/en/card/30th/136-drifloon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/30th/137-chandelure.html</loc></url>
-<url><loc>https://callitcards.com/en/card/30th/138-lycanroc.html</loc></url>
 <url><loc>https://callitcards.com/en/card/30th/139-alolan-meowth.html</loc></url>
-<url><loc>https://callitcards.com/en/card/30th/140-scraggy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/30th/141-galarian-meowth.html</loc></url>
-<url><loc>https://callitcards.com/en/card/30th/142-gholdengo.html</loc></url>
-<url><loc>https://callitcards.com/en/card/30th/143-kommo-o.html</loc></url>
 <url><loc>https://callitcards.com/en/card/30th/144-meowth.html</loc></url>
 <url><loc>https://callitcards.com/en/card/30th/145-hisuian-zorua.html</loc></url>
 <url><loc>https://callitcards.com/en/card/30th/146-maushold.html</loc></url>
@@ -1837,7 +1831,6 @@
 <url><loc>https://callitcards.com/en/card/base1/25-dewgong.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/26-dratini.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/27-farfetch-d.html</loc></url>
-<url><loc>https://callitcards.com/en/card/base1/28-growlithe.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/29-haunter.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/3-chansey.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/30-ivysaur.html</loc></url>
@@ -1853,6 +1846,7 @@
 <url><loc>https://callitcards.com/en/card/base1/40-raticate.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/41-seel.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/42-wartortle.html</loc></url>
+<url><loc>https://callitcards.com/en/card/base1/43-abra.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/44-bulbasaur.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/45-caterpie.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/46-charmander.html</loc></url>
@@ -1860,17 +1854,12 @@
 <url><loc>https://callitcards.com/en/card/base1/49-drowzee.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/5-clefairy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/50-gastly.html</loc></url>
-<url><loc>https://callitcards.com/en/card/base1/51-koffing.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/54-metapod.html</loc></url>
-<url><loc>https://callitcards.com/en/card/base1/55-nidoran.html</loc></url>
-<url><loc>https://callitcards.com/en/card/base1/56-onix.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/57-pidgey.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/58-pikachu.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/6-gyarados.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/61-rattata.html</loc></url>
-<url><loc>https://callitcards.com/en/card/base1/62-sandshrew.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/63-squirtle.html</loc></url>
-<url><loc>https://callitcards.com/en/card/base1/66-tangela.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/67-voltorb.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/68-vulpix.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/7-hitmonchan.html</loc></url>
@@ -1888,13 +1877,11 @@
 <url><loc>https://callitcards.com/en/card/base1/80-defender.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/82-full-heal.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/83-maintenance.html</loc></url>
-<url><loc>https://callitcards.com/en/card/base1/84-pluspower.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/85-pokemon-center.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/86-pokemon-flute.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/88-professor-oak.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/89-revive.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/9-magneton.html</loc></url>
-<url><loc>https://callitcards.com/en/card/base1/92-energy-removal.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base1/96-double-colorless-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base2/1-clefable.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base2/10-scyther.html</loc></url>
@@ -1933,7 +1920,6 @@
 <url><loc>https://callitcards.com/en/card/base2/43-primeape.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base2/44-rapidash.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base2/45-rhydon.html</loc></url>
-<url><loc>https://callitcards.com/en/card/base2/46-seaking.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base2/47-tauros.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base2/5-kangaskhan.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base2/50-cubone.html</loc></url>
@@ -1972,12 +1958,10 @@
 <url><loc>https://callitcards.com/en/card/base3/33-gastly.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base3/35-golduck.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base3/36-golem.html</loc></url>
-<url><loc>https://callitcards.com/en/card/base3/37-graveler.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base3/39-magmar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base3/4-dragonite.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base3/40-omastar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base3/41-sandslash.html</loc></url>
-<url><loc>https://callitcards.com/en/card/base3/42-seadra.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base3/43-slowbro.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base3/44-tentacruel.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base3/45-weezing.html</loc></url>
@@ -1985,7 +1969,6 @@
 <url><loc>https://callitcards.com/en/card/base3/53-psyduck.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base3/58-mr-fuji.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base3/6-haunter.html</loc></url>
-<url><loc>https://callitcards.com/en/card/base3/60-gambler.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base3/7-hitmonlee.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base3/8-hypno.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base3/9-kabutops.html</loc></url>
@@ -2046,7 +2029,6 @@
 <url><loc>https://callitcards.com/en/card/base4/51-magmar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base4/52-marowak.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base4/54-nidorino.html</loc></url>
-<url><loc>https://callitcards.com/en/card/base4/55-parasect.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base4/56-persian.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base4/57-poliwhirl.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base4/58-raticate.html</loc></url>
@@ -2059,10 +2041,8 @@
 <url><loc>https://callitcards.com/en/card/base4/7-gyarados.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base4/70-cubone.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base4/8-hitmonchan.html</loc></url>
-<url><loc>https://callitcards.com/en/card/base4/84-onix.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base4/87-pikachu.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base4/9-magneton.html</loc></url>
-<url><loc>https://callitcards.com/en/card/base4/93-squirtle.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base5/1-dark-alakazam.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base5/10-dark-machamp.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base5/11-dark-magneton.html</loc></url>
@@ -2106,27 +2086,23 @@
 <url><loc>https://callitcards.com/en/card/base5/46-dark-wartortle.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base5/47-magikarp.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base5/48-porygon.html</loc></url>
-<url><loc>https://callitcards.com/en/card/base5/49-abra.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base5/5-dark-dragonite.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base5/50-charmander.html</loc></url>
-<url><loc>https://callitcards.com/en/card/base5/53-dratini.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base5/55-eevee.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base5/6-dark-dugtrio.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base5/62-meowth.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base5/65-psyduck.html</loc></url>
-<url><loc>https://callitcards.com/en/card/base5/67-slowpoke.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base5/68-squirtle.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base5/7-dark-golbat.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base5/71-here-comes-team-rocket.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base5/72-rocket-s-sneak-attack.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base5/73-the-boss-s-way.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base5/74-challenge.html</loc></url>
-<url><loc>https://callitcards.com/en/card/base5/75-digger.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base5/76-imposter-oak-s-revenge.html</loc></url>
+<url><loc>https://callitcards.com/en/card/base5/77-nightly-garbage-run.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base5/8-dark-gyarados.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base5/80-rainbow-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base5/81-full-heal-energy.html</loc></url>
-<url><loc>https://callitcards.com/en/card/base5/82-potion-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base5/83-dark-raichu.html</loc></url>
 <url><loc>https://callitcards.com/en/card/base5/9-dark-hypno.html</loc></url>
 <url><loc>https://callitcards.com/en/card/basep/1-pikachu.html</loc></url>
@@ -2197,7 +2173,9 @@
 <url><loc>https://callitcards.com/en/card/bw1/107-water-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw1/108-lightning-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw1/109-psychic-energy.html</loc></url>
+<url><loc>https://callitcards.com/en/card/bw1/110-fighting-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw1/111-darkness-energy.html</loc></url>
+<url><loc>https://callitcards.com/en/card/bw1/112-metal-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw1/113-reshiram.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw1/114-zekrom.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw1/115-pikachu.html</loc></url>
@@ -2205,7 +2183,6 @@
 <url><loc>https://callitcards.com/en/card/bw1/19-emboar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw1/20-emboar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw1/26-reshiram.html</loc></url>
-<url><loc>https://callitcards.com/en/card/bw1/31-samurott.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw1/32-samurott.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw1/47-zekrom.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw1/5-serperior.html</loc></url>
@@ -2304,8 +2281,8 @@
 <url><loc>https://callitcards.com/en/card/bw11/58-mismagius.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw11/60-kirlia.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw11/66-sigilyph.html</loc></url>
-<url><loc>https://callitcards.com/en/card/bw11/67-trubbish.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw11/68-garbodor.html</loc></url>
+<url><loc>https://callitcards.com/en/card/bw11/69-gothita.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw11/72-gothitelle.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw11/77-chandelure-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw11/78-meloetta.html</loc></url>
@@ -2325,6 +2302,7 @@
 <url><loc>https://callitcards.com/en/card/bw11/92-altaria.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw11/93-rayquaza.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw11/94-gible.html</loc></url>
+<url><loc>https://callitcards.com/en/card/bw11/95-gabite.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw11/96-garchomp.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw11/99-hydreigon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw11/rc1-snivy.html</loc></url>
@@ -2359,6 +2337,7 @@
 <url><loc>https://callitcards.com/en/card/bw2/56-excadrill.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw2/63-terrakion.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw2/67-zoroark.html</loc></url>
+<url><loc>https://callitcards.com/en/card/bw2/77-cobalion.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw2/82-unfezant.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw2/89-tornadus.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw2/97-thundurus.html</loc></url>
@@ -2381,6 +2360,7 @@
 <url><loc>https://callitcards.com/en/card/bw3/60-chandelure.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw3/64-conkeldurr.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw3/67-archeops.html</loc></url>
+<url><loc>https://callitcards.com/en/card/bw3/72-golurk.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw3/73-terrakion.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw3/74-landorus.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw3/79-hydreigon.html</loc></url>
@@ -2396,6 +2376,7 @@
 <url><loc>https://callitcards.com/en/card/bw4/102-zoroark.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw4/103-hydreigon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw4/12-arcanine.html</loc></url>
+<url><loc>https://callitcards.com/en/card/bw4/13-arcanine.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw4/14-moltres.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw4/20-chandelure.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw4/21-reshiram.html</loc></url>
@@ -2496,6 +2477,7 @@
 <url><loc>https://callitcards.com/en/card/bw6/36-seismitoad.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw6/40-ampharos.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw6/46-mew-ex.html</loc></url>
+<url><loc>https://callitcards.com/en/card/bw6/47-dustox.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw6/54-garbodor.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw6/60-cubone.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw6/71-terrakion-ex.html</loc></url>
@@ -2560,6 +2542,7 @@
 <url><loc>https://callitcards.com/en/card/bw7/67-cresselia-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw7/74-scolipede.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw7/77-meloetta.html</loc></url>
+<url><loc>https://callitcards.com/en/card/bw7/8-heracross.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw7/81-gliscor.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw7/85-crustle.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw7/89-landorus-ex.html</loc></url>
@@ -2641,6 +2624,7 @@
 <url><loc>https://callitcards.com/en/card/bw9/22-quagsire.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw9/23-glaceon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw9/31-kyurem.html</loc></url>
+<url><loc>https://callitcards.com/en/card/bw9/33-electrode.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw9/34-jolteon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw9/38-thundurus-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/bw9/39-zekrom.html</loc></url>
@@ -2833,7 +2817,6 @@
 <url><loc>https://callitcards.com/en/card/col1/4-espeon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/col1/44-flareon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/col1/45-jolteon.html</loc></url>
-<url><loc>https://callitcards.com/en/card/col1/47-mime-jr.html</loc></url>
 <url><loc>https://callitcards.com/en/card/col1/48-pidgeotto.html</loc></url>
 <url><loc>https://callitcards.com/en/card/col1/5-forretress.html</loc></url>
 <url><loc>https://callitcards.com/en/card/col1/52-vaporeon.html</loc></url>
@@ -2842,7 +2825,6 @@
 <url><loc>https://callitcards.com/en/card/col1/61-magikarp.html</loc></url>
 <url><loc>https://callitcards.com/en/card/col1/7-gyarados.html</loc></url>
 <url><loc>https://callitcards.com/en/card/col1/70-slowpoke.html</loc></url>
-<url><loc>https://callitcards.com/en/card/col1/75-vulpix.html</loc></url>
 <url><loc>https://callitcards.com/en/card/col1/8-hitmontop.html</loc></url>
 <url><loc>https://callitcards.com/en/card/col1/81-lost-world.html</loc></url>
 <url><loc>https://callitcards.com/en/card/col1/88-grass-energy.html</loc></url>
@@ -2908,7 +2890,6 @@
 <url><loc>https://callitcards.com/en/card/det1/2-ludicolo.html</loc></url>
 <url><loc>https://callitcards.com/en/card/det1/5-charizard.html</loc></url>
 <url><loc>https://callitcards.com/en/card/det1/6-arcanine.html</loc></url>
-<url><loc>https://callitcards.com/en/card/det1/7-psyduck.html</loc></url>
 <url><loc>https://callitcards.com/en/card/det1/9-greninja.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp1/1-dialga.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp1/10-mismagius.html</loc></url>
@@ -2929,10 +2910,9 @@
 <url><loc>https://callitcards.com/en/card/dp1/21-carnivine.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp1/22-clefable.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp1/23-drapion.html</loc></url>
-<url><loc>https://callitcards.com/en/card/dp1/24-drifblim.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp1/25-dustox.html</loc></url>
-<url><loc>https://callitcards.com/en/card/dp1/26-floatzel.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp1/27-gengar.html</loc></url>
+<url><loc>https://callitcards.com/en/card/dp1/29-hippowdon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp1/3-electivire.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp1/30-lopunny.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp1/31-machamp.html</loc></url>
@@ -2946,7 +2926,6 @@
 <url><loc>https://callitcards.com/en/card/dp1/43-budew.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp1/5-infernape.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp1/50-haunter.html</loc></url>
-<url><loc>https://callitcards.com/en/card/dp1/55-mantyke.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp1/6-lucario.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp1/65-unown-a.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp1/69-azurill.html</loc></url>
@@ -2954,6 +2933,7 @@
 <url><loc>https://callitcards.com/en/card/dp1/71-bonsly.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp1/8-magnezone.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp1/9-manaphy.html</loc></url>
+<url><loc>https://callitcards.com/en/card/dp1/93-piplup.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp2/1-aggron.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp2/10-honchkrow.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp2/105-teddiursa.html</loc></url>
@@ -2978,8 +2958,6 @@
 <url><loc>https://callitcards.com/en/card/dp2/30-mr-mime.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp2/31-nidoqueen.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp2/32-ninetales.html</loc></url>
-<url><loc>https://callitcards.com/en/card/dp2/33-rampardos.html</loc></url>
-<url><loc>https://callitcards.com/en/card/dp2/34-slaking.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp2/37-unown-i.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp2/38-ursaring.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp2/4-azelf.html</loc></url>
@@ -3016,13 +2994,14 @@
 <url><loc>https://callitcards.com/en/card/dp3/29-golem.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp3/3-charizard.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp3/30-jynx.html</loc></url>
+<url><loc>https://callitcards.com/en/card/dp3/31-magmortar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp3/32-minun.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp3/34-nidoking.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp3/35-pidgeot.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp3/36-plusle.html</loc></url>
+<url><loc>https://callitcards.com/en/card/dp3/37-sharpedo.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp3/39-unown-s.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp3/4-entei.html</loc></url>
-<url><loc>https://callitcards.com/en/card/dp3/44-xatu.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp3/5-flygon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp3/6-gallade.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp3/7-gardevoir.html</loc></url>
@@ -3030,6 +3009,7 @@
 <url><loc>https://callitcards.com/en/card/dp3/9-gastrodon-west-sea.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp4/1-blaziken.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp4/10-tangrowth.html</loc></url>
+<url><loc>https://callitcards.com/en/card/dp4/102-rare-candy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp4/103-cresselia.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp4/104-darkrai.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp4/105-dialga.html</loc></url>
@@ -3050,10 +3030,10 @@
 <url><loc>https://callitcards.com/en/card/dp4/29-unown-h.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp4/3-darkrai.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp4/30-wailord.html</loc></url>
-<url><loc>https://callitcards.com/en/card/dp4/31-weezing.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp4/32-wigglytuff.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp4/4-darkrai.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp4/5-pachirisu.html</loc></url>
+<url><loc>https://callitcards.com/en/card/dp4/54-slowbro.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp4/6-porygon-z.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp4/7-rotom.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp4/70-igglybuff.html</loc></url>
@@ -3103,6 +3083,7 @@
 <url><loc>https://callitcards.com/en/card/dp6/12-politoed.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp6/129-bubble-coat.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp6/13-probopass.html</loc></url>
+<url><loc>https://callitcards.com/en/card/dp6/131-cynthia-s-feelings.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp6/14-rayquaza.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp6/140-azelf.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp6/141-gliscor.html</loc></url>
@@ -3130,10 +3111,11 @@
 <url><loc>https://callitcards.com/en/card/dp6/34-mesprit.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp6/35-poliwrath.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp6/36-regice.html</loc></url>
+<url><loc>https://callitcards.com/en/card/dp6/37-regigigas.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp6/38-regirock.html</loc></url>
+<url><loc>https://callitcards.com/en/card/dp6/39-registeel.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp6/4-giratina.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp6/40-shedinja.html</loc></url>
-<url><loc>https://callitcards.com/en/card/dp6/41-torkoal.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp6/42-unown.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp6/43-uxie.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp6/44-victreebel.html</loc></url>
@@ -3145,7 +3127,9 @@
 <url><loc>https://callitcards.com/en/card/dp6/7-kingdra.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp6/77-unown-r.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp6/8-luxray.html</loc></url>
+<url><loc>https://callitcards.com/en/card/dp6/80-unown-w.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp6/9-mamoswine.html</loc></url>
+<url><loc>https://callitcards.com/en/card/dp6/91-dratini.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp7/1-dusknoir.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp7/10-sceptile.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp7/100-regigigas.html</loc></url>
@@ -3159,7 +3143,7 @@
 <url><loc>https://callitcards.com/en/card/dp7/19-gyarados.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp7/2-empoleon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp7/20-machamp.html</loc></url>
-<url><loc>https://callitcards.com/en/card/dp7/22-rapidash.html</loc></url>
+<url><loc>https://callitcards.com/en/card/dp7/21-mamoswine.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp7/24-salamence.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp7/25-scizor.html</loc></url>
 <url><loc>https://callitcards.com/en/card/dp7/3-infernape.html</loc></url>
@@ -3272,7 +3256,6 @@
 <url><loc>https://callitcards.com/en/card/ecard1/109-gastly.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard1/11-fearow.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard1/110-geodude.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ecard1/111-goldeen.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard1/113-houndour.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard1/114-koffing.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard1/115-krabby.html</loc></url>
@@ -3301,13 +3284,13 @@
 <url><loc>https://callitcards.com/en/card/ecard1/136-vulpix.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard1/139-dual-ball.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard1/14-golem.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ecard1/142-mary-s-impulse.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard1/143-master-ball.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard1/145-pokemon-nurse.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard1/146-pokemon-reversal.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard1/148-professor-elm-s-training-method.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard1/149-professor-oak-s-research.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard1/15-kingler.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ecard1/150-strength-charm.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard1/151-super-scoop-up.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard1/152-warp-point.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard1/158-darkness-energy.html</loc></url>
@@ -3412,6 +3395,7 @@
 <url><loc>https://callitcards.com/en/card/ecard2/103a-porygon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/103b-porygon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/104-psyduck.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ecard2/105-remoraid.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/106-scyther.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/107-sentret.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/108-slowpoke.html</loc></url>
@@ -3433,16 +3417,19 @@
 <url><loc>https://callitcards.com/en/card/ecard2/125-healing-berry.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/126-juggler.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/127-lightning-cube-01.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ecard2/128-memory-berry.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/129-metal-cube-01.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/13-exeggutor.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/130-pokemon-fan-club.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/131-pokemon-park.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/132-psychic-cube-01.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ecard2/133-seer.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/135-time-shard.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/136-town-volunteers.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/138-undersea-ruins.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/139-power-plant.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/14-houndoom.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ecard2/140-water-cube-01.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/141-weakness-guard.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/142-darkness-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/143-metal-energy.html</loc></url>
@@ -3522,6 +3509,7 @@
 <url><loc>https://callitcards.com/en/card/ecard2/74a-drowzee.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/74b-drowzee.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/75-eevee.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ecard2/76-exeggcute.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/77-exeggcute.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/78-goldeen.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ecard2/79-grimer.html</loc></url>
@@ -3770,7 +3758,6 @@
 <url><loc>https://callitcards.com/en/card/ex1/13-swampert.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex1/14-wailord.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex1/15-blaziken.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ex1/18-nosepass.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex1/2-beautifly.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex1/20-sceptile.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex1/22-sharpedo.html</loc></url>
@@ -3778,7 +3765,6 @@
 <url><loc>https://callitcards.com/en/card/ex1/25-aron.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex1/28-combusken.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex1/3-blaziken.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ex1/31-grovyle.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex1/32-grovyle.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex1/34-kirlia.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex1/35-kirlia.html</loc></url>
@@ -3793,13 +3779,13 @@
 <url><loc>https://callitcards.com/en/card/ex1/5-delcatty.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex1/59-mudkip.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex1/6-dustox.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ex1/62-phanpy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex1/67-ralts.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex1/68-ralts.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex1/7-gardevoir.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex1/76-treecko.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex1/8-hariyama.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex1/82-energy-switch.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex1/87-pokemon-reversal.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex1/9-manectric.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex1/96-chansey-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex1/97-electabuzz-ex.html</loc></url>
@@ -3855,6 +3841,7 @@
 <url><loc>https://callitcards.com/en/card/ex10/4-feraligatr.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex10/41-magcargo.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex10/42-miltank.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex10/43-noctowl.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex10/44-quagsire.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex10/46-scyther.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex10/47-shuckle.html</loc></url>
@@ -3872,7 +3859,6 @@
 <url><loc>https://callitcards.com/en/card/ex10/91-sitrus-berry.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex10/96-darkness-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex10/97-metal-energy.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ex10/99-cyclone-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex11/1-beedrill.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex11/10-marowak.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex11/100-super-scoop-up.html</loc></url>
@@ -3922,15 +3908,16 @@
 <url><loc>https://callitcards.com/en/card/ex11/42-dragonair.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex11/43-golbat.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex11/44-hariyama.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex11/45-illumise.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex11/46-kakuna.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex11/48-magneton.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex11/49-metang.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex11/5-flareon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex11/50-persian.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex11/51-pupitar.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ex11/53-shelgon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex11/54-shelgon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex11/55-skarmory.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex11/59-beldum.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex11/6-gardevoir.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex11/60-cubone.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex11/61-ditto.html</loc></url>
@@ -3944,6 +3931,7 @@
 <url><loc>https://callitcards.com/en/card/ex11/69-eevee.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex11/7-jolteon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex11/70-holon-s-magnemite.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex11/73-larvitar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex11/8-latias.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex11/82-sandshrew.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex11/83-slowpoke.html</loc></url>
@@ -3967,6 +3955,7 @@
 <url><loc>https://callitcards.com/en/card/ex12/20-lunatone.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex12/21-magmar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex12/23-omastar.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex12/24-pinsir.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex12/25-solrock.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex12/27-torkoal.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex12/28-wobbuffet.html</loc></url>
@@ -3977,10 +3966,8 @@
 <url><loc>https://callitcards.com/en/card/ex12/37-kecleon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex12/38-lairon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex12/4-delcatty.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ex12/41-nuzleaf.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex12/42-roselia.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex12/44-tangela.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ex12/45-tentacruel.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex12/5-gengar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex12/55-growlithe.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex12/58-magby.html</loc></url>
@@ -4051,6 +4038,7 @@
 <url><loc>https://callitcards.com/en/card/ex13/4-deoxys.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex13/40-donphan.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex13/41-exeggutor.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex13/42-gloom.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex13/43-golduck.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex13/44-holon-s-castform.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex13/45-lairon.html</loc></url>
@@ -4103,11 +4091,13 @@
 <url><loc>https://callitcards.com/en/card/ex14/3-camerupt.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex14/30-charmeleon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex14/31-combusken.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex14/32-grovyle.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex14/34-ivysaur.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex14/35-ivysaur.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex14/39-nuzleaf.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex14/4-charizard.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex14/42-wartortle.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex14/43-wartortle.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex14/45-bulbasaur.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex14/46-bulbasaur.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex14/48-charmander.html</loc></url>
@@ -4117,7 +4107,6 @@
 <url><loc>https://callitcards.com/en/card/ex14/6-ludicolo.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex14/63-squirtle.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex14/64-squirtle.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ex14/65-torchic.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex14/66-torchic.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex14/68-treecko.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex14/7-luvdisc.html</loc></url>
@@ -4178,8 +4167,8 @@
 <url><loc>https://callitcards.com/en/card/ex15/45-cyndaquil.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex15/46-dratini.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex15/5-milotic.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ex15/54-mareep.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex15/6-nidoking.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex15/69-trapinch.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex15/7-nidoqueen.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex15/71-wooper.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex15/73-copycat.html</loc></url>
@@ -4189,7 +4178,6 @@
 <url><loc>https://callitcards.com/en/card/ex15/8-ninetales.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex15/84-holon-energy-ff.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex15/86-holon-energy-wp.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ex15/87-boost-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex15/89-scramble-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex15/9-pinsir.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex15/90-altaria-ex.html</loc></url>
@@ -4222,12 +4210,12 @@
 <url><loc>https://callitcards.com/en/card/ex16/18-mightyena.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex16/19-ninetales.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex16/2-altaria.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex16/20-omastar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex16/21-pichu.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex16/24-wobbuffet.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex16/28-charmeleon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex16/3-armaldo.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex16/32-lairon.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ex16/35-metang.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex16/4-banette.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex16/41-vigoroth.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex16/48-charmander.html</loc></url>
@@ -4240,6 +4228,7 @@
 <url><loc>https://callitcards.com/en/card/ex16/77-great-ball.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex16/8-delcatty.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex16/83-steven-s-advice.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex16/89-multi-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex16/9-gardevoir.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex16/91-warp-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex16/92-absol-ex.html</loc></url>
@@ -4259,7 +4248,6 @@
 <url><loc>https://callitcards.com/en/card/ex2/14-zangoose.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex2/15-arcanine.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex2/16-espeon.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ex2/17-golduck.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex2/18-kecleon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex2/2-cacturne.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex2/20-pichu.html</loc></url>
@@ -4267,9 +4255,11 @@
 <url><loc>https://callitcards.com/en/card/ex2/24-umbreon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex2/25-vaporeon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex2/26-wobbuffet.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex2/27-anorith.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex2/28-anorith.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex2/29-arbok.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex2/3-cradily.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex2/30-azumarill.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex2/31-azurill.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex2/33-breloom.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex2/34-delcatty.html</loc></url>
@@ -4289,6 +4279,7 @@
 <url><loc>https://callitcards.com/en/card/ex2/49-nuzleaf.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex2/5-flareon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex2/51-quilava.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex2/53-volbeat.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex2/54-wynaut.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex2/6-jolteon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex2/62-duskull.html</loc></url>
@@ -4315,6 +4306,7 @@
 <url><loc>https://callitcards.com/en/card/ex3/12-torkoal.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex3/14-dragonair.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex3/15-flygon.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex3/16-girafarig.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex3/18-ninjask.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex3/19-salamence.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex3/2-altaria.html</loc></url>
@@ -4341,12 +4333,12 @@
 <url><loc>https://callitcards.com/en/card/ex3/5-golem.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex3/51-barboach.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex3/57-grimer.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ex3/59-houndour.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex3/6-grumpig.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex3/60-magikarp.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex3/65-mudkip.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex3/7-minun.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex3/8-plusle.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex3/80-treecko.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex3/87-mr-briney-s-compassion.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex3/89-ampharos-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex3/9-roselia.html</loc></url>
@@ -4401,7 +4393,6 @@
 <url><loc>https://callitcards.com/en/card/ex4/71-archie.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex4/72-dual-ball.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex4/73-maxie.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ex4/79-team-aqua-technical-machine-01.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex4/8-team-magma-s-claydol.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex4/85-warp-point.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex4/86-aqua-energy.html</loc></url>
@@ -4433,13 +4424,15 @@
 <url><loc>https://callitcards.com/en/card/ex5/14-shiftry.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex5/15-walrein.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex5/16-bellossom.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ex5/18-gorebyss.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex5/17-chimecho.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex5/2-claydol.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex5/20-masquerain.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex5/22-ninetales.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex5/23-rain-castform.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex5/24-relicanth.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex5/25-snow-cloud-castform.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex5/26-sunny-castform.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex5/27-tropius.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex5/29-beldum.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex5/3-crobat.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex5/32-corsola.html</loc></url>
@@ -4451,6 +4444,7 @@
 <url><loc>https://callitcards.com/en/card/ex5/4-dark-celebi.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex5/40-luvdisc.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex5/41-machoke.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex5/44-metang.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex5/46-rhydon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex5/47-sealeo.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex5/48-spinda.html</loc></url>
@@ -4503,6 +4497,7 @@
 <url><loc>https://callitcards.com/en/card/ex6/15-snorlax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/16-tauros.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/17-victreebel.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex6/18-arcanine.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/19-chansey.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/2-butterfree.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/20-cloyster.html</loc></url>
@@ -4515,7 +4510,6 @@
 <url><loc>https://callitcards.com/en/card/ex6/29-scyther.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/3-dewgong.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/30-tangela.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ex6/31-charmeleon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/32-drowzee.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/33-exeggcute.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/34-haunter.html</loc></url>
@@ -4542,6 +4536,7 @@
 <url><loc>https://callitcards.com/en/card/ex6/55-bulbasaur.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/57-charmander.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/58-charmander.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex6/59-clefairy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/6-kangaskhan.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/60-cubone.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/61-diglett.html</loc></url>
@@ -4549,6 +4544,7 @@
 <url><loc>https://callitcards.com/en/card/ex6/65-jigglypuff.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/67-magikarp.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/7-marowak.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex6/72-paras.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/74-pikachu.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/8-nidoking.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/80-slowpoke.html</loc></url>
@@ -4559,7 +4555,6 @@
 <url><loc>https://callitcards.com/en/card/ex6/91-exp-all.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/92-great-ball.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/94-mt-moon.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ex6/96-pokedex-handy909.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/97-pokemon-reversal.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/98-prof-oak-s-research.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex6/99-super-scoop-up.html</loc></url>
@@ -4624,6 +4619,7 @@
 <url><loc>https://callitcards.com/en/card/ex7/51-cubone.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex7/52-dratini.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex7/53-dratini.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex7/54-drowzee.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex7/59-houndour.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex7/6-dark-hypno.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex7/60-houndour.html</loc></url>
@@ -4632,7 +4628,6 @@
 <url><loc>https://callitcards.com/en/card/ex7/69-onix.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex7/7-dark-marowak.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex7/70-psyduck.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ex7/74-sandshrew.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex7/75-sentret.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex7/76-slowpoke.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex7/78-spinarak.html</loc></url>
@@ -4640,6 +4635,7 @@
 <url><loc>https://callitcards.com/en/card/ex7/8-dark-octillery.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex7/81-wooper.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex7/83-copycat.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex7/84-pokemon-retriever.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex7/85-pow-hand-extension.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex7/86-rocket-s-admin.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex7/87-rocket-s-hideout.html</loc></url>
@@ -4674,12 +4670,13 @@
 <url><loc>https://callitcards.com/en/card/ex8/16-deoxys.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex8/17-deoxys.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex8/18-deoxys.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ex8/19-ludicolo.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex8/2-beautifly.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex8/20-magcargo.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex8/21-pelipper.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex8/22-rayquaza.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex8/23-sableye.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex8/24-seaking.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex8/27-tropius.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex8/28-whiscash.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex8/29-xatu.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex8/3-breloom.html</loc></url>
@@ -4687,6 +4684,7 @@
 <url><loc>https://callitcards.com/en/card/ex8/31-golbat.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex8/33-lombre.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex8/36-lunatone.html</loc></url>
+<url><loc>https://callitcards.com/en/card/ex8/38-manectric.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex8/4-camerupt.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex8/41-minun.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex8/44-plusle.html</loc></url>
@@ -4695,7 +4693,6 @@
 <url><loc>https://callitcards.com/en/card/ex8/48-starmie.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex8/5-claydol.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex8/51-weezing.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ex8/56-carvanha.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex8/6-crawdaunt.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex8/64-magikarp.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex8/69-phanpy.html</loc></url>
@@ -4737,7 +4734,6 @@
 <url><loc>https://callitcards.com/en/card/ex9/24-claydol.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex9/3-exploud.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex9/30-grumpig.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ex9/31-hariyama.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex9/32-illumise.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex9/33-kirlia.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex9/34-linoone.html</loc></url>
@@ -4752,7 +4748,6 @@
 <url><loc>https://callitcards.com/en/card/ex9/59-pichu.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex9/6-kyogre.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex9/60-pikachu.html</loc></url>
-<url><loc>https://callitcards.com/en/card/ex9/7-manectric.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex9/74-zigzagoon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex9/75-battle-frontier.html</loc></url>
 <url><loc>https://callitcards.com/en/card/ex9/77-lanette-s-net-search.html</loc></url>
@@ -4891,12 +4886,11 @@
 <url><loc>https://callitcards.com/en/card/gym1/12-rocket-s-moltres.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/120-vermilion-city-gym.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/123-misty-s-duel.html</loc></url>
-<url><loc>https://callitcards.com/en/card/gym1/125-sabrina-s-gaze.html</loc></url>
+<url><loc>https://callitcards.com/en/card/gym1/124-narrow-gym.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/126-trash-exchange.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/128-fire-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/13-rocket-s-scyther.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/131-psychic-energy.html</loc></url>
-<url><loc>https://callitcards.com/en/card/gym1/132-water-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/14-sabrina-s-gengar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/15-brock.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/16-erika.html</loc></url>
@@ -4939,7 +4933,6 @@
 <url><loc>https://callitcards.com/en/card/gym1/5-erika-s-vileplume.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/50-lt-surge-s-magnemite.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/51-lt-surge-s-raticate.html</loc></url>
-<url><loc>https://callitcards.com/en/card/gym1/52-lt-surge-s-spearow.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/53-misty-s-poliwhirl.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/54-misty-s-psyduck.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/55-misty-s-seaking.html</loc></url>
@@ -4961,15 +4954,13 @@
 <url><loc>https://callitcards.com/en/card/gym1/72-brock-s-sandshrew.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/73-brock-s-vulpix.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/74-brock-s-zubat.html</loc></url>
-<url><loc>https://callitcards.com/en/card/gym1/75-erika-s-bellsprout.html</loc></url>
-<url><loc>https://callitcards.com/en/card/gym1/79-erika-s-tangela.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/8-lt-surge-s-magneton.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/81-lt-surge-s-pikachu.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/84-lt-surge-s-voltorb.html</loc></url>
-<url><loc>https://callitcards.com/en/card/gym1/87-misty-s-poliwag.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/88-misty-s-seel.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/89-misty-s-shellder.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/9-misty-s-seadra.html</loc></url>
+<url><loc>https://callitcards.com/en/card/gym1/91-sabrina-s-abra.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/92-sabrina-s-drowzee.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/93-sabrina-s-gastly.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym1/94-sabrina-s-mr-mime.html</loc></url>
@@ -5006,11 +4997,8 @@
 <url><loc>https://callitcards.com/en/card/gym2/121-sabrina-s-psychic-control.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym2/122-saffron-city-gym.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym2/123-viridian-city-gym.html</loc></url>
-<url><loc>https://callitcards.com/en/card/gym2/124-fervor.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym2/125-transparent-walls.html</loc></url>
-<url><loc>https://callitcards.com/en/card/gym2/126-warp-point.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym2/127-fighting-energy.html</loc></url>
-<url><loc>https://callitcards.com/en/card/gym2/129-grass-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym2/13-misty-s-gyarados.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym2/130-lightning-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym2/132-water-energy.html</loc></url>
@@ -5081,19 +5069,19 @@
 <url><loc>https://callitcards.com/en/card/gym2/74-giovanni-s-meowth.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym2/75-giovanni-s-nidoran.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym2/76-giovanni-s-nidoran.html</loc></url>
-<url><loc>https://callitcards.com/en/card/gym2/78-koga-s-grimer.html</loc></url>
+<url><loc>https://callitcards.com/en/card/gym2/77-koga-s-ekans.html</loc></url>
+<url><loc>https://callitcards.com/en/card/gym2/79-koga-s-koffing.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym2/8-giovanni-s-persian.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym2/81-koga-s-tangela.html</loc></url>
+<url><loc>https://callitcards.com/en/card/gym2/82-koga-s-weedle.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym2/83-koga-s-zubat.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym2/84-lt-surge-s-pikachu.html</loc></url>
-<url><loc>https://callitcards.com/en/card/gym2/85-lt-surge-s-rattata.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym2/86-lt-surge-s-voltorb.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym2/87-misty-s-horsea.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym2/88-misty-s-magikarp.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym2/89-misty-s-poliwag.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym2/9-koga-s-beedrill.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym2/90-misty-s-psyduck.html</loc></url>
-<url><loc>https://callitcards.com/en/card/gym2/91-misty-s-seel.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym2/92-misty-s-staryu.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym2/93-sabrina-s-abra.html</loc></url>
 <url><loc>https://callitcards.com/en/card/gym2/94-sabrina-s-abra.html</loc></url>
@@ -5135,7 +5123,7 @@
 <url><loc>https://callitcards.com/en/card/hgss1/2-azumarill.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss1/20-feraligatr.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss1/21-furret.html</loc></url>
-<url><loc>https://callitcards.com/en/card/hgss1/23-hypno.html</loc></url>
+<url><loc>https://callitcards.com/en/card/hgss1/22-granbull.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss1/24-lapras.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss1/25-ledian.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss1/26-meganium.html</loc></url>
@@ -5145,6 +5133,7 @@
 <url><loc>https://callitcards.com/en/card/hgss1/30-smoochum.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss1/31-sunflora.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss1/32-typhlosion.html</loc></url>
+<url><loc>https://callitcards.com/en/card/hgss1/33-tyrogue.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss1/34-weezing.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss1/4-gyarados.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss1/43-heracross.html</loc></url>
@@ -5161,6 +5150,7 @@
 <url><loc>https://callitcards.com/en/card/hgss1/92-fisherman.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss1/96-pokegear-3-0.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss1/97-pokemon-collector.html</loc></url>
+<url><loc>https://callitcards.com/en/card/hgss1/98-pokemon-communication.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss1/one-alph-lithograph.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss2/1-jirachi.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss2/10-torterra.html</loc></url>
@@ -5170,6 +5160,7 @@
 <url><loc>https://callitcards.com/en/card/hgss2/17-kingdra.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss2/2-magmortar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss2/20-ninetales.html</loc></url>
+<url><loc>https://callitcards.com/en/card/hgss2/21-poliwrath.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss2/24-steelix.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss2/26-tyranitar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss2/27-ursaring.html</loc></url>
@@ -5209,6 +5200,7 @@
 <url><loc>https://callitcards.com/en/card/hgss3/4-gliscor.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss3/41-vaporeon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss3/47-eevee.html</loc></url>
+<url><loc>https://callitcards.com/en/card/hgss3/48-eevee.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss3/5-houndoom.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss3/6-magcargo.html</loc></url>
 <url><loc>https://callitcards.com/en/card/hgss3/61-pikachu.html</loc></url>
@@ -5335,7 +5327,6 @@
 <url><loc>https://callitcards.com/en/card/lc/39-dark-wartortle.html</loc></url>
 <url><loc>https://callitcards.com/en/card/lc/4-dark-blastoise.html</loc></url>
 <url><loc>https://callitcards.com/en/card/lc/40-dewgong.html</loc></url>
-<url><loc>https://callitcards.com/en/card/lc/42-fearow.html</loc></url>
 <url><loc>https://callitcards.com/en/card/lc/43-golduck.html</loc></url>
 <url><loc>https://callitcards.com/en/card/lc/45-growlithe.html</loc></url>
 <url><loc>https://callitcards.com/en/card/lc/46-haunter.html</loc></url>
@@ -5343,16 +5334,14 @@
 <url><loc>https://callitcards.com/en/card/lc/48-kabuto.html</loc></url>
 <url><loc>https://callitcards.com/en/card/lc/49-kadabra.html</loc></url>
 <url><loc>https://callitcards.com/en/card/lc/5-dark-dragonite.html</loc></url>
-<url><loc>https://callitcards.com/en/card/lc/51-machoke.html</loc></url>
 <url><loc>https://callitcards.com/en/card/lc/52-magikarp.html</loc></url>
 <url><loc>https://callitcards.com/en/card/lc/53-meowth.html</loc></url>
 <url><loc>https://callitcards.com/en/card/lc/54-metapod.html</loc></url>
 <url><loc>https://callitcards.com/en/card/lc/56-nidorino.html</loc></url>
 <url><loc>https://callitcards.com/en/card/lc/57-omanyte.html</loc></url>
-<url><loc>https://callitcards.com/en/card/lc/59-primeape.html</loc></url>
 <url><loc>https://callitcards.com/en/card/lc/6-dark-persian.html</loc></url>
 <url><loc>https://callitcards.com/en/card/lc/60-rapidash.html</loc></url>
-<url><loc>https://callitcards.com/en/card/lc/61-raticate.html</loc></url>
+<url><loc>https://callitcards.com/en/card/lc/62-sandslash.html</loc></url>
 <url><loc>https://callitcards.com/en/card/lc/63-seadra.html</loc></url>
 <url><loc>https://callitcards.com/en/card/lc/64-snorlax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/lc/65-tauros.html</loc></url>
@@ -5434,7 +5423,6 @@
 <url><loc>https://callitcards.com/en/card/me02-5/043-mega-feraligatr-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/me02-5/047-mega-froslass-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/me02-5/057-pikachu-ex.html</loc></url>
-<url><loc>https://callitcards.com/en/card/me02-5/061-mega-eelektross-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/me02-5/076-lillie-s-clefairy-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/me02-5/079-team-rocket-s-mewtwo-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/me02-5/113-mega-lucario-ex.html</loc></url>
@@ -5711,6 +5699,7 @@
 <url><loc>https://callitcards.com/en/card/mep/015-zacian.html</loc></url>
 <url><loc>https://callitcards.com/en/card/mep/016-flygon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/mep/017-toxtricity.html</loc></url>
+<url><loc>https://callitcards.com/en/card/mep/019-whimsicott.html</loc></url>
 <url><loc>https://callitcards.com/en/card/mep/022-charcadet.html</loc></url>
 <url><loc>https://callitcards.com/en/card/mep/023-mega-charizard-x-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/mep/024-oricorio-ex.html</loc></url>
@@ -5821,12 +5810,11 @@
 <url><loc>https://callitcards.com/en/card/neo1/24-murkrow.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/25-sneasel.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/26-aipom.html</loc></url>
-<url><loc>https://callitcards.com/en/card/neo1/27-ariados.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/28-bayleef.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/29-bayleef.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/3-bellossom.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/30-clefairy.html</loc></url>
-<url><loc>https://callitcards.com/en/card/neo1/32-croconaw.html</loc></url>
+<url><loc>https://callitcards.com/en/card/neo1/31-croconaw.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/33-electabuzz.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/34-flaaffy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/35-furret.html</loc></url>
@@ -5835,17 +5823,15 @@
 <url><loc>https://callitcards.com/en/card/neo1/41-miltank.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/42-noctowl.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/43-phanpy.html</loc></url>
-<url><loc>https://callitcards.com/en/card/neo1/44-piloswine.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/45-quagsire.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/46-quilava.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/47-quilava.html</loc></url>
-<url><loc>https://callitcards.com/en/card/neo1/48-seadra.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/5-feraligatr.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/50-sunflora.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/51-togepi.html</loc></url>
-<url><loc>https://callitcards.com/en/card/neo1/52-xatu.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/53-chikorita.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/54-chikorita.html</loc></url>
+<url><loc>https://callitcards.com/en/card/neo1/56-cyndaquil.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/6-heracross.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/65-mareep.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/7-jumpluff.html</loc></url>
@@ -5853,7 +5839,6 @@
 <url><loc>https://callitcards.com/en/card/neo1/73-slowpoke.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/8-kingdra.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/80-totodile.html</loc></url>
-<url><loc>https://callitcards.com/en/card/neo1/81-totodile.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/83-arcade-game.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/84-ecogym.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/85-energy-charge.html</loc></url>
@@ -5863,7 +5848,6 @@
 <url><loc>https://callitcards.com/en/card/neo1/89-super-energy-retrieval.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/9-lugia.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/90-time-capsule.html</loc></url>
-<url><loc>https://callitcards.com/en/card/neo1/92-card-flip-game.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/93-gold-berry.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo1/97-sprout-tower.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo2/1-espeon.html</loc></url>
@@ -5901,18 +5885,16 @@
 <url><loc>https://callitcards.com/en/card/neo2/39-houndour.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo2/4-houndoom.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo2/40-igglybuff.html</loc></url>
-<url><loc>https://callitcards.com/en/card/neo2/43-omastar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo2/44-poliwhirl.html</loc></url>
-<url><loc>https://callitcards.com/en/card/neo2/45-pupitar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo2/46-scyther.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo2/47-unown-d.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo2/48-unown-f.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo2/49-unown-m.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo2/5-houndour.html</loc></url>
+<url><loc>https://callitcards.com/en/card/neo2/50-unown-n.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo2/51-unown-u.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo2/6-kabutops.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo2/7-magnemite.html</loc></url>
-<url><loc>https://callitcards.com/en/card/neo2/71-wooper.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo2/8-politoed.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo2/9-poliwrath.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo3/1-ampharos.html</loc></url>
@@ -5938,18 +5920,17 @@
 <url><loc>https://callitcards.com/en/card/neo3/28-flaaffy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo3/29-golbat.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo3/3-celebi.html</loc></url>
-<url><loc>https://callitcards.com/en/card/neo3/30-graveler.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo3/31-jynx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo3/32-lanturn.html</loc></url>
+<url><loc>https://callitcards.com/en/card/neo3/33-magcargo.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo3/34-octillery.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo3/35-parasect.html</loc></url>
-<url><loc>https://callitcards.com/en/card/neo3/36-piloswine.html</loc></url>
+<url><loc>https://callitcards.com/en/card/neo3/37-seaking.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo3/39-unown-b.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo3/4-crobat.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo3/40-unown-y.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo3/48-quagsire.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo3/5-delibird.html</loc></url>
-<url><loc>https://callitcards.com/en/card/neo3/51-shuckle.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo3/6-entei.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo3/62-pokemon-breeder-fields.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo3/63-rocket-s-hideout.html</loc></url>
@@ -5964,7 +5945,6 @@
 <url><loc>https://callitcards.com/en/card/neo4/101-magnifier.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo4/102-pokemon-personality-test.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo4/103-team-rocket-s-evil-deeds.html</loc></url>
-<url><loc>https://callitcards.com/en/card/neo4/105-mail-from-bill.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo4/106-shining-celebi.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo4/107-shining-charizard.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo4/108-shining-kabutops.html</loc></url>
@@ -6031,7 +6011,6 @@
 <url><loc>https://callitcards.com/en/card/neo4/61-cyndaquil.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo4/63-dratini.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo4/65-gastly.html</loc></url>
-<url><loc>https://callitcards.com/en/card/neo4/66-girafarig.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo4/68-growlithe.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo4/69-hitmonchan.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo4/7-dark-houndoom.html</loc></url>
@@ -6042,9 +6021,9 @@
 <url><loc>https://callitcards.com/en/card/neo4/78-porygon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo4/79-psyduck.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo4/8-dark-porygon2.html</loc></url>
-<url><loc>https://callitcards.com/en/card/neo4/84-swinub.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo4/85-totodile.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo4/87-unown-s.html</loc></url>
+<url><loc>https://callitcards.com/en/card/neo4/88-unown-t.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo4/89-unown-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo4/9-dark-scizor.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo4/91-vulpix.html</loc></url>
@@ -6053,8 +6032,6 @@
 <url><loc>https://callitcards.com/en/card/neo4/94-impostor-professor-oak-s-invention.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo4/95-radio-tower.html</loc></url>
 <url><loc>https://callitcards.com/en/card/neo4/96-thought-wave-machine-rocket-s-secret-machine.html</loc></url>
-<url><loc>https://callitcards.com/en/card/neo4/98-energy-amplifier.html</loc></url>
-<url><loc>https://callitcards.com/en/card/neo4/99-energy-stadium.html</loc></url>
 <url><loc>https://callitcards.com/en/card/np/1-kyogre-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/np/10-mudkip.html</loc></url>
 <url><loc>https://callitcards.com/en/card/np/11-marshtomp.html</loc></url>
@@ -6133,9 +6110,7 @@
 <url><loc>https://callitcards.com/en/card/pl1/38-shaymin.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl1/39-torterra.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl1/4-delcatty.html</loc></url>
-<url><loc>https://callitcards.com/en/card/pl1/47-crobat-g.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl1/5-dialga.html</loc></url>
-<url><loc>https://callitcards.com/en/card/pl1/53-lucario.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl1/6-dialga.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl1/65-wartortle.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl1/7-dialga-g.html</loc></url>
@@ -6144,7 +6119,6 @@
 <url><loc>https://callitcards.com/en/card/pl1/82-mareep.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl1/87-psyduck.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl1/9-giratina.html</loc></url>
-<url><loc>https://callitcards.com/en/card/pl1/96-squirtle.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl1/sh4-lotad.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl1/sh5-swablu.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl1/sh6-vulpix.html</loc></url>
@@ -6206,8 +6180,10 @@
 <url><loc>https://callitcards.com/en/card/pl3/1-absol-g.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl3/10-rhyperior.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl3/11-staraptor-fb.html</loc></url>
+<url><loc>https://callitcards.com/en/card/pl3/110-magikarp.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl3/12-swampert.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl3/120-pikachu.html</loc></url>
+<url><loc>https://callitcards.com/en/card/pl3/121-piplup.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl3/122-rhyhorn.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl3/13-venusaur.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl3/14-yanmega.html</loc></url>
@@ -6257,6 +6233,7 @@
 <url><loc>https://callitcards.com/en/card/pl3/59-gabite.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl3/6-magmortar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl3/60-garchomp-c.html</loc></url>
+<url><loc>https://callitcards.com/en/card/pl3/62-ivysaur.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl3/7-metagross.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl3/70-milotic.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl3/71-minun.html</loc></url>
@@ -6269,13 +6246,13 @@
 <url><loc>https://callitcards.com/en/card/pl3/sh8-relicanth.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl3/sh9-yanma.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl4/1-charizard.html</loc></url>
-<url><loc>https://callitcards.com/en/card/pl4/10-tangrowth.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl4/11-toxicroak.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl4/12-zapdos-g.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl4/13-aerodactyl.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl4/15-cherrim.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl4/16-gengar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl4/17-gengar.html</loc></url>
+<url><loc>https://callitcards.com/en/card/pl4/19-golem.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl4/2-froslass.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl4/25-pichu.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pl4/27-raichu.html</loc></url>
@@ -6315,6 +6292,7 @@
 <url><loc>https://callitcards.com/en/card/pop1/11-larvitar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pop1/12-minun.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pop1/13-plusle.html</loc></url>
+<url><loc>https://callitcards.com/en/card/pop1/14-surskit.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pop1/16-armaldo-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pop1/17-tyranitar-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pop1/2-metagross.html</loc></url>
@@ -6445,6 +6423,7 @@
 <url><loc>https://callitcards.com/en/card/pop9/13-chimchar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pop9/15-pikachu.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pop9/16-piplup.html</loc></url>
+<url><loc>https://callitcards.com/en/card/pop9/17-turtwig.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pop9/2-manaphy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pop9/3-raichu.html</loc></url>
 <url><loc>https://callitcards.com/en/card/pop9/4-regigigas.html</loc></url>
@@ -6602,7 +6581,6 @@
 <url><loc>https://callitcards.com/en/card/sm10/32-blacephalon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm10/35-blastoise-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm10/43-slowbro.html</loc></url>
-<url><loc>https://callitcards.com/en/card/sm10/53-pyukumuku.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm10/54-pikachu.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm10/57-dedenne-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm10/6-oddish.html</loc></url>
@@ -6626,7 +6604,6 @@
 <url><loc>https://callitcards.com/en/card/sm11/126-mega-sableye-tyranitar-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm11/130-honchkrow.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm11/132-weavile-gx.html</loc></url>
-<url><loc>https://callitcards.com/en/card/sm11/139-yveltal.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm11/141-mawile-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm11/144-whimsicott.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm11/146-garchomp-giratina-gx.html</loc></url>
@@ -6707,7 +6684,6 @@
 <url><loc>https://callitcards.com/en/card/sm11/88-munna.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm115/14-starmie-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm115/16-gyarados-gx.html</loc></url>
-<url><loc>https://callitcards.com/en/card/sm115/18-vaporeon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm115/20-raichu-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm115/31-mewtwo-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm115/32-mew.html</loc></url>
@@ -6727,7 +6703,6 @@
 <url><loc>https://callitcards.com/en/card/sm12/103-marshadow.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm12/104-blacephalon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm12/110-flygon-gx.html</loc></url>
-<url><loc>https://callitcards.com/en/card/sm12/113-groudon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm12/129-alolan-persian-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm12/136-guzzlord.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm12/139-steelix.html</loc></url>
@@ -6880,7 +6855,6 @@
 <url><loc>https://callitcards.com/en/card/sm2/57-toxapex-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm2/58-mimikyu.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm2/60-tapu-lele-gx.html</loc></url>
-<url><loc>https://callitcards.com/en/card/sm2/65-machamp.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm2/74-lycanroc-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm2/85-metagross-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm2/92-sylveon-gx.html</loc></url>
@@ -6989,7 +6963,6 @@
 <url><loc>https://callitcards.com/en/card/sm4/124-water-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm4/18-gyarados-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm4/30-pikachu.html</loc></url>
-<url><loc>https://callitcards.com/en/card/sm4/31-alolan-raichu.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm4/34-alolan-golem-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm4/38-gengar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm4/49-nihilego-gx.html</loc></url>
@@ -7045,6 +7018,7 @@
 <url><loc>https://callitcards.com/en/card/sm5/171-unit-energy-lightningpsychicmetal.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm5/172-lunala-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm5/173-solgaleo-gx.html</loc></url>
+<url><loc>https://callitcards.com/en/card/sm5/23-infernape.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm5/30-alolan-vulpix.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm5/39-glaceon-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm5/48-luxray.html</loc></url>
@@ -7055,12 +7029,14 @@
 <url><loc>https://callitcards.com/en/card/sm5/67-lucario.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm5/74-weavile.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm5/77-darkrai.html</loc></url>
+<url><loc>https://callitcards.com/en/card/sm5/88-heatran.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm5/89-solgaleo.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm5/9-torterra.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm5/90-dusk-mane-necrozma-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm6/105-diantha.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm6/11-pheromosa.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm6/110-lysandre.html</loc></url>
+<url><loc>https://callitcards.com/en/card/sm6/117-beast-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm6/119-palkia-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm6/120-greninja-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm6/121-naganadel-gx.html</loc></url>
@@ -7203,6 +7179,7 @@
 <url><loc>https://callitcards.com/en/card/sm7/56-mr-mime-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm7/58-swalot.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm7/6-ariados.html</loc></url>
+<url><loc>https://callitcards.com/en/card/sm7/61-lunatone.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm7/66-banette-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm7/67-deoxys.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm7/70-lunala.html</loc></url>
@@ -7215,7 +7192,6 @@
 <url><loc>https://callitcards.com/en/card/sm7/95-metagross.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm7/97-jirachi.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm7/99-solgaleo.html</loc></url>
-<url><loc>https://callitcards.com/en/card/sm8/101-litwick.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm8/103-chandelure.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm8/104-meloetta.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm8/106-nihilego.html</loc></url>
@@ -7302,7 +7278,6 @@
 <url><loc>https://callitcards.com/en/card/sm8/42-typhlosion.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm8/44-magcargo-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm8/47-entei.html</loc></url>
-<url><loc>https://callitcards.com/en/card/sm8/48-heatran.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm8/49-victini.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm8/51-pyroar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm8/52-blacephalon-gx.html</loc></url>
@@ -7312,7 +7287,6 @@
 <url><loc>https://callitcards.com/en/card/sm8/59-suicune.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm8/60-suicune-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm8/63-white-kyurem.html</loc></url>
-<url><loc>https://callitcards.com/en/card/sm8/67-primarina.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm8/78-ampharos.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm8/79-raikou.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm8/8-meganium.html</loc></url>
@@ -7320,7 +7294,6 @@
 <url><loc>https://callitcards.com/en/card/sm8/86-zeraora-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm8/89-espeon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm8/90-unown.html</loc></url>
-<url><loc>https://callitcards.com/en/card/sm8/91-unown.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm8/97-giratina.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm8/98-sigilyph-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm9/1-celebi-venusaur-gx.html</loc></url>
@@ -7332,6 +7305,7 @@
 <url><loc>https://callitcards.com/en/card/sm9/119-dragonite.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm9/120-eevee-snorlax-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm9/131-lugia.html</loc></url>
+<url><loc>https://callitcards.com/en/card/sm9/132-zangoose.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm9/134-black-market.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm9/14-charizard.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sm9/158-wondrous-labyrinth.html</loc></url>
@@ -7545,6 +7519,7 @@
 <url><loc>https://callitcards.com/en/card/smp/sm137-reshiram-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/smp/sm138-zekrom-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/smp/sm139-salamence-gx.html</loc></url>
+<url><loc>https://callitcards.com/en/card/smp/sm14-lycanroc-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/smp/sm140-salamence.html</loc></url>
 <url><loc>https://callitcards.com/en/card/smp/sm141-white-kyurem-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/smp/sm142-kyurem.html</loc></url>
@@ -7714,7 +7689,6 @@
 <url><loc>https://callitcards.com/en/card/smp/sm86-pikachu.html</loc></url>
 <url><loc>https://callitcards.com/en/card/smp/sm87-latias.html</loc></url>
 <url><loc>https://callitcards.com/en/card/smp/sm88-latios.html</loc></url>
-<url><loc>https://callitcards.com/en/card/smp/sm89-zoroark.html</loc></url>
 <url><loc>https://callitcards.com/en/card/smp/sm90-raichu-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/smp/sm91-silvally-gx.html</loc></url>
 <url><loc>https://callitcards.com/en/card/smp/sm92-tapu-fini.html</loc></url>
@@ -7844,10 +7818,8 @@
 <url><loc>https://callitcards.com/en/card/sv02/248-boss-s-orders.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv02/250-dendra.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv02/251-falkner.html</loc></url>
-<url><loc>https://callitcards.com/en/card/sv02/252-giacomo.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv02/253-grusha.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv02/254-iono.html</loc></url>
-<url><loc>https://callitcards.com/en/card/sv02/255-saguaro.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv02/256-meowscarada-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv02/257-wo-chien-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv02/258-skeledirge-ex.html</loc></url>
@@ -7884,7 +7856,6 @@
 <url><loc>https://callitcards.com/en/card/sv03-5/115-kangaskhan-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv03-5/124-jynx-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv03-5/145-zapdos-ex.html</loc></url>
-<url><loc>https://callitcards.com/en/card/sv03-5/150-mewtwo.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv03-5/151-mew-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv03-5/166-bulbasaur.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv03-5/167-ivysaur.html</loc></url>
@@ -7953,7 +7924,7 @@
 <url><loc>https://callitcards.com/en/card/sv03/214-absol-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv03/215-charizard-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv03/217-pidgeot-ex.html</loc></url>
-<url><loc>https://callitcards.com/en/card/sv03/219-ortega.html</loc></url>
+<url><loc>https://callitcards.com/en/card/sv03/218-geeta.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv03/220-poppy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv03/222-eiscue-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv03/223-charizard-ex.html</loc></url>
@@ -8205,7 +8176,7 @@
 <url><loc>https://callitcards.com/en/card/sv05/114-metang.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv05/123-raging-bolt-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv05/152-hero-s-cape.html</loc></url>
-<url><loc>https://callitcards.com/en/card/sv05/153-master-ball.html</loc></url>
+<url><loc>https://callitcards.com/en/card/sv05/157-prime-catcher.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv05/161-mist-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv05/162-neo-upper-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv05/163-shiftry.html</loc></url>
@@ -8366,7 +8337,6 @@
 <url><loc>https://callitcards.com/en/card/sv06/225-rescue-board.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv06/226-luminous-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv07/001-venusaur-ex.html</loc></url>
-<url><loc>https://callitcards.com/en/card/sv07/014-hydrapple-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv07/030-blastoise-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv07/032-lapras-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv07/057-slowpoke.html</loc></url>
@@ -8389,6 +8359,7 @@
 <url><loc>https://callitcards.com/en/card/sv07/159-galvantula-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv07/160-dachsbun-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv07/161-medicham-ex.html</loc></url>
+<url><loc>https://callitcards.com/en/card/sv07/162-orthworm-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv07/163-briar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv07/164-crispin.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv07/166-lacey.html</loc></url>
@@ -8460,8 +8431,6 @@
 <url><loc>https://callitcards.com/en/card/sv08/057-pikachu-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv08/076-latias-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv08/086-sylveon-ex.html</loc></url>
-<url><loc>https://callitcards.com/en/card/sv08/164-brilliant-blender.html</loc></url>
-<url><loc>https://callitcards.com/en/card/sv08/183-miracle-headset.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv08/185-precious-trolley.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv08/191-enriching-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv08/192-exeggcute.html</loc></url>
@@ -8529,6 +8498,7 @@
 <url><loc>https://callitcards.com/en/card/sv09/056-lillie-s-clefairy-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv09/098-n-s-zoroark-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv09/120-dunsparce.html</loc></url>
+<url><loc>https://callitcards.com/en/card/sv09/121-dudunsparce-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv09/160-maractus.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv09/161-articuno.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv09/162-wailord.html</loc></url>
@@ -8543,6 +8513,7 @@
 <url><loc>https://callitcards.com/en/card/sv09/171-volcanion-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv09/172-iono-s-bellibolt-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv09/173-lillie-s-clefairy-ex.html</loc></url>
+<url><loc>https://callitcards.com/en/card/sv09/174-mamoswine-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv09/175-n-s-zoroark-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv09/176-hop-s-zacian-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv09/177-salamence-ex.html</loc></url>
@@ -8644,7 +8615,6 @@
 <url><loc>https://callitcards.com/en/card/sv10-5b/170-n-s-plan.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv10-5b/171-victini.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv10-5b/172-zekrom-ex.html</loc></url>
-<url><loc>https://callitcards.com/en/card/sv10-5w/084-hilda.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv10-5w/087-sewaddle.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv10-5w/088-swadloon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv10-5w/089-leavanny.html</loc></url>
@@ -8731,6 +8701,7 @@
 <url><loc>https://callitcards.com/en/card/sv10-5w/171-hilda.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv10-5w/172-victini.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv10-5w/173-reshiram-ex.html</loc></url>
+<url><loc>https://callitcards.com/en/card/sv10/081-team-rocket-s-mewtwo-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv10/183-yanma.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv10/184-cynthia-s-roserade.html</loc></url>
 <url><loc>https://callitcards.com/en/card/sv10/185-shaymin.html</loc></url>
@@ -8818,6 +8789,7 @@
 <url><loc>https://callitcards.com/en/card/svp/037-cleffa.html</loc></url>
 <url><loc>https://callitcards.com/en/card/svp/038-togekiss.html</loc></url>
 <url><loc>https://callitcards.com/en/card/svp/039-mawile.html</loc></url>
+<url><loc>https://callitcards.com/en/card/svp/041-paldean-wooper.html</loc></url>
 <url><loc>https://callitcards.com/en/card/svp/043-eevee.html</loc></url>
 <url><loc>https://callitcards.com/en/card/svp/044-charmander.html</loc></url>
 <url><loc>https://callitcards.com/en/card/svp/045-paradise-resort.html</loc></url>
@@ -8839,6 +8811,7 @@
 <url><loc>https://callitcards.com/en/card/svp/074-charizard-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/svp/075-mimikyu.html</loc></url>
 <url><loc>https://callitcards.com/en/card/svp/076-sprigatito.html</loc></url>
+<url><loc>https://callitcards.com/en/card/svp/077-floragato.html</loc></url>
 <url><loc>https://callitcards.com/en/card/svp/078-meowscarada-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/svp/079-fuecoco.html</loc></url>
 <url><loc>https://callitcards.com/en/card/svp/081-skeledirge-ex.html</loc></url>
@@ -8898,7 +8871,6 @@
 <url><loc>https://callitcards.com/en/card/svp/164-lapras-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/svp/165-terapagos-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/svp/166-teal-mask-ogerpon-ex.html</loc></url>
-<url><loc>https://callitcards.com/en/card/svp/168-vaporeon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/svp/170-leafeon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/svp/171-glaceon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/svp/172-sylveon.html</loc></url>
@@ -8930,6 +8902,7 @@
 <url><loc>https://callitcards.com/en/card/svp/209-thundurus.html</loc></url>
 <url><loc>https://callitcards.com/en/card/svp/210-tornadus.html</loc></url>
 <url><loc>https://callitcards.com/en/card/svp/211-gothitelle.html</loc></url>
+<url><loc>https://callitcards.com/en/card/svp/212-reuniclus.html</loc></url>
 <url><loc>https://callitcards.com/en/card/svp/213-feraligatr.html</loc></url>
 <url><loc>https://callitcards.com/en/card/svp/214-pikachu.html</loc></url>
 <url><loc>https://callitcards.com/en/card/svp/216-team-rocket-s-mewtwo-ex.html</loc></url>
@@ -8946,7 +8919,6 @@
 <url><loc>https://callitcards.com/en/card/swsh1/115-stonjourner-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh1/116-stonjourner-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh1/120-sableye-v.html</loc></url>
-<url><loc>https://callitcards.com/en/card/swsh1/124-toxicroak.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh1/138-zacian-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh1/139-zamazenta-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh1/140-snorlax.html</loc></url>
@@ -9029,7 +9001,6 @@
 <url><loc>https://callitcards.com/en/card/swsh10-5/087-egg-incubator.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh10-5/088-lure-module.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh10/018-hisuian-lilligant-vstar.html</loc></url>
-<url><loc>https://callitcards.com/en/card/swsh10/025-heatran-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh10/026-heatran-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh10/040-origin-forme-palkia-vstar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh10/046-radiant-greninja.html</loc></url>
@@ -9045,6 +9016,7 @@
 <url><loc>https://callitcards.com/en/card/swsh10/102-hisuian-samurott-vstar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh10/113-origin-forme-dialga-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh10/114-origin-forme-dialga-vstar.html</loc></url>
+<url><loc>https://callitcards.com/en/card/swsh10/117-garchomp-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh10/160-beedrill-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh10/161-beedrill-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh10/162-hisuian-lilligant-v.html</loc></url>
@@ -9219,6 +9191,8 @@
 <url><loc>https://callitcards.com/en/card/swsh12-5/018-charizard-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh12-5/019-charizard-vstar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh12-5/020-radiant-charizard.html</loc></url>
+<url><loc>https://callitcards.com/en/card/swsh12-5/023-simisear-vstar.html</loc></url>
+<url><loc>https://callitcards.com/en/card/swsh12-5/036-kyogre.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh12-5/037-kyogre-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh12-5/038-glaceon-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh12-5/046-rotom-vstar.html</loc></url>
@@ -9235,6 +9209,7 @@
 <url><loc>https://callitcards.com/en/card/swsh12-5/104-duraludon-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh12-5/107-ditto.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh12-5/108-eevee-v.html</loc></url>
+<url><loc>https://callitcards.com/en/card/swsh12-5/109-snorlax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh12-5/113-regigigas-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh12-5/114-regigigas-vstar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh12-5/147-elesa-s-sparkle.html</loc></url>
@@ -9413,7 +9388,6 @@
 <url><loc>https://callitcards.com/en/card/swsh2/110-falinks-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh2/121-malamar-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh2/122-malamar-vmax.html</loc></url>
-<url><loc>https://callitcards.com/en/card/swsh2/136-copperajah-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh2/137-copperajah-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh2/139-zacian.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh2/140-zamazenta.html</loc></url>
@@ -9536,7 +9510,6 @@
 <url><loc>https://callitcards.com/en/card/swsh3/200-turbo-patch.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh3/201-capture-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh3/21-houndoom-v.html</loc></url>
-<url><loc>https://callitcards.com/en/card/swsh3/33-centiskorch-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh3/34-centiskorch-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh3/37-suicune.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh3/53-dracovish.html</loc></url>
@@ -9548,6 +9521,7 @@
 <url><loc>https://callitcards.com/en/card/swsh4-5/17-reshiram.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh4-5/19-cinderace-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh4-5/21-kyogre.html</loc></url>
+<url><loc>https://callitcards.com/en/card/swsh4-5/37-morpeko-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh4-5/38-morpeko-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh4-5/45-crobat-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh4-5/46-yveltal.html</loc></url>
@@ -9791,7 +9765,6 @@
 <url><loc>https://callitcards.com/en/card/swsh5/21-victini-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh5/22-victini-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh5/40-empoleon-v.html</loc></url>
-<url><loc>https://callitcards.com/en/card/swsh5/50-tapu-koko-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh5/51-tapu-koko-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh5/62-mimikyu-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh5/63-necrozma-v.html</loc></url>
@@ -9885,6 +9858,7 @@
 <url><loc>https://callitcards.com/en/card/swsh6/57-gengar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh6/58-galarian-articuno-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh6/7-celebi-v.html</loc></url>
+<url><loc>https://callitcards.com/en/card/swsh6/74-shadow-rider-calyrex-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh6/75-shadow-rider-calyrex-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh6/8-celebi-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh6/80-galarian-zapdos-v.html</loc></url>
@@ -9942,6 +9916,7 @@
 <url><loc>https://callitcards.com/en/card/swsh7/207-gyarados-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh7/208-glaceon-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh7/209-glaceon-vmax.html</loc></url>
+<url><loc>https://callitcards.com/en/card/swsh7/21-volcarona-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh7/210-dracozolt-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh7/211-sylveon-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh7/212-sylveon-vmax.html</loc></url>
@@ -9983,7 +9958,6 @@
 <url><loc>https://callitcards.com/en/card/swsh7/64-espeon-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh7/65-espeon-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh7/7-leafeon-v.html</loc></url>
-<url><loc>https://callitcards.com/en/card/swsh7/70-golurk-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh7/74-sylveon-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh7/75-sylveon-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh7/8-leafeon-vmax.html</loc></url>
@@ -10041,19 +10015,23 @@
 <url><loc>https://callitcards.com/en/card/swsh8/283-grass-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh8/284-fire-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh8/40-chandelure-vmax.html</loc></url>
+<url><loc>https://callitcards.com/en/card/swsh8/44-cinderace-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh8/45-cinderace-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh8/73-greninja-v.html</loc></url>
+<url><loc>https://callitcards.com/en/card/swsh8/78-inteleon-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh8/79-inteleon-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh8/86-pikachu-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh9/014-shaymin-vstar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh9/017-charizard-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh9/018-charizard-vstar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh9/022-entei-v.html</loc></url>
+<url><loc>https://callitcards.com/en/card/swsh9/028-kingler-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh9/029-kingler-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh9/045-raichu-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh9/048-raikou-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh9/068-mimikyu-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh9/069-mimikyu-vmax.html</loc></url>
+<url><loc>https://callitcards.com/en/card/swsh9/095-morpeko-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh9/097-aggron-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh9/122-arceus-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swsh9/123-arceus-vstar.html</loc></url>
@@ -10172,6 +10150,7 @@
 <url><loc>https://callitcards.com/en/card/swshp/swsh056-morpeko-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh057-grimmsnarl-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh058-alcremie.html</loc></url>
+<url><loc>https://callitcards.com/en/card/swshp/swsh059-galarian-obstagoon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh061-pikachu-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh062-pikachu-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh063-pikachu-v.html</loc></url>
@@ -10189,7 +10168,9 @@
 <url><loc>https://callitcards.com/en/card/swshp/swsh075-special-delivery-charizard.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh076-zacian-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh077-zamazenta-v.html</loc></url>
+<url><loc>https://callitcards.com/en/card/swshp/swsh080-dedenne.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh083-alakazam-v.html</loc></url>
+<url><loc>https://callitcards.com/en/card/swshp/swsh084-eldegoss-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh085-boltund-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh086-cramorant-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh087-eevee-vmax.html</loc></url>
@@ -10210,6 +10191,7 @@
 <url><loc>https://callitcards.com/en/card/swshp/swsh103-blastoise-vmax.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh104-victini-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh105-gardevoir-v.html</loc></url>
+<url><loc>https://callitcards.com/en/card/swshp/swsh106-single-strike-urshifu-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh107-rapid-strike-urshifu-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh108-empoleon-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh109-tyranitar-v.html</loc></url>
@@ -10222,7 +10204,6 @@
 <url><loc>https://callitcards.com/en/card/swshp/swsh116-morpeko.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh118-eevee.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh119-snorlax.html</loc></url>
-<url><loc>https://callitcards.com/en/card/swshp/swsh120-marnie.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh121-marnie.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh122-flaaffy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh123-galarian-articuno.html</loc></url>
@@ -10331,6 +10312,7 @@
 <url><loc>https://callitcards.com/en/card/swshp/swsh242-comfey.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh243-machamp.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh251-boss-s-orders.html</loc></url>
+<url><loc>https://callitcards.com/en/card/swshp/swsh252-infernape-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh253-origin-forme-palkia-v.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh254-origin-forme-palkia-vstar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/swshp/swsh255-origin-forme-dialga-v.html</loc></url>
@@ -10396,6 +10378,7 @@
 <url><loc>https://callitcards.com/en/card/tk-hs-r/19-raichu.html</loc></url>
 <url><loc>https://callitcards.com/en/card/tk-hs-r/2-pikachu.html</loc></url>
 <url><loc>https://callitcards.com/en/card/tk-hs-r/20-mareep.html</loc></url>
+<url><loc>https://callitcards.com/en/card/tk-hs-r/22-pokemon-collector.html</loc></url>
 <url><loc>https://callitcards.com/en/card/tk-hs-r/29-energy-switch.html</loc></url>
 <url><loc>https://callitcards.com/en/card/tk-hs-r/3-flaaffy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/tk-hs-r/30-raichu.html</loc></url>
@@ -10451,7 +10434,6 @@
 <url><loc>https://callitcards.com/en/card/xy0/5-chesnaught.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy1/1-venusaur-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy1/100-tauros.html</loc></url>
-<url><loc>https://callitcards.com/en/card/xy1/114-furfrou.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy1/121-muscle-band.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy1/13-quilladin.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy1/14-chesnaught.html</loc></url>
@@ -10476,6 +10458,7 @@
 <url><loc>https://callitcards.com/en/card/xy1/57-gourgeist.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy1/62-rhyperior.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy1/73-zoroark.html</loc></url>
+<url><loc>https://callitcards.com/en/card/xy1/78-yveltal.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy1/79-yveltal-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy1/80-skarmory-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy1/86-aegislash.html</loc></url>
@@ -10525,7 +10508,6 @@
 <url><loc>https://callitcards.com/en/card/xy10/83-altaria-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy10/84-audino-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy10/85-m-audino-ex.html</loc></url>
-<url><loc>https://callitcards.com/en/card/xy10/9-moltres.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy11/107-volcanion-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy11/108-steelix-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy11/109-m-steelix-ex.html</loc></url>
@@ -10616,7 +10598,6 @@
 <url><loc>https://callitcards.com/en/card/xy2/11-charizard-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy2/12-charizard-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy2/13-m-charizard-ex.html</loc></url>
-<url><loc>https://callitcards.com/en/card/xy2/20-pyroar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy2/23-milotic.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy2/3-butterfree.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy2/34-luxray.html</loc></url>
@@ -10654,7 +10635,6 @@
 <url><loc>https://callitcards.com/en/card/xy3/54-lucario-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy3/55-m-lucario-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy3/55a-m-lucario-ex.html</loc></url>
-<url><loc>https://callitcards.com/en/card/xy3/58-landorus.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy3/61-tyrunt.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy3/62-tyrantrum.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy3/63-hawlucha.html</loc></url>
@@ -10664,8 +10644,8 @@
 <url><loc>https://callitcards.com/en/card/xy3/74-dragonite-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy3/76-flygon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy3/77-noivern.html</loc></url>
-<url><loc>https://callitcards.com/en/card/xy3/80-eevee.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy3/83-slaking.html</loc></url>
+<url><loc>https://callitcards.com/en/card/xy3/91-focus-sash.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy3/95-korrina.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy4/109-vs-seeker.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy4/112-mystery-energy.html</loc></url>
@@ -10718,7 +10698,6 @@
 <url><loc>https://callitcards.com/en/card/xy5/110-flygon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy5/117-bidoof.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy5/12-ludicolo.html</loc></url>
-<url><loc>https://callitcards.com/en/card/xy5/121-bunnelby.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy5/125-dive-ball.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy5/137-rough-seas.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy5/140-silent-lab.html</loc></url>
@@ -10820,7 +10799,6 @@
 <url><loc>https://callitcards.com/en/card/xy6/77-shaymin-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy6/8-dustox.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy6/81-unfezant.html</loc></url>
-<url><loc>https://callitcards.com/en/card/xy6/87-rayquaza-spirit-link.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy6/89-sky-field.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy6/92-trainers-mail.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy6/92a-trainers-mail.html</loc></url>
@@ -10830,7 +10808,6 @@
 <url><loc>https://callitcards.com/en/card/xy7/100-trainers-mail.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy7/12-virizion.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy7/13-flareon.html</loc></url>
-<url><loc>https://callitcards.com/en/card/xy7/14-entei.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy7/15-entei.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy7/17-volcarona.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy7/18-volcarona.html</loc></url>
@@ -10841,6 +10818,7 @@
 <url><loc>https://callitcards.com/en/card/xy7/26-jolteon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy7/27-ampharos-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy7/28-m-ampharos-ex.html</loc></url>
+<url><loc>https://callitcards.com/en/card/xy7/3-vileplume.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy7/35-golurk.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy7/36-hoopa-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy7/37-machamp-ex.html</loc></url>
@@ -10850,7 +10828,6 @@
 <url><loc>https://callitcards.com/en/card/xy7/54-gardevoir.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy7/57-giratina-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy7/60-goodra.html</loc></url>
-<url><loc>https://callitcards.com/en/card/xy7/63-eevee.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy7/67-porygon-z.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy7/68-lugia-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy7/7-sceptile-ex.html</loc></url>
@@ -10883,10 +10860,12 @@
 <url><loc>https://callitcards.com/en/card/xy8/12-chesnaught-break.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy8/134-brigette.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy8/137-float-stone.html</loc></url>
+<url><loc>https://callitcards.com/en/card/xy8/144-mewtwo-spirit-link.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy8/145-parallel-city.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy8/146a-professor-s-letter.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy8/15-vivillon.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy8/150-town-map.html</loc></url>
+<url><loc>https://callitcards.com/en/card/xy8/151-burning-energy.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy8/153-houndoom-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy8/154-m-houndoom-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xy8/155-glalie-ex.html</loc></url>
@@ -11109,7 +11088,6 @@
 <url><loc>https://callitcards.com/en/card/xyp/xy23-shiftry.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xyp/xy24-greninja.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xyp/xy25-krookodile-ex.html</loc></url>
-<url><loc>https://callitcards.com/en/card/xyp/xy26-pyroar.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xyp/xy27-champions-festival.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xyp/xy28-venusaur-ex.html</loc></url>
 <url><loc>https://callitcards.com/en/card/xyp/xy29-charizard-ex.html</loc></url>
