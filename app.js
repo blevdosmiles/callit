@@ -2982,7 +2982,8 @@ async function ctrShareImage(lang, rr, rv, link) {
   const ico = await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = 'icons/icon-192.png'; });
   if (ico) { g.save(); g.beginPath(); g.roundRect(P, 51, 44, 44, 10); g.clip(); g.drawImage(ico, P, 51, 44, 44); g.restore(); }
   g.font = `700 40px ${serif}`; g.textAlign = 'left'; g.fillStyle = ink; const lx = P + (ico ? 54 : 0); g.fillText('Call', lx, 88); g.fillStyle = green; g.fillText('It!', lx + g.measureText('Call').width, 88);
-  const l1 = link ? T('Analyse complète') : T('Analyse ta carte'), l2 = link ? link.url.replace('https://', '') : 'callitcards.com';
+  // Centrage seul (aucune face analysée) : le lien n'annonce pas une « Analyse complète » (Jérémie, 21/12/2026)
+  const l1 = link ? T(ctrIaFaces().length ? 'Analyse complète' : 'Détail du centrage') : T('Analyse ta carte'), l2 = link ? link.url.replace('https://', '') : 'callitcards.com';
   g.font = `700 20px ${sans}`; const w1 = g.measureText(l1).width; g.font = `600 21px ${sans}`; const w2 = g.measureText(l2).width;
   const bw = Math.max(w1, w2) + 32, bx = W - P - bw, by = 42;
   g.lineWidth = 2; g.strokeStyle = green; rr2(bx, by, bw, 70, 14); g.stroke();
