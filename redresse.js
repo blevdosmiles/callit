@@ -1312,18 +1312,30 @@
       else if (s2) pose = s2;
       else { pose = r.q; sur = false; } // aucun bord net autour : cadre de l'image, plus petit que la carte, à caler à la main
     }
+    if (garde && o && o.bleu) {
+      // 21/12/2026 : dos en sleeve sur fond clair, contour des bords et image du dos d'accord à 1,5 % près mais tous deux un peu
+      // sur la sleeve (à droite et en bas). La fin du bleu, trouvée sur les 4 côtés, est le vrai bord : elle remplace le contour.
+      const Epx = Ek.map(([x, y]) => [x * W, y * H]), hc = (Math.hypot(Epx[3][0] - Epx[0][0], Epx[3][1] - Epx[0][1]) + Math.hypot(Epx[2][0] - Epx[1][0], Epx[2][1] - Epx[1][1])) / 2;
+      let b = null; try { b = bordBleu(Epx) || bordQuad(Epx); } catch (e) { b = null; }
+      const ec = b ? b.map((p, i) => Math.hypot(p[0] - Epx[i][0], p[1] - Epx[i][1])) : [];
+      if (b && !b.deduit && formeCarte(frac(b), W, H) && ec.every(d => d < hc * 0.03) && ec.some(d => d > hc * 0.004)) { pose = frac(b); garde = false; }
+    }
     if (garde) {
       if (k) { push('c'); frameFromQuad(Ek); } // carte à l'envers ou couchée : même contour, remis debout
     } else {
       const av = snapC(); push('c'); frameFromQuad(pose || r.q);
       if (!pose && o && o.bleu) { // dos : chaque côté posé sur la fin du bord bleu (bordBleu), sinon le cadre de l'image tel quel
         const F0 = frameCorners(), b = bordBleu(F0), Wp = img.naturalWidth, Hp = img.naturalHeight;
-        if (b && formeCarte(b.map(([x, y]) => [x / Wp, y / Hp]), Wp, Hp) && b.every((p, i) => Math.hypot(p[0] - F0[i][0], p[1] - F0[i][1]) < FR.h * 0.045)) frameFromQuad(b.map(([x, y]) => [x / Wp, y / Hp]));
+        let bleuOk = false;
+        if (b && formeCarte(b.map(([x, y]) => [x / Wp, y / Hp]), Wp, Hp) && b.every((p, i) => Math.hypot(p[0] - F0[i][0], p[1] - F0[i][1]) < FR.h * 0.045)) { frameFromQuad(b.map(([x, y]) => [x / Wp, y / Hp])); bleuOk = !b.deduit; }
         // 20/12/2026 (dos du Feunard V de Jérémie, sans sleeve, « callage horrible ») : les bords nets de la photo avaient trouvé
         // la carte au pixel près, et l'image du dos posait le cadre 1 à 2 % à côté, sur le fond. L'image du dos sert à trouver la
         // carte DANS une sleeve ou un toploader : son cadre doit tenir dans le contour des bords. S'il en sort, on garde les bords.
-        if (E && !dansQuad(frameCorners(), E, FR.h * 0.004)) { Object.assign(FR, JSON.parse(av)); UNDO.c.pop(); garde = true; }
-      } else if (!pose) refineSnap(r.q, o && o.serre);
+        // 21/12/2026 (Lugia 30 ans de Jérémie en sleeve sur fond clair : « le bord bleu est mal reconnu ») : cette règle rendait
+        // la main aux bords de la photo, qui avaient pris la sleeve sur deux côtés. Quand la fin du bleu a été trouvée pour de bon
+        // sur les 4 côtés (bleuOk), c'est elle le bord de la carte, même si elle dépasse un peu du contour des bords.
+        if (E && !bleuOk && !dansQuad(frameCorners(), E, FR.h * 0.004)) { Object.assign(FR, JSON.parse(av)); UNDO.c.pop(); garde = true; }
+      } else if (!pose) { const m = E && !r.rognee ? unCoinFaux(E, Rpx) : null; if (m) frameFromQuad(frac(m)); else refineSnap(r.q, o && o.serre); }
     }
     RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); RD.auto = sur; RD.main = false; RD.parRef = src;
     const coupee = RD.q.some(([x, y]) => x < -0.015 || y < -0.015 || x > 1.015 || y > 1.015);
@@ -1392,7 +1404,72 @@
       const t = ((l2[0][0] - l1[0][0]) * s2[1] - (l2[0][1] - l1[0][1]) * s2[0]) / cr; return [l1[0][0] + r[0] * t, l1[0][1] + r[1] * t]; };
     const C = [0, 1, 2, 3].map(i => inter(ligne((i + 3) % 4), ligne(i)));
     if (C.some(c => !c)) return null;
-    return C.map(([x, y]) => [x / k, y / k]);
+    const out = C.map(([x, y]) => [x / k, y / k]); out.deduit = manque > 0; return out;
+  }
+  /* Recto dans une sleeve (21/12/2026, Lugia 30 ans de Jérémie sur fond clair : « les photos ne sont plus remises droites ») :
+     les bords de la photo avaient 3 coins sur la carte et le 4e sur la sleeve, et l'image de la carte, à 2 % près, donnait un
+     cadre de travers. Quand 3 coins des bords (E) tombent d'accord avec l'image (R) et qu'un seul s'en écarte, le côté fautif
+     est repris : depuis l'intérieur de la carte, le premier changement franc de couleur vers l'extérieur (comme bordBleu), le
+     long de 50 traits, puis une droite. E, R : 4 coins en px de la photo. Renvoie les 4 coins (ordre de R) ou null. */
+  function unCoinFaux(E, R) {
+    const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), h = (len(R[0], R[3]) + len(R[1], R[2])) / 2; if (!(h > 120)) return null;
+    let k = 0, dk = Infinity; for (let t = 0; t < 4; t++) { const d = R.reduce((v, p, i) => v + len(E[(i + t) % 4], p), 0); if (d < dk) { dk = d; k = t; } }
+    const Q = R.map((p, i) => E[(i + k) % 4]), loin = Q.map((p, i) => len(p, R[i]) > h * 0.03);
+    if (loin.filter(Boolean).length !== 1) return null;
+    const c = loin.indexOf(true), S = pix(RD.img), kk = S.w / RD.img.naturalWidth, sc = p => [p[0] * kk, p[1] * kk];
+    const dist = (p, a, b) => Math.abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / (len(a, b) || 1);
+    const L = [0, 1, 2, 3].map(i => [sc(Q[i]), sc(Q[(i + 1) % 4])]); let repris = 0; // côté i : du coin i au coin i + 1
+    for (const sd of [(c + 3) % 4, c]) {
+      if (dist(R[c], Q[sd], Q[(sd + 1) % 4]) <= h * 0.018) continue; // ce côté passe bien par le coin de l'image : il est bon
+      const l = bordCote(S, sd === c ? sc(R[c]) : L[sd][0], sd === c ? L[sd][1] : sc(R[c]), h * kk); if (!l) return null;
+      L[sd] = l; repris++;
+    }
+    if (!repris) return null;
+    const inter = (l1, l2) => { const r = [l1[1][0] - l1[0][0], l1[1][1] - l1[0][1]], s2 = [l2[1][0] - l2[0][0], l2[1][1] - l2[0][1]], cr = r[0] * s2[1] - r[1] * s2[0]; if (Math.abs(cr) < 1e-9) return null;
+      const t = ((l2[0][0] - l1[0][0]) * s2[1] - (l2[0][1] - l1[0][1]) * s2[0]) / cr; return [l1[0][0] + r[0] * t, l1[0][1] + r[1] * t]; };
+    const C = [0, 1, 2, 3].map(i => inter(L[(i + 3) % 4], L[i])); if (C.some(p => !p)) return null;
+    const out = C.map(([x, y]) => [x / kk, y / kk]), W = RD.img.naturalWidth, H = RD.img.naturalHeight;
+    // le coin repris reste près de l'image (2,5 %), les 3 autres ne bougent presque pas, et la forme reste celle d'une carte
+    if (len(out[c], R[c]) > h * 0.025 || out.some((p, i) => i !== c && len(p, Q[i]) > h * 0.012) || !formeCarte(out.map(([x, y]) => [x / W, y / H]), W, H)) return null;
+    return out;
+  }
+  // Les 4 côtés par bordCote (dos dont le bord bleu paraît gris sous une lumière chaude : bordBleu ne le reconnaît pas). Q en px
+  // de la photo ; renvoie les 4 coins ou null si un côté manque.
+  function bordQuad(Q) {
+    const S = pix(RD.img), kk = S.w / RD.img.naturalWidth, P = Q.map(p => [p[0] * kk, p[1] * kk]), len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const h = (len(P[0], P[3]) + len(P[1], P[2])) / 2; if (!(h > 120)) return null;
+    const L = [0, 1, 2, 3].map(i => bordCote(S, P[i], P[(i + 1) % 4], h)); if (L.some(l => !l)) return null;
+    const inter = (l1, l2) => { const r = [l1[1][0] - l1[0][0], l1[1][1] - l1[0][1]], s2 = [l2[1][0] - l2[0][0], l2[1][1] - l2[0][1]], cr = r[0] * s2[1] - r[1] * s2[0]; if (Math.abs(cr) < 1e-9) return null;
+      const t = ((l2[0][0] - l1[0][0]) * s2[1] - (l2[0][1] - l1[0][1]) * s2[0]) / cr; return [l1[0][0] + r[0] * t, l1[0][1] + r[1] * t]; };
+    const C = [0, 1, 2, 3].map(i => inter(L[(i + 3) % 4], L[i])); if (C.some(p => !p)) return null;
+    return C.map(([x, y]) => [x / kk, y / kk]);
+  }
+  // Un côté (de A à B, px de l'image réduite S, carte à droite du sens A → B) : la droite où la couleur de la carte s'arrête
+  function bordCote(S, A, B, h) {
+    const col = (x, y) => { x = Math.max(0, Math.min(S.w - 1, Math.round(x))); y = Math.max(0, Math.min(S.h - 1, Math.round(y))); const o = (y * S.w + x) * 4; return [S.d[o], S.d[o + 1], S.d[o + 2]]; };
+    const N = 141, pas = 0.0005, o0 = -0.035, off = []; for (let i = 0; i < N; i++) off.push(o0 + i * pas);
+    const L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, tx = (B[0] - A[0]) / L, ty = (B[1] - A[1]) / L, nx = ty, ny = -tx, pts = [];
+    for (let j = 0; j < 50; j++) {
+      const u = 0.1 + 0.8 * j / 49, cx = A[0] + (B[0] - A[0]) * u, cy = A[1] + (B[1] - A[1]) * u, C = [];
+      for (let i = 0; i < N; i++) { const x = cx + nx * off[i] * h, y = cy + ny * off[i] * h, a1 = col(x - tx * 3, y - ty * 3), a2 = col(x, y), a3 = col(x + tx * 3, y + ty * 3); C.push([0, 1, 2].map(c => (a1[c] + a2[c] + a3[c]) / 3)); }
+      // couleur de la carte : médiane entre -3 % et -1,8 % ; seuil : 3 fois ce qui varie déjà là (paillettes d'un bord holo), 70 au moins
+      const dans = []; for (let i = 0; i < N; i++) if (off[i] >= -0.03 && off[i] <= -0.018) dans.push(i);
+      const ref = [0, 1, 2].map(c => { const v = dans.map(i => C[i][c]).sort((x, y) => x - y); return v[v.length >> 1]; });
+      const d = C.map(c => Math.abs(c[0] - ref[0]) + Math.abs(c[1] - ref[1]) + Math.abs(c[2] - ref[2]));
+      const bruit = dans.map(i => d[i]).sort((x, y) => x - y)[Math.floor(dans.length * 0.8)], T = Math.max(70, bruit * 3);
+      let e = -1; for (let i = dans[dans.length - 1]; i < N - 4; i++) if (d[i] >= T && d[i + 1] >= T && d[i + 2] >= T && d[i + 3] >= T) { e = i; break; }
+      if (e > 0) pts.push([u, off[e] - pas / 2]);
+    }
+    let pp = pts, ab = null;
+    for (let it = 0; it < 3 && pp.length >= 12; it++) {
+      const n = pp.length, mu = pp.reduce((t, p) => t + p[0], 0) / n, mo = pp.reduce((t, p) => t + p[1], 0) / n;
+      let sxy = 0, sxx = 0; for (const [u, o] of pp) { sxy += (u - mu) * (o - mo); sxx += (u - mu) ** 2; }
+      const b = sxx ? sxy / sxx : 0, a = mo - b * mu; ab = [a, b];
+      const r = pp.map(([u, o]) => Math.abs(a + b * u - o)), med = r.slice().sort((x, y) => x - y)[Math.floor(n / 2)];
+      pp = pp.filter((p, i) => r[i] <= Math.max(0.002, med * 2.5));
+    }
+    if (!ab || pp.length < 20 || Math.abs(ab[0]) > 0.025 || Math.abs(ab[0] + ab[1]) > 0.025) return null;
+    return [[A[0] + nx * ab[0] * h, A[1] + ny * ab[0] * h], [B[0] + nx * (ab[0] + ab[1]) * h, B[1] + ny * (ab[0] + ab[1]) * h]];
   }
   const DOS_REF = 'img/dos-pokemon.webp';
   async function parDos() {
