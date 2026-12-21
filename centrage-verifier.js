@@ -73,13 +73,14 @@
   /* ---------- Réglage fin : la loupe d'un côté, le bord et le cadre ---------- */
   function reglage() {
     const sd = ctrSideOf(CTR.sel) || 'l', v = sd === 'l' || sd === 'r';
-    const fl = (i, d) => `<button class="btn soft" data-act="ctrnudge" data-v="${d}" data-i="${i}" aria-label="${F(v ? (d < 0 ? 'Vers la gauche' : 'Vers la droite') : (d < 0 ? 'Vers le haut' : 'Vers le bas'))}">${v ? (d < 0 ? '←' : '→') : (d < 0 ? '↑' : '↓')}</button>`;
-    const ligne = (i, lab, cls) => `<span class="vc-qui"><span class="vc-pt ${cls}"></span><b>${F(lab)}</b></span><span class="vc-fl">${fl(i, -1)}${fl(i, 1)}</span>`;
-    const [b, c] = CTR_SIDE[sd];
+    const fl = d => `<button class="btn soft" data-act="ctrnudge" data-v="${d}" aria-label="${F(v ? (d < 0 ? 'Vers la gauche' : 'Vers la droite') : (d < 0 ? 'Vers le haut' : 'Vers le bas'))}">${v ? (d < 0 ? '←' : '→') : (d < 0 ? '↑' : '↓')}</button>`;
+    // 21/12/2026 (Jérémie : « Bord » et « Cadre » pas clairs, cercle jaune pris pour une alerte) : chaque trait porte son nom
+    // dans la loupe, un interrupteur blanc / vert choisit le trait, une seule paire de flèches le pousse.
+    const cad = CTR.sel % 4 === 1 || CTR.sel % 4 === 2;
     return `<div class="panel vc-fin" data-sd="${sd}">
       <div class="vc-ligne"><div class="face vc-cotes" role="group" aria-label="${F('Côté de la carte')}">${SIDES.map(([k, l]) => `<button data-act="ctrside2" data-v="${k}" aria-pressed="${sd === k}">${F(l)}</button>`).join('')}</div><button class="btn small soft vc-undo2" data-rd="undo" data-k="m" aria-label="${F('Annuler')}" title="${F('Annuler')}">↶</button></div>
-      <div class="vc-loupe ${v ? 'v' : 'h'}" id="vcloupe"><i class="b" aria-hidden="true"></i><i class="c" aria-hidden="true"></i><button type="button" class="vc-ail" data-vc="ail">${F('Autre endroit')}</button><span class="vc-lg" aria-hidden="true">${F(v ? 'Glisse le trait ← →' : 'Glisse le trait ↑ ↓')}</span></div>
-      <div class="vc-duo">${ligne(b, 'Bord', 'b')}${ligne(c, 'Cadre', 'c')}</div></div>`;
+      <div class="vc-loupe ${v ? 'v' : 'h'}" id="vcloupe"><i class="b" aria-hidden="true"></i><i class="c" aria-hidden="true"></i><button type="button" class="vc-tag b${cad ? '' : ' on'}" data-vc="trait" data-v="0">${F('Bord de la carte')}</button><button type="button" class="vc-tag c${cad ? ' on' : ''}" data-vc="trait" data-v="1">${F('Fin de la bordure')}</button><button type="button" class="vc-ail" data-vc="ail">${F('Autre endroit')}</button></div>
+      <div class="vc-duo"><button type="button" class="vc-sw${cad ? ' c' : ''}" data-vc="trait" aria-label="${F('Changer de trait')}" title="${F('Changer de trait')}"><b class="vc-sw-k" aria-hidden="true"></b><i class="b" aria-hidden="true"></i><i class="c" aria-hidden="true"></i></button><span class="vc-fl">${fl(-1)}${fl(1)}</span></div></div>`;
   }
   // La loupe montre la photo agrandie sur le côté choisi, avec son trait bleu (bord) et son trait vert (cadre)
   // Cadrage gardé (11/12/2026, Jérémie : « les boutons font toujours dézoomer ») : avant, dès qu'un trait passait près du
@@ -126,6 +127,13 @@
     eb.style[v ? 'left' : 'top'] = pos(ib); ec.style[v ? 'left' : 'top'] = pos(ic);
     eb.style[v ? 'top' : 'left'] = ''; ec.style[v ? 'top' : 'left'] = ''; // sinon, après Gauche → Haut, le trait commençait au milieu
     eb.classList.toggle('sel', CTR.sel === ib); ec.classList.toggle('sel', CTR.sel === ic);
+    // Étiquettes collées à leur trait, du côté du milieu de la loupe (où il y a la place) ; celle du bord en bas et celle de
+    // la bordure en haut (Gauche, Droite), ou celle du bord à gauche et celle de la bordure à droite (Haut, Bas), pour ne pas se chevaucher
+    const [tb, tc] = lp.querySelectorAll('.vc-tag'), cad = CTR.sel === ic;
+    [[tb, ib], [tc, ic]].forEach(([t, i]) => { if (!t) return; const u = (L[i] - x0) / z;
+      t.style.left = v ? u * 100 + '%' : ''; t.style.top = v ? '' : u * 100 + '%';
+      t.classList.toggle('avant', u > 0.5); t.classList.toggle('on', i === (cad ? ic : ib)); });
+    const sw = document.querySelector('.vc-fin .vc-sw'); if (sw) sw.classList.toggle('c', cad);
   }
   // Pendant le glisser et les petites flèches : la mesure, les notes et la loupe suivent sans refaire la page
   let attente = 0;
@@ -135,7 +143,6 @@
     attente = requestAnimationFrame(() => { attente = 0; const o = document.querySelector('.vc-live'); if (!o) return; const t = document.createElement('div'); t.innerHTML = live(); if (t.firstElementChild) o.replaceWith(t.firstElementChild);
       const fo = document.querySelector('.vc-fin'), sd = ctrSideOf(CTR.sel) || 'l'; if (fo && fo.dataset.sd !== sd && !LD) { const u = document.createElement('div'); u.innerHTML = reglage(); fo.replaceWith(u.firstElementChild); }
       document.querySelectorAll('.vc-fin [data-act="ctrside2"]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === sd));
-      document.querySelectorAll('.vc-fin .vc-fl .btn').forEach(x => x.classList.toggle('on', +x.dataset.i === CTR.sel));
       const cp = document.querySelector('#ctrwrap .vc-cph'); if (cp) { const w = document.createElement('div'); w.innerHTML = cotesPhoto(); cp.replaceWith(w.firstElementChild); }
       loupe(); });
   }
@@ -152,7 +159,7 @@
     fo.querySelectorAll('[data-act="ctrside2"]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === sd));
     const lp = fo.querySelector('#vcloupe'), nl = nf.querySelector('#vcloupe');
     if (lp && nl) { lp.className = nl.className; const t = lp.querySelector('.vc-lg'), nt = nl.querySelector('.vc-lg'); if (t && nt) t.textContent = nt.textContent; }
-    const d = fo.querySelector('.vc-duo'), nd = nf.querySelector('.vc-duo'); if (d && nd) d.replaceWith(nd);
+    const d = fo.querySelector('.vc-fl'), nd = nf.querySelector('.vc-fl'); if (d && nd) d.replaceWith(nd);
     document.querySelectorAll('#ctrwrap .ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === CTR.sel));
     if (lp && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { lp.classList.add('vc-glisse'); clearTimeout(lp._g); lp._g = setTimeout(() => lp.classList.remove('vc-glisse'), 320); }
     WIN = null; loupe();
@@ -273,7 +280,7 @@
   // sur le côté ; côté haut/bas, il doit rester posé un instant (CTR_HOLD) avant de glisser. Sinon la page défile.
   let LD = null;
   document.addEventListener('pointerdown', e => {
-    const lp = e.target.closest && e.target.closest('#vcloupe'); if (!lp || !CTR.L || !lp._win || e.target.closest('.vc-ail')) return;
+    const lp = e.target.closest && e.target.closest('#vcloupe'); if (!lp || !CTR.L || !lp._win || e.target.closest('.vc-ail, .vc-tag')) return;
     const sd = lp._win.sd, v = sd === 'l' || sd === 'r', [ib, ic] = CTR_SIDE[sd], R = lp.getBoundingClientRect(), size = v ? R.width : R.height;
     const at = (v ? e.clientX - R.left : e.clientY - R.top) / size * lp._win.z + lp._win.x0;
     const i = Math.abs(CTR.L[ib] - at) <= Math.abs(CTR.L[ic] - at) ? ib : ic, touch = e.pointerType === 'touch';
@@ -296,14 +303,13 @@
     if (tap) CTR.sel = i; // simple appui : choisit le trait le plus proche
     ctrSoft(); document.dispatchEvent(new Event('change')); };
   document.addEventListener('pointerup', ldUp); document.addEventListener('pointercancel', ldUp);
-  // Le bouton ← → d'une ligne (Bord ou Cadre) choisit son trait avant que la flèche ne le pousse (phase de capture)
-  document.addEventListener('pointerdown', e => {
-    const b = e.target.closest && e.target.closest('[data-act="ctrnudge"][data-i]'); if (!b) return;
-    const i = +b.dataset.i; if (CTR.sel !== i) { CTR.sel = i; loupe(); }
-  }, true);
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-vc]'); if (!b || !actif()) return;
     const a = b.dataset.vc;
+    if (a === 'trait') { const sd = ctrSideOf(CTR.sel) || 'l', [ib, ic] = CTR_SIDE[sd];
+      CTR.sel = b.dataset.v != null ? (b.dataset.v === '1' ? ic : ib) : (CTR.sel === ic ? ib : ic);
+      document.querySelectorAll('#ctrwrap .ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === CTR.sel));
+      loupe(); return; }
     if (a === 'ail') { const sd = ctrSideOf(CTR.sel) || 'l', k = CTR.img + '|' + sd; OU[k] = (ouIdx(sd) + 1) % ENDROITS.length; const lp = document.getElementById('vcloupe');
       if (lp && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { lp.classList.add('vc-glisse'); clearTimeout(lp._g); lp._g = setTimeout(() => lp.classList.remove('vc-glisse'), 320); }
       loupe(); return; }
