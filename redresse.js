@@ -1298,6 +1298,12 @@
     if (RD.img !== img || RD.src !== src) return false; // une autre photo entre-temps
     let r = null; try { r = window.CallItContourRef.trouver(img, ref); } catch (e) { r = null; }
     const W = img.naturalWidth, H = img.naturalHeight;
+    if (!r && !(o && o.bleu) && RD.auto && !RD.main && window.CallItContourRef.affiner) {
+      // 21/12/2026 (Mewtwo-ex de Jérémie, petite photo floue) : image de la carte pas retrouvée dans la photo. On part du contour
+      // des bords et on l'ajuste sur l'image de la carte ; gardé seulement si la ressemblance monte nettement et qu'il bouge peu.
+      let a = null, rg = true; try { rg = window.CallItContourRef.rognee(ref); if (!rg) a = window.CallItContourRef.affiner(img, ref, frameCorners().map(([x, y]) => [x / W, y / H])); } catch (e) { a = null; }
+      if (a && a.s >= 0.55 && a.s >= a.s0 + 0.05) r = { q: a.q, n: 0, s: a.s, rognee: false, affine: true };
+    }
     if (!r || !formeCarte(r.q, W, H) || RD.img !== img || CTR.side !== face0) return false;
     const frac = P => P.map(([x, y]) => [x / W, y / H]), Rpx = r.q.map(([x, y]) => [x * W, y * H]);
     // Le contour déjà trouvé sur la photo par les bords (pas le cadre posé par défaut, ni un cadre réglé à la main)

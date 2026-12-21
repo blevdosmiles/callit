@@ -188,5 +188,26 @@
     try { best.rognee = rognee(ref); } catch (e) { best.rognee = false; }
     return best;
   }
-  window.CallItContourRef = { trouver, rognee };
+  /* 21/12/2026 (Mewtwo-ex 30 ans de Jérémie, petite photo floue sur un tissu sombre : « mal calé encore ») : trop peu de points
+     remarquables pour trouver(), et le bas de la carte, sombre sur fond sombre, échappait aux bords. Ici on part d'un contour
+     approximatif q0 (celui des bords) et on le déplace par petits pas, coin par coin puis côté par côté, tant que la carte
+     remise à plat ressemble davantage à l'image de référence. Renvoie { q, s, s0 } (s0 = ressemblance de départ) ou null. */
+  function affiner(photo, ref, q0) {
+    const P = flou(gris(photo, 900), 1), Rg = flou(gris(ref, 150), 1), asp = P.w / P.h;
+    let q = null, s = -1;
+    for (let t = 0; t < 4; t++) { const c = q0.map((_, i) => q0[(i + t) % 4].slice()), v = ressemblance(P, Rg, c); if (v > s) { s = v; q = c; } }
+    if (!(s > 0.3)) return null;
+    const s0 = s, hc = (Math.hypot((q[3][0] - q[0][0]) * asp, q[3][1] - q[0][1]) + Math.hypot((q[2][0] - q[1][0]) * asp, q[2][1] - q[1][1])) / 2;
+    // déplacements : chaque coin dans 4 sens, chaque côté (ses deux coins ensemble) dans 2 sens ; pas en fraction de la hauteur de la carte
+    const G = []; for (let i = 0; i < 4; i++) for (const d of [[1, 0], [-1, 0], [0, 1], [0, -1]]) G.push([[i], d]);
+    for (let i = 0; i < 4; i++) for (const d of i % 2 ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]]) G.push([[i, (i + 1) % 4], d]);
+    for (const pas of [0.016, 0.008, 0.004, 0.002, 0.001]) {
+      for (let tour = 0; tour < 8; tour++) { let mieux = false;
+        for (const [ids, d] of G) { const c = q.map(p => p.slice()); for (const i of ids) { c[i][0] += d[0] * pas * hc / asp; c[i][1] += d[1] * pas * hc; }
+          const v = ressemblance(P, Rg, c); if (v > s + 1e-4) { s = v; q = c; mieux = true; } }
+        if (!mieux) break; }
+    }
+    return { q, s, s0 };
+  }
+  window.CallItContourRef = { trouver, rognee, affiner };
 })();
