@@ -408,9 +408,9 @@
   // nourrie de la photo de l'analyse. Téléphone : un cercle ouvre « Vérifier les défauts » sur ce défaut.
   // Rien n'est ajouté autour de la carte ; les défauts retirés par le propriétaire ne sont pas montrés.
   let vus = false, lz = null;
-  const OEIL = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const OEIL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   const reperes = () => tous(typeof ctrIaFaces === 'function' ? ctrIaFaces(true) : []).filter(it => !(it.e && it.e.v === 'no'));
-  const bouton = () => `<button type="button" class="dcar-t" data-dc="vus" aria-pressed="${vus}">${OEIL}${esc(Fx('Défauts'))}</button>`;
+  const bouton = () => `<button type="button" class="dcar-t" data-dc="vus" aria-pressed="${vus}" aria-label="${esc(Fx('Défauts'))}" title="${esc(Fx('Défauts'))}">${OEIL}</button>`; // 21/12/2026, Jérémie : « on pourrait juste mettre l'œil »
   const pin = (it, st) => `<button type="button" class="dcar-p" data-dc="n" data-n="${it.n}" data-f="${it.f}" style="${st}" aria-label="${esc(Fx('Défaut n° {0}', it.n))}">${it.n}</button>`;
   // deux repères presque l'un sur l'autre sont écartés juste assez pour lire leurs numéros (positions en px)
   const ecarte = (pts, d0) => { pts.forEach((p, i) => { for (const q of pts.slice(0, i)) { const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy); if (d < d0) { if (d) { p.x += dx / d * (d0 - d); p.y += dy / d * (d0 - d); } else p.y += d0; } } }); return pts; };
