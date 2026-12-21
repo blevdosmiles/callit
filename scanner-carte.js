@@ -63,6 +63,16 @@
     if (st && st.ed1 && st.ed1 === CTR.key) { CTR.first = true; CTR.ed1Vu = CTR.key; }
     if (st && st.langue && !CTR.lang && st.results && st.results[0] && st.results[0].key === CTR.key) CTR.lang = st.langue;
   }
+  // Carte choisie dans la liste (lecture pas sûre) : la langue n'avait pas été cherchée, FR restait à cocher à la main sur une
+  // carte au texte français (Lugia 30 ans de Jérémie, 21/12/2026). Le texte lu sur la photo sert pour la carte choisie.
+  function langueChoisie() {
+    const st = stLu(), k = CTR.key, c = k && typeof BYKEY !== 'undefined' && BYKEY.get(k);
+    if (!c || CTR.lang || !st || !st.texte || !c.langs || c.langs.length < 2 || typeof langueLue !== 'function') return;
+    Promise.resolve(typeof chargerAttaques === 'function' ? chargerAttaques() : null).then(() => {
+      if (CTR.key !== k || CTR.lang) return;
+      const l = langueLue(c, st.texte); if (l) { CTR.lang = l; if (route() === 'scanner') render(); }
+    }).catch(() => {});
+  }
   /* Bords pas trouvés sur la photo du recto, mais carte connue : son dessin sert à retrouver les contours (contour-ref.js,
      idée de Jérémie du 15/12/2026). L'image affichée pour la carte (même dessin, parfois une autre langue) sert de référence. */
   const refImage = c => { try { const l = imgOrder(c, PKM ? prefLang(c) : 'x')[0]; return l ? imgUrl(c, l, 'high') : null; } catch (e) { return null; } };
@@ -625,7 +635,7 @@
     else if (a === 'go') mesurer();
     else if (a === 'ajout') ajouterCol();
     else if (a === 'relance') scanner();
-    else if (a === 'pick') { const av = CTR.type; CTR.key = t.dataset.key; CTR.ref = null; SC.cle = true; SC.autre = false; SC.sans = false; if (typeof ctrAdapteType === 'function') ctrAdapteType(av); render(); calerParRef(); }
+    else if (a === 'pick') { const av = CTR.type; CTR.key = t.dataset.key; CTR.ref = null; SC.cle = true; SC.autre = false; SC.sans = false; if (typeof ctrAdapteType === 'function') ctrAdapteType(av); render(); calerParRef(); langueChoisie(); }
     else if (a === 'autre') { SC.autre = !SC.autre; render(); }
     else if (a === 'sans') { SC.sans = true; render(); }
     else if (a === 'choisir') { SC.sans = false; render(); }
