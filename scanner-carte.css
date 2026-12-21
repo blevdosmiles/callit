@@ -143,3 +143,57 @@
 
 /* « Ajouter le verso » sur Ton centrage : la photo se met en place */
 .scn-pose { display: inline-block; width: 14px; height: 14px; border-width: 2px; vertical-align: -2px; }
+
+/* 21/12/2026 (idée de Jérémie, maquette v4 validée) : recto et verso collés tant que le recto manque ; la photo posée, ils s'écartent
+   et la carte reconnue s'installe entre les deux (animation : ECART dans scanner-carte.js) */
+.scn-mid { display: none; }
+.scn-coche { position: absolute; right: -5px; bottom: -5px; width: 20px; height: 20px; z-index: 1; }
+.scn-coche svg { width: 100%; height: 100%; display: block; }
+.scn-coche circle, .scn-cp-coche circle { fill: var(--gain); }
+.scn-coche path, .scn-cp-coche path { fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.scn-carte .mc-row > .mc-art { position: relative; overflow: visible; }
+@media (min-width: 900px) {
+  .scn-faces:not(:has(> .scn-carte)) { grid-template-columns: repeat(2, minmax(0, 295px)); grid-template-areas: "r v"; justify-content: center; }
+}
+@media (max-width: 899px) {
+  .scn-faces:has(> .scn-carte) { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "r c v" "i i i"; column-gap: 8px; }
+  .scn-faces:has(> .scn-carte) > .scn-carte { grid-area: i; }
+  .scn-faces:has(> .scn-carte) > .scn-mid { grid-area: c; display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 40px; min-width: 0; text-align: center; }
+  .scn-faces:has(> .scn-carte) > .scn-carte.scn-lect { display: none; }
+  .scn-faces:has(> .scn-carte) > .scn-carte .mc-row { display: none; }
+  .scn-faces:has(> .scn-carte) > .scn-swap { display: none; }
+  .scn-faces:has(> .scn-carte) .scn-face { padding: 10px; }
+  .scn-faces:has(> .scn-carte) .scn-h b { font-size: 18px; }
+  .scn-faces:has(> .scn-carte) .scn-h span { display: none; }
+  .scn-faces:has(> .scn-carte) .scn-acts.row2 { grid-template-columns: 1fr; }
+  .scn-faces:has(> .scn-carte) .scn-acts.row2 > :nth-child(3) { grid-column: auto; }
+  .scn-faces:has(> .scn-carte) .scn-acts.row2 .scn-b { height: 32px; font-size: 13px; }
+  .scn-faces:has(> .scn-carte) .scn-vide > svg { display: none; }
+  .scn-faces:has(> .scn-carte) .scn-vide .scn-b { height: 32px; font-size: 12px; padding: 0 8px; }
+  .scn-faces:has(> .scn-carte) .scn-carte .scn-ex { margin-top: 0; }
+  .scn-mid-art { position: relative; width: 86%; aspect-ratio: 63 / 88; display: block; }
+  .scn-mid-art .cimg { width: 100%; height: 100%; border-radius: 6px; overflow: hidden; }
+  .scn-mid-art .cimg img { width: 100%; height: 100%; object-fit: cover; }
+  .scn-mid-vide { border-radius: 8px; border: 1.5px dashed var(--field-line); }
+  .scn-mid-q { display: grid; place-items: center; font: 700 28px var(--serif); color: var(--muted); }
+  .scn-mid-nom { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
+  .scn-mid-nom b { font-size: 14px; line-height: 1.2; overflow-wrap: anywhere; }
+  .scn-mid-nom .small, .scn-mid-nom .linkbtn { font-size: 12px; }
+}
+/* Le calque de l'animation : copie de la carte (recto → image de la carte), loupe, cartes proches, coche */
+.scn-calque { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
+.scn-cp { position: absolute; perspective: 900px; display: none; }
+.scn-cp-in { position: absolute; inset: 0; transform-style: preserve-3d; }
+.scn-cp-f, .scn-cp-b { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 5% / 3.6%; overflow: hidden; box-shadow: 0 10px 30px rgba(0, 0, 0, .4); background: var(--ph1); }
+.scn-cp-b { transform: rotateY(180deg); }
+.scn-cp img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scn-loupe { position: absolute; display: none; border-radius: 50%; overflow: hidden; border: 2.5px solid #fff; box-shadow: 0 8px 22px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(0, 0, 0, .15); background: #222; }
+.scn-loupe img { position: absolute; left: 0; top: 0; display: block; max-width: none; }
+.scn-loupe i { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0) 45%); }
+.scn-tapis { position: absolute; display: none; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
+.scn-tapis-in { position: absolute; left: 0; top: 0; display: flex; }
+.scn-tapis-in img { flex: none; border-radius: 4px; object-fit: cover; display: block; background: var(--ph1); }
+.scn-tapis-cadre { position: absolute; overflow: visible; }
+.scn-tapis-cadre rect { fill: none; stroke: var(--gain); stroke-width: 2.5; rx: 6px; }
+.scn-cp-coche { position: absolute; display: none; overflow: visible; }
+@media (max-width: 899px) { .scn-etapes > .small { min-height: 2.8em; } } /* l'aide passe à 2 lignes une fois la carte lue : rien ne saute */
