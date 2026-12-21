@@ -271,7 +271,7 @@
     baseRender(keepFocus);
     window.CTR_FIGE = !!(VC.lock && app.querySelector('.vc-bloque'));
     if (!app.querySelector('.vc')) return;
-    loupe();
+    loupe(); astuce();
     setTimeout(() => document.dispatchEvent(new Event('change')), 0);
   };
   /* Glisser dans la loupe (06/12/2026, « on peut faire mieux pour régler les bordures ») : le doigt prend le trait le plus
@@ -303,13 +303,32 @@
     if (tap) CTR.sel = i; // simple appui : choisit le trait le plus proche
     ctrSoft(); document.dispatchEvent(new Event('change')); };
   document.addEventListener('pointerup', ldUp); document.addEventListener('pointercancel', ldUp);
+  // Choisit le trait du côté affiché : true = fin de la bordure, false = bord de la carte, null = l'autre
+  function choisirTrait(cadre) {
+    const sd = ctrSideOf(CTR.sel) || 'l', [ib, ic] = CTR_SIDE[sd];
+    CTR.sel = cadre == null ? (CTR.sel === ic ? ib : ic) : cadre ? ic : ib;
+    document.querySelectorAll('#ctrwrap .ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === CTR.sel));
+    loupe();
+  }
+  // Indice de la première fois (21/12/2026, Jérémie : des tips pour la première fois, sans charger la page) : sans texte,
+  // l'interrupteur passe tout seul sur l'autre trait puis revient, une seule fois par appareil. Un toucher l'arrête.
+  const ASTUCE = 'callit-ctr-astuce-trait';
+  let astuceT = [];
+  function astuceVue() { astuceT.forEach(clearTimeout); astuceT = []; try { localStorage.setItem(ASTUCE, '1'); } catch (e) {} }
+  function astuce() {
+    const sw = document.querySelector('.vc-fin .vc-sw'); if (astuceT.length || !sw) return;
+    try { if (localStorage.getItem(ASTUCE)) return; } catch (e) { return; }
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Seulement quand l'interrupteur se voit (au téléphone, il est sous la photo ou sous la barre du bas) : sinon, au défilement
+    const r = sw.getBoundingClientRect(), vu = r.top >= 0 && r.bottom <= innerHeight && sw.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    if (!vu) { window.addEventListener('scroll', astuce, { passive: true, once: true }); return; }
+    astuceT = [setTimeout(() => choisirTrait(null), 1200), setTimeout(() => { choisirTrait(null); astuceVue(); }, 2300)];
+  }
+  ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, () => { if (astuceT.length) astuceVue(); }, true));
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-vc]'); if (!b || !actif()) return;
     const a = b.dataset.vc;
-    if (a === 'trait') { const sd = ctrSideOf(CTR.sel) || 'l', [ib, ic] = CTR_SIDE[sd];
-      CTR.sel = b.dataset.v != null ? (b.dataset.v === '1' ? ic : ib) : (CTR.sel === ic ? ib : ic);
-      document.querySelectorAll('#ctrwrap .ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === CTR.sel));
-      loupe(); return; }
+    if (a === 'trait') { astuceVue(); choisirTrait(b.dataset.v != null ? b.dataset.v === '1' : null); return; }
     if (a === 'ail') { const sd = ctrSideOf(CTR.sel) || 'l', k = CTR.img + '|' + sd; OU[k] = (ouIdx(sd) + 1) % ENDROITS.length; const lp = document.getElementById('vcloupe');
       if (lp && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { lp.classList.add('vc-glisse'); clearTimeout(lp._g); lp._g = setTimeout(() => lp.classList.remove('vc-glisse'), 320); }
       loupe(); return; }
