@@ -58,6 +58,14 @@ dialog.ctr-dv::backdrop { background: var(--bg); }
 .ctr-pub > span { display: flex; flex-direction: column; }
 .ctr-pub b { font-size: var(--t-m); }
 .ctr-lien-copie { cursor: default; }
+/* « Copié » : le bouton passe au vert, la coche se dessine (21/12/2026) */
+.btn { transition: background-color .25s ease, border-color .25s ease, color .25s ease; }
+.btn.copie-faite { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--gain); border-color: var(--gain); color: #ffffff; }
+.copie-ok path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: copie-trace .32s .05s ease-out forwards; }
+.btn.copie-faite span { animation: copie-texte .25s ease-out; }
+@keyframes copie-trace { to { stroke-dashoffset: 0; } }
+@keyframes copie-texte { from { opacity: 0; transform: translateX(-4px); } }
+@media (prefers-reduced-motion: reduce) { .copie-ok path { animation: none; stroke-dashoffset: 0; } .btn.copie-faite span { animation: none; } }
 .ctr-lien-copie b { overflow-wrap: anywhere; user-select: all; }
 input.sw { appearance: none; -webkit-appearance: none; flex: none; width: 42px; height: 24px; border-radius: 999px; background: var(--line); position: relative; cursor: pointer; transition: background .2s; margin: 0; }
 input.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
@@ -160,11 +168,13 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 /* Défauts sur la carte de l'analyse (18/12/2026, maquette v4) : bouton « Défauts » en bas à gauche de la carte, cercles numérotés */
 .ctr-hero-c { position: relative; display: block; min-width: 0; }
 .ctr-hero-c > .ctr-hero-img { position: relative; display: block; width: 100%; }
-.dcar-t { position: absolute; z-index: 3; display: inline-flex; flex-direction: row; width: max-content; white-space: nowrap; min-height: 0; margin: 0; align-items: center; gap: 5px; padding: 4px 9px 4px 7px; border-radius: 999px; border: 1px solid rgba(255,255,255,.7); background: rgba(20,20,24,.7); color: #fff; font: 600 12px/1.2 var(--sans); cursor: pointer; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.dcar-t { position: absolute; z-index: 3; display: inline-flex; flex-direction: row; min-height: 0; margin: 0; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.7); background: rgba(20,20,24,.7); color: #fff; font: 600 12px/1.2 var(--sans); cursor: pointer; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .dcar-t[aria-pressed="true"] { background: #fff; border-color: #fff; color: #16161a; }
 .ctr-hero-c .dcar-t { left: 6px; bottom: 6px; }
 .ctr-vit { position: relative; }
-.ctr-vit .dcar-t { left: calc(50% - 104px); top: calc(47% + 118px); }
+/* 21/12/2026 (Jérémie : « l'œil avec les défauts devrait être mis autre part ») : il cachait le bas de la carte ; il va dans le
+   coin haut gauche du cadre, en face de la pastille de couleur */
+.ctr-vit .dcar-t { left: 14px; top: 14px; }
 .dcar-p { position: absolute; z-index: 2; display: none; width: 20px; height: 20px; margin: -10px 0 0 -10px; padding: 0; border-radius: 50%; border: 1.5px solid #fff; background: rgba(20,20,24,.82); color: #fff; font: 700 11px/17px var(--sans); text-align: center; box-shadow: 0 0 0 1px rgba(0,0,0,.5); cursor: pointer; }
 .dcar-on .dcar-p { display: block; }
 .dcar-p.on { background: #fff; color: #16161a; }
