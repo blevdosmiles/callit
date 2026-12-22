@@ -2896,35 +2896,68 @@ function ctrLinkImage(link, blob, lang, rr, rv) {
     }
   })();
 }
+// Petite vignette de sa carte (bords coupés) à côté de « Demander l'avis des visiteurs »
+function ctrShareMini(k) {
+  const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {}; if (!f.img || !f.L) return '';
+  const L = f.L, w = L[3] - L[0], h = L[7] - L[4]; if (!(w > 5 && h > 5)) return '';
+  const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = 132; c.height = 184; c.getContext('2d').drawImage(i, L[0] / 100 * i.naturalWidth, L[4] / 100 * i.naturalHeight, w / 100 * i.naturalWidth, h / 100 * i.naturalHeight, 0, 0, 132, 184);
+    const v = document.querySelector('.ctr-sh-mini img'); if (v) v.src = c.toDataURL('image/jpeg', .85); }; i.src = f.img;
+  return 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+}
 function ctrShare() {
   const rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return;
   let lang = SHARE_LANGS.includes(S.shareLang) ? S.shareLang : UI, blob = null, url = '', tok = 0, link = null;
-  const d = document.createElement('dialog'); d.className = 'sheet';
-  // Seul le centrage a été mesuré (aucun autre critère noté) : le texte du lien ne parle pas d'« analyse complète »
-  const Nn = ctrNote(), seul = !Nn || !Nn.rows.some(r => r[0] !== 'ctr' && r[2] != null);
-  const draw = () => {
-    d.innerHTML = `<form class="sheet-in" method="dialog"><div class="ch-tete"><b>${tr('Partager ma mesure')}</b><button class="ch-fermer" value="cancel" aria-label="${esc(tr('Fermer'))}">✕</button></div>
-    <div class="stack" style="gap:6px"><b style="font-size:var(--t-m)">${tr('Langue de l’image')}</b><div class="chips" data-noi18n>${SHARE_LANGS.map(l => `<button type="button" class="chip${l === lang ? ' on' : ''}" data-sl="${l}" aria-pressed="${l === lang}" aria-label="${UI_LANGS[l]}">${l.toUpperCase()}</button>`).join('')}</div></div>
-    <div class="ctr-share-prev">${url ? `<img src="${url}" alt="">` : `<div class="small">${tr('Préparation de l’image…')}</div>`}</div>
-    <div class="small">${tr('Une seule image avec le recto, le verso et le verdict : elle passe dans un commentaire Facebook.')}${link ? ' ' + F(seul ? (link.garde ? 'Le lien {0} montre la mesure du centrage. Il est gardé dans ton compte, dans « Mes analyses ».' : 'Le lien {0} montre la mesure du centrage pendant 7 jours, puis s’efface.') : (link.garde ? 'Le lien {0} montre l’analyse complète. Il est gardé dans ton compte, dans « Mes analyses ».' : 'Le lien {0} montre l’analyse complète pendant 7 jours, puis s’efface.'), `<b data-noi18n>${esc(link.url.replace('https://', ''))}</b>`) : ''}</div>
-    ${link ? `<div class="ctr-pub ctr-lien-copie"><b data-noi18n>${esc(link.url.replace('https://', ''))}</b><button class="btn small" type="button" data-sl="copier">${F('Copier')}</button></div>` : ''}
-    <label class="ctr-pub"><span><b>${F('Demander l’avis des visiteurs')}</b><span class="small">${F('Ils pointent les défauts et votent.')}</span></span><input type="checkbox" class="sw" data-sl="pub"${S.avisPub !== false ? ' checked' : ''}></label>
-    ${me || S.avisPub === false ? '' : `<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn small" type="button" data-sl="compte" data-cm="creer">${F('Créer mon compte gratuit')}</button><button class="linkbtn small" type="button" data-sl="compte" data-cm="connecter">${F('Me connecter')}</button><span class="small">${F('Pour suivre les avis.')}</span></div>`}
-    <div class="btns"><button class="btn" value="cancel">${tr('Fermer')}</button>${window.CallItSalles ? `<button class="btn" type="button" data-sl="salles">${tr('Soumettre aux Graders')}</button>` : ''}${link ? `<button class="btn" type="button" data-sl="lien">${tr('Partager le lien')}</button>` : ''}<button class="btn primary" type="button" data-sl="go"${blob ? '' : ' disabled'}>${icon('share', 16)} ${tr('Partager l’image')}</button></div></form>`;
+  const d = document.createElement('dialog'); d.className = 'sheet ctr-share';
+  /* Mise en page du 22/12/2026 (Jérémie : « pas folle », la demande d'avis « ressemble à rien ») : l'image en grand, puis un seul bloc
+     (le lien et « Copier », l'avis des visiteurs, les Graders), et les deux façons de partager toujours visibles en bas.
+     L'écran se dessine une fois ; maj() change seulement ce qui bouge : rien ne saute quand on change de langue ou d'avis. */
+  const mini = ctrShareMini(rr ? 'recto' : 'verso');
+  d.innerHTML = `<form class="sheet-in ctr-sh" method="dialog">
+    <div class="ctr-sh-tete"><b>${tr('Partager')}</b><div class="ctr-sh-lg" role="group" aria-label="${esc(F('Langue de l’image'))}" data-noi18n>${SHARE_LANGS.map(l => `<button type="button" data-shl="${l}" aria-pressed="${l === lang}" aria-label="${UI_LANGS[l]}" title="${UI_LANGS[l]}">${langFlag(l)}</button>`).join('')}</div><button class="ch-fermer" value="cancel" aria-label="${esc(tr('Fermer'))}">✕</button></div>
+    <div class="ctr-sh-img"></div>
+    <div class="ctr-sh-bloc">
+      <div class="ctr-sh-l"><span class="ctr-sh-t"><b data-noi18n data-sh="url"></b><span class="small" data-sh="duree"></span></span><button class="btn small" type="button" data-sl="copier">${F('Copier')}</button></div>
+      <label class="ctr-sh-l ctr-sh-avis">${mini ? `<span class="ctr-sh-mini" aria-hidden="true"><img src="${mini}" alt=""><i></i><i></i></span>` : ''}<span class="ctr-sh-t"><b>${F('Demander l’avis des visiteurs')}</b><span class="small">${F('Ils pointent les défauts et votent.')}</span></span><input type="checkbox" class="sw" data-sl="pub"${S.avisPub !== false ? ' checked' : ''}></label>
+      <div class="ctr-sh-l ctr-sh-compte"><button class="linkbtn small" type="button" data-sl="compte">${F('Créer un compte pour suivre les avis')}</button></div>
+      ${window.CallItSalles ? `<button class="ctr-sh-l ctr-sh-gr" type="button" data-sl="salles"><b>${tr('Soumettre aux Graders')}</b><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>` : ''}
+    </div>
+    <div class="btns ctr-sh-pied"><button class="btn" type="button" data-sl="lien">${tr('Partager le lien')}</button><button class="btn primary" type="button" data-sl="go">${icon('share', 16)} ${tr('Partager l’image')}</button></div></form>`;
+  const el = q => d.querySelector(q);
+  // attente : le lien ou l'image se prépare ; sans lien une fois prêt = pas de réseau, on partage l'image seule
+  const maj = (attente, garde) => {
+    const im = el('.ctr-sh-img'), i = im.querySelector('img:last-of-type');
+    if (url && (!i || i.dataset.u !== url)) {
+      // La nouvelle image apparaît par-dessus l'ancienne, qui reste entière dessous : rien ne clignote (22/12/2026)
+      const n = new Image(); n.alt = ''; n.dataset.u = url; n.src = url; im.querySelectorAll('.ctr-sh-vide').forEach(x => x.remove());
+      im.dataset.u = url; n.decode().catch(() => {}).then(() => { if (!im.isConnected || im.dataset.u !== url) return; im.append(n);
+        const fin = () => im.querySelectorAll('img').forEach(x => { if (x !== n && n.isConnected && im.dataset.u === n.dataset.u) x.remove(); });
+        if (!i || calmMotion() || !n.animate) fin(); else n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }).finished.then(fin, fin); });
+    } else if (!url && !i) im.innerHTML = `<div class="ctr-sh-vide small">${tr('Préparation de l’image…')}</div>`;
+    d.querySelectorAll('[data-shl]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.shl === lang)));
+    el('[data-sh="url"]').textContent = link ? link.url.replace('https://', '') : attente ? 'callitcards.com/…' : F('Pas de lien sans connexion');
+    el('[data-sh="duree"]').textContent = !link && !attente ? F('L’image peut quand même être partagée.') : link && link.garde ? F('Gardé dans « Mes analyses »') : F('En ligne 7 jours');
+    el('[data-sl="copier"]').disabled = el('[data-sl="lien"]').disabled = !link;
+    if (!garde) el('[data-sl="go"]').disabled = !blob;
+    el('.ctr-sh-avis').hidden = !link && !attente;
+    el('.ctr-sh-compte').hidden = !!me || S.avisPub === false || (!link && !attente);
   };
+  const pretes = new Map(); // images déjà faites pour ce lien, par langue : revenir à une langue est immédiat
   const make = async () => {
-    const t = ++tok; blob = null; if (url) URL.revokeObjectURL(url); url = '';
+    const t = ++tok, langue = lang; blob = null;
+    // Même lien, autre langue : l'image se refait en un instant, les boutons ne passent pas par « indisponible »
+    if (!link) { pretes.clear(); maj(true); } else maj(false, true);
     if (!me && hadSession()) await supa().catch(() => null);
-    draw();
-    if (!link) link = await ctrLink(rr, rv, lang);
     if (t !== tok || !d.open) return;
-    const bl = await ctrShareImage(lang, rr, rv, link).catch(() => null);
+    if (!link) { const l = await ctrLink(rr, rv, langue); if (t !== tok || !d.open) return; link = l; maj(true); }
+    const bl = pretes.get(langue) || await ctrShareImage(langue, rr, rv, link).catch(() => null);
     if (t !== tok || !d.open) return;
-    if (!bl) { toast(tr('Image illisible ou trop lourde')); return; }
-    blob = bl; url = URL.createObjectURL(bl); draw(); ctrLinkImage(link, bl, lang, rr, rv); ctrLinkFaces(link);
+    if (!bl) { maj(false); toast(tr('Image illisible ou trop lourde')); return; }
+    pretes.set(langue, bl); const avant = url; blob = bl; url = URL.createObjectURL(bl); maj(false); if (avant) setTimeout(() => URL.revokeObjectURL(avant), 1500);
+    ctrLinkImage(link, bl, langue, rr, rv); ctrLinkFaces(link);
   };
   d.addEventListener('click', async e => {
     if (e.target === d) { d.close(); return; } // toucher le fond ferme
+    const lg = e.target.closest('[data-shl]'); if (lg) { if (lg.dataset.shl !== lang) { lang = lg.dataset.shl; S.shareLang = lang; saveS(); make(); } return; }
     const b = e.target.closest('[data-sl]'); if (!b) return;
     // « Salles » (social.js) : la publication avec recto, verso et note, et la question « À grader ? »
     if (b.dataset.sl === 'compte') { save('retourConnexion', location.hash); d.close(); location.hash = '#/reglages?compte=creer'; return; }
@@ -2937,8 +2970,7 @@ function ctrShare() {
     if (b.dataset.sl === 'copier') { if (!link) return; try { await navigator.clipboard.writeText(lienP); copieFaite(b); if (window.CallItEtape) CallItEtape('partage/analyse/lien-copie'); } catch (er) { prompt('', lienP); } return; }
     if (b.dataset.sl === 'lien') { if (!link) return; try { if (navigator.share) { window.__ciPartage = 'lien'; await navigator.share({ url: lienP }); return; } } catch (er) { if (er && er.name === 'AbortError') return; }
       try { await navigator.clipboard.writeText(lienP); toast(tr('Lien copié')); if (window.CallItEtape) CallItEtape('partage/analyse/lien-copie'); } catch (er) { prompt('', lienP); } return; }
-    if (b.dataset.sl !== 'go') { if (b.dataset.sl !== lang) { lang = b.dataset.sl; S.shareLang = lang; saveS(); make(); } return; }
-    if (!blob) return;
+    if (b.dataset.sl !== 'go' || !blob) return;
     const D = await shareDict(lang), file = new File([blob], 'callit-centrage.jpg', { type: 'image/jpeg' });
     try {
       if (navigator.canShare && navigator.canShare({ files: [file] })) { window.__ciPartage = 'image'; await navigator.share({ files: [file], text: (D['Mon centrage mesuré avec CallIt!'] || 'Mon centrage mesuré avec CallIt!') + ' · ' + (link ? lienP : 'https://callitcards.com') }); return; }
@@ -2949,7 +2981,7 @@ function ctrShare() {
   d.addEventListener('close', () => { tok++; if (url) setTimeout(() => URL.revokeObjectURL(url), 4000); d.remove(); });
   // Retour du navigateur (ou changement d'écran) : la fenêtre ne reste pas par-dessus la page suivante
   const quitte = () => { if (d.open) d.close(); }; addEventListener('hashchange', quitte); d.addEventListener('close', () => removeEventListener('hashchange', quitte), { once: true });
-  document.body.appendChild(d); d.showModal(); make();
+  d.tabIndex = -1; document.body.appendChild(d); d.showModal(); d.focus({ preventScroll: true }); make();
 }
 /* Image de partage = modèle « verdict » validé par Jérémie le 27/11 (v24/v25, apercus/verdict-design/) :
    logo en haut à gauche, carte au centre, lien de l'analyse en haut à droite ; recto et verso en vedette avec les traits ;
@@ -8172,10 +8204,10 @@ let toastT;
 /* 21/12/2026 (Jérémie : « une petite animation pour dire que le lien est copié ») : le bouton lui-même devient vert, une coche
    s'y dessine avec « Copié », puis il reprend son texte 2 s après. Sa largeur est gardée pour que rien ne bouge autour. */
 function copieFaite(b) {
-  if (!b || b.dataset.copie) return; const avant = b.innerHTML; b.dataset.copie = '1'; b.style.minWidth = b.offsetWidth + 'px';
+  if (!b || b.dataset.copie) return; const avant = b.innerHTML; b.dataset.copie = '1'; b.style.width = b.offsetWidth + 'px'; b.style.height = b.offsetHeight + 'px'; // même taille pendant « Copié » (22/12/2026 : il grandissait)
   b.innerHTML = `<svg class="copie-ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>${esc(tr('Copié'))}</span>`;
   b.classList.add('copie-faite'); b.setAttribute('aria-live', 'polite');
-  setTimeout(() => { if (!b.isConnected) return; b.classList.remove('copie-faite'); b.innerHTML = avant; delete b.dataset.copie; b.style.minWidth = ''; }, 2000);
+  setTimeout(() => { if (!b.isConnected) return; b.classList.remove('copie-faite'); b.innerHTML = avant; delete b.dataset.copie; b.style.width = b.style.height = ''; }, 2000);
 }
 function toast(msg) { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.classList.remove('sortie'); t.textContent = msg; clearTimeout(toastT); toastT = setTimeout(() => toastSortie(t), 2200); }
 // Le petit message s'efface en fondu au lieu de disparaître d'un coup (12/12/2026)
