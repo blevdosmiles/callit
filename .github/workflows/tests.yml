@@ -39,6 +39,8 @@ on:
       - cloudflare/lives.js
       - supabase/functions/notifier/index.ts
       - outils/essai_avis.mjs
+      - cloudflare/analyse.js
+      - outils/essai_apercu_lien.mjs
       - outils/essai_notifications.mjs
       - cloudflare/ebay.js
       - outils/essai_etats_ebay.mjs
@@ -128,6 +130,7 @@ jobs:
             supabase/functions/notifier
             outils/essai_moderation.mjs
             outils/essai_avis.mjs
+            outils/essai_apercu_lien.mjs
             outils/essai_notifications.mjs
             outils/essai_etats_ebay.mjs
             outils/essai_frais_cartes.mjs
@@ -139,6 +142,8 @@ jobs:
         run: node outils/essai_moderation.mjs
       - name: Avis des visiteurs et points
         run: node outils/essai_avis.mjs
+      - name: L'aperçu du lien de l'analyse reste dans la langue partagée
+        run: node outils/essai_apercu_lien.mjs
       - name: Notifications (rappels, annonces, téléphones à retirer)
         run: node outils/essai_notifications.mjs
       - name: États écrits et rééditions dans les titres eBay
