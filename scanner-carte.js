@@ -153,7 +153,7 @@
       return `<div class="panel scn-carte"><div class="mc-row"><span class="mc-art">${cimg(c)}${COCHE}</span><div class="stack" style="gap:2px;min-width:0">
         <b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span>
         ${SC.cle ? `<button type="button" class="linkbtn mc-lien" data-sc="autre">${T('Ce n’est pas elle ?')}</button>` : ''}</div></div>
-        ${!SC.autre && typeof ctrEx === 'function' ? `<div class="scn-ex">${ctrEx(c)}</div>` : ''}
+        ${!SC.autre && typeof ctrEx === 'function' ? `<div class="scn-ex">${ctrEx(c, true)}</div>` : ''}
         ${!SC.autre ? actions(c) : ''}
         ${SC.autre ? `<div class="stack" style="gap:10px;margin-top:12px">${res.length ? `<div class="mc-tiles">${res.map(tuile).join('')}</div>` : ''}${chercher}</div>` : ''}</div>`;
     }
