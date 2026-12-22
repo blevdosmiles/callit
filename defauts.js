@@ -185,6 +185,8 @@
   // Cadre de la carte dans la photo (contours validés, avec une petite marge), en % : [x, y, largeur, hauteur]
   const boite = L => Array.isArray(L) && L.length === 8 && L[3] - L[0] > 10 && L[7] - L[4] > 10
     ? (() => { const m = 1.5, x0 = Math.max(0, L[0] - m), y0 = Math.max(0, L[4] - m), x1 = Math.min(100, L[3] + m), y1 = Math.min(100, L[7] + m); return [x0, y0, x1 - x0, y1 - y0]; })() : [0, 0, 100, 100];
+  // La marge de boite(), côté par côté, en % du cadre affiché : haut, droite, bas, gauche. Sert à couper pile au bord de la carte
+  const marges = (L, b) => !Array.isArray(L) || (b[2] >= 100 && b[3] >= 100) ? [0, 0, 0, 0] : [(L[4] - b[1]) / b[3], (b[0] + b[2] - L[3]) / b[2], (b[1] + b[3] - L[7]) / b[3], (L[0] - b[0]) / b[2]].map(v => Math.max(0, v * 100 + .2));
   const SEND = 'callit.corrEnvoi';
   const envoiOk = () => { try { return localStorage.getItem(SEND) === '1'; } catch (e) { return false; } };
 
@@ -224,7 +226,7 @@
       const mk = it => { const on = cur && it.n === cur.n && mode !== 'bilan', v = it.e ? it.e.v : '';
         return `<button type="button" class="ctr-dv-mk dv2-mk${v ? ' ' + v : ''}${on ? ' cur' : ''}" data-dv="voir" data-n="${it.n}" style="left:${((it.x - b[0]) / b[2] * 100).toFixed(2)}%;top:${((it.y - b[1]) / b[3] * 100).toFixed(2)}%" aria-label="${esc(Fx('Défaut n° {0}', it.n))}">${v === 'no' ? '✓' : it.n}</button>`; };
       if (!sz) { const im = new Image(); im.onload = () => { tailles[f0.img] = [im.naturalWidth, im.naturalHeight]; if (d.isConnected) dessine(); }; im.src = f0.img; }
-      return `<div class="ctr-dv-card dv2-card${mode === 'ajout' || mode === 'deplace' ? ' ajout' : ''}" style="--ar:${ar.toFixed(4)};aspect-ratio:${ar.toFixed(4)}"><span class="ctr-dv-clip"><img src="${esc(ctrSrc(f0.img))}" alt="" style="width:${(10000 / b[2]).toFixed(2)}%;height:${(10000 / b[3]).toFixed(2)}%;left:${(-b[0] / b[2] * 100).toFixed(2)}%;top:${(-b[1] / b[3] * 100).toFixed(2)}%"></span>${here.map(mk).join('')}${point && point.f === face ? `<span class="ctr-dv-mk dv2-mk add cur" style="left:${((point.x - b[0]) / b[2] * 100).toFixed(2)}%;top:${((point.y - b[1]) / b[3] * 100).toFixed(2)}%">+</span>` : ''}</div>`;
+      return `<div class="ctr-dv-card dv2-card${mode === 'ajout' || mode === 'deplace' ? ' ajout' : ''}" style="--ar:${ar.toFixed(4)};aspect-ratio:${ar.toFixed(4)};--mg:${marges(Ls[f0.img], b).map(v => v.toFixed(2) + '%').join(' ')}"><span class="ctr-dv-clip"><img src="${esc(ctrSrc(f0.img))}" alt="" style="width:${(10000 / b[2]).toFixed(2)}%;height:${(10000 / b[3]).toFixed(2)}%;left:${(-b[0] / b[2] * 100).toFixed(2)}%;top:${(-b[1] / b[3] * 100).toFixed(2)}%"></span>${here.map(mk).join('')}${point && point.f === face ? `<span class="ctr-dv-mk dv2-mk add cur" style="left:${((point.x - b[0]) / b[2] * 100).toFixed(2)}%;top:${((point.y - b[1]) / b[3] * 100).toFixed(2)}%">+</span>` : ''}</div>`;
     };
     // D'abord la partie (Coins, Bords, Surface), puis les défauts de cette partie (30/11/2026, demande de Jérémie)
     const PAR = { coins: ['coin_blanchi', 'coin_arrondi', 'coin_abime', 'points_blancs', 'autre'], bords: ['bord_blanchi', 'eclat', 'points_blancs', 'autre'], surface: ['rayure', 'pli', 'tache', 'points_blancs', 'autre'] };
@@ -271,10 +273,12 @@
     const prog = () => { if (mode !== 'q' && mode !== 'type') return ''; return `<div class="dv2-prog">${aVoir().map(it => `<i class="${it.e ? (it.e.v === 'no' ? 'ok' : 'ko') : cur && it.n === cur.n ? 'on' : ''}"></i>`).join('')}</div>`; };
     /* D'une étape à l'autre, la feuille du bas change de hauteur, donc la carte change de taille : elle glisse de son ancienne place
        à la nouvelle au lieu de sauter (22/12/2026) */
-    const place = () => { const c = d.querySelector('.dv2-card'), r = c && c.getBoundingClientRect(); return r && r.width ? { f: face, x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width } : null; };
+    const place = () => { const c = d.querySelector('.dv2-card'), r = c && c.getBoundingClientRect(); return r && r.width ? { f: face, x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, clip: getComputedStyle(c.querySelector('.ctr-dv-clip')).clipPath } : null; };
     const glisseDe = p0 => {
       const sc = d.querySelector('.dv2-scene'), c = sc && sc.querySelector('.dv2-card'), p1 = place();
-      if (!p0 || !p1 || p0.f !== face || !c.animate || matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(p0.x - p1.x) + Math.abs(p0.y - p1.y) + Math.abs(p0.w - p1.w) < 2) return;
+      if (!p0 || !p1 || p0.f !== face || !c.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (p0.clip !== p1.clip) c.querySelector('.ctr-dv-clip').animate([{ clipPath: p0.clip }, { clipPath: p1.clip }], { duration: 280, easing: 'cubic-bezier(.3,.7,.2,1)' });
+      if (Math.abs(p0.x - p1.x) + Math.abs(p0.y - p1.y) + Math.abs(p0.w - p1.w) < 2) return;
       const r = sc.getBoundingClientRect(), k = p0.w / c.offsetWidth, o = { duration: 280, easing: 'cubic-bezier(.3,.7,.2,1)' };
       c.animate([{ transform: `translate(${(p0.x - r.left - r.width / 2).toFixed(1)}px,${(p0.y - r.top - r.height / 2).toFixed(1)}px) scale(${k.toFixed(4)})` }, { transform: c.style.transform || 'none' }], o);
       c.querySelectorAll('.dv2-mk').forEach(m => m.animate([{ transform: `scale(${(1 / k).toFixed(4)})` }, { transform: `scale(${(1 / Z.z).toFixed(4)})` }], o));
@@ -301,6 +305,9 @@
       const borne = (v, T, S) => { const l = Z.z > 1 && T ? Math.max(0, (T + 2 * m - S) / 2 / T) : 0; return Math.max(.5 - l, Math.min(.5 + l, v)); };
       if (W && H) { Z.x = borne(Z.x, W, sc.clientWidth); Z.y = borne(Z.y, H, sc.clientHeight); }
       sc.classList.toggle('doux', !!doux); sc.classList.toggle('zo', Z.z > 1); c.classList.toggle('zo', Z.z > 1);
+      // Au repos, la carte seule, sans le fond de la photo (22/12/2026, Jérémie : « c'est pas très beau ») ; la petite marge autour
+      // revient pour zoomer ou désigner, car c'est là qu'on juge les bords et les coins
+      c.classList.toggle('net', Z.z <= 1 && mode !== 'ajout' && mode !== 'deplace' && mode !== 'ajtype');
       c.style.setProperty('--z', Z.z.toFixed(4)); c.style.transform = Z.z > 1 ? `translate(${((.5 - Z.x) * W).toFixed(1)}px,${((.5 - Z.y) * H).toFixed(1)}px) scale(${Z.z.toFixed(4)})` : '';
       d.querySelector('[data-dv="zp"]').disabled = Z.z >= ZMAX; d.querySelector('[data-dv="zm"]').disabled = Z.z <= 1;
     };
