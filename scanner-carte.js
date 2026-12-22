@@ -62,7 +62,7 @@
   // Langue lue sur la carte (attaques, « Weakness »…) : la langue de l'exemplaire est choisie toute seule (07/12/2026)
   function edition1(st) {
     if (st && st.ed1 && st.ed1 === CTR.key) { CTR.first = true; CTR.ed1Vu = CTR.key; }
-    if (st && st.langue && !CTR.lang && st.results && st.results[0] && st.results[0].key === CTR.key) CTR.lang = st.langue;
+    if (st && st.langue && !CTR.lang && st.results && st.results[0] && st.results[0].key === CTR.key) { CTR.lang = st.langue; CTR.langVue = { key: CTR.key, l: st.langue }; }
   }
   /* Langue de l'exemplaire, une fois la carte connue (22/12/2026, Jérémie : « la langue n'est toujours pas présélectionnée »,
      Mewtwo-ex 30 ans, texte blanc sur l'illustration). D'abord le texte déjà lu ; s'il ne dit rien (mal lu, ou lecture arrêtée
@@ -70,9 +70,9 @@
      affichée pendant ce temps. Rien de lisible : rien de coché, on ne devine pas. */
   async function langueChoisie() {
     const st = stLu(), k = CTR.key, file = SC.files.recto, c = k && typeof BYKEY !== 'undefined' && BYKEY.get(k);
-    if (!c || !file || CTR.lang || !c.langs || c.langs.length < 2 || typeof langueLue !== 'function') return;
+    if (!c || !file || CTR.lang || !c.langs || (c.langs.length < 2 && c.set.reg !== 'en') || typeof langueLue !== 'function') return;
     const encore = () => CTR.key === k && SC.files.recto === file && !CTR.lang;
-    const pose = l => { if (l && encore()) { CTR.lang = l; if (route() === 'scanner') render(); } return !!l; };
+    const pose = l => { if (l && encore()) { CTR.lang = l; CTR.langVue = { key: k, l }; if (route() === 'scanner') render(); } return !!l; };
     try {
       if (typeof chargerAttaques === 'function') await chargerAttaques();
       let texte = (st && st.texte) || '';
@@ -127,12 +127,6 @@
     for (const [n, lg] of noms) { if (n.length < 8) continue; const s = ressemble(n, t); for (const l of lg) if (c.langs.includes(l)) best[l] = Math.max(best[l] || 0, s); }
     const r = Object.entries(best).sort((a, b) => b[1] - a[1]);
     return r[0] && r[0][1] >= .75 && (!r[1] || r[0][1] - r[1][1] >= .15) ? r[0][0] : '';
-  }
-  // Part des lettres de n retrouvées dans le meilleur passage de t (distance d'édition, début et fin libres dans t)
-  function ressemble(n, t) {
-    let av = new Array(t.length + 1).fill(0);
-    for (let i = 1; i <= n.length; i++) { const l = [i]; for (let j = 1; j <= t.length; j++) l[j] = Math.min(av[j] + 1, l[j - 1] + 1, av[j - 1] + (n[i - 1] === t[j - 1] ? 0 : 1)); av = l; }
-    return 1 - Math.min(...av) / n.length;
   }
   /* Bords pas trouvés sur la photo du recto, mais carte connue : son dessin sert à retrouver les contours (contour-ref.js,
      idée de Jérémie du 15/12/2026). L'image affichée pour la carte (même dessin, parfois une autre langue) sert de référence. */

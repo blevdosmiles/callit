@@ -2360,13 +2360,13 @@ function ctrActions(cond) {
 function ctrCmInfo(cond) {
   const c = CTR.key && BYKEY.get(CTR.key); if (!c || !c.cm || COND_RANK[cond] == null) return null;
   const own = collection.find(it => it.key === c.key), cands = [CTR.lang, own && own.lang, S.nameLang, ...(visibleLangs(c).length ? visibleLangs(c) : c.langs)];
-  const l = cands.find(x => x && c.langs.includes(x) && CM_LANG[x]);
+  const l = cands.find(x => x && (c.langs.includes(x) || (x === CTR.lang && CTR.key === c.key)) && CM_LANG[x]);
   return { url: cmProductUrl(c, l ? [l] : [], cond), info: [cond === 'MT' ? 'Mint' : F('{0} ou mieux', cond), l ? F(LANG[l].name) : F('Toutes les langues')].join(' · ') };
 }
 function ctrCmLien(cond) {
   const c = CTR.key && BYKEY.get(CTR.key); if (!c || !c.cm || COND_RANK[cond] == null) return '';
   const own = collection.find(it => it.key === c.key), cands = [CTR.lang, own && own.lang, S.nameLang, ...(visibleLangs(c).length ? visibleLangs(c) : c.langs)];
-  const l = cands.find(x => x && c.langs.includes(x) && CM_LANG[x]);
+  const l = cands.find(x => x && (c.langs.includes(x) || (x === CTR.lang && CTR.key === c.key)) && CM_LANG[x]);
   const info = [cond === 'MT' ? 'Mint' : F('{0} ou mieux', cond), l ? F(LANG[l].name) : F('Toutes les langues')].join(' · ');
   return `<div class="row ctr-cm"><a class="btn" href="${cmProductUrl(c, l ? [l] : [], cond)}" target="_blank" rel="noopener" style="flex:none">${F('Offres Cardmarket')}</a><span class="small"><b>${esc(info)}</b><br>${F('lien externe, sans commission')}</span></div>`;
 }
@@ -2726,7 +2726,8 @@ function ctrEx(c) {
   if (!c || !PKM) return '';
   const ch = (k, v, on, lab) => `<button class="chip${on ? ' on' : ''}" data-act="ctrex" data-k="${k}" data-v="${v}" aria-pressed="${on}">${lab}</button>`;
   const ed = c.f & 2 ? ch('first', '0', !CTR.first, F('Illimitée')) + ch('first', '1', !!CTR.first, F('1re édition')) : '';
-  const lg = c.langs.length > 1 ? c.langs.map(l => ch('lang', l, CTR.lang === l, esc((LANG[l] || {}).short || l.toUpperCase()))).join('') : '';
+  const lus = CTR.langVue && CTR.langVue.key === c.key && !c.langs.includes(CTR.langVue.l) ? [...c.langs, CTR.langVue.l] : c.langs; // langue lue sur la carte, absente de la base
+  const lg = lus.length > 1 ? lus.map(l => ch('lang', l, CTR.lang === l, esc((LANG[l] || {}).short || l.toUpperCase()))).join('') : '';
   if (!ed && !lg) return '';
   const vu = ed && CTR.first && CTR.ed1Vu === c.key ? `<div class="small">${F('Tampon « Edition 1 » repéré sur ta photo, à gauche sous l’illustration : vérifie qu’il est bien là.')}</div>` : '';
   return `<div class="stack" style="gap:6px"><div class="small" style="font-weight:600">${F('Ton exemplaire')}</div>${ed ? `<div class="chips wrap">${ed}</div>${vu}` : ''}${lg ? `<div class="chips wrap">${lg}</div>` : ''}</div>`;
@@ -4869,15 +4870,42 @@ function langueCourante(t, langs) {
   const n = langs.map(l => [l, LANG_COURANTS[l] ? new Set(t.match(LANG_COURANTS[l]) || []).size : 0]).sort((a, b) => b[1] - a[1]);
   return n[0] && n[0][1] >= 2 && (!n[1] || n[0][1] >= n[1][1] + 2) ? n[0][0] : '';
 }
+/* Langue du texte lui-même, sans regarder la base (22/12/2026, Jérémie : « tu peux juste reconnaître la langue du texte non ? ») :
+   mots propres à une langue, reconnus même collés (« questolattacco ») ; deux au moins, et deux de plus que toute autre langue. */
+const MOTS_TEXTE = {
+  en: /(opponent|damage|attached|shuffle|benched|weakness|retreat|discard|this attack|flip a coin|pokemon power|evolves from)/g,
+  fr: /(adversaire|attaque|degats|attachee|melange|cette carte|faiblesse|retraite|defausse|lancez|pouvoir pokemon|endormi)/g,
+  de: /(gegner|schaden|angelegt|attacke|dieses|mische|fahigkeit|deines|schwache|ruckzug|munze)/g,
+  it: /(assegnat|questo|avversari|panchina|infligge|attacco|rimischia|mazzo|moneta|difensore|debolezza|ritirata|lunghezza|potere pokemon|addormentat)/g,
+  es: /(puntos de|tu rival|lanza una|moneda|este ataque|descarta|debilidad|longitud|tu turno|tus pokemon)/g,
+  pt: /(pontos de|oponente|esse ataque|este ataque causa|jogue uma|habilidade|fraqueza|recuo|comprimento|voce|seus pokemon)/g };
+function langueTexte(text) {
+  const t = norm(text || ''), n = Object.keys(MOTS_TEXTE).map(l => [l, new Set(t.match(MOTS_TEXTE[l]) || []).size]).sort((a, b) => b[1] - a[1]);
+  return n[0][1] >= 2 && n[0][1] >= n[1][1] + 2 ? n[0][0] : '';
+}
+// Part des lettres de n retrouvées dans le meilleur passage de t (distance d'édition, début et fin libres dans t)
+function ressemble(n, t) {
+  let av = new Array(t.length + 1).fill(0);
+  for (let i = 1; i <= n.length; i++) { const l = [i]; for (let j = 1; j <= t.length; j++) l[j] = Math.min(av[j] + 1, l[j - 1] + 1, av[j - 1] + (n[i - 1] === t[j - 1] ? 0 : 1)); av = l; }
+  return 1 - Math.min(...av) / n.length;
+}
+// Une attaque de cette carte occidentale, en entier ou presque, dans le texte lu (« wsquarciolsonico » pour « Squarcio Sonico »)
+function attaqueOuest(c, text) {
+  const net = x => norm(x || '').replace(/[^a-z0-9]+/g, ' ').trim(), t = net(text);
+  return !!ATTAQUES && !!t && ATTAQUES.some(([n, cs, lg]) => lg.length && cs.includes(c) && net(n).length >= 10 && ressemble(net(n), t) >= 0.85);
+}
 function langueLue(c, text) {
   if (!c || !text) return '';
+  // La base n'a pas toutes les langues (Team Rocket sans l'italien) : une langue occidentale lue sur la carte passe devant
+  const ecrite = PKM && c.set.reg === 'en' ? langueTexte(text) : '';
+  if (ecrite && !c.langs.includes(ecrite)) return ecrite;
   const langs = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'];
   if (langs.length === 1) return langs[0];
   const t = norm(text), mots = langs.filter(l => LANG_MOTS[l] && LANG_MOTS[l].test(t));
   const atk = langueAttaques([c], text).filter(l => langs.includes(l));
   if (atk.length === 1) return atk[0];
   if (atk.length > 1) { const deux = atk.filter(l => mots.includes(l)); return deux.length === 1 ? deux[0] : langueCourante(t, atk); }
-  return mots.length === 1 ? mots[0] : mots.length ? langueCourante(t, mots) : langueCourante(t, langs);
+  return (mots.length === 1 ? mots[0] : mots.length ? langueCourante(t, mots) : langueCourante(t, langs)) || ecrite;
 }
 function matchScan(text, ja) {
   const t = norm(text).replace(/[|]/g, '/');
@@ -5467,6 +5495,12 @@ async function runScanLecture(file, run) {
         run.an = an ? an.an + ' ' + an.s25.toFixed(2) + '/' + an.s30.toFixed(2) : '';
       }
     }
+    /* Prise pour la japonaise alors que le texte est occidental (22/12/2026, Mega-Airmure-ex italienne donnée « M3 099 » : même
+       dessin, numéro de la carte voisine lu dans la pochette) : la même carte occidentale prend sa place, si une seule l'a. */
+    if (PKM && m.sure && m.results[0] && m.results[0].set.reg === 'ja' && text.trim()) {
+      const c0 = m.results[0], xs = [...new Set([...m.results, ...((im && im.list) || []).map(x => x.c)])].filter(c => c.set && c.set.reg === 'en' && memeCarte(c, c0));
+      if (xs.length && (langueTexte(text) || xs.some(c => attaqueOuest(c, text)))) m = { ...m, results: [...xs, ...m.results.filter(x => !xs.includes(x))], sure: xs.length === 1 };
+    }
     /* Holo ou non (22/12/2026, Ectoplasma Fossile italien 5/62 donné « 20/62 ») : dans ces sets, la même carte existe en holo et en
        non holo, même illustration, même texte ; le dessin seul prenait l'une des deux au hasard. Le numéro tranche ; pas lu
        (petite photo), on ne choisit pas : les deux sont proposées. */
@@ -5482,7 +5516,7 @@ async function runScanLecture(file, run) {
     /* Langue de l'exemplaire : carte trouvée au dessin seul (texte pas lu) et imprimée en plusieurs langues → on lit le texte
        pour ses attaques (« Destructive Roar » → anglais). Jérémie, 07/12/2026 : « c'est à moi de cliquer c'est débile ». */
     let langue = '';
-    if (m.sure && m.results[0] && m.results[0].langs.length > 1 && scanState === run) {
+    if (m.sure && m.results[0] && (m.results[0].langs.length > 1 || (m.results[0].set.reg === 'en' && text.trim())) && scanState === run) {
       if (!text.trim()) try { const [cv, w] = await Promise.all([prepImage(file), getOcr(), chargerAttaques()]); text = (await w.recognize(cv)).data.text || ''; } catch (e) { /* sans texte : langue non trouvée */ }
       langue = langueLue(m.results[0], text);
     }
