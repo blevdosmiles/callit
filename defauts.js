@@ -269,16 +269,26 @@
     const titreEcran = () => { const L = aVoir(); if (mode === 'q' || mode === 'type' || mode === 'deplace') return Fx('Défaut {0} sur {1}', L.findIndex(it => it.n === cur.n) + 1, L.length);
       return Fx(mode === 'bilan' ? (L.length && L.every(it => it.e) ? 'C’est vérifié' : 'Défauts') : 'Défaut oublié'); };
     const prog = () => { if (mode !== 'q' && mode !== 'type') return ''; return `<div class="dv2-prog">${aVoir().map(it => `<i class="${it.e ? (it.e.v === 'no' ? 'ok' : 'ko') : cur && it.n === cur.n ? 'on' : ''}"></i>`).join('')}</div>`; };
-    const dessine = () => { // la coquille (nébuleuse) est posée une fois, seul le contenu est refait
+    /* D'une étape à l'autre, la feuille du bas change de hauteur, donc la carte change de taille : elle glisse de son ancienne place
+       à la nouvelle au lieu de sauter (22/12/2026) */
+    const place = () => { const c = d.querySelector('.dv2-card'), r = c && c.getBoundingClientRect(); return r && r.width ? { f: face, x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width } : null; };
+    const glisseDe = p0 => {
+      const sc = d.querySelector('.dv2-scene'), c = sc && sc.querySelector('.dv2-card'), p1 = place();
+      if (!p0 || !p1 || p0.f !== face || !c.animate || matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(p0.x - p1.x) + Math.abs(p0.y - p1.y) + Math.abs(p0.w - p1.w) < 2) return;
+      const r = sc.getBoundingClientRect(), k = p0.w / c.offsetWidth, o = { duration: 280, easing: 'cubic-bezier(.3,.7,.2,1)' };
+      c.animate([{ transform: `translate(${(p0.x - r.left - r.width / 2).toFixed(1)}px,${(p0.y - r.top - r.height / 2).toFixed(1)}px) scale(${k.toFixed(4)})` }, { transform: c.style.transform || 'none' }], o);
+      c.querySelectorAll('.dv2-mk').forEach(m => m.animate([{ transform: `scale(${(1 / k).toFixed(4)})` }, { transform: `scale(${(1 / Z.z).toFixed(4)})` }], o));
+    };
+    const dessine = () => { const p0 = place(); // la coquille (nébuleuse) est posée une fois, seul le contenu est refait
       let st = d.querySelector('.dv2-in');
       if (!st) {
         d.innerHTML = `<div class="dv2-in aa-stage"><div class="aa-bg" aria-hidden="true"></div><div class="dv2-body"></div></div>`; st = d.querySelector('.dv2-in');
         if (window.CallItAttente && CallItAttente.nebuleuse) CallItAttente.nebuleuse(st, st.querySelector('.aa-bg'), ctrSrc(fx[0].img), () => d.isConnected);
       }
-      st.querySelector('.dv2-body').innerHTML = `<div class="dv2-top"><button type="button" class="dv2-back" data-dv="fermer" aria-label="${esc(Fx('Retour'))}">←</button><h1 class="title">${titreEcran()}</h1><div class="dv2-zz"><button type="button" data-dv="zm" aria-label="${esc(Fx('Dézoomer'))}">−</button><button type="button" data-dv="zp" aria-label="${esc(Fx('Zoomer'))}">+</button></div></div>${prog()}
+      st.querySelector('.dv2-body').innerHTML = `<div class="dv2-top"><button type="button" class="dv2-back" data-dv="retour" aria-label="${esc(Fx('Retour'))}">←</button><h1 class="title">${titreEcran()}</h1><div class="dv2-zz"><button type="button" data-dv="zm" aria-label="${esc(Fx('Dézoomer'))}">−</button><button type="button" data-dv="zp" aria-label="${esc(Fx('Zoomer'))}">+</button></div></div>${prog()}
         <div class="dv2-scene">${carteHtml()}</div>${noteHtml()}
         <div class="dv2-sheet">${feuille()}</div>`;
-      zPose(); if (mode === 'q') zoomDraw();
+      zPose(); glisseDe(p0); if (mode === 'q') zoomDraw();
     };
     /* Zoom sur la carte (22/12/2026, Jérémie : « faudrait pouvoir zoomer ici aussi, sinon je peux pas pointer des défauts ») :
        pincer, molette, double toucher ou boutons + / −, puis glisser pour se déplacer. La loupe de l'appui long ne suffisait pas :
@@ -325,10 +335,22 @@
     const leve = e => { if (doigts.delete(e.pointerId) && glisse) bouge = performance.now(); };
     d.addEventListener('pointerup', leve); d.addEventListener('pointercancel', leve);
     d.addEventListener('wheel', e => { if (!surScene(e)) return; e.preventDefault(); zVers(Z.z * Math.exp(-e.deltaY * (e.deltaMode ? 16 : 1) * (e.ctrlKey ? .01 : .002)), e.clientX, e.clientY); }, { passive: false });
+    /* Retour d'une étape (22/12/2026, Jérémie : « t'as prévu des retours en arrière possible ? ») : la flèche quittait l'écran d'un
+       coup. « C'est quoi ? » → toucher la carte (zoom gardé) → liste → sortie ; un Oui ou un Non donné par erreur est repris.
+       Même chemin avec le retour d'Android et Échap. */
+    let ePrec = null; // la réponse d'avant sur ce défaut, remise si on revient de « C'est quoi ? » à la question
+    const retour = () => {
+      if (mode === 'ajtype') { point = null; s = null; mode = 'ajout'; dessine(); }
+      else if (mode === 'deplace') { mode = 'q'; dessine(); }
+      else if (mode === 'type') { const it = cur; change(it.img, c => { if (ePrec) c.z[it.i] = ePrec; else delete c.z[it.i]; }); cur = reprend(it.n); s = null; mode = 'q'; dessine(); }
+      else if (mode === 'ajout' || mode === 'q') va(null);
+      else d.close();
+    };
+    d.addEventListener('cancel', e => { if (e.target === d && mode !== 'bilan') { e.preventDefault(); retour(); } });
     d.addEventListener('click', e => { // en premier : le clic qui suit un glissement ou un pincement ne désigne rien
       if (!surScene(e)) return;
       if (glisse && performance.now() - bouge < 400) { glisse = false; e.stopImmediatePropagation(); return; }
-      if (mode === 'ajout' || mode === 'deplace' || e.target.closest('[data-dv]') || !e.target.closest('.dv2-card')) return; // là, un toucher désigne le défaut
+      if (mode === 'ajout' || mode === 'deplace' || mode === 'ajtype' || e.target.closest('[data-dv]') || !e.target.closest('.dv2-card')) return; // là, un toucher désigne le défaut
       const t = performance.now();
       if (tape && t - tape.t < 350 && Math.hypot(e.clientX - tape.x, e.clientY - tape.y) < 30) { tape = null; zVers(Z.z > 1 ? 1 : 3, e.clientX, e.clientY, true); } else tape = { t, x: e.clientX, y: e.clientY };
     });
@@ -355,10 +377,10 @@
     d.addEventListener('click', e => {
       const b = e.target.closest('[data-dv]');
       if (!b) { // carte touchée pour ajouter un défaut oublié
-        const card = e.target.closest('.dv2-card'); if (!card || (mode !== 'ajout' && mode !== 'deplace')) return;
+        const card = e.target.closest('.dv2-card'); if (!card || (mode !== 'ajout' && mode !== 'deplace' && mode !== 'ajtype')) return;
         if (mode === 'deplace' && cur) { // le repère va là où la personne touche ; c'est donc un vrai défaut (confirmé)
           const r0 = card.getBoundingClientRect(), b0 = boite(Ls[cur.img]), it = cur, mv = { x: Math.round((b0[0] + (e.clientX - r0.left) / r0.width * b0[2]) * 10) / 10, y: Math.round((b0[1] + (e.clientY - r0.top) / r0.height * b0[3]) * 10) / 10 };
-          avant = note().hi; change(it.img, c => { const e0 = c.z[it.i] || {}; c.z[it.i] = Object.assign({}, e0, { v: 'ok', mv }); }); cur = reprend(it.n);
+          avant = note().hi; ePrec = it.e; change(it.img, c => { const e0 = c.z[it.i] || {}; c.z[it.i] = Object.assign({}, e0, { v: 'ok', mv }); }); cur = reprend(it.n);
           s = { side: 'ok', tag: (cur.e || {}).tag || '', autre: (cur.e || {}).autre || '', k: it.k, envoi: envoiOk() }; mode = 'type'; dessine(); return;
         }
         const r = card.getBoundingClientRect(), f0 = fx.find(x => x.face === face), bx = boite(Ls[f0.img]);
@@ -366,15 +388,18 @@
         // Partie devinée d'après l'endroit touché (30/11/2026 : avec « Autre », Ajouter restait gris sans rien dire) : près d'un coin,
         // coins ; près d'un bord, bords ; sinon surface. On peut toujours la changer avec « Sur : ».
         const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height, prx = Math.min(px, 1 - px) < 0.1, pry = Math.min(py, 1 - py) < 0.08;
+        const kk = prx && pry ? 'coins' : prx || pry ? 'bords' : 'surface';
+        if (mode === 'ajtype') { if (!s.tag) s.k = kk; dessine(); return; } // toucher ailleurs replace le repère, le choix déjà fait reste
         Z.x = px; Z.y = py; // la feuille grandit : l'endroit désigné reste visible
-        mode = 'ajtype'; s = { side: 'ok', tag: '', autre: '', k: prx && pry ? 'coins' : prx || pry ? 'bords' : 'surface', envoi: envoiOk() }; dessine(); return;
+        mode = 'ajtype'; s = { side: 'ok', tag: '', autre: '', k: kk, envoi: envoiOk() }; dessine(); return;
       }
       const a = b.dataset.dv;
       if (a === 'zp' || a === 'zm') { zVers(a === 'zp' ? Z.z * 1.8 : Z.z / 1.8, null, null, true); return; }
       if (a === 'autre') return; // champ « Précise » : pas de nouveau dessin, il perdrait le clavier
       if (a === 'envoi') { s.envoi = b.checked; try { localStorage.setItem(SEND, b.checked ? '1' : '0'); } catch (er) { /* rien */ } return; }
+      if (a === 'retour') { retour(); return; }
       if (a === 'fermer') { if (mode === 'type') fini(); d.close(); return; }
-      if (a === 'oui' || a === 'non') { avant = note().hi; const it = cur; change(it.img, c => { const mv = (c.z[it.i] || {}).mv; c.z[it.i] = { v: a === 'oui' ? 'ok' : 'no', ...(mv && a === 'oui' ? { mv } : {}) }; }); cur = reprend(it.n); s = { side: a === 'oui' ? 'ok' : 'no', tag: '', autre: '', k: it.k, envoi: envoiOk() }; mode = 'type'; dessine(); return; }
+      if (a === 'oui' || a === 'non') { avant = note().hi; const it = cur; ePrec = it.e; change(it.img, c => { const mv = (c.z[it.i] || {}).mv; c.z[it.i] = { v: a === 'oui' ? 'ok' : 'no', ...(mv && a === 'oui' ? { mv } : {}) }; }); cur = reprend(it.n); s = { side: a === 'oui' ? 'ok' : 'no', tag: '', autre: '', k: it.k, envoi: envoiOk() }; mode = 'type'; dessine(); return; }
       if (a === 'deplacer' && cur) { mode = 'deplace'; dessine(); return; }
       if (a === 'annuledep') { mode = 'q'; dessine(); return; }
       if (a === 'passer') { const L = aVoir().filter(it => !it.e), i = L.findIndex(it => it.n === cur.n); va(L[i + 1] || null); return; }
