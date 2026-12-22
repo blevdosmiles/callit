@@ -288,7 +288,7 @@
       if (x < -3 || x > 103 || y < -3 || y > 103) return null;
       const k = String(z.critere || '').toLowerCase();
       const q = z.quoi && typeof z.quoi === 'object' ? (z.quoi[lang] || z.quoi.fr) : (typeof z.quoi === 'string' ? z.quoi : '');
-      return { x: Math.max(2, Math.min(98, x)), y: Math.max(2, Math.min(98, y)), k: CRIT[k] ? k : '', t: tx(CRIT[k] || 'Défaut'), c: typeof q === 'string' && q ? q : (typeof court[k] === 'string' ? court[k] : '') };
+      return { x: Math.max(2, Math.min(98, x)), y: Math.max(2, Math.min(98, y)), k: CRIT[k] ? k : '', ty: z.type || '', t: tx(CRIT[k] || 'Défaut'), c: typeof q === 'string' && q ? q : (typeof court[k] === 'string' ? court[k] : '') };
     }).filter(Boolean).slice(0, tous ? 99 : 4);
   }
 
@@ -348,12 +348,16 @@
     const g = me.devant === 'recto' ? [[cw, zd], [c2, za]] : [[c2, za], [cw, zd]], pts = [], rang = z => { const i = ['coins', 'bords', 'surface'].indexOf(z.k); return i < 0 ? 3 : i; }; let bas = 0;
     g.forEach(([c, zs], f) => { const r = R(c); bas = Math.max(bas, r.y + r.h); pts.push(...zs.map(z => ({ f, x: r.x + r.w * z.x / 100, y: r.y + r.h * z.y / 100, z }))); });
     pts.sort((a, b) => rang(a.z) - rang(b.z) || a.f - b.f || a.y - b.y || a.x - b.x);
-    pts.forEach((p, i) => { p.n = i + 1; for (const q of pts.slice(0, i)) { const ex = p.x - q.x, ey = p.y - q.y, d = Math.hypot(ex, ey); if (d < 20) { if (d) { p.x += ex / d * (20 - d); p.y += ey / d * (20 - d); } else p.y += 20; } } });
+    /* 22/12/2026 (Jérémie : « ça devrait pas reprendre le même numéro pour le 8 et le 13 ? ») : un coin ou un morceau de bord
+       vu au recto et au verso (en miroir, à 15 % près) porte le même numéro sur les deux faces ; les autres se suivent. */
+    { const pris = new Set(); const lie = p => p.z.k === 'coins' || p.z.k === 'bords' || (p.z.k === 'surface' && p.z.ty === 'pli'); pts.filter(p => p.f === 1 && lie(p)).forEach(v => { const m = pts.filter(r => r.f === 0 && lie(r) && r.z.k === v.z.k && !pris.has(r)).map(r => ({ r, d: Math.max(Math.abs(100 - v.z.x - r.z.x), Math.abs(v.z.y - r.z.y)) })).filter(o => o.d <= 15).sort((a, b) => a.d - b.d)[0]; if (m) { pris.add(m.r); v.jum = m.r; } });
+      let m = 0; pts.forEach(p => { if (!p.jum) p.n = ++m; }); pts.forEach(p => { if (p.jum) p.n = p.jum.n; }); }
+    pts.forEach((p, i) => { for (const q of pts.slice(0, i)) { const ex = p.x - q.x, ey = p.y - q.y, d = Math.hypot(ex, ey); if (d < 20) { if (d) { p.x += ex / d * (20 - d); p.y += ey / d * (20 - d); } else p.y += 20; } } });
     for (const p of pts) { if (S !== me) return; const e = mk(me, 'aa-pin', { left: p.x + 'px', top: p.y + 'px' }); e.textContent = p.n; await wait(30); e.classList.add('on'); await wait(70); }
     if (S !== me) return;
     // Trois colonnes côte à côte : la catégorie, son nombre, les numéros de ses défauts (le détail est dans le résultat)
     const ul = mk(me, 'aa-liste aa-cats', { left: '50%', top: Math.round(bas + 18) + 'px' });
-    const cats = ['coins', 'bords', 'surface'].map(k => ({ t: tx(CRIT[k]), l: pts.filter(p => p.z.k === k) })), reste = pts.filter(p => !p.z.k);
+    const cats = ['coins', 'bords', 'surface'].map(k => ({ t: tx(CRIT[k]), l: pts.filter(p => p.z.k === k && !p.jum) })), reste = pts.filter(p => !p.z.k);
     if (reste.length) cats.push({ t: tx('Défaut'), l: reste });
     ul.innerHTML = cats.map(c => `<div class="aa-cat${c.l.length ? '' : ' vide'}"><b>${esc(c.t)} · ${c.l.length}</b><span>${c.l.map(p => `<i class="aa-n">${p.n}</i>`).join('')}</span></div>`).join('');
     // La liste ne passe pas sous la frise : la scène grandit juste de ce qu'il faut
@@ -368,7 +372,11 @@
     const el = me.el, R = rect(me);
     const pts = zs.map(z => ({ x: R.x + R.w * z.x / 100, y: R.y + R.h * z.y / 100, z })).sort((a, b) => a.y - b.y || a.x - b.x);
     // deux repères presque l'un sur l'autre sont écartés juste assez pour lire leurs numéros
-    pts.forEach((p, i) => { p.n = i + 1; for (const q of pts.slice(0, i)) { const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy); if (d < 22) { if (d) { p.x += dx / d * (22 - d); p.y += dy / d * (22 - d); } else p.y += 22; } } });
+    /* 22/12/2026 (Jérémie : « ça devrait pas reprendre le même numéro pour le 8 et le 13 ? ») : un coin ou un morceau de bord
+       vu au recto et au verso (en miroir, à 15 % près) porte le même numéro sur les deux faces ; les autres se suivent. */
+    { const pris = new Set(); const lie = p => p.z.k === 'coins' || p.z.k === 'bords' || (p.z.k === 'surface' && p.z.ty === 'pli'); pts.filter(p => p.f === 1 && lie(p)).forEach(v => { const m = pts.filter(r => r.f === 0 && lie(r) && r.z.k === v.z.k && !pris.has(r)).map(r => ({ r, d: Math.max(Math.abs(100 - v.z.x - r.z.x), Math.abs(v.z.y - r.z.y)) })).filter(o => o.d <= 15).sort((a, b) => a.d - b.d)[0]; if (m) { pris.add(m.r); v.jum = m.r; } });
+      let m = 0; pts.forEach(p => { if (!p.jum) p.n = ++m; }); pts.forEach(p => { if (p.jum) p.n = p.jum.n; }); }
+    pts.forEach((p, i) => { for (const q of pts.slice(0, i)) { const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy); if (d < 22) { if (d) { p.x += dx / d * (22 - d); p.y += dy / d * (22 - d); } else p.y += 22; } } });
     for (const p of pts) { if (S !== me) return; const e = mk(me, 'aa-pin', { left: p.x + 'px', top: p.y + 'px' }); e.textContent = p.n; await wait(40); e.classList.add('on'); await wait(140); }
     // même critère et même texte : une seule ligne avec les numéros de ses repères
     const grp = []; pts.forEach(p => { const g = grp.find(g => g.t === p.z.t && g.c === p.z.c); if (g) g.n.push(p.n); else grp.push({ t: p.z.t, c: p.z.c, n: [p.n] }); });
