@@ -27,6 +27,7 @@ on:
       - outils/donnees_appli.py
       - outils/test_donnees_appli.js
       - controle-images.js
+      - controle-travail.js
       - vendor/nsfw/**
       - outils/test_controle.py
       - cloudflare/moderation.js
@@ -110,6 +111,7 @@ jobs:
         with:
           sparse-checkout: |
             controle-images.js
+            controle-travail.js
             outils/test_controle.py
             vendor/nsfw
           sparse-checkout-cone-mode: false
