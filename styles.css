@@ -617,7 +617,13 @@ button.ctr-homelink { color: inherit; background: none; border: 0; padding: 0; f
 .year-pics .thumb.set-chase { flex: none; width: 40px; height: 56px; }
 .year-pics .thumb.set-chase .cimg { padding: 0; border-radius: 4px; }
 .year-pics .badge, .year-pics .fallback, .year-pics .heart { display: none; }
-.year-pics .ph { font-size: 0; }
+.year-pics .ph { display: none; }
+.year-pics .thumb.set-chase, .year-pics .cimg { background: none; border-color: transparent; box-shadow: none; }
+/* Chaque image arrive en petit pop (app.js, yearPop) ; pas de case vide ni d'icône cassée en attendant */
+.year-pics img:not(.vu) { transform: scale(0); }
+.year-pics img.pop-in { animation: year-pop .28s cubic-bezier(.2, .8, .2, 1); }
+@keyframes year-pop { from { transform: scale(.3); } 65% { transform: scale(1.07); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .year-pics img.pop-in { animation: none; } }
 @media (min-width: 700px) {
   .seal-year:has(.year-pics) { flex-wrap: nowrap; }
   .year-pics { flex: 1 1 0; order: 1; margin-left: 14px; gap: 0 12px; }
