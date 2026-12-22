@@ -56,6 +56,7 @@
     if (st && st.sure && st.results && st.results[0] && !CTR.key) { const av = CTR.type; CTR.key = st.results[0].key; CTR.ref = null; SC.cle = true; edition1(st); if (typeof ctrAdapteType === 'function') ctrAdapteType(av); }
     if (route() === 'scanner' || (route() === 'centrage' && CTR.key)) render();
     calerParRef();
+    langueChoisie();
   }
   // Tampon « Edition 1 » repéré par la lecture (runScan) : « 1re édition » est cochée pour cet exemplaire, avec un mot pour vérifier
   // Langue lue sur la carte (attaques, « Weakness »…) : la langue de l'exemplaire est choisie toute seule (07/12/2026)
@@ -63,15 +64,75 @@
     if (st && st.ed1 && st.ed1 === CTR.key) { CTR.first = true; CTR.ed1Vu = CTR.key; }
     if (st && st.langue && !CTR.lang && st.results && st.results[0] && st.results[0].key === CTR.key) CTR.lang = st.langue;
   }
-  // Carte choisie dans la liste (lecture pas sûre) : la langue n'avait pas été cherchée, FR restait à cocher à la main sur une
-  // carte au texte français (Lugia 30 ans de Jérémie, 21/12/2026). Le texte lu sur la photo sert pour la carte choisie.
-  function langueChoisie() {
-    const st = stLu(), k = CTR.key, c = k && typeof BYKEY !== 'undefined' && BYKEY.get(k);
-    if (!c || CTR.lang || !st || !st.texte || !c.langs || c.langs.length < 2 || typeof langueLue !== 'function') return;
-    Promise.resolve(typeof chargerAttaques === 'function' ? chargerAttaques() : null).then(() => {
-      if (CTR.key !== k || CTR.lang) return;
-      const l = langueLue(c, st.texte); if (l) { CTR.lang = l; if (route() === 'scanner') render(); }
-    }).catch(() => {});
+  /* Langue de l'exemplaire, une fois la carte connue (22/12/2026, Jérémie : « la langue n'est toujours pas présélectionnée »,
+     Mewtwo-ex 30 ans, texte blanc sur l'illustration). D'abord le texte déjà lu ; s'il ne dit rien (mal lu, ou lecture arrêtée
+     à 10 s), la carte remise à plat est relue de plus près, zone des attaques puis nom, jusqu'à ce qu'une langue sorte. La carte est
+     affichée pendant ce temps. Rien de lisible : rien de coché, on ne devine pas. */
+  async function langueChoisie() {
+    const st = stLu(), k = CTR.key, file = SC.files.recto, c = k && typeof BYKEY !== 'undefined' && BYKEY.get(k);
+    if (!c || !file || CTR.lang || !c.langs || c.langs.length < 2 || typeof langueLue !== 'function') return;
+    const encore = () => CTR.key === k && SC.files.recto === file && !CTR.lang;
+    const pose = l => { if (l && encore()) { CTR.lang = l; if (route() === 'scanner') render(); } return !!l; };
+    try {
+      if (typeof chargerAttaques === 'function') await chargerAttaques();
+      let texte = (st && st.texte) || '';
+      if (!encore() || pose(langueLue(c, texte) || langueProche(c, texte))) return;
+      const carte = await carteAPlat(file); if (!carte || !encore()) return;
+      const w = await getOcr(), W = carte.naturalWidth, H = carte.naturalHeight;
+      /* Une bande de la carte, agrandie, en gris. clair : le canal le plus clair (texte foncé sur fond coloré) ; local : chaque point
+         comparé à la moyenne autour de lui (texte cerné de blanc sur une illustration) ; inverse : texte blanc. */
+      const zone = (y0, y1, mode) => {
+        const q = 1700 / W, v = document.createElement('canvas'); v.width = 1700; v.height = Math.round((y1 - y0) * H * q);
+        const g = v.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high';
+        g.filter = mode === 'gris' ? 'grayscale(1) contrast(1.4)' : mode === 'inverse' ? 'grayscale(1) invert(1) contrast(1.8)' : 'none';
+        g.drawImage(carte, 0, y0 * H, W, (y1 - y0) * H, 0, 0, v.width, v.height);
+        if (mode === 'clair' || mode === 'local') { const D = g.getImageData(0, 0, v.width, v.height); (mode === 'clair' ? grisClair : grisLocal)(D); g.putImageData(D, 0, 0); }
+        return v;
+      };
+      for (const [y0, y1, f, psm] of [[.5, .97, 'gris', '6'], [.5, .97, 'clair', '11'], [.5, .97, 'local', '11'], [0, .14, 'gris', '6'], [.5, .97, 'inverse', '11']]) {
+        if (!encore()) return;
+        await w.setParameters({ tessedit_pageseg_mode: psm });
+        const lu = (await w.recognize(zone(y0, y1, f))).data.text || '';
+        await w.setParameters({ tessedit_pageseg_mode: '6' });
+        texte += '\n' + lu;
+        if (pose(langueLue(c, texte) || langueProche(c, texte))) return;
+      }
+    } catch (e) { /* langue non trouvée : à cocher à la main */ }
+  }
+  function grisClair(D) { const p = D.data; for (let i = 0; i < p.length; i += 4) p[i] = p[i + 1] = p[i + 2] = Math.max(p[i], p[i + 1], p[i + 2]); }
+  function grisLocal(D) {
+    const p = D.data, w = D.width, h = D.height, r = 22, L = new Uint8Array(w * h), S = new Uint32Array((w + 1) * (h + 1));
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0, a = 0; x < w; x++, i++) { a += L[i] = (p[i * 4] + p[i * 4 + 1] + p[i * 4 + 2]) / 3; S[(y + 1) * (w + 1) + x + 1] = S[y * (w + 1) + x + 1] + a; }
+    for (let y = 0, i = 0; y < h; y++) { const y0 = Math.max(0, y - r) * (w + 1), y1 = Math.min(h, y + r) * (w + 1), dy = (y1 - y0) / (w + 1);
+      for (let x = 0; x < w; x++, i++) { const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r), m = (S[y1 + x1] - S[y0 + x1] - S[y1 + x0] + S[y0 + x0]) / ((x1 - x0) * dy); p[i * 4] = p[i * 4 + 1] = p[i * 4 + 2] = Math.max(0, Math.min(255, 140 + (m - L[i]) * 3)); } }
+  }
+  // La photo du recto remise à plat (contour trouvé, sinon la photo entière)
+  async function carteAPlat(file) {
+    const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+    const url = URL.createObjectURL(file);
+    try { const img = await ld(url), det = R().detectCorners && R().detectCorners(img); return det && det.ok ? await ld(R().warp(img, det.q, 0, 1600)) : img; }
+    catch (e) { return null; } finally { setTimeout(() => URL.revokeObjectURL(url), 0); }
+  }
+  /* La carte est connue : il ne reste qu'à comparer le texte aux noms de SES attaques et à son nom, dans chaque langue. On accepte
+     donc des lettres mal lues (« Photcn Bulets »), si une langue passe nettement devant les autres. */
+  function langueProche(c, texte) {
+    const net = x => norm(x || '').replace(/[^a-z0-9]+/g, ' ').trim(), t = net(texte); if (t.length < 8) return '';
+    // Le nom de la carte, seulement s'il est propre à une langue (« Dracaufeu », pas « Mewtwo-ex » ni « Gengar »)
+    const nom = l => net((c.n || {})[l]), noms = c.langs.filter(l => l !== 'en' && !Object.keys(c.n || {}).some(k => k !== l && nom(k) === nom(l))).map(l => [nom(l), [l]]);
+    const atk = typeof ATTAQUES !== 'undefined' && ATTAQUES ? ATTAQUES.filter(([, cs, lg]) => lg.length && cs.includes(c)).map(([n, , lg]) => [net(n), lg]) : [];
+    // Une langue de la carte sans aucune attaque connue : « Maledizione » (it) ressemblerait trop à « Malédiction » (fr). Pas de réponse.
+    if (c.langs.some(l => !atk.some(([, lg]) => lg.includes(l)))) return '';
+    noms.push(...atk);
+    const best = {};
+    for (const [n, lg] of noms) { if (n.length < 8) continue; const s = ressemble(n, t); for (const l of lg) if (c.langs.includes(l)) best[l] = Math.max(best[l] || 0, s); }
+    const r = Object.entries(best).sort((a, b) => b[1] - a[1]);
+    return r[0] && r[0][1] >= .75 && (!r[1] || r[0][1] - r[1][1] >= .15) ? r[0][0] : '';
+  }
+  // Part des lettres de n retrouvées dans le meilleur passage de t (distance d'édition, début et fin libres dans t)
+  function ressemble(n, t) {
+    let av = new Array(t.length + 1).fill(0);
+    for (let i = 1; i <= n.length; i++) { const l = [i]; for (let j = 1; j <= t.length; j++) l[j] = Math.min(av[j] + 1, l[j - 1] + 1, av[j - 1] + (n[i - 1] === t[j - 1] ? 0 : 1)); av = l; }
+    return 1 - Math.min(...av) / n.length;
   }
   /* Bords pas trouvés sur la photo du recto, mais carte connue : son dessin sert à retrouver les contours (contour-ref.js,
      idée de Jérémie du 15/12/2026). L'image affichée pour la carte (même dessin, parfois une autre langue) sert de référence. */
@@ -91,7 +152,7 @@
   function carte() {
     if (!imgOf('recto') || SC.busy === 'recto') return '';
     const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key), st = stLu();
-    const tuile = x => `<button type="button" class="mc-tile" data-sc="pick" data-key="${esc(x.key)}"><span class="mc-art">${cimg(x)}</span><b>${esc(cardName(x))}</b><span class="small">${esc(setName(x.set))} · ${esc(numLabel(x))}</span></button>`;
+    const tuile = x => `<button type="button" class="mc-tile" data-sc="pick" data-key="${esc(x.key)}"><span class="mc-art">${cimg(x)}</span><b>${esc(cardName(x))}</b><span class="small">${esc(setName(x.set))} · ${esc(numLabel(x))}${st && st.jumelles && st.results.indexOf(x) < st.editions ? ' · ' + T(x.f & 1 ? 'Holo' : 'Non holo') : ''}</span></button>`;
     const chercher = `<input class="fld" id="agq" placeholder="${esc(T('Nom ou numéro, ex. Lugia 149'))}" autocomplete="off"><div class="list" id="agres"></div>`;
     const res = st && st.results ? st.results.filter(x => x && x.key && (!c || x.key !== c.key)).slice(0, 6) : [];
     if (c) {
@@ -769,7 +830,7 @@
     function stop() {
       if (!A) return; const c = A.calque; A = null; if (c) c.remove();
       const f = q('.scn-faces'); if (f) { f.removeAttribute('style'); f.querySelectorAll('[style*="--scn"], .scn-anim-cache, [data-scn-b]').forEach(e => { e.classList.remove('scn-anim-cache'); e.removeAttribute('data-scn-b'); e.style.transform = ''; e.style.visibility = ''; e.style.transformOrigin = ''; e.style.transition = ''; e.style.marginBottom = ''; e.style.contain = ''; e.style.overflow = ''; }); }
-      app.querySelectorAll('.scn-pousse, .scn-carte, .scn-mid, .scn-mid-nom > *, .scn-coche, .mc-art, .mc-row, .scn-ex .chips, .scn-ajout > *, .scn-lect > *, .mc-tiles, .scn-carte > *').forEach(e => { e.style.transform = ''; e.style.visibility = ''; e.style.transformOrigin = ''; e.style.transition = ''; e.style.marginBottom = ''; e.style.height = ''; e.style.paddingTop = ''; e.style.paddingBottom = ''; e.style.overflow = ''; e.style.minHeight = ''; e.style.contain = ''; e.style.clipPath = ''; });
+      app.querySelectorAll('.scn-pousse, .scn-carte, .scn-mid, .scn-mid-nom > *, .scn-coche, .mc-art, .mc-row > .stack > *, .scn-ex > .stack > *, .scn-ajout > *, .scn-lect > *, .mc-tiles, .scn-carte > *').forEach(e => { e.style.transform = ''; e.style.visibility = ''; e.style.transformOrigin = ''; e.style.transition = ''; e.style.marginBottom = ''; e.style.height = ''; e.style.paddingTop = ''; e.style.paddingBottom = ''; e.style.overflow = ''; e.style.minHeight = ''; e.style.contain = ''; e.style.clipPath = ''; });
     }
     const montre = (el, k, origine) => { if (!el) return; const s = ressort(k), b = el.offsetHeight > 90 ? 0.88 : 0.3; el.style.transition = 'none'; el.style.transformOrigin = origine || '0% 50%'; el.style.visibility = k > 0 ? '' : 'hidden'; el.style.transform = k >= 1 ? '' : `translateY(${((1 - Math.min(1, s)) * 10).toFixed(1)}px) scale(${(b + (1 - b) * s).toFixed(3)})`; };
     function image(now) {
@@ -855,9 +916,9 @@
       app.querySelectorAll('.scn-lect > *').forEach(e => cacheTant(e, true));
       const t0b = trouve ? (o ? tRange + 0.6 : tFlip + 0.9) : (A.tR != null ? t4 : 1e6), d0 = o ? 0.1 : 0.15;
       const items = [];
-      if (o) { const mr = m.querySelector('.mc-row'); if (mr) items.push(mr); }
+      if (o) items.push(...m.querySelectorAll('.mc-row > .stack > *')); // pas la ligne entière : la place de la vignette se mesure (th), la carte s'y range d'un seul mouvement
       else if (mid) items.push(...mid.querySelectorAll('.scn-mid-nom > *'));
-      items.push(...m.querySelectorAll('.scn-ex .chips'), ...m.querySelectorAll('.scn-ajout > *'));
+      items.push(...m.querySelectorAll('.scn-ex > .stack > *'), ...m.querySelectorAll('.scn-ajout > *'));
       if (!trouve) items.push(...[...m.children].filter(e => !e.classList.contains('mc-row')));
       items.forEach((el, i) => montre(el, cl(t, t0b + d0 + i * 0.11, t0b + d0 + 0.55 + i * 0.11), o && el.matches('.scn-ajout > *') ? '50% 50%' : !o && el.closest('.scn-mid') ? '50% 50%' : '0% 50%'));
       if (!o) { // téléphone : le bloc du dessous grandit avant ses lignes

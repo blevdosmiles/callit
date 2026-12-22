@@ -4806,13 +4806,13 @@ function langueAttaques(cs, text) {
   return Object.keys(n).filter(l => n[l] === max);
 }
 // Mots imprimés sur toutes les cartes d'une langue (faiblesse, retraite…), lus sans accents
-const LANG_MOTS = { en: /\b(weakness|retreat)\b/, fr: /\b(faiblesse|retraite)\b/, de: /(schwache|ruckzug|riickzug)/, it: /\b(debolezza|ritirata)\b/, es: /\b(debilidad|retirada)\b/, pt: /\b(fraqueza|recuo)\b/ };
+const LANG_MOTS = { en: /\b(weakness|retreat)\b/, fr: /\b(faiblesse|retraite|pouvoir pokemon)\b/, de: /(schwache|ruckzug|riickzug)/, it: /\b(debolezza|ritirata|potere pokemon)\b/, es: /\b(debilidad|retirada)\b/, pt: /\b(fraqueza|recuo)\b/ };
 /* Langue de cet exemplaire d'après le texte lu : ses attaques et talents d'abord (« Destructive Roar » → anglais, « Annulla » →
    italien), puis les mots de toutes les cartes. '' si le texte ne permet pas de trancher (07/12/2026, Jérémie). */
 // Mots courants du texte des attaques, propres à chaque langue (lus sans accents) : ils départagent quand un nom d'attaque
 // s'écrit pareil dans deux langues (« Attacco Rapido » en italien et en portugais) ou qu'aucun nom n'est lu (18/12/2026).
-const LANG_COURANTS = { en: /\b(damage|this attack|flip a coin|your opponent|heads|tails)\b/g, fr: /\b(degats|cette attaque|lancez|votre adversaire|face|pile)\b/g, de: /\b(schaden|diese attacke|wirf eine|dein gegner|kopf|zahl)\b/g,
-  it: /\b(danni|questo attacco|infligge|lancia una|il tuo|lunghezza|croce)\b/g, es: /\b(puntos de dano|este ataque|lanza una|tu rival|longitud|cruz)\b/g, pt: /\b(pontos de dano|este ataque causa|jogue uma|seu oponente|comprimento|coroa)\b/g };
+const LANG_COURANTS = { en: /\b(damage|this attack|flip a coin|your opponent|heads|tails|pokemon power|asleep|bench)\b/g, fr: /\b(degats|cette attaque|lancez|votre adversaire|face|pile|pouvoir pokemon|endormi|banc)\b/g, de: /\b(schaden|diese attacke|wirf eine|dein gegner|kopf|zahl|schlaft|bank)\b/g,
+  it: /\b(danni|questo attacco|infligge|lancia una|il tuo|lunghezza|croce|potere pokemon|essere usato|avversario|addormentato|panchina)\b/g, es: /\b(puntos de dano|este ataque|lanza una|tu rival|longitud|cruz|poder pokemon|dormido|banca)\b/g, pt: /\b(pontos de dano|este ataque causa|jogue uma|seu oponente|comprimento|coroa|poder pokemon|adormecido|banco)\b/g };
 function langueCourante(t, langs) {
   const n = langs.map(l => [l, LANG_COURANTS[l] ? new Set(t.match(LANG_COURANTS[l]) || []).size : 0]).sort((a, b) => b[1] - a[1]);
   return n[0] && n[0][1] >= 2 && (!n[1] || n[0][1] >= n[1][1] + 2) ? n[0][0] : '';
@@ -4948,6 +4948,13 @@ async function scanCloser(file, st, base) {
 // Même carte dans une autre édition ou langue : même Pokémon (ou même nom) et même illustrateur
 const sigCarte = c => c.i == null ? '' : (c.dex ? 'd' + c.dex : 'n' + norm((c.n && (c.n.en || c.nEn || c.n.ja || c.n.fr)) || '')) + '|' + c.i;
 const memeCarte = (a, b) => !!sigCarte(a) && sigCarte(a) === sigCarte(b);
+// La même carte en holo et en non holo dans le même set (Jungle, Fossile, Team Rocket, Neo Discovery, sets e-Card) : celle-ci d'abord
+const JUMELLES_SETS = new Set(['base2', 'base3', 'base5', 'neo2', 'ecard1', 'ecard2', 'ecard3']);
+function scanJumelles(c) {
+  if (GAME !== 'pkm' || !c || !c.set || c.set.reg !== 'en' || !JUMELLES_SETS.has(c.set.id) || !sigCarte(c)) return [];
+  const nom = norm(c.n && c.n.en || ''), xs = CARDS.filter(x => x !== c && x.set === c.set && !x.x && norm(x.n && x.n.en || '') === nom && memeCarte(x, c) && (x.f & 1) !== (c.f & 1));
+  return xs.length ? [c, ...xs] : [];
+}
 function scanSoeurs(list) {
   if (GAME !== 'pkm' || !list || !list.length || typeof CARDS === 'undefined') return [];
   const sig = sigCarte;
@@ -5408,6 +5415,18 @@ async function runScanLecture(file, run) {
         run.an = an ? an.an + ' ' + an.s25.toFixed(2) + '/' + an.s30.toFixed(2) : '';
       }
     }
+    /* Holo ou non (22/12/2026, Ectoplasma Fossile italien 5/62 donné « 20/62 ») : dans ces sets, la même carte existe en holo et en
+       non holo, même illustration, même texte ; le dessin seul prenait l'une des deux au hasard. Le numéro tranche ; pas lu
+       (petite photo), on ne choisit pas : les deux sont proposées. */
+    let jumelles = 0;
+    if (m.sure && m.results[0] && scanState === run) {
+      const c0 = m.results[0], duo = scanJumelles(c0);
+      if (duo.length > 1 && !(m.nums || []).some(([a]) => duo.some(c => c.numN === a)) && duo.filter(c => scanNumLu(c, text)).length !== 1) {
+        let c = null; try { c = await scanCode(file, duo); } catch (e) { c = null; }
+        if (c) m = { ...m, results: [c, ...m.results.filter(x => x !== c)] };
+        else { m = { ...m, results: [...duo, ...m.results.filter(x => !duo.includes(x))], sure: false }; jumelles = duo.length; }
+      }
+    }
     /* Langue de l'exemplaire : carte trouvée au dessin seul (texte pas lu) et imprimée en plusieurs langues → on lit le texte
        pour ses attaques (« Destructive Roar » → anglais). Jérémie, 07/12/2026 : « c'est à moi de cliquer c'est débile ». */
     let langue = '';
@@ -5421,6 +5440,7 @@ async function runScanLecture(file, run) {
       ...(!m.sure && im && im.sure && im.group && im.group.length > 1 ? { editions: im.group.length } : {}) };
     res.read = { text, nums: m.nums }; // pour les points à vérifier (scanCheck)
     if (run.region) res.region = run.region;
+    if (jumelles) res.editions = jumelles, res.jumelles = true;
     if (tpEd) res.editions = tpEd, res.tampon = true; // tampon vu, plusieurs anniversaires possibles (Dracaufeu 25 et 30 ans)
     /* Tampon « Edition 1 » (4/12/2026), à gauche sous l'illustration, cherché seulement si la 1re carte proposée existe en
        1re édition (la même carte : même nom, ou même Pokémon et même illustrateur). Vu : la version 1re édition de cette carte
@@ -5431,7 +5451,7 @@ async function runScanLecture(file, run) {
     if (ed1C.length && !res.tampon && window.CallItTampon && CallItTampon.ed1 && scanState === run) {
       let e1 = null; try { e1 = await CallItTampon.ed1(file); } catch (e) { e1 = null; }
       if (e1 && e1.score >= CallItTampon.ED1_MIN) {
-        if (!res.sure && ed1C.length === 1) { res.sure = true; res.via = res.via || 'dessin'; delete res.editions; }
+        if (!res.sure && !res.jumelles && ed1C.length === 1) { res.sure = true; res.via = res.via || 'dessin'; delete res.editions; }
         res.results = [...new Set([...ed1C, ...res.results])];
         if (res.results[0].f & 2) res.ed1 = res.results[0].key;
       }
