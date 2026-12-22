@@ -911,16 +911,18 @@ dialog.ctr-share:focus { outline: none; }
 .ctr-sh { max-height: 88vh; max-height: 88dvh; overflow-y: auto; }
 .ctr-sh > * { flex: none; }
 /* Petits téléphones : l'aperçu se réduit et les deux boutons restent côte à côte */
-@media (max-width: 419px) { .ctr-sh .ctr-sh-pied { flex-wrap: nowrap; gap: 8px; } .ctr-sh-pied .btn { padding: 0 14px; } }
-.ctr-sh .btn.small { color: var(--ink); }
+@media (max-width: 419px) { .ctr-sh .ctr-sh-pied { flex-wrap: nowrap; gap: 8px; } .ctr-sh-pied .btn { padding: 0 13px; font-size: 14px; white-space: nowrap; } }
+.ctr-sh .btn.small { color: var(--ink); min-width: 88px; }
 .ctr-sh .btn.small.copie-faite { color: #ffffff; }
 .ctr-sh-tete { display: flex; align-items: center; gap: 10px; }
 .ctr-sh-tete > b { flex: 1; min-width: 0; font-family: var(--serif); font-weight: 700; font-size: var(--t-l); line-height: 1.15; }
-.ctr-sh-tete select { appearance: none; -webkit-appearance: none; height: 34px; padding: 0 30px 0 14px; border: 0; border-radius: var(--r-pill); background: var(--chip) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a8a84' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 11px center; color: var(--ink); font-size: var(--t-s); font-weight: 600; cursor: pointer; }
+.ctr-sh-lg { display: flex; }
+.ctr-sh-lg button { display: grid; place-items: center; width: 34px; height: 44px; margin: -5px 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.ctr-sh-lg .lg-flag { width: 24px; height: 16px; margin: 0; transition: box-shadow .18s; }
+.ctr-sh-lg [aria-pressed="true"] .lg-flag { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--gain); }
 .ctr-sh > .ctr-sh-img { position: relative; flex: 1 1 440px; min-height: 200px; }
 .ctr-sh-img img, .ctr-sh-vide { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; border-radius: 12px; box-shadow: 0 0 0 1px var(--line), 0 10px 24px -14px rgba(0,0,0,.45); transition: opacity .2s; }
 @media (max-width: 699px) and (max-height: 700px) { .ctr-sh { gap: 10px; padding-top: 14px; } .ctr-sh > .ctr-sh-img { min-height: 150px; } .ctr-sh-avis .small { display: none; } }
-.ctr-sh-img.attend img { opacity: .45; }
 .ctr-sh-vide { height: 100%; aspect-ratio: 4 / 5; display: grid; place-items: center; text-align: center; padding: 12px; background: var(--soft); box-shadow: none; }
 .ctr-sh-bloc { border: 1px solid var(--line); border-radius: var(--r-m); padding: 0 14px; }
 .ctr-sh-l { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 8px 0; text-align: left; }
@@ -942,7 +944,7 @@ dialog.ctr-share:focus { outline: none; }
 .ctr-sh-mini i:nth-of-type(1) { right: -5px; top: 7px; }
 .ctr-sh-mini i:nth-of-type(2) { left: -5px; bottom: 9px; transition-delay: .06s; }
 .ctr-sh-avis:has(input:checked) .ctr-sh-mini i { transform: none; }
-@media (prefers-reduced-motion: reduce) { .ctr-sh-mini i, .ctr-sh-img img { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ctr-sh-mini i, .ctr-sh-lg .lg-flag { transition: none; } }
 @media (min-width: 700px) {
   dialog.ctr-share { max-width: 776px; }
   .ctr-sh { display: grid; grid-template-columns: minmax(0, 336px) minmax(0, 1fr); grid-template-rows: auto 1fr auto; gap: 18px 24px; padding: 24px; }

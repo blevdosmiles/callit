@@ -2913,7 +2913,7 @@ function ctrShare() {
      L'écran se dessine une fois ; maj() change seulement ce qui bouge : rien ne saute quand on change de langue ou d'avis. */
   const mini = ctrShareMini(rr ? 'recto' : 'verso');
   d.innerHTML = `<form class="sheet-in ctr-sh" method="dialog">
-    <div class="ctr-sh-tete"><b>${tr('Partager')}</b><select data-shl aria-label="${esc(F('Langue de l’image'))}" data-noi18n>${SHARE_LANGS.map(l => `<option value="${l}"${l === lang ? ' selected' : ''}>${UI_LANGS[l]}</option>`).join('')}</select><button class="ch-fermer" value="cancel" aria-label="${esc(tr('Fermer'))}">✕</button></div>
+    <div class="ctr-sh-tete"><b>${tr('Partager')}</b><div class="ctr-sh-lg" role="group" aria-label="${esc(F('Langue de l’image'))}" data-noi18n>${SHARE_LANGS.map(l => `<button type="button" data-shl="${l}" aria-pressed="${l === lang}" aria-label="${UI_LANGS[l]}" title="${UI_LANGS[l]}">${langFlag(l)}</button>`).join('')}</div><button class="ch-fermer" value="cancel" aria-label="${esc(tr('Fermer'))}">✕</button></div>
     <div class="ctr-sh-img"></div>
     <div class="ctr-sh-bloc">
       <div class="ctr-sh-l"><span class="ctr-sh-t"><b data-noi18n data-sh="url"></b><span class="small" data-sh="duree"></span></span><button class="btn small" type="button" data-sl="copier">${F('Copier')}</button></div>
@@ -2924,32 +2924,40 @@ function ctrShare() {
     <div class="btns ctr-sh-pied"><button class="btn" type="button" data-sl="lien">${tr('Partager le lien')}</button><button class="btn primary" type="button" data-sl="go">${icon('share', 16)} ${tr('Partager l’image')}</button></div></form>`;
   const el = q => d.querySelector(q);
   // attente : le lien ou l'image se prépare ; sans lien une fois prêt = pas de réseau, on partage l'image seule
-  const maj = attente => {
-    const im = el('.ctr-sh-img'), i = im.querySelector('img');
-    if (url && (!i || i.src !== url)) im.innerHTML = `<img src="${url}" alt="">`;
-    else if (!url && !i) im.innerHTML = `<div class="ctr-sh-vide small">${tr('Préparation de l’image…')}</div>`;
-    im.classList.toggle('attend', !!attente);
+  const maj = (attente, garde) => {
+    const im = el('.ctr-sh-img'), i = im.querySelector('img:last-of-type');
+    if (url && (!i || i.dataset.u !== url)) {
+      // La nouvelle image apparaît par-dessus l'ancienne, qui reste entière dessous : rien ne clignote (22/12/2026)
+      const n = new Image(); n.alt = ''; n.dataset.u = url; n.src = url; im.querySelectorAll('.ctr-sh-vide').forEach(x => x.remove());
+      im.dataset.u = url; n.decode().catch(() => {}).then(() => { if (!im.isConnected || im.dataset.u !== url) return; im.append(n);
+        const fin = () => im.querySelectorAll('img').forEach(x => { if (x !== n && n.isConnected && im.dataset.u === n.dataset.u) x.remove(); });
+        if (!i || calmMotion() || !n.animate) fin(); else n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }).finished.then(fin, fin); });
+    } else if (!url && !i) im.innerHTML = `<div class="ctr-sh-vide small">${tr('Préparation de l’image…')}</div>`;
+    d.querySelectorAll('[data-shl]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.shl === lang)));
     el('[data-sh="url"]').textContent = link ? link.url.replace('https://', '') : attente ? 'callitcards.com/…' : F('Pas de lien sans connexion');
     el('[data-sh="duree"]').textContent = !link && !attente ? F('L’image peut quand même être partagée.') : link && link.garde ? F('Gardé dans « Mes analyses »') : F('En ligne 7 jours');
     el('[data-sl="copier"]').disabled = el('[data-sl="lien"]').disabled = !link;
-    el('[data-sl="go"]').disabled = !blob;
+    if (!garde) el('[data-sl="go"]').disabled = !blob;
     el('.ctr-sh-avis').hidden = !link && !attente;
     el('.ctr-sh-compte').hidden = !!me || S.avisPub === false || (!link && !attente);
   };
+  const pretes = new Map(); // images déjà faites pour ce lien, par langue : revenir à une langue est immédiat
   const make = async () => {
-    const t = ++tok; blob = null; maj(true);
+    const t = ++tok, langue = lang; blob = null;
+    // Même lien, autre langue : l'image se refait en un instant, les boutons ne passent pas par « indisponible »
+    if (!link) { pretes.clear(); maj(true); } else maj(false, true);
     if (!me && hadSession()) await supa().catch(() => null);
     if (t !== tok || !d.open) return;
-    if (!link) { const l = await ctrLink(rr, rv, lang); if (t !== tok || !d.open) return; link = l; maj(true); }
-    const bl = await ctrShareImage(lang, rr, rv, link).catch(() => null);
+    if (!link) { const l = await ctrLink(rr, rv, langue); if (t !== tok || !d.open) return; link = l; maj(true); }
+    const bl = pretes.get(langue) || await ctrShareImage(langue, rr, rv, link).catch(() => null);
     if (t !== tok || !d.open) return;
     if (!bl) { maj(false); toast(tr('Image illisible ou trop lourde')); return; }
-    const avant = url; blob = bl; url = URL.createObjectURL(bl); maj(false); if (avant) URL.revokeObjectURL(avant);
-    ctrLinkImage(link, bl, lang, rr, rv); ctrLinkFaces(link);
+    pretes.set(langue, bl); const avant = url; blob = bl; url = URL.createObjectURL(bl); maj(false); if (avant) setTimeout(() => URL.revokeObjectURL(avant), 1500);
+    ctrLinkImage(link, bl, langue, rr, rv); ctrLinkFaces(link);
   };
-  d.addEventListener('change', e => { if (!e.target.matches('[data-shl]')) return; lang = e.target.value; S.shareLang = lang; saveS(); make(); });
   d.addEventListener('click', async e => {
     if (e.target === d) { d.close(); return; } // toucher le fond ferme
+    const lg = e.target.closest('[data-shl]'); if (lg) { if (lg.dataset.shl !== lang) { lang = lg.dataset.shl; S.shareLang = lang; saveS(); make(); } return; }
     const b = e.target.closest('[data-sl]'); if (!b) return;
     // « Salles » (social.js) : la publication avec recto, verso et note, et la question « À grader ? »
     if (b.dataset.sl === 'compte') { save('retourConnexion', location.hash); d.close(); location.hash = '#/reglages?compte=creer'; return; }
@@ -8179,10 +8187,10 @@ let toastT;
 /* 21/12/2026 (Jérémie : « une petite animation pour dire que le lien est copié ») : le bouton lui-même devient vert, une coche
    s'y dessine avec « Copié », puis il reprend son texte 2 s après. Sa largeur est gardée pour que rien ne bouge autour. */
 function copieFaite(b) {
-  if (!b || b.dataset.copie) return; const avant = b.innerHTML; b.dataset.copie = '1'; b.style.minWidth = b.offsetWidth + 'px';
+  if (!b || b.dataset.copie) return; const avant = b.innerHTML; b.dataset.copie = '1'; b.style.width = b.offsetWidth + 'px'; b.style.height = b.offsetHeight + 'px'; // même taille pendant « Copié » (22/12/2026 : il grandissait)
   b.innerHTML = `<svg class="copie-ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>${esc(tr('Copié'))}</span>`;
   b.classList.add('copie-faite'); b.setAttribute('aria-live', 'polite');
-  setTimeout(() => { if (!b.isConnected) return; b.classList.remove('copie-faite'); b.innerHTML = avant; delete b.dataset.copie; b.style.minWidth = ''; }, 2000);
+  setTimeout(() => { if (!b.isConnected) return; b.classList.remove('copie-faite'); b.innerHTML = avant; delete b.dataset.copie; b.style.width = b.style.height = ''; }, 2000);
 }
 function toast(msg) { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.classList.remove('sortie'); t.textContent = msg; clearTimeout(toastT); toastT = setTimeout(() => toastSortie(t), 2200); }
 // Le petit message s'efface en fondu au lieu de disparaître d'un coup (12/12/2026)

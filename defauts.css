@@ -56,7 +56,7 @@ dialog.ctr-dv::backdrop { background: var(--bg); }
 :root[data-theme="dark"] { --av-blue: #7aa2ff; --av-blue-bg: #1f2a44; }
 /* « Copié » : le bouton passe au vert, la coche se dessine (21/12/2026) */
 .btn { transition: background-color .25s ease, border-color .25s ease, color .25s ease; }
-.btn.copie-faite { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--gain); border-color: var(--gain); color: #ffffff; }
+.btn.copie-faite { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0; white-space: nowrap; box-sizing: border-box; background: var(--gain); border-color: var(--gain); color: #ffffff; }
 .copie-ok path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: copie-trace .32s .05s ease-out forwards; }
 .btn.copie-faite span { animation: copie-texte .25s ease-out; }
 @keyframes copie-trace { to { stroke-dashoffset: 0; } }
