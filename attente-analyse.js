@@ -317,7 +317,9 @@
     const pt = typeof ctrPetite === 'function' ? Object.keys(me.res).filter(f => me.res[f] && ctrPetite(f)) : []; // 22/12/2026 : photo trop petite, dit ici aussi
     if (pa && n > 0) {
       const pd = pins(me.faces[me.devant], me.res[me.devant], true), nz = f => { const r = me.res[f]; return r && r.j && Array.isArray(r.j.zones) ? r.j.zones.length : 0; };
-      say(me, (n === 1 ? tx('{0} défaut à vérifier', 1) : tx('{0} défauts à vérifier', n)) + ' · ' + tx('{0} au recto, {1} au verso', nz('recto'), nz('verso')) + (pt.length ? ' · ' + tx(pt.length > 1 ? 'Photos trop petites pour voir les petits défauts' : pt[0] === 'verso' ? 'Photo du verso trop petite pour voir les petits défauts' : 'Photo du recto trop petite pour voir les petits défauts') : ''));
+      // 22/12/2026 : un endroit abîmé vu des deux côtés n'est compté qu'une fois dans le total (CallItDefauts.comptes)
+      const cp = (() => { try { return window.CallItDefauts && CallItDefauts.comptes && typeof ctrIaFaces === 'function' ? CallItDefauts.comptes(ctrIaFaces(true)) : null; } catch (er) { return null; } })(), n1 = cp && cp.doubles && cp.n + cp.doubles === n ? cp.n : n;
+      say(me, (n1 === 1 ? tx('{0} défaut à vérifier', 1) : tx('{0} défauts à vérifier', n1)) + (n1 < n ? ', ' : ' · ') + (n1 < n ? tx(n - n1 > 1 ? 'dont {0} visibles des deux côtés' : 'dont {0} visible des deux côtés', n - n1) : tx('{0} au recto, {1} au verso', nz('recto'), nz('verso'))) + (pt.length ? ' · ' + tx(pt.length > 1 ? 'Photos trop petites pour voir les petits défauts' : pt[0] === 'verso' ? 'Photo du verso trop petite pour voir les petits défauts' : 'Photo du recto trop petite pour voir les petits défauts') : ''));
       await duo(me, autre, pd, pa);
     } else {
     say(me, n === 0 ? tx('Rien de visible sur ces photos') : (n === 1 ? tx('{0} défaut à vérifier', 1) : tx('{0} défauts à vérifier', n)) + (vu && vu < n ? ' · ' + tx('{0} montrés ici', vu) : ''));

@@ -111,7 +111,10 @@
     if (!j || typeof j !== 'object') return j;
     const c = lire(img);
     const imgsCarte = (() => { try { const l = ['recto', 'verso'].map(k => k === CTR.side ? CTR.img : (CTR.faces[k] || {}).img).filter(Boolean); return l.includes(img) ? l : [img]; } catch (er) { return [img]; } })();
-    const nDef = imgsCarte.reduce((a, im) => { const cc = lire(im); return a + Object.values(cc.z).filter(e => e && e.v === 'ok' && tagsDe(e).length).length + cc.add.length; }, 0); // un simple « Oui » (ou « Tout confirmer ») ne compte pas : l'analyse en tenait déjà compte
+    // Un même coin ou morceau de bord précisé au recto et au verso ne compte qu'une fois (22/12/2026, jumeaux)
+    const nDef = (() => { const compte = it => it.e && ((it.e.v === 'ok' && tagsDe(it.e).length) || it.e.v === 'add');
+      try { const fx = typeof ctrIaFaces === 'function' ? ctrIaFaces(true).filter(x => imgsCarte.includes(x.img)) : []; if (fx.length) { const its = tous(fx), d = jumeaux(its.filter(compte)); return its.filter(it => compte(it) && !d.has(it.n)).length; } } catch (er) { }
+      return imgsCarte.reduce((a, im) => { const cc = lire(im); return a + Object.values(cc.z).filter(e => e && e.v === 'ok' && tagsDe(e).length).length + cc.add.length; }, 0); })(); // un simple « Oui » (ou « Tout confirmer ») ne compte pas : l'analyse en tenait déjà compte
     if (vide(c) && nDef < 4) return j;
     const o = JSON.parse(JSON.stringify(j)), Z = Array.isArray(j.zones) ? j.zones : [], marks = {};
     o.notes = Object.assign({}, o.notes);
@@ -185,6 +188,21 @@
   // Cadre de la carte dans la photo (contours validés, avec une petite marge), en % : [x, y, largeur, hauteur]
   const boite = L => Array.isArray(L) && L.length === 8 && L[3] - L[0] > 10 && L[7] - L[4] > 10
     ? (() => { const m = 1.5, x0 = Math.max(0, L[0] - m), y0 = Math.max(0, L[4] - m), x1 = Math.min(100, L[3] + m), y1 = Math.min(100, L[7] + m); return [x0, y0, x1 - x0, y1 - y0]; })() : [0, 0, 100, 100];
+  /* Le même endroit vu des deux côtés (22/12/2026, Raichu de Jérémie : « le 2 et le 4, le 8 et le 13 sont les mêmes défauts »,
+     puis « oui fais-le ») : un coin ou un morceau de bord abîmé se voit au recto ET au verso, en miroir (le haut gauche du recto
+     est le haut droit du verso). Renvoie les numéros des défauts du verso qui ont leur jumeau au recto : même partie (coins ou
+     bords), même place dans la carte une fois le verso retourné, à 15 % près. La surface n'est jamais appariée (un défaut de
+     surface n'existe que sur sa face). Chaque défaut du recto ne sert qu'une fois. */
+  function jumeaux(its) {
+    const LL = facesL(), rel = it => { const b = boite(LL[it.img]); return [(it.x - b[0]) / b[2], (it.y - b[1]) / b[3]]; };
+    const R = its.filter(it => it.f === 'recto' && (it.k === 'coins' || it.k === 'bords') && !(it.e && it.e.v === 'no')), pris = new Set(), out = new Set();
+    its.filter(it => it.f === 'verso' && (it.k === 'coins' || it.k === 'bords') && !(it.e && it.e.v === 'no')).forEach(v => { const [vx, vy] = rel(v);
+      const m = R.filter(r => r.k === v.k && !pris.has(r.n)).map(r => { const [rx, ry] = rel(r); return { r, d: Math.max(Math.abs(1 - vx - rx), Math.abs(vy - ry)) }; }).filter(o => o.d <= 0.15).sort((a, b) => a.d - b.d)[0];
+      if (m) { pris.add(m.r.n); out.add(v.n); } });
+    return out;
+  }
+  // Pour l'écran de fin d'analyse : combien d'endroits abîmés, et combien se voient des deux côtés
+  const comptes = fx => { const its = tous(fx).filter(it => !(it.e && it.e.v === 'no')), d = jumeaux(its); return { n: its.length - d.size, doubles: d.size }; };
   const SEND = 'callit.corrEnvoi';
   const envoiOk = () => { try { return localStorage.getItem(SEND) === '1'; } catch (e) { return false; } };
 
@@ -481,5 +499,5 @@
     if (lz && !lz.b.isConnected) finLoupe();
   }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
 
-  window.CallItDefauts = { corrige, resume, liste, ouvrir, ligne, ajouterVisiteur, _capOf: capOf };
+  window.CallItDefauts = { corrige, resume, liste, ouvrir, ligne, ajouterVisiteur, comptes, _capOf: capOf, _garder: garder };
 })();
