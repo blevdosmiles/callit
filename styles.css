@@ -910,6 +910,7 @@ dialog.ctr-share { overflow: hidden; }
 dialog.ctr-share:focus { outline: none; }
 .ctr-sh { max-height: 88vh; max-height: 88dvh; overflow-y: auto; }
 .ctr-sh > * { flex: none; }
+@media (max-width: 379px) { .ctr-sh-pied .btn { padding: 0 11px !important; } .ctr-sh-pied .btn svg { display: none; } }
 /* Petits téléphones : l'aperçu se réduit et les deux boutons restent côte à côte */
 @media (max-width: 419px) { .ctr-sh .ctr-sh-pied { flex-wrap: nowrap; gap: 8px; } .ctr-sh-pied .btn { padding: 0 13px; font-size: 14px; white-space: nowrap; } }
 .ctr-sh .btn.small { color: var(--ink); min-width: 88px; }
