@@ -2201,6 +2201,13 @@ const CTR_OU = [['en haut à gauche', 'en haut', 'en haut à droite'], ['à gauc
 /* Ce que la grille PSA dit de chaque critère (14/12/2026, Jérémie : « justifier la note : avec cette rayure, selon les critères
    PSA, la carte ne peut pas dépasser… », puis « tout dans un seul bloc ») : une petite ligne sous chaque critère de la liste,
    et le critère qui fixe la note pour l'avis CallIt!. Limites : PSA_PLAF de live.js (CallItPSA). */
+/* Photo trop petite pour juger une face (22/12/2026, Gengar Fossile de Jérémie : « j'ai encore les défauts que sur le verso »,
+   recto de 332 × 590 px, carte large de 270 px soit 0,23 mm par pixel : aucun point blanc ni rayure fine ne s'y voit, et
+   l'analyse rendait « 0 défaut au recto » sans rien dire). Sous 350 px de large pour la carte, on le dit. */
+function ctrPetite(f) {
+  const c = window.CallItRedresse && CallItRedresse.contour && CallItRedresse.contour(f); if (!c || !Array.isArray(c.q) || c.q.length < 4) return false;
+  const d = (a, b) => Math.hypot((a[0] - b[0]) * c.w, (a[1] - b[1]) * c.h); return Math.min(d(c.q[0], c.q[1]), d(c.q[1], c.q[2])) < 350;
+}
 function ctrPsaInfo(N, fx) {
   const S2 = x => typeof x === 'string' ? x.trim() : '', ou = (x, y) => F(CTR_OU[y < 33 ? 0 : y > 66 ? 2 : 1][x < 33 ? 0 : x > 66 ? 2 : 1]);
   const PL = (window.CallItPSA || {}).PLAF || {};
@@ -2316,6 +2323,9 @@ function ctrCorrHero(N) {
     const avant = C.hi !== N.hi || C.lo !== N.lo ? ` · ${F('Avant tes corrections : {0}', C.lo < C.hi ? `${C.lo}-${C.hi}` : C.hi)}` : '';
     app = `<div class="ctr-corr-l small">${F('Tes corrections : {0}', bouts.join(', '))}${avant}</div>`;
   }
+  // 22/12/2026 : photo trop petite pour une face analysée, dit en une ligne (ctrPetite)
+  const pt = ctrIaFaces(true).map(x => x.face).filter(ctrPetite);
+  if (pt.length) app += `<div class="ctr-corr-l small">${F(pt.length > 1 ? 'Photos trop petites pour voir les petits défauts' : pt[0] === 'verso' ? 'Photo du verso trop petite pour voir les petits défauts' : 'Photo du recto trop petite pour voir les petits défauts')}</div>`;
   return `${app}<button type="button" class="btn ctr-dv-open" data-act="ctrdefauts">${nb ? `${F('Vérifier les défauts')} <span class="ctr-dv-nb">${nb}</span>` : F('Ajouter un défaut')}</button>`;
 }
 /* Grande carte de l'analyse, sur ordinateur seulement (28/11/2026, idée de Jérémie) : la carte de l'écran d'attente, sur sa

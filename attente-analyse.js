@@ -314,9 +314,10 @@
        noter direct et dire combien au recto et au verso ») : la carte se range à gauche, l'autre face apparaît à droite, et tous
        les défauts des deux faces sont numérotés. Une seule face photographiée : rien ne change. */
     const autre = me.devant === 'recto' ? 'verso' : 'recto', pa = me.faces[autre] && me.res[autre] ? pins(me.faces[autre], me.res[autre], true) : null;
+    const pt = typeof ctrPetite === 'function' ? Object.keys(me.res).filter(f => me.res[f] && ctrPetite(f)) : []; // 22/12/2026 : photo trop petite, dit ici aussi
     if (pa && n > 0) {
       const pd = pins(me.faces[me.devant], me.res[me.devant], true), nz = f => { const r = me.res[f]; return r && r.j && Array.isArray(r.j.zones) ? r.j.zones.length : 0; };
-      say(me, (n === 1 ? tx('{0} défaut à vérifier', 1) : tx('{0} défauts à vérifier', n)) + ' · ' + tx('{0} au recto, {1} au verso', nz('recto'), nz('verso')));
+      say(me, (n === 1 ? tx('{0} défaut à vérifier', 1) : tx('{0} défauts à vérifier', n)) + ' · ' + tx('{0} au recto, {1} au verso', nz('recto'), nz('verso')) + (pt.length ? ' · ' + tx(pt.length > 1 ? 'Photos trop petites pour voir les petits défauts' : pt[0] === 'verso' ? 'Photo du verso trop petite pour voir les petits défauts' : 'Photo du recto trop petite pour voir les petits défauts') : ''));
       await duo(me, autre, pd, pa);
     } else {
     say(me, n === 0 ? tx('Rien de visible sur ces photos') : (n === 1 ? tx('{0} défaut à vérifier', 1) : tx('{0} défauts à vérifier', n)) + (vu && vu < n ? ' · ' + tx('{0} montrés ici', vu) : ''));
