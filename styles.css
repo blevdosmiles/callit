@@ -606,6 +606,24 @@ button.ctr-homelink { color: inherit; background: none; border: 0; padding: 0; f
 .seal-year { display: flex; align-items: center; gap: 10px; width: calc(100% - 32px); margin: 14px 16px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--soft); font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .seal-year b { font-family: var(--serif); font-size: var(--t-l); }
 .seal-year .sub { margin-left: auto; }
+/* Images des collections sur une année repliée : sous l'année au téléphone, entre l'année et le nombre sur grand écran.
+   Hauteur fixe + retour à la ligne caché : jamais d'image coupée au bord. */
+.seal-year:has(.year-pics) { flex-wrap: wrap; }
+.year-pics { flex: 1 0 100%; height: 30px; display: flex; flex-wrap: wrap; gap: 0 8px; overflow: hidden; pointer-events: none; }
+.year-pics .seal-sect-logo { width: calc((100% - 24px) / 4); height: 30px; }
+.year-pics .seal-logo { width: 100%; height: 100%; max-width: none; max-height: none; }
+.seal-sect-logo .seal-logo { filter: drop-shadow(0 0 1px rgba(255, 255, 255, .45)); } /* logos foncés lisibles en sombre */
+.year-pics.cartes { height: 56px; gap: 0 6px; }
+.year-pics .thumb.set-chase { flex: none; width: 40px; height: 56px; }
+.year-pics .thumb.set-chase .cimg { padding: 0; border-radius: 4px; }
+.year-pics .badge, .year-pics .fallback, .year-pics .heart { display: none; }
+.year-pics .ph { font-size: 0; }
+@media (min-width: 700px) {
+  .seal-year:has(.year-pics) { flex-wrap: nowrap; }
+  .year-pics { flex: 1 1 0; order: 1; margin-left: 14px; gap: 0 12px; }
+  .year-pics .seal-sect-logo { width: 72px; }
+  .seal-year:has(.year-pics) .sub { order: 2; margin-left: 14px; white-space: nowrap; }
+}
 .seal-colls { margin: 4px 16px 0 28px; }
 .seal-coll { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .seal-coll .mid { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
