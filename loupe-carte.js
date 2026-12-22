@@ -16,7 +16,7 @@
     '.aa-cw',                  // Analyse complète : vitrine sur ordinateur et écran d'attente / de fin
     '.ctr-hero-img',           // Analyse complète sur téléphone : la carte à côté de la note
     '.ctr-zv .ph-view-in',     // la même carte agrandie
-    '.dv2-card',               // « Vérifier les défauts » (la carte avec ses repères)
+    '.dv2-card:not(.zo)',      // « Vérifier les défauts » (la carte avec ses repères) ; déjà zoomée, le doigt la déplace
     '.scz-img',                // carte du jour de l'accueil, agrandie
     '.mc-ph',                  // Ma carte
     '.ph-view-in',             // photos montrées en grand (détails du Scanner, photos de ma carte…)

@@ -851,12 +851,13 @@ function markFallback(img) {
   if (got === 'ptcg') box.classList.toggle('fb', want !== 'en');
 }
 document.addEventListener('load', e => {
+  if (e.target.dataset && e.target.dataset.yp) yearPop(e.target.closest('.year-pics'));
   if (e.target.classList && e.target.classList.contains('seal-logo')) { e.target.parentNode.classList.add('has-logo'); return; }
   const img = e.target; if (!(img instanceof HTMLImageElement) || !img.dataset.key || img.getAttribute('src') === IMG_VIDE) return;
   imgOk.set(img.dataset.key, img.dataset.lang); markFallback(img);
 }, true);
 document.addEventListener('error', e => {
-  if (e.target.classList && e.target.classList.contains('seal-logo')) { const a = e.target.dataset.alt; if (a) { delete e.target.dataset.alt; e.target.src = a; } else { const box = e.target.parentNode; e.target.remove(); if (box && box.classList.contains('seal-sect-logo')) box.remove(); } return; }
+  if (e.target.classList && e.target.classList.contains('seal-logo')) { const [a, ...suite] = (e.target.dataset.alt || '').split(' '); if (a) { if (suite.length) e.target.dataset.alt = suite.join(' '); else delete e.target.dataset.alt; e.target.src = a; } else { const box = e.target.parentNode; e.target.remove(); if (box && box.classList.contains('seal-sect-logo')) box.remove(); } return; }
   // Logo de set absent dans la langue de l'appli : le logo anglais (17/12/2026 : l'ancien onerror écrit dans la page était refusé par la protection du site)
   if (e.target.classList && e.target.classList.contains('arr-logo') && e.target.dataset.alt) { const a = e.target.dataset.alt; delete e.target.dataset.alt; e.target.src = a; return; }
   const img = e.target; if (!(img instanceof HTMLImageElement) || !img.dataset.key) return;
@@ -2370,13 +2371,13 @@ function ctrActions(cond) {
 function ctrCmInfo(cond) {
   const c = CTR.key && BYKEY.get(CTR.key); if (!c || !c.cm || COND_RANK[cond] == null) return null;
   const own = collection.find(it => it.key === c.key), cands = [CTR.lang, own && own.lang, S.nameLang, ...(visibleLangs(c).length ? visibleLangs(c) : c.langs)];
-  const l = cands.find(x => x && c.langs.includes(x) && CM_LANG[x]);
+  const l = cands.find(x => x && (c.langs.includes(x) || (x === CTR.lang && CTR.key === c.key)) && CM_LANG[x]);
   return { url: cmProductUrl(c, l ? [l] : [], cond), info: [cond === 'MT' ? 'Mint' : F('{0} ou mieux', cond), l ? F(LANG[l].name) : F('Toutes les langues')].join(' · ') };
 }
 function ctrCmLien(cond) {
   const c = CTR.key && BYKEY.get(CTR.key); if (!c || !c.cm || COND_RANK[cond] == null) return '';
   const own = collection.find(it => it.key === c.key), cands = [CTR.lang, own && own.lang, S.nameLang, ...(visibleLangs(c).length ? visibleLangs(c) : c.langs)];
-  const l = cands.find(x => x && c.langs.includes(x) && CM_LANG[x]);
+  const l = cands.find(x => x && (c.langs.includes(x) || (x === CTR.lang && CTR.key === c.key)) && CM_LANG[x]);
   const info = [cond === 'MT' ? 'Mint' : F('{0} ou mieux', cond), l ? F(LANG[l].name) : F('Toutes les langues')].join(' · ');
   return `<div class="row ctr-cm"><a class="btn" href="${cmProductUrl(c, l ? [l] : [], cond)}" target="_blank" rel="noopener" style="flex:none">${F('Offres Cardmarket')}</a><span class="small"><b>${esc(info)}</b><br>${F('lien externe, sans commission')}</span></div>`;
 }
@@ -2736,7 +2737,8 @@ function ctrEx(c) {
   if (!c || !PKM) return '';
   const ch = (k, v, on, lab) => `<button class="chip${on ? ' on' : ''}" data-act="ctrex" data-k="${k}" data-v="${v}" aria-pressed="${on}">${lab}</button>`;
   const ed = c.f & 2 ? ch('first', '0', !CTR.first, F('Illimitée')) + ch('first', '1', !!CTR.first, F('1re édition')) : '';
-  const lg = c.langs.length > 1 ? c.langs.map(l => ch('lang', l, CTR.lang === l, esc((LANG[l] || {}).short || l.toUpperCase()))).join('') : '';
+  const lus = CTR.langVue && CTR.langVue.key === c.key && !c.langs.includes(CTR.langVue.l) ? [...c.langs, CTR.langVue.l] : c.langs; // langue lue sur la carte, absente de la base
+  const lg = lus.length > 1 ? lus.map(l => ch('lang', l, CTR.lang === l, esc((LANG[l] || {}).short || l.toUpperCase()))).join('') : '';
   if (!ed && !lg) return '';
   const vu = ed && CTR.first && CTR.ed1Vu === c.key ? `<div class="small">${F('Tampon « Edition 1 » repéré sur ta photo, à gauche sous l’illustration : vérifie qu’il est bien là.')}</div>` : '';
   return `<div class="stack" style="gap:6px"><div class="small" style="font-weight:600">${F('Ton exemplaire')}</div>${ed ? `<div class="chips wrap">${ed}</div>${vu}` : ''}${lg ? `<div class="chips wrap">${lg}</div>` : ''}</div>`;
@@ -2906,34 +2908,68 @@ function ctrLinkImage(link, blob, lang, rr, rv) {
     }
   })();
 }
+// Petite vignette de sa carte (bords coupés) à côté de « Demander l'avis des visiteurs »
+function ctrShareMini(k) {
+  const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {}; if (!f.img || !f.L) return '';
+  const L = f.L, w = L[3] - L[0], h = L[7] - L[4]; if (!(w > 5 && h > 5)) return '';
+  const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = 132; c.height = 184; c.getContext('2d').drawImage(i, L[0] / 100 * i.naturalWidth, L[4] / 100 * i.naturalHeight, w / 100 * i.naturalWidth, h / 100 * i.naturalHeight, 0, 0, 132, 184);
+    const v = document.querySelector('.ctr-sh-mini img'); if (v) v.src = c.toDataURL('image/jpeg', .85); }; i.src = f.img;
+  return 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+}
 function ctrShare() {
   const rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return;
   let lang = SHARE_LANGS.includes(S.shareLang) ? S.shareLang : UI, blob = null, url = '', tok = 0, link = null;
-  const d = document.createElement('dialog'); d.className = 'sheet';
-  // Seul le centrage a été mesuré (aucun autre critère noté) : le texte du lien ne parle pas d'« analyse complète »
-  const Nn = ctrNote(), seul = !Nn || !Nn.rows.some(r => r[0] !== 'ctr' && r[2] != null);
-  const draw = () => {
-    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Partager ma mesure')}</b>
-    <div class="stack" style="gap:6px"><b style="font-size:var(--t-m)">${tr('Langue de l’image')}</b><div class="chips" data-noi18n>${SHARE_LANGS.map(l => `<button type="button" class="chip${l === lang ? ' on' : ''}" data-sl="${l}" aria-pressed="${l === lang}" aria-label="${UI_LANGS[l]}">${l.toUpperCase()}</button>`).join('')}</div></div>
-    <div class="ctr-share-prev">${url ? `<img src="${url}" alt="">` : `<div class="small">${tr('Préparation de l’image…')}</div>`}</div>
-    <div class="small">${tr('Une seule image avec le recto, le verso et le verdict : elle passe dans un commentaire Facebook.')}${link ? ' ' + F(seul ? (link.garde ? 'Le lien {0} montre la mesure du centrage. Il est gardé dans ton compte, dans « Mes analyses ».' : 'Le lien {0} montre la mesure du centrage pendant 7 jours, puis s’efface.') : (link.garde ? 'Le lien {0} montre l’analyse complète. Il est gardé dans ton compte, dans « Mes analyses ».' : 'Le lien {0} montre l’analyse complète pendant 7 jours, puis s’efface.'), `<b data-noi18n>${esc(link.url.replace('https://', ''))}</b>`) : ''}</div>
-    ${link ? `<div class="ctr-pub ctr-lien-copie"><b data-noi18n>${esc(link.url.replace('https://', ''))}</b><button class="btn small" type="button" data-sl="copier">${F('Copier')}</button></div>` : ''}
-    <label class="ctr-pub"><span><b>${F('Demander l’avis des visiteurs')}</b><span class="small">${F('Ils pointent les défauts et votent.')}</span></span><input type="checkbox" class="sw" data-sl="pub"${S.avisPub !== false ? ' checked' : ''}></label>
-    ${me || S.avisPub === false ? '' : `<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn small" type="button" data-sl="compte" data-cm="creer">${F('Créer mon compte gratuit')}</button><button class="linkbtn small" type="button" data-sl="compte" data-cm="connecter">${F('Me connecter')}</button><span class="small">${F('Pour suivre les avis.')}</span></div>`}
-    <div class="btns"><button class="btn" value="cancel">${tr('Fermer')}</button>${window.CallItSalles ? `<button class="btn" type="button" data-sl="salles">${tr('Soumettre aux Graders')}</button>` : ''}${link ? `<button class="btn" type="button" data-sl="lien">${tr('Partager le lien')}</button>` : ''}<button class="btn primary" type="button" data-sl="go"${blob ? '' : ' disabled'}>${icon('share', 16)} ${tr('Partager l’image')}</button></div></form>`;
+  const d = document.createElement('dialog'); d.className = 'sheet ctr-share';
+  /* Mise en page du 22/12/2026 (Jérémie : « pas folle », la demande d'avis « ressemble à rien ») : l'image en grand, puis un seul bloc
+     (le lien et « Copier », l'avis des visiteurs, les Graders), et les deux façons de partager toujours visibles en bas.
+     L'écran se dessine une fois ; maj() change seulement ce qui bouge : rien ne saute quand on change de langue ou d'avis. */
+  const mini = ctrShareMini(rr ? 'recto' : 'verso');
+  d.innerHTML = `<form class="sheet-in ctr-sh" method="dialog">
+    <div class="ctr-sh-tete"><b>${tr('Partager')}</b><div class="ctr-sh-lg" role="group" aria-label="${esc(F('Langue de l’image'))}" data-noi18n>${SHARE_LANGS.map(l => `<button type="button" data-shl="${l}" aria-pressed="${l === lang}" aria-label="${UI_LANGS[l]}" title="${UI_LANGS[l]}">${langFlag(l)}</button>`).join('')}</div><button class="ch-fermer" value="cancel" aria-label="${esc(tr('Fermer'))}">✕</button></div>
+    <div class="ctr-sh-img"></div>
+    <div class="ctr-sh-bloc">
+      <div class="ctr-sh-l"><span class="ctr-sh-t"><b data-noi18n data-sh="url"></b><span class="small" data-sh="duree"></span></span><button class="btn small" type="button" data-sl="copier">${F('Copier')}</button></div>
+      <label class="ctr-sh-l ctr-sh-avis">${mini ? `<span class="ctr-sh-mini" aria-hidden="true"><img src="${mini}" alt=""><i></i><i></i></span>` : ''}<span class="ctr-sh-t"><b>${F('Demander l’avis des visiteurs')}</b><span class="small">${F('Ils pointent les défauts et votent.')}</span></span><input type="checkbox" class="sw" data-sl="pub"${S.avisPub !== false ? ' checked' : ''}></label>
+      <div class="ctr-sh-l ctr-sh-compte"><button class="linkbtn small" type="button" data-sl="compte">${F('Créer un compte pour suivre les avis')}</button></div>
+      ${window.CallItSalles ? `<button class="ctr-sh-l ctr-sh-gr" type="button" data-sl="salles"><b>${tr('Soumettre aux Graders')}</b><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>` : ''}
+    </div>
+    <div class="btns ctr-sh-pied"><button class="btn" type="button" data-sl="lien">${tr('Partager le lien')}</button><button class="btn primary" type="button" data-sl="go">${icon('share', 16)} ${tr('Partager l’image')}</button></div></form>`;
+  const el = q => d.querySelector(q);
+  // attente : le lien ou l'image se prépare ; sans lien une fois prêt = pas de réseau, on partage l'image seule
+  const maj = (attente, garde) => {
+    const im = el('.ctr-sh-img'), i = im.querySelector('img:last-of-type');
+    if (url && (!i || i.dataset.u !== url)) {
+      // La nouvelle image apparaît par-dessus l'ancienne, qui reste entière dessous : rien ne clignote (22/12/2026)
+      const n = new Image(); n.alt = ''; n.dataset.u = url; n.src = url; im.querySelectorAll('.ctr-sh-vide').forEach(x => x.remove());
+      im.dataset.u = url; n.decode().catch(() => {}).then(() => { if (!im.isConnected || im.dataset.u !== url) return; im.append(n);
+        const fin = () => im.querySelectorAll('img').forEach(x => { if (x !== n && n.isConnected && im.dataset.u === n.dataset.u) x.remove(); });
+        if (!i || calmMotion() || !n.animate) fin(); else n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }).finished.then(fin, fin); });
+    } else if (!url && !i) im.innerHTML = `<div class="ctr-sh-vide small">${tr('Préparation de l’image…')}</div>`;
+    d.querySelectorAll('[data-shl]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.shl === lang)));
+    el('[data-sh="url"]').textContent = link ? link.url.replace('https://', '') : attente ? 'callitcards.com/…' : F('Pas de lien sans connexion');
+    el('[data-sh="duree"]').textContent = !link && !attente ? F('L’image peut quand même être partagée.') : link && link.garde ? F('Gardé dans « Mes analyses »') : F('En ligne 7 jours');
+    el('[data-sl="copier"]').disabled = el('[data-sl="lien"]').disabled = !link;
+    if (!garde) el('[data-sl="go"]').disabled = !blob;
+    el('.ctr-sh-avis').hidden = !link && !attente;
+    el('.ctr-sh-compte').hidden = !!me || S.avisPub === false || (!link && !attente);
   };
+  const pretes = new Map(); // images déjà faites pour ce lien, par langue : revenir à une langue est immédiat
   const make = async () => {
-    const t = ++tok; blob = null; if (url) URL.revokeObjectURL(url); url = '';
+    const t = ++tok, langue = lang; blob = null;
+    // Même lien, autre langue : l'image se refait en un instant, les boutons ne passent pas par « indisponible »
+    if (!link) { pretes.clear(); maj(true); } else maj(false, true);
     if (!me && hadSession()) await supa().catch(() => null);
-    draw();
-    if (!link) link = await ctrLink(rr, rv, lang);
     if (t !== tok || !d.open) return;
-    const bl = await ctrShareImage(lang, rr, rv, link).catch(() => null);
+    if (!link) { const l = await ctrLink(rr, rv, langue); if (t !== tok || !d.open) return; link = l; maj(true); }
+    const bl = pretes.get(langue) || await ctrShareImage(langue, rr, rv, link).catch(() => null);
     if (t !== tok || !d.open) return;
-    if (!bl) { toast(tr('Image illisible ou trop lourde')); return; }
-    blob = bl; url = URL.createObjectURL(bl); draw(); ctrLinkImage(link, bl, lang, rr, rv); ctrLinkFaces(link);
+    if (!bl) { maj(false); toast(tr('Image illisible ou trop lourde')); return; }
+    pretes.set(langue, bl); const avant = url; blob = bl; url = URL.createObjectURL(bl); maj(false); if (avant) setTimeout(() => URL.revokeObjectURL(avant), 1500);
+    ctrLinkImage(link, bl, langue, rr, rv); ctrLinkFaces(link);
   };
   d.addEventListener('click', async e => {
+    if (e.target === d) { d.close(); return; } // toucher le fond ferme
+    const lg = e.target.closest('[data-shl]'); if (lg) { if (lg.dataset.shl !== lang) { lang = lg.dataset.shl; S.shareLang = lang; saveS(); make(); } return; }
     const b = e.target.closest('[data-sl]'); if (!b) return;
     // « Salles » (social.js) : la publication avec recto, verso et note, et la question « À grader ? »
     if (b.dataset.sl === 'compte') { save('retourConnexion', location.hash); d.close(); location.hash = '#/reglages?compte=creer'; return; }
@@ -2946,8 +2982,7 @@ function ctrShare() {
     if (b.dataset.sl === 'copier') { if (!link) return; try { await navigator.clipboard.writeText(lienP); copieFaite(b); if (window.CallItEtape) CallItEtape('partage/analyse/lien-copie'); } catch (er) { prompt('', lienP); } return; }
     if (b.dataset.sl === 'lien') { if (!link) return; try { if (navigator.share) { window.__ciPartage = 'lien'; await navigator.share({ url: lienP }); return; } } catch (er) { if (er && er.name === 'AbortError') return; }
       try { await navigator.clipboard.writeText(lienP); toast(tr('Lien copié')); if (window.CallItEtape) CallItEtape('partage/analyse/lien-copie'); } catch (er) { prompt('', lienP); } return; }
-    if (b.dataset.sl !== 'go') { if (b.dataset.sl !== lang) { lang = b.dataset.sl; S.shareLang = lang; saveS(); make(); } return; }
-    if (!blob) return;
+    if (b.dataset.sl !== 'go' || !blob) return;
     const D = await shareDict(lang), file = new File([blob], 'callit-centrage.jpg', { type: 'image/jpeg' });
     try {
       if (navigator.canShare && navigator.canShare({ files: [file] })) { window.__ciPartage = 'image'; await navigator.share({ files: [file], text: (D['Mon centrage mesuré avec CallIt!'] || 'Mon centrage mesuré avec CallIt!') + ' · ' + (link ? lienP : 'https://callitcards.com') }); return; }
@@ -2956,7 +2991,9 @@ function ctrShare() {
     if (window.CallItEtape) CallItEtape('partage/analyse/image-enregistree');
   });
   d.addEventListener('close', () => { tok++; if (url) setTimeout(() => URL.revokeObjectURL(url), 4000); d.remove(); });
-  document.body.appendChild(d); d.showModal(); make();
+  // Retour du navigateur (ou changement d'écran) : la fenêtre ne reste pas par-dessus la page suivante
+  const quitte = () => { if (d.open) d.close(); }; addEventListener('hashchange', quitte); d.addEventListener('close', () => removeEventListener('hashchange', quitte), { once: true });
+  d.tabIndex = -1; document.body.appendChild(d); d.showModal(); d.focus({ preventScroll: true }); make();
 }
 /* Image de partage = modèle « verdict » validé par Jérémie le 27/11 (v24/v25, apercus/verdict-design/) :
    logo en haut à gauche, carte au centre, lien de l'analyse en haut à droite ; recto et verso en vedette avec les traits ;
@@ -4658,6 +4695,17 @@ function noResult(q) {
 }
 
 /* ---------- Parcourir les cartes par années puis collections (recherche vide) ---------- */
+// Logo d'une collection Pokémon : dans la langue de l'appli, sinon en anglais, sinon chez pokemontcg.io (SEAL_LOGO_ALT).
+// Ces petites séries (kits du dresseur, McDonald's, galeries, énergies…) n'ont de logo nulle part : on ne le demande pas (vérifié le 22/12/2026)
+const SANS_LOGO = /^(tk-|20\d\d[a-z]|miscp$|bog$|ex5\.5$|exu$|xya$|sma$|sve$|mee$|mfb$|cel25cc$|swsh4\.5sv$|30th-c$)|(tg|gg)$/;
+function setLogoImg(st) {
+  if (!PKM || st.reg !== 'en' || !st.serie || SANS_LOGO.test(st.id)) return '';
+  // swsh3 : le logo français a un fond blanc, on prend l'anglais
+  const u = l => `https://assets.tcgdex.net/${l}/${encodeURIComponent(st.serie)}/${encodeURIComponent(st.id)}/logo.webp`;
+  const l = [...new Set([['fr', 'de', 'es', 'it'].includes(UI) && !(UI === 'fr' && st.id === 'swsh3') ? UI : 'en', 'en'])].map(u);
+  if (SEAL_LOGO_ALT[st.id]) l.push(`https://images.pokemontcg.io/${SEAL_LOGO_ALT[st.id]}/logo.png`);
+  return `<img class="seal-logo" src="${l[0]}"${l[1] ? ` data-alt="${l.slice(1).join(' ')}"` : ''} alt="" loading="lazy" decoding="async">`;
+}
 let SET_OPEN = null, SET_TOP = null;
 // Carte la plus chère de chaque set, calculée une fois : sert d'aperçu et de repère de prix
 function setTops() {
@@ -4665,6 +4713,26 @@ function setTops() {
   SET_TOP = new Map();
   for (const c of CARDS) { const p = price(c) || 0, t = SET_TOP.get(c.s); if (!t) SET_TOP.set(c.s, { n: 1, c, p, ci: c, cp: hasImg(c) ? p : -1 }); else { t.n++; if (p > t.p) { t.c = c; t.p = p; } if (hasImg(c) && p > t.cp) { t.ci = c; t.cp = p; } } }
   return SET_TOP;
+}
+/* Images des années (22/12/2026, Jérémie : « en pop, pour pas qu'il y ait une impression de lag ») : dans une année, elles
+   arrivent l'une après l'autre de gauche à droite quand la ligne se voit, et non au hasard du réseau. Une image lente ne retient pas les suivantes
+   plus de 0,4 s. YEAR_VU : images déjà arrivées, montrées tout de suite quand l'écran est redessiné. */
+const YEAR_VU = new Set();
+const YEAR_BAS = innerWidth < 700 ? 84 : 0; // au téléphone, la barre du bas cache la fin de l'écran
+const yearVoir = new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting) { yearVoir.unobserve(x.target); yearPop(x.target); } }), { rootMargin: `0px 0px -${YEAR_BAS}px 0px` });
+function yearPop(ligne) {
+  if (!ligne || ligne.popEnCours) return;
+  const pas = () => {
+    ligne.popEnCours = 0; if (!ligne.isConnected) return;
+    const y = ligne.getBoundingClientRect(); if (y.top >= innerHeight - YEAR_BAS || y.bottom < 0) { yearVoir.observe(ligne); return; } // hors de l'écran : au moment où on y arrive
+    const l = [...ligne.querySelectorAll('img[data-yp]:not(.vu)')], im = l.find(x => x.complete && x.naturalWidth);
+    if (!im) { ligne.popAttente = 0; return; }
+    const t = performance.now();
+    if (im !== l[0] && t - (ligne.popAttente = ligne.popAttente || t) < 400) { ligne.popEnCours = setTimeout(pas, 60); return; }
+    im.classList.add('vu', 'pop-in'); YEAR_VU.add(im.dataset.yp);
+    ligne.popEnCours = setTimeout(pas, 45);
+  };
+  pas();
 }
 function setBrowser(params) {
   const ja = params.get('zone') === 'japon', tops = setTops();
@@ -4676,7 +4744,15 @@ function setBrowser(params) {
   const years = [...Y.keys()];
   const zk = ja ? 'j' : 'i'; if (!SET_OPEN) SET_OPEN = new Set(); if (!SET_OPEN.has(zk)) { SET_OPEN.add(zk); SET_OPEN.add(zk + 'y:' + years[0]); }
   const chev = o => `<svg class="seal-chev${o ? ' on' : ''}" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
-  const logo = st => PKM && st.reg === 'en' && st.serie ? `<span class="seal-sect-logo"><img class="seal-logo" src="https://assets.tcgdex.net/en/${encodeURIComponent(st.serie)}/${encodeURIComponent(st.id)}/logo.png" alt="" loading="lazy"></span>` : '';
+  const logo = st => { const im = setLogoImg(st); return im ? `<span class="seal-sect-logo">${im}</span>` : ''; };
+  // Aperçu d'une année repliée : les logos de ses collections ; sans logo (Asie, autres jeux), la carte la plus chère de chacune.
+  // Seules les images entières qui tiennent sur la ligne se voient (styles.css, .year-pics).
+  const pics = (k, xs) => { // promos et petites séries à part : après les vraies extensions
+    const aPart = ([st]) => /p$|^fut/.test(st.id), l = [...xs].sort((a, b) => aPart(a) - aPart(b)).map(([st]) => logo(st)).filter(Boolean);
+    const im = l.length ? l : xs.filter(([, i]) => hasImg(tops.get(i).ci)).slice(0, 14).map(([, i]) => `<span class="thumb set-chase">${cimg(tops.get(i).ci)}</span>`);
+    const marque = (h, n) => { const id = GAME + k + ':' + n, vu = YEAR_VU.has(id) ? ' vu' : ''; // repère de yearPop sur l'image (logo ou carte)
+      return (h.includes('class="seal-logo"') ? h.replace('class="seal-logo"', `class="seal-logo${vu}"`) : h.replace('<img ', `<img class="${vu.trim()}" `)).replace('<img ', `<img data-yp="${esc(id)}" `); };
+    return !im.length ? '' : `<span class="year-pics${l.length ? '' : ' cartes'}" aria-hidden="true">${im.map(marque).join('')}</span>`; };
   const row = ([st, i]) => { const t = tops.get(i), ix = setIndex(i);
     return `<a class="seal-coll" href="#/recherche?set=${i}"><span class="thumb set-chase">${cimg(t.ci)}</span><span class="mid">${logo(st)}<b>${esc(setName(st))}</b><span>${F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}${t.p ? ' · ' + F('jusqu’à {0}', eur(t.p)) : ''}</span>${ix && ix.full.n >= 3 ? `<span>${F('Set complet ≈ {0}', eur(ix.full.v))} · ${pct(ix.full.ch)}</span><span>${F('Top 3 cartes')} · ${pct(ix.top.ch)} ${F('sur 30 j')}</span>` : ''}</span></a>`; };
   const q = v => { const u = new URLSearchParams(params); v ? u.set('zone', v) : u.delete('zone'); return '#/recherche?' + u; };
@@ -4685,7 +4761,7 @@ function setBrowser(params) {
   ${nJa ? `<div class="pad chips" style="padding-top:8px"><a class="chip ${!ja ? 'on' : ''}" href="${q('')}">${F('International')}</a><a class="chip ${ja ? 'on' : ''}" href="${q('japon')}">${F('Asie')}</a></div>` : ''}
   <div class="pad row" style="gap:8px;justify-content:flex-end;padding-top:4px"><button class="linkbtn small" data-act="setopenall" data-z="${zk}" data-v="1">${F('Tout déplier')}</button><button class="linkbtn small" data-act="setopenall" data-z="${zk}" data-v="0">${F('Tout replier')}</button></div>
   ${years.map(y => { const k = zk + 'y:' + y, o = SET_OPEN.has(k), xs = Y.get(y);
-    return `<button class="seal-year" data-act="setopen" data-k="${esc(k)}" aria-expanded="${o}">${chev(o)}<b>${esc(y)}</b><span class="sub">${F(xs.length > 1 ? '{0} collections' : '{0} collection', xs.length)}</span></button>${o ? `<div class="seal-colls">${xs.map(row).join('')}</div>` : ''}`; }).join('')}`;
+    return `<button class="seal-year" data-act="setopen" data-k="${esc(k)}" aria-expanded="${o}">${chev(o)}<b>${esc(y)}</b><span class="sub">${F(xs.length > 1 ? '{0} collections' : '{0} collection', xs.length)}</span>${o ? '' : pics(k, xs)}</button>${o ? `<div class="seal-colls">${xs.map(row).join('')}</div>` : ''}`; }).join('')}`;
 }
 
 /* ---------- Scanner une carte : photo → lecture du texte (OCR, dans le téléphone) → cartes candidates ---------- */
@@ -4816,26 +4892,53 @@ function langueAttaques(cs, text) {
   return Object.keys(n).filter(l => n[l] === max);
 }
 // Mots imprimés sur toutes les cartes d'une langue (faiblesse, retraite…), lus sans accents
-const LANG_MOTS = { en: /\b(weakness|retreat)\b/, fr: /\b(faiblesse|retraite)\b/, de: /(schwache|ruckzug|riickzug)/, it: /\b(debolezza|ritirata)\b/, es: /\b(debilidad|retirada)\b/, pt: /\b(fraqueza|recuo)\b/ };
+const LANG_MOTS = { en: /\b(weakness|retreat)\b/, fr: /\b(faiblesse|retraite|pouvoir pokemon)\b/, de: /(schwache|ruckzug|riickzug)/, it: /\b(debolezza|ritirata|potere pokemon)\b/, es: /\b(debilidad|retirada)\b/, pt: /\b(fraqueza|recuo)\b/ };
 /* Langue de cet exemplaire d'après le texte lu : ses attaques et talents d'abord (« Destructive Roar » → anglais, « Annulla » →
    italien), puis les mots de toutes les cartes. '' si le texte ne permet pas de trancher (07/12/2026, Jérémie). */
 // Mots courants du texte des attaques, propres à chaque langue (lus sans accents) : ils départagent quand un nom d'attaque
 // s'écrit pareil dans deux langues (« Attacco Rapido » en italien et en portugais) ou qu'aucun nom n'est lu (18/12/2026).
-const LANG_COURANTS = { en: /\b(damage|this attack|flip a coin|your opponent|heads|tails)\b/g, fr: /\b(degats|cette attaque|lancez|votre adversaire|face|pile)\b/g, de: /\b(schaden|diese attacke|wirf eine|dein gegner|kopf|zahl)\b/g,
-  it: /\b(danni|questo attacco|infligge|lancia una|il tuo|lunghezza|croce)\b/g, es: /\b(puntos de dano|este ataque|lanza una|tu rival|longitud|cruz)\b/g, pt: /\b(pontos de dano|este ataque causa|jogue uma|seu oponente|comprimento|coroa)\b/g };
+const LANG_COURANTS = { en: /\b(damage|this attack|flip a coin|your opponent|heads|tails|pokemon power|asleep|bench)\b/g, fr: /\b(degats|cette attaque|lancez|votre adversaire|face|pile|pouvoir pokemon|endormi|banc)\b/g, de: /\b(schaden|diese attacke|wirf eine|dein gegner|kopf|zahl|schlaft|bank)\b/g,
+  it: /\b(danni|questo attacco|infligge|lancia una|il tuo|lunghezza|croce|potere pokemon|essere usato|avversario|addormentato|panchina)\b/g, es: /\b(puntos de dano|este ataque|lanza una|tu rival|longitud|cruz|poder pokemon|dormido|banca)\b/g, pt: /\b(pontos de dano|este ataque causa|jogue uma|seu oponente|comprimento|coroa|poder pokemon|adormecido|banco)\b/g };
 function langueCourante(t, langs) {
   const n = langs.map(l => [l, LANG_COURANTS[l] ? new Set(t.match(LANG_COURANTS[l]) || []).size : 0]).sort((a, b) => b[1] - a[1]);
   return n[0] && n[0][1] >= 2 && (!n[1] || n[0][1] >= n[1][1] + 2) ? n[0][0] : '';
 }
+/* Langue du texte lui-même, sans regarder la base (22/12/2026, Jérémie : « tu peux juste reconnaître la langue du texte non ? ») :
+   mots propres à une langue, reconnus même collés (« questolattacco ») ; deux au moins, et deux de plus que toute autre langue. */
+const MOTS_TEXTE = {
+  en: /(opponent|damage|attached|shuffle|benched|weakness|retreat|discard|this attack|flip a coin|pokemon power|evolves from)/g,
+  fr: /(adversaire|attaque|degats|attachee|melange|cette carte|faiblesse|retraite|defausse|lancez|pouvoir pokemon|endormi)/g,
+  de: /(gegner|schaden|angelegt|attacke|dieses|mische|fahigkeit|deines|schwache|ruckzug|munze)/g,
+  it: /(assegnat|questo|avversari|panchina|infligge|attacco|rimischia|mazzo|moneta|difensore|debolezza|ritirata|lunghezza|potere pokemon|addormentat)/g,
+  es: /(puntos de|tu rival|lanza una|moneda|este ataque|descarta|debilidad|longitud|tu turno|tus pokemon)/g,
+  pt: /(pontos de|oponente|esse ataque|este ataque causa|jogue uma|habilidade|fraqueza|recuo|comprimento|voce|seus pokemon)/g };
+function langueTexte(text) {
+  const t = norm(text || ''), n = Object.keys(MOTS_TEXTE).map(l => [l, new Set(t.match(MOTS_TEXTE[l]) || []).size]).sort((a, b) => b[1] - a[1]);
+  return n[0][1] >= 2 && n[0][1] >= n[1][1] + 2 ? n[0][0] : '';
+}
+// Part des lettres de n retrouvées dans le meilleur passage de t (distance d'édition, début et fin libres dans t)
+function ressemble(n, t) {
+  let av = new Array(t.length + 1).fill(0);
+  for (let i = 1; i <= n.length; i++) { const l = [i]; for (let j = 1; j <= t.length; j++) l[j] = Math.min(av[j] + 1, l[j - 1] + 1, av[j - 1] + (n[i - 1] === t[j - 1] ? 0 : 1)); av = l; }
+  return 1 - Math.min(...av) / n.length;
+}
+// Une attaque de cette carte occidentale, en entier ou presque, dans le texte lu (« wsquarciolsonico » pour « Squarcio Sonico »)
+function attaqueOuest(c, text) {
+  const net = x => norm(x || '').replace(/[^a-z0-9]+/g, ' ').trim(), t = net(text);
+  return !!ATTAQUES && !!t && ATTAQUES.some(([n, cs, lg]) => lg.length && cs.includes(c) && net(n).length >= 10 && ressemble(net(n), t) >= 0.85);
+}
 function langueLue(c, text) {
   if (!c || !text) return '';
+  // La base n'a pas toutes les langues (Team Rocket sans l'italien) : une langue occidentale lue sur la carte passe devant
+  const ecrite = PKM && c.set.reg === 'en' ? langueTexte(text) : '';
+  if (ecrite && !c.langs.includes(ecrite)) return ecrite;
   const langs = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'];
   if (langs.length === 1) return langs[0];
   const t = norm(text), mots = langs.filter(l => LANG_MOTS[l] && LANG_MOTS[l].test(t));
   const atk = langueAttaques([c], text).filter(l => langs.includes(l));
   if (atk.length === 1) return atk[0];
   if (atk.length > 1) { const deux = atk.filter(l => mots.includes(l)); return deux.length === 1 ? deux[0] : langueCourante(t, atk); }
-  return mots.length === 1 ? mots[0] : mots.length ? langueCourante(t, mots) : langueCourante(t, langs);
+  return (mots.length === 1 ? mots[0] : mots.length ? langueCourante(t, mots) : langueCourante(t, langs)) || ecrite;
 }
 function matchScan(text, ja) {
   const t = norm(text).replace(/[|]/g, '/');
@@ -4958,6 +5061,13 @@ async function scanCloser(file, st, base) {
 // Même carte dans une autre édition ou langue : même Pokémon (ou même nom) et même illustrateur
 const sigCarte = c => c.i == null ? '' : (c.dex ? 'd' + c.dex : 'n' + norm((c.n && (c.n.en || c.nEn || c.n.ja || c.n.fr)) || '')) + '|' + c.i;
 const memeCarte = (a, b) => !!sigCarte(a) && sigCarte(a) === sigCarte(b);
+// La même carte en holo et en non holo dans le même set (Jungle, Fossile, Team Rocket, Neo Discovery, sets e-Card) : celle-ci d'abord
+const JUMELLES_SETS = new Set(['base2', 'base3', 'base5', 'neo2', 'ecard1', 'ecard2', 'ecard3']);
+function scanJumelles(c) {
+  if (GAME !== 'pkm' || !c || !c.set || c.set.reg !== 'en' || !JUMELLES_SETS.has(c.set.id) || !sigCarte(c)) return [];
+  const nom = norm(c.n && c.n.en || ''), xs = CARDS.filter(x => x !== c && x.set === c.set && !x.x && norm(x.n && x.n.en || '') === nom && memeCarte(x, c) && (x.f & 1) !== (c.f & 1));
+  return xs.length ? [c, ...xs] : [];
+}
 function scanSoeurs(list) {
   if (GAME !== 'pkm' || !list || !list.length || typeof CARDS === 'undefined') return [];
   const sig = sigCarte;
@@ -5418,10 +5528,28 @@ async function runScanLecture(file, run) {
         run.an = an ? an.an + ' ' + an.s25.toFixed(2) + '/' + an.s30.toFixed(2) : '';
       }
     }
+    /* Prise pour la japonaise alors que le texte est occidental (22/12/2026, Mega-Airmure-ex italienne donnée « M3 099 » : même
+       dessin, numéro de la carte voisine lu dans la pochette) : la même carte occidentale prend sa place, si une seule l'a. */
+    if (PKM && m.sure && m.results[0] && m.results[0].set.reg === 'ja' && text.trim()) {
+      const c0 = m.results[0], xs = [...new Set([...m.results, ...((im && im.list) || []).map(x => x.c)])].filter(c => c.set && c.set.reg === 'en' && memeCarte(c, c0));
+      if (xs.length && (langueTexte(text) || xs.some(c => attaqueOuest(c, text)))) m = { ...m, results: [...xs, ...m.results.filter(x => !xs.includes(x))], sure: xs.length === 1 };
+    }
+    /* Holo ou non (22/12/2026, Ectoplasma Fossile italien 5/62 donné « 20/62 ») : dans ces sets, la même carte existe en holo et en
+       non holo, même illustration, même texte ; le dessin seul prenait l'une des deux au hasard. Le numéro tranche ; pas lu
+       (petite photo), on ne choisit pas : les deux sont proposées. */
+    let jumelles = 0;
+    if (m.sure && m.results[0] && scanState === run) {
+      const c0 = m.results[0], duo = scanJumelles(c0);
+      if (duo.length > 1 && !(m.nums || []).some(([a]) => duo.some(c => c.numN === a)) && duo.filter(c => scanNumLu(c, text)).length !== 1) {
+        let c = null; try { c = await scanCode(file, duo); } catch (e) { c = null; }
+        if (c) m = { ...m, results: [c, ...m.results.filter(x => x !== c)] };
+        else { m = { ...m, results: [...duo, ...m.results.filter(x => !duo.includes(x))], sure: false }; jumelles = duo.length; }
+      }
+    }
     /* Langue de l'exemplaire : carte trouvée au dessin seul (texte pas lu) et imprimée en plusieurs langues → on lit le texte
        pour ses attaques (« Destructive Roar » → anglais). Jérémie, 07/12/2026 : « c'est à moi de cliquer c'est débile ». */
     let langue = '';
-    if (m.sure && m.results[0] && m.results[0].langs.length > 1 && scanState === run) {
+    if (m.sure && m.results[0] && (m.results[0].langs.length > 1 || (m.results[0].set.reg === 'en' && text.trim())) && scanState === run) {
       if (!text.trim()) try { const [cv, w] = await Promise.all([prepImage(file), getOcr(), chargerAttaques()]); text = (await w.recognize(cv)).data.text || ''; } catch (e) { /* sans texte : langue non trouvée */ }
       langue = langueLue(m.results[0], text);
     }
@@ -5431,6 +5559,7 @@ async function runScanLecture(file, run) {
       ...(!m.sure && im && im.sure && im.group && im.group.length > 1 ? { editions: im.group.length } : {}) };
     res.read = { text, nums: m.nums }; // pour les points à vérifier (scanCheck)
     if (run.region) res.region = run.region;
+    if (jumelles) res.editions = jumelles, res.jumelles = true;
     if (tpEd) res.editions = tpEd, res.tampon = true; // tampon vu, plusieurs anniversaires possibles (Dracaufeu 25 et 30 ans)
     /* Tampon « Edition 1 » (4/12/2026), à gauche sous l'illustration, cherché seulement si la 1re carte proposée existe en
        1re édition (la même carte : même nom, ou même Pokémon et même illustrateur). Vu : la version 1re édition de cette carte
@@ -5441,7 +5570,7 @@ async function runScanLecture(file, run) {
     if (ed1C.length && !res.tampon && window.CallItTampon && CallItTampon.ed1 && scanState === run) {
       let e1 = null; try { e1 = await CallItTampon.ed1(file); } catch (e) { e1 = null; }
       if (e1 && e1.score >= CallItTampon.ED1_MIN) {
-        if (!res.sure && ed1C.length === 1) { res.sure = true; res.via = res.via || 'dessin'; delete res.editions; }
+        if (!res.sure && !res.jumelles && ed1C.length === 1) { res.sure = true; res.via = res.via || 'dessin'; delete res.editions; }
         res.results = [...new Set([...ed1C, ...res.results])];
         if (res.results[0].f & 2) res.ed1 = res.results[0].key;
       }
@@ -8162,10 +8291,10 @@ let toastT;
 /* 21/12/2026 (Jérémie : « une petite animation pour dire que le lien est copié ») : le bouton lui-même devient vert, une coche
    s'y dessine avec « Copié », puis il reprend son texte 2 s après. Sa largeur est gardée pour que rien ne bouge autour. */
 function copieFaite(b) {
-  if (!b || b.dataset.copie) return; const avant = b.innerHTML; b.dataset.copie = '1'; b.style.minWidth = b.offsetWidth + 'px';
+  if (!b || b.dataset.copie) return; const avant = b.innerHTML; b.dataset.copie = '1'; b.style.width = b.offsetWidth + 'px'; b.style.height = b.offsetHeight + 'px'; // même taille pendant « Copié » (22/12/2026 : il grandissait)
   b.innerHTML = `<svg class="copie-ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>${esc(tr('Copié'))}</span>`;
   b.classList.add('copie-faite'); b.setAttribute('aria-live', 'polite');
-  setTimeout(() => { if (!b.isConnected) return; b.classList.remove('copie-faite'); b.innerHTML = avant; delete b.dataset.copie; b.style.minWidth = ''; }, 2000);
+  setTimeout(() => { if (!b.isConnected) return; b.classList.remove('copie-faite'); b.innerHTML = avant; delete b.dataset.copie; b.style.width = b.style.height = ''; }, 2000);
 }
 function toast(msg) { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.classList.remove('sortie'); t.textContent = msg; clearTimeout(toastT); toastT = setTimeout(() => toastSortie(t), 2200); }
 // Le petit message s'efface en fondu au lieu de disparaître d'un coup (12/12/2026)

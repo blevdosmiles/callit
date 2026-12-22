@@ -10,13 +10,14 @@
 // sauf les analyses gardées dans un compte (cloudflare/comptes.js : 50 dernières, effacées avec le compte).
 import { routesAvis, TA } from './avis.js';
 import { routesPoints } from './points.js';
-import { compteDe, vivante, estGardee, garder, codesGardes, routesCompte, jetonDe } from './comptes.js';
+import { compteDe, vivante, estGardee, garder, renommer, codesGardes, routesCompte, jetonDe } from './comptes.js';
 
 const DUREE = 7 * 24 * 3600 * 1000;
 const DOSSIER = 'analyses/';
 // Sans 0/o, 1/l/i : un code se recopie sans erreur. Toujours au moins un chiffre : jamais un mot comme « icons ».
 const LETTRES = 'abcdefghjkmnpqrstuvwxyz', CHIFFRES = '23456789', TOUT = LETTRES + CHIFFRES;
 export const CODE = /^\/((?=[a-z]*[2-9])[a-hj-km-np-z2-9]{5})\/?$/;
+const CARTE = /^[\w:.\-]{1,60}$/;
 const IMAGE_MAX = 1500 * 1024;
 const LANGUES = ['fr', 'en', 'it', 'es', 'de'];
 
@@ -76,6 +77,15 @@ export async function tropDEnvois(env, request) {
   try { const { success } = await env.LIMITE.limit({ key: ip }); return !success; } catch (e) { return false; }
 }
 
+// Notes et corrections envoyées par l'appli, vérifiées (création d'un lien et analyse refaite)
+const resultat = d => ({
+    psa: note(d.psa), bgs: d.bgs === 0 ? 0 : note(d.bgs), cgc: d.cgc === 0 ? 0 : note(d.cgc), tag: d.tag === 0 ? 0 : note(d.tag),
+    // Défauts validés ou retirés par celui qui partage (29/11/2026) : la note de l'appli, dite à côté de la note corrigée
+    appli: d.appli == null ? null : note(d.appli),
+    // … et la liste de ses corrections (partie, retiré / confirmé / ajouté, ce que c'était), pour que les visiteurs les voient
+    corr: Array.isArray(d.corr) ? d.corr.slice(0, 12).filter(c => c && CORR_K.includes(c.k) && ['no', 'ok', 'add', 'mv'].includes(c.v)).map(c => ({ k: c.k, v: c.v, tag: CORR_TAG[c.tag] ? c.tag : '' })) : [],
+});
+
 async function creer(request, env) {
   if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
   const brut = await request.text();
@@ -89,13 +99,9 @@ async function creer(request, env) {
   const a = {
     v: 1, cree: Date.now(), exp: Date.now() + DUREE,
     lang: LANGUES.includes(d.lang) ? d.lang : 'fr',
-    carte: typeof d.carte === 'string' && /^[\w:.\-]{1,60}$/.test(d.carte) ? d.carte : '',
+    carte: typeof d.carte === 'string' && CARTE.test(d.carte) ? d.carte : '',
     nom: texte(d.nom, 80), info: texte(d.info, 120), recto, verso,
-    psa: note(d.psa), bgs: d.bgs === 0 ? 0 : note(d.bgs), cgc: d.cgc === 0 ? 0 : note(d.cgc), tag: d.tag === 0 ? 0 : note(d.tag),
-    // Défauts validés ou retirés par celui qui partage (29/11/2026) : la note de l'appli, dite à côté de la note corrigée
-    appli: d.appli == null ? null : note(d.appli),
-    // … et la liste de ses corrections (partie, retiré / confirmé / ajouté, ce que c'était), pour que les visiteurs les voient
-    corr: Array.isArray(d.corr) ? d.corr.slice(0, 12).filter(c => c && CORR_K.includes(c.k) && ['no', 'ok', 'add', 'mv'].includes(c.v)).map(c => ({ k: c.k, v: c.v, tag: CORR_TAG[c.tag] ? c.tag : '' })) : [],
+    ...resultat(d),
     image: false,
     // Code d'invitation de celui qui partage (parrainage, credits.js) : gardé ici pour que le lien reste court, sans ?p=
     p: typeof d.p === 'string' && /^[A-Za-z0-9]{5,12}$/.test(d.p) ? d.p.toUpperCase() : '',
@@ -133,6 +139,39 @@ async function mettreImage(request, env, code, face = '') { // face : '' (image 
     if (ml) (a.imgs = a.imgs || {})[lang] = Date.now();
     if (main) { a.image = Date.now(); if (ml) a.lang = lang; }
   }
+  await env.R2.put(DOSSIER + code + '.json', JSON.stringify(a), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
+  return json({ ok: true });
+}
+
+// Mauvaise carte reconnue (Gengar 20/62 au lieu du 5/62, 22/12/2026) : le propriétaire corrige la carte d'un lien déjà
+// partagé, sans changer de lien. Seule l'identité change (carte, nom, set et numéro) ; mesures, note et défauts restent.
+async function changerCarte(request, env, code) {
+  if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
+  const a = await lire(env, code);
+  if (!a || a.cle !== await empreinte(new URL(request.url).searchParams.get('cle') || '')) return json({ erreur: 'introuvable' }, 404);
+  const brut = await request.text();
+  if (brut.length > 2000) return json({ erreur: 'trop gros' }, 413);
+  let d; try { d = JSON.parse(brut); } catch (e) { return json({ erreur: 'illisible' }, 400); }
+  const carte = d && typeof d.carte === 'string' && CARTE.test(d.carte) ? d.carte : '', nom = texte(d && d.nom, 80);
+  if (!carte || !nom) return json({ erreur: 'carte' }, 400);
+  a.carte = carte; a.nom = nom; a.info = texte(d.info, 120);
+  await env.R2.put(DOSSIER + code + '.json', JSON.stringify(a), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
+  if (a.uid) await renommer(env, a.uid, code, a);
+  return json({ ok: true });
+}
+
+// Analyse refaite (Jérémie, 22/12/2026 : « relancer l'analyse et actualiser ») : le propriétaire remplace les mesures, la note
+// et ses corrections sur le même lien. L'image et les photos se renvoient à part ; les avis des visiteurs restent.
+async function changerMesures(request, env, code) {
+  if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
+  const a = await lire(env, code);
+  if (!a || a.cle !== await empreinte(new URL(request.url).searchParams.get('cle') || '')) return json({ erreur: 'introuvable' }, 404);
+  const brut = await request.text();
+  if (brut.length > 12000) return json({ erreur: 'trop gros' }, 413);
+  let d; try { d = JSON.parse(brut) || {}; } catch (e) { return json({ erreur: 'illisible' }, 400); }
+  const recto = face(d.recto), verso = face(d.verso);
+  if (!recto && !verso) return json({ erreur: 'aucune mesure' }, 400);
+  Object.assign(a, { recto, verso }, resultat(d));
   await env.R2.put(DOSSIER + code + '.json', JSON.stringify(a), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
   return json({ ok: true });
 }
@@ -233,6 +272,8 @@ export async function analyse(request, env, url) {
     if (p === '/api/analyse' && m === 'POST') return creer(request, env);
     const i = p.match(/^\/api\/analyse\/([a-z2-9]{5})\/(image|recto|verso)$/);
     if (i && m === 'PUT') return mettreImage(request, env, i[1], i[2] === 'image' ? '' : i[2]);
+    const k = p.match(/^\/api\/analyse\/([a-z2-9]{5})\/(carte|mesures)$/);
+    if (k && m === 'PUT') return (k[2] === 'carte' ? changerCarte : changerMesures)(request, env, k[1]);
     const uidDe = r => compteDe(jetonDe(r));
     const av = await routesAvis(request, env, url, empreinte, tropDEnvois, async a => !!a.uid && a.uid === await uidDe(request), uidDe);
     if (av) return av;

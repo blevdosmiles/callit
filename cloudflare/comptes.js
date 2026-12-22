@@ -46,6 +46,11 @@ export async function garder(env, uid, code, a) {
   await ecrire(env, INDEX + uid + '.json', l.slice(0, MAX_GRATUIT));
   for (const x of reste) await lacher(env, x.code);
 }
+// Carte corrigée sur un lien déjà partagé : même ligne dans la liste du compte, avec la bonne carte
+export async function renommer(env, uid, code, a) {
+  const l = await lireIndex(env, uid), x = l.find(y => y.code === code); if (!x) return;
+  x.nom = a.nom || ''; x.carte = a.carte || ''; await ecrire(env, INDEX + uid + '.json', l);
+}
 async function lacher(env, code) {
   await env.R2.delete(GARDE + code).catch(() => {});
   const a = await lireAnalyse(env, code);

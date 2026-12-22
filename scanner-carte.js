@@ -56,22 +56,77 @@
     if (st && st.sure && st.results && st.results[0] && !CTR.key) { const av = CTR.type; CTR.key = st.results[0].key; CTR.ref = null; SC.cle = true; edition1(st); if (typeof ctrAdapteType === 'function') ctrAdapteType(av); }
     if (route() === 'scanner' || (route() === 'centrage' && CTR.key)) render();
     calerParRef();
+    langueChoisie();
   }
   // Tampon « Edition 1 » repéré par la lecture (runScan) : « 1re édition » est cochée pour cet exemplaire, avec un mot pour vérifier
   // Langue lue sur la carte (attaques, « Weakness »…) : la langue de l'exemplaire est choisie toute seule (07/12/2026)
   function edition1(st) {
     if (st && st.ed1 && st.ed1 === CTR.key) { CTR.first = true; CTR.ed1Vu = CTR.key; }
-    if (st && st.langue && !CTR.lang && st.results && st.results[0] && st.results[0].key === CTR.key) CTR.lang = st.langue;
+    if (st && st.langue && !CTR.lang && st.results && st.results[0] && st.results[0].key === CTR.key) { CTR.lang = st.langue; CTR.langVue = { key: CTR.key, l: st.langue }; }
   }
-  // Carte choisie dans la liste (lecture pas sûre) : la langue n'avait pas été cherchée, FR restait à cocher à la main sur une
-  // carte au texte français (Lugia 30 ans de Jérémie, 21/12/2026). Le texte lu sur la photo sert pour la carte choisie.
-  function langueChoisie() {
-    const st = stLu(), k = CTR.key, c = k && typeof BYKEY !== 'undefined' && BYKEY.get(k);
-    if (!c || CTR.lang || !st || !st.texte || !c.langs || c.langs.length < 2 || typeof langueLue !== 'function') return;
-    Promise.resolve(typeof chargerAttaques === 'function' ? chargerAttaques() : null).then(() => {
-      if (CTR.key !== k || CTR.lang) return;
-      const l = langueLue(c, st.texte); if (l) { CTR.lang = l; if (route() === 'scanner') render(); }
-    }).catch(() => {});
+  /* Langue de l'exemplaire, une fois la carte connue (22/12/2026, Jérémie : « la langue n'est toujours pas présélectionnée »,
+     Mewtwo-ex 30 ans, texte blanc sur l'illustration). D'abord le texte déjà lu ; s'il ne dit rien (mal lu, ou lecture arrêtée
+     à 10 s), la carte remise à plat est relue de plus près, zone des attaques puis nom, jusqu'à ce qu'une langue sorte. La carte est
+     affichée pendant ce temps. Rien de lisible : rien de coché, on ne devine pas. */
+  async function langueChoisie() {
+    const st = stLu(), k = CTR.key, file = SC.files.recto, c = k && typeof BYKEY !== 'undefined' && BYKEY.get(k);
+    if (!c || !file || CTR.lang || !c.langs || (c.langs.length < 2 && c.set.reg !== 'en') || typeof langueLue !== 'function') return;
+    const encore = () => CTR.key === k && SC.files.recto === file && !CTR.lang;
+    const pose = l => { if (l && encore()) { CTR.lang = l; CTR.langVue = { key: k, l }; if (route() === 'scanner') render(); } return !!l; };
+    try {
+      if (typeof chargerAttaques === 'function') await chargerAttaques();
+      let texte = (st && st.texte) || '';
+      if (!encore() || pose(langueLue(c, texte) || langueProche(c, texte))) return;
+      const carte = await carteAPlat(file); if (!carte || !encore()) return;
+      const w = await getOcr(), W = carte.naturalWidth, H = carte.naturalHeight;
+      /* Une bande de la carte, agrandie, en gris. clair : le canal le plus clair (texte foncé sur fond coloré) ; local : chaque point
+         comparé à la moyenne autour de lui (texte cerné de blanc sur une illustration) ; inverse : texte blanc. */
+      const zone = (y0, y1, mode) => {
+        const q = 1700 / W, v = document.createElement('canvas'); v.width = 1700; v.height = Math.round((y1 - y0) * H * q);
+        const g = v.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high';
+        g.filter = mode === 'gris' ? 'grayscale(1) contrast(1.4)' : mode === 'inverse' ? 'grayscale(1) invert(1) contrast(1.8)' : 'none';
+        g.drawImage(carte, 0, y0 * H, W, (y1 - y0) * H, 0, 0, v.width, v.height);
+        if (mode === 'clair' || mode === 'local') { const D = g.getImageData(0, 0, v.width, v.height); (mode === 'clair' ? grisClair : grisLocal)(D); g.putImageData(D, 0, 0); }
+        return v;
+      };
+      for (const [y0, y1, f, psm] of [[.5, .97, 'gris', '6'], [.5, .97, 'clair', '11'], [.5, .97, 'local', '11'], [0, .14, 'gris', '6'], [.5, .97, 'inverse', '11']]) {
+        if (!encore()) return;
+        await w.setParameters({ tessedit_pageseg_mode: psm });
+        const lu = (await w.recognize(zone(y0, y1, f))).data.text || '';
+        await w.setParameters({ tessedit_pageseg_mode: '6' });
+        texte += '\n' + lu;
+        if (pose(langueLue(c, texte) || langueProche(c, texte))) return;
+      }
+    } catch (e) { /* langue non trouvée : à cocher à la main */ }
+  }
+  function grisClair(D) { const p = D.data; for (let i = 0; i < p.length; i += 4) p[i] = p[i + 1] = p[i + 2] = Math.max(p[i], p[i + 1], p[i + 2]); }
+  function grisLocal(D) {
+    const p = D.data, w = D.width, h = D.height, r = 22, L = new Uint8Array(w * h), S = new Uint32Array((w + 1) * (h + 1));
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0, a = 0; x < w; x++, i++) { a += L[i] = (p[i * 4] + p[i * 4 + 1] + p[i * 4 + 2]) / 3; S[(y + 1) * (w + 1) + x + 1] = S[y * (w + 1) + x + 1] + a; }
+    for (let y = 0, i = 0; y < h; y++) { const y0 = Math.max(0, y - r) * (w + 1), y1 = Math.min(h, y + r) * (w + 1), dy = (y1 - y0) / (w + 1);
+      for (let x = 0; x < w; x++, i++) { const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r), m = (S[y1 + x1] - S[y0 + x1] - S[y1 + x0] + S[y0 + x0]) / ((x1 - x0) * dy); p[i * 4] = p[i * 4 + 1] = p[i * 4 + 2] = Math.max(0, Math.min(255, 140 + (m - L[i]) * 3)); } }
+  }
+  // La photo du recto remise à plat (contour trouvé, sinon la photo entière)
+  async function carteAPlat(file) {
+    const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+    const url = URL.createObjectURL(file);
+    try { const img = await ld(url), det = R().detectCorners && R().detectCorners(img); return det && det.ok ? await ld(R().warp(img, det.q, 0, 1600)) : img; }
+    catch (e) { return null; } finally { setTimeout(() => URL.revokeObjectURL(url), 0); }
+  }
+  /* La carte est connue : il ne reste qu'à comparer le texte aux noms de SES attaques et à son nom, dans chaque langue. On accepte
+     donc des lettres mal lues (« Photcn Bulets »), si une langue passe nettement devant les autres. */
+  function langueProche(c, texte) {
+    const net = x => norm(x || '').replace(/[^a-z0-9]+/g, ' ').trim(), t = net(texte); if (t.length < 8) return '';
+    // Le nom de la carte, seulement s'il est propre à une langue (« Dracaufeu », pas « Mewtwo-ex » ni « Gengar »)
+    const nom = l => net((c.n || {})[l]), noms = c.langs.filter(l => l !== 'en' && !Object.keys(c.n || {}).some(k => k !== l && nom(k) === nom(l))).map(l => [nom(l), [l]]);
+    const atk = typeof ATTAQUES !== 'undefined' && ATTAQUES ? ATTAQUES.filter(([, cs, lg]) => lg.length && cs.includes(c)).map(([n, , lg]) => [net(n), lg]) : [];
+    // Une langue de la carte sans aucune attaque connue : « Maledizione » (it) ressemblerait trop à « Malédiction » (fr). Pas de réponse.
+    if (c.langs.some(l => !atk.some(([, lg]) => lg.includes(l)))) return '';
+    noms.push(...atk);
+    const best = {};
+    for (const [n, lg] of noms) { if (n.length < 8) continue; const s = ressemble(n, t); for (const l of lg) if (c.langs.includes(l)) best[l] = Math.max(best[l] || 0, s); }
+    const r = Object.entries(best).sort((a, b) => b[1] - a[1]);
+    return r[0] && r[0][1] >= .75 && (!r[1] || r[0][1] - r[1][1] >= .15) ? r[0][0] : '';
   }
   /* Bords pas trouvés sur la photo du recto, mais carte connue : son dessin sert à retrouver les contours (contour-ref.js,
      idée de Jérémie du 15/12/2026). L'image affichée pour la carte (même dessin, parfois une autre langue) sert de référence. */
@@ -96,21 +151,33 @@
   function carte() {
     if (!imgOf('recto') || SC.busy === 'recto') return '';
     const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key), st = stLu();
-    const tuile = x => `<button type="button" class="mc-tile" data-sc="pick" data-key="${esc(x.key)}"><span class="mc-art">${cimg(x)}</span><b>${esc(cardName(x))}</b><span class="small">${esc(setName(x.set))} · ${esc(numLabel(x))}</span></button>`;
+    const tuile = x => `<button type="button" class="mc-tile" data-sc="pick" data-key="${esc(x.key)}"><span class="mc-art">${cimg(x)}</span><b>${esc(cardName(x))}</b><span class="small">${esc(setName(x.set))} · ${esc(numLabel(x))}${st && st.jumelles && st.results.indexOf(x) < st.editions ? ' · ' + T(x.f & 1 ? 'Holo' : 'Non holo') : ''}</span></button>`;
     const chercher = `<input class="fld" id="agq" placeholder="${esc(T('Nom ou numéro, ex. Lugia 149'))}" autocomplete="off"><div class="list" id="agres"></div>`;
     const res = st && st.results ? st.results.filter(x => x && x.key && (!c || x.key !== c.key)).slice(0, 6) : [];
     if (c) {
-      return `<div class="panel scn-carte"><div class="mc-row"><span class="mc-art">${cimg(c)}</span><div class="stack" style="gap:2px;min-width:0">
-        <b>${esc(cardName(c))} <span class="mc-ok" aria-label="${esc(T('Validée'))}">✓</span></b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span>
+      return `<div class="panel scn-carte"><div class="mc-row"><span class="mc-art">${cimg(c)}${COCHE}</span><div class="stack" style="gap:2px;min-width:0">
+        <b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span>
         ${SC.cle ? `<button type="button" class="linkbtn mc-lien" data-sc="autre">${T('Ce n’est pas elle ?')}</button>` : ''}</div></div>
         ${!SC.autre && typeof ctrEx === 'function' ? `<div class="scn-ex">${ctrEx(c)}</div>` : ''}
         ${!SC.autre ? actions(c) : ''}
         ${SC.autre ? `<div class="stack" style="gap:10px;margin-top:12px">${res.length ? `<div class="mc-tiles">${res.map(tuile).join('')}</div>` : ''}${chercher}</div>` : ''}</div>`;
     }
-    if (enLecture()) return `<div class="panel scn-carte stack" style="gap:8px"><b>${T('Lecture de la carte…')}</b><div class="lect-scan">${window.lectJauge ? lectJauge() : ''}</div></div>`;
+    if (enLecture()) return `<div class="panel scn-carte scn-lect stack" style="gap:8px" role="status"><b>${T('Lecture de la carte…')}</b><div class="lect-scan">${window.lectJauge ? lectJauge() : ''}</div></div>`;
     if (SC.sans) return `<div class="panel scn-carte stack" style="gap:6px"><b>${T('Carte non choisie')}</b><span class="small">${T('L’analyse se fera sans la cote.')} <button type="button" class="linkbtn mc-lien" data-sc="choisir">${T('Choisir la carte')}</button></span></div>`;
     return `<div class="panel scn-carte stack" style="gap:10px"><div class="stack" style="gap:4px"><b>${T(res.length ? 'Laquelle est-ce ?' : 'Quelle carte ?')}</b><span class="small">${T(res.length ? 'Les plus probables d’abord. Touche la bonne carte.' : 'Carte pas reconnue : cherche-la par son nom ou son numéro.')}</span></div>
       ${res.length ? `<div class="mc-tiles">${res.map(tuile).join('')}</div>` : ''}${chercher}<button type="button" class="linkbtn mc-lien" data-sc="sans" style="align-self:flex-start">${T('Je ne la trouve pas')}</button></div>`;
+  }
+
+  /* Téléphone (21/12/2026, maquette v4 validée par Jérémie) : entre le recto et le verso, la carte trouvée avec son nom, son set et
+     « Ce n'est pas elle ? » ; dessous, seulement l'édition, la langue et les boutons. Pendant la lecture : la place de la carte
+     (la loupe y passe) ; carte pas sûre : une carte « ? » (la liste des cartes possibles reste dessous). Ordinateur : caché. */
+  const COCHE = `<span class="scn-coche" aria-label="${esc(T('Validée'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12"/><path d="M7 12.4l3.3 3.3L17.2 8.6"/></svg></span>`;
+  function milieu() {
+    if (!imgOf('recto') || SC.busy === 'recto') return '';
+    const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key);
+    if (c) return `<div class="scn-mid"><span class="scn-mid-art">${cimg(c)}${COCHE}</span><div class="scn-mid-nom"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span>${SC.cle ? `<button type="button" class="linkbtn mc-lien" data-sc="autre">${T('Ce n’est pas elle ?')}</button>` : ''}</div></div>`;
+    if (enLecture()) return `<div class="scn-mid"><span class="scn-mid-art scn-mid-vide"></span></div>`;
+    return `<div class="scn-mid"><span class="scn-mid-art scn-mid-vide scn-mid-q" aria-hidden="true">?</span></div>`;
   }
 
   /* ---------- Photo d'une face ---------- */
@@ -627,7 +694,7 @@
       ${progres()}
       ${c && !imgOf('recto') ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numLabel(c))}</div>` : ''}
       <div hidden>${FACES.map(f => `<button type="button" data-act="ctrside" data-v="${f}" tabindex="-1"></button>`).join('')}</div>
-      <div class="scn-faces">${bloc('recto')}${carte()}${bloc('verso')}${SC.files.recto && SC.files.verso && imgOf('recto') && imgOf('verso') ? `<button type="button" class="scn-swap" data-sc="echanger" aria-label="${esc(T('Échanger recto et verso'))}" title="${esc(T('Échanger recto et verso'))}"${SC.busy ? ' disabled' : ''}>⇄</button>` : ''}</div>
+      <div class="scn-faces">${bloc('recto')}${carte()}${milieu()}${bloc('verso')}${SC.files.recto && SC.files.verso && imgOf('recto') && imgOf('verso') ? `<button type="button" class="scn-swap" data-sc="echanger" aria-label="${esc(T('Échanger recto et verso'))}" title="${esc(T('Échanger recto et verso'))}"${SC.busy ? ' disabled' : ''}>⇄</button>` : ''}</div>
       ${details()}
       ${bouton()}
       <div class="small scn-album">${T('Tout un album ?')} <a href="#/scan">${T('Scanner mon album')}</a></div>
@@ -719,6 +786,151 @@
     if (f) { const o = SC.files[f === 'recto' ? 'verso' : 'recto']; charger(f, fs.find(x => !meme(x, o)) || fs[0]); } else ajouter(fs);
   });
 
+  /* ---------- Recto et verso qui s'écartent, et la carte reconnue entre les deux (21/12/2026) ----------
+     Idée de Jérémie, maquette v4 validée (apercus/scanner-ecart) : avant le recto, les deux cases sont collées au milieu. La photo du
+     recto posée, elles s'écartent ; une copie de la carte vient au centre et une loupe passe sur le nom, l'illustration puis le numéro
+     pendant la lecture. Carte trouvée : les cartes proches défilent et s'arrêtent sur la bonne, la carte se retourne sur son image,
+     un point vert grandit et le ✓ se dessine ; sur ordinateur elle se range à côté de son nom. Puis chaque ligne arrive comme une
+     petite bulle, l'une après l'autre. Pas de fondu, pas de flash. Tout se joue dans un calque posé sur la page (pointer-events
+     none) : les éléments de l'écran sont repris à chaque image, l'écran peut se redessiner pendant l'animation. */
+  const ECART = (() => {
+    const E = { io: x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, out: x => 1 - Math.pow(1 - x, 3), io2: x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2 };
+    const ressort = x => x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.exp(-6 * x) * Math.cos(9 * x) * (1 - x);
+    const cl = (x, a, b) => Math.max(0, Math.min(1, (x - a) / (b - a))), L = (a, b, k) => a + (b - a) * k;
+    const ord = () => matchMedia('(min-width: 900px)').matches;
+    const calme = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let A = null; // l'animation en cours
+    const q = s => app.querySelector(s), rect = el => el.getBoundingClientRect();
+    const mode = () => { const f = q('.scn-faces'); return !f ? '' : f.querySelector(':scope > .scn-carte') ? 'trio' : 'paire'; };
+    function avant() {
+      if (route() !== 'scanner') return null;
+      const r = q('.scn-faces [data-scdrop="recto"]'), v = q('.scn-faces [data-scdrop="verso"]');
+      return { mode: mode(), r: r && rect(r), v: v && rect(v), fichier: SC.files.recto };
+    }
+    function apres(av) {
+      if (!av || calme()) return;
+      if (A) return; // déjà en cours : l'image suivante reprend les nouveaux éléments
+      if (av.mode !== 'paire' || mode() !== 'trio' || !av.r || !SC.files.recto) return;
+      const f = q('.scn-faces'), r = q('.scn-faces [data-scdrop="recto"]'), m = q('.scn-faces > .scn-carte'), v = q('.scn-faces [data-scdrop="verso"]');
+      if (!f || !r || !m || !v) return;
+      // géométrie finale (mise en page normale), puis départ : les deux cases comme avant, le milieu fermé
+      const fr = rect(f), rr = rect(r), mr = ord() ? rect(m) : rect(q('.scn-faces > .scn-mid') || m), vr = rect(v);
+      A = { t0: performance.now(), fichier: SC.files.recto, w0: av.r.width, g0: Math.max(0, av.v.left - av.r.right), w1: rr.width, m1: mr.width, g1: (vr.left - rr.right - mr.width) / 2, h0: av.r.height,
+        lecture: enLecture(), tR: null, cartes: null, calque: null, fin: false };
+      calque(); requestAnimationFrame(image);
+    }
+    function calque() {
+      const c = document.createElement('div'); c.className = 'scn-calque'; c.setAttribute('aria-hidden', 'true');
+      c.innerHTML = `<div class="scn-cp"><div class="scn-cp-in"><div class="scn-cp-f"><img alt=""></div><div class="scn-cp-b"><img alt=""></div></div></div>
+        <div class="scn-loupe"><img alt=""><i></i></div><div class="scn-tapis"><div class="scn-tapis-in"></div><svg class="scn-tapis-cadre"><rect pathLength="100" stroke-dasharray="100"/></svg></div>
+        <svg class="scn-cp-coche" viewBox="0 0 24 24"><circle cx="12" cy="12" r="0"/><path d="M7 12.4l3.3 3.3L17.2 8.6" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg>`;
+      document.body.appendChild(c); A.calque = c;
+    }
+    function stop() {
+      if (!A) return; const c = A.calque; A = null; if (c) c.remove();
+      const f = q('.scn-faces'); if (f) { f.removeAttribute('style'); f.querySelectorAll('[style*="--scn"], .scn-anim-cache, [data-scn-b]').forEach(e => { e.classList.remove('scn-anim-cache'); e.removeAttribute('data-scn-b'); e.style.transform = ''; e.style.visibility = ''; e.style.transformOrigin = ''; e.style.transition = ''; e.style.marginBottom = ''; e.style.contain = ''; e.style.overflow = ''; }); }
+      app.querySelectorAll('.scn-pousse, .scn-carte, .scn-mid, .scn-mid-nom > *, .scn-coche, .mc-art, .mc-row > .stack > *, .scn-ex > .stack > *, .scn-ajout > *, .scn-lect > *, .mc-tiles, .scn-carte > *').forEach(e => { e.style.transform = ''; e.style.visibility = ''; e.style.transformOrigin = ''; e.style.transition = ''; e.style.marginBottom = ''; e.style.height = ''; e.style.paddingTop = ''; e.style.paddingBottom = ''; e.style.overflow = ''; e.style.minHeight = ''; e.style.contain = ''; e.style.clipPath = ''; });
+    }
+    const montre = (el, k, origine) => { if (!el) return; const s = ressort(k), b = el.offsetHeight > 90 ? 0.88 : 0.3; el.style.transition = 'none'; el.style.transformOrigin = origine || '0% 50%'; el.style.visibility = k > 0 ? '' : 'hidden'; el.style.transform = k >= 1 ? '' : `translateY(${((1 - Math.min(1, s)) * 10).toFixed(1)}px) scale(${(b + (1 - b) * s).toFixed(3)})`; };
+    function image(now) {
+      if (!A) return;
+      if (route() !== 'scanner' || SC.files.recto !== A.fichier) { stop(); return; }
+      const t = (now - A.t0) / 1000, o = ord();
+      const f = q('.scn-faces'), r = q('.scn-faces [data-scdrop="recto"]'), m = q('.scn-faces > .scn-carte'), mid = q('.scn-faces > .scn-mid');
+      if (!f || !r || !m) { stop(); return; }
+      const lit = enLecture(), c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key);
+      if (lit) A.lecture = true;
+      const luFini = !lit && typeof scanFile !== 'undefined' && scanFile === A.fichier && !!stLu();
+      if (A.tR == null && (c || luFini) && !lit && t > 0.2) { A.tR = t; const st = stLu(); A.cartes = c && st && st.results ? st.results.filter(x => x && x.key).slice(0, 6) : []; A.trouve = !!c; }
+      // 1. l'écart (0 → 0,9 s) : colonnes recalculées à chaque image, le milieu ne pèse rien tant qu'il s'ouvre
+      const kS = E.io(cl(t, 0, 0.9));
+      if (kS < 1) {
+        f.style.justifyContent = 'center';
+        f.style.gridTemplateColumns = `${L(A.w0, A.w1, kS).toFixed(1)}px ${L(0, A.m1, kS).toFixed(1)}px ${L(A.w0, A.w1, kS).toFixed(1)}px`;
+        f.style.columnGap = L(A.g0 / 2, A.g1, kS).toFixed(1) + 'px';
+        (o ? m : mid || m).style.contain = 'size'; (o ? m : mid || m).style.overflow = 'hidden';
+      } else { f.style.justifyContent = ''; f.style.gridTemplateColumns = ''; f.style.columnGap = ''; m.style.contain = ''; if (mid) mid.style.contain = ''; }
+      const pousse = q('.scn-pousse'); if (pousse) { const k = E.io(cl(t, 0, 0.9)); if (k < 1) { pousse.style.overflow = 'hidden'; pousse.style.minHeight = '0'; pousse.style.height = (48 * k) + 'px'; pousse.style.paddingTop = pousse.style.paddingBottom = (10 * k) + 'px'; pousse.style.marginBottom = ((k - 1) * 12) + 'px'; pousse.style.clipPath = `inset(0 0 ${((1 - k) * 100).toFixed(1)}% 0)`; pousse.style.visibility = k < .05 ? 'hidden' : ''; } else { pousse.style.height = pousse.style.paddingTop = pousse.style.paddingBottom = pousse.style.marginBottom = pousse.style.minHeight = pousse.style.overflow = pousse.style.clipPath = pousse.style.visibility = ''; } }
+      // 2. la copie de la carte quitte la case du recto pour le centre (0,4 → 1,3 s)
+      const slot = r.querySelector('.scn-slot'), sr = rect(slot), sw = sr.width * 0.84, sh = sw * 88 / 63;
+      const dep = { x: sr.left + (sr.width - sw) / 2, y: sr.top + (sr.height - sh) / 2, w: sw, h: sh };
+      let cen;
+      if (o) { const pr = rect(m), cw = 150; cen = { x: pr.left + (pr.width - cw) / 2, y: pr.top + 34, w: cw, h: cw * 88 / 63 }; }
+      else { const art = mid && mid.querySelector('.scn-mid-art'); const ar = art ? rect(art) : rect(m); cen = { x: ar.left, y: ar.top, w: ar.width, h: ar.width * 88 / 63 }; }
+      const kF = E.io(cl(t, 0.4, 1.3));
+      let R = { x: L(dep.x, cen.x, kF), y: L(dep.y, cen.y, kF) - Math.sin(kF * Math.PI) * 30, w: L(dep.w, cen.w, kF), h: L(dep.h, cen.h, kF) };
+      // 3. la loupe : nom, illustration, numéro, en boucle tant que la carte se lit (au moins un tour)
+      const T1 = 1.2, CYC = [[.3, .09, .5], [.5, .34, .4], [.8, .925, .4]], MV = .25, tour = CYC.reduce((a, p) => a + p[2] + MV, 0);
+      const lecture = A.lecture;
+      let tSortie = 1.3; // sans lecture (carte déjà connue) : pas de loupe
+      if (lecture) { const fin1 = T1 + tour - MV; tSortie = A.tR == null ? 1e6 : (() => { const x = Math.max(A.tR, fin1); const n = Math.ceil((x - T1 - (tour - MV)) / tour); return T1 + (tour - MV) + Math.max(0, n) * tour; })(); }
+      const C = A.calque, cp = C.querySelector('.scn-cp'), cpIn = C.querySelector('.scn-cp-in'), lp = C.querySelector('.scn-loupe'), tap = C.querySelector('.scn-tapis'), coche = C.querySelector('.scn-cp-coche');
+      const srcR = imgOf('recto'); const fImg = cp.querySelector('.scn-cp-f img'); if (srcR && fImg.getAttribute('src') !== srcR) { fImg.src = srcR; lp.querySelector('img').src = srcR; }
+      if (lecture && t >= T1 && t < tSortie + 0.25) {
+        const tl = (t - T1) % tour, px = k => [cen.x + k[0] * cen.w, cen.y + k[1] * cen.h];
+        let pos = null, acc = 0;
+        for (let i = 0; i < CYC.length && !pos; i++) { const p = CYC[i], n = CYC[(i + 1) % CYC.length]; if (tl < acc + p[2]) pos = px(p); else if (tl < acc + p[2] + MV) { const k = E.io((tl - acc - p[2]) / MV), a = px(p), b = px(n); pos = [L(a[0], b[0], k), L(a[1], b[1], k) - Math.sin(k * Math.PI) * 10]; } acc += p[2] + MV; }
+        if (t >= tSortie) pos = px(CYC[2]);
+        const lz = o ? 74 : 46, z = 2.4, sc = E.out(cl(t, T1, T1 + .25)) * (1 - E.io(cl(t, tSortie, tSortie + .25)));
+        Object.assign(lp.style, { display: sc > 0 ? 'block' : 'none', left: (pos[0] - lz / 2) + 'px', top: (pos[1] - lz / 2) + 'px', width: lz + 'px', height: lz + 'px', transform: `scale(${sc.toFixed(3)})` });
+        Object.assign(lp.querySelector('img').style, { width: cen.w * z + 'px', height: cen.h * z + 'px', transform: `translate(${(-(pos[0] - cen.x) * z + lz / 2 - 2.5).toFixed(1)}px, ${(-(pos[1] - cen.y) * z + lz / 2 - 2.5).toFixed(1)}px)` });
+      } else lp.style.display = 'none';
+      // 4. la suite : carte trouvée (tapis des cartes proches, retournement, coche) ou pas sûre (la copie s'efface en bulle)
+      const t4 = lecture ? tSortie + 0.25 : 1.3;
+      const trouve = A.tR != null ? A.trouve : !lit && !!c;
+      const nTap = trouve && A.cartes && A.cartes.length > 1 ? A.cartes.length : 0, dTap = nTap ? 0.95 : 0;
+      if (nTap && t >= t4 - 0.1 && t < t4 + dTap + 0.5) {
+        const inn = tap.querySelector('.scn-tapis-in');
+        if (!inn.childElementCount) { const bon = A.cartes.findIndex(x => x.key === CTR.key); const L2 = A.cartes.slice(); if (bon > 0) L2.push(L2.splice(bon, 1)[0]); else if (bon === 0) L2.push(L2.shift()); A.bon = L2.length - 1; inn.innerHTML = L2.map(x => { try { const l = imgOrder(x, PKM ? prefLang(x) : 'x')[0]; return `<img src="${l ? imgUrl(x, l, 'low') : ''}" alt="">`; } catch (e) { return '<img alt="">'; } }).join(''); }
+        const mw = o ? 46 : 30, mg = o ? 10 : 6, bh = mw * 88 / 63 + 8, bw = o ? Math.min(rect(m).width - 40, 420) : rect(mid || m).width + 8;
+        const bx = cen.x + cen.w / 2 - bw / 2, by = cen.y + cen.h + (o ? 22 : 12);
+        const kIn = cl(t, t4 - 0.1, t4 + dTap), kOut = E.io(cl(t, t4 + dTap + 0.05, t4 + dTap + 0.45));
+        Object.assign(tap.style, { display: 'block', left: bx + 'px', top: by + 'px', width: bw + 'px', height: bh + 'px' });
+        inn.querySelectorAll('img').forEach(i => { i.style.width = mw + 'px'; i.style.height = (mw * 88 / 63) + 'px'; }); inn.style.gap = mg + 'px';
+        const xFin = bw / 2 - mw / 2 - A.bon * (mw + mg), xDeb = bw + 20;
+        inn.style.transform = `translate(${L(xDeb, xFin, 1 - Math.pow(1 - kIn, 5)).toFixed(1)}px, ${(4 + kOut * bh).toFixed(1)}px)`;
+        const cad = tap.querySelector('.scn-tapis-cadre'), kR = E.out(cl(t, t4 + dTap - 0.2, t4 + dTap + 0.15));
+        Object.assign(cad.style, { display: kR > 0 && kOut < .5 ? 'block' : 'none', left: (bw / 2 - mw / 2 - 3) + 'px', top: (1 + kOut * bh) + 'px', width: (mw + 6) + 'px', height: (mw * 88 / 63 + 6) + 'px' });
+        const rc = cad.querySelector('rect'); rc.setAttribute('width', mw + 6); rc.setAttribute('height', mw * 88 / 63 + 6); rc.setAttribute('stroke-dashoffset', 100 * (1 - kR));
+      } else tap.style.display = 'none';
+      const tFlip = t4 + dTap, kFlip = trouve ? E.io(cl(t, tFlip, tFlip + 0.6)) : 0;
+      const bImg = cp.querySelector('.scn-cp-b img'), off = q(o ? '.scn-carte .mc-art img' : '.scn-mid-art img');
+      if (off && bImg.getAttribute('src') !== off.currentSrc && off.currentSrc) bImg.src = off.currentSrc || off.src;
+      // ordinateur : la carte se range à côté de son nom
+      const tRange = tFlip + 1.45, th = o && q('.scn-carte .mc-art');
+      if (o && trouve && th) { const a = rect(th), kG = E.io(cl(t, tRange, tRange + 0.7)); R = { x: L(R.x, a.left, kG), y: L(R.y, a.top, kG), w: L(R.w, a.width, kG), h: L(R.h, a.height, kG) }; }
+      const tPose = o ? tRange + 0.7 : tFlip + 1.45; // la copie laisse la place aux vrais éléments
+      const pasSure = !trouve && A.tR != null, kPop = pasSure ? E.io(cl(t, t4, t4 + 0.3)) : 0;
+      const vis = t >= 0.4 && (trouve ? t < tPose : !pasSure || kPop < 1) && !(A.tR != null && !trouve && !lecture);
+      Object.assign(cp.style, { display: vis ? 'block' : 'none', left: R.x + 'px', top: R.y + 'px', width: R.w + 'px', height: R.h + 'px' });
+      cpIn.style.transform = `rotateY(${(kFlip * 180).toFixed(1)}deg) rotateZ(${((1 - kF) * -3).toFixed(2)}deg) scale(${(1 - kPop).toFixed(3)})`;
+      // la coche : un point vert, il grandit, puis le ✓ se dessine
+      const tC = tFlip + 0.6, kDot = E.out(cl(t, tC, tC + .15)), kGrow = E.out(cl(t, tC + .15, tC + .4)), kDraw = E.io(cl(t, tC + .4, tC + .8));
+      const sz = o ? L(26, 20, E.io(cl(t, tRange, tRange + 0.7))) : 26;
+      if (trouve && kDot > 0 && t < tPose) { Object.assign(coche.style, { display: 'block', left: (R.x + R.w - sz * .7) + 'px', top: (R.y + R.h - sz * .7) + 'px', width: sz + 'px', height: sz + 'px' }); coche.querySelector('circle').setAttribute('r', (kDot * 3 + kGrow * 9).toFixed(2)); coche.querySelector('path').setAttribute('stroke-dashoffset', 100 * (1 - kDraw)); } else coche.style.display = 'none';
+      // 5. les vrais éléments : cachés sous la copie, puis en bulles l'une après l'autre
+      const cacheTant = (el, cond) => { if (el) el.style.visibility = cond ? 'hidden' : ''; };
+      cacheTant(th, trouve && t < tPose); cacheTant(mid && mid.querySelector('.scn-mid-art'), t < tPose || (pasSure && t < t4 + 0.3));
+      app.querySelectorAll('.scn-coche').forEach(e => cacheTant(e, t < tPose));
+      app.querySelectorAll('.scn-lect > *').forEach(e => cacheTant(e, true));
+      const t0b = trouve ? (o ? tRange + 0.6 : tFlip + 0.9) : (A.tR != null ? t4 : 1e6), d0 = o ? 0.1 : 0.15;
+      const items = [];
+      if (o) items.push(...m.querySelectorAll('.mc-row > .stack > *')); // pas la ligne entière : la place de la vignette se mesure (th), la carte s'y range d'un seul mouvement
+      else if (mid) items.push(...mid.querySelectorAll('.scn-mid-nom > *'));
+      items.push(...m.querySelectorAll('.scn-ex > .stack > *'), ...m.querySelectorAll('.scn-ajout > *'));
+      if (!trouve) items.push(...[...m.children].filter(e => !e.classList.contains('mc-row')));
+      items.forEach((el, i) => montre(el, cl(t, t0b + d0 + i * 0.11, t0b + d0 + 0.55 + i * 0.11), o && el.matches('.scn-ajout > *') ? '50% 50%' : !o && el.closest('.scn-mid') ? '50% 50%' : '0% 50%'));
+      if (!o) { // téléphone : le bloc du dessous grandit avant ses lignes
+        const kq = cl(t, t0b, t0b + 0.5), s = kq <= 0 ? 0 : E.out(kq), sy = kq > 0 ? 0.3 + 0.7 * s : 0, h = m.offsetHeight;
+        m.style.transformOrigin = '50% 0'; m.style.visibility = kq > 0 ? '' : 'hidden'; m.style.transform = kq >= 1 ? '' : `scale(${(0.6 + 0.4 * s).toFixed(3)}, ${sy.toFixed(3)})`; m.style.marginBottom = kq >= 1 ? '' : ((sy - 1) * h) + 'px';
+      }
+      const tFin = Math.max(t0b + d0 + 0.6 + items.length * 0.11, tPose) + 0.1;
+      if (t > 15 || (A.tR != null && t > tFin && t > 1.4)) { stop(); return; }
+      requestAnimationFrame(image);
+    }
+    return { avant, apres, stop };
+  })();
+
   /* ---------- Branchement dans l'appli ---------- */
   const baseRender0 = render, baseRender = function (keepFocus) { baseRender0(keepFocus); remet(); };
   let rendu = null;
@@ -735,7 +947,7 @@
       SC.recal = ''; if (SC.traits && CTR.img === SC.traits) CTR.okd.add(SC.traits); SC.traits = ''; CTR.mode = 'scanner';
       document.body.dataset.face = typeof G === 'function' && G() ? 'galerie' : 'marche';
       const q = document.getElementById('agq'), val = q && q.value, focus = q && document.activeElement === q;
-      app.innerHTML = view(); document.title = T('Scanner une carte') + ' · CallIt!';
+      const avant = ECART.avant(); app.innerHTML = view(); ECART.apres(avant); document.title = T('Scanner une carte') + ' · CallIt!';
       const q2 = document.getElementById('agq'); if (q2 && val) { q2.value = val; if (typeof agSearch === 'function') agSearch(val); } if (q2 && focus) q2.focus();
       if (!SC.vu) { SC.vu = true; if (window.CallItEtape) CallItEtape('parcours/1-scanner-ouvert'); }
       if (SC.lireApres) { const f = SC.lireApres; SC.lireApres = null; if (SC.files.recto === f && imgOf('recto')) setTimeout(() => lireCarte(f), 0); }
