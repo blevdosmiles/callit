@@ -114,7 +114,21 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 .dv2-prog i.on { background: #fff; } .dv2-prog i.ok { background: #4fc28a; } .dv2-prog i.ko { background: #e2685e; }
 .dv2-scene { flex: 1 1 auto; min-height: 150px; display: grid; place-items: center; padding: 18px 26px; }
 .dv2-card.ctr-dv-card { width: auto; height: 100%; max-height: 100%; max-width: 100%; border-radius: 10px; background: #111; box-shadow: 0 26px 40px -14px rgba(0,0,0,.9), 0 0 40px rgba(255,255,255,.08); }
-.dv2-card.ajout { outline-color: #fff; }
+.dv2-card.ajout { outline-color: #fff; outline-width: calc(3px / var(--z, 1)); outline-offset: calc(3px / var(--z, 1)); }
+/* Zoom sur la carte (22/12/2026) : la carte grandit dans sa zone, les repères gardent leur taille à l'écran */
+.dv2-scene { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* La carte tient toujours en entier : sur téléphone, « Défaut oublié » la montrait trop large, le bord droit hors de l'écran */
+@supports (width: 1cqw) { .dv2-scene { container-type: size; } .dv2-card.ctr-dv-card { height: auto; width: min(100cqw, 100cqh * var(--ar)); max-width: none; max-height: none; } }
+.dv2-scene.zo { overflow: hidden; cursor: grab; }
+.dv2-scene.zo:active { cursor: grabbing; }
+.dv2-scene .dv2-mk { transform: scale(calc(1 / var(--z, 1))); }
+.dv2-card.ajout .dv2-mk { pointer-events: none; } /* un repère déjà posé n'empêche pas de désigner juste à côté */
+/* − et + en haut à droite : posés sur la carte, ils en cachaient un coin */
+.dv2-zz { flex: none; display: flex; border-radius: 12px; overflow: hidden; background: rgba(255,255,255,.14); }
+.dv2-zz button { width: 40px; height: 40px; padding: 0; border: 0; background: none; color: #fff; font: 500 22px/1 var(--sans); cursor: pointer; }
+.dv2-zz button + button { border-left: 1px solid rgba(255,255,255,.2); }
+.dv2-zz button:disabled { color: rgba(255,255,255,.35); cursor: default; }
+@media (prefers-reduced-motion: no-preference) { .dv2-scene.doux .dv2-card, .dv2-scene.doux .dv2-mk { transition: transform .2s ease-out; } }
 .dv2-mk { background: rgba(20,20,24,.78); }
 .dv2-mk.cur { width: 52px; height: 52px; margin: -26px 0 0 -26px; background: transparent; border: 3px solid #fff; color: transparent; box-shadow: 0 0 0 3px rgba(210,69,58,.95), 0 0 18px rgba(255,255,255,.55); }
 .dv2-mk.cur.add { color: #fff; background: rgba(37,99,235,.35); }

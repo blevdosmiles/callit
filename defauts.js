@@ -224,7 +224,7 @@
       const mk = it => { const on = cur && it.n === cur.n && mode !== 'bilan', v = it.e ? it.e.v : '';
         return `<button type="button" class="ctr-dv-mk dv2-mk${v ? ' ' + v : ''}${on ? ' cur' : ''}" data-dv="voir" data-n="${it.n}" style="left:${((it.x - b[0]) / b[2] * 100).toFixed(2)}%;top:${((it.y - b[1]) / b[3] * 100).toFixed(2)}%" aria-label="${esc(Fx('Défaut n° {0}', it.n))}">${v === 'no' ? '✓' : it.n}</button>`; };
       if (!sz) { const im = new Image(); im.onload = () => { tailles[f0.img] = [im.naturalWidth, im.naturalHeight]; if (d.isConnected) dessine(); }; im.src = f0.img; }
-      return `<div class="ctr-dv-card dv2-card${mode === 'ajout' || mode === 'deplace' ? ' ajout' : ''}" style="aspect-ratio:${ar.toFixed(4)}"><span class="ctr-dv-clip"><img src="${esc(ctrSrc(f0.img))}" alt="" style="width:${(10000 / b[2]).toFixed(2)}%;height:${(10000 / b[3]).toFixed(2)}%;left:${(-b[0] / b[2] * 100).toFixed(2)}%;top:${(-b[1] / b[3] * 100).toFixed(2)}%"></span>${here.map(mk).join('')}${point && point.f === face ? `<span class="ctr-dv-mk dv2-mk add cur" style="left:${((point.x - b[0]) / b[2] * 100).toFixed(2)}%;top:${((point.y - b[1]) / b[3] * 100).toFixed(2)}%">+</span>` : ''}</div>`;
+      return `<div class="ctr-dv-card dv2-card${mode === 'ajout' || mode === 'deplace' ? ' ajout' : ''}" style="--ar:${ar.toFixed(4)};aspect-ratio:${ar.toFixed(4)}"><span class="ctr-dv-clip"><img src="${esc(ctrSrc(f0.img))}" alt="" style="width:${(10000 / b[2]).toFixed(2)}%;height:${(10000 / b[3]).toFixed(2)}%;left:${(-b[0] / b[2] * 100).toFixed(2)}%;top:${(-b[1] / b[3] * 100).toFixed(2)}%"></span>${here.map(mk).join('')}${point && point.f === face ? `<span class="ctr-dv-mk dv2-mk add cur" style="left:${((point.x - b[0]) / b[2] * 100).toFixed(2)}%;top:${((point.y - b[1]) / b[3] * 100).toFixed(2)}%">+</span>` : ''}</div>`;
     };
     // D'abord la partie (Coins, Bords, Surface), puis les défauts de cette partie (30/11/2026, demande de Jérémie)
     const PAR = { coins: ['coin_blanchi', 'coin_arrondi', 'coin_abime', 'points_blancs', 'autre'], bords: ['bord_blanchi', 'eclat', 'points_blancs', 'autre'], surface: ['rayure', 'pli', 'tache', 'points_blancs', 'autre'] };
@@ -275,11 +275,64 @@
         d.innerHTML = `<div class="dv2-in aa-stage"><div class="aa-bg" aria-hidden="true"></div><div class="dv2-body"></div></div>`; st = d.querySelector('.dv2-in');
         if (window.CallItAttente && CallItAttente.nebuleuse) CallItAttente.nebuleuse(st, st.querySelector('.aa-bg'), ctrSrc(fx[0].img), () => d.isConnected);
       }
-      st.querySelector('.dv2-body').innerHTML = `<div class="dv2-top"><button type="button" class="dv2-back" data-dv="fermer" aria-label="${esc(Fx('Retour'))}">←</button><h1 class="title">${titreEcran()}</h1></div>${prog()}
+      st.querySelector('.dv2-body').innerHTML = `<div class="dv2-top"><button type="button" class="dv2-back" data-dv="fermer" aria-label="${esc(Fx('Retour'))}">←</button><h1 class="title">${titreEcran()}</h1><div class="dv2-zz"><button type="button" data-dv="zm" aria-label="${esc(Fx('Dézoomer'))}">−</button><button type="button" data-dv="zp" aria-label="${esc(Fx('Zoomer'))}">+</button></div></div>${prog()}
         <div class="dv2-scene">${carteHtml()}</div>${noteHtml()}
         <div class="dv2-sheet">${feuille()}</div>`;
-      if (mode === 'q') zoomDraw();
+      zPose(); if (mode === 'q') zoomDraw();
     };
+    /* Zoom sur la carte (22/12/2026, Jérémie : « faudrait pouvoir zoomer ici aussi, sinon je peux pas pointer des défauts ») :
+       pincer, molette, double toucher ou boutons + / −, puis glisser pour se déplacer. La loupe de l'appui long ne suffisait pas :
+       elle se ferme en lâchant, on ne pouvait donc rien désigner dessus. Z = grossissement et point de la carte (0 à 1) au centre
+       de l'écran ; il survit aux changements de la feuille du bas, dont la hauteur varie. */
+    const ZMAX = 6, Z = { z: 1, x: .5, y: .5 };
+    const zPose = doux => {
+      const sc = d.querySelector('.dv2-scene'), c = sc && sc.querySelector('.dv2-card'); if (!c) return;
+      const W = c.offsetWidth * Z.z, H = c.offsetHeight * Z.z, m = 40; // la marge laisse amener un coin de la carte loin du bord de l'écran
+      const borne = (v, T, S) => { const l = Z.z > 1 && T ? Math.max(0, (T + 2 * m - S) / 2 / T) : 0; return Math.max(.5 - l, Math.min(.5 + l, v)); };
+      if (W && H) { Z.x = borne(Z.x, W, sc.clientWidth); Z.y = borne(Z.y, H, sc.clientHeight); }
+      sc.classList.toggle('doux', !!doux); sc.classList.toggle('zo', Z.z > 1); c.classList.toggle('zo', Z.z > 1);
+      c.style.setProperty('--z', Z.z.toFixed(4)); c.style.transform = Z.z > 1 ? `translate(${((.5 - Z.x) * W).toFixed(1)}px,${((.5 - Z.y) * H).toFixed(1)}px) scale(${Z.z.toFixed(4)})` : '';
+      d.querySelector('[data-dv="zp"]').disabled = Z.z >= ZMAX; d.querySelector('[data-dv="zm"]').disabled = Z.z <= 1;
+    };
+    // Grossit autour d'un point de l'écran : ce qui est sous le doigt ou la souris y reste
+    const zVers = (z, px, py, doux) => {
+      const sc = d.querySelector('.dv2-scene'), c = sc && sc.querySelector('.dv2-card'); if (!c || !c.offsetWidth) return;
+      const r = sc.getBoundingClientRect(), dx = px == null ? 0 : px - r.left - r.width / 2, dy = py == null ? 0 : py - r.top - r.height / 2;
+      const cx = Z.x + dx / (c.offsetWidth * Z.z), cy = Z.y + dy / (c.offsetHeight * Z.z);
+      Z.z = Math.max(1, Math.min(ZMAX, z)); if (Z.z < 1.03) Z.z = 1;
+      Z.x = cx - dx / (c.offsetWidth * Z.z); Z.y = cy - dy / (c.offsetHeight * Z.z); zPose(doux);
+    };
+    const zRaz = () => { Z.z = 1; Z.x = Z.y = .5; };
+    const doigts = new Map(); let bouge = 0, glisse = false, tape = null;
+    const surScene = e => e.target.closest && e.target.closest('.dv2-scene');
+    d.addEventListener('pointerdown', e => {
+      if (e.isPrimary) { doigts.clear(); glisse = false; bouge = 0; }
+      if (!surScene(e) || (e.pointerType === 'mouse' && e.button)) return;
+      doigts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }); if (doigts.size > 1) glisse = true;
+    });
+    d.addEventListener('pointermove', e => {
+      const p = doigts.get(e.pointerId); if (!p) return;
+      if (e.pointerType === 'mouse' && !e.buttons) { doigts.clear(); return; } // bouton lâché hors de la fenêtre
+      const L = [...doigts.values()], milieu = () => [(L[0].x + L[1].x) / 2, (L[0].y + L[1].y) / 2], ecart = () => Math.hypot(L[0].x - L[1].x, L[0].y - L[1].y);
+      const deux = L.length > 1, m0 = deux && milieu(), e0 = deux && ecart(), ax = p.x, ay = p.y;
+      if (!deux && !glisse) { if (Z.z <= 1 || Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 6) return; glisse = true; }
+      p.x = e.clientX; p.y = e.clientY; bouge = performance.now();
+      const c = d.querySelector('.dv2-card'); if (!c || !c.offsetWidth) return;
+      const m1 = deux && milieu(), mx = deux ? m1[0] - m0[0] : p.x - ax, my = deux ? m1[1] - m0[1] : p.y - ay;
+      Z.x -= mx / (c.offsetWidth * Z.z); Z.y -= my / (c.offsetHeight * Z.z);
+      if (deux && e0 > 10) zVers(Z.z * ecart() / e0, m1[0], m1[1]); else zPose();
+    });
+    const leve = e => { if (doigts.delete(e.pointerId) && glisse) bouge = performance.now(); };
+    d.addEventListener('pointerup', leve); d.addEventListener('pointercancel', leve);
+    d.addEventListener('wheel', e => { if (!surScene(e)) return; e.preventDefault(); zVers(Z.z * Math.exp(-e.deltaY * (e.deltaMode ? 16 : 1) * (e.ctrlKey ? .01 : .002)), e.clientX, e.clientY); }, { passive: false });
+    d.addEventListener('click', e => { // en premier : le clic qui suit un glissement ou un pincement ne désigne rien
+      if (!surScene(e)) return;
+      if (glisse && performance.now() - bouge < 400) { glisse = false; e.stopImmediatePropagation(); return; }
+      if (mode === 'ajout' || mode === 'deplace' || e.target.closest('[data-dv]') || !e.target.closest('.dv2-card')) return; // là, un toucher désigne le défaut
+      const t = performance.now();
+      if (tape && t - tape.t < 350 && Math.hypot(e.clientX - tape.x, e.clientY - tape.y) < 30) { tape = null; zVers(Z.z > 1 ? 1 : 3, e.clientX, e.clientY, true); } else tape = { t, x: e.clientX, y: e.clientY };
+    });
+    const zTaille = () => zPose(); window.addEventListener('resize', zTaille);
     const zoomDraw = () => {
       const cv = d.querySelector('.dv2-zoom'); if (!cv || !cur) return; const it = cur, im = new Image();
       im.onload = () => { const W = im.naturalWidth, H = im.naturalHeight, r = Math.max(0.05, it.t / 100 * 1.3) * W;
@@ -289,7 +342,7 @@
       im.src = it.img;
     };
     const premier = () => aVoir().find(it => !it.e) || null;
-    const va = it => { cur = it; if (it) { face = it.f; mode = 'q'; } else { mode = 'bilan'; } s = null; point = null; dessine(); };
+    const va = it => { zRaz(); cur = it; if (it) { face = it.f; mode = 'q'; } else { mode = 'bilan'; } s = null; point = null; dessine(); };
     const majAppli = () => { try { if (typeof render === 'function') render(); } catch (e) { /* l'écran se refera au prochain passage */ } };
     const change = (img, fn) => { const c = lire(img); fn(c); garder(img, c); majAppli(); };
     const reprend = n => items().find(x => x.n === n);
@@ -313,9 +366,11 @@
         // Partie devinée d'après l'endroit touché (30/11/2026 : avec « Autre », Ajouter restait gris sans rien dire) : près d'un coin,
         // coins ; près d'un bord, bords ; sinon surface. On peut toujours la changer avec « Sur : ».
         const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height, prx = Math.min(px, 1 - px) < 0.1, pry = Math.min(py, 1 - py) < 0.08;
+        Z.x = px; Z.y = py; // la feuille grandit : l'endroit désigné reste visible
         mode = 'ajtype'; s = { side: 'ok', tag: '', autre: '', k: prx && pry ? 'coins' : prx || pry ? 'bords' : 'surface', envoi: envoiOk() }; dessine(); return;
       }
       const a = b.dataset.dv;
+      if (a === 'zp' || a === 'zm') { zVers(a === 'zp' ? Z.z * 1.8 : Z.z / 1.8, null, null, true); return; }
       if (a === 'autre') return; // champ « Précise » : pas de nouveau dessin, il perdrait le clavier
       if (a === 'envoi') { s.envoi = b.checked; try { localStorage.setItem(SEND, b.checked ? '1' : '0'); } catch (er) { /* rien */ } return; }
       if (a === 'fermer') { if (mode === 'type') fini(); d.close(); return; }
@@ -334,7 +389,7 @@
       if (a === 'suivant') { fini(); const nx = aVoir().find(it => !it.e && it.n !== cur.n); va(nx || null); return; }
       if (a === 'bilan') { va(null); return; }
       if (a === 'ajout') { mode = 'ajout'; point = null; cur = null; dessine(); return; }
-      if (a === 'face') { face = b.dataset.v; dessine(); return; }
+      if (a === 'face') { zRaz(); face = b.dataset.v; dessine(); return; }
       if (a === 'ajouter' && point && s.tag && s.k) { const autre = s.tag === 'autre' ? S2(s.autre).slice(0, 60) : '', p = point;
         change(p.img, c => { c.add.push({ k: s.k, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, tag: s.tag, ...(autre ? { autre } : {}), ...(s.int ? { int: s.int } : {}) }); });
         if (s.envoi) envoyer(s, { ...p, k: s.k }, autre); va(null); return; }
@@ -343,7 +398,7 @@
       if (a === 'voir' && it && it.ai == null && (mode === 'bilan' || mode === 'q')) { va(it); return; }
     });
     d.addEventListener('input', e => { if (e.target.dataset.dv === 'autre' && s) s.autre = e.target.value; });
-    document.body.appendChild(d); d.addEventListener('close', () => d.remove());
+    document.body.appendChild(d); d.addEventListener('close', () => { window.removeEventListener('resize', zTaille); d.remove(); });
     va((nVoulu && items().find(it => it.n === +nVoulu)) || premier()); d.showModal();
     return true;
   }
