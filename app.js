@@ -851,6 +851,7 @@ function markFallback(img) {
   if (got === 'ptcg') box.classList.toggle('fb', want !== 'en');
 }
 document.addEventListener('load', e => {
+  if (e.target.dataset && e.target.dataset.yp) yearPop(e.target.closest('.year-pics'));
   if (e.target.classList && e.target.classList.contains('seal-logo')) { e.target.parentNode.classList.add('has-logo'); return; }
   const img = e.target; if (!(img instanceof HTMLImageElement) || !img.dataset.key || img.getAttribute('src') === IMG_VIDE) return;
   imgOk.set(img.dataset.key, img.dataset.lang); markFallback(img);
@@ -4702,6 +4703,26 @@ function setTops() {
   for (const c of CARDS) { const p = price(c) || 0, t = SET_TOP.get(c.s); if (!t) SET_TOP.set(c.s, { n: 1, c, p, ci: c, cp: hasImg(c) ? p : -1 }); else { t.n++; if (p > t.p) { t.c = c; t.p = p; } if (hasImg(c) && p > t.cp) { t.ci = c; t.cp = p; } } }
   return SET_TOP;
 }
+/* Images des années (22/12/2026, Jérémie : « en pop, pour pas qu'il y ait une impression de lag ») : dans une année, elles
+   arrivent l'une après l'autre de gauche à droite quand la ligne se voit, et non au hasard du réseau. Une image lente ne retient pas les suivantes
+   plus de 0,4 s. YEAR_VU : images déjà arrivées, montrées tout de suite quand l'écran est redessiné. */
+const YEAR_VU = new Set();
+const YEAR_BAS = innerWidth < 700 ? 84 : 0; // au téléphone, la barre du bas cache la fin de l'écran
+const yearVoir = new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting) { yearVoir.unobserve(x.target); yearPop(x.target); } }), { rootMargin: `0px 0px -${YEAR_BAS}px 0px` });
+function yearPop(ligne) {
+  if (!ligne || ligne.popEnCours) return;
+  const pas = () => {
+    ligne.popEnCours = 0; if (!ligne.isConnected) return;
+    const y = ligne.getBoundingClientRect(); if (y.top >= innerHeight - YEAR_BAS || y.bottom < 0) { yearVoir.observe(ligne); return; } // hors de l'écran : au moment où on y arrive
+    const l = [...ligne.querySelectorAll('img[data-yp]:not(.vu)')], im = l.find(x => x.complete && x.naturalWidth);
+    if (!im) { ligne.popAttente = 0; return; }
+    const t = performance.now();
+    if (im !== l[0] && t - (ligne.popAttente = ligne.popAttente || t) < 400) { ligne.popEnCours = setTimeout(pas, 60); return; }
+    im.classList.add('vu', 'pop-in'); YEAR_VU.add(im.dataset.yp);
+    ligne.popEnCours = setTimeout(pas, 45);
+  };
+  pas();
+}
 function setBrowser(params) {
   const ja = params.get('zone') === 'japon', tops = setTops();
   const sets = DB.sets.map((st, i) => [st, i]).filter(([st, i]) => !st.x && st.date && tops.has(i) && (st.reg === 'ja') === ja)
@@ -4715,10 +4736,12 @@ function setBrowser(params) {
   const logo = st => { const im = setLogoImg(st); return im ? `<span class="seal-sect-logo">${im}</span>` : ''; };
   // Aperçu d'une année repliée : les logos de ses collections ; sans logo (Asie, autres jeux), la carte la plus chère de chacune.
   // Seules les images entières qui tiennent sur la ligne se voient (styles.css, .year-pics).
-  const pics = xs => { // promos et petites séries à part : après les vraies extensions
+  const pics = (k, xs) => { // promos et petites séries à part : après les vraies extensions
     const aPart = ([st]) => /p$|^fut/.test(st.id), l = [...xs].sort((a, b) => aPart(a) - aPart(b)).map(([st]) => logo(st)).filter(Boolean);
     const im = l.length ? l : xs.filter(([, i]) => hasImg(tops.get(i).ci)).slice(0, 14).map(([, i]) => `<span class="thumb set-chase">${cimg(tops.get(i).ci)}</span>`);
-    return !im.length ? '' : `<span class="year-pics${l.length ? '' : ' cartes'}" aria-hidden="true">${im.join('')}</span>`; };
+    const marque = (h, n) => { const id = GAME + k + ':' + n, vu = YEAR_VU.has(id) ? ' vu' : ''; // repère de yearPop sur l'image (logo ou carte)
+      return (h.includes('class="seal-logo"') ? h.replace('class="seal-logo"', `class="seal-logo${vu}"`) : h.replace('<img ', `<img class="${vu.trim()}" `)).replace('<img ', `<img data-yp="${esc(id)}" `); };
+    return !im.length ? '' : `<span class="year-pics${l.length ? '' : ' cartes'}" aria-hidden="true">${im.map(marque).join('')}</span>`; };
   const row = ([st, i]) => { const t = tops.get(i), ix = setIndex(i);
     return `<a class="seal-coll" href="#/recherche?set=${i}"><span class="thumb set-chase">${cimg(t.ci)}</span><span class="mid">${logo(st)}<b>${esc(setName(st))}</b><span>${F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}${t.p ? ' · ' + F('jusqu’à {0}', eur(t.p)) : ''}</span>${ix && ix.full.n >= 3 ? `<span>${F('Set complet ≈ {0}', eur(ix.full.v))} · ${pct(ix.full.ch)}</span><span>${F('Top 3 cartes')} · ${pct(ix.top.ch)} ${F('sur 30 j')}</span>` : ''}</span></a>`; };
   const q = v => { const u = new URLSearchParams(params); v ? u.set('zone', v) : u.delete('zone'); return '#/recherche?' + u; };
@@ -4727,7 +4750,7 @@ function setBrowser(params) {
   ${nJa ? `<div class="pad chips" style="padding-top:8px"><a class="chip ${!ja ? 'on' : ''}" href="${q('')}">${F('International')}</a><a class="chip ${ja ? 'on' : ''}" href="${q('japon')}">${F('Asie')}</a></div>` : ''}
   <div class="pad row" style="gap:8px;justify-content:flex-end;padding-top:4px"><button class="linkbtn small" data-act="setopenall" data-z="${zk}" data-v="1">${F('Tout déplier')}</button><button class="linkbtn small" data-act="setopenall" data-z="${zk}" data-v="0">${F('Tout replier')}</button></div>
   ${years.map(y => { const k = zk + 'y:' + y, o = SET_OPEN.has(k), xs = Y.get(y);
-    return `<button class="seal-year" data-act="setopen" data-k="${esc(k)}" aria-expanded="${o}">${chev(o)}<b>${esc(y)}</b><span class="sub">${F(xs.length > 1 ? '{0} collections' : '{0} collection', xs.length)}</span>${o ? '' : pics(xs)}</button>${o ? `<div class="seal-colls">${xs.map(row).join('')}</div>` : ''}`; }).join('')}`;
+    return `<button class="seal-year" data-act="setopen" data-k="${esc(k)}" aria-expanded="${o}">${chev(o)}<b>${esc(y)}</b><span class="sub">${F(xs.length > 1 ? '{0} collections' : '{0} collection', xs.length)}</span>${o ? '' : pics(k, xs)}</button>${o ? `<div class="seal-colls">${xs.map(row).join('')}</div>` : ''}`; }).join('')}`;
 }
 
 /* ---------- Scanner une carte : photo → lecture du texte (OCR, dans le téléphone) → cartes candidates ---------- */
