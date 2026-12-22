@@ -632,7 +632,7 @@
   // Carte déjà analysée + nouvelles photos de détails : le bouton du bas les analyse (voir bouton())
   function relance() { const ok = iaOk(), deja = ok && !aRelancer().length; return ok && !deja && SC.det.length && FACES.every(f => !imgOf(f) || lu(f)); }
   // Sous la carte reconnue : l'ajouter tout de suite, ou mesurer son centrage
-  // 22/12/2026 (Jérémie) : « + » devant l'ajout, « Mesurer le centrage » sur fond vert pâle (le simple contour semblait
+  // 22/12/2026 (Jérémie) : « + » devant l'ajout, « Mesurer le centrage » devenu une règle + « Centrage » sur fond vert pâle (le simple contour semblait
   // inactif), et les deux boutons sur une seule ligne, d'où « Ma collection » (le nom complet reste lu par les lecteurs d'écran)
   const PLUS = '<svg class="scn-plus-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
   function actions(c) {
@@ -642,7 +642,7 @@
     // Photos de l'Analyse poussée ajoutées avant l'analyse (17/12/2026, Jérémie ne trouvait pas comment la lancer) : « Lancer
     // l'analyse » en bouton principal, le centrage reste à côté
     const pousse = !analysee() && SC.det.length && iaOk(), lancer = pousse ? `<button type="button" class="btn primary" data-sc="relance"${off}>${T('Lancer l’analyse')}</button>` : '';
-    const fait = analysee() || pousse, mes = relance() ? '' : analysee() ? `<button type="button" class="btn scn-second" data-sc="relance"${off}>${T('Voir le résultat')}</button>` : `<button type="button" class="btn scn-second" data-sc="go"${off}>${T('Mesurer le centrage')}</button>`;
+    const fait = analysee() || pousse, mes = relance() ? '' : analysee() ? `<button type="button" class="btn scn-second" data-sc="relance"${off}>${T('Voir le résultat')}</button>` : `<button type="button" class="btn scn-second" data-sc="go" aria-label="${esc(T('Mesurer le centrage'))}"${off}>${icon('ruler', 17)}${T('Centrage')}</button>`;
     if (fait && !dedans) return `<div class="scn-ajout">${lancer}${mes}<button type="button" class="linkbtn scn-ajout-lien" data-sc="ajout" aria-label="${esc(T('Ajouter à ma collection'))}"${off}>${PLUS}${T('Ma collection')}</button></div>`;
     return `<div class="scn-ajout">${lancer}${dedans ? `<span class="small mc-ok scn-dedans">✓ ${T('Dans ta collection')}</span><button type="button" class="btn scn-second" data-sc="ajout"${off}>${PLUS}${T('En ajouter une')}</button>` : `<button type="button" class="${fait ? 'linkbtn scn-ajout-lien' : 'btn primary'}" data-sc="ajout" aria-label="${esc(T('Ajouter à ma collection'))}"${off}>${PLUS}${T('Ma collection')}</button>`}${mes}</div>`;
   }

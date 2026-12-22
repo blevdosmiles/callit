@@ -1584,6 +1584,11 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .cnd-d { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 7px; flex: none; vertical-align: 1px; }
 .lg-flag { display: inline-block; width: 21px; height: 14px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.18); flex: none; margin-right: 10px; vertical-align: -2px; }
 .chip .lg-flag { width: 18px; height: 12px; margin-right: 7px; }
+/* Langue de l'exemplaire (Scanner, Mesurer) : drapeaux seuls, la langue choisie cerclée de vert comme dans Partager (22/12/2026) */
+.chips.ex-lgs { gap: 4px; margin-left: -6px; }
+.scn-carte .scn-ex .chip.ex-lg, .chip.ex-lg { padding: 0 9px; min-height: 36px; background: none; border-color: transparent; box-shadow: none; }
+.chip.ex-lg .lg-flag { width: 26px; height: 17px; margin: 0; }
+.chip.ex-lg[aria-pressed="true"] .lg-flag { box-shadow: 0 0 0 2px var(--card-bg, var(--surface)), 0 0 0 4px var(--gain); }
 
 /* Langues Cardmarket en tuiles : 2 colonnes sur téléphone, 3 sur ordinateur (04/12/2026, Jérémie) */
 .cm-langs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
