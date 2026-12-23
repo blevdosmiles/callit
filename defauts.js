@@ -396,13 +396,15 @@
     d.addEventListener('pointerup', leve); d.addEventListener('pointercancel', leve);
     d.addEventListener('wheel', e => { if (!surScene(e)) return; e.preventDefault(); zVers(Z.z * Math.exp(-e.deltaY * (e.deltaMode ? 16 : 1) * (e.ctrlKey ? .01 : .002)), e.clientX, e.clientY); }, { passive: false });
     /* Retour d'une étape (22/12/2026, Jérémie : « t'as prévu des retours en arrière possible ? ») : la flèche quittait l'écran d'un
-       coup. « C'est quoi ? » → toucher la carte (zoom gardé) → liste → sortie ; un Oui ou un Non donné par erreur est repris.
+       coup. « C'est quoi ? » → toucher la carte (zoom gardé) → liste → sortie ; le Oui ou le Non déjà donné est gardé.
        Même chemin avec le retour d'Android et Échap. */
     let ePrec = null; // la réponse d'avant sur ce défaut, remise si on revient de « C'est quoi ? » à la question
     const retour = () => {
       if (mode === 'ajtype') { point = null; s = null; mode = 'ajout'; dessine(); }
       else if (mode === 'deplace') { mode = 'q'; dessine(); }
-      else if (mode === 'type') { const it = cur; change(it.img, c => { if (ePrec) c.z[it.i] = ePrec; else delete c.z[it.i]; }); cur = reprend(it.n); s = null; mode = 'q'; dessine(); }
+      // La réponse donnée reste (revue du 23/12/2026 : l'écran disait « ✓ Retiré » et la flèche remettait le défaut sans le dire).
+      // Revenu à la question, un autre toucher sur Oui ou Non la change.
+      else if (mode === 'type') { const it = cur; cur = reprend(it.n); s = null; mode = 'q'; dessine(); }
       else if (mode === 'ajout' || mode === 'q') va(null);
       else d.close();
     };
