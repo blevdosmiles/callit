@@ -386,7 +386,10 @@
       // Le même endroit sur l'officielle : même place et même grossissement, mesurés dans la carte (contours validés)
       const co = d.querySelector('.dv2-zoom.off'), L = Ls[it.img]; if (!co || !offIm) return;
       const S = 184, lw = L[3] - L[0], W = offIm.naturalWidth, H = offIm.naturalHeight, r = Math.max(5, it.t * 1.3) / lw * W, x = (it.x - L[0]) / lw * W, y = (it.y - L[4]) / (L[7] - L[4]) * H;
-      co.width = co.height = S; const g = co.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#000'; g.fillRect(0, 0, S, S); g.drawImage(offIm, x - r, y - r, 2 * r, 2 * r, 0, 0, S, S);
+      co.width = co.height = S; const g = co.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
+      // Beaucoup d'images officielles ont des coins carrés (fichiers découpés droit) : on les arrondit comme une vraie carte (3 mm sur 63)
+      if (g.roundRect) { const k = S / (2 * r); g.beginPath(); g.roundRect((r - x) * k, (r - y) * k, W * k, H * k, 3 / 63 * W * k); g.clip(); }
+      g.drawImage(offIm, x - r, y - r, 2 * r, 2 * r, 0, 0, S, S);
     };
     const premier = () => aVoir().find(it => !it.e) || null;
     const va = (it, pres) => { if (pres && it) zSur(it); else zRaz(); cur = it; if (it) { face = it.f; mode = 'q'; } else { mode = 'bilan'; } s = null; point = null; dessine(); };
