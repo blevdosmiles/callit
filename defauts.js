@@ -207,7 +207,25 @@
     const cOff = typeof CTR !== 'undefined' && CTR.key && typeof BYKEY !== 'undefined' ? BYKEY.get(CTR.key) : null;
     let offU = typeof refIA === 'function' ? refIA(cOff, 'recto') : null, offIm = null;
     const offLg = (/^https:\/\/assets\.tcgdex\.net\/([a-z-]+)\//.exec(offU || '') || [])[1] || '';
-    if (offU) { const im = new Image(); im.onload = () => { offIm = im; if (d.isConnected && mode === 'q') zoomDraw(); }; im.onerror = () => { offU = null; if (d.isConnected && mode === 'q') dessine(); }; im.src = offU; }
+    /* Les fichiers officiels aux coins carrés (Pokémon jusqu'en 2019 environ) sont coupés dans la bordure : 1,3 mm de jaune au lieu
+       de 2,5 (29 sets mesurés le 23/12/2026, cartes PSA 10 en photo pour la vraie largeur). On remet ces 1,2 mm en prolongeant la
+       couleur du bord, sinon l'arrondi tombe trop à l'intérieur et l'endroit montré est décalé. Les fichiers déjà arrondis sont entiers. */
+    const offEntiere = im => {
+      const W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas');
+      try { c.width = c.height = 1; const g = c.getContext('2d'); g.drawImage(im, 2, 2, 1, 1, 0, 0, 1, 1); if (g.getImageData(0, 0, 1, 1).data[3] < 128) return im; } catch (e) { return im; } // pas lisible : laissée telle quelle
+      // Prolongée depuis une copie 4 fois plus petite (pixels moyennés), sans les 4 derniers pixels : ni rayures ni point clair ajoutés
+      const p = document.createElement('canvas'), w = p.width = W >> 2, h = p.height = H >> 2, q = p.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(im, 0, 0, w, h);
+      const mx = Math.round(W * 1.2 / 60.6), my = Math.round(H * 1.2 / 85.6); c.width = W + 2 * mx; c.height = H + 2 * my; const g = c.getContext('2d');
+      const X = [[1, 1, 0, mx + 4], [1, w - 2, mx + 4, W - 8], [w - 2, 1, W + mx - 4, mx + 4]], Y = [[1, 1, 0, my + 4], [1, h - 2, my + 4, H - 8], [h - 2, 1, H + my - 4, my + 4]];
+      for (const [sx, sw, dx, dw] of X) for (const [sy, sh, dy, dh] of Y) g.drawImage(p, sx, sy, sw, sh, dx, dy, dw, dh);
+      g.drawImage(im, 4, 4, W - 8, H - 8, mx + 4, my + 4, W - 8, H - 8);
+      return c;
+    };
+    if (offU) {
+      const charge = cors => { const im = new Image(); if (cors) im.crossOrigin = 'anonymous'; im.onload = () => { offIm = offEntiere(im); if (d.isConnected && mode === 'q') zoomDraw(); };
+        im.onerror = () => { if (cors) { charge(false); return; } offU = null; if (d.isConnected && mode === 'q') dessine(); }; im.src = offU; };
+      charge(true);
+    }
     const avecOff = it => !!offU && it.f === 'recto' && Array.isArray(Ls[it.img]) && Ls[it.img].length === 8;
     const vuesHtml = it => { const v = (cl, t) => `<button type="button" class="dv2-vue" data-dv="ici" aria-label="${esc(Fx('Zoomer'))}"><canvas class="dv2-zoom${cl}" width="10" height="10"></canvas>${t ? `<span>${esc(t)}</span>` : ''}</button>`;
       return avecOff(it) ? `<div class="dv2-vues">${v('', Fx('Ta carte'))}${v(' off', Fx('Officielle') + (offLg && offLg !== (typeof prefLang === 'function' ? prefLang(cOff) : offLg) ? ' (' + offLg.toUpperCase() + ')' : ''))}</div>` : v('', ''); };
@@ -385,11 +403,12 @@
       im.src = it.img;
       // Le même endroit sur l'officielle : même place et même grossissement, mesurés dans la carte (contours validés)
       const co = d.querySelector('.dv2-zoom.off'), L = Ls[it.img]; if (!co || !offIm) return;
-      const S = 184, lw = L[3] - L[0], W = offIm.naturalWidth, H = offIm.naturalHeight, r = Math.max(5, it.t * 1.3) / lw * W, x = (it.x - L[0]) / lw * W, y = (it.y - L[4]) / (L[7] - L[4]) * H;
-      co.width = co.height = S; const g = co.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
-      // Beaucoup d'images officielles ont des coins carrés (fichiers découpés droit) : on les arrondit comme une vraie carte (3 mm sur 63)
-      if (g.roundRect) { const k = S / (2 * r); g.beginPath(); g.roundRect((r - x) * k, (r - y) * k, W * k, H * k, 3 / 63 * W * k); g.clip(); }
+      const S = 184, lw = L[3] - L[0], W = offIm.naturalWidth || offIm.width, H = offIm.naturalHeight || offIm.height, r = Math.max(5, it.t * 1.3) / lw * W, x = (it.x - L[0]) / lw * W, y = (it.y - L[4]) / (L[7] - L[4]) * H;
+      co.width = co.height = S; const g = co.getContext('2d'); g.imageSmoothingQuality = 'high';
       g.drawImage(offIm, x - r, y - r, 2 * r, 2 * r, 0, 0, S, S);
+      // Coins arrondis comme une vraie carte : 3,2 mm sur 63, mesuré sur 6 cartes gradées en photo et le Dracaufeu de Jérémie. Le pochoir est dessiné 4 fois plus petit puis agrandi : bord doux, comme en photo.
+      if (g.roundRect) { const p = document.createElement('canvas'), k = S / 4 / (2 * r); p.width = p.height = S / 4; const h = p.getContext('2d'); h.beginPath(); h.roundRect((r - x) * k, (r - y) * k, W * k, H * k, 3.2 / 63 * W * k); h.fill(); g.globalCompositeOperation = 'destination-in'; g.drawImage(p, 0, 0, S, S); }
+      g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#2a2a2e'; g.fillRect(0, 0, S, S);
     };
     const premier = () => aVoir().find(it => !it.e) || null;
     const va = (it, pres) => { if (pres && it) zSur(it); else zRaz(); cur = it; if (it) { face = it.f; mode = 'q'; } else { mode = 'bilan'; } s = null; point = null; dessine(); };
