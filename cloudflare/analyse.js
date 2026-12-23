@@ -22,11 +22,11 @@ const IMAGE_MAX = 1500 * 1024;
 const LANGUES = ['fr', 'en', 'it', 'es', 'de'];
 
 const T = {
-  fr: { dosNon: 'Verso non photographié', corr: 'Corrigée par le propriétaire, note de l’appli : {0}', titre: 'Analyse de la carte', recto: 'Recto', verso: 'Verso', auMieux: 'au mieux', cta: 'Analyse ta carte gratuitement', scan: 'Scanner ma collection', compte: 'Créer mon compte gratuit', expire: 'Lien valable jusqu’au {0}', note: 'Avis sur photo, à 1 ou 2 points près.', desc: 'Centrage mesuré avec CallIt! : recto, verso et note estimée.', colT: 'Toute ta collection', colS: 'Scanne tes cartes une par une ou tout un classeur : CallIt! les reconnaît et suit leur cote.', barS: 'Une photo suffit.', tourne: 'Touche ou fais glisser pour la retourner, reste appuyé pour zoomer et inspecter', langue: 'Langue' },
-  en: { dosNon: 'Back not photographed', corr: 'Corrected by the owner, app grade: {0}', titre: 'Card analysis', recto: 'Front', verso: 'Back', auMieux: 'at best', cta: 'Analyze your card for free', scan: 'Scan my collection', compte: 'Create my free account', expire: 'Link valid until {0}', note: 'Opinion based on a photo, within 1 or 2 points.', desc: 'Centering measured with CallIt!: front, back and estimated grade.', colT: 'Your whole collection', colS: 'Scan your cards one by one or a whole binder: CallIt! recognizes them and tracks their value.', barS: 'One photo is enough.', tourne: 'Tap or drag to turn it over, press and hold to zoom in and inspect', langue: 'Language' },
-  it: { dosNon: 'Retro non fotografato', corr: 'Corretta dal proprietario, voto dell’app: {0}', titre: 'Analisi della carta', recto: 'Fronte', verso: 'Retro', auMieux: 'al massimo', cta: 'Analizza la tua carta gratis', scan: 'Scansiona la mia collezione', compte: 'Crea il mio account gratuito', expire: 'Link valido fino al {0}', note: 'Parere su foto, con 1 o 2 punti di margine.', desc: 'Centratura misurata con CallIt!: fronte, retro e voto stimato.', colT: 'Tutta la tua collezione', colS: 'Scansiona le tue carte una per una o un intero raccoglitore: CallIt! le riconosce e ne segue il valore.', barS: 'Basta una foto.', tourne: 'Tocca o trascina per girarla, tieni premuto per ingrandire e ispezionare', langue: 'Lingua' },
-  es: { dosNon: 'Reverso no fotografiado', corr: 'Corregida por el propietario, nota de la app: {0}', titre: 'Análisis de la carta', recto: 'Frente', verso: 'Reverso', auMieux: 'como máximo', cta: 'Analiza tu carta gratis', scan: 'Escanear mi colección', compte: 'Crear mi cuenta gratuita', expire: 'Enlace válido hasta el {0}', note: 'Opinión sobre foto, con 1 o 2 puntos de margen.', desc: 'Centrado medido con CallIt!: frente, reverso y nota estimada.', colT: 'Toda tu colección', colS: 'Escanea tus cartas una a una o un archivador entero: CallIt! las reconoce y sigue su valor.', barS: 'Basta una foto.', tourne: 'Toca o desliza para darle la vuelta, mantén pulsado para ampliar e inspeccionar', langue: 'Idioma' },
-  de: { dosNon: 'Rückseite nicht fotografiert', corr: 'Vom Besitzer korrigiert, Note der App: {0}', titre: 'Kartenanalyse', recto: 'Vorderseite', verso: 'Rückseite', auMieux: 'höchstens', cta: 'Analysiere deine Karte kostenlos', scan: 'Meine Sammlung scannen', compte: 'Kostenloses Konto erstellen', expire: 'Link gültig bis {0}', note: 'Einschätzung anhand eines Fotos, auf 1 bis 2 Punkte genau.', desc: 'Zentrierung gemessen mit CallIt!: Vorder- und Rückseite und geschätzte Note.', colT: 'Deine ganze Sammlung', colS: 'Scanne deine Karten einzeln oder einen ganzen Ordner: CallIt! erkennt sie und verfolgt ihren Wert.', barS: 'Ein Foto genügt.', tourne: 'Tippe oder ziehe zum Umdrehen, halte gedrückt zum Zoomen und Prüfen', langue: 'Sprache' },
+  fr: { fond: 'Fond de la carte', neb: 'Avec nébuleuse', sans: 'Sans nébuleuse', orig: 'Photo originale', dosNon: 'Verso non photographié', corr: 'Corrigée par le propriétaire, note de l’appli : {0}', titre: 'Analyse de la carte', recto: 'Recto', verso: 'Verso', auMieux: 'au mieux', cta: 'Analyse ta carte gratuitement', scan: 'Scanner ma collection', compte: 'Créer mon compte gratuit', expire: 'Lien valable jusqu’au {0}', note: 'Avis sur photo, à 1 ou 2 points près.', desc: 'Centrage mesuré avec CallIt! : recto, verso et note estimée.', colT: 'Toute ta collection', colS: 'Scanne tes cartes une par une ou tout un classeur : CallIt! les reconnaît et suit leur cote.', barS: 'Une photo suffit.', tourne: 'Touche ou fais glisser pour la retourner, reste appuyé pour zoomer et inspecter', langue: 'Langue' },
+  en: { fond: 'Card background', neb: 'With nebula', sans: 'No nebula', orig: 'Original photo', dosNon: 'Back not photographed', corr: 'Corrected by the owner, app grade: {0}', titre: 'Card analysis', recto: 'Front', verso: 'Back', auMieux: 'at best', cta: 'Analyze your card for free', scan: 'Scan my collection', compte: 'Create my free account', expire: 'Link valid until {0}', note: 'Opinion based on a photo, within 1 or 2 points.', desc: 'Centering measured with CallIt!: front, back and estimated grade.', colT: 'Your whole collection', colS: 'Scan your cards one by one or a whole binder: CallIt! recognizes them and tracks their value.', barS: 'One photo is enough.', tourne: 'Tap or drag to turn it over, press and hold to zoom in and inspect', langue: 'Language' },
+  it: { fond: 'Sfondo della carta', neb: 'Con nebulosa', sans: 'Senza nebulosa', orig: 'Foto originale', dosNon: 'Retro non fotografato', corr: 'Corretta dal proprietario, voto dell’app: {0}', titre: 'Analisi della carta', recto: 'Fronte', verso: 'Retro', auMieux: 'al massimo', cta: 'Analizza la tua carta gratis', scan: 'Scansiona la mia collezione', compte: 'Crea il mio account gratuito', expire: 'Link valido fino al {0}', note: 'Parere su foto, con 1 o 2 punti di margine.', desc: 'Centratura misurata con CallIt!: fronte, retro e voto stimato.', colT: 'Tutta la tua collezione', colS: 'Scansiona le tue carte una per una o un intero raccoglitore: CallIt! le riconosce e ne segue il valore.', barS: 'Basta una foto.', tourne: 'Tocca o trascina per girarla, tieni premuto per ingrandire e ispezionare', langue: 'Lingua' },
+  es: { fond: 'Fondo de la carta', neb: 'Con nebulosa', sans: 'Sin nebulosa', orig: 'Foto original', dosNon: 'Reverso no fotografiado', corr: 'Corregida por el propietario, nota de la app: {0}', titre: 'Análisis de la carta', recto: 'Frente', verso: 'Reverso', auMieux: 'como máximo', cta: 'Analiza tu carta gratis', scan: 'Escanear mi colección', compte: 'Crear mi cuenta gratuita', expire: 'Enlace válido hasta el {0}', note: 'Opinión sobre foto, con 1 o 2 puntos de margen.', desc: 'Centrado medido con CallIt!: frente, reverso y nota estimada.', colT: 'Toda tu colección', colS: 'Escanea tus cartas una a una o un archivador entero: CallIt! las reconoce y sigue su valor.', barS: 'Basta una foto.', tourne: 'Toca o desliza para darle la vuelta, mantén pulsado para ampliar e inspeccionar', langue: 'Idioma' },
+  de: { fond: 'Hintergrund der Karte', neb: 'Mit Nebel', sans: 'Ohne Nebel', orig: 'Originalfoto', dosNon: 'Rückseite nicht fotografiert', corr: 'Vom Besitzer korrigiert, Note der App: {0}', titre: 'Kartenanalyse', recto: 'Vorderseite', verso: 'Rückseite', auMieux: 'höchstens', cta: 'Analysiere deine Karte kostenlos', scan: 'Meine Sammlung scannen', compte: 'Kostenloses Konto erstellen', expire: 'Link gültig bis {0}', note: 'Einschätzung anhand eines Fotos, auf 1 bis 2 Punkte genau.', desc: 'Zentrierung gemessen mit CallIt!: Vorder- und Rückseite und geschätzte Note.', colT: 'Deine ganze Sammlung', colS: 'Scanne deine Karten einzeln oder einen ganzen Ordner: CallIt! erkennt sie und verfolgt ihren Wert.', barS: 'Ein Foto genügt.', tourne: 'Tippe oder ziehe zum Umdrehen, halte gedrückt zum Zoomen und Prüfen', langue: 'Sprache' },
 };
 const LOCALE = { fr: 'fr-FR', en: 'en-GB', it: 'it-IT', es: 'es-ES', de: 'de-DE' };
 
@@ -143,6 +143,20 @@ async function mettreImage(request, env, code, face = '') { // face : '' (image 
   return json({ ok: true });
 }
 
+// Photo originale (23/12/2026) : la photo entière, avant recadrage. Envoyée seulement si le propriétaire l'a demandé, effacée dès
+// qu'il change d'avis. Rien n'est noté dans la fiche : le fichier présent ou non fait foi (deux envois en même temps s'écrasent).
+const ORIGINES = ['origine-recto', 'origine-verso'];
+async function origine(request, env, code, quoi) {
+  if (request.method === 'PUT' && await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429); // effacer n'est jamais refusé
+  const a = await lire(env, code);
+  if (!a || a.cle !== await empreinte(new URL(request.url).searchParams.get('cle') || '')) return json({ erreur: 'introuvable' }, 404);
+  if (request.method === 'DELETE') { await env.R2.delete(ORIGINES.map(k => DOSSIER + code + '-' + k + '.jpg')); return json({ ok: true }); }
+  const buf = await request.arrayBuffer(), b = new Uint8Array(buf, 0, Math.min(3, buf.byteLength));
+  if (buf.byteLength > IMAGE_MAX || buf.byteLength < 1000 || b[0] !== 0xff || b[1] !== 0xd8 || b[2] !== 0xff) return json({ erreur: 'image refusée' }, 400);
+  await env.R2.put(DOSSIER + code + '-' + quoi + '.jpg', buf, { httpMetadata: { contentType: 'image/jpeg' }, customMetadata: { exp: String(a.exp) } });
+  return json({ ok: true });
+}
+
 // Mauvaise carte reconnue (Gengar 20/62 au lieu du 5/62, 22/12/2026) : le propriétaire corrige la carte d'un lien déjà
 // partagé, sans changer de lien. Seule l'identité change (carte, nom, set et numéro) ; mesures, note et défauts restent.
 async function changerCarte(request, env, code) {
@@ -182,7 +196,7 @@ async function servirImage(request, env, code, face = '') {
   // Signalée par 3 visiteurs : l'image n'est plus montrée (seul le compteur signImg, que le propriétaire ne peut pas remettre à zéro)
   const an = await lire(env, code).catch(() => null);
   if (an && (an.signImg || 0) >= 3) return new Response('Image retirée', { status: 404 });
-  return new Response(request.method === 'HEAD' ? null : o.body, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=3600', etag: o.httpEtag } });
+  return new Response(request.method === 'HEAD' ? null : o.body, { headers: { 'content-type': 'image/jpeg', 'cache-control': ORIGINES.includes(face) ? 'private, no-store' : 'public, max-age=3600', etag: o.httpEtag } });
 }
 
 function langueDe(request, url, a) {
@@ -213,8 +227,11 @@ function page(a, code, lang, choisie) { // choisie : langue écrite dans le lien
   const titre = a.nom ? `${a.nom} · ${t.titre}` : t.titre;
   const il = (a.imgs || {})[lang], img = il ? `/a/${code}-${lang}.jpg?v=${il}` : a.image ? `/a/${code}.jpg?v=${a.image}` : '';
   const fc = a.faces || {}, fr = fc.recto ? `/a/${code}-recto.jpg?v=${fc.recto}` : '', fv = fc.verso ? `/a/${code}-verso.jpg?v=${fc.verso}` : '';
+  // Fond au choix de celui qui regarde (Jérémie, 23/12/2026) : avec nébuleuse, sans, ou la photo originale si elle est partagée
+  const og = a.orig || {}, fo = ['recto', 'verso'].filter(k => og[k]).map(k => `/a/${code}-origine-${k}.jpg?v=${og[k]}`);
+  const fonds = ['neb', 'sans', ...(fo.length ? ['orig'] : [])];
   // Carte 3D : les vraies photos recto et verso, à faire tourner du doigt (CSS seul, rien à télécharger en plus)
-  const c3d = fr || fv ? `<div class="c3" id="c3" aria-label="${esc(t.tourne)}"><div class="c3c" id="c3c"><div class="c3f" style="background-image:url('${fr || fv}')"><i class="sh"></i></div>${fv ? `<div class="c3f c3b" style="background-image:url('${fv}')"><i class="sh"></i></div>` : `<div class="c3f c3b c3dos"><div><span>${esc(t.dosNon)}</span></div></div>`}</div></div><div class="small c3t">${esc(t.tourne)}</div>` : '';
+  const c3d = fr || fv ? `<div class="scene" id="scene"><div class="nb" id="nb" aria-hidden="true"></div><div class="c3" id="c3" aria-label="${esc(t.tourne)}"><div class="c3c" id="c3c"><div class="c3f" style="background-image:url('${fr || fv}')"><i class="sh"></i></div>${fv ? `<div class="c3f c3b" style="background-image:url('${fv}')"><i class="sh"></i></div>` : `<div class="c3f c3b c3dos"><div><span>${esc(t.dosNon)}</span></div></div>`}</div></div>${fo.length ? `<div class="c3o" id="c3o" hidden><img alt="${esc(t.orig)}" draggable="false"></div>` : ''}</div><div class="fonds" role="group" aria-label="${esc(t.fond)}">${fonds.map(k => `<button type="button" data-fond="${k}" aria-pressed="false">${esc(t[k])}</button>`).join('')}</div><div class="small c3t">${esc(t.tourne)}</div>` : '';
   const notes = [a.psa != null ? `<span><b>PSA ${nb(a.psa)}</b> ${esc(t.auMieux)}</span>` : '', a.bgs ? `<span><b>BGS ${nb(a.bgs)}</b></span>` : '', a.cgc ? `<span><b>CGC ${nb(a.cgc)}</b></span>` : '', a.tag ? `<span><b>TAG ${nb(a.tag)}</b></span>` : '',
     a.appli != null ? `<span class="m">✎ ${esc(fmt(t.corr, nb(a.appli)))}</span>` : ''].filter(Boolean).join('');
   const corrs = a.appli != null && Array.isArray(a.corr) && a.corr.length ? `<ul class="corrs">${a.corr.map(c => `<li>${esc(corrTxt(c, lang))}</li>`).join('')}</ul>` : '';
@@ -247,6 +264,13 @@ h1{font:700 24px/1.15 Fraunces,Georgia,serif;margin:0}.sub{color:var(--muted);fo
 .c3f{position:absolute;inset:0;border-radius:4.6%/3.3%;background:#ccc center/cover;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 26px 40px -18px rgba(0,0,0,.55);overflow:hidden}.c3b{transform:rotateY(180deg)}.c3dos{background:radial-gradient(120% 90% at 50% 40%,#3a5aa8 0%,#1d3c8c 62%,#142a63 100%);padding:6%}.c3dos>div{height:100%;border:1.5px solid rgba(255,255,255,.28);border-radius:6px;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-size:13px;opacity:.85;padding:0 8%}
 .sh{position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.38) 48%,rgba(255,255,255,0) 58%);transform:translateX(var(--sx,0%));pointer-events:none;mix-blend-mode:screen}
 .c3t{text-align:center;margin-top:-6px}
+.scene{position:relative;border-radius:16px;overflow:hidden;isolation:isolate}.scene .c3{padding:26px 0 30px}
+.nb{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60% 50% at 50% 45%,hsl(var(--aa-h1,270) 40% 18%),#09090c 75%)}.nb canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scene:not([data-fond=neb]) .nb{display:none}.scene[data-fond=orig] .c3{visibility:hidden}
+.c3o{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;cursor:pointer}.c3o[hidden]{display:none}.c3o img{max-width:100%;max-height:100%;border-radius:12px;display:block}
+.fonds{align-self:center;max-width:100%;display:flex;background:var(--chip);border-radius:12px;padding:3px;gap:3px}
+.fonds button{appearance:none;border:0;background:none;color:var(--ink);font:600 13px Geist,system-ui,sans-serif;padding:0 11px;min-height:38px;border-radius:9px;cursor:pointer;white-space:nowrap}.fonds button[aria-pressed=true]{background:var(--surface)}
+@media(max-width:419px){.fonds{align-self:stretch}.fonds button{flex:1 1 auto;padding:0}}@media(max-width:359px){.fonds{gap:0}.fonds button{font-size:12px;letter-spacing:-.01em}}
 .ttl{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.thb{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font:16px/1 system-ui;width:40px;height:40px;padding:0;border-radius:50%}.small{font-size:13px;color:var(--muted)}.stack14{display:flex;flex-direction:column;gap:14px}.bar{position:sticky;bottom:0;margin:0 -16px -32px;padding:12px 16px max(12px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);display:flex;align-items:center;gap:12px}.bar .btn{flex:none}.foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 </style></head><body><main>
 <div class="top"><a class="logo" href="/"><b>Call<i>It!</i></b></a><nav class="chips" aria-label="${esc(t.langue)}">${langues}</nav></div>
@@ -268,7 +292,14 @@ z.addEventListener('pointermove',e=>{if(x0==null)return;const dx=e.clientX-x0,dy
 const up=()=>{if(x0==null)return;x0=null;c.classList.remove('drag');if(window.CallItLoupe&&CallItLoupe.vient()){ry=Math.round((ry-10)/180)*180+10;rx=4;put();return;}if(moved<6)ry+=180;else ry=Math.round(ry/180)*180+10;rx=4;put();};
 z.addEventListener('pointerup',up);z.addEventListener('pointercancel',up);
 z.addEventListener('callit:loupe',e=>{if(!e.detail.on)return;c.classList.remove('drag');ry=Math.round(ry/180)*180;rx=0;put();});})();
-</script><script src="/loupe-carte.js?v=1" defer>
+</script><script src="/loupe-carte.js?v=2" defer></script><script src="/attente-analyse.js?v=1" defer></script><script>
+(()=>{const s=document.getElementById('scene'),nb=document.getElementById('nb'),o=document.getElementById('c3o'),bs=[...document.querySelectorAll('.fonds button')],P=${JSON.stringify(fo)},K='callit.lienFond';let n=0,tour=0;
+const neb=()=>{const A=window.CallItAttente,moi=++tour;if(A&&A.nebuleuse)A.nebuleuse(s,nb,${JSON.stringify(fr || fv)},()=>moi===tour&&s.dataset.fond==='neb');};
+const mets=f=>{const avant=s.dataset.fond;s.dataset.fond=f;bs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fond===f)));if(o){o.hidden=f!=='orig';if(f==='orig'&&!o.firstChild.getAttribute('src'))o.firstChild.src=P[n];}if(f==='neb'&&avant!=='neb')neb();};
+let f='neb';try{if(localStorage.getItem(K)==='sans')f='sans';}catch(e){}mets(f);
+document.addEventListener('DOMContentLoaded',()=>{if(s.dataset.fond==='neb')neb();});
+bs.forEach(b=>b.addEventListener('click',()=>{mets(b.dataset.fond);if(b.dataset.fond!=='orig')try{localStorage.setItem(K,b.dataset.fond)}catch(e){}}));
+if(o)o.addEventListener('click',()=>{if(P.length>1){n=1-n;o.firstChild.src=P[n];}});})();
 </script>` : ''}${a.pub ? `<script type="application/json" id="avis-cfg">${JSON.stringify({ code, lang, T: { ...ta, recto: t.recto, verso: t.verso }, faces: { recto: fr, verso: fv }, appli: { recto: a.recto, verso: a.verso } }).replace(/</g, '\\u003c')}</script><script src="/lien-avis.js?v=5" defer></script>` : ''}
 <script>(()=>{const b=document.getElementById('thb'),h=document.documentElement,put=()=>{const d=h.dataset.theme==='dark';b.textContent=d?'☀':'☾';b.setAttribute('aria-label',d?${JSON.stringify(ta.clair)}:${JSON.stringify(ta.sombre)})};put();b.addEventListener('click',()=>{h.dataset.theme=h.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('callit.lienTheme',h.dataset.theme)}catch(e){}put()})})()</script></body></html>`;
 }
@@ -277,10 +308,12 @@ z.addEventListener('callit:loupe',e=>{if(!e.detail.on)return;c.classList.remove(
 export async function analyse(request, env, url) {
   const p = url.pathname, m = request.method;
   if (p === '/api/analyse' || p.startsWith('/api/analyse/')) {
-    if (m === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, PUT', 'access-control-allow-headers': 'content-type, authorization', 'access-control-max-age': '86400' } });
+    if (m === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, PUT, DELETE', 'access-control-allow-headers': 'content-type, authorization', 'access-control-max-age': '86400' } });
     if (p === '/api/analyse' && m === 'POST') return creer(request, env);
     const i = p.match(/^\/api\/analyse\/([a-z2-9]{5})\/(image|recto|verso)$/);
     if (i && m === 'PUT') return mettreImage(request, env, i[1], i[2] === 'image' ? '' : i[2]);
+    const o = p.match(/^\/api\/analyse\/([a-z2-9]{5})\/(origine|origine-recto|origine-verso)$/);
+    if (o && m === (o[2] === 'origine' ? 'DELETE' : 'PUT')) return origine(request, env, o[1], o[2]);
     const k = p.match(/^\/api\/analyse\/([a-z2-9]{5})\/(carte|mesures)$/);
     if (k && m === 'PUT') return (k[2] === 'carte' ? changerCarte : changerMesures)(request, env, k[1]);
     const uidDe = r => compteDe(jetonDe(r));
@@ -292,7 +325,7 @@ export async function analyse(request, env, url) {
   if (cpt) return cpt;
   const pts = await routesPoints(request, env, url, r => compteDe(jetonDe(r)));
   if (pts) return pts;
-  const im = p.match(/^\/a\/([a-z2-9]{5})(?:-(recto|verso|fr|en|it|es|de))?\.jpg$/);
+  const im = p.match(/^\/a\/([a-z2-9]{5})(?:-(recto|verso|origine-recto|origine-verso|fr|en|it|es|de))?\.jpg$/);
   if (im && (m === 'GET' || m === 'HEAD')) return servirImage(request, env, im[1], im[2] || '');
   const c = p.match(CODE);
   if (c && (m === 'GET' || m === 'HEAD')) {
@@ -307,6 +340,9 @@ export async function analyse(request, env, url) {
       [['recto', hr], ['verso', hv]].forEach(([k, h]) => { if (h && !(a.faces || {})[k]) (a.faces = a.faces || {})[k] = +h.uploaded || Date.now(); });
       if (hi && !a.image) a.image = +hi.uploaded || Date.now();
     }
+    // Photos originales, si le propriétaire les montre (jamais après 3 signalements : servirImage les refuse aussi)
+    if (!((a.signImg || 0) >= 3)) { const h = await Promise.all(ORIGINES.map(k => env.R2.head(DOSSIER + c[1] + '-' + k + '.jpg').catch(() => null)));
+      a.orig = {}; h.forEach((x, i) => { if (x) a.orig[i ? 'verso' : 'recto'] = +x.uploaded || Date.now(); }); }
     const lang = langueDe(request, url, a);
     if (!(a.imgs || {})[lang]) { const h = await env.R2.head(DOSSIER + c[1] + '-' + lang + '.jpg').catch(() => null); if (h) (a.imgs = a.imgs || {})[lang] = +h.uploaded || Date.now(); }
     return new Response(request.method === 'HEAD' ? null : page(a, c[1], lang, LANGUES.includes(url.searchParams.get('l')) ? lang : ''), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': a.pub ? 'no-store' : 'public, max-age=60', 'content-language': lang, vary: 'accept-language' } });
