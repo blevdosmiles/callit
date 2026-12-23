@@ -670,16 +670,23 @@ function coteSection(c, inTab) {
 
 /* ---------- Noms et libellés ---------- */
 // Pokémon que la base nomme par une de leurs formes ou par un duo
+const ESP_FORMES = { 892: ['Urshifu', 'Wulaosu'], 898: ['Calyrex', 'Coronospa'], 901: ['Ursaluna', 'Ursaluna'], 903: ['Sneasler', 'Snieboss'], 980: ['Clodsire', 'Suelord'], 1017: ['Ogerpon', 'Ogerpon'] }; // anglais (aussi italien, espagnol), allemand
 const ESP_FR = { 799: 'Engloutyran', 800: 'Necrozma', 892: 'Shifours', 898: 'Sylveroy', 901: 'Ursaking', 903: 'Farfurex', 980: 'Terraiste', 1017: 'Ogerpon' };
+const NL_FORME_REG = /^(?:Alolan|Galarian|Hisuian|Paldean) /; // une forme régionale ne donne le nom de l'espèce que faute de mieux
 const espNet = t => t.replace(/(?:[-\s](?:ex|EX|GX|V|VMAX|V-ASTRO|VSTAR|V ASTRO))$/, '');
+// Carte asiatique : le nom de l'espèce dans la langue l, avec son suffixe (ex, V, VMAX, GX…)
+function nomEspece(c, l) {
+  const n = c.n, nom = n.ja || Object.values(n)[0] || '';
+  // Seulement les vrais suffixes : un nom anglais collé (« Psyduck ») ne doit pas donner « Psykokwak Psyduck »
+  const m = nom.match(/(?:^|[^A-Za-z])([XY]?(?:ex|Ex)|EX|GX|V|VMAX|VSTAR|V-UNION|LEGEND|BREAK|LV\.X|Prime)$/);
+  const sfx = !m ? '' : /^[XY]?(ex|Ex)$/.test(m[1]) ? (m[1].length > 2 ? ' ' + m[1][0] : '') + '-ex' : ' ' + m[1]; // « Dracaufeu X-ex »
+  return nlRegional(c.dex, nom, sfx, l) || speciesName(c.dex, l) + sfx;
+}
 function cardName(c, lang) {
   const n = c.n;
   // Carte asiatique sans nom dans ta langue : nom français de l'espèce + suffixe (ex, V, VMAX, GX…)
   if (!lang && c.set.reg === 'ja' && !n[S.nameLang] && !n.fr && !n.en && c.dex && DB.species[c.dex]) {
-    // Seulement les vrais suffixes : un nom anglais collé (« Psyduck ») ne doit pas donner « Psykokwak Psyduck »
-    const m = (n.ja || Object.values(n)[0] || '').match(/(?:^|[^A-Za-z])([XY]?(?:ex|Ex)|EX|GX|V|VMAX|VSTAR|V-UNION|LEGEND|BREAK|LV\.X|Prime)$/);
-    const sfx = !m ? '' : /^[XY]?(ex|Ex)$/.test(m[1]) ? (m[1].length > 2 ? ' ' + m[1][0] : '') + '-ex' : ' ' + m[1]; // « Dracaufeu X-ex »
-    return (nlRegional(c.dex, n.ja || Object.values(n)[0], sfx) || speciesName(c.dex) + sfx);
+    return nomEspece(c, S.nameLang);
   }
   if (!lang) { const t = nomLocal(c); if (t) return t; }
   const order = [lang || S.nameLang, ...(UI === 'fr' ? ['fr', 'en'] : ['en', 'fr']), 'ja', ...Object.keys(n)];
@@ -689,19 +696,19 @@ function cardName(c, lang) {
 const speciesFr = c => (c.dex && DB.species[c.dex]) || '';
 // Nom de l'espèce dans la langue des noms de cartes (DB.species est en français) : le nom le plus fréquent
 // des cartes de ce n° de Pokédex dans cette langue (« Mudkip » et pas « Gobou » en anglais)
-let SPL = null;
-function speciesName(dex) {
+const SPL = new Map(); // une liste par langue
+function speciesName(dex, l = S.nameLang || 'fr') {
   if (!dex) return '';
-  const l = S.nameLang || 'fr';
   if (l === 'fr' || !PKM) return DB.species[dex] || '';
-  if (!SPL || SPL.l !== l) {
+  if (ESP_FORMES[dex] && NL_LANGS.has(l)) return ESP_FORMES[dex][l === 'de' ? 1 : 0];
+  if (!SPL.has(l)) {
     const cnt = new Map();
-    for (const c of CARDS) { const v = c.dex && c.n && c.n[l]; if (!v) continue; const m = cnt.get(c.dex) || cnt.set(c.dex, new Map()).get(c.dex); const w = espNet(v); m.set(w, (m.get(w) || 0) + 1); }
+    for (const c of CARDS) { const v = c.dex && c.n && c.n[l]; if (!v) continue; const m = cnt.get(c.dex) || cnt.set(c.dex, new Map()).get(c.dex); const w = espNet(v); m.set(w, (m.get(w) || 0) + (NL_FORME_REG.test(c.n.en || '') ? 0.01 : 1)); }
     const best = new Map();
     for (const [d, m] of cnt) { let b = '', n = 0; for (const [v, k] of m) if (k > n || (k === n && v.length < b.length)) { b = v; n = k; } best.set(d, b); }
-    SPL = { l, best };
+    SPL.set(l, best);
   }
-  return SPL.best.get(+dex) || SPL.best.get(String(dex)) || DB.species[dex] || '';
+  return SPL.get(l).get(+dex) || SPL.get(l).get(String(dex)) || DB.species[dex] || '';
 }
 /* Carte sans nom dans ta langue (23/12/2026). Dans l'ordre :
    - nom anglais (promos japonaises « Dragonite » 018/T, fiches Cardmarket) : le nom que les autres cartes du même nom anglais ont
@@ -719,9 +726,9 @@ const NL_NIV = /\s+(?:Niv\.|LV\.)\s*(\d+)$/i;
 const nlNet = t => t.replace(/’/g, "'").replace(NL_NIV, '').trim();
 const nlPlus = (m, k, v) => { const a = m.get(k) || m.set(k, new Map()).get(k); a.set(v, (a.get(v) || 0) + 1); };
 const nlMeilleurs = m => { const r = new Map(); for (const [k, a] of m) { let b = '', n = 0; for (const [v, x] of a) if (x > n) { b = v; n = x; } r.set(k, b); } return r; };
-let NLT = null;
+const NLT = new Map(); // une table par langue
 function nlTable(l) {
-  if (NLT && NLT.l === l && NLT.db === DB && NLT.x === cmExtraN) return NLT;
+  const deja = NLT.get(l); if (deja && deja.db === DB && deja.x === cmExtraN) return deja;
   const exact = new Map(), enDex = new Map(), formes = new Map();
   for (const c of DB.cards) {
     const e = c.n.en, t = c.n[l]; if (!e || !latin(e)) continue;
@@ -733,7 +740,8 @@ function nlTable(l) {
     const e = nlNet(c.n.en), t = nlNet(c.n[l]); if (e === a || !e.includes(a) || !t.includes(b)) continue;
     const f = e.replace(a, '{}'); if (NL_FORME.test(f)) nlPlus(formes, f, t.replace(b, '{}'));
   }
-  return (NLT = { l, db: DB, x: cmExtraN, noms, especes, dexDe: new Map([...especes].map(([d, e]) => [e, d])), formes: nlMeilleurs(formes), vus: new Map(), asie: null });
+  const T = { l, db: DB, x: cmExtraN, noms, especes, dexDe: new Map([...especes].map(([d, e]) => [e, d])), formes: nlMeilleurs(formes), vus: new Map(), asie: null };
+  NLT.set(l, T); return T;
 }
 // Nom anglais → nom dans ta langue (null si rien de sûr)
 function nlDepuisEn(T, nom) {
@@ -758,9 +766,9 @@ function nlDepuisEn(T, nom) {
 }
 // Forme régionale lue dans un nom asiatique (« ガラル ジグザグマ », « 伽勒爾 喵喵 ») : « Zigzaton de Galar », pas « Zigzaton »
 const NL_REGIONS = [[/^(?:アローラ|阿羅拉|阿罗拉|อโลลา)\s*/, 'Alolan'], [/^(?:ガラル|伽勒爾|伽勒尔|กาลาร์)\s*/, 'Galarian'], [/^(?:ヒスイ|洗翠|ฮิซุย)\s*/, 'Hisuian'], [/^(?:パルデア|帕底亞|帕底亚|พัลเดีย)\s*/, 'Paldean']];
-function nlRegional(dex, nom, sfx) {
-  const reg = NL_REGIONS.find(x => x[0].test(nom || '')); if (!reg || !NL_LANGS.has(S.nameLang)) return '';
-  const T = nlTable(S.nameLang), a = T.especes.get(dex); if (!a) return '';
+function nlRegional(dex, nom, sfx, l) {
+  const reg = NL_REGIONS.find(x => x[0].test(nom || '')); if (!reg || !NL_LANGS.has(l)) return '';
+  const T = nlTable(l), a = T.especes.get(dex); if (!a) return '';
   const e = reg[1] + ' ' + a.replace(/^(?:Alolan|Galarian|Hisuian|Paldean) /, ''); if (T.l === 'en') return e + sfx;
   const t = nlDepuisEn(T, e + sfx.replace('-ex', ' ex')); if (t) return t;
   const b = nlDepuisEn(T, e); return b ? b + sfx : '';
@@ -785,7 +793,7 @@ function nlCherche(T, c) {
   const e = c.n.en || c.nEn;
   if (e) { // « (Lv.15) » des fiches Cardmarket gardé
     if (T.l === 'en') return c.n.en ? null : e;
-    const t = nlDepuisEn(T, e), niv = c.x && NL_NIV.exec(e); if (t) return t + (niv ? ' Niv. ' + niv[1] : '');
+    const t = nlDepuisEn(T, e), niv = c.x && NL_NIV.exec(e); if (t) return t + (niv ? (T.l === 'fr' ? ' Niv. ' + niv[1] : ' Lv.' + niv[1]) : '');
     return c.n.en ? null : e;
   }
   const A = nlAsie(T);
@@ -794,16 +802,35 @@ function nlCherche(T, c) {
     const v = c.n[a]; if (!v) continue;
     if (latin(v)) { const t = T.l === 'en' ? (T.dexDe.has(ebSuffixe(v)) ? v : '') : nlDepuisEn(T, v); if (t) return t; } // l'indonésien garde les noms anglais
     const s = ebSuffixe(v), d = A.dex.get(a + ':' + s) || (latin(s) && T.dexDe.get(s)); if (!d) continue;
-    const suf = v.slice(s.length).trim().replace(/^-/, ''), sfx = !suf ? '' : suf === 'ex' ? '-ex' : ' ' + suf, nom = speciesName(d); if (nom) return nlRegional(d, v, sfx) || nom + sfx;
+    const suf = v.slice(s.length).trim().replace(/^-/, ''), sfx = !suf ? '' : suf === 'ex' ? '-ex' : ' ' + suf, nom = speciesName(d, T.l); if (nom) return nlRegional(d, v, sfx, T.l) || nom + sfx;
   }
   return null;
 }
-function nomLocal(c) {
-  const l = S.nameLang;
+function nomLocal(c, l = S.nameLang) {
   if (!PKM || !NL_LANGS.has(l) || c.n[l]) return null;
   const T = nlTable(l); let r = T.vus.get(c);
   if (r === undefined) T.vus.set(c, r = nlCherche(T, c));
   return r;
+}
+// Les autres noms de la carte, pour la retrouver ailleurs : celui écrit dessus (« カイリュー ») et l'anglais (« Dragonite »),
+// sans répéter celui qui est déjà affiché (Jérémie, 24/12/2026)
+function autresNoms(c, montre) {
+  if (!PKM) return [];
+  const e = c.n.en || c.nEn, asie = NL_ASIE.map(a => c.n[a]).filter(v => v && !latin(v));
+  const en = e && latin(e) ? e : nomLocal(c, 'en') || (c.dex && c.set.reg === 'ja' ? nomEspece(c, 'en') : '');
+  let orig = asie[0] || '';
+  // Promo japonaise rangée sous son nom anglais : le nom japonais du Pokémon, si la carte ne porte que lui
+  if (!orig && c.set.reg === 'ja' && c.dex && e && nlTable('en').especes.get(c.dex) === nlNet(e)) orig = nlJaponais(c.dex);
+  const vus = new Set([norm(montre)]);
+  return [orig, en].filter(v => { const k = v && norm(v); return k && !vus.has(k) && vus.add(k); });
+}
+let NLJ = null;
+function nlJaponais(dex) {
+  if (!NLJ || NLJ.db !== DB) {
+    const m = new Map(); for (const c of DB.cards) if (c.dex && c.n.ja && !latin(c.n.ja) && !NL_REGIONS.some(x => x[0].test(c.n.ja))) nlPlus(m, c.dex, ebSuffixe(c.n.ja));
+    NLJ = { db: DB, m: nlMeilleurs(m) };
+  }
+  return NLJ.m.get(dex) || '';
 }
 // Pour chercher la carte chez les vendeurs : son nom imprimé (« Dragonite 018/T »), jamais le nom repris d'une autre carte
 const nomVente = (c, l) => cardName(c, l || (nomLocal(c) ? S.nameLang : undefined));
@@ -1034,6 +1061,8 @@ function ensureHay(ms) {
   const t0 = ms ? performance.now() : 0;
   for (; hayAt < CARDS.length; hayAt++) {
     const c = CARDS[hayAt]; if (c.hay == null) c.hay = cardHay(c);
+    // Nom affiché mais absent de la base (repris d'une autre carte) : on trouve aussi la carte en le tapant
+    if (PKM && !c.hayL) { c.hayL = 1; const t = nomLocal(c), o = c.set.reg === 'ja' && c.n.ja && latin(c.n.ja) ? autresNoms(c, '')[0] : ''; for (const v of [t, o]) if (v) { const q = normN(v); if (!c.hay.includes(q)) c.hay += ' | ' + q; } }
     if (ms && (hayAt & 127) === 127 && performance.now() - t0 > ms) { hayAt++; return false; }
   }
   return true;
@@ -8031,7 +8060,7 @@ function viewCard(key, params) {
   </div>`;
   return `<div class="top top-start">${backBtn()}<h1 class="title">${esc(cardName(c))}</h1><button class="iconbtn" data-act="fshare" data-key="${esc(c.key)}" aria-label="${esc(tr('Partager'))}">${icon('share')}</button></div>
   <div class="fiche"><div class="fiche-a pad"><div class="fiche-img">${cimg(c, { big: true, eager: true, lang: wantLang, force: imgForce })}</div>
-  <div class="fc-meta small"><a href="#/recherche?set=${c.s}">${esc(setName(c.set, nomLang))}</a> · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${c.f & 2 ? ' · ' + tr('existe aussi en 1re édition') : ''}${c.ev ? '<br>' + esc(c.ev) : ''}</div></div>
+  <div class="fc-meta small"><a href="#/recherche?set=${c.s}">${esc(setName(c.set, nomLang))}</a> · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${c.f & 2 ? ' · ' + tr('existe aussi en 1re édition') : ''}${(a => a.length ? `<br><span class="fc-noms">${a.map(n => `<span${latin(n) ? '' : ' lang="' + (c.set.reg === 'ja' && /[\u3040-\u30ff]/.test(n) ? 'ja' : 'und') + '"'}>${esc(n)}</span>`).join(' · ')}</span>` : '')(autresNoms(c, cardName(c)))}${c.ev ? '<br>' + esc(c.ev) : ''}</div></div>
   <div class="fiche-b"><div class="pad fc-top">${fichePrice(c, wantLang)}</div>
   <div class="pad btns" style="margin-top:12px">${owned.length ? `<button class="btn fc-dans" data-act="edit" data-id="${owned[owned.length - 1].id}">${icon('check', 16)} ${tr('Ajoutée')} · ${tr('Modifier')}</button>` : `<button class="btn primary" data-act="addvite" data-key="${esc(c.key)}">${tr('Ajouter à ma collection')}</button>`}<button class="btn wishbtn${w ? ' on' : ''}" data-act="heart" data-key="${esc(c.key)}" aria-pressed="${!!w}">${icon('heart', 18)} ${w ? tr('Dans mes envies') : tr('Envie')}</button></div>
   ${w ? `<div class="pad small" style="margin-top:6px">${F('Dans « {0} »', esc((wish.folders.find(f => f.id === w.folder) || {}).name || ''))}${w.max != null ? ' · max ' + money(w.max) : ''} · <a href="#" data-act="wishsheet" data-key="${esc(c.key)}">${tr('Ranger / prix max')}</a></div>` : ''}
