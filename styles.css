@@ -2063,3 +2063,11 @@ html.premiere #app > .loading .sub { display: none; }
 /* Couleurs du néon à plusieurs : le numéro dit l'ordre des couleurs */
 .mv-multi .mv-dot.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink), 0 0 12px var(--c); }
 .mv-ordre { position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 8px; background: var(--ink); color: var(--surface); font: 600 10px/16px Geist, sans-serif; text-align: center; pointer-events: none; }
+/* Revue du 23/12/2026. Photo originale restée sur d'autres liens : une ligne discrète, comme celle du compte */
+.ctr-sh-l.ctr-sh-origx { min-height: 40px; gap: 8px; }
+.mesa-orig { display: block; padding: 4px 0 0; }
+/* Zone de toucher agrandie (44 px au moins) sans changer le dessin : croix de « Partager », petits liens texte */
+.ctr-share .ch-fermer, .ctr-sh-compte .linkbtn, .ctr-sh-origx .linkbtn, .mc-lien, .vc-remplace, .mesa-orig { position: relative; }
+.ctr-sh-compte .linkbtn::after, .ctr-sh-origx .linkbtn::after, .mc-lien::after, .vc-remplace::after, .mesa-orig::after { content: ''; position: absolute; inset: -13px -6px; }
+.ctr-share .ch-fermer::after { content: ''; position: absolute; inset: -5px; }
+.ctr-sh-lg button { width: 40px; }

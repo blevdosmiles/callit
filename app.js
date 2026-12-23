@@ -2534,7 +2534,10 @@ function ctrNote(raw) {
   const etat = ctrEtat(ias), cond = etat ? etat.code : undefined;
   // Corrigée par le propriétaire : la note de l'appli (sans les corrections) reste donnée à côté, partout
   let corr = null;
-  if (!raw && ias.some(j => j.corr)) { const A = ctrNote(true), R = window.CallItDefauts ? CallItDefauts.resume(fx.map(x => x.img)) : {}; corr = { hi: A.hi, lo: A.lo, cond: A.cond, ...R }; }
+  if (!raw && ias.some(j => j.corr)) { const A = ctrNote(true), R = window.CallItDefauts ? CallItDefauts.resume(fx.map(x => x.img)) : {}; corr = { hi: A.hi, lo: A.lo, cond: A.cond, ...R };
+    // Confirmer n'est pas corriger (revue du 23/12/2026 : « Tout confirmer » suffisait à écrire « Corrigée par le propriétaire »
+    // sur l'image et le lien, pour une note inchangée) : vraie correction = un défaut retiré, ajouté, déplacé, ou une note qui bouge
+    corr.reel = !!(R.retires || R.ajoutes || R.deplaces || A.hi !== hi || A.lo !== lo); }
   return { rows, lo, hi, by, bl: bl && !une, une, cond, etat, zooms, lim: ctrLimite(ias), corr };
 }
 /* Leurs grilles en bref, d'après les pages officielles (relevé du 27/11/2026, à revoir tous les 3 mois avec les tarifs).
@@ -2677,9 +2680,19 @@ const ctrDbDo = (mode, fn) => ctrDb().then(db => new Promise((ok, ko) => { const
 const ctrDbGet = id => ctrDbDo('readonly', st => st.get(id));
 const ctrDbPut = (id, v) => ctrDbDo('readwrite', st => st.put(v, id));
 const ctrDbDel = id => ctrDbDo('readwrite', st => st.delete(id));
+/* L'exemplaire qui reçoit la mesure : celui qu'on a ajouté ou rouvert pendant ce scan, sinon le plus récent de cette carte
+   qui n'a PAS encore de centrage. Un exemplaire déjà mesuré n'est jamais remplacé sans le demander (revue du 23/12/2026 :
+   mesurer le double d'un ami remplaçait le centrage, les photos et l'analyse de sa propre carte). force : « Remplacer ». */
+function ctrExemplaire(c, vide) {
+  if (!c) return null;
+  const moi = CTR.itemId && collection.find(x => x.id === CTR.itemId && x.key === c.key); if (moi) return moi;
+  const tous = [...collection].reverse().filter(x => x.key === c.key);
+  return vide ? tous.find(x => !x.ctr) || null : tous[0] || null;
+}
 function ctrGarde() {
   const c = CTR.key && BYKEY.get(CTR.key); if (!c) return;
-  const it = (CTR.itemId && collection.find(x => x.id === CTR.itemId && x.key === c.key)) || [...collection].reverse().find(x => x.key === c.key); if (!it) return;
+  const it = ctrExemplaire(c, true); if (!it) return;
+  CTR.itemId = it.id;
   const rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return;
   const G = ctrGrades(rr, rv);
   it.ctr = { r: rr ? [rr.lr, rr.tb] : null, v: rv ? [rv.lr, rv.tb] : null, e: rr && rr.ecard ? 1 : 0, psa: G.psa, d: new Date().toISOString().slice(0, 10), traits: it.ctr && it.ctr.traits === false ? false : true };
@@ -2782,21 +2795,25 @@ async function ctrLink(rr, rv, lang) {
   // Coins, bords et surface lus : la note « au mieux » du lien est celle de l'analyse complète, pas celle du seul centrage
   const N = ctrNote(); if (N.by !== 'seul' && N.hi < G.psa) { d.psa = N.hi; d.bgs = 0; d.cgc = 0; d.tag = 0; }
   // Corrigée par le propriétaire : la page du lien le dit, avec la note de l'appli (defauts.js)
-  if (N.corr) d.appli = Math.min(G.psa, N.corr.hi);
+  if (N.corr && N.corr.reel) d.appli = Math.min(G.psa, N.corr.hi);
   if (N.corr && window.CallItDefauts && CallItDefauts.liste) d.corr = CallItDefauts.liste(ctrIaFaces(true));
   d.pub = S.avisPub !== false;
   // Parrainage (30/11/2026) : le code du membre est gardé avec l'analyse sur le serveur, plus dans le lien (?p=…),
   // pour que le lien partagé soit exactement celui écrit sur l'image
   const pc = window.CallItCredits && CallItCredits.code ? CallItCredits.code() : ''; if (pc) d.p = pc;
   const k = JSON.stringify([d.nom, d.info, d.recto, d.verso, d.psa, d.appli, d.corr, d.pub, pc]);
-  if (CTR.link && CTR.link.k === k && CTR.link.exp > Date.now() + 3600e3) return CTR.link;
+  // Un lien par mesure, retrouvé quand on y revient (avis coché, décoché, recoché : pas un lien de plus à chaque fois)
+  const L = CTR.liens = CTR.liens || new Map(), vif = l => l && (l.garde || l.exp > Date.now() + 3600e3);
+  if (vif(L.get(k))) return CTR.link = L.get(k);
+  const o = ctrOrigGardes().find(x => x.k === k && vif(x) && x.code && x.cle && x.url);
+  if (o) { CTR.link = { k, code: o.code, cle: o.cle, url: o.url, exp: o.exp, garde: !!o.garde, sent: '', pub: d.pub, orig: true }; L.set(k, CTR.link); return CTR.link; }
   const jeton = await jetonCompte(); if (jeton) d.jeton = jeton;
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 4000);
   try {
     const r = await fetch(SHARE_API + '/api/analyse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d), signal: ac.signal });
     const j = r.ok ? await r.json() : null;
     if (!j || !j.code) return null;
-    CTR.link = { k, ...j, sent: '', pub: d.pub };
+    CTR.link = { k, ...j, sent: '', pub: d.pub }; L.set(k, CTR.link);
     if (d.pub || j.garde) lienGarder({ code: j.code, cle: j.cle, url: j.url, exp: j.exp, garde: !!j.garde, pub: d.pub, nom: d.nom, carte: d.carte, img: ctrCleImg(CTR.img), faces: ctrLienFaces() });
     if (j.garde) MESA = null; // « Mes analyses » se relira
     return CTR.link;
@@ -2805,12 +2822,13 @@ async function ctrLink(rr, rv, lang) {
 // Photos recto et verso recadrées sur les bords de la carte, pour la carte 3D de la page du lien (une fois par lien)
 function ctrLinkFaces(link) {
   if (!link || link.faces) return; link.faces = true;
+  const rate = () => { link.faces = false; }; // un envoi manqué : la prochaine ouverture de « Partager » renvoie les faces
   ['recto', 'verso'].forEach(k => {
     const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {}; if (!f.img || !f.L || !CTR.okd.has(f.img)) return;
     const i = new Image(); i.onload = () => {
       const L = f.L, nw = i.naturalWidth, nh = i.naturalHeight, x = L[0] / 100 * nw, y = L[4] / 100 * nh, w = (L[3] - L[0]) / 100 * nw, h = (L[7] - L[4]) / 100 * nh;
       const cv = document.createElement('canvas'); cv.width = 630; cv.height = 880; cv.getContext('2d').drawImage(i, x, y, w, h, 0, 0, 630, 880);
-      cv.toBlob(async b => b && await ctrPhotoSure(b) && fetch(`${SHARE_API}/api/analyse/${link.code}/${k}?cle=${encodeURIComponent(link.cle)}`, { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: b }).catch(() => {}), 'image/jpeg', .85);
+      cv.toBlob(async b => { if (b && await ctrPhotoSure(b) && !(await ctrEnvoi(`${SHARE_API}/api/analyse/${link.code}/${k}?cle=${encodeURIComponent(link.cle)}`, b))) rate(); }, 'image/jpeg', .85);
     }; i.src = f.img;
   });
 }
@@ -2821,28 +2839,38 @@ function ctrOriginales() {
   if (!window.CallItRedresse || !CallItRedresse.origine || (window.CallItAnnonce && CallItAnnonce.actif())) return {};
   const o = {}; ['recto', 'verso'].forEach(k => { const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {}, s = f.img && f.L && CTR.okd.has(f.img) && CallItRedresse.origine(f.img); if (s) o[k] = s; }); return o;
 }
-const ctrOrigSur = new Map(); let ctrOrigFile = Promise.resolve(); // liens qui ont reçu les photos ; envois et effacements l'un après l'autre
+/* Les liens qui ont reçu les photos sont gardés sur l'appareil (revue du 23/12/2026) : avant, la liste vivait le temps de la
+   page, et une fois l'appli fermée plus rien ne permettait de retirer la photo d'un lien. Même mesure repartagée plus tard :
+   on reprend le lien qui montre déjà la photo (ctrLink), la case s'ouvre cochée. */
+const ctrOrigSur = new Map(); let ctrOrigFile = Promise.resolve(), ctrOrigLu = false; // envois et effacements l'un après l'autre
+const ctrOrigGardes = () => load('origLiens', []).filter(lienVivant);
+function ctrOrigListe() { if (!ctrOrigLu) { ctrOrigLu = true; ctrOrigGardes().forEach(l => { if (!ctrOrigSur.has(l.code)) ctrOrigSur.set(l.code, l); }); } return ctrOrigSur; }
+const ctrOrigNoter = () => save('origLiens', [...ctrOrigListe().values()].filter(lienVivant).slice(-50).map(l => ({ code: l.code, cle: l.cle, url: l.url, exp: l.exp, garde: !!l.garde, k: l.k || '' })));
 const ctrOrigUrl = (l, q) => `${SHARE_API}/api/analyse/${l.code}/${q}?cle=${encodeURIComponent(l.cle)}`;
 function ctrOrigEnvoyer(link, photos) {
   link.orig = true;
   return ctrOrigFile = ctrOrigFile.then(async () => {
-    if (!link.orig || ctrOrigSur.has(link.code)) return true;
-    ctrOrigSur.set(link.code, link); let ok = true;
+    if (!link.orig || ctrOrigListe().has(link.code)) return true;
+    ctrOrigSur.set(link.code, link); ctrOrigNoter(); let ok = true;
     for (const [k, src] of Object.entries(photos)) {
       const b = await new Promise(fin => { const i = new Image(); i.onerror = () => fin(null); i.onload = () => {
         const r = Math.min(1, 1600 / Math.max(i.naturalWidth, i.naturalHeight)), cv = document.createElement('canvas'); cv.width = Math.round(i.naturalWidth * r); cv.height = Math.round(i.naturalHeight * r);
         cv.getContext('2d').drawImage(i, 0, 0, cv.width, cv.height); cv.toBlob(fin, 'image/jpeg', .82); }; i.src = src; }); // redessinée : ni lieu ni date de la photo
       if (!link.orig) break;
-      ok = !!b && await ctrPhotoSure(b) && await fetch(ctrOrigUrl(link, 'origine-' + k), { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: b }).then(r => r.ok).catch(() => false) && ok;
+      ok = !!b && await ctrPhotoSure(b) && await ctrEnvoi(ctrOrigUrl(link, 'origine-' + k), b) && ok;
     }
     return ok;
   });
 }
-function ctrOrigRetirer() {
-  ctrOrigSur.forEach(l => { l.orig = false; });
+// seul : un code de lien, pour ne retirer la photo que de celui-là (« Mes analyses ») ; sans rien, de tous les liens
+function ctrOrigRetirer(seul) {
+  const vise = l => !seul || l.code === seul;
+  ctrOrigListe().forEach(l => { if (vise(l)) l.orig = false; });
+  (CTR.liens || new Map()).forEach(l => { if (vise(l)) l.orig = false; });
   return ctrOrigFile = ctrOrigFile.then(async () => {
     let ok = true;
-    for (const l of [...ctrOrigSur.values()]) { if (await fetch(ctrOrigUrl(l, 'origine'), { method: 'DELETE' }).then(r => r.ok || r.status === 404).catch(() => false)) ctrOrigSur.delete(l.code); else ok = false; }
+    for (const l of [...ctrOrigSur.values()].filter(vise)) { if (await fetch(ctrOrigUrl(l, 'origine'), { method: 'DELETE' }).then(r => r.ok || r.status === 404).catch(() => false)) ctrOrigSur.delete(l.code); else { ok = false; l.orig = true; } }
+    ctrOrigNoter();
     return ok;
   });
 }
@@ -2936,16 +2964,30 @@ function ctrAvisVisiteurs(l = lienPour()) {
 // pour que la page du lien montre l'image dans la langue de chaque visiteur.
 // Photo douteuse (tri d'image sur l'appareil) : jamais envoyée sur le lien public. Tri indisponible : on laisse faire,
 // le signalement des visiteurs masque l'image (cloudflare/analyse.js).
+/* Un envoi vers le lien. Le serveur refuse au-delà d'un certain nombre par minute (429) : on attend puis on renvoie, deux fois
+   au plus (revue du 23/12/2026 : un refus laissait la page du lien sans carte à retourner ou sans image dans une langue,
+   sans rien dire et sans nouvel essai). vif() faux : le lien a été laissé, on n'insiste pas. */
+async function ctrEnvoi(url, corps, vif) {
+  for (let n = 0; n < 3; n++) {
+    if (vif && !vif()) return false;
+    const r = await fetch(url, { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: corps }).catch(() => null);
+    if (r && r.ok) return true;
+    if (!r || r.status !== 429 || n === 2) return false;
+    await new Promise(f => setTimeout(f, 22000));
+  }
+  return false;
+}
 const ctrPhotoSure = async b => { try { const r = window.CallItControle && await CallItControle.verifier([{ b, r: 'libre' }], { libre: true }); return !(r && r.raison === 'image'); } catch (e) { return true; } };
 function ctrLinkImage(link, blob, lang, rr, rv) {
   if (!link) return;
-  const put = async (b, l, main) => !(await ctrPhotoSure(b)) ? false : fetch(`${SHARE_API}/api/analyse/${link.code}/image?cle=${encodeURIComponent(link.cle)}&lang=${l}${main ? '' : '&main=0'}`, { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: b }).then(r => r.ok).catch(() => false);
+  // Lien laissé (avis décoché : un autre lien le remplace) : ses images des autres langues ne partent plus
+  const put = async (b, l, main) => !(await ctrPhotoSure(b)) ? false : ctrEnvoi(`${SHARE_API}/api/analyse/${link.code}/image?cle=${encodeURIComponent(link.cle)}&lang=${l}${main ? '' : '&main=0'}`, b, () => main || !link.laisse);
   if (link.sent !== lang) { link.sent = lang; put(blob, lang, true).then(ok => { if (!ok) link.sent = ''; else (link.langs = link.langs || new Set()).add(lang); }); }
   if (link.tous) return; link.tous = true;
   const img0 = CTR.img;
   (async () => {
     for (const l of SHARE_LANGS) {
-      if (CTR.img !== img0) { link.tous = false; return; } // la carte a changé entre-temps : on s'arrête
+      if (CTR.img !== img0 || link.laisse) { link.tous = false; return; } // la carte a changé entre-temps, ou le lien a été laissé : on s'arrête
       if (l === lang || (link.langs && link.langs.has(l))) continue;
       const b = await ctrShareImage(l, rr, rv, link).catch(() => null);
       if (b && await put(b, l, false)) (link.langs = link.langs || new Set()).add(l);
@@ -2975,6 +3017,7 @@ function ctrShare() {
       <div class="ctr-sh-l"><span class="ctr-sh-t"><b data-noi18n data-sh="url"></b><span class="small" data-sh="duree"></span></span><button class="btn small" type="button" data-sl="copier">${F('Copier')}</button></div>
       <label class="ctr-sh-l ctr-sh-avis">${mini ? `<span class="ctr-sh-mini" aria-hidden="true"><img src="${mini}" alt=""><i></i><i></i></span>` : ''}<span class="ctr-sh-t"><b>${F('Demander l’avis des visiteurs')}</b><span class="small">${F('Ils pointent les défauts et votent.')}</span></span><input type="checkbox" class="sw" data-sl="pub"${S.avisPub !== false ? ' checked' : ''}></label>
       ${Object.keys(origs).length ? `<label class="ctr-sh-l ctr-sh-orig"><span class="ctr-sh-t"><b>${F('Montrer la photo originale')}</b><span class="small">${F('Avec tout ce qu’il y a autour de la carte.')}</span></span><input type="checkbox" class="sw" data-sl="orig"></label>` : ''}
+      <div class="ctr-sh-l ctr-sh-origx" hidden><span class="small" data-sh="origx"></span><button class="linkbtn small" type="button" data-sl="origx">${F('Retirer')}</button></div>
       <div class="ctr-sh-l ctr-sh-compte"><button class="linkbtn small" type="button" data-sl="compte">${F('Créer un compte pour suivre les avis')}</button></div>
       ${window.CallItSalles ? `<button class="ctr-sh-l ctr-sh-gr" type="button" data-sl="salles"><b>${tr('Soumettre aux Graders')}</b><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>` : ''}
     </div>
@@ -2998,6 +3041,9 @@ function ctrShare() {
     el('.ctr-sh-avis').hidden = !link && !attente;
     if (el('.ctr-sh-orig')) el('.ctr-sh-orig').hidden = !link && !attente;
     el('.ctr-sh-compte').hidden = !!me || S.avisPub === false || (!link && !attente);
+    // Photo originale restée sur d'autres liens (un partage d'avant, l'appli fermée entre-temps) : on le dit, et on peut la retirer
+    const ox = [...ctrOrigListe().values()].filter(l => lienVivant(l) && l.orig !== false && (!link || l.code !== link.code)).length;
+    el('.ctr-sh-origx').hidden = !ox; el('[data-sh="origx"]').textContent = ox > 1 ? F('Ta photo originale est aussi sur {0} autres liens.', ox) : F('Ta photo originale est aussi sur un autre lien.');
   };
   // Photo originale : la case part toujours décochée, sauf si ce lien montre déjà la photo
   let origTouche = false;
@@ -3010,7 +3056,7 @@ function ctrShare() {
     if (!link) { pretes.clear(); maj(true); } else maj(false, true);
     if (!me && hadSession()) await supa().catch(() => null);
     if (t !== tok || !d.open) return;
-    if (!link) { const l = await ctrLink(rr, rv, langue); if (t !== tok || !d.open) return; link = l; maj(true); origMaj(); }
+    if (!link) { const l = await ctrLink(rr, rv, langue); if (t !== tok || !d.open) return; link = l; if (l) l.laisse = false; maj(true); origMaj(); }
     const bl = pretes.get(langue) || await ctrShareImage(langue, rr, rv, link).catch(() => null);
     if (t !== tok || !d.open) return;
     if (!bl) { maj(false); toast(tr('Image illisible ou trop lourde')); return; }
@@ -3023,8 +3069,11 @@ function ctrShare() {
     const b = e.target.closest('[data-sl]'); if (!b) return;
     // « Salles » (social.js) : la publication avec recto, verso et note, et la question « À grader ? »
     if (b.dataset.sl === 'compte') { save('retourConnexion', location.hash); d.close(); location.hash = '#/reglages?compte=creer'; return; }
-    if (b.dataset.sl === 'pub') { S.avisPub = b.checked; saveS(); link = null; make(); return; }
-    if (b.dataset.sl === 'orig') { origTouche = true; if (b.checked) origMaj(); else ctrOrigRetirer().then(ok => { if (!ok) { b.checked = true; origRate(); } }); return; }
+    if (b.dataset.sl === 'pub') { S.avisPub = b.checked; saveS(); if (link) link.laisse = true; link = null; make(); return; }
+    if (b.dataset.sl === 'orig') { origTouche = true; if (b.checked) origMaj(); else ctrOrigRetirer(link && link.code).then(ok => { if (!ok) { b.checked = true; origRate(); } }); return; }
+    if (b.dataset.sl === 'origx') { b.disabled = true; const moi = link && link.code, autres = [...ctrOrigListe().values()].filter(l => l.code !== moi).map(l => l.code); let ok = true;
+      for (const c of autres) ok = await ctrOrigRetirer(c) && ok;
+      b.disabled = false; if (d.isConnected) maj(!link && !blob); toast(F(ok ? 'Photo originale retirée' : 'Envoi impossible, réessaie.')); return; }
     if (b.dataset.sl === 'salles') { d.close(); window.CallItSalles.depuisAnalyse(); return; }
     // Le lien seul (beaucoup d'applis gardent l'image et jettent le texte quand on partage les deux) : menu de partage, sinon copié
     // Le même lien que sur l'image : le code d'invitation du membre est rangé avec l'analyse (ctrLink), plus dans l'adresse
@@ -3238,7 +3287,7 @@ async function ctrShareImage(lang, rr, rv, link) {
   // Mention du bas
   g.textAlign = 'center'; g.fillStyle = muted; g.font = `500 19px ${sans}`;
   // Corrigée par le propriétaire (defauts.js) : toujours dit, avec la note de l'appli (règle : jamais une correction présentée comme le résultat de l'appli)
-  const NC = ctrNote().corr;
+  const NC0 = ctrNote().corr, NC = NC0 && NC0.reel ? NC0 : null;
   const fine = [CTR.type === 'full' && rr ? T('Carte sans bordure : simple indication.') : '', !rv ? T('Verso pas mesuré.') : !rr ? T('Recto pas mesuré.') : '', T('Avis sur photo, à 1 ou 2 points près.'), ias.length ? T('Pré-analyse approximative générée par IA.') : ''].filter(Boolean).join(' ');
   const yf = Math.min(H - 30, by2 + bh + (NC ? 72 : 44));
   if (NC) { g.font = `600 20px ${sans}`; g.fillStyle = amber; g.fillText(fit('✎ ' + T('Corrigée par le propriétaire, note de l’appli : {0}', NC.lo < NC.hi ? `${NC.hi} (${T('plutôt {0} à {1}', NC.lo, NC.hi)})` : NC.hi), W - 2 * P), W / 2, yf - 30); g.font = `500 19px ${sans}`; g.fillStyle = muted; }
@@ -8432,11 +8481,12 @@ function viewMesAnalyses() {
   const loc = load('liensAvis', []).filter(lienVivant);
   if (me) mesaCharger();
   const L = me ? (MESA ? MESA.analyses : null) : loc.map(x => ({ code: x.code, url: x.url, nom: x.nom, cree: x.exp - 7 * 864e5, exp: x.exp, pub: x.pub !== false, avis: null }));
-  const vus = avisVus();
+  const vus = avisVus(), origs = new Set([...ctrOrigListe().values()].filter(l => l.orig !== false).map(l => l.code));
   const date = t => new Date(t).toLocaleDateString(UI, { day: 'numeric', month: 'short' });
   const row = x => { const nv = x.avis != null ? Math.max(0, x.avis - (vus[x.code] || 0)) : 0;
     return `<div class="mesa-it"><a class="mesa-img" href="${esc(x.url)}" target="_blank" rel="noopener" aria-label="${F('Ouvrir')}" style="background-image:url('${SHARE_API}/a/${x.code}-recto.jpg'),url('${SHARE_API}/a/${x.code}.jpg')"></a>
     <div class="mesa-tx"><b>${esc(x.nom || F('Analyse'))}</b><div class="small">${[date(x.cree), x.psa != null ? F('{0} au mieux', x.psa) : '', !me && x.exp ? F('jusqu’au {0}', date(x.exp)) : ''].filter(Boolean).join(' · ')}</div>
+    ${origs.has(x.code) ? `<button type="button" class="linkbtn small mesa-orig" data-act="mesorig" data-c="${x.code}">${F('Retirer la photo originale')}</button>` : ''}
     ${x.pub ? `<button type="button" class="mesa-av" data-act="mesav" data-c="${x.code}">${x.avis == null ? F('Avis des visiteurs') : x.avis ? (x.avis > 1 ? F('{0} avis', x.avis) : F('1 avis')) : F('Pas encore d’avis')}${nv ? ` <span class="ctr-avn on">${F('{0} nouveaux', nv)}</span>` : ''}</button>` : ''}</div>
     <div class="mesa-bt"><a class="btn small" href="${esc(x.url)}" target="_blank" rel="noopener">${F('Ouvrir')}</a>${me ? `<button type="button" class="linkbtn small" data-act="mesdel" data-c="${x.code}">${F('Effacer')}</button>` : ''}</div></div>`; };
   const head = `<div class="top">${backBtn()}<h1 class="title">${F('Mes analyses')}</h1></div>`;
@@ -8611,13 +8661,15 @@ document.addEventListener('click', e => {
     const c = el.dataset.c, x = ((MESA && MESA.analyses) || []).find(y => y.code === c), o = load('liensAvis', []).find(y => y.code === c);
     ctrAvisVisiteurs({ ...(x || {}), ...(o || {}), code: c, url: (o || x || {}).url || 'https://callitcards.com/' + c, garde: !!x || !!(o && o.garde), carte: (x && x.carte) || (o && o.carte) || '' });
   }
+  else if (a === 'mesorig') { el.disabled = true; ctrOrigRetirer(el.dataset.c).then(ok => { toast(F(ok ? 'Photo originale retirée' : 'Envoi impossible, réessaie.')); render(); }); }
   else if (a === 'mesdel') {
     const c = el.dataset.c;
     ask(F('Effacer cette analyse ? Le lien, les photos et les avis des visiteurs disparaissent pour tout le monde.'), F('Effacer'), async () => {
       const j = await jetonCompte(); const r = j ? await fetch(SHARE_API + '/api/compte/analyses/' + c, { method: 'DELETE', headers: { authorization: 'Bearer ' + j } }).catch(() => null) : null;
       if (!r || !r.ok) { toast(F('Envoi impossible, réessaie.')); return; }
       save('liensAvis', load('liensAvis', []).filter(y => y.code !== c)); if (MESA) MESA.analyses = MESA.analyses.filter(y => y.code !== c);
-      if (CTR.link && CTR.link.code === c) CTR.link = null; toast(F('Analyse effacée')); render();
+      if (CTR.link && CTR.link.code === c) CTR.link = null; (CTR.liens || new Map()).forEach((l, k) => { if (l.code === c) CTR.liens.delete(k); });
+      if (ctrOrigListe().delete(c)) ctrOrigNoter(); toast(F('Analyse effacée')); render();
     });
   }
   else if (a === 'artsort') { artSort = el.dataset.v; render(); }
