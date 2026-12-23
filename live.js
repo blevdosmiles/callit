@@ -1330,16 +1330,18 @@ ${IA_WRITE}`;
   }
   /* Les photos d'une annonce, triées en une seule demande (23/12/2026, Jérémie : « faut qu'on reconnaisse si c'est le front, le back
      et des angles, pour la surface, etc. ») : une planche numérotée, et pour chaque photo la face, ce qu'elle montre et sa lumière. */
+  // « montre » d'abord : sans décrire la case avant de la classer, la moitié des photos sortait « autre » (2 annonces sur 4, 23/12/2026)
   const PHOTOS_OU = ['', 'hg', 'hd', 'bg', 'bd', 'bord', 'surface'];
-  const PHOTOS_SCHEMA = obj({ photos: { type: 'array', items: obj({ n: N_, vue: { type: 'string', enum: ['entiere', 'gros_plan', 'autre'] }, face: { type: 'string', enum: ['recto', 'verso', 'inconnue'] }, ou: { type: 'string', enum: PHOTOS_OU }, droite: B_, lumiere_cote: B_ }) } });
-  const PHOTOS_PROMPT = n => `Cette planche réunit les ${n} photos d'une annonce qui vend une carte à collectionner. Chaque photo porte son numéro au-dessus. Dis ce que montre chacune : exactement ${n} objets, un par photo, dans l'ordre, sans en sauter :
-- "vue" : "entiere" si on voit toute la carte vendue (ses 4 coins), "gros_plan" si on en voit seulement une partie de près, "autre" si ce n'est pas cette carte (autre carte, lot de plusieurs cartes, colis, texte, logo).
+  const PHOTOS_SCHEMA = obj({ photos: { type: 'array', items: obj({ n: N_, montre: { type: 'string' }, vue: { type: 'string', enum: ['entiere', 'gros_plan', 'autre'] }, face: { type: 'string', enum: ['recto', 'verso', 'inconnue'] }, ou: { type: 'string', enum: PHOTOS_OU }, droite: B_, lumiere_cote: B_ }) } });
+  const PHOTOS_PROMPT = n => `Cette planche réunit les ${n} photos d'une annonce qui vend une carte à collectionner. Chaque photo porte son numéro au-dessus. Regarde chaque case et dis ce qu'elle montre : exactement ${n} objets, un par photo, dans l'ordre, sans en sauter. Presque toutes montrent la même carte, en entier ou de près.
+- "montre" : ce que tu vois dans cette case, en 3 à 8 mots (ex. « carte entière de face », « coin haut droit du dos »).
+- "vue" : "entiere" si on voit toute la carte vendue (ses 4 coins), "gros_plan" si on n'en voit qu'une partie (un ou deux coins, un bord, l'illustration), "autre" seulement si cette carte n'y est pas du tout (autre carte, lot de plusieurs cartes, colis, texte, logo).
 - "face" : "recto" (le côté illustré, avec le nom et le texte) ou "verso" (le dos, identique sur toutes les cartes du jeu). Si un gros plan ne permet pas de le savoir : "inconnue".
 - "ou" : pour un gros plan seulement, la partie montrée, la carte étant remise à l'endroit : "hg" (coin haut gauche), "hd" (coin haut droit), "bg" (coin bas gauche), "bd" (coin bas droit), "bord", ou "surface" (illustration, holo, texte). Sinon "".
 - "droite" : true si la carte est à l'endroit (haut de la carte en haut), false si elle est couchée ou à l'envers. Une carte juste un peu penchée est à l'endroit.
 - "lumiere_cote" : true seulement si une lumière rasante ou un reflet fait clairement ressortir le relief ou l'holo de la surface.
 Réponds uniquement avec un objet JSON, sans texte autour :
-{"photos": [{"n": 1, "vue": "entiere", "face": "recto", "ou": "", "droite": true, "lumiere_cote": false}]}`;
+{"photos": [{"n": 1, "montre": "carte entière de face", "vue": "entiere", "face": "recto", "ou": "", "droite": true, "lumiere_cote": false}]}`;
   async function photosTri(urls) {
     const ims = await Promise.all(urls.map(u => loadImg(u).catch(() => null))), C = 380, B = 34, col = Math.min(4, urls.length), cv = document.createElement('canvas');
     cv.width = col * C; cv.height = Math.ceil(urls.length / col) * (C + B); const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.imageSmoothingQuality = 'high';
