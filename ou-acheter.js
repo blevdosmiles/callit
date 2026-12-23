@@ -4,9 +4,10 @@
      quand eBay la donne. Le nom du produit ne suffit pas : boîtes en plastique, displays de 18, cartons de 6, autre extension
      sortent dans la même recherche. Chaque titre est donc relu ici, et une annonce douteuse n'est pas montrée.
    - Cardmarket : son guide de prix public (prix le plus bas, sinon prix moyen), sans livraison.
-   - Amazon : un lien, sans prix (Amazon ne nous le donne pas).
-   Règles de Jérémie : tout le monde est montré, payé ou non ; l'ordre ne dépend jamais d'une commission ; un lien partenaire est
-   signalé. Aucun prix inventé : sans prix, c'est écrit.
+   - En dessous, une ligne discrète : la recherche Amazon et Google du même produit. Jérémie, 23/12/2026 : « On met juste les
+     boutiques qui partagent leur prix » ; celles qui ne le donnent pas ne sont donc pas dans le comparatif.
+   Règles de Jérémie : l'ordre ne dépend jamais d'une commission ; un lien partenaire est signalé ; les vendeurs eBay mis en avant
+   ont 98 % d'avis positifs et 50 avis au moins (26/11/2026). Aucun prix inventé : sans prix, c'est écrit.
    Le haut du fichier (lecture des titres) marche sans l'appli : outils/essai_ou_acheter.mjs le vérifie sur de vrais titres. */
 (function (G) {
   'use strict';
@@ -29,9 +30,9 @@
     // Pochettes de l'ETB vendues seules ; carte tirée d'un booster
     /(?<!\d )\b(sleeves|kartenhullen|hullen)\b|\b(sorti[es]? (?:de |du |d )?(?:booster|display|etb|coffret)|pack fresh|fresh pull\w*|frisch (?:aus|gezogen)|booster frisch|pulled|sbustat[ao])\b/,
     // Déjà ouvert, regroupements au hasard, faux
-    /\b(ouvert|opened|geoffnet|aperto|abierto|unsealed|non scelle|mystery|mystere|surprise pack|random|aleatoire|zufall\w*|casuale|repack\w*|custom|proxy|orica|fan ?made|replica|fake|handmade|fait main|sticker only|magnet|porte cle|keychain|schlusselanhanger|figurine seule|break|live|ouverture|opening)\b/,
+    /\b(ouvert|opened|geoffnet|aperto|abierto|unsealed|non scelle|mystery|mystere|surprise pack|random|aleatoire|zufall\w*|casuale|repack\w*|custom|proxy|orica|fan ?made|replica|fake|handmade|fait main|sticker only|magnet|porte cle|keychain|schlusselanhanger|figurine seule|break|live|ouverture|opening|apertura|sbustament\w*|rip (?:n |and |e )?ship)\b/,
     // Boîte abîmée, ou réserve écrite dans le titre
-    /\b(abime\w*|enfonce\w*|dechir\w*|trou|defaut|defect\w*|defekt\w*|damaged|dented|bent|wrinkled|crease\w*|hole|torn|tear|ripped|beschadigt|beschadigung|riss|danneggiat\w*|danad[ao]|lire|read|lesen|leggere)\b/,
+    /\b(abime\w*|enfonce\w*|dechir\w*|ecrase\w*|accroc|trou|defaut|defect\w*|defekt\w*|damaged?|dented|bent|wrinkled|crease\w*|hole|torn|tears?|ripped|imperf\w*|cornee?s?|pliee?s?|rayee?s?|rayures?|beschadigt|beschadigung|schaden|riss|dellen|eingedruckt|druckstelle\w*|mangel|b ware|danneggiat\w*|difett\w*|rovinat\w*|ammaccat\w*|strapp\w*|dano|danad[ao]|abollad\w*|rasgad\w*|desgarr\w*|lire|read|lesen|leggere)\b/,
     // Un autre jeu de cartes
     /\b(magic|mtg|yu ?gi ?oh|one piece|lorcana|harry potter|digimon|dragon ball|naruto|topps|panini|star wars|flesh and blood|metazoo|weiss schwarz|vanguard|riftbound|gundam)\b/,
     // À venir chercher sur place ; booster pesé pour deviner ce qu'il y a dedans
@@ -41,8 +42,10 @@
   ];
   // Une carte promo vendue seule ; seul un blister l'écrit pour dire ce qu'il contient
   const PROMO = /\b(promos?|promokarten?)\b/;
+  // Booster de 3 cartes, vendu sous le nom de l'extension : pas le booster de 10
+  const TROIS = /\b(pack loisirs?|fun ?packs?|echantillon|3 (?:cartes?|cards?|karten|carte|cartas))\b/;
   // Plusieurs exemplaires vendus ensemble
-  const LOT = /\b(lots?|lote|lotto|konvolut|sammlung|bundle of|set of|paket|case|carton|karton|cartone|caisse|sealed case|master case)\b|\b(x ?(?:[2-9]|[1-9]\d)|(?:[2-9]|[1-9]\d) ?x)\b|(?<!\d )\b[2-9] (?:displays?|etbs?|coffrets?|boxe?s?|top trainer|elite trainer|bundles?|upcs?|tins?)\b/;
+  const LOT = /\b(lots?|lote|lotto|konvolut|sammlung|bundle of|set of|paket|case|carton|karton|cartone|caisse|sealed case|master case)\b|\b(x ?(?:[2-9]|[1-9]\d) ?x?|(?:[2-9]|[1-9]\d) ?x)\b|(?<!\d )\b[2-9] (?:displays?|etbs?|coffrets?|boxe?s?|top trainer|elite trainer|bundles?|upcs?|tins?)\b/;
   const LANGUES = [
     ['ja', /\b(japonais\w*|japanese|japanisch\w*|giapponese|japones\w*|jap|jpn|jp|japan|japon)\b/], ['ko', /\b(coreen\w*|korean\w*|koreanisch\w*|corean\w*|kor|kr|korea)\b/],
     ['zh', /\b(chinois\w*|chinese\w*|chinesisch\w*|cinese|chino|chn|cn|chs|cht|simplified|traditional|simplifie|taiwan\w*|hong kong)\b/], ['id', /\b(indonesi\w*|thai\w*|malais\w*|filipin\w*)\b/],
@@ -80,7 +83,7 @@
   const T_BUNDLE = /\b(bundles?|bundel|6 (?:boosters?|er booster|packs?|buste|bustine|sobres)|booster bundle|faisceau)\b/;
   const T_UPC = /\b(ultra premium|upc|super premium|spc)\b/;
   const T_BOOSTER = /\b(boosters?|bustin[ae]|buste|sobres?|booster ?packs?|pack (?:de )?booster|pacchett[oi])\b/;
-  const T_BLISTER = /\b(blisters?|sleeved|sous blister|checklane|tripack|3 ?pack|tri pack|duo ?pack|hanger)\b/;
+  const T_BLISTER = /\b(blisters?|sleeved|sous blister|checklane|manicott[oi]|manica|tripack|3 ?pack|tri pack|duo ?pack|hanger)\b/;
   const T_TIN = /\b(tins?|pokebox\w*|pokeball tin|boite metal\w*|tin box|lata|latas|blechdose|dose|scatola (?:da collezione )?(?:in )?metallo|mini ?tins?|minibox)\b/;
   const T_COFFRET = /\b(coffrets?|boites?|box|collections?|kollektion\w*|collezion\w*|coleccion\w*|caja|set|premium|figurine?s?|figuren?|classeur|binder|poster|raccoglitore|album|sammelalbum|carpeta|pins?)\b/;
   const T_BB = /\b(build (?:and )?battle|build|avant premiere|prerelease|pre release|preliminaire|kampf box|kit (?:d )?avant)\b/;
@@ -119,6 +122,16 @@
 
   // Extensions qui donnent aussi leur nom à toute la série (« Écarlate et Violet : Flammes Obsidiennes ») : ce nom seul ne dit rien
   const SERIES = new Set(['sv01', 'swsh1', 'sm1', 'xy1', 'bw1', 'me01', 'dp1', 'pl1', 'hgss1', 'ex1']);
+  // Tout ce qu'un vendeur écrit d'autre sur ces boîtes-là (mots simplifiés par plat())
+  const COURANT = new RegExp('^(?:' + [
+    '\\d+(?:er|x|e|eme)?|.{1,2}|(?:sv|me|swsh|sm|xy|bw)0?1(?:de|en|fr|it|es)?|svi|ssh|meg|sum|mega',
+    'pokemon|tcg|jcc|gcc|nintendo|company|international|trading|game|jeu|spiel|gioco|juego|coleccionable|card|cart[ae]|karten?|sammelkarten(?:spiel)?|collectionner',
+    'booster(?:pack|box)?|pack(?:ung|et)?|paquete?|pacchett[oi]|bustin[ae]|bust[ae]|sobre|pochette|umschlage|display|box|boite|scatola|caja|confezion[ei]|etb|ttb|elite|trainer|top|dresseur|coffret|set|allenatore|fuoriclasse|entrenador|bundle|lot',
+    'neu[fv]?e?|new|nuov[oaie]|nuev[oa]|brand|brandneu\\w*|nagelneu\\w*|ovp|original\\w*|scellee?|sealed|sigillat[oaie]|precintad[oa]|sellad[oa]|versiegelt|eingeschweisst|ungeoffnet|unopened|cellophane|shrink|usine|factory|fabbrica|fabrica|fabrik|etat|zustand',
+    'officielle?|official|offiziell|ufficiale|oficial|authenti\\w*|francai\\w*|french|fra|version|langue|deutsche?|german|ger|englische?|english|anglai\\w*|eng|inglese|ingle|italian[oa]?|italien\\w*|ita|espanola?|spanish|spanisch|esp|allemande?|sprache|lingua',
+    'base|basi|serie|extension|espansione|edition|edizione|rouge|red|rosso|purple|violet|viola|illu|illustration|artwork|art|vintage|rare|selten|noel|ref|singol[oa]|stuck|pezz[oi]|piece|unite|avec|mit|con|with|pour|per|fur|for|sou|jamai',
+    'livraison|envoi|envio|rapide|veloce|gratuite?|grati|suivie?|versand|kostenlo\\w*|schnell\\w*|spedizione|shipping|ship|tracked|free|fast|stock|dispo|disponib\\w*|lager|lieferbar|sofort|subito|immediat\\w*',
+  ].join('|') + ')$');
   // Noms que les vendeurs emploient en plus des noms officiels
   const SURNOMS = {
     '30th': ['30th anniversary', '30th', '30 ans', '30e anniversaire', '30eme anniversaire', '30 eme', '30 anniversaire', '30 jahre', '30 anni', '30 anniversario', '30th anniversario', '30 anos', '30 aniversario', '30 celebration', '30c'],
@@ -268,7 +281,9 @@
       if (!vu && !(code && codes.includes(code) && !/^sv10\.5/.test(E.st.id)) && !(E.type === 'deck' && E.setId === 'base1')) return null;
       for (const nom of base.series) reste = reste.split(nom).join('  '); // « Mega Evolution » écrit devant le nom de l'extension
       if (E.autres && E.autres.test(reste)) return null;
-      if (E.serie && !codes.includes(code) && / (promo|coffret premium) /.test(t)) return null;
+      // « Méga-Évolution » est le nom de l'extension et de toute la série : sans le code (ME01), un mot inconnu est presque toujours
+      // le nom d'une autre extension, mal écrit, mal traduit ou pas encore sortie (« Méga-Évolution Flammes Fantastiques »)
+      if (E.serie && !codes.includes(code) && reste.split(' ').some(m => m && (m === '151' || !COURANT.test(m)) && !E.pk.some(noms => noms.some(k => k.includes(' ' + m + ' '))))) return null;
     }
     // Type de boîte
     const etb = T_ETB.test(t2), dis = T_DISPLAY.test(t2), demi = T_DEMI.test(t2), bun = T_BUNDLE.test(t2), upc = T_UPC.test(t2), bli = T_BLISTER.test(t2), tin = T_TIN.test(t2), bb = T_BB.test(t2), deck = T_DECK.test(t2);
@@ -281,7 +296,7 @@
     else if (E.type === 'demi') { if (!demi || etb || bun || upc || bli || tin || bb) return null; }
     else if (E.type === 'bundle') { if (!bun || etb || upc || bli || tin || bb || deck || /\b36\b/.test(t2) || demi) return null; if (dis && !/\b(boite|box)\b/.test(t2)) return null; }
     else if (E.type === 'upc') { if (!upc) return null; }
-    else if (E.type === 'booster') { if (!T_BOOSTER.test(t2) || etb || dis || demi || bun || upc || bli || tin || bb || deck || /\b(box|boite|coffret|collection|kollektion|collezione|coleccion|carte|card|karte|carta|holo|artset|art set|set (?:de |of )?4|por\w*folio|classeur|binder|album|poster|kit|figur\w*|pins?|portachiavi)\b/.test(t2)) return null; }
+    else if (E.type === 'booster') { if (!T_BOOSTER.test(t2) || TROIS.test(brut(titre).replace(/[^a-z0-9]+/g, ' ')) || etb || dis || demi || bun || upc || bli || tin || bb || deck || /\b(box|boite|coffret|collection|kollektion|collezione|coleccion|carte|card|karte|carta|holo|artset|art set|set (?:de |of )?4|por\w*folio|classeur|binder|album|poster|kit|figur\w*|pins?|portachiavi)\b/.test(t2)) return null; }
     else if (E.type === 'blister') { if (!bli || etb || dis || bun || upc || tin || bb) return null; }
     else if (E.type === 'minitin') { if (!/\bmini\b/.test(t2) || !tin || etb || dis && !E.carton || upc || bb) return null; }
     else if (E.type === 'tin') { if (!tin || /\bmini\b/.test(t2) || etb || dis || upc || bb) return null; }
@@ -343,7 +358,21 @@
     return q.slice(0, 100);
   }
 
-  G.CallItTitres = { plat, compter, especes, preparer, extensionDe, exigences, lire, plausible, bornes, requete, langueTitre };
+  /* Les annonces à montrer, de vendeurs différents. D'abord les vendeurs bien notés (98 % d'avis positifs, 50 avis), puis 95 % et
+     10 avis, puis les autres. À confiance égale, celles dont eBay donne la livraison vers mon pays, puis la moins chère.
+     Une place est gardée pour la moins chère dans ma langue ; deux lignes dans la même langue étrangère n'apprennent rien. */
+  const confiance = av => (av && av.n >= 50 && av.pc >= 98 ? 1 : av && av.n >= 10 && av.pc >= 95 ? 2 : 3);
+  // Mal noté, ou presque inconnu et trop beau pour être vrai
+  const louche = (av, prix, cote) => (av && av.n >= 4 && av.pc < 95) || (!(av && av.n >= 10) && prix < cote * .7);
+  function choisir(l, places, langue) {
+    const rang = o => confiance(o.av) * 2 - (o.livre ? 1 : 0), tri = [...l].sort((a, b) => rang(a) - rang(b) || a.prix - b.prix), pris = [];
+    const prendre = o => { if (o && pris.length < places && !pris.some(y => y === o || y.v && y.v === o.v)) pris.push(o); };
+    prendre(tri[0]); prendre(tri.find(o => o.langue === langue && confiance(o.av) < 3));
+    for (const o of tri) if (confiance(o.av) === 1 && (o.langue === langue || !pris.some(y => y.langue === o.langue))) prendre(o);
+    tri.forEach(prendre); return pris;
+  }
+
+  G.CallItTitres = { plat, compter, especes, preparer, extensionDe, exigences, lire, plausible, bornes, requete, langueTitre, confiance, louche, choisir };
   if (typeof render !== 'function') return;
 
   /* ---------- 4. Dans l'appli : les prix côte à côte ---------- */
@@ -360,9 +389,9 @@
     await souffler();
     return (BASE = preparer(DB.sets.filter(s => s.reg === 'en'), especes(par)));
   })());
-  const setDe = id => (id && DB.sets.find(s => s.id === id)) || null, extension = x => setDe(extensionDe(x.name, BASE));
+  const setDe = id => (id && DB.sets.find(s => s.id === id)) || null;
   // « 151 » : nom trop court pour sealSet() (app.js), qui le laisse sans extension
-  const nom = x => sealNom(/^151\b/.test(x.name) ? { ...x, set: setDe('sv03.5') } : x);
+  const range = x => (/^151\b/.test(x.name) ? { ...x, set: setDe('sv03.5') } : x), nom = x => sealNom(range(x));
   const maj = s => s.replace(/^./, c => c.toUpperCase());
 
   const DEVISE = { 'co.uk': 'GBP', com: 'USD', ca: 'CAD', 'com.au': 'AUD', ch: 'CHF', pl: 'PLN' }; // les autres eBay : l'euro
@@ -373,52 +402,56 @@
     const r = Promise.race([fetch(SHARE_API + '/api/ebay/scelle?' + p).then(r => (r.ok ? r.json() : null)).catch(() => null), new Promise(f => setTimeout(f, 9000, null))]).then(d => { if (!d) lus.delete(k); return d; });
     lus.set(k, r); return r;
   }
-  /* Trois annonces au plus, de vendeurs différents : la moins chère, la moins chère dans ma langue, puis la suivante.
-     Prix livré quand eBay donne la livraison vers mon pays ; sinon elle est comptée 6 € pour comparer, et « + port » est écrit.
-     Petit écran : deux annonces, pour garder le produit bien visible au-dessus. */
+  // Petit écran : deux annonces, pour garder le produit bien visible au-dessus
   const PLACES = () => (innerHeight < 720 ? 2 : 3);
   async function offres(d, E, cote) {
     const vus = new Set(), l = []; let t0 = performance.now();
     for (const s of (d && d.sites) || []) for (const a of s.annonces) {
       if (performance.now() - t0 > 5) { await souffler(); t0 = performance.now(); }
       if (vus.has(a.id)) continue; vus.add(a.id); if (!vendDepuis(a.pays)) continue;
-      const lu = lire(a.t, E, BASE), prix = lu && enEur(a.p, a.d); if (!lu || !plausible(E, a.t, prix, cote)) continue;
-      const av = a.av; if (av && (av.n >= 10 && av.pc < 95 || av.n < 3 && prix < cote * .7)) continue; // vendeur mal noté, ou tout nouveau et trop beau pour être vrai
-      l.push({ site: s.site, langue: lu.langue, prix: prix + (a.l == null ? 0 : enEur(a.l, a.d)), livre: a.l != null, pro: a.pro, av, v: a.v, u: a.u });
+      const lu = lire(a.t, E, BASE), prix = lu && enEur(a.p, a.d); if (!lu || !plausible(E, a.t, prix, cote) || louche(a.av, prix, cote)) continue;
+      l.push({ site: s.site, langue: lu.langue, prix: prix + (a.l == null ? 0 : enEur(a.l, a.d)), livre: a.l != null, pro: a.pro, av: a.av, v: a.v, u: a.u });
     }
-    const rang = o => o.prix + (o.livre ? 0 : 6), pris = []; l.sort((a, b) => rang(a) - rang(b));
-    const prendre = o => { if (o && pris.length < PLACES() && !pris.some(y => y === o || y.v && y.v === o.v)) pris.push(o); };
-    prendre(l[0]); prendre(l.find(o => o.langue === S.nameLang)); l.forEach(prendre); return pris;
+    return choisir(l, PLACES(), S.nameLang);
   }
 
   async function lignes(x, d, E) {
     const cote = sPrice(x) || 0, l = (await offres(d, E, cote)).map(o => {
-      const lien = ebayLink(o.u), dom = o.site === 'befr' ? 'be' : o.site, note = o.av && o.av.n >= 10 ? '★ ' + (Math.round(o.av.pc * 10) / 10).toLocaleString(LOCALE) + ' %' : '';
-      return { nom: o.site === marches()[0] ? 'eBay' : 'eBay.' + dom, sous: [o.langue && LANG[o.langue] ? tr(LANG[o.langue].name) : '', o.pro ? tr('vendeur pro') : note], prix: o.prix, sur: o.livre, lien };
+      const lien = ebayLink(o.u), dom = o.site === 'befr' ? 'be' : o.site, foi = confiance(o.av);
+      const qui = foi === 3 ? tr('peu d’avis') : o.pro ? tr('vendeur pro') : '★ ' + (Math.round(o.av.pc * 10) / 10).toLocaleString(LOCALE) + ' %';
+      return { nom: o.site === marches()[0] ? 'eBay' : 'eBay.' + dom, sous: [o.langue && LANG[o.langue] ? tr(LANG[o.langue].name) : '', qui], prix: o.prix, sur: o.livre, foi, lien };
     });
     // aucune annonce sûre : la recherche eBay, sans prix
     if (!l.length) { const m = marches()[0]; l.push({ nom: 'eBay', sous: [], voir: tr('Voir les annonces'), lien: ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(requete(E, m))}&LH_BIN=1`) }); }
     // Cardmarket : l'offre la moins chère du guide de prix du jour ; loin sous le prix moyen, c'est rarement la même boîte en bon état
     const t = x.trend > COTE.ARTEFACT ? x.trend : 0, bas = x.low && x.low >= t * .6;
     l.push({ nom: 'Cardmarket', sous: bas ? [x.asia ? '' : tr('toutes langues')] : t ? [tr('prix moyen')] : [], prix: bas ? x.low : t || null, des: bas, moyen: !bas, voir: tr('Voir les offres'), lien: { url: `https://www.cardmarket.com/${UI}/Pokemon/Products?idProduct=${x.id}`, partner: false } });
-    // Amazon : seulement les produits encore vendus neufs partout
-    const st = extension(x), date = (st && st.date) || x.added || '', am = date > new Date(Date.now() - 3 * 31557600000).toISOString().slice(0, 10) && window.CallItRevenus ? CallItRevenus.shopLink('amazon', 'Pokémon ' + nom(x)) : null;
-    if (am) l.push({ nom: 'Amazon', sous: [], voir: tr('Voir le prix'), lien: am });
     l.sort((a, b) => (a.prix || 1e9) - (b.prix || 1e9)); // à prix égal, eBay reste devant (tri stable)
-    // « le moins cher » : seulement si c'est certain (livraison comprise, et sous les prix sans livraison des autres)
-    const p = l.filter(o => o.prix); if (p.length > 1 && p[0].sur && !p.some(o => o.moyen) && p[0].prix < p[1].prix) p[0].top = 1;
+    // « le moins cher » : seulement si c'est certain (livraison comprise, et sous les prix sans livraison des autres), chez un vendeur bien noté
+    const p = l.filter(o => o.prix); if (p.length > 1 && p[0].sur && p[0].foi === 1 && !p.some(o => o.moyen) && p[0].prix < p[1].prix) p[0].top = 1;
     return l;
   }
   const ligne = o => `<a class="oa-l" href="${esc(o.lien.url)}" target="_blank" rel="noopener${o.lien.partner ? ' sponsored' : ''}"><span class="oa-q"><b>${esc(o.nom)}</b><span>${esc(maj(o.sous.filter(Boolean).join(', ')))}</span></span>
     <span class="oa-p"><b class="${o.prix ? 'num' : 'oa-voir'}${o.top ? ' gain' : ''}">${o.prix ? (o.des ? F('dès {0}', eur(o.prix)) : eur(o.prix)) : esc(o.voir)}</b>${o.prix && !o.sur ? ` <small>${esc(tr('+ port'))}</small>` : ''}${o.top ? `<span class="sr">${esc(tr('Le moins cher'))}</span>` : ''}<span>${esc(tr(o.lien.partner ? 'Lien partenaire' : 'Lien sans commission'))}</span></span></a>`;
   const vide = n => Array.from({ length: n }, () => '<div class="oa-l oa-vide" aria-hidden="true"><span class="oa-q"><b></b><span></span></span><span class="oa-p"><b></b><span></span></span></div>').join('');
 
+  // Chercher ailleurs : le nom du produit et le pays sont déjà remplis. De simples liens, rien n'est lu ni recopié chez eux.
+  function ailleurs(x) {
+    const n = nom(x), q = /^pok[eé]mon\b/i.test(n) ? n : 'Pokémon ' + n, st = sealSet(range(x)), pays = S.country === 'GB' ? 'uk' : S.country.toLowerCase();
+    const a = (url, texte, paye) => `<a href="${esc(url)}" target="_blank" rel="noopener${paye ? ' sponsored' : ''}">${texte}</a>`;
+    const google = a(`https://www.google.com/search?udm=28&q=${encodeURIComponent(q)}&gl=${pays}&hl=${UI}`, 'Google'); // udm=28 : l'onglet Shopping
+    // Amazon : seulement les produits de moins de trois ans, encore vendus neufs partout
+    const recent = ((st && st.date) || x.added || '') > new Date(Date.now() - 3 * 31557600000).toISOString().slice(0, 10), am = recent && window.CallItRevenus && CallItRevenus.shopLink('amazon', q);
+    const liens = am ? [a(am.url, 'Amazon', am.partner) + (am.partner ? ` (${esc(linkTag(am))})` : ''), google] : [google];
+    return `<p class="oa-plus">${esc(am ? F('Chercher aussi sur {0} ou {1}', '{0}', '{1}') : F('Chercher aussi sur {0}', '{0}')).replace(/\{(\d)\}/g, (m, i) => liens[i])}</p>`;
+  }
+
   /* Le bloc : bloc(x) rend tout de suite la place des lignes, remplir(el, x, faire) y met les prix dès qu'eBay a répondu.
      faire(f) : laisse l'écran accompagner le changement de hauteur s'il y en a un. */
   window.CallItOuAcheter = {
     nom,
     preparer: preparerTout, // à appeler à l'ouverture de l'écran, pour que la première fiche ne l'attende pas
-    bloc: x => `<section class="oa"><div class="oa-h"><h3>${esc(tr('Où l’acheter'))}</h3><span class="sub"></span></div><div class="oa-ls" aria-busy="true">${vide(x.added > '2015' ? PLACES() + 2 : 3)}</div></section>`,
+    bloc: x => `<section class="oa"><div class="oa-h"><h3>${esc(tr('Où l’acheter'))}</h3><span class="sub"></span></div><div class="oa-ls" aria-busy="true">${vide(x.added > '2015' ? PLACES() + 1 : 3)}</div>${ailleurs(x)}</section>`,
     async remplir(el, x, faire) {
       await preparerTout(); const z = el.querySelector('.oa-ls'); if (!z || !el.isConnected) return;
       const E = exigences(x, extensionDe(x.name, BASE), BASE), l = await lignes(x, await lireEbay(x, E), E); if (!el.isConnected) return;

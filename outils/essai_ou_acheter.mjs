@@ -22,7 +22,14 @@ for (const [nom, oui, non] of [
       ['Prismatic Evolutions Elite Trainer Box SV08.5 English sealed', 'en'], ['Pokémon Prismatic Evolutions ETB', null]],
     ['Boîte acrylique pour ETB Évolutions Prismatiques', 'ETB Évolutions Prismatiques vide', 'ETB Prismatic Evolutions Japanese', 'Pokemon Center Prismatic Evolutions Elite Trainer Box', '2x ETB Évolutions Prismatiques',
       'ETB Évolutions Prismatiques + protection', 'Carton de 10 ETB Évolutions Prismatiques', 'ETB Évolutions Prismatiques défaut de scellage', 'Sleeves ETB Prismatic Evolutions', 'Bundle Évolutions Prismatiques 6 boosters',
-      'ETB Évolutions Prismatiques lire description', 'ETB Mascarade Crépusculaire EV06', 'ETB Évolutions Prismatiques remise en main propre']],
+      'ETB Évolutions Prismatiques lire description', 'ETB Mascarade Crépusculaire EV06', 'ETB Évolutions Prismatiques remise en main propre', 'ETB Evoluzioni Prismatiche ITA con difetto', 'ETB Prismatische Entwicklungen leichter Schaden',
+      'Prismatic Evolutions ETB small tears in wrap', 'Rip & Ship ETB Evoluzioni Prismatiche']],
+  // L'extension a le nom de toute la série : sans son code, un autre nom d'extension peut être mal écrit, mal traduit ou pas encore connu
+  ['Mega Evolution Booster Box',
+    [['Display Pokémon Méga-Évolution 36 boosters français neuf scellé', 'fr'], ['Display Pokémon ME01 Méga-Évolution Lucario', null], ['Pokemon Mega-Entwicklung 36er Display Deutsch NEU & OVP', 'de'], ['Pokemon Megaevoluzione Box 36 bustine ITA sigillato', 'it']],
+    ['Display Pokémon Méga-Évolution Flammes Fantastiques', 'Pokemon Mega-Entwicklung Dunkle Nacht 36er Display', 'Display Pokémon Méga-Évolution précommande février', 'Pokemon Mega Evolution Next Expansion Booster Box', 'Display Pokémon Méga-Évolution ME05']],
+  ['Scarlet & Violet Booster', [['Booster Pokémon Écarlate et Violet neuf FR', 'fr'], ['Booster Pokémon EV01 Écarlate et Violet Léviator', 'fr']],
+    ['Booster Pokémon Écarlate et Violet 151', 'Booster Écarlate et Violet pack loisir', 'Pokemon Karmesin & Purpur Fun Pack Booster', 'Booster Écarlate et Violet 3 cartes', 'Pokemon Scarlet & Violet SV7a booster', 'Pokemon Scarlet & Violet Booster x2x']],
   ['Delta Reign Booster Box',
     [['Display Pokémon Règne Delta ME06 36 boosters FR neuf scellé', 'fr'], ['Pokemon Delta-Herrschaft Display 36 Booster Deutsch', 'de'], ['Pokemon TCG Mega Evolution Delta Reign Booster Box 36 packs English', 'en'],
       ['Box 36 buste Dominio Delta ITA', 'it'], ['Pokemon Delta Reign 1 Booster Box (36 Packs) Portuguese', 'pt']],
@@ -50,6 +57,20 @@ for (const [nom, oui, non] of [
 // Un prix qui ne peut pas être celui de cette boîte
 const display = produit('Delta Reign Booster Box');
 for (const [t, p, ok] of [['Display Règne Delta', 80, false], ['Display Règne Delta 36 boosters', 90, true], ['Display Règne Delta', 140, true], ['Display Règne Delta', 900, false]]) egal(`prix ${p} € « ${t} »`, T.plausible(display, t, p, 164), ok);
+// Les annonces montrées : vendeurs bien notés d'abord, livraison connue d'abord, une place pour ma langue, un vendeur une seule fois
+const an = (nom, prix, n, pc, livre = true, langue = 'it', v = nom) => ({ nom, prix, av: n == null ? null : { n, pc }, livre, langue, v });
+const noms = (l, places = 3, langue = 'fr') => T.choisir(l, places, langue).map(o => o.nom).join(' ');
+egal('confiance', [[50, 98], [49, 100], [5000, 97.9], [10, 95], [9, 100], [400, 94]].map(([n, pc]) => T.confiance({ n, pc })).concat(T.confiance(null)), [1, 2, 2, 2, 3, 3, 3]);
+egal('bien notés d’abord', noms([an('inconnu', 80), an('petit', 85, 20, 100), an('cher', 110, 60, 99), an('sûr', 100, 300, 99.5), an('moyen', 105, 90, 98)]), 'sûr moyen cher');
+egal('livraison connue d’abord', noms([an('sansport', 70, 300, 100, false), an('a', 90, 300, 100), an('b', 95, 300, 100), an('c', 99, 300, 100)]), 'a b c');
+egal('une place pour ma langue', noms([an('a', 90, 300, 100), an('b', 91, 300, 100), an('c', 92, 300, 100), an('fr', 130, 12, 97, true, 'fr')]), 'a fr b');
+egal('pas deux fois la même langue étrangère', noms([an('it1', 90, 300, 100), an('it2', 91, 300, 100), an('de', 100, 300, 100, true, 'de'), an('fr', 110, 300, 100, true, 'fr')]), 'it1 fr de');
+egal('mais deux fois la mienne', noms([an('it1', 90, 300, 100), an('it2', 91, 300, 100), an('fr1', 110, 300, 100, true, 'fr'), an('fr2', 112, 300, 100, true, 'fr')]), 'it1 fr1 fr2');
+egal('sans avis : jamais à la place d’un vendeur noté', noms([an('a', 90, 300, 100), an('b', 91, 300, 100), an('c', 92, 300, 100), an('fr', 80, null, 0, true, 'fr')]), 'a b c');
+egal('peu d’annonces : on complète', noms([an('a', 90, 300, 100), an('neuf', 80), an('petit', 95, 15, 100)]), 'a petit neuf');
+egal('un vendeur une seule fois', noms([an('a', 90, 300, 100), an('a2', 91, 300, 100, true, 'it', 'a'), an('b', 99, 300, 100)]), 'a b');
+egal('petit écran', noms([an('a', 90, 300, 100), an('b', 91, 300, 100), an('fr', 99, 300, 100, true, 'fr')], 2), 'a fr');
+egal('vendeurs écartés', [[{ n: 6, pc: 75 }, 100], [{ n: 300, pc: 94 }, 100], [null, 60], [{ n: 5, pc: 100 }, 60], [null, 80], [{ n: 300, pc: 100 }, 60]].map(([av, p]) => T.louche(av, p, 100)), [true, true, true, true, false, false]);
 egal('limites pour eBay.fr', T.bornes(display, 164, 1), '82-507'); egal('limites sans cote', T.bornes(display, 0, 1), '');
 
 // 2) La recherche : dans la langue du site, jamais plus de 100 caractères
@@ -68,6 +89,7 @@ globalThis.fetch = async (u, o) => {
   if (u.includes('/identity/')) return new Response(JSON.stringify({ access_token: 'x', expires_in: 7200 }));
   if (u.includes('item_summary/search')) {
     appels.push({ u: new URL(u), h: o.headers });
+    if (o.headers['X-EBAY-C-MARKETPLACE-ID'] === 'EBAY_AT' && u.includes('itemLocation')) return new Response('{"errors":[{"errorId":12517}]}', { status: 400 }); // un site qui ne connaît pas ce filtre
     return new Response(JSON.stringify({ total: 3, itemSummaries: [
       { itemId: 'v1|1|0', legacyItemId: '1', title: 'ETB A', price: { value: '100.00', currency: 'EUR' }, itemWebUrl: 'https://www.ebay.fr/itm/1?x=y', shippingOptions: [{ shippingCost: { value: '9.90', currency: 'EUR' } }, { shippingCost: { value: '4.90', currency: 'EUR' } }],
         itemLocation: { country: 'FR' }, seller: { username: 'a', feedbackPercentage: '99.8', feedbackScore: 120, sellerAccountType: 'BUSINESS' } },
@@ -82,14 +104,16 @@ let [st, d] = await demander('p=FR&m=fr&q=' + encodeURIComponent('(ETB, Dresseur
 egal('réponse', [st, d.pays, d.sites.map(s => s.site)], [200, 'FR', ['fr', 'de']]);
 egal('annonce', d.sites[0].annonces, [{ id: '1', t: 'ETB A', p: 100, d: 'EUR', l: 4.9, pays: 'FR', v: 'a', av: d.sites[0].annonces[0].av, pro: 1, u: 'https://www.ebay.fr/itm/1' }, { id: 'v1|2|0', t: 'ETB B', p: 90, d: 'EUR', l: null, pays: null, v: null, av: null, u: 'https://www.ebay.fr/itm/2' }]);
 egal('avis du vendeur', [d.sites[0].annonces[0].av.pc, d.sites[0].annonces[0].av.n], [99.8, 120]);
-egal('filtre', appels[0].u.searchParams.get('filter'), 'buyingOptions:{FIXED_PRICE},conditionIds:{1000},deliveryCountry:FR,price:[70..440],priceCurrency:EUR');
+egal('filtre', appels[0].u.searchParams.get('filter'), 'buyingOptions:{FIXED_PRICE},conditionIds:{1000},deliveryCountry:FR,price:[70..440],priceCurrency:EUR,itemLocationRegion:EUROPEAN_UNION');
 egal('adresse de livraison', decodeURIComponent(appels[0].h['X-EBAY-C-ENDUSERCTX']), 'contextualLocation=country=FR,zip=75001');
 egal('site', appels.map(a => a.h['X-EBAY-C-MARKETPLACE-ID']), ['EBAY_FR', 'EBAY_DE']);
-[st, d] = await demander('p=GB&m=co.uk&q=Prismatic+Evolutions&b=bizarre'); egal('limites illisibles', [st, appels.at(-1).u.searchParams.get('filter')], [200, 'buyingOptions:{FIXED_PRICE},conditionIds:{1000},deliveryCountry:GB']);
+[st, d] = await demander('p=GB&m=co.uk&q=Prismatic+Evolutions&b=bizarre'); egal('limites illisibles', [st, appels.at(-1).u.searchParams.get('filter')], [200, 'buyingOptions:{FIXED_PRICE},conditionIds:{1000},deliveryCountry:GB,itemLocationCountry:GB']);
 const TROIS = 'p=IT&m=it&q=Evoluzioni&m=de&q=Entwicklungen&m=fr&q=Evolutions', TOTAL = 'limites/' + new Date().toISOString().slice(0, 10) + '/ebay/total';
 await Promise.all(attente); egal('appels comptés', compteurs.get(TOTAL), '3');
 compteurs.set(TOTAL, 2600); [st, d] = await demander(TROIS); egal('journée chargée : le site de l’acheteur seulement', [st, d.sites.map(s => s.site)], [200, ['it']]);
 compteurs.set(TOTAL, 100); let avant = appels.length; [st, d] = await demander(TROIS); egal('journée calme : les pays voisins aussi, sans relire ce qui est gardé', [d.sites.map(s => s.site), appels.length - avant], [['it', 'de', 'fr'], 2]);
+avant = appels.length; [st, d] = await demander('p=AT&m=at&q=Prismatische'); egal('filtre du lieu refusé par eBay : redemandé sans lui', [st, d.sites.length, appels.slice(avant).map(a => a.u.searchParams.get('filter').includes('itemLocation'))], [200, 1, [true, false]]);
+avant = appels.length; await demander('p=AT&m=at&q=Karmesin'); egal('puis plus jamais demandé sur ce site', appels.slice(avant).map(a => a.u.searchParams.get('filter').includes('itemLocation')), [false]);
 egal('pays manquant', (await demander('m=fr&q=Prismatic'))[0], 400); egal('recherche manquante', (await demander('p=FR&m=fr&q='))[0], 400); egal('site inconnu', (await demander('p=FR&m=xx&q=Prismatic'))[0], 400);
 
 console.log(ko ? `${ko} échec(s) sur ${n}` : `Où l'acheter : tout est bon (${n} vérifications)`);

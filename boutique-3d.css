@@ -57,6 +57,9 @@ body:has(.b3)::before, body:has(.b3)::after { background: none; } /* appli tél�
 @media (hover: hover) { a.oa-l:hover { background: var(--soft); } }
 a.oa-l:active { background: var(--soft); }
 a.oa-l:focus-visible { outline: 2px solid var(--gain); outline-offset: -3px; }
+/* chercher ailleurs : une ligne discrète, des liens assez hauts pour le doigt */
+.oa-plus { margin: 0 0 -10px; font-size: var(--t-s); line-height: 1.4; color: var(--muted); }
+.oa-plus a { display: inline-block; padding: 11px 4px; margin: 0 -4px; color: var(--ink); text-decoration-color: var(--muted); text-underline-offset: 3px; }
 /* en attendant eBay : la place des lignes */
 .oa-vide b, .oa-vide .oa-q > span, .oa-vide .oa-p > span { display: block; height: 11px; border-radius: 6px; background: var(--chip); }
 .oa-vide b { width: 64px; height: 14px; margin-bottom: 7px; }

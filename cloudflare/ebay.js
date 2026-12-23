@@ -380,22 +380,30 @@ async function annonces(request, env, url, ctx, tropDEnvois) {
 const POSTAL = { FR: '75001', BE: '1000', LU: '1111', CH: '8001', DE: '10115', AT: '1010', IT: '00118', ES: '28001', PT: '1100-001', NL: '1012', IE: 'D01', GB: 'SW1A 1AA',
   PL: '00-001', US: '10001', CA: 'M5H 2N2', AU: '2000' };
 const MONNAIES = { 'co.uk': 'GBP', com: 'USD', ca: 'CAD', 'com.au': 'AUD', ch: 'CHF', pl: 'PLN' }; // les autres sites : l'euro
+// Vendeurs chez qui l'acheteur commande sans douane : l'Union européenne entière pour un pays de l'Union, sinon son pays (et les États-Unis pour
+// le Canada). Sans ce filtre, eBay.es et eBay.it répondent surtout avec des vendeurs américains et anglais (1 041 annonces, aucune utile, le 23/12).
+const UNION = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT MC NL PL PT RO SK SI ES SE'.split(' '));
+const lieu = pays => (UNION.has(pays) ? 'itemLocationRegion:EUROPEAN_UNION' : pays === 'CA' ? 'itemLocationRegion:NORTH_AMERICA' : `itemLocationCountry:${pays}`);
+const sansLieu = new Set(); // sites où eBay refuse ce filtre (erreur 12517) : redemandé sans lui, l'appli écarte alors les autres pays
 // b : prix possibles de ce produit (« 45-280 »), dans la monnaie du site. Sans ça, cartes seules et boîtes en plastique remplissent la réponse.
 async function lireScelle(env, ctx, part, { q, m: site, b }, pays) {
-  const cle = new Request(`https://cache.callitcards.com/ebay-scelle1?q=${encodeURIComponent(q.toLowerCase())}&m=${site}&p=${pays}&b=${b}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay-scelle2?q=${encodeURIComponent(q.toLowerCase())}&m=${site}&p=${pays}&b=${b}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
   if (!(await part.prendre())) return null;
   let d;
   try {
-    const p = new URLSearchParams({ q, category_ids: CAT_SCELLE, limit: '120', filter: filtreScelle(CAT_SCELLE, 'FIXED_PRICE') + `,deliveryCountry:${pays}` + (b ? `,price:[${b.replace('-', '..')}],priceCurrency:${MONNAIES[site] || 'EUR'}` : '') });
-    const r = await fetch('https://api.ebay.com/buy/browse/v1/item_summary/search?' + p, {
+    const filtre = filtreScelle(CAT_SCELLE, 'FIXED_PRICE') + `,deliveryCountry:${pays}` + (b ? `,price:[${b.replace('-', '..')}],priceCurrency:${MONNAIES[site] || 'EUR'}` : '');
+    const chercher = async ou => fetch('https://api.ebay.com/buy/browse/v1/item_summary/search?' + new URLSearchParams({ q, category_ids: CAT_SCELLE, limit: '120', filter: filtre + ou }), {
       headers: {
         authorization: 'Bearer ' + await jetonApp(env), 'X-EBAY-C-MARKETPLACE-ID': MARCHES[site],
         'X-EBAY-C-ENDUSERCTX': 'contextualLocation=' + encodeURIComponent(`country=${pays}` + (POSTAL[pays] ? `,zip=${POSTAL[pays]}` : '')),
       },
     });
+    const ou = lieu(pays), refuse = site + ou;
+    let r = await chercher(sansLieu.has(refuse) ? '' : ',' + ou);
+    if (r.status === 400 && !sansLieu.has(refuse) && await part.prendre()) { r = await chercher(''); if (r.ok) sansLieu.add(refuse); }
     if (!r.ok) return null;
     d = await r.json();
   } catch (e) {
