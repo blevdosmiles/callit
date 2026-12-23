@@ -336,6 +336,8 @@ async function fetchGame(g) {
     db.species = {}; db.priceFields = db.priceFields.map(f => f === 'trendFoil' ? 'trendHolo' : f);
     for (const s of db.sets) { s.game = s.reg; s.reg = 'en'; }
   }
+  // Le nom d'espèce de la base est le plus fréquent sur les cartes : « Koraidon-ex », « Mandrillon et Engloutyran GX »… On garde le Pokémon seul
+  if (pkm) for (const d in db.species) db.species[d] = ESP_FR[d] || espNet(db.species[d]);
   const regLangs = { en: ['en', 'fr', 'de', 'es', 'it', 'pt'], ja: ['ja', 'ko', 'zh-tw', 'zh-cn', 'th', 'id'] };
   // Les cartes de la base sont complétées sur place (sans copie : 40 000 objets de moins à fabriquer au démarrage).
   // Le texte de recherche (hay) n'est pas fait ici : ensureHay() le prépare après le premier affichage.
@@ -667,6 +669,9 @@ function coteSection(c, inTab) {
 }
 
 /* ---------- Noms et libellés ---------- */
+// Pokémon que la base nomme par une de leurs formes ou par un duo
+const ESP_FR = { 799: 'Engloutyran', 800: 'Necrozma', 892: 'Shifours', 898: 'Sylveroy', 901: 'Ursaking', 903: 'Farfurex', 980: 'Terraiste', 1017: 'Ogerpon' };
+const espNet = t => t.replace(/(?:[-\s](?:ex|EX|GX|V|VMAX|V-ASTRO|VSTAR|V ASTRO))$/, '');
 function cardName(c, lang) {
   const n = c.n;
   // Carte asiatique sans nom dans ta langue : nom français de l'espèce + suffixe (ex, V, VMAX, GX…)
@@ -674,7 +679,7 @@ function cardName(c, lang) {
     // Seulement les vrais suffixes : un nom anglais collé (« Psyduck ») ne doit pas donner « Psykokwak Psyduck »
     const m = (n.ja || Object.values(n)[0] || '').match(/(?:^|[^A-Za-z])([XY]?(?:ex|Ex)|EX|GX|V|VMAX|VSTAR|V-UNION|LEGEND|BREAK|LV\.X|Prime)$/);
     const sfx = !m ? '' : /^[XY]?(ex|Ex)$/.test(m[1]) ? (m[1].length > 2 ? ' ' + m[1][0] : '') + '-ex' : ' ' + m[1]; // « Dracaufeu X-ex »
-    return speciesName(c.dex) + sfx;
+    return (nlRegional(c.dex, n.ja || Object.values(n)[0], sfx) || speciesName(c.dex) + sfx);
   }
   if (!lang) { const t = nomLocal(c); if (t) return t; }
   const order = [lang || S.nameLang, ...(UI === 'fr' ? ['fr', 'en'] : ['en', 'fr']), 'ja', ...Object.keys(n)];
@@ -691,44 +696,114 @@ function speciesName(dex) {
   if (l === 'fr' || !PKM) return DB.species[dex] || '';
   if (!SPL || SPL.l !== l) {
     const cnt = new Map();
-    for (const c of CARDS) { const v = c.dex && c.n && c.n[l]; if (!v) continue; const m = cnt.get(c.dex) || cnt.set(c.dex, new Map()).get(c.dex); m.set(v, (m.get(v) || 0) + 1); }
+    for (const c of CARDS) { const v = c.dex && c.n && c.n[l]; if (!v) continue; const m = cnt.get(c.dex) || cnt.set(c.dex, new Map()).get(c.dex); const w = espNet(v); m.set(w, (m.get(w) || 0) + 1); }
     const best = new Map();
     for (const [d, m] of cnt) { let b = '', n = 0; for (const [v, k] of m) if (k > n || (k === n && v.length < b.length)) { b = v; n = k; } best.set(d, b); }
     SPL = { l, best };
   }
   return SPL.best.get(+dex) || SPL.best.get(String(dex)) || DB.species[dex] || '';
 }
-/* Carte sans nom dans ta langue mais avec un nom anglais (promos japonaises, vieux sets : « Dragonite » 018/T) : on reprend le nom
-   que les autres cartes du même nom anglais ont dans ta langue (« Dracolosse »). Sinon, le nom de l'espèce dans la même tournure
-   (« Dark Ivysaur » → « Herbizarre obscur », comme les autres « Dark … »). Rien de sûr : null, le nom anglais reste (23/12/2026). */
-const NL_LANGS = new Set(['fr', 'de', 'it', 'es']);
-const NL_FORME = /^(?:Dark \{\}|[^{}]+'s \{\}(?: ex)?|\{\}(?:-EX| ex| ☆| δ| G))$/;
-// Champions des premiers sets japonais, jamais sortis en français
-const NL_CHAMPIONS = { "Brock's": 'de Pierre', "Lt. Surge's": 'de Major Bob', "Sabrina's": 'de Morgane', "Koga's": 'de Koga', "Blaine's": "d'Auguste", "Giovanni's": 'de Giovanni' };
-const nlNet = t => t.replace(/’/g, "'").replace(/\s+(?:Niv\.|LV\.)\s*\d+$/i, '').trim();
+/* Carte sans nom dans ta langue (23/12/2026). Dans l'ordre :
+   - nom anglais (promos japonaises « Dragonite » 018/T, fiches Cardmarket) : le nom que les autres cartes du même nom anglais ont
+     dans ta langue (« Dracolosse »), sinon l'espèce dans la même tournure (« Dark Ivysaur » → « Herbizarre obscur ») ;
+   - nom japonais, chinois, thaï ou indonésien seulement (« 伊布 », « ハイパーボール ») : le nom des autres cartes qui portent ce même
+     nom, sinon le Pokémon et son suffixe (« 皮卡丘V » → « Pikachu V »).
+   Rien de sûr : null, le nom d'origine reste. */
+const NL_LANGS = new Set(['fr', 'en', 'de', 'it', 'es']), NL_ASIE = ['ja', 'zh-tw', 'zh-cn', 'th', 'id', 'ko'];
+const NL_FORME = /^(?:Dark \{\}|[^{}]+'s \{\}(?: ex)?|\{\}(?:-EX| ex| ☆| δ| G| C| GL))$/;
+// Tournures jamais sorties en français (promos des films, PokéPark, champions sans carte Dresseur) ; les autres viennent du nom du Dresseur
+const NL_POSS = { "Brock": 'de Pierre', "Lt. Surge": 'de Major Bob', "Sabrina": 'de Morgane', "Koga": 'de Koga', "Blaine": "d'Auguste", "Giovanni": 'de Giovanni',
+  "May": 'de Flora', "PokéPark": 'du PokéPark', "Rota": 'de Rota', "Samiya": 'de Samiya', "LaRousse": 'de LaRousse', "Bruno": "d'Aldo", "Falkner": "d'Albert", "Whitney": 'de Blanche',
+  "Bugsy": "d'Hector", "Morty": 'de Mortimer', "Chuck": 'de Chuck', "Jasmine": 'de Jasmine', "Pryce": 'de Frédo', "Clair": 'de Sandra', "Janine": 'de Jeannine', "Will": 'de Clément', "Karen": 'de Marion' };
+const NL_NIV = /\s+(?:Niv\.|LV\.)\s*(\d+)$/i;
+const nlNet = t => t.replace(/’/g, "'").replace(NL_NIV, '').trim();
+const nlPlus = (m, k, v) => { const a = m.get(k) || m.set(k, new Map()).get(k); a.set(v, (a.get(v) || 0) + 1); };
+const nlMeilleurs = m => { const r = new Map(); for (const [k, a] of m) { let b = '', n = 0; for (const [v, x] of a) if (x > n) { b = v; n = x; } r.set(k, b); } return r; };
 let NLT = null;
 function nlTable(l) {
-  if (NLT && NLT.l === l && NLT.c === DB) return NLT;
+  if (NLT && NLT.l === l && NLT.db === DB && NLT.x === cmExtraN) return NLT;
   const exact = new Map(), enDex = new Map(), formes = new Map();
-  const plus = (m, k, v) => { const a = m.get(k) || m.set(k, new Map()).get(k); a.set(v, (a.get(v) || 0) + 1); };
-  const meilleurs = m => { const r = new Map(); for (const [k, a] of m) { let b = '', n = 0; for (const [v, x] of a) if (x > n) { b = v; n = x; } r.set(k, b); } return r; };
-  for (const c of DB.cards) { const e = c.n.en, t = c.n[l]; if (!e) continue; if (t) plus(exact, nlNet(e), nlNet(t)); if (c.dex) plus(enDex, c.dex, nlNet(e)); }
-  const noms = meilleurs(exact), especes = meilleurs(enDex); // nom anglais → nom local ; n° de Pokédex → nom anglais de l'espèce
+  for (const c of DB.cards) {
+    const e = c.n.en, t = c.n[l]; if (!e || !latin(e)) continue;
+    if (t && latin(t)) nlPlus(exact, nlNet(e), nlNet(t)); if (c.dex) nlPlus(enDex, c.dex, espNet(nlNet(e)));
+  }
+  const noms = nlMeilleurs(exact), especes = nlMeilleurs(enDex); // nom anglais → nom local ; n° de Pokédex → nom anglais de l'espèce
   for (const c of DB.cards) {
     const a = c.dex && c.n.en && c.n[l] && especes.get(c.dex), b = a && noms.get(a); if (!b) continue;
     const e = nlNet(c.n.en), t = nlNet(c.n[l]); if (e === a || !e.includes(a) || !t.includes(b)) continue;
-    const f = e.replace(a, '{}'); if (NL_FORME.test(f)) plus(formes, f, t.replace(b, '{}'));
+    const f = e.replace(a, '{}'); if (NL_FORME.test(f)) nlPlus(formes, f, t.replace(b, '{}'));
   }
-  return (NLT = { l, c: DB, noms, especes, formes: meilleurs(formes) });
+  return (NLT = { l, db: DB, x: cmExtraN, noms, especes, dexDe: new Map([...especes].map(([d, e]) => [e, d])), formes: nlMeilleurs(formes), vus: new Map(), asie: null });
+}
+// Nom anglais → nom dans ta langue (null si rien de sûr)
+function nlDepuisEn(T, nom) {
+  let e = nlNet(nom), direct = T.noms.get(e); if (direct) return direct;
+  // Écritures de Cardmarket : « MDiancie EX », « Reshiram EX », « Gloom δ Delta Species », « Regice Gold Star », « Heliolisk (Theme Deck) »
+  const par = / \((?!Snap)[^()]+\)$/.exec(e); if (par) { const t = nlDepuisEn(T, e.slice(0, par.index)); return t ? t + par[0] : null; }
+  e = e.replace(/^M(?=[A-Z][a-z])/, 'M '); direct = T.noms.get(e); if (direct) return direct;
+  e = e.replace(' Gold Star', ' ☆').replace(' Delta Species', '').replace(/ EX$/, '-EX');
+  direct = T.noms.get(e); if (direct) return direct;
+  // Le Pokémon dans le nom : la plus longue suite de mots qui est un nom d'espèce
+  const m = e.replace(/-EX$/, ' -EX').split(' ');
+  for (let n = Math.min(3, m.length); n; n--) for (let i = 0; i + n <= m.length; i++) {
+    const a = m.slice(i, i + n).join(' '); if (!T.dexDe.has(a)) continue;
+    const b = T.noms.get(a), f = e.replace(a, '{}'); if (!b) return null;
+    const t = T.formes.get(f); if (t && t !== '{}') return t.replace('{}', b);
+    if (/^\{\} ex δ$/.test(f)) return b + ' ex δ';
+    if (/^\{\} (?:LV\.X|\(Snap\))$/.test(f)) return f.replace('{}', b);
+    const p = T.l === 'fr' && f.endsWith(' {}') && f.slice(-5, -3) === "'s" && NL_POSS[f.slice(0, -5)];
+    return p ? b + ' ' + p : null;
+  }
+  return null;
+}
+// Forme régionale lue dans un nom asiatique (« ガラル ジグザグマ », « 伽勒爾 喵喵 ») : « Zigzaton de Galar », pas « Zigzaton »
+const NL_REGIONS = [[/^(?:アローラ|阿羅拉|阿罗拉|อโลลา)\s*/, 'Alolan'], [/^(?:ガラル|伽勒爾|伽勒尔|กาลาร์)\s*/, 'Galarian'], [/^(?:ヒスイ|洗翠|ฮิซุย)\s*/, 'Hisuian'], [/^(?:パルデア|帕底亞|帕底亚|พัลเดีย)\s*/, 'Paldean']];
+function nlRegional(dex, nom, sfx) {
+  const reg = NL_REGIONS.find(x => x[0].test(nom || '')); if (!reg || !NL_LANGS.has(S.nameLang)) return '';
+  const T = nlTable(S.nameLang), a = T.especes.get(dex); if (!a) return '';
+  const e = reg[1] + ' ' + a.replace(/^(?:Alolan|Galarian|Hisuian|Paldean) /, ''); if (T.l === 'en') return e + sfx;
+  const t = nlDepuisEn(T, e + sfx.replace('-ex', ' ex')); if (t) return t;
+  const b = nlDepuisEn(T, e); return b ? b + sfx : '';
+}
+// Noms asiatiques → nom dans ta langue, fait seulement à la première carte qui en a besoin
+function nlAsie(T) {
+  if (T.asie) return T.asie;
+  const m = new Map(), dex = new Map();
+  const cles = c => NL_ASIE.filter(a => c.n[a]).map(a => a + ':' + c.n[a]);
+  for (const c of DB.cards) {
+    const k = cles(c); if (!k.length) continue;
+    if (c.dex) for (const a of NL_ASIE) if (c.n[a]) nlPlus(dex, a + ':' + ebSuffixe(c.n[a]), c.dex);
+    const e = c.n.en || c.nEn, v = c.n[T.l] || (e && (nlDepuisEn(T, e) || (latin(e) ? e : '')));
+    if (v && latin(v)) k.forEach(x => nlPlus(m, x, v));
+  }
+  // Le nom chinois, thaï ou indonésien d'une ligne est parfois celui d'une autre carte (même numéro, autre tirage) : il faut
+  // deux cartes d'accord et une nette majorité (« 卡蒂狗 », Caninos, donnait « Multi Exp »). Le nom japonais est toujours celui de la carte.
+  const surs = (m, min) => { const r = new Map(); for (const [k, a] of m) { let b = '', n = 0, tot = 0; for (const [v, x] of a) { tot += x; if (x > n) { b = v; n = x; } } if (k.startsWith('ja:') || (n >= min && n / tot >= 0.6)) r.set(k, b); } return r; };
+  return (T.asie = { noms: surs(m, 2), dex: surs(dex, 2) });
+}
+function nlCherche(T, c) {
+  const e = c.n.en || c.nEn;
+  if (e) { // « (Lv.15) » des fiches Cardmarket gardé
+    if (T.l === 'en') return c.n.en ? null : e;
+    const t = nlDepuisEn(T, e), niv = c.x && NL_NIV.exec(e); if (t) return t + (niv ? ' Niv. ' + niv[1] : '');
+    return c.n.en ? null : e;
+  }
+  const A = nlAsie(T);
+  for (const a of NL_ASIE) { const v = c.n[a] && A.noms.get(a + ':' + c.n[a]); if (v) return v; }
+  for (const a of NL_ASIE) {
+    const v = c.n[a]; if (!v) continue;
+    if (latin(v)) { const t = T.l === 'en' ? (T.dexDe.has(ebSuffixe(v)) ? v : '') : nlDepuisEn(T, v); if (t) return t; } // l'indonésien garde les noms anglais
+    const s = ebSuffixe(v), d = A.dex.get(a + ':' + s) || (latin(s) && T.dexDe.get(s)); if (!d) continue;
+    const suf = v.slice(s.length).trim().replace(/^-/, ''), sfx = !suf ? '' : suf === 'ex' ? '-ex' : ' ' + suf, nom = speciesName(d); if (nom) return nlRegional(d, v, sfx) || nom + sfx;
+  }
+  return null;
 }
 function nomLocal(c) {
   const l = S.nameLang;
-  if (!PKM || !NL_LANGS.has(l) || c.x || c.n[l] || !c.n.en) return null; // c.x : fiche Cardmarket seule, gardée sous son nom Cardmarket
-  const T = nlTable(l), e = nlNet(c.n.en), direct = T.noms.get(e); if (direct) return direct;
-  const a = c.dex && T.especes.get(c.dex), b = a && T.noms.get(a); if (!b || !e.includes(a)) return null;
-  const f = e.replace(a, '{}'), t = T.formes.get(f); if (t && t !== '{}') return t.replace('{}', b);
-  const ch = l === 'fr' && f.endsWith(' {}') && NL_CHAMPIONS[f.slice(0, -3)];
-  return ch ? b + ' ' + ch : null;
+  if (!PKM || !NL_LANGS.has(l) || c.n[l]) return null;
+  const T = nlTable(l); let r = T.vus.get(c);
+  if (r === undefined) T.vus.set(c, r = nlCherche(T, c));
+  return r;
 }
 // Pour chercher la carte chez les vendeurs : son nom imprimé (« Dragonite 018/T »), jamais le nom repris d'une autre carte
 const nomVente = (c, l) => cardName(c, l || (nomLocal(c) ? S.nameLang : undefined));
