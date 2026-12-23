@@ -216,3 +216,12 @@ button.mc-poche { border: 0; padding: 0; font: inherit; cursor: pointer; width: 
 /* La question du départ : deux choix, le titre puis une ligne plus petite */
 .btn.mc-dep { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; height: auto; min-height: 64px; padding: 10px 18px; text-align: left; border-radius: var(--r-m, 14px); }
 .btn.mc-dep .small { color: var(--muted); font-weight: 400; }
+
+/* Ranger une carte depuis le Scanner (23/12/2026) */
+.mc-ranger .mc-liste { margin: 0; max-height: 52vh; overflow-y: auto; }
+.mc-ranger .mc-ligne { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.mc-ranger .mc-ligne + .mc-ligne { border-top: 1px solid var(--line); }
+.mc-ranger .mc-ligne:hover { background: var(--soft); }
+.mc-ranger .mc-ligne:disabled { opacity: .5; cursor: default; }
+.mc-rg-ok { color: var(--gain); font-weight: 700; }
+.mc-ranger .mc-cover-im .cimg .fallback { display: none !important; } /* la petite langue de l'image déborderait de la couverture */

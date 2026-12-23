@@ -645,6 +645,78 @@
     while (cl.cartes.length && cl.cartes[cl.cartes.length - 1] === '-') cl.cartes.pop();
     pageDe = ''; return ecrire(l);
   }
+  /* ---------- Ranger une carte depuis le Scanner (23/12/2026) ----------
+     La carte va à sa place « à trouver » si le classeur l'attendait, sinon dans la première poche vide (jamais sur une page
+     dédiée à une idée), sinon à la suite. Rien d'autre ne bouge. */
+  function placePour(cl, key, m, hors) { // { i : place dans la liste, page }
+    const [co, ra] = FORMATS[cl.format], par = co * ra, ded = pagesDediees(cl.id);
+    let vus = 0, vide = null;
+    for (let i = 0; i < cl.cartes.length; i++) {
+      const id = cl.cartes[i]; if (id !== '-' && !carte(id, m, hors)) continue; // carte supprimée : pas affichée, ne compte pas
+      const page = Math.floor(vus / par);
+      if (id === 'k:' + key) return { i, page };
+      if (id === '-' && !vide && !ded[page]) vide = { i, page };
+      vus++;
+    }
+    if (vide) return vide;
+    let n = vus; while (ded[Math.floor(n / par)]) n = (Math.floor(n / par) + 1) * par;
+    const i = cl.cartes.length + n - vus;
+    return i < MAX_CARTES ? { i, page: Math.floor(n / par) } : null;
+  }
+  function ouEst(itId) {
+    const { liste, brut } = lire(), id = String(itId), m = parId(), hors = brut.hors || {};
+    for (const cl of liste) {
+      const i = cl.cartes.indexOf(id); if (i < 0) continue;
+      const [co, ra] = FORMATS[cl.format], avant = cl.cartes.slice(0, i).filter(x => x === '-' || carte(x, m, hors)).length;
+      return { id: cl.id, nom: cl.nom || T('Mon classeur'), page: Math.floor(avant / (co * ra)) + 1 };
+    }
+    return null;
+  }
+  const sansFin = xs => { while (xs.length && xs[xs.length - 1] === '-') xs.pop(); return xs; };
+  // dernier rangement fait d'ici : ce qu'il y avait à cette place, remis si l'on change de classeur
+  let dernier = null;
+  function ranger(itId, clId) {
+    const { liste, brut } = lire(), id = String(itId), it = collection.find(x => String(x.id) === id), cl = liste.find(x => x.id === clId); if (!it || !cl) return false;
+    if (cl.cartes.includes(id)) return true;
+    const p = placePour(cl, it.key, parId(), brut.hors || {}); if (!p) return false;
+    for (const x of liste) x.cartes = x.cartes.includes(id) ? sansFin(x.cartes.map(y => y === id ? (dernier && dernier.it === id && dernier.cl === x.id ? dernier.avant : '-') : y)) : x.cartes;
+    const avant = cl.cartes[p.i] || '-';
+    while (cl.cartes.length < p.i) cl.cartes.push('-');
+    cl.cartes[p.i] = id;
+    if (!ecrire(liste)) return false;
+    dernier = { it: id, cl: cl.id, avant }; pageDe = ''; return true;
+  }
+  function feuilleRanger(itId, fini) {
+    const { liste, brut } = lire(), it = collection.find(x => String(x.id) === String(itId)); if (!it) return;
+    const m = parId(), hors = brut.hors || {}, ici = ouEst(itId), d = document.createElement('dialog'); d.className = 'sheet mc-ranger';
+    let neuf = !liste.length, fmt = '3x3', nom = '';
+    const ligne = cl => {
+      const cs = cases(cl, m, hors), la = ici && ici.id === cl.id, p = la ? null : placePour(cl, it.key, m, hors), plein = !la && !p;
+      return `<button type="button" class="mc-ligne" data-rg="${esc(cl.id)}"${plein ? ' disabled' : ''}${la ? ' aria-current="true"' : ''}>${couverture(cl, cs.find(x => x && x.c))}<span class="mc-txt"><b>${esc(cl.nom || T('Mon classeur'))}</b><span class="small">${esc(nbLabel(nbCartes(cs)))} · ${esc(plein ? T('Plein') : T('Page {0}', la ? ici.page : p.page + 1))}</span></span>${la ? `<span class="mc-rg-ok" aria-hidden="true">✓</span>` : ''}</button>`;
+    };
+    const dessine = () => {
+      d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(T(neuf ? 'Nouveau classeur' : 'Ranger dans un classeur'))}</b>` + (neuf
+        ? `<input class="fld" name="nom" maxlength="28" autocomplete="off" aria-label="${esc(T('Nom du classeur'))}" placeholder="${esc(T('Nom du classeur'))}" value="${esc(nom)}">
+          <div class="mc-rang"><span class="mc-lab">${esc(T('Format'))}</span><div class="face mc-fmt" role="group">${Object.keys(FORMATS).map(f => `<button type="button" data-rgf="${f}" aria-pressed="${f === fmt}">${esc(fmtLabel(f))}</button>`).join('')}</div></div>
+          <div class="btns"><button type="button" class="btn" data-rg="non">${esc(T('Annuler'))}</button><button type="submit" class="btn primary">${esc(T('Créer et ranger'))}</button></div>`
+        : `<div class="mc-liste">${liste.map(ligne).join('')}</div>
+          <div class="btns">${liste.length < MAX ? `<button type="button" class="btn" data-rg="neuf">+ ${esc(T('Nouveau classeur'))}</button>` : ''}<button type="button" class="btn" data-rg="non">${esc(T('Annuler'))}</button></div>`) + '</form>';
+    };
+    const poser = id => { if (id && ranger(itId, id)) { d.close(); fini(); } };
+    dessine(); document.body.appendChild(d);
+    d.addEventListener('click', e => {
+      const f = e.target.closest('[data-rgf]');
+      if (f) { fmt = f.dataset.rgf; d.querySelectorAll('[data-rgf]').forEach(b => b.setAttribute('aria-pressed', b === f)); return; }
+      const b = e.target.closest('[data-rg]'); if (!b) return;
+      const v = b.dataset.rg;
+      if (v === 'non') { if (neuf && liste.length) { neuf = false; dessine(); } else d.close(); }
+      else if (v === 'neuf') { neuf = true; dessine(); d.querySelector('[name="nom"]').focus(); }
+      else poser(v);
+    });
+    d.addEventListener('submit', e => { e.preventDefault(); if (!neuf) return; nom = d.querySelector('[name="nom"]').value.trim(); poser(creer({ nom, format: fmt })); });
+    d.addEventListener('close', () => d.remove());
+    d.showModal();
+  }
   // pour Mes envies : « Pour « Unys », page 1 »
   function pour(key) {
     for (const cl of lire().liste) { const i = cl.cartes.indexOf('k:' + key); if (i >= 0) { const [co, ra] = FORMATS[cl.format]; return T('Pour « {0} », page {1}', cl.nom || T('Mon classeur'), Math.floor(i / (co * ra)) + 1); } }
@@ -660,7 +732,7 @@
   }
   const libres = () => Math.max(0, MAX - lire().liste.length);
   function supprimer(ids) { const l = lire().liste.filter(x => !ids.includes(x.id)); ecrire(l); if (window.CallItDessin) ids.forEach(id => CallItDessin.garder(id, null)); }
-  Object.assign(window.CallItClasseurs, { poserScan, pour, FORMATS, creer, libres, supprimer });
+  Object.assign(window.CallItClasseurs, { poserScan, pour, FORMATS, creer, libres, supprimer, ouEst, feuilleRanger });
 
   /* ---------- Gestes ---------- */
   const ici = () => /^#\/classeurs(\/|$)/.test(location.hash);
