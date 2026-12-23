@@ -44,7 +44,7 @@
   // on arrive toujours sur la page de l'Analyse complète, à partager. SC.cle : la carte vient de cet écran (une autre photo du
   // recto la remet en jeu) ; SC.sans : « Je ne la trouve pas », on continue sans carte.
   async function lireCarte(file) {
-    SC.ajoutee = ''; // autre photo du recto : c'est peut-être un autre exemplaire
+    SC.toutes = false; SC.ajoutee = ''; // autre photo du recto : c'est peut-être un autre exemplaire
     // Carte d'une photo précédente (choisie ou reconnue, pas donnée par la fiche) : la nouvelle photo du recto la remet en jeu.
     // Avant, une carte choisie dans « Ma carte » restait pour les photos suivantes (Jérémie, 4/12/2026 : « restait bloqué sur
     // l'ancienne carte en mémoire »).
@@ -152,7 +152,10 @@
   function carte() {
     if (!imgOf('recto') || SC.busy === 'recto') return '';
     const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key), st = stLu();
-    const tuile = x => `<button type="button" class="mc-tile" data-sc="pick" data-key="${esc(x.key)}"><span class="mc-art">${cimg(x)}</span><b>${esc(cardName(x))}</b><span class="small">${esc(setName(x.set))} · ${esc(numLabel(x))}${st && st.jumelles && st.results.indexOf(x) < st.editions ? ' · ' + T(x.f & 1 ? 'Holo' : 'Non holo') : ''}</span></button>`;
+    /* Une ligne par carte possible (23/12/2026, Jérémie : « les suggestions arrivent en super grand », « donner la possibilité de
+       zoomer ») : toucher la ligne choisit la carte, la loupe l'agrandit. */
+    const ligne = x => `<div class="scn-prop"><button type="button" class="scn-prop-b" data-sc="pick" data-key="${esc(x.key)}"><span class="mc-art">${cimg(x)}</span><span class="scn-prop-t"><b>${esc(cardName(x))}</b><span class="small">${esc(setName(x.set))} · ${esc(numLabel(x))}${st && st.jumelles && st.results.indexOf(x) < st.editions ? ' · ' + T(x.f & 1 ? 'Holo' : 'Non holo') : ''}</span></span></button><button type="button" class="scn-prop-z" data-sc="zoom" data-key="${esc(x.key)}" aria-label="${esc(T('Agrandir'))} : ${esc(setName(x.set))} ${esc(numLabel(x))}">${LOUPE}</button></div>`;
+    const liste = xs => { const n = SC.toutes || xs.length <= 5 ? xs.length : 4; return `<div class="scn-props">${xs.slice(0, n).map(ligne).join('')}</div>${n < xs.length ? `<button type="button" class="linkbtn mc-lien" data-sc="toutes">${T('Voir les {0} autres', xs.length - n)}</button>` : ''}`; };
     const chercher = `<input class="fld" id="agq" placeholder="${esc(T('Nom ou numéro, ex. Lugia 149'))}" autocomplete="off"><div class="list" id="agres"></div>`;
     const res = st && st.results ? st.results.filter(x => x && x.key && (!c || x.key !== c.key)).slice(0, 6) : [];
     if (c) {
@@ -161,12 +164,23 @@
         ${SC.cle ? `<button type="button" class="linkbtn mc-lien" data-sc="autre">${T('Ce n’est pas elle ?')}</button>` : ''}</div></div>
         ${!SC.autre && typeof ctrEx === 'function' ? `<div class="scn-ex">${ctrEx(c, true)}</div>` : ''}
         ${!SC.autre ? actions(c) : ''}
-        ${SC.autre ? `<div class="stack" style="gap:10px;margin-top:12px">${res.length ? `<div class="mc-tiles">${res.map(tuile).join('')}</div>` : ''}${chercher}</div>` : ''}</div>`;
+        ${SC.autre ? `<div class="stack" style="gap:10px;margin-top:12px">${res.length ? liste(res) : ''}${chercher}</div>` : ''}</div>`;
     }
     if (enLecture()) return `<div class="panel scn-carte scn-lect stack" style="gap:8px" role="status"><b>${T('Lecture de la carte…')}</b><div class="lect-scan">${window.lectJauge ? lectJauge() : ''}</div></div>`;
     if (SC.sans) return `<div class="panel scn-carte stack" style="gap:6px"><b>${T('Carte non choisie')}</b><span class="small">${T('L’analyse se fera sans la cote.')} <button type="button" class="linkbtn mc-lien" data-sc="choisir">${T('Choisir la carte')}</button></span></div>`;
     return `<div class="panel scn-carte stack" style="gap:10px"><div class="stack" style="gap:4px"><b>${T(res.length ? 'Laquelle est-ce ?' : 'Quelle carte ?')}</b><span class="small">${T(res.length ? 'Les plus probables d’abord. Touche la bonne carte.' : 'Carte pas reconnue : cherche-la par son nom ou son numéro.')}</span></div>
-      ${res.length ? `<div class="mc-tiles">${res.map(tuile).join('')}</div>` : ''}${chercher}<button type="button" class="linkbtn mc-lien" data-sc="sans" style="align-self:flex-start">${T('Je ne la trouve pas')}</button></div>`;
+      ${res.length ? liste(res) : ''}${chercher}<button type="button" class="linkbtn mc-lien" data-sc="sans" style="align-self:flex-start">${T('Je ne la trouve pas')}</button></div>`;
+  }
+
+  const LOUPE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v6M8 11h6"/></svg>';
+  // La carte proposée en grand (même fenêtre que les autres photos agrandies ; appui long = loupe), à choisir d'ici
+  function agrandir(key) {
+    const c = typeof BYKEY !== 'undefined' && BYKEY.get(key), dlg = document.createElement('dialog'); if (!c) return;
+    dlg.className = 'ph-view ctr-zv scn-pz';
+    dlg.innerHTML = `<form method="dialog"><button class="ph-view-in" aria-label="${esc(T('Fermer'))}">${cimg(c, 'high')}</button><div class="ctr-zv-cap"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}</span></div><button type="button" class="btn primary" data-sc="pick" data-key="${esc(key)}">${T('C’est elle')}</button></form>`;
+    document.body.appendChild(dlg); dlg.addEventListener('close', () => dlg.remove());
+    dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('.ph-view-in, [data-sc]')) dlg.close(); });
+    dlg.showModal();
   }
 
   /* Téléphone (21/12/2026, maquette v4 validée par Jérémie) : entre le recto et le verso, la carte trouvée avec son nom, son set et
@@ -753,6 +767,8 @@
     else if (a === 'suivante') { neuf(''); render(); window.scrollTo(0, 0); }
     else if (a === 'relance') scanner();
     else if (a === 'pick') { const av = CTR.type; CTR.key = t.dataset.key; CTR.ref = null; SC.cle = true; SC.autre = false; SC.sans = false; if (typeof ctrAdapteType === 'function') ctrAdapteType(av); render(); calerParRef(); langueChoisie(); }
+    else if (a === 'zoom') agrandir(t.dataset.key);
+    else if (a === 'toutes') { SC.toutes = true; render(); }
     else if (a === 'autre') { SC.autre = !SC.autre; render(); }
     else if (a === 'sans') { SC.sans = true; render(); }
     else if (a === 'choisir') { SC.sans = false; render(); }

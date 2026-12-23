@@ -353,7 +353,7 @@
     if (eds.length < 2) return im;
     try {
       const blob = src instanceof Blob ? src : await new Promise(ok => src.toBlob(ok, 'image/jpeg', 0.92));
-      const c = blob && await scanCode(blob, eds, { large: 1200, worker: getOcrCode });
+      const c = blob && await scanCode(blob, eds, { large: eds.some(c => c.tot && /^\d{4}$/.test(String(c.num || ''))) ? 1800 : 1200, worker: getOcrCode });
       if (c) return { ...im, group: [c], list: [{ c, d: im.best }, ...im.list.filter(x => x.c !== c)], gap: Math.max(im.gap, 20), code: true };
     } catch (e) { /* on garde le dessin seul */ }
     return im;
