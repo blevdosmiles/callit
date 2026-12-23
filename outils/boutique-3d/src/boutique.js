@@ -30,7 +30,7 @@ async function ouvrir() {
     donnees: d => { D = { textes: { ...TEXTES, ...d.textes }, prix: d.prix || {}, noms: d.noms || {}, mentions: d.mentions || {} }; if (d.langue) document.documentElement.lang = d.langue; if (pret) pret.etiqueter(); recu(); },
     cadre: d => { const a = cadre; cadre = { haut: +d.haut || 0, sous: +d.sous || 0, bas: +d.bas || 0, droite: +d.droite || 0 }; if (pret) { if (a.haut !== cadre.haut || a.sous !== cadre.sous) pret.taille(); else pret.cadrer(); } },
     choisir: d => { if (pret) pret.choisir(String(d.pid)); else demande = String(d.pid); },
-    fermer: () => { if (pret) pret.fermer(); },
+    fermer: () => { demande = 0; if (pret) pret.fermer(); },
   };
   const [lumiere, R] = await ordre;
   if (parent === window) recu(); else { dire('pret', { pids: Object.keys(R.p) }); await donnees; }
@@ -96,14 +96,18 @@ async function ouvrir() {
   /* ---- prendre un produit ---- */
   const memeCoin = o => liste.filter(x => x.coin === o.coin && present(x) || x === o), voisin = (o, s) => { const l = memeCoin(o), i = l.indexOf(o) + s; return l[i] || null; };
   function prendre(o) {
-    if (dernier && dernier !== o) P.naitre(liste.indexOf(dernier), -9); dernier = o; sousSouris = null; main.cadrer(ecran(), cadre); main.ouvrir(o, heure()); P.naitre(liste.indexOf(o), 1e9); main.voisins([voisin(o, -1), voisin(o, 1)]); barre(); $('annonce').textContent = D.noms[o.pid] || ''; dire('produit', { pid: o.pid }); dessin();
+    demande = 0; if (dernier && dernier !== o) P.naitre(liste.indexOf(dernier), -9); dernier = o; sousSouris = null; main.cadrer(ecran(), cadre); main.ouvrir(o, heure()); P.naitre(liste.indexOf(o), 1e9); main.voisins([voisin(o, -1), voisin(o, 1)]); barre(); $('annonce').textContent = D.noms[o.pid] || ''; dire('produit', { pid: o.pid }); dessin();
   }
   function fermer() { if (!main.ouvert) return; main.fermer(heure()); barre(); dessin(); }
   function passer(s) { // le voisin de rayon
     if (!main.ouvert) return; const o = voisin(main.x.o, s); if (!o) { glisseC = 0; return; } P.naitre(liste.indexOf(dernier), -9); dernier = o; P.naitre(liste.indexOf(o), 1e9); main.passer(o, s); main.voisins([voisin(o, -1), voisin(o, 1)]); glisseC = 0; montrer(o); $('annonce').textContent = D.noms[o.pid] || ''; dire('produit', { pid: o.pid }); dessin();
   }
   function montrer(o) { const [z, k] = ZONE_DE[o.coin], Z = ZONES[z]; if (E.zone !== z) return; v.set(o.x, o.y + o.h / 2, o.z).sub(Z.p); const c = { ...E.cible }; if (Z.arrets && c.zoom < 1.06) c.u = Z.arrets[k]; else { const m = vue.hauteur(Z, c.zoom) / H, a = L * m / 2 - .2, b = (H - BARRE - HAUT) * m / 2 - .2; c.u = Math.max(v.dot(Z.d) - a, Math.min(v.dot(Z.d) + a, c.u)); c.v = Math.max(v.dot(Z.h1) - b, Math.min(v.dot(Z.h1) + b, c.v)); } E.raideur = 7; Object.assign(E.cible, vue.borner(Z, c)); }
-  function choisir(pid) { const o = liste.find(x => x.pid === pid && x.coin !== 'table') || liste.find(x => x.pid === pid); if (!o) return false; if (main.ouvert && main.x.o === o) return true; if (E.zone !== ZONE_DE[o.coin][0]) versProduit(o); else montrer(o); prendre(o); return true; }
+  const lequel = pid => liste.find(x => x.pid === pid && x.coin !== 'table') || liste.find(x => x.pid === pid);
+  function choisir(pid, tantPis) { // demandé par l'adresse : sa photo n'est pas encore arrivée, il sera pris dès qu'elle est là
+    const o = lequel(pid); if (!o) return false; if (main.ouvert && main.x.o === o) return true; if (o.ne === undefined && !tantPis) { demande = pid; return true; }
+    if (E.zone !== ZONE_DE[o.coin][0]) versProduit(o); else montrer(o); prendre(o); return true;
+  }
   let glisseC = 0, glisseV = 0;
 
   /* ---- gestes : un doigt fait glisser, deux doigts zooment, un toucher prend le produit ---- */
@@ -158,20 +162,20 @@ async function ouvrir() {
   pret = { etiqueter, choisir, fermer, taille, cadrer: () => { main.cadrer(ecran(), cadre); if (main.ouvert) main.voisins([voisin(main.x.o, -1), voisin(main.x.o, 1)]); dessin(); } };
   for (const m of piece.materiaux) m.userData.force = m.lightMapIntensity;
   etiqueter(); taille(); $('barre').hidden = false;
-  const t = heure(); debut = t; avant = t; if (!CALME.matches && !demande) vue.depart(.55, t, 1.5); if (demande) { const o = liste.find(x => x.pid === demande); if (o) { const [z, k] = ZONE_DE[o.coin]; vue.aller(z, z === 'mur' ? { u: ZONES.mur.arrets[k] } : {}, t, true); nommer(); } }
+  const t = heure(); debut = t; avant = t; if (!CALME.matches && !demande) vue.depart(.55, t, 1.5); if (demande) { const o = lequel(demande); if (o) { const [z, k] = ZONE_DE[o.coin]; vue.aller(z, z === 'mur' ? { u: ZONES.mur.arrets[k] } : {}, t, true); nommer(); } }
   dire('ouverte'); dessin();
 
-  /* ---- les photos arrivent : d'abord celles du coin où l'on est ---- */
-  const lots = [...new Set(liste.map(o => o.p.c[0]))].sort((a, b) => a - b), premier = demande && R.p[demande] ? R.p[demande].c[0] : 0; lots.sort((a, b) => (b === premier) - (a === premier) || a - b);
+  /* ---- les photos arrivent : un produit demandé par l'adresse passe devant, les autres attendent la sienne ---- */
+  const lots = [...new Set(liste.map(o => o.p.c[0]))].sort((a, b) => a - b), vite = demande && R.p[demande] ? R.p[demande].c[0] : -1; let passez; const devant = new Promise(r => { passez = r; }); if (vite < 0) passez();
   const attendre = () => ESSAI ? new Promise(r => setTimeout(r, 0)) : new Promise(r => requestAnimationFrame(r));
   let suite = Promise.resolve(); await Promise.all(lots.map(async k => {
-    let b; for (let essai = 0; !b; essai++) try { const r = await fetch('planche-' + k + '.webp' + V); if (!r.ok) throw new Error(r.status); b = await createImageBitmap(await r.blob()); } catch (e) { if (essai > 2) return; await new Promise(z => setTimeout(z, 700 * (essai + 1))); }
-    suite = suite.then(async () => { // une planche à la fois, quelques photos par image : le mouvement reste fluide
+    if (k !== vite) await devant; let b; for (let essai = 0; !b; essai++) try { const r = await fetch('planche-' + k + '.webp' + V); if (!r.ok) throw new Error(r.status); b = await createImageBitmap(await r.blob()); } catch (e) { if (essai > 2) { passez(); return; } await new Promise(z => setTimeout(z, 700 * (essai + 1))); }
+    passez(); suite = suite.then(async () => { // une planche à la fois, quelques photos par image : le mouvement reste fluide
       let t1 = performance.now(); for (const [pid, n] of P.couches) { if (R.p[pid].c[0] !== k) continue; P.copier(b, R.p[pid].c, n); if (performance.now() - t1 > 5) { await attendre(); t1 = performance.now(); } }
-      b.close(); P.reduire(); const t2 = heure() + .03; let r = 0; liste.forEach((o, i) => { if (o.p.c[0] === k && o.ne === undefined) P.naitre(i, o === dernier ? 1e9 : t2 + (CALME.matches ? -9 : r++ * .009)); }); naissances = Math.max(naissances, t2 + r * .009 + .45); dessin();
+      b.close(); P.reduire(); const t2 = heure() + .03; let r = 0; liste.forEach((o, i) => { if (o.p.c[0] === k && o.ne === undefined) P.naitre(i, o === dernier ? 1e9 : t2 + (CALME.matches ? -9 : r++ * .009)); }); naissances = Math.max(naissances, t2 + r * .009 + .45); dessin(); if (demande && k === R.p[demande]?.c[0]) choisir(demande);
     }); await suite;
   }));
-  if (demande) choisir(demande);
+  if (demande) choisir(demande, true);
   if (ESSAI) window.boutique = { THREE, liste, vue, main, cam, rendu, P, peindre, aller, tourner, prendre, fermer, passer, toucher, choisir, D, horloge: f => { heure = f; }, taille, cadre: c => { cadre = c; pret.cadrer(); }, jour: x => { jour = x; debut = -1; eclairer(); } };
   dire('complete');
 }
