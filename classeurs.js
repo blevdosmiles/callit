@@ -73,9 +73,9 @@
 
   // la ligne « Couverture » du formulaire : pixel art et/ou photo telle quelle (le dessin se pose sur la photo)
   function couvRang() {
-    const d = ed.dessin, px = !!(d && CallItDessin.image(d)), ph = !!(d && d.photo);
+    const d = ed.dessin, px = !!(d && CallItDessin.image(d)), ph = !!(d && CallItPhotos.de(d).length);
     const dessinBtn = `<button type="button" class="btn small" data-mc="dessin">${esc(T(px ? 'Modifier le dessin' : ph ? 'Dessiner dessus' : 'Dessiner en pixel art'))}</button>`;
-    const photoBtn = `<label class="btn small mc-photo">${esc(T(ph ? 'Changer de photo' : 'Mettre une photo'))}<input type="file" accept="image/*" data-mc-photo></label>`;
+    const photoBtn = ph ? `<button type="button" class="btn small" data-mc="photos">${esc(T('Modifier les photos'))}</button>` : `<label class="btn small mc-photo">${esc(T('Mettre une photo'))}<input type="file" accept="image/*" data-mc-photo></label>`;
     const fin = d ? `<button type="button" class="iconbtn mc-partage" data-mc="partager" aria-label="${esc(T('Partager la couverture'))}" title="${esc(T('Partager la couverture'))}">${icon('share')}</button><button type="button" class="mc-lien-suppr" data-mc="sansdessin">${esc(T(px && ph ? 'Tout retirer' : 'Retirer'))}</button>` : '';
     return `<div class="mc-rang"><span class="mc-lab">${esc(T('Couverture'))}</span>${dessinBtn}${photoBtn}${fin}</div>`;
   }
@@ -83,8 +83,8 @@
   // la couverture : son dessin en pixel art s'il y en a un (classeurs-dessin.js), sinon sa première carte en fenêtre
   const dessinDe = cl => (cl.dessin !== undefined ? cl.dessin : (window.CallItDessin && cl.id ? CallItDessin.lire(cl.id) : null));
   function couverture(cl, x) {
-    const d = dessinDe(cl), u = d && CallItDessin.image(d), ph = d && d.photo;
-    if (u || ph) return `<span class="mc-cover a-dessin" style="--cl:${esc(cl.couleur)}" aria-hidden="true">${ph ? `<img class="mc-cover-ph" src="${ph}" alt="">` : ''}${u ? `<img class="mc-cover-px" src="${u}" alt="">` : ''}</span>`;
+    const d = dessinDe(cl), u = d && CallItDessin.html(d);
+    if (u) return `<span class="mc-cover a-dessin" style="--cl:${esc(cl.couleur)}" aria-hidden="true">${u}</span>`;
     const im = x && x.c ? cimg(x.c, { it: x.it }) : '';
     return `<span class="mc-cover" style="--cl:${esc(cl.couleur)}" aria-hidden="true">${im ? `<span class="mc-cover-im">${im}</span>` : ''}</span>`;
   }
@@ -787,9 +787,9 @@
       l.push(cl); if (ecrire(l)) location.hash = '#/classeurs/' + cl.id;
       return;
     }
-    if (a === 'dessin') {
+    if (a === 'dessin' || a === 'photos') {
       const nom = document.getElementById('mc-nom'); if (nom) ed.nom = nom.value;
-      const moi = ed; CallItDessin.ouvrir(ed.dessin, ed.couleur).then(d => { if (d === undefined || ed !== moi) return; ed.dessin = d; redessine(); });
+      const moi = ed; CallItDessin.ouvrir(ed.dessin, ed.couleur, a).then(d => { if (d === undefined || ed !== moi) return; ed.dessin = d; redessine(); });
       return;
     }
     if (a === 'sansdessin') { ed.dessin = null; redessine(); return; }
@@ -837,7 +837,7 @@
     if (!ici() || !ed || !e.target.matches('[data-mc-photo]') || !e.target.files[0]) return;
     const f = e.target.files[0], moi = ed; e.target.value = '';
     const nom = document.getElementById('mc-nom'); if (nom) ed.nom = nom.value;
-    CallItDessin.photo(f).then(ph => { if (!ph || ed !== moi) return; ed.dessin = CallItDessin.avecPhoto(ed.dessin, ph); redessine(); });
+    CallItPhotos.fichier(f).then(ph => { if (!ph || ed !== moi) return; ed.dessin = CallItDessin.avecPhoto(ed.dessin, ph); redessine(); });
   });
   // glisser du doigt sur la page : page suivante ou précédente
   let x0 = null, y0 = 0;

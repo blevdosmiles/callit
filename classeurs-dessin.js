@@ -15,7 +15,10 @@
    ce champ) : clé callit-classeurs-dessins[-jeu], { <id du classeur>: { w, h, cols: [couleurs], p: 'cases' } },
    chaque case = un caractère (0 = vide, 1-9a-z = n° de couleur dans cols).
    13/12/2026 (Jérémie : « on avait dit qu'on laissait aussi la possibilité de rajouter une photo ») : une photo telle quelle
-   peut faire la couverture, champ photo (JPEG 480×600 recadré au centre) ; le pixel art se dessine par-dessus (case vide = la photo). */
+   peut faire la couverture ; le pixel art se dessine par-dessus (case vide = la photo).
+   23/12/2026 (Jérémie : « le dessin reste par-dessus, il faudrait donner plus de liberté ») : jusqu'à 6 photos (classeurs-photos.js),
+   champs photos, disp ('libre' ou le n° de la disposition) et pos (le dessin 'devant', 'derriere' ou 'masque'). L'ancien champ
+   photo (une seule, 480×600) est encore lu. */
 (function () {
   'use strict';
   const GRILLES = [[16, 20], [24, 30], [32, 40], [48, 60], [64, 80]];
@@ -67,17 +70,25 @@
   const e = s => (typeof esc === 'function' ? esc(s) : String(s));
 
   /* ---------- Garder et montrer ---------- */
+  const P = () => window.CallItPhotos, POS = ['devant', 'derriere', 'masque'];
+  const photosDe = d => P().de(d), posDe = d => (d && d.pos) || 'devant';
+  const PLACE = 3600000; // caractères : au-delà, une photo de plus empêcherait d'enregistrer la collection sur cet appareil
   const PHOTO = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
-  const valide = d => d && (d.photo === undefined || (typeof d.photo === 'string' && d.photo.length < 400000 && PHOTO.test(d.photo))) && Number.isInteger(d.w) && Number.isInteger(d.h) && GRILLES.some(([w, h]) => w === d.w && h === d.h)
+  const valide = d => d && (d.photo === undefined || (typeof d.photo === 'string' && d.photo.length < 400000 && PHOTO.test(d.photo))) && (d.photos === undefined || P().valide(d.photos)) && (d.pos === undefined || POS.includes(d.pos)) && Number.isInteger(d.w) && Number.isInteger(d.h) && GRILLES.some(([w, h]) => w === d.w && h === d.h)
     && Array.isArray(d.cols) && d.cols.length <= 35 && d.cols.every(c => /^#[0-9a-f]{6}$/i.test(c)) && typeof d.p === 'string' && d.p.length === d.w * d.h;
   function tous() { try { const o = JSON.parse(localStorage.getItem(cleD()) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (er) { return {}; } }
   const lire = id => { const d = tous()[id]; return valide(d) ? d : null; };
   function garder(id, d) {
-    const o = tous(); if (d && valide(d) && (d.photo || /[1-9a-z]/.test(d.p))) o[id] = d; else delete o[id];
-    try { localStorage.setItem(cleD(), JSON.stringify(o)); return true; } catch (er) { if (typeof toast === 'function') toast(T('Plus de place sur cet appareil pour la photo de couverture.')); return false; }
+    const o = tous(), avant = o[id]; if (d && valide(d) && (photosDe(d).length || /[1-9a-z]/.test(d.p))) o[id] = d; else delete o[id];
+    try {
+      if (o[id] && photosDe(d).length) { // il doit rester de la place pour le reste de l'appli
+        let n = JSON.stringify(o).length; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k !== cleD()) n += k.length + (localStorage.getItem(k) || '').length; }
+        if (n > PLACE && JSON.stringify(d).length > JSON.stringify(avant || '').length) throw new Error('place');
+      }
+      localStorage.setItem(cleD(), JSON.stringify(o)); return true; } catch (er) { if (typeof toast === 'function') toast(T('Plus de place sur cet appareil pour la photo de couverture.')); return false; }
   }
   const cache = new Map();
-  function image(d) { // les cases seulement (la photo, s'il y en a une, se pose dessous : d.photo)
+  function image(d) { // les cases seulement (les photos : CallItPhotos.html)
     if (!valide(d) || !/[1-9a-z]/.test(d.p)) return '';
     const k = d.w + 'x' + d.h + d.cols.join('') + d.p; if (cache.has(k)) return cache.get(k);
     const c = document.createElement('canvas'); c.width = d.w; c.height = d.h;
@@ -86,31 +97,28 @@
     const u = c.toDataURL('image/png'); if (cache.size > 60) cache.clear(); cache.set(k, u); return u;
   }
 
-  // une photo du téléphone → JPEG 480×600 recadré au centre (la forme de la couverture), assez léger pour rester sur l'appareil
-  async function photo(fichier) {
-    const u = URL.createObjectURL(fichier);
-    try {
-      const im = await lireUne(u), c = document.createElement('canvas'); c.width = 480; c.height = 600;
-      const r = Math.max(480 / im.naturalWidth, 600 / im.naturalHeight), w = im.naturalWidth * r, h = im.naturalHeight * r;
-      const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 480, 600); x.drawImage(im, (480 - w) / 2, (600 - h) / 2, w, h);
-      return c.toDataURL('image/jpeg', 0.8);
-    } catch (er) { if (typeof toast === 'function') toast(T('Cette image ne s’ouvre pas. Essaie une autre.')); return null; }
-    finally { setTimeout(() => URL.revokeObjectURL(u), 2000); }
-  }
-  // poser une photo sous le dessin (ou seule) ; null retire la photo
+  // ajouter une photo (lue par CallItPhotos.fichier) à une couverture qui n'en a pas : elle prend toute la place
   function avecPhoto(d, ph) {
     const base = d && valide(d) ? Object.assign({}, d) : { w: GRILLES[1][0], h: GRILLES[1][1], cols: [], p: '0'.repeat(GRILLES[1][0] * GRILLES[1][1]) };
-    if (ph) base.photo = ph; else delete base.photo;
-    return base.photo || /[1-9a-z]/.test(base.p) ? base : null;
+    delete base.photo; base.photos = P().ranger([ph], 0); base.disp = 0; return base;
+  }
+  // la couverture en HTML : les photos et les cases, dans l'ordre choisi ('' si elle est vide)
+  function html(d) {
+    if (!valide(d)) return ''; const l = photosDe(d), pos = l.length ? posDe(d) : 'devant', u = image(d), px = u && pos !== 'masque' ? `<img class="mc-cover-px" src="${u}" alt="">` : '';
+    return pos === 'derriere' ? px + P().html(l) : P().html(l) + px;
   }
 
   /* ---------- L'atelier ---------- */
   // ouvrir(dessin ou null, couleur du classeur) → Promise : le dessin, null (tout effacé) ou undefined (annulé)
-  function ouvrir(dessin, fond) {
+  function ouvrir(dessin, fond, onglet) {
     return new Promise(fin => {
       let [W, H] = dessin && valide(dessin) ? [dessin.w, dessin.h] : GRILLES[1];
-      const fondPhoto = dessin && valide(dessin) && dessin.photo ? dessin.photo : null; let imFond = null;
-      if (fondPhoto) { imFond = new Image(); imFond.onload = () => dessiner(); imFond.src = fondPhoto; }
+      // les photos : copies, pour pouvoir annuler
+      let photos = dessin && valide(dessin) ? photosDe(dessin).map(p => Object.assign({}, p)) : [], pos = dessin ? posDe(dessin) : 'devant', sel = -1, geP = null;
+      let disp = !photos.length ? 0 : dessin.photos ? (dessin.disp === 'libre' || !(P().DISPOS[photos.length] || [])[dessin.disp] ? 'libre' : dessin.disp) : 0;
+      const pileP = [];
+      if (photos.length) P().charger(photos).then(() => dessiner());
+      onglet = onglet === 'photos' ? 'photos' : 'dessin';
       // en mémoire : une couleur par case ('' = vide)
       let px = new Array(W * H).fill('');
       if (dessin && valide(dessin)) for (let i = 0; i < px.length; i++) { const n = CH.indexOf(dessin.p[i]); px[i] = n > 0 ? dessin.cols[n - 1] || '' : ''; }
@@ -136,12 +144,17 @@
       box.innerHTML = `<div class="px-tete"><button type="button" class="btn small" data-px="annuler-tout">${e(T('Annuler'))}</button><b>${e(T('Couverture'))}</b><button type="button" class="btn small primary" data-px="ok">${e(T('Valider'))}</button></div>
         <div class="px-zone"><canvas></canvas><div class="px-motif" hidden><button type="button" class="btn small primary" data-px="poser">${e(T('Poser'))}</button><button type="button" class="btn small" data-px="motif-non">${e(T('Retirer'))}</button></div><div class="px-zoom"><button type="button" class="px-outil" data-px="moins" aria-label="${e(T('Dézoomer'))}">${svg('moins')}</button><button type="button" class="px-outil" data-px="plus" aria-label="${e(T('Zoomer'))}">${svg('plus')}</button></div></div>
         <div class="px-bas">
+          <div class="px-ligne px-onglets"><div class="face" role="group" aria-label="${e(T('Couverture'))}"><button type="button" data-pxo="photos" aria-pressed="${onglet === 'photos'}">${e(T('Photos'))}</button><button type="button" data-pxo="dessin" aria-pressed="${onglet === 'dessin'}">${e(T('Dessin'))}</button></div><span class="px-sep"></span><button type="button" class="px-outil" data-ph="annuler" aria-label="${e(T('Annuler'))}" title="${e(T('Annuler'))}">${svg('annuler')}</button></div>
+          <div class="px-pan px-pan-photos"></div>
+          <div class="px-pan px-pan-dessin">
+          <div class="px-ligne px-pos"><span class="px-lab">${e(T('Dessin'))}</span><div class="face" role="group" aria-label="${e(T('Dessin'))}">${[['devant', 'Devant'], ['derriere', 'Derrière'], ['masque', 'Masqué']].map(([k, l]) => `<button type="button" data-pxpos="${k}" aria-pressed="${k === pos}">${e(T(l))}</button>`).join('')}</div></div>
           <div class="px-outils"><div class="face px-modes" role="group" aria-label="${e(T('Ce que fait le doigt'))}"><button type="button" data-pxm="crayon" aria-pressed="true">${e(T('Dessiner'))}</button><button type="button" data-pxm="gomme" aria-pressed="false">${e(T('Gommer'))}</button><button type="button" data-pxm="remplir" aria-pressed="false">${e(T('Remplir'))}</button></div><span class="px-sep"></span><button type="button" class="px-outil" data-px="annuler" aria-label="${e(T('Annuler le dernier trait'))}" title="${e(T('Annuler le dernier trait'))}">${svg('annuler')}</button><button type="button" class="px-outil" data-px="vider" aria-label="${e(T('Tout effacer'))}" title="${e(T('Tout effacer'))}">${svg('vider')}</button></div>
           <div class="px-ligne"><span class="px-lab">${e(T('Taille'))}</span><div class="face px-tailles" role="group" aria-label="${e(T('Taille'))}">${TAILLES.map((n, i) => `<button type="button" data-pxt="${i}" aria-pressed="${n === taille}" aria-label="${i + 1}"><i style="--pt:${[4, 7, 10, 14, 19][i]}px"></i></button>`).join('')}</div></div>
           <div class="px-ligne px-import"><span class="px-lab">${e(T('Ajouter'))}</span><button type="button" class="btn small" data-px="carte">${e(T('Une carte'))}</button><label class="btn small px-photo">${e(T('Une photo'))}<input type="file" accept="image/*" data-px-fichier></label><button type="button" class="btn small" data-px="motifs">${e(T('Un motif'))}</button></div>
           <div class="px-pals" role="group" aria-label="${e(T('Palette'))}"></div>
           <div class="px-couleurs"></div>
           <div class="px-ligne"><span class="px-lab">${e(T('Grille'))}</span><div class="face px-grilles" role="group">${GRILLES.map(([w, h]) => `<button type="button" data-pxg="${w}" aria-pressed="${w === W}" aria-label="${w}×${h}" title="${w}×${h}">${w}</button>`).join('')}</div></div>
+          </div>
         </div>`;
       document.body.appendChild(box); document.documentElement.classList.add('px-ouvert');
       const zone = box.querySelector('.px-zone'), cv = box.querySelector('canvas'), ctx = cv.getContext('2d');
@@ -163,6 +176,85 @@
         box.querySelectorAll('[data-pxt]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.pxt === n)));
         box.querySelector('.px-motif').hidden = !motif;
       }
+      /* ---------- Onglet Photos ---------- */
+      const copie = () => ({ l: photos.map(p => Object.assign({}, p)), disp, sel }), garderP = c => { pileP.push(c || copie()); if (pileP.length > 40) pileP.shift(); };
+      // changer de disposition ou échanger : les photos glissent de leur ancienne place à la nouvelle, sans fondu
+      let gl = null; const CLES = ['x', 'y', 'w', 'h', 'cx', 'cy', 'cw', 'ch'];
+      function glisser(fait) {
+        const de = new Map(photos.map(p => [p, Object.assign({}, p)])); fait();
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches || (typeof calmMotion === 'function' && calmMotion())) { gl = null; return dessiner(); }
+        gl = { de, t0: performance.now() }; const pas = () => { if (!gl || !box.isConnected) return; dessiner(); if (gl) requestAnimationFrame(pas); }; requestAnimationFrame(pas);
+      }
+      function vues() { // les photos telles qu'on les voit en ce moment
+        if (!gl) return photos; const t = Math.min(1, Math.max(0, performance.now() - gl.t0) / 260), k = 1 - Math.pow(1 - t, 3), de = gl.de; if (t >= 1) { gl = null; return photos; }
+        return photos.map(p => { const a = de.get(p); if (!a) return p; const v = Object.assign({}, p); CLES.forEach(c => { v[c] = a[c] + (p[c] - a[c]) * k; }); return v; });
+      }
+      function panneau() { // quel onglet, et les boutons de la photo choisie
+        const ph = onglet === 'photos', n = photos.length, p = photos[sel];
+        box.classList.toggle('sur-photos', ph);
+        box.querySelectorAll('[data-pxo]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pxo === onglet)));
+        box.querySelectorAll('[data-pxpos]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pxpos === pos)));
+        box.querySelector('.px-pan-photos').hidden = !ph; box.querySelector('.px-pan-dessin').hidden = ph;
+        box.querySelector('.px-pos').hidden = !n; box.querySelector('[data-ph="annuler"]').hidden = !ph;
+        if (!ph) return;
+        const fichier = (l, k, plus) => `<label class="btn small px-photo">${e(T(l))}<input type="file" accept="image/*" data-ph-fichier="${k}"${plus ? ' multiple' : ''}></label>`;
+        const mini = s => `<svg viewBox="0 0 24 30" width="21" height="26" aria-hidden="true">${s.map(([x, y, w, h]) => `<rect x="${(1 + x * 22 + (x ? .5 : 0)).toFixed(1)}" y="${(1 + y * 28 + (y ? .5 : 0)).toFixed(1)}" width="${(w * 22 - .5).toFixed(1)}" height="${(h * 28 - .5).toFixed(1)}" rx="1.5" fill="currentColor"/>`).join('')}</svg>`;
+        box.querySelector('.px-pan-photos').innerHTML = (p ? `<div class="px-ligne px-choisie"><button type="button" class="btn small" data-ph="recadrer">${e(T('Recadrer'))}</button>${fichier('Changer', 'changer')}${n > 1 ? `<button type="button" class="btn small" data-ph="${disp === 'libre' ? 'devant' : 'echanger'}">${e(T(disp === 'libre' ? 'Devant' : 'Échanger'))}</button>` : ''}<button type="button" class="px-lien" data-ph="retirer">${e(T('Retirer'))}</button></div>` : '')
+          + (n ? `<div class="px-ligne"><span class="px-lab">${e(T('Disposition'))}</span><div class="px-dispos">${(P().DISPOS[n] || []).map((s, i) => `<button type="button" class="px-dispo" data-ph-disp="${i}" aria-pressed="${disp === i}" aria-label="${e(T('Disposition'))} ${i + 1}">${mini(s)}</button>`).join('')}<button type="button" class="px-dispo libre" data-ph-disp="libre" aria-pressed="${disp === 'libre'}">${e(T('Libre'))}</button></div></div>` : '')
+          + (n < P().MAX ? `<div class="px-ligne">${fichier('Ajouter une photo', 'ajouter', true)}</div>` : '');
+      }
+      function voir(o) { onglet = o; if (motif) poserMotif(); survol = -1; panneau(); ajuster(); }
+      async function ajouterPhotos(fichiers, remplace) {
+        const cible = remplace ? photos[sel] : null, lus = [];
+        for (const f of fichiers.slice(0, remplace ? 1 : P().MAX - photos.length)) { const p = await P().fichier(f); if (p) lus.push(p); }
+        if (!lus.length || !box.isConnected) return; const avant = copie();
+        if (remplace) { const i = photos.indexOf(cible); if (i < 0) return; const { x, y, w, h } = cible; photos[i] = P().ajuster(Object.assign(lus[0], { x, y, w, h })); }
+        else for (const p of lus) {
+          if (disp === 'libre') { const a = p.iw / p.ih / P().COUV, k = photos.length % 4; p.w = a > 1 ? .6 : .6 * a; p.h = p.w / a; p.x = (1 - p.w) / 2 + (k - 1.5) * .06; p.y = (1 - p.h) / 2 + (k - 1.5) * .06; }
+          photos.push(p); sel = photos.length - 1;
+        }
+        garderP(avant); if (disp !== 'libre') { if (!remplace) disp = 0; P().ranger(photos, disp); } panneau(); dessiner();
+      }
+      async function actionPhoto(a) {
+        if (a === 'annuler') { const c = pileP.pop(); if (!c) return; gl = null; photos = c.l; disp = c.disp; sel = Math.min(c.sel, photos.length - 1); panneau(); dessiner(); return; }
+        const p = photos[sel]; if (!p) return;
+        if (a === 'recadrer') {
+          const libre = disp === 'libre', v = await P().recadrer(box, p, libre); if (!v || !photos.includes(p)) return;
+          garderP(); const forme = v.cw * v.iw / (v.ch * v.ih) / P().COUV; Object.assign(p, v);
+          if (libre) { const cx = p.x + p.w / 2, cy = p.y + p.h / 2, aire = Math.sqrt(p.w * p.h); p.w = aire * Math.sqrt(forme); p.h = aire / Math.sqrt(forme); const k = Math.min(1, 1 / p.w, 1 / p.h); p.w *= k; p.h *= k; p.x = cx - p.w / 2; p.y = cy - p.h / 2; }
+          dessiner(); return;
+        }
+        garderP();
+        if (a === 'retirer') { photos.splice(sel, 1); sel = -1; if (disp !== 'libre' || !photos.length) { disp = 0; panneau(); return glisser(() => P().ranger(photos, 0)); } }
+        if (a === 'devant') { photos.splice(sel, 1); photos.push(p); sel = photos.length - 1; }
+        if (a === 'echanger') { const j = (sel + 1) % photos.length; photos[sel] = photos[j]; photos[j] = p; sel = j; panneau(); return glisser(() => P().ranger(photos, disp)); }
+        panneau(); dessiner();
+      }
+      const surCouv = ([x, y]) => [(x - ox) / (W * s), (y - oy) / (H * s)];
+      function coinSous([x, y]) { const p = photos[sel]; if (!p || disp !== 'libre') return -1; let b = -1, bd = 26; coins(p).forEach(([a, c], i) => { const d = Math.hypot(x - a, y - c); if (d < bd) { bd = d; b = i; } }); return b; }
+      const coins = p => [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => [ox + (p.x + i * p.w) * W * s, oy + (p.y + j * p.h) * H * s]);
+      function toucherPhoto(ev) {
+        const q = pos_(ev); gl = null;
+        if (pts.size === 2 && photos[sel]) { const [[ax, ay], [bx, by]] = [...pts.values()]; geP = { t: 'pince', d: Math.hypot(bx - ax, by - ay) || 1, o: Object.assign({}, photos[sel]), avant: geP && geP.avant || copie() }; return; }
+        if (pts.size > 1) return;
+        const c = coinSous(q), [x, y] = surCouv(q);
+        if (c < 0) { let i = photos.length - 1; while (i >= 0 && !(x >= photos[i].x && x <= photos[i].x + photos[i].w && y >= photos[i].y && y <= photos[i].y + photos[i].h)) i--; if (i !== sel) { sel = i; panneau(); } }
+        dessiner(); if (sel < 0) { geP = null; return; }
+        geP = { t: c >= 0 ? 'coin' : 'glisse', c, x, y, o: Object.assign({}, photos[sel]), avant: copie() };
+      }
+      function bougerPhoto(ev) {
+        const p = photos[sel]; if (!geP || !p) return; const o = geP.o, B = P().borne, [x, y] = surCouv(pos_(ev)), dx = x - geP.x, dy = y - geP.y;
+        const zoomer = k => { const w = B(o.cw * k, .05, 1), z = B(w / o.cw, .05 / o.ch, 1 / o.ch); p.cw = o.cw * z; p.ch = o.ch * z; p.cx = B(o.cx + (o.cw - p.cw) / 2, 0, 1 - p.cw); p.cy = B(o.cy + (o.ch - p.ch) / 2, 0, 1 - p.ch); };
+        if (geP.t === 'pince') {
+          if (pts.size < 2) return; const [[ax, ay], [bx, by]] = [...pts.values()], k = (Math.hypot(bx - ax, by - ay) || 1) / geP.d;
+          if (disp === 'libre') { const z = B(k, .1 / Math.min(o.w, o.h), 3 / Math.max(o.w, o.h)); p.w = o.w * z; p.h = o.h * z; p.x = o.x + (o.w - p.w) / 2; p.y = o.y + (o.h - p.h) / 2; } else zoomer(1 / k);
+        } else if (geP.t === 'coin') { // la photo garde ses proportions, le coin opposé ne bouge pas
+          const g = geP.c % 2 === 0, h = geP.c < 2, k = B(Math.max((o.w + (g ? -dx : dx)) / o.w, (o.h + (h ? -dy : dy)) / o.h), .1 / Math.min(o.w, o.h), 3 / Math.max(o.w, o.h));
+          p.w = o.w * k; p.h = o.h * k; p.x = g ? o.x + o.w - p.w : o.x; p.y = h ? o.y + o.h - p.h : o.y;
+        } else if (disp === 'libre') { p.x = B(o.x + dx, .06 - o.w, .94); p.y = B(o.y + dy, .06 - o.h, .94); } // toujours un bout sur la couverture
+        else { p.cx = B(o.cx - dx / o.w * o.cw, 0, 1 - o.cw); p.cy = B(o.cy - dy / o.h * o.ch, 0, 1 - o.ch); } // dans une disposition : on choisit la partie visible
+        geP.bouge = true; planifier();
+      }
       function ajuster() {
         const r = zone.getBoundingClientRect(); dpr = Math.min(3, devicePixelRatio || 1); vw = r.width; vh = r.height;
         cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
@@ -177,9 +269,19 @@
       function dessiner() {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, vw, vh);
         ctx.fillStyle = fond || '#1b1c20'; ctx.fillRect(ox, oy, W * s, H * s);
-        if (imFond && imFond.complete && imFond.naturalWidth) ctx.drawImage(imFond, ox, oy, W * s, H * s);
-        for (let i = 0; i < px.length; i++) if (px[i]) { ctx.fillStyle = px[i]; ctx.fillRect(ox + (i % W) * s, oy + ((i / W) | 0) * s, Math.ceil(s), Math.ceil(s)); }
-        if (s >= 7) { // la grille, seulement quand les cases sont assez grandes
+        const surPhotos = onglet === 'photos', vus = vues(), cases = () => { for (let i = 0; i < px.length; i++) if (px[i]) { ctx.fillStyle = px[i]; ctx.fillRect(ox + (i % W) * s, oy + ((i / W) | 0) * s, Math.ceil(s), Math.ceil(s)); } };
+        if (photos.length) {
+          if (pos === 'derriere') { cases(); if (geste === 'dessin' || motif) ctx.globalAlpha = .35; } // pendant qu'on dessine derrière, les photos s'éclaircissent
+          P().peindre(ctx, vus, ox, oy, W * s, H * s); ctx.globalAlpha = 1; if (pos === 'devant') cases();
+        } else cases();
+        if (surPhotos && photos[sel]) { // la photo choisie
+          const p = vus[sel], [[a, b], , , [c, d]] = coins(p);
+          ctx.save(); ctx.beginPath(); ctx.rect(ox - 8, oy - 8, W * s + 16, H * s + 16); ctx.clip();
+          ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.strokeRect(a, b, c - a, d - b); ctx.lineWidth = 2.5; ctx.strokeStyle = '#4cc98a'; ctx.strokeRect(a, b, c - a, d - b);
+          if (disp === 'libre') for (const [x, y] of coins(p)) { ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#0a7a44'; ctx.stroke(); }
+          ctx.restore(); ctx.lineWidth = 1;
+        }
+        if (s >= 7 && !surPhotos) { // la grille, seulement quand les cases sont assez grandes
           ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1; ctx.beginPath();
           for (let x = 0; x <= W; x++) { const X = Math.round(ox + x * s) + .5; ctx.moveTo(X, oy); ctx.lineTo(X, oy + H * s); }
           for (let y = 0; y <= H; y++) { const Y = Math.round(oy + y * s) + .5; ctx.moveTo(ox, Y); ctx.lineTo(ox + W * s, Y); }
@@ -247,13 +349,15 @@
 
       // gestes : un doigt dessine ; deux doigts zooment et déplacent (le trait commencé est alors annulé)
       const pts = new Map(); let geste = null, der = -1, pinch = null, prise = null;
-      const pos = ev => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+      const pos_ = ev => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
       cv.addEventListener('pointerdown', ev => {
-        cv.setPointerCapture(ev.pointerId); pts.set(ev.pointerId, pos(ev));
+        cv.setPointerCapture(ev.pointerId); pts.set(ev.pointerId, pos_(ev));
+        if (onglet === 'photos') { ev.preventDefault(); return toucherPhoto(ev); }
         if (pts.size === 1) {
-          const [x, y] = pos(ev), i = caseSous(x, y); survol = -1;
+          const [x, y] = pos_(ev), i = caseSous(x, y); survol = -1;
           if (motif) { geste = 'motif'; prise = { x, y, mx: motif.x, my: motif.y }; ev.preventDefault(); return; }
           garderAvant();
+          if (pos === 'masque' && photos.length) { pos = 'devant'; panneau(); } // on dessine : le dessin se montre
           geste = 'dessin'; retouche = true;
           if (outil === 'remplir') { remplir(i); geste = null; outil = 'crayon'; marques(); } else { poser(i); der = i; }
           dessiner();
@@ -264,11 +368,11 @@
         ev.preventDefault();
       });
       cv.addEventListener('pointermove', ev => {
-        if (!pts.has(ev.pointerId)) { if (ev.pointerType === 'mouse') { const i = caseSous(...pos(ev)); if (i !== survol) { survol = i; planifier(); } } return; }
-        pts.set(ev.pointerId, pos(ev));
-        if (geste === 'dessin') { const [x, y] = pos(ev), i = caseSous(x, y); if (i >= 0 && i !== der) { if (der >= 0) trait(der, i); else poser(i); der = i; planifier(); } }
+        if (!pts.has(ev.pointerId)) { if (onglet === 'photos') { cv.style.cursor = coinSous(pos_(ev)) >= 0 ? 'nwse-resize' : 'grab'; return; } cv.style.cursor = ''; if (ev.pointerType === 'mouse') { const i = caseSous(...pos_(ev)); if (i !== survol) { survol = i; planifier(); } } return; }
+        pts.set(ev.pointerId, pos_(ev)); if (onglet === 'photos') return bougerPhoto(ev);
+        if (geste === 'dessin') { const [x, y] = pos_(ev), i = caseSous(x, y); if (i >= 0 && i !== der) { if (der >= 0) trait(der, i); else poser(i); der = i; planifier(); } }
         else if (geste === 'motif' && motif) { // toujours un bout du motif sur la couverture
-          const [x, y] = pos(ev), { m, k } = motif;
+          const [x, y] = pos_(ev), { m, k } = motif;
           motif.x = Math.max(2 - m.w * k, Math.min(W - 2, prise.mx + Math.round((x - prise.x) / s))); motif.y = Math.max(2 - m.h * k, Math.min(H - 2, prise.my + Math.round((y - prise.y) / s))); planifier();
         }
         else if (geste === 'zoom' && pts.size >= 2 && pinch) {
@@ -277,10 +381,12 @@
           borner(); planifier();
         }
       });
-      const lacher = ev => { pts.delete(ev.pointerId); if (!pts.size) { geste = null; der = -1; pinch = null; } };
+      const lacher = ev => {
+        pts.delete(ev.pointerId); if (geP && (!pts.size || geP.t === 'pince')) { if (geP.bouge) garderP(geP.avant); geP = null; }
+        if (!pts.size) { if (geste === 'dessin' && pos === 'derriere') planifier(); geste = null; der = -1; pinch = null; } };
       cv.addEventListener('pointerup', lacher); cv.addEventListener('pointercancel', lacher);
       cv.addEventListener('pointerleave', () => { if (survol >= 0) { survol = -1; planifier(); } });
-      cv.addEventListener('wheel', ev => { ev.preventDefault(); const [x, y] = pos(ev), k = ev.deltaY < 0 ? 1.15 : 1 / 1.15, s0 = s; s *= k; borner(); const r = s / s0; ox = x - (x - ox) * r; oy = y - (y - oy) * r; borner(); dessiner(); }, { passive: false });
+      cv.addEventListener('wheel', ev => { ev.preventDefault(); if (onglet === 'photos') return; const [x, y] = pos_(ev), k = ev.deltaY < 0 ? 1.15 : 1 / 1.15, s0 = s; s *= k; borner(); const r = s / s0; ox = x - (x - ox) * r; oy = y - (y - oy) * r; borner(); dessiner(); }, { passive: false });
       const zoomer = k => { const s0 = s; s *= k; borner(); const r = s / s0; ox = vw / 2 - (vw / 2 - ox) * r; oy = vh / 2 - (vh / 2 - oy) * r; borner(); dessiner(); };
 
       /* ---------- Partir d'une image ---------- */
@@ -362,21 +468,26 @@
         dessiner();
       }
       function resultat() {
-        if (!px.some(Boolean)) return fondPhoto ? { w: W, h: H, cols: [], p: '0'.repeat(W * H), photo: fondPhoto } : null;
+        const avec = photos.length ? { photos, disp, pos } : {};
+        if (!px.some(Boolean)) return photos.length ? Object.assign({ w: W, h: H, cols: [], p: '0'.repeat(W * H) }, avec) : null;
         // 35 couleurs au plus : les plus présentes ; les autres prennent la plus proche (avant, elles disparaissaient)
         const nb = new Map(); px.forEach(c => { if (c) nb.set(c, (nb.get(c) || 0) + 1); });
         const cols = [...nb].sort((a, b) => b[1] - a[1]).slice(0, 35).map(x => x[0]), rang = new Map(cols.map((c, i) => [c, i]));
         for (const c of nb.keys()) if (!rang.has(c)) { let b = 0, bd = Infinity; cols.forEach((q, i) => { const dd = ecart(rgb(c), rgb(q)); if (dd < bd) { bd = dd; b = i; } }); rang.set(c, b); }
         const d = { w: W, h: H, cols, p: px.map(c => (c ? CH[rang.get(c) + 1] : '0')).join('') };
-        if (fondPhoto) d.photo = fondPhoto; return d;
+        return Object.assign(d, avec);
       }
       function fermer(v) { if (ro) ro.disconnect(); removeEventListener('resize', ajuster); removeEventListener('keydown', clavier, true); document.documentElement.classList.remove('px-ouvert'); box.remove(); fin(v); }
-      const clavier = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); const f = box.querySelector('.px-feuille'); if (f) f.remove(); else if (motif) retirerMotif(); else fermer(undefined); } else if ((ev.ctrlKey || ev.metaKey) && ev.key === 'z') { ev.preventDefault(); annuler(); } };
+      const clavier = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); const f = box.querySelector('.px-feuille'); if (f) (f.fermer || (() => f.remove()))(); else if (motif) retirerMotif(); else fermer(undefined); } else if ((ev.ctrlKey || ev.metaKey) && ev.key === 'z') { ev.preventDefault(); if (box.querySelector('.px-feuille')) return; if (onglet === 'photos') actionPhoto('annuler'); else annuler(); } };
       box.addEventListener('click', ev => {
         const b = ev.target.closest('button'); if (!b) return;
         const a = b.dataset.px;
         if (a === 'ok') { poserMotif(); return fermer(resultat()); }
         if (a === 'annuler-tout') return fermer(undefined);
+        if (b.dataset.pxo) return voir(b.dataset.pxo);
+        if (b.dataset.pxpos) { pos = b.dataset.pxpos; panneau(); dessiner(); return; }
+        if (b.dataset.ph) return actionPhoto(b.dataset.ph);
+        if (b.dataset.phDisp) { const v = b.dataset.phDisp; if (String(disp) === v) return; garderP(); disp = v === 'libre' ? v : +v; if (sel < 0) sel = 0; panneau(); glisser(() => { if (v !== 'libre') P().ranger(photos, disp); }); return; }
         if (b.dataset.pxm) { poserMotif(); outil = b.dataset.pxm; marques(); return; }
         if (b.dataset.pxt) { const i = +b.dataset.pxt; if (motif) { const { m, k, x, y } = motif, cx = x + m.w * k / 2, cy = y + m.h * k / 2; motif.k = i + 1; motif.x = Math.round(cx - m.w * motif.k / 2); motif.y = Math.round(cy - m.h * motif.k / 2); dessiner(); } else taille = TAILLES[i]; marques(); return; }
         if (a === 'motifs') return choisirMotif();
@@ -391,11 +502,12 @@
         if (b.dataset.pxc) { couleur = b.dataset.pxc; if (outil === 'gomme') outil = 'crayon'; marques(); return; }
         if (b.dataset.pxg) regrille(+b.dataset.pxg);
       });
+      box.addEventListener('change', ev => { const t = ev.target; if (!t.matches('[data-ph-fichier]') || !t.files.length) return; const l = [...t.files]; t.value = ''; ajouterPhotos(l, t.dataset.phFichier === 'changer'); });
       box.addEventListener('change', ev => { if (ev.target.matches('[data-px-fichier]') && ev.target.files[0]) { const f = ev.target.files[0]; ev.target.value = ''; const u = URL.createObjectURL(f); charger(u).finally(() => setTimeout(() => URL.revokeObjectURL(u), 2000)); } });
       box.addEventListener('input', ev => { if (ev.target.type === 'color') { perso = couleur = ev.target.value; if (outil === 'gomme') outil = 'crayon'; const l = ev.target.closest('.px-perso'); if (l) l.style.setProperty('--c', perso); marques(); } });
       const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => ajuster()) : null; if (ro) ro.observe(zone); else addEventListener('resize', ajuster);
       addEventListener('keydown', clavier, true);
-      couleurs(); requestAnimationFrame(ajuster);
+      couleurs(); if (onglet === 'photos' && photos.length) sel = 0; panneau(); requestAnimationFrame(ajuster);
     });
   }
 
@@ -419,14 +531,14 @@
     const ch = 960, cw = Math.round(ch * d.w / d.h), cx = (1080 - cw) / 2, cy = 90;
     x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(cx + 14, cy + 18, cw, ch);
     x.fillStyle = fond || '#1b1c20'; x.fillRect(cx, cy, cw, ch);
-    if (d.photo) { const ph = new Image(); ph.src = d.photo; if (await ph.decode().then(() => true, () => false)) x.drawImage(ph, cx, cy, cw, ch); }
-    const u = image(d);
-    if (u) { const im = new Image(); im.src = u; await im.decode().catch(() => null); x.imageSmoothingEnabled = false; x.drawImage(im, cx, cy, cw, ch); x.imageSmoothingEnabled = true; }
+    const l = photosDe(d), pos = l.length ? posDe(d) : 'devant', u = pos === 'masque' ? '' : image(d); await P().charger(l);
+    const cases = async () => { if (!u) return; const im = new Image(); im.src = u; await im.decode().catch(() => null); x.imageSmoothingEnabled = false; x.drawImage(im, cx, cy, cw, ch); x.imageSmoothingEnabled = true; };
+    if (pos === 'derriere') await cases(); P().peindre(x, l, cx, cy, cw, ch); if (pos !== 'derriere') await cases();
     x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(cx, cy, 26, ch);
     x.textAlign = 'center'; x.fillStyle = '#ececea'; x.font = '600 60px Fraunces, Georgia, serif';
     x.fillText(nom || T('Mon classeur'), 540, cy + ch + 100, 980);
-    x.font = '600 40px Fraunces, Georgia, serif'; const a = 'Call', b = 'It!', wa = x.measureText(a).width, wb = x.measureText(b).width, l = 540 - (wa + wb) / 2;
-    x.textAlign = 'left'; x.fillStyle = '#ececea'; x.fillText(a, l, 1300); x.fillStyle = '#4cc98a'; x.fillText(b, l + wa, 1300);
+    x.font = '600 40px Fraunces, Georgia, serif'; const a = 'Call', b = 'It!', wa = x.measureText(a).width, wb = x.measureText(b).width, gx = 540 - (wa + wb) / 2;
+    x.textAlign = 'left'; x.fillStyle = '#ececea'; x.fillText(a, gx, 1300); x.fillStyle = '#4cc98a'; x.fillText(b, gx + wa, 1300);
     return new Promise(r => c.toBlob(r, 'image/png'));
   }
   async function partager(d, nom, fond) {
@@ -437,5 +549,5 @@
     const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = 'callit-classeur.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
   }
 
-  window.CallItDessin = { ouvrir, image, lire, garder, valide, partager, imagePartage, lireImage, photo, avecPhoto };
+  window.CallItDessin = { ouvrir, image, lire, garder, valide, partager, imagePartage, lireImage, avecPhoto, html };
 })();
