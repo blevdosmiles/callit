@@ -238,8 +238,20 @@
       const sh = L && typeof ctrShares === 'function' ? ctrShares(L) : null; if (!sh) return { ok: false };
       const [lr, tb] = sh.map(Math.round), worst = Math.max(lr, 100 - lr, tb, 100 - tb);
       const psa = (PSA_CTR.find(([, f, v]) => worst <= (side === 'verso' ? v : f)) || [1])[0];
-      return { ok: true, url, px, L, lr, tb, worst, psa, w: im2.naturalWidth, h: im2.naturalHeight };
+      return { ok: true, url, px, net: nettete(im2, L), L, lr, tb, worst, psa, w: im2.naturalWidth, h: im2.naturalHeight };
     } catch (e) { return { ok: false }; } finally { if (src) URL.revokeObjectURL(src); }
+  }
+  /* Netteté de la carte redressée (23/12/2026, dos du Tortank flou choisi avant le net) : force des contrastes les plus fins, la carte
+     ramenée à 640 px de large. Sert à comparer deux photos de la même face : 28 pour le dos flou, 77 pour le net. */
+  function nettete(im, L) {
+    try {
+      const W = im.naturalWidth, H = im.naturalHeight, x = L[0] / 100 * W, y = L[4] / 100 * H, w = (L[3] - L[0]) / 100 * W, h = (L[7] - L[4]) / 100 * H, cw = 640, ch = Math.round(640 * h / w);
+      const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const g = cv.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(im, x, y, w, h, 0, 0, cw, ch);
+      const d = g.getImageData(0, 0, cw, ch).data, a = new Int16Array(cw * ch), hist = new Uint32Array(1021);
+      for (let i = 0; i < a.length; i++) a[i] = (d[i * 4] * 77 + d[i * 4 + 1] * 150 + d[i * 4 + 2] * 29) >> 8;
+      let n = 0; for (let r = 1; r < ch - 1; r++) for (let c = 1; c < cw - 1; c++) { const i = r * cw + c; hist[Math.abs(4 * a[i] - a[i - 1] - a[i + 1] - a[i - cw] - a[i + cw])]++; n++; }
+      let v = 1020, s = 0; while (v > 0 && (s += hist[v]) < n * 0.01) v--; return v;
+    } catch (e) { return 0; }
   }
   function centreAuto(a, key) {
     if (!a || !a.photos || !a.photos.length) return Promise.resolve(null);

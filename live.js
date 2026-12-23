@@ -1332,16 +1332,17 @@ ${IA_WRITE}`;
      et des angles, pour la surface, etc. ») : une planche numérotée, et pour chaque photo la face, ce qu'elle montre et sa lumière. */
   // « montre » d'abord : chaque case est décrite avant d'être classée
   const PHOTOS_OU = ['', 'hg', 'hd', 'bg', 'bd', 'bord', 'surface'];
-  const PHOTOS_SCHEMA = obj({ photos: { type: 'array', items: obj({ n: N_, montre: { type: 'string' }, vue: { type: 'string', enum: ['entiere', 'gros_plan', 'autre'] }, face: { type: 'string', enum: ['recto', 'verso', 'inconnue'] }, ou: { type: 'string', enum: PHOTOS_OU }, droite: B_, lumiere_cote: B_ }) } });
+  const PHOTOS_SCHEMA = obj({ photos: { type: 'array', items: obj({ n: N_, montre: { type: 'string' }, coins: { type: 'array', items: { type: 'string', enum: ['hg', 'hd', 'bg', 'bd'] } }, vue: { type: 'string', enum: ['entiere', 'gros_plan', 'autre'] }, face: { type: 'string', enum: ['recto', 'verso', 'inconnue'] }, ou: { type: 'string', enum: PHOTOS_OU }, droite: B_, lumiere_cote: B_ }) } });
   const PHOTOS_PROMPT = n => `Cette planche réunit les ${n} photos d'une annonce qui vend une carte à collectionner. Chaque photo porte son numéro au-dessus. Regarde chaque case et dis ce qu'elle montre : exactement ${n} objets, un par photo, dans l'ordre, sans en sauter. Presque toutes montrent la même carte, en entier ou de près.
 - "montre" : ce que tu vois dans cette case, en 3 à 8 mots (ex. « carte entière de face », « coin haut droit du dos »).
-- "vue" : "entiere" si on voit toute la carte vendue (ses 4 coins), "gros_plan" si on n'en voit qu'une partie (un ou deux coins, un bord, l'illustration), "autre" seulement si cette carte n'y est pas du tout (autre carte, lot de plusieurs cartes, colis, texte, logo).
+- "coins" : la liste des coins de la carte réellement visibles dans la case ("hg", "hd", "bg", "bd"). Un coin hors de la photo ou coupé par son bord n'y est pas.
+- "vue" : "entiere" seulement si les 4 coins sont visibles, "gros_plan" si on ne voit qu'une partie de la carte (un ou deux coins, un bord, l'illustration), "autre" seulement si cette carte n'y est pas du tout (autre carte, lot de plusieurs cartes, colis, texte, logo).
 - "face" : "recto" (le côté illustré, avec le nom et le texte) ou "verso" (le dos, identique sur toutes les cartes du jeu). Si un gros plan ne permet pas de le savoir : "inconnue".
 - "ou" : pour un gros plan seulement, la partie montrée, la carte étant remise à l'endroit : "hg" (coin haut gauche), "hd" (coin haut droit), "bg" (coin bas gauche), "bd" (coin bas droit), "bord", ou "surface" (illustration, holo, texte). Sinon "".
 - "droite" : true si la carte est à l'endroit (haut de la carte en haut), false si elle est couchée ou à l'envers. Une carte juste un peu penchée est à l'endroit.
 - "lumiere_cote" : true seulement si une lumière rasante ou un reflet fait clairement ressortir le relief ou l'holo de la surface.
 Réponds uniquement avec un objet JSON, sans texte autour :
-{"photos": [{"n": 1, "montre": "carte entière de face", "vue": "entiere", "face": "recto", "ou": "", "droite": true, "lumiere_cote": false}]}`;
+{"photos": [{"n": 1, "montre": "carte entière de face", "coins": ["hg", "hd", "bg", "bd"], "vue": "entiere", "face": "recto", "ou": "", "droite": true, "lumiere_cote": false}]}`;
   async function photosTri(urls) {
     const lues = await Promise.all(urls.map(u => u ? loadImg(u).catch(() => null) : null)), ou = lues.map((im, i) => im ? i : -1).filter(i => i >= 0); // photo pas chargée : pas de case vide
     if (!ou.length) return [];
@@ -1351,7 +1352,8 @@ Réponds uniquement avec un objet JSON, sans texte autour :
       const k = Math.min((C - 8) / im.naturalWidth, (C - 8) / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; g.drawImage(im, x + (C - w) / 2, y + B + (C - h) / 2, w, h); });
     const j = await askClaude(iaAuth(), PHOTOS_PROMPT(nb), 1024, cv.toDataURL('image/jpeg', 0.88), null, PHOTOS_SCHEMA);
     return (Array.isArray(j.photos) ? j.photos : []).filter(p => p && Number.isInteger(+p.n) && ims[+p.n - 1] && ['entiere', 'gros_plan'].includes(p.vue))
-      .map(p => ({ i: ou[+p.n - 1], vue: p.vue, face: ['recto', 'verso'].includes(p.face) ? p.face : '', ou: PHOTOS_OU.includes(p.ou) ? p.ou : '', droite: p.droite !== false || p.face === 'verso', cote: p.lumiere_cote === true }));
+      .map(p => ({ i: ou[+p.n - 1], vue: p.vue === 'entiere' && Array.isArray(p.coins) && new Set(p.coins).size < 4 ? 'gros_plan' : p.vue, // un coin manque : pas la carte entière (Lugia coupé à gauche, 23/12/2026)
+      face: ['recto', 'verso'].includes(p.face) ? p.face : '', ou: PHOTOS_OU.includes(p.ou) ? p.ou : '', droite: p.droite !== false || p.face === 'verso', cote: p.lumiere_cote === true }));
   }
   const COINS_PROMPT = `Cette photo montre une carte à collectionner (format rectangle, coins arrondis), parfois prise un peu de biais ou penchée. Donne la position des 4 coins de la carte elle-même (le bord extérieur de la carte elle-même, pas le cadre de l'illustration, ni la pochette plastique, l'étui ou le toploader autour), en pourcentage de la largeur (x) et de la hauteur (y) de l'image, avec une décimale. Pour un coin arrondi, donne le point où les deux bords droits se croiseraient.
 La carte est souvent tenue avec les doigts : si un doigt cache un coin ou un bord, prolonge les bords visibles en ligne droite et donne l'endroit où le coin caché se trouve (visible reste true).
@@ -1799,24 +1801,26 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
      Mesuré sur l'Aquali plié de Jérémie : photo de face seule 6, photo éclairée de côté seule 3, les deux réunies 2 (deux plis). */
   function zonesUnir(liste) {
     const L = (liste || []).filter(c => c && typeof c === 'object' && c.visible !== false && c.coins_blanc_mm && c.bords_points);
-    if (L.length < 2) return L[0] || (liste || [])[0] || null;
+    // plisSeuls : photo floue à côté d'une nette (annonce-etat.js) : elle montre un pli, elle ne juge ni coins, ni bords, ni surface
+    const N = L.filter(c => !c.plisSeuls);
+    if (L.length < 2 || !N.length) return N[0] || (liste || []).find(c => c && !c.plisSeuls) || null;
     const num = v => isFinite(+v) ? +v : 0, pire = vs => { const v = vs.map(num), ok = v.filter(x => x >= 0); return ok.length ? Math.max(...ok) : -1; };
-    const obj = (k, cles) => { const o = {}; cles.forEach(z => { o[z] = pire(L.map(c => (c[k] || {})[z])); }); return o; };
+    const obj = (k, cles) => { const o = {}; cles.forEach(z => { o[z] = pire(N.map(c => (c[k] || {})[z])); }); return o; };
     const pres = (a, b) => Math.hypot(num(a.x) - num(b.x), (num(a.y) - num(b.y)) * 1.4) < 10;
-    const uns = k => { const out = []; L.forEach(c => (Array.isArray(c[k]) ? c[k] : []).forEach(d => { if (!d || typeof d !== 'object') return; const i = out.findIndex(o => pres(o, d)); if (i < 0) out.push(d); else if (num(d.mm) > num(out[i].mm)) out[i] = d; })); return out; };
+    const uns = k => { const out = []; (k === 'plis' ? L : N).forEach(c => (Array.isArray(c[k]) ? c[k] : []).forEach(d => { if (!d || typeof d !== 'object') return; const i = out.findIndex(o => pres(o, d)); if (i < 0) out.push(d); else if (num(d.mm) > num(out[i].mm)) out[i] = d; })); return out; };
     const B = ['gauche_haut', 'gauche_bas', 'droit_haut', 'droit_bas', 'haut', 'bas'], plis = uns('plis').filter(d => num(d.mm) > 0);
-    return { visible: true, coins_blanc_mm: obj('coins_blanc_mm', ['hg', 'hd', 'bg', 'bd']), coins_arrondis: [...new Set(L.flatMap(c => Array.isArray(c.coins_arrondis) ? c.coins_arrondis.map(S2) : []))], coins_abimes: [...new Set(L.flatMap(c => Array.isArray(c.coins_abimes) ? c.coins_abimes.map(S2) : []))],
-      bords_points: obj('bords_points', B), bords_continu_mm: obj('bords_continu_mm', B), bords_eclats: [...new Set(L.flatMap(c => Array.isArray(c.bords_eclats) ? c.bords_eclats.map(S2) : []))], degats: L.flatMap(c => Array.isArray(c.degats) ? c.degats : []).filter((d, i, a) => d && typeof d === 'object' && a.findIndex(o => o && S2(o.quoi) === S2(d.quoi) && pres(o, d)) === i), plis,
+    return { visible: true, coins_blanc_mm: obj('coins_blanc_mm', ['hg', 'hd', 'bg', 'bd']), coins_arrondis: [...new Set(N.flatMap(c => Array.isArray(c.coins_arrondis) ? c.coins_arrondis.map(S2) : []))], coins_abimes: [...new Set(N.flatMap(c => Array.isArray(c.coins_abimes) ? c.coins_abimes.map(S2) : []))],
+      bords_points: obj('bords_points', B), bords_continu_mm: obj('bords_continu_mm', B), bords_eclats: [...new Set(N.flatMap(c => Array.isArray(c.bords_eclats) ? c.bords_eclats.map(S2) : []))], degats: N.flatMap(c => Array.isArray(c.degats) ? c.degats : []).filter((d, i, a) => d && typeof d === 'object' && a.findIndex(o => o && S2(o.quoi) === S2(d.quoi) && pres(o, d)) === i), plis,
       // la place du défaut d'un morceau de bord : celle de la photo qui en compte le plus sur ce morceau
-      bords_case: Object.fromEntries(B.map(z => { const m = L.filter(c => casesDe((c.bords_case || {})[z]).length).sort((a, b) => num((b.bords_continu_mm || {})[z]) * 100 + num((b.bords_points || {})[z]) - num((a.bords_continu_mm || {})[z]) * 100 - num((a.bords_points || {})[z]))[0]; return [z, m ? casesDe(m.bords_case[z]) : []]; })),
+      bords_case: Object.fromEntries(B.map(z => { const m = N.filter(c => casesDe((c.bords_case || {})[z]).length).sort((a, b) => num((b.bords_continu_mm || {})[z]) * 100 + num((b.bords_points || {})[z]) - num((a.bords_continu_mm || {})[z]) * 100 - num((a.bords_points || {})[z]))[0]; return [z, m ? casesDe(m.bords_case[z]) : []]; })),
       // un trait dit « poil » sur une photo et « pli » sur une autre, au même endroit : le pli reste, le poil ne compte pas deux fois
       poils: uns('poils').filter(d => !plis.some(q => pres(q, d))), rayures: uns('rayures'), taches: uns('taches'),
-      frottements_pct: pire(L.map(c => c.frottements_pct)), photos: L.length };
+      frottements_pct: pire(N.map(c => c.frottements_pct)), photos: L.length };
   }
   // lum : les autres photos de cette face, déjà posées à la même place que la première (lumiere.js) : 2 au plus
   async function zonesLire(im, L, side, carte, lum, offP) {
     const lire = async img => { const p = zonesPlanches(img, L); return { p, z: await askClaude(iaAuth(), ZONES_PROMPT(side, p.nb) + (carte ? '\n' + carte : ''), 1024, p.url, p.extra, null, 'La carte entière :') }; };
-    const autres = (Array.isArray(lum) ? lum.slice(0, 2) : []).map(u => loadImg(u).then(lire).then(r => r.z).catch(() => null));
+    const autres = (Array.isArray(lum) ? lum.slice(0, 2) : []).map(u => loadImg(u.url || u).then(lire).then(r => r.z && u.plis ? Object.assign(r.z, { plisSeuls: true }) : r.z).catch(() => null));
     const [un, ...plus] = await Promise.all([lire(im), ...autres]);
     const off = side === 'recto' && offP ? await offP : null, imp = off ? bordsImprimes(off) : null;
     return zonesVersJ(zonesComptes(zonesSansImprime(zonesUnir([un.z, ...plus]), imp)), side, un.p.box);
@@ -2074,6 +2078,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
         }
         if (fait) continue;
         const url = reduit(im, max);
+        if (url && u && u.flou) { out.push({ type: 'text', text: `Gros plan n° ${i + 1} de cette face : une photo floue de la carte en entier. Elle sert seulement à chercher un pli ; ne juge ni les coins, ni les bords, ni les rayures dessus :` }, jpegBlock(url)); n++; continue; }
         const ou = u && typeof u === 'object' && OU_TXT[u.ou];
         if (url) { out.push({ type: 'text', text: `Gros plan n° ${i + 1} de cette face, pris de près${ou ? ` ; d'après la personne, il montre ${ou} : regarde cette zone en détail` : ''} :` }, jpegBlock(url)); n++; }
       } catch (e) { /* gros plan illisible : l'analyse se fait sans lui */ }
@@ -2165,7 +2170,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
         const im = await loadImg(url), zs = await cornerZooms(im, L), f = faceJpeg(im, L);
         const coins = zs ? zs.flatMap((z, i) => [{ type: 'text', text: `Gros plan du coin ${['haut gauche', 'haut droit', 'bas droit', 'bas gauche'][i]} :` }, jpegBlock(z)]) : [];
         const poids = l => l.reduce((a, b) => a + (b.source ? b.source.data.length : 0), 0);
-        const lum = o && o.lum ? await lumBlocs(o.lum, L, 5500000 - f.url.length - poids(coins)) : [];
+        const lum = o && o.lum ? await lumBlocs(o.lum.map(u => u.url || u), L, 5500000 - f.url.length - poids(coins)) : [];
         // Le relais prend 18 images au plus : la face, ses 4 coins, les photos sous la lampe, puis les gros plans ; les deux
         // moitiés agrandies passent en dernier, s'il reste de la place
         const nImg = l => l.filter(b => b.type === 'image').length;

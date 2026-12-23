@@ -20,6 +20,7 @@
      les coins de cartes annoncées abîmées ressortaient sans défaut (5 annonces, 15/12/2026). Sous PETITE, les bords non plus
      (même seuil que ctrPetite d'app.js). */
   const COINS_PX = 1000, PETITE = 350;
+  const FLOU = 0.5; // photo dont la netteté est sous la moitié de celle d'une autre photo de la même face
 
   const pretes = R => R && R !== 'wait' ? FACES.filter(k => R[k] && R[k].ok) : [];
   const resultat = (a, c) => { const e = a && c && ETATS.get(cle(a, c)); return e && e.faces ? e : null; };
@@ -59,13 +60,18 @@
         if (!mis) R[face] = avant && !faux ? { i: avant.i, ok: false } : ent.length ? { i: ent[0].i, ok: false } : face === 'recto' ? { i: 0, ok: false } : undefined;
       }
       if (!R[face] || !R[face].ok) continue;
+      // Les autres photos entières, mesurées elles aussi. Une photo deux fois moins nette qu'une autre passe derrière et ne sert qu'aux plis
+      const mes = []; for (const p of ent.filter(p => p.i !== R[face].i && p.droite).sort((x, y) => y.cote - x.cote).slice(0, 2)) mes.push([p, await A.mesureFace(urls[p.i], face, c.key)]);
+      const mieux = mes.filter(([, m]) => m.ok && m.net * FLOU > R[face].net).sort((x, y) => y[1].net - x[1].net)[0];
+      if (mieux && await entiere(mieux[1], face)) { const vieux = R[face]; R[face] = Object.assign({ i: mieux[0].i }, mieux[1]); mes.splice(mes.indexOf(mieux), 1, [tri.find(p => p.i === vieux.i) || { i: vieux.i }, vieux]); }
+      const floue = m => m.ok && m.net < R[face].net * FLOU;
       const la = tri.find(p => p.i === R[face].i); if (la && la.cote) P[face].cote = true;
-      const autres = ent.filter(p => p.i !== R[face].i), pres = presDe(face);
+      const pres = presDe(face);
       pres.forEach(p => { if (/^[hb][gd]$/.test(p.ou)) P[face].coins.add(p.ou); });
       // Avec des gros plans, les autres photos entières partent avec eux ; sinon chacune est lue seule, posée comme la première
-      if (pres.length) P[face].gros = [...pres.map(p => ({ url: srcs[p.i], q: null, ou: p.ou })), ...autres.slice(0, 2).map(p => ({ url: srcs[p.i] }))];
-      else for (const p of autres.filter(p => p.droite).sort((x, y) => y.cote - x.cote).slice(0, 2)) { const m = await A.mesureFace(urls[p.i], face, c.key); if (m.ok) { P[face].lum.push(m.url); if (p.cote) P[face].cote = true; } }
-      if (pres.length && autres.slice(0, 2).some(p => p.cote)) P[face].cote = true;
+      if (pres.length) P[face].gros = [...pres.map(p => ({ url: srcs[p.i], q: null, ou: p.ou })), ...mes.map(([p, m]) => floue(m) ? { url: srcs[p.i], q: null, flou: true } : { url: srcs[p.i] })];
+      else P[face].lum = mes.filter(([, m]) => m.ok).map(([, m]) => floue(m) ? { url: m.url, plis: true } : m.url);
+      if (mes.some(([p, m]) => p.cote && (pres.length || m.ok))) P[face].cote = true;
     }
     return P;
   }
