@@ -132,12 +132,17 @@
      idée de Jérémie du 15/12/2026). L'image affichée pour la carte (même dessin, parfois une autre langue) sert de référence. */
   const refImage = c => { try { const l = imgOrder(c, PKM ? prefLang(c) : 'x')[0]; return l ? imgUrl(c, l, 'high') : null; } catch (e) { return null; } };
   async function calerParRef() {
-    const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key), file = SC.files.recto;
-    if (!c || !file || (SC.calOk || {}).recto || CTR.side !== 'recto' || !R().parReference) return false;
-    const fait = CTR.key + '|' + file.name + '|' + file.size + '|' + file.lastModified; if (SC.refFait === fait) return false; SC.refFait = fait;
+    /* 22/12/2026 (Jérémie, Lugia en toploader : « il a du mal à trouver le cadre avec le toploader encore ») : tant que la carte
+       n'était pas validée (« Laquelle est-ce ? »), le contour restait celui des bords, donc le toploader. La carte la plus
+       probable prête déjà son dessin ; si une autre est choisie ensuite, on recommence avec la sienne. */
+    const st0 = stLu(), k0 = CTR.key || (st0 && st0.results && st0.results[0] && st0.results[0].key) || '';
+    const c = k0 && typeof BYKEY !== 'undefined' && BYKEY.get(k0), file = SC.files.recto;
+    if (!c || !file || ((SC.calOk || {}).recto && SC.refCle === k0) || ((SC.calOk || {}).recto && !SC.refCle) || CTR.side !== 'recto' || !R().parReference) return false;
+    const fait = k0 + '|' + file.name + '|' + file.size + '|' + file.lastModified; if (SC.refFait === fait) return false; SC.refFait = fait;
     const ok = await R().parReference(refImage(c));
     // 'garde' (18/12/2026) : le contour trouvé sur les bords est confirmé par l'image de la carte et gardé tel quel
     if (ok && SC.files.recto === file && R().trouvee) (SC.calOk = SC.calOk || {}).recto = R().trouvee();
+    if (ok && SC.files.recto === file) SC.refCle = k0;
     if (ok && SC.files.recto === file) { if (window.CallItEtape) CallItEtape(ok === 'garde' ? 'parcours/contour-confirme-par-image' : 'parcours/contour-par-reference'); if (route() === 'scanner') render(); }
     return ok;
   }
@@ -253,7 +258,7 @@
     // Coins pas trouvés : la photo est calée au mieux et marquée « à caler » ; la personne la cale juste avant ses traits
     // Le calage s'ouvre tout de suite sur la photo, cadre déjà posé (11/12/2026, Jérémie : « on prend la photo, le calage se fait
     // et on ajuste », sans sortir puis revenir) ; « Valider » ramène ici. La lecture de la carte part au retour (SC.lireApres).
-    SC.aCaler[f] = false; if (SC.plusTard) SC.plusTard[f] = false; (SC.calOk = SC.calOk || {})[f] = !!res.ok;
+    SC.aCaler[f] = false; if (SC.plusTard) SC.plusTard[f] = false; (SC.calOk = SC.calOk || {})[f] = !!res.ok; if (f === 'recto') SC.refCle = '';
     if (CTR.img && res.ok) CTR.okd.add(CTR.img);
     if (f === 'recto') SC.lireApres = file;
     if (SC.det.length) redevine();
