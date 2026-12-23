@@ -57,20 +57,24 @@ for (const [nom, oui, non] of [
 // Un prix qui ne peut pas être celui de cette boîte
 const display = produit('Delta Reign Booster Box');
 for (const [t, p, ok] of [['Display Règne Delta', 80, false], ['Display Règne Delta 36 boosters', 90, true], ['Display Règne Delta', 140, true], ['Display Règne Delta', 900, false]]) egal(`prix ${p} € « ${t} »`, T.plausible(display, t, p, 164), ok);
-// Les annonces montrées : vendeurs bien notés d'abord, livraison connue d'abord, une place pour ma langue, un vendeur une seule fois
-const an = (nom, prix, n, pc, livre = true, langue = 'it', v = nom) => ({ nom, prix, av: n == null ? null : { n, pc }, livre, langue, v });
+// Les annonces montrées : vendeurs bien notés d'abord, puis le total avec le port ; une place pour ma langue, un vendeur une seule fois
+const an = (nom, total, n, pc, langue = 'it', v = nom) => ({ nom, total, av: n == null ? null : { n, pc }, langue, v });
 const noms = (l, places = 3, langue = 'fr') => T.choisir(l, places, langue).map(o => o.nom).join(' ');
 egal('confiance', [[50, 98], [49, 100], [5000, 97.9], [10, 95], [9, 100], [400, 94]].map(([n, pc]) => T.confiance({ n, pc })).concat(T.confiance(null)), [1, 2, 2, 2, 3, 3, 3]);
 egal('bien notés d’abord', noms([an('inconnu', 80), an('petit', 85, 20, 100), an('cher', 110, 60, 99), an('sûr', 100, 300, 99.5), an('moyen', 105, 90, 98)]), 'sûr moyen cher');
-egal('livraison connue d’abord', noms([an('sansport', 70, 300, 100, false), an('a', 90, 300, 100), an('b', 95, 300, 100), an('c', 99, 300, 100)]), 'a b c');
-egal('une place pour ma langue', noms([an('a', 90, 300, 100), an('b', 91, 300, 100), an('c', 92, 300, 100), an('fr', 130, 12, 97, true, 'fr')]), 'a fr b');
-egal('pas deux fois la même langue étrangère', noms([an('it1', 90, 300, 100), an('it2', 91, 300, 100), an('de', 100, 300, 100, true, 'de'), an('fr', 110, 300, 100, true, 'fr')]), 'it1 fr de');
-egal('mais deux fois la mienne', noms([an('it1', 90, 300, 100), an('it2', 91, 300, 100), an('fr1', 110, 300, 100, true, 'fr'), an('fr2', 112, 300, 100, true, 'fr')]), 'it1 fr1 fr2');
-egal('sans avis : jamais à la place d’un vendeur noté', noms([an('a', 90, 300, 100), an('b', 91, 300, 100), an('c', 92, 300, 100), an('fr', 80, null, 0, true, 'fr')]), 'a b c');
+egal('une place pour ma langue', noms([an('a', 90, 300, 100), an('b', 91, 300, 100), an('c', 92, 300, 100), an('fr', 180, 12, 97, 'fr')]), 'a fr b');
+egal('pas deux fois la même langue étrangère', noms([an('it1', 90, 300, 100), an('it2', 91, 300, 100), an('de', 100, 300, 100, 'de'), an('fr', 110, 300, 100, 'fr')]), 'it1 fr de');
+egal('mais deux fois la mienne', noms([an('it1', 90, 300, 100), an('it2', 91, 300, 100), an('fr1', 110, 300, 100, 'fr'), an('fr2', 112, 300, 100, 'fr')]), 'it1 fr1 fr2');
+egal('sans avis : jamais à la place d’un vendeur noté', noms([an('a', 90, 300, 100), an('b', 91, 300, 100), an('c', 92, 300, 100), an('fr', 80, null, 0, 'fr')]), 'a b c');
+egal('bien plus cher que la meilleure : rien', noms([an('a', 20, 300, 100), an('a bis', 27, 300, 100), an('de', 33, 300, 100, 'de')]), 'a');
 egal('peu d’annonces : on complète', noms([an('a', 90, 300, 100), an('neuf', 80), an('petit', 95, 15, 100)]), 'a petit neuf');
-egal('un vendeur une seule fois', noms([an('a', 90, 300, 100), an('a2', 91, 300, 100, true, 'it', 'a'), an('b', 99, 300, 100)]), 'a b');
-egal('petit écran', noms([an('a', 90, 300, 100), an('b', 91, 300, 100), an('fr', 99, 300, 100, true, 'fr')], 2), 'a fr');
+egal('un vendeur une seule fois', noms([an('a', 90, 300, 100), an('a2', 91, 300, 100, 'it', 'a'), an('b', 99, 300, 100)]), 'a b');
+egal('petit écran', noms([an('a', 90, 300, 100), an('b', 91, 300, 100), an('fr', 99, 300, 100, 'fr')], 2), 'a fr');
 egal('vendeurs écartés', [[{ n: 6, pc: 75 }, 100], [{ n: 300, pc: 94 }, 100], [null, 60], [{ n: 5, pc: 100 }, 60], [null, 80], [{ n: 300, pc: 100 }, 60]].map(([av, p]) => T.louche(av, p, 100)), [true, true, true, true, false, false]);
+// Le port qu'eBay ne donne pas : celui des autres vendeurs, du même pays ou d'un autre, pour la même taille de boîte
+egal('port estimé', [['Delta Reign Booster', 'FR'], ['Delta Reign Booster', 'DE'], ['Delta Reign Booster Bundle', 'IT'], ['Delta Reign Booster Box', 'FR'], ['Delta Reign Booster Box', null]].map(([n, p]) => T.portEstime(produit(n), p, 'FR')), [3, 11, 15, 5, 17]);
+// « Règne Delta » dans un titre traduit pour eBay.fr : la langue de la boîte n'est sûre que si le vendeur la parle
+egal('langue et pays du vendeur', [['Display Règne Delta', 'FR'], ['Display Règne Delta', 'BE'], ['Display Règne Delta', 'LT'], ['Display Règne Delta FR', 'LT'], ['Display Règne Delta', undefined]].map(([t, p]) => T.lire(t, display, base, p).langue), ['fr', 'fr', null, 'fr', 'fr']);
 egal('limites pour eBay.fr', T.bornes(display, 164, 1), '82-507'); egal('limites sans cote', T.bornes(display, 0, 1), '');
 
 // 2) La recherche : dans la langue du site, jamais plus de 100 caractères

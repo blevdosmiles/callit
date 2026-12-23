@@ -7,15 +7,22 @@ function toile(l, h) { const c = document.createElement('canvas'); c.width = l; 
 function carte(c, rendu) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, rendu.capabilities.getMaxAnisotropy()); return t; }
 
 export const LE = .128, HE = .043; // taille d'une étiquette, en mètres
-export function etiquettes(rendu, liste, prix) {
-  const CL = 256, CH = 86, COL = 8, avec = liste.filter(o => prix(o.pid)), lignes = Math.max(1, Math.ceil(avec.length / COL)), [c, x] = toile(COL * CL, lignes * CH), pos = [], uv = [], ctr = [], idx = [], quads = new Map();
+// Deux boîtes presque pareilles n'ont pas le même prix (Règne Delta et sa version Pokémon Center) : une étiquette plus grande dit
+// laquelle est laquelle. mention(pid) : ce qu'il faut écrire au-dessus du prix, ou rien.
+const LM = .232, HM = .086;
+export function etiquettes(rendu, liste, prix, mention) {
+  const CL = 256, CH = 86, COL = 8, avec = liste.filter(o => prix(o.pid)), dites = avec.filter(o => mention(o.pid)), autres = avec.filter(o => !mention(o.pid));
+  const haut = Math.ceil(dites.length / 4) * 2, lignes = Math.max(1, haut + Math.ceil(autres.length / COL)), [c, x] = toile(COL * CL, lignes * CH), pos = [], uv = [], idx = [];
   const m = new THREE.Matrix4(), v = new THREE.Vector3(); x.textAlign = 'center'; x.textBaseline = 'middle';
-  avec.forEach((o, i) => {
-    const a = i % COL * CL, b = (i / COL | 0) * CH, e = o.etiq, t = prix(o.pid); let k = 50;
-    x.fillStyle = '#fbfaf6'; x.fillRect(a, b, CL, CH); x.fillStyle = '#0b7a49'; x.fillRect(a, b, 9, CH); x.fillStyle = '#17201c'; do { x.font = `600 ${k}px Geist, system-ui, sans-serif`; k -= 2; } while (x.measureText(t).width > CL - 34 && k > 20); x.fillText(t, a + CL / 2 + 4, b + CH / 2 + 3);
-    if (e.plat) m.makeRotationFromEuler(new THREE.Euler(-.7, e.ry, 0, 'YXZ')).setPosition(e.x, e.y, e.z); else m.makeRotationY(e.ry).setPosition(e.x, e.y - HE / 2, e.z);
-    const n = pos.length / 3; [[-1, 0], [1, 0], [1, 1], [-1, 1]].forEach(([p, q]) => { v.set(p * LE / 2, q * HE, 0).applyMatrix4(m); pos.push(v.x, v.y, v.z); uv.push((a + (p + 1) / 2 * CL + (p < 0 ? 1 : -1)) / c.width, 1 - (b + (1 - q) * CH + (q ? 1 : -1)) / c.height); }); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); quads.set(o, n);
-  });
+  const ecrire = (t, k, gras, l, X, Y) => { do { x.font = `${gras} ${k}px Geist, system-ui, sans-serif`; k -= 2; } while (x.measureText(t).width > l && k > 20); x.fillText(t, X, Y); };
+  const poser = (o, a, b, cl, ch, l, h) => {
+    const e = o.etiq, t = mention(o.pid), bas = e.monte ? -HE / 2 : HE / 2 - h; x.fillStyle = '#fbfaf6'; x.fillRect(a, b, cl, ch); x.fillStyle = '#0b7a49'; x.fillRect(a, b, 9, ch); x.fillStyle = '#17201c';
+    if (t) { ecrire(t, 54, 500, cl - 34, a + cl / 2 + 4, b + ch * .3); ecrire(prix(o.pid), 62, 600, cl - 34, a + cl / 2 + 4, b + ch * .71); } else ecrire(prix(o.pid), 50, 600, cl - 34, a + cl / 2 + 4, b + ch / 2 + 3);
+    if (e.plat) m.makeRotationFromEuler(new THREE.Euler(-.7, e.ry, 0, 'YXZ')).setPosition(e.x, e.y, e.z); else m.makeRotationY(e.ry).setPosition(e.x, e.y + bas, e.z + (t && e.monte ? .028 : 0)); // devant l'ombre de la boîte
+    const n = pos.length / 3; [[-1, 0], [1, 0], [1, 1], [-1, 1]].forEach(([p, q]) => { v.set(p * l / 2, q * h, 0).applyMatrix4(m); pos.push(v.x, v.y, v.z); uv.push((a + (p + 1) / 2 * cl + (p < 0 ? 1 : -1)) / c.width, 1 - (b + (1 - q) * ch + (q ? 1 : -1)) / c.height); }); idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
+  };
+  dites.forEach((o, i) => poser(o, i % 4 * 2 * CL, (i / 4 | 0) * 2 * CH, Math.round(2 * CH * LM / HM), 2 * CH, LM, HM));
+  autres.forEach((o, i) => poser(o, i % COL * CL, (haut + (i / COL | 0)) * CH, CL, CH, LE, HE));
   const g = new THREE.BufferGeometry(); g.setAttribute('position', F(pos, 3)); g.setAttribute('uv', F(uv, 2)); g.setIndex(idx);
   const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: carte(c, rendu), color: new THREE.Color(.84, .82, .78), side: THREE.DoubleSide })); o.frustumCulled = false; o.name = 'etiquettes'; return o;
 }

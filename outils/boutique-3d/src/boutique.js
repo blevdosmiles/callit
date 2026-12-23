@@ -23,11 +23,11 @@ async function ouvrir() {
   rendu.toneMapping = THREE.NeutralToneMapping; rendu.toneMappingExposure = 1.02; rendu.autoClear = false; rendu.setClearColor('#0b0d0c');
   toile.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload(); });
   const ordre = Promise.all([new THREE.TextureLoader().loadAsync('lumiere.webp' + V), fetch('rayons.json' + V).then(r => r.json()), ...['600 40px Geist', '600 40px Fraunces', '80px Sacramento'].map(f => document.fonts.load(f, 'CallIt! é 0€').catch(() => 0))]);
-  let D = { textes: TEXTES, prix: {}, noms: {} }, recu; const donnees = new Promise(r => { recu = r; });
+  let D = { textes: TEXTES, prix: {}, noms: {}, mentions: {} }, recu; const donnees = new Promise(r => { recu = r; });
   addEventListener('message', e => { if (e.source !== parent || !AMIS.has(e.origin) || !e.data || typeof e.data.type !== 'string') return; const f = ENTREES[e.data.type.replace('callit-boutique-', '')]; if (f) { origine = e.origin; f(e.data); } });
   let demande = 0, cadre = { haut: 0, sous: 0, bas: 0, droite: 0 }, pret = null;
   const ENTREES = {
-    donnees: d => { D = { textes: { ...TEXTES, ...d.textes }, prix: d.prix || {}, noms: d.noms || {} }; if (d.langue) document.documentElement.lang = d.langue; if (pret) pret.etiqueter(); recu(); },
+    donnees: d => { D = { textes: { ...TEXTES, ...d.textes }, prix: d.prix || {}, noms: d.noms || {}, mentions: d.mentions || {} }; if (d.langue) document.documentElement.lang = d.langue; if (pret) pret.etiqueter(); recu(); },
     cadre: d => { const a = cadre; cadre = { haut: +d.haut || 0, sous: +d.sous || 0, bas: +d.bas || 0, droite: +d.droite || 0 }; if (pret) { if (a.haut !== cadre.haut || a.sous !== cadre.sous) pret.taille(); else pret.cadrer(); } },
     choisir: d => { if (pret) pret.choisir(String(d.pid)); else demande = String(d.pid); },
     fermer: () => { if (pret) pret.fermer(); },
@@ -42,7 +42,7 @@ async function ouvrir() {
   let tags = null, noms = null;
   function etiqueter() {
     for (const g of [tags, noms]) if (g) { scene.remove(g); g.traverse(o => { if (o.isMesh) { const i = allume.findIndex(a => a[0] === o.material.color); if (i >= 0) allume.splice(i, 1); o.geometry.dispose(); o.material.map.dispose(); o.material.dispose(); } }); }
-    tags = etiquettes(rendu, liste, pid => D.prix[pid]); noms = enseignes(rendu, D.textes); scene.add(tags, noms); lampe(tags); noms.children.forEach(o => lampe(o)); eclairer(); nommer(); dessin();
+    tags = etiquettes(rendu, liste, pid => D.prix[pid], pid => D.mentions[pid]); noms = enseignes(rendu, D.textes); scene.add(tags, noms); lampe(tags); noms.children.forEach(o => lampe(o)); eclairer(); nommer(); dessin();
   }
   let jour = 0; function eclairer() { for (const m of piece.materiaux) m.lightMapIntensity = m.userData.force * jour; P.jour.value = jour; for (const [c, plein] of allume) c.copy(plein).multiplyScalar(plein === allume[1][1] ? Math.min(1, jour * 2.2) : jour); }
 

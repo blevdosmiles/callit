@@ -39,8 +39,7 @@ body:has(.b3)::before, body:has(.b3)::after { background: none; } /* appli tÃ©lÃ
 }
 
 /* OÃ¹ l'acheter (ou-acheter.js) */
-.oa-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
-.oa-h h3 { margin: 0; font-family: var(--serif); font-weight: 700; font-size: 17px; }
+.oa h3 { margin: 0 0 8px; font-family: var(--serif); font-weight: 700; font-size: 17px; }
 .oa-ls { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .oa-l { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 54px; padding: 7px 14px; text-decoration: none; color: var(--ink); }
 .oa-l + .oa-l { border-top: 1px solid var(--line); }
@@ -53,7 +52,7 @@ body:has(.b3)::before, body:has(.b3)::after { background: none; } /* appli tÃ©lÃ
 .oa-q > span, .oa-p > span:last-child { font-size: var(--t-s); color: var(--muted); }
 .oa-q > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .oa-q > span:empty { display: none; }
-@media (max-height: 719px) { .oa-l { min-height: 50px; padding-block: 5px; } .b3-fiche { gap: 12px; } .oa-h { margin-bottom: 6px; } }
+@media (max-height: 719px) { .oa-l { min-height: 50px; padding-block: 5px; } .b3-fiche { gap: 12px; } .oa h3 { margin-bottom: 6px; } }
 @media (hover: hover) { a.oa-l:hover { background: var(--soft); } }
 a.oa-l:active { background: var(--soft); }
 a.oa-l:focus-visible { outline: 2px solid var(--gain); outline-offset: -3px; }

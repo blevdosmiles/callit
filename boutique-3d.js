@@ -51,12 +51,15 @@
   const zoneSure = c => { const d = document.createElement('div'); d.style.cssText = `position:fixed;visibility:hidden;height:var(--safe-area-inset-${c}, env(safe-area-inset-${c}, 0px))`; root.appendChild(d); const h = d.offsetHeight; d.remove(); return h; };
   // La place prise par l'en-tête et par la fiche : le produit en main se tient au milieu de ce qui reste
   function cadrer() { if (!root) return; const h = root.querySelector('.top'); dire('cadre', { haut: h.offsetHeight - 30, sous: zoneSure('bottom'), bas: fiche && !large() ? fiche.offsetHeight : 0, droite: fiche && large() ? fiche.offsetWidth + 20 : 0 }); }
+  // Deux boîtes presque pareilles côte à côte, mais pas le même prix : l'étiquette dit laquelle est laquelle (Jérémie, 23/12/2026)
+  const JUMELLES = { 895577: 196, 895578: 197 }; // les deux Ultra-Premium des 30 ans : Mentali et Noctali
+  const mention = x => (/pok[eé]mon center/i.test(x.name) ? 'Pokémon Center' : JUMELLES[x.id] ? speciesName(JUMELLES[x.id]) : '');
   async function garnir(moi, pids) {
     if (!SEALED) await loadSealed(); if (cadre !== moi) return; if (!SEALED) { message('reseau'); return; }
     CallItOuAcheter.preparer();
-    const prix = {}, noms = {}; for (const p of pids) { const x = SEALED.byId.get(+p); if (!x) continue; noms[p] = CallItOuAcheter.nom(x); const v = sPrice(x); if (v) prix[p] = eur(v); }
+    const prix = {}, noms = {}, mentions = {}; for (const p of pids) { const x = SEALED.byId.get(+p); if (!x) continue; noms[p] = CallItOuAcheter.nom(x); const v = sPrice(x), m = mention(x); if (v) prix[p] = eur(v); if (m) mentions[p] = m; }
     const T = { entree: 'Entrée', table: 'Nouveautés', boosters: 'Boosters', displays: 'Displays', etb: 'Coffrets Dresseur d’Élite', coffrets: 'Coffrets et Tins', vintage: 'Vintage', avant: 'Rayon précédent', apres: 'Rayon suivant', scene: 'Boutique 3D' };
-    cadrer(); if (demande()) dire('choisir', { pid: demande() }); dire('donnees', { prix, noms, langue: UI, textes: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, tr(v)])) });
+    cadrer(); if (demande()) dire('choisir', { pid: demande() }); dire('donnees', { prix, noms, mentions, langue: UI, textes: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, tr(v)])) });
   }
   addEventListener('message', e => {
     if (!cadre || e.source !== cadre.contentWindow || e.origin !== ORIGINE) return; const m = e.data || {}; la = true;

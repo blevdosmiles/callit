@@ -29,7 +29,7 @@ export function placer(R, P) {
   // la table des nouveautés : les grandes boîtes derrière, le reste devant
   { const T = TABLE, t = (...k) => S.table.filter(i => k.includes(P[i].t)), etb = t('etb'), dis = t('display'), petits = [...t('bundle'), ...t('bb'), ...t('blister'), ...t('booster')], y = T.y;
     const fond = [etb[0], dis[0], etb[1]].filter(Boolean), hf = p => p.t === 'display' ? .315 : .262, M = MARCHE;
-    rangee(fond, P, 1.3, hf, .03).forEach(a => poser({ pid: a.pid, coin: 'table', x: a.u, y: M.y, z: M.z1 - .03, h: a.h, w: a.w, mes: 'table', etiq: { x: a.u, y: M.y - .012, z: M.z1 + .004, ry: 0 } }));
+    rangee(fond, P, 1.3, hf, .03).forEach(a => poser({ pid: a.pid, coin: 'table', x: a.u, y: M.y, z: M.z1 - .03, h: a.h, w: a.w, mes: 'table', etiq: { x: a.u, y: M.y - .012, z: M.z1 + .004, ry: 0, monte: 1 } })); // monte : la table cache ce qui est plus bas
     const hp = p => p.t === 'blister' ? .2 : p.t === 'booster' ? .18 : .195;
     rangee(petits, P, 1.5, hp, .02).forEach(a => { const mince = P[a.pid].m === 'p'; poser({ pid: a.pid, coin: 'table', x: a.u, y, z: T.z1 - .15, rx: mince ? -.2 : 0, h: a.h, w: a.w, mes: 'table', etiq: { x: a.u, y: y + .002, z: T.z1 - .07, ry: 0, plat: 1 } }); });
     // sous la table : les autres sorties de l'année
