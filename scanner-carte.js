@@ -692,6 +692,12 @@
     if (l) l.animate([{ height: 0, marginBottom: '-8px', clipPath: 'inset(0 0 100% 0)' }, { height: l.offsetHeight + 'px', marginBottom: 0, clipPath: 'inset(0)' }], { duration: DT, easing: DOUX });
     setTimeout(() => { if (b.isConnected) b.textContent = txt; }, DT);
   }
+  // Sous la carte ajoutée : la ranger dans un classeur, puis où elle est (toucher pour en changer) (23/12/2026)
+  function ligneRange() {
+    const K = window.CallItClasseurs, ou = K && K.ouEst && CTR.itemId && K.ouEst(CTR.itemId);
+    const lien = K && K.feuilleRanger ? `<button type="button" class="linkbtn scn-ranger" data-sc="ranger">${ou ? esc(F('« {0} », page {1}', ou.nom, ou.page)) : T('Ranger dans un classeur')}</button>` : '';
+    return `<span class="small scn-dedans scn-range"><span class="mc-ok">✓ ${T('Dans ta collection')}</span>${lien}</span>`;
+  }
   function actions(c) {
     const off = SC.busy ? ' disabled' : '', dedans = typeof collection !== 'undefined' && collection.some(it => it.key === c.key);
     // Carte déjà analysée (17/12/2026) : « Voir le résultat » au lieu de « Mesurer le centrage », et l'ajout à la collection
@@ -701,7 +707,7 @@
     const pousse = !analysee() && SC.det.length && iaOk(), lancer = pousse ? `<button type="button" class="btn primary" data-sc="relance"${off}>${T('Lancer l’analyse')}</button>` : '';
     const fait = analysee() || pousse, mes = relance() ? '' : analysee() ? `<button type="button" class="btn scn-second" data-sc="relance"${off}>${T('Voir le résultat')}</button>` : `<button type="button" class="btn scn-second" data-sc="go" aria-label="${esc(T('Mesurer le centrage'))}"${off}>${icon('ruler', 17)}${T('Centrage')}</button>`;
     // Ajoutée d'ici : « Carte suivante » vide le Scanner
-    if (dedans && SC.ajoutee === c.key) return `<div class="scn-ajout">${lancer}<span class="small mc-ok scn-dedans">✓ ${T('Dans ta collection')}</span><button type="button" class="btn ${lancer ? 'scn-second' : 'primary'}" data-sc="suivante"${off}>${T('Carte suivante')}</button>${mes}</div>`;
+    if (dedans && SC.ajoutee === c.key) return `<div class="scn-ajout">${lancer}${ligneRange()}<button type="button" class="btn ${lancer ? 'scn-second' : 'primary'}" data-sc="suivante"${off}>${T('Carte suivante')}</button>${mes}</div>`;
     if (fait && !dedans) return `<div class="scn-ajout">${lancer}${mes}<button type="button" class="linkbtn scn-ajout-lien" data-sc="ajout" aria-label="${esc(T('Ajouter à ma collection'))}"${off}>${PLUS}${T('Ma collection')}</button></div>`;
     return `<div class="scn-ajout">${lancer}${dedans ? `<span class="small mc-ok scn-dedans">✓ ${T('Dans ta collection')}</span><button type="button" class="btn scn-second" data-sc="ajout"${off}>${PLUS}${T('En ajouter une')}</button>` : `<button type="button" class="${fait ? 'linkbtn scn-ajout-lien' : 'btn primary'}" data-sc="ajout" aria-label="${esc(T('Ajouter à ma collection'))}"${off}>${PLUS}${T('Ma collection')}</button>`}${mes}</div>`;
   }
@@ -764,6 +770,7 @@
     else if (a === 'traits') traits(t.dataset.v);
     else if (a === 'go') mesurer();
     else if (a === 'ajout') ajouterCol(t);
+    else if (a === 'ranger') { if (CTR.itemId) CallItClasseurs.feuilleRanger(CTR.itemId, render); }
     else if (a === 'suivante') { neuf(''); render(); window.scrollTo(0, 0); }
     else if (a === 'relance') scanner();
     else if (a === 'pick') { const av = CTR.type; CTR.key = t.dataset.key; CTR.ref = null; SC.cle = true; SC.autre = false; SC.sans = false; if (typeof ctrAdapteType === 'function') ctrAdapteType(av); render(); calerParRef(); langueChoisie(); }
