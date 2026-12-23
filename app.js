@@ -676,6 +676,7 @@ function cardName(c, lang) {
     const sfx = !m ? '' : /^[XY]?(ex|Ex)$/.test(m[1]) ? (m[1].length > 2 ? ' ' + m[1][0] : '') + '-ex' : ' ' + m[1]; // « Dracaufeu X-ex »
     return speciesName(c.dex) + sfx;
   }
+  if (!lang) { const t = nomLocal(c); if (t) return t; }
   const order = [lang || S.nameLang, ...(UI === 'fr' ? ['fr', 'en'] : ['en', 'fr']), 'ja', ...Object.keys(n)];
   for (const l of order) if (n[l]) return n[l];
   return '?';
@@ -697,6 +698,40 @@ function speciesName(dex) {
   }
   return SPL.best.get(+dex) || SPL.best.get(String(dex)) || DB.species[dex] || '';
 }
+/* Carte sans nom dans ta langue mais avec un nom anglais (promos japonaises, vieux sets : « Dragonite » 018/T) : on reprend le nom
+   que les autres cartes du même nom anglais ont dans ta langue (« Dracolosse »). Sinon, le nom de l'espèce dans la même tournure
+   (« Dark Ivysaur » → « Herbizarre obscur », comme les autres « Dark … »). Rien de sûr : null, le nom anglais reste (23/12/2026). */
+const NL_LANGS = new Set(['fr', 'de', 'it', 'es']);
+const NL_FORME = /^(?:Dark \{\}|[^{}]+'s \{\}(?: ex)?|\{\}(?:-EX| ex| ☆| δ| G))$/;
+// Champions des premiers sets japonais, jamais sortis en français
+const NL_CHAMPIONS = { "Brock's": 'de Pierre', "Lt. Surge's": 'de Major Bob', "Sabrina's": 'de Morgane', "Koga's": 'de Koga', "Blaine's": "d'Auguste", "Giovanni's": 'de Giovanni' };
+const nlNet = t => t.replace(/’/g, "'").replace(/\s+(?:Niv\.|LV\.)\s*\d+$/i, '').trim();
+let NLT = null;
+function nlTable(l) {
+  if (NLT && NLT.l === l && NLT.c === DB) return NLT;
+  const exact = new Map(), enDex = new Map(), formes = new Map();
+  const plus = (m, k, v) => { const a = m.get(k) || m.set(k, new Map()).get(k); a.set(v, (a.get(v) || 0) + 1); };
+  const meilleurs = m => { const r = new Map(); for (const [k, a] of m) { let b = '', n = 0; for (const [v, x] of a) if (x > n) { b = v; n = x; } r.set(k, b); } return r; };
+  for (const c of DB.cards) { const e = c.n.en, t = c.n[l]; if (!e) continue; if (t) plus(exact, nlNet(e), nlNet(t)); if (c.dex) plus(enDex, c.dex, nlNet(e)); }
+  const noms = meilleurs(exact), especes = meilleurs(enDex); // nom anglais → nom local ; n° de Pokédex → nom anglais de l'espèce
+  for (const c of DB.cards) {
+    const a = c.dex && c.n.en && c.n[l] && especes.get(c.dex), b = a && noms.get(a); if (!b) continue;
+    const e = nlNet(c.n.en), t = nlNet(c.n[l]); if (e === a || !e.includes(a) || !t.includes(b)) continue;
+    const f = e.replace(a, '{}'); if (NL_FORME.test(f)) plus(formes, f, t.replace(b, '{}'));
+  }
+  return (NLT = { l, c: DB, noms, especes, formes: meilleurs(formes) });
+}
+function nomLocal(c) {
+  const l = S.nameLang;
+  if (!PKM || !NL_LANGS.has(l) || c.x || c.n[l] || !c.n.en) return null; // c.x : fiche Cardmarket seule, gardée sous son nom Cardmarket
+  const T = nlTable(l), e = nlNet(c.n.en), direct = T.noms.get(e); if (direct) return direct;
+  const a = c.dex && T.especes.get(c.dex), b = a && T.noms.get(a); if (!b || !e.includes(a)) return null;
+  const f = e.replace(a, '{}'), t = T.formes.get(f); if (t && t !== '{}') return t.replace('{}', b);
+  const ch = l === 'fr' && f.endsWith(' {}') && NL_CHAMPIONS[f.slice(0, -3)];
+  return ch ? b + ' ' + ch : null;
+}
+// Pour chercher la carte chez les vendeurs : son nom imprimé (« Dragonite 018/T »), jamais le nom repris d'une autre carte
+const nomVente = (c, l) => cardName(c, l || (nomLocal(c) ? S.nameLang : undefined));
 const latin = t => t && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0e00-\u0e7f]/.test(t);
 /* Set japonais récent sans nom français ni anglais : le code imprimé en bas à gauche de la carte (« M2a », « SV2a », « S12a »)
    plutôt que le nom japonais (Jérémie, 11/12/2026 : « si c'est écrit M2a sur la carte, on suggère M2a » ; « MEGAドリームex » se
@@ -4065,7 +4100,8 @@ function vitrine() {
 }
 /* Rendu réaliste de la vitrine : la place des cartes et du néon est lue sur l'écran, le calcul 3D se fait une fois par réglage
    (et par taille d'écran), l'image est gardée sur l'appareil puis posée sous les cartes (devenues invisibles mais toujours touchables). */
-const V3D_BASE = 'vitrine/3d/', V3D_CACHE = 'callit-vitrine-3d', V3D_URLS = new Map();
+// surSite : dans l'appli téléphone, vitrine/ n'est pas sur le téléphone, on le lit sur le site (23/12/2026, vignettes et rendu absents)
+const V3D_BASE = surSite('vitrine/3d/'), V3D_CACHE = 'callit-vitrine-3d', V3D_URLS = new Map();
 let v3dCharge = null, v3dEnCours = null, v3dT = 0;
 const v3dScript = () => v3dCharge || (v3dCharge = new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = V3D_BASE + 'rendu.js?v=1'; sc.onload = () => ok(window.CALLIT_V3D); sc.onerror = ko; document.head.appendChild(sc); }));
 const v3dHash = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
@@ -4077,7 +4113,7 @@ function v3dGradee(x) {
   if (parseFloat(note.replace(',', '.')) === 10) try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^callit-salle-3d.*-etiquettes$/.test(k)) { const t = (JSON.parse(localStorage.getItem(k) || '{}') || {})[it.id]; if (t) teinte = t; } } } catch (e) { /* rien */ }
   return { note, teinte, etq: { nom: cardName(x.c, l), set: setName(x.c.set, l), annee: year(x.c.set), num: numLabel(x.c) } };
 }
-const v3dImg = u => !u || /^(data|blob):/.test(u) ? '' : /^https:\/\/(assets\.tcgdex\.net|images\.pokemontcg\.io|cards\.scryfall\.io)\//.test(u) || new URL(u, location.href).origin === location.origin ? u : '/api/image?u=' + encodeURIComponent(u);
+const v3dImg = u => !u || /^(data|blob):/.test(u) ? '' : /^https:\/\/(assets\.tcgdex\.net|images\.pokemontcg\.io|cards\.scryfall\.io)\//.test(u) || new URL(u, location.href).origin === location.origin ? u : SHARE_API + '/api/image?u=' + encodeURIComponent(u);
 function v3dMaj(sec, cfg0) {
   sec = sec || app.querySelector('.vt.vn.r3d'); if (!sec || !V3D_OK) return;
   const cfg = cfg0 || vtCfg(), items = vtItems(), picks = vtPicks(cfg, items), M = V3D_MURS[cfg.decor], C = V3D_CADRES[cfg.cadre3d];
@@ -6727,7 +6763,7 @@ function upcomingSections(c) {
    reproductions (« dès 3 € » vu le 04/12/2026) ; une phrase de prudence à la place (Jérémie, 04/12/2026). */
 const ebayQuery = (c, l) => PKM ? ebayNomPkm(c, l) : (c.n.en || cardName(c)) + ' ' + c.num + (GAME === 'mtg' ? ' ' + c.set.name.en : '');
 function ebayNomPkm(c, l) {
-  const nom = cardName(c, l), num = c.nn ? '' : numLabel(c);
+  const nom = nomVente(c, l), num = c.nn ? '' : numLabel(c);
   if (latin(nom)) return nom + (num ? ' ' + num : '');
   const o = nomsTraduits(c), t = o && (o[l] || o[UI] || o.en);
   if (t) return t + (num ? ' ' + num : '');
