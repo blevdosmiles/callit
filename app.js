@@ -5280,6 +5280,90 @@ function presque(c, T) {
   }
   return best;
 }
+/* Numéro des Gem Pack chinoises (« 0803/07 » : Pokémon, version, volume), foncé et cerné de blanc (23/12/2026, vraies photos de
+   Jérémie : lu 2 fois sur 4 dans une zone entière). On cherche la tache claire qui entoure le numéro, tout ce qui est autour
+   devient blanc, son bord sombre est rogné, et elle est lue seule. Le numéro complet ne désigne qu'une carte, tous volumes
+   confondus : la reconnaissance du dessin n'est pas nécessaire. Gardé s'il est lu 2 fois pareil, ou 3 fois si le dessin ne
+   ressemble pas à ce Pokémon (im). Sans tache claire de la bonne forme (autres cartes), rien n'est lu. */
+let gemParNum = null, gemBase = null; // gemBase : la liste de cartes dont vient gemParNum (elle change avec le jeu ou une mise à jour)
+function gemCarte(t) {
+  if (gemBase !== CARDS) gemBase = CARDS, gemParNum = new Map(CARDS.filter(c => c.tot && /^\d{4}$/.test(String(c.num || '')) && /^0?[1-9]$/.test(totN(c))).map(c => [c.num + '0' + (+totN(c)), c]));
+  const m = String(t).replace(/\s+/g, '').match(/^(\d{4})[/17]?(0\d)$/); return m ? gemParNum.get(m[1] + m[2]) || null : null;
+}
+async function scanGem(file, im, worker) {
+  const R = window.CallItRedresse, E = window.CallItEmpreinte; if (!PKM || !R || !file) return null;
+  // Dessin net d'une autre carte, aucune Gem ressemblante : rien à chercher (la place est laissée à la lecture de son numéro)
+  if (im && im.sure && im.best < DESSIN_NET && !im.list.slice(0, 12).some(x => x.c.tot && /^\d{4}$/.test(String(x.c.num || '')))) return null;
+  const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+  const url = URL.createObjectURL(file); let card;
+  try {
+    const img = await ld(url), iw = img.naturalWidth, ih = img.naturalHeight, d = R.detectCorners(img); let q = d && d.ok ? d.q : null;
+    if (!q && R.findCard) { const f = R.findCard(img); if (f && f.score >= 0.7) q = f.q; }
+    if (!q) return null;
+    if (E && E.allonge) q = E.allonge(q, iw, ih);
+    card = await ld(R.warp(img, q, 0, 1400));
+  } catch (e) { return null; } finally { URL.revokeObjectURL(url); }
+  const W = card.naturalWidth, H = card.naturalHeight, cw = Math.round(0.36 * W), ch = Math.round(0.1 * H), n = cw * ch;
+  const toile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const g = toile(cw, ch).getContext('2d', { willReadFrequently: true }); g.drawImage(card, 0.1 * W, 0.885 * H, cw, ch, 0, 0, cw, ch);
+  const px = g.getImageData(0, 0, cw, ch).data, L = new Uint8Array(n), I = new Float64Array((cw + 1) * (ch + 1));
+  for (let y = 0; y < ch; y++) for (let x = 0, s = 0; x < cw; x++) { const i = y * cw + x; L[i] = Math.min(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]); s += L[i]; I[(y + 1) * (cw + 1) + x + 1] = I[y * (cw + 1) + x + 1] + s; }
+  // Taches plus claires que leur voisinage (k fois la moyenne), de la forme du numéro
+  const r = Math.round(W * 0.022), taches = [];
+  for (const k of [1.15, 1, 1.35]) {
+    const B = new Uint8Array(n), S = new Int32Array(n); let id = 0;
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+      const a = Math.max(0, x - r), b = Math.min(cw, x + r + 1), d = Math.max(0, y - r) * (cw + 1), e = Math.min(ch, y + r + 1) * (cw + 1);
+      B[y * cw + x] = L[y * cw + x] > (I[e + b] - I[d + b] - I[e + a] + I[d + a]) / ((b - a) * ((e - d) / (cw + 1))) * k + 2 ? 1 : 0;
+    }
+    for (let i = 0; i < n; i++) if (B[i] && !S[i]) {
+      id++; S[i] = id; const pile = [i]; let x0 = cw, x1 = 0, y0 = ch, y1 = 0;
+      while (pile.length) {
+        const j = pile.pop(), x = j % cw, y = (j - x) / cw; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+        for (let v = Math.max(0, y - 1); v <= Math.min(ch - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(cw - 1, x + 1); u++) { const t = v * cw + u; if (B[t] && !S[t]) { S[t] = id; pile.push(t); } }
+      }
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+      if (bw > 0.085 * W && bw < 0.15 * W && bh > 0.014 * H && bh < 0.034 * H && bw / bh > 3) taches.push({ S, id, x0, y0, bw, bh });
+    }
+  }
+  if (!taches.length) return null;
+  // La tache seule sur fond blanc, bord rogné de « rogne » pixels, agrandie à 56 px de haut (penchee : chiffres redressés)
+  const image = ({ S, id, x0, y0, bw, bh }, rogne, penchee) => {
+    const w = bw + 2, h = bh + 2; let M = new Uint8Array(w * h); const pile = [0]; M[0] = 1;
+    while (pile.length) {
+      const j = pile.pop(), x = j % w, y = (j - x) / w;
+      for (const [u, v] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+        if (u < 0 || v < 0 || u >= w || v >= h || M[v * w + u] || (u && v && u <= bw && v <= bh && S[(y0 + v - 1) * cw + x0 + u - 1] === id)) continue;
+        M[v * w + u] = 1; pile.push(v * w + u);
+      }
+    }
+    for (let e = 0; e < rogne; e++) { const N = M.slice(); for (let y = 1; y <= bh; y++) for (let x = 1; x <= bw; x++) { const i = y * w + x; if (M[i - 1] || M[i + 1] || M[i - w] || M[i + w]) N[i] = 1; } M = N; }
+    const val = i => L[(y0 + (i / w | 0) - 1) * cw + x0 + i % w - 1], vs = []; for (let i = 0; i < M.length; i++) if (!M[i]) vs.push(val(i));
+    if (!vs.length) return null; vs.sort((a, b) => a - b);
+    const lo = vs[vs.length * 0.04 | 0], hi = Math.max(lo + 1, vs[vs.length * 0.7 | 0]), c = toile(w, h), cg = c.getContext('2d'), D = cg.createImageData(w, h);
+    for (let i = 0; i < M.length; i++) { const v = M[i] ? 255 : Math.max(0, Math.min(255, (val(i) - lo) * 255 / (hi - lo))); D.data.set([v, v, v, 255], i * 4); }
+    cg.putImageData(D, 0, 0);
+    const z = 56 / h, o = toile(Math.round(w * z) + 60, 96), og = o.getContext('2d'); og.fillStyle = '#fff'; og.fillRect(0, 0, o.width, 96); og.imageSmoothingQuality = 'high';
+    og.setTransform(z, 0, penchee ? 0.2 * z : 0, z, penchee ? 20 - 5.6 : 20, 20); og.drawImage(c, 0, 0); return o;
+  };
+  const w = worker ? await worker() : await getOcr(), voix = new Map(), pix = Math.round(W / 280);
+  const proche = c => !!(im && im.list && im.list.some(x => x.c.set === c.set && String(x.c.num).slice(0, 2) === String(c.num).slice(0, 2)));
+  let bon = null;
+  try {
+    await w.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: '0123456789/' });
+    for (const [rogne, penchee] of [[pix, 0], [pix, 1], [Math.round(pix * 0.6), 0], [0, 0]]) {
+      if (!voix.size && penchee === 0 && rogne < pix) break; // rien lu deux fois de suite : ce n'est pas une Gem lisible
+      for (const t of taches) {
+        const o = image(t, rogne, penchee), c = o && gemCarte((await w.recognize(o)).data.text || ''); if (!c) continue;
+        voix.set(c, (voix.get(c) || 0) + 1);
+      }
+      // deux numéros différents lus : le plus lu, seulement s'il a au moins deux voix d'avance
+      const xs = [...voix].sort((a, b) => b[1] - a[1]);
+      if (xs.length && xs[0][1] >= (proche(xs[0][0]) ? 2 : 3) && (!xs[1] || xs[0][1] - xs[1][1] >= 2)) { bon = xs[0][0]; break; }
+    }
+  } catch (e) { bon = null; } finally { try { await w.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '' }); } catch (e) { /* rien */ } }
+  return bon;
+}
 async function scanCode(file, cands, opt) {
   const fonce = !!(opt && opt.fonce); // fonce : seulement la lecture en canal foncé, parmi toutes les cartes d'un set (jusqu'à 400)
   const zone = CODE_ZONES[GAME]; if (!zone || !cands || cands.length < 2 || cands.length > (fonce ? 400 : 60)) return null; // 23/12/2026 : la limite était de 12, le numéro du Dracaufeu 4/102 (14 éditions possibles) n'était donc jamais lu
@@ -5508,7 +5592,10 @@ async function runScanLecture(file, run) {
        laquelle. Le Dracolosse Fossile français était pris pour la japonaise PMCG3 depuis que son empreinte existe (13/12/2026,
        japonaise à 24, anglaise à 44 : le texte français l'éloigne de l'image anglaise). On lit le code, puis le texte. */
     const autreRegion = im && im.sure && im.group.length === 1 ? im.list.slice(1, 6).map(x => x.c).filter(c => c.set && im.group[0].set && c.set.reg !== im.group[0].set.reg && memeCarte(c, im.group[0])) : [];
-    if (im && im.sure && im.group.length === 1 && !autreRegion.length && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART) {
+    // Gem Pack chinoise : son numéro se cherche d'abord, quel que soit le dessin (rien à lire sur les autres cartes)
+    let gem = null; if (im && im.list) { try { gem = await scanGem(file, im); } catch (e) { gem = null; } }
+    if (gem) { codeVu = true; m = avecCode(gem); ctx.garde = [gem]; ctx.memes = [gem]; run.lu = gem; }
+    else if (im && im.sure && im.group.length === 1 && !autreRegion.length && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART) {
       /* Dessin net : le numéro est lu quand même (23/12/2026), parmi cette carte et ses autres éditions. Pas lu en 1,5 s : le dessin
          décide, comme avant. */
       let c = null; const c0 = im.group[0], eds = [c0, ...scanSoeurs([c0]).filter(x => x.set && x.set.reg === c0.set.reg)];
