@@ -8,17 +8,15 @@
   const etape = n => { if (window.CallItEtape) CallItEtape(n); }; // compté dans GoatCounter, pour mesurer si le bloc aide
   const marque = k => { const e = etat(); if (!e[k]) { e[k] = Date.now(); save(K, e); etape('parcours/depart-fait-' + k); } };
   const favs = () => { const f = load('favs', {}); return Array.isArray(f.pkm) && f.pkm.length > 0; };
-  // « Mesurer une carte » : le centrage lancé depuis Scanner une carte, ou l'écran À grader ouvert avec une mesure
-  window.addEventListener('load', () => {
-    const avant = window.CallItEtape;
-    window.CallItEtape = function (nom) { if (/^parcours\/(3-mesurer|4-lancer)/.test(nom)) marque('mesure'); return avant && avant.apply(this, arguments); };
-  });
-  window.addEventListener('hashchange', () => { if (/^#\/(a-grader|ma-carte)/.test(location.hash) && document.querySelector('.ag-sub, .mc-etat')) marque('mesure'); });
+  // « Mesurer une carte » : coché quand les traits sont validés ou l'analyse finie (app.js, scanner-carte.js, reponse-express.js
+  // appellent marque('mesure')). Avant (23/12/2026, Jérémie : « toujours bloquée ») on attendait l'événement « load » de la page,
+  // déjà passé quand l'appli téléphone charge ses scripts (mobile/natif/chargeur.js) : l'étape n'y était jamais cochée.
+  // Une carte de la collection qui a déjà son centrage gardé compte aussi : rien à refaire.
+  const mesuree = () => !!etat().mesure || collection.some(it => it.ctr && (it.ctr.r || it.ctr.v));
   function pas() {
-    const e = etat();
     return [
       ['carte', tr('Ajouter ma première carte'), tr('Une photo, et tu vois sa cote'), '#/scanner', collection.length > 0],
-      ['mesure', tr('Mesurer une carte'), tr('Centrage et état, pour savoir si elle vaut le grading'), '#/scanner', !!e.mesure],
+      ['mesure', tr('Mesurer une carte'), tr('Centrage et état, pour savoir si elle vaut le grading'), '#/scanner', mesuree()],
       ['prefs', tr('Choisir mes Pokémon préférés'), tr('Leurs cartes et leurs enchères d’abord'), '#/preferes', favs()]
     ].filter(x => x[0] !== 'prefs' || PKM); // hors Pokémon (Magic, One Piece…), ce pas n'a pas de sens : il n'est pas affiché (17/12/2026, Jérémie)
   }
