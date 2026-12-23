@@ -325,6 +325,13 @@
   /* Même illustration dans plusieurs éditions (ou réimpressions sans image, M2a, MC…) : on lit seulement la petite zone du
      code (« M2a 070/193 ») ; une seule édition qui correspond → le dessin ne désigne plus qu'elle (30/11/2026). */
   async function parCode(src, im) {
+    // Gem Pack chinoise : numéro lu dans son contour blanc, quel que soit le dessin (scanGem, 23/12/2026)
+    if (im && typeof scanGem === 'function') {
+      try {
+        const blob = src instanceof Blob ? src : await new Promise(ok => src.toBlob(ok, 'image/jpeg', 0.92)), c = blob && await scanGem(blob, im, getOcrCode);
+        if (c) return { ...im, group: [c], list: [{ c, d: im.best }, ...(im.list || []).filter(x => x.c !== c)], sure: true, weak: false, gap: Math.max(im.gap || 0, 20), code: true };
+      } catch (e) { /* suite ci-dessous */ }
+    }
     /* Dessin faible (reflets d'une pochette) et set de la session connu : on cherche le numéro imprimé parmi toutes les cartes
        de ce set, en canal foncé. Fouinar Gem Pack « 0803/07 » (16/12/2026) : dessin trompé (une autre carte à 46), jamais
        proposé ; le numéro se lit bien en foncé. */
@@ -353,7 +360,7 @@
     if (eds.length < 2) return im;
     try {
       const blob = src instanceof Blob ? src : await new Promise(ok => src.toBlob(ok, 'image/jpeg', 0.92));
-      const c = blob && await scanCode(blob, eds, { large: 1200, worker: getOcrCode });
+      const c = blob && await scanCode(blob, eds, { large: eds.some(c => c.tot && /^\d{4}$/.test(String(c.num || ''))) ? 1800 : 1200, worker: getOcrCode });
       if (c) return { ...im, group: [c], list: [{ c, d: im.best }, ...im.list.filter(x => x.c !== c)], gap: Math.max(im.gap, 20), code: true };
     } catch (e) { /* on garde le dessin seul */ }
     return im;
