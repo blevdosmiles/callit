@@ -195,7 +195,17 @@ function langueDe(request, url, a) {
 }
 
 
-function page(a, code, lang) {
+// Aperçu du lien (Facebook, WhatsApp…) : Facebook relit l'adresse écrite dans og:url, elle garde donc le ?l= du lien partagé,
+// sinon un lien ?l=en s'affiche en français. Sans ?l= : la langue choisie par celui qui partage, comme l'image par défaut.
+function apercu(a, code, choisie) {
+  const lang = choisie || (LANGUES.includes(a.lang) ? a.lang : 'fr'), t = T[lang], il = choisie && (a.imgs || {})[choisie];
+  const titre = a.nom ? `${a.nom} · ${t.titre}` : t.titre, base = 'https://callitcards.com/';
+  const img = il ? `${base}a/${code}-${choisie}.jpg?v=${il}` : a.image ? `${base}a/${code}.jpg?v=${a.image}` : '';
+  return `<meta property="og:type" content="website"><meta property="og:site_name" content="CallIt!"><meta property="og:title" content="${esc(titre)}"><meta property="og:description" content="${esc(t.desc)}"><meta property="og:url" content="${base}${code}${choisie ? '?l=' + choisie : ''}">
+${img ? `<meta property="og:image" content="${img}"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1350"><meta name="twitter:card" content="summary_large_image">` : ''}`;
+}
+
+function page(a, code, lang, choisie) { // choisie : langue écrite dans le lien (?l=), sinon vide
   const t = T[lang], ta = TA[lang], fmt = (n, ...v) => n.replace(/\{(\d)\}/g, (m, i) => v[+i]);
   const nb = x => lang === 'en' ? String(x) : String(x).replace('.', ',');
   const mes = f => `${nb(f.lr)}/${nb(Math.round((100 - f.lr) * 10) / 10)} · ${nb(f.tb)}/${nb(Math.round((100 - f.tb) * 10) / 10)}`;
@@ -211,8 +221,7 @@ function page(a, code, lang) {
   const langues = LANGUES.map(l => `<a href="?l=${l}" class="chip${l === lang ? ' on' : ''}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ''}>${l.toUpperCase()}</a>`).join('');
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(titre)} · CallIt!</title><meta name="description" content="${esc(t.desc)}"><meta name="robots" content="noindex">
-<meta property="og:type" content="website"><meta property="og:site_name" content="CallIt!"><meta property="og:title" content="${esc(titre)}"><meta property="og:description" content="${esc(t.desc)}"><meta property="og:url" content="https://callitcards.com/${code}">
-${img ? `<meta property="og:image" content="https://callitcards.com${a.image ? `/a/${code}.jpg?v=${a.image}` : img}"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1350"><meta name="twitter:card" content="summary_large_image">` : ''}
+${apercu(a, code, choisie)}
 <script>(()=>{let t='';try{t=localStorage.getItem('callit.lienTheme')||'';if(!t){const s=JSON.parse(localStorage.getItem('callit.v1.settings')||'{}');t=s.theme==='sombre'?'dark':s.theme==='clair'?'light':''}}catch(e){}if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
 <script>try{const p=new URLSearchParams(location.search).get('p')||${JSON.stringify(/^[A-Z0-9]{5,12}$/.test(a.p || '') ? a.p : '')};if(p&&/^[A-Za-z0-9]{5,12}$/.test(p)&&!localStorage.getItem('callit.parrain'))localStorage.setItem('callit.parrain',JSON.stringify({c:p.toUpperCase(),t:Date.now()}))}catch(e){}</script>
 ${a.pub ? '<link rel="stylesheet" href="/lien-avis.css?v=3">' : ''}<link rel="icon" href="/icons/icon-192.png"><link rel="preload" href="/polices/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -300,7 +309,7 @@ export async function analyse(request, env, url) {
     }
     const lang = langueDe(request, url, a);
     if (!(a.imgs || {})[lang]) { const h = await env.R2.head(DOSSIER + c[1] + '-' + lang + '.jpg').catch(() => null); if (h) (a.imgs = a.imgs || {})[lang] = +h.uploaded || Date.now(); }
-    return new Response(request.method === 'HEAD' ? null : page(a, c[1], lang), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': a.pub ? 'no-store' : 'public, max-age=60', 'content-language': lang, vary: 'accept-language' } });
+    return new Response(request.method === 'HEAD' ? null : page(a, c[1], lang, LANGUES.includes(url.searchParams.get('l')) ? lang : ''), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': a.pub ? 'no-store' : 'public, max-age=60', 'content-language': lang, vary: 'accept-language' } });
   }
   return null;
 }
