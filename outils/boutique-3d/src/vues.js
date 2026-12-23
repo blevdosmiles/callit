@@ -18,7 +18,7 @@ export const ZONE_DE = { table: ['table'], boosters: ['boosters'], displays: ['m
 
 export function vues(cam) {
   const E = { zone: 'entree', u: 0, v: 0, zoom: 1, lacet: 0, tangage: 0, cible: { u: 0, v: 0, zoom: 1, lacet: 0, tangage: 0 }, vit: { u: 0, v: 0, zoom: 0, lacet: 0, tangage: 0 }, raideur: 9 };
-  let L = 1, H = 1, bas = 0, haut = 0, vol = null; const A = { p: V(0, 0, 0), q: new THREE.Quaternion(), fov: FOV }, B = { p: V(0, 0, 0), q: new THREE.Quaternion(), fov: FOV }, eu = new THREE.Euler(0, 0, 0, 'YXZ');
+  let L = 1, H = 1, bas = 0, haut = 0, vol = null; const A = { p: V(0, 0, 0), q: new THREE.Quaternion(), fov: FOV }, B = { p: V(0, 0, 0), q: new THREE.Quaternion(), fov: FOV }, Q = new THREE.Quaternion(), eu = new THREE.Euler(0, 0, 0, 'YXZ');
   const utile = () => H - bas - haut, portrait = () => L < utile() * .9;
   // mètres visibles sur la hauteur de l'écran, dans le plan regardé
   const hauteur = (z, zoom) => { const v = Math.max(z.h, z.l * utile() / L) * H / utile(); return Math.min(v, (z.max || 9) * 2 * TAN) / zoom; };
@@ -41,7 +41,7 @@ export function vues(cam) {
     let bouge = false; const w = E.raideur, e = Math.exp(-w * dt);
     if (!tient) for (const k of ['u', 'v', 'zoom', 'lacet', 'tangage']) { const d = E[k] - E.cible[k], q = (E.vit[k] + w * d) * dt; E.vit[k] = (E.vit[k] - w * q) * e; E[k] = E.cible[k] + (d + q) * e; if (Math.abs(E[k] - E.cible[k]) > 2e-4 || Math.abs(E.vit[k]) > 2e-3) bouge = true; else { E[k] = E.cible[k]; E.vit[k] = 0; } }
     pose(B);
-    if (vol) { const x = Math.min(1, (t - vol.t0) / vol.d), s = allure(Math.max(0, x)); B.p.lerpVectors(A.p, B.p, s); B.p.y += Math.sin(Math.PI * s) * vol.arc; B.q.slerpQuaternions(A.q, B.q, s); B.fov = A.fov + (B.fov - A.fov) * s; bouge = true; if (x >= 1) vol = null; }
+    if (vol) { const x = Math.min(1, (t - vol.t0) / vol.d), s = allure(Math.max(0, x)); B.p.lerpVectors(A.p, B.p, s); B.p.y += Math.sin(Math.PI * s) * vol.arc; B.q.copy(Q.copy(A.q).slerp(B.q, s)); B.fov = A.fov + (B.fov - A.fov) * s; bouge = true; if (x >= 1) vol = null; }
     appliquer(B); return bouge;
   }
   return { E, aller, avancer, borner, limites, parPixel, hauteur, portrait, taille: (l, h, b, t) => { L = l; H = h; bas = b; haut = t; const z = ZONES[E.zone]; if (z) { borner(z, E.cible); if (z.arrets && E.cible.zoom < 1.06) { const a = z.arrets.reduce((m, x) => Math.abs(x - E.cible.u) < Math.abs(m - E.cible.u) ? x : m); E.cible.u = a; } Object.assign(E, { u: E.cible.u, v: E.cible.v }); } }, enVol: () => !!vol, depart: (dz, t, d) => { pose(B); A.p.copy(B.p); A.p.z += dz; A.q.copy(B.q); A.fov = B.fov; appliquer(A); vol = { t0: t, d, arc: 0 }; } };

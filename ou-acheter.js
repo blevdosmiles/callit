@@ -418,11 +418,14 @@
   window.CallItOuAcheter = {
     nom,
     preparer: preparerTout, // à appeler à l'ouverture de l'écran, pour que la première fiche ne l'attende pas
-    bloc: x => `<section class="oa"><div class="oa-h"><h3>${esc(tr('Où l’acheter'))}</h3><span class="sub">${esc(tr('Port compris'))}</span></div><div class="oa-ls" aria-busy="true">${vide(x.added > '2015' ? PLACES() + 2 : 3)}</div></section>`,
+    bloc: x => `<section class="oa"><div class="oa-h"><h3>${esc(tr('Où l’acheter'))}</h3><span class="sub"></span></div><div class="oa-ls" aria-busy="true">${vide(x.added > '2015' ? PLACES() + 2 : 3)}</div></section>`,
     async remplir(el, x, faire) {
       await preparerTout(); const z = el.querySelector('.oa-ls'); if (!z || !el.isConnected) return;
       const E = exigences(x, extensionDe(x.name, BASE), BASE), l = await lignes(x, await lireEbay(x, E), E); if (!el.isConnected) return;
-      (faire || (f => f()))(() => { z.innerHTML = l.map(ligne).join(''); z.removeAttribute('aria-busy'); });
+      (faire || (f => f()))(() => {
+        z.innerHTML = l.map(ligne).join(''); z.removeAttribute('aria-busy');
+        if (l.some(o => o.prix && o.sur)) el.querySelector('.oa-h .sub').textContent = tr('Port compris'); // les autres prix disent « + port »
+      });
     },
   };
 })(globalThis);

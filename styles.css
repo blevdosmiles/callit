@@ -382,6 +382,8 @@ details.small summary { cursor: pointer; }
 .seal-hero { height: 150px; border-radius: var(--r-m); background: var(--surface); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 54px; color: var(--muted); }
 .seal-hero .seal-pic { position: relative; width: 70%; height: 96px; display: flex; align-items: center; justify-content: center; color: var(--gain); }
 .seal-hero .seal-logo { max-width: 100%; max-height: 96px; object-fit: contain; }
+.seal-hero .seal-photo { max-width: 100%; max-height: 100%; object-fit: contain; }
+.seal-hero .seal-face { height: 100%; aspect-ratio: var(--ra); background-size: auto 100%; background-position: left center; background-repeat: no-repeat; }
 .seal-cat { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-s); font-weight: 600; color: var(--muted); }
 
 /* Choix du jeu de cartes (Pokémon, Magic, Yu-Gi-Oh!, One Piece) */

@@ -2,7 +2,7 @@
    en main monte du bas (téléphone) ou se pose à droite (ordinateur) */
 body.b3-on { overflow: hidden; }
 body.b3-on .fb-fab { display: none; }
-.b3 { position: fixed; inset: 0; z-index: 5; background: #0b0d0c; color: #f3f1ea; overflow: hidden; }
+.b3 { position: fixed; inset: 0; z-index: 5; background: #0b0d0c; color: #f3f1ea; overflow: hidden; -webkit-tap-highlight-color: transparent; }
 body:has(.b3)::before, body:has(.b3)::after { background: none; } /* appli téléphone : la pièce passe sous les barres du téléphone */
 .b3-scene, .b3-scene iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
 .b3 > .top { position: absolute; left: 0; right: 0; top: 0; z-index: 1; pointer-events: none; padding-bottom: 30px; background: linear-gradient(rgba(8, 11, 10, .9), rgba(8, 11, 10, .74) 52%, transparent); }
