@@ -18,7 +18,7 @@
   const large = () => matchMedia('(min-width: 760px)').matches, DOUX = 'cubic-bezier(.2, .8, .2, 1)';
   window.CallItBoutique3D = { dispo: () => CADRE_OK && PKM };
 
-  let root = null, cadre = null, attente = 0, pid = '', fiche = null, marque = false, ouverte = false;
+  let root = null, cadre = null, attente = 0, la = false, pid = '', fiche = null, marque = false, ouverte = false;
   const dire = (type, x) => { if (cadre && cadre.contentWindow) try { cadre.contentWindow.postMessage({ type: 'callit-boutique-' + type, ...x }, ORIGINE); } catch (e) { console.error(e); } };
   const MARQUE = '<span class="marque"><span class="call">Call</span><span class="it">It!</span></span>';
   const MESSAGES = {
@@ -36,12 +36,15 @@
   function monter() {
     quitter();
     app.innerHTML = `<div class="b3"><div class="b3-scene"></div><div class="top">${backBtn()}<h1 class="title">${F('Boutique {0}', MARQUE)}</h1></div></div>`;
+    marque = !!(demande() && history.state && history.state.b3); // retour depuis la fiche complète : la boutique est l'étape d'avant
     root = app.querySelector('.b3'); document.body.classList.add('b3-on'); const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = '#0b0d0c';
     if (!CADRE_OK) { message('appli'); return; }
     root.querySelector('.b3-scene').innerHTML = `<div class="b3-attente"><span class="cl-mix" style="font-size:30px"></span></div><iframe src="${esc(SRC)}" title="${esc(tr('Boutique 3D'))}" allow="fullscreen"></iframe>`;
     cadre = root.querySelector('iframe'); if (window.CallItLogoAnime) CallItLogoAnime.scan(root);
+    // pas de réseau : la page du cadre finit de charger sans avoir rien dit
+    const moi = cadre; la = false; moi.addEventListener('load', () => setTimeout(() => { if (cadre === moi && !la) message('reseau'); }, 1200));
     attente = setTimeout(() => { if (root) message('reseau'); }, 25000);
-    loadSealed();
+    loadSealed(); if (typeof loadBoites === 'function') loadBoites(); // les photos de la fiche complète
   }
 
   /* ---------- Ce que la pièce reçoit ---------- */
@@ -50,12 +53,13 @@
   function cadrer() { if (!root) return; const h = root.querySelector('.top'); dire('cadre', { haut: h.offsetHeight - 30, sous: zoneSure('bottom'), bas: fiche && !large() ? fiche.offsetHeight : 0, droite: fiche && large() ? fiche.offsetWidth + 20 : 0 }); }
   async function garnir(moi, pids) {
     if (!SEALED) await loadSealed(); if (cadre !== moi) return; if (!SEALED) { message('reseau'); return; }
+    CallItOuAcheter.preparer();
     const prix = {}, noms = {}; for (const p of pids) { const x = SEALED.byId.get(+p); if (!x) continue; noms[p] = CallItOuAcheter.nom(x); const v = sPrice(x); if (v) prix[p] = eur(v); }
     const T = { entree: 'Entrée', table: 'Nouveautés', boosters: 'Boosters', displays: 'Displays', etb: 'Coffrets Dresseur d’Élite', coffrets: 'Coffrets et Tins', vintage: 'Vintage', avant: 'Rayon précédent', apres: 'Rayon suivant', scene: 'Boutique 3D' };
     cadrer(); if (demande()) dire('choisir', { pid: demande() }); dire('donnees', { prix, noms, langue: UI, textes: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, tr(v)])) });
   }
   addEventListener('message', e => {
-    if (!cadre || e.source !== cadre.contentWindow || e.origin !== ORIGINE) return; const m = e.data || {};
+    if (!cadre || e.source !== cadre.contentWindow || e.origin !== ORIGINE) return; const m = e.data || {}; la = true;
     if (m.type === 'callit-boutique-pret') garnir(cadre, Array.isArray(m.pids) ? m.pids.slice(0, 1000) : []);
     else if (m.type === 'callit-boutique-ouverte') { clearTimeout(attente); ouverte = true; const a = root.querySelector('.b3-attente'); if (a) a.remove(); }
     else if (m.type === 'callit-boutique-produit' && /^\d+$/.test(m.pid)) prendre(m.pid);
@@ -76,7 +80,7 @@
   function prendre(p) {
     const x = SEALED && SEALED.byId.get(+p); if (!x || pid === p) return; const deja = !!pid; pid = p;
     // une étape de plus dans l'historique : le bouton retour du téléphone ferme la fiche au lieu de quitter la boutique
-    if (demande() !== p) { const u = '#/boutique-3d?p=' + p; if (deja) history.replaceState(null, '', u); else { history.pushState(null, '', u); marque = true; navDepth++; } }
+    if (demande() !== p) { const u = '#/boutique-3d?p=' + p; if (deja) history.replaceState(history.state, '', u); else { history.pushState({ b3: 1 }, '', u); marque = true; navDepth++; } }
     if (fiche) changer(() => { fiche.innerHTML = contenu(x); });
     else {
       fiche = document.createElement('div'); fiche.className = 'b3-fiche'; fiche.setAttribute('role', 'region'); fiche.innerHTML = contenu(x); root.appendChild(fiche); cadrer();

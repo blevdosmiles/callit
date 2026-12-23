@@ -48,6 +48,7 @@ body:has(.b3)::before, body:has(.b3)::after { background: none; } /* appli tÃ©lÃ
 .oa-q, .oa-p { min-width: 0; line-height: 1.3; }
 .oa-p { flex: none; text-align: right; }
 .oa-l b { font-weight: 650; font-size: 16px; }
+.oa-p small { font-size: var(--t-s); color: var(--muted); }
 .oa-l b.oa-voir { font-weight: 500; font-size: var(--t-m); }
 .oa-q > span, .oa-p > span:last-child { font-size: var(--t-s); color: var(--muted); }
 .oa-q > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

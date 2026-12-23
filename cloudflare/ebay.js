@@ -10,7 +10,7 @@
 //    /api/ebay/photo?u=<photo i.ebayimg.com> : la photo du vendeur, passée telle quelle à l'appli (sans copie gardée chez nous)
 //    pour que la mesure se fasse sur le téléphone. Licence API eBay (lue le 04/12/2026) : copies temporaires seulement,
 //    rien de stocké, pas d'entraînement d'IA ; l'appli ne garde que les chiffres du centrage.
-// 1 quater) /api/ebay/scelle?p=FR&m=fr&q=…&m=de&q=… : « Où l'acheter » de la Boutique 3D (23/12/2026). Un produit scellé cherché
+// 1 quater) /api/ebay/scelle?p=FR&m=fr&q=…&b=45-280&m=de&q=…&b=45-280 : « Où l'acheter » de la Boutique 3D (23/12/2026). Un produit scellé cherché
 //    sur plusieurs eBay à la fois, avec la livraison vers le pays de l'acheteur. L'appli relit les titres (ou-acheter.js).
 // 2) /api/ebay/suppression : avis « compte eBay supprimé » qu'eBay impose à toute appli en production.
 //    CallIt! ne garde aucune donnée de membres eBay : on répond seulement « reçu ».
@@ -379,15 +379,17 @@ async function annonces(request, env, url, ctx, tropDEnvois) {
 // Code postal d'une grande ville du pays : eBay s'en sert pour donner le prix de la livraison (jamais l'adresse de la personne)
 const POSTAL = { FR: '75001', BE: '1000', LU: '1111', CH: '8001', DE: '10115', AT: '1010', IT: '00118', ES: '28001', PT: '1100-001', NL: '1012', IE: 'D01', GB: 'SW1A 1AA',
   PL: '00-001', US: '10001', CA: 'M5H 2N2', AU: '2000' };
-async function lireScelle(env, ctx, part, q, site, pays) {
-  const cle = new Request(`https://cache.callitcards.com/ebay-scelle1?q=${encodeURIComponent(q.toLowerCase())}&m=${site}&p=${pays}`);
+const MONNAIES = { 'co.uk': 'GBP', com: 'USD', ca: 'CAD', 'com.au': 'AUD', ch: 'CHF', pl: 'PLN' }; // les autres sites : l'euro
+// b : prix possibles de ce produit (« 45-280 »), dans la monnaie du site. Sans ça, cartes seules et boîtes en plastique remplissent la réponse.
+async function lireScelle(env, ctx, part, { q, m: site, b }, pays) {
+  const cle = new Request(`https://cache.callitcards.com/ebay-scelle1?q=${encodeURIComponent(q.toLowerCase())}&m=${site}&p=${pays}&b=${b}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
   if (!(await part.prendre())) return null;
   let d;
   try {
-    const p = new URLSearchParams({ q, category_ids: CAT_SCELLE, limit: '200', filter: filtreScelle(CAT_SCELLE, 'FIXED_PRICE') + `,deliveryCountry:${pays}` });
+    const p = new URLSearchParams({ q, category_ids: CAT_SCELLE, limit: '120', filter: filtreScelle(CAT_SCELLE, 'FIXED_PRICE') + `,deliveryCountry:${pays}` + (b ? `,price:[${b.replace('-', '..')}],priceCurrency:${MONNAIES[site] || 'EUR'}` : '') });
     const r = await fetch('https://api.ebay.com/buy/browse/v1/item_summary/search?' + p, {
       headers: {
         authorization: 'Bearer ' + await jetonApp(env), 'X-EBAY-C-MARKETPLACE-ID': MARCHES[site],
@@ -419,15 +421,15 @@ async function scelle(request, env, url, ctx, tropDEnvois) {
   if (!env.EBAY_CLIENT_ID || !env.EBAY_CLIENT_SECRET) return json({ erreur: 'pas encore branché' }, 503);
   const pays = (url.searchParams.get('p') || '').toUpperCase();
   if (!/^[A-Z]{2}$/.test(pays)) return json({ erreur: 'pays' }, 400);
-  // Une recherche par site, dans la langue du site : m et q vont par deux. Le premier site est celui de l'acheteur.
-  const qs = url.searchParams.getAll('q'), vus = new Set();
-  const demandes = url.searchParams.getAll('m').map((m, i) => ({ m, q: (qs[i] || '').replace(/\s+/g, ' ').trim().slice(0, 100) }))
+  // Une recherche par site, dans la langue du site : m, q et b vont ensemble. Le premier site est celui de l'acheteur.
+  const qs = url.searchParams.getAll('q'), bs = url.searchParams.getAll('b'), vus = new Set();
+  const demandes = url.searchParams.getAll('m').map((m, i) => ({ m, q: (qs[i] || '').replace(/\s+/g, ' ').trim().slice(0, 100), b: /^\d{1,6}-\d{1,6}$/.test(bs[i] || '') ? bs[i] : '' }))
     .filter(x => MARCHES[x.m] && x.q.length >= 3 && !vus.has(MARCHES[x.m]) && vus.add(MARCHES[x.m])).slice(0, 5);
   if (!demandes.length) return json({ erreur: 'recherche trop courte' }, 400);
   if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
   const part = partDuJour(env, request, ctx);
   // Les autres pays seulement quand la journée est calme : le site de l'acheteur passe toujours en premier
-  const lire1 = x => lireScelle(env, ctx, part, x.q, x.m, pays);
+  const lire1 = x => lireScelle(env, ctx, part, x, pays);
   const [ici, ...loin] = await Promise.all([lire1(demandes[0]), ...(demandes.length > 1 && await part.calme() ? demandes.slice(1).map(lire1) : [])]);
   part.fin();
   const sites = [ici, ...loin].filter(Boolean);

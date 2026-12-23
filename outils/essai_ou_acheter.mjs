@@ -1,0 +1,96 @@
+// Essai (23/12/2026) : « Où l'acheter » de la Boutique 3D (ou-acheter.js et /api/ebay/scelle dans cloudflare/ebay.js), sans réseau.
+// 1) Le bon produit reconnu dans un titre d'annonce : titres écrits comme ceux des vendeurs (réglé sur 550 vraies annonces relues
+//    une par une le 23/12), avec les pièges qui sortent dans la même recherche.  2) La recherche envoyée à eBay.  3) Le serveur.
+// Lancer : node outils/essai_ou_acheter.mjs
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { routeEbay } from '../cloudflare/ebay.js';
+
+const lireFichier = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+let ko = 0, n = 0;
+const egal = (nom, obtenu, attendu) => { n++; if (JSON.stringify(obtenu) !== JSON.stringify(attendu)) { ko++; console.log('ÉCHEC', nom, '→', obtenu, 'au lieu de', attendu); } };
+
+vm.runInThisContext(lireFichier('ou-acheter.js'), { filename: 'ou-acheter.js' });
+const T = globalThis.CallItTitres, DB = JSON.parse(lireFichier('data/cards.json'));
+const base = T.preparer(DB.sets.filter(s => s.reg === 'en'), T.especes(T.compter(new Map(), DB.cards)));
+const produit = (name, added = '2026-01-01') => T.exigences({ name, added }, T.extensionDe(name, base), base);
+
+// 1) nom Cardmarket, titres du bon produit [titre, langue lue], titres d'autre chose
+for (const [nom, oui, non] of [
+  ['Prismatic Evolutions Elite Trainer Box',
+    [['Pokémon ETB Évolutions Prismatiques EV8.5 scellé FR', 'fr'], ['Coffret Dresseur d’Élite Évolutions Prismatiques', 'fr'], ['Pokemon Top-Trainer-Box Prismatische Entwicklungen Deutsch OVP', 'de'],
+      ['Prismatic Evolutions Elite Trainer Box SV08.5 English sealed', 'en'], ['Pokémon Prismatic Evolutions ETB', null]],
+    ['Boîte acrylique pour ETB Évolutions Prismatiques', 'ETB Évolutions Prismatiques vide', 'ETB Prismatic Evolutions Japanese', 'Pokemon Center Prismatic Evolutions Elite Trainer Box', '2x ETB Évolutions Prismatiques',
+      'ETB Évolutions Prismatiques + protection', 'Carton de 10 ETB Évolutions Prismatiques', 'ETB Évolutions Prismatiques défaut de scellage', 'Sleeves ETB Prismatic Evolutions', 'Bundle Évolutions Prismatiques 6 boosters',
+      'ETB Évolutions Prismatiques lire description', 'ETB Mascarade Crépusculaire EV06', 'ETB Évolutions Prismatiques remise en main propre']],
+  ['Delta Reign Booster Box',
+    [['Display Pokémon Règne Delta ME06 36 boosters FR neuf scellé', 'fr'], ['Pokemon Delta-Herrschaft Display 36 Booster Deutsch', 'de'], ['Pokemon TCG Mega Evolution Delta Reign Booster Box 36 packs English', 'en'],
+      ['Box 36 buste Dominio Delta ITA', 'it'], ['Pokemon Delta Reign 1 Booster Box (36 Packs) Portuguese', 'pt']],
+    ['Demi display Pokémon Règne Delta 18 boosters', 'Pokemon Delta-Herrschaft 18er Booster Display', 'Half Booster Box Delta Reign 18 packs', 'Delta Reign booster box case (6 boxes)', 'Display Règne Delta japonaise',
+      'Display Nuit Noire ME05 36 boosters', 'Display Règne Delta 24 boosters', 'Display Pokémon ME05 Règne Delta', 'Display vide Règne Delta', 'Présentoir display Règne Delta plexi']],
+  ['Delta Reign Booster',
+    [['Booster Pokémon Règne Delta ME06 FR', 'fr'], ['Pokémon Booster 10 cartes Règne Delta Carte à Collectionner', 'fr'], ['Pokemon Delta Reign Booster Pack Sealed English', 'en']],
+    ['Lot de 2 boosters Règne Delta', '3 boosters Règne Delta', 'Booster Règne Delta sous blister', 'Delta Reign Booster Bundle', 'Portfolio Règne Delta 1 booster', 'Delta Reign booster pack heavy', 'Booster pack Delta Reign x5', 'Carte Pokémon Rayquaza Règne Delta sortie de booster']],
+  ['151 Booster', [['Booster Pokemon 151 EV3.5 neuf VF', 'fr'], ['Pokémon Scarlet & Violet 151 booster pack English', 'en']], ['Booster 151C Chinois', '151 Booster Bundle', 'Pokemon 151 Booster Box Japanese']],
+  ['151 Ultra-Premium Collection', [['Coffret Ultra-Premium 151 Mew FR', 'fr'], ['Pokémon 151 UPC scellée EV3.5', null]], ['Tapis 151 UPC playmat', 'Cartes promo UPC 151 Mew Mewtwo', 'ETB 151']],
+  ['Mega Evolution: Mega Lucario Elite Trainer Box', [['ETB Méga-Évolution ME01 Lucario FR', 'fr'], ['Pokemon Mega Evolution Mega Lucario Elite Trainer Box English', 'en']], ['ETB Méga-Évolution ME01 Gardevoir FR', 'ETB Méga-Évolution Lucario ou Gardevoir', 'ETB Méga-Évolution Lucario et Gardevoir', 'ETB Règne Delta Méga-Évolution']],
+  ['Mega Charizard X ex Tin', [['Pokébox Méga-Dracaufeu X ex FR', 'fr'], ['Mega Charizard X ex Tin English', 'en']], ['Pokébox Méga-Dracaufeu Y ex FR', 'Pokébox Méga-Dracaufeu ex', 'Mini Tin Dracaufeu Pouvoir de Kanto', 'Pokébox Méga-Dracaufeu X ex 2023']],
+  ['Delta Reign: Seel 3-Pack Blister', [['Tripack Règne Delta Otaria 3 boosters + promo', 'fr'], ['Pokemon Delta Reign 3-Pack Blister Seel promo', null]], ['Tripack Règne Delta Pharamp', '2 tripacks Règne Delta Otaria', 'Otaria Règne Delta carte promo']],
+  ['Delta Reign Sleeved Booster', [['Booster Règne Delta sous blister carton', 'fr'], ['Delta Reign Sleeved Booster English', 'en']], ['Tripack Règne Delta 3 boosters', 'Booster Règne Delta']],
+  ['Greninja V-UNION Binder Collection', [['Coffret classeur collection Amphinobi V-Union', null]], ['Classeur Pokémon Amphinobi', 'Pro-binder Ultra Pro Greninja', 'Classeur 240 cartes Amphinobi']],
+  ['First Partner Illustration Collection Series 2', [['Coffret Collection Illustration Premiers Partenaires Série 2 FR', 'fr']], ['Coffret Illustration Premiers Partenaires Série 1', 'Coffret Illustration Premiers Partenaires Série 2+3']],
+  ['Fall 2025 Collector Chest', [['Pokemon 2025 Fall Collector Chest Tin sealed', null]], ['Pokemon 2023 Collector Chest Tin', 'Pokemon 2025 Mini Tin']],
+  ['Base Set: Blackout Theme Deck', [['Pokemon Blackout Theme Deck WOTC 1999 sealed', null]], ['Pokemon Overgrowth Theme Deck sealed 1999', 'Pokemon Theme Deck Base Set']],
+  ['Fossil Booster', [['Pokemon Fossil Booster Pack Aerodactyl art 1999', null]], ['Pokemon Fossil light pack Zapdos', 'Fossil booster pack wrinkled wrap', 'Harry Potter Fossil booster pack']],
+]) {
+  const E = produit(nom);
+  for (const [t, l] of oui) { const r = T.lire(t, E, base); egal(`${nom} doit reconnaître « ${t} »`, r ? r.langue : 'écarté', l); }
+  for (const t of non) egal(`${nom} doit écarter « ${t} »`, T.lire(t, E, base), null);
+}
+// Un prix qui ne peut pas être celui de cette boîte
+const display = produit('Delta Reign Booster Box');
+for (const [t, p, ok] of [['Display Règne Delta', 80, false], ['Display Règne Delta 36 boosters', 90, true], ['Display Règne Delta', 140, true], ['Display Règne Delta', 900, false]]) egal(`prix ${p} € « ${t} »`, T.plausible(display, t, p, 164), ok);
+egal('limites pour eBay.fr', T.bornes(display, 164, 1), '82-507'); egal('limites sans cote', T.bornes(display, 0, 1), '');
+
+// 2) La recherche : dans la langue du site, jamais plus de 100 caractères
+egal('eBay.fr', T.requete(produit('Prismatic Evolutions Elite Trainer Box'), 'fr'), '(Prismatic Evolutions, Évolutions Prismatiques) (ETB, Elite Trainer, Dresseur)');
+egal('eBay.de', T.requete(produit('Prismatic Evolutions Elite Trainer Box'), 'de'), '(Prismatic Evolutions, Prismatische Entwicklungen) (ETB, Elite Trainer, Top-Trainer)');
+egal('eBay.com', T.requete(produit('151 Booster Bundle'), 'com'), 'Pokemon 151 Bundle');
+const rayon = new Set(Object.values(JSON.parse(lireFichier('boutique3d/rayons.json')).r).flat());
+for (const [id, nom, , added] of JSON.parse(lireFichier('data/sealed.json')).items) if (rayon.has(id)) for (const s of ['fr', 'de', 'it', 'es', 'co.uk']) { const q = T.requete(produit(nom, added), s); if (!(q.length > 5 && q.length <= 100 && (q.match(/\(/g) || []).length === (q.match(/\)/g) || []).length)) egal(`recherche ${nom} ${s}`, q, '100 caractères au plus, parenthèses fermées'); }
+
+// 3) Le serveur : livraison vers le pays, limites de prix, annonces à choix écartées, pays voisins laissés de côté quand la journée est chargée
+const appels = [], garde = new Map(), compteurs = new Map();
+const R2 = { get: async k => (compteurs.has(k) ? { etag: '1', text: async () => String(compteurs.get(k)) } : null), put: async (k, v) => { compteurs.set(k, v); return {}; } };
+globalThis.caches = { default: { match: async r => garde.get(r.url) && new Response(garde.get(r.url)), put: async (r, rep) => { garde.set(r.url, await rep.text()); } } };
+globalThis.fetch = async (u, o) => {
+  u = String(u);
+  if (u.includes('/identity/')) return new Response(JSON.stringify({ access_token: 'x', expires_in: 7200 }));
+  if (u.includes('item_summary/search')) {
+    appels.push({ u: new URL(u), h: o.headers });
+    return new Response(JSON.stringify({ total: 3, itemSummaries: [
+      { itemId: 'v1|1|0', legacyItemId: '1', title: 'ETB A', price: { value: '100.00', currency: 'EUR' }, itemWebUrl: 'https://www.ebay.fr/itm/1?x=y', shippingOptions: [{ shippingCost: { value: '9.90', currency: 'EUR' } }, { shippingCost: { value: '4.90', currency: 'EUR' } }],
+        itemLocation: { country: 'FR' }, seller: { username: 'a', feedbackPercentage: '99.8', feedbackScore: 120, sellerAccountType: 'BUSINESS' } },
+      { itemId: 'v1|2|0', title: 'ETB B', price: { value: '90.00', currency: 'EUR' }, itemWebUrl: 'https://www.ebay.fr/itm/2' },
+      { itemId: 'v1|3|0', title: 'ETB au choix', price: { value: '10.00', currency: 'EUR' }, itemWebUrl: 'https://www.ebay.fr/itm/3', itemGroupType: 'SELLER_DEFINED_VARIATIONS' }] }));
+  }
+  throw new Error('réseau interdit pendant l’essai : ' + u);
+};
+const attente = [];
+const demander = async qs => { const url = new URL('https://callitcards.com/api/ebay/scelle?' + qs); const r = await routeEbay(new Request(url), { EBAY_CLIENT_ID: 'a', EBAY_CLIENT_SECRET: 'b', R2 }, url, { waitUntil: p => attente.push(p) }, async () => false); return [r.status, await r.json()]; };
+let [st, d] = await demander('p=FR&m=fr&q=' + encodeURIComponent('(ETB, Dresseur) Prismatiques') + '&b=70-440&m=de&q=Prismatische+Top-Trainer&b=70-440');
+egal('réponse', [st, d.pays, d.sites.map(s => s.site)], [200, 'FR', ['fr', 'de']]);
+egal('annonce', d.sites[0].annonces, [{ id: '1', t: 'ETB A', p: 100, d: 'EUR', l: 4.9, pays: 'FR', v: 'a', av: d.sites[0].annonces[0].av, pro: 1, u: 'https://www.ebay.fr/itm/1' }, { id: 'v1|2|0', t: 'ETB B', p: 90, d: 'EUR', l: null, pays: null, v: null, av: null, u: 'https://www.ebay.fr/itm/2' }]);
+egal('avis du vendeur', [d.sites[0].annonces[0].av.pc, d.sites[0].annonces[0].av.n], [99.8, 120]);
+egal('filtre', appels[0].u.searchParams.get('filter'), 'buyingOptions:{FIXED_PRICE},conditionIds:{1000},deliveryCountry:FR,price:[70..440],priceCurrency:EUR');
+egal('adresse de livraison', decodeURIComponent(appels[0].h['X-EBAY-C-ENDUSERCTX']), 'contextualLocation=country=FR,zip=75001');
+egal('site', appels.map(a => a.h['X-EBAY-C-MARKETPLACE-ID']), ['EBAY_FR', 'EBAY_DE']);
+[st, d] = await demander('p=GB&m=co.uk&q=Prismatic+Evolutions&b=bizarre'); egal('limites illisibles', [st, appels.at(-1).u.searchParams.get('filter')], [200, 'buyingOptions:{FIXED_PRICE},conditionIds:{1000},deliveryCountry:GB']);
+const TROIS = 'p=IT&m=it&q=Evoluzioni&m=de&q=Entwicklungen&m=fr&q=Evolutions', TOTAL = 'limites/' + new Date().toISOString().slice(0, 10) + '/ebay/total';
+await Promise.all(attente); egal('appels comptés', compteurs.get(TOTAL), '3');
+compteurs.set(TOTAL, 2600); [st, d] = await demander(TROIS); egal('journée chargée : le site de l’acheteur seulement', [st, d.sites.map(s => s.site)], [200, ['it']]);
+compteurs.set(TOTAL, 100); let avant = appels.length; [st, d] = await demander(TROIS); egal('journée calme : les pays voisins aussi, sans relire ce qui est gardé', [d.sites.map(s => s.site), appels.length - avant], [['it', 'de', 'fr'], 2]);
+egal('pays manquant', (await demander('m=fr&q=Prismatic'))[0], 400); egal('recherche manquante', (await demander('p=FR&m=fr&q='))[0], 400); egal('site inconnu', (await demander('p=FR&m=xx&q=Prismatic'))[0], 400);
+
+console.log(ko ? `${ko} échec(s) sur ${n}` : `Où l'acheter : tout est bon (${n} vérifications)`);
+process.exit(ko ? 1 : 0);

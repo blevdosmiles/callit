@@ -12,6 +12,7 @@ const V = VERSION; // « ?v=… », posé par construire.sh dans toutes les adre
 const $ = i => document.getElementById(i), toile = $('scene'), ESSAI = location.hash === '#essai', CALME = matchMedia('(prefers-reduced-motion: reduce)');
 const AMIS = new Set([location.origin, 'https://localhost', 'http://localhost', 'capacitor://localhost', 'ionic://localhost']);
 let origine = '*'; const dire = (type, x) => { if (parent !== window) try { parent.postMessage({ type: 'callit-boutique-' + type, ...x }, origine); } catch (e) { /* page fermée */ } };
+dire('la'); // la page est bien arrivée : sans ce signe, l'appli propose de réessayer sans attendre
 let heure = () => performance.now() / 1000;
 const TEXTES = { entree: 'Entrée', table: 'Nouveautés', boosters: 'Boosters', displays: 'Displays', etb: 'Coffrets Dresseur d’élite', coffrets: 'Coffrets et Tins', vintage: 'Vintage', avant: 'Rayon précédent', apres: 'Rayon suivant', scene: 'Boutique en 3D' };
 
