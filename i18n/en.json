@@ -2349,6 +2349,7 @@
 "La carte et sa cote": "The card and its value",
 "La carte manquante coûte environ {0} à la cote {1}.": "The missing card costs about {0} at {1} prices.",
 "La carte n'a pas de symbole de rareté": "The card has no rarity symbol",
+"La carte n’est pas entière sur les photos de l’annonce.": "The listing photos don’t show the whole card.",
 "La carte tournée d’un quart de tour": "The card turned a quarter turn",
 "La carte tournée d’un quart de tour, la lampe au même endroit": "The card turned a quarter turn, the lamp in the same place",
 "La carte vaut environ {0} : moins que le prix d’une note (environ {1}).": "The card is worth about {0}: less than the cost of grading (about {1}).",

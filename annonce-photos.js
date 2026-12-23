@@ -212,13 +212,14 @@
       URL.revokeObjectURL(im.src); return n / 1600 >= 0.12;
     } catch (e) { return false; }
   }
-  async function mesureFace(u, side, key) {
+  // q0 : coins déjà connus (hg, hd, bd, bg en part de la photo), quand le contour n'est pas trouvé tout seul (annonce-etat.js)
+  async function mesureFace(u, side, key, q0) {
     const R = window.CallItRedresse; if (!R || typeof ctrDetect !== 'function') return { ok: false };
     let src;
     try {
       src = URL.createObjectURL(await blobDe(u)); const img = await imgDe(src);
-      const det = R.detectCorners(img); let q = det.q, ok = det.ok;
-      const cov = ok ? R.frameCover(img, q) : 0;
+      const det = q0 ? { q: q0, ok: true } : R.detectCorners(img); let q = det.q, ok = det.ok;
+      const cov = q0 ? 1 : ok ? R.frameCover(img, q) : 0;
       if (cov < 0.6) { const f = R.findCard(img); if (f && f.score > Math.max(cov, 0.75)) { q = f.q; ok = true; } }
       if (!ok || q.some(([x, y]) => x < -0.005 || x > 1.005 || y < -0.005 || y > 1.005)) return { ok: false };
       const cote = (p, r) => Math.hypot((p[0] - r[0]) * img.naturalWidth, (p[1] - r[1]) * img.naturalHeight), px = Math.round(Math.min(cote(q[0], q[1]), cote(q[1], q[2]))); // largeur de la carte sur la photo

@@ -32,27 +32,35 @@
   const demande = a => { const n = a.photos.length; return { faces: n > 1 ? 2 : 1, photos: Math.max(0, Math.min(PLUS, n - 2)) }; };
 
   /* Chaque photo de l'annonce à sa place : recto, dos, autres photos de la carte entière, gros plans (angles, bords, surface).
-     Le recto et le dos trouvés sur l'appareil restent s'ils sont confirmés ; un dos raté (bois sombre, présentoir) est retrouvé ici.
+     Le recto et le dos trouvés sur l'appareil restent s'ils sont confirmés ; un dos raté (bois sombre, présentoir) est retrouvé ici,
+     et un contour qui coupe la carte est refait (Noctali sur un présentoir, 23/12/2026 : bas de la carte perdu, 35/65 affiché).
      Renvoie { recto: { lum, gros, coins, cote }, verso } ; R est corrigé sur place (mêmes chiffres de centrage à l'écran). */
   async function ranger(a, c, R) {
     const vide = () => ({ lum: [], gros: [], coins: new Set(), cote: false }), P = { recto: vide(), verso: vide() }, A = window.CallItAnnonce;
-    if (a.photos.length <= pretes(R).length) return P; // rien de plus à lire
+    const entiere = async (f, face) => !await CallItIA.coupee(f.url, f.L, refIA(c, face)), surs = {};
+    pretes(R).forEach(k => { surs[k] = entiere(R[k], k); });
     const urls = a.photos.slice(0, PLUS + 2), srcs = await Promise.all(urls.map(u => A.blobDe(u).then(b => URL.createObjectURL(b)).catch(() => '')));
     P.fini = () => srcs.forEach(u => u && URL.revokeObjectURL(u));
-    const tri = await CallItIA.photos(srcs); if (!tri || !tri.length) return P;
+    const seul = a.photos.length <= pretes(R).length, tri = seul ? [] : await CallItIA.photos(srcs) || [];
+    const presDe = face => tri.filter(p => p.vue === 'gros_plan' && p.face === face);
+    // Coins à demander quand le contour n'est pas trouvé tout seul : ce que les lectures payées laissent (2 par face + 1 par photo en plus)
+    let reste = demande(a).faces * 2 + demande(a).photos - (seul ? 0 : 1) - FACES.reduce((n, k) => n + (presDe(k).length ? 2 : 1), 0);
+    // Pose une photo entière comme recto ou dos ; q : ses coins, s'ils sont connus. Refusée si le contour coupe la carte
+    const poser = async (face, i, q) => { const m = await A.mesureFace(urls[i], face, c.key, q); if (!m.ok || !await entiere(m, face)) return false; R[face] = Object.assign({ i }, m); return true; };
+    const parCoins = async (face, i) => { if (reste < 1 || !srcs[i]) return false; reste--; const r = await CallItIA.coins(srcs[i]).catch(() => null); return !!(r && r.q) && poser(face, i, r.q); };
     for (const face of FACES) {
-      const ent = tri.filter(p => p.vue === 'entiere' && p.face === face), la = R[face] && ent.find(p => p.i === R[face].i);
-      if (la && R[face].ok) { if (la.cote) P[face].cote = true; }
-      else {
-        // La photo gardée n'est pas cette face (ou ses coins n'ont pas été trouvés) : la première qui se mesure prend sa place
-        const faux = R[face] && tri.some(p => p.i === R[face].i && (p.vue !== 'entiere' || p.face && p.face !== face));
+      const ent = tri.filter(p => p.vue === 'entiere' && p.face === face), avant = R[face], vue = avant && tri.find(p => p.i === avant.i);
+      const faux = !!vue && (vue.vue !== 'entiere' || !!vue.face && vue.face !== face); // la photo gardée n'est pas cette face
+      if (!(avant && avant.ok && !faux && await surs[face])) {
+        const essais = [...new Set([...(avant && avant.ok && !faux ? [avant.i] : []), ...ent.filter(p => p.droite).map(p => p.i)])];
         let mis = false;
-        for (const p of ent.filter(p => p.droite)) { const m = await A.mesureFace(urls[p.i], face, c.key); if (m.ok) { R[face] = Object.assign({ i: p.i }, m); P[face].cote = p.cote; mis = true; break; } }
-        if (!mis && faux) R[face] = face === 'recto' ? { i: 0, ok: false } : undefined;
-        if (!mis && !R[face] && ent.length) R[face] = { i: ent[0].i, ok: false };
+        for (const i of essais) if (!(avant && avant.i === i) && await poser(face, i)) { mis = true; break; }
+        if (!mis && essais.length) mis = await parCoins(face, essais[0]);
+        if (!mis) R[face] = avant && !faux ? { i: avant.i, ok: false } : ent.length ? { i: ent[0].i, ok: false } : face === 'recto' ? { i: 0, ok: false } : undefined;
       }
       if (!R[face] || !R[face].ok) continue;
-      const autres = ent.filter(p => p.i !== R[face].i), pres = tri.filter(p => p.vue === 'gros_plan' && p.face === face);
+      const la = tri.find(p => p.i === R[face].i); if (la && la.cote) P[face].cote = true;
+      const autres = ent.filter(p => p.i !== R[face].i), pres = presDe(face);
       pres.forEach(p => { if (/^[hb][gd]$/.test(p.ou)) P[face].coins.add(p.ou); });
       // Avec des gros plans, les autres photos entières partent avec eux ; sinon chacune est lue seule, posée comme la première
       if (pres.length) P[face].gros = [...pres.map(p => ({ url: srcs[p.i], q: null, ou: p.ou })), ...autres.slice(0, 2).map(p => ({ url: srcs[p.i] }))];
@@ -87,7 +95,7 @@
       }));
     } catch (e) { if (At) At.fermer(); } finally { if (P && P.fini) P.fini(); if (CallItIA.ticket) CallItIA.ticket(null); }
     const faces = lus.filter(x => x.j);
-    ETATS.set(k, faces.length ? { faces } : { err: (lus.find(x => x.err) || {}).err || F('Photo pas assez nette pour l’analyse.') });
+    ETATS.set(k, faces.length ? { faces } : { err: !lus.length ? F('La carte n’est pas entière sur les photos de l’annonce.') : (lus.find(x => x.err) || {}).err || F('Photo pas assez nette pour l’analyse.') });
     if (At && At.apres) At.apres(redessine); else redessine();
   }
 
@@ -103,17 +111,23 @@
     return { n, why: n >= 10 ? '' : p[1] };
   }
 
+  // Avec des gros plans, la réponse n'a pas de code de défaut : il se lit dans son texte (« pli vertical », « rayures fines »)
+  function sorte(z) {
+    if (CTR_TYPES_DEF[z.type]) return z.type;
+    const t = String(z.quoi && z.quoi.fr || z.quoi || '').toLowerCase();
+    return /vérifier/.test(t) ? 'doute' : /\bpli/.test(t) ? 'pli' : /ray|trait|griff/.test(t) ? 'ray' : /tache/.test(t) ? 'tache' : /déchir|trou|manqu/.test(t) ? 'degat' : z.critere === 'surface' ? '' : 'usure';
+  }
   // Les défauts d'un critère, au format des vignettes d'app.js (ctrZoomBg, ctrRond, ctrZoomView)
   function zones(e, k) {
     const deux = e.faces.length > 1;
     return e.faces.flatMap(({ face, f, j }) => (Array.isArray(j.zones) ? j.zones : []).filter(z => z && z.critere === k && isFinite(+z.x) && isFinite(+z.y)).map(z => {
       const q = z.quoi && typeof z.quoi === 'object' ? String(z.quoi[UI] || z.quoi.fr || '') : '';
-      return { k, img: f.url, x: +z.x, y: +z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), type: z.type, large: !!z.large, cas: !!z.cas, q: q.replace(/^./, x => x.toUpperCase()) + (deux && q ? ' · ' + F(face === 'recto' ? 'Recto' : 'Dos') : '') };
+      return { k, img: f.url, x: +z.x, y: +z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), type: sorte(z), large: !!z.large, cas: !!z.cas, q: q.replace(/^./, x => x.toUpperCase()) + (deux && q ? ' · ' + F(face === 'recto' ? 'Recto' : 'Dos') : '') };
     }));
   }
   const LAB = { surface: 'Surface', bords: 'Bords', coins: 'Coins' };
   function mot(k, s, zs) {
-    const types = [...new Set(zs.map(z => z.type).filter(t => t !== 'doute' && t !== 'usure'))];
+    const types = [...new Set(zs.map(z => z.type).filter(t => t && t !== 'doute' && t !== 'usure'))];
     if (k === 'surface') return types.length ? types.slice(0, 2).map(t => F(CTR_TYPES_DEF[t])).join(' · ') : s >= 5 ? F('À vérifier') : F(s === 4 ? 'Légère usure' : s === 3 ? 'Rayée' : 'Marquée');
     return F(s >= 4 ? 'Points blancs' : CTR_CRIT_WORD[s]);
   }
