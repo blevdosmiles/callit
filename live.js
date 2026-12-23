@@ -1592,6 +1592,42 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
       .filter(([, p]) => ici(p)).map(([code, p]) => [code, Math.min(100, num(p.x)), Math.min(100, num(p.y))]);
     return z;
   }
+  /* Blanc déjà imprimé (23/12/2026, Dracaufeu 103/100 de Jérémie : « j'ai l'impression que le blanc est sur la page de base »).
+     Sa bordure jaune passe au blanc en haut et en bas des deux côtés, sur toutes les cartes de ce set : « trait blanc continu »
+     tombait sur cette impression. Calcul simple sur l'image officielle, sans IA : le long de chaque bord, là où l'officielle est
+     blanche alors que le reste de sa bordure est en couleur, un blanc compté sur la photo n'est pas un défaut.
+     Une bordure de couleur égale partout (jaune, grise, blanche) ne change donc rien. Les coins, les éclats et le verso ne sont
+     pas touchés. Renvoie, par morceau de bord, les cases (1 à 5) imprimées en blanc, ou null si l'image ne se lit pas. */
+  function bordsImprimes(off) {
+    try {
+      const W = 300, H = Math.round(W * 88 / 63), c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(off, 0, 0, W, H);
+      const d = g.getImageData(0, 0, W, H).data, med = l => l.sort((a, b) => a - b)[l.length >> 1];
+      // Une ligne de bord : couleur du milieu de la bande de 0,4 à 1,7 % (la bordure est parfois étroite d'un côté) → [saturation, clarté]
+      const ligne = (k, i) => {
+        const R = [], G = [], B = [];
+        for (let e = 1; e <= 5; e++) { const x = k === 'g' ? e : k === 'd' ? W - 1 - e : i, y = k === 'h' ? e : k === 'b' ? H - 1 - e : i, q = (y * W + x) * 4; if (d[q + 3] < 250) continue; R.push(d[q]); G.push(d[q + 1]); B.push(d[q + 2]); }
+        if (!R.length) return null; const v = [med(R), med(G), med(B)], M = Math.max(...v); return [M ? 1 - Math.min(...v) / M : 0, M];
+      };
+      const L = {}, sats = []; // les coins arrondis (5 % de la largeur) sont laissés de côté : on y voit le fond de l'image
+      [['g', H], ['d', H], ['h', W], ['b', W]].forEach(([k, n]) => { const m = Math.round(0.05 * W); L[k] = Array.from({ length: n }, (_, i) => i < m || i >= n - m ? null : ligne(k, i)); L[k].forEach(v => { if (v) sats.push(v[0]); }); });
+      if (!sats.length) return null; const ref = med(sats), blanc = v => v[1] > 190 && v[0] < 0.45 && ref - v[0] > 0.3;
+      const cases = (l, a, b) => [1, 2, 3, 4, 5].filter(q => { const t = l.slice(Math.round(a + (b - a) * (q - 1) / 5), Math.round(a + (b - a) * q / 5)).filter(Boolean); return t.length > 3 && t.filter(blanc).length >= 0.3 * t.length; });
+      return { gauche_haut: cases(L.g, 0, H / 2), gauche_bas: cases(L.g, H / 2, H), droit_haut: cases(L.d, 0, H / 2), droit_bas: cases(L.d, H / 2, H), haut: cases(L.h, 0, W), bas: cases(L.b, 0, W) };
+    } catch (e) { return null; } // image illisible (CORS…) : la lecture reste telle quelle
+  }
+  // Les comptes d'une face sans le blanc déjà imprimé. Ce qui est écarté reste écrit dans la réponse (« imprime »), rien n'est caché.
+  function zonesSansImprime(c, imp) {
+    if (!c || !imp || !c.bords_points || typeof c.bords_points !== 'object') return c;
+    const num = v => isFinite(+v) ? +v : 0, bc = c.bords_case && typeof c.bords_case === 'object' ? c.bords_case : {}, co = c.bords_continu_mm && typeof c.bords_continu_mm === 'object' ? c.bords_continu_mm : {};
+    const o = Object.assign({}, c, { bords_points: { ...c.bords_points }, bords_continu_mm: { ...co }, bords_case: { ...bc } }), ote = {};
+    Object.keys(imp).forEach(k => {
+      const vues = casesDe(bc[k]), n = num(c.bords_points[k]), mm = num(co[k]), dedans = vues.filter(q => imp[k].includes(q)); if (!dedans.length || n < 0 || mm < 0 || (!n && !mm)) return;
+      const reste = vues.filter(q => !imp[k].includes(q)), part = reste.length / vues.length;
+      o.bords_case[k] = reste; o.bords_points[k] = Math.ceil(n * part); o.bords_continu_mm[k] = Math.round(mm * part * 10) / 10; ote[k] = { cases: dedans, points: n, mm };
+    });
+    return Object.keys(ote).length ? Object.assign(o, { imprime: ote }) : c;
+  }
   // La carte découpée sur ses contours (1,2 % de fond autour), puis les planches de gros plans, chacune avec son nom écrit dessus
   function zonesPlanches(im, L) {
     const W0 = im.naturalWidth || im.width, H0 = im.naturalHeight || im.height;
@@ -1753,11 +1789,12 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
       frottements_pct: pire(L.map(c => c.frottements_pct)), photos: L.length };
   }
   // lum : les autres photos de cette face, déjà posées à la même place que la première (lumiere.js) : 2 au plus
-  async function zonesLire(im, L, side, carte, lum) {
+  async function zonesLire(im, L, side, carte, lum, offP) {
     const lire = async img => { const p = zonesPlanches(img, L); return { p, z: await askClaude(iaAuth(), ZONES_PROMPT(side, p.nb) + (carte ? '\n' + carte : ''), 1024, p.url, p.extra, null, 'La carte entière :') }; };
     const autres = (Array.isArray(lum) ? lum.slice(0, 2) : []).map(u => loadImg(u).then(lire).then(r => r.z).catch(() => null));
     const [un, ...plus] = await Promise.all([lire(im), ...autres]);
-    return zonesVersJ(zonesComptes(zonesUnir([un.z, ...plus])), side, un.p.box);
+    const off = side === 'recto' && offP ? await offP : null, imp = off ? bordsImprimes(off) : null;
+    return zonesVersJ(zonesComptes(zonesSansImprime(zonesUnir([un.z, ...plus]), imp)), side, un.p.box);
   }
   // Gros plans des 4 coins (carte trouvée et remise droite sur l'appareil, en pleine résolution) : l'IA voit les petits plis
   // L : contours validés sur la page Centrage (en % de l'image, comme CTR.L). Ils servent quand la carte n'est pas trouvée
@@ -1825,10 +1862,11 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
   };
   // Lancée en même temps que la lecture de la face (elle ne l'attend pas) : la recherche des traits puis leur classement par l'IA
   // 1re partie, sans IA : l'image officielle posée sur la photo et les traits trouvés (null si la comparaison est impossible)
-  async function traitsChercher(im, L, ref) {
+  const chargeOff = ref => new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = ref; });
+  async function traitsChercher(im, L, offP) {
     try {
       if (!window.CallItTraits || !Array.isArray(L) || L.length !== 8) return null;
-      const off = await new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = ref; });
+      const off = await offP; if (!off) return null;
       const Wp = im.naturalWidth || im.width, Hp = im.naturalHeight || im.height;
       return await CallItTraits.chercher(im, [L[0] / 100 * Wp, L[4] / 100 * Hp, (L[3] - L[0]) / 100 * Wp, (L[7] - L[4]) / 100 * Hp], off);
     } catch (e) { return null; } // comparaison impossible (image officielle refusée, CORS…) : la lecture reste celle de l'IA
@@ -1945,7 +1983,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
      (28/11/2026). Des contours déplacés de plus de 1,5 % (carte mal trouvée, corrigée) relancent la lecture. La langue n'entre
      pas dans la clé : les constats courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de
      l'analyse : les anciennes réponses ne reviennent plus. */
-  const LU_V = '2026-12-20-degats-mk', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
+  const LU_V = '2026-12-23-blanc-imprime', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
   async function cleLu(url, side, carte) {
     try {
       if (typeof url !== 'string' || !url.startsWith('data:') || !window.crypto || !crypto.subtle) return null;
@@ -2112,7 +2150,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
         const modele = gros.length ? BORDS_PROMPT.replace('"caches": [', GROS_CHAMP + '"caches": [') : BORDS_PROMPT;
         const plus = lum.length || gros.length, avant = plus && o && o.avant && typeof o.avant === 'object' ? '\n' + BORDS_AVANT(o.avant) : '';
         // L'image officielle se pose sur la photo pendant la lecture (5 cadres de départ essayés, quelques secondes)
-        const tcP = o && o.ref ? traitsChercher(im, L, o.ref) : Promise.resolve(null);
+        const offP = o && o.ref ? chargeOff(o.ref).catch(() => null) : Promise.resolve(null), tcP = o && o.ref ? traitsChercher(im, L, offP) : Promise.resolve(null);
         // Lecture par zones : sans gros plan pris de près (eux gardent la lecture habituelle) ; les photos « sous la lumière » y passent aussi
         const parZones = zonesMode() && !gros.length;
         const tp = tcP.then(tc => traitsTries() && !parZones && tc && !(CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) ? traitsLancer(tc) : null);
@@ -2120,7 +2158,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
         const consigne = modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (G.n ? '\n' + BORDS_GROS(G.n) : '') + (o && o.carte ? '\n' + o.carte : '') + avant;
         // Précis et Expert, sans photo en plus : lecture par zones (une seule demande, codes fermés). Sinon, ou si sa réponse
         // n'a pas la bonne forme, la lecture habituelle.
-        let j = parZones ? await zonesLire(im, L, side, o && o.carte, lum.length ? o.lum : null) : null;
+        let j = parZones ? await zonesLire(im, L, side, o && o.carte, lum.length ? o.lum : null, offP) : null;
         if (!j) {
           const lues = await Promise.allSettled(Array.from({ length: nLectures() }, () => askClaude(iaAuth(), consigne, 4096, f.url, extra)));
           const faites = lues.filter(x => x.status === 'fulfilled').map(x => x.value);
@@ -2139,7 +2177,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
       } catch (e) { return { err: iaError(e) }; }
     },
     plafond: psaCap,
-    zones: { versJ: zonesVersJ, planches: zonesPlanches, comptes: zonesComptes, unir: zonesUnir }, // lecture par zones (essais : outils/essai_zones.mjs)
+    zones: { versJ: zonesVersJ, planches: zonesPlanches, comptes: zonesComptes, unir: zonesUnir, imprimes: bordsImprimes, sansImprime: zonesSansImprime }, // lecture par zones (essais : outils/essai_zones.mjs)
     fusion, // plusieurs lectures d'une face réunies (essais : outils/essai_fusion.mjs)
     // Crédits (credits.js) : les analyses passent-elles par le relais de CallIt! (crédits comptés) ? Quel mode sera payé ?
     relais: () => !iaKey() && relayOn(),

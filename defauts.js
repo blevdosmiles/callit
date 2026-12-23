@@ -223,6 +223,33 @@
     let mode = 'q', cur = null, face = fx.some(x => x.face === faceVoulue) ? faceVoulue : fx[0].face, s = null, point = null, avant = null;
     const d = document.createElement('dialog'); d.className = 'ctr-dv dv2';
     const items = () => tous(fx);
+    /* L'image officielle à côté du gros plan (23/12/2026, Jérémie : « avoir l'image officielle aussi quand on compare les défauts
+       à côté ») : on voit tout de suite si le blanc signalé est imprimé sur toutes les cartes. Recto seulement, et rien quand la
+       carte n'est pas reconnue ou n'a pas d'image. Sa langue est écrite quand ce n'est pas celle de la carte. */
+    const cOff = typeof CTR !== 'undefined' && CTR.key && typeof BYKEY !== 'undefined' ? BYKEY.get(CTR.key) : null;
+    let offU = typeof refIA === 'function' ? refIA(cOff, 'recto') : null, offIm = null;
+    /* Les fichiers officiels aux coins carrés (Pokémon jusqu'en 2019 environ) sont coupés dans la bordure : 1,3 mm de jaune au lieu
+       de 2,5 (29 sets mesurés le 23/12/2026, cartes PSA 10 en photo pour la vraie largeur). On remet ces 1,2 mm en prolongeant la
+       couleur du bord, sinon l'arrondi tombe trop à l'intérieur et l'endroit montré est décalé. Les fichiers déjà arrondis sont entiers. */
+    const offEntiere = im => {
+      const W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas');
+      try { c.width = c.height = 1; const g = c.getContext('2d'); g.drawImage(im, 2, 2, 1, 1, 0, 0, 1, 1); if (g.getImageData(0, 0, 1, 1).data[3] < 128) return im; } catch (e) { return im; } // pas lisible : laissée telle quelle
+      // Prolongée depuis une copie 4 fois plus petite (pixels moyennés), sans les 4 derniers pixels : ni rayures ni point clair ajoutés
+      const p = document.createElement('canvas'), w = p.width = W >> 2, h = p.height = H >> 2, q = p.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(im, 0, 0, w, h);
+      const mx = Math.round(W * 1.2 / 60.6), my = Math.round(H * 1.2 / 85.6); c.width = W + 2 * mx; c.height = H + 2 * my; const g = c.getContext('2d');
+      const X = [[1, 1, 0, mx + 4], [1, w - 2, mx + 4, W - 8], [w - 2, 1, W + mx - 4, mx + 4]], Y = [[1, 1, 0, my + 4], [1, h - 2, my + 4, H - 8], [h - 2, 1, H + my - 4, my + 4]];
+      for (const [sx, sw, dx, dw] of X) for (const [sy, sh, dy, dh] of Y) g.drawImage(p, sx, sy, sw, sh, dx, dy, dw, dh);
+      g.drawImage(im, 4, 4, W - 8, H - 8, mx + 4, my + 4, W - 8, H - 8);
+      return c;
+    };
+    if (offU) {
+      const charge = cors => { const im = new Image(); if (cors) im.crossOrigin = 'anonymous'; im.onload = () => { offIm = offEntiere(im); if (d.isConnected && mode === 'q') zoomDraw(); };
+        im.onerror = () => { if (cors) { charge(false); return; } offU = null; if (d.isConnected && mode === 'q') dessine(); }; im.src = offU; };
+      charge(true);
+    }
+    const avecOff = it => !!offU && it.f === 'recto' && Array.isArray(Ls[it.img]) && Ls[it.img].length === 8;
+    const vuesHtml = it => { const v = (cl, t) => `<button type="button" class="dv2-vue" data-dv="ici" aria-label="${esc(Fx('Zoomer'))}"><canvas class="dv2-zoom${cl}" width="10" height="10"></canvas>${t ? `<span>${esc(t)}</span>` : ''}</button>`;
+      return avecOff(it) ? `<div class="dv2-vues">${v('', Fx('Ta carte'))}${v(' off', Fx('Original'))}</div>` : v('', ''); };
     const aVoir = () => items().filter(it => it.ai == null);
     const nomUn = (e, t) => t === 'autre' ? S2(e.autre) || Fx('Autre') : Fx(e.v === 'no' ? PASK[t] : (DEFK[t] || [])[1] || '');
     const nomTag = e => !e || !e.tag ? '' : e.v === 'no' ? nomUn(e, e.tag) : e.tag === 'ia' && !tagsDe(e).length ? Fx('comme l’analyse') : tagsDe(e).map(t => nomUn(e, t)).filter(Boolean).join(', ');
@@ -266,7 +293,7 @@
     const autreHtml = () => s.tag === 'autre' || (s.tags || []).includes('autre') ? `<input class="fld" data-dv="autre" maxlength="60" placeholder="${esc(Fx('Précise (ex. : trace de colle)'))}" value="${esc(s.autre || '')}">` : '';
     const suivantTxt = () => { const rest = aVoir().filter(it => !it.e && (!cur || it.n !== cur.n)); return Fx(rest.length ? 'Défaut suivant' : 'Voir le bilan'); };
     const feuille = () => {
-      if (mode === 'q') return `<div class="dv2-row"><canvas class="dv2-zoom" width="10" height="10"></canvas><p class="dv2-ia">${Fx('L’analyse a vu :')}<b>${esc(titre(cur))}</b>${esc(Fx(CRIT[cur.k]))} · ${esc(ou(cur.x, cur.y, boite(Ls[cur.img])))} · ${Fx(cur.f === 'recto' ? 'recto' : 'verso')}</p></div>
+      if (mode === 'q') return `<div class="dv2-row">${vuesHtml(cur)}<p class="dv2-ia">${Fx('L’analyse a vu :')}<b>${esc(titre(cur))}</b>${esc(Fx(CRIT[cur.k]))} · ${esc(ou(cur.x, cur.y, boite(Ls[cur.img])))} · ${Fx(cur.f === 'recto' ? 'recto' : 'verso')}</p></div>
         <p class="dv2-q">${Fx('Sur ta carte, c’est un vrai défaut ?')}</p>
         <div class="dv2-two"><button type="button" class="btn dv2-oui" data-dv="oui">${Fx('Oui')}<small>${Fx('c’est abîmé')}</small></button><button type="button" class="btn primary dv2-non" data-dv="non">${Fx('Non')}<small>${Fx('la carte est propre ici')}</small></button></div>
         <button type="button" class="linkbtn dv2-skip" data-dv="deplacer">${Fx('Le défaut est ailleurs : déplacer le repère')}</button>
@@ -341,6 +368,10 @@
       Z.z = Math.max(1, Math.min(ZMAX, z)); if (Z.z < 1.03) Z.z = 1;
       Z.x = cx - dx / (c.offsetWidth * Z.z); Z.y = cy - dy / (c.offsetHeight * Z.z); zPose(doux);
     };
+    // Toucher un défaut (sur la carte, son gros plan ou la liste) y amène la carte agrandie ; le toucher encore revient à la carte
+    // entière (23/12/2026, Jérémie : « si je clique sur le défaut […] ça devrait me faire zoomer sur cet endroit dans la carte »)
+    const zSur = it => { const b = boite(Ls[it.img]); Z.z = 3; Z.x = (it.x - b[0]) / b[2]; Z.y = (it.y - b[1]) / b[3]; };
+    const zBascule = it => { if (Z.z > 1.5) zRaz(); else zSur(it); zPose(true); };
     const zRaz = () => { Z.z = 1; Z.x = Z.y = .5; };
     const doigts = new Map(); let bouge = 0, glisse = false, tape = null;
     const surScene = e => e.target.closest && e.target.closest('.dv2-scene');
@@ -391,9 +422,17 @@
         g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, 7); g.clip(); g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
         g.drawImage(im, it.x / 100 * W - r, it.y / 100 * H - r, 2 * r, 2 * r, 0, 0, S, S); g.restore(); };
       im.src = it.img;
+      // Le même endroit sur l'officielle : même place et même grossissement, mesurés dans la carte (contours validés)
+      const co = d.querySelector('.dv2-zoom.off'), L = Ls[it.img]; if (!co || !offIm) return;
+      const S = 184, lw = L[3] - L[0], W = offIm.naturalWidth || offIm.width, H = offIm.naturalHeight || offIm.height, r = Math.max(5, it.t * 1.3) / lw * W, x = (it.x - L[0]) / lw * W, y = (it.y - L[4]) / (L[7] - L[4]) * H;
+      co.width = co.height = S; const g = co.getContext('2d'); g.imageSmoothingQuality = 'high';
+      g.drawImage(offIm, x - r, y - r, 2 * r, 2 * r, 0, 0, S, S);
+      // Coins arrondis comme une vraie carte : 3,2 mm sur 63, mesuré sur 6 cartes gradées en photo et le Dracaufeu de Jérémie. Le pochoir est dessiné 4 fois plus petit puis agrandi : bord doux, comme en photo.
+      if (g.roundRect) { const p = document.createElement('canvas'), k = S / 4 / (2 * r); p.width = p.height = S / 4; const h = p.getContext('2d'); h.beginPath(); h.roundRect((r - x) * k, (r - y) * k, W * k, H * k, 3.2 / 63 * W * k); h.fill(); g.globalCompositeOperation = 'destination-in'; g.drawImage(p, 0, 0, S, S); }
+      g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#2a2a2e'; g.fillRect(0, 0, S, S);
     };
     const premier = () => aVoir().find(it => !it.e) || null;
-    const va = it => { zRaz(); cur = it; if (it) { face = it.f; mode = 'q'; } else { mode = 'bilan'; } s = null; point = null; dessine(); };
+    const va = (it, pres) => { if (pres && it) zSur(it); else zRaz(); cur = it; if (it) { face = it.f; mode = 'q'; } else { mode = 'bilan'; } s = null; point = null; dessine(); };
     const majAppli = () => { try { if (typeof render === 'function') render(); } catch (e) { /* l'écran se refera au prochain passage */ } };
     const change = (img, fn) => { const c = lire(img); fn(c); garder(img, c); majAppli(); };
     const reprend = n => items().find(x => x.n === n);
@@ -447,9 +486,11 @@
       if (a === 'ajouter' && point && s.tag && s.k) { const autre = s.tag === 'autre' ? S2(s.autre).slice(0, 60) : '', p = point;
         change(p.img, c => { c.add.push({ k: s.k, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, tag: s.tag, ...(autre ? { autre } : {}), ...(s.int ? { int: s.int } : {}) }); });
         if (s.envoi) envoyer(s, { ...p, k: s.k }, autre); va(null); return; }
+      if (a === 'ici' && cur) { zBascule(cur); return; }
       const it = reprend(+b.dataset.n);
+      if (a === 'voir' && it && cur && it.n === cur.n && (mode === 'q' || mode === 'type')) { zBascule(cur); return; }
       if (a === 'annule' && it) { change(it.img, c => { if (it.ai != null) c.add.splice(it.ai, 1); else delete c.z[it.i]; }); dessine(); return; }
-      if (a === 'voir' && it && it.ai == null && (mode === 'bilan' || mode === 'q')) { va(it); return; }
+      if (a === 'voir' && it && it.ai == null && (mode === 'bilan' || mode === 'q')) { va(it, true); return; }
     });
     d.addEventListener('input', e => { if (e.target.dataset.dv === 'autre' && s) s.autre = e.target.value; });
     document.body.appendChild(d); d.addEventListener('close', () => { window.removeEventListener('resize', zTaille); d.remove(); });
