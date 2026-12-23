@@ -14,7 +14,8 @@
   let S = null; // la séance en cours
 
   // Photo recadrée sur les 4 traits bleus (bords de la carte), assez grande pour la loupe
-  function crop(img, L) {
+  const crop = (img, L) => cropToile(img, L).then(cv => { if (!cv) return null; if (cv === img) return img; try { const u = cv.toDataURL('image/webp', 0.9); return u.startsWith('data:image/webp') ? u : cv.toDataURL('image/png'); } catch (e) { return img; } });
+  function cropToile(img, L) {
     return new Promise(ok => {
       const im = new Image();
       im.onload = () => {
@@ -26,7 +27,7 @@
           const g = cv.getContext('2d'), e = cv.width * .004, r = cv.width * .05, W = cv.width - 2 * e, H = cv.height - 2 * e;
           g.beginPath(); g.moveTo(e + r, e); g.arcTo(e + W, e, e + W, e + H, r); g.arcTo(e + W, e + H, e, e + H, r); g.arcTo(e, e + H, e, e, r); g.arcTo(e, e, e + W, e, r); g.closePath(); g.clip();
           g.drawImage(im, x0, y0, w, h, 0, 0, cv.width, cv.height);
-          const u = cv.toDataURL('image/webp', 0.9); ok(u.startsWith('data:image/webp') ? u : cv.toDataURL('image/png'));
+          ok(cv);
         } catch (e) { ok(img); }
       };
       im.onerror = () => ok(null); im.src = img;
@@ -117,7 +118,11 @@
   // l'écran dès le toucher, pendant la préparation des photos ; l'analyse qui démarre ensuite le reprend tel quel.
   const memes = o => { const f = (o && o.faces) || {}; return S && !S.done && S.pre && ['recto', 'verso'].every(k => ((f[k] || {}).img || null) === ((S.faces[k] || {}).img || null)); };
   function annule() { if (S && S.pre) fermer(); }
+  // Refermé par la personne pendant la préparation (23/12/2026) : l'analyse continue, l'écran ne se rouvre pas tout seul
+  let quitte = null;
   async function ouvrir(o) {
+    if (quitte && !(o || {}).pre) { const q = quitte; quitte = null; if (performance.now() - q.t < 20000 && ['recto', 'verso'].every(k => (((o.faces || {})[k] || {}).img || null) === ((q.faces[k] || {}).img || null))) return; }
+    quitte = null;
     if (memes(o)) { S.pre = false; for (const k in S.faces) { const L = o.faces[k].L; if (okL(L)) S.faces[k].L = L; } return; }
     fermer();
     const faces = {}; for (const k of ['recto', 'verso']) { const d = (o.faces || {})[k]; if (d && d.img) faces[k] = { img: d.img, L: okL(d.L) ? d.L : null }; }
@@ -125,12 +130,13 @@
     const autre = devant === 'recto' ? 'verso' : 'recto';
     const me = S = { pre: !!o.pre, faces, devant, res: {}, done: false, t0: performance.now(), ang: devant === 'recto' ? 0 : 180, spin: 0, anim: null, sway: 0 };
     const L0 = faces[devant].L, ctr = L0 ? parts(L0, devant)[0] : null;
-    const el = document.createElement('div'); el.className = 'aa'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', tx('Analyse complète'));
-    el.innerHTML = `<div class="aa-in">
+    me.parti = new Promise(ok => { me.partir = ok; });
+    const vol = !calm() && !!document.body.animate, el = document.createElement('div'); el.className = vol ? 'aa vol' : 'aa'; if (vol) el.style.animation = 'none'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', tx('Analyse complète'));
+    el.innerHTML = `<div class="aa-fond"></div><div class="aa-in">
       <div class="aa-head"><button type="button" class="iconbtn" data-aa="close" aria-label="${esc(tx('Retour'))}">${typeof icon === 'function' ? icon('back') : '←'}</button><h2>${esc(tx('Analyse complète'))}</h2></div>
       <div class="aa-stage"><div class="aa-bg" aria-hidden="true"></div>${NEB_BTN()}<div class="aa-status"><span class="aa-tt">${esc(tx('Analyse en cours'))}</span><b class="aa-time">0:00</b></div>
         <div class="aa-shadow" style="opacity:0"></div>
-        <div class="aa-cw" style="opacity:0;transform:translateY(-360px)"><div class="aa-card">
+        <div class="aa-cw"><div class="aa-card">
           <div class="aa-face" data-f="recto"></div><i class="aa-edge l"></i><i class="aa-edge r"></i><i class="aa-edge t"></i><i class="aa-edge b"></i><div class="aa-face v" data-f="verso"></div>
         </div></div><div class="aa-mes"></div>
       <div class="aa-foot"><div class="aa-what" aria-live="polite">${esc(tx('La carte arrive'))}</div>
@@ -146,18 +152,94 @@
     { const st = el.querySelector('.aa-stage'); teintes(st); nebPicker(st); }
     el.addEventListener('click', e => { if (e.target.closest('[data-aa="close"]')) fermer(true); });
     me.key = e => { if (e.key === 'Escape') fermer(true); }; document.addEventListener('keydown', me.key);
-    // Les deux faces de la carte 3D : la photo recadrée, sinon un dos uni
-    for (const f of [devant, autre]) {
-      const d = faces[f], box = el.querySelector(`.aa-face[data-f="${f}"]`); if (!d) { if (box) box.innerHTML = dosType(); continue; }
-      const src = d.L ? await crop(d.img, d.L) : d.img; if (S !== me) return;
-      // 18/12/2026 : les teintes de la carte sont lues avant de lancer la nébuleuse (avant, elle démarrait en violet, orange et
-      // bleu, puis changeait de couleurs d'un coup) ; la carte, elle, reste cachée jusqu'à son arrivée (elle se montrait à plat
-      // un quart de seconde, disparaissait, puis arrivait d'en haut)
-      if (src && f === devant) { const c = await palette(src); if (S !== me) return; teintes(el.querySelector('.aa-stage'), c); }
-      if (src) { d.src = src; box.innerHTML = `<img src="${src}" alt="" draggable="false"><div class="aa-spec"></div><div class="aa-rake"></div>`; }
-    }
-    glFond(me); run(me);
+    // Les deux faces de la carte 3D : la photo recadrée, sinon un dos uni. La toile du recadrage est montrée telle quelle ;
+    // l'image encodée sert aux couleurs, à la loupe et à la fin.
+    await Promise.all([devant, autre].map(async f => {
+      const d = faces[f], box = el.querySelector(`.aa-face[data-f="${f}"]`); if (!d) { if (box) box.innerHTML = dosType(); return; }
+      const cv = d.L ? await cropToile(d.img, d.L) : d.img; if (S !== me || !cv) return;
+      box.innerHTML = '<div class="aa-spec"></div><div class="aa-rake"></div>';
+      if (cv.getContext) { d.cv = cv; box.prepend(cv); } else { d.src = cv; const im = new Image(); im.alt = ''; im.draggable = false; im.src = cv; box.prepend(im); if (im.decode) await im.decode().catch(() => {}); }
+      // 18/12/2026 : les teintes de la carte sont lues avant de lancer la nébuleuse (avant, elle changeait de couleurs d'un coup)
+      if (cv.getContext) { const e = encode(me, d); if (f !== devant) return; await e; if (S !== me) return; }
+      if (f === devant) { const c = await palette(d.src); if (S === me) teintes(el.querySelector('.aa-stage'), c); }
+    }));
+    if (S !== me) return;
+    glFond(me); await image(); await image(); if (S !== me) return; // la nébuleuse est dessinée avant de s'ouvrir
+    run(me);
   }
+  const image = () => new Promise(r => { let ok = false; const go = () => { if (!ok) { ok = true; r(); } }; requestAnimationFrame(go); setTimeout(go, 200); });
+  // La photo encodée (couleurs de la nébuleuse, loupe, fin à deux faces), sans bloquer la page
+  const encode = (me, d) => new Promise(ok => {
+    try { d.cv.toBlob(b => { if (b && S === me) d.src = d.url = URL.createObjectURL(b); else d.src = d.img; ok(); }, 'image/webp', 0.9); } catch (e) { d.src = d.img; ok(); }
+  });
+
+  /* ---------- Le départ (23/12/2026, Jérémie : « on voit la carte partir en analyse, sans impression de faux raccord ») ----------
+     La carte qu'on voit sur la page est celle qui part : l'écran d'attente se pose par-dessus sans rien montrer, sa carte 3D
+     exactement sur la photo de la page. Elle se décolle, vole jusqu'à sa place, et la nébuleuse s'ouvre derrière elle. Si l'autre
+     face est aussi à l'écran, elle vient se ranger derrière : les deux photos deviennent la même carte. Tout est en
+     transform et opacity (fluide même si la page calcule) ; aucun voile, aucun cadre vide. */
+  // Où est la carte sur la page : { x, y } son centre, sa largeur, son angle, et ce qu'il faut effacer dessous
+  function surPage(d, f) {
+    const urls = [d.img]; try { if (typeof ctrSrc === 'function') urls.push(ctrSrc(d.img)); } catch (e) { /* la photo telle quelle */ }
+    const l = [];
+    document.querySelectorAll('#app img').forEach(e => {
+      if (!urls.includes(e.currentSrc) && !urls.includes(e.src)) return;
+      const r = e.getBoundingClientRect(); if (r.width < 24 || getComputedStyle(e).visibility === 'hidden') return;
+      const L = d.L || [0, 0, 0, 100, 0, 0, 0, 100], x0 = r.left + r.width * L[0] / 100, x1 = r.left + r.width * L[3] / 100, y0 = r.top + r.height * L[4] / 100, y1 = r.top + r.height * L[7] / 100;
+      l.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0, a: 0, el: e });
+    });
+    // Vignettes du Scanner : la photo d'origine, la carte y est dans son contour (parfois de biais)
+    document.querySelectorAll(`#app [data-scdrop="${f}"] svg.scn-cont`).forEach(e => {
+      const p = e.querySelector('path'), m = p && p.getScreenCTM(), n = m && (p.getAttribute('d').match(/-?[\d.]+/g) || []).map(Number); if (!n || n.length !== 8) return;
+      const P = [0, 2, 4, 6].map(i => [n[i] * m.a + n[i + 1] * m.c + m.e, n[i] * m.b + n[i + 1] * m.d + m.f]), D = (a, b) => Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]);
+      const w = (D(0, 1) + D(3, 2)) / 2; if (w < 24) return;
+      l.push({ x: P.reduce((t, q) => t + q[0], 0) / 4, y: P.reduce((t, q) => t + q[1], 0) / 4, w, h: (D(0, 3) + D(1, 2)) / 2, a: Math.atan2(P[1][1] - P[0][1] + P[2][1] - P[3][1], P[1][0] - P[0][0] + P[2][0] - P[3][0]) * 180 / Math.PI, el: e });
+    });
+    // Page de l'analyse sur ordinateur : la carte 3D de la vitrine, si c'est cette face qu'on voit
+    if (V && V.el.isConnected && V.faces[f] && V.faces[f].img === d.img && (Math.round(V.ang / 180) % 2 ? 'verso' : 'recto') === f) {
+      const e = V.el.querySelector('.aa-cw'), r = e.getBoundingClientRect(); if (r.width > 24) l.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, a: 0, el: e });
+    }
+    const vu = o => o.y + o.h / 2 > 20 && o.y - o.h / 2 < innerHeight - 20 && o.x + o.w / 2 > 0 && o.x - o.w / 2 < innerWidth;
+    l.forEach(o => { o.vu = vu(o); });
+    return l.sort((a, b) => b.vu - a.vu || b.w - a.w)[0] || null;
+  }
+  async function depart(me) {
+    const el = me.el, cw = el.querySelector('.aa-cw'), bg = el.querySelector('.aa-bg'), st = el.querySelector('.aa-stage'), autre = me.devant === 'recto' ? 'verso' : 'recto';
+    const pd = surPage(me.faces[me.devant], me.devant), pa = me.faces[autre] ? surPage(me.faces[autre], autre) : null;
+    // La carte part de la face qu'on regarde ; si c'est l'autre (traits du verso tout juste validés), elle se retourne en vol
+    const tourne = !!(pa && pa.vu && !(pd && pd.vu)), R = cw.getBoundingClientRect(), B = st.getBoundingClientRect(), cx = R.left + R.width / 2, cy = R.top + R.height / 2;
+    const o = tourne ? pa : pd || { x: innerWidth / 2, y: innerHeight + 140, w: R.width * .8, h: R.height * .8, a: 0 }; // carte absente de la page : elle monte du bas
+    // Défilée plus haut ou plus bas que l'écran : elle part juste du bord
+    const y = Math.max(-o.h / 2 - 8, Math.min(innerHeight + o.h / 2 + 8, o.y)), k = o.w / R.width, LEVE = o.vu ? 170 : 0, D = 820, T = LEVE + D, EZ = 'cubic-bezier(.45,.05,.15,1)';
+    const pose = (q, qy, z) => `translate(${q.x - cx}px,${qy - cy}px) rotate(${q.a}deg) scale(${z})`, an = (e, kf, opt) => e.animate(kf, Object.assign({ fill: 'both' }, opt));
+    const suite = [an(cw, [{ transform: pose(o, y, k), easing: 'ease-out' }, { transform: pose(o, y, k * (LEVE ? 1.06 : 1)), offset: LEVE / T, easing: EZ }, { transform: 'translate(0px,0px) rotate(0deg) scale(1)' }], { duration: T })];
+    // La nébuleuse naît cachée derrière la carte et s'ouvre avec elle
+    const s0 = Math.min(o.w * .9 / B.width, o.h * .9 / B.height), petit = `translate(${o.x - B.left - B.width / 2}px,${y - B.top - B.height / 2}px) scale(${s0})`;
+    suite.push(an(bg, [{ transform: petit, easing: 'linear' }, { transform: petit, offset: LEVE / T, easing: EZ }, { transform: 'translate(0px,0px) scale(1)' }], { duration: T }));
+    // L'autre face vient se ranger derrière la première
+    let c2 = null;
+    if (!tourne && pa && pa.vu && pd && pd.vu) {
+      const d = me.faces[autre]; let im; if (d.cv) { im = document.createElement('canvas'); im.width = d.cv.width; im.height = d.cv.height; im.getContext('2d').drawImage(d.cv, 0, 0); } else { im = new Image(); im.src = d.src; }
+      c2 = document.createElement('div'); c2.className = 'aa-cw'; c2.innerHTML = '<div class="aa-face"></div>'; c2.firstChild.append(im); st.insertBefore(c2, cw);
+      const k2 = pa.w / R.width; suite.push(an(c2, [{ transform: pose(pa, pa.y, k2), easing: 'ease-out' }, { transform: pose(pa, pa.y, k2 * 1.06), offset: LEVE / T, easing: EZ }, { transform: 'translate(0px,0px) rotate(0deg) scale(.95)', offset: .9 }, { transform: 'translate(0px,0px) rotate(0deg) scale(.95)' }], { duration: T }));
+    }
+    // Le reste de la page s'efface sous la carte ; le titre et la frise de l'attente arrivent quand la carte se pose
+    an(el.querySelector('.aa-fond'), [{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: LEVE * .6, easing: 'ease' });
+    const base = me.devant === 'recto' ? 0 : 180; me.ang = base;
+    if (tourne) { me.ang = base - 180; me.anim = { from: base - 180, to: base, t: performance.now() + LEVE, ms: D, r() {}, v0: 0 }; }
+    el.querySelector('.aa-card').style.transform = `rotateY(${me.ang}deg)`; // tout de suite la bonne face
+    el.classList.add('part');
+    // Sous la carte, la photo de la page s'efface pendant qu'elle se décolle : jamais deux fois la même carte
+    const caches = [o, c2 && pa].filter(q => q && q.el).map(q => an(q.el, [{ opacity: 1 }, { opacity: 0 }], { duration: Math.max(1, LEVE) }));
+    [['.aa-head', T - 320], ['.aa-status', T - 60], ['.aa-nebb', T - 60], ['.aa-foot', T - 60]].forEach(([q, delay]) => an(el.querySelector(q), [{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay, easing: 'ease', fill: 'backwards' }));
+    an(el.querySelector('.aa-shadow'), [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: T - 200, fill: 'backwards' });
+    me.nettoie = () => { me.nettoie = null; caches.forEach(a => a.cancel()); if (c2) c2.remove(); };
+    await Promise.race([Promise.all(suite.map(a => a.finished.catch(() => {}))), wait(T + 600)]);
+    if (S !== me) return;
+    el.classList.remove('vol', 'part'); suite.forEach(a => a.cancel()); if (me.nettoie) me.nettoie();
+  }
+  // Les calculs lourds (préparation des photos, page suivante) attendent que la carte soit posée
+  const parti = () => S ? S.parti : Promise.resolve();
 
   const $$ = (me, s) => [...me.el.querySelectorAll(s)];
   const say = (me, t) => { const s = me.el.querySelector('.aa-what'); if (s) s.textContent = t; };
@@ -245,12 +327,12 @@
   }
 
   async function run(me) {
-    const el = me.el, cw = el.querySelector('.aa-cw'), card = el.querySelector('.aa-card'), time = el.querySelector('.aa-time'), shadow = el.querySelector('.aa-shadow');
+    const el = me.el, card = el.querySelector('.aa-card'), time = el.querySelector('.aa-time'), shadow = el.querySelector('.aa-shadow');
     let last = performance.now();
     const loop = now => {
       if (S !== me) return; const dt = Math.min(.1, (now - last) / 1000); last = now;
       const a0 = me.ang;
-      if (me.anim) { const a = me.anim, p = Math.min(1, (now - a.t) / a.ms), e = p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      if (me.anim) { const a = me.anim, p = Math.max(0, Math.min(1, (now - a.t) / a.ms)), e = p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
         me.ang = a.v0 ? a.from + a.v0 * (p * p * p - 2 * p * p + p) + (a.to - a.from) * (3 * p * p - 2 * p * p * p) : a.from + (a.to - a.from) * e; // élan gardé : courbe d'Hermite
         if (p >= 1) { me.anim = null; a.r(); } }
       else me.ang += dt * me.spin;
@@ -265,11 +347,10 @@
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
-    // Arrivée : debout, d'en haut, en tournant
-    cw.style.transform = 'translateY(-360px)'; cw.style.opacity = 0; me.spin = calm() ? 0 : 300; await wait(60);
-    cw.style.transition = 'transform 1.2s cubic-bezier(.2,.8,.3,1.06), opacity .3s'; cw.style.opacity = 1; cw.style.transform = '';
-    shadow.style.transition = 'opacity .9s .3s'; shadow.style.opacity = 1;
-    await wait(1300); if (!me.done && !me.anim) me.spin = calm() ? 0 : 120; await wait(500);
+    // Arrivée : la carte quitte la page et vole jusqu'ici (depart) ; puis la lumière passe dessus, le temps que l'analyse se lance
+    if (el.classList.contains('vol')) await depart(me);
+    if (S !== me) return; me.partir();
+    const tp = performance.now(); rake(me, me.devant); await wait(700); while (S === me && me.pre && performance.now() - tp < 4000) await wait(60);
     const order = [me.devant, me.devant === 'recto' ? 'verso' : 'recto'].filter(f => me.faces[f]);
     while (live(me)) for (const f of order) { if (!live(me)) break; await inspect(me, f); }
   }
@@ -340,7 +421,7 @@
     c2.style.opacity = 0; c2.style.transform = `translate(${-sx}px,${dy}px) scale(${k * .94})`; st.insertBefore(c2, cw.nextSibling);
     if (sh) { sh.style.transition = 'opacity .3s'; sh.style.opacity = 0; }
     await wait(30); if (S !== me) return;
-    cw.style.transition = c2.style.transition = 'transform .7s cubic-bezier(.3,.7,.2,1), opacity .45s .2s';
+    cw.style.transition = c2.style.transition = calm() ? 'none' : 'transform .7s cubic-bezier(.3,.7,.2,1), opacity .45s .2s'; // sans animation, les repères se posaient sur la place d'avant (23/12/2026)
     cw.style.transform = `translate(${sx}px,${dy}px) scale(${k})`; c2.style.transform = `translate(${-sx}px,${dy}px) scale(${k})`; c2.style.opacity = 1;
     await wait(calm() ? 60 : 760); if (S !== me) return;
     const s0 = st.getBoundingClientRect(), R = c => { const r = c.getBoundingClientRect(); return { x: r.left - s0.left, y: r.top - s0.top, w: r.width, h: r.height }; };
@@ -538,9 +619,9 @@ void main(){
   // réponse bloquait l'animation un quart de seconde (l'à-coup vu par Jérémie juste avant « Analyse terminée »).
   function apres(fn) { if (S) S.apres = fn; else fn(); }
   function fermer(montrer) {
-    const me = S; if (!me) return; S = null;
+    const me = S; if (!me) return; S = null; if (montrer && me.pre) quitte = { faces: me.faces, t: performance.now() }; me.partir(); if (me.nettoie) me.nettoie();
     document.removeEventListener('keydown', me.key);
-    const ote = () => { if (me.el) me.el.remove(); if (montrer) { const b = document.querySelector('.ctr-full'); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); } };
+    const ote = () => { if (me.el) me.el.remove(); for (const f in me.faces) if (me.faces[f].url) URL.revokeObjectURL(me.faces[f].url); if (montrer) { const b = document.querySelector('.ctr-full'); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); } };
     if (!me.apres) { ote(); return; }
     // La page se redessine encore cachée ; si elle change d'adresse (« Ma carte » → résultat), on attend ce dernier dessin pour
     // ne jamais laisser voir l'écran d'avant entre les deux
@@ -553,5 +634,5 @@ void main(){
   // Nébuleuse seule sur un fond donné (écran « Vérifier les défauts », 29/11/2026) : mêmes couleurs que l'Analyse
   // riche (par défaut) : les trois couleurs à égalité ; false = l'ancienne nébuleuse à une couleur dominante
   function nebuleuse(st, bg, src, alive, riche) { teintes(st); if (src) palette(src).then(c => { if (alive()) teintes(st, c); }); glSur(st, bg, alive, riche); }
-  window.CallItAttente = { ouvrir, annule, fin, fermer, apres, vitrine, nebuleuse, palette, ouvert: () => !!S, davance: () => !!(S && S.pre) };
+  window.CallItAttente = { ouvrir, annule, fin, fermer, apres, parti, vitrine, nebuleuse, palette, ouvert: () => !!S, davance: () => !!(S && S.pre) };
 })();
