@@ -206,7 +206,6 @@
        carte n'est pas reconnue ou n'a pas d'image. Sa langue est écrite quand ce n'est pas celle de la carte. */
     const cOff = typeof CTR !== 'undefined' && CTR.key && typeof BYKEY !== 'undefined' ? BYKEY.get(CTR.key) : null;
     let offU = typeof refIA === 'function' ? refIA(cOff, 'recto') : null, offIm = null;
-    const offLg = (/^https:\/\/assets\.tcgdex\.net\/([a-z-]+)\//.exec(offU || '') || [])[1] || '';
     /* Les fichiers officiels aux coins carrés (Pokémon jusqu'en 2019 environ) sont coupés dans la bordure : 1,3 mm de jaune au lieu
        de 2,5 (29 sets mesurés le 23/12/2026, cartes PSA 10 en photo pour la vraie largeur). On remet ces 1,2 mm en prolongeant la
        couleur du bord, sinon l'arrondi tombe trop à l'intérieur et l'endroit montré est décalé. Les fichiers déjà arrondis sont entiers. */
@@ -228,7 +227,7 @@
     }
     const avecOff = it => !!offU && it.f === 'recto' && Array.isArray(Ls[it.img]) && Ls[it.img].length === 8;
     const vuesHtml = it => { const v = (cl, t) => `<button type="button" class="dv2-vue" data-dv="ici" aria-label="${esc(Fx('Zoomer'))}"><canvas class="dv2-zoom${cl}" width="10" height="10"></canvas>${t ? `<span>${esc(t)}</span>` : ''}</button>`;
-      return avecOff(it) ? `<div class="dv2-vues">${v('', Fx('Ta carte'))}${v(' off', Fx('Officielle') + (offLg && offLg !== (typeof prefLang === 'function' ? prefLang(cOff) : offLg) ? ' (' + offLg.toUpperCase() + ')' : ''))}</div>` : v('', ''); };
+      return avecOff(it) ? `<div class="dv2-vues">${v('', Fx('Ta carte'))}${v(' off', Fx('Original'))}</div>` : v('', ''); };
     const aVoir = () => items().filter(it => it.ai == null);
     const nomUn = (e, t) => t === 'autre' ? S2(e.autre) || Fx('Autre') : Fx(e.v === 'no' ? PASK[t] : (DEFK[t] || [])[1] || '');
     const nomTag = e => !e || !e.tag ? '' : e.v === 'no' ? nomUn(e, e.tag) : e.tag === 'ia' && !tagsDe(e).length ? Fx('comme l’analyse') : tagsDe(e).map(t => nomUn(e, t)).filter(Boolean).join(', ');
