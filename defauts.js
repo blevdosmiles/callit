@@ -201,6 +201,16 @@
     let mode = 'q', cur = null, face = fx.some(x => x.face === faceVoulue) ? faceVoulue : fx[0].face, s = null, point = null, avant = null;
     const d = document.createElement('dialog'); d.className = 'ctr-dv dv2';
     const items = () => tous(fx);
+    /* L'image officielle à côté du gros plan (23/12/2026, Jérémie : « avoir l'image officielle aussi quand on compare les défauts
+       à côté ») : on voit tout de suite si le blanc signalé est imprimé sur toutes les cartes. Recto seulement, et rien quand la
+       carte n'est pas reconnue ou n'a pas d'image. Sa langue est écrite quand ce n'est pas celle de la carte. */
+    const cOff = typeof CTR !== 'undefined' && CTR.key && typeof BYKEY !== 'undefined' ? BYKEY.get(CTR.key) : null;
+    let offU = typeof refIA === 'function' ? refIA(cOff, 'recto') : null, offIm = null;
+    const offLg = (/^https:\/\/assets\.tcgdex\.net\/([a-z-]+)\//.exec(offU || '') || [])[1] || '';
+    if (offU) { const im = new Image(); im.onload = () => { offIm = im; if (d.isConnected && mode === 'q') zoomDraw(); }; im.onerror = () => { offU = null; if (d.isConnected && mode === 'q') dessine(); }; im.src = offU; }
+    const avecOff = it => !!offU && it.f === 'recto' && Array.isArray(Ls[it.img]) && Ls[it.img].length === 8;
+    const vuesHtml = it => { const v = (cl, t) => `<button type="button" class="dv2-vue" data-dv="ici" aria-label="${esc(Fx('Zoomer'))}"><canvas class="dv2-zoom${cl}" width="10" height="10"></canvas>${t ? `<span>${esc(t)}</span>` : ''}</button>`;
+      return avecOff(it) ? `<div class="dv2-vues">${v('', Fx('Ta carte'))}${v(' off', Fx('Officielle') + (offLg && offLg !== (typeof prefLang === 'function' ? prefLang(cOff) : offLg) ? ' (' + offLg.toUpperCase() + ')' : ''))}</div>` : v('', ''); };
     const aVoir = () => items().filter(it => it.ai == null);
     const nomUn = (e, t) => t === 'autre' ? S2(e.autre) || Fx('Autre') : Fx(e.v === 'no' ? PASK[t] : (DEFK[t] || [])[1] || '');
     const nomTag = e => !e || !e.tag ? '' : e.v === 'no' ? nomUn(e, e.tag) : e.tag === 'ia' && !tagsDe(e).length ? Fx('comme l’analyse') : tagsDe(e).map(t => nomUn(e, t)).filter(Boolean).join(', ');
@@ -244,7 +254,7 @@
     const autreHtml = () => s.tag === 'autre' || (s.tags || []).includes('autre') ? `<input class="fld" data-dv="autre" maxlength="60" placeholder="${esc(Fx('Précise (ex. : trace de colle)'))}" value="${esc(s.autre || '')}">` : '';
     const suivantTxt = () => { const rest = aVoir().filter(it => !it.e && (!cur || it.n !== cur.n)); return Fx(rest.length ? 'Défaut suivant' : 'Voir le bilan'); };
     const feuille = () => {
-      if (mode === 'q') return `<div class="dv2-row"><canvas class="dv2-zoom" width="10" height="10"></canvas><p class="dv2-ia">${Fx('L’analyse a vu :')}<b>${esc(titre(cur))}</b>${esc(Fx(CRIT[cur.k]))} · ${esc(ou(cur.x, cur.y, boite(Ls[cur.img])))} · ${Fx(cur.f === 'recto' ? 'recto' : 'verso')}</p></div>
+      if (mode === 'q') return `<div class="dv2-row">${vuesHtml(cur)}<p class="dv2-ia">${Fx('L’analyse a vu :')}<b>${esc(titre(cur))}</b>${esc(Fx(CRIT[cur.k]))} · ${esc(ou(cur.x, cur.y, boite(Ls[cur.img])))} · ${Fx(cur.f === 'recto' ? 'recto' : 'verso')}</p></div>
         <p class="dv2-q">${Fx('Sur ta carte, c’est un vrai défaut ?')}</p>
         <div class="dv2-two"><button type="button" class="btn dv2-oui" data-dv="oui">${Fx('Oui')}<small>${Fx('c’est abîmé')}</small></button><button type="button" class="btn primary dv2-non" data-dv="non">${Fx('Non')}<small>${Fx('la carte est propre ici')}</small></button></div>
         <button type="button" class="linkbtn dv2-skip" data-dv="deplacer">${Fx('Le défaut est ailleurs : déplacer le repère')}</button>
@@ -319,6 +329,10 @@
       Z.z = Math.max(1, Math.min(ZMAX, z)); if (Z.z < 1.03) Z.z = 1;
       Z.x = cx - dx / (c.offsetWidth * Z.z); Z.y = cy - dy / (c.offsetHeight * Z.z); zPose(doux);
     };
+    // Toucher un défaut (sur la carte, son gros plan ou la liste) y amène la carte agrandie ; le toucher encore revient à la carte
+    // entière (23/12/2026, Jérémie : « si je clique sur le défaut […] ça devrait me faire zoomer sur cet endroit dans la carte »)
+    const zSur = it => { const b = boite(Ls[it.img]); Z.z = 3; Z.x = (it.x - b[0]) / b[2]; Z.y = (it.y - b[1]) / b[3]; };
+    const zBascule = it => { if (Z.z > 1.5) zRaz(); else zSur(it); zPose(true); };
     const zRaz = () => { Z.z = 1; Z.x = Z.y = .5; };
     const doigts = new Map(); let bouge = 0, glisse = false, tape = null;
     const surScene = e => e.target.closest && e.target.closest('.dv2-scene');
@@ -369,9 +383,13 @@
         g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, 7); g.clip(); g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
         g.drawImage(im, it.x / 100 * W - r, it.y / 100 * H - r, 2 * r, 2 * r, 0, 0, S, S); g.restore(); };
       im.src = it.img;
+      // Le même endroit sur l'officielle : même place et même grossissement, mesurés dans la carte (contours validés)
+      const co = d.querySelector('.dv2-zoom.off'), L = Ls[it.img]; if (!co || !offIm) return;
+      const S = 184, lw = L[3] - L[0], W = offIm.naturalWidth, H = offIm.naturalHeight, r = Math.max(5, it.t * 1.3) / lw * W, x = (it.x - L[0]) / lw * W, y = (it.y - L[4]) / (L[7] - L[4]) * H;
+      co.width = co.height = S; const g = co.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#000'; g.fillRect(0, 0, S, S); g.drawImage(offIm, x - r, y - r, 2 * r, 2 * r, 0, 0, S, S);
     };
     const premier = () => aVoir().find(it => !it.e) || null;
-    const va = it => { zRaz(); cur = it; if (it) { face = it.f; mode = 'q'; } else { mode = 'bilan'; } s = null; point = null; dessine(); };
+    const va = (it, pres) => { if (pres && it) zSur(it); else zRaz(); cur = it; if (it) { face = it.f; mode = 'q'; } else { mode = 'bilan'; } s = null; point = null; dessine(); };
     const majAppli = () => { try { if (typeof render === 'function') render(); } catch (e) { /* l'écran se refera au prochain passage */ } };
     const change = (img, fn) => { const c = lire(img); fn(c); garder(img, c); majAppli(); };
     const reprend = n => items().find(x => x.n === n);
@@ -425,9 +443,11 @@
       if (a === 'ajouter' && point && s.tag && s.k) { const autre = s.tag === 'autre' ? S2(s.autre).slice(0, 60) : '', p = point;
         change(p.img, c => { c.add.push({ k: s.k, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, tag: s.tag, ...(autre ? { autre } : {}), ...(s.int ? { int: s.int } : {}) }); });
         if (s.envoi) envoyer(s, { ...p, k: s.k }, autre); va(null); return; }
+      if (a === 'ici' && cur) { zBascule(cur); return; }
       const it = reprend(+b.dataset.n);
+      if (a === 'voir' && it && cur && it.n === cur.n && (mode === 'q' || mode === 'type')) { zBascule(cur); return; }
       if (a === 'annule' && it) { change(it.img, c => { if (it.ai != null) c.add.splice(it.ai, 1); else delete c.z[it.i]; }); dessine(); return; }
-      if (a === 'voir' && it && it.ai == null && (mode === 'bilan' || mode === 'q')) { va(it); return; }
+      if (a === 'voir' && it && it.ai == null && (mode === 'bilan' || mode === 'q')) { va(it, true); return; }
     });
     d.addEventListener('input', e => { if (e.target.dataset.dv === 'autre' && s) s.autre = e.target.value; });
     document.body.appendChild(d); d.addEventListener('close', () => { window.removeEventListener('resize', zTaille); d.remove(); });

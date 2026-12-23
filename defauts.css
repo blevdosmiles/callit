@@ -139,6 +139,11 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 .dv2-sheet .small { color: #5c5c56; }
 .dv2-row { display: flex; gap: 12px; align-items: center; }
 .dv2-zoom { flex: none; width: 92px; height: 92px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #d2453a; background: #111; }
+/* Gros plan de la photo et même endroit sur l'image officielle, côte à côte (23/12/2026) */
+.dv2-vue { flex: none; display: grid; justify-items: center; gap: 6px; padding: 0; border: 0; background: none; color: #5c5c56; font: 500 12px/1.2 var(--sans); cursor: pointer; }
+.dv2-vues { flex: none; display: flex; gap: 10px; padding: 2px 0 0 2px; }
+.dv2-vues .dv2-zoom { width: 84px; height: 84px; }
+.dv2-zoom.off { box-shadow: 0 0 0 2px #8d8d86; }
 .dv2-ia { margin: 0; font-size: 12.5px; color: #5c5c56; } .dv2-ia b { display: block; color: #16161a; font-size: 15px; font-weight: 600; margin: 2px 0; }
 .dv2-q { margin: 2px 0 0; font-family: var(--serif); font-weight: 700; font-size: 17px; }
 .dv2-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
