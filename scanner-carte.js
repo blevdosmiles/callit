@@ -35,7 +35,7 @@
   function neuf(key) {
     if (typeof ctrRepart === 'function') ctrRepart();
     CTR.key = key || ''; CTR.first = false; CTR.lang = ''; CTR.ed1Vu = ''; SC.fixe = key || '';
-    SC.files = {}; SC.det = []; SC.busy = ''; SC.recal = ''; SC.aCaler = {}; SC.cle = false; SC.sans = false; SC.autre = false; SC.lireApres = null; SC.dosVu = null; SC.suite = ''; CTR.scan = false;
+    SC.files = {}; SC.det = []; SC.busy = ''; SC.recal = ''; SC.aCaler = {}; SC.cle = false; SC.sans = false; SC.autre = false; SC.lireApres = null; SC.dosVu = null; SC.suite = ''; SC.ajoutee = ''; CTR.scan = false;
   }
 
   /* ---------- La carte, validée dès le recto ---------- */
@@ -44,6 +44,7 @@
   // on arrive toujours sur la page de l'Analyse complète, à partager. SC.cle : la carte vient de cet écran (une autre photo du
   // recto la remet en jeu) ; SC.sans : « Je ne la trouve pas », on continue sans carte.
   async function lireCarte(file) {
+    SC.ajoutee = ''; // autre photo du recto : c'est peut-être un autre exemplaire
     // Carte d'une photo précédente (choisie ou reconnue, pas donnée par la fiche) : la nouvelle photo du recto la remet en jeu.
     // Avant, une carte choisie dans « Ma carte » restait pour les photos suivantes (Jérémie, 4/12/2026 : « restait bloqué sur
     // l'ancienne carte en mémoire »).
@@ -132,12 +133,17 @@
      idée de Jérémie du 15/12/2026). L'image affichée pour la carte (même dessin, parfois une autre langue) sert de référence. */
   const refImage = c => { try { const l = imgOrder(c, PKM ? prefLang(c) : 'x')[0]; return l ? imgUrl(c, l, 'high') : null; } catch (e) { return null; } };
   async function calerParRef() {
-    const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key), file = SC.files.recto;
-    if (!c || !file || (SC.calOk || {}).recto || CTR.side !== 'recto' || !R().parReference) return false;
-    const fait = CTR.key + '|' + file.name + '|' + file.size + '|' + file.lastModified; if (SC.refFait === fait) return false; SC.refFait = fait;
+    /* 22/12/2026 (Jérémie, Lugia en toploader : « il a du mal à trouver le cadre avec le toploader encore ») : tant que la carte
+       n'était pas validée (« Laquelle est-ce ? »), le contour restait celui des bords, donc le toploader. La carte la plus
+       probable prête déjà son dessin ; si une autre est choisie ensuite, on recommence avec la sienne. */
+    const st0 = stLu(), k0 = CTR.key || (st0 && st0.results && st0.results[0] && st0.results[0].key) || '';
+    const c = k0 && typeof BYKEY !== 'undefined' && BYKEY.get(k0), file = SC.files.recto;
+    if (!c || !file || ((SC.calOk || {}).recto && SC.refCle === k0) || ((SC.calOk || {}).recto && !SC.refCle) || CTR.side !== 'recto' || !R().parReference) return false;
+    const fait = k0 + '|' + file.name + '|' + file.size + '|' + file.lastModified; if (SC.refFait === fait) return false; SC.refFait = fait;
     const ok = await R().parReference(refImage(c));
     // 'garde' (18/12/2026) : le contour trouvé sur les bords est confirmé par l'image de la carte et gardé tel quel
     if (ok && SC.files.recto === file && R().trouvee) (SC.calOk = SC.calOk || {}).recto = R().trouvee();
+    if (ok && SC.files.recto === file) SC.refCle = k0;
     if (ok && SC.files.recto === file) { if (window.CallItEtape) CallItEtape(ok === 'garde' ? 'parcours/contour-confirme-par-image' : 'parcours/contour-par-reference'); if (route() === 'scanner') render(); }
     return ok;
   }
@@ -153,7 +159,7 @@
       return `<div class="panel scn-carte"><div class="mc-row"><span class="mc-art">${cimg(c)}${COCHE}</span><div class="stack" style="gap:2px;min-width:0">
         <b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span>
         ${SC.cle ? `<button type="button" class="linkbtn mc-lien" data-sc="autre">${T('Ce n’est pas elle ?')}</button>` : ''}</div></div>
-        ${!SC.autre && typeof ctrEx === 'function' ? `<div class="scn-ex">${ctrEx(c)}</div>` : ''}
+        ${!SC.autre && typeof ctrEx === 'function' ? `<div class="scn-ex">${ctrEx(c, true)}</div>` : ''}
         ${!SC.autre ? actions(c) : ''}
         ${SC.autre ? `<div class="stack" style="gap:10px;margin-top:12px">${res.length ? `<div class="mc-tiles">${res.map(tuile).join('')}</div>` : ''}${chercher}</div>` : ''}</div>`;
     }
@@ -253,7 +259,7 @@
     // Coins pas trouvés : la photo est calée au mieux et marquée « à caler » ; la personne la cale juste avant ses traits
     // Le calage s'ouvre tout de suite sur la photo, cadre déjà posé (11/12/2026, Jérémie : « on prend la photo, le calage se fait
     // et on ajuste », sans sortir puis revenir) ; « Valider » ramène ici. La lecture de la carte part au retour (SC.lireApres).
-    SC.aCaler[f] = false; if (SC.plusTard) SC.plusTard[f] = false; (SC.calOk = SC.calOk || {})[f] = !!res.ok;
+    SC.aCaler[f] = false; if (SC.plusTard) SC.plusTard[f] = false; (SC.calOk = SC.calOk || {})[f] = !!res.ok; if (f === 'recto') SC.refCle = '';
     if (CTR.img && res.ok) CTR.okd.add(CTR.img);
     if (f === 'recto') SC.lireApres = file;
     if (SC.det.length) redevine();
@@ -634,6 +640,44 @@
   // Carte déjà analysée + nouvelles photos de détails : le bouton du bas les analyse (voir bouton())
   function relance() { const ok = iaOk(), deja = ok && !aRelancer().length; return ok && !deja && SC.det.length && FACES.every(f => !imgOf(f) || lu(f)); }
   // Sous la carte reconnue : l'ajouter tout de suite, ou mesurer son centrage
+  // 22/12/2026 (Jérémie) : « + » devant l'ajout, « Mesurer le centrage » devenu une règle + « Centrage » sur fond vert pâle (le simple contour semblait
+  // inactif), et les deux boutons sur une seule ligne, d'où « Ma collection » (le nom complet reste lu par les lecteurs d'écran)
+  const PLUS = '<svg class="scn-plus-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5L12 19M5 12L19 12"/></svg>';
+  // 23/12/2026 (Jérémie : la carte qui s'envolait vers Collection faisait « cheap ») : la carte reste en place. Au toucher, le « + »
+  // se transforme en coche avec « Ajoutée », puis le bouton devient « Carte suivante » ; le Scanner ne se vide qu'à ce moment-là.
+  const DOUX = 'cubic-bezier(.3,.7,.2,1)', DT = 320;
+  // Le texte du bouton glisse vers le haut, le nouveau arrive d'en bas
+  function texteGlisse(txt, avant, dx) {
+    const lib = document.createElement('span'), n = document.createElement('span'), v = document.createElement('span');
+    lib.className = 'scn-aj-t'; n.textContent = txt; v.textContent = avant; v.className = 'scn-aj-v'; v.setAttribute('aria-hidden', 'true'); lib.append(n, v);
+    n.animate([{ transform: 'translateY(130%)' }, { transform: 'none' }], { duration: DT, easing: DOUX });
+    v.animate([{ transform: `translateX(${dx}px)` }, { transform: `translate(${dx}px,-130%)` }], { duration: DT, easing: DOUX, fill: 'forwards' });
+    return lib;
+  }
+  function cocheBouton(b) {
+    const svg = b && b.querySelector('.scn-plus-ic'), tr = svg && svg.querySelector('path'); if (!tr) return Promise.resolve();
+    const x0 = svg.getBoundingClientRect().left, avant = b.textContent;
+    b.style.width = b.offsetWidth + 'px'; b.style.pointerEvents = 'none'; b.removeAttribute('aria-label');
+    const lib = texteGlisse(T('Ajoutée'), avant, 0); b.replaceChildren(svg, lib);
+    const dx = x0 - svg.getBoundingClientRect().left; lib.replaceWith(texteGlisse(T('Ajoutée'), avant, dx));
+    svg.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: DT, easing: DOUX });
+    const A = [12, 5, 12, 19, 5, 12, 19, 12], B = [19.5, 6.5, 9.5, 17.5, 4.5, 12.5, 9.5, 17.5]; // les deux traits du « + » deviennent ceux de la coche
+    return new Promise(fin => {
+      const t0 = performance.now(), pas = t => {
+        const k = Math.max(0, Math.min(1, (t - t0) / DT)), q = 1 - Math.pow(1 - k, 3), p = A.map((a, i) => (a + (B[i] - a) * q).toFixed(2));
+        tr.setAttribute('d', `M${p[0]} ${p[1]}L${p[2]} ${p[3]}M${p[4]} ${p[5]}L${p[6]} ${p[7]}`);
+        if (k < 1) requestAnimationFrame(pas); else setTimeout(fin, 900);
+      }; requestAnimationFrame(pas);
+    });
+  }
+  // « ✓ Ajoutée » devient « Carte suivante », et la ligne « Dans ta collection » s'ouvre au-dessus
+  function suiteBouton(w0) {
+    const b = document.querySelector('.scn-ajout [data-sc="suivante"]'), l = document.querySelector('.scn-ajout .scn-dedans'); if (!b) return;
+    const w = b.offsetWidth, txt = b.textContent; b.replaceChildren(texteGlisse(txt, '✓ ' + T('Ajoutée'), 0));
+    b.animate([{ width: w0 + 'px' }, { width: w + 'px' }], { duration: DT, easing: DOUX });
+    if (l) l.animate([{ height: 0, marginBottom: '-8px', clipPath: 'inset(0 0 100% 0)' }, { height: l.offsetHeight + 'px', marginBottom: 0, clipPath: 'inset(0)' }], { duration: DT, easing: DOUX });
+    setTimeout(() => { if (b.isConnected) b.textContent = txt; }, DT);
+  }
   function actions(c) {
     const off = SC.busy ? ' disabled' : '', dedans = typeof collection !== 'undefined' && collection.some(it => it.key === c.key);
     // Carte déjà analysée (17/12/2026) : « Voir le résultat » au lieu de « Mesurer le centrage », et l'ajout à la collection
@@ -641,31 +685,26 @@
     // Photos de l'Analyse poussée ajoutées avant l'analyse (17/12/2026, Jérémie ne trouvait pas comment la lancer) : « Lancer
     // l'analyse » en bouton principal, le centrage reste à côté
     const pousse = !analysee() && SC.det.length && iaOk(), lancer = pousse ? `<button type="button" class="btn primary" data-sc="relance"${off}>${T('Lancer l’analyse')}</button>` : '';
-    const fait = analysee() || pousse, mes = relance() ? '' : analysee() ? `<button type="button" class="btn" data-sc="relance"${off}>${T('Voir le résultat')}</button>` : `<button type="button" class="btn" data-sc="go"${off}>${T('Mesurer le centrage')}</button>`;
-    if (fait && !dedans) return `<div class="scn-ajout">${lancer}${mes}<button type="button" class="linkbtn scn-ajout-lien" data-sc="ajout"${off}>${T('Ajouter à ma collection')}</button></div>`;
-    return `<div class="scn-ajout">${lancer}${dedans ? `<span class="small mc-ok scn-dedans">✓ ${T('Dans ta collection')}</span><button type="button" class="btn" data-sc="ajout"${off}>${T('En ajouter une')}</button>` : `<button type="button" class="${fait ? 'linkbtn scn-ajout-lien' : 'btn primary'}" data-sc="ajout"${off}>${T('Ajouter à ma collection')}</button>`}${mes}</div>`;
+    const fait = analysee() || pousse, mes = relance() ? '' : analysee() ? `<button type="button" class="btn scn-second" data-sc="relance"${off}>${T('Voir le résultat')}</button>` : `<button type="button" class="btn scn-second" data-sc="go" aria-label="${esc(T('Mesurer le centrage'))}"${off}>${icon('ruler', 17)}${T('Centrage')}</button>`;
+    // Ajoutée d'ici : « Carte suivante » vide le Scanner
+    if (dedans && SC.ajoutee === c.key) return `<div class="scn-ajout">${lancer}<span class="small mc-ok scn-dedans">✓ ${T('Dans ta collection')}</span><button type="button" class="btn ${lancer ? 'scn-second' : 'primary'}" data-sc="suivante"${off}>${T('Carte suivante')}</button>${mes}</div>`;
+    if (fait && !dedans) return `<div class="scn-ajout">${lancer}${mes}<button type="button" class="linkbtn scn-ajout-lien" data-sc="ajout" aria-label="${esc(T('Ajouter à ma collection'))}"${off}>${PLUS}${T('Ma collection')}</button></div>`;
+    return `<div class="scn-ajout">${lancer}${dedans ? `<span class="small mc-ok scn-dedans">✓ ${T('Dans ta collection')}</span><button type="button" class="btn scn-second" data-sc="ajout"${off}>${PLUS}${T('En ajouter une')}</button>` : `<button type="button" class="${fait ? 'linkbtn scn-ajout-lien' : 'btn primary'}" data-sc="ajout" aria-label="${esc(T('Ajouter à ma collection'))}"${off}>${PLUS}${T('Ma collection')}</button>`}${mes}</div>`;
   }
-  // Ajouter : la carte part vers l'onglet Collection, puis le scanner est prêt pour la suivante
+  // Ajouter : la carte reste à l'écran, le bouton confirme puis propose la carte suivante
   // Nom à part (17/12/2026) : elle s'appelait aussi « ajouter », comme l'ajout des détails plus haut ; la seconde remplaçait la
   // première, et ajouter des gros plans mettait la carte dans la collection puis vidait l'écran (« ça a tout redémarré »).
-  function ajouterCol() {
-    const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key); if (!c || typeof collection === 'undefined') return;
-    const src = document.querySelector('.scn-carte .mc-art img'), cible = document.querySelector('.tabs a[href="#/collection"], .tabs [data-r="collection"], nav a[href="#/collection"]');
+  async function ajouterCol(bt) {
+    const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key); if (!c || typeof collection === 'undefined' || SC.ajoute) return;
     collection.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: c.key, lang: CTR.lang || (typeof prefLang === 'function' ? prefLang(c) : 'en'), cond: 'NM', rev: false, grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: new Date().toISOString().slice(0, 10), note: '' });
     saveCol(); if (typeof recordHistory === 'function') recordHistory();
     if (window.CallItEtape) CallItEtape('parcours/scanner-ajout-direct');
-    // Carte déjà analysée : on garde tout (photos, analyse) et l'analyse part avec l'exemplaire (17/12/2026 : avant, l'écran
-    // repartait de zéro et l'analyse était perdue). Sinon, le scanner est prêt pour la carte suivante.
-    const garder = analysee(); if (garder) { CTR.itemId = collection[collection.length - 1].id; if (typeof ctrGarde === 'function') ctrGarde(); }
-    const fin = () => { if (!garder) neuf(''); if (route() === 'scanner') { render(); if (!garder) window.scrollTo({ top: 0, behavior: 'smooth' }); } toast(T('Ajoutée à ta collection')); };
-    const calme = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!src || !cible || calme) { fin(); return; }
-    const a = src.getBoundingClientRect(), b = cible.getBoundingClientRect(), v = src.cloneNode();
-    v.className = 'scn-vol'; Object.assign(v.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' });
-    document.body.appendChild(v); src.style.visibility = 'hidden';
-    const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2), k = Math.max(.12, 26 / a.width);
-    const an = v.animate([{ transform: 'none' }, { transform: `translate3d(${dx * .45}px,${dy * .45 - 90}px,0) scale(${(1 + k) / 2}) rotate(4deg)`, offset: .45 }, { transform: `translate3d(${dx}px,${dy}px,0) scale(${k}) rotate(8deg)` }], { duration: 650, easing: 'cubic-bezier(.45,0,.25,1)' });
-    an.onfinish = () => { v.remove(); cible.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' }); fin(); };
+    // Le centrage mesuré ensuite et l'analyse déjà faite vont avec cet exemplaire
+    CTR.itemId = collection[collection.length - 1].id; SC.ajoutee = c.key; if (analysee() && typeof ctrGarde === 'function') ctrGarde();
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { render(); toast(T('Ajoutée à ta collection')); return; }
+    const w = bt ? bt.offsetWidth : 0; SC.ajoute = true; try { await cocheBouton(bt); } finally { SC.ajoute = false; }
+    if (route() !== 'scanner' || SC.ajoutee !== CTR.key || !bt || !bt.isConnected) return;
+    render(); suiteBouton(w);
   }
   // La case de la collection, le bouton, puis « Tu vas obtenir » (ce que le résultat montrera)
   function bouton() {
@@ -710,13 +749,19 @@
     else if (a === 'voir') voir(+t.dataset.i);
     else if (a === 'traits') traits(t.dataset.v);
     else if (a === 'go') mesurer();
-    else if (a === 'ajout') ajouterCol();
+    else if (a === 'ajout') ajouterCol(t);
+    else if (a === 'suivante') { neuf(''); render(); window.scrollTo(0, 0); }
     else if (a === 'relance') scanner();
     else if (a === 'pick') { const av = CTR.type; CTR.key = t.dataset.key; CTR.ref = null; SC.cle = true; SC.autre = false; SC.sans = false; if (typeof ctrAdapteType === 'function') ctrAdapteType(av); render(); calerParRef(); langueChoisie(); }
     else if (a === 'autre') { SC.autre = !SC.autre; render(); }
     else if (a === 'sans') { SC.sans = true; render(); }
     else if (a === 'choisir') { SC.sans = false; render(); }
   });
+  // Langue changée juste après l'ajout : l'exemplaire ajouté la suit
+  document.addEventListener('click', e => {
+    if (route() !== 'scanner' || !SC.ajoutee || SC.ajoutee !== CTR.key || !(e.target.closest && e.target.closest('[data-act="ctrex"][data-k="lang"]'))) return;
+    setTimeout(() => { const it = CTR.lang && collection.find(x => x.id === CTR.itemId); if (it && it.lang !== CTR.lang) { it.lang = CTR.lang; saveCol(); } }, 0);
+  }, true);
   // Une carte trouvée par la recherche (#agres, app.js pose CTR.key) : elle vient de cet écran
   document.addEventListener('click', e => { if (route() === 'scanner' && e.target.closest && e.target.closest('[data-act="agcard"]')) { SC.cle = true; SC.autre = false; SC.sans = false; } }, true);
   // Nouvelle photo prise ou choisie depuis le calage ouvert d'ici : c'est elle qui sera lue et gardée pour cette face
