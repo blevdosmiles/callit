@@ -62,7 +62,8 @@ dialog.ctr-dv::backdrop { background: var(--bg); }
 @keyframes copie-trace { to { stroke-dashoffset: 0; } }
 @keyframes copie-texte { from { opacity: 0; transform: translateX(-4px); } }
 @media (prefers-reduced-motion: reduce) { .copie-ok path { animation: none; stroke-dashoffset: 0; } .btn.copie-faite span { animation: none; } }
-input.sw { appearance: none; -webkit-appearance: none; flex: none; width: 42px; height: 24px; border-radius: 999px; background: var(--line); position: relative; cursor: pointer; transition: background .2s; margin: 0; }
+/* min-height et padding à zéro ici, pour tous les interrupteurs : la hauteur minimale des champs les étirait et le rond partait en haut à gauche (23/12/2026) */
+input.sw { appearance: none; -webkit-appearance: none; flex: none; box-sizing: border-box; width: 42px; height: 24px; min-height: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 999px; background: var(--line); position: relative; cursor: pointer; transition: background .2s; margin: 0; }
 input.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 input.sw:checked { background: var(--gain); }
 input.sw:checked::after { transform: translateX(18px); }
