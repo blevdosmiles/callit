@@ -24,7 +24,9 @@
   "ratelimits": [
     { "name": "LIMITE", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },
     // Envois d'un partage d'analyse, comptés à part des recherches : 40 par minute et par adresse
-    { "name": "LIMITE_PARTAGE", "namespace_id": "1002", "simple": { "limit": 40, "period": 60 } }
+    { "name": "LIMITE_PARTAGE", "namespace_id": "1002", "simple": { "limit": 40, "period": 60 } },
+    // Photos d'annonces eBay relayées à l'appli, comptées à part : une annonce analysée en demande jusqu'à 15 (cloudflare/ebay.js)
+    { "name": "LIMITE_PHOTO", "namespace_id": "1003", "simple": { "limit": 120, "period": 60 } }
   ],
   // Chaque heure : efface les analyses partagées de plus de 7 jours.
   // Toutes les 5 minutes : nouvelles demandes testeur à signaler sur le téléphone de Jérémie (cloudflare/alertes.js).

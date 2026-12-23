@@ -201,7 +201,15 @@
      l'appareil et sans rien garder (licence eBay) : seuls les chiffres et l'image le temps de la visite.
      Coins pas trouvés : { ok: false } et l'écran propose « Caler la carte » (mesure habituelle). */
   const CENTRE = new Map(); // numéro d'annonce → promesse { recto, verso }
-  const blobDe = u => fetch(api('/api/ebay/photo?u=' + encodeURIComponent(u))).then(r => { if (!r.ok) throw 0; return r.blob(); });
+  // Les dernières photos lues restent en mémoire le temps de la visite (jamais sur l'appareil) : la mesure puis l'analyse les demandent
+  const PHOTOS = new Map();
+  function blobDe(u) {
+    if (!PHOTOS.has(u)) {
+      const p = fetch(api('/api/ebay/photo?u=' + encodeURIComponent(u))).then(r => { if (!r.ok) throw 0; return r.blob(); });
+      PHOTOS.set(u, p); p.catch(() => PHOTOS.delete(u)); if (PHOTOS.size > 24) PHOTOS.delete(PHOTOS.keys().next().value);
+    }
+    return PHOTOS.get(u);
+  }
   const imgDe = src => new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = src; });
   async function bleu(u) {
     try {

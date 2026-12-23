@@ -1330,7 +1330,7 @@ ${IA_WRITE}`;
   }
   /* Les photos d'une annonce, triées en une seule demande (23/12/2026, Jérémie : « faut qu'on reconnaisse si c'est le front, le back
      et des angles, pour la surface, etc. ») : une planche numérotée, et pour chaque photo la face, ce qu'elle montre et sa lumière. */
-  // « montre » d'abord : sans décrire la case avant de la classer, la moitié des photos sortait « autre » (2 annonces sur 4, 23/12/2026)
+  // « montre » d'abord : chaque case est décrite avant d'être classée
   const PHOTOS_OU = ['', 'hg', 'hd', 'bg', 'bd', 'bord', 'surface'];
   const PHOTOS_SCHEMA = obj({ photos: { type: 'array', items: obj({ n: N_, montre: { type: 'string' }, vue: { type: 'string', enum: ['entiere', 'gros_plan', 'autre'] }, face: { type: 'string', enum: ['recto', 'verso', 'inconnue'] }, ou: { type: 'string', enum: PHOTOS_OU }, droite: B_, lumiere_cote: B_ }) } });
   const PHOTOS_PROMPT = n => `Cette planche réunit les ${n} photos d'une annonce qui vend une carte à collectionner. Chaque photo porte son numéro au-dessus. Regarde chaque case et dis ce qu'elle montre : exactement ${n} objets, un par photo, dans l'ordre, sans en sauter. Presque toutes montrent la même carte, en entier ou de près.
@@ -1343,13 +1343,15 @@ ${IA_WRITE}`;
 Réponds uniquement avec un objet JSON, sans texte autour :
 {"photos": [{"n": 1, "montre": "carte entière de face", "vue": "entiere", "face": "recto", "ou": "", "droite": true, "lumiere_cote": false}]}`;
   async function photosTri(urls) {
-    const ims = await Promise.all(urls.map(u => loadImg(u).catch(() => null))), C = 380, B = 34, col = Math.min(4, urls.length), cv = document.createElement('canvas');
-    cv.width = col * C; cv.height = Math.ceil(urls.length / col) * (C + B); const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.imageSmoothingQuality = 'high';
+    const lues = await Promise.all(urls.map(u => u ? loadImg(u).catch(() => null) : null)), ou = lues.map((im, i) => im ? i : -1).filter(i => i >= 0); // photo pas chargée : pas de case vide
+    if (!ou.length) return [];
+    const ims = ou.map(i => lues[i]), nb = ims.length, C = 380, B = 34, col = Math.min(4, nb), cv = document.createElement('canvas');
+    cv.width = col * C; cv.height = Math.ceil(nb / col) * (C + B); const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.imageSmoothingQuality = 'high';
     ims.forEach((im, i) => { const x = i % col * C, y = Math.floor(i / col) * (C + B); g.fillStyle = '#000'; g.font = 'bold 26px sans-serif'; g.fillText(String(i + 1), x + 8, y + 27);
-      if (!im) return; const k = Math.min((C - 8) / im.naturalWidth, (C - 8) / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; g.drawImage(im, x + (C - w) / 2, y + B + (C - h) / 2, w, h); });
-    const j = await askClaude(iaAuth(), PHOTOS_PROMPT(urls.length), 1024, cv.toDataURL('image/jpeg', 0.88), null, PHOTOS_SCHEMA);
+      const k = Math.min((C - 8) / im.naturalWidth, (C - 8) / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; g.drawImage(im, x + (C - w) / 2, y + B + (C - h) / 2, w, h); });
+    const j = await askClaude(iaAuth(), PHOTOS_PROMPT(nb), 1024, cv.toDataURL('image/jpeg', 0.88), null, PHOTOS_SCHEMA);
     return (Array.isArray(j.photos) ? j.photos : []).filter(p => p && Number.isInteger(+p.n) && ims[+p.n - 1] && ['entiere', 'gros_plan'].includes(p.vue))
-      .map(p => ({ i: +p.n - 1, vue: p.vue, face: ['recto', 'verso'].includes(p.face) ? p.face : '', ou: PHOTOS_OU.includes(p.ou) ? p.ou : '', droite: p.droite !== false || p.face === 'verso', cote: p.lumiere_cote === true }));
+      .map(p => ({ i: ou[+p.n - 1], vue: p.vue, face: ['recto', 'verso'].includes(p.face) ? p.face : '', ou: PHOTOS_OU.includes(p.ou) ? p.ou : '', droite: p.droite !== false || p.face === 'verso', cote: p.lumiere_cote === true }));
   }
   const COINS_PROMPT = `Cette photo montre une carte à collectionner (format rectangle, coins arrondis), parfois prise un peu de biais ou penchée. Donne la position des 4 coins de la carte elle-même (le bord extérieur de la carte elle-même, pas le cadre de l'illustration, ni la pochette plastique, l'étui ou le toploader autour), en pourcentage de la largeur (x) et de la hauteur (y) de l'image, avec une décimale. Pour un coin arrondi, donne le point où les deux bords droits se croiseraient.
 La carte est souvent tenue avec les doigts : si un doigt cache un coin ou un bord, prolonge les bords visibles en ligne droite et donne l'endroit où le coin caché se trouve (visible reste true).
