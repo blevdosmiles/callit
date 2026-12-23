@@ -5,7 +5,8 @@
    - La photo choisie s'ouvre dans « Mesurer le centrage » (#/centrage) : même calage, mêmes traits, même réglage.
    Les photos viennent de l'API officielle d'eBay (cloudflare/ebay.js). Licence eBay (lue le 04/12/2026) : on peut s'en servir
    le temps de la mesure, pas les garder ni les diffuser. Donc : pas de sauvegarde sur l'appareil (redresse.js), pas d'image
-   partagée, pas d'Analyse complète ni de publication dans Social avec la photo d'un vendeur ; seuls les chiffres s'affichent.
+   partagée ni de publication dans Social avec la photo d'un vendeur ; seuls les chiffres s'affichent. Les défauts se lisent dans
+   « Vérifier une annonce », sans rien garder non plus (annonce-etat.js, 23/12/2026).
    Fichier séparé de app.js : il réutilise ses fonctions (render, F, esc, money, ctrLoad, ctrRepart…). */
 (function () {
   'use strict';
@@ -220,6 +221,7 @@
       const cov = ok ? R.frameCover(img, q) : 0;
       if (cov < 0.6) { const f = R.findCard(img); if (f && f.score > Math.max(cov, 0.75)) { q = f.q; ok = true; } }
       if (!ok || q.some(([x, y]) => x < -0.005 || x > 1.005 || y < -0.005 || y > 1.005)) return { ok: false };
+      const cote = (p, r) => Math.hypot((p[0] - r[0]) * img.naturalWidth, (p[1] - r[1]) * img.naturalHeight), px = Math.round(Math.min(cote(q[0], q[1]), cote(q[1], q[2]))); // largeur de la carte sur la photo
       const M = 0.06, RATIO = typeof GAME !== 'undefined' && GAME === 'ygo' ? 86 / 59 : 88 / 63, url = R.warp(img, q, M, 1600), im2 = await imgDe(url);
       const c = key && typeof BYKEY !== 'undefined' && BYKEY.get(key), fin = side === 'recto' && typeof finitionCarte === 'function' ? finitionCarte(c) : null;
       if (fin && fin.ecard) return { ok: false }; // e-Card : bordures différentes, mesure habituelle
@@ -227,7 +229,7 @@
       const sh = L && typeof ctrShares === 'function' ? ctrShares(L) : null; if (!sh) return { ok: false };
       const [lr, tb] = sh.map(Math.round), worst = Math.max(lr, 100 - lr, tb, 100 - tb);
       const psa = (PSA_CTR.find(([, f, v]) => worst <= (side === 'verso' ? v : f)) || [1])[0];
-      return { ok: true, url, L, lr, tb, worst, psa, w: im2.naturalWidth, h: im2.naturalHeight };
+      return { ok: true, url, px, L, lr, tb, worst, psa, w: im2.naturalWidth, h: im2.naturalHeight };
     } catch (e) { return { ok: false }; } finally { if (src) URL.revokeObjectURL(src); }
   }
   function centreAuto(a, key) {
@@ -249,6 +251,7 @@
     lignes,         // fiche (app.js, loadEbay)
     blocAnnonce,    // « Vérifier une annonce eBay » (encheres.js)
     lire, numeroDe, domaineDe, petite,
+    mesureFace, blobDe, // annonce-etat.js : les autres photos de l'annonce
     centreAuto, ajuster, // « Vérifier une annonce eBay » : traits posés tout seuls, puis la mesure habituelle
   };
 })();

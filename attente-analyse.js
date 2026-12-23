@@ -128,7 +128,7 @@
     const faces = {}; for (const k of ['recto', 'verso']) { const d = (o.faces || {})[k]; if (d && d.img) faces[k] = { img: d.img, L: okL(d.L) ? d.L : null }; }
     const devant = faces[o.devant] ? o.devant : Object.keys(faces)[0]; if (!devant) return;
     const autre = devant === 'recto' ? 'verso' : 'recto';
-    const me = S = { pre: !!o.pre, faces, devant, res: {}, done: false, t0: performance.now(), ang: devant === 'recto' ? 0 : 180, spin: 0, anim: null, sway: 0 };
+    const me = S = { pre: !!o.pre, hors: !!o.hors, faces, /* hors : photos d'une annonce (annonce-etat.js), pas celles de CTR */ devant, res: {}, done: false, t0: performance.now(), ang: devant === 'recto' ? 0 : 180, spin: 0, anim: null, sway: 0 };
     const L0 = faces[devant].L, ctr = L0 ? parts(L0, devant)[0] : null;
     me.parti = new Promise(ok => { me.partir = ok; });
     const vol = !calm() && !!document.body.animate, el = document.createElement('div'); el.className = vol ? 'aa vol' : 'aa'; if (vol) el.style.animation = 'none'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', tx('Analyse complète'));
@@ -395,11 +395,11 @@
        noter direct et dire combien au recto et au verso ») : la carte se range à gauche, l'autre face apparaît à droite, et tous
        les défauts des deux faces sont numérotés. Une seule face photographiée : rien ne change. */
     const autre = me.devant === 'recto' ? 'verso' : 'recto', pa = me.faces[autre] && me.res[autre] ? pins(me.faces[autre], me.res[autre], true) : null;
-    const pt = typeof ctrPetite === 'function' ? Object.keys(me.res).filter(f => me.res[f] && ctrPetite(f)) : []; // 22/12/2026 : photo trop petite, dit ici aussi
+    const pt = !me.hors && typeof ctrPetite === 'function' ? Object.keys(me.res).filter(f => me.res[f] && ctrPetite(f)) : []; // 22/12/2026 : photo trop petite, dit ici aussi
     if (pa && n > 0) {
       const pd = pins(me.faces[me.devant], me.res[me.devant], true), nz = f => { const r = me.res[f]; return r && r.j && Array.isArray(r.j.zones) ? r.j.zones.length : 0; };
       // 22/12/2026 : un endroit abîmé vu des deux côtés n'est compté qu'une fois dans le total (CallItDefauts.comptes)
-      const cp = (() => { try { return window.CallItDefauts && CallItDefauts.comptes && typeof ctrIaFaces === 'function' ? CallItDefauts.comptes(ctrIaFaces(true)) : null; } catch (er) { return null; } })(), n1 = cp && cp.doubles && cp.n + cp.doubles === n ? cp.n : n;
+      const cp = (() => { try { return !me.hors && window.CallItDefauts && CallItDefauts.comptes && typeof ctrIaFaces === 'function' ? CallItDefauts.comptes(ctrIaFaces(true)) : null; } catch (er) { return null; } })(), n1 = cp && cp.doubles && cp.n + cp.doubles === n ? cp.n : n;
       say(me, (n1 === 1 ? tx('{0} défaut à vérifier', 1) : tx('{0} défauts à vérifier', n1)) + (n1 < n ? ', ' : ' · ') + (n1 < n ? tx(n - n1 > 1 ? 'dont {0} visibles des deux côtés' : 'dont {0} visible des deux côtés', n - n1) : tx('{0} au recto, {1} au verso', nz('recto'), nz('verso'))) + (pt.length ? ' · ' + tx(pt.length > 1 ? 'Photos trop petites pour voir les petits défauts' : pt[0] === 'verso' ? 'Photo du verso trop petite pour voir les petits défauts' : 'Photo du recto trop petite pour voir les petits défauts') : ''));
       await duo(me, autre, pd, pa);
     } else {

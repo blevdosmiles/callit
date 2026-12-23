@@ -2426,9 +2426,10 @@ function ctrZooms(zs) {
   return `<div class="ctr-defs">${zs.map(z => { const ty = ctrTypeDef(z);
     return `<div class="ctr-def${ty ? ' t-' + ty : ''}"><button type="button" class="ctr-zoom" data-act="ctrzv" data-i="${z.i}" aria-label="${F('Agrandir')}" style="${ctrZoomBg(z, 52)}">${ctrRond(z)}</button><span>${ty ? `<b>${F(CTR_TYPES_DEF[ty])}</b>` : ''}${z.q ? `<span>${esc(z.q)}</span>` : ''}</span></div>`; }).join('')}</div>`;
 }
-function ctrZoomView(i) {
-  const N = ctrNote(), z = N.zooms[i]; if (!z) return;
-  const row = N.rows.find(r => r[0] === z.k), im = new Image();
+// zs : les défauts d'une annonce eBay (annonce-etat.js) ; sinon ceux de l'analyse affichée
+function ctrZoomView(i, zs) {
+  const N = zs ? null : ctrNote(), z = zs ? zs[i] : N.zooms[i]; if (!z) return;
+  const row = zs ? [z.k, { coins: 'Coins', bords: 'Bords', surface: 'Surface' }[z.k], null, 'À vérifier', ''] : N.rows.find(r => r[0] === z.k), im = new Image();
   im.onload = () => {
     const W = im.naturalWidth, H = im.naturalHeight, { hw, hh, cx, cy } = ctrZoomBox(z);
     const sw = 2 * hw * W, sh = 2 * hh * H, k = Math.min(4, 1400 / Math.max(sw, sh)), cv = document.createElement('canvas');

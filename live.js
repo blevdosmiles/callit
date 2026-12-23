@@ -1328,6 +1328,27 @@ ${IA_WRITE}`;
   function smallJpeg(url) {
     return new Promise((ok, ko) => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1568 / Math.max(im.width, im.height)); const cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); ok(cv.toDataURL('image/jpeg', 0.9)); }; im.onerror = ko; im.src = url; });
   }
+  /* Les photos d'une annonce, triées en une seule demande (23/12/2026, Jérémie : « faut qu'on reconnaisse si c'est le front, le back
+     et des angles, pour la surface, etc. ») : une planche numérotée, et pour chaque photo la face, ce qu'elle montre et sa lumière. */
+  const PHOTOS_OU = ['', 'hg', 'hd', 'bg', 'bd', 'bord', 'surface'];
+  const PHOTOS_SCHEMA = obj({ photos: { type: 'array', items: obj({ n: N_, vue: { type: 'string', enum: ['entiere', 'gros_plan', 'autre'] }, face: { type: 'string', enum: ['recto', 'verso', 'inconnue'] }, ou: { type: 'string', enum: PHOTOS_OU }, droite: B_, lumiere_cote: B_ }) } });
+  const PHOTOS_PROMPT = n => `Cette planche réunit les ${n} photos d'une annonce qui vend une carte à collectionner. Chaque photo porte son numéro au-dessus. Dis ce que montre chacune, un objet par photo, dans l'ordre :
+- "vue" : "entiere" si on voit toute la carte vendue (ses 4 coins), "gros_plan" si on en voit seulement une partie de près, "autre" si ce n'est pas cette carte (autre carte, lot de plusieurs cartes, colis, texte, logo).
+- "face" : "recto" (le côté illustré, avec le nom et le texte) ou "verso" (le dos, identique sur toutes les cartes du jeu). Si un gros plan ne permet pas de le savoir : "inconnue".
+- "ou" : pour un gros plan seulement, la partie montrée, la carte étant remise à l'endroit : "hg" (coin haut gauche), "hd" (coin haut droit), "bg" (coin bas gauche), "bd" (coin bas droit), "bord", ou "surface" (illustration, holo, texte). Sinon "".
+- "droite" : true si la carte est à l'endroit (haut de la carte en haut), false si elle est couchée ou à l'envers.
+- "lumiere_cote" : true seulement si une lumière rasante ou un reflet fait clairement ressortir le relief ou l'holo de la surface.
+Réponds uniquement avec un objet JSON, sans texte autour :
+{"photos": [{"n": 1, "vue": "entiere", "face": "recto", "ou": "", "droite": true, "lumiere_cote": false}]}`;
+  async function photosTri(urls) {
+    const ims = await Promise.all(urls.map(u => loadImg(u).catch(() => null))), C = 380, B = 34, col = Math.min(4, urls.length), cv = document.createElement('canvas');
+    cv.width = col * C; cv.height = Math.ceil(urls.length / col) * (C + B); const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.imageSmoothingQuality = 'high';
+    ims.forEach((im, i) => { const x = i % col * C, y = Math.floor(i / col) * (C + B); g.fillStyle = '#000'; g.font = 'bold 26px sans-serif'; g.fillText(String(i + 1), x + 8, y + 27);
+      if (!im) return; const k = Math.min((C - 8) / im.naturalWidth, (C - 8) / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; g.drawImage(im, x + (C - w) / 2, y + B + (C - h) / 2, w, h); });
+    const j = await askClaude(iaAuth(), PHOTOS_PROMPT(urls.length), 512, cv.toDataURL('image/jpeg', 0.88), null, PHOTOS_SCHEMA);
+    return (Array.isArray(j.photos) ? j.photos : []).filter(p => p && Number.isInteger(+p.n) && ims[+p.n - 1] && ['entiere', 'gros_plan'].includes(p.vue))
+      .map(p => ({ i: +p.n - 1, vue: p.vue, face: ['recto', 'verso'].includes(p.face) ? p.face : '', ou: PHOTOS_OU.includes(p.ou) ? p.ou : '', droite: p.droite !== false, cote: p.lumiere_cote === true }));
+  }
   const COINS_PROMPT = `Cette photo montre une carte à collectionner (format rectangle, coins arrondis), parfois prise un peu de biais ou penchée. Donne la position des 4 coins de la carte elle-même (le bord extérieur de la carte elle-même, pas le cadre de l'illustration, ni la pochette plastique, l'étui ou le toploader autour), en pourcentage de la largeur (x) et de la hauteur (y) de l'image, avec une décimale. Pour un coin arrondi, donne le point où les deux bords droits se croiseraient.
 La carte est souvent tenue avec les doigts : si un doigt cache un coin ou un bord, prolonge les bords visibles en ligne droite et donne l'endroit où le coin caché se trouve (visible reste true).
 Réponds uniquement avec un objet JSON, sans texte autour :
@@ -2172,10 +2193,11 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
         if (tc && CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) return { err: COUPEE_TXT[(typeof UI === 'string' && COUPEE_TXT[UI]) ? UI : 'fr'] };
         const tr2 = traitsAppliquer(j, L, await tp);
         const r = { j: psaPlafond(grosPhoto(j, f.box), side), lum: lum.length / 2, gros: G.n, carte: o && o.carte ? 1 : 0, ...(tr2 ? { traits: tr2 } : {}) };
-        if (!plus) await garderLu(url, side, L, r, o && o.carte);
+        if (!plus && !(o && o.passage)) await garderLu(url, side, L, r, o && o.carte); // passage : photo d'un vendeur eBay, rien n'est gardé (annonce-etat.js)
         return r;
       } catch (e) { return { err: iaError(e) }; }
     },
+    photos: urls => photosTri(urls).catch(() => null), // photos d'une annonce triées (annonce-etat.js) ; null : tri impossible
     plafond: psaCap,
     zones: { versJ: zonesVersJ, planches: zonesPlanches, comptes: zonesComptes, unir: zonesUnir, imprimes: bordsImprimes, sansImprime: zonesSansImprime }, // lecture par zones (essais : outils/essai_zones.mjs)
     fusion, // plusieurs lectures d'une face réunies (essais : outils/essai_fusion.mjs)
