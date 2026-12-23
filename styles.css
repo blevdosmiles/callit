@@ -958,7 +958,6 @@ dialog.ctr-share:focus { outline: none; }
 .ctr-sh-t b { overflow-wrap: anywhere; }
 .ctr-sh-l [data-sh="url"] { user-select: all; -webkit-user-select: all; }
 .ctr-sh-avis { cursor: pointer; }
-.ctr-sh-avis input.sw { min-height: 0; }
 .ctr-sh-l.ctr-sh-compte { min-height: 40px; justify-content: flex-start; flex-wrap: wrap; gap: 2px 8px; border-top: 0; padding: 0 0 10px; }
 .ctr-sh-gr { background: none; border: 0; padding: 8px 0; color: inherit; cursor: pointer; }
 .ctr-sh-gr svg { color: var(--muted); flex: none; }

@@ -525,6 +525,37 @@ void main(){
 }`;
   function hsl2rgb(hh, s, l) { const k = n => (n + hh / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return [f(0), f(8), f(4)]; }
   function glFond(me) { glSur(me.el.querySelector('.aa-stage'), me.el.querySelector('.aa-bg'), () => S === me); }
+  // Le programme de la nébuleuse sur un contexte WebGL (partagé par glSur et par l'image partagée) ; null s'il ne se prépare pas
+  function glProg(gl) {
+    const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}')); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+    gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const a = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+    return Object.fromEntries(['R', 'W', 'T', 'RI', 'TR', 'C1', 'C2', 'C3'].map(k => [k, gl.getUniformLocation(pr, k)]));
+  }
+  // Nébuleuse fixe aux couleurs d'une carte, pour l'image partagée (app.js, ctrShareImage, 23/12/2026). Rend un canvas, ou null
+  // sans WebGL (l'image garde alors son fond uni). La dernière est gardée : l'image se refait dans les 5 langues à la suite.
+  let IMG = null;
+  function nebImage(w, h, img, L) {
+    const cle = [w, h, img, L, nebChoix()].join('|'); if (IMG && IMG.cle === cle) return IMG.p;
+    const p = (async () => {
+      // Même recadrage que la photo envoyée sur la page du lien (app.js, ctrLinkFaces) : l'image et la page ont les mêmes couleurs
+      const src = await new Promise(ok => { const i = new Image(); i.onerror = () => ok(null); i.onload = () => { const nw = i.naturalWidth, nh = i.naturalHeight, c = document.createElement('canvas'); c.width = 630; c.height = 880;
+        c.getContext('2d').drawImage(i, L[0] / 100 * nw, L[4] / 100 * nh, (L[3] - L[0]) / 100 * nw, (L[7] - L[4]) / 100 * nh, 0, 0, 630, 880); ok(c.toDataURL('image/jpeg', .85)); }; i.src = img; });
+      const st = document.createElement('div'); teintes(st, src ? await palette(src) : []);
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const gl = cv.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: true }), u = gl && glProg(gl); if (!u) return null;
+      const H = st._glH || [270, 30, 190];
+      gl.viewport(0, 0, w, h); gl.uniform2f(u.R, w, h); gl.uniform1f(u.RI, 1); gl.uniform1f(u.TR, 1); gl.uniform2f(u.W, .7, .5); gl.uniform1f(u.T, 4);
+      [1, 2, 3].forEach(i => gl.uniform3fv(u['C' + i], hsl2rgb(H[i - 1], .8, .55)));
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      const out = document.createElement('canvas'); out.width = w; out.height = h; out.getContext('2d').drawImage(cv, 0, 0);
+      const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
+      return out;
+    })().catch(() => null);
+    IMG = { cle, p }; return p;
+  }
   function glSur(st, bg, alive, riche) {
     riche = riche !== false; // nébuleuse riche partout depuis le 30/11/2026 (demande de Jérémie) ; false = l'ancienne
     let gl = null, cv = null, u = null, t0 = performance.now();
@@ -541,13 +572,8 @@ void main(){
         cv = document.createElement('canvas'); cv.className = 'aa-gl'; cv._stop = rendre; gl = cv.getContext('webgl', { antialias: false, alpha: false });
         if (gl) cv.addEventListener('webglcontextlost', e => { e.preventDefault(); cv.remove(); gl = null; cv = null; }); // coupé par le navigateur : refait à l'image suivante
         if (!gl) { cv = false; } else {
-          const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-          const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}')); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(pr);
-          if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { gl = null; cv = false; } else {
-            gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-            const a = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-            u = Object.fromEntries(['R', 'W', 'T', 'RI', 'TR', 'C1', 'C2', 'C3'].map(k => [k, gl.getUniformLocation(pr, k)])); bg.appendChild(cv);
-          }
+          u = glProg(gl);
+          if (!u) { gl = null; cv = false; } else bg.appendChild(cv);
         }
       }
       if (gl && !gl.isContextLost()) {
@@ -634,5 +660,5 @@ void main(){
   // Nébuleuse seule sur un fond donné (écran « Vérifier les défauts », 29/11/2026) : mêmes couleurs que l'Analyse
   // riche (par défaut) : les trois couleurs à égalité ; false = l'ancienne nébuleuse à une couleur dominante
   function nebuleuse(st, bg, src, alive, riche) { teintes(st); if (src) palette(src).then(c => { if (alive()) teintes(st, c); }); glSur(st, bg, alive, riche); }
-  window.CallItAttente = { ouvrir, annule, fin, fermer, apres, parti, vitrine, nebuleuse, palette, ouvert: () => !!S, davance: () => !!(S && S.pre) };
+  window.CallItAttente = { ouvrir, annule, fin, fermer, apres, parti, vitrine, nebuleuse, nebImage, palette, ouvert: () => !!S, davance: () => !!(S && S.pre) };
 })();

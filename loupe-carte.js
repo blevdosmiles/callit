@@ -21,7 +21,8 @@
     '.mc-ph',                  // Ma carte
     '.ph-view-in',             // photos montrées en grand (détails du Scanner, photos de ma carte…)
     '.scn-gq',                 // gros plan d'un détail du Scanner
-    '.c3c'                     // page du lien court de l'analyse
+    '.c3c',                    // page du lien court de l'analyse
+    '.c3o'                     // … et sa photo originale
   ].join(',');
   let lp = null, vientT = 0;
   // Même loupe que Découvrir (.dc-lens) ; le style est ici pour servir aussi au lien court

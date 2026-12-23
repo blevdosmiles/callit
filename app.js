@@ -2804,6 +2804,38 @@ function ctrLinkFaces(link) {
     }; i.src = f.img;
   });
 }
+/* « Montrer la photo originale » (23/12/2026, demande de Jérémie) : la photo entière, avant recadrage, sur la page du lien.
+   On y voit aussi ce qu'il y a autour de la carte : jamais envoyée sans que la personne coche la case, et effacée du serveur
+   dès qu'elle la décoche (sur tous les liens où elle a été envoyée). Photo d'un vendeur eBay : jamais proposée. */
+function ctrOriginales() {
+  if (!window.CallItRedresse || !CallItRedresse.origine || (window.CallItAnnonce && CallItAnnonce.actif())) return {};
+  const o = {}; ['recto', 'verso'].forEach(k => { const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {}, s = f.img && f.L && CTR.okd.has(f.img) && CallItRedresse.origine(f.img); if (s) o[k] = s; }); return o;
+}
+const ctrOrigSur = new Map(); let ctrOrigFile = Promise.resolve(); // liens qui ont reçu les photos ; envois et effacements l'un après l'autre
+const ctrOrigUrl = (l, q) => `${SHARE_API}/api/analyse/${l.code}/${q}?cle=${encodeURIComponent(l.cle)}`;
+function ctrOrigEnvoyer(link, photos) {
+  link.orig = true;
+  return ctrOrigFile = ctrOrigFile.then(async () => {
+    if (!link.orig || ctrOrigSur.has(link.code)) return true;
+    ctrOrigSur.set(link.code, link); let ok = true;
+    for (const [k, src] of Object.entries(photos)) {
+      const b = await new Promise(fin => { const i = new Image(); i.onerror = () => fin(null); i.onload = () => {
+        const r = Math.min(1, 1600 / Math.max(i.naturalWidth, i.naturalHeight)), cv = document.createElement('canvas'); cv.width = Math.round(i.naturalWidth * r); cv.height = Math.round(i.naturalHeight * r);
+        cv.getContext('2d').drawImage(i, 0, 0, cv.width, cv.height); cv.toBlob(fin, 'image/jpeg', .82); }; i.src = src; }); // redessinée : ni lieu ni date de la photo
+      if (!link.orig) break;
+      ok = !!b && await ctrPhotoSure(b) && await fetch(ctrOrigUrl(link, 'origine-' + k), { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: b }).then(r => r.ok).catch(() => false) && ok;
+    }
+    return ok;
+  });
+}
+function ctrOrigRetirer() {
+  ctrOrigSur.forEach(l => { l.orig = false; });
+  return ctrOrigFile = ctrOrigFile.then(async () => {
+    let ok = true;
+    for (const l of [...ctrOrigSur.values()]) { if (await fetch(ctrOrigUrl(l, 'origine'), { method: 'DELETE' }).then(r => r.ok || r.status === 404).catch(() => false)) ctrOrigSur.delete(l.code); else ok = false; }
+    return ok;
+  });
+}
 /* Compte et liens du propriétaire (29/11/2026). Jeton du compte connecté, pour que le serveur sache à qui est le lien. */
 async function jetonCompte() {
   const c = await supa().catch(() => null); if (!c || !me) return '';
@@ -2925,13 +2957,14 @@ function ctrShare() {
   /* Mise en page du 22/12/2026 (Jérémie : « pas folle », la demande d'avis « ressemble à rien ») : l'image en grand, puis un seul bloc
      (le lien et « Copier », l'avis des visiteurs, les Graders), et les deux façons de partager toujours visibles en bas.
      L'écran se dessine une fois ; maj() change seulement ce qui bouge : rien ne saute quand on change de langue ou d'avis. */
-  const mini = ctrShareMini(rr ? 'recto' : 'verso');
+  const mini = ctrShareMini(rr ? 'recto' : 'verso'), origs = ctrOriginales();
   d.innerHTML = `<form class="sheet-in ctr-sh" method="dialog">
     <div class="ctr-sh-tete"><b>${tr('Partager')}</b><div class="ctr-sh-lg" role="group" aria-label="${esc(F('Langue de l’image'))}" data-noi18n>${SHARE_LANGS.map(l => `<button type="button" data-shl="${l}" aria-pressed="${l === lang}" aria-label="${UI_LANGS[l]}" title="${UI_LANGS[l]}">${langFlag(l)}</button>`).join('')}</div><button class="ch-fermer" value="cancel" aria-label="${esc(tr('Fermer'))}">✕</button></div>
     <div class="ctr-sh-img"></div>
     <div class="ctr-sh-bloc">
       <div class="ctr-sh-l"><span class="ctr-sh-t"><b data-noi18n data-sh="url"></b><span class="small" data-sh="duree"></span></span><button class="btn small" type="button" data-sl="copier">${F('Copier')}</button></div>
       <label class="ctr-sh-l ctr-sh-avis">${mini ? `<span class="ctr-sh-mini" aria-hidden="true"><img src="${mini}" alt=""><i></i><i></i></span>` : ''}<span class="ctr-sh-t"><b>${F('Demander l’avis des visiteurs')}</b><span class="small">${F('Ils pointent les défauts et votent.')}</span></span><input type="checkbox" class="sw" data-sl="pub"${S.avisPub !== false ? ' checked' : ''}></label>
+      ${Object.keys(origs).length ? `<label class="ctr-sh-l ctr-sh-orig"><span class="ctr-sh-t"><b>${F('Montrer la photo originale')}</b><span class="small">${F('Avec tout ce qu’il y a autour de la carte.')}</span></span><input type="checkbox" class="sw" data-sl="orig"></label>` : ''}
       <div class="ctr-sh-l ctr-sh-compte"><button class="linkbtn small" type="button" data-sl="compte">${F('Créer un compte pour suivre les avis')}</button></div>
       ${window.CallItSalles ? `<button class="ctr-sh-l ctr-sh-gr" type="button" data-sl="salles"><b>${tr('Soumettre aux Graders')}</b><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>` : ''}
     </div>
@@ -2953,8 +2986,13 @@ function ctrShare() {
     el('[data-sl="copier"]').disabled = el('[data-sl="lien"]').disabled = !link;
     if (!garde) el('[data-sl="go"]').disabled = !blob;
     el('.ctr-sh-avis').hidden = !link && !attente;
+    if (el('.ctr-sh-orig')) el('.ctr-sh-orig').hidden = !link && !attente;
     el('.ctr-sh-compte').hidden = !!me || S.avisPub === false || (!link && !attente);
   };
+  // Photo originale : la case part toujours décochée, sauf si ce lien montre déjà la photo
+  let origTouche = false;
+  const origRate = () => { toast(F('Envoi impossible, réessaie.')); };
+  const origMaj = () => { const c = el('[data-sl="orig"]'); if (!c || !link) return; if (!origTouche && link.orig) c.checked = true; if (c.checked) ctrOrigEnvoyer(link, origs).then(ok => { if (!ok) origRate(); }); };
   const pretes = new Map(); // images déjà faites pour ce lien, par langue : revenir à une langue est immédiat
   const make = async () => {
     const t = ++tok, langue = lang; blob = null;
@@ -2962,7 +3000,7 @@ function ctrShare() {
     if (!link) { pretes.clear(); maj(true); } else maj(false, true);
     if (!me && hadSession()) await supa().catch(() => null);
     if (t !== tok || !d.open) return;
-    if (!link) { const l = await ctrLink(rr, rv, langue); if (t !== tok || !d.open) return; link = l; maj(true); }
+    if (!link) { const l = await ctrLink(rr, rv, langue); if (t !== tok || !d.open) return; link = l; maj(true); origMaj(); }
     const bl = pretes.get(langue) || await ctrShareImage(langue, rr, rv, link).catch(() => null);
     if (t !== tok || !d.open) return;
     if (!bl) { maj(false); toast(tr('Image illisible ou trop lourde')); return; }
@@ -2976,6 +3014,7 @@ function ctrShare() {
     // « Salles » (social.js) : la publication avec recto, verso et note, et la question « À grader ? »
     if (b.dataset.sl === 'compte') { save('retourConnexion', location.hash); d.close(); location.hash = '#/reglages?compte=creer'; return; }
     if (b.dataset.sl === 'pub') { S.avisPub = b.checked; saveS(); link = null; make(); return; }
+    if (b.dataset.sl === 'orig') { origTouche = true; if (b.checked) origMaj(); else ctrOrigRetirer().then(ok => { if (!ok) { b.checked = true; origRate(); } }); return; }
     if (b.dataset.sl === 'salles') { d.close(); window.CallItSalles.depuisAnalyse(); return; }
     // Le lien seul (beaucoup d'applis gardent l'image et jettent le texte quand on partage les deux) : menu de partage, sinon copié
     // Le même lien que sur l'image : le code d'invitation du membre est rangé avec l'analyse (ctrLink), plus dans l'adresse
@@ -3062,6 +3101,9 @@ async function ctrShareImage(lang, rr, rv, link) {
   if (!nm && !info) { g.font = `700 38px ${serif}`; g.fillText(fit(T('Centrage mesuré'), cw), W / 2, 92); }
 
   // Recto et verso, avec les traits en pointillés et les mesures colorées selon les seuils
+  // Derrière les cartes, la nébuleuse de l'Analyse à leurs couleurs (demande de Jérémie, 23/12/2026) ; sans WebGL, le fond uni
+  const f0 = pics[0], neb = window.CallItAttente && CallItAttente.nebImage ? await CallItAttente.nebImage(W - 2 * P, 594, f0.img, f0.L) : null;
+  if (neb) { g.save(); rr2(P, 130, W - 2 * P, 594, 18); g.clip(); g.drawImage(neb, P, 130); g.restore(); }
   const top = 146, slotW = 396, slotH = 561, gap = 24, x0 = (W - (faces.length * slotW + (faces.length - 1) * gap)) / 2;
   const colOf = (k, w) => k === 'recto' ? (w <= 50 ? 'pill' : w <= 55 ? green : w <= 60 ? amber : brick) : (w <= 55 ? 'pill' : w <= 75 ? green : w <= 90 ? amber : brick);
   const geo = [];
@@ -3078,7 +3120,7 @@ async function ctrShareImage(lang, rr, rv, link) {
     // (demande de Jérémie, 29/11/2026) : l'œil va sur la carte, et on voit quand même que les bords ont été trouvés.
     { const bx0 = dx + (cx0 - sx0) * k2, bx1 = dx + (cx1 - sx0) * k2, by0 = dy + (cy0 - sy0) * k2, by1 = dy + (cy1 - sy0) * k2, rc = (bx1 - bx0) * 0.045;
       g.save(); g.beginPath(); g.rect(dx, dy, dw, dh); g.roundRect ? g.roundRect(bx0, by0, bx1 - bx0, by1 - by0, rc) : g.rect(bx0, by0, bx1 - bx0, by1 - by0);
-      g.fillStyle = 'rgba(235,235,232,.82)'; g.fill('evenodd'); g.restore(); }
+      g.fillStyle = neb ? 'rgba(12,11,20,.78)' : 'rgba(235,235,232,.82)'; g.fill('evenodd'); g.restore(); }
     g.lineWidth = 2; g.setLineDash([7, 5]);
     L.forEach((v, j) => {
       g.strokeStyle = [0, 3, 4, 7].includes(j) ? '#6fb0ff' : '#47e08f'; g.beginPath();
@@ -3089,10 +3131,10 @@ async function ctrShareImage(lang, rr, rv, link) {
     // Photo redressée toute seule par l'appli (coins trouvés, redresse.js → CTR.redr) : 4 équerres autour de la photo et une
     // mention verticale sur le côté extérieur (demande de Jérémie, 29/11/2026). Calée à la main : rien n'est écrit.
     if ((CTR.redr || {})[pics[n].img] === 'auto') {
-      const e = 9, a = 22; g.save(); g.strokeStyle = green; g.lineWidth = 2.5; g.lineCap = 'round';
+      const e = 9, a = 22; g.save(); g.strokeStyle = neb ? '#6fe0a5' : green; g.lineWidth = 2.5; g.lineCap = 'round';
       [[dx - e, dy - e, 1, 1], [dx + dw + e, dy - e, -1, 1], [dx + dw + e, dy + dh + e, -1, -1], [dx - e, dy + dh + e, 1, -1]].forEach(([x, y, sx, sy]) => { g.beginPath(); g.moveTo(x, y + sy * a); g.lineTo(x, y); g.lineTo(x + sx * a, y); g.stroke(); });
       const gauche = n === 0, tx = gauche ? dx - e - 22 : dx + dw + e + 22, t = T('Photo redressée automatiquement');
-      g.translate(tx, dy + dh / 2); g.rotate(gauche ? -Math.PI / 2 : Math.PI / 2); g.font = `500 17px ${sans}`; g.fillStyle = muted; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.translate(tx, dy + dh / 2); g.rotate(gauche ? -Math.PI / 2 : Math.PI / 2); g.font = `500 17px ${sans}`; g.fillStyle = neb ? 'rgba(255,255,255,.86)' : muted; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(fit(t, dh - 2 * a - 20), 0, 0); g.restore();
     }
     // « Recto  ↔ 49/51  ↕ 56/44 »

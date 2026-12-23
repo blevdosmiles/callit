@@ -412,8 +412,12 @@
   // Centrage : la carte redressée garde jusqu'à 1 600 px de large (900 avant le 28/11/2026). L'Analyse complète lit alors
   // les coins, les bords et la surface dans une photo de téléphone presque deux fois plus fine (l'IA lit jusqu'à 3,75 Mpx).
   const CTR_W = 1600;
+  // Photo d'origine de chaque photo redressée (23/12/2026), pour « Montrer la photo originale » sur la page du lien. Rangée par
+  // photo redressée, jamais par face : la photo d'une autre carte ne peut pas être envoyée par erreur.
+  const ORIG = new Map();
+  function origNote(url, src) { if (!url || !src) return; ORIG.delete(url); ORIG.set(url, src); if (ORIG.size > 6) ORIG.delete(ORIG.keys().next().value); }
   function apply(straighten, fin) {
-    const url = straighten ? warp(RD.img, RD.q, MARGIN, CTR_W) : RD.src;
+    const url = straighten ? warp(RD.img, RD.q, MARGIN, CTR_W) : RD.src; origNote(url, RD.src);
     const img = new Image();
     // Retour au calage : on garde les traits seulement si les coins n'ont pas bougé. Sinon la carte redressée n'est plus la
     // même et les anciens traits tombaient à côté (Noctali du 29/11/2026 : coins replacés, traits de l'ancien calage).
@@ -1222,7 +1226,8 @@
         if (!w.at || Date.now() - w.at > 30 * 60e3) return; // vieux travail (une autre carte, plus tôt) : on part de zéro
         if (w.key && CTR.key && w.key !== CTR.key) return; // le travail gardé est celui d'une autre carte
         CTR.side = w.side || 'recto'; if (w.key && !CTR.key) CTR.key = w.key; CTR.img = w.img || null; CTR.L = w.L || null; CTR.sel = w.sel || 0;
-        for (const k of ['recto', 'verso']) { const f = w.faces && w.faces[k]; if (f) { RDF[k] = f.rd || null; delete f.rd; CTR.faces[k] = sansEchec(f); } }
+        for (const k of ['recto', 'verso']) { const f = w.faces && w.faces[k]; if (f) { RDF[k] = f.rd || null; if (f.rd) origNote(f.img, f.rd.src); delete f.rd; CTR.faces[k] = sansEchec(f); } }
+        if (w.rd) origNote(w.img, w.rd.src);
         rdPut(w.rd, () => { RD.open = false; render(); // on revient sur l'écran avec « Prendre une photo » et « Reprendre ma photo », jamais bloqué dans le calage
            if (typeof toast === 'function') toast(T('Ton centrage en cours est revenu')); });
       }).catch(() => {});
@@ -1495,6 +1500,6 @@
   const recaler = () => { if (!RD.src) return false; RD.back = !!CTR.img; RD.qBack = RD.q && RD.q.map(p => p.slice()); RD.open = true; return true; };
   // Contour retenu d'une face (photo d'origine + 4 coins de 0 à 1), pour le dessiner sur la vignette du Scanner (11/12/2026)
   const contour = f => { const o = f === CTR.side ? (RD.src && RD.img ? { src: RD.src, q: RD.q, w: RD.img.naturalWidth, h: RD.img.naturalHeight } : null) : RDF[f]; return o && o.q && o.w ? { src: o.src, q: o.q, w: o.w, h: o.h } : null; };
-  Object.assign(window.CallItRedresse, { oublier: f => { delete CTR.faces[f]; delete RDF[f]; }, contour, parReference, parDos, trouvee: () => !!(RD.src && RD.auto && !RD.main), cadre: () => RD.img && frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), chargerAuto, recaler, retourner, ouvert: () => !!(RD.open && RD.src), vientDeValider: () => { const v = !!RD.valide; RD.valide = false; return v; }, fermer: () => { RD.open = false; } });
+  Object.assign(window.CallItRedresse, { oublier: f => { delete CTR.faces[f]; delete RDF[f]; }, contour, origine: img => ORIG.get(img) || null, parReference, parDos, trouvee: () => !!(RD.src && RD.auto && !RD.main), cadre: () => RD.img && frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), chargerAuto, recaler, retourner, ouvert: () => !!(RD.open && RD.src), vientDeValider: () => { const v = !!RD.valide; RD.valide = false; return v; }, fermer: () => { RD.open = false; } });
   window.addEventListener('pagehide', () => { if (route() === 'centrage') save(); });
 })();
