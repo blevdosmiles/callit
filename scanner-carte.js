@@ -471,8 +471,9 @@
     return false;
   }
   // Les traits de toutes les faces photographiées sont validés et l'analyse avait été demandée au Scanner : elle démarre
+  const suiteVient = () => SC.suite === 'analyse' && !!CTR.scan && FACES.every(f => !imgOf(f) || CTR.okd.has(imgOf(f)));
   function suiteAnalyse() {
-    if (SC.suite !== 'analyse' || !CTR.scan || !FACES.every(f => !imgOf(f) || CTR.okd.has(imgOf(f)))) return false;
+    if (!suiteVient()) return false;
     SC.suite = ''; scanner(); return true;
   }
   async function scanner() {
@@ -498,6 +499,7 @@
     // à « Ma carte » se font derrière lui, sans rien de figé ni de page qui semble se recharger.
     const Lde = f => f === CTR.side ? CTR.L : (CTR.faces[f] || {}).L;
     if (window.CallItAttente && CallItAttente.annule) CallItAttente.ouvrir({ pre: true, devant: 'recto', faces: Object.fromEntries(FACES.filter(f => imgOf(f)).map(f => [f, { img: imgOf(f), L: Lde(f) }])) });
+    if (window.CallItAttente && CallItAttente.parti) await CallItAttente.parti(); // la carte s'envole d'abord, sans à-coup (23/12/2026)
     await preparer();
     reconnaitre(fichier);
     const arrive = new Promise(r => { window.addEventListener('hashchange', r, { once: true }); setTimeout(r, 400); });
@@ -975,7 +977,7 @@
   };
   // Depuis le résultat du scan (« Analyser son état ») : la même photo devient le recto
   window.CallItScanner = {
-    SC, neuf, traits, analyser, imgOf, iaOk, ajouteCarte, lu, lancer: scanner, suiteAnalyse, etapes, calerAvant,
+    SC, neuf, traits, analyser, imgOf, iaOk, ajouteCarte, lu, lancer: scanner, suiteAnalyse, suiteVient: () => !SC.busy && suiteVient(), etapes, calerAvant,
     depuisScan(file, key) { neuf(key); location.hash = '#/scanner' + (key ? '?carte=' + encodeURIComponent(key) : ''); setTimeout(() => charger('recto', file), 80); },
   };
   if (route() === 'scanner') render();
