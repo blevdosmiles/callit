@@ -44,7 +44,7 @@
   // on arrive toujours sur la page de l'Analyse complète, à partager. SC.cle : la carte vient de cet écran (une autre photo du
   // recto la remet en jeu) ; SC.sans : « Je ne la trouve pas », on continue sans carte.
   async function lireCarte(file) {
-    SC.toutes = false; SC.ajoutee = ''; // autre photo du recto : c'est peut-être un autre exemplaire
+    SC.toutes = false; SC.ajoutee = ''; CTR.itemId = null; // autre photo du recto : c'est peut-être un autre exemplaire (sa mesure ne va plus sur celui d'avant)
     // Carte d'une photo précédente (choisie ou reconnue, pas donnée par la fiche) : la nouvelle photo du recto la remet en jeu.
     // Avant, une carte choisie dans « Ma carte » restait pour les photos suivantes (Jérémie, 4/12/2026 : « restait bloqué sur
     // l'ancienne carte en mémoire »).
