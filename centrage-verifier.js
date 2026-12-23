@@ -233,7 +233,7 @@
     // 23/12/2026, le double d'un ami remplaçait la mesure de sa propre carte). On propose d'en ajouter une, ou de le remplacer.
     const garde = dans && CTR.itemId && collection.some(it => it.id === CTR.itemId && it.key === cf.key);
     const ajout = cf && !dans ? `<div class="vc-l"><button class="btn" data-vc="ajout">${F('Ajouter à ma collection')}</button><span class="small">${F('Avec ce centrage.')}</span></div>`
-      : cf && !garde ? `<div class="vc-l"><button class="btn" data-vc="ajout">${F('En ajouter une')}</button><span class="small">${F('Ta carte garde son centrage.')} <button type="button" class="linkbtn vc-remplace" data-vc="remplace">${F('Le remplacer')}</button></span></div>` : '';
+      : cf && !garde ? `<div class="vc-l"><button class="btn" data-vc="ajout">${F('Ajouter un double')}</button><span class="small">${F('Ta carte garde son centrage.')} <button type="button" class="linkbtn vc-remplace" data-vc="remplace">${F('Le remplacer')}</button></span></div>` : '';
     const fiche = cf ? `<div class="vc-l"><a class="btn" href="#/carte/${encodeURIComponent(cf.key)}">${F('Voir la fiche')}</a><span class="small">${F(garde ? 'Elle est dans ta collection, avec ce centrage.' : 'Sa cote, sa courbe de prix et les offres.')}</span></div>` : '';
     // « À grader ? » ici même (17/12/2026, test avec 6 profils) : le verdict et son gain, sans repasser par un autre écran
     let grader = '', sansEtat = false;
