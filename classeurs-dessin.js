@@ -7,6 +7,9 @@
    - Partir d'une image (une carte de sa collection ou une photo) : pixelisée dans la grille et la palette choisies, avec une
      palette « De l'image » (16 couleurs tirées de l'image). Tant qu'on n'a pas retouché, changer de grille ou de palette refait les cases.
    - Zoom : deux doigts (pincer, glisser), molette ou boutons − / + ; un doigt dessine.
+   - Taille du pinceau et de la gomme, et motifs prêts à poser (23/12/2026, sa demande) : on déplace le motif, on règle sa taille
+     avec la même rangée « Taille », puis « Poser ». Les fonds (damier, rayures…) ne remplissent que les cases vides.
+     Motifs dessinés pour CallIt! : ni logo, ni Poké Ball, ni symbole officiel.
    - Une case vide laisse voir la couleur du classeur.
    Le dessin est gardé sur l'appareil, à part des classeurs (la salle 3D réécrit la liste des classeurs sans connaître
    ce champ) : clé callit-classeurs-dessins[-jeu], { <id du classeur>: { w, h, cols: [couleurs], p: 'cases' } },
@@ -23,6 +26,41 @@
     ['Rétro', ['#0f380f', '#306230', '#8bac0f', '#9bbc0f', '#e0f8d0', '#081820']],
     ['Néon', ['#ff2a8a', '#ff6b00', '#ffe600', '#39ff14', '#00f0ff', '#2d7bff', '#b026ff', '#ffffff', '#0b0b12']]
   ];
+  const TAILLES = [1, 2, 3, 5, 8]; // cases de côté (pinceau, gomme)
+  const ENCRE = '#1b1c20'; // le contour des motifs
+  // [nom, couleurs, lignes] : une lettre = une couleur, un point = vide ; le contour est ajouté tout seul
+  const MOTIFS = [
+    ['Étoile', { a: '#fdd835', h: '#fff6b0', b: '#fb8c00' }, '.....a.....|....aaa....|....aaa....|aaahaaaaaab|.aahaaaaab.|..aaaaaab..|..aaaaaab..|.aaaabaaab.|.aab...aab.|.b.......b.'],
+    ['Cœur', { a: '#e53935', h: '#ffb3ae', b: '#a31c1c' }, '..aa...aa..|.ahha.aaaa.|ahhaaaaaaab|ahaaaaaaaab|aaaaaaaaaab|.aaaaaaaab.|..aaaaaab..|...aaaab...|....aab....|.....b.....'],
+    ['Éclair', { a: '#fdd835', h: '#fff6b0', b: '#fb8c00' }, '....aaaa.|...haaa..|...haa...|..haaa...|..haaaaa.|.haaaab..|....aab..|...aab...|...ab....|..ab.....|..b......'],
+    ['Flamme', { a: '#e53935', b: '#fb8c00', c: '#fdd835' }, '....a....|...aa....|...aaa.a.|.a.aaaaa.|.aaabaaaa|aaabbbaaa|aabbbbbaa|aabbcbbaa|aabbccbaa|.abcccba.|..accca..'],
+    ['Goutte', { a: '#1e88e5', h: '#a8dcff', b: '#12569c' }, '....a....|....a....|...aaa...|...aaa...|..aaaaa..|..haaaa..|.haaaaab.|.haaaaab.|.ahaaabb.|..aaabb..|...bbb...'],
+    ['Feuille', { a: '#43a047', h: '#b7e07a', b: '#256b2a' }, '.......aaa|....aaaaha|..aaaaahaa|.aaaaahaa.|.aaaahaaa.|aaaahaaab.|aaahaaab..|aahaaab...|.haabb....|h.........'],
+    ['Lune', { a: '#ffe58a', b: '#e0ab3a' }, '...aaaa..|..aaa....|.aaa.....|.aa......|aaa......|aaa......|aaab.....|.aaab...a|.aaaabbaa|..aaaaab.|....bbb..'],
+    ['Fleur', { a: '#ec7fb0', b: '#c74c86', c: '#fdd835' }, '....aaa....|...aaaaa...|.aa.aaa.aa.|aaaaacaaaaa|aaaacccaaaa|.aaaacaaaa.|...aabaa...|..aaabaaa..|..aaa.aaa..|...a...a...'],
+    ['Couronne', { a: '#fdd835', b: '#fb8c00', r: '#e53935', s: '#1e88e5' }, 'a....a....a|a....a....a|aa..aaa..aa|aaa.aaa.aaa|aaaaaaaaaaa|aaraasaaraa|aaaaaaaaaaa|bbbbbbbbbbb'],
+    ['Diamant', { a: '#5cc8ea', h: '#d8f6ff', b: '#2b86b8' }, '..aahhhab..|.aahhhaaab.|aahhhaaaabb|bbbbbbbbbbb|.aahhhaabb.|..aahhabb..|...ahhab...|....hab....|.....b.....'],
+    ['Nuage', { h: '#ffffff', a: '#c9dcea' }, '....hhh......|...hhhhh.hh..|.hhhhhhhhhhh.|hhhhhhhhhhhhh|hhhhhhhhhhhha|.aaaaaaaaaaa.'],
+    ['Arc-en-ciel', { r: '#e53935', o: '#fb8c00', y: '#fdd835', g: '#43a047', b: '#1e88e5' }, '....rrrrr....|..rrooooorr..|.rooyyyyyoor.|.royygggyyor.|royygbbbgyyor|roygbb.bbgyor|roygb...bgyor'],
+    ['Patte', { a: '#c98a5e', b: '#8d5a3a' }, '....aa...aa....|....aa...aa....|....bb...bb....|.aa.........aa.|.aa...aaa...aa.|.bb..aaaaa..bb.|....aaaaaaa....|...aaaaaaaaa...|...aaaaaaaaa...|...baaabaaab...|....bb...bb....']
+  ].map(([nom, cols, txt]) => {
+    const l = txt.split('|'), w = Math.max(...l.map(x => x.length)) + 2, h = l.length + 2, p = new Array(w * h).fill('');
+    l.forEach((r, y) => [...r].forEach((c, x) => { if (cols[c]) p[(y + 1) * w + x + 1] = cols[c]; }));
+    const plein = p.slice(); // contour : les cases vides qui touchent le motif par un côté
+    p.forEach((c, i) => { const x = i % w; if (!c && ((x && plein[i - 1]) || (x < w - 1 && plein[i + 1]) || plein[i - w] || plein[i + w])) p[i] = ENCRE; });
+    return { nom, w, h, p };
+  });
+  // fonds : quelles cases reçoivent la couleur choisie (u = l'unité, plus grande sur une grille fine)
+  const FONDS = [
+    ['Damier', (x, y, u) => ((x / (2 * u) | 0) + (y / (2 * u) | 0)) % 2 === 0],
+    ['Rayures', (x, y, u) => (x / (2 * u) | 0) % 2 === 0],
+    ['Diagonales', (x, y, u) => ((x + y) / (2 * u) | 0) % 2 === 0],
+    ['Petits carrés', (x, y, u) => { const X = x / u | 0, Y = y / u | 0, k = (Y / 3 | 0) % 2 ? 3 : 0; return Y % 3 < 2 && (X + k) % 6 < 2; }],
+    ['Losanges', (x, y, u) => { const X = (x / u | 0) % 8, Y = (y / u | 0) % 8, d = Math.abs(X - 4) + Math.abs(Y - 4); return d === 4; }],
+    ['Vagues', (x, y, u) => ((y / u | 0) + [0, 0, 1, 2, 2, 2, 1, 0][(x / u | 0) % 8]) % 5 < 2]
+  ];
+  const unite = w => Math.max(1, Math.round(w / 24));
+  const vignette = (w, h, p) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); p.forEach((q, i) => { if (q) { x.fillStyle = q; x.fillRect(i % w, (i / w) | 0, 1, 1); } }); return c.toDataURL('image/png'); };
   const CH = '0123456789abcdefghijklmnopqrstuvwxyz';
   const cleD = () => 'callit-classeurs-dessins' + (typeof GAME === 'string' && GAME !== 'pkm' ? '-' + GAME : '');
   const T = (s, ...a) => (typeof F === 'function' ? F(s, ...a) : s);
@@ -76,7 +114,9 @@
       // en mémoire : une couleur par case ('' = vide)
       let px = new Array(W * H).fill('');
       if (dessin && valide(dessin)) for (let i = 0; i < px.length; i++) { const n = CH.indexOf(dessin.p[i]); px[i] = n > 0 ? dessin.cols[n - 1] || '' : ''; }
-      let pal = 0, couleur = PALETTES[0][1][0], outil = 'crayon', perso = '';
+      let pal = 0, couleur = PALETTES[0][1][0], outil = 'crayon', perso = '', taille = 1;
+      let motif = null; // le motif qu'on est en train de placer : { m, k (agrandi k fois), x, y (sa case en haut à gauche) }
+      let survol = -1; // la case sous la souris, pour montrer ce que le pinceau va toucher
       // partir d'une image : la source est gardée tant qu'on n'a pas retouché, pour refaire les cases si on change de grille ou de palette
       let source = null, cadre = null, retouche = false, palImg = null, illus = true;
       const listePal = () => (palImg ? [['De l’image', palImg]] : []).concat(PALETTES);
@@ -94,10 +134,11 @@
       const svg = k => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ico[k]}</svg>`;
       const outilBtn = (k, l) => `<button type="button" class="px-outil" data-px="${k}" aria-label="${e(T(l))}" title="${e(T(l))}" aria-pressed="${outil === k}">${svg(k)}</button>`;
       box.innerHTML = `<div class="px-tete"><button type="button" class="btn small" data-px="annuler-tout">${e(T('Annuler'))}</button><b>${e(T('Couverture'))}</b><button type="button" class="btn small primary" data-px="ok">${e(T('Valider'))}</button></div>
-        <div class="px-zone"><canvas></canvas><div class="px-zoom"><button type="button" class="px-outil" data-px="moins" aria-label="${e(T('Dézoomer'))}">${svg('moins')}</button><button type="button" class="px-outil" data-px="plus" aria-label="${e(T('Zoomer'))}">${svg('plus')}</button></div></div>
+        <div class="px-zone"><canvas></canvas><div class="px-motif" hidden><button type="button" class="btn small primary" data-px="poser">${e(T('Poser'))}</button><button type="button" class="btn small" data-px="motif-non">${e(T('Retirer'))}</button></div><div class="px-zoom"><button type="button" class="px-outil" data-px="moins" aria-label="${e(T('Dézoomer'))}">${svg('moins')}</button><button type="button" class="px-outil" data-px="plus" aria-label="${e(T('Zoomer'))}">${svg('plus')}</button></div></div>
         <div class="px-bas">
           <div class="px-outils"><div class="face px-modes" role="group" aria-label="${e(T('Ce que fait le doigt'))}"><button type="button" data-pxm="crayon" aria-pressed="true">${e(T('Dessiner'))}</button><button type="button" data-pxm="gomme" aria-pressed="false">${e(T('Gommer'))}</button><button type="button" data-pxm="remplir" aria-pressed="false">${e(T('Remplir'))}</button></div><span class="px-sep"></span><button type="button" class="px-outil" data-px="annuler" aria-label="${e(T('Annuler le dernier trait'))}" title="${e(T('Annuler le dernier trait'))}">${svg('annuler')}</button><button type="button" class="px-outil" data-px="vider" aria-label="${e(T('Tout effacer'))}" title="${e(T('Tout effacer'))}">${svg('vider')}</button></div>
-          <div class="px-ligne px-import"><span class="px-lab">${e(T('Partir d’une image'))}</span><button type="button" class="btn small" data-px="carte">${e(T('Une carte'))}</button><label class="btn small px-photo">${e(T('Une photo'))}<input type="file" accept="image/*" data-px-fichier></label></div>
+          <div class="px-ligne"><span class="px-lab">${e(T('Taille'))}</span><div class="face px-tailles" role="group" aria-label="${e(T('Taille'))}">${TAILLES.map((n, i) => `<button type="button" data-pxt="${i}" aria-pressed="${n === taille}" aria-label="${i + 1}"><i style="--pt:${[4, 7, 10, 14, 19][i]}px"></i></button>`).join('')}</div></div>
+          <div class="px-ligne px-import"><span class="px-lab">${e(T('Ajouter'))}</span><button type="button" class="btn small" data-px="carte">${e(T('Une carte'))}</button><label class="btn small px-photo">${e(T('Une photo'))}<input type="file" accept="image/*" data-px-fichier></label><button type="button" class="btn small" data-px="motifs">${e(T('Un motif'))}</button></div>
           <div class="px-pals" role="group" aria-label="${e(T('Palette'))}"></div>
           <div class="px-couleurs"></div>
           <div class="px-ligne"><span class="px-lab">${e(T('Grille'))}</span><div class="face px-grilles" role="group">${GRILLES.map(([w, h]) => `<button type="button" data-pxg="${w}" aria-pressed="${w === W}" aria-label="${w}×${h}" title="${w}×${h}">${w}</button>`).join('')}</div></div>
@@ -109,8 +150,18 @@
       function couleurs() {
         box.querySelector('.px-pals').innerHTML = listePal().map(([n], i) => `<button type="button" data-pxpal="${i}" aria-pressed="${i === pal}">${e(T(n))}</button>`).join('');
         const l = listePal()[pal][1];
-                box.querySelector('.px-couleurs').innerHTML = l.map(c => `<button type="button" class="px-c" data-pxc="${c}" style="--c:${c}" aria-label="${c}" aria-pressed="${c === couleur && outil !== 'gomme'}"></button>`).join('')
+        box.querySelector('.px-couleurs').innerHTML = l.map(c => `<button type="button" class="px-c" data-pxc="${c}" style="--c:${c}" aria-label="${c}" aria-pressed="${c === couleur && outil !== 'gomme'}"></button>`).join('')
           + `<label class="px-c px-perso" style="--c:${perso || 'transparent'}" title="${e(T('Ma couleur'))}" aria-pressed="${!!perso && couleur === perso && !l.includes(perso)}"><span aria-hidden="true">+</span><input type="color" value="${perso || '#ff8800'}" aria-label="${e(T('Ma couleur'))}"></label>`;
+      }
+      // changer d'outil, de couleur ou de taille : seules les marques changent, rien n'est refait
+      function marques() {
+        const l = listePal()[pal][1], g = outil === 'gomme';
+        box.querySelectorAll('[data-pxm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pxm === outil)));
+        box.querySelectorAll('[data-pxc]').forEach(b => b.setAttribute('aria-pressed', String(!g && b.dataset.pxc === couleur)));
+        const pe = box.querySelector('.px-perso'); if (pe) pe.setAttribute('aria-pressed', String(!g && !!perso && couleur === perso && !l.includes(perso)));
+        const n = motif ? motif.k - 1 : TAILLES.indexOf(taille);
+        box.querySelectorAll('[data-pxt]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.pxt === n)));
+        box.querySelector('.px-motif').hidden = !motif;
       }
       function ajuster() {
         const r = zone.getBoundingClientRect(); dpr = Math.min(3, devicePixelRatio || 1); vw = r.width; vh = r.height;
@@ -134,11 +185,56 @@
           for (let y = 0; y <= H; y++) { const Y = Math.round(oy + y * s) + .5; ctx.moveTo(ox, Y); ctx.lineTo(ox + W * s, Y); }
           ctx.stroke();
         }
+        if (motif) { // le motif à placer, avec son cadre en pointillés
+          const { m, k, x, y } = motif;
+          ctx.save(); ctx.beginPath(); ctx.rect(ox, oy, W * s, H * s); ctx.clip();
+          m.p.forEach((c, i) => { if (c) { ctx.fillStyle = c; ctx.fillRect(ox + (x + (i % m.w) * k) * s, oy + (y + ((i / m.w) | 0) * k) * s, Math.ceil(k * s), Math.ceil(k * s)); } });
+          ctx.restore();
+          cadreDe(x, y, m.w * k, m.h * k, true);
+        } else if (survol >= 0 && outil !== 'remplir') { const d = (taille - 1) >> 1; cadreDe(survol % W - d, ((survol / W) | 0) - d, taille, taille); }
         ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.strokeRect(ox - .5, oy - .5, W * s + 1, H * s + 1);
+      }
+      function cadreDe(x, y, w, h, tirets) { // blanc et noir : visible sur toutes les couleurs
+        const r = [ox + x * s, oy + y * s, w * s, h * s];
+        ctx.lineWidth = tirets ? 2 : 3; ctx.strokeStyle = tirets ? '#ffffff' : 'rgba(0,0,0,.55)'; ctx.strokeRect(...r);
+        if (tirets) ctx.setLineDash([6, 6]); ctx.lineWidth = tirets ? 2 : 1; ctx.strokeStyle = tirets ? '#000000' : '#ffffff'; ctx.strokeRect(...r);
+        ctx.setLineDash([]); ctx.lineWidth = 1;
       }
       let rq = 0; const planifier = () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; dessiner(); }); };
       const caseSous = (x, y) => { const c = Math.floor((x - ox) / s), r = Math.floor((y - oy) / s); return c >= 0 && r >= 0 && c < W && r < H ? r * W + c : -1; };
-      const poser = i => { if (i >= 0) px[i] = outil === 'gomme' ? '' : couleur; };
+      const poser = i => { // un carré de « taille » cases autour de la case touchée
+        if (i < 0) return; const v = outil === 'gomme' ? '' : couleur, d = (taille - 1) >> 1, X = i % W - d, Y = ((i / W) | 0) - d;
+        for (let y = Math.max(0, Y); y < Math.min(H, Y + taille); y++) for (let x = Math.max(0, X); x < Math.min(W, X + taille); x++) px[y * W + x] = v;
+      };
+      const garderAvant = () => { pile.push(px.slice()); if (pile.length > 40) pile.shift(); };
+      /* ---------- Motifs ---------- */
+      const centrer = () => { motif.x = Math.round((W - motif.m.w * motif.k) / 2); motif.y = Math.round((H - motif.m.h * motif.k) / 2); };
+      function prendreMotif(m) { motif = { m, k: Math.min(TAILLES.length, Math.max(1, Math.round(W * .5 / m.w))), x: 0, y: 0 }; if (outil !== 'crayon') outil = 'crayon'; centrer(); marques(); dessiner(); }
+      function poserMotif() {
+        if (!motif) return; const { m, k, x, y } = motif; garderAvant(); retouche = true;
+        for (let j = 0; j < m.h * k; j++) for (let i = 0; i < m.w * k; i++) { const c = m.p[((j / k) | 0) * m.w + ((i / k) | 0)], X = x + i, Y = y + j; if (c && X >= 0 && Y >= 0 && X < W && Y < H) px[Y * W + X] = c; }
+        motif = null; marques(); dessiner();
+      }
+      function retirerMotif() { motif = null; marques(); dessiner(); }
+      function poserFond(f) {
+        const u = unite(W), n = px.map((c, i) => c || (f(i % W, (i / W) | 0, u) ? couleur : ''));
+        if (n.every((c, i) => c === px[i])) { if (typeof toast === 'function') toast(T('Ton dessin remplit déjà toute la couverture.')); return; }
+        garderAvant(); px = n; retouche = true; dessiner();
+      }
+      function choisirMotif() {
+        const f = document.createElement('div'); f.className = 'px-feuille';
+        const fonds = FONDS.map(([n, t], i) => { const w = 24, h = 24; return `<button type="button" class="px-mo" data-pxfo="${i}"><span class="px-mo-f" style="background-color:${e(fond || ENCRE)}"><img src="${vignette(w, h, Array.from({ length: w * h }, (_, j) => (t(j % w, (j / w) | 0, 1) ? couleur : '')))}" alt=""></span><span>${e(T(n))}</span></button>`; }).join('');
+        f.innerHTML = `<div class="px-feuille-in"><div class="px-tete"><button type="button" class="btn small" data-pxf="fermer">${e(T('Annuler'))}</button><b>${e(T('Un motif'))}</b><span style="width:72px"></span></div>
+          <div class="px-motifs"><b>${e(T('À poser'))}</b><div class="px-mos">${MOTIFS.map((m, i) => `<button type="button" class="px-mo" data-pxmo="${i}"><span class="px-mo-f"><img class="px-mo-i" src="${vignette(m.w, m.h, m.p)}" alt=""></span><span>${e(T(m.nom))}</span></button>`).join('')}</div>
+          <b>${e(T('En fond, dans la couleur choisie'))}</b><div class="px-mos">${fonds}</div></div></div>`;
+        box.appendChild(f);
+        f.addEventListener('click', ev => {
+          ev.stopPropagation();
+          if (ev.target.closest('[data-pxf="fermer"]')) return f.remove();
+          const b = ev.target.closest('.px-mo'); if (!b) return; f.remove(); poserMotif();
+          if (b.dataset.pxmo) prendreMotif(MOTIFS[+b.dataset.pxmo]); else poserFond(FONDS[+b.dataset.pxfo][1]);
+        });
+      }
       function remplir(i) {
         if (i < 0) return; const de = px[i], vers = couleur; if (de === vers) return;
         const f = [i]; while (f.length) { const k = f.pop(); if (px[k] !== de) continue; px[k] = vers; const c = k % W;
@@ -150,14 +246,16 @@
       }
 
       // gestes : un doigt dessine ; deux doigts zooment et déplacent (le trait commencé est alors annulé)
-      const pts = new Map(); let geste = null, der = -1, pinch = null;
+      const pts = new Map(); let geste = null, der = -1, pinch = null, prise = null;
       const pos = ev => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
       cv.addEventListener('pointerdown', ev => {
         cv.setPointerCapture(ev.pointerId); pts.set(ev.pointerId, pos(ev));
         if (pts.size === 1) {
-          const [x, y] = pos(ev), i = caseSous(x, y); pile.push(px.slice()); if (pile.length > 40) pile.shift();
+          const [x, y] = pos(ev), i = caseSous(x, y); survol = -1;
+          if (motif) { geste = 'motif'; prise = { x, y, mx: motif.x, my: motif.y }; ev.preventDefault(); return; }
+          garderAvant();
           geste = 'dessin'; retouche = true;
-          if (outil === 'remplir') { remplir(i); geste = null; outil = 'crayon'; majOutils(); } else { poser(i); der = i; }
+          if (outil === 'remplir') { remplir(i); geste = null; outil = 'crayon'; marques(); } else { poser(i); der = i; }
           dessiner();
         } else if (pts.size === 2) {
           if (geste === 'dessin') { px = pile.pop() || px; } geste = 'zoom';
@@ -166,8 +264,13 @@
         ev.preventDefault();
       });
       cv.addEventListener('pointermove', ev => {
-        if (!pts.has(ev.pointerId)) return; pts.set(ev.pointerId, pos(ev));
+        if (!pts.has(ev.pointerId)) { if (ev.pointerType === 'mouse') { const i = caseSous(...pos(ev)); if (i !== survol) { survol = i; planifier(); } } return; }
+        pts.set(ev.pointerId, pos(ev));
         if (geste === 'dessin') { const [x, y] = pos(ev), i = caseSous(x, y); if (i >= 0 && i !== der) { if (der >= 0) trait(der, i); else poser(i); der = i; planifier(); } }
+        else if (geste === 'motif' && motif) { // toujours un bout du motif sur la couverture
+          const [x, y] = pos(ev), { m, k } = motif;
+          motif.x = Math.max(2 - m.w * k, Math.min(W - 2, prise.mx + Math.round((x - prise.x) / s))); motif.y = Math.max(2 - m.h * k, Math.min(H - 2, prise.my + Math.round((y - prise.y) / s))); planifier();
+        }
         else if (geste === 'zoom' && pts.size >= 2 && pinch) {
           const [[ax, ay], [bx, by]] = [...pts.values()], d = Math.hypot(bx - ax, by - ay) || 1, cx = (ax + bx) / 2, cy = (ay + by) / 2;
           s = pinch.s * d / pinch.d; const k = s / pinch.s; ox = cx - (pinch.cx - pinch.ox) * k; oy = cy - (pinch.cy - pinch.oy) * k;
@@ -176,6 +279,7 @@
       });
       const lacher = ev => { pts.delete(ev.pointerId); if (!pts.size) { geste = null; der = -1; pinch = null; } };
       cv.addEventListener('pointerup', lacher); cv.addEventListener('pointercancel', lacher);
+      cv.addEventListener('pointerleave', () => { if (survol >= 0) { survol = -1; planifier(); } });
       cv.addEventListener('wheel', ev => { ev.preventDefault(); const [x, y] = pos(ev), k = ev.deltaY < 0 ? 1.15 : 1 / 1.15, s0 = s; s *= k; borner(); const r = s / s0; ox = x - (x - ox) * r; oy = y - (y - oy) * r; borner(); dessiner(); }, { passive: false });
       const zoomer = k => { const s0 = s; s *= k; borner(); const r = s / s0; ox = vw / 2 - (vw / 2 - ox) * r; oy = vh / 2 - (vh / 2 - oy) * r; borner(); dessiner(); };
 
@@ -248,40 +352,47 @@
         for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) n[y * nw + x] = px[Math.floor(y * H / nh) * W + Math.floor(x * W / nw)];
         // annuler après un changement de grille : on revient à l'ancienne grille aussi
         pile[pile.length - 1] = { W, H, px: pile[pile.length - 1] };
-        W = nw; H = nh; px = n; if (source && !retouche) pixeliser(); ajuster();
+        W = nw; H = nh; px = n; if (source && !retouche) pixeliser(); if (motif) { motif.k = Math.min(TAILLES.length, Math.max(1, Math.round(W * .5 / motif.m.w))); centrer(); marques(); } ajuster();
         box.querySelectorAll('[data-pxg]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.pxg === W)));
       }
       function annuler() {
+        if (motif) return retirerMotif();
         const p = pile.pop(); if (!p) return;
         if (Array.isArray(p)) px = p; else { W = p.W; H = p.H; px = p.px; ajuster(); box.querySelectorAll('[data-pxg]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.pxg === W))); }
         dessiner();
       }
       function resultat() {
         if (!px.some(Boolean)) return fondPhoto ? { w: W, h: H, cols: [], p: '0'.repeat(W * H), photo: fondPhoto } : null;
-        const cols = [...new Set(px.filter(Boolean))].slice(0, 35);
-        const d = { w: W, h: H, cols, p: px.map(c => { const n = cols.indexOf(c); return n < 0 ? '0' : CH[n + 1]; }).join('') };
+        // 35 couleurs au plus : les plus présentes ; les autres prennent la plus proche (avant, elles disparaissaient)
+        const nb = new Map(); px.forEach(c => { if (c) nb.set(c, (nb.get(c) || 0) + 1); });
+        const cols = [...nb].sort((a, b) => b[1] - a[1]).slice(0, 35).map(x => x[0]), rang = new Map(cols.map((c, i) => [c, i]));
+        for (const c of nb.keys()) if (!rang.has(c)) { let b = 0, bd = Infinity; cols.forEach((q, i) => { const dd = ecart(rgb(c), rgb(q)); if (dd < bd) { bd = dd; b = i; } }); rang.set(c, b); }
+        const d = { w: W, h: H, cols, p: px.map(c => (c ? CH[rang.get(c) + 1] : '0')).join('') };
         if (fondPhoto) d.photo = fondPhoto; return d;
       }
       function fermer(v) { if (ro) ro.disconnect(); removeEventListener('resize', ajuster); removeEventListener('keydown', clavier, true); document.documentElement.classList.remove('px-ouvert'); box.remove(); fin(v); }
-      const clavier = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); fermer(undefined); } else if ((ev.ctrlKey || ev.metaKey) && ev.key === 'z') { ev.preventDefault(); annuler(); } };
-      const majOutils = () => box.querySelectorAll('[data-pxm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pxm === outil)));
+      const clavier = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); const f = box.querySelector('.px-feuille'); if (f) f.remove(); else if (motif) retirerMotif(); else fermer(undefined); } else if ((ev.ctrlKey || ev.metaKey) && ev.key === 'z') { ev.preventDefault(); annuler(); } };
       box.addEventListener('click', ev => {
         const b = ev.target.closest('button'); if (!b) return;
         const a = b.dataset.px;
-        if (a === 'ok') return fermer(resultat());
+        if (a === 'ok') { poserMotif(); return fermer(resultat()); }
         if (a === 'annuler-tout') return fermer(undefined);
-        if (b.dataset.pxm) { outil = b.dataset.pxm; majOutils(); couleurs(); return; }
-        if (a === 'carte') { choisirCarte(); return; }
+        if (b.dataset.pxm) { poserMotif(); outil = b.dataset.pxm; marques(); return; }
+        if (b.dataset.pxt) { const i = +b.dataset.pxt; if (motif) { const { m, k, x, y } = motif, cx = x + m.w * k / 2, cy = y + m.h * k / 2; motif.k = i + 1; motif.x = Math.round(cx - m.w * motif.k / 2); motif.y = Math.round(cy - m.h * motif.k / 2); dessiner(); } else taille = TAILLES[i]; marques(); return; }
+        if (a === 'motifs') return choisirMotif();
+        if (a === 'poser') return poserMotif();
+        if (a === 'motif-non') return retirerMotif();
+        if (a === 'carte') { retirerMotif(); choisirCarte(); return; }
         if (a === 'annuler') return annuler();
         if (a === 'moins') return zoomer(1 / 1.5);
         if (a === 'plus') return zoomer(1.5);
-        if (a === 'vider') { pile.push(px.slice()); px = px.map(() => ''); dessiner(); return; }
+        if (a === 'vider') { retirerMotif(); pile.push(px.slice()); px = px.map(() => ''); dessiner(); return; }
         if (b.dataset.pxpal) { pal = +b.dataset.pxpal; couleur = listePal()[pal][1][0]; if (source && !retouche) { pile.push(px.slice()); pixeliser(); dessiner(); } couleurs(); return; }
-        if (b.dataset.pxc) { couleur = b.dataset.pxc; if (outil === 'gomme') { outil = 'crayon'; majOutils(); } couleurs(); return; }
+        if (b.dataset.pxc) { couleur = b.dataset.pxc; if (outil === 'gomme') outil = 'crayon'; marques(); return; }
         if (b.dataset.pxg) regrille(+b.dataset.pxg);
       });
       box.addEventListener('change', ev => { if (ev.target.matches('[data-px-fichier]') && ev.target.files[0]) { const f = ev.target.files[0]; ev.target.value = ''; const u = URL.createObjectURL(f); charger(u).finally(() => setTimeout(() => URL.revokeObjectURL(u), 2000)); } });
-      box.addEventListener('input', ev => { if (ev.target.type === 'color') { perso = couleur = ev.target.value; if (outil === 'gomme') { outil = 'crayon'; majOutils(); } const l = ev.target.closest('.px-perso'); if (l) l.style.setProperty('--c', perso); box.querySelectorAll('.px-c').forEach(x => x.setAttribute('aria-pressed', String(x === l))); } });
+      box.addEventListener('input', ev => { if (ev.target.type === 'color') { perso = couleur = ev.target.value; if (outil === 'gomme') outil = 'crayon'; const l = ev.target.closest('.px-perso'); if (l) l.style.setProperty('--c', perso); marques(); } });
       const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => ajuster()) : null; if (ro) ro.observe(zone); else addEventListener('resize', ajuster);
       addEventListener('keydown', clavier, true);
       couleurs(); requestAnimationFrame(ajuster);

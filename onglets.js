@@ -67,7 +67,9 @@
     const de = olds[0].getBoundingClientRect(), iOld = l.indexOf(olds[0]), k = cle(row), ancienL = row.scrollLeft;
     // Le glissé de tout le contenu est réservé aux onglets d'écran, en haut de page (Ma collection, Recherche…) ; un choix plus bas
     // (période d'une courbe, filtre dans une fiche) ne fait glisser que ce qui le suit
-    const enHaut = row.getBoundingClientRect().top + window.scrollY < 320;
+    // et une fenêtre posée par-dessus l'écran (atelier de dessin d'un classeur, 23/12/2026) n'est pas une page : y changer d'outil
+    // faisait défiler toute la page comme un rechargement
+    const ecran = document.getElementById('app'), enHaut = !!ecran && ecran.contains(row) && row.getBoundingClientRect().top + window.scrollY < 320;
     if (enHaut && document.startViewTransition && !row.closest('[data-og-seul]') && !document.documentElement.classList.contains('vt-glisse')) return carrousel(e, it, row, i, iOld, de, k, ancienL);
     if (it.tagName === 'A') { window.ogSansFondu = true; setTimeout(() => { window.ogSansFondu = false; }, 600); } // onglet = lien : pas de fondu de toute la page, seul le contenu glisse
     const t0 = performance.now();
