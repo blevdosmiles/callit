@@ -111,7 +111,10 @@
     if (!j || typeof j !== 'object') return j;
     const c = lire(img);
     const imgsCarte = (() => { try { const l = ['recto', 'verso'].map(k => k === CTR.side ? CTR.img : (CTR.faces[k] || {}).img).filter(Boolean); return l.includes(img) ? l : [img]; } catch (er) { return [img]; } })();
-    const nDef = imgsCarte.reduce((a, im) => { const cc = lire(im); return a + Object.values(cc.z).filter(e => e && e.v === 'ok' && tagsDe(e).length).length + cc.add.length; }, 0); // un simple « Oui » (ou « Tout confirmer ») ne compte pas : l'analyse en tenait déjà compte
+    // Un même coin ou morceau de bord précisé au recto et au verso ne compte qu'une fois (22/12/2026, jumeaux)
+    const nDef = (() => { const compte = it => it.e && ((it.e.v === 'ok' && tagsDe(it.e).length) || it.e.v === 'add');
+      try { const fx = typeof ctrIaFaces === 'function' ? ctrIaFaces(true).filter(x => imgsCarte.includes(x.img)) : []; if (fx.length) { const its = tous(fx), d = jumeaux(its.filter(compte)); return its.filter(it => compte(it) && !d.has(it.n)).length; } } catch (er) { }
+      return imgsCarte.reduce((a, im) => { const cc = lire(im); return a + Object.values(cc.z).filter(e => e && e.v === 'ok' && tagsDe(e).length).length + cc.add.length; }, 0); })(); // un simple « Oui » (ou « Tout confirmer ») ne compte pas : l'analyse en tenait déjà compte
     if (vide(c) && nDef < 4) return j;
     const o = JSON.parse(JSON.stringify(j)), Z = Array.isArray(j.zones) ? j.zones : [], marks = {};
     o.notes = Object.assign({}, o.notes);
@@ -168,9 +171,12 @@
     const out = []; let n = 0;
     fx.forEach(({ j, face: f, img }) => {
       const c = lire(img);
-      (Array.isArray(j.zones) ? j.zones : []).forEach((z, i) => { if (z && CRIT[z.critere] && isFinite(+z.x) && isFinite(+z.y)) { const e = c.z[i] || null, mv = e && e.mv; out.push({ n: ++n, f, img, j, i, k: z.critere, x: mv ? mv.x : +z.x, y: mv ? mv.y : +z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), e }); } });
+      (Array.isArray(j.zones) ? j.zones : []).forEach((z, i) => { if (z && CRIT[z.critere] && isFinite(+z.x) && isFinite(+z.y)) { const e = c.z[i] || null, mv = e && e.mv; out.push({ n: ++n, f, img, j, i, ty: z.type || '', k: z.critere, x: mv ? mv.x : +z.x, y: mv ? mv.y : +z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), e }); } });
       c.add.forEach((a, ai) => out.push({ n: ++n, f, img, j, ai, k: a.k, x: a.x, y: a.y, t: 6, e: { v: 'add', tag: a.tag, autre: a.autre } }));
     });
+    /* Numéro affiché (nn), 22/12/2026, Jérémie : « ça devrait pas reprendre le même numéro pour le 8 et le 13 ? » : le défaut du
+       verso qui est le même endroit qu'un défaut du recto porte son numéro ; les autres se suivent. n reste le repère interne. */
+    try { const d = jumeaux(out), par = {}; let m = 0; out.forEach(it => { if (!d.has(it.n)) par[it.n] = it.nn = ++m; }); out.forEach(it => { if (d.has(it.n)) it.nn = par[d.get(it.n)] || ++m; }); } catch (er) { out.forEach(it => { it.nn = it.n; }); }
     return out;
   }
 
@@ -185,6 +191,22 @@
   // Cadre de la carte dans la photo (contours validés, avec une petite marge), en % : [x, y, largeur, hauteur]
   const boite = L => Array.isArray(L) && L.length === 8 && L[3] - L[0] > 10 && L[7] - L[4] > 10
     ? (() => { const m = 1.5, x0 = Math.max(0, L[0] - m), y0 = Math.max(0, L[4] - m), x1 = Math.min(100, L[3] + m), y1 = Math.min(100, L[7] + m); return [x0, y0, x1 - x0, y1 - y0]; })() : [0, 0, 100, 100];
+  /* Le même endroit vu des deux côtés (22/12/2026, Raichu de Jérémie : « le 2 et le 4, le 8 et le 13 sont les mêmes défauts »,
+     puis « oui fais-le ») : un coin ou un morceau de bord abîmé se voit au recto ET au verso, en miroir (le haut gauche du recto
+     est le haut droit du verso). Renvoie les numéros des défauts du verso qui ont leur jumeau au recto : même partie (coins ou
+     bords), même place dans la carte une fois le verso retourné, à 15 % près. En surface, seul un pli est apparié avec un pli
+     (Jérémie : « une pliure se verra des deux côtés », « une rayure d'un côté et un point blanc de l'autre, ce sont pas les
+     mêmes ») : rayures, taches et usure n'existent que sur leur face. Chaque défaut du recto ne sert qu'une fois. */
+  function jumeaux(its) {
+    const LL = facesL(), rel = it => { const b = boite(LL[it.img]); return [(it.x - b[0]) / b[2], (it.y - b[1]) / b[3]]; };
+    const lie = it => (it.k === 'coins' || it.k === 'bords' || (it.k === 'surface' && it.ty === 'pli')) && !(it.e && it.e.v === 'no'), R = its.filter(it => it.f === 'recto' && lie(it)), pris = new Set(), out = new Map();
+    its.filter(it => it.f === 'verso' && lie(it)).forEach(v => { const [vx, vy] = rel(v);
+      const m = R.filter(r => r.k === v.k && !pris.has(r.n)).map(r => { const [rx, ry] = rel(r); return { r, d: Math.max(Math.abs(1 - vx - rx), Math.abs(vy - ry)) }; }).filter(o => o.d <= 0.15).sort((a, b) => a.d - b.d)[0];
+      if (m) { pris.add(m.r.n); out.set(v.n, m.r.n); } });
+    return out;
+  }
+  // Pour l'écran de fin d'analyse : combien d'endroits abîmés, et combien se voient des deux côtés
+  const comptes = fx => { const its = tous(fx).filter(it => !(it.e && it.e.v === 'no')), d = jumeaux(its); return { n: its.length - d.size, doubles: d.size }; };
   // La marge de boite(), côté par côté, en % du cadre affiché : haut, droite, bas, gauche. Sert à couper pile au bord de la carte
   const marges = (L, b) => !Array.isArray(L) || (b[2] >= 100 && b[3] >= 100) ? [0, 0, 0, 0] : [(L[4] - b[1]) / b[3], (b[0] + b[2] - L[3]) / b[2], (b[1] + b[3] - L[7]) / b[3], (L[0] - b[0]) / b[2]].map(v => Math.max(0, v * 100 + .2));
   const SEND = 'callit.corrEnvoi';
@@ -224,7 +246,7 @@
       const f0 = fx.find(x => x.face === face), b = boite(Ls[f0.img]), sz = tailles[f0.img], ar = sz ? (b[2] * sz[0]) / (b[3] * sz[1]) : 63 / 88;
       const here = items().filter(it => it.f === face);
       const mk = it => { const on = cur && it.n === cur.n && mode !== 'bilan', v = it.e ? it.e.v : '';
-        return `<button type="button" class="ctr-dv-mk dv2-mk${v ? ' ' + v : ''}${on ? ' cur' : ''}" data-dv="voir" data-n="${it.n}" style="left:${((it.x - b[0]) / b[2] * 100).toFixed(2)}%;top:${((it.y - b[1]) / b[3] * 100).toFixed(2)}%" aria-label="${esc(Fx('Défaut n° {0}', it.n))}">${v === 'no' ? '✓' : it.n}</button>`; };
+        return `<button type="button" class="ctr-dv-mk dv2-mk${v ? ' ' + v : ''}${on ? ' cur' : ''}" data-dv="voir" data-n="${it.n}" style="left:${((it.x - b[0]) / b[2] * 100).toFixed(2)}%;top:${((it.y - b[1]) / b[3] * 100).toFixed(2)}%" aria-label="${esc(Fx('Défaut n° {0}', it.nn))}">${v === 'no' ? '✓' : it.nn}</button>`; };
       if (!sz) { const im = new Image(); im.onload = () => { tailles[f0.img] = [im.naturalWidth, im.naturalHeight]; if (d.isConnected) dessine(); }; im.src = f0.img; }
       return `<div class="ctr-dv-card dv2-card${mode === 'ajout' || mode === 'deplace' ? ' ajout' : ''}" style="--ar:${ar.toFixed(4)};aspect-ratio:${ar.toFixed(4)};--mg:${marges(Ls[f0.img], b).map(v => v.toFixed(2) + '%').join(' ')}"><span class="ctr-dv-clip"><img src="${esc(ctrSrc(f0.img))}" alt="" style="width:${(10000 / b[2]).toFixed(2)}%;height:${(10000 / b[3]).toFixed(2)}%;left:${(-b[0] / b[2] * 100).toFixed(2)}%;top:${(-b[1] / b[3] * 100).toFixed(2)}%"></span>${here.map(mk).join('')}${point && point.f === face ? `<span class="ctr-dv-mk dv2-mk add cur" style="left:${((point.x - b[0]) / b[2] * 100).toFixed(2)}%;top:${((point.y - b[1]) / b[3] * 100).toFixed(2)}%">+</span>` : ''}</div>`;
     };
@@ -263,7 +285,7 @@
       // Bilan
       const all = items();
       // Recto / Verso aussi sur le bilan (30/11/2026 : on ne pouvait pas revoir l'autre face)
-      return `${fx.length > 1 ? faceHtml() : ''}${all.length ? `<div class="ctr-dv-list dv2-list">${all.map(it => `<div class="ctr-dv-it${it.e && it.e.v === 'no' ? ' no' : ''}"><span class="ctr-dv-n ${it.e ? it.e.v : ''}">${it.n}</span><button type="button" class="ctr-dv-txt" data-dv="voir" data-n="${it.n}"><span><b>${esc(titre(it))}</b><small>${esc(Fx(it.f === 'verso' ? 'Verso' : 'Recto'))} · ${esc(etatTxt(it))}</small></span></button>${it.e ? `<button type="button" class="linkbtn" data-dv="annule" data-n="${it.n}">${Fx(it.e.v === 'add' ? 'Retirer' : 'Annuler')}</button>` : ''}</div>`).join('')}</div>` : `<p class="dv2-q">${Fx('Aucun défaut repéré par l’analyse')}</p>`}
+      return `${fx.length > 1 ? faceHtml() : ''}${all.length ? `<div class="ctr-dv-list dv2-list">${all.map(it => `<div class="ctr-dv-it${it.e && it.e.v === 'no' ? ' no' : ''}"><span class="ctr-dv-n ${it.e ? it.e.v : ''}">${it.nn}</span><button type="button" class="ctr-dv-txt" data-dv="voir" data-n="${it.n}"><span><b>${esc(titre(it))}</b><small>${esc(Fx(it.f === 'verso' ? 'Verso' : 'Recto'))} · ${esc(etatTxt(it))}</small></span></button>${it.e ? `<button type="button" class="linkbtn" data-dv="annule" data-n="${it.n}">${Fx(it.e.v === 'add' ? 'Retirer' : 'Annuler')}</button>` : ''}</div>`).join('')}</div>` : `<p class="dv2-q">${Fx('Aucun défaut repéré par l’analyse')}</p>`}
         ${toutHtml()}<button type="button" class="btn dv2-next" data-dv="ajout">${Fx('+ J’ai vu un défaut oublié')}</button>
         <button type="button" class="btn primary dv2-next" data-dv="fermer">${Fx('Voir l’analyse')}</button>`;
     };
@@ -498,7 +520,7 @@
   const OEIL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   const reperes = () => tous(typeof ctrIaFaces === 'function' ? ctrIaFaces(true) : []).filter(it => !(it.e && it.e.v === 'no'));
   const bouton = () => `<button type="button" class="dcar-t" data-dc="vus" aria-pressed="${vus}" aria-label="${esc(Fx('Défauts'))}" title="${esc(Fx('Défauts'))}">${OEIL}</button>`; // 21/12/2026, Jérémie : « on pourrait juste mettre l'œil »
-  const pin = (it, st) => `<button type="button" class="dcar-p" data-dc="n" data-n="${it.n}" data-f="${it.f}" style="${st}" aria-label="${esc(Fx('Défaut n° {0}', it.n))}">${it.n}</button>`;
+  const pin = (it, st) => `<button type="button" class="dcar-p" data-dc="n" data-n="${it.n}" data-f="${it.f}" style="${st}" aria-label="${esc(Fx('Défaut n° {0}', it.nn))}">${it.nn}</button>`;
   // deux repères presque l'un sur l'autre sont écartés juste assez pour lire leurs numéros (positions en px)
   const ecarte = (pts, d0) => { pts.forEach((p, i) => { for (const q of pts.slice(0, i)) { const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy); if (d < d0) { if (d) { p.x += dx / d * (d0 - d); p.y += dy / d * (d0 - d); } else p.y += d0; } } }); return pts; };
   const enCarte = (v, a, b) => b - a > 1 ? (v - a) / (b - a) * 100 : v;
@@ -568,5 +590,5 @@
     if (lz && !lz.b.isConnected) finLoupe();
   }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
 
-  window.CallItDefauts = { corrige, resume, liste, ouvrir, ligne, ajouterVisiteur, _capOf: capOf };
+  window.CallItDefauts = { corrige, resume, liste, ouvrir, ligne, ajouterVisiteur, comptes, _capOf: capOf, _garder: garder };
 })();
