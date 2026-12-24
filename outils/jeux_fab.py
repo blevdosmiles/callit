@@ -1,7 +1,8 @@
 """Base Flesh and Blood pour l'appli.
 
 Fiches : jeu de données ouvert « the-fab-cube » (github.com/the-fab-cube/flesh-and-blood-cards,
-« use it for whatever projects you like »), branche main, en anglais.
+« use it for whatever projects you like »), branche develop, en anglais. La branche main ne suit que les
+versions numérotées : ses adresses d'images étaient périmées pour les anciens sets (24/12/2026).
 Images : celles de Legend Story Studios indiquées par ce jeu de données ; outils/jeux_images.py
 en fait des miniatures (img/fab/), la fiche carte affiche l'image officielle.
 Prix : guide de prix public Cardmarket (price_guide_16.json). Cardmarket ne donne ni le numéro
@@ -15,7 +16,7 @@ Usage : python3 outils/jeux_fab.py dossier/ data/jeux/fab.json
   dossier/ contient card.json, set.json (the-fab-cube), products_singles_16.json, price_guide_16.json
 """
 import json, sys, os, re, collections
-from jeux_commun import Index, cardmarket_prices, write, nom_cle, relier_cardmarket
+from jeux_commun import Index, adresses_inconnues, cardmarket_prices, write, nom_cle, relier_cardmarket
 
 src, dst = sys.argv[1:3]
 J = lambda f: json.load(open(os.path.join(src, f), encoding='utf-8'))
@@ -84,6 +85,7 @@ liens, choix = relier_cardmarket(items, produits)
 for i, pid in liens.items():
     cards[i]['cm'] = pid
     cards[i]['p'] = prices.get(pid)
+adresses_inconnues((pr.get('image_url') for c in raw for pr in c['printings']), IMG)
 print('FaB :', len(liens), '/', len(cards), 'fiches reliées à Cardmarket,', len(choix), 'sets sur', len({x["grp"] for x in items}))
 write(dst, 'fab', cards, sets, ills, rars, types, 'img/fab/{im}.webp', 'Cardmarket', gdate,
       {'credits': 'Fiches : the-fab-cube (données ouvertes). Flesh and Blood™ et ses images © Legend Story Studios®.',

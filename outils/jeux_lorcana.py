@@ -11,7 +11,7 @@ Usage : python3 outils/jeux_lorcana.py dossier/ data/jeux/lor.json
   dossier/ contient lorcana_en.json (obligatoire), lorcana_fr/de/it.json (facultatifs), price_guide_19.json
 """
 import json, sys, os, re
-from jeux_commun import Index, cardmarket_prices, write
+from jeux_commun import Index, adresses_inconnues, cardmarket_prices, write
 
 src, dst = sys.argv[1:3]
 J = lambda f: json.load(open(os.path.join(src, f), encoding='utf-8'))
@@ -22,7 +22,7 @@ prices, gdate = cardmarket_prices(os.path.join(src, 'price_guide_19.json'))
 RAR = {'Common': 'Commune', 'Uncommon': 'Peu commune', 'Rare': 'Rare', 'Super Rare': 'Super rare', 'Legendary': 'Légendaire',
        'Epic': 'Épique', 'Enchanted': 'Enchantée', 'Iconic': 'Iconique', 'Special': 'Spéciale'}
 ENCRE = {'Amber': 'Ambre', 'Amethyst': 'Améthyste', 'Emerald': 'Émeraude', 'Ruby': 'Rubis', 'Sapphire': 'Saphir', 'Steel': 'Acier'}
-IMG = re.compile(r'^https://api\.lorcana\.ravensburger\.com/images/en/(set\w+/[\w-]+)\.jpg$')
+IMG = re.compile(r'^https://api\.lorcana\.ravensburger\.com/images/en/([\w-]+/[\w-]+)\.jpg$')
 
 ills, rars, types = Index(), Index(), Index()
 sets, set_pos, cards, vus = [], {}, [], set()
@@ -56,6 +56,7 @@ for c in en['cards']:
     if 'None' not in (c.get('foilTypes') or ['None']): card['f'] = 1  # n'existe qu'en version brillante
     sets[set_pos[code]]['count'] += 1
     cards.append(card)
+adresses_inconnues(((c.get('images') or {}).get('full') for c in en['cards']), IMG)
 # sets sans aucune carte (annoncés mais pas encore sortis) : retirés
 garde = [i for i, s in enumerate(sets) if s['count']]
 nouv = {old: new for new, old in enumerate(garde)}
