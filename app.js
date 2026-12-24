@@ -9243,7 +9243,7 @@ document.addEventListener('click', e => {
   else if (a === 'vsort') { const y = window.scrollY; verSort = el.dataset.v; render(); window.scrollTo(0, y); }
   else if (a === 'idx') { if (el.dataset.v !== idxTab) IXFLIP = ixPodAvant(); idxTab = el.dataset.v; render(); }
   else if (a === 'ixinfo') ixInfo();
-  else if (a === 'ftab') { const avant = ficheTab; ficheTab = el.dataset.v; app.querySelectorAll('.fc-tabs [role="tab"]').forEach(b => b.setAttribute('aria-selected', b === el)); ficheTabGlisse(avant, ficheTab); }
+  else if (a === 'ftab') { const avant = ficheTab; rangeeEnvieMaj(); ficheTab = el.dataset.v; app.querySelectorAll('.fc-tabs [role="tab"]').forEach(b => b.setAttribute('aria-selected', b === el)); ficheTabGlisse(avant, ficheTab); }
   else if (a === 'fshare' && window.CallItCherche && !el.dataset.direct) shareChoice(el.dataset.key); // Partager la fiche ou « Je cherche cette carte » (cherche.js)
   else if (a === 'fshare') { const c = BYKEY.get(el.dataset.key), url = 'https://callitcards.com/' + location.hash; if (navigator.share) navigator.share({ title: c ? cardName(c) : 'CallIt!', url }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast(tr('Lien copié')), () => toast(F('Copie impossible'))); }
   else if (a === 'graded1') { gradEd1 = el.dataset.v === '1'; gradeesBloc(EBAY_ANN.get(EBAY_DERNIERE)); }

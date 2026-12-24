@@ -28,7 +28,8 @@
     const evo = dl && pr > 0 ? `<span class="${dl.weak || !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}">${dl.d > 0 ? '+' : ''}${dl.d} %</span>` : '';
     const ligne = (k, v, cl, go) => `<div class="f3d-l${cl ? ' ' + cl : ''}${go ? ' go' : ''}"${go ? ` data-go="${go}"` : ''}><span>${k}</span><b>${v}</b>${go ? '<i class="chev" aria-hidden="true"></i>' : ''}</div>`;
     const lignes = [
-      ligne(esc(tr('Cote')), pr > 0 ? `${evo ? `<small>${evo}</small>` : ''}<span class="num">${eurC(pr)}</span>` : esc(tr('Pas encore de cote')), 'cote', 'prix'),
+      pr > 0 ? ligne(esc(tr('Cote')), `${evo ? `<small>${evo}</small>` : ''}<span class="num">${eurC(pr)}</span>`, 'cote', 'prix')
+        : ligne(esc(tr('Cote')), esc(tr('Pas encore de cote')), 'sans', 'prix'), // une phrase, pas un prix : taille normale (24/12/2026, elle dépassait du cadre)
       rarFr(c) ? ligne(esc(tr('Rareté')), esc(rarFr(c))) : '',
       ill(c) ? ligne(esc(tr('Illustrateur')), esc(ill(c)), '', 'ill') : ''
     ].join('');
@@ -73,6 +74,23 @@
     const cur = d.querySelector(':scope > .f3d-motif'); if (cur && me.motif === k) return;
     if (cur) cur.remove(); d.prepend(motif(h[0], h[1], h[2])); me.motif = k;
   }
+  /* Le dos a une taille fixe (24/12/2026, capture de Jérémie : la cote dépassait du cadre). Quand un texte ne tient pas, et seulement
+     là, il est écrit un peu plus petit (jusqu'à 80 %, 70 % pour un prix, puis « … ») ; si l'ensemble est trop haut, le dos se resserre par
+     paliers (classes serre-1 à serre-3) pour que le bas reste visible. */
+  function ajuster(me) {
+    const cadre = me.el.querySelector('.f3d-cadre'); if (!cadre || !cadre.clientWidth) return;
+    const pied = cadre.querySelector('.f3d-pied');
+    const large = l => l.scrollWidth > l.clientWidth || [...l.children].some(x => x.scrollWidth > x.clientWidth);
+    for (let n = 0; n < 4; n++) {
+      cadre.className = 'f3d-cadre' + [' serre-1', ' serre-2', ' serre-3'].slice(0, n).join('');
+      cadre.querySelectorAll('.f3d-l').forEach(l => {
+        l.style.removeProperty('--f3d-k');
+        for (let k = .95; k > (l.classList.contains('cote') ? .69 : .79) && large(l); k -= .05) l.style.setProperty('--f3d-k', k.toFixed(2));
+      });
+      if (pied.offsetTop + pied.offsetHeight <= cadre.clientHeight - 8) return;
+    }
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (K && K.el.isConnected) ajuster(K); }); // polices arrivées après la carte
   // Une ligne du dos touchée : aller à sa partie de la fiche
   function aller(go, c) {
     const lisse = reduit() ? 'auto' : 'smooth';
@@ -164,13 +182,13 @@
   }
 
   // La cote du dos suit la version choisie (Normale / Reverse) comme le haut de la fiche
-  window.CallItFiche3DCote = c => { if (K && K.key === c.key) { K.el.querySelector('.f3d-f.v').innerHTML = dos(c); K.motif = ''; habiller(K); } };
+  window.CallItFiche3DCote = c => { if (K && K.key === c.key) { K.el.querySelector('.f3d-f.v').innerHTML = dos(c); ajuster(K); K.motif = ''; habiller(K); } };
 
   function poser(h, c, src) {
     if (!K || K.key !== c.key || K.src !== src) { K = construire(c, src); K.dort = true; }
     K.el.querySelector('.f3d-cible').replaceChildren(); // jamais d'image à plat restée d'un vol précédent sous la carte 3D
     K.el.querySelector('.f3d-f.v').innerHTML = dos(c); K.motif = ''; if (!document.documentElement.classList.contains('vt-fiche')) habiller(K); // sinon le dos se dessine après le vol
-    h.appendChild(K.el); h.classList.add('f3d-on');
+    h.appendChild(K.el); h.classList.add('f3d-on'); ajuster(K);
     // Arrivée depuis une liste (carte qui vole, app.js) : elle se pose à plat puis prend doucement sa pose de 3/4, sans saut
     if (document.documentElement.classList.contains('vt-fiche')) { K.ang = 0; K.tilt = 0; K.to = null; K.flip = false; K.pose = { t: 0 }; }
     if (K.dort) { K.dort = false; K.boucle(); }
