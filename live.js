@@ -1832,7 +1832,7 @@ Pour chaque morceau, regarde-le en entier, surtout les zones sombres et l'holo, 
 - "vu" : ce que tu vois sur la surface, en 12 mots au plus ;
 - "rayures" : "aucune", "isolees" (1 à 3 traits que l'on peut montrer un par un) ou "partout" (beaucoup de fines rayures qui se croisent ou couvrent une zone, trop nombreuses pour être comptées) ;
 - "pli" : true si une ligne de pliure traverse le morceau, sinon false ;
-- "traits" : les rayures à montrer du doigt, les plus visibles d'abord, 3 au plus ; [] s'il n'y en a pas. Pour chacune, ses deux bouts en pixels dans l'image du morceau (760 de large, bandeau du haut compris) : {"x1":0,"y1":0,"x2":0,"y2":0}.
+- "traits" : les rayures à montrer du doigt, les plus visibles d'abord, 3 au plus, aussi quand il y en a "partout" ; [] seulement si "rayures" vaut "aucune". Pour chacune, ses deux bouts en pixels dans l'image du morceau (760 de large, bandeau du haut compris) : {"x1":0,"y1":0,"x2":0,"y2":0}.
 Réponds uniquement avec un objet JSON, sans texte autour :
 {"morceaux":[{"n":1,"vu":"","rayures":"aucune","pli":false,"traits":[]}]}`;
   const SURF_L = 0.54, SURF_H = 0.37; // un morceau, en part de la carte
