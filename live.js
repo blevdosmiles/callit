@@ -1845,7 +1845,11 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     });
     const j = await askClaude(iaAuth(), SURF_PROMPT(side), 1200, ims[0], ims.slice(1).map(jpegBlock), SURF_SCHEMA);
     const m = [1, 2, 3, 4, 5, 6].map(n => (Array.isArray(j.morceaux) ? j.morceaux : []).find(t => t && +t.n === n));
-    return m.every(t => t && ['aucune', 'isolees', 'partout'].includes(t.rayures)) ? m : null;
+    if (!m.every(t => t && ['aucune', 'isolees', 'partout'].includes(t.rayures))) return null;
+    // Les traits, du pixel de l'image envoyée à la part du morceau : milieu (x, y) et longueur (l, en part de la largeur)
+    const ht = Math.round(760 * th / tw);
+    m.forEach(t => { t.traits = (Array.isArray(t.traits) ? t.traits : []).map(q => ({ x: (+q.x1 + +q.x2) / 1520, y: ((+q.y1 + +q.y2) / 2 - 44) / ht, l: Math.hypot(q.x2 - q.x1, q.y2 - q.y1) / 760 })).filter(q => q.x > 0 && q.x < 1 && q.y > 0 && q.y < 1 && q.l > 0); });
+    return m;
   }
   const SURF_TXT = {
     partout: ['beaucoup de fines rayures', 'many fine scratches', 'molti graffi sottili', 'muchos arañazos finos', 'viele feine Kratzer'],
@@ -1870,11 +1874,22 @@ Réponds uniquement avec un objet JSON, sans texte autour :
       const E = ['MT', 'NM', 'EX', 'GD', 'LP', 'PL', 'PO'], e = { 4: 'PL', 5: 'LP', 6: 'GD', 7: 'EX' }[cap]; if (E.indexOf(S2(j.etat)) < E.indexOf(e)) j.etat = e; // même échelle que zonesVersJ
     }
     if (nP > 1) j.raye_partout = true;
-    // Les repères : le morceau entier (« pan »), à la place des rayures pointées au jugé par la première lecture
+    /* Les repères, à la place des rayures pointées au jugé par la première lecture : chacun entoure une vraie rayure. Rayures isolées :
+       la plus visible de chaque morceau, 3 au plus. Partout : une seule zone, la plus rayée. Endroit non donné : aucun repère. */
     const w = L[3] - L[0], h = L[7] - L[4], ray = z => z && z.critere === 'surface' && (z.type === 'ray' || !z.type && /ray|griff|trait/i.test(String(z.quoi && z.quoi.fr || z.quoi || '')) && !/\bpli/i.test(String(z.quoi && z.quoi.fr || z.quoi || '')));
-    const pans = T.sort((a, b) => (b.r === 'partout') - (a.r === 'partout') || a.i - b.i).map(t => { const k = cap === 10 ? 'doute' : t.r; return { critere: 'surface', type: k === 'doute' ? 'doute' : 'ray', pan: true, taille: w * SURF_L / 2,
-      x: L[0] + (t.i % 2 ? w * (1 - SURF_L / 2) : w * SURF_L / 2), y: L[4] + h * (SURF_H / 2 + (t.i >> 1) * (1 - SURF_H) / 2), quoi: Object.fromEntries(Z_LG.map((lg, l) => [lg, SURF_TXT[k][l]])) }; });
-    j.zones = [...pans, ...(Array.isArray(j.zones) ? j.zones : []).filter(z => !ray(z))];
+    const place = i => (m[i].traits || []).map(q => ({ x: L[0] + w * ((i % 2) * (1 - SURF_L) + q.x * SURF_L), y: L[4] + h * ((i >> 1) * (1 - SURF_H) / 2 + q.y * SURF_H), l: q.l * SURF_L * w }));
+    const long = l => l.reduce((t, q) => t + q.l, 0), loin = (q, l) => l.reduce((t, p) => t + Math.hypot(p.x - q.x, p.y - q.y), 0);
+    let vus;
+    if (nP) {
+      const l = T.filter(t => t.r === 'partout').map(t => place(t.i)).sort((a, b) => long(b) - long(a))[0];
+      const c = l.slice().sort((a, b) => loin(a, l) - loin(b, l))[0]; // la rayure la plus entourée d'autres
+      vus = c ? [{ x: c.x, y: c.y, r: 0.16 * w }] : [];
+    } else vus = T.map(t => place(t.i)[0]).filter(Boolean).map(q => ({ x: q.x, y: q.y, r: q.l / 2 + 0.03 * w })) // 3 % de la carte : l'écart mesuré entre deux lectures
+      .filter((q, i, l) => !l.slice(0, i).some(p => Math.abs(p.x - q.x) < 0.06 * w && Math.abs(p.y - q.y) < 0.06 * h)).slice(0, 3); // les morceaux se chevauchent
+    const k = cap === 10 ? 'doute' : nP ? 'partout' : 'isolees'; if (k === 'doute') j.raye_doute = true;
+    // Le cercle vaut la moitié de la vignette, ou 80 % (« cas ») pour une grande zone
+    const reperes = vus.map(q => ({ critere: 'surface', type: k === 'doute' ? 'doute' : 'ray', x: q.x, y: q.y, ...(q.r > 0.08 * w ? { cas: true, taille: q.r / 0.8 } : { taille: 2 * q.r }), quoi: Object.fromEntries(Z_LG.map((lg, l) => [lg, SURF_TXT[k][l]])) }));
+    j.zones = [...reperes, ...(Array.isArray(j.zones) ? j.zones : []).filter(z => !ray(z))];
     return j;
   }
   // surfP : la surface lue par morceaux (annonce eBay) ; ses rayures remplacent alors celles comptées ici sur la même photo
