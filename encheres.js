@@ -177,7 +177,7 @@
     const c = cardOf(ref.card);
     const alts = (ref.alts || []).map(cardOf).filter(Boolean);
     const pickSel = alts.length > 1 || (!c && alts.length) ? `<label class="small en-pick">${F('Autre carte ?')} <select data-en-sel="card" data-v="${esc(id)}"><option value="">${F('Aucune de ces cartes')}</option>${alts.map(a => `<option value="${esc(a.key)}" ${a === c ? 'selected' : ''}>${esc(cardName(a))} · ${esc(setName(a.set))} · ${esc(numLabel(a))}</option>`).join('')}</select></label>` : '';
-    if (!c) return `<div class="en-card" data-en-card="${esc(id)}"><span class="small">${alts.length ? F('Carte non choisie.') : F('Carte pas reconnue dans le titre : ajoute son nom et son numéro (ex. Dracaufeu 4/102) pour voir sa cote.')}</span>${pickSel}</div>`;
+    if (!c) return `<div class="en-card" data-en-card="${esc(id)}"><span class="small">${alts.length ? F('Carte non choisie.') : esc(F('Carte pas reconnue dans le titre : ajoute son nom et son numéro (ex. {0}) pour voir sa cote.', carteExemple()))}</span>${pickSel}</div>`;
     const API_ = API(), est = API_ && API_.estimer ? API_.estimer(c, { cond: ref.cc || 'NM', lang: ref.cl || null }) : null;
     const cote = est && est.mid ? est.mid : null;
     const langOpts = ['', ...LANGS.map(l => l[0]).filter(l => !c.langs || c.langs.includes(l) || l === ref.cl)];
@@ -241,7 +241,7 @@
           if (!chk.title && a.titre) { chk.title = a.titre; chk.ref = null; chk.err = ''; }
           const p = prixUser(a.prix, a.devise);
           if (!chk.price && p != null) { chk.price = String(p >= 10 ? Math.round(p) : Math.round(p * 100) / 100).replace('.', ','); chk.pAuto = true; }
-        } else if (!chk.title) chk.err = F('Écris le titre de l’annonce, par exemple Dracaufeu 4/102.');
+        } else if (!chk.title) chk.err = F('Écris le titre de l’annonce, par exemple {0}.', carteExemple());
         draw2();
       });
     }
@@ -422,7 +422,7 @@
     const l = load(RECENTS, []).filter(x => cardOf(x.key)), coller = navigator.clipboard && navigator.clipboard.readText;
     const demo = typeof videRiche === 'function' ? videRiche({ demo: 'annonce', cls: 'vr-dans', titre: F('Le plus rapide : depuis l’appli eBay'), texte: F('Sur l’annonce, touche Partager puis choisis CallIt! : tu vois tout de suite son centrage, sa cote et le prix à ne pas dépasser.') }) : '';
     return `${demo}<form class="panel av-form" data-en-check="1" autocomplete="off">
-        <label class="field">${F('Lien ou titre de l’annonce')}<input name="q" placeholder="${F('Lien eBay ou titre, ex. Dracaufeu 4/102')}" value="${esc(chk.url || chk.title)}"></label>
+        <label class="field">${F('Lien ou titre de l’annonce')}<input name="q" placeholder="${esc(F('Lien eBay ou titre, ex. {0}', carteExemple()))}" value="${esc(chk.url || chk.title)}"></label>
         ${chk.err ? `<div class="note" role="alert">${esc(chk.err)}</div>` : ''}
         <div class="av-form-act"><button class="btn primary" type="submit">${F('Vérifier')}</button>${coller ? `<button class="btn" type="button" data-av-coller="1">${F('Coller le lien')}</button>` : ''}</div>
       </form>
@@ -441,7 +441,7 @@
     const src = `<div class="en-src small av-src"><span>${esc(chk.title)}</span><button class="linkbtn small" type="button" data-en-chk="edit">${F('Modifier')}</button></div>`;
     const alts = (ref.alts || []).map(cardOf).filter(Boolean);
     const pick = alts.length > 1 || (!c && alts.length) ? `<label class="en-pick small">${F('Autre carte ?')}<select data-en-sel="card" data-v="check"><option value="">${F('Aucune de ces cartes')}</option>${alts.map(a => `<option value="${esc(a.key)}" ${a === c ? 'selected' : ''}>${esc(cardName(a))} · ${esc(setName(a.set))} · ${esc(numLabel(a))}</option>`).join('')}</select></label>` : '';
-    if (!c) return `${top}<div class="pad stack" style="gap:14px">${src}<div class="panel stack" style="gap:10px"><span class="small">${alts.length ? F('Carte non choisie.') : F('Carte pas reconnue dans le titre : ajoute son nom et son numéro (ex. Dracaufeu 4/102) pour voir sa cote.')}</span>${pick}</div></div>`;
+    if (!c) return `${top}<div class="pad stack" style="gap:14px">${src}<div class="panel stack" style="gap:10px"><span class="small">${alts.length ? F('Carte non choisie.') : esc(F('Carte pas reconnue dans le titre : ajoute son nom et son numéro (ex. {0}) pour voir sa cote.', carteExemple()))}</span>${pick}</div></div>`;
     const est = API() && API().estimer(c, { cond: ref.cc || 'NM', lang: ref.cl || null }), cote = est && est.mid ? est.mid : null;
     const lg = ref.cl && CM_LANG[ref.cl] ? ref.cl : null;
     const cm = c.cm && typeof cmProductUrl === 'function' ? cmProductUrl(c, lg ? [lg] : [], ref.cc || 'NM') : null;
@@ -510,7 +510,7 @@
     return `<form class="panel stack" style="gap:12px" data-en-form="1" autocomplete="off">
       <b style="font-size:var(--t-m)">${it ? F('Modifier l’enchère') : F('Ajouter une enchère')}</b>
       <label class="field">${F('Lien de l’annonce eBay')}<input name="url" type="url" inputmode="url" required placeholder="https://www.ebay.fr/itm/…" value="${esc(x.url)}"></label>
-      <label class="field">${F('Nom (pour toi)')}<input name="title" placeholder="${F('ex. Dracaufeu 4/102 PSA 9')}" value="${esc(x.title)}"></label>
+      <label class="field">${F('Nom (pour toi)')}<input name="title" placeholder="${esc(F('ex. {0} PSA 9', carteExemple()))}" value="${esc(x.title)}"></label>
       ${(() => { if (!st.cardRef) { const src = it || x; st.cardRef = { card: src.card, alts: src.alts, cl: src.cl, cc: src.cc, gr: src.gr }; } matchCard(st.cardRef, x.title); return cardBlock(st.cardRef, 'form', true); })()}
       ${st.shared && !it ? `<div class="note">${F('Lien reçu depuis eBay. eBay ne partage pas l’heure de fin : recopie le temps restant affiché sur l’annonce.')}</div>` : ''}
       <label class="field">${F('Se termine dans (comme sur eBay)')}<input name="left" inputmode="text" placeholder="${F('ex. 2 j 4 h 15 min')}" value=""></label>
@@ -546,7 +546,7 @@
     const editing = st.edit && items.find(x => x.id === st.edit);
     return `<div class="top">${backBtn()}<h1 class="title">${F('Mes enchères')}</h1></div>
     ${!items.length && !st.form && !editing && typeof videRiche === 'function' ? videRiche({ demo: 'encheres', titre: F('Ne rate plus la fin d’une enchère'), texte: F('Colle le lien d’une enchère eBay et valide ton prix maximum : CallIt! te prévient avant la fin et ouvre l’annonce. C’est toi qui enchéris, CallIt! ne se connecte jamais à ton compte eBay.'), actions: [[null, `${GAVEL} ${F('Ajouter une enchère')}`, true, ' data-en="new"']] }) : ''}
-    <div class="pad stack" style="gap:14px">
+    <div class="pad stack" style="gap:14px${!items.length && !st.form && !editing ? ';padding-top:14px' : ''}">
       ${perm === 'default' ? `<div class="panel row" style="gap:10px;align-items:center;justify-content:space-between"><span class="small">${F('Autorise les notifications pour recevoir une alerte quand CallIt! est ouvert.')}</span><button class="btn small" type="button" data-en="perm">${F('Activer')}</button></div>` : ''}
       ${st.form || editing ? formHtml(editing) : !items.length ? '' : `<button class="btn" type="button" data-en="new" style="align-self:flex-start">${GAVEL} ${F('Ajouter une enchère')}</button>`}
       ${list.map(it => itemHtml(it, now)).join('')}
@@ -620,7 +620,7 @@
     const got = fromShare(texte, '');
     if (got.url && got.url === chk.url && !chk.editing) return;
     neuve({ url: got.url, title: got.url ? '' : got.title, err: '' });
-    if (!got.url && !got.title) chk.err = F('Colle le lien d’une annonce eBay, ou écris son titre, par exemple Dracaufeu 4/102.');
+    if (!got.url && !got.title) chk.err = F('Colle le lien d’une annonce eBay, ou écris son titre, par exemple {0}.', carteExemple());
     else if (!got.url && /https?:\/\//i.test(texte)) chk.err = F('Colle le lien d’une annonce eBay (il commence par https://www.ebay.).');
     draw2();
   }

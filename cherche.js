@@ -151,7 +151,7 @@
   render = function (keepFocus) {
     const h = parseHash();
     if (DB && h.parts[0] === 'cherche') // sans visage choisi aussi : la personne qui ouvre le lien ne connaît pas encore CallIt!
-      { document.body.dataset.face = G() ? 'galerie' : 'marche'; app.innerHTML = viewWant(h.parts[1] || '', h.q); document.title = tr('Carte recherchée') + ' · CallIt!'; return; }
+      { document.body.dataset.face = G() ? 'galerie' : 'marche'; if (ouvreJeu(jeuDeCle(h.parts[1]))) return; app.innerHTML = viewWant(h.parts[1] || '', h.q); document.title = tr('Carte recherchée') + ' · CallIt!'; return; }
     baseRender(keepFocus);
   };
   if (DB && /^#\/cherche\//.test(location.hash)) render();

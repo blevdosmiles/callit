@@ -357,6 +357,19 @@ body.tactile #manette:not(.actif) { opacity: .6; transform: scale(.82); transfor
   #panneau .onglets { order: 2; margin: 0 -8px; padding-top: 6px; border-top: 1px solid var(--trait); }
 }
 @media (max-width: 370px) { #zone-nom { min-width: 96px; font-size: 14px; } #bascule { padding: 0 14px; } .tour .rond { width: 36px; } .onglets [role="tab"], .onglets [role="tab"]:hover { padding: 9px 6px; font-size: 14px; } }
+/* Onglets de « Personnaliser » (24/12/2026) : en italien et en espagnol, les mots plus longs poussaient la croix hors du cadre (barre grise sur ordinateur).
+   Lettres un peu plus serrées dans ces deux langues ; si ça ne tient toujours pas (très petit téléphone), les onglets glissent et la croix reste. */
+.onglets { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.onglets::-webkit-scrollbar { display: none; }
+.onglets .fermer, .onglets .fermer:hover { position: sticky; right: 0; z-index: 1; }
+:lang(es) .onglets [role="tab"], :lang(es) .onglets [role="tab"]:hover { padding: 9px 6px; font-size: 14px; }
+:lang(it) .onglets [role="tab"], :lang(it) .onglets [role="tab"]:hover { padding: 9px 4.5px; font-size: 13.5px; }
+@media (max-width: 340px) {
+  #dock { gap: 6px; } #zone-nom { min-width: 88px; font-size: 13.5px; } .tour .rond, .tour .rond:hover { width: 32px; } #bascule { padding: 0 11px; gap: 6px; font-size: 14px; }
+  .onglets { gap: 0; } .onglets [role="tab"], .onglets [role="tab"]:hover, :lang(es) .onglets [role="tab"], :lang(it) .onglets [role="tab"] { padding: 9px 4px; font-size: 13px; }
+  :lang(it) .onglets [role="tab"], :lang(it) .onglets [role="tab"]:hover { padding: 9px 3px; font-size: 12px; }
+  .ligne .segments button { padding: 5px 6px; font-size: 13px; }
+}
 @media (prefers-reduced-motion: reduce) { #dock { transition: none; } #manette-bouton { transition: none; } }
 /* téléphone : la fiche d'un objet et la feuille des réglages sont en bas, à la place du joystick */
 @media (max-width: 859px) { body.tactile.reglage #manette, body.tactile.fiche-ouverte #manette { display: none; } }
@@ -397,7 +410,7 @@ body.appli #toast { top: calc(12px + env(safe-area-inset-top, 0px)); }
 /* dans l'appli : l'en-tête (←, Ma salle, Bêta, Donner mon avis) est celui de l'appli ; pas de vue visiteur pour l'instant */
 body.appli .titre, body.appli .mode { display: none; }
 </style>
-<script src="traduction.js?v=1"></script>
+<script src="traduction.js?v=3"></script>
 </head>
 <body class="appli">
 

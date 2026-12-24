@@ -91,18 +91,19 @@
     const im = Array.isArray(l) && l[0]; if (!im || !im.id) return;
     const vus = load('arrHits', []); if (vus.includes(im.id)) return;
     save('arrHits', vus.concat(im.id).slice(-30));
-    const xs = collection.filter(it => it.imp === im.id).map(it => BYKEY.get(it.key)).filter(Boolean);
-    const top = [...new Map(xs.map(c => [c.key, c])).values()].filter(c => prix(c) > 0).sort((a, b) => prix(b) - prix(a)).slice(0, 3);
-    if (top.length < 3 || prix(top[0]) < 20) return;
-    ouvrirHits(top);
+    // La valeur de chaque exemplaire (langue, état, prix d'une carte gradée), comme à l'écran d'import et dans Ma collection (24/12/2026)
+    const vals = new Map(); for (const it of collection) if (it.imp === im.id) { const c = BYKEY.get(it.key), o = c && ownValue(it, c), u = o ? o.u : 0; if (u > 0 && u > (vals.get(c) || 0)) vals.set(c, u); }
+    const top = [...vals].sort((a, b) => b[1] - a[1]).slice(0, 3);
+    if (top.length < 3 || top[0][1] < 20) return;
+    ouvrirHits(top.map(x => x[0]), vals);
   }
-  function ouvrirHits(top) {
+  function ouvrirHits(top, vals) {
     const d = document.createElement('div'); d.className = 'arr-hits'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
     const ordre = [top[1], top[0], top[2]];
     d.innerHTML = `<div class="in-fond" aria-hidden="true"></div><div class="arr-hits-in">
       <div class="arr-fan">${ordre.map((c, k) => `<span class="arr-f arr-f${k}">${cimg(c)}</span>`).join('')}</div>
       <h2 class="in-h">${esc(T('Tes plus belles cartes'))}</h2>
-      <div class="in-liste">${top.map(c => `<a class="in-li arr-li" href="#/scanner?carte=${encodeURIComponent(c.key)}" data-arr-hit="1"><div class="grow"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}</span></div><span class="arr-px">${eurC(prix(c))}</span></a>`).join('')}</div>
+      <div class="in-liste">${top.map(c => `<a class="in-li arr-li" href="#/scanner?carte=${encodeURIComponent(c.key)}" data-arr-hit="1"><div class="grow"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}</span></div><span class="arr-px">${moneyR(vals.get(c), userCur())}</span></a>`).join('')}</div>
       <div class="in-bas"><a class="btn primary in-btn" href="#/scanner?carte=${encodeURIComponent(top[0].key)}" data-arr-hit="1">${esc(T('Mesurer leur centrage'))}</a><button type="button" class="in-plus-tard" data-arr-hit="0">${esc(T('Plus tard'))}</button></div></div>`;
     document.body.appendChild(d); document.documentElement.classList.add('arr-bloque');
     requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('arr-on')));
@@ -134,6 +135,12 @@
   }
   // logo absent : on montre la carte phare (pas d'onerror écrit dans la page : refusé par la politique de sécurité du site)
   document.addEventListener('error', e => { const im = e.target; if (!im || !im.classList || !im.classList.contains('fa-logo')) return; const k = im.parentNode.querySelector('.fa-k'); if (k) k.hidden = false; im.remove(); }, true);
+  // « Ajoute un set d'un coup » : même secours, la petite carte phare à la place du logo introuvable (24/12/2026, image cassée)
+  function sansLogo(im) {
+    const a = im.closest('.arr-s'), m = a && /#\/set\/(\d+)/.exec(a.getAttribute('href') || ''), c = m ? phare(+m[1]) : null;
+    if (!c) return im.remove();
+    const k = document.createElement('span'); k.className = 'arr-phare'; k.innerHTML = cimg(c); im.replaceWith(k);
+  }
   function avancee(i, master) {
     const hors = (window.CallItCollection && window.CallItCollection.horsSet) || (() => false);
     const all = CARDS.filter(c => c.s === i && !c.x && !hors(c)), have = new Set(), haveM = new Set();
@@ -251,5 +258,5 @@
     return `<div class="pad small fa-ligne">${esc(T('Tu collectionnes comment ?'))} <button type="button" class="linkbtn" data-fa="repondre">${esc(T('Répondre'))}</button></div>`;
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fa="repondre"]'); if (b && !b.closest('dialog')) { e.preventDefault(); fenetre(false); } });
-  window.CallItArrivee = { vide, rappel, etapeIntro, boutonsIntro, blocSets, aime, resume, ligneFacon };
+  window.CallItArrivee = { vide, sansLogo, rappel, etapeIntro, boutonsIntro, blocSets, aime, resume, ligneFacon };
 })();

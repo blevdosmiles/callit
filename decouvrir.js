@@ -20,9 +20,12 @@
   const pris = {};
   function lire(nom, url) {
     if (pris[nom]) return; pris[nom] = 1;
-    fetch(url, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { data[nom] = j || {}; redessiner(); });
+    fetch(url, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { data[nom] = j || {}; bientot(); });
   }
   let redessiner = () => {};
+  // Fichiers et recherches eBay arrivent presque ensemble : un seul dessin pour tous (24/12/2026, le fil se redessinait 23 fois à la première ouverture)
+  let prevu = 0;
+  const bientot = () => { if (!prevu) prevu = setTimeout(() => { prevu = 0; redessiner(); }, 60); };
   let pages = 1, ioEncore = null;
   // Le repère en bas du fil : visible → une page de plus (le fil se redessine en gardant la position)
   const suivre = () => { const el = document.querySelector('.dc-encore'); if (!el || !('IntersectionObserver' in window)) return;
@@ -57,7 +60,7 @@
         EBAY_ANN.set(k, d);
       }
       ebayEtat.fait++;
-      redessiner();
+      bientot();
     }
     ebayEtat.charge = false;
     redessiner();
@@ -151,7 +154,7 @@
   function lireMembres() {
     if (membresPris || typeof SUPA === 'undefined') return; membresPris = true;
     fetch(SUPA.url + '/rest/v1/rpc/ep_photos', { method: 'POST', headers: { apikey: SUPA.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ j: GAME }) })
-      .then(r => r.ok ? r.json() : []).catch(() => []).then(l => { membres = {}; for (const x of (Array.isArray(l) ? l : [])) (membres[x.erreur] = membres[x.erreur] || []).push(x); if (Array.isArray(l) && l.length) redessiner(); });
+      .then(r => r.ok ? r.json() : []).catch(() => []).then(l => { membres = {}; for (const x of (Array.isArray(l) ? l : [])) (membres[x.erreur] = membres[x.erreur] || []).push(x); if (Array.isArray(l) && l.length) bientot(); });
   }
   function vraiesPhotos(ie) {
     const P = data.photos; if (!P) lire('photos', 'data/erreurs-photos.json'); lireMembres();
@@ -198,7 +201,7 @@
   function camCartes(C) {
     if (camInv && camInv.src === C) return camInv.l;
     const m = new Map();
-    for (const [dex, ks] of Object.entries(C.d || {})) for (const k of ks) { if (typeof camEvident === 'function' && camEvident(BYKEY.get(k), dex)) continue; if (!camPos(k, dex)) continue; if (!m.has(k)) m.set(k, []); const l = m.get(k); if (!l.some(x => x.dex === dex)) l.push({ dex, note: (C.notes || {})[k + '|' + dex] || '' }); }
+    for (const [dex, ks] of Object.entries(C.d || {})) for (const k of ks) { if (!camPos(k, dex) || (typeof camEvident === 'function' && camEvident(BYKEY.get(k), dex))) continue; if (!m.has(k)) m.set(k, []); const l = m.get(k); if (!l.some(x => x.dex === dex)) l.push({ dex, note: (C.notes || {})[k + '|' + dex] || '' }); }
     const l = [...m].map(([k, cs]) => [BYKEY.get(k), cs]).filter(([c]) => ok(c));
     camInv = { src: C, l }; return l;
   }
@@ -328,7 +331,7 @@
   // Cartes qui se suivent (ensembles.js, 15/12/2026) : un groupe officiel posé comme sur une page de classeur
   function ficheEnsemble(k = 0) {
     const E = window.CallItEnsembles; if (!E) return '';
-    const f = E.fiche(k, () => redessiner()); if (!f) return '';
+    const f = E.fiche(k, bientot); if (!f) return '';
     const { c, mur, n, a, g, sets } = f;
     const p = a ? F('Tu en as {0} sur {1}.', a, n) : tr((g.t === 'h' ? ['Posées dans cet ordre, elles racontent une histoire.', 'Dans l’ordre, chaque carte raconte la suite.']
       : ['Posées dans cet ordre, leurs dessins se raccordent.', 'Côte à côte, leurs dessins n’en font qu’un.'])[(hache(c.key) >>> 5) % 2]);

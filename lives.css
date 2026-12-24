@@ -15,7 +15,7 @@
 .lv-date .lv-h { text-transform: none; color: var(--ink); font-weight: 600; margin-top: 3px; font-size: 12px; }
 .lv-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .lv-t { font-weight: 700; line-height: 1.25; }
-.lv-mini { display: flex; gap: 5px; margin-top: 5px; align-items: center; }
+span.lv-mini { display: flex; gap: 5px; margin-top: 5px; align-items: center; }
 .lv-mv { width: 30px; flex: none; }
 .lv-mv .cimg { border-radius: 3px; }
 .lv-mv .cimg.fb .fallback, .lv-grille .cimg.fb .fallback, .lv-mv .badge, .lv-grille .badge { display: none; }
