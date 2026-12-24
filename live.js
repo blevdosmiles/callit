@@ -1825,15 +1825,16 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
      faisait compter : sur un holo couvert de rayures, 2 ou 3 au hasard, donc une note qui bougeait. Ici, 6 morceaux agrandis et
      trois réponses possibles par morceau. Mesuré avec ce texte sur 8 photos lues 3 fois : 47 morceaux sur 48 identiques, Tortank
      « partout » 3 fois sur 3, aucune rayure sur le Munch. Ne pas retoucher le texte sans remesurer. */
-  const SURF_SCHEMA = obj({ morceaux: { type: 'array', items: obj({ n: { type: 'number' }, vu: { type: 'string' }, rayures: { type: 'string', enum: ['aucune', 'isolees', 'partout'] }, pli: { type: 'boolean' } }) } });
+  const SURF_SCHEMA = obj({ morceaux: { type: 'array', items: obj({ n: { type: 'number' }, vu: { type: 'string' }, rayures: { type: 'string', enum: ['aucune', 'isolees', 'partout'] }, pli: { type: 'boolean' }, traits: { type: 'array', items: obj({ x1: { type: 'number' }, y1: { type: 'number' }, x2: { type: 'number' }, y2: { type: 'number' } }) } }) } });
   const SURF_PROMPT = side => `Voici le ${side === 'verso' ? 'verso' : 'recto'} d'une carte à collectionner, découpé en 6 morceaux agrandis qui se recouvrent un peu : 1 haut gauche, 2 haut droite, 3 milieu gauche, 4 milieu droite, 5 bas gauche, 6 bas droite. Cherche seulement les rayures de la surface.
 Une rayure est un trait fin, clair ou brillant, qui passe par-dessus le dessin sans en suivre les lignes. Ne sont pas des rayures : les traits du dessin ou de l'illustration, le motif régulier de l'holo, les étoiles et points brillants imprimés, le grain de la photo, un reflet large, l'usure blanche du bord.
 Pour chaque morceau, regarde-le en entier, surtout les zones sombres et l'holo, puis donne :
 - "vu" : ce que tu vois sur la surface, en 12 mots au plus ;
 - "rayures" : "aucune", "isolees" (1 à 3 traits que l'on peut montrer un par un) ou "partout" (beaucoup de fines rayures qui se croisent ou couvrent une zone, trop nombreuses pour être comptées) ;
-- "pli" : true si une ligne de pliure traverse le morceau, sinon false.
+- "pli" : true si une ligne de pliure traverse le morceau, sinon false ;
+- "traits" : les rayures à montrer du doigt, les plus visibles d'abord, 3 au plus ; [] s'il n'y en a pas. Pour chacune, ses deux bouts en pixels dans l'image du morceau (760 de large, bandeau du haut compris) : {"x1":0,"y1":0,"x2":0,"y2":0}.
 Réponds uniquement avec un objet JSON, sans texte autour :
-{"morceaux":[{"n":1,"vu":"","rayures":"aucune","pli":false}]}`;
+{"morceaux":[{"n":1,"vu":"","rayures":"aucune","pli":false,"traits":[]}]}`;
   const SURF_L = 0.54, SURF_H = 0.37; // un morceau, en part de la carte
   async function surfaceLire(im, L, side) {
     const W = im.naturalWidth, H = im.naturalHeight, x = L[0] / 100 * W, y = L[4] / 100 * H, w = (L[3] - L[0]) / 100 * W, h = (L[7] - L[4]) / 100 * H, tw = w * SURF_L, th = h * SURF_H;
@@ -1842,7 +1843,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
       g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000'; g.font = 'bold 30px sans-serif'; g.fillText('MORCEAU ' + (i + 1), 8, 33); g.imageSmoothingQuality = 'high';
       g.drawImage(im, x + (i % 2) * (w - tw), y + (i >> 1) * (h - th) / 2, tw, th, 0, 44, 760, c.height - 44); return c.toDataURL('image/jpeg', 0.9);
     });
-    const j = await askClaude(iaAuth(), SURF_PROMPT(side), 800, ims[0], ims.slice(1).map(jpegBlock), SURF_SCHEMA);
+    const j = await askClaude(iaAuth(), SURF_PROMPT(side), 1200, ims[0], ims.slice(1).map(jpegBlock), SURF_SCHEMA);
     const m = [1, 2, 3, 4, 5, 6].map(n => (Array.isArray(j.morceaux) ? j.morceaux : []).find(t => t && +t.n === n));
     return m.every(t => t && ['aucune', 'isolees', 'partout'].includes(t.rayures)) ? m : null;
   }
@@ -2271,7 +2272,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     // La carte est-elle mal détourée ou coupée ? Comparaison avec l'image officielle, sur l'appareil, sans lecture payante (annonce-etat.js)
     async coupee(url, L, ref) { try { const tc = ref && await traitsChercher(await loadImg(url), L, chargeOff(ref).catch(() => null)); return !!(tc && CallItTraits.coupee && CallItTraits.coupee(tc.recalage)); } catch (e) { return false; } },
     plafond: psaCap,
-    zones: { versJ: zonesVersJ, planches: zonesPlanches, comptes: zonesComptes, unir: zonesUnir, imprimes: bordsImprimes, sansImprime: zonesSansImprime, surface: surfacePoser }, // lecture par zones (essais : outils/essai_zones.mjs)
+    zones: { versJ: zonesVersJ, planches: zonesPlanches, comptes: zonesComptes, unir: zonesUnir, imprimes: bordsImprimes, sansImprime: zonesSansImprime, surface: surfacePoser, surfaceLire }, // lecture par zones (essais : outils/essai_zones.mjs)
     fusion, // plusieurs lectures d'une face réunies (essais : outils/essai_fusion.mjs)
     // Crédits (credits.js) : les analyses passent-elles par le relais de CallIt! (crédits comptés) ? Quel mode sera payé ?
     relais: () => !iaKey() && relayOn(),
