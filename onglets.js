@@ -58,9 +58,26 @@
     suit([bloc], dy); if (bloc !== row) monte(suivants(row).slice(0, 10));
     monte(suivants(bloc).slice(0, 10), dy);
   }
+  // Un autre jeu est touché : les cartes à l'écran se tournent tout de suite, l'une après l'autre, face cachée. Elles montrent les nouvelles
+  // quand elles sont prêtes (retourne). Si ça dure, elles ondulent un peu : on voit que ça travaille, sans rond qui tourne.
+  const DOS = 'img/dos-callit.webp', dosPret = new Image(); dosPret.src = DOS;
+  function tourne() {
+    if (calme()) return Promise.resolve();
+    const fins = []; let k = 0;
+    for (const c of vues()) {
+      if (c.querySelector('.og-tourne')) continue;
+      const dos = new Image(); dos.decoding = 'sync'; dos.alt = ''; dos.className = 'og-dos og-tourne'; dos.src = DOS; c.appendChild(dos);
+      const o = { duration: 260, delay: 12 * k, easing: 'linear', fill: 'backwards' };
+      dos.animate([{ opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: 1, offset: .5 }, { opacity: 1 }], o);
+      const a = c.animate([{ transform: 'perspective(700px) rotateY(0)', easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: 'perspective(700px) rotateY(90deg)', offset: .5 }, { transform: 'perspective(700px) rotateY(-90deg)', offset: .5, easing: 'cubic-bezier(.1,.4,.3,1)' }, { transform: 'perspective(700px) rotateY(0)' }], o);
+      c.animate([{ transform: 'perspective(700px) rotateY(0)', easing: 'ease-in-out' }, { transform: 'perspective(700px) rotateY(14deg)', offset: .25, easing: 'ease-in-out' }, { transform: 'perspective(700px) rotateY(0)', offset: .5 }, { transform: 'perspective(700px) rotateY(0)' }], { duration: 1500, delay: 900 + 60 * k++, iterations: Infinity });
+      fins.push(a.finished.catch(() => {}));
+    }
+    return Promise.all(fins);
+  }
   function photo() {
     const m = new Map();
-    for (const c of vues()) { const im = c.querySelector('img'), g = genre(c); if (!m.has(g)) m.set(g, []); m.get(g).push(im && im.complete && im.naturalWidth ? im.currentSrc || im.src : ''); }
+    for (const c of vues()) { const im = c.querySelector('.og-tourne') || c.querySelector('img'), g = genre(c); if (!m.has(g)) m.set(g, []); m.get(g).push(im && im.complete && im.naturalWidth ? im.currentSrc || im.src : ''); }
     const f = repere(); return { m, y: f ? f.getBoundingClientRect().top : null };
   }
   const charge = im => im.complete && im.naturalWidth ? Promise.resolve() : new Promise(ok => { im.addEventListener('load', ok, { once: true }); setTimeout(ok, 900); });
@@ -74,11 +91,11 @@
     // La ligne « Cartes / Scellés » n'existe que pour Pokémon : ce qui suit rejoint sa place d'un mouvement, au lieu de sauter
     const f = jeu && repere();
     if (f && avant.y != null) suit([f, ...suivants(f)], ecart(avant.y, f.getBoundingClientRect().top));
-    if (jeu) monte([...document.querySelectorAll('#app .ex-n, #app .seal-coll .mid')].filter(el => el.getBoundingClientRect().top < innerHeight).slice(0, 20));
+    if (jeu) monte([...document.querySelectorAll('#app .ex-n, #app .mq-n, #app .mq-pc, #app .seal-coll .mid')].filter(el => el.getBoundingClientRect().top < innerHeight).slice(0, 20));
     const rang = new Map(); let k = 0; setTimeout(() => { if (vols) { vols = 1; pose(); } }, 2200); // jamais bloqué par une image ou un écran parti
     for (const c of vues()) {
       const g = genre(c), i = rang.get(g) || 0; rang.set(g, i + 1);
-      const im = c.querySelector('img'), old = (avant.m.get(g) || [])[i];
+      const im = c.querySelector('img'), old = (avant.m.get(g) || [])[i] || (jeu ? DOS : ''); // plus de cartes qu'avant : elles sortent aussi du dos
       if (!im || !old || old === im.src) continue;
       const dos = new Image(); dos.decoding = 'sync'; dos.alt = ''; dos.className = 'og-dos'; dos.src = old; c.appendChild(dos);
       const delai = 22 * k++; vols++;
@@ -97,7 +114,7 @@
     const r = [...document.querySelectorAll(ROW)].find(x => cle(x) === p.k), v = r && items(r)[p.i];
     if (v && actif(v)) glisse(r, p.de, v, p.ancienL, p.i, p.k, p.a.currentTime);
   }
-  window.CallItOnglets = { photo, retourne, reprise, apres };
+  window.CallItOnglets = { photo, tourne, retourne, reprise, apres };
   document.addEventListener('click', e => {
     if (calme()) return;
     const it = e.target.closest && e.target.closest('a, button'); if (!it || it.dataset.ogRelance) return;

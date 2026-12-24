@@ -66,9 +66,6 @@ body.dw-lock { overflow: hidden; }
   .gamechips .chip, .gamechips .chip:nth-child(4):nth-last-child(2) { grid-column: auto; padding: 0 2px; }
 }
 @media (min-width: 700px) { .gamechips.chips { grid-template-columns: repeat(5, minmax(0, 150px)); gap: 8px; } }
-/* Jeu en cours de chargement : un petit cercle qui tourne à côté de son nom, dans la marge du bouton (sa largeur ne change pas) */
-.gamechips .chip.busy::after { content: ''; position: absolute; inset: calc(50% - 5px) 3px auto auto; width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: gc-spin .7s linear infinite; }
-@keyframes gc-spin { to { transform: rotate(360deg); } }
 /* Forme de l'accueil pendant le chargement des cartes : blocs gris qui scintillent doucement */
 .sk { background: var(--chip); border-radius: 16px; position: relative; overflow: hidden; }
 .sk::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent); animation: sk-glow 1.3s ease-in-out infinite; }
