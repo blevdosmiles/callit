@@ -59,6 +59,7 @@
 .scn-case { display: flex; align-items: center; gap: 10px; padding: 2px; font-size: var(--t-m); cursor: pointer; }
 .scn-case input { width: 22px; height: 22px; accent-color: var(--gain); margin: 0; }
 .scn-album { text-align: center; color: var(--muted); padding: 4px 0 8px; }
+html:not([data-jeu="pkm"]) .scn-album { display: none; } /* l'album ne se scanne qu'en Pokémon : ailleurs, le lien ramenait à l'accueil (24/12/2026) */
 .scn-album a { color: var(--ink); font-weight: 600; }
 .scn-carte .mc-row > .mc-art { width: 64px; }
 .scn-face.scn-over { outline: 2px dashed var(--gain); outline-offset: 2px; }

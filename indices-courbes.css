@@ -71,6 +71,14 @@
   .ix-head .px { width: 110px; flex: none; text-align: right; }
 }
 
+/* Tablette (24/12/2026) : les colonnes fixes ne laissaient plus de place au nom de la carte */
+@media (min-width: 760px) and (max-width: 979px) {
+  .ix-panel { grid-template-columns: minmax(0, 1fr) 200px minmax(0, 1.2fr); gap: 16px; }
+  .ix-part, .ix-head .ix-part { display: none; }
+  .ix-spark { width: 150px; margin-right: 12px; }
+  .ix-list .px, .ix-head .px { width: 92px; }
+}
+
 /* Tracé animé des courbes (12/12/2026) : une fois, de gauche à droite, après un geste */
 @keyframes ixTrace { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% -2% -10% 0); } }
 @keyframes ixPop { from { opacity: 0; } to { opacity: 1; } }

@@ -878,6 +878,8 @@ REEDITIONS = {
 # autorisée n'a, on peut prendre l'image ailleurs). Une image par carte, vérifiée : même nom, même numéro.
 # L'appli les lit par callitcards.com/api/image (le site refuse l'affichage direct depuis un autre site).
 IMAGES_MANUELLES = {
+    # Zarbi « ? » : l'image existe chez pokemontcg.io, mais sous un nom que le rapprochement par numéro ne trouve pas (24/12/2026)
+    ('en', 'exu', '%3F'): 'https://images.pokemontcg.io/ex10/question.png',
     ('xya', '54a'): 'https://archives.bulbagarden.net/media/upload/0/04/ZygardeEXFatesCollide54a.jpg',
     ('xya', '28a'): 'https://archives.bulbagarden.net/media/upload/2/2b/JolteonEXGenerations28a.jpg',
     ('xya', '24a'): 'https://archives.bulbagarden.net/media/upload/4/4f/MManectricEXPhantomForces24a.jpg',

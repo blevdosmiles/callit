@@ -1214,7 +1214,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     // #/salles/moi (04/12/2026) : « Mon profil » du menu et des Réglages ; connecté, on passe à son profil
     if (a === 'moi' && me) { location.replace('#/salles/u/' + me.id); return; }
     const html = a === 'p' ? ecranPost(b) : a === 'u' ? ecranProfil(b) : a === 'moi' ? ecranMoi() : a === 'moderation' ? ecranModeration() : a === 'messages' ? ecranMessages() : a === 'm' ? ecranConv(b) : a === 'g' ? ecranGroupe(b) : ecranFil();
-    poser(app, html, (a || '') + '/' + (b || ''));
+    poser(app, /class="tabs"/.test(html) ? html : html + barreOrdi(), (a || '') + '/' + (b || ''));
     if (typeof i18nApply === 'function') i18nApply(app);
     scrollTo(0, y); lireAvatars(); nebuleuses(); scenes(); ajusterNoms();
     if (a !== 'p' && a !== 'u' && a !== 'messages' && a !== 'm' && a !== 'g') observer();
@@ -1436,7 +1436,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   // Une carte de mes préférés (Pokémon/personnage, illustrateur ou set de ma collection et de mes envies) : pour Découvrir
   const aime = c => { if (!c) return false; const pr = prefs(), su = sujet(c), i = ill(c); return !!((su && pr.P.has(su)) || (i && pr.I.has(i)) || (c.set && pr.S.has(c.set.id))); };
   // « Mes classeurs » (classeurs.js, 12/12/2026) : publier un classeur, photos = images faites par l'appli (couverture, pages)
-  async function publierClasseur(photos, nom) { if (await pret({ k: 'publier' })) feuillePublier({ kind: 'classeur', jeu: S.game, nom: String(nom || '').slice(0, 80) }, photos.slice(0, MAXPH).map(b => ({ b }))); }
+  async function publierClasseur(photos, nom) { if (await pret({ k: 'publier' })) feuillePublier({ kind: 'classeur', jeu: GAME, nom: String(nom || '').slice(0, 80) }, photos.slice(0, MAXPH).map(b => ({ b }))); }
   window.CallItSocial = Object.assign(window.CallItSocial || {}, { photoErreur, aime, publierClasseur, avOk: AV_OK, avStyle }); // avOk/avStyle : photo de profil ailleurs (lives.js)
   async function envoyerPhoto(blob) {
     const c = await client(), nom = `${me.id}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.jpg`;
@@ -1470,7 +1470,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (!(await pret())) return;
     const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null;
     const N = typeof ctrNote === 'function' ? ctrNote() : null;
-    const info = { kind: 'analyse', jeu: S.game, cle: CTR.key || '', nom: c ? cardName(c) : sc ? sc.name || '' : '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '', note: N && N.hi ? N.hi : null, ctr: !!N && !N.rows.some(r => r[0] !== 'ctr' && r[2] != null) };
+    const info = { kind: 'analyse', jeu: GAME, cle: CTR.key || '', nom: c ? cardName(c) : sc ? sc.name || '' : '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '', note: N && N.hi ? N.hi : null, ctr: !!N && !N.rows.some(r => r[0] !== 'ctr' && r[2] != null) };
     const [r, v] = await Promise.all([faceAnalyse('recto'), faceAnalyse('verso')]);
     if (!r && !v) { toast(tr('Valide d’abord les contours de ta carte.')); return; }
     info.lienP = lienAnalyse();
@@ -1494,7 +1494,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     d.addEventListener('click', e => { if (e.target.closest('a')) d.close(); });
     d.addEventListener('close', () => {
       const k = d.returnValue; d.remove(); if (k !== 'carte' && k !== 'classeur') return;
-      feuillePublier({ kind: k, jeu: S.game, groupe: g ? g.id : null }, []);
+      feuillePublier({ kind: k, jeu: GAME, groupe: g ? g.id : null }, []);
     });
     d.showModal();
   }
@@ -1947,7 +1947,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (k === 'vend') { if (me && await pret()) feuilleVend(); return; }
     if (k === 'allervoter' || k === 'allersuivre') { V.onglet = k === 'allervoter' && !FIL_SEUL ? 'grader' : 'pour'; saveV(); chargerFil(false); scrollTo(0, 0); return; }
     if (k === 'sallepub') { location.hash = '#/salle?publier=1'; return; }
-    if (k === 'pubcarte') { const c = BYKEY.get(b.dataset.k); if (await pret({ k: 'publier' })) feuillePublier({ kind: 'carte', jeu: S.game, nom: c ? cardName(c) : '' }, []); return; }
+    if (k === 'pubcarte') { const c = BYKEY.get(b.dataset.k); if (await pret({ k: 'publier' })) feuillePublier({ kind: 'carte', jeu: GAME, nom: c ? cardName(c) : '' }, []); return; }
     if (k === 'monpseudo' && V.onglet === 'moi' && !parts()[1]) { if (me && await pret()) dessiner(); else if (!me) pret({ k: 'publier' }); return; }
     if (k === 'monpseudo') { if (me && await pret()) chargerProfil(me.id); return; }
     if (k === 'recharger') { fil.cle = ''; chargerFil(false); return; }

@@ -72,6 +72,9 @@ body[data-theme="dark"] .mc-page, :root[data-theme="dark"] .mc-page { background
 .mc-conf { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--t-s); }
 .mc-conf span { flex: 1 1 200px; }
 .mc-rouge { color: var(--loss); }
+/* Bouton long en italien et en allemand (24/12/2026) : le texte à gauche passe sur deux lignes, la barre reste dans l'écran */
+.mc-pied > span { min-width: 0; }
+.mc-pied > .btn { flex: 0 1 auto; white-space: normal; }
 .mc-pied { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg, #fff); border-top: 1px solid var(--line); }
 #app[data-r="classeurs"] .mc-pied ~ .tabs { display: none; }
 @media (min-width: 860px) {
@@ -152,7 +155,10 @@ button.mc-poche { border: 0; padding: 0; font: inherit; cursor: pointer; width: 
 .mc-bas { display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap; padding-top: 12px; }
 .mc-lien { border: 0; background: none; color: var(--text2, var(--muted)); font: inherit; font-size: var(--t-s); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px 2px; }
 .mc-src { margin: 4px 0 8px; display: flex; }
+.mc-q { flex: none; } /* dans une colonne, le champ s'écrasait à 26 px de haut (24/12/2026) */
 .mc-src button { flex: 1; }
+/* Italien, espagnol, allemand (24/12/2026) : les quatre choix dépassaient de l'écran, on touchait « Toutes » hors du cadre */
+@media (max-width: 480px) { .mc-src button { flex: 1 1 auto; min-width: 0; padding: 0 6px; font-size: var(--t-s); line-height: 1.15; } }
 .mc-ch-w { position: relative; }
 .mc-ch-w + .mc-ch-w, .mc-ch-w + .mc-choix, .mc-choix + .mc-ch-w { border-top: 1px solid var(--line); }
 .mc-ch-w .mc-choix { padding-right: 118px; }

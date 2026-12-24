@@ -181,8 +181,8 @@
     // Display de 18 boosters ou caisse de 24 sans photo : celle du display de 36 du même set (même visuel), choix de Jérémie du 6/12
     if (!v && P && typeDe(x) === 'display') { const nm = x.name.replace(/\s*\(\d+ Boosters?\)$/i, '').replace(/24 Sleeved Booster Case$/i, 'Booster Box'); const y = SEALED.items.find(z => z.name === nm && !z.asia); v = y && P[y.id]; }
     if (!Array.isArray(v) || !/^\d+[dt]?$/.test(String(v[0]))) return '';
-    const ra = +v[1] || 1, W = 50, H = 58, w = Math.min(W, H * ra), h = w / ra, u = surSite('salle3d/boites/' + v[0] + '.webp');
-    return v[3] === 'b' ? `<span class="ev-ph" style="width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;background-image:url('${u}')"></span>`
+    const ra = boiteRatio(v), W = 50, H = 58, w = Math.min(W, H * ra), h = w / ra, u = surSite('salle3d/boites/' + v[0] + '.webp');
+    return boiteFace(v) ? `<span class="ev-ph" style="width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;background-image:url('${u}')"></span>`
       : `<img class="ev-ph" src="${u}" alt="" loading="lazy" style="width:${w.toFixed(1)}px;height:${h.toFixed(1)}px">`;
   }
   function ligne({ x, k }, court) {
@@ -284,7 +284,7 @@
     const P = photos(), v = P && P[x.id];
     if (!Array.isArray(v) || !/^\d+[dt]?$/.test(String(v[0]))) return '';
     const ra = +v[1] || 1, src = surSite('salle3d/boites/' + v[0] + '.webp');
-    return v[3] === 'b' ? `<span class="so-face" style="--ra:${ra.toFixed(3)};${H ? `--h:${H}px;` : ''}background-image:url('${src}')"></span>` : `<img src="${src}" alt="" loading="lazy"${H ? ` style="--h:${H}px"` : ''}>`;
+    return boiteFace(v) ? `<span class="so-face" style="--ra:${ra.toFixed(3)};${H ? `--h:${H}px;` : ''}background-image:url('${src}')"></span>` : `<img src="${src}" alt="" loading="lazy"${H ? ` style="--h:${H}px"` : ''}>`;
   }
   // Vers le classement « Ce qu'on tire en moyenne » : une ligne à toucher, avec trois produits en photo (le premier ETB, display et bundle)
   function ligneMoyenne() {
@@ -301,7 +301,7 @@
     // d'en tirer au moins une dans ce produit (taux par booster, sur tous ses boosters). Le gain moyen reste sur
     // « Ce qu'on tire en moyenne » et sur la fiche du produit.
     const chance = k => { const tops = (k && k.e.topTaux) || []; return tops.length ? { tops, ch: 1 - Math.pow(1 - Math.min(1, tops.reduce((s, t) => s + t.chance, 0)), k.b.n) } : null; };
-    const chiffres = c => `<span class="so-ch">${c.tops.map(t => { const l = imgOrder(t.c, prefLang(t.c))[0]; return l ? `<img src="${esc(imgSrc(t.c, l, 'low'))}" alt="${esc(cardName(t.c))}" title="${esc(cardName(t.c))}" loading="lazy">` : ''; }).join('')}</span><span class="so-pb so-pe">${F(c.tops.length > 1 ? '{0} de tirer l’une d’elles' : '{0} de la tirer', `<b class="num">${pct(c.ch * 100)}</b>`)}</span>`;
+    const chiffres = c => `<span class="so-ch">${c.tops.map(t => imgNue(t.c, ` alt="${esc(cardName(t.c))}" title="${esc(cardName(t.c))}"`)).join('')}</span><span class="so-pb so-pe">${F(c.tops.length > 1 ? '{0} de tirer l’une d’elles' : '{0} de la tirer', `<b class="num">${pct(c.ch * 100)}</b>`)}</span>`;
     const item = ({ nm, n, ph }) => { const c = ph.x && taux() ? chance(calcul(ph.x)) : null;
       const dedans = `<span class="so-ph">${ph.h}</span><span class="so-pn">${esc(tr(nm))}</span>${sous(n) ? `<span class="so-pb">${sous(n)}</span>` : ''}${c ? chiffres(c) : ''}`;
       return ph.x ? `<a class="so-prod${c ? ' st' : ''}" href="#/scelle/${ph.x.id}">${dedans}</a>` : `<span class="so-prod">${dedans}</span>`; };
