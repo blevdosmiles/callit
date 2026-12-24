@@ -7408,19 +7408,22 @@ function drawHist() {
   const dTxt = !sens ? tr('stable') : `${dv > 0 ? '+' : '−'}${ecart} (${dp > 0 ? '+' : dp < 0 ? '−' : ''}${Math.abs(dp)} %)`;
   const debut = jr[0][0].toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' });
   let fx;
+  const pied = document.getElementById('hist-notes'); // fiche carte : les explications sont rangées dans « Détail de la cote »
   // Changement de période : la courbe d'avant se transforme en la nouvelle, couleur comprise (mêmes transitions que les Indices)
   const prev = box.querySelector('.lc-axe'), chg = !!(prev && HPTS.per && HPTS.per !== per);
   if (chg) HPTS.morph = { ys: prev.dataset.ys.split(' ').map(Number), col: prev.dataset.col, t0: performance.now() };
   // L'écran peut se redessiner pendant la transformation : elle reprend là où elle en était
   const avant = HPTS.morph && performance.now() - HPTS.morph.t0 < 650 ? HPTS.morph : null, morph = !!avant;
   HPTS.per = per;
+  const notes = `<p class="hist-note">${esc(F(PKM ? 'Cote relevée chaque matin depuis le {0}.' : 'Tendance {1} relevée chaque matin depuis le {0}.', since, src.nom()))} ${esc(tr('Touche la courbe pour voir le prix d’un jour.'))}${PKM && q ? ' ' + esc(tr('Dessous : prix moyens payés sur Cardmarket (toutes langues, tous états) ; en vert, celui qui sert à la cote.')) : ''}${PKM && a30 > 0 && per === 30 ? ' ' + esc(F('Le « % sur 30 jours » du haut compare la cote du jour au prix moyen vendu sur 30 jours ({0}).', eur(a30))) : ''}</p>
+  ${PKM && (fx = coteFixe(q || {})) ? `<div class="small" style="line-height:1.45">${esc(fx)}</div>` : ''}`;
   box.innerHTML = `<div class="hp">${periods.map(([n, l]) => `<button class="chip${per === n ? ' on' : ''}" data-act="hp" data-v="${n}" ${avail.some(a => a[0] === n) ? '' : `disabled title="${tr('Pas encore assez de jours relevés')}"`}>${tr(l)}</button>`).join('')}</div>
   <div class="hh"><b class="num hh-v">${eur(vn)}</b><b class="num hh-d ${sens}">${sens ? (dv > 0 ? '▲ ' : '▼ ') : ''}${esc(dTxt)}</b><span class="sub">${esc(F('depuis le {0}', debut))}</span></div>
   ${lineChart(jr, tr('Historique de la cote'), { axe: true, anim: 'f' + box.dataset.key, morph })}
   ${histCles(pts, BYKEY.get(box.dataset.key))}
   ${rel.length >= 5 ? `<div class="hist-opts"><label class="sw"><input type="checkbox" data-act="hclean" ${histClean ? 'checked' : ''}><i></i>${tr('Masquer les pics')}${histClean && cl.out ? ` <span class="sub">(${cl.out})</span>` : ''}</label></div>` : ''}
-  <p class="hist-note">${esc(F(PKM ? 'Cote relevée chaque matin depuis le {0}.' : 'Tendance {1} relevée chaque matin depuis le {0}.', since, src.nom()))} ${esc(tr('Touche la courbe pour voir le prix d’un jour.'))}${PKM && q ? ' ' + esc(tr('Dessous : prix moyens payés sur Cardmarket (toutes langues, tous états) ; en vert, celui qui sert à la cote.')) : ''}${PKM && a30 > 0 && per === 30 ? ' ' + esc(F('Le « % sur 30 jours » du haut compare la cote du jour au prix moyen vendu sur 30 jours ({0}).', eur(a30))) : ''}</p>
-  ${PKM && (fx = coteFixe(q || {})) ? `<div class="small" style="line-height:1.45">${esc(fx)}</div>` : ''}`;
+${pied ? '' : notes}`;
+  if (pied) pied.innerHTML = notes;
   if (avant) lcTransforme(box.querySelector('.lc-axe'), avant);
 }
 function lcTransforme(lc, de) {
@@ -8276,24 +8279,25 @@ function viewCard(key, params) {
   const ebayDom = ebayDomain();
   const ebay = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(ebayQuery(c, langsSel[0]))}`);
   const w = wished(c.key);
-  const ownedHtml = owned.length ? `<div class="pad" style="margin-top:14px"><div class="panel fc-owned"><div class="between"><b>${tr('Dans ma collection')}</b><span class="sub">${pl(owned.reduce((s, it) => s + (it.qty || 1), 0), 'exemplaire', 'exemplaires')}</span></div>${owned.map(it => `<div class="line"><span class="mid"><b>${esc(tr(LANG[it.lang] ? LANG[it.lang].name : it.lang))} · ${it.grader ? esc(it.grader + ' ' + (it.grade || '')) : esc(tr('Brute')) + ' · ' + esc((CONDS.find(x => x[0] === it.cond) || ['', '—'])[1])}</b><span>${it.qty > 1 ? it.qty + ' × · ' : ''}${F('payée {0}', it.paid != null ? money(it.paid, it.cur) : '—')}${it.date ? ' · ' + esc(it.date) : ''}${it.note ? ' · ' + esc(it.note) : ''}</span>${ctrLigne(it) ? `<span class="small" style="white-space:normal">${esc(F('Centrage'))} : ${esc(ctrLigne(it))}</span>` : ''}</span><button class="btn small" data-act="edit" data-id="${it.id}">${tr('Modifier')}</button></div>`).join('')}<button type="button" class="linkbtn small" data-act="add" data-key="${esc(c.key)}" style="margin-top:8px">${tr('Ajouter un autre exemplaire')}</button></div></div>` : '';
+  const ownedHtml = owned.length ? `<div class="pad" style="margin-top:14px"><div class="panel fc-owned"><div class="between"><b>${tr('Dans ma collection')}</b><span class="sub">${pl(owned.reduce((s, it) => s + (it.qty || 1), 0), 'exemplaire', 'exemplaires')}</span></div>${owned.map(it => `<div class="line"><span class="mid"><b>${esc(tr(LANG[it.lang] ? LANG[it.lang].name : it.lang))} · ${it.grader ? esc(it.grader + ' ' + (it.grade || '')) : esc(tr('Brute')) + ' · ' + esc((CONDS.find(x => x[0] === it.cond) || ['', '—'])[1])}</b><span>${it.qty > 1 ? it.qty + ' × · ' : ''}${F('payée {0}', it.paid != null ? money(it.paid, it.cur) : '—')}${it.date ? ' · ' + esc(it.date) : ''}${it.note ? ' · ' + esc(it.note) : ''}</span>${ctrLigne(it) ? `<span class="small" style="white-space:normal">${esc(F('Centrage'))} : ${esc(ctrLigne(it))}</span>` : ''}</span><button class="btn small" data-act="edit" data-id="${it.id}">${tr('Modifier')}</button></div>`).join('')}<button type="button" class="linkbtn small" data-act="add" data-key="${esc(c.key)}" style="margin-top:8px">${tr('Ajouter un autre exemplaire')}</button><a class="linkbtn small fc-ana" href="#/scanner?carte=${encodeURIComponent(c.key)}">${tr('Analyser')}</a></div></div>` : '';
   const imgLangs = isVintage(c) && c.langs.length > 1 ? `<div class="small fc-imgl">${imgForce && imgForce !== 'en' ? `<a href="#/carte/${encodeURIComponent(c.key)}">${tr('Revenir à l\'image nette (anglaise)')}</a>` : `${tr('Image anglaise, plus nette.')} ${tr('Autres langues :')} ${c.langs.filter(l => l !== 'en').slice(0, 3).map(l => `<a href="#/carte/${encodeURIComponent(c.key)}?img=${l}">${LANG[l].short}</a>`).join(' · ')}`}</div>` : '';
-  const T = [['prix', tr('Prix')], ['infos', tr('Infos')], ['vendre', tr('Vendre')], ['centrage', tr('Analyse')]];
+  const T = [['prix', tr('Prix')], ['infos', tr('Infos')], ['vendre', tr('Vendre')]];
   // Onglet « Objets » seulement quand des objets à l'image du Pokémon existent (liste dans revenus.js)
   const objetsTab = revExtra('objets', c);
   if (objetsTab) T.push(['objets', tr('Objets')]);
   if (!T.some(t => t[0] === ficheTab)) ficheTab = 'prix';
-  const panel = (k, html) => `<div class="fc-panel" role="tabpanel" id="fp-${k}" aria-labelledby="ft-${k}"${ficheTab === k ? '' : ' hidden'}>${html}</div>`;
+  const panel = (k, html) => `<div class="fc-panel fp-${k}" role="tabpanel" id="fp-${k}" aria-labelledby="ft-${k}"${ficheTab === k ? '' : ' hidden'}>${html}</div>`;
   // Offres eBay juste sous la cote et la courbe, avant « Détail de la cote » (demande de Jérémie, 05/12/2026 : elles arrivaient au 3e écran)
   const ebayBloc = `  <div class="pad stack" style="margin-top:16px">
     ${evRare(c) ? '' : `<div class="panel fc-ebay" id="fc-ebay" data-q="${esc(ebayApiQuery(c))}" data-key="${esc(c.key)}" data-v="${PKM && c.set && c.set.date && c.set.date < '2021' ? 1 : 0}" hidden></div><div class="panel fc-grad" id="fc-grad"${c.f & 2 ? ' data-ed1="1"' : ''} hidden></div>`}
     <a class="extlink" href="${esc(ebay.url)}" target="_blank" rel="noopener sponsored"><b>${F('Chercher sur eBay.{0}', esc(ebayDom))}</b><span class="small">${esc(linkTag(ebay))}</span></a>
   </div>`;
-  const prixTab = (c.p && (!PKM || quote(c)) ? upcomingSections(c) + ebayBloc + (PKM ? coteSection(c, true) : priceSection(c, true)) : ebayBloc + priceSection(c)) + cmOffers(c, langsSel) + `
-  <div class="pad stack" style="margin-top:16px">
-    <label class="panel fc-anylang"><span><b>${tr('Toutes les langues me vont')}</b><span class="small">${tr('Cette carte s\'affichera dans toutes les langues')}</span></span><span class="sw"><input type="checkbox" data-act="anylang" data-key="${esc(c.key)}" ${anyLang.has(c.key) ? 'checked' : ''}><i></i></span></label>
-  </div>`;
-  const infosTab = `<div class="pad" style="margin-top:16px"><div class="panel stack fc-facts" style="gap:10px">
+  // Un seul bloc change d'un onglet à l'autre (24/12/2026) : même place, même hauteur ; les offres et les autres cartes restent dessous.
+  const pli = (titre, html) => html ? `<details class="fc-pli"><summary><b>${titre}</b></summary><div class="fc-pli-c">${html}</div></details>` : '';
+  const cote = c.p && (!PKM || quote(c));
+  const prixTab = cote ? `<div class="fc-lignes fc-hist" id="hist" data-cm="${c.cm || ''}" data-key="${esc(c.key)}">${c.cm ? '<div class="small">Chargement de l’historique…</div>' : '<div class="small">Pas d’historique : cette carte n’est pas sur Cardmarket.</div>'}</div>
+    ${pli(tr('Détail de la cote'), (PKM ? coteSection(c, true) : priceSection(c, true)) + '<div id="hist-notes"></div>' + (PKM ? guideLinks([['valeur-carte', 'Combien vaut ta carte ?']]) : ''))}` : priceSection(c);
+  const infosTab = `<div class="fc-lignes fc-facts">
     ${c.set.reg === 'ja' && c.n.ja && c.n.ja !== cardName(c) && !(c.n.en && c.n.ja === c.n.en) ? `<div class="setrow"><span>${tr('Nom japonais')}</span><b>${esc(c.n.ja)}</b></div>` : ''}
     <div class="setrow"><span>${tr('Set')}</span><a href="#/recherche?set=${c.s}"><b>${esc(setName(c.set, nomLang))}</b></a></div>
     <div class="setrow"><span>${tr('Numéro')}</span><b>${esc(numLabel(c))}</b></div>
@@ -8303,17 +8307,20 @@ function viewCard(key, params) {
     ${ill(c) ? `<div class="setrow"><span>${tr('Illustrateur')}</span><span class="row" style="gap:8px"><a href="${artistHref(ill(c))}"><b>${esc(ill(c))}</b></a>${followBtn(ill(c), true)}</span></div>` : ''}
     <div class="setrow" style="border-bottom:0"><span>${tr('Langues')}</span>${PKM ? ficheLangChips(c, nomLang) : langChips(c)}</div>
     ${imgLangs}
-  </div></div>
-  ${aSavoir(c)}
-  ${knownErrors(c)}
-  ${c.x ? '' : `<div class="sect"><h2 class="h2">${tr('Noms selon la langue')}</h2></div><div class="pad"><div class="panel" style="padding-top:4px;padding-bottom:4px">${names || '<div class="sub">—</div>'}</div></div>`}
-  ${PKM ? `<div class="pad" style="margin-top:12px">${guideLinks([['valeur-carte', 'Combien vaut ta carte ?']])}</div>` : ''}
+  </div>
+  ${pli(tr('À savoir'), aSavoir(c) + knownErrors(c))}
+  ${c.x || !names ? '' : pli(tr('Noms selon la langue'), names)}
   ${authGuide(c)}`;
-  const vendreTab = `<div class="pad stack" style="margin-top:16px">
-    <div class="panel stack" style="gap:10px"><b>${tr('Vendre cette carte')}</b><div class="small">${tr('Annonce prête pour eBay, Vinted, Facebook ou les sites d’annonces de ton pays, avec le prix conseillé selon l’état.')}</div><a class="btn vd-entry" href="#/vendre/${encodeURIComponent(c.key)}" style="align-self:flex-start">${tr('Créer une annonce')}</a></div>
+  const q0 = PKM ? quote(c) : null, basV = pf(c, 'low'), sites = window.CallItVendre ? CallItVendre.sites() : [];
+  const vendreTab = `<div class="fc-lignes fc-facts">
+    ${price(c) > 0 ? `<div class="setrow"><span>${tr('Cote')}</span><b class="num">${eurC(price(c))}</b></div>` : ''}
+    ${q0 && q0.src === 'moy' && q0.v >= 1 ? `<div class="setrow"><span>${tr('La plupart des ventes')}</span><b class="num">${F('{0} à {1}', eurR(q0.lo), eurR(q0.hi))}</b></div>` : ''}
+    ${basV > 0 ? `<div class="setrow"><span>${tr('Offre la moins chère')}</span><b class="num">${eur(basV)}</b></div>` : ''}
+    ${sites.map(([k, n]) => `<a class="setrow fc-site vd-entry" href="#/vendre/${encodeURIComponent(c.key)}?sur=${k}"><span>${F('Créer l’annonce {0}', esc(n))}</span><b>›</b></a>`).join('')}
   </div>`;
-  const centrageTab = `<div class="pad stack" style="margin-top:16px">
-    <div class="panel stack" style="gap:10px"><b>${tr('Analyse')}</b><div class="small">${tr('Sa cote, son centrage, son état, et s’il vaut la peine de la faire grader.')}</div><div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn primary" href="#/scanner?carte=${encodeURIComponent(c.key)}">${icon('camera', 18)} ${F('Scanner ma carte')}</a></div></div>
+  const offres = ebayBloc + cmOffers(c, langsSel) + `
+  <div class="pad stack" style="margin-top:16px">
+    <label class="panel fc-anylang"><span><b>${tr('Toutes les langues me vont')}</b><span class="small">${tr('Cette carte s\'affichera dans toutes les langues')}</span></span><span class="sw"><input type="checkbox" data-act="anylang" data-key="${esc(c.key)}" ${anyLang.has(c.key) ? 'checked' : ''}><i></i></span></label>
   </div>`;
   return `<div class="top top-start">${backBtn()}<h1 class="title">${esc(cardName(c))}</h1><button class="iconbtn" data-act="fshare" data-key="${esc(c.key)}" aria-label="${esc(tr('Partager'))}">${icon('share')}</button></div>
   <div class="fiche"><div class="fiche-a pad"><div class="fiche-img">${cimg(c, { big: true, eager: true, lang: wantLang, force: imgForce })}</div>
@@ -8323,7 +8330,8 @@ function viewCard(key, params) {
   ${w ? `<div class="pad small" style="margin-top:6px">${F('Dans « {0} »', esc((wish.folders.find(f => f.id === w.folder) || {}).name || ''))}${w.max != null ? ' · max ' + money(wishMax(w)) : ''} · <a href="#" data-act="wishsheet" data-key="${esc(c.key)}">${tr('Ranger / prix max')}</a></div>` : ''}
   ${ownedHtml}
   <div class="fc-tabs${T.length > 4 ? ' fc-tabs-5' : ''}" role="tablist" aria-label="${esc(tr('Sections de la fiche'))}">${T.map(([k, l]) => `<button role="tab" id="ft-${k}" aria-controls="fp-${k}" aria-selected="${ficheTab === k}" data-act="ftab" data-v="${k}">${l}</button>`).join('')}</div>
-  ${panel('prix', prixTab)}${panel('infos', infosTab)}${panel('vendre', vendreTab)}${panel('centrage', centrageTab)}${objetsTab ? panel('objets', objetsTab) : ''}
+  <div class="pad"><div class="panel fc-bloc${cote ? ' fc-egal' : ''}">${panel('prix', prixTab)}${panel('infos', infosTab)}${panel('vendre', vendreTab)}${objetsTab ? panel('objets', objetsTab) : ''}</div></div>
+  <div class="fc-suite">${offres}</div>
   </div></div>
   ${c.x ? `<div class="pad" style="margin-top:12px"><div class="note">${tr(c.cc ? 'Pas encore de détails pour cette carte.' : 'Pas encore d’image ni de détails pour cette carte.')}</div></div>` : neighbours(c)}
   ${window.CallItEnsembles ? CallItEnsembles.bloc(c) : ''}
@@ -8360,8 +8368,7 @@ function offresBtn(c, bas) { // bas : offre la moins chère de la version montr�
   return `<button type="button" class="fc-offres" data-act="offres"><span>${tr('Voir les offres')}<small class="fc-marques">${ebayMarque()}<span>· Cardmarket</span></small></span><span class="p">${low > 0 ? F('dès {0}', eur(low)) : ''}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>`;
 }
 function allerAuxOffres() {
-  if (ficheTab !== 'prix') { const t = app.querySelector('.fc-tabs [data-v="prix"]'); if (t) t.click(); }
-  const e = document.getElementById('fc-ebay'), cible = e && !e.hidden ? e : app.querySelector('#fp-prix .extlink') || app.querySelector('#fp-prix .cm-offers');
+  const e = document.getElementById('fc-ebay'), cible = e && !e.hidden ? e : app.querySelector('.fc-suite .extlink');
   if (cible) cible.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 }
 function cmQuick(c, lang) {
@@ -9545,23 +9552,40 @@ document.addEventListener('pointerdown', e => {
   im.dataset.pre = '1'; const c = BYKEY.get(im.dataset.key); if (!c) return;
   try { const pre = new Image(); pre.decoding = 'async'; pre.src = imgSrc(c, im.dataset.lang, 'high'); } catch (x) {}
 }, { capture: true, passive: true });
-/* Onglets de la fiche (audit des animations, 13/12/2026) : l'ancien contenu part sur le côté pendant que le nouveau arrive,
-   d'un seul mouvement, dans le sens de l'onglet touché ; rien en transparence. Réglage « moins d'animations » : changement direct. */
+/* Onglets de la fiche (24/12/2026, Jérémie : « rester dans les mêmes blocs », sans à-coup) : le bloc ne bouge pas, ses anciennes
+   lignes s'effacent et les nouvelles montent à leur place, en une vague de haut en bas (jamais de bloc vide) ; la pastille glisse. Réglage « moins d'animations » : changement direct. */
 function ficheTabGlisse(de, vers) {
-  const pans = [...app.querySelectorAll('.fc-panel')], pOld = app.querySelector('#fp-' + de), pNew = app.querySelector('#fp-' + vers);
-  const montre = () => pans.forEach(p => { p.hidden = p.id !== 'fp-' + vers; });
+  const pans = [...app.querySelectorAll('.fc-panel')], pOld = app.querySelector('#fp-' + de), pNew = app.querySelector('#fp-' + vers), bloc = pNew && pNew.parentElement;
+  const lignes = p => [...p.children].flatMap(x => x.matches('.fc-lignes') ? [...x.children] : [x]).filter(x => x.getClientRects().length);
+  const montre = () => pans.forEach(p => { p.hidden = p.id !== 'fp-' + vers; if (p.hidden) p.querySelectorAll('details[open]').forEach(d => { d.open = false; }); });
   if (!pOld || !pNew || pOld === pNew || pOld.hidden || calmMotion() || !pOld.animate) return montre();
-  const ordre = [...app.querySelectorAll('.fc-tabs [role="tab"]')].map(b => b.dataset.v), sens = ordre.indexOf(vers) > ordre.indexOf(de) ? 1 : -1;
-  const box = pOld.parentElement, rb = box.getBoundingClientRect(), r = pOld.getBoundingClientRect();
-  if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
-  const clip = box.style.overflowX; box.style.overflowX = 'clip';
-  Object.assign(pOld.style, { position: 'absolute', left: (r.left - rb.left) + 'px', top: (r.top - rb.top) + 'px', width: r.width + 'px', pointerEvents: 'none' });
-  pans.forEach(p => { p.hidden = p !== pNew && p !== pOld; });
-  const o = { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' };
-  const a1 = pOld.animate([{ transform: 'none' }, { transform: `translateX(${-sens * 100}%)` }], o);
-  pNew.animate([{ transform: `translateX(${sens * 100}%)` }, { transform: 'none' }], o);
-  const fin = () => { Object.assign(pOld.style, { position: '', left: '', top: '', width: '', pointerEvents: '' }); box.style.overflowX = clip; montre(); };
-  a1.onfinish = fin; a1.oncancel = fin;
+  bloc.querySelectorAll('.fc-part').forEach(x => x.remove()); // toucher rapide : la sortie précédente s'arrête là
+  pans.forEach(p => p.querySelectorAll('*').forEach(x => { if (x._fc) { x._fc.cancel(); x._fc = null; } }));
+  const tabs = app.querySelector('.fc-tabs'), b0 = tabs.querySelector('[data-v="' + de + '"]').getBoundingClientRect(), b1 = tabs.querySelector('[data-v="' + vers + '"]').getBoundingClientRect(), rt = tabs.getBoundingClientRect();
+  const h0 = bloc.offsetHeight, haut = pOld.offsetHeight;
+  // l'ancien contenu : une copie posée au même endroit, le temps de s'effacer
+  const part = pOld.cloneNode(true); part.className = 'fc-part fp-' + de; part.inert = true; part.setAttribute('aria-hidden', 'true'); part.removeAttribute('id'); part.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+  part.style.height = haut + 'px'; bloc.appendChild(part);
+  montre();
+  const y0 = bloc.getBoundingClientRect().top, vague = x => Math.max(0, Math.min(1, (x.getBoundingClientRect().top - y0) / 520)) * 230; // le moment où la vague passe sur cette ligne
+  const quand = l => l.map(x => [x, vague(x)]); // toutes les mesures avant la première animation
+  const sortie = quand(lignes(part)), entree = quand(lignes(pNew)); let der;
+  sortie.forEach(([x, d]) => { der = x.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: 130, delay: d, easing: 'ease-in', fill: 'both' }); });
+  if (der) der.onfinish = () => part.remove(); else part.remove();
+  const joue = (x, k, o) => { x._fc = x.animate(k, o); x._fc.onfinish = () => { x._fc = null; }; };
+  entree.forEach(([x, d]) => {
+    const delay = 85 + d;
+    joue(x, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, offset: .5 }, { opacity: 1, transform: 'none' }], { duration: 340, delay, easing: 'cubic-bezier(.22,1.3,.36,1)', fill: 'backwards' });
+    x.querySelectorAll('.lg, .btn').forEach((y, j) => joue(y, [{ transform: 'scale(.8)' }, { transform: 'none' }], { duration: 300, delay: delay + 20 + j * 20, easing: 'cubic-bezier(.3,1.6,.4,1)', fill: 'backwards' }));
+    x.querySelectorAll('.lc-dot').forEach((y, j, t) => joue(y, [{ scale: 0 }, { scale: 1 }], { duration: 200, delay: delay + 230 + j / t.length * 160, easing: 'cubic-bezier(.3,1.6,.4,1)', fill: 'backwards' }));
+    const courbe = x.matches('.lc') && x.querySelector('svg'); if (courbe) joue(courbe, [{ transform: 'scaleY(0)', transformOrigin: 'bottom' }, { transform: 'none', transformOrigin: 'bottom' }], { duration: 380, delay, easing: 'cubic-bezier(.3,.9,.3,1)', fill: 'backwards' });
+  });
+  const h1 = bloc.offsetHeight; // même hauteur en général ; sinon (un pli était ouvert) le bloc se resserre et la suite l'accompagne
+  if (Math.abs(h1 - h0) > 1) { bloc.style.overflow = 'clip'; bloc.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 340, easing: 'cubic-bezier(.3,.8,.3,1)' }).onfinish = () => { bloc.style.overflow = ''; }; }
+  const g = document.createElement('span'); g.className = 'fc-past'; tabs.querySelectorAll('.fc-past').forEach(x => x.remove());
+  Object.assign(g.style, { left: (b1.left - rt.left + tabs.scrollLeft) + 'px', top: (b1.top - rt.top) + 'px', width: b1.width + 'px', height: b1.height + 'px' });
+  tabs.classList.add('fc-gl'); tabs.prepend(g);
+  g.animate([{ transform: `translateX(${b0.left - b1.left}px) scaleX(${b0.width / b1.width})` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3,1.15,.4,1)' }).onfinish = () => { if (g.isConnected) { g.remove(); tabs.classList.remove('fc-gl'); } };
 }
 /* Fin d'une transition d'écran (24/12/2026). Deux gestes rapprochés (double appui, retour avant la fin) : le navigateur arrête la
    première transition, et sa fin retirait les classes de la seconde, qui finissait en fondu avec l'ancien écran en transparence.
