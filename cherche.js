@@ -30,7 +30,7 @@
     const c = BYKEY.get(key); if (!c) return;
     const wi = typeof wished === 'function' ? wished(key) : null, langs = cardLangs(c);
     const pre = { e: S.minCond && CONDS.some(x => x[0] === S.minCond) ? S.minCond : 'NM', l: wi && wi.lang && langs.includes(wi.lang) ? [wi.lang] : [] };
-    const max0 = wi && wi.max ? String(Math.round(toUser(wi.max) * 100) / 100).replace('.', ',') : '';
+    const max0 = wi && wi.max ? String(wishMax(wi)).replace('.', ',') : '';
     const d = document.createElement('dialog'); d.className = 'sheet';
     d.innerHTML = `<form class="sheet-in cw-sheet" method="dialog"><div class="between"><b style="font-size:var(--t-l)">${esc(F('Je cherche cette carte'))}</b><span class="sub">${esc(cardName(c))} · ${esc(numLabel(c))}</span></div>
       <div class="field"><span>${esc(F('État minimum'))}</span><div class="chips cw-chips">${CONDS.map(([k, n]) => `<button type="button" class="chip${k === pre.e ? ' on' : ''}" data-cw="e" data-v="${k}" aria-pressed="${k === pre.e}">${k} <span class="cnd-n">${esc(tr(n))}</span></button>`).join('')}</div></div>

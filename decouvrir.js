@@ -65,7 +65,7 @@
     ebayEtat.charge = false;
     redessiner();
   }
-  const sousMax = (x, eurV) => x.max == null || eurV == null || toUser(eurV) <= x.max;
+  const sousMax = (x, eurV) => x.max == null || eurV == null || toUser(eurV) <= wishMax(x);
   function trouvailles() {
     const fin = [], bas = [];
     for (const x of envies()) {

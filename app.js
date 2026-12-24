@@ -521,19 +521,24 @@ function loadCmExtra(b) {
 }
 
 /* ---------- Prix et devise ---------- */
-const userCur = () => S.currency !== 'auto' ? S.currency : (COUNTRY[S.country] || COUNTRY.FR).cur;
+// Sans son taux (fichier des taux pas arrivé), on compte en euros : jamais un montant en euros avec le signe d'une autre monnaie (24/12/2026)
+const userCur = () => { const c = S.currency !== 'auto' ? S.currency : (COUNTRY[S.country] || COUNTRY.FR).cur; return rate(c) ? c : 'EUR'; };
+const sansCent = cur => cur === 'JPY' || cur === 'HUF' || cur === 'ISK'; // monnaies sans centimes
 const fmtCache = {};
 function money(v, cur, dec) {
   cur = cur || userCur();
   if (v == null || isNaN(v)) return '—';
-  if (cur === 'JPY' || cur === 'HUF' || cur === 'ISK') dec = 0;
+  if (sansCent(cur)) dec = 0;
   else if (dec == null) dec = Math.abs(v) >= 1000 ? 0 : 2;
   const k = cur + dec;
   if (!fmtCache[k]) fmtCache[k] = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: cur, minimumFractionDigits: dec, maximumFractionDigits: dec, currencyDisplay: 'narrowSymbol' });
-  return fmtCache[k].format(v);
+  const t = fmtCache[k].format(v);
+  return cur === 'RON' ? t.replace(/L$/, 'lei') : t; // le leu s'écrivait « 5 L » en français, en allemand et en espagnol
 }
 // Un total (valeur d'une collection) : arrondi à l'unité, 610 € et pas 610,28 € (modèle d'écran du 27/11/2026)
+// money et moneyR écrivent un montant déjà dans la monnaie donnée ; un prix en euros passe d'abord par toUser() (ou par eur() et eurR())
 const moneyR = (v, cur) => (v == null || isNaN(v) ? '—' : money(Math.round(v), cur, 0));
+const curSym = () => money(0, null, 0).replace(/[\d\s.,-]/g, ''); // €, $, £, kr… à côté d'une case
 const rate = cur => (RATES.rates || {})[cur];
 
 // Convertit des euros (cote Cardmarket) dans la devise de l'utilisateur
@@ -546,6 +551,20 @@ function eur(v) {
 }
 const toUser = v => { const r = rate(userCur()); return v == null ? null : (r ? v * r : v); };
 const fromUserToEur = v => { const r = rate(userCur()); return r ? v / r : v; };
+// Un montant tapé garde sa monnaie (cur) : montré dans celle d'aujourd'hui, au centime près. Sans monnaie notée : celle du moment.
+const saisi = (v, cur) => {
+  if (v == null || !cur || cur === userCur()) return v;
+  const k = sansCent(userCur()) ? 1 : 100; return Math.round(toUser(curToEur(v, cur)) * k) / k;
+};
+const wishMax = x => saisi(x.max, x.cur); // prix max d'une envie
+// Montants ronds écrits en euros (5, 20, 50…) : × 1 en dollars, livres et francs suisses, × 10 en couronnes suédoises, × 500 en forints
+// (« AR et SIR à moins de 5 Ft » ne trouvait aucune carte, 24/12/2026)
+let ECH = [0, 1];
+const echDevise = () => {
+  const r = rate(userCur()) || 1; if (ECH[0] === r) return ECH[1];
+  const x = Math.log10(r), n = 10 ** Math.floor(x), loin = k => Math.abs(Math.log10(k) - x);
+  ECH = [r, +[n, 2 * n, 5 * n, 10 * n].reduce((a, b) => (loin(b) < loin(a) ? b : a)).toPrecision(1)]; return ECH[1];
+};
 const eurNote = v => userCur() === 'EUR' || !rate(userCur()) ? '' : (v >= 10 ? money(Math.ceil(v - 1e-9), 'EUR', 0) : money(v, 'EUR')) + ' sur Cardmarket';
 const pf = (c, f) => (c.p ? c.p[DB.priceFields.indexOf(f)] : null);
 
@@ -1142,7 +1161,7 @@ const PRESETS = {
   holo: { label: 'Holo anciennes', test: c => (c.f & 1) && c.set.date && c.set.date < '2003-07' && c.set.reg === 'en' },
   japon: { label: 'Japonaises', test: c => c.set.reg === 'ja' && c.langs.includes('ja') },
   first: { label: 'Éditions 1', test: c => c.f & 2 },
-  petitprix: { get label() { return 'AR et SIR à moins de ' + money(5).replace(/[,.]00/, ''); }, test: c => AR_SIR.has(rar(c)) && price(c) != null && toUser(price(c)) < 5 }
+  petitprix: { get label() { return 'AR et SIR à moins de ' + money(5 * echDevise(), null, 0); }, test: c => AR_SIR.has(rar(c)) && price(c) != null && toUser(price(c)) < 5 * echDevise() }
 };
 
 // Noms français connus pour des cartes dont la base n'a que le nom anglais
@@ -6813,13 +6832,20 @@ function wishLabel(key) {
   if (key.startsWith('sealed:')) { const x = SEALED && SEALED.byId.get(+key.slice(7)); return x ? sealNom(x) : 'Produit scellé'; }
   const c = BYKEY.get(key); return c ? cardName(c) + ' · ' + setName(c.set) : key;
 }
+// Changer de monnaie (ou de pays) : ce qui est déjà tapé garde sa valeur (avant, un prix max de 40 € devenait 40 $, 24/12/2026).
+// Les écrans qui gardent leurs propres montants (budget d'un set, annonce en cours) écoutent « callit:monnaie ».
+function changeMonnaie(avant) {
+  const xs = wish.items.filter(x => x.max != null && !x.cur);
+  if (xs.length) { xs.forEach(x => { x.cur = avant; }); saveWish(); }
+  window.dispatchEvent(new CustomEvent('callit:monnaie', { detail: { avant } }));
+}
 function openWishSheet(key) {
   const it = wished(key); if (!it) return;
   const d = document.createElement('dialog'); d.className = 'sheet';
   d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(wishLabel(key))}</b>
   <label class="field">Dossier<select name="folder">${wish.folders.map(f => `<option value="${f.id}" ${f.id === it.folder ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}<option value="__new">+ Nouveau dossier…</option></select></label>
   <label class="field" data-new style="display:none">Nom du nouveau dossier<input name="fname" maxlength="40" placeholder="${PKM ? 'ex. Évoli, Dracaufeu, Cadeaux' : esc(F('ex. {0}, Cadeaux', carteExemple('', true)))}"></label>
-  <label class="field">${F('Prix maximum ({0}, facultatif)', esc(userCur()))}<input name="max" inputmode="decimal" placeholder="ex. 40" value="${it.max != null ? String(it.max).replace('.', ',') : ''}"></label>
+  <label class="field">${F('Prix maximum ({0}, facultatif)', esc(userCur()))}<input name="max" inputmode="decimal" placeholder="ex. 40" value="${it.max != null ? String(wishMax(it)).replace('.', ',') : ''}"></label>
   <div class="btns"><button class="btn" value="delete">Retirer</button><button class="btn primary" value="ok">Enregistrer</button></div></form>`;
   document.body.appendChild(d); const f = d.querySelector('form');
   f.folder.addEventListener('change', () => { f.querySelector('[data-new]').style.display = f.folder.value === '__new' ? '' : 'none'; });
@@ -6828,7 +6854,7 @@ function openWishSheet(key) {
       let fid = f.folder.value;
       if (fid === '__new') { const name = f.fname.value.trim() || 'Nouveau dossier'; fid = 'f' + Date.now().toString(36); wish.folders.push({ id: fid, name }); }
       const m = parseFloat(String(f.max.value).replace(/\s/g, '').replace(',', '.'));
-      it.folder = fid; it.max = isNaN(m) ? null : m; lastFolder = fid; save('lastFolder', fid); saveWish(); toast('Enregistré'); render();
+      it.folder = fid; it.max = isNaN(m) ? null : m; it.cur = isNaN(m) ? null : userCur(); lastFolder = fid; save('lastFolder', fid); saveWish(); toast('Enregistré'); render();
     } else if (d.returnValue === 'delete') { wish.items = wish.items.filter(x => x !== it); markDeleted(it.id, 'wish'); saveWish(); render(); }
     d.remove();
   });
@@ -6852,8 +6878,8 @@ function viewWish() {
   return head + `<div class="pad chips scroll" style="margin-top:12px"><button class="chip ${!cur ? 'on' : ''}" data-act="wf" data-v="">Tout (${ici.length})</button>${folders.some(([f]) => f.id !== 'f0') ? folders.map(([f, xs]) => `<button class="chip ${cur && cur[0].id === f.id ? 'on' : ''}" data-act="wf" data-v="${f.id}">${esc(f.name)} (${xs.length})</button>`).join('') : '' /* un seul dossier (celui de départ) : même contenu que « Tout », pas de doublon (11/12/2026) */}<button class="chip" data-act="wfnew">+ Dossier</button></div>
   <div class="pad between" style="margin-top:10px"><span class="sub">${list.length} envie${list.length > 1 ? 's' : ''}${total ? ` · environ ${eur(total)} au total` : ''}</span>${cur && cur[0].id !== 'f0' ? `<span class="row" style="gap:6px"><button class="btn small" data-act="wfren" data-v="${cur[0].id}">Renommer</button><button class="btn small" data-act="wfdel" data-v="${cur[0].id}">Supprimer</button></span>` : ''}</div>
   ${cards.length > 1 ? '<div id="lv-box" hidden></div>' : ''}
-  ${cards.length ? `<div class="grid" style="margin-top:10px">${cards.map(([x, c]) => tile(c, { meta: (price(c) ? eurC(price(c)) : 'sans cote') + (x.max != null ? ' · max ' + money(x.max) : ''), pour: window.CallItClasseurs && CallItClasseurs.pour ? CallItClasseurs.pour(c.key) : '' })).join('')}</div>` : ''}
-  ${seals.length && SEALED ? `<div class="sect"><h2 class="h2">Scellés</h2></div><div class="list">${seals.map(x => { const y = SEALED.byId.get(+x.key.slice(7)); return y ? sealedRow(y, x.max != null ? 'max ' + money(x.max) : '') : ''; }).join('')}</div>` : ''}
+  ${cards.length ? `<div class="grid" style="margin-top:10px">${cards.map(([x, c]) => tile(c, { meta: (price(c) ? eurC(price(c)) : 'sans cote') + (x.max != null ? ' · max ' + money(wishMax(x)) : ''), pour: window.CallItClasseurs && CallItClasseurs.pour ? CallItClasseurs.pour(c.key) : '' })).join('')}</div>` : ''}
+  ${seals.length && SEALED ? `<div class="sect"><h2 class="h2">Scellés</h2></div><div class="list">${seals.map(x => { const y = SEALED.byId.get(+x.key.slice(7)); return y ? sealedRow(y, x.max != null ? 'max ' + money(wishMax(x)) : '') : ''; }).join('')}</div>` : ''}
   <div class="pad" style="margin-top:14px"><div class="note">Touche le cœur pour retirer une envie. Sur la fiche d’une carte, « Ranger » choisit le dossier et le prix max.</div></div>${tabs('collection')}`;
 }
 // « Mes decks » seulement pour ceux qui jouent (Jérémie, 12/12/2026 : la plupart des collectionneurs ne jouent pas) :
@@ -7179,7 +7205,7 @@ function gradeesBloc(d) {
   const puces = aEd1 ? `<div class="fc-ebay-langs">${[[0, tr('Illimitée')], [1, tr('1re édition')]].map(([v, t]) => `<button class="chip${!!v === ed1 ? ' on' : ''}" data-act="graded1" data-v="${v}" aria-pressed="${!!v === ed1}">${esc(t)}</button>`).join('')}</div>` : '';
   if (!notes.length && !aEd1) { box.hidden = true; return; }
   // Prix arrondis pour la clarté (demande de Jérémie, 12/12/2026) : à 10 € sous 1 000, à 100 € sous 10 000, puis au millier
-  const mR = v => moneyR(v == null ? v : v < 100 ? v : v < 1000 ? Math.round(v / 10) * 10 : v < 10000 ? Math.round(v / 100) * 100 : Math.round(v / 1000) * 1000, d.devise);
+  const mR = v => v > 0 && v < 1 ? money(v, d.devise) : moneyR(v == null ? v : v < 100 ? v : v < 1000 ? Math.round(v / 10) * 10 : v < 10000 ? Math.round(v / 100) * 100 : Math.round(v / 1000) * 1000, d.devise);
   const rel = l => `target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}"`;
   // Visage Marché (demande de Jérémie, 09/12/2026) : prix moyen DEMANDÉ par note et fourchette des annonces ; une seule échelle
   // de la cote non gradée jusqu'au Black Label (un point par note, échelle logarithmique) pour voir le saut de prix d'une note à
@@ -7233,7 +7259,7 @@ async function loadEbayEnvies() {
     if (c && d) lues.push([c, d]);
     const t = c ? document.querySelector(`.tile[href^="#/carte/${CSS.escape(encodeURIComponent(x.key))}"]`) : document.querySelector(`a.line[href="#/scelle/${y.id}"] .mid`);
     if (!t || !d || !d.exemple || t.querySelector('.wish-ebay')) continue;
-    const pe = enEur(d.exemple.prix, d.devise), ok = x.max != null && pe != null && toUser(pe) <= x.max;
+    const pe = enEur(d.exemple.prix, d.devise), ok = x.max != null && pe != null && toUser(pe) <= wishMax(x);
     t.insertAdjacentHTML('beforeend', `<span class="wish-ebay${ok ? ' ok' : ''}">${esc(F('eBay dès {0}', moneyR(d.exemple.prix, d.devise)))}</span>`);
   }
   // « Chez un même vendeur » (lots-vendeurs.js) : les vendeurs qui ont plusieurs de ces cartes
@@ -7869,13 +7895,13 @@ const TRANCHES = [5, 10, 25, 50, 100, 250, 500];
 let TIDX = null;
 function tranchesIdx() {
   if (TIDX && TIDX.cur === userCur()) return TIDX;
-  const cs = idxUniq(CARDS.filter(c => !c.x && c.set.reg === 'en')), b = TRANCHES.length + 1;
+  const T = TRANCHES.map(t => t * echDevise()), cs = idxUniq(CARDS.filter(c => !c.x && c.set.reg === 'en')), b = T.length + 1;
   const g = Array.from({ length: b }, () => []);
-  for (const c of cs) { const u = toUser(idxM(c)[0]); let i = TRANCHES.findIndex(t => u < t); if (i < 0) i = b - 1; g[i].push(c); }
+  for (const c of cs) { const u = toUser(idxM(c)[0]); let i = T.findIndex(t => u < t); if (i < 0) i = b - 1; g[i].push(c); }
   const m = v => money(v, null, 0);
   TIDX = g.map((cards, i) => {
     const a = agg(cards), up = cards.filter(c => idxM(c)[3] && varCarte(c) > 0.05).length, dn = cards.filter(c => idxM(c)[3] && varCarte(c) < -0.05).length;
-    const label = i === 0 ? F('Moins de {0}', m(TRANCHES[0])) : i === b - 1 ? F('Plus de {0}', m(TRANCHES[b - 2])) : F('{0} à {1}', m(TRANCHES[i - 1]), m(TRANCHES[i]));
+    const label = i === 0 ? F('Moins de {0}', m(T[0])) : i === b - 1 ? F('Plus de {0}', m(T[b - 2])) : F('{0} à {1}', m(T[i - 1]), m(T[i]));
     return { label, n: a.n, ch: varGroupe(cards).ch, up, dn };
   });
   TIDX.cur = userCur();
@@ -8111,7 +8137,7 @@ function viewIndices() {
         + `<span class="ix-spark" data-i="${i}"></span><span class="px"><b class="num">${eurC(v)}</b>${pct(idxCardCh(c))}</span></a>`; };
     // 12/12/2026 (maquette validée) : bandeau sombre sur la nébuleuse, top 3 en éventail
     const top3 = I.vint.cards.slice(0, 3);
-    body = `<div class="pad"><div class="panel ix-panel ix-sombre${PKM ? ' ix-vint' : ''}"><span class="aa-bg" aria-hidden="true"></span><div class="ix-txt"><h2 class="ix-nom">${tr(nom)}</h2><div class="num ix-val">${eur(I.vint.v)}</div><div>${pct(I.vint.ch)} <span class="sub">${tr('sur 30 jours')}</span></div>
+    body = `<div class="pad"><div class="panel ix-panel ix-sombre${PKM ? ' ix-vint' : ''}"><span class="aa-bg" aria-hidden="true"></span><div class="ix-txt"><h2 class="ix-nom">${tr(nom)}</h2><div class="num ix-val${eur(I.vint.v).length > 9 ? ' ix-long' : ''}">${eur(I.vint.v)}</div><div>${pct(I.vint.ch)} <span class="sub">${tr('sur 30 jours')}</span></div>
     <div class="small" style="line-height:1.45">${tr(PKM ? 'Les 100 cartes vintage les plus chères, additionnées.' : 'Les 100 cartes les plus chères du jeu, additionnées.')}</div></div>
     ${top3.length ? `<a class="ix-top" href="#/carte/${encodeURIComponent(top3[0].key)}"><span class="ix-fan">${[1, 0, 2].map(i => top3[i] ? `<span class="ix-f ix-f${i}">${cimg(top3[i], { big: i === 0, eager: true })}</span>` : '').join('')}</span><span class="ix-topn">1. ${esc(cardName(top3[0]))} · ${eurC(idxM(top3[0])[0])}</span></a>` : ''}<div class="ix-chart" id="ixhist"></div></div></div>
     <div class="sect"><h2 class="h2" style="font-family:var(--sans)">${tr('Les 100 cartes de l’indice')}</h2></div>
@@ -8237,7 +8263,7 @@ function viewCard(key, params) {
   <div class="fc-meta small"><a href="#/recherche?set=${c.s}">${esc(setName(c.set, nomLang))}</a> · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${c.f & 2 ? ' · ' + tr('existe aussi en 1re édition') : ''}${(a => a.length ? `<br><span class="fc-noms">${a.map(n => `<span${latin(n) ? '' : ' lang="' + (c.set.reg === 'ja' && /[\u3040-\u30ff]/.test(n) ? 'ja' : 'und') + '"'}>${esc(n)}</span>`).join(' · ')}</span>` : '')(autresNoms(c, cardName(c)))}${c.ev ? '<br>' + esc(c.ev) : ''}</div></div>
   <div class="fiche-b"><div class="pad fc-top">${fichePrice(c, wantLang)}</div>
   <div class="pad btns" style="margin-top:12px">${owned.length ? `<button class="btn fc-dans" data-act="edit" data-id="${owned[owned.length - 1].id}">${icon('check', 16)} ${tr('Ajoutée')} · ${tr('Modifier')}</button>` : `<button class="btn primary" data-act="addvite" data-key="${esc(c.key)}">${tr('Ajouter à ma collection')}</button>`}<button class="btn wishbtn${w ? ' on' : ''}" data-act="heart" data-key="${esc(c.key)}" aria-pressed="${!!w}">${icon('heart', 18)} ${w ? tr('Dans mes envies') : tr('Envie')}</button></div>
-  ${w ? `<div class="pad small" style="margin-top:6px">${F('Dans « {0} »', esc((wish.folders.find(f => f.id === w.folder) || {}).name || ''))}${w.max != null ? ' · max ' + money(w.max) : ''} · <a href="#" data-act="wishsheet" data-key="${esc(c.key)}">${tr('Ranger / prix max')}</a></div>` : ''}
+  ${w ? `<div class="pad small" style="margin-top:6px">${F('Dans « {0} »', esc((wish.folders.find(f => f.id === w.folder) || {}).name || ''))}${w.max != null ? ' · max ' + money(wishMax(w)) : ''} · <a href="#" data-act="wishsheet" data-key="${esc(c.key)}">${tr('Ranger / prix max')}</a></div>` : ''}
   ${ownedHtml}
   <div class="fc-tabs${T.length > 4 ? ' fc-tabs-5' : ''}" role="tablist" aria-label="${esc(tr('Sections de la fiche'))}">${T.map(([k, l]) => `<button role="tab" id="ft-${k}" aria-controls="fp-${k}" aria-selected="${ficheTab === k}" data-act="ftab" data-v="${k}">${l}</button>`).join('')}</div>
   ${panel('prix', prixTab)}${panel('infos', infosTab)}${panel('vendre', vendreTab)}${panel('centrage', centrageTab)}${objetsTab ? panel('objets', objetsTab) : ''}
@@ -8493,7 +8519,7 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
   const defLang = it ? it.lang : pre && pre.lang && LANG[pre.lang] ? pre.lang : prefLang(c);
   const hasRev = PKM && !!quoteHolo(c); // la carte existe aussi en reverse ou en holo, avec sa propre cote
   // Un montant déjà saisi (dans la devise du moment) est montré dans la devise affichée aujourd'hui
-  const shown = v => (v == null ? '' : String(it.cur && it.cur !== userCur() ? Math.round(toUser(curToEur(v, it.cur)) * 100) / 100 : v).replace('.', ','));
+  const shown = v => (v == null ? '' : String(saisi(v, it.cur)).replace('.', ','));
   const d = document.createElement('dialog'); d.className = 'sheet';
   d.innerHTML = `<form class="sheet-in" method="dialog"><div class="between"><b style="font-size:var(--t-l)">${esc(cardName(c))}</b><span class="sub">${esc(setName(c.set))} · ${esc(numLabel(c))}</span></div>
   ${colExtra('photoField', it, c)}
@@ -9115,7 +9141,7 @@ document.addEventListener('change', e => {
   if (a === 'game') { switchGame(el.value); }
   else if (a === 'sort') { S.sort = el.value; saveS(); shown = 60; render(); }
   else if (a === 'uilang') { S.ui = el.value; S.nameLang = el.value; presetLangs(); saveS(); location.reload(); }
-  else if (a === 'set') { S[el.dataset.k] = el.value; saveS(); render(); }
+  else if (a === 'set') { const av = userCur(); S[el.dataset.k] = el.value; saveS(); if (userCur() !== av) changeMonnaie(av); render(); }
   else if (a === 'tuilessw') { S.tuiles = el.checked; saveS(); }
   else if (a === 'exclsearch') { S.exclSearch = el.checked; saveS(); }
   else if (a === 'pushtype') { pushSetType(el.dataset.k, el.checked); }
