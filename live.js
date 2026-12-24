@@ -175,11 +175,11 @@
     const step = (n, title, inner) => `<li><span class="lv-hn">${n}</span><div><b>${title}</b>${inner}</div></li>`;
     let steps, foot = '';
     if (canScreen()) {
-      const go = canPip() ? 'Démarrer' : 'Connecter le live', read = iaAuth() && iaOn() ? 'Scanner' : 'Lire la carte';
+      const go = canPip() ? 'Démarrer' : 'Connecter le live';
       steps = step(1, 'Ouvre le live eBay dans un autre onglet', '<p>Les lives de chaque pays sont en bas de cette page.</p>')
         + step(2, 'Connecte l’onglet du live', `<p>${esc(F('Clique sur « {0} », puis choisis l’onglet du live dans la fenêtre de Chrome.', tr(go)))}</p>
           <div class="lv-hwhy"><b>Pourquoi choisir l’onglet ?</b> <span>Aucun site ne peut voir tes onglets sans ton accord. Chrome te demande donc lequel montrer : CallIt! ne voit que celui-là, et seulement quand tu cliques.</span></div>`)
-        + step(3, esc(F('Quand la carte est montrée, clique sur « {0} »', tr(read))), '<p>Ou appuie sur Espace. La cote suit l’état et la langue de la carte.</p>');
+        + step(3, esc(F('Quand la carte est montrée, clique sur « {0} »', tr('Scanner'))), '<p>Ou appuie sur Espace. La cote suit l’état et la langue de la carte.</p>');
     } else {
       const android = /Android/i.test(navigator.userAgent), bulle = typeof window.CallItBulleBouton === 'function' && window.CallItBulleBouton();
       const cas = [['Live sur un autre écran :', 'touche Photo et vise l’écran.'],
