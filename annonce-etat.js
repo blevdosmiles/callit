@@ -28,6 +28,13 @@
   /* Réservé à CallIt! Pro (Jérémie, 23/12/2026 : « ce sera réservé à ceux qui ont le mode Pro »). L'offre vient du serveur
      (credits_statut) ; les testeurs y ont droit, et l'appareil qui a sa propre clé aussi. */
   const relais = () => !!(CallItIA.relais && CallItIA.relais()), offre = () => (window.CallItCredits && CallItCredits.etat() || {}).offre;
+  /* Le droit aux lectures et l'offre d'un membre sans clé sur l'appareil. Ils peuvent ne pas être encore connus en arrivant sur
+     l'annonce : sans cette demande, un Pro passait pour un compte gratuit (24/12/2026). */
+  const cleIci = () => CallItIA.ready() && !relais(), inconnu = () => !!me && !cleIci() && !!window.CallItCredits && (!relais() || !offre());
+  async function droits() {
+    if (!relais() && CallItIA.rafraichir) await CallItIA.rafraichir();
+    if (!offre()) await CallItCredits.statut().catch(() => null);
+  }
   const pro = () => CallItIA.ready() && !relais() || !!me && offre() === 'pro';
   const PLUS = 8; // photos en plus du recto et du dos, au plus
   const demande = a => { const n = a.photos.length; return { faces: n > 1 ? 2 : 1, photos: Math.max(0, Math.min(PLUS, n - 2)) }; };
@@ -82,7 +89,7 @@
 
   async function lancer(a, c, R, retour, redessine) {
     const k = cle(a, c), deja = ETATS.get(k); if (!pretes(R).length || !window.CallItIA || deja && (deja.wait || deja.faces)) return;
-    if (me && !offre() && window.CallItCredits && relais()) { ETATS.set(k, { wait: true }); redessine(); await CallItCredits.statut().catch(() => null); }
+    if (inconnu()) { ETATS.set(k, { wait: true }); redessine(); await droits(); }
     if (!pro()) { ETATS.set(k, { pro: true, retour }); redessine(); return; }
     if (!CallItIA.ready()) { ETATS.delete(k); redessine(); toast(F('Analyse impossible pour le moment : réessaie dans un moment.')); return; }
     ETATS.set(k, { wait: true }); redessine();
@@ -210,13 +217,13 @@
     return { html: out.join(''), vu, petite: px < PETITE };
   }
 
-  let attendu = false; // l'offre du compte n'est demandée qu'une fois depuis l'écran
+  let attendu = null; // compte dont les droits ont déjà été demandés depuis l'écran (une seule fois, le toucher redemande)
   // Le bloc sous le centrage : le bouton, puis le résultat. annonce : l'état écrit par le vendeur dans le titre ('' s'il ne dit rien)
   function bloc(a, c, ref, R, pastille) {
     if (!window.CallItIA || !a || !a.id || ref.gr || !pretes(R).length) return '';
     const e = ETATS.get(cle(a, c)) || {};
     if (!e.faces) {
-      if (me && !offre() && relais() && !attendu && window.CallItCredits) { attendu = true; CallItCredits.statut().then(x => { if (x && location.hash.startsWith('#/annonce')) render(); }).catch(() => { /* le toucher redemandera */ }); }
+      if (inconnu() && attendu !== me.id) { attendu = me.id; droits().then(() => { if (location.hash.startsWith('#/annonce')) render(); }); }
       const ok = pro(), cr = ok && relais() ? CallItCredits.cout('rapide', demande(a).photos) : 0;
       if (e.pro && !ok) return `<div class="ae-go"><span class="small">${F('Inclus dans {0} Pro, qui ouvre bientôt. Les testeurs y ont déjà accès.', logo(13))}</span>${me ? `<a class="btn small" href="#/testeur">${F('Devenir testeur')}</a>` : `<button type="button" class="btn small" data-ae-go="compte">${F('Me connecter')}</button>`}</div>`;
       return `<div class="ae-go"><button type="button" class="btn small" data-ae-go="1"${e.wait ? ' disabled' : ''}>${F('Analyser l’état')}</button><span class="small"${e.err ? ' role="alert"' : ''}>${e.wait ? F('Lecture des photos…') : e.err ? esc(e.err) : cr ? F('Coins, bords, surface · {0} crédits', cr) : F('Coins, bords, surface')}</span>${ok || e.wait ? '' : '<span class="ae-pro">Pro</span>'}</div>`;
