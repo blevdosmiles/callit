@@ -1573,6 +1573,7 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .fc-offres small { display: block; font-size: var(--t-s); font-weight: 500; opacity: .7; margin-top: 2px; }
 .fc-offres .p { display: inline-flex; align-items: center; gap: 4px; font-family: var(--serif); font-size: 19px; font-weight: 700; white-space: nowrap; }
 .fc-offres:focus-visible { outline: 2px solid var(--green, #0a7a44); outline-offset: 2px; }
+@media (max-width: 340px) { .fc-offres { gap: 8px; padding: 8px 10px 8px 12px; } .fc-offres > span:first-child { min-width: 0; } .fc-offres .p { font-size: 17px; } } /* 320 px : le prix dépassait du bouton (24/12/2026) */
 
 /* « Toutes les langues me vont » (fiche, onglet Prix) : une ligne de réglage discrète, pas un titre (04/12/2026, Jérémie) */
 .fc-anylang { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 16px; cursor: pointer; }
