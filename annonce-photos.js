@@ -242,7 +242,7 @@
       const c = key && typeof BYKEY !== 'undefined' && BYKEY.get(key), fin = side === 'recto' && typeof finitionCarte === 'function' ? finitionCarte(c) : null;
       const ec = !!(fin && fin.ecard), w = im2.naturalWidth, h = im2.naturalHeight; // e-Card (Expedition…) : le haut se compare à la droite, la gauche au bas
       await souffle();
-      const mx = M / (1 + 2 * M) * 100, my = M / (RATIO + 2 * M) * 100; let L = ctrDetect(im2, { x: mx, y: my }, ec ? 'ecard' : 'cls'), c2 = L && chiffres(L, side, ec, w / h), sur = !!c2;
+      const mx = M / (1 + 2 * M) * 100, my = M / (RATIO + 2 * M) * 100; let L = ctrDetect(im2, { x: mx, y: my }, ec ? 'ecard' : fin && fin.rgb ? 'rgb' : 'cls'), c2 = L && chiffres(L, side, ec, w / h), sur = !!c2;
       // Coins donnés par la personne : la face est toujours mesurable, elle règle les traits si le cadre n'est pas trouvé
       if (!c2 && q0) { L = [mx, mx + 5, 95 - mx, 100 - mx, my, my + 4, 96 - my, 100 - my]; c2 = chiffres(L, side, ec, w / h); }
       if (!c2) return { ok: false, q, asp: img.naturalWidth / img.naturalHeight };

@@ -966,7 +966,7 @@ function finitionCarte(c) {
      argentée fait le tour, l'illustration passe par-dessus par endroits et la bande du bas, qui porte la ligne du copyright,
      est plus large par dessin (mesuré sur l'image officielle : 2,4 mm en haut, 3,9 mm en bas, 2,6 mm sur les côtés). */
   const bande = (serie === 'swsh' || (base.set.reg === 'ja' && serie === 'S')) && /^(ultra rare|secret rare)$/i.test(r) && !/(tg|gg)$/.test(base.set.id);
-  return { ecard, cristal, bande, holo: !!(c.f & 1), texture: RAR_TEXTURE.test(r), nom: cardName(c, 'en'), set: setName(c.set), annee: (c.set.date || '').slice(0, 4), num: numLabel(c), rarete: r };
+  return { ecard, cristal, bande, rgb: estRGB(c), holo: !!(c.f & 1), texture: RAR_TEXTURE.test(r), nom: cardName(c, 'en'), set: setName(c.set), annee: (c.set.date || '').slice(0, 4), num: numLabel(c), rarete: r };
 }
 // Phrase donnée à l'IA de l'Analyse complète (recto seulement) : la carte reconnue et ce qui, sur elle, n'est pas un défaut
 // Image officielle de la carte reconnue (recto seulement : pas encore d'image du dos de référence), que l'Analyse compare à la
@@ -1752,7 +1752,7 @@ function ctrAuth() {
    La photo reste dans le navigateur : rien n'est envoyé. ---------- */
 const CTR = { img: null, side: 'recto', sel: 0, L: null, key: '', faces: {}, okd: new Set(), _t: 'cls', tm: '',
   // Type de carte : choisi par la personne pour cette carte, sinon déduit de la carte reconnue (e-Card → bordures e-Card, 30/11/2026)
-  get type() { if (this.tm && (this.tm === this.key || !this.key)) return this._t; const f = finitionCarte(this.key && BYKEY.get(this.key)); return f && f.ecard ? 'ecard' : f && f.bande ? 'bande' : this.tm && this.tm !== '*' ? 'cls' : this._t; }, // un choix fait pour une autre carte (e-Card) ne s'applique plus (01/12/2026 : Célébrations CC002 mesurée en e-Card)
+  get type() { if (this.tm && (this.tm === this.key || !this.key)) return this._t; const f = finitionCarte(this.key && BYKEY.get(this.key)); return f && f.ecard ? 'ecard' : f && f.rgb ? 'rgb' : f && f.bande ? 'bande' : this.tm && this.tm !== '*' ? 'cls' : this._t; }, // un choix fait pour une autre carte (e-Card) ne s'applique plus (01/12/2026 : Célébrations CC002 mesurée en e-Card)
   set type(v) { this._t = v; this.tm = this.key || '*'; } }; // okd : photos dont les contours ont été validés // faces : la mesure de l'autre face, gardée pendant qu'on mesure celle-ci
 // Seuils PSA (côté le plus large toléré) : recto puis verso
 const PSA_CTR = [[10, 55, 75], [9, 60, 90], [8, 65, 90], [7, 70, 90], [6, 80, 90], [5, 85, 90], [4, 85, 90], [3, 90, 90], [2, 90, 90], [1, 100, 100]];
@@ -1859,6 +1859,58 @@ function ctrCourbeMini(img, L) {
   return `<span class="ctr-courbe-mini"><span><img src="${esc(ctrSrc(img))}" alt=""><img class="ctr-courbe-zones" src="${r.z.url}" alt="">${r.z.svg || ''}${tr}</span><span class="stack" style="gap:4px">${ctrCourbeLegende()}<span class="small">${F('Pour un centrage exact, refais la photo dans un toploader ou sous une vitre.')}</span></span></span>`;
 }
 const CTR_NAMES = ['Bord gauche', 'Cadre gauche', 'Cadre droit', 'Bord droit', 'Bord haut', 'Cadre haut', 'Cadre bas', 'Bord bas'];
+/* Mew RGB du 30e anniversaire (24/12/2026) : le cadre est fait de deux traits décalés, un blanc et un coloré (vert sur la rouge,
+   bleu sur la verte, rouge sur la bleue). La recherche habituelle s'arrêtait au blanc à gauche et au coloré à droite : gauche/droite
+   faussé de 6 points en moyenne. TAG compare le blanc au blanc sur les côtés et le coloré au coloré en haut et en bas (vérifié sur
+   les scans et les chiffres de ses rapports publics). L'écart entre les deux traits est fixe : on cherche les deux ensemble, dans
+   des tranches le long de chaque côté, et on garde la position sur laquelle le plus de tranches tombent d'accord.
+   Position des traits, en part de la largeur de la carte, depuis le côté extérieur du trait suivi : b = blanc, c = coloré, t = là où
+   l'on pose le trait. Le bord de la carte est repris aussi : ses paillettes font des sauts plus francs que lui, et le trait blanc se posait
+   jusqu'à un demi-millimètre trop loin. Renvoie les 8 traits en %, ou null si le cadre n'est pas sûr (dos, reflet, photo trop petite). */
+const RGB_CADRE = [ // gauche, droite, haut, bas
+  { b: [0, 0.0064], c: [0.0113, 0.0161], t: 0.0032 }, { b: [0, 0.0051], c: [-0.012, -0.0062], t: 0.0026 },
+  { b: [-0.0009, 0.0016], c: [0.0016, 0.0067], t: -0.0009 }, { b: [0.0064, 0.0081], c: [-0.0009, 0.0064], t: -0.0009 }];
+function ctrCadreRGB(d, W, H, ox, oy) {
+  const LC = ox[1] - ox[0], HC = oy[1] - oy[0], N = 24, bords = [], cadre = []; if (LC < 300) return null;
+  // Couleur du fond de la carte (juste à l'intérieur du bord) : elle dit la couleur du trait
+  const f = [0, 0, 0]; for (let y = Math.round(oy[0] + HC * 0.2); y < oy[0] + HC * 0.8; y += 3) for (const x of [ox[0] + LC * 0.012, ox[1] - LC * 0.012]) { const o = (y * W + Math.round(x)) * 4; for (let k = 0; k < 3; k++) f[k] += d[o + k]; }
+  const fond = f.indexOf(Math.max(...f)), trait = (fond + 1) % 3;
+  for (let ci = 0; ci < 4; ci++) {
+    const vert = ci < 2, dir = ci % 2 ? -1 : 1, o = (vert ? ox : oy)[ci % 2] - (dir < 0 ? 1 : 0), G = RGB_CADRE[ci], lim = vert ? W : H, a0 = (vert ? oy : ox)[0], lg = vert ? HC : LC, K = Math.round(LC * 0.105), vus = [];
+    // Bord de la carte : le plus grand écart de couleur entre ce qui est juste dehors et juste dedans, sur 1 % de la largeur de chaque côté
+    const e = [], E = Math.round(LC * 0.018), F1 = Math.max(3, Math.round(LC * 0.01));
+    for (let j = 0; j < N; j++) {
+      const y0 = Math.round(a0 + lg * (0.12 + 0.76 * j / N)), n = Math.max(8, Math.round(lg * 0.02)), P = [];
+      for (let k = -E - F1; k < E + F1; k++) { const q = o + dir * k; if (q < 0 || q >= lim) { P.push(null); continue; } const m = [0, 0, 0]; for (let v = y0; v < y0 + n; v++) { const i = (vert ? v * W + q : q * W + v) * 4; m[0] += d[i]; m[1] += d[i + 1]; m[2] += d[i + 2]; } P.push(m.map(x => x / n)); }
+      const moyP = (u, v) => { const l = P.slice(u, v).filter(Boolean); return l.length > 1 ? [0, 1, 2].map(k => l.reduce((x, y) => x + y[k], 0) / l.length) : null; };
+      let best = null; for (let k = -E; k <= E; k++) { const u = moyP(k + E, k + E + F1), v = moyP(k + E + F1, k + E + 2 * F1); if (!u || !v) continue; const g = Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]); if (!best || g > best.g) best = { g, k }; }
+      if (best) e.push(best.k);
+    }
+    e.sort((x, y) => x - y); const eb = e.length ? e[e.length >> 1] : 0; bords.push(dir > 0 ? o + eb : o + 1 - eb);
+    for (let j = 0; j < N; j++) {
+      const y0 = Math.round(a0 + lg * (0.12 + 0.76 * j / N)), n = Math.max(8, Math.round(lg * 0.02)), B = [0], C = [0];
+      for (let k = 0; k <= K; k++) {
+        const q = o + dir * k, bl = [], co = []; if (q < 0 || q >= lim) return null;
+        for (let v = y0; v < y0 + n; v++) { const i = (vert ? v * W + q : q * W + v) * 4; bl.push(Math.min(d[i], d[i + 1], d[i + 2])); co.push(d[i + trait] - d[i + fond]); }
+        bl.sort((x, y) => x - y); co.sort((x, y) => x - y);
+        B.push(B[k] + bl[Math.floor(n * 0.3)]); C.push(C[k] + co[n >> 1]); // blanc : le 30e centile, les paillettes ne sont jamais blanches partout
+      }
+      const moy = (S, a, b) => { a = Math.max(0, a); b = Math.min(K, Math.max(b, a + 1)); return (at(S, b) - at(S, a)) / (b - a); };
+      const at = (S, p) => { const i = Math.min(K, Math.floor(p)); return S[i] + (S[i + 1] - S[i]) * (p - i); };
+      const relief = (S, a, [u, v]) => { const g = LC * 0.003; return moy(S, a + u * LC, a + v * LC) - Math.max(moy(S, a + u * LC - g * 1.6, a + u * LC - g * 0.4), moy(S, a + v * LC + g * 0.4, a + v * LC + g * 1.6)); };
+      let best = null;
+      for (let a = eb + LC * 0.017; a < eb + LC * 0.062; a += 0.5) {
+        const w = relief(B, a, G.b), c = relief(C, a, G.c), sc = w + c;
+        if (!best || sc > best.sc) best = { a, sc };
+      }
+      if (best && best.sc > 18) vus.push(best.a);
+    }
+    const tol = Math.max(1.5, LC * 0.0028); let gr = []; for (const a of vus) { const g = vus.filter(x => Math.abs(x - a) <= tol); if (g.length > gr.length) gr = g; }
+    if (gr.length < N * 0.4) return null;
+    const p = gr.reduce((x, y) => x + y, 0) / gr.length + G.t * LC; cadre.push(dir > 0 ? o + p : o + 1 - p);
+  }
+  return [bords[0], cadre[0], cadre[1], bords[1]].map(v => v / W * 100).concat([bords[2], cadre[2], cadre[3], bords[3]].map(v => v / H * 100));
+}
 function ctrDetect(img, hint, type = CTR.type) {
   // Bords de la carte : saut le plus net près de chaque bord de la photo. Si la photo sort du calage (hint), on sait
   // à peu près où tombent les bords : on cherche seulement autour, pour ne pas se faire piéger par le fond.
@@ -1962,6 +2014,7 @@ function ctrDetect(img, hint, type = CTR.type) {
     }
     return out; // largeurs en px : gauche, droite, haut, bas
   };
+  if (type === 'rgb') { const b = ctrCadreRGB(d, W, H, ox, oy); if (b) return b; }
   if (type === 'bande' && !dos) { let b = null; try { b = bandeFine(); } catch (e) { b = null; }
     if (b) return [ox[0], ox[0] + b[0], ox[1] - b[1], ox[1]].map(v => v / W * 100).concat([oy[0], oy[0] + b[2], oy[1] - b[3], oy[1]].map(v => v / H * 100)); }
   // Dos : la photo n'est jamais tout à fait droite, et un trait de cadre un peu penché se noie dans la moyenne de toute la
@@ -2059,7 +2112,7 @@ function ctrRepart() {
    du recto sont replacés pour ce type, comme si on l'avait choisi à la main (Jérémie, 4/12/2026 : « ça s'adaptait pas tout le temps »). */
 function ctrAdapteType(avant) {
   if (CTR.type === avant) return;
-  const redo = (src, L, fin) => { const img = new Image(); img.onload = () => { try { const N = ctrDetect(img, { x: L[0], y: L[4] }); fin(L.map((v, i) => [1, 2, 5, 6].includes(i) ? N[i] : v)); } catch (e) { /* traits gardés */ } render(); }; img.src = src; };
+  const redo = (src, L, fin) => { const img = new Image(); img.onload = () => { try { const N = ctrDetect(img, { x: L[0], y: L[4] }); fin(L.map((v, i) => [1, 2, 5, 6].includes(i) || (CTR.type === 'rgb' && !CTR.okd.has(src)) ? N[i] : v)); } catch (e) { /* traits gardés */ } render(); }; img.src = src; }; // Mew RGB : le bord de la carte est repris aussi
   if (CTR.side === 'recto' && CTR.img && CTR.L) redo(CTR.img, CTR.L, L => { CTR.L = L; });
   else { const f = CTR.faces.recto; if (f && f.img && f.L) redo(f.img, f.L, L => { f.L = L; }); }
 }
