@@ -29,7 +29,8 @@
     const q = typeof quote === 'function' ? quote(c) : null;
     return q && q.dc != null && Math.abs(q.dc) >= 0.10 ? (q.dc > 0 ? '↗' : '↘') : '';
   }
-  const image = c => { try { return imgUrl(c, c.set.reg === 'ja' ? 'ja' : 'en', 'low'); } catch (e) { return ''; } };
+  // L'adresse de l'image anglaise (ou japonaise) était écrite d'office : une carte Pokémon sur trois n'en a pas et restait vide (24/12/2026)
+  const vignette = (c, style) => `<span class="lvd-im"${style ? ` style="${style}"` : ''}>${imgNue(c)}</span>`;
 
   /* Regroupe les annonces par vendeur. lues = [[carte, réponse du serveur]].
      Une carte compte une fois par vendeur : son annonce la moins chère (gradées : la meilleure affaire parmi ses notes). */
@@ -69,7 +70,7 @@
     if (!G[L.mode].length) L.mode = L.mode === 'brut' ? 'grad' : 'brut';
     const gs = G[L.mode], vus = L.tout ? gs : gs.slice(0, MONTRES), grad = L.mode === 'grad';
     const seg = `<span class="lv-seg" role="tablist">${[['brut', 'Non gradées'], ['grad', 'Gradées']].map(([k, t]) => `<button type="button" role="tab" class="${L.mode === k ? 'on' : ''}" aria-selected="${L.mode === k}" data-lv-mode="${k}">${esc(F(t))}</button>`).join('')}</span>`;
-    const lignes = vus.map((g, i) => `<button type="button" class="lv-l" data-lv-v="${i}"><span class="lv-st">${g.cartes.slice(0, 3).map((x, j) => `<img src="${esc(image(x.c))}" alt="" loading="lazy" style="left:${j * 10}px;transform:rotate(${(j - 1) * 4}deg)">`).join('')}</span>
+    const lignes = vus.map((g, i) => `<button type="button" class="lv-l" data-lv-v="${i}"><span class="lv-st">${g.cartes.slice(0, 3).map((x, j) => vignette(x.c, `left:${j * 10}px;transform:rotate(${(j - 1) * 4}deg)`)).join('')}</span>
       <span class="lv-m"><b>${esc(g.u)}</b><span>${esc(F('{0} de tes cartes', g.cartes.length))}${g.pays ? ' · ' + esc(pays(g.pays)) : ''}</span></span>
       <span class="lvd-x"><b class="num">${esc(eur(g.tot))}</b><span class="lv-l2">${pastille(g.p)}</span></span><span class="lv-chev" aria-hidden="true">›</span></button>`).join('');
     const vide = gs.length ? '' : `<div class="small lv-vide">${esc(F(grad ? 'Aucun vendeur n’a plusieurs de tes cartes gradées pour le moment.' : 'Aucun vendeur n’a plusieurs de tes cartes non gradées pour le moment.'))}</div>`;
@@ -88,7 +89,7 @@
     const d = document.createElement('dialog'); d.className = 'sheet lv-sheet';
     const sous = [g.pays ? pays(g.pays) : '', g.av ? F('{0} % d’avis positifs sur {1}', g.av.pc.toLocaleString(LOCALE), g.av.n.toLocaleString(LOCALE)) : ''].filter(Boolean).join(' · ');
     d.innerHTML = `<div class="sheet-in"><div><div class="between lvd-tete"><b class="lvd-nom">${esc(g.u)}</b><button type="button" class="lv-x-btn" data-lv-fermer="1" aria-label="${esc(F('Fermer'))}">✕</button></div>${sous ? `<div class="small">${esc(sous)}</div>` : ''}</div>
-      <div>${g.cartes.map(x => { const l = lien(x.url); return `<div class="lv-c${!grad && x.id ? ' mes' : ''}"><a class="lv-c-a" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}"><img src="${esc(image(x.c))}" alt="" loading="lazy">
+      <div>${g.cartes.map(x => { const l = lien(x.url); return `<div class="lv-c${!grad && x.id ? ' mes' : ''}"><a class="lv-c-a" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${vignette(x.c)}
         <span class="lv-m"><b class="lv-cn"><span>${esc(cardName(x.c))}</span>${x.note ? `<span class="lv-note">PSA ${x.note}</span>` : ''}</b><span>${esc(setName(x.c.set))} · ${esc(x.c.num)}</span></span>
         <span class="lvd-x"><b class="num">${esc(eur(x.px))}</b><span class="lv-l2">${pastille(x.p, grad ? '' : fleche(x.c))}</span></span></a>
         ${!grad && x.id ? `<button type="button" class="lv-mes" data-ap-item="${esc(x.id)}" data-ap-key="${esc(x.c.key)}" title="${esc(F('Mesurer le centrage'))}" aria-label="${esc(F('Mesurer le centrage'))}">${icon('ruler', 18)}</button>` : ''}</div>`; }).join('')}

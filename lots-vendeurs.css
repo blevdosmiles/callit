@@ -10,7 +10,10 @@
 .lv-l { display: flex; width: 100%; align-items: center; gap: 12px; padding: 10px 0; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .lvd-h + .lv-l { border-top: 0; }
 .lv-st { position: relative; width: 52px; height: 46px; flex: none; }
-.lv-st img { position: absolute; top: 0; width: 32px; height: 45px; object-fit: cover; border-radius: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.25); background: var(--ph1); }
+/* Petit cadre gris autour de l'image : il reste quand une carte n'a aucune image */
+.lvd-im { display: block; flex: none; overflow: hidden; border-radius: 3px; background: var(--ph1); }
+.lvd-im img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lv-st .lvd-im { position: absolute; top: 0; width: 32px; height: 45px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 .lv-m { flex: 1; min-width: 0; }
 .lv-m b { display: block; font-size: var(--t-m); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lv-m > span { display: block; font-size: var(--t-s); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -31,7 +34,7 @@
 .lv-c { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding: 8px 0; }
 .lv-c-a { flex: 1; min-width: 0; }
 .lv-c-a { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
-.lv-c img { width: 34px; height: 47px; object-fit: cover; border-radius: 3px; flex: none; background: var(--ph1); }
+.lv-c .lvd-im { width: 34px; height: 47px; }
 .lv-note { display: inline-block; font-size: 11px; font-weight: 700; padding: 0 6px; border: 1.5px solid var(--ink); border-radius: 5px; margin-left: 6px; vertical-align: 2px; }
 .lv-mes { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--chip); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .lv-tot { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
