@@ -108,10 +108,23 @@
   const partsDe = (d, f) => d.lr != null ? [d.lr, d.tb] : parts(d.L, f); // lr, tb donnés : photo d'une annonce, déjà mesurée
   const okL = L => Array.isArray(L) && L.length === 8 && L[3] > L[0] && L[7] > L[4];
 
-  // Pas de photo du verso : le dos est dessiné, sobre, avec le jeu de la carte (demande de Jérémie du 29/11/2026),
-  // et dit clairement qu'il n'a pas été photographié (rien n'est analysé sur ce dos)
+  // Pas de photo du verso : le vrai dos qui va avec la carte choisie (Jérémie, 24/12/2026 : « mettre le dos selon la carte
+  // choisie »), avec « Verso non photographié » en petit sous la carte (.aa-dos-nt) : rien n'est analysé sur ce dos. Pokémon n'en a que deux : le bleu
+  // (toutes les langues, coréen, chinois, thaï et indonésien compris) et le japonais, à bord doré depuis le 19/07/2001.
+  // Dos qu'on n'a pas en image (japonais d'avant 2001, autres jeux) ou carte pas encore reconnue : le dos dessiné, sobre, avec le jeu.
+  // Images lues sur le site : l'appli téléphone n'embarque pas img/.
   const DOS_TEINTE = { pkm: '#1d3c8c', mtg: '#4a3426', ygo: '#5b3a1c', op: '#2b2b30', lor: '#3a2f52', fab: '#3b2a24', rb: '#1f3346', gun: '#2a3446', dg: '#3a2d1e', sport: '#2f3a33' };
-  function dosType() {
+  const DOS_IMG = { intl: '/img/dos-pokemon.webp', jp: '/img/dos-pokemon-jp.webp' }, DOS_JP_DEPUIS = '2001-07-01';
+  function dosDe(cle, langue) {
+    const c = cle && typeof BYKEY !== 'undefined' ? BYKEY.get(cle) : null;
+    if (!c || !c.set || !/^(en|ja):/.test(c.key)) return ''; // autre jeu, ou carte hors base dont on ne connaît pas la langue
+    const jp = langue ? langue === 'ja' : c.set.reg === 'ja' && c.langs.includes('ja');
+    // Set japonais sans date : ce sont les récents (les anciens ont tous la leur)
+    return !jp ? 'intl' : c.set.date && c.set.date < DOS_JP_DEPUIS ? '' : 'jp';
+  }
+  function dosType(cle) {
+    const deCtr = cle === undefined && typeof CTR !== 'undefined', d = DOS_IMG[dosDe(deCtr ? CTR.key : cle, deCtr ? CTR.lang : '')];
+    if (d) return `<div class="aa-dos vrai"><img src="${typeof SHARE_API !== 'undefined' ? SHARE_API : ''}${d}" alt="" draggable="false"></div>`;
     const g = typeof GAME !== 'undefined' ? GAME : 'pkm', nom = typeof GAMES !== 'undefined' && GAMES[g] ? GAMES[g].name : '';
     return `<div class="aa-dos" style="--dos:${DOS_TEINTE[g] || '#2b2b30'}"><div class="aa-dos-in"><b>${esc(nom)}</b><span>${esc(tx('Verso non photographié'))}</span></div></div>`;
   }
@@ -130,7 +143,7 @@
     const faces = {}; for (const k of ['recto', 'verso']) { const d = (o.faces || {})[k]; if (d && d.img) faces[k] = { img: d.img, L: okL(d.L) ? d.L : null, lr: d.lr, tb: d.tb }; }
     const devant = faces[o.devant] ? o.devant : Object.keys(faces)[0]; if (!devant) return;
     const autre = devant === 'recto' ? 'verso' : 'recto';
-    const me = S = { pre: !!o.pre, hors: !!o.hors, faces, /* hors : photos d'une annonce (annonce-etat.js), pas celles de CTR */ devant, res: {}, done: false, t0: performance.now(), ang: devant === 'recto' ? 0 : 180, spin: 0, anim: null, sway: 0 };
+    const me = S = { pre: !!o.pre, hors: !!o.hors, cle: o.hors ? o.cle || '' : undefined, faces, /* hors : photos d'une annonce (annonce-etat.js), pas celles de CTR */ devant, res: {}, done: false, t0: performance.now(), ang: devant === 'recto' ? 0 : 180, spin: 0, anim: null, sway: 0 };
     const L0 = faces[devant].L, ctr = L0 ? partsDe(faces[devant], devant)[0] : null;
     me.parti = new Promise(ok => { me.partir = ok; });
     /* Annonce sur ordinateur (24/12/2026, Jérémie : « d'un coup, il y a un grand vide », « l'image a l'air décentrée ») : la page reste,
@@ -142,7 +155,7 @@
       <div class="aa-stage"><div class="aa-bg" aria-hidden="true"></div>${NEB_BTN()}<div class="aa-status"><span class="aa-tt">${esc(tx('Analyse en cours'))}</span><b class="aa-time">0:00</b></div>
         <div class="aa-shadow" style="opacity:0"></div>
         <div class="aa-cw"><div class="aa-card">
-          <div class="aa-face" data-f="recto"></div><i class="aa-edge l"></i><i class="aa-edge r"></i><i class="aa-edge t"></i><i class="aa-edge b"></i><div class="aa-face v" data-f="verso"></div>
+          <div class="aa-face" data-f="recto"></div><i class="aa-edge l"></i><i class="aa-edge r"></i><i class="aa-edge t"></i><i class="aa-edge b"></i><div class="aa-face v" data-f="verso"></div><span class="aa-dos-nt">${esc(tx('Verso non photographié'))}</span>
         </div></div><div class="aa-mes"></div>
       <div class="aa-foot"><div class="aa-what" aria-live="polite">${esc(tx(o.dit || 'La carte arrive'))}</div>
       <div class="aa-steps">
@@ -161,7 +174,7 @@
     // Les deux faces de la carte 3D : la photo recadrée, sinon un dos uni. La toile du recadrage est montrée telle quelle ;
     // l'image encodée sert aux couleurs, à la loupe et à la fin.
     await Promise.all([devant, autre].map(async f => {
-      const d = faces[f], box = el.querySelector(`.aa-face[data-f="${f}"]`); if (!d) { if (box) box.innerHTML = dosType(); return; }
+      const d = faces[f], box = el.querySelector(`.aa-face[data-f="${f}"]`); if (!d) { if (box) box.innerHTML = dosType(me.cle); return; }
       const cv = d.L ? await cropToile(d.img, d.L) : d.img; if (S !== me || !cv) return;
       box.innerHTML = '<div class="aa-spec"></div><div class="aa-rake"></div>';
       if (cv.getContext) { d.cv = cv; box.prepend(cv); } else { d.src = cv; const im = new Image(); im.alt = ''; im.draggable = false; im.src = cv; box.prepend(im); if (im.decode) await im.decode().catch(() => {}); }
@@ -185,7 +198,7 @@
       if (S !== me) return; if (me.vues) delete me.vues[f];
       if (d) { const cv = d.L ? await cropToile(d.img, d.L) : d.img; if (S !== me) return; if (cv && cv.getContext) { d.cv = cv; await encode(me, d); } else d.src = cv || d.img; if (S !== me) return; }
       if (a && cote() === f) { await goTo(me, f === 'recto' ? 'verso' : 'recto', 0, 900); if (S !== me) return; }
-      const box = me.el.querySelector(`.aa-face[data-f="${f}"]`); if (!d) { delete me.faces[f]; box.innerHTML = dosType(); continue; }
+      const box = me.el.querySelector(`.aa-face[data-f="${f}"]`); if (!d) { delete me.faces[f]; box.innerHTML = dosType(me.cle); continue; }
       box.innerHTML = '<div class="aa-spec"></div><div class="aa-rake"></div>'; if (d.cv) box.prepend(d.cv); else { const im = new Image(); im.alt = ''; im.draggable = false; im.src = d.src; box.prepend(im); }
       if (a && a.url) URL.revokeObjectURL(a.url); me.faces[f] = d;
     }
@@ -641,7 +654,7 @@ void main(){
   function vitrine(host, o) {
     if (!host) return;
     const faces = {}; for (const k of ['recto', 'verso']) { const d = (o.faces || {})[k]; if (d && d.img) faces[k] = { img: d.img, L: okL(d.L) ? d.L : null }; }
-    const key = ['recto', 'verso'].map(k => (faces[k] || {}).img || '').join('|'); if (key === '|') return;
+    const key = ['recto', 'verso'].map(k => (faces[k] || {}).img || '').join('|') + (faces.recto && faces.verso ? '' : '|' + dosDe(CTR.key, CTR.lang)); if (!faces.recto && !faces.verso) return;
     if (!V || V.key !== key) V = vitBuild(faces, faces[o.devant] ? o.devant : Object.keys(faces)[0], key);
     if (V.el.parentNode !== host) host.appendChild(V.el);
     if (V.sleep) { V.sleep = false; vitLoops(V); }
@@ -650,7 +663,7 @@ void main(){
     const autre = devant === 'recto' ? 'verso' : 'recto';
     const el = document.createElement('div'); el.className = 'aa-vit';
     el.innerHTML = `<div class="aa-stage"><div class="aa-bg" aria-hidden="true"></div>${NEB_BTN()}<div class="aa-shadow"></div>
-      <div class="aa-cw"><div class="aa-card"><div class="aa-face" data-f="recto"></div><i class="aa-edge l"></i><i class="aa-edge r"></i><i class="aa-edge t"></i><i class="aa-edge b"></i><div class="aa-face v" data-f="verso"></div></div></div></div>`;
+      <div class="aa-cw"><div class="aa-card"><div class="aa-face" data-f="recto"></div><i class="aa-edge l"></i><i class="aa-edge r"></i><i class="aa-edge t"></i><i class="aa-edge b"></i><div class="aa-face v" data-f="verso"></div><span class="aa-dos-nt">${esc(tx('Verso non photographié'))}</span></div></div></div>`;
     const me = { el, key, faces, devant, ang: devant === 'recto' ? -16 : 164, tilt: 4, to: null, drag: null, sleep: false };
     for (const f of [devant, autre]) {
       const d = faces[f], box = el.querySelector(`.aa-face[data-f="${f}"]`); if (!d) { if (box) box.innerHTML = dosType(); continue; }
@@ -719,5 +732,5 @@ void main(){
   // Nébuleuse seule sur un fond donné (écran « Vérifier les défauts », 29/11/2026) : mêmes couleurs que l'Analyse
   // riche (par défaut) : les trois couleurs à égalité ; false = l'ancienne nébuleuse à une couleur dominante
   function nebuleuse(st, bg, src, alive, riche) { teintes(st); if (src) palette(src).then(c => { if (alive()) teintes(st, c); }); glSur(st, bg, alive, riche); }
-  window.CallItAttente = { ouvrir, annule, fin, fermer, apres, parti, vitrine, nebuleuse, nebImage, palette, ouvert: () => !!S, davance: () => !!(S && S.pre) };
+  window.CallItAttente = { ouvrir, annule, fin, fermer, apres, parti, vitrine, nebuleuse, nebImage, palette, dos: dosDe, ouvert: () => !!S, davance: () => !!(S && S.pre) };
 })();
