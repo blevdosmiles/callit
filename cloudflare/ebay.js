@@ -409,11 +409,12 @@ async function chercherScelle(env, part, site, pays, achat, params, prix = '') {
   }
 }
 // b : prix possibles de ce produit (« 45-280 »), dans la monnaie du site. Sans ça, cartes seules et boîtes en plastique remplissent la réponse.
-async function lireScelle(env, ctx, part, { q, m: site, b }, pays) {
+async function lireScelle(env, ctx, part, { q, m: site, b }, pays, gardee) {
   const cle = new Request(`https://cache.callitcards.com/ebay-scelle2?q=${encodeURIComponent(q.toLowerCase())}&m=${site}&p=${pays}&b=${b}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
+  if (gardee) return null; // seulement ce qui est déjà gardé : aucun appel à eBay
   const d = await chercherScelle(env, part, site, pays, 'FIXED_PRICE', { q, limit: '120' }, b ? `,price:[${b.replace('-', '..')}],priceCurrency:${MONNAIES[site] || 'EUR'}` : '');
   if (!d) return null;
   const annonces = [];
@@ -455,9 +456,10 @@ async function scelle(request, env, url, ctx, tropDEnvois) {
   if (!demandes.length) return json({ erreur: 'recherche trop courte' }, 400);
   if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
   const part = partDuJour(env, request, ctx);
-  // Les autres pays seulement quand la journée est calme : le site de l'acheteur passe toujours en premier
-  const lire1 = x => lireScelle(env, ctx, part, x, pays);
-  const [ici, encheres, ...loin] = await Promise.all([lire1(demandes[0]), url.searchParams.get('e') === '1' ? lireEncheresScelle(env, ctx, part, demandes[0], pays) : null, ...(demandes.length > 1 && await part.calme() ? demandes.slice(1).map(lire1) : [])]);
+  // Le premier site est toujours lu. Les autres pays : quand la journée est calme, sinon seulement s'ils sont déjà gardés (l'appli les redemande
+  // un par un quand on touche leur langue)
+  const charge = demandes.length > 1 && !await part.calme(), lire1 = (x, gardee) => lireScelle(env, ctx, part, x, pays, gardee);
+  const [ici, encheres, ...loin] = await Promise.all([lire1(demandes[0]), url.searchParams.get('e') === '1' ? lireEncheresScelle(env, ctx, part, demandes[0], pays) : null, ...demandes.slice(1).map(x => lire1(x, charge))]);
   part.fin();
   const sites = [ici, ...loin].filter(Boolean);
   if (!sites.length) return avecPart(part.refus ? json({ erreur: 'trop' }, 429) : json({ erreur: 'eBay injoignable' }, 502), part);

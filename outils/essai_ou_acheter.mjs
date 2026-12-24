@@ -158,6 +158,7 @@ const TROIS = 'p=IT&m=it&q=Evoluzioni&m=de&q=Entwicklungen&m=fr&q=Evolutions', T
 await Promise.all(attente); egal('appels comptés', compteurs.get(TOTAL), '3');
 compteurs.set(TOTAL, 2600); [st, d] = await demander(TROIS); egal('journée chargée : le site de l’acheteur seulement', [st, d.sites.map(s => s.site)], [200, ['it']]);
 compteurs.set(TOTAL, 100); let avant = appels.length; [st, d] = await demander(TROIS); egal('journée calme : les pays voisins aussi, sans relire ce qui est gardé', [d.sites.map(s => s.site), appels.length - avant], [['it', 'de', 'fr'], 2]);
+await Promise.all(attente); compteurs.set(TOTAL, 2600); avant = appels.length; [st, d] = await demander(TROIS); egal('journée chargée : les pays déjà gardés servent quand même', [d.sites.map(s => s.site), appels.length - avant], [['it', 'de', 'fr'], 0]); compteurs.set(TOTAL, 100);
 avant = appels.length; [st, d] = await demander('p=AT&m=at&q=Prismatische'); egal('filtre du lieu refusé par eBay : redemandé sans lui', [st, d.sites.length, appels.slice(avant).map(a => a.u.searchParams.get('filter').includes('itemLocation'))], [200, 1, [true, false]]);
 avant = appels.length; await demander('p=AT&m=at&q=Karmesin'); egal('puis plus jamais demandé sur ce site', appels.slice(avant).map(a => a.u.searchParams.get('filter').includes('itemLocation')), [false]);
 // Les enchères, seulement quand la fiche d'un scellé les demande (e=1), sur l'eBay de l'acheteur
@@ -175,12 +176,14 @@ egal('pays manquant', (await demander('m=fr&q=Prismatic'))[0], 400); egal('reche
 const SCELLES = JSON.parse(lireFichier('data/sealed.json')), NOMS = { fr: 'Français', en: 'Anglais', it: 'Italien', es: 'Espagnol', de: 'Allemand', pt: 'Portugais', ja: 'Japonais', ko: 'Coréen', 'zh-tw': 'Chinois traditionnel', 'zh-cn': 'Chinois simplifié' };
 const articles = SCELLES.items.map(([id, name, , added, low, trend, , , jp]) => ({ id, name, added, low, trend, horsEurope: !!jp })), parId = new Map(articles.map(x => [x.id, x]));
 const EU = ['fr', 'en', 'it', 'es', 'de', 'pt'], bon = { pc: 100, n: 900 };
-let reponse = null, page = {};
+let reponse = null, page = {}, chargee = false, lus = [];
+// Le serveur : les sites demandés, ou seulement le premier quand la journée est chargée
+const service = async u => { const m = new URL('https://x' + u).searchParams.getAll('m').slice(0, chargee ? 1 : 9); lus.push(m.join('+')); return { ok: !!reponse, json: async () => ({ sites: m.map(site => (reponse.sites || []).find(s => s.site === site) || { site, annonces: [] }) }) }; };
 const appli = vm.createContext({
   console, URLSearchParams, setTimeout, performance, innerHeight: 844, DB, CARDS: DB.cards, SEALED: { items: articles, byId: parId }, S: {}, UI: 'fr', LOCALE: 'fr-FR', SHARE_API: '', LANG: Object.fromEntries(Object.entries(NOMS).map(([l, name]) => [l, { name }])),
   COUNTRY: { FR: { ebay: 'fr' }, IT: { ebay: 'it' }, DE: { ebay: 'de' } }, CM_LANG: {}, EBAY_WORD: {}, rate: () => 1, userCur: () => 'EUR', money: v => v + ' €', eur: v => (v == null ? '—' : Math.ceil(v) + ' €'), enEur: v => v,
   sCote: x => x.trend || null, sPrice: x => x.trend || x.low, sealSet: () => null, sealNom: x => x.name, esc: s => String(s), tr: s => s, F: (s, ...v) => s.replace(/\{(\d)\}/g, (m, i) => v[i]), langNames: l => l.map(c => NOMS[c].toLowerCase()), linkTag: () => '',
-  ebayHome: () => 'https://www.ebay.fr', ebayLink: url => ({ url, partner: true }), ebayEncheres: () => '', ebayCompte() {}, parseHash: () => ({ parts: [] }), render() {}, fetch: async () => ({ ok: !!reponse, json: async () => reponse }), document: { querySelector: s => page[s] || null },
+  ebayHome: () => 'https://www.ebay.fr', ebayLink: url => ({ url, partner: true }), ebayEncheres: () => '', ebayCompte() {}, parseHash: () => ({ parts: [] }), render() {}, fetch: service, document: { querySelector: s => page[s] || null },
 });
 appli.window = appli; vm.runInContext(lireFichier('ou-acheter.js'), appli, { filename: 'ou-acheter.js (appli)' });
 const mots = h => h.replace(/<\/(b|small|span|p|div)>/g, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(), blocs = (h, re) => [...h.matchAll(re)].map(m => mots(m[0]));
@@ -188,11 +191,12 @@ let numero = 0; const ann = (t, p, plus) => ({ id: String(++numero), t, p, d: 'E
 // La fiche d'un scellé puis la boutique, comme app.js et boutique-3d.js les demandent ; un pays de plus à chaque fois : rien ne vient de la lecture d'avant
 async function ecrans(id, langue, sites, langs = EU, pays = 'FR') {
   const x = { ...parId.get(id), id: id + 1e7 * ++numero }; parId.set(x.id, x); reponse = sites && { sites }; Object.assign(appli.S, { country: pays, nameLang: langue });
-  const cases = langs.map(l => ({ dataset: { v: l }, lastChild: { textContent: '' } })), lignes = { innerHTML: '' }, z = { children: cases, removeAttribute() {}, append(...c) { this.children = c; } }, d = { outerHTML: '' }, r = { innerHTML: '', removeAttribute() {} };
-  page = { '.oa-depart': d, '.oa-fiche': { dataset: { pid: x.id, lang: langs[0] }, isConnected: true, querySelector: s => ({ '[aria-busy]': {}, '.oa-lignes': lignes, '.oa-lgs': z })[s] } };
-  await appli.CallItOuAcheter.fiche(); await appli.CallItOuAcheter.remplir({ isConnected: true, querySelector: () => r }, x);
-  const ligne = /<a class="oa-l"[^]*?<\/a>/g;
-  return { photo: mots(d.outerHTML), langues: z.children.map(c => c.dataset.v + ' ' + c.lastChild.textContent), rien: mots((/<p class="oa-rien">.*?<\/p>/.exec(lignes.innerHTML) || [''])[0]), lignes: blocs(lignes.innerHTML, ligne), boutique: blocs(r.innerHTML, ligne) };
+  const cases = langs.map(l => ({ dataset: { v: l }, lastChild: { textContent: '' }, classList: { toggle() {} }, setAttribute() {} })), lignes = { innerHTML: '' }, d = { outerHTML: '' }, r = { innerHTML: '', removeAttribute() {} };
+  const z = { attente: true, children: cases, querySelector: () => null, hasAttribute() { return this.attente; }, removeAttribute() { this.attente = false; }, append(...c) { this.children = c; } };
+  page = { '.oa-depart': d, '.oa-fiche': { dataset: { pid: x.id, lang: langs[0] }, style: {}, isConnected: true, querySelectorAll: () => cases, querySelector: s => ({ '[aria-busy]': /aria-busy/.test(lignes.innerHTML) || z.attente ? {} : null, '.oa-lignes': lignes, '.oa-lgs': z })[s] } };
+  lus = []; await appli.CallItOuAcheter.fiche(); await appli.CallItOuAcheter.remplir({ isConnected: true, querySelector: () => r }, x);
+  const ligne = /<a class="oa-l"[^]*?<\/a>/g, lire = () => ({ photo: mots(d.outerHTML), langues: z.children.map(c => c.dataset.v + ' ' + c.lastChild.textContent), rien: mots((/<p class="oa-rien">.*?<\/p>/.exec(lignes.innerHTML) || [''])[0]), lignes: blocs(lignes.innerHTML, ligne), boutique: blocs(r.innerHTML, ligne) });
+  return { ...lire(), toucher: async l => { lus = []; appli.CallItOuAcheter.langue(l); const pendant = d.outerHTML.includes('aria-busy'); await new Promise(f => setTimeout(f, 20)); return { ...lire(), pendant }; } };
 }
 const PRISMA = articles.find(x => x.name === 'Prismatic Evolutions Elite Trainer Box').id, cote = parId.get(PRISMA).trend, p = part => Math.round(cote * part);
 const sites = [{ site: 'fr', annonces: [ann('Pokémon ETB Évolutions Prismatiques EV8.5 scellé FR', p(1.2)), ann('Coffret Dresseur d’Élite Évolutions Prismatiques', p(1.1), { l: p(.2) }), ann('Prismatic Evolutions Elite Trainer Box SV08.5 English sealed', p(1))] },
@@ -207,6 +211,12 @@ egal('un Italien', [e.photo, e.langues[0], e.lignes[0]], [`À partir de ${p(.8)}
 e = await ecrans(PRISMA, 'pt', sites, ['pt', 'en', 'fr', 'it', 'es', 'de']);
 egal('rien dans ma langue : l’anglais, et c’est écrit', [e.photo, e.langues[0], e.rien, e.lignes[0]], [`À partir de ${p(1)} € en anglais, sur eBay`, 'pt —', 'Aucune annonce en portugais pour l’instant.', `eBay Anglais, ★ 100 % ${p(1)} € port offert Lien partenaire`]);
 e = await ecrans(PRISMA, 'fr', null); egal('eBay ne répond pas : pas de « — » partout', [e.photo, e.langues[0], e.lignes[0]], [`À partir de ${Math.ceil(parId.get(PRISMA).low)} € toutes langues, sur Cardmarket`, 'fr ', 'eBay Voir les annonces Lien partenaire']);
+// Journée chargée : le serveur ne lit que l'eBay de l'utilisateur. « — » voudrait dire « il n'y en a pas » : c'est « Voir », et l'eBay de cette langue est lu quand on la touche
+chargee = true; e = await ecrans(PRISMA, 'fr', sites); egal('journée chargée', e.langues, [`fr dès ${p(1.1)} €`, `en dès ${p(1)} €`, 'it Voir', 'es Voir', 'de Voir', 'pt —']);
+let t = await e.toucher('de'); egal('journée chargée : l’allemand touché', [t.pendant, lus, t.photo, t.langues, t.lignes[0]], [true, ['de'], `À partir de ${p(.9)} € en allemand, sur eBay.de`, [`fr dès ${p(1.1)} €`, `en dès ${p(1)} €`, 'it Voir', 'es Voir', `de dès ${p(.9)} €`, 'pt —'], `eBay.de ★ 100 % ${p(.9)} € + 12 € de port Lien partenaire`]);
+t = await e.toucher('es'); egal('journée chargée : rien en espagnol, l’anglais', [t.langues[3], t.rien, t.photo], ['es —', 'Aucune annonce en espagnol pour l’instant.', `À partir de ${p(1)} € en anglais, sur eBay`]);
+t = await e.toucher('de'); egal('déjà lu : tout de suite, sans rien redemander', [t.pendant, lus, t.photo], [false, [], `À partir de ${p(.9)} € en allemand, sur eBay.de`]);
+e = await ecrans(PRISMA, 'fr', sites, EU, 'IT'); egal('journée chargée, un Français en Italie : l’eBay de sa langue aussi', [e.photo, e.langues.slice(0, 3)], [`À partir de ${p(1.1)} € en français, sur eBay.fr`, [`fr dès ${p(1.1)} €`, `en dès ${p(1)} €`, `it dès ${p(.8)} €`]]); chargee = false;
 parId.get(PRISMA).low = Math.round(cote * .3); e = await ecrans(PRISMA, 'fr', []); egal('offre trop basse pour être la même boîte : pas de prix', [e.photo, e.langues[0]], ['À partir de — aucun prix sûr pour l’instant', 'fr —']);
 const HEROS = articles.find(x => x.name === 'Eevee Heroes Booster Box').id, h = part => Math.round(parId.get(HEROS).trend * part);
 e = await ecrans(HEROS, 'fr', [{ site: 'fr', annonces: [ann('Pokemon Eevee Heroes Booster Box Korean sealed', h(.7)), ann('Display Pokémon Eevee Heroes s6a japonais scellé', h(1))] }], ['ja', 'ko', 'zh-tw', 'zh-cn']);

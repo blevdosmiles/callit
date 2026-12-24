@@ -511,9 +511,9 @@
   }
 
   const DEVISE = { 'co.uk': 'GBP', com: 'USD', ca: 'CAD', 'com.au': 'AUD', ch: 'CHF', pl: 'PLN' }; // les autres eBay : l'euro
-  function lireEbay(x, E, encheres) {
+  function lireEbay(x, E, encheres, sites = marches()) {
     const p = new URLSearchParams({ p: S.country }); if (encheres) p.set('e', 1);
-    for (const m of marches()) { p.append('m', m); p.append('q', requete(E, m)); p.append('b', bornes(E, coteDe(x), DEVISE[m] ? rate(DEVISE[m]) : 1)); }
+    for (const m of sites) { p.append('m', m); p.append('q', requete(E, m)); p.append('b', bornes(E, coteDe(x), DEVISE[m] ? rate(DEVISE[m]) : 1)); }
     return Promise.race([fetch(SHARE_API + '/api/ebay/scelle?' + p).then(r => (r.ok ? r.json() : null)).catch(() => null), new Promise(f => setTimeout(f, 9000, null))]);
   }
   // Relire chaque titre : les annonces à prix fixe, puis les enchères (leur prix du moment ne dit rien de la boîte)
@@ -527,13 +527,23 @@
       const port = a.l == null ? null : enEur(a.l, a.d), n = confiance(a.av), nb = a.av ? a.av.n : 0;
       // Au même prix, dans la même langue et aussi bien notés : deux lignes pareilles n'apprennent rien, on garde le vendeur le plus connu
       const k = [s.site, lu.langue, Math.ceil(prix), port == null ? '' : Math.ceil(port), n > 2 ? '' : a.pro ? 'pro' : a.av.pc.toFixed(1)].join(), avant = offres.get(k); if (avant && avant.nb >= nb) continue;
-      offres.set(k, { site: s.site, langue: lu.langue, prix, port, total: prix + (port == null ? portEstime(E, a.pays, S.country) : port), pro: a.pro, av: a.av, nb, v: a.v, u: a.u });
+      offres.set(k, { id: a.id, site: s.site, langue: lu.langue, prix, port, total: prix + (port == null ? portEstime(E, a.pays, S.country) : port), pro: a.pro, av: a.av, nb, v: a.v, u: a.u });
     }
     for (const a of (d && d.encheres) || []) {
       if (performance.now() - t0 > 5) await pause();
       const lu = vendDepuis(a.pays) && lire(a.titre, E, BASE, a.pays); if (lu && !louche(a.vendeur, Infinity, cote)) encheres.push({ ...a, langue: lu.langue });
     }
-    return { E, offres: [...offres.values()], encheres };
+    return { E, offres: [...offres.values()], encheres, sites: ((d && d.sites) || []).map(s => s.site), muet: !d, enCours: {} };
+  }
+  /* L'eBay où cette langue se vend le plus. Quand beaucoup d'appels du jour sont partis, le serveur ne lit que l'eBay de l'utilisateur
+     (calme, cloudflare/ebay.js) : ceux des autres langues sont demandés un par un, quand on touche leur bouton (« Voir »). */
+  const CHEZ = { fr: 'fr', de: 'de', it: 'it', es: 'es' }, aLire = (lu, l) => (!lu.muet && marches().includes(CHEZ[l]) && !lu.sites.includes(CHEZ[l]) ? CHEZ[l] : '');
+  function completer(x, lu, l) {
+    const site = aLire(lu, l); if (!site || lu.enCours[site]) return lu.enCours[site];
+    return (lu.enCours[site] = (async () => {
+      const d = await lireEbay(x, lu.E, false, [site]), plus = d && await relire(lu.E, d, coteDe(x)); delete lu.enCours[site]; if (!plus) return;
+      lu.sites.push(site); lu.offres.push(...plus.offres.filter(o => !lu.offres.some(y => y.id === o.id))); // la même annonce sort sur plusieurs eBay
+    })());
   }
   // Gardé dix minutes (les enchères bougent) ; si eBay n'a pas répondu, la prochaine ouverture redemande
   const LUES = new Map(), cleDe = (x, encheres) => x.id + S.country + (encheres ? 'e' : '');
@@ -541,9 +551,9 @@
   function annonces(x, encheres) {
     const v = deja(x, encheres), k = cleDe(x, encheres); if (v) return v.p; const f = { le: Date.now(), lu: null }; LUES.set(k, f);
     return (f.p = (async () => {
-      await preparerTout(); const E = await savoir(x), d = E.flou ? null : await lireEbay(x, E, encheres), lu = await relire(E, d, coteDe(x)); lu.muet = !d;
+      await preparerTout(); const E = await savoir(x), d = E.flou ? null : await lireEbay(x, E, encheres), lu = await relire(E, d, coteDe(x)); await completer(x, lu, codeDe(S.nameLang));
       if (d || E.flou) f.lu = lu; else LUES.delete(k); return lu;
-    })().catch(e => { console.error(e); LUES.delete(k); return { E: null, offres: [], encheres: [], muet: true }; }));
+    })().catch(e => { console.error(e); LUES.delete(k); return { E: null, offres: [], encheres: [], sites: [], muet: true }; }));
   }
 
   /* ---------- 5. Les lignes ---------- */
@@ -604,15 +614,15 @@
     return [...l, chezCardmarket(x)].map(ligne).join('');
   }
   // Sur la fiche : la langue choisie juste au-dessus. Rien dans cette langue : on le dit, puis les annonces dont le prix est sous la photo
-  function surFiche(x, { E, offres, encheres }, lang) {
-    const code = codeDe(lang), c = langueTrouvee(x, offres, code), dedans = c === code, recherche = rechercheEbay(x, E);
+  function surFiche(x, lu, lang) {
+    const { E, offres, encheres } = lu, code = codeDe(lang), c = langueTrouvee(x, offres, code), dedans = c === code, recherche = rechercheEbay(x, E);
     const l = c ? enLangueDe(offres, c).map(o => ({ ...o, sous: o.sous.slice(dedans ? 1 : 0) })) : choisir(offres, 3).map(chezEbay).sort(parPrix);
-    const rien = l.length && !dedans ? `<p class="oa-rien">${esc(F('Aucune annonce en {0} pour l’instant.', langNames([lang])[0]))}</p>` : '';
+    const rien = l.length && !dedans && !aLire(lu, code) ? `<p class="oa-rien">${esc(F('Aucune annonce en {0} pour l’instant.', langNames([lang])[0]))}</p>` : '';
     return `<div class="oa-ls">${rien}${[...(l.length ? l : [{ nom: 'eBay', sous: [], voir: tr('Voir les annonces'), lien: recherche }]), chezCardmarket(x, lang)].map(ligne).join('')}</div>
       ${ebayEncheres(encheres.filter(o => (!o.langue || o.langue === code) && Date.parse(o.fin) > Date.now()).slice(0, 3))}${ailleurs(x, lang, l.length && recherche)}`;
   }
   const enAttente = (x, lang) => `<div class="oa-ls" aria-busy="true">${vide(3)}${ligne(chezCardmarket(x, lang))}</div>`;
-  const prixLangue = (lu, l) => { const o = lu && enLangueDe(lu.offres, codeDe(l))[0]; return o ? F('dès {0}', eur(o.prix)) : lu && !lu.muet ? '—' : ''; };
+  const prixLangue = (lu, l) => { const o = lu && enLangueDe(lu.offres, codeDe(l))[0]; return o ? F('dès {0}', eur(o.prix)) : !lu || lu.muet ? '' : aLire(lu, l) ? tr('Voir') : '—'; };
   // La mienne d'abord, puis celles qui ont une annonce ; les autres à la fin
   const ordre = (lu, langs) => [langs[0], ...langs.slice(1).sort((a, b) => (prixLangue(lu, a) === '—') - (prixLangue(lu, b) === '—'))];
   // Sous la photo : le prix de départ dans la langue choisie, la première des annonces d'en bas. Aucune ne dit sa langue : la moins chère
@@ -628,17 +638,21 @@
   /* Le bloc : bloc(x) rend tout de suite la place des lignes, remplir(el, x, faire) y met les prix dès qu'eBay a répondu.
      faire(f) : laisse l'écran accompagner le changement de hauteur s'il y en a un.
      Sur la fiche d'un scellé (app.js, viewSealed), depart(x, langue) et bloc(x, langue, langues), puis fiche() une fois la page affichée. */
+  // Ce qu'on peut montrer tout de suite dans cette langue ; rien tant que son eBay n'a pas été lu : fiche() le demande
+  const pret = (x, l) => { const lu = dejaLu(x, true); return lu && !aLire(lu, l) ? lu : null; };
+  let haut = {}; // la hauteur du bloc quand on change de langue ({ id, h }) : sans les enchères il est plus court, et en bas de page les boutons fileraient sous le doigt
   window.CallItOuAcheter = {
     nom,
     preparer: preparerTout, // à appeler à l'ouverture de l'écran, pour que la première fiche ne l'attende pas
     // Fiche d'un scellé : la case « À partir de », sous la photo. La toucher descend aux annonces
-    depart(x, lang, lu = dejaLu(x, true)) {
+    depart(x, lang, lu = pret(x, lang)) {
       const [prix, ou] = depart(x, lu, lang);
       return `<button type="button" class="oa-depart" data-act="versachat"${prix ? '' : ' aria-busy="true"'}><span class="lab">${esc(tr('À partir de'))}</span><span class="val num">${prix}</span><span class="lab">${esc(ou)}</span></button>`;
     },
     // Une autre langue : les prix et les annonces changent sur place, la page et sa courbe ne bougent pas
     langue(l) {
-      const el = document.querySelector('.oa-fiche'), x = el && SEALED && SEALED.byId.get(+el.dataset.pid); if (!x) return false; const lu = dejaLu(x, true);
+      const el = document.querySelector('.oa-fiche'), x = el && SEALED && SEALED.byId.get(+el.dataset.pid); if (!x) return false; const lu = pret(x, l);
+      haut = { id: x.id, h: el.offsetHeight }; el.style.minHeight = haut.h + 'px';
       el.dataset.lang = l; el.querySelectorAll('.oa-lg').forEach(b => { b.classList.toggle('on', b.dataset.v === l); b.setAttribute('aria-pressed', b.dataset.v === l); });
       const a = document.querySelector('[data-act="sadd"]'); if (a) a.dataset.lang = l;
       const d = document.querySelector('.oa-depart'); if (d) d.outerHTML = this.depart(x, l);
@@ -646,8 +660,8 @@
     },
     bloc(x, lang, langs) {
       const lu = dejaLu(x, !!lang);
-      if (lang) return `<section class="oa oa-fiche" data-pid="${x.id}" data-lang="${lang}"><div class="oa-lgs" role="group" aria-label="${esc(tr('Langues'))}"${lu ? '' : ' aria-busy="true"'}>${ordre(lu, langs).map(l => `<button type="button" class="oa-lg${l === lang ? ' on' : ''}" data-act="slang" data-v="${l}" aria-pressed="${l === lang}"><span>${esc(tr(LANG[l].name))}</span><b class="num">${prixLangue(lu, l)}</b></button>`).join('')}</div>
-        <div class="oa-lignes">${lu ? surFiche(x, lu, lang) : enAttente(x, lang)}</div></section>`;
+      if (lang) return `<section class="oa oa-fiche" data-pid="${x.id}" data-lang="${lang}"${haut.id === x.id ? ` style="min-height:${haut.h}px"` : ''}><div class="oa-lgs" role="group" aria-label="${esc(tr('Langues'))}"${lu ? '' : ' aria-busy="true"'}>${ordre(lu, langs).map(l => `<button type="button" class="oa-lg${l === lang ? ' on' : ''}" data-act="slang" data-v="${l}" aria-pressed="${l === lang}"><span>${esc(tr(LANG[l].name))}</span><b class="num">${prixLangue(lu, l)}</b></button>`).join('')}</div>
+        <div class="oa-lignes">${pret(x, lang) ? surFiche(x, lu, lang) : enAttente(x, lang)}</div></section>`;
       return `<section class="oa"><h3>${esc(tr('Où l’acheter'))}</h3><div class="oa-ls"${lu ? '' : ' aria-busy="true"'}>${lu ? enBoutique(x, lu) : vide(x.added > '2015' ? PLACES() + 1 : 3)}</div>${ailleurs(x)}</section>`;
     },
     async remplir(el, x, faire) {
@@ -656,12 +670,13 @@
     },
     async fiche() {
       const el = document.querySelector('.oa-fiche'), x = el && SEALED && SEALED.byId.get(+el.dataset.pid); if (!x) return;
+      const z = el.querySelector('.oa-lgs'), on = z.querySelector('.on'); if (on && on.offsetLeft + on.offsetWidth > z.scrollLeft + z.clientWidth) z.scrollLeft = on.offsetLeft - 16; // page redessinée : la langue choisie reste visible
       if (el.querySelector('[aria-busy]')) {
-        const lu = await annonces(x, true); if (!el.isConnected) return; const lang = el.dataset.lang, d = document.querySelector('.oa-depart'), z = el.querySelector('.oa-lgs');
+        const lu = await annonces(x, true); let lang; do { lang = el.dataset.lang; await completer(x, lu, lang); } while (lang !== el.dataset.lang); // une autre langue touchée entre-temps
+        if (!el.isConnected) return; const d = document.querySelector('.oa-depart'), cases = Object.fromEntries([...z.children].map(b => [b.dataset.v, b])), langs = Object.keys(cases);
         el.querySelector('.oa-lignes').innerHTML = surFiche(x, lu, lang); if (d) d.outerHTML = this.depart(x, lang, lu);
-        const cases = Object.fromEntries([...z.children].map(b => [b.dataset.v, b])), langs = Object.keys(cases), range = ordre(lu, langs); z.removeAttribute('aria-busy');
         for (const l of langs) cases[l].lastChild.textContent = prixLangue(lu, l);
-        if (range.join() !== langs.join()) z.append(...range.map(l => cases[l]));
+        if (z.hasAttribute('aria-busy')) { z.removeAttribute('aria-busy'); const range = ordre(lu, langs); if (range.join() !== langs.join()) z.append(...range.map(l => cases[l])); } // rangées une seule fois : rien ne bouge sous le doigt
       }
       ebayCompte();
     },
