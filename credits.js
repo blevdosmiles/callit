@@ -112,7 +112,7 @@
     if (!etat || etatUid !== uid()) { statut().then(e => e && typeof render === 'function' && location.hash.startsWith('#/reglages') && render()); return ''; }
     const e = etat, k = couts(), url = e.code ? 'https://callitcards.com/?p=' + e.code : '';
     const sous = e.bonus > 0 ? T('Dont {0} gagnés, valables jusqu’au {1}.', e.bonus, dateCourte(e.bonus_expire)) : T('Renouvelés le {0}.', dateCourte(e.renouvelle));
-    return `<div class="pad" id="credits"><div class="panel stack" style="gap:14px">
+    return `<div class="pad" id="credits" style="margin-top:10px"><div class="panel stack" style="gap:14px">
       <div class="stack" style="gap:2px"><div style="font-size:var(--t-m)"><b class="num" style="font-size:var(--t-l);color:var(--gain)">${e.reste}</b> <b>${T('crédits')}</b></div>
         <div class="small">${sous}</div></div>
       <div class="stack" style="gap:6px">
