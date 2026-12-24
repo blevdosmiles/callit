@@ -57,12 +57,12 @@ body:has(.b3)::before, body:has(.b3)::after { background: none; } /* appli tél�
 a.oa-l:active { background: var(--soft); }
 a.oa-l:focus-visible { outline: 2px solid var(--gain); outline-offset: -3px; }
 /* chercher ailleurs : une ligne discrète, des liens assez hauts pour le doigt */
-.oa-plus { margin: 0 0 -10px; font-size: var(--t-s); line-height: 1.4; color: var(--muted); }
+.oa-plus { margin: 0 0 -10px; font-size: var(--t-s); line-height: 1.4; color: var(--muted); text-wrap: balance; } /* jamais un mot seul sur la 2e ligne */
 .oa-plus a { display: inline-block; padding: 11px 4px; margin: 0 -4px; color: var(--ink); text-decoration-color: var(--muted); text-underline-offset: 3px; }
 /* Sur la fiche d'un scellé : le même cadre que ses autres blocs */
 .oa-fiche .oa-ls, .oa-fiche .fc-ench { border: 0; border-radius: var(--radius); background: var(--surface); box-shadow: none; }
 .oa-fiche .fc-ench { margin-top: 12px; padding: 12px 14px 4px; }
-.oa-fiche .oa-plus { margin: 12px 0 0; line-height: 1.6; }
+.oa-fiche .oa-plus { margin: 12px 0 0; padding-right: 44px; line-height: 1.6; } /* le bouton « Signaler un problème » flotte à droite, en bas de la page */
 .oa-fiche .oa-plus a { display: inline; }
 .oa-rien { margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: var(--t-s); color: var(--muted); }
 @media (min-width: 760px) { /* une annonce par ligne, en colonnes */
