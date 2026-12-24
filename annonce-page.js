@@ -101,10 +101,10 @@
   const LOUPE = 112, FOIS = 4;
   const zone = () => document.querySelector('.av-regle .av-ctr-img');
   // Changé à la main, hors de poser() : le prochain dessin doit le comparer, pas le croire identique
-  const change = e => { if (e._at) e._at = Object.assign({}, e._at, { style: null, points: null, class: null }); for (let p = e; p; p = p.parentElement) { if (p._src != null) p._src = '~'; if (p._avHtml) p._avHtml = ''; } };
+  const change = e => { if (e._at) e._at = Object.assign({}, e._at, { style: null, d: null, class: null }); for (let p = e; p; p = p.parentElement) { if (p._src != null) p._src = '~'; if (p._avHtml) p._avHtml = ''; } };
   function placer(z, i) {
     const e = z.querySelector(`[data-i="${i}"]`); if (!e) return; change(e);
-    if (R.q) { e.style.left = R.q[i][0] * 100 + '%'; e.style.top = R.q[i][1] * 100 + '%'; const p = z.querySelector('polygon'); if (p) change(p), p.setAttribute('points', R.q.map(([x, y]) => `${x * 100},${y * 100}`).join(' ')); }
+    if (R.q) { e.style.left = R.q[i][0] * 100 + '%'; e.style.top = R.q[i][1] * 100 + '%'; const p = z.querySelector('.av-quad path'); if (p) change(p), p.setAttribute('d', CallItRedresse.traceCarte(R.q.map(([x, y]) => [x * 100, y * 100]))); }
     else e.style[i < 4 ? 'left' : 'top'] = R.L[i] + '%';
   }
   function loupe(z, i, px, py) {

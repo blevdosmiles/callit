@@ -81,7 +81,7 @@
 .av-regle-b { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .av-pas { display: flex; align-items: center; gap: 10px; } .av-pas .small { min-width: 84px; text-align: center; }
 .av-vigns { display: flex; gap: 6px; flex-wrap: wrap; }
-.av-quad { position: absolute; inset: 0; width: 100%; height: 100%; } .av-quad polygon { fill: none; stroke: var(--tc); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.av-quad { position: absolute; inset: 0; width: 100%; height: 100%; } .av-quad path { fill: none; stroke: var(--tc); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .av-coin { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 3px solid #fff; background: color-mix(in srgb, var(--tc) 55%, transparent); box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
 .av-loupe { position: absolute; z-index: 3; width: 112px; height: 112px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 6px 18px rgba(0,0,0,.45); background: #000 no-repeat; pointer-events: none; }
 .av-loupe.g { left: 8px; } .av-loupe.d { right: 8px; } .av-loupe.haut { top: 8px; } .av-loupe.bas { bottom: 8px; }
