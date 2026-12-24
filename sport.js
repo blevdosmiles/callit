@@ -212,7 +212,7 @@
   function viewHome(asCol) {
     const all = mine(), list = sortCards(all.filter(it => !st.sport || it.sp === st.sport)), t = totals(all);
     const head = asCol
-      ? `<div class="top"><h1 class="title">${F(G() ? 'Ma collection' : 'Portefeuille')}</h1>${faceSwitch()}</div>`
+      ? `<div class="top"><h1 class="title">${F(G() ? 'Ma collection' : 'Portefeuille')}</h1>${faceSwitch()}</div>${gamesRow(collection.map(it => [gameOf(it.key), it.qty || 1]))}` // la rangée des jeux : sans elle, on ne revenait pas à ses autres cartes (24/12/2026)
       : `<div class="home-head"><div class="top home-top"><a class="title" href="#/" style="text-decoration:none;color:inherit" aria-label="CallIt!, accueil">${logo(32)}</a><div class="row" style="gap:8px">${faceSwitch()}<a class="iconbtn" href="#/reglages" aria-label="${esc(F('Mon profil et réglages'))}">${icon('user')}</a></div></div>${(() => { const g = myGames(); return g.length > 1 ? `<div class="pad" style="padding-top:10px"><div class="face home-games" role="group" aria-label="Mes jeux">${g.map(k => `<button data-act="gamechip" data-v="${k}" aria-pressed="${k === GAME}">${esc(GAMES[k].name)}</button>`).join('')}</div></div>` : ''; })()}</div>`; // les jeux choisis seulement, comme sur les autres accueils (17/12/2026 : la grille des 10 jeux prenait 4 lignes)
     const intro = asCol ? '' : `<div class="pad stack" style="gap:6px;margin-top:14px"><h1 class="h1">${F('Cartes de sport')}</h1><div class="sub">${F('Foot, F1, basket, tennis et les autres : ajoute tes cartes, mesure leur centrage et suis leur valeur.')}</div></div>`;
     const actions = `<div class="pad row sp-actions" style="gap:8px;flex-wrap:wrap;margin-top:14px"><a class="btn primary" href="#/sport/ajout">${F('Ajouter une carte')}</a><a class="btn" href="#/centrage">${icon('ruler', 18)} ${F('Mesurer le centrage')}</a></div>`;
@@ -671,6 +671,7 @@
       else if (r === 'sport' && parts[1] === 'carte') { const it = byId(decodeURIComponent(parts[2] || '')); html = viewCard(decodeURIComponent(parts[2] || '')); if (it) t = title(it); }
       else html = viewHome(false);
       app.innerHTML = html; document.title = t + ' · CallIt!';
+      if (window.CallItMenuBtn) window.CallItMenuBtn(); // le bouton ☰, comme sur les autres jeux : il manquait à l'accueil, à la recherche et à la collection du sport (24/12/2026)
       return;
     }
     baseRender(keepFocus);

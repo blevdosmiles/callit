@@ -1,6 +1,8 @@
 /* CallIt! · Scan en continu */
 .sc { max-width: 620px; margin: 0 auto; padding-bottom: 96px; }
 .sc .top { flex-wrap: nowrap; gap: 8px; }
+/* Titres longs en italien, espagnol, allemand (« La condizione di una carta », 24/12/2026) : deux lignes au lieu d'être coupés */
+.sc .title.sc-gtitle { white-space: normal; }
 .sc .title { display: inline-flex; align-items: center; gap: 8px; flex: 1; min-width: 0; font-size: var(--t-xl); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-total { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; background: var(--surface); border-radius: var(--radius); padding: 12px 14px; }
 .sc-total .small { color: var(--muted); }

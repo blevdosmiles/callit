@@ -35,7 +35,7 @@
     return `<button type="button" class="mc-tile" data-mc="pick" data-key="${esc(c.key)}"><span class="mc-art">${cimg(c)}</span><b>${esc(cardName(c))}</b><span class="small">${ed === true ? `<b>${esc(numLabel(c))}</b> · ${esc(setName(c.set))}` : `${esc(setName(c.set))} · ${esc(numLabel(c))}`}</span><span class="small num">${p != null ? eurC(p) : '—'}</span></button>`;
   }
   function chercher() {
-    return `<input class="fld" id="agq" placeholder="${esc(F('Nom ou numéro, ex. Lugia 149'))}" autocomplete="off"><div class="list" id="agres"></div>`;
+    return `<input class="fld" id="agq" placeholder="${esc(F('Nom ou numéro, ex. {0}', carteExemple('Lugia 149')))}" autocomplete="off"><div class="list" id="agres"></div>`;
   }
   function blocCarte() {
     const c = CTR.key && BYKEY.get(CTR.key), st = typeof scanState !== 'undefined' && scanState && scanState.reste ? scanState : null;

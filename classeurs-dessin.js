@@ -477,7 +477,9 @@
         const d = { w: W, h: H, cols, p: px.map(c => (c ? CH[rang.get(c) + 1] : '0')).join('') };
         return Object.assign(d, avec);
       }
-      function fermer(v) { if (ro) ro.disconnect(); removeEventListener('resize', ajuster); removeEventListener('keydown', clavier, true); document.documentElement.classList.remove('px-ouvert'); box.remove(); fin(v); }
+      // Retour du téléphone pendant le dessin (24/12/2026) : l'atelier restait ouvert par-dessus la page d'avant, et « Valider » n'y faisait plus rien
+      const parti = () => fermer(undefined); addEventListener('hashchange', parti);
+      function fermer(v) { if (ro) ro.disconnect(); removeEventListener('hashchange', parti); removeEventListener('resize', ajuster); removeEventListener('keydown', clavier, true); document.documentElement.classList.remove('px-ouvert'); box.remove(); fin(v); }
       const clavier = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); const f = box.querySelector('.px-feuille'); if (f) (f.fermer || (() => f.remove()))(); else if (motif) retirerMotif(); else fermer(undefined); } else if ((ev.ctrlKey || ev.metaKey) && ev.key === 'z') { ev.preventDefault(); if (box.querySelector('.px-feuille')) return; if (onglet === 'photos') actionPhoto('annuler'); else annuler(); } };
       box.addEventListener('click', ev => {
         const b = ev.target.closest('button'); if (!b) return;

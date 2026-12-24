@@ -211,18 +211,23 @@
       URL.revokeObjectURL(im.src); return n / 1600 >= 0.12;
     } catch (e) { return false; }
   }
+  // Une pause avant chaque étape de la mesure (24/12/2026) : enchaînées, elles bloquaient la fiche et le défilement par à-coups.
+  // L'étape suivante attend que l'écran soit tranquille (0,6 s au plus).
+  const souffle = () => new Promise(ok => window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 600 }) : setTimeout(ok, 40));
   async function mesureFace(u, side, key) {
     const R = window.CallItRedresse; if (!R || typeof ctrDetect !== 'function') return { ok: false };
     let src;
     try {
-      src = URL.createObjectURL(await blobDe(u)); const img = await imgDe(src);
+      src = URL.createObjectURL(await blobDe(u)); const img = await imgDe(src); await souffle();
       const det = R.detectCorners(img); let q = det.q, ok = det.ok;
       const cov = ok ? R.frameCover(img, q) : 0;
-      if (cov < 0.6) { const f = R.findCard(img); if (f && f.score > Math.max(cov, 0.75)) { q = f.q; ok = true; } }
+      if (cov < 0.6) { await souffle(); const f = R.findCard(img); if (f && f.score > Math.max(cov, 0.75)) { q = f.q; ok = true; } }
       if (!ok || q.some(([x, y]) => x < -0.005 || x > 1.005 || y < -0.005 || y > 1.005)) return { ok: false };
+      await souffle();
       const M = 0.06, RATIO = typeof GAME !== 'undefined' && GAME === 'ygo' ? 86 / 59 : 88 / 63, url = R.warp(img, q, M, 1600), im2 = await imgDe(url);
       const c = key && typeof BYKEY !== 'undefined' && BYKEY.get(key), fin = side === 'recto' && typeof finitionCarte === 'function' ? finitionCarte(c) : null;
       if (fin && fin.ecard) return { ok: false }; // e-Card : bordures différentes, mesure habituelle
+      await souffle();
       const L = ctrDetect(im2, { x: M / (1 + 2 * M) * 100, y: M / (RATIO + 2 * M) * 100 }, 'cls');
       const sh = L && typeof ctrShares === 'function' ? ctrShares(L) : null; if (!sh) return { ok: false };
       const [lr, tb] = sh.map(Math.round), worst = Math.max(lr, 100 - lr, tb, 100 - tb);

@@ -376,9 +376,9 @@
     const city = t && !t.mine ? t.name : '';
     return `<div class="pad"><div class="vy-load" role="status" aria-live="polite">
       <div class="vy-scene" aria-hidden="true">
-        <div class="vy-planet"><img src="img/voyage/planete.png" alt="" width="96" height="96"><span class="vy-pflag"></span><span class="vy-pflag b"></span></div>
+        <div class="vy-planet"><img src="${surSite('img/voyage/')}planete.png" alt="" width="96" height="96"><span class="vy-pflag"></span><span class="vy-pflag b"></span></div>
         <div class="vy-walker ${who}"></div>
-        <img class="vy-fly" src="img/voyage/carte.png" alt=""><img class="vy-fly b" src="img/voyage/carte.png" alt="">
+        <img class="vy-fly" src="${surSite('img/voyage/')}carte.png" alt=""><img class="vy-fly b" src="${surSite('img/voyage/')}carte.png" alt="">
       </div>
       <p class="vy-load-txt" id="vyloadtxt">${esc(city ? F('En route pour {0}…', city) : tr('Je cherche les boutiques autour de toi…'))}</p></div></div>`;
   }
@@ -447,7 +447,7 @@
     ${st.err && t && !st.shops && cur.length ? `<div class="sect"><h2 class="h2">Repérées par CallIt!</h2></div><div class="list">${cur.map(curatedRow).join('')}</div>` : ''}
     ${t ? `<p class="pad small" style="margin:10px 0 0" data-noi18n>${PIN} <span id="vywhere">${esc(t.label)}</span></p>` : `<div class="pad vy-idees"><p class="vy-idees-t">${tr('Les boutiques de cartes autour d’une ville, avec leur profil CallIt! et l’avis des visiteurs.')}</p><div class="chips wrap">${['Paris', 'Rome', 'Londres', 'Tokyo', 'Milan', 'Lyon', 'Barcelone', 'New York'].map(v => `<button type="button" class="chip" data-act="vyville" data-v="${v}">${PIN} ${tr(v)}</button>`).join('')}</div></div>`}
     ${body}${currencyBox()}${passport()}
-    <p class="pad small" style="margin-top:18px">Données des boutiques : © les contributeurs d’<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (licence ODbL) et <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps Foundation</a> (CDLA Permissive 2.0). CallIt! n’a aucun lien commercial avec ces boutiques.</p>
+    <p class="pad small" style="margin-top:18px">Données des boutiques : © les contributeurs d’${UI === 'fr' ? '' : ' '}<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (licence ODbL) et <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps Foundation</a> (CDLA Permissive 2.0). CallIt! n’a aucun lien commercial avec ces boutiques.</p>
     <p class="pad small">Tu tiens une boutique de cartes ? Écris-nous à <a href="mailto:request@callitcards.com">request@callitcards.com</a> pour compléter ta fiche.</p>${tabs('')}`;
   }
 
@@ -500,7 +500,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     ${s.curatedOnly ? '<p class="small">Tes étiquettes restent sur ton appareil.</p>' : `<p class="small">Tes étiquettes sont partagées avec les autres collectionneurs, sans ton nom.</p>${writeBox(s)}`}
     <button class="btn ${m.visited ? '' : 'primary'}" data-act="vystamp" data-id="${esc(s.id)}" style="margin-top:6px">${STAMP}&nbsp; ${m.visited ? esc(F('Tamponnée le {0} (retirer)', fdateShort(m.visited))) : esc(tr('Tamponner mon passeport'))}</button></div>
     <p class="pad small" style="margin-top:18px">Tu tiens cette boutique ? Écris-nous à <a href="mailto:request@callitcards.com">request@callitcards.com</a> pour compléter sa fiche.</p>
-    ${!s.curatedOnly ? (s.src === 'ov' ? '<p class="pad small">Données : <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps Foundation</a> (licence CDLA Permissive 2.0).</p>' : '<p class="pad small">Données : © les contributeurs d’<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (licence ODbL).</p>') : ''}${tabs('')}`;
+    ${!s.curatedOnly ? (s.src === 'ov' ? '<p class="pad small">Données : <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps Foundation</a> (licence CDLA Permissive 2.0).</p>' : '<p class="pad small">Données : © les contributeurs d’' + (UI === 'fr' ? '' : ' ') + '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (licence ODbL).</p>') : ''}${tabs('')}`;
   }
 
   /* ---------- Itinéraire : l'utilisateur choisit son appli (Google Maps, Waze, Plans…) ---------- */
@@ -613,6 +613,8 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       ['#/signaler', 'Signaler un bug', '<svg class="nofix" width="20" height="20" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V4" fill="none" stroke="currentColor"/><path d="M4 5h11l-1.5 3.5L15 12H4z" fill="#b4232a" stroke="#b4232a"/></svg>', 'soft'],
       ['#/testeur', 'Devenir testeur', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>', '#0a7a44']
     ];
+    // One Piece, Yu-Gi-Oh!, Digimon… : aucun illustrateur dans la base, la page s'ouvrait vide (24/12/2026)
+    const utile = x => x[0] !== '#/illustrateurs' || !(DB && DB.ills && !DB.ills.length);
     const sw = (ic, c) => !c ? `<span class="dw-live">${ic}</span>` : /^calme:/.test(c) ? `<span class="hl-sw sw-calme" style="--c:${c.slice(6)}">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw" style="background:${c}">${ic}</span>`;
     const row = ([h, n, ic, c, tag]) => h === 'scan'
       ? `<button class="dw-item dw-toggle" data-act="vyscan" aria-haspopup="dialog">${sw(ic, c)}<b>${esc(n)}</b></button>`
@@ -620,7 +622,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     return `<div class="dw-head">${logo(26)}<button class="iconbtn" data-act="vymenuclose" aria-label="Fermer le menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       ${carteMoi()}
       ${tools.length ? `<div class="dw-sec">Outils</div>${tools.map(row).join('')}` : ''}
-      <div class="dw-sec">Découvrir</div>${buy.map(row).join('')}
+      <div class="dw-sec">Découvrir</div>${buy.filter(utile).map(row).join('')}
       <div class="dw-sec">Aide</div>${mine.map(row).join('')}
       <div class="dw-item dw-siderow"><b>Menu</b><div class="dw-side" role="group" aria-label="Côté du menu"><button data-act="vymenuside" data-side="g" class="${menuRight() ? '' : 'on'}" aria-pressed="${!menuRight()}">Gauche</button><button data-act="vymenuside" data-side="d" class="${menuRight() ? 'on' : ''}" aria-pressed="${menuRight()}">Droite</button></div></div>`;
   }
@@ -634,7 +636,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     // Quatre tuiles (17/12/2026, test avec 6 profils) : les plus utiles, le reste est dans le menu (« Tout voir »)
     const t = [
       ['#/annonce', 'Vérifier une annonce', GAVEL, '#b4232a'],
-      PKM ? ['#/indices', 'Indices de prix', icon('chart', 18), 'green'] : ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
+      PKM || (DB && DB.ills && !DB.ills.length && GAME !== 'sport') ? ['#/indices', 'Indices de prix', icon('chart', 18), 'green'] : ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
       ...(GAME !== 'sport' ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', 'calme:#a87412']] : []),
       ...(GAME !== 'sport' ? [['#/quiz', 'Quiz', QUIZ_IC, 'calme:#6b4fa3']] : [])
     ];
@@ -748,6 +750,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
 
     top.insertAdjacentHTML(menuRight() ? 'beforeend' : 'afterbegin', MENU_BTN);
   }
+  window.CallItMenuBtn = addMenuBtn; // pour les écrans dessinés sans passer par ici (sport.js)
   const baseRender = render;
   render = function (keepFocus) {
     if (isVoyage()) {

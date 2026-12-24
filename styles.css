@@ -48,6 +48,8 @@ img { display: block; }
 .top { padding: max(16px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) 16px 6px; display: flex; justify-content: flex-start; align-items: center; gap: 12px; min-height: 66px; }
 .top > .title { flex: 1 1 auto; min-width: 0; line-height: 1.15; overflow-wrap: anywhere; }
 .top > .row { margin-left: auto; gap: 8px; }
+/* Petits téléphones de 320 px (24/12/2026) : « Social » et « Mode Live » se coupaient au milieu du mot */
+@media (max-width: 340px) { .top { gap: 8px; } .top > .title { font-size: 24px; } }
 #app .top + .pad, #app .top + form.pad { padding-top: 8px; }
 .title { font-family: var(--serif); font-weight: 700; font-size: var(--t-xl); margin: 0; }
 .h1 { font-family: var(--serif); font-weight: 700; font-size: var(--t-xl); line-height: 1.1; margin: 0; }
@@ -85,15 +87,16 @@ body[data-face="galerie"] .search { background: var(--field); border-color: tran
 .field select, .field input { height: var(--h-m); border-radius: var(--r-s); border: 1px solid var(--field-line); background: var(--field); padding: 0 12px; font-size: 16px; font-weight: 400; width: 100%; }
 
 /* Boutons : 3 styles (principal vert, secondaire en contour, discret « soft »), 3 hauteurs (36, 44, 52), toujours en pilule */
-.btn { position: relative; gap: 8px; min-height: var(--h-m); border-radius: var(--r-pill); border: 1.5px solid var(--ink); background: transparent; font-weight: 600; font-size: var(--t-m); padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; text-align: center; }
-.btn.small { min-height: var(--h-s); font-size: var(--t-s); padding: 0 14px; border-radius: var(--r-pill); }
-.btn.big { min-height: var(--h-l); padding: 0 26px; }
+.btn { position: relative; gap: 8px; min-height: var(--h-m); border-radius: var(--r-pill); border: 1.5px solid var(--ink); background: transparent; font-weight: 600; font-size: var(--t-m); padding: 5px 20px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; text-align: center; }
+.btn.small { min-height: var(--h-s); font-size: var(--t-s); padding: 5px 14px; border-radius: var(--r-pill); }
+.btn.big { min-height: var(--h-l); padding: 5px 26px; }
 .btn.soft { background: var(--chip); border-color: transparent; color: var(--ink); }
 /* Zones à toucher de 44 px : le dessin ne change pas, la zone qui réagit au doigt dépasse un peu */
 .btn.small::after, .chip::after, .face button::after, .face a::after { content: ''; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }
 
 .btn.full { width: auto; max-width: 100%; }
-.btn.full.between { width: 100%; }
+.btn.full.between { width: 100%; padding-top: 8px; padding-bottom: 8px; text-align: left; } /* deux lignes de texte ne touchent plus les bords */
+.btn.full.between > .small { text-align: right; }
 .btns { display: flex; gap: 10px; flex-wrap: wrap; }
 .btns > * { flex: 0 1 auto; }
 
@@ -111,12 +114,13 @@ body[data-face="galerie"] .note { background: var(--soft2); }
 .cimg { position: relative; aspect-ratio: 245 / 342; border-radius: var(--r-s); background: var(--card-bg); overflow: hidden; }
 body[data-face="galerie"] .cimg { padding: 4px; }
 .cimg img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
+.img-attend { visibility: hidden; } /* image redemandée après une coupure : jamais le pictogramme d'image cassée */
 .cimg .ph { position: absolute; inset: 4px; border-radius: 8px; background: repeating-linear-gradient(135deg, var(--ph1) 0 8px, var(--ph2) 8px 16px); display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px; font-size: var(--t-s); font-weight: 600; color: var(--muted2); }
 .cimg img ~ .ph { display: none; }
 .cimg.noimg .ph { display: flex; }
 .badge { position: absolute; top: 6px; right: 6px; font-size: var(--t-s); font-weight: 700; background: var(--surface); padding: 1px 8px; border-radius: var(--r-pill); box-shadow: 0 0 0 1px rgba(0,0,0,.06); }
 /* Image d'une autre langue (ou d'un autre set) : un petit badge de langue, qui ne cache pas la carte */
-.fallback { position: absolute; left: 8px; bottom: 8px; padding: 2px 8px; border-radius: var(--r-pill); font-size: var(--t-s); font-weight: 700; line-height: 18px; letter-spacing: .02em; background: rgba(22,22,26,.78); color: #fff; display: none; white-space: nowrap; }
+.fallback { position: absolute; left: 8px; bottom: 8px; padding: 2px 8px; border-radius: var(--r-pill); font-size: var(--t-s); font-weight: 700; line-height: 18px; letter-spacing: .02em; background: rgba(22,22,26,.78); color: #fff; display: none; white-space: nowrap; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; }
 .cimg.fb .fallback { display: block; }
 
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; padding: 0 16px; }
@@ -333,6 +337,7 @@ dialog.sheet::backdrop { background: rgba(22,22,26,.4); }
 .lc-ventes .lc-cle span { white-space: nowrap; gap: 5px; }
 .lc-ventes .lc-cle:not(:last-child) b { font-size: var(--t-m); font-weight: 600; }
 .lc-ventes .lc-cle:last-child { padding-right: 0; }
+@media (max-width: 340px) { .lc-ventes .lc-cle:last-child .lc-k { display: none; } .lc-ventes .lc-cle { padding-left: 3px; padding-right: 3px; } }
 .lc-cle.on { background: color-mix(in srgb, var(--gain) 12%, transparent); }
 .lc-cle.on b { color: var(--gain); }
 .lc-cle:last-child { text-align: right; align-items: flex-end; }
@@ -385,6 +390,11 @@ details.small summary { cursor: pointer; }
 .seal-hero .seal-photo { max-width: 100%; max-height: 100%; object-fit: contain; }
 .seal-hero .seal-face { height: 100%; aspect-ratio: var(--ra); background-size: auto 100%; background-position: left center; background-repeat: no-repeat; }
 .seal-cat { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-s); font-weight: 600; color: var(--muted); }
+/* Vraie photo du produit (24/12/2026) : sans taille, elle couvrait le titre et le prix (480 px de haut), ou ne s'affichait pas du tout (face découpée) */
+.seal-hero.ph { height: 232px; }
+.seal-hero.ph .seal-pic { width: calc(100% - 32px); height: 172px; }
+.seal-hero.ph .seal-photo { max-width: 100%; max-height: 100%; object-fit: contain; }
+.seal-hero.ph .seal-face { height: auto; width: min(100%, calc(172px * var(--ra))); aspect-ratio: var(--ra); background-size: auto 100%; background-position: left center; background-repeat: no-repeat; }
 
 /* Choix du jeu de cartes (Pokémon, Magic, Yu-Gi-Oh!, One Piece) */
 .gamesel select { appearance: none; -webkit-appearance: none; background: var(--chip); color: var(--ink); border: 0; border-radius: var(--r-pill); font: inherit; font-size: var(--t-s); font-weight: 600; min-height: var(--h-s); padding: 0 26px 0 14px; cursor: pointer;
@@ -664,9 +674,8 @@ a.seal-coll { text-decoration: none; }
 @media (min-width: 700px) {
   .gamechips.chips { grid-template-columns: repeat(4, minmax(0, 150px)); }
   .artist-best.hrow { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); overflow: visible; }
-  .artist-best.hrow .tile { width: auto; }
 }
-.artist-best.hrow .tile { width: 150px; }
+.artist-best.hrow .tile { width: min(150px, 100%); } /* 100 % : sur tablette, les 6 colonnes sont plus étroites que 150 px (24/12/2026) */
 .fiche-title { margin-top: 16px; }
 @media (min-width: 700px) {
   .fiche { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 8px 12px; align-items: start; }
@@ -694,18 +703,19 @@ a.seal-coll { text-decoration: none; }
   #app.enter > :not(.tabs) { animation: ci-glisse .26s cubic-bezier(.2, .8, .25, 1); }
   /* Changement d'écran (13/12/2026) : le nouvel écran glisse par-dessus l'ancien, rien en transparence (app.js, sensPage) */
   .vt-glisse .tabs, .vt-puces .tabs { view-transition-name: barre-bas; }
-  /* Onglets d'un écran (onglets.js) : le contenu glisse d'un bloc, en-tête et rangée d'onglets restent en place */
-  .vt-puces::view-transition-group(barre-bas), .vt-puces::view-transition-group(og-puces), .vt-puces::view-transition-group(og-entete) { animation: none; z-index: 3; }
-  .vt-puces::view-transition-old(barre-bas), .vt-puces::view-transition-old(og-puces), .vt-puces::view-transition-old(og-entete) { animation: none; opacity: 0; }
-  .vt-puces::view-transition-new(barre-bas), .vt-puces::view-transition-new(og-puces), .vt-puces::view-transition-new(og-entete) { animation: none; }
+  .vt-glisse .fb-fab, .vt-puces .fb-fab { view-transition-name: bulle; } /* « Signaler » traversait l'écran et revenait à chaque page (24/12/2026) */
+  /* Onglets d'un écran (onglets.js) : le contenu glisse d'un bloc ; l'en-tête, la rangée touchée et celles au-dessus restent en place */
+  .vt-puces::view-transition-group(barre-bas), .vt-puces::view-transition-group(bulle), .vt-puces::view-transition-group(og-entete), .vt-puces::view-transition-group(og-jeux), .vt-puces::view-transition-group(og-seg), .vt-puces::view-transition-group(og-puces) { animation: none; z-index: 3; }
+  .vt-puces::view-transition-old(barre-bas), .vt-puces::view-transition-old(bulle), .vt-puces::view-transition-old(og-entete), .vt-puces::view-transition-old(og-jeux), .vt-puces::view-transition-old(og-seg), .vt-puces::view-transition-old(og-puces) { animation: none; opacity: 0; }
+  .vt-puces::view-transition-new(barre-bas), .vt-puces::view-transition-new(bulle), .vt-puces::view-transition-new(og-entete), .vt-puces::view-transition-new(og-jeux), .vt-puces::view-transition-new(og-seg), .vt-puces::view-transition-new(og-puces) { animation: none; }
   .vt-puces::view-transition-old(root), .vt-puces::view-transition-new(root) { animation-duration: .3s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); animation-fill-mode: both; mix-blend-mode: normal; }
   .vt-puces[data-vt-sens="d"]::view-transition-old(root) { animation-name: vg-sort-g; }
   .vt-puces[data-vt-sens="d"]::view-transition-new(root) { animation-name: vg-arrive-d; }
   .vt-puces[data-vt-sens="g"]::view-transition-old(root) { animation-name: vg-part-d; }
   .vt-puces[data-vt-sens="g"]::view-transition-new(root) { animation-name: vg-sort-g; animation-direction: reverse; }
-  .vt-glisse::view-transition-group(barre-bas) { animation: none; z-index: 3; }
-  .vt-glisse::view-transition-old(barre-bas) { animation: none; opacity: 0; }
-  .vt-glisse::view-transition-new(barre-bas) { animation: none; }
+  .vt-glisse::view-transition-group(barre-bas), .vt-glisse::view-transition-group(bulle) { animation: none; z-index: 3; }
+  .vt-glisse::view-transition-old(barre-bas), .vt-glisse::view-transition-old(bulle) { animation: none; opacity: 0; }
+  .vt-glisse::view-transition-new(barre-bas), .vt-glisse::view-transition-new(bulle) { animation: none; }
   .vt-glisse::view-transition-old(root), .vt-glisse::view-transition-new(root) { animation-duration: .34s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); animation-fill-mode: both; mix-blend-mode: normal; }
   .vt-glisse[data-vt-sens="d"]::view-transition-old(root) { animation-name: vg-recule-g; }
   .vt-glisse[data-vt-sens="d"]::view-transition-new(root) { animation-name: vg-arrive-d; box-shadow: -10px 0 30px rgba(0, 0, 0, .14); }
@@ -745,9 +755,10 @@ a.seal-coll { text-decoration: none; }
   .vt-fiche[data-vt-sens="g"]::view-transition-old(root) { animation-name: vg-part-d; z-index: 1; box-shadow: -10px 0 30px rgba(0, 0, 0, .14); }
   .vt-fiche[data-vt-sens="g"]::view-transition-new(root) { animation-name: vg-revient-g; }
   .vt-fiche .tabs { view-transition-name: barre-bas; }
-  .vt-fiche::view-transition-group(barre-bas) { animation: none; z-index: 3; }
-  .vt-fiche::view-transition-old(barre-bas) { animation: none; opacity: 0; }
-  .vt-fiche::view-transition-new(barre-bas) { animation: none; }
+  .vt-fiche .fb-fab { view-transition-name: bulle; }
+  .vt-fiche::view-transition-group(barre-bas), .vt-fiche::view-transition-group(bulle) { animation: none; z-index: 3; }
+  .vt-fiche::view-transition-old(barre-bas), .vt-fiche::view-transition-old(bulle) { animation: none; opacity: 0; }
+  .vt-fiche::view-transition-new(barre-bas), .vt-fiche::view-transition-new(bulle) { animation: none; }
 }
 /* Plus aucun changement brut (12/12/2026) : fenêtres, feuilles du bas, onglets de la fiche, petits messages.
    Même famille que le changement de page (fondu court, petit glissé), 140 à 220 ms. La fermeture des fenêtres
@@ -1030,7 +1041,12 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 .fc-ebay-tuiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .fc-ebay-tuile { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 10px 8px 12px; border-radius: var(--r-s); background: var(--card-bg); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 6px 16px rgba(0,0,0,.05); color: inherit; text-decoration: none; min-width: 0; transition: transform .15s, border-color .15s, box-shadow .15s; }
 .fc-ebay-tuile:hover { transform: translateY(-2px); border-color: var(--gain); box-shadow: 0 2px 4px rgba(0,0,0,.08), 0 10px 22px rgba(0,0,0,.08); }
-.fc-ebay-lib { display: inline-flex; align-items: center; justify-content: center; gap: 4px; color: var(--ink) !important; font-weight: 600; }
+/* Le mot d'abord : sans la place pour les deux, c'est le petit dessin qui passe à la ligne et disparaît (« Non gradata » était coupé des deux côtés, 24/12/2026) */
+.fc-ebay-lib { display: inline-flex; flex-flow: row-reverse wrap; align-items: center; justify-content: center; gap: 4px; height: 1.45em; color: var(--ink) !important; font-weight: 600; }
+.fc-ebay-lib svg { order: 1; }
+.fc-ebay-lib > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 420px) { .fc-ebay-tuile { padding-left: 6px; padding-right: 6px; } }
+@media (max-width: 379px) { .fc-ebay-tuile { padding-left: 5px; padding-right: 5px; } .fc-ebay-tuile .fc-ebay-lib { font-size: 12px; height: 1.55em; } }
 .fc-ebay-tuile img, .fc-ebay-noimg { width: 100%; height: 108px; object-fit: contain; border-radius: 8px; background: var(--soft); display: block; padding: 4px; box-sizing: border-box; }
 .fc-ebay-tuile b { font-family: var(--serif); font-size: var(--t-l); line-height: 1.1; color: var(--ink); }
 .fc-ebay-tuile .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
@@ -1050,6 +1066,7 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 .fc-ench-p { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
 .fc-ench-p b { font-family: var(--serif); font-size: var(--t-l); line-height: 1; white-space: nowrap; }
 .fc-ench-p .small { white-space: nowrap; }
+@media (max-width: 600px) { .fc-ench-p .small { white-space: normal; max-width: 124px; text-wrap: balance; line-height: 1.25; } } /* « o 456 € Compralo Subito » écrasait le titre à gauche */
 .fc-ebay-reste { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: var(--t-s); font-weight: 600; padding: 2px 8px; border-radius: var(--r-pill); background: var(--soft); color: var(--ink); }
 .fc-ebay-reste::before { content: "⏱ "; }
 .fc-ebay-reste.vite { color: var(--loss); background: color-mix(in srgb, var(--loss) 12%, transparent); }
@@ -1550,7 +1567,6 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .tst-case { display: flex; align-items: center; gap: 10px; font-size: var(--t-s); cursor: pointer; }
 .tst-case input { width: 20px; height: 20px; flex: none; accent-color: var(--gain); margin: 0; }
 .tst-case .small { color: var(--muted); }
-.fc-ebay-lib { display: inline-flex; align-items: center; gap: 4px; }
 .fc-ebay-pic { width: 13px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; }
 .fc-ebay-pic .f { fill: currentColor; stroke: none; opacity: .35; }
 /* Mes envies : prix eBay le plus bas sous la carte (vert : sous le prix max choisi) */
@@ -1573,6 +1589,7 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .fc-offres small { display: block; font-size: var(--t-s); font-weight: 500; opacity: .7; margin-top: 2px; }
 .fc-offres .p { display: inline-flex; align-items: center; gap: 4px; font-family: var(--serif); font-size: 19px; font-weight: 700; white-space: nowrap; }
 .fc-offres:focus-visible { outline: 2px solid var(--green, #0a7a44); outline-offset: 2px; }
+@media (max-width: 340px) { .fc-offres { gap: 8px; padding: 8px 10px 8px 12px; } .fc-offres > span:first-child { min-width: 0; } .fc-offres .p { font-size: 17px; } } /* 320 px : le prix dépassait du bouton (24/12/2026) */
 
 /* « Toutes les langues me vont » (fiche, onglet Prix) : une ligne de réglage discrète, pas un titre (04/12/2026, Jérémie) */
 .fc-anylang { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 16px; cursor: pointer; }
@@ -1670,6 +1687,7 @@ body:has(.sl)::before, body:has(.sl)::after { background: #0e100f; } /* salle 3D
 .rg-face-d { text-align: center; padding: 2px 0 10px; border-bottom: 1px solid var(--line-soft); }
 .rg-jeux { padding: 8px 0; }
 .rg-row .face button { padding: 0 12px; font-size: var(--t-s); }
+@media (max-width: 340px) { .rg-row .face button { padding: 0 8px; } } /* « Thème » finissait sous « Auto » */
 .rg-pied { margin-top: 18px; }
 @media (min-width: 900px) { .rg-cols { display: grid; grid-template-columns: 1fr 1fr; align-items: start; } }
 .rg-compte { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; padding: 14px; }
@@ -1748,6 +1766,13 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .vue-sw { display: inline-flex; background: var(--chip); border-radius: 999px; padding: 3px; }
 .vue-sw button { border: 0; background: none; color: var(--muted); padding: 6px 10px; border-radius: 999px; display: flex; cursor: pointer; }
 .vue-sw button.on { background: var(--ink); color: var(--on-ink); }
+/* Téléphones de 320 px (24/12/2026) : le tri rétrécit, il ne pousse plus le bouton Grille ou Liste hors de l'écran */
+@media (max-width: 359px) {
+  .sect.between > .row { min-width: 0; }
+  .sect.between > .row > label { display: flex; gap: 4px; min-width: 0; }
+  .sect.between > .row > label select { min-width: 0; text-overflow: ellipsis; }
+  .sect.between > .row > .vue-sw { flex: none; }
+}
 /* Choix du jeu sur la Recherche : une seule ligne qui défile, comme le Quiz */
 .gc-row { padding-top: 2px; padding-bottom: 4px; }
 .gc-row .gamechips.chips { display: flex; flex-wrap: nowrap; overflow-x: auto; margin-top: 0; gap: 6px; scrollbar-width: none; margin-right: -16px; padding-right: 16px; }
@@ -1877,9 +1902,9 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .hh-v { font-size: var(--t-l, 1.15rem); font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
 .hh-d { font-size: var(--t-m); font-weight: 600; color: var(--muted); }
 .hh-d.gain { color: var(--gain); } .hh-d.loss { color: var(--loss); }
-.lc-axe { height: 140px; margin: 34px 0 0 44px; touch-action: pan-y; }
-.lc-axe + .lc-x { margin-left: 44px; }
-.lc-yv { position: absolute; left: -44px; width: 38px; text-align: right; transform: translateY(-50%); font-size: var(--t-s); color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
+.lc-axe { height: 140px; margin: 34px 0 0 var(--lc-g, 44px); touch-action: pan-y; }
+.lc-axe + .lc-x { margin-left: var(--lc-g, 44px); }
+.lc-yv { position: absolute; left: calc(-1 * var(--lc-g, 44px)); width: calc(var(--lc-g, 44px) - 6px); white-space: nowrap; text-align: right; transform: translateY(-50%); font-size: var(--t-s); color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
 .lc-fin { width: 9px; height: 9px; box-shadow: 0 0 0 3px var(--surface); }
 @keyframes lcTrace { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% -2% -10% 0); } }
 @keyframes lcPop { from { opacity: 0; } to { opacity: 1; } }

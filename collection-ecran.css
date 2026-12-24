@@ -51,7 +51,9 @@ body[data-face="galerie"] .ce-game { border-color: transparent; }
 .ce-game span { font-size: 13px; color: var(--muted); font-weight: 600; }
 .ce-game.on { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
 .ce-game.on span { color: inherit; opacity: .8; }
-.ce-game.busy { opacity: .6; }
+/* pendant que les cartes du jeu touché se chargent : le même petit cercle que les jeux de la recherche (voyage.css) */
+.ce-game.busy::after { content: ''; width: 11px; height: 11px; flex: none; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: gc-spin .7s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .ce-game.busy::after { animation: none; } }
 
 /* Mes cartes / Mes envies */
 .ce-seg { margin-top: 12px; display: flex; background: var(--chip); border-radius: 999px; padding: 3px; }
@@ -145,4 +147,6 @@ body[data-face="galerie"] .ce-t .badge { left: 10px; top: 10px; }
 .ce-joue input.ctr-sw:disabled { opacity: .6; cursor: default; }
 /* Onglets de Ma collection : chaque onglet à la largeur de son texte, sur une ligne (« Meine Wunschliste » passait sur deux lignes à 360 px, 17/12/2026) */
 .ce-seg a { flex: 1 1 auto; white-space: nowrap; padding: 0 8px; }
-@media (max-width: 400px) { .ce-seg a { font-size: 14px; padding: 0 6px; } }
+@media (max-width: 400px) { .ce-seg a { font-size: 14px; padding: 0 4px; } }
+/* Libellés plus longs que l'écran (« I miei raccoglitori », 24/12/2026) : deux lignes au lieu de pousser toute la page hors du cadre */
+@media (max-width: 480px) { .ce-seg a { min-width: 0; white-space: normal; text-align: center; line-height: 1.15; } }

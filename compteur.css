@@ -1,7 +1,7 @@
 /* CallIt! · Compteur par Pokémon (compteur.js) : écran #/compteur/<dex>, bloc « Mes Pokémon préférés », ligne de la Recherche.
    Textes en couleur de texte (jamais gris), cartes avec ombre et reflet, cases vides creusées comme une pochette. */
 .cp-page { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); padding-top: 4px; }
-.cp-page > div { display: grid; gap: 12px; min-width: 0; align-content: start; }
+.cp-page > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; align-content: start; }
 @media (min-width: 900px) { .cp-page { grid-template-columns: 400px minmax(0, 1fr); } .cp-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .cp-page .panel { padding: 16px; border-radius: var(--r-m); }
 
@@ -12,6 +12,7 @@
 .cp-ong button { flex: 1; border: 0; background: transparent; color: var(--ink); font: 500 var(--t-s) var(--sans); padding: 8px 4px; border-radius: var(--r-pill); white-space: nowrap; cursor: pointer; }
 .cp-ong button.on { background: var(--surface); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 .cp-ong { position: relative; }
+@media (max-width: 340px) { .cp-ong { gap: 0; } .cp-ong button { padding: 8px 2px; font-size: 12px; } }
 .cp-ong button { position: relative; z-index: 1; }
 .cp-pastille { position: absolute; left: 0; border-radius: var(--r-pill); background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.08); pointer-events: none; }
 .cp-ong.glisse button.on { background: transparent; box-shadow: none; }
