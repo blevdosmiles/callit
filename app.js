@@ -163,6 +163,7 @@ const jeuDuLien = () => { const m = /^#\/?(?:carte|cherche)\/([^?\/]+)/.exec(loc
 // Jeu affiché : il peut changer sans recharger la page (switchGame), d'où « let »
 if (!S.face) S.game = jeuDuLien() || S.game; // toute première visite, venue par une carte One Piece : c'est son jeu de départ
 let GAME = jeuDuLien() || S.game, PKM = GAME === 'pkm', GI = GAMES[GAME];
+const noteJeu = () => { document.documentElement.dataset.jeu = GAME; }; noteJeu(); // pour le style : ce qui n'existe que pour un jeu
 // Clé d'une carte d'un autre jeu que celui chargé (« mtg:… », « en:… » pour Pokémon) : on la garde telle quelle
 const otherGameKey = k => !!k && (PKM ? /^(mtg|ygo|op|lor|fab|rb|gun|dg|sport):/.test(k) : /^(en|ja|mtg|ygo|op|lor|fab|rb|gun|dg|sport):/.test(k) && !k.startsWith(GAME + ':'));
 let SPORT_ON = GAME === 'sport'; // cartes de sport : clés « sport:<id> », ajoutées par l'utilisateur (sport.js)
@@ -421,7 +422,7 @@ function setGame(b) {
   const prev = GAME, old = GAME_MEM.get(prev);
   // Ce qui a été calculé pour le jeu qu'on quitte (accueil, illustrateurs, indices…) est rangé avec lui : y revenir est immédiat
   if (old && old !== b && DB === old.db) { old.hayAt = hayAt; old.cache = { artistsCache, moversCache, META, NAME_IDX, NUM_IDX, SET_TOP, SEAL_SETS, artistsIdx, IDX, setSizes, SETC, SIDX }; }
-  GAME = b.g; PKM = GAME === 'pkm'; GI = GAMES[GAME]; SPORT_ON = GAME === 'sport';
+  GAME = b.g; PKM = GAME === 'pkm'; GI = GAMES[GAME]; SPORT_ON = GAME === 'sport'; noteJeu();
   DB = b.db; CARDS = b.cards; BYKEY = b.bykey; PRIX = b.prix; DUP_CM = b.dup; cmExtraN = b.extraN; hayAt = b.hayAt;
   const k = b.cache || {}; b.cache = null;
   artistsCache = k.artistsCache || null; moversCache = k.moversCache || null; META = k.META || null; metaLoading = false;
