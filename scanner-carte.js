@@ -69,11 +69,17 @@
      Mewtwo-ex 30 ans, texte blanc sur l'illustration). D'abord le texte déjà lu ; s'il ne dit rien (mal lu, ou lecture arrêtée
      à 10 s), la carte remise à plat est relue de plus près, zone des attaques puis nom, jusqu'à ce qu'une langue sorte. La carte est
      affichée pendant ce temps. Rien de lisible : rien de coché, on ne devine pas. */
+  // Carte ajoutée avant la fin de cette lecture (24/12/2026) : l'écran montrait le drapeau italien et la collection gardait « français ».
+  // L'exemplaire ajouté d'ici prend la langue affichée.
+  function langueRangee() {
+    const it = CTR.lang && SC.ajoutee && SC.ajoutee === CTR.key && collection.find(x => x.id === CTR.itemId);
+    if (it && it.lang !== CTR.lang) { it.lang = CTR.lang; saveCol(); }
+  }
   async function langueChoisie() {
     const st = stLu(), k = CTR.key, file = SC.files.recto, c = k && typeof BYKEY !== 'undefined' && BYKEY.get(k);
     if (!c || !file || CTR.lang || !c.langs || (c.langs.length < 2 && c.set.reg !== 'en') || typeof langueLue !== 'function') return;
     const encore = () => CTR.key === k && SC.files.recto === file && !CTR.lang;
-    const pose = l => { if (l && encore()) { CTR.lang = l; CTR.langVue = { key: k, l }; if (route() === 'scanner') render(); } return !!l; };
+    const pose = l => { if (l && encore()) { CTR.lang = l; CTR.langVue = { key: k, l }; langueRangee(); if (route() === 'scanner') render(); } return !!l; };
     try {
       if (typeof chargerAttaques === 'function') await chargerAttaques();
       let texte = (st && st.texte) || '';
@@ -156,7 +162,7 @@
        zoomer ») : toucher la ligne choisit la carte, la loupe l'agrandit. */
     const ligne = x => `<div class="scn-prop"><button type="button" class="scn-prop-b" data-sc="pick" data-key="${esc(x.key)}"><span class="mc-art">${cimg(x)}</span><span class="scn-prop-t"><b>${esc(cardName(x))}</b><span class="small">${esc(setName(x.set))} · ${esc(numLabel(x))}${st && st.jumelles && st.results.indexOf(x) < st.editions ? ' · ' + T(x.f & 1 ? 'Holo' : 'Non holo') : ''}</span></span></button><button type="button" class="scn-prop-z" data-sc="zoom" data-key="${esc(x.key)}" aria-label="${esc(T('Agrandir'))} : ${esc(setName(x.set))} ${esc(numLabel(x))}">${LOUPE}</button></div>`;
     const liste = xs => { const n = SC.toutes || xs.length <= 5 ? xs.length : 4; return `<div class="scn-props">${xs.slice(0, n).map(ligne).join('')}</div>${n < xs.length ? `<button type="button" class="linkbtn mc-lien" data-sc="toutes">${T('Voir les {0} autres', xs.length - n)}</button>` : ''}`; };
-    const chercher = `<input class="fld" id="agq" placeholder="${esc(T('Nom ou numéro, ex. Lugia 149'))}" autocomplete="off"><div class="list" id="agres"></div>`;
+    const chercher = `<input class="fld" id="agq" placeholder="${esc(F('Nom ou numéro, ex. {0}', carteExemple('Lugia 149')))}" autocomplete="off"><div class="list" id="agres"></div>`;
     const res = st && st.results ? st.results.filter(x => x && x.key && (!c || x.key !== c.key)).slice(0, 6) : [];
     if (c) {
       return `<div class="panel scn-carte"><div class="mc-row"><span class="mc-art">${cimg(c)}${COCHE}</span><div class="stack" style="gap:2px;min-width:0">
@@ -796,7 +802,7 @@
   // Langue changée juste après l'ajout : l'exemplaire ajouté la suit
   document.addEventListener('click', e => {
     if (route() !== 'scanner' || !SC.ajoutee || SC.ajoutee !== CTR.key || !(e.target.closest && e.target.closest('[data-act="ctrex"][data-k="lang"]'))) return;
-    setTimeout(() => { const it = CTR.lang && collection.find(x => x.id === CTR.itemId); if (it && it.lang !== CTR.lang) { it.lang = CTR.lang; saveCol(); } }, 0);
+    setTimeout(langueRangee, 0);
   }, true);
   // Une carte trouvée par la recherche (#agres, app.js pose CTR.key) : elle vient de cet écran
   document.addEventListener('click', e => { if (route() === 'scanner' && e.target.closest && e.target.closest('[data-act="agcard"]')) { SC.cle = true; SC.autre = false; SC.sans = false; } }, true);

@@ -78,7 +78,7 @@
     // dans la loupe, un interrupteur blanc / vert choisit le trait, une seule paire de flèches le pousse.
     const cad = CTR.sel % 4 === 1 || CTR.sel % 4 === 2;
     return `<div class="panel vc-fin" data-sd="${sd}">
-      <div class="vc-ligne"><div class="face vc-cotes" role="group" aria-label="${F('Côté de la carte')}">${SIDES.map(([k, l]) => `<button data-act="ctrside2" data-v="${k}" aria-pressed="${sd === k}">${F(l)}</button>`).join('')}</div><button class="btn small soft vc-undo2" data-rd="undo" data-k="m" aria-label="${F('Annuler')}" title="${F('Annuler')}">↶</button></div>
+      <div class="vc-ligne"><div class="face vc-cotes" role="group" aria-label="${F('Côté de la carte')}">${SIDES.map(([k, l]) => `<button data-act="ctrside2" data-v="${k}" aria-pressed="${sd === k}">${F(l)}</button>`).join('')}</div><button class="btn small soft vc-undo2" data-rd="undo" data-k="m" aria-label="${motDefaire()}" title="${motDefaire()}">↶</button></div>
       <div class="vc-loupe ${v ? 'v' : 'h'}" id="vcloupe"><i class="b" aria-hidden="true"></i><i class="c" aria-hidden="true"></i><button type="button" class="vc-tag b${cad ? '' : ' on'}" data-vc="trait" data-v="0">${F('Bord de la carte')}</button><button type="button" class="vc-tag c${cad ? ' on' : ''}" data-vc="trait" data-v="1">${F('Fin de la bordure')}</button><button type="button" class="vc-ail" data-vc="ail">${F('Autre endroit')}</button></div>
       <div class="vc-duo"><button type="button" class="vc-sw${cad ? ' c' : ''}" data-vc="trait" aria-label="${F('Changer de trait')}" title="${F('Changer de trait')}"><b class="vc-sw-k" aria-hidden="true"></b><i class="b" aria-hidden="true"></i><i class="c" aria-hidden="true"></i></button><span class="vc-fl">${fl(-1)}${fl(1)}</span></div></div>`;
   }
@@ -175,7 +175,7 @@
     const p = presentes(), deux = p.length > 1, n = p.indexOf(CTR.side) + 1;
     const autre = FACES.find(f => f !== CTR.side && imgOf(f) && !okF(f));
     const tog = `<div class="face" role="group" aria-label="${F('Face de la carte')}">${FACES.filter(f => imgOf(f)).map(f => `<button data-act="ctrside" data-v="${f}" aria-pressed="${CTR.side === f}">${F(f === 'recto' ? 'Recto' : 'Verso')}${okF(f) && f !== CTR.side ? ' ✓' : ''}${deux && f === CTR.side ? ` · ${n}/2` : ''}</button>`).join('')}</div>`;
-    const outils = `<span class="vc-outils"><button class="btn small soft vc-lock${VC.lock ? ' on' : ''}" data-vc="lock" title="${F('Bloquer la photo pour glisser les traits sans faire défiler')}" aria-pressed="${!!VC.lock}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="${VC.lock ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.6-1.8'}"/></svg> ${F(VC.lock ? 'Bloquée' : 'Bloquer')}</button><button class="btn small soft vc-undo" data-rd="undo" data-k="m" aria-label="${F('Annuler')}" title="${F('Annuler')}">↶</button><button class="btn small soft" data-rd="again">⌖ ${F('Recadrer')}</button></span>`;
+    const outils = `<span class="vc-outils"><button class="btn small soft vc-lock${VC.lock ? ' on' : ''}" data-vc="lock" title="${F('Bloquer la photo pour glisser les traits sans faire défiler')}" aria-pressed="${!!VC.lock}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="${VC.lock ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.6-1.8'}"/></svg> ${F(VC.lock ? 'Bloquée' : 'Bloquer')}</button><button class="btn small soft vc-undo" data-rd="undo" data-k="m" aria-label="${motDefaire()}" title="${motDefaire()}">↶</button><button class="btn small soft" data-rd="again">⌖ ${F('Recadrer')}</button></span>`;
     // 06/12/2026 : le réglage (loupe du côté touché, Bord et Cadre) est toujours ouvert, juste sous la photo
     const aide = res ? reglage() : '';
     const ok = res && !res.bad ? `<button class="btn primary" data-act="ctrok">${F(autre === 'recto' ? 'C’est bon, au recto' : autre ? 'C’est bon, au verso' : 'C’est bon, voir le résultat')}</button>` : '';
@@ -241,7 +241,7 @@
       const A = cf && typeof agCalc === 'function' ? agCalc() : null;
       // Le centrage seul ne dit pas s'il faut grader (17/12/2026, Jérémie : « avec la pliure ça n'aurait pas de sens ») :
       // tant que les défauts n'ont pas été regardés, on propose l'analyse, pas un verdict. Le jury des Graders est juste dessous.
-      if (A && !A.vide && !A.N) { sansEtat = true; grader = `<div class="panel stack vc-grader" style="gap:6px"><b>${F('À grader ?')}</b><div class="sub">${F('Le centrage seul ne le dit pas. Regarde d’abord ses défauts : un pli change tout.')}</div><div class="vc-l" style="margin-top:8px">${ana.replace('class="btn"', 'class="btn primary"')}<span class="small">${F(ok ? 'Coins, bords, surface et note, puis une page à partager.' : 'Coins, bords, surface et note · compte gratuit.')}</span></div></div>`; }
+      if (A && !A.vide && !A.N) { sansEtat = true; grader = `<div class="panel stack vc-grader" style="gap:6px"><b>${F('À grader ?')}</b><div class="sub">${F('Le centrage seul ne le dit pas. Regarde d’abord ses défauts : un pli change tout.')}</div><div class="vc-l" style="margin-top:8px">${ana.replace('class="btn"', 'class="btn primary"')}<span class="small">${F(ok || membre() ? 'Coins, bords, surface et note, puis une page à partager.' : 'Coins, bords, surface et note · compte gratuit.')}</span></div></div>`; }
       else if (A && !A.vide) grader = `<div class="ag-verdict ${A.cls} mc-verdict vc-grader"><div class="small">${F('À grader ?')}</div><b class="ag-big">${F(A.verdict)}</b><div class="ag-why">${A.why}</div><a class="btn small" href="#/a-grader" style="align-self:flex-start;margin-top:8px">${F('Voir le détail')}</a></div>`;
     } catch (e) {}
     // Recto seul : le verso se propose ici (20/12/2026, Jérémie : « il m'a pas proposé de mettre le verso après le recto »).
@@ -252,7 +252,7 @@
       <div class="vc-deux">${dalle()}
       <div class="stack" style="gap:12px">${grader}
         <div class="vc-choix">${verso}${ajout}<div class="vc-l"><button class="btn${sansEtat ? '' : ' primary'}" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon centrage')}</button><span class="small">${F('Une image avec tes mesures, prête à envoyer.')}</span></div>
-        ${sansEtat ? '' : `<div class="vc-l">${ana}<span class="small">${F(ok ? 'Coins, bords, surface et note, puis une page à partager.' : 'Coins, bords, surface et note · compte gratuit.')}</span></div>`}
+        ${sansEtat ? '' : `<div class="vc-l">${ana}<span class="small">${F(ok || membre() ? 'Coins, bords, surface et note, puis une page à partager.' : 'Coins, bords, surface et note · compte gratuit.')}</span></div>`}
         </div>
         ${ctrCaseGraders()}${fiche ? `<div class="vc-choix">${fiche}</div>` : ''}${ctrComment()}</div></div>
     </div>${tabs('')}`;

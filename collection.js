@@ -406,6 +406,7 @@
   function keepSeen(rows, all) {
     const seen = load('sellSeen', {}), next = {};
     for (const r of rows) if (r.hit && (all || seen[r.it.id] === r.it.goal)) next[r.it.id] = r.it.goal;
+    for (const it of collection) if (it.sell && !BYKEY.has(it.key) && seen[it.id] != null) next[it.id] = seen[it.id]; // carte d'un autre jeu : déjà signalée, elle le reste (24/12/2026)
     if (JSON.stringify(seen) !== JSON.stringify(next)) save('sellSeen', next);
   }
   const hitTxt = f => (f.length > 1 ? esc(f.length + ' cartes ont atteint ton prix d’alerte') : F('{0} a atteint ton prix d’alerte', esc(cardName(f[0].c))));
@@ -441,7 +442,7 @@
     return `<button type="button" class="line rs-line" data-col="sellpick" data-id="${esc(it.id)}"><span class="thumb">${cimg(c, { lang: it.lang, it })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(metaOf(it, c))}</span></span><span class="px"><b class="num">${e ? ownMoney(e.u) : '—'}</b>${paid != null ? `<span><span>payé</span> <span class="num">${ownMoney(paid)}</span></span>` : ''}</span></button>`;
   }
   // Un seul écran « Vendre » (17/12/2026, test avec 6 profils) : les cartes à revendre et les cartes vendues, deux volets du même écran
-  const topVendre = v => `<div class="top">${backBtn()}<h1 class="title">${esc(F('Vendre'))}</h1></div><div class="pad" style="padding-top:10px"><div class="face" role="group" aria-label="${esc(F('Vendre'))}">${[['revente', 'À revendre'], ['vendues', 'Vendues']].map(([k, l]) => `<button type="button" data-col="vdseg" data-v="${k}" aria-pressed="${k === v}">${esc(F(l))}</button>`).join('')}</div></div>`;
+  const topVendre = v => `<div class="top">${backBtn()}<h1 class="title">${esc(F('Vendre'))}</h1></div>${gamesRow((v === 'vendues' ? soldCol : collection.filter(it => it.sell)).map(x => [gameOf(x.key), x.qty || 1]))}<div class="pad" style="padding-top:10px"><div class="face" role="group" aria-label="${esc(F('Vendre'))}">${[['revente', 'À revendre'], ['vendues', 'Vendues']].map(([k, l]) => `<button type="button" data-col="vdseg" data-v="${k}" aria-pressed="${k === v}">${esc(F(l))}</button>`).join('')}</div></div>`;
   function viewSell() {
     const rows = sellRows(), top = topVendre('revente');
 
@@ -662,9 +663,12 @@
   const numIn = el => { const x = parseFloat(String(el && el.value || '').replace(/\s/g, '').replace(',', '.')); return isFinite(x) ? x : null; };
   const soldNet = s => s.price * (1 - (s.fee || 0) / 100);
   const soldGain = s => (s.paid != null ? (soldNet(s) - s.paid) * (s.qty || 1) : null);
+  // Les ventes du jeu ouvert, comme la valeur de Ma collection. Avant (24/12/2026), celles des autres jeux étaient dans la même liste, sans
+  // image et avec leur code (« mtg:sld:678 ») à la place du nom : leurs cartes ne sont pas chargées.
+  const sesVentes = () => soldCol.filter(s => gameOf(s.key) === GAME);
   function soldSum() {
     let n = 0, net = 0, gain = 0, base = 0, noPaid = 0;
-    for (const s of soldCol) { const q = s.qty || 1; n += q; net += soldNet(s) * q; const g = soldGain(s); if (g == null) noPaid += q; else { gain += g; base += s.paid * q; } }
+    for (const s of sesVentes()) { const q = s.qty || 1; n += q; net += soldNet(s) * q; const g = soldGain(s); if (g == null) noPaid += q; else { gain += g; base += s.paid * q; } }
     return { n, net: toUser(net), gain: toUser(gain), base: toUser(base), noPaid };
   }
   function openSold(id) {
@@ -696,7 +700,7 @@
         const before = JSON.stringify(it), was = collection.indexOf(it);
         if (r.n >= q) { collection = collection.filter(x => x !== it); markDeleted(it.id, 'card'); } else it.qty = q - r.n;
         soldCol.unshift(s); saveSold(); saveCol(); recordHistory(); render();
-        toastAction(F('Vente notée'), F('Annuler'), () => { // remet l'exemplaire tel qu'il était
+        toastAction(F('Vente notée'), motDefaire(), () => { // remet l'exemplaire tel qu'il était
           soldCol = soldCol.filter(x => x !== s); saveSold();
           const back = JSON.parse(before), cur = collection.find(x => x.id === back.id);
           if (cur) Object.assign(cur, back); else { collection.splice(Math.max(0, Math.min(was, collection.length)), 0, back); deletedIds = deletedIds.filter(x => x.id !== back.id); save('deletedIds', deletedIds); }
@@ -711,12 +715,13 @@
     const c = BYKEY.get(s.key), q = s.qty || 1, g = soldGain(s);
     const when = new Date(s.date + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
     const meta = [when, LANG[s.lang] ? LANG[s.lang].short : s.lang, s.grader ? (s.grader + ' ' + s.grade).trim() : s.cond, q > 1 ? q + ' ×' : ''].filter(Boolean).join(' · ');
-    return `<button type="button" class="line rs-line" data-col="soldrow" data-id="${esc(s.id)}"><span class="thumb">${c ? cimg(c, { lang: s.lang }) : ''}</span><span class="mid"><b>${esc(c ? cardName(c) : s.key)}</b><span>${esc(meta)}</span><span class="rs-m">${s.paid != null ? `<span>${esc(F('payé'))}</span> <span class="num">${ownMoney(toUser(s.paid) * q)}</span>` : `<span>${esc(F('prix payé inconnu'))}</span>`}</span></span><span class="px"><b class="num">${ownMoney(toUser(soldNet(s)) * q)}</b>${g != null ? `<span class="${g > -0.005 ? 'gain' : 'loss'}" style="font-weight:600"><span class="num">${signed(toUser(g))}</span></span>` : ''}</span></button>`;
+    return `<button type="button" class="line rs-line" data-col="soldrow" data-id="${esc(s.id)}"><span class="thumb">${c ? cimg(c, { lang: s.lang }) : ''}</span><span class="mid"><b>${esc(c ? cardName(c) : GI.name)}</b><span>${esc(meta)}</span><span class="rs-m">${s.paid != null ? `<span>${esc(F('payé'))}</span> <span class="num">${ownMoney(toUser(s.paid) * q)}</span>` : `<span>${esc(F('prix payé inconnu'))}</span>`}</span></span><span class="px"><b class="num">${ownMoney(toUser(soldNet(s)) * q)}</b>${g != null ? `<span class="${g > -0.005 ? 'gain' : 'loss'}" style="font-weight:600"><span class="num">${signed(toUser(g))}</span></span>` : ''}</span></button>`;
   }
   function viewSold() {
     const top = topVendre('vendues');
-    if (!soldCol.length) return top + `<div class="pad" style="margin-top:16px"><div class="panel stack"><b>${esc(F('Aucune vente pour l’instant'))}</b><div class="sub">${esc(F('Ouvre une carte de ta collection et touche « Vendu » : CallIt! garde le prix de vente et calcule ton gain réel.'))}</div></div></div>${tabs('collection')}`;
-    const m = soldSum(), list = soldCol.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const ventes = sesVentes();
+    if (!ventes.length) return top + `<div class="pad" style="margin-top:16px"><div class="panel stack"><b>${esc(F('Aucune vente pour l’instant'))}</b><div class="sub">${esc(F('Ouvre une carte de ta collection et touche « Vendu » : CallIt! garde le prix de vente et calcule ton gain réel.'))}</div></div></div>${tabs('collection')}`;
+    const m = soldSum(), list = ventes.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     return top + `<div class="pad" style="padding-top:14px"><div class="sub">${esc(m.n > 1 ? F('{0} cartes vendues', m.n) : F('1 carte vendue'))} · ${esc(F('frais déduits'))}</div><div class="num" style="font-weight:700;font-size:var(--t-prix);letter-spacing:-.03em">${ownMoney(m.net)}</div>
     <div class="row" style="gap:18px;margin-top:4px;flex-wrap:wrap;align-items:flex-start">${m.base > 0 ? `<div><div class="small">${esc(F('Payé'))}</div><b class="num">${ownMoney(m.base)}</b></div><div><div class="small">${esc(F('Gain réel'))}</div><b class="num ${m.gain > -0.005 ? 'gain' : 'loss'}">${signed(m.gain)} · ${m.gain > -0.005 ? '+' : ''}${Math.round(m.gain / m.base * 100) || 0} %</b></div>` : ''}</div>
     ${m.noPaid ? `<div class="small" style="margin-top:6px">${esc(m.noPaid > 1 ? F('{0} cartes sans prix payé : elles ne comptent pas dans le gain.', m.noPaid) : F('1 carte sans prix payé : elle ne compte pas dans le gain.'))}</div>` : ''}</div>
@@ -726,7 +731,7 @@
   function undoSold(id) {
     const s = soldCol.find(x => x.id === id); if (!s) return;
     const c = BYKEY.get(s.key);
-    ask(F('Annuler la vente de {0} ? La carte revient dans ta collection.', c ? cardName(c) : s.key), F('Annuler la vente'), () => {
+    ask(F('Annuler la vente de {0} ? La carte revient dans ta collection.', c ? cardName(c) : GI.name), F('Annuler la vente'), () => {
       soldCol = soldCol.filter(x => x !== s); saveSold();
       collection.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: s.key, lang: s.lang, cond: s.cond, rev: !!s.rev, grader: s.grader, grade: s.grade, qty: s.qty || 1, paid: s.paid, cur: 'EUR', date: '', note: '' });
       saveCol(); recordHistory(); toast(F('Carte remise dans ta collection')); render();
@@ -746,7 +751,7 @@
     // Fiche d'un exemplaire : « À revendre » et prix visé
     sellFields, sellSync,
     // Cartes vendues : bouton de la fiche d'un exemplaire, la fenêtre « Vendu » et le total pour l'écran Ma collection
-    soldBtn: () => `<button class="btn" value="sold">${esc(F('Vendu'))}</button>`, soldOpen: openSold, soldSum: () => (soldCol.length ? soldSum() : null),
+    soldBtn: () => `<button class="btn" value="sold">${esc(F('Vendu'))}</button>`, soldOpen: openSold, soldSum: () => (sesVentes().length ? soldSum() : null),
     // Fiche d'un exemplaire : sa photo ; et partout où une image de carte est dessinée pour un exemplaire
     photoField, photo,
     // Centrage validé (Scanner ou #/centrage) : la photo du recto devient celle de l'exemplaire, s'il n'en a pas déjà une.

@@ -8,7 +8,7 @@
       les cartes soient prêtes ; app.js le remplace par le vrai dès qu'elles le sont. Les liens marchent tout de suite,
       les boutons attendent ce moment (une seconde environ). */
 (function () {
-  const SITE = '2eded770d'; // numéro de version du site, écrit automatiquement à chaque mise en ligne (.github/workflows/version.yml)
+  const SITE = '8c61c5831'; // numéro de version du site, écrit automatiquement à chaque mise en ligne (.github/workflows/version.yml)
   let s = {};
   try { s = JSON.parse(localStorage.getItem('callit.v1.settings') || '{}') || {}; } catch (e) { /* stockage indisponible */ }
   // Mêmes fichiers que GAMES dans app.js, même langue que pickUiLang dans i18n.js
@@ -16,7 +16,10 @@
     lor: 'data/jeux/lor.json', fab: 'data/jeux/fab.json', rb: 'data/jeux/rb.json', gun: 'data/jeux/gun.json', dg: 'data/jeux/dg.json', sport: 'data/jeux/sport.json' };
   // Toute première ouverture : fond sombre de l'écran Bienvenue dès le départ (17/12/2026 : l'écran clair d'attente puis Bienvenue = « l'écran arrive 2 fois »)
   if (!s.face && /^(#\/?)?$/.test(location.hash)) document.documentElement.classList.add('premiere');
-  const game = Object.prototype.hasOwnProperty.call(FICHIERS, s.game) ? s.game : 'pkm';
+  // Carte ouverte par un lien : les cartes de son jeu, pas celles du jeu réglé (jeuDuLien dans app.js, 24/12/2026)
+  const lien = (/^#\/?(?:carte|cherche)\/(en|ja|cm|mtg|ygo|op|lor|fab|rb|gun|dg)(?::|%3a)/i.exec(location.hash) || [])[1];
+  const est = g => Object.prototype.hasOwnProperty.call(FICHIERS, g);
+  const game = lien ? (est(lien) ? lien : 'pkm') : est(s.game) ? s.game : 'pkm';
   const LANGUES = ['en', 'fr', 'de', 'es', 'it'];
   const pref = (navigator.languages || [navigator.language || 'en']).map(x => String(x).slice(0, 2).toLowerCase()).find(x => LANGUES.includes(x));
   const ui = LANGUES.includes(s.ui) ? s.ui : (pref || 'en');

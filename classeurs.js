@@ -18,13 +18,13 @@
   const MAX = 21, MAX_CARTES = 1000;
   const FORMATS = { '2x2': [2, 2], '3x3': [3, 3], '4x3': [4, 3] };
   const COULEURS = [['#1b1c20', 'Noir'], ['#24406e', 'Bleu'], ['#8e2b2b', 'Rouge'], ['#1f4a3a', 'Vert'], ['#42306a', 'Violet'], ['#a4456b', 'Rose'], ['#575a61', 'Gris']];
-  const cle = () => 'callit-salle-3d-appli' + (GAME && GAME !== 'pkm' ? '-' + GAME : '');
+  const cle = (g = GAME) => 'callit-salle-3d-appli' + (g && g !== 'pkm' ? '-' + g : '');
   const T = (s, ...a) => F(s, ...a);
 
   /* ---------- Lecture et écriture (même forme que la salle) ---------- */
-  function lire() {
+  function lire(g) {
     let e = {};
-    try { e = JSON.parse(localStorage.getItem(cle()) || '{}') || {}; } catch (er) { e = {}; }
+    try { e = JSON.parse(localStorage.getItem(cle(g)) || '{}') || {}; } catch (er) { e = {}; }
     const vus = new Set();
     const liste = (Array.isArray(e.mesClasseurs) ? e.mesClasseurs : [])
       .filter(n => n && typeof n.id === 'string' && /^m[0-9a-z]{1,16}$/.test(n.id) && !vus.has(n.id) && vus.add(n.id)).slice(0, MAX)
@@ -68,7 +68,7 @@
   function retirerEnvie(key) { const it = wished(key); if (!it) return false; wish.items = wish.items.filter(x => x !== it); markDeleted(it.id, 'wish'); return true; }
   // un exemplaire de cette carte, dans ma collection, qui n'est pas déjà dans ce classeur
   const exemplaireLibre = (key, dans) => collection.find(it => it.key === key && !dans.includes(String(it.id)));
-  const nbLabel = n => n === 1 ? T('1 carte') : T('{0} cartes', n);
+  const nbLabel = n => T(n > 1 ? '{0} cartes' : '{0} carte', n); // « 0 carte », « 1 carte »
   const fmtLabel = f => f.replace('x', '×');
 
   // la ligne « Couverture » du formulaire : pixel art et/ou photo telle quelle (le dessin se pose sur la photo)
@@ -94,7 +94,7 @@
 
   function vueListe() {
     const { liste, brut } = lire(), m = parId(), hors = brut.hors || {};
-    const head = `<div class="top"><h1 class="title">${esc(T('Ma collection'))}</h1></div>${colTabs('classeurs')}`;
+    const head = `<div class="top"><h1 class="title">${esc(T('Ma collection'))}</h1></div>${gamesRow(Object.keys(GAMES).map(g => [g, lire(g).liste.length]))}${colTabs('classeurs')}`;
     const salle = window.CallItSalle && CallItSalle.dispo() ? `<a class="mc-salle small" href="#/salle">${esc(T('Aussi dans ta salle 3D'))}</a>` : '';
     if (!collection.length && !liste.length && !wish.items.length) {
       return head + videRiche({ demo: 'classeurs', titre: esc(T('Range tes cartes en classeurs')), texte: esc(T('Choisis un format (2×2, 3×3, 4×3), une couleur, et place tes cartes page par page, comme dans un vrai classeur.')),

@@ -86,6 +86,21 @@
     if (q.raison === 'ferme') return T('Les analyses complètes sont en pause pour le moment.');
     return T('Analyse impossible pour le moment : réessaie dans un moment.');
   }
+  // Pourquoi un membre ne peut pas lancer d'analyse, d'après son dernier solde connu ('' : rien ne l'en empêche, ou on ne sait pas)
+  const raison = () => (!etat || etatUid !== uid() ? '' : etat.acces === false ? refus({ raison: etat.raison })
+    : etat.reste < couts().rapide ? refus({ raison: 'solde', cout: couts().rapide, reste: etat.reste }) : '');
+  /* « Lancer l'analyse » touché par un membre dont les lectures ne sont pas prêtes (plus de crédits, réseau coupé au démarrage) :
+     on redemande son solde, puis on lance, ou on dit pourquoi ce n'est pas possible. Avant (24/12/2026), l'appli lui demandait de
+     se connecter alors qu'il l'était. Rend false quand il n'y a pas de compte : là, il faut vraiment se connecter. */
+  async function debloque(lancer) {
+    if (!uid()) await client();
+    if (!uid()) return false;
+    if (window.CallItIA && CallItIA.rafraichir) await CallItIA.rafraichir();
+    if (window.CallItIA && CallItIA.ready()) { lancer(); return true; }
+    await statut(true).catch(() => null);
+    toast(raison() || refus({}));
+    return true;
+  }
 
   // ── Bloc « Mes crédits » des Réglages ─────────────────────────────────────────────────────────────────────
   const dateCourte = d => {
@@ -97,8 +112,8 @@
     if (!etat || etatUid !== uid()) { statut().then(e => e && typeof render === 'function' && location.hash.startsWith('#/reglages') && render()); return ''; }
     const e = etat, k = couts(), url = e.code ? 'https://callitcards.com/?p=' + e.code : '';
     const sous = e.bonus > 0 ? T('Dont {0} gagnés, valables jusqu’au {1}.', e.bonus, dateCourte(e.bonus_expire)) : T('Renouvelés le {0}.', dateCourte(e.renouvelle));
-    return `<div class="pad" id="credits"><div class="panel stack" style="gap:14px">
-      <div class="stack" style="gap:2px"><div style="font-size:var(--t-m)"><b class="num" style="font-size:var(--t-l);color:var(--gain)">${e.reste}</b> <b>${T('crédits IA')}</b></div>
+    return `<div class="pad" id="credits" style="margin-top:10px"><div class="panel stack" style="gap:14px">
+      <div class="stack" style="gap:2px"><div style="font-size:var(--t-m)"><b class="num" style="font-size:var(--t-l);color:var(--gain)">${e.reste}</b> <b>${T('crédits')}</b></div>
         <div class="small">${sous}</div></div>
       <div class="stack" style="gap:6px">
         <b>${T('Coût des fonctionnalités')}</b>
@@ -107,10 +122,11 @@
       <div class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:14px">
         <b style="font-size:var(--t-m)">${T('Inviter des amis')}</b>
         <div class="small">${T('{0} crédits pour toi et {1} pour ton ami, dès sa première analyse.', e.gain_parrain, e.gain_filleul)}</div>
-        ${url ? `<div class="row" style="gap:8px;align-items:center"><input class="fld" readonly value="${esc(url.replace('https://', ''))}" aria-label="${esc(T('Mon lien d’invitation'))}" onfocus="this.select()" style="flex:1;min-width:0;font-size:15px;padding-inline:10px"><button class="btn primary" data-act="crlien" style="flex:none">${T('Copier')}</button></div>` : `<button class="btn primary" data-act="crcode" style="align-self:flex-start">${T('Créer mon lien d’invitation')}</button>`}
-        ${e.filleuls_mois || e.filleuls_attente ? `<div class="small">${(e.filleuls_mois === 1 ? T('Ce mois-ci : 1 ami invité sur {0} possibles.', e.parrain_max_mois) : T('Ce mois-ci : {0} amis invités sur {1} possibles.', e.filleuls_mois, e.parrain_max_mois))}${e.filleuls_attente ? ' ' + (e.filleuls_attente === 1 ? T('Un ami doit encore faire sa première analyse.') : T('{0} amis doivent encore faire leur première analyse.', e.filleuls_attente)) : ''}</div>` : ''}
+        ${url ? `<div class="row" style="gap:8px;align-items:center"><input class="fld" readonly value="${esc(url.replace('https://', ''))}" aria-label="${esc(T('Mon lien d’invitation'))}" style="flex:1;min-width:0;font-size:15px;padding-inline:10px"><button class="btn primary" data-act="crlien" style="flex:none">${T('Copier')}</button></div>` : `<button class="btn primary" data-act="crcode" style="align-self:flex-start">${T('Créer mon lien d’invitation')}</button>`}
+        ${e.filleuls_mois || e.filleuls_attente ? `<div class="small">${(e.filleuls_mois > 1 ? T('Ce mois-ci : {0} amis invités sur {1} possibles.', e.filleuls_mois, e.parrain_max_mois) : T(e.filleuls_mois ? 'Ce mois-ci : 1 ami invité sur {0} possibles.' : 'Ce mois-ci : 0 ami invité sur {0} possibles.', e.parrain_max_mois))}${e.filleuls_attente ? ' ' + (e.filleuls_attente === 1 ? T('Un ami doit encore faire sa première analyse.') : T('{0} amis doivent encore faire leur première analyse.', e.filleuls_attente)) : ''}</div>` : ''}
       </div></div></div>`;
   }
+  document.addEventListener('focusin', ev => { const i = ev.target; if (i.matches && i.matches('#credits input[readonly]')) i.select(); }); // le lien se sélectionne d'un toucher
   document.addEventListener('click', async ev => {
     const b = ev.target.closest && ev.target.closest('[data-act="crlien"],[data-act="crcode"]'); if (!b) return;
     const code = await monCode(); if (!code) { toast(T('Lien impossible pour le moment : réessaie.')); return; }
@@ -119,11 +135,12 @@
     try { if (navigator.share) { await navigator.share({ url }); return; } } catch (er) { if (er && er.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(url); toast(T('Lien copié')); } catch (er) { prompt('', url); }
   });
-  // Au démarrage et à chaque connexion : le solde (et la liaison au parrain pour un nouveau compte)
+  // Au démarrage et à chaque connexion : le solde (et la liaison au parrain pour un nouveau compte), et le droit aux lectures.
+  // Ce droit n'était demandé que par le Mode Live : un membre qui ne l'avait pas ouvert ne pouvait lancer aucune analyse (24/12/2026).
   let vu = null;
-  setInterval(() => { const u = uid(); if (u && u !== vu) { vu = u; statut(true); } if (!u) vu = null; }, 1500);
+  setInterval(() => { const u = uid(); if (u && u !== vu) { vu = u; statut(true); if (window.CallItIA && CallItIA.rafraichir) CallItIA.rafraichir(); } if (!u) vu = null; }, 1500);
 
   // Code du membre connecté (ou '') : rangé avec l'analyse partagée, pour que son lien court reste sans ?p= (30/11/2026)
   const code = () => (etat && etat.code && uid() ? etat.code : '');
-  window.CallItCredits = { statut, analyse, lien, code, monCode, cout, refus, bloc, etat: () => etat };
+  window.CallItCredits = { statut, analyse, lien, code, monCode, cout, refus, raison, debloque, bloc, etat: () => etat };
 })();

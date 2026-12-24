@@ -58,14 +58,14 @@
     const rest = P.priced.length - shown.length;
     return head + `
     <div class="pad" style="padding-top:14px"><div class="panel stack" style="gap:6px">
-      <div class="between"><span>${esc(F(m.missing.length > 1 ? 'Il te manque {0} cartes' : 'Il te manque {0} carte', m.missing.length))}</span><b class="num" style="font-size:var(--t-l)">${moneyR(P.total)}</b></div>
+      <div class="between"><span>${esc(F(m.missing.length > 1 ? 'Il te manque {0} cartes' : 'Il te manque {0} carte', m.missing.length))}</span><b class="num" style="font-size:var(--t-l)">${P.priced.length ? moneyR(P.total) : '—'}</b></div>
       <div class="small">${esc(F('À la cote CallIt! du jour, sans les frais d’envoi.'))}${P.noPrice.length ? ' ' + esc(F(P.noPrice.length > 1 ? '{0} cartes sans cote ne sont pas comptées.' : 'Une carte sans cote n’est pas comptée.', P.noPrice.length)) : ''}</div></div></div>
     <div class="pad" style="padding-top:10px"><div class="panel stack" style="gap:10px">
       <div class="mq-bud"><label for="mq-b"><b>${esc(F('Mon budget'))}</b></label><span class="mq-in"><input id="mq-b" type="number" inputmode="decimal" min="0" step="1" placeholder="0" value="${budget || ''}" data-si="${si}"><span>${esc(sym || cur)}</span>${budget ? `<button type="button" class="mq-x" data-mq="b" data-v="0" data-si="${si}" aria-label="${esc(F('Effacer le budget'))}">×</button>` : ''}</span>
         <span class="chips mq-q">${quick.map(v => `<button type="button" class="chip${budget === v ? ' on' : ''}" data-mq="b" data-v="${v}" data-si="${si}">${moneyR(v)}</button>`).join('')}</span></div>
       ${res}</div></div>
-    <div class="sect between"><h2 class="h2">${esc(F('Les moins chères d’abord'))}</h2><span class="sub">${esc(F('eBay · Cardmarket'))}</span></div>
-    <div class="list">${rows}</div>
+    ${rows ? `<div class="sect between"><h2 class="h2">${esc(F('Les moins chères d’abord'))}</h2><span class="sub">${esc(F('eBay · Cardmarket'))}</span></div>
+    <div class="list">${rows}</div>` : ''}
     ${rest > 0 ? `<div class="pad" style="margin-top:12px"><button class="btn" data-mq="more">${esc(F('Voir les {0} autres', rest))}</button></div>` : ''}
     ${P.noPrice.length ? `<div class="sect"><h2 class="h2">${esc(F('Sans cote'))}</h2></div><div class="list">${P.noPrice.map(x => line(x, false)).join('')}</div>` : ''}
     <div class="pad" style="margin-top:14px"><div class="note">${esc(F('Cote CallIt! d’une carte en bon état, toutes langues. Le prix réel dépend de l’état, de la langue et du vendeur. « Offres » ouvre eBay (lien partenaire) ou Cardmarket (sans commission).'))}</div></div>${tabs('collection')}`;

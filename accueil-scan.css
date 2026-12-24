@@ -44,7 +44,9 @@
 .scd-tx span { display: block; margin-top: 6px; font-size: 14px; color: rgba(255, 255, 255, .82); }
 .scd-act { position: absolute; left: 18px; bottom: 18px; z-index: 2; display: flex; align-items: center; gap: 14px; }
 .scd-go { height: 38px; padding: 0 16px 0 12px; border-radius: 999px; background: #fff; color: #16161a; display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 15px; }
-@media (max-width: 374px) { .scd-tx { right: 124px; } .scd-tx b { font-size: 23px; } .scd-cw { right: 22px; } .scd-box .scd-heart { right: 15px; } }
+@media (max-width: 699px) { :lang(it) .scd-tx b, :lang(de) .scd-tx b { font-size: 22px; } :lang(it) .scd-tx span, :lang(de) .scd-tx span { margin-top: 4px; } } /* titre sur deux lignes : il touchait le bouton */
+@media (max-width: 374px) { .scd-tx { right: 124px; } .scd-tx b { font-size: 23px; } :lang(it) .scd-tx, :lang(de) .scd-tx { top: 16px; } :lang(it) .scd-tx b, :lang(de) .scd-tx b { font-size: 21px; } :lang(de) .scd-tx span { font-size: 13px; } .scd-cw { right: 22px; } .scd-box .scd-heart { right: 15px; } }
+@media (max-width: 340px) { :lang(de) .scd-tx { top: 10px; } }
 /* Carte du jour (12/12/2026) : on la touche pour l'agrandir ; petit cœur discret dans son coin bas droit (mes envies) */
 .scd-cw { cursor: zoom-in; }
 .scd-box .scd-heart { top: 118px; right: 23px; width: 26px; height: 26px; z-index: 3; color: #fff; background: rgba(14, 12, 20, .5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border: 1px solid rgba(255, 255, 255, .22); box-shadow: none; }
@@ -72,7 +74,7 @@
 @media (min-width: 700px) {
   .scd-box { margin-top: 12px; }
   .scd .scd-st, .sk-scd { height: 212px; }
-  .scd-tx { left: 36px; top: 40px; right: auto; width: 330px; }
+  .scd-tx { left: 36px; top: 40px; right: auto; width: max-content; max-width: 420px; } /* italien : le titre passait sur deux lignes et « e unisciti ai Grader » sous le bouton (24/12/2026) */
   .scd-tx b { font-size: 36px; letter-spacing: -.01em; }
   .scd-tx span { margin-top: 8px; font-size: 16px; }
   .scd-act { left: 36px; bottom: 36px; }

@@ -14,7 +14,9 @@ from PIL import Image
 
 db, out, url, delay = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4])
 os.makedirs(out, exist_ok=True)
-ims = sorted({str(c['im']) for c in json.load(open(db, encoding='utf-8'))['cards'] if c.get('im')})
+base = json.load(open(db, encoding='utf-8'))
+ims = sorted({str(c['im']) for c in base['cards'] if c.get('im')})
+ailleurs = base.get('ailleurs') or {}  # images qui ne suivent pas l'adresse générale : leur adresse entière
 have = {os.path.relpath(os.path.join(r, f), out)[:-5].replace(os.sep, '/') for r, _, fs in os.walk(out) for f in fs if f.endswith('.webp')}
 todo = [i for i in ims if i not in have]
 print(len(ims), 'images,', len(todo), 'à télécharger')
@@ -23,7 +25,7 @@ t0 = time.time()
 for i in todo:
     if time.time() - t0 > 45 * 60: print('temps écoulé, suite au prochain passage'); break
     try:
-        req = urllib.request.Request(url.replace('{im}', i), headers={'User-Agent': 'CallIt/1.0 (appli de collection)'})
+        req = urllib.request.Request(ailleurs.get(i) or url.replace('{im}', i), headers={'User-Agent': 'CallIt/1.0 (appli de collection)'})
         data = urllib.request.urlopen(req, timeout=30).read()
         im = Image.open(io.BytesIO(data)).convert('RGB')
         if im.width > im.height: im = im.rotate(90, expand=True)
@@ -33,5 +35,6 @@ for i in todo:
         ok += 1
     except Exception as e:
         bad += 1
+        if bad <= 20: print('  en échec :', i, e)
     time.sleep(delay)
 print(ok, 'téléchargées,', bad, 'en échec')

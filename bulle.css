@@ -73,7 +73,7 @@ body.bulle-mode .bulle:has(.bl-lv) { padding-top: 8px; }
 .bl-k10-v b.g { color: var(--gain); font-family: var(--serif); font-size: 24px; letter-spacing: 0; }
 .bl-k10-h { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .bl-per { padding: 0 7px; font-size: 10.5px; cursor: pointer; color: var(--muted); }
-.bl-k10-f { all: unset; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.bl-k10-f { all: unset; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; min-width: 0; } /* prix long ou petit écran : la courbe passe dessous, jamais sur « Mon max » */
 .bl-k10-f:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; border-radius: 6px; }
 .bl-k10-f > b { font-family: var(--sans); font-size: 17px; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bl-k10-cb { display: flex; flex-direction: column; align-items: center; gap: 1px; flex: none; }

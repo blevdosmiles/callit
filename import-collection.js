@@ -293,7 +293,22 @@
   const nbCartes = xs => xs.reduce((s, x) => s + (x.l.qte || 1), 0);
   const nbProduits = () => nbCartes((E.res && E.res.produits) || []);
   const langueX = x => langueDe(x.l.langue) || (ANGLAIS.has(E.source) && x.choix.set.reg === 'en' ? 'en' : prefLang(x.choix));
-  function valeurUn(x) { const o = ownValue({ key: x.choix.key, lang: langueX(x), cond: etatDe(x.l.etat, x.l.note).cond }, x.choix); return o && o.u ? o.u : 0; }
+  // Prix payé (24/12/2026) : « 1 234,56 € », « 1.234,56 », « $1,234.56 ». Le dernier signe sépare les centimes, sauf devant trois chiffres
+  // quand c'est le signe des milliers de celui qui a écrit le fichier (virgule en anglais, point en italien, allemand et espagnol).
+  function montant(txt) {
+    const t = String(txt || '').replace(/[^\d.,-]/g, ''), d = Math.max(t.lastIndexOf(','), t.lastIndexOf('.')); if (d < 0) return parseFloat(t);
+    const avant = t.slice(0, d), fin = t.slice(d + 1);
+    const signe = /\.xlsx$/i.test(E.fichier || '') ? '' : ANGLAIS.has(E.source) || UI === 'en' ? ',' : UI === 'fr' ? '' : '.';
+    const milliers = avant.includes(t[d]) || (t[d] === signe && /^-?[1-9]\d{0,2}$/.test(avant) && fin.length === 3);
+    return parseFloat(avant.replace(/[.,]/g, '') + (milliers ? '' : '.') + fin);
+  }
+  // Ce qui sera rangé dans la collection pour cette ligne. Sert aussi à sa valeur : le même prix à l'import et dans Ma collection
+  function exemplaire(x) {
+    const c = x.choix, st = etatDe(x.l.etat, x.l.note), paye = montant(x.l.paye);
+    const revTxt = plat(x.l.rev), rev = !!revTxt && !/^(no|non|nein|false|faux|0|normale?|nonfoil|nonholo|regular|standard|aucune?|classique|simple|unlimited|1stedition)$/.test(revTxt);
+    return { key: c.key, lang: langueDe(x.l.langue) || (c.set.reg === 'ja' ? 'ja' : ANGLAIS.has(E.source) && c.set.reg === 'en' ? 'en' : prefLang(c)), cond: st.cond, rev: PKM ? rev : false, grader: st.grader, grade: st.grade, val: null, qty: Math.max(1, x.l.qte || 1), paid: paye > 0 ? paye : null, cur: userCur() };
+  }
+  function valeurUn(x) { const o = ownValue(exemplaire(x), x.choix); return o && o.u ? o.u : 0; }
   function valeur(xs) { return xs.reduce((v, x) => v + valeurUn(x) * (x.l.qte || 1), 0); }
 
   async function chargerFichier(f) {
@@ -362,17 +377,15 @@
     const id = 'i' + Date.now().toString(36), avant = new Set(collection.map(x => String(x.id)));
     const nouveaux = [];
     xs.forEach((x, k) => {
-      const c = x.choix, st = etatDe(x.l.etat, x.l.note), paye = parseFloat(String(x.l.paye || '').replace(/[^\d.,-]/g, '').replace(',', '.'));
-      const revTxt = plat(x.l.rev), rev = !!revTxt && !/^(no|non|nein|false|faux|0|normale?|nonfoil|nonholo|regular|standard|aucune?|classique|simple|unlimited|1stedition)$/.test(revTxt);
-      const it = { id: (Date.now() + k).toString(36) + Math.random().toString(36).slice(2, 6), key: c.key, lang: langueDe(x.l.langue) || (c.set.reg === 'ja' ? 'ja' : ANGLAIS.has(E.source) && c.set.reg === 'en' ? 'en' : prefLang(c)), cond: st.cond, rev: PKM ? rev : false, grader: st.grader, grade: st.grade, val: null, qty: Math.max(1, x.l.qte || 1), paid: paye > 0 ? paye : null, cur: userCur(), date: aujourdhui(), note: '', imp: id };
+      const it = Object.assign({ id: (Date.now() + k).toString(36) + Math.random().toString(36).slice(2, 6) }, exemplaire(x), { date: aujourdhui(), note: '', imp: id });
       while (avant.has(it.id)) it.id += 'x';
-      avant.add(it.id); collection.push(it); nouveaux.push({ it, c });
+      avant.add(it.id); collection.push(it); nouveaux.push({ it, c: x.choix });
     });
     saveCol(); if (typeof recordHistory === 'function') recordHistory();
     // produits scellés : dans Mes scellés (pas dans un classeur)
     if (prods.length && typeof sealedCol !== 'undefined') {
       prods.forEach((x, k) => {
-        const paye = parseFloat(String(x.l.paye || '').replace(/[^\d.,-]/g, '').replace(',', '.'));
+        const paye = montant(x.l.paye);
         const lg = langueDe(x.l.langue) || (ANGLAIS.has(E.source) ? 'en' : (typeof S !== 'undefined' && S.nameLang && sealedLangs(x.p).includes(S.nameLang) ? S.nameLang : 'en'));
         sealedCol.push({ id: (Date.now() + 5000 + k).toString(36) + Math.random().toString(36).slice(2, 6), pid: x.p.id, lang: lg, qty: Math.max(1, x.l.qte || 1), paid: paye > 0 ? paye : null, cur: userCur(), date: aujourdhui(), imp: id });
       });
@@ -553,7 +566,7 @@
       ${r.absent.length ? `<div class="ic-l ic-col"><div class="ic-t"><b>${e(T(r.absent.length === 1 ? '1 carte pas trouvée dans notre base' : '{0} cartes pas trouvées dans notre base', r.absent.length))}</b><span class="sub">${e(r.absent.slice(0, 6).map(l => [l.nom, l.num, l.set].filter(Boolean).join(' ')).join(' · '))}${r.absent.length > 6 ? ' …' : ''}</span></div></div>` : ''}
       ${r.scelles.length ? `<div class="ic-l ic-col"><div class="ic-t"><b>${e(T(r.scelles.length === 1 ? '1 produit scellé' : '{0} produits scellés', r.scelles.length))}</b><span class="sub">${e(r.scelles.slice(0, 4).map(l => [l.nom, l.set].filter(Boolean).join(' · ')).join(' / '))} · ${e(T('pas trouvés dans notre catalogue'))}</span></div></div>` : ''}</div>` : '';
     return `<div class="pad ic${E.anim ? ' ic-anim' : ''}">
-      <div class="ic-bloc ic-resume"><div><b class="ic-gros">${e(T(n === 1 ? '1 carte reconnue' : '{0} cartes reconnues', n))}</b> <span class="sub">${e(T('{0} lignes sur {1}', r.ok.length + r.doute.length + r.produits.length, total))}${r.produits.length ? ' · ' + e(T(nbProduits() === 1 ? '+ 1 produit scellé' : '+ {0} produits scellés', nbProduits())) : ''}${v ? ' · ' + e(T('valeur {0}', moneyR(v, userCur()))) : ''}</span></div>
+      <div class="ic-bloc ic-resume"><div><b class="ic-gros">${e(T(n > 1 ? '{0} cartes reconnues' : n ? '1 carte reconnue' : 'Aucune carte reconnue', n))}</b> <span class="sub">${e(T('{0} lignes sur {1}', r.ok.length + r.doute.length + r.produits.length, total))}${r.produits.length ? ' · ' + e(T(nbProduits() === 1 ? '+ 1 produit scellé' : '+ {0} produits scellés', nbProduits())) : ''}${v ? ' · ' + e(T('valeur {0}', moneyR(v, userCur()))) : ''}</span></div>
         <div class="ic-barre" aria-hidden="true"><i style="width:${pct}%"></i></div>
         ${r.doute.length ? `<span class="sub"><b class="ic-att">${e(T('{0} à vérifier', r.doute.length))}</b> : ${e(T('plusieurs cartes possibles.'))}</span>` : `<span class="sub">${e(T('Tout est clair.'))}</span>`}</div>
       ${cartes}${doute}${prods}${absents}
@@ -657,5 +670,5 @@
   }
   document.addEventListener('click', ev => { const t = ev.target.closest('[data-icx]'); if (t) { const d = t.closest('dialog'); if (d) d.close(); annuler(t.dataset.icx); } const x = ev.target.closest('[data-act="export-csv"]'); if (x) exporterCSV(); const nv = ev.target.closest('[data-act="import-nouveau"]'); if (nv) { reset(); if (nv.dataset.appli) E.appli = nv.dataset.appli; } });
 
-  window.CallItImport = { view, reset: () => reset(), listeImports, exporterCSV, _test: { lireCSV, lireXLSX, colonnes, versLignes, ligneLibre, trouver: l => trouver(l, indexer()), etatDe, langueDe } };
+  window.CallItImport = { view, reset: () => reset(), listeImports, exporterCSV, _test: { montant, lireCSV, lireXLSX, colonnes, versLignes, ligneLibre, trouver: l => trouver(l, indexer()), etatDe, langueDe } };
 })();
