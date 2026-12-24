@@ -482,7 +482,8 @@ function loadCmExtra(b) {
     if (j.noms_en) for (const c of b.db.cards) { const ne = c.cm && !c.n.en && j.noms_en[c.cm]; if (ne) c.nEn = ne; }
     b.cache = null; // listes calculées sans ces cartes : à refaire
     // render(true) : la recherche en cours de frappe garde son champ
-    if (GAME_MEM.get(GAME) === b) { cmExtraN = b.extraN; SET_TOP = null; setSizes = null; NAME_IDX = null; NUM_IDX = null; render(true); fzWarm(); }
+    if (GAME_MEM.get(GAME) === b) { cmExtraN = b.extraN; SET_TOP = null; setSizes = null; NAME_IDX = null; NUM_IDX = null; render(true);
+      prepareHay(); fzWarm(); } // sans cela, la première recherche préparait d'un coup ces 36 000 cartes : écran figé plus d'une seconde (24/12/2026)
   }).catch(() => { b.extra = false; });
 }
 
@@ -940,7 +941,7 @@ const isVintage = c => PKM && c.set.reg === 'en' && (c.set.date || '9') < '2003-
 // Images réellement disponibles (data/images.json, vérifié chaque semaine) : on évite les essais inutiles
 let IMGS = null;
 // IMGS_PRET : promesse tenue quand la liste est arrivée (la salle 3D l'attend : sans elle, des adresses d'images qui n'existent pas)
-const IMGS_PRET = fetch('data/images.json').then(r => r.ok ? r.json() : null).then(j => { if (j && DB && j.cards === DB.generated) { IMGS = j; imgBad.clear(); render(); } else if (j) IMGS = j; if (DB) chaufferExemples(); }).catch(() => {});
+const IMGS_PRET = fetch('data/images.json').then(r => r.ok ? r.json() : null).then(j => { if (j && DB && j.cards === DB.generated) { IMGS = j; imgBad.clear(); render(); } else if (j) IMGS = j; if (DB) preparerRecherche(); }).catch(() => {});
 const imgMask = c => { if (!PKM || !IMGS || !IMGS.mask || IMGS.cards !== DB.generated) return null; const D = '0123456789abcdefghijklmnopqrstuvwxyz'; return D.indexOf(IMGS.mask[c.idx * 2]) * 36 + D.indexOf(IMGS.mask[c.idx * 2 + 1]); };
 // 2e source (pokemontcg.io) : seulement les images relevées dans data/images.json, où chaque carte a été vérifiée
 const ptcgPath = c => (imgMask(c) != null && IMGS.ptcg && IMGS.ptcg[c.idx]) || null;
@@ -1139,7 +1140,7 @@ let hayMC = null;
 function prepareHay() {
   if (hayMC) return;
   const mc = hayMC = new MessageChannel();
-  mc.port1.onmessage = () => { if (ensureHay(8)) { mc.port1.close(); hayMC = null; chaufferExemples(); } else mc.port2.postMessage(0); };
+  mc.port1.onmessage = () => { if (ensureHay(8)) { mc.port1.close(); hayMC = null; preparerRecherche(); } else mc.port2.postMessage(0); };
   mc.port2.postMessage(0);
 }
 // Mew RGB du 30e anniversaire (23/12/2026) : trois cartes nommées « Mew » tout court, numérotées R, G et B. On les trouve aussi par
@@ -1217,12 +1218,19 @@ function camEvident(c, dex) {
   if (!c) return false;
   if (c.dex && String(c.dex) === String(dex)) return true;
   if (!CAM_NOMS) { // nom le plus courant de chaque espèce dans chaque langue
-    const cnt = new Map();
-    for (const x of CARDS) if (x.dex && x.n) for (const [l, v] of Object.entries(x.n)) {
-      if (!latin(v)) continue; const k = x.dex + '|' + l, n = camNorm(camSfx(v)), m = cnt.get(k) || cnt.set(k, new Map()).get(k); m.set(n, (m.get(n) || 0) + 1);
+    const cnt = new Map(), faits = new Map(); // cnt : espèce → langue → nom → nombre de cartes ; faits : un même nom n'est mis au propre qu'une fois
+    for (const x of CARDS) if (x.dex && x.n) {
+      let e = cnt.get(x.dex); if (!e) cnt.set(x.dex, e = {});
+      for (const l in x.n) {
+        const v = x.n[l]; let n = faits.get(v); if (n === undefined) faits.set(v, n = latin(v) ? camNorm(camSfx(v)) : '');
+        if (n) { const m = e[l] || (e[l] = new Map()); m.set(n, (m.get(n) || 0) + 1); }
+      }
     }
     CAM_NOMS = new Map();
-    for (const [k, m] of cnt) { const d = k.split('|')[0]; let b = '', n = 0; for (const [v, j] of m) if (j > n) { b = v; n = j; } (CAM_NOMS.get(d) || CAM_NOMS.set(d, new Set()).get(d)).add(b); }
+    for (const [dex, e] of cnt) {
+      const s = CAM_NOMS.get(String(dex)) || CAM_NOMS.set(String(dex), new Set()).get(String(dex));
+      for (const l in e) { let b = '', n = 0; for (const [v, j] of e[l]) if (j > n) { b = v; n = j; } s.add(b); }
+    }
     for (const [d, v] of Object.entries(DB.species || {})) (CAM_NOMS.get(String(d)) || CAM_NOMS.set(String(d), new Set()).get(String(d))).add(camNorm(camSfx(v)));
   }
   const noms = [...(CAM_NOMS.get(String(dex)) || [])].filter(s => s.length >= 5), siens = c.dex ? [...(CAM_NOMS.get(String(c.dex)) || [])] : [];
@@ -4903,13 +4911,20 @@ function exampleCard(q) {
 const ideesRecherche = () => !PKM ? ideesJeu() : [...(UI === 'fr' ? ['Dracaufeu', 'Pikachu', 'Psykokwak Team Rocket 65/82', 'Ectoplasma', 'Mew', 'Évoli', 'Lugia Neo', 'Beladonis', 'Lilie']
   : UI === 'de' ? ['Glurak', 'Pikachu', 'Enton Team Rocket 65/82', 'Gengar', 'Mew', 'Evoli', 'Lugia Neo', 'Lilly']
   : ['Charizard', 'Pikachu', 'Psyduck Team Rocket 65/82', 'Gengar', 'Mew', 'Eevee', 'Lugia Neo', 'Looker', 'Lillie']), ...(UI === 'ja' ? ['ピカチュウ'] : [])];
-// Ces exemples sont cherchés d'avance, un par un, quand l'écran est tranquille (24/12/2026) : neuf recherches d'un coup à la première
-// ouverture de l'onglet Recherche bloquaient un téléphone lent plus d'une seconde
-let exChauffe = false;
-function chaufferExemples() {
-  if (exChauffe || !IMGS || hayAt < CARDS.length) return;
-  exChauffe = true;
-  const suite = () => { const q = DB && hayAt >= CARDS.length ? ideesRecherche().find(x => !EX_CACHE.has(x)) : null; if (q == null) { exChauffe = false; return; } exampleCard(q); plusTard(); };
+// La première ouverture de l'onglet Recherche se prépare quand l'écran est tranquille (24/12/2026) : ces exemples, cherchés un par un, puis
+// la cote de chaque carte (carte la plus chère de chaque set), par tranches de 8 ms. Tout d'un coup, un téléphone lent restait figé plus d'une seconde.
+let rechPrepare = false;
+function preparerRecherche() {
+  if (rechPrepare || !IMGS || hayAt < CARDS.length) return;
+  rechPrepare = true;
+  let liste = CARDS, at = 0;
+  const suite = () => {
+    if (CARDS !== liste) { liste = CARDS; at = 0; } // jeu changé entre-temps
+    const q = DB && hayAt >= CARDS.length ? ideesRecherche().find(x => !EX_CACHE.has(x)) : null;
+    if (q != null) exampleCard(q);
+    else for (const fin = performance.now() + 8; at < liste.length && performance.now() < fin;) for (let k = 0; k < 128 && at < liste.length; k++) price(liste[at++]);
+    if (q == null && at >= liste.length) rechPrepare = false; else plusTard();
+  };
   const plusTard = () => window.requestIdleCallback ? requestIdleCallback(suite, { timeout: 400 }) : setTimeout(suite, 150);
   plusTard();
 }
@@ -9528,8 +9543,9 @@ async function dataChanged(f) {
     if (!b || !pj || (b.prix && pj.guide <= b.prix.guide) || pj.guide.slice(0, 19) < String(b.db.generated || '').slice(0, 19)) return;
     b.prix = pj;
     for (const c of b.db.cards) { const p = c.cm ? pj.row(c.cm, b.db.priceFields) : null; if (p) c.p = p; }
+    for (const c of b.cards) c._q = c._qh = c._ix = undefined; // cotes déjà calculées avec les prix d'hier : à refaire (24/12/2026)
     if (b !== GAME_MEM.get(GAME)) { b.cache = null; return; } // listes calculées avec les anciens prix : refaites au retour
-    PRIX = pj; moversCache = null; SET_TOP = null; IDX = null; PIDX = null; PETAT = null; TIDX = null; SIDX = new Map(); render(true);
+    PRIX = pj; moversCache = null; SET_TOP = null; IDX = null; PIDX = null; PETAT = null; TIDX = null; SIDX = new Map(); render(true); preparerRecherche();
   } else if (f === 'data/rates.json') {
     if (!j.rates || (RATES.date && j.date && j.date <= RATES.date)) return;
     RATES = j; render(true);
