@@ -39,6 +39,10 @@ jobs:
       - name: Bases au format de l'appli
         continue-on-error: true
         run: python3 outils/donnees_appli.py && node outils/test_donnees_appli.js || { rm -rf data/appli; exit 1; }
+      # Petites courbes de la recherche « Par collection » (data/courbes/) : sans elles, la liste s'affiche sans courbe.
+      - name: Courbes des sets
+        continue-on-error: true
+        run: python3 outils/courbes_sets.py || { rm -rf data/courbes; exit 1; }
       - name: Numéro de version propre à cette copie de test
         # Sans lui, un téléphone qui a déjà ouvert la copie garde l'ancien code en mémoire (sw.js ne change qu'à la mise
         # en ligne de main) et ne voit pas les nouveaux envois de la PR (vu le 06/12/2026 sur la PR 318).

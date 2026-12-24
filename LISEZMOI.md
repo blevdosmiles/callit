@@ -46,6 +46,11 @@ hausses et baisses du Marché, donc toutes celles de l'accueil) puis `-reste.jso
 - Applis des stores : format de l'appli à partir de la version de `mobile/natif/natif.js` qui annonce `donnees: 2` ;
   les applis déjà installées continuent de lire les fichiers d'origine.
 
+## Courbes des sets (`data/courbes/`)
+Les petites courbes de la recherche « Par collection » (`courbes-sets.js`) viennent de `data/courbes/<jeu>.json`, fait à
+chaque mise en ligne par `python3 outils/courbes_sets.py` à partir de `historique/` et des prix du jour (pas gardé dans
+le dépôt). En local, le lancer une fois pour les voir ; sans lui, la liste s'affiche sans courbe.
+
 ## Changer de jeu sans recharger
 Toucher un autre jeu garde l'écran affiché (petit cercle sur le jeu choisi) pendant que ses cartes arrivent, puis seule
 la page est refaite (`switchGame`, `fetchGame`, `setGame` dans `app.js`). Les deux derniers jeux ouverts restent en
