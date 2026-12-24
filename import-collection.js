@@ -386,7 +386,7 @@
     if (prods.length && typeof sealedCol !== 'undefined') {
       prods.forEach((x, k) => {
         const paye = montant(x.l.paye);
-        const lg = langueDe(x.l.langue) || (ANGLAIS.has(E.source) ? 'en' : (typeof S !== 'undefined' && S.nameLang && sealedLangs(x.p).includes(S.nameLang) ? S.nameLang : 'en'));
+        const dans = sealedLangs(x.p), lg = langueDe(x.l.langue) || [ANGLAIS.has(E.source) ? 'en' : S.nameLang, 'en', dans[0]].find(l => dans.includes(l)); // un produit japonais n'existe pas en anglais
         sealedCol.push({ id: (Date.now() + 5000 + k).toString(36) + Math.random().toString(36).slice(2, 6), pid: x.p.id, lang: lg, qty: Math.max(1, x.l.qte || 1), paid: paye > 0 ? paye : null, cur: userCur(), date: aujourdhui(), imp: id });
       });
       saveSealed();

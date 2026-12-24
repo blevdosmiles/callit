@@ -1109,6 +1109,7 @@
 "Chercher": "Search",
 "Chercher aussi sur {0}": "Also search on {0}",
 "Chercher aussi sur {0} ou {1}": "Also search on {0} or {1}",
+"Chercher aussi sur {0}, {1} ou {2}": "Also search on {0}, {1} or {2}",
 "Chercher ce qui est montré dans le live": "Search for what is shown in the live",
 "Chercher dans ma collection": "Search my collection",
 "Chercher dans mes cartes": "Search my cards",

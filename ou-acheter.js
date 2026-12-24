@@ -1,5 +1,6 @@
 /* CallIt! · « Où l'acheter » (demandé par Jérémie le 04/12/2026, codé le 23/12/2026) : pour un produit scellé, les prix demandés
-   en ce moment par plusieurs vendeurs, côte à côte. Montré sur la fiche produit de la Boutique 3D (boutique-3d.js).
+   en ce moment par plusieurs vendeurs, côte à côte. Montré sur la fiche produit de la Boutique 3D (boutique-3d.js) et, depuis le
+   24/12/2026, sur la fiche d'un produit scellé (app.js), à la place des boutons eBay et Cardmarket, dans la langue choisie.
    - Tous les prix sont écrits de la même façon, comme sur le site du vendeur et comme la cote : le prix de la boîte, puis le port
      à côté (Jérémie, 23/12/2026 : « Je comprends pas tes prix », le port était compris chez certains et pas chez d'autres).
    - eBay : plusieurs pays à la fois (cloudflare/ebay.js, /api/ebay/scelle). Le nom du produit ne suffit pas : boîtes en plastique, displays de 18, cartons de 6, autre extension
@@ -27,7 +28,7 @@
     /\b(vides?|empty|leer\w*|vuot\w*|vaci[ao]s?|no cards?|sans cartes?|sans booster\w*|ohne (karten|booster)|senza (carte|bustine)|sin (cartas|sobres)|box only|boite seule|nur (die )?(box|karton|verpackung)|solo (scatola|box|caja)|only (box|boxe))\b/,
     /\b(sleeve only|just sleeve|pochettes? seules?|dividers?|intercalaires?|separateurs?|trennkarten|divisori|playmat|tapis|spielmatte|tappetino|portfolio seul|des seuls?|dice only|energies? only|poster only)\b/,
     // Codes en ligne, cartes seules, notes de gradation
-    /\b(codes?|online code|tcg live|ptcgo|digital\w*|email|psa|bgs|cgc|pca|beckett|graded|gradee?s?|single card|carte seule|mep ?\d+|svp ?\d+|swsh ?\d{3})\b/,
+    /\b(codes?|online code|tcg live|ptcgo|digital\w*|email|psa|bgs|cgc|pca|sgc|graad|beckett|graded|gradee?s?|gradat[aeio]|gradierte?[rsn]?|\w*grading|single card|carte seule|mep ?\d+|svp ?\d+|swsh ?\d{3})\b/,
     // Pochettes de l'ETB vendues seules ; carte tirée d'un booster
     /(?<!\d )\b(sleeves|kartenhullen|hullen)\b|\b(sorti[es]? (?:de |du |d )?(?:booster|display|etb|coffret)|pack fresh|fresh pull\w*|frisch (?:aus|gezogen)|booster frisch|pulled|sbustat[ao])\b/,
     // Déjà ouvert, regroupements au hasard, faux
@@ -48,48 +49,58 @@
   // Plusieurs exemplaires vendus ensemble
   const LOT = /\b(lots?|lote|lotto|konvolut|sammlung|bundle of|set of|paket|case|carton|karton|cartone|caisse|sealed case|master case)\b|\b(x ?(?:[2-9]|[1-9]\d) ?x?|(?:[2-9]|[1-9]\d) ?x)\b|(?<!\d )\b[2-9] (?:displays?|etbs?|coffrets?|boxe?s?|top trainer|elite trainer|bundles?|upcs?|tins?)\b/;
   const LANGUES = [
-    ['ja', /\b(japonais\w*|japanese|japanisch\w*|giapponese|japones\w*|jap|jpn|jp|japan|japon)\b/], ['ko', /\b(coreen\w*|korean\w*|koreanisch\w*|corean\w*|kor|kr|korea)\b/],
-    ['zh', /\b(chinois\w*|chinese\w*|chinesisch\w*|cinese|chino|chn|cn|chs|cht|simplified|traditional|simplifie|taiwan\w*|hong kong)\b/], ['id', /\b(indonesi\w*|thai\w*|malais\w*|filipin\w*)\b/],
-    ['fr', /\b(francais\w*|french|franzosisch\w*|francese|frances\w*|fr|fra|vf)\b/], ['de', /\b(allemand\w*|german|deutsch\w*|tedesc\w*|aleman\w*|de|deu|ger)\b/],
-    ['it', /\b(italien\w*|italian\w*|italienisch\w*|it|ita)\b/], ['es', /\b(espagnol\w*|spanish|spanisch\w*|spagnol\w*|espanol\w*|castellano|es|esp|spa)\b/],
-    ['pt', /\b(portugais\w*|portuguese|portugiesisch\w*|portoghes\w*|portugues\w*|pt|por)\b/], ['nl', /\b(neerlandais\w*|dutch|niederlandisch\w*|olandes\w*|nederlands\w*|nl)\b/],
-    ['en', /\b(anglais\w*|english|englisch\w*|inglese|ingles\w*|engels\w*|en|eng|uk|us|usa|vo)\b/],
+    ['ja', /\b(japonais\w*|japanese|japanisch\w*|giapponese|japones\w*|jap|jpn|jp|japan|japon)\b/g], ['ko', /\b(coreen\w*|korean\w*|koreanisch\w*|corean\w*|kor|kr|korea)\b/g],
+    ['zh', /\b(chinois\w*|chinese\w*|chinesisch\w*|cinese|chino|chn|cn|chs|cht|simplified|traditional|simplifie|taiwan\w*|hong kong)\b/g], ['id', /\b(indonesi\w*|thai\w*|malais\w*|filipin\w*)\b/g],
+    ['fr', /\b(francais\w*|french|franzosisch\w*|francese|frances\w*|fr|fra|vf)\b/g], ['de', /\b(allemand\w*|german|deutsch\w*|tedesc\w*|aleman\w*|de|deu|ger)\b/g],
+    ['it', /\b(italien\w*|italian\w*|italienisch\w*|it|ita)\b/g], ['es', /\b(espagnol\w*|spanish|spanisch\w*|spagnol\w*|espanol\w*|castellano|es|esp|spa)\b/g],
+    ['pt', /\b(portugais\w*|portuguese|portugiesisch\w*|portoghes\w*|portugues\w*|pt|por)\b/g], ['nl', /\b(neerlandais\w*|dutch|niederlandisch\w*|olandes\w*|nederlands\w*|nl)\b/g],
+    ['en', /\b(anglais\w*|english|englisch\w*|inglese|ingles\w*|engels\w*|en|eng|uk|us|usa|vo)\b/g],
   ];
-  const ASIE = { ja: 1, ko: 1, zh: 1, id: 1 };
+  const ASIE = { ja: 1, ko: 1, zh: 1, id: 1 }, ASIATIQUE = /^(?:japanese|korean|chinese|simplified|traditional|indonesian|thai|jp|ch|th|id)$/;
   const EN_MAJ = {}; const enMaj = m => EN_MAJ[m] || (EN_MAJ[m] = new RegExp('\\b' + m.toUpperCase() + '\\b'));
-  // La langue écrite par le vendeur ; sinon celle du nom de l'extension quand ce nom n'existe que dans une langue. Les gros vendeurs
-  // font traduire leurs titres pour chaque pays : « Règne Delta » vendu depuis la Lituanie est souvent la boîte anglaise.
+  // La langue écrite par le vendeur, ou son drapeau ; sinon celle des noms officiels (extension, Pokémon, coffret) quand ils n'existent
+  // que dans une langue. Les gros vendeurs font traduire leurs titres pour chaque pays : « Règne Delta » vendu depuis la Lituanie est
+  // souvent la boîte anglaise. Un nom ne compte donc que chez un vendeur d'un pays où on parle cette langue.
   const PARLE = { fr: 'FR BE LU CH MC', de: 'DE AT CH LU LI', it: 'IT CH SM', es: 'ES MX', pt: 'PT BR' };
-  function langueTitre(titre, noms, pays) {
+  const DRAPEAUX = { FR: 'fr', DE: 'de', AT: 'de', IT: 'it', ES: 'es', PT: 'pt', BR: 'pt', GB: 'en', US: 'en', JP: 'ja', KR: 'ko', CN: 'zh', TW: 'zh', HK: 'zh' };
+  const drapeaux = s => [...new Set((String(s || '').match(/[\u{1F1E6}-\u{1F1FF}]{2}/gu) || []).map(d => DRAPEAUX[[...d].map(c => String.fromCharCode(c.codePointAt(0) - 0x1F1E6 + 65)).join('')]).filter(Boolean))];
+  const COFFRETS = { fr: /\b(coffret dresseur|dresseur d ?elite)\b/, de: /\btop trainer box\b/, it: /\ballenatore fuoriclasse\b/, es: /\bentrenador (?:de )?elite\b/ };
+  function langueTitre(titre, noms, pays, pokemon, europe) {
     const t = ' ' + brut(titre).replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
     // « DE », « ES », « EN », « IT » sont aussi des mots courants (« coffret de… ») : comptés seulement en majuscules
     const maj = ' ' + String(titre || '').replace(/[^A-Za-z0-9]+/g, ' ').trim() + ' ';
-    for (const [l, re] of LANGUES) {
-      const m = re.exec(t);
-      if (!m) continue;
-      if (/^(de|es|en|it|us|por|pt|nl|vo|jp|cn|kr)$/.test(m[1]) && !enMaj(m[1]).test(maj)) {
-        const m2 = re.exec(t.slice(m.index + m[0].length));
-        if (!m2 || /^(de|es|en|it|us|por)$/.test(m2[1])) continue;
-      }
+    // et, quand tout le titre est en majuscules (« BUNDLE DE 6 BOOSTERS »), à la fin ou devant « neuf », « scellé »…
+    const crie = (maj.match(/[a-z]/g) || []).length < maj.length * .15;
+    for (const [l, re] of LANGUES) for (const m of t.matchAll(re)) {
+      if (/^(de|es|en|it|us|por|pt|nl|vo|jp|cn|kr)$/.test(m[1]) && !enMaj(m[1]).test(maj)) continue;
+      if (crie && /^(de|es|en)$/.test(m[1]) && !/^ (?:$|neu|new|nuov|ovp|seal|scel|sigil|versi|edit|stock|dispo|ship)/.test(t.slice(m.index + m[0].length))) continue;
       return l;
     }
-    const p = plat(titre);
-    const vues = Object.keys(noms || {}).filter(l => l !== 'en' && noms[l] && plat(noms[l]) !== plat(noms.en) && p.includes(plat(noms[l])));
-    return vues.length === 1 && (!pays || !PARLE[vues[0]] || PARLE[vues[0]].includes(pays)) ? vues[0] : null;
+    const dr = drapeaux(titre); if (dr.length === 1) return dr[0];
+    const p = plat(titre), vues = new Set(Object.keys(COFFRETS).filter(l => COFFRETS[l].test(t)));
+    for (const n of [noms, ...(pokemon || [])]) for (const l in n || {}) if (l !== 'en' && n[l] && plat(n[l]) !== plat(n.en) && p.includes(plat(n[l]))) vues.add(l);
+    const [l] = vues; if (vues.size) return vues.size === 1 && (!pays || !PARLE[l] || PARLE[l].includes(pays)) ? l : null;
+    /* Rien de tout ça : la boîte d'Europe est l'anglaise chez un vendeur dont le pays n'a pas d'édition à lui (Pays-Bas, Royaume-Uni…), ou
+       qui écrit le nom anglais d'une extension qui en a un autre chez lui ; la française chez un vendeur français. En Italie et en
+       Espagne, on ne sait pas. (Juste 98 fois sur 100, sur 3 500 titres du 24/12/2026 où le vendeur écrit la langue.) */
+    if (!europe || !pays || /^(IT|SM|ES|MX|BR)$/.test(pays)) return null;
+    const siennes = Object.keys(PARLE).filter(l => l !== 'pt' && PARLE[l].includes(pays)); if (!siennes.length) return 'en';
+    if (noms && noms.en && p.includes(plat(noms.en)) && siennes.every(l => noms[l] && plat(noms[l]) !== plat(noms.en))) return 'en';
+    return /^(FR|MC)$/.test(pays) ? 'fr' : null;
   }
 
   /* ---------- 2. Le type de boîte ---------- */
   // oui : le titre doit le dire ; non : ce qui montre une autre boîte. q : les mots cherchés sur eBay, par langue.
   const T_ETB = /\b(etb|elite trainer|trainer box elite|dresseur (?:d )?elite|dresseur elite|coffret dresseur|coffret elite|top trainer|trainer top|allenatore fuoriclasse|fuoriclasse|set allenatore|entrenador elite|elite entrenador|caja (?:de )?entrenador|treinador (?:de )?elite|elite dresseur)\b/;
   const T_DISPLAY = /\b(displays?|booster box|boosterbox|booster boxen|boite (?:de )?boosters?|boite (?:de )?36|box (?:da |de |di )?36|36 (?:er|boosters?|packs?|buste|bustine|sobres|pacchetti)|box 36|36er|caja (?:de )?(?:36|sobres)|box bustine|tray)\b/;
-  const T_DEMI = /\b(18 (?:boosters?|packs?|buste|bustine|sobres|er)|18er|demi displays?|half (?:booster )?box|halbes display|mini display|small display|(?:display|box|boite) (?:de |da |di )?18|mezzo)\b/;
+  const T_DEMI = /\b(18 (?:boosters?|packs?|buste|bustine|sobres|er)|18er|demie? (?:displays?|boites?)|half (?:booster )?box|halbes display|mini display|small display|(?:display|box|boite) (?:de |da |di )?18|mezzo)\b/;
   const T_BUNDLE = /\b(bundles?|bundel|6 (?:boosters?|er booster|packs?|buste|bustine|sobres)|booster bundle|faisceau)\b/;
-  const T_UPC = /\b(ultra premium|upc|super premium|spc)\b/;
-  const T_BOOSTER = /\b(boosters?|bustin[ae]|buste|sobres?|booster ?packs?|pack (?:de )?booster|pacchett[oi])\b/;
+  const T_UPC = /\b(ultra premium|upc|super premium|spc)\b/, T_SPC = /\b(super premium|spc)\b/; // deux coffrets différents
+  const T_BOOSTER = /\b(boosters?|bustin[ae]|bust[ae]|sobres?|booster ?packs?|pack (?:de )?booster|pacchett[oi])\b/;
   const T_BLISTER = /\b(blisters?|sleeved|sous blister|checklane|manicott[oi]|manica|tripack|3 ?pack|tri pack|duo ?pack|hanger)\b/;
   const T_TIN = /\b(tins?|pokebox\w*|pokeball tin|boite metal\w*|tin box|lata|latas|blechdose|dose|scatola (?:da collezione )?(?:in )?metallo|mini ?tins?|minibox)\b/;
-  const T_COFFRET = /\b(coffrets?|boites?|box|collections?|kollektion\w*|collezion\w*|coleccion\w*|caja|set|premium|figurine?s?|figuren?|classeur|binder|poster|raccoglitore|album|sammelalbum|carpeta|pins?)\b/;
-  const T_BB = /\b(build (?:and )?battle|build|avant premiere|prerelease|pre release|preliminaire|kampf box|kit (?:d )?avant)\b/;
+  const T_COFFRET = /\b(coffrets?|boites?|box|collections?|kollektion\w*|collezion\w*|coleccion\w*|caja|set|premium|figurine?s?|figuren?|classeur|binder|poster|raccoglitore|album|sammelalbum|carpeta|pins?|kits?|toolkit|calendar|calendrier|\w*kalender|calendario)\b/;
+  const T_BB = /\b(build (?:and )?battle|build|avant premiere|prerelease|pre release|preliminaire|kampf box|kits? (?:d )?(?:avant|ap))\b/;
   const T_DECK = /\b(\w*decks?|mazzo|baraja|starter)\b/;
   const PAQUETS = /\b(\d{1,3}) ?(?:er )?(?:x )?(?:boosters?|boosterpacks?|packs?|buste|bustine|sobres|pacchetti|paquets)\b(?! (?:box|boxen|display|bundle)\b)/g;
   const T_PC = /\b(pokemon center|pokemoncenter|center pokemon|centre pokemon|poke ?center|pc)\b/;
@@ -97,7 +108,7 @@
     etb: { fr: '(ETB, Elite Trainer, Dresseur)', de: '(ETB, Elite Trainer, Top-Trainer)', it: '(ETB, Elite Trainer, Allenatore)', es: '(ETB, Elite Trainer, Entrenador)', en: '(ETB, Elite Trainer)' },
     display: { fr: '(Display, Booster Box)', de: '(Display, Booster Box)', it: '(Display, Booster Box, Box 36)', es: '(Display, Booster Box, Caja)', en: '(Booster Box, Display)' },
     bundle: { fr: 'Bundle', de: 'Bundle', it: 'Bundle', es: 'Bundle', en: 'Bundle' },
-    upc: { fr: '(Ultra Premium, UPC)', de: '(Ultra Premium, UPC)', it: '(Ultra Premium, UPC)', es: '(Ultra Premium, UPC)', en: '(Ultra Premium, UPC)' },
+    upc: { en: '(Ultra Premium, UPC)' }, spc: { en: '(Super Premium, SPC)' },
     booster: { fr: 'Booster', de: 'Booster', it: '(Booster, Bustina)', es: '(Booster, Sobre)', en: '(Booster, Pack)' },
     blister: { fr: '(Blister, Tripack)', de: '(Blister, Tripack)', it: '(Blister, Tripack)', es: 'Blister', en: 'Blister' },
     pochette: { fr: 'Blister', de: '(Sleeved, Blister)', it: '(Sleeved, Blister)', es: '(Sleeved, Blister)', en: 'Sleeved' },
@@ -110,29 +121,51 @@
   // Mots du nom anglais (Cardmarket) et ce que les vendeurs écrivent dans les autres langues
   const MOTS = [
     [/\bbinder\b/, /\b(binder|classeur|portfolio|album|sammelalbum|raccoglitore|carpeta|archivador)\b/, { fr: '(Binder, Classeur)', de: '(Binder, Sammelalbum)', it: '(Binder, Raccoglitore)', es: '(Binder, Archivador)', en: 'Binder' }], [/\bposter\b/, /\bposter\b/, 'Poster'],
-    [/\bsurprise box\b/, /\b(surprise|sorpresa|uberraschung\w*)\b/, 'Surprise'], [/\baccessory pouch\b/, /\b(pouch|pochette|trousse|tasche|astuccio|estuche|bolsa|accessor\w*|accessoire\w*|zubehor\w*)\b/, '(Pouch, Pochette)'],
-    [/\bsuper premium\b/, /\b(super premium|spc)\b/, 'Super Premium'], [/\bultra premium\b/, /\b(ultra premium|upc)\b/, '(Ultra Premium, UPC)'], [/\b(premium )?figure\b/, /\b(figur\w*|statuina|statuetta)\b/, '(Figure, Figurine)'],
+    [/\bsurprise box\b/, /\b(surprise|sorpresa|uberraschung\w*)\b/, { fr: 'Surprise', de: '(Surprise, Überraschungsbox)', it: '(Surprise, Sorpresa)', es: '(Surprise, Sorpresa)', en: 'Surprise' }], [/\baccessory pouch\b/, /\b(pouch|pochette|trousse|tasche|astuccio|estuche|bolsa|accessor\w*|accessoire\w*|zubehor\w*)\b/, '(Pouch, Pochette)'],
+    [/\b(premium )?figure\b/, /\b(figur\w*|statuina|statuetta)\b/, '(Figure, Figurine)'],
     [/\bpin\b/, /\b(pins?|spilla|spille|anstecker|badge)\b/, 'Pin'], [/\btech sticker\b/, /\b(stickers?|autocollants?|adesiv\w*|pegatinas?)\b/, 'Sticker'], [/\billustration\b/, /\b(illustration\w*|illustrazion\w*|ilustracion\w*)\b/, { it: 'Illustrazione', es: 'Ilustracion', en: 'Illustration' }],
     [/\bfirst partner\b/, /\b(first partner|premiers? partenaires?|erste partner|primi? compagni?o?|primer companero|primeros companeros)\b/, { fr: '(First Partner, Premiers Partenaires)', de: '(First Partner, Erste Partner)', it: '(First Partner, Primo Compagno)', es: '(First Partner, Primer Compañero)', en: 'First Partner' }],
     [/\bv union\b/, /\bv ?union\b/, 'V-Union'], [/\btoolkit\b/, /\b(toolkit|boite outils|outils|werkzeug\w*|trainer kit)\b/, 'Toolkit'], [/\bcalendar\b/, /\b(calendar|calendrier|kalender|calendario|avent|advent\w*|avvento|adviento)\b/, '(Calendar, Calendrier)'],
     [/\bknock out\b/, /\b(knock ?out|k ?o)\b/, 'Knock Out'], [/\bcollector chest\b/, /\b(chest|valisette|mallette|koffer|valigetta|maletin)\b/, { fr: '(Collector Chest, Valisette)', de: '(Collector Chest, Koffer)', it: '(Collector Chest, Valigetta)', es: '(Collector Chest, Maletin)', en: 'Collector Chest' }], [/\bstadium\b/, /\b(stadium|stade|stadion|stadio)\b/, 'Stadium'],
-    [/\bepic\b/, /\bepi\w*\b/, 'Epic'], [/\bdeluxe\b/, /\bdeluxe\b/, 'Deluxe'], [/\btournament\b/, /\b(tournament|tournoi|turnier|torneo)\b/, 'Tournament'], [/\bpremium deck\b/, /\bdeck\b/, 'Deck'],
+    [/\bepic\b/, /\bepi\w*\b/, 'Epic'], [/\bdeluxe\b/, /\bdeluxe\b/, 'Deluxe'], [/\btournament\b/, /\b(tournament|tournoi|turnier\w*|torneo)\b/, { fr: '(Tournament, Tournoi)', de: '(Tournament, Turnier, Turnierkollektion)', it: '(Tournament, Torneo)', es: '(Tournament, Torneo)', en: 'Tournament' }], [/\bpremium deck\b/, /\bdeck\b/, 'Deck'],
     [/\bspecial collection\b/, /\b(special\w*|spezial\w*|collection|kollektion|collezione|coleccion)\b/, ''], [/\bpremium collection\b/, /\bpremium\b/, 'Premium'],
     [/\bcostco\b/, /\bcostco\b/, 'Costco'], [/\bsam club\b/, /\bsam club\b/, 'Sam\'s Club'], [/\bbundle\b/, /\bbundle\b/, 'Bundle'], [/\benhanced\b/, /\benhanced\b/, 'Enhanced'],
-    [/\btheme deck\b/, /\b(theme|thema\w*|tematico|tema|tematica)\b/, '(Theme, Thème)'], [/\bbattle deck\b/, /\b(battle|combat|kampf\w*|lotta|combate)\b/, 'Battle'], [/\bleague\b/, /\b(league|ligue|liga|lega)\b/, 'League'],
+    [/\btheme deck\b/, /\b(theme\w*|thema\w*|tematico|tema|tematica)\b/, { fr: '(Theme, Thème)', de: '(Theme, Themendeck)', it: '(Theme, Tematico)', es: '(Theme, Temática)', en: 'Theme' }],
+    [/\bbattle deck\b/, /\b(battle|combat|kampf\w*|lotta|combate)\b/, { fr: '(Battle, Combat)', de: '(Battle, Kampf, Kampfdeck)', it: '(Battle, Lotta)', es: '(Battle, Combate)', en: 'Battle' }], [/\bleague\b/, /\b(league|ligue|liga|lega)\b/, { fr: '(League, Ligue)', de: '(League, Liga)', it: '(League, Lega)', es: '(League, Liga)', en: 'League' }],
+    [/\bfirst battle\b/, /\b(first battle|premiers? combats?|erste[rs]? kampf|prim[ao] (?:lotta|combattimento|battaglia)|primer combate)\b/, { fr: '(First Battle, Premier Combat)', de: '(First Battle, Erster Kampf)', it: 'First Battle', es: '(First Battle, Primer Combate)', en: 'First Battle' }],
+    // Deux boîtes de la même extension, ou deux formes du même Pokémon
+    [/\bsingle strike\b/, /\b(single (?:rapid )?strike|poing final|fokussiert\w*|singolcolpo|brusco|rouge|rote?|red|ross[oa]|rojo)\b/, { fr: '(Single Strike, Poing Final)', de: '(Single Strike, Fokussierter)', it: '(Single Strike, Singolcolpo)', es: '(Single Strike, Brusco)', en: 'Single Strike' }],
+    [/\brapid strike\b/, /\b(rapid (?:single )?strike|mille poings|fliessend\w*|pluricolpo|fluido|bleue?|blaue?|blue?|azul)\b/, { fr: '(Rapid Strike, Mille Poings)', de: '(Rapid Strike, Fließender)', it: '(Rapid Strike, Pluricolpo)', es: '(Rapid Strike, Fluido)', en: 'Rapid Strike' }],
+    [/\bice rider\b/, /\b(ice rider|cavalier (?:du )?froid|schimmelreiter|cavaliere glaciale|jinete glacial)\b/, { fr: '(Ice Rider, Froid)', de: '(Ice Rider, Schimmelreiter)', it: '(Ice Rider, Glaciale)', es: '(Ice Rider, Glacial)', en: 'Ice Rider' }],
+    [/\bshadow rider\b/, /\b(shadow rider|cavalier (?:d )?effroi|rappenreiter|cavaliere spettrale|jinete espectral)\b/, { fr: '(Shadow Rider, Effroi)', de: '(Shadow Rider, Rappenreiter)', it: '(Shadow Rider, Spettrale)', es: '(Shadow Rider, Espectral)', en: 'Shadow Rider' }],
+    [/\bdusk mane\b/, /\b(dusk mane|criniere (?:du )?couchant|abendmahne|criniera (?:del )?vespro|melena crepuscular)\b/, ''], [/\bdawn wing\b/, /\b(dawn wings?|ailes (?:de )?(?:l )?aurore|morgenschwingen|ali (?:dell )?aurora|alas (?:del )?alba)\b/, ''],
+    [/\bwhite kyurem\b/, /\b(white|blanc|weisse?s?|bianco|blanco)\b/, ''], [/\bblack kyurem\b/, /\b(black|noir|schwarze?s?|nero|negro)\b/, ''], [/\bprimal\b/, /\b(primal|primo|proto\w*|archeo\w*|primigenio)\b/, ''],
+    [/\borigin forme\b/, /\b(origin\w*|ursprung\w*|origen)\b/, ''], [/\bgalarian\b/, /\bgalar\w*\b/, ''], [/\balolan\b/, /\balola\w*\b/, ''], [/\bhisuian\b/, /\bhisui\w*\b/, ''], [/\bpaldean (?!fate)/, /\bpaldea\w*\b/, ''],
+    [/\bshiny\b(?! treasure| star)/, /\b(shiny|chromatique|schillernd\w*|cromatic[oa]|variocolor)\b/, ''], [/\bbattle academy\b/, /\b(battle academy|academie (?:de )?combats?|kampfakademie|kampf akademie|accademia (?:di |delle )?(?:lott[ae]|battaglia)|academia (?:de )?combates?)\b/, { fr: '(Battle Academy, Académie de Combat)', de: '(Battle Academy, Kampfakademie)', it: '(Battle Academy, Accademia Lotta)', es: '(Battle Academy, Academia de Combate)', en: 'Battle Academy' }],
+    [/\bgift\b/, /\b(gift|cadeau|geschenk\w*|regalo)\b/, { fr: '(Gift, Cadeau)', de: '(Gift, Geschenk)', it: '(Gift, Regalo)', es: '(Gift, Regalo)', en: 'Gift' }], [/\bchallenge\b/, /\b(challenge|defi|herausforderung\w*|sfida|desafio)\b/, ''],
+    [/\b(?:starter|start) (?:set|deck|kit)\b/, /\b(starter\w*|start|demarrage|einsteiger\w*|iniziale|inicial|coffret|box|set)\b/, ''],
+    [/\bmarnie\b/, /\b(marnie|rosemary|mary|roxy)\b/, '(Marnie, Rosemary, Mary, Roxy)'], [/\biono\b/, /\b(iono|mashynn|enigmara|kissera|e nigma)\b/, '(Iono, Mashynn, Enigmara, Kissera)'],
   ];
+  // Le mot qui distingue vraiment, quand celui d'au-dessus est large (« Special Collection » accepte « collection » tout court)
+  const PRECIS = new Map([['\\bspecial collection\\b', /\b(special\w*|spezial\w*|especial\w*)\b/]]);
+  // Mots du nom Cardmarket qui ne distinguent rien : le type de boîte (lu à part) et le vocabulaire du catalogue
+  const TYPES = /\b(?:elite trainer box|booster box|booster bundle|sleeved booster|build battle|(?:ultra|super) premium|theme deck|premium (?:collection|checklane|figure|poster)|special (?:illustration )?collection|mini tin|pokemon center|trading card game|card game|\d+ pack)\b/g;
+  const VIDES = /^(?:box|booster|display|tin|blister|pack|bundle|case|collection|set|deck|pokemon|card|checklane|version|eu|international|ex|v|vmax|vstar|gx|\d\d?|.|(?:cs|cbb|csv)\w*c)$/;
+  // « Mewtwo V », « Mewtwo GX » et « Mewtwo ex » : trois coffrets différents
+  const SUFFIXES = [['vmax', /\bv ?max\b/], ['vstar', /\bv ?(?:star|astro)\b/], ['vunion', /\bv ?union\b/], ['gx', /\bgx\b/], ['break', /\bbreak\b/], ['lvx', /\b(?:lv|niv|liv|nv) ?x\b/], ['ex', /\bex\b/], ['v', /\bv\b(?! ?(?:max|star|astro|union)\b)/]];
   const nombreDe = (n, mot) => { const m = new RegExp('(\\d+) (?:' + mot + ')').exec(n); return m ? +m[1] : 0; };
 
   // Extensions qui donnent aussi leur nom à toute la série (« Écarlate et Violet : Flammes Obsidiennes ») : ce nom seul ne dit rien
   const SERIES = new Set(['sv01', 'swsh1', 'sm1', 'xy1', 'bw1', 'me01', 'dp1', 'pl1', 'hgss1', 'ex1']);
   // Tout ce qu'un vendeur écrit d'autre sur ces boîtes-là (mots simplifiés par plat())
   const COURANT = new RegExp('^(?:' + [
-    '\\d+(?:er|x|e|eme)?|.{1,2}|(?:sv|me|swsh|sm|xy|bw)0?1(?:de|en|fr|it|es)?|svi|ssh|meg|sum|mega',
+    '\\d+(?:er|x|e|eme)?|.{1,2}|(?:sv|me|swsh|sm|xy|bw)0?1(?:de|en|fr|it|es)?|svi|ssh|meg|sum|mega|hgss',
     'pokemon|tcg|jcc|gcc|nintendo|company|international|trading|game|jeu|spiel|gioco|juego|coleccionable|card|cart[ae]|karten?|sammelkarten(?:spiel)?|collectionner',
     'booster(?:pack|box)?|pack(?:ung|et)?|paquete?|pacchett[oi]|bustin[ae]|bust[ae]|sobre|pochette|umschlage|display|box|boite|scatola|caja|confezion[ei]|etb|ttb|elite|trainer|top|dresseur|coffret|set|allenatore|fuoriclasse|entrenador|bundle|lot',
     'neu[fv]?e?|new|nuov[oaie]|nuev[oa]|brand|brandneu\\w*|nagelneu\\w*|ovp|original\\w*|scellee?|sealed|sigillat[oaie]|precintad[oa]|sellad[oa]|versiegelt|eingeschweisst|ungeoffnet|unopened|cellophane|shrink|usine|factory|fabbrica|fabrica|fabrik|etat|zustand',
     'officielle?|official|offiziell|ufficiale|oficial|authenti\\w*|francai\\w*|french|fra|version|langue|deutsche?|german|ger|englische?|english|anglai\\w*|eng|inglese|ingle|italian[oa]?|italien\\w*|ita|espanola?|spanish|spanisch|esp|allemande?|sprache|lingua',
     'base|basi|serie|extension|espansione|edition|edizione|rouge|red|rosso|purple|violet|viola|illu|illustration|artwork|art|vintage|rare|selten|noel|ref|singol[oa]|stuck|pezz[oi]|piece|unite|avec|mit|con|with|pour|per|fur|for|sou|jamai',
+    'demie?|half|halbe\\w*|mezz[oa]|medi[oa]|japon\\w*|japan\\w*|giappon\\w*|jap|jpn|corean\\w*|coreen\\w*|korean\\w*|chino\\w*|chines\\w*|cinese|indonesi\\w*|thai\\w*',
     'livraison|envoi|envio|rapide|veloce|gratuite?|grati|suivie?|versand|kostenlo\\w*|schnell\\w*|spedizione|shipping|ship|tracked|free|fast|stock|dispo|disponib\\w*|lager|lieferbar|sofort|subito|immediat\\w*',
   ].join('|') + ')$');
   // Noms que les vendeurs emploient en plus des noms officiels
@@ -140,7 +173,7 @@
     '30th': ['30th anniversary', '30th', '30 ans', '30e anniversaire', '30eme anniversaire', '30 eme', '30 anniversaire', '30 jahre', '30 anni', '30 anniversario', '30th anniversario', '30 anos', '30 aniversario', '30 celebration', '30c'],
     cel25: ['25th anniversary', '25 ans', '25e anniversaire', '25 anniversaire', '25 jahre', '25 anni', '25 anniversario', '25 aniversario', 'celebration'],
     'sv08.5': ['prismatic', 'prismatique', 'prismatische', 'prismatica', 'prismatiche'], 'swsh10.5': ['pokemon go'], 'sv03.5': ['mew 151'],
-    'swsh3.5': ['champion path', 'champions path', 'voie du maitre'], 'sm115': ['hidden fates'], 'sv04.5': ['paldean fate', 'destinee paldea'],
+    hgss1: ['heart gold soul silver'], 'swsh3.5': ['champion path', 'champions path', 'voie du maitre'], 'sm115': ['hidden fates'], 'sv04.5': ['paldean fate', 'destinee paldea'],
   };
   // Codes imprimés sur les boîtes : EV8.5 (français), SV08.5 (anglais, italien), KP8.5 (allemand), EP8.5 (espagnol), ME02, EB12…
   const CODE = /\b(sv|ev|kp|ep|me|mee|eb|swsh|sm|sl)\s?0?(\d{1,2})(?:\s(5))?\b/g;
@@ -168,28 +201,29 @@
 
   // L'extension d'un produit : son nom ouvre le nom Cardmarket (« Delta Reign Booster Box », « 151 Booster »)
   function extensionDe(nomCm, base) {
-    const n = ' ' + String(nomCm).toLowerCase().replace(/’/g, "'") + ' ';
+    const net = s => String(s).toLowerCase().replace(/’/g, "'").replace(/ ?& ?/g, ' '), n = ' ' + net(nomCm) + ' ';
     if (/^ 151\b/.test(n)) return 'sv03.5';
     if (/^ team rocket('s| tins)/.test(n)) return null; // « Team Rocket's Mewtwo ex Tin » (2025) n'est pas de l'extension de 2000
     const cherche = nm => base.parLongueur.find(([en]) => nm.startsWith(' ' + en) && !/[a-z0-9]/.test(nm[en.length + 1]));
-    base.parLongueur = base.parLongueur || base.sets.map(s => [s.name.en.toLowerCase().replace(/’/g, "'"), s.id]).sort((a, b) => b[0].length - a[0].length);
+    base.parLongueur = base.parLongueur || base.sets.map(s => [net(s.name.en), s.id]).sort((a, b) => b[0].length - a[0].length);
     const m = cherche(n) || cherche(n.replace(/^ (ex|pokémon tcg|pokémon|pokemon) /, ' '));
     return m ? m[1] : null;
   }
 
   // Noms de chaque Pokémon dans les 6 langues d'Europe, lus dans la base de cartes : le nom le plus fréquent de ses cartes.
-  // En deux temps, pour que l'appli puisse compter par petits paquets sans figer l'écran.
+  // En deux temps, chacun par petits paquets, pour que l'appli ne fige pas l'écran.
   const L6 = ['en', 'fr', 'de', 'it', 'es', 'pt'];
+  // « Galarian Perrserker », « Shifours Mille Poings », « Schimmelreiter-Coronospa » : le nom seul ; la forme est lue à part (MOTS)
+  const FORME = /^(?:(?:Galarian|Alolan|Hisuian|Paldean|(?:Single|Rapid) Strike|(?:Ice|Shadow) Rider|\w+ Mask|Bloodmoon) |(?:Galar|Alola|Hisui|Paldea|[^ ]*(?:Angriff|[Mm]aske|reiter)|Blutmond)-)| (?:(?:de |di |d['’])(?:Galar|Alola|Hisui|Paldea)|Mille Poings|Poing Final|Golpe (?:Fluido|Brusco|Decisivo)|Pluricolpo|Singolcolpo|(?:Cavaliere?|Cavaleiro|Jinete|Masque|M[áa]scara|Maschera) .+|Lune Vermeille|Luna (?:Carmes[íi]|Cremisi)|Lua Sangrenta)$/g;
   function compter(par, cartes) {
     for (const c of cartes) {
       if (!c.dex || !c.n) continue;
       let m = par.get(c.dex); if (!m) par.set(c.dex, m = {});
-      for (const l of L6) if (c.n[l]) { const v = c.n[l].replace(/[\s-]+(ex|gx|v|vmax|vstar|v[ -]?astro|v-union|break|lv\.? ?x|legend|star|prime|☆|δ)$/i, ''), t = m[l] || (m[l] = new Map()); t.set(v, (t.get(v) || 0) + 1); }
+      for (const l of L6) if (c.n[l]) { const v = c.n[l].replace(/[\s-]+(ex|gx|v|vmax|vstar|v[ -]?astro|v-union|break|lv\.? ?x|legend|star|prime|☆|δ)$/i, '').replace(FORME, ''), t = m[l] || (m[l] = new Map()); t.set(v, (t.get(v) || 0) + 1); }
     }
     return par;
   }
-  function especes(par) {
-    const M = new Map();
+  function especes(par, M = new Map()) {
     for (const m of par.values()) {
       const a = {};
       for (const l of L6) { let b = '', n = 0; for (const [v, k] of m[l] || []) if (k > n || k === n && v.length < b.length) { b = v; n = k; } if (b) a[l] = b; }
@@ -201,15 +235,18 @@
   }
 
   // Ce que le titre doit contenir pour ce produit (nom Cardmarket en anglais + son extension)
+  const PARTOUT = new Map(MOTS.map(m => [m, new RegExp(m[0].source, 'g')]));
   function exigences(x, setId, base) {
-    const st = base.parId.get(setId) || null;
-    let n = plat(x.name);
+    const st = base.parId.get(setId) || null, N = plat(x.name.replace(/\bM(?=[A-Z][a-z]{3,}(?: [XY])? EX\b)/g, 'Mega ')); // « MCharizard X EX »
+    let n = N;
     if (st) { const en = plat(st.name.en); const i = n.indexOf(en); if (i >= 0) n = n.slice(0, i) + ' ' + n.slice(i + en.length); }
     n = n.replace(/ +/g, ' ');
-    const N = plat(x.name);
+    // « Booster (6 Cards) », « Sampling Pack (3 Cards) » : ce n'est pas le booster de 10
+    const cartes = +(/\b(\d\d?) card $/.exec(N) || [])[1] || 0;
     let type = 'coffret';
     if (/\belite trainer box\b/.test(N)) type = 'etb';
-    else if (/\b(ultra premium|super premium)\b/.test(N)) type = 'upc';
+    else if (/\bsuper premium\b/.test(N)) type = 'spc';
+    else if (/\bultra premium\b/.test(N)) type = 'upc';
     else if (/\bbuild battle\b/.test(N)) type = 'bb';
     else if (/\bmini tin\b/.test(N)) type = 'minitin';
     else if (/\btin\b/.test(N)) type = 'tin';
@@ -217,46 +254,96 @@
     else if (/\bsleeved booster\b/.test(N)) type = 'blister';
     else if (/\bbooster bundle\b/.test(N)) type = 'bundle';
     else if (/\bbooster box\b/.test(N)) type = /\b18 booster/.test(N) ? 'demi' : 'display';
-    else if (/\bbooster\b/.test(N)) type = 'booster';
+    else if (/\bbooster\b/.test(N) || cartes && /\bpack\b/.test(N)) type = 'booster';
     else if (/\bdeck\b/.test(N) && !/\bcollection\b/.test(N)) type = 'deck';
     const carton = /\b(case|display)\b/.test(n) && type !== 'display' && type !== 'demi' || /\bcase\b/.test(n);
-    const mots = [], q = [];
-    for (const [en, re, cherche] of MOTS) if (en.test(n) && !(type === 'upc' && /premium/.test(en.source)) && !(type === 'bundle' && /bundle/.test(en.source)) && !(type === 'bb' && !/stadium/.test(en.source))) {
-      if (/^\\bpremium collection/.test(en.source) && /\b(poster|figure|super premium|ultra premium)\b/.test(n)) continue;
-      mots.push(re); if (cherche) q.push(cherche);
-    }
+    const mots = MOTS.filter(m => m[0].test(n) && !(/^(?:upc|spc)$/.test(type) && /premium/.test(m[0].source)) && !(type === 'bundle' && /bundle/.test(m[0].source)) && !(type === 'bb' && !/stadium/.test(m[0].source))
+      && !(/^\\bpremium collection/.test(m[0].source) && /\b(poster|figure|super premium|ultra premium)\b/.test(n)));
     // Pokémon du nom : dans n'importe quelle langue
-    const pk = [];
+    const pk = [], cles = [];
     if (base.pokemon) {
       const lus = n.trim().split(' ');
       for (let i = 0; i < lus.length; i++) for (const k of [lus.slice(i, i + 2).join(' '), lus[i]]) {
         const v = base.pokemon.get(k);
-        if (v) { pk.push(v); if (k.includes(' ')) i++; break; }
+        if (v) { if (!pk.includes(v)) pk.push(v); cles.push(k); if (k.includes(' ')) i++; break; }
       }
     }
-    const mega = /\bmega\b/.test(n), ex = /\bex\b/.test(n);
+    const mega = /\bmega\b/.test(n) && pk.length > 0;
     // « Mega Charizard X » et « Mega Charizard Y » : la lettre dit laquelle
     const lettre = (/\b(?:charizard|mewtwo|raichu) ([xyz])\b/.exec(n) || [])[1] || '';
-    // Deck à thème : son nom à lui (« Blackout », « Zap! ») ; les decks d'une même extension n'ont pas le même prix
-    const propre = type === 'deck' ? n.replace(/\b(theme|battle|premium|league|deck|ex|mega|pokemon|half)\b/g, ' ').trim().split(/ +/).filter(m => m.length > 2 && !pk.some(v => v.some(k => k.includes(' ' + m + ' ')))) : [];
-    const an = +String((st && st.date) || (x.added > '2016' ? x.added : '')).slice(0, 4) || 0, coffre = /\bcollector chest\b/.test(N), classeur = /\bbinder\b/.test(N);
+    const an = +String((st && st.date) || (!x.horsEurope && x.added > '2016' ? x.added : '')).slice(0, 4) || 0, coffre = /\bcollector chest\b/.test(N), classeur = /\bbinder\b/.test(N);
     // « Series 2 », « Fall 2025 » : la même boîte existe avec un autre numéro ou une autre année
     const serieNo = (/\bserie (\d)\b/.exec(n) || [])[1] || '', annee = (/\b(20\d\d)\b/.exec(n) || [])[1] || '';
     // Nombre de boosters écrit dans le nom : « 3-Pack Blister », « Sleeved Booster » (un seul)
-    const paquets = type === 'booster' || /\bsleeved\b/.test(N) ? 1 : +(/\b(\d) pack\b/.exec(N) || [])[1] || 0;
-    // Les noms des autres extensions : écrits dans le titre, ils disent que la boîte n'est pas celle-ci
-    const autres = [], longs = [];
+    const paquets = type === 'booster' || /\b(sleeved|checklane)\b/.test(N) ? 1 : +(/\b(\d) pack\b/.exec(N) || [])[1] || 0;
+    /* Ce que le nom dit encore et que rien d'autre n'explique : « Blackout » (decks à thème, qui n'ont pas le même prix), « VSTAR Universe »
+       (extension japonaise), « Azure Legends ». Sans extension ni Pokémon reconnus, c'est la seule chose qui désigne ce produit. */
+    let r = n.replace(TYPES, ' '); for (const m of mots) r = r.replace(PARTOUT.get(m), ' '); for (const k of cles) r = r.split(' ' + k + ' ').join(' ');
+    const restes = [...new Set(r.trim().split(/ +/))].filter(m => m && !VIDES.test(m) && m !== annee && !(mega && m === 'mega') && !(serieNo && m === 'serie') && !(x.horsEurope && ASIATIQUE.test(m)));
+    if (/\bus version\b/.test(n)) restes.push('us');
+    // Langue dite par le nom d'un produit asiatique ; les autres existent en japonais, en coréen et en chinois sous le même nom
+    const langue = !x.horsEurope ? '' : /\bkorean\b/.test(N) ? 'ko' : /\b(chinese|simplified|traditional|ch)\b|^ (?:cs|cbb|cm|151)\w*c\b/.test(N) ? 'zh' : /\b(thai|indonesian|id th)\b/.test(N) ? 'id' : /\b(japanese|jp)\b/.test(N) ? 'ja' : '';
+    // Rien ne le désigne, ou ce n'est pas un produit neuf : boîte vide, cartes au hasard, sets de cartes à l'unité
+    const flou = /^(PCG Set|(Pokémon )?Lot)$/.test(x.cat || '') || /\b(empty|random|code)\b/.test(N) || !st && !pk.length && !restes.length && !mots.some(m => m[2]);
+    const seul = type === 'deck' || x.horsEurope || !st && !pk.length; // tous ses mots sont nécessaires
+    const sansCode = x.horsEurope ? restes.filter(m => !/^(?:c?(?:sv|bb|sm|s|m)\d+\w*|\d+[a-z]{1,2})$/.test(m)) : restes, nommes = sansCode.length ? sansCode : restes;
+    const clefs = n.replace(TYPES, ' ').trim().split(/ +/).filter(m => m && !VIDES.test(m));
+    return { siens: st ? [...st.tous].sort((a, b) => b.length - a.length) : [], x, st, setId, type, carton, mots, q: mots.map(m => m[2]).filter(Boolean), pk, mega, lettre, restes, seul, clefs: [...cles, ...clefs], exige: seul ? nommes.map(m => [t => dit(m, t)]) : [], refuse: [], nommes,
+      suffixe: pk.length ? (SUFFIXES.find(([, re]) => re.test(N)) || [''])[0] : '', serieNo, annee, an, coffre, classeur, paquets, cartes, pc: /\bpokemon center\b/.test(N), serie: st && SERIES.has(st.id), asie: !!x.horsEurope, langue, flou };
+  }
+  // Un mot du nom dans un titre : au pluriel, ou collé (« Body Guard »)
+  const dit = (m, t) => new RegExp('\\b' + m + '(?:s|es)?\\b').test(t) || m.length > 6 && t.replace(/ /g, '').includes(m);
+  // Les noms des autres extensions : écrits dans le titre, ils disent que la boîte n'est pas celle-ci
+  function autresNoms(E, base) {
+    const autres = [], longs = [], st = E.st, un = l => (l.length ? new RegExp(l.join('|')) : null);
     if (st) for (const s of base.sets) if (s !== st) for (const nm of s.tous) {
       if (nm.length < 6) continue;
       if (st.noms.some(m => nm !== m && nm.includes(m))) longs.push(nm); // un nom plus long qui contient le nôtre (« Prismatic Evolutions » pour « Evolutions »)
       if (!SERIES.has(s.id) && !(st.date > '2011' && s.date < '2011') && !(st.id === '30th' && s.id === 'cel25') && !st.noms.includes(nm)) autres.push(nm);
     }
-    const un = l => (l.length ? new RegExp(l.join('|')) : null), siens = st ? [...st.tous].sort((a, b) => b.length - a.length) : [];
-    return { autres: un(autres), longs: un(longs), siens, x, st, setId, type, carton, mots, q, pk, mega, ex, lettre, propre, serieNo, annee, an, coffre, classeur, paquets, pc: /\bpokemon center\b/.test(N), nb: nombreDe(n, 'pack|booster|card'), serie: st && SERIES.has(st.id), asie: !!x.asia };
+    E.autres = un(autres); E.longs = un(longs);
+  }
+
+  /* Les voisins du catalogue : même type de boîte, même Pokémon (sinon même extension) et un prix du même ordre. Le titre doit montrer
+     ce qui distingue le produit de chacun d'eux, et ne rien dire qui désigne l'un d'eux (« Mewtwo V Box » et « Mewtwo GX Box »). */
+  const PAQUET = n => new RegExp(n === 1 ? '\\b(1 ?(?:er )?(?:x )?(?:packs?|boosters?|busta|bustina|sobre)|checklane)\\b' : `\\b(${n} ?(?:er )?(?:x )?(?:packs?|boosters?|buste|bustine|sobres|pacchetti|paquets)${n === 3 ? '|tri ?packs?' : n === 2 ? '|duo ?packs?' : ''})\\b`);
+  // Chaque trait du produit : de quoi le reconnaître dans un titre, et s'il y est toujours exigé (lire)
+  function traits(E) {
+    const t = new Map(), poser = (k, sur, fixe) => t.set(k, { fixe, vu: typeof sur === 'function' ? sur : titre => sur.test(titre) });
+    for (const m of E.mots) { const precis = PRECIS.get(m[0].source); poser('m' + m[0].source, precis || m[1], !precis); }
+    for (const m of E.restes) poser('r' + m, titre => dit(m, titre), E.seul && E.nommes.includes(m));
+    for (const v of E.pk) poser('k' + v.affiche.en, (titre, net) => v.some(k => net.includes(k)), true);
+    if (E.st) poser('e' + E.st.id, (titre, net) => E.siens.some(nm => net.includes(nm)), true);
+    if (E.mega) poser('mega', /\bmega(?! ?(?:evolution|entwicklung|evolucion))/, true);
+    if (E.lettre) poser('lettre' + E.lettre, () => false, true); // lire() la vérifie des deux côtés
+    if (E.serieNo) poser('serie' + E.serieNo, new RegExp(`\\bserie?s? ${E.serieNo}\\b`), true);
+    if (E.annee) poser('an' + E.annee, new RegExp('\\b' + E.annee + '\\b'), true);
+    if (E.cartes) { const re = new RegExp(`\\b${E.cartes} (?:cartes?|cards?|karten?|cartas?)\\b`); poser('cartes' + E.cartes, (titre, net) => re.test(net), true); } // lire() retire « 5 cartes » du titre : relu dans l'autre
+    if (E.suffixe) poser('s' + E.suffixe, SUFFIXES.find(([s]) => s === E.suffixe)[1]);
+    if (E.type === 'blister' && E.paquets) poser('p' + E.paquets, /\bsleeved\b/i.test(E.x.name) ? T_BOOSTER : PAQUET(E.paquets));
+    return t;
+  }
+  // Les produits à comparer, par leur nom : ceux du même Pokémon, sinon de la même extension, sinon qui ont les mêmes mots
+  function voisins(x, E, produits) {
+    const net = s => brut(s).replace(/[’`]/g, "'"), mots = (E.pk.length ? E.pk.map(v => v.affiche.en) : E.st ? [E.st.name.en] : E.restes.length ? E.restes : E.clefs).flatMap(m => net(m).split(/[^a-z0-9.']+/)).filter(m => m.length > 1);
+    return mots.length ? produits.filter(y => { if (y.id === x.id) return false; const h = y.hay || net(y.name); return mots.every(m => h.includes(m)); }) : [];
+  }
+  // l : ces voisins, en [exigences, cote] ; cote : celle du produit
+  function distinguer(E, l, cote) {
+    const miens = traits(E), refuse = new Map(), bas = cote * plancher(E), haut = cote * 3 + 15, nom = plat(E.x.name), nom2 = ' ' + brut(E.x.name).replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+    for (const [V, c] of l) {
+      if (V.flou || V.type !== E.type || V.carton !== E.carton || V.pc !== E.pc || V.asie !== E.asie) continue;
+      const siens = traits(V), plus = [...miens].filter(([k]) => !siens.has(k)).map(([, f]) => f), loin = cote > 0 && c > 0 && (c * .7 > haut || c * 2 < bas);
+      if (!loin && plus.length && !plus.some(f => f.fixe)) E.exige.push(plus.map(f => f.vu)); // l'un de ces traits, sauf si le prix suffit à les séparer
+      for (const [k, f] of siens) if (!miens.has(k) && !f.vu(nom2, nom)) refuse.set(k, f.vu); // ce que mon propre nom dit aussi ne prouve rien
+    }
+    E.refuse = [...refuse.values()];
+    return E;
   }
 
   // Le titre parle-t-il bien de cette boîte ? Renvoie null, ou { langue }
   function lire(titre, E, base, pays) {
+    if (E.flou) return null;
     // « 10 cartes », « jeu de cartes à collectionner » : la description du jeu, pas une carte vendue seule
     const net = brut(titre).replace(/\b(?:jeu de )?cartes? a collectionner\b|\b\d+[ -](?:cartes?|cards?|karten|cartas?)\b|\b(?:cartes?|cards?|karten?|cartas?) pokemon\b|\bpokemon (?:cartes?|cards?|karten?|cartas?)\b/g, ' pokemon ');
     const t = plat(titre), t2 = ' ' + net.replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
@@ -264,18 +351,21 @@
     if (/\b\d{1,3} ?\/ ?\d{2,3}\b/.test(titre || '')) return null; // « 123/200 » : une carte
     // « Lot de 6 boosters » est le nom français du bundle, « blister carton » celui d'un booster sous carton : pas des lots
     if (!E.carton && LOT.test(E.type === 'bundle' ? t2.replace(/ lot (?:de )?6 boosters? /, ' ') : t2.replace(/ blister carton(?:ne)? /, ' blister '))) return null;
-    const bonus = E.type === 'blister'; // « 3 boosters + promo Otaria » : c'est bien ce qu'il y a dans le blister
+    // « 3 boosters + promo Otaria » : c'est bien ce qu'il y a dans le blister, ou dans le coffret
+    const bonus = E.type === 'blister' || /^(?:coffret|tin|upc|spc)$/.test(E.type) && /\b\d+ ?(?:x )?(?:boosters?|packs?|buste|bustine|sobres|boosterpacks?)\b/.test(t2);
     if (!bonus && PROMO.test(t2)) return null;
     if (/\d\+\d/.test(titre || '') || /(?<!\d)\+/.test(bonus ? String(titre || '').replace(/\+[^+]*(promo|coin|pi[eè]ce|m[uü]nze|moneta|moneda)/i, ' ') : titre || '')) return null; // « ETB + figurine » : plus d'un produit pour ce prix
     const ans = E.an && (String(titre || '').match(/\b(?:199|20[0-3])\d\b/g) || []);
     if (ans && ans.length && !ans.some(a => Math.abs(a - E.an) < 2)) return null; // l'année d'une autre version de la boîte
-    const langue = langueTitre(titre, E.st && E.st.name, pays);
-    if (!E.asie && ASIE[langue]) return null;
+    const langue = langueTitre(titre, E.st && E.st.name, pays, E.pk.map(v => v.affiche), !E.asie);
+    // Un produit asiatique se vend sous le même nom que la boîte anglaise : sans langue dans le titre, on ne sait pas laquelle c'est
+    if (E.asie ? (langue ? E.langue ? langue !== E.langue : !ASIE[langue] : E.st) : ASIE[langue]) return null;
     if (E.pc !== T_PC.test(t2)) return null;
     // Extension : un de ses noms, et aucune autre
     if (E.st) {
       const codes = codesDe(t2), code = E.st.code;
       if (code && codes.some(c => c !== code)) return null; // le code d'une autre extension, ou de deux à la fois
+      if (E.autres === undefined) autresNoms(E, base);
       if (E.longs && E.longs.test(t)) return null;
       let reste = t, vu = false;
       if (E.st.id === 'sv03.5') { vu = / 151 /.test(t); reste = t.replace(/ 151 /g, ' '); }
@@ -286,33 +376,35 @@
       if (E.autres && E.autres.test(reste)) return null;
       // « Méga-Évolution » est le nom de l'extension et de toute la série : sans le code (ME01), un mot inconnu est presque toujours
       // le nom d'une autre extension, mal écrit, mal traduit ou pas encore sortie (« Méga-Évolution Flammes Fantastiques »)
-      if (E.serie && !codes.includes(code) && reste.split(' ').some(m => m && (m === '151' || !COURANT.test(m)) && !E.pk.some(noms => noms.some(k => k.includes(' ' + m + ' '))))) return null;
+      if (E.serie && !codes.includes(code) && reste.split(' ').some(m => m && (m === '151' || !COURANT.test(m)) && !plat(E.x.name).includes(' ' + m + ' ') && !E.pk.some(noms => noms.some(k => k.includes(' ' + m + ' ')))
+        && !(E.type === 'booster' && base.parNom && base.parNom.has(m)))) return null; // le Pokémon dessiné sur le booster
     }
     // Type de boîte
-    const etb = T_ETB.test(t2), dis = T_DISPLAY.test(t2), demi = T_DEMI.test(t2), bun = T_BUNDLE.test(t2), upc = T_UPC.test(t2), bli = T_BLISTER.test(t2), tin = T_TIN.test(t2), bb = T_BB.test(t2), deck = T_DECK.test(t2);
+    const etb = T_ETB.test(t2), dis = T_DISPLAY.test(t2) || E.asie && E.type === 'display' && /\bbox\b/.test(t2), demi = T_DEMI.test(t2), bun = T_BUNDLE.test(t2), upc = T_UPC.test(t2), bli = T_BLISTER.test(t2), tin = T_TIN.test(t2), bb = T_BB.test(t2), deck = T_DECK.test(t2);
     if (E.type === 'etb') { if (!etb || dis && !/\bbox\b/.test(t2) || demi || bun || upc || bli || tin || bb) return null; if (/\bplus\b/.test(t2) !== /\bplus\b/.test(plat(E.x.name))) return null; }
     else if (E.type === 'display') {
       if (!dis || demi || etb || bun || upc || bli || tin || bb || deck || /\b(portfolio|classeur|binder|mini|figur\w*|vide)\b/.test(t2)) return null;
       if (/\benhanced\b/.test(t2) !== /\benhanced\b/.test(plat(E.x.name))) return null;
-      if ([...t2.matchAll(PAQUETS)].some(m => +m[1] !== 36)) return null; // 18, 20, 24 boosters : un autre format
+      if (!E.asie && [...t2.matchAll(PAQUETS)].some(m => +m[1] !== 36)) return null; // 18, 20, 24 boosters : un autre format (au Japon, 30, 20 ou 10)
     }
     else if (E.type === 'demi') { if (!demi || etb || bun || upc || bli || tin || bb) return null; }
     else if (E.type === 'bundle') { if (!bun || etb || upc || bli || tin || bb || deck || /\b36\b/.test(t2) || demi) return null; if (dis && !/\b(boite|box)\b/.test(t2)) return null; }
-    else if (E.type === 'upc') { if (!upc) return null; }
-    else if (E.type === 'booster') { if (!T_BOOSTER.test(t2) || TROIS.test(brut(titre).replace(/[^a-z0-9]+/g, ' ')) || etb || dis || demi || bun || upc || bli || tin || bb || deck || /\b(box|boite|coffret|collection|kollektion|collezione|coleccion|carte|card|karte|carta|holo|artset|art set|set (?:de |of )?4|por\w*folio|classeur|binder|album|poster|kit|figur\w*|pins?|portachiavi)\b/.test(t2)) return null; }
+    else if (E.type === 'upc' || E.type === 'spc') { if (!upc || T_SPC.test(t2) !== (E.type === 'spc') || deck) return null; }
+    else if (E.type === 'booster') { if (!T_BOOSTER.test(t2) || (E.cartes ? !new RegExp(`\\b${E.cartes} (?:cartes?|cards?|karten|cartas)\\b`).test(brut(titre).replace(/[^a-z0-9]+/g, ' ')) : TROIS.test(brut(titre).replace(/[^a-z0-9]+/g, ' '))) || etb || dis || demi || bun || upc || bli || tin || bb || deck || /\b(box|boite|coffret|collection|kollektion|collezione|coleccion|carte|card|karte|carta|holo|artset|art set|set (?:de |of )?4|por\w*folio|classeur|binder|album|poster|kit|figur\w*|pins?|portachiavi)\b/.test(t2)) return null; }
     else if (E.type === 'blister') { if (!bli || etb || dis || bun || upc || tin || bb) return null; }
     else if (E.type === 'minitin') { if (!/\bmini\b/.test(t2) || !tin || etb || dis && !E.carton || upc || bb) return null; }
     else if (E.type === 'tin') { if (!tin || /\bmini\b/.test(t2) || etb || dis || upc || bb) return null; }
     else if (E.type === 'bb') { if (!bb || etb || upc || tin || dis && !E.carton) return null; }
     else if (E.type === 'deck') { if (!deck || etb || dis || upc || tin) return null; }
-    else if (!(T_COFFRET.test(t2) || E.coffre) || etb || dis || upc || bli || tin && !E.coffre || bb) return null;
+    else if (!(T_COFFRET.test(t2) || E.coffre) || etb || dis || upc || bli || tin && !E.coffre || bb || deck && !T_DECK.test(plat(E.x.name))) return null;
     // Un classeur vide n'est pas le coffret qui contient un classeur
     if (E.classeur && (!/\b(collection|kollektion|collezione|coleccion|coffret|boosters?|packs?|v ?union)\b/.test(t2) || /\b(ultra pro|vault ?x|pochettes?|poches|pockets?|personnalis\w*|taschen|tasche)\b/.test(t2))) return null;
     // « 3 boosters » n'est pas un booster ; un tripack en a bien trois
     if (E.paquets && [...t2.replace(CODE, ' ').replace(/ 151 /g, ' ').matchAll(PAQUETS)].some(m => +m[1] !== E.paquets)) return null;
-    for (const re of E.mots) if (!re.test(t2)) return null;
+    for (const m of E.mots) if (!m[1].test(t2)) return null;
+    if (E.exige.some(l => !l.some(f => f(t2, t))) || E.refuse.some(f => f(t2, t))) return null;
+    if (E.carton && !LOT.test(t2) && (E.type === 'display' || E.type === 'demi' || !/\b(display|presentoir)\b/.test(t2))) return null;
     if (E.serieNo && !t.includes(' serie ' + E.serieNo + ' ') || E.annee && !t.includes(' ' + E.annee + ' ')) return null;
-    for (const m of E.propre) if (!t.includes(' ' + m + ' ') && !t.replace(/ /g, '').includes(m)) return null;
     for (const noms of E.pk) if (!noms.some(n => t.includes(n))) return null;
     if (E.pk.length && E.mega && !/\b(mega|m|me ?0?\d)\b/.test(t2)) return null;
     if (E.lettre) {
@@ -321,10 +413,11 @@
     }
     // Deux versions de la même boîte (« Lucario » et « Gardevoir »), ou plusieurs boîtes ensemble : un autre Pokémon dans le titre
     if (E.pk.length && base.parNom) {
-      const lus = t.trim().split(' ');
+      const lus = t.trim().split(' '); let autre = null;
       for (let i = 0; i < lus.length; i++) for (const k of [lus.slice(i, i + 2).join(' '), lus[i]]) {
         const v = base.parNom.get(k); if (!v) continue;
-        if (!E.pk.includes(v)) return null;
+        if (!E.pk.includes(v) && (E.type !== 'minitin' || autre && autre !== v)) return null; // deux Pokémon sont dessinés sur une mini-tin
+        if (!E.pk.includes(v)) autre = v;
         if (k.includes(' ')) i++; break;
       }
     }
@@ -350,14 +443,18 @@
     const ou = l => { const u = [...new Set(l.filter(Boolean))]; return u.length > 1 ? `(${u.join(', ')})` : u[0] || ''; };
     let noms = [];
     if (st) noms = st.id === 'sv03.5' ? ['151'] : st.id === '30th' ? ['30th', { fr: '30 ans', de: '30 Jahre', it: '30 anni', es: '30 aniversario' }[lg]] : [net(st.name.en), net(st.name[lg] || '')];
-    const base1 = E.type === 'deck' && E.setId === 'base1', extra = E.q.map(c => (typeof c === 'string' ? c : c[lg] || c.en));
-    const type = E.pc ? 'Pokemon Center' : LETTRES[E.type === 'demi' ? 'display' : E.type === 'blister' && E.paquets === 1 ? 'pochette' : E.type][lg];
+    const base1 = E.type === 'deck' && E.setId === 'base1', enLangue = c => (typeof c === 'string' ? c : c[lg] || c.en), extra = E.q.map(enLangue);
+    const type = E.pc ? 'Pokemon Center' : enLangue(LETTRES[E.type === 'demi' ? 'display' : E.type === 'blister' && E.paquets === 1 ? 'pochette' : E.type]);
     const pk = E.pk.map(v => ou([v.affiche && v.affiche.en, v.affiche && v.affiche[lg]]));
-    // le mot du coffret suffit quand il est précis (« Poster », « Classeur ») ; le nom anglais entier quand il n'y a rien d'autre
-    const mots = E.type === 'coffret' ? (extra.length ? extra : [type]) : E.type === 'deck' ? [...E.propre, ...extra, type] : [type];
-    const numero = E.serieNo ? `(Series ${E.serieNo}, Serie ${E.serieNo})` : E.annee, seul = !st && !pk.length && !extra.length ? net(E.x.name) : '';
-    let q = [!st || st.id === 'sv03.5' || SERIES.has(st.id) || base1 ? 'Pokemon' : '', base1 ? '' : ou(noms), seul, ...pk, ...(seul ? [] : mots), numero].filter(Boolean).join(' ');
-    if (q.length > 100) q = [ou([noms[0]]), ...pk, ...mots].filter(Boolean).join(' ');
+    // Les mots du nom que le titre doit avoir, écrits comme dans le nom ; et « GX », « VMAX »… pour un coffret sans extension
+    const ecrits = new Map(net(E.x.name).split(/[^\p{L}\p{N}'’]+/u).map(m => [plat(m).trim(), m.replace(/['’]s?$/, '')])), propres = E.seul ? E.nommes.map(m => ecrits.get(m) || m) : [];
+    const suffixe = !st && E.suffixe && !extra.some(m => /union/i.test(m)) ? { vunion: 'V-Union', lvx: 'LV.X' }[E.suffixe] || E.suffixe : '';
+    // le mot du coffret suffit quand il est précis (« Poster », « Classeur »)
+    const mots = E.type === 'coffret' ? (extra.length ? extra : [type]) : E.type === 'deck' ? [...extra, type] : [type];
+    const numero = E.serieNo ? `(Series ${E.serieNo}, Serie ${E.serieNo})` : E.annee, seul = !st && !pk.length && !extra.length && !propres.length ? net(E.x.name) : '';
+    let q = [!st || st.id === 'sv03.5' || SERIES.has(st.id) || base1 ? 'Pokemon' : '', base1 ? '' : ou(noms), seul, ...pk, suffixe, ...propres, ...(seul ? [] : mots), numero, E.langue === 'zh' ? '(Chinese, Chinois)' : E.langue === 'ko' ? '(Korean, Coreen)' : E.asie && st ? '(Japanese, Japonais, JP)' : ''].filter(Boolean).join(' ');
+    if (q.length > 100) q = [!st ? 'Pokemon' : '', ou([noms[0]]), ...pk, ...propres, ...mots].filter(Boolean).join(' ');
+    if (q.length > 100) q = [!st ? 'Pokemon' : '', noms[0], ...E.pk.map(v => v.affiche.en), ...propres].filter(Boolean).join(' ');
     return q.slice(0, 100);
   }
 
@@ -368,20 +465,21 @@
   const portEstime = (E, pays, moi) => PORTS[TAILLE[E.type] == null ? 2 : TAILLE[E.type]][pays === moi ? 0 : 1];
 
   /* Les annonces à montrer, de vendeurs différents. D'abord les vendeurs bien notés (98 % d'avis positifs, 50 avis), puis 95 % et
-     10 avis, puis les autres ; à confiance égale, la moins chère avec le port (total). Une place est gardée pour la moins chère dans
-     ma langue ; deux lignes dans la même langue étrangère n'apprennent rien. Une annonce bien plus chère que la meilleure non plus. */
+     10 avis ; les autres seulement s'il n'y a personne d'autre. À confiance égale, la moins chère avec le port (total). Une place est
+     gardée pour la moins chère dans ma langue ; deux lignes dans la même langue étrangère n'apprennent rien. Une annonce bien plus
+     chère que la meilleure non plus. */
   const confiance = av => (av && av.n >= 50 && av.pc >= 98 ? 1 : av && av.n >= 10 && av.pc >= 95 ? 2 : 3);
   // Mal noté, ou presque inconnu et trop beau pour être vrai
   const louche = (av, prix, cote) => (av && av.n >= 4 && av.pc < 95) || (!(av && av.n >= 10) && prix < cote * .7);
   function choisir(l, places, langue) {
-    const tri = [...l].sort((a, b) => confiance(a.av) - confiance(b.av) || a.total - b.total), pris = [];
+    const surs = l.filter(o => confiance(o.av) < 3), tri = (surs.length ? surs : [...l]).sort((a, b) => confiance(a.av) - confiance(b.av) || a.total - b.total), pris = [];
     const prendre = (o, max) => { if (o && pris.length < places && (!max || o.total <= pris[0].total * max) && !pris.some(y => y === o || y.v && y.v === o.v)) pris.push(o); };
-    prendre(tri[0]); prendre(tri.find(o => o.langue === langue && confiance(o.av) < 3));
+    prendre(tri[0]); prendre(tri.find(o => o.langue === langue));
     for (const o of tri) if (confiance(o.av) === 1 && (o.langue === langue || !pris.some(y => y.langue === o.langue))) prendre(o, 1.6);
     for (const o of tri) prendre(o, 1.3); return pris;
   }
 
-  G.CallItTitres = { plat, compter, especes, preparer, extensionDe, exigences, lire, plausible, bornes, requete, langueTitre, confiance, louche, choisir, portEstime };
+  G.CallItTitres = { plat, compter, especes, preparer, extensionDe, exigences, voisins, distinguer, lire, plausible, bornes, requete, langueTitre, confiance, louche, choisir, portEstime };
   if (typeof render !== 'function') return;
 
   /* ---------- 4. Dans l'appli : les prix côte à côte ---------- */
@@ -392,52 +490,80 @@
   // Lire des centaines de titres prend du temps sur un petit téléphone : par morceaux de quelques millisecondes, l'écran reste fluide
   const souffler = () => new Promise(f => setTimeout(f));
   let BASE = null, baseP = null;
+  const paquets = async (l, n, f) => { let t0 = performance.now(); for (let i = 0; i < l.length; i += n) { f(l.slice(i, i + n)); if (performance.now() - t0 > 6) { await souffler(); t0 = performance.now(); } } };
   const preparerTout = () => baseP || (baseP = (async () => {
-    const par = new Map(), cartes = CARDS; let t0 = performance.now();
-    for (let i = 0; i < cartes.length; i += 400) { compter(par, cartes.slice(i, i + 400)); if (performance.now() - t0 > 6) { await souffler(); t0 = performance.now(); } }
-    await souffler();
-    return (BASE = preparer(DB.sets.filter(s => s.reg === 'en'), especes(par)));
+    const par = new Map(), pokemon = new Map();
+    await paquets(CARDS, 400, l => compter(par, l)); await paquets([...par], 100, l => especes(new Map(l), pokemon)); await souffler();
+    BASE = preparer(DB.sets.filter(s => s.reg === 'en'), pokemon); await souffler();
   })());
   const setDe = id => (id && DB.sets.find(s => s.id === id)) || null;
   // « 151 » : nom trop court pour sealSet() (app.js), qui le laisse sans extension
   const range = x => (/^151\b/.test(x.name) ? { ...x, set: setDe('sv03.5') } : x), nom = x => (UI === 'fr' ? sealNom(range(x)).replace(/(\S): /g, '$1\u00a0: ') : sealNom(range(x)));
   const maj = s => s.replace(/^./, c => c.toUpperCase());
 
-  const DEVISE = { 'co.uk': 'GBP', com: 'USD', ca: 'CAD', 'com.au': 'AUD', ch: 'CHF', pl: 'PLN' }; // les autres eBay : l'euro
-  const lus = new Map(); // réponses eBay de la visite : { produit et pays → promesse }
-  function lireEbay(x, E) {
-    const p = new URLSearchParams({ p: S.country }); for (const m of marches()) { p.append('m', m); p.append('q', requete(E, m)); p.append('b', bornes(E, sPrice(x) || 0, DEVISE[m] ? rate(DEVISE[m]) : 1)); }
-    const k = String(p); if (lus.has(k)) return lus.get(k);
-    const r = Promise.race([fetch(SHARE_API + '/api/ebay/scelle?' + p).then(r => (r.ok ? r.json() : null)).catch(() => null), new Promise(f => setTimeout(f, 9000, null))]).then(d => { if (!d) lus.delete(k); return d; });
-    lus.set(k, r); return r;
-  }
-  // Petit écran : deux annonces, pour garder le produit bien visible au-dessus
-  const PLACES = () => (innerHeight < 720 ? 2 : 3);
-  async function offres(d, E, cote) {
-    const vus = new Set(), l = []; let t0 = performance.now();
-    for (const s of (d && d.sites) || []) for (const a of s.annonces) {
-      if (performance.now() - t0 > 5) { await souffler(); t0 = performance.now(); }
-      if (vus.has(a.id)) continue; vus.add(a.id); if (!vendDepuis(a.pays)) continue;
-      const lu = lire(a.t, E, BASE, a.pays), prix = lu && enEur(a.p, a.d); if (!lu || !plausible(E, a.t, prix, cote) || louche(a.av, prix, cote)) continue;
-      const port = a.l == null ? null : enEur(a.l, a.d);
-      l.push({ site: s.site, langue: lu.langue, prix, port, total: prix + (port == null ? portEstime(E, a.pays, S.country) : port), pro: a.pro, av: a.av, v: a.v, u: a.u });
-    }
-    return choisir(l, PLACES(), S.nameLang);
+  /* Ce que le titre d'une annonce doit dire de ce produit, et ce qui le distingue de ses voisins du catalogue */
+  const SUS = new Map(), coteDe = x => sPrice(x) || 0;
+  async function savoir(x) {
+    if (SUS.has(x.id)) return SUS.get(x.id);
+    const exiger = y => exigences(y, extensionDe(y.name, BASE), BASE), E = exiger(x), l = [];
+    await paquets(voisins(x, E, SEALED.items), 1, ([y]) => l.push([exiger(y), coteDe(y)]));
+    SUS.set(x.id, distinguer(E, l, coteDe(x))); return E;
   }
 
-  async function lignes(x, d, E) {
-    const cote = sPrice(x) || 0, l = (await offres(d, E, cote)).map(o => {
-      const lien = ebayLink(o.u), dom = o.site === 'befr' ? 'be' : o.site, foi = confiance(o.av);
-      const qui = foi === 3 ? tr('peu d’avis') : o.pro ? tr('vendeur pro') : '★ ' + (Math.round(o.av.pc * 10) / 10).toLocaleString(LOCALE) + ' %';
-      return { nom: o.site === marches()[0] ? 'eBay' : 'eBay.' + dom, sous: [o.langue && LANG[o.langue] ? tr(LANG[o.langue].name) : '', qui], prix: o.prix, port: o.port, total: o.total, lien };
-    });
-    // aucune annonce sûre : la recherche eBay, sans prix
-    if (!l.length) { const m = marches()[0]; l.push({ nom: 'eBay', sous: [], voir: tr('Voir les annonces'), lien: ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(requete(E, m))}&LH_BIN=1`) }); }
-    // Cardmarket : l'offre la moins chère du guide de prix du jour ; loin sous le prix moyen, c'est rarement la même boîte en bon état
+  const DEVISE = { 'co.uk': 'GBP', com: 'USD', ca: 'CAD', 'com.au': 'AUD', ch: 'CHF', pl: 'PLN' }; // les autres eBay : l'euro
+  function lireEbay(x, E, encheres) {
+    const p = new URLSearchParams({ p: S.country }); if (encheres) p.set('e', 1);
+    for (const m of marches()) { p.append('m', m); p.append('q', requete(E, m)); p.append('b', bornes(E, coteDe(x), DEVISE[m] ? rate(DEVISE[m]) : 1)); }
+    return Promise.race([fetch(SHARE_API + '/api/ebay/scelle?' + p).then(r => (r.ok ? r.json() : null)).catch(() => null), new Promise(f => setTimeout(f, 9000, null))]);
+  }
+  // Relire chaque titre : les annonces à prix fixe, puis les enchères (leur prix du moment ne dit rien de la boîte)
+  async function relire(E, d, cote) {
+    const vus = new Set(), offres = new Map(), encheres = []; let t0 = performance.now();
+    const pause = async () => { await souffler(); t0 = performance.now(); };
+    for (const s of (d && d.sites) || []) for (const a of s.annonces) {
+      if (performance.now() - t0 > 5) await pause();
+      if (vus.has(a.id)) continue; vus.add(a.id); if (!vendDepuis(a.pays)) continue;
+      const lu = lire(a.t, E, BASE, a.pays), prix = lu && enEur(a.p, a.d); if (!lu || !plausible(E, a.t, prix, cote) || louche(a.av, prix, cote) || !cote && confiance(a.av) > 2) continue;
+      const port = a.l == null ? null : enEur(a.l, a.d), n = confiance(a.av), nb = a.av ? a.av.n : 0;
+      // Au même prix, dans la même langue et aussi bien notés : deux lignes pareilles n'apprennent rien, on garde le vendeur le plus connu
+      const k = [s.site, lu.langue, Math.ceil(prix), port == null ? '' : Math.ceil(port), n > 2 ? '' : a.pro ? 'pro' : a.av.pc.toFixed(1)].join(), avant = offres.get(k); if (avant && avant.nb >= nb) continue;
+      offres.set(k, { site: s.site, langue: lu.langue, prix, port, total: prix + (port == null ? portEstime(E, a.pays, S.country) : port), pro: a.pro, av: a.av, nb, v: a.v, u: a.u });
+    }
+    for (const a of (d && d.encheres) || []) {
+      if (performance.now() - t0 > 5) await pause();
+      const lu = vendDepuis(a.pays) && lire(a.titre, E, BASE, a.pays); if (lu && !louche(a.vendeur, Infinity, cote)) encheres.push({ ...a, langue: lu.langue });
+    }
+    return { E, offres: [...offres.values()], encheres };
+  }
+  // Gardé dix minutes (les enchères bougent) ; si eBay n'a pas répondu, la prochaine ouverture redemande
+  const LUES = new Map(), cleDe = (x, encheres) => x.id + S.country + (encheres ? 'e' : '');
+  const deja = (x, encheres) => { const v = LUES.get(cleDe(x, encheres)); return v && Date.now() - v.le < 6e5 ? v : null; };
+  function annonces(x, encheres) {
+    const v = deja(x, encheres), k = cleDe(x, encheres); if (v) return v.p; const f = { le: Date.now(), lu: null }; LUES.set(k, f);
+    return (f.p = (async () => {
+      await preparerTout(); const E = await savoir(x), d = E.flou ? null : await lireEbay(x, E, encheres), lu = await relire(E, d, coteDe(x));
+      if (d || E.flou) f.lu = lu; else LUES.delete(k); return lu;
+    })().catch(e => { console.error(e); LUES.delete(k); return { E: null, offres: [], encheres: [] }; }));
+  }
+
+  /* ---------- 5. Les lignes ---------- */
+  // Petit écran : deux annonces dans la boutique, pour garder le produit bien visible au-dessus
+  const PLACES = () => (innerHeight < 720 ? 2 : 3);
+  const DITE = { 'zh-tw': 'zh', 'zh-cn': 'zh', th: 'id' }, nomLangue = l => (l === 'zh' ? tr('Chinois') : l && l !== 'id' && LANG[l] ? tr(LANG[l].name) : ''); // « id » : thaï ou indonésien, le titre ne dit pas toujours lequel
+  const chezEbay = o => {
+    const dom = o.site === 'befr' ? 'be' : o.site;
+    const qui = confiance(o.av) === 3 ? tr('peu d’avis') : o.pro ? tr('vendeur pro') : '★ ' + (Math.round(o.av.pc * 10) / 10).toLocaleString(LOCALE) + ' %';
+    return { nom: o.site === marches()[0] ? 'eBay' : 'eBay.' + dom, sous: [nomLangue(o.langue), qui], prix: o.prix, port: o.port, total: o.total, lien: ebayLink(o.u) };
+  };
+  const rechercheEbay = (x, E, suite = '') => ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(E ? requete(E, marches()[0]) : x.name)}${suite}`);
+  /* Cardmarket. Dans la boutique : l'offre la moins chère du guide de prix du jour ; loin sous le prix moyen, c'est rarement la même
+     boîte en bon état. Sur la fiche, ces deux prix sont déjà écrits plus haut, et ils valent pour toutes les langues : la ligne ouvre
+     les offres dans la langue choisie. */
+  function chezCardmarket(x, lang) {
+    const lien = { url: `https://www.cardmarket.com/${UI}/Pokemon/Products?idProduct=${x.id}${CM_LANG[lang] ? '&language=' + CM_LANG[lang] : ''}`, partner: false }, voir = tr('Voir les offres');
+    if (lang) return { nom: 'Cardmarket', sous: [CM_LANG[lang] ? tr(LANG[lang].name) : ''], voir, lien };
     const t = x.trend > COTE.ARTEFACT ? x.trend : 0, bas = x.low && x.low >= t * .6;
-    l.push({ nom: 'Cardmarket', sous: bas ? [x.asia ? '' : tr('toutes langues')] : t ? [tr('prix moyen')] : [], prix: bas ? x.low : t || null, des: bas, voir: tr('Voir les offres'), lien: { url: `https://www.cardmarket.com/${UI}/Pokemon/Products?idProduct=${x.id}`, partner: false } });
-    // du moins cher au plus cher ; à prix écrit égal, le moins de port d'abord, et eBay devant Cardmarket
-    return l.sort((a, b) => ecrit(a) - ecrit(b) || (a.total || 1e9) - (b.total || 1e9));
+    return { nom: 'Cardmarket', sous: bas ? [x.horsEurope ? '' : tr('toutes langues')] : t ? [tr('prix moyen')] : [], prix: bas ? x.low : t || null, des: bas, voir, lien };
   }
   // Les prix s'écrivent sans centimes à partir de 10 (eur, app.js) : le port qui suit aussi
   const user = v => v * (rate(userCur()) || 1), ecrit = o => (!o.prix ? 1e9 : user(o.prix) >= 10 ? Math.ceil(user(o.prix) - 1e-9) : user(o.prix));
@@ -446,29 +572,55 @@
     <span class="oa-p"><b class="${o.prix ? 'num' : 'oa-voir'}">${o.prix ? (o.des ? F('dès {0}', eur(o.prix)) : eur(o.prix)) : esc(o.voir)}</b>${o.prix ? ` <small>${esc(port(o))}</small>` : ''}<span>${esc(tr(o.lien.partner ? 'Lien partenaire' : 'Lien sans commission'))}</span></span></a>`;
   const vide = n => Array.from({ length: n }, () => '<div class="oa-l oa-vide" aria-hidden="true"><span class="oa-q"><b></b><span></span></span><span class="oa-p"><b></b><span></span></span></div>').join('');
 
-  // Chercher ailleurs : le nom du produit et le pays sont déjà remplis. De simples liens, rien n'est lu ni recopié chez eux.
-  function ailleurs(x) {
-    const n = nom(x), q = /^pok[eé]mon\b/i.test(n) ? n : 'Pokémon ' + n, st = sealSet(range(x)), pays = S.country === 'GB' ? 'uk' : S.country.toLowerCase();
-    const a = (url, texte, paye) => `<a href="${esc(url)}" target="_blank" rel="noopener${paye ? ' sponsored' : ''}">${texte}</a>`;
-    const google = a(`https://www.google.com/search?udm=28&q=${encodeURIComponent(q)}&gl=${pays}&hl=${UI}`, 'Google'); // udm=28 : l'onglet Shopping
-    // Amazon : seulement les produits de moins de trois ans, encore vendus neufs partout
+  /* Chercher ailleurs : le nom du produit et le pays sont déjà remplis. De simples liens, rien n'est lu ni recopié chez eux.
+     Sur la fiche (lang), dans la langue choisie, et avec toutes les annonces eBay (ebay). */
+  function ailleurs(x, lang, ebay) {
+    const n = !lang || lang === UI ? nom(x) : x.name + (lang === 'en' ? '' : ' ' + EBAY_WORD[lang]), q = /^pok[eé]mon\b/i.test(n) ? n : 'Pokémon ' + n, st = sealSet(range(x)), pays = S.country === 'GB' ? 'uk' : S.country.toLowerCase();
+    // Amazon : seulement les produits de moins de trois ans, encore vendus neufs partout. udm=28 : l'onglet Shopping de Google
     const recent = ((st && st.date) || x.added || '') > new Date(Date.now() - 3 * 31557600000).toISOString().slice(0, 10), am = recent && window.CallItRevenus && CallItRevenus.shopLink('amazon', q);
-    const liens = am ? [a(am.url, 'Amazon', am.partner) + (am.partner ? ` (${esc(linkTag(am))})` : ''), google] : [google];
-    return `<p class="oa-plus">${esc(am ? F('Chercher aussi sur {0} ou {1}', '{0}', '{1}') : F('Chercher aussi sur {0}', '{0}')).replace(/\{(\d)\}/g, (m, i) => liens[i])}</p>`;
+    const l = [ebay && { nom: 'eBay', ...ebay }, am && { nom: 'Amazon', ...am }, { nom: 'Google', url: `https://www.google.com/search?udm=28&q=${encodeURIComponent(q)}&gl=${pays}&hl=${UI}` }].filter(Boolean);
+    const deux = l.filter(o => o.partner).length > 1; // « eBay, Amazon (liens partenaires) ou Google »
+    const liens = l.map((o, i) => `<a href="${esc(o.url)}" target="_blank" rel="noopener${o.partner ? ' sponsored' : ''}">${o.nom}</a>` + (o.partner && !(deux && l[i + 1].partner) ? ` (${esc(deux ? tr('liens partenaires') : linkTag(o))})` : ''));
+    const phrase = [() => F('Chercher aussi sur {0}', '{0}'), () => F('Chercher aussi sur {0} ou {1}', '{0}', '{1}'), () => F('Chercher aussi sur {0}, {1} ou {2}', '{0}', '{1}', '{2}')][l.length - 1]();
+    return `<p class="oa-plus">${esc(phrase).replace(/\{(\d)\}/g, (m, i) => liens[i])}</p>`;
+  }
+
+  // Du moins cher au plus cher ; à prix écrit égal, le moins de port d'abord, et eBay devant Cardmarket
+  const ranger = l => l.sort((a, b) => ecrit(a) - ecrit(b) || (a.total || 1e9) - (b.total || 1e9)).map(ligne).join('');
+  // Dans la boutique : toutes les langues, avec une place pour la mienne. Aucune annonce sûre : la recherche eBay, sans prix
+  function enBoutique(x, { E, offres }) {
+    const l = choisir(offres, PLACES(), S.nameLang).map(chezEbay);
+    return ranger([...(l.length ? l : [{ nom: 'eBay', sous: [], voir: tr('Voir les annonces'), lien: rechercheEbay(x, E, '&LH_BIN=1') }]), chezCardmarket(x)]);
+  }
+  // Sur la fiche : la langue choisie. Rien dans cette langue : on le dit, puis les autres
+  function surFiche(x, { E, offres, encheres }, lang) {
+    const code = DITE[lang] || lang, dedans = offres.filter(o => o.langue === code), l = choisir(dedans.length ? dedans : offres, 3, dedans.length ? code : S.nameLang).map(chezEbay), recherche = rechercheEbay(x, E);
+    const rien = l.length && !dedans.length ? `<p class="oa-rien">${esc(F('Aucune annonce en {0} pour l’instant.', langNames([lang])[0]))}</p>` : '';
+    return `<div class="oa-ls">${rien}${ranger([...(l.length ? l : [{ nom: 'eBay', sous: [], voir: tr('Voir les annonces'), lien: recherche }]), chezCardmarket(x, lang)])}</div>
+      ${ebayEncheres(encheres.filter(o => (!o.langue || o.langue === code) && Date.parse(o.fin) > Date.now()).slice(0, 3))}${ailleurs(x, lang, l.length && recherche)}`;
   }
 
   /* Le bloc : bloc(x) rend tout de suite la place des lignes, remplir(el, x, faire) y met les prix dès qu'eBay a répondu.
-     faire(f) : laisse l'écran accompagner le changement de hauteur s'il y en a un. */
+     faire(f) : laisse l'écran accompagner le changement de hauteur s'il y en a un.
+     Sur la fiche d'un scellé (app.js, viewSealed), bloc(x, langue) puis fiche() une fois la page affichée. */
   window.CallItOuAcheter = {
     nom,
     preparer: preparerTout, // à appeler à l'ouverture de l'écran, pour que la première fiche ne l'attende pas
-    bloc: x => `<section class="oa"><h3>${esc(tr('Où l’acheter'))}</h3><div class="oa-ls" aria-busy="true">${vide(x.added > '2015' ? PLACES() + 1 : 3)}</div>${ailleurs(x)}</section>`,
+    bloc(x, lang) {
+      const v = deja(x, !!lang), lu = v && v.lu;
+      if (lang) return `<section class="oa oa-fiche" data-pid="${x.id}" data-lang="${lang}">${lu ? surFiche(x, lu, lang) : `<div class="oa-ls" aria-busy="true">${vide(3)}${ligne(chezCardmarket(x, lang))}</div>`}</section>`;
+      return `<section class="oa"><h3>${esc(tr('Où l’acheter'))}</h3><div class="oa-ls"${lu ? '' : ' aria-busy="true"'}>${lu ? enBoutique(x, lu) : vide(x.added > '2015' ? PLACES() + 1 : 3)}</div>${ailleurs(x)}</section>`;
+    },
     async remplir(el, x, faire) {
-      await preparerTout(); const z = el.querySelector('.oa-ls'); if (!z || !el.isConnected) return;
-      const E = exigences(x, extensionDe(x.name, BASE), BASE), l = await lignes(x, await lireEbay(x, E), E); if (!el.isConnected) return;
-      (faire || (f => f()))(() => {
-        z.innerHTML = l.map(ligne).join(''); z.removeAttribute('aria-busy');
-      });
+      const z = el.querySelector('.oa-ls[aria-busy]'); if (!z) return; const lu = await annonces(x); if (!el.isConnected) return;
+      (faire || (f => f()))(() => { z.innerHTML = enBoutique(x, lu); z.removeAttribute('aria-busy'); });
+    },
+    async fiche() {
+      const el = document.querySelector('.oa-fiche'), x = el && SEALED && SEALED.byId.get(+el.dataset.pid); if (!x) return;
+      if (el.querySelector('[aria-busy]')) { const lu = await annonces(x, true); if (!el.isConnected) return; el.innerHTML = surFiche(x, lu, el.dataset.lang); }
+      ebayCompte();
     },
   };
+  // Une fiche déjà ouverte quand ce fichier arrive (appli : les fichiers se chargent l'un après l'autre)
+  if (DB && S.face && parseHash().parts[0] === 'scelle') render(true);
 })(globalThis);

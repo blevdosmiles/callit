@@ -46,7 +46,7 @@ body:has(.b3)::before, body:has(.b3)::after { background: none; } /* appli tél�
 .oa-l span { display: block; }
 .oa-q, .oa-p { min-width: 0; line-height: 1.3; }
 .oa-p { flex: none; text-align: right; }
-.oa-l b { font-weight: 650; font-size: 16px; }
+.oa-l b { font-weight: 650; font-size: 16px; line-height: 21px; }
 .oa-p small { font-size: var(--t-s); color: var(--muted); }
 .oa-l b.oa-voir { font-weight: 500; font-size: var(--t-m); }
 .oa-q > span, .oa-p > span:last-child { font-size: var(--t-s); color: var(--muted); }
@@ -59,6 +59,21 @@ a.oa-l:focus-visible { outline: 2px solid var(--gain); outline-offset: -3px; }
 /* chercher ailleurs : une ligne discrète, des liens assez hauts pour le doigt */
 .oa-plus { margin: 0 0 -10px; font-size: var(--t-s); line-height: 1.4; color: var(--muted); }
 .oa-plus a { display: inline-block; padding: 11px 4px; margin: 0 -4px; color: var(--ink); text-decoration-color: var(--muted); text-underline-offset: 3px; }
+/* Sur la fiche d'un scellé : le même cadre que ses autres blocs */
+.oa-fiche .oa-ls, .oa-fiche .fc-ench { border: 0; border-radius: var(--radius); background: var(--surface); box-shadow: none; }
+.oa-fiche .fc-ench { margin-top: 12px; padding: 12px 14px 4px; }
+.oa-fiche .oa-plus { margin: 12px 0 0; line-height: 1.6; }
+.oa-fiche .oa-plus a { display: inline; }
+.oa-rien { margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: var(--t-s); color: var(--muted); }
+@media (min-width: 760px) { /* une annonce par ligne, en colonnes */
+  .oa-fiche .oa-l { justify-content: flex-start; min-height: 48px; }
+  .oa-fiche .oa-q, .oa-fiche .oa-p { display: flex; align-items: baseline; gap: 8px; }
+  .oa-fiche .oa-q { flex: 0 0 372px; }
+  .oa-fiche .oa-q > b { flex: 0 0 132px; margin: 0; }
+  .oa-fiche .oa-p { flex: 1; }
+  .oa-fiche .oa-p > b { margin: 0; }
+  .oa-fiche .oa-p > span:last-child { margin-left: auto; }
+}
 /* en attendant eBay : la place des lignes */
 .oa-vide b, .oa-vide .oa-q > span, .oa-vide .oa-p > span { display: block; height: 11px; border-radius: 6px; background: var(--chip); }
 .oa-vide b { width: 64px; height: 14px; margin-bottom: 7px; }

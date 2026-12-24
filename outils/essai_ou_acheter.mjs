@@ -1,4 +1,4 @@
-// Essai (23/12/2026) : « Où l'acheter » de la Boutique 3D (ou-acheter.js et /api/ebay/scelle dans cloudflare/ebay.js), sans réseau.
+// Essai (23/12/2026) : « Où l'acheter » de la Boutique 3D et de la fiche d'un scellé (ou-acheter.js et /api/ebay/scelle dans cloudflare/ebay.js), sans réseau.
 // 1) Le bon produit reconnu dans un titre d'annonce : titres écrits comme ceux des vendeurs (réglé sur 550 vraies annonces relues
 //    une par une le 23/12), avec les pièges qui sortent dans la même recherche.  2) La recherche envoyée à eBay.  3) Le serveur.
 // Lancer : node outils/essai_ou_acheter.mjs
@@ -44,7 +44,7 @@ for (const [nom, oui, non] of [
   ['Mega Charizard X ex Tin', [['Pokébox Méga-Dracaufeu X ex FR', 'fr'], ['Mega Charizard X ex Tin English', 'en']], ['Pokébox Méga-Dracaufeu Y ex FR', 'Pokébox Méga-Dracaufeu ex', 'Mini Tin Dracaufeu Pouvoir de Kanto', 'Pokébox Méga-Dracaufeu X ex 2023']],
   ['Delta Reign: Seel 3-Pack Blister', [['Tripack Règne Delta Otaria 3 boosters + promo', 'fr'], ['Pokemon Delta Reign 3-Pack Blister Seel promo', null]], ['Tripack Règne Delta Pharamp', '2 tripacks Règne Delta Otaria', 'Otaria Règne Delta carte promo']],
   ['Delta Reign Sleeved Booster', [['Booster Règne Delta sous blister carton', 'fr'], ['Delta Reign Sleeved Booster English', 'en']], ['Tripack Règne Delta 3 boosters', 'Booster Règne Delta']],
-  ['Greninja V-UNION Binder Collection', [['Coffret classeur collection Amphinobi V-Union', null]], ['Classeur Pokémon Amphinobi', 'Pro-binder Ultra Pro Greninja', 'Classeur 240 cartes Amphinobi']],
+  ['Greninja V-UNION Binder Collection', [['Coffret classeur collection Amphinobi V-Union', 'fr']], ['Classeur Pokémon Amphinobi', 'Pro-binder Ultra Pro Greninja', 'Classeur 240 cartes Amphinobi']],
   ['First Partner Illustration Collection Series 2', [['Coffret Collection Illustration Premiers Partenaires Série 2 FR', 'fr']], ['Coffret Illustration Premiers Partenaires Série 1', 'Coffret Illustration Premiers Partenaires Série 2+3']],
   ['Fall 2025 Collector Chest', [['Pokemon 2025 Fall Collector Chest Tin sealed', null]], ['Pokemon 2023 Collector Chest Tin', 'Pokemon 2025 Mini Tin']],
   ['Base Set: Blackout Theme Deck', [['Pokemon Blackout Theme Deck WOTC 1999 sealed', null]], ['Pokemon Overgrowth Theme Deck sealed 1999', 'Pokemon Theme Deck Base Set']],
@@ -53,6 +53,36 @@ for (const [nom, oui, non] of [
   const E = produit(nom);
   for (const [t, l] of oui) { const r = T.lire(t, E, base); egal(`${nom} doit reconnaître « ${t} »`, r ? r.langue : 'écarté', l); }
   for (const t of non) egal(`${nom} doit écarter « ${t} »`, T.lire(t, E, base), null);
+}
+// Les produits voisins du catalogue (fiche d'un scellé, 24/12/2026) : le titre doit montrer ce qui distingue celui-ci, et rien de ce qui désigne un autre.
+// [nom, cote] : le premier est le produit ; { horsEurope } : vendu seulement en Asie
+const parmi = liste => { const l = liste.map(([name, cote, plus], id) => ({ id, name, cote, added: '2026-01-01', ...plus })), ex = x => T.exigences(x, T.extensionDe(x.name, base), base), E = ex(l[0]); return T.distinguer(E, T.voisins(l[0], E, l).map(y => [ex(y), y.cote]), l[0].cote); };
+const JP = { horsEurope: true };
+for (const [liste, oui, non] of [
+  [[['Delta Reign Sleeved Booster', 6], ['Delta Reign: Spritzee 1-Pack Blister', 9], ['Delta Reign: Delphox Premium Checklane Blister', 9], ['Delta Reign: Seel 3-Pack Blister', 18]],
+    [['Booster Règne Delta sous blister carton', 'fr'], ['Delta Reign Sleeved Booster English', 'en'], ['Busta Dominio Delta in blister ITA', 'it']], ['Blister Règne Delta Fluvetin 1 booster', 'Delta Reign Checklane Blister Delphox', 'Tripack Règne Delta Otaria']],
+  [[["Team Rocket's Mewtwo ex Box", 38], ["Team Rocket's Mewtwo ex League Battle Deck", 31], ["Team Rocket Tins: Team Rocket's Mewtwo ex Tin", 33]],
+    [["Pokemon Team Rocket's Mewtwo ex Box English", 'en'], ['Coffret Pokémon Mewtwo-ex de la Team Rocket FR', 'fr']], ["Team Rocket's Mewtwo ex League Battle Deck", 'Pokébox Mewtwo-ex de la Team Rocket']],
+  [[['Charizard ex Super-Premium Collection', 89], ['Mega Charizard X ex Ultra-Premium Collection', 188], ['Charizard ex Premium Collection', 60]],
+    [['Coffret Super Premium Dracaufeu-ex FR', 'fr'], ['Charizard ex Super Premium Collection sealed English', 'en']], ['Mega Charizard X ex Ultra Premium Collection', 'Coffret Ultra Premium Dracaufeu FR', 'Coffret Dracaufeu-ex Collection Premium']],
+  [[['Kanto Power Mini Tins: Mew & Psyduck Tin', 25], ['Kanto Power Mini Tins: Mewtwo Tin', 19], ['Kanto Power Mini Tins: Dragonite Tin', 24]],
+    [['Mini Tin Pouvoir de Kanto Mew et Psykokwak', 'fr']], ['Mini Tin Pouvoir de Kanto Dracolosse', 'Mini Tin Pouvoir de Kanto']],
+  // un seul Pokémon dans le nom, mais deux dessinés sur la boîte
+  [[['Kanto Power Mini Tins: Dragonite Tin', 24], ['Kanto Power Mini Tins: Mewtwo Tin', 19]], [['Mini Tin Pouvoir de Kanto Dracolosse et Minidraco', 'fr']], ['Mini Tin Pouvoir de Kanto Mewtwo', 'Lot 2 Mini Tin Pouvoir de Kanto Dracolosse Mewtwo']],
+  [[['HeartGold & SoulSilver Booster', 344], ['HeartGold & SoulSilver Booster (5 Cards)', 64], ['HeartGold & SoulSilver Booster Box', 4300]],
+    [['Pokémon Booster HeartGold SoulSilver Donphan neuf FR', 'fr'], ['pokemon heartgold soulsilver booster Deutsch', 'de']], ['Booster HeartGold SoulSilver 5 cartes', 'Display HeartGold SoulSilver', 'Booster HS Déchaînement']],
+  [[['Rebel Clash Booster (6 Cards)', 3], ['Rebel Clash Booster', 6]], [['Booster Clash des Rebelles 6 cartes FR', 'fr']], ['Booster Clash des Rebelles FR', 'Booster Clash des Rebelles 10 cartes']],
+  [[['Sun & Moon Booster Box (18 Boosters)', 124], ['Sun & Moon Booster Box', 942]], [['Demi display Soleil et Lune 18 boosters FR', 'fr'], ['Demie-display Pokémon Soleil et Lune FR', 'fr']], ['Display Soleil et Lune 36 boosters']],
+  [[['Delta Reign Booster Box Case', 900], ['Delta Reign Booster Box', 164]], [['Carton de 6 displays Règne Delta FR', 'fr'], ['Delta Reign Booster Box Case sealed English', 'en']], ['Display Règne Delta 36 boosters', 'Delta Reign Prerelease Kit AP display']],
+  [[['Evolving Skies: Empty Elite Trainer Box', 8], ['Evolving Skies Elite Trainer Box', 300]], [], ['ETB Évolution Céleste vide', 'ETB Évolution Céleste']],
+  // Vendus seulement en Asie, même quand le nom ne le dit pas ; sous un nom qui existe aussi en Europe, il faut que le titre dise la langue
+  [[['VSTAR Universe Booster Box', 140, JP], ['VSTAR Universe Booster', 11, JP]], [['Pokemon VSTAR Universe s12a Booster Box Japanese', 'ja'], ['Display Pokémon VSTAR Universe', null], ['Pokemon VSTAR Universe Booster Box Korean', 'ko']], ['Booster VSTAR Universe japonais', 'Pokemon Booster Box Japanese']],
+  [[['Shiny Treasure ex: Iono Special Chinese Set Box', 60, JP]], [], ['Shiny Treasure ex Iono Special Set Box Japanese']],
+  [[['Mega Evolution ID/TH Booster Box', 60, JP], ['Mega Evolution Booster Box', 190]], [['Pokemon Mega Evolution Booster Box Indonesian', 'id']], ['Pokemon Mega Evolution Booster Box', 'Pokemon Mega Evolution Booster Box Japanese']],
+]) {
+  const E = parmi(liste), nom = liste[0][0];
+  for (const [t, l] of oui) { const r = T.lire(t, E, base); egal(`${nom} (voisins) doit reconnaître « ${t} »`, r ? r.langue : 'écarté', l); }
+  for (const t of non) egal(`${nom} (voisins) doit écarter « ${t} »`, T.lire(t, E, base), null);
 }
 // Un prix qui ne peut pas être celui de cette boîte
 const display = produit('Delta Reign Booster Box');
@@ -67,7 +97,8 @@ egal('pas deux fois la même langue étrangère', noms([an('it1', 90, 300, 100),
 egal('mais deux fois la mienne', noms([an('it1', 90, 300, 100), an('it2', 91, 300, 100), an('fr1', 110, 300, 100, 'fr'), an('fr2', 112, 300, 100, 'fr')]), 'it1 fr1 fr2');
 egal('sans avis : jamais à la place d’un vendeur noté', noms([an('a', 90, 300, 100), an('b', 91, 300, 100), an('c', 92, 300, 100), an('fr', 80, null, 0, 'fr')]), 'a b c');
 egal('bien plus cher que la meilleure : rien', noms([an('a', 20, 300, 100), an('a bis', 27, 300, 100), an('de', 33, 300, 100, 'de')]), 'a');
-egal('peu d’annonces : on complète', noms([an('a', 90, 300, 100), an('neuf', 80), an('petit', 95, 15, 100)]), 'a petit neuf');
+egal('peu d’annonces : on complète, sans les vendeurs inconnus', noms([an('a', 90, 300, 100), an('neuf', 80), an('petit', 95, 15, 100)]), 'a petit');
+egal('que des inconnus', noms([an('neuf', 80), an('neuf 2', 85, 3, 100)]), 'neuf neuf 2');
 egal('un vendeur une seule fois', noms([an('a', 90, 300, 100), an('a2', 91, 300, 100, 'it', 'a'), an('b', 99, 300, 100)]), 'a b');
 egal('petit écran', noms([an('a', 90, 300, 100), an('b', 91, 300, 100), an('fr', 99, 300, 100, 'fr')], 2), 'a fr');
 egal('vendeurs écartés', [[{ n: 6, pc: 75 }, 100], [{ n: 300, pc: 94 }, 100], [null, 60], [{ n: 5, pc: 100 }, 60], [null, 80], [{ n: 300, pc: 100 }, 60]].map(([av, p]) => T.louche(av, p, 100)), [true, true, true, true, false, false]);
@@ -75,16 +106,23 @@ egal('vendeurs écartés', [[{ n: 6, pc: 75 }, 100], [{ n: 300, pc: 94 }, 100], 
 egal('port estimé', [['Delta Reign Booster', 'FR'], ['Delta Reign Booster', 'DE'], ['Delta Reign Booster Bundle', 'IT'], ['Delta Reign Booster Box', 'FR'], ['Delta Reign Booster Box', null]].map(([n, p]) => T.portEstime(produit(n), p, 'FR')), [3, 11, 15, 5, 17]);
 // « Règne Delta » dans un titre traduit pour eBay.fr : la langue de la boîte n'est sûre que si le vendeur la parle
 egal('langue et pays du vendeur', [['Display Règne Delta', 'FR'], ['Display Règne Delta', 'BE'], ['Display Règne Delta', 'LT'], ['Display Règne Delta FR', 'LT'], ['Display Règne Delta', undefined]].map(([t, p]) => T.lire(t, display, base, p).langue), ['fr', 'fr', null, 'fr', 'fr']);
+// Ni langue ni nom local : la boîte anglaise là où il n'y a pas d'autre édition, ou sous son nom anglais ; la française en France ; ailleurs, on ne sait pas
+egal('langue que le titre ne dit pas', [['Pokemon Delta Reign Booster Box', 'GB'], ['Pokemon Delta Reign Booster Box', 'NL'], ['Pokemon Delta Reign Booster Box', 'DE'], ['Pokemon Delta Reign Booster Box', 'FR'], ['Display Pokémon ME06 36 boosters', 'FR'], ['Display Pokémon ME06 36 boosters', 'DE'], ['Pokemon Delta Reign Booster Box', 'IT'], ['Pokemon Delta Reign Booster Box', 'ES'], ['Display Pokémon ME06', undefined]]
+  .map(([t, p]) => T.lire(t, display, base, p).langue), ['en', 'en', 'en', 'en', 'fr', null, null, null, null]);
+egal('langue : drapeau, puis titre en majuscules', [['Pokemon Delta Reign Booster Box 🇫🇷', 'IT'], ['Pokemon Delta Reign Booster Box 🇬🇧', 'IT'], ['DISPLAY DE 36 BOOSTERS DELTA REIGN', 'IT'], ['DISPLAY POKEMON DELTA REIGN DE NEU', 'IT'], ['DISPLAY POKEMON DELTA REIGN DE', 'IT']].map(([t, p]) => T.lire(t, display, base, p).langue), ['fr', 'en', null, 'de', 'de']);
 egal('limites pour eBay.fr', T.bornes(display, 164, 1), '82-507'); egal('limites sans cote', T.bornes(display, 0, 1), '');
 
 // 2) La recherche : dans la langue du site, jamais plus de 100 caractères
 egal('eBay.fr', T.requete(produit('Prismatic Evolutions Elite Trainer Box'), 'fr'), '(Prismatic Evolutions, Évolutions Prismatiques) (ETB, Elite Trainer, Dresseur)');
 egal('eBay.de', T.requete(produit('Prismatic Evolutions Elite Trainer Box'), 'de'), '(Prismatic Evolutions, Prismatische Entwicklungen) (ETB, Elite Trainer, Top-Trainer)');
 egal('eBay.com', T.requete(produit('151 Booster Bundle'), 'com'), 'Pokemon 151 Bundle');
+// Le catalogue dit quels produits ne se vendent qu'en Asie, même sans « Japanese » dans leur nom (outils/scelles_asie.py, 9e colonne)
+egal('produits asiatiques', JSON.parse(lireFichier('data/sealed.json')).items.filter(i => [681796, 550466, 606736, 903955, 798930, 271878].includes(i[0])).map(i => [i[1], i[8] || 0]).sort(),
+  [['Awakening Legends Booster', 1], ['Dark Order Booster Box', 1], ['Delta Reign Elite Trainer Box', 0], ['HeartGold & SoulSilver Booster', 0], ['Prismatic Evolutions Elite Trainer Box', 0], ['VSTAR Universe Booster Box', 1]]);
 const rayon = new Set(Object.values(JSON.parse(lireFichier('boutique3d/rayons.json')).r).flat());
 for (const [id, nom, , added] of JSON.parse(lireFichier('data/sealed.json')).items) if (rayon.has(id)) for (const s of ['fr', 'de', 'it', 'es', 'co.uk']) { const q = T.requete(produit(nom, added), s); if (!(q.length > 5 && q.length <= 100 && (q.match(/\(/g) || []).length === (q.match(/\)/g) || []).length)) egal(`recherche ${nom} ${s}`, q, '100 caractères au plus, parenthèses fermées'); }
 
-// 3) Le serveur : livraison vers le pays, limites de prix, annonces à choix écartées, pays voisins laissés de côté quand la journée est chargée
+// 3) Le serveur : livraison vers le pays, limites de prix, annonces à choix écartées, pays voisins laissés de côté quand la journée est chargée, enchères
 const appels = [], garde = new Map(), compteurs = new Map();
 const R2 = { get: async k => (compteurs.has(k) ? { etag: '1', text: async () => String(compteurs.get(k)) } : null), put: async (k, v) => { compteurs.set(k, v); return {}; } };
 globalThis.caches = { default: { match: async r => garde.get(r.url) && new Response(garde.get(r.url)), put: async (r, rep) => { garde.set(r.url, await rep.text()); } } };
@@ -94,6 +132,10 @@ globalThis.fetch = async (u, o) => {
   if (u.includes('item_summary/search')) {
     appels.push({ u: new URL(u), h: o.headers });
     if (o.headers['X-EBAY-C-MARKETPLACE-ID'] === 'EBAY_AT' && u.includes('itemLocation')) return new Response('{"errors":[{"errorId":12517}]}', { status: 400 }); // un site qui ne connaît pas ce filtre
+    if (u.includes('AUCTION')) return new Response(JSON.stringify({ total: 4, itemSummaries: [
+      { title: 'finie', currentBidPrice: { value: '1.00', currency: 'EUR' }, itemEndDate: dans(-5), itemWebUrl: 'https://www.ebay.fr/itm/10' }, { title: 'sans date', currentBidPrice: { value: '1.00', currency: 'EUR' }, itemWebUrl: 'https://www.ebay.fr/itm/11' },
+      { title: 'ETB C', currentBidPrice: { value: '31.50', currency: 'EUR' }, price: { value: '90.00', currency: 'EUR' }, buyingOptions: ['AUCTION', 'FIXED_PRICE'], bidCount: 4, itemEndDate: dans(30), itemWebUrl: 'https://www.ebay.fr/itm/12?x=y', itemLocation: { country: 'BE' }, seller: { username: 'c', feedbackPercentage: '100', feedbackScore: 60 }, image: { imageUrl: 'https://i.ebayimg.com/c.jpg' } },
+      { title: 'ETB D', price: { value: '5.00', currency: 'EUR' }, buyingOptions: ['AUCTION'], itemEndDate: dans(90), itemWebUrl: 'https://www.ebay.fr/itm/13' }] }));
     return new Response(JSON.stringify({ total: 3, itemSummaries: [
       { itemId: 'v1|1|0', legacyItemId: '1', title: 'ETB A', price: { value: '100.00', currency: 'EUR' }, itemWebUrl: 'https://www.ebay.fr/itm/1?x=y', shippingOptions: [{ shippingCost: { value: '9.90', currency: 'EUR' } }, { shippingCost: { value: '4.90', currency: 'EUR' } }],
         itemLocation: { country: 'FR' }, seller: { username: 'a', feedbackPercentage: '99.8', feedbackScore: 120, sellerAccountType: 'BUSINESS' } },
@@ -102,7 +144,7 @@ globalThis.fetch = async (u, o) => {
   }
   throw new Error('réseau interdit pendant l’essai : ' + u);
 };
-const attente = [];
+const attente = [], dans = min => new Date(Date.now() + min * 60000).toISOString();
 const demander = async qs => { const url = new URL('https://callitcards.com/api/ebay/scelle?' + qs); const r = await routeEbay(new Request(url), { EBAY_CLIENT_ID: 'a', EBAY_CLIENT_SECRET: 'b', R2 }, url, { waitUntil: p => attente.push(p) }, async () => false); return [r.status, await r.json()]; };
 let [st, d] = await demander('p=FR&m=fr&q=' + encodeURIComponent('(ETB, Dresseur) Prismatiques') + '&b=70-440&m=de&q=Prismatische+Top-Trainer&b=70-440');
 egal('réponse', [st, d.pays, d.sites.map(s => s.site)], [200, 'FR', ['fr', 'de']]);
@@ -118,6 +160,14 @@ compteurs.set(TOTAL, 2600); [st, d] = await demander(TROIS); egal('journée char
 compteurs.set(TOTAL, 100); let avant = appels.length; [st, d] = await demander(TROIS); egal('journée calme : les pays voisins aussi, sans relire ce qui est gardé', [d.sites.map(s => s.site), appels.length - avant], [['it', 'de', 'fr'], 2]);
 avant = appels.length; [st, d] = await demander('p=AT&m=at&q=Prismatische'); egal('filtre du lieu refusé par eBay : redemandé sans lui', [st, d.sites.length, appels.slice(avant).map(a => a.u.searchParams.get('filter').includes('itemLocation'))], [200, 1, [true, false]]);
 avant = appels.length; await demander('p=AT&m=at&q=Karmesin'); egal('puis plus jamais demandé sur ce site', appels.slice(avant).map(a => a.u.searchParams.get('filter').includes('itemLocation')), [false]);
+// Les enchères, seulement quand la fiche d'un scellé les demande (e=1), sur l'eBay de l'acheteur
+egal('sans e=1 : pas d’enchères', 'encheres' in d, false);
+avant = appels.length; [st, d] = await demander('p=FR&m=fr&q=Karmesin&b=70-440&m=de&q=Karmesin&e=1'); const demandees = appels.slice(avant), aux = demandees.filter(a => a.u.searchParams.get('filter').includes('AUCTION'));
+egal('enchères : une seule demande de plus', [st, d.sites.map(s => s.site), demandees.length, aux.length], [200, ['fr', 'de'], 3, 1]);
+egal('enchères : la recherche', [aux[0].h['X-EBAY-C-MARKETPLACE-ID'], aux[0].u.searchParams.get('sort'), aux[0].u.searchParams.get('filter')], ['EBAY_FR', 'endingSoonest', 'buyingOptions:{AUCTION},conditionIds:{1000},deliveryCountry:FR,itemLocationRegion:EUROPEAN_UNION']);
+egal('enchères : celles qui sont ouvertes', d.encheres.map(({ fin, vendeur, ...e }) => ({ ...e, avis: vendeur && [vendeur.pc, vendeur.n] })), [{ titre: 'ETB C', prix: 31.5, devise: 'EUR', encheres: 4, direct: 90, url: 'https://www.ebay.fr/itm/12', image: 'https://i.ebayimg.com/c.jpg', pays: 'BE', avis: [100, 60] },
+  { titre: 'ETB D', prix: 5, devise: 'EUR', encheres: 0, direct: null, url: 'https://www.ebay.fr/itm/13', image: null, pays: null, avis: null }]);
+await Promise.all(attente); avant = appels.length; [st, d] = await demander('p=FR&m=fr&q=Karmesin&b=70-440&m=de&q=Karmesin&e=1'); egal('enchères : gardées comme le reste', [d.encheres.length, appels.length - avant], [2, 0]);
 egal('pays manquant', (await demander('m=fr&q=Prismatic'))[0], 400); egal('recherche manquante', (await demander('p=FR&m=fr&q='))[0], 400); egal('site inconnu', (await demander('p=FR&m=xx&q=Prismatic'))[0], 400);
 
 console.log(ko ? `${ko} échec(s) sur ${n}` : `Où l'acheter : tout est bon (${n} vérifications)`);

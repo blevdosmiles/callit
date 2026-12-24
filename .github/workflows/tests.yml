@@ -10,7 +10,7 @@ name: Vérifications
 # Les avis, les points et les notifications (cloudflare/avis.js, points.js, rappels.js, lives.js) : outils/essai_avis.mjs et
 # outils/essai_notifications.mjs (sans réseau).
 # L'état écrit par le vendeur et les rééditions lus dans les titres eBay (cloudflare/ebay.js) : outils/essai_etats_ebay.mjs (sans réseau).
-# « Où l'acheter » de la Boutique 3D : le bon produit dans les titres eBay (ou-acheter.js) et la recherche du serveur, outils/essai_ou_acheter.mjs
+# « Où l'acheter » (Boutique 3D, fiche d'un scellé) : le bon produit dans les titres eBay (ou-acheter.js) et la recherche du serveur, outils/essai_ou_acheter.mjs
 # (sans réseau) ; la boutique publiée correspond à ses sources (outils/boutique-3d/construire.sh --verifier).
 # Les frais de carte par banque dans une autre devise (cloudflare/wise.js, frais-cartes.js) : outils/essai_frais_cartes.mjs (sans réseau).
 on:
