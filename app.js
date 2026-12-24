@@ -6857,13 +6857,32 @@ function heartBtn(key, big) {
   const on = !!wished(key);
   return `<span class="heart${on ? ' on' : ''}${big ? ' big' : ''}" role="button" tabindex="0" data-act="heart" data-key="${esc(key)}" aria-pressed="${on}" aria-label="${on ? 'Retirer de mes envies' : 'Ajouter à mes envies'}">${icon('heart', big ? 22 : 16)}</span>`;
 }
-function toggleWish(key) {
+function toggleWish(key, surPlace) {
   const it = wished(key);
-  if (it) { wish.items = wish.items.filter(x => x !== it); markDeleted(it.id, 'wish'); saveWish(); toast('Retirée de tes envies'); render(); return; }
+  if (it) { wish.items = wish.items.filter(x => x !== it); markDeleted(it.id, 'wish'); saveWish(); toast('Retirée de tes envies'); if (!surPlace) render(); return; }
   const f = wish.folders.find(x => x.id === lastFolder) || wish.folders[0];
   wish.items.push({ id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), key, folder: f.id, max: null, lang: '', added: new Date().toISOString().slice(0, 10) });
-  saveWish(); render();
-  toastAction(F('Ajoutée à « {0} »', f.name), 'Ranger', () => openWishSheet(key));
+  saveWish(); if (!surPlace) render();
+  toastAction(F('Ajoutée à « {0} »', f.name), surPlace ? tr('Ranger / prix max') : 'Ranger', () => openWishSheet(key), surPlace ? 5000 : 0);
+}
+// Fiche carte (24/12/2026) : le bouton Envie change sur place, sans redessiner la page. Le cœur se remplit avec une ondulation,
+// le bouton garde son texte et sa taille ; dossier et prix max sont dans le petit message, puis dans l'onglet Infos.
+function rangeeEnvie(key) {
+  const w = wished(key); if (!w) return `<span>${tr('Envie')}</span><b>${tr('Non')}</b>`; // la ligne est toujours là : rien ne bouge au clic
+  const nom = (wish.folders.find(f => f.id === w.folder) || {}).name || '';
+  return `<span>${F('Dans « {0} »', esc(nom))}</span><a href="#" data-act="wishsheet" data-key="${esc(key)}">${w.max != null ? 'max ' + money(wishMax(w)) : tr('Ranger / prix max')}</a>`;
+}
+function toggleEnvieFiche(btn) {
+  const key = btn.dataset.key;
+  toggleWish(key, true);
+  const on = !!wished(key);
+  btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on);
+  btn.classList.remove('onde'); if (on) { void btn.offsetWidth; btn.classList.add('onde'); }
+  rangeeEnvieMaj();
+}
+function rangeeEnvieMaj() {
+  const l = app.querySelector('.fc-rangee'); if (!l) return;
+  l.innerHTML = rangeeEnvie(l.dataset.key);
 }
 // Bouton Partager de la fiche : le lien de la fiche, ou « Je cherche cette carte » (état, langues, prix max, image pour les groupes)
 function shareChoice(key) {
@@ -8256,11 +8275,11 @@ function ficheDelta(c) {
 }
 function fichePrice(c, lang) {
   const fc = ficheCote(c), pr = fc.pr;
-  if (!(pr > 0)) return `<div class="panel fc-price"><div class="fc-lab">${tr(evRare(c) ? 'Pas de cote' : 'Pas encore de cote')}</div><div class="small">${c.cml ? F('La version la moins chère de cette carte (toutes impressions) est à {0} sur Cardmarket.', `<b>${eur(c.cml)}</b>`) : evRare(c) ? tr('Carte de récompense très rare, absente de Cardmarket.') : c.set.reg === 'ja' ? tr('Les cartes asiatiques sont peu vendues en Europe.') : ''}</div>${offresBtn(c)}</div>`;
+  if (!(pr > 0)) return `<div class="panel fc-price"><div class="fc-tete"><div class="fc-lab">${tr(evRare(c) ? 'Pas de cote' : 'Pas encore de cote')}</div>${ficheBtns(c)}</div><div class="small">${c.cml ? F('La version la moins chère de cette carte (toutes impressions) est à {0} sur Cardmarket.', `<b>${eur(c.cml)}</b>`) : evRare(c) ? tr('Carte de récompense très rare, absente de Cardmarket.') : c.set.reg === 'ja' ? tr('Les cartes asiatiques sont peu vendues en Europe.') : ''}</div>${offresBtn(c)}</div>`;
   const q = fc.q, bas = q && q.src === 'bas', dl = ficheDelta(c);
   const pill = !dl ? '' : `<span class="fc-pill ${dl.weak || !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}">${dl.d > 0 ? '+' : ''}${dl.d} % ${tr('sur 30 jours')}${dl.weak ? ' · ' + tr('à confirmer') : ''}</span>`;
   const src = PKM ? F(fc.rev ? 'Cote Cardmarket du {0}, version reverse' : 'Cote Cardmarket du {0}, toutes langues', new Date((priceDate() || '').slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })) : c.pu ? 'TCGplayer (' + tr('États-Unis') + ')' : F('{0}, toutes langues', esc(SRC()));
-  return `<div class="panel fc-price"><div class="fc-lab">${bas ? tr('Pas de vente récente. Offre la moins chère :') : tr('Vaut environ')}</div><div class="fc-v num">${eurC(pr)}</div><div class="small">${src}</div>${pill}${offresBtn(c, fc.rev ? fc.q.m[0] : undefined)}</div>`;
+  return `<div class="panel fc-price"><div class="fc-tete"><div><div class="fc-lab">${bas ? tr('Pas de vente récente. Offre la moins chère :') : tr('Vaut environ')}</div><div class="fc-v num">${eurC(pr)}</div></div>${ficheBtns(c)}</div><div class="small">${src}</div>${pill}${offresBtn(c, fc.rev ? fc.q.m[0] : undefined)}</div>`;
 }
 // Mes exemplaires de la carte : une ligne de l'onglet Infos, toujours là (« Non » tant que la carte n'est pas ajoutée), donc rien ne bouge au clic.
 // Le bloc « Dans ma collection » sous le bouton est retiré (24/12/2026, Jérémie : « moi je mettrais juste Ajoutée »).
@@ -8271,7 +8290,9 @@ function mesExemplaires(c) {
 // Bouton de la fiche : « Ajouter à ma collection » et « Ajoutée » sont posés l'un sur l'autre, le bouton garde donc toujours la même taille.
 // Un second clic retire la carte ; si on y a noté quelque chose (prix payé, photo, note…), on demande d'abord.
 const ajoutTitre = on => on ? tr('Retirer de ma collection') : tr('Ajouter à ma collection');
-const ajoutBtn = (c, on) => `<button class="btn fc-ajout${on ? ' on' : ''}" data-act="ficheajout" data-key="${esc(c.key)}" aria-pressed="${on}" title="${esc(ajoutTitre(on))}" aria-label="${esc(ajoutTitre(on))}"><span>${tr('Ajouter à ma collection')}</span><span>${icon('check', 18)}${tr('Ajoutée')}</span></button>`;
+const ajoutBtn = (c, on) => `<button class="btn fc-ajout${on ? ' on' : ''}" data-act="ficheajout" data-key="${esc(c.key)}" aria-pressed="${on}" title="${esc(ajoutTitre(on))}" aria-label="${esc(ajoutTitre(on))}"><span><i class="fc-long">${tr('Ajouter à ma collection')}</i><i class="fc-court">${tr('Ajouter')}</i></span><span>${icon('check', 18)}${tr('Ajoutée')}</span></button>`;
+// Les deux boutons sont dans le bloc du prix, à droite (24/12/2026, demande de Jérémie : gagner une ligne). Sur téléphone : « Ajouter » et le cœur seul.
+const ficheBtns = c => { const w = !!wished(c.key); return `<div class="fc-btns">${ajoutBtn(c, collection.some(it => it.key === c.key))}<button class="btn fc-envie${w ? ' on' : ''}" data-act="envie" data-key="${esc(c.key)}" aria-pressed="${w}" aria-label="${esc(tr('Envie'))}"><span class="fc-coeur">${icon('heart', 18)}</span><i class="fc-long">${tr('Envie')}</i></button></div>`; };
 const exVierge = it => (it.qty || 1) === 1 && !Object.entries(it).some(([k, v]) => !['id', 'key', 'lang', 'cond', 'cur', 'qty', 'date'].includes(k) && v != null && v !== '' && v !== false);
 function ficheAjoutMaj(c) {
   const b = app.querySelector('.fc-ajout'), m = app.querySelector('.fc-miens'); if (!b || b.dataset.key !== c.key) return render();
@@ -8312,7 +8333,6 @@ function viewCard(key, params) {
   const langsSel = visibleLangs(c).length ? visibleLangs(c) : c.langs;
   const ebayDom = ebayDomain();
   const ebay = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(ebayQuery(c, langsSel[0]))}`);
-  const w = wished(c.key);
   const imgLangs = isVintage(c) && c.langs.length > 1 ? `<div class="small fc-imgl">${imgForce && imgForce !== 'en' ? `<a href="#/carte/${encodeURIComponent(c.key)}">${tr('Revenir à l\'image nette (anglaise)')}</a>` : `${tr('Image anglaise, plus nette.')} ${tr('Autres langues :')} ${c.langs.filter(l => l !== 'en').slice(0, 3).map(l => `<a href="#/carte/${encodeURIComponent(c.key)}?img=${l}">${LANG[l].short}</a>`).join(' · ')}`}</div>` : '';
   const T = [['prix', tr('Prix')], ['infos', tr('Infos')], ['vendre', tr('Vendre')]];
   // Onglet « Objets » seulement quand des objets à l'image du Pokémon existent (liste dans revenus.js)
@@ -8341,6 +8361,7 @@ function viewCard(key, params) {
     <div class="setrow" style="border-bottom:0"><span>${tr('Langues')}</span>${PKM ? ficheLangChips(c, nomLang) : langChips(c)}</div>
     <div class="setrow"><span>${tr('Ma collection')}</span><span class="fc-miens">${mesExemplaires(c)}</span></div>
     ${imgLangs}
+    <div class="setrow fc-rangee" data-key="${esc(c.key)}">${rangeeEnvie(c.key)}</div>
   </div>
   ${pli(tr('À savoir'), aSavoir(c) + knownErrors(c))}
   ${c.x || !names ? '' : pli(tr('Noms selon la langue'), names)}
@@ -8360,8 +8381,6 @@ function viewCard(key, params) {
   <div class="fiche"><div class="fiche-a pad"><div class="fiche-img">${cimg(c, { big: true, eager: true, lang: wantLang, force: imgForce })}</div>
   <div class="fc-meta small"><a href="#/recherche?set=${c.s}">${esc(setName(c.set, nomLang))}</a> · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${c.f & 2 ? ' · ' + tr('existe aussi en 1re édition') : ''}${(a => a.length ? `<br><span class="fc-noms">${a.map(n => `<span${latin(n) ? '' : ' lang="' + (c.set.reg === 'ja' && /[\u3040-\u30ff]/.test(n) ? 'ja' : 'und') + '"'}>${esc(n)}</span>`).join(' · ')}</span>` : '')(autresNoms(c, cardName(c)))}${c.ev ? '<br>' + esc(c.ev) : ''}</div></div>
   <div class="fiche-b"><div class="pad fc-top">${fichePrice(c, wantLang)}</div>
-  <div class="pad btns" style="margin-top:12px">${ajoutBtn(c, !!owned.length)}<button class="btn wishbtn${w ? ' on' : ''}" data-act="heart" data-key="${esc(c.key)}" aria-pressed="${!!w}">${icon('heart', 18)} ${w ? tr('Dans mes envies') : tr('Envie')}</button></div>
-  ${w ? `<div class="pad small" style="margin-top:6px">${F('Dans « {0} »', esc((wish.folders.find(f => f.id === w.folder) || {}).name || ''))}${w.max != null ? ' · max ' + money(wishMax(w)) : ''} · <a href="#" data-act="wishsheet" data-key="${esc(c.key)}">${tr('Ranger / prix max')}</a></div>` : ''}
   <div class="fc-tabs${T.length > 4 ? ' fc-tabs-5' : ''}" role="tablist" aria-label="${esc(tr('Sections de la fiche'))}">${T.map(([k, l]) => `<button role="tab" id="ft-${k}" aria-controls="fp-${k}" aria-selected="${ficheTab === k}" data-act="ftab" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="pad"><div class="panel fc-bloc${cote ? ' fc-egal' : ''}">${panel('prix', prixTab)}${panel('infos', infosTab)}${panel('vendre', vendreTab)}${objetsTab ? panel('objets', objetsTab) : ''}</div></div>
   <div class="fc-suite">${offres}</div>
@@ -9183,6 +9202,7 @@ document.addEventListener('click', e => {
   else if (a === 'mydeckcopy') { e.preventDefault(); const d = myDecks.find(x => x.id === el.dataset.id); if (d) navigator.clipboard.writeText(deckText(d)).then(() => toast(F('Liste copiée')), () => toast(F('Copie impossible'))); }
   else if (a === 'mydeckdel') { e.preventDefault(); const d = myDecks.find(x => x.id === el.dataset.id); if (d) ask(F('Supprimer le deck « {0} » ?', d.name), F('Supprimer'), () => { myDecks = myDecks.filter(x => x !== d); markDeleted(d.id, 'deck'); saveDecks(); location.hash = '#/'; }); }
   else if (a === 'mydeckwish') { e.preventDefault(); myDeckWish(el.dataset.id); }
+  else if (a === 'envie') toggleEnvieFiche(el);
   else if (a === 'wishsheet') { e.preventDefault(); openWishSheet(el.dataset.key); }
   else if (a === 'wf') { wishFolder = el.dataset.v; render(); }
   else if (a === 'wfnew') { const n = prompt0('Nom du dossier', '', v => { const id = 'f' + Date.now().toString(36); wish.folders.push({ id, name: v }); wishFolder = id; saveWish(); render(); }); void n; }
