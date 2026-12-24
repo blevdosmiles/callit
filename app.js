@@ -188,9 +188,10 @@ async function switchGame(g) {
   switching = '';
   S.game = g; saveS();
   setGame(b);
-  // On reste sur la recherche (avec le même mot cherché) ou on revient à l'accueil ; les filtres de l'ancien jeu (set…) sont retirés
+  // On reste sur la recherche (avec le même mot cherché) ou sur le quiz (24/12/2026 : choisir un autre jeu dans le quiz renvoyait à
+  // l'accueil), sinon on revient à l'accueil ; les filtres de l'ancien jeu (set…) sont retirés
   const r = location.hash.split('?')[0], q = new URLSearchParams(location.hash.split('?')[1] || '').get('q');
-  const to = r === '#/recherche' ? '#/recherche' + (q ? '?q=' + encodeURIComponent(q) : '') : '#/';
+  const to = r === '#/recherche' ? '#/recherche' + (q ? '?q=' + encodeURIComponent(q) : '') : r === '#/quiz' ? '#/quiz' : '#/';
   if (location.hash === to || (to === '#/' && (r === '' || r === '#' || r === '#/'))) { render(); window.scrollTo(0, 0); } else location.hash = to;
   prepareHay(); fzWarm(); chargerImages(b);
   if (b.g === 'pkm') loadCmExtra(b); // cartes hors base, une fois par visite
@@ -910,7 +911,7 @@ const isVintage = c => PKM && c.set.reg === 'en' && (c.set.date || '9') < '2003-
 // Images réellement disponibles (data/images.json, vérifié chaque semaine) : on évite les essais inutiles
 let IMGS = null;
 // IMGS_PRET : promesse tenue quand la liste est arrivée (la salle 3D l'attend : sans elle, des adresses d'images qui n'existent pas)
-const IMGS_PRET = fetch('data/images.json').then(r => r.ok ? r.json() : null).then(j => { if (j && DB && j.cards === DB.generated) { IMGS = j; render(); } else if (j) IMGS = j; }).catch(() => {});
+const IMGS_PRET = fetch('data/images.json').then(r => r.ok ? r.json() : null).then(j => { if (j && DB && j.cards === DB.generated) { IMGS = j; imgBad.clear(); render(); } else if (j) IMGS = j; if (DB) chaufferExemples(); }).catch(() => {});
 const imgMask = c => { if (!PKM || !IMGS || !IMGS.mask || IMGS.cards !== DB.generated) return null; const D = '0123456789abcdefghijklmnopqrstuvwxyz'; return D.indexOf(IMGS.mask[c.idx * 2]) * 36 + D.indexOf(IMGS.mask[c.idx * 2 + 1]); };
 // 2e source (pokemontcg.io) : seulement les images relevées dans data/images.json, où chaque carte a été vérifiée
 const ptcgPath = c => (imgMask(c) != null && IMGS.ptcg && IMGS.ptcg[c.idx]) || null;
@@ -988,6 +989,7 @@ function markFallback(img) {
   if (got === 'ptcg') box.classList.toggle('fb', want !== 'en');
 }
 document.addEventListener('load', e => {
+  if (e.target.classList && e.target.classList.contains('img-attend')) e.target.classList.remove('img-attend');
   if (e.target.dataset && e.target.dataset.yp) yearPop(e.target.closest('.year-pics'));
   if (e.target.classList && e.target.classList.contains('seal-logo')) { e.target.parentNode.classList.add('has-logo'); return; }
   const img = e.target; if (!(img instanceof HTMLImageElement) || !img.dataset.key || img.getAttribute('src') === IMG_VIDE) return;
@@ -996,9 +998,14 @@ document.addEventListener('load', e => {
 document.addEventListener('error', e => {
   if (e.target.classList && e.target.classList.contains('seal-logo')) { const [a, ...suite] = (e.target.dataset.alt || '').split(' '); if (a) { if (suite.length) e.target.dataset.alt = suite.join(' '); else delete e.target.dataset.alt; e.target.src = a; } else { const box = e.target.parentNode; e.target.remove(); if (box && box.classList.contains('seal-sect-logo')) box.remove(); } return; }
   // Logo de set absent dans la langue de l'appli : le logo anglais (17/12/2026 : l'ancien onerror écrit dans la page était refusé par la protection du site)
-  if (e.target.classList && e.target.classList.contains('arr-logo') && e.target.dataset.alt) { const a = e.target.dataset.alt; delete e.target.dataset.alt; e.target.src = a; return; }
+  if (e.target.classList && e.target.classList.contains('arr-logo')) { // sans logo du tout (Règne Delta, Collection Classique 30ᵉ) : la carte phare du set (24/12/2026)
+    const lg = e.target, a = lg.dataset.alt, alt = window.CallItArrivee && CallItArrivee.sansLogo; if (a) { delete lg.dataset.alt; lg.src = a; } else if (alt) alt(lg); else lg.remove(); return;
+  }
   const img = e.target; if (!(img instanceof HTMLImageElement) || !img.dataset.key) return;
   if (!img.isConnected) return; // image retirée de l'écran pendant son chargement (on a changé de page) : ce n'est pas une image absente
+  // Coupure passagère (revue du 24/12/2026) : l'image existe d'après nos listes, c'est le réseau qui a raté. On redemande la même
+  // image (0,8 s après, puis par callitcards.com) avant de passer à une autre langue ou d'écrire « image indisponible ».
+  if (imgRelance(img)) return;
   imgBad.add(img.dataset.key + '|' + img.dataset.lang);
   const order = img.dataset.order.split(','); const next = order[order.indexOf(img.dataset.lang) + 1];
   const c = BYKEY.get(img.dataset.key);
@@ -1010,6 +1017,34 @@ document.addEventListener('error', e => {
   else { const box = img.parentElement; box.classList.add('noimg'); box.classList.remove('fb'); img.remove(); const ph = box.querySelector('.ph'); if (ph) ph.innerHTML += '<br>image indisponible'; }
 }, true);
 const imgRetry = new Set();
+const imgEssais = new Map(); // « clé|langue|qualité » → nombre de nouvelles demandes déjà faites
+// Cette image existe-t-elle d'après data/images.json (Pokémon) ou la base du jeu ? null : liste pas encore lue
+function imgSure(c, l) {
+  if (!PKM) return !!c.im && !imAttente(c);
+  if (c.x) return l === 'cc' && !!c.cc;
+  if (l[0] === '@') { const o = altCard(c); return !!o && imgSure(o, l.slice(1)); }
+  if (l === 'ptcg') return !!ptcgPath(c); if (l === 'cc') return !!ccId(c); if (l === 'url') return !!urlImg(c);
+  const m = imgMask(c), i = (c.set.reg === 'en' ? ['en', 'fr', 'es', 'it', 'pt', 'de'] : ['ja', 'zh-tw', 'th', 'id', 'ko', 'zh-cn']).indexOf(l);
+  return m != null && i >= 0 && !!(m & (1 << i));
+}
+function imgRelance(img) {
+  const c = BYKEY.get(img.dataset.key), l = img.dataset.lang; if (!c || !l || !imgSure(c, l)) return false;
+  const k = c.key + '|' + l + '|' + img.dataset.q, n = imgEssais.get(k) || 0, u = imgUrl(c, l, img.dataset.q);
+  const parSite = /^https:\/\/(assets\.tcgdex\.net|images\.pokemontcg\.io|img\.cardcorpus\.com|cards\.scryfall\.io)\//.test(u);
+  if (n > 1 || !/^(https?:|\/?(img|api)\/)/.test(u)) return false;
+  imgEssais.set(k, n + 1); img.classList.add('img-attend');
+  setTimeout(() => { if (img.isConnected && img.dataset.lang === l) img.src = n && parSite ? 'https://callitcards.com/api/image?u=' + encodeURIComponent(u) : u + (u.includes('?') ? '&' : '?') + 'r=' + (n + 1); }, n ? 1500 : 800);
+  return true;
+}
+// Le réseau revient : les images ratées pendant la coupure sont redemandées
+window.addEventListener('online', () => { if (!imgBad.size && !imgEssais.size) return; imgBad.clear(); imgRetry.clear(); imgEssais.clear(); if (DB && app.querySelector('.cimg.noimg, .cimg .img-attend') && !document.querySelector('dialog[open]')) render(true); });
+// Autres images (photos du Social, produits, boutiques…) : une nouvelle demande, puis jamais de pictogramme d'image cassée
+document.addEventListener('error', e => {
+  const im = e.target; if (!(im instanceof HTMLImageElement) || im.dataset.key || im.classList.contains('seal-logo') || im.classList.contains('arr-logo')) return;
+  const u = im.getAttribute('src') || ''; im.classList.add('img-attend');
+  if (im.dataset.relance || !/^https?:\/\/[^?]+$/.test(u)) return;
+  im.dataset.relance = '1'; setTimeout(() => { if (im.isConnected && im.getAttribute('src') === u) im.src = u + '?r=1'; }, 1200);
+}, true);
 
 /* ---------- Recherche ---------- */
 function parseHash() {
@@ -1075,7 +1110,7 @@ let hayMC = null;
 function prepareHay() {
   if (hayMC) return;
   const mc = hayMC = new MessageChannel();
-  mc.port1.onmessage = () => { if (ensureHay(8)) { mc.port1.close(); hayMC = null; } else mc.port2.postMessage(0); };
+  mc.port1.onmessage = () => { if (ensureHay(8)) { mc.port1.close(); hayMC = null; chaufferExemples(); } else mc.port2.postMessage(0); };
   mc.port2.postMessage(0);
 }
 // Mew RGB du 30e anniversaire (23/12/2026) : trois cartes nommées « Mew » tout court, numérotées R, G et B. On les trouve aussi par
@@ -4835,6 +4870,20 @@ function exampleCard(q) {
   c = L.map(l => r.find(x => ok(x) && imgL(x) === l)).find(Boolean) || r.find(ok) || r.find(hasImg) || null; } catch (e) { c = null; }
   if (IMGS) EX_CACHE.set(q, c); return c;
 }
+// Exemple en japonais seulement si l'appli est en japonais : ailleurs, presque personne n'a le clavier japonais
+const ideesRecherche = () => !PKM ? ideesJeu() : [...(UI === 'fr' ? ['Dracaufeu', 'Pikachu', 'Psykokwak Team Rocket 65/82', 'Ectoplasma', 'Mew', 'Évoli', 'Lugia Neo', 'Beladonis', 'Lilie']
+  : UI === 'de' ? ['Glurak', 'Pikachu', 'Enton Team Rocket 65/82', 'Gengar', 'Mew', 'Evoli', 'Lugia Neo', 'Lilly']
+  : ['Charizard', 'Pikachu', 'Psyduck Team Rocket 65/82', 'Gengar', 'Mew', 'Eevee', 'Lugia Neo', 'Looker', 'Lillie']), ...(UI === 'ja' ? ['ピカチュウ'] : [])];
+// Ces exemples sont cherchés d'avance, un par un, quand l'écran est tranquille (24/12/2026) : neuf recherches d'un coup à la première
+// ouverture de l'onglet Recherche bloquaient un téléphone lent plus d'une seconde
+let exChauffe = false;
+function chaufferExemples() {
+  if (exChauffe || !IMGS || hayAt < CARDS.length) return;
+  exChauffe = true;
+  const suite = () => { const q = DB && hayAt >= CARDS.length ? ideesRecherche().find(x => !EX_CACHE.has(x)) : null; if (q == null) { exChauffe = false; return; } exampleCard(q); plusTard(); };
+  const plusTard = () => window.requestIdleCallback ? requestIdleCallback(suite, { timeout: 400 }) : setTimeout(suite, 150);
+  plusTard();
+}
 let shown = 60, showHidden = false, lastQueryKey = '';
 function viewSearch(params) {
   const qkey = params.toString();
@@ -4867,10 +4916,7 @@ function viewSearch(params) {
   let body = '';
   if (cam && (PKM ? !CAMEOS : !camG())) body = `<div class="pad small" style="margin-top:16px">${tr('Chargement des caméos…')}</div>`;
   else if (!res) {
-    // Exemple en japonais seulement si l'appli est en japonais : ailleurs, presque personne n'a le clavier japonais
-    const ideas = !PKM ? ideesJeu() : [...(UI === 'fr' ? ['Dracaufeu', 'Pikachu', 'Psykokwak Team Rocket 65/82', 'Ectoplasma', 'Mew', 'Évoli', 'Lugia Neo', 'Beladonis', 'Lilie']
-      : UI === 'de' ? ['Glurak', 'Pikachu', 'Enton Team Rocket 65/82', 'Gengar', 'Mew', 'Evoli', 'Lugia Neo', 'Lilly']
-      : ['Charizard', 'Pikachu', 'Psyduck Team Rocket 65/82', 'Gengar', 'Mew', 'Eevee', 'Lugia Neo', 'Looker', 'Lillie']), ...(UI === 'ja' ? ['ピカチュウ'] : [])];
+    const ideas = ideesRecherche();
     // Exemples en images (11/12/2026) : la carte la plus en vue de chaque recherche, avec son nom dessous
     body = `<div class="pad stack" style="margin-top:18px"><div class="small eyebrow">Essaie par exemple</div><div class="ex-row">${ideas.map(i => { const c = exampleCard(i); return `<a class="ex-tile" href="#/recherche?q=${encodeURIComponent(i)}">${c ? `<span class="ex-img">${cimg(c)}</span>` : ''}<span class="ex-n">${esc(i)}</span></a>`; }).join('')}</div></div>`
     + setBrowser(params);
@@ -4897,7 +4943,7 @@ function viewSearch(params) {
   if (params.get('t') === 'scelles') return `<div class="top"><h1 class="title">Recherche</h1></div>
   ${typeTabs}<form class="pad" style="padding-top:12px" data-act="search"><label for="q" class="sr">Chercher un produit scellé</label><input id="q" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="Display, ETB, booster, nom du set…" value="${esc(params.get('q') || '')}"></form>
   ${sealedResults(params)}${tabs('recherche')}`;
-  return `<div class="top"><h1 class="title">Recherche${PKM ? '' : ' · ' + esc(GI.name)}</h1></div><div class="pad gc-row">${gameChips()}</div>
+  return `<div class="top"><h1 class="title">${tr('Recherche')}${PKM ? '' : ' · ' + esc(GI.name)}</h1></div><div class="pad gc-row">${gameChips()}</div>
   ${typeTabs}<form class="pad srch-form" style="padding-top:12px" data-act="search"><label for="q" class="sr">Chercher une carte</label><input id="q" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nom, set, numéro, illustrateur…" value="${esc(params.get('q') || '')}">${PKM ? scanBtn('srch-cam', '') : ''}</form>
   <div class="pad chips scroll srch-filt" style="padding-top:10px"><a class="chip" href="#/langues" title="${esc(tr('Langues'))}" aria-label="${esc(tr('Langues') + ' : ' + langLabel)}">${S.excluded.length && LANGS.filter(([c]) => !ex.has(c)).length <= 5 && LANGS.filter(([c]) => !ex.has(c)).every(([c]) => langFlag(c)) ? `<span class="fls">${LANGS.filter(([c]) => !ex.has(c)).map(([c]) => langFlag(c)).join('')}</span>` : esc(langLabel)}</a><button class="chip" data-act="cond">${esc(condLabel)}</button>${camChip}${filt.map(([l, k]) => `<button class="chip on" data-act="unfilter" data-k="${k}" aria-label="${esc(F('Retirer le filtre {0}', tr(l)))}">${esc(l)} ✕</button>`).join('')}</div>
   ${spDex && window.CallItCompteur ? `<div class="srch-cp">${window.CallItCompteur.lienRecherche(spDex)}</div>` : ''}${camNote}
@@ -9059,7 +9105,7 @@ function render(keepFocus) {
   // Petites animations : un résultat qui apparaît (centrage, verdict « À grader ? ») se dévoile une seule fois
   app.querySelectorAll('[data-reveal]').forEach(x => { if (!hadRev.has(x.dataset.reveal)) x.classList.add('reveal'); });
   document.title = tr(title);
-  if (r === 'carte' || r === 'a-grader') loadHist();
+  if (r === 'carte' || r === 'a-grader' || r === 'scelle') loadHist(); // scellé : le relevé existe, la page restait sur « Chargement de l’historique… » (24/12/2026)
   if (r === 'indices' && !idxPret()) { window.CallItLogoAnime?.scan(app); idxPrepare(); }
   else if (r === 'indices') { if (IXFLIP && !ixPodFlip()) IXFLIP = null; if (window.idxCourbes) idxCourbes(); }
   if (r === 'indices') idxAvance();
@@ -9266,6 +9312,25 @@ function ficheTabGlisse(de, vers) {
   const fin = () => { Object.assign(pOld.style, { position: '', left: '', top: '', width: '', pointerEvents: '' }); box.style.overflowX = clip; montre(); };
   a1.onfinish = fin; a1.oncancel = fin;
 }
+/* Fin d'une transition d'écran (24/12/2026). Deux gestes rapprochés (double appui, retour avant la fin) : le navigateur arrête la
+   première transition, et sa fin retirait les classes de la seconde, qui finissait en fondu avec l'ancien écran en transparence.
+   Chaque transition ne range donc que si elle est encore la dernière. Une transition refusée n'est pas une erreur : l'écran est déjà changé. */
+let vtDerniere = null, vtDebut = 0;
+function vtSuivre(vt, ranger, classes) {
+  vtDerniere = vt; vtDebut = performance.now(); vt.ready.catch(() => {});
+  const fin = () => { ranger && ranger(); if (vtDerniere !== vt) return; vtDerniere = null; const H = document.documentElement; H.classList.remove(...classes); delete H.dataset.vtSens; };
+  vt.finished.then(fin, fin);
+}
+// Pendant une transition, le navigateur n'envoie aucun toucher à la page : on revenait d'une fiche, on touchait une autre carte et rien
+// ne se passait (24/12/2026). Le toucher termine maintenant l'animation, puis arrive à sa place. Avant 0,35 s c'est un double appui :
+// il reste sans effet, sinon il ouvrirait ce qui vient d'apparaître sous le doigt.
+document.addEventListener('click', e => {
+  const vt = vtDerniere; if (!vt || !e.isTrusted || e.target !== document.documentElement || performance.now() - vtDebut < 350) return;
+  const x = e.clientX, y = e.clientY, vers = () => { const el = document.elementFromPoint(x, y); if (el && el !== document.documentElement) el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y })); }; // pas el.click() : absent sur les dessins (svg)
+  vt.finished.then(vers, vers); vt.skipTransition();
+}, true);
+const VT_CLASSES = ['vt-puces', 'vt-glisse', 'vt-fiche', 'vt-net', 'vt-seul'];
+function vtClasse(c, sens) { const H = document.documentElement; H.classList.remove(...VT_CLASSES); H.classList.add(c); H.dataset.vtSens = sens; }
 function pageEnter() { if (window.ogSansFondu) { window.ogSansFondu = false; return; } if (calmMotion()) return; app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); }
 window.addEventListener('hashchange', () => {
   const r = location.hash.split('?')[0], retour = goingBack; navDepth = r === '#/' || r === '' || r === '#' ? 0 : Math.max(0, navDepth + (goingBack ? -1 : 1)); goingBack = false;
@@ -9289,11 +9354,13 @@ window.addEventListener('hashchange', () => {
   if (peut && from && document.body.contains(from.im) && r.startsWith('#/carte/')) {
     // Aller : la vignette touchée grandit jusqu'à la grande image, son prix glisse jusqu'à la cote
     nomme(from.im, 'carte'); nomme(from.px, 'cote');
-    document.documentElement.classList.add('vt-fiche'); document.documentElement.dataset.vtSens = 'd';
-    let plat = null;
-    const vt = document.startViewTransition(() => { nomme(from.im, ''); nomme(from.px, ''); go(); return ficheProte().then(() => { const [f, v] = ficheEls(); nomme(f, 'carte'); if (from.px) nomme(v, 'cote');
-      plat = aPlat(f); if (plat) { document.documentElement.classList.add('vt-net'); return decode(plat); } }); });
-    vt.finished.finally(() => { ficheEls().forEach(el => nomme(el, '')); if (plat) plat.remove(); document.documentElement.classList.remove('vt-fiche', 'vt-net'); delete document.documentElement.dataset.vtSens; });
+    vtClasse('vt-fiche', 'd');
+    let plat = null, noms = [];
+    const vt = document.startViewTransition(() => { nomme(from.im, ''); nomme(from.px, ''); go(); return ficheProte().then(() => { const [f, v] = ficheEls(); noms = [f, v]; nomme(f, 'carte'); if (from.px) nomme(v, 'cote');
+      plat = aPlat(f); if (plat) { if (vtDerniere === vt) document.documentElement.classList.add('vt-net'); return decode(plat); } }); });
+    // On retire le nom des éléments qui l'ont reçu : si la carte 3D arrive après, ficheEls() ne rend plus les mêmes, et un nom oublié
+    // sur l'image simple faisait refuser l'animation du retour (24/12/2026)
+    vtSuivre(vt, () => { noms.forEach(el => nomme(el, '')); if (plat) plat.remove(); }, VT_CLASSES);
     vtRetour = { href: from.href, liste: lastRoute, y: yListe }; vtDefile('manual');
   } else if (peut && vtRetour && r === vtRetour.liste && document.querySelector('.fiche-img .cimg')) {
     // Retour : la grande image redescend à sa place dans la liste, si la ligne est à l'écran
@@ -9301,7 +9368,8 @@ window.addEventListener('hashchange', () => {
     // Carte 3D : on pose son image à plat à la même place (une vraie image déjà décodée), c'est elle qui redescend dans la liste
     const plat = aPlat(f);
     const lancer = () => {
-      nomme(f, 'carte'); nomme(v, 'cote'); document.documentElement.classList.add('vt-fiche'); document.documentElement.dataset.vtSens = 'g';
+      if (location.hash.split('?')[0] !== r) { if (plat) plat.remove(); return; } // déjà reparti ailleurs pendant le décodage
+      nomme(f, 'carte'); nomme(v, 'cote'); vtClasse('vt-fiche', 'g');
       let cible = [];
       const vt = document.startViewTransition(() => {
         nomme(f, ''); nomme(v, ''); go(); if (back.y) window.scrollTo(0, back.y); // la liste revient où on l'avait laissée
@@ -9310,7 +9378,7 @@ window.addEventListener('hashchange', () => {
       });
       // L'image à plat est retirée de la carte 3D : celle-ci est gardée (fiche-3d.js) et resservait l'image à la prochaine ouverture
       // de la même carte, posée sous la carte 3D qui tourne (Pyroli, 14/12/2026)
-      vt.finished.finally(() => { if (plat) plat.remove(); cible.forEach(el => nomme(el, '')); document.documentElement.classList.remove('vt-fiche', 'vt-seul'); delete document.documentElement.dataset.vtSens; });
+      vtSuivre(vt, () => { if (plat) plat.remove(); cible.forEach(el => nomme(el, '')); }, VT_CLASSES);
     };
     if (plat) decode(plat).then(lancer); else lancer();
   } else {
@@ -9322,9 +9390,9 @@ window.addEventListener('hashchange', () => {
     // glissé capturait aussi cet écran, qui partait sur le côté et revenait.
     const sens = changed && r !== '#/signaler' && !window.ogSansFondu && !(window.CallItAttente && CallItAttente.ouvert()) ? sensPage(lastRoute, r, retour) : '';
     if (peut && sens) {
-      const H = document.documentElement; H.classList.add('vt-glisse'); H.dataset.vtSens = sens;
+      vtClasse('vt-glisse', sens);
       const vt = document.startViewTransition(go);
-      vt.finished.finally(() => { H.classList.remove('vt-glisse'); delete H.dataset.vtSens; });
+      vtSuivre(vt, null, VT_CLASSES);
     } else { go(); if (changed && r !== '#/signaler') pageEnter(); }
   }
 });

@@ -134,6 +134,12 @@
   }
   // logo absent : on montre la carte phare (pas d'onerror écrit dans la page : refusé par la politique de sécurité du site)
   document.addEventListener('error', e => { const im = e.target; if (!im || !im.classList || !im.classList.contains('fa-logo')) return; const k = im.parentNode.querySelector('.fa-k'); if (k) k.hidden = false; im.remove(); }, true);
+  // « Ajoute un set d'un coup » : même secours, la petite carte phare à la place du logo introuvable (24/12/2026, image cassée)
+  function sansLogo(im) {
+    const a = im.closest('.arr-s'), m = a && /#\/set\/(\d+)/.exec(a.getAttribute('href') || ''), c = m ? phare(+m[1]) : null;
+    if (!c) return im.remove();
+    const k = document.createElement('span'); k.className = 'arr-phare'; k.innerHTML = cimg(c); im.replaceWith(k);
+  }
   function avancee(i, master) {
     const hors = (window.CallItCollection && window.CallItCollection.horsSet) || (() => false);
     const all = CARDS.filter(c => c.s === i && !c.x && !hors(c)), have = new Set(), haveM = new Set();
@@ -251,5 +257,5 @@
     return `<div class="pad small fa-ligne">${esc(T('Tu collectionnes comment ?'))} <button type="button" class="linkbtn" data-fa="repondre">${esc(T('Répondre'))}</button></div>`;
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fa="repondre"]'); if (b && !b.closest('dialog')) { e.preventDefault(); fenetre(false); } });
-  window.CallItArrivee = { vide, rappel, etapeIntro, boutonsIntro, blocSets, aime, resume, ligneFacon };
+  window.CallItArrivee = { vide, sansLogo, rappel, etapeIntro, boutonsIntro, blocSets, aime, resume, ligneFacon };
 })();

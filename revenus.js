@@ -318,7 +318,7 @@
       if (!small) add('amazon', 'toploader 35pt', tr('Toploaders × 25'), st.over20 ? F('Pour tes {0} cartes à plus de {1}', st.over20, money(toUser(20), null, 0)) : tr('Pour les cartes qui ont de la valeur'));
       if (u.thick) add('amazon', 'toploader 130pt patch card', tr('Toploaders épais'), tr('Pour tes cartes patch et autographes'));
       add('amazon', small ? 'magnetic card holder 35pt yugioh' : 'magnetic card holder 35pt', tr('Étuis magnétiques'), st.over100 ? F('Pour tes {0} cartes à plus de {1}', st.over100, money(toUser(100), null, 0)) : tr('Pour tes plus belles cartes'));
-      if (st.graded) add('amazon', 'graded card storage box', tr('Boîte pour cartes gradées'), F('Pour tes {0} cartes gradées', st.graded));
+      if (st.graded) add('amazon', 'graded card storage box', tr('Boîte pour cartes gradées'), F(st.graded > 1 ? 'Pour tes {0} cartes gradées' : 'Pour ta carte gradée', st.graded));
       if (st.sealed) add('amazon', w + ' booster box acrylic case', tr('Boîtier acrylique pour display'), F('Pour tes {0} produits scellés', st.sealed));
     } else if (tab === 'classer') {
       const binders = Math.max(1, Math.ceil(st.n / 360));
@@ -332,7 +332,7 @@
       }
     } else if (tab === 'embellir') {
       add('amazon', `${w} card frame UV`, tr('Cadre anti-UV'), F('Pour une carte de {0}', forFav));
-      if (st.graded) add('amazon', `${w} graded card wall display`, tr('Support mural pour cartes gradées'), F('Pour tes {0} cartes gradées', st.graded));
+      if (st.graded) add('amazon', `${w} graded card wall display`, tr('Support mural pour cartes gradées'), F(st.graded > 1 ? 'Pour tes {0} cartes gradées' : 'Pour ta carte gradée', st.graded));
       add('amazon', `${w} card display stand`, tr('Présentoir de bureau'), tr('Pour la carte du moment'));
       if (st.sealed) add('amazon', `${w} booster box display case LED`, tr('Vitrine éclairée'), F('Pour tes {0} produits scellés', st.sealed));
     } else { // Coups de cœur : des objets à l'image de ce qu'on collectionne (Amazon, liens partenaires ; plus d'Etsy depuis le 14/12/2026, pas de partenariat)

@@ -544,7 +544,7 @@
     const editing = st.edit && items.find(x => x.id === st.edit);
     return `<div class="top">${backBtn()}<h1 class="title">${F('Mes enchères')}</h1></div>
     ${!items.length && !st.form && !editing && typeof videRiche === 'function' ? videRiche({ demo: 'encheres', titre: F('Ne rate plus la fin d’une enchère'), texte: F('Colle le lien d’une enchère eBay et valide ton prix maximum : CallIt! te prévient avant la fin et ouvre l’annonce. C’est toi qui enchéris, CallIt! ne se connecte jamais à ton compte eBay.'), actions: [[null, `${GAVEL} ${F('Ajouter une enchère')}`, true, ' data-en="new"']] }) : ''}
-    <div class="pad stack" style="gap:14px">
+    <div class="pad stack" style="gap:14px${!items.length && !st.form && !editing ? ';padding-top:14px' : ''}">
       ${perm === 'default' ? `<div class="panel row" style="gap:10px;align-items:center;justify-content:space-between"><span class="small">${F('Autorise les notifications pour recevoir une alerte quand CallIt! est ouvert.')}</span><button class="btn small" type="button" data-en="perm">${F('Activer')}</button></div>` : ''}
       ${st.form || editing ? formHtml(editing) : !items.length ? '' : `<button class="btn" type="button" data-en="new" style="align-self:flex-start">${GAVEL} ${F('Ajouter une enchère')}</button>`}
       ${list.map(it => itemHtml(it, now)).join('')}

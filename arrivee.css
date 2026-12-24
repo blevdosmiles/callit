@@ -20,6 +20,10 @@
 .arr-s { border-radius: 14px; background: var(--soft); padding: 12px; display: flex; flex-direction: column; gap: 4px; min-height: 84px; color: var(--ink); text-decoration: none; }
 .arr-s:nth-child(n+5) { display: none; }
 .arr-logo { height: 32px; max-width: 100%; object-fit: contain; object-position: left center; margin-bottom: 4px; }
+.arr-phare { display: block; width: 23px; height: 32px; margin-bottom: 4px; }
+.arr-phare .cimg { padding: 0 !important; border-radius: 3px; }
+.arr-phare .cimg img { border-radius: 3px; }
+.arr-phare .fallback { display: none !important; }
 .arr-s b { font-size: 13px; font-weight: 600; line-height: 1.25; }
 @media (min-width: 900px) { .arr-sets { grid-template-columns: repeat(6, 1fr); } .arr-s:nth-child(n+5) { display: flex; } }
 /* Rappel « Ta collection … t'attend » */

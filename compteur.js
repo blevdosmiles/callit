@@ -195,8 +195,11 @@
     if (calme() || !Element.prototype.animate) return;
     const ease = 'cubic-bezier(.2,.8,.2,1)';
     let i = 0;
-    document.querySelectorAll('.cp-mur .cp-s').forEach(el => {
-      const r0 = avant.get(el.getAttribute('href')), r1 = el.getBoundingClientRect();
+    // Toutes les places sont lues d'abord, puis on anime (24/12/2026) : lire et animer case par case faisait recalculer la page à
+    // chaque case, un gel d'environ 1 s pour les 627 cartes de Pikachu. Les cases hors de l'écran (avant et après) ne bougent pas.
+    const bas = window.innerHeight + 80, vue = r => r.bottom > -80 && r.top < bas; // hauteur lue une fois : la relire recalcule aussi la page
+    [...document.querySelectorAll('.cp-mur .cp-s')].map(el => [el, avant.get(el.getAttribute('href')), el.getBoundingClientRect()]).forEach(([el, r0, r1]) => {
+      if (!vue(r1) && !(r0 && vue(r0))) return;
       if (r0) {
         const dx = r0.left - r1.left, dy = r0.top - r1.top, sx = r0.width / r1.width || 1;
         if (dx || dy || sx !== 1) el.animate([{ transform: `translate(${dx}px,${dy}px) scale(${sx})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: 380, easing: ease });

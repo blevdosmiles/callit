@@ -1486,7 +1486,7 @@
   async function parDos() {
     const img = RD.img; if (!img || !window.CallItContourRef) return false;
     if (typeof GAME !== 'undefined' && GAME && GAME !== 'pkm') return false;
-    return parReference(DOS_REF, { bleu: true });
+    return parReference(typeof surSite === 'function' ? surSite(DOS_REF) : DOS_REF, { bleu: true }); // surSite : img/ n'est pas dans l'appli téléphone (24/12/2026)
   }
   // Mettre la carte à l'endroit : le cadre tourne d'un demi-tour et la carte est redressée à nouveau
   function retourner(fin) {

@@ -33,6 +33,9 @@ function tr(text) {
   const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(text); const core = m[2];
   if (!core || !/[A-Za-zÀ-ÿ]/.test(core)) return text;
   if (i18nCache.has(core)) return m[1] + i18nCache.get(core) + m[3];
+  // Déjà traduit (24/12/2026) : en italien « 43 cartes » donne « 43 carte », qui est aussi du français au singulier et repassait
+  // en « 43 carta ». Un nombre au-dessus de 1 devant « carte » ne peut pas être du français : on n'y touche plus.
+  if (UI === 'it') { const m2 = /^([\d.\s   ]+) carte(?![a-zà-ÿ])/.exec(core); if (m2 && +m2[1].replace(/\D/g, '') !== 1) return text; }
   let out = I18N[core];
   if (out == null) {
     const nums = core.match(NUM_RE);

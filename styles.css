@@ -48,6 +48,8 @@ img { display: block; }
 .top { padding: max(16px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) 16px 6px; display: flex; justify-content: flex-start; align-items: center; gap: 12px; min-height: 66px; }
 .top > .title { flex: 1 1 auto; min-width: 0; line-height: 1.15; overflow-wrap: anywhere; }
 .top > .row { margin-left: auto; gap: 8px; }
+/* Petits téléphones de 320 px (24/12/2026) : « Social » et « Mode Live » se coupaient au milieu du mot */
+@media (max-width: 340px) { .top { gap: 8px; } .top > .title { font-size: 24px; } }
 #app .top + .pad, #app .top + form.pad { padding-top: 8px; }
 .title { font-family: var(--serif); font-weight: 700; font-size: var(--t-xl); margin: 0; }
 .h1 { font-family: var(--serif); font-weight: 700; font-size: var(--t-xl); line-height: 1.1; margin: 0; }
@@ -111,6 +113,7 @@ body[data-face="galerie"] .note { background: var(--soft2); }
 .cimg { position: relative; aspect-ratio: 245 / 342; border-radius: var(--r-s); background: var(--card-bg); overflow: hidden; }
 body[data-face="galerie"] .cimg { padding: 4px; }
 .cimg img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
+.img-attend { visibility: hidden; } /* image redemandée après une coupure : jamais le pictogramme d'image cassée */
 .cimg .ph { position: absolute; inset: 4px; border-radius: 8px; background: repeating-linear-gradient(135deg, var(--ph1) 0 8px, var(--ph2) 8px 16px); display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px; font-size: var(--t-s); font-weight: 600; color: var(--muted2); }
 .cimg img ~ .ph { display: none; }
 .cimg.noimg .ph { display: flex; }

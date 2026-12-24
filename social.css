@@ -1,5 +1,8 @@
 /* CallIt! · « Salles », le côté social (social.js). Maquettes : apercus/salles-social/ */
 .so { max-width: 640px; margin: 0 auto; padding-bottom: 96px; }
+/* « + Veröffentlichen » poussait « Social » sur deux lignes, coupé au milieu du mot (24/12/2026) : bouton plus serré là où la place manque */
+@media (max-width: 400px) { html[lang="de"] .top > .btn[data-so="publier"] { padding-left: 10px; padding-right: 10px; font-size: 14px; } html[lang="de"] .top > .so-beta { padding: 2px 6px; font-size: 11px; } }
+@media (max-width: 340px) { .top > .btn[data-so="publier"] { padding-left: 10px; padding-right: 10px; font-size: 14px; } .top > .so-beta { padding: 2px 6px; font-size: 11px; } }
 .so-beta { font-size: 12px; font-weight: 600; background: var(--chip); border-radius: 999px; padding: 2px 8px; flex: none; }
 .so .top > .title { flex: 0 1 auto; }
 .so .top > .btn.primary { margin-left: auto; flex: none; }

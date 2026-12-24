@@ -38,11 +38,11 @@
   // Avec les transitions de vue du navigateur : l'ancien contenu part sur le côté pendant que le nouveau arrive, d'un seul
   // mouvement, comme quand on fait glisser des pages ; en-tête, rangée d'onglets et barre du bas ne bougent pas.
   function carrousel(e, it, row, i, iOld, de, k, ancienL) {
-    const H = document.documentElement, top = () => document.querySelector('#app > .top');
+    const top = () => document.querySelector('#app > .top');
     const nomme = (el, n) => { if (el) el.style.viewTransitionName = n; };
     e.preventDefault(); e.stopImmediatePropagation();
     nomme(row, 'og-puces'); nomme(top(), 'og-entete');
-    H.classList.add('vt-puces'); H.dataset.vtSens = i > iOld ? 'd' : 'g';
+    vtClasse('vt-puces', i > iOld ? 'd' : 'g');
     let nouv = null;
     const vt = document.startViewTransition(() => new Promise(res => {
       nomme(row, ''); nomme(top(), '');
@@ -56,7 +56,7 @@
       };
       tente();
     }));
-    vt.finished.finally(() => { nomme(nouv, ''); nomme(row, ''); nomme(top(), ''); H.classList.remove('vt-puces'); delete H.dataset.vtSens; });
+    vtSuivre(vt, () => { nomme(nouv, ''); nomme(row, ''); nomme(top(), ''); }, VT_CLASSES); // app.js : ne range pas la transition suivante
   }
   document.addEventListener('click', e => {
     if (calme()) return;
