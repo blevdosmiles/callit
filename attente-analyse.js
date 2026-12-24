@@ -555,7 +555,7 @@ void main(){
   gl_FragColor = vec4(col, 1.);
 }`;
   function hsl2rgb(hh, s, l) { const k = n => (n + hh / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return [f(0), f(8), f(4)]; }
-  function glFond(me) { glSur(me.el.querySelector('.aa-stage'), me.el.querySelector('.aa-bg'), () => S === me); }
+  function glFond(me) { glSur(me.el.querySelector('.aa-stage'), me.el.querySelector('.aa-bg'), () => S === me || !!me.part); }
   // Le programme de la nébuleuse sur un contexte WebGL (partagé par glSur et par l'image partagée) ; null s'il ne se prépare pas
   function glProg(gl) {
     const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; };
@@ -690,9 +690,10 @@ void main(){
     Promise.race([Promise.all(suite.map(([e, k, o]) => e.animate(k, o).finished.catch(() => {}))), wait(T + 400)]).then(ote);
   }
   function fermer(montrer) {
-    const me = S; if (!me) return; S = null; if (montrer && me.pre) quitte = { faces: me.faces, t: performance.now() }; me.partir(); if (me.nettoie) me.nettoie();
+    const me = S; if (!me) return; me.part = me.hors; S = null; if (montrer && me.pre) quitte = { faces: me.faces, t: performance.now() }; me.partir(); if (me.nettoie) me.nettoie();
     document.removeEventListener('keydown', me.key);
-    const ote = () => { if (me.el) me.el.remove(); for (const f in me.faces) if (me.faces[f].url) URL.revokeObjectURL(me.faces[f].url); if (montrer) { const b = document.querySelector('.ctr-full'); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); } };
+    const ote = () => { me.part = false; if (me.el) me.el.remove(); // (part : la nébuleuse reste allumée pendant le retour sur l'annonce)
+      for (const f in me.faces) if (me.faces[f].url) URL.revokeObjectURL(me.faces[f].url); if (montrer) { const b = document.querySelector('.ctr-full'); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); } };
     if (!me.apres) { if (me.hors) retour(me, ote); else ote(); return; }
     // La page se redessine encore cachée ; si elle change d'adresse (« Ma carte » → résultat), on attend ce dernier dessin pour
     // ne jamais laisser voir l'écran d'avant entre les deux
