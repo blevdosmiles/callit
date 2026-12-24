@@ -2708,7 +2708,7 @@ function ctrZoomView(i, zs) {
     if (ctrTypeDef(z) && z.large) { const col = getComputedStyle(document.documentElement).getPropertyValue('--def-' + z.type).trim() || '#fff', lw = Math.max(3, cv.width / 140), v = ctrLong(z) === 'v';
       const w = cv.width * (v ? 0.22 : 0.84), h = cv.height * (v ? 0.84 : 0.22), x = (cv.width - w) / 2, y = (cv.height - h) / 2, r = Math.min(w, h) / 2;
       const trace = () => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-      trace(); g.lineWidth = lw; g.strokeStyle = col; g.setLineDash([lw * 3, lw * 2]); g.stroke(); g.setLineDash([]); }
+      trace(); g.setLineDash([lw * 3, lw * 2]); g.lineWidth = lw * 2.1; g.strokeStyle = 'rgba(255,255,255,.92)'; g.stroke(); g.lineWidth = lw; g.strokeStyle = col; g.stroke(); g.setLineDash([]); }
     else if (ctrTypeDef(z)) { const col = getComputedStyle(document.documentElement).getPropertyValue('--def-' + z.type).trim() || '#fff', r = cv.width * (z.cas ? 0.4 : 0.25), lw = Math.max(3, cv.width / 140);
       g.beginPath(); g.arc(cv.width / 2, cv.height / 2, r, 0, 7); g.lineWidth = lw * 2.1; g.strokeStyle = 'rgba(255,255,255,.92)'; g.stroke(); g.lineWidth = lw; g.strokeStyle = col; if (z.type === 'doute') g.setLineDash([lw * 3, lw * 2]); g.stroke(); g.setLineDash([]); }
     const d = document.createElement('dialog'); d.className = 'ph-view ctr-zv';

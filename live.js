@@ -1751,7 +1751,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     j.notes = { coins: n5(cc), bords: n5(cb), surface: Math.min(n5(cs), n5(dcap), pl !== 'aucun' ? 2 : 5, j.taches !== 'aucune' ? (side === 'verso' && ta === 'legere' ? 3 : 2) : 5) };
     j.etat = pl !== 'aucun' ? (pl === 'leger' ? 'PL' : 'PO') : cap >= 9 ? 'NM' : cap >= 7 ? 'EX' : cap >= 6 ? 'GD' : cap >= 5 ? 'LP' : cap >= 3 ? 'PL' : 'PO';
     // Ce qui a été trouvé, zone par zone, le plus grave d'abord : [critère, plafond, endroit, code, x, y] (x, y en % de la carte découpée)
-    const P = { hg: [4, 3], hd: [96, 3], bg: [4, 97], bd: [96, 97], gauche_haut: [3, 27], gauche_bas: [3, 73], droit_haut: [97, 27], droit_bas: [97, 73], haut: [50, 2.5], bas: [50, 97.5] };
+    const P = { hg: [4, 3], hd: [96, 3], bg: [4, 97], bd: [96, 97], gauche_haut: [1.4, 27], gauche_bas: [1.4, 73], droit_haut: [98.6, 27], droit_bas: [98.6, 73], haut: [50, 1.4], bas: [50, 98.6] }; // bords : sur la tranche elle-même, où se voit l'usure (la zone envoyée dépasse la carte de 1,2 % de la photo)
     const vus = [], caches = [];
     Object.entries(z.coins).forEach(([k, v]) => { v = S2(v); if (!Z_OU[k]) return; if (v === 'cache') caches.push(['coins', k]); else if (Z_COINS[v] && v !== 'net') vus.push(['coins', Z_COINS[v], k, v]); });
     Object.entries(z.bords).forEach(([k, v]) => { v = S2(v); if (!Z_OU[k]) return; if (v === 'cache') caches.push(['bords', k]); else if (Z_BORDS[v] && v !== 'net') vus.push(['bords', Z_BORDS[v], k, v]); });
