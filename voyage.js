@@ -597,8 +597,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       ...(PKM ? [['#/indices', 'Indices de prix', icon('chart', 18), 'green']] : []),
     ];
     const buy = [
-      // One Piece, Yu-Gi-Oh!, Digimon… : aucun illustrateur dans la base, la page s'ouvrait vide (24/12/2026)
-      ...(DB && DB.ills && !DB.ills.length ? [] : [['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint']]),
+      ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
       ...(GAME !== 'sport' ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', 'calme:#a87412']] : []),
       ...(GAME !== 'sport' ? [['#/quiz', 'Quiz', QUIZ_IC, 'calme:#6b4fa3']] : []),
       ['#/voyage', 'En voyage', globe(18), 'calme:#0a7a44'],
@@ -612,6 +611,8 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       ['#/signaler', 'Signaler un bug', '<svg class="nofix" width="20" height="20" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V4" fill="none" stroke="currentColor"/><path d="M4 5h11l-1.5 3.5L15 12H4z" fill="#b4232a" stroke="#b4232a"/></svg>', 'soft'],
       ['#/testeur', 'Devenir testeur', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>', '#0a7a44']
     ];
+    // One Piece, Yu-Gi-Oh!, Digimon… : aucun illustrateur dans la base, la page s'ouvrait vide (24/12/2026)
+    const utile = x => x[0] !== '#/illustrateurs' || !(DB && DB.ills && !DB.ills.length);
     const sw = (ic, c) => !c ? `<span class="dw-live">${ic}</span>` : /^calme:/.test(c) ? `<span class="hl-sw sw-calme" style="--c:${c.slice(6)}">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw" style="background:${c}">${ic}</span>`;
     const row = ([h, n, ic, c, tag]) => h === 'scan'
       ? `<button class="dw-item dw-toggle" data-act="vyscan" aria-haspopup="dialog">${sw(ic, c)}<b>${esc(n)}</b></button>`
@@ -619,7 +620,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     return `<div class="dw-head">${logo(26)}<button class="iconbtn" data-act="vymenuclose" aria-label="Fermer le menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       ${carteMoi()}
       ${tools.length ? `<div class="dw-sec">Outils</div>${tools.map(row).join('')}` : ''}
-      <div class="dw-sec">Découvrir</div>${buy.map(row).join('')}
+      <div class="dw-sec">Découvrir</div>${buy.filter(utile).map(row).join('')}
       <div class="dw-sec">Aide</div>${mine.map(row).join('')}
       <div class="dw-item dw-siderow"><b>Menu</b><div class="dw-side" role="group" aria-label="Côté du menu"><button data-act="vymenuside" data-side="g" class="${menuRight() ? '' : 'on'}" aria-pressed="${!menuRight()}">Gauche</button><button data-act="vymenuside" data-side="d" class="${menuRight() ? 'on' : ''}" aria-pressed="${menuRight()}">Droite</button></div></div>`;
   }

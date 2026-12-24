@@ -387,12 +387,12 @@ details.small summary { cursor: pointer; }
 .seal-hero { height: 150px; border-radius: var(--r-m); background: var(--surface); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 54px; color: var(--muted); }
 .seal-hero .seal-pic { position: relative; width: 70%; height: 96px; display: flex; align-items: center; justify-content: center; color: var(--gain); }
 .seal-hero .seal-logo { max-width: 100%; max-height: 96px; object-fit: contain; }
+.seal-cat { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-s); font-weight: 600; color: var(--muted); }
 /* Vraie photo du produit (24/12/2026) : sans taille, elle couvrait le titre et le prix (480 px de haut), ou ne s'affichait pas du tout (face découpée) */
 .seal-hero.ph { height: 232px; }
 .seal-hero.ph .seal-pic { width: calc(100% - 32px); height: 172px; }
-.seal-hero .seal-photo { max-width: 100%; max-height: 100%; object-fit: contain; }
-.seal-hero .seal-face { width: min(100%, calc(172px * var(--ra))); aspect-ratio: var(--ra); background-size: auto 100%; background-position: left center; background-repeat: no-repeat; }
-.seal-cat { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-s); font-weight: 600; color: var(--muted); }
+.seal-hero.ph .seal-photo { max-width: 100%; max-height: 100%; object-fit: contain; }
+.seal-hero.ph .seal-face { height: auto; width: min(100%, calc(172px * var(--ra))); aspect-ratio: var(--ra); background-size: auto 100%; background-position: left center; background-repeat: no-repeat; }
 
 /* Choix du jeu de cartes (Pokémon, Magic, Yu-Gi-Oh!, One Piece) */
 .gamesel select { appearance: none; -webkit-appearance: none; background: var(--chip); color: var(--ink); border: 0; border-radius: var(--r-pill); font: inherit; font-size: var(--t-s); font-weight: 600; min-height: var(--h-s); padding: 0 26px 0 14px; cursor: pointer;
