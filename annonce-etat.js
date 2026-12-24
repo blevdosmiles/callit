@@ -137,16 +137,15 @@
     const s = { centrage: f == null && v == null ? null : bgsCentrage(f, v) }; ['coins', 'bords', 'surface'].forEach(k => { s[k] = constat(e, k).nonVu ? null : Math.min(...l.map(x => x[k])); });
     return s;
   }
-  /* La note tirée des sous-notes. Beckett ne publie pas son calcul : ce n'est pas une moyenne, la plus basse pèse le plus et la note
-     la dépasse rarement de plus de deux demi-points. Règle d'ici : 60 % la plus basse, 40 % la moyenne, 1 point au-dessus au plus.
-     Coefficients de Jérémie (24/12/2026) : coins 2, surface 2, bords 1,5 (2 s'ils sont mauvais, sous 7), centrage 1. Un critère de
-     coefficient 1 qui est le plus bas ne tire la note que de la moitié de l'écart avec le suivant, un critère à 1,5 des trois quarts. */
-  const poids = (k, n) => k === 'centrage' ? 1 : k === 'bords' && n >= 7 ? 1.5 : 2;
+  /* La note tirée des sous-notes, comme Beckett. Leur calcul n'est pas publié : règle déduite de 103 cartes BGS vendues chez Goldin
+     (24/12/2026, outils/essai_bgs_cartes.csv), elle redonne leur note 103 fois sur 103. Les deux plus basses à égalité : c'est la note.
+     Sinon la plus basse + 0,5, ou + 1 quand elle est loin de la moyenne des autres (1,5 point pour la surface, 2,5 pour le centrage,
+     les coins et les bords), jamais au-dessus de la deuxième plus basse. Choix de Jérémie, à la place de coefficients. */
   function finale(s) {
-    const l = SOUS.filter(k => s[k] != null).map(k => ({ n: s[k], p: poids(k, s[k]) })); if (!l.length) return null;
-    const bas = Math.min(...l.map((x, i) => { const r = l.filter((y, m) => m !== i).map(y => y.n), a = r.length ? Math.min(...r) : x.n; return x.n + Math.max(0, a - x.n) * (1 - x.p / 2); }));
-    const moy = l.reduce((t, x) => t + x.n * x.p, 0) / l.reduce((t, x) => t + x.p, 0);
-    return Math.max(1, Math.floor(Math.min(bas + 1, bas * 0.6 + moy * 0.4) * 2 + 1e-6) / 2);
+    const l = SOUS.filter(k => s[k] != null).map(k => ({ k, n: s[k] })).sort((x, y) => x.n - y.n); if (!l.length) return null;
+    const [bas, ...r] = l; if (!r.length || r[0].n === bas.n) return bas.n;
+    const ecart = r.reduce((t, x) => t + x.n, 0) / r.length - bas.n;
+    return Math.min(r[0].n, bas.n + (ecart >= (bas.k === 'surface' ? 1.5 : 2.5) - 1e-6 ? 1 : 0.5));
   }
   const chiffre = n => n.toLocaleString(LOCALE);
   /* La note au mieux : la plus basse entre celle des sous-notes, l'état choisi et, si une seule face a été lue, 8 (CTR_UNE_FACE).

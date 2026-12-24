@@ -37,6 +37,8 @@ const Z0 = { hg: 0, hd: 0, bg: 0, bd: 0 }, B0 = { gauche_haut: 0, gauche_bas: 0,
 const C = o => Object.assign({ visible: true, coins_blanc_mm: { ...Z0 }, coins_arrondis: [], bords_points: { ...B0 }, bords_continu_mm: { ...B0 }, plis: [{ mm: 0, x: 0, y: 0, ou: '' }], poils: [{ x: 0, y: 0 }], rayures: [{ x: 0, y: 0 }], taches: [{ mm: 0, x: 0, y: 0 }], frottements_pct: 0 }, o);
 const bp = a => Object.fromEntries(Object.keys(B0).map((k, i) => [k, a[i]]));
 // VRAIS comptes (15/12/2026, Précis, 7 faces lues 3 fois ; une ligne par réponse différente) : [photo, face, comptes, note maximale attendue]
+// 103 cartes Beckett vendues chez Goldin : note finale, centrage, coins, bords, surface (24/12/2026)
+const BGS = fs.readFileSync(path.join(RACINE, 'outils/essai_bgs_cartes.csv'), 'utf8').trim().split('\n').slice(1).map(l => l.split(',').map(Number));
 const COMPTES = [
   ['Gengar recto (pli de 12 mm, les 3 lectures)', 'recto', C({ plis: [{ mm: 12, x: 72, y: 76, ou: 'fine ligne courbe près de Call of the Night' }], taches: [{ mm: 3, x: 63, y: 50 }] }), 4],
   ['Gengar verso', 'verso', C({ coins_blanc_mm: { ...Z0, hg: 0.3, hd: 0.3 }, bords_points: bp([1, 0, 15, 4, 6, 0]), bords_continu_mm: bp([0, 0, 0, 0, 3, 0]), taches: [{ mm: 1, x: 12, y: 68 }], frottements_pct: 3 }), 6],
@@ -59,7 +61,7 @@ await page.route('https://api.anthropic.com/**', async r => {
 });
 await page.goto(`http://localhost:${port}/index.html`);
 await page.waitForFunction(() => window.CallItIA && CallItIA.zones && typeof CallItIA.zones.versJ === 'function', null, { timeout: 30000 });
-const res = await page.evaluate(({ VRAIES, N, B, COMPTES }) => {
+const res = await page.evaluate(({ VRAIES, N, B, COMPTES, BGS }) => {
   const Z = o => Object.assign({ visible: true, coins: { ...N }, bords: { ...B }, plis: 'aucun', rayures: 'aucune', usure: 'non', taches: 'aucune', poil: false, ou: '', x: 0, y: 0 }, o);
   const BOX = [10, 20, 60, 70], lire = (z, side) => CallItIA.zones.versJ(z, side || 'recto', BOX), cap = (z, side) => { const j = lire(z, side); return CallItIA.plafond(j, side || 'recto').cap; };
   const lignes = [], cas = [];
@@ -89,8 +91,9 @@ const res = await page.evaluate(({ VRAIES, N, B, COMPTES }) => {
     cas.push(['surface par morceaux : Tortank recto 4 « partout », dos 6, Munch 10 sans repère, 2 morceaux 7', np(t) === 4 && t.raye_partout && t.notes.surface === 2 && t.etat === 'PL' && t.zones[0].pan && t.zones[0].type === 'ray' && np(d) === 6 && !d.raye_partout && np(m) === 10 && !m.zones.length && np(de) === 7]);
     const sf = j => CallItAnnonceEtat.sousFace(j, 'recto').surface, fi = (centrage, coins, bords, surface) => CallItAnnonceEtat.finale({ centrage, coins, bords, surface });
     cas.push(['sous-notes : surface 4,5 pour des rayures partout, 7 pour 2 morceaux, 10 sans rayure (' + [sf(t), sf(de), sf(m)] + ')', sf(t) === 4.5 && sf(de) === 7 && sf(m) === 10]);
-    cas.push(['note au mieux : la plus basse pèse le plus, le centrage deux fois moins que coins et surface (' + [fi(10, 10, 10, 10), fi(6, 10, 10, 10), fi(10, 6, 10, 10), fi(10, 10, 10, 6), fi(10, 10, 6, 10), fi(9.5, 9.5, 8.5, 9), fi(9, 7, 8, 4.5), fi(null, null, 8, 8)] + ')',
-      fi(10, 10, 10, 10) === 10 && fi(10, 6, 10, 10) === 7 && fi(10, 10, 10, 6) === 7 && fi(6, 10, 10, 10) > fi(10, 6, 10, 10) && fi(10, 10, 6, 10) === 7 && fi(10, 2, 10, 10) === 3 && fi(4, 10, 10, 10) === 7.5 && fi(10, 10, 10, 4) === 5 && fi(null, null, 8, 8) === 8]);
+    const rates = BGS.filter(([n, ...x]) => fi(...x) !== n);
+    cas.push([`note au mieux : même note que Beckett sur ${BGS.length - rates.length} cartes sur ${BGS.length}`, BGS.length === 103 && !rates.length, JSON.stringify(rates)]);
+    cas.push(['note au mieux : un critère non vu ne compte pas (' + [fi(9.5, null, 8, 4.5), fi(9.5, null, 10, 10), fi(null, null, 8, 8), fi(4, 10, 10, 10)] + ')', fi(9.5, null, 8, 4.5) === 5.5 && fi(9.5, null, 10, 10) === 10 && fi(null, null, 8, 8) === 8 && fi(4, 10, 10, 10) === 5]);
     cas.push(['centrage Beckett : 50/50 10, 55/45 9,5, 60/40 8, 65/35 7, dos 95/5 6, dos seul', bgsCentrage(51, 55) === 10 && bgsCentrage(55, 60) === 9.5 && bgsCentrage(55, 70) === 9 && bgsCentrage(60, 80) === 8 && bgsCentrage(65, null) === 7 && bgsCentrage(50, 95) === 6 && bgsCentrage(null, 80) === 8 && bgsCentrage(97, 50) === 1]);
     cas.push(['surface par morceaux : un seul morceau = à vérifier sans baisser ; sur un pli, le trait n\'est pas recompté', np(u) === 10 && u.zones.length === 1 && u.zones[0].type === 'doute' && !n.zones.some(z => z.pan) && np(n) === np(S('a a a a a a', { plis: [{ mm: 40, x: 50, y: 30 }] }))]);
     cas.push(['surface par morceaux : repères dans la carte, à la place des rayures pointées', t.zones.every(z => z.x > 0 && z.x < 100 && z.y > 0 && z.y < 100) && !S('i i p p a i', { rayures: [{ x: 20, y: 20 }] }).zones.some(z => z.type === 'ray' && !z.pan)]); }
@@ -134,7 +137,7 @@ const res = await page.evaluate(({ VRAIES, N, B, COMPTES }) => {
     ['réponse sans zones : refusée', lire({ visible: true, psa: [9, 10] }) === null],
   );
   return { lignes, cas, exemple: j1 };
-}, { VRAIES: [], N, B, COMPTES });
+}, { VRAIES: [], N, B, COMPTES, BGS });
 // 3e partie : CallItIA.bords avec la fausse IA
 const bout = await page.evaluate(async () => {
   const c = document.createElement('canvas'); c.width = 630; c.height = 880; const g = c.getContext('2d'); g.fillStyle = '#e8c93a'; g.fillRect(0, 0, 630, 880); g.fillStyle = '#7a5aa8'; g.fillRect(40, 40, 550, 800);
