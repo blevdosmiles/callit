@@ -426,6 +426,19 @@ details.small summary { cursor: pointer; }
 .line .heart, .thumb .heart { display: none; }
 .wishbtn { display: inline-flex; align-items: center; gap: 6px; }
 .wishbtn.on { color: #b4232a; }
+/* Fiche carte : seul le cœur change, le bouton garde sa taille (24/12/2026) */
+.fc-coeur { position: relative; display: inline-flex; flex: none; }
+.fc-coeur svg { fill: none; }
+.fc-envie.on .fc-coeur { color: #e5484d; }
+.fc-envie.on .fc-coeur svg { fill: currentColor; }
+.fc-coeur::before, .fc-coeur::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 1.5px solid #e5484d; opacity: 0; pointer-events: none; }
+@keyframes fc-onde { 0% { opacity: .7; transform: scale(.5); } 100% { opacity: 0; transform: scale(1.75); } }
+.fc-envie.onde .fc-coeur svg { animation: coeur-pop .34s cubic-bezier(.2, .8, .2, 1); }
+.fc-envie.onde .fc-coeur::before { animation: fc-onde .6s ease-out; }
+.fc-envie.onde .fc-coeur::after { animation: fc-onde .6s ease-out .16s; }
+@media (prefers-reduced-motion: reduce) { .fc-envie.onde .fc-coeur svg, .fc-envie.onde .fc-coeur::before, .fc-envie.onde .fc-coeur::after { animation: none; } }
+.fc-rangee[hidden] { display: none; }
+.fc-facts .setrow.fc-rangee a { text-decoration: underline; white-space: nowrap; padding: 10px 0; }
 .toast { display: flex; align-items: center; gap: 12px; }
 .toast-btn { background: none; border: 0; color: var(--gain); font: inherit; font-weight: 700; padding: 0; cursor: pointer; text-decoration: underline; }
 .pad > .face { display: inline-flex; }

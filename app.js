@@ -6857,13 +6857,36 @@ function heartBtn(key, big) {
   const on = !!wished(key);
   return `<span class="heart${on ? ' on' : ''}${big ? ' big' : ''}" role="button" tabindex="0" data-act="heart" data-key="${esc(key)}" aria-pressed="${on}" aria-label="${on ? 'Retirer de mes envies' : 'Ajouter à mes envies'}">${icon('heart', big ? 22 : 16)}</span>`;
 }
-function toggleWish(key) {
+function toggleWish(key, surPlace) {
   const it = wished(key);
-  if (it) { wish.items = wish.items.filter(x => x !== it); markDeleted(it.id, 'wish'); saveWish(); toast('Retirée de tes envies'); render(); return; }
+  if (it) { wish.items = wish.items.filter(x => x !== it); markDeleted(it.id, 'wish'); saveWish(); toast('Retirée de tes envies'); if (!surPlace) render(); return; }
   const f = wish.folders.find(x => x.id === lastFolder) || wish.folders[0];
   wish.items.push({ id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), key, folder: f.id, max: null, lang: '', added: new Date().toISOString().slice(0, 10) });
-  saveWish(); render();
-  toastAction(F('Ajoutée à « {0} »', f.name), 'Ranger', () => openWishSheet(key));
+  saveWish(); if (!surPlace) render();
+  toastAction(F('Ajoutée à « {0} »', f.name), surPlace ? tr('Ranger / prix max') : 'Ranger', () => openWishSheet(key), surPlace ? 5000 : 0);
+}
+// Fiche carte (24/12/2026) : le bouton Envie change sur place, sans redessiner la page. Le cœur se remplit avec une ondulation,
+// le bouton garde son texte et sa taille ; dossier et prix max sont dans le petit message, puis dans l'onglet Infos.
+function rangeeEnvie(key) {
+  const w = wished(key); if (!w) return '';
+  const nom = (wish.folders.find(f => f.id === w.folder) || {}).name || '';
+  return `<span>${F('Dans « {0} »', esc(nom))}</span><a href="#" data-act="wishsheet" data-key="${esc(key)}">${w.max != null ? 'max ' + money(wishMax(w)) : tr('Ranger / prix max')}</a>`;
+}
+function toggleEnvieFiche(btn) {
+  const key = btn.dataset.key;
+  toggleWish(key, true);
+  const on = !!wished(key);
+  btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on);
+  btn.classList.remove('onde'); if (on) { void btn.offsetWidth; btn.classList.add('onde'); }
+  rangeeEnvieMaj();
+}
+// La ligne n'apparaît ou ne disparaît que si l'onglet Infos est fermé : s'il est ouvert, elle garde sa place et rien ne bouge.
+function rangeeEnvieMaj() {
+  const l = app.querySelector('.fc-rangee'); if (!l) return;
+  const on = !!wished(l.dataset.key);
+  if (on) l.innerHTML = rangeeEnvie(l.dataset.key);
+  l.style.visibility = on ? '' : 'hidden';
+  if (ficheTab !== 'infos') l.hidden = !on;
 }
 // Bouton Partager de la fiche : le lien de la fiche, ou « Je cherche cette carte » (état, langues, prix max, image pour les groupes)
 function shareChoice(key) {
@@ -8303,6 +8326,7 @@ function viewCard(key, params) {
     ${ill(c) ? `<div class="setrow"><span>${tr('Illustrateur')}</span><span class="row" style="gap:8px"><a href="${artistHref(ill(c))}"><b>${esc(ill(c))}</b></a>${followBtn(ill(c), true)}</span></div>` : ''}
     <div class="setrow" style="border-bottom:0"><span>${tr('Langues')}</span>${PKM ? ficheLangChips(c, nomLang) : langChips(c)}</div>
     ${imgLangs}
+    <div class="setrow fc-rangee" data-key="${esc(c.key)}"${w ? '' : ' hidden'}>${rangeeEnvie(c.key)}</div>
   </div></div>
   ${aSavoir(c)}
   ${knownErrors(c)}
@@ -8319,8 +8343,7 @@ function viewCard(key, params) {
   <div class="fiche"><div class="fiche-a pad"><div class="fiche-img">${cimg(c, { big: true, eager: true, lang: wantLang, force: imgForce })}</div>
   <div class="fc-meta small"><a href="#/recherche?set=${c.s}">${esc(setName(c.set, nomLang))}</a> · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${c.f & 2 ? ' · ' + tr('existe aussi en 1re édition') : ''}${(a => a.length ? `<br><span class="fc-noms">${a.map(n => `<span${latin(n) ? '' : ' lang="' + (c.set.reg === 'ja' && /[\u3040-\u30ff]/.test(n) ? 'ja' : 'und') + '"'}>${esc(n)}</span>`).join(' · ')}</span>` : '')(autresNoms(c, cardName(c)))}${c.ev ? '<br>' + esc(c.ev) : ''}</div></div>
   <div class="fiche-b"><div class="pad fc-top">${fichePrice(c, wantLang)}</div>
-  <div class="pad btns" style="margin-top:12px">${owned.length ? `<button class="btn fc-dans" data-act="edit" data-id="${owned[owned.length - 1].id}">${icon('check', 16)} ${tr('Ajoutée')} · ${tr('Modifier')}</button>` : `<button class="btn primary" data-act="addvite" data-key="${esc(c.key)}">${tr('Ajouter à ma collection')}</button>`}<button class="btn wishbtn${w ? ' on' : ''}" data-act="heart" data-key="${esc(c.key)}" aria-pressed="${!!w}">${icon('heart', 18)} ${w ? tr('Dans mes envies') : tr('Envie')}</button></div>
-  ${w ? `<div class="pad small" style="margin-top:6px">${F('Dans « {0} »', esc((wish.folders.find(f => f.id === w.folder) || {}).name || ''))}${w.max != null ? ' · max ' + money(wishMax(w)) : ''} · <a href="#" data-act="wishsheet" data-key="${esc(c.key)}">${tr('Ranger / prix max')}</a></div>` : ''}
+  <div class="pad btns" style="margin-top:12px">${owned.length ? `<button class="btn fc-dans" data-act="edit" data-id="${owned[owned.length - 1].id}">${icon('check', 16)} ${tr('Ajoutée')} · ${tr('Modifier')}</button>` : `<button class="btn primary" data-act="addvite" data-key="${esc(c.key)}">${tr('Ajouter à ma collection')}</button>`}<button class="btn fc-envie${w ? ' on' : ''}" data-act="envie" data-key="${esc(c.key)}" aria-pressed="${!!w}"><span class="fc-coeur">${icon('heart', 18)}</span>${tr('Envie')}</button></div>
   ${ownedHtml}
   <div class="fc-tabs${T.length > 4 ? ' fc-tabs-5' : ''}" role="tablist" aria-label="${esc(tr('Sections de la fiche'))}">${T.map(([k, l]) => `<button role="tab" id="ft-${k}" aria-controls="fp-${k}" aria-selected="${ficheTab === k}" data-act="ftab" data-v="${k}">${l}</button>`).join('')}</div>
   ${panel('prix', prixTab)}${panel('infos', infosTab)}${panel('vendre', vendreTab)}${panel('centrage', centrageTab)}${objetsTab ? panel('objets', objetsTab) : ''}
@@ -9139,6 +9162,7 @@ document.addEventListener('click', e => {
   else if (a === 'mydeckcopy') { e.preventDefault(); const d = myDecks.find(x => x.id === el.dataset.id); if (d) navigator.clipboard.writeText(deckText(d)).then(() => toast(F('Liste copiée')), () => toast(F('Copie impossible'))); }
   else if (a === 'mydeckdel') { e.preventDefault(); const d = myDecks.find(x => x.id === el.dataset.id); if (d) ask(F('Supprimer le deck « {0} » ?', d.name), F('Supprimer'), () => { myDecks = myDecks.filter(x => x !== d); markDeleted(d.id, 'deck'); saveDecks(); location.hash = '#/'; }); }
   else if (a === 'mydeckwish') { e.preventDefault(); myDeckWish(el.dataset.id); }
+  else if (a === 'envie') toggleEnvieFiche(el);
   else if (a === 'wishsheet') { e.preventDefault(); openWishSheet(el.dataset.key); }
   else if (a === 'wf') { wishFolder = el.dataset.v; render(); }
   else if (a === 'wfnew') { const n = prompt0('Nom du dossier', '', v => { const id = 'f' + Date.now().toString(36); wish.folders.push({ id, name: v }); wishFolder = id; saveWish(); render(); }); void n; }
@@ -9179,7 +9203,7 @@ document.addEventListener('click', e => {
   else if (a === 'vsort') { const y = window.scrollY; verSort = el.dataset.v; render(); window.scrollTo(0, y); }
   else if (a === 'idx') { if (el.dataset.v !== idxTab) IXFLIP = ixPodAvant(); idxTab = el.dataset.v; render(); }
   else if (a === 'ixinfo') ixInfo();
-  else if (a === 'ftab') { const avant = ficheTab; ficheTab = el.dataset.v; app.querySelectorAll('.fc-tabs [role="tab"]').forEach(b => b.setAttribute('aria-selected', b === el)); ficheTabGlisse(avant, ficheTab); }
+  else if (a === 'ftab') { const avant = ficheTab; rangeeEnvieMaj(); ficheTab = el.dataset.v; app.querySelectorAll('.fc-tabs [role="tab"]').forEach(b => b.setAttribute('aria-selected', b === el)); ficheTabGlisse(avant, ficheTab); }
   else if (a === 'fshare' && window.CallItCherche && !el.dataset.direct) shareChoice(el.dataset.key); // Partager la fiche ou « Je cherche cette carte » (cherche.js)
   else if (a === 'fshare') { const c = BYKEY.get(el.dataset.key), url = 'https://callitcards.com/' + location.hash; if (navigator.share) navigator.share({ title: c ? cardName(c) : 'CallIt!', url }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast(tr('Lien copié')), () => toast(F('Copie impossible'))); }
   else if (a === 'graded1') { gradEd1 = el.dataset.v === '1'; gradeesBloc(EBAY_ANN.get(EBAY_DERNIERE)); }
