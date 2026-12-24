@@ -623,8 +623,9 @@
   }
   const enAttente = (x, lang) => `<div class="oa-ls" aria-busy="true">${vide(3)}${ligne(chezCardmarket(x, lang))}</div>`;
   const prixLangue = (lu, l) => { const o = lu && enLangueDe(lu.offres, codeDe(l))[0]; return o ? F('dès {0}', eur(o.prix)) : !lu || lu.muet ? '' : aLire(lu, l) ? tr('Voir') : '—'; };
-  // La mienne d'abord, puis celles qui ont une annonce ; les autres à la fin
-  const ordre = (lu, langs) => [langs[0], ...langs.slice(1).sort((a, b) => (prixLangue(lu, a) === '—') - (prixLangue(lu, b) === '—'))];
+  // La mienne d'abord, puis celles qui ont un prix, celles à chercher, et à la fin celles qui n'ont rien
+  const rang = (lu, l) => (!lu || lu.muet || enLangueDe(lu.offres, codeDe(l)).length ? 0 : aLire(lu, l) ? 1 : 2);
+  const ordre = (lu, langs) => [langs[0], ...langs.slice(1).sort((a, b) => rang(lu, a) - rang(lu, b))];
   // Sous la photo : le prix de départ dans la langue choisie, la première des annonces d'en bas. Aucune ne dit sa langue : la moins chère
   // d'eBay ou de Cardmarket. Ce que le prix compte est toujours écrit dessous
   function depart(x, lu, lang) {
