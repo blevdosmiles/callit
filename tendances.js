@@ -16,19 +16,25 @@
       l = cle.up.filter(([c]) => !isHidden(c) && !vus.has(cardName(c)) && vus.add(cardName(c))).slice(0, N).map(([c, ch]) => ({ nom: cardName(c), ch, cartes: [c] }));
     }
     l = l.filter(x => x.cartes.length);
+    // Un autre jeu : la première carte est entourée des plus cotées du même nom, sinon d'un dos ; l'éventail garde sa forme dans tous les jeux
+    if (!PKM && l.length) {
+      const a = l[0], c0 = a.cartes[0], vues = new Set([c0.im || c0.key]);
+      const m = CARDS.filter(c => c !== c0 && c.n.en === c0.n.en && hasImg(c) && !isHidden(c)).sort((x, y) => price(y) - price(x)).filter(c => { const k = c.im || c.key; return !vues.has(k) && vues.add(k); });
+      a.cartes = [c0, m[0] || 0, m[1] || 0];
+    }
     memo = { cle, n: CARDS.length, l: l.length < N ? [] : l };
     return memo.l;
   }
   // Prêt à afficher ? Le classement des Pokémon se calcule par tranches de ms millisecondes
   const pret = ms => !!IMGS && (PKM ? !!PIDX || pokeEtape(ms) : !!movers());
-  const image = c => `<i class="mq-c">${c ? cimg(c, { eager: true }) : `<div class="cimg"><img src="${DOS}" alt=""></div>`}</i>`;
+  const image = (c, g) => `<i class="mq-c${g}">${c ? cimg(c, { eager: true }) : `<div class="cimg"><img src="${DOS}" alt=""></div>`}</i>`;
   const lien = x => x.nom ? `href="#/recherche?q=${encodeURIComponent(x.nom)}"` : 'aria-hidden="true"';
-  const texte = x => `<b class="mq-n" data-noi18n>${x.nom ? esc(x.nom).replace(/\.(?=[^.\s]{4})/g, '.<wbr>') : '&nbsp;'}</b><span class="mq-pc num">${x.nom ? '+' + Math.round(x.ch * 100) + ' %' : '&nbsp;'}</span>`;
+  const texte = x => `<span class="mq-b"><b class="mq-n" data-noi18n>${x.nom ? esc(x.nom).replace(/\.(?=[^.\s]{4})/g, '.<wbr>') : '&nbsp;'}</b><span class="mq-pc num">${x.nom ? '+' + Math.round(x.ch * 100) + ' %' : '&nbsp;'}</span></span>`;
   function bloc(l, attend) {
     const [a, ...r] = l;
     return `<section class="mq"${attend ? ' data-attend aria-busy="true"' : ''}><div class="mq-h"><h2>Ça monte en ce moment</h2><span>sur 30 j</span></div>
-      <a class="mq-un" ${lien(a)}><span class="mq-ev${a.cartes.length < 3 ? ' seul' : ''}">${a.cartes.slice(0, 3).map(image).join('')}</span><span class="mq-tx">${texte(a)}</span></a>
-      <div class="mq-l">${r.map(x => `<a ${lien(x)}>${image(x.cartes[0])}${texte(x)}</a>`).join('')}</div></section>`;
+      <a class="mq-un" ${lien(a)}><span class="mq-ev">${[0, 1, 2].map(i => a.cartes[i] || 0).map((c, i) => image(c, i ? ' mq-c2' : '')).join('')}</span><span class="mq-tx">${texte(a)}</span></a>
+      <div class="mq-l">${r.map(x => `<a ${lien(x)}>${image(x.cartes[0], ' mq-c3')}${texte(x)}</a>`).join('')}</div></section>`;
   }
   // En attendant le classement (une fois par jour, moins d'une seconde) : le même bloc, cartes face cachée, qui se retournent ensuite
   const attente = () => bloc([{ cartes: [0, 0, 0] }, ...Array(N - 1).fill({ cartes: [0] })], true);
@@ -54,7 +60,7 @@
     if (IMGS && (!PKM || PIDX || pokeDuCache())) return liste().length ? bloc(liste()) : '';
     calcule(); return attente();
   }
-  const images = () => pret(0) ? liste().flatMap(x => x.cartes) : [];
+  const images = () => pret(0) ? liste().flatMap(x => x.cartes).filter(Boolean) : [];
 
   /* Ce qui est cherché : un événement GoatCounter recherche/<jeu>/<nom>, sans compte ni cookie. Jamais le texte tapé : seulement le nom
      anglais du Pokémon ou de la carte trouvé, une fois par visite, quand la recherche est posée (2,5 s) ou qu'une carte est ouverte.

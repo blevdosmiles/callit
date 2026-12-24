@@ -1711,6 +1711,21 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 /* Recherche allégée (11/12/2026, avis design demandé par Jérémie) : filtres sur une ligne, langues gardées seulement,
    nom du set sur deux lignes au besoin, compteur en une ligne, « résultat masqué » en bas de liste */
 .srch-filt { gap: 6px; }
+/* Les filtres, puis « Cartes / Scellés » au bout de la ligne : toujours à la même place, dans tous les jeux */
+.srch-ligne { display: flex; align-items: center; gap: 8px; padding-top: 10px; height: calc(var(--h-s) + 10px); box-sizing: border-box; }
+.srch-ligne > .srch-filt { flex: 1 1 0; min-width: 0; }
+.srch-ligne > .face { padding: 3px; }
+.srch-ligne > .face a { font-size: var(--t-s); padding: 0 12px; min-height: calc(var(--h-s) - 6px); }
+.srch-ligne > .srch-filt:not(.scroll) { flex-wrap: nowrap; }
+.srch-ligne > .srch-filt:not(.scroll) .chip { min-width: 0; }
+.srch-ligne > .srch-filt:not(.scroll) .chip:last-child { display: block; line-height: var(--h-s); padding-top: 0; padding-bottom: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srch-filt .court { display: none; }
+@media (max-width: 520px) {
+  .srch-filt .court { display: inline; } .srch-filt .long { display: none; }
+  .srch-ligne { gap: 6px; } .srch-ligne > .face a, .srch-ligne > .srch-filt .chip { padding-left: 9px; padding-right: 9px; }
+  .srch-ligne > .srch-filt { gap: 5px; }
+}
+.srch-sc .search { padding-right: 14px; }
 .srch-filt .chip { padding: 0 12px; }
 .srch-cp .cp-lien { margin-top: 8px; }
 .results .line .mid .set2 { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; }
@@ -2089,3 +2104,6 @@ html.premiere #app > .loading .sub { display: none; }
 .ctr-sh-compte .linkbtn::after, .ctr-sh-origx .linkbtn::after, .mc-lien::after, .vc-remplace::after, .mesa-orig::after { content: ''; position: absolute; inset: -13px -6px; }
 .ctr-share .ch-fermer::after { content: ''; position: absolute; inset: -5px; }
 .ctr-sh-lg button { width: 40px; }
+/* Changement de jeu (onglets.js) : l'ancien nom et l'ancienne ligne d'onglets, le temps de s'effacer */
+.og-texte { position: absolute !important; pointer-events: none; }
+.og-face { position: fixed !important; margin: 0; pointer-events: none; }

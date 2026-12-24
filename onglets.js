@@ -13,7 +13,9 @@
   // On attendait qu'ils s'allument, et l'écran restait figé 0,6 s (24/12/2026)
   const chemin = a => (a.getAttribute('href') || '').split('?')[0];
   const memeSorte = (a, b, row) => a.tagName === b.tagName && a.dataset.act === b.dataset.act && (!row.matches('.chips') || chemin(a) === chemin(b));
-  const DOUX = 'cubic-bezier(.2,.8,.2,1)';
+  const DOUX = 'cubic-bezier(.2,.8,.2,1)', LENT = 'cubic-bezier(.45,.05,.25,1)';
+  // Une carte qui se tourne : elle part et arrive en douceur (24/12/2026, Jérémie : « trop brusque » à 260 ms)
+  const TOUR = [{ transform: 'perspective(900px) rotateY(0)', easing: 'cubic-bezier(.45,.05,.75,.7)' }, { transform: 'perspective(900px) rotateY(90deg)', offset: .5 }, { transform: 'perspective(900px) rotateY(-90deg)', offset: .5, easing: 'cubic-bezier(.25,.3,.35,1)' }, { transform: 'perspective(900px) rotateY(0)' }], TOUR_MS = 640, SUITE_MS = 45;
   let enCours = null;
   function glisse(row, de, vers, ancienL, i, k, depuis) {
     const r = row.getBoundingClientRect(), b = vers.getBoundingClientRect(), cs = getComputedStyle(vers);
@@ -46,7 +48,7 @@
   const repere = () => document.querySelector('#app .srch-form');
   // Les lignes arrivent : dy = la hauteur d'où vient le bloc quand quelque chose est apparu ou parti au-dessus
   const monte = (l, dy = 0) => l.forEach((el, n) => el.animate([{ transform: `translateY(${dy + 14}px)`, easing: DOUX }, { transform: 'translateY(-1.5px)', offset: .7 }, { transform: 'none' }], { duration: 340, delay: 24 * Math.min(n, 9), fill: 'backwards' }));
-  const suit = (l, dy) => { if (Math.abs(dy) > 1) l.forEach(el => el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 260, easing: DOUX })); };
+  const suit = (l, dy, ms = 260) => { if (Math.abs(dy) > 1) l.forEach(el => el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: ms, easing: ms > 300 ? LENT : DOUX })); };
   const suivants = el => { const l = []; while ((el = el.nextElementSibling)) if (!el.matches('.tabs, script, dialog')) l.push(el); return l; };
   const ecart = (avant, apres) => (Math.abs(avant - apres) < 200 ? avant - apres : 0);
   // Un onglet : la rangée rejoint sa place, et ce qui la suit (dans son bloc, puis dans l'écran) remonte ligne par ligne
@@ -67,20 +69,55 @@
     for (const c of vues()) {
       if (c.querySelector('.og-tourne')) continue;
       const dos = new Image(); dos.decoding = 'sync'; dos.alt = ''; dos.className = 'og-dos og-tourne'; dos.src = DOS; c.appendChild(dos);
-      const o = { duration: 260, delay: 12 * k, easing: 'linear', fill: 'backwards' };
+      const o = { duration: TOUR_MS, delay: SUITE_MS * Math.min(k, 10), easing: 'linear', fill: 'backwards' };
       dos.animate([{ opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: 1, offset: .5 }, { opacity: 1 }], o);
-      const a = c.animate([{ transform: 'perspective(700px) rotateY(0)', easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: 'perspective(700px) rotateY(90deg)', offset: .5 }, { transform: 'perspective(700px) rotateY(-90deg)', offset: .5, easing: 'cubic-bezier(.1,.4,.3,1)' }, { transform: 'perspective(700px) rotateY(0)' }], o);
-      c.animate([{ transform: 'perspective(700px) rotateY(0)', easing: 'ease-in-out' }, { transform: 'perspective(700px) rotateY(14deg)', offset: .25, easing: 'ease-in-out' }, { transform: 'perspective(700px) rotateY(0)', offset: .5 }, { transform: 'perspective(700px) rotateY(0)' }], { duration: 1500, delay: 900 + 60 * k++, iterations: Infinity });
+      const a = c.animate(TOUR, o);
+      c.animate([{ transform: 'perspective(700px) rotateY(0)', easing: 'ease-in-out' }, { transform: 'perspective(700px) rotateY(14deg)', offset: .25, easing: 'ease-in-out' }, { transform: 'perspective(700px) rotateY(0)', offset: .5 }, { transform: 'perspective(700px) rotateY(0)' }], { duration: 1500, delay: 1500 + 60 * k++, iterations: Infinity });
       fins.push(a.finished.catch(() => {}));
     }
     return Promise.all(fins);
   }
+  const TEXTES = '#app .ex-n, #app .mq-n, #app .mq-pc';
+  const charge = im => im.complete && im.naturalWidth ? Promise.resolve() : new Promise(ok => { im.addEventListener('load', ok, { once: true }); setTimeout(ok, 900); });
+  const RANGEES = ['#app .srch-ligne > .face', '#app > .sect ~ .chips'];
+  const liste = () => { const y = document.querySelector('#app > .seal-year'), p = y && y.previousElementSibling; return !y ? null : p && !p.matches('.chips, .sect') ? p : y; };
+  // Un nom laisse la place au suivant pendant que sa carte tourne : l'ancien s'efface en montant, le nouveau arrive derrière lui
+  function relaie(avant) {
+    const rang = new Map();
+    document.querySelectorAll(TEXTES).forEach(el => {
+      const i = rang.get(el.className) || 0; rang.set(el.className, i + 1);
+      const v = avant.textes.filter(x => x.s === el.className)[i]; if (v && v.h === el.innerHTML) return;
+      const delay = 160 + SUITE_MS * i, p = el.parentElement;
+      const im = el.closest('a') && el.closest('a').querySelector('.cimg img:not(.og-dos)'), avec = a => { if (!im || im.complete) return a; a.pause(); charge(im).then(() => a.play()); return a; }; // son image n'est pas arrivée : il attend avec sa carte
+      avec(el.animate([{ opacity: 0, transform: 'translateY(9px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: delay + 200, easing: DOUX, fill: 'backwards' }));
+      if (!v) return;
+      if (getComputedStyle(p).position === 'static') p.style.position = 'relative';
+      const g = v.el; g.classList.add('og-texte'); g.setAttribute('aria-hidden', 'true'); Object.assign(g.style, { left: v.x + 'px', top: v.y + 'px', width: v.l + 1 + 'px' }); p.appendChild(g);
+      const a = avec(g.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-9px)' }], { duration: 220, delay, easing: 'ease-in', fill: 'both' }));
+      a.onfinish = a.oncancel = () => g.remove();
+    });
+    // « Cartes / Scellés » et « International / Asie » n'existent que pour Pokémon : elles s'effacent ou arrivent à leur place, et la
+    // liste des collections glisse jusqu'à la sienne
+    const l = liste(); if (l && avant.liste != null) suit([l, ...suivants(l)], ecart(avant.liste, l.getBoundingClientRect().top), 520);
+    RANGEES.forEach((q, n) => {
+      const el = document.querySelector(q), v = avant.rangees[n];
+      if (el && !v) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: 160, easing: 'ease-out', fill: 'backwards' });
+      if (el || !v) return;
+      const g = v.el, hote = n ? document.getElementById('app') : document.querySelector('#app .srch-ligne'); if (!hote) return;
+      g.setAttribute('aria-hidden', 'true'); g.inert = true;
+      if (n) { g.classList.add('og-face'); Object.assign(g.style, { left: v.r.left + 'px', top: v.r.top + 'px', width: v.r.width + 'px' }); }
+      hote.appendChild(g);
+      const a = g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-in', fill: 'forwards' }); a.onfinish = a.oncancel = () => g.remove();
+    });
+  }
   function photo() {
     const m = new Map();
     for (const c of vues()) { const im = c.querySelector('.og-tourne') || c.querySelector('img'), g = genre(c); if (!m.has(g)) m.set(g, []); m.get(g).push(im && im.complete && im.naturalWidth ? im.currentSrc || im.src : ''); }
-    const f = repere(); return { m, y: f ? f.getBoundingClientRect().top : null };
+    const f = repere();
+    const textes = [...document.querySelectorAll(TEXTES)].slice(0, 20).map(el => ({ s: el.className, el: el.cloneNode(true), h: el.innerHTML, x: el.offsetLeft, y: el.offsetTop, l: el.offsetWidth }));
+    return { m, textes, liste: f && liste() ? liste().getBoundingClientRect().top : null,
+      rangees: RANGEES.map(q => { const e = f && document.querySelector(q); return e && { el: e.cloneNode(true), r: e.getBoundingClientRect() }; }), y: f ? f.getBoundingClientRect().top : null };
   }
-  const charge = im => im.complete && im.naturalWidth ? Promise.resolve() : new Promise(ok => { im.addEventListener('load', ok, { once: true }); setTimeout(ok, 900); });
   // Un écran redessiné en fond (courbes, cartes hors base arrivées) attend que les cartes aient fini de se retourner
   let vols = 0, file = [];
   const apres = fn => { if (vols) file.push(fn); else fn(); };
@@ -88,22 +125,23 @@
   // jeu : l'écran est le même avec un autre jeu ; le champ et les titres ne bougent pas, seuls les textes qui changent remontent
   function retourne(avant, jeu) {
     if (!avant || calme()) return;
-    // La ligne « Cartes / Scellés » n'existe que pour Pokémon : ce qui suit rejoint sa place d'un mouvement, au lieu de sauter
+    // Si une ligne est apparue ou partie au-dessus, ce qui suit rejoint sa place d'un mouvement, au lieu de sauter
     const f = jeu && repere();
-    if (f && avant.y != null) suit([f, ...suivants(f)], ecart(avant.y, f.getBoundingClientRect().top));
-    if (jeu) monte([...document.querySelectorAll('#app .ex-n, #app .mq-n, #app .mq-pc, #app .seal-coll .mid')].filter(el => el.getBoundingClientRect().top < innerHeight).slice(0, 20));
-    const rang = new Map(); let k = 0; setTimeout(() => { if (vols) { vols = 1; pose(); } }, 2200); // jamais bloqué par une image ou un écran parti
+    if (f && avant.y != null) suit([f, ...suivants(f)], ecart(avant.y, f.getBoundingClientRect().top), 520);
+    if (jeu) relaie(avant);
+    if (jeu) monte([...document.querySelectorAll('#app .seal-coll .mid')].filter(el => el.getBoundingClientRect().top < innerHeight).slice(0, 20));
+    const rang = new Map(); let k = 0; setTimeout(() => { if (vols) { vols = 1; pose(); } }, 2800); // jamais bloqué par une image ou un écran parti
     for (const c of vues()) {
       const g = genre(c), i = rang.get(g) || 0; rang.set(g, i + 1);
       const im = c.querySelector('img'), old = (avant.m.get(g) || [])[i] || (jeu ? DOS : ''); // plus de cartes qu'avant : elles sortent aussi du dos
       if (!im || !old || old === im.src) continue;
       const dos = new Image(); dos.decoding = 'sync'; dos.alt = ''; dos.className = 'og-dos'; dos.src = old; c.appendChild(dos);
-      const delai = 22 * k++; vols++;
+      const delai = SUITE_MS * Math.min(k++, 10); vols++;
       charge(im).then(() => {
         if (!c.isConnected) return pose();
-        const o = { duration: 420, delay: delai, easing: 'linear' };
+        const o = { duration: TOUR_MS, delay: delai, easing: 'linear' };
         dos.animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0, offset: .5 }, { opacity: 0 }], { ...o, fill: 'forwards' });
-        const a = c.animate([{ transform: 'perspective(700px) rotateY(0)', easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: 'perspective(700px) rotateY(90deg)', offset: .5 }, { transform: 'perspective(700px) rotateY(-90deg)', offset: .5, easing: 'cubic-bezier(.1,.4,.3,1)' }, { transform: 'perspective(700px) rotateY(0)' }], o);
+        const a = c.animate(TOUR, o);
         a.onfinish = a.oncancel = () => { dos.remove(); pose(); };
       });
     }

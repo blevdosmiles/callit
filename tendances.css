@@ -7,7 +7,7 @@
 .mq-h span { font-size: var(--t-s); color: #c9c8d2; white-space: nowrap; }
 .mq-un { display: flex; align-items: center; gap: 18px; padding: 14px 16px 16px; }
 .mq-c { display: block; aspect-ratio: 63 / 88; border-radius: 6px; }
-.mq-c .cimg, body[data-face="galerie"] .mq-c .cimg { height: 100%; aspect-ratio: auto; padding: 0; border-radius: 6px; background: none; }
+.mq-c .cimg, body[data-face="galerie"] .mq-c .cimg { height: 100%; aspect-ratio: auto; padding: 0; border-radius: 6px; background: url(img/dos-callit.webp) center / cover; } /* le dos, tant que l'image n'est pas arrivée */
 .mq-c .cimg > :not(img) { display: none !important; }
 .mq-c .cimg img { object-fit: cover; border-radius: 6px; }
 /* La première, en éventail : la plus cotée au milieu */
@@ -15,9 +15,8 @@
 .mq-ev .mq-c { position: absolute; top: 4px; left: 40px; width: 92px; z-index: 2; box-shadow: 0 12px 22px -8px rgba(0, 0, 0, .75); transform-origin: 50% 115%; }
 .mq-ev .mq-c + .mq-c { top: 10px; left: 43px; width: 86px; z-index: 1; transform: translateX(-32px) rotate(-12deg); }
 .mq-ev .mq-c + .mq-c + .mq-c { transform: translateX(32px) rotate(12deg); }
-.mq-ev.seul { width: 104px; }
-.mq-ev.seul .mq-c { left: 6px; width: 96px; }
-.mq-tx { min-width: 0; }
+.mq-tx { min-width: 0; flex: 1; }
+.mq-b { display: block; position: relative; }
 .mq-n { display: block; font-weight: 600; overflow-wrap: anywhere; }
 .mq-tx .mq-n { font-size: 19px; line-height: 1.25; }
 .mq-pc { display: block; font-weight: 700; color: #7df0b2; }
@@ -25,8 +24,10 @@
 .mq-l { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 14px 16px 16px; border-top: 1px solid rgba(255, 255, 255, .14); background: rgba(8, 8, 20, .38); }
 /* deux lignes au plus : les blocs gardent la même hauteur d'un jeu à l'autre */
 .mq-l .mq-n { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mq-l .mq-b { min-height: 3.9em; }
 .mq-l a { min-width: 0; font-size: 13px; line-height: 1.3; }
 .mq-l .mq-c { margin-bottom: 8px; }
+@media (max-width: 379px) { .mq-l { gap: 8px; } .mq-l a { font-size: 12px; } }
 @media (min-width: 760px) {
   .mq { display: grid; grid-template-columns: minmax(300px, 1fr) 1.25fr; }
   .mq-h { grid-column: 1 / -1; padding: 18px 22px 14px; }
