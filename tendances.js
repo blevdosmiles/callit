@@ -32,7 +32,7 @@
   const texte = x => `<span class="tdc-b"><b class="tdc-n" data-noi18n>${x.nom ? esc(x.nom).replace(/\.(?=[^.\s]{4})/g, '.<wbr>') : '&nbsp;'}</b><span class="tdc-pc num">${x.nom ? '+' + Math.round(x.ch * 100) + ' %' : '&nbsp;'}</span></span>`;
   function bloc(l, attend) {
     const [a, ...r] = l;
-    return `<section class="tdc"${attend ? ' data-attend aria-busy="true"' : ''}><div class="tdc-h"><h2>Ça monte en ce moment</h2><span>sur 30 j</span></div>
+    return `<section class="tdc"${attend ? ' data-attend aria-busy="true"' : ''}><div class="tdc-h"><h2>Ça monte en ce moment</h2><span>${F('sur {0} j', moversJours())}</span></div>
       <a class="tdc-un" ${lien(a)}><span class="tdc-ev">${[0, 1, 2].map(i => a.cartes[i] || 0).map((c, i) => image(c, i ? ' tdc-c2' : '')).join('')}</span><span class="tdc-tx">${texte(a)}</span></a>
       <div class="tdc-l">${r.map(x => `<a ${lien(x)}>${image(x.cartes[0], ' tdc-c3')}${texte(x)}</a>`).join('')}</div></section>`;
   }
@@ -92,4 +92,6 @@
   document.addEventListener('input', e => { if (e.target.id === 'q') touche = ''; }, true);
 
   window.CallItTendances = { html, pret, images, cherche };
+  // La Recherche a pu s'afficher avant l'arrivée de ce fichier, avec les exemples à la place du bloc
+  if (typeof DB !== 'undefined' && DB && document.querySelector('#app .ex-tile') && /^#\/recherche/.test(location.hash)) render(true);
 })();

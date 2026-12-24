@@ -17,6 +17,10 @@ Historique : historique/<jeu>/NN.json, NN = numéro Cardmarket modulo 100, au m�
 {"start": "AAAA-MM-JJ", "p": {"<id>": [centimes du jour 0, du jour 1, ...]}} ; null = pas de prix ce jour-là.
 historique/jeux.json : {"<jeu>": {"start", "last", "guide", "cartes"}}.
 
+Hausses et baisses : historique/<jeu>/mouv.json, tiré de nos relevés (voir mouvements()). C'est lui qui donne « Ça monte en ce
+moment », le Top 5 et « Ça bouge » dans l'appli. {"depuis", "du", "up": [[id, avant, après], ...], "down": [...]}.
+Pour le refaire sans nouveau relevé : python3 outils/releve_jeux.py --mouvements
+
 Un jeu dont le guide échoue à une vérification n'est pas enregistré, les autres le sont ; le script finit alors en
 erreur, pour que la tâche GitHub ouvre un ticket.
 
@@ -35,6 +39,7 @@ JEUX = {'mtg': (1, 20000), 'ygo': (3, 5000), 'fab': (16, 1000), 'dg': (17, 1000)
 MIN_COUVERTURE = 0.90     # part des cartes avec un prix hier qui doivent en avoir un aujourd'hui
 MAX_GRANDS_ECARTS = 0.05  # part maximale des cartes à 1 € et plus dont le prix a doublé ou été divisé par deux
 MEDIANE = (0.9, 1.1)      # la variation médiane d'un jour à l'autre reste autour de 1
+MOUV_RELEVES, MOUV_VALEURS, MOUV_PRIX, MOUV_N = 10, 5, 500, 60  # hausses : relevés, prix différents, centimes, longueur de liste
 ARTEFACT = 0.02           # « tendance » que Cardmarket affiche quand il n'en calcule pas : jamais prise comme prix
 
 
@@ -98,6 +103,31 @@ def archiver(dossier, jeu, guide, par_id, cree, jour):
     with open(os.path.join(dossier, nom), 'wb') as f:
         f.write(tampon.getvalue())
     print(f'  archive {nom} : {len(tampon.getvalue()) // 1024} Ko ({len(par_id)} produits, {len(champs)} mesures)')
+
+
+def mouvements(jeu, fichiers, jour):
+    """Plus fortes hausses et baisses des 30 derniers jours, d'après nos relevés.
+
+    Pas la moyenne « avg30 » du guide : pour une carte rarement vendue, elle peut valoir le tiers d'une tendance qui n'a pas bougé
+    (Wheel of Fortune Alpha « +212 % » le 24/12/2026, 4 733 € tous les jours depuis le 29/11). Début et fin : la médiane de cinq
+    relevés, pour qu'un prix isolé ne compte pas. Il faut MOUV_VALEURS prix différents : la carte se vend vraiment."""
+    fin = datetime.date.fromisoformat(jour)
+    debut = max(fin - datetime.timedelta(days=30), min(datetime.date.fromisoformat(h['start']) for h in fichiers.values()))
+    l = []
+    for h in fichiers.values():
+        d0 = datetime.date.fromisoformat(h['start'])
+        a, z = max(0, (debut - d0).days), (fin - d0).days + 1
+        for i, s in h['p'].items():
+            v = [x for x in s[a:z] if x]
+            if len(s) < z or not s[z - 1] or len(v) < MOUV_RELEVES or len(set(v)) < MOUV_VALEURS:
+                continue
+            avant, apres = int(statistics.median(v[:5])), int(statistics.median(v[-5:]))
+            if min(avant, apres) >= MOUV_PRIX and abs(apres / avant - 1) > 0.05:
+                l.append([int(i), avant, apres])
+    l.sort(key=lambda x: (-x[2] / x[1], x[0]))
+    up = [x for x in l if x[2] > x[1]][:MOUV_N]
+    down = [x for x in reversed(l) if x[2] < x[1]][:MOUV_N]
+    ecrire(f'historique/{jeu}/mouv.json', {'depuis': debut.isoformat(), 'du': jour, 'up': up, 'down': down})
 
 
 def releve_jeu(jeu, chemin_guide, info, maintenant, essai, forcer, archive_dir):
@@ -194,6 +224,7 @@ def releve_jeu(jeu, chemin_guide, info, maintenant, essai, forcer, archive_dir):
     if ids:
         for n, h in fichiers.items():
             ecrire(f'historique/{jeu}/{n:02d}.json', h)
+        mouvements(jeu, fichiers, jour)
     debut = min(h['start'] for h in fichiers.values())
     info[jeu] = {'start': debut, 'last': jour, 'guide': cree, 'cartes': len(auj)}
     return 'ok', bilan + (f'. ATTENTION : guide en retard de {retard} jours' if retard >= 2 else '')
@@ -201,13 +232,23 @@ def releve_jeu(jeu, chemin_guide, info, maintenant, essai, forcer, archive_dir):
 
 def main():
     ap = argparse.ArgumentParser(description='Relevé quotidien des prix des autres jeux')
-    ap.add_argument('dossier', help='dossier des guides price_guide_<n>.json')
+    ap.add_argument('dossier', nargs='?', help='dossier des guides price_guide_<n>.json')
     ap.add_argument('--essai', action='store_true')
     ap.add_argument('--forcer', action='store_true')
     ap.add_argument('--archive')
     ap.add_argument('--maintenant', help='date et heure à considérer comme « maintenant » (essais)')
     ap.add_argument('--jeux', help='codes des jeux, séparés par des virgules (par défaut : tous)')
+    ap.add_argument('--mouvements', action='store_true', help='refait seulement historique/<jeu>/mouv.json')
     a = ap.parse_args()
+    if a.mouvements:
+        os.chdir(RACINE)
+        for jeu, v in (lire('historique/jeux.json') or {}).items():
+            fichiers = {n: h for n in range(100) if (h := lire(f'historique/{jeu}/{n:02d}.json'))}
+            if fichiers:
+                mouvements(jeu, fichiers, v['last'])
+        return
+    if not a.dossier:
+        ap.error('dossier des guides manquant')
     dossier = os.path.abspath(a.dossier)
     archive_dir = os.path.abspath(a.archive) if a.archive else None
     os.chdir(RACINE)

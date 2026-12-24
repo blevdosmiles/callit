@@ -399,10 +399,11 @@ async function fetchGame(g) {
   const P = window.CALLIT_PRE, pre = P && P.game === g && P.cards ? P : null;
   const base = pre ? pre.cards.then(d => ({ d, fichier: pre.lu || GAMES[g].file })) : chargerBase(g);
   if (pre) pre.cards = null;
-  const [lu, rates, prix] = await Promise.all([
+  const [lu, rates, prix, mouv] = await Promise.all([
     base,
     ratesTried ? null : ((P && P.rates) || getJson('data/rates.json').catch(() => null)),
-    pkm ? (prixLu || (P && P.prix) || fetch('data/prix.json').then(r => r.ok ? r.json() : null).catch(() => null)) : null
+    pkm ? (prixLu || (P && P.prix) || fetch('data/prix.json').then(r => r.ok ? r.json() : null).catch(() => null)) : null,
+    pkm || g === 'sport' ? null : fetch('historique/' + g + '/mouv.json').then(r => r.ok ? r.json() : null).catch(() => null) // hausses et baisses, d'après nos relevés
   ]);
   if (rates && RATES.approx) RATES = rates;
   ratesTried = true;
@@ -410,7 +411,7 @@ async function fetchGame(g) {
   if (!db || !Array.isArray(db.cards) || !Array.isArray(db.sets)) throw new Error('cartes illisibles');
   // Applis des stores : les images des autres jeux (img/) sont sur le site, pas dans l'appli
   if (NATIF && typeof db.imageBase === 'string' && !/^https?:/.test(db.imageBase)) db.imageBase = 'https://callitcards.com/' + db.imageBase;
-  const b = { g, db, fichier: lu.fichier, cards: null, bykey: new Map(), prix: null, dup: new Set(), extraN: 0, extra: false, hayAt: 0, cache: null, imagesP: null };
+  const b = { g, db, fichier: lu.fichier, cards: null, bykey: new Map(), prix: null, dup: new Set(), extraN: 0, extra: false, hayAt: 0, cache: null, imagesP: null, mouv: mouv || null };
   const pj = pkm ? readPrices(prix) : null;
   if (pkm && prix) prixLu = prix;
   if (pj && pj.guide.slice(0, 19) >= String(db.generated || '').slice(0, 19)) { // jamais un relevé plus vieux que la base
@@ -4743,6 +4744,9 @@ function recordHistory() {
   if (rule !== rule0) save(RK, rule);
   h[day] = Math.round(v * 100) / 100; save(HK, h);
 }
+const mouvJeu = () => (GAME_MEM.get(GAME) || {}).mouv || null;
+// Durée mesurée par movers(), en jours : 30, moins tant que nos relevés d'un jeu sont plus récents
+const moversJours = () => { const m = !PKM && mouvJeu(); return m ? Math.round((new Date(m.du) - new Date(m.depuis)) / 864e5) : 30; };
 let moversCache = null, moversAll = { up: false, down: false, top: false };
 function movers() {
   if (moversCache) return moversCache;
@@ -4752,10 +4756,12 @@ function movers() {
     // Mouvement fiable : cote à 5 € et plus, confiance bonne ou moyenne, et le dernier jour de ventes va dans le même sens que la semaine
     list = en.map(c => [c, quote(c)]).filter(([, q]) => q.v >= 5 && q.conf > 0 && q.src === 'moy' && q.dc != null && q.m[2] > 0 && (q.dc > 0 ? q.m[2] >= q.m[4] * 1.05 : q.m[2] <= q.m[4] * 0.95)).map(([c, q]) => [c, q.dc]); // la cote elle-même, pas les ventes 7 j
   } else {
-    // Autres jeux : tendance proche de la moyenne 7 j, pas d'offre isolée
-    list = en.filter(c => c.p[1] >= 5 && c.p[2] >= 5 && c.p[0] >= 1 && pf(c, 'avg7') > 0 && Math.abs(c.p[1] / pf(c, 'avg7') - 1) < 0.35).map(c => [c, (c.p[1] - c.p[2]) / c.p[2]]);
+    // Autres jeux : nos relevés de chaque matin (outils/releve_jeux.py, mouvements). La moyenne 30 j du guide donnait « +212 % » à une carte
+    // rare dont le prix n'avait pas bougé (24/12/2026).
+    const m = mouvJeu(), parCm = new Map(m ? [...m.up, ...m.down].map(([cm, a, b]) => [cm, (b - a) / a]) : []);
+    list = en.filter(c => parCm.has(c.cm)).map(c => [c, parCm.get(c.cm)]);
   }
-  const evol = c => { if (PKM) { const q = quote(c); return q.conf > 0 ? q.dc : null; } return c.p[2] ? (c.p[1] - c.p[2]) / c.p[2] : 0; };
+  const evol = c => { if (PKM) { const q = quote(c); return q.conf > 0 ? q.dc : null; } const x = list.find(l => l[0] === c); return x ? x[1] : null; };
   // Les 20 plus chères en un seul passage (24/12/2026) : trier les 100 000 cartes Magic figeait un téléphone lent une demi-seconde
   const top = [];
   for (const c of en) { const v = price(c); if (top.length === 20 && !(v > top[19][1])) continue; let i = top.length; while (i && top[i - 1][1] < v) i--; top.splice(i, 0, [c, v]); if (top.length > 20) top.pop(); }
@@ -4763,7 +4769,7 @@ function movers() {
   return moversCache;
 }
 function moverRow([c, d]) {
-  return `<a class="line" href="#/carte/${encodeURIComponent(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}</span></span><span class="px"><b class="num">${eurC(price(c))}</b>${d == null ? '' : `<span class="${d >= 0 ? 'gain' : 'loss'}" style="font-weight:700">${d >= 0 ? '+' : ''}${Math.round(d * 100)} % en 30 j</span>`}</span></a>`;
+  return `<a class="line" href="#/carte/${encodeURIComponent(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}</span></span><span class="px"><b class="num">${eurC(price(c))}</b>${d == null ? '' : `<span class="${d >= 0 ? 'gain' : 'loss'}" style="font-weight:700">${d >= 0 ? '+' : ''}${Math.round(d * 100)} % ${F('en {0} j', moversJours())}</span>`}</span></a>`;
 }
 function moverList(k, title, sub) {
   const m = movers()[k], all = moversAll[k];
