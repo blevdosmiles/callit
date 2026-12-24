@@ -128,7 +128,6 @@
 .lv-alt { color: var(--muted); margin-top: 6px; }
 .lv-alt .linkbtn { font-size: inherit; }
 .lv-ia { align-items: center; }
-.lv-ialab { font-weight: 700; color: var(--muted); margin-right: 2px; }
 .lv-btns .linkbtn { align-self: center; }
 .lv-pipcall { display: flex; align-items: center; gap: 14px; padding: 12px 14px; margin-bottom: 10px; border-radius: var(--radius); background: color-mix(in srgb, var(--gain) 12%, transparent); }
 .lv-pipart { flex: none; width: 84px; height: 56px; }
