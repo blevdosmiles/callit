@@ -156,9 +156,10 @@
 /* 11/12/2026 (Jérémie) : chiffres des ratios en blanc sur la couleur ; Black Label possible = case noire, ✓ et texte blanc */
 .vc-haut .vc-r { color: #fff; background: hsl(var(--h) 55% 36%); }
 :root[data-theme="dark"] .vc-haut .vc-r { color: #fff; background: hsl(var(--h) 50% 30%); }
-.vc-haut .vc-r.parfait { background: #000; color: #fff; }
+/* 24/12/2026 : en thème sombre, un 50/50 parfait sortait en rouge (la règle du dessus passait devant) : noir écrit en blanc aussi */
+.vc-haut .vc-r.parfait, :root[data-theme="dark"] .vc-haut .vc-r.parfait { background: #000; color: #fff; }
 .vc-notes .bl.ok { background: #000; color: #fff; }
-:root[data-theme="dark"] .vc-notes .bl.ok { box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
+:root[data-theme="dark"] .vc-notes .bl.ok, :root[data-theme="dark"] .vc-haut .vc-r.parfait { box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
 .vc-sl { font-style: normal; }
 .vc-haut .vc-r b { font-weight: 600; letter-spacing: -.02em; }
 .vc-haut .vc-r .vc-sl { font-weight: 300; opacity: .55; margin: 0 3px; }
@@ -173,7 +174,9 @@
   .vc-deux .vc-live { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
   .vc-deux > .stack:last-child > * { grid-column: 2; }
 }
-@media (max-width: 380px) { .vc-haut .vc-notes span { padding: 0 5px; font-size: 12px; gap: 3px; } .vc-haut .vc-notes { gap: 2px; } }
+/* jusqu'à 411 px depuis le 24/12/2026 : à 390 px (la plupart des iPhone), « Black Label » dépassait du cadre */
+@media (max-width: 411px) { .vc-haut .vc-notes span { padding: 0 5px; font-size: 12px; gap: 3px; } .vc-haut .vc-notes { gap: 2px; } }
+@media (max-width: 350px) { .vc-haut .vc-notes, .vc-haut .vc-m { flex-wrap: wrap; } }
 
 /* Résultat sur ordinateur (17/12/2026) : la carte de gauche court sur toute la hauteur, la colonne de droite reste serrée en haut */
 @media (min-width: 900px) { .vc-deux > .vd { grid-column: 1; grid-row: 1 / span 9; } }
