@@ -9,6 +9,7 @@
 .ix-sombre .sub, .ix-sombre .small, .ix-sombre .ix-x, .ix-sombre .ix-v, .ix-sombre .ix-topn { color: rgba(244,241,250,.72); }
 .ix-nom { font-family: var(--serif); font-size: 22px; font-weight: 600; margin: 0; color: #fff; line-height: 1.1; }
 .ix-val { font-weight: 700; font-size: var(--t-prix); letter-spacing: -.03em; color: #fff; text-shadow: 0 2px 18px rgba(0,0,0,.45); }
+@media (max-width: 480px) { .ix-val.ix-long { font-size: var(--t-xl); } } /* 15 535 588 Ft : la fin passait sous les cartes (24/12/2026) */
 .ix-sombre .lc-grid { stroke: rgba(255,255,255,.18); }
 .ix-sombre .hp .chip { background: rgba(255,255,255,.08); color: rgba(255,255,255,.85); border-color: transparent; }
 .ix-sombre .hp .chip.on { background: #fff; color: #111; }

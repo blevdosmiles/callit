@@ -533,7 +533,6 @@
 ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}">${NOTES.map(v => choix(p.id, 'n', v, v)).join('')}</div>` : ''}${b0.oui != null ? envoi(p.id, b0.oui === 1 ? tr('Oui') + (b0.n != null ? ', ' + b0.n : '') : tr('Non')) : ''}`;
   }
   // « Combien ça vaut ? » : la cote CallIt! à côté, puis chacun donne son prix (gardé en euros, montré dans la devise de chacun)
-  const symDevise = () => { const cur = typeof userCur === 'function' ? userCur() : 'EUR'; try { return (new Intl.NumberFormat(LOCALE, { style: 'currency', currency: cur, currencyDisplay: 'narrowSymbol' }).formatToParts(1).find(x => x.type === 'currency') || {}).value || cur; } catch (e) { return cur; } };
   const prixTxt = v => typeof eur === 'function' ? eur(+v) : Math.round(+v) + ' €';
   function blocPrix(p) {
     const c = p.carte && p.carte.cle && (!p.jeu || p.jeu === GAME) ? BYKEY.get(p.carte.cle) : null, cote = c && typeof price === 'function' ? price(c) : null;
@@ -550,7 +549,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const tete = `<div class="so-q"><b>${tr('Ton prix ?')}</b>${cotePill}</div>`;
     const res = n ? `<div class="so-ligne"><span class="grow">${F(n > 1 ? 'Les membres · {0} prix' : 'Les membres · {0} prix', n)}</span><b>${esc(n > 1 && Math.round(p.prix_bas) !== Math.round(p.prix_haut) ? prixTxt(p.prix_bas) + '–' + prixTxt(p.prix_haut) : prixTxt(p.prix_bas))}</b></div>` : '';
     if (moi || p.mon_prix != null) return tete + (res || `<div class="so-ligne"><span class="grow">${tr('Pas encore de prix')}</span></div>`) + (p.mon_prix != null ? `<div class="so-ligne small"><span class="grow">${F('Tu as dit {0}.', esc(prixTxt(p.mon_prix)))}</span></div>` : '');
-    return tete + `<form class="so-prix" data-so-prix="${p.id}"><label class="so-prix-c"><input name="v" inputmode="decimal" autocomplete="off" placeholder="${tr('Ton estimation')}" aria-label="${tr('Ton prix')}"><span class="so-prix-d" aria-hidden="true">${esc(symDevise())}</span></label><button class="so-prix-go" aria-label="${tr('Envoyer mon prix')}">${ICO_ENV}</button></form>`;
+    return tete + `<form class="so-prix" data-so-prix="${p.id}"><label class="so-prix-c"><input name="v" inputmode="decimal" autocomplete="off" placeholder="${tr('Ton estimation')}" aria-label="${tr('Ton prix')}"><span class="so-prix-d" aria-hidden="true">${esc(curSym())}</span></label><button class="so-prix-go" aria-label="${tr('Envoyer mon prix')}">${ICO_ENV}</button></form>`;
   }
   // « Quel état ? » : chacun touche une note ; la moyenne s'affiche après son vote
   function blocEtat(p) {
@@ -1522,7 +1521,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     <div><b>${esc(titre)}</b>${info.note ? ` <span class="small"><b class="so-n">${esc(noteTxt(info.note))}</b> ${tr(info.ctr ? 'centrage seul, état pas analysé' : 'note maximale espérée')}</span>` : ''}</div>
     ${info.ctr && typeof ctrIaRun === 'function' ? `<div class="row so-offert"><span class="small grow">${tr('Coins, bords et surface pas encore analysés : l’analyse est offerte pour le Social.')}</span><button type="button" class="btn" data-offert>${tr('Analyser l’état')}</button></div>` : ''}
     <div class="so-types" role="radiogroup" aria-label="${tr('Ta question')}">${qPossibles.map(([k, l, s]) => `<button type="button" class="so-type${k === 'montrer' ? ' full' : ''}" role="radio" data-q="${k}" aria-checked="${k === question}"><b>${tr(l)}</b><span>${tr(s)}</span></button>`).join('')}</div>
-    <label class="so-propose" hidden><span class="small grow">${tr('Prix qu’on te propose (facultatif)')}</span><input class="fld" name="pro" inputmode="decimal" autocomplete="off" placeholder="${esc(symDevise())}"></label>
+    <label class="so-propose" hidden><span class="small grow">${tr('Prix qu’on te propose (facultatif)')}</span><input class="fld" name="pro" inputmode="decimal" autocomplete="off" placeholder="${esc(curSym())}"></label>
     <div class="so-places"></div>
     ${info.kind === 'carte' ? `<input class="fld" name="nom" maxlength="80" placeholder="${tr('Nom de la carte (facultatif)')}" autocomplete="off" value="${esc(info.nom || '')}">` : ''}
     <textarea class="fld" name="t" rows="2" maxlength="500" placeholder="${tr('Un mot ? (facultatif)')}"></textarea>

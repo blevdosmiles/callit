@@ -37,6 +37,8 @@ const Z0 = { hg: 0, hd: 0, bg: 0, bd: 0 }, B0 = { gauche_haut: 0, gauche_bas: 0,
 const C = o => Object.assign({ visible: true, coins_blanc_mm: { ...Z0 }, coins_arrondis: [], bords_points: { ...B0 }, bords_continu_mm: { ...B0 }, plis: [{ mm: 0, x: 0, y: 0, ou: '' }], poils: [{ x: 0, y: 0 }], rayures: [{ x: 0, y: 0 }], taches: [{ mm: 0, x: 0, y: 0 }], frottements_pct: 0 }, o);
 const bp = a => Object.fromEntries(Object.keys(B0).map((k, i) => [k, a[i]]));
 // VRAIS comptes (15/12/2026, Précis, 7 faces lues 3 fois ; une ligne par réponse différente) : [photo, face, comptes, note maximale attendue]
+// 103 cartes Beckett vendues chez Goldin : note finale, centrage, coins, bords, surface (24/12/2026)
+const BGS = fs.readFileSync(path.join(RACINE, 'outils/essai_bgs_cartes.csv'), 'utf8').trim().split('\n').slice(1).map(l => l.split(',').map(Number));
 const COMPTES = [
   ['Gengar recto (pli de 12 mm, les 3 lectures)', 'recto', C({ plis: [{ mm: 12, x: 72, y: 76, ou: 'fine ligne courbe près de Call of the Night' }], taches: [{ mm: 3, x: 63, y: 50 }] }), 4],
   ['Gengar verso', 'verso', C({ coins_blanc_mm: { ...Z0, hg: 0.3, hd: 0.3 }, bords_points: bp([1, 0, 15, 4, 6, 0]), bords_continu_mm: bp([0, 0, 0, 0, 3, 0]), taches: [{ mm: 1, x: 12, y: 68 }], frottements_pct: 3 }), 6],
@@ -59,7 +61,7 @@ await page.route('https://api.anthropic.com/**', async r => {
 });
 await page.goto(`http://localhost:${port}/index.html`);
 await page.waitForFunction(() => window.CallItIA && CallItIA.zones && typeof CallItIA.zones.versJ === 'function', null, { timeout: 30000 });
-const res = await page.evaluate(({ VRAIES, N, B, COMPTES }) => {
+const res = await page.evaluate(({ VRAIES, N, B, COMPTES, BGS }) => {
   const Z = o => Object.assign({ visible: true, coins: { ...N }, bords: { ...B }, plis: 'aucun', rayures: 'aucune', usure: 'non', taches: 'aucune', poil: false, ou: '', x: 0, y: 0 }, o);
   const BOX = [10, 20, 60, 70], lire = (z, side) => CallItIA.zones.versJ(z, side || 'recto', BOX), cap = (z, side) => { const j = lire(z, side); return CallItIA.plafond(j, side || 'recto').cap; };
   const lignes = [], cas = [];
@@ -83,6 +85,20 @@ const res = await page.evaluate(({ VRAIES, N, B, COMPTES }) => {
     cas.push(['cercles : liste de cases, [3] = milieu de la case 3, [3,4] = entre les deux, [1,2,3,4,5] ou [1,4] = pas de cercle, [] = pas de cercle (' + [ou([3]), ou([3, 4]), ou([1, 2, 3, 4, 5]), ou([1, 4]), ou([])].join(' ; ') + ')', ou([3]) === 25 && ou([3, 4]) === 30 && ou([1, 2, 3, 4, 5]) === 'large' && ou([1, 4]) === 'large' && ou([]) === 'large']); }
   // 20/12/2026 (Feunard V : coin arraché écrit « légèrement arrondi ») : un coin cité comme abîmé plafonne à 2, un coin arrondi avec 3 mm de carton à nu à 3
   cas.push(['comptes : coin abîmé = 2, coin arrondi avec 3 mm de carton à nu = 3, 4 mm sans arrondi = 4', ((a, b, c) => a === 2 && b === 3 && c === 4)(...[{ coins_blanc_mm: { hg: 0, hd: 0, bg: 0, bd: 5 }, coins_abimes: ['bd'] }, { coins_blanc_mm: { hg: 0, hd: 3, bg: 0, bd: 0 }, coins_arrondis: ['hd'] }, { coins_blanc_mm: { hg: 0, hd: 4, bg: 0, bd: 0 } }].map(o => CallItIA.plafond(CallItIA.zones.versJ(CallItIA.zones.comptes(Object.assign({}, COMPTES[2][2], o)), 'recto', BOX), 'recto').cap))]);
+  // 24/12/2026 : rayures d'une annonce eBay, vraies réponses par morceaux (a : aucune, i : isolées, p : partout, + : pli)
+  { const LS = [0, 5, 95, 100, 0, 4, 96, 100], S = (t, o, side = 'recto', sans) => CallItIA.zones.surface(CallItIA.zones.versJ(CallItIA.zones.comptes(Object.assign({}, COMPTES[2][2], { rayures: [], taches: [], poils: [], plis: [] }, o)), side, BOX), t.split(' ').map((x, i) => ({ n: i + 1, rayures: { a: 'aucune', i: 'isolees', p: 'partout' }[x[0]], pli: x[1] === '+', traits: x[0] === 'a' || sans ? [] : [{ x: 0.5, y: 0.5, l: 0.2 }, { x: 0.8, y: 0.5, l: 0.1 }] })), LS), np = j => CallItIA.plafond(j, 'recto').cap;
+    const t = S('i i p p a i'), d = S('i i i i a i'), m = S('a a a a a a'), u = S('a a a a i a'), de = S('a i a i a a'), n = S('i+ i+ a a a a', { plis: [{ mm: 40, x: 50, y: 30 }] });
+    cas.push(['surface par morceaux : Tortank recto 4 « partout », dos 6, Munch 10 sans repère, 2 morceaux 7', np(t) === 4 && t.raye_partout && t.notes.surface === 2 && t.etat === 'PL' && t.zones.length === 1 && t.zones[0].cas && t.zones[0].type === 'ray' && np(d) === 6 && d.zones.length === 3 && !d.raye_partout && np(m) === 10 && !m.zones.length && np(de) === 7]);
+    const sf = j => CallItAnnonceEtat.sousFace(j, 'recto').surface, fi = (centrage, coins, bords, surface) => CallItAnnonceEtat.finale({ centrage, coins, bords, surface });
+    cas.push(['sous-notes : surface 4,5 pour des rayures partout, 7 pour 2 morceaux, 10 sans rayure (' + [sf(t), sf(de), sf(m)] + ')', sf(t) === 4.5 && sf(de) === 7 && sf(m) === 10]);
+    const rates = BGS.filter(([n, ...x]) => fi(...x) !== n);
+    cas.push([`note au mieux : même note que Beckett sur ${BGS.length - rates.length} cartes sur ${BGS.length}`, BGS.length === 103 && !rates.length, JSON.stringify(rates)]);
+    cas.push(['note au mieux : un critère non vu ne compte pas (' + [fi(9.5, null, 8, 4.5), fi(9.5, null, 10, 10), fi(null, null, 8, 8), fi(4, 10, 10, 10)] + ')', fi(9.5, null, 8, 4.5) === 5.5 && fi(9.5, null, 10, 10) === 10 && fi(null, null, 8, 8) === 8 && fi(4, 10, 10, 10) === 5]);
+    cas.push(['centrage Beckett : 50/50 10, 55/45 9,5, 60/40 8, 65/35 7, dos 95/5 6, dos seul', bgsCentrage(51, 55) === 10 && bgsCentrage(55, 60) === 9.5 && bgsCentrage(55, 70) === 9 && bgsCentrage(60, 80) === 8 && bgsCentrage(65, null) === 7 && bgsCentrage(50, 95) === 6 && bgsCentrage(null, 80) === 8 && bgsCentrage(97, 50) === 1]);
+    cas.push(['surface par morceaux : un seul morceau = à vérifier sans baisser ; sur un pli, le trait n\'est pas recompté', np(u) === 10 && u.zones.length === 1 && u.zones[0].type === 'doute' && !n.zones.some(z => z.type === 'ray') && np(n) === np(S('a a a a a a', { plis: [{ mm: 40, x: 50, y: 30 }] }))]);
+    // Le cercle doit tomber sur le trait : morceau 2 (haut droit), milieu à 50 % ; morceau 3 pour « partout »
+    const cx = 100 * (0.46 + 0.27), cy = 18.5, r2 = S('a i a i a a').zones[0], v = S('i i p p a i', {}, 'recto', true), w = S('a a a a i a', {}, 'recto', true);
+    cas.push(['surface par morceaux : le cercle tombe sur la rayure, une seule vignette si partout, aucune si l\'endroit n\'est pas donné', Math.abs(r2.x - cx) < 0.01 && Math.abs(r2.y - cy) < 0.01 && Math.abs(t.zones[0].y - 50) < 0.01 && S('i i p p a i', { rayures: [{ x: 20, y: 20 }] }).zones.length === 1 && !v.zones.length && v.raye_partout && np(v) === 4 && !w.zones.length && w.raye_doute && np(w) === 10]); }
   // 20/12/2026 : niveaux que rien n'atteignait : éraflures (4 rayures ou plus = 4) et éclats des bords (1 morceau = 5, 2 = 4, 4 = 3)
   cas.push(['comptes : 4 rayures = éraflures (4) ; éclats sur 1, 2, 4 morceaux = 5, 4, 3 ; texte « éclats »', ((r, e1, e2, e4, txt) => r === 4 && e1 === 5 && e2 === 4 && e4 === 3 && /clats|chips/i.test(txt))(
     ...[{ rayures: [{ x: 20, y: 20 }, { x: 40, y: 30 }, { x: 60, y: 50 }, { x: 70, y: 70 }] }, { bords_eclats: ['haut'] }, { bords_eclats: ['haut', 'droit_bas'] }, { bords_eclats: ['haut', 'droit_bas', 'droit_haut', 'bas'] }].map(o => CallItIA.plafond(CallItIA.zones.versJ(CallItIA.zones.comptes(Object.assign({}, COMPTES[2][2], o)), 'recto', BOX), 'recto').cap),
@@ -123,7 +139,7 @@ const res = await page.evaluate(({ VRAIES, N, B, COMPTES }) => {
     ['réponse sans zones : refusée', lire({ visible: true, psa: [9, 10] }) === null],
   );
   return { lignes, cas, exemple: j1 };
-}, { VRAIES: [], N, B, COMPTES });
+}, { VRAIES: [], N, B, COMPTES, BGS });
 // 3e partie : CallItIA.bords avec la fausse IA
 const bout = await page.evaluate(async () => {
   const c = document.createElement('canvas'); c.width = 630; c.height = 880; const g = c.getContext('2d'); g.fillStyle = '#e8c93a'; g.fillRect(0, 0, 630, 880); g.fillStyle = '#7a5aa8'; g.fillRect(40, 40, 550, 800);

@@ -745,7 +745,7 @@ def marque(html):
     return html[:i] + re.sub(r'>([^<]*)<', lambda m: '>' + m.group(1).replace('CallIt!', '<span class="mq">Call<span class="it">It!</span></span>') + '<', html[i:])
 
 
-def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='website', light=False):
+def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='website', light=False, noindex=False):
     """light=True : pages des cartes (100 000 pages), en-tête réduit pour rester sous la limite de 1 Go de GitHub Pages."""
     t = T[l]
     lds = ([crumbs_ld(crumbs)] if crumbs and not light else []) + (ld or [])
@@ -776,7 +776,7 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
-{head_links(alts, l)}
+{'<meta name="robots" content="noindex, follow">' + chr(10) if noindex else ''}{head_links(alts, l)}
 {og}
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/pages.css?v={ver("pages.css")}">
@@ -1578,6 +1578,7 @@ def bloc_set(si, l, n, valeur):
 
 
 
+NB_NOINDEX = {l: 0 for l in LANGS}
 for si, ks in by_set.items():
     s = SETS[si]
     n_cotees = sum(1 for k in ks if k.cote)
@@ -1688,8 +1689,14 @@ for si, ks in by_set.items():
             ld = [{'@context': 'https://schema.org', '@type': 'Product', 'name': f'{name} {k.numlabel} {sn}', **({'image': big} if big else {}), 'description': desc,
                    'brand': {'@type': 'Brand', 'name': 'Pokémon'}, 'url': SITE + card_path(k, l),
                    'offers': {'@type': 'AggregateOffer', 'priceCurrency': 'EUR', 'lowPrice': f'{k.cote / 100:.2f}'}}] if cote_ok else None
-            write(card_path(k, l), page(l, alts, title, desc, body, None, image=big, light=True, ld=ld), l,
-                  sm=cote_ok and k.cote >= 100)
+            # 24/12/2026 (accord de Jérémie) : les fiches sans prix ou à moins de 1 € sortent de Google (noindex), elles restent sur le site et liées.
+            # Les impressions sont tombées de 95 % début décembre : 100 000 pages très proches font juger le site « peu utile ».
+            dans_google = cote_ok and k.cote >= 100   # même règle que le sitemap : fiches cotées à 1 € ou plus
+            NB_NOINDEX[l] += not dans_google
+            write(card_path(k, l), page(l, alts, title, desc, body, None, image=big, light=True, ld=ld, noindex=not dans_google), l,
+                  sm=dans_google)
+
+print("fiches noindex (sans prix ou < 1 €) :", NB_NOINDEX, sum(NB_NOINDEX.values()))
 
 # ---------- Index et accueil ----------
 for l in LANGS:

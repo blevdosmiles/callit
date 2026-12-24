@@ -46,8 +46,7 @@
     <div class="pad"><div class="between"><b style="font-size:var(--t-m)">${esc(setName(st))}</b><span class="sub">${esc(F('{0} sur {1}', m.have, n))}</span></div>
       <div class="bar" style="margin-top:8px"><span style="width:${pc(m.have)}%"></span></div></div>`;
     if (!m.missing.length) return head + `<div class="pad" style="margin-top:14px"><div class="panel"><b class="gain">${esc(F('Set complet !'))}</b></div></div>${tabs('collection')}`;
-    const cur = userCur(), sym = money(0, cur, 0).replace(/[\d\s  .,]/g, '');
-    const quick = [20, 50, 100].filter(v => v < P.total);
+    const quick = [20, 50, 100].map(v => v * echDevise()).filter(v => v < P.total);
     const res = budget > 0
       ? (P.fit
         ? `<div class="mq-res"><span>${esc(F(P.fit > 1 ? '{0} cartes rentrent dedans' : '{0} carte rentre dedans', P.fit))} <span class="sub">(${moneyR(P.spent)})</span><br><span class="small">${esc(F('Le set passerait à {0} sur {1}.', m.have + P.fit, n))}</span></span><button class="btn small" data-mq="wish" data-si="${si}">${icon('heart', 16)} ${esc(F('Dans mes envies'))}</button></div>`
@@ -61,7 +60,7 @@
       <div class="between"><span>${esc(F(m.missing.length > 1 ? 'Il te manque {0} cartes' : 'Il te manque {0} carte', m.missing.length))}</span><b class="num" style="font-size:var(--t-l)">${P.priced.length ? moneyR(P.total) : '—'}</b></div>
       <div class="small">${esc(F('À la cote CallIt! du jour, sans les frais d’envoi.'))}${P.noPrice.length ? ' ' + esc(F(P.noPrice.length > 1 ? '{0} cartes sans cote ne sont pas comptées.' : 'Une carte sans cote n’est pas comptée.', P.noPrice.length)) : ''}</div></div></div>
     <div class="pad" style="padding-top:10px"><div class="panel stack" style="gap:10px">
-      <div class="mq-bud"><label for="mq-b"><b>${esc(F('Mon budget'))}</b></label><span class="mq-in"><input id="mq-b" type="number" inputmode="decimal" min="0" step="1" placeholder="0" value="${budget || ''}" data-si="${si}"><span>${esc(sym || cur)}</span>${budget ? `<button type="button" class="mq-x" data-mq="b" data-v="0" data-si="${si}" aria-label="${esc(F('Effacer le budget'))}">×</button>` : ''}</span>
+      <div class="mq-bud"><label for="mq-b"><b>${esc(F('Mon budget'))}</b></label><span class="mq-in"><input id="mq-b" type="number" inputmode="decimal" min="0" step="1" placeholder="0" value="${budget || ''}" data-si="${si}"><span>${esc(curSym())}</span>${budget ? `<button type="button" class="mq-x" data-mq="b" data-v="0" data-si="${si}" aria-label="${esc(F('Effacer le budget'))}">×</button>` : ''}</span>
         <span class="chips mq-q">${quick.map(v => `<button type="button" class="chip${budget === v ? ' on' : ''}" data-mq="b" data-v="${v}" data-si="${si}">${moneyR(v)}</button>`).join('')}</span></div>
       ${res}</div></div>
     ${rows ? `<div class="sect between"><h2 class="h2">${esc(F('Les moins chères d’abord'))}</h2><span class="sub">${esc(F('eBay · Cardmarket'))}</span></div>
@@ -97,6 +96,11 @@
     if (b.dataset.mq === 'b') { setBudget(si, b.dataset.v); draw(); }
     else if (b.dataset.mq === 'wish') addWish(si);
     else if (b.dataset.mq === 'more') { more = true; const y = window.scrollY; draw(); window.scrollTo(0, y); }
+  });
+  // Autre monnaie choisie dans les réglages : les budgets suivent (avant le 24/12/2026, 30 € devenaient 30 $)
+  window.addEventListener('callit:monnaie', e => {
+    const b = budgets(); for (const si in b) b[si] = Math.max(1, Math.round(saisi(+b[si] || 0, e.detail.avant)));
+    save('manqueBudget', b);
   });
   // Le budget se met à jour en tapant ; seul le bas de page change, le champ garde le clavier
   let tIn = null;

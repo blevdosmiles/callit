@@ -904,15 +904,16 @@ a.seal-coll { text-decoration: none; }
 .ctr-sc small { font-family: var(--sans); font-size: var(--t-s); color: var(--muted); font-weight: 600; margin-left: 1px; }
 .ctr-txt { font-size: var(--t-m); }
 .ctr-zooms { display: flex; gap: 6px; margin-top: 6px; }
-/* Défauts entourés, une couleur par type (15/12/2026) : bleu usure blanche, rouge pli, orange rayure, violet tache, gris pointillé à vérifier */
-:root { --def-usure: #2f7de1; --def-pli: #e5484d; --def-ray: #e8890c; --def-tache: #8e4ec6; --def-doute: #77776f; --def-degat: #d6409f; }
-.ctr-rond { position: absolute; left: 50%; top: 50%; width: 54%; height: 54%; transform: translate(-50%, -50%); border-radius: 50%; border: 2.5px solid var(--k, #fff); box-shadow: 0 0 0 1.5px rgba(255,255,255,.92), 0 0 0 2.5px rgba(0,0,0,.35), inset 0 0 0 1.5px rgba(0,0,0,.5); pointer-events: none; }
-.ctr-th .ctr-rond { border-width: 2px; }
+/* Défauts entourés, une couleur par type (15/12/2026) : bleu usure blanche, rouge pli, orange rayure, violet tache, gris à vérifier ; tous en pointillés */
+:root { --def-usure: #2f7de1; --def-pli: #e5484d; --def-ray: #e8890c; --def-tache: #8e4ec6; --def-doute: #77776f; --def-degat: #d6409f;
+  /* les mêmes, plus claires, pour le dos (bleu, marron ou noir) : le contour n'a pas de liseré blanc (24/12/2026, demande de Jérémie) */
+  --dos-usure: #4da6ff; --dos-pli: #ff5257; --dos-ray: #ff9416; --dos-tache: #b678f2; --dos-doute: #b4b4aa; --dos-degat: #ff55b8; }
+.ctr-rond { position: absolute; left: 50%; top: 50%; width: 54%; height: 54%; transform: translate(-50%, -50%); border-radius: 50%; border: 2px dashed var(--k, #fff); pointer-events: none; }
+.ctr-rond.dos.t-usure { --k: var(--dos-usure); } .ctr-rond.dos.t-pli { --k: var(--dos-pli); } .ctr-rond.dos.t-ray { --k: var(--dos-ray); } .ctr-rond.dos.t-tache { --k: var(--dos-tache); } .ctr-rond.dos.t-doute { --k: var(--dos-doute); } .ctr-rond.dos.t-degat { --k: var(--dos-degat); }
 .ctr-rond.g { width: 80%; height: 80%; } /* défaut de bord situé par sa case : le cercle couvre la case */
 .t-usure { --k: var(--def-usure); } .t-pli { --k: var(--def-pli); } .t-ray { --k: var(--def-ray); } .t-tache { --k: var(--def-tache); } .t-doute { --k: var(--def-doute); } .t-degat { --k: var(--def-degat); }
-.ctr-rond.t-doute { border-style: dashed; }
-.ctr-rond.lg { border-radius: 999px; border-style: dashed; box-shadow: none; } /* usure le long d'un bord : ovale allongé dans le sens du bord */
-.ctr-rond.lg.v { width: 30%; height: 84%; } .ctr-rond.lg.h { width: 84%; height: 30%; }
+.ctr-rond.lg { border-radius: 999px; background: none; padding: 0; } /* usure le long d'un bord : ovale allongé dans le sens du bord. « .lg » est aussi la pastille de langue, d'où le fond et la marge remis à zéro */
+.ctr-rond.lg.v { width: 46%; height: 86%; } .ctr-rond.lg.h { width: 86%; height: 46%; }
 .ctr-defs { display: grid; gap: 8px; flex-basis: 100%; }
 .ctr-def { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; }
 .ctr-def > span { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
