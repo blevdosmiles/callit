@@ -2112,7 +2112,7 @@ function ctrRepart() {
    du recto sont replacés pour ce type, comme si on l'avait choisi à la main (Jérémie, 4/12/2026 : « ça s'adaptait pas tout le temps »). */
 function ctrAdapteType(avant) {
   if (CTR.type === avant) return;
-  const redo = (src, L, fin) => { const img = new Image(); img.onload = () => { try { const N = ctrDetect(img, { x: L[0], y: L[4] }); fin(L.map((v, i) => [1, 2, 5, 6].includes(i) ? N[i] : v)); } catch (e) { /* traits gardés */ } render(); }; img.src = src; };
+  const redo = (src, L, fin) => { const img = new Image(); img.onload = () => { try { const N = ctrDetect(img, { x: L[0], y: L[4] }); fin(L.map((v, i) => [1, 2, 5, 6].includes(i) || (CTR.type === 'rgb' && !CTR.okd.has(src)) ? N[i] : v)); } catch (e) { /* traits gardés */ } render(); }; img.src = src; }; // Mew RGB : le bord de la carte est repris aussi
   if (CTR.side === 'recto' && CTR.img && CTR.L) redo(CTR.img, CTR.L, L => { CTR.L = L; });
   else { const f = CTR.faces.recto; if (f && f.img && f.L) redo(f.img, f.L, L => { f.L = L; }); }
 }
