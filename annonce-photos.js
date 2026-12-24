@@ -239,7 +239,7 @@
       const c = key && typeof BYKEY !== 'undefined' && BYKEY.get(key), fin = side === 'recto' && typeof finitionCarte === 'function' ? finitionCarte(c) : null;
       if (fin && fin.ecard) return { ok: false }; // e-Card : bordures différentes, mesure habituelle
       await souffle();
-      const L = ctrDetect(im2, { x: M / (1 + 2 * M) * 100, y: M / (RATIO + 2 * M) * 100 }, 'cls');
+      const L = ctrDetect(im2, { x: M / (1 + 2 * M) * 100, y: M / (RATIO + 2 * M) * 100 }, fin && fin.rgb ? 'rgb' : 'cls'); // Mew RGB : cadre à deux traits
       const sh = L && typeof ctrShares === 'function' ? ctrShares(L) : null; if (!sh) return { ok: false };
       const [lr, tb] = sh.map(Math.round), worst = Math.max(lr, 100 - lr, tb, 100 - tb);
       const psa = (PSA_CTR.find(([, f, v]) => worst <= (side === 'verso' ? v : f)) || [1])[0];

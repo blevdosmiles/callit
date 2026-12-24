@@ -1255,7 +1255,9 @@ ${IA_WRITE}`;
       const straight = R.warp(await loadImg(url), co.q, MG), im = await loadImg(straight);
       const ox = MG / (1 + 2 * MG) * 100, oy = MG / (RT + 2 * MG) * 100;
       let L = null, guided = false;
-      if (ref && co.face !== 'verso') { L = frameFit(im, ref[0], ref[1], [ox, 100 - ox, oy, 100 - oy]); guided = !!L; }
+      const rgb = co.face !== 'verso' && typeof finitionCarte === 'function' && (finitionCarte(c) || {}).rgb;
+      if (rgb) L = ctrDetect(im, { x: ox, y: oy }, 'rgb'); // Mew RGB : cadre à deux traits, mesuré comme TAG
+      else if (ref && co.face !== 'verso') { L = frameFit(im, ref[0], ref[1], [ox, 100 - ox, oy, 100 - oy]); guided = !!L; }
       const worstOf = X => { const h = X && ctrShares(X); return h ? Math.max(h[0], 100 - h[0], h[1], 100 - h[1]) : 999; };
       // Un décentrage au-delà de 80/20 n'arrive presque jamais : c'est le signe d'un trait mal placé. On essaie alors l'autre méthode.
       if (!L || worstOf(L) > 80) { const L2 = ctrDetect(im, { x: ox, y: oy }, 'normal'); if (!L || worstOf(L2) < worstOf(L)) { L = L2; guided = false; } }
