@@ -241,7 +241,7 @@
       const A = cf && typeof agCalc === 'function' ? agCalc() : null;
       // Le centrage seul ne dit pas s'il faut grader (17/12/2026, Jérémie : « avec la pliure ça n'aurait pas de sens ») :
       // tant que les défauts n'ont pas été regardés, on propose l'analyse, pas un verdict. Le jury des Graders est juste dessous.
-      if (A && !A.vide && !A.N) { sansEtat = true; grader = `<div class="panel stack vc-grader" style="gap:6px"><b>${F('À grader ?')}</b><div class="sub">${F('Le centrage seul ne le dit pas. Regarde d’abord ses défauts : un pli change tout.')}</div><div class="vc-l" style="margin-top:8px">${ana.replace('class="btn"', 'class="btn primary"')}<span class="small">${F(ok ? 'Coins, bords, surface et note, puis une page à partager.' : 'Coins, bords, surface et note · compte gratuit.')}</span></div></div>`; }
+      if (A && !A.vide && !A.N) { sansEtat = true; grader = `<div class="panel stack vc-grader" style="gap:6px"><b>${F('À grader ?')}</b><div class="sub">${F('Le centrage seul ne le dit pas. Regarde d’abord ses défauts : un pli change tout.')}</div><div class="vc-l" style="margin-top:8px">${ana.replace('class="btn"', 'class="btn primary"')}<span class="small">${F(ok || membre() ? 'Coins, bords, surface et note, puis une page à partager.' : 'Coins, bords, surface et note · compte gratuit.')}</span></div></div>`; }
       else if (A && !A.vide) grader = `<div class="ag-verdict ${A.cls} mc-verdict vc-grader"><div class="small">${F('À grader ?')}</div><b class="ag-big">${F(A.verdict)}</b><div class="ag-why">${A.why}</div><a class="btn small" href="#/a-grader" style="align-self:flex-start;margin-top:8px">${F('Voir le détail')}</a></div>`;
     } catch (e) {}
     // Recto seul : le verso se propose ici (20/12/2026, Jérémie : « il m'a pas proposé de mettre le verso après le recto »).
@@ -252,7 +252,7 @@
       <div class="vc-deux">${dalle()}
       <div class="stack" style="gap:12px">${grader}
         <div class="vc-choix">${verso}${ajout}<div class="vc-l"><button class="btn${sansEtat ? '' : ' primary'}" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon centrage')}</button><span class="small">${F('Une image avec tes mesures, prête à envoyer.')}</span></div>
-        ${sansEtat ? '' : `<div class="vc-l">${ana}<span class="small">${F(ok ? 'Coins, bords, surface et note, puis une page à partager.' : 'Coins, bords, surface et note · compte gratuit.')}</span></div>`}
+        ${sansEtat ? '' : `<div class="vc-l">${ana}<span class="small">${F(ok || membre() ? 'Coins, bords, surface et note, puis une page à partager.' : 'Coins, bords, surface et note · compte gratuit.')}</span></div>`}
         </div>
         ${ctrCaseGraders()}${fiche ? `<div class="vc-choix">${fiche}</div>` : ''}${ctrComment()}</div></div>
     </div>${tabs('')}`;

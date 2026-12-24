@@ -3,6 +3,10 @@ on:
   schedule:
     - cron: '40 5 * * 3'   # chaque mercredi vers 6 h 40 (heure de Paris)
   workflow_dispatch:
+    inputs:
+      jeu:
+        description: 'Seulement ces jeux, séparés par un espace (mtg ygo op lor fab rb gun dg). Vide : tous'
+        default: ''
 permissions:
   contents: write
 concurrency: depot
@@ -14,6 +18,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: pip install -q pillow
       - name: Magic (Scryfall + Cardmarket)
+        if: ${{ !inputs.jeu || contains(inputs.jeu, 'mtg') }}
         continue-on-error: true
         run: |
           mkdir -p /tmp/j data/jeux
@@ -24,6 +29,7 @@ jobs:
           curl -fsSL --retry 3 -o /tmp/j/pg1.json https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_1.json
           cd outils && python3 jeux_magic.py /tmp/j/mtg.src /tmp/j/pg1.json ../data/jeux/mtg.json
       - name: Yu-Gi-Oh! (YGOPRODeck)
+        if: ${{ !inputs.jeu || contains(inputs.jeu, 'ygo') }}
         continue-on-error: true
         run: |
           mkdir -p /tmp/y
@@ -34,6 +40,7 @@ jobs:
           curl -fsSL --retry 3 -o /tmp/y/price_guide_3.json https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_3.json || true
           cd outils && python3 jeux_yugioh.py /tmp/y ../data/rates.json ../data/jeux/ygo.json
       - name: One Piece (liste officielle via punk-records + Cardmarket)
+        if: ${{ !inputs.jeu || contains(inputs.jeu, 'op') }}
         continue-on-error: true
         run: |
           mkdir -p /tmp/o; R=https://raw.githubusercontent.com/buhbbl/punk-records/HEAD
@@ -44,6 +51,7 @@ jobs:
           curl -fsSL --retry 3 -o /tmp/o/price_guide_18.json https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_18.json
           cd outils && python3 jeux_onepiece.py /tmp/o ../data/jeux/op.json
       - name: Disney Lorcana (LorcanaJSON + Cardmarket)
+        if: ${{ !inputs.jeu || contains(inputs.jeu, 'lor') }}
         continue-on-error: true
         run: |
           mkdir -p /tmp/l; CM=https://downloads.s3.cardmarket.com/productCatalog
@@ -52,15 +60,18 @@ jobs:
           curl -fsSL --retry 3 -o /tmp/l/price_guide_19.json $CM/priceGuide/price_guide_19.json
           cd outils && python3 jeux_lorcana.py /tmp/l ../data/jeux/lor.json
       - name: Flesh and Blood (the-fab-cube + Cardmarket)
+        if: ${{ !inputs.jeu || contains(inputs.jeu, 'fab') }}
         continue-on-error: true
         run: |
-          mkdir -p /tmp/f; CM=https://downloads.s3.cardmarket.com/productCatalog; R=https://raw.githubusercontent.com/the-fab-cube/flesh-and-blood-cards/main/json/english
+          mkdir -p /tmp/f; CM=https://downloads.s3.cardmarket.com/productCatalog; R=https://raw.githubusercontent.com/the-fab-cube/flesh-and-blood-cards/develop/json/english
+          # Branche « develop » : « main » a des mois de retard, ses adresses d'images sont périmées (24/12/2026 : 6 332 cartes sur 10 820 sans image)
           curl -fsSL --retry 3 -o /tmp/f/card.json $R/card.json
           curl -fsSL --retry 3 -o /tmp/f/set.json $R/set.json
           curl -fsSL --retry 3 -o /tmp/f/products_singles_16.json $CM/productList/products_singles_16.json
           curl -fsSL --retry 3 -o /tmp/f/price_guide_16.json $CM/priceGuide/price_guide_16.json
           cd outils && python3 jeux_fab.py /tmp/f ../data/jeux/fab.json
       - name: Riftbound (Riftcodex + Cardmarket)
+        if: ${{ !inputs.jeu || contains(inputs.jeu, 'rb') }}
         continue-on-error: true
         run: |
           mkdir -p /tmp/r; cd /tmp/r; CM=https://downloads.s3.cardmarket.com/productCatalog
@@ -73,6 +84,7 @@ jobs:
           curl -fsSL --retry 3 -o price_guide_22.json $CM/priceGuide/price_guide_22.json
           cd $GITHUB_WORKSPACE/outils && python3 jeux_riftbound.py /tmp/r ../data/jeux/rb.json
       - name: Gundam (gcg-api + Cardmarket)
+        if: ${{ !inputs.jeu || contains(inputs.jeu, 'gun') }}
         continue-on-error: true
         run: |
           mkdir -p /tmp/g; CM=https://downloads.s3.cardmarket.com/productCatalog; R=https://raw.githubusercontent.com/yzRobo/gcg-api/main/data
@@ -82,6 +94,7 @@ jobs:
           curl -fsSL --retry 3 -o /tmp/g/price_guide_24.json $CM/priceGuide/price_guide_24.json
           cd outils && python3 jeux_gundam.py /tmp/g ../data/jeux/gun.json
       - name: Digimon (DigimonCard.io + Cardmarket)
+        if: ${{ !inputs.jeu || contains(inputs.jeu, 'dg') }}
         continue-on-error: true
         run: |
           mkdir -p /tmp/d; CM=https://downloads.s3.cardmarket.com/productCatalog
@@ -98,14 +111,17 @@ jobs:
           git diff --cached --quiet || git commit -m "Bases des autres jeux (Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon)"
           git pull --rebase -q && git push
       - name: Miniatures des autres jeux (une seule fois par image)
+        env:
+          JEU: ${{ inputs.jeu }}
         run: |
-          python3 outils/jeux_images.py data/jeux/ygo.json img/ygo 'https://images.ygoprodeck.com/images/cards/{im}.jpg' 0.08 &
-          python3 outils/jeux_images.py data/jeux/op.json img/op 'https://en.onepiece-cardgame.com/images/cardlist/card/{im}.png' 0.3 &
-          python3 outils/jeux_images.py data/jeux/lor.json img/lor 'https://api.lorcana.ravensburger.com/images/en/{im}.jpg' 0.2 &
-          python3 outils/jeux_images.py data/jeux/fab.json img/fab 'https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/{im}.webp' 0.1 &
-          python3 outils/jeux_images.py data/jeux/rb.json img/rb 'https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/{im}.png' 0.2 &
-          python3 outils/jeux_images.py data/jeux/gun.json img/gun 'https://www.gundam-gcg.com/en/images/cards/card/{im}.webp' 0.3 &
-          python3 outils/jeux_images.py data/jeux/dg.json img/dg 'https://images.digimoncard.io/images/cards/{im}.jpg' 0.7 &
+          mini() { case " ${JEU:-$1} " in *" $1 "*) ;; *) return 0 ;; esac; python3 outils/jeux_images.py "data/jeux/$1.json" "img/$1" "$2" "$3"; }
+          mini ygo 'https://images.ygoprodeck.com/images/cards/{im}.jpg' 0.08 &
+          mini op 'https://en.onepiece-cardgame.com/images/cardlist/card/{im}.png' 0.3 &
+          mini lor 'https://api.lorcana.ravensburger.com/images/en/{im}.jpg' 0.2 &
+          mini fab 'https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/{im}.webp' 0.1 &
+          mini rb 'https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/{im}.png' 0.2 &
+          mini gun 'https://www.gundam-gcg.com/en/images/cards/card/{im}.webp' 0.3 &
+          mini dg 'https://images.digimoncard.io/images/cards/{im}.jpg' 0.7 &
           wait
           du -sh img/* || true
           git add img
