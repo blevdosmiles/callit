@@ -1865,17 +1865,28 @@ const CTR_NAMES = ['Bord gauche', 'Cadre gauche', 'Cadre droit', 'Bord droit', '
    les scans et les chiffres de ses rapports publics). L'écart entre les deux traits est fixe : on cherche les deux ensemble, dans
    des tranches le long de chaque côté, et on garde la position sur laquelle le plus de tranches tombent d'accord.
    Position des traits, en part de la largeur de la carte, depuis le côté extérieur du trait suivi : b = blanc, c = coloré, t = là où
-   l'on pose le trait. Renvoie [gauche, droite, haut, bas] en px, ou null si le cadre n'est pas sûr (dos, reflet, photo trop petite). */
+   l'on pose le trait. Le bord de la carte est repris aussi : ses paillettes font des sauts plus francs que lui, et le trait blanc se posait
+   jusqu'à un demi-millimètre trop loin. Renvoie les 8 traits en %, ou null si le cadre n'est pas sûr (dos, reflet, photo trop petite). */
 const RGB_CADRE = [ // gauche, droite, haut, bas
   { b: [0, 0.0064], c: [0.0113, 0.0161], t: 0.0032 }, { b: [0, 0.0051], c: [-0.012, -0.0062], t: 0.0026 },
   { b: [-0.0009, 0.0016], c: [0.0016, 0.0067], t: -0.0009 }, { b: [0.0064, 0.0081], c: [-0.0009, 0.0064], t: -0.0009 }];
 function ctrCadreRGB(d, W, H, ox, oy) {
-  const LC = ox[1] - ox[0], HC = oy[1] - oy[0], N = 24, out = []; if (LC < 300) return null;
+  const LC = ox[1] - ox[0], HC = oy[1] - oy[0], N = 24, bords = [], cadre = []; if (LC < 300) return null;
   // Couleur du fond de la carte (juste à l'intérieur du bord) : elle dit la couleur du trait
   const f = [0, 0, 0]; for (let y = Math.round(oy[0] + HC * 0.2); y < oy[0] + HC * 0.8; y += 3) for (const x of [ox[0] + LC * 0.012, ox[1] - LC * 0.012]) { const o = (y * W + Math.round(x)) * 4; for (let k = 0; k < 3; k++) f[k] += d[o + k]; }
   const fond = f.indexOf(Math.max(...f)), trait = (fond + 1) % 3;
   for (let ci = 0; ci < 4; ci++) {
-    const vert = ci < 2, dir = ci % 2 ? -1 : 1, o = (vert ? ox : oy)[ci % 2] - (dir < 0 ? 1 : 0), G = RGB_CADRE[ci], lim = vert ? W : H, a0 = (vert ? oy : ox)[0], lg = vert ? HC : LC, K = Math.round(LC * 0.085), vus = [];
+    const vert = ci < 2, dir = ci % 2 ? -1 : 1, o = (vert ? ox : oy)[ci % 2] - (dir < 0 ? 1 : 0), G = RGB_CADRE[ci], lim = vert ? W : H, a0 = (vert ? oy : ox)[0], lg = vert ? HC : LC, K = Math.round(LC * 0.105), vus = [];
+    // Bord de la carte : le plus grand écart de couleur entre ce qui est juste dehors et juste dedans, sur 1 % de la largeur de chaque côté
+    const e = [], E = Math.round(LC * 0.018), F1 = Math.max(3, Math.round(LC * 0.01));
+    for (let j = 0; j < N; j++) {
+      const y0 = Math.round(a0 + lg * (0.12 + 0.76 * j / N)), n = Math.max(8, Math.round(lg * 0.02)), P = [];
+      for (let k = -E - F1; k < E + F1; k++) { const q = o + dir * k; if (q < 0 || q >= lim) { P.push(null); continue; } const m = [0, 0, 0]; for (let v = y0; v < y0 + n; v++) { const i = (vert ? v * W + q : q * W + v) * 4; m[0] += d[i]; m[1] += d[i + 1]; m[2] += d[i + 2]; } P.push(m.map(x => x / n)); }
+      const moyP = (u, v) => { const l = P.slice(u, v).filter(Boolean); return l.length > 1 ? [0, 1, 2].map(k => l.reduce((x, y) => x + y[k], 0) / l.length) : null; };
+      let best = null; for (let k = -E; k <= E; k++) { const u = moyP(k + E, k + E + F1), v = moyP(k + E + F1, k + E + 2 * F1); if (!u || !v) continue; const g = Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]); if (!best || g > best.g) best = { g, k }; }
+      if (best) e.push(best.k);
+    }
+    e.sort((x, y) => x - y); const eb = e.length ? e[e.length >> 1] : 0; bords.push(dir > 0 ? o + eb : o + 1 - eb);
     for (let j = 0; j < N; j++) {
       const y0 = Math.round(a0 + lg * (0.12 + 0.76 * j / N)), n = Math.max(8, Math.round(lg * 0.02)), B = [0], C = [0];
       for (let k = 0; k <= K; k++) {
@@ -1888,17 +1899,17 @@ function ctrCadreRGB(d, W, H, ox, oy) {
       const at = (S, p) => { const i = Math.min(K, Math.floor(p)); return S[i] + (S[i + 1] - S[i]) * (p - i); };
       const relief = (S, a, [u, v]) => { const g = LC * 0.003; return moy(S, a + u * LC, a + v * LC) - Math.max(moy(S, a + u * LC - g * 1.6, a + u * LC - g * 0.4), moy(S, a + v * LC + g * 0.4, a + v * LC + g * 1.6)); };
       let best = null;
-      for (let a = LC * 0.017; a < LC * 0.062; a += 0.5) {
-        const w = relief(B, a, G.b), c = relief(C, a, G.c), sc = Math.min(w, 60) + Math.min(c, 60); // chacun des deux traits compte autant, un reflet ne l'emporte pas seul
+      for (let a = eb + LC * 0.017; a < eb + LC * 0.062; a += 0.5) {
+        const w = relief(B, a, G.b), c = relief(C, a, G.c), sc = w + c;
         if (!best || sc > best.sc) best = { a, sc };
       }
       if (best && best.sc > 18) vus.push(best.a);
     }
     const tol = Math.max(1.5, LC * 0.0028); let gr = []; for (const a of vus) { const g = vus.filter(x => Math.abs(x - a) <= tol); if (g.length > gr.length) gr = g; }
     if (gr.length < N * 0.4) return null;
-    const p = gr.reduce((x, y) => x + y, 0) / gr.length + G.t * LC; out.push(dir > 0 ? o + p : o + 1 - p);
+    const p = gr.reduce((x, y) => x + y, 0) / gr.length + G.t * LC; cadre.push(dir > 0 ? o + p : o + 1 - p);
   }
-  return out;
+  return [bords[0], cadre[0], cadre[1], bords[1]].map(v => v / W * 100).concat([bords[2], cadre[2], cadre[3], bords[3]].map(v => v / H * 100));
 }
 function ctrDetect(img, hint, type = CTR.type) {
   // Bords de la carte : saut le plus net près de chaque bord de la photo. Si la photo sort du calage (hint), on sait
@@ -2003,7 +2014,7 @@ function ctrDetect(img, hint, type = CTR.type) {
     }
     return out; // largeurs en px : gauche, droite, haut, bas
   };
-  if (type === 'rgb') { const b = ctrCadreRGB(d, W, H, ox, oy); if (b) return [ox[0], b[0], b[1], ox[1]].map(v => v / W * 100).concat([oy[0], b[2], b[3], oy[1]].map(v => v / H * 100)); }
+  if (type === 'rgb') { const b = ctrCadreRGB(d, W, H, ox, oy); if (b) return b; }
   if (type === 'bande' && !dos) { let b = null; try { b = bandeFine(); } catch (e) { b = null; }
     if (b) return [ox[0], ox[0] + b[0], ox[1] - b[1], ox[1]].map(v => v / W * 100).concat([oy[0], oy[0] + b[2], oy[1] - b[3], oy[1]].map(v => v / H * 100)); }
   // Dos : la photo n'est jamais tout à fait droite, et un trait de cadre un peu penché se noie dans la moyenne de toute la
