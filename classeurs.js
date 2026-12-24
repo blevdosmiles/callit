@@ -633,6 +633,17 @@
     });
     d.showModal();
   }
+  // « Un classeur » de la fenêtre du scan (24/12/2026) : lequel ? Pas encore de classeur : on en crée un tout de suite
+  function choisirScan() {
+    const { liste, brut } = lire(); if (!liste.length) { feuilleScan(); return; }
+    const m = parId(), hors = brut.hors || {}, d = document.createElement('dialog'); d.className = 'sheet mc-ranger';
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(T('Scanner un classeur'))}</b>
+      <div class="mc-liste">${liste.map(cl => { const cs = cases(cl, m, hors); return `<button class="mc-ligne" value="${esc(cl.id)}">${couverture(cl, cs.find(x => x && x.c))}<span class="mc-txt"><b>${esc(cl.nom || T('Mon classeur'))}</b><span class="small">${esc(nbLabel(nbCartes(cs)))} · ${esc(fmtLabel(cl.format))}</span></span></button>`; }).join('')}</div>
+      <div class="btns">${liste.length < MAX ? `<button class="btn" value="neuf">+ ${esc(T('Nouveau classeur'))}</button>` : ''}<button class="btn" value="">${esc(T('Annuler'))}</button></div></form>`;
+    document.body.appendChild(d);
+    d.addEventListener('close', () => { const v = d.returnValue; d.remove(); if (v === 'neuf') feuilleScan(); else { const cl = v && lire().liste.find(x => x.id === v); if (cl) scanSuite(cl); } });
+    d.showModal();
+  }
   function scanSuite(cl) {
     const [co, ra] = FORMATS[cl.format], par = co * ra, debut = Math.ceil(cl.cartes.length / par) * par;
     CallItScanAlbum.classeur({ id: cl.id, nom: cl.nom || T('Mon classeur'), format: cl.format, debut, ordre: 'S' });
@@ -732,7 +743,7 @@
   }
   const libres = () => Math.max(0, MAX - lire().liste.length);
   function supprimer(ids) { const l = lire().liste.filter(x => !ids.includes(x.id)); ecrire(l); if (window.CallItDessin) ids.forEach(id => CallItDessin.garder(id, null)); }
-  Object.assign(window.CallItClasseurs, { poserScan, pour, FORMATS, creer, libres, supprimer, ouEst, feuilleRanger });
+  Object.assign(window.CallItClasseurs, { choisirScan, poserScan, pour, FORMATS, creer, libres, supprimer, ouEst, feuilleRanger });
 
   /* ---------- Gestes ---------- */
   const ici = () => /^#\/classeurs(\/|$)/.test(location.hash);

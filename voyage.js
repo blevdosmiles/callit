@@ -523,16 +523,24 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   // (#/scanner), qui mesure le centrage et analyse l'état ; avant, elle ouvrait l'appareil photo et affichait seulement la carte.
   // Boîte qui s'ouvre (« Un scellé », 06/12/2026 : Jérémie préfère une boîte à un booster, en ambre)
   const BOITE_SCELLE = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5l9-4 9 4v8.5l-9 4-9-4z"/><path d="M3 9.5l9 4 9-4M12 13.5V22"/><path d="M7.5 7.5l9 4" stroke-width="2.2"/><path d="M5 2.5l1 1.6M12 1.5v2M19 2.5l-1 1.6" stroke-linecap="round"/></svg>';
+  const CLASSEUR = '<svg class="nofix" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 4.5h12.5a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H5z"/><path d="M8.5 4.5v15M3.5 8h3M3.5 12h3M3.5 16h3"/><path d="M11.5 8.2h4.5v6.3h-4.5z"/></svg>';
   function openScanChoice() {
     closeMenu();
     if (document.querySelector('dialog[open] .dw-scan')) return; // déjà ouverte (deux clics, ou deux écouteurs)
     const d = document.createElement('dialog'); d.className = 'sheet';
-    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">Scanner…</b><div class="dw-scan${PKM ? ' trois' : ''}"><a class="dw-tile" href="#/scanner" data-carte><span class="hl-sw" style="background:#0a7a44">${icon('camera', 22)}</span><b>Une carte</b><span>${PKM ? 'Sa cote, son centrage et son état.' : 'Recto, verso, détails : sa cote, son centrage et son état.'}</span></a><a class="dw-tile" href="#/scan"><span class="hl-sw sw-noir" style="background:#16161a">${icon('deck', 22)}</span><b>Un album</b><span>${PKM ? 'Page par page, dans ta collection.' : 'Page par page, tout va dans ta collection.'}</span></a>${PKM ? `<a class="dw-tile" href="#/scanner-scelle"><span class="hl-sw sw-ambre">${BOITE_SCELLE}</span><b>Un scellé</b><span>Boîte, booster, blister : sa cote.</span></a>` : ''}</div>${GAME !== 'sport' ? `<a class="dw-set" href="#/set">${icon('check', 18)}<span><b>Un set</b>Sans photo : coche les cartes d’une extension.</span></a>` : ''}<button class="btn small" value="" style="align-self:center">Annuler</button></form>`;
+    // Deux parties (24/12/2026, Jérémie : « on séparerait les ajouts des analyses ») : ajouter sans verso ni analyse, ou analyser une
+    // carte, recto puis verso. L'album et les scellés n'existent que pour Pokémon : les autres jeux gardent la carte et le set.
+    const tuile = (attr, sw, img, titre, txt) => `<a class="dw-tile" ${attr}><span class="hl-sw ${sw}">${img}</span><b>${titre}</b><span>${txt}</span></a>`;
+    const ajouter = PKM ? `<h2>Ajouter à ma collection</h2><div class="dw-scan trois">${tuile('href="#/scan" data-cartes', 'sw-noir', icon('deck', 22), 'Des cartes', 'Une ou plusieurs, à la suite.')}${tuile('href="#/classeurs" data-classeur', 'sw-classeur', CLASSEUR, 'Un classeur', 'Chaque carte à sa place.')}${tuile('href="#/scanner-scelle"', 'sw-ambre', BOITE_SCELLE, 'Un scellé', 'Boîte, booster, blister.')}</div>` : '';
+    const set = GAME !== 'sport' ? `<a class="dw-set" href="#/set">${icon('check', 18)}<span><b>Un set</b>Sans photo, en cochant ses cartes.</span></a>` : '';
+    d.innerHTML = `<form class="sheet-in dw-choix" method="dialog" tabindex="-1" autofocus>${ajouter}${PKM ? set + '<hr>' : ''}<h2>Analyser une carte</h2><a class="dw-tile dw-ana" href="#/scanner" data-carte><span class="hl-sw sw-vert">${icon('camera', 22)}</span><span class="dw-t"><b>Recto et verso</b><span>Son centrage et son état.</span></span></a>${PKM ? '' : set}<button class="btn small" value="">Annuler</button></form>`;
     document.body.appendChild(d);
     if (typeof i18nApply === 'function') i18nApply(d);
     d.addEventListener('click', e => {
       const a = e.target.closest('a[href]'); if (!a) return;
-      if (a.hasAttribute('data-carte')) { if (window.CallItScanner) CallItScanner.neuf(''); if (location.hash.startsWith('#/scanner')) { e.preventDefault(); render(); } }
+      if (a.hasAttribute('data-carte')) { if (window.CallItScanner) CallItScanner.neuf(''); if (/^#\/scanner(\?|$)/.test(location.hash)) { e.preventDefault(); render(); } if (window.CallItScanner && CallItScanner.photoDirecte) setTimeout(() => CallItScanner.photoDirecte(), 30); }
+      else if (a.hasAttribute('data-cartes') && window.CallItScanAlbum) { e.preventDefault(); setTimeout(() => CallItScanAlbum.cartes(), 0); }
+      else if (a.hasAttribute('data-classeur') && window.CallItClasseurs && CallItClasseurs.choisirScan) { e.preventDefault(); setTimeout(() => CallItClasseurs.choisirScan(), 0); }
       setTimeout(() => d.close(), 0);
     });
     d.addEventListener('close', () => d.remove());
