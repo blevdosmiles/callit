@@ -8,7 +8,9 @@
   if (ui === 'fr') return;
   var NUM = /[-+−]?(?:(?:[€$£¥]|CHF|N?[Kk]r|zł|Kč|Ft|lei)\s?)?\d(?:[\d   .,']*\d)?(?:\s?(?:[€$£¥%]|(?:CHF|N?[Kk]r|zł|Kč|Ft|lei)(?![A-Za-zÀ-ÿ])))?/g, W = /[0-9A-Za-zÀ-ÿ]/, D = null, SUB = [], cache = {};
   // Mots qui changent de sens dans la salle : pour l'appli, « Plante » est un type de Pokémon (la plante s'appelait « Grass ») et « Tous » parle de cartes, pas de murs.
-  var ICI = { 'Plante': 'Plante (déco)', 'Tous': 'Tous (murs)' };
+  // Les deux phrases sont rangées sous une autre clé, loin des lignes que d'autres demandes de fusion ajoutent au même endroit des dictionnaires.
+  var ICI = { 'Plante': 'Plante (déco)', 'Tous': 'Tous (murs)', 'La 3D ne peut pas s’afficher sur cet appareil.': 'Affichage 3D impossible sur cet appareil.',
+    'Mets à jour l’appli pour choisir tes cartes ici.': 'Appli à mettre à jour pour choisir tes cartes ici.' };
   function mot(c) { var k = ICI[c]; return k && D[k] != null ? D[k] : D[c]; }
   // Phrases à trous (24/12/2026) : ce qui remplit le trou (un meuble, une taille, une note) est traduit à part, ou gardé tel quel.
   // Avant, elles restaient en français : « Buffet des gradées retiré de la salle », « Notée 9 par PSA. »
