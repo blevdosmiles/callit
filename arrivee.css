@@ -14,6 +14,7 @@
 .arr-plus { position: absolute; right: 6px; top: 112px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--gain); color: #fff; display: grid; place-items: center; font: 600 21px/1 var(--sans); box-shadow: 0 2px 8px rgba(0, 0, 0, .35); cursor: pointer; transition: transform .2s cubic-bezier(.2, .9, .3, 1.3), background .2s; }
 :root[data-theme="dark"] .arr-plus { color: #0d1f15; }
 .arr-plus:active { transform: scale(.88); }
+.arr-im .cimg:not(.fb-langue) .fallback { display: none; } /* « sans tampon » : à moitié caché sous le + (24/12/2026) */
 .arr-plus.ok { background: #fff; color: #0a7a44; animation: arr-pop .32s cubic-bezier(.2, .9, .3, 1.4); cursor: default; }
 @keyframes arr-pop { from { transform: scale(.6); } to { transform: none; } }
 .arr-sets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px; }

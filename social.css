@@ -319,6 +319,7 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-mc-ic { width: 36px; height: 36px; flex: none; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); }
 .so-mc-v { display: flex; gap: 4px; flex: none; }
 .so-mc-v .cimg { width: 30px; border-radius: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.so-mc-v .cimg .fallback { display: none; } /* « EN » couvrait la moitié de ces petites cartes (24/12/2026) */
 .so-mc-chev { color: var(--muted2); display: inline-flex; }
 .so-invite { display: flex; flex-direction: column; gap: 14px; }
 .so-invite-h { display: flex; gap: 14px; align-items: center; }
