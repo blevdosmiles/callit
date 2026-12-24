@@ -170,5 +170,47 @@ egal('enchères : celles qui sont ouvertes', d.encheres.map(({ fin, vendeur, ...
 await Promise.all(attente); avant = appels.length; [st, d] = await demander('p=FR&m=fr&q=Karmesin&b=70-440&m=de&q=Karmesin&e=1'); egal('enchères : gardées comme le reste', [d.encheres.length, appels.length - avant], [2, 0]);
 egal('pays manquant', (await demander('m=fr&q=Prismatic'))[0], 400); egal('recherche manquante', (await demander('p=FR&m=fr&q='))[0], 400); egal('site inconnu', (await demander('p=FR&m=xx&q=Prismatic'))[0], 400);
 
+// 4) Ce qui est écrit : « à partir de » dans la langue de l'utilisateur, puis l'anglais (le japonais pour un produit asiatique), le même prix sous la photo,
+//    dans les langues et dans les annonces ; une ligne par langue dans la Boutique 3D (demandé par Jérémie le 24/12/2026)
+const SCELLES = JSON.parse(lireFichier('data/sealed.json')), NOMS = { fr: 'Français', en: 'Anglais', it: 'Italien', es: 'Espagnol', de: 'Allemand', pt: 'Portugais', ja: 'Japonais', ko: 'Coréen', 'zh-tw': 'Chinois traditionnel', 'zh-cn': 'Chinois simplifié' };
+const articles = SCELLES.items.map(([id, name, , added, low, trend, , , jp]) => ({ id, name, added, low, trend, horsEurope: !!jp })), parId = new Map(articles.map(x => [x.id, x]));
+const EU = ['fr', 'en', 'it', 'es', 'de', 'pt'], bon = { pc: 100, n: 900 };
+let reponse = null, page = {};
+const appli = vm.createContext({
+  console, URLSearchParams, setTimeout, performance, innerHeight: 844, DB, CARDS: DB.cards, SEALED: { items: articles, byId: parId }, S: {}, UI: 'fr', LOCALE: 'fr-FR', SHARE_API: '', LANG: Object.fromEntries(Object.entries(NOMS).map(([l, name]) => [l, { name }])),
+  COUNTRY: { FR: { ebay: 'fr' }, IT: { ebay: 'it' }, DE: { ebay: 'de' } }, CM_LANG: {}, EBAY_WORD: {}, rate: () => 1, userCur: () => 'EUR', money: v => v + ' €', eur: v => (v == null ? '—' : Math.ceil(v) + ' €'), enEur: v => v,
+  sCote: x => x.trend || null, sPrice: x => x.trend || x.low, sealSet: () => null, sealNom: x => x.name, esc: s => String(s), tr: s => s, F: (s, ...v) => s.replace(/\{(\d)\}/g, (m, i) => v[i]), langNames: l => l.map(c => NOMS[c].toLowerCase()), linkTag: () => '',
+  ebayHome: () => 'https://www.ebay.fr', ebayLink: url => ({ url, partner: true }), ebayEncheres: () => '', ebayCompte() {}, parseHash: () => ({ parts: [] }), render() {}, fetch: async () => ({ ok: !!reponse, json: async () => reponse }), document: { querySelector: s => page[s] || null },
+});
+appli.window = appli; vm.runInContext(lireFichier('ou-acheter.js'), appli, { filename: 'ou-acheter.js (appli)' });
+const mots = h => h.replace(/<\/(b|small|span|p|div)>/g, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(), blocs = (h, re) => [...h.matchAll(re)].map(m => mots(m[0]));
+let numero = 0; const ann = (t, p, plus) => ({ id: String(++numero), t, p, d: 'EUR', l: 0, pays: 'FR', v: 'v' + numero, av: bon, u: 'https://www.ebay.fr/itm/' + numero, ...plus });
+// La fiche d'un scellé puis la boutique, comme app.js et boutique-3d.js les demandent ; un pays de plus à chaque fois : rien ne vient de la lecture d'avant
+async function ecrans(id, langue, sites, langs = EU, pays = 'FR') {
+  const x = { ...parId.get(id), id: id + 1e7 * ++numero }; parId.set(x.id, x); reponse = sites && { sites }; Object.assign(appli.S, { country: pays, nameLang: langue });
+  const cases = langs.map(l => ({ dataset: { v: l }, lastChild: { textContent: '' } })), lignes = { innerHTML: '' }, z = { children: cases, removeAttribute() {}, append(...c) { this.children = c; } }, d = { outerHTML: '' }, r = { innerHTML: '', removeAttribute() {} };
+  page = { '.oa-depart': d, '.oa-fiche': { dataset: { pid: x.id, lang: langs[0] }, isConnected: true, querySelector: s => ({ '[aria-busy]': {}, '.oa-lignes': lignes, '.oa-lgs': z })[s] } };
+  await appli.CallItOuAcheter.fiche(); await appli.CallItOuAcheter.remplir({ isConnected: true, querySelector: () => r }, x);
+  const ligne = /<a class="oa-l"[^]*?<\/a>/g;
+  return { photo: mots(d.outerHTML), langues: z.children.map(c => c.dataset.v + ' ' + c.lastChild.textContent), rien: mots((/<p class="oa-rien">.*?<\/p>/.exec(lignes.innerHTML) || [''])[0]), lignes: blocs(lignes.innerHTML, ligne), boutique: blocs(r.innerHTML, ligne) };
+}
+const PRISMA = articles.find(x => x.name === 'Prismatic Evolutions Elite Trainer Box').id, cote = parId.get(PRISMA).trend, p = part => Math.round(cote * part);
+const sites = [{ site: 'fr', annonces: [ann('Pokémon ETB Évolutions Prismatiques EV8.5 scellé FR', p(1.2)), ann('Coffret Dresseur d’Élite Évolutions Prismatiques', p(1.1), { l: p(.2) }), ann('Prismatic Evolutions Elite Trainer Box SV08.5 English sealed', p(1))] },
+  { site: 'it', annonces: [ann('Pokemon Set Allenatore Fuoriclasse Evoluzioni Prismatiche ITA sigillato', p(.8), { pays: 'IT', l: null })] }, { site: 'de', annonces: [ann('Pokemon Top-Trainer-Box Prismatische Entwicklungen Deutsch OVP', p(.9), { pays: 'DE', l: 12 })] }];
+let e = await ecrans(PRISMA, 'fr', sites);
+egal('sous la photo : ma langue', e.photo, `À partir de ${p(1.1)} € en français, sur eBay`);
+egal('les langues : la mienne, l’anglais, puis celles qui ont un prix', e.langues, [`fr dès ${p(1.1)} €`, `en dès ${p(1)} €`, `it dès ${p(.8)} €`, `de dès ${p(.9)} €`, 'es —', 'pt —']);
+egal('les annonces : seulement ma langue, le prix écrit le plus bas d’abord', e.lignes, [`eBay ★ 100 % ${p(1.1)} € + ${p(.2)} € de port Lien partenaire`, `eBay ★ 100 % ${p(1.2)} € port offert Lien partenaire`, 'Cardmarket Voir les offres Lien sans commission']);
+egal('dans la boutique : une ligne par langue', e.boutique.map(l => l.replace(/ (port offert|\+).*/, '')), [`Français eBay, ★ 100 % dès ${p(1.1)} €`, `Anglais eBay, ★ 100 % dès ${p(1)} €`, `Italien eBay.it, ★ 100 % dès ${p(.8)} €`, `Toutes langues Cardmarket dès ${Math.ceil(parId.get(PRISMA).low)} €`]);
+e = await ecrans(PRISMA, 'it', sites, ['it', 'en', 'fr', 'es', 'de', 'pt'], 'IT');
+egal('un Italien', [e.photo, e.langues[0], e.lignes[0]], [`À partir de ${p(.8)} € en italien, sur eBay`, `it dès ${p(.8)} €`, `eBay ★ 100 % ${p(.8)} € + port Lien partenaire`]);
+e = await ecrans(PRISMA, 'pt', sites, ['pt', 'en', 'fr', 'it', 'es', 'de']);
+egal('rien dans ma langue : l’anglais, et c’est écrit', [e.photo, e.langues[0], e.rien, e.lignes[0]], [`À partir de ${p(1)} € en anglais, sur eBay`, 'pt —', 'Aucune annonce en portugais pour l’instant.', `eBay Anglais, ★ 100 % ${p(1)} € port offert Lien partenaire`]);
+e = await ecrans(PRISMA, 'fr', null); egal('eBay ne répond pas : pas de « — » partout', [e.photo, e.langues[0], e.lignes[0]], [`À partir de ${Math.ceil(parId.get(PRISMA).low)} € toutes langues, sur Cardmarket`, 'fr ', 'eBay Voir les annonces Lien partenaire']);
+parId.get(PRISMA).low = Math.round(cote * .3); e = await ecrans(PRISMA, 'fr', []); egal('offre trop basse pour être la même boîte : pas de prix', [e.photo, e.langues[0]], ['À partir de — aucun prix sûr pour l’instant', 'fr —']);
+const HEROS = articles.find(x => x.name === 'Eevee Heroes Booster Box').id, h = part => Math.round(parId.get(HEROS).trend * part);
+e = await ecrans(HEROS, 'fr', [{ site: 'fr', annonces: [ann('Pokemon Eevee Heroes Booster Box Korean sealed', h(.7)), ann('Display Pokémon Eevee Heroes s6a japonais scellé', h(1))] }], ['ja', 'ko', 'zh-tw', 'zh-cn']);
+egal('produit asiatique : le japonais', [e.photo, e.langues.slice(0, 2), e.boutique[0].replace(/ port.*/, '')], [`À partir de ${h(1)} € en japonais, sur eBay`, [`ja dès ${h(1)} €`, `ko dès ${h(.7)} €`], `Japonais eBay, ★ 100 % dès ${h(1)} €`]);
+
 console.log(ko ? `${ko} échec(s) sur ${n}` : `Où l'acheter : tout est bon (${n} vérifications)`);
 process.exit(ko ? 1 : 0);

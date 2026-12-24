@@ -53,12 +53,34 @@ body:has(.b3)::before, body:has(.b3)::after { background: none; } /* appli tél�
 .oa-q > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .oa-q > span:empty { display: none; }
 @media (max-height: 719px) { .oa-l { min-height: 50px; padding-block: 5px; } .b3-fiche { gap: 12px; } .oa h3 { margin-bottom: 6px; } }
-@media (hover: hover) { a.oa-l:hover { background: var(--soft); } }
+@media (hover: hover) { a.oa-l:hover, .oa-depart:hover { background: var(--soft); } }
 a.oa-l:active { background: var(--soft); }
 a.oa-l:focus-visible { outline: 2px solid var(--gain); outline-offset: -3px; }
 /* chercher ailleurs : une ligne discrète, des liens assez hauts pour le doigt */
 .oa-plus { margin: 0 0 -10px; font-size: var(--t-s); line-height: 1.4; color: var(--muted); text-wrap: balance; } /* jamais un mot seul sur la 2e ligne */
 .oa-plus a { display: inline-block; padding: 11px 4px; margin: 0 -4px; color: var(--ink); text-decoration-color: var(--muted); text-underline-offset: 3px; }
+/* Sur la fiche d'un scellé, sous la photo : la moins chère dans ma langue à côté de la cote toutes langues (app.js, viewSealed) */
+.prices.seal-prix { grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; margin-top: 12px; }
+@supports (grid-template-rows: subgrid) { .prices.seal-prix { grid-template-rows: auto auto 1fr; } .prices.seal-prix > * { display: grid; grid-row: span 3; grid-template-rows: subgrid; } } /* les deux prix à la même hauteur, même si un libellé passe à la ligne */
+.oa-depart { display: flex; flex-direction: column; justify-content: flex-start; min-width: 0; padding: 12px; border: 0; border-right: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.oa-depart:active { background: var(--soft); }
+.oa-depart:focus-visible { outline: 2px solid var(--gain); outline-offset: -3px; border-radius: var(--radius); }
+.oa-depart[aria-busy] .num, .oa-depart[aria-busy] .lab:last-child { height: 14px; margin: 6px 0 7px; border-radius: 6px; background: var(--chip); }
+.oa-depart[aria-busy] .num { width: 56px; }
+.oa-depart[aria-busy] .lab:last-child { width: 112px; height: 11px; margin: 4px 0 2px; }
+.oa-titre { scroll-margin-top: 84px; }
+/* Les langues, chacune avec son prix de départ : celle qu'on touche donne les annonces du dessous */
+.oa-lgs { display: flex; gap: 8px; margin: 0 -16px 12px; padding: 0 16px 2px; overflow-x: auto; scrollbar-width: none; }
+.oa-lgs::-webkit-scrollbar { display: none; }
+.oa-lg { flex: none; min-width: 88px; padding: 7px 14px 8px; border: 0; border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.oa-lg span, .oa-lg b { display: block; white-space: nowrap; }
+.oa-lg span { font-size: var(--t-s); line-height: 17px; color: var(--muted); }
+.oa-lg b { font-size: var(--t-m); line-height: 20px; font-weight: 650; }
+.oa-lg.on { background: var(--chip-on); color: var(--on-ink); }
+.oa-lg.on span { color: inherit; opacity: .82; }
+.oa-lg:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
+.oa-lg b:empty { display: none; }
+.oa-lgs[aria-busy] .oa-lg b:empty { display: block; width: 52px; height: 12px; margin: 4px 0; border-radius: 6px; background: currentColor; opacity: .14; }
 /* Sur la fiche d'un scellé : le même cadre que ses autres blocs */
 .oa-fiche .oa-ls, .oa-fiche .fc-ench { border: 0; border-radius: var(--radius); background: var(--surface); box-shadow: none; }
 .oa-fiche .fc-ench { margin-top: 12px; padding: 12px 14px 4px; }

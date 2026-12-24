@@ -6310,7 +6310,10 @@ function loadSealed() {
   }).catch(() => { sealedLoading = null; toast('Impossible de charger les produits scellés'); });
   return sealedLoading;
 }
-const sPrice = x => (x.trend > COTE.ARTEFACT && x.trend) || x.low || null; // 0,02 : tendance que Cardmarket affiche quand il n'en calcule pas
+const sCote = x => (x.trend > COTE.ARTEFACT ? x.trend : null), sPrice = x => sCote(x) || x.low || null; // 0,02 : tendance que Cardmarket affiche quand il n'en calcule pas
+// L'édition Pokémon Center et la boîte classique se ressemblent (« c'est quoi la dif de pokemon center et l'autre ? ») : depuis Écarlate et Violet
+// (2023), 11 boosters et 2 cartes promo contre 9 et 1 (pokemon.com) ; avant, ce qu'elle a de plus change d'une boîte à l'autre
+const sealPlus = x => (x.cat !== 'Pokémon Elite Trainer Boxes' || !/pok[eé]mon center/i.test(x.name) ? '' : tr(x.added >= '2023' ? 'Édition Pokémon Center : 11 boosters au lieu de 9, et 2 cartes promo au lieu d’une.' : 'Édition Pokémon Center : vendue seulement par la boutique officielle.'));
 const sealedLangs = x => LANGS.map(l => l[0]).filter(l => x.horsEurope ? ASIA.has(l) : !ASIA.has(l) && l !== 'es-mx' && l !== 'pt-br' && LANG[l]);
 // La langue que dit le nom d'un produit asiatique ; sans rien, c'est du japonais, la première de la liste
 const sealedLangDite = x => (!x.horsEurope ? '' : /\bkorean\b/i.test(x.name) ? 'ko' : /\btraditional\b/i.test(x.name) ? 'zh-tw' : /\b(chinese|simplified|ch)\b|^(cs|cbb|cm|151)\w*c\b/i.test(x.name) ? 'zh-cn' : /\bthai\b|\bID\/TH\b/i.test(x.name) ? 'th' : /\bindonesian\b/i.test(x.name) ? 'id' : '');
@@ -6465,33 +6468,33 @@ function sealedResults(params) {
 }
 const CM_LANG = { en: 1, fr: 2, de: 3, es: 4, it: 5, 'zh-cn': 6, ja: 7, pt: 8, ko: 10, 'zh-tw': 11 };
 const EBAY_WORD = { fr: 'français', de: 'deutsch', it: 'italiano', es: 'español', pt: 'português', en: 'english', ja: 'japanese', ko: 'korean', 'zh-tw': 'chinese', 'zh-cn': 'chinese', th: 'thai', id: 'indonesian' };
-let sealedLang = null;
+let sealedLang = {}; // la langue touchée sur une fiche ({ id, l }) : le produit suivant s'ouvre dans celle de l'utilisateur
 // Recherche eBay d'un produit scellé (06/12/2026, Jérémie : « mettre les scellés dans les envies pour avoir les enchères ») :
 // son nom (anglais, comme Cardmarket), cherché dans les jeux de cartes à collectionner, boîtes vides écartées par le serveur
 const sealQ = x => x.name.replace(/\s+/g, ' ').trim().slice(0, 100);
+/* Deux prix côte à côte, et ce que chacun compte (24/12/2026, Jérémie : « pq la cote est differente du premier prix d'achat? », puis « faut que
+   ce soit plus clair, à partir de ... dans la langue ») : la moins chère dans sa langue, et la cote, la même pour toutes les langues chez
+   Cardmarket. Avant, « Langue FR » était écrit à côté de cette cote, comme si elle ne valait que pour la boîte française. */
 function viewSealed(id) {
   // Les photos des boîtes aussi : ouverte par un lien, la fiche montrait le logo du set au lieu de la photo du produit (24/12/2026)
   if (!SEALED || !BOITES) { loadSealed(); loadBoites(); return `<div class="top">${backBtn()}</div><div class="pad"><div class="note">Chargement…</div></div>${tabs('')}`; }
   const x = SEALED.byId.get(+id);
   if (!x) return `<div class="top">${backBtn()}</div>${impasse('Ce produit n’existe plus dans le catalogue.', [['#/recherche?t=scelles', 'Voir les scellés']])}${tabs('')}`;
-  const langs = sealedLangs(x), mine = sealedCol.filter(it => it.pid === x.id);
-  const vis = langs.filter(l => !excluded().has(l));
-  const lang = sealedLang && langs.includes(sealedLang) ? sealedLang : (langs.includes(S.nameLang) ? S.nameLang : sealedLangDite(x) || vis[0] || langs[0]);
-  const p = sPrice(x);
+  const mine = sealedCol.filter(it => it.pid === x.id), possibles = sealedLangs(x), vis = possibles.filter(l => !excluded().has(l));
+  // Ma langue d'office, puis l'anglais (le japonais pour un produit asiatique), puis les autres : cet ordre ne bouge pas quand on en touche une
+  const dabord = possibles.includes(S.nameLang) ? S.nameLang : sealedLangDite(x) || vis[0] || possibles[0];
+  const langs = [...new Set([dabord, x.horsEurope ? 'ja' : 'en', ...possibles])], lang = sealedLang.id === x.id && langs.includes(sealedLang.l) ? sealedLang.l : dabord;
+  const OA = window.CallItOuAcheter; // l'appli téléphone charge ses fichiers l'un après l'autre : la page se redessine quand il arrive
   return `<div class="top">${backBtn()}<h1 class="title">${esc(sealNom(x))}</h1></div>
   <div class="pad"><div class="seal-hero${sealPhoto(x) ? ' ph' : ''}"><div class="seal-pic">${sealPic(x, 56)}</div><span class="seal-cat">${SEAL_ICON(x.catFr, 16)} ${esc(x.catFr)}</span></div>
   <div class="sub" style="margin-top:10px">${esc(x.catFr)}${x.horsEurope ? ' · ' + tr('produit asiatique') : ' · ' + tr('édition européenne')}${x.added && x.added > '2008' ? ' · ' + F('au catalogue depuis {0}', x.added.slice(0, 4)) : ''}</div>
-  ${p ? `<p class="summary">${x.low ? F('Vaut environ {0} ; l’offre la moins chère sur Cardmarket est à {1}.', `<b>${eur(p)}</b>`, `<b>${eur(x.low)}</b>`) : F('Vaut environ {0}.', `<b>${eur(p)}</b>`)}</p>` : '<p class="summary">Pas encore de cote pour ce produit.</p>'}</div>
-  <div class="sect"><div class="small" style="font-weight:600">Langue</div></div>
-  <div class="pad chips scroll">${langs.map(l => `<button class="chip ${l === lang ? 'on' : ''}" data-act="slang" data-v="${l}">${LANG[l].name}</button>`).join('')}</div>
+  ${sealPlus(x) ? `<p class="summary">${esc(sealPlus(x))}</p>` : ''}
+  <div class="prices seal-prix">${OA ? OA.depart(x, lang) : ''}<div><div class="lab">${esc(tr('Cote Cardmarket'))}</div><div class="val num">${eur(sCote(x))}</div><div class="lab">${esc(tr('toutes langues'))}</div></div></div></div>
   <div class="pad btns" style="margin-top:14px"><button class="btn primary" data-act="sadd" data-id="${x.id}" data-lang="${lang}">${tr('Ajouter à ma collection')}</button><button class="btn wishbtn${wished('sealed:' + x.id) ? ' on' : ''}" data-act="heart" data-key="sealed:${x.id}">${icon('heart', 18)} ${wished('sealed:' + x.id) ? 'Dans mes envies' : 'Envie'}</button></div>
-  <div class="sect between"><h2 class="h2">Prix</h2><span class="sub">Cardmarket</span></div>
-  <div class="pad stack"><div class="prices"><div><div class="lab">Cote</div><div class="val num">${eur(x.trend)}</div></div><div><div class="lab">Moins chère</div><div class="val num">${eur(x.low)}</div></div><div><div class="lab">Langue</div><div class="val" style="font-size:var(--t-m)">${esc(LANG[lang].short)}</div></div></div>
-  <div class="note">${x.horsEurope ? 'Prix de ce produit asiatique sur Cardmarket.' : 'Cardmarket donne un seul prix pour toutes les langues européennes. Un produit scellé français ou allemand peut valoir plus ou moins que l’anglais.'} ${esc(F('Pour le prix réel en {0}, ouvre les offres filtrées ci-dessous.', langNames([lang])[0]))}</div></div>
-  <div class="sect between"><h2 class="h2">Historique des prix</h2><span class="sub">relevé chaque matin</span></div>
+  <div class="sect between"><h2 class="h2">Historique des prix</h2><span class="sub">toutes langues</span></div>
   <div class="pad"><div class="panel stack" style="gap:6px" id="hist" data-cm="${x.id}" data-key=""><div class="small">Chargement de l’historique…</div></div></div>
-  ${window.CallItOuAcheter ? `<div class="sect between"><h2 class="h2">Où l’acheter</h2></div>
-  <div class="pad">${CallItOuAcheter.bloc(x, lang)}</div>` : ''}
+  ${OA ? `<div class="sect"><h2 class="h2 oa-titre">Où l’acheter</h2></div>
+  <div class="pad">${OA.bloc(x, lang, langs)}</div>` : ''}
   ${mine.length ? `<div class="sect"><h2 class="h2">Dans ma collection</h2></div><div class="list">${mine.map(it => `<div class="line"><span class="mid"><b>${esc(LANG[it.lang] ? LANG[it.lang].name : it.lang)} · ${it.qty || 1} ×</b><span>payé ${it.paid != null ? money(it.paid, it.cur) : '—'}${it.date ? ' · ' + esc(it.date) : ''}</span></span><button class="btn small" data-act="sdel" data-id="${it.id}">Retirer</button></div>`).join('')}</div>` : ''}
   <div style="height:20px"></div>${tabs('')}`;
 }
@@ -9106,7 +9109,8 @@ document.addEventListener('click', e => {
       if (!(r.data || []).length) break;
     }
     const { error } = await sb.rpc('supprimer_mon_compte'); if (error) { toast('Suppression impossible, réessaie'); return; } await sb.auth.signOut(); me = null; lastSync = null; save('lastSync', null); toast('Compte supprimé'); render(); }); }
-  else if (a === 'slang') { sealedLang = el.dataset.v; render(); }
+  else if (a === 'slang') { sealedLang = { id: +parseHash().parts[1], l: el.dataset.v }; if (!window.CallItOuAcheter || !CallItOuAcheter.langue(el.dataset.v)) render(); }
+  else if (a === 'versachat') document.querySelector('.oa-titre').scrollIntoView({ behavior: calmMotion() ? 'auto' : 'smooth', block: 'start' });
   else if (a === 'sadd') openSealedSheet(el.dataset.id, el.dataset.lang);
   else if (a === 'sdel') ask('Retirer ce produit de ta collection ?', 'Retirer', () => { sealedCol = sealedCol.filter(x => x.id !== el.dataset.id); markDeleted(el.dataset.id, 'sealed'); saveSealed(); render(); });
   else if (a === 'smore') { sealedShown += 40; render(); }

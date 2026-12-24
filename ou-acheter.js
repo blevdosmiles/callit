@@ -499,7 +499,7 @@
   const setDe = id => (id && DB.sets.find(s => s.id === id)) || null;
   // « 151 » : nom trop court pour sealSet() (app.js), qui le laisse sans extension
   const range = x => (/^151\b/.test(x.name) ? { ...x, set: setDe('sv03.5') } : x), nom = x => (UI === 'fr' ? sealNom(range(x)).replace(/(\S): /g, '$1\u00a0: ') : sealNom(range(x)));
-  const maj = s => s.replace(/^./, c => c.toUpperCase());
+  const maj = s => (/^eBay/.test(s) ? s : s.replace(/^./, c => c.toUpperCase()));
 
   /* Ce que le titre d'une annonce doit dire de ce produit, et ce qui le distingue de ses voisins du catalogue */
   const SUS = new Map(), coteDe = x => sPrice(x) || 0;
@@ -537,13 +537,13 @@
   }
   // Gardé dix minutes (les enchères bougent) ; si eBay n'a pas répondu, la prochaine ouverture redemande
   const LUES = new Map(), cleDe = (x, encheres) => x.id + S.country + (encheres ? 'e' : '');
-  const deja = (x, encheres) => { const v = LUES.get(cleDe(x, encheres)); return v && Date.now() - v.le < 6e5 ? v : null; };
+  const deja = (x, encheres) => { const v = LUES.get(cleDe(x, encheres)); return v && Date.now() - v.le < 6e5 ? v : null; }, dejaLu = (x, encheres) => (deja(x, encheres) || {}).lu;
   function annonces(x, encheres) {
     const v = deja(x, encheres), k = cleDe(x, encheres); if (v) return v.p; const f = { le: Date.now(), lu: null }; LUES.set(k, f);
     return (f.p = (async () => {
-      await preparerTout(); const E = await savoir(x), d = E.flou ? null : await lireEbay(x, E, encheres), lu = await relire(E, d, coteDe(x));
+      await preparerTout(); const E = await savoir(x), d = E.flou ? null : await lireEbay(x, E, encheres), lu = await relire(E, d, coteDe(x)); lu.muet = !d;
       if (d || E.flou) f.lu = lu; else LUES.delete(k); return lu;
-    })().catch(e => { console.error(e); LUES.delete(k); return { E: null, offres: [], encheres: [] }; }));
+    })().catch(e => { console.error(e); LUES.delete(k); return { E: null, offres: [], encheres: [], muet: true }; }));
   }
 
   /* ---------- 5. Les lignes ---------- */
@@ -553,17 +553,17 @@
   const chezEbay = o => {
     const dom = o.site === 'befr' ? 'be' : o.site;
     const qui = confiance(o.av) === 3 ? tr('peu d’avis') : o.pro ? tr('vendeur pro') : '★ ' + (Math.round(o.av.pc * 10) / 10).toLocaleString(LOCALE) + ' %';
-    return { nom: o.site === marches()[0] ? 'eBay' : 'eBay.' + dom, sous: [nomLangue(o.langue), qui], prix: o.prix, port: o.port, total: o.total, lien: ebayLink(o.u) };
+    return { nom: o.site === marches()[0] ? 'eBay' : 'eBay.' + dom, sous: [nomLangue(o.langue), qui], prix: o.prix, port: o.port, total: o.total, lien: ebayLink(o.u), peu: confiance(o.av) === 3 };
   };
   const rechercheEbay = (x, E, suite = '') => ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(E ? requete(E, marches()[0]) : x.name)}${suite}`);
   /* Cardmarket. Dans la boutique : l'offre la moins chère du guide de prix du jour ; loin sous le prix moyen, c'est rarement la même
      boîte en bon état. Sur la fiche, ces deux prix sont déjà écrits plus haut, et ils valent pour toutes les langues : la ligne ouvre
      les offres dans la langue choisie. */
+  const basSur = x => (x.low >= (sCote(x) || 0) * .6 && x.low) || null;
   function chezCardmarket(x, lang) {
     const lien = { url: `https://www.cardmarket.com/${UI}/Pokemon/Products?idProduct=${x.id}${CM_LANG[lang] ? '&language=' + CM_LANG[lang] : ''}`, partner: false }, voir = tr('Voir les offres');
-    if (lang) return { nom: 'Cardmarket', sous: [CM_LANG[lang] ? tr(LANG[lang].name) : ''], voir, lien };
-    const t = x.trend > COTE.ARTEFACT ? x.trend : 0, bas = x.low && x.low >= t * .6;
-    return { nom: 'Cardmarket', sous: bas ? [x.horsEurope ? '' : tr('toutes langues')] : t ? [tr('prix moyen')] : [], prix: bas ? x.low : t || null, des: bas, voir, lien };
+    if (lang) return { nom: 'Cardmarket', sous: [], voir, lien };
+    const bas = basSur(x); return { nom: tr('Toutes langues'), sous: ['Cardmarket', !bas && sCote(x) ? tr('prix moyen') : ''], prix: bas || sCote(x), des: !!bas, voir, lien };
   }
   // Les prix s'écrivent sans centimes à partir de 10 (eur, app.js) : le port qui suit aussi
   const user = v => v * (rate(userCur()) || 1), ecrit = o => (!o.prix ? 1e9 : user(o.prix) >= 10 ? Math.ceil(user(o.prix) - 1e-9) : user(o.prix));
@@ -586,29 +586,68 @@
   }
 
   // Du moins cher au plus cher ; à prix écrit égal, le moins de port d'abord, et eBay devant Cardmarket
-  const ranger = l => l.sort((a, b) => ecrit(a) - ecrit(b) || (a.total || 1e9) - (b.total || 1e9)).map(ligne).join('');
-  // Dans la boutique : toutes les langues, avec une place pour la mienne. Aucune annonce sûre : la recherche eBay, sans prix
+  const parPrix = (a, b) => ecrit(a) - ecrit(b) || (a.total || 1e9) - (b.total || 1e9);
+  /* Une boîte française et une boîte italienne n'ont pas le même prix : « à partir de » se dit langue par langue, la mienne d'office, puis
+     l'anglais, ou le japonais pour un produit asiatique (Jérémie, 24/12/2026 : « à partir de ... dans la langue, et dans la langue du mec
+     directement aussi ou anglais ou jap »). C'est toujours la première des annonces qu'on montrerait dans cette langue. */
+  const codeDe = l => DITE[l] || l, deuxieme = x => (x.horsEurope ? 'ja' : 'en');
+  const enLangueDe = (offres, code) => choisir(offres.filter(o => o.langue === code), 3, code).map(chezEbay).sort(parPrix);
+  // Rien dans la langue choisie : l'anglais (ou le japonais), sinon la langue la moins chère des autres
+  const langueTrouvee = (x, offres, code) => [code, deuxieme(x), ...offres.filter(o => o.langue).sort((a, b) => (confiance(a.av) === 3) - (confiance(b.av) === 3) || a.prix - b.prix).map(o => o.langue)].find(c => offres.some(o => o.langue === c));
+  // Dans la boutique : une ligne par langue, puis Cardmarket, qui a un seul prix pour toutes. Aucune annonce sûre : la recherche eBay, sans prix
   function enBoutique(x, { E, offres }) {
-    const l = choisir(offres, PLACES(), S.nameLang).map(chezEbay);
-    return ranger([...(l.length ? l : [{ nom: 'eBay', sous: [], voir: tr('Voir les annonces'), lien: rechercheEbay(x, E, '&LH_BIN=1') }]), chezCardmarket(x)]);
+    const codes = [...new Set(offres.map(o => o.langue))].filter(Boolean), tete = Object.fromEntries(codes.map(c => [c, enLangueDe(offres, c)[0]])), mienne = codeDe(S.nameLang);
+    const suite = codes.filter(c => c !== mienne && c !== deuxieme(x)).sort((a, b) => tete[a].peu - tete[b].peu || parPrix(tete[a], tete[b]));
+    let l = [...new Set([mienne, deuxieme(x), ...suite])].filter(c => tete[c]).slice(0, PLACES()).map(c => ({ ...tete[c], nom: nomLangue(c) || tr('Autre langue'), sous: [tete[c].nom, tete[c].sous[1]], des: true }));
+    if (!l.length) l = choisir(offres, 1).map(chezEbay); // des annonces, mais aucune ne dit sa langue
+    if (!l.length) l = [{ nom: 'eBay', sous: [], voir: tr('Voir les annonces'), lien: rechercheEbay(x, E, '&LH_BIN=1') }];
+    return [...l, chezCardmarket(x)].map(ligne).join('');
   }
-  // Sur la fiche : la langue choisie. Rien dans cette langue : on le dit, puis les autres
+  // Sur la fiche : la langue choisie juste au-dessus. Rien dans cette langue : on le dit, puis les annonces dont le prix est sous la photo
   function surFiche(x, { E, offres, encheres }, lang) {
-    const code = DITE[lang] || lang, dedans = offres.filter(o => o.langue === code), l = choisir(dedans.length ? dedans : offres, 3, dedans.length ? code : S.nameLang).map(chezEbay), recherche = rechercheEbay(x, E);
-    const rien = l.length && !dedans.length ? `<p class="oa-rien">${esc(F('Aucune annonce en {0} pour l’instant.', langNames([lang])[0]))}</p>` : '';
-    return `<div class="oa-ls">${rien}${ranger([...(l.length ? l : [{ nom: 'eBay', sous: [], voir: tr('Voir les annonces'), lien: recherche }]), chezCardmarket(x, lang)])}</div>
+    const code = codeDe(lang), c = langueTrouvee(x, offres, code), dedans = c === code, recherche = rechercheEbay(x, E);
+    const l = c ? enLangueDe(offres, c).map(o => ({ ...o, sous: o.sous.slice(dedans ? 1 : 0) })) : choisir(offres, 3).map(chezEbay).sort(parPrix);
+    const rien = l.length && !dedans ? `<p class="oa-rien">${esc(F('Aucune annonce en {0} pour l’instant.', langNames([lang])[0]))}</p>` : '';
+    return `<div class="oa-ls">${rien}${[...(l.length ? l : [{ nom: 'eBay', sous: [], voir: tr('Voir les annonces'), lien: recherche }]), chezCardmarket(x, lang)].map(ligne).join('')}</div>
       ${ebayEncheres(encheres.filter(o => (!o.langue || o.langue === code) && Date.parse(o.fin) > Date.now()).slice(0, 3))}${ailleurs(x, lang, l.length && recherche)}`;
+  }
+  const enAttente = (x, lang) => `<div class="oa-ls" aria-busy="true">${vide(3)}${ligne(chezCardmarket(x, lang))}</div>`;
+  const prixLangue = (lu, l) => { const o = lu && enLangueDe(lu.offres, codeDe(l))[0]; return o ? F('dès {0}', eur(o.prix)) : lu && !lu.muet ? '—' : ''; };
+  // La mienne d'abord, puis celles qui ont une annonce ; les autres à la fin
+  const ordre = (lu, langs) => [langs[0], ...langs.slice(1).sort((a, b) => (prixLangue(lu, a) === '—') - (prixLangue(lu, b) === '—'))];
+  // Sous la photo : le prix de départ dans la langue choisie, la première des annonces d'en bas. Aucune ne dit sa langue : la moins chère
+  // d'eBay ou de Cardmarket. Ce que le prix compte est toujours écrit dessous
+  function depart(x, lu, lang) {
+    if (!lu) return ['', ''];
+    const c = langueTrouvee(x, lu.offres, codeDe(lang)), o = (c ? enLangueDe(lu.offres, c) : choisir(lu.offres, 3).map(chezEbay).sort(parPrix))[0], n = c && nomLangue(c), cm = !c && basSur(x);
+    if (cm && !(o && o.prix <= cm)) return [eur(cm), tr('toutes langues, sur Cardmarket')];
+    if (!o) return ['—', lu.muet ? '' : tr('aucun prix sûr pour l’instant')];
+    return [eur(o.prix), n ? F('en {0}, sur {1}', /^(fr|es|it)$/.test(UI) ? n.toLowerCase() : n, o.nom) : tr('langue à vérifier')];
   }
 
   /* Le bloc : bloc(x) rend tout de suite la place des lignes, remplir(el, x, faire) y met les prix dès qu'eBay a répondu.
      faire(f) : laisse l'écran accompagner le changement de hauteur s'il y en a un.
-     Sur la fiche d'un scellé (app.js, viewSealed), bloc(x, langue) puis fiche() une fois la page affichée. */
+     Sur la fiche d'un scellé (app.js, viewSealed), depart(x, langue) et bloc(x, langue, langues), puis fiche() une fois la page affichée. */
   window.CallItOuAcheter = {
     nom,
     preparer: preparerTout, // à appeler à l'ouverture de l'écran, pour que la première fiche ne l'attende pas
-    bloc(x, lang) {
-      const v = deja(x, !!lang), lu = v && v.lu;
-      if (lang) return `<section class="oa oa-fiche" data-pid="${x.id}" data-lang="${lang}">${lu ? surFiche(x, lu, lang) : `<div class="oa-ls" aria-busy="true">${vide(3)}${ligne(chezCardmarket(x, lang))}</div>`}</section>`;
+    // Fiche d'un scellé : la case « À partir de », sous la photo. La toucher descend aux annonces
+    depart(x, lang, lu = dejaLu(x, true)) {
+      const [prix, ou] = depart(x, lu, lang);
+      return `<button type="button" class="oa-depart" data-act="versachat"${prix ? '' : ' aria-busy="true"'}><span class="lab">${esc(tr('À partir de'))}</span><span class="val num">${prix}</span><span class="lab">${esc(ou)}</span></button>`;
+    },
+    // Une autre langue : les prix et les annonces changent sur place, la page et sa courbe ne bougent pas
+    langue(l) {
+      const el = document.querySelector('.oa-fiche'), x = el && SEALED && SEALED.byId.get(+el.dataset.pid); if (!x) return false; const lu = dejaLu(x, true);
+      el.dataset.lang = l; el.querySelectorAll('.oa-lg').forEach(b => { b.classList.toggle('on', b.dataset.v === l); b.setAttribute('aria-pressed', b.dataset.v === l); });
+      const a = document.querySelector('[data-act="sadd"]'); if (a) a.dataset.lang = l;
+      const d = document.querySelector('.oa-depart'); if (d) d.outerHTML = this.depart(x, l);
+      el.querySelector('.oa-lignes').innerHTML = lu ? surFiche(x, lu, l) : enAttente(x, l); this.fiche(); return true;
+    },
+    bloc(x, lang, langs) {
+      const lu = dejaLu(x, !!lang);
+      if (lang) return `<section class="oa oa-fiche" data-pid="${x.id}" data-lang="${lang}"><div class="oa-lgs" role="group" aria-label="${esc(tr('Langues'))}"${lu ? '' : ' aria-busy="true"'}>${ordre(lu, langs).map(l => `<button type="button" class="oa-lg${l === lang ? ' on' : ''}" data-act="slang" data-v="${l}" aria-pressed="${l === lang}"><span>${esc(tr(LANG[l].name))}</span><b class="num">${prixLangue(lu, l)}</b></button>`).join('')}</div>
+        <div class="oa-lignes">${lu ? surFiche(x, lu, lang) : enAttente(x, lang)}</div></section>`;
       return `<section class="oa"><h3>${esc(tr('Où l’acheter'))}</h3><div class="oa-ls"${lu ? '' : ' aria-busy="true"'}>${lu ? enBoutique(x, lu) : vide(x.added > '2015' ? PLACES() + 1 : 3)}</div>${ailleurs(x)}</section>`;
     },
     async remplir(el, x, faire) {
@@ -617,7 +656,13 @@
     },
     async fiche() {
       const el = document.querySelector('.oa-fiche'), x = el && SEALED && SEALED.byId.get(+el.dataset.pid); if (!x) return;
-      if (el.querySelector('[aria-busy]')) { const lu = await annonces(x, true); if (!el.isConnected) return; el.innerHTML = surFiche(x, lu, el.dataset.lang); }
+      if (el.querySelector('[aria-busy]')) {
+        const lu = await annonces(x, true); if (!el.isConnected) return; const lang = el.dataset.lang, d = document.querySelector('.oa-depart'), z = el.querySelector('.oa-lgs');
+        el.querySelector('.oa-lignes').innerHTML = surFiche(x, lu, lang); if (d) d.outerHTML = this.depart(x, lang, lu);
+        const cases = Object.fromEntries([...z.children].map(b => [b.dataset.v, b])), langs = Object.keys(cases), range = ordre(lu, langs); z.removeAttribute('aria-busy');
+        for (const l of langs) cases[l].lastChild.textContent = prixLangue(lu, l);
+        if (range.join() !== langs.join()) z.append(...range.map(l => cases[l]));
+      }
       ebayCompte();
     },
   };

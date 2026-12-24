@@ -8,7 +8,6 @@ Coffrets et Tins	Boxes and tins	Kollektionen und Tins	Cajas y latas	Collezioni e
 Vintage	Vintage	Vintage	Vintage	Vintage
 Rayon précédent	Previous shelf	Vorheriges Regal	Estante anterior	Scaffale precedente
 Rayon suivant	Next shelf	Nächstes Regal	Estante siguiente	Scaffale successivo
-cote du neuf	sealed value	Wert, versiegelt	cotización, precintado	quotazione, sigillato
 Où l’acheter	Where to buy it	Wo kaufen	Dónde comprarlo	Dove comprarlo
 + port	+ shipping	+ Versand	+ envío	+ spedizione
 + {0} de port	+ {0} shipping	+ {0} Versand	+ {0} de envío	+ {0} di spedizione
@@ -24,3 +23,12 @@ Lien sans commission	No-commission link	Link ohne Provision	Enlace sin comisión
 La boutique ne s’est pas ouverte. Vérifie ta connexion, puis réessaie.	The shop did not open. Check your connection, then try again.	Der Shop hat sich nicht geöffnet. Prüfe deine Verbindung und versuche es erneut.	La tienda no se ha abierto. Comprueba tu conexión e inténtalo de nuevo.	Il negozio non si è aperto. Controlla la connessione, poi riprova.
 La 3D ne marche pas sur cet appareil. Tous les produits sont aussi dans la recherche.	3D does not work on this device. All the products are in the search too.	3D funktioniert auf diesem Gerät nicht. Alle Produkte findest du auch in der Suche.	El 3D no funciona en este dispositivo. Todos los productos también están en la búsqueda.	Il 3D non funziona su questo dispositivo. Tutti i prodotti sono anche nella ricerca.
 La boutique 3D arrive avec la prochaine version de l’appli. Tu peux déjà l’essayer sur callitcards.com.	The 3D shop is coming with the next version of the app. You can already try it on callitcards.com.	Der 3D-Shop kommt mit der nächsten Version der App. Auf callitcards.com kannst du ihn schon ausprobieren.	La tienda 3D llega con la próxima versión de la app. Ya puedes probarla en callitcards.com.	Il negozio 3D arriva con la prossima versione dell’app. Puoi già provarlo su callitcards.com.
+À partir de	From	Ab	Desde	A partire da
+Cote Cardmarket	Cardmarket value	Cardmarket-Wert	Cotización Cardmarket	Quotazione Cardmarket
+en {0}, sur {1}	in {0}, on {1}	auf {0}, bei {1}	en {0}, en {1}	in {0}, su {1}
+toutes langues, sur Cardmarket	all languages, on Cardmarket	alle Sprachen, bei Cardmarket	todos los idiomas, en Cardmarket	tutte le lingue, su Cardmarket
+aucun prix sûr pour l’instant	no reliable price right now	gerade kein verlässlicher Preis	ningún precio fiable por ahora	nessun prezzo affidabile per ora
+langue à vérifier	check the language	Sprache prüfen	idioma por comprobar	lingua da verificare
+Autre langue	Other language	Andere Sprache	Otro idioma	Altra lingua
+Édition Pokémon Center : 11 boosters au lieu de 9, et 2 cartes promo au lieu d’une.	Pokémon Center edition: 11 booster packs instead of 9, and 2 promo cards instead of one.	Pokémon Center-Edition: 11 Booster statt 9 und 2 Promokarten statt einer.	Edición Pokémon Center: 11 sobres en lugar de 9 y 2 cartas promocionales en lugar de una.	Edizione Pokémon Center: 11 buste invece di 9 e 2 carte promo invece di una.
+Édition Pokémon Center : vendue seulement par la boutique officielle.	Pokémon Center edition: only sold by the official store.	Pokémon Center-Edition: nur im offiziellen Shop verkauft.	Edición Pokémon Center: solo se vende en la tienda oficial.	Edizione Pokémon Center: venduta solo dal negozio ufficiale.

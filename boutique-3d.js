@@ -73,7 +73,7 @@
 
   /* ---------- La fiche du produit en main ---------- */
   const envie = x => { const on = !!wished('sealed:' + x.id); return `${icon('heart', 18)} ${esc(tr(on ? 'Dans mes envies' : 'Envie'))}`; };
-  const contenu = x => { const p = sPrice(x); return `<div class="b3-tete"><div class="b3-nom"><h2>${esc(CallItOuAcheter.nom(x))}</h2>${p ? `<p><b class="num">${eur(p)}</b> ${esc(tr('cote du neuf'))}</p>` : ''}</div>
+  const contenu = x => { const p = sCote(x), plus = sealPlus(x); return `<div class="b3-tete"><div class="b3-nom"><h2>${esc(CallItOuAcheter.nom(x))}</h2>${plus ? `<p>${esc(plus)}</p>` : ''}${p ? `<p>${esc(tr('Cote Cardmarket'))} <b class="num">${eur(p)}</b>, ${esc(tr('toutes langues'))}</p>` : ''}</div>
       <button class="iconbtn" data-b3="fermer" aria-label="${esc(tr('Fermer'))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     ${CallItOuAcheter.bloc(x)}
     <div class="b3-actes"><button class="btn wishbtn${wished('sealed:' + x.id) ? ' on' : ''}" data-act="heart" data-key="sealed:${x.id}">${envie(x)}</button><a class="btn" href="#/scelle/${x.id}">${esc(tr('Fiche complète'))}</a></div>`; };
