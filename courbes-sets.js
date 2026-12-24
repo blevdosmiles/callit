@@ -7,17 +7,19 @@
    Tracé de gauche à droite, une fois, quand la ligne arrive à l'écran ; déjà dessinée si on défile vite. */
 (() => {
   const DATA = new Map(); // jeu → données ; null : fichier absent ; 'attend' : en route
-  const lesDonnees = () => {
-    const g = GAME;
+  const ROUTE = new Map(); // jeu → lecture en route (attendue par rechercheAvance, app.js : sinon l'écran est redessiné juste après)
+  const prete = g => {
     if (!DATA.has(g)) {
       DATA.set(g, 'attend');
-      fetch('data/courbes/' + g + '.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
+      ROUTE.set(g, fetch('data/courbes/' + g + '.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
         DATA.set(g, d && d.j && d.sets ? d : null);
-        if (g === GAME && document.querySelector('.cs')) render();
-      });
+        const redessine = () => { if (g === GAME && document.querySelector('.cs')) render(); };
+        if (window.CallItOnglets) CallItOnglets.apres(redessine); else redessine();
+      }));
     }
-    return DATA.get(g);
+    return ROUTE.get(g);
   };
+  const lesDonnees = () => { prete(GAME); return DATA.get(GAME); };
   const points = (d, a) => { const t0 = new Date(d.start + 'T12:00:00').getTime(); return a.map((v, i) => v == null ? null : [new Date(t0 + d.j[i] * 864e5), v / 100]).filter(Boolean); };
   // Même échelle que la mini-courbe du Mode Live (bulle.js) : au moins 12 % de haut en bas, une cote stable reste plate
   function dessin(P, base, sens) {
@@ -72,5 +74,5 @@
   const verifier = () => document.querySelectorAll('.cs:not(.vu):not([data-o])').forEach(c => { if (c.querySelector('svg')) { c.dataset.o = '1'; obs.observe(c); } });
   new MutationObserver(verifier).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
 
-  window.CallItCourbes = { set, scelle };
+  window.CallItCourbes = { set, scelle, prete };
 })();

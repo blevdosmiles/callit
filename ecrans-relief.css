@@ -72,6 +72,8 @@
 /* Onglets qui glissent (onglets.js, 13/12/2026) */
 .og-row > * { position: relative; z-index: 1; }
 .og-row > .og-ghost { position: absolute; z-index: 0; pointer-events: none; }
+.og-row.chips > .og-ghost { z-index: 2; } /* boutons pleins : la pastille passe devant eux, sous le texte de l'onglet choisi */
+.og-row > .og-cache { z-index: 3; }
 .og-cache { background: transparent !important; }
 
 /* Blocs dépliables (13/12/2026) : ils s'ouvrent et se ferment en douceur au lieu de faire sauter la page

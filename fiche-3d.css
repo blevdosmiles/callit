@@ -39,14 +39,28 @@
 .f3d-l.moi > span, .f3d-l.vide > span { flex: 1 1 auto; min-width: 0; }
 .f3d-l > b { flex: 0 1 auto; min-width: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
 .f3d-l.moi > b, .f3d-l.cote > b { flex: none; white-space: nowrap; }
+/* Texte trop long pour le dos (ajuster(), fiche-3d.js) : --f3d-k réduit la valeur, ou toute la ligne quand le nom est à gauche */
+.f3d-l > b { font-size: calc(12.5px * var(--f3d-k, 1)); }
+.f3d-l.moi, .f3d-l.vide { font-size: calc(12.5px * var(--f3d-k, 1)); }
+.serre-1 { gap: 7px; }
+.serre-1 .f3d-l { padding: 5px 0; }
+.serre-1 .f3d-tete .t { font-size: 16px; }
+.serre-2 .f3d-l > b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.serre-2 .f3d-tete .t { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.serre-3 { gap: 5px; }
+.serre-3 .f3d-l { padding: 3px 0; }
+.serre-3 .f3d-tete .t { -webkit-line-clamp: 1; }
+.serre-3 .f3d-tete .s { display: flex; white-space: pre; }
+.serre-3 .f3d-tete .s u { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* Lignes qui mènent à leur partie de la fiche : petite flèche à droite */
 .f3d-l.go { align-items: center; gap: 12px; cursor: pointer; }
 .f3d-l.go > b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .f3d-l .chev { flex: none; width: 5px; height: 5px; margin: 0 1px 0 -12px; border: solid currentColor; border-width: 1.4px 1.4px 0 0; transform: rotate(45deg); opacity: .5; }
 .f3d-tete .s u { cursor: pointer; text-decoration: underline; text-decoration-thickness: .5px; text-underline-offset: 2.5px; }
-.f3d-l.cote b { font-family: var(--serif, Georgia, serif); font-size: 18px; font-weight: 700; }
+.f3d-l.cote b { font-family: var(--serif, Georgia, serif); font-size: calc(18px * var(--f3d-k, 1)); font-weight: 700; }
+.f3d-l.sans > b { font-weight: 400; color: rgba(241,242,248,.6); }
 .f3d-l.titre > span { color: #f1f2f8; font-weight: 600; white-space: nowrap; }
-.f3d-l.cote small { font-family: var(--sans, system-ui); font-size: 12px; font-weight: 600; margin-right: 8px; }
+.f3d-l.cote small { font-family: var(--sans, system-ui); font-size: calc(12px * var(--f3d-k, 1)); font-weight: 600; margin-right: 8px; }
 .f3d-l.titre > b { font-weight: 500; color: rgba(241,242,248,.7); }
 .f3d-l.vide > span { color: rgba(241,242,248,.6); }
 .f3d-l .up { color: #7be0a6; }
