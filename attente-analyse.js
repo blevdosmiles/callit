@@ -109,7 +109,7 @@
   const okL = L => Array.isArray(L) && L.length === 8 && L[3] > L[0] && L[7] > L[4];
 
   // Pas de photo du verso : le vrai dos qui va avec la carte choisie (Jérémie, 24/12/2026 : « mettre le dos selon la carte
-  // choisie »), avec l'étiquette « Verso non photographié » : rien n'est analysé sur ce dos. Pokémon n'en a que deux : le bleu
+  // choisie »), avec « Verso non photographié » en petit sous la carte (.aa-dos-nt) : rien n'est analysé sur ce dos. Pokémon n'en a que deux : le bleu
   // (toutes les langues, coréen, chinois, thaï et indonésien compris) et le japonais, à bord doré depuis le 19/07/2001.
   // Dos qu'on n'a pas en image (japonais d'avant 2001, autres jeux) ou carte pas encore reconnue : le dos dessiné, sobre, avec le jeu.
   // Images lues sur le site : l'appli téléphone n'embarque pas img/.
@@ -124,7 +124,7 @@
   }
   function dosType(cle) {
     const deCtr = cle === undefined && typeof CTR !== 'undefined', d = DOS_IMG[dosDe(deCtr ? CTR.key : cle, deCtr ? CTR.lang : '')];
-    if (d) return `<div class="aa-dos vrai"><img src="${typeof SHARE_API !== 'undefined' ? SHARE_API : ''}${d}" alt="" draggable="false"><span class="aa-dos-nt">${esc(tx('Verso non photographié'))}</span></div>`;
+    if (d) return `<div class="aa-dos vrai"><img src="${typeof SHARE_API !== 'undefined' ? SHARE_API : ''}${d}" alt="" draggable="false"></div>`;
     const g = typeof GAME !== 'undefined' ? GAME : 'pkm', nom = typeof GAMES !== 'undefined' && GAMES[g] ? GAMES[g].name : '';
     return `<div class="aa-dos" style="--dos:${DOS_TEINTE[g] || '#2b2b30'}"><div class="aa-dos-in"><b>${esc(nom)}</b><span>${esc(tx('Verso non photographié'))}</span></div></div>`;
   }
@@ -155,7 +155,7 @@
       <div class="aa-stage"><div class="aa-bg" aria-hidden="true"></div>${NEB_BTN()}<div class="aa-status"><span class="aa-tt">${esc(tx('Analyse en cours'))}</span><b class="aa-time">0:00</b></div>
         <div class="aa-shadow" style="opacity:0"></div>
         <div class="aa-cw"><div class="aa-card">
-          <div class="aa-face" data-f="recto"></div><i class="aa-edge l"></i><i class="aa-edge r"></i><i class="aa-edge t"></i><i class="aa-edge b"></i><div class="aa-face v" data-f="verso"></div>
+          <div class="aa-face" data-f="recto"></div><i class="aa-edge l"></i><i class="aa-edge r"></i><i class="aa-edge t"></i><i class="aa-edge b"></i><div class="aa-face v" data-f="verso"></div><span class="aa-dos-nt">${esc(tx('Verso non photographié'))}</span>
         </div></div><div class="aa-mes"></div>
       <div class="aa-foot"><div class="aa-what" aria-live="polite">${esc(tx(o.dit || 'La carte arrive'))}</div>
       <div class="aa-steps">
@@ -663,7 +663,7 @@ void main(){
     const autre = devant === 'recto' ? 'verso' : 'recto';
     const el = document.createElement('div'); el.className = 'aa-vit';
     el.innerHTML = `<div class="aa-stage"><div class="aa-bg" aria-hidden="true"></div>${NEB_BTN()}<div class="aa-shadow"></div>
-      <div class="aa-cw"><div class="aa-card"><div class="aa-face" data-f="recto"></div><i class="aa-edge l"></i><i class="aa-edge r"></i><i class="aa-edge t"></i><i class="aa-edge b"></i><div class="aa-face v" data-f="verso"></div></div></div></div>`;
+      <div class="aa-cw"><div class="aa-card"><div class="aa-face" data-f="recto"></div><i class="aa-edge l"></i><i class="aa-edge r"></i><i class="aa-edge t"></i><i class="aa-edge b"></i><div class="aa-face v" data-f="verso"></div><span class="aa-dos-nt">${esc(tx('Verso non photographié'))}</span></div></div></div>`;
     const me = { el, key, faces, devant, ang: devant === 'recto' ? -16 : 164, tilt: 4, to: null, drag: null, sleep: false };
     for (const f of [devant, autre]) {
       const d = faces[f], box = el.querySelector(`.aa-face[data-f="${f}"]`); if (!d) { if (box) box.innerHTML = dosType(); continue; }
