@@ -989,7 +989,7 @@
     if (a === 'guide') { e.preventDefault(); openGuide(); return; }
     if (a === 'gsel') { GSEL = el.dataset.v; const box = el.closest('.sc-guidebox'); if (box) { box.innerHTML = guideHtml(); const on = box.querySelector('.sc-gtab.on'); } return; }
     if (!isScan()) return;
-    if (a === 'close') { stopCam(); V.view = 'setup'; if (SS.cl && !live().length) { SS.cl = null; saveS(); } if (SS.pourLive) { SS.pourLive = false; saveS(); } history.length > 1 ? history.back() : (location.hash = '#/'); }
+    if (a === 'close') { stopCam(); V.view = 'setup'; if (SS.cl && !live().length) { SS.cl = null; saveS(); } if (SS.pourLive) { SS.pourLive = false; saveS(); } if (navDepth > 0) { goingBack = true; history.back(); } else location.hash = '#/'; }
     else if (a === 'clvide' && SS.cl) { SS.cl.vides = (SS.cl.vides || []).concat(caseCourante()); SS.cl.force = null; saveS(); drawCam(); }
     else if (a === 'clcase' && SS.cl) { SS.cl.force = +el.dataset.v; saveS(); drawCam(); }
     else if (a === 'clordre' && SS.cl) { SS.cl.ordre = SS.cl.ordre === 'main' ? 'S' : 'main'; SS.cl.force = null; saveS(); drawCam(); }

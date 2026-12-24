@@ -8843,7 +8843,7 @@ document.addEventListener('click', e => {
   else if (a === 'theme') { S.theme = el.dataset.v; saveS(); applyTheme(); render(); }
   else if (a === 'acctouvrir') { acctOuvert = true; render(); setTimeout(() => { const f = document.querySelector('#compte input[type=email]'); if (f) f.focus(); }, 60); }
   else if (a === 'tuiles') { S.tuiles = el.dataset.v === '1'; saveS(); render(); }
-  else if (a === 'back') { if (navDepth > 0) { goingBack = true; history.back(); } else location.hash = el.dataset.to || '#/'; }
+  else if (a === 'back') { if (navDepth > 0) { goingBack = true; history.back(); } else { versArriere = true; location.hash = el.dataset.to || '#/'; } }
   else if (a === 'more') { shown += 60; render(); }
   else if (a === 'showhidden') { showHidden = !showHidden; render(); }
   else if (a === 'cond') openCondSheet();
@@ -9371,14 +9371,34 @@ document.addEventListener('click', e => {
 const VT_CLASSES = ['vt-puces', 'vt-glisse', 'vt-fiche', 'vt-net', 'vt-seul'];
 function vtClasse(c, sens) { const H = document.documentElement; H.classList.remove(...VT_CLASSES); H.classList.add(c); H.dataset.vtSens = sens; }
 function pageEnter() { if (window.ogSansFondu) { window.ogSansFondu = false; return; } if (calmMotion()) return; app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); }
+/* Où l'on en est dans les pages visitées (24/12/2026). Le geste retour du téléphone comptait comme une page de plus : l'écran glissait
+   dans le mauvais sens, et la flèche ← finissait par sortir de CallIt! (retour sur Facebook). La place dans l'historique est donnée par
+   le navigateur ; les plus anciens ne la donnent pas, on compare alors avec la page d'avant. */
+const navPlace = () => { const x = window.navigation && window.navigation.currentEntry; return x ? x.index : -1; };
+let navIci = Math.max(0, navPlace()), navBase = navIci, navPile = [location.hash || '#/'];
+function navSuivre(ici, avant) { // vrai : c'est un retour en arrière
+  let recule = goingBack, p = navPlace(); goingBack = false;
+  if (p < 0) {
+    const n = navPile.length, k = navPile.slice(0, n - 1).lastIndexOf(ici); navPile[n - 1] = avant;
+    if (k >= 0 && (recule || k === n - 2)) navPile.length = k + 1; else { if (recule) navPile.length = Math.max(0, n - 2); navPile.push(ici); }
+    p = navPile.length - 1;
+  }
+  recule = recule || p < navIci; navIci = p; navBase = ici.split('?')[0] === '#/' ? p : Math.min(navBase, p); navDepth = p - navBase;
+  return recule;
+}
+let versArriere = false; // flèche ← sur la première page ouverte : c'est une nouvelle page, mais l'écran repart vers la droite comme un retour
+let dejaGlisse = false; // l'écran a déjà glissé sous le doigt (geste retour des téléphones récents) : l'appli ne l'anime pas une deuxième fois
+addEventListener('popstate', e => { dejaGlisse = !!e.hasUAVisualTransition; });
+const navHaut = new Map(); // page quittée → sa hauteur, pour la retrouver au retour (elle repartait du haut quand le téléphone réduit les animations)
 let pageAvant = ''; // adresse complète de la page qu'on vient de quitter
 window.addEventListener('hashchange', e => {
   pageAvant = '#' + (String(e.oldURL || '').split('#')[1] || '/');
-  const r = location.hash.split('?')[0], ici = location.hash || '#/', retour = goingBack; navDepth = r === '#/' || r === '' || r === '#' ? 0 : Math.max(0, navDepth + (goingBack ? -1 : 1)); goingBack = false;
+  const r = location.hash.split('?')[0], ici = location.hash || '#/', retour = navSuivre(ici, pageAvant), glisse = dejaGlisse, arriere = retour || versArriere; dejaGlisse = versArriere = false;
+  if (!retour) navHaut.set(pageAvant, window.scrollY);
   if (r === '#/centrage' && r !== lastRoute) CTR.mode = 'mesurer'; // « Mesurer le centrage » ; #/analyse pose 'analyser' dans render()
   const changed = r !== lastRoute;
   const chezSoi = emprunt && (ici === emprunt.page || ONGLETS_BAS.includes(ici)); // on retrouve son jeu
-  const go = () => { if (!(chezSoi && ouvreJeu(emprunt && emprunt.g))) render(); if (r !== lastRoute) { window.scrollTo(0, 0); lastRoute = r; } };
+  const go = () => { if (!(chezSoi && ouvreJeu(emprunt && emprunt.g))) render(); if (r !== lastRoute) { window.scrollTo(0, (retour && navHaut.get(ici)) || 0); lastRoute = r; } };
   const from = vtFrom; vtFrom = null; const yListe = from ? from.y : 0;
   const nomme = (el, n) => { if (el) el.style.viewTransitionName = n; return el; };
   // Carte de la fiche : la carte 3D sur la nébuleuse quand elle est posée (fiche-3d.js), sinon l'image simple
@@ -9392,7 +9412,7 @@ window.addEventListener('hashchange', e => {
   const aPlat = f => { const im3 = f && f.classList.contains('f3d-cible') && document.querySelector('.fiche-img .f3d-f img'); if (!im3) return null;
     const plat = im3.cloneNode(); Object.assign(plat.style, { width: '100%', height: '100%', objectFit: 'cover', borderRadius: '11px', display: 'block' }); f.appendChild(plat); return plat; };
   const decode = im => im && im.decode ? Promise.race([im.decode().catch(() => {}), new Promise(r2 => setTimeout(r2, 120))]) : Promise.resolve();
-  const peut = document.startViewTransition && !calmMotion();
+  const peut = document.startViewTransition && !calmMotion() && !glisse;
   if (peut && from && document.body.contains(from.im) && r.startsWith('#/carte/')) {
     // Aller : la vignette touchée grandit jusqu'à la grande image, son prix glisse jusqu'à la cote
     nomme(from.im, 'carte'); nomme(from.px, 'cote');
@@ -9430,12 +9450,12 @@ window.addEventListener('hashchange', e => {
     // barre du bas = dans le sens de l'onglet, sinon de la droite (et de la gauche pour « Retour »). Sans ça : petit glissé vertical.
     // Pas de glissé sous l'écran d'attente de l'Analyse (17/12/2026, Jérémie : « la page semble s'être rechargée ») : le
     // glissé capturait aussi cet écran, qui partait sur le côté et revenait.
-    const sens = changed && r !== '#/signaler' && !window.ogSansFondu && !(window.CallItAttente && CallItAttente.ouvert()) ? sensPage(lastRoute, r, retour) : '';
+    const sens = changed && r !== '#/signaler' && !window.ogSansFondu && !(window.CallItAttente && CallItAttente.ouvert()) ? sensPage(lastRoute, r, arriere) : '';
     if (peut && sens) {
       vtClasse('vt-glisse', sens);
       const vt = document.startViewTransition(go);
       vtSuivre(vt, null, VT_CLASSES);
-    } else { go(); if (changed && r !== '#/signaler') pageEnter(); }
+    } else { go(); if (changed && r !== '#/signaler' && !glisse) pageEnter(); }
   }
 });
 // Sens du glissé entre deux écrans : 'd' = le nouveau arrive de la droite, 'g' = de la gauche
