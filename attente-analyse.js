@@ -129,7 +129,7 @@
     const devant = faces[o.devant] ? o.devant : Object.keys(faces)[0]; if (!devant) return;
     const autre = devant === 'recto' ? 'verso' : 'recto';
     const me = S = { pre: !!o.pre, hors: !!o.hors, faces, /* hors : photos d'une annonce (annonce-etat.js), pas celles de CTR */ devant, res: {}, done: false, t0: performance.now(), ang: devant === 'recto' ? 0 : 180, spin: 0, anim: null, sway: 0 };
-    const L0 = faces[devant].L, ctr = L0 ? parts(L0, devant)[0] : null;
+    const L0 = faces[devant].L, ctr = !L0 ? null : (d => d && d.lr != null ? d.lr : parts(L0, devant)[0])((o.faces || {})[devant]); // lr donné : photo d'une annonce, déjà mesurée
     me.parti = new Promise(ok => { me.partir = ok; });
     const vol = !calm() && !!document.body.animate, el = document.createElement('div'); el.className = vol ? 'aa vol' : 'aa'; if (vol) el.style.animation = 'none'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', tx('Analyse complète'));
     el.innerHTML = `<div class="aa-fond"></div><div class="aa-in">
@@ -644,6 +644,20 @@ void main(){
   // La page derrière l'écran d'attente n'est redessinée qu'à sa fermeture (17/12/2026) : la redessiner à l'arrivée de la
   // réponse bloquait l'animation un quart de seconde (l'à-coup vu par Jérémie juste avant « Analyse terminée »).
   function apres(fn) { if (S) S.apres = fn; else fn(); }
+  /* Le retour sur l'annonce (24/12/2026, Jérémie : « pas de changement d'écran ») : le départ à l'envers. La carte revole jusqu'à
+     sa photo sur la page, la nébuleuse se referme derrière elle, le résultat est déjà là. Seulement pour une annonce (hors). */
+  function retour(me, ote) {
+    const el = me.el, d = me.faces[me.devant], cw = el && el.querySelector('.aa-cw:not(.aa-cw2)'), c2 = el && el.querySelector('.aa-cw2'), bg = el && el.querySelector('.aa-bg');
+    const p = me.hors && el && cw && !calm() && el.animate ? surPage(d, me.devant) : null; if (!p || !p.vu) { ote(); return; }
+    const B = bg.getBoundingClientRect(), T = 560, EZ = 'cubic-bezier(.45,.05,.15,1)', suite = [], sy = el.scrollTop;
+    const vole = c => { const r = c.getBoundingClientRect(), t0 = getComputedStyle(c).transform, t = t0 === 'none' ? '' : t0; suite.push([c, [{ transform: `translate(0px,0px) ${t} scale(1)` }, { transform: `translate(${p.x - r.left - r.width / 2}px,${p.y - r.top - r.height / 2}px) ${t} scale(${p.w / r.width})` }], { duration: T, easing: EZ, fill: 'both' }]); };
+    vole(cw); if (c2) vole(c2);
+    suite.push([bg, [{ transform: 'translate(0px,0px) scale(1)' }, { transform: `translate(${p.x - B.left - B.width / 2}px,${p.y - B.top - B.height / 2}px) scale(${Math.min(p.w * .9 / B.width, p.h * .9 / B.height)})` }], { duration: T, easing: EZ, fill: 'both' }]);
+    el.classList.add('vol', 'part'); el.scrollTop = sy; el.style.pointerEvents = 'none'; cw.style.transition = 'none'; cw.style.zIndex = 9; if (c2) c2.style.transition = 'none';
+    suite.push([el.querySelector('.aa-fond'), [{ opacity: 1 }, { opacity: 0 }], { duration: T * .8, easing: 'ease', fill: 'both' }]);
+    el.querySelectorAll('.aa-head, .aa-status, .aa-nebb, .aa-foot, .aa-mes, .aa-go, .aa-shadow').forEach(e => suite.push([e, [{ opacity: getComputedStyle(e).opacity }, { opacity: 0 }], { duration: 180, fill: 'both' }]));
+    Promise.race([Promise.all(suite.map(([e, k, o]) => e.animate(k, o).finished.catch(() => {}))), wait(T + 400)]).then(ote);
+  }
   function fermer(montrer) {
     const me = S; if (!me) return; S = null; if (montrer && me.pre) quitte = { faces: me.faces, t: performance.now() }; me.partir(); if (me.nettoie) me.nettoie();
     document.removeEventListener('keydown', me.key);
@@ -652,7 +666,7 @@ void main(){
     // La page se redessine encore cachée ; si elle change d'adresse (« Ma carte » → résultat), on attend ce dernier dessin pour
     // ne jamais laisser voir l'écran d'avant entre les deux
     try { me.apres(); } catch (e) { console.error(e); }
-    let fait = false; const go = () => { if (fait) return; fait = true; window.removeEventListener('hashchange', h); requestAnimationFrame(ote); }, h = () => setTimeout(go, 0);
+    let fait = false; const go = () => { if (fait) return; fait = true; window.removeEventListener('hashchange', h); requestAnimationFrame(() => retour(me, ote)); }, h = () => setTimeout(go, 0);
     window.addEventListener('hashchange', h); setTimeout(go, 150);
   }
 

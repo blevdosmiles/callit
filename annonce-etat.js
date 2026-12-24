@@ -100,7 +100,7 @@
     try {
       P = await ranger(a, c, R);
       const ks = pretes(R), la = location.hash.startsWith('#/annonce');
-      if (At && la && ks.length) { At.ouvrir({ devant: ks[0], hors: true, faces: Object.fromEntries(ks.map(f => [f, { img: R[f].url, L: R[f].L }])) }); if (At.parti) await At.parti(); }
+      if (At && la && ks.length) { At.ouvrir({ devant: ks[0], hors: true, faces: Object.fromEntries(ks.map(f => [f, { img: R[f].url, L: R[f].L, lr: R[f].lr }])) }); if (At.parti) await At.parti(); }
       lus = await Promise.all(ks.map(async face => {
         const f = R[face], p = P[face], o = { carte: finitionIA(c, face), ref: refIA(c, face), passage: true, surface: p.surface };
         if (p.gros.length) o.gros = p.gros; else if (p.lum.length) o.lum = p.lum;
