@@ -5,7 +5,8 @@
    - La photo choisie s'ouvre dans « Mesurer le centrage » (#/centrage) : même calage, mêmes traits, même réglage.
    Les photos viennent de l'API officielle d'eBay (cloudflare/ebay.js). Licence eBay (lue le 04/12/2026) : on peut s'en servir
    le temps de la mesure, pas les garder ni les diffuser. Donc : pas de sauvegarde sur l'appareil (redresse.js), pas d'image
-   partagée, pas d'Analyse complète ni de publication dans Social avec la photo d'un vendeur ; seuls les chiffres s'affichent.
+   partagée ni de publication dans Social avec la photo d'un vendeur ; seuls les chiffres s'affichent. Les défauts se lisent dans
+   « Vérifier une annonce », sans rien garder non plus (annonce-etat.js, 23/12/2026).
    Fichier séparé de app.js : il réutilise ses fonctions (render, F, esc, money, ctrLoad, ctrRepart…). */
 (function () {
   'use strict';
@@ -200,7 +201,15 @@
      l'appareil et sans rien garder (licence eBay) : seuls les chiffres et l'image le temps de la visite.
      Coins pas trouvés : { ok: false } et l'écran propose « Caler la carte » (mesure habituelle). */
   const CENTRE = new Map(); // numéro d'annonce → promesse { recto, verso }
-  const blobDe = u => fetch(api('/api/ebay/photo?u=' + encodeURIComponent(u))).then(r => { if (!r.ok) throw 0; return r.blob(); });
+  // Les dernières photos lues restent en mémoire le temps de la visite (jamais sur l'appareil) : la mesure puis l'analyse les demandent
+  const PHOTOS = new Map();
+  function blobDe(u) {
+    if (!PHOTOS.has(u)) {
+      const p = fetch(api('/api/ebay/photo?u=' + encodeURIComponent(u))).then(r => { if (!r.ok) throw 0; return r.blob(); });
+      PHOTOS.set(u, p); p.catch(() => PHOTOS.delete(u)); if (PHOTOS.size > 24) PHOTOS.delete(PHOTOS.keys().next().value);
+    }
+    return PHOTOS.get(u);
+  }
   const imgDe = src => new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = src; });
   async function bleu(u) {
     try {
@@ -214,15 +223,17 @@
   // Une pause avant chaque étape de la mesure (24/12/2026) : enchaînées, elles bloquaient la fiche et le défilement par à-coups.
   // L'étape suivante attend que l'écran soit tranquille (0,6 s au plus).
   const souffle = () => new Promise(ok => window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 600 }) : setTimeout(ok, 40));
-  async function mesureFace(u, side, key) {
+  // q0 : coins déjà connus (hg, hd, bd, bg en part de la photo), quand le contour n'est pas trouvé tout seul (annonce-etat.js)
+  async function mesureFace(u, side, key, q0) {
     const R = window.CallItRedresse; if (!R || typeof ctrDetect !== 'function') return { ok: false };
     let src;
     try {
       src = URL.createObjectURL(await blobDe(u)); const img = await imgDe(src); await souffle();
-      const det = R.detectCorners(img); let q = det.q, ok = det.ok;
-      const cov = ok ? R.frameCover(img, q) : 0;
+      const det = q0 ? { q: q0, ok: true } : R.detectCorners(img); let q = det.q, ok = det.ok;
+      const cov = q0 ? 1 : ok ? R.frameCover(img, q) : 0;
       if (cov < 0.6) { await souffle(); const f = R.findCard(img); if (f && f.score > Math.max(cov, 0.75)) { q = f.q; ok = true; } }
       if (!ok || q.some(([x, y]) => x < -0.005 || x > 1.005 || y < -0.005 || y > 1.005)) return { ok: false };
+      const cote = (p, r) => Math.hypot((p[0] - r[0]) * img.naturalWidth, (p[1] - r[1]) * img.naturalHeight), px = Math.round(Math.min(cote(q[0], q[1]), cote(q[1], q[2]))); // largeur de la carte sur la photo
       await souffle();
       const M = 0.06, RATIO = typeof GAME !== 'undefined' && GAME === 'ygo' ? 86 / 59 : 88 / 63, url = R.warp(img, q, M, 1600), im2 = await imgDe(url);
       const c = key && typeof BYKEY !== 'undefined' && BYKEY.get(key), fin = side === 'recto' && typeof finitionCarte === 'function' ? finitionCarte(c) : null;
@@ -232,8 +243,20 @@
       const sh = L && typeof ctrShares === 'function' ? ctrShares(L) : null; if (!sh) return { ok: false };
       const [lr, tb] = sh.map(Math.round), worst = Math.max(lr, 100 - lr, tb, 100 - tb);
       const psa = (PSA_CTR.find(([, f, v]) => worst <= (side === 'verso' ? v : f)) || [1])[0];
-      return { ok: true, url, L, lr, tb, worst, psa, w: im2.naturalWidth, h: im2.naturalHeight };
+      return { ok: true, url, px, net: nettete(im2, L), L, lr, tb, worst, psa, w: im2.naturalWidth, h: im2.naturalHeight };
     } catch (e) { return { ok: false }; } finally { if (src) URL.revokeObjectURL(src); }
+  }
+  /* Netteté de la carte redressée (23/12/2026, dos du Tortank flou choisi avant le net) : force des contrastes les plus fins, la carte
+     ramenée à 640 px de large. Sert à comparer deux photos de la même face : 28 pour le dos flou, 77 pour le net. */
+  function nettete(im, L) {
+    try {
+      const W = im.naturalWidth, H = im.naturalHeight, x = L[0] / 100 * W, y = L[4] / 100 * H, w = (L[3] - L[0]) / 100 * W, h = (L[7] - L[4]) / 100 * H, cw = 640, ch = Math.round(640 * h / w);
+      const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const g = cv.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(im, x, y, w, h, 0, 0, cw, ch);
+      const d = g.getImageData(0, 0, cw, ch).data, a = new Int16Array(cw * ch), hist = new Uint32Array(1021);
+      for (let i = 0; i < a.length; i++) a[i] = (d[i * 4] * 77 + d[i * 4 + 1] * 150 + d[i * 4 + 2] * 29) >> 8;
+      let n = 0; for (let r = 1; r < ch - 1; r++) for (let c = 1; c < cw - 1; c++) { const i = r * cw + c; hist[Math.abs(4 * a[i] - a[i - 1] - a[i + 1] - a[i - cw] - a[i + cw])]++; n++; }
+      let v = 1020, s = 0; while (v > 0 && (s += hist[v]) < n * 0.01) v--; return v;
+    } catch (e) { return 0; }
   }
   function centreAuto(a, key) {
     if (!a || !a.photos || !a.photos.length) return Promise.resolve(null);
@@ -254,6 +277,7 @@
     lignes,         // fiche (app.js, loadEbay)
     blocAnnonce,    // « Vérifier une annonce eBay » (encheres.js)
     lire, numeroDe, domaineDe, petite,
+    mesureFace, blobDe, // annonce-etat.js : les autres photos de l'annonce
     centreAuto, ajuster, // « Vérifier une annonce eBay » : traits posés tout seuls, puis la mesure habituelle
   };
 })();

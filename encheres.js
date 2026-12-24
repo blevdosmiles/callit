@@ -170,7 +170,7 @@
     ref.alts = res.slice(0, 8).map(c => c.key); ref.card = ref.alts[0] || '';
     const c = cardOf(ref.card);
     ref.cl = (LANG_RE.find(([, re]) => re.test(t)) || [])[0] || (c && c.set.reg === 'ja' ? 'ja' : '');
-    ref.cc = (COND_RE.find(([, re]) => re.test(t)) || [])[0] || 'NM';
+    ref.cd = (COND_RE.find(([, re]) => re.test(t)) || [])[0] || ''; ref.cc = ref.cd || 'NM'; // cd : écrit par le vendeur, cc : choisi à l'écran
     ref.gr = GRADED_RE.test(t);
   }
   function cardBlock(ref, id, inForm) {
@@ -275,6 +275,7 @@
   const ETAT_PSA = { MT: 10, NM: 9, EX: 7, GD: 6, LP: 5, PL: 3, PO: 1 };
   const ratioCls = w => w <= 55 ? 'ok' : w <= 65 ? 'mid' : 'loss';
   const ratio = v => `${v}/${100 - v}`;
+  const pastille = (k, kc) => `<span class="av-etat" style="--c:${COND_COL[kc || k] || '#888'}">${esc(k)}</span>`;
   function blocCentrage(c, ref) {
     const a = chk.a; if (!a || a === 'wait' || !a.photos || !a.photos.length) return '';
     const R = chk.ctr && chk.ctr !== 'wait' ? chk.ctr : null;
@@ -287,7 +288,8 @@
       <button type="button" class="btn small av-adj" data-av-ajuster="${face}">${F('Caler la carte')}</button></div></div>`;
     const lines = f.L.map((v, i) => `<i class="ctr-line ${i < 4 ? 'v' : 'h'} ${[0, 3, 4, 7].includes(i) ? 'out' : 'in'}" style="${i < 4 ? 'left' : 'top'}:${v.toFixed(2)}%"></i>`).join('');
     const ok = ['recto', 'verso'].map(k => R[k]).filter(x => x && x.ok), psaC = Math.min(...ok.map(x => x.psa)), psaE = ETAT_PSA[ref.cc || 'NM'] || 10, note = Math.min(psaC, psaE);
-    const ek = ref.cc || 'NM', etat = `<span class="av-etat" style="--c:${COND_COL[ek] || '#888'}">${esc(ek)}</span>`; // état en couleur (18/12/2026)
+    const etat = pastille(ref.cc || 'NM'); // état en couleur (18/12/2026)
+    const AE = window.CallItAnnonceEtat, vu = AE && !ref.gr ? AE.note(a, c, R, psaE, etat) : null; // défauts lus sur les photos (annonce-etat.js)
     const why = psaE < psaC ? F('limitée par l’état {0}', etat) : psaC < psaE ? F('limitée par le centrage') : F('centrage et état {0}', etat);
     const m = chk.m && chk.m !== 'wait' ? chk.m : null, g = m && m.notes && m.notes.PSA && m.notes.PSA[note];
     const gp = g && g.med ? prixUser(g.med, m.devise) : null;
@@ -296,7 +298,7 @@
       <div class="av-ctr-info">${faces}
         <div class="av-rat"><span class="av-pill ${ratioCls(Math.max(f.lr, 100 - f.lr))}" title="${F('Gauche / Droite')}">↔ ${ratio(f.lr)}</span><span class="av-pill ${ratioCls(Math.max(f.tb, 100 - f.tb))}" title="${F('Haut / Bas')}">↕ ${ratio(f.tb)}</span></div>
         <span class="small av-auto">${F('Traits posés tout seuls, à vérifier')}</span>
-        ${ref.gr ? '' : `<div class="av-note"><span class="small">${F('Note possible')}</span><b>PSA ${note}</b><span class="small">${why}</span>${grade}</div>`}
+        ${ref.gr ? '' : `<div class="av-note"><span class="small">${F(vu ? 'Note au mieux' : 'Note possible')}</span><b>${vu ? `${vu.n}<small>/10</small>` : 'PSA ' + note}</b><span class="small">${vu ? vu.why : why}</span>${vu ? '' : grade}</div>`}
         <button type="button" class="btn small av-adj" data-av-ajuster="${face}">${F('Ajuster les traits')}</button>
       </div></div>`;
   }
@@ -451,7 +453,7 @@
           <div class="en-pills"><select data-en-sel="cl" data-v="check" aria-label="${F('Langue')}">${langOpts.map(l => `<option value="${l}" ${l === (ref.cl || '') ? 'selected' : ''}>${l ? esc(LANG[l].short) : F('Toutes')}</option>`).join('')}</select>
             <select data-en-sel="cc" data-v="check" aria-label="${F('État')}">${CONDS.map(([k]) => `<option value="${k}" ${k === (ref.cc || 'NM') ? 'selected' : ''}>${k}</option>`).join('')}</select></div></div>
         ${ref.odd && ref.card === alts[0] ? `<div class="small en-warn">${F('Le nom du titre ne correspond pas au numéro : vérifie la carte ci-dessous.')}</div>` : ''}
-        ${blocCentrage(c, ref)}
+        ${blocCentrage(c, ref)}${window.CallItAnnonceEtat ? CallItAnnonceEtat.bloc(a, c, ref, chk.ctr, pastille) : ''}
         ${chk.pAuto && chk.price && g ? '' : `<div class="av-prixrow">${g ? '' : live}<label class="av-prix"><span class="small">${F(a && a.enchere ? 'Prix actuel' : 'Prix')}</span><input name="chkprice" inputmode="decimal" placeholder="${F('à taper')}" value="${esc(chk.price)}" aria-label="${F('Prix de l’annonce')}"><span class="av-cur">${esc(money(0, userCur(), 0).replace(/[\d\s\u00a0\u202f.,-]/g, ''))}</span></label></div>`}
         <div data-en-verdict>${g}${signaux(ref)}</div>
         ${link ? `<div class="av-act"><a class="btn primary" href="${esc(link.url)}" target="_blank" rel="noopener${link.partner ? ' sponsored' : ''}" data-en-go="1">${F('Voir l’annonce sur eBay')}</a><span class="small">${esc(linkTag(link))}</span></div>` : ''}
@@ -627,8 +629,13 @@
     ev.preventDefault(); verifier(String(new FormData(ev.target).get('q') || '').trim());
   });
   document.addEventListener('click', ev => {
-    const t = ev.target.closest && ev.target.closest('[data-av-face], [data-av-ajuster], [data-av-coller], [data-av-effacer], [data-av-recent]'); if (!t || !isCheck()) return;
+    const t = ev.target.closest && ev.target.closest('[data-ae-go], [data-ae-zoom], [data-av-face], [data-av-ajuster], [data-av-coller], [data-av-effacer], [data-av-recent]'); if (!t || !isCheck()) return;
     ev.preventDefault();
+    if (t.dataset.aeGo || t.dataset.aeZoom) {
+      const c = chk.ref && cardOf(chk.ref.card), AE = window.CallItAnnonceEtat; if (!c || !chk.a || chk.a === 'wait' || !AE) return;
+      if (t.dataset.aeGo === 'compte') AE.compte(chk.a, c); else if (t.dataset.aeZoom) AE.zoom(chk.a, c, t.dataset.aeZoom, +t.dataset.i); else AE.lancer(chk.a, c, chk.ctr, '#/annonce?' + new URLSearchParams({ lien: chk.url, titre: chk.title }), draw2);
+      return;
+    }
     if (t.dataset.avFace) { chk.face = t.dataset.avFace; draw2(); return; }
     if (t.dataset.avAjuster) { const f = chk.ctr && chk.ctr[t.dataset.avAjuster]; if (chk.a && chk.a.photos) ANN().ajuster(chk.a, f ? f.i : 0, t.dataset.avAjuster, chk.ref && chk.ref.card); return; }
     if (t.dataset.avColler) { navigator.clipboard.readText().then(x => { const f = app.querySelector('[data-en-check] input[name="q"]'); if (f) f.value = x || ''; if (x) verifier(x.trim()); }).catch(() => toast(F('Le presse-papiers ne s’ouvre pas : colle le lien dans le champ.'))); return; }
