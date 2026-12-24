@@ -748,6 +748,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
 
     top.insertAdjacentHTML(menuRight() ? 'beforeend' : 'afterbegin', MENU_BTN);
   }
+  window.CallItMenuBtn = addMenuBtn; // pour les écrans dessinés sans passer par ici (sport.js)
   const baseRender = render;
   render = function (keepFocus) {
     if (isVoyage()) {

@@ -174,12 +174,37 @@ function gameChips() {
   const cur = switching || GAME; // pendant un changement de jeu, le jeu touché reste allumé avec son petit cercle
   return `<div class="chips scroll gamechips" role="group" aria-label="Jeu de cartes">${shownGames().map(([k, g]) => `<button class="chip${k === cur ? ' on' : ''}${k === switching ? ' busy' : ''}" data-act="gamechip" data-v="${k}" aria-pressed="${k === cur}">${esc(g.name)}</button>`).join('')}</div>`;
 }
+// Le jeu d'une ligne de la collection, des envies ou des ventes, d'après sa clé (les produits scellés sont tous Pokémon)
+const gameOf = k => { const m = /^(mtg|ygo|op|lor|fab|rb|gun|dg|sport):/.exec(k || ''); return m ? m[1] : 'pkm'; };
+// La rangée des jeux, en haut de Ma collection et de Vendre : ces écrans montrent un seul jeu, celui qui est ouvert ; elle dit combien
+// il y a dans les autres et change de jeu sans quitter l'écran (data-ce="game", collection-ecran.js). Elle n'était que sur Mes cartes
+// (24/12/2026) : ailleurs, ce qui venait d'un autre jeu était compté sans être montré. l : [jeu, nombre] de chaque ligne de l'écran.
+// On y voit les jeux de l'écran et ceux de la collection (le sport n'a que Mes cartes) ; rien pour qui n'a qu'un jeu.
+function gamesRow(l) {
+  const n = new Map(Object.keys(GAMES).map(g => [g, 0])), cur = switching || GAME, miens = new Set(collection.map(it => gameOf(it.key)));
+  for (const [g, q] of l) if (n.has(g)) n.set(g, n.get(g) + q);
+  const vus = [...n].filter(([g, q]) => q > 0 || g === cur || (miens.has(g) && g !== 'sport'));
+  if (vus.length < 2) return '';
+  queueMicrotask(jeuEnVue);
+  return `<div class="pad ce-games" role="group" aria-label="${esc(F('Jeu de cartes'))}">${vus.map(([g, q]) => `<button class="ce-game${g === cur ? ' on' : ''}${g === switching ? ' busy' : ''}" data-ce="game" data-v="${g}" aria-pressed="${g === cur}"><b>${esc(GAMES[g].name)}</b><span class="num">${q.toLocaleString(LOCALE)}</span></button>`).join('')}</div>`;
+}
+// Avec quatre jeux ou plus, la rangée défile : elle garde sa place d'un affichage à l'autre, et le jeu ouvert reste en vue. Posé juste
+// après l'écran, avant qu'il ne soit peint.
+let jeuxX = 0;
+function jeuEnVue() {
+  const on = document.querySelector('#app .ce-game.on'), r = on && on.parentNode; if (!r || r.scrollWidth <= r.clientWidth) return;
+  r.scrollLeft = jeuxX;
+  const a = on.getBoundingClientRect(), z = r.getBoundingClientRect();
+  if (a.left < z.left + 16) r.scrollLeft -= z.left + 16 - a.left; else if (a.right > z.right - 16) r.scrollLeft += a.right - z.right + 16;
+  jeuxX = r.scrollLeft;
+  r.addEventListener('scroll', () => { jeuxX = r.scrollLeft; }, { passive: true });
+}
 // Changer de jeu, sans recharger la page : le jeu touché s'allume tout de suite (petit cercle qui tourne), l'écran reste
 // affiché et utilisable pendant que ses cartes se téléchargent et se préparent, puis seule la page est refaite.
 // Un jeu déjà ouvert pendant la visite revient immédiatement (ses cartes sont gardées en mémoire).
 let switching = '';
-const markGame = (g, busy) => document.querySelectorAll('[data-act="gamechip"]').forEach(b => { const on = b.dataset.v === g; b.classList.toggle('on', on); b.classList.toggle('busy', on && busy); b.setAttribute('aria-pressed', on); });
-async function switchGame(g) {
+const markGame = (g, busy) => document.querySelectorAll('[data-act="gamechip"], [data-ce="game"]').forEach(b => { const on = b.dataset.v === g; b.classList.toggle('on', on); b.classList.toggle('busy', on && busy); b.setAttribute('aria-pressed', on); });
+async function switchGame(g, page) { // page : celle où l'on reste (rangée des jeux de Ma collection et de Vendre)
   if (g === GAME && !switching && S.game !== g) { S.game = g; saveS(); emprunt = null; } // jeu ouvert par un lien, choisi maintenant pour de bon
   if (!GAMES[g] || (g === GAME && !switching) || g === switching) return;
   switching = g;
@@ -198,7 +223,7 @@ async function switchGame(g) {
   // On reste sur la recherche (avec le même mot cherché) ou sur le quiz (24/12/2026 : choisir un autre jeu dans le quiz renvoyait à
   // l'accueil), sinon on revient à l'accueil ; les filtres de l'ancien jeu (set…) sont retirés
   const r = location.hash.split('?')[0], q = new URLSearchParams(location.hash.split('?')[1] || '').get('q');
-  const to = r === '#/recherche' ? '#/recherche' + (q ? '?q=' + encodeURIComponent(q) : '') : r === '#/quiz' ? '#/quiz' : '#/';
+  const to = page || (r === '#/recherche' ? '#/recherche' + (q ? '?q=' + encodeURIComponent(q) : '') : r === '#/quiz' ? '#/quiz' : '#/');
   if (location.hash === to || (to === '#/' && (r === '' || r === '#' || r === '#/'))) { render(); window.scrollTo(0, 0); } else location.hash = to;
   prepareHay(); fzWarm(); chargerImages(b);
   if (b.g === 'pkm') loadCmExtra(b); // cartes hors base, une fois par visite
@@ -4830,7 +4855,7 @@ function decksDuMoment() {
 }
 function viewJoueurHome() { return `${homeTop()}${myDecksBlock()}${revExtra('home')}${decksDuMoment()}${tabs('')}`; }
 // Mes decks (11/12/2026) : l'ancien accueil Joueur, rangé dans Ma collection
-function viewDecks() { return `<div class="top"><h1 class="title">${F('Ma collection')}</h1></div>${colTabs('decks')}${myDecksBlock(true)}${decksDuMoment()}${tabs('collection')}`; }
+function viewDecks() { return `<div class="top"><h1 class="title">${F('Ma collection')}</h1></div>${gamesRow(myDecks.map(d => [d.game || 'pkm', 1]))}${colTabs('decks')}${myDecksBlock(true)}${decksDuMoment()}${tabs('collection')}`; }
 function viewDeck(id) {
   if (!META) { loadMeta(); return `<div class="top">${backBtn()}</div><div class="pad small">Chargement…</div>${tabs('')}`; }
   const d = (META.decks || []).find(x => x.id === id);
@@ -6802,17 +6827,21 @@ function openWishSheet(key) {
 }
 let wishFolder = '';
 function viewWish() {
-  const folders = wish.folders.map(f => [f, wish.items.filter(x => x.folder === f.id)]);
+  // Les envies du jeu ouvert ; celles des autres jeux sont derrière la rangée des jeux. Un dossier qui n'a que des envies d'un autre
+  // jeu n'est pas montré ici (un dossier encore vide l'est partout).
+  const ici = [], ailleurs = new Set();
+  for (const x of wish.items) if (gameOf(x.key) === GAME) ici.push(x); else ailleurs.add(x.folder);
+  const folders = wish.folders.map(f => [f, ici.filter(x => x.folder === f.id)]).filter(([f, xs]) => xs.length || !ailleurs.has(f.id));
   const cur = folders.find(([f]) => f.id === wishFolder) || null;
-  const list = cur ? cur[1] : wish.items;
-  const head = `<div class="top"><h1 class="title">${F('Ma collection')}</h1></div>${colTabs('envies')}`;
-  if (!wish.items.length) return head + videRiche({ demo: 'envies', titre: F('Les cartes que tu veux'), texte: `${tr('Touche le cœur')} ${icon('heart', 14)} ${tr('sur une carte ou un produit scellé pour l’ajouter ici. Tu pourras ensuite la ranger en dossiers et fixer un prix maximum.')}`,
+  const list = cur ? cur[1] : ici;
+  const head = `<div class="top"><h1 class="title">${F('Ma collection')}</h1></div>${gamesRow(wish.items.map(x => [gameOf(x.key), 1]))}${colTabs('envies')}`;
+  if (!ici.length) return head + videRiche({ demo: 'envies', titre: wish.items.length ? esc(F('Aucune carte de {0} dans tes envies', GI.name)) : F('Les cartes que tu veux'), texte: `${tr('Touche le cœur')} ${icon('heart', 14)} ${tr('sur une carte ou un produit scellé pour l’ajouter ici. Tu pourras ensuite la ranger en dossiers et fixer un prix maximum.')}`,
     points: [F('Les annonces sous ta limite de prix'), F('Les enchères qui finissent bientôt')], actions: [['#/recherche', tr('Chercher une carte'), true]] }) + tabs('collection');
   if ([...new Set(list.filter(x => x.key.startsWith('sealed:')))].length && !SEALED) loadSealed();
   const cards = list.map(x => [x, BYKEY.get(x.key)]).filter(r => r[1]), seals = list.filter(x => x.key.startsWith('sealed:'));
   const total = cards.reduce((s, [, c]) => s + (price(c) || 0), 0) + (SEALED ? seals.reduce((s, x) => { const y = SEALED.byId.get(+x.key.slice(7)); return s + (y ? sPrice(y) || 0 : 0); }, 0) : 0);
-  return head + `<div class="pad chips scroll" style="margin-top:12px"><button class="chip ${!cur ? 'on' : ''}" data-act="wf" data-v="">Tout (${wish.items.length})</button>${folders.length > 1 ? folders.map(([f, xs]) => `<button class="chip ${cur && cur[0].id === f.id ? 'on' : ''}" data-act="wf" data-v="${f.id}">${esc(f.name)} (${xs.length})</button>`).join('') : '' /* un seul dossier (celui de départ) : même contenu que « Tout », pas de doublon (11/12/2026) */}<button class="chip" data-act="wfnew">+ Dossier</button></div>
-  <div class="pad between" style="margin-top:10px"><span class="sub">${list.length} envie${list.length > 1 ? 's' : ''} · environ ${eur(total)} au total</span>${cur && cur[0].id !== 'f0' ? `<span class="row" style="gap:6px"><button class="btn small" data-act="wfren" data-v="${cur[0].id}">Renommer</button><button class="btn small" data-act="wfdel" data-v="${cur[0].id}">Supprimer</button></span>` : ''}</div>
+  return head + `<div class="pad chips scroll" style="margin-top:12px"><button class="chip ${!cur ? 'on' : ''}" data-act="wf" data-v="">Tout (${ici.length})</button>${folders.some(([f]) => f.id !== 'f0') ? folders.map(([f, xs]) => `<button class="chip ${cur && cur[0].id === f.id ? 'on' : ''}" data-act="wf" data-v="${f.id}">${esc(f.name)} (${xs.length})</button>`).join('') : '' /* un seul dossier (celui de départ) : même contenu que « Tout », pas de doublon (11/12/2026) */}<button class="chip" data-act="wfnew">+ Dossier</button></div>
+  <div class="pad between" style="margin-top:10px"><span class="sub">${list.length} envie${list.length > 1 ? 's' : ''}${total ? ` · environ ${eur(total)} au total` : ''}</span>${cur && cur[0].id !== 'f0' ? `<span class="row" style="gap:6px"><button class="btn small" data-act="wfren" data-v="${cur[0].id}">Renommer</button><button class="btn small" data-act="wfdel" data-v="${cur[0].id}">Supprimer</button></span>` : ''}</div>
   ${cards.length > 1 ? '<div id="lv-box" hidden></div>' : ''}
   ${cards.length ? `<div class="grid" style="margin-top:10px">${cards.map(([x, c]) => tile(c, { meta: (price(c) ? eurC(price(c)) : 'sans cote') + (x.max != null ? ' · max ' + money(x.max) : ''), pour: window.CallItClasseurs && CallItClasseurs.pour ? CallItClasseurs.pour(c.key) : '' })).join('')}</div>` : ''}
   ${seals.length && SEALED ? `<div class="sect"><h2 class="h2">Scellés</h2></div><div class="list">${seals.map(x => { const y = SEALED.byId.get(+x.key.slice(7)); return y ? sealedRow(y, x.max != null ? 'max ' + money(x.max) : '') : ''; }).join('')}</div>` : ''}

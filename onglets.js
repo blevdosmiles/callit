@@ -9,6 +9,10 @@
   const actif = el => el.classList.contains('on') || el.getAttribute('aria-pressed') === 'true' || el.getAttribute('aria-selected') === 'true';
   const items = row => [...row.children].filter(x => x.matches('a, button'));
   const cle = row => row.className.trim().split(/\s+/).sort().join('.');
+  // « + Dossier », ou la langue et l'état à côté d'un filtre allumé, ne sont pas des onglets : ils ouvrent une fenêtre ou une autre page.
+  // On attendait qu'ils s'allument, et l'écran restait figé 0,6 s (24/12/2026)
+  const chemin = a => (a.getAttribute('href') || '').split('?')[0];
+  const memeSorte = (a, b, row) => a.tagName === b.tagName && a.dataset.act === b.dataset.act && (!row.matches('.chips') || chemin(a) === chemin(b));
   function glisse(row, de, vers, ancienL) {
     const r = row.getBoundingClientRect(), b = vers.getBoundingClientRect(), cs = getComputedStyle(vers);
     if (!cs.backgroundColor || cs.backgroundColor === 'rgba(0, 0, 0, 0)') return;
@@ -38,32 +42,39 @@
   // Avec les transitions de vue du navigateur : l'ancien contenu part sur le côté pendant que le nouveau arrive, d'un seul
   // mouvement, comme quand on fait glisser des pages ; en-tête, rangée d'onglets et barre du bas ne bougent pas.
   function carrousel(e, it, row, i, iOld, de, k, ancienL) {
-    const top = () => document.querySelector('#app > .top');
     const nomme = (el, n) => { if (el) el.style.viewTransitionName = n; };
+    // Ce qui est au-dessus de la rangée touchée reste en place aussi : les jeux et les onglets de Ma collection partaient sur le côté
+    // et revenaient, identiques, entre le titre et la rangée qui ne bougeaient pas (24/12/2026)
+    let poses = [];
+    const ote = () => { poses.forEach(el => nomme(el, '')); poses = []; };
+    const pose = r => {
+      ote(); poses = ['#app > .top', '#app .ce-games', '#app .ce-seg'].map(s => document.querySelector(s));
+      ['og-entete', 'og-jeux', 'og-seg'].forEach((n, j) => { const el = poses[j]; if (el && el !== r && (!j || el.compareDocumentPosition(r) & 4)) nomme(el, n); }); // & 4 : la rangée est plus bas
+      nomme(r, 'og-puces'); poses.push(r);
+    };
     e.preventDefault(); e.stopImmediatePropagation();
-    nomme(row, 'og-puces'); nomme(top(), 'og-entete');
+    pose(row);
     vtClasse('vt-puces', i > iOld ? 'd' : 'g');
-    let nouv = null;
     const vt = document.startViewTransition(() => new Promise(res => {
-      nomme(row, ''); nomme(top(), '');
-      if (it.tagName === 'A') { window.ogSansFondu = true; setTimeout(() => { window.ogSansFondu = false; }, 600); }
+      ote();
+      window.ogSansFondu = true; // l'onglet change parfois d'adresse (Vendre, 24/12/2026) : pas une deuxième animation par-dessus
       it.dataset.ogRelance = '1'; it.click(); delete it.dataset.ogRelance;
       const t0 = performance.now();
       const tente = () => {
         const rows = row.isConnected ? [row] : [...document.querySelectorAll(ROW)].filter(r => cle(r) === k);
-        for (const r of rows) { const l2 = items(r), v = l2[i]; if (v && actif(v) && l2.filter(actif).length === 1) { nouv = r; nomme(r, 'og-puces'); nomme(top(), 'og-entete'); glisse(r, de, v, ancienL); return res(); } }
+        for (const r of rows) { const l2 = items(r), v = l2[i]; if (v && actif(v) && l2.filter(actif).length === 1) { pose(r); glisse(r, de, v, ancienL); return res(); } }
         if (performance.now() - t0 < 600) setTimeout(tente, 16); else res();
       };
       tente();
     }));
-    vtSuivre(vt, () => { nomme(nouv, ''); nomme(row, ''); nomme(top(), ''); }, VT_CLASSES); // app.js : ne range pas la transition suivante
+    vtSuivre(vt, () => { ote(); window.ogSansFondu = false; }, VT_CLASSES); // app.js : ne range pas la transition suivante
   }
   document.addEventListener('click', e => {
     if (calme()) return;
     const it = e.target.closest && e.target.closest('a, button'); if (!it || it.dataset.ogRelance) return;
     const row = it.parentElement; if (!row || !row.matches(ROW)) return;
     const l = items(row), i = l.indexOf(it), olds = l.filter(actif);
-    if (i < 0 || olds.length !== 1 || olds[0] === it) return;
+    if (i < 0 || olds.length !== 1 || olds[0] === it || !memeSorte(it, olds[0], row)) return;
     const de = olds[0].getBoundingClientRect(), iOld = l.indexOf(olds[0]), k = cle(row), ancienL = row.scrollLeft;
     // Le glissé de tout le contenu est réservé aux onglets d'écran, en haut de page (Ma collection, Recherche…) ; un choix plus bas
     // (période d'une courbe, filtre dans une fiche) ne fait glisser que ce qui le suit

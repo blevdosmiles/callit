@@ -759,7 +759,7 @@
       <div class="scn-faces">${bloc('recto')}${carte()}${milieu()}${bloc('verso')}${SC.files.recto && SC.files.verso && imgOf('recto') && imgOf('verso') ? `<button type="button" class="scn-swap" data-sc="echanger" aria-label="${esc(T('Échanger recto et verso'))}" title="${esc(T('Échanger recto et verso'))}"${SC.busy ? ' disabled' : ''}>⇄</button>` : ''}</div>
       ${details()}
       ${bouton()}
-      <div class="small scn-album">${T('Tout un album ?')} <a href="#/scan">${T('Scanner mon album')}</a></div>
+      ${PKM ? `<div class="small scn-album">${T('Tout un album ?')} <a href="#/scan">${T('Scanner mon album')}</a></div>` : '' /* l'album ne se scanne qu'en Pokémon : ailleurs, le lien ramenait à l'accueil (24/12/2026) */}
     </div>${tabs('')}`;
   }
 

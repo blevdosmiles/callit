@@ -41,24 +41,9 @@
   const viewMode = () => V.view || (G() ? 'grille' : 'liste');
 
   /* ---------- Jeux : une même collection peut mélanger Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon et sport ---------- */
-  const gameOf = k => { const m = /^(mtg|ygo|op|lor|fab|rb|gun|dg|sport):/.exec(k || ''); return m ? m[1] : 'pkm'; };
-  function gameCounts() {
-    const m = new Map(Object.keys(GAMES).map(g => [g, 0]));
-    for (const it of collection) { const g = gameOf(it.key); m.set(g, (m.get(g) || 0) + (it.qty || 1)); }
-    return m;
-  }
-  function gamesRow() {
-    const m = gameCounts(), cur = GAME;
-    const used = [...m].filter(([g, n]) => n > 0 || g === cur);
-    if (used.length < 2) return '';
-    return `<div class="pad ce-games" role="group" aria-label="${esc(F('Jeu de cartes'))}">${used.map(([g, n]) => `<button class="ce-game${g === cur ? ' on' : ''}" data-ce="game" data-v="${g}" aria-pressed="${g === cur}"><b>${esc(GAMES[g].name)}</b><span class="num">${n.toLocaleString(LOCALE)}</span></button>`).join('')}</div>`;
-  }
-  // Changer de jeu en restant sur Ma collection. Avec le changement sans rechargement (switchGame), on revient ici après.
-  async function goGame(g) {
-    if (!GAMES[g] || g === GAME) return;
-    if (typeof switchGame === 'function') { await switchGame(g); if (S.game === g && !/^#\/collection/.test(location.hash)) location.hash = '#/collection'; return; }
-    S.game = g; saveS(); location.hash = '#/collection'; location.reload();
-  }
+  const jeux = () => gamesRow(collection.map(it => [gameOf(it.key), it.qty || 1])); // la rangée des jeux (app.js)
+  // Un jeu touché dans cette rangée, sur Ma collection ou Vendre : on reste sur le même écran
+  const goGame = g => switchGame(g, location.hash.split('?')[0]);
 
   /* ---------- Les cartes, prêtes à trier et filtrer ---------- */
   const stateOf = it => [it.grader ? (it.grader + ' ' + (it.grade || '')).trim() : it.cond, it.rev ? 'reverse' : ''].filter(Boolean).join(' · ');
@@ -376,14 +361,14 @@
     const rows = allRows();
     if (!rows.length && !sealedCol.length) {
       const arr = window.CallItArrivee;
-      return head + gamesRow() + seg() + (arr ? arr.rappel() : '') + videRiche({ demo: 'collection', titre: esc(collection.length ? F('Aucune carte de {0} dans ta collection', GI.name) : F('Commence ta collection')), texte: esc(F('Une photo suffit : on reconnaît la carte et tu vois sa cote. La valeur de ta collection se calcule toute seule.')),
+      return head + jeux() + seg() + (arr ? arr.rappel() : '') + videRiche({ demo: 'collection', titre: esc(collection.length ? F('Aucune carte de {0} dans ta collection', GI.name) : F('Commence ta collection')), texte: esc(F('Une photo suffit : on reconnaît la carte et tu vois sa cote. La valeur de ta collection se calcule toute seule.')),
         points: [esc(F('Valeur totale et courbe sur 30 jours')), esc(F('Hausses et baisses du jour')), esc(F('Tes classeurs et ta salle 3D'))],
-        actions: [['#/scanner', esc(F('Scanner ma première carte')), true], ['#/scan', esc(F('Scanner tout mon album'))]] }) + (arr && !collection.length ? arr.vide() : '') + `${collection.length ? addRow() : ''}${collection.length ? `<div class="pad">${typeof importBox === 'function' ? importBox() : ''}</div>` : `<div class="pad">${typeof importBox === 'function' ? importBox('vide') : ''}</div>`}${tabs('collection')}`;
+        actions: [['#/scanner', esc(F('Scanner ma première carte')), true], ...(PKM ? [['#/scan', esc(F('Scanner tout mon album'))]] : [])] }) + (arr && !collection.length ? arr.vide() : '') + `${collection.length ? addRow() : ''}${collection.length ? `<div class="pad">${typeof importBox === 'function' ? importBox() : ''}</div>` : `<div class="pad">${typeof importBox === 'function' ? importBox('vide') : ''}</div>`}${tabs('collection')}`;
     }
     const al = colExtra('alert');
     // Ordinateur (12/12/2026, « très vide, pas très vivant ») : valeur et « Mes Pokémon préférés » côte à côte, courbe de valeur dans le bloc
     const prefs = window.CallItCompteur ? window.CallItCompteur.bloc() : '';
-    return head + `<div class="pad ce-top${prefs ? ' duo' : ''}">${valueBlock()}${prefs}</div>${gamesRow()}${seg()}${toolsRow()}${al ? `<div class="pad">${al}</div>` : ''}${(b => b ? `<div class="pad">${b}</div>` : '')(window.CallItArrivee && CallItArrivee.blocSets ? CallItArrivee.blocSets() : '')}${groupRow()}
+    return head + `<div class="pad ce-top${prefs ? ' duo' : ''}">${valueBlock()}${prefs}</div>${jeux()}${seg()}${toolsRow()}${al ? `<div class="pad">${al}</div>` : ''}${(b => b ? `<div class="pad">${b}</div>` : '')(window.CallItArrivee && CallItArrivee.blocSets ? CallItArrivee.blocSets() : '')}${groupRow()}
       <div class="pad ce-count sub" id="ce-count">${esc(countTxt(filtered()))}</div>
       <div id="ce-body">${listHtml()}</div>
       ${mySealedBlock()}
