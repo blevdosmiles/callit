@@ -30,11 +30,14 @@
   // Frais eBay : particuliers sans frais de vente dans plusieurs pays européens (France, Italie, Allemagne, Royaume-Uni…),
   // professionnels environ 13 % + 0,35 €. Ordres de grandeur, à vérifier sur la page des frais d'eBay du pays.
   const FEES = { part: { k: 0, fix: 0, label: 'Particulier' }, pro: { k: 0.13, fix: 0.35, label: 'Professionnel' } };
-  const V = Object.assign({ cond: 'NM', lang: null, seller: 'part', ship: 2, where: 'ebay', fmt: 'fixe', post: true, hand: false, cities: '', mention: false }, load('vendre', {}));
+  const V = Object.assign({ cond: 'NM', lang: null, seller: 'part', ship: null, cur: null, where: 'ebay', fmt: 'fixe', post: true, hand: false, cities: '', mention: false }, load('vendre', {}));
+  if (V.ship === 2 && !V.cur) V.ship = null; // 2 : le montant de départ, enregistré avec les autres choix avant le 24/12/2026
+  // Frais de port dans la monnaie affichée : ceux que la personne a tapés, sinon environ 2 € (« Envoi 2 Ft » en forints, 24/12/2026)
+  const port = () => (V.ship == null ? 2 * echDevise() : saisi(+V.ship || 0, V.cur));
   let step = 1, lastKey = null, anim = false; // anim : l'étape vient de s'ouvrir (l'animation ne rejoue pas à chaque choix) // étape ouverte (1 la carte, 2 livraison, 3 prix, 4 annonce) ; les autres sont repliées
   const ASK = new Map(); // prix choisi par l'utilisateur, par carte : { fixe, start }. CallIt! conseille, il décide.
   const marked = new Map(); // images Facebook avec mesures et petite mention CallIt!, créées sur l'appareil
-  const saveV = () => save('vendre', { cond: V.cond, seller: V.seller, ship: V.ship, where: V.where, fmt: V.fmt, post: V.post, hand: V.hand, cities: V.cities, mention: V.mention });
+  const saveV = () => save('vendre', { cond: V.cond, seller: V.seller, ship: V.ship, cur: V.cur, where: V.where, fmt: V.fmt, post: V.post, hand: V.hand, cities: V.cities, mention: V.mention });
 
   // Vinted : un site par pays (pas de site pour la Suisse ni la Norvège : on propose la France par défaut)
   const VINTED = { FR: 'fr', BE: 'be', LU: 'lu', MC: 'fr', IT: 'it', DE: 'de', AT: 'at', ES: 'es', PT: 'pt', NL: 'nl', IE: 'ie', GB: 'co.uk', PL: 'pl', CZ: 'cz', SK: 'sk',
@@ -107,7 +110,7 @@
       lines.push(F('Mesure indicative, faite sur photo : la note finale dépend aussi des coins, des bords et de la surface.'));
     }
     lines.push('');
-    if (V.post) lines.push(F('Envoi soigné (sleeve, toploader, enveloppe à bulles){0}.', +V.ship > 0 ? ' : ' + money(+V.ship, userCur()) : ''));
+    if (V.post) lines.push(F('Envoi soigné (sleeve, toploader, enveloppe à bulles){0}.', port() > 0 ? ' : ' + money(port(), userCur()) : ''));
     if (V.hand) lines.push(V.cities.trim() ? F('Remise en main propre possible : {0}.', V.cities.trim()) : F('Remise en main propre possible.'));
     lines.push(F('Photos de la carte réelle.'));
     return lines.join('\n');
@@ -118,7 +121,7 @@
   function suggest(c, r) {
     if (!r) return null;
     const lang = V.lang || (c.langs && c.langs[0]), kc = COND_K[V.cond] || 1, kl = ownLangK(c, lang);
-    return { v: +roundP(r.v * kc * kl).toFixed(2), kc, kl };
+    return { v: +roundP(toUser(r.v * kc * kl)).toFixed(2), kc, kl }; // dans la monnaie affichée : « Utiliser » le met tel quel dans la case (24/12/2026, avant : des euros)
   }
   function refOf(c) {
     const v = price(c); if (!v) return null;
@@ -136,7 +139,7 @@
   }
   const ask = c => ASK.get(c.key) || {};
   const askNum = (c, k) => { const v = parseFloat(String(ask(c)[k] || '').replace(',', '.')); return v > 0 ? v : null; };
-  const net = v => { const f = FEES[V.seller]; return v - (v + (+V.ship || 0)) * f.k - f.fix; };
+  const net = v => { const f = FEES[V.seller]; return v - (v + port()) * f.k - toUser(f.fix); };
 
   /* ---------- Photos ----------
      Règlement photos d'eBay : pas de bordure, de texte ni de filigrane ajoutés. On propose donc les photos telles quelles
@@ -271,11 +274,11 @@
         ${V.where === 'ebay' ? `<div class="chips">${lab(F('Je vends en'))}${Object.entries(FEES).map(([k2, f]) => B(V.seller === k2, 'seller', k2, F(f.label))).join('')}</div>` : ''}`;
     const sum1 = [V.cond, V.lang ? (LANG[V.lang] || { name: V.lang }).name : '', site].filter(Boolean).join(' · ');
 
-    const s2 = `<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-vd-chk="post" ${V.post ? 'checked' : ''}><span>${F('Envoi par la poste')}</span>${V.post ? `<input class="fld" data-vd-in="ship" inputmode="decimal" value="${esc(String(V.ship).replace('.', ','))}" style="width:90px;margin-left:auto" aria-label="${F('Frais de port')}"><span class="small">${esc(cur)}</span>` : ''}</label>
+    const s2 = `<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-vd-chk="post" ${V.post ? 'checked' : ''}><span>${F('Envoi par la poste')}</span>${V.post ? `<input class="fld" data-vd-in="ship" inputmode="decimal" value="${esc(String(port()).replace('.', ','))}" style="width:90px;margin-left:auto" aria-label="${F('Frais de port')}"><span class="small">${esc(cur)}</span>` : ''}</label>
         <label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-vd-chk="hand" ${V.hand ? 'checked' : ''}><span>${F('Remise en main propre')}</span></label>
         ${V.hand ? `<input class="fld" data-vd-in="cities" placeholder="${F('Villes ou lieux, ex. Rome, Florence, salon de Milan')}" value="${esc(V.cities)}">` : ''}
         <div class="small">${F('Ces informations sont ajoutées à la description.')}</div>`;
-    const sum2 = [V.post ? F('Envoi {0}', +V.ship > 0 ? money(+V.ship, cur) : F('offert')) : '', V.hand ? (V.cities.trim() ? F('Main propre : {0}', V.cities.trim()) : F('Main propre')) : ''].filter(Boolean).join(' · ') || F('À choisir');
+    const sum2 = [V.post ? F('Envoi {0}', port() > 0 ? money(port(), cur) : F('offert')) : '', V.hand ? (V.cities.trim() ? F('Main propre : {0}', V.cities.trim()) : F('Main propre')) : ''].filter(Boolean).join(' · ') || F('À choisir');
 
     const tips = advice(c), sg = suggest(c, r);
     const fees = V.where === 'vinted' ? F('Sur Vinted, le vendeur ne paie pas de frais de vente : c’est l’acheteur qui paie la protection acheteurs et le port.')
@@ -285,7 +288,7 @@
       : mine ? F('En professionnel, compte environ 13 % + 0,35 € de frais eBay : à ce prix, il te resterait environ {0}.', money(net(mine), cur)) : F('En professionnel, compte environ 13 % + 0,35 € de frais eBay.');
     const s3 = `${r ? `<div class="vd-ref"><span class="small">${F('Cote de référence · toutes langues')}</span><b class="num">${typeof eurC === 'function' ? eurC(r.v) : eur(r.v)}</b>${r.lo && r.hi ? `<span class="small">${F('La plupart des ventes : {0} à {1}', eurC(r.lo), eurC(r.hi))}</span>` : ''}</div>`
           : `<div class="note">${F('Pas encore de cote pour cette carte : regarde les ventes terminées avant de fixer ton prix.')}</div>`}
-        ${sg && (sg.kc !== 1 || sg.kl !== 1) ? `<div class="vd-sug between"><span class="stack" style="gap:2px"><span style="font-weight:600">${F('Prix suggéré')}</span><span class="small">${F('Estimation : cote, puis état et langue')}</span></span><span class="row" style="gap:10px;align-items:center"><b class="num">${eurC(sg.v)}</b><button type="button" class="btn small go" data-vd="usesug" data-v="${sg.v}" data-k="${k}">${F('Utiliser')}</button></span></div>` : ''}
+        ${sg && (sg.kc !== 1 || sg.kl !== 1) ? `<div class="vd-sug between"><span class="stack" style="gap:2px"><span style="font-weight:600">${F('Prix suggéré')}</span><span class="small">${F('Estimation : cote, puis état et langue')}</span></span><span class="row" style="gap:10px;align-items:center"><b class="num">${money(sg.v, cur, sg.v >= 10 ? 0 : 2)}</b><button type="button" class="btn small go" data-vd="usesug" data-v="${sg.v}" data-k="${k}">${F('Utiliser')}</button></span></div>` : ''}
         ${tips.length ? `<ul class="vd-tips">${tips.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
         ${V.where === 'ebay' ? `<div class="chips">${lab(F('Format'))}${B(V.fmt === 'fixe', 'fmt', 'fixe', F('Prix fixe'))}${B(V.fmt === 'enchere', 'fmt', 'enchere', F('Enchères'))}</div>` : ''}
         <label class="stack" style="gap:6px"><span style="font-weight:600">${auction ? F('Ton prix de départ') : F('Ton prix')}</span>
@@ -306,10 +309,16 @@
     </div>`;
   }
 
+  // Autre monnaie choisie dans les réglages : les montants déjà tapés suivent
+  window.addEventListener('callit:monnaie', ev => {
+    const av = ev.detail.avant;
+    if (V.ship != null && !V.cur) { V.cur = av; saveV(); }
+    for (const a of ASK.values()) for (const k in a) { const v = parseFloat(String(a[k]).replace(',', '.')); if (v > 0) a[k] = String(saisi(v, av)).replace('.', ','); }
+  });
   document.addEventListener('change', ev => {
     const t = ev.target; if (!isHere() || !t.dataset) return;
     if (t.dataset.vdChk) { V[t.dataset.vdChk] = t.checked; saveV(); render(); }
-    else if (t.dataset.vdIn === 'ship') { const v = parseFloat(String(t.value).replace(',', '.')); V.ship = isNaN(v) || v < 0 ? 0 : v; saveV(); render(); }
+    else if (t.dataset.vdIn === 'ship') { const v = parseFloat(String(t.value).replace(',', '.')); V.ship = isNaN(v) || v < 0 ? 0 : v; V.cur = userCur(); saveV(); render(); }
     else if (t.dataset.vdIn === 'ask') { const c = BYKEY.get(keyOf()); if (c) { ASK.set(c.key, Object.assign({}, ask(c), { [t.dataset.k]: t.value.replace(/[^0-9.,]/g, '').slice(0, 10) })); render(); } }
     else if (t.dataset.vdIn === 'cities') { V.cities = t.value.slice(0, 120); saveV(); render(); }
   });
@@ -329,11 +338,17 @@
   });
 
   /* ---------- Branchement dans l'appli ---------- */
+  // Onglet Vendre de la fiche : les sites du pays ; #/vendre/<carte>?sur=<site> ouvre l'annonce sur ce site
+  window.CallItVendre = { sites: () => ['ebay', ...paList(), 'vinted', 'fb'].slice(0, 4).map(k => [k, siteName(k)]) };
+  let surVu = '';
   const baseRender = render;
   render = function (keepFocus) {
     if (isHere()) {
       document.body.dataset.face = G() ? 'galerie' : 'marche';
       const c = BYKEY.get(keyOf());
+      const sur = new URLSearchParams(location.hash.split('?')[1] || '').get('sur');
+      if (sur && surVu !== location.hash) { V.where = sur; saveV(); } // un site inconnu est remis sur eBay dans view()
+      surVu = location.hash;
       if (c && c.key !== lastKey) {
         lastKey = c.key; step = 1;
         // l'annonce part de MON exemplaire : sa langue et son état (celui marqué « À revendre » d'abord)

@@ -466,12 +466,19 @@ async function uneAnnonce(request, env, url, ctx, tropDEnvois) {
   return rep;
 }
 
+// Photos comptées à part (23/12/2026) : avec la limite commune de 20 par minute, la moitié des photos d'une annonce analysée était refusée
+async function tropDePhotos(env, request, tropDEnvois) {
+  if (!env.LIMITE_PHOTO) return tropDEnvois(env, request);
+  const ip = request.headers.get('cf-connecting-ip') || 'inconnu';
+  try { const { success } = await env.LIMITE_PHOTO.limit({ key: ip }); return !success; } catch (e) { return false; }
+}
+
 // La photo du vendeur, relayée sans être gardée (l'appli en a besoin pour la mesurer : le site d'eBay ne la prête pas aux pages)
 async function photo(request, env, url, ctx, tropDEnvois) {
   let u;
   try { u = new URL(url.searchParams.get('u') || ''); } catch (e) { return json({ erreur: 'adresse' }, 400); }
   if (u.protocol !== 'https:' || !/(^|\.)ebayimg\.com$/.test(u.hostname)) return json({ erreur: 'photo eBay seulement' }, 400);
-  if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
+  if (await tropDePhotos(env, request, tropDEnvois)) return json({ erreur: 'trop' }, 429);
   let r;
   try { r = await lireImage(u, { cf: { cacheEverything: false } }); } catch (e) { return json({ erreur: 'photo injoignable' }, 502); }
   if (!r) return json({ erreur: 'photo illisible' }, 502);

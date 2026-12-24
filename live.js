@@ -1255,7 +1255,9 @@ ${IA_WRITE}`;
       const straight = R.warp(await loadImg(url), co.q, MG), im = await loadImg(straight);
       const ox = MG / (1 + 2 * MG) * 100, oy = MG / (RT + 2 * MG) * 100;
       let L = null, guided = false;
-      if (ref && co.face !== 'verso') { L = frameFit(im, ref[0], ref[1], [ox, 100 - ox, oy, 100 - oy]); guided = !!L; }
+      const rgb = co.face !== 'verso' && typeof finitionCarte === 'function' && (finitionCarte(c) || {}).rgb;
+      if (rgb) L = ctrDetect(im, { x: ox, y: oy }, 'rgb'); // Mew RGB : cadre à deux traits, mesuré comme TAG
+      else if (ref && co.face !== 'verso') { L = frameFit(im, ref[0], ref[1], [ox, 100 - ox, oy, 100 - oy]); guided = !!L; }
       const worstOf = X => { const h = X && ctrShares(X); return h ? Math.max(h[0], 100 - h[0], h[1], 100 - h[1]) : 999; };
       // Un décentrage au-delà de 80/20 n'arrive presque jamais : c'est le signe d'un trait mal placé. On essaie alors l'autre méthode.
       if (!L || worstOf(L) > 80) { const L2 = ctrDetect(im, { x: ox, y: oy }, 'normal'); if (!L || worstOf(L2) < worstOf(L)) { L = L2; guided = false; } }
@@ -1329,6 +1331,33 @@ ${IA_WRITE}`;
   const BORDS_CACHES = `Parties cachées : la carte est souvent tenue avec les doigts. Un doigt, un reflet très fort, une pochette opaque ou le bord de la photo peuvent cacher une partie d'un bord, d'un coin ou de la surface. Ce n'est pas un défaut de la carte, mais tu ne peux pas juger cette partie. Liste-les dans le champ "caches" de l'objet JSON, avec ce qui les cache (par exemple « bord droit, au milieu : doigt »), vide si rien n'est caché. Pour le critère concerné, ne mets pas 5, et écris « à vérifier » avec la partie cachée dans son constat et dans ses constats courts.`;
   function smallJpeg(url) {
     return new Promise((ok, ko) => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1568 / Math.max(im.width, im.height)); const cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); ok(cv.toDataURL('image/jpeg', 0.9)); }; im.onerror = ko; im.src = url; });
+  }
+  /* Les photos d'une annonce, triées en une seule demande (23/12/2026, Jérémie : « faut qu'on reconnaisse si c'est le front, le back
+     et des angles, pour la surface, etc. ») : une planche numérotée, et pour chaque photo la face, ce qu'elle montre et sa lumière. */
+  // « montre » d'abord : chaque case est décrite avant d'être classée
+  const PHOTOS_OU = ['', 'hg', 'hd', 'bg', 'bd', 'bord', 'surface'];
+  const PHOTOS_SCHEMA = obj({ photos: { type: 'array', items: obj({ n: N_, montre: { type: 'string' }, coins: { type: 'array', items: { type: 'string', enum: ['hg', 'hd', 'bg', 'bd'] } }, vue: { type: 'string', enum: ['entiere', 'gros_plan', 'autre'] }, face: { type: 'string', enum: ['recto', 'verso', 'inconnue'] }, ou: { type: 'string', enum: PHOTOS_OU }, droite: B_, lumiere_cote: B_ }) } });
+  const PHOTOS_PROMPT = n => `Cette planche réunit les ${n} photos d'une annonce qui vend une carte à collectionner. Chaque photo porte son numéro au-dessus. Regarde chaque case et dis ce qu'elle montre : exactement ${n} objets, un par photo, dans l'ordre, sans en sauter. Presque toutes montrent la même carte, en entier ou de près.
+- "montre" : ce que tu vois dans cette case, en 3 à 8 mots (ex. « carte entière de face », « coin haut droit du dos »).
+- "coins" : la liste des coins de la carte réellement visibles dans la case ("hg", "hd", "bg", "bd"). Un coin hors de la photo ou coupé par son bord n'y est pas.
+- "vue" : "entiere" seulement si les 4 coins sont visibles, "gros_plan" si on ne voit qu'une partie de la carte (un ou deux coins, un bord, l'illustration), "autre" seulement si cette carte n'y est pas du tout (autre carte, lot de plusieurs cartes, colis, texte, logo).
+- "face" : "recto" (le côté illustré, avec le nom et le texte) ou "verso" (le dos, identique sur toutes les cartes du jeu). Si un gros plan ne permet pas de le savoir : "inconnue".
+- "ou" : pour un gros plan seulement, la partie montrée, la carte étant remise à l'endroit : "hg" (coin haut gauche), "hd" (coin haut droit), "bg" (coin bas gauche), "bd" (coin bas droit), "bord", ou "surface" (illustration, holo, texte). Sinon "".
+- "droite" : true si la carte est à l'endroit (haut de la carte en haut), false si elle est couchée ou à l'envers. Une carte juste un peu penchée est à l'endroit.
+- "lumiere_cote" : true seulement si une lumière rasante ou un reflet fait clairement ressortir le relief ou l'holo de la surface.
+Réponds uniquement avec un objet JSON, sans texte autour :
+{"photos": [{"n": 1, "montre": "carte entière de face", "coins": ["hg", "hd", "bg", "bd"], "vue": "entiere", "face": "recto", "ou": "", "droite": true, "lumiere_cote": false}]}`;
+  async function photosTri(urls) {
+    const lues = await Promise.all(urls.map(u => u ? loadImg(u).catch(() => null) : null)), ou = lues.map((im, i) => im ? i : -1).filter(i => i >= 0); // photo pas chargée : pas de case vide
+    if (!ou.length) return [];
+    const ims = ou.map(i => lues[i]), nb = ims.length, C = 380, B = 34, col = Math.min(4, nb), cv = document.createElement('canvas');
+    cv.width = col * C; cv.height = Math.ceil(nb / col) * (C + B); const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.imageSmoothingQuality = 'high';
+    ims.forEach((im, i) => { const x = i % col * C, y = Math.floor(i / col) * (C + B); g.fillStyle = '#000'; g.font = 'bold 26px sans-serif'; g.fillText(String(i + 1), x + 8, y + 27);
+      const k = Math.min((C - 8) / im.naturalWidth, (C - 8) / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; g.drawImage(im, x + (C - w) / 2, y + B + (C - h) / 2, w, h); });
+    const j = await askClaude(iaAuth(), PHOTOS_PROMPT(nb), 1024, cv.toDataURL('image/jpeg', 0.88), null, PHOTOS_SCHEMA);
+    return (Array.isArray(j.photos) ? j.photos : []).filter(p => p && Number.isInteger(+p.n) && ims[+p.n - 1] && ['entiere', 'gros_plan'].includes(p.vue))
+      .map(p => ({ i: ou[+p.n - 1], vue: p.vue === 'entiere' && Array.isArray(p.coins) && new Set(p.coins).size < 4 ? 'gros_plan' : p.vue, // un coin manque : pas la carte entière (Lugia coupé à gauche, 23/12/2026)
+      face: ['recto', 'verso'].includes(p.face) ? p.face : '', ou: PHOTOS_OU.includes(p.ou) ? p.ou : '', droite: p.droite !== false || p.face === 'verso', cote: p.lumiere_cote === true }));
   }
   const COINS_PROMPT = `Cette photo montre une carte à collectionner (format rectangle, coins arrondis), parfois prise un peu de biais ou penchée. Donne la position des 4 coins de la carte elle-même (le bord extérieur de la carte elle-même, pas le cadre de l'illustration, ni la pochette plastique, l'étui ou le toploader autour), en pourcentage de la largeur (x) et de la hauteur (y) de l'image, avec une décimale. Pour un coin arrondi, donne le point où les deux bords droits se croiseraient.
 La carte est souvent tenue avec les doigts : si un doigt cache un coin ou un bord, prolonge les bords visibles en ligne droite et donne l'endroit où le coin caché se trouve (visible reste true).
@@ -1724,7 +1753,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     j.notes = { coins: n5(cc), bords: n5(cb), surface: Math.min(n5(cs), n5(dcap), pl !== 'aucun' ? 2 : 5, j.taches !== 'aucune' ? (side === 'verso' && ta === 'legere' ? 3 : 2) : 5) };
     j.etat = pl !== 'aucun' ? (pl === 'leger' ? 'PL' : 'PO') : cap >= 9 ? 'NM' : cap >= 7 ? 'EX' : cap >= 6 ? 'GD' : cap >= 5 ? 'LP' : cap >= 3 ? 'PL' : 'PO';
     // Ce qui a été trouvé, zone par zone, le plus grave d'abord : [critère, plafond, endroit, code, x, y] (x, y en % de la carte découpée)
-    const P = { hg: [4, 3], hd: [96, 3], bg: [4, 97], bd: [96, 97], gauche_haut: [3, 27], gauche_bas: [3, 73], droit_haut: [97, 27], droit_bas: [97, 73], haut: [50, 2.5], bas: [50, 97.5] };
+    const P = { hg: [4, 3], hd: [96, 3], bg: [4, 97], bd: [96, 97], gauche_haut: [1.4, 27], gauche_bas: [1.4, 73], droit_haut: [98.6, 27], droit_bas: [98.6, 73], haut: [50, 1.4], bas: [50, 98.6] }; // bords : sur la tranche elle-même, où se voit l'usure (la zone envoyée dépasse la carte de 1,2 % de la photo)
     const vus = [], caches = [];
     Object.entries(z.coins).forEach(([k, v]) => { v = S2(v); if (!Z_OU[k]) return; if (v === 'cache') caches.push(['coins', k]); else if (Z_COINS[v] && v !== 'net') vus.push(['coins', Z_COINS[v], k, v]); });
     Object.entries(z.bords).forEach(([k, v]) => { v = S2(v); if (!Z_OU[k]) return; if (v === 'cache') caches.push(['bords', k]); else if (Z_BORDS[v] && v !== 'net') vus.push(['bords', Z_BORDS[v], k, v]); });
@@ -1776,25 +1805,101 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
      Mesuré sur l'Aquali plié de Jérémie : photo de face seule 6, photo éclairée de côté seule 3, les deux réunies 2 (deux plis). */
   function zonesUnir(liste) {
     const L = (liste || []).filter(c => c && typeof c === 'object' && c.visible !== false && c.coins_blanc_mm && c.bords_points);
-    if (L.length < 2) return L[0] || (liste || [])[0] || null;
+    // plisSeuls : photo floue à côté d'une nette (annonce-etat.js) : elle montre un pli, elle ne juge ni coins, ni bords, ni surface
+    const N = L.filter(c => !c.plisSeuls);
+    if (L.length < 2 || !N.length) return N[0] || (liste || []).find(c => c && !c.plisSeuls) || null;
     const num = v => isFinite(+v) ? +v : 0, pire = vs => { const v = vs.map(num), ok = v.filter(x => x >= 0); return ok.length ? Math.max(...ok) : -1; };
-    const obj = (k, cles) => { const o = {}; cles.forEach(z => { o[z] = pire(L.map(c => (c[k] || {})[z])); }); return o; };
+    const obj = (k, cles) => { const o = {}; cles.forEach(z => { o[z] = pire(N.map(c => (c[k] || {})[z])); }); return o; };
     const pres = (a, b) => Math.hypot(num(a.x) - num(b.x), (num(a.y) - num(b.y)) * 1.4) < 10;
-    const uns = k => { const out = []; L.forEach(c => (Array.isArray(c[k]) ? c[k] : []).forEach(d => { if (!d || typeof d !== 'object') return; const i = out.findIndex(o => pres(o, d)); if (i < 0) out.push(d); else if (num(d.mm) > num(out[i].mm)) out[i] = d; })); return out; };
+    const uns = k => { const out = []; (k === 'plis' ? L : N).forEach(c => (Array.isArray(c[k]) ? c[k] : []).forEach(d => { if (!d || typeof d !== 'object') return; const i = out.findIndex(o => pres(o, d)); if (i < 0) out.push(d); else if (num(d.mm) > num(out[i].mm)) out[i] = d; })); return out; };
     const B = ['gauche_haut', 'gauche_bas', 'droit_haut', 'droit_bas', 'haut', 'bas'], plis = uns('plis').filter(d => num(d.mm) > 0);
-    return { visible: true, coins_blanc_mm: obj('coins_blanc_mm', ['hg', 'hd', 'bg', 'bd']), coins_arrondis: [...new Set(L.flatMap(c => Array.isArray(c.coins_arrondis) ? c.coins_arrondis.map(S2) : []))], coins_abimes: [...new Set(L.flatMap(c => Array.isArray(c.coins_abimes) ? c.coins_abimes.map(S2) : []))],
-      bords_points: obj('bords_points', B), bords_continu_mm: obj('bords_continu_mm', B), bords_eclats: [...new Set(L.flatMap(c => Array.isArray(c.bords_eclats) ? c.bords_eclats.map(S2) : []))], degats: L.flatMap(c => Array.isArray(c.degats) ? c.degats : []).filter((d, i, a) => d && typeof d === 'object' && a.findIndex(o => o && S2(o.quoi) === S2(d.quoi) && pres(o, d)) === i), plis,
+    return { visible: true, coins_blanc_mm: obj('coins_blanc_mm', ['hg', 'hd', 'bg', 'bd']), coins_arrondis: [...new Set(N.flatMap(c => Array.isArray(c.coins_arrondis) ? c.coins_arrondis.map(S2) : []))], coins_abimes: [...new Set(N.flatMap(c => Array.isArray(c.coins_abimes) ? c.coins_abimes.map(S2) : []))],
+      bords_points: obj('bords_points', B), bords_continu_mm: obj('bords_continu_mm', B), bords_eclats: [...new Set(N.flatMap(c => Array.isArray(c.bords_eclats) ? c.bords_eclats.map(S2) : []))], degats: N.flatMap(c => Array.isArray(c.degats) ? c.degats : []).filter((d, i, a) => d && typeof d === 'object' && a.findIndex(o => o && S2(o.quoi) === S2(d.quoi) && pres(o, d)) === i), plis,
       // la place du défaut d'un morceau de bord : celle de la photo qui en compte le plus sur ce morceau
-      bords_case: Object.fromEntries(B.map(z => { const m = L.filter(c => casesDe((c.bords_case || {})[z]).length).sort((a, b) => num((b.bords_continu_mm || {})[z]) * 100 + num((b.bords_points || {})[z]) - num((a.bords_continu_mm || {})[z]) * 100 - num((a.bords_points || {})[z]))[0]; return [z, m ? casesDe(m.bords_case[z]) : []]; })),
+      bords_case: Object.fromEntries(B.map(z => { const m = N.filter(c => casesDe((c.bords_case || {})[z]).length).sort((a, b) => num((b.bords_continu_mm || {})[z]) * 100 + num((b.bords_points || {})[z]) - num((a.bords_continu_mm || {})[z]) * 100 - num((a.bords_points || {})[z]))[0]; return [z, m ? casesDe(m.bords_case[z]) : []]; })),
       // un trait dit « poil » sur une photo et « pli » sur une autre, au même endroit : le pli reste, le poil ne compte pas deux fois
       poils: uns('poils').filter(d => !plis.some(q => pres(q, d))), rayures: uns('rayures'), taches: uns('taches'),
-      frottements_pct: pire(L.map(c => c.frottements_pct)), photos: L.length };
+      frottements_pct: pire(N.map(c => c.frottements_pct)), photos: L.length };
   }
   // lum : les autres photos de cette face, déjà posées à la même place que la première (lumiere.js) : 2 au plus
-  async function zonesLire(im, L, side, carte, lum, offP) {
+  /* Rayures d'une annonce eBay, surface agrandie par morceaux (24/12/2026, Jérémie sur le Tortank : « un œil humain verrait
+     toujours si c'est une rayure ? », puis « c'est full rayure partout »). La surface partait sans agrandissement et la demande
+     faisait compter : sur un holo couvert de rayures, 2 ou 3 au hasard, donc une note qui bougeait. Ici, 6 morceaux agrandis et
+     trois réponses possibles par morceau. Mesuré avec ce texte sur 8 photos lues 3 fois : 47 morceaux sur 48 identiques, Tortank
+     « partout » 3 fois sur 3, aucune rayure sur le Munch. Ne pas retoucher le texte sans remesurer. */
+  const SURF_SCHEMA = obj({ morceaux: { type: 'array', items: obj({ n: { type: 'number' }, vu: { type: 'string' }, rayures: { type: 'string', enum: ['aucune', 'isolees', 'partout'] }, pli: { type: 'boolean' }, traits: { type: 'array', items: obj({ x1: { type: 'number' }, y1: { type: 'number' }, x2: { type: 'number' }, y2: { type: 'number' } }) } }) } });
+  const SURF_PROMPT = side => `Voici le ${side === 'verso' ? 'verso' : 'recto'} d'une carte à collectionner, découpé en 6 morceaux agrandis qui se recouvrent un peu : 1 haut gauche, 2 haut droite, 3 milieu gauche, 4 milieu droite, 5 bas gauche, 6 bas droite. Cherche seulement les rayures de la surface.
+Une rayure est un trait fin, clair ou brillant, qui passe par-dessus le dessin sans en suivre les lignes. Ne sont pas des rayures : les traits du dessin ou de l'illustration, le motif régulier de l'holo, les étoiles et points brillants imprimés, le grain de la photo, un reflet large, l'usure blanche du bord.
+Pour chaque morceau, regarde-le en entier, surtout les zones sombres et l'holo, puis donne :
+- "vu" : ce que tu vois sur la surface, en 12 mots au plus ;
+- "rayures" : "aucune", "isolees" (1 à 3 traits que l'on peut montrer un par un) ou "partout" (beaucoup de fines rayures qui se croisent ou couvrent une zone, trop nombreuses pour être comptées) ;
+- "pli" : true si une ligne de pliure traverse le morceau, sinon false ;
+- "traits" : les rayures à montrer du doigt, les plus visibles d'abord, 3 au plus, aussi quand il y en a "partout" ; [] seulement si "rayures" vaut "aucune". Pour chacune, ses deux bouts en pixels dans l'image du morceau (760 de large, bandeau du haut compris) : {"x1":0,"y1":0,"x2":0,"y2":0}.
+Réponds uniquement avec un objet JSON, sans texte autour :
+{"morceaux":[{"n":1,"vu":"","rayures":"aucune","pli":false,"traits":[]}]}`;
+  const SURF_L = 0.54, SURF_H = 0.37; // un morceau, en part de la carte
+  async function surfaceLire(im, L, side) {
+    const W = im.naturalWidth, H = im.naturalHeight, x = L[0] / 100 * W, y = L[4] / 100 * H, w = (L[3] - L[0]) / 100 * W, h = (L[7] - L[4]) / 100 * H, tw = w * SURF_L, th = h * SURF_H;
+    const ims = [0, 1, 2, 3, 4, 5].map(i => {
+      const c = document.createElement('canvas'); c.width = 760; c.height = Math.round(760 * th / tw) + 44; const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000'; g.font = 'bold 30px sans-serif'; g.fillText('MORCEAU ' + (i + 1), 8, 33); g.imageSmoothingQuality = 'high';
+      g.drawImage(im, x + (i % 2) * (w - tw), y + (i >> 1) * (h - th) / 2, tw, th, 0, 44, 760, c.height - 44); return c.toDataURL('image/jpeg', 0.9);
+    });
+    const j = await askClaude(iaAuth(), SURF_PROMPT(side), 1200, ims[0], ims.slice(1).map(jpegBlock), SURF_SCHEMA);
+    const m = [1, 2, 3, 4, 5, 6].map(n => (Array.isArray(j.morceaux) ? j.morceaux : []).find(t => t && +t.n === n));
+    if (!m.every(t => t && ['aucune', 'isolees', 'partout'].includes(t.rayures))) return null;
+    // Les traits, du pixel de l'image envoyée à la part du morceau : milieu (x, y) et longueur (l, en part de la largeur)
+    const ht = Math.round(760 * th / tw);
+    m.forEach(t => { t.traits = (Array.isArray(t.traits) ? t.traits : []).map(q => ({ x: (+q.x1 + +q.x2) / 1520, y: ((+q.y1 + +q.y2) / 2 - 44) / ht, l: Math.hypot(q.x2 - q.x1, q.y2 - q.y1) / 760 })).filter(q => q.x > 0 && q.x < 1 && q.y > 0 && q.y < 1 && q.l > 0); });
+    return m;
+  }
+  const SURF_TXT = {
+    partout: ['beaucoup de fines rayures', 'many fine scratches', 'molti graffi sottili', 'muchos arañazos finos', 'viele feine Kratzer'],
+    isolees: ['rayure isolée', 'isolated scratch', 'graffio isolato', 'arañazo aislado', 'einzelner Kratzer'],
+    doute: ['rayure possible, à vérifier', 'possible scratch, to check', 'possibile graffio, da verificare', 'posible arañazo, por comprobar', 'möglicher Kratzer, zu prüfen'],
+  };
+  /* Des morceaux à la note, par une règle fixe (24/12/2026, calée sur la grille Beckett : 7 = quelques rayures légères, 6 = rayures légères, 5 = brillant entamé, 4 = frottements) :
+     « partout » sur 2 morceaux ou plus = 4, sur un seul = 5 ; rayures isolées sur 4 morceaux ou plus = 6, sur 2 ou 3 = 7 ; sur un seul
+     morceau, « à vérifier » sans baisser la note (un dessin imprimé pris pour une rayure, Noctali). Sur un morceau plié, le trait
+     est le pli, déjà compté. Ne remonte jamais une note : le pire des deux avis reste. */
+  function surfacePoser(j, m, L) {
+    if (!j || j.visible === false || !m) return j;
+    const plie = S2(j.plis) && S2(j.plis) !== 'aucun', T = m.map((t, i) => ({ i, r: t.rayures })).filter((t, k) => t.r !== 'aucune' && !(t.r === 'isolees' && plie && m[k].pli));
+    if (!T.length) return j;
+    const nP = T.filter(t => t.r === 'partout').length, cap = nP > 1 ? 4 : nP ? 5 : T.length >= 4 ? 6 : T.length > 1 ? 7 : 10;
+    const lab = { 4: 'eraflures', 5: 'rayures', 6: 'une_rayure', 7: 'usure_legere' }[cap], v = j.plaf_vote, avant = v && v.lab && v.caps && v.lab.surface_niveau === S2(j.surface_niveau) ? +v.caps.surface_niveau : PSA_PLAF.surface_niveau[S2(j.surface_niveau)] || 10;
+    // Sous-note de surface façon Beckett (annonce-etat.js) : 7 = quelques rayures légères, 6 = rayures légères, 5 = brillant entamé, 4 = beaucoup de brillant perdu
+    j.surface_lue = { avant, note: nP > 1 ? 4.5 : nP ? 5.5 : T.length >= 4 ? 6 : T.length > 1 ? 7 : 10 };
+    if (cap < avant) {
+      j.surface_niveau = lab; if (v && v.caps && v.lab) { v.caps.surface_niveau = cap; v.lab.surface_niveau = lab; }
+      if (j.notes) j.notes.surface = Math.min(+j.notes.surface || 5, cap < 6 ? 2 : 3);
+      const E = ['MT', 'NM', 'EX', 'GD', 'LP', 'PL', 'PO'], e = { 4: 'PL', 5: 'LP', 6: 'GD', 7: 'EX' }[cap]; if (E.indexOf(S2(j.etat)) < E.indexOf(e)) j.etat = e; // même échelle que zonesVersJ
+    }
+    if (nP > 1) j.raye_partout = true;
+    /* Les repères, à la place des rayures pointées au jugé par la première lecture : chacun entoure une vraie rayure. Rayures isolées :
+       la plus visible de chaque morceau, 3 au plus. Partout : une seule zone, la plus rayée. Endroit non donné : aucun repère. */
+    const w = L[3] - L[0], h = L[7] - L[4], ray = z => z && z.critere === 'surface' && (z.type === 'ray' || !z.type && /ray|griff|trait/i.test(String(z.quoi && z.quoi.fr || z.quoi || '')) && !/\bpli/i.test(String(z.quoi && z.quoi.fr || z.quoi || '')));
+    const place = i => (m[i].traits || []).map(q => ({ x: L[0] + w * ((i % 2) * (1 - SURF_L) + q.x * SURF_L), y: L[4] + h * ((i >> 1) * (1 - SURF_H) / 2 + q.y * SURF_H), l: q.l * SURF_L * w }));
+    const long = l => l.reduce((t, q) => t + q.l, 0), loin = (q, l) => l.reduce((t, p) => t + Math.hypot(p.x - q.x, p.y - q.y), 0);
+    let vus;
+    if (nP) {
+      const l = T.filter(t => t.r === 'partout').map(t => place(t.i)).sort((a, b) => long(b) - long(a))[0];
+      const c = l.slice().sort((a, b) => loin(a, l) - loin(b, l))[0]; // la rayure la plus entourée d'autres
+      vus = c ? [{ x: c.x, y: c.y, r: 0.16 * w }] : [];
+    } else vus = T.map(t => place(t.i)[0]).filter(Boolean).map(q => ({ x: q.x, y: q.y, r: q.l / 2 + 0.03 * w })) // 3 % de la carte : l'écart mesuré entre deux lectures
+      .filter((q, i, l) => !l.slice(0, i).some(p => Math.abs(p.x - q.x) < 0.06 * w && Math.abs(p.y - q.y) < 0.06 * h)).slice(0, 3); // les morceaux se chevauchent
+    const k = cap === 10 ? 'doute' : nP ? 'partout' : 'isolees'; if (k === 'doute') j.raye_doute = true;
+    // Le cercle vaut la moitié de la vignette, ou 80 % (« cas ») pour une grande zone
+    const reperes = vus.map(q => ({ critere: 'surface', type: k === 'doute' ? 'doute' : 'ray', x: q.x, y: q.y, ...(q.r > 0.08 * w ? { cas: true, taille: q.r / 0.8 } : { taille: 2 * q.r }), quoi: Object.fromEntries(Z_LG.map((lg, l) => [lg, SURF_TXT[k][l]])) }));
+    j.zones = [...reperes, ...(Array.isArray(j.zones) ? j.zones : []).filter(z => !ray(z))];
+    return j;
+  }
+  // surfP : la surface lue par morceaux (annonce eBay) ; ses rayures remplacent alors celles comptées ici sur la même photo
+  async function zonesLire(im, L, side, carte, lum, offP, surfP) {
     const lire = async img => { const p = zonesPlanches(img, L); return { p, z: await askClaude(iaAuth(), ZONES_PROMPT(side, p.nb) + (carte ? '\n' + carte : ''), 1024, p.url, p.extra, null, 'La carte entière :') }; };
-    const autres = (Array.isArray(lum) ? lum.slice(0, 2) : []).map(u => loadImg(u).then(lire).then(r => r.z).catch(() => null));
-    const [un, ...plus] = await Promise.all([lire(im), ...autres]);
+    const autres = (Array.isArray(lum) ? lum.slice(0, 2) : []).map(u => loadImg(u.url || u).then(lire).then(r => r.z && u.plis ? Object.assign(r.z, { plisSeuls: true }) : r.z).catch(() => null));
+    const [[un, ...plus], surf] = await Promise.all([Promise.all([lire(im), ...autres]), surfP]);
+    if (surf && un.z && typeof un.z === 'object') un.z.rayures = [];
     const off = side === 'recto' && offP ? await offP : null, imp = off ? bordsImprimes(off) : null;
     return zonesVersJ(zonesComptes(zonesSansImprime(zonesUnir([un.z, ...plus]), imp)), side, un.p.box);
   }
@@ -2051,6 +2156,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
         }
         if (fait) continue;
         const url = reduit(im, max);
+        if (url && u && u.flou) { out.push({ type: 'text', text: `Gros plan n° ${i + 1} de cette face : une photo floue de la carte en entier. Elle sert seulement à chercher un pli ; ne juge ni les coins, ni les bords, ni les rayures dessus :` }, jpegBlock(url)); n++; continue; }
         const ou = u && typeof u === 'object' && OU_TXT[u.ou];
         if (url) { out.push({ type: 'text', text: `Gros plan n° ${i + 1} de cette face, pris de près${ou ? ` ; d'après la personne, il montre ${ou} : regarde cette zone en détail` : ''} :` }, jpegBlock(url)); n++; }
       } catch (e) { /* gros plan illisible : l'analyse se fait sans lui */ }
@@ -2142,7 +2248,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
         const im = await loadImg(url), zs = await cornerZooms(im, L), f = faceJpeg(im, L);
         const coins = zs ? zs.flatMap((z, i) => [{ type: 'text', text: `Gros plan du coin ${['haut gauche', 'haut droit', 'bas droit', 'bas gauche'][i]} :` }, jpegBlock(z)]) : [];
         const poids = l => l.reduce((a, b) => a + (b.source ? b.source.data.length : 0), 0);
-        const lum = o && o.lum ? await lumBlocs(o.lum, L, 5500000 - f.url.length - poids(coins)) : [];
+        const lum = o && o.lum ? await lumBlocs(o.lum.map(u => u.url || u), L, 5500000 - f.url.length - poids(coins)) : [];
         // Le relais prend 18 images au plus : la face, ses 4 coins, les photos sous la lampe, puis les gros plans ; les deux
         // moitiés agrandies passent en dernier, s'il reste de la place
         const nImg = l => l.filter(b => b.type === 'image').length;
@@ -2160,7 +2266,8 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
         const consigne = modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (G.n ? '\n' + BORDS_GROS(G.n) : '') + (o && o.carte ? '\n' + o.carte : '') + avant;
         // Précis et Expert, sans photo en plus : lecture par zones (une seule demande, codes fermés). Sinon, ou si sa réponse
         // n'a pas la bonne forme, la lecture habituelle.
-        let j = parZones ? await zonesLire(im, L, side, o && o.carte, lum.length ? o.lum : null, offP) : null;
+        const surfP = o && o.surface && Array.isArray(L) && L.length === 8 ? surfaceLire(im, L, side).catch(() => null) : null; // annonce eBay : rayures lues par morceaux agrandis
+        let j = parZones ? await zonesLire(im, L, side, o && o.carte, lum.length ? o.lum : null, offP, surfP) : null;
         if (!j) {
           const lues = await Promise.allSettled(Array.from({ length: nLectures() }, () => askClaude(iaAuth(), consigne, 4096, f.url, extra)));
           const faites = lues.filter(x => x.status === 'fulfilled').map(x => x.value);
@@ -2173,13 +2280,16 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
         const tc = await tcP;
         if (tc && CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) return { err: COUPEE_TXT[(typeof UI === 'string' && COUPEE_TXT[UI]) ? UI : 'fr'] };
         const tr2 = traitsAppliquer(j, L, await tp);
-        const r = { j: psaPlafond(grosPhoto(j, f.box), side), lum: lum.length / 2, gros: G.n, carte: o && o.carte ? 1 : 0, ...(tr2 ? { traits: tr2 } : {}) };
-        if (!plus) await garderLu(url, side, L, r, o && o.carte);
+        const r = { j: psaPlafond(surfacePoser(grosPhoto(j, f.box), await surfP, L), side), lum: lum.length / 2, gros: G.n, carte: o && o.carte ? 1 : 0, ...(tr2 ? { traits: tr2 } : {}) };
+        if (!plus && !(o && o.passage)) await garderLu(url, side, L, r, o && o.carte); // passage : photo d'un vendeur eBay, rien n'est gardé (annonce-etat.js)
         return r;
       } catch (e) { return { err: iaError(e) }; }
     },
+    photos: urls => photosTri(urls).catch(() => null), // photos d'une annonce triées (annonce-etat.js) ; null : tri impossible
+    // La carte est-elle mal détourée ou coupée ? Comparaison avec l'image officielle, sur l'appareil, sans lecture payante (annonce-etat.js)
+    async coupee(url, L, ref) { try { const tc = ref && await traitsChercher(await loadImg(url), L, chargeOff(ref).catch(() => null)); return !!(tc && CallItTraits.coupee && CallItTraits.coupee(tc.recalage)); } catch (e) { return false; } },
     plafond: psaCap,
-    zones: { versJ: zonesVersJ, planches: zonesPlanches, comptes: zonesComptes, unir: zonesUnir, imprimes: bordsImprimes, sansImprime: zonesSansImprime }, // lecture par zones (essais : outils/essai_zones.mjs)
+    zones: { versJ: zonesVersJ, planches: zonesPlanches, comptes: zonesComptes, unir: zonesUnir, imprimes: bordsImprimes, sansImprime: zonesSansImprime, surface: surfacePoser, surfaceLire }, // lecture par zones (essais : outils/essai_zones.mjs)
     fusion, // plusieurs lectures d'une face réunies (essais : outils/essai_fusion.mjs)
     // Crédits (credits.js) : les analyses passent-elles par le relais de CallIt! (crédits comptés) ? Quel mode sera payé ?
     relais: () => !iaKey() && relayOn(),

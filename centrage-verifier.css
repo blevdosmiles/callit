@@ -101,6 +101,8 @@
 .vc-haut .vc-notes span { height: 28px; padding: 0 9px; }
 .vc-haut .vc-m { display: flex; align-items: baseline; flex-basis: 100%; justify-content: center; gap: 4px; font-size: var(--t-s); color: var(--muted); }
 .vc-lock { gap: 5px; } .vc-lock.on { background: var(--ink); color: var(--bg); }
+/* « Bloquer » ne sert qu'au doigt (la souris ne fait pas défiler en glissant un trait) : caché quand l'appareil n'a pas d'écran tactile (24/12/2026) */
+@media not all and (any-pointer: coarse) { .vc-outils .vc-lock { display: none; } }
 .vc-bloque, .vc-bloque .ctr-wrap { touch-action: none; }
 .vd .vd-img { position: relative; max-width: 132px; }
 .vd-t { position: absolute; pointer-events: none; filter: drop-shadow(0 0 .6px rgba(0,0,0,.9)); }

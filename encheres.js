@@ -170,7 +170,7 @@
     ref.alts = res.slice(0, 8).map(c => c.key); ref.card = ref.alts[0] || '';
     const c = cardOf(ref.card);
     ref.cl = (LANG_RE.find(([, re]) => re.test(t)) || [])[0] || (c && c.set.reg === 'ja' ? 'ja' : '');
-    ref.cc = (COND_RE.find(([, re]) => re.test(t)) || [])[0] || 'NM';
+    ref.cd = (COND_RE.find(([, re]) => re.test(t)) || [])[0] || ''; ref.cc = ref.cd || 'NM'; // cd : écrit par le vendeur, cc : choisi à l'écran
     ref.gr = GRADED_RE.test(t);
   }
   function cardBlock(ref, id, inForm) {
@@ -215,7 +215,7 @@
   const chk = { url: '', title: '', price: '', ref: null };
   const isCheck = () => DB && S.face && route() === 'annonce';
   // Nouvelle annonce : on oublie tout ce qui venait de la précédente (photos, centrage, annonces eBay de la carte)
-  const neuve = o => Object.assign(chk, { price: '', pAuto: false, ref: null, editing: false, a: undefined, ctr: undefined, ctrK: '', face: 'recto', m: undefined, mK: '', h: undefined, hK: '' }, o);
+  const neuve = o => Object.assign(chk, { price: '', pAuto: false, ref: null, editing: false, a: undefined, ctr: undefined, ctrK: '', adj: null, phK: '', face: 'recto', m: undefined, mK: '', h: undefined, hK: '' }, o);
   function takeCheck() {
     const h = location.hash, i = h.indexOf('?'); if (i < 0) return;
     const q = new URLSearchParams(h.slice(i + 1)); if (!q.has('lien') && !q.has('texte')) return;
@@ -231,11 +231,14 @@
      - l'évolution de la cote (historique/, relevé de chaque matin). */
   const ANN = () => window.CallItAnnonce;
   const prixUser = (v, dev) => { if (v == null) return null; if (!dev || dev === userCur()) return v; const e = typeof enEur === 'function' ? enEur(v, dev) : null; return e == null ? null : toUser(e); };
+  const prete = u => { const im = new Image(); im.src = u; return Promise.race([im.decode().catch(() => {}), new Promise(r => setTimeout(r, 1500))]); };
   function charger(c) {
     const A = ANN(), id = A && chk.url && A.numeroDe(chk.url);
     if (id && chk.a === undefined) {
       chk.a = 'wait';
-      A.lire(id, A.domaineDe(chk.url)).then(a => {
+      A.lire(id, A.domaineDe(chk.url)).then(async a => {
+        if (a && a.photos && a.photos[0]) await prete(A.moyenne(a.photos[0])); // la photo est là avant que la carte se retourne
+        if (A.numeroDe(chk.url) !== id || chk.a !== 'wait') return;
         chk.a = a && !a.erreur ? a : null;
         if (chk.a) {
           if (!chk.title && a.titre) { chk.title = a.titre; chk.ref = null; chk.err = ''; }
@@ -245,10 +248,20 @@
         draw2();
       });
     }
+    // Titre qui ne suffit pas (pas de numéro de carte, ou un nom qui ne va pas avec) : la carte est reconnue sur la photo du vendeur, sur l'appareil, comme au Scanner
+    const E = window.CallItEmpreinte;
+    if (chk.ref && (!cardOf(chk.ref.card) || chk.ref.odd || !/\d{1,4}\s*\/\s*\w{1,4}/.test(chk.title)) && chk.a && chk.a.photos && chk.a.photos.length && !chk.phK && E && E.on()) {
+      const k = chk.phK = chk.a.id;
+      A.blobDe(chk.a.photos[0]).then(b => E.match(b)).catch(() => null).then(m => {
+        if (chk.phK !== k || !chk.ref || chk.ref.main || !m || !m.sure || !m.list || !m.list.length) return;
+        const l = [m.list[0].c, ...(m.group || [])].map(x => x.key), k0 = l.includes(chk.ref.card) ? chk.ref.card : l[0]; // même dessin en réimpression : le titre départage
+        chk.ref.card = k0; chk.ref.odd = false; chk.ref.alts = [...new Set([k0, ...l])].slice(0, 8); draw2();
+      });
+    }
     if (!c) return;
     if (chk.a && chk.a.photos && chk.a.photos.length && chk.ctrK !== c.key) {
-      chk.ctrK = c.key; chk.ctr = 'wait';
-      A.centreAuto(chk.a, c.key).then(r => { if (chk.ctrK !== c.key) return; chk.ctr = r || null; chk.face = r && !(r.recto && r.recto.ok) && r.verso && r.verso.ok ? 'verso' : 'recto'; draw2(); });
+      chk.ctrK = c.key; chk.ctr = 'wait'; chk.adj = null; suivre();
+      A.centreAuto(chk.a, c.key).then(async r => { await Promise.all(['recto', 'verso'].map(k => r && r[k] && r[k].url && prete(r[k].url))); if (chk.ctrK !== c.key) return; chk.ctr = r || null; chk.face = r && !(r.recto && r.recto.ok) && r.verso && r.verso.ok ? 'verso' : 'recto'; draw2(); });
     }
     const ref = chk.ref, mk = c.key + '|' + (ref.cl || '');
     if (chk.mK !== mk && typeof ebayApiQuery === 'function') {
@@ -275,30 +288,92 @@
   const ETAT_PSA = { MT: 10, NM: 9, EX: 7, GD: 6, LP: 5, PL: 3, PO: 1 };
   const ratioCls = w => w <= 55 ? 'ok' : w <= 65 ? 'mid' : 'loss';
   const ratio = v => `${v}/${100 - v}`;
+  const pastille = (k, kc) => `<span class="av-etat" style="--c:${COND_COL[kc || k] || '#888'}">${esc(k)}</span>`;
+  // Les deux rapports d'une face ; e-Card (Expedition…) : haut/droite et gauche/bas, les seuls côtés comparables
+  const rapports = f => { const [x, y] = f.ec ? F('haut/droite · gauche/bas').split(' · ') : ['↔', '↕'];
+    return `<div class="av-rat"><span class="av-pill ${ratioCls(Math.max(f.lr, 100 - f.lr))}"${f.ec ? '' : ` title="${F('Gauche / Droite')}"`}>${x} ${ratio(f.lr)}</span><span class="av-pill ${ratioCls(Math.max(f.tb, 100 - f.tb))}"${f.ec ? '' : ` title="${F('Haut / Bas')}"`}>${y} ${ratio(f.tb)}</span></div>`; };
+  const traitsDe = (L, sel) => L.map((v, i) => `<i class="ctr-line ${i < 4 ? 'v' : 'h'} ${[0, 3, 4, 7].includes(i) ? 'out' : 'in'}${i === sel ? ' sel' : ''}" data-i="${i}" style="${i < 4 ? 'left' : 'top'}:${v.toFixed(2)}%"></i>`).join('');
+  /* Le centrage dans la page (24/12/2026, Jérémie : « comme le scanner », « pas de changement d'écran ») : la carte reconnue, puis la
+     photo du vendeur qui se redresse, puis les traits. data-v : ce que la photo montre ; data-q : la carte sur la photo d'origine. */
   function blocCentrage(c, ref) {
-    const a = chk.a; if (!a || a === 'wait' || !a.photos || !a.photos.length) return '';
-    const R = chk.ctr && chk.ctr !== 'wait' ? chk.ctr : null;
-    if (!R) return `<div class="av-ctr"><div class="av-ctr-img av-wait"><img src="${esc(ANN().petite(a.photos[0]))}" alt=""></div><div class="av-ctr-info"><span class="small">${F('Mesure du centrage sur la photo du vendeur…')}</span></div></div>`;
+    const a = chk.a;
+    if (a === 'wait') return `<div class="av-ctr"><div class="av-ctr-img av-wait" data-v="carte">${c ? cimg(c, { lang: ref.cl || undefined }) : ''}</div><div class="av-ctr-info">${c ? `<span class="small">${F('Lecture de l’annonce…')}</span>` : ''}</div></div>`;
+    if (!a || !a.photos || !a.photos.length) return '';
+    if (chk.adj) return blocReglage(a);
+    const R = chk.ctr && chk.ctr !== 'wait' ? chk.ctr : null, img = i => `<img src="${esc(ANN().moyenne(a.photos[i]))}" alt="">`;
+    if (!R) return `<div class="av-ctr"><div class="av-ctr-img av-wait" data-v="p0">${img(0)}</div><div class="av-ctr-info"><span class="small">${F('Mesure du centrage sur la photo du vendeur…')}</span></div></div>`;
     const face = R[chk.face] ? chk.face : 'recto', f = R[face] || { ok: false, i: 0 };
-    const faces = R.verso ? `<div class="av-faces" role="group" aria-label="${F('Face')}">${['recto', 'verso'].map(k => `<button type="button" class="av-face${k === face ? ' on' : ''}" data-av-face="${k}" aria-pressed="${k === face}">${F(k === 'recto' ? 'Recto' : 'Dos')}${R[k].ok ? '' : '<span class="av-dot" aria-hidden="true"></span>'}</button>`).join('')}</div>` : '';
+    const faces = R.verso ? `<div class="av-faces" role="group" aria-label="${F('Face')}">${['recto', 'verso'].map(k => `<button type="button" class="av-face${k === face ? ' on' : ''}" data-av-face="${k}" aria-pressed="${k === face}">${F(k === 'recto' ? 'Recto' : 'Dos')}${R[k] && R[k].ok ? '' : '<span class="av-dot" aria-hidden="true"></span>'}</button>`).join('')}</div>` : '';
     const tag = `<span class="av-count">${F(face === 'recto' ? 'Recto' : 'Dos')} · ${f.i + 1}/${a.photos.length}</span>`;
-    if (!f.ok) return `<div class="av-ctr"><div class="av-ctr-img"><img src="${esc(ANN().petite(a.photos[f.i]))}" alt="">${tag}</div>
+    if (!f.ok) return `<div class="av-ctr"><div class="av-ctr-img" data-v="p${f.i}">${img(f.i)}${tag}</div>
       <div class="av-ctr-info">${faces}<span class="small av-ctr-txt">${F('Les coins de la carte ne sont pas trouvés sur cette photo. Cale-la pour mesurer le centrage.')}</span>
       <button type="button" class="btn small av-adj" data-av-ajuster="${face}">${F('Caler la carte')}</button></div></div>`;
-    const lines = f.L.map((v, i) => `<i class="ctr-line ${i < 4 ? 'v' : 'h'} ${[0, 3, 4, 7].includes(i) ? 'out' : 'in'}" style="${i < 4 ? 'left' : 'top'}:${v.toFixed(2)}%"></i>`).join('');
     const ok = ['recto', 'verso'].map(k => R[k]).filter(x => x && x.ok), psaC = Math.min(...ok.map(x => x.psa)), psaE = ETAT_PSA[ref.cc || 'NM'] || 10, note = Math.min(psaC, psaE);
-    const ek = ref.cc || 'NM', etat = `<span class="av-etat" style="--c:${COND_COL[ek] || '#888'}">${esc(ek)}</span>`; // état en couleur (18/12/2026)
+    const etat = pastille(ref.cc || 'NM'); // état en couleur (18/12/2026)
+    const AE = window.CallItAnnonceEtat, vu = AE && !ref.gr ? AE.note(a, c, R, psaE, etat) : null; // défauts lus sur les photos (annonce-etat.js)
     const why = psaE < psaC ? F('limitée par l’état {0}', etat) : psaC < psaE ? F('limitée par le centrage') : F('centrage et état {0}', etat);
     const m = chk.m && chk.m !== 'wait' ? chk.m : null, g = m && m.notes && m.notes.PSA && m.notes.PSA[note];
     const gp = g && g.med ? prixUser(g.med, m.devise) : null;
     const grade = gp != null ? `<span class="small av-gp">${F('En PSA {0} : {1} demandés sur eBay', note, moneyR(gp, userCur()))}</span>` : '';
-    return `<div class="av-ctr"><div class="av-ctr-img" style="aspect-ratio:${f.w} / ${f.h}"><img src="${f.url}" alt="${esc(F('Photo du vendeur'))}">${lines}${tag}</div>
+    return `<div class="av-ctr"><div class="av-ctr-img" data-v="${face}${f.i}" data-de="p${f.i}" data-q="${f.q ? f.q.flat().map(v => v.toFixed(4)).join() : ''}" style="aspect-ratio:${f.w} / ${f.h}"><img src="${f.url}" alt="${esc(F('Photo du vendeur'))}">${traitsDe(f.L)}${tag}</div>
       <div class="av-ctr-info">${faces}
-        <div class="av-rat"><span class="av-pill ${ratioCls(Math.max(f.lr, 100 - f.lr))}" title="${F('Gauche / Droite')}">↔ ${ratio(f.lr)}</span><span class="av-pill ${ratioCls(Math.max(f.tb, 100 - f.tb))}" title="${F('Haut / Bas')}">↕ ${ratio(f.tb)}</span></div>
-        <span class="small av-auto">${F('Traits posés tout seuls, à vérifier')}</span>
-        ${ref.gr ? '' : `<div class="av-note"><span class="small">${F('Note possible')}</span><b>PSA ${note}</b><span class="small">${why}</span>${grade}</div>`}
+        ${rapports(f)}
+        <span class="small av-auto">${f.main ? '' : F('Traits posés tout seuls, à vérifier')}</span>
+        ${ref.gr ? '' : `<div class="av-note"><span class="small">${F(vu ? 'Note au mieux' : 'Note possible')}</span><b>${vu ? `${vu.n}<small>/10</small>` : 'PSA ' + note}</b><span class="small">${vu ? vu.why : why}</span>${vu ? '' : grade}</div>`}
         <button type="button" class="btn small av-adj" data-av-ajuster="${face}">${F('Ajuster les traits')}</button>
       </div></div>`;
+  }
+  /* Le réglage, sur la page même : la photo grandit, on glisse un trait (ou un coin), les rapports suivent. chk.adj : { face, i, f, L } pour
+     les traits, { face, i, q, asp } pour les coins, attend : la photo se redresse. */
+  function blocReglage(a) {
+    const J = chk.adj, coins = !!J.q, vign = coins && a.photos.length > 1 ? `<div class="av-vigns">${a.photos.slice(0, 10).map((u, i) => `<button type="button" class="ap-vign${i === J.i ? ' on' : ''}" data-av-photo="${i}" aria-label="${esc(F('Photo {0} de l’annonce', i + 1))}"><img src="${esc(ANN().petite(u))}" alt=""></button>`).join('')}</div>` : '';
+    const boite = coins ? `<div class="av-ctr-img" data-v="p${J.i}" style="aspect-ratio:${J.asp.toFixed(4)}"><img src="${esc(ANN().moyenne(a.photos[J.i]))}" alt=""><svg class="av-quad" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${CallItRedresse.traceCarte(J.q.map(([x, y]) => [x * 100, y * 100]))}"/></svg>${J.q.map(([x, y], i) => `<i class="av-coin" data-i="${i}" style="left:${x * 100}%;top:${y * 100}%"></i>`).join('')}</div>`
+      : `<div class="av-ctr-img" data-v="${J.face}${J.i}" data-de="p${J.i}" data-q="${J.f.q ? J.f.q.flat().map(v => v.toFixed(4)).join() : ''}" style="aspect-ratio:${J.f.w} / ${J.f.h}"><img src="${J.f.url}" alt="${esc(F('Photo du vendeur'))}">${traitsDe(J.L, J.sel)}</div>`;
+    const x = coins ? null : ANN().chiffres(J.L, J.face, J.f.ec, J.f.w / J.f.h);
+    return `<div class="av-ctr av-regle">${boite}<div class="av-ctr-info">
+      ${coins ? vign : x ? rapports(Object.assign({ ec: J.f.ec }, x)) : ''}
+      <span class="small av-ctr-txt">${F(J.attend ? 'Mesure du centrage…' : coins ? 'Pose chaque point sur un coin de la carte.' : 'Glisse les traits blancs sur les bords de la carte, les verts sur le cadre.')}</span>
+      <div class="av-regle-b"><button type="button" class="btn small primary" data-av-ok="1"${J.attend ? ' disabled' : ''}>${F('C’est bon')}</button><button type="button" class="btn small" data-av-non="1">${F('Annuler')}</button>${coins ? '' : `<button type="button" class="linkbtn small" data-av-caler="1">${F('Recaler la carte')}</button>`}</div>
+      ${coins ? '' : `<div class="av-pas"><button type="button" class="iconbtn" data-av-pas="-1" aria-label="${F('Reculer le trait')}">${J.sel < 4 ? '←' : '↑'}</button><span class="small">${F(CTR_NAMES[J.sel])}</span><button type="button" class="iconbtn" data-av-pas="1" aria-label="${F('Avancer le trait')}">${J.sel < 4 ? '→' : '↓'}</button></div>`}
+    </div></div>`;
+  }
+  const COINS0 = [[.12, .1], [.88, .1], [.88, .9], [.12, .9]];
+  function regler(face, coins) {
+    const f = chk.ctr && chk.ctr !== 'wait' && chk.ctr[face] || { ok: false, i: 0 };
+    chk.adj = f.ok && !coins ? { face, i: f.i, f, L: f.L.slice(), sel: 0 } : { face, i: f.i, f, q: (f.q || COINS0).map(p => p.slice()), asp: f.asp || .75 };
+    suivre(); draw2();
+  }
+  function suivre() {
+    const J = chk.adj; if (!J) { CallItPage.reglage(null); return; }
+    let im = 0; const o = { L: J.q ? null : J.L, q: J.q || null, sel: J.sel || 0, annule: () => { chk.adj = null; suivre(); draw2(); }, fini: () => { J.sel = o.sel; draw2(); },
+      // Pendant le geste, seuls les deux rapports changent (la page n'est redessinée qu'au lever du doigt)
+      bouge: () => { if (J.q || im) return; im = requestAnimationFrame(() => { im = 0; const x = ANN().chiffres(J.L, J.face, J.f.ec, J.f.w / J.f.h), r = app.querySelector('.av-regle .av-rat'); if (x && r) { const t = document.createElement('template'); t.innerHTML = rapports(Object.assign({ ec: J.f.ec }, x)); [...t.content.firstChild.children].forEach((n, i) => { const e = r.children[i]; if (e) { CallItPage.change(e); e.className = n.className; e.textContent = n.textContent; } }); } }); } };
+    CallItPage.reglage(o);
+  }
+  async function validerReglage(c) {
+    const J = chk.adj, a = chk.a; if (!J || J.attend) return;
+    if (!J.q) { const x = ANN().chiffres(J.L, J.face, J.f.ec, J.f.w / J.f.h); if (x) chk.ctr[J.face] = Object.assign({}, J.f, { L: J.L, main: true }, x); chk.adj = null; suivre(); draw2(); return; }
+    J.attend = true; CallItPage.reglage(null); draw2();
+    const m = await ANN().mesureFace(a.photos[J.i], J.face, c.key, J.q); if (chk.adj !== J) return;
+    if (!m.ok) { J.attend = false; suivre(); draw2(); toast(F('Cette photo ne s’ouvre pas. Essaie une autre photo de l’annonce.')); return; }
+    const f = chk.ctr[J.face] = Object.assign({ i: J.i }, m); chk.face = J.face; chk.adj = f.sur ? null : { face: J.face, i: J.i, f, L: f.L.slice(), sel: 1 }; suivre(); draw2();
+  }
+  async function autrePhoto(i) { // une autre photo de l'annonce pour cette face : ses propres coins, s'ils sont trouvés
+    const J = chk.adj, u = chk.a.photos[i]; if (!J || J.i === i) return;
+    const im = new Image(); im.src = ANN().moyenne(u); await im.decode().catch(() => {}); if (chk.adj !== J) return;
+    Object.assign(J, { i, q: COINS0.map(p => p.slice()), asp: im.naturalWidth ? im.naturalWidth / im.naturalHeight : .75 }); suivre(); draw2();
+  }
+  /* À grader ? dans la page, une fois l'état lu : la note au mieux, le prix demandé sur eBay dans cette note, et ce que coûtent l'achat, la
+     gradation PSA et l'envoi (mêmes tarifs que l'écran « À grader ? »). Rien n'est estimé : des prix affichés, côte à côte. */
+  function aGrader(c, ref, a) {
+    const AE = window.CallItAnnonceEtat, R = chk.ctr, vu = AE && a && !ref.gr && R && R !== 'wait' ? AE.note(a, c, R, ETAT_PSA[ref.cc || 'NM'] || 10, '') : null; if (!vu) return '';
+    const g = vu.v >= 9.5 ? 10 : Math.floor(vu.v), m = chk.m && chk.m !== 'wait' ? chk.m : null, n = m && m.notes && m.notes.PSA && m.notes.PSA[g];
+    const ligne = (v, cls, t) => `<div class="av-gr"><b>${F('À grader ?')}</b><span class="av-pill ${cls}">${F(v)}</span><span class="small">${t}</span></div>`;
+    if (g <= 7) return ligne('Plutôt non', 'loss', F('PSA {0} au mieux.', g));
+    const p = parseNum(chk.price), r = rate(userCur()) || 1, gv = n && n.med != null && n.n >= 3 ? enEur(+n.med, m.devise) : null, fr = gv != null ? gradeTier(GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], gv) : null;
+    if (!p || gv == null || fr == null) return ligne('À voir', 'mid', chk.m === 'wait' ? '' : F('Pas assez d’annonces PSA {0} pour comparer.', g));
+    const cout = p / r + fr + GRADE_SHIP, oui = gv > cout, e = v => moneyR(v * r, userCur());
+    return ligne(oui ? 'Oui, ça peut valoir le coup' : 'Plutôt non', oui ? 'ok' : 'loss', F('PSA {0} demandée {1} sur eBay. Achat, gradation et envoi : {2}.', g, e(gv), e(cout)));
   }
   // La règle des prix : la photo de l'annonce posée là où tombe son prix, à côté du maximum conseillé, de la cote et des prix demandés sur eBay
   // Achat immédiat / Enchère (et sa fin), en tête du bloc prix
@@ -328,6 +403,8 @@
     const tag = r == null ? '' : r < 0.95 ? F('{0} % sous la cote', Math.round((1 - r) * 100)) : r <= 1.05 ? F('Proche de la cote') : F('{0} % au-dessus de la cote', Math.round((r - 1) * 100));
     const phr = [ench ? F('Le prix d’une enchère peut encore monter.') : '', ref.gr ? F('La cote est celle de la carte non gradée.') : '', est.kind === 'estim' && ref.cl && LANG[ref.cl] ? F('Cote estimée en {0}.', tr(LANG[ref.cl].name).toLowerCase()) : ''].filter(Boolean).join(' ');
     const v = n => money(n >= 10 ? Math.round(n) : Math.round(n * 10) / 10, userCur(), n >= 10 ? 0 : 2);
+    // L'état d'abord (24/12/2026, Jérémie, sur les prix avant l'analyse : « j'ai un petit doute ») : une fois l'état vu, le prix tient en une ligne ; la toucher rouvre la règle
+    if (p && chk.pAuto && !chk.prixVu && window.CallItAnnonceEtat && CallItAnnonceEtat.fait(a, c)) return `<button type="button" class="av-plie" data-av-prix="1" aria-expanded="false"><b class="num">${v(p)}</b><span class="${cls}">${tag}</span><i aria-hidden="true">›</i></button>`;
     // Les autres annonces eBay non gradées de la carte (sans celle-ci), au prix de l'utilisateur
     const autres = (m && m.vendeurs || []).filter(x => !x.g && !x.hors && x.prix && !(a && x.id === a.id)).map(x => ({ v: prixUser(x.prix, m.devise), e: COND_COL[x.e] ? x.e : null })).filter(x => x.v != null);
     // Rangées par tranche de prix et empilées : plus la pile est haute, plus il y a d'annonces à ce prix
@@ -360,7 +437,7 @@
     const labMax = `${F('ton max')} <b>${v(mx)}</b>`, labCote = `${logo(12)} <b>${eurC(est.mid)}</b>`;
     const mxG = mx <= cote;
     return `<div class="av-px">
-      <div class="av-px-h">${tag ? `<span class="av-verd ${cls}">${tag}</span>` : ''}${a || phr || !tag ? `<span class="small av-px-phr">${liveTag(a)}${a && phr ? ' · ' : ''}${phr || (tag ? '' : F('Tape le prix de l’annonce pour le situer'))}</span>` : ''}</div>
+      <div class="av-px-h">${tag ? `<span class="av-verd ${cls}">${tag}</span>` : ''}${a || phr || !tag ? `<span class="small av-px-phr">${liveTag(a)}${a && phr ? ' · ' : ''}${phr || (tag || chk.a === 'wait' ? '' : F('Tape le prix de l’annonce pour le situer'))}</span>` : ''}</div>
       <div class="av-ruler-wrap${p ? (chk.pAuto ? '' : ' carte') : ' sans'}${hors ? ' plus' : ''}" style="--ph:${hPile}px"><div class="av-ruler" style="--st:${pas.toFixed(1)}px">
         ${points}${hors ? `<span class="av-plus">+${hors}</span>` : ''}
         <span class="av-ok" style="width:${pos(mx)}"></span>${traits}<span class="av-tick strong" style="left:${pos(cote)}"></span>
@@ -431,10 +508,12 @@
   function checkView() {
     if (!chk.ref && chk.title) { chk.ref = {}; matchCard(chk.ref, chk.title); }
     const ref = chk.ref, c = ref && cardOf(ref.card), link = chk.url ? partnerLink(chk.url) : null;
-    const top = `<div class="top">${backBtn()}<h1 class="title">${F('Vérifier une annonce eBay')}</h1></div>`;
+    const top = `<div class="top av-top">${backBtn()}<h1 class="title">${F('Vérifier une annonce eBay')}</h1></div>`;
     if (!ref || chk.editing) {
       const attente = !chk.editing && chk.url && chk.a === 'wait';
-      return `${top}<div class="pad stack" style="gap:14px">${attente ? `<div class="panel small">${F('Lecture de l’annonce…')}</div>` : videView()}</div>`;
+      // Le lien seul : la page a déjà sa forme, elle se remplit au fur et à mesure
+      if (attente) return `${top}<div class="pad av-grid"><div class="panel av-hero"><div class="av-head"><div style="min-width:0"><span class="en-chk-name av-name">${F('Lecture de l’annonce…')}</span><div class="small">&nbsp;</div></div></div>${blocCentrage(null, {})}</div><div class="av-side"></div></div>`;
+      return `${top}<div class="pad stack" style="gap:14px">${videView()}</div>`;
     }
     const src = `<div class="en-src small av-src"><span>${esc(chk.title)}</span><button class="linkbtn small" type="button" data-en-chk="edit">${F('Modifier')}</button></div>`;
     const alts = (ref.alts || []).map(cardOf).filter(Boolean);
@@ -444,18 +523,21 @@
     const lg = ref.cl && CM_LANG[ref.cl] ? ref.cl : null;
     const cm = c.cm && typeof cmProductUrl === 'function' ? cmProductUrl(c, lg ? [lg] : [], ref.cc || 'NM') : null;
     const langOpts = ['', ...LANGS.map(l => l[0]).filter(l => !c.langs || c.langs.includes(l) || l === ref.cl)];
-    const a = chk.a && chk.a !== 'wait' ? chk.a : null, live = liveTag(a), g = gauge(ref);
+    const a = chk.a && chk.a !== 'wait' ? chk.a : null, live = liveTag(a), lit = chk.a === 'wait', g = lit ? '' : gauge(ref);
+    const propose = !!chk.adj || !!(window.CallItAnnonceEtat && CallItAnnonceEtat.propose(a, c, ref, chk.ctr)); // l'analyse est l'étape suivante : un seul bouton vert à la fois
+    const vu = !chk.adj && !!(window.CallItAnnonceEtat && a && CallItAnnonceEtat.fait(a, c)); // ordinateur : la suite passe sous la photo (encheres.css)
     return `${top}<div class="pad av-grid">${src}
-      <div class="panel av-hero">
+      <div class="panel av-hero${vu ? ' vu' : ''}">
         <div class="av-head"><div style="min-width:0"><a class="en-chk-name av-name" href="#/carte/${encodeURIComponent(c.key)}">${esc(cardName(c))}</a><div class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</div></div>
           <div class="en-pills"><select data-en-sel="cl" data-v="check" aria-label="${F('Langue')}">${langOpts.map(l => `<option value="${l}" ${l === (ref.cl || '') ? 'selected' : ''}>${l ? esc(LANG[l].short) : F('Toutes')}</option>`).join('')}</select>
             <select data-en-sel="cc" data-v="check" aria-label="${F('État')}">${CONDS.map(([k]) => `<option value="${k}" ${k === (ref.cc || 'NM') ? 'selected' : ''}>${k}</option>`).join('')}</select></div></div>
         ${ref.odd && ref.card === alts[0] ? `<div class="small en-warn">${F('Le nom du titre ne correspond pas au numéro : vérifie la carte ci-dessous.')}</div>` : ''}
-        ${blocCentrage(c, ref)}
-        ${chk.pAuto && chk.price && g ? '' : `<div class="av-prixrow">${g ? '' : live}<label class="av-prix"><span class="small">${F(a && a.enchere ? 'Prix actuel' : 'Prix')}</span><input name="chkprice" inputmode="decimal" placeholder="${F('à taper')}" value="${esc(chk.price)}" aria-label="${F('Prix de l’annonce')}"><span class="av-cur">${esc(money(0, userCur(), 0).replace(/[\d\s\u00a0\u202f.,-]/g, ''))}</span></label></div>`}
+        ${blocCentrage(c, ref)}${chk.adj ? '' : (window.CallItAnnonceEtat ? CallItAnnonceEtat.bloc(lit ? null : a, c, ref, chk.ctr, pastille, lit) : '')}
+        <div class="av-bas">${chk.adj ? '' : aGrader(c, ref, a)}
+        ${chk.a === 'wait' || chk.pAuto && chk.price && g ? '' : `<div class="av-prixrow">${g ? '' : live}<label class="av-prix"><span class="small">${F(a && a.enchere ? 'Prix actuel' : 'Prix')}</span><input name="chkprice" inputmode="decimal" placeholder="${F('à taper')}" value="${esc(chk.price)}" aria-label="${F('Prix de l’annonce')}"><span class="av-cur">${esc(curSym())}</span></label></div>`}
         <div data-en-verdict>${g}${signaux(ref)}</div>
-        ${link ? `<div class="av-act"><a class="btn primary" href="${esc(link.url)}" target="_blank" rel="noopener${link.partner ? ' sponsored' : ''}" data-en-go="1">${F('Voir l’annonce sur eBay')}</a><span class="small">${esc(linkTag(link))}</span></div>` : ''}
-        ${wiseNote(a)}
+        ${link && !lit ? `<div class="av-act"><a class="btn${propose ? '' : ' primary'}" href="${esc(link.url)}" target="_blank" rel="noopener${link.partner ? ' sponsored' : ''}" data-en-go="1">${F('Voir l’annonce sur eBay')}</a><span class="small">${esc(linkTag(link))}</span></div>` : ''}
+        ${wiseNote(a)}</div>
       </div>
       <div class="av-side">${ailleurs(c, ref, cm, lg)}${pick ? `<div class="panel">${pick}</div>` : ''}</div>
     </div>`;
@@ -513,7 +595,7 @@
       ${st.shared && !it ? `<div class="note">${F('Lien reçu depuis eBay. eBay ne partage pas l’heure de fin : recopie le temps restant affiché sur l’annonce.')}</div>` : ''}
       <label class="field">${F('Se termine dans (comme sur eBay)')}<input name="left" inputmode="text" placeholder="${F('ex. 2 j 4 h 15 min')}" value=""></label>
       <label class="field">${F('ou fin de l’enchère (heure de ton appareil)')}<input name="end" type="datetime-local" value="${x.end ? localInput(x.end) : ''}"></label>
-      <label class="field">${F('Call it jusqu’à ({0}, frais de port compris)', userCur())}<input name="max" inputmode="decimal" placeholder="${F('ton prix maximum')}" value="${x.max != null ? esc(String(x.max).replace('.', ',')) : ''}"></label>
+      <label class="field">${F('Call it jusqu’à ({0}, frais de port compris)', userCur())}<input name="max" inputmode="decimal" placeholder="${F('ton prix maximum')}" value="${x.max != null ? esc(String(x === it ? saisi(it.max, it.cur) : x.max).replace('.', ',')) : ''}"></label>
       <label class="row small" style="gap:8px;align-items:flex-start"><input type="checkbox" name="ok" style="margin-top:2px"><span>${F('Je valide ce montant maximum pour cette annonce. CallIt! ne dépassera jamais ce montant et ne fera rien sans mon accord.')}</span></label>
       <div class="stack" style="gap:6px"><span class="small" style="font-weight:600">${F('Me prévenir')}</span><div class="chips">${REMINDS.map(([m, l]) => `<label class="chip"><input type="checkbox" name="r${m}" ${x.remind.includes(m) ? 'checked' : ''} style="margin-right:6px">${F(l)}</label>`).join('')}</div></div>
       ${st.err ? `<div class="note" role="alert">${esc(st.err)}</div>` : ''}
@@ -602,7 +684,8 @@
     if (el.dataset && el.dataset.enSel) {
       const id = el.dataset.v, ref = refOf(id); if (!ref) return;
       ref[el.dataset.enSel] = el.value;
-      if (el.dataset.enSel === 'card') { const c = cardOf(el.value); if (c && !ref.cl && c.set.reg === 'ja') ref.cl = 'ja'; }
+      if (el.dataset.enSel === 'card') { ref.main = true; // choisie à la main : la photo ne la change plus
+        const c = cardOf(el.value); if (c && !ref.cl && c.set.reg === 'ja') ref.cl = 'ja'; }
       if (id !== 'form' && id !== 'check') saveItems();
       redrawCard(id);
     } else if (el.name === 'title' && el.form && el.form.dataset.enForm && st.cardRef) {
@@ -611,8 +694,7 @@
   });
   document.addEventListener('input', ev => {
     const el = ev.target; if (!isCheck() || !el || el.name !== 'chkprice') return;
-    chk.price = el.value; chk.pAuto = false; const v = app.querySelector('[data-en-verdict]'); if (v) v.innerHTML = gauge(chk.ref) + signaux(chk.ref);
-    const c = chk.ref && cardOf(chk.ref.card); if (c) retenir(c, chk.ref);
+    chk.price = el.value; chk.pAuto = false; draw2();
   });
   function verifier(texte) {
     const got = fromShare(texte, '');
@@ -627,10 +709,21 @@
     ev.preventDefault(); verifier(String(new FormData(ev.target).get('q') || '').trim());
   });
   document.addEventListener('click', ev => {
-    const t = ev.target.closest && ev.target.closest('[data-av-face], [data-av-ajuster], [data-av-coller], [data-av-effacer], [data-av-recent]'); if (!t || !isCheck()) return;
+    const t = ev.target.closest && ev.target.closest('[data-ae-go], [data-ae-zoom], [data-av-face], [data-av-ajuster], [data-av-coller], [data-av-effacer], [data-av-recent], [data-av-ok], [data-av-non], [data-av-caler], [data-av-pas], [data-av-photo], [data-av-prix]'); if (!t || !isCheck()) return;
     ev.preventDefault();
+    if (t.dataset.aeGo || t.dataset.aeZoom) {
+      const c = chk.ref && cardOf(chk.ref.card), AE = window.CallItAnnonceEtat; if (!c || !chk.a || chk.a === 'wait' || !AE) return;
+      if (t.dataset.aeGo === 'compte') AE.compte(chk.a, c); else if (t.dataset.aeZoom) AE.zoom(chk.a, c, t.dataset.aeZoom, +t.dataset.i); else AE.lancer(chk.a, c, chk.ctr, '#/annonce?' + new URLSearchParams({ lien: chk.url, titre: chk.title }), draw2);
+      return;
+    }
+    if (t.dataset.avPrix) { chk.prixVu = true; draw2(); return; }
     if (t.dataset.avFace) { chk.face = t.dataset.avFace; draw2(); return; }
-    if (t.dataset.avAjuster) { const f = chk.ctr && chk.ctr[t.dataset.avAjuster]; if (chk.a && chk.a.photos) ANN().ajuster(chk.a, f ? f.i : 0, t.dataset.avAjuster, chk.ref && chk.ref.card); return; }
+    if (t.dataset.avAjuster) { regler(t.dataset.avAjuster); return; }
+    if (t.dataset.avOk) { const c = chk.ref && cardOf(chk.ref.card); if (c) validerReglage(c); return; }
+    if (t.dataset.avNon) { chk.adj = null; suivre(); draw2(); return; }
+    if (t.dataset.avCaler) { regler(chk.adj.face, true); return; }
+    if (t.dataset.avPas) { CallItPage.pas(+t.dataset.avPas); return; }
+    if (t.dataset.avPhoto) { autrePhoto(+t.dataset.avPhoto); return; }
     if (t.dataset.avColler) { navigator.clipboard.readText().then(x => { const f = app.querySelector('[data-en-check] input[name="q"]'); if (f) f.value = x || ''; if (x) verifier(x.trim()); }).catch(() => toast(F('Le presse-papiers ne s’ouvre pas : colle le lien dans le champ.'))); return; }
     if (t.dataset.avEffacer) { save(RECENTS, []); draw2(); return; }
     const x = load(RECENTS, []).filter(y => cardOf(y.key))[+t.dataset.avRecent]; if (!x) return;
@@ -646,9 +739,10 @@
     if (isCheck()) {
       if (/[?&](lien|texte)=/.test(location.hash)) { takeCheck(); window.scrollTo(0, 0); }
       document.body.dataset.face = G() ? 'galerie' : 'marche';
-      app.innerHTML = checkView() + tabs(''); document.title = tr('Vérifier une annonce eBay') + ' · CallIt!';
+      charger(null); // l'annonce se lit avant le premier dessin : la page arrive tout de suite dans sa forme
+      CallItPage.poser(app, checkView() + tabs('')); document.title = tr('Vérifier une annonce eBay') + ' · CallIt!';
       // Les petites cartes de la règle vont par tranches de 16 px : sa vraie largeur n'est connue qu'une fois affichée
-      const rg = app.querySelector('.av-px .av-ruler'); if (rg && rg.clientWidth && Math.abs(rg.clientWidth - largeurRegle) > 8) { largeurRegle = rg.clientWidth; app.innerHTML = checkView() + tabs(''); }
+      const rg = app.querySelector('.av-px .av-ruler'); if (rg && rg.clientWidth && Math.abs(rg.clientWidth - largeurRegle) > 8) { largeurRegle = rg.clientWidth; CallItPage.poser(app, checkView() + tabs(''), true); }
       const c = chk.ref && cardOf(chk.ref.card); charger(c && !chk.editing ? c : null);
       if (c && !chk.editing) retenir(c, chk.ref);
       return;

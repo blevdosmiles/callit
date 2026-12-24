@@ -293,7 +293,8 @@
     return s;
   }
   const baseZoom = ctrZoomView;
-  ctrZoomView = async function (i) {
+  ctrZoomView = async function (i, zs) {
+    if (zs) return baseZoom(i, zs); // défauts d’une annonce eBay (annonce-etat.js)
     let N, z, f, d;
     try { N = ctrNote(); z = N.zooms[i]; f = z && FACES.find(k => imgOf(k) === z.img); d = f && LUM.d[f]; } catch (e) { z = null; }
     const vu = !!(d && z && d.img === z.img && d.fait);

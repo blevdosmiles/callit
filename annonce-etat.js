@@ -1,0 +1,254 @@
+/* CallIt! · « Analyser l'état » sur les photos d'une annonce eBay (23/12/2026, Jérémie : « pour analyser une annonce aussi je
+   pense qu'on devrait donner la possibilité de faire un scan », puis « on fait juste une analyse des défauts et centrage »).
+   Dans « Vérifier une annonce » (#/annonce, encheres.js), sous le centrage : la même analyse que « Scanner une carte »
+   (CallItIA.bords), sur le recto et le dos déjà redressés par centreAuto (annonce-photos.js), avec le même écran d'attente.
+   - Les défauts, l'état vu et la note au mieux s'affichent ; la cote et « ton max » ne changent pas.
+   - Les photos de l'annonce sont d'abord triées (CallItIA.photos) : recto, dos, angles, bords, surface, lumière de côté.
+   - Réservé à CallIt! Pro.
+   - Rien n'est gardé ni diffusé (licence eBay) : ni photo ni réponse sur l'appareil (o.passage dans live.js), pas de partage, pas de
+     « Vérifier les défauts » (ses gros plans servent d'exemples). Le résultat vit le temps de la visite, dans ETATS.
+   - Ce qu'une photo d'annonce ne peut pas montrer est écrit « Non vérifiable », jamais « propre ».
+   Fichier séparé de app.js : il réutilise ses fonctions (F, esc, toast, ctrEtat, ctrLimite, ctrZoomBg…). */
+(function () {
+  'use strict';
+  if (typeof render !== 'function' || typeof ctrZoomBg !== 'function') return;
+
+  const ETATS = new Map(); // annonce + carte → { wait } | { err } | { faces: [{ face, f, j }] }
+  const cle = (a, c) => a.id + '|' + c.key;
+  const FACES = ['recto', 'verso'];
+  /* Largeur de la carte sur la photo d'origine, en pixels. Sous COINS_PX, un coin abîmé peut sembler net : à 500 à 950 px de large,
+     les coins de cartes annoncées abîmées ressortaient sans défaut (5 annonces, 15/12/2026). Sous PETITE, les bords non plus
+     (même seuil que ctrPetite d'app.js). */
+  const COINS_PX = 1000, PETITE = 350;
+  const FLOU = 0.5; // photo dont la netteté est sous la moitié de celle d'une autre photo de la même face
+
+  const pretes = R => R && R !== 'wait' ? FACES.filter(k => R[k] && R[k].ok) : [];
+  const resultat = (a, c) => { const e = a && c && ETATS.get(cle(a, c)); return e && e.faces ? e : null; };
+
+  /* Réservé à CallIt! Pro (Jérémie, 23/12/2026 : « ce sera réservé à ceux qui ont le mode Pro »). L'offre vient du serveur
+     (credits_statut) ; les testeurs y ont droit, et l'appareil qui a sa propre clé aussi. */
+  const relais = () => !!(CallItIA.relais && CallItIA.relais()), offre = () => (window.CallItCredits && CallItCredits.etat() || {}).offre;
+  /* Le droit aux lectures et l'offre d'un membre sans clé sur l'appareil. Ils peuvent ne pas être encore connus en arrivant sur
+     l'annonce : sans cette demande, un Pro passait pour un compte gratuit (24/12/2026). */
+  const cleIci = () => CallItIA.ready() && !relais(), inconnu = () => !!me && !cleIci() && !!window.CallItCredits && (!relais() || !offre());
+  async function droits() {
+    if (!relais() && CallItIA.rafraichir) await CallItIA.rafraichir();
+    if (!offre()) await CallItCredits.statut().catch(() => null);
+  }
+  const pro = () => CallItIA.ready() && !relais() || !!me && offre() === 'pro';
+  const PLUS = 8; // photos en plus du recto et du dos, au plus
+  const demande = a => { const n = a.photos.length; return { faces: n > 1 ? 2 : 1, photos: Math.max(0, Math.min(PLUS, n - 2)) }; };
+
+  /* Chaque photo de l'annonce à sa place : recto, dos, autres photos de la carte entière, gros plans (angles, bords, surface).
+     Le recto et le dos trouvés sur l'appareil restent s'ils sont confirmés ; un dos raté (bois sombre, présentoir) est retrouvé ici,
+     et un contour qui coupe la carte est refait (Noctali sur un présentoir, 23/12/2026 : bas de la carte perdu, 35/65 affiché).
+     Renvoie { recto: { lum, gros, coins, cote }, verso } ; R est corrigé sur place (mêmes chiffres de centrage à l'écran). */
+  async function ranger(a, c, R) {
+    const vide = () => ({ lum: [], gros: [], coins: new Set(), cote: false }), P = { recto: vide(), verso: vide() }, A = window.CallItAnnonce;
+    const entiere = async (f, face) => !await CallItIA.coupee(f.url, f.L, refIA(c, face)), surs = {};
+    pretes(R).forEach(k => { surs[k] = entiere(R[k], k); });
+    const urls = a.photos.slice(0, PLUS + 2), srcs = await Promise.all(urls.map(u => A.blobDe(u).then(b => URL.createObjectURL(b)).catch(() => '')));
+    P.fini = () => srcs.forEach(u => u && URL.revokeObjectURL(u));
+    const seul = a.photos.length <= pretes(R).length, tri = seul ? [] : await CallItIA.photos(srcs) || [];
+    const presDe = face => tri.filter(p => p.vue === 'gros_plan' && p.face === face);
+    // Coins à demander quand le contour n'est pas trouvé tout seul : ce que les lectures payées laissent (2 par face + 1 par photo en plus), une fois chaque face lue
+    let reste = demande(a).faces * 2 + demande(a).photos - (seul ? 0 : 1) - demande(a).faces;
+    // Pose une photo entière comme recto ou dos ; q : ses coins, s'ils sont connus. Refusée si le contour coupe la carte
+    const poser = async (face, i, q) => { const m = await A.mesureFace(urls[i], face, c.key, q); if (!m.ok || !await entiere(m, face)) return false; R[face] = Object.assign({ i }, m); return true; };
+    const parCoins = async (face, i) => { if (reste < 1 || !srcs[i]) return false; reste--; const r = await CallItIA.coins(srcs[i]).catch(() => null); return !!(r && r.q) && poser(face, i, r.q); };
+    for (const face of FACES) {
+      const ent = tri.filter(p => p.vue === 'entiere' && p.face === face), avant = R[face], vue = avant && tri.find(p => p.i === avant.i);
+      const faux = !!vue && (vue.vue !== 'entiere' || !!vue.face && vue.face !== face); // la photo gardée n'est pas cette face
+      if (!(avant && avant.ok && !faux && await surs[face])) {
+        const essais = [...new Set([...(avant && avant.ok && !faux ? [avant.i] : []), ...ent.filter(p => p.droite).map(p => p.i)])];
+        let mis = false;
+        for (const i of essais) if (!(avant && avant.i === i) && await poser(face, i)) { mis = true; break; }
+        if (!mis && essais.length) mis = await parCoins(face, essais[0]);
+        if (!mis) R[face] = avant && !faux ? { i: avant.i, ok: false } : ent.length ? { i: ent[0].i, ok: false } : face === 'recto' ? { i: 0, ok: false } : undefined;
+      }
+      if (!R[face] || !R[face].ok) continue;
+      // Les autres photos entières, mesurées elles aussi. Une photo deux fois moins nette qu'une autre passe derrière et ne sert qu'aux plis
+      const mes = []; for (const p of ent.filter(p => p.i !== R[face].i && p.droite).sort((x, y) => y.cote - x.cote).slice(0, 2)) mes.push([p, await A.mesureFace(urls[p.i], face, c.key)]);
+      const mieux = mes.filter(([, m]) => m.ok && m.net * FLOU > R[face].net).sort((x, y) => y[1].net - x[1].net)[0];
+      if (mieux && await entiere(mieux[1], face)) { const vieux = R[face]; R[face] = Object.assign({ i: mieux[0].i }, mieux[1]); mes.splice(mes.indexOf(mieux), 1, [tri.find(p => p.i === vieux.i) || { i: vieux.i }, vieux]); }
+      const floue = m => m.ok && m.net < R[face].net * FLOU;
+      const la = tri.find(p => p.i === R[face].i); if (la && la.cote) P[face].cote = true;
+      const pres = presDe(face);
+      pres.forEach(p => { if (/^[hb][gd]$/.test(p.ou)) P[face].coins.add(p.ou); });
+      // Avec des gros plans, les autres photos entières partent avec eux ; sinon chacune est lue seule, posée comme la première
+      if (pres.length) P[face].gros = [...pres.map(p => ({ url: srcs[p.i], q: null, ou: p.ou })), ...mes.map(([p, m]) => floue(m) ? { url: srcs[p.i], q: null, flou: true } : { url: srcs[p.i] })];
+      else P[face].lum = mes.filter(([, m]) => m.ok).map(([p, m]) => ({ url: m.url, plis: floue(m), cote: !!p.cote }));
+      if (mes.some(([p, m]) => p.cote && (pres.length || m.ok))) P[face].cote = true;
+    }
+    /* La surface agrandie prend une lecture de plus par face. Si les lectures payées ne suffisent pas, une photo entière de plus,
+       sans lumière de côté, laisse sa place ; sinon la face garde ses rayures comptées comme avant. */
+    const ks = pretes(R); reste -= ks.reduce((n, k) => n + P[k].lum.length, 0);
+    for (const k of ks) { if (reste < 1) { const i = P[k].lum.findIndex(x => !x.cote); if (i >= 0) { P[k].lum.splice(i, 1); reste++; } } if (reste > 0) { P[k].surface = true; reste--; } }
+    return P;
+  }
+
+  async function lancer(a, c, R, retour, redessine) {
+    const k = cle(a, c), deja = ETATS.get(k); if (!R || R === 'wait' || !window.CallItIA || deja && (deja.wait || deja.faces)) return;
+    if (inconnu()) { ETATS.set(k, { wait: true }); redessine(); await droits(); }
+    if (!pro()) { ETATS.set(k, { pro: true, retour }); redessine(); return; }
+    if (!CallItIA.ready()) { ETATS.delete(k); redessine(); toast(F('Analyse impossible pour le moment : réessaie dans un moment.')); return; }
+    ETATS.set(k, { wait: true }); redessine();
+    const D = demande(a), q = window.CallItCredits ? await CallItCredits.analyse({ mode: CallItIA.mode ? CallItIA.mode() : 'rapide', photos: D.photos, faces: D.faces }).catch(() => ({ ok: false, raison: 'reseau' })) : { ok: true };
+    if (q && q.ok === false) { ETATS.delete(k); redessine(); toast(q.raison === 'connexion' ? F('Connecte-toi pour l’analyse complète : le compte est gratuit.') : CallItCredits.refus(q)); return; }
+    if (window.goatcounter && goatcounter.count) try { goatcounter.count({ path: 'annonce/analyse-etat', title: 'Analyser l’état d’une annonce', event: true }); } catch (e) { /* stats facultatives */ }
+    const At = window.CallItAttente; let P = null, lus = [];
+    // La carte part en analyse dès le toucher (24/12/2026, Jérémie : « je ne vois pas bien l'étape de l'analyse ») : avant, la page
+    // restait figée pendant le tri des photos. Refermé entre-temps : l'analyse continue, l'écran ne se rouvre pas.
+    const ici = () => location.hash.startsWith('#/annonce'), ecran = (ks, plus) => At.ouvrir(Object.assign({ devant: ks[0], hors: true, cle: c.key, faces: Object.fromEntries(ks.map(f => [f, { img: R[f].url, L: R[f].L, lr: R[f].lr, tb: R[f].tb }])) }, plus));
+    let tot = false;
+    try {
+      if (At && ici() && pretes(R).length) { tot = true; ecran(pretes(R), { pre: true, dit: 'Lecture des photos…' }); await At.parti(); }
+      P = await ranger(a, c, R);
+      const ks = pretes(R), la = ici() && (!tot || At.davance());
+      if (tot && !ks.length) At.fermer();
+      if (At && la && ks.length) { ecran(ks).catch(() => At.fermer()); await At.parti(); }
+      lus = await Promise.all(ks.map(async face => {
+        const f = R[face], p = P[face], o = { carte: finitionIA(c, face), ref: refIA(c, face), passage: true, surface: p.surface };
+        if (p.gros.length) o.gros = p.gros; else if (p.lum.length) o.lum = p.lum;
+        let r = await CallItIA.bords(f.url, face, f.L, o).catch(() => null);
+        // Réponse sans aucune note : c'est un échec, pas une carte sans défaut
+        if (r && !r.err && r.j && r.j.visible !== false && !['coins', 'bords', 'surface'].some(x => +(r.j.notes || {})[x] >= 1)) r = { err: F('Analyse impossible pour le moment : réessaie dans un moment.') };
+        if (At) At.fin(f.url, r);
+        return { face, f, coins: p.coins, cote: p.cote, j: r && !r.err && r.j && r.j.visible !== false ? r.j : null, err: r && r.err };
+      }));
+    } catch (e) { if (At) At.fermer(); } finally { if (P && P.fini) P.fini(); if (CallItIA.ticket) CallItIA.ticket(null); }
+    const faces = lus.filter(x => x.j);
+    ETATS.set(k, faces.length ? { faces } : { err: !lus.length ? F('La carte n’est pas entière sur les photos de l’annonce.') : (lus.find(x => x.err) || {}).err || F('Photo pas assez nette pour l’analyse.') });
+    if (At && At.apres) At.apres(redessine); else redessine();
+  }
+
+  /* Quatre sous-notes sur 10, comme Beckett (24/12/2026, Jérémie : « c'est pour reprendre leur système de gradation », PSA n'explique
+     pas les siennes). Grille officielle : beckett.com/grading, « Grading Scale », lue le 24/12/2026. Les défauts repérés portent déjà un
+     niveau (PSA_PLAF, live.js) ; chaque niveau prend ici la note Beckett dont la description correspond. */
+  const SOUS = ['centrage', 'coins', 'bords', 'surface'];
+  const N_COINS = { 10: 10, 9: 9, 8: 8, 7: 7, 6: 5.5, 5: 4, 4: 3, 3: 2, 2: 1 }; // 6 émoussés sans effilochage, 3 légèrement arrondis, 2 nettement arrondis
+  const N_SURFACE = { 10: 10, 8: 8, 7: 7, 6: 7, 5: 6, 4: 4.5 }, N_PLI = { leger: 4, net: 2, plusieurs: 1.5 }; // 4 pli très fin, 2 plis visibles
+  const niveau = (j, k) => { // plafond du critère, sur l'échelle des niveaux ; sans niveau, d'après sa note sur 5
+    const v = j.plaf_vote, kk = k + '_niveau', n = j[kk];
+    if (v && v.caps && v.lab && v.caps[kk] != null && v.lab[kk] === n) return +v.caps[kk];
+    if (n) return CallItPSA.PLAF[kk][n] || 10;
+    return { 5: 10, 4: 8, 3: 7, 2: 5, 1: 3 }[Math.round(+(j.notes || {})[k])] || 10;
+  };
+  function sousFace(j, face) {
+    const vers = (t, v) => t[Object.keys(t).map(Number).filter(x => x <= Math.round(v)).sort((a, b) => b - a)[0]] || 1;
+    let coins = vers(N_COINS, niveau(j, 'coins')); const cs = Object.values((j.zones_lues || {}).coins || {}).filter(x => x !== 'net' && x !== 'cache').length;
+    if (cs === 1 && coins < 9 && coins >= 5) coins += 0.5; // un seul coin touché : un demi-point de plus
+    const lue = j.surface_lue, ta = String(j.taches || ''), dg = String(j.degats || '');
+    let surface = Math.min(vers(N_SURFACE, lue ? lue.avant : niveau(j, 'surface')), lue ? lue.note : 10, N_PLI[j.plis] || 10);
+    if (ta === 'nette' || ta === 'legere' && !(CallItPSA.tacheDouteuse && CallItPSA.tacheDouteuse(j))) surface = Math.min(surface, face === 'verso' ? (ta === 'nette' ? 4 : 7) : ta === 'nette' ? 3 : 5);
+    surface = Math.min(surface, CallItPSA.PLAF.degats[dg] || 10, j.mk === true ? 4 : 10);
+    return { coins, bords: niveau(j, 'bords'), surface };
+  }
+  // Sous-notes de l'annonce : la moins bonne des faces lues. null : la photo ne permet pas de juger ce critère
+  function sousNotes(e, R) {
+    const l = e.faces.map(x => sousFace(x.j, x.face)), pire = r => r && r.ok ? Math.max(r.lr, 100 - r.lr, r.tb, 100 - r.tb) : null, f = pire(R && R.recto), v = pire(R && R.verso);
+    const s = { centrage: f == null && v == null ? null : bgsCentrage(f, v) }; ['coins', 'bords', 'surface'].forEach(k => { s[k] = constat(e, k).nonVu ? null : Math.min(...l.map(x => x[k])); });
+    return s;
+  }
+  /* La note tirée des sous-notes, comme Beckett. Leur calcul n'est pas publié : règle déduite de 103 cartes BGS vendues chez Goldin
+     (24/12/2026, outils/essai_bgs_cartes.csv), elle redonne leur note 103 fois sur 103. Les deux plus basses à égalité : c'est la note.
+     Sinon la plus basse + 0,5, ou + 1 quand elle est loin de la moyenne des autres (1,5 point pour la surface, 2,5 pour le centrage,
+     les coins et les bords), jamais au-dessus de la deuxième plus basse. Choix de Jérémie, à la place de coefficients. */
+  function finale(s) {
+    const l = SOUS.filter(k => s[k] != null).map(k => ({ k, n: s[k] })).sort((x, y) => x.n - y.n); if (!l.length) return null;
+    const [bas, ...r] = l; if (!r.length || r[0].n === bas.n) return bas.n;
+    const ecart = r.reduce((t, x) => t + x.n, 0) / r.length - bas.n;
+    return Math.min(r[0].n, bas.n + (ecart >= (bas.k === 'surface' ? 1.5 : 2.5) - 1e-6 ? 1 : 0.5));
+  }
+  const chiffre = n => n.toLocaleString(LOCALE);
+  /* La note au mieux : la plus basse entre celle des sous-notes, l'état choisi et, si une seule face a été lue, 8 (CTR_UNE_FACE).
+     Renvoie null tant que l'analyse n'est pas faite. */
+  function note(a, c, R, maxEtat, etat) {
+    const e = resultat(a, c); if (!e) return null;
+    const s = sousNotes(e, R), bas = SOUS.filter(k => s[k] != null).sort((x, y) => s[x] - s[y])[0], seule = e.faces.length < 2;
+    const l = [[finale(s), F({ centrage: 'limitée par le centrage', coins: 'limitée par les coins', bords: 'limitée par les bords', surface: 'limitée par la surface' }[bas])], [maxEtat, F('limitée par l’état {0}', etat)], [seule ? CTR_UNE_FACE : 10, F(e.faces[0].face === 'recto' ? 'Dos non vu' : 'Recto non vu')]];
+    const n = Math.min(...l.map(x => x[0])), p = l.find(x => x[0] === n);
+    return { v: n, n: chiffre(n), why: n >= 10 ? '' : p[1] };
+  }
+
+  // Avec des gros plans, la réponse n'a pas de code de défaut : il se lit dans son texte (« pli vertical », « rayures fines »)
+  function sorte(z) {
+    if (CTR_TYPES_DEF[z.type]) return z.type;
+    const t = String(z.quoi && z.quoi.fr || z.quoi || '').toLowerCase();
+    return /vérifier/.test(t) ? 'doute' : /\bpli/.test(t) ? 'pli' : /ray|trait|griff/.test(t) ? 'ray' : /tache/.test(t) ? 'tache' : /déchir|trou|manqu/.test(t) ? 'degat' : z.critere === 'surface' ? '' : 'usure';
+  }
+  // Les défauts d'un critère, au format des vignettes d'app.js (ctrZoomBg, ctrRond, ctrZoomView)
+  function zones(e, k) {
+    const deux = e.faces.length > 1;
+    return e.faces.flatMap(({ face, f, j }) => (Array.isArray(j.zones) ? j.zones : []).filter(z => z && z.critere === k && isFinite(+z.x) && isFinite(+z.y)).map(z => {
+      const q = z.quoi && typeof z.quoi === 'object' ? String(z.quoi[UI] || z.quoi.fr || '') : '';
+      return { k, face, img: f.url, x: +z.x, y: +z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), type: sorte(z), large: !!z.large, cas: !!z.cas, q: q.replace(/^./, x => x.toUpperCase()) + (deux && q ? ' · ' + F(face === 'recto' ? 'Recto' : 'Dos') : '') };
+    }));
+  }
+  const LAB = { surface: 'Surface', bords: 'Bords', coins: 'Coins', centrage: 'Centrage' };
+  function mot(k, s, zs, partout) {
+    const types = [...new Set(zs.map(z => z.type).filter(t => t && t !== 'doute' && t !== 'usure'))];
+    if (k === 'surface' && partout && !types.length) return F('Rayures partout'); // endroit non donné : le constat sans vignette
+    if (k === 'surface') return types.length ? types.slice(0, 2).map(t => F(t === 'ray' && partout ? 'Rayures partout' : CTR_TYPES_DEF[t])).join(' · ') : s >= 5 ? F('À vérifier') : F(s === 4 ? 'Légère usure' : s === 3 ? 'Rayée' : 'Marquée');
+    return F(s >= 4 ? 'Points blancs' : CTR_CRIT_WORD[s]);
+  }
+  const OEIL = '<svg class="ctr-pic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.600 5.100A9.800 9.800 0 0 1 12 5c5 0 8.500 4 9.500 7-.4 1.200-1.200 2.600-2.400 3.800M6.200 6.900C4.200 8.200 3 10.300 2.500 12c1 3 4.500 7 9.500 7 1.600 0 3-.4 4.300-1.100"/></svg>';
+  const vignette = (z, i) => `<button type="button" class="ctr-zoom ae-v" data-ae-zoom="${z.k}" data-i="${i}" aria-label="${esc(F('Agrandir') + (z.q ? ' : ' + z.q : ''))}" style="${ctrZoomBg(z, 44)}">${ctrRond(z)}</button>`;
+  const ligne = (pic, lab, pill, cls, vs, n) => `<div class="ae-l">${pic}<b>${lab}</b><span class="ae-p">${vs.length === 1 ? vs[0] : ''}<span class="av-pill ${cls}">${pill}</span>${n == null ? '' : `<span class="ae-n">${chiffre(n)}</span>`}</span>${vs.length > 1 ? `<span class="ae-vs">${vs.join('')}</span>` : ''}</div>`;
+
+  // Ce qu'un critère montre : ses défauts, sa note sur 5, rien de visible, ou une photo qui ne permet pas de le juger
+  function constat(e, k) {
+    const px = Math.min(...e.faces.map(x => +x.f.px || 0)), coinsVus = e.faces.every(x => +x.f.px >= COINS_PX || x.coins.size === 4);
+    const zs = zones(e, k), ns = e.faces.map(x => Math.round(+(x.j.notes || {})[k])).filter(s => s >= 1 && s <= 5), s = ns.length ? Math.min(...ns) : 5;
+    const cachee = k !== 'surface' && e.faces.some(x => Object.values(((x.j.zones_lues || {})[k]) || {}).includes('cache'));
+    // 4 sans aucun défaut nommé ni pointé : la photo n'est pas assez nette pour un 5, rien n'a été vu (ctrPropre4, app.js)
+    const rien = !zs.length && !(k === 'surface' && e.faces.some(x => x.j.raye_doute)) && (s >= 5 || s === 4 && !e.faces.some(x => ctrDefaut(x.j, k)));
+    return { zs, s, rien, nonVu: rien && (cachee || k === 'coins' && !coinsVus || k === 'bords' && px < PETITE) };
+  }
+  function lignes(e, R) {
+    const px = Math.min(...e.faces.map(x => +x.f.px || 0)), sn = sousNotes(e, R), out = []; let non = e.faces.every(x => x.cote) ? [] : ['Plis'], vu = false;
+    ['surface', 'bords', 'coins'].forEach(k => {
+      const { zs, s, rien, nonVu } = constat(e, k);
+      if (!rien) {
+        if (s < 5) vu = true; if (k === 'surface' && zs.some(z => z.type === 'pli')) non = [];
+        out.push(ligne(CTR_PICTO[k], F(LAB[k]), mot(k, s, zs, e.faces.some(x => x.j.raye_partout)), s <= 2 ? 'loss' : s === 5 ? 'pv' : 'mid', zs.map(vignette), sn[k]));
+      } else if (nonVu) non.push(LAB[k]);
+      else out.push(ligne(CTR_PICTO[k], F(LAB[k]), F('Rien de visible'), 'pv', [], sn[k]));
+    });
+    if (sn.centrage != null) { // le chiffre montré est celui de la face qui donne la sous-note
+      const m = ['recto', 'verso'].filter(k => R[k] && R[k].ok).map(k => { const w = Math.max(R[k].lr, 100 - R[k].lr, R[k].tb, 100 - R[k].tb); return { k, w, n: k === 'recto' ? bgsCentrage(w, null) : bgsCentrage(null, w) }; }).sort((x, y) => x.n - y.n)[0];
+      out.push(ligne(CTR_PICTO.ctr, F(LAB.centrage), `${m.k === 'verso' ? F('Dos') + ' ' : ''}${m.w}/${100 - m.w}`, sn.centrage >= 9 ? 'ok' : sn.centrage >= 7 ? 'mid' : 'loss', [], sn.centrage));
+    }
+    FACES.forEach(k => { if (!e.faces.some(x => x.face === k)) non.push(k === 'recto' ? 'Recto' : 'Dos'); });
+    if (non.length) out.push(ligne(OEIL, F('Non vérifiable'), non.map(t => F(t)).join(' · '), 'pv', []));
+    return { html: out.join(''), vu, petite: px < PETITE };
+  }
+
+  let attendu = null; // compte dont les droits ont déjà été demandés depuis l'écran (une seule fois, le toucher redemande)
+  // Le bloc sous le centrage : le bouton, puis le résultat. annonce : l'état écrit par le vendeur dans le titre ('' s'il ne dit rien)
+  function bloc(a, c, ref, R, pastille, lit) {
+    if (lit && window.CallItIA && !ref.gr) return `<div class="ae-go"><button type="button" class="btn small primary" data-ae-go="1" disabled>${F('Analyser l’état')}</button><span class="small">${F('Coins, bords, surface')}</span></div>`; // annonce en cours de lecture : sa place est déjà prise
+    if (!window.CallItIA || !a || !a.id || ref.gr || !(a.photos || []).length) return '';
+    const pose = !!R && R !== 'wait'; // le centrage d'abord, l'analyse ensuite : la place du bouton est déjà prise
+    const e = ETATS.get(cle(a, c)) || {};
+    if (!e.faces) {
+      if (inconnu() && attendu !== me.id) { attendu = me.id; droits().then(() => { if (location.hash.startsWith('#/annonce')) render(); }); }
+      const ok = pro(), cr = ok && relais() ? CallItCredits.cout('rapide', demande(a).photos) : 0;
+      if (e.pro && !ok) return `<div class="ae-go"><span class="small">${F('Inclus dans {0} Pro, qui ouvre bientôt. Les testeurs y ont déjà accès.', logo(13))}</span>${me ? `<a class="btn small" href="#/testeur">${F('Devenir testeur')}</a>` : `<button type="button" class="btn small" data-ae-go="compte">${F('Me connecter')}</button>`}</div>`;
+      return `<div class="ae-go"><button type="button" class="btn small primary" data-ae-go="1"${e.wait || !pose ? ' disabled' : ''}>${F('Analyser l’état')}</button><span class="small"${e.err ? ' role="alert"' : ''}>${e.wait ? F('Lecture des photos…') : e.err ? esc(e.err) : cr ? F('Coins, bords, surface · {0} crédits', cr) : F(a.photos.length > 1 ? 'Sur les {0} photos : coins, bords, surface' : 'Coins, bords, surface', Math.min(a.photos.length, PLUS + 2))}</span>${ok || e.wait ? '' : '<span class="ae-pro">Pro</span>'}</div>`;
+    }
+    const l = lignes(e, R), et = ctrEtat(e.faces.map(x => x.j)), vue = et && !(l.petite && !l.vu) ? pastille(et.code, et.k2) : '', dite = ref.cd ? pastille(ref.cd, ref.cd) : '';
+    return `<div class="ae"><div class="ae-h"><b>${F('État sur les photos')}</b>${vue ? `<span class="small">${dite ? F('Annoncée {0} vue {1}', dite, vue) : F('Vue {0}', vue)}</span>` : ''}</div>${l.html}</div>`;
+  }
+
+  // L'analyse est proposée et pas encore faite
+  const propose = (a, c, ref) => !!(window.CallItIA && a && a.id && !ref.gr && (a.photos || []).length && !resultat(a, c));
+
+  // Une vignette touchée s'ouvre en grand
+  function zoom(a, c, k, i) { const e = resultat(a, c); if (e) ctrZoomView(i, zones(e, k)); }
+
+  // « Me connecter » : la personne revient sur la même annonce
+  function compte(a, c) { const e = ETATS.get(cle(a, c)); save('retourConnexion', e && e.retour || '#/annonce'); ETATS.delete(cle(a, c)); acctVoir = true; location.hash = '#/reglages'; }
+
+  window.CallItAnnonceEtat = { fait: (a, c) => !!resultat(a, c), bloc, propose, note, lancer, zoom, compte, finale, sousFace };
+})();
