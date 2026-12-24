@@ -44,8 +44,8 @@
     P.fini = () => srcs.forEach(u => u && URL.revokeObjectURL(u));
     const seul = a.photos.length <= pretes(R).length, tri = seul ? [] : await CallItIA.photos(srcs) || [];
     const presDe = face => tri.filter(p => p.vue === 'gros_plan' && p.face === face);
-    // Coins à demander quand le contour n'est pas trouvé tout seul : ce que les lectures payées laissent (2 par face + 1 par photo en plus)
-    let reste = demande(a).faces * 2 + demande(a).photos - (seul ? 0 : 1) - FACES.reduce((n, k) => n + (presDe(k).length ? 2 : 1), 0);
+    // Coins à demander quand le contour n'est pas trouvé tout seul : ce que les lectures payées laissent (2 par face + 1 par photo en plus), une fois chaque face lue
+    let reste = demande(a).faces * 2 + demande(a).photos - (seul ? 0 : 1) - demande(a).faces;
     // Pose une photo entière comme recto ou dos ; q : ses coins, s'ils sont connus. Refusée si le contour coupe la carte
     const poser = async (face, i, q) => { const m = await A.mesureFace(urls[i], face, c.key, q); if (!m.ok || !await entiere(m, face)) return false; R[face] = Object.assign({ i }, m); return true; };
     const parCoins = async (face, i) => { if (reste < 1 || !srcs[i]) return false; reste--; const r = await CallItIA.coins(srcs[i]).catch(() => null); return !!(r && r.q) && poser(face, i, r.q); };
@@ -70,9 +70,13 @@
       pres.forEach(p => { if (/^[hb][gd]$/.test(p.ou)) P[face].coins.add(p.ou); });
       // Avec des gros plans, les autres photos entières partent avec eux ; sinon chacune est lue seule, posée comme la première
       if (pres.length) P[face].gros = [...pres.map(p => ({ url: srcs[p.i], q: null, ou: p.ou })), ...mes.map(([p, m]) => floue(m) ? { url: srcs[p.i], q: null, flou: true } : { url: srcs[p.i] })];
-      else P[face].lum = mes.filter(([, m]) => m.ok).map(([, m]) => floue(m) ? { url: m.url, plis: true } : m.url);
+      else P[face].lum = mes.filter(([, m]) => m.ok).map(([p, m]) => ({ url: m.url, plis: floue(m), cote: !!p.cote }));
       if (mes.some(([p, m]) => p.cote && (pres.length || m.ok))) P[face].cote = true;
     }
+    /* La surface agrandie prend une lecture de plus par face. Si les lectures payées ne suffisent pas, une photo entière de plus,
+       sans lumière de côté, laisse sa place ; sinon la face garde ses rayures comptées comme avant. */
+    const ks = pretes(R); reste -= ks.reduce((n, k) => n + P[k].lum.length, 0);
+    for (const k of ks) { if (reste < 1) { const i = P[k].lum.findIndex(x => !x.cote); if (i >= 0) { P[k].lum.splice(i, 1); reste++; } } if (reste > 0) { P[k].surface = true; reste--; } }
     return P;
   }
 
@@ -91,7 +95,7 @@
       const ks = pretes(R), la = location.hash.startsWith('#/annonce');
       if (At && la && ks.length) { At.ouvrir({ devant: ks[0], hors: true, faces: Object.fromEntries(ks.map(f => [f, { img: R[f].url, L: R[f].L }])) }); if (At.parti) await At.parti(); }
       lus = await Promise.all(ks.map(async face => {
-        const f = R[face], p = P[face], o = { carte: finitionIA(c, face), ref: refIA(c, face), passage: true };
+        const f = R[face], p = P[face], o = { carte: finitionIA(c, face), ref: refIA(c, face), passage: true, surface: p.surface };
         if (p.gros.length) o.gros = p.gros; else if (p.lum.length) o.lum = p.lum;
         let r = await CallItIA.bords(f.url, face, f.L, o).catch(() => null);
         // Réponse sans aucune note : c'est un échec, pas une carte sans défaut
@@ -128,13 +132,13 @@
     const deux = e.faces.length > 1;
     return e.faces.flatMap(({ face, f, j }) => (Array.isArray(j.zones) ? j.zones : []).filter(z => z && z.critere === k && isFinite(+z.x) && isFinite(+z.y)).map(z => {
       const q = z.quoi && typeof z.quoi === 'object' ? String(z.quoi[UI] || z.quoi.fr || '') : '';
-      return { k, img: f.url, x: +z.x, y: +z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), type: sorte(z), large: !!z.large, cas: !!z.cas, q: q.replace(/^./, x => x.toUpperCase()) + (deux && q ? ' · ' + F(face === 'recto' ? 'Recto' : 'Dos') : '') };
+      return { k, img: f.url, x: +z.x, y: +z.y, t: Math.max(5, Math.min(z.pan ? 30 : 20, +z.taille || 6)), type: sorte(z), pan: !!z.pan, large: !!z.large, cas: !!z.cas, q: q.replace(/^./, x => x.toUpperCase()) + (deux && q ? ' · ' + F(face === 'recto' ? 'Recto' : 'Dos') : '') };
     }));
   }
   const LAB = { surface: 'Surface', bords: 'Bords', coins: 'Coins' };
-  function mot(k, s, zs) {
+  function mot(k, s, zs, partout) {
     const types = [...new Set(zs.map(z => z.type).filter(t => t && t !== 'doute' && t !== 'usure'))];
-    if (k === 'surface') return types.length ? types.slice(0, 2).map(t => F(CTR_TYPES_DEF[t])).join(' · ') : s >= 5 ? F('À vérifier') : F(s === 4 ? 'Légère usure' : s === 3 ? 'Rayée' : 'Marquée');
+    if (k === 'surface') return types.length ? types.slice(0, 2).map(t => F(t === 'ray' && partout ? 'Rayures partout' : CTR_TYPES_DEF[t])).join(' · ') : s >= 5 ? F('À vérifier') : F(s === 4 ? 'Légère usure' : s === 3 ? 'Rayée' : 'Marquée');
     return F(s >= 4 ? 'Points blancs' : CTR_CRIT_WORD[s]);
   }
   const OEIL = '<svg class="ctr-pic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.600 5.100A9.800 9.800 0 0 1 12 5c5 0 8.500 4 9.500 7-.4 1.200-1.200 2.600-2.400 3.800M6.200 6.900C4.200 8.200 3 10.300 2.500 12c1 3 4.500 7 9.500 7 1.600 0 3-.4 4.300-1.100"/></svg>';
@@ -150,7 +154,7 @@
       const rien = !zs.length && (s >= 5 || s === 4 && !e.faces.some(x => ctrDefaut(x.j, k)));
       if (!rien) {
         if (s < 5) vu = true; if (k === 'surface' && zs.some(z => z.type === 'pli')) non = [];
-        out.push(ligne(CTR_PICTO[k], F(LAB[k]), mot(k, s, zs), s <= 2 ? 'loss' : s === 5 ? 'pv' : 'mid', zs.map(vignette)));
+        out.push(ligne(CTR_PICTO[k], F(LAB[k]), mot(k, s, zs, e.faces.some(x => x.j.raye_partout)), s <= 2 ? 'loss' : s === 5 ? 'pv' : 'mid', zs.map(vignette)));
       } else if (cachee || k === 'coins' && !coinsVus || k === 'bords' && px < PETITE) non.push(LAB[k]);
       else out.push(ligne(CTR_PICTO[k], F(LAB[k]), F('Rien de visible'), 'pv', []));
     });

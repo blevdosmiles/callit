@@ -1818,10 +1818,66 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
       frottements_pct: pire(N.map(c => c.frottements_pct)), photos: L.length };
   }
   // lum : les autres photos de cette face, déjà posées à la même place que la première (lumiere.js) : 2 au plus
-  async function zonesLire(im, L, side, carte, lum, offP) {
+  /* Rayures d'une annonce eBay, surface agrandie par morceaux (24/12/2026, Jérémie sur le Tortank : « un œil humain verrait
+     toujours si c'est une rayure ? », puis « c'est full rayure partout »). La surface partait sans agrandissement et la demande
+     faisait compter : sur un holo couvert de rayures, 2 ou 3 au hasard, donc une note qui bougeait. Ici, 6 morceaux agrandis et
+     trois réponses possibles par morceau. Mesuré avec ce texte sur 8 photos lues 3 fois : 47 morceaux sur 48 identiques, Tortank
+     « partout » 3 fois sur 3, aucune rayure sur le Munch. Ne pas retoucher le texte sans remesurer. */
+  const SURF_SCHEMA = obj({ morceaux: { type: 'array', items: obj({ n: { type: 'number' }, vu: { type: 'string' }, rayures: { type: 'string', enum: ['aucune', 'isolees', 'partout'] }, pli: { type: 'boolean' } }) } });
+  const SURF_PROMPT = side => `Voici le ${side === 'verso' ? 'verso' : 'recto'} d'une carte à collectionner, découpé en 6 morceaux agrandis qui se recouvrent un peu : 1 haut gauche, 2 haut droite, 3 milieu gauche, 4 milieu droite, 5 bas gauche, 6 bas droite. Cherche seulement les rayures de la surface.
+Une rayure est un trait fin, clair ou brillant, qui passe par-dessus le dessin sans en suivre les lignes. Ne sont pas des rayures : les traits du dessin ou de l'illustration, le motif régulier de l'holo, les étoiles et points brillants imprimés, le grain de la photo, un reflet large, l'usure blanche du bord.
+Pour chaque morceau, regarde-le en entier, surtout les zones sombres et l'holo, puis donne :
+- "vu" : ce que tu vois sur la surface, en 12 mots au plus ;
+- "rayures" : "aucune", "isolees" (1 à 3 traits que l'on peut montrer un par un) ou "partout" (beaucoup de fines rayures qui se croisent ou couvrent une zone, trop nombreuses pour être comptées) ;
+- "pli" : true si une ligne de pliure traverse le morceau, sinon false.
+Réponds uniquement avec un objet JSON, sans texte autour :
+{"morceaux":[{"n":1,"vu":"","rayures":"aucune","pli":false}]}`;
+  const SURF_L = 0.54, SURF_H = 0.37; // un morceau, en part de la carte
+  async function surfaceLire(im, L, side) {
+    const W = im.naturalWidth, H = im.naturalHeight, x = L[0] / 100 * W, y = L[4] / 100 * H, w = (L[3] - L[0]) / 100 * W, h = (L[7] - L[4]) / 100 * H, tw = w * SURF_L, th = h * SURF_H;
+    const ims = [0, 1, 2, 3, 4, 5].map(i => {
+      const c = document.createElement('canvas'); c.width = 760; c.height = Math.round(760 * th / tw) + 44; const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000'; g.font = 'bold 30px sans-serif'; g.fillText('MORCEAU ' + (i + 1), 8, 33); g.imageSmoothingQuality = 'high';
+      g.drawImage(im, x + (i % 2) * (w - tw), y + (i >> 1) * (h - th) / 2, tw, th, 0, 44, 760, c.height - 44); return c.toDataURL('image/jpeg', 0.9);
+    });
+    const j = await askClaude(iaAuth(), SURF_PROMPT(side), 800, ims[0], ims.slice(1).map(jpegBlock), SURF_SCHEMA);
+    const m = [1, 2, 3, 4, 5, 6].map(n => (Array.isArray(j.morceaux) ? j.morceaux : []).find(t => t && +t.n === n));
+    return m.every(t => t && ['aucune', 'isolees', 'partout'].includes(t.rayures)) ? m : null;
+  }
+  const SURF_TXT = {
+    partout: ['beaucoup de fines rayures', 'many fine scratches', 'molti graffi sottili', 'muchos arañazos finos', 'viele feine Kratzer'],
+    isolees: ['rayure isolée', 'isolated scratch', 'graffio isolato', 'arañazo aislado', 'einzelner Kratzer'],
+    doute: ['rayure possible, à vérifier', 'possible scratch, to check', 'possibile graffio, da verificare', 'posible arañazo, por comprobar', 'möglicher Kratzer, zu prüfen'],
+  };
+  /* Des morceaux à la note, par une règle fixe (grille PSA : 6 = une rayure très légère, 5 = plusieurs rayures légères, 4 = éraflures) :
+     « partout » sur 2 morceaux ou plus = 4, sur un seul = 5 ; rayures isolées sur 4 morceaux ou plus = 5, sur 2 ou 3 = 6 ; sur un seul
+     morceau, « à vérifier » sans baisser la note (un dessin imprimé pris pour une rayure, Noctali). Sur un morceau plié, le trait
+     est le pli, déjà compté. Ne remonte jamais une note : le pire des deux avis reste. */
+  function surfacePoser(j, m, L) {
+    if (!j || j.visible === false || !m) return j;
+    const plie = S2(j.plis) && S2(j.plis) !== 'aucun', T = m.map((t, i) => ({ i, r: t.rayures })).filter((t, k) => t.r !== 'aucune' && !(t.r === 'isolees' && plie && m[k].pli));
+    if (!T.length) return j;
+    const nP = T.filter(t => t.r === 'partout').length, cap = nP > 1 ? 4 : nP || T.length >= 4 ? 5 : T.length > 1 ? 6 : 10;
+    const lab = { 4: 'eraflures', 5: 'rayures', 6: 'une_rayure' }[cap], v = j.plaf_vote, avant = v && v.lab && v.caps && v.lab.surface_niveau === S2(j.surface_niveau) ? +v.caps.surface_niveau : PSA_PLAF.surface_niveau[S2(j.surface_niveau)] || 10;
+    if (cap < avant) {
+      j.surface_niveau = lab; if (v && v.caps && v.lab) { v.caps.surface_niveau = cap; v.lab.surface_niveau = lab; }
+      if (j.notes) j.notes.surface = Math.min(+j.notes.surface || 5, cap < 6 ? 2 : 3);
+      const E = ['MT', 'NM', 'EX', 'GD', 'LP', 'PL', 'PO'], e = { 4: 'PL', 5: 'LP', 6: 'GD' }[cap]; if (E.indexOf(S2(j.etat)) < E.indexOf(e)) j.etat = e; // même échelle que zonesVersJ
+    }
+    if (nP > 1) j.raye_partout = true;
+    // Les repères : le morceau entier (« pan »), à la place des rayures pointées au jugé par la première lecture
+    const w = L[3] - L[0], h = L[7] - L[4], ray = z => z && z.critere === 'surface' && (z.type === 'ray' || !z.type && /ray|griff/i.test(String(z.quoi && z.quoi.fr || z.quoi || '')) && !/\bpli/i.test(String(z.quoi && z.quoi.fr || z.quoi || '')));
+    const pans = T.sort((a, b) => (b.r === 'partout') - (a.r === 'partout') || a.i - b.i).slice(0, 4).map(t => { const k = cap === 10 ? 'doute' : t.r; return { critere: 'surface', type: k === 'doute' ? 'doute' : 'ray', pan: true, taille: w * SURF_L / 2,
+      x: L[0] + (t.i % 2 ? w * (1 - SURF_L / 2) : w * SURF_L / 2), y: L[4] + h * (SURF_H / 2 + (t.i >> 1) * (1 - SURF_H) / 2), quoi: Object.fromEntries(Z_LG.map((lg, l) => [lg, SURF_TXT[k][l]])) }; });
+    j.zones = [...pans, ...(Array.isArray(j.zones) ? j.zones : []).filter(z => !ray(z))];
+    return j;
+  }
+  // surfP : la surface lue par morceaux (annonce eBay) ; ses rayures remplacent alors celles comptées ici sur la même photo
+  async function zonesLire(im, L, side, carte, lum, offP, surfP) {
     const lire = async img => { const p = zonesPlanches(img, L); return { p, z: await askClaude(iaAuth(), ZONES_PROMPT(side, p.nb) + (carte ? '\n' + carte : ''), 1024, p.url, p.extra, null, 'La carte entière :') }; };
     const autres = (Array.isArray(lum) ? lum.slice(0, 2) : []).map(u => loadImg(u.url || u).then(lire).then(r => r.z && u.plis ? Object.assign(r.z, { plisSeuls: true }) : r.z).catch(() => null));
-    const [un, ...plus] = await Promise.all([lire(im), ...autres]);
+    const [[un, ...plus], surf] = await Promise.all([Promise.all([lire(im), ...autres]), surfP]);
+    if (surf && un.z && typeof un.z === 'object') un.z.rayures = [];
     const off = side === 'recto' && offP ? await offP : null, imp = off ? bordsImprimes(off) : null;
     return zonesVersJ(zonesComptes(zonesSansImprime(zonesUnir([un.z, ...plus]), imp)), side, un.p.box);
   }
@@ -2188,7 +2244,8 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
         const consigne = modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (G.n ? '\n' + BORDS_GROS(G.n) : '') + (o && o.carte ? '\n' + o.carte : '') + avant;
         // Précis et Expert, sans photo en plus : lecture par zones (une seule demande, codes fermés). Sinon, ou si sa réponse
         // n'a pas la bonne forme, la lecture habituelle.
-        let j = parZones ? await zonesLire(im, L, side, o && o.carte, lum.length ? o.lum : null, offP) : null;
+        const surfP = o && o.surface && Array.isArray(L) && L.length === 8 ? surfaceLire(im, L, side).catch(() => null) : null; // annonce eBay : rayures lues par morceaux agrandis
+        let j = parZones ? await zonesLire(im, L, side, o && o.carte, lum.length ? o.lum : null, offP, surfP) : null;
         if (!j) {
           const lues = await Promise.allSettled(Array.from({ length: nLectures() }, () => askClaude(iaAuth(), consigne, 4096, f.url, extra)));
           const faites = lues.filter(x => x.status === 'fulfilled').map(x => x.value);
@@ -2201,7 +2258,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
         const tc = await tcP;
         if (tc && CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) return { err: COUPEE_TXT[(typeof UI === 'string' && COUPEE_TXT[UI]) ? UI : 'fr'] };
         const tr2 = traitsAppliquer(j, L, await tp);
-        const r = { j: psaPlafond(grosPhoto(j, f.box), side), lum: lum.length / 2, gros: G.n, carte: o && o.carte ? 1 : 0, ...(tr2 ? { traits: tr2 } : {}) };
+        const r = { j: psaPlafond(surfacePoser(grosPhoto(j, f.box), await surfP, L), side), lum: lum.length / 2, gros: G.n, carte: o && o.carte ? 1 : 0, ...(tr2 ? { traits: tr2 } : {}) };
         if (!plus && !(o && o.passage)) await garderLu(url, side, L, r, o && o.carte); // passage : photo d'un vendeur eBay, rien n'est gardé (annonce-etat.js)
         return r;
       } catch (e) { return { err: iaError(e) }; }
@@ -2210,7 +2267,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     // La carte est-elle mal détourée ou coupée ? Comparaison avec l'image officielle, sur l'appareil, sans lecture payante (annonce-etat.js)
     async coupee(url, L, ref) { try { const tc = ref && await traitsChercher(await loadImg(url), L, chargeOff(ref).catch(() => null)); return !!(tc && CallItTraits.coupee && CallItTraits.coupee(tc.recalage)); } catch (e) { return false; } },
     plafond: psaCap,
-    zones: { versJ: zonesVersJ, planches: zonesPlanches, comptes: zonesComptes, unir: zonesUnir, imprimes: bordsImprimes, sansImprime: zonesSansImprime }, // lecture par zones (essais : outils/essai_zones.mjs)
+    zones: { versJ: zonesVersJ, planches: zonesPlanches, comptes: zonesComptes, unir: zonesUnir, imprimes: bordsImprimes, sansImprime: zonesSansImprime, surface: surfacePoser }, // lecture par zones (essais : outils/essai_zones.mjs)
     fusion, // plusieurs lectures d'une face réunies (essais : outils/essai_fusion.mjs)
     // Crédits (credits.js) : les analyses passent-elles par le relais de CallIt! (crédits comptés) ? Quel mode sera payé ?
     relais: () => !iaKey() && relayOn(),
