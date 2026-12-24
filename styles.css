@@ -276,6 +276,8 @@ dialog.sheet::backdrop { background: rgba(22,22,26,.4); }
 .nbs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 .nb { display: flex; align-items: center; gap: 8px; background: var(--surface); border-radius: var(--radius); padding: 10px 12px; text-decoration: none; color: var(--ink); min-width: 0; }
 .nb > span:not([style]) { display: flex; flex-direction: column; min-width: 0; }
+.nb > svg { flex: none; } /* un nom long écrasait la flèche de gauche, et « OP10-061 » se coupait en deux (24/12/2026) */
+.nb-n { white-space: nowrap; }
 .nb b { font-size: var(--t-m); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nb.next { justify-content: flex-end; text-align: right; }
 .asavoir { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: var(--t-m); line-height: 1.5; color: var(--text2); }
