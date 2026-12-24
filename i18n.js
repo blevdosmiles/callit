@@ -69,6 +69,8 @@ function F(key, ...args) {
   const v = (I18N && I18N[cleZero(key, args[0])]) || key;
   return v.replace(/\{(\d)\}/g, (m, i) => args[+i] == null ? '' : args[+i]);
 }
+// « Annuler » qui défait le dernier geste : « Undo », « Rückgängig »… et non « Cancel » (en français, le même mot sert aux deux)
+const motDefaire = () => (UI === 'fr' ? 'Annuler' : F('Annuler l’ajout'));
 // Liste lisible dans la langue de l'appli : « a, b et c » / « a, b and c »
 function andList(xs) {
   try { return new Intl.ListFormat(LOCALE, { style: 'long', type: 'conjunction' }).format(xs.map(String)); } catch (e) { return xs.join(', '); }

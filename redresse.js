@@ -1162,7 +1162,7 @@
      « Annuler » y revient, une étape à la fois. Le travail (photos, calage, traits, recto et verso) est
      gardé sur l'appareil (IndexedDB) : fermer l'appli ou revenir en arrière ne fait rien perdre. */
   const UNDO = { m: [], c: [] };
-  function undoBtn(k) { return `<button class="btn small" data-rd="undo" data-k="${k}"${UNDO[k].length ? '' : ' disabled'}>↶ ${T('Annuler')}</button>`; }
+  function undoBtn(k) { return `<button class="btn small" data-rd="undo" data-k="${k}"${UNDO[k].length ? '' : ' disabled'}>↶ ${motDefaire()}</button>`; }
   const snapM = () => JSON.stringify({ L: CTR.L, sel: CTR.sel });
   const snapC = () => JSON.stringify(FR);
   function push(k) {

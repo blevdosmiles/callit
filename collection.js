@@ -696,7 +696,7 @@
         const before = JSON.stringify(it), was = collection.indexOf(it);
         if (r.n >= q) { collection = collection.filter(x => x !== it); markDeleted(it.id, 'card'); } else it.qty = q - r.n;
         soldCol.unshift(s); saveSold(); saveCol(); recordHistory(); render();
-        toastAction(F('Vente notée'), F('Annuler'), () => { // remet l'exemplaire tel qu'il était
+        toastAction(F('Vente notée'), motDefaire(), () => { // remet l'exemplaire tel qu'il était
           soldCol = soldCol.filter(x => x !== s); saveSold();
           const back = JSON.parse(before), cur = collection.find(x => x.id === back.id);
           if (cur) Object.assign(cur, back); else { collection.splice(Math.max(0, Math.min(was, collection.length)), 0, back); deletedIds = deletedIds.filter(x => x.id !== back.id); save('deletedIds', deletedIds); }
