@@ -145,3 +145,10 @@
 .aa-cat.vide b{opacity:.6;font-weight:500}
 .aa-cat span{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
 .aa-cat .aa-n{flex:none;width:18px;height:18px;border-radius:50%;background:rgba(20,20,24,.82);border:1.5px solid #fff;color:#fff;font:700 10.5px/15px var(--sans);font-style:normal;text-align:center;text-shadow:none;box-sizing:border-box}
+
+/* Dans la page d'une annonce, sur ordinateur (24/12/2026) : seulement le cadre de la photo, le reste de la page ne bouge pas */
+.aa.ici{position:absolute;inset:auto;z-index:5;overflow:visible;background:none}
+.aa.ici .aa-in{max-width:none;height:100%;margin:0;padding:0}
+.aa.ici .aa-stage{height:100%!important;min-height:0;flex:1;border-radius:14px}
+.aa.ici.vol .aa-bg{border-radius:14px}
+.aa.ici .aa-head,.aa.ici .aa-go,.aa.ici .aa-fond{display:none}
