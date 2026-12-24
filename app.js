@@ -9258,11 +9258,20 @@ const calmMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-mo
     const args = arguments; this.classList.add('dlg-sortie');
     this.ciT = setTimeout(() => { this.ciT = 0; this.classList.remove('dlg-sortie'); if (this.open) close0.apply(this, args); }, 170);
   };
+  const ouvertA = new WeakMap(); // fenêtre → moment de son ouverture
   const rouvre = (f0) => function () { // rouverte pendant le fondu : on annule la fermeture
     if (this.ciT) { clearTimeout(this.ciT); this.ciT = 0; this.classList.remove('dlg-sortie'); if (this.open) return; }
+    ouvertA.set(this, performance.now());
     return f0.apply(this, arguments);
   };
   P.showModal = rouvre(modal0); P.show = rouvre(show0);
+  // La page change (geste retour du téléphone, lien) : une fenêtre ouverte sur la page d'avant part avec elle. « Partager » restait
+  // ouverte par-dessus l'accueil (24/12/2026). Ouverte à l'instant, elle appartient à la nouvelle page : on n'y touche pas.
+  const page = u => ((String(u).split('#')[1] || '').split('?')[0]).replace(/\/$/, '');
+  addEventListener('hashchange', e => {
+    if (page(e.oldURL) === page(e.newURL)) return;
+    document.querySelectorAll('dialog[open]').forEach(d => { if (!d.ciT && performance.now() - (ouvertA.get(d) || 0) > 120) close0.call(d); });
+  });
   // Bouton d'un formulaire method="dialog" : même valeur rendue que la fermeture du navigateur
   addEventListener('submit', e => {
     const f = e.target, sb = e.submitter; if (e.defaultPrevented || !f || !f.closest) return;
