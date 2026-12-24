@@ -2169,4 +2169,5 @@ html.premiere #app > .loading .sub { display: none; }
 .ctr-sh-lg button { width: 40px; }
 /* Changement de jeu (onglets.js) : l'ancien nom et l'ancienne ligne d'onglets, le temps de s'effacer */
 .og-texte { position: absolute !important; pointer-events: none; }
+.og-part { position: fixed !important; box-sizing: border-box; margin: 0 !important; pointer-events: none; z-index: 1; }
 .og-face { position: fixed !important; margin: 0; pointer-events: none; }

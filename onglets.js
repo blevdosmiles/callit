@@ -146,6 +146,46 @@
       });
     }
   }
+  // Ma collection, « Ranger par » (24/12/2026, Jérémie : « une sorte de clignotement ») : ce sont les mêmes cartes, rangées autrement.
+  // Chacune glisse de son ancienne place à la nouvelle, avec son image déjà affichée (une image recréée reste vide un instant) ; les
+  // titres des groupes laissent la place aux suivants. Une carte qui vient de plus loin que l'écran entre par son bord.
+  const RANGE_MS = 560, corps = () => document.querySelector('#app #ce-body');
+  const bas = r => r.top < innerHeight && r.bottom > 0;
+  function cases() {
+    const b = corps(); if (!b) return null;
+    const m = new Map(), cartes = [];
+    for (const el of b.querySelectorAll('.ce-grid > *, .ce-list > *')) {
+      const im = el.querySelector('.cimg img'), k = el.getAttribute('href') || (im && im.dataset.key) || ''; if (!k) continue;
+      const x = { el, im, r: el.getBoundingClientRect() }; cartes.push(x); (m.get(k) || m.set(k, []).get(k)).push(x);
+    }
+    return { m, cartes, tetes: [...b.querySelectorAll('.ce-g')].map(el => ({ el, r: el.getBoundingClientRect(), h: el.innerHTML })).filter(x => bas(x.r)) };
+  }
+  // Un élément de l'écran d'avant, posé où il était le temps de partir
+  const fantome = (x, vers, o) => {
+    const g = x.el; g.setAttribute('aria-hidden', 'true'); g.inert = true; g.classList.add('og-part');
+    Object.assign(g.style, { left: x.r.left + 'px', top: x.r.top + 'px', width: x.r.width + 'px', height: x.r.height + 'px' }); corps().appendChild(g);
+    const a = g.animate(vers, { fill: 'forwards', ...o }); a.onfinish = a.oncancel = () => g.remove();
+  };
+  function range(avant) {
+    const apres = cases(); if (!apres) return;
+    const reste = new Set(avant.cartes.filter(x => bas(x.r))), H = innerHeight; let n = 0;
+    const l = apres.cartes.map(x => { const k = x.el.getAttribute('href') || x.im.dataset.key, f = avant.m.get(k), v = f && f.shift(); if (v) reste.delete(v); return { x, v }; });
+    for (const { x, v } of l) {
+      if (v && v.im && x.im && v.im.complete && v.im.naturalWidth && v.im.dataset.key === x.im.dataset.key) x.im.replaceWith(v.im);
+      const ici = bas(x.r), la = v && bas(v.r); if (!ici && !la) continue;
+      const dx = v ? v.r.left - x.r.left : 0;
+      let dy = v ? v.r.top - x.r.top : H - x.r.top; // nouvelle à l'écran : elle monte du bas
+      if (v && !la) dy = v.r.top < 0 ? -x.r.bottom : Math.min(dy, H - x.r.top); // elle vient de plus loin : du bord de l'écran
+      if (Math.abs(dx) + Math.abs(dy) < 1) continue;
+      const fin = ici ? 'none' : `translateY(${x.r.top > H ? Math.min(0, H - x.r.top) : -x.r.bottom}px)`;
+      x.el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: fin }], { duration: RANGE_MS, delay: 10 * Math.min(n++, 12), easing: LENT, fill: 'backwards' });
+    }
+    for (const x of reste) fantome(x, [{ transform: 'none' }, { transform: `translateY(${H - x.r.top}px)` }], { duration: RANGE_MS, easing: LENT });
+    const memes = new Set(avant.tetes.map(t => t.h + Math.round(t.r.top)));
+    for (const t of apres.tetes) if (!memes.has(t.h + Math.round(t.r.top))) t.el.animate([{ opacity: 0, transform: 'translateY(9px)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 240, easing: DOUX, fill: 'backwards' });
+    const la2 = new Set(apres.tetes.map(t => t.h + Math.round(t.r.top)));
+    for (const t of avant.tetes) if (!la2.has(t.h + Math.round(t.r.top))) fantome(t, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-9px)' }], { duration: 200, easing: 'ease-in' });
+  }
   // L'écran est redessiné pendant que la pastille glisse (jeu déjà en mémoire) : elle continue sur la nouvelle rangée
   function reprise() {
     const p = enCours; if (!p || p.row.isConnected) return;
@@ -161,7 +201,7 @@
     if (i < 0 || olds.length !== 1 || olds[0] === it || !memeSorte(it, olds[0], row)) return;
     const d0 = olds[0].getBoundingClientRect(), de = { left: d0.left, top: d0.top, width: d0.width, haut: row.getBoundingClientRect().top }, k = cle(row), ancienL = row.scrollLeft;
     // Un autre jeu : ses cartes arrivent plus tard, switchGame (app.js) les retourne lui-même. Une rangée data-og-seul anime son contenu.
-    const seul = it.dataset.act === 'gamechip' || !!row.closest('[data-og-seul]'), avant = seul ? null : photo();
+    const seul = it.dataset.act === 'gamechip' || !!row.closest('[data-og-seul]'), rang = row.closest('.ce-grp') ? cases() : null, avant = seul || rang ? null : photo();
     if (it.tagName === 'A') { window.ogSansFondu = true; setTimeout(() => { window.ogSansFondu = false; }, 600); } // onglet = lien : pas de fondu de toute la page, le contenu change sur place
     const t0 = performance.now();
     let fait = false;
@@ -172,7 +212,7 @@
       const rows = row.isConnected ? [row] : [...document.querySelectorAll(ROW)].filter(r => cle(r) === k);
       for (const r of rows) {
         const l2 = items(r), v = l2[i];
-        if (v && actif(v) && l2.filter(actif).length === 1) { fait = true; obs.disconnect(); glisse(r, de, v, ancienL, i, k); if (avant) { place(r, de.haut); retourne(avant); } return true; }
+        if (v && actif(v) && l2.filter(actif).length === 1) { fait = true; obs.disconnect(); glisse(r, de, v, ancienL, i, k); if (rang) range(rang); if (avant) { place(r, de.haut); retourne(avant); } return true; }
       }
       return false;
     };
