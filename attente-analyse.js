@@ -105,6 +105,7 @@
   // Mêmes chiffres que la mesure (ctrResult d'app.js) : sur une e-Card, haut ↔ droite et gauche ↔ bas (06/12/2026, Mew
   // Expedition : 75/25 ici pour 55/45 mesuré). Sinon gauche/droite et haut/bas.
   const parts = (L, f) => { try { if (typeof ctrResult === 'function') { const r = ctrResult(L, f); if (r && !r.bad && r.lr != null) return [r.lr, r.tb]; } } catch (e) { /* calcul simple */ } return [lrOf(L), tbOf(L)]; };
+  const partsDe = (d, f) => d.lr != null ? [d.lr, d.tb] : parts(d.L, f); // lr, tb donnés : photo d'une annonce, déjà mesurée
   const okL = L => Array.isArray(L) && L.length === 8 && L[3] > L[0] && L[7] > L[4];
 
   // Pas de photo du verso : le dos est dessiné, sobre, avec le jeu de la carte (demande de Jérémie du 29/11/2026),
@@ -123,13 +124,14 @@
   async function ouvrir(o) {
     if (quitte && !(o || {}).pre) { const q = quitte; quitte = null; if (performance.now() - q.t < 20000 && ['recto', 'verso'].every(k => (((o.faces || {})[k] || {}).img || null) === ((q.faces[k] || {}).img || null))) return; }
     quitte = null;
+    if (S && S.pre && S.hors && o.hors && !o.pre && !S.done) { await suite(S, o); return; }
     if (memes(o)) { S.pre = false; for (const k in S.faces) { const L = o.faces[k].L; if (okL(L)) S.faces[k].L = L; } return; }
     fermer();
-    const faces = {}; for (const k of ['recto', 'verso']) { const d = (o.faces || {})[k]; if (d && d.img) faces[k] = { img: d.img, L: okL(d.L) ? d.L : null }; }
+    const faces = {}; for (const k of ['recto', 'verso']) { const d = (o.faces || {})[k]; if (d && d.img) faces[k] = { img: d.img, L: okL(d.L) ? d.L : null, lr: d.lr, tb: d.tb }; }
     const devant = faces[o.devant] ? o.devant : Object.keys(faces)[0]; if (!devant) return;
     const autre = devant === 'recto' ? 'verso' : 'recto';
     const me = S = { pre: !!o.pre, hors: !!o.hors, faces, /* hors : photos d'une annonce (annonce-etat.js), pas celles de CTR */ devant, res: {}, done: false, t0: performance.now(), ang: devant === 'recto' ? 0 : 180, spin: 0, anim: null, sway: 0 };
-    const L0 = faces[devant].L, ctr = !L0 ? null : (d => d && d.lr != null ? d.lr : parts(L0, devant)[0])((o.faces || {})[devant]); // lr donné : photo d'une annonce, déjà mesurée
+    const L0 = faces[devant].L, ctr = L0 ? partsDe(faces[devant], devant)[0] : null;
     me.parti = new Promise(ok => { me.partir = ok; });
     const vol = !calm() && !!document.body.animate, el = document.createElement('div'); el.className = vol ? 'aa vol' : 'aa'; if (vol) el.style.animation = 'none'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', tx('Analyse complète'));
     el.innerHTML = `<div class="aa-fond"></div><div class="aa-in">
@@ -139,7 +141,7 @@
         <div class="aa-cw"><div class="aa-card">
           <div class="aa-face" data-f="recto"></div><i class="aa-edge l"></i><i class="aa-edge r"></i><i class="aa-edge t"></i><i class="aa-edge b"></i><div class="aa-face v" data-f="verso"></div>
         </div></div><div class="aa-mes"></div>
-      <div class="aa-foot"><div class="aa-what" aria-live="polite">${esc(tx('La carte arrive'))}</div>
+      <div class="aa-foot"><div class="aa-what" aria-live="polite">${esc(tx(o.dit || 'La carte arrive'))}</div>
       <div class="aa-steps">
         <div class="aa-st" data-s="centrage"><i class="ic"></i>${esc(tx('Centrage'))}${ctr != null ? `<span class="v">${ctr}/${100 - ctr}</span>` : ''}</div>
         <div class="aa-st" data-s="coins"><i class="ic"></i>${esc(tx('Coins'))}</div>
@@ -166,6 +168,26 @@
     if (S !== me) return;
     glFond(me); await image(); await image(); if (S !== me) return; // la nébuleuse est dessinée avant de s'ouvrir
     run(me);
+  }
+  /* Annonce : l'écran s'ouvre dès le toucher, puis le tri des photos peut trouver le dos ou un recto plus net (24/12/2026). La
+     face est changée pendant que la carte la cache ; si c'est elle qu'on regarde, la carte se retourne d'abord. */
+  async function suite(me, o) {
+    const N = o.faces || {}, cote = () => Math.round(me.ang / 180) % 2 ? 'verso' : 'recto';
+        for (const f of cote() === 'recto' ? ['verso', 'recto'] : ['recto', 'verso']) { // la face cachée d'abord
+      const a = me.faces[f], n = N[f]; if (S !== me) return; if (!n && !a) continue;
+      if (n && a && a.img === n.img) { Object.assign(a, { L: okL(n.L) ? n.L : a.L, lr: n.lr, tb: n.tb }); continue; }
+      const d = n && { img: n.img, L: okL(n.L) ? n.L : null, lr: n.lr, tb: n.tb };
+      me.suite = true; while (S === me && (me.anim || me.occupe)) await wait(40); // la mesure en cours se termine d'abord
+      if (S !== me) return; if (me.vues) delete me.vues[f];
+      if (d) { const cv = d.L ? await cropToile(d.img, d.L) : d.img; if (S !== me) return; if (cv && cv.getContext) { d.cv = cv; await encode(me, d); } else d.src = cv || d.img; if (S !== me) return; }
+      if (a && cote() === f) { await goTo(me, f === 'recto' ? 'verso' : 'recto', 0, 900); if (S !== me) return; }
+      const box = me.el.querySelector(`.aa-face[data-f="${f}"]`); if (!d) { delete me.faces[f]; box.innerHTML = dosType(); continue; }
+      box.innerHTML = '<div class="aa-spec"></div><div class="aa-rake"></div>'; if (d.cv) box.prepend(d.cv); else { const im = new Image(); im.alt = ''; im.draggable = false; im.src = d.src; box.prepend(im); }
+      if (a && a.url) URL.revokeObjectURL(a.url); me.faces[f] = d;
+    }
+    me.devant = me.faces[o.devant] ? o.devant : Object.keys(me.faces)[0]; if (!me.devant) { fermer(); return; }
+    const v = me.el.querySelector('[data-s="centrage"] .v'), d = me.faces[me.devant]; if (v && d.L) { const x = partsDe(d, me.devant)[0]; v.textContent = `${x}/${100 - x}`; }
+    me.pre = false;
   }
   const image = () => new Promise(r => { let ok = false; const go = () => { if (!ok) { ok = true; r(); } }; requestAnimationFrame(go); setTimeout(go, 200); });
   // La photo encodée (couleurs de la nébuleuse, loupe, fin à deux faces), sans bloquer la page
@@ -273,7 +295,7 @@
   async function measure(me, f) {
     const d = me.faces[f]; if (!d.L) return;
     step(me, 'centrage'); const R = rect(me), L = onCard(d.L), X = v => R.x + R.w * v / 100, Y = v => R.y + R.h * v / 100, px = n => n + 'px';
-    const [lr, tb] = parts(d.L, f), [W, H] = cardMM();
+    const [lr, tb] = partsDe(d, f), [W, H] = cardMM();
     // Le cadre intérieur, tracé sur la carte
     const frame = mk(me, 'aa-frame', { left: px(X(L[1])), top: px(Y(L[5])), width: px(X(L[2]) - X(L[1])), height: px(Y(L[6]) - Y(L[5])) });
     const all = [frame];
@@ -319,7 +341,7 @@
   }
   async function inspect(me, f) {
     await goTo(me, f, 1, 1700); if (!live(me)) return; me.sway = 3;
-    await measure(me, f); if (!live(me)) return;
+    if (!(me.vues || {})[f]) await measure(me, f); if (!live(me)) return;
     await loupe(me, f, COINS, 'coins'); if (!live(me)) return;
     await loupe(me, f, BORDS, 'bords'); if (!live(me)) return;
     step(me, 'surface'); say(me, tx(f === 'verso' ? 'Lumière rasante sur le verso' : 'Lumière rasante sur le recto')); await rake(me, f); if (!live(me)) return;
@@ -350,9 +372,17 @@
     // Arrivée : la carte quitte la page et vole jusqu'ici (depart) ; puis la lumière passe dessus, le temps que l'analyse se lance
     if (el.classList.contains('vol')) await depart(me);
     if (S !== me) return; me.partir();
-    const tp = performance.now(); rake(me, me.devant); await wait(700); while (S === me && me.pre && performance.now() - tp < 4000) await wait(60);
-    const order = [me.devant, me.devant === 'recto' ? 'verso' : 'recto'].filter(f => me.faces[f]);
-    while (live(me)) for (const f of order) { if (!live(me)) break; await inspect(me, f); }
+    const tp = performance.now(); rake(me, me.devant); await wait(700);
+    // Annonce : pendant le tri des photos, le centrage déjà posé est montré face par face ; coins, bords et surface attendent les bonnes photos
+    if (me.hors) {
+      const tri = () => S === me && me.pre && !me.suite, autre = f => f === 'recto' ? 'verso' : 'recto'; let f = me.devant; me.vues = {}; me.occupe = true;
+      while (tri()) {
+        me.sway = 3; if (!me.vues[f] && me.faces[f].L) { me.vues[f] = true; await measure(me, f); } else { rake(me, f); await wait(1600); }
+        if (!tri()) break; say(me, tx('Lecture des photos…')); if (me.faces[autre(f)]) { f = autre(f); await goTo(me, f, 0, 1300); }
+      }
+      me.occupe = false; while (S === me && me.pre) await wait(60);
+    } else while (S === me && me.pre && performance.now() - tp < 4000) await wait(60);
+    while (live(me)) for (const f of [me.devant, me.devant === 'recto' ? 'verso' : 'recto']) { if (!live(me)) break; if (me.faces[f]) await inspect(me, f); }
   }
 
   // Défauts à pointer : zones renvoyées par l'IA (en % de la photo), rapportées à la carte recadrée
@@ -375,6 +405,7 @@
 
   async function fin(img, r) {
     const me = S; if (!me || me.done) return;
+    while (S === me && me.suite && me.pre) await wait(60); if (S !== me || me.done) return; // une photo est en train d'être changée
     const f = Object.keys(me.faces).find(k => me.faces[k].img === img); if (!f) return;
     me.res[f] = r; if (Object.keys(me.res).length < Object.keys(me.faces).length) return;
     // Une face sans réponse utilisable (erreur, photo floue) : on referme, le message s'affiche sur la page
@@ -662,7 +693,7 @@ void main(){
     const me = S; if (!me) return; S = null; if (montrer && me.pre) quitte = { faces: me.faces, t: performance.now() }; me.partir(); if (me.nettoie) me.nettoie();
     document.removeEventListener('keydown', me.key);
     const ote = () => { if (me.el) me.el.remove(); for (const f in me.faces) if (me.faces[f].url) URL.revokeObjectURL(me.faces[f].url); if (montrer) { const b = document.querySelector('.ctr-full'); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); } };
-    if (!me.apres) { ote(); return; }
+    if (!me.apres) { if (me.hors) retour(me, ote); else ote(); return; }
     // La page se redessine encore cachée ; si elle change d'adresse (« Ma carte » → résultat), on attend ce dernier dessin pour
     // ne jamais laisser voir l'écran d'avant entre les deux
     try { me.apres(); } catch (e) { console.error(e); }

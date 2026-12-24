@@ -97,10 +97,16 @@
     if (q && q.ok === false) { ETATS.delete(k); redessine(); toast(q.raison === 'connexion' ? F('Connecte-toi pour l’analyse complète : le compte est gratuit.') : CallItCredits.refus(q)); return; }
     if (window.goatcounter && goatcounter.count) try { goatcounter.count({ path: 'annonce/analyse-etat', title: 'Analyser l’état d’une annonce', event: true }); } catch (e) { /* stats facultatives */ }
     const At = window.CallItAttente; let P = null, lus = [];
+    // La carte part en analyse dès le toucher (24/12/2026, Jérémie : « je ne vois pas bien l'étape de l'analyse ») : avant, la page
+    // restait figée pendant le tri des photos. Refermé entre-temps : l'analyse continue, l'écran ne se rouvre pas.
+    const ici = () => location.hash.startsWith('#/annonce'), ecran = (ks, plus) => At.ouvrir(Object.assign({ devant: ks[0], hors: true, faces: Object.fromEntries(ks.map(f => [f, { img: R[f].url, L: R[f].L, lr: R[f].lr, tb: R[f].tb }])) }, plus));
+    let tot = false;
     try {
+      if (At && ici() && pretes(R).length) { tot = true; ecran(pretes(R), { pre: true, dit: 'Lecture des photos…' }); await At.parti(); }
       P = await ranger(a, c, R);
-      const ks = pretes(R), la = location.hash.startsWith('#/annonce');
-      if (At && la && ks.length) { At.ouvrir({ devant: ks[0], hors: true, faces: Object.fromEntries(ks.map(f => [f, { img: R[f].url, L: R[f].L, lr: R[f].lr }])) }); if (At.parti) await At.parti(); }
+      const ks = pretes(R), la = ici() && (!tot || At.davance());
+      if (tot && !ks.length) At.fermer();
+      if (At && la && ks.length) { ecran(ks).catch(() => At.fermer()); await At.parti(); }
       lus = await Promise.all(ks.map(async face => {
         const f = R[face], p = P[face], o = { carte: finitionIA(c, face), ref: refIA(c, face), passage: true, surface: p.surface };
         if (p.gros.length) o.gros = p.gros; else if (p.lum.length) o.lum = p.lum;
