@@ -1866,8 +1866,8 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     }
     if (nP > 1) j.raye_partout = true;
     // Les repères : le morceau entier (« pan »), à la place des rayures pointées au jugé par la première lecture
-    const w = L[3] - L[0], h = L[7] - L[4], ray = z => z && z.critere === 'surface' && (z.type === 'ray' || !z.type && /ray|griff/i.test(String(z.quoi && z.quoi.fr || z.quoi || '')) && !/\bpli/i.test(String(z.quoi && z.quoi.fr || z.quoi || '')));
-    const pans = T.sort((a, b) => (b.r === 'partout') - (a.r === 'partout') || a.i - b.i).slice(0, 4).map(t => { const k = cap === 10 ? 'doute' : t.r; return { critere: 'surface', type: k === 'doute' ? 'doute' : 'ray', pan: true, taille: w * SURF_L / 2,
+    const w = L[3] - L[0], h = L[7] - L[4], ray = z => z && z.critere === 'surface' && (z.type === 'ray' || !z.type && /ray|griff|trait/i.test(String(z.quoi && z.quoi.fr || z.quoi || '')) && !/\bpli/i.test(String(z.quoi && z.quoi.fr || z.quoi || '')));
+    const pans = T.sort((a, b) => (b.r === 'partout') - (a.r === 'partout') || a.i - b.i).map(t => { const k = cap === 10 ? 'doute' : t.r; return { critere: 'surface', type: k === 'doute' ? 'doute' : 'ray', pan: true, taille: w * SURF_L / 2,
       x: L[0] + (t.i % 2 ? w * (1 - SURF_L / 2) : w * SURF_L / 2), y: L[4] + h * (SURF_H / 2 + (t.i >> 1) * (1 - SURF_H) / 2), quoi: Object.fromEntries(Z_LG.map((lg, l) => [lg, SURF_TXT[k][l]])) }; });
     j.zones = [...pans, ...(Array.isArray(j.zones) ? j.zones : []).filter(z => !ray(z))];
     return j;
