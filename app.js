@@ -8262,10 +8262,11 @@ function fichePrice(c, lang) {
   const src = PKM ? F(fc.rev ? 'Cote Cardmarket du {0}, version reverse' : 'Cote Cardmarket du {0}, toutes langues', new Date((priceDate() || '').slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })) : c.pu ? 'TCGplayer (' + tr('États-Unis') + ')' : F('{0}, toutes langues', esc(SRC()));
   return `<div class="panel fc-price"><div class="fc-lab">${bas ? tr('Pas de vente récente. Offre la moins chère :') : tr('Vaut environ')}</div><div class="fc-v num">${eurC(pr)}</div><div class="small">${src}</div>${pill}${offresBtn(c, fc.rev ? fc.q.m[0] : undefined)}</div>`;
 }
-// « Dans ma collection » : le bloc s'ouvre et se referme en douceur sous le bouton (ficheAjout), sans redessiner la page
-function ownedBloc(c) {
-  const owned = collection.filter(it => it.key === c.key);
-  return owned.length ? `<div class="pad" style="margin-top:14px"><div class="panel fc-owned"><div class="between"><b>${tr('Dans ma collection')}</b><span class="sub">${pl(owned.reduce((s, it) => s + (it.qty || 1), 0), 'exemplaire', 'exemplaires')}</span></div>${owned.map(it => `<div class="line"><span class="mid"><b>${esc(tr(LANG[it.lang] ? LANG[it.lang].name : it.lang))} · ${it.grader ? esc(it.grader + ' ' + (it.grade || '')) : esc(tr('Brute')) + ' · ' + esc((CONDS.find(x => x[0] === it.cond) || ['', '—'])[1])}</b><span>${it.qty > 1 ? it.qty + ' × · ' : ''}${F('payée {0}', it.paid != null ? money(it.paid, it.cur) : '—')}${it.date ? ' · ' + esc(it.date) : ''}${it.note ? ' · ' + esc(it.note) : ''}</span>${ctrLigne(it) ? `<span class="small" style="white-space:normal">${esc(F('Centrage'))} : ${esc(ctrLigne(it))}</span>` : ''}</span><button class="btn small" data-act="edit" data-id="${it.id}">${tr('Modifier')}</button></div>`).join('')}<button type="button" class="linkbtn small" data-act="add" data-key="${esc(c.key)}" style="margin-top:8px">${tr('Ajouter un autre exemplaire')}</button><a class="linkbtn small fc-ana" href="#/scanner?carte=${encodeURIComponent(c.key)}">${tr('Analyser')}</a></div></div>` : '';
+// Mes exemplaires de la carte : une ligne de l'onglet Infos, toujours là (« Non » tant que la carte n'est pas ajoutée), donc rien ne bouge au clic.
+// Le bloc « Dans ma collection » sous le bouton est retiré (24/12/2026, Jérémie : « moi je mettrais juste Ajoutée »).
+function mesExemplaires(c) {
+  const l = collection.filter(it => it.key === c.key);
+  return l.map(it => `<button type="button" class="fc-ex" data-act="edit" data-id="${esc(it.id)}"><b>${it.qty > 1 ? it.qty + ' × ' : ''}${esc(tr(LANG[it.lang] ? LANG[it.lang].name : it.lang))} · ${esc(it.grader ? it.grader + ' ' + (it.grade || '') : (CONDS.find(x => x[0] === it.cond) || ['', '—'])[1])}${it.paid != null ? ' · ' + money(it.paid, it.cur) : ''}</b><u>${tr('Modifier')}</u></button>`).join('') || `<b>${tr('Non')}</b>`;
 }
 // Bouton de la fiche : « Ajouter à ma collection » et « Ajoutée » sont posés l'un sur l'autre, le bouton garde donc toujours la même taille.
 // Un second clic retire la carte ; si on y a noté quelque chose (prix payé, photo, note…), on demande d'abord.
@@ -8273,20 +8274,16 @@ const ajoutTitre = on => on ? tr('Retirer de ma collection') : tr('Ajouter à ma
 const ajoutBtn = (c, on) => `<button class="btn fc-ajout${on ? ' on' : ''}" data-act="ficheajout" data-key="${esc(c.key)}" aria-pressed="${on}" title="${esc(ajoutTitre(on))}" aria-label="${esc(ajoutTitre(on))}"><span>${tr('Ajouter à ma collection')}</span><span>${icon('check', 18)}${tr('Ajoutée')}</span></button>`;
 const exVierge = it => (it.qty || 1) === 1 && !Object.entries(it).some(([k, v]) => !['id', 'key', 'lang', 'cond', 'cur', 'qty', 'date'].includes(k) && v != null && v !== '' && v !== false);
 function ficheAjoutMaj(c) {
-  const b = app.querySelector('.fc-ajout'), z = app.querySelector('.fc-col'); if (!b || !z || b.dataset.key !== c.key) return render();
-  const on = collection.some(it => it.key === c.key), html = ownedBloc(c);
+  const b = app.querySelector('.fc-ajout'), m = app.querySelector('.fc-miens'); if (!b || b.dataset.key !== c.key) return render();
+  const on = collection.some(it => it.key === c.key);
   b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.title = ajoutTitre(on); b.setAttribute('aria-label', ajoutTitre(on));
-  const h0 = z.offsetHeight; z.getAnimations().forEach(a => a.cancel());
-  if (html) z.firstElementChild.innerHTML = html; // en se refermant, le bloc garde son contenu
-  z.classList.toggle('on', on); z.inert = !on;
-  const h1 = z.offsetHeight;
-  if (h0 !== h1 && !calmMotion() && z.animate) z.animate([{ height: h0 + 'px', opacity: h0 ? 1 : 0 }, { opacity: on ? 1 : 0, offset: on ? .7 : .8 }, { height: h1 + 'px', opacity: on ? 1 : 0 }], { duration: 320, easing: 'cubic-bezier(.3,.8,.3,1)' });
+  if (m) m.innerHTML = mesExemplaires(c);
   if (window.CallItFiche3DCote) window.CallItFiche3DCote(c);
 }
 function ficheAjout(key) {
   const c = BYKEY.get(key); if (!c) return;
   const miens = collection.filter(it => it.key === key);
-  if (!miens.length) { quickAdd(key, true); return ficheAjoutMaj(c); }
+  if (!miens.length) { const it = quickAdd(key, true); ficheAjoutMaj(c); return toastAction(tr('Ajoutée à ta collection'), tr('Modifier'), () => openItemSheet(key, it.id), 5000); }
   const retire = () => {
     collection = collection.filter(it => it.key !== key); miens.forEach(it => markDeleted(it.id, 'card'));
     saveCol(); recordHistory(); ficheAjoutMaj(c);
@@ -8342,6 +8339,7 @@ function viewCard(key, params) {
     ${rarFr(c) ? `<div class="setrow"><span>${tr('Rareté')}</span><b>${esc(rarFr(c))}</b></div>` : ''}
     ${ill(c) ? `<div class="setrow"><span>${tr('Illustrateur')}</span><span class="row" style="gap:8px"><a href="${artistHref(ill(c))}"><b>${esc(ill(c))}</b></a>${followBtn(ill(c), true)}</span></div>` : ''}
     <div class="setrow" style="border-bottom:0"><span>${tr('Langues')}</span>${PKM ? ficheLangChips(c, nomLang) : langChips(c)}</div>
+    <div class="setrow"><span>${tr('Ma collection')}</span><span class="fc-miens">${mesExemplaires(c)}</span></div>
     ${imgLangs}
   </div>
   ${pli(tr('À savoir'), aSavoir(c) + knownErrors(c))}
@@ -8364,7 +8362,6 @@ function viewCard(key, params) {
   <div class="fiche-b"><div class="pad fc-top">${fichePrice(c, wantLang)}</div>
   <div class="pad btns" style="margin-top:12px">${ajoutBtn(c, !!owned.length)}<button class="btn wishbtn${w ? ' on' : ''}" data-act="heart" data-key="${esc(c.key)}" aria-pressed="${!!w}">${icon('heart', 18)} ${w ? tr('Dans mes envies') : tr('Envie')}</button></div>
   ${w ? `<div class="pad small" style="margin-top:6px">${F('Dans « {0} »', esc((wish.folders.find(f => f.id === w.folder) || {}).name || ''))}${w.max != null ? ' · max ' + money(wishMax(w)) : ''} · <a href="#" data-act="wishsheet" data-key="${esc(c.key)}">${tr('Ranger / prix max')}</a></div>` : ''}
-  <div class="fc-col${owned.length ? ' on' : ''}"${owned.length ? '' : ' inert'}><div>${ownedBloc(c)}</div></div>
   <div class="fc-tabs${T.length > 4 ? ' fc-tabs-5' : ''}" role="tablist" aria-label="${esc(tr('Sections de la fiche'))}">${T.map(([k, l]) => `<button role="tab" id="ft-${k}" aria-controls="fp-${k}" aria-selected="${ficheTab === k}" data-act="ftab" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="pad"><div class="panel fc-bloc${cote ? ' fc-egal' : ''}">${panel('prix', prixTab)}${panel('infos', infosTab)}${panel('vendre', vendreTab)}${objetsTab ? panel('objets', objetsTab) : ''}</div></div>
   <div class="fc-suite">${offres}</div>
@@ -8610,7 +8607,8 @@ function viewLangs() {
 function quickAdd(key, surPlace) {
   const c = BYKEY.get(key); if (!c) return;
   collection.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key, lang: prefLang(c), cond: 'NM', rev: false, grader: '', grade: '', val: null, paid: null, cur: userCur(), qty: 1, date: new Date().toISOString().slice(0, 10), note: '' });
-  saveCol(); recordHistory(); if (!surPlace) { toast('Ajoutée à ta collection'); render(); } // sur la fiche, le bouton le dit déjà
+  saveCol(); recordHistory(); if (!surPlace) { toast('Ajoutée à ta collection'); render(); }
+  return collection[collection.length - 1];
 }
 function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. depuis l'analyse de la carte)
   const c = BYKEY.get(key); const it = id ? collection.find(x => x.id === id) : null; if (!c) return;
@@ -8633,6 +8631,7 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
   <label class="field">Note (facultatif)<input name="note" maxlength="140" value="${esc(it ? it.note || '' : '')}" placeholder="ex. achetée à Rome, Sccards"></label>
   ${colExtra('sellFields', it)}
   <div class="note" data-est></div>
+  ${it ? `<button type="button" class="linkbtn small" data-autre style="align-self:flex-start">${tr('Ajouter un autre exemplaire')}</button>` : ''}
   <div class="btns">${it ? '<button class="btn" value="delete">Retirer</button>' + colExtra('soldBtn') : '<button class="btn" value="cancel">Annuler</button>'}<button class="btn primary" value="ok">${it ? 'Enregistrer' : 'Ajouter'}</button></div></form>`;
   document.body.appendChild(d);
   { const bx = d.querySelector('[data-ctrvue]'); if (bx && it) ctrVueRemplir(bx, it); }
@@ -8657,6 +8656,8 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
     colExtra('sellSync', f, x, c); // « À revendre » : ce qu'il resterait au prix visé
   }
   f.addEventListener('change', sync); [f.val, f.paid, f.goal].forEach(el => el && el.addEventListener('input', sync)); sync();
+  // Un autre exemplaire de la même carte : ce qui vient d'être saisi est gardé aussi
+  { const b = f.querySelector('[data-autre]'); if (b) b.onclick = () => { d.addEventListener('close', () => openItemSheet(key), { once: true }); d.close('ok'); }; }
   // « Créer une annonce » : ce qui vient d'être saisi est gardé, la fenêtre se ferme, puis l'annonce s'ouvre
   f.addEventListener('click', e => { const a = e.target.closest('a[href^="#/vendre/"]'); if (!a) return; e.preventDefault(); const h = a.getAttribute('href'); d.close('ok'); location.hash = h; });
   d.addEventListener('close', () => {
