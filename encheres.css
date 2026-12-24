@@ -59,7 +59,35 @@
 .av-ctr-img { position: relative; flex: 0 0 150px; width: 150px; aspect-ratio: 63 / 88; border-radius: var(--r-s); overflow: hidden; background: var(--soft); align-self: flex-start; }
 .av-ctr-img img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .av-ctr-img .ctr-line { position: absolute; }
-.av-ctr-img.av-wait img { opacity: .55; filter: saturate(.6); }
+.av-ctr-img.av-wait { aspect-ratio: .7385; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.av-ctr-img .cimg { display: block; width: 100%; height: 100%; } .av-ctr-img .cimg img { object-fit: contain; }
+/* La page se remplit sans sauter (annonce-page.js, 24/12/2026) : une animation posée ici ne joue qu'à l'arrivée de l'élément */
+.av-ctr { position: relative; }
+.av-ctr-img.av-avant { position: absolute; flex: none; margin: 0; z-index: 2; pointer-events: none; aspect-ratio: auto; }
+.av-ctr-img .ctr-line { transition: left .3s, top .3s; }
+.av-ctr-img .ctr-line.v { animation: av-trait-v .5s cubic-bezier(.3,.7,.2,1) both; } .av-ctr-img .ctr-line.h { animation: av-trait-h .5s cubic-bezier(.3,.7,.2,1) both; }
+.av-ctr-img.av-pose .ctr-line { animation-delay: .62s; } .av-ctr-img.av-pose .ctr-line.in { animation-delay: .82s; }
+@keyframes av-trait-v { from { clip-path: inset(0 -3px 100% -3px); } to { clip-path: inset(0 -3px 0 -3px); } }
+@keyframes av-trait-h { from { clip-path: inset(-3px 100% -3px 0); } to { clip-path: inset(-3px 0 -3px 0); } }
+/* Régler sur la page : la photo grandit, un trait ou un coin se prend au doigt */
+.ae-go .btn { transition: opacity .3s; } .ae-go .btn:disabled { opacity: .5; }
+.av-regle { flex-wrap: wrap; }
+.av-regle .av-ctr-img { flex: 0 0 min(100%, 290px); width: min(100%, 290px); margin: 0 auto; touch-action: none; cursor: grab; user-select: none; overflow: visible; }
+.av-regle .av-ctr-img img { pointer-events: none; border-radius: var(--r-s); }
+.av-regle .av-ctr-img .ctr-line { transition: none; }
+.av-regle .av-ctr-info { flex: 1 1 170px; justify-content: center; gap: 12px; }
+.av-regle .av-rat { margin: 0; }
+.av-regle-b { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.av-pas { display: flex; align-items: center; gap: 10px; } .av-pas .small { min-width: 84px; text-align: center; }
+.av-vigns { display: flex; gap: 6px; flex-wrap: wrap; }
+.av-quad { position: absolute; inset: 0; width: 100%; height: 100%; } .av-quad polygon { fill: none; stroke: var(--tc); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.av-coin { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 3px solid #fff; background: color-mix(in srgb, var(--tc) 55%, transparent); box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
+.av-loupe { position: absolute; z-index: 3; width: 112px; height: 112px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 6px 18px rgba(0,0,0,.45); background: #000 no-repeat; pointer-events: none; }
+.av-loupe.g { left: 8px; } .av-loupe.d { right: 8px; } .av-loupe.haut { top: 8px; } .av-loupe.bas { bottom: 8px; }
+.av-loupe i { position: absolute; background: #facc15; display: none; }
+.av-loupe.v i:first-child, .av-loupe.q i:first-child { display: block; left: calc(50% - 1px); top: 0; bottom: 0; width: 2px; } .av-loupe.h i:last-child, .av-loupe.q i:last-child { display: block; top: calc(50% - 1px); left: 0; right: 0; height: 2px; }
+/* À grader ? dans la page */
+.av-gr { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; padding-top: 12px; border-top: 1px solid var(--line-soft); } .av-gr b { font-weight: 600; } .av-gr .small { grid-column: 1 / -1; } .av-gr .small:empty { display: none; }
 .av-count { position: absolute; left: 6px; top: 6px; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; }
 .av-ctr-info { display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1; }
 .av-ctr-txt { color: var(--text2); line-height: 1.4; }
@@ -107,7 +135,7 @@ button.ctr-zoom.ae-v { width: 44px; height: 44px; border-radius: 8px; }
 .av-ok { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px 0 0 3px; background: color-mix(in srgb, var(--gain) 45%, transparent); }
 .av-tick { position: absolute; top: -5px; width: 2px; height: 16px; margin-left: -1px; border-radius: 1px; background: var(--muted); }
 .av-tick.strong { background: var(--ink); }
-.av-pin { position: absolute; left: var(--x); bottom: -1px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; animation: av-slide .9s cubic-bezier(.2,.8,.2,1) both; }
+.av-pin { position: absolute; left: var(--x); bottom: -1px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; animation: av-slide .9s cubic-bezier(.2,.8,.2,1) both; transition: left .5s cubic-bezier(.3,.7,.2,1); }
 .av-pin b { order: -1; font-size: var(--t-s); line-height: 1; margin-bottom: 3px; white-space: nowrap; }
 .av-pin.gain b { color: var(--gain); } .av-pin.loss b { color: var(--loss); }
 .av-pin-card { display: block; width: 22px; height: 30px; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 2px var(--surface), 0 3px 8px -2px rgba(0,0,0,.45); }
@@ -115,7 +143,7 @@ button.ctr-zoom.ae-v { width: 44px; height: 44px; border-radius: 8px; }
 .av-pin-dot { width: 14px; height: 14px; margin-bottom: -4px; border-radius: 50%; background: var(--ink); border: 2px solid var(--surface); }
 .av-pin.gain .av-pin-dot { background: var(--gain); } .av-pin.loss .av-pin-dot { background: var(--loss); }
 @keyframes av-slide { from { left: 0; opacity: 0; } 20% { opacity: 1; } to { left: var(--x); } }
-@media (prefers-reduced-motion: reduce) { .av-pin { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .av-pin, .av-ctr-img .ctr-line.v, .av-ctr-img .ctr-line.h, .av-pt { animation: none; transition: none; } }
 .av-labels { display: flex; height: 20px; margin-top: 8px; font-size: var(--t-s); color: var(--muted); }
 .av-lab { flex: none; white-space: nowrap; padding-left: 4px; }
 .av-lab.right { min-width: max-content; text-align: right; padding: 0 4px 0 0; } /* jamais plus étroite que son texte : elle ne sort plus à gauche */
@@ -232,3 +260,6 @@ button.ctr-zoom.ae-v { width: 44px; height: 44px; border-radius: 8px; }
 .av-px .av-pin.loss .av-pin-card { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px color-mix(in srgb, var(--loss) 70%, transparent), 0 4px 10px -3px rgba(0,0,0,.5); }
 .av-px .av-pin.gain .av-pin-card { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px color-mix(in srgb, var(--gain) 70%, transparent), 0 4px 10px -3px rgba(0,0,0,.5); }
 .av-px .av-labels { margin-top: 10px; }
+
+.av-pt { animation: av-pousse .4s cubic-bezier(.3,.7,.2,1) backwards; } .av-px .av-ok, .av-tick { transition: width .4s, left .4s; }
+@keyframes av-pousse { from { clip-path: inset(100% -2px 0 -2px); } to { clip-path: inset(-2px); } }
