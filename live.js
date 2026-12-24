@@ -175,11 +175,11 @@
     const step = (n, title, inner) => `<li><span class="lv-hn">${n}</span><div><b>${title}</b>${inner}</div></li>`;
     let steps, foot = '';
     if (canScreen()) {
-      const go = canPip() ? 'Démarrer' : 'Connecter le live', read = iaAuth() && iaOn() ? 'Scanner' : 'Lire la carte';
+      const go = canPip() ? 'Démarrer' : 'Connecter le live';
       steps = step(1, 'Ouvre le live eBay dans un autre onglet', '<p>Les lives de chaque pays sont en bas de cette page.</p>')
         + step(2, 'Connecte l’onglet du live', `<p>${esc(F('Clique sur « {0} », puis choisis l’onglet du live dans la fenêtre de Chrome.', tr(go)))}</p>
           <div class="lv-hwhy"><b>Pourquoi choisir l’onglet ?</b> <span>Aucun site ne peut voir tes onglets sans ton accord. Chrome te demande donc lequel montrer : CallIt! ne voit que celui-là, et seulement quand tu cliques.</span></div>`)
-        + step(3, esc(F('Quand la carte est montrée, clique sur « {0} »', tr(read))), '<p>Ou appuie sur Espace. La cote suit l’état et la langue de la carte.</p>');
+        + step(3, esc(F('Quand la carte est montrée, clique sur « {0} »', tr('Scanner'))), '<p>Ou appuie sur Espace. La cote suit l’état et la langue de la carte.</p>');
     } else {
       const android = /Android/i.test(navigator.userAgent), bulle = typeof window.CallItBulleBouton === 'function' && window.CallItBulleBouton();
       const cas = [['Live sur un autre écran :', 'touche Photo et vise l’écran.'],
@@ -226,7 +226,7 @@
     if (s && s.status === 'lecture') msg = `<div class="small">${s.first ? 'Lecture de la carte… (quelques secondes la première fois)' : 'Lecture de la carte…'}</div>`;
     else if (s && s.status === 'erreur') msg = `<div class="small">${esc(s.text)}</div>`;
     else if (s && s.status === 'scelles') msg = `<div class="small">${st.sid ? 'Produit reconnu.' : 'Touche le bon produit ci-dessous.'}</div>`;
-    else if (s && s.status === 'compare') msg = `<div class="small"><b>${esc(s.name)}</b> reconnu : l’IA compare avec les différentes versions…</div>`;
+    else if (s && s.status === 'compare') msg = `<div class="small"><b>${esc(s.name)}</b> reconnu : comparaison avec les différentes versions…</div>`;
     else if (s && s.status === 'versions') msg = `<div class="small"><b>${esc(s.name)}</b> reconnu, mais pas son numéro : touche la bonne version ci-dessous (les plus chères d’abord), ou ajoute le numéro dans la recherche.</div>`;
     else if (s && s.status === 'rien' && sealedMode()) msg = `<div class="small">Aucun produit reconnu : les logos de set sont difficiles à lire. Tape le set et le type de produit juste au-dessus.</div>`;
     else if (s && s.status === 'rien') msg = `<div class="small">${scr ? 'Aucune carte reconnue. Tape le nom juste au-dessus (le curseur y est déjà), ou resserre la zone autour de la carte.' : 'Aucune carte reconnue. Tape le nom juste au-dessus (le curseur y est déjà), ou reprends la photo avec le numéro bien lisible.'}</div>`;
@@ -237,13 +237,13 @@
       let quand = ''; try { quand = relay.renouvelle ? new Date(relay.renouvelle + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }) : ''; } catch (e) {}
       // CallIt! Pro (pro.js, abonnement Stripe) : proposé seulement une fois les paiements ouverts
       const proOk = typeof pro === 'object' && pro && typeof pro.actif === 'function' && pro.actif();
-      msg = `<div class="small lv-iainfo">${esc(relay.offre === 'gratuit' && quand ? F('Lectures IA du mois utilisées. Elles reviennent le {0}.', quand) : tr('Lectures IA offertes toutes utilisées.'))}</div>`
-        + (proOk ? `<div class="lv-pro"><span><b>${esc(tr('CallIt! Pro'))}</b> <span>${esc(tr('Lectures IA sans limite pendant tes lives.'))}</span></span><button type="button" class="btn small primary" data-lv="pro">${esc(F('Passer à Pro · {0}', '5 € / ' + tr('mois')))}</button></div>` : '');
+      msg = `<div class="small lv-iainfo">${esc(relay.offre === 'gratuit' && quand ? F('Lectures du mois utilisées. Elles reviennent le {0}.', quand) : tr('Lectures offertes toutes utilisées.'))}</div>`
+        + (proOk ? `<div class="lv-pro"><span><b>${esc(tr('CallIt! Pro'))}</b> <span>${esc(tr('Lectures sans limite pendant tes lives.'))}</span></span><button type="button" class="btn small primary" data-lv="pro">${esc(F('Passer à Pro · {0}', '5 € / ' + tr('mois')))}</button></div>` : '');
     } else if (!msg && !iaKey() && !relay && !(typeof me === 'object' && me) && typeof acctReady === 'function' && acctReady() && !sealedMode() && !st.key && !st.lot)
-      msg = `<div class="small lv-iainfo"><a href="#/reglages?compte=connecter">${esc(tr('Connecte-toi'))}</a> <span>${esc(tr('pour lire les cartes avec l’IA : 30 lectures offertes chaque mois.'))}</span></div>`;
-    if (s && s.status === 'lot') msg = `<div class="small">Lot lu par l’IA : vérifie chaque carte ci-dessous.</div>`;
-    else if (s && s.via === 'ia' && s.status !== 'rien') msg = `<div class="small"><span>${s.unsure && !st.altOk ? 'Trouvé avec l’IA, mais elle hésite : vérifie la version (« Pas celle-ci ? »).' : 'Trouvé avec l’IA.'}</span> ${msg.replace(/^<div class="small">|<\/div>$/g, '')}</div>`;
-    if (s && s.status === 'ia') msg = `<div class="small">L’IA regarde l’image…</div>`;
+      msg = `<div class="small lv-iainfo"><a href="#/reglages?compte=connecter">${esc(tr('Connecte-toi'))}</a> <span>${esc(tr('pour mieux lire les cartes : 30 lectures offertes chaque mois.'))}</span></div>`;
+    if (s && s.status === 'lot') msg = `<div class="small">Lot lu : vérifie chaque carte ci-dessous.</div>`;
+    else if (s && s.via === 'ia' && s.status === 'fini') msg = `<div class="small"><span>${s.unsure && !st.altOk ? 'Carte trouvée, version à vérifier (« Pas celle-ci ? »).' : 'Carte trouvée.'}</span> ${msg.replace(/^<div class="small">|<\/div>$/g, '')}</div>`;
+    if (s && s.status === 'ia') msg = `<div class="small">Lecture de la carte…</div>`;
     return btns + msg + iaRow() + pgHtml() + (st.picking ? zonePicker() : '') + (s && s.preview && !st.picking && !st.altOk ? `<img class="lv-prev" src="${s.preview}" alt="Zone lue">` : '');
   }
   function body() {
@@ -335,7 +335,7 @@
   // Ce que l'IA a vu sur la carte et qui change la cote : version reverse choisie pour toi, tampon (prerelease, staff…)
   function iaVarNote(c) {
     const v = st.iaVar; if (!v || v.key !== c.key) return '';
-    const t = [v.rev ? tr('Version reverse choisie d’après l’image : change-la plus bas si besoin.') : '', v.tampon ? F('Tampon vu par l’IA : {0}. La cote affichée est celle de la carte sans tampon : vérifie les ventes de cette version.', v.tampon) : ''].filter(Boolean);
+    const t = [v.rev ? tr('Version reverse choisie d’après l’image : change-la plus bas si besoin.') : '', v.tampon ? F('Tampon vu sur la carte : {0}. La cote affichée est celle de la carte sans tampon : vérifie les ventes de cette version.', v.tampon) : ''].filter(Boolean);
     return t.length ? `<div class="small lv-iavar">${t.map(esc).join('<br>')}</div>` : '';
   }
   // Choix détaillés de la carte (version, brute ou gradée, état, langue, édition) : bloc Prix et « Plus de choix »
@@ -833,8 +833,8 @@
   // Lectures IA du mois toutes utilisées : on revient à la lecture sans IA, avec un mot pour dire quand elles reviennent
   const relayOut = () => !iaKey() && !!(relay && relay.testeur) && relay.reste <= 0;
   // Depuis le 29/11/2026, un seul solde de crédits pour toute l'IA (outils/supabase/credits.sql) : relay.credits
-  const relayNote = () => !relay ? '' : relay.credits ? F('Crédits IA : {0}', relay.reste) : relay.offre === 'gratuit'
-    ? F('Lectures IA ce mois-ci : {0} sur {1}', relay.reste, relay.quota) : F('Lectures IA offertes : {0} restantes', relay.reste);
+  const relayNote = () => !relay ? '' : relay.credits ? F('Crédits : {0}', relay.reste) : relay.offre === 'gratuit'
+    ? F('Lectures restantes : {0} sur {1}', relay.reste, relay.quota) : F('Lectures offertes : {0} restantes', relay.reste);
   // Analyse complète payée d'avance (credits.js) : son ticket accompagne les appels au relais tant qu'elle tourne
   let anaTicket = null;
   const iaOn = () => ls(IA_FLAG) === '1' || relayOn();
@@ -854,9 +854,11 @@
     const tok = await relayToken(); if (!tok) return;
     try {
       const r = await fetch(relayUrl(), { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ statut: true }) });
-      const j = r.ok ? await r.json() : null; const was = JSON.stringify(relay);
+      const j = r.ok ? await r.json() : null; const was = JSON.stringify(relay), dispo = relayOn();
       relay = j && (j.acces || j.testeur) ? j : null;
       if (JSON.stringify(relay) !== was) draw();
+      // Une page de centrage ou d'analyse ouverte avant cette réponse propose encore le compte gratuit : on la redessine
+      if (relayOn() !== dispo && /^#\/(scanner|centrage|ma-carte|analyse)\b/.test(location.hash) && typeof render === 'function') render();
     } catch (e) {}
   }
   // Un appel « messages » : avec la clé de l'appareil (SDK officiel), ou par le relais
@@ -885,17 +887,17 @@
   const iaModel = () => enAnalyse ? 'claude-sonnet-5-5' : iaFree() ? 'claude-haiku-5-5' : ({ sonnet: 'claude-sonnet-5-5', opus: relayOn() ? 'claude-sonnet-5-5' : 'claude-opus-5-5' })[iaMod()] || 'claude-haiku-5-5';
   const iaEffort = () => 'medium'; // effort normal partout (choix de Jérémie, 26/11) : l'IA prend le temps de bien regarder
   function iaFlagFromUrl() { const q = location.hash.split('?')[1] || ''; const v = new URLSearchParams(q).get('ia'); if (v === '1') ls(IA_FLAG, '1'); else if (v === '0') { ls(IA_FLAG, null); ls(IA_KEY, null); } }
-  // Clé IA enregistrée et écran du live connecté : « Lire avec l'IA » devient le bouton principal (vert), un seul vert à l'écran
+  // Clé IA enregistrée et écran du live connecté : « Lire la carte » devient le bouton principal (vert), un seul vert à l'écran
   // Libellé du bouton de pré-gradation : on guide recto puis verso
   function pgLabel() { const PF = st.pgFaces && st.pgFaces.key === st.key ? st.pgFaces : null; return PF && PF.recto && !PF.verso ? 'Pré-gradation : verso' : PF && PF.verso && !PF.recto ? 'Pré-gradation : recto' : 'Pré-gradation'; }
   function iaMain() { return iaOn() && !!iaAuth() && !!scr && canScreen(); }
-  const iaMods = () => iaFree() ? '' : `<span class="lv-iamod" role="group" aria-label="${esc(tr('Modèle IA'))}">${[['', 'Rapide'], ['sonnet', 'Précis'], ...(relayOn() ? [] : [['opus', 'Expert']])].map(([k, l]) => `<button type="button" class="chip${(relayOn() && iaMod() === 'opus' ? 'sonnet' : iaMod()) === k ? ' on' : ''}" data-lv="iamod" data-v="${k}" aria-pressed="${iaMod() === k}">${esc(tr(l))}</button>`).join('')}</span>`;
+  const iaMods = () => iaFree() ? '' : `<span class="lv-iamod" role="group" aria-label="${esc(tr('Qualité de lecture'))}">${[['', 'Rapide'], ['sonnet', 'Précis'], ...(relayOn() ? [] : [['opus', 'Expert']])].map(([k, l]) => `<button type="button" class="chip${(relayOn() && iaMod() === 'opus' ? 'sonnet' : iaMod()) === k ? ' on' : ''}" data-lv="iamod" data-v="${k}" aria-pressed="${iaMod() === k}">${esc(tr(l))}</button>`).join('')}</span>`;
   function iaRow() {
     if (!iaOn()) return '';
     // Mode « Scanner » : seulement les réglages, ouverts par la roue
-    if (iaMain()) return st.iaSet ? `<div class="lv-iaset">${iaFree() ? '' : `<div class="lv-iasetrow"><span class="small">IA</span>${iaMods()}</div>`}<div class="lv-iasetrow"><button type="button" class="btn small" data-lv="grab">Lecture sans IA (gratuite)</button><button type="button" class="btn small" data-lv="zone">${L.zone ? 'Zone (lecture sans IA)' : 'Choisir la zone (lecture sans IA)'}</button>${iaKey() ? '<button type="button" class="linkbtn" data-lv="iaclear">Effacer ma clé</button>' : ''}</div>${relayOn() ? `<div class="small">${esc(relayNote())}</div>` : ''}</div>` : '';
+    if (iaMain()) return st.iaSet ? `<div class="lv-iaset">${iaFree() ? '' : `<div class="lv-iasetrow"><span class="small">Lecture</span>${iaMods()}</div>`}<div class="lv-iasetrow"><button type="button" class="btn small" data-lv="grab">Lecture simple (gratuite)</button><button type="button" class="btn small" data-lv="zone">${L.zone ? 'Zone (lecture simple)' : 'Choisir la zone (lecture simple)'}</button>${iaKey() ? '<button type="button" class="linkbtn" data-lv="iaclear">Effacer ma clé</button>' : ''}</div>${relayOn() ? `<div class="small">${esc(relayNote())}</div>` : ''}</div>` : '';
     if (!iaAuth()) return `<form class="lv-ia" data-lv-form="ia" autocomplete="off"><input id="lviakey" type="password" autocomplete="off" placeholder="Ma clé API Anthropic (test)" aria-label="Clé API Anthropic, gardée sur cet appareil"><button type="button" class="btn small" data-lv="iasave">Garder</button></form>`;
-    return `<div class="lv-ia">${st.shot || scr ? `<span class="small lv-ialab">IA</span><button type="button" class="btn small${iaMain() ? ' primary' : ''}" data-lv="ia">✦ Lire avec l’IA</button>${sealedMode() ? '' : `<button type="button" class="btn small" data-lv="ialot">${st.lot ? '✦ Ajouter au lot (IA)' : '✦ Lot avec l’IA'}</button>`}${st.key && !sealedMode() && !st.lot ? `<button type="button" class="btn small" data-lv="iapg">${st.pgFaces && st.pgFaces.key === st.key && (st.pgFaces.recto || st.pgFaces.verso) ? '✦ ' + tr(pgLabel()) : '✦ Pré-gradation'}</button>` : ''}` : ''}${iaMods()}${iaKey() ? '<button type="button" class="linkbtn" data-lv="iaclear">Effacer ma clé</button>' : ''}${relayOn() ? `<span class="small">${esc(relayNote())}</span>` : ''}</div>`;
+    return `<div class="lv-ia">${st.shot || scr ? `<button type="button" class="btn small${iaMain() ? ' primary' : ''}" data-lv="ia">✦ Lire la carte</button>${sealedMode() ? '' : `<button type="button" class="btn small" data-lv="ialot">${st.lot ? '✦ Ajouter au lot' : '✦ Lot'}</button>`}${st.key && !sealedMode() && !st.lot ? `<button type="button" class="btn small" data-lv="iapg">${st.pgFaces && st.pgFaces.key === st.key && (st.pgFaces.recto || st.pgFaces.verso) ? '✦ ' + tr(pgLabel()) : '✦ Pré-gradation'}</button>` : ''}` : ''}${iaMods()}${iaKey() ? '<button type="button" class="linkbtn" data-lv="iaclear">Effacer ma clé</button>' : ''}${relayOn() ? `<span class="small">${esc(relayNote())}</span>` : ''}</div>`;
   }
   let sdkLoading = null;
   function loadSdk() {
@@ -1054,19 +1056,19 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
       : A.PermissionDeniedError && e instanceof A.PermissionDeniedError ? 'Cette clé n’a pas accès à ce modèle.'
       : A.RateLimitError && e instanceof A.RateLimitError ? 'Trop de demandes ou limite de dépense atteinte : réessaie dans un moment.'
       : A.APIConnectionError && e instanceof A.APIConnectionError ? 'Pas de connexion avec Anthropic.'
-      : e && e.message === 'relais:quota' && relay && relay.credits ? 'Tes crédits IA sont tous utilisés : ils reviennent le 1er du mois.'
+      : e && e.message === 'relais:quota' && relay && relay.credits ? 'Tes crédits sont tous utilisés : ils reviennent le 1er du mois.'
       // Il reste des crédits, mais pas assez pour cette lecture (le mode Précis coûte plus cher, une lecture de plus de 5 photos aussi)
       : e && e.message === 'relais:solde' ? (iaModel() === 'claude-sonnet-5-5' ? 'Pas assez de crédits pour une lecture en mode Précis : passe en Rapide.' : 'Pas assez de crédits pour cette lecture : ils reviennent le 1er du mois.')
       : e && e.message === 'relais:ticket' ? 'Analyse interrompue : relance-la.'
-      : e && e.message === 'relais:quota' ? (relay && relay.offre === 'gratuit' ? 'Tes lectures IA du mois sont toutes utilisées. Tape le nom de la carte juste au-dessus.' : 'Tu as utilisé toutes tes lectures IA offertes. Merci d’avoir testé !')
-      : e && e.message === 'relais:jour' ? 'Limite de lectures IA du jour atteinte : reviens demain.'
-      : e && (e.message === 'relais:connexion' || e.message === 'relais:401') ? 'Reconnecte-toi à ton compte pour utiliser l’IA.'
-      : e && e.message === 'relais:pas_testeur' ? 'La lecture IA offerte n’est pas disponible pour le moment.'
+      : e && e.message === 'relais:quota' ? (relay && relay.offre === 'gratuit' ? 'Tes lectures du mois sont toutes utilisées. Tape le nom de la carte juste au-dessus.' : 'Tu as utilisé toutes tes lectures offertes. Merci d’avoir testé !')
+      : e && e.message === 'relais:jour' ? 'Limite de lectures du jour atteinte : reviens demain.'
+      : e && (e.message === 'relais:connexion' || e.message === 'relais:401') ? 'Reconnecte-toi à ton compte, puis réessaie.'
+      : e && e.message === 'relais:pas_testeur' ? 'La lecture offerte n’est pas disponible pour le moment.'
       : e && e.message === 'relais:reseau' ? 'Pas de connexion avec CallIt!.'
-      : e && /^relais:/.test(e.message) ? 'L’IA de CallIt! ne répond pas pour le moment : réessaie dans un moment.'
-      : e && e.message === 'refus' ? 'L’IA n’a pas voulu analyser cette image.'
-      : e && e.message === 'sdk' ? 'Impossible de charger l’outil IA.'
-      : 'L’IA n’a pas pu lire cette image.';
+      : e && /^relais:/.test(e.message) ? 'Pas de réponse pour le moment : réessaie dans un instant.'
+      : e && e.message === 'refus' ? 'Cette image n’a pas pu être analysée : essaie avec une autre.'
+      : e && e.message === 'sdk' ? 'La lecture n’a pas pu démarrer : vérifie ta connexion, puis réessaie.'
+      : 'Cette image n’a pas pu être lue : réessaie.';
   }
   /* ---------- Lot : plusieurs cartes sur une même image (annonce, live, photo d'un tas) ---------- */
   const LOT_PROMPT = `Cette image montre une ou plusieurs cartes à collectionner (Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon), par exemple un lot vendu en live ou en annonce. Liste chaque carte visible, une entrée par carte (si la même carte apparaît 3 fois, mets 3 entrées).
@@ -1139,7 +1141,7 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
       <div class="lv-cmpgrid">
         ${it.crop ? `<figure class="lv-cmplive"><img src="${it.crop}" alt="${esc(tr('Carte du live'))}"><figcaption>${esc(tr('Carte du live'))}</figcaption></figure>` : ''}
         ${vers.map(x => `<button type="button" class="lv-cmpc${x.key === it.key ? ' on' : ''}" data-lv="lotpick" data-v="${esc(x.key)}" aria-pressed="${x.key === it.key}">${cimg(x, { big: true, eager: true })}<span class="lv-cmpt"><b>${esc(cardName(x))}</b><span>${esc(setName(x.set))}</span><span class="num">${esc(numLabel(x))}</span></span></button>`).join('')}
-      </div><div class="small">${esc(tr(it.box ? 'Touche la version qui correspond à la carte du live.' : 'L’IA n’a pas situé cette carte dans l’image : elle est montrée en entier. Touche la version qui correspond.'))}</div></div>`;
+      </div><div class="small">${esc(tr(it.box ? 'Touche la version qui correspond à la carte du live.' : 'L’image est montrée en entier. Touche la version qui correspond.'))}</div></div>`;
   }
   // Nom lu mais pas le numéro : comme pour une carte seule, l'IA compare la carte du lot (désignée par sa position)
   // aux images officielles des versions possibles, et on garde celle qu'elle désigne.
@@ -1182,15 +1184,15 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       const vers = [...new Set([it.key, ...withSameName(it.key, it.alts || [], 12)])].map(k => BYKEY.get(k)).filter(Boolean);
       const sel = (name, opts) => `<select data-lvsel="${name}" data-i="${i}" aria-label="${name === 'ver' ? 'Version' : name === 'cond' ? 'État' : 'Langue'}">${opts}</select>`;
       const zb = it.img ? `<button type="button" class="linkbtn" data-lv="lotcmp" data-v="${i}">${esc(tr('Agrandir et comparer'))}</button>` : '';
-      return `<div class="line lv-lotrow${st.lotCmp === i ? ' on' : ''}"><span class="thumb">${it.img ? `<button type="button" class="lv-lotzoom" data-lv="lotcmp" data-v="${i}" aria-label="${esc(tr('Agrandir et comparer'))}">${cimg(c)}</button>` : cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}</span>${it.cmp ? `<span class="lv-lotnote">${esc(tr('L’IA compare les versions…'))}</span>` : it.unsure ? `<span class="lv-lotnote">${esc(tr('Version à vérifier'))}</span>` : ''}
+      return `<div class="line lv-lotrow${st.lotCmp === i ? ' on' : ''}"><span class="thumb">${it.img ? `<button type="button" class="lv-lotzoom" data-lv="lotcmp" data-v="${i}" aria-label="${esc(tr('Agrandir et comparer'))}">${cimg(c)}</button>` : cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}</span>${it.cmp ? `<span class="lv-lotnote">${esc(tr('Comparaison des versions…'))}</span>` : it.unsure ? `<span class="lv-lotnote">${esc(tr('Version à vérifier'))}</span>` : ''}
         <span class="lv-lotsel">${vers.length > 1 ? sel('ver', vers.map(x => `<option value="${esc(x.key)}"${x.key === it.key ? ' selected' : ''}>${esc(cardName(x))} · ${esc(setName(x.set))} ${esc(numLabel(x))}</option>`).join('')) : ''}
-        ${sel('cond', CONDS.map(([k]) => `<option value="${k}"${k === it.cond ? ' selected' : ''}>${k}${k === it.cond && it.iaCond ? ' ' + tr('(IA)') : ''}</option>`).join(''))}
+        ${sel('cond', CONDS.map(([k]) => `<option value="${k}"${k === it.cond ? ' selected' : ''}>${k}${k === it.cond && it.iaCond ? ' ?' : ''}</option>`).join(''))}
         ${lvLangs(c).length > 1 ? sel('lang', `<option value="">${esc(tr('Toutes'))}</option>` + lvLangs(c).map(l => `<option value="${l}"${l === it.lang ? ' selected' : ''}>${esc((LANG[l] || { short: l }).short)}</option>`).join('')) : ''}
         <button type="button" class="linkbtn" data-lv="lotoffres" data-v="${i}" aria-label="${esc(F('Voir les offres de {0} sur eBay ou Cardmarket', cardName(c)))}">${esc(tr('Offres'))} ↗</button>${zb}<button type="button" class="linkbtn" data-lv="lotdel" data-v="${i}">Retirer</button></span></span>
         <span class="px"><b class="num">${e ? eurC(e.mid) : '—'}</b></span></div>`;
     }).join('');
     return `<div class="lv-block" style="margin-top:10px"><div class="row" style="justify-content:space-between;align-items:center"><b>${esc(F(items.length > 1 ? 'Lot · {0} cartes' : 'Lot · {0} carte', items.length))}</b><button type="button" class="linkbtn" data-lv="lotclose">Fermer le lot</button></div>
-      <div class="small" style="margin-top:4px">Corrige une carte (version, état, langue) ou retire-la. Un état marqué « (IA) » est deviné sur la photo : vérifie-le. Pour en ajouter une, tape son nom au-dessus, ou touche « Ajouter au lot (IA) » quand le vendeur montre de nouvelles cartes : seules les nouvelles s’ajoutent.</div></div>
+      <div class="small" style="margin-top:4px">Corrige une carte (version, état, langue) ou retire-la. Un état marqué « ? » vient de la photo : vérifie-le. Pour en ajouter une, tape son nom au-dessus, ou touche « Ajouter au lot » quand le vendeur montre de nouvelles cartes : seules les nouvelles s’ajoutent.</div></div>
       ${st.lotCmp != null ? lotCmpHtml() : ''}<div class="lv-list">${rows}</div>
       <div class="lv-block"><div class="lv-price"><div class="lv-big num">${n ? eur(total) : '—'}</div><div class="small">${esc(n < items.length ? F(items.length - n > 1 ? 'Total du lot ({0} cartes sans cote) · estimation selon l’état et la langue de chaque carte' : 'Total du lot ({0} carte sans cote) · estimation selon l’état et la langue de chaque carte', items.length - n) : tr('Total du lot · estimation selon l’état et la langue de chaque carte'))}</div></div></div>
       ${n ? liveBlock(total, false) : ''}`;
@@ -2178,7 +2180,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
         const j = await askClaude(iaAuth(), COINS_PROMPT, 1024, await smallJpeg(url));
         const pt = v => Array.isArray(v) && v.length === 2 && v.every(n => isFinite(+n)) ? [Math.max(0, Math.min(100, +v[0])) / 100, Math.max(0, Math.min(100, +v[1])) / 100] : null;
         const q = [pt(j.hg), pt(j.hd), pt(j.bd), pt(j.bg)];
-        if (j.visible === false || q.some(x => !x)) return { err: 'L’IA ne voit pas bien la carte : reprends la photo plus nette, la carte en entier.' };
+        if (j.visible === false || q.some(x => !x)) return { err: 'On ne voit pas bien la carte : reprends la photo plus nette, la carte en entier.' };
         return { q, face: j.face === 'verso' ? 'verso' : j.face === 'recto' ? 'recto' : null };
       } catch (e) { return { err: iaError(e) }; }
     },
@@ -2283,7 +2285,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
   const nearGrade = g => (g >= 9.75 ? '10' : g >= 9.25 ? '9.5' : g >= 8.5 ? '9' : g >= 7.5 ? '8' : g >= 6.5 ? '7' : '6');
   function pgHtml() {
     const p = st.pregrade; if (!p || p.key !== st.key) return '';
-    if (p.wait) return `<div class="lv-block lv-pg"><div class="small">L’IA examine la carte…</div></div>`;
+    if (p.wait) return `<div class="lv-block lv-pg"><div class="small">Examen de la carte…</div></div>`;
     if (p.err) return `<div class="lv-block lv-pg"><div class="small">${esc(p.err)}</div></div>`;
     const PF = st.pgFaces && st.pgFaces.key === st.key ? st.pgFaces : {};
     const ok = r => r && r.j && r.j.visible !== false && r.lo != null;
@@ -2576,7 +2578,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'zoneok') { const z = st.picking && st.picking.zone; if (z && z.w > 0.02 && z.h > 0.02) { L.zone = z; saveL(); } st.picking = null; draw(); toast('Zone enregistrée'); }
       else if (a === 'follow') { if (!L.bidZone || v === 'zone') { frame().then(f => { if (!f) { toast('Écran non disponible : reconnecte-le'); return; } stopFollow(); st.picking = { img: f, zone: L.bidZone, kind: 'bid' }; draw(); root.querySelector('.lv-zone') && root.querySelector('.lv-zone').scrollIntoView({ block: 'nearest' }); }); } else startFollow(); }
       else if (a === 'iasave') { const i = el.querySelector('#lviakey'); const k = i && i.value.trim(); if (k) { iaKey(k); toast('Clé gardée sur cet appareil seulement'); } draw(); }
-      else if (a === 'iamod') { ls(IA_MODEL_K, v || null); toast(tr(v === 'opus' ? 'IA experte (Opus) : la plus fine, environ 2 à 4 centimes par lecture' : v ? 'IA précise (Sonnet) : lit mieux, environ 1 centime par lecture' : 'IA rapide (Haiku) : environ 0,05 centime par lecture')); draw(); }
+      else if (a === 'iamod') { ls(IA_MODEL_K, v || null); toast(tr(v === 'opus' ? 'Lecture experte : la plus fine, environ 2 à 4 centimes chacune' : v ? 'Lecture précise : lit mieux, environ 1 centime chacune' : 'Lecture rapide : environ 0,05 centime chacune')); draw(); }
       else if (a === 'iaclear') { iaKey(null); toast('Clé effacée de cet appareil'); draw(); }
       else if (a === 'ia') aiScan();
       else if (a === 'iaset') { st.iaSet = !st.iaSet; draw(); }
@@ -2589,7 +2591,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       const t = ev.target;
       if (t.id === 'lvq' && /^(ia on|ia off)$/i.test(t.value.trim())) { /* même effet que #/live?ia=1 / ?ia=0, utile dans l'appli où on ne tape pas d'adresse */
         const on = /on$/i.test(t.value.trim()); if (on) ls(IA_FLAG, '1'); else { ls(IA_FLAG, null); ls(IA_KEY, null); }
-        st.q = ''; toast(on ? 'Scan IA affiché sur cet appareil' : 'Scan IA caché et clé effacée'); draw(); return;
+        st.q = ''; toast(on ? 'Lecture de test affichée sur cet appareil' : 'Lecture de test cachée et clé effacée'); draw(); return;
       }
       if (t.id === 'lvq') { st.q = t.value; st.fset = null; st.fyear = null; st.fpromo = false; st.flim = 0; st.key = null; st.sid = null; st.sres = null; st.results = []; st.scan = null; st.alts = []; clearTimeout(tq); tq = setTimeout(draw, 120); }
       else if (t.id === 'lvlp' || t.id === 'lvpct') {

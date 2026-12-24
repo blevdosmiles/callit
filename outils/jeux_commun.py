@@ -8,7 +8,7 @@ data/cards.json (Pokémon), pour que l'appli les lise de la même façon :
      cm = numéro du produit Cardmarket, p = prix (voir priceFields),
      im = morceau d'adresse de l'image (voir imageBase)
 """
-import json, datetime
+import json, datetime, os, sys
 
 FIELDS = ['low', 'trend', 'avg30', 'trendFoil', 'avg1', 'avg7']
 CM_KEYS = {'mtg': ['low', 'trend', 'avg30', 'trend-foil', 'avg1', 'avg7'],
@@ -41,6 +41,19 @@ class Index:
         return self.pos[v]
 
 
+def recul(path, cards):
+    """Ce que la nouvelle base perd par rapport à celle déjà en place ('' si tout va bien).
+
+    Une source qui change d'adresse ou de branche ne doit rien effacer en silence : le 02/12/2026, Flesh and Blood
+    a perdu l'image de 6 332 cartes sur 10 820 à la mise à jour du mercredi, et personne ne l'a vu avant le 24/12."""
+    try: avant = json.load(open(path, encoding='utf-8'))['cards']
+    except (OSError, ValueError, KeyError): return ''
+    for nom, compte in (('cartes', len), ('images', lambda l: sum(1 for c in l if c.get('im')))):
+        a, b = compte(avant), compte(cards)
+        if b < a * 0.95: return f'{nom} : {a} avant, {b} maintenant'
+    return ''
+
+
 def write(path, game, cards, sets, ills, rars, types, image_base, price_source, generated, extra=None):
     for c in cards:
         for k in [k for k, v in c.items() if v is None or v == {}]:
@@ -49,9 +62,21 @@ def write(path, game, cards, sets, ills, rars, types, image_base, price_source, 
          'priceFields': FIELDS, 'priceSource': price_source, 'imageBase': image_base,
          'sets': sets, 'ills': ills.items, 'rars': rars.items, 'types': types.items, 'cards': cards}
     if extra: d.update(extra)
+    perte = recul(path, cards)
+    if perte and not os.environ.get('CALLIT_FORCER'):  # l'ancienne base reste en place ; CALLIT_FORCER=1 si la baisse est voulue
+        print(f'::error::{game} : base refusée, trop de pertes ({perte})')
+        sys.exit(1)
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(d, f, ensure_ascii=False, separators=(',', ':'))
     print(path, len(cards), 'cartes,', len(sets), 'sets,', sum(1 for c in cards if c.get('p')), 'avec prix')
+
+
+def adresses_inconnues(urls, motif):
+    """Écrit dans le journal les adresses d'image que l'appli ne sait pas lire, rangées par dossier (une adresse d'exemple chacune)."""
+    vus = {}
+    for u in urls:
+        if u and not motif.match(u): vus.setdefault(u.rsplit('/', 1)[0], []).append(u)
+    for d, l in sorted(vus.items(), key=lambda x: -len(x[1]))[:25]: print('  image non reconnue :', len(l), '×', l[0])
 
 
 def nom_cle(t):
