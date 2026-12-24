@@ -82,7 +82,7 @@
     let [h, s, l] = hex2hsl(val), gris = s < 15;
     const mes = gardees();
     const d = feuille('ch-couleur', `<div class="ch-tete"><b>${e(T('Ma couleur'))}</b><button type="button" class="ch-fermer" aria-label="${e(T('Fermer'))}">✕</button></div>
-      <div class="ch-zone"><div class="ch-spectre" role="slider" tabindex="0" aria-label="${e(T('Couleur'))}"><span class="ch-curseur"></span></div><div class="ch-gris" role="slider" tabindex="0" aria-label="${e(T('Gris'))}"><span class="ch-curseur"></span></div></div>
+      <div class="ch-zone"><div class="ch-spectre" role="slider" tabindex="0" aria-label="${e(T('Couleur'))}"><span class="ch-curseur"></span></div><div class="ch-gris" role="slider" tabindex="0" aria-label="${e(typeof F === 'function' ? F('Gris') : 'Gris')}"><span class="ch-curseur"></span></div></div>
       ${mes.length ? `<div class="ch-mes"><span>${e(T('Mes couleurs'))}</span><div>${mes.map(c => `<button type="button" class="ch-pastille" data-c="${c}" style="--c:${c}" aria-label="${c}"></button>`).join('')}</div></div>` : ''}
       <div class="ch-pied"><span class="ch-apercu"></span><span class="ch-code"></span><button type="button" class="btn small primary" data-a="ok">${e(T('Choisir'))}</button></div>`);
     const sp = d.querySelector('.ch-spectre'), gr = d.querySelector('.ch-gris');
