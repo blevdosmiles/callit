@@ -155,8 +155,14 @@ const GAMES = {
   sport: { name: 'Sport', long: 'Cartes de sport', file: 'data/jeux/sport.json', cm: '', ebay: 'card', size: '63,5 × 88,9 mm' }
 };
 if (!GAMES[S.game]) S.game = 'pkm';
+// Le jeu d'une carte, d'après sa clé (« op:OP-10:… » ; « en:… », « ja:… », « cm:… » pour Pokémon)
+const jeuDeCle = k => { const m = /^(en|ja|cm|mtg|ygo|op|lor|fab|rb|gun|dg):/.exec(k || ''); return !m ? '' : GAMES[m[1]] ? m[1] : 'pkm'; };
+// Carte ouverte par un lien (fiche ou « Je cherche cette carte ») : l'appli s'ouvre dans le jeu de cette carte, même règle que
+// demarrage.js. Avant (24/12/2026), une carte One Piece partagée donnait « Carte introuvable » chez qui a l'appli réglée sur Pokémon.
+const jeuDuLien = () => { const m = /^#\/?(?:carte|cherche)\/([^?\/]+)/.exec(location.hash); try { return m ? jeuDeCle(decodeURIComponent(m[1])) : ''; } catch (e) { return ''; } };
 // Jeu affiché : il peut changer sans recharger la page (switchGame), d'où « let »
-let GAME = S.game, PKM = GAME === 'pkm', GI = GAMES[GAME];
+if (!S.face) S.game = jeuDuLien() || S.game; // toute première visite, venue par une carte One Piece : c'est son jeu de départ
+let GAME = jeuDuLien() || S.game, PKM = GAME === 'pkm', GI = GAMES[GAME];
 // Clé d'une carte d'un autre jeu que celui chargé (« mtg:… », « en:… » pour Pokémon) : on la garde telle quelle
 const otherGameKey = k => !!k && (PKM ? /^(mtg|ygo|op|lor|fab|rb|gun|dg|sport):/.test(k) : /^(en|ja|mtg|ygo|op|lor|fab|rb|gun|dg|sport):/.test(k) && !k.startsWith(GAME + ':'));
 let SPORT_ON = GAME === 'sport'; // cartes de sport : clés « sport:<id> », ajoutées par l'utilisateur (sport.js)
@@ -174,6 +180,7 @@ function gameChips() {
 let switching = '';
 const markGame = (g, busy) => document.querySelectorAll('[data-act="gamechip"]').forEach(b => { const on = b.dataset.v === g; b.classList.toggle('on', on); b.classList.toggle('busy', on && busy); b.setAttribute('aria-pressed', on); });
 async function switchGame(g) {
+  if (g === GAME && !switching && S.game !== g) { S.game = g; saveS(); emprunt = null; } // jeu ouvert par un lien, choisi maintenant pour de bon
   if (!GAMES[g] || (g === GAME && !switching) || g === switching) return;
   switching = g;
   markGame(g, !GAME_MEM.has(g));
@@ -186,7 +193,7 @@ async function switchGame(g) {
   }
   if (switching !== g) return; // un autre jeu a été touché entre-temps
   switching = '';
-  S.game = g; saveS();
+  S.game = g; saveS(); emprunt = null;
   setGame(b);
   // On reste sur la recherche (avec le même mot cherché) ou sur le quiz (24/12/2026 : choisir un autre jeu dans le quiz renvoyait à
   // l'accueil), sinon on revient à l'accueil ; les filtres de l'ancien jeu (set…) sont retirés
@@ -195,6 +202,28 @@ async function switchGame(g) {
   if (location.hash === to || (to === '#/' && (r === '' || r === '#' || r === '#/'))) { render(); window.scrollTo(0, 0); } else location.hash = to;
   prepareHay(); fzWarm(); chargerImages(b);
   if (b.g === 'pkm') loadCmExtra(b); // cartes hors base, une fois par visite
+}
+// Carte d'un autre jeu ouverte par un lien (24/12/2026) : ses cartes se chargent, puis la page s'affiche. Le jeu choisi (S.game) ne
+// change pas. emprunt : le jeu à retrouver (g) et la page quittée pour cette carte. Revenu à cette page ou à un onglet du bas, on le retrouve.
+let emprunt = GAME !== S.game ? { g: S.game, page: '' } : null, jeuOuvre = null;
+function ouvreJeu(g) { // vrai : la page attend ses cartes
+  if (!g || g === GAME) return false;
+  const pose = b => {
+    if (!emprunt) emprunt = { g: GAME, page: pageAvant }; else if (emprunt.g === g) emprunt = null;
+    setGame(b); setTimeout(() => { prepareHay(); fzWarm(); chargerImages(b); if (g === 'pkm') loadCmExtra(b); }, 0);
+  };
+  if (GAME_MEM.has(g)) { jeuOuvre = null; pose(GAME_MEM.get(g)); return false; }
+  const attente = (phrase, bouton) => { app.innerHTML = `<div class="top top-start">${backBtn()}</div><div class="loading"><div class="title">${bouton ? logo(30) : '<span class="cl-mix" style="font-size:30px"></span>'}</div><div class="sub">${esc(phrase)}</div>${bouton || ''}</div>${tabs('')}`; };
+  const h = location.hash;
+  if (jeuOuvre && jeuOuvre.g === g && jeuOuvre.h === h && app.querySelector('.loading')) return true;
+  attente(F('Chargement des cartes {0}…', GAMES[g].name)); window.CallItLogoAnime?.scan(app);
+  if (jeuOuvre && jeuOuvre.g === g) { jeuOuvre.h = h; return true; }
+  const moi = jeuOuvre = { g, h };
+  fetchGame(g).then(b => {
+    if (jeuOuvre !== moi) return; jeuOuvre = null;
+    if (location.hash === moi.h) { pose(b); render(); } // sinon l'utilisateur est parti ailleurs entre-temps
+  }).catch(() => { if (jeuOuvre !== moi) return; jeuOuvre = null; if (location.hash === moi.h) attente(F('Impossible de charger les cartes. Vérifie ta connexion.'), `<button class="btn" data-act="reload">${tr('Recharger')}</button>`); });
+  return true;
 }
 // Mes jeux (Réglages) : seuls ces jeux sont proposés (boutons de l'accueil). Le jeu affiché en fait toujours partie.
 // Par défaut, le seul jeu affiché : avec un seul jeu, les boutons de jeu n'apparaissent pas (modèle d'écran du 27/11/2026).
@@ -9051,6 +9080,7 @@ function render(keepFocus) {
   if (!S.face) { app.innerHTML = viewWelcome(); introFit(); app.dataset.r = 'bienvenue'; document.title = 'CallIt!'; return; }
   const r = parts[0] || '';
   app.dataset.r = r; delete app.dataset.apercu;
+  if (r === 'carte' && ouvreJeu(jeuDeCle(parts[1]))) return;
   let html, title = 'CallIt!';
   if (r === 'recherche') { html = viewSearch(q); title = 'Recherche · CallIt!'; }
   else if (r === 'carte') { html = viewCard(parts[1], q); const c = BYKEY.get(parts[1]); if (c) title = cardName(c) + ' · CallIt!'; }
@@ -9341,11 +9371,14 @@ document.addEventListener('click', e => {
 const VT_CLASSES = ['vt-puces', 'vt-glisse', 'vt-fiche', 'vt-net', 'vt-seul'];
 function vtClasse(c, sens) { const H = document.documentElement; H.classList.remove(...VT_CLASSES); H.classList.add(c); H.dataset.vtSens = sens; }
 function pageEnter() { if (window.ogSansFondu) { window.ogSansFondu = false; return; } if (calmMotion()) return; app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); }
-window.addEventListener('hashchange', () => {
-  const r = location.hash.split('?')[0], retour = goingBack; navDepth = r === '#/' || r === '' || r === '#' ? 0 : Math.max(0, navDepth + (goingBack ? -1 : 1)); goingBack = false;
+let pageAvant = ''; // adresse complète de la page qu'on vient de quitter
+window.addEventListener('hashchange', e => {
+  pageAvant = '#' + (String(e.oldURL || '').split('#')[1] || '/');
+  const r = location.hash.split('?')[0], ici = location.hash || '#/', retour = goingBack; navDepth = r === '#/' || r === '' || r === '#' ? 0 : Math.max(0, navDepth + (goingBack ? -1 : 1)); goingBack = false;
   if (r === '#/centrage' && r !== lastRoute) CTR.mode = 'mesurer'; // « Mesurer le centrage » ; #/analyse pose 'analyser' dans render()
   const changed = r !== lastRoute;
-  const go = () => { render(); if (r !== lastRoute) { window.scrollTo(0, 0); lastRoute = r; } };
+  const chezSoi = emprunt && (ici === emprunt.page || ONGLETS_BAS.includes(ici)); // on retrouve son jeu
+  const go = () => { if (!(chezSoi && ouvreJeu(emprunt && emprunt.g))) render(); if (r !== lastRoute) { window.scrollTo(0, 0); lastRoute = r; } };
   const from = vtFrom; vtFrom = null; const yListe = from ? from.y : 0;
   const nomme = (el, n) => { if (el) el.style.viewTransitionName = n; return el; };
   // Carte de la fiche : la carte 3D sur la nébuleuse quand elle est posée (fiche-3d.js), sinon l'image simple
