@@ -74,21 +74,21 @@
       <div class="bl-lab">Transparence</div>${seg('alpha', B.alpha, [['1', 'Aucune'], ['0.9', 'Légère'], ['0.75', 'Forte']])}
       <div class="bl-lab">Pastille</div>${seg('petite', B.petite, [['false', 'Normale'], ['true', 'Petite']])}` : ''}
       <div class="bl-lab">Afficher</div>${SHOW.map(([k, l]) => `<label class="bl-check"><input type="checkbox" data-bshow="${k}"${B.show[k] ? ' checked' : ''}> ${l}</label>`).join('')}
-      ${peutSuivre() ? `<label class="bl-check"><input type="checkbox" data-bia="1"${B.iaLive ? ' checked' : ''}> ${tr('Lire le live : lecture IA si la carte n’est pas reconnue (utilise tes lectures IA)')}</label>` : ''}
+      ${peutSuivre() ? `<label class="bl-check"><input type="checkbox" data-bia="1"${B.iaLive ? ' checked' : ''}> ${tr('Lire le live : utiliser une de mes lectures si la carte n’est pas reconnue')}</label>` : ''}
       <div class="bl-lab">Mon prix max (% de la cote)</div><input id="blpct" inputmode="numeric" value="${B.maxPct}" aria-label="Pourcentage de la cote">
       <button type="button" class="btn small primary" data-b="cfg" style="margin-top:10px">Terminé</button></div>`;
   }
   /* ---------- « Lire le live » (version du 11/12/2026, maquette validée par Jérémie) ----------
      L'utilisateur dit quand le vendeur montre une nouvelle carte (« Nouvelle carte ») : la bulle cherche (cercle et barre
      qui avancent), affiche la carte trouvée et ne bouge plus jusqu'à la carte suivante. Pas trouvée en 12 s : « Réessayer »
-     ou « Lecture IA » (une de ses lectures du mois). Bandeau : cote CallIt! et sa courbe 30 j, mon max, prix du milieu des
+     ou « Lire la carte » (une de ses lectures du mois). Bandeau : cote CallIt! et sa courbe 30 j, mon max, prix du milieu des
      annonces eBay « Achat immédiat » par état (≥ 3 annonces, sinon notre estimation, en gris) dans la langue choisie,
      gradées par société et note, liens eBay puis Cardmarket, et « Je l'ai eu ! » qui ajoute la carte à la collection. */
   const CHERCHE_MS = 12000;
   const FLAG = { fr: '🇫🇷', en: '🇬🇧', ja: '🇯🇵', de: '🇩🇪', it: '🇮🇹', es: '🇪🇸', pt: '🇵🇹', ko: '🇰🇷', 'zh-tw': '🇹🇼', 'zh-cn': '🇨🇳', th: '🇹🇭', id: '🇮🇩' };
   const COND_TXT = { EX: '#16161a', GD: '#16161a', LP: '#16161a' };
   const SOCS = ['PSA', 'CGC', 'BGS', 'PCA'], NOTES = [10, 9, 8, 7];
-  const caseIA = () => `<label class="bl-check small bl-lv-ia"><input type="checkbox" data-bia="1"${B.iaLive ? ' checked' : ''}> ${tr('Lecture IA si la carte n’est pas reconnue')}</label>`;
+  const caseIA = () => `<label class="bl-check small bl-lv-ia"><input type="checkbox" data-bia="1"${B.iaLive ? ' checked' : ''}> ${tr('Carte pas reconnue : utiliser une lecture')}</label>`;
   const nomL = l => tr((LANG[l] || { name: l }).name);
   const langDe = c => (lv.lang && c.langs.includes(lv.lang) ? lv.lang : (B.lang && c.langs.includes(B.lang) ? B.lang : prefLang(c)));
   const ebayL = l => (l === 'zh-tw' || l === 'zh-cn' ? 'zh' : l);
@@ -202,7 +202,7 @@
   const radar = (on) => `<span class="bl-radar${on ? '' : ' rate'}" aria-hidden="true"></span>`;
   const stopBtn = `<button type="button" class="iconbtn sm bl-stop" data-b="lvstop" aria-label="${tr('Arrêter la lecture du live')}">⏸</button>`;
   function statutCherche() {
-    if (lv.statut === 'ia') return tr('Lecture IA de la carte…');
+    if (lv.statut === 'ia') return tr('Lecture de la carte…');
     if (lv.statut === 'hesite' && lv.cand) { const c = BYKEY.get(lv.cand); if (c) return F('Je crois voir {0}… je vérifie.', esc(cardName(c))); }
     return tr('Montre-la en entier et bien droite.');
   }
@@ -211,8 +211,8 @@
     if (lv.mode === 'cherche') return `<div class="bl-lv bl-lv-cherche"><div class="bl-lv-etat">${radar(true)}<div class="bl-lv-t"><b>${tr('Je cherche la carte…')}</b><span class="small" id="blst">${statutCherche()}</span></div><button type="button" class="btn small soft" data-b="annule">${tr('Annuler')}</button></div><div class="bl-barre"><span style="animation-duration:${Math.max(0.5, (CHERCHE_MS - (Date.now() - lv.t0)) / 1000)}s"></span></div>${caseIA()}</div>`;
     if (lv.mode === 'rate' || !lv.key) {
       const ia = window.CallItIA && API().iaPret && API().iaPret() && lv.cv;
-      return `<div class="bl-lv"><div class="bl-lv-etat">${radar(false)}<div class="bl-lv-t"><b>${lv.mode === 'rate' ? tr('Carte pas trouvée') : tr('Prêt')}</b><span class="small">${lv.mode === 'rate' ? (lv.iaRate ? tr('La lecture IA ne l’a pas reconnue non plus.') : tr('Elle était trop coupée ou en mouvement.')) : tr('Touche « Nouvelle carte » quand le vendeur montre une carte.')}</span></div>${stopBtn}</div>
-        <div class="bl-b2">${lv.mode === 'rate' ? `<button type="button" class="btn small primary" data-b="nouvelle">${tr('Réessayer')}</button>${ia && !lv.iaRate ? `<button type="button" class="btn small soft" data-b="ia">${tr('Lecture IA')}</button>` : ''}` : `<button type="button" class="btn small primary" data-b="nouvelle">${tr('Nouvelle carte')}</button>`}</div></div>`;
+      return `<div class="bl-lv"><div class="bl-lv-etat">${radar(false)}<div class="bl-lv-t"><b>${lv.mode === 'rate' ? tr('Carte pas trouvée') : tr('Prêt')}</b><span class="small">${lv.mode === 'rate' ? (lv.iaRate ? tr('La lecture ne l’a pas reconnue non plus.') : tr('Elle était trop coupée ou en mouvement.')) : tr('Touche « Nouvelle carte » quand le vendeur montre une carte.')}</span></div>${stopBtn}</div>
+        <div class="bl-b2">${lv.mode === 'rate' ? `<button type="button" class="btn small primary" data-b="nouvelle">${tr('Réessayer')}</button>${ia && !lv.iaRate ? `<button type="button" class="btn small soft" data-b="ia">${tr('Lire la carte')}</button>` : ''}` : `<button type="button" class="btn small primary" data-b="nouvelle">${tr('Nouvelle carte')}</button>`}</div></div>`;
     }
     const c = BYKEY.get(lv.key), l = langDe(c), d0 = annoncesEbay(c, l), d = d0 === 'attente' ? null : d0;
     const cote = API().estimer(c, { cond: 'NM', lang: l }), s = courbe(c), mx = maxDe(c, l, d);
@@ -328,7 +328,7 @@
     clearTimeout(lv.tm); lv.tm = setTimeout(() => { if (lv.etat === 'marche' && lv.mode === 'cherche') { lv.mode = 'rate'; draw(); } }, CHERCHE_MS + 500);
   }
   function trouvee() { lv.mode = 'carte'; lv.vieux = false; lv.panneau = null; hautVue = 0; }
-  // « Lecture IA » après un échec : sur la dernière image, avec une lecture du mois (geste de l'utilisateur)
+  // « Lire la carte » après un échec : sur la dernière image, avec une lecture du mois (geste de l'utilisateur)
   async function lectureIA() {
     if (!lv.cv || !window.CallItIA) return;
     lv.mode = 'cherche'; lv.t0 = Date.now(); lv.statut = 'ia'; draw(); clearTimeout(lv.tm);
@@ -380,7 +380,7 @@
       if (m < 12) { toast(F('Cette appli cache son écran : impossible de lire la carte.')); liveOn(false); return; }
       if (zone) { g.fillStyle = '#808080'; g.fillRect(zone[0] * cv.width - 4, zone[1] * cv.height - 4, (zone[2] - zone[0]) * cv.width + 8, (zone[3] - zone[1]) * cv.height + 8); }
       for (const [k, v] of lv.votes) { const n = v / 2; if (n < 0.4) lv.votes.delete(k); else lv.votes.set(k, n); }
-      lv.cv = cv; // gardée pour « Lecture IA » si la carte n'est pas trouvée
+      lv.cv = cv; // gardée pour « Lire la carte » si la carte n'est pas trouvée
       const r = await API().lireCarte(cv);
       if (lv.mode !== 'cherche') return; // l'utilisateur a annulé pendant la lecture
       lv.n++;

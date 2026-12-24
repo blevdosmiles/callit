@@ -13,13 +13,17 @@ function pickUiLang() {
 const UI = pickUiLang();
 const LOCALE = LOCALES[UI];
 document.documentElement.lang = UI;
-let I18N = null, I18N_SUB = [];
+let I18N = null, I18N_SUB = [], I18N_SUB_PT = [];
 const i18nCache = new Map();
 // Montants avec leur monnaie : € $ £ ¥, et depuis le 24/12/2026 les francs suisses, couronnes, zlotys, forints et lei (« 9 envies · environ 1 270 CHF »
 // restait en français dans les autres langues)
 const NUM_RE = /[-+−]?(?:(?:[€$£¥]|CHF|N?[Kk]r|zł|Kč|Ft|lei)\s?)?\d(?:[\d   .,']*\d)?(?:\s?(?:[€$£¥%]|(?:CHF|N?[Kk]r|zł|Kč|Ft|lei)(?![A-Za-zÀ-ÿ])))?/g;
 const i18nKey = t => t.replace(NUM_RE, '{#}');
 const WORD_CH = /[0-9A-Za-zÀ-ÿ]/;
+const I18N_PT = /(^·\s+|\s+·\s+|\s+·$)/; // « · » avec une espace : jamais le point collé dans un mot
+// Noms de cartes qui sont aussi des mots de l'appli : jamais traduits à l'affichage, sinon la carte changeait de nom (« Blanche »
+// devenait « White », « Rose » « Pink », Violet de One Piece « Purple »). L'écran qui s'en sert comme étiquette passe par F() (24/12/2026)
+const I18N_NOMS = new Set(['Blanche', 'Rose', 'Violet', 'Gris', 'Belle', 'Matière', 'Terracotta']);
 // Zéro : au singulier en français (« 0 carte »), au pluriel dans les quatre autres langues (« 0 cards », « 0 Karten »)
 const cleZero = (k, n) => { if (String(n) !== '0') return k; const p = k.replace(/^(\{[0#]\} [a-zà-ÿ]+)(?=[ ,.:]|$)/, '$1s'); return I18N[p] != null ? p : k; };
 
@@ -29,21 +33,29 @@ const i18nReady = UI === 'fr' ? Promise.resolve() : (i18nPre || fetch('i18n/' + 
   I18N = d || {};
   // Remplacement de morceaux de phrase (pour les textes qui contiennent un nom de carte ou de set)
   I18N_SUB = Object.keys(d).filter(k => k.length >= 8 && / /.test(k) && !k.includes('{#}')).sort((a, b) => b.length - a.length);
+  I18N_SUB_PT = I18N_SUB.filter(k => k.includes(' · '));
   i18nCache.clear();
 }).catch(() => { I18N = {}; });
 
 function tr(text) {
   if (!I18N || !text) return text;
   const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(text); const core = m[2];
-  if (!core || !/[A-Za-zÀ-ÿ]/.test(core)) return text;
+  if (!core || !/[A-Za-zÀ-ÿ]/.test(core) || I18N_NOMS.has(core)) return text;
   if (i18nCache.has(core)) return m[1] + i18nCache.get(core) + m[3];
   // Déjà traduit (24/12/2026) : en italien « 43 cartes » donne « 43 carte », qui est aussi du français au singulier et repassait
-  // en « 43 carta ». Un nombre au-dessus de 1 devant « carte » ne peut pas être du français : on n'y touche plus.
-  if (UI === 'it') { const m2 = /^([\d.\s   ]+) carte(?![a-zà-ÿ])/.exec(core); if (m2 && +m2[1].replace(/\D/g, '') > 1) return text; }
+  // en « 43 carta ». Un nombre au-dessus de 1 devant « carte » ne peut pas être du français : on n'y touche plus, seule la suite
+  // de la phrase se traduit (« 3556 carte. CallIt! n'est affilié… »).
+  if (UI === 'it') { const m2 = /^([\d.\s   ]+) carte(?![a-zà-ÿ])/.exec(core); if (m2 && +m2[1].replace(/\D/g, '') > 1) return m[1] + m2[0] + tr(core.slice(m2[0].length)) + m[3]; }
   let out = I18N[core];
   if (out == null) {
     const nums = core.match(NUM_RE);
     if (nums) { const v = I18N[cleZero(i18nKey(core), nums[0])]; if (v != null) { let k = 0; out = v.replace(/\{#\}/g, () => nums[k++] || ''); } }
+  }
+  // Morceaux collés par « · » (« Coffrets · 2026 », « 053 · Commune », « sans cote · Jungle ») : chacun se traduit seul. Avant le
+  // 24/12/2026, un mot seul (« Coffrets », « Commune ») y restait en français : seuls les groupes de mots étaient remplacés
+  if (out == null && I18N_PT.test(core) && !I18N_SUB_PT.some(k => core.includes(k))) {
+    const v = core.split(I18N_PT).map((x, i) => (i % 2 ? x : tr(x))).join('');
+    if (v !== core) out = v;
   }
   if (out == null) {
     let s = core, hit = false;

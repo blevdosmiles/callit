@@ -68,7 +68,7 @@
   function retirerEnvie(key) { const it = wished(key); if (!it) return false; wish.items = wish.items.filter(x => x !== it); markDeleted(it.id, 'wish'); return true; }
   // un exemplaire de cette carte, dans ma collection, qui n'est pas déjà dans ce classeur
   const exemplaireLibre = (key, dans) => collection.find(it => it.key === key && !dans.includes(String(it.id)));
-  const nbLabel = n => n === 1 ? T('1 carte') : T('{0} cartes', n);
+  const nbLabel = n => T(n > 1 ? '{0} cartes' : '{0} carte', n); // « 0 carte », « 1 carte »
   const fmtLabel = f => f.replace('x', '×');
 
   // la ligne « Couverture » du formulaire : pixel art et/ou photo telle quelle (le dessin se pose sur la photo)

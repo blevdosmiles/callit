@@ -94,6 +94,9 @@
    "set": "30th",
    "n": {
     "fr": "30ᵉ Anniversaire : trois nouveaux coffrets",
+    "it": "30° Anniversario: tre nuove collezioni",
+    "es": "Celebración 30.º Aniversario: tres nuevas colecciones",
+    "de": "30 Jahre: drei neue Kollektionen",
     "en": "30th Celebration: three new collections"
    },
    "p": [
@@ -125,6 +128,8 @@
    "n": {
     "fr": "Méga-Évolution – Règne Delta",
     "it": "Megaevoluzione - Dominio Delta",
+    "es": "Megaevolución – Dominio Delta",
+    "de": "Mega-Entwicklung – Delta-Herrschaft",
     "en": "Mega Evolution—Delta Reign"
    },
    "p": [
@@ -159,6 +164,9 @@
    "set": "30th",
    "n": {
     "fr": "30ᵉ Anniversaire",
+    "it": "30° Anniversario",
+    "es": "Celebración 30.º Aniversario",
+    "de": "30 Jahre",
     "en": "30th Celebration"
    },
    "info": "Première sortie le même jour dans le monde entier, Japon compris.",
