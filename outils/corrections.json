@@ -36,7 +36,15 @@
   {"carte": "en:mfb:31", "faux": {"dex": 129}, "vrai": {"dex": 131},
    "preuve": "My First Battle 31 = Lapras (Lokhlass, n° 131) : nom de la carte dans la base et CardCorpus english/my-first-battle (Lapras, espèce 131). La base donnait 129 (Magicarpe)"},
   {"carte": "en:mfb:22", "faux": {"dex": 130}, "vrai": {"dex": 101},
-   "preuve": "My First Battle 22 = Electrode (Électrode, n° 101) : nom de la carte dans la base et CardCorpus english/my-first-battle (Electrode, espèce 101). La base donnait 130 (Léviator)"}
+   "preuve": "My First Battle 22 = Electrode (Électrode, n° 101) : nom de la carte dans la base et CardCorpus english/my-first-battle (Electrode, espèce 101). La base donnait 130 (Léviator)"},
+  {"carte": "en:xy12:109", "faux": {"nom": {"en": "ナッシー[Exeggutor]", "fr": "ナッシー[Noadkoko]"}}, "vrai": {"nom": {"en": "Exeggutor", "fr": "Noadkoko"}},
+   "preuve": "Évolutions 109 : le nom japonais imprimé sur la carte était mélangé au nom ; la base dit « Exeggutor » ou « Kokowei » dans les autres langues"},
+  {"carte": "en:pl2:5", "faux": {"nom": {"fr": "Flygon Niv. 65"}}, "vrai": {"nom": {"fr": "Libégon"}},
+   "preuve": "Flygon (n° 330) s'appelle Libégon sur les autres cartes françaises de la base ; le nom anglais et le niveau étaient restés"},
+  {"carte": "en:pl2:61", "faux": {"nom": {"fr": "Forretress G Niv. 35"}}, "vrai": {"nom": {"fr": "Foretress G"}},
+   "preuve": "Forretress (n° 205) s'appelle Foretress sur les autres cartes françaises de la base"},
+  {"carte": "en:pop5:15", "faux": {"nom": {"fr": "Zangoose δ"}}, "vrai": {"nom": {"fr": "Mangriff δ"}},
+   "preuve": "Zangoose (n° 335) s'appelle Mangriff sur les autres cartes françaises de la base"}
  ],
  "non_tranches": [
   "Natsumi Yashida (mfb 4 Gloom) : sans doute Natsumi Yoshida, mais aucune source publique lue ne le confirme",

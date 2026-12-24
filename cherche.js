@@ -125,7 +125,7 @@
   function offers(c, w) {
     const cm = c.cm ? ` <a class="btn" href="${esc(cmProductUrl(c, w.l, w.e))}" target="_blank" rel="noopener">${esc(F('Offres Cardmarket'))} ↗</a>` : '';
     const ql = w.l.length === 1 ? w.l[0] : undefined;
-    const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(PKM ? cardName(c, ql) + ' ' + numLabel(c) : (c.n.en || cardName(c)) + ' ' + c.num)}`);
+    const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(PKM ? nomVente(c, ql) + ' ' + numLabel(c) : (c.n.en || cardName(c)) + ' ' + c.num)}`);
     // eBay toujours avant Cardmarket (règle de Jérémie du 30/11/2026)
     return `<a class="btn primary" href="${esc(eb.url)}" target="_blank" rel="noopener sponsored">${esc(F('Offres eBay'))} ↗</a>` + cm ;
   }
