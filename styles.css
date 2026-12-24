@@ -117,6 +117,7 @@ body[data-face="galerie"] .cimg { padding: 4px; }
 .img-attend { visibility: hidden; } /* image redemandée après une coupure : jamais le pictogramme d'image cassée */
 .cimg .ph { position: absolute; inset: 4px; border-radius: 8px; background: repeating-linear-gradient(135deg, var(--ph1) 0 8px, var(--ph2) 8px 16px); display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px; font-size: var(--t-s); font-weight: 600; color: var(--muted2); }
 .cimg img ~ .ph { display: none; }
+.cimg > img.og-dos { position: absolute; inset: 0; box-sizing: border-box; padding: inherit; background: inherit; pointer-events: none; } /* l'ancienne carte, devant la nouvelle le temps de se retourner (onglets.js) */
 .cimg.noimg .ph { display: flex; }
 .badge { position: absolute; top: 6px; right: 6px; font-size: var(--t-s); font-weight: 700; background: var(--surface); padding: 1px 8px; border-radius: var(--r-pill); box-shadow: 0 0 0 1px rgba(0,0,0,.06); }
 /* Image d'une autre langue (ou d'un autre set) : un petit badge de langue, qui ne cache pas la carte */
@@ -696,23 +697,13 @@ a.seal-coll { text-decoration: none; }
 @keyframes vg-recule-g { to { transform: translateX(-28%); } }
 @keyframes vg-part-d { to { transform: translateX(100%); } }
 @keyframes vg-revient-g { from { transform: translateX(-28%); } }
-@keyframes vg-sort-g { to { transform: translateX(-100%); } }
 @keyframes vg-carte-part { to { transform: translateX(100vw); } }
 @keyframes ci-reveal { from { opacity: 0; transform: translateY(10px) scale(.98); } }
 @media (prefers-reduced-motion: no-preference) {
   #app.enter > :not(.tabs) { animation: ci-glisse .26s cubic-bezier(.2, .8, .25, 1); }
   /* Changement d'écran (13/12/2026) : le nouvel écran glisse par-dessus l'ancien, rien en transparence (app.js, sensPage) */
-  .vt-glisse .tabs, .vt-puces .tabs { view-transition-name: barre-bas; }
-  .vt-glisse .fb-fab, .vt-puces .fb-fab { view-transition-name: bulle; } /* « Signaler » traversait l'écran et revenait à chaque page (24/12/2026) */
-  /* Onglets d'un écran (onglets.js) : le contenu glisse d'un bloc ; l'en-tête, la rangée touchée et celles au-dessus restent en place */
-  .vt-puces::view-transition-group(barre-bas), .vt-puces::view-transition-group(bulle), .vt-puces::view-transition-group(og-entete), .vt-puces::view-transition-group(og-jeux), .vt-puces::view-transition-group(og-seg), .vt-puces::view-transition-group(og-puces) { animation: none; z-index: 3; }
-  .vt-puces::view-transition-old(barre-bas), .vt-puces::view-transition-old(bulle), .vt-puces::view-transition-old(og-entete), .vt-puces::view-transition-old(og-jeux), .vt-puces::view-transition-old(og-seg), .vt-puces::view-transition-old(og-puces) { animation: none; opacity: 0; }
-  .vt-puces::view-transition-new(barre-bas), .vt-puces::view-transition-new(bulle), .vt-puces::view-transition-new(og-entete), .vt-puces::view-transition-new(og-jeux), .vt-puces::view-transition-new(og-seg), .vt-puces::view-transition-new(og-puces) { animation: none; }
-  .vt-puces::view-transition-old(root), .vt-puces::view-transition-new(root) { animation-duration: .3s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); animation-fill-mode: both; mix-blend-mode: normal; }
-  .vt-puces[data-vt-sens="d"]::view-transition-old(root) { animation-name: vg-sort-g; }
-  .vt-puces[data-vt-sens="d"]::view-transition-new(root) { animation-name: vg-arrive-d; }
-  .vt-puces[data-vt-sens="g"]::view-transition-old(root) { animation-name: vg-part-d; }
-  .vt-puces[data-vt-sens="g"]::view-transition-new(root) { animation-name: vg-sort-g; animation-direction: reverse; }
+  .vt-glisse .tabs { view-transition-name: barre-bas; }
+  .vt-glisse .fb-fab { view-transition-name: bulle; } /* « Signaler » traversait l'écran et revenait à chaque page (24/12/2026) */
   .vt-glisse::view-transition-group(barre-bas), .vt-glisse::view-transition-group(bulle) { animation: none; z-index: 3; }
   .vt-glisse::view-transition-old(barre-bas), .vt-glisse::view-transition-old(bulle) { animation: none; opacity: 0; }
   .vt-glisse::view-transition-new(barre-bas), .vt-glisse::view-transition-new(bulle) { animation: none; }
@@ -1736,7 +1727,7 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 /* Appareil photo dans la barre de recherche (remplace le bouton Scanner du haut, 11/12/2026) */
 .srch-form { position: relative; }
 .srch-form .search { padding-right: 52px; }
-.srch-cam { position: absolute; right: 22px; bottom: 6px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: var(--r-pill); color: var(--ink); cursor: pointer; }
+.srch-cam { position: absolute; right: 20px; bottom: calc((var(--h-m) - 40px) / 2); width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: var(--r-pill); color: var(--ink); cursor: pointer; }
 .srch-cam:hover { background: var(--soft); }
 /* Exemples en images */
 .ex-row { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 2px 16px 4px; margin: 0 -16px; }
@@ -1779,7 +1770,6 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .gc-row .gamechips.chips { display: flex; flex-wrap: nowrap; overflow-x: auto; margin-top: 0; gap: 6px; scrollbar-width: none; margin-right: -16px; padding-right: 16px; }
 .gc-row .gamechips.chips::-webkit-scrollbar { display: none; }
 .gc-row .gamechips .chip, .gc-row .gamechips .chip:nth-child(4):nth-last-child(2) { grid-column: auto; flex: none; height: 36px; border-radius: var(--r-pill); padding: 0 14px; }
-.gc-row .gamechips .chip.on { order: -1; }
 
 /* Première ouverture (12/12/2026) : Bienvenue, Tes jeux, Tes préférés. Toujours sombre, sur la nébuleuse de l'Analyse,
    un seul bouton vert par écran ; sur ordinateur, le même écran dans une fenêtre au centre. */

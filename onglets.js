@@ -1,6 +1,6 @@
 /* CallIt! · Onglets qui glissent (13/12/2026, revue des écrans : « des changements qui font un peu vieux »).
    Pour toutes les rangées d'onglets à choix unique (.face, .ce-seg, .chips) : la pastille glisse de l'ancien onglet
-   vers le nouveau, et le contenu en dessous arrive en glissant un peu dans le sens du geste (200 ms).
+   vers le nouveau, et le contenu change sur place : les cartes visibles se retournent, rien ne part sur le côté (24/12/2026).
    Rien ne change dans les écrans : on regarde le clic, on attend le nouvel affichage, puis on anime.
    Réglage « moins d'animations » de l'appareil : rien ne bouge. */
 (() => {
@@ -13,76 +13,101 @@
   // On attendait qu'ils s'allument, et l'écran restait figé 0,6 s (24/12/2026)
   const chemin = a => (a.getAttribute('href') || '').split('?')[0];
   const memeSorte = (a, b, row) => a.tagName === b.tagName && a.dataset.act === b.dataset.act && (!row.matches('.chips') || chemin(a) === chemin(b));
-  function glisse(row, de, vers, ancienL) {
+  const DOUX = 'cubic-bezier(.2,.8,.2,1)';
+  let enCours = null;
+  function glisse(row, de, vers, ancienL, i, k, depuis) {
     const r = row.getBoundingClientRect(), b = vers.getBoundingClientRect(), cs = getComputedStyle(vers);
     if (!cs.backgroundColor || cs.backgroundColor === 'rgba(0, 0, 0, 0)') return;
     const g = document.createElement('span'); g.className = 'og-ghost';
     if (getComputedStyle(row).position === 'static') row.style.position = 'relative';
     Object.assign(g.style, { left: (b.left - r.left + row.scrollLeft) + 'px', top: (b.top - r.top) + 'px', width: b.width + 'px', height: b.height + 'px', borderRadius: cs.borderRadius, background: cs.backgroundColor });
     row.insertBefore(g, row.firstChild); row.classList.add('og-row');
-    const dx = de.left - b.left - (row.scrollLeft - ancienL), dy = de.top - b.top;
+    const dx = de.left - b.left - (row.scrollLeft - ancienL), dy = de.top - (de.haut || r.top) - (b.top - r.top); // haut : la rangée a pu changer de place, c'est elle qui la rejoint (place)
     vers.classList.add('og-cache');
+    const l0 = items(row);
+    const ct = vers.animate([{ color: getComputedStyle(l0.find(x => x !== vers) || vers).color }, { color: cs.color }], { duration: 220, easing: DOUX }); // le texte reste lisible en attendant la pastille
     const a = g.animate([{ transform: `translate(${dx}px, ${dy}px) scaleX(${de.width / b.width})`, transformOrigin: 'left' }, { transform: 'none', transformOrigin: 'left' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    const fin = () => { g.remove(); vers.classList.remove('og-cache'); row.classList.remove('og-row'); };
+    if (depuis) a.currentTime = ct.currentTime = depuis;
+    const moi = enCours = { row, de, ancienL, i, k, a };
+    const fin = () => { if (enCours === moi) enCours = null; g.remove(); vers.classList.remove('og-cache'); row.classList.remove('og-row'); };
     a.onfinish = fin; a.oncancel = fin;
   }
-  function contenu(row, sens) {
-    if (row.closest('[data-og-seul]')) return; // l'écran anime lui-même son contenu (Indices : podium qui se retourne)
-    const app = document.getElementById('app'); if (!app) return;
-    let bloc = row; while (bloc.parentElement && bloc.parentElement !== app) bloc = bloc.parentElement;
-    if (bloc.parentElement !== app) return;
-    let n = bloc.nextElementSibling;
-    // le contenu : ce qui suit la rangée dans son bloc, puis les blocs suivants de l'écran (sans la barre du bas)
-    const cibles = [];
-    if (bloc !== row) { let s = row.nextElementSibling; while (s) { cibles.push(s); s = s.nextElementSibling; } }
-    while (n) { if (!n.matches('.tabs, script, dialog')) cibles.push(n); n = n.nextElementSibling; }
-    // Sans transparence (audit des animations, 13/12/2026) : seules les positions bougent, les cartes ne sont jamais vues en fondu
-    cibles.slice(0, 6).forEach(el => el.animate([{ transform: `translateX(${sens * 28}px)` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' }));
+  // Le contenu change sur place (24/12/2026, Jérémie n'aime pas le glissement) : rien ne part sur le côté. Les cartes visibles se
+  // retournent à leur place, de l'ancienne vers la nouvelle, et les nouvelles lignes remontent de 14 px l'une après l'autre (même règle sur la fiche). Une image pas encore arrivée garde
+  // l'ancienne carte devant elle (0,9 s au plus) : on ne voit jamais de case vide.
+  const MAX = 24;
+  const vues = () => { // les cartes à l'écran, dans l'ordre de lecture (pas celles d'une fenêtre ouverte)
+    const l = [], bas = document.querySelector('#app .tabs'), h = bas && bas.offsetParent && bas.getBoundingClientRect().top > innerHeight / 2 ? bas.getBoundingClientRect().top : innerHeight;
+    for (const c of document.querySelectorAll('#app .cimg')) { const r = c.getBoundingClientRect(); if (r.width > 20 && r.bottom > 0 && r.top < h && r.right > 0 && r.left < innerWidth) { l.push(c); if (l.length >= MAX) break; } }
+    return l;
+  };
+  // Une vignette de liste ne devient pas une grande carte : on associe les cartes d'un même genre d'emplacement
+  const genre = c => c.parentElement ? c.parentElement.className : '';
+  const repere = () => document.querySelector('#app .srch-form');
+  // Les lignes arrivent : dy = la hauteur d'où vient le bloc quand quelque chose est apparu ou parti au-dessus
+  const monte = (l, dy = 0) => l.forEach((el, n) => el.animate([{ transform: `translateY(${dy + 14}px)`, easing: DOUX }, { transform: 'translateY(-1.5px)', offset: .7 }, { transform: 'none' }], { duration: 340, delay: 24 * Math.min(n, 9), fill: 'backwards' }));
+  const suit = (l, dy) => { if (Math.abs(dy) > 1) l.forEach(el => el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 260, easing: DOUX })); };
+  const suivants = el => { const l = []; while ((el = el.nextElementSibling)) if (!el.matches('.tabs, script, dialog')) l.push(el); return l; };
+  const ecart = (avant, apres) => (Math.abs(avant - apres) < 200 ? avant - apres : 0);
+  // Un onglet : la rangée rejoint sa place, et ce qui la suit (dans son bloc, puis dans l'écran) remonte ligne par ligne
+  function place(row, haut) {
+    if (row.closest('[data-og-seul]')) return;
+    const app = document.getElementById('app'); let bloc = row; while (bloc.parentElement && bloc.parentElement !== app) bloc = bloc.parentElement;
+    if (!app || bloc.parentElement !== app) return;
+    const dy = ecart(haut, row.getBoundingClientRect().top);
+    suit([bloc], dy); if (bloc !== row) monte(suivants(row).slice(0, 10));
+    monte(suivants(bloc).slice(0, 10), dy);
   }
-  // Avec les transitions de vue du navigateur : l'ancien contenu part sur le côté pendant que le nouveau arrive, d'un seul
-  // mouvement, comme quand on fait glisser des pages ; en-tête, rangée d'onglets et barre du bas ne bougent pas.
-  function carrousel(e, it, row, i, iOld, de, k, ancienL) {
-    const nomme = (el, n) => { if (el) el.style.viewTransitionName = n; };
-    // Ce qui est au-dessus de la rangée touchée reste en place aussi : les jeux et les onglets de Ma collection partaient sur le côté
-    // et revenaient, identiques, entre le titre et la rangée qui ne bougeaient pas (24/12/2026)
-    let poses = [];
-    const ote = () => { poses.forEach(el => nomme(el, '')); poses = []; };
-    const pose = r => {
-      ote(); poses = ['#app > .top', '#app .ce-games', '#app .ce-seg'].map(s => document.querySelector(s));
-      ['og-entete', 'og-jeux', 'og-seg'].forEach((n, j) => { const el = poses[j]; if (el && el !== r && (!j || el.compareDocumentPosition(r) & 4)) nomme(el, n); }); // & 4 : la rangée est plus bas
-      nomme(r, 'og-puces'); poses.push(r);
-    };
-    e.preventDefault(); e.stopImmediatePropagation();
-    pose(row);
-    vtClasse('vt-puces', i > iOld ? 'd' : 'g');
-    const vt = document.startViewTransition(() => new Promise(res => {
-      ote();
-      window.ogSansFondu = true; // l'onglet change parfois d'adresse (Vendre, 24/12/2026) : pas une deuxième animation par-dessus
-      it.dataset.ogRelance = '1'; it.click(); delete it.dataset.ogRelance;
-      const t0 = performance.now();
-      const tente = () => {
-        const rows = row.isConnected ? [row] : [...document.querySelectorAll(ROW)].filter(r => cle(r) === k);
-        for (const r of rows) { const l2 = items(r), v = l2[i]; if (v && actif(v) && l2.filter(actif).length === 1) { pose(r); glisse(r, de, v, ancienL); return res(); } }
-        if (performance.now() - t0 < 600) setTimeout(tente, 16); else res();
-      };
-      tente();
-    }));
-    vtSuivre(vt, () => { ote(); window.ogSansFondu = false; }, VT_CLASSES); // app.js : ne range pas la transition suivante
+  function photo() {
+    const m = new Map();
+    for (const c of vues()) { const im = c.querySelector('img'), g = genre(c); if (!m.has(g)) m.set(g, []); m.get(g).push(im && im.complete && im.naturalWidth ? im.currentSrc || im.src : ''); }
+    const f = repere(); return { m, y: f ? f.getBoundingClientRect().top : null };
   }
+  const charge = im => im.complete && im.naturalWidth ? Promise.resolve() : new Promise(ok => { im.addEventListener('load', ok, { once: true }); setTimeout(ok, 900); });
+  // Un écran redessiné en fond (courbes, cartes hors base arrivées) attend que les cartes aient fini de se retourner
+  let vols = 0, file = [];
+  const apres = fn => { if (vols) file.push(fn); else fn(); };
+  const pose = () => { if (!vols || --vols) return; const l = file; file = []; l.forEach(f => f()); };
+  // jeu : l'écran est le même avec un autre jeu ; le champ et les titres ne bougent pas, seuls les textes qui changent remontent
+  function retourne(avant, jeu) {
+    if (!avant || calme()) return;
+    // La ligne « Cartes / Scellés » n'existe que pour Pokémon : ce qui suit rejoint sa place d'un mouvement, au lieu de sauter
+    const f = jeu && repere();
+    if (f && avant.y != null) suit([f, ...suivants(f)], ecart(avant.y, f.getBoundingClientRect().top));
+    if (jeu) monte([...document.querySelectorAll('#app .ex-n, #app .seal-coll .mid')].filter(el => el.getBoundingClientRect().top < innerHeight).slice(0, 20));
+    const rang = new Map(); let k = 0; setTimeout(() => { if (vols) { vols = 1; pose(); } }, 2200); // jamais bloqué par une image ou un écran parti
+    for (const c of vues()) {
+      const g = genre(c), i = rang.get(g) || 0; rang.set(g, i + 1);
+      const im = c.querySelector('img'), old = (avant.m.get(g) || [])[i];
+      if (!im || !old || old === im.src) continue;
+      const dos = new Image(); dos.decoding = 'sync'; dos.alt = ''; dos.className = 'og-dos'; dos.src = old; c.appendChild(dos);
+      const delai = 22 * k++; vols++;
+      charge(im).then(() => {
+        if (!c.isConnected) return pose();
+        const o = { duration: 420, delay: delai, easing: 'linear' };
+        dos.animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0, offset: .5 }, { opacity: 0 }], { ...o, fill: 'forwards' });
+        const a = c.animate([{ transform: 'perspective(700px) rotateY(0)', easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: 'perspective(700px) rotateY(90deg)', offset: .5 }, { transform: 'perspective(700px) rotateY(-90deg)', offset: .5, easing: 'cubic-bezier(.1,.4,.3,1)' }, { transform: 'perspective(700px) rotateY(0)' }], o);
+        a.onfinish = a.oncancel = () => { dos.remove(); pose(); };
+      });
+    }
+  }
+  // L'écran est redessiné pendant que la pastille glisse (jeu déjà en mémoire) : elle continue sur la nouvelle rangée
+  function reprise() {
+    const p = enCours; if (!p || p.row.isConnected) return;
+    const r = [...document.querySelectorAll(ROW)].find(x => cle(x) === p.k), v = r && items(r)[p.i];
+    if (v && actif(v)) glisse(r, p.de, v, p.ancienL, p.i, p.k, p.a.currentTime);
+  }
+  window.CallItOnglets = { photo, retourne, reprise, apres };
   document.addEventListener('click', e => {
     if (calme()) return;
     const it = e.target.closest && e.target.closest('a, button'); if (!it || it.dataset.ogRelance) return;
     const row = it.parentElement; if (!row || !row.matches(ROW)) return;
     const l = items(row), i = l.indexOf(it), olds = l.filter(actif);
     if (i < 0 || olds.length !== 1 || olds[0] === it || !memeSorte(it, olds[0], row)) return;
-    const de = olds[0].getBoundingClientRect(), iOld = l.indexOf(olds[0]), k = cle(row), ancienL = row.scrollLeft;
-    // Le glissé de tout le contenu est réservé aux onglets d'écran, en haut de page (Ma collection, Recherche…) ; un choix plus bas
-    // (période d'une courbe, filtre dans une fiche) ne fait glisser que ce qui le suit
-    // et une fenêtre posée par-dessus l'écran (atelier de dessin d'un classeur, 23/12/2026) n'est pas une page : y changer d'outil
-    // faisait défiler toute la page comme un rechargement
-    const ecran = document.getElementById('app'), enHaut = !!ecran && ecran.contains(row) && row.getBoundingClientRect().top + window.scrollY < 320;
-    if (enHaut && document.startViewTransition && !row.closest('[data-og-seul]') && !document.documentElement.classList.contains('vt-glisse')) return carrousel(e, it, row, i, iOld, de, k, ancienL);
-    if (it.tagName === 'A') { window.ogSansFondu = true; setTimeout(() => { window.ogSansFondu = false; }, 600); } // onglet = lien : pas de fondu de toute la page, seul le contenu glisse
+    const d0 = olds[0].getBoundingClientRect(), de = { left: d0.left, top: d0.top, width: d0.width, haut: row.getBoundingClientRect().top }, k = cle(row), ancienL = row.scrollLeft;
+    // Un autre jeu : ses cartes arrivent plus tard, switchGame (app.js) les retourne lui-même. Une rangée data-og-seul anime son contenu.
+    const seul = it.dataset.act === 'gamechip' || !!row.closest('[data-og-seul]'), avant = seul ? null : photo();
+    if (it.tagName === 'A') { window.ogSansFondu = true; setTimeout(() => { window.ogSansFondu = false; }, 600); } // onglet = lien : pas de fondu de toute la page, le contenu change sur place
     const t0 = performance.now();
     let fait = false;
     // On guette le nouvel affichage dès qu'il est posé (avant que l'écran ne soit peint), sinon on voit une image
@@ -92,7 +117,7 @@
       const rows = row.isConnected ? [row] : [...document.querySelectorAll(ROW)].filter(r => cle(r) === k);
       for (const r of rows) {
         const l2 = items(r), v = l2[i];
-        if (v && actif(v) && l2.filter(actif).length === 1) { fait = true; obs.disconnect(); glisse(r, de, v, ancienL); contenu(r, i > iOld ? 1 : -1); return true; }
+        if (v && actif(v) && l2.filter(actif).length === 1) { fait = true; obs.disconnect(); glisse(r, de, v, ancienL, i, k); if (avant) { place(r, de.haut); retourne(avant); } return true; }
       }
       return false;
     };

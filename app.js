@@ -173,6 +173,7 @@ const SRC = () => (DB && DB.priceSource) || 'Cardmarket';
 const SRCc = c => (c && c.pu ? 'TCGplayer' : SRC());
 function gameChips() {
   const cur = switching || GAME; // pendant un changement de jeu, le jeu touché reste allumé avec son petit cercle
+  queueMicrotask(jeuEnVue); // chaque jeu garde sa place dans la rangée (24/12/2026) : le jeu touché sautait en tête, sous le doigt
   return `<div class="chips scroll gamechips" role="group" aria-label="Jeu de cartes">${shownGames().map(([k, g]) => `<button class="chip${k === cur ? ' on' : ''}${k === switching ? ' busy' : ''}" data-act="gamechip" data-v="${k}" aria-pressed="${k === cur}">${esc(g.name)}</button>`).join('')}</div>`;
 }
 // Le jeu d'une ligne de la collection, des envies ou des ventes, d'après sa clé (les produits scellés sont tous Pokémon)
@@ -193,7 +194,7 @@ function gamesRow(l) {
 // après l'écran, avant qu'il ne soit peint.
 let jeuxX = 0;
 function jeuEnVue() {
-  const on = document.querySelector('#app .ce-game.on'), r = on && on.parentNode; if (!r || r.scrollWidth <= r.clientWidth) return;
+  const on = document.querySelector('#app .ce-game.on, #app .gc-row .chip.on'), r = on && on.parentNode; if (!r || r.scrollWidth <= r.clientWidth) return;
   r.scrollLeft = jeuxX;
   const a = on.getBoundingClientRect(), z = r.getBoundingClientRect();
   if (a.left < z.left + 16) r.scrollLeft -= z.left + 16 - a.left; else if (a.right > z.right - 16) r.scrollLeft += a.right - z.right + 16;
@@ -203,7 +204,8 @@ function jeuEnVue() {
 // Changer de jeu, sans recharger la page : le jeu touché s'allume tout de suite (petit cercle qui tourne), l'écran reste
 // affiché et utilisable pendant que ses cartes se téléchargent et se préparent, puis seule la page est refaite.
 // Un jeu déjà ouvert pendant la visite revient immédiatement (ses cartes sont gardées en mémoire).
-let switching = '';
+const surRecherche = () => /^#\/recherche(?=$|\?)/.test(location.hash);
+let switching = '', jeuPrepare = ''; // jeuPrepare : jeu dont la Recherche se prépare ; l'ancienne reste affichée jusqu'au bout (render)
 const markGame = (g, busy) => document.querySelectorAll('[data-act="gamechip"], [data-ce="game"]').forEach(b => { const on = b.dataset.v === g; b.classList.toggle('on', on); b.classList.toggle('busy', on && busy); b.setAttribute('aria-pressed', on); });
 async function switchGame(g, page) { // page : celle où l'on reste (rangée des jeux de Ma collection et de Vendre)
   if (g === GAME && !switching && S.game !== g) { S.game = g; saveS(); emprunt = null; } // jeu ouvert par un lien, choisi maintenant pour de bon
@@ -215,19 +217,41 @@ async function switchGame(g, page) { // page : celle où l'on reste (rangée des
   try { b = await fetchGame(g); } catch (e) {
     if (switching !== g) return;
     switching = ''; markGame(GAME, false); document.querySelectorAll('select[data-act="game"]').forEach(x => { x.value = GAME; });
-    toast(F('Impossible de charger les cartes. Vérifie ta connexion.')); return;
+    toast(F('Impossible de charger les cartes. Vérifie ta connexion.')); render(true); return;
   }
   if (switching !== g) return; // un autre jeu a été touché entre-temps
-  switching = '';
   S.game = g; saveS(); emprunt = null;
   setGame(b);
+  if (surRecherche()) {
+    jeuPrepare = g; const pret = await rechercheAvance(g); if (jeuPrepare === g) jeuPrepare = '';
+    if (!pret) return;
+    if (!surRecherche() && !page) page = location.hash || '#/'; // parti ailleurs entre-temps : on y reste
+  }
+  switching = '';
+  const O = window.CallItOnglets, avant = O && O.photo();
   // On reste sur la recherche (avec le même mot cherché) ou sur le quiz (24/12/2026 : choisir un autre jeu dans le quiz renvoyait à
   // l'accueil), sinon on revient à l'accueil ; les filtres de l'ancien jeu (set…) sont retirés
   const r = location.hash.split('?')[0], q = new URLSearchParams(location.hash.split('?')[1] || '').get('q');
   const to = page || (r === '#/recherche' ? '#/recherche' + (q ? '?q=' + encodeURIComponent(q) : '') : r === '#/quiz' ? '#/quiz' : '#/');
-  if (location.hash === to || (to === '#/' && (r === '' || r === '#' || r === '#/'))) { render(); window.scrollTo(0, 0); } else location.hash = to;
+  if (location.hash === to || (to === '#/' && (r === '' || r === '#' || r === '#/'))) { render(); window.scrollTo(0, 0); if (O) { O.reprise(); O.retourne(avant, true); } } else location.hash = to;
   prepareHay(); fzWarm(); chargerImages(b);
   if (b.g === 'pkm') loadCmExtra(b); // cartes hors base, une fois par visite
+}
+// Changer de jeu dans la Recherche (24/12/2026, Jérémie : « des à-coups ») : ce que l'écran suivant va lire est calculé d'avance par
+// tranches de 8 ms, l'ancien restant affiché. D'un bloc, l'écran restait figé plus d'une demi-seconde. Faux : un autre jeu a été touché.
+async function rechercheAvance(g) {
+  const la = () => switching === g, p = new URLSearchParams(location.hash.split('?')[1] || '');
+  // Petits fichiers lus par l'écran suivant : attendus 0,4 s au plus, sinon il est redessiné juste après et les cartes sautent
+  await Promise.race([Promise.all([CAM_G_SRC[g] && !camG() ? loadCameosG(g) : 0, window.CallItCourbes ? CallItCourbes.prete(g) : 0]), new Promise(ok => setTimeout(ok, 400))]);
+  await souffler();
+  if (p.get('q') || ideesRecherche().some(x => !EX_CACHE.has(x))) {
+    while (la() && !ensureHay(8)) await souffler();
+    if (!p.get('q')) for (const x of ideesRecherche()) { if (!la()) return false; exampleCard(x); await souffler(); }
+  }
+  for (let at = 0; la() && at < CARDS.length; await souffler()) for (const fin = performance.now() + 8; at < CARDS.length && performance.now() < fin;) for (let k = 0; k < 128 && at < CARDS.length; k++) price(CARDS[at++]);
+  // Les images des exemples, demandées avant de changer d'écran (0,5 s au plus) : le nom et la carte changent ensemble
+  if (la() && !p.get('q')) await Promise.race([Promise.all(ideesRecherche().slice(0, 6).map(x => { const c = EX_CACHE.get(x), l = c && imgOrder(c, PKM ? prefLang(c) : 'x')[0]; if (!l) return 0; const im = new Image(); im.src = imgSrc(c, l, 'low'); return im.decode().catch(() => {}); })), new Promise(ok => setTimeout(ok, 500))]);
+  return la();
 }
 // Carte d'un autre jeu ouverte par un lien (24/12/2026) : ses cartes se chargent, puis la page s'affiche. Le jeu choisi (S.game) ne
 // change pas. emprunt : le jeu à retrouver (g) et la page quittée pour cette carte. Revenu à cette page ou à un onglet du bas, on le retrouve.
@@ -515,7 +539,7 @@ function loadCmExtra(b) {
     if (j.noms_en) for (const c of b.db.cards) { const ne = c.cm && !c.n.en && j.noms_en[c.cm]; if (ne) c.nEn = ne; }
     b.cache = null; // listes calculées sans ces cartes : à refaire
     // render(true) : la recherche en cours de frappe garde son champ
-    if (GAME_MEM.get(GAME) === b) { cmExtraN = b.extraN; SET_TOP = null; setSizes = null; NAME_IDX = null; NUM_IDX = null; render(true);
+    if (GAME_MEM.get(GAME) === b) { cmExtraN = b.extraN; SET_TOP = null; setSizes = null; NAME_IDX = null; NUM_IDX = null; if (window.CallItOnglets) CallItOnglets.apres(() => render(true)); else render(true);
       prepareHay(); fzWarm(); } // sans cela, la première recherche préparait d'un coup ces 36 000 cartes : écran figé plus d'une seconde (24/12/2026)
   }).catch(() => { b.extra = false; });
 }
@@ -1223,7 +1247,6 @@ const RGB_MOTS = new Map([['rgb rvb r/g/b', 'rgb'], ['rouge red rot rojo rosso r
   .flatMap(([mots, v]) => mots.split(' ').map(m => [m, v])));
 const estRGB = c => rar(c) === 'RGB Rare';
 function searchCards(params) {
-  ensureHay();
   const raw = (params.get('q') || '').trim();
   const tokens = norm(raw).split(/\s+/).filter(Boolean);
   if (tokens.some(t => RGB_MOTS.get(t) === 'rgb')) { const i = tokens.indexOf('rare'); if (i >= 0) tokens.splice(i, 1); } // « RGB Rare », le nom de la rareté
@@ -1234,6 +1257,7 @@ function searchCards(params) {
   const camSet = params.get('cameo') ? (PKM ? new Set((CAMEOS && CAMEOS.d[params.get('cameo')]) || []) : camGSet(params.get('cameo'))) : null;
   if (camSet) tokens.length = 0;
   if (!tokens.length && illSet == null && !dex && set == null && !preset && !camSet) return null;
+  ensureHay(); // après : la Recherche vide n'a pas besoin du texte des cartes
   // Un mot qui n'existe dans aucun nom, set ou illustrateur (faute de frappe) : inutile de parcourir les cartes
   if (FZ && FZ.n === CARDS.length && FZ.db === DB && tokens.some((t, i) => !rgb[i] && /^[a-z0-9'.]+$/.test(t) && !/^0*\d+[a-z]?(\/\d+)?$/.test(t) && !FZ.blob.includes(t))) return [];
   const out = [];
@@ -5073,7 +5097,7 @@ function viewSearch(params) {
   if (qkey !== lastQueryKey) { shown = 60; showHidden = false; lastQueryKey = qkey; }
   const camOk = PKM || CAM_G_SRC[GAME];
   const cam = camOk ? params.get('cameo') || '' : '';
-  if (!PKM && camOk && !camG()) loadCameosG(GAME).then(() => { if (location.hash.startsWith('#/recherche')) render(true); });
+  if (!PKM && camOk && !camG()) loadCameosG(GAME).then(() => { const f = () => { if (location.hash.startsWith('#/recherche')) render(true); }; window.CallItOnglets ? CallItOnglets.apres(f) : f(); });
   const res0 = searchCards(params);
   // Rien trouvé : on corrige la faute (« dracofeu » → Dracaufeu) et on montre directement ces résultats
   const fx = res0 && !res0.length && !cam ? fuzzySearch(params, res0) : null, res = fx ? fx.res : res0;
@@ -5126,7 +5150,7 @@ function viewSearch(params) {
   if (params.get('t') === 'scelles') return `<div class="top"><h1 class="title">Recherche</h1></div>
   ${typeTabs}<form class="pad" style="padding-top:12px" data-act="search"><label for="q" class="sr">Chercher un produit scellé</label><input id="q" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="Display, ETB, booster, nom du set…" value="${esc(params.get('q') || '')}"></form>
   ${sealedResults(params)}${tabs('recherche')}`;
-  return `<div class="top"><h1 class="title">${tr('Recherche')}${PKM ? '' : ' · ' + esc(GI.name)}</h1></div><div class="pad gc-row">${gameChips()}</div>
+  return `<div class="top"><h1 class="title">Recherche</h1></div><div class="pad gc-row">${gameChips()}</div>
   ${typeTabs}<form class="pad srch-form" style="padding-top:12px" data-act="search"><label for="q" class="sr">Chercher une carte</label><input id="q" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nom, set, numéro, illustrateur…" value="${esc(params.get('q') || '')}">${PKM ? scanBtn('srch-cam', '') : ''}</form>
   <div class="pad chips scroll srch-filt" style="padding-top:10px"><a class="chip" href="#/langues" title="${esc(tr('Langues'))}" aria-label="${esc(F('Langues : {0}', tr(langLabel)))}">${S.excluded.length && LANGS.filter(([c]) => !ex.has(c)).length <= 5 && LANGS.filter(([c]) => !ex.has(c)).every(([c]) => langFlag(c)) ? `<span class="fls">${LANGS.filter(([c]) => !ex.has(c)).map(([c]) => langFlag(c)).join('')}</span>` : esc(langLabel)}</a><button class="chip" data-act="cond">${esc(condLabel)}</button>${camChip}${filt.map(([l, k]) => `<button class="chip on" data-act="unfilter" data-k="${k}" aria-label="${esc(F('Retirer le filtre {0}', tr(l)))}">${esc(l)} ✕</button>`).join('')}</div>
   ${spDex && window.CallItCompteur ? `<div class="srch-cp">${window.CallItCompteur.lienRecherche(spDex)}</div>` : ''}${camNote}
@@ -6456,7 +6480,7 @@ function sealTokOk(x, t) { if (x.hay.includes(t)) return true; if (x.hayLoc === 
 const SEAL_CAT_ORDER = ['Displays', 'ETB', 'Boosters', 'Coffrets', 'Tins', 'Blisters', 'Decks', 'Kits dresseur', 'Sets complets', 'Lots'];
 const SEAL_MORE = new Map(); let SEAL_OPEN = null; // années et collections dépliées (« y:2026 », « c:sv10 »)
 function sealedResults(params) {
-  if (!SEALED) { loadSealed(); return `<div class="pad"><div class="note">Chargement des produits scellés…</div></div>`; }
+  if (!SEALED || !BOITES) { loadSealed(); loadBoites(); return `<div class="pad"><div class="note">Chargement des produits scellés…</div></div>`; }
   const tokens = norm(params.get('q') || '').split(/\s+/).filter(Boolean), cat = params.get('cat'), asiaZone = params.get('zone') === 'asie';
   const ex = excluded(), asiaHidden = [...ASIA].every(l => ex.has(l)), euroHidden = LANGS.map(l => l[0]).filter(l => !ASIA.has(l)).every(l => ex.has(l));
   let res = SEALED.items.filter(x => !!x.asia === asiaZone && (!cat || x.catFr === cat) && tokens.every(t => sealTokOk(x, t)));
@@ -9001,9 +9025,10 @@ function toastSortie(t) { if (calmMotion() || !t.isConnected) return t.remove();
 let ideesMemo = { jeu: '', n: 0, l: [] };
 function ideesJeu() {
   if (ideesMemo.jeu === GAME && ideesMemo.n === CARDS.length) return ideesMemo.l;
-  const meilleur = new Map();
-  for (const c of CARDS) { const v = price(c); if (!(v > 0)) continue; const n = cardName(c); if (!n || n.length > 28) continue; if (!(meilleur.get(n) >= v)) meilleur.set(n, v); }
+  const meilleur = new Map(), carte = new Map();
+  for (const c of CARDS) { const v = price(c); if (!(v > 0)) continue; const n = cardName(c); if (!n || n.length > 28) continue; if (!(meilleur.get(n) >= v)) { meilleur.set(n, v); if (hasImg(c) && !isHidden(c)) carte.set(n, c); } }
   const l = [...meilleur].sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x[0]);
+  for (const n of l) if (carte.has(n) && !EX_CACHE.has(n)) EX_CACHE.set(n, carte.get(n)); // son image, sans refaire une recherche par nom
   ideesMemo = { jeu: GAME, n: CARDS.length, l };
   return l;
 }
@@ -9253,7 +9278,7 @@ function importCol(file) {
 /* ---------- Rendu ---------- */
 const app = document.getElementById('app');
 function render(keepFocus) {
-  if (!DB) return;
+  if (!DB || (jeuPrepare && switching === jeuPrepare && surRecherche())) return;
   document.body.dataset.face = G() ? 'galerie' : 'marche';
   // #/analyse (nom affiché depuis le 27/11, lien court partagé, guides) = écran du centrage. On réécrit l'adresse en #/centrage :
   // les modules qui lisent l'adresse eux-mêmes (redresse.js : photo à caler) ne voyaient pas l'écran, et la photo ne faisait rien.
@@ -9580,9 +9605,10 @@ document.addEventListener('click', e => {
   const x = e.clientX, y = e.clientY, vers = () => { const el = document.elementFromPoint(x, y); if (el && el !== document.documentElement) el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y })); }; // pas el.click() : absent sur les dessins (svg)
   vt.finished.then(vers, vers); vt.skipTransition();
 }, true);
-const VT_CLASSES = ['vt-puces', 'vt-glisse', 'vt-fiche', 'vt-net', 'vt-seul'];
+const VT_CLASSES = ['vt-glisse', 'vt-fiche', 'vt-net', 'vt-seul'];
 function vtClasse(c, sens) { const H = document.documentElement; H.classList.remove(...VT_CLASSES); H.classList.add(c); H.dataset.vtSens = sens; }
-function pageEnter() { if (window.ogSansFondu) { window.ogSansFondu = false; return; } if (calmMotion()) return; app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); }
+let enterT = 0; // la classe s'en va une fois l'écran arrivé : restée posée, chaque nouvel affichage le faisait remonter encore (24/12/2026)
+function pageEnter() { app.classList.remove('enter'); if (window.ogSansFondu) { window.ogSansFondu = false; return; } if (calmMotion()) return; void app.offsetWidth; app.classList.add('enter'); clearTimeout(enterT); enterT = setTimeout(() => app.classList.remove('enter'), 300); }
 /* Où l'on en est dans les pages visitées (24/12/2026). Le geste retour du téléphone comptait comme une page de plus : l'écran glissait
    dans le mauvais sens, et la flèche ← finissait par sortir de CallIt! (retour sur Facebook). La place dans l'historique est donnée par
    le navigateur ; les plus anciens ne la donnent pas, on compare alors avec la page d'avant. */
@@ -9674,7 +9700,7 @@ window.addEventListener('hashchange', e => {
 const ONGLETS_BAS = ['#/', '#/recherche', '#/salles', '#/collection', '#/salles/moi'];
 function sensPage(de, vers, retour) {
   const n = x => (x === '' || x === '#' ? '#/' : x), a = ONGLETS_BAS.indexOf(n(de)), b = ONGLETS_BAS.indexOf(n(vers));
-  if (a >= 0 && b >= 0) return b > a ? 'd' : 'g';
+  if (a >= 0 && b >= 0) return ''; // onglets du bas : l'écran change sur place, comme les autres onglets (24/12/2026)
   return retour ? 'g' : 'd';
 }
 
