@@ -4627,7 +4627,7 @@ function portfolio() {
     if (it.paid == null) noPaid += q;
     add(e ? e.u : null, toUser(ownPaid(it)), q);
   }
-  for (const it of sealedCol) { const x = SEALED ? SEALED.byId.get(it.pid) : null; add(x ? toUser(sPrice(x)) : null, toUser(ownPaid(it)), it.qty || 1); }
+  for (const it of mesScelles()) { const x = SEALED ? SEALED.byId.get(it.pid) : null; add(x ? toUser(sPrice(x)) : null, toUser(ownPaid(it)), it.qty || 1); }
   return { value, paid, gain, base, graded, n, noPaid };
 }
 // Plus-value en clair : « +120 € · +15 % »
@@ -6292,6 +6292,9 @@ function scanPanel() {
 let SEALED = null, sealedLoading = null;
 let sealedCol = cleanList(load('sealed', []), 'sealed'); // [{id, pid, lang, qty, paid, cur, date, note}]
 const saveSealed = () => { save('sealed', sealedCol); syncSoon(); };
+// Tous les produits scellés de la base sont Pokémon : ils ne comptent que dans cette collection
+// (avant le 24/12/2026, une collection One Piece sans aucune carte valait le prix des scellés Pokémon)
+const mesScelles = () => (PKM ? sealedCol : []);
 const CAT_FR = { 'Pokémon Booster': 'Boosters', 'Pokémon Display': 'Displays', 'Pokémon Elite Trainer Boxes': 'ETB', 'Pokémon Box Set': 'Coffrets', 'Pokémon Tins': 'Tins', 'Pokémon Blisters': 'Blisters', 'Pokémon Theme Decks': 'Decks', 'Pokémon Trainer Kits': 'Kits dresseur', 'Pokémon Lot': 'Lots', 'PCG Set': 'Sets complets' };
 const SEAL_ASIA = /\b(japanese|jp|chinese|korean|thai|indonesian|simplified|traditional)\b|^(cs|csv|cbb)\d/i;
 function loadSealed() {
@@ -6509,9 +6512,9 @@ function openSealedSheet(pid, lang) {
   });
   d.showModal();
 }
-function sealedValue() { if (!SEALED) return 0; return sealedCol.reduce((s, it) => { const x = SEALED.byId.get(it.pid); return s + (x ? toUser(sPrice(x)) || 0 : 0) * (it.qty || 1); }, 0); }
+function sealedValue() { if (!SEALED) return 0; return mesScelles().reduce((s, it) => { const x = SEALED.byId.get(it.pid); return s + (x ? toUser(sPrice(x)) || 0 : 0) * (it.qty || 1); }, 0); }
 function mySealedBlock() {
-  if (!sealedCol.length) return '';
+  if (!mesScelles().length) return '';
   if (!SEALED) { loadSealed(); return ''; }
   const rows = sealedCol.map(it => [it, SEALED.byId.get(it.pid)]).filter(r => r[1]);
   return `<div class="sect between"><h2 class="h2">Mes scellés</h2><span class="sub">${money(sealedValue())}</span></div><div class="list">${rows.map(([it, x]) => sealedRow(x, (LANG[it.lang] ? LANG[it.lang].short : it.lang) + ' · ' + (it.qty || 1) + ' ×')).join('')}</div>`;
@@ -8382,7 +8385,7 @@ function viewCollection() {
   const items = collection.map(it => ({ it, c: BYKEY.get(it.key) })).filter(x => x.c);
   const head = `<div class="top"><h1 class="title">${G() ? 'Ma collection' : 'Portefeuille'}</h1></div>${colTabs('col')}${colExtra('tools')}`;
 
-  if (!collection.length && sealedCol.length) return head + mySealedBlock() + `<div class="pad">${importBox()}</div>${tabs('collection')}`;
+  if (!collection.length && mesScelles().length) return head + mySealedBlock() + `<div class="pad">${importBox()}</div>${tabs('collection')}`;
   if (!collection.length) {
     return head + `<div class="pad" style="margin-top:16px"><div class="panel stack"><b>Ta collection est vide</b><div class="sub">Cherche une carte, ouvre sa fiche, puis « Ajouter à ma collection ».</div><a class="btn primary" href="#/recherche">Chercher une carte</a></div>${importBox()}</div>${tabs('collection')}`;
   }

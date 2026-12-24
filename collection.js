@@ -277,7 +277,7 @@
   const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
   // Ce dont dépend la courbe : mes cartes, mes scellés, le jour des prix et la devise
   const curSig = () => hash(JSON.stringify([collection.filter(it => BYKEY.has(it.key)).map(it => [it.key, it.lang, it.cond, it.rev ? 1 : 0, it.grader || '', it.val, it.qty, it.cur, it.paid, it.date || '']),
-    SEALED ? sealedCol.map(it => [it.pid, it.qty, it.date || '']) : 0, priceDate(), userCur(), rate(userCur()) || 1]));
+    SEALED ? mesScelles().map(it => [it.pid, it.qty, it.date || '']) : 0, priceDate(), userCur(), rate(userCur()) || 1]));
   async function getJson(u) { try { const r = await fetch(u, { cache: 'no-cache' }); return r.ok ? await r.json() : null; } catch (e) { return null; } }
 
   // Valeur de ce que j'ai aujourd'hui, jour par jour : chaque exemplaire vaut sa valeur du jour × (cote de ce jour-là ÷ cote du jour),
@@ -294,7 +294,7 @@
       const q = !it.grader && c.cm ? quote(c) : null; // les cartes gradées gardent l'estimation de leur propriétaire
       rows.push({ tot: e.u * (it.qty || 1), i0: from(it), cm: q && q.v > 0 ? c.cm : 0, ref: q && q.v > 0 ? q.v * 100 : 0 });
     }
-    if (SEALED) for (const it of sealedCol) { const x = SEALED.byId.get(it.pid), v = x ? toUser(sPrice(x)) : null; if (v != null) rows.push({ tot: v * (it.qty || 1), i0: from(it), cm: 0, ref: 0 }); }
+    if (SEALED) for (const it of mesScelles()) { const x = SEALED.byId.get(it.pid), v = x ? toUser(sPrice(x)) : null; if (v != null) rows.push({ tot: v * (it.qty || 1), i0: from(it), cm: 0, ref: 0 }); }
     if (!rows.length) return { none: true };
     // Les relevés sont rangés en 100 fichiers. On lit ceux qui pèsent le plus dans la collection, dans la limite d'un
     // téléchargement raisonnable (il grossit avec le nombre de jours) ; les cartes des autres fichiers restent à leur valeur du jour.
