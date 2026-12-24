@@ -510,6 +510,8 @@
     if (Q.some(q => !q)) return null;
     return Q.map(([x, y]) => [x / k / img.naturalWidth, y / k / img.naturalHeight]);
   }
+  // Cadre au format carte, au milieu de la photo : la carte n'est pas repérée
+  function cadreNeutre(W, H) { FR.t = 0; FR.s = 0; FR.q = 1; FR.w = 1; FR.d = null; FR.c = [W / 2, H / 2]; FR.h = Math.min(H * 0.75, W * 0.75 * RATIO); FR.a = 0; }
   // Pose le cadre sur la carte repérée. Si le repérage par la couleur ne suit pas les bords (fond à motif, capture d'écran…),
   // on cherche la carte par ses 4 bords droits. Renvoie true si la carte est vraiment repérée.
   function frameFrom(q, ok) {
@@ -536,7 +538,7 @@
     if (bh) q = bh.q;
     else if (ok) { const v = versCarte(q); if (v) q = carte = v; else if (!dejaCarte(q)) { const b = dansBoitier(RD.img, q); if (b) q = b.q; } }
     RD.auto = ok; RD.main = false;
-    if (!ok) { FR.c = [W / 2, H / 2]; FR.h = Math.min(H * 0.75, W * 0.75 * RATIO); FR.a = 0; return false; }
+    if (!ok) { cadreNeutre(W, H); return false; }
     frameFromQuad(q); if (!carte) refineSnap(q);
     // Forme impossible pour une carte (13/12/2026) : on reprend le repérage sans le recalage fin, puis la carte trouvée par
     // ses 4 bords droits ; si rien n'a une forme de carte, cadre au format carte posé au même endroit, et la carte reste à caler.
@@ -1257,16 +1259,20 @@
           if (coupee) RD.soucis = [{ c: 'Carte coupée', l: 'Carte coupée : prends-la en entier dans la photo' }, ...RD.soucis.filter(o => o.c !== 'Carte pas repérée')];
           // Coins pas trouvés (08/12/2026, Jérémie : « caler la carte et faire le centrage à la suite, sans sortir ») : la photo
           // est calée au mieux tout de suite, et « Caler la carte » s'ouvrira juste avant les traits de cette face
-          apply(true, () => done({ ok: !!det.ok && trouve && !coupee, aCaler: !det.ok || !trouve || coupee }));
+          apply(true, () => done({ ok: !!det.ok && trouve && !coupee, carre: coinsCarres(), aCaler: !det.ok || !trouve || coupee }));
         } catch (e) { ko(); }
       })); img0.src = r.result; };
       r.readAsDataURL(file);
     });
   }
+  /* 24/12/2026 (Minidraco Team Rocket : contour « sûr » posé sur le cadre intérieur) : une carte a des coins arrondis. Au moins
+     deux coins carrés et aucun arrondi : le contour est douteux, scanner-carte.js le vérifie avec l'image de la carte. */
+  function coinsCarres() { const S = pix(RD.img), ar = coinsArrondis(S, RD.q.map(([x, y]) => [x * S.w, y * S.h])); return ar.filter(x => x === 0).length >= 2 && !ar.includes(1); }
   /* Contours retrouvés grâce à l'image de la carte reconnue (contour-ref.js, 15/12/2026) : quand les bords n'ont pas suffi,
      on cherche le dessin de la carte dans la photo. Le cadre est posé sur les 4 coins trouvés (orientation comprise : carte
      couchée ou à l'envers, elle revient debout) ; le calage reste à valider par la personne. Renvoie true si le cadre a bougé,
-     'garde' si le contour déjà trouvé sur les bords est confirmé par l'image et gardé tel quel.
+     'garde' si le contour déjà trouvé sur les bords est confirmé par l'image et gardé tel quel, 'approx' si la carte a été
+     retrouvée de justesse (souple, contour-ref.js) : bonne carte, bord juste à 1 % près environ, à vérifier avant de mesurer.
      18/12/2026 (Gengar Gym Heroes : recto 36/64 au lieu de 46/54) : l'image de la carte dit OÙ est la carte, les bords de la
      photo disent où elle S'ARRÊTE. L'image de référence peut être un scan rogné (vieux sets) : le cadre qu'elle donne est alors
      plus petit que la carte, et le recalage fin l'accrochait au bas du cadre jaune. Désormais :
@@ -1301,7 +1307,7 @@
     const img = RD.img, src = RD.src, face0 = CTR.side; if (!img || !url || !window.CallItContourRef) return false;
     let ref = null; try { ref = await new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = url; }); } catch (e) { return false; }
     if (RD.img !== img || RD.src !== src) return false; // une autre photo entre-temps
-    let r = null; try { r = window.CallItContourRef.trouver(img, ref); } catch (e) { r = null; }
+    let r = null; try { r = window.CallItContourRef.trouver(img, ref, { souple: !(o && o.bleu) }); } catch (e) { r = null; }
     const W = img.naturalWidth, H = img.naturalHeight;
     if (!r && !(o && o.bleu) && RD.auto && !RD.main && window.CallItContourRef.affiner) {
       // 21/12/2026 (Mewtwo-ex de Jérémie, petite photo floue) : image de la carte pas retrouvée dans la photo. On part du contour
@@ -1309,7 +1315,18 @@
       let a = null, rg = true; try { rg = window.CallItContourRef.rognee(ref); if (!rg) a = window.CallItContourRef.affiner(img, ref, frameCorners().map(([x, y]) => [x / W, y / H])); } catch (e) { a = null; }
       if (a && a.s >= 0.55 && a.s >= a.s0 + 0.05) r = { q: a.q, n: 0, s: a.s, rognee: false, affine: true };
     }
-    if (!r || !formeCarte(r.q, W, H) || RD.img !== img || CTR.side !== face0) return false;
+    if (RD.img !== img || CTR.side !== face0) return false;
+    if (!r || !formeCarte(r.q, W, H)) {
+      // Carte introuvable par son image, et le contour des bords ne lui ressemble pas du tout (cartes bien calées : 0,29 au moins,
+      // contours absurdes : 0,13 au plus, 24/12/2026) : il est retiré, cadre neutre au milieu, à caler à la main
+      let n = 1; if (!(o && (o.bleu || o.suite)) && RD.auto && !RD.main) try { n = window.CallItContourRef.note(img, ref, frameCorners().map(([x, y]) => [x / W, y / H])); } catch (e) { n = 1; }
+      if (n < 0.2) {
+        push('c'); cadreNeutre(W, H); RD.auto = false; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]);
+        if (!(RD.soucis || []).length) RD.soucis = [{ c: 'Carte pas repérée', l: 'Carte pas repérée : pose-la sur un fond uni, sans motif' }];
+        if (RD.open) { render(); saveSoon(); } else await new Promise(fin => apply(true, fin));
+      }
+      return false;
+    }
     const frac = P => P.map(([x, y]) => [x / W, y / H]), Rpx = r.q.map(([x, y]) => [x * W, y * H]);
     // Le contour déjà trouvé sur la photo par les bords (pas le cadre posé par défaut, ni un cadre réglé à la main)
     const E = RD.auto && !RD.main ? frameCorners() : null, k = E ? accordRef(E, Rpx, !!r.rognee) : -1;
@@ -1355,8 +1372,8 @@
     if (coupee) RD.soucis.unshift({ c: 'Carte coupée', l: 'Carte coupée : prends-la en entier dans la photo' });
     RD.soucisDe = src;
     if (garde && !k) { if (RD.open) render(); saveSoon(); return 'garde'; } // rien n'a bougé : la photo remise à plat reste la même
-    if (RD.open) { render(); saveSoon(); return garde ? 'garde' : true; }
-    await new Promise(fin => apply(true, fin)); return garde ? 'garde' : true;
+    if (RD.open) { render(); saveSoon(); return garde ? 'garde' : r.souple ? 'approx' : true; }
+    await new Promise(fin => apply(true, fin)); return garde ? 'garde' : r.souple ? 'approx' : true;
   }
   /* Dos des cartes d'Europe et des États-Unis (18/12/2026, Jérémie : « même dans une sleeve, tu es incapable de t'arrêter aux
      contours bleus »). Le dos est toujours le même : son image (img/dos-pokemon.webp, carte entière aux coins arrondis) sert de
@@ -1499,7 +1516,7 @@
   // Rouvrir le calage de la face affichée (bouton « Recaler »)
   const recaler = () => { if (!RD.src) return false; RD.back = !!CTR.img; RD.qBack = RD.q && RD.q.map(p => p.slice()); RD.open = true; return true; };
   // Contour retenu d'une face (photo d'origine + 4 coins de 0 à 1), pour le dessiner sur la vignette du Scanner (11/12/2026)
-  const contour = f => { const o = f === CTR.side ? (RD.src && RD.img ? { src: RD.src, q: RD.q, w: RD.img.naturalWidth, h: RD.img.naturalHeight } : null) : RDF[f]; return o && o.q && o.w ? { src: o.src, q: o.q, w: o.w, h: o.h } : null; };
+  const contour = f => { const o = f === CTR.side ? (RD.src && RD.img ? { src: RD.src, q: RD.q, w: RD.img.naturalWidth, h: RD.img.naturalHeight, main: RD.main } : null) : RDF[f]; return o && o.q && o.w ? { src: o.src, q: o.q, w: o.w, h: o.h, main: !!o.main } : null; };
   Object.assign(window.CallItRedresse, { oublier: f => { delete CTR.faces[f]; delete RDF[f]; }, contour, origine: img => ORIG.get(img) || null, parReference, parDos, trouvee: () => !!(RD.src && RD.auto && !RD.main), cadre: () => RD.img && frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), chargerAuto, recaler, retourner, ouvert: () => !!(RD.open && RD.src), vientDeValider: () => { const v = !!RD.valide; RD.valide = false; return v; }, fermer: () => { RD.open = false; } });
   window.addEventListener('pagehide', () => { if (route() === 'centrage') save(); });
 })();
