@@ -2687,7 +2687,7 @@ const ctrTypeDef = z => CTR_TYPES_DEF[z.type] ? z.type : '';
 const ctrZoomBg = (z, c) => { const { hw, hh, cx, cy } = ctrZoomBox(z), w = c / (2 * hw), h = c / (2 * hh); return `background-image:url('${esc(ctrSrc(z.img))}');background-size:${w.toFixed(1)}px ${h.toFixed(1)}px;background-position:${(c / 2 - cx * w).toFixed(1)}px ${(c / 2 - cy * h).toFixed(1)}px`; };
 // Usure qui court le long d'un bord (z.large) : ovale allongé en pointillés, dans le sens du bord le plus proche (20/12/2026)
 const ctrLong = z => Math.min(z.x, 100 - z.x) <= Math.min(z.y, 100 - z.y) ? 'v' : 'h';
-const ctrRond = z => !ctrTypeDef(z) ? '' : z.large ? `<i class="ctr-rond lg ${ctrLong(z)} t-${z.type}"></i>` : `<i class="ctr-rond t-${z.type}${z.cas ? ' g' : ''}"></i>`;
+const ctrRond = z => !ctrTypeDef(z) ? '' : z.large ? `<i class="ctr-rond lg ${ctrLong(z)} t-${z.type}${z.face === 'verso' ? ' dos' : ''}"></i>` : `<i class="ctr-rond t-${z.type}${z.cas ? ' g' : ''}${z.face === 'verso' ? ' dos' : ''}"></i>`;
 function ctrZooms(zs) {
   if (!zs.length) return '';
   return `<div class="ctr-defs">${zs.map(z => { const ty = ctrTypeDef(z);
@@ -2705,12 +2705,12 @@ function ctrZoomView(i, zs) {
     // la zone peut dépasser la photo (défaut sur un bord) : on ne dessine que la partie qui existe
     const x0 = (cx - hw) * W, y0 = (cy - hh) * H, ax = Math.max(0, x0), ay = Math.max(0, y0), bx = Math.min(W, x0 + sw), by = Math.min(H, y0 + sh);
     if (bx > ax && by > ay) g.drawImage(im, ax, ay, bx - ax, by - ay, (ax - x0) * k, (ay - y0) * k, (bx - ax) * k, (by - ay) * k);
-    if (ctrTypeDef(z) && z.large) { const col = getComputedStyle(document.documentElement).getPropertyValue('--def-' + z.type).trim() || '#fff', lw = Math.max(2, cv.width / 230), v = ctrLong(z) === 'v';
+    if (ctrTypeDef(z) && z.large) { const col = getComputedStyle(document.documentElement).getPropertyValue((z.face === 'verso' ? '--dos-' : '--def-') + z.type).trim() || '#fff', lw = Math.max(2, cv.width / 230), v = ctrLong(z) === 'v';
       const w = cv.width * (v ? 0.4 : 0.86), h = cv.height * (v ? 0.86 : 0.4), x = (cv.width - w) / 2, y = (cv.height - h) / 2, r = Math.min(w, h) / 2;
       const trace = () => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-      trace(); g.setLineDash([lw * 3, lw * 2]); g.lineWidth = lw * 2.1; g.strokeStyle = 'rgba(255,255,255,.92)'; g.stroke(); g.lineWidth = lw; g.strokeStyle = col; g.stroke(); g.setLineDash([]); }
-    else if (ctrTypeDef(z)) { const col = getComputedStyle(document.documentElement).getPropertyValue('--def-' + z.type).trim() || '#fff', r = cv.width * (z.cas ? 0.4 : 0.25), lw = Math.max(2, cv.width / 230);
-      g.beginPath(); g.arc(cv.width / 2, cv.height / 2, r, 0, 7); g.lineWidth = lw * 2.1; g.strokeStyle = 'rgba(255,255,255,.92)'; g.stroke(); g.lineWidth = lw; g.strokeStyle = col; if (z.type === 'doute') g.setLineDash([lw * 3, lw * 2]); g.stroke(); g.setLineDash([]); }
+      trace(); g.setLineDash([lw * 3, lw * 2]); g.lineWidth = lw * 1.5; g.strokeStyle = col; g.stroke(); g.setLineDash([]); }
+    else if (ctrTypeDef(z)) { const col = getComputedStyle(document.documentElement).getPropertyValue((z.face === 'verso' ? '--dos-' : '--def-') + z.type).trim() || '#fff', r = cv.width * (z.cas ? 0.4 : 0.25), lw = Math.max(2, cv.width / 230);
+      g.beginPath(); g.arc(cv.width / 2, cv.height / 2, r, 0, 7); g.lineWidth = lw * 1.5; g.strokeStyle = col; g.setLineDash([lw * 3, lw * 2]); g.stroke(); g.setLineDash([]); }
     const d = document.createElement('dialog'); d.className = 'ph-view ctr-zv';
     d.innerHTML = `<form method="dialog"><button class="ph-view-in" aria-label="${F('Fermer')}"></button>${row ? `<div class="ctr-zv-cap"><b>${F(row[1])} · ${ctrTypeDef(z) ? F(CTR_TYPES_DEF[z.type]) : F(row[3])}</b>${z.q || row[4] ? `<span>${esc(z.q || row[4])}</span>` : ''}</div>` : ''}</form>`;
     d.querySelector('.ph-view-in').appendChild(cv);

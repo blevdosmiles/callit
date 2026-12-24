@@ -176,7 +176,7 @@
     const deux = e.faces.length > 1;
     return e.faces.flatMap(({ face, f, j }) => (Array.isArray(j.zones) ? j.zones : []).filter(z => z && z.critere === k && isFinite(+z.x) && isFinite(+z.y)).map(z => {
       const q = z.quoi && typeof z.quoi === 'object' ? String(z.quoi[UI] || z.quoi.fr || '') : '';
-      return { k, img: f.url, x: +z.x, y: +z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), type: sorte(z), large: !!z.large, cas: !!z.cas, q: q.replace(/^./, x => x.toUpperCase()) + (deux && q ? ' · ' + F(face === 'recto' ? 'Recto' : 'Dos') : '') };
+      return { k, face, img: f.url, x: +z.x, y: +z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), type: sorte(z), large: !!z.large, cas: !!z.cas, q: q.replace(/^./, x => x.toUpperCase()) + (deux && q ? ' · ' + F(face === 'recto' ? 'Recto' : 'Dos') : '') };
     }));
   }
   const LAB = { surface: 'Surface', bords: 'Bords', coins: 'Coins', centrage: 'Centrage' };
