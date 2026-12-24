@@ -338,11 +338,17 @@
   });
 
   /* ---------- Branchement dans l'appli ---------- */
+  // Onglet Vendre de la fiche : les sites du pays ; #/vendre/<carte>?sur=<site> ouvre l'annonce sur ce site
+  window.CallItVendre = { sites: () => ['ebay', ...paList(), 'vinted', 'fb'].slice(0, 4).map(k => [k, siteName(k)]) };
+  let surVu = '';
   const baseRender = render;
   render = function (keepFocus) {
     if (isHere()) {
       document.body.dataset.face = G() ? 'galerie' : 'marche';
       const c = BYKEY.get(keyOf());
+      const sur = new URLSearchParams(location.hash.split('?')[1] || '').get('sur');
+      if (sur && surVu !== location.hash) { V.where = sur; saveV(); } // un site inconnu est remis sur eBay dans view()
+      surVu = location.hash;
       if (c && c.key !== lastKey) {
         lastKey = c.key; step = 1;
         // l'annonce part de MON exemplaire : sa langue et son état (celui marqué « À revendre » d'abord)
