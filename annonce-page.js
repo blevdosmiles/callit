@@ -40,7 +40,7 @@
   }
 
   /* ---------- Les mouvements ---------- */
-  const BLOCS = '.av-src, .av-attend, .av-hero, .av-hero > *, .av-ctr > *, .av-ctr-info > *, [data-en-verdict] > *, .av-px > *, .av-ruler-wrap > *, .av-side > *';
+  const BLOCS = '.av-src, .av-attend, .av-hero, .av-hero > *, .av-ctr > *, .av-ctr-info > *, .av-bas > *, [data-en-verdict] > *, .av-px > *, .av-ruler-wrap > *, .av-side > *';
   const PAGE = '.av-top';
   const mesures = el => new Map([...el.querySelectorAll(BLOCS)].map(n => [n, n.getBoundingClientRect()]));
   const vue = el => el.querySelector('.av-ctr-img[data-v]');

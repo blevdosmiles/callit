@@ -250,5 +250,5 @@
   // « Me connecter » : la personne revient sur la même annonce
   function compte(a, c) { const e = ETATS.get(cle(a, c)); save('retourConnexion', e && e.retour || '#/annonce'); ETATS.delete(cle(a, c)); acctVoir = true; location.hash = '#/reglages'; }
 
-  window.CallItAnnonceEtat = { bloc, propose, note, lancer, zoom, compte, finale, sousFace };
+  window.CallItAnnonceEtat = { fait: (a, c) => !!resultat(a, c), bloc, propose, note, lancer, zoom, compte, finale, sousFace };
 })();

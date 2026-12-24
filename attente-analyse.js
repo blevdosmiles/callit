@@ -133,7 +133,10 @@
     const me = S = { pre: !!o.pre, hors: !!o.hors, faces, /* hors : photos d'une annonce (annonce-etat.js), pas celles de CTR */ devant, res: {}, done: false, t0: performance.now(), ang: devant === 'recto' ? 0 : 180, spin: 0, anim: null, sway: 0 };
     const L0 = faces[devant].L, ctr = L0 ? partsDe(faces[devant], devant)[0] : null;
     me.parti = new Promise(ok => { me.partir = ok; });
-    const vol = !calm() && !!document.body.animate, el = document.createElement('div'); el.className = vol ? 'aa vol' : 'aa'; if (vol) el.style.animation = 'none'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', tx('Analyse complète'));
+    /* Annonce sur ordinateur (24/12/2026, Jérémie : « d'un coup, il y a un grand vide », « l'image a l'air décentrée ») : la page reste,
+       la nébuleuse s'ouvre dans le cadre de la photo et le résultat arrive à côté. Sur téléphone, l'écran d'attente habituel. */
+    me.ici = me.hors && matchMedia('(min-width:900px)').matches ? document.querySelector('.av-hero') : null;
+    const vol = !calm() && !!document.body.animate, el = document.createElement('div'); el.className = (vol ? 'aa vol' : 'aa') + (me.ici ? ' ici' : ''); if (vol) el.style.animation = 'none'; el.setAttribute('role', me.ici ? 'region' : 'dialog'); el.setAttribute('aria-label', tx('Analyse complète'));
     el.innerHTML = `<div class="aa-fond"></div><div class="aa-in">
       <div class="aa-head"><button type="button" class="iconbtn" data-aa="close" aria-label="${esc(tx('Retour'))}">${typeof icon === 'function' ? icon('back') : '←'}</button><h2>${esc(tx('Analyse complète'))}</h2></div>
       <div class="aa-stage"><div class="aa-bg" aria-hidden="true"></div>${NEB_BTN()}<div class="aa-status"><span class="aa-tt">${esc(tx('Analyse en cours'))}</span><b class="aa-time">0:00</b></div>
@@ -150,7 +153,8 @@
       </div></div></div>
       <button type="button" class="btn primary aa-go" data-aa="close">${esc(tx('Voir le résultat'))}</button>
     </div>`;
-    document.body.appendChild(el); me.el = el;
+    if (me.ici) { placeIci(me); document.body.classList.add('aa-la'); }
+    document.body.appendChild(el); me.el = el; if (me.ici) placeIci(me);
     { const st = el.querySelector('.aa-stage'); teintes(st); nebPicker(st); }
     el.addEventListener('click', e => { if (e.target.closest('[data-aa="close"]')) fermer(true); });
     me.key = e => { if (e.key === 'Escape') fermer(true); }; document.addEventListener('keydown', me.key);
@@ -189,6 +193,14 @@
     const v = me.el.querySelector('[data-s="centrage"] .v'), d = me.faces[me.devant]; if (v && d.L) { const x = partsDe(d, me.devant)[0]; v.textContent = `${x}/${100 - x}`; }
     me.pre = false;
   }
+  // Dans la page : l'écran suit le cadre de la photo (fenêtre redimensionnée, page qui change)
+  function placeIci(me) { if (!me.ici.isConnected) me.ici = document.querySelector('.av-hero') || me.ici; if (!me.el || !me.ici.isConnected) return; const r = me.ici.getBoundingClientRect(), c = getComputedStyle(me.ici, '::before'); Object.assign(me.el.style, { left: r.left + scrollX + parseFloat(c.left) + 'px', top: r.top + scrollY + parseFloat(c.top) + 'px', width: c.width, height: c.height }); }
+  window.addEventListener('resize', () => { if (!S || !S.ici) return; if (innerWidth < 900) fermer(); else placeIci(S); });
+  window.addEventListener('hashchange', () => { if (S && S.ici && !location.hash.startsWith('#/annonce')) fermer(); });
+  // Résultat affiché à côté : toucher une face ou les traits rend la photo de la page
+  document.addEventListener('click', e => { if (!S || !S.ici || !S.pret) return; const b = e.target.closest && e.target.closest('[data-av-face], [data-av-ajuster], [data-en-chk]'); if (!b) return;
+    // La page se dessine d'abord sous l'écran (sans son propre retournement), puis la carte y rentre
+    const me = S; me.vers = b.dataset.avFace || me.vers; setTimeout(() => image().then(() => { if (S !== me) return; placeIci(me); me.ici.getAnimations({ subtree: true }).forEach(x => { try { x.finish(); } catch (e2) { /* animation sans fin */ } }); image().then(() => { if (S === me) fermer(); }); }), 0); }, true);
   const image = () => new Promise(r => { let ok = false; const go = () => { if (!ok) { ok = true; r(); } }; requestAnimationFrame(go); setTimeout(go, 200); });
   // La photo encodée (couleurs de la nébuleuse, loupe, fin à deux faces), sans bloquer la page
   const encode = (me, d) => new Promise(ok => {
@@ -437,6 +449,7 @@
     say(me, n === 0 ? tx('Rien de visible sur ces photos') : (n === 1 ? tx('{0} défaut à vérifier', 1) : tx('{0} défauts à vérifier', n)) + (vu && vu < n ? ' · ' + tx('{0} montrés ici', vu) : ''));
     await bulles(me, pins(me.faces[me.devant], me.res[me.devant]));
     }
+    if (me.ici) { if (S === me) { me.pret = true; document.body.classList.remove('aa-la'); if (me.apres) { const fn = me.apres; me.apres = null; fn(); placeIci(me); } } return; } // le résultat arrive à côté, sans bouton
     const go = el.querySelector('.aa-go'); if (go) go.focus({ preventScroll: true });
   }
   /* Bulles des défauts (17/12/2026, Jérémie : « Surface », « Bords »… empilées les unes sur les autres, illisibles).
@@ -674,23 +687,23 @@ void main(){
 
   // La page derrière l'écran d'attente n'est redessinée qu'à sa fermeture (17/12/2026) : la redessiner à l'arrivée de la
   // réponse bloquait l'animation un quart de seconde (l'à-coup vu par Jérémie juste avant « Analyse terminée »).
-  function apres(fn) { if (S) S.apres = fn; else fn(); }
+  function apres(fn) { if (S && !S.pret) S.apres = fn; else fn(); }
   /* Le retour sur l'annonce (24/12/2026, Jérémie : « pas de changement d'écran ») : le départ à l'envers. La carte revole jusqu'à
      sa photo sur la page, la nébuleuse se referme derrière elle, le résultat est déjà là. Seulement pour une annonce (hors). */
   function retour(me, ote) {
-    const el = me.el, d = me.faces[me.devant], cw = el && el.querySelector('.aa-cw:not(.aa-cw2)'), c2 = el && el.querySelector('.aa-cw2'), bg = el && el.querySelector('.aa-bg');
-    const p = me.hors && el && cw && !calm() && el.animate ? surPage(d, me.devant) : null; if (!p || !p.vu) { ote(); return; }
+    const vers = me.faces[me.vers] ? me.vers : me.devant, el = me.el, d = me.faces[vers], cw = el && el.querySelector('.aa-cw:not(.aa-cw2)'), c2 = el && el.querySelector('.aa-cw2'), bg = el && el.querySelector('.aa-bg');
+    const p = me.hors && el && cw && !calm() && el.animate ? surPage(d, vers) : null; if (!p || !p.vu) { ote(); return; }
     const B = bg.getBoundingClientRect(), T = 560, EZ = 'cubic-bezier(.45,.05,.15,1)', suite = [], sy = el.scrollTop;
     const vole = c => { const r = c.getBoundingClientRect(), t0 = getComputedStyle(c).transform, t = t0 === 'none' ? '' : t0; suite.push([c, [{ transform: `translate(0px,0px) ${t} scale(1)` }, { transform: `translate(${p.x - r.left - r.width / 2}px,${p.y - r.top - r.height / 2}px) ${t} scale(${p.w / r.width})` }], { duration: T, easing: EZ, fill: 'both' }]); };
     vole(cw); if (c2) vole(c2);
     suite.push([bg, [{ transform: 'translate(0px,0px) scale(1)' }, { transform: `translate(${p.x - B.left - B.width / 2}px,${p.y - B.top - B.height / 2}px) scale(${Math.min(p.w * .9 / B.width, p.h * .9 / B.height)})` }], { duration: T, easing: EZ, fill: 'both' }]);
-    el.classList.add('vol', 'part'); el.scrollTop = sy; el.style.pointerEvents = 'none'; cw.style.transition = 'none'; cw.style.zIndex = 9; if (c2) c2.style.transition = 'none';
+    el.classList.add('vol', 'part'); el.scrollTop = sy; el.style.pointerEvents = 'none'; cw.style.transition = 'none'; (vers === me.devant || !c2 ? cw : c2).style.zIndex = 9; if (c2) c2.style.transition = 'none';
     suite.push([el.querySelector('.aa-fond'), [{ opacity: 1 }, { opacity: 0 }], { duration: T * .8, easing: 'ease', fill: 'both' }]);
     el.querySelectorAll('.aa-head, .aa-status, .aa-nebb, .aa-foot, .aa-mes, .aa-go, .aa-shadow').forEach(e => suite.push([e, [{ opacity: getComputedStyle(e).opacity }, { opacity: 0 }], { duration: 180, fill: 'both' }]));
     Promise.race([Promise.all(suite.map(([e, k, o]) => e.animate(k, o).finished.catch(() => {}))), wait(T + 400)]).then(ote);
   }
   function fermer(montrer) {
-    const me = S; if (!me) return; me.part = me.hors; S = null; if (montrer && me.pre) quitte = { faces: me.faces, t: performance.now() }; me.partir(); if (me.nettoie) me.nettoie();
+    const me = S; if (!me) return; me.part = me.hors; S = null; if (me.ici) document.body.classList.remove('aa-la'); if (montrer && me.pre) quitte = { faces: me.faces, t: performance.now() }; me.partir(); if (me.nettoie) me.nettoie();
     document.removeEventListener('keydown', me.key);
     const ote = () => { me.part = false; if (me.el) me.el.remove(); // (part : la nébuleuse reste allumée pendant le retour sur l'annonce)
       for (const f in me.faces) if (me.faces[f].url) URL.revokeObjectURL(me.faces[f].url); if (montrer) { const b = document.querySelector('.ctr-full'); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); } };
