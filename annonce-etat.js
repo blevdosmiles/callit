@@ -109,16 +109,54 @@
     if (At && At.apres) At.apres(redessine); else redessine();
   }
 
-  /* La note au mieux : la plus basse entre les défauts vus, le centrage, l'état choisi et, si une seule face a été lue, 8
-     (CTR_UNE_FACE). Renvoie null tant que l'analyse n'est pas faite. */
-  function note(a, c, psaCentrage, psaEtat, etat) {
+  /* Quatre sous-notes sur 10, comme Beckett (24/12/2026, Jérémie : « c'est pour reprendre leur système de gradation », PSA n'explique
+     pas les siennes). Grille officielle : beckett.com/grading, « Grading Scale », lue le 24/12/2026. Les défauts repérés portent déjà un
+     niveau (PSA_PLAF, live.js) ; chaque niveau prend ici la note Beckett dont la description correspond. */
+  const SOUS = ['centrage', 'coins', 'bords', 'surface'];
+  const N_COINS = { 10: 10, 9: 9, 8: 8, 7: 7, 6: 5.5, 5: 4, 4: 3, 3: 2, 2: 1 }; // 6 émoussés sans effilochage, 3 légèrement arrondis, 2 nettement arrondis
+  const N_SURFACE = { 10: 10, 8: 8, 7: 7, 6: 7, 5: 6, 4: 4.5 }, N_PLI = { leger: 4, net: 2, plusieurs: 1.5 }; // 4 pli très fin, 2 plis visibles
+  const niveau = (j, k) => { // plafond du critère, sur l'échelle des niveaux ; sans niveau, d'après sa note sur 5
+    const v = j.plaf_vote, kk = k + '_niveau', n = j[kk];
+    if (v && v.caps && v.lab && v.caps[kk] != null && v.lab[kk] === n) return +v.caps[kk];
+    if (n) return CallItPSA.PLAF[kk][n] || 10;
+    return { 5: 10, 4: 8, 3: 7, 2: 5, 1: 3 }[Math.round(+(j.notes || {})[k])] || 10;
+  };
+  function sousFace(j, face) {
+    const vers = (t, v) => t[Object.keys(t).map(Number).filter(x => x <= Math.round(v)).sort((a, b) => b - a)[0]] || 1;
+    let coins = vers(N_COINS, niveau(j, 'coins')); const cs = Object.values((j.zones_lues || {}).coins || {}).filter(x => x !== 'net' && x !== 'cache').length;
+    if (cs === 1 && coins < 9 && coins >= 5) coins += 0.5; // un seul coin touché : un demi-point de plus
+    const lue = j.surface_lue, ta = String(j.taches || ''), dg = String(j.degats || '');
+    let surface = Math.min(vers(N_SURFACE, lue ? lue.avant : niveau(j, 'surface')), lue ? lue.note : 10, N_PLI[j.plis] || 10);
+    if (ta === 'nette' || ta === 'legere' && !(CallItPSA.tacheDouteuse && CallItPSA.tacheDouteuse(j))) surface = Math.min(surface, face === 'verso' ? (ta === 'nette' ? 4 : 7) : ta === 'nette' ? 3 : 5);
+    surface = Math.min(surface, CallItPSA.PLAF.degats[dg] || 10, j.mk === true ? 4 : 10);
+    return { coins, bords: niveau(j, 'bords'), surface };
+  }
+  // Sous-notes de l'annonce : la moins bonne des faces lues. null : la photo ne permet pas de juger ce critère
+  function sousNotes(e, R) {
+    const l = e.faces.map(x => sousFace(x.j, x.face)), pire = r => r && r.ok ? Math.max(r.lr, 100 - r.lr, r.tb, 100 - r.tb) : null, f = pire(R && R.recto), v = pire(R && R.verso);
+    const s = { centrage: f == null && v == null ? null : bgsCentrage(f, v) }; ['coins', 'bords', 'surface'].forEach(k => { s[k] = constat(e, k).nonVu ? null : Math.min(...l.map(x => x[k])); });
+    return s;
+  }
+  /* La note tirée des sous-notes. Beckett ne publie pas son calcul : ce n'est pas une moyenne, la plus basse pèse le plus et la note
+     la dépasse rarement de plus de deux demi-points. Règle d'ici : 60 % la plus basse, 40 % la moyenne, 1 point au-dessus au plus.
+     Coefficients de Jérémie (24/12/2026) : coins 2, surface 2, bords 1,5 (2 s'ils sont mauvais, sous 7), centrage 1. Un critère de
+     coefficient 1 qui est le plus bas ne tire la note que de la moitié de l'écart avec le suivant, un critère à 1,5 des trois quarts. */
+  const poids = (k, n) => k === 'centrage' ? 1 : k === 'bords' && n >= 7 ? 1.5 : 2;
+  function finale(s) {
+    const l = SOUS.filter(k => s[k] != null).map(k => ({ n: s[k], p: poids(k, s[k]) })); if (!l.length) return null;
+    const bas = Math.min(...l.map((x, i) => { const r = l.filter((y, m) => m !== i).map(y => y.n), a = r.length ? Math.min(...r) : x.n; return x.n + Math.max(0, a - x.n) * (1 - x.p / 2); }));
+    const moy = l.reduce((t, x) => t + x.n * x.p, 0) / l.reduce((t, x) => t + x.p, 0);
+    return Math.max(1, Math.floor(Math.min(bas + 1, bas * 0.6 + moy * 0.4) * 2 + 1e-6) / 2);
+  }
+  const chiffre = n => n.toLocaleString(LOCALE);
+  /* La note au mieux : la plus basse entre celle des sous-notes, l'état choisi et, si une seule face a été lue, 8 (CTR_UNE_FACE).
+     Renvoie null tant que l'analyse n'est pas faite. */
+  function note(a, c, R, maxEtat, etat) {
     const e = resultat(a, c); if (!e) return null;
-    const js = e.faces.map(x => x.j), mk = js.some(j => j.mk === true);
-    const vus = js.map(j => Array.isArray(j.psa) ? Math.max(1, Math.max(+j.psa[0], +j.psa[1]) - (mk && j.mk !== true ? 2 : 0)) : 10);
-    const seule = e.faces.length < 2;
-    const l = [[Math.min(...vus), F(ctrLimite(js))], [psaCentrage, F('limitée par le centrage')], [psaEtat, F('limitée par l’état {0}', etat)], [seule ? CTR_UNE_FACE : 10, F(e.faces[0].face === 'recto' ? 'Dos non vu' : 'Recto non vu')]];
+    const s = sousNotes(e, R), bas = SOUS.filter(k => s[k] != null).sort((x, y) => s[x] - s[y])[0], seule = e.faces.length < 2;
+    const l = [[finale(s), F({ centrage: 'limitée par le centrage', coins: 'limitée par les coins', bords: 'limitée par les bords', surface: 'limitée par la surface' }[bas])], [maxEtat, F('limitée par l’état {0}', etat)], [seule ? CTR_UNE_FACE : 10, F(e.faces[0].face === 'recto' ? 'Dos non vu' : 'Recto non vu')]];
     const n = Math.min(...l.map(x => x[0])), p = l.find(x => x[0] === n);
-    return { n, why: n >= 10 ? '' : p[1] };
+    return { n: chiffre(n), why: n >= 10 ? '' : p[1] };
   }
 
   // Avec des gros plans, la réponse n'a pas de code de défaut : il se lit dans son texte (« pli vertical », « rayures fines »)
@@ -135,7 +173,7 @@
       return { k, img: f.url, x: +z.x, y: +z.y, t: Math.max(5, Math.min(z.pan ? 30 : 20, +z.taille || 6)), type: sorte(z), pan: !!z.pan, large: !!z.large, cas: !!z.cas, q: q.replace(/^./, x => x.toUpperCase()) + (deux && q ? ' · ' + F(face === 'recto' ? 'Recto' : 'Dos') : '') };
     }));
   }
-  const LAB = { surface: 'Surface', bords: 'Bords', coins: 'Coins' };
+  const LAB = { surface: 'Surface', bords: 'Bords', coins: 'Coins', centrage: 'Centrage' };
   function mot(k, s, zs, partout) {
     const types = [...new Set(zs.map(z => z.type).filter(t => t && t !== 'doute' && t !== 'usure'))];
     if (k === 'surface') return types.length ? types.slice(0, 2).map(t => F(t === 'ray' && partout ? 'Rayures partout' : CTR_TYPES_DEF[t])).join(' · ') : s >= 5 ? F('À vérifier') : F(s === 4 ? 'Légère usure' : s === 3 ? 'Rayée' : 'Marquée');
@@ -143,21 +181,31 @@
   }
   const OEIL = '<svg class="ctr-pic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.600 5.100A9.800 9.800 0 0 1 12 5c5 0 8.500 4 9.500 7-.4 1.200-1.200 2.600-2.400 3.800M6.200 6.900C4.200 8.200 3 10.300 2.500 12c1 3 4.500 7 9.500 7 1.600 0 3-.4 4.300-1.100"/></svg>';
   const vignette = (z, i) => `<button type="button" class="ctr-zoom ae-v" data-ae-zoom="${z.k}" data-i="${i}" aria-label="${esc(F('Agrandir') + (z.q ? ' : ' + z.q : ''))}" style="${ctrZoomBg(z, 44)}">${ctrRond(z)}</button>`;
-  const ligne = (pic, lab, pill, cls, vs) => `<div class="ae-l">${pic}<b>${lab}</b><span class="ae-p">${vs.length === 1 ? vs[0] : ''}<span class="av-pill ${cls}">${pill}</span></span>${vs.length > 1 ? `<span class="ae-vs">${vs.join('')}</span>` : ''}</div>`;
+  const ligne = (pic, lab, pill, cls, vs, n) => `<div class="ae-l">${pic}<b>${lab}</b><span class="ae-p">${vs.length === 1 ? vs[0] : ''}<span class="av-pill ${cls}">${pill}</span>${n == null ? '' : `<span class="ae-n">${chiffre(n)}</span>`}</span>${vs.length > 1 ? `<span class="ae-vs">${vs.join('')}</span>` : ''}</div>`;
 
-  function lignes(e) {
-    const px = Math.min(...e.faces.map(x => +x.f.px || 0)), coinsVus = e.faces.every(x => +x.f.px >= COINS_PX || x.coins.size === 4), out = []; let non = e.faces.every(x => x.cote) ? [] : ['Plis'], vu = false;
+  // Ce qu'un critère montre : ses défauts, sa note sur 5, rien de visible, ou une photo qui ne permet pas de le juger
+  function constat(e, k) {
+    const px = Math.min(...e.faces.map(x => +x.f.px || 0)), coinsVus = e.faces.every(x => +x.f.px >= COINS_PX || x.coins.size === 4);
+    const zs = zones(e, k), ns = e.faces.map(x => Math.round(+(x.j.notes || {})[k])).filter(s => s >= 1 && s <= 5), s = ns.length ? Math.min(...ns) : 5;
+    const cachee = k !== 'surface' && e.faces.some(x => Object.values(((x.j.zones_lues || {})[k]) || {}).includes('cache'));
+    // 4 sans aucun défaut nommé ni pointé : la photo n'est pas assez nette pour un 5, rien n'a été vu (ctrPropre4, app.js)
+    const rien = !zs.length && (s >= 5 || s === 4 && !e.faces.some(x => ctrDefaut(x.j, k)));
+    return { zs, s, rien, nonVu: rien && (cachee || k === 'coins' && !coinsVus || k === 'bords' && px < PETITE) };
+  }
+  function lignes(e, R) {
+    const px = Math.min(...e.faces.map(x => +x.f.px || 0)), sn = sousNotes(e, R), out = []; let non = e.faces.every(x => x.cote) ? [] : ['Plis'], vu = false;
     ['surface', 'bords', 'coins'].forEach(k => {
-      const zs = zones(e, k), ns = e.faces.map(x => Math.round(+(x.j.notes || {})[k])).filter(s => s >= 1 && s <= 5), s = ns.length ? Math.min(...ns) : 5;
-      const cachee = k !== 'surface' && e.faces.some(x => Object.values(((x.j.zones_lues || {})[k]) || {}).includes('cache'));
-      // 4 sans aucun défaut nommé ni pointé : la photo n'est pas assez nette pour un 5, rien n'a été vu (ctrPropre4, app.js)
-      const rien = !zs.length && (s >= 5 || s === 4 && !e.faces.some(x => ctrDefaut(x.j, k)));
+      const { zs, s, rien, nonVu } = constat(e, k);
       if (!rien) {
         if (s < 5) vu = true; if (k === 'surface' && zs.some(z => z.type === 'pli')) non = [];
-        out.push(ligne(CTR_PICTO[k], F(LAB[k]), mot(k, s, zs, e.faces.some(x => x.j.raye_partout)), s <= 2 ? 'loss' : s === 5 ? 'pv' : 'mid', zs.map(vignette)));
-      } else if (cachee || k === 'coins' && !coinsVus || k === 'bords' && px < PETITE) non.push(LAB[k]);
-      else out.push(ligne(CTR_PICTO[k], F(LAB[k]), F('Rien de visible'), 'pv', []));
+        out.push(ligne(CTR_PICTO[k], F(LAB[k]), mot(k, s, zs, e.faces.some(x => x.j.raye_partout)), s <= 2 ? 'loss' : s === 5 ? 'pv' : 'mid', zs.map(vignette), sn[k]));
+      } else if (nonVu) non.push(LAB[k]);
+      else out.push(ligne(CTR_PICTO[k], F(LAB[k]), F('Rien de visible'), 'pv', [], sn[k]));
     });
+    if (sn.centrage != null) { // le chiffre montré est celui de la face qui donne la sous-note
+      const m = ['recto', 'verso'].filter(k => R[k] && R[k].ok).map(k => { const w = Math.max(R[k].lr, 100 - R[k].lr, R[k].tb, 100 - R[k].tb); return { k, w, n: k === 'recto' ? bgsCentrage(w, null) : bgsCentrage(null, w) }; }).sort((x, y) => x.n - y.n)[0];
+      out.push(ligne(CTR_PICTO.ctr, F(LAB.centrage), `${m.k === 'verso' ? F('Dos') + ' ' : ''}${m.w}/${100 - m.w}`, sn.centrage >= 9 ? 'ok' : sn.centrage >= 7 ? 'mid' : 'loss', [], sn.centrage));
+    }
     FACES.forEach(k => { if (!e.faces.some(x => x.face === k)) non.push(k === 'recto' ? 'Recto' : 'Dos'); });
     if (non.length) out.push(ligne(OEIL, F('Non vérifiable'), non.map(t => F(t)).join(' · '), 'pv', []));
     return { html: out.join(''), vu, petite: px < PETITE };
@@ -174,7 +222,7 @@
       if (e.pro && !ok) return `<div class="ae-go"><span class="small">${F('Inclus dans {0} Pro, qui ouvre bientôt. Les testeurs y ont déjà accès.', logo(13))}</span>${me ? `<a class="btn small" href="#/testeur">${F('Devenir testeur')}</a>` : `<button type="button" class="btn small" data-ae-go="compte">${F('Me connecter')}</button>`}</div>`;
       return `<div class="ae-go"><button type="button" class="btn small" data-ae-go="1"${e.wait ? ' disabled' : ''}>${F('Analyser l’état')}</button><span class="small"${e.err ? ' role="alert"' : ''}>${e.wait ? F('Lecture des photos…') : e.err ? esc(e.err) : cr ? F('Coins, bords, surface · {0} crédits', cr) : F('Coins, bords, surface')}</span>${ok || e.wait ? '' : '<span class="ae-pro">Pro</span>'}</div>`;
     }
-    const l = lignes(e), et = ctrEtat(e.faces.map(x => x.j)), vue = et && !(l.petite && !l.vu) ? pastille(et.code, et.k2) : '', dite = ref.cd ? pastille(ref.cd, ref.cd) : '';
+    const l = lignes(e, R), et = ctrEtat(e.faces.map(x => x.j)), vue = et && !(l.petite && !l.vu) ? pastille(et.code, et.k2) : '', dite = ref.cd ? pastille(ref.cd, ref.cd) : '';
     return `<div class="ae"><div class="ae-h"><b>${F('État sur les photos')}</b>${vue ? `<span class="small">${dite ? F('Annoncée {0} vue {1}', dite, vue) : F('Vue {0}', vue)}</span>` : ''}</div>${l.html}</div>`;
   }
 
@@ -184,5 +232,5 @@
   // « Me connecter » : la personne revient sur la même annonce
   function compte(a, c) { const e = ETATS.get(cle(a, c)); save('retourConnexion', e && e.retour || '#/annonce'); ETATS.delete(cle(a, c)); acctVoir = true; location.hash = '#/reglages'; }
 
-  window.CallItAnnonceEtat = { bloc, note, lancer, zoom, compte };
+  window.CallItAnnonceEtat = { bloc, note, lancer, zoom, compte, finale, sousFace };
 })();

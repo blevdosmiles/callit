@@ -1849,20 +1849,22 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     isolees: ['rayure isolée', 'isolated scratch', 'graffio isolato', 'arañazo aislado', 'einzelner Kratzer'],
     doute: ['rayure possible, à vérifier', 'possible scratch, to check', 'possibile graffio, da verificare', 'posible arañazo, por comprobar', 'möglicher Kratzer, zu prüfen'],
   };
-  /* Des morceaux à la note, par une règle fixe (grille PSA : 6 = une rayure très légère, 5 = plusieurs rayures légères, 4 = éraflures) :
-     « partout » sur 2 morceaux ou plus = 4, sur un seul = 5 ; rayures isolées sur 4 morceaux ou plus = 5, sur 2 ou 3 = 6 ; sur un seul
+  /* Des morceaux à la note, par une règle fixe (24/12/2026, calée sur la grille Beckett : 7 = quelques rayures légères, 6 = rayures légères, 5 = brillant entamé, 4 = frottements) :
+     « partout » sur 2 morceaux ou plus = 4, sur un seul = 5 ; rayures isolées sur 4 morceaux ou plus = 6, sur 2 ou 3 = 7 ; sur un seul
      morceau, « à vérifier » sans baisser la note (un dessin imprimé pris pour une rayure, Noctali). Sur un morceau plié, le trait
      est le pli, déjà compté. Ne remonte jamais une note : le pire des deux avis reste. */
   function surfacePoser(j, m, L) {
     if (!j || j.visible === false || !m) return j;
     const plie = S2(j.plis) && S2(j.plis) !== 'aucun', T = m.map((t, i) => ({ i, r: t.rayures })).filter((t, k) => t.r !== 'aucune' && !(t.r === 'isolees' && plie && m[k].pli));
     if (!T.length) return j;
-    const nP = T.filter(t => t.r === 'partout').length, cap = nP > 1 ? 4 : nP || T.length >= 4 ? 5 : T.length > 1 ? 6 : 10;
-    const lab = { 4: 'eraflures', 5: 'rayures', 6: 'une_rayure' }[cap], v = j.plaf_vote, avant = v && v.lab && v.caps && v.lab.surface_niveau === S2(j.surface_niveau) ? +v.caps.surface_niveau : PSA_PLAF.surface_niveau[S2(j.surface_niveau)] || 10;
+    const nP = T.filter(t => t.r === 'partout').length, cap = nP > 1 ? 4 : nP ? 5 : T.length >= 4 ? 6 : T.length > 1 ? 7 : 10;
+    const lab = { 4: 'eraflures', 5: 'rayures', 6: 'une_rayure', 7: 'usure_legere' }[cap], v = j.plaf_vote, avant = v && v.lab && v.caps && v.lab.surface_niveau === S2(j.surface_niveau) ? +v.caps.surface_niveau : PSA_PLAF.surface_niveau[S2(j.surface_niveau)] || 10;
+    // Sous-note de surface façon Beckett (annonce-etat.js) : 7 = quelques rayures légères, 6 = rayures légères, 5 = brillant entamé, 4 = beaucoup de brillant perdu
+    j.surface_lue = { avant, note: nP > 1 ? 4.5 : nP ? 5.5 : T.length >= 4 ? 6 : T.length > 1 ? 7 : 10 };
     if (cap < avant) {
       j.surface_niveau = lab; if (v && v.caps && v.lab) { v.caps.surface_niveau = cap; v.lab.surface_niveau = lab; }
       if (j.notes) j.notes.surface = Math.min(+j.notes.surface || 5, cap < 6 ? 2 : 3);
-      const E = ['MT', 'NM', 'EX', 'GD', 'LP', 'PL', 'PO'], e = { 4: 'PL', 5: 'LP', 6: 'GD' }[cap]; if (E.indexOf(S2(j.etat)) < E.indexOf(e)) j.etat = e; // même échelle que zonesVersJ
+      const E = ['MT', 'NM', 'EX', 'GD', 'LP', 'PL', 'PO'], e = { 4: 'PL', 5: 'LP', 6: 'GD', 7: 'EX' }[cap]; if (E.indexOf(S2(j.etat)) < E.indexOf(e)) j.etat = e; // même échelle que zonesVersJ
     }
     if (nP > 1) j.raye_partout = true;
     // Les repères : le morceau entier (« pan »), à la place des rayures pointées au jugé par la première lecture

@@ -88,6 +88,8 @@
 .ae-l b { font-weight: 600; }
 .ae-p { display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-width: 0; }
 .ae-p .av-pill { white-space: normal; text-align: right; }
+.ae-n { min-width: 30px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.av-note b small { font-family: var(--sans, inherit); font-size: 14px; font-weight: 600; color: var(--text2); margin-left: 2px; }
 .av-pill.pv { color: var(--text2); background: var(--chip); }
 .ae-vs { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0 4px; }
 button.ctr-zoom.ae-v { width: 44px; height: 44px; border-radius: 8px; }

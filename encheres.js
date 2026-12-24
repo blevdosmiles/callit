@@ -289,7 +289,7 @@
     const lines = f.L.map((v, i) => `<i class="ctr-line ${i < 4 ? 'v' : 'h'} ${[0, 3, 4, 7].includes(i) ? 'out' : 'in'}" style="${i < 4 ? 'left' : 'top'}:${v.toFixed(2)}%"></i>`).join('');
     const ok = ['recto', 'verso'].map(k => R[k]).filter(x => x && x.ok), psaC = Math.min(...ok.map(x => x.psa)), psaE = ETAT_PSA[ref.cc || 'NM'] || 10, note = Math.min(psaC, psaE);
     const etat = pastille(ref.cc || 'NM'); // état en couleur (18/12/2026)
-    const AE = window.CallItAnnonceEtat, vu = AE && !ref.gr ? AE.note(a, c, psaC, psaE, etat) : null; // défauts lus sur les photos (annonce-etat.js)
+    const AE = window.CallItAnnonceEtat, vu = AE && !ref.gr ? AE.note(a, c, R, psaE, etat) : null; // défauts lus sur les photos (annonce-etat.js)
     const why = psaE < psaC ? F('limitée par l’état {0}', etat) : psaC < psaE ? F('limitée par le centrage') : F('centrage et état {0}', etat);
     const m = chk.m && chk.m !== 'wait' ? chk.m : null, g = m && m.notes && m.notes.PSA && m.notes.PSA[note];
     const gp = g && g.med ? prixUser(g.med, m.devise) : null;
@@ -298,7 +298,7 @@
       <div class="av-ctr-info">${faces}
         <div class="av-rat"><span class="av-pill ${ratioCls(Math.max(f.lr, 100 - f.lr))}" title="${F('Gauche / Droite')}">↔ ${ratio(f.lr)}</span><span class="av-pill ${ratioCls(Math.max(f.tb, 100 - f.tb))}" title="${F('Haut / Bas')}">↕ ${ratio(f.tb)}</span></div>
         <span class="small av-auto">${F('Traits posés tout seuls, à vérifier')}</span>
-        ${ref.gr ? '' : `<div class="av-note"><span class="small">${F(vu ? 'Note au mieux' : 'Note possible')}</span><b>PSA ${vu ? vu.n : note}</b><span class="small">${vu ? vu.why : why}</span>${vu ? '' : grade}</div>`}
+        ${ref.gr ? '' : `<div class="av-note"><span class="small">${F(vu ? 'Note au mieux' : 'Note possible')}</span><b>${vu ? `${vu.n}<small>/10</small>` : 'PSA ' + note}</b><span class="small">${vu ? vu.why : why}</span>${vu ? '' : grade}</div>`}
         <button type="button" class="btn small av-adj" data-av-ajuster="${face}">${F('Ajuster les traits')}</button>
       </div></div>`;
   }
