@@ -464,20 +464,27 @@ let cmExtraN = 0;
 function loadCmExtra(b) {
   if (!b || b.extra) return; b.extra = true;
   Promise.all([fetch('data/cm_extra.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null), loadPricesPlus(),
-    fetch('data/cm_extra_images.json').then(r => r.ok ? r.json() : null).catch(() => null)]).then(([j, pp, xi]) => {
+    fetch('data/cm_extra_images.json').then(r => r.ok ? r.json() : null).catch(() => null)]).then(async ([j, pp, xi]) => {
     if (!j || !j.items) { b.extra = false; return; }
     const DB = b.db, CARDS = b.cards, BYKEY = b.bykey; // les cartes du jeu Pokémon, même si on a changé de jeu entre-temps
-    const sets = new Map();
-    const setOf = e => { if (!sets.has(e)) { const st = { id: 'cm' + e, reg: 'en', x: true, name: { en: (j.exps && j.exps[e]) || 'Promos et autres (Cardmarket)' }, date: '', count: 0 }; DB.sets.push(st); sets.set(e, st); } return sets.get(e); };
+    const sets = new Map(), prets = [], vus = new Set();
+    const setOf = e => { if (!sets.has(e)) sets.set(e, { id: 'cm' + e, reg: 'en', x: true, name: { en: (j.exps && j.exps[e]) || 'Promos et autres (Cardmarket)' }, date: '', count: 0 }); return sets.get(e); };
+    let t0 = performance.now();
     for (const [id, name, att, e, low, trend, avg30, avg7, avg1] of j.items) {
-      if (BYKEY.has('cm:' + id)) continue; // déjà dans la base : pas de doublon tant que la liste hors base n'est pas refaite
+      if (BYKEY.has('cm:' + id) || vus.has(id)) continue; // déjà dans la base : pas de doublon tant que la liste hors base n'est pas refaite
+      vus.add(id);
+      // Préparées par tranches de 12 ms, puis ajoutées toutes ensemble (24/12/2026) : d'un coup, un téléphone lent restait figé 0,7 s, juste après l'ouverture
+      if (performance.now() - t0 > 12) { await souffler(); t0 = performance.now(); }
       const set = setOf(e); const vals = { low, trend, avg30, avg7, avg1, trendHolo: 0 };
       if (pp && pp.has(id)) for (const f of ['low', 'trend', 'avg30', 'avg7', 'avg1', 'trendHolo']) vals[f] = pp.get(id, f); // prix du jour
-      const c = { n: { en: name }, att, num: '', s: DB.sets.indexOf(set), cm: id, x: true, p: DB.priceFields.map(f => vals[f] || 0), idx: -1, set, langs: [],
+      const c = { n: { en: name }, att, num: '', s: 0, cm: id, x: true, p: DB.priceFields.map(f => vals[f] || 0), idx: -1, set, langs: [],
         hay: norm(name + ' | ' + (NAME_ALIAS[name] || '') + ' | ' + set.name.en + ' | ' + att + ' | ' + nameTight(name) + ' | ' + name.replace(/^M(?=[A-Z][a-z])/, 'M ')), key: 'cm:' + id, numN: '' };
       if (xi && xi.cc && xi.cc[id]) c.cc = xi.cc[id];
-      CARDS.push(c); BYKEY.set(c.key, c); b.extraN++;
+      prets.push(c);
     }
+    const rang = new Map(); for (const st of sets.values()) rang.set(st, DB.sets.push(st) - 1);
+    for (const c of prets) { c.s = rang.get(c.set); CARDS.push(c); BYKEY.set(c.key, c); }
+    b.extraN += prets.length;
     // Nom anglais Cardmarket des dresseurs japonais (scan : même carte dans un set japonais sans image, voir scanSoeurs)
     if (j.noms_en) for (const c of b.db.cards) { const ne = c.cm && !c.n.en && j.noms_en[c.cm]; if (ne) c.nEn = ne; }
     b.cache = null; // listes calculées sans ces cartes : à refaire
@@ -759,7 +766,11 @@ const nlPlus = (m, k, v) => { const a = m.get(k) || m.set(k, new Map()).get(k); 
 const nlMeilleurs = m => { const r = new Map(); for (const [k, a] of m) { let b = '', n = 0; for (const [v, x] of a) if (x > n) { b = v; n = x; } r.set(k, b); } return r; };
 const NLT = new Map(); // une table par langue
 function nlTable(l) {
-  const deja = NLT.get(l); if (deja && deja.db === DB && deja.x === cmExtraN) return deja;
+  const deja = NLT.get(l);
+  if (deja && deja.db === DB) { // les cartes hors base ne changent pas ces tables, seulement les noms déjà cherchés
+    if (deja.x !== cmExtraN) Object.assign(deja, { x: cmExtraN, vus: new Map(), asie: null });
+    return deja;
+  }
   const exact = new Map(), enDex = new Map(), formes = new Map();
   for (const c of DB.cards) {
     const e = c.n.en, t = c.n[l]; if (!e || !latin(e)) continue;
@@ -819,6 +830,15 @@ function nlAsie(T) {
   // deux cartes d'accord et une nette majorité (« 卡蒂狗 », Caninos, donnait « Multi Exp »). Le nom japonais est toujours celui de la carte.
   const surs = (m, min) => { const r = new Map(); for (const [k, a] of m) { let b = '', n = 0, tot = 0; for (const [v, x] of a) { tot += x; if (x > n) { b = v; n = x; } } if (k.startsWith('ja:') || (n >= min && n / tot >= 0.6)) r.set(k, b); } return r; };
   return (T.asie = { noms: surs(m, 2), dex: surs(dex, 2) });
+}
+// En tâche de fond : la prochaine table de noms qui manque, une par tranche (24/12/2026, à la suite elles figeaient un téléphone lent) ; faux : tout est prêt
+function nlEtape() {
+  for (const l of [S.nameLang, 'en']) {
+    if (!NL_LANGS.has(l)) continue;
+    const T = NLT.get(l); if (!T || T.db !== DB) return nlTable(l);
+    if (T.x !== cmExtraN || !T.asie) return nlAsie(nlTable(l));
+  }
+  return false;
 }
 function nlCherche(T, c) {
   const e = c.n.en || c.nEn;
@@ -1127,11 +1147,13 @@ function ensureHay(ms) {
   for (; hayAt < CARDS.length; hayAt++) {
     const c = CARDS[hayAt]; if (c.hay == null) c.hay = cardHay(c);
     // Nom affiché mais absent de la base (repris d'une autre carte) : on trouve aussi la carte en le tapant
-    if (PKM && !c.hayL) { c.hayL = 1; const t = nomLocal(c), o = c.set.reg === 'ja' && c.n.ja && latin(c.n.ja) ? autresNoms(c, '')[0] : ''; for (const v of [t, o]) if (v) { const q = normN(v); if (!c.hay.includes(q)) c.hay += ' | ' + q; } }
+    if (PKM && !c.hayL) { if (ms && !c.n[S.nameLang] && !c.n.en && nlEtape()) return false; c.hayL = 1; const t = nomLocal(c), o = c.set.reg === 'ja' && c.n.ja && latin(c.n.ja) ? autresNoms(c, '')[0] : ''; for (const v of [t, o]) if (v) { const q = normN(v); if (!c.hay.includes(q)) c.hay += ' | ' + q; } }
     if (ms && (hayAt & 127) === 127 && performance.now() - t0 > ms) { hayAt++; return false; }
   }
   return true;
 }
+// Rend la main à l'écran entre deux tranches d'un long calcul (setTimeout attendrait au moins 4 ms)
+const souffler = () => new Promise(ok => { const mc = new MessageChannel(); mc.port1.onmessage = () => { mc.port1.close(); ok(); }; mc.port2.postMessage(0); });
 const whenIdle = fn => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(() => fn(null), 80));
 // Commencé juste après le premier affichage, par tranches de 8 ms : l'écran reste fluide, et tout est prêt en moins d'une seconde.
 // Les tranches s'enchaînent par un MessageChannel (setTimeout attendrait au moins 4 ms entre deux tranches).
@@ -1485,6 +1507,8 @@ function tabs(cur) {
   const t = [['', 'Accueil', 'home'], ['recherche', 'Recherche', 'search'], ['salles', 'Social', 'social'], ['collection', G() || J() ? 'Collection' : 'Portefeuille', 'coll'], ['salles/moi', 'Profil', 'user']];
   return `<div class="tabs"><nav aria-label="Navigation"><a class="brand" href="#/" aria-label="CallIt!, accueil">${logo(26)}</a>${t.map(([h, l, i]) => `<a href="#/${h}" ${cur === h ? 'aria-current="page"' : ''}>${icon(i, 22)}<span>${l}</span></a>`).join('')}<span class="tabs-end">${faceSwitch()}<button class="iconbtn" data-act="vymenu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></span></nav></div>`;
 }
+// Écrans sans barre du bas sur téléphone (Importer, Messages…) : sur ordinateur, la barre du haut reste là comme partout (24/12/2026)
+const barreOrdi = () => `<div class="barre-ordi">${tabs('')}</div>`;
 // Page « introuvable » (06/12/2026, impasses) : jamais un message seul, toujours un bouton pour repartir
 // Petit dessin à nous pour « on ne trouve pas / ça n'a pas marché » (13/12/2026, Jérémie : « un petit meme », puis « sur les cartes aussi,
 // pour tout où on ne trouve pas ») : une carte KO qui agite le drapeau blanc. Tracé ici, aucune image reprise.
@@ -2067,7 +2091,7 @@ function ctrQui(avantCalage) {
     <div class="row ctr-qui-q" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><span>${F('C’est bien elle ?')}</span><button type="button" class="btn small primary" data-act="ctrqui" data-key="${esc(x.key)}">${F('Oui')}</button><button type="button" class="btn small" data-act="ctrquinon">${F('Non')}</button></div></div></div></div>`;
   const autres = res.slice(x && R.non ? 1 : 0, 7);
   return `<div class="panel ctr-qui stack" style="gap:10px"><b>${F(autres.length ? 'Laquelle est-ce ?' : 'Quelle carte ?')}</b>${autres.length ? `<div class="mc-tiles">${autres.map(tuile).join('')}</div>` : ''}
-    <input class="fld" id="agq" placeholder="${esc(F('Nom ou numéro, ex. Lugia 149'))}" autocomplete="off"><div class="list" id="agres"></div>
+    <input class="fld" id="agq" placeholder="${esc(F('Nom ou numéro, ex. {0}', carteExemple('Lugia 149')))}" autocomplete="off"><div class="list" id="agres"></div>
     <button type="button" class="linkbtn" data-act="ctrquisans" style="align-self:flex-start">${F('Je ne la trouve pas')}</button></div>`;
 }
 // La question se pose juste après la photo, avant « Caler la carte » (16/12/2026, Jérémie : « pourquoi valider c'est bien elle
@@ -3691,7 +3715,7 @@ function viewAGrader() {
   return `${top}<div class="pad stack" style="gap:14px">
   ${c && !CTR.pick ? `<div class="panel row ag-card" style="gap:14px;align-items:center"><span class="ag-thumb">${cimg(c)}</span><span class="stack" style="gap:4px;align-items:flex-start"><b style="font-size:var(--t-l)">${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span><button class="linkbtn small" data-act="agpick">${F('Ce n’est pas la bonne carte ?')}</button></span></div>`
     : sc && !CTR.pick ? `<div class="panel row ag-card" style="gap:14px;align-items:center"><a class="ag-thumb" href="${sc.href}">${sc.thumb}</a><span class="stack" style="gap:4px;align-items:flex-start"><b style="font-size:var(--t-l)">${esc(sc.name)}</b><span class="small">${esc(sc.sub)}</span><button class="linkbtn small" data-act="agpick">${F('Ce n’est pas la bonne carte ?')}</button></span></div>`
-    : SPORT_ON && window.CallItSport ? CallItSport.agPick() : `<div class="panel stack" style="gap:8px"><b style="font-size:var(--t-m)">${F('Quelle carte ?')}</b><input class="fld" id="agq" placeholder="${F('Nom ou numéro, ex. Lugia 149')}" autocomplete="off"><div class="list" id="agres"></div></div>`}
+    : SPORT_ON && window.CallItSport ? CallItSport.agPick() : `<div class="panel stack" style="gap:8px"><b style="font-size:var(--t-m)">${F('Quelle carte ?')}</b><input class="fld" id="agq" placeholder="${esc(F('Nom ou numéro, ex. {0}', carteExemple('Lugia 149')))}" autocomplete="off"><div class="list" id="agres"></div></div>`}
   <div class="ag-verdict ${cls}" data-reveal="ag"><div class="small">${F('À grader ?')}</div><b class="ag-big">${F(verdict)}</b>
     ${rrOk || rv ? `<span class="ag-pill">${F('Note visée : PSA {0} au mieux', psa)}</span>` : ''}
     <div class="ag-line"><span>${F('Recto')}${rr && !rrOk ? ' · ' + F('indication') : ''}${frLab(rr)}</span><b class="num">${fr(rr)}</b></div><div class="ag-line"><span>${F('Verso')}</span><b class="num">${fr(rv)}</b></div>
@@ -4590,7 +4614,10 @@ function movers() {
     list = en.filter(c => c.p[1] >= 5 && c.p[2] >= 5 && c.p[0] >= 1 && pf(c, 'avg7') > 0 && Math.abs(c.p[1] / pf(c, 'avg7') - 1) < 0.35).map(c => [c, (c.p[1] - c.p[2]) / c.p[2]]);
   }
   const evol = c => { if (PKM) { const q = quote(c); return q.conf > 0 ? q.dc : null; } return c.p[2] ? (c.p[1] - c.p[2]) / c.p[2] : 0; };
-  moversCache = { up: list.filter(x => x[1] > 0.05).sort((a, b) => b[1] - a[1]).slice(0, 20), down: list.filter(x => x[1] < -0.05 && x[1] > -0.6).sort((a, b) => a[1] - b[1]).slice(0, 20), top: en.slice().sort((a, b) => price(b) - price(a)).slice(0, 20).map(c => [c, evol(c)]) };
+  // Les 20 plus chères en un seul passage (24/12/2026) : trier les 100 000 cartes Magic figeait un téléphone lent une demi-seconde
+  const top = [];
+  for (const c of en) { const v = price(c); if (top.length === 20 && !(v > top[19][1])) continue; let i = top.length; while (i && top[i - 1][1] < v) i--; top.splice(i, 0, [c, v]); if (top.length > 20) top.pop(); }
+  moversCache = { up: list.filter(x => x[1] > 0.05).sort((a, b) => b[1] - a[1]).slice(0, 20), down: list.filter(x => x[1] < -0.05 && x[1] > -0.6).sort((a, b) => a[1] - b[1]).slice(0, 20), top: top.map(([c]) => [c, evol(c)]) };
   return moversCache;
 }
 function moverRow([c, d]) {
@@ -4741,7 +4768,7 @@ const DECK_EXAMPLE = {
 function viewMyDeckNew() {
   return `<div class="top">${backBtn()}<h1 class="title">Nouveau deck</h1></div>
   <form class="pad stack" data-form="newdeck" style="gap:12px">
-    <label class="stack" style="gap:6px"><b>Nom du deck</b><input class="fld" name="name" maxlength="60" required placeholder="ex. Dragapult de Léo"></label>
+    <label class="stack" style="gap:6px"><b>Nom du deck</b><input class="fld" name="name" maxlength="60" required placeholder="${PKM ? 'ex. Dragapult de Léo' : 'ex. Le deck de Léo'}"></label>
     <label class="stack" style="gap:6px"><b>Liste (facultatif)</b><textarea class="fld" name="list" rows="12" placeholder="${DECK_EXAMPLE[GAME] || DECK_EXAMPLE.pkm}"></textarea></label>
     <div class="small">${F(PKM ? 'Colle ta liste (Pokémon TCG Live, Limitless…) : une carte par ligne, avec le nombre devant.' : 'Colle ta liste : une carte par ligne, avec le nombre devant.')}</div>
     <button class="btn primary full" type="submit">Créer le deck</button>
@@ -4920,6 +4947,7 @@ function preparerRecherche() {
   let liste = CARDS, at = 0;
   const suite = () => {
     if (CARDS !== liste) { liste = CARDS; at = 0; } // jeu changé entre-temps
+    if (DB && PKM && nlEtape()) return plusTard();
     const q = DB && hayAt >= CARDS.length ? ideesRecherche().find(x => !EX_CACHE.has(x)) : null;
     if (q != null) exampleCard(q);
     else for (const fin = performance.now() + 8; at < liste.length && performance.now() < fin;) for (let k = 0; k < 128 && at < liste.length; k++) price(liste[at++]);
@@ -6751,7 +6779,7 @@ function openWishSheet(key) {
   const d = document.createElement('dialog'); d.className = 'sheet';
   d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(wishLabel(key))}</b>
   <label class="field">Dossier<select name="folder">${wish.folders.map(f => `<option value="${f.id}" ${f.id === it.folder ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}<option value="__new">+ Nouveau dossier…</option></select></label>
-  <label class="field" data-new style="display:none">Nom du nouveau dossier<input name="fname" maxlength="40" placeholder="ex. Évoli, Dracaufeu, Cadeaux"></label>
+  <label class="field" data-new style="display:none">Nom du nouveau dossier<input name="fname" maxlength="40" placeholder="${PKM ? 'ex. Évoli, Dracaufeu, Cadeaux' : esc(F('ex. {0}, Cadeaux', carteExemple('', true)))}"></label>
   <label class="field">Prix maximum (${esc(userCur())}, facultatif)<input name="max" inputmode="decimal" placeholder="ex. 40" value="${it.max != null ? String(it.max).replace('.', ',') : ''}"></label>
   <div class="btns"><button class="btn" value="delete">Retirer</button><button class="btn primary" value="ok">Enregistrer</button></div></form>`;
   document.body.appendChild(d); const f = d.querySelector('form');
@@ -8391,13 +8419,14 @@ function viewSettings() {
 function viewLangs() {
   const ex = excluded();
   const counts = {}; for (const c of CARDS) for (const l of c.langs) counts[l] = (counts[l] || 0) + 1;
+  const L = PKM ? LANGS : LANGS.filter(([c]) => counts[c]); // autres jeux : pas de langue à 0 carte (24/12/2026)
   const langRow = ([c, n]) => { const off = ex.has(c); const note = c === S.nameLang ? 'Langue des noms' : c === 'it' && S.country === 'IT' ? 'Ton pays' : ASIA.has(c) ? ASIA_NOTE : ''; return `<div class="setrow"><div><div style="font-weight:600;font-size:var(--t-m)">${n}</div><div class="small">${note ? note + ' · ' : ''}${(counts[c] || 0).toLocaleString(LOCALE)} cartes</div></div><button class="pmbtn${off ? ' add' : ''}" data-act="lang" data-v="${c}" aria-label="${esc(F(off ? 'Ajouter {0}' : 'Retirer {0}', tr(n)))}">${off ? '+' : '−'}</button></div>`; };
   return `<div class="top top-start">${backBtn()}<h1 class="title">Langues des cartes</h1></div>
-  <div class="sect small" style="font-weight:600;padding-top:16px">${F('Mes langues ({0})', LANGS.length - ex.size)}</div>
-  <div class="pad"><div class="panel" style="padding-top:0;padding-bottom:0">${LANGS.filter(([c]) => !ex.has(c)).map(langRow).join('')}</div></div>
-  ${ex.size ? `<div class="sect small" style="font-weight:600">Ajouter une langue</div>
-  <div class="pad"><div class="panel" style="padding-top:0;padding-bottom:0">${LANGS.filter(([c]) => ex.has(c)).map(langRow).join('')}
-  <div class="setrow"><div><div style="font-weight:600;font-size:var(--t-m);color:var(--muted2)">Néerlandais, polonais</div><div class="small">Pas encore de cartes dans ces langues</div></div></div></div></div>` : ''}
+  <div class="sect small" style="font-weight:600;padding-top:16px">${F('Mes langues ({0})', L.filter(([c]) => !ex.has(c)).length)}</div>
+  <div class="pad"><div class="panel" style="padding-top:0;padding-bottom:0">${L.filter(([c]) => !ex.has(c)).map(langRow).join('')}</div></div>
+  ${L.some(([c]) => ex.has(c)) ? `<div class="sect small" style="font-weight:600">Ajouter une langue</div>
+  <div class="pad"><div class="panel" style="padding-top:0;padding-bottom:0">${L.filter(([c]) => ex.has(c)).map(langRow).join('')}
+  ${PKM ? '<div class="setrow"><div><div style="font-weight:600;font-size:var(--t-m);color:var(--muted2)">Néerlandais, polonais</div><div class="small">Pas encore de cartes dans ces langues</div></div></div>' : ''}</div></div>` : ''}
   <div class="sect small" style="font-weight:600">Où appliquer l'exclusion</div>
   <div class="pad"><div class="panel" style="padding-top:0;padding-bottom:0">
    <label class="setrow"><span style="font-size:var(--t-m);font-weight:600">Recherche et Galerie</span><input type="checkbox" data-act="exclsearch" ${S.exclSearch ? 'checked' : ''}></label></div>
@@ -8850,6 +8879,13 @@ function ideesJeu() {
   ideesMemo = { jeu: GAME, n: CARDS.length, l };
   return l;
 }
+// Carte écrite en exemple dans un champ (« ex. Dracaufeu 4/102 ») : dans un autre jeu, une carte connue de ce jeu (24/12/2026)
+const CARTE_EX = { op: 'op:OP-05:OP05-119', mtg: 'mtg:lea:161', ygo: 'ygo:LOB-374:LOB-005', lor: 'lor:1:42', fab: 'fab:WTR-U:WTR150', rb: 'rb:OGN:202', gun: 'gun:GD01:GD01-001', dg: 'dg:BT1:BT1-010' };
+function carteExemple(pkm, sansNum) {
+  if (PKM) return pkm || (UI === 'fr' ? 'Dracaufeu' : UI === 'de' ? 'Glurak' : 'Charizard') + ' 4/102';
+  const c = BYKEY.get(CARTE_EX[GAME]);
+  return !c ? 'Mbappé Topps Chrome 2023' : sansNum ? cardName(c) : cardName(c) + ' ' + numLabel(c); // sans carte : le jeu « Sport »
+}
 /* ---------- Actions ---------- */
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'SELECT' || el.tagName === 'INPUT' || el.tagName === 'FORM') return;
@@ -8860,8 +8896,11 @@ document.addEventListener('click', e => {
   if (a === 'inext' || a === 'iback') { introGo(a === 'inext' ? 1 : -1); return; }
   if (a === 'wconnect') { document.documentElement.classList.remove('premiere'); presetLangs(); S.face = 'galerie'; S.langsSet = true; introStep = 0; saveS(); applyTheme(); acctMode = 'connecter'; acctVoir = true; acctInconnu = ''; location.hash = '#/reglages'; render(); }
   // « C'est parti » ou « Passer » : arrivé par un lien vers une page précise (compte, recherche, annonce…), on y reste ; sinon l'accueil
-  else if (a === 'wdone') { document.documentElement.classList.remove('premiere'); presetLangs(); S.face = 'galerie'; S.langsSet = true; introStep = 0; saveS(); applyTheme(); if (!/^#\/./.test(location.hash)) location.hash = '#/'; render(); window.scrollTo(0, 0);
-    const j1 = wPremier || (Array.isArray(S.jeux) && S.jeux.length && !S.jeux.includes(GAME) ? S.jeux[0] : ''); wPremier = ''; if (j1 && j1 !== GAME && GAMES[j1]) switchGame(j1); } // jeu affiché décoché sur « Tes jeux »
+  else if (a === 'wdone') { document.documentElement.classList.remove('premiere'); presetLangs(); S.face = 'galerie'; S.langsSet = true; introStep = 0; saveS(); applyTheme(); if (!/^#\/./.test(location.hash)) location.hash = '#/';
+    const j1 = wPremier || (Array.isArray(S.jeux) && S.jeux.length && !S.jeux.includes(GAME) ? S.jeux[0] : ''), autre = j1 && j1 !== GAME && !!GAMES[j1]; wPremier = ''; // jeu affiché décoché sur « Tes jeux »
+    // Ses cartes sont déjà là : l'accueil est dessiné une seule fois, avec ce jeu (24/12/2026 : celui de Pokémon l'était d'abord, pour rien)
+    if (!autre || !GAME_MEM.has(j1)) { render(); window.scrollTo(0, 0); }
+    if (autre) switchGame(j1); }
   else if (a === 'pushon') { window.CallItNatif.notifications.activer().then(r => { toast(tr(r.ok ? 'Alertes activées' : 'Les notifications sont refusées dans les réglages du téléphone.')); render(); }); }
   else if (a === 'facemenu') openFaceSheet();
   else if (a === 'vue') { S.vue = el.dataset.v === 'liste' ? 'liste' : 'grille'; saveS(); render(); }
@@ -9118,9 +9157,9 @@ function render(keepFocus) {
   else if (r === 'illustrateur') { const nm = decodeURIComponent(parts[1] || ''); html = viewArtist(nm); title = nm + ' · CallIt!'; }
   else if (r === 'envies') { html = viewWish(); title = 'Mes envies · CallIt!'; }
   else if (r === 'decks') { html = viewDecks(); title = 'Mes decks · CallIt!'; }
-  else if (r === 'importer' && window.CallItImport) { html = CallItImport.view(); title = 'Importer ma collection · CallIt!'; } // import-collection.js (13/12/2026)
+  else if (r === 'importer' && window.CallItImport) { html = CallItImport.view() + barreOrdi(); title = 'Importer ma collection · CallIt!'; } // import-collection.js (13/12/2026)
   else if (r === 'classeurs' && window.CallItClasseurs) { html = CallItClasseurs.view(parts[1], parts[2]); title = 'Mes classeurs · CallIt!'; } // classeurs.js (12/12/2026)
-  else if (r === 'stats') { html = viewStats(); title = 'Statistiques · CallIt!'; }
+  else if (r === 'stats') { html = viewStats() + barreOrdi(); title = 'Statistiques · CallIt!'; }
   else if (r === 'testeur') { html = viewTester(); title = 'Devenir testeur · CallIt!'; }
   else if (r === 'analyses') { html = viewMesAnalyses(); title = 'Mes analyses · CallIt!'; }
   else if (r === 'gratuit') { html = viewGratuit(); title = 'Pourquoi c’est gratuit ? · CallIt!'; }

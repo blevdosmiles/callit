@@ -6,7 +6,7 @@
   if (!ui) { var n = (navigator.languages || [navigator.language || 'en']).map(function (x) { return String(x).slice(0, 2).toLowerCase(); }).filter(function (x) { return L[x]; })[0]; ui = n || 'en'; }
   document.documentElement.lang = ui;
   if (ui === 'fr') return;
-  var NUM = /[-+−]?(?:[€$£¥]\s?)?\d(?:[\d   .,']*\d)?(?:\s?[€$£¥%])?/g, W = /[0-9A-Za-zÀ-ÿ]/, D = null, SUB = [], cache = {};
+  var NUM = /[-+−]?(?:(?:[€$£¥]|CHF|N?[Kk]r|zł|Kč|Ft|lei)\s?)?\d(?:[\d   .,']*\d)?(?:\s?(?:[€$£¥%]|(?:CHF|N?[Kk]r|zł|Kč|Ft|lei)(?![A-Za-zÀ-ÿ])))?/g, W = /[0-9A-Za-zÀ-ÿ]/, D = null, SUB = [], cache = {};
   function tr(t) {
     if (!D || !t) return t;
     var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(t), c = m[2];

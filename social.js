@@ -1214,7 +1214,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     // #/salles/moi (04/12/2026) : « Mon profil » du menu et des Réglages ; connecté, on passe à son profil
     if (a === 'moi' && me) { location.replace('#/salles/u/' + me.id); return; }
     const html = a === 'p' ? ecranPost(b) : a === 'u' ? ecranProfil(b) : a === 'moi' ? ecranMoi() : a === 'moderation' ? ecranModeration() : a === 'messages' ? ecranMessages() : a === 'm' ? ecranConv(b) : a === 'g' ? ecranGroupe(b) : ecranFil();
-    poser(app, html, (a || '') + '/' + (b || ''));
+    poser(app, /class="tabs"/.test(html) ? html : html + barreOrdi(), (a || '') + '/' + (b || ''));
     if (typeof i18nApply === 'function') i18nApply(app);
     scrollTo(0, y); lireAvatars(); nebuleuses(); scenes(); ajusterNoms();
     if (a !== 'p' && a !== 'u' && a !== 'messages' && a !== 'm' && a !== 'g') observer();

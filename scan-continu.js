@@ -54,11 +54,16 @@
   // Valeur d'un exemplaire de la session : la même règle que la collection (cote, état, langue), dans la devise affichée
   const valOf = it => { const c = BYKEY.get(it.key), e = c && ownValue({ lang: it.lang, cond: it.cond || SS.cond, rev: false, grader: '' }, c); return e ? e.u : null; };
   const total = () => live().reduce((s, it) => s + (valOf(it) || 0), 0);
-  const nCards = n => (n > 1 ? n + ' cartes' : n + ' carte'); // traduit à l'affichage (i18n.js)
+  const nCards = n => F(n > 1 ? '{0} cartes' : '{0} carte', n); // « 14 cartes · 2 513 € » restait en français dans les autres langues (24/12/2026)
   const langName = l => tr(LANG[l] ? LANG[l].name : l);
 
   /* ---------- État de l'écran ---------- */
-  const ASK_MIN = 5; // euros
+  // Seuils ronds dans la monnaie de la personne, 5 et 20 € (24/12/2026 : « 5 € » s'affichait aussi en livres et en francs suisses)
+  const seuil = e => {
+    const x = Math.log10(e * (rate(userCur()) || 1)), n = 10 ** Math.floor(x), loin = v => Math.abs(Math.log10(v) - x);
+    return [n, 2 * n, 5 * n, 10 * n].reduce((a, b) => (loin(b) < loin(a) ? b : a));
+  };
+  const seuilTxt = e => money(seuil(e), rate(userCur()) ? null : 'EUR', 0);
   const V = { askC: false, ask: null, gone: 0, view: 'setup', stream: null, err: '', busy: false, on: false, hint: '', again: null, photos: 0, pop: null, popT: 0, ref: null, lastSig: null };
   let root = null;
 
@@ -688,7 +693,7 @@
     if (!V.photos) retenir(); // cette carte ne sera plus relue tant qu'elle reste dans le cadre
     // Réglage « me demander » : la langue puis l'état de cette carte, avant de passer à la suivante (scan caméra seulement)
     // L'état n'est demandé que pour les cartes à 5 € ou plus (cote Near Mint) : en dessous, il ne change presque rien au total
-    const askC = SS.askCond && (valOf(it) || 0) / (rate(userCur()) || 1) >= ASK_MIN;
+    const askC = SS.askCond && (valOf(it) || 0) >= seuil(5);
     V.askC = askC;
     if (!V.photos && (SS.askLang || askC)) V.ask = { id: it.id, step: SS.askLang && (c.langs.length > 1) ? 'lang' : askC ? 'cond' : null };
     if (V.ask && !V.ask.step) V.ask = null;
@@ -867,7 +872,7 @@
           <h2 class="h2" style="margin:0">${esc(tr('Réglages du scan'))}</h2>
           <div class="row sc-defs">${langSel()}${condSel()}</div>
           ${tog('sc-asklang', SS.askLang, 'Me demander la langue de chaque carte')}
-          ${tog('sc-askcond', SS.askCond, 'Me demander l’état des cartes à 5 € ou plus')}
+          ${tog('sc-askcond', SS.askCond, F('Me demander l’état des cartes à {0} ou plus', seuilTxt(5)))}
           <button class="btn small soft" data-sc="guide" style="align-self:flex-start">${esc(tr('Comment estimer l’état ?'))}</button>
         </div>
         <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary big" data-sc="nouveau">${esc(tr('Commencer le scan'))}</button>${n ? `<button class="btn small" data-sc="start">${esc(F('Reprendre ({0} cartes)', n))}</button>` : ''}</div>
@@ -887,11 +892,10 @@
     </div>`;
   }
   // Fin de session : les cartes rangées par valeur, et le conseil de mesurer le centrage de celles qui valent le coup
-  const TIERS = [[20, 'Plus de 20 €', 'Une gradation ne vaut le coup que pour une carte chère ou très rare, en bon état et bien centrée : mesure son centrage, puis l’écran « À grader ? » compare la cote aux frais.'], [5, 'De 5 à 20 €', 'À faire grader seulement si la carte est très rare et en très bon état.'], [0, 'Moins de 5 €', ''], [-1, 'Sans cote', '']];
+  const TIERS = [[20, 'Plus de {0}', 'Une gradation ne vaut le coup que pour une carte chère ou très rare, en bon état et bien centrée : mesure son centrage, puis l’écran « À grader ? » compare la cote aux frais.'], [5, 'De {0} à {1}', 'À faire grader seulement si la carte est très rare et en très bon état.'], [0, 'Moins de {0}', ''], [-1, 'Sans cote', '']];
   function viewFin() {
     const xs = live(), n = xs.length, k = xs.filter(it => !it.off).length;
-    const r = rate(userCur()) || 1;
-    const tierOf = it => { const v = valOf(it); if (v == null) return -1; const e = v / r; return e >= 20 ? 20 : e >= 5 ? 5 : 0; }; // seuils en euros
+    const tierOf = it => { const v = valOf(it); return v == null ? -1 : v >= seuil(20) ? 20 : v >= seuil(5) ? 5 : 0; };
     const row = it => {
       const c = BYKEY.get(it.key), v = valOf(it), t = tierOf(it), cond = it.cond || SS.cond;
       return `<div class="line sc-row${it.off ? ' off' : ''}"><input type="checkbox" class="sc-pick" data-id="${esc(it.id)}" ${it.off ? '' : 'checked'} aria-label="${esc(F('Ajouter {0}', cardName(c)))}"><a class="thumb" href="#/carte/${encodeURIComponent(c.key)}">${cimg(c, { lang: it.lang })}</a><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}</span>${inCol(c) ? `<span class="small sc-owned">${esc(inCol(c) > 1 ? F('Déjà {0} dans ta collection', inCol(c)) : tr('Déjà dans ta collection'))}</span>` : ''}
@@ -902,7 +906,7 @@
     const groups = TIERS.map(([t, label, tip]) => {
       const g = xs.filter(it => tierOf(it) === t).sort((a, b) => (valOf(b) || 0) - (valOf(a) || 0)); if (!g.length) return '';
       const sum = g.reduce((s, it) => s + (valOf(it) || 0), 0);
-      return `<div class="sect between sc-tier"><b>${esc(tr(label))}</b><span class="small">${esc(nCards(g.length))}${t >= 0 ? ' · ' + ownMoney(sum) : ''}</span></div>${tip && !SS.pourLive ? `<div class="pad small sc-tip">${esc(tr(tip))}</div>` : ''}<div class="list">${g.map(row).join('')}</div>`;
+      return `<div class="sect between sc-tier"><b>${esc(t < 0 ? tr(label) : F(label, seuilTxt(t || 5), seuilTxt(20)))}</b><span class="small">${esc(nCards(g.length))}${t >= 0 ? ' · ' + ownMoney(sum) : ''}</span></div>${tip && !SS.pourLive ? `<div class="pad small sc-tip">${esc(tr(tip))}</div>` : ''}<div class="list">${g.map(row).join('')}</div>`;
     }).join('');
     return `<div class="sc">
       <div class="top"><button class="iconbtn" data-sc="back" data-back aria-label="${esc(tr('Reprendre le scan'))}">${icon('back')}</button><h1 class="title">${esc(tr('Fin de la session'))}</h1></div>

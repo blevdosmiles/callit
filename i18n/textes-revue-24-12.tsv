@@ -9,3 +9,14 @@ Tamponnée	Stamped	Gestempelt	Sellada	Timbrata
 ◉ Bulle par-dessus eBay	◉ Bubble over eBay	◉ Blase über eBay	◉ Burbuja sobre eBay	◉ Bolla sopra eBay
 Recharger	Reload	Neu laden	Recargar	Ricarica
 aujourd’hui	today	heute	hoy	oggi
+Nom ou numéro, ex. {0}	Name or number, e.g. {0}	Name oder Nummer, z. B. {0}	Nombre o número, p. ej. {0}	Nome o numero, es. {0}
+Nom ou numéro (ex. {0})	Name or number (e.g. {0})	Name oder Nummer (z. B. {0})	Nombre o número (p. ej. {0})	Nome o numero (es. {0})
+Lien eBay ou titre, ex. {0}	eBay link or title, e.g. {0}	eBay-Link oder Titel, z. B. {0}	Enlace de eBay o título, ej. {0}	Link eBay o titolo, es. {0}
+ex. {0} PSA 9	e.g. {0} PSA 9	z. B. {0} PSA 9	p. ej. {0} PSA 9	es. {0} PSA 9
+Carte pas reconnue dans le titre : ajoute son nom et son numéro (ex. {0}) pour voir sa cote.	Card not recognised in the title: add its name and number (e.g. {0}) to see its price.	Karte im Titel nicht erkannt: Füge Name und Nummer hinzu (z. B. {0}), um den Wert zu sehen.	Carta no reconocida en el título: añade su nombre y número (p. ej. {0}) para ver su valor.	Carta non riconosciuta nel titolo: aggiungi nome e numero (es. {0}) per vederne la quotazione.
+Écris le titre de l’annonce, par exemple {0}.	Type the listing title, for example {0}.	Gib den Titel des Angebots ein, zum Beispiel {0}.	Escribe el título del anuncio, por ejemplo {0}.	Scrivi il titolo dell’inserzione, per esempio {0}.
+Colle le lien d’une annonce eBay, ou écris son titre, par exemple {0}.	Paste the link of an eBay listing, or type its title, for example {0}.	Füge den Link eines eBay-Angebots ein oder schreibe seinen Titel, zum Beispiel {0}.	Pega el enlace de un anuncio de eBay o escribe su título, por ejemplo {0}.	Incolla il link di un annuncio eBay o scrivi il suo titolo, per esempio {0}.
+ex. {0}, Cadeaux	e.g. {0}, Gifts	z. B. {0}, Geschenke	p. ej. {0}, Regalos	es. {0}, Regali
+Me demander l’état des cartes à {0} ou plus	Ask me the condition of cards worth {0} or more	Zustand der Karten ab {0} abfragen	Preguntarme el estado de las cartas de {0} o más	Chiedimi la condizione delle carte da {0} in su
+ex. Le deck de Léo	e.g. Leo's deck	z. B. Leos Deck	p. ej. El mazo de Leo	es. Il mazzo di Leo
+De {0} à {1}	{0} to {1}	{0} bis {1}	De {0} a {1}	Da {0} a {1}

@@ -65,7 +65,7 @@
   }
   function donnees(sport) {
     const cfg = vtCfg(), items = vtItems(), sc = scelles();
-    const D = { jeu: GAME, neon: { texte: cfg.neon || '', couleur: cfg.couleur, police: cfg.ecriture }, mur: cfg.decor || cfg.mur, cadre: cfg.cadre3d }; // la salle part des mêmes mur et cadre que la vitrine (18/12)
+    const D = { jeu: GAME, neon: { texte: cfg.neon || (UI === 'fr' ? '' : tr('Ma collection')), couleur: cfg.couleur, police: cfg.ecriture }, mur: cfg.decor || cfg.mur, cadre: cfg.cadre3d }; // la salle part des mêmes mur et cadre que la vitrine (18/12)
     if (sport) return donneesSport(D, cfg, sport);
     compte = { cartes: items.length, sets: 0, gradees: 0, scelles: sc.length };
     if (!items.length && !sc.length) return Object.assign(D, { vide: true });

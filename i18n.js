@@ -15,9 +15,13 @@ const LOCALE = LOCALES[UI];
 document.documentElement.lang = UI;
 let I18N = null, I18N_SUB = [];
 const i18nCache = new Map();
-const NUM_RE = /[-+−]?(?:[€$£¥]\s?)?\d(?:[\d   .,']*\d)?(?:\s?[€$£¥%])?/g;
+// Montants avec leur monnaie : € $ £ ¥, et depuis le 24/12/2026 les francs suisses, couronnes, zlotys, forints et lei (« 9 envies · environ 1 270 CHF »
+// restait en français dans les autres langues)
+const NUM_RE = /[-+−]?(?:(?:[€$£¥]|CHF|N?[Kk]r|zł|Kč|Ft|lei)\s?)?\d(?:[\d   .,']*\d)?(?:\s?(?:[€$£¥%]|(?:CHF|N?[Kk]r|zł|Kč|Ft|lei)(?![A-Za-zÀ-ÿ])))?/g;
 const i18nKey = t => t.replace(NUM_RE, '{#}');
 const WORD_CH = /[0-9A-Za-zÀ-ÿ]/;
+// Zéro : au singulier en français (« 0 carte »), au pluriel dans les quatre autres langues (« 0 cards », « 0 Karten »)
+const cleZero = (k, n) => { if (String(n) !== '0') return k; const p = k.replace(/^(\{[0#]\} [a-zà-ÿ]+)(?=[ ,.:]|$)/, '$1s'); return I18N[p] != null ? p : k; };
 
 // Dictionnaire déjà demandé par demarrage.js (dès le début du chargement de la page) : on reprend ce téléchargement
 const i18nPre = window.CALLIT_PRE && window.CALLIT_PRE.ui === UI && window.CALLIT_PRE.i18n;
@@ -35,11 +39,11 @@ function tr(text) {
   if (i18nCache.has(core)) return m[1] + i18nCache.get(core) + m[3];
   // Déjà traduit (24/12/2026) : en italien « 43 cartes » donne « 43 carte », qui est aussi du français au singulier et repassait
   // en « 43 carta ». Un nombre au-dessus de 1 devant « carte » ne peut pas être du français : on n'y touche plus.
-  if (UI === 'it') { const m2 = /^([\d.\s   ]+) carte(?![a-zà-ÿ])/.exec(core); if (m2 && +m2[1].replace(/\D/g, '') !== 1) return text; }
+  if (UI === 'it') { const m2 = /^([\d.\s   ]+) carte(?![a-zà-ÿ])/.exec(core); if (m2 && +m2[1].replace(/\D/g, '') > 1) return text; }
   let out = I18N[core];
   if (out == null) {
     const nums = core.match(NUM_RE);
-    if (nums) { const v = I18N[i18nKey(core)]; if (v != null) { let k = 0; out = v.replace(/\{#\}/g, () => nums[k++] || ''); } }
+    if (nums) { const v = I18N[cleZero(i18nKey(core), nums[0])]; if (v != null) { let k = 0; out = v.replace(/\{#\}/g, () => nums[k++] || ''); } }
   }
   if (out == null) {
     let s = core, hit = false;
@@ -62,7 +66,7 @@ function tr(text) {
 
 // Phrase avec des morceaux variables : F('Sortie le {0} dans {1}.', date, set). La clé du dictionnaire garde les {0}, {1}…
 function F(key, ...args) {
-  const v = (I18N && I18N[key]) || key;
+  const v = (I18N && I18N[cleZero(key, args[0])]) || key;
   return v.replace(/\{(\d)\}/g, (m, i) => args[+i] == null ? '' : args[+i]);
 }
 // Liste lisible dans la langue de l'appli : « a, b et c » / « a, b and c »
