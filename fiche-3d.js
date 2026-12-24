@@ -97,8 +97,7 @@
     if (go === 'ill') location.hash = artistHref(ill(c));
     else if (go === 'set') location.hash = '#/recherche?set=' + c.s;
     else if (go === 'ajout') openItemSheet(c.key);
-    else if (go === 'col') { const o = document.querySelector('.fc-owned'); if (o) o.scrollIntoView({ behavior: lisse, block: 'center' }); }
-    else if (go === 'prix') { const t = document.querySelector('.fc-tabs [data-v="prix"]'); if (t && t.getAttribute('aria-selected') !== 'true') t.click(); const b = document.querySelector('.fc-tabs'); if (b) b.scrollIntoView({ behavior: lisse, block: 'start' }); }
+    else if (go === 'col' || go === 'prix') { const v = go === 'col' ? 'infos' : 'prix', t = document.querySelector(`.fc-tabs [data-v="${v}"]`); if (t && t.getAttribute('aria-selected') !== 'true') t.click(); const b = document.querySelector('.fc-tabs'); if (b) b.scrollIntoView({ behavior: lisse, block: 'start' }); }
   }
 
   // Petite copie de l'image (CORS) pour prendre les couleurs de la carte. Si l'hébergeur ne le permet pas (CardCorpus, par
