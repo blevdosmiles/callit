@@ -467,7 +467,7 @@ textarea.fld { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font
 
 /* Centrage */
 .ctr-picto { flex: none; }
-.ctr-scroll { overflow: hidden; border-radius: var(--r-s); background: #000; touch-action: pan-y; }
+.ctr-scroll { max-width: 54vh; width: 100%; margin-inline: auto; /* la carte entière tient à l'écran (24/12/2026, « la page est zoomée un max ») */ overflow: hidden; border-radius: var(--r-s); background: #000; touch-action: pan-y; }
 .ctr-wrap { position: relative; touch-action: pan-y; user-select: none; overflow: hidden; background: #000; }
 .ctr-wrap img { display: block; width: 100%; height: auto; pointer-events: none; }
 .ctr-line { position: absolute; pointer-events: none; }

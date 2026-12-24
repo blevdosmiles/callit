@@ -19,6 +19,8 @@
   const lien = u => (window.callitPartnerLink ? window.callitPartnerLink(u) : { url: u, partner: false });
   const petite = u => String(u || '').replace(/\/s-l\d+\./, '/s-l225.');
 
+  const moyenne = u => String(u || '').replace(/\/s-l\d+\./, '/s-l800.'); // assez nette pour redresser la carte à l'écran
+
   // Annonces lues (numéro → réponse du serveur), le temps de la visite seulement
   const LUES = new Map();
   function lire(id, dom) {
@@ -95,7 +97,7 @@
   function ligneTC(x, devise, key, fa) {
     const r = TC.res.get(x.id), l = lien(x.url);
     const rat = !r ? `<span class="small tc-av">${F('Mesure du centrage…')}</span>`
-      : r.ok ? `<span class="av-pill ${rCls(Math.max(r.lr, 100 - r.lr))}">↔ ${r.lr}/${100 - r.lr}</span><span class="av-pill ${rCls(Math.max(r.tb, 100 - r.tb))}">↕ ${r.tb}/${100 - r.tb}</span><span class="small tc-av">${F('PSA {0} max', r.psa)}</span>`
+      : r.ok ? `<span class="av-pill ${rCls(Math.max(r.lr, 100 - r.lr))}">${r.ec ? F('haut/droite · gauche/bas').split(' · ')[0] : '↔'} ${r.lr}/${100 - r.lr}</span><span class="av-pill ${rCls(Math.max(r.tb, 100 - r.tb))}">${r.ec ? F('haut/droite · gauche/bas').split(' · ')[1] : '↕'} ${r.tb}/${100 - r.tb}</span><span class="small tc-av">${F('PSA {0} max', r.psa)}</span>`
       : `<span class="small tc-av">${F('Photo pas mesurable')}</span>`;
     return `<div class="ap-ligne tc-l"><img src="${esc(x.image)}" alt="" loading="lazy">
       <div class="ap-l-t"><div class="tc-h"><b class="num">${esc(moneyR(x.prix, devise))}</b><a class="linkbtn small" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${F('Voir l’annonce')} ↗</a></div>
@@ -199,7 +201,7 @@
      Recto = 1re photo ; dos = 1re autre photo où le bleu franc domine (dos des cartes Pokémon). Chaque photo est calée
      (coins), redressée puis mesurée par les mêmes outils que « Mesurer le centrage » (redresse.js, ctrDetect), sur
      l'appareil et sans rien garder (licence eBay) : seuls les chiffres et l'image le temps de la visite.
-     Coins pas trouvés : { ok: false } et l'écran propose « Caler la carte » (mesure habituelle). */
+     Coins pas trouvés : { ok: false } et l'écran propose « Caler la carte », sur la page même. */
   const CENTRE = new Map(); // numéro d'annonce → promesse { recto, verso }
   // Les dernières photos lues restent en mémoire le temps de la visite (jamais sur l'appareil) : la mesure puis l'analyse les demandent
   const PHOTOS = new Map();
@@ -222,7 +224,8 @@
   }
   // Une pause avant chaque étape de la mesure (24/12/2026) : enchaînées, elles bloquaient la fiche et le défilement par à-coups.
   // L'étape suivante attend que l'écran soit tranquille (0,6 s au plus).
-  const souffle = () => new Promise(ok => window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 600 }) : setTimeout(ok, 40));
+  // Pendant l'analyse, la nébuleuse anime l'écran sans arrêt : les temps morts n'arrivent plus (comme dans app.js), une courte pause suffit
+  const souffle = () => new Promise(ok => window.requestIdleCallback && !(window.CallItAttente && CallItAttente.ouvert()) ? requestIdleCallback(ok, { timeout: 600 }) : setTimeout(ok, 24));
   // q0 : coins déjà connus (hg, hd, bd, bg en part de la photo), quand le contour n'est pas trouvé tout seul (annonce-etat.js)
   async function mesureFace(u, side, key, q0) {
     const R = window.CallItRedresse; if (!R || typeof ctrDetect !== 'function') return { ok: false };
@@ -232,19 +235,25 @@
       const det = q0 ? { q: q0, ok: true } : R.detectCorners(img); let q = det.q, ok = det.ok;
       const cov = q0 ? 1 : ok ? R.frameCover(img, q) : 0;
       if (cov < 0.6) { await souffle(); const f = R.findCard(img); if (f && f.score > Math.max(cov, 0.75)) { q = f.q; ok = true; } }
-      if (!ok || q.some(([x, y]) => x < -0.005 || x > 1.005 || y < -0.005 || y > 1.005)) return { ok: false };
+      if (!ok || q.some(([x, y]) => x < -0.005 || x > 1.005 || y < -0.005 || y > 1.005)) return { ok: false, asp: img.naturalWidth / img.naturalHeight };
       const cote = (p, r) => Math.hypot((p[0] - r[0]) * img.naturalWidth, (p[1] - r[1]) * img.naturalHeight), px = Math.round(Math.min(cote(q[0], q[1]), cote(q[1], q[2]))); // largeur de la carte sur la photo
       await souffle();
       const M = 0.06, RATIO = typeof GAME !== 'undefined' && GAME === 'ygo' ? 86 / 59 : 88 / 63, url = R.warp(img, q, M, 1600), im2 = await imgDe(url);
       const c = key && typeof BYKEY !== 'undefined' && BYKEY.get(key), fin = side === 'recto' && typeof finitionCarte === 'function' ? finitionCarte(c) : null;
-      if (fin && fin.ecard) return { ok: false }; // e-Card : bordures différentes, mesure habituelle
+      const ec = !!(fin && fin.ecard), w = im2.naturalWidth, h = im2.naturalHeight; // e-Card (Expedition…) : le haut se compare à la droite, la gauche au bas
       await souffle();
-      const L = ctrDetect(im2, { x: M / (1 + 2 * M) * 100, y: M / (RATIO + 2 * M) * 100 }, 'cls');
-      const sh = L && typeof ctrShares === 'function' ? ctrShares(L) : null; if (!sh) return { ok: false };
-      const [lr, tb] = sh.map(Math.round), worst = Math.max(lr, 100 - lr, tb, 100 - tb);
-      const psa = (PSA_CTR.find(([, f, v]) => worst <= (side === 'verso' ? v : f)) || [1])[0];
-      return { ok: true, url, px, net: nettete(im2, L), L, lr, tb, worst, psa, w: im2.naturalWidth, h: im2.naturalHeight };
+      const mx = M / (1 + 2 * M) * 100, my = M / (RATIO + 2 * M) * 100; let L = ctrDetect(im2, { x: mx, y: my }, ec ? 'ecard' : 'cls'), c2 = L && chiffres(L, side, ec, w / h), sur = !!c2;
+      // Coins donnés par la personne : la face est toujours mesurable, elle règle les traits si le cadre n'est pas trouvé
+      if (!c2 && q0) { L = [mx, mx + 5, 95 - mx, 100 - mx, my, my + 4, 96 - my, 100 - my]; c2 = chiffres(L, side, ec, w / h); }
+      if (!c2) return { ok: false, q, asp: img.naturalWidth / img.naturalHeight };
+      return Object.assign({ ok: true, url, px, net: nettete(im2, L), L, w, h, ec, q, sur, asp: img.naturalWidth / img.naturalHeight }, c2);
     } catch (e) { return { ok: false }; } finally { if (src) URL.revokeObjectURL(src); }
+  }
+  // Les deux rapports et la note PSA de centrage de 8 traits (mêmes calculs que ctrResult, app.js) ; asp : largeur / hauteur de la photo redressée
+  function chiffres(L, side, ec, asp) {
+    const l = (L[1] - L[0]) * asp, r = (L[3] - L[2]) * asp, t = L[5] - L[4], b = L[7] - L[6]; if (!(l > 0 && r > 0 && t > 0 && b > 0)) return null;
+    const lr = Math.round(ec ? t / (t + r) * 100 : l / (l + r) * 100), tb = Math.round(ec ? l / (l + b) * 100 : t / (t + b) * 100), worst = Math.max(lr, 100 - lr, tb, 100 - tb);
+    return { lr, tb, worst, psa: (PSA_CTR.find(([, f, v]) => worst <= (side === 'verso' ? v : f)) || [1])[0] };
   }
   /* Netteté de la carte redressée (23/12/2026, dos du Tortank flou choisi avant le net) : force des contrastes les plus fins, la carte
      ramenée à 640 px de large. Sert à comparer deux photos de la même face : 28 pour le dos flou, 77 pour le net. */
@@ -268,16 +277,14 @@
     })());
     return CENTRE.get(k);
   }
-  // « Ajuster les traits » / « Caler la carte » : la mesure habituelle, sur la photo de cette face
-  function ajuster(a, i, side, key) { return mesurer(a, i, key, side); }
 
   window.CallItAnnonce = {
     depuisEcran,    // bulle Android (bulle.js)
     actif,          // redresse.js : pas de sauvegarde sur l'appareil pendant la mesure d'une photo de vendeur
     lignes,         // fiche (app.js, loadEbay)
     blocAnnonce,    // « Vérifier une annonce eBay » (encheres.js)
-    lire, numeroDe, domaineDe, petite,
+    lire, numeroDe, domaineDe, petite, moyenne,
     mesureFace, blobDe, // annonce-etat.js : les autres photos de l'annonce
-    centreAuto, ajuster, // « Vérifier une annonce eBay » : traits posés tout seuls, puis la mesure habituelle
+    centreAuto, chiffres, // « Vérifier une annonce eBay » : traits posés tout seuls, réglés sur la page même (annonce-page.js)
   };
 })();

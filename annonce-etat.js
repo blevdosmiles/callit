@@ -88,7 +88,7 @@
   }
 
   async function lancer(a, c, R, retour, redessine) {
-    const k = cle(a, c), deja = ETATS.get(k); if (!pretes(R).length || !window.CallItIA || deja && (deja.wait || deja.faces)) return;
+    const k = cle(a, c), deja = ETATS.get(k); if (!R || R === 'wait' || !window.CallItIA || deja && (deja.wait || deja.faces)) return;
     if (inconnu()) { ETATS.set(k, { wait: true }); redessine(); await droits(); }
     if (!pro()) { ETATS.set(k, { pro: true, retour }); redessine(); return; }
     if (!CallItIA.ready()) { ETATS.delete(k); redessine(); toast(F('Analyse impossible pour le moment : réessaie dans un moment.')); return; }
@@ -97,10 +97,16 @@
     if (q && q.ok === false) { ETATS.delete(k); redessine(); toast(q.raison === 'connexion' ? F('Connecte-toi pour l’analyse complète : le compte est gratuit.') : CallItCredits.refus(q)); return; }
     if (window.goatcounter && goatcounter.count) try { goatcounter.count({ path: 'annonce/analyse-etat', title: 'Analyser l’état d’une annonce', event: true }); } catch (e) { /* stats facultatives */ }
     const At = window.CallItAttente; let P = null, lus = [];
+    // La carte part en analyse dès le toucher (24/12/2026, Jérémie : « je ne vois pas bien l'étape de l'analyse ») : avant, la page
+    // restait figée pendant le tri des photos. Refermé entre-temps : l'analyse continue, l'écran ne se rouvre pas.
+    const ici = () => location.hash.startsWith('#/annonce'), ecran = (ks, plus) => At.ouvrir(Object.assign({ devant: ks[0], hors: true, faces: Object.fromEntries(ks.map(f => [f, { img: R[f].url, L: R[f].L, lr: R[f].lr, tb: R[f].tb }])) }, plus));
+    let tot = false;
     try {
+      if (At && ici() && pretes(R).length) { tot = true; ecran(pretes(R), { pre: true, dit: 'Lecture des photos…' }); await At.parti(); }
       P = await ranger(a, c, R);
-      const ks = pretes(R), la = location.hash.startsWith('#/annonce');
-      if (At && la && ks.length) { At.ouvrir({ devant: ks[0], hors: true, faces: Object.fromEntries(ks.map(f => [f, { img: R[f].url, L: R[f].L }])) }); if (At.parti) await At.parti(); }
+      const ks = pretes(R), la = ici() && (!tot || At.davance());
+      if (tot && !ks.length) At.fermer();
+      if (At && la && ks.length) { ecran(ks).catch(() => At.fermer()); await At.parti(); }
       lus = await Promise.all(ks.map(async face => {
         const f = R[face], p = P[face], o = { carte: finitionIA(c, face), ref: refIA(c, face), passage: true, surface: p.surface };
         if (p.gros.length) o.gros = p.gros; else if (p.lum.length) o.lum = p.lum;
@@ -162,7 +168,7 @@
     const s = sousNotes(e, R), bas = SOUS.filter(k => s[k] != null).sort((x, y) => s[x] - s[y])[0], seule = e.faces.length < 2;
     const l = [[finale(s), F({ centrage: 'limitée par le centrage', coins: 'limitée par les coins', bords: 'limitée par les bords', surface: 'limitée par la surface' }[bas])], [maxEtat, F('limitée par l’état {0}', etat)], [seule ? CTR_UNE_FACE : 10, F(e.faces[0].face === 'recto' ? 'Dos non vu' : 'Recto non vu')]];
     const n = Math.min(...l.map(x => x[0])), p = l.find(x => x[0] === n);
-    return { n: chiffre(n), why: n >= 10 ? '' : p[1] };
+    return { v: n, n: chiffre(n), why: n >= 10 ? '' : p[1] };
   }
 
   // Avec des gros plans, la réponse n'a pas de code de défaut : il se lit dans son texte (« pli vertical », « rayures fines »)
@@ -220,18 +226,23 @@
 
   let attendu = null; // compte dont les droits ont déjà été demandés depuis l'écran (une seule fois, le toucher redemande)
   // Le bloc sous le centrage : le bouton, puis le résultat. annonce : l'état écrit par le vendeur dans le titre ('' s'il ne dit rien)
-  function bloc(a, c, ref, R, pastille) {
-    if (!window.CallItIA || !a || !a.id || ref.gr || !pretes(R).length) return '';
+  function bloc(a, c, ref, R, pastille, lit) {
+    if (lit && window.CallItIA && !ref.gr) return `<div class="ae-go"><button type="button" class="btn small primary" data-ae-go="1" disabled>${F('Analyser l’état')}</button><span class="small">${F('Coins, bords, surface')}</span></div>`; // annonce en cours de lecture : sa place est déjà prise
+    if (!window.CallItIA || !a || !a.id || ref.gr || !(a.photos || []).length) return '';
+    const pose = !!R && R !== 'wait'; // le centrage d'abord, l'analyse ensuite : la place du bouton est déjà prise
     const e = ETATS.get(cle(a, c)) || {};
     if (!e.faces) {
       if (inconnu() && attendu !== me.id) { attendu = me.id; droits().then(() => { if (location.hash.startsWith('#/annonce')) render(); }); }
       const ok = pro(), cr = ok && relais() ? CallItCredits.cout('rapide', demande(a).photos) : 0;
       if (e.pro && !ok) return `<div class="ae-go"><span class="small">${F('Inclus dans {0} Pro, qui ouvre bientôt. Les testeurs y ont déjà accès.', logo(13))}</span>${me ? `<a class="btn small" href="#/testeur">${F('Devenir testeur')}</a>` : `<button type="button" class="btn small" data-ae-go="compte">${F('Me connecter')}</button>`}</div>`;
-      return `<div class="ae-go"><button type="button" class="btn small" data-ae-go="1"${e.wait ? ' disabled' : ''}>${F('Analyser l’état')}</button><span class="small"${e.err ? ' role="alert"' : ''}>${e.wait ? F('Lecture des photos…') : e.err ? esc(e.err) : cr ? F('Coins, bords, surface · {0} crédits', cr) : F('Coins, bords, surface')}</span>${ok || e.wait ? '' : '<span class="ae-pro">Pro</span>'}</div>`;
+      return `<div class="ae-go"><button type="button" class="btn small primary" data-ae-go="1"${e.wait || !pose ? ' disabled' : ''}>${F('Analyser l’état')}</button><span class="small"${e.err ? ' role="alert"' : ''}>${e.wait ? F('Lecture des photos…') : e.err ? esc(e.err) : cr ? F('Coins, bords, surface · {0} crédits', cr) : F(a.photos.length > 1 ? 'Sur les {0} photos : coins, bords, surface' : 'Coins, bords, surface', Math.min(a.photos.length, PLUS + 2))}</span>${ok || e.wait ? '' : '<span class="ae-pro">Pro</span>'}</div>`;
     }
     const l = lignes(e, R), et = ctrEtat(e.faces.map(x => x.j)), vue = et && !(l.petite && !l.vu) ? pastille(et.code, et.k2) : '', dite = ref.cd ? pastille(ref.cd, ref.cd) : '';
     return `<div class="ae"><div class="ae-h"><b>${F('État sur les photos')}</b>${vue ? `<span class="small">${dite ? F('Annoncée {0} vue {1}', dite, vue) : F('Vue {0}', vue)}</span>` : ''}</div>${l.html}</div>`;
   }
+
+  // L'analyse est proposée et pas encore faite
+  const propose = (a, c, ref) => !!(window.CallItIA && a && a.id && !ref.gr && (a.photos || []).length && !resultat(a, c));
 
   // Une vignette touchée s'ouvre en grand
   function zoom(a, c, k, i) { const e = resultat(a, c); if (e) ctrZoomView(i, zones(e, k)); }
@@ -239,5 +250,5 @@
   // « Me connecter » : la personne revient sur la même annonce
   function compte(a, c) { const e = ETATS.get(cle(a, c)); save('retourConnexion', e && e.retour || '#/annonce'); ETATS.delete(cle(a, c)); acctVoir = true; location.hash = '#/reglages'; }
 
-  window.CallItAnnonceEtat = { bloc, note, lancer, zoom, compte, finale, sousFace };
+  window.CallItAnnonceEtat = { fait: (a, c) => !!resultat(a, c), bloc, propose, note, lancer, zoom, compte, finale, sousFace };
 })();
