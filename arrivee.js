@@ -94,7 +94,7 @@
     // La valeur de chaque exemplaire (langue, état, prix d'une carte gradée), comme à l'écran d'import et dans Ma collection (24/12/2026)
     const vals = new Map(); for (const it of collection) if (it.imp === im.id) { const c = BYKEY.get(it.key), o = c && ownValue(it, c), u = o ? o.u : 0; if (u > 0 && u > (vals.get(c) || 0)) vals.set(c, u); }
     const top = [...vals].sort((a, b) => b[1] - a[1]).slice(0, 3);
-    if (top.length < 3 || top[0][1] < 20) return;
+    if (top.length < 3 || top[0][1] < toUser(20)) return;
     ouvrirHits(top.map(x => x[0]), vals);
   }
   function ouvrirHits(top, vals) {

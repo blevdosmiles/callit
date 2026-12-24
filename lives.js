@@ -223,7 +223,7 @@
       const w = wished(vedette.key), pr = price(vedette), autres = cs.filter(c => c !== vedette);
       cartes = `<div class="panel lv-bloc"><div class="lv-envie"><a class="lv-grande" href="#/carte/${encodeURIComponent(vedette.key)}">${cimg(vedette, { big: true })}</a><span class="grow">
         <span class="lv-pastille">${icon('heart', 12)} ${T('Dans tes envies')}</span><b class="lv-nom">${esc(cardName(vedette))}</b><span class="small">${esc(setName(vedette.set) + ' · ' + numLabel(vedette))}</span>
-        ${pr ? `<span class="lv-cote">${F('Cote {0}', MARQUE)} <b class="num">${esc(eurC(pr))}</b></span>` : ''}${w && w.max != null ? `<span class="small">${F('Ton prix max : {0}', `<b class="num">${esc(money(w.max, undefined, w.max >= 10 && Number.isInteger(w.max) ? 0 : 2))}</b>`)}</span>` : ''}</span></div>
+        ${pr ? `<span class="lv-cote">${F('Cote {0}', MARQUE)} <b class="num">${esc(eurC(pr))}</b></span>` : ''}${w && w.max != null ? `<span class="small">${F('Ton prix max : {0}', `<b class="num">${esc(money(wishMax(w), undefined, wishMax(w) >= 10 && Number.isInteger(wishMax(w)) ? 0 : 2))}</b>`)}</span>` : ''}</span></div>
         ${autres.length ? `<div class="small lv-aussi">${T('Aussi dans ce live')}</div><div class="lv-grille lv-g5">${autres.map(c => vignette(c)).join('')}</div>` : ''}</div>`;
     } else if (cs.length) {
       cartes = `<div class="panel lv-bloc"><div class="row between"><h2 class="h2">${T('Cartes du live')}</h2><span class="sub" data-noi18n>${F(cs.length > 1 ? '{0} cartes' : '{0} carte', cs.length)}</span></div><div class="lv-grille lv-g5">${cs.map(c => vignette(c)).join('')}</div></div>`;
