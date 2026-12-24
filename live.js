@@ -50,7 +50,7 @@
     if (!c.p) return null;
     if (PKM) { const q = (L.reverse && quoteHolo(c)) || quote(c); return q ? { v: q.v, src: QSRC[q.src] + (q.holo ? ', version reverse ou holo' : ''), q } : null; }
     if (L.reverse && pos(pf(c, 'trendHolo'))) return { v: pf(c, 'trendHolo'), src: 'tendance reverse ou holo' };
-    const a30 = pos(pf(c, 'avg30')), tr = pos(pf(c, 'trend')), lo = pos(pf(c, 'low'));
+    const a30 = pos(moy30(c)), tr = pos(pf(c, 'trend')), lo = pos(pf(c, 'low'));
     if (a30) return { v: a30, src: 'moyenne 30 jours' };
     if (tr) return { v: tr, src: 'tendance' };
     if (lo) return { v: lo, src: 'prix bas' };
@@ -81,7 +81,7 @@
       if (q.d <= -0.3 && !q.dup) return F('Ventes 7 j : −{0} % par rapport au mois, la cote suit la baisse.', Math.round(-q.d * 100));
       return q.conf === 0 ? COTE_POURQUOI[coteWhy(q)] || '' : '';
     }
-    const a30 = pos(pf(c, 'avg30')), tr = pos(pf(c, 'trend')), a7 = pos(pf(c, 'avg7'));
+    const a30 = pos(moy30(c)), tr = pos(pf(c, 'trend')), a7 = pos(pf(c, 'avg7'));
     if (!a30) return '';
     const d = Math.max(tr ? tr / a30 - 1 : 0, a7 ? a7 / a30 - 1 : 0), m = Math.min(tr ? tr / a30 - 1 : 0, a7 ? a7 / a30 - 1 : 0);
     if (d >= 0.3) return F('Prudence : le prix a pris {0} % sur la moyenne 30 jours. On garde la moyenne comme repère.', Math.round(d * 100));
@@ -145,7 +145,7 @@
     const s = histPer(c, HL.get(c.key), st.hp || 30); // même courbe que la fiche carte : moyennes Cardmarket puis nos relevés
     if (s) return { pts: s.pts, pc: s.pc, days: s.days, av: s.av, label: s.rep ? F(s.rel > 1 ? 'Moyennes {0}, puis {1} jours relevés' : 'Moyennes {0}, puis {1} jour relevé', 'Cardmarket', s.rel) : F('{0} derniers jours relevés par CallIt!', s.rel) };
     const now = Date.now();
-    const pts = [[30, 'moy. 30 j', pf(c, 'avg30')], [7, 'moy. 7 j', pf(c, 'avg7')], [1, 'hier', pf(c, 'avg1')], [0, 'auj.', pf(c, 'trend')]]
+    const pts = [[30, 'moy. 30 j', moy30(c)], [7, 'moy. 7 j', pf(c, 'avg7')], [1, 'hier', pf(c, 'avg1')], [0, 'auj.', pf(c, 'trend')]]
       .filter(x => x[2] > (x[0] ? 0 : COTE.ARTEFACT)).map(x => [new Date(now - x[0] * 864e5), x[2], x[1]]); // 0,02 : tendance que Cardmarket affiche quand il n'en calcule pas
     return { pts, label: F('Moyennes {0} sur 30 jours', 'Cardmarket') };
   }
@@ -374,7 +374,7 @@
       const allLang = e.kind === 'cote' ? '' : e.kind === 'ordre' ? (e.base.v < 10 ? tr('Carte à petit prix : gradée, elle vaut surtout le prix de la gradation.') : '') : F('Toutes langues : {0}', eur(e.base.lang ? e.base.raw : e.base.v));
       return `<div class="lv-block">
         <div class="lv-price lv-pricetop"><div class="lv-big num">${big}</div>${e.kind === 'ordre' ? `<div class="small">${tag}</div>` : ''}${conf}${bel}${firstNote}</div>
-        <div class="lv-mini"><span>Moy. 30 j <b class="num">${eur(pos(m ? m[4] : pf(c, 'avg30')))}</b></span><span>Moy. 7 j <b class="num">${eur(pos(m ? m[3] : pf(c, 'avg7')))}</b></span><span>${m ? 'Hier' : 'Auj.'} <b class="num">${eur(pos(m ? m[2] : pf(c, 'trend')))}</b></span><span>Prix bas <b class="num">${eur(pos(m ? m[0] : pf(c, 'low')))}</b></span></div>
+        <div class="lv-mini"><span>Moy. 30 j <b class="num">${eur(pos(m ? m[4] : moy30(c)))}</b></span><span>Moy. 7 j <b class="num">${eur(pos(m ? m[3] : pf(c, 'avg7')))}</b></span><span>${m ? 'Hier' : 'Auj.'} <b class="num">${eur(pos(m ? m[2] : pf(c, 'trend')))}</b></span><span>Prix bas <b class="num">${eur(pos(m ? m[0] : pf(c, 'low')))}</b></span></div>
         ${al ? `<div class="lv-alert">${esc(al)}</div>` : ''}
         <div class="lv-opts">${condChips}</div>
         <div class="lv-links"><span class="small">${allLang ? esc(allLang) + ' · ' : ''}<a href="${esc(ebayL.url)}" target="_blank" rel="noopener sponsored" title="${esc(linkTag(ebayL))}">${esc(tr('Ventes eBay'))}</a>${ebayL.partner ? ' · ' + esc(F('lien partenaire')) : ''}</span>${cmLinks(c)}</div>

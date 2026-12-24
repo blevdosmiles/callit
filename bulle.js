@@ -46,7 +46,7 @@
       ${B.show.max && e ? `<div class="bl-max">${F('Mon max ({0} %) :', B.maxPct)} <b class="num">${eur(e.mid * B.maxPct / 100)}</b></div>` : ''}
       ${B.show.etat ? `<div class="chips bl-chips">${CONDS.map(([k]) => chip(B.cond === k, 'cond', k, k)).join('')}</div>` : ''}
       ${B.show.langue && c.langs && c.langs.length > 1 ? `<div class="chips bl-chips">${chip(!st.lang, 'lang', '', 'Toutes')}${c.langs.map(l => chip(st.lang === l, 'lang', l, esc((LANG[l] || { short: l }).short))).join('')}</div>` : ''}
-      ${B.show.details ? `<div class="bl-det small"><span>Moy. 30 j</span> <b class="num">${eur(pos(pf(c, 'avg30')))}</b> · <span>Moy. 7 j</span> <b class="num">${eur(pos(pf(c, 'avg7')))}</b> · <span>Prix bas</span> <b class="num">${eur(pos(pf(c, 'low')))}</b></div>` : ''}
+      ${B.show.details ? `<div class="bl-det small"><span>Moy. 30 j</span> <b class="num">${eur(pos(moy30(c)))}</b> · <span>Moy. 7 j</span> <b class="num">${eur(pos(pf(c, 'avg7')))}</b> · <span>Prix bas</span> <b class="num">${eur(pos(pf(c, 'low')))}</b></div>` : ''}
       ${al ? `<div class="bl-alert">${esc(al)}</div>` : ''}
       ${others.length ? `<div class="small bl-lab">Pas celle-ci ?</div><div class="bl-list">${others.map(row).join('')}</div>` : ''}
       <button type="button" class="linkbtn bl-fiche" data-b="fiche">Ouvrir la fiche</button>`;

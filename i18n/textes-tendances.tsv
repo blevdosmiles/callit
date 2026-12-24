@@ -3,3 +3,8 @@ Français	English	Deutsch	Español	Italiano
 sur {0} j	over {0} days	in {0} Tagen	en {0} días	in {0} giorni
 en {0} j	in {0} days	in {0} Tagen	en {0} días	in {0} giorni
 en {0} jours	in {0} days	in {0} Tagen	en {0} días	in {0} giorni
+sur {0} jours	over {0} days	in {0} Tagen	en {0} días	su {0} giorni
+Sur {0} jours	Over {0} days	In {0} Tagen	En {0} días	Su {0} giorni
+, en hausse de {0} sur {1} jours	, up {0} over {1} days	, {0} gestiegen in {1} Tagen	, sube un {0} en {1} días	, in rialzo del {0} su {1} giorni
+, en baisse de {0} sur {1} jours	, down {0} over {1} days	, {0} gefallen in {1} Tagen	, baja un {0} en {1} días	, in calo del {0} su {1} giorni
+, stable sur {0} jours	, stable over {0} days	, stabil in {0} Tagen	, estable en {0} días	, stabile su {0} giorni

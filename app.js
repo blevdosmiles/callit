@@ -399,11 +399,12 @@ async function fetchGame(g) {
   const P = window.CALLIT_PRE, pre = P && P.game === g && P.cards ? P : null;
   const base = pre ? pre.cards.then(d => ({ d, fichier: pre.lu || GAMES[g].file })) : chargerBase(g);
   if (pre) pre.cards = null;
-  const [lu, rates, prix, mouv] = await Promise.all([
+  const [lu, rates, prix, mouv, evol] = await Promise.all([
     base,
     ratesTried ? null : ((P && P.rates) || getJson('data/rates.json').catch(() => null)),
     pkm ? (prixLu || (P && P.prix) || fetch('data/prix.json').then(r => r.ok ? r.json() : null).catch(() => null)) : null,
-    pkm || g === 'sport' ? null : fetch('historique/' + g + '/mouv.json').then(r => r.ok ? r.json() : null).catch(() => null) // hausses et baisses, d'après nos relevés
+    pkm || g === 'sport' ? null : fetch('historique/' + g + '/mouv.json').then(r => r.ok ? r.json() : null).catch(() => null), // hausses et baisses, d'après nos relevés
+    pkm || g === 'sport' ? null : fetch('historique/' + g + '/evol.json').then(r => r.ok ? r.json() : null).catch(() => null) // évolution de chaque carte
   ]);
   if (rates && RATES.approx) RATES = rates;
   ratesTried = true;
@@ -411,7 +412,7 @@ async function fetchGame(g) {
   if (!db || !Array.isArray(db.cards) || !Array.isArray(db.sets)) throw new Error('cartes illisibles');
   // Applis des stores : les images des autres jeux (img/) sont sur le site, pas dans l'appli
   if (NATIF && typeof db.imageBase === 'string' && !/^https?:/.test(db.imageBase)) db.imageBase = 'https://callitcards.com/' + db.imageBase;
-  const b = { g, db, fichier: lu.fichier, cards: null, bykey: new Map(), prix: null, dup: new Set(), extraN: 0, extra: false, hayAt: 0, cache: null, imagesP: null, mouv: mouv || null };
+  const b = { g, db, fichier: lu.fichier, cards: null, bykey: new Map(), prix: null, dup: new Set(), extraN: 0, extra: false, hayAt: 0, cache: null, imagesP: null, mouv: mouv || null, evol: evol && evol.v ? Object.assign(evol, { sans: new Set(evol.sans) }) : null };
   const pj = pkm ? readPrices(prix) : null;
   if (pkm && prix) prixLu = prix;
   if (pj && pj.guide.slice(0, 19) >= String(db.generated || '').slice(0, 19)) { // jamais un relevé plus vieux que la base
@@ -765,7 +766,7 @@ function coteSection(c, inTab) {
       ${inTab && gros ? `<div class="cs-cote"><div class="lab">${tr('La plupart des ventes')}</div><div class="cs-v cs-v2 num">${F('{0} à {1}', eurR(q.lo), eurR(q.hi))}</div></div>` : `<div class="cs-cote"><div class="lab">Cote</div><div class="cs-v num">${eurR(q.v)}</div>${gros ? `<div class="cs-rg num">${F('La plupart des ventes : {0} à {1}', `<b>${eurR(q.lo)}</b>`, `<b>${eurR(q.hi)}</b>`)}</div>` : ''}</div>`}
       <div class="cs-side">
         <div><div class="lab">Confiance</div><span class="cs-pill c${q.conf}">${confDot(q)}${CONF_MOT[q.conf]}</span></div>
-        ${inTab ? '' : `<div><div class="lab">Sur 30 jours</div><b class="num cs-d ${!d ? '' : d > 0 ? 'gain' : 'loss'}">${d == null ? '—' : (d > 0 ? '▲ +' : d < 0 ? '▼ ' : '') + d + ' %'}</b>${d != null && q.conf === 0 ? `<div class="small">${tr('à confirmer')}</div>` : ''}</div>`}
+        ${inTab ? '' : `<div><div class="lab">${F('Sur {0} jours', moversJours())}</div><b class="num cs-d ${!d ? '' : d > 0 ? 'gain' : 'loss'}">${d == null ? '—' : (d > 0 ? '▲ +' : d < 0 ? '▼ ' : '') + d + ' %'}</b>${d != null && q.conf === 0 ? `<div class="small">${tr('à confirmer')}</div>` : ''}</div>`}
       </div>
     </div>
     ${why ? (w => `<div class="cs-why c${q.conf}"><b>${F('Pourquoi une confiance {0} :', tr(CONF_MOT[q.conf]).toLowerCase())}</b>${w.length > 1 ? `<ul>${w.map(x => `<li>${x}</li>`).join('')}</ul>` : ' ' + w[0]}</div>`)(coteWhyAll(q)) : ''}
@@ -4747,6 +4748,20 @@ function recordHistory() {
 const mouvJeu = () => (GAME_MEM.get(GAME) || {}).mouv || null;
 // Durée mesurée par movers(), en jours : 30, moins tant que nos relevés d'un jeu sont plus récents
 const moversJours = () => { const m = !PKM && mouvJeu(); return m ? Math.round((new Date(m.du) - new Date(m.depuis)) / 864e5) : 30; };
+/* Autres jeux : évolution d'une carte d'après nos relevés de chaque matin (outils/releve_jeux.py, evolutions), 0 si elle n'a pas bougé,
+   null quand on ne peut rien dire. Remplace la comparaison avec la moyenne 30 jours du guide, fausse pour les cartes rares (24/12/2026). */
+function evolJeu(c) {
+  const e = !PKM && (GAME_MEM.get(GAME) || {}).evol;
+  if (!e || !c.cm || c.pu || e.sans.has(c.cm)) return null; // c.pu : prix TCGplayer, nos relevés suivent Cardmarket
+  const v = e.v[c.cm]; if (v != null) return v / 1000;
+  return pf(c, 'trend') >= 1 ? 0 : null;
+}
+// Moyenne 30 jours du guide, seulement si elle va avec nos relevés (à 50 % près)
+function moy30(c) {
+  const a = pf(c, 'avg30'); if (PKM || !(a > 0)) return a;
+  const ch = evolJeu(c); if (ch == null) return pf(c, 'trend') >= 1 && !c.pu ? null : a;
+  const avant = pf(c, 'trend') / (1 + ch); return Math.max(a, avant) / Math.min(a, avant) <= 1.5 ? a : null;
+}
 let moversCache = null, moversAll = { up: false, down: false, top: false };
 function movers() {
   if (moversCache) return moversCache;
@@ -7151,11 +7166,11 @@ function priceSection(c, inTab) {
   if (evRare(c)) return `<div class="sect"><h2 class="h2">Prix</h2></div><div class="pad"><div class="note"><b>${tr('Attention aux reproductions')}</b><br>${tr('Les annonces bon marché de cette carte sont presque toujours des copies. Achète-la gradée, ou vérifie-la avant de payer.')}</div></div>`;
   if (!c.p || (PKM && !quote(c))) return `<div class="sect"><h2 class="h2">Prix</h2></div><div class="pad"><div class="note">${F(!PKM ? 'Pas encore de cote {0} pour cette impression.' : c.set.reg === 'ja' ? 'Pas encore de cote {0} pour cette carte (les cartes asiatiques sont moins suivies).' : 'Pas encore de cote {0} pour cette carte.', esc(SRCc(c)))}${c.cml ? ' ' + F('Sur Cardmarket, la version la moins chère de cette carte est à {0}.', eur(c.cml)) : ''}</div></div>`;
   if (PKM) return coteSection(c);
-  const low = pf(c, 'low'), trd = pf(c, 'trend'), a30 = pf(c, 'avg30'), a7 = pf(c, 'avg7'), a1 = pf(c, 'avg1'), holo = pf(c, 'trendHolo');
+  const low = pf(c, 'low'), trd = pf(c, 'trend'), a30 = moy30(c), a7 = pf(c, 'avg7'), a1 = pf(c, 'avg1'), holo = pf(c, 'trendHolo');
   const main = trd != null ? trd : low;
   const steps = [['Moy. 30 j', a30], ['Moy. 7 j', a7], ['Hier', a1], ['Aujourd’hui', trd]].filter(x => x[1] != null && x[1] > 0);
   const chart = steps.length >= 2 ? `<div class="steps">${steps.map(([l, v]) => `<div><div class="lab">${l}</div><div class="num">${eur(v)}</div></div>`).join('')}</div>` : '';
-  const delta = a30 ? (main - a30) / a30 : null;
+  const delta = evolJeu(c);
   return `<div class="sect between"><h2 class="h2">Prix</h2><span class="sub">${esc(SRCc(c))}${SRCc(c) === 'Cardmarket' ? ', ' + tr('toutes langues') : ' (' + tr('États-Unis') + ')'}</span></div>
   <div class="pad stack">
     <div class="prices">${trd != null ? `<div><div class="lab">Tendance</div><div class="val num">${eur(main)}</div></div>` : ''}<div><div class="lab">Prix bas</div><div class="val num">${eur(low)}</div></div>${inTab ? '' : `<div><div class="lab">Sur 30 jours</div><div class="val num ${delta == null ? '' : delta >= 0 ? 'gain' : 'loss'}">${delta == null ? '—' : (delta >= 0 ? '+' : '') + Math.round(delta * 100) + ' %'}</div></div>`}</div>
@@ -7415,7 +7430,7 @@ function cleanSeries(pts) {
 const HIST_SOURCES = [{
   id: 'cm', nom: () => 'Cardmarket', // l'historique vient toujours du guide Cardmarket, même quand le prix affiché est TCGplayer (Yu-Gi-Oh!)
   reperes: c => {
-    const m = PKM ? (quote(c) || {}).m : null, a30 = m ? m[4] : pf(c, 'avg30'), a7 = m ? m[3] : pf(c, 'avg7');
+    const m = PKM ? (quote(c) || {}).m : null, a30 = m ? m[4] : moy30(c), a7 = m ? m[3] : pf(c, 'avg7');
     const g = new Date((priceDate() || new Date().toISOString()).slice(0, 10) + 'T12:00:00');
     return [[30, a30, 'Moy. 30 j'], [7, a7, 'Moy. 7 j']].filter(x => x[1] > 0).map(([j, v, l]) => [new Date(g.getTime() - j * 864e5), v, `${tr(l)} ${SRC()}`, 'moy', tr(j === 30 ? 'prix moyen vendu, 30 j' : 'prix moyen vendu, 7 j')]);
   }
@@ -7521,7 +7536,7 @@ function histCles(pts, c) {
 }
 function cmCurve(box) {
   const c = BYKEY.get(box.dataset.key); if (!c) return '';
-  const now = Date.now(), pts = [[30, 'prix moyen vendu, 30 j', pf(c, 'avg30')], [7, 'prix moyen vendu, 7 j', pf(c, 'avg7')], [1, 'prix moyen vendu hier', pf(c, 'avg1')], [0, 'tendance Cardmarket', pf(c, 'trend')]]
+  const now = Date.now(), pts = [[30, 'prix moyen vendu, 30 j', moy30(c)], [7, 'prix moyen vendu, 7 j', pf(c, 'avg7')], [1, 'prix moyen vendu hier', pf(c, 'avg1')], [0, 'tendance Cardmarket', pf(c, 'trend')]]
     .filter(x => x[2] > (x[0] ? 0 : COTE.ARTEFACT)).map(x => [new Date(now - x[0] * 864e5), x[2], x[1], 'moy', tr(x[1])]);
   if (pts.length < 2) return '';
   return `<div class="small" style="margin-top:4px">${tr('En attendant, les mesures Cardmarket des 30 derniers jours :')}</div>${lineChart(pts, 'Mesures Cardmarket', { labels: true })}${histCles(pts)}`;
@@ -7643,14 +7658,14 @@ function summary(c) {
   if (!(pr > 0) && c.cml) return `<p class="summary">Pas de prix pour cette impression. La version la moins chère de cette carte (toutes impressions) est à <b>${eur(c.cml)}</b> sur Cardmarket.</p>`;
   if (!(pr > 0)) return `<p class="summary">Pas encore de cote pour cette carte${c.set.reg === 'ja' ? ' : les cartes asiatiques sont peu vendues en Europe' : ''}.</p>`;
   // Pokémon : l'évolution compare les ventes des 7 derniers jours à celles des 30 derniers, et ne se dit que si la cote est assez sûre
-  const q = PKM ? quote(c) : null, a30 = pf(c, 'avg30'), d = q ? (q.v >= 1 && q.conf > 0 ? q.d : null) : (a30 ? (pr - a30) / a30 : null), r = setRank(c);
+  const q = PKM ? quote(c) : null, d = q ? (q.v >= 1 && q.conf > 0 ? q.d : null) : evolJeu(c), r = setRank(c);
   let t = q && q.src === 'bas' ? F('Pas de vente récente : l’offre la moins chère est à {0}', `<b>${eurC(pr)}</b>`) : F('Vaut environ {0} aujourd’hui', `<b>${eurC(pr)}</b>`);
   const pc = `<span class="${d >= 0 ? 'gain' : 'loss'}">${Math.abs(Math.round(d * 100))} %</span>`;
   const dc = q && q.v >= 1 && q.conf > 0 ? q.dc : null, pcc = dc == null ? '' : `<span class="${dc >= 0 ? 'gain' : 'loss'}">${Math.abs(Math.round(dc * 100))} %</span>`;
   if (q && d >= 0.03 && !coteSuit7j(q)) { t += '. ' + F('Les ventes des 7 derniers jours sont {0} plus hautes : hausse à confirmer', pc); if (dc != null && Math.abs(dc) >= 0.03) t += F(', la cote est {0} sur 30 jours', `${dc >= 0 ? '+' : '−'}${pcc}`); } // la cote ne suit pas une hausse tant qu'elle n'est pas installée
   else if (q) { if (dc != null && Math.abs(dc) >= 0.03) t += F(dc >= 0 ? ', en hausse de {0} sur 30 jours' : ', en baisse de {0} sur 30 jours', pcc); else if (dc != null) t += F(', stable sur 30 jours'); }
-  else if (d != null && Math.abs(d) >= 0.03) t += F(d >= 0 ? ', en hausse de {0} sur 30 jours' : ', en baisse de {0} sur 30 jours', pc);
-  else if (d != null) t += F(', stable sur 30 jours');
+  else if (d != null && Math.abs(d) >= 0.03) t += F(d >= 0 ? ', en hausse de {0} sur {1} jours' : ', en baisse de {0} sur {1} jours', pc, moversJours());
+  else if (d != null) t += F(', stable sur {0} jours', moversJours());
   t += '.';
   if (r && r.of >= 5) {
     const b0 = r.rank <= 3 ? '<b>' : '', b1 = r.rank <= 3 ? '</b>' : '';
@@ -7796,16 +7811,16 @@ function aSavoir(c) {
 // Ce qu'une carte apporte à un indice : [sa cote, ses ventes sur 7 jours, ses ventes sur 30 jours, compte ou non dans la variation],
 // ou null si elle n'a pas les deux moyennes. Pokémon : la cote CallIt!, comme partout ; une carte dont les ventes de la semaine
 // vont du simple au double par rapport au mois (vente isolée, autre état) ne compte pas dans la variation, un lien en double non plus.
-// Autres jeux : la tendance comparée à la moyenne sur 30 jours.
+// Autres jeux : la tendance et son évolution d'après nos relevés (evolJeu).
 function idxM(c) {
   if (c._ix !== undefined) return c._ix;
   let m = null;
   if (PKM) { const q = quote(c); if (q && q.src === 'moy' && q.m[3] > 0 && q.m[4] > 0) m = [q.v, q.m[3], q.m[4], !q.dup && Math.max(q.m[3], q.m[4]) / Math.min(q.m[3], q.m[4]) < COTE.ECART]; }
-  else { const t = pf(c, 'trend'), a = pf(c, 'avg30'); if (t > 0 && a > 0) m = [t, t, a, true]; }
+  else { const t = pf(c, 'trend'), ch = evolJeu(c); if (t > 0) m = [t, t, t / (1 + (ch || 0)), ch != null]; }
   return (c._ix = m);
 }
 // Évolution d'une carte dans la liste d'un indice : la même que sur sa fiche (rien si la confiance est faible)
-const idxCardCh = c => { const m = idxM(c); if (!PKM) return m[1] / m[2] - 1; const q = quote(c); return q.conf > 0 ? q.dc : null; };
+const idxCardCh = c => { const m = idxM(c); if (!PKM) return evolJeu(c); const q = quote(c); return q.conf > 0 ? q.dc : null; };
 // Un lien Cardmarket partagé par plusieurs cartes ne compte qu'une fois
 const idxUniq = cards => { const vu = new Set(); return cards.filter(c => idxM(c) && !(c.cm && vu.has(c.cm)) && (!c.cm || vu.add(c.cm))); };
 // v : cotes additionnées (n cartes) ; ch : variation, donnée seulement si les cartes qui comptent pèsent au moins la moitié de l'indice
@@ -8297,7 +8312,7 @@ function viewIndices() {
    Une seule variation s'affiche (celle du bloc prix, la même règle que la cote). */
 let ficheTab = 'prix';
 // Variation affichée en haut de la fiche : Pokémon = la cote du jour contre le prix moyen vendu sur 30 jours (q.dc, la même que
-// la courbe « 1 mois » et que « Ça bouge ») ; autres jeux = tendance contre moyenne sur 30 jours. null quand on ne peut rien dire.
+// la courbe « 1 mois » et que « Ça bouge ») ; autres jeux = nos relevés (evolJeu). null quand on ne peut rien dire.
 // Version montrée par la carte 3D (choix « Normale / Reverse », fiche-reflets.js) : la cote du haut de la fiche et du dos
 // suit cette version (15/12/2026, Jérémie : « ça ne change pas le prix si je le passe en reverse »)
 let FICHE_REV = '';
@@ -8313,14 +8328,13 @@ window.CallItFicheRev = (c, on) => {
 };
 function ficheDelta(c) {
   if (PKM) { const q = ficheCote(c).q; if (!q || q.src !== 'moy' || !(q.v >= 1) || q.dc == null) return null; return { d: Math.round(q.dc * 100), weak: q.conf === 0 }; }
-  const t = pf(c, 'trend'), lo = pf(c, 'low'), a30 = pf(c, 'avg30'), m = t != null ? t : lo;
-  return m != null && a30 ? { d: Math.round((m - a30) / a30 * 100), weak: false } : null;
+  const ch = evolJeu(c); return ch == null ? null : { d: Math.round(ch * 100), weak: false };
 }
 function fichePrice(c, lang) {
   const fc = ficheCote(c), pr = fc.pr;
   if (!(pr > 0)) return `<div class="panel fc-price"><div class="fc-tete"><div class="fc-lab">${tr(evRare(c) ? 'Pas de cote' : 'Pas encore de cote')}</div>${ficheBtns(c)}</div><div class="small">${c.cml ? F('La version la moins chère de cette carte (toutes impressions) est à {0} sur Cardmarket.', `<b>${eur(c.cml)}</b>`) : evRare(c) ? tr('Carte de récompense très rare, absente de Cardmarket.') : c.set.reg === 'ja' ? tr('Les cartes asiatiques sont peu vendues en Europe.') : ''}</div>${offresBtn(c)}</div>`;
   const q = fc.q, bas = q && q.src === 'bas', dl = ficheDelta(c);
-  const pill = !dl ? '' : `<span class="fc-pill ${dl.weak || !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}">${dl.d > 0 ? '+' : ''}${dl.d} % ${tr('sur 30 jours')}${dl.weak ? ' · ' + tr('à confirmer') : ''}</span>`;
+  const pill = !dl ? '' : `<span class="fc-pill ${dl.weak || !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}">${dl.d > 0 ? '+' : ''}${dl.d} % ${F('sur {0} jours', moversJours())}${dl.weak ? ' · ' + tr('à confirmer') : ''}</span>`;
   const src = PKM ? F(fc.rev ? 'Cote Cardmarket du {0}, version reverse' : 'Cote Cardmarket du {0}, toutes langues', new Date((priceDate() || '').slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })) : c.pu ? 'TCGplayer (' + tr('États-Unis') + ')' : F('{0}, toutes langues', esc(SRC()));
   return `<div class="panel fc-price"><div class="fc-tete"><div><div class="fc-lab">${bas ? tr('Pas de vente récente. Offre la moins chère :') : tr('Vaut environ')}</div><div class="fc-v num">${eurC(pr)}</div></div>${ficheBtns(c)}</div><div class="small">${src}</div>${pill}${offresBtn(c, fc.rev ? fc.q.m[0] : undefined)}</div>`;
 }

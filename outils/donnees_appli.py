@@ -30,25 +30,16 @@ TETE = 8192  # cartes dont l'image arrive en premier : les plus chères (l'accue
 SORTIE = 'data/appli'
 
 
-def mouvements(d, cards):
-    """Cartes des hausses et baisses de l'accueil Marché : même règle que movers() dans app.js pour les autres jeux
-    (si elle change là-bas, seule l'arrivée de quelques images est retardée, jamais une image fausse)."""
-    i7 = (d.get('priceFields') or []).index('avg7') if 'avg7' in (d.get('priceFields') or []) else None
-    liste = []
-    for k, c in enumerate(cards):
-        p = c.get('p') or []
-        v = lambda i: p[i] if i is not None and len(p) > i and p[i] is not None else None
-        bas, tendance, moy30, moy7 = v(0), v(1), v(2), v(i7)
-        prix = tendance if tendance is not None else bas
-        if 'im' not in c or not prix or prix <= 0:
-            continue
-        if tendance is None or moy30 is None or bas is None or moy7 is None:
-            continue
-        if tendance >= 5 and moy30 >= 5 and bas >= 1 and moy7 > 0 and abs(tendance / moy7 - 1) < 0.35:
-            liste.append((k, (tendance - moy30) / moy30))
-    hausses = sorted([x for x in liste if x[1] > 0.05], key=lambda x: -x[1])[:20]
-    baisses = sorted([x for x in liste if -0.6 < x[1] < -0.05], key=lambda x: x[1])[:20]
-    return {k for k, _ in hausses + baisses}
+def mouvements(jeu, cards):
+    """Cartes des hausses et baisses de l'appli (movers() dans app.js) : celles de historique/<jeu>/mouv.json, tirées de nos relevés
+    (sans ce fichier, seule l'arrivée de quelques images est retardée, jamais une image fausse)."""
+    try:
+        with open(f'historique/{jeu}/mouv.json', encoding='utf-8') as f:
+            m = json.load(f)
+    except (OSError, ValueError):
+        return set()
+    ids = {x[0] for x in m.get('up', []) + m.get('down', [])}
+    return {k for k, c in enumerate(cards) if c.get('cm') in ids and 'im' in c}
 
 
 def ordre_des_langues(cards):
@@ -161,7 +152,7 @@ def convertir(jeu, chemin):
             v = p[1] if len(p) > 1 and p[1] is not None else (p[0] if p else None)
             return v or 0
         avec = [k for k, x in enumerate(images) if x is not None]
-        tete = set(sorted(avec, key=lambda k: (-prix(cards[k]), k))[:TETE]) | mouvements(d, cards)
+        tete = set(sorted(avec, key=lambda k: (-prix(cards[k]), k))[:TETE]) | mouvements(jeu, cards)
         parties = []
         for nom_partie, ks in (('tete', sorted(tete)), ('reste', [k for k in avec if k not in tete])):
             d_k, prec = [], -1

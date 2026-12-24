@@ -19,7 +19,8 @@ historique/jeux.json : {"<jeu>": {"start", "last", "guide", "cartes"}}.
 
 Hausses et baisses : historique/<jeu>/mouv.json, tiré de nos relevés (voir mouvements()). C'est lui qui donne « Ça monte en ce
 moment », le Top 5 et « Ça bouge » dans l'appli. {"depuis", "du", "up": [[id, avant, après], ...], "down": [...]}.
-Pour le refaire sans nouveau relevé : python3 outils/releve_jeux.py --mouvements
+historique/<jeu>/evol.json : l'évolution de chaque carte à 1 € et plus sur la même durée, pour la fiche et les Indices (voir evolutions()).
+Pour les refaire sans nouveau relevé : python3 outils/releve_jeux.py --mouvements
 
 Un jeu dont le guide échoue à une vérification n'est pas enregistré, les autres le sont ; le script finit alors en
 erreur, pour que la tâche GitHub ouvre un ticket.
@@ -105,29 +106,57 @@ def archiver(dossier, jeu, guide, par_id, cree, jour):
     print(f'  archive {nom} : {len(tampon.getvalue()) // 1024} Ko ({len(par_id)} produits, {len(champs)} mesures)')
 
 
+def debut_mesure(fichiers, jour):
+    """Premier jour comparé : 30 jours avant, ou notre premier relevé du jeu s'il est plus récent."""
+    return max(datetime.date.fromisoformat(jour) - datetime.timedelta(days=30),
+               min(datetime.date.fromisoformat(h['start']) for h in fichiers.values()))
+
+
+def fenetres(fichiers, jour, debut):
+    """(id, prix connus depuis « debut ») des cartes qui ont un prix ce jour-là."""
+    fin = datetime.date.fromisoformat(jour)
+    for h in fichiers.values():
+        d0 = datetime.date.fromisoformat(h['start'])
+        a, z = max(0, (debut - d0).days), (fin - d0).days + 1
+        for i, s in h['p'].items():
+            if len(s) >= z and s[z - 1]:
+                yield i, [x for x in s[a:z] if x]
+
+
 def mouvements(jeu, fichiers, jour):
     """Plus fortes hausses et baisses des 30 derniers jours, d'après nos relevés.
 
     Pas la moyenne « avg30 » du guide : pour une carte rarement vendue, elle peut valoir le tiers d'une tendance qui n'a pas bougé
     (Wheel of Fortune Alpha « +212 % » le 24/12/2026, 4 733 € tous les jours depuis le 29/11). Début et fin : la médiane de cinq
     relevés, pour qu'un prix isolé ne compte pas. Il faut MOUV_VALEURS prix différents : la carte se vend vraiment."""
-    fin = datetime.date.fromisoformat(jour)
-    debut = max(fin - datetime.timedelta(days=30), min(datetime.date.fromisoformat(h['start']) for h in fichiers.values()))
-    l = []
-    for h in fichiers.values():
-        d0 = datetime.date.fromisoformat(h['start'])
-        a, z = max(0, (debut - d0).days), (fin - d0).days + 1
-        for i, s in h['p'].items():
-            v = [x for x in s[a:z] if x]
-            if len(s) < z or not s[z - 1] or len(v) < MOUV_RELEVES or len(set(v)) < MOUV_VALEURS:
-                continue
-            avant, apres = int(statistics.median(v[:5])), int(statistics.median(v[-5:]))
-            if min(avant, apres) >= MOUV_PRIX and abs(apres / avant - 1) > 0.05:
-                l.append([int(i), avant, apres])
+    l, debut = [], debut_mesure(fichiers, jour)
+    for i, v in fenetres(fichiers, jour, debut):
+        if len(v) < MOUV_RELEVES or len(set(v)) < MOUV_VALEURS:
+            continue
+        avant, apres = int(statistics.median(v[:5])), int(statistics.median(v[-5:]))
+        if min(avant, apres) >= MOUV_PRIX and abs(apres / avant - 1) > 0.05:
+            l.append([int(i), avant, apres])
     l.sort(key=lambda x: (-x[2] / x[1], x[0]))
     up = [x for x in l if x[2] > x[1]][:MOUV_N]
     down = [x for x in reversed(l) if x[2] < x[1]][:MOUV_N]
     ecrire(f'historique/{jeu}/mouv.json', {'depuis': debut.isoformat(), 'du': jour, 'up': up, 'down': down})
+
+
+def evolutions(jeu, fichiers, jour):
+    """Évolution de chaque carte à 1 € et plus sur 30 jours, d'après nos relevés, avec la même mesure que mouvements().
+
+    « v » : {id: pour mille}. « sans » : on ne peut rien dire (moins de MOUV_RELEVES relevés, ou un prix qui n'a changé que par
+    un ou deux sauts). Une carte à 1 € et plus absente des deux n'a pas bougé."""
+    v, sans, debut = {}, [], debut_mesure(fichiers, jour)
+    for i, x in fenetres(fichiers, jour, debut):
+        if x[-1] < 100:
+            continue
+        ch = statistics.median(x[-5:]) / statistics.median(x[:5]) - 1
+        if len(x) < MOUV_RELEVES or (abs(ch) > 0.05 and len(set(x)) < MOUV_VALEURS):
+            sans.append(int(i))
+        elif abs(ch) >= 0.005:
+            v[i] = round(ch * 1000)
+    ecrire(f'historique/{jeu}/evol.json', {'depuis': debut.isoformat(), 'du': jour, 'v': v, 'sans': sorted(sans)})
 
 
 def releve_jeu(jeu, chemin_guide, info, maintenant, essai, forcer, archive_dir):
@@ -225,6 +254,7 @@ def releve_jeu(jeu, chemin_guide, info, maintenant, essai, forcer, archive_dir):
         for n, h in fichiers.items():
             ecrire(f'historique/{jeu}/{n:02d}.json', h)
         mouvements(jeu, fichiers, jour)
+        evolutions(jeu, fichiers, jour)
     debut = min(h['start'] for h in fichiers.values())
     info[jeu] = {'start': debut, 'last': jour, 'guide': cree, 'cartes': len(auj)}
     return 'ok', bilan + (f'. ATTENTION : guide en retard de {retard} jours' if retard >= 2 else '')
@@ -238,7 +268,7 @@ def main():
     ap.add_argument('--archive')
     ap.add_argument('--maintenant', help='date et heure à considérer comme « maintenant » (essais)')
     ap.add_argument('--jeux', help='codes des jeux, séparés par des virgules (par défaut : tous)')
-    ap.add_argument('--mouvements', action='store_true', help='refait seulement historique/<jeu>/mouv.json')
+    ap.add_argument('--mouvements', action='store_true', help='refait seulement mouv.json et evol.json')
     a = ap.parse_args()
     if a.mouvements:
         os.chdir(RACINE)
@@ -246,6 +276,7 @@ def main():
             fichiers = {n: h for n in range(100) if (h := lire(f'historique/{jeu}/{n:02d}.json'))}
             if fichiers:
                 mouvements(jeu, fichiers, v['last'])
+                evolutions(jeu, fichiers, v['last'])
         return
     if not a.dossier:
         ap.error('dossier des guides manquant')
