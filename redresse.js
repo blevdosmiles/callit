@@ -370,7 +370,13 @@
   }
 
   // La collection s'en sert pour la photo d'un exemplaire (collection.js) : mêmes coins, même remise à plat, sans fond autour.
-  window.CallItRedresse = { entreQuestion: () => entreQuestion(), detectCorners, warp, findCard, frameCover, dansBoitier: (img, q, dbg) => dansBoitier(img, q, dbg), versCarte: (q, dbg, im) => versCarte(q, dbg, im) };
+  /* Tracé du contour avec les angles arrondis d'une vraie carte (24/12/2026) : dessin seulement, les 4 coins de la mesure ne bougent pas.
+     L'arrondi (3 mm environ) est pris en part de chaque côté, il suit donc la carte même de biais. */
+  function traceCarte(P) {
+    const at = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], n = p => p.map(v => +v.toFixed(2)).join(' '), L = 0.05, H = 0.036;
+    return P.map((p, i) => { const h = i % 2; return `${i ? 'L' : 'M'}${n(at(p, P[(i + 3) % 4], h ? L : H))}Q${n(p)} ${n(at(p, P[(i + 1) % 4], h ? H : L))}`; }).join('') + 'Z';
+  }
+  window.CallItRedresse = { traceCarte, entreQuestion: () => entreQuestion(), detectCorners, warp, findCard, frameCover, dansBoitier: (img, q, dbg) => dansBoitier(img, q, dbg), versCarte: (q, dbg, im) => versCarte(q, dbg, im) };
 
   /* ---------- Chargement de la photo : on passe d'abord par les coins ---------- */
   // Photo illisible (format HEIC sur ordinateur, fichier abîmé…) : on le dit au lieu de ne rien faire
