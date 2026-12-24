@@ -224,7 +224,7 @@
     });
     // Vignettes du Scanner : la photo d'origine, la carte y est dans son contour (parfois de biais)
     document.querySelectorAll(`#app [data-scdrop="${f}"] svg.scn-cont`).forEach(e => {
-      const p = e.querySelector('path'), m = p && p.getScreenCTM(), n = m && (p.getAttribute('d').match(/-?[\d.]+/g) || []).map(Number); if (!n || n.length !== 8) return;
+      const p = e.querySelector('path'), m = p && p.getScreenCTM(), n = m && ((p.dataset.coins || '').match(/-?[\d.]+/g) || []).map(Number); if (!n || n.length !== 8) return;
       const P = [0, 2, 4, 6].map(i => [n[i] * m.a + n[i + 1] * m.c + m.e, n[i] * m.b + n[i + 1] * m.d + m.f]), D = (a, b) => Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]);
       const w = (D(0, 1) + D(3, 2)) / 2; if (w < 24) return;
       l.push({ x: P.reduce((t, q) => t + q[0], 0) / 4, y: P.reduce((t, q) => t + q[1], 0) / 4, w, h: (D(0, 3) + D(1, 2)) / 2, a: Math.atan2(P[1][1] - P[0][1] + P[2][1] - P[3][1], P[1][0] - P[0][0] + P[2][0] - P[3][0]) * 180 / Math.PI, el: e });
