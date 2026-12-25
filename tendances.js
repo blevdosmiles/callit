@@ -27,14 +27,14 @@
   }
   // Prêt à afficher ? Le classement des Pokémon se calcule par tranches de ms millisecondes
   const pret = ms => !!IMGS && (PKM ? !!PIDX || pokeEtape(ms) : !!movers());
-  const image = (c, g) => `<i class="mq-c${g}">${c ? cimg(c, { eager: true }) : `<div class="cimg"><img src="${DOS}" alt=""></div>`}</i>`;
+  const image = (c, g) => `<i class="tdc-c${g}">${c ? cimg(c, { eager: true }) : `<div class="cimg"><img src="${DOS}" alt=""></div>`}</i>`;
   const lien = x => x.nom ? `href="#/recherche?q=${encodeURIComponent(x.nom)}"` : 'aria-hidden="true"';
-  const texte = x => `<span class="mq-b"><b class="mq-n" data-noi18n>${x.nom ? esc(x.nom).replace(/\.(?=[^.\s]{4})/g, '.<wbr>') : '&nbsp;'}</b><span class="mq-pc num">${x.nom ? '+' + Math.round(x.ch * 100) + ' %' : '&nbsp;'}</span></span>`;
+  const texte = x => `<span class="tdc-b"><b class="tdc-n" data-noi18n>${x.nom ? esc(x.nom).replace(/\.(?=[^.\s]{4})/g, '.<wbr>') : '&nbsp;'}</b><span class="tdc-pc num">${x.nom ? '+' + Math.round(x.ch * 100) + ' %' : '&nbsp;'}</span></span>`;
   function bloc(l, attend) {
     const [a, ...r] = l;
-    return `<section class="mq"${attend ? ' data-attend aria-busy="true"' : ''}><div class="mq-h"><h2>Ça monte en ce moment</h2><span>sur 30 j</span></div>
-      <a class="mq-un" ${lien(a)}><span class="mq-ev">${[0, 1, 2].map(i => a.cartes[i] || 0).map((c, i) => image(c, i ? ' mq-c2' : '')).join('')}</span><span class="mq-tx">${texte(a)}</span></a>
-      <div class="mq-l">${r.map(x => `<a ${lien(x)}>${image(x.cartes[0], ' mq-c3')}${texte(x)}</a>`).join('')}</div></section>`;
+    return `<section class="tdc"${attend ? ' data-attend aria-busy="true"' : ''}><div class="tdc-h"><h2>Ça monte en ce moment</h2><span>sur 30 j</span></div>
+      <a class="tdc-un" ${lien(a)}><span class="tdc-ev">${[0, 1, 2].map(i => a.cartes[i] || 0).map((c, i) => image(c, i ? ' tdc-c2' : '')).join('')}</span><span class="tdc-tx">${texte(a)}</span></a>
+      <div class="tdc-l">${r.map(x => `<a ${lien(x)}>${image(x.cartes[0], ' tdc-c3')}${texte(x)}</a>`).join('')}</div></section>`;
   }
   // En attendant le classement (une fois par jour, moins d'une seconde) : le même bloc, cartes face cachée, qui se retournent ensuite
   const attente = () => bloc([{ cartes: [0, 0, 0] }, ...Array(N - 1).fill({ cartes: [0] })], true);
@@ -43,10 +43,10 @@
     if (route) return;
     const pas = () => {
       route = 0;
-      if (!document.querySelector('.mq[data-attend]')) return; // écran quitté
+      if (!document.querySelector('.tdc[data-attend]')) return; // écran quitté
       if (!pret(8)) { route = setTimeout(pas, 16); return; }
       const O = window.CallItOnglets, pose = () => {
-        const el = document.querySelector('.mq[data-attend]'); if (!el) return;
+        const el = document.querySelector('.tdc[data-attend]'); if (!el) return;
         const avant = O && O.photo();
         if (liste().length) el.outerHTML = bloc(liste()); else render(true);
         if (O) O.retourne(avant);
@@ -88,7 +88,7 @@
     attendu = { jeu: GAME, c }; minuteur = setTimeout(envoie, 2500);
   }
   window.addEventListener('hashchange', () => { if (/^#\/carte\//.test(location.hash)) envoie(); else if (!/^#\/recherche/.test(location.hash)) { clearTimeout(minuteur); attendu = null; } });
-  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('.mq a[href], .ex-tile'); if (a) touche = new URLSearchParams(a.getAttribute('href').split('?')[1] || '').get('q') || ''; }, true);
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('.tdc a[href], .ex-tile'); if (a) touche = new URLSearchParams(a.getAttribute('href').split('?')[1] || '').get('q') || ''; }, true);
   document.addEventListener('input', e => { if (e.target.id === 'q') touche = ''; }, true);
 
   window.CallItTendances = { html, pret, images, cherche };

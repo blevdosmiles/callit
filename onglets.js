@@ -77,7 +77,7 @@
     }
     return Promise.all(fins);
   }
-  const TEXTES = '#app .ex-n, #app .mq-n, #app .mq-pc';
+  const TEXTES = '#app .ex-n, #app .tdc-n, #app .tdc-pc';
   const charge = im => im.complete && im.naturalWidth ? Promise.resolve() : new Promise(ok => { im.addEventListener('load', ok, { once: true }); setTimeout(ok, 900); });
   const RANGEES = ['#app .srch-ligne > .face', '#app > .sect ~ .chips'];
   const liste = () => { const y = document.querySelector('#app > .seal-year'), p = y && y.previousElementSibling; return !y ? null : p && !p.matches('.chips, .sect') ? p : y; };
