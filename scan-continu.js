@@ -828,7 +828,7 @@
   function stripHtml() {
     const xs = live().slice(-6).reverse();
     if (!xs.length) return `<div class="small sc-empty">${esc(tr('Les cartes reconnues s’afficheront ici.'))}</div>`;
-    return xs.map(it => { const c = BYKEY.get(it.key), v = valOf(it); return `<div class="sc-mini"><span class="thumb">${cimg(c, { lang: it.lang })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))} · ${esc(meta(it))}</span></span><b class="num">${fmt(v)}</b></div>`; }).join('');
+    return xs.map(it => { const c = BYKEY.get(it.key), v = valOf(it); return `<div class="sc-mini"><span class="thumb">${cimg(c, { lang: it.lang })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))} · ${esc(meta(it))}</span></span><b class="num">${fmt(v)}</b></div>`; }).join('');
   }
   function hintHtml() {
     if (V.photos) return `<span>${esc(F('Lecture des photos… encore {0}', V.photos))}</span>`;
@@ -840,12 +840,12 @@
     if (V.ask && V.ask.step === 'dup') {
       const c = BYKEY.get(V.ask.key); if (!c) return '';
       const n = owned(c);
-      return `<div class="between"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span></div><div class="small">${esc(n > 1 ? F('Tu as déjà {0} exemplaires de cette carte.', n) : tr('Tu as déjà cette carte.'))} ${esc(tr('C’est un exemplaire de plus ?'))}</div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn small primary" data-sc="dupyes">${esc(tr('Oui, l’ajouter'))}</button><button class="btn small" data-sc="dupno">${esc(tr('Non, carte suivante'))}</button></div>`;
+      return `<div class="between"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</span></div><div class="small">${esc(n > 1 ? F('Tu as déjà {0} exemplaires de cette carte.', n) : tr('Tu as déjà cette carte.'))} ${esc(tr('C’est un exemplaire de plus ?'))}</div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn small primary" data-sc="dupyes">${esc(tr('Oui, l’ajouter'))}</button><button class="btn small" data-sc="dupno">${esc(tr('Non, carte suivante'))}</button></div>`;
     }
     if (V.ask && V.ask.step === 'pick') {
       const cs = V.ask.cands.map(k => BYKEY.get(k)).filter(Boolean);
-      const list = cs.map(c => `<button class="sc-cand" data-sc="pickc" data-v="${esc(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))}</span><span>${esc(c.set.id)} · ${esc(numLabel(c))}</span></span></button>`).join('');
-      return `<div class="small"><b>${esc(tr(cs.length ? 'Je ne suis pas sûr. Laquelle est-ce ?' : 'Je ne reconnais pas cette carte.'))}</b></div>${list ? `<div class="sc-cands">${list}</div>` : ''}<form class="sc-code" data-sc-form="code"><div class="small">${esc(tr(cs.length ? 'Pas dedans ? Recopie le bas gauche de la carte :' : 'Recopie le bas gauche de la carte :'))}</div><div class="sc-code-row"><label class="sc-code-f"><span>${esc(tr('Code'))}</span><input id="sc-code" class="input" value="${esc(V.ask.code != null ? V.ask.code : codeProbable())}" placeholder="${esc(tr('ex. :'))} M2a" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label class="sc-code-f"><span>${esc(tr('Numéro'))}</span><input id="sc-num" class="input" value="${esc(V.ask.num || '')}" placeholder="${esc(tr('ex. :'))} ${esc(numExemple())}" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button class="btn small primary" type="submit">${esc(tr('Ajouter'))}</button></div>${V.ask.err ? `<div class="small sc-err">${esc(tr(V.ask.err))}</div>` : ''}</form><div class="row"><button class="linkbtn small" data-sc="pickno">${esc(tr('Passer cette carte'))}</button></div>`;
+      const list = cs.map(c => `<button class="sc-cand" data-sc="pickc" data-v="${esc(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))}</span><span>${esc(numCode(c))}</span></span></button>`).join('');
+      return `<div class="small"><b>${esc(tr(cs.length ? 'Je ne suis pas sûr. Laquelle est-ce ?' : 'Je ne reconnais pas cette carte.'))}</b></div>${list ? `<div class="sc-cands">${list}</div>` : ''}<form class="sc-code" data-sc-form="code"><div class="small">${esc(tr(cs.length ? 'Pas dedans ? Recopie le bas gauche de la carte :' : 'Recopie le bas gauche de la carte :'))}</div><div class="sc-code-row"><label class="sc-code-f"><span>${esc(tr('Code'))}</span><input id="sc-code" class="input" value="${esc(V.ask.code != null ? V.ask.code : codeCase())}" placeholder="${esc(tr('ex. :'))} M2a" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label class="sc-code-f"><span>${esc(tr('Numéro'))}</span><input id="sc-num" class="input" value="${esc(V.ask.num || '')}" placeholder="${esc(tr('ex. :'))} ${esc(numExemple())}" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button class="btn small primary" type="submit">${esc(tr('Ajouter'))}</button></div>${V.ask.err ? `<div class="small sc-err">${esc(tr(V.ask.err))}</div>` : ''}</form><div class="row"><button class="linkbtn small" data-sc="pickno">${esc(tr('Passer cette carte'))}</button></div>`;
     }
     const it = V.ask && SS.items.find(x => x.id === V.ask.id), c = it && BYKEY.get(it.key);
     if (!c) return '';
@@ -900,7 +900,7 @@
     const tierOf = it => { const v = valOf(it); return v == null ? -1 : v >= seuil(20) ? 20 : v >= seuil(5) ? 5 : 0; };
     const row = it => {
       const c = BYKEY.get(it.key), v = valOf(it), t = tierOf(it), cond = it.cond || SS.cond;
-      return `<div class="line sc-row${it.off ? ' off' : ''}"><input type="checkbox" class="sc-pick" data-id="${esc(it.id)}" ${it.off ? '' : 'checked'} aria-label="${esc(F('Ajouter {0}', cardName(c)))}"><a class="thumb" href="#/carte/${encodeURIComponent(c.key)}">${cimg(c, { lang: it.lang })}</a><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}</span>${inCol(c) ? `<span class="small sc-owned">${esc(inCol(c) > 1 ? F('Déjà {0} dans ta collection', inCol(c)) : tr('Déjà dans ta collection'))}</span>` : ''}
+      return `<div class="line sc-row${it.off ? ' off' : ''}"><input type="checkbox" class="sc-pick" data-id="${esc(it.id)}" ${it.off ? '' : 'checked'} aria-label="${esc(F('Ajouter {0}', cardName(c)))}"><a class="thumb" href="#/carte/${encodeURIComponent(c.key)}">${cimg(c, { lang: it.lang })}</a><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))}</span>${inCol(c) ? `<span class="small sc-owned">${esc(inCol(c) > 1 ? F('Déjà {0} dans ta collection', inCol(c)) : tr('Déjà dans ta collection'))}</span>` : ''}
         <span class="sc-sels"><select class="sc-ilang" data-id="${esc(it.id)}" aria-label="${esc(tr('Langue'))}">${langsListe(c, it.lang).map(l => `<option value="${l}" ${l === it.lang ? 'selected' : ''}>${esc(langName(l))}</option>`).join('')}</select><select class="sc-icond" data-id="${esc(it.id)}" aria-label="${esc(tr('État'))}">${CONDS.map(([ck, cn]) => `<option value="${ck}" ${ck === cond ? 'selected' : ''}>${esc(cn)}</option>`).join('')}</select></span>
         ${t >= 5 && !SS.pourLive ? `<a class="sc-measure ${t >= 20 ? 'hot' : ''}" href="#/centrage?carte=${encodeURIComponent(c.key)}">${icon('ruler', 14)} ${esc(tr('Mesurer le centrage'))}</a>` : ''}</span>
         <span class="px"><b class="num">${fmt(v)}</b><button class="linkbtn small" data-sc="del" data-id="${esc(it.id)}">${esc(tr('Retirer'))}</button></span></div>`;
@@ -1025,10 +1025,15 @@
   const sansZero = n => String(n).toLowerCase().replace(/^0+(?=\w)/, '');
   const codeSet = x => String(x || '').toLowerCase().replace(/[\s_-]+/g, '');
   // Exemple de numéro dans la case : un numéro du set de la session (« 0101 » pour une Gem Pack), sinon « 070 »
-  function numExemple() { const id = codeProbable(), c = id && CARDS.find(x => x.set && x.set.id === id); return c ? String(c.num) : '070'; }
+  function numExemple() { const k = codeCase(), c = k && CARDS.find(x => x.set && codeImprime(x.set) === k); return c ? String(c.num) : '070'; }
   // Le code du set des dernières cartes de la session, tel qu'imprimé (CBB7C, M2a) : la case « Code » est déjà remplie
   function codeProbable() {
     for (let i = SS.items.length - 1; i >= 0; i--) { const c = BYKEY.get(SS.items[i].key); if (c && c.set && c.set.reg !== 'en') return c.set.id; }
+    return '';
+  }
+  // Le même, tel qu'on le lit sur la carte (« CRI », « SM1+ »), pour la case « Code »
+  function codeCase() {
+    for (let i = SS.items.length - 1; i >= 0; i--) { const c = BYKEY.get(SS.items[i].key), k = c && codeImprime(c.set); if (k) return k; }
     return '';
   }
   function byCode(q) {
@@ -1043,7 +1048,7 @@
     // le numéro seul (« 070/193 » ou « 070 »)
     const seul = parts.length === 1 && /^[a-z]{0,3}\d{1,3}[a-z]?$/.test(parts[0]) ? parts[0] : '';
     for (const [code, num] of tries) {
-      const hits = CARDS.filter(c => !c.x && c.set && codeSet(c.set.id) === code && sansZero(c.num) === sansZero(num));
+      const hits = CARDS.filter(c => !c.x && c.set && codesTapes(c.set).some(k => codeSet(k) === code) && sansZero(c.num) === sansZero(num));
       if (hits.length) return hits[0];
     }
     if (!seul) return null;

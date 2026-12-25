@@ -1045,7 +1045,32 @@ const latin = t => t && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0e00-\u0e7f]
    lisait « 4ex »). Les sets d'avant Noir et Blanc n'ont pas de code imprimé : ils gardent leur nom. */
 const SET_CODE_SERIES = new Set(['BW', 'XY', 'SM', 'S', 'SV', 'M']);
 const setCode = s => (s && s.reg === 'ja' && SET_CODE_SERIES.has(s.serie) ? s.id : '');
-function setName(s, lang) { const n = s.name; return (lang && n[lang]) || n[S.nameLang] || (UI === 'fr' ? n.fr || n.en : n.en || n.fr) || setCode(s) || (latin(n.ja) ? n.ja : '') || n.id || n.ja || Object.values(n)[0] || s.id; }
+/* Code imprimé en bas à gauche des cartes internationales depuis Écarlate et Violet (« CRI FR 040/086 » ; Jérémie, 25/12/2026 :
+   « suggérer ce qu'il y a de noté en bas à gauche »). Relevé sur les images officielles, set par set. Avant, il n'y a qu'un
+   symbole : pas de code (ne pas en inventer), ni pour My First Battle et les réimpressions 30 ans (30th-c). */
+const CODES_INT = { sv01: 'SVI', sve: 'SVE', svp: 'SVP', sv02: 'PAL', '2023sv': 'M23', sv03: 'OBF', 'sv03.5': 'MEW', sv04: 'PAR', 'sv04.5': 'PAF', sv05: 'TEF', sv06: 'TWM', 'sv06.5': 'SFA', sv07: 'SCR', sv08: 'SSP', '2024sv': 'M24', 'sv08.5': 'PRE', sv09: 'JTG', sv10: 'DRI', 'sv10.5b': 'BLK', 'sv10.5w': 'WHT',
+  mee: 'MEE', mep: 'MEP', me01: 'MEG', me02: 'PFL', 'me02.5': 'ASC', me03: 'POR', me04: 'CRI', me05: 'PBL', me06: 'DLR', '30th': '30C', '2026me': 'M26' };
+// Sets d'Asie : l'identifiant est le code imprimé, sauf « SM1+ » (SM1p) et « 30th C » (M6a)
+const codeImprime = s => !PKM || !s ? '' : s.reg === 'en' ? CODES_INT[s.id] || '' : s.id === 'M6a' ? '30th C' : setCode(s).replace(/^(SM\d)p$/, '$1+');
+// L'autre code des sets internationaux récents, celui des listes de collectionneurs : « me4 », « sv3.5 »
+const codeCourt = s => PKM && s && s.reg === 'en' && /^(sv|me)\d/.test(s.id) ? s.id.replace(/^(sv|me)0/, '$1') : '';
+// Les deux, pour une page de set : « CRI · me4 »
+const codesSet = s => [codeImprime(s), codeCourt(s)].filter((x, i, l) => x && x !== setName(s) && l.indexOf(x) === i).join(' · ');
+// Tout ce qu'on peut taper pour désigner le set par son code, en minuscules et sans espace
+const codesTapes = s => (PKM && s ? [codeImprime(s), codeCourt(s), s.id] : []).filter(Boolean).map(x => x.toLowerCase().replace(/\s+/g, ''));
+let CODES_IDX = null; // code tapé → sets (« sv3 » : deux sets, un international et un japonais)
+function setsParCode(code) {
+  if (!CODES_IDX || CODES_IDX.db !== DB) { const m = new Map(); for (const s of DB.sets) for (const k of new Set(codesTapes(s))) m.set(k, (m.get(k) || new Set()).add(s)); CODES_IDX = { db: DB, m }; }
+  return CODES_IDX.m.get(code) || null;
+}
+// Les zéros imprimés avec le code : « 040/086 »
+const numImprime = c => (!c.x && !c.nn && codeImprime(c.set) ? numLabel(c).replace(/^(\d{1,3})\/(\d+)$/, (_, a, b) => a.padStart(3, '0') + '/' + b.padStart(3, '0')) : numLabel(c));
+// Le numéro tel qu'on le lit sur la carte : « CRI 040/086 ». Pour l'affichage seulement (les recherches chez les vendeurs gardent numLabel)
+function numCode(c) {
+  const k = !c.x && !c.nn && codeImprime(c.set), n = numImprime(c);
+  return !k || setName(c.set) === k || /-P$/.test(k) || /^(BW|XY)$/.test(c.set.serie) || n.includes(k) ? n : k + ' ' + n;
+}
+function setName(s, lang) { const n = s.name; return (lang && n[lang]) || n[S.nameLang] || (UI === 'fr' ? n.fr || n.en : n.en || n.fr) || codeImprime(s) || (latin(n.ja) ? n.ja : '') || n.id || n.ja || Object.values(n)[0] || s.id; }
 const year = s => (s.date || '').slice(0, 4);
 // np : numéro tel qu'imprimé (« 286/SM-P », « No. 025 ») ; nn : carte sans numéro imprimé (promos japonaises CardCorpus, 04/12/2026)
 const numLabel = c => c.x ? (c.att || '').slice(0, 28) : c.nn ? tr('Sans numéro') : c.np ? c.np : c.num + (PKM && (c.tot || c.set.count) ? '/' + (c.tot || c.set.count) : '');
@@ -1297,7 +1322,7 @@ function cardHay(c) {
     const ts = TIGHT_CH.test(s) ? nameTight(s) : s;
     if (!tk.includes(ts)) { tk.push(ts); t += ' | ' + (ts === s ? q : normN(ts)); }
   }
-  let sq = haySet.get(st); if (sq === undefined) { sq = normQ(Object.values(st.name).concat(st.id, (st.reg === 'ja' && window.CallItSet && CallItSet.ANGLAIS[st.id]) || []).join(' | ')); haySet.set(st, sq); }
+  let sq = haySet.get(st); if (sq === undefined) { sq = normQ(Object.values(st.name).concat(st.id, codesTapes(st).filter(k => k !== 'mew'), (st.reg === 'ja' && window.CallItSet && CallItSet.ANGLAIS[st.id]) || []).join(' | ')); haySet.set(st, sq); }
   let iq = ''; if (c.i != null) { iq = hayIll[c.i]; if (iq === undefined) iq = hayIll[c.i] = normQ(DB.ills[c.i] || ''); }
   let pq = ''; if (c.dex) { pq = haySp[c.dex]; if (pq === undefined) pq = haySp[c.dex] = normQ(DB.species[c.dex] || ''); }
   // ev : événement ou offre qui a distribué la carte (« Munch: A Retrospective ») : on la retrouve en le tapant
@@ -1352,6 +1377,12 @@ function searchCards(params) {
   const colle = tokens.join(''), colleL = tokens.map(t => (asie.has(t) ? asie.get(t)[0] : t)).join('');
   // Un mot qui n'existe dans aucun nom, set ou illustrateur (faute de frappe) : inutile de parcourir les cartes
   if (FZ && FZ.n === CARDS.length && FZ.db === DB && tokens.some((t, i) => !rgb[i] && /^[a-z0-9'.]+$/.test(t) && !/^0*\d+[a-z]?(\/\d+)?$/.test(t) && !FZ.blob.includes(t))) return [];
+  /* Code du set puis numéro, comme en bas à gauche de la carte (« CRI 040/086 », « me4 40 », « cri fr 40 ») : la carte elle-même
+     d'abord. Le code seul (« cri ») : son set d'abord, les plus chères en tête. « mew » reste le Pokémon : « mew 25 » trouve aussi
+     la carte 25 de 151 (code MEW), après les Mew. */
+  const cn = PKM && tokens.length > 1 && setsParCode(tokens[0]) ? tokens.slice(1).filter((t, i) => i || !/^(fr|en|de|it|es|pt)$/.test(t)) : [];
+  const cm = cn.length === 1 && /^0*(\d+[a-z]?)(?:\/0*(\d+))?$/.exec(cn[0]), parCode = cm ? setsParCode(tokens[0]) : null;
+  const codeSeul = PKM && tokens.length === 1 && tokens[0] !== 'mew' && setsParCode(tokens[0]);
   const out = [];
   for (const c of CARDS) {
     if (camSet && !camSet.has(camSet.byName ? nameKey(c.n.en) : c.key)) continue;
@@ -1359,12 +1390,13 @@ function searchCards(params) {
     if (dex && String(c.dex) !== dex) continue;
     if (set != null && String(c.s) !== set) continue;
     if (preset && !preset.test(c)) continue;
+    if (parCode && c.numN === cm[1] && parCode.has(c.set) && !(tokens[0] === 'mew' && c.hay.includes('mew')) && (!cm[2] || !totN(c) || totN(c) === cm[2])) { out.push([c, tokens[0] === 'mew' ? 2 : 50]); continue; }
     let ok = true, score = 0;
     for (let i = 0; i < tokens.length; i++) {
       const t = tokens[i];
       if (rgb[i] && (rgb[i] === 'rgb' || c.numN === rgb[i]) && estRGB(c)) { score += 3; continue; }
       if (t.length === 1 && t >= 'a' && t <= 'z' && c.numN === t) { score += 3; continue; } // numéro d'une seule lettre : « mew r », « zarbi a »
-      const m = /^0*(\d+[a-z]?)\/(\d+)$/.exec(t);
+      const m = /^0*(\d+[a-z]?)\/0*(\d+)$/.exec(t); // « 040/086 » : les zéros imprimés
       if (m) { if (c.numN === m[1] && (!totN(c) || totN(c) === m[2])) { score += 3; continue; } ok = false; break; }
       if (/^\d+[a-z]?$/.test(t) && c.numN === t.replace(/^0+(?=\d)/, '')) { score += 2; continue; }
       let at = c.hay.indexOf(t);
@@ -1377,7 +1409,7 @@ function searchCards(params) {
     if (c.x) score -= 1; // fiche Cardmarket seule (sans image) : après la carte de la base
     out.push([c, score]);
   }
-  const by = S.sort !== 'pert' || !dem || set != null ? S.sort : dem.cher ? 'prix-' : 'pert', duSet = by === 'pert' && dem && set == null && CallItSet.parPrix(tokens, out);
+  const by = S.sort !== 'pert' || !dem || set != null ? S.sort : dem.cher ? 'prix-' : 'pert', duSet = by === 'pert' && dem && !parCode && set == null && (codeSeul ? c => codeSeul.has(c.set) : CallItSet.parPrix(tokens, out));
   const pr = c => price(c) == null ? -1 : price(c);
   out.sort((a, b) =>
     by === 'prix-' ? pr(b[0]) - pr(a[0]) :
@@ -1524,7 +1556,7 @@ function* fzBuild() {
   yield;
   // Tous les textes cherchables bout à bout : savoir si un mot existe quelque part prend moins d'une milliseconde
   const tight = keys.map(nameTight).join('|'); yield;
-  const blob = '|' + keys.join('|') + '|' + tight + '|' + db.sets.map(x => norm(x.id + (x.reg === 'ja' && window.CallItSet && CallItSet.ANGLAIS[x.id] ? ' ' + CallItSet.ANGLAIS[x.id] : ''))).join('|') + '|' + norm([...att].join('|')) + '|';
+  const blob = '|' + keys.join('|') + '|' + tight + '|' + db.sets.map(x => norm(x.id + ' ' + codesTapes(x).join(' ') + (x.reg === 'ja' && window.CallItSet && CallItSet.ANGLAIS[x.id] ? ' ' + CallItSet.ANGLAIS[x.id] : ''))).join('|') + '|' + norm([...att].join('|')) + '|';
   FZ = { n: n0, db, blob, by };
 }
 // Distance entre deux mots (lettre ajoutée, retirée, changée ou deux lettres inversées), on arrête dès que max est dépassé
@@ -1761,7 +1793,7 @@ function ficheLangChips(c, sel) {
 }
 function lineRow(c, muted, sous) {
   const p = price(c);
-  return `<a class="line ${muted ? 'muted' : ''}" href="#/carte/${encodeURIComponent(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b>${sous ? '' : `<span class="set2">${esc(setName(c.set))}</span>`}<span class="meta">${sous ? esc(sous) : `${esc(numLabel(c))} · ${esc(year(c.set))}`}${muted ? ' · ' + tr('langue exclue') : ''}${langChips(c)}</span></span><span class="px"><b class="num">${p != null ? eurC(p) : '—'}</b><span>${p != null ? (pf(c, 'low') > 0 ? 'dès ' + eur(pf(c, 'low')) : 'cote Cardmarket') : 'pas de cote'}</span>${cmGo(c)}</span></a>`;
+  return `<a class="line ${muted ? 'muted' : ''}" href="#/carte/${encodeURIComponent(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b>${sous ? '' : `<span class="set2">${esc(setName(c.set))}</span>`}<span class="meta">${sous ? esc(sous) : `${esc(numCode(c))} · ${esc(year(c.set))}`}${muted ? ' · ' + tr('langue exclue') : ''}${langChips(c)}</span></span><span class="px"><b class="num">${p != null ? eurC(p) : '—'}</b><span>${p != null ? (pf(c, 'low') > 0 ? 'dès ' + eur(pf(c, 'low')) : 'cote Cardmarket') : 'pas de cote'}</span>${cmGo(c)}</span></a>`;
 }
 
 /* Petite illustration de carte (premier lancement), rayures si l'image ne charge pas */
@@ -2309,8 +2341,8 @@ function ctrQui(avantCalage) {
   const st = typeof scanState !== 'undefined' ? scanState : null;
   if (R.etat === 'lecture') return `<div class="panel ctr-qui${avantCalage ? ' ctr-qui-grand' : ''}"><div class="mc-row">${ph}<div class="stack" style="gap:8px;flex:1;min-width:0"><b>${F('Lecture de la carte…')}</b><div class="ctr-lect-l"><div class="ctr-jauge"><span></span></div><span class="ctr-pc" aria-hidden="true"><i class="d"><s>${ctrChiffres(9)}</s></i><i class="u"><s>${ctrChiffres(99)}</s></i> %</span></div></div></div></div>`;
   const res = (st && st.results ? st.results : []).filter(x => x && x.key).slice(0, 7), x = res[0];
-  const tuile = y => `<button type="button" class="mc-tile" data-act="ctrqui" data-key="${esc(y.key)}"><span class="mc-art">${cimg(y)}</span><b>${esc(cardName(y))}</b><span class="small">${esc(setName(y.set))} · ${esc(numLabel(y))}</span></button>`;
-  if (x && !R.non) return `<div class="panel ctr-qui${avantCalage ? ' ctr-qui-grand' : ''}"><div class="mc-row">${ph}<span class="mc-art">${cimg(x)}</span><div class="stack" style="gap:3px;min-width:0"><b>${esc(cardName(x))}</b><span class="small">${esc(setName(x.set))} · ${esc(numLabel(x))}</span>
+  const tuile = y => `<button type="button" class="mc-tile" data-act="ctrqui" data-key="${esc(y.key)}"><span class="mc-art">${cimg(y)}</span><b>${esc(cardName(y))}</b><span class="small">${esc(setName(y.set))} · ${esc(numCode(y))}</span></button>`;
+  if (x && !R.non) return `<div class="panel ctr-qui${avantCalage ? ' ctr-qui-grand' : ''}"><div class="mc-row">${ph}<span class="mc-art">${cimg(x)}</span><div class="stack" style="gap:3px;min-width:0"><b>${esc(cardName(x))}</b><span class="small">${esc(setName(x.set))} · ${esc(numCode(x))}</span>
     <div class="row ctr-qui-q" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><span>${F('C’est bien elle ?')}</span><button type="button" class="btn small primary" data-act="ctrqui" data-key="${esc(x.key)}">${F('Oui')}</button><button type="button" class="btn small" data-act="ctrquinon">${F('Non')}</button></div></div></div></div>`;
   const autres = res.slice(x && R.non ? 1 : 0, 7);
   return `<div class="panel ctr-qui stack" style="gap:10px"><b>${F(autres.length ? 'Laquelle est-ce ?' : 'Quelle carte ?')}</b>${autres.length ? `<div class="mc-tiles">${autres.map(tuile).join('')}</div>` : ''}
@@ -2341,7 +2373,7 @@ function viewCentrage(params) {
   const demande = !avant && !c && !sc && CTR.rec && !CTR.rec.sans && CTR.side === 'recto' && !!CTR.img; // « C'est bien elle ? » : seule à l'écran
   return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Mesurer le centrage')}</h1></div>
   <div class="pad stack${demande ? ' ctr-demande' : ''}" style="gap:12px">
-    ${c ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numLabel(c))}${CTR.recCle ? ` · <button type="button" class="linkbtn" data-act="ctrquinon">${F('Ce n’est pas elle ?')}</button>${CTR.typeVoir ? '' : ` · <button type="button" class="linkbtn" data-act="ctrtypevoir">${F('Changer le type')}</button>`}` : ''}</div>${ctrEx(c)}` : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
+    ${c ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numCode(c))}${CTR.recCle ? ` · <button type="button" class="linkbtn" data-act="ctrquinon">${F('Ce n’est pas elle ?')}</button>${CTR.typeVoir ? '' : ` · <button type="button" class="linkbtn" data-act="ctrtypevoir">${F('Changer le type')}</button>`}` : ''}</div>${ctrEx(c)}` : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
     ${avant ? '' : `<div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => { const done = k === CTR.side ? CTR.L : (CTR.faces[k] || {}).L; return `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}${done ? ' ✓' : ''}</button>`; }).join('')}</div>`}
     ${avant ? '' : ctrQui()}
     ${avant || (CTR.rec && !CTR.rec.sans && (!c || !CTR.typeVoir)) ? '' : ctrType()}
@@ -2461,7 +2493,7 @@ function viewAnalyser(c, sc, res, okd, lines) {
     ${okd ? '' : `${ctrTools(okd)}<button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button>`}` : '';
   return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Analyser la carte')}</h1></div>
   <div class="pad stack" style="gap:12px">
-    ${c ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numLabel(c))}</div>${ctrEx(c)}` : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
+    ${c ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numCode(c))}</div>${ctrEx(c)}` : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
     ${etapes}
     ${CTR.img && !r && res && !res.bad ? ctrCourbeBloc() : ''}
     <div class="face" role="group" aria-label="${F('Face de la carte')}" style="display:none">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}</button>`).join('')}</div>
@@ -2595,7 +2627,7 @@ function viewCentrageCourt(c, sc, res, okd, lines) {
   const autre = `${ctrType()}<div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F('Prendre une photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div>`;
   return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Analyser la carte')}</h1></div>
   <div class="pad stack" style="gap:12px">
-    ${c ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numLabel(c))}</div>` : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
+    ${c ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numCode(c))}</div>` : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
     <div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => { const done = k === CTR.side ? CTR.L : (CTR.faces[k] || {}).L; return `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}${done ? ' ✓' : ''}</button>`; }).join('')}</div>
     ${ia}
     <div class="stack" style="gap:8px">
@@ -3863,9 +3895,9 @@ function agRef(c) {
 function agSearch(v) {
   const box = document.getElementById('agres'); if (!box) return;
   const w = v.trim().toLowerCase().split(/\s+/).filter(Boolean); if (!w.length) { box.innerHTML = ''; return; }
-  const hits = CARDS.filter(c => !isHidden(c) && w.every(x => Object.values(c.n).some(n => n && n.toLowerCase().includes(x)) || String(c.num).toLowerCase() === x || numLabel(c).toLowerCase().startsWith(x)))
+  const hits = CARDS.filter(c => !isHidden(c) && w.every(x => Object.values(c.n).some(n => n && n.toLowerCase().includes(x)) || String(c.num).toLowerCase() === x || numLabel(c).toLowerCase().startsWith(x) || (w.length > 1 && codesTapes(c.set).includes(x))))
     .sort((a, b) => (b.set.date || '').localeCompare(a.set.date || '')).slice(0, 12);
-  box.innerHTML = hits.length ? hits.map(c => `<button class="line" data-act="agcard" data-key="${esc(c.key)}" style="width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}</span></span></button>`).join('') : `<div class="small">${F('Aucune carte trouvée.')}</div>`;
+  box.innerHTML = hits.length ? hits.map(c => `<button class="line" data-act="agcard" data-key="${esc(c.key)}" style="width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))}${year(c.set) ? ' · ' + year(c.set) : ''}</span></span></button>`).join('') : `<div class="small">${F('Aucune carte trouvée.')}</div>`;
 }
 /* Verdict « À grader ? » (aussi sur « Ma carte », ma-carte.js). Depuis le 29/11/2026 (parcours carte unique validé par Jérémie) :
    il tient compte de l'état lu par l'Analyse complète (note maximale espérée, ctrNote). Sans état, un bon centrage ne suffit
@@ -3944,7 +3976,7 @@ function viewAGrader() {
   const sold = g => soldL(g).url;
   const row = (lab, val, on) => `<div class="ag-row${on ? ' on' : ''}"><span>${lab}</span><b class="num">${val}</b></div>`;
   return `${top}<div class="pad stack" style="gap:14px">
-  ${c && !CTR.pick ? `<div class="panel row ag-card" style="gap:14px;align-items:center"><span class="ag-thumb">${cimg(c)}</span><span class="stack" style="gap:4px;align-items:flex-start"><b style="font-size:var(--t-l)">${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span><button class="linkbtn small" data-act="agpick">${F('Ce n’est pas la bonne carte ?')}</button></span></div>`
+  ${c && !CTR.pick ? `<div class="panel row ag-card" style="gap:14px;align-items:center"><span class="ag-thumb">${cimg(c)}</span><span class="stack" style="gap:4px;align-items:flex-start"><b style="font-size:var(--t-l)">${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</span><button class="linkbtn small" data-act="agpick">${F('Ce n’est pas la bonne carte ?')}</button></span></div>`
     : sc && !CTR.pick ? `<div class="panel row ag-card" style="gap:14px;align-items:center"><a class="ag-thumb" href="${sc.href}">${sc.thumb}</a><span class="stack" style="gap:4px;align-items:flex-start"><b style="font-size:var(--t-l)">${esc(sc.name)}</b><span class="small">${esc(sc.sub)}</span><button class="linkbtn small" data-act="agpick">${F('Ce n’est pas la bonne carte ?')}</button></span></div>`
     : SPORT_ON && window.CallItSport ? CallItSport.agPick() : `<div class="panel stack" style="gap:8px"><b style="font-size:var(--t-m)">${F('Quelle carte ?')}</b><input class="fld" id="agq" placeholder="${esc(F('Nom ou numéro, ex. {0}', carteExemple('Lugia 149')))}" autocomplete="off"><div class="list" id="agres"></div></div>`}
   <div class="ag-verdict ${cls}" data-reveal="ag"><div class="small">${F('À grader ?')}</div><b class="ag-big">${F(verdict)}</b>
@@ -4649,7 +4681,7 @@ function openVitrine() {
     const p = document.createElement('dialog'); p.className = 'sheet';
     const cur = vtPicks(dr, items).map(x => x.it.id);
     p.innerHTML = `<div class="sheet-in"><div class="between"><h2 class="h2" style="margin:0">Choisis une carte</h2><button class="iconbtn" data-close aria-label="Fermer">${VT_X}</button></div>
-      <div class="list mv-list">${items.slice(0, 400).map(x => `<button class="line" data-id="${esc(x.it.id)}"${cur.includes(x.it.id) ? ' aria-current="true"' : ''}><span class="thumb">${cimg(x.c, { it: x.it, lang: x.it.lang })}</span><span class="mid"><b>${esc(cardName(x.c))}</b><span>${esc(setName(x.c.set))} · ${esc(numLabel(x.c))}</span></span><span class="px"><b class="num">${x.v ? money(x.v) : ''}</b></span></button>`).join('')}</div></div>`;
+      <div class="list mv-list">${items.slice(0, 400).map(x => `<button class="line" data-id="${esc(x.it.id)}"${cur.includes(x.it.id) ? ' aria-current="true"' : ''}><span class="thumb">${cimg(x.c, { it: x.it, lang: x.it.lang })}</span><span class="mid"><b>${esc(cardName(x.c))}</b><span>${esc(setName(x.c.set))} · ${esc(numCode(x.c))}</span></span><span class="px"><b class="num">${x.v ? money(x.v) : ''}</b></span></button>`).join('')}</div></div>`;
     document.body.appendChild(p);
     if (typeof i18nApply === 'function') i18nApply(p);
     p.addEventListener('click', e => {
@@ -4850,7 +4882,7 @@ function movers() {
   return moversCache;
 }
 function moverRow([c, d]) {
-  return `<a class="line" href="#/carte/${encodeURIComponent(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}</span></span><span class="px"><b class="num">${eurC(price(c))}</b>${d == null ? '' : `<span class="${d >= 0 ? 'gain' : 'loss'}" style="font-weight:700">${d >= 0 ? '+' : ''}${Math.round(d * 100)} % ${F('en {0} j', moversJours())}</span>`}</span></a>`;
+  return `<a class="line" href="#/carte/${encodeURIComponent(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))}</span></span><span class="px"><b class="num">${eurC(price(c))}</b>${d == null ? '' : `<span class="${d >= 0 ? 'gain' : 'loss'}" style="font-weight:700">${d >= 0 ? '+' : ''}${Math.round(d * 100)} % ${F('en {0} j', moversJours())}</span>`}</span></a>`;
 }
 function moverList(k, title, sub) {
   const m = movers()[k], all = moversAll[k];
@@ -4932,6 +4964,7 @@ const PART_OF = { pokemon: 'p', 'pokémon': 'p', trainer: 't', trainers: 't', dr
 // Codes de sets (TWM, MEG…) appris des listes de tournoi : code + numéro → clé CallIt!
 function setCodeMap() {
   const m = new Map(); if (!PKM) return m;
+  for (const id in CODES_INT) m.set(CODES_INT[id], id);
   for (const d of (META && META.decks) || []) for (const [, , code, num, key] of d.list || []) if (code && key) { const sid = key.split(':')[1]; if (!m.has(code.toUpperCase())) m.set(code.toUpperCase(), sid); }
   return m;
 }
@@ -5352,7 +5385,7 @@ function setBrowser(params) {
       return (h.includes('class="seal-logo"') ? h.replace('class="seal-logo"', `class="seal-logo${vu}"`) : h.replace('<img ', `<img class="${vu.trim()}" `)).replace('<img ', `<img data-yp="${esc(id)}" `); };
     return !im.length ? '' : `<span class="year-pics${l.length ? '' : ' cartes'}" aria-hidden="true">${im.map(marque).join('')}</span>`; };
   const row = ([st, i]) => { const t = tops.get(i), ix = setIndex(i), cb = window.CallItCourbes ? window.CallItCourbes.set(st, ix) : ''; // courbe du set complet (courbes-sets.js)
-    return `<a class="seal-coll" href="#/recherche?set=${i}"><span class="thumb set-chase">${cimg(t.ci)}</span><span class="mid">${logo(st)}<b>${esc(setName(st))}</b><span>${F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}${t.p ? ' · ' + F('jusqu’à {0}', eur(t.p)) : ''}</span>${cb ? `<span>${F('Set complet ≈ {0}', eur(ix.full.v))}</span>` : ix && ix.full.n >= 3 ? `<span>${F('Set complet ≈ {0}', eur(ix.full.v))} · ${pct(ix.full.ch)}</span><span>${F('Top 3 cartes')} · ${pct(ix.top.ch)} ${F('sur 30 j')}</span>` : ''}</span>${cb}</a>`; };
+    return `<a class="seal-coll" href="#/recherche?set=${i}"><span class="thumb set-chase">${cimg(t.ci)}</span><span class="mid">${logo(st)}<b>${esc(setName(st))}</b><span>${(k => k ? esc(k) + ' · ' : '')(codesSet(st))}${F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}${t.p ? ' · ' + F('jusqu’à {0}', eur(t.p)) : ''}</span>${cb ? `<span>${F('Set complet ≈ {0}', eur(ix.full.v))}</span>` : ix && ix.full.n >= 3 ? `<span>${F('Set complet ≈ {0}', eur(ix.full.v))} · ${pct(ix.full.ch)}</span><span>${F('Top 3 cartes')} · ${pct(ix.top.ch)} ${F('sur 30 j')}</span>` : ''}</span>${cb}</a>`; };
   const q = v => { const u = new URLSearchParams(params); v ? u.set('zone', v) : u.delete('zone'); return '#/recherche?' + u; };
   // « International / Asie » à droite du titre : sur leur propre ligne, elles faisaient descendre la liste pour Pokémon seulement
   return `<div class="sect between set-tete"><h2 class="h2">${F('Par collection')}</h2>${nJa ? `<div class="chips"><a class="chip ${!ja ? 'on' : ''}" href="${q('')}">${F('International')}</a><a class="chip ${ja ? 'on' : ''}" href="${q('japon')}">${F('Asie')}</a></div>` : ''}</div>
@@ -6435,7 +6468,7 @@ function scanPanel() {
   const iaLeft = scanIaReady() && CallItIA.compte ? CallItIA.compte() : ''; // « Lectures restantes : 28 sur 30 »
   const iaBtn = done && st.photo && st.via !== 'ia' && !st.sure && scanIaReady() ? `<div class="row scan-iarow"><button class="btn small primary" data-act="scania">✦ ${esc(tr('Lire la carte'))}</button>${iaLeft ? `<span class="small">${esc(iaLeft)}</span>` : ''}</div>` : '';
   const notes = (st.iaErr ? `<div class="small">${esc(st.iaErr)}</div>` : '') + (iaNotes.length ? `<div class="small scan-ianotes">${iaNotes.map(esc).join('<br>')}</div>` : '');
-  const tile = c => { const p = price(c); return `<a class="scan-tile" href="#/carte/${encodeURIComponent(c.key)}"><span class="scan-art">${cimg(c)}</span><b>${esc(cardName(c))}</b><span class="small">${ed1 ? `<b>${esc(numLabel(c))}</b> · ${esc(setName(c.set))}` : `${esc(setName(c.set))} · ${esc(numLabel(c))}`}</span><span class="small num">${p != null ? eurC(p) : '—'}</span></a>`; };
+  const tile = c => { const p = price(c); return `<a class="scan-tile" href="#/carte/${encodeURIComponent(c.key)}"><span class="scan-art">${cimg(c)}</span><b>${esc(cardName(c))}</b><span class="small">${ed1 ? `<b>${esc(numCode(c))}</b> · ${esc(setName(c.set))}` : `${esc(setName(c.set))} · ${esc(numCode(c))}`}</span><span class="small num">${p != null ? eurC(p) : '—'}</span></a>`; };
   const ed1 = st.editions > 1; // éditions au même dessin : le numéro imprimé d'abord, c'est lui qu'on compare
   const head = `<div class="between scan-head"><b class="scan-title">${esc(tr(done && st.sure && st.results.length ? 'Carte reconnue' : done && st.results.length ? (st.editions > 1 ? 'Quelle édition ?' : 'Laquelle est-ce ?') : 'Scan de carte'))}</b><button class="iconbtn" data-act="scanclose" aria-label="${esc(tr('Fermer'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
   const again = st.status !== 'lecture' && st.status !== 'ia' ? `<button class="btn small" data-act="scanagain">${icon('camera', 16)} ${F('Scanner une autre carte')}</button>` : '';
@@ -6447,7 +6480,7 @@ function scanPanel() {
     const check = st.read && st.via !== 'dessin' ? scanCheck(st.read.text, st.read.nums, c) : '';
     const rest = st.results.slice(1, 9);
     body = `<div class="scan-hero"><div class="scan-pics">${ph}<span class="scan-art">${cimg(c, { big: true, eager: true })}</span></div>
-      <div class="scan-info"><div><div class="scan-name">${esc(cardName(c))}</div><div class="small">${esc(setName(c.set))} · ${esc(numLabel(c))} · ${esc(year(c.set))}</div></div>
+      <div class="scan-info"><div><div class="scan-name">${esc(cardName(c))}</div><div class="small">${esc(setName(c.set))} · ${esc(numCode(c))} · ${esc(year(c.set))}</div></div>
       <div class="scan-px"><b class="num">${p != null ? eurC(p) : '—'}</b><span class="small">${p != null ? (low > 0 ? F('dès') + ' ' + eur(low) : F('cote Cardmarket')) : F('pas de cote')}</span></div>
       ${colExtra('scanAdd', st)}
       <div class="row scan-acts"><a class="btn small" href="#/carte/${k}">${F('Voir la fiche')}</a>${scanFile ? `<button class="btn small" data-act="scanana">✦ ${F('Analyser son état')}</button><button class="btn small" data-act="scanctr">${icon('ruler', 16)} ${F('Mesurer le centrage')}</button>` : ''}</div>
@@ -6899,7 +6932,7 @@ function viewStats() {
   const pctOf = (a, b) => b ? Math.round(100 * a / b) + ' % des comptes' : '';
   const cardLine = (r, i) => {
     const c = BYKEY.get(r.key), g = /^(mtg|ygo|op|lor|fab|rb|gun|dg):/.exec(r.key || ''), lab = c ? cardName(c) : (r.key || '');
-    const sub = c ? esc(setName(c.set)) + ' · ' + esc(numLabel(c)) : g ? esc(GAMES[g[1]].name) : '';
+    const sub = c ? esc(setName(c.set)) + ' · ' + esc(numCode(c)) : g ? esc(GAMES[g[1]].name) : '';
     const inner = `<span class="statrank">${i + 1}</span>${c ? `<span class="thumb">${cimg(c)}</span>` : ''}<span class="mid"><b>${esc(lab)}</b><span>${sub}</span></span><span class="px"><b class="num">${n(r.n)}</b><span class="small">${r.n > 1 ? 'personnes' : 'personne'}</span></span>`;
     return c ? `<a class="line" href="#/carte/${encodeURIComponent(r.key)}">${inner}</a>` : `<div class="line">${inner}</div>`;
   };
@@ -8412,7 +8445,7 @@ function viewIndices() {
     // par carte ; sur ordinateur, rang, année et poids dans l'indice. Les courbes viennent des relevés du matin (indices-courbes.js).
     const nom = PKM ? 'Vintage 100' : 'Top 100', top1 = I.vint.cards.length ? idxM(I.vint.cards[0])[0] : 1;
     const ixRow = (c, i) => { const v = idxM(c)[0], part = v / I.vint.v;
-      return `<a class="line ix-line" href="#/carte/${encodeURIComponent(c.key)}"><span class="ix-rk">${i + 1}</span><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}</span></span>`
+      return `<a class="line ix-line" href="#/carte/${encodeURIComponent(c.key)}"><span class="ix-rk">${i + 1}</span><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))}</span></span>`
         + `<span class="ix-yr">${esc(year(c.set))}</span><span class="ix-part"><span class="ix-bar"><i style="width:${Math.min(100, v / top1 * 100).toFixed(1)}%"></i></span><span>${F('{0} % de l’indice', (part * 100).toLocaleString(LOCALE, { maximumFractionDigits: 1 }))}</span></span>`
         + `<span class="ix-spark" data-i="${i}"></span><span class="px"><b class="num">${eurC(v)}</b>${pct(evolSur(c))}</span></a>`; };
     // 12/12/2026 (maquette validée) : bandeau sombre sur la nébuleuse, top 3 en éventail
@@ -8551,8 +8584,8 @@ function viewCard(key, params) {
     ${pli(tr('Détail de la cote'), (PKM ? coteSection(c, true) : priceSection(c, true)) + '<div id="hist-notes"></div>' + (PKM ? guideLinks([['valeur-carte', 'Combien vaut ta carte ?']]) : ''))}` : priceSection(c);
   const infosTab = `<div class="fc-lignes fc-facts">
     ${c.set.reg === 'ja' && c.n.ja && c.n.ja !== cardName(c) && !(c.n.en && c.n.ja === c.n.en) ? `<div class="setrow"><span>${tr('Nom japonais')}</span><b>${esc(c.n.ja)}</b></div>` : ''}
-    <div class="setrow"><span>${tr('Set')}</span><a href="#/recherche?set=${c.s}"><b>${esc(setName(c.set, nomLang))}</b></a></div>
-    <div class="setrow"><span>${tr('Numéro')}</span><b>${esc(numLabel(c))}</b></div>
+    <div class="setrow"><span>${tr('Set')}</span><span class="fc-set"><a href="#/recherche?set=${c.s}"><b>${esc(setName(c.set, nomLang))}</b></a>${(k => k ? ` <span class="sub" data-noi18n>${esc(k)}</span>` : '')(codesSet(c.set))}</span></div>
+    <div class="setrow"><span>${tr('Numéro')}</span><b>${esc(numCode(c))}</b></div>
     ${c.ev ? `<div class="setrow"><span>${tr('Distribuée lors de')}</span><b>${esc(c.ev)}</b></div>` : ''}
     ${year(c.set) ? `<div class="setrow"><span>${tr('Année')}</span><b>${year(c.set)}</b></div>` : ''}
     ${rarFr(c) ? `<div class="setrow"><span>${tr('Rareté')}</span><b>${esc(rarFr(c))}</b></div>` : ''}
@@ -8579,7 +8612,7 @@ function viewCard(key, params) {
   const grande = cimg(c, { big: true, eager: true, lang: wantLang, force: imgForce }), scene = !/^<div class="cimg noimg/.test(grande); // carte 3D à venir (fiche-3d.js) : sa place est déjà prise
   return `<div class="top top-start">${backBtn()}<h1 class="title">${esc(cardName(c))}</h1><button class="iconbtn" data-act="fshare" data-key="${esc(c.key)}" aria-label="${esc(tr('Partager'))}">${icon('share')}</button></div>
   <div class="fiche"><div class="fiche-a pad"><div class="fiche-img${scene ? ' f3d-att' : ''}">${grande}</div>
-  <div class="fc-meta small"><a href="#/recherche?set=${c.s}">${esc(setName(c.set, nomLang))}</a> · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${c.f & 2 ? ' · ' + tr('existe aussi en 1re édition') : ''}${(a => a.length ? `<br><span class="fc-noms">${a.map(n => `<span${latin(n) ? '' : ' lang="' + (c.set.reg === 'ja' && /[\u3040-\u30ff]/.test(n) ? 'ja' : 'und') + '"'}>${esc(n)}</span>`).join(' · ')}</span>` : '')(autresNoms(c, cardName(c)))}${c.ev ? '<br>' + esc(c.ev) : ''}</div></div>
+  <div class="fc-meta small"><a href="#/recherche?set=${c.s}">${esc(setName(c.set, nomLang))}</a> · ${esc(numCode(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${c.f & 2 ? ' · ' + tr('existe aussi en 1re édition') : ''}${(a => a.length ? `<br><span class="fc-noms">${a.map(n => `<span${latin(n) ? '' : ' lang="' + (c.set.reg === 'ja' && /[\u3040-\u30ff]/.test(n) ? 'ja' : 'und') + '"'}>${esc(n)}</span>`).join(' · ')}</span>` : '')(autresNoms(c, cardName(c)))}${c.ev ? '<br>' + esc(c.ev) : ''}</div></div>
   <div class="fiche-b"><div class="pad fc-top">${fichePrice(c, wantLang)}</div>
   <div class="fc-tabs${T.length > 4 ? ' fc-tabs-5' : ''}" role="tablist" aria-label="${esc(tr('Sections de la fiche'))}">${T.map(([k, l]) => `<button role="tab" id="ft-${k}" aria-controls="fp-${k}" aria-selected="${ficheTab === k}" data-act="ftab" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="pad"><div class="panel fc-bloc${cote ? ' fc-egal' : ''}">${panel('prix', prixTab)}${panel('infos', infosTab)}${panel('vendre', vendreTab)}${objetsTab ? panel('objets', objetsTab) : ''}</div></div>
@@ -8839,7 +8872,7 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
   // Un montant déjà saisi (dans la devise du moment) est montré dans la devise affichée aujourd'hui
   const shown = v => (v == null ? '' : String(saisi(v, it.cur)).replace('.', ','));
   const d = document.createElement('dialog'); d.className = 'sheet';
-  d.innerHTML = `<form class="sheet-in" method="dialog"><div class="between"><b style="font-size:var(--t-l)">${esc(cardName(c))}</b><span class="sub">${esc(setName(c.set))} · ${esc(numLabel(c))}</span></div>
+  d.innerHTML = `<form class="sheet-in" method="dialog"><div class="between"><b style="font-size:var(--t-l)">${esc(cardName(c))}</b><span class="sub">${esc(setName(c.set))} · ${esc(numCode(c))}</span></div>
   ${colExtra('photoField', it, c)}
   ${it && ctrLigne(it) ? `<div class="small ctr-garde"><b>${esc(F('Centrage'))}</b> ${esc(ctrLigne(it))}${it.ctr.d ? ` <span class="sub">(${esc(new Date(it.ctr.d + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }))})</span>` : ''}</div>` : ''}${it && it.ctr ? `<div class="ctr-garde-vue" data-ctrvue="${esc(it.id)}"></div>` : ''}
   <label class="field">Langue de mon exemplaire<select name="lang">${langs.map(l => `<option value="${l}" ${l === defLang ? 'selected' : ''}>${LANG[l].name}</option>`).join('')}${others.length ? `<optgroup label="Autres langues">${others.map(l => `<option value="${l}" ${l === defLang ? 'selected' : ''}>${LANG[l].name}</option>`).join('')}</optgroup>` : ''}</select></label>

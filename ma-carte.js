@@ -32,7 +32,7 @@
   /* ---------- La carte et sa cote ---------- */
   function tuile(c, ed) {
     const p = price(c);
-    return `<button type="button" class="mc-tile" data-mc="pick" data-key="${esc(c.key)}"><span class="mc-art">${cimg(c)}</span><b>${esc(cardName(c))}</b><span class="small">${ed === true ? `<b>${esc(numLabel(c))}</b> · ${esc(setName(c.set))}` : `${esc(setName(c.set))} · ${esc(numLabel(c))}`}</span><span class="small num">${p != null ? eurC(p) : '—'}</span></button>`;
+    return `<button type="button" class="mc-tile" data-mc="pick" data-key="${esc(c.key)}"><span class="mc-art">${cimg(c)}</span><b>${esc(cardName(c))}</b><span class="small">${ed === true ? `<b>${esc(numLabel(c))}</b> · ${esc(setName(c.set))}` : `${esc(setName(c.set))} · ${esc(numCode(c))}`}</span><span class="small num">${p != null ? eurC(p) : '—'}</span></button>`;
   }
   function chercher() {
     return `<input class="fld" id="agq" placeholder="${esc(F('Nom ou numéro, ex. {0}', carteExemple('Lugia 149')))}" autocomplete="off"><div class="list" id="agres"></div>`;
@@ -44,7 +44,7 @@
       const p = price(c), dedans = dansCol(c.key);
       const autres = st && st.results ? st.results.filter(x => x.key !== c.key).slice(0, 8) : [];
       return `<div class="panel mc-carte"><div class="mc-row">${photo || `<span class="mc-art">${cimg(c)}</span>`}<div class="stack" style="gap:2px;min-width:0">
-        <a class="mc-nom" href="#/carte/${encodeURIComponent(c.key)}">${esc(cardName(c))}</a><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span>
+        <a class="mc-nom" href="#/carte/${encodeURIComponent(c.key)}">${esc(cardName(c))}</a><span class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</span>
         <b class="mc-prix num">${p != null ? eurC(p) : '—'}</b>${pourEtat(c, p)}
         ${dedans ? `<span class="small mc-ok">✓ ${F('Dans ta collection')}</span>` : `<button type="button" class="btn small" data-act="ctradd" style="align-self:flex-start">${F('Ajouter à ma collection')}</button>`}
         <button type="button" class="linkbtn mc-lien" data-mc="autre">${F('Ce n’est pas elle ?')}</button></div></div>

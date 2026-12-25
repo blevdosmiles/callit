@@ -17,3 +17,8 @@
 .st-vig .thumb { display: block; width: 100%; height: auto; aspect-ratio: 63 / 88; margin-bottom: 6px; }
 .st-vig b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; }
 .st-vig > span:last-child { color: var(--muted); }
+/* Code du set (« CRI · me4 ») et valeur du set : côte à côte, l'un sous l'autre au téléphone, jamais coupés */
+.st-val{display:flex;flex-wrap:wrap;column-gap:14px}
+.st-val>span{white-space:nowrap}
+.fc-set{text-align:right}
+.fc-set .sub{margin-left:6px;white-space:nowrap}
