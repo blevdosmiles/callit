@@ -90,62 +90,98 @@
   const genre = c => !c.parentElement ? '' : (c.closest('.year-pics') ? 'an ' : '') + c.parentElement.className; // l'aperçu d'une année n'est pas une ligne de la liste
   const repere = () => document.querySelector('#app .srch-form');
   // Les lignes arrivent : dy = la hauteur d'où vient le bloc quand quelque chose est apparu ou parti au-dessus
-  const monte = (l, dy = 0) => l.forEach((el, n) => el.animate([{ transform: `translateY(${dy + 14}px)`, easing: DOUX }, { transform: 'translateY(-1.5px)', offset: .7 }, { transform: 'none' }], { duration: 340, delay: 24 * Math.min(n, 9), fill: 'backwards' }));
+  const monte = (l, dy = 0, rang = 0) => l.forEach((el, n) => el.animate([{ transform: `translateY(${dy + 14}px)`, easing: DOUX }, { transform: 'translateY(-1.5px)', offset: .7 }, { transform: 'none' }], { duration: 340, delay: 24 * Math.min(n + rang, 9), fill: 'backwards' }));
   const suit = (l, dy, ms = 260) => { if (Math.abs(dy) > 1) l.forEach(el => el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: ms, easing: ms > 300 ? LENT : DOUX })); };
+  // Un bloc nouveau se découvre au rythme de ce qui descend pour lui laisser la place (y : là où il s'arrête, d : d'où il vient) : jamais l'un sur l'autre
+  const decouvre = ({ el, r }, y, d) => el.animate(Array.from({ length: 13 }, (_, n) => ({ clipPath: `inset(-20px -20px ${Math.min(r.b - r.y, Math.max(-20, r.b - y - d * (1 - n / 12)))}px -20px)` })), { duration: 260, easing: DOUX });
   const suivants = el => { const l = []; while ((el = el.nextElementSibling)) if (!el.matches('.tabs, .barre-ordi, script, dialog')) l.push(el); return l; };
   const ecart = (avant, apres) => (Math.abs(avant - apres) < 200 ? avant - apres : 0);
   const blocDe = el => { const app = document.getElementById('app'); while (el && el.parentElement !== app) el = el.parentElement; return el; };
   /* Seul ce qui change bouge (25/12/2026, Jérémie : « un effet un peu inutile sur eBay etc »). Dans « Vendre », toucher une langue faisait
      remonter « Sur : eBay… », « Je vends en… » et « Continuer », où rien n'avait changé. On note donc avant l'appui ce que montre chaque
      morceau (textes, images, à défaut dessin) et sa place. Pareil au même endroit : il reste immobile. Pareil mais poussé par ce qui est
-     apparu ou parti au-dessus : il glisse jusqu'à sa nouvelle place. Nouveau : il remonte. */
-  const DESSIN = '\u0000', dans = (el, q) => (el.childElementCount ? [...el.querySelectorAll(q)] : []);
+     apparu ou parti au-dessus : il glisse jusqu'à sa nouvelle place. Nouveau : il remonte, ou se découvre derrière ce qui lui laisse la place. */
+  const DESSIN = '\u0000', NOM = '\u0001', GENRE = '\u0002', FOND = 5, PLUS_BAS = 200; // FOND : jusqu'où l'on regarde dans un bloc ; PLUS_BAS : et sous l'écran
+  const dans = (el, q) => (el.childElementCount ? [...el.querySelectorAll(q)] : []);
   const lu = el => dans(el, 'select').reduce((t, x) => t.replace(x.textContent, x.selectedOptions[0] ? x.selectedOptions[0].text : ''), el.textContent).replace(/\s+/g, ' ').trim(); // d'une liste à choix, seul le choix se lit
   const montre = el => (el.tagName === 'IMG' ? 'img:' + (el.dataset.key || el.getAttribute('src')) : [lu(el), ...dans(el, 'img').map(montre)].join(' ').trim() || DESSIN + dans(el, 'path, polyline').map(p => p.getAttribute('d') || p.getAttribute('points')).join(' '));
   const morceaux = el => (el.tagName === 'svg' ? [] : [...el.children].filter(x => x.tagName !== 'svg'));
   const boite = el => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, b: r.bottom, l: r.width }; };
-  const FOND = 5; // jusqu'où l'on regarde dans un bloc
   const etages = (row, bloc) => { const l = [row]; while (l[l.length - 1] !== bloc) l.push(l[l.length - 1].parentElement); return l; }; // la rangée, puis ce qui la contient, jusqu'au bloc posé dans l'écran
-  const mots = el => new Set(el.innerHTML.replace(/<option[^]*?<\/option>|<[^>]*>/g, ' ').trim().split(/\s+/));
-  const proches = (a, b) => [...a].filter(x => b.has(x)).length * 2 >= Math.max(a.size, b.size); // au moins la moitié des mots en commun
+  // Une ligne d'une liste (trois du même genre ou plus) se reconnaît à la page où elle mène, à défaut à son début : « sa carte max » se lit sur chacune
+  const genreDe = el => GENRE + el.tagName + el.className;
+  const nomDe = el => el.getAttribute('href') || (el.dataset.act ? Object.values(el.dataset).join('|') : '');
+  // Une phrase dont un mot change (« 695 produits », « le prix réel en italien ») change sur place : au moins la moitié des mots en commun
+  const mots = h => new Set(h.replace(/<option[^]*?<\/option>|<[^>]*>/g, ' ').trim().split(/\s+/));
+  const proches = (a, b) => [...a].filter(x => b.has(x)).length * 2 >= Math.max(a.size, b.size);
+  const phrase = (el, r, n) => r.b - r.y < 200 && (n === FOND || (n === FOND - 1 && !dans(el, 'a, button, img, svg').length));
   function memoire(row) {
-    const bloc = blocDe(row), m = Object.assign(new Map(), { tetes: [] }); if (!bloc) return null;
-    const note = (el, n) => { const r = boite(el); if (!r.l || r.y > innerHeight + 200) return; const s = montre(el); if (!m.has(s)) m.set(s, []); m.get(s).push(r); if (n === FOND && r.b - r.y < 200) m.tetes.push({ ...r, m: mots(el) }); if (n) for (const x of morceaux(el)) note(x, n - 1); };
+    const bloc = blocDe(row), m = Object.assign(new Map(), { phrases: [] }); if (!bloc) return null;
+    const met = (k, r) => (m.get(k) || m.set(k, []).get(k)).push(r);
+    const note = (el, n) => {
+      const r = boite(el), nom = nomDe(el); if (!r.l || r.y > innerHeight + PLUS_BAS) return;
+      met(montre(el), r); met(genreDe(el), r); if (nom) met(NOM + nom, r); if (phrase(el, r, n)) m.phrases.push({ ...r, h: el.innerHTML });
+      if (n) for (const x of morceaux(el)) note(x, n - 1);
+    };
     etages(row, bloc).forEach(a => suivants(a).slice(0, 12).forEach(el => note(el, FOND)));
     return m;
   }
-  // Un onglet : la rangée rejoint sa place, puis ce qui la suit (dans son bloc, puis dans l'écran)
+  // Un onglet : la rangée rejoint sa place, puis ce qui la suit (dans son bloc, puis dans l'écran). Rend ce qui est resté pareil : ses cartes ne se tournent pas
   function place(row, haut, avant) {
-    const bloc = blocDe(row); if (!bloc || !avant || row.closest('[data-og-seul]')) return;
-    const z = boite(row), large = boite(bloc.parentElement).l * .6, dy = ecart(haut, z.y), vus = new Map();
-    // Un morceau du nouvel écran : d, de combien il a bougé (null : il n'y était pas) ; reste, le premier morceau resté pareil qu'il contient
-    const lit = (el, n) => {
-      let v = vus.get(el); if (v) return v;
-      const r = boite(el); v = { el, r, d: null, reste: null, kids: [] }; vus.set(el, v); if (!r.l || r.y >= innerHeight) return v; // sous l'écran : rien à lire
-      const s = montre(el);
-      for (const a of avant.get(s) || []) if (Math.abs(a.x - r.x) < 2 && (v.d == null || Math.abs(a.y - r.y) < Math.abs(v.d))) v.d = a.y - r.y;
-      if (v.d != null) { if (s[0] !== DESSIN && (n > 2 || s.length > 7 || s.includes('img:'))) v.reste = v; } // tout au fond d'une ligne, « NM » ou « JP » au même endroit : un hasard
-      else if (n) { v.kids = morceaux(el).map(x => lit(x, n - 1)).filter(k => k.r.l && k.r.y < innerHeight); v.reste = (v.kids.find(k => k.reste) || v).reste; }
-      if (n === FOND && v.d == null && !v.reste && r.b - r.y < 200) { const m = mots(el), t = avant.tetes.find(t => Math.abs(t.x - r.x) < 2 && Math.abs(t.y - r.y) < 200 && proches(t.m, m)); if (t) { v.reste = { d: t.y - r.y }; v.kids = []; } } // une phrase dont un mot change, « 695 produits » : sur place
+    const bloc = blocDe(row), pareils = new Set(); if (!bloc || !avant || row.closest('[data-og-seul]')) return pareils;
+    const z = boite(row), large = boite(bloc.parentElement).l * .6, dy = ecart(haut, z.y);
+    // Un morceau du nouvel écran. d : de combien il a bougé (null : il n'y était pas) ; sur : on y reconnaît le bloc où il est (tout au fond
+    // d'une ligne, « NM » ou « JP » au même endroit est un hasard) ; dedans : ce qu'il contient, s'il n'a changé qu'en partie
+    const lit = (el, n, serie) => {
+      const v = { el, r: boite(el), d: null, sur: false, dedans: [] }, r = v.r; if (!r.l || r.y >= innerHeight) return v; // sous l'écran : rien à lire
+      const s = montre(el), nom = serie && nomDe(el), ici = l => { for (const a of l || []) if (Math.abs(a.x - r.x) < 2 && (v.d == null || Math.abs(a.y - r.y) < Math.abs(v.d))) v.d = a.y - r.y; return v.d != null; };
+      if (ici(avant.get(s))) v.sur = s[0] !== DESSIN && (n > 2 || s.length > 7 || s.includes('img:'));
+      else if (nom) v.sur = ici(avant.get(NOM + nom));
+      else {
+        v.dedans = n ? voisins(morceaux(el), n - 1) : [];
+        const k = (serie ? v.dedans.slice(0, 1) : v.dedans).find(k => k.sur), m = !k && phrase(el, r, n) && mots(el.innerHTML), t = m && avant.phrases.find(t => Math.abs(t.x - r.x) < 2 && Math.abs(t.y - r.y) < 200 && proches(mots(t.h), m));
+        // Il a bougé comme ce qu'il contient, ou il est resté là et c'est dedans que ça pousse
+        if (k) v.d = (avant.get(genreDe(el)) || []).filter(a => Math.abs(a.x - r.x) < 2).map(a => a.y - r.y).reduce((m, d) => (m == null || Math.abs(d - k.d) < Math.abs(m - k.d) ? d : m), null) ?? k.d; else if (t) { v.d = t.y - r.y; v.dedans = []; }
+        v.sur = v.d != null;
+      }
       return v;
     };
-    const tri = (l, base) => { // base : ce dont le bloc déplace déjà son contenu
-      const glisses = [], neufs = [];
-      const voit = (v, base) => {
-        const g = v.d != null ? v.d : v.reste && v.reste.d; if (g == null) return neufs.push(v.el);
-        if (Math.abs(g - base) > 1) glisses.push([v.el, g - base]);
-        // Changé en partie : ses blocs nouveaux remontent s'ils prennent la largeur de l'écran. Un petit texte, un morceau d'une ligne ou d'une vignette, et ce qui touche un voisin resté là, changent sur place
-        for (const k of v.kids) if (k.reste) voit(k, g); else if (k.d == null && k.r.l > large && k.r.b - k.r.y >= 40 && !v.kids.some(f => f.reste && f.r.y < k.r.b + 12 && f.r.b > k.r.y + 2)) neufs.push(k.el);
-      };
-      l.slice(0, 10).map(el => lit(el, FOND)).filter(v => v.r.l && v.r.y < innerHeight).forEach(v => voit(v, base));
-      return { glisses, neufs };
+    // Des voisins, dans l'ordre. Ce qui est poussé l'est avec ce qui le suit (dans une liste, toutes les lignes ; ailleurs, au moins la moitié des
+    // blocs), et rien ne se croise. Sinon la liste est rangée autrement, et c'est une ligne nouvelle
+    const voisins = (els, n) => {
+      const c = {}; for (const el of els) c[genreDe(el)] = (c[genreDe(el)] || 0) + 1;
+      const serie = el => n < FOND && c[genreDe(el)] > 2, l = els.map(el => lit(el, n, serie(el))).filter(v => v.r.l && v.r.y < innerHeight);
+      const y0 = l.filter(v => v.sur).map(v => v.r.y + v.d), croise = y0.some((y, i) => y < y0[i - 1] - 2);
+      const seuls = l.filter((v, i) => {
+        if (v.d == null || Math.abs(v.d) < 2) return false;
+        const q = l.slice(i), la = q.filter(x => x.d != null || x.r.y + v.d > innerHeight + PLUS_BAS).length; // ou elle vient de plus bas que ce qui a été noté
+        return croise || (serie(v.el) ? la < q.length : la * 2 < q.length);
+      });
+      for (const v of seuls) Object.assign(v, { d: null, sur: false, dedans: [] });
+      return l;
     };
+    // base : ce dont le bloc qui les contient les déplace déjà
+    const decide = (l, base, y, tete, t) => l.forEach((v, i) => {
+      const de = x => (x.sur ? ecart(x.d, base) : 0);
+      if (v.d != null) { if (!v.sur) return; if (Math.abs(de(v)) > 1) t.glisses.push([v.el, de(v)]); if (!v.dedans.length) pareils.add(v.el); return decide(v.dedans, v.d, 0, false, t); }
+      const p = l.slice(i + 1).find(x => de(x) < -1 && x.r.y > v.r.b - 3); // ce qui suit descend de là où il était, par-dessus
+      if (p && p.r.y + de(p) < v.r.b) { pareils.add(v.el); return t.voiles.push([v, p.r.y, de(p)]); } // elle se découvre avec sa carte
+      // Changé en partie : ses blocs nouveaux remontent s'ils prennent la largeur de l'écran. Un petit texte, un morceau d'une ligne ou d'une vignette, et ce qui touche un voisin resté là, changent sur place
+      if (!tete && (v.r.l <= large || v.r.b - v.r.y < 40 || l.some(f => f.sur && f.r.y < v.r.b + 12 && f.r.b > v.r.y + 2))) return;
+      const q = l.slice(0, i).reverse().find(x => de(x) > 1); t.neufs.push([v.el, q ? de(q) : y]); // ce qui le précède vient de plus bas : il arrive avec lui
+    });
     const l = etages(row, bloc).map(a => { // ce qui est à côté, sur la même ligne, ne bouge pas ; la mosaïque et l'illustrateur en tête restent en place : leurs images se tournent
-      const dedans = a !== bloc, t = tri(suivants(a).filter(el => (dedans ? boite(el).y > (z.y + z.b) / 2 : !el.matches('.seal-mosa, .seal-mosa + *, .ill-hero'))), dedans ? dy : 0);
-      return { ...t, y: dedans ? 0 : dy, muet: dedans && a !== row };
+      const dedans = a !== bloc, t = { glisses: [], neufs: [], voiles: [], muet: dedans && a !== row };
+      decide(voisins(suivants(a).filter(el => (dedans ? boite(el).y > (z.y + z.b) / 2 : !el.matches('.seal-mosa, .seal-mosa + *, .ill-hero'))).slice(0, 10), FOND), dedans ? dy : 0, dedans ? 0 : dy, true, t);
+      return t;
     });
     suit([bloc], dy);
-    for (const t of l) { t.glisses.forEach(([el, d]) => suit([el], ecart(d, 0))); if (!t.muet) monte(t.neufs.slice(0, 10), t.y); }
+    for (const t of l) {
+      t.glisses.forEach(([el, d]) => suit([el], d));
+      t.voiles.forEach(([v, y, d]) => decouvre(v, y, d));
+      if (!t.muet) t.neufs.slice(0, 10).forEach(([el, y], n) => monte([el], y, n));
+    }
+    return pareils;
   }
   // Un autre jeu est touché : les cartes à l'écran se tournent tout de suite, l'une après l'autre, face cachée. Elles montrent les nouvelles
   // quand elles sont prêtes (retourne). Si ça dure, elles ondulent un peu : on voit que ça travaille, sans rond qui tourne.
@@ -236,7 +272,7 @@
   const apres = fn => { if (vols) file.push(fn); else fn(); };
   const pose = () => { if (!vols || --vols) return; const l = file; file = []; l.forEach(f => f()); };
   // jeu : l'écran est le même avec un autre jeu ; le champ et les titres ne bougent pas, seuls les textes qui changent remontent
-  function retourne(avant, jeu) {
+  function retourne(avant, jeu, pareils = new Set()) {
     if (!avant || calme()) return;
     // Si une ligne est apparue ou partie au-dessus, ce qui suit rejoint sa place d'un mouvement, au lieu de sauter
     const f = jeu && repere();
@@ -246,7 +282,7 @@
     tourneBoites(avant.boites);
     if (jeu) monte([...document.querySelectorAll('#app .seal-coll .mid')].filter(el => el.getBoundingClientRect().top < innerHeight).slice(0, 20));
     const rang = new Map(), l = [];
-    for (const c of vues()) { const g = genre(c), i = rang.get(g) || 0; rang.set(g, i + 1); l.push([c, (avant.m.get(g) || [])[i] || (jeu ? DOS : '')]); } // plus de cartes qu'avant : elles sortent aussi du dos
+    for (const c of vues()) { const g = genre(c), i = rang.get(g) || 0; rang.set(g, i + 1); if (![...pareils].some(el => el.contains(c))) l.push([c, (avant.m.get(g) || [])[i] || (jeu ? DOS : '')]); } // plus de cartes qu'avant : elles sortent aussi du dos
     releve(l);
   }
   // Chaque carte [emplacement, ancienne image] se tourne vers son image ; sans ancienne image, elle change tout de suite
@@ -334,7 +370,7 @@
       const rows = row.isConnected ? [row] : retrouve(k);
       for (const r of rows) {
         const l2 = items(r), v = l2[i];
-        if (v && actif(v) && l2.filter(actif).length === 1) { fait = true; obs.disconnect(); glisse(r, de, v, ancienL, i, k); if (rang) range(rang); if (avant) { place(r, de.haut, suite); retourne(avant); } return true; }
+        if (v && actif(v) && l2.filter(actif).length === 1) { fait = true; obs.disconnect(); glisse(r, de, v, ancienL, i, k); if (rang) range(rang); if (avant) retourne(avant, false, place(r, de.haut, suite)); return true; }
       }
       return false;
     };
