@@ -16,7 +16,7 @@
   const GROUPES = [
     ['Commune', ['Common']],
     ['Peu commune', ['Uncommon']],
-    ['Rare', ['Rare', 'Holo Rare', 'Rare Holo', 'Rare Holo LV.X', 'Rare PRIME', 'LEGEND', 'Classic Collection', 'Radiant Rare', 'Amazing Rare', 'ACE SPEC Rare']],
+    ['Rare', ['Rare', 'Holo Rare', 'Rare Holo', 'Rare Holo LV.X', 'Rare PRIME', 'LEGEND', 'Classic Collection', 'Radiant Rare', 'Amazing Rare', 'ACE SPEC Rare', 'Prism Rare']],
     ['Ultra rare', ['Ultra Rare', 'Double rare', 'Triple Rare', 'Holo Rare V', 'Holo Rare VSTAR', 'Holo Rare VMAX', 'Shiny rare V', 'Shiny rare VMAX', 'Full Art Trainer', 'Mega Attack Rare']],
     ['Illustration rare', ['Illustration rare', 'Character Rare']],
     ['SIR', ['Special illustration rare', 'Character Super Rare']],

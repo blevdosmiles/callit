@@ -417,3 +417,4 @@ header .g3 b { color: #0a7a44; font-weight: 700; }
 .taux { max-width: 600px; box-sizing: border-box; }
 .taux table, .taux ul.cards { max-width: none; }
 .nw { white-space: nowrap; }
+main > .acts { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 14px 0 6px; }

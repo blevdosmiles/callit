@@ -87,7 +87,8 @@
   // bord de la fenêtre, la loupe recalculait son zoom à chaque appui. Maintenant, même côté et même photo, le zoom ne change
   // plus ; si un trait sort de la fenêtre, elle glisse pour le suivre. Il ne change que si les deux traits n'y tiennent plus.
   // Gardé hors de l'élément : la loupe peut être refaite avec le panneau sans perdre son cadrage.
-  let WIN = null;
+  let WIN = null, resserre = 0;
+  const glisse = lp => { if (!lp || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return; lp.classList.add('vc-glisse'); clearTimeout(lp._g); lp._g = setTimeout(() => lp.classList.remove('vc-glisse'), 320); };
   // « Autre endroit » (18/12/2026, Jérémie : « je peux pas, j'ai le gros tampon 30 ans ») : la loupe montrait toujours le
   // milieu du côté, là où le tampon des cartes 30 ans cache la bordure. Le bouton la fait passer du milieu vers le haut puis
   // le bas du côté (ou gauche puis droite pour Haut et Bas), retenu par photo et par côté.
@@ -104,10 +105,15 @@
     // remplir la loupe. Si la bordure est trop large pour y faire tenir les deux traits, la loupe suit le trait choisi.
     // Zoom minimal : pas plus de 3 fois la taille réelle de la photo, au-delà on ne voit que du flou (« on voit rien »)
     const nat = im && im.naturalWidth ? (v ? im.naturalWidth : im.naturalHeight) : 0, zNet = nat ? (v ? w : h) * 100 / (nat * 3) : 6;
-    const zMax = Math.max(v ? w * 100 / (h * asp) : h * 100 * asp / w, 1), tient = ecart * 2.6 <= zMax;
+    const zMax = Math.max(v ? w * 100 / (h * asp) : h * 100 * asp / w, 1);
+    // Haut et Bas : la loupe est bien moins haute que large, on serre davantage autour des deux traits (25/12/2026, Jérémie :
+    // « ça m'a pas l'air zoomé en bas »)
+    const large = ecart * (v ? 2.6 : 1.6), tient = large <= zMax;
     const sel = CTR.sel === ib || CTR.sel === ic ? L[CTR.sel] : mil, centre = tient ? mil : sel;
-    let z = Math.min(Math.max(ecart * 2.6, zNet, 3), zMax), x0 = borne(z, centre - z / 2);
-    if (LD && LD.armed && LD.sd === sd) { z = LD.z; x0 = LD.x0; } // pendant le glisser, la loupe ne bouge pas sous le doigt
+    let z = Math.min(Math.max(large, zNet, 3), zMax), x0 = borne(z, centre - z / 2); const juste = z;
+    if (LD && LD.armed && LD.sd === sd) { // pendant le glisser, la loupe ne bouge pas sous le doigt, sauf si le trait arrive au bord
+      z = LD.z; const u = L[CTR.sel]; x0 = LD.x0 = borne(z, Math.min(u - z * 0.08, Math.max(u - z * 0.92, LD.x0)));
+    }
     else if (WIN && WIN.sd === sd && WIN.img === CTR.img && Math.abs(WIN.z - z) < 1e-6) {
       const dans = u => u > WIN.x0 + z * 0.06 && u < WIN.x0 + z * 0.94;
       x0 = (tient ? dans(L[ib]) && dans(L[ic]) : dans(sel)) ? WIN.x0 : borne(z, centre - z / 2);
@@ -116,6 +122,9 @@
       x0 = dans(L[ib]) && dans(L[ic]) ? WIN.x0 : borne(z, mil - z / 2);
     }
     WIN = { z, x0, sd, img: CTR.img }; lp._win = WIN;
+    // Trait ramené de loin : la loupe restait dézoomée. Une fois le réglage au repos, elle se resserre (jamais pendant le geste
+    // ni entre deux appuis sur les flèches).
+    clearTimeout(resserre); if (z > juste * 1.3) resserre = setTimeout(() => { if (LD || !document.getElementById('vcloupe')) return; glisse(document.getElementById('vcloupe')); WIN = null; loupe(); }, 700);
     let W, H, px, py;
     const t = ENDROITS[ouIdx(sd)], le = (a, b) => a + (b - a) * t;
     if (v) { W = w * 100 / z; H = W / asp; px = -x0 / 100 * W; py = -(le(L[5], L[6]) / 100 * H - h / 2); }
@@ -161,7 +170,7 @@
     if (lp && nl) { lp.className = nl.className; const t = lp.querySelector('.vc-lg'), nt = nl.querySelector('.vc-lg'); if (t && nt) t.textContent = nt.textContent; }
     const d = fo.querySelector('.vc-fl'), nd = nf.querySelector('.vc-fl'); if (d && nd) d.replaceWith(nd);
     document.querySelectorAll('#ctrwrap .ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === CTR.sel));
-    if (lp && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { lp.classList.add('vc-glisse'); clearTimeout(lp._g); lp._g = setTimeout(() => lp.classList.remove('vc-glisse'), 320); }
+    glisse(lp);
     WIN = null; loupe();
   }, true);
   const baseLoupe = ctrLoupe;
@@ -285,28 +294,35 @@
      proche (bleu ou vert) et le déplace agrandi, donc bien plus finement que sur la petite photo. */
   // Au doigt, comme sur la photo (30/11) : défiler la page ne bouge jamais un trait. Côté gauche/droite, le doigt doit partir
   // sur le côté ; côté haut/bas, il doit rester posé un instant (CTR_HOLD) avant de glisser. Sinon la page défile.
+  // 25/12/2026 (Jérémie : « je peux pas bouger au doigt la barre ») : posé sur un trait (à LD_PRISE pixels près) ou sur son
+  // étiquette, le doigt le prend tout de suite, dans tous les sens. Ailleurs dans la loupe, la page défile toujours.
+  const LD_PRISE = 20;
   let LD = null;
   document.addEventListener('pointerdown', e => {
-    const lp = e.target.closest && e.target.closest('#vcloupe'); if (!lp || !CTR.L || !lp._win || e.target.closest('.vc-ail, .vc-tag')) return;
+    const lp = e.target.closest && e.target.closest('#vcloupe'); if (!lp || !CTR.L || !lp._win || e.target.closest('.vc-ail') || (LD && LD.id !== e.pointerId)) return;
     const sd = lp._win.sd, v = sd === 'l' || sd === 'r', [ib, ic] = CTR_SIDE[sd], R = lp.getBoundingClientRect(), size = v ? R.width : R.height;
     const at = (v ? e.clientX - R.left : e.clientY - R.top) / size * lp._win.z + lp._win.x0;
-    const i = Math.abs(CTR.L[ib] - at) <= Math.abs(CTR.L[ic] - at) ? ib : ic, touch = e.pointerType === 'touch';
-    LD = { id: e.pointerId, sd, v, i, z: lp._win.z, x0: lp._win.x0, size, p: v ? e.clientX : e.clientY, x: e.clientX, y: e.clientY, t0: e.timeStamp, armed: !touch, tap: touch };
+    // Le trait le plus proche ; entre les deux, celui qui est déjà choisi. Sur une étiquette, le trait qu'elle nomme.
+    const tag = e.target.closest('.vc-tag'), px = i => Math.abs(CTR.L[i] - at) / lp._win.z * size * (i === CTR.sel ? 0.6 : 1);
+    const i = tag ? (tag.dataset.v === '1' ? ic : ib) : px(ib) <= px(ic) ? ib : ic, touch = e.pointerType === 'touch';
+    const pris = !!tag || Math.abs(CTR.L[i] - at) / lp._win.z * size <= LD_PRISE;
+    LD = { id: e.pointerId, sd, v, i, z: lp._win.z, x0: lp._win.x0, size, p: v ? e.clientX : e.clientY, x: e.clientX, y: e.clientY, t0: e.timeStamp, armed: !touch, tap: touch, pris }; lp.classList.toggle('vc-bouge', !touch);
     if (!touch) { e.preventDefault(); try { lp.setPointerCapture(e.pointerId); } catch (er) {} CTR.sel = i; ctrSoft(); }
   });
-  document.addEventListener('touchmove', e => { if (LD && LD.armed && e.cancelable) e.preventDefault(); }, { passive: false });
+  // Trait sous le doigt : le premier mouvement ne doit pas lancer le défilement. En Gauche / Droite, monter ou descendre défile.
+  document.addEventListener('touchmove', e => { if (LD && (LD.armed || (LD.pris && !LD.v)) && e.cancelable) e.preventDefault(); }, { passive: false });
   document.addEventListener('pointermove', e => {
     if (!LD || e.pointerId !== LD.id || !CTR.L) return;
     if (LD.tap) {
       const dx = e.clientX - LD.x, dy = e.clientY - LD.y; if (Math.hypot(dx, dy) < 4) return;
-      if (!(LD.v ? Math.abs(dx) > Math.abs(dy) : e.timeStamp - LD.t0 >= CTR_HOLD)) { LD = null; return; } // la page défile
-      LD.tap = false; LD.armed = true; LD.p = LD.v ? e.clientX : e.clientY; CTR.sel = LD.i; ctrSoft();
+      if (!(LD.v ? Math.abs(dx) > Math.abs(dy) : LD.pris || e.timeStamp - LD.t0 >= CTR_HOLD)) { LD = null; return; } // la page défile
+      LD.tap = false; LD.armed = true; LD.p = LD.v ? e.clientX : e.clientY; CTR.sel = LD.i; const lp = document.getElementById('vcloupe'); if (lp) lp.classList.add('vc-bouge'); ctrSoft();
     }
     const p = LD.v ? e.clientX : e.clientY, d = (p - LD.p) / LD.size * LD.z; LD.p = p; const i = CTR.sel;
     CTR.L[i] = Math.max(0, Math.min(100, CTR.L[i] + d));
     const el = document.querySelector(`#ctrwrap [data-i="${i}"]`); if (el) el.style[i < 4 ? 'left' : 'top'] = CTR.L[i] + '%'; ctrLoupe();
   });
-  const ldUp = e => { if (!LD || e.pointerId !== LD.id) return; const tap = LD.tap && e.type === 'pointerup', i = LD.i; LD = null;
+  const ldUp = e => { if (!LD || e.pointerId !== LD.id) return; const tap = LD.tap && e.type === 'pointerup', i = LD.i; LD = null; const lp = document.getElementById('vcloupe'); if (lp) lp.classList.remove('vc-bouge');
     if (tap) CTR.sel = i; // simple appui : choisit le trait le plus proche
     ctrSoft(); document.dispatchEvent(new Event('change')); };
   document.addEventListener('pointerup', ldUp); document.addEventListener('pointercancel', ldUp);
@@ -337,7 +353,7 @@
     const a = b.dataset.vc;
     if (a === 'trait') { astuceVue(); choisirTrait(b.dataset.v != null ? b.dataset.v === '1' : null); return; }
     if (a === 'ail') { const sd = ctrSideOf(CTR.sel) || 'l', k = CTR.img + '|' + sd; OU[k] = (ouIdx(sd) + 1) % ENDROITS.length; const lp = document.getElementById('vcloupe');
-      if (lp && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { lp.classList.add('vc-glisse'); clearTimeout(lp._g); lp._g = setTimeout(() => lp.classList.remove('vc-glisse'), 320); }
+      glisse(lp);
       loupe(); return; }
     if (a === 'fin') { VC.fin = !VC.fin; render(); const r = VC.fin && app.querySelector('.vc-fin'); if (r && r.scrollIntoView) r.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     else if (a === 'lock') { VC.lock = !VC.lock; try { localStorage.setItem('callit-ctr-fige', VC.lock ? '1' : '0'); } catch (e) {} render(); }
