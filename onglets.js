@@ -99,16 +99,18 @@
      remonter « Sur : eBay… », « Je vends en… » et « Continuer », où rien n'avait changé. On note donc avant l'appui ce que montre chaque
      morceau (textes, images, à défaut dessin) et sa place. Pareil au même endroit : il reste immobile. Pareil mais poussé par ce qui est
      apparu ou parti au-dessus : il glisse jusqu'à sa nouvelle place. Nouveau : il remonte. */
-  const DESSIN = '\u0000', dans = (el, q) => [...(el.matches(q) ? [el] : []), ...el.querySelectorAll(q)];
+  const DESSIN = '\u0000', dans = (el, q) => (el.childElementCount ? [...el.querySelectorAll(q)] : []);
   const lu = el => dans(el, 'select').reduce((t, x) => t.replace(x.textContent, x.selectedOptions[0] ? x.selectedOptions[0].text : ''), el.textContent).replace(/\s+/g, ' ').trim(); // d'une liste à choix, seul le choix se lit
-  const montre = el => (lu(el) + dans(el, 'img').map(i => ' img:' + (i.dataset.key || i.getAttribute('src'))).join('')) || DESSIN + dans(el, 'path, polyline').map(p => p.getAttribute('d') || p.getAttribute('points')).join(' ');
+  const montre = el => (el.tagName === 'IMG' ? 'img:' + (el.dataset.key || el.getAttribute('src')) : [lu(el), ...dans(el, 'img').map(montre)].join(' ').trim() || DESSIN + dans(el, 'path, polyline').map(p => p.getAttribute('d') || p.getAttribute('points')).join(' '));
+  const morceaux = el => (el.tagName === 'svg' ? [] : [...el.children].filter(x => x.tagName !== 'svg'));
   const boite = el => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, b: r.bottom, l: r.width }; };
   const FOND = 5; // jusqu'où l'on regarde dans un bloc
   const etages = (row, bloc) => { const l = [row]; while (l[l.length - 1] !== bloc) l.push(l[l.length - 1].parentElement); return l; }; // la rangée, puis ce qui la contient, jusqu'au bloc posé dans l'écran
-  const proches = (a, b) => { const A = new Set(a.split(' ')), B = new Set(b.split(' ')); let n = 0; for (const x of A) if (B.has(x)) n++; return n >= Math.max(A.size, B.size) / 2; }; // au moins la moitié des mots en commun
+  const mots = el => new Set(el.innerHTML.replace(/<option[^]*?<\/option>|<[^>]*>/g, ' ').trim().split(/\s+/));
+  const proches = (a, b) => [...a].filter(x => b.has(x)).length * 2 >= Math.max(a.size, b.size); // au moins la moitié des mots en commun
   function memoire(row) {
     const bloc = blocDe(row), m = Object.assign(new Map(), { tetes: [] }); if (!bloc) return null;
-    const note = (el, n) => { const r = boite(el); if (!r.l || r.y > innerHeight + 200) return; const s = montre(el); if (!m.has(s)) m.set(s, []); m.get(s).push(r); if (n === FOND) m.tetes.push({ ...r, s }); if (n) for (const x of el.children) note(x, n - 1); };
+    const note = (el, n) => { const r = boite(el); if (!r.l || r.y > innerHeight + 200) return; const s = montre(el); if (!m.has(s)) m.set(s, []); m.get(s).push(r); if (n === FOND && r.b - r.y < 200) m.tetes.push({ ...r, m: mots(el) }); if (n) for (const x of morceaux(el)) note(x, n - 1); };
     etages(row, bloc).forEach(a => suivants(a).slice(0, 12).forEach(el => note(el, FOND)));
     return m;
   }
@@ -119,11 +121,12 @@
     // Un morceau du nouvel écran : d, de combien il a bougé (null : il n'y était pas) ; reste, le premier morceau resté pareil qu'il contient
     const lit = (el, n) => {
       let v = vus.get(el); if (v) return v;
-      const r = boite(el), s = r.l ? montre(el) : ''; v = { el, r, d: null, reste: null, kids: [] }; vus.set(el, v);
-      for (const a of (r.l && avant.get(s)) || []) if (Math.abs(a.x - r.x) < 2 && (v.d == null || Math.abs(a.y - r.y) < Math.abs(v.d))) v.d = a.y - r.y;
+      const r = boite(el); v = { el, r, d: null, reste: null, kids: [] }; vus.set(el, v); if (!r.l || r.y >= innerHeight) return v; // sous l'écran : rien à lire
+      const s = montre(el);
+      for (const a of avant.get(s) || []) if (Math.abs(a.x - r.x) < 2 && (v.d == null || Math.abs(a.y - r.y) < Math.abs(v.d))) v.d = a.y - r.y;
       if (v.d != null) { if (s[0] !== DESSIN && (n > 2 || s.length > 7 || s.includes('img:'))) v.reste = v; } // tout au fond d'une ligne, « NM » ou « JP » au même endroit : un hasard
-      else if (n) { v.kids = [...el.children].map(x => lit(x, n - 1)).filter(k => k.r.l && k.r.y < innerHeight); v.reste = (v.kids.find(k => k.reste) || v).reste; }
-      if (n === FOND && v.d == null && !v.reste && r.b - r.y < 200) { const t = avant.tetes.find(t => Math.abs(t.x - r.x) < 2 && Math.abs(t.y - r.y) < 200 && proches(t.s, s)); if (t) { v.reste = { d: t.y - r.y }; v.kids = []; } } // une phrase dont un mot change, « 695 produits » : sur place
+      else if (n) { v.kids = morceaux(el).map(x => lit(x, n - 1)).filter(k => k.r.l && k.r.y < innerHeight); v.reste = (v.kids.find(k => k.reste) || v).reste; }
+      if (n === FOND && v.d == null && !v.reste && r.b - r.y < 200) { const m = mots(el), t = avant.tetes.find(t => Math.abs(t.x - r.x) < 2 && Math.abs(t.y - r.y) < 200 && proches(t.m, m)); if (t) { v.reste = { d: t.y - r.y }; v.kids = []; } } // une phrase dont un mot change, « 695 produits » : sur place
       return v;
     };
     const tri = (l, base) => { // base : ce dont le bloc déplace déjà son contenu
