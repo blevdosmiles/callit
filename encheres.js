@@ -496,8 +496,8 @@
     const demo = typeof videRiche === 'function' ? videRiche({ demo: 'annonce', cls: 'vr-dans', titre: F('Le plus rapide : depuis l’appli eBay'), texte: F('Sur l’annonce, touche Partager puis choisis CallIt! : tu vois tout de suite son centrage, sa cote et le prix à ne pas dépasser.') }) : '';
     return `${demo}<form class="panel av-form" data-en-check="1" autocomplete="off">
         <label class="field">${F('Lien ou titre de l’annonce')}<input name="q" placeholder="${esc(F('Lien eBay ou titre, ex. {0}', carteExemple()))}" value="${esc(chk.url || chk.title)}"></label>
-        ${chk.err ? `<div class="note" role="alert">${esc(chk.err)}</div>` : ''}
         <div class="av-form-act"><button class="btn primary" type="submit">${F('Vérifier')}</button>${coller ? `<button class="btn" type="button" data-av-coller="1">${F('Coller le lien')}</button>` : ''}</div>
+        ${chk.err ? `<div class="note" role="alert">${esc(chk.err)}</div>` : '' /* sous les boutons : au-dessus, il les poussait sous le doigt (25/12/2026) */}
       </form>
 
       ${l.length ? `<div class="panel av-recent"><div class="between"><b>${F('Tes dernières vérifications')}</b><button class="linkbtn small" type="button" data-av-effacer="1">${F('Effacer')}</button></div>

@@ -2,7 +2,9 @@
 /* « Ça monte en ce moment » dans la Recherche, et le compte anonyme de ce qui y est cherché (24/12/2026, choix de Jérémie).
    Le bloc : de vraies hausses de cote sur 30 jours. Pokémon : ceux dont les cartes valent en moyenne 10 € et plus (classement des
    Indices) ; autres jeux : les cartes en hausse (movers). Un jeu qui a moins de 5 hausses fiables garde « Essaie par exemple ».
-   Le compte : le jour où il sera assez grand, il donnera un vrai « Très recherché ». */
+   Le compte : le jour où il sera assez grand, il donnera un vrai « Très recherché ».
+   Chargé avant app.js (index.html) : la Recherche s'affiche avec ce bloc dès la première image. Chargé après, elle montrait d'abord les
+   exemples, puis tout descendait de 208 px (25/12/2026). */
 (() => {
   const N = 5, DOS = 'img/dos-callit.webp';
   let memo = { cle: null, l: [] };
@@ -92,6 +94,4 @@
   document.addEventListener('input', e => { if (e.target.id === 'q') touche = ''; }, true);
 
   window.CallItTendances = { html, pret, images, cherche };
-  // La Recherche a pu s'afficher avant l'arrivée de ce fichier, avec les exemples à la place du bloc
-  if (typeof DB !== 'undefined' && DB && document.querySelector('#app .ex-tile') && /^#\/recherche/.test(location.hash)) render(true);
 })();

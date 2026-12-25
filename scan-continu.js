@@ -806,6 +806,8 @@
     d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]') || e.target.closest('a')) d.close(); });
     d.addEventListener('close', () => d.remove());
     document.body.appendChild(d); d.showModal();
+    // Fenêtre au milieu de l'écran (ordinateur) : son haut ne bouge plus quand un état a un texte plus court, la rangée MT…PO reste sous la souris (25/12/2026)
+    if (matchMedia('(min-width: 700px)').matches) { d.style.marginTop = d.offsetTop + 'px'; d.style.marginBottom = 'auto'; }
   }
   window.CallItEtats = { guide: openGuide };
 
