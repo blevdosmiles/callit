@@ -47,7 +47,7 @@ t('aucun nom lu : le dessin propose comme avant', r.sansNom === 'en:sm12:268');
 t('dessin presque identique : il garde la main', r.net.sure && r.net.keys[0] === 'en:sv01:157');
 t('dessin sûr mais moins net, autre nom lu : pas ajoutée, que des Chikorita', !r.autre.sure && !r.autre.keys.includes('en:sv01:157') && r.autre.noms.every(n => /Chikorita|^ja:/.test(n)));
 t('« 08/088 » lu deux fois : Tarragon 085/088', r.bouts === 'en:me03:085');
-t('un numéro de promo sans total ne suffit pas', !r.unBout.sure);
+t('un numéro de promo sans total ne compte pas', !r.unBout.sure && !r.unBout.rang.length);
 t('« 005/088 » lu : ' + r.egaux, r.egaux === null || r.egaux === 'en:me03:005');
 if (ok.includes(false)) console.log(JSON.stringify(r));
 if (errs.length) console.log('Erreurs de la page :', errs.slice(0, 3));

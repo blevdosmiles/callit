@@ -5877,6 +5877,36 @@ async function scanAutresDessins(base, cands) {
   for (let i = 0; i < admis.length; i++) for (const c of [...reste]) { if (artRessemble(art.get(admis[i]), art.get(c)) >= DESSIN_PAREIL) { reste.delete(c); admis.push(c); } }
   return reste;
 }
+/* Numéro lu en partie (25/12/2026, idée de Jérémie : « il pourrait procéder par élimination »). Les cartes d'un même nom sont
+   comparées aux bouts de numéro lus dans plusieurs lectures (« 08/088 » pour 085/088). Pour chaque carte : fort = lectures où
+   le numéro ET le total se retrouvent à un chiffre près ; faible = lectures où seul le numéro ou seul le total est lu en entier.
+   Renvoie { rang : Map(carte → points), sure : la carte ou null }. Sûre : deux lectures fortes au moins, et aucune autre carte n'en
+   a la moitié. Un bout seul ne fait que ranger. */
+function scanMorceaux(lus, cands) {
+  const rang = new Map(), forts = new Map();
+  const lectures = lus.map(T => [...new Set(T.split(' ').flatMap(w => (w.match(/\d{2,4}\/?\d{0,3}/g) || []).map(x => x.replace('/', ''))).filter(x => x.length >= 3))]);
+  for (const c of cands) {
+    const a = String(c.numN || ''), b = totN(c); if (!/^\d+$/.test(a) || !/^\d+$/.test(b)) continue; // promo sans total : trois chiffres seuls trompent (Germignon 104)
+    const n = a.padStart(3, '0'), t = b.padStart(3, '0'); let fort = 0, faible = 0;
+    for (const xs of lectures) {
+      if (xs.some(x => x.length >= 5 && ecartMot(x, n + t, 1) <= 1)) fort++;
+      else if (xs.some(x => x === n || x === t)) faible++;
+    }
+    if (fort || faible) rang.set(c, fort * 5 + faible);
+    if (fort) forts.set(c, fort);
+  }
+  const xs = [...forts].sort((p, q) => q[1] - p[1]);
+  return { rang, sure: xs.length && xs[0][1] >= 2 && (!xs[1] || xs[1][1] * 2 < xs[0][1]) ? xs[0][0] : null };
+}
+/* Le numéro cherché parmi les cartes du nom lu : lecture normale, puis en ne laissant au lecteur que des chiffres, puis par
+   élimination avec les bouts lus. Renvoie { c : la carte ou null, rang }. */
+async function scanNumeroNom(file, cands, opt) {
+  const xs = cands.slice(0, 60), lus = [];
+  if (xs.length < 2) return { c: null, rang: new Map() };
+  const c = await scanCode(file, xs, { ...opt, lus }) || await scanCode(file, xs, { ...opt, lus, chiffres: true });
+  if (c && /^\d+$/.test(totN(c))) return { c, rang: new Map() };
+  const m = scanMorceaux(lus, xs); return { c: m.sure, rang: m.rang };
+}
 // Toutes les éditions de la 1re carte proposée (même Pokémon, même illustrateur), si une autre est aussi parmi les 6 premières
 function scanEditions(list) {
   if (GAME !== 'pkm' || !list || list.length < 2 || typeof CARDS === 'undefined') return [];
@@ -6059,37 +6089,6 @@ async function scanGem(file, im, worker) {
     }
   } catch (e) { bon = null; } finally { try { await w.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '' }); } catch (e) { /* rien */ } }
   return bon;
-}
-/* Numéro lu en partie (25/12/2026, idée de Jérémie : « il pourrait procéder par élimination »). Les cartes d'un même nom sont
-   comparées aux bouts de numéro lus dans plusieurs lectures (« 08/088 » pour 085/088). Pour chaque carte : fort = lectures où
-   le numéro ET le total se retrouvent à un chiffre près ; faible = lectures où seul le numéro ou seul le total est lu en entier.
-   Renvoie { rang : Map(carte → points), sure : la carte ou null }. Sûre : deux lectures fortes au moins, et aucune autre carte n'en
-   a la moitié. Un bout seul ne fait que ranger : sur une Germignon 069, « 104 » était lu, et une autre Germignon porte le 104. */
-function scanMorceaux(lus, cands) {
-  const rang = new Map(), forts = new Map();
-  const lectures = lus.map(T => [...new Set(T.split(' ').flatMap(w => (w.match(/\d{2,4}\/?\d{0,3}/g) || []).map(x => x.replace('/', ''))).filter(x => x.length >= 3))]);
-  for (const c of cands) {
-    const a = String(c.numN || ''), b = totN(c); if (!/^\d+$/.test(a)) continue;
-    const n = a.padStart(3, '0'), t = /^\d+$/.test(b) ? b.padStart(3, '0') : ''; let fort = 0, faible = 0;
-    for (const xs of lectures) {
-      if (t && xs.some(x => x.length >= 5 && ecartMot(x, n + t, 1) <= 1)) fort++;
-      else if (xs.some(x => x === n || x === t)) faible++;
-    }
-    if (fort || faible) rang.set(c, fort * 5 + faible);
-    if (fort) forts.set(c, fort);
-  }
-  const xs = [...forts].sort((p, q) => q[1] - p[1]);
-  return { rang, sure: xs.length && xs[0][1] >= 2 && (!xs[1] || xs[1][1] * 2 < xs[0][1]) ? xs[0][0] : null };
-}
-/* Le numéro cherché parmi les cartes du nom lu : lecture normale, puis en ne laissant au lecteur que des chiffres, puis par
-   élimination avec les bouts lus. Renvoie { c : la carte ou null, rang }. */
-async function scanNumeroNom(file, cands, opt) {
-  const xs = cands.slice(0, 60), lus = [];
-  if (xs.length < 2) return { c: null, rang: new Map() };
-  const c = await scanCode(file, xs, { ...opt, lus }) || await scanCode(file, xs, { ...opt, lus, chiffres: true });
-  // Promo sans total (« 104 ») : trois chiffres seuls ne prouvent rien, la carte monte seulement dans la liste
-  if (c && /^\d+$/.test(totN(c))) return { c, rang: new Map([[c, 99]]) };
-  const m = scanMorceaux(lus, xs); return { c: m.sure, rang: m.rang };
 }
 async function scanCode(file, cands, opt) {
   const fonce = !!(opt && opt.fonce); // fonce : seulement la lecture en canal foncé, parmi toutes les cartes d'un set (jusqu'à 400)
@@ -6404,7 +6403,7 @@ async function runScanLecture(file, run) {
     // Nom lu, toujours pas sûre : le numéro, même lu en partie, départage les cartes de ce nom (scanNumeroNom)
     if (!m.sure && scanState === run && m.noms && m.noms.length && m.results.length > 1 && !(im && im.sure && !m.autreNom)) {
       try {
-        const r = await scanNumeroNom(file, m.results, { max: 2000 });
+        const r = await scanNumeroNom(file, m.results, { max: 1200 });
         if (r.c) { m = { ...m, results: [r.c, ...m.results.filter(x => x !== r.c)], sure: true, via: 'code' }; ctx.garde = [r.c]; run.lu = r.c; }
         else if (r.rang.size) { const b = c => r.rang.get(c) || 0; m = { ...m, results: m.results.slice().sort((x, y) => b(y) - b(x)) }; }
       } catch (e) { /* on garde le nom et le dessin */ }
