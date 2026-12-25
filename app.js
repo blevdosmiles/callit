@@ -220,19 +220,58 @@ function colLigne(l, suite = '') {
   if (window.CallItOnglets) CallItOnglets.ligne();
   return jeu || suite ? `<div class="pad ce-ligne">${jeu}${suite}</div>` : '';
 }
-// Feuille de choix, habillée comme les menus de l'appli (choix.js) : opts = [valeur, nom, nombre]
-function feuilleChoix(titre, opts, cur, choisir, pied = '') {
-  const d = document.createElement('dialog'); d.className = 'sheet ch-sheet ch-menu'; d.tabIndex = -1;
-  const ok = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  d.innerHTML = `<div class="sheet-in"><div class="ch-tete"><b>${esc(titre)}</b><button type="button" class="ch-fermer" aria-label="${esc(F('Fermer'))}">✕</button></div><div class="ch-liste" role="listbox">${opts.map(([v, nom, n]) => `<button type="button" class="ch-opt" role="option" data-v="${esc(v)}" aria-selected="${v === cur}"><span>${esc(nom)}</span><i class="num">${n.toLocaleString(LOCALE)}</i>${v === cur ? ok : '<i class="ch-vide"></i>'}</button>`).join('')}</div>${pied}</div>`;
-  document.body.appendChild(d);
-  d.addEventListener('close', () => d.remove());
+// Le bouton s'agrandit et devient la liste de ses choix, puis se referme sur le nom choisi, qui le rejoint (Jérémie, 25/12/2026 : « des éléments
+// qui se déplacent d'un endroit à l'autre, s'agrandissent, pour donner une continuité »). opts = [valeur, nom, nombre] ; nb : le nombre est dans le bouton
+function menuBouton(btn0, titre, opts, cur, choisir, pied = '') {
+  const ok = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  let btn = btn0;
+  const d = document.createElement('dialog'), b0 = btn.getBoundingClientRect(), W = document.documentElement.clientWidth, w = Math.min(W - 32, pied ? 300 : 232), x = Math.max(16, Math.min(b0.left, W - 16 - w));
+  d.className = 'ce-pop'; d.setAttribute('aria-label', titre);
+  d.innerHTML = `<div class="ce-pop-o"><div class="ce-pop-c"><div class="ce-pop-t"></div><div class="ce-pop-l" role="listbox" aria-label="${esc(titre)}">${opts.map(([v, nom, n]) => `<button type="button" class="ch-opt" role="option" data-v="${esc(v)}" aria-selected="${v === cur}"><span>${esc(nom)}</span><i class="num">${n.toLocaleString(LOCALE)}</i>${v === cur ? ok : '<i class="ch-vide"></i>'}</button>`).join('')}</div>${pied}</div></div>`;
+  const o = d.firstElementChild, c = o.firstElementChild, tete = c.firstElementChild, liste = tete.nextElementSibling, calme = calmMotion();
+  Object.assign(o.style, { left: x + 'px', top: b0.top + 'px', width: w + 'px' }); tete.style.paddingLeft = b0.left - x + 'px';
+  const copie = btn.cloneNode(true); copie.removeAttribute('data-act'); copie.setAttribute('aria-label', F('Fermer')); tete.append(copie);
+  document.body.appendChild(d); d.showModal(); d.focus({ preventScroll: true });
+  const place = innerHeight - b0.top - 16; if (c.offsetHeight > place) liste.style.maxHeight = Math.max(144, liste.offsetHeight - (c.offsetHeight - place)) + 'px';
+  const H = c.offsetHeight, ferme = r => `inset(0px ${w - (r.left - x) - r.width}px ${H - r.height}px ${r.left - x}px round 18px)`, ouvert = 'inset(0px 0px 0px 0px round 18px)', doux = 'cubic-bezier(.3,.9,.3,1)';
+  const fleche = copie.querySelector('svg'); btn.style.visibility = 'hidden';
+  if (!calme) { c.animate([{ clipPath: ferme(b0) }, { clipPath: ouvert }], { duration: 300, easing: doux }); fleche.animate([{ transform: 'none' }, { transform: 'rotate(180deg)' }], { duration: 300, easing: doux, fill: 'forwards' }); }
+  let parti = false;
+  const actuel = () => { if (!btn.isConnected) { btn = document.querySelector(`#app .ce-ligne [data-act="${btn0.dataset.act}"]`) || btn; btn.style.visibility = 'hidden'; } return btn; }; // l'écran a pu être redessiné pendant que la liste était ouverte
+  const part = (r, apres) => { // il se referme sur r, la place du bouton
+    if (parti) return; parti = true; d.style.pointerEvents = 'none';
+    const fin = () => { btn.style.visibility = ''; d.remove(); if (btn.isConnected) btn.focus({ preventScroll: true }); if (apres) apres(); };
+    if (calme) return fin();
+    fleche.animate([{ transform: 'rotate(180deg)' }, { transform: 'none' }], { duration: 260, easing: doux, fill: 'forwards' });
+    const a = c.animate([{ clipPath: ouvert }, { clipPath: ferme(r) }], { duration: 280, easing: 'cubic-bezier(.4,0,.15,1)', fill: 'forwards' }); a.onfinish = a.oncancel = fin;
+  };
+  const choisi = el => { // le nom touché monte dans le bouton, à la place de l'ancien
+    const [, nom, n] = opts.find(q => q[0] === el.dataset.v), t = actuel().querySelector('span'), nb = btn.querySelector('.num'), l0 = t.getBoundingClientRect().width;
+    t.textContent = nom; if (nb) nb.textContent = n.toLocaleString(LOCALE);
+    const l1 = t.getBoundingClientRect().width, r = btn.getBoundingClientRect();
+    if (!calme) {
+      if (Math.abs(l1 - l0) > 1) t.animate([{ width: l0 + 'px' }, { width: l1 + 'px' }], { duration: 280, easing: 'cubic-bezier(.4,0,.15,1)' }); // le bouton d'à côté suit
+      const ct = copie.querySelector('span'), cn = copie.querySelector('.num'), va = (de, vers, cible) => { // de : dans la liste ; vers : sa place dans le bouton
+        const p = de.getBoundingClientRect(), g = vers.cloneNode(true), v = cible.getBoundingClientRect(), k = parseFloat(getComputedStyle(de).fontSize) / parseFloat(getComputedStyle(vers).fontSize);
+        g.className = 'ce-pop-v' + (vers.classList.contains('num') ? ' num' : ''); Object.assign(g.style, { left: v.left - x + 'px', top: v.top - b0.top + 'px' }); c.append(g); de.style.visibility = 'hidden';
+        const dx = p.left - v.left, dy = p.top + p.height / 2 - (v.top + v.height / 2) * 1; g.style.transformOrigin = '0 50%';
+        g.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${k})` }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.4,0,.15,1)', fill: 'both' });
+      };
+      const vieux = ct.innerHTML, vn = cn && cn.innerHTML; ct.textContent = nom; if (cn) cn.textContent = n.toLocaleString(LOCALE);
+      const cibles = [ct, cn].filter(Boolean).map(e => { e.style.width = ''; return e; });
+      va(el.querySelector('span'), ct, ct); if (cn) va(el.querySelector('.num'), cn, cn);
+      cibles.forEach((e, i) => { e.style.color = 'transparent'; const g = document.createElement('span'); g.className = 'ce-pop-v' + (i ? ' num' : ''); g.innerHTML = i ? vn : vieux; const v = e.getBoundingClientRect(); Object.assign(g.style, { left: v.left - x + 'px', top: v.top - b0.top + 'px' }); c.append(g); g.animate([{ transform: 'none' }, { transform: 'translateY(-32px)' }], { duration: 200, easing: 'ease-in', fill: 'both' }); });
+      c.classList.add('part');
+    }
+    part(r, () => choisir(el.dataset.v));
+  };
+  d.addEventListener('cancel', e => { e.preventDefault(); part(actuel().getBoundingClientRect()); });
+  d.addEventListener('close', () => { btn.style.visibility = ''; d.remove(); }); // la page a changé
   d.addEventListener('click', e => {
-    const o = e.target.closest('.ch-opt');
-    if (e.target === d || e.target.closest('.ch-fermer, .ch-pied-act')) d.close(); // les actions du pied passent ensuite par data-act
-    else if (o) { d.close(); if (o.dataset.v !== cur) choisir(o.dataset.v); }
+    const el = e.target.closest('.ch-opt');
+    if (el && el.dataset.v !== cur) choisi(el);
+    else if (el || e.target === d || e.target.closest('.ce-pop-t, .ch-pied-act')) part(actuel().getBoundingClientRect()); // les actions du pied passent ensuite par data-act
   });
-  d.showModal(); d.focus({ preventScroll: true });
 }
 // Avec quatre jeux ou plus, la rangée défile : elle garde sa place d'un affichage à l'autre, et le jeu ouvert reste en vue. Posé juste
 // après l'écran, avant qu'il ne soit peint.
@@ -275,7 +314,7 @@ async function switchGame(g, page) { // page : celle où l'on reste (rangée des
   await tour; if (switching !== g) return; // les cartes ont fini de se tourner
   if (rech && !surRecherche() && !page) page = location.hash || '#/'; // parti ailleurs entre-temps : on y reste
   switching = '';
-  const avant = O && O.photo();
+  const avant = O && O.photo(), env = O && page && O.envies();
   // On reste sur la recherche (avec le même mot cherché) ou sur le quiz (24/12/2026 : choisir un autre jeu dans le quiz renvoyait à
   // l'accueil), sinon on revient à l'accueil ; les filtres de l'ancien jeu (set…) sont retirés
   const r = location.hash.split('?')[0], q = new URLSearchParams(location.hash.split('?')[1] || '').get('q');
@@ -283,7 +322,7 @@ async function switchGame(g, page) { // page : celle où l'on reste (rangée des
   if (rech && r === '#/recherche' && location.hash !== to) history.replaceState(null, '', to); // des Scellés, ou d'un set, aux cartes du jeu touché : même écran
   if (location.hash === to || (to === '#/' && (r === '' || r === '#' || r === '#/'))) {
     const puce = () => document.querySelector('#app :is([data-act="gamechip"], [data-ce="game"])[aria-pressed="true"], #app [data-act="colgame"]'), haut = puce() ? puce().getBoundingClientRect().top : -1, y0 = window.scrollY;
-    render(); window.scrollTo(0, 0); if (O) { if (haut >= 0) O.tiens(puce(), haut, y0); O.reprise(); O.retourne(avant, true); } // le jeu touché est à l'écran : la page reste où elle est
+    render(); window.scrollTo(0, 0); if (O) { if (haut >= 0) O.tiens(puce(), haut, y0); O.reprise(); O.retourne(avant, true, O.bouge(env, true)); } // le jeu touché est à l'écran : la page reste où elle est
   } else location.hash = to;
   prepareHay(); fzWarm(); chargerImages(b);
   if (b.g === 'pkm') loadCmExtra(b); // cartes hors base, une fois par visite
@@ -7141,7 +7180,7 @@ function viewWish() {
   if ([...new Set(list.filter(x => x.key.startsWith('sealed:')))].length && !SEALED) loadSealed();
   const cards = list.map(x => [x, BYKEY.get(x.key)]).filter(r => r[1]), seals = list.filter(x => x.key.startsWith('sealed:')), dEbay = new Map(enviesEbay().map(e => [e.x, ligneEbay(e)]));
   const total = cards.reduce((s, [, c]) => s + (prixAff(price(c)) || 0), 0) + (SEALED ? seals.reduce((s, x) => { const y = SEALED.byId.get(+x.key.slice(7)); return s + (y ? prixAff(sPrice(y)) || 0 : 0); }, 0) : 0);
-  wishVus = [['', F('Toutes mes envies'), ici.length], ...(folders.some(([f]) => f.id !== 'f0') ? folders.map(([f, xs]) => [f.id, nomDossier(f), xs.length]) : [])];
+  wishVus = [['', F('Toutes'), ici.length], ...(folders.some(([f]) => f.id !== 'f0') ? folders.map(([f, xs]) => [f.id, nomDossier(f), xs.length]) : [])];
   return head + colLigne(jeux, `<button type="button" class="btn small ce-menu" data-act="wfmenu" aria-haspopup="dialog"><span>${esc(cur ? nomDossier(cur[0]) : F('Toutes'))}</span><span class="num">${list.length}</span>${chevBas}</button>${total ? `<span class="ce-total"><span class="sub">${esc(F('Total'))}</span> <b class="num">${prixEn(total)}</b></span>` : ''}`) + `
   ${cards.length > 1 ? (window.CallItLots ? CallItLots.place() : '<div id="lv-box" hidden></div>') : ''}
   ${cards.length ? `<div class="grid" style="margin-top:10px">${cards.map(([x, c]) => tile(c, { meta: (price(c) ? eurC(price(c)) : 'sans cote') + (x.max != null ? ' · max ' + prixEn(wishMax(x)) : ''), pour: window.CallItClasseurs && CallItClasseurs.pour ? CallItClasseurs.pour(c.key) : '', bas: dEbay.get(x) })).join('')}</div>` : ''}
@@ -9445,11 +9484,11 @@ document.addEventListener('click', e => {
   else if (a === 'mydeckwish') { e.preventDefault(); myDeckWish(el.dataset.id); }
   else if (a === 'envie') toggleEnvieFiche(el);
   else if (a === 'wishsheet') { e.preventDefault(); openWishSheet(el.dataset.key); }
-  else if (a === 'colgame') feuilleChoix(F('Jeu de cartes'), colChoix.map(([g, n]) => [g, GAMES[g].name, n]), GAME, g => switchGame(g, location.hash.split('?')[0]));
+  else if (a === 'colgame') menuBouton(el, F('Jeu de cartes'), colChoix.map(([g, n]) => [g, GAMES[g].name, n]), switching || GAME, g => switchGame(g, location.hash.split('?')[0]));
   else if (a === 'wfmenu') {
     const f = wish.folders.find(x => x.id === wishFolder && x.id !== 'f0');
-    feuilleChoix(F('Dossiers'), wishVus, wishVus.some(x => x[0] === wishFolder) ? wishFolder : '', v => { const f = () => { wishFolder = v; render(); }; window.CallItOnglets ? CallItOnglets.choix('#app .ce-ligne', f) : f(); },
-      `<div class="ch-actes"><button type="button" class="btn small ch-pied-act" data-act="wfnew">+ ${esc(F('Nouveau dossier'))}</button>${f ? `<span><button type="button" class="ch-lien ch-pied-act" data-act="wfren" data-v="${f.id}">${esc(F('Renommer'))}</button><button type="button" class="ch-lien ch-pied-act" data-act="wfdel" data-v="${f.id}">${esc(F('Supprimer'))}</button></span>` : ''}</div>`);
+    menuBouton(el, F('Dossiers'), wishVus, wishVus.some(x => x[0] === wishFolder) ? wishFolder : '', v => { const f = () => { wishFolder = v; render(); }; window.CallItOnglets ? CallItOnglets.choix('#app .ce-ligne', f) : f(); },
+      `<div class="ch-actes"><button type="button" class="btn small ch-pied-act" data-act="wfnew">+ ${esc(F('Dossier'))}</button>${f ? `<span><button type="button" class="ch-lien ch-pied-act" data-act="wfren" data-v="${f.id}">${esc(F('Renommer'))}</button><button type="button" class="ch-lien ch-pied-act" data-act="wfdel" data-v="${f.id}">${esc(F('Supprimer'))}</button></span>` : ''}</div>`);
   }
   else if (a === 'wfnew') { const n = prompt0('Nom du dossier', '', v => { const id = 'f' + Date.now().toString(36); wish.folders.push({ id, name: v }); wishFolder = id; saveWish(); render(); }); void n; }
   else if (a === 'wfren') { const f = wish.folders.find(x => x.id === el.dataset.v); if (f) prompt0('Nouveau nom', f.name, v => { f.name = v; saveWish(); render(); }); }

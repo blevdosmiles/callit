@@ -478,7 +478,8 @@
   document.addEventListener('keydown', e => { if (e.target.id === 'ce-q' && e.key === 'Enter') e.target.blur(); });
   // Le mouvement sur 30 jours arrive après coup (courbe calculée à partir des relevés) : on le pose quand il est prêt
   document.addEventListener('callit:curve', () => {
-    const b = document.getElementById('ce-chg'); if (b) b.innerHTML = moveInline(); tient();
+    const b = document.getElementById('ce-chg'), O = window.CallItOnglets, h = moveInline(), h0 = b && (O ? O.net(b).innerHTML : ''), t = document.createElement('i'); t.innerHTML = h;
+    if (b && h0 !== t.innerHTML) { b.innerHTML = h; if (O) O.roule(b, h0); } tient();
     poseVitrine();
     const sp = document.getElementById('ce-spark'); if (!sp) return;
     const vide = sp.querySelector('.ce-s0'); sp.innerHTML = sparkSvg(); const c = sp.querySelector('svg:not(.ce-s0)');
