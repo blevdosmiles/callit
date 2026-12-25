@@ -6528,7 +6528,7 @@ let SEAL_SETS = null;
 function sealSet(x) {
   if (x.set !== undefined) return x.set;
   if (!DB || !DB.sets || !PKM) return null;
-  if (x.asia && window.CallItSet) return (x.set = CallItSet.setAsie(x)); // jamais le set international du même nom (« Black Bolt JP »)
+  if (x.asia) return window.CallItSet ? (x.set = CallItSet.setAsie(x)) : null; // jamais le set international du même nom (« Black Bolt JP ») ; cartes-set.js pas encore arrivé : à redemander
   if (!SEAL_SETS) SEAL_SETS = DB.sets.filter(st => st.reg === 'en' && !st.x && st.name && st.name.en && st.name.en.length > 3 && !/promo/i.test(st.name.en))
     .map(st => [st.name.en.toLowerCase(), st]).sort((a, b) => b[0].length - a[0].length);
   const nm0 = ' ' + x.name.toLowerCase().replace(/[’']/g, "'") + ' ';

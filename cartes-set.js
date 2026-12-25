@@ -156,4 +156,6 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
   });
 
   window.CallItSet = { enSet, ranger, haut, choix, sous, prix, trouves, lien, bande, rang, asie, setAsie, nom, mots, parPrix, ANGLAIS };
+  // Page déjà affichée quand ce fichier arrive (connexion lente, applis) : sans cela, pas de cartes du set avant la page suivante
+  if (DB && S.face && /^#\/(recherche|scelle)\b/.test(location.hash)) render(true);
 })();
