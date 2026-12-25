@@ -76,6 +76,8 @@ body[data-face] .fiche-img.f3d-att > .cimg { position: absolute; left: 50%; top:
 /* Sur la carte elle-même, glisser de haut en bas la penche (jusqu'à presque à plat, pour voir la texture) au lieu de
    faire défiler la page ; autour d'elle, la page défile normalement */
 .f3d-cw { touch-action: none; }
+/* Geste vif vers la gauche ou la droite : carte suivante ou précédente (carte-suivante.js) */
+.fiche-a, .fc-top { touch-action: pan-y pinch-zoom; }
 
 /* Zoom à deux doigts : l'astuce s'efface, la carte agrandie peut déborder du cadre */
 .f3d-zoom .f3d-hint { opacity: 0; }

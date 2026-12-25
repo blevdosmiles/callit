@@ -5227,6 +5227,7 @@ function viewSearch(params) {
     if (S.sort === 'pert' && IMGS) { const a = vis.filter(hasImg), b = vis.filter(c => !hasImg(c)); vis.length = 0; vis.push(...a, ...b); } // cartes avec image d'abord
     const all = showHidden ? res : vis;
     const page = all.slice(0, shown);
+    window.CallItListe = { page: location.hash, cles: () => all.map(c => c.key) }; // d'une carte à la suivante (carte-suivante.js)
     const hidLangs = [...new Set(hid.flatMap(c => c.langs))];
     // Un seul mot cherché et aucune carte dont un mot du nom commence par lui (« luffy » ne trouvait que Jumpluff, Baie Molletonnée…) :
     // c'est sans doute une carte d'un autre jeu
@@ -7229,6 +7230,7 @@ function viewArtist(name) {
   const SORT = { prix: (x, y) => (price(y) || 0) - (price(x) || 0), recent: (x, y) => (y.set.date || '').localeCompare(x.set.date || ''), ancien: (x, y) => (x.set.date || '9').localeCompare(y.set.date || '9') };
   const list = (artMissing ? all.filter(c => !mine.has(c.key)) : all).slice().sort(SORT[artSort]);
   const shownList = list.slice(0, artShown);
+  window.CallItListe = { page: location.hash, cles: () => list.map(c => c.key) }; // d'une carte à la suivante (carte-suivante.js)
   return `<div class="top">${backBtn()}<h1 class="title">${esc(a.name)}</h1></div>
   <div class="artist-head pad">
     <div class="artist-id">
@@ -7785,9 +7787,10 @@ function summary(c) {
 // Le numéro passe par F() (24/12/2026) : « Précédente · n° TG12 » ou « n° OP01-001 » restait en français dans les autres langues,
 // la traduction à l'affichage ne reconnaissait que les numéros faits de chiffres
 function neighbours(c) {
-  const all = setCards(c).all, i = all.indexOf(c), prev = all[i - 1], next = all[i + 1];
+  // Venue d'une liste (carte-suivante.js) : ses voisines dans l'ordre choisi, sans leur numéro ; sinon celles du set
+  const suite = window.CallItSuite && CallItSuite.voisines(c), all = suite ? [] : setCards(c).all, i = all.indexOf(c), { prev, next } = suite || { prev: all[i - 1], next: all[i + 1] };
   if (!prev && !next) return '';
-  const b = (x, dir) => x ? `<a class="nb ${dir}" href="#/carte/${encodeURIComponent(x.key)}">${dir === 'prev' ? icon('back', 16) : ''}<span><span class="small">${x.nn ? F(dir === 'prev' ? 'Précédente' : 'Suivante') : F(dir === 'prev' ? 'Précédente · n° {0}' : 'Suivante · n° {0}', `<span class="nb-n">${esc(x.np || x.num)}</span>`)}</span><b>${esc(cardName(x))}</b></span>${dir === 'next' ? `<span style="transform:scaleX(-1);display:flex">${icon('back', 16)}</span>` : ''}</a>` : '<span></span>';
+  const b = (x, dir) => x ? `<a class="nb ${dir}" href="#/carte/${encodeURIComponent(x.key)}">${dir === 'prev' ? icon('back', 16) : ''}<span><span class="small">${suite || x.nn ? F(dir === 'prev' ? 'Précédente' : 'Suivante') : F(dir === 'prev' ? 'Précédente · n° {0}' : 'Suivante · n° {0}', `<span class="nb-n">${esc(x.np || x.num)}</span>`)}</span><b>${esc(cardName(x))}</b></span>${dir === 'next' ? `<span style="transform:scaleX(-1);display:flex">${icon('back', 16)}</span>` : ''}</a>` : '<span></span>';
   queueMicrotask(preparerVoisines);
   return `<div class="pad nbs">${b(prev, 'prev')}${b(next, 'next')}</div>`;
 }
@@ -9888,6 +9891,9 @@ function autreSujet(ici, avant, retour) {
   return SUJETS.some(k => (retour || a.get(k)) && a.get(k) !== b.get(k));
 }
 window.addEventListener('hashchange', e => {
+  // D'une carte à la suivante (carte-suivante.js) : la page est remplacée, l'écran ne glisse pas, « Retour » vise la nouvelle carte
+  const suite = window.CallItSuite && CallItSuite.suivre(() => { lastRoute = location.hash.split('?')[0]; navPile[navPile.length - 1] = location.hash; render(); });
+  if (suite) { vtFrom = null; if (vtRetour) { vtRetour.href = location.hash; vtRetour.suite = true; } if (suite.page.startsWith('#/recherche') && suite.rang > shown) shown = Math.ceil(suite.rang / 60) * 60; return; }
   pageAvant = '#' + (String(e.oldURL || '').split('#')[1] || '/');
   const r = location.hash.split('?')[0], ici = location.hash || '#/', retour = navSuivre(ici, pageAvant), glisse = dejaGlisse, arriere = retour || versArriere; dejaGlisse = versArriere = false;
   if (!retour) navHaut.set(pageAvant, window.scrollY);
@@ -9935,6 +9941,7 @@ window.addEventListener('hashchange', e => {
       const vt = document.startViewTransition(() => {
         nomme(f, ''); nomme(v, ''); go(); if (back.y) window.scrollTo(0, back.y); // la liste revient où on l'avait laissée
         const a = [...document.querySelectorAll('a[href^="#/carte/"]')].find(x => x.getAttribute('href') === back.href), im = a && a.querySelector('.cimg');
+        if (back.suite && im && !visible(im)) a.scrollIntoView({ block: 'center' }); // une autre carte que celle touchée : la liste se place sur elle
         if (visible(im)) { cible = [nomme(im, 'carte'), nomme(a.querySelector('.px .num, .px b, .price, .tprice'), 'cote')]; } else document.documentElement.classList.add('vt-seul');
       });
       // L'image à plat est retirée de la carte 3D : celle-ci est gardée (fiche-3d.js) et resservait l'image à la prochaine ouverture
