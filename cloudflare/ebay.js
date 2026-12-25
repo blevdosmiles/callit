@@ -388,9 +388,11 @@ const MONNAIES = { 'co.uk': 'GBP', com: 'USD', ca: 'CAD', 'com.au': 'AUD', ch: '
 // le Canada). Sans ce filtre, eBay.es et eBay.it répondent surtout avec des vendeurs américains et anglais (1 041 annonces, aucune utile, le 23/12).
 const UNION = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT MC NL PL PT RO SK SI ES SE'.split(' '));
 const lieu = pays => (UNION.has(pays) ? 'itemLocationRegion:EUROPEAN_UNION' : pays === 'CA' ? 'itemLocationRegion:NORTH_AMERICA' : `itemLocationCountry:${pays}`);
+// Une boîte chinoise est souvent moins chère chez les vendeurs de Chine, port et douane compris (25/12/2026, Jérémie) : lus à part, sur l'eBay du lecteur
+const DE_LOIN = new Set(['CN']);
 const sansLieu = new Set(); // sites où eBay refuse ce filtre (erreur 12517) : redemandé sans lui, l'appli écarte alors les autres pays
 // Produits neufs, livrés chez l'acheteur. null : eBay n'a pas répondu, ou la part du jour est prise
-async function chercherScelle(env, part, site, pays, achat, params, prix = '') {
+async function chercherScelle(env, part, site, pays, achat, params, prix = '', de = '') {
   if (!(await part.prendre())) return null;
   try {
     const filtre = filtreScelle(CAT_SCELLE, achat) + `,deliveryCountry:${pays}` + prix;
@@ -400,7 +402,7 @@ async function chercherScelle(env, part, site, pays, achat, params, prix = '') {
         'X-EBAY-C-ENDUSERCTX': 'contextualLocation=' + encodeURIComponent(`country=${pays}` + (POSTAL[pays] ? `,zip=${POSTAL[pays]}` : '')),
       },
     });
-    const ou = lieu(pays), refuse = site + ou;
+    const ou = de ? `itemLocationCountry:${de}` : lieu(pays), refuse = site + ou;
     let r = await chercher(sansLieu.has(refuse) ? '' : ',' + ou);
     if (r.status === 400 && !sansLieu.has(refuse) && await part.prendre()) { r = await chercher(''); if (r.ok) sansLieu.add(refuse); }
     return r.ok ? await r.json() : null;
@@ -409,13 +411,13 @@ async function chercherScelle(env, part, site, pays, achat, params, prix = '') {
   }
 }
 // b : prix possibles de ce produit (« 45-280 »), dans la monnaie du site. Sans ça, cartes seules et boîtes en plastique remplissent la réponse.
-async function lireScelle(env, ctx, part, { q, m: site, b }, pays, gardee) {
-  const cle = new Request(`https://cache.callitcards.com/ebay-scelle2?q=${encodeURIComponent(q.toLowerCase())}&m=${site}&p=${pays}&b=${b}`);
+async function lireScelle(env, ctx, part, { q, m: site, b, de = '' }, pays, gardee) {
+  const cle = new Request(`https://cache.callitcards.com/ebay-scelle2?q=${encodeURIComponent(q.toLowerCase())}&m=${site}&p=${pays}&b=${b}${de && '&de=' + de}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
   if (gardee) return null; // seulement ce qui est déjà gardé : aucun appel à eBay
-  const d = await chercherScelle(env, part, site, pays, 'FIXED_PRICE', { q, limit: '120' }, b ? `,price:[${b.replace('-', '..')}],priceCurrency:${MONNAIES[site] || 'EUR'}` : '');
+  const d = await chercherScelle(env, part, site, pays, 'FIXED_PRICE', { q, limit: '120' }, b ? `,price:[${b.replace('-', '..')}],priceCurrency:${MONNAIES[site] || 'EUR'}` : '', de);
   if (!d) return null;
   const annonces = [];
   for (const i of d.itemSummaries || []) {
@@ -430,7 +432,7 @@ async function lireScelle(env, ctx, part, { q, m: site, b }, pays, gardee) {
       ...(i.image && i.image.imageUrl ? { im: i.image.imageUrl } : {}), // la photo du vendeur, affichée depuis eBay (recherche de scellés)
     });
   }
-  const res = { site, total: d.total || 0, annonces };
+  const res = { site, ...(de ? { de } : {}), total: d.total || 0, annonces };
   ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=21600' } })));
   return res;
 }
@@ -460,7 +462,8 @@ async function scelle(request, env, url, ctx, tropDEnvois) {
   // Le premier site est toujours lu. Les autres pays : quand la journée est calme, sinon seulement s'ils sont déjà gardés (l'appli les redemande
   // un par un quand on touche leur langue)
   const charge = demandes.length > 1 && !await part.calme(), lire1 = (x, gardee) => lireScelle(env, ctx, part, x, pays, gardee);
-  const [ici, encheres, ...loin] = await Promise.all([lire1(demandes[0]), url.searchParams.get('e') === '1' ? lireEncheresScelle(env, ctx, part, demandes[0], pays) : null, ...demandes.slice(1).map(x => lire1(x, charge))]);
+  const de = url.searchParams.get('de') || '', chine = DE_LOIN.has(de) && de !== pays ? { ...demandes[0], de } : null;
+  const [ici, encheres, ...loin] = await Promise.all([lire1(demandes[0]), url.searchParams.get('e') === '1' ? lireEncheresScelle(env, ctx, part, demandes[0], pays) : null, chine && lire1(chine), ...demandes.slice(1).map(x => lire1(x, charge))]);
   part.fin();
   const sites = [ici, ...loin].filter(Boolean);
   if (!sites.length) return avecPart(part.refus ? json({ erreur: 'trop' }, 429) : json({ erreur: 'eBay injoignable' }, 502), part);

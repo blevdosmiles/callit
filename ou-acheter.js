@@ -92,7 +92,7 @@
   /* ---------- 2. Le type de boîte ---------- */
   // oui : le titre doit le dire ; non : ce qui montre une autre boîte. q : les mots cherchés sur eBay, par langue.
   const T_ETB = /\b(etb|elite trainer|trainer box elite|dresseur (?:d )?elite|dresseur elite|coffret dresseur|coffret elite|top trainer|trainer top|allenatore fuoriclasse|fuoriclasse|set allenatore|entrenador elite|elite entrenador|caja (?:de )?entrenador|treinador (?:de )?elite|elite dresseur)\b/;
-  const T_DISPLAY = /\b(displays?|booster box|boosterbox|booster boxen|boite (?:de )?boosters?|boite (?:de )?36|box (?:da |de |di )?36|36 (?:er|boosters?|packs?|buste|bustine|sobres|pacchetti)|box 36|36er|caja (?:de )?(?:36|sobres)|box bustine|tray)\b/;
+  const T_DISPLAY = /\b(displays?|booster box|boosterbox|booster boxen|boite (?:de )?boosters?|boite (?:de )?36|box (?:da |de |di )?36|36 (?:er|boosters?|packs?|buste|bustine|sobres|pacchetti)|box 36|36er|caja (?:de )?(?:36|sobres)|box bustine|tray)\b/, T_BOITE = /\bbox\b|\bbooster boite\b/; // « Booster Boîte scellée » : « Booster Box » traduit par eBay
   // Produits d'Asie : « booster box » et « display » dans les titres qu'eBay traduit lui-même (vendeurs d'Italie et d'Allemagne)
   const TRADUITE = / (?:boites? de rappel|presentoirs?|ecrans?|affichages?)(?= )/g;
   // D'autres boîtes de la même sortie s'appellent aussi « display » ou « box » : à exposer (deux ou trois boosters et une carte), pochettes, pièce…
@@ -405,7 +405,7 @@
         && !(E.type === 'booster' && base.parNom && base.parNom.has(m)))) return null; // le Pokémon dessiné sur le booster
     }
     // Type de boîte
-    const etb = T_ETB.test(t2), dis = T_DISPLAY.test(nb) || E.asie && E.type === 'display' && /\bbox\b/.test(nb), demi = T_DEMI.test(E.asie ? nb.replace(/\b18(?:er)?\b/g, ' ') : nb), // au Japon et en Chine, une display entière a parfois 18 boosters
+    const etb = T_ETB.test(t2), dis = T_DISPLAY.test(nb) || E.asie && E.type === 'display' && T_BOITE.test(nb), demi = T_DEMI.test(E.asie ? nb.replace(/\b18(?:er)?\b/g, ' ') : nb), // au Japon et en Chine, une display entière a parfois 18 boosters
       bun = T_BUNDLE.test(nb), upc = T_UPC.test(t2), bli = T_BLISTER.test(nb), tin = T_TIN.test(t2), bb = T_BB.test(t2), deck = T_DECK.test(t2);
     if (E.type === 'etb') { if (!etb || dis && !/\bbox\b/.test(t2) || demi || bun || upc || bli || tin || bb) return null; if (/\bplus\b/.test(t2) !== /\bplus\b/.test(plat(E.x.name))) return null; }
     else if (E.type === 'display') {
@@ -519,6 +519,13 @@
   // Dans l'Union européenne, on regarde les vendeurs des autres pays (ni douane ni taxe en plus) ; ailleurs, ceux du pays
   const UE = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT MC NL PL PT RO SK SI ES SE'.split(' '));
   const marches = () => { const c = S.country, ici = (COUNTRY[c] || COUNTRY.FR).ebay; return [...new Set([ici, ...(UE.has(c) ? ['fr', 'de', 'it', 'es'] : c === 'CA' ? ['com'] : [])])].slice(0, 5); };
+  /* Une boîte chinoise vendue depuis la Chine, quand elle revient moins cher tout compris (Jérémie, 25/12/2026). eBay met déjà la TVA dans le
+     prix. L'Union ajoute depuis 2026 une taxe de 3 € (juillet) et des frais de 2 € (novembre) par produit, que le vendeur paie parfois : on les
+     compte toujours, et on l'écrit. Au-dessus de 150 €, TVA et douane se paient à la livraison, sans qu'on sache combien : rien n'est montré. */
+  const PRECOMMANDE = /pr[eé][\s-]?(?:order|commande|ordine|venta)|vorbestell/i; // depuis la Chine, des semaines de plus à attendre
+  const CHINE = 'CN', LOIN_MAX = 150, douane = () => (UE.has(S.country) ? 5 : 0), deLoin = E => E.langue === 'zh' && (UE.has(S.country) || S.country === 'GB');
+  const nomPays = c => { try { return c && new Intl.DisplayNames([LOCALE], { type: 'region' }).of(c) || ''; } catch (e) { return ''; } };
+  const origine = o => (o.taxe ? F('{0}, douane ≈ {1}', nomPays(o.pays), money(Math.ceil(toUser(o.taxe) - 1e-9), userCur(), 0)) : nomPays(o.pays));
   const vendDepuis = pays => !pays || (UE.has(S.country) ? UE.has(pays) : pays === S.country || S.country === 'CA' && pays === 'US');
   // Lire des centaines de titres prend du temps sur un petit téléphone : par morceaux de quelques millisecondes, l'écran reste fluide
   const souffler = () => new Promise(f => setTimeout(f));
@@ -545,7 +552,7 @@
 
   const DEVISE = { 'co.uk': 'GBP', com: 'USD', ca: 'CAD', 'com.au': 'AUD', ch: 'CHF', pl: 'PLN' }; // les autres eBay : l'euro
   function lireEbay(x, E, encheres, sites = marches()) {
-    const p = new URLSearchParams({ p: S.country }); if (encheres) p.set('e', 1);
+    const p = new URLSearchParams({ p: S.country }); if (encheres) p.set('e', 1); if (deLoin(E) && sites[0] === marches()[0]) p.set('de', CHINE);
     for (const m of sites) { p.append('m', m); p.append('q', requete(E, m)); p.append('b', bornes(E, coteDe(x), DEVISE[m] ? rate(DEVISE[m]) : 1)); }
     return Promise.race([fetch(SHARE_API + '/api/ebay/scelle?' + p).then(r => (r.ok ? r.json() : null)).catch(() => null), new Promise(f => setTimeout(f, 9000, null))]);
   }
@@ -555,19 +562,19 @@
     const pause = async () => { await souffler(); t0 = performance.now(); };
     for (const s of (d && d.sites) || []) for (const a of s.annonces) {
       if (performance.now() - t0 > 5) await pause();
-      if (vus.has(a.id)) continue; if (!vendDepuis(a.pays)) continue;
+      if (vus.has(a.id)) continue; if (s.de ? a.pays !== s.de || PRECOMMANDE.test(a.t) : !vendDepuis(a.pays)) continue;
       const lu = lire(a.t, E, BASE, a.pays); if (lu || !E.asie) vus.add(a.id); // un titre traduit par eBay n'est pas toujours compris : celui d'origine, sur un autre eBay, peut l'être
-      const prix = lu && enEur(a.p, a.d); if (!lu || !plausible(E, a.t, prix, cote) || louche(a.av, prix, cote) || !cote && confiance(a.av) > 2) continue;
+      const prix = lu && enEur(a.p, a.d); if (!lu || !plausible(E, a.t, prix, cote) || louche(a.av, prix, cote) || !cote && confiance(a.av) > 2 || s.de && (prix > LOIN_MAX || confiance(a.av) > 2)) continue;
       const port = a.l == null ? null : enEur(a.l, a.d), n = confiance(a.av), nb = a.av ? a.av.n : 0;
       // Au même prix, dans la même langue et aussi bien notés : deux lignes pareilles n'apprennent rien, on garde le vendeur le plus connu
-      const k = [s.site, lu.langue, Math.ceil(prix), port == null ? '' : Math.ceil(port), n > 2 ? '' : a.pro ? 'pro' : a.av.pc.toFixed(1)].join(), avant = offres.get(k); if (avant && avant.nb >= nb) continue;
-      offres.set(k, { id: a.id, site: s.site, langue: lu.langue, prix, port, total: prix + (port == null ? portEstime(E, a.pays, S.country) : port), pro: a.pro, av: a.av, nb, v: a.v, u: a.u, im: a.im });
+      const taxe = s.de ? douane() : 0, k = [s.site, s.de, lu.langue, Math.ceil(prix), port == null ? '' : Math.ceil(port), n > 2 ? '' : a.pro ? 'pro' : a.av.pc.toFixed(1)].join(), avant = offres.get(k); if (avant && avant.nb >= nb) continue;
+      offres.set(k, { id: a.id, site: s.site, langue: lu.langue, prix, port, total: prix + (port == null ? portEstime(E, a.pays, S.country) : port) + taxe, taxe, pays: a.pays, loin: !!s.de, pro: a.pro, av: a.av, nb, v: a.v, u: a.u, im: a.im });
     }
     for (const a of (d && d.encheres) || []) {
       if (performance.now() - t0 > 5) await pause();
       const lu = vendDepuis(a.pays) && lire(a.titre, E, BASE, a.pays); if (lu && !louche(a.vendeur, Infinity, cote)) encheres.push({ ...a, langue: lu.langue });
     }
-    return { E, offres: [...offres.values()], encheres, sites: ((d && d.sites) || []).map(s => s.site), muet: !d, enCours: {} };
+    return { E, offres: [...offres.values()], encheres, sites: ((d && d.sites) || []).filter(s => !s.de).map(s => s.site), muet: !d, enCours: {} };
   }
   /* L'eBay où cette langue se vend le plus. Quand beaucoup d'appels du jour sont partis, le serveur ne lit que l'eBay de l'utilisateur
      (calme, cloudflare/ebay.js) : ceux des autres langues sont demandés un par un, quand on touche leur bouton (« Voir »). */
@@ -597,7 +604,7 @@
   const chezEbay = o => {
     const dom = o.site === 'befr' ? 'be' : o.site;
     const note = confiance(o.av) < 3 ? '★ ' + (Math.round(o.av.pc * 10) / 10).toLocaleString(LOCALE) + ' %' : '', qui = !note ? tr('peu d’avis') : o.pro ? tr('vendeur pro') : note;
-    return { nom: o.site === marches()[0] ? 'eBay' : 'eBay.' + dom, sous: [nomLangue(o.langue), qui], prix: o.prix, port: o.port, total: o.total, lien: ebayLink(o.u), im: o.im, note, peu: confiance(o.av) === 3 };
+    return { nom: o.site === marches()[0] ? 'eBay' : 'eBay.' + dom, sous: [nomLangue(o.langue), qui, o.loin ? origine(o) : ''], taxe: o.taxe, pays: o.pays, prix: o.prix, port: o.port, total: o.total, lien: ebayLink(o.u), im: o.im, note, peu: confiance(o.av) === 3 };
   };
   const rechercheEbay = (x, E, suite = '') => ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(E ? requete(E, marches()[0]) : x.name)}${suite}`);
   /* Cardmarket. Dans la boutique : l'offre la moins chère du guide de prix du jour ; loin sous le prix moyen, c'est rarement la même
@@ -629,13 +636,18 @@
     return `<p class="oa-plus">${esc(phrase).replace(/\{(\d)\}/g, (m, i) => liens[i])}</p>`;
   }
 
-  // Du moins cher au plus cher ; à prix écrit égal, le moins de port d'abord, et eBay devant Cardmarket
-  const parPrix = (a, b) => ecrit(a) - ecrit(b) || (a.total || 1e9) - (b.total || 1e9);
+  // Du moins cher au plus cher, douane comprise ; à prix écrit égal, le moins de port d'abord, et eBay devant Cardmarket
+  const parPrix = (a, b) => ecrit(a) + (a.taxe || 0) - ecrit(b) - (b.taxe || 0) || (a.total || 1e9) - (b.total || 1e9);
   /* Une boîte française et une boîte italienne n'ont pas le même prix : « à partir de » se dit langue par langue, la mienne d'office, puis
      l'anglais, ou le japonais pour un produit asiatique (Jérémie, 24/12/2026 : « à partir de ... dans la langue, et dans la langue du mec
      directement aussi ou anglais ou jap »). C'est toujours la première des annonces qu'on montrerait dans cette langue. */
   const codeDe = l => DITE[l] || l, deuxieme = x => (x.asia ? 'ja' : 'en');
-  const enLangueDe = (offres, code) => choisir(offres.filter(o => o.langue === code), 3, code).map(chezEbay).sort(parPrix);
+  // Trois vendeurs de Chine : le dernier laisse sa place au moins cher d'Europe, sans douane et plus vite livré
+  function enLangueDe(offres, code) {
+    const l = offres.filter(o => o.langue === code), pris = choisir(l, 3, code), ici = pris.length > 1 && pris.every(o => o.loin) && choisir(l.filter(o => !o.loin), 1, code)[0];
+    if (ici && confiance(ici.av) < 3) pris[pris.length - 1] = ici;
+    return pris.map(chezEbay).sort(parPrix);
+  }
   // Rien dans la langue choisie : l'anglais (ou le japonais), sinon la langue la moins chère des autres
   const langueTrouvee = (x, offres, code) => [code, deuxieme(x), ...offres.filter(o => o.langue).sort((a, b) => (confiance(a.av) === 3) - (confiance(b.av) === 3) || a.prix - b.prix).map(o => o.langue)].find(c => offres.some(o => o.langue === c));
   // Dans la boutique : une ligne par langue, puis Cardmarket, qui a un seul prix pour toutes. Aucune annonce sûre : la recherche eBay, sans prix
@@ -698,13 +710,13 @@
   // La moins chère dans ma langue, sinon dans celle qu'on trouve. Un vendeur presque sans avis n'est jamais mis en avant ici
   function meilleure(x, lu) {
     const l = lu.offres.filter(o => confiance(o.av) < 3), c = langueTrouvee(x, l, codeDe(S.nameLang));
-    return (c ? enLangueDe(l, c) : choisir(l, 3).map(chezEbay).sort(parPrix))[0];
+    const o = choisir(c ? l.filter(y => y.langue === c) : l, 1, c)[0]; return o && chezEbay(o); // port et douane compris
   }
   function vignette(x, lu) {
     const o = lu && meilleure(x, lu), pic = `<span class="thumb seal">${o && o.im ? `<img class="seal-photo" src="${esc(o.im)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : sealPic(x, 26)}</span><span class="oa-vn">${esc(nom(x))}</span>`;
-    if (!lu) return `<a class="oa-v" href="#/scelle/${x.id}" data-pid="${x.id}" aria-busy="true">${pic}<b></b><span></span></a>`;
-    if (!o) return `<a class="oa-v" href="#/scelle/${x.id}">${pic}<b class="oa-voir">${esc(tr('Voir les prix'))}</b><span>${esc(tr(lu.muet ? 'eBay ne répond pas' : 'pas d’annonce sûre'))}</span></a>`;
-    return `<a class="oa-v" href="${esc(o.lien.url)}" target="_blank" rel="noopener${o.lien.partner ? ' sponsored' : ''}">${pic}<b><span class="num">${eur(o.prix)}</span> <small>${esc(port(o))}</small></b><span>${esc(maj([o.sous[0], o.note].filter(Boolean).join(' · ')))}</span></a>`;
+    if (!lu) return `<a class="oa-v" href="#/scelle/${x.id}" data-pid="${x.id}" aria-busy="true">${pic}<b></b><span></span><span></span></a>`;
+    if (!o) return `<a class="oa-v" href="#/scelle/${x.id}">${pic}<b class="oa-voir">${esc(tr('Voir les prix'))}</b><span>${esc(tr(lu.muet ? 'eBay ne répond pas' : 'pas d’annonce sûre'))}</span><span></span></a>`;
+    return `<a class="oa-v" href="${esc(o.lien.url)}" target="_blank" rel="noopener${o.lien.partner ? ' sponsored' : ''}">${pic}<b><span class="num">${eur(o.prix)}</span> <small>${esc(port(o))}</small></b><span>${esc(maj([o.sous[0], o.note].filter(Boolean).join(' · ')))}</span><span>${esc(origine(o))}</span></a>`;
   }
   let attente = 0;
 

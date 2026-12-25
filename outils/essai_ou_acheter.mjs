@@ -194,6 +194,9 @@ egal('enchères : la recherche', [aux[0].h['X-EBAY-C-MARKETPLACE-ID'], aux[0].u.
 egal('enchères : celles qui sont ouvertes', d.encheres.map(({ fin, vendeur, ...e }) => ({ ...e, avis: vendeur && [vendeur.pc, vendeur.n] })), [{ titre: 'ETB C', prix: 31.5, devise: 'EUR', encheres: 4, direct: 90, url: 'https://www.ebay.fr/itm/12', image: 'https://i.ebayimg.com/c.jpg', pays: 'BE', avis: [100, 60] },
   { titre: 'ETB D', prix: 5, devise: 'EUR', encheres: 0, direct: null, url: 'https://www.ebay.fr/itm/13', image: null, pays: null, avis: null }]);
 await Promise.all(attente); avant = appels.length; [st, d] = await demander('p=FR&m=fr&q=Karmesin&b=70-440&m=de&q=Karmesin&e=1'); egal('enchères : gardées comme le reste', [d.encheres.length, appels.length - avant], [2, 0]);
+await Promise.all(attente); avant = appels.length; [st, d] = await demander('p=FR&m=fr&q=GemPackChine&b=20-90&m=de&q=GemPackChine&b=20-90&de=CN');
+egal('vendeurs de Chine : à part, sur le premier eBay', [d.sites.map(s => s.site + (s.de || '')), appels.length - avant, appels.slice(avant).filter(a => a.u.searchParams.get('filter').includes('itemLocationCountry:CN')).length], [['fr', 'frCN', 'de'], 3, 1]);
+egal('un autre pays demandé : rien de plus', (await demander('p=FR&m=fr&q=GemPackChine&b=20-90&de=RU'))[1].sites.length, 1);
 egal('pays manquant', (await demander('m=fr&q=Prismatic'))[0], 400); egal('recherche manquante', (await demander('p=FR&m=fr&q='))[0], 400); egal('site inconnu', (await demander('p=FR&m=xx&q=Prismatic'))[0], 400);
 
 // 4) Ce qui est écrit : « à partir de » dans la langue de l'utilisateur, puis l'anglais (le japonais pour un produit asiatique), le même prix sous la photo,
@@ -203,7 +206,7 @@ const articles = SCELLES.items.map(([id, name, , added, low, trend, , , jp]) => 
 const EU = ['fr', 'en', 'it', 'es', 'de', 'pt'], bon = { pc: 100, n: 900 };
 let reponse = null, page = {}, chargee = false, lus = [];
 // Le serveur : les sites demandés, ou seulement le premier quand la journée est chargée
-const service = async u => { const m = new URL('https://x' + u).searchParams.getAll('m').slice(0, chargee ? 1 : 9); lus.push(m.join('+')); return { ok: !!reponse, json: async () => ({ sites: m.map(site => (reponse.sites || []).find(s => s.site === site) || { site, annonces: [] }) }) }; };
+const service = async u => { const m = new URL('https://x' + u).searchParams.getAll('m').slice(0, chargee ? 1 : 9); lus.push(m.join('+')); return { ok: !!reponse, json: async () => ({ sites: m.map(site => (reponse.sites || []).find(s => s.site === site) || { site, annonces: [] }).concat(new URL('https://x' + u).searchParams.get('de') ? (reponse.sites || []).filter(s => s.de).map(s => ({ ...s, site: m[0] })) : []) }) }; };
 const appli = vm.createContext({
   console, URLSearchParams, setTimeout, performance, innerHeight: 844, DB, CARDS: DB.cards, SEALED: { items: articles, byId: parId }, S: {}, UI: 'fr', LOCALE: 'fr-FR', SHARE_API: '', LANG: Object.fromEntries(Object.entries(NOMS).map(([l, name]) => [l, { name }])),
   COUNTRY: { FR: { ebay: 'fr' }, IT: { ebay: 'it' }, DE: { ebay: 'de' } }, CM_LANG: {}, EBAY_WORD: {}, rate: () => 1, userCur: () => 'EUR', money: v => v + ' €', eur: v => (v == null ? '—' : Math.ceil(v) + ' €'), prixAff: v => Math.ceil(v), toUser: v => v, enEur: v => v,
@@ -263,10 +266,20 @@ async function recherche(l, sites) {
 }
 const GEMS = rang(['CBB4C: Gem Pack Vol. 4 Booster', 'CBB4C: Gem Pack Vol. 4 Booster Box']);
 let rq = await recherche(GEMS, [{ site: 'fr', annonces: [ann('Pokemon Gem Pack Vol. 4 Booster Box Simplified Chinese', g(.8), { av: { pc: 100, n: 3 } }), ann('Pokemon Gem Pack Vol 4 CBB4C Booster Box chinois', g(1), { pays: 'DE', l: 5, im: 'https://i.ebayimg.com/a.jpg' })] }]);
-egal('recherche : la boîte d’abord, le vendeur bien noté', [rq.attendues, rq.vues[0]], [2, `CBB4C\u00a0: Gem Pack Vol. 4 Booster Box ${g(1)} € + 5 € de port Chinois · ★ 100 %`]);
+egal('recherche : la boîte d’abord, le vendeur bien noté', [rq.attendues, rq.vues[0]], [2, `CBB4C\u00a0: Gem Pack Vol. 4 Booster Box ${g(1)} € + 5 € de port Chinois · ★ 100 % Allemagne`]);
 egal('recherche : l’annonce et sa photo', [/href="https:\/\/www\.ebay\.fr\/itm\/\d+" target="_blank" rel="noopener sponsored"/.test(rq.html[0]), rq.html[0].includes('src="https://i.ebayimg.com/a.jpg"')], [true, true]);
 egal('recherche : rien de sûr, la fiche', [rq.vues[1], rq.html[1].includes('href="#/scelle/')], ['CBB4C\u00a0: Gem Pack Vol. 4 Booster Voir les prix pas d’annonce sûre', true]);
 egal('recherche : un seul eBay par produit, gardé ensuite', [rq.lus, rq.apres.includes('aria-busy')], [['fr', 'fr'], false]);
+// Depuis la Chine : seulement si c'est moins cher avec le port et la douane, jamais au-dessus de 150 €, ni une précommande
+const boite = 'Pokemon Gem Pack Vol 4 CBB4C Booster Box Simplified Chinese Sealed', deChine = async (prixChine, plus = {}, de = 'CN') => (await recherche(rang(['CBB4C: Gem Pack Vol. 4 Booster Box']), [{ site: 'fr', annonces: [ann(boite, g(1.2), { pays: 'DE', l: 5 })] }, { site: 'chine', de, annonces: [ann(boite, prixChine, { pays: 'CN', l: 3, ...plus })] }])).vues[0].replace('CBB4C\u00a0: Gem Pack Vol. 4 Booster Box ', '');
+const enEurope = `${g(1.2)} € + 5 € de port Chinois · ★ 100 % Allemagne`;
+egal('de Chine : moins cher tout compris', await deChine(g(1.2) - 6), `${g(1.2) - 6} € + 3 € de port Chinois · ★ 100 % Chine, douane ≈ 5 €`);
+egal('de Chine : moins cher, mais pas avec la douane', await deChine(g(1.2) - 2), enEurope);
+egal('de Chine : une précommande', await deChine(g(1), { t: 'Pre-order ' + boite }), enEurope);
+egal('de Chine : un vendeur presque sans avis', await deChine(g(1), { av: { pc: 100, n: 5 } }), enEurope);
+egal('de Chine : au-dessus de 150 €, rien', (await recherche(rang(['151C: Collect 151 Surprises Jumbo Booster Box']), [{ site: 'fr', annonces: [] }, { site: 'chine', de: 'CN', annonces: [ann('Pokemon 151C Surprise Jumbo Booster Box Simplified Chinese Sealed', 155, { pays: 'CN' })] }])).vues[0].includes('pas d’annonce sûre'), true);
+e = await ecrans(GEM, 'fr', [{ site: 'fr', annonces: [ann(boite, g(1.8), { pays: 'DE' })] }, { site: 'chine', de: 'CN', annonces: [1, 1.05, 1.1].map(k => ann(boite, g(k), { pays: 'CN' })) }], ['zh-cn']);
+egal('fiche : deux vendeurs de Chine et un d’Europe', e.lignes.slice(0, 3).map(l => /Chine, douane ≈ 5 €/.test(l)), [true, true, false]);
 rq = await recherche(rang(['CBB4C: Gem Pack Vol. 4 Booster Box']), null); egal('recherche : eBay ne répond pas', rq.vues, ['CBB4C\u00a0: Gem Pack Vol. 4 Booster Box Voir les prix eBay ne répond pas']);
 
 // Rangés au bon endroit (outils/scelles_asie.py) : des langues proposées et des recherches en dépendent
