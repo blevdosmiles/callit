@@ -139,6 +139,37 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     <div class="hrow st-bande">${l.slice(0, 12).map(c => tile(c, { meta: sous(c), cote: `<b>${eur(price(c))}</b>` })).join('')}</div>`;
   }
 
+  /* Chercher un scellé dans les cartes, ou une carte dans les scellés (Jérémie, 25/12/2026) : un lien vers l'autre liste, avec le même texte */
+  const TYPES = /^(etbs?|displays?|boosters?|coffrets?|box(?:es)?|tins?|bundles?|blisters?|decks?|elite|trainer|scelles?)$/;
+  const mines = q => mots(norm((q || '').trim()).split(/\s+/).filter(Boolean)).l;
+  const versAutre = (q, t, n) => {
+    const p = new URLSearchParams(t ? { t, q } : { q }), un = t ? 'Voir le produit scellé' : 'Voir la carte trouvée', des = t ? 'Voir les {0} produits scellés' : 'Voir les {0} cartes trouvées';
+    return `<a class="st-lien" href="#/recherche?${p}">${icon('search', 16)}<span>${esc(n > 1 ? F(des, n.toLocaleString(LOCALE)) : tr(un))}</span>${chev}</a>`;
+  };
+  // Autant de produits que la liste des Scellés en montrera : ceux d'Europe, sinon ceux d'Asie, sans les langues exclues
+  function nbScelles(q) {
+    const l = mines(q), ex = excluded(), t = SEALED.items.filter(x => l.every(m => sealTokOk(x, m))), eu = t.filter(x => !x.asia);
+    const vus = eu.length ? eu : t, langs = LANGS.map(x => x[0]).filter(c => ASIA.has(c) === !eu.length);
+    return langs.every(c => ex.has(c)) ? 0 : vus.length;
+  }
+  const assez = q => (q || '').trim().length >= 3 && !/^\d+$/.test(q.trim());
+  function versScelles(q) {
+    if (!assez(q)) return '';
+    if (!SEALED) return `<div class="pad st-autre" data-st-q="${esc(q.trim())}"></div>`; // pas encore chargés : la place est gardée, rien ne descend ensuite
+    const n = nbScelles(q); return n ? `<div class="pad st-autre">${versAutre(q.trim(), 'scelles', n)}</div>` : '';
+  }
+  function attendus() {
+    if (!document.querySelector('[data-st-q]')) return;
+    Promise.resolve(loadSealed()).then(() => { const el = document.querySelector('[data-st-q]'); if (!el || !SEALED) return; const q = el.dataset.stQ, n = nbScelles(q); el.removeAttribute('data-st-q'); if (n) el.innerHTML = versAutre(q, 'scelles', n); });
+  }
+  // Les cartes qui ont tous ces mots. « etb », « display 151 » : on veut une boîte, pas une carte
+  let vuesQ = '', vuesN = 0;
+  function versCartes(q) {
+    if (!assez(q) || mines(q).some(m => TYPES.test(m))) return '';
+    const k = q.trim() + '|' + S.excluded.join(); if (k !== vuesQ) { vuesQ = k; vuesN = (searchCards(new URLSearchParams({ q: q.trim() })) || []).filter(c => !isHidden(c)).length; }
+    return vuesN ? `<div class="pad st-autre">${versAutre(q.trim(), '', vuesN)}</div>` : '';
+  }
+
   // Même écran redessiné : la rangée des raretés reste là où le doigt l'a laissée
   const refaire = q => {
     const place = () => document.querySelector('.st-rar'), x = (place() || {}).scrollLeft || 0;
@@ -155,7 +186,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     tri = e.target.value; save('setTri', tri); refaire(parseHash().q);
   });
 
-  window.CallItSet = { enSet, ranger, haut, choix, sous, prix, trouves, lien, bande, rang, asie, setAsie, nom, mots, parPrix, ANGLAIS };
+  window.CallItSet = { enSet, ranger, haut, choix, sous, prix, trouves, lien, bande, versScelles, versCartes, attendus, rang, asie, setAsie, nom, mots, parPrix, ANGLAIS };
   // Page déjà affichée quand ce fichier arrive (connexion lente, applis) : sans cela, pas de cartes du set avant la page suivante
   if (DB && S.face && /^#\/(recherche|scelle)\b/.test(location.hash)) render(true);
 })();

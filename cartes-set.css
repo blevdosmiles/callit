@@ -11,6 +11,9 @@
 .st-lien .st-chev { margin-left: 0; }
 .st-bande .tile .mt > span + span { min-height: 1.3em; }
 @media (min-width: 700px) { .st-rar { flex-wrap: wrap; } }
+/* Vers l'autre liste (cartes ou scellés) : même hauteur vide, le temps de charger */
+.st-autre { min-height: 50px; padding-top: 6px; box-sizing: border-box; }
+.st-autre .st-lien { margin-top: 0; }
 /* Plusieurs sets trouvés (« gem pack ») : côte à côte */
 .st-rangee { padding-top: 12px; gap: 12px; }
 .st-vig { flex: none; width: 104px; color: var(--ink); text-decoration: none; font-size: var(--t-s); }
