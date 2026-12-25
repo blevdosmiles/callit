@@ -1017,6 +1017,25 @@ function nlJaponais(dex) {
   }
   return NLJ.m.get(dex) || '';
 }
+/* Un nom tapé en japonais, chinois, coréen ou thaï (« サワムラー », « 皮卡丘V ») : le même nom dans ta langue, pour trouver aussi les cartes
+   qui ne le portent pas dans la base (Kicklee : 3 cartes au lieu de 43, 25/12/2026). mot : déjà passé par norm(). Rend ce nom comme il est
+   écrit dans le texte de recherche (sans espaces, tel quel, et l'espèce en français, écrite sur chaque carte) ; null si on ne le connaît pas. */
+function nlTape(mot) {
+  const T = nlTable(NL_LANGS.has(S.nameLang) ? S.nameLang : 'en'), A = nlAsie(T), cle = s => nameTight(norm(s));
+  if (!A.tape) {
+    const m = A.tape = new Map(), noms = new Map(), regional = t => NL_REGIONS.some(x => x[0].test(t));
+    const note = (t, v, d) => { if (v && !m.has(cle(t))) m.set(cle(t), [...new Set([cle(v), norm(v), ...(d ? [norm(DB.species[d])] : [])])].filter(Boolean)); };
+    for (const c of DB.cards) if (c.dex) for (const l of NL_ASIE) { const t = c.n[l]; if (t && !latin(t) && !regional(t)) nlPlus(noms, l + ':' + c.dex, ebSuffixe(t)); }
+    const espece = nlMeilleurs(noms); // le nom courant du Pokémon dans chaque langue : « わるいリザードン » (Dracaufeu obscur) n'est pas « Dracaufeu »
+    for (const [k, d] of A.dex) {
+      const i = k.indexOf(':'), t = k.slice(i + 1);
+      if (regional(t)) note(t, nlRegional(d, t, '', T.l)); else if (espece.get(k.slice(0, i) + ':' + d) === t) note(t, speciesName(d, T.l), d);
+    }
+    for (const [k, v] of A.noms) note(k.slice(k.indexOf(':') + 1), v); // Dresseurs, objets et noms complets (« ハイパーボール »)
+  }
+  const t = nameTight(mot), f = /^(.+?)(ex|gx|v|vmax|vstar)$/.exec(t), b = f && A.tape.get(f[1]); // forme jamais sortie sous ce nom : le Pokémon, puis son suffixe
+  return A.tape.get(t) || (b ? [b[0] + f[2], b[0] + ' ' + f[2]] : null);
+}
 // Pour chercher la carte chez les vendeurs : son nom imprimé (« Dragonite 018/T »), jamais le nom repris d'une autre carte
 const nomVente = (c, l) => cardName(c, l || (nomLocal(c) ? S.nameLang : undefined));
 const latin = t => t && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0e00-\u0e7f]/.test(t);
@@ -1312,8 +1331,13 @@ const RGB_MOTS = new Map([['rgb rvb r/g/b', 'rgb'], ['rouge red rot rojo rosso r
   .flatMap(([mots, v]) => mots.split(' ').map(m => [m, v])));
 const estRGB = c => rar(c) === 'RGB Rare';
 function searchCards(params) {
-  const raw = (params.get('q') || '').trim();
-  const tokens = norm(raw).split(/\s+/).filter(Boolean);
+  const raw = (params.get('q') || '').trim().replace(/[\uff01-\uff9f]+/g, s => s.normalize('NFKC')); // « ４/１０２ », « ﾋﾟｶﾁｭｳ » : lettres et chiffres d'un clavier japonais
+  const tokens = norm(raw).split(/\s+/).filter(Boolean), asie = new Map(); // asie : mot tapé en japonais, chinois… → le même nom dans ta langue
+  if (PKM && !latin(raw)) {
+    const mots = tokens.filter(t => !latin(t)), tout = mots.join('');
+    if (mots.length > 1 && nlTape(tout)) tokens.splice(0, tokens.length, tout, ...tokens.filter(latin)); // « ガラル ジグザグマ » : un seul nom
+    for (const t of tokens) { const v = latin(t) ? null : nlTape(t); if (v) asie.set(t, v); }
+  }
   if (tokens.some(t => RGB_MOTS.get(t) === 'rgb')) { const i = tokens.indexOf('rare'); if (i >= 0) tokens.splice(i, 1); } // « RGB Rare », le nom de la rareté
   const rgb = tokens.map(t => { const v = PKM && RGB_MOTS.get(t); return v && (v === 'rgb' || tokens.length > 1) ? v : ''; });
   const ill = params.get('ill'), dex = params.get('dex'), set = params.get('set'), preset = PRESETS[params.get('preset')];
@@ -1323,6 +1347,7 @@ function searchCards(params) {
   if (camSet) tokens.length = 0;
   if (!tokens.length && illSet == null && !dex && set == null && !preset && !camSet) return null;
   ensureHay(); // après : la Recherche vide n'a pas besoin du texte des cartes
+  const colle = tokens.join(''), colleL = tokens.map(t => (asie.has(t) ? asie.get(t)[0] : t)).join('');
   // Un mot qui n'existe dans aucun nom, set ou illustrateur (faute de frappe) : inutile de parcourir les cartes
   if (FZ && FZ.n === CARDS.length && FZ.db === DB && tokens.some((t, i) => !rgb[i] && /^[a-z0-9'.]+$/.test(t) && !/^0*\d+[a-z]?(\/\d+)?$/.test(t) && !FZ.blob.includes(t))) return [];
   const out = [];
@@ -1340,12 +1365,13 @@ function searchCards(params) {
       const m = /^0*(\d+[a-z]?)\/(\d+)$/.exec(t);
       if (m) { if (c.numN === m[1] && (!totN(c) || totN(c) === m[2])) { score += 3; continue; } ok = false; break; }
       if (/^\d+[a-z]?$/.test(t) && c.numN === t.replace(/^0+(?=\d)/, '')) { score += 2; continue; }
-      const at = c.hay.indexOf(t);
+      let at = c.hay.indexOf(t);
+      if (at < 0 && asie.has(t)) for (const v of asie.get(t)) { at = c.hay.indexOf(v); if (at >= 0) break; }
       if (at < 0) { ok = false; break; }
       if (at === 0 || c.hay[at - 1] === ' ' || c.hay[at - 1] === '|') score += 1;
     }
     if (!ok) continue;
-    if (tokens.length && Object.values(c.n || {}).concat(cardName(c)).some(n => nameTight(norm(n)) === tokens.join(''))) score += 5;
+    if (tokens.length && Object.values(c.n || {}).concat(cardName(c)).some(n => { const v = nameTight(norm(n)); return v === colle || v === colleL; })) score += 5;
     if (c.x) score -= 1; // fiche Cardmarket seule (sans image) : après la carte de la base
     out.push([c, score]);
   }
