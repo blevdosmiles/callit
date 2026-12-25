@@ -1,0 +1,107 @@
+/* CallIt! · « Boutique 3D » (boutique-3d.js) : la pièce occupe tout l'écran, l'en-tête est posé dessus ; la fiche du produit pris
+   en main monte du bas (téléphone) ou se pose à droite (ordinateur) */
+body.b3-on { overflow: hidden; }
+body.b3-on .fb-fab { display: none; }
+.b3 { position: fixed; inset: 0; z-index: 5; background: #0b0d0c; color: #f3f1ea; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+body:has(.b3)::before, body:has(.b3)::after { background: none; } /* appli téléphone : la pièce passe sous les barres du téléphone */
+.b3-scene, .b3-scene iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+.b3 > .top { position: absolute; left: 0; right: 0; top: 0; z-index: 1; pointer-events: none; padding-bottom: 30px; background: linear-gradient(rgba(8, 11, 10, .9), rgba(8, 11, 10, .74) 52%, transparent); }
+.b3 > .top > * { pointer-events: auto; }
+.b3 > .top .iconbtn { background: rgba(13, 17, 15, .82); color: #f3f1ea; }
+.b3 > .top .title, .b3 > .top .call { color: #f3f1ea; }
+.b3 > .top .title { flex: 0 1 auto; white-space: nowrap; }
+.b3 > .top .it { color: #4cc98a; }
+.b3-attente { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.b3-attente .cl-mix { color: #f3f1ea; opacity: 0; animation: b3-attente .3s .6s forwards; }
+.b3-attente .cl-mix .vert { color: #4cc98a; }
+.b3-attente .cl-mix .av { color: #f3f1ea; }
+@keyframes b3-attente { to { opacity: 1; } }
+.b3-msg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
+.b3-msg p { margin: 0; max-width: 34ch; font-size: var(--t-m); line-height: 1.45; }
+.b3-msg .btn { border-color: #f3f1ea; }
+
+/* la fiche */
+.b3-fiche { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 14px; padding: 16px 16px max(16px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); border-radius: 20px 20px 0 0; background: var(--surface); color: var(--ink); will-change: transform; }
+.b3-fiche::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 320px; background: inherit; } /* sous la fiche, quand elle glisse */
+.b3-tete { display: flex; align-items: flex-start; gap: 12px; touch-action: none; }
+.b3-nom { flex: 1; min-width: 0; padding-top: 2px; }
+.b3-nom h2 { margin: 0; font-family: var(--serif); font-weight: 700; font-size: var(--t-l); line-height: 1.18; text-wrap: balance; }
+.b3-nom p { margin: 5px 0 0; color: var(--muted); font-size: var(--t-m); }
+.b3-nom p b { color: var(--ink); font-weight: 650; }
+.b3-tete .iconbtn { margin: -4px -4px 0 0; }
+.b3-actes { display: flex; gap: 10px; }
+.b3-actes .btn { flex: 1 1 0; padding: 0 10px; white-space: nowrap; border-color: transparent; background: var(--chip); }
+.b3-actes .wishbtn svg { flex: none; }
+@media (min-width: 760px) {
+  .b3-fiche { left: auto; right: 20px; bottom: auto; top: 76px; width: 392px; max-height: calc(100% - 96px); padding: 20px; border-radius: var(--r-m); overflow-y: auto; box-shadow: 0 24px 60px -16px rgba(0, 0, 0, .6); }
+  .b3-fiche::after { display: none; }
+  .b3-tete { touch-action: auto; }
+}
+
+/* Où l'acheter (ou-acheter.js) */
+.oa h3 { margin: 0 0 8px; font-family: var(--serif); font-weight: 700; font-size: 17px; }
+.oa-ls { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.oa-l { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 54px; padding: 7px 14px; text-decoration: none; color: var(--ink); }
+.oa-l + .oa-l { border-top: 1px solid var(--line); }
+.oa-l span { display: block; }
+.oa-q, .oa-p { min-width: 0; line-height: 1.3; }
+.oa-p { flex: none; text-align: right; }
+.oa-l b { font-weight: 650; font-size: 16px; line-height: 21px; }
+.oa-p small { font-size: var(--t-s); color: var(--muted); }
+.oa-l b.oa-voir { font-weight: 500; font-size: var(--t-m); }
+.oa-q > span, .oa-p > span:last-child { font-size: var(--t-s); color: var(--muted); }
+.oa-q > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oa-q > span:empty { display: none; }
+@media (max-height: 719px) { .oa-l { min-height: 50px; padding-block: 5px; } .b3-fiche { gap: 12px; } .oa h3 { margin-bottom: 6px; } }
+@media (hover: hover) { a.oa-l:hover, .oa-depart:hover { background: var(--soft); } }
+a.oa-l:active { background: var(--soft); }
+a.oa-l:focus-visible { outline: 2px solid var(--gain); outline-offset: -3px; }
+/* chercher ailleurs : une ligne discrète, des liens assez hauts pour le doigt */
+.oa-plus { margin: 0 0 -10px; font-size: var(--t-s); line-height: 1.4; color: var(--muted); text-wrap: balance; } /* jamais un mot seul sur la 2e ligne */
+.oa-plus a { display: inline-block; padding: 11px 4px; margin: 0 -4px; color: var(--ink); text-decoration-color: var(--muted); text-underline-offset: 3px; }
+/* Sur la fiche d'un scellé, sous la photo : la moins chère dans ma langue à côté de la cote toutes langues (app.js, viewSealed) */
+.prices.seal-prix { grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; margin-top: 12px; }
+@supports (grid-template-rows: subgrid) { .prices.seal-prix { grid-template-rows: auto auto 1fr; } .prices.seal-prix > * { display: grid; grid-row: span 3; grid-template-rows: subgrid; } } /* les deux prix à la même hauteur, même si un libellé passe à la ligne */
+.oa-depart { display: flex; flex-direction: column; justify-content: flex-start; min-width: 0; padding: 12px; border: 0; border-right: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.oa-depart:active { background: var(--soft); }
+.oa-depart:focus-visible { outline: 2px solid var(--gain); outline-offset: -3px; border-radius: var(--radius); }
+.oa-depart[aria-busy] .num, .oa-depart[aria-busy] .lab:last-child { height: 14px; margin: 6px 0 7px; border-radius: 6px; background: var(--chip); }
+.oa-depart[aria-busy] .num { width: 56px; }
+.oa-depart[aria-busy] .lab:last-child { width: 112px; height: 11px; margin: 4px 0 2px; }
+.oa-titre { scroll-margin-top: 84px; }
+/* Les langues, chacune avec son prix de départ : celle qu'on touche donne les annonces du dessous */
+.oa-lgs { display: flex; gap: 8px; margin: 0 -16px 12px; padding: 0 16px 2px; overflow-x: auto; scrollbar-width: none; }
+.oa-lgs::-webkit-scrollbar { display: none; }
+.oa-lg { flex: none; min-width: 88px; padding: 7px 14px 8px; border: 0; border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.oa-lg span, .oa-lg b { display: block; white-space: nowrap; }
+.oa-lg span { font-size: var(--t-s); line-height: 17px; color: var(--muted); }
+.oa-lg b { font-size: var(--t-m); line-height: 20px; font-weight: 650; }
+.oa-lg.on { background: var(--chip-on); color: var(--on-ink); }
+.oa-lg.on span { color: inherit; opacity: .82; }
+.oa-lg:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
+.oa-lg b:empty { display: none; }
+.oa-lgs[aria-busy] .oa-lg b:empty { display: block; width: 52px; height: 12px; margin: 4px 0; border-radius: 6px; background: currentColor; opacity: .14; }
+/* Sur la fiche d'un scellé : le même cadre que ses autres blocs */
+.oa-fiche .oa-ls, .oa-fiche .fc-ench { border: 0; border-radius: var(--radius); background: var(--surface); box-shadow: none; }
+.oa-fiche .fc-ench { margin-top: 12px; padding: 12px 14px 4px; }
+.oa-fiche .oa-plus { margin: 12px 0 0; padding-right: 44px; line-height: 1.6; } /* le bouton « Signaler un problème » flotte à droite, en bas de la page */
+.oa-fiche .oa-plus a { display: inline; }
+.oa-rien { margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: var(--t-s); color: var(--muted); }
+@media (min-width: 760px) { /* une annonce par ligne, en colonnes */
+  .oa-fiche .oa-l { justify-content: flex-start; min-height: 48px; }
+  .oa-fiche .oa-q, .oa-fiche .oa-p { display: flex; align-items: baseline; gap: 8px; }
+  .oa-fiche .oa-q { flex: 0 0 372px; }
+  .oa-fiche .oa-q > b { flex: 0 0 132px; margin: 0; }
+  .oa-fiche .oa-p { flex: 1; }
+  .oa-fiche .oa-p > b { margin: 0; }
+  .oa-fiche .oa-p > span:last-child { margin-left: auto; }
+}
+/* en attendant eBay : la place des lignes */
+.oa-vide b, .oa-vide .oa-q > span, .oa-vide .oa-p > span { display: block; height: 11px; border-radius: 6px; background: var(--chip); }
+.oa-vide b { width: 64px; height: 14px; margin-bottom: 7px; }
+.oa-vide .oa-q > span { display: block; width: 124px; }
+.oa-vide .oa-p b { width: 42px; margin-left: auto; }
+.oa-vide .oa-p > span { width: 86px; }
+.oa-ls[aria-busy] .oa-vide > span { animation: oa-vide 1.1s ease-in-out infinite alternate; }
+@keyframes oa-vide { to { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .oa-ls[aria-busy] .oa-vide > span { animation: none; } }

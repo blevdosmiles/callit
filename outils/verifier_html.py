@@ -30,7 +30,7 @@ FERMETURE_FACULTATIVE = {"p", "li", "dt", "dd", "tr", "td", "th", "thead", "tbod
                          "html", "head", "body"}
 IGNORES = {".git", "node_modules", "vendor", "mobile", "supabase", "cloudflare", "__pycache__"}
 # Pages qui ne sont pas des pages du site (mails, aperçus) : pas de contrôle SEO.
-SANS_SEO = ("emails/", "salle3d/", "vitrine/", "modele-defauts/")
+SANS_SEO = ("emails/", "salle3d/", "boutique3d/", "vitrine/", "modele-defauts/")
 # Morceaux de page (textes des guides, modèles de mails) : seulement les balises et les liens.
 MORCEAUX = ("guides/", "emails/")
 
