@@ -10,17 +10,19 @@ Marquer un fichier déjà fait : python3 outils/scelles_asie.py data/sealed.json
 import collections, json, re, sys
 
 MOT = re.compile(r'\b(japanese|jp|chinese|korean|thai|indonesian|simplified|traditional|taiwan|id/th|s-ch|t-ch)\b|^(?:cs|cbb|cm|151)[a-z\d.]*c\b', re.I)
-# Produits que The Pokémon Company ne fait qu'en Asie : decks et coffrets japonais, coffrets cadeaux chinois
+# Produits que The Pokémon Company ne fait qu'en Asie : decks et coffrets japonais, coffrets cadeaux chinois. Liste relue le 25/12/2026 avec le
+# catalogue anglais de TCGplayer : Tempest, Thunderstorm et Starter Gift Box, Trainer's Legendary Box, EX Battle Stadium et EX Master Trainer Deck n'en sont pas
 FAMILLE = re.compile(r'''
-\bGift[ ](?:Box|Set)\b | \bSpecial[ ]Box\b | \bPromo[ ](?:Card[ ]|Booster[ ])?Pack\b | \bPremium[ ]Trainer[ ]Box\b | \bStarter[ ](?:Decks?|Pack)\b | \bStart[ ]Decks?\b | \bSpecial[ ]Set\b(?!.*Horizons)
+(?<!^Starter[ ])(?<!Tempest[ ])(?<!Thunderstorm[ ])\bGift[ ](?:Box|Set)\b | \bSpecial[ ]Box\b | \bPromo[ ](?:Card[ ]|Booster[ ])?Pack\b | \bPremium[ ]Trainer[ ]Box\b | \bStarter[ ](?:Decks?|Pack)\b | \bStart[ ]Decks?\b | \bSpecial[ ]Set\b(?!.*Horizons)
 | (?<!2-Player[ ])(?<!CD-ROM[ ])(?<!Kalos[ ])\bStarter[ ]Set\b | \bSpecial[ ](?:Jumbo[ ])?(?:Card|Deck|Battle)[ ](?:Set|Pack)\b | \bSpecial[ ]Case\b(?![ ]File) | \bDeck[ ]Build | \bHigh[- ]Class[ ]Deck\b
-| \bDeck[ ]Kit\b | \b(?:Expert|Combo|Half|Blind|Perfect[ ]Battle|Full[ ]Power|Metal[ ]Chain|Gym[ ]Trainer[ ]Battle|Master[ ]Trainer|Battle[ ]Master)[ ]Deck\b | ^M[A-Z][a-z]+[ ]EX[ ]Mega[ ]Battle[ ]Deck
+| \bDeck[ ]Kit\b | \b(?:Expert|Combo|Half|Blind|Perfect[ ]Battle|Full[ ]Power|Metal[ ]Chain|Gym[ ]Trainer[ ]Battle|Battle[ ]Master|Constructed[ ]Standard)[ ]Deck\b | ^Battle[ ]Theme[ ]Deck\b | ^Arceus[ ]LV\.X[ ]Deck\b | ^M[A-Z][a-z]+[ ]EX[ ]Mega[ ]Battle[ ]Deck
 | \bBattle[ ]Strength[ ](?:Set|Deck)\b | \bQuick[ ]Construction[ ]Pack\b | [ ]Evolution[ ]Pack$ | ^(?:Entry|Intro)[ ]Pack\b | \bLV\.X[ ]Collection[ ]Pack\b | \bBeginning[ ]Set\b | \b(?:Collection|Expansion)[ ]Sheet\b
 | ^(?:Grass|Fire|Water|Lightning|Psychic|Fighting|Darkness|Metal|Fairy)[ ]\w+[ ]GX[ ]Deck$ | \b(?:City|Town)[ ]Gym\b | ^Gym[ ]Promo | ^(?:Tropical|Rainbow)[ ]Island | ^Neo[ ]Premium[ ]File | \bTrainer[ ]Card[ ]Collection$
-| ^(?:Master[ ]Kit|EX[ ]Battle[ ]Stadium|Extra[ ]Regulation[ ]Box|Everyone's[ ]Exciting|Super[ ]Legend[ ]Set|Limited[ ]Collection[ ]Master|25th[ ]Anniversary[ ]Golden[ ]Box|Zacian[ ]\+[ ]Zamazenta|Rampardos[ ]the|Bastiodon[ ]the|PikaPika)
-| \b(?:Japan|Tokyo|Family[ ]?Mart|Pikachu[ ]World[ ]Collection|10th[ ]Movie|Pokémon[ ]Movie|Movie[ ]Koko)\b | \bNagaba\b | \bNAKANO\b | \bGET!?[ ]Campaign | \bExtra[ ]Battle[ ]Day\b | \bMinimum[ ]Pack\b | \bPokémon[ ]Card[ ]Game\b
+| ^(?:Master[ ]Kit|Extra[ ]Regulation[ ]Box|Everyone's[ ]Exciting|Super[ ]Legend[ ]Set|Limited[ ]Collection[ ]Master|25th[ ]Anniversary[ ]Golden[ ]Box|Zacian[ ]\+[ ]Zamazenta|Rampardos[ ]the|Bastiodon[ ]the|PikaPika)
+| \b(?:Japan|Tokyo|Family[ ]?Mart|Pikachu[ ]World[ ]Collection|10th[ ]Movie|Pokémon[ ]Movie|Movie[ ]Koko)\b | \bNagaba\b | \bNAKANO\b | \bGET!?[ ]Campaign | \bExtra[ ]Battle[ ]Day\b | \bMinimum[ ]Pack\b | \bPokémon[ ]Card[ ]Game\b | \bYokohama[ ]Deck\b | \bKanazawa\b | \bGet[ ]Challenge\b | \bPlaymat[ ]Set\b | \bCard[ ]File[ ]Set\b | \bAnytime,[ ]Anywhere\b
+| \bEnhanced[ ]Expansion[ ]Pack\b | ^20th[ ]Anniversary[ ]Special[ ]Pack | ^Random[ ]Basic[ ]Pack\b | ^(?:Art[ ]Illustration|Pikachu[ ]Legendary)[ ]Celebration\b | ^Meowth's[ ]Little[ ]Tricks\b | ^Illustration[ ]Rare[ ]Metal[ ]Deck[ ]Box
 | \b(?:Scorbunny[ ]&[ ]Sobble|Stamp|Frame[ ]Collection|Keychain|Treasure)[ ](?:Card[ ])?Box\b | \bReturn[ ]of[ ]the[ ]Dragon\b | \bPokémon[ ]Card[ ]Display[ ]Set\b | \bCollect[ ]151\b | \bDream[ ]Painting\b | \bGem[ ]Pack\b
-| \bMission[ ]Reward\b | \bLunar[ ]New[ ]Year\b | \bMagnetic[ ]Coin[ ]Set\b | \bTrainer's[ ]Legendary[ ]Box\b | \bPaldea[ ]Trainer[ ]\w+[ ]Box\b | \bBlade[ ]Awakening\b | ^(?:First[ ]Impact|Hidden[ ]Shadow|Sky[ ]Ruler|Tag[ ]Team[ ]Collection)[ ]Booster
+| \bMission[ ]Reward\b | \bLunar[ ]New[ ]Year\b | \bMagnetic[ ]Coin[ ]Set\b | \bPaldea[ ]Trainer[ ]\w+[ ]Box\b | \bBlade[ ]Awakening\b | ^(?:First[ ]Impact|Hidden[ ]Shadow|Sky[ ]Ruler|Tag[ ]Team[ ]Collection)[ ]Booster
 ''', re.X)
 LISTE = """
 Scarlet ex|Violet ex|Triplet Beat|Snow Hazard|Clay Burst|Pokémon Card 151|Ruler of the Black Flame|Raging Surf|Ancient Roar|Future Flash|Shiny Treasure ex|Wild Force|Cyber Judge
@@ -41,7 +43,7 @@ Bonds to the End of Time|Beat of the Frontier|Advent of Arceus|Movie Commemorati
 Cry from the Mysterious|Temple of Anger|Intense Fight in the Destroyed Sky|Expansion Pack|Pokémon Card VS|Mystery of the Fossils|Rocket Gang|Leaders' Stadium|Challenge from the Darkness
 Gold, Silver, to a New World...|Crossing the Ruins...|Awakening Legends|Darkness, and to Light...|Base Expansion Pack|The Town on No Map|Wind from the Sea|Split Earth|Mysterious Mountains
 ADV Expansion Pack|Miracle of the Desert|Rulers of the Heavens|Magma VS Aqua|Undone Seal|Flight of Legends|Clash of the Blue Sky|Golden Sky, Silvery Ocean|Mirage Forest|Holon Research Tower
-Holon Phantom|Miracle Crystal|Offense and Defense of the Furthest Ends|Pokémon Card Gym Promo
+Holon Phantom|Miracle Crystal|Shiny VMAX Collection|Offense and Defense of the Furthest Ends|Pokémon Card Gym Promo
 """.strip().replace('\n', '|').split('|')
 DEBUT = re.compile(r'^(?:\d+(?:st|nd|rd|th) )?(?:' + '|'.join(re.escape(n) for n in sorted(LISTE, key=len, reverse=True)) + r')(?![A-Za-z0-9])', re.I)
 

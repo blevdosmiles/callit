@@ -232,5 +232,10 @@ const HEROS = articles.find(x => x.name === 'Eevee Heroes Booster Box').id, h = 
 e = await ecrans(HEROS, 'fr', [{ site: 'fr', annonces: [ann('Pokemon Eevee Heroes Booster Box Korean sealed', h(.7)), ann('Display Pokémon Eevee Heroes s6a japonais scellé', h(1))] }], ['ja', 'ko', 'zh-tw', 'zh-cn']);
 egal('produit asiatique : le japonais', [e.photo, e.langues.slice(0, 2), e.boutique[0].replace(/ port.*/, '')], [`À partir de ${h(1)} € en japonais, sur eBay`, [`ja dès ${h(1)} €`, `ko dès ${h(.7)} €`], `Japonais eBay, ★ 100 % dès ${h(1)} €`]);
 
+// Rangés au bon endroit (outils/scelles_asie.py) : des langues proposées et des recherches en dépendent
+const mal = (noms, asia) => articles.filter(x => noms.includes(x.name) && !!x.asia !== asia).map(x => x.name);
+egal('en Asie', mal(['Radiant Energy Gift Box Water', 'VSTAR Universe Booster Box', 'Battle Theme Deck: Victini', 'Pokémon GO Enhanced Expansion Pack Booster Box', 'Quick Starter Gift Set', 'CBB4C: Gem Pack Vol. 4 Booster Box'], true), []);
+egal('en Europe', mal(['Tempest Gift Box', 'Thunderstorm Gift Box', 'Starter Gift Box', 'EX Battle Stadium', 'EX Master Trainer Deck: Blaziken', "Trainer's Legendary Box: Lugia", 'Prismatic Evolutions Elite Trainer Box'], false), []);
+
 console.log(ko ? `${ko} échec(s) sur ${n}` : `Où l'acheter : tout est bon (${n} vérifications)`);
 process.exit(ko ? 1 : 0);
