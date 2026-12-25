@@ -217,6 +217,7 @@ let colChoix = [];
 function colLigne(l, suite = '') {
   colChoix = colJeuxVus(l);
   const jeu = colChoix.length > 1 ? `<button type="button" class="btn small ce-menu" data-act="colgame" aria-haspopup="dialog"><span>${esc(GAMES[switching || GAME].name)}</span>${chevBas}</button>` : '';
+  if (window.CallItOnglets) CallItOnglets.ligne();
   return jeu || suite ? `<div class="pad ce-ligne">${jeu}${suite}</div>` : '';
 }
 // Feuille de choix, habillée comme les menus de l'appli (choix.js) : opts = [valeur, nom, nombre]
@@ -249,7 +250,8 @@ function jeuEnVue() {
 // Un jeu déjà ouvert pendant la visite revient immédiatement (ses cartes sont gardées en mémoire).
 const surRecherche = () => /^#\/recherche(?=$|\?)/.test(location.hash);
 let switching = '', jeuPrepare = ''; // jeuPrepare : jeu dont la Recherche se prépare ; l'ancienne reste affichée jusqu'au bout (render)
-const markGame = g => document.querySelectorAll('[data-act="gamechip"], [data-ce="game"]').forEach(b => { const on = b.dataset.v === g; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+const allumeJeu = g => document.querySelectorAll('[data-act="gamechip"], [data-ce="game"]').forEach(b => { const on = b.dataset.v === g; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+const markGame = g => { allumeJeu(g); if (window.CallItOnglets) CallItOnglets.nomme('#app [data-act="colgame"]', GAMES[g].name); };
 async function switchGame(g, page) { // page : celle où l'on reste (rangée des jeux de Ma collection et de Vendre)
   if (g === GAME && !switching && S.game !== g) { S.game = g; saveS(); emprunt = null; } // jeu ouvert par un lien, choisi maintenant pour de bon
   if (!GAMES[g] || (g === GAME && !switching) || g === switching) return;
@@ -280,7 +282,7 @@ async function switchGame(g, page) { // page : celle où l'on reste (rangée des
   const to = page || (r === '#/recherche' ? '#/recherche' + (q ? '?q=' + encodeURIComponent(q) : '') : r === '#/quiz' ? '#/quiz' : '#/');
   if (rech && r === '#/recherche' && location.hash !== to) history.replaceState(null, '', to); // des Scellés, ou d'un set, aux cartes du jeu touché : même écran
   if (location.hash === to || (to === '#/' && (r === '' || r === '#' || r === '#/'))) {
-    const puce = () => document.querySelector('#app :is([data-act="gamechip"], [data-ce="game"])[aria-pressed="true"]'), haut = puce() ? puce().getBoundingClientRect().top : -1, y0 = window.scrollY;
+    const puce = () => document.querySelector('#app :is([data-act="gamechip"], [data-ce="game"])[aria-pressed="true"], #app [data-act="colgame"]'), haut = puce() ? puce().getBoundingClientRect().top : -1, y0 = window.scrollY;
     render(); window.scrollTo(0, 0); if (O) { if (haut >= 0) O.tiens(puce(), haut, y0); O.reprise(); O.retourne(avant, true); } // le jeu touché est à l'écran : la page reste où elle est
   } else location.hash = to;
   prepareHay(); fzWarm(); chargerImages(b);
@@ -9446,7 +9448,7 @@ document.addEventListener('click', e => {
   else if (a === 'colgame') feuilleChoix(F('Jeu de cartes'), colChoix.map(([g, n]) => [g, GAMES[g].name, n]), GAME, g => switchGame(g, location.hash.split('?')[0]));
   else if (a === 'wfmenu') {
     const f = wish.folders.find(x => x.id === wishFolder && x.id !== 'f0');
-    feuilleChoix(F('Dossiers'), wishVus, wishVus.some(x => x[0] === wishFolder) ? wishFolder : '', v => { wishFolder = v; render(); },
+    feuilleChoix(F('Dossiers'), wishVus, wishVus.some(x => x[0] === wishFolder) ? wishFolder : '', v => { const f = () => { wishFolder = v; render(); }; window.CallItOnglets ? CallItOnglets.choix('#app .ce-ligne', f) : f(); },
       `<div class="ch-actes"><button type="button" class="btn small ch-pied-act" data-act="wfnew">+ ${esc(F('Nouveau dossier'))}</button>${f ? `<span><button type="button" class="ch-lien ch-pied-act" data-act="wfren" data-v="${f.id}">${esc(F('Renommer'))}</button><button type="button" class="ch-lien ch-pied-act" data-act="wfdel" data-v="${f.id}">${esc(F('Supprimer'))}</button></span>` : ''}</div>`);
   }
   else if (a === 'wfnew') { const n = prompt0('Nom du dossier', '', v => { const id = 'f' + Date.now().toString(36); wish.folders.push({ id, name: v }); wishFolder = id; saveWish(); render(); }); void n; }

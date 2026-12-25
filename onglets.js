@@ -368,7 +368,54 @@
     const r = retrouve(p.k)[0], v = r && items(r)[p.i];
     if (v && actif(v)) glisse(r, p.de, v, p.ancienL, p.i, p.k, p.a.currentTime);
   }
-  window.CallItOnglets = { photo, tourne, retourne, releve, reprise, apres, tiens };
+  /* La ligne sous les onglets de Ma collection : le jeu, le dossier, le total (25/12/2026). L'écran est redessiné à chaque choix ; ce qui n'a pas
+     changé ne bouge pas, un texte laisse la place au suivant dans son bouton, qui prend sa nouvelle largeur en poussant doucement son voisin. */
+  const LIGNE_MS = 280, clefLigne = el => el.dataset.act || 'total';
+  const lireLigne = () => new Map([...document.querySelectorAll('#app .ce-ligne > :not(.og-texte)')].map(el => { // sans les textes en train de partir
+    const c = el.cloneNode(true); c.querySelectorAll('.og-texte').forEach(x => x.remove()); c.querySelectorAll('[style]').forEach(x => x.removeAttribute('style'));
+    return [clefLigne(el), { el, c, h: c.innerHTML, og: [...el.children].map(e => [e.offsetLeft, e.offsetWidth]), r: el.getBoundingClientRect() }];
+  }));
+  let ligneAvant = null;
+  function ligne() { // appelée pendant que le nouvel écran se prépare : l'ancien est encore là
+    if (calme()) return;
+    const t = performance.now(), av = lireLigne(), h = [...av.values()].map(x => x.h).join('|');
+    const suite = ligneAvant && t - ligneAvant.t < LIGNE_MS && ligneAvant.h === h ? ligneAvant : null; // redessiné en plein mouvement : il continue
+    if (!suite && !document.querySelector('#app .ce-seg')) return; // on arrive d'un autre écran
+    const de = suite ? suite.av : av, deja = suite ? t - suite.t : 0;
+    queueMicrotask(() => {
+      const ap = lireLigne(); if (!ap.size) return;
+      const va = (el, k, o) => { const a = el.animate(k, { duration: LIGNE_MS, easing: DOUX, fill: 'backwards', ...o }); a.currentTime = deja; return a; };
+      const sort = (g, hote, x, y, l) => {
+        g.classList.add('og-texte'); g.setAttribute('aria-hidden', 'true'); g.inert = true; Object.assign(g.style, { left: x + 'px', top: y + 'px', width: l + 1 + 'px', margin: 0 }); hote.appendChild(g);
+        const a = va(g, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-9px)' }], { duration: 130, easing: 'ease-in', fill: 'both' }); a.onfinish = a.oncancel = () => g.remove();
+      };
+      const entre = el => va(el, [{ opacity: 0, transform: 'translateY(9px)' }, { opacity: 1, transform: 'none' }], { duration: 230, delay: 110 });
+      const hote = document.querySelector('#app .ce-ligne'), H = hote.getBoundingClientRect(); let change = false;
+      for (const [k, x] of ap) {
+        const v = de.get(k); if (v && v.h === x.h) continue;
+        change = true; if (!v) { entre(x.el); continue; }
+        if (k === 'total') { sort(v.c.cloneNode(true), hote, v.r.left - H.left, x.r.top - H.top, v.r.width); entre(x.el); continue; }
+        const l0 = [...v.c.children].filter(e => e.tagName === 'SPAN'), l1 = [...x.el.children].filter(e => e.tagName === 'SPAN');
+        l1.forEach((e, i) => { const o = l0[i]; if (o && o.innerHTML === e.innerHTML) return; if (o) sort(o.cloneNode(true), x.el, v.og[i][0], e.offsetTop, v.og[i][1]); entre(e); });
+        if (Math.abs(v.r.width - x.r.width) > 1) { l1[0].style.textOverflow = 'clip'; const a = va(x.el, [{ width: v.r.width + 'px' }, { width: x.r.width + 'px' }]); a.onfinish = a.oncancel = () => { l1[0].style.textOverflow = ''; }; } // pas de « Cade… » pendant qu'il s'élargit
+      }
+      for (const [k, v] of de) if (!ap.has(k)) { change = true; sort(v.c.cloneNode(true), hote, v.r.left - H.left, (H.height + parseFloat(getComputedStyle(hote).paddingTop) - v.r.height) / 2, v.r.width - 1); }
+      ligneAvant = change ? { t: t - deja, av: de, h: [...ap.values()].map(x => x.h).join('|') } : null;
+    });
+  }
+  // Le jeu touché s'écrit tout de suite dans son bouton, sans attendre que ses cartes soient téléchargées
+  function nomme(sel, nom) {
+    const b = document.querySelector(sel), t = b && b.querySelector('span'); if (!t || t.textContent === nom) return;
+    ligne(); t.textContent = nom;
+  }
+  // Un choix fait dans une feuille (un dossier de « Mes envies ») : même règle que pour un onglet, seul ce qui change bouge
+  function choix(sel, fn) {
+    const row = document.querySelector(sel); if (!row || calme()) return fn();
+    const avant = photo(), suite = memoire(row), haut = row.getBoundingClientRect().top, y0 = scrollY, t0 = performance.now();
+    fn(); const r = document.querySelector(sel); if (!r) return;
+    tiens(r, haut, y0, t0); retourne(avant, false, place(r, haut, suite));
+  }
+  window.CallItOnglets = { photo, tourne, retourne, releve, reprise, apres, tiens, ligne, nomme, choix };
   document.addEventListener('click', e => {
     for (const [el, x] of LONGS) if (el.contains(e.target)) x.c = performance.now(); // l'onglet touché mène peut-être à une autre page, avec la même rangée
     if (calme()) return;

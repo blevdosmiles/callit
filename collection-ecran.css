@@ -155,7 +155,7 @@ body[data-face="galerie"] .ce-t .badge { left: 10px; top: 10px; }
 @media (max-width: 480px) { .ce-seg a { min-width: 0; white-space: normal; text-align: center; line-height: 1.15; } }
 
 /* Une ligne sous les onglets : le jeu, puis le dossier et le total dans « Mes envies » (25/12/2026) */
-.ce-ligne { display: flex; align-items: center; gap: 8px; padding-top: 12px; }
+.ce-ligne { position: relative; display: flex; align-items: center; gap: 8px; padding-top: 12px; }
 .ce-menu { position: relative; display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 0 10px 0 14px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
 body[data-face="galerie"] .ce-menu { border-color: transparent; }
 .ce-menu > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
