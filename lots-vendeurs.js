@@ -7,6 +7,8 @@
    - Pastille : verte à 15 % et plus sous le prix de référence, rouge à plus de 10 % au-dessus, grise entre les deux.
    - Évolution de la cote sur 30 jours (evolSur, le même chiffre que la fiche) : flèche ↗ ↘ dans la pastille, pour nuancer.
    - « Mesurer le centrage » (petit bouton règle au bout de la ligne, 11/12) sur chaque carte non gradée : photos du vendeur (annonce-photos.js, rien n'est gardé).
+   - Selon les goûts (26/12/2026) : le même bloc pour un Pokémon préféré ou un illustrateur suivi (/api/ebay/lots), avec un budget et un état minimum.
+     L'état déclaré par le vendeur n'est lu (/api/ebay/etats) que pour les cartes montrées : une demande à eBay par annonce.
    - Liens eBay partenaires (EPN), signalés. Aucun achat : l'appli ouvre seulement eBay.
    Fichier séparé de app.js : il réutilise ses fonctions (F, esc, eur, eurC, price, quote, cardName, setName, imgUrl…). */
 (function () {
@@ -45,7 +47,8 @@
     for (const [c, d] of lues) {
       if (!d || !Array.isArray(d.vendeurs)) continue;
       const cote0 = price(c) || null;
-      for (const v of d.vendeurs) {
+      for (const v0 of d.vendeurs) {
+        const v = v0.g || !ETATS.has(v0.id) ? v0 : { ...v0, e: ETATS.get(v0.id) || v0.e };
         const px = enE(v.prix, d.devise); if (px == null) continue;
         const cote = cote0 && !v.g ? cote0 * (OWN_COND_K[v.e] || 1) : null; // la cote de cet état (même table que Ma collection) ; état pas écrit : la cote
         if (!v.g) ajoute(brut, v, { c, px, ref: cote, p: pct(px, cote), url: v.url, id: v.id, e: v.e });
@@ -65,13 +68,15 @@
     return { brut: liste(brut), grad: liste(grad) };
   }
 
-  /* Selon les goûts (maquette, 25/12/2026, demande de Jérémie) : le même bloc pour un Pokémon préféré ou un illustrateur suivi, avec un budget.
+  /* Selon les goûts (25/12/2026, demande de Jérémie) : le même bloc pour un Pokémon préféré ou un illustrateur suivi, avec un budget.
      Le budget prend d'abord les cartes les mieux placées par rapport à la cote, tant que le total tient dedans. Une carte
      à plus de 50 % au-dessus de la cote n'est jamais cochée d'office : elle reste proposée dans la fenêtre du vendeur. */
   const CUR_SIGNE = () => prixEn(20, userCur()).replace(/[\d\s\u00a0\u202f.,]/g, '');
   const BUDGETS = [0, 20, 50, 100, 200];
-  let ESSAI = null;
-  const G2 = { quoi: 'envies', budget: 0, etat: '' };
+  const ETATS = new Map(); // état déclaré par le vendeur, par numéro d'annonce (null : il ne le dit pas)
+  const g0 = load('lotsGouts', null) || {}, G2 = { quoi: String(g0.quoi || 'envies'), budget: +g0.budget > 0 ? +g0.budget : 0, etat: ['NM', 'EX', 'GD', 'LP'].includes(g0.etat) ? g0.etat : '' };
+  const LUS = new Map(); // goût + pays → { t, lues } (lues null : eBay n'a pas répondu)
+  let lues0 = [], cherche = '';  // cherche : le goût en cours de lecture
   // État minimum : une carte moins bonne n'est jamais cochée. Un état pas écrit reste proposé, avec « État ? »
   const ETATS_MIN = ['NM', 'EX', 'GD', 'LP'];
   const assez = x => x.note || !G2.etat || !x.e || COND_RANK[x.e] <= COND_RANK[G2.etat];
@@ -79,11 +84,84 @@
   const etatPil = x => (x.note ? '' : `<span class="lv-etat${x.e ? '' : ' sans'}"${x.e ? ` style="--c:${COND_COL[x.e]}"` : ''}>${x.e || esc(F('État ?'))}</span>`);
   function sujets() {
     const f = load('favs', {}), l = [['envies', F('Mes envies')]];
+    if (!PKM) return l;
     for (const x of (Array.isArray(f.pkm) ? f.pkm : [])) if (x && x.t === 'dex') l.push(['dex:' + x.v, speciesName(String(x.v))]);
     for (const n of follows) l.push(['art:' + n, n]);
     return l;
   }
-  const nomSujet = () => (sujets().find(x => x[0] === G2.quoi) || sujets()[0])[1];
+  const quoi = () => (sujets().some(x => x[0] === G2.quoi) ? G2.quoi : 'envies');
+  const garde = () => save('lotsGouts', G2);
+
+  /* Les cartes cherchées pour un goût : celles qu'on n'a pas, de 1 à 100 € (en dessous, le port coûte plus que la carte), les plus chères d'abord.
+     eBay lit 100 caractères au plus : « (Psyduck, Psykokwak) (53/62, 65/82…) », ou les numéros seuls pour un illustrateur. Six recherches au plus. */
+  const simple = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const numero = c => (/[a-z]/i.test(c.num || '') && !c.np && !c.x ? c.num : numLabel(c));
+  const nomsDe = c => { const q = ebayApiQuery(c), m = /^\(([^)]*)\)/.exec(q); return (m ? m[1].split(', ') : [q.slice(0, Math.max(0, q.length - numero(c).length))]).map(simple).filter(Boolean); };
+  function demandes(k) {
+    const have = new Set(collection.map(it => (BYKEY.get(it.key) || it).key)), v = k.slice(4), dex = k.startsWith('dex:');
+    const cs = CARDS.filter(c => (dex ? String(c.dex) === v : illKey(ill(c) || '') === illKey(v)) && !have.has(c.key) && price(c) >= 1 && price(c) <= 100 && /\/|[a-z]/i.test(numero(c))).sort((a, b) => price(b) - price(a));
+    let debut = 'pokemon';
+    if (dex) { const n = new Map(); for (const c of cs) { const m = /^\(([^)]*)\)/.exec(ebayApiQuery(c)), x = m ? m[1] : ''; if (x && x.length < 45) n.set(x, (n.get(x) || 0) + 1); } const t = [...n].sort((a, b) => b[1] - a[1])[0]; debut = t ? `(${t[0]})` : speciesName(v); }
+    const qs = [], prises = []; let l = [], vus = new Set();
+    const pose = () => { if (l.length) qs.push(`${debut} (${l.join(', ')})`); l = []; };
+    for (const c of cs) {
+      const n = numero(c);
+      if (!vus.has(n)) { if (`${debut} (${[...l, n].join(', ')})`.length > 100) pose(); if (qs.length === 6) break; l.push(n); vus.add(n); }
+      prises.push(c);
+    }
+    if (qs.length < 6) pose();
+    return { qs, cartes: prises };
+  }
+  // Chaque annonce rendue à sa carte : le numéro ET un des noms doivent être dans le titre
+  function ranger(cartes, d) {
+    const l = d.annonces.map(a => ({ a, t: ' ' + simple(a.t) + ' ', n: a.t.toLowerCase() }));
+    return cartes.map(c => {
+      const [n, sur] = numero(c).toLowerCase().split('/'), z = x => x.replace(/^0+(?=\d)/, '').replace(/[^a-z0-9]/g, ''), noms = nomsDe(c), vieux = c.set && c.set.date && c.set.date < '2021';
+      const re = new RegExp(sur ? `(?:^|[^a-z0-9/])0*${z(n)}\\s*/\\s*0*${z(sur)}(?![a-z0-9])` : `(?:^|[^a-z0-9])${z(n)}(?![a-z0-9])`);
+      const v = l.filter(x => re.test(x.n) && noms.some(m => x.t.includes(' ' + m + ' ')) && !(vieux && x.a.r)).map(x => x.a), moyPSA = {};
+      for (const g of [10, 9, 8]) { const p = v.filter(a => a.g === g).map(a => a.prix); if (p.length >= 3) moyPSA[g] = { moy: p.reduce((s, x) => s + x, 0) / p.length, n: p.length }; }
+      return [c, { devise: d.devise, moyPSA, vendeurs: v }];
+    }).filter(x => x[1].vendeurs.length);
+  }
+  const cleLu = () => quoi() + '|' + marcheEbay() + '|' + collection.length;
+  const marcheEbay = () => (COUNTRY[S.country] || COUNTRY.FR).ebay;
+  async function lire() {
+    const k = quoi(), cle = cleLu(); if (k === 'envies') { regroupe(); bloc(); completer(); return; }
+    if (cherche === cle) { bloc(); return; }
+    let r = LUS.get(cle);
+    if (!r || !r.lues || Date.now() - r.t > 36e5) {
+      const { qs, cartes } = demandes(k); r = { t: Date.now(), lues: qs.length ? null : [] };
+      if (qs.length) {
+        cherche = cle; L.groupes = { brut: [], grad: [] }; bloc();
+        try { const p = new URLSearchParams({ m: marcheEbay() }); qs.forEach(q => p.append('q', q)); const a = await fetch(SHARE_API + '/api/ebay/lots?' + p); if (a.ok) r.lues = ranger(cartes, await a.json()); } catch (e) { /* pas de réseau : écrit dans le bloc */ }
+      }
+      LUS.set(cle, r);
+      if (cherche === cle) cherche = '';
+      if (cleLu() !== cle) return; // un autre goût a été choisi pendant la lecture
+    }
+    regroupe(); bloc(); completer();
+  }
+  const regroupe = () => { const k = quoi(), r = LUS.get(cleLu()); L.groupes = grouper(k === 'envies' ? lues0 : (r && r.lues) || []); };
+  // L'état déclaré des annonces qui n'en ont pas encore. Rend vrai si l'une d'elles en a un.
+  async function lireEtats(ids) {
+    ids = ids.filter(id => id && !ETATS.has(id)).slice(0, 12); if (!ids.length) return false;
+    try {
+      const r = await fetch(SHARE_API + '/api/ebay/etats?' + new URLSearchParams({ m: marcheEbay(), ids: ids.join(',') })); if (!r.ok) return false;
+      const d = await r.json(); for (const id in d.etats) ETATS.set(id, d.etats[id]);
+      return ids.some(id => ETATS.get(id));
+    } catch (e) { return false; }
+  }
+  // Avec un état minimum, on vérifie les cartes cochées des vendeurs montrés : un vendeur écarté laisse sa place au suivant (3 fois au plus)
+  async function completer() {
+    if (!G2.etat || L.mode === 'grad') return;
+    const cle = cleLu() + G2.etat;
+    for (let i = 0; i < 3; i++) {
+      const ids = rangs(L.groupes.brut).slice(0, MONTRES).flatMap(x => [...x.ok]).map(x => x.id);
+      const change = await lireEtats(ids); if (cleLu() + G2.etat !== cle) return;
+      if (!change) return; regroupe(); bloc();
+    }
+  }
+  const nomSujet = () => (sujets().find(x => x[0] === quoi()))[1];
   const nomBudget = b => (b ? F('{0} max', prixEn(b, userCur())) : F('Budget'));
   function choisies(g) { // les cartes que le budget permet
     const l = g.cartes.slice().sort((a, b) => (a.p == null) - (b.p == null) || (a.p || 0) - (b.p || 0)), ok = new Set(); let t = 0;
@@ -97,14 +175,15 @@
   }
   function contenu() {
     const G = L.groupes;
-    if (!G.brut.length && !G.grad.length && G2.quoi === 'envies') return '';
+    if (!G.brut.length && !G.grad.length && sujets().length < 2) return '';
     if (!G[L.mode].length && G[L.mode === 'brut' ? 'grad' : 'brut'].length) L.mode = L.mode === 'brut' ? 'grad' : 'brut';
     const gs = rangs(G[L.mode]), vus = L.tout ? gs : gs.slice(0, MONTRES), grad = L.mode === 'grad';
     const etat = grad ? 'grad' : G2.etat, seg = `<button type="button" class="btn small ce-menu" data-act="lvetat" aria-haspopup="dialog">${COND_COL[etat] ? condDot(etat) : ''}<span>${esc(nomEtat(etat))}</span>${chevBas}</button>`;
     const lignes = vus.map(({ g, ok, n, tot, p }, i) => `<button type="button" class="lv-l" data-lv-v="${i}"><span class="lv-st">${[...ok].slice(0, 3).map((x, j) => vignette(x.c, `left:${j * 10}px;transform:rotate(${(j - 1) * 4}deg)`)).join('')}</span>
       <span class="lv-m"><b>${esc(g.u)}</b><span>${esc(F('{0} cartes', n))}${g.pays ? ' · ' + esc(pays(g.pays)) : ''}</span></span>
       <span class="lvd-x"><b class="num">${esc(eur(tot))}</b><span class="lv-l2">${pastille(p)}</span></span><span class="lv-chev" aria-hidden="true">›</span></button>`).join('');
-    const vide = gs.length ? '' : `<div class="small lv-vide">${esc(F(grad ? 'Aucun vendeur n’a plusieurs de tes cartes gradées pour le moment.' : 'Aucun vendeur n’a plusieurs de tes cartes non gradées pour le moment.'))}</div>`;
+    const lu = LUS.get(cleLu()), rate = quoi() !== 'envies' && lu && !lu.lues;
+    const vide = gs.length ? '' : `<div class="small lv-vide" role="status">${esc(F(cherche && cherche === cleLu() ? 'Recherche des annonces…' : rate ? 'eBay ne répond pas. Réessaie dans un moment.' : quoi() !== 'envies' ? 'Aucun vendeur n’a plusieurs de ces cartes avec ces choix.' : grad ? 'Aucun vendeur n’a plusieurs de tes cartes gradées pour le moment.' : 'Aucun vendeur n’a plusieurs de tes cartes non gradées pour le moment.'))}</div>`;
     const plus = gs.length > MONTRES ? `<button type="button" class="lvd-plus" data-lv-tout="1">${bi(L.tout, esc(F('Voir les {0} vendeurs', gs.length)), esc(F('Voir moins')))}</button>` : '';
     const lk = lien(ebayHome() + '/');
     return `<div class="lvd-h"><div class="ce-ligne lv-titre"><b>${esc(F('Chez un même vendeur'))}</b>${seg}</div><div class="ce-ligne lv-choix"><button type="button" class="btn small ce-menu" data-act="lvquoi" aria-haspopup="dialog"><span>${esc(nomSujet())}</span>${chevBas}</button><button type="button" class="btn small ce-menu" data-act="lvbudget" aria-haspopup="dialog"><span>${esc(nomBudget(G2.budget))}</span>${chevBas}</button></div></div>${lignes}${vide}${plus}
@@ -118,8 +197,9 @@
   const relu = new Set(); // jeux dont les annonces ont été relues depuis l'ouverture : une réponse d'un autre jour n'y sert plus
   let vu = ''; // ce que montre le bloc (null : les vendeurs d'un autre jour)
   function place() {
-    const g = GARDE[GAME], envies = new Set(wish.items.map(x => x.key)), vieux = g && Date.now() - g.t >= 864e5, hier = vieux && !relu.has(GAME);
-    if (G2.quoi === 'envies' && !ESSAI) L.groupes = grouper(g && (!vieux || hier) ? g.lues.map(([k, d]) => [envies.has(k) && BYKEY.get(k), d]).filter(x => x[0]) : []);
+    const g = GARDE[GAME], envies = new Set(wish.items.map(x => x.key)), vieux = g && Date.now() - g.t >= 864e5, hier = vieux && quoi() === 'envies' && !relu.has(GAME);
+    if (quoi() === 'envies') { lues0 = g && (!vieux || hier) ? g.lues.map(([k, d]) => [envies.has(k) && BYKEY.get(k), d]).filter(x => x[0]) : []; regroupe(); }
+    else { regroupe(); const r = LUS.get(cleLu()); if (!r || (!r.lues && Date.now() - r.t > 6e4)) setTimeout(lire, 0); }
     const h = contenu(); vu = hier ? null : h;
     return `<div id="lv-box" class="panel lv-p${hier ? ' lv-hier' : ''}"${!h ? ' hidden' : hier ? ' inert' : ''}>${h}</div>`;
   }
@@ -138,73 +218,75 @@
     // Fenêtre allégée (11/12/2026, « beaucoup d'information, pas très clair ») : par carte, le prix et une pastille ;
     // la tendance de la cote devient une flèche dans la pastille ; une seule phrase d'explication en bas.
     const grad = L.mode === 'grad', lk = lien(`${ebayHome()}/sch/i.html?_ssn=${encodeURIComponent(g.u)}`);
-        const ok = choisies(g), d = document.createElement('dialog'); d.className = 'sheet lv-sheet';
-    const COCHE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', cartes = g.cartes.slice().sort((a, b) => ok.has(b) - ok.has(a) || assez(b) - assez(a) || (a.p == null) - (b.p == null) || (a.p || 0) - (b.p || 0));
+    let ok = choisies(g), cartes = [], touche = false; // touche : une case a été changée à la main, la suite n'y touche plus
+    const d = document.createElement('dialog'); d.className = 'sheet lv-sheet';
+    const COCHE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    const range = () => { cartes = g.cartes.slice().sort((a, b) => ok.has(b) - ok.has(a) || assez(b) - assez(a) || (a.p == null) - (b.p == null) || (a.p || 0) - (b.p || 0)); };
     const total = () => { const b = bilan(ok); return `<b>${esc(F(b.n > 1 ? '{0} cartes : {1}' : '{0} carte : {1}', b.n, eur(b.tot)))}${G2.budget ? ` <span class="lv-sur">/ ${esc(prixEn(G2.budget, userCur()))}</span>` : ''}</b>${pastille(b.p)}`; };
-    const sous = [g.pays ? pays(g.pays) : '', g.av ? F('{0} % d’avis positifs sur {1}', g.av.pc.toLocaleString(LOCALE), g.av.n.toLocaleString(LOCALE)) : ''].filter(Boolean).join(' · ');
-    d.innerHTML = `<div class="sheet-in"><div><div class="between lvd-tete"><b class="lvd-nom">${esc(g.u)}</b><button type="button" class="lv-x-btn" data-lv-fermer="1" aria-label="${esc(F('Fermer'))}">✕</button></div>${sous ? `<div class="small">${esc(sous)}</div>` : ''}</div>
-      <div>${cartes.map((x, i) => { const l = lien(x.url); return `<div class="lv-c${!grad && x.id ? ' mes' : ''}${ok.has(x) ? '' : ' non'}"><button type="button" class="lv-ck" role="checkbox" aria-checked="${ok.has(x)}" data-lv-ck="${i}" aria-label="${esc(cardName(x.c))}">${COCHE}</button><a class="lv-c-a" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${vignette(x.c)}
+    const lignes = () => cartes.map((x, i) => { const l = lien(x.url); return `<div class="lv-c${!grad && x.id ? ' mes' : ''}${ok.has(x) ? '' : ' non'}"><button type="button" class="lv-ck" role="checkbox" aria-checked="${ok.has(x)}" data-lv-ck="${i}" aria-label="${esc(cardName(x.c))}">${COCHE}</button><a class="lv-c-a" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${vignette(x.c)}
         <span class="lv-m"><b class="lv-cn"><span>${esc(cardName(x.c))}</span>${x.note ? `<span class="lv-note">PSA ${x.note}</span>` : ''}</b><span>${etatPil(x)}${esc(setName(x.c.set))} · ${esc(x.c.num)}</span></span>
         <span class="lvd-x"><b class="num">${esc(eur(x.px))}</b><span class="lv-l2">${pastille(x.p, grad ? '' : fleche(x.c))}</span></span></a>
-        ${!grad && x.id ? `<button type="button" class="lv-mes" data-ap-item="${esc(x.id)}" data-ap-key="${esc(x.c.key)}" title="${esc(F('Mesurer le centrage'))}" aria-label="${esc(F('Mesurer le centrage'))}">${icon('ruler', 18)}</button>` : ''}</div>`; }).join('')}
-      <div class="lv-tot">${total()}</div></div>
+        ${!grad && x.id ? `<button type="button" class="lv-mes" data-ap-item="${esc(x.id)}" data-ap-key="${esc(x.c.key)}" title="${esc(F('Mesurer le centrage'))}" aria-label="${esc(F('Mesurer le centrage'))}">${icon('ruler', 18)}</button>` : ''}</div>`; }).join('') + `<div class="lv-tot">${total()}</div>`;
+    const sous = [g.pays ? pays(g.pays) : '', g.av ? F('{0} % d’avis positifs sur {1}', g.av.pc.toLocaleString(LOCALE), g.av.n.toLocaleString(LOCALE)) : ''].filter(Boolean).join(' · ');
+    d.innerHTML = `<div class="sheet-in"><div><div class="between lvd-tete"><b class="lvd-nom">${esc(g.u)}</b><button type="button" class="lv-x-btn" data-lv-fermer="1" aria-label="${esc(F('Fermer'))}">✕</button></div>${sous ? `<div class="small">${esc(sous)}</div>` : ''}</div>
+      <div class="lv-cartes"></div>
       <div class="lv-act"><a class="btn primary" href="${esc(lk.url)}" target="_blank" rel="noopener${lk.partner ? ' sponsored' : ''}">${esc(F('Voir ses annonces sur eBay'))} ↗</a><span class="small">${esc(linkTag(lk).replace(/^./, m => m.toUpperCase()))}</span></div>
       <div class="small">${esc(F(grad ? '% : par rapport au prix moyen demandé sur eBay pour la même note.' : '% : par rapport à la cote pour cet état. ↗ ↘ : la cote monte ou baisse depuis un mois. Règle : mesurer le centrage sur les photos du vendeur.'))}</div></div>`;
-    document.body.appendChild(d);
+    const boite = d.querySelector('.lv-cartes'), dessine = () => { range(); boite.innerHTML = lignes(); if (typeof i18nApply === 'function') i18nApply(boite); };
+    dessine(); document.body.appendChild(d);
     d.addEventListener('close', () => setTimeout(() => d.remove(), 0));
     d.addEventListener('click', e => {
       const ck = e.target.closest && e.target.closest('[data-lv-ck]');
-      if (ck) { const x = cartes[+ck.dataset.lvCk], on = !ok.has(x); on ? ok.add(x) : ok.delete(x); ck.setAttribute('aria-checked', on); ck.parentNode.classList.toggle('non', !on); d.querySelector('.lv-tot').innerHTML = total(); return; }
+      if (ck) { const x = cartes[+ck.dataset.lvCk], on = !ok.has(x); touche = true; on ? ok.add(x) : ok.delete(x); ck.setAttribute('aria-checked', on); ck.parentNode.classList.toggle('non', !on); d.querySelector('.lv-tot').innerHTML = total(); return; }
       if (e.target === d || (e.target.closest && e.target.closest('[data-lv-fermer]'))) d.close();
       // « Mesurer le centrage » : la fenêtre se ferme, annonce-photos.js ouvre la photo du vendeur
       else if (e.target.closest && e.target.closest('[data-ap-item]')) d.close();
     });
     if (typeof i18nApply === 'function') i18nApply(d);
     d.showModal();
+    // L'état déclaré par le vendeur arrive juste après : les cartes sous l'état choisi se décochent, sauf si une case a déjà été changée à la main
+    if (!grad) lireEtats(g.cartes.map(x => x.id)).then(change => {
+      if (!change) return; regroupe(); bloc();
+      const g2 = d.isConnected && L.groupes.brut.find(x => x.u === g.u); if (!g2) return;
+      const cles = new Set([...ok].map(x => x.c.key)); g = g2; ok = touche ? new Set(g.cartes.filter(x => cles.has(x.c.key))) : choisies(g);
+      if (touche) { const ordre = cartes.map(x => x.c.key), n = new Map(g.cartes.map(x => [x.c.key, x])); cartes = ordre.map(q => n.get(q)).filter(Boolean); boite.innerHTML = lignes(); } else dessine();
+    });
     if (window.goatcounter && goatcounter.count) try { goatcounter.count({ path: 'envies/vendeur-' + L.mode, title: 'Chez un même vendeur', event: true }); } catch (e) { /* stats facultatives */ }
   }
 
   document.addEventListener('click', e => {
     const t = e.target.closest && e.target.closest('#lv-box [data-lv-mode], #lv-box [data-lv-v], #lv-box [data-lv-tout], #lv-box [data-act]'); if (!t) return;
     e.preventDefault();
-    if (t.dataset.act === 'lvquoi') { menuBouton(t, F('Quoi chercher'), sujets().map(x => [...x, '']), G2.quoi, v => { G2.quoi = v; L.tout = false; lire(); }); return; }
+    if (t.dataset.act === 'lvquoi') { menuBouton(t, F('Quoi chercher'), sujets().map(x => [...x, '']), quoi(), v => { G2.quoi = v; L.tout = false; garde(); lire(); }, PKM ? `<div class="ch-actes"><a class="btn small" href="#/preferes">+ ${esc(F('Pokémon'))}</a><a class="btn small" href="#/illustrateurs">+ ${esc(F('Illustrateur'))}</a></div>` : ''); return; }
     if (t.dataset.act === 'lvetat') {
       const cur = L.mode === 'grad' ? 'grad' : G2.etat;
-      menuBouton(t, F('État minimum'), ['', ...ETATS_MIN, 'grad'].map(k => [k, nomEtat(k), '']), cur, v => { L.mode = v === 'grad' ? 'grad' : 'brut'; if (v !== 'grad') G2.etat = v; L.tout = false; bloc(); });
+      menuBouton(t, F('État minimum'), ['', ...ETATS_MIN, 'grad'].map(k => [k, nomEtat(k), '']), cur, v => { L.mode = v === 'grad' ? 'grad' : 'brut'; if (v !== 'grad') G2.etat = v; L.tout = false; garde(); bloc(); completer(); });
       document.querySelectorAll('.ce-pop .ch-opt').forEach(o => { const s = o.querySelector('span'); s.insertAdjacentHTML('beforebegin', COND_COL[o.dataset.v] ? condDot(o.dataset.v) : '<i class="cnd-d" style="--c:transparent"></i>'); });
       return;
     }
-    if (t.dataset.act === 'lvbudget') { menuBouton(t, F('Budget'), [...new Set([...BUDGETS, G2.budget])].sort((a, b) => a - b).map(b => [String(b), b ? nomBudget(b) : F('Sans limite'), '']), String(G2.budget), v => { G2.budget = +v; bloc(); });
+    if (t.dataset.act === 'lvbudget') { menuBouton(t, F('Budget'), [...new Set([...BUDGETS, G2.budget])].sort((a, b) => a - b).map(b => [String(b), b ? nomBudget(b) : F('Sans limite'), '']), String(G2.budget), v => { G2.budget = +v; garde(); bloc(); completer(); });
       // Son propre montant : en tête de la liste, pour rester au-dessus du clavier
       const d = document.querySelector('dialog.ce-pop'), f = document.createElement('form'); f.className = 'lv-libre';
       f.innerHTML = `<input name="b" inputmode="decimal" autocomplete="off" placeholder="${esc(F('Ton montant'))}" aria-label="${esc(F('Ton montant'))}" value="${G2.budget && !BUDGETS.includes(G2.budget) ? G2.budget : ''}"><span>${esc(CUR_SIGNE())}</span><button type="submit" class="btn small primary">OK</button>`;
       d.querySelector('.ce-pop-l').prepend(f);
-      f.onsubmit = e => { e.preventDefault(); const n = parseFloat(f.b.value.replace(/\s/g, '').replace(',', '.')); if (!(n > 0)) { f.b.focus(); return; } G2.budget = n; t.querySelector('span').textContent = nomBudget(n); d.dispatchEvent(new Event('cancel', { cancelable: true })); setTimeout(bloc, calmMotion() ? 0 : 300); };
+      f.onsubmit = e => { e.preventDefault(); const n = parseFloat(f.b.value.replace(/\s/g, '').replace(',', '.')); if (!(n > 0)) { f.b.focus(); return; } G2.budget = n; garde(); t.querySelector('span').textContent = nomBudget(n); d.dispatchEvent(new Event('cancel', { cancelable: true })); setTimeout(() => { bloc(); completer(); }, calmMotion() ? 0 : 300); };
       return; }
     if (t.dataset.lvMode) { L.mode = t.dataset.lvMode; L.tout = false; bloc(); return; }
     if (t.dataset.lvTout) { L.tout = !L.tout; bloc(); return; }
     const x = rangs(L.groupes[L.mode])[+t.dataset.lvV]; if (x) fenetre(x.g);
   });
 
-  // MAQUETTE : annonces relevées à la main dans lv-essai.json ; en ligne, le serveur les lira (une recherche par goût, puis une par vendeur)
-  async function lire() {
-    if (!ESSAI) ESSAI = await (await fetch('lv-essai.json')).json();
-    const have = new Set(collection.map(it => it.key));
-    L.groupes = grouper((ESSAI[G2.quoi] || []).map(([k, d]) => [!have.has(k) && BYKEY.get(k), d]).filter(x => x[0])); bloc();
-  }
   window.CallItLots = {
-    essai(q, b, e = '') { G2.quoi = q; G2.budget = b; G2.etat = e; return lire(); },
     place,
     remplir(lues) {
-      if (ESSAI) return; // maquette
-      const G = L.groupes = grouper(lues), noms = new Set([...G.brut, ...G.grad].map(g => g.u));
+      lues0 = lues; const G = grouper(lues), noms = new Set([...G.brut, ...G.grad].map(g => g.u));
       relu.add(GAME);
       if (lues.length) { // rien lu (eBay ne répond pas) : la dernière réponse reste
         GARDE[GAME] = { t: Date.now(), lues: lues.map(([c, d]) => [c.key, { devise: d.devise, moyPSA: d.moyPSA, vendeurs: (d.vendeurs || []).filter(v => noms.has(v.u)) }]).filter(x => x[1].vendeurs.length) };
         save('lots', GARDE);
       }
-      bloc();
+      if (quoi() === 'envies') { L.groupes = G; bloc(); completer(); }
     },
-    grouper, // essais
+    grouper, demandes, ranger, montre: () => sujets().length > 1, // essais ; montre : un goût suffit pour que le bloc serve
   };
 })();

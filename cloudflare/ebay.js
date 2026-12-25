@@ -13,6 +13,9 @@
 // 1 quater) /api/ebay/scelle?p=FR&m=fr&q=…&b=45-280&m=de&q=…&b=45-280 : « Où l'acheter » de la Boutique 3D (23/12/2026). Un produit scellé cherché
 //    sur plusieurs eBay à la fois, avec la livraison vers le pays de l'acheteur. L'appli relit les titres (ou-acheter.js).
 //    &e=1 (fiche d'un produit scellé, 24/12/2026) : en plus, ses enchères qui finissent bientôt, sur l'eBay de l'acheteur.
+// 1 quinquies) /api/ebay/lots?m=fr&q=…&q=… : « Chez un même vendeur » pour un Pokémon ou un illustrateur (26/12/2026). Une recherche porte sur
+//    une dizaine de cartes à la fois ; la réponse donne chaque annonce avec son titre, l'appli retrouve la carte par son numéro (lots-vendeurs.js).
+//    /api/ebay/etats?m=fr&ids=…,… : l'état déclaré par le vendeur (« Near Mint ou mieux »…), que la recherche d'eBay ne donne pas.
 // 2) /api/ebay/suppression : avis « compte eBay supprimé » qu'eBay impose à toute appli en production.
 //    CallIt! ne garde aucune donnée de membres eBay : on répond seulement « reçu ».
 //
@@ -380,6 +383,75 @@ async function annonces(request, env, url, ctx, tropDEnvois) {
   return avecPart(json({ ...ici, ailleurs, enchere }, 200, part.refus ? 'no-store' : 'public, max-age=300'), part);
 }
 
+/* ---------- « Chez un même vendeur » selon les goûts ---------- */
+async function lireLot(env, ctx, part, q, marche) {
+  const cle = new Request(`https://cache.callitcards.com/ebay-lots1?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}`);
+  const cache = caches.default, deja = await cache.match(cle);
+  if (deja) return deja.json();
+  if (!(await part.prendre())) return null;
+  let d;
+  try {
+    const r = await fetch('https://api.ebay.com/buy/browse/v1/item_summary/search?' + new URLSearchParams({ q, category_ids: CAT_JEUX, limit: '200', filter: filtreScelle(CAT_JEUX, 'FIXED_PRICE') }), {
+      headers: { authorization: 'Bearer ' + await jetonApp(env), 'X-EBAY-C-MARKETPLACE-ID': marche },
+    });
+    if (!r.ok) return null;
+    d = await r.json();
+  } catch (e) {
+    return null;
+  }
+  const items = (d.itemSummaries || []).filter(i => i.price && i.price.value && i.legacyItemId && i.seller && i.seller.username && !JUNK.test(i.title || ''));
+  const devise = items.length ? items[0].price.currency : null;
+  const res = { devise, annonces: items.filter(i => i.price.currency === devise).map(i => {
+    const t = i.title || '', graduee = i.conditionId === GRADEE, m = /\bPSA[\s:#-]*(10|9|8)(?![.,]\d|\d)/i.exec(t), g = graduee ? (m && !horsNote(t) ? +m[1] : -1) : 0, e = g ? null : etatAnnonce(i);
+    return { id: i.legacyItemId, t: t.slice(0, 100), u: i.seller.username, prix: +i.price.value, url: i.itemWebUrl, pays: (i.itemLocation && i.itemLocation.country) || null, av: vendeur(i), g, ...(e ? { e } : {}), ...(REIMP_RE.test(t) ? { r: 1 } : {}) };
+  }).filter(x => x.g >= 0) };
+  ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=21600' } })));
+  return res;
+}
+const horsNote = t => PREMIERE.test(t) || SHADOWLESS.test(t) || ERREUR.test(t);
+async function lots(request, env, url, ctx, tropDEnvois) {
+  if (!env.EBAY_CLIENT_ID || !env.EBAY_CLIENT_SECRET) return json({ erreur: 'pas encore branché' }, 503);
+  const qs = [...new Set(url.searchParams.getAll('q').map(q => q.replace(/\s+/g, ' ').trim().slice(0, 100)).filter(q => q.length > 2))].slice(0, 6);
+  if (!qs.length) return json({ erreur: 'recherche trop courte' }, 400);
+  if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
+  const part = partDuJour(env, request, ctx), marche = MARCHES[url.searchParams.get('m')] || 'EBAY_FR';
+  const l = (await Promise.all(qs.map(q => lireLot(env, ctx, part, q, marche)))).filter(Boolean);
+  part.fin();
+  if (!l.length) return avecPart(part.refus ? json({ erreur: 'trop' }, 429) : json({ erreur: 'eBay injoignable' }, 502), part);
+  const devise = (l.find(x => x.devise) || {}).devise || null, ids = new Set();
+  const annonces = l.filter(x => x.devise === devise).flatMap(x => x.annonces).filter(a => !ids.has(a.id) && ids.add(a.id));
+  return avecPart(json({ devise, annonces }, 200, l.length < qs.length ? 'no-store' : 'public, max-age=300'), part);
+}
+// État déclaré : eBay l'impose aux cartes non gradées (« Card Condition »), en quatre degrés, écrits dans la langue du site.
+// « Lightly played (Excellent) » = EX, « Moderately played (Very good) » = LP, « Heavily played (Poor) » = PL. Si le titre dit moins bien, le titre compte.
+const DECLARES = [['PL', /\b(poor|mauvais|scars[oa]|schlecht|malo|heavily|damaged)/i], ['LP', /very good|tr[èe]s bon|molto buon|sehr gut|muy buen|moderately/i],
+  ['EX', /excell?ent|eccellent|exzellent|ausgezeichnet|lightly/i], ['NM', /mint|neuf|neuve|nuov|neuwertig|nuev/i]];
+export const etatDeclare = it => {
+  const d = (it.conditionDescriptors || []).find(x => !/grade|note|certif|punteggio|bewert/i.test(x.name || '')), t = d ? (d.values || []).map(v => (v && v.content) || (typeof v === 'string' ? v : '')).join(' ') : '';
+  const e = (DECLARES.find(([, r]) => r.test(t)) || [])[0] || null, titre = etatEcrit(it.title), O = ['NM', 'EX', 'GD', 'LP', 'PL', 'PO'];
+  return e && titre ? O[Math.max(O.indexOf(e), O.indexOf(titre))] : e || titre;
+};
+async function etats(request, env, url, ctx, tropDEnvois) {
+  if (!env.EBAY_CLIENT_ID || !env.EBAY_CLIENT_SECRET) return json({ erreur: 'pas encore branché' }, 503);
+  const ids = [...new Set((url.searchParams.get('ids') || '').split(',').filter(x => /^\d{9,15}$/.test(x)))].slice(0, 12), m = MARCHES[url.searchParams.get('m')] || 'EBAY_FR';
+  if (!ids.length) return json({ erreur: 'numéro d’annonce invalide' }, 400);
+  if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
+  const part = partDuJour(env, request, ctx), cache = caches.default, out = {};
+  await Promise.all(ids.map(async id => {
+    const cle = new Request(`https://cache.callitcards.com/ebay-etat1?id=${id}&m=${m}`), deja = await cache.match(cle);
+    if (deja) { out[id] = await deja.json(); return; }
+    if (!(await part.prendre())) return;
+    try {
+      const r = await fetch('https://api.ebay.com/buy/browse/v1/item/get_item_by_legacy_id?legacy_item_id=' + id, { headers: { authorization: 'Bearer ' + await jetonApp(env), 'X-EBAY-C-MARKETPLACE-ID': m } });
+      if (!r.ok && r.status !== 404) return;
+      out[id] = r.ok ? etatDeclare(await r.json()) : null;
+      ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(out[id]), { headers: { 'cache-control': 'public, max-age=21600' } })));
+    } catch (e) { /* cet état reste inconnu */ }
+  }));
+  part.fin();
+  return avecPart(json({ etats: out }, 200, 'public, max-age=300'), part);
+}
+
 /* ---------- « Où l'acheter » : un produit scellé sur plusieurs eBay ---------- */
 // Code postal d'une grande ville du pays : eBay s'en sert pour donner le prix de la livraison (jamais l'adresse de la personne)
 const POSTAL = { FR: '75001', BE: '1000', LU: '1111', CH: '8001', DE: '10115', AT: '1010', IT: '00118', ES: '28001', PT: '1100-001', NL: '1012', IE: 'D01', GB: 'SW1A 1AA',
@@ -603,6 +675,8 @@ export function routeEbay(request, env, url, ctx, tropDEnvois) {
   if (url.pathname === '/api/ebay/scelle' && request.method === 'GET') return scelle(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/vitrine' && request.method === 'GET') return vitrine(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/annonce' && request.method === 'GET') return uneAnnonce(request, env, url, ctx, tropDEnvois);
+  if (url.pathname === '/api/ebay/lots' && request.method === 'GET') return lots(request, env, url, ctx, tropDEnvois);
+  if (url.pathname === '/api/ebay/etats' && request.method === 'GET') return etats(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/photo' && request.method === 'GET') return photo(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/suppression') return suppression(request, env, url);
   return null;
